@@ -51,42 +51,37 @@ struct SwarmPath
 };
 
 // ---------------------------------------------------------------------------
+struct BallisticParticle {
+    char  pad00[0x08];
+    float f08;                      // +0x08
+    float f0c;                      // +0x0c
+    float f10, f14, f18;            // +0x10 .. +0x18
+    float f1c, f20, f24;            // +0x1c .. +0x24
+};
+
+struct StepVec3 {
+    float x, y, z;
+    StepVec3() {}
+    StepVec3(float a, float b, float c) : x(a), y(b), z(c) {}
+    StepVec3(const StepVec3& v) : x(v.x), y(v.y), z(v.z) {}
+    StepVec3 operator*(float s) const { return StepVec3(x * s, y * s, z * s); }
+    StepVec3 operator+(const StepVec3& v) const { return StepVec3(x + v.x, y + v.y, z + v.z); }
+    StepVec3& operator+=(StepVec3 v) { x += v.x; y += v.y; z += v.z; return *this; }
+    StepVec3& operator*=(float s) { x *= s; y *= s; z *= s; return *this; }
+};
+
 // @ 0x00aa83b0
-// ---------------------------------------------------------------------------
-uint8_t __cdecl FUN_00aa83b0(int param_1, float param_2, int param_3, int param_4)
+bool __cdecl StepParticleBallistic(BallisticParticle* o, float dt, char* p3, char* p4)
 {
-    float fVar2 = *(float*)(param_1 + 0x1c);
-    float fVar4 = *(float*)(param_1 + 0x20);
-    float fVar1 = *(float*)(param_1 + 0x24);
-
-    float dt = param_2 + *(float*)(param_1 + 8);
-    *(float*)(param_1 + 8) = dt;
-    if (*(float*)(param_1 + 0xc) <= dt)
+    o->f08 += dt;
+    if (o->f08 >= o->f0c)
         return 0;
-
-    float acc1 = *(float*)(param_4 + 0x64);
-    float acc2 = *(float*)(param_4 + 0x68);
-    float acc3 = *(float*)(param_4 + 0x6c);
-
-    float nv1 = fVar2 + acc1 * param_2;
-    float nv2 = fVar4 + acc2 * param_2;
-    float nv3 = fVar1 + acc3 * param_2;
-    *(float*)(param_1 + 0x1c) = nv1;
-    *(float*)(param_1 + 0x20) = nv2;
-    *(float*)(param_1 + 0x24) = nv3;
-
-    float damp = g_01485720 - *(float*)(param_3 + 0x160) * param_2;
-    nv1 *= damp;
-    nv2 *= damp;
-    nv3 *= damp;
-    *(float*)(param_1 + 0x1c) = nv1;
-    *(float*)(param_1 + 0x20) = nv2;
-    *(float*)(param_1 + 0x24) = nv3;
-
-    float half = param_2 * g_01471064;
-    *(float*)(param_1 + 0x10) = *(float*)(param_1 + 0x10) + (nv1 + fVar2) * half;
-    *(float*)(param_1 + 0x14) = *(float*)(param_1 + 0x14) + (nv2 + fVar4) * half;
-    *(float*)(param_1 + 0x18) = *(float*)(param_1 + 0x18) + (nv3 + fVar1) * half;
+    StepVec3& pos = *(StepVec3*)&o->f10;
+    StepVec3& vel = *(StepVec3*)&o->f1c;
+    StepVec3 old = vel;
+    vel += *(StepVec3*)(p4 + 0x64) * dt;
+    vel *= 1.0f - *(float*)(p3 + 0x160) * dt;
+    pos += (vel + old) * (dt * 0.5f);
     return 1;
 }
 
