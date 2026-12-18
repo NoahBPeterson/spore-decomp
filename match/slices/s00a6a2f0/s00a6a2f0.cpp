@@ -314,48 +314,6 @@ Vec12& Vec12::assign(const Vec12& src)
 }
 
 // ===========================================================================
-// 0x00a6a810
-// @ 0x00a6a810
-HashTable* HashTable::insert_node(HTInsertOut* out, const EString* keyp, unsigned unused)
-{
-    const char* p = keyp->b;
-    unsigned h = 0x811c9dc5;
-    while (*p)
-        h = (h * 0x1000193) ^ (unsigned)(unsigned char)*p++;
-    unsigned idx = h % muBucketCount;
-    HTNode** slot = &mpBuckets[idx];
-    HTNode* node = *slot;
-    for (;;) {
-        if (node == 0) {
-            RehashResult r;
-            ((RehashPolicy*)((char*)this + 0x10))->rehash(&r, &muBucketCount, muSize, 1);
-            node = (HTNode*)operator_new(0x18, kEastlTag, 0, 0, kEastlAllocFile, 0xd1);
-            if (node != 0)
-                node->init(keyp);
-            node->mpNext = 0;
-            if (r.changed != 0) {
-                idx = h % r.newSize;
-                rehashTail(r.newSize);
-            }
-            node->mpNext = mpBuckets[idx];
-            mpBuckets[idx] = node;
-            ++muSize;
-            out->mpNode = node;
-            out->mpSlot = &mpBuckets[idx];
-            out->mbInserted = 1;
-            return this;
-        }
-        if (NodeKeyEq(keyp, node) != 0) {
-            out->mpNode = node;
-            out->mpSlot = slot;
-            out->mbInserted = 0;
-            return this;
-        }
-        node = node->mpNext;
-    }
-}
-
-// ===========================================================================
 // 0x00a6a940
 // @ 0x00a6a940
 void __stdcall FreeRecs58Std(unsigned p, unsigned end)
@@ -782,3 +740,106 @@ inline void* operator new(unsigned int, void* p) { return p; }   // placement ne
 
 // @ 0x00a6e9a0
 template Rec84* eastl::uninitialized_copy_ptr<Rec84>(Rec84*, Rec84*, Rec84*);
+
+// ---------------------------------------------------------------------------
+// 0x00a6a810: the same code as 0x0088d020, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00a6a810 {
+void* __cdecl Allocate(unsigned size, const char* name, int flags, unsigned debugFlags, const char* file, int line);  // 0x00f473a0
+extern const char kAllocatorName[];
+extern const char kAllocatorFile[];
+// eastl::prime_rehash_policy
+struct RehashResult { bool mbRehash; unsigned mnBucketCount; };
+struct RehashPolicy {
+    float    mfMaxLoadFactor;
+    float    mfGrowthFactor;
+    unsigned mnNextResize;
+    RehashResult GetRehashRequired(unsigned nBucketCount, unsigned nElementCount, unsigned nElementAdd) const;   // 0x00921440
+};
+struct String8 {
+    const char* mpBegin;
+    const char* mpEnd;
+    const char* mpCapacity;
+    int            mAllocator;
+};
+bool __cdecl IsEqual(const String8& a, const String8& b);             // 0x00554fb0
+struct HashValue {
+    String8 mKey;              // +0x00
+    int      mData[1];          // +0x10
+    HashValue(const HashValue& x);
+};
+// eastl::hash<string8>: FNV-1
+static inline unsigned HashKey(const String8& key)
+{
+    const unsigned char* p = (const unsigned char*)key.mpBegin;
+    unsigned c, result = 2166136261u;
+    while ((c = *p++) != 0)
+        result = (result * 16777619) ^ c;
+    return result;
+}
+struct HashNode {
+    HashValue mValue;
+    HashNode* mpNext;
+};
+struct HashIterator {
+    HashNode*  mpNode;
+    HashNode** mpBucket;
+    HashIterator(HashNode* node, HashNode** bucket) : mpNode(node), mpBucket(bucket) {}
+};
+struct InsertResult {
+    HashIterator first;
+    bool         second;
+    InsertResult(HashNode* node, HashNode** bucket, bool inserted) : first(node, bucket), second(inserted) {}
+};
+struct TrueType {};
+// eastl::hashtable with unique keys
+struct HashTable {
+    int          mHash;                 // +0x00
+    HashNode**   mpBucketArray;         // +0x04
+    unsigned     mnBucketCount;         // +0x08
+    unsigned     mnElementCount;        // +0x0c
+    RehashPolicy mRehashPolicy;         // +0x10
+    void DoRehash(unsigned nBucketCount);
+    HashNode* DoFindNode(HashNode* node, const String8& key) const
+    {
+        while (node && !(IsEqual(key, node->mValue.mKey)))
+            node = node->mpNext;
+        return node;
+    }
+    HashNode* DoAllocateNode(const HashValue& value)
+    {
+        HashNode* const node = (HashNode*)Allocate(sizeof(HashNode), kAllocatorName, 0, 0, kAllocatorFile, 0xd1);
+        ::new ((void*)&node->mValue) HashValue(value);
+        node->mpNext = 0;
+        return node;
+    }
+    InsertResult DoInsertValue(const HashValue& value, TrueType);
+};
+
+// @ 0x00a6a810
+InsertResult HashTable::DoInsertValue(const HashValue& value, TrueType)
+{
+    const String8& key = value.mKey;
+    const unsigned c = HashKey(key);
+    const unsigned nBucketCount = mnBucketCount;
+    unsigned n = c % nBucketCount;
+    __assume(n < nBucketCount);
+    HashNode** const bucket = mpBucketArray + n;
+    HashNode* const node = DoFindNode(*bucket, key);
+    if (node == 0) {
+        const unsigned nElementCount = mnElementCount;
+        __assume(nElementCount != 0xffffffff);
+        const RehashResult rehash = mRehashPolicy.GetRehashRequired(mnBucketCount, nElementCount, 1);
+        HashNode* const newNode = DoAllocateNode(value);
+        if (rehash.mbRehash) {
+            n = c % rehash.mnBucketCount;
+            DoRehash(rehash.mnBucketCount);
+        }
+        newNode->mpNext = mpBucketArray[n];
+        mpBucketArray[n] = newNode;
+        ++mnElementCount;
+        return InsertResult(newNode, mpBucketArray + n, true);
+    }
+    return InsertResult(node, bucket, false);
+}
+}  // namespace port_00a6a810
