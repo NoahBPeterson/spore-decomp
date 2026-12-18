@@ -1,3 +1,4 @@
 # no byte-exact functions in this slice
 slices/s0075ee90/s0075ee90.cpp  ?assign@ARVector@port_0075fe50@@QAEXPBUAR_s00a2_af30@2@00@Z  0075fe50  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast
 slices/s0075ee90/s0075ee90.cpp  ?DoInsertValue@ElementVector@port_0075fc70@@QAEXPAUElement@2@ABU32@@Z  0075fc70  /O2 /MD /Gy /EHsc /TP /GS-
+slices/s0075ee90/s0075ee90.cpp  ?AddFirstJob@Renderer@port_0075f510@@QAEHPAUObject@2@HABUJobState@2@@Z  0075f510  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-
