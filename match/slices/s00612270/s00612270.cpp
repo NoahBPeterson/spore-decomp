@@ -190,27 +190,6 @@ void eastl::PropVector::reserve(size_t n) {
     }
 }
 
-// @ 0x00613140
-void eastl::PropVector::assign(const PropPair* first, const PropPair* last, int tag) {
-    const size_t n = (size_t)(last - first);
-    PropPair* const pBegin = mpBegin;
-    if (n > (size_t)(mpCapacity - pBegin)) {
-        PropPair* const pNewData = DoRealloc(n, first, tag);
-        DestructRangeV(mpBegin, mpEnd);
-        if (mpBegin) mAllocator.deallocate(mpBegin);
-        mpBegin = pNewData;
-        mpEnd = mpCapacity = pNewData + n;
-    } else if (n <= (size_t)(mpEnd - pBegin)) {
-        PropPair* const pNewEnd = CopyPairs(first, last, pBegin);
-        DestructRangeV(pNewEnd, mpEnd);
-        mpEnd = pNewEnd;
-    } else {
-        const PropPair* pMid = first + (mpEnd - pBegin);
-        CopyPairs(first, pMid, pBegin);
-        mpEnd = UninitializedCopyIter(pMid, last, mpEnd).mIterator;
-    }
-}
-
 // vector<Elem16>::erase(first, last) (0x006130e0)
 struct Elem16Vector {
     Elem16* mpBegin;
@@ -739,3 +718,78 @@ void SP::cPollinator::ProcessTransactionTick() {
     }
     ProcessTransactionQueue();
 }
+
+// ---------------------------------------------------------------------------
+// 0x00613140: the same code as 0x00a2b2e0, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00613140 {
+typedef unsigned int  u32;
+struct IRef {
+    virtual void AddRef();
+    virtual void Release();
+};
+struct ARef_s00a2_af30 {
+    IRef* p;
+    ARef_s00a2_af30() : p(0) {}
+    ARef_s00a2_af30(const ARef_s00a2_af30& o) : p(o.p) { if (p) p->AddRef(); }
+    ARef_s00a2_af30& operator=(const ARef_s00a2_af30& o);
+};
+struct AR_s00a2_af30 {
+    u32  a, b, c, d, e;
+    ARef_s00a2_af30 r;
+    AR_s00a2_af30() {}
+    AR_s00a2_af30(const AR_s00a2_af30& o) : a(o.a), b(o.b), c(o.c), d(o.d), e(o.e), r(o.r) {}
+    AR_s00a2_af30& operator=(const AR_s00a2_af30& o);
+};
+AR_s00a2_af30* __cdecl ARCopy(AR_s00a2_af30* first, AR_s00a2_af30* last, AR_s00a2_af30* dst);           // 0x00612b20
+struct ARVector {
+    AR_s00a2_af30* mpBegin;        // +0
+    AR_s00a2_af30* mpEnd;          // +4
+    AR_s00a2_af30* mpCap;          // +8
+    u32 pad_c;
+    AR_s00a2_af30* mpFixed;        // +0x10
+    void assign(const AR_s00a2_af30* first, const AR_s00a2_af30* last, const AR_s00a2_af30* last2);  // 0x613140
+    void Destroy(AR_s00a2_af30* first, AR_s00a2_af30* end);               // 0x685a30 (declared only)
+    AR_s00a2_af30*  DoAllocate(u32 n, const AR_s00a2_af30* first, const AR_s00a2_af30* last);   // 0x612ea0
+};
+// CopyElems20 (0x00612e00) as eastl declares it: uninitialized_copy_impl(generic_iterator first, last, result,
+// tag), returning a generic_iterator through a hidden slot; the empty tag struct goes by value.
+struct ARTag_613140 {};
+template <typename It> struct ARGenIter_613140 {
+    It mIterator;
+    ARGenIter_613140() : mIterator(It()) {}
+    explicit ARGenIter_613140(const It& x) : mIterator(x) {}
+    It base() const { return mIterator; }
+};
+ARGenIter_613140<AR_s00a2_af30*> __cdecl ARUninitCopy_613140(ARGenIter_613140<const AR_s00a2_af30*> first, ARGenIter_613140<const AR_s00a2_af30*> last,
+                                                            ARGenIter_613140<AR_s00a2_af30*> result, ARTag_613140 tag);
+static __forceinline AR_s00a2_af30* ARUninitCopyNoTag_613140(const AR_s00a2_af30* first, const AR_s00a2_af30* last, AR_s00a2_af30* result)
+{
+    ARTag_613140 tag;
+    const ARGenIter_613140<AR_s00a2_af30*> i(ARUninitCopy_613140(ARGenIter_613140<const AR_s00a2_af30*>(first), ARGenIter_613140<const AR_s00a2_af30*>(last),
+                                                                ARGenIter_613140<AR_s00a2_af30*>(result), tag));
+    return i.base();
+}
+
+// @ 0x00613140
+void ARVector::assign(const AR_s00a2_af30* first, const AR_s00a2_af30* last, const AR_s00a2_af30*)
+{
+    const size_t n = (size_t)(last - first);
+    if (n > (size_t)(mpCap - mpBegin)) {
+        AR_s00a2_af30* const pNewData = DoAllocate((u32)n, (AR_s00a2_af30*)first, (AR_s00a2_af30*)last);
+        Destroy(mpBegin, mpEnd);
+        if (mpBegin && mpBegin != mpFixed)
+            operator delete[](mpBegin);
+        mpBegin = pNewData;
+        mpCap = mpEnd = mpBegin + n;
+    } else if (n <= (size_t)(mpEnd - mpBegin)) {
+        AR_s00a2_af30* const pNewEnd = ARCopy((AR_s00a2_af30*)first, (AR_s00a2_af30*)last, mpBegin);
+        Destroy(pNewEnd, mpEnd);
+        mpEnd = pNewEnd;
+    } else {
+        const AR_s00a2_af30* const position = first + (mpEnd - mpBegin);
+        ARCopy((AR_s00a2_af30*)first, (AR_s00a2_af30*)position, mpBegin);
+        mpEnd = ARUninitCopyNoTag_613140(position, last, mpEnd);
+    }
+}
+}  // namespace port_00613140
