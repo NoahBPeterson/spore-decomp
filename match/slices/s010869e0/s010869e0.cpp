@@ -380,7 +380,7 @@ void hkShapeExtentsStub::calcExtentsAndObjectRadius(hkVector4* extents, hkEntity
 
 // @ 0x01087240  (extents in ECX, collidable in EDX)
 // Automatic allowed penetration depth: 0.2 * the smallest extent when that is below 0.5, else 0.1.
-static void hkRigidBody_calcAllowedPenetrationDepth(const hkVector4* extents, hkCollidable* collidable)
+static void hkRigidBody_calcAllowedPenetrationDepth(hkCollidable* collidable, const hkVector4* extents)
 {
 	float minExtent = hkMath::min2<float>(extents->x, extents->y);
 	minExtent = hkMath::min2<float>(minExtent, extents->z);
@@ -510,7 +510,10 @@ hkWorldOperation::Result hkRigidBody::setShape(const hkShape* shape)
 			world->queueOperation(op);
 			return hkWorldOperation::POSTPONED;
 		}
-		world->m_lockCount = world->m_lockCount + 1;
+	}
+	if (m_world != 0)
+	{
+		m_world->m_lockCount++;
 		hkWorldOperationUtil::removeEntityBP(m_world, this);
 	}
 
@@ -532,8 +535,8 @@ hkWorldOperation::Result hkRigidBody::setShape(const hkShape* shape)
 		if (depthBits != 0x7f7fffeeu)
 			m_collidable.m_allowedPenetrationDepth = -1.0f;      // 0xbf800000: recompute below
 	}
-	if (m_collidable.m_allowedPenetrationDepth < 0.0f)
-		hkRigidBody_calcAllowedPenetrationDepth(&extents, &m_collidable);
+	if (m_collidable.m_allowedPenetrationDepth <= 0.0f)
+		hkRigidBody_calcAllowedPenetrationDepth(&m_collidable, &extents);
 
 	if (m_world != 0)
 		hkWorldCallbackUtil::fireEntityShapeSet(m_world, this);
