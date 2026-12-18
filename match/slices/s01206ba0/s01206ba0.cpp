@@ -193,19 +193,20 @@ int SphereVolume::GetBBox(const Matrix44Affine* xf, const void* unused, AABB* ou
     return 1;
 }
 
+static __forceinline __m128 RowX(const __m128& v) { return _mm_shuffle_ps(v, v, 0x00); }
+static __forceinline __m128 RowY(const __m128& v) { return _mm_shuffle_ps(v, v, 0x55); }
+static __forceinline __m128 RowZ(const __m128& v) { return _mm_shuffle_ps(v, v, 0xaa); }
 // @ 0x01206c10
 int SphereVolume::CreateGPInstance(void* out, const Matrix44Affine* xf)
 {
-    const __m128 t = mTransform.r3;
     __m128 center;
     if (xf) {
-        center = _mm_add_ps(
-                    _mm_add_ps(_mm_add_ps(_mm_mul_ps(xf->r0, SplatX(t)),
-                                          _mm_mul_ps(xf->r1, SplatY(t))),
-                               _mm_mul_ps(xf->r2, SplatZ(t))),
-                    _mm_mul_ps(xf->r3, Splat(1.0f)));
+        __m128 c = _mm_mul_ps(xf->r0, RowX(mTransform.r3));
+        c = _mm_add_ps(_mm_mul_ps(xf->r1, RowY(mTransform.r3)), c);
+        c = _mm_add_ps(_mm_mul_ps(xf->r2, RowZ(mTransform.r3)), c);
+        center = _mm_add_ps(_mm_mul_ps(xf->r3, Splat(1.0f)), c);
     } else {
-        center = t;
+        center = mTransform.r3;
     }
     char* o = (char*)out;
     *(__m128*)o = center;
@@ -219,6 +220,7 @@ int SphereVolume::CreateGPInstance(void* out, const Matrix44Affine* xf)
     *(void**)(o + 0x9c) = (void*)&rwcRelocateNoOp;
     return 1;
 }
+
 
 // @ 0x01206cd0
 int rwcSphereLineSegIntersect(CastFraction* t, const __m128* from, const __m128* dir,
