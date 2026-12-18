@@ -117,53 +117,63 @@ struct HandleVec
     void Insert(uint32_t position, uint32_t value);
 };
 
-// @ 0x006d9660
-void HandleVec::Insert(uint32_t position, uint32_t value)
+// ---------------------------------------------------------------------------
+// 0x006d9660: the same code as 0x0083baa0, for the type used here.
+// ---------------------------------------------------------------------------
+#include <new>
+namespace port_006d9660 {
+void* __cdecl Allocate(unsigned size, const char* name, int flags, unsigned debugFlags, const char* file, int line);  // 0x00f473a0
+void __cdecl Deallocate(void* p);                        // 0x00f47380
+extern const char kAllocatorName[];
+extern const char kAllocatorFile[];
+struct Element {
+    char mData[0x10];
+    Element(const Element& x);
+    Element& operator=(const Element& x);
+    ~Element();
+};
+Element* UninitializedMoveStart(Element* first, Element* last, Element* dest);
+Element* UninitializedMoveCommit(Element* first, Element* last, Element* dest);
+Element* CopyBackward(Element* first, Element* last, Element* resultEnd);
+static __forceinline Element* UninitializedMove(Element* first, Element* last, Element* dest)
 {
-    uint32_t* self = mWords;
-    uint32_t end = self[1];
-    if (end != self[2])
-    {
-        if (position <= value && value < end)
-            value += 0x10;
-        if (end != 0)
-            ((VecElem*)(uint32_t)end)->Destroy((void*)(end - 0x10));
-        ((VecElem*)(uint32_t)position)->Shift((void*)(self[1] - 0x10), (void*)self[1]);
-        ((VecElem*)(uint32_t)position)->Assign((const void*)value);
-        self[1] = self[1] + 0x10;
-        return;
-    }
-
-    int count = (int)(end - self[0]) >> 4;
-    void* newBlock;
-    if (count == 0)
-    {
-        count = 1;
-    }
-    else
-    {
-        count *= 2;
-    }
-    if (count == 0)
-        newBlock = 0;
-    else
-        newBlock = eastl_allocator_allocate(count << 4, "Graphics", 0, 0,
-            "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
-
-    uint32_t begin = self[0];
-    void* mid = FUN_006c2b10((void*)begin, (void*)position, newBlock);
-    FUN_0047d3f0((void*)begin, (void*)position, newBlock);
-    if (mid != 0)
-        ((VecElem*)mid)->Destroy((void*)value);
-
-    uint32_t oldEnd = self[1];
-    void* newEnd = FUN_006c2b10((void*)position, (void*)oldEnd, (char*)mid + 0x10);
-    FUN_0047d3f0((void*)position, (void*)oldEnd, (char*)mid + 0x10);
-
-    uint32_t begin2 = self[0];
-    if (begin2 != 0 && begin2 != self[4])
-        eastl_allocator_deallocate((void*)begin2);
-    self[0] = (uint32_t)newBlock;
-    self[1] = (uint32_t)newEnd;
-    self[2] = (uint32_t)newBlock + (count << 4);
+    Element* const result = UninitializedMoveStart(first, last, dest);
+    UninitializedMoveCommit(first, last, dest);
+    return result;
 }
+// eastl::fixed_vector<Element>
+struct ElementVector {
+    Element* mpBegin;       // +0x00
+    Element* mpEnd;         // +0x04
+    Element* mpCapacity;    // +0x08
+    int      mAllocatorName;
+    Element* mpPoolBegin;   // +0x10 (a fixed_vector: its inline buffer is not freed)
+    void DoInsertValue(Element* position, const Element& value);
+};
+
+// @ 0x006d9660
+void ElementVector::DoInsertValue(Element* position, const Element& value)
+{
+    if (mpEnd != mpCapacity) {
+        const Element* pValue = &value;
+        if (pValue >= position && pValue < mpEnd)
+            ++pValue;
+        ::new ((void*)mpEnd) Element(*(mpEnd - 1));
+        CopyBackward(position, mpEnd - 1, mpEnd);
+        *position = *pValue;
+        ++mpEnd;
+    } else {
+        const unsigned nPreviousSize = (unsigned)(mpEnd - mpBegin);
+        const unsigned nNewSize = nPreviousSize > 0 ? 2 * nPreviousSize : 1;
+        Element* const pNewData = nNewSize ? (Element*)Allocate(nNewSize * sizeof(Element), kAllocatorName, 0, 0, kAllocatorFile, 0xd1) : 0;
+        Element* pNewEnd = UninitializedMove(mpBegin, position, pNewData);
+        ::new ((void*)pNewEnd) Element(value);
+        pNewEnd = UninitializedMove(position, mpEnd, pNewEnd + 1);
+        if (mpBegin && mpBegin != mpPoolBegin)
+            Deallocate(mpBegin);
+        mpBegin = pNewData;
+        mpEnd = pNewEnd;
+        mpCapacity = pNewData + nNewSize;
+    }
+}
+}  // namespace port_006d9660
