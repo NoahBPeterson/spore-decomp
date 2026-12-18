@@ -526,32 +526,28 @@ bool __stdcall MixChunkTime(AudioCtx* ctx, double time, int* out)
 // @ 0x0114bb40
 int MixVoice::Advance(AudioCtx* ctx)
 {
-    uint16_t n = mRemaining;
-    uint16_t cnt = mCount;
-
-    // The phase accumulators live at a this-relative offset stored in the voice.
+    const uint8_t remaining = mRemaining;
     float* phase = (float*)((char*)this + mPhaseRel);
-    OutBuf* prev = ctx->prev;
-
-    if (n > cnt)
-        n = cnt;
-
-    for (unsigned c = 0; c < mChannels; c++) {
-        float step = phase[c] / (float)mRemaining;
-        float* dst = prev->data + prev->stride * c;
-        for (unsigned i = 0; i < n; i++) {
+    OutBuf* const output = ctx->prev;
+    const unsigned count = (uint16_t)remaining < mCount ? remaining : mCount;
+    for (unsigned c = 0; c < mChannels; c++)
+    {
+        const float step = phase[c] / (float)mRemaining;
+        float* const row = output->data + output->stride * c;
+        for (unsigned i = 0; i < count; i++)
+        {
             phase[c] -= step;
-            dst[i] = phase[c];
+            row[i] = phase[c];
         }
     }
 
-    mRemaining -= (uint8_t)n;
-    OutBuf* cur = ctx->cur;
-    ctx->cur = ctx->prev;
-    ctx->prev = cur;
+    mRemaining -= (uint8_t)count;
+    OutBuf* const swapped = ctx->prev;
+    ctx->prev = ctx->cur;
+    ctx->cur = swapped;
     ctx->mFlag = mChannels;
     ctx->mStep = mGain;
-    ctx->mFill = n;
+    ctx->mFill = count;
     if (mRemaining == 0)
         mFlag1cb = 0;
     return 1;
