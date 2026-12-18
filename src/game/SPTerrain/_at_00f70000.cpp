@@ -4084,6 +4084,34 @@ int Swarm_s00f7_b520::FUN_00f7b520(int param_2, float* param_3, int param_4)
     return 0;
 }
 
+// the parts of the emitter 0x00f7bd70 uses
+struct SwarmNode_00f7bd70
+{
+    SwarmNode_00f7bd70* mpNext;     // +0x00, also the free-list link while pooled
+    SwarmNode_00f7bd70* mpPrev;     // +0x04
+    float mAge;                     // +0x08
+    float mLife;                    // +0x0c
+};
+struct SwarmComponent_00f7bd70
+{
+    virtual void v0();
+    virtual void v1();
+    virtual void v2();
+    virtual void SetActive(int active);     // slot 3
+};
+struct SwarmEffect_00f7bd70
+{
+    char pad00[0x15];
+    unsigned char mNotifyWhenEmpty;         // +0x15
+    char pad16[2];
+    SwarmNode_00f7bd70* mpHead;             // +0x18, the list's own node
+    SwarmNode_00f7bd70* mpTail;             // +0x1c
+    int mCount;                             // +0x20
+    char* mpDescription;                    // +0x24, flags at +8
+    char pad28[0x218 - 0x28];
+    char* mpOwner;                          // +0x218, component at +8
+};
+
 // @ 0x00f7ba80
 void Swarm_s00f7_b520::FUN_00f7ba80(float param_2)
 {
@@ -4198,43 +4226,41 @@ void Swarm_s00f7_b520::FUN_00f7ba80(float param_2)
 // @ 0x00f7bd70
 void Swarm_s00f7_b520::FUN_00f7bd70()
 {
-    char* s    = (char*)this;
-    char* head = s + 0x18;
-    char* n    = *(char**)(s + 0x18);
-
-    while (n != head) {
-        char* nx = *(char**)n;
-        char* pv = *(char**)(n + 4);
-        *(char**)pv       = nx;
-        *(char**)(nx + 4) = pv;
-        *(char**)n        = 0;
-        *(char**)(n + 4)  = 0;
-        *(int*)(s + 0x20) = *(int*)(s + 0x20) - 1;
-
-        if (*(int*)(s + 0x218) == 0 ||
-            (*(float*)(n + 8) < *(float*)(n + 0xc) &&
-             ((*(u32*)(*(int*)(s + 0x24) + 8) >> 0x1b & 1) == 0))) {
-            *(int**)n = g_16c9b68;
-            g_16c9b68 = (int*)n;
-        } else {
-            FUN_00f7a5d0(n);
-            if (*(int*)(s + 0x218) != 0 && *(int*)(s + 0x20) == 0 &&
-                *(char*)(s + 0x15) != 0)
-                ((void(__thiscall*)(void*, int))*(void**)(*(int*)(*(int*)(s + 0x218) + 8) + 0xc))
-                    (*(void**)(s + 0x218), 0);
+    SwarmEffect_00f7bd70* const self = (SwarmEffect_00f7bd70*)this;
+    SwarmNode_00f7bd70* const list = (SwarmNode_00f7bd70*)&self->mpHead;
+    SwarmNode_00f7bd70* node = self->mpHead;
+    while (node != list) {
+        SwarmNode_00f7bd70* const cur = node;
+        SwarmNode_00f7bd70* const prev = node->mpPrev;
+        SwarmNode_00f7bd70* const next = node->mpNext;
+        prev->mpNext = next;
+        next->mpPrev = prev;
+        node->mpNext = 0;
+        node->mpPrev = 0;
+        --self->mCount;
+        node = next;
+        if (self->mpOwner != 0 && (cur->mAge >= cur->mLife || ((char)(*(u32*)(self->mpDescription + 8) >> 27) & 1))) {
+            ((EA::Swarm::SwarmSystem*)this)->InitParticle2((EA::Swarm::cParticle_s00f7_9bb0*)cur);
+            if (self->mpOwner != 0 && self->mCount == 0 && self->mNotifyWhenEmpty != 0) {
+                ((SwarmComponent_00f7bd70*)(self->mpOwner + 8))->SetActive(0);
+            }
+            continue;
         }
-        n = nx;
+        cur->mpNext = (SwarmNode_00f7bd70*)g_16c9b68;
+        g_16c9b68 = (int*)cur;
     }
 
-    char* m = *(char**)(s + 0x18);
-    while (m != head) {
-        char* mx = *(char**)m;
-        *(char**)(m + 4) = 0;
-        *(char**)m       = 0;
-        m = mx;
+    SwarmNode_00f7bd70* rest = self->mpHead;
+    if (rest != list) {
+        do {
+            SwarmNode_00f7bd70* const next = rest->mpNext;
+            rest->mpPrev = 0;
+            rest->mpNext = 0;
+            rest = next;
+        } while (rest != list);
     }
-    *(char**)head       = head;
-    *(char**)(head + 4) = head;
+    list->mpPrev = list;
+    list->mpNext = list;
 }
 
 // @ 0x00f7be20
