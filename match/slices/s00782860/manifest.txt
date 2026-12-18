@@ -1,1 +1,2 @@
 # (no byte-exact functions)
+slices/s00782860/s00782860.cpp  ?PushBack@NamedEntryVector@port_00782a60@@QAEXABUNamedEntry@2@@Z  00782a60  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-
