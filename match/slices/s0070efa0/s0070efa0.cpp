@@ -496,73 +496,6 @@ void VecARef::InsertB(void** pos, unsigned n, void** value)
         TexInstRelease(&local);
 }
 
-// @ 0x0070ffa0  (vector<AutoRefCount>: insert, atomic refcount)
-void VecARef::InsertAtom(void** pos, unsigned n, void** value)
-{
-    VecARef* self = this;
-    unsigned cap = (unsigned)((self->mpEnd - self->mpBegin) >> 2);
-    if (cap < n)
-    {
-        unsigned prev = (unsigned)((self->mpEnd - self->mpBegin) >> 2);
-        unsigned grow = prev ? prev * 2 : 1;
-        unsigned nw = prev + n;
-        if (nw < grow) nw = grow;
-        void** nd = (nw == 0) ? 0 : (void**)EAlloc(nw * 4, "Graphics", 0, 0, ALLOC_FILE, 0xd1);
-        void** a = (void**)MemCopyThunk(nd, self->mpBegin, (char*)pos - (char*)self->mpBegin);
-        void** p = (void**)((char*)a + ((char*)pos - (char*)self->mpBegin));
-        FillNAtomic8(p, n, value);
-        void** p2 = (void**)MemCopyThunk(p + n, pos, (char*)self->mpEnd - (char*)pos);
-        if (self->mpBegin != 0 && self->mpBegin != *(void***)((char*)self + 0x10))
-            EFree(self->mpBegin);
-        self->mpBegin = nd;
-        self->mpEnd = p2;
-        self->mpCap = nd + nw;
-        return;
-    }
-
-    if (n == 0)
-        return;
-
-    // AddRef the incoming element (atomic at +8), then carry the raw pointer in a local.
-    void* v = *value;
-    *value = (void*)0;
-    if (v != 0)
-        _InterlockedExchangeAdd((volatile long*)((char*)v + 8), 1);
-    void* local = v;
-
-    void** e = self->mpEnd;
-    unsigned extra = (unsigned)((e - pos) >> 2);
-    if (n < extra)
-    {
-        void** dst = e - n;
-        UninitCopyAtomic8(&local, dst, e, e);
-        self->mpEnd = (void**)((char*)e + (n << 2));
-        CopyBackwardIntrusive(pos, dst, e);
-        FillAtomic8(pos, e, &local);
-    }
-    else
-    {
-        FillNAtomic8(e, n - extra, &local);
-        void** newEnd = (void**)((char*)e + ((n - extra) << 2));
-        self->mpEnd = newEnd;
-        UninitCopyAtomic8(&local, pos, e, newEnd);
-        self->mpEnd = (void**)((char*)newEnd + (extra << 2));
-        FillAtomic8(pos, e, &local);
-    }
-
-    // Release the local reference (atomic at +8): decrement, then either resurrect or drop.
-    if (local != 0)
-    {
-        volatile long* rc = (volatile long*)((char*)local + 8);
-        _InterlockedExchangeAdd(rc, -1);
-        const long after = *rc;
-        if (after < 1)
-            _InterlockedExchangeAdd(rc, 1);
-        else
-            _InterlockedExchangeAdd(rc, 0);
-    }
-}
-
 // @ 0x0070fd00  (hash bucket-chain destructor, RC3c family)
 void __stdcall HashChainDtorA(void** buckets, unsigned n)
 {
@@ -609,3 +542,117 @@ struct Mutex {
     void Unlock();   // 0x00922270 (equiv t2)
 };
 }
+
+// ---------------------------------------------------------------------------
+// 0x0070ffa0: the same code as 0x00dc8d10, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_0070ffa0 {
+extern "C" long __cdecl _InterlockedExchangeAdd(volatile long* p, long n);
+extern "C" long __cdecl _InterlockedIncrement(volatile long* p);
+extern "C" long __cdecl _InterlockedDecrement(volatile long* p);
+#pragma intrinsic(_InterlockedExchangeAdd, _InterlockedIncrement, _InterlockedDecrement)
+// rw::core::thread::AtomicInt
+struct AtomicInt {
+    volatile long mnValue;
+    void Increment() { _InterlockedIncrement(&mnValue); }
+    void Decrement() { _InterlockedDecrement(&mnValue); }
+    long GetValue() { return _InterlockedExchangeAdd(&mnValue, 0); }
+};
+struct RefObject {
+    int       m00[2];
+    AtomicInt mnRefCount;       // +0x08
+    void AddRef() { mnRefCount.Increment(); }
+    int Release()
+    {
+        mnRefCount.Decrement();
+        if (mnRefCount.GetValue() < 1) {
+            mnRefCount.Increment();
+            return 0;
+        }
+        return mnRefCount.GetValue();
+    }
+};
+struct ObjectPtr {
+    RefObject* mpObject;
+    ObjectPtr(const ObjectPtr& o) : mpObject(o.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~ObjectPtr() { if (mpObject) mpObject->Release(); }
+};
+struct ObjectIter { ObjectPtr* mpCurrent; ObjectIter() : mpCurrent(0) {} };
+struct ObjectTag {};
+ObjectIter __cdecl ObjectUninitCopy(const ObjectPtr* first, const ObjectPtr* last, ObjectPtr* dest, ObjectTag);
+void __cdecl ObjectCopyBackward(ObjectPtr* first, ObjectPtr* last, ObjectPtr* destEnd);
+void __cdecl ObjectFill(ObjectPtr* first, ObjectPtr* last, const ObjectPtr* value);
+void __cdecl ObjectFillN(ObjectPtr* dest, unsigned n, const ObjectPtr* value, ObjectTag);
+void* __cdecl ObjectAllocate(unsigned n, const char* name, int flags, unsigned debugFlags, const char* file, int line);
+void __cdecl ObjectDeallocate(void* p);
+extern "C" void* __cdecl memcpy(void*, const void*, unsigned);   // 0x011e0744
+static __forceinline ObjectPtr* ObjectCopyTail(ObjectPtr* first, ObjectPtr* last, ObjectPtr* dest)
+{
+    ObjectTag tag;
+    const ObjectIter i(ObjectUninitCopy(first, last, dest, tag));
+    return i.mpCurrent;
+}
+static __forceinline void ObjectFillTail(ObjectPtr* dest, unsigned n, const ObjectPtr* value)
+{
+    ObjectTag tag;
+    ObjectFillN(dest, n, value, tag);
+}
+static __forceinline ObjectPtr* ObjectRelocate(ObjectPtr* first, ObjectPtr* last, ObjectPtr* dest)
+{
+    return (ObjectPtr*)memcpy(dest, first, (unsigned)last - (unsigned)first) + (last - first);
+}
+struct PointerVectorBase {
+    ObjectPtr *mpBegin, *mpEnd, *mpCapacity;
+    int        mAllocator;      // +0x0c
+    ObjectPtr* mpPoolBegin;     // +0x10
+    static ObjectPtr* DoAllocate(unsigned n)
+    {
+        return n ? (ObjectPtr*)ObjectAllocate(n * sizeof(ObjectPtr), "Simulator", 0, 0, "c:\\BuildObject\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1) : 0;
+    }
+    void DoFree(ObjectPtr* p) { if (p && p != mpPoolBegin) ObjectDeallocate(p); }
+    __forceinline void Insert(ObjectPtr* position, unsigned n, const ObjectPtr& value)
+    {
+        if (n <= (unsigned)(mpCapacity - mpEnd)) {
+            if (n > 0) {
+                const ObjectPtr temp(value);
+                const unsigned nExtra = (unsigned)(mpEnd - position);
+                ObjectPtr* const pEnd = mpEnd;
+                if (n < nExtra) {
+                    ObjectCopyTail(pEnd - n, pEnd, pEnd);
+                    mpEnd += n;
+                    ObjectCopyBackward(position, pEnd - n, pEnd);
+                    ObjectFill(position, position + n, &temp);
+                } else {
+                    ObjectFillTail(pEnd, n - nExtra, &temp);
+                    mpEnd += n - nExtra;
+                    ObjectCopyTail(position, pEnd, mpEnd);
+                    mpEnd += nExtra;
+                    ObjectFill(position, pEnd, &temp);
+                }
+            }
+        } else {
+            const unsigned nPrevSize = (unsigned)(mpEnd - mpBegin);
+            const unsigned nGrowSize = nPrevSize > 0 ? 2 * nPrevSize : 1;
+            const unsigned nNewSize = nGrowSize > nPrevSize + n ? nGrowSize : nPrevSize + n;
+            ObjectPtr* const pNewData = DoAllocate(nNewSize);
+            ObjectPtr* pNewEnd = ObjectRelocate(mpBegin, position, pNewData);
+            ObjectFillTail(pNewEnd, n, &value);
+            pNewEnd += n;
+            pNewEnd = ObjectRelocate(position, mpEnd, pNewEnd);
+            DoFree(mpBegin);
+            mpBegin = pNewData;
+            mpEnd = pNewEnd;
+            mpCapacity = pNewData + nNewSize;
+        }
+    }
+};
+struct PointerVector : PointerVectorBase {
+    void InsertValues(ObjectPtr* position, unsigned n, const ObjectPtr& value);
+};
+
+// @ 0x0070ffa0
+void PointerVector::InsertValues(ObjectPtr* position, unsigned n, const ObjectPtr& value)
+{
+    Insert(position, n, value);
+}
+}  // namespace port_0070ffa0
