@@ -2541,21 +2541,30 @@ void cSpatialProxy::Refresh()
     }
 }
 
+// Box extent as a value, so the three differences are formed before they are multiplied.
+struct BoxSize_b3dcd0 {
+    float x, y, z;
+    BoxSize_b3dcd0(const Vector3* b) : x(b[1].x - b[0].x), y(b[1].y - b[0].y), z(b[1].z - b[0].z) {}
+};
+
 // @ 0x00b3dcd0
 float cSpatialProxy::GetInverseMass()
 {
-    cSpatialProxy* volatile self = this;
     switch (mState) {
-    case 0:
+    case 0: {
+        float inverse;
+        if (mpBody->mIsFixed)
+            inverse = 0.0f;
+        else
+            inverse = 1.0f / mpBody->GetMass();
+        return inverse;
+    }
+    case 1: {
         if (mpBody->mIsFixed)
             return 0.0f;
-        return 1.0f / mpBody->GetMass();
-    case 1:
-        if (!mpBody->mIsFixed) {
-            Vector3* b = mpBody->GetBoundingBox();
-            return 1.0f / (((b[1].x - b[0].x) * (b[1].y - b[0].y)) * (b[1].z - b[0].z) * g_15695fc);
-        }
-        break;
+        BoxSize_b3dcd0 size(mpBody->GetBoundingBox());
+        return 1.0f / (g_15695fc * ((size.y * size.x) * size.z));
+    }
     }
     return 0.0f;
 }
