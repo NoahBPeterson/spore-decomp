@@ -372,6 +372,17 @@ static __forceinline bool KeyLess(const TradeKey& a, const TradeKey& b)
     return (a.first < b.first) || (!(b.first < a.first) && (a.second < b.second));
 }
 
+// The two tree helpers as retail returns them: an iterator and a pair<iterator, bool>, each through a hidden pointer.
+struct TradeRouteInsertResult {
+    TradeRouteIter it; bool inserted;
+    TradeRouteInsertResult() {}
+    TradeRouteInsertResult(const TradeRouteInsertResult& o) : it(o.it) { inserted = o.inserted; }
+};
+struct TradeRouteInserter {
+    TradeRouteIter DoInsertValueImpl(TradeRouteNode* parent, const TradeRoutePair* value, bool forceToLeft);   // 0x010380f0
+    TradeRouteInsertResult DoInsertValue(const TradeRoutePair* value, TrueType);                              // 0x01038180
+};
+
 // @ 0x01038410
 void cSpaceTradeRouteManager::Update(uint32_t deltaMS)
 {
@@ -602,17 +613,6 @@ void cSpaceTradeRouteManager::Update(uint32_t deltaMS)
         it = (TradeRouteNode*)eastl::RBTreeIncrement(it);
     }
 }
-
-// The two tree helpers as retail returns them: an iterator and a pair<iterator, bool>, each through a hidden pointer.
-struct TradeRouteInsertResult {
-    TradeRouteIter it; bool inserted;
-    TradeRouteInsertResult() {}
-    TradeRouteInsertResult(const TradeRouteInsertResult& o) : it(o.it) { inserted = o.inserted; }
-};
-struct TradeRouteInserter {
-    TradeRouteIter DoInsertValueImpl(TradeRouteNode* parent, const TradeRoutePair* value, bool forceToLeft);   // 0x010380f0
-    TradeRouteInsertResult DoInsertValue(const TradeRoutePair* value, TrueType);                              // 0x01038180
-};
 
 // @ 0x01038f50
 TradeRouteIter TradeRouteMap::ReadSTLMapT(TradeRouteIter position, const TradeRoutePair& value, TrueType)

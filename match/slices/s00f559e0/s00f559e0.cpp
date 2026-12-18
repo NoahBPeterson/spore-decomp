@@ -242,6 +242,16 @@ void cCloudColorCommand::Execute(cArguments& args)
         mState->mColorOffset = mParser->GetFloat(opt[0]);
 }
 
+struct Wiggle { float mRate; Vec3 mDirection; Vec3 mOffset; };   // the same 0x1c-byte record as WiggleKey
+
+// The sine and cosine of a wiggle phase, interpolated from the 16-entry table; both are built before either is stored.
+struct PhaseSinCos {
+    float mSin, mCos;
+    __forceinline PhaseSinCos(float s, float c) : mSin(s), mCos(c) {}
+};
+
+static inline uint8_t UnitFloatToByte(float value) { return SseSaturate255ToByte(value); }
+
 // @ 0x00f55e80
 #pragma float_control(precise, off, push)
 void cCloudForceCommand::Execute(cArguments& args)
@@ -321,16 +331,6 @@ common:
         mState->mKillRange = mParser->GetFloat(opt[0]);
 }
 #pragma float_control(pop)
-
-struct Wiggle { float mRate; Vec3 mDirection; Vec3 mOffset; };   // the same 0x1c-byte record as WiggleKey
-
-// The sine and cosine of a wiggle phase, interpolated from the 16-entry table; both are built before either is stored.
-struct PhaseSinCos {
-    float mSin, mCos;
-    __forceinline PhaseSinCos(float s, float c) : mSin(s), mCos(c) {}
-};
-
-static inline uint8_t UnitFloatToByte(float value) { return SseSaturate255ToByte(value); }
 
 // @ 0x00f56260
 void cCloudWarpCommand::Execute(cArguments& args)
