@@ -7,3 +7,4 @@ slices/s011e94f0/s011e94f0.cpp  ?UIntToADigits@@YAPADPAD_K@Z  011e98b0  /vc71 /O
 slices/s011e94f0/s011e94f0.cpp  ?UInt64ToHexUp@@YAPADPAD_K@Z  011e9950  /vc71 /O2 /MD /Gy /EHsc /TP
 slices/s011e94f0/s011e94f0.cpp  ?UInt64ToHexLow@@YAPADPAD_K@Z  011e99b0  /vc71 /O2 /MD /Gy /EHsc /TP
 slices/s011e94f0/s011e94f0.cpp  ?UInt64ToA@@YAPADPAD_K@Z  011e9900  /vc71 /O2 /MD /Gy /EHsc /TP
+slices/s011e94f0/s011e94f0.cpp  ?EmitStr@@YAPADPADPBXPAHD@Z  011e9630  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE

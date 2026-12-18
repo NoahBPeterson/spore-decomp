@@ -134,28 +134,35 @@ char* __cdecl EmitStrPadded(char* dst, const void* src, int width, int* pWidth,
 //   dst = dest cursor, src = string, pCount = running count.  Returns dest cursor.
 // ---------------------------------------------------------------------------
 // @ 0x011e9630
-char* __cdecl EmitStr(char* dst, const void* src, int* pCount, char bWide)
+char* EmitStr(char* dst, const void* src, int* width, char wide)
 {
-    if (bWide) {
-        u16 tmp[512];
-        const u16* wide = (const u16*)src;
-        if (wide == 0)
-            wide = (const u16*)AnsiToWide(tmp, kNullStr);
-        while (*wide != 0) {
-            *dst++ = (char)*wide;
-            wide++;
-            (*pCount)++;
+    if (wide)
+    {
+        char nullText[] = "(null)";
+        unsigned short wideNull[7];
+        const void* const converted = AnsiToWide(wideNull, nullText);
+        if (src == 0)
+            src = converted;
+        const unsigned short* text = (const unsigned short*)src;
+        while (*text != 0)
+        {
+            *dst++ = *(const char*)text;
+            ++text;
+            ++*width;
         }
-    } else {
-        const char* narrow = (const char*)src;
-        if (narrow == 0)
-            narrow = kNullStr;
-        char c = *narrow;
-        while (c != 0) {
+    }
+    else
+    {
+        char nullText[] = "(null)";
+        if (src == 0)
+            src = nullText;
+        char c = *(const char*)src;
+        while (c != 0)
+        {
             *dst++ = c;
-            narrow++;
-            (*pCount)++;
-            c = *narrow;
+            src = (const char*)src + 1;
+            ++*width;
+            c = *(const char*)src;
         }
     }
     return dst;
