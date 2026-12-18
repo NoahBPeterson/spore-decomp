@@ -143,7 +143,6 @@ void** __thiscall VErase::erase(void** first, void** last) {
 }
 
 // ======================================================================
-// @ 0x00c06c30  vector insert with grow (32-byte elements)
 struct V32 { E32* mpBegin; E32* mpEnd; E32* mpCapacity;
     void __thiscall push_back(E32* p);
     void __thiscall insert(E32* pos, E32* val); };
@@ -459,3 +458,59 @@ void __thiscall CSetId::set(int id) {
         *(int*)(self + 0xe9c) += d;
     }
 }
+
+// ---------------------------------------------------------------------------
+// 0x00c06c30: the same code as 0x01041280, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00c06c30 {
+void* __cdecl Allocate(unsigned size, const char* name, int flags, unsigned debugFlags, const char* file, int line);  // 0x00f473a0
+void __cdecl Deallocate(void* p);                        // 0x00f47380
+extern const char kAllocatorName[];
+extern const char kAllocatorFile[];
+struct Entry { int mData[8]; };
+Entry* UninitializedCopy(Entry* first, Entry* last, Entry* dest);
+// eastl::vector<Entry>
+struct EntryVector {
+    Entry* mpBegin;       // +0x00
+    Entry* mpEnd;         // +0x04
+    Entry* mpCapacity;    // +0x08
+    void DoInsertValue(Entry* position, const Entry& value);
+};
+
+// @ 0x00c06c30
+void EntryVector::DoInsertValue(Entry* position, const Entry& value)
+{
+    if (mpEnd != mpCapacity) {
+        const Entry* pValue = &value;
+        if (pValue >= position && pValue < mpEnd)
+            ++pValue;
+        // move_backward with its first copy peeled off
+        if (mpEnd != 0)
+            *mpEnd = mpEnd[-1];
+        Entry* src = mpEnd - 1;
+        Entry* dest = mpEnd;
+        while (src != position) {
+            --src;
+            --dest;
+            *dest = *src;
+        }
+        *position = *pValue;
+        ++mpEnd;
+        return;
+    }
+    const unsigned nPreviousSize = (unsigned)(mpEnd - mpBegin);
+    const unsigned nNewSize = nPreviousSize > 0 ? nPreviousSize * 2 : 1;
+    Entry* const pNewData = nNewSize != 0 ? (Entry*)Allocate(nNewSize * sizeof(Entry), kAllocatorName, 0, 0, kAllocatorFile, 0xd1) : 0;
+    Entry* const pOldBegin = mpBegin;
+    Entry* pNewEnd = UninitializedCopy(pOldBegin, position, pNewData);
+    if (pNewEnd != 0)
+        *pNewEnd = value;
+    Entry* const pOldEnd = mpEnd;
+    pNewEnd = UninitializedCopy(position, pOldEnd, pNewEnd + 1);
+    if (mpBegin != 0 && ((int*)mpBegin)[-1] != 0)
+        Deallocate(mpBegin);
+    mpEnd = pNewEnd;
+    mpBegin = pNewData;
+    mpCapacity = pNewData + nNewSize;
+}
+}  // namespace port_00c06c30

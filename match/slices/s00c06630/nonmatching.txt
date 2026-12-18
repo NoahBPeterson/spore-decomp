@@ -2,6 +2,5 @@
 00c066a0   153 pool node emplace (refcounted first field): complete; equiv UNSUPPORTED (unresolved pool allocator call)
 00c06750   158 pool node emplace (ptr +8, refcount +0x10): complete; equiv UNSUPPORTED (unresolved pool allocator call)
 00c06800   615 Simulator::cCreatureAnimal::cCreatureAnimal: complete; equiv UNSUPPORTED (unresolved SPTimer::Restart); vtable/store schedule differs
-00c06c30   247 eastl vector insert w/ grow (32-byte elements): complete; equiv WEAK (41.1%); grow path and allocator call shape differ
 00c06d60   215 eastl depth-limited quicksort (median-of-three): complete; equiv WEAK (31.1%); pivot/partition code shape differs
 00c06f70   701 Simulator::cCreatureBase::Tick (tribe destroy tool): complete; equiv UNSUPPORTED (5 unresolved callees)
