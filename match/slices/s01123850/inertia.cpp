@@ -57,42 +57,50 @@ struct hkInertiaTensorComputer
 	static void shiftInertiaFromCom(hkVector4& com, float mass, hkMatrix3& inertia);      // 0x01124280
 };
 
+struct __declspec(align(16)) AlignedQuad_s01124060 { float x, y, z, w; };
 // @ 0x01124060
 hkResult hkInertiaTensorComputer::computeSphereVolumeMassProperties(float radius, float volume,
                                                                     hkMassProperties& out)
 {
-	if (radius < 0.0f || volume < 0.0f)
+	if (volume <= 0.0f)
+		return HK_FAILURE;
+	if (radius <= 0.0f)
 		return HK_FAILURE;
 
-	float f = (volume * (radius * radius)) * 0.4f;
-
-	out.m_i00 = 0.0f;
-	out.m_i01 = 0.0f;
-	out.m_i02 = 0.0f;
-	out.m_i03 = 0.0f;
-	out.m_i10 = 0.0f;
-	out.m_i11 = 0.0f;
-	out.m_i12 = 0.0f;
-	out.m_i13 = 0.0f;
-	out.m_i20 = 0.0f;
-	out.m_i21 = 0.0f;
-	out.m_i22 = 0.0f;
-	out.m_i23 = 0.0f;
-
+	const float r2 = radius * radius;
+	const float f = volume * r2 * 0.4f;
+	AlignedQuad_s01124060 zero;
+	zero.x = 0.0f;
+	zero.y = 0.0f;
+	zero.z = 0.0f;
+	zero.w = 0.0f;
+	unsigned* const m = (unsigned*)&out.m_i00;
+	m[0] = 0;
+	m[1] = 0;
+	m[2] = 0;
+	m[3] = 0;
+	m[4] = 0;
+	m[5] = 0;
+	m[6] = 0;
+	m[7] = 0;
+	m[8] = 0;
+	m[9] = 0;
+	m[10] = 0;
+	m[11] = 0;
 	out.m_i00 = 1.0f;
 	out.m_i11 = 1.0f;
 	out.m_i22 = 1.0f;
-
-	out.m_i00 = f;
-	out.m_i11 = f;
-	out.m_i22 = f;
+	float* const diag = &out.m_i00;
+	diag[0] = f;
+	diag[5] = f;
+	diag[10] = f;
 
 	out.m_pad1c = 0.0f;
 	out.m_pad18 = 0.0f;
 	out.m_pad14 = 0.0f;
 	out.m_cw = 0.0f;
 	out.m_cx = volume;
-	out.m_volume = ((radius * radius) * radius) * 4.1887903f;
+	out.m_volume = r2 * radius * 4.1887903f;
 	return HK_SUCCESS;
 }
 
