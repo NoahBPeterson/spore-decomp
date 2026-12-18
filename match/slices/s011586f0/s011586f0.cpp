@@ -1,3 +1,4 @@
+#include <mmintrin.h>
 // Slice s011586f0 (0x011586f0 - 0x011595f0): EATech subband / requantizer decoder.
 // Flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 //
@@ -167,6 +168,11 @@ extern "C" const float kInv4096;// 0x013f1ca8
 
 extern "C" void* __cdecl memcpy(void*, const void*, unsigned int);   // the statically linked CRT memcpy at 0x011e0744
 
+struct SubbandTransform
+{
+    void FilterTransform(int channel, void* out, const float* in);   // 0x0116b1c0
+    void PolySynth(int channel, void* out, const float* in);         // 0x01169370
+};
 // @ 0x011586f0
 u32 CSubbandDecoder::FUN_011586f0(int dst)
 {
@@ -203,26 +209,29 @@ u32 CSubbandDecoder::FUN_011586f0(int dst)
     NegateRows(pu5);
     if (DAT_016f1734 == 0) {
         FUN_0116ff30(pu5, pu7);
-        i = 0x12;
-        do {
-            FilterTransform(0, (void*)dst, pu7);
+        float* row = pu7;
+        for (int i = 0; i < 0x12; i++)
+        {
+            ((SubbandTransform*)this)->FilterTransform(0, (void*)dst, row);
             dst += 0x80;
-            pu7 = (float*)((char*)pu7 + 0x80);
-        } while (--i);
+            row = (float*)((char*)row + 0x80);
+        }
     } else {
         FUN_01167cf0(pu5, pu7);
-        i = 0x12;
-        do {
-            PolySynth(0, (void*)dst, pu7);
+        float* row = pu7;
+        for (int i = 0; i < 0x12; i++)
+        {
+            ((SubbandTransform*)this)->PolySynth(0, (void*)dst, row);
             dst += 0x80;
-            pu7 = (float*)((char*)pu7 + 0x40);
-        } while (--i);
+            row = (float*)((char*)row + 0x40);
+        }
+        _mm_empty();
     }
 
     u32 rem = (u32)(-mBitCount) & 7;
     if (rem != 0)
         ReadBits(8 - (int)rem);
-    mPos = BitsUsed() >> 3;
+    mPos = (u32)BitsUsed() >> 3;
     return 0;
 }
 
