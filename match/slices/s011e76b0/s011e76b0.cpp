@@ -8,6 +8,7 @@
 // behavioural reconstruction recorded in nonmatching.txt with an equivalence verdict.
 //
 // Compiled with: /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE
+#include <string.h>
 #include <intrin.h>
 #include <stddef.h>
 
@@ -718,11 +719,20 @@ void __fastcall Stream_ReleaseChunk(void* self, int, char* chunk)
 // ---------------------------------------------------------------------------
 // rw::core::filesys::Stream destructor
 // ---------------------------------------------------------------------------
+struct StreamKill { void Kill(); };          // 0x011e7b70
+struct StreamLists { void Clear(); };         // 0x011e76b0
+template <class A> static inline void FreeBlock(A* alloc, void* p)
+{
+    FreeBlk blk;
+    memset(&blk, 0, sizeof(blk));
+    blk.p = p;
+    alloc->Free(&blk);
+}
 // @ 0x011e7cf0
 void __fastcall Stream_Destroy(void* self, int)
 {
     char* impl = *(char**)((char*)self + 4);
-    Stream_Kill(self, 0);
+    ((StreamKill*)self)->Kill();
     while (*(u32*)(impl + 0x68) == 1)
         ThreadSleep(g_fsSleepName);
     *(u32*)impl = 0;
@@ -731,8 +741,8 @@ void __fastcall Stream_Destroy(void* self, int)
         ((AsyncOp*)(impl + 0x1b0))->Close(*(IoStream**)(impl + 0x1a4), 0, 0, 0);
         ((AsyncOp*)(impl + 0x1b0))->GetStatus(*(const u32*)g_fsWaitName);
     }
-    StreamImpl_ClearLists(impl, 0);
-    FreePtr(impl);
+    ((StreamLists*)impl)->Clear();
+    FreeBlock(g_rwFsAllocator, impl);
 }
 
 // ---------------------------------------------------------------------------

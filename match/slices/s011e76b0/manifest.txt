@@ -12,3 +12,4 @@ slices/s011e76b0/s011e76b0.cpp  ??0AsyncOp@@QAE@XZ  011e84f0  /vc71 /O2 /MD /Gy 
 slices/s011e76b0/s011e76b0.cpp  ?Reset@AsyncOp@@QAEXXZ  011e8530  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE
 slices/s011e76b0/s011e76b0.cpp  ?Stream_Create@@YAPAXIIIIII@Z  011e7910  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE
 slices/s011e76b0/s011e76b0.cpp  ?Stream_ListPushBack@@YIXPAXHIII@Z  011e7950  /vc71 /O2 /MD /Gy /EHsc /TP
+slices/s011e76b0/s011e76b0.cpp  ?Stream_Destroy@@YIXPAXH@Z  011e7cf0  /vc71 /O2 /MD /Gy /EHsc /TP
