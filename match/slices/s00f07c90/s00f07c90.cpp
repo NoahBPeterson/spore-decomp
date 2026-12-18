@@ -680,25 +680,30 @@ void DragPanels(void* arg)
 // ---------------------------------------------------------------------------
 // 0x00f08b70: select one of the five list panels by its window pointer.
 // ---------------------------------------------------------------------------
+struct WinMgr { void FUN_0080d710(void* win, int a, int b); };   // 0x0080d710 (ret 12)
+static inline Entry* FindEntry(UIState* g, Wnd* w)
+{
+    for (int i = 0; i < 5; i++) {
+        if (g->entries[i].win == w)
+            return &g->entries[i];
+    }
+    return 0;
+}
 // @ 0x00f08b70
 bool SelectPanel(Wnd* w)
 {
-    UIState* g = g_16c7d90;
-    for (int i = 0; i < 5; i++) {
-        Entry* e = &g->entries[i];
-        if (e->win == w) {
-            Wnd* parent = e->win->GetParent();
-            parent->pE8(e->win);
-            FUN_0067cad0();
-            FUN_0080d710(e->win, (void*)1, 1);
-            if (g_16c7d90 == g_16c7d90b) {
-                Wnd* win = ((Layout*)g_16c7d90->layout)->FindWindowByID(0x7de6960, 1);
-                win->SetVisible(0x400, 0);
-            }
-            FUN_008d2f30((int*)&g_16c7d90->cursorX, (int*)&g_16c7d90->cursorY);
-            g_16c7d90->tool = e;
-            return true;
-        }
+    Entry* e = FindEntry(g_16c7d90, w);
+    if (e == 0)
+        return false;
+    Wnd* parent = e->win->GetParent();
+    parent->pE8(e->win);
+    ((WinMgr*)FUN_0067cad0())->FUN_0080d710(e->win, 1, 1);
+    if (g_16c7d90 == g_16c7d90b) {
+        Layout* layout = (Layout*)g_16c7d90->layout;
+        Wnd* win = layout->FindWindowByID(0x7de6960, 1);
+        win->SetVisible(0x400, 0);
     }
-    return false;
+    FUN_008d2f30((int*)&g_16c7d90->cursorX, (int*)&g_16c7d90->cursorY);
+    g_16c7d90->tool = e;
+    return true;
 }

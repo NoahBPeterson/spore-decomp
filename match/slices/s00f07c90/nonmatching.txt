@@ -15,4 +15,3 @@
 00f08550   23  complete; only the two arg->pointer add/lea orderings differ; difftest WEAK 100% coverage (104 valid inputs)
 00f085b0  113  complete; reg alloc (ebx vs ebp for the counter) differs; difftest FAIL 1/211 on the incidental EAX (undefined upper byte propagated from a bool return)
 00f089a0  407  complete; cursor-drag maths and reg alloc differ; difftest UNSUPPORTED (import GetCursorPos)
-00f08b70  128  complete; reg alloc + branch layout differ; difftest UNSUPPORTED (0 valid inputs)
