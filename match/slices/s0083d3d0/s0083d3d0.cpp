@@ -355,26 +355,6 @@ int ExprTable::erase(const eastl::string8& key) {
 }
 
 // ===========================================================================
-// 0x0083df90  `anonymous namespace'::cIfCommand::cIfCommand: table[name] = ref, or erase(name) when ref is null
-// ===========================================================================
-// @ 0x0083df90
-void ExprTable::Register(const char* name, int* ref) {
-    if (ref) {
-        KeyBuf key(name, StrEndS(name));
-        int** slot = IndexRef(*(eastl::string8*)&key);
-        int* old = *slot;
-        if (ref != old) {
-            ++ref[1];
-            *slot = ref;
-            if (old && --old[1] == 0) FUN_00f47380(old);
-        }
-    } else {
-        KeyBuf key(name, StrEndS(name));
-        erase(*(eastl::string8*)&key);
-    }
-}
-
-// ===========================================================================
 // 0x0083e140  hashtable<...cExprFunction...> node/dtor reset
 // ===========================================================================
 // 0x0083e140: not byte-exact; the byte-exact version is the lifted one in match/slices/s0083e140/s0083e140.cpp
@@ -398,3 +378,171 @@ long double EA::ArgScript::cExpression::EvalRealFactor(const char** p) {
     (void)base;
     return base;
 }
+
+// ---------------------------------------------------------------------------
+// 0x0083df90: the same code as 0x0083ca00, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_0083df90 {
+void* __cdecl Allocate(unsigned size, const char* name, int flags, unsigned debugFlags, const char* file, int line);  // 0x00f473a0
+void __cdecl Deallocate(void* p) throw();                                                                            // 0x00f47380
+extern "C" void* __cdecl memcpy(void* dest, const void* src, unsigned n);
+extern "C" int __cdecl memcmp(const void* a, const void* b, unsigned n);
+extern "C" unsigned __cdecl strlen(const char* p);
+#pragma intrinsic(strlen)
+extern const char kAllocatorName[];
+extern const char kAllocatorFile[];
+extern char gEmptyString[2];
+static __forceinline char* CharStringUninitializedCopy(const char* pSource, const char* pSourceEnd, char* pDestination)
+{
+    memcpy(pDestination, pSource, (unsigned)(pSourceEnd - pSource));
+    return pDestination + (pSourceEnd - pSource);
+}
+// eastl::string
+struct String {
+    char* mpBegin;
+    char* mpEnd;
+    char* mpCapacity;
+    int   mAllocator;
+    __forceinline String() { mpBegin = gEmptyString; mpEnd = mpBegin; mpCapacity = mpBegin + 1; }
+    String(const String& x) : mpBegin(0), mpEnd(0), mpCapacity(0) { RangeInitialize(x.mpBegin, x.mpEnd); }
+    __forceinline String(const char* p) : mpBegin(0), mpEnd(0), mpCapacity(0)
+    {
+        RangeInitialize(p, p + strlen(p));
+    }
+    __forceinline ~String()
+    {
+        if (mpCapacity - mpBegin > 1 && mpBegin)
+            Deallocate(mpBegin);
+    }
+    __forceinline void AllocateSelf(unsigned n)
+    {
+        if (n > 1) {
+            mpBegin = (char*)Allocate(n, kAllocatorName, 0, 0, kAllocatorFile, 0xd1);
+            mpCapacity = mpBegin + n;
+        } else {
+            mpBegin = gEmptyString;
+            mpCapacity = mpBegin + 1;
+        }
+    }
+    __forceinline void RangeInitialize(const char* pBegin, const char* pEnd)
+    {
+        const unsigned nLength = (unsigned)(pEnd - pBegin);
+        AllocateSelf(nLength + 1);
+        mpEnd = CharStringUninitializedCopy(pBegin, pEnd, mpBegin);
+        *mpEnd = 0;
+    }
+};
+struct RefObject {
+    int mData;
+    int mnRefCount;         // +0x04
+};
+struct ObjectPtr {
+    RefObject* mpObject;
+    ObjectPtr() : mpObject(0) {}
+    ObjectPtr(const ObjectPtr& x) : mpObject(x.mpObject) { if (mpObject) ++mpObject->mnRefCount; }
+    ~ObjectPtr() { Release(mpObject); }
+    static __forceinline void Release(RefObject* p)
+    {
+        if (p && --p->mnRefCount == 0)
+            Deallocate(p);
+    }
+    ObjectPtr& operator=(RefObject* pNew)
+    {
+        RefObject* const pOld = mpObject;
+        if (pNew != pOld) {
+            ++pNew->mnRefCount;
+            mpObject = pNew;
+            Release(pOld);
+        }
+        return *this;
+    }
+};
+// The bodies of these functions are here, as in the original templates: cl then knows that they do not change the key.
+__declspec(noinline) bool __cdecl operator==(const String& a, const String& b)
+{
+    const unsigned nLength = (unsigned)(a.mpEnd - a.mpBegin);
+    return nLength == (unsigned)(b.mpEnd - b.mpBegin) && memcmp(a.mpBegin, b.mpBegin, nLength) == 0;
+}
+struct Pair {
+    String mKey;            // +0x00
+    ObjectPtr mValue;       // +0x10
+    Pair(const String& key, const ObjectPtr& value) : mKey(key), mValue(value) {}
+};
+struct Node {
+    Pair  mPair;            // +0x00
+    Node* mpNext;           // +0x14
+};
+struct Iterator {
+    Node*  mpNode;
+    Node** mpBucket;
+    Iterator(Node* pNode, Node** pBucket) : mpNode(pNode), mpBucket(pBucket) {}
+};
+struct InsertTag { bool mbUnique; };
+struct InsertResult {
+    Node*  mpNode;
+    Node** mpBucket;
+    bool   mbInserted;
+};
+// eastl::hash_map<string, ...>
+struct ObjectMap {
+    int      mHash;
+    Node**   mpBucketArray;     // +0x04
+    unsigned mnBucketCount;     // +0x08
+    unsigned mnElementCount;    // +0x0c
+    Iterator end() const { return Iterator(mpBucketArray[mnBucketCount], mpBucketArray + mnBucketCount); }
+    Iterator find(const String& key) const;                     // 0x007e2ea0
+    InsertResult insert(const Pair& value, InsertTag tag);      // 0x0083d140
+    ObjectPtr& operator[](const String& key);                   // 0x0083ddb0
+    unsigned erase(const String& key) throw();                          // 0x0083dea0
+    void Register(const char* pName, RefObject* pObject);
+};
+static __forceinline unsigned HashString(const String& key)
+{
+    unsigned nHash = 0x811c9dc5;
+    for (const unsigned char* p = (const unsigned char*)key.mpBegin; *p; ++p)
+        nHash = (nHash * 0x01000193) ^ *p;
+    return nHash;
+}
+__declspec(noinline) Iterator ObjectMap::find(const String& key) const
+{
+    Node** const pBucket = mpBucketArray + HashString(key) % mnBucketCount;
+    for (Node* pNode = *pBucket; pNode; pNode = pNode->mpNext) {
+        if (key == pNode->mPair.mKey)
+            return Iterator(pNode, pBucket);
+    }
+    return end();
+}
+__declspec(noinline) ObjectPtr& ObjectMap::operator[](const String& key)
+{
+    const Iterator it = find(key);
+    if (it.mpNode != end().mpNode)
+        return it.mpNode->mPair.mValue;
+    InsertTag tag;
+    tag.mbUnique = false;
+    return insert(Pair(key, ObjectPtr()), tag).mpNode->mPair.mValue;
+}
+__declspec(noinline) unsigned ObjectMap::erase(const String& key) throw()
+{
+    Node** pNode = mpBucketArray + HashString(key) % mnBucketCount;
+    const unsigned nOldCount = mnElementCount;
+    while (*pNode && !(key == (*pNode)->mPair.mKey))
+        pNode = &(*pNode)->mpNext;
+    while (*pNode && key == (*pNode)->mPair.mKey) {
+        Node* const pErased = *pNode;
+        *pNode = pErased->mpNext;
+        pErased->mPair.~Pair();
+        Deallocate(pErased);
+        --mnElementCount;
+    }
+    return nOldCount - mnElementCount;
+}
+
+// @ 0x0083df90
+void ObjectMap::Register(const char* pName, RefObject* pObject)
+{
+    if (pObject)
+        (*this)[String(pName)] = pObject;
+    else
+        erase(String(pName));
+}
+}  // namespace port_0083df90
