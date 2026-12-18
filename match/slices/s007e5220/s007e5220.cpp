@@ -387,36 +387,6 @@ cActions* cActionsVec::erase(cActions* first, cActions* last) {
     return first;
 }
 
-// @ 0x007E5890  cActionsVec::insert
-void cActionsVec::insert(cActions* pos, const cActions* value) {
-    if (mpEnd != mpCapacity) {
-        const cActions* v = value;
-        if (pos <= v && v < mpEnd)
-            ++v;
-        mpEnd->copy_ctor(*(mpEnd - 1));
-        FUN_007e3e90(pos, mpEnd - 1, mpEnd);
-        *pos = *v;
-        mpEnd = mpEnd + 1;
-    } else {
-        int n = (int)((mpEnd - mpBegin) / 0x50);
-        n = (n == 0) ? 1 : n * 2;
-        cActions* buf = 0;
-        if (n != 0)
-            buf = (cActions*)FUN_00f473a0(n * 0x50, gAllocName_13ebc58, 0, 0, gAllocFile_13ebb38, 0xd1);
-        cActions* dst = FUN_007e2c10(mpBegin, pos, buf);
-        FUN_007e2ca0(mpBegin, pos, buf);
-        dst->copy_ctor(*value);
-        ++dst;
-        cActions* newEnd = FUN_007e2c10(pos, mpEnd, dst);
-        FUN_007e2ca0(pos, mpEnd, dst);
-        if (mpBegin && *(int*)((char*)mpBegin - 4) != 0)
-            FUN_00f47380(mpBegin);
-        mpCapacity = buf + n;
-        mpBegin = buf;
-        mpEnd = newEnd;
-    }
-}
-
 // @ 0x007E5AB0  cStateCommand::OnEndBlock
 struct cStateCommandC { void OnEndBlock(char arg); };
 void cStateCommandC::OnEndBlock(char arg) {
@@ -489,4 +459,67 @@ void cAppStateManagerC::Update() {
     }
 }
 
+// ---------------------------------------------------------------------------
+// 0x007e5890: the same code as 0x0070ced0, for the type used here.
+// ---------------------------------------------------------------------------
+#include <new>
+namespace port_007e5890 {
+void* __cdecl Allocate(unsigned size, const char* name, int flags, unsigned debugFlags, const char* file, int line);  // 0x00f473a0
+void __cdecl Deallocate(void* p);                        // 0x00f47380
+extern const char kAllocatorName[];
+extern const char kAllocatorFile[];
+struct Element {
+    char mData[0x50];
+    Element(const Element& x);
+    Element& operator=(const Element& x);
+    ~Element();
+};
+Element* UninitializedMoveStart(Element* first, Element* last, Element* dest);
+Element* UninitializedMoveCommit(Element* first, Element* last, Element* dest);
+Element* CopyBackward(Element* first, Element* last, Element* resultEnd);
+static __forceinline Element* UninitializedMove(Element* first, Element* last, Element* dest)
+{
+    Element* const result = UninitializedMoveStart(first, last, dest);
+    UninitializedMoveCommit(first, last, dest);
+    return result;
+}
+// eastl::vector<Element>
+struct ElementVector {
+    Element* mpBegin;       // +0x00
+    Element* mpEnd;         // +0x04
+    Element* mpCapacity;    // +0x08
+    void DoInsertValue(Element* position, const Element& value);
+};
 
+// @ 0x007e5890
+void ElementVector::DoInsertValue(Element* position, const Element& value)
+{
+    if (mpEnd != mpCapacity) {
+        const Element* pValue = &value;
+        if (pValue >= position && pValue < mpEnd)
+            ++pValue;
+        ::new ((void*)mpEnd) Element(*(mpEnd - 1));
+        CopyBackward(position, mpEnd - 1, mpEnd);
+        *position = *pValue;
+        ++mpEnd;
+    } else {
+        const unsigned nPreviousSize = (unsigned)(mpEnd - mpBegin);
+        const unsigned nNewSize = nPreviousSize > 0 ? 2 * nPreviousSize : 1;
+        Element* pNewData;
+        if (nNewSize) {
+            const unsigned nBytes = nNewSize * sizeof(Element);
+            pNewData = (Element*)Allocate(nBytes, kAllocatorName, 0, 0, kAllocatorFile, 0xd1);
+        } else {
+            pNewData = 0;
+        }
+        Element* pNewEnd = UninitializedMove(mpBegin, position, pNewData);
+        ::new ((void*)pNewEnd) Element(value);
+        pNewEnd = UninitializedMove(position, mpEnd, pNewEnd + 1);
+        if (mpBegin && ((int*)mpBegin)[-1])
+            Deallocate(mpBegin);
+        mpBegin = pNewData;
+        mpEnd = pNewEnd;
+        mpCapacity = pNewData + nNewSize;
+    }
+}
+}  // namespace port_007e5890

@@ -8,3 +8,4 @@ slices/s007e5220/s007e5220.cpp  ?LockToSingleCore@@YAXXZ                        
 slices/s007e5220/s007e5220.cpp  ?FUN_007e5e10@@YAXXZ                                   007e5e10  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE
 slices/s007e5220/s007e5220.cpp  ?LockToDevice@cAppSystem@@QAEXXZ                       007e5fd0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE
 slices/s007e5220/s007e5220.cpp  ?LoaderCommandHandler@cAppSystem@@QAEXXZ               007e6090  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE
+slices/s007e5220/s007e5220.cpp  ?DoInsertValue@ElementVector@port_007e5890@@QAEXPAUElement@2@ABU32@@Z  007e5890  /O2 /MD /Gy /EHsc /TP /GS-
