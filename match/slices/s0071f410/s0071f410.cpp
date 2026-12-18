@@ -12,6 +12,7 @@ extern "C" char g_14188c0[];
 #include "types.h"
 #include <string.h>
 #include <intrin.h>
+#include <new>
 
 typedef unsigned int size_t_;
 
@@ -443,51 +444,81 @@ struct SectionVec {
 };
 
 // ---------------------------------------------------------------------------
+// eastl::uninitialized_copy returns its generic_iterator (a class with a constructor) through a hidden pointer, and both
+// helpers take the "is not trivial" tag by value.
+struct InsertIterSec { cMDSection* mpCurrent; InsertIterSec() : mpCurrent(0) {} };
+struct InsertTagSec {};
+// 0x0071f200. Its body is here, as in the original template: cl then knows that it does not keep the address of the result, so the
+// result can share a stack slot with the tag.
+__declspec(noinline) InsertIterSec InsertUninitCopy(const cMDSection* first, const cMDSection* last, cMDSection* dest, InsertTagSec)
+{
+    InsertIterSec cur;
+    cur.mpCurrent = dest;
+    for (; first != last; ++first, ++cur.mpCurrent) {
+        cMDSection* const p = cur.mpCurrent;
+        new (p) cMDSection(*first);
+    }
+    return cur;
+}
+void InsertUninitFillN(cMDSection* dest, unsigned n, const cMDSection* value, InsertTagSec);   // 0x0071f280
+void InsertCopyBackward(cMDSection* first, cMDSection* last, cMDSection* destEnd);   // 0x00719890
+void InsertFill(cMDSection* first, cMDSection* last, const cMDSection* value);   // 0x0071f300
+cMDSection* InsertUninitMove(cMDSection* first, cMDSection* last, cMDSection* dest);   // 0x007192a0
+cMDSection* InsertDestroyMoved(cMDSection* first, cMDSection* last, cMDSection* dest);   // 0x00716380
+static __forceinline cMDSection* UninitCopyTail(cMDSection* first, cMDSection* last, cMDSection* dest)
+{
+    InsertTagSec tag;
+    const InsertIterSec i(InsertUninitCopy(first, last, dest, tag));
+    return i.mpCurrent;
+}
+static __forceinline void UninitFillTail(cMDSection* dest, unsigned n, const cMDSection* value)
+{
+    InsertTagSec tag;
+    InsertUninitFillN(dest, n, value, tag);
+}
+static __forceinline cMDSection* UninitMoveTail(cMDSection* first, cMDSection* last, cMDSection* dest)
+{
+    cMDSection* const result = InsertUninitMove(first, last, dest);
+    InsertDestroyMoved(first, last, dest);
+    return result;
+}
+
 // @ 0x0071f590
 // eastl::vector<cMDSection>::DoInsertValues(position, n, value).
 // ---------------------------------------------------------------------------
 void SectionVec::DoInsertValues(cMDSection* position, unsigned n, const cMDSection& value)
 {
-    if ((unsigned)(mpCapacity - mpEnd) < n) {
-        unsigned count = (unsigned)(mpEnd - mpBegin);
-        unsigned cap = count ? 2 * count : 1;
-        unsigned need = count + n;
-        if (need < cap)
-            need = cap;
-        cMDSection* newBuf = need ? (cMDSection*)ALLOC(need * sizeof(cMDSection)) : 0;
-        cMDSection* oldEnd = mpEnd;
-        cMDSection* oldBeg = mpBegin;
-        cMDSection* mid = UninitCopySections(oldBeg, position, newBuf);
-        DestroySectionRange(oldBeg, position, newBuf);
-        FillSectionRange(mid, n, value, mid);
-        cMDSection* afterFill = mid + n;
-        cMDSection* pos = mpEnd;
-        UninitCopySections(pos, oldEnd, afterFill);
-        DestroySectionRange(pos, oldEnd, afterFill);
-        if (oldBeg && ((int*)oldBeg)[-1] != 0)
-            operator delete[](oldBeg);
-        mpEnd = afterFill;
-        mpBegin = newBuf;
-        mpCapacity = newBuf + need;
-    } else if (n != 0) {
-        cMDSection temp(value);
-        cMDSection* end = mpEnd;
-        unsigned old = (unsigned)(mpEnd - position);
-        if (n < old) {
-            cMDSection* cut = end - n;
-            MoveSectionRange(&temp, cut, end, end, 0);
-            cMDSection* oldPos = position;
-            mpEnd += n;
-            CopyBackwardSections(position, cut, end);
-            AssignSectionRange(oldPos, oldPos + n, 0);
-        } else {
-            FillSectionRange(end, n - old, temp, position);
-            cMDSection* oldPos = position;
-            mpEnd += (n - old);
-            MoveSectionRange(0, position, end, mpEnd, position);
-            mpEnd += old;
-            AssignSectionRange(oldPos, end, 0);
+    if (n <= (unsigned)(mpCapacity - mpEnd)) {
+        if (n > 0) {
+            const cMDSection temp = value;
+            const unsigned nExtra = (unsigned)(mpEnd - position);
+            cMDSection* const pEnd = mpEnd;
+            if (n < nExtra) {
+                UninitCopyTail(pEnd - n, pEnd, pEnd);
+                mpEnd += n;
+                InsertCopyBackward(position, pEnd - n, pEnd);
+                InsertFill(position, position + n, &temp);
+            } else {
+                UninitFillTail(pEnd, n - nExtra, &temp);
+                mpEnd += n - nExtra;
+                UninitCopyTail(position, pEnd, mpEnd);
+                mpEnd += nExtra;
+                InsertFill(position, pEnd, &temp);
+            }
         }
+    } else {
+        const unsigned nPrevSize = (unsigned)(mpEnd - mpBegin);
+        const unsigned nGrowSize = nPrevSize > 0 ? nPrevSize * 2 : 1;
+        const unsigned nNewSize = nGrowSize > nPrevSize + n ? nGrowSize : nPrevSize + n;
+        cMDSection* const pNewData = nNewSize ? (cMDSection*)ALLOC(nNewSize * sizeof(cMDSection)) : 0;
+        cMDSection* pNewEnd = UninitMoveTail(mpBegin, position, pNewData);
+        UninitFillTail(pNewEnd, n, &value);
+        pNewEnd = UninitMoveTail(position, mpEnd, pNewEnd + n);
+        if (mpBegin && ((const int*)mpBegin)[-1] != 0)
+            operator delete[](mpBegin);
+        mpBegin = pNewData;
+        mpEnd = pNewEnd;
+        mpCapacity = pNewData + nNewSize;
     }
 }
 
