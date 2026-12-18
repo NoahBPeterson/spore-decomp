@@ -2726,31 +2726,40 @@ void __stdcall f_ee0080(void* p_, int mode)
 bool __cdecl f_ee01e0(Container* c, char* p, char value)
 {
     bool changed = false;
-    if (c->f20 == 0) {
-        if (*p != value) {
+    if (c->f20 != 0) {
+        char cur = *p;
+        int i = 0;
+        if ((int)(c->end - c->begin) > 0) {
+            _ReadWriteBarrier();
+            char* q = &c->begin->v0;
+            do {
+                if (*q != cur) {
+                    changed = true;
+                    break;
+                }
+                _ReadWriteBarrier();
+                ++i;
+                q += sizeof(Elem);
+            } while (i < (int)(c->end - c->begin));
+        }
+        if (!changed)
+            changed = (cur != value);
+        if (changed) {
+            g_16c7aa4->f74->Lock();
+            for (int j = 0; j < (int)(c->end - c->begin); ++j) {
+                _ReadWriteBarrier();
+                c->begin[j].v0 = value;
+            }
+            g_16c7aa4->f74->Unlock();
+        }
+    } else {
+        changed = (*p != value);
+        if (changed) {
             g_16c7aa4->f74->Lock();
             *p = value;
             g_16c7aa4->f74->Unlock();
-            return true;
-        }
-        return false;
-    }
-    char cur = *p;
-    for (int i = 0; i < (int)((c->end - c->begin)); ++i) {
-        if (c->begin[i].v0 != cur) {
-            changed = true;
-            break;
         }
     }
-    if (!changed) {
-        changed = (cur != value);
-        if (!changed)
-            return changed;
-    }
-    g_16c7aa4->f74->Lock();
-    for (int i = 0; i < (int)((c->end - c->begin)); ++i)
-        c->begin[i].v0 = value;
-    g_16c7aa4->f74->Unlock();
     return changed;
 }
 

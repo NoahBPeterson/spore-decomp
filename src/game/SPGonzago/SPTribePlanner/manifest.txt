@@ -39,3 +39,4 @@
 ../src/game/SPGonzago/SPTribePlanner.cpp  ?PLANNER_GIFTING_Activate@@YA_NPAUcTribePlannerContext@@HHHHPAUGiftState@@@Z  00ce18f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPTribePlanner.cpp  ?PLANNER_RAIDING_Activate@@YA_NPAUcTribePlannerContext@@HHHHPAURaidState_00ce1190@@@Z  00ce1190  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribePlanner.cpp  _FUN_00ce27a0  00ce27a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPTribePlanner.cpp  ??1cTribePlanner_s00ce_4e10@@QAE@XZ  00ce4ed0  /O2 /MD /Gy /TP /arch:SSE2 /fp:fast /Isrc/game/include

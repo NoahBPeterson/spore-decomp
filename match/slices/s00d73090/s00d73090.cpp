@@ -444,13 +444,8 @@ namespace eastl { struct true_type {}; }
 
 struct AgentIterator {
     AgentNode* mpNode;
-    AgentIterator(AgentNode* p) : mpNode(p) {}
+    explicit AgentIterator(AgentNode* p) : mpNode(p) {}
     AgentIterator(const AgentIterator& x) : mpNode(x.mpNode) {}
-};
-
-struct AgentInsertResult {
-    AgentIterator first;
-    bool second;
 };
 
 // eastl::pair<const uint32_t, cAgentInfo>: second is 8-aligned (4 bytes of padding)
@@ -458,7 +453,7 @@ struct AgentPair {
     uint32_t   first;
     uint32_t   pad;
     cAgentInfo second;
-    AgentPair(uint32_t k, const cAgentInfo& v) : first(k), second(v) {}
+    AgentPair(const uint32_t& k, const cAgentInfo& v) : first(k), second(v) {}
 };
 
 // eastl::map<agent*, cAgentInfo> as embedded at +0x74 of the behaviour
@@ -473,8 +468,9 @@ public:
     uint32_t   mnSize;        // +0x14
 
     cAgentInfo* FindOrAdd(uint32_t* pKey);                          // 0x00d73bc0
-    AgentInsertResult DoInsertValue(AgentIterator position, const AgentPair& value,
-                                    eastl::true_type tag);           // 0x00d73280
+    AgentIterator DoInsertValue(AgentIterator position, const AgentPair& value,
+                                eastl::true_type tag);               // 0x00d73280
+    AgentIterator insert(AgentIterator position, const AgentPair& value) { return DoInsertValue(position, value, eastl::true_type()); }
 };
 
 // ---- the behaviour -------------------------------------------------------------------------
@@ -537,24 +533,20 @@ struct AgentObj {
 // @ 0x00d73bc0
 SP::cAgentInfo* SP::cAgentInfoMap::FindOrAdd(uint32_t* pKey)
 {
-    AgentNode* anchor = (AgentNode*)&mAnchorRight;
-    AgentNode* y = anchor;
-    AgentNode* x = (AgentNode*)mpRoot;
-    while (x != 0) {
-        if (x->mKey < *pKey)
-            x = x->mpLeft;
-        else {
-            y = x;
-            x = x->mpRight;
-        }
+    // eastl::map::operator[]: inline lower_bound, then insert(it, value_type(key, T()))
+    AgentNode* pLower = (AgentNode*)&mAnchorRight;
+    AgentNode* pNode = mpRoot;
+    while (pNode) {
+        if (!(pNode->mKey < *pKey)) {
+            pLower = pNode;
+            pNode = pNode->mpRight;
+        } else
+            pNode = pNode->mpLeft;
     }
-    if (y != anchor && *pKey >= y->mKey)
-        return &y->mValue;
-
-    cAgentInfo info;
-    AgentPair value(*pKey, info);
-    AgentInsertResult r = DoInsertValue(AgentIterator(y), value, eastl::true_type());
-    return &r.first.mpNode->mValue;
+    AgentIterator it(pLower);
+    if (it.mpNode == (AgentNode*)&mAnchorRight || *pKey < it.mpNode->mKey)
+        it = insert(it, AgentPair(*pKey, cAgentInfo()));
+    return &it.mpNode->mValue;
 }
 
 // 0x00d73280: eastl rbtree insert-with-hint of a key/value node (declared as a member above)

@@ -164,15 +164,33 @@ struct ResObj6e0 : ResIface0, ResRefBase
     int mPad[2];
     int mLast;              // +0x20
 };
+inline void* operator new(size_t, void* p) { return p; }
+// The element of ResObj760's array: a plain 4-byte struct.
+struct ResSlot760 { int mValue; };
+template <typename T>
+inline void UninitializedFillN(T* first, unsigned n, const T& value)
+{
+    for (; n > 0; --n, ++first)
+        ::new (static_cast<void*>(first)) T(value);
+}
+// eastl::vector<ResSlot760>(n): the base allocates, the constructor copies a value-initialized element into each slot.
+struct ResSlotArray : IntArrayView
+{
+    ResSlotArray(unsigned n, const void* allocator)
+        : IntArrayView(n, allocator)
+    {
+        UninitializedFillN(reinterpret_cast<ResSlot760*>(mBegin), n, ResSlot760());
+        mEnd = mBegin + n;
+    }
+};
 struct ResObj760 : ResIface0, ResRefBase
 {
     ResObj760(const int arg);
     virtual ~ResObj760();
-    IntArrayView mArr;      // +0x0c
+    ResSlotArray mArr;      // +0x0c
     int mPad[2];
     int mLast;              // +0x20
 };
-inline void* operator new(size_t, void* p) { return p; }
 struct CtorObj
 {
     void* mVT0;
@@ -756,14 +774,6 @@ ResObj6e0::ResObj6e0(const int arg)
 ResObj760::ResObj760(const int arg)
     : mArr(arg, &arg)
 {
-    int* p = mArr.mBegin;
-    for (unsigned n = arg; n != 0; --n)
-    {
-        if (p)
-            *p = 0;
-        p++;
-    }
-    mArr.mEnd = mArr.mBegin + arg;
     mLast = 0;
 }
 

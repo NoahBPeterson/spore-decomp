@@ -15,3 +15,4 @@ slices/s00f08c20/s00f08c20.cpp  ?ReorderTasks@@YAXPAH00PAX@Z  00f09430  /O2 /MD 
 slices/s00f08c20/s00f08c20.cpp  ?TaskGroupLookup@HashTbl@@QAEHPAH@Z  00f09c90  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 slices/s00f08c20/s00f08c20.cpp  ?DoErase@HashTbl@@QAE?AUHtIter_f09170@@U2@@Z  00f09170  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 slices/s00f08c20/s00f08c20.cpp  ?SortTasks@@YAXPAH0HUTaskCompare@@@Z  00f09770  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
+slices/s00f08c20/s00f08c20.cpp  ?FindOrInsertTextStyle@HashTbl@@QAEPAHPAH@Z  00f09bf0  /O2 /MD /Gy /TP /arch:SSE /fp:fast

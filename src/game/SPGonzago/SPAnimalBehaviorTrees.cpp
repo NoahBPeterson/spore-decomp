@@ -1526,6 +1526,11 @@ struct cGameObj
     uint8_t  padB8c[0x1698 - 0xb8c];
     void*    mp1698;                // +0x1698  behaviour-tree root of this creature
 };
+// The game object as retail's hierarchy has it at +0x5a8: the reported target part is a base class, so a pointer to it
+// is a derived-to-base conversion of the object pointer.
+struct cGameObjHead { virtual void* v00(); uint8_t pad004[0x5a4]; };
+struct cGameObjParts : cGameObjHead, cBody5a8 {};
+inline cGameObjParts* PartsOf(cGameObj* pObject) { return reinterpret_cast<cGameObjParts*>(pObject); }
 struct cOwnerLink
 {
     cGameObj* mpOwner;              // +0x00  owning game object
@@ -3444,6 +3449,40 @@ extern f32 gF_147c030;       // 0x0147c030 (FLT_MAX)
 extern f32 gF_169f0ec;       // 0x0169f0ec
 extern f32 gF_13eb8c8;       // 0x013eb8c8 (0.3)
 extern f32 gF_1476b54;       // 0x01476b54 (350.0)
+// A default query: no result yet, unit weights, no limits.
+struct DefaultSpatialQuery : SpatialQuery {
+    DefaultSpatialQuery()
+    {
+        mpResult = 0;
+        mU_04 = 0;
+        mU_08 = 0;
+        mF_14 = gF_0169f03c;
+        mF_18 = gF_0169f040;
+        mF_1c = gF_0169f044;
+        mF_20 = gF_1485720;
+        mU_24 = 0;
+        mB_4c = 0;
+        mF_50 = 0.0f;
+        mF_54 = 0.0f;
+        mF_58 = 0.0f;
+        mU_5c = 0;
+        mF_60 = gF_1470f1c;
+        mF_64 = gF_13ec4b4;
+        mF_68 = gF_147c030;
+        mF_6c = 0.0f;
+        mU_70 = 0;
+    }
+    ~DefaultSpatialQuery()
+    {
+        if (mpResult != 0 && *(u32*)((u8*)mpResult - 4) != 0)
+            operator delete[](mpResult);
+    }
+};
+// The creature's spatial part (+0xc0) as far as this file calls it.
+struct SpatialQueryTarget {
+    virtual void v00(), v04(), v08(), v0c(), v10(), v14(), v18(), v1c(), v20(), v24(), v28(), v2c(), v30(), v34(), v38(), v3c(), v40(), v44(), v48(), v4c(), v50(), v54(), v58(), v5c(), v60(), v64(), v68(), v6c(), v70(), v74(), v78(), v7c(), v80(), v84(), v88(), v8c(), v90(), v94(), v98(), v9c(), va0(), va4(), va8(), vac(), vb0(), vb4(), vb8(), vbc(), vc0(), vc4(), vc8(), vcc(), vd0(), vd4(), vd8();
+    virtual void RunQuery(const SpatialQuery& query);   // +0xdc
+};
 // ---- items of slice s00d885a0 end
 
 // ---- items of slice s00d8a2a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -5879,6 +5918,36 @@ static void SpReleaseVectorBuffer(void* pBuffer)
     if (pBuffer != 0 && ((i32*)pBuffer)[-1] != 0)
         operator delete[](pBuffer);
 }
+// A request with the default fields; its buffer is released when it goes out of scope.
+struct cDefaultLocoRequest : cLocoRequest {
+    cDefaultLocoRequest()
+    {
+        mpBegin    = 0;
+        mpEnd      = 0;
+        mpCapacity = 0;
+        mfColorR   = DAT_0169f03c;
+        mfColorG   = DAT_0169f040;
+        mfColorB   = DAT_0169f044;
+        mfOne      = DAT_01485720;
+        mZero24    = 0;
+        mbFlag4c   = 0;
+        mfZero50   = 0.0f;
+        mfZero54   = 0.0f;
+        mfZero58   = 0.0f;
+        mZero5c    = 0;
+        mfTime60   = DAT_01470f1c;
+        mfRate64   = DAT_013ec4b4;
+        mfLimit68  = DAT_0147c030;
+        mfZero6c   = 0.0f;
+        mZero70    = 0;
+    }
+    ~cDefaultLocoRequest() { SpReleaseVectorBuffer(mpBegin); }
+};
+// The locomotive part as far as its request slot goes.
+struct cLocoRequestTarget {
+    virtual void v00(), v04(), v08(), v0c(), v10(), v14(), v18(), v1c(), v20(), v24(), v28(), v2c(), v30(), v34(), v38(), v3c(), v40(), v44(), v48(), v4c(), v50(), v54(), v58(), v5c(), v60(), v64(), v68(), v6c(), v70(), v74(), v78(), v7c(), v80(), v84(), v88(), v8c(), v90(), v94(), v98(), v9c(), va0(), va4(), va8(), vac(), vb0(), vb4(), vb8(), vbc(), vc0(), vc4(), vc8(), vcc(), vd0(), vd4(), vd8();
+    virtual void IssueRequest(const cLocoRequest& request);   // +0xdc
+};
 static __forceinline float GetPropFloat(cModifiers* pModifiers, u32 hash, float dflt)
 {
     const Variant_s00d8_b220* pVariant = 0;
@@ -7766,6 +7835,13 @@ bool __cdecl FUN_00d7ac70(CB* cb)
   return true;
 }
 
+// The creature with its stimulus-target part (+0x5a8) as a base class, so a pointer to that part is a
+// derived-to-base conversion of the creature pointer.
+struct CBHeadPart { char pad0[0x5a8]; };
+struct CBStimPart { char mStim5a8[0x38]; };
+struct CBParts : CBHeadPart, CBStimPart {};
+inline CBParts* PartsOf(CB* pCreature) { return reinterpret_cast<CBParts*>(pCreature); }
+
 // @ 0x00d7ac90
 float __cdecl FUN_00d7ac90(CB* cb, int, int, uint flags, void* st, char* out)
 {
@@ -7782,14 +7858,14 @@ float __cdecl FUN_00d7ac90(CB* cb, int, int, uint flags, void* st, char* out)
       if (b && (flags & 0x6000000) != 0) return 0.0f;
       if (cb == q) return 0.0f;
       if (q->mbDead != 0) return 0.0f;
-      float d = FUN_00d38a30(1, cb);
-      d = FUN_00d38a30(2, cb);
-      if (!cb->Prox(q, d, 0.0f) &&
-          !((bool (__thiscall*)(CB*, void*, float, float))(*(void***)cb)[0xc0 / 4])(cb, q, d, 0.0f))
+      float fA = FUN_00d38a30(1, cb);
+      float fB = FUN_00d38a30(2, cb);
+      if (!cb->Prox(q, fA, 0.0f) &&
+          !((bool (__thiscall*)(CB*, void*, float, float))(*(void***)cb)[0xc0 / 4])(cb, q, fB, 0.0f))
         return 0.0f;
       if (st != 0) ((behavior_stimuli*)st)->GetAny();
       *out = 1;
-      *(void**)((char*)st + 4) = &q->mStim5a8;
+      *(void**)((char*)st + 4) = static_cast<CBStimPart*>(PartsOf(q));
       return 1.0f;
     }
   }
@@ -7799,9 +7875,8 @@ float __cdecl FUN_00d7ac90(CB* cb, int, int, uint flags, void* st, char* out)
 // @ 0x00d7adc0
 float __cdecl FUN_00d7adc0(CB* cb)
 {
-  float a = g_1687a00 * cb->m_5e0;
-  float b = ((float (__thiscall*)(void*))(*(void***)((char*)cb + 0x5a8))[0x58 / 4])((char*)cb + 0x5a8);
-  return a / b < g_1687a0c ? g_1485720 : 0.0f;
+  float health = cb->m_5e0;
+  return g_1687a00 * health / ((float (__thiscall*)(void*))(*(void***)((char*)cb + 0x5a8))[0x58 / 4])((char*)cb + 0x5a8) < g_1687a0c ? g_1485720 : 0.0f;
 }
 
 // @ 0x00d7ae20
@@ -8096,11 +8171,10 @@ bool __cdecl FUN_00d7b630(cSPCreatureBase* pCreature, uint32_t, uint32_t, uint32
     tStimulus* pStim = (tStimulus*)pCreature->mpBehaviorTree->mStimuli.Play(0x8000, 0);
     if (pStim != 0)
     {
-        int32_t nAnim = pStim->mn0c;
-        pCtx->mn00 = nAnim;
+        pCtx->mn00 = pStim->mn0c;
         pCtx->mn04 = 0;
         pCtx->mn08 = 0;
-        return pCreature->vb4(nAnim) != 0;
+        return pCreature->vb4(pCtx->mn00) != 0;
     }
     return false;
 }
@@ -8471,28 +8545,28 @@ void __cdecl FUN_00d7c090(cSPCreatureBase* pCreature)
 // @ 0x00d7c0f0
 bool __cdecl FUN_00d7c0f0(cSPCreatureBase* pCreature, uint32_t, uint32_t, uint32_t, uint32_t, tConfusedCtx* pCtx, uint32_t, float fDelta)
 {
+    cSPCreatureBase* pSelf = pCreature;
     cSPCreatureBase* pTarget =
-        (cSPCreatureBase*)FUN_00d99500(pCreature->GetTargetAsCreature());
-    if (pTarget == 0)
-        return false;
-
-    float fA = FUN_00d38a30(1, pCreature);
-    float fB = FUN_00d38a30(2, pCreature);
-    if (pCreature->FUN_00c0d560(pTarget, fA, 0.0f))
-        return false;
-    if (pCreature->vc0(pTarget, fB, 0.0f))
-        return false;
-
-    if (pCreature->mLoco.IsNearGoal())
+        (cSPCreatureBase*)FUN_00d99500(pSelf->GetTargetAsCreature());
+    if (pTarget != 0)
     {
-        pCtx->mf00 -= fDelta;
-        if (g_kTiny > pCtx->mf00)
-            return false;
-    }
+        float fA = FUN_00d38a30(1, pSelf);
+        float fB = FUN_00d38a30(2, pSelf);
+        if (!pSelf->FUN_00c0d560(pTarget, fA, 0.0f) && !pSelf->vc0(pTarget, fB, 0.0f))
+        {
+            if (pSelf->mLoco.IsNearGoal())
+            {
+                pCtx->mf00 -= fDelta;
+                if (g_kTiny > pCtx->mf00)
+                    return false;
+            }
 
-    if (pCreature->IsAnimFinished(pCtx->mn10))
-        pCtx->mn10 = pCreature->PlayAnimation(0x3139a5d, 1, -1);
-    return true;
+            if (pSelf->IsAnimFinished(pCtx->mn10))
+                pCtx->mn10 = pSelf->PlayAnimation(0x3139a5d, 1, -1);
+            return true;
+        }
+    }
+    return false;
 }
 
 // @ 0x00d7c1d0
@@ -8501,6 +8575,13 @@ bool __cdecl FUN_00d7c1d0(cSPCreatureBase* pCreature)
     pCreature->PlayAnimation(0x915f7deb, 1, -1);
     return true;
 }
+
+// The creature as retail's class hierarchy has it: the spatial object (+0xc0) and the combatant (+0x5a8) are base
+// classes, so a pointer to either part is a derived-to-base conversion of the creature pointer.
+struct cCreatureHeadPart { virtual void* v00(); uint8_t mPad04[0xbc]; };
+struct cCreatureSpatialPart : cCreatureHeadPart, cSpatialObject { uint8_t mPadc4[0x4e4]; };
+struct cCreatureParts : cCreatureSpatialPart, cCombatant {};
+inline cCreatureParts* Parts(cSPCreatureBase* pCreature) { return reinterpret_cast<cCreatureParts*>(pCreature); }
 
 // @ 0x00d7c1f0
 bool __cdecl FUN_00d7c1f0(cSPCreatureBase* pCreature)
@@ -8511,9 +8592,9 @@ bool __cdecl FUN_00d7c1f0(cSPCreatureBase* pCreature)
         float fDur = g_kSixty;
         pCreature->mbFB9 = false;
         ((cAnimRequests*)pCreature->mp1624)->FUN_00bc9d40(0x80, fDur, pAvatar, 0);
-        pCreature->v84(&pAvatar->mCombatant, 1, 0);
+        pCreature->v84(static_cast<cCombatant*>(Parts(pAvatar)), 1, 0);
         int32_t nA = -1;
-        pCreature->PlayAnimationWithTarget(0x5295983c, &pAvatar->mLoco, nA, nA);
+        pCreature->PlayAnimationWithTarget(0x5295983c, static_cast<cSpatialObject*>(Parts(pAvatar)), nA, nA);
         return true;
     }
     return false;
@@ -9130,8 +9211,9 @@ uint32_t __cdecl FUN_00d7d370(cCreatureBase_s00d7_d370* pCreature, float* pPosit
     uint32_t best = 0xffffffff;
     float bestDistance = FLT_MAX;
 
-    int count = (pCreature->mpSlotsEnd - pCreature->mpSlotsBegin) / 0x24;
-    for (int i = 0; i < count; ++i) {
+    uint32_t i = 0;
+    uint32_t count = (pCreature->mpSlotsEnd - pCreature->mpSlotsBegin) / 0x24;
+    for (; i < count; ++i) {
         if (!pCreature->IsSlotEmpty(i))
             continue;
         uint32_t* pSlot = (uint32_t*)(pCreature->mpSlotsBegin + i * 0x24);
@@ -9142,7 +9224,7 @@ uint32_t __cdecl FUN_00d7d370(cCreatureBase_s00d7_d370* pCreature, float* pPosit
         float dx = position[0] - pPosition[0];
         float dy = position[1] - pPosition[1];
         float dz = position[2] - pPosition[2];
-        float distance = dx * dx + dy * dy + dz * dz;
+        float distance = dy * dy + (dx * dx + dz * dz);
         if (distance < bestDistance) {
             bestDistance = distance;
             best = *pSlot;
@@ -9247,29 +9329,27 @@ float __cdecl IsFarFromLeader(int* pCreature, double, unsigned int, behavior_sti
 {
     cCreatureBase_s00d7_d370* pSelf = (cCreatureBase_s00d7_d370*)pCreature;
     cCommunity_s00d7_d370* pCommunity = NounManager()->FUN_00b23a40(pSelf->v4c());
-    if (!pCommunity)
-        return 0.0f;
-
-    cCreatureBase_s00d7_d370* pLeader = (cCreatureBase_s00d7_d370*)pCommunity->GetLeader();
-    if (pLeader->mbDead)
-        return 0.0f;
-
-    float radius = gGravityRadius;
-    Vector3* pLeaderPos = pLeader->mLocation.v2c();
-    Vector3* pSelfPos = pSelf->mLocation.v2c();
-    float dx = pSelfPos->x - pLeaderPos->x;
-    float dy = pSelfPos->y - pLeaderPos->y;
-    float dz = pSelfPos->z - pLeaderPos->z;
-    if (!(radius * radius < dx * dx + dy * dy + dz * dz))
-        return 0.0f;
-
-    if (pStimuli)
-        pStimuli->GetAny();
-    rbHandled = true;
-    pStimuli->mpTarget = pLeader;
-    pStimuli->mnRadius = SseRoundToInt(radius * 0.5f);
-    pStimuli->mn1c = 0;
-    return 1.0f;
+    if (pCommunity) {
+        cCreatureBase_s00d7_d370* pLeader = (cCreatureBase_s00d7_d370*)pCommunity->GetLeader();
+        if (!pLeader->mbDead) {
+            float radius = gGravityRadius;
+            Vector3* pLeaderPos = pLeader->mLocation.v2c();
+            Vector3* pSelfPos = pSelf->mLocation.v2c();
+            float dx = pSelfPos->x - pLeaderPos->x;
+            float dy = pSelfPos->y - pLeaderPos->y;
+            float dz = pSelfPos->z - pLeaderPos->z;
+            if (dx * dx + dy * dy + dz * dz > radius * radius) {
+                if (pStimuli)
+                    pStimuli->GetAny();
+                rbHandled = true;
+                pStimuli->mpTarget = pLeader;
+                pStimuli->mnRadius = SseRoundToInt(radius * 0.5f);
+                pStimuli->mn1c = 0;
+                return 1.0f;
+            }
+        }
+    }
+    return 0.0f;
 }
 }  // namespace SP
 
@@ -9515,11 +9595,12 @@ float FUN_00d7e290(cGameObj* a1, void* a2, void* a3, void* a4, cOutRec* a5, uint
 // @ 0x00d7e340
 float FUN_00d7e340(cGameObj* a1, void* a2, void* a3, void* a4, cOutRec* a5, uint8_t* a6, void* a7, cKeySrc* a8)
 {
+    cGameObj* self = a1;
     cGameObj* av = ((cSelf*)FUN_00b3d300())->FUN_00b1fdb0();
     if (av != 0)
     {
         cGameObj* idAv = ((cSelf*)av)->FUN_00c04590();
-        if (idAv == ((cSelf*)a1)->FUN_00c04590())
+        if (idAv == ((cSelf*)self)->FUN_00c04590())
         {
             void* slot = ((cSelf*)&av->mpB4c->mStimuli)->FUN_00bc96a0(0x400, 0);
             if (slot != 0)
@@ -9527,10 +9608,11 @@ float FUN_00d7e340(cGameObj* a1, void* a2, void* a3, void* a4, cOutRec* a5, uint
                 float radius2 = DAT_01582ec0 * DAT_01582ec0;
                 Vector3* ref = (Vector3*)((cSelf*)((cSelf*)av)->FUN_00c04590())->FUN_00c6acc0();
 
-                Vector3* p1 = ((cVtV2cP*)&a1->mC0)->v2c();
-                float d1x = p1->x - ref->x;
-                float d1y = p1->y - ref->y;
-                float d1z = p1->z - ref->z;
+                Vector3* p1 = ((cVtV2cP*)&self->mC0)->v2c();
+                Vector3 d1;
+                d1.x = p1->x - ref->x;
+                d1.y = p1->y - ref->y;
+                d1.z = p1->z - ref->z;
 
                 Vector3* p2 = ((cVtV2cP*)&av->mC0)->v2c();
                 float d2x = p2->x - ref->x;
@@ -9539,7 +9621,7 @@ float FUN_00d7e340(cGameObj* a1, void* a2, void* a3, void* a4, cOutRec* a5, uint
 
                 if (radius2 > d2x * d2x + d2y * d2y + d2z * d2z)   // avatar inside the radius
                 {
-                    if (radius2 > d1x * d1x + d1y * d1y + d1z * d1z)   // and so are we
+                    if (radius2 > d1.z * d1.z + (d1.x * d1.x + d1.y * d1.y))   // and so are we
                     {
                         cGameObj* target = (cGameObj*)FUN_00d99470(FUN_00d999d0(slot));
                         if (target != 0)
@@ -9549,7 +9631,7 @@ float FUN_00d7e340(cGameObj* a1, void* a2, void* a3, void* a4, cOutRec* a5, uint
                                 if (a5 != 0)
                                     ((behavior_stimuli*)a5)->GetAny();
                                 *a6 = 1;
-                                a5->mpNew = &target->m5a8;
+                                a5->mpNew = static_cast<cBody5a8*>(PartsOf(target));
                                 return 1.0f;
                             }
                         }
@@ -12238,63 +12320,15 @@ u8 FUN_00d86e50(cCreature* creature, u32 a2, u32 a3, u32 a4, u32 a5, cNodeState*
 // @ 0x00d86f90
 void FUN_00d86f90(cCreature* creature, u32 a2, u32 a3, u32 a4, u32 a5, cNodeState* state)
 {
-    struct Local {
-        u32 m0;
-        u32 m4;
-        u32 m8;
-        f32 mC;
-        f32 m10;
-        f32 m14;
-        f32 m18;
-        f32 m1C;
-        f32 m20;
-        u32 m24;
-        u32 m28;
-        u8 pad2C[0x20];
-        u8 m4C;
-        u8 pad4D[3];
-        f32 m50;
-        f32 m54;
-        f32 m58;
-        u32 m5C;
-        f32 m60;
-        f32 m64;
-        f32 m68;
-        f32 m6C;
-        u32 m70;
-    } local;
-    local.m0 = 0;
-    local.m4 = 0;
-    local.m8 = 0;
-    local.m10 = g169f03c;
-    local.m18 = g169f040;
-    local.m1C = g169f044;
-    local.m20 = kOne_s00d8_6a30;
-    local.m24 = 0;
-    local.m4C = 0;
-    local.m50 = 0.0f;
-    local.m54 = 0.0f;
-    local.m58 = 0.0f;
-    local.m5C = 0;
-    local.m60 = kTwo_s00d8_6a30;
-    local.m64 = g13ec4b4;
-    local.m68 = g147c030;
-    local.m6C = 0.0f;
-    local.m70 = 0;
-    ((void (__thiscall*)(void*, void*))VT(&creature->mC0)[0xdc / 4])(&creature->mC0, &local);
-    void* p = *(void**)(&local + 0);
-    if (p) {
-        if (((u32*)p)[-1] != 0)
-            operator delete[](p);
-    }
+    ((SpatialQueryTarget*)&creature->mC0)->RunQuery(DefaultSpatialQuery());
     creature->mB4C->mStimuli.ClearAll(0x20, 0);
     if (state) {
-        if (state->mC.p)
-            ((void (__thiscall*)(void*))VT(state->mC.p)[4 / 4])(state->mC.p);
-        if (state->m4.p) {
-            void* q = state->m4.p;
-            return ((void (__thiscall*)(void*))VT(q)[4 / 4])(q);
-        }
+        void* first = state->mC.p;
+        if (first)
+            ((void (__thiscall*)(void*))VT(first)[4 / 4])(first);
+        void* second = state->m4.p;
+        if (second)
+            return ((void (__thiscall*)(void*))VT(second)[4 / 4])(second);
     }
 }
 
@@ -12403,6 +12437,16 @@ void FUN_00d872d0(cCreature* creature, u32 a2, u32 a3, u32 a4, u32 a5, cNodeStat
     }
 }
 
+// Drops the reference a slot holds and leaves the slot empty.
+static inline void ReleaseRef(void*& rRef)
+{
+    if (rRef) {
+        void* p = rRef;
+        rRef = 0;
+        ((void (__thiscall*)(void*))VT(p)[4 / 4])(p);
+    }
+}
+
 // @ 0x00d87320
 u8 FUN_00d87320(cCreature* creature, u32 a2, u32 a3, u32 a4, u32 a5, cNodeState* state)
 {
@@ -12412,11 +12456,7 @@ u8 FUN_00d87320(cCreature* creature, u32 a2, u32 a3, u32 a4, u32 a5, cNodeState*
         state->m28.p = 0;
     }
     state->m4.u = 0x10;
-    if (state->m8.p) {
-        void* p = state->m8.p;
-        state->m8.p = 0;
-        ((void (__thiscall*)(void*))VT(p)[4 / 4])(p);
-    }
+    ReleaseRef(state->m8.p);
     state->m10.u = 0xffffffff;
     state->m18.bytes.b18 = 0;
     state->m18.bytes.b19 = 0;
@@ -12448,12 +12488,15 @@ u8 FUN_00d87320(cCreature* creature, u32 a2, u32 a3, u32 a4, u32 a5, cNodeState*
             state->m20 = anim->m0C;
         }
     }
-    if (state->m8.p == 0 && state->m1C.p == 0)
+    void** slot;
+    if (state->m8.p != 0 || state->m1C.p != 0) {
+        slot = state->m8.p ? (void**)((u8*)state->m8.p + 0x108)
+                           : (void**)((u8*)state->m1C.p + 0x68);
+        if (!(((u8)(creature->mB58 >> 9) & 1) || *slot == 0 || *slot == creature))
+            return 0;
+    } else {
         return 0;
-    void** slot = state->m8.p ? (void**)((u8*)state->m8.p + 0x108)
-                              : (void**)((u8*)state->m1C.p + 0x68);
-    if (!(((creature->mB58 >> 9) & 1) || *slot == 0 || *slot == creature))
-        return 0;
+    }
     void* old = *slot;
     if (creature != old) {
         ((void (__thiscall*)(void*))VT(creature)[0 / 4])(creature);
@@ -12472,13 +12515,15 @@ u8 FUN_00d87320(cCreature* creature, u32 a2, u32 a3, u32 a4, u32 a5, cNodeState*
                 return 0;
         }
     }
-    if (state->m8.p && ((creature->mB58 >> 9) & 1)) {
-        state->m24 = 0;
-        return 1;
-    }
-    state->m24 = 1;
+    state->m24 = (state->m8.p && ((u8)(creature->mB58 >> 9) & 1)) ? 0 : 1;
     return 1;
 }
+
+// The node's object with its +0x34 part as a base class, so a pointer to that part is a derived-to-base
+// conversion of the object pointer.
+struct cAnimObjHeadPart { u8 pad00[0x34]; };
+struct cAnimObjParts : cAnimObjHeadPart, cSub34 {};
+inline cAnimObjParts* PartsOf(cAnimObj* pObject) { return reinterpret_cast<cAnimObjParts*>(pObject); }
 
 // @ 0x00d874e0
 void FUN_00d874e0(cCreature* creature, u32 a2, u32 a3, u32 a4, u32 a5, cNodeState* state)
@@ -12490,25 +12535,21 @@ void FUN_00d874e0(cCreature* creature, u32 a2, u32 a3, u32 a4, u32 a5, cNodeStat
 
     if (state->m18.bytes.b18) {
         if (state->m8.p) {
-            cAnimObj* o = (cAnimObj*)state->m8.p;
-            MOPS(creature)->FUN_00c15d50(&o->m34, 0, 0);
-            if (o->m148 & 1) {
-                void* nm = FUN_00b3d300();
-                MOPS(nm)->FUN_00b225d0(o);
-            }
+            MOPS(creature)->FUN_00c15d50(static_cast<cSub34*>(PartsOf((cAnimObj*)state->m8.p)), 0, 0);
+            if (((cAnimObj*)state->m8.p)->m148 & 1)
+                MOPS(FUN_00b3d300())->FUN_00b225d0(state->m8.p);
         }
         state->m18.bytes.b18 = 0;
     }
 
-    void** slot = nullptr;
-    if (state->m8.p)
-        slot = (void**)((u8*)state->m8.p + 0x108);
-    else if (state->m1C.p)
-        slot = (void**)((u8*)state->m1C.p + 0x68);
-    if (slot != nullptr && *slot == creature && *slot != 0) {
-        void* old = *slot;
-        *slot = 0;
-        ((void (__thiscall*)(void*))VT(old)[4 / 4])(old);
+    if (state->m8.p != 0 || state->m1C.p != 0) {
+        void** slot = state->m8.p ? (void**)((u8*)state->m8.p + 0x108)
+                                  : (void**)((u8*)state->m1C.p + 0x68);
+        if (*slot == creature && *slot != 0) {
+            void* old = *slot;
+            *slot = 0;
+            ((void (__thiscall*)(void*))VT(old)[4 / 4])(old);
+        }
     }
 
     if (state->m0 != 5 && state->m8.p && ((cAnimObj*)state->m8.p)->m16C == 3)
@@ -13005,28 +13046,7 @@ u8 __cdecl FUN_00d88f20(void* p1, u32 a2, u32 a3, u32 a4, u32 a5, void* p6)
 // @ 0x00d88f50
 u8 __cdecl FUN_00d88f50(void* p1)
 {
-    SpatialQuery q;
-    q.mpResult = 0;
-    q.mU_04 = 0;
-    q.mU_08 = 0;
-    q.mF_14 = gF_0169f03c;
-    q.mF_18 = gF_0169f040;
-    q.mF_1c = gF_0169f044;
-    q.mF_20 = gF_1485720;
-    q.mU_24 = 0;
-    q.mB_4c = 0;
-    q.mF_50 = 0.0f;
-    q.mF_54 = 0.0f;
-    q.mF_58 = 0.0f;
-    q.mU_5c = 0;
-    q.mF_60 = gF_1470f1c;
-    q.mF_64 = gF_13ec4b4;
-    q.mF_68 = gF_147c030;
-    q.mF_6c = 0.0f;
-    q.mU_70 = 0;
-    ((void (__thiscall*)(void*, SpatialQuery*))VT((u8*)p1 + 0xc0)[0xdc / 4])((u8*)p1 + 0xc0, &q);
-    if (q.mpResult != 0 && *(u32*)((u8*)q.mpResult - 4) != 0)
-        operator delete[](q.mpResult);
+    ((SpatialQueryTarget*)((u8*)p1 + 0xc0))->RunQuery(DefaultSpatialQuery());
     return 1;
 }
 
@@ -13750,29 +13770,7 @@ void __cdecl FUN_00d8b1a0(Citizen_s00d8_a2a0* c, void*, void*, void*, void*, Sta
 // @ 0x00d8b220
 bool FUN_00d8b220(cCreatureBase_s00d8_b220* self, i32 a1, i32 a2, u32 a3, void* pStimuli, i32* pAnim)
 {
-    cLocoRequest req;
-    req.mpBegin    = 0;
-    req.mpEnd      = 0;
-    req.mpCapacity = 0;
-    req.mfColorR   = DAT_0169f03c;
-    req.mfColorG   = DAT_0169f040;
-    req.mfColorB   = DAT_0169f044;
-    req.mfOne      = DAT_01485720;
-    req.mZero24    = 0;
-    req.mbFlag4c   = 0;
-    req.mfZero50   = 0.0f;
-    req.mfZero54   = 0.0f;
-    req.mfZero58   = 0.0f;
-    req.mZero5c    = 0;
-    req.mfTime60   = DAT_01470f1c;
-    req.mfRate64   = DAT_013ec4b4;
-    req.mfLimit68  = DAT_0147c030;
-    req.mfZero6c   = 0.0f;
-    req.mZero70    = 0;
-
-    self->mLoco.IssueRequest(&req);
-
-    SpReleaseVectorBuffer(req.mpBegin);
+    ((cLocoRequestTarget*)&self->mLoco)->IssueRequest(cDefaultLocoRequest());
 
     *pAnim = self->PlayAnimation(0xb27c9fde, 1, -1);
     return true;
@@ -13799,42 +13797,20 @@ void ReloadModifierTuning()
 bool FUN_00d8b4c0(cCreatureBase_s00d8_b220* self, i32 a1, i32 a2, u32 a3, void* pStimuli, cChargeState* pState)
 {
     i32 anim = self->mpBehaviorTree->mStimuli.Play(0, 0x00020000);
-    if (anim == 0)
-        return false;
+    if (anim != 0) {
+        pState->mAnimA = *(i32*)(anim + 0x0c);
+        pState->mAnimB = *(i32*)(anim + 0x14);
+        pState->mAnimC = *(i32*)(anim + 0x18);
+        pState->mbInterrupted = 0;
 
-    pState->mAnimA = *(i32*)(anim + 0x0c);
-    pState->mAnimB = *(i32*)(anim + 0x14);
-    pState->mAnimC = *(i32*)(anim + 0x18);
-    pState->mbInterrupted = 0;
+        self->SetStealthed(false, false);
 
-    self->SetStealthed(false, false);
+        ((cLocoRequestTarget*)&self->mLoco)->IssueRequest(cDefaultLocoRequest());
 
-    cLocoRequest req;
-    req.mpBegin    = 0;
-    req.mpEnd      = 0;
-    req.mpCapacity = 0;
-    req.mfColorR   = DAT_0169f03c;
-    req.mfColorG   = DAT_0169f040;
-    req.mfColorB   = DAT_0169f044;
-    req.mfOne      = DAT_01485720;
-    req.mZero24    = 0;
-    req.mbFlag4c   = 0;
-    req.mfZero50   = 0.0f;
-    req.mfZero54   = 0.0f;
-    req.mfZero58   = 0.0f;
-    req.mZero5c    = 0;
-    req.mfTime60   = DAT_01470f1c;
-    req.mfRate64   = DAT_013ec4b4;
-    req.mfLimit68  = DAT_0147c030;
-    req.mfZero6c   = 0.0f;
-    req.mZero70    = 0;
-
-    self->mLoco.IssueRequest(&req);
-
-    SpReleaseVectorBuffer(req.mpBegin);
-
-    pState->mStage = 0;
-    return true;
+        pState->mStage = 0;
+        return true;
+    }
+    return false;
 }
 
 // @ 0x00d8b5f0

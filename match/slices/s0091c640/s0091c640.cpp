@@ -165,9 +165,13 @@ struct SymbolMap {  // eastl::map<unsigned, Symbol>
     void DoNukeSubtree(SymbolNode* node);                          // 0x0091ca40
 };
 
+}  // namespace
+
+// eastl::map<unsigned, FileLineEntry> lives outside the anonymous namespace so its operator[] has a stable name.
 struct FileLineEntry {
     String* mpFile;
     int mLine;
+    FileLineEntry() : mpFile(0), mLine(0) {}
 };
 struct FileLineNode;  // rbtree_node<pair<const unsigned, FileLineEntry>> (0x1c bytes)
 
@@ -186,10 +190,25 @@ struct FileLineMap {  // eastl::map<unsigned, pair<String*, int>>
         mnSize = 0;
     }
     FileLineEntry& operator[](const unsigned& key);  // 0x0091c9b0
-    FileLineEntry& insertNode(RBNodeBase* position, unsigned key,
-                              const FileLineEntry& value);  // 0x0091c3c0
+    struct iterator {
+        RBNodeBase* mpNode;
+        iterator() {}
+        explicit iterator(RBNodeBase* p) : mpNode(p) {}
+        iterator(const iterator& x) : mpNode(x.mpNode) {}
+    };
+    struct value_type {
+        const unsigned first;
+        FileLineEntry second;
+        value_type(const unsigned& k, const FileLineEntry& v) : first(k), second(v) {}
+        explicit value_type(const unsigned& k) : first(k), second() {}
+    };
+    struct true_type {};
+    iterator DoInsertValue(iterator position, const value_type& value, true_type);   // 0x0091c3c0
+    iterator insert(iterator position, const value_type& value) { return DoInsertValue(position, value, true_type()); }
     void DoNukeSubtree(FileLineNode* node);          // 0x009a9600 (different instantiation)
 };
+
+namespace {
 
 struct StringNode {
     StringNode* mpNext;
@@ -513,10 +532,12 @@ struct SymbolNode : RBNodeBase {
     unsigned mKey;      // +0x10
     Symbol mValue;      // +0x14
 };
+}  // namespace
 struct FileLineNode : RBNodeBase {
     unsigned mKey;          // +0x10
     FileLineEntry mValue;   // +0x14
 };
+namespace {
 
 // ---- key record used by the EntryPair binary searches
 struct EntryPairKey {
@@ -611,25 +632,23 @@ int MapFileGCC3::GetAddressRep(unsigned flags, unsigned address, GccAddressRep* 
     return result;
 }
 
-// @ 0x0091c9b0
+// @ 0x0091c9b0 ??AFileLineMap@@QAEAAUFileLineEntry@@ABI@Z
 FileLineEntry& FileLineMap::operator[](const unsigned& key)
 {
-    RBNodeBase* node = mAnchor.mpNodeParent;
-    RBNodeBase* lower = &mAnchor;
-    while (node) {
-        if (((FileLineNode*)node)->mKey < key) {
-            node = node->mpNodeRight;
-        } else {
-            lower = node;
-            node = node->mpNodeLeft;
-        }
+    // lower_bound(key), inlined
+    RBNodeBase* pLower = &mAnchor;
+    RBNodeBase* pNode = mAnchor.mpNodeParent;
+    while (pNode) {
+        if (!(((FileLineNode*)pNode)->mKey < key)) {
+            pLower = pNode;
+            pNode = pNode->mpNodeLeft;
+        } else
+            pNode = pNode->mpNodeRight;
     }
-    if (lower != &mAnchor && key <= ((FileLineNode*)lower)->mKey)
-        return ((FileLineNode*)lower)->mValue;
-    FileLineEntry value;
-    value.mpFile = 0;
-    value.mLine = 0;
-    return insertNode(lower, key, value);
+    iterator it(pLower);
+    if (it.mpNode == &mAnchor || key < ((FileLineNode*)it.mpNode)->mKey)
+        it = insert(it, value_type(key, FileLineEntry()));
+    return ((FileLineNode*)it.mpNode)->mValue;
 }
 
 // @ 0x0091ca40

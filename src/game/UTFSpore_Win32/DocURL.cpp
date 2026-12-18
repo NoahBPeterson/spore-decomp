@@ -115,47 +115,48 @@ extern "C" const wchar16 kSlash[];               // 0x013fa030 L"/"
 bool Fn8e3b90(wchar16* url, int* outStr)
 {
     URLString* out = (URLString*)outStr;
-    if (url == 0)
-        return false;
-    wchar16* scheme = (wchar16*)(size_t)Fn8e38b0(url);
-    if (scheme != 0) {
-        if (_wcsnicmp((const wchar_t*)url, (const wchar_t*)g_1436e9c, 5) != 0)
-            return false;
-        url = scheme + 1;
-    }
+    if (url != 0) {
+        wchar16* p = (wchar16*)(size_t)Fn8e38b0(url);
+        if (p != 0) {
+            if (_wcsnicmp((const wchar_t*)url, (const wchar_t*)g_1436e9c, 5) != 0)
+                return false;
+            url = p + 1;
+        }
 
-    if (url[0] == 0x2f && url[1] == 0x2f) {
-        wchar16* host = url + 2;
-        wchar16* hostEnd = Fn8e3900(host);
-        uint32 length = (uint32)(hostEnd - host);
-        if (length != 0 && (length != 9 || _wcsnicmp((const wchar_t*)host, (const wchar_t*)g_1436e88, 9) != 0))
-            return false;
-        url = hostEnd;
-    }
+        if (url[0] == 0x2f && url[1] == 0x2f) {
+            url += 2;
+            p = url;
+            url = Fn8e3900(url);
+            uint32 length = (uint32)(url - p);
+            if (length != 0 && (length != 9 || _wcsnicmp((const wchar_t*)p, (const wchar_t*)g_1436e88, 9) != 0))
+                return false;
+        }
 
-    wchar16* segment = url;
-    wchar16* segmentEnd = Fn8e3960(url);
-    if (segment[0] == 0x2f) {
-        wchar16* rootScan = (wchar16*)kSlash;
-        do {
-            ++rootScan;
-        } while (*rootScan);
-        wchar16* rootEnd = (wchar16*)kSlash + (rootScan - (wchar16*)kSlash);
-        out->assign((wchar16*)kSlash, rootEnd);
-        segment += 1;
-    } else if (out->mpBegin != out->mpEnd) {
-        *out->mpBegin = 0;
-        out->mpEnd = out->mpBegin;
-    }
+        p = url;
+        url = Fn8e3960(url);
+        if (p[0] == 0x2f) {
+            wchar16* rootScan = (wchar16*)kSlash;
+            do {
+                ++rootScan;
+            } while (*rootScan);
+            wchar16* rootEnd = (wchar16*)kSlash + (rootScan - (wchar16*)kSlash);
+            out->assign((wchar16*)kSlash, rootEnd);
+            p += 1;
+        } else if (out->mpBegin != out->mpEnd) {
+            *out->mpBegin = 0;
+            out->mpEnd = out->mpBegin;
+        }
 
-    if (iswctype((wint_t)segment[0], 0x103) && segment[1] == 0x7c) {
-        out->assign(segment, segmentEnd);
-        out->mpBegin[1] = 0x3a;
-    } else {
-        ((::S_00672750*)out)->f((wchar_t const*)segment, (wchar_t const*)segmentEnd);
+        if (iswctype((wint_t)p[0], 0x103) && p[1] == 0x7c) {
+            out->assign(p, url);
+            out->mpBegin[1] = 0x3a;
+        } else {
+            ((::S_00672750*)out)->f((wchar_t const*)p, (wchar_t const*)url);
+        }
+        NormalizeSeparators((Range*)out);
+        return true;
     }
-    NormalizeSeparators((Range*)out);
-    return true;
+    return false;
 }
 
 extern "C" const wchar16 g_1409f64[];               // 0x01409f64 L"."

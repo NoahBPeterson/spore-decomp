@@ -4,3 +4,4 @@
 ../src/game/SPGonzago/_at_00bc0000.cpp  ?Insert@RawList@@QAEPAUListEntry@@PBDIHH@Z  00bcb0b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00bc0000.cpp  ?CreateEntryCopy@SimClass@@QAEHPBUSub@@PBUV3_s00bc_6360@@1@Z  00bc65f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00bc0000.cpp  ?DeactivateSlot@cAgentOrderManager@@QAEXH@Z  00bca040  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/_at_00bc0000.cpp  ??0cAgentOrder@@QAE@XZ  00bca470  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

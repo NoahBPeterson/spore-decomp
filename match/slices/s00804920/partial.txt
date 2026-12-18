@@ -1,2 +1,1 @@
-00804920  322  approximate SetSequence: sequence re-binding logic reconstructed; callback ordering not verified
 00804e70  7    approximate deleting dtor: variant-destruct branch scheduling only

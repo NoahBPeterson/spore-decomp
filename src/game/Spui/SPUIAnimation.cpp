@@ -1385,34 +1385,61 @@ AnimInfoStorage* FillCopyBackwardAnimInfoRange(AnimInfoStorage* first, AnimInfoS
 }
 
 // @ 0x007f7eb0
+// SPUICreateAnimationTimerSmoothRamp returns its cAnimationTimer by value; this is that call with the result
+// object's address spelled out, as SPUICreateAnimationTimerRamp is declared (the temporary is released by hand below).
+typedef AnimationTimerStorage* (__cdecl* SmoothRampInto)(
+    AnimationTimerStorage* out, float duration, float easeIn, float easeOut, float preDelay, float postDelay);
 extern "C" AnimationTimerStorage* SPUICreateAnimationTimerInterpolation(
     AnimationTimerStorage* dest, float duration, float param3, int type) throw(...)
 {
     float elapsed = SPUIHelpers::GetElapsedSeconds();
     float remain = duration - elapsed;
-    float ratio = 0.0f;
     float total = param3;
+    float ratio = 0.0f;
+    cISPUIBehaviorTimeFunction* tempRelease;
     if (0.001f < duration && 0.001f < remain && 0.001f < param3) {
         total = remain + param3;
         ratio = remain / total;
     }
+    cISPUIBehaviorTimeFunction** slot = &dest->mpTimeFunction;
     dest->vptr = &g_cAnimationTimerVtable;
-    dest->mpTimeFunction = 0;
-    if (type == 1) {
-        cSPUIAnimator::cAnimationTimer tmp = SPUICreateAnimationTimerSmoothRamp(total, 0.5f, 0.0f, ratio, 0.0f);
-        RefAssign(dest->mpTimeFunction, tmp.mpTimeFunction.mpObject);
-    } else if (type == 2) {
-        cSPUIAnimator::cAnimationTimer tmp = SPUICreateAnimationTimerSmoothRamp(total, 0.0f, 0.5f, ratio, 0.0f);
-        RefAssign(dest->mpTimeFunction, tmp.mpTimeFunction.mpObject);
-    } else if (type == 3) {
-        cSPUIAnimator::cAnimationTimer tmp = SPUICreateAnimationTimerSmoothRamp(total, 0.5f, 0.5f, ratio, 0.0f);
-        RefAssign(dest->mpTimeFunction, tmp.mpTimeFunction.mpObject);
-    } else {
+    *slot = 0;
+    void* timerVtbl = &g_cAnimationTimerVtable;
+    switch (type) {
+    case 1: {
         AnimationTimerStorage tmp;
-        SPUICreateAnimationTimerRamp(&tmp, total, ratio, 0.0f);
-        RefAssign(dest->mpTimeFunction, tmp.mpTimeFunction);
+        AnimationTimerStorage* r = ((SmoothRampInto)SPUICreateAnimationTimerSmoothRamp)(&tmp, total, 0.5f, 0.0f, ratio, 0.0f);
+        RefAssign(*slot, r->mpTimeFunction);
+        tempRelease = tmp.mpTimeFunction;
+        tmp.vptr = timerVtbl;
+        break;
     }
-    ReleaseRef(dest->mpTimeFunction);
+    case 2: {
+        AnimationTimerStorage tmp;
+        AnimationTimerStorage* r = ((SmoothRampInto)SPUICreateAnimationTimerSmoothRamp)(&tmp, total, 0.0f, 0.5f, ratio, 0.0f);
+        RefAssign(*slot, r->mpTimeFunction);
+        tempRelease = tmp.mpTimeFunction;
+        tmp.vptr = timerVtbl;
+        break;
+    }
+    case 3: {
+        AnimationTimerStorage tmp;
+        AnimationTimerStorage* r = ((SmoothRampInto)SPUICreateAnimationTimerSmoothRamp)(&tmp, total, 0.5f, 0.5f, ratio, 0.0f);
+        RefAssign(*slot, r->mpTimeFunction);
+        tempRelease = tmp.mpTimeFunction;
+        tmp.vptr = timerVtbl;
+        break;
+    }
+    default: {
+        AnimationTimerStorage tmp;
+        AnimationTimerStorage* r = SPUICreateAnimationTimerRamp(&tmp, total, ratio, 0.0f);
+        RefAssign(*slot, r->mpTimeFunction);
+        tempRelease = tmp.mpTimeFunction;
+        tmp.vptr = timerVtbl;
+        break;
+    }
+    }
+    ReleaseRef(tempRelease);
     return dest;
 }
 

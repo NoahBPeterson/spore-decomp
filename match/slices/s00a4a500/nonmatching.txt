@@ -1,5 +1,4 @@
 # va  diff-bytes  reason
-00a4a810  75  complete; canvas_makebindsym - strcat/gensym inlined differently (1000-byte buffer build). difftest UNSUPPORTED (strcat_i is an inlined helper with no emulated body)
 00a4a870  223  complete; canvas_reflecttitle - 500-byte name buffer, atom_string/strcat loop inlined differently. difftest UNSUPPORTED (str*_i helpers unresolved)
 00a4abb0  213  complete; canvas_free - long teardown sequence; glist_delete loop and editor teardown inlined differently. difftest UNSUPPORTED (strcmp_i unresolved)
 00a4ae50  -  regalloc: W4 12-16: near miss, 14 lines from 92, in W4p3/00a4ae50_best.cpp. Fixes so far: strcmp is the /O2 intrinsic (<string.h>), not strcmp_i. The first rebind is pd_unbind (0xa671b0) of makebindsym(&tmp, gl_name by value), so the name is reloaded. a4 is compared to the value of gEmptySymbol, not its address. Only the name_a/name_b registers are swapped now (retail: ebx = name_b, edi = name_a). Unchanged by store order, locals, or a by-value t_symbol param

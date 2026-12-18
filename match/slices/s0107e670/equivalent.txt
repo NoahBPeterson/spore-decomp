@@ -1,0 +1,2 @@
+# source  symbol  va  flags   (proved equivalent, not byte-exact: tools/contrib/prove.py)
+slices/s0107e670/s0107e670.cpp  ?initSingletons@hkBaseSystem@@SAXXZ  0107ea10  /vc71 /O2 /MD /Gy /TP

@@ -200,8 +200,13 @@ class cArithmeticaProgram : public Resource { public:
   void Copy(const cArithmeticaProgram& other);
   void LookupRun(void* key);   // 0x007f20d0
 };
+struct ArithmeticaByteCode {
+  void* data;  // +0
+  int size;    // +4
+  ArithmeticaByteCode() {}
+};
 struct ProgStub {
-  void CompileToByteCode(void* out);  // __thiscall ret 4
+  ArithmeticaByteCode CompileToByteCode();  // __thiscall ret 4 (result through a hidden pointer)
 };
 extern void EAWriteUint32(void* w, void* s, int n, int f);
 struct VFactory {
@@ -226,17 +231,18 @@ void* cArithmeticaProgram::CompileToByteCode(void* out)
   return 0;
 }
 
+inline void ArithmeticaWriteInt32(void* writer, int value)
+{
+  EAWriteUint32(writer, &value, 1, 0);
+}
+
 // @ 0x007f1820
 bool ArithmeticaWriteResource(void* prog, void* writer)
 {
-  struct Compiled {
-    void* data;  // +0
-    int size;    // +4
-  } c;
-  ((ProgStub*)prog)->CompileToByteCode(&c);
-  int sz = c.size;
-  EAWriteUint32(writer, &sz, 1, 0);
-  ((void(__thiscall*)(void*, void*, int))VSLOT(writer, 0x38))(writer, c.data, c.size * 4);
+  ArithmeticaByteCode c = ((ProgStub*)prog)->CompileToByteCode();
+  int size = c.size;
+  ArithmeticaWriteInt32(writer, size);
+  ((void(__thiscall*)(void*, void*, int))VSLOT(writer, 0x38))(writer, c.data, size * 4);
   return true;
 }
 
