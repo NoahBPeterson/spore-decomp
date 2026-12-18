@@ -28,6 +28,19 @@ extern void* g_hkPredGskAgent3_createZombieFunc;      // 0x010FF7D0
 extern void* g_hkPredGskAgent3_sepNormalFunc;         // 0x010FF8C0
 extern void* g_hkPredGskAgent3_processFunc;           // 0x010FF9E0
 
+// Virtual calls on objects whose classes are not known yet: only the slots used in this file are named.
+struct hkSlots2_s0110
+{
+    virtual void slot0();
+    virtual void slot1();
+    virtual unsigned short slot2(unsigned int a, unsigned int b, unsigned int c, void* point);   // +0x08
+};
+struct hkSlots10_s0110
+{
+    virtual void slot0(); virtual void slot1(); virtual void slot2(); virtual void slot3(); virtual void slot4();
+    virtual void slot5(); virtual void slot6(); virtual void slot7(); virtual void slot8(); virtual void slot9();
+    virtual void slot10(const void* ids, int count, void* vertices);                             // +0x28
+};
 // ---- items of slice s01100cf0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern void* g_hkPredGskAgent3_createFunc;            // 0x010FF820
 extern void* g_hkPredGskAgent3_destroyFunc;           // 0x010FF800
@@ -2506,23 +2519,22 @@ int hkPackSigns1(const hkVector4_s0110_8460& v, unsigned int hiBits)
 void hkBoxBoxCollisionDetection::faceAVertexBValidationDataFromFeatureId( hkFeaturePointCache& out, const hkFeatureContactPoint& cp)
 {
     out.m_d38 = cp.m_id;
-    unsigned int wbits = 0x3f800000u | ((unsigned int)(cp.m_feature & 0xf8) << 28);
-    out.m_w30 = *(hkReal*)&wbits;
+    hkReal sign = 1.0f;
+    *(unsigned int*)&sign |= (unsigned int)(cp.m_feature & ~7) << 28;
+    out.m_w30 = sign;
 
-    const hkVector4_s0110_8460& mask = g_axisMask[(cp.m_feature >> 1) & 7];
-    hkVector4_s0110_8460 a;
-    a.x = m_radiusB.x * mask.x;
-    a.y = m_radiusB.y * mask.y;
-    a.z = m_radiusB.z * mask.z;
-    a.w = m_radiusB.w * mask.w;
-    out.m_v1 = a;
+    const hkVector4_s0110_8460& mask = *(const hkVector4_s0110_8460*)((const char*)g_axisMask + ((cp.m_feature >> 1) & 0x70));
+    out.m_v1.x = m_radiusB.x * mask.x;
+    out.m_v1.y = m_radiusB.y * mask.y;
+    out.m_v1.z = m_radiusB.z * mask.z;
+    out.m_v1.w = m_radiusB.w * mask.w;
 
-    hkVector4_s0110_8460 p;
-    p.x = m_aRb.c0.x * a.x + m_aRb.c1.x * a.y + m_aRb.c2.x * a.z + m_aTb.x;
-    p.y = m_aRb.c0.y * a.x + m_aRb.c1.y * a.y + m_aRb.c2.y * a.z + m_aTb.y;
-    p.z = m_aRb.c0.z * a.x + m_aRb.c1.z * a.y + m_aRb.c2.z * a.z + m_aTb.z;
-    p.w = 0.0f;
-    out.m_v0 = p;
+    const hkReal x = out.m_v1.x, y = out.m_v1.y, z = out.m_v1.z;
+    out.m_v0.x = m_aRb.c0.x * x + m_aRb.c1.x * y + m_aRb.c2.x * z + m_aTb.x;
+    out.m_v0.y = m_aRb.c0.y * x + m_aRb.c1.y * y + m_aRb.c2.y * z + m_aTb.y;
+    out.m_v0.z = m_aRb.c0.z * x + m_aRb.c1.z * y + m_aRb.c2.z * z + m_aTb.z;
+    hkReal& w = out.m_v0.w;
+    w = 0.0f;
 }
 
 // @ 0x01108a10
@@ -2550,28 +2562,22 @@ void hkBoxBoxCollisionDetection::faceAVertexBContactPointFromFeaturePointCache( 
 void hkBoxBoxCollisionDetection::faceBVertexAValidationDataFromFeatureId( hkFeaturePointCache& out, const hkFeatureContactPoint& cp)
 {
     out.m_d38 = cp.m_id;
-    unsigned int wbits = 0x3f800000u | ((unsigned int)(cp.m_feature & 0xf8) << 28);
-    out.m_w30 = *(hkReal*)&wbits;
+    hkReal sign = 1.0f;
+    *(unsigned int*)&sign |= (unsigned int)(cp.m_feature & ~7) << 28;
+    out.m_w30 = sign;
 
-    const hkVector4_s0110_8460& mask = g_axisMask[(cp.m_feature >> 1) & 7];
-    hkVector4_s0110_8460 a;
-    a.x = m_radiusA.x * mask.x;
-    a.y = m_radiusA.y * mask.y;
-    a.z = m_radiusA.z * mask.z;
-    a.w = m_radiusA.w * mask.w;
-    out.m_v0 = a;
+    const hkVector4_s0110_8460& mask = *(const hkVector4_s0110_8460*)((const char*)g_axisMask + ((cp.m_feature >> 1) & 0x70));
+    out.m_v0.x = m_radiusA.x * mask.x;
+    out.m_v0.y = m_radiusA.y * mask.y;
+    out.m_v0.z = m_radiusA.z * mask.z;
+    out.m_v0.w = m_radiusA.w * mask.w;
 
-    hkVector4_s0110_8460 d;
-    d.x = a.x - m_aTb.x;
-    d.y = a.y - m_aTb.y;
-    d.z = a.z - m_aTb.z;
-
-    hkVector4_s0110_8460 p;
-    p.x = m_aRb.c0.x * d.x + m_aRb.c0.y * d.y + m_aRb.c0.z * d.z;
-    p.y = m_aRb.c1.x * d.x + m_aRb.c1.y * d.y + m_aRb.c1.z * d.z;
-    p.z = m_aRb.c2.x * d.x + m_aRb.c2.y * d.y + m_aRb.c2.z * d.z;
-    p.w = 0.0f;
-    out.m_v1 = p;
+    const hkReal x = out.m_v0.x - m_aTb.x, y = out.m_v0.y - m_aTb.y, z = out.m_v0.z - m_aTb.z;
+    out.m_v1.x = m_aRb.c0.x * x + m_aRb.c0.y * y + m_aRb.c0.z * z;
+    out.m_v1.y = m_aRb.c1.x * x + m_aRb.c1.y * y + m_aRb.c1.z * z;
+    out.m_v1.z = m_aRb.c2.x * x + m_aRb.c2.y * y + m_aRb.c2.z * z;
+    hkReal& w = out.m_v1.w;
+    w = 0.0f;
 }
 
 // @ 0x01108b80
@@ -2720,8 +2726,7 @@ void SlotScatter::Place(SlotSet* set, int32_t key, uint32_t mask, float limit)
             }
         }
 
-        uint16_t handle = ((uint16_t(__thiscall*)(void*, uint32_t, uint32_t, uint32_t, Node*))
-                           (*((char**)*(void**)m0C + 2)))(m0C, m00, m04, m08, node);
+        uint16_t handle = ((hkSlots2_s0110*)m0C)->slot2(m00, m04, m08, node);
         set->mSlots[req.m04].m02 = handle;
         if (handle == 0xffff) {
             set->Release(req.m04);
@@ -3087,9 +3092,7 @@ void hkBoxBoxCollisionDetection_s0110_a0d0::addAdditionalEdgeHelper(hkBoxBoxMani
     }
 
     {
-        typedef short (__thiscall *VtSlot2)(void*, void*, void*, void*, void*);
-        void** vtbl = *(void***)mVtObj;
-        short result = ((VtSlot2)vtbl[2])(mVtObj, m00, m04, m08, cur);
+        short result = (short)((hkSlots2_s0110*)mVtObj)->slot2((unsigned int)m00, (unsigned int)m04, (unsigned int)m08, cur);
         manifold.mEntries[idx].mIndex = (unsigned short)result;
         if (result == -1)
         {
@@ -3776,8 +3779,8 @@ int FUN_0110fa20(int* q, unsigned char* shape, float* outA, float* outB)
 
     float matA[16];
     float matB[16];
-    ((void (__thiscall*)(void*, void*, int, void*))VSlot(objA, 0x28))(objA, shape, (int)c8, matA);
-    ((void (__thiscall*)(void*, void*, int, void*))VSlot(objB, 0x28))(objB, shape + (unsigned int)c8 * 2, (int)c9, matB);
+    ((hkSlots10_s0110*)objA)->slot10(shape, (int)c8, matA);
+    ((hkSlots10_s0110*)objB)->slot10(shape + (unsigned int)c8 * 2, (int)c9, matB);
 
     GskFeatureQuery query;
     query.idx0 = c8;
@@ -3898,7 +3901,7 @@ void __fastcall hkGskManifold_removeUnusedVertices(unsigned char* p)
 }
 
 // the hkGskManifoldWork sink 0x0110fdd0 calls into (slot 4 is its removePoint virtual)
-struct hkRemovePointSink { virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void addCdPoint(int idx); };
+struct hkRemovePointSink { virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void addCdPoint(unsigned short idx); };
 
 // @ 0x0110fdd0
 extern "C" void FUN_0110fdd0(unsigned char* p, hkRemovePointSink* work) throw(...)
@@ -3906,11 +3909,11 @@ extern "C" void FUN_0110fdd0(unsigned char* p, hkRemovePointSink* work) throw(..
     for (int i = 0; i < p[2]; i++) {
         unsigned short cur = *(unsigned short*)(p + 6 + i * 8);
         if (cur != 0xffff)
-            work->addCdPoint((int)cur);
+            work->addCdPoint(cur);
     }
     p[2] = 0;
-    p[1] = 0;
     p[0] = 0;
+    p[1] = 0;
 }
 
 // @ 0x0110fe20

@@ -3,6 +3,8 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+extern "C" unsigned __int64 __rdtsc();
+#pragma intrinsic(__rdtsc)
 #include <math.h>
 #include <string.h>
 #include <stddef.h>
@@ -195,12 +197,11 @@ void __cdecl hk4dGskCollideInitMatrices(const hk4dGskVertexCollidePointsInput& i
 // ---- items of slice s01112950 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" __declspec(dllimport) void* __stdcall TlsGetValue(unsigned long);
 extern "C" __declspec(dllimport) int   __stdcall TlsSetValue(unsigned long, void*);
-extern "C" unsigned __int64 __rdtsc();
 extern unsigned long g_hkMonitorStreamCurrentTls;   // 0x016e42a4
 extern unsigned long g_hkMonitorStreamEndTls;       // 0x016e42a8
 extern unsigned long g_hkThreadMemoryTls;           // 0x016e4174
+extern "C" char g_14a60e8[];   // vtable of the mopp assembler
 extern const char g_hkTimerEndTag0[];               // 0x0143cd94
-#pragma intrinsic(__rdtsc)
 typedef unsigned char  hkUchar;
 typedef signed char    hkInt8;
 typedef unsigned short hkUint16;
@@ -660,11 +661,13 @@ struct hkMoppAabbCastVirtualMachine_s0111_5400
                   hkCdPointCollector_s0111_5400* collector2);
 
 };
-typedef void* (__thiscall* HkVtFunc)(void*);
-__forceinline HkVtFunc Vt(void* obj, int index)
+// a shape, of which only virtual slot 2 is used here
+struct hkShapeSlots_s0111
 {
-    return ((HkVtFunc*)(*(void***)obj))[index];
-}
+    virtual void slot0();
+    virtual void slot1();
+    virtual void* slot2();   // +0x08
+};
 static uchar s_moppMemReady;                 // 0x016e5ac1
 extern uchar hkThreadMemoryInit(int requirement);
 struct hkGeomEdge
@@ -1064,8 +1067,6 @@ struct hkAlgorithm
 	template <class T, class L>
 	static void quickSortRecursive(T* data, int lo, int hi, L less);   // 0x011155B0 (instance for hkVector4)
 };
-template <> void hkAlgorithm::quickSortRecursive<hkVector4_s0111_8f50, hkBool_s0111_8f50 (*)(hkVector4_s0111_8f50&, hkVector4_s0111_8f50&)>(
-	hkVector4_s0111_8f50* data, int lo, int hi, hkBool_s0111_8f50 (*less)(hkVector4_s0111_8f50&, hkVector4_s0111_8f50&));
 static inline void sortAndWeld(const hkGeomConvexHullTolerances_s0111_8f50& tolerances, hkArray_s0111_8f50<hkVector4_s0111_8f50>& planeEquations, int& numWelded)
 {
 	if (planeEquations.getSize() > 1)
@@ -1253,10 +1254,6 @@ public:
 		hkGeomHull_s0111_b170& mergedHull);   // 0x0111A290
 };
 hkBool_s0111_b170 weightedLineLess(const hkGeomConvexHullBuilder_s0111_b170::WeightedLine& a, const hkGeomConvexHullBuilder_s0111_b170::WeightedLine& b);
-template <> void hkAlgorithm::quickSortRecursive<hkGeomConvexHullBuilder_s0111_b170::WeightedLine,
-	hkBool_s0111_b170 (*)(const hkGeomConvexHullBuilder_s0111_b170::WeightedLine&, const hkGeomConvexHullBuilder_s0111_b170::WeightedLine&)>(
-	hkGeomConvexHullBuilder_s0111_b170::WeightedLine* data, int lo, int hi,
-	hkBool_s0111_b170 (*less)(const hkGeomConvexHullBuilder_s0111_b170::WeightedLine&, const hkGeomConvexHullBuilder_s0111_b170::WeightedLine&));
 typedef hkGeomConvexHullBuilder_s0111_b170::WeightedLine WeightedLine;
 typedef hkInplaceArray<WeightedLine, 16> LineArray;   // 0x14c bytes, 0x150 on the thread-memory stack
 // ---- items of slice s0111b170 end
@@ -2540,7 +2537,7 @@ void hkMoppAabbCastVirtualMachine_s0111_5400::aabbCast(const hkAabbCastInput& in
 
     void* p1 = *(void**)((const char*)&input + 0x34);
     void* shapeObj = *(void**)p1;
-    m_param18 = Vt(shapeObj, 2)(shapeObj);
+    m_param18 = ((hkShapeSlots_s0111*)shapeObj)->slot2();
 
     m_f1c = 1.0f;
     m_f20 = 1.0f;
@@ -2656,11 +2653,14 @@ hkBool_s0111_5400 sharesEdgePair(const hkGeomEdge* edges, const hkGeomEdge* a0, 
 // @ 0x01115950
 hkBool_s0111_5400 hkGeomConvexHullBuilder::vectorLessAndMergeCoordinates(hkVector4_s0111_5400& a, hkVector4_s0111_5400& b)
 {
-    if (b.x <= a.x &&
-        (a.x != b.x || b.y <= a.y) &&
-        (a.x != b.x || a.y != b.y || b.z <= a.z))
+    if (a.x < b.x)
+        return hkBool_s0111_5400(1);
+    if (a.x == b.x && a.y < b.y)
+        return hkBool_s0111_5400(1);
+    if (a.x == b.x && a.y == b.y && a.z < b.z)
+        return hkBool_s0111_5400(1);
+    else
         return hkBool_s0111_5400(0);
-    return hkBool_s0111_5400(1);
 }
 
 // @ 0x011159c0
@@ -3847,46 +3847,38 @@ void MoppCompiler::FUN_0111db80(MoppNode* node, MoppCell* build, int* outHi, int
     *outHi = high;
 }
 
+struct MoppVec4 { float v[4]; __forceinline void set(float x, float y, float z, float w) { v[0] = x; v[1] = y; v[2] = z; v[3] = w; } };
+static __forceinline float moppMax(float a, float b) { return a > b ? a : b; }
+// the bounds (minimum and maximum per axis) at +0x0c of the mediator's node
+struct MoppNodeBounds { int pad[3]; float lo0, hi0, lo1, hi1, lo2, hi2; };
 // @ 0x0111de80
 void __stdcall FUN_0111de80(int param_1, int* param_2)
 {
-    float fVar3;
-    float fVar4;
-    int uVar1 = *(int*)(param_1 + 0x1c);
-    int uVar2 = *(int*)(param_1 + 0x0c);
-    param_2[1] = *(int*)(param_1 + 0x14);
-    param_2[0] = uVar2;
-    param_2[3] = 0;
-    param_2[2] = uVar1;
-    fVar3 = 0.0f;
-    fVar4 = *(float*)(param_1 + 0x10) - *(float*)(param_1 + 0x0c);
-    if (0.0f <= fVar4) {
-        fVar3 = fVar4;
-    }
-    fVar4 = *(float*)(param_1 + 0x18) - *(float*)(param_1 + 0x14);
-    if (fVar3 <= fVar4) {
-        fVar3 = fVar4;
-    }
-    fVar4 = *(float*)(param_1 + 0x20) - *(float*)(param_1 + 0x1c);
-    if (fVar3 <= fVar4) {
-        fVar3 = fVar4;
-    }
-    *(float*)(param_2 + 3) = (254.0f / fVar3) * 65536.0f;
+    const MoppNodeBounds& in = *(const MoppNodeBounds*)param_1;
+    float* out = (float*)param_2;
+    ((MoppVec4*)out)->set(in.lo0, in.lo1, in.lo2, 0.0f);
+    float extent = 0.0f;
+    extent = moppMax(extent, in.hi0 - in.lo0);
+    extent = moppMax(extent, in.hi1 - in.lo1);
+    extent = moppMax(extent, in.hi2 - in.lo2);
+    out[3] = (254.0f / extent) * 65536.0f;
 }
 
 // @ 0x0111df20
 void* MoppBuilder::FUN_0111df20(float* params, int param_3, int param_4)
 {
     this->flags  = 1;
-    this->vtable = (void*)0x014a60e8u;
+    this->vtable = (void*)g_14a60e8;
     this->f40 = 0.5f;
     this->f48 = 1.0f;
     this->i60 = 4;
     this->f44 = 0.2f;
     this->f50 = 0.2f;
     this->f54 = 0.2f;
-    this->f58 = 0.05f;
-    this->f5c = 0.0f;
+    float& f58Ref = this->f58;
+    float& f5cRef = this->f5c;
+    f58Ref = 0.05f;
+    f5cRef = 0.0f;
 
     g_moppBasis[0].v[0] = 1.0f;
     g_moppBasis[0].v[1] = 0.0f;
@@ -3957,18 +3949,19 @@ void* MoppBuilder::FUN_0111df20(float* params, int param_3, int param_4)
     for (int i = 0; i < 13; i++)
     {
         MoppBasis* e = &g_moppBasis[i];
-        float dot = e->v[1] * e->v[1] + (e->v[0] * e->v[0] + e->v[2] * e->v[2]);
+        float dot = e->v[0] * e->v[0] + e->v[1] * e->v[1] + e->v[2] * e->v[2];
         float scale;
-        if (dot == 0.0f)
-            scale = 0.0f;
-        else
+        if (dot != 0.0f)
             scale = 1.0f / sqrtf(dot);
+        else
+            scale = 0.0f;
 
         e->v[0] *= scale;
         e->v[1] *= scale;
         e->v[2] *= scale;
         e->w    *= scale;
-        e->index = i;
+        int& index = (int&)e->index;
+        index = i;
     }
 
     this->f40 = params[0];
@@ -3979,8 +3972,8 @@ void* MoppBuilder::FUN_0111df20(float* params, int param_3, int param_4)
     this->f58 = params[6];
     this->f5c = params[7];
     this->i60 = *(int*)&params[8];
-    this->field08 = param_4;
     this->field10 = param_3;
+    this->field08 = param_4;
     this->field0c = 0;
     return this;
 }
