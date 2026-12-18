@@ -593,25 +593,30 @@ void ThreadObj::FUN_01154800(void)
 
     while ((f & 4) == 0)
     {
-        if ((f & 2) != 0)
+        if ((f & 2) == 0)
+        {
+            if ((f & 1) == 0)
+            {
+                uint32_t guid[4];                                // not a char array: keeps the /GS cookie out
+                if (FUN_0120ba6a(g_14f8eb4, (void**)guid) >= 0)
+                {
+                    long long a = ((Obj64*)((char*)this + 8))->FUN_0068c140();
+                    long long b = FUN_0113ccf0(guid + 2);        // retail reads the GUID's last eight bytes
+                    if (a != b)
+                        FUN_01154730(1);
+                }
+            }
+        }
+        else
         {
             long old, nv;
+            bool retry;
             do
             {
                 old = _InterlockedExchangeAdd(p, 0);
                 nv = old & ~2;
-            } while (_InterlockedCompareExchange(p, nv, old) != old);
-        }
-        else if ((f & 1) == 0)
-        {
-            uint32_t guid[4];                                // not a char array: keeps the /GS cookie out
-            if (FUN_0120ba6a(g_14f8eb4, (void**)guid) >= 0)
-            {
-                long long a = ((Obj64*)((char*)this + 8))->FUN_0068c140();
-                long long b = FUN_0113ccf0(guid + 2);        // retail reads the GUID's last eight bytes
-                if (a != b)
-                    FUN_01154730(1);
-            }
+                retry = _InterlockedCompareExchange(p, nv, old) != old;
+            } while (retry);
         }
         int ms = 5000;
         FUN_00921df0(&ms);
