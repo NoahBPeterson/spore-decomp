@@ -271,31 +271,36 @@ u32 FUN_011f5220(void)
 // ===================================================================================
 void FUN_011f5270(void)
 {
-  if (g_vtxPoolHead != 0) {
-    u32 iVar1;
-    do {
-      iVar1 = *(u32*)(g_vtxPoolHead + 4);
-      while (iVar1 != 0) {
-        u32 uVar2 = *(u32*)(*(u32*)(g_vtxPoolHead + 4) + 0xc);
-        g_pool_6bc.FUN_011fd6b0((void*)*(u32*)(g_vtxPoolHead + 4));
-        *(u32*)(g_vtxPoolHead + 4) = uVar2;
-        iVar1 = *(u32*)(g_vtxPoolHead + 4);
-      }
-      iVar1 = *(u32*)(g_vtxPoolHead + 8);
-      while (iVar1 != 0) {
-        u32* piVar3 = (u32*)*(u32*)(g_vtxPoolHead + 8);
-        iVar1 = piVar3[1];
-        if (piVar3[0] != 0)
-          (*(int(__stdcall**)(void*))(*(u32*)piVar3[0] + 8))((void*)piVar3[0]);
-        g_pool_6d0.FUN_011fd6b0((void*)*(u32*)(g_vtxPoolHead + 8));
-        *(u32*)(g_vtxPoolHead + 8) = iVar1;
-        iVar1 = *(u32*)(g_vtxPoolHead + 8);
-      }
-      iVar1 = *(u32*)(g_vtxPoolHead + 0xc);
-      g_pool_6e4.FUN_011fd6b0((void*)g_vtxPoolHead);
-      g_vtxPoolHead = iVar1;
-    } while (iVar1 != 0);
-    g_vtxPoolHead = 0;
+  struct Chunk {
+    u32 pad00[3];
+    Chunk* next;      // +0xc
+  };
+  struct Item {
+    void* object;     // +0x0 (released through its vtable slot 2)
+    Item* next;       // +0x4
+  };
+  struct Pool {
+    u32 pad00;
+    Chunk* chunks;    // +0x4
+    Item* items;      // +0x8
+    Pool* next;       // +0xc
+  };
+  while (g_vtxPoolHead != 0) {
+    while (((Pool*)g_vtxPoolHead)->chunks != 0) {
+      Chunk* next = ((Pool*)g_vtxPoolHead)->chunks->next;
+      g_pool_6bc.FUN_011fd6b0(((Pool*)g_vtxPoolHead)->chunks);
+      ((Pool*)g_vtxPoolHead)->chunks = next;
+    }
+    while (((Pool*)g_vtxPoolHead)->items != 0) {
+      Item* next = ((Pool*)g_vtxPoolHead)->items->next;
+      if (((Pool*)g_vtxPoolHead)->items->object != 0)
+        (*(int(__stdcall**)(void*))(*(u32*)((Pool*)g_vtxPoolHead)->items->object + 8))(((Pool*)g_vtxPoolHead)->items->object);
+      g_pool_6d0.FUN_011fd6b0(((Pool*)g_vtxPoolHead)->items);
+      ((Pool*)g_vtxPoolHead)->items = next;
+    }
+    Pool* next = ((Pool*)g_vtxPoolHead)->next;
+    g_pool_6e4.FUN_011fd6b0((void*)g_vtxPoolHead);
+    g_vtxPoolHead = (u32)next;
   }
   g_pool_6d0.FUN_011fd5d0();
   g_pool_6bc.FUN_011fd5d0();
