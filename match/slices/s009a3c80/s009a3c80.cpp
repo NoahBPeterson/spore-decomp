@@ -614,41 +614,64 @@ static inline bool KeyLessNodeKey(const AnimNodeB* node, const AnimKeyB& key)
 
 // Hinted insert into the (owner,id)-keyed tree, mirroring the EASTL
 // insert(position, value) dispatch at 0x9a3da0.
-// @ 0x009a3da0
-nSPCreatureAnim::InsertRetB nSPCreatureAnim::AnimTree::FUN_009a3da0(
-        AnimNodeB* position, const AnimValueB* value, UniqueKeys)
-{
-    AnimNodeB* const last = (AnimNodeB*)mAnchor.mpNodeRight;
-    AnimNodeB* const head = (AnimNodeB*)&mAnchor;
-    InsertRetB result;
-
-    if ((position != last) && (position != head)) {
-        AnimNodeB* const next = (AnimNodeB*)FUN_00921580(position);
-        if (KeyLessNodeValue(position, *value) && KeyLessValueNode(*value, next)) {
-            if (position->mpNodeRight != 0) {
-                AnimNodeB* node = FUN_009a3890(value);
-                FUN_009216a0(node, next, head, 0);
-                mnSize += 1;
-                result.mpNode = node;
-                return result;
-            }
-            ((AnimTreeInserter*)this)->Insert(&result.mpNode, position, value, 0);
-            return result;
-        }
-    } else if ((mnSize != 0) && KeyLessNodeValue(last, *value)) {
-        int side = ((last == head) || KeyLessValueNode(*value, last)) ? 0 : 1;
-        AnimNodeB* node = FUN_009a3890(value);
-        FUN_009216a0(node, last, head, side);
-        mnSize += 1;
-        result.mpNode = node;
-        return result;
+namespace hint_009a3da0 {
+// eastl::rbtree::DoInsertValue(position, value, true_type): the insert with a position hint.
+struct HintNode { HintNode *mpNodeRight, *mpNodeLeft, *mpNodeParent; char mColor; };
+struct HintKey { unsigned a, b; };
+static inline bool HintLess(const HintKey& x, const HintKey& y) { return x.a < y.a || (!(y.a < x.a) && x.b < y.b); }
+struct HintValue { HintKey first; };                  // the mapped value follows
+struct HintValueNode : HintNode { HintValue mValue; };
+struct HintTag {};
+HintNode* __cdecl TreeIncrement(const HintNode* pNode);                                            // 0x00921580
+void __cdecl TreeInsert(HintNode* pNode, HintNode* pParent, HintNode* pAnchor, int nSide);         // 0x009216a0
+inline const HintKey& KeyOf(const HintNode* pNode) { return ((const HintValueNode*)pNode)->mValue.first; }
+struct HintIter {
+    HintNode* mpNode;
+    explicit HintIter(HintNode* p) : mpNode(p) {}
+    HintIter(const HintIter& x) : mpNode(x.mpNode) {}
+    HintIter& operator++() { mpNode = TreeIncrement(mpNode); return *this; }
+};
+struct HintResult { HintIter first; bool second; };
+struct HintTree {
+    unsigned mCompare; HintNode mAnchor; unsigned mnSize;
+    HintNode* DoCreateNode(const HintValue& value);                                         // 0x009a3890
+    HintIter DoInsertNode(HintNode* pParent, const HintValue& value, bool bForceToLeft);    // 0x009a3a10
+    HintResult DoInsertUnique(const HintValue& value, HintTag);                             // 0x009a3b10
+    HintIter DoInsertValue(HintIter position, const HintValue& value, HintTag);             // 0x009a3da0
+    __forceinline HintIter InsertHere(HintNode* pParent, const HintValue& value, bool bForceToLeft)
+    {
+        int nSide;
+        if (bForceToLeft || pParent == &mAnchor || HintLess(value.first, KeyOf(pParent)))
+            nSide = 0;
+        else
+            nSide = 1;
+        HintNode* const pNodeNew = DoCreateNode(value);
+        TreeInsert(pNodeNew, pParent, &mAnchor, nSide);
+        ++mnSize;
+        return HintIter(pNodeNew);
     }
-
-    InsertRetB regular;
-    ((AnimTreeRegularInserter*)this)->Insert(&regular, value, UniqueKeys());
-    result.mpNode = regular.mpNode;
-    return result;
+};
+// @ 0x009a3da0
+HintIter HintTree::DoInsertValue(HintIter position, const HintValue& value, HintTag)
+{
+    if (position.mpNode != mAnchor.mpNodeRight && position.mpNode != &mAnchor) {
+        HintIter itNext(position);
+        ++itNext;
+        if (HintLess(KeyOf(position.mpNode), value.first) && HintLess(value.first, KeyOf(itNext.mpNode))) {
+            if (position.mpNode->mpNodeRight)
+                return InsertHere(itNext.mpNode, value, true);
+            return DoInsertNode(position.mpNode, value, false);
+        }
+        const HintResult itResult(DoInsertUnique(value, HintTag()));
+        return itResult.first;
+    } else {
+        if (mnSize && HintLess(KeyOf(mAnchor.mpNodeRight), value.first))
+            return InsertHere(mAnchor.mpNodeRight, value, false);
+        const HintResult itResult(DoInsertUnique(value, HintTag()));
+        return itResult.first;
+    }
 }
+}   // namespace hint_009a3da0
 
 // Erase up to `limit` entries whose key owner equals `key` (first tree key field).
 // @ 0x009a3f50
