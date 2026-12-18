@@ -1,1 +1,0 @@
-00843cc0  163  include-command Execute: the original inlines the string8 ctor/append blocks (EAAllocate + 0x011e0744 region) inside the function, so ours is 246 bytes vs 390; the MSVC EH frame and string temporaries differ broadly. flags /O2 /MD /Gy /EHsc /TP /GS-
