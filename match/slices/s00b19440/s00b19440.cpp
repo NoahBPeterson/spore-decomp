@@ -705,3 +705,77 @@ IntStringNode* IntStringMap::DoCreateNodeCopy(const IntStringNode* src, IntStrin
   node->mColor = src->mColor;
   return node;
 }
+
+// ---------------------------------------------------------------------------
+// 0x00b19810: the same code as 0x00b197b0, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00b19810 {
+struct ButtonState {
+    bool mbPressed;
+    char pad01[3];
+};
+struct CursorPosition {
+    int   mnWindow;
+    float x, y;                         // +0x04
+};
+struct Window {
+    unsigned GetId(int index);        // 0x00b18e70
+};
+struct Game {
+    virtual void Slot00();
+    virtual void Slot04();
+    virtual void Slot08();
+    virtual void Slot0c();
+    virtual void Slot10();
+    virtual void Slot14();
+    virtual void Slot18();
+    virtual void Slot1c();
+    virtual void Slot20();
+    virtual void Slot24();
+    virtual void Slot28();
+    virtual void Slot2c();
+    virtual void Slot30();
+    virtual Window* GetWindow();                         // +0x34
+    virtual void Slot38();
+    virtual void GetPosition(CursorPosition* position, int index);   // +0x3c
+    virtual void Slot40();
+    virtual void Slot44();
+    virtual void Slot48();
+    virtual void Slot4c();
+    virtual void Slot50();
+    virtual void Slot54();
+    virtual void Slot58();
+    virtual void Slot5c();
+    virtual void Slot60();
+    virtual void SendEvent(unsigned id);                 // +0x64
+};
+Game* GetGame();                      // 0x00b3d240
+struct InputHandler {
+    virtual void Slot00();
+    virtual void Slot04();
+    virtual void Slot08();
+    virtual void Slot0c();
+    virtual void Slot10();
+    virtual void Slot14();
+    virtual void Slot18();
+    virtual void Slot1c();
+    virtual void Slot20();
+    virtual void Slot24();
+    virtual void Slot28();
+    virtual void Slot2c();
+    virtual void HandleEvent(int type, ButtonState state, Window* window, const float* position, unsigned id);   // +0x30
+    bool OnButton(int button, ButtonState state);
+};
+
+// @ 0x00b19810
+bool InputHandler::OnButton(int button, ButtonState state)
+{
+    if (state.mbPressed)
+        GetGame()->SendEvent(0x703d8d99);
+    Window* const window = GetGame()->GetWindow();
+    CursorPosition position;
+    GetGame()->GetPosition(&position, 0);
+    HandleEvent(9, state, window, &position.x, window->GetId(0));
+    return false;
+}
+}  // namespace port_00b19810
