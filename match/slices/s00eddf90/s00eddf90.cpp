@@ -325,28 +325,9 @@ bool __cdecl FUN_00ede400(FragOwner<Frag484>* owner, Frag484* source, float v)
 }
 
 // @ 0x00ede530
-bool __cdecl FUN_00ede530(int p1, int p2, float v)
+bool __cdecl FUN_00ede530(FragOwner<Frag4a0>* owner, Frag4a0* source, float v)
 {
-    char* s = (char*)p1;
-    float fv = *(float*)(p2 + 0x4a0);
-    char r;
-    int i;
-    Frag4a0* e;
-    if (*(s + 0x20) != 0) {
-        for (i = 0, e = (Frag4a0*)*(int*)(s + 0x70); i < FIELD_COUNT(s); i++, e++)
-            if (e->f != v) goto store;
-        if (v == fv) { r = 0; FUN_00f3c0b0(MGR); }
-        else {
-          store:
-            r = 1;
-            for (i = 0; i < FIELD_COUNT(s); i++) ((Frag4a0*)*(int*)(s + 0x70))[i].f = fv;
-            FUN_00f45a80(MGR);
-        }
-    } else {
-        if (v == fv) { r = 0; FUN_00f3c0b0(MGR); }
-        else { r = 1; FUN_00f45a80(MGR); }
-    }
-    return r;
+    return SetFragField(owner, source, v);
 }
 
 // @ 0x00ede660
