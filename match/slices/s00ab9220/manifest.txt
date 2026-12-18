@@ -4,3 +4,4 @@ slices/s00ab9220/s00ab9220.cpp  ?dtor@Big@@QAEXXZ  00ab9270  /O2 /MD /Gy /TP /ar
 slices/s00ab9220/s00ab9220.cpp  ?reserve@V12@@QAEXI@Z  00ab9410  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s00ab9220/s00ab9220.cpp  ?resize@V12@@QAEXIABUV3@@@Z  00ab9fe0  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s00ab9220/s00ab9220.cpp  ?FUN_00ab9220@@YAXD@Z  00ab9220  /O2 /MD /Gy /TP /arch:SSE /fp:fast
+slices/s00ab9220/s00ab9220.cpp  ?insert_n@V12@@QAEXPAUV3@@IABU2@@Z  00ab9550  /O2 /MD /Gy /TP /arch:SSE /fp:fast
