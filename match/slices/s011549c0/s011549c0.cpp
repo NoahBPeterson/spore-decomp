@@ -50,7 +50,7 @@ extern const float  kPowScale;      // 0x013f7344  0.95f
 extern const float  kNeg2;          // 0x013ef61c  -2.0f
 extern const float  kPercent;       // 0x013eb960  0.01f
 extern const float  kTwoPow32F;     // 0x013f4fd0  2^32
-extern const double kTen;           // 0x0140ebb0  10.0
+extern const double gConst140ebb0;           // 0x0140ebb0  10.0
 extern const double kOneD;          // 0x013f1688  1.0
 extern const u8     kSignFlip[16];  // 0x013eb8b0  0x80000000 x4
 
@@ -467,7 +467,7 @@ void ProfilerLayout::End()
     if (luTicks > muMaxTicks)
         muMaxTicks = luTicks;
 
-    if (mfNextReportTime - lfNow > kTen)
+    if (mfNextReportTime - lfNow > gConst140ebb0)
         mfNextReportTime = lfNow;
 
     if (mfNextReportTime <= lfNow) {
@@ -695,7 +695,7 @@ void ResonanceCore::Setup(f32 param)
     if (*(f32*)(self + 0x28) < kNeg500)
         *(f32*)(self + 0x28) = kNeg500;
 
-    f32 gain = (f32)pow(kTen, (f64)(*(f32*)(self + 0x28) * kDbScale));
+    f32 gain = (f32)pow(gConst140ebb0, (f64)(*(f32*)(self + 0x28) * kDbScale));
 
     f32 af = param * *(f32*)(self + 0x38);
     f32 bf = param * *(f32*)(self + 0x40);
