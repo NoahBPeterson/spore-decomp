@@ -1,4 +1,3 @@
 # va  diff-bytes  reason
 006841a0  134  schedule: complete: Factory::WriteMapC; key written after the string copy; real heap tree (0/400 valid); scheduling differs  flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /GS-  [equiv: UNSUPPORTED (0/400 valid)]
-00684610  244  complete: MapB::Idx (operator[]); traversal + insert condition verified correct, node/alloc codegen differs  flags /O2 /MD /Gy /EHsc /TP /arch:SSE /GS-  [equiv: FAIL (memory pool @4cc00034, alloc-init byte)]
 00684ca0  513  other: complete (out-of-slice): SP::WrapCubeFace; face-wrap table logic reconstructed, arguments loaded in a different order and the recursive tail folds differently; need a tail-call/argument-order shape we have not found  flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /GS-  [equiv: PASS 277 valid, 100% coverage]
