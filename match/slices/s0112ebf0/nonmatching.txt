@@ -4,4 +4,3 @@
 0112f2d0  60  playback progress: complete; x87 float division (this TU is x87, not SSE); flags /vc71 /O2 /MD /Gy /TP; equiv PASS (400 valid, 100% cov)
 0112f3c0  298  WAVE init-from-header: complete; object-heavy header parsing; flags /vc71 /O2 /MD /Gy /TP /arch:SSE; equiv UNSUPPORTED (0/400 valid; original faults/budget)
 0112f550  669  WAVE player Create: complete; object-heavy; flags /vc71 /O2 /MD /Gy /TP /arch:SSE; equiv UNSUPPORTED (0/400 valid)
-0112fa50  157  WAVE packet submit (variant): complete; flags /vc71 /O2 /MD /Gy /TP /arch:SSE; equiv UNSUPPORTED (unresolved SNDPKTPLAY_submit)
