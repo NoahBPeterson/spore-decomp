@@ -74,56 +74,76 @@ static const char kNullStr[] = "(null)";
 //
 // Returns the advanced destination cursor.
 // ---------------------------------------------------------------------------
-// @ 0x011e94f0
-char* __cdecl EmitStrPadded(char* dst, const void* src, int width, int* pWidth,
-                            int* pCount, char bWide, char zeroPad)
+static __forceinline int WideLength_s011e94f0(const unsigned short* text)
 {
-    const char* narrow = (const char*)src;
-    const u16*  wide   = (const u16*)src;
-    int len;
-
-    if (bWide) {
-        u16 tmp[512];
-        if (wide == 0)
-            wide = (const u16*)AnsiToWide(tmp, kNullStr);
-        len = 0;
-        while (wide[len] != 0)
-            len++;
-    } else {
-        if (narrow == 0)
-            narrow = kNullStr;
-        len = StringLength(narrow);
+    int length = 0;
+    while (*text != 0)
+    {
+        ++text;
+        ++length;
     }
-
-    int pad = width - len;
-    while (pad > 0) {
-        if (*pWidth > 0) {
-            *pWidth = *pWidth - 1;
-            *dst++ = zeroPad ? '0' : ' ';
+    return length;
+}
+int StringLength(const char* text);   // 0x011e8c40
+// @ 0x011e94f0
+char* EmitStrPadded(char* dst, const void* src, int pad, unsigned int* limit, int* width, char wide, char zeroPad)
+{
+    int length;
+    if (wide)
+    {
+        char nullText[] = "(null)";
+        unsigned short wideNull[7];
+        const void* const converted = AnsiToWide(wideNull, nullText);
+        if (src == 0)
+            src = converted;
+        length = WideLength_s011e94f0((const unsigned short*)src);
+    }
+    else
+    {
+        char nullText[] = "(null)";
+        if (src == 0)
+            src = nullText;
+        length = StringLength((const char*)src);
+    }
+    for (int fill = pad - length; fill > 0; --fill)
+    {
+        if (*limit > 0)
+        {
+            --*limit;
+            if (zeroPad)
+                *dst++ = '0';
+            else
+                *dst++ = ' ';
         }
-        (*pCount)++;
-        pad--;
+        ++*width;
     }
-
-    if (bWide) {
-        while (*wide != 0) {
-            if (*pWidth > 0) {
-                *dst++ = (char)*wide;
-                *pWidth = *pWidth - 1;
+    if (wide)
+    {
+        const unsigned short* text = (const unsigned short*)src;
+        while (*text != 0)
+        {
+            if (*limit > 0)
+            {
+                *dst++ = *(const char*)text;
+                --*limit;
             }
-            wide++;
-            (*pCount)++;
+            ++text;
+            ++*width;
         }
-    } else {
-        char c = *narrow;
-        while (c != 0) {
-            if (*pWidth > 0) {
+    }
+    else
+    {
+        char c = *(const char*)src;
+        while (c != 0)
+        {
+            if (*limit > 0)
+            {
                 *dst++ = c;
-                *pWidth = *pWidth - 1;
+                --*limit;
             }
-            narrow++;
-            (*pCount)++;
-            c = *narrow;
+            ++*width;
+            src = (const char*)src + 1;
+            c = *(const char*)src;
         }
     }
     return dst;
