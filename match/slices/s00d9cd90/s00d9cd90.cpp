@@ -280,43 +280,83 @@ char S::FUN_00d9d1e0(void* creature)
 }
 
 // ===========================================================================
+struct ProximityVec3 { float x, y, z; };
+
+struct ProximityLocomotion {
+    virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03();
+    virtual void v04(); virtual void v05(); virtual void v06(); virtual void v07();
+    virtual void v08(); virtual void v09(); virtual void v0a();
+    virtual const ProximityVec3* GetPosition();                   // slot 0xb (+0x2c)
+};
+struct ProximityMember {
+    char mActive;
+    char pad[3];
+    struct ProximityCreature* mpCreature;                         // +4
+    int pad8;
+};
+struct ProximityBlock {
+    char pad[0x18];
+    unsigned int mCount;                                 // +0x18
+    char pad2[0x20 - 0x1c];
+    ProximityMember mMembers[1];                                  // +0x20 (stride 0xc)
+    char pad3[0x1ac - 0x2c];
+    int mField1ac;
+    int mField1b0;
+};
+struct ProximityQueue {
+    void* Play(unsigned int lo, unsigned int hi);        // 0x00bc96a0
+};
+struct ProximityStim {
+    char pad[8];
+    ProximityQueue mQueue;
+    char pad2[0x600 - 8 - 1];
+    ProximityBlock* mpBlock;                                  // +0x600
+};
+struct ProximityCreature {
+    char pad[0xc0];
+    ProximityLocomotion* mpLoco;                                  // +0xc0 (object with a vtable at its start)
+    char pad2[0xb4c - 0xc4];
+    ProximityStim* mpStim;                                   // +0xb4c
+};
+
 // @ 0x00d9d420
 float S::FUN_00d9d420(void* pSelf)
 {
-  char* self = (char*)pSelf;
-  int h = (int)FUN_00bc96a0((void*)(*(int*)(self + 0xb4c) + 8), 0x1000, 0);
-  if (h == 0) return 0.0f;
-  int x = (int)FUN_00d994c0(FUN_00d999d0((void*)h));
-  if (x == 0) { FUN_00da6270(self, 0x15); return 0.0f; }
-  int arr = *(int*)(*(int*)(self + 0xb4c) + 0x600);
-  if (arr == 0) return 0.0f;
-  if (*(int*)(arr + 0x1ac) != 0) return 0.0f;
-  if (*(int*)(arr + 0x1b0) != 0) return 0.0f;
-  float* pa = (float*)VCall0((char*)x + 0xc0, 0x2c);
-  float* pb = (float*)VCall0((char*)self + 0xc0, 0x2c);
-  float d0 = pa[0] - pb[0];
-  float d1 = pa[1] - pb[1];
-  float d2 = pa[2] - pb[2];
-  float selfd = d2 * d2 + d1 * d1 + d0 * d0;
-  unsigned n = *(unsigned*)(arr + 0x18);
-  if (n != 0) {
-    char* pc = (char*)(arr + 0x20);
-    unsigned i = 0;
-    do {
-      if (*pc != 0) {
-        int other = *(int*)(pc + 4);
-        if (other != (int)self) {
-          float* po = (float*)VCall0((char*)other + 0xc0, 0x2c);
-          float e0 = po[0] - pb[0], e1 = po[1] - pb[1], e2 = po[2] - pb[2];
-          float od = e2 * e2 + (e1 * e1 + e0 * e0);
-          if (selfd > od) return 0.0f;
+    ProximityCreature* pCreature = (ProximityCreature*)pSelf;
+    void* pRecord = pCreature->mpStim->mQueue.Play(0x1000, 0);
+    if (pRecord) {
+        ProximityCreature* pTarget = (ProximityCreature*)FUN_00d994c0(FUN_00d999d0(pRecord));
+        if (!pTarget) {
+            FUN_00da6270(pCreature, 0x15);
+        } else {
+            ProximityBlock* pBlock = pCreature->mpStim->mpBlock;
+            if (pBlock && pBlock->mField1ac == 0 && pBlock->mField1b0 == 0) {
+                const ProximityVec3* pTargetPos = ((ProximityLocomotion*)&pTarget->mpLoco)->GetPosition();
+                const ProximityVec3* pPos = ((ProximityLocomotion*)&pCreature->mpLoco)->GetPosition();
+                float dx = pPos->x - pTargetPos->x;
+                float dy = pPos->y - pTargetPos->y;
+                float dz = pPos->z - pTargetPos->z;
+                float myDist = dx * dx + dy * dy;
+                myDist += dz * dz;
+                for (unsigned int i = 0; i < pBlock->mCount; ++i) {
+                    ProximityMember* pMember = &pBlock->mMembers[i];
+                    if (pMember->mActive) {
+                        ProximityCreature* pMem = pMember->mpCreature;
+                        if (pMem == pCreature)
+                            continue;
+                        const ProximityVec3* pOther = ((ProximityLocomotion*)&pMem->mpLoco)->GetPosition();
+                        float ox = pOther->x - pTargetPos->x;
+                        float oy = pOther->y - pTargetPos->y;
+                        float oz = pOther->z - pTargetPos->z;
+                        if (myDist > ox * ox + oy * oy + oz * oz)
+                            return 0.0f;
+                    }
+                }
+                return 1.0f;
+            }
         }
-      }
-      ++i;
-      pc += 0xc;
-    } while (i < *(unsigned*)(arr + 0x18));
-  }
-  return 1.0f;
+    }
+    return 0.0f;
 }
 
 // ===========================================================================
