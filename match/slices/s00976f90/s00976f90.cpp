@@ -341,14 +341,6 @@ bool WinGrid::SetDefaultTextColorByRows(uint index, int start, int count, uint c
 }
 
 // ===========================================================================
-// @ 0x00977ab0  WinGrid::SetDefaultAlignmentByColumns
-// ===========================================================================
-bool WinGrid::SetDefaultAlignmentByColumns(uint index, int start, int count, uint value)
-{
-    return SetDefaultTextColorByColumns(index, start, count, value);
-}
-
-// ===========================================================================
 // @ 0x00977be0  WinGrid::SetDefaultAlignmentByRows
 // ===========================================================================
 bool WinGrid::SetDefaultAlignmentByRows(uint index, int start, int count, uint value)
@@ -439,3 +431,90 @@ bool WinGridView::SetColumnWidth(int start, int count, float width)
     return ok;
 }
 }  // namespace port_00977d10
+
+// ---------------------------------------------------------------------------
+// 0x00977ab0: the same code as 0x00977d10, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00977ab0 {
+struct RBNode { RBNode* right; RBNode* left; RBNode* parent; int color; };
+struct RBTree { int alloc; RBNode anchor; int size; };
+struct KeyNode { RBNode b; int f10; };                       // node whose int key sits at +0x10
+// ---- cell data ----
+struct CellFormat {
+    unsigned int nTextStyle;
+    unsigned int nColor[8];
+    unsigned char  nWrapping, nHAlignment, nVAlignment, pad;
+    unsigned int nBorder;
+    unsigned int nBorderColor;
+    CellFormat()
+        : nTextStyle(0), nWrapping(0xff), nHAlignment(0), nVAlignment(0), nBorder(0), nBorderColor(0)
+    {
+        nColor[0] = 0; nColor[1] = 0; nColor[2] = 0; nColor[3] = 0;
+        nColor[6] = 0; nColor[7] = 0; nColor[4] = 0; nColor[5] = 0;
+    }
+};
+struct CellFormatExtra : CellFormat {
+    float nSizeDefault;
+    float nSizeCachedActual;
+    CellFormatExtra() : nSizeDefault(-1.0f), nSizeCachedActual(-1.0f) {}
+};
+struct SparseMatrixFmt {          // SparseMatrix<CellFormatExtra>
+    int pad[12];
+    bool Set(int a, int b, const CellFormatExtra* v, int flag);                 // 0x976dd0
+};
+struct SparseMatrixCells {        // SparseMatrix<CellData*>
+    int pad[12];
+};
+static inline KeyNode* LowerBoundKey(RBTree* t, int key)
+{
+    KeyNode* pRangeEnd = (KeyNode*)&t->anchor;
+    KeyNode* pCurrent = (KeyNode*)t->anchor.parent;
+    while (pCurrent) {
+        if (!(pCurrent->f10 < key)) { pRangeEnd = pCurrent; pCurrent = (KeyNode*)pCurrent->b.left; }
+        else                        pCurrent = (KeyNode*)pCurrent->b.right;
+    }
+    return pRangeEnd;
+}
+static inline KeyNode* FindKey(RBTree* t, int key)
+{
+    KeyNode* it = LowerBoundKey(t, key);
+    return (it == (KeyNode*)&t->anchor || key < it->f10) ? (KeyNode*)&t->anchor : it;
+}
+struct FmtOuter { RBNode b; int f10; int pad14; RBTree inner; };
+struct FmtInner { RBNode b; int f10; int pad14; CellFormatExtra v; };
+struct WinGridView {
+    void* vptr;                                  // +0
+    unsigned int pad04[(0xb4 - 4) / 4];
+    SparseMatrixFmt   mColFormats;               // +0xb4
+    SparseMatrixFmt   mRowFormats;               // +0xe4
+    SparseMatrixCells mCells;                    // +0x114
+    CellFormat        mDefaultFormat;            // +0x144
+
+    bool SetDefaultAlignmentByColumns(int start, int count, unsigned char horizontal, unsigned char vertical);
+};
+
+
+// @ 0x00977ab0
+bool WinGridView::SetDefaultAlignmentByColumns(int start, int count, unsigned char horizontal, unsigned char vertical)
+{
+    bool ok = true;
+    for (int i = start; i < start + count; i++) {
+        RBTree* t = (RBTree*)&mColFormats;
+        FmtOuter* outer = (FmtOuter*)FindKey(t, 0);
+        if (outer != (FmtOuter*)&t->anchor) {
+            FmtInner* in = (FmtInner*)FindKey(&outer->inner, i);
+            if (in != (FmtInner*)&outer->inner.anchor) {
+                in->v.nHAlignment = horizontal;
+                in->v.nVAlignment = vertical;
+                continue;
+            }
+        }
+        CellFormatExtra tmp;
+        tmp.nHAlignment = horizontal;
+        tmp.nVAlignment = vertical;
+        if (!mColFormats.Set(i, 0, &tmp, 0))
+            ok = false;
+    }
+    return ok;
+}
+}  // namespace port_00977ab0
