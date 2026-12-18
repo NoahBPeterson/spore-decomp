@@ -277,51 +277,6 @@ void AssignValueRange(cSplitInstanceList* first, cSplitInstanceList* last, const
 }
 
 // ---------------------------------------------------------------------------
-// 0x007d72e0  vector<cSplitInstanceList>::DoInsertValues
-// ---------------------------------------------------------------------------
-// @ 0x007d72e0
-void ListVector::DoInsertValues(cSplitInstanceList* position, size_type n, const cSplitInstanceList& value) {
-    if (n > (size_type)(mpCapacity - mpEnd)) {
-        const size_type nPrevSize = (size_type)(mpEnd - mpBegin);
-        const size_type nPositionIndex = (size_type)(position - mpBegin);
-        size_type nNewCapacity = (nPrevSize > 0) ? (2 * nPrevSize) : 1;
-        const size_type nNewSize = nPrevSize + n;
-        if (nNewSize > nNewCapacity)
-            nNewCapacity = nNewSize;
-        cSplitInstanceList* pNewData = (cSplitInstanceList*)
-            operator new[](nNewCapacity * sizeof(cSplitInstanceList), ALLOC_NAME, 0, 0, ALLOC_FILE, 0xd1); // 0x00f473a0
-        cSplitInstanceList* pNewEnd = CopyConstructRange(mpBegin, position, pNewData);
-        FillConstructN(pNewEnd, n, &value);
-        cSplitInstanceList* pNewEnd2 = CopyConstructRange(position, mpEnd, pNewEnd + n);
-        DestroyElementRange((cElement*)mpBegin, (cElement*)position);
-        DestroyElementRange((cElement*)position, (cElement*)mpEnd);
-        if (mpBegin != 0 && ((int*)mpBegin)[-1] != 0)
-            ea_free(mpBegin);
-        mpBegin = pNewData;
-        mpEnd = pNewEnd2;
-        mpCapacity = pNewData + nNewCapacity;
-    } else if (n != 0) {
-        cSplitInstanceList tmp(value);
-        const size_type nElemsAfter = (size_type)(mpEnd - position);
-        if (n < nElemsAfter) {
-            cSplitInstanceList* pOldEnd = mpEnd;
-            cSplitInstanceList* pSplit = mpEnd - n;
-            CopyConstructToPtr(&pOldEnd, pSplit, mpEnd, mpEnd);
-            mpEnd = mpEnd + n;
-            CopyAssignBackward(position, pSplit, pOldEnd);
-            AssignValueRange(position, position + n, &tmp);
-        } else {
-            FillConstructN(mpEnd, n - nElemsAfter, &tmp);
-            cSplitInstanceList* pOldEnd = mpEnd;
-            mpEnd = mpEnd + (n - nElemsAfter);
-            CopyConstructToPtr(&pOldEnd, position, pOldEnd, mpEnd);
-            mpEnd = mpEnd + nElemsAfter;
-            AssignValueRange(position, pOldEnd, &tmp);
-        }
-    }
-}
-
-// ---------------------------------------------------------------------------
 // 0x007d7560  vector<cSplitInstanceList>::resize
 // ---------------------------------------------------------------------------
 // @ 0x007d7560
@@ -520,3 +475,121 @@ void cSwarmThis::Sub_7d6c10(int arg) {
 // --- equivalence checker address annotations (dummy declarations) ---
 namespace __equiv_ann {
 }
+
+// ---------------------------------------------------------------------------
+// 0x007d72e0: the same code as 0x00b84e90, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_007d72e0 {
+void* __cdecl Allocate(unsigned size, const char* name, int flags, unsigned debugFlags, const char* file, int line);  // 0x00f473a0
+void __cdecl Deallocate(void* p) throw();                                                                            // 0x00f47380
+extern const char kAllocatorName[];
+extern const char kAllocatorFile[];
+struct Item;
+// eastl::vector<Item>
+struct ItemVector {
+    Item* mpBegin;
+    Item* mpEnd;
+    Item* mpCapacity;
+    int   mAllocator[2];
+    ItemVector(const ItemVector& x);
+    ~ItemVector()
+    {
+        if (mpBegin && ((int*)mpBegin)[-1] != 0)
+            Deallocate(mpBegin);
+    }
+    ItemVector& operator=(const ItemVector& x);
+};
+struct Element {
+    int        m00;
+    ItemVector mItems;
+    int        m18;
+};
+struct ElementIterator {
+    Element* mpCurrent;
+    ElementIterator() : mpCurrent(0) {}
+};
+struct NotTrivial {};
+// Its body is here, as in the original template: cl then knows that it does not keep the address of the result, so the result
+// can share a stack slot with the tag.
+__declspec(noinline) ElementIterator UninitializedCopyImpl(const Element* first, const Element* last, Element* dest, NotTrivial)
+{
+    ElementIterator it;
+    it.mpCurrent = dest;
+    for (; first != last; ++first, ++it.mpCurrent) {
+        Element* const p = it.mpCurrent;
+        new (p) Element(*first);
+    }
+    return it;
+}
+Element* UninitializedMovePtrStart(Element* first, Element* last, Element* dest);
+void UninitializedMovePtrCommit(Element* first, Element* last, Element* dest);
+void UninitializedFillNImpl(Element* dest, unsigned n, const Element* value, NotTrivial);
+Element* CopyBackward(Element* first, Element* last, Element* destEnd);
+void Fill(Element* first, Element* last, const Element* value);
+static __forceinline Element* UninitializedCopy(Element* first, Element* last, Element* dest)
+{
+    NotTrivial tag;
+    const ElementIterator it(UninitializedCopyImpl(first, last, dest, tag));
+    return it.mpCurrent;
+}
+static __forceinline void UninitializedFillN(Element* dest, unsigned n, const Element* value)
+{
+    NotTrivial tag;
+    UninitializedFillNImpl(dest, n, value, tag);
+}
+static __forceinline Element* UninitializedMovePtr(Element* first, Element* last, Element* dest)
+{
+    Element* const pResult = UninitializedMovePtrStart(first, last, dest);
+    UninitializedMovePtrCommit(first, last, dest);
+    return pResult;
+}
+// eastl::vector<Element>
+struct ElementVector {
+    Element* mpBegin;       // +0x00
+    Element* mpEnd;         // +0x04
+    Element* mpCapacity;    // +0x08
+    void InsertValues(Element* position, unsigned n, const Element& value);
+};
+template <class V, class T>
+static __forceinline void DoInsertValues(V* self, T* position, unsigned n, const T& value)
+{
+    if (n <= (unsigned)(self->mpCapacity - self->mpEnd)) {
+        if (n > 0) {
+            const T temp = value;
+            const unsigned nExtra = (unsigned)(self->mpEnd - position);
+            T* const pEnd = self->mpEnd;
+            if (n < nExtra) {
+                UninitializedCopy(pEnd - n, pEnd, pEnd);
+                self->mpEnd += n;
+                CopyBackward(position, pEnd - n, pEnd);
+                Fill(position, position + n, &temp);
+            } else {
+                UninitializedFillN(pEnd, n - nExtra, &temp);
+                self->mpEnd += n - nExtra;
+                UninitializedCopy(position, pEnd, self->mpEnd);
+                self->mpEnd += nExtra;
+                Fill(position, pEnd, &temp);
+            }
+        }
+    } else {
+        const unsigned nPreviousSize = (unsigned)(self->mpEnd - self->mpBegin);
+        const unsigned nGrowSize = nPreviousSize > 0 ? nPreviousSize * 2 : 1;
+        const unsigned nNewSize = nGrowSize > nPreviousSize + n ? nGrowSize : nPreviousSize + n;
+        T* const pNewData = nNewSize ? (T*)Allocate(nNewSize * sizeof(T), kAllocatorName, 0, 0, kAllocatorFile, 0xd1) : 0;
+        T* pNewEnd = UninitializedMovePtr(self->mpBegin, position, pNewData);
+        UninitializedFillN(pNewEnd, n, &value);
+        pNewEnd = UninitializedMovePtr(position, self->mpEnd, pNewEnd + n);
+        if (self->mpBegin && ((int*)self->mpBegin)[-1] != 0)
+            Deallocate(self->mpBegin);
+        self->mpBegin = pNewData;
+        self->mpEnd = pNewEnd;
+        self->mpCapacity = pNewData + nNewSize;
+    }
+}
+
+// @ 0x007d72e0
+void ElementVector::InsertValues(Element* position, unsigned n, const Element& value)
+{
+    DoInsertValues(this, position, n, value);
+}
+}  // namespace port_007d72e0
