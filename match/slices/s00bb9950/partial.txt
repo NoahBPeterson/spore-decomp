@@ -1,2 +1,1 @@
-00bb9e00 149   incomplete: terrainScript property-lookup chain stubbed (dead holder branch); equiv FAIL (eax mismatch)
 00bba640 286   incomplete: CachePlanetRecords uses stub RefObj/virtual Create, unresolved; equiv UNSUPPORTED (0/400 valid)

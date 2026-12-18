@@ -353,51 +353,6 @@ bool SurfaceDecals::Reset() {
 }
 
 // ---------------------------------------------------------------------------
-// 0x00a80c00 -- EASTL hash-table find-or-insert
-// ---------------------------------------------------------------------------
-// @ 0x00a80c00
-InsertResult* HashTable::Insert(InsertResult* out, const uint32_t* key,
-                                uint32_t /*unused*/) {
-  uint32_t h = key[0] % mBucketCount;
-  HashNode** bucket = mBuckets + h;
-  HashNode* node = *bucket;
-  while (node != 0) {
-    if (node->mKey[0] == key[0] && node->mKey[1] == key[1]) {
-      out->mNode = node;
-      out->mFlag = 0;
-      out->mBucket = bucket;
-      return out;
-    }
-    node = node->mNext;
-  }
-
-  RehashResult res;
-  mPolicy.NeedRehash(&res, mBucketCount, mElementCount, true);
-  HashNode* n = (HashNode*)EAAllocate(
-      0x18, "EASTL", 0, 0,
-      "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
-      0xd1);
-  if (n != 0) {
-    n->mKey[0] = key[0];
-    n->mKey[1] = key[1];
-    n->mKey[2] = key[2];
-    n->mKey[3] = key[3];
-  }
-  n->mNext = 0;
-  if (res.mFlag != 0) {
-    h = key[0] % res.mCount;
-    Rehash(res.mCount);
-  }
-  n->mNext = mBuckets[h];
-  mBuckets[h] = n;
-  ++mElementCount;
-  out->mNode = n;
-  out->mFlag = 1;
-  out->mBucket = mBuckets + h;
-  return out;
-}
-
-// ---------------------------------------------------------------------------
 // 0x00a80d10 -- derived destructor
 // ---------------------------------------------------------------------------
 // @ 0x00a80d10
@@ -563,3 +518,144 @@ void SurfaceDecals::RemoveCell(CellDataNode* cell) {
   node->mPrev = 0;
   FreeMem(node);
 }
+
+// ---------------------------------------------------------------------------
+// 0x00a80c00: the same code as 0x00594b60, for the type used here.
+// ---------------------------------------------------------------------------
+void* operator new[](size_t size, const char* pName, int flags, unsigned debugFlags, const char* file, int line);
+inline void* operator new(size_t, void* p) { return p; }
+namespace port_00a80c00 {
+#define EASTL_ALLOCATOR_FILE "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h"
+inline uint32_t HashOf(uint32_t k) { return k; }
+namespace eastl {
+class allocator { public:
+    void* allocate(size_t n) { return operator new[](n, "Editor", 0, 0, EASTL_ALLOCATOR_FILE, 0xd1); }
+    void deallocate(void* p) { operator delete[](p); }
+};
+template <typename T, typename Node>
+struct hashtable_iterator {
+    Node*  mpNode;
+    Node** mpBucket;
+    hashtable_iterator() {}
+    hashtable_iterator(Node* pNode, Node** pBucket) : mpNode(pNode), mpBucket(pBucket) {}
+    explicit hashtable_iterator(Node** pBucket) : mpNode(*pBucket), mpBucket(pBucket) {}
+    void increment()
+    {
+        mpNode = mpNode->mpNext;
+        while (mpNode == 0)
+            mpNode = *++mpBucket;
+    }
+    void increment_bucket()
+    {
+        ++mpBucket;
+        while (*mpBucket == 0)
+            ++mpBucket;
+        mpNode = *mpBucket;
+    }
+    hashtable_iterator& operator++() { increment(); return *this; }
+    bool operator!=(const hashtable_iterator& x) const { return mpNode != x.mpNode; }
+    bool operator==(const hashtable_iterator& x) const { return mpNode == x.mpNode; }
+    T* operator->() const { return &mpNode->mValue; }
+};
+struct true_type {};
+struct prime_rehash_policy {
+    float mfMaxLoadFactor;
+    float mfGrowthFactor;
+    uint32_t mnNextResize;
+    struct RehashResult { bool first; uint32_t second; };
+    RehashResult GetRehashRequired(uint32_t nBucketCount, uint32_t nElementCount, uint32_t nElementAdd);  // 0x00921440
+};
+template <typename Value>
+struct hash_node {
+    Value mValue;
+    hash_node* mpNext;
+};
+template <typename Value, typename Allocator, typename HashCode = uint32_t>
+class hashtable {
+public:
+    typedef hash_node<Value> node_type;
+    typedef hashtable_iterator<Value, node_type> iterator;
+    struct insert_return_type { iterator first; bool second; insert_return_type() {} insert_return_type(const iterator& i, bool b) : first(i), second(b) {} insert_return_type(node_type* pNode, node_type** pBucket, bool b) : first(pNode, pBucket), second(b) {} };
+
+    uint32_t            mHashCodeBase;     // +0x00 (empty functor bases)
+    node_type**         mpBucketArray;     // +0x04
+    uint32_t            mnBucketCount;     // +0x08
+    uint32_t            mnElementCount;    // +0x0c
+    prime_rehash_policy mRehashPolicy;     // +0x10
+    Allocator           mAllocator;        // +0x1c
+
+    static uint32_t hash_of(const Value& v) { return HashOf(v.first); }
+
+    iterator begin()
+    {
+        iterator i(mpBucketArray);
+        if (!i.mpNode)
+            i.increment_bucket();
+        return i;
+    }
+    iterator end() { return iterator(mpBucketArray + mnBucketCount); }
+
+    template <typename Key>
+    __declspec(noinline) iterator find(const Key& k)
+    {
+        const uint32_t n = HashOf(k) % mnBucketCount;
+        node_type* const pNode = DoFindNode(mpBucketArray[n], k);
+        return pNode ? iterator(pNode, mpBucketArray + n) : iterator(mpBucketArray + mnBucketCount);
+    }
+    template <typename Key>
+    node_type* DoFindNode(node_type* pNode, const Key& k)
+    {
+        for (; pNode; pNode = pNode->mpNext) {
+            if (k == pNode->mValue.first)
+                return pNode;
+        }
+        return 0;
+    }
+
+    void DoFreeBuckets(node_type** pBucketArray, uint32_t n)
+    {
+        if (n > 1)
+            mAllocator.deallocate(pBucketArray);
+    }
+    void DoRehash(uint32_t nNewBucketCount);
+    node_type* DoAllocateNode(const Value& value);
+    insert_return_type DoInsertValue(const Value& value, true_type);
+};
+template <typename Value, typename Allocator, typename HashCode>
+typename hashtable<Value, Allocator, HashCode>::node_type*
+hashtable<Value, Allocator, HashCode>::DoAllocateNode(const Value& value)
+{
+    node_type* const pNode = (node_type*)mAllocator.allocate(sizeof(node_type));
+    ::new (&pNode->mValue) Value(value);
+    pNode->mpNext = 0;
+    return pNode;
+}
+template <typename Value, typename Allocator, typename HashCode>
+typename hashtable<Value, Allocator, HashCode>::insert_return_type
+hashtable<Value, Allocator, HashCode>::DoInsertValue(const Value& value, true_type)
+{
+    const uint32_t c = hash_of(value);
+    uint32_t n = c % mnBucketCount;
+    node_type* const pNode = DoFindNode(mpBucketArray[n], value.first);
+    if (pNode == 0) {
+        const prime_rehash_policy::RehashResult bRehash = mRehashPolicy.GetRehashRequired(mnBucketCount, mnElementCount, 1);
+        node_type* const pNodeNew = DoAllocateNode(value);
+        if (bRehash.first) {
+            n = c % bRehash.second;
+            DoRehash(bRehash.second);
+        }
+        pNodeNew->mpNext = mpBucketArray[n];
+        mpBucketArray[n] = pNodeNew;
+        ++mnElementCount;
+        return insert_return_type(pNodeNew, mpBucketArray + n, true);
+    }
+    return insert_return_type(pNode, mpBucketArray + n, false);
+}
+}
+// Non-fixed map<ItemId,{uint32,uint32}> (node 0x18)
+struct cItemPair { uint64_t first; uint32_t mData[2]; };
+typedef eastl::hashtable<cItemPair, eastl::allocator> ItemPairMap;
+
+// @ 0x00a80c00
+template ItemPairMap::insert_return_type ItemPairMap::DoInsertValue(const cItemPair&, eastl::true_type);
+}  // namespace port_00a80c00

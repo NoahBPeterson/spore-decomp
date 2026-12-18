@@ -278,41 +278,6 @@ void GameCreature::FUN_00aca360(void* other) {
         FUN_00d5f780(mgr, 0, other);
 }
 
-// @ 0x00aca620
-// Deserialize an integer hash map: clear the bucket array, read the entry count from the
-// serializer, then read `count` (key, value) pairs (each followed by a 0x1c vcall) and insert
-// them. The final 0x1c vcall terminates the sequence. On a duplicate key the existing node's
-// value is overwritten.
-void __cdecl FUN_00aca620(void* obj, HashTable* ht) {
-    ht->FUN_00693230(ht->mpBuckets, ht->mBucketCount);
-    ht->mCount = 0;
-    int count = 0;
-    void* sub = ((void* (__thiscall*)(void*))vc(obj, 0x20))(obj);
-    void* rdr = ((void* (__thiscall*)(void*))vc(sub, 0x18))(sub);
-    FUN_0093a780(rdr, &count, 1, 0);
-    for (int i = 0; i < count; ++i) {
-        int key = 0;
-        void* ks = ((void* (__thiscall*)(void*))vc(obj, 0x20))(obj);
-        void* kr = ((void* (__thiscall*)(void*))vc(ks, 0x18))(ks);
-        FUN_0093a780(kr, &key, 1, 0);
-        ((void (__thiscall*)(void*))vc(obj, 0x1c))(obj);
-
-        int value = 0;
-        void* vs = ((void* (__thiscall*)(void*))vc(obj, 0x20))(obj);
-        void* vr = ((void* (__thiscall*)(void*))vc(vs, 0x18))(vs);
-        FUN_0093a780(vr, &value, 1, 0);
-        ((void (__thiscall*)(void*))vc(obj, 0x1c))(obj);
-
-        HTPair pair;
-        pair.mKey = key;
-        pair.mValue = value;
-        HTIter out;
-        ht->FUN_007c3990(&out, &pair, 0);
-        if (!out.mbInserted) out.mpNode->mValue = value;
-    }
-    ((void (__thiscall*)(void*))vc(obj, 0x1c))(obj);
-}
-
 // @ 0x00aca730
 void FUN_00aca730(void* obj, int* vec) {
     void* r = ((void* (__thiscall*)(void*))vc(obj, 0x20))(obj);
@@ -584,3 +549,91 @@ void __fastcall FUN_00acb190(void* self) {
     void* o = *(void**)v;
     if (o) ((void (__thiscall*)(void*))vc(o, 4))(o);
 }
+
+// ---------------------------------------------------------------------------
+// 0x00aca620: the same code as 0x00c78020, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00aca620 {
+typedef unsigned char uint8_t;
+typedef unsigned int uint32_t;
+typedef int int32_t;
+class cHashtableHeader {                            // eastl::hash_map<uint32_t, uint32_t>
+public:
+    void*    mpFunctors;                            // +0x00
+    void**   mpBuckets;                             // +0x04
+    uint32_t mnBucketCount;                         // +0x08
+    uint32_t mnElementCount;                        // +0x0c
+    void DoFreeNodesFlag(void** ppBuckets, uint32_t nBucketCount);   // 0x00693230
+};
+namespace SP {
+void  __cdecl ReadInt32(void* io, void* dst, int count, int ver);                                       // 0x0093a780
+struct cInsertResult {
+    void*   mpNode;                                 // +0x00
+    void**  mpBucket;                               // +0x04
+    uint8_t mbInserted;                             // +0x08
+};
+class ISerializerStream_s00c7_7380 {
+public:
+    virtual void  v00();
+    virtual void  v04();
+    virtual void  v08();
+    virtual void  v0c();
+    virtual void  v10();
+    virtual void  v14();
+    virtual void  v18();
+    virtual bool  v1c();                            // +0x1c element marker
+    virtual void* v20();                            // +0x20 returns the active IO provider
+};
+class IIOProvider {
+public:
+    virtual void  v00();
+    virtual void  v04();
+    virtual void  v08();
+    virtual void  v0c();
+    virtual void  v10();
+    virtual void  v14();
+    virtual void* v18();                            // +0x18 EA::IO stream
+};
+static void* GetIOStream(ISerializerStream_s00c7_7380* pStream)
+{
+    return ((IIOProvider*)pStream->v20())->v18();
+}
+// eastl::hash_map<uint32_t, uint32_t>::DoInsertValue(value_type, true_type): pair result via hidden pointer
+struct U32TrueTag_aca620 {};
+struct U32Pair_aca620 {
+    uint32_t first, second;
+    U32Pair_aca620(uint32_t a, uint32_t b) : first(a), second(b) {}
+};
+struct U32MapView_aca620 {
+    cInsertResult DoInsertValue(const U32Pair_aca620& value, U32TrueTag_aca620);   // 0x007c3990
+};
+static inline void ReadU32_aca620(ISerializerStream_s00c7_7380* pStream, uint32_t* dst)
+{
+    void* io = GetIOStream(pStream);
+    ReadInt32(io, dst, 1, 0);
+}
+
+// @ 0x00aca620
+bool __cdecl Read_00aca620(ISerializerStream_s00c7_7380* pStream, cHashtableHeader* pData)
+{
+    pData->DoFreeNodesFlag(pData->mpBuckets, pData->mnBucketCount);
+    pData->mnElementCount = 0;
+
+    uint32_t nCount = 0;
+    ReadU32_aca620(pStream, &nCount);
+    for (uint32_t i = 0; i < nCount; ++i) {
+        uint32_t nKey;
+        ReadU32_aca620(pStream, &nKey);
+        pStream->v1c();
+        uint32_t nValue;
+        ReadU32_aca620(pStream, &nValue);
+        pStream->v1c();
+        const U32Pair_aca620 kv(nKey, nValue);
+        const cInsertResult res = ((U32MapView_aca620*)pData)->DoInsertValue(kv, U32TrueTag_aca620());
+        if (!res.mbInserted)
+            *(uint32_t*)((uint8_t*)res.mpNode + 4) = nValue;
+    }
+    return pStream->v1c();
+}
+}
+}  // namespace port_00aca620

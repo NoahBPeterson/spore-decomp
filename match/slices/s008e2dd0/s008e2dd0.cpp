@@ -96,63 +96,7 @@ extern "C" void Fnac97a0(void*, void*, void*);                 // 0x00ac97a0
 extern "C" void* operator_new(int);                            // CRT new (0x00f473a0)
 extern "C" void  Fn6782c0(void*, void*, void*);                // 0x006782c0 copy_impl::do_copy
 extern "C" void* memcpy(void*, const void*, unsigned int);     // 0x011e0744
-
-// @ 0x008e2f30
-void Fn8e2f30(int* pThis, char* first, char* last, char* pos)
-{
-    if (last == pos)
-        return;
-    int*  end = (int*)pThis[1];
-    uint32 n  = (uint32)((pos - last) >> 2);
-
-    if (n <= (uint32)(((char*)pThis[2] - (char*)end) >> 2)) {
-        // enough spare capacity
-        uint32 off = (uint32)(((char*)end - first) >> 2);
-        if (off <= n) {
-            char* mid = last + off * 4;
-            Fn829110(0, mid, pos, (void*)end, last);
-            pThis[1] = (int)((char*)pThis[1] + (n - off) * 4);
-            Fn829110(0, first, (void*)end, (void*)pThis[1], last);
-            pThis[1] = (int)((char*)pThis[1] + off * 4);
-            Fnac97a0(last, mid, first + off * 4);
-            return;
-        }
-        uint32 offBytes = n * 4;
-        char*  split    = (char*)end - offBytes;
-        Fn829110(0, split, (void*)end, (void*)end, last);
-        pThis[1] = (int)((char*)pThis[1] + offBytes);
-        Fnac97a0(first, split, (void*)end);
-        Fn6782c0(last, pos, first);
-        return;
-    }
-
-    // grow: newCap = max(used*2 (or 1), used+n)
-    uint32 used   = (uint32)(((char*)end - (char*)pThis[0]) >> 2);
-    uint32 newCap = used * 2;
-    if (used == 0)
-        newCap = 1;
-    uint32 want = n + used;
-    if (want < newCap)
-        want = newCap;
-
-    int* nb = (want == 0) ? 0 : (int*)operator_new((int)want * 4);
-    uint32 headBytes = (uint32)(first - (char*)pThis[0]);
-    char*  headEnd   = (char*)nb + (headBytes >> 2) * 4;
-    if (headBytes != 0)
-        memcpy(nb, (void*)pThis[0], headBytes);
-    Fn829110(0, last, pos, headEnd, last);          // insert [last,pos)
-    uint32 tailBytes = (uint32)((char*)pThis[1] - first);
-    char*  tailStart = headEnd + (n * 4);
-    if (tailBytes != 0)
-        memcpy(tailStart, first, tailBytes);
-
-    int* old = (int*)pThis[0];
-    if (old != 0 && old != (int*)pThis[4])
-        operator_delete__(old);
-    pThis[1] = (int)(tailStart + (tailBytes >> 2) * 4);
-    pThis[0] = (int)nb;
-    pThis[2] = (int)((char*)nb + want * 4);
-}
+void Fn8e2f30(int* pThis, char* first, char* last, char* pos);
 
 // ===========================================================================
 // 0x008e3380  Document::FetchResources (recursive)
@@ -916,3 +860,83 @@ void StylesheetQueue::Fn8e42e0(void* arg)
     int   id  = *(int*)(c + 0x2c);
     ((StylesheetQueue*)sub)->Fn8e28b0(id, arg);
 }
+
+// ---------------------------------------------------------------------------
+// 0x008e2f30: the same code as 0x01012030, for the type used here.
+// ---------------------------------------------------------------------------
+
+#include "types.h"
+namespace port_008e2f30 {
+void* __cdecl operator_new(unsigned, const char*, int, int, const char*, int);
+void    __cdecl operator_delete_(void* p);                             // 0x00f47380
+// The vector itself: begin/end/cap at +0/+4/+8.
+struct cInsertVec {
+    void* mpBegin;      // +0x00
+    void* mpEnd;        // +0x04
+    void* mpCap;        // +0x08
+
+    void Insert(void* pos, void* first, void* last, int allocator);   // 0x008e2f30
+};
+extern "C" const char g_13ebb38[];   // 0x013ebb38 the allocator.h file-name string retail passes to operator new
+struct CIRef { void* mp; };
+struct CIVec { CIRef* mpBegin; CIRef* mpEnd; CIRef* mpCapacity; int mAllocator; CIRef* mpPool; };
+struct CIIt { CIRef* mpCurrent; CIIt() : mpCurrent(0) {} };
+struct CINotTrivial {};
+CIIt  CIUninitCopyImpl(const CIRef* first, const CIRef* last, CIRef* dest, CINotTrivial);  // 0x00829110
+CIRef* CIMoveBackward(CIRef* first, CIRef* last, CIRef* dest);                             // 0x00ac97a0
+CIRef* CICopy(CIRef* first, CIRef* last, CIRef* dest);                                     // 0x006782c0
+static __forceinline CIRef* CIUninitCopy(CIRef* first, CIRef* last, CIRef* dest)
+{
+    CINotTrivial tag;
+    const CIIt i(CIUninitCopyImpl(first, last, dest, tag));
+    return i.mpCurrent;
+}
+static __forceinline CIRef* CIMovePtr(CIRef* first, CIRef* last, CIRef* dest)
+{
+    return (CIRef*)memcpy(dest, first, (uint32_t)((char*)last - (char*)first)) + (last - first);
+}
+template <class V, class T>
+static __forceinline void CIDoInsertFromIterator(V* self, T* position, T* first, T* last)
+{
+    if (first != last) {
+        const unsigned n = (unsigned)(last - first);
+        if (n <= (unsigned)(self->mpCapacity - self->mpEnd)) {
+            const unsigned nExtra = (unsigned)(self->mpEnd - position);
+            T* const pEnd = self->mpEnd;
+            if (n < nExtra) {
+                CIUninitCopy(pEnd - n, pEnd, pEnd);
+                self->mpEnd += n;
+                CIMoveBackward(position, pEnd - n, pEnd);
+                CICopy(first, last, position);
+            } else {
+                T* const iTemp = first + nExtra;
+                CIUninitCopy(iTemp, last, pEnd);
+                self->mpEnd += n - nExtra;
+                CIUninitCopy(position, pEnd, self->mpEnd);
+                self->mpEnd += nExtra;
+                CIMoveBackward(first, iTemp, position + nExtra);
+            }
+        } else {
+            const unsigned nPrevSize = (unsigned)(self->mpEnd - self->mpBegin);
+            const unsigned nGrowSize = nPrevSize > 0 ? nPrevSize * 2 : 1;
+            const unsigned nNewSize = nGrowSize > nPrevSize + n ? nGrowSize : nPrevSize + n;
+            T* const pNewData = nNewSize ? (T*)operator_new(nNewSize * sizeof(T), "Simulator", 0, 0, g_13ebb38, 0xd1) : 0;
+            T* pNewEnd = CIMovePtr(self->mpBegin, position, pNewData);
+            pNewEnd = CIUninitCopy(first, last, pNewEnd);
+            pNewEnd = CIMovePtr(position, self->mpEnd, pNewEnd);
+            if (self->mpBegin && self->mpBegin != self->mpPool)
+                operator_delete_(self->mpBegin);
+            self->mpBegin = pNewData;
+            self->mpEnd = pNewEnd;
+            self->mpCapacity = pNewData + nNewSize;
+        }
+    }
+}
+
+// @ 0x008e2f30
+void cInsertVec::Insert(void* pos, void* first, void* last, int unused)
+{
+    (void)unused;
+    CIDoInsertFromIterator((CIVec*)this, (CIRef*)pos, (CIRef*)first, (CIRef*)last);
+}
+}  // namespace port_008e2f30

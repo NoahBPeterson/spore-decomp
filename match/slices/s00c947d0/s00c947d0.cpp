@@ -385,29 +385,6 @@ void __thiscall cTribe::SquirtFishingSplash(float radius)
 }
 
 // ---------------------------------------------------------------------------
-// @ 0x00c94c30
-template <> SpVector<Vector3>& SpVector<Vector3>::operator=(const SpVector<Vector3>& x)
-{
-    if (this != &x) {
-        const unsigned n = (unsigned)(x.mpEnd - x.mpBegin);
-        if (capacity() < n) {
-            Vector3* pNew = grow_copy(n, x.mpBegin, x.mpEnd);
-            if (mpBegin && ((uint32_t*)mpBegin)[-1])
-                operator_delete__(mpBegin);
-            mpBegin = pNew;
-            mpCapacity = pNew + n;
-        } else if (size() < n) {
-            copy_impl(x.mpBegin, x.mpBegin + size(), mpBegin);
-            uninitialized_copy(x.mpBegin + size(), x.mpEnd, mpEnd);
-        } else {
-            copy_impl(x.mpBegin, x.mpEnd, mpBegin);
-        }
-        mpEnd = mpBegin + n;
-    }
-    return *this;
-}
-
-// ---------------------------------------------------------------------------
 // @ 0x00c94ec0
 namespace SP {
 namespace {
@@ -694,3 +671,68 @@ void __stdcall FreeBubbleLists(cBubbleNode** pLists, unsigned count)
         pLists[i] = 0;
     }
 }
+
+// ---------------------------------------------------------------------------
+// 0x00c94c30: the same code as 0x00a9a500, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00c94c30 {
+struct Rec7 {
+    uint32_t w0, w1, w2, w3, w4, w5, w6;            // 0x00..0x18
+};
+extern "C" Rec7* __cdecl MoveRec7(Rec7* first, Rec7* last, Rec7* out); // 0x00a7a930
+// The same two helpers as eastl::uninitialized_copy_impl / uninitialized_move_impl see them from vector::operator=:
+// generic_iterator by value, hidden return, a has_trivial_relocate tag.
+struct R7Tag_Rec7V { R7Tag_Rec7V() {} };
+template <class P> struct R7It_Rec7V {
+    P mIterator;
+    explicit R7It_Rec7V(P p) : mIterator(p) {}
+};
+R7It_Rec7V<Rec7*> __cdecl R7UninitMove_Rec7V(R7It_Rec7V<const Rec7*> first, R7It_Rec7V<const Rec7*> last,
+                                               R7It_Rec7V<Rec7*> dest, R7Tag_Rec7V);   // 0x00c92ce0
+inline Rec7* R7UMP_Rec7V(const Rec7* first, const Rec7* last, Rec7* result)
+{
+    const R7It_Rec7V<Rec7*> i(R7UninitMove_Rec7V(R7It_Rec7V<const Rec7*>(first), R7It_Rec7V<const Rec7*>(last),
+                                                   R7It_Rec7V<Rec7*>(result), R7Tag_Rec7V()));
+    return i.mIterator;
+}
+struct RecVec {
+    Rec7* mpBegin;                                  // 0x00
+    Rec7* mpEnd;                                    // 0x04
+    Rec7* mpCap;                                    // 0x08
+
+    uint32_t size() const { return static_cast<uint32_t>(mpEnd - mpBegin); }
+    uint32_t capacity() const { return static_cast<uint32_t>(mpCap - mpBegin); }
+
+    Rec7*   AllocMoveN(uint32_t n, const Rec7* first, const Rec7* last); // 0x00c93d60
+
+    RecVec* assignMove(const RecVec& src);                             // @ 0x00c94c30
+};
+static inline void FreeCounted(void* p)
+{
+    if (p) {
+        if (reinterpret_cast<int*>(p)[-1] != 0)
+            operator delete[](p);
+    }
+}
+
+// @ 0x00c94c30
+RecVec* RecVec::assignMove(const RecVec& src)
+{
+    if (&src != this) {
+        const uint32_t n = (uint32_t)(src.mpEnd - src.mpBegin);
+        if (n > (uint32_t)(mpCap - mpBegin)) {
+            Rec7* const pNewData = AllocMoveN(n, src.mpBegin, src.mpEnd);
+            FreeCounted(mpBegin);
+            mpBegin = pNewData;
+            mpCap = mpBegin + n;
+        } else if (n > (uint32_t)(mpEnd - mpBegin)) {
+            MoveRec7(src.mpBegin, src.mpBegin + (mpEnd - mpBegin), mpBegin);
+            R7UMP_Rec7V(src.mpBegin + (mpEnd - mpBegin), src.mpEnd, mpEnd);
+        } else {
+            MoveRec7(src.mpBegin, src.mpEnd, mpBegin);
+        }
+        mpEnd = mpBegin + n;
+    }
+    return this;
+}
+}  // namespace port_00c94c30

@@ -1,2 +1,3 @@
 slices/s00c267e0/s00c267e0.cpp  ?CreateLocomotionStrategy@cCreatureCitizen@@QAEXXZ  00c26c10  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-
 slices/s00c267e0/s00c267e0.cpp  ?RebuildCitizenOrderListDefault@@YAXXZ  00c26c80  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-
+slices/s00c267e0/s00c267e0.cpp  ?CopyCtor@Vec18Vec@port_00c277f0@@QAEPAU12@ABU12@@Z  00c277f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast

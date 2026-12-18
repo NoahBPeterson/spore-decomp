@@ -221,25 +221,7 @@ char __fastcall ReadResource(void* self, int, void* a1, void* a2, void* a3) {
     void* u = (void*)((int(__thiscall**)(void*, void*, void**, void*))*(void***)self)[6](self, a1, &t, t);
     return FUN_00769d80v(u, a1, &t, t);
 }
-
-// ===========================================================================
-// @ 0x0076a400  create a single async request job
-// ===========================================================================
-bool __fastcall CreateRequestJob(void* self, int, void* out) {
-    void* n = Node8F4d0();
-    int local = 0;
-    (void)local;
-    if (!((bool(__thiscall**)(void*, int*))*(void***)n)[4](n, &local))
-        return false;
-    char* lp = (char*)local;
-    *(void**)(lp) = (void*)0;          // callback
-    *(void**)(lp + 4) = self;
-    *(int*)(lp + 0x18) = 1;
-    FUN_0068f9b0(self);
-    FUN_006909b0(lp);
-    *(void**)out = lp;
-    return true;
-}
+bool __fastcall CreateRequestJob(void* self, int, void* out);
 
 // ===========================================================================
 // @ 0x0076a4d0  try-lock two jobs and chain a 4-step job
@@ -446,3 +428,92 @@ bool __fastcall CreateResourceAsync(void* self, int, void* out, void* unused2, i
     (void)unused2;
     return true;
 }
+
+// ---------------------------------------------------------------------------
+// 0x0076a400: the same code as 0x007564b0, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_0076a400 {
+namespace SP {
+struct cJob {
+  void (*mpCallback)();                       // +0x00
+  void* mpCallbackData;                       // +0x04
+  char mPad08[0x10];
+  unsigned int mThreadAffinity;               // +0x18
+  int AddRef();                               // 0x0068f950
+  int Release();                              // 0x00690120
+};
+}
+using SP::cJob;
+void  FUN_0076a3f0();                          // 0x0076a3f0 job callback
+struct Ext {
+  void   FUN_006909b0();                       // 0x006909b0
+  void   FUN_0068f9b0(void*);                  // cJob::sub_68f9b0
+};
+struct cJobRef {
+  cJob* p;
+  cJobRef() : p(0) {}
+  cJobRef(cJobRef const& o) {
+    p = o.p;
+    if (p) p->AddRef();
+  }
+  ~cJobRef() { if (p) p->Release(); }
+  cJob** Out() {
+    if (p) {
+      cJob* o = p;
+      p = 0;
+      o->Release();
+    }
+    return &p;
+  }
+  cJobRef& operator=(const cJobRef& o) {
+    cJob* t = o.p;
+    if (t != p) {
+      if (t) t->AddRef();
+      cJob* old = p;
+      p = t;
+      if (old) old->Release();
+    }
+    return *this;
+  }
+};
+struct IJobManager {
+  virtual void v0();
+  virtual void v1();
+  virtual void v2();
+  virtual void v3();
+  virtual bool CreateJob(void** out);   // +0x10
+  virtual void v5();
+  virtual void v6();
+  virtual void v7();
+  virtual void Lock();                  // +0x20
+  virtual void Unlock();                // +0x24
+};
+namespace SP { IJobManager* GetJobManager(); }
+class X_7565a0 {
+ public:
+  virtual void a0();
+  virtual void a1();
+  virtual void a2(int);
+  char pad_0[0x6c - 4];
+  bool FUN_0076a400(cJobRef* out);
+};
+
+// @ 0x0076a400
+bool X_7565a0::FUN_0076a400(cJobRef* out)
+{
+  cJobRef job;
+  IJobManager* mgr = SP::GetJobManager();
+  if (!mgr->CreateJob((void**)job.Out())) {
+    return false;
+  }
+  cJob* j = job.p;
+  j->mpCallback = &FUN_0076a3f0;
+  j->mpCallbackData = this;
+  job.p->mThreadAffinity = 1;
+  ((Ext*)job.p)->FUN_0068f9b0(this);
+  ((Ext*)job.p)->FUN_006909b0();
+  out->p = job.p;
+  job.p = 0;
+  return true;
+}
+}  // namespace port_0076a400

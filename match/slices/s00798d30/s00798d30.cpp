@@ -309,18 +309,7 @@ int* FUN_007992e0(int *param_1, int *param_2, int *param_3)
     }
     return param_3;
 }
-
-// @ 0x00799320
-void FUN_00799320(float *param_1, float *param_2)
-{
-    float fVar5 = (float)(1.0 / sqrt(((double)param_2[0] * param_2[0] + (double)param_2[1] * param_2[1]) +
-                                     ((double)param_2[2] * param_2[2] + (double)param_2[3] * param_2[3])));
-    *param_1 = param_2[0] * fVar5;
-    param_1[1] = param_2[1] * fVar5;
-    param_1[2] = fVar5 * param_2[2];
-    param_1[3] = fVar5 * param_2[3];
-    return;
-}
+void FUN_00799320(float *param_1, float *param_2);
 
 // @ 0x007993a0  SP::cSplitManager::cSplitInstance::cSplitInstance
 int *__fastcall SP_cSplitInstance_ctor(int *this_)
@@ -615,3 +604,23 @@ struct Mat3 {
     void Assign(void*); // 0x0041cb40
 };
 }
+
+// ---------------------------------------------------------------------------
+// 0x00799320: the same code as 0x00c64ad0, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00799320 {
+
+// @ 0x00799320
+void __cdecl FUN_00799320(float* out, float* in) {
+  float inv = 1.0f / sqrtf(in[0] * in[0] + in[1] * in[1] + in[2] * in[2] + in[3] * in[3]);
+  float r[4];
+  r[0] = in[0] * inv;
+  r[1] = in[1] * inv;
+  r[2] = in[2] * inv;
+  r[3] = in[3] * inv;
+  out[0] = r[0];
+  out[1] = r[1];
+  out[2] = r[2];
+  out[3] = r[3];
+}
+}  // namespace port_00799320

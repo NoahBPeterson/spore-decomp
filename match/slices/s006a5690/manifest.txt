@@ -2,3 +2,4 @@
 slices/s006a5690/s006a5690.cpp  ?GetVariantTypeDescription@@YAXABUVariant@@AAUString@@@Z  006a5690
 slices/s006a5690/s006a5690.cpp  ?FUN_006a5f70@ArgMgr@@QAE_NPBDPAI@Z  006a5f70  /O2 /MD /Gy /TP /arch:SSE
 slices/s006a5690/s006a5690.cpp  ?Init@VecU32@@QAEPAU1@IPBX@Z  006a6310
+slices/s006a5690/s006a5690.cpp  ??0WStrVec@port_006a5e10@@QAE@IABUEmptyAlloc@1@@Z  006a5e10  /O2 /MD /Gy /EHsc /TP /GS-

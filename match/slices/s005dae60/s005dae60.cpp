@@ -552,16 +552,6 @@ SP::ComponentList& map<EA::AutoRefCount<EA::UTFWin::IWindow>, SP::ComponentList>
         itLower = insert(itLower, value_type(key, SP::ComponentList()));
     return itLower.mpNode->mValue.second;
 }
-
-// @ 0x005db0a0
-template <>
-SP::ComponentList& map<float*, SP::ComponentList>::operator[](float* const& key)
-{
-    iterator itLower = lower_bound(key);
-    if ((itLower == end()) || mCompare(key, itLower.mpNode->mValue.first))
-        itLower = insert(itLower, value_type(key, SP::ComponentList()));
-    return itLower.mpNode->mValue.second;
-}
 }
 
 // ---- cSPEditorTactilityManager registration entry points ------------------------------------
@@ -799,3 +789,97 @@ void TactileOwner::Add(TactileSource* source, int type, float arg2, float arg3, 
         }
     }
 }
+
+// ---------------------------------------------------------------------------
+// 0x005db0a0: the same code as 0x009fe560, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_005db0a0 {
+typedef unsigned int   uint32;
+struct SimpleVec32 {
+    struct Alloc { Alloc() {} };
+    uint32* begin;
+    uint32* end;
+    uint32* cap;
+    void DoAllocate(uint32 n, const Alloc& allocSrc);                  // 0x0066aec0
+    SimpleVec32() : begin(0), end(0), cap(0) {}
+    SimpleVec32(const SimpleVec32& x) {
+        Alloc a;
+        DoAllocate(0, a);
+        end = (uint32*)memcpy(begin, x.begin, (unsigned)((char*)x.end - (char*)x.begin));
+    }
+    ~SimpleVec32() {
+        if (begin != 0 && *(int*)((char*)begin - 4) != 0)
+            operator delete[](begin);
+    }
+};
+struct MapIdxC {
+    struct Node {
+        Node* right;
+        Node* left;
+        Node* parent;
+        uint32 color;
+        uint32 key;
+        SimpleVec32 value;
+    };
+    struct Iter {
+        Node* p;
+        explicit Iter(Node* n) : p(n) {}
+        Iter(const Iter& o) : p(o.p) {}
+        bool operator==(const Iter& o) const { return p == o.p; }
+    };
+    struct Tag {};
+    struct Value {
+        uint32 key;
+        SimpleVec32 value;
+        Value(uint32 k, const SimpleVec32& v) : key(k), value(v) {}
+    };
+    void* f0;
+    void* anchor0;
+    void* anchor1;
+    void* root;
+    void* f10;
+    uint32 size;
+    Node* anchorNode() { return reinterpret_cast<Node*>(&anchor0); }
+    Iter end() { return Iter(anchorNode()); }
+    Iter lower_bound(const uint32& key) {
+        Node* pCurrent = (Node*)root;
+        Node* pRangeEnd = anchorNode();
+        while (pCurrent) {
+            if (!(pCurrent->key < key)) {
+                pRangeEnd = pCurrent;
+                pCurrent = pCurrent->left;
+            } else {
+                pCurrent = pCurrent->right;
+            }
+        }
+        return Iter(pRangeEnd);
+    }
+    uint32* insert(const uint32& key);                                 // 0x005db0a0
+    Iter insertImpl(Iter position, const Value& value, Tag);           // 0x005dad90
+    Iter insert(Iter position, const Value& value) {
+        return insertImpl(position, value, Tag());
+    }
+};
+
+// @ 0x005db0a0
+uint32* MapIdxC::insert(const uint32& key)
+{
+    Iter itLower(lower_bound(key));
+    if (itLower == end() || key < itLower.p->key) {
+        struct Val24 {
+            uint32 key;
+            uint32* begin;
+            uint32* end;
+            uint32* cap;
+            int pad[2];
+        } v;
+        v.key = key;
+        ((SimpleVec32*)&v.begin)->DoAllocate(0, *(SimpleVec32::Alloc*)&v.cap);
+        v.end = (uint32*)memcpy(v.begin, 0, 0);
+        itLower = insert(itLower, *(Value*)&v);
+        if (v.begin != 0 && *(int*)((char*)v.begin - 4) != 0)
+            operator delete[](v.begin);
+    }
+    return (uint32*)&itLower.p->value;
+}
+}  // namespace port_005db0a0

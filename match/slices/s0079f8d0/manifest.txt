@@ -2,3 +2,5 @@
 slices/s0079f8d0/s0079f8d0.cpp  ?FUN_007a0410@@YAXPAX@Z  007a0410  /O2 /MD /Gy /EHsc /TP
 slices/s0079f8d0/s0079f8d0.cpp  ?FUN_0079fef0@@YIXPAX@Z  0079fef0  /O2 /MD /Gy /EHsc /TP
 slices/s0079f8d0/s0079f8d0_lift.cpp  @FUN_0079f8d0@16  0079f8d0  /O2 /MD /Gy /EHsc /TP /GS-
+slices/s0079f8d0/s0079f8d0.cpp  ?InsertN@Elem14Vec@port_0079fa70@@QAEXPAXI0@Z  0079fa70  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS-
+slices/s0079f8d0/s0079f8d0.cpp  ?InsertN@Elem14Vec@port_007a0110@@QAEXPAXI0@Z  007a0110  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS-

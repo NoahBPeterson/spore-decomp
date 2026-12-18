@@ -5,3 +5,4 @@ slices/s00a38e40/s00a38e40.cpp  ?ConvertStringToMaskBit@cEventModifier@Audio@SP@
 slices/s00a38e40/s00a38e40.cpp  ?ReleasePrimitives@cEventModifier@Audio@SP@@QAEXXZ  00a39310  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 slices/s00a38e40/s00a38e40.cpp  ??0cEventModifier@Audio@SP@@QAE@XZ  00a398d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 slices/s00a38e40/s00a38e40.cpp  ?Shutdown@cEventModifier@Audio@SP@@QAE_NXZ  00a39c80  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
+slices/s00a38e40/s00a38e40.cpp  ?insert@u32vector@port_00a39a40@@QAEXPAIIABI@Z  00a39a40  /O2 /MD /Gy /EHsc /TP

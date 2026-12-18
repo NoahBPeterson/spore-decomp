@@ -381,60 +381,6 @@ static inline void DestroyBanTemp(cBanModeEntry& temp)
 }
 
 // =============================================================================================
-// 0x00c7c0c0  cBanModeVec::DoInsertValue(position, value)
-// =============================================================================================
-// @ 0x00c7c0c0
-void* cBanModeVec::DoInsertValue(cBanModeEntry* position, const cBanModeEntry& value)
-{
-    cBanModeEntry* pBegin = (cBanModeEntry*)mpBegin;
-    cBanModeEntry* pEnd   = (cBanModeEntry*)mpEnd;
-    cBanModeEntry* pCap   = (cBanModeEntry*)mpCap;
-
-    if (pEnd != pCap) {
-        const cBanModeEntry* pValue = &value;
-        if (pValue >= position && pValue < pEnd)
-            ++pValue;
-        if (pEnd != 0)
-            new (pEnd) cBanModeEntry(*(pEnd - 1));
-        FUN_00c79b20(position, pEnd - 1, pEnd);
-        *position = *pValue;
-        mpEnd = pEnd + 1;
-        return position;
-    }
-
-    uint32_t nPrevSize = (uint32_t)((uint32_t)((char*)pEnd - (char*)pBegin) / 0x14);
-    uint32_t nNewSize  = nPrevSize ? nPrevSize * 2 : 1;
-    cBanModeEntry* pNewData = 0;
-    if (nNewSize)
-        pNewData = (cBanModeEntry*)FUN_00f473a0(
-            nNewSize * 0x14, "Simulator", 0, 0,
-            "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
-            0xd1);
-
-    uint32_t nPrefixBytes = (uint32_t)((char*)position - (char*)pBegin);
-    memcpy(pNewData, pBegin, nPrefixBytes);
-    uint32_t nPrefixCount = nPrefixBytes / 0x14;
-
-    cBanModeEntry* pNewEnd = (cBanModeEntry*)((char*)pNewData + nPrefixCount * 0x14);
-    if (pNewEnd != 0)
-        new (pNewEnd) cBanModeEntry(value);
-
-    uint32_t nSuffixBytes = (uint32_t)((char*)pEnd - (char*)position);
-    memcpy((char*)pNewEnd + 0x14, position, nSuffixBytes);
-    uint32_t nSuffixCount = nSuffixBytes / 0x14;
-
-    cBanModeEntry* pNewMpEnd = (cBanModeEntry*)((char*)pNewEnd + 0x14 + nSuffixCount * 0x14);
-
-    if (pBegin != 0 && ((int*)pBegin)[-1] != 0)
-        FUN_00f47380(pBegin);
-
-    mpEnd   = pNewMpEnd;
-    mpBegin = pNewData;
-    mpCap   = (cBanModeEntry*)((char*)pNewData + nNewSize * 0x14);
-    return position;
-}
-
-// =============================================================================================
 // 0x00c7c4a0  cBanModeVec::resize(n)
 // =============================================================================================
 // @ 0x00c7c4a0
@@ -839,3 +785,70 @@ bool __cdecl FUN_00c7d090(void* p1, int32_t* p2)
         return false;
     }
 }
+
+// ---------------------------------------------------------------------------
+// 0x00c7c0c0: the same code as 0x00bb1df0, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00c7c0c0 {
+typedef unsigned int   u32;
+extern char  g_13ebb38[]; // 0x13ebb38 allocator tag
+struct E20 { unsigned char raw[0x14]; };
+struct E20Vec {
+    E20* mpBegin;
+    E20* mpEnd;
+    E20* mpCap;
+    void FUN_00c7c0c0(E20* position, E20* value);
+};
+// eastl::vector<E20>::insert(position, value)  -- thiscall, ret 8.
+struct InsertE20 {
+    u32 m[5];
+    InsertE20(const InsertE20& o);              // 0x00c76fd0
+    InsertE20& operator=(const InsertE20& o);   // 0x00db5b30
+};
+InsertE20* InsertMoveBackward(InsertE20* first, InsertE20* last, InsertE20* destEnd);   // 0x00c79b20
+struct InsertE20Vec { InsertE20* mpBegin; InsertE20* mpEnd; InsertE20* mpCap; };
+static __forceinline InsertE20* CopyE20(const InsertE20* first, const InsertE20* last, InsertE20* dest)
+{
+    return (InsertE20*)memcpy(dest, first, (int)((const char*)last - (const char*)first)) + (last - first);
+}
+static __forceinline InsertE20* UninitCopyE20(const InsertE20* first, const InsertE20* last, InsertE20* dest)
+{
+    InsertE20* const result = CopyE20(first, last, dest);
+    return result;
+}
+static __forceinline void InsertOne(InsertE20Vec* vec, InsertE20* position, const InsertE20* value)
+{
+    if (vec->mpEnd != vec->mpCap) {
+        const InsertE20* v = value;
+        if (v >= position && v < vec->mpEnd)
+            v = v + 1;
+        if (vec->mpEnd)
+            new (vec->mpEnd) InsertE20(*(vec->mpEnd - 1));
+        InsertMoveBackward(position, vec->mpEnd - 1, vec->mpEnd);
+        *position = *v;
+        ++vec->mpEnd;
+    } else {
+        u32 count = (u32)(vec->mpEnd - vec->mpBegin);
+        u32 newCapacity = count ? count * 2 : 1;
+        InsertE20* buffer = newCapacity
+            ? (InsertE20*)FUN_00f473a0(newCapacity * sizeof(InsertE20), "Simulator", 0, 0, g_13ebb38, 0xd1)
+            : 0;
+        InsertE20* pNewEnd = UninitCopyE20(vec->mpBegin, position, buffer);
+        if (pNewEnd)
+            new (pNewEnd) InsertE20(*value);
+        ++pNewEnd;
+        pNewEnd = UninitCopyE20(position, vec->mpEnd, pNewEnd);
+        if (vec->mpBegin && ((int*)vec->mpBegin)[-1] != 0)
+            FUN_00f47380(vec->mpBegin);
+        vec->mpBegin = buffer;
+        vec->mpEnd = pNewEnd;
+        vec->mpCap = buffer + newCapacity;
+    }
+}
+
+// @ 0x00c7c0c0
+void E20Vec::FUN_00c7c0c0(E20* position, E20* value)
+{
+    InsertOne((InsertE20Vec*)this, (InsertE20*)position, (const InsertE20*)value);
+}
+}  // namespace port_00c7c0c0

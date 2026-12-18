@@ -33,57 +33,6 @@ struct VecU9 {
     void DoInsertN(unsigned* position, uint32_t n, const unsigned* value);   // 0x005810d0
 };
 
-// @ 0x005810d0  VecU9::DoInsertN -- insert `n` copies of *value at `position`.
-void VecU9::DoInsertN(unsigned* position, uint32_t n, const unsigned* value)
-{
-    if (n <= (uint32_t)(mpCapacity - mpEnd)) {
-        if (n > 0) {
-            const unsigned tempValue = *value;
-            const uint32_t nExtra = (uint32_t)(mpEnd - position);
-            unsigned* const pEnd = mpEnd;
-            if (n < nExtra) {
-                const uint32_t n4 = n * 4;
-                memcpy(pEnd, pEnd - n, n4);
-                mpEnd = pEnd + n;
-                memmove(pEnd - nExtra, position, nExtra * 4);
-                unsigned* p = position;
-                do { *p = tempValue; ++p; } while (p != position + n);
-            } else {
-                unsigned* p = mpEnd;
-                uint32_t nFill = n - nExtra;
-                if (nFill != 0) {
-                    unsigned* d = p;
-                    for (uint32_t i = 0; i < nFill; ++i) *d++ = tempValue;
-                }
-                mpEnd += n - nExtra;
-                memcpy(mpEnd, position, (uint32_t)(pEnd - position) * 4);
-                mpEnd += nExtra;
-                unsigned* q = position;
-                if (q != pEnd) {
-                    do { *q++ = tempValue; } while (q != pEnd);
-                }
-            }
-        }
-    } else {
-        const uint32_t nPrevSize = (uint32_t)(mpEnd - mpBegin);
-        const uint32_t nGrowSize = (nPrevSize > 0) ? (2 * nPrevSize) : 1;
-        const uint32_t nNewSize = nGrowSize > (nPrevSize + n) ? nGrowSize : (nPrevSize + n);
-        unsigned* const pNewData = DoAllocate(nNewSize);
-        memcpy(pNewData, mpBegin, (uint32_t)(position - mpBegin) * 4);
-        unsigned* pNewEnd = pNewData + (position - mpBegin);
-        unsigned* p = pNewEnd;
-        for (uint32_t i = 0; i < n; ++i)
-            *p++ = *value;
-        pNewEnd += n;
-        memcpy(pNewEnd, position, (uint32_t)(mpEnd - position) * 4);
-        pNewEnd += (uint32_t)(mpEnd - position);
-        DoFree(mpBegin, (uint32_t)(mpCapacity - mpBegin));
-        mpBegin = pNewData;
-        mpEnd = pNewEnd;
-        mpCapacity = pNewData + nNewSize;
-    }
-}
-
 // ---------------------------------------------------------------------------
 // GIF export texture setup.
 // ---------------------------------------------------------------------------
@@ -275,3 +224,83 @@ void __fastcall FUN_005812b0(GraphicsSystem9* self, uint32_t f1, BitmapSrc9* src
             AllocatorDeallocate(bufBegin);
     }
 }
+
+// ---------------------------------------------------------------------------
+// 0x005810d0: the same code as 0x00b97280, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_005810d0 {
+void* __cdecl EastlAllocate(unsigned int size, const char* name, int flags, int align,
+                            const char* file, int line);                              // 0x00f473a0
+void  __cdecl EastlFree(void* p);                                                     // 0x00f47380
+struct IntVector {
+    int* mpBegin;                           // +0x00
+    int* mpEnd;                             // +0x04
+    int* mpCapacity;                        // +0x08
+    void insert(int* position, unsigned int count, const int* value);
+};
+extern const char g_13ebb38[];   // "...EASTL/allocator.h"
+extern "C" __declspec(dllimport) void* __cdecl MoveWordsImpl(void* dest, const void* src, unsigned n);   // memmove
+static __forceinline int* CopyWords(const int* first, const int* last, int* dest)
+{
+    return (int*)memcpy(dest, first, (int)((const char*)last - (const char*)first)) + (last - first);
+}
+static __forceinline int* UninitCopyWords(const int* first, const int* last, int* dest)
+{
+    int* const result = CopyWords(first, last, dest);
+    return result;
+}
+static __forceinline int* CopyWordsBackward(const int* first, const int* last, int* destEnd)
+{
+    return (int*)MoveWordsImpl(destEnd - (last - first), first, (int)((const char*)last - (const char*)first));
+}
+static __forceinline void FillWords(int* first, int* last, const int& value)
+{
+    for (; first != last; ++first)
+        *first = value;
+}
+static __forceinline void FillWordsN(int* first, unsigned n, const int& value)
+{
+    const int temp = value;
+    for (; n > 0; --n, ++first)
+        *first = temp;
+}
+
+// @ 0x005810d0
+void IntVector::insert(int* position, unsigned int n, const int* pValue)
+{
+    const int& value = *pValue;
+    if (n <= (unsigned)(mpCapacity - mpEnd)) {
+        if (n > 0) {
+            const int temp = value;
+            const unsigned nExtra = (unsigned)(mpEnd - position);
+            int* const pEnd = mpEnd;
+            if (n < nExtra) {
+                CopyWords(pEnd - n, pEnd, pEnd);
+                mpEnd += n;
+                CopyWordsBackward(position, pEnd - n, pEnd);
+                FillWords(position, position + n, temp);
+            } else {
+                FillWordsN(pEnd, n - nExtra, temp);
+                mpEnd += n - nExtra;
+                CopyWords(position, pEnd, mpEnd);
+                mpEnd += nExtra;
+                FillWords(position, pEnd, temp);
+            }
+        }
+    } else {
+        const unsigned nPrevSize = (unsigned)(mpEnd - mpBegin);
+        const unsigned nGrowSize = nPrevSize > 0 ? nPrevSize * 2 : 1;
+        const unsigned nNewSize = nGrowSize > nPrevSize + n ? nGrowSize : nPrevSize + n;
+        int* const pNewData = nNewSize ? (int*)EastlAllocate(nNewSize * sizeof(int), "Simulator", 0, 0, g_13ebb38, 0xd1) : 0;
+        int* pNewEnd = UninitCopyWords(mpBegin, position, pNewData);
+        FillWordsN(pNewEnd, n, value);
+        pNewEnd += n;
+        pNewEnd = UninitCopyWords(position, mpEnd, pNewEnd);
+        if (mpBegin && ((const int*)mpBegin)[-1] != 0)
+            EastlFree(mpBegin);
+        mpBegin = pNewData;
+        mpEnd = pNewEnd;
+        mpCapacity = pNewData + nNewSize;
+    }
+}
+}  // namespace port_005810d0

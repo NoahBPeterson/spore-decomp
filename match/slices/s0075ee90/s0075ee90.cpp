@@ -403,42 +403,6 @@ void* InsertElemN(void* self_, void* pos_, void* value_)
     return self_;
 }
 
-// @ 0x0075fe50  (eastl::vector<cLayerInfoExtra>::DoAssignFromIterator(first, last))
-void* ResizeElemArray(void* self_, void* first_, void* last_)
-{
-    ElemVec* v = (ElemVec*)self_;
-    Elem* first = (Elem*)first_;
-    Elem* last = (Elem*)last_;
-    Elem* begin = v->mpBegin;
-    unsigned n = (unsigned)(((char*)last - (char*)first) / 0x14);
-
-    if ((unsigned)(((char*)v->mpCapacity - (char*)begin) / 0x14) < n) {
-        Elem* newData = (Elem*)AllocElemArray(n, first, last);
-        DestroyElemRange(v->mpBegin, v->mpEnd);
-        if (v->mpBegin != 0 && v->mpBegin != v->mpInlineBuffer)
-            EASTL_deallocate(v->mpBegin);
-        Elem* newEnd = (Elem*)((char*)newData + n * 0x14);
-        v->mpBegin = newData;
-        v->mpEnd = newEnd;
-        v->mpCapacity = newEnd;
-        return self_;
-    }
-
-    unsigned have = (unsigned)(((char*)v->mpEnd - (char*)begin) / 0x14);
-    if (n <= have) {
-        Elem* r = CopyForward(first, last, begin);
-        DestroyElemRange(r, v->mpEnd);
-        v->mpEnd = r;
-        return self_;
-    }
-
-    Elem* mid = (Elem*)((char*)first + have * 0x14);
-    CopyForward(first, mid, begin);
-    ConstructElemArrayImpl(&last, mid, last, v->mpEnd);
-    v->mpEnd = last;
-    return self_;
-}
-
 // ---------------------------------------------------------------- not yet reconstructed
 // ===========================================================================
 // SP::cRenderer::Start (0x0075f030).
@@ -826,3 +790,78 @@ bool cRendererStartView::Start(int arg1, int arg2, unsigned char arg3, int arg4)
     }
     return self->InitShaders() != false;
 }
+
+// ---------------------------------------------------------------------------
+// 0x0075fe50: the same code as 0x00a2b2e0, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_0075fe50 {
+typedef unsigned int  u32;
+struct IRef {
+    virtual void AddRef();
+    virtual void Release();
+};
+struct ARef_s00a2_af30 {
+    IRef* p;
+    ARef_s00a2_af30() : p(0) {}
+    ARef_s00a2_af30(const ARef_s00a2_af30& o) : p(o.p) { if (p) p->AddRef(); }
+    ARef_s00a2_af30& operator=(const ARef_s00a2_af30& o);
+};
+struct AR_s00a2_af30 {
+    u32  a, b, c, d;
+    ARef_s00a2_af30 r;
+    AR_s00a2_af30() {}
+    AR_s00a2_af30(const AR_s00a2_af30& o) : a(o.a), b(o.b), c(o.c), d(o.d), r(o.r) {}
+    AR_s00a2_af30& operator=(const AR_s00a2_af30& o);
+};
+AR_s00a2_af30* __cdecl ARCopy(AR_s00a2_af30* first, AR_s00a2_af30* last, AR_s00a2_af30* dst);           // 0x0075f4a0
+struct ARVector {
+    AR_s00a2_af30* mpBegin;        // +0
+    AR_s00a2_af30* mpEnd;          // +4
+    AR_s00a2_af30* mpCap;          // +8
+    u32 pad_c;
+    AR_s00a2_af30* mpFixed;        // +0x10
+    void assign(const AR_s00a2_af30* first, const AR_s00a2_af30* last, const AR_s00a2_af30* last2);  // 0x75fe50
+    void Destroy(AR_s00a2_af30* first, AR_s00a2_af30* end);               // 0x75e6a0 (declared only)
+    AR_s00a2_af30*  DoAllocate(u32 n, const AR_s00a2_af30* first, const AR_s00a2_af30* last);   // 0x75f770
+};
+// CopyElems20 (0x0075ef80) as eastl declares it: uninitialized_copy_impl(generic_iterator first, last, result,
+// tag), returning a generic_iterator through a hidden slot; the empty tag struct goes by value.
+struct ARTag_75fe50 {};
+template <typename It> struct ARGenIter_75fe50 {
+    It mIterator;
+    ARGenIter_75fe50() : mIterator(It()) {}
+    explicit ARGenIter_75fe50(const It& x) : mIterator(x) {}
+    It base() const { return mIterator; }
+};
+ARGenIter_75fe50<AR_s00a2_af30*> __cdecl ARUninitCopy_75fe50(ARGenIter_75fe50<const AR_s00a2_af30*> first, ARGenIter_75fe50<const AR_s00a2_af30*> last,
+                                                            ARGenIter_75fe50<AR_s00a2_af30*> result, ARTag_75fe50 tag);
+static __forceinline AR_s00a2_af30* ARUninitCopyNoTag_75fe50(const AR_s00a2_af30* first, const AR_s00a2_af30* last, AR_s00a2_af30* result)
+{
+    ARTag_75fe50 tag;
+    const ARGenIter_75fe50<AR_s00a2_af30*> i(ARUninitCopy_75fe50(ARGenIter_75fe50<const AR_s00a2_af30*>(first), ARGenIter_75fe50<const AR_s00a2_af30*>(last),
+                                                                ARGenIter_75fe50<AR_s00a2_af30*>(result), tag));
+    return i.base();
+}
+
+// @ 0x0075fe50
+void ARVector::assign(const AR_s00a2_af30* first, const AR_s00a2_af30* last, const AR_s00a2_af30*)
+{
+    const size_t n = (size_t)(last - first);
+    if (n > (size_t)(mpCap - mpBegin)) {
+        AR_s00a2_af30* const pNewData = DoAllocate((u32)n, (AR_s00a2_af30*)first, (AR_s00a2_af30*)last);
+        Destroy(mpBegin, mpEnd);
+        if (mpBegin && mpBegin != mpFixed)
+            operator delete[](mpBegin);
+        mpBegin = pNewData;
+        mpCap = mpEnd = mpBegin + n;
+    } else if (n <= (size_t)(mpEnd - mpBegin)) {
+        AR_s00a2_af30* const pNewEnd = ARCopy((AR_s00a2_af30*)first, (AR_s00a2_af30*)last, mpBegin);
+        Destroy(pNewEnd, mpEnd);
+        mpEnd = pNewEnd;
+    } else {
+        const AR_s00a2_af30* const position = first + (mpEnd - mpBegin);
+        ARCopy((AR_s00a2_af30*)first, (AR_s00a2_af30*)position, mpBegin);
+        mpEnd = ARUninitCopyNoTag_75fe50(position, last, mpEnd);
+    }
+}
+}  // namespace port_0075fe50

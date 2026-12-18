@@ -198,25 +198,6 @@ const char* LogFormatterFancy::FormatRecord(ILogRecord* r) {
     return text;
 }
 
-// @ 0x00924C60  fixed-string push_back (grow when full, then store the char and the terminator)
-void FString::push_back(char c) {
-    if (mpEnd + 1 == mpCapacity) {
-        unsigned nSize = mpEnd - mpBegin;
-        unsigned nCap = mpCapacity - mpBegin;
-        unsigned a = (nCap - 1 > 8) ? (nCap - 1) * 2 : 8;
-        unsigned b = nSize + 1;
-        const unsigned& m1 = (a < b) ? b : a;
-        a = m1;
-        unsigned s2 = nSize;
-        const unsigned& m2 = (s2 < a) ? a : s2;
-        unsigned want = m2 + 1;
-        if (want > nCap) reserve(want);
-    }
-    *mpEnd = c;
-    ++mpEnd;
-    *mpEnd = 0;
-}
-
 // ------------------------------------------------------------------ LogFilterGroupLevels
 struct RBNodeBase { RBNodeBase* mpNodeRight; RBNodeBase* mpNodeLeft; RBNodeBase* mpNodeParent; int mColor; };
 struct RBNode : RBNodeBase { const char* key; int value; };
@@ -733,3 +714,61 @@ void TempTraceHelperMap::ReleaseHelpers() {
 }
 
 }} // namespace EA::Trace
+
+// ---------------------------------------------------------------------------
+// 0x00924c60: the same code as 0x00944250, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00924c60 {
+void __cdecl operator_delete__(void*) throw();
+namespace EA {
+namespace Internet {
+typedef unsigned int   u32;
+}
+}
+namespace EA {
+namespace Internet {
+namespace eastl {
+template <class T>
+struct basic_string {
+    T*  mpBegin;                 // +0x00
+    T*  mpEnd;                   // +0x04
+    T*  mpCapacity;              // +0x08
+    int mAllocator;              // +0x0c
+
+    void clear() { if (mpBegin != mpEnd) { *mpBegin = 0; mpEnd = mpBegin; } }
+    void push_back(char c);                            // 0x00924c60
+    void grow(u32 n);                                  // 0x00887090 (ret 4)
+    void Destroy() {
+        if ((int)(mpCapacity - mpBegin) > 1 && mpBegin != 0)
+            operator_delete__(mpBegin);
+    }
+};
+}
+}
+}
+namespace EA {
+namespace Internet {
+typedef eastl::basic_string<char>         HeapString;
+template <class U> inline const U& StringMax(const U& a, const U& b) { return (a < b) ? b : a; }
+static __forceinline void StringReserve(HeapString& s, u32 n)
+{
+    n = StringMax(n, (u32)(s.mpEnd - s.mpBegin));
+    if (n + 1 > (u32)(s.mpCapacity - s.mpBegin))
+        s.grow(n + 1);
+}
+
+// @ 0x00924c60
+void HeapString::push_back(char c) {
+    if (mpEnd + 1 == mpCapacity) {
+        const u32 prev  = (u32)(mpEnd - mpBegin);
+        const u32 total = prev + 1;
+        const u32 cap   = (u32)(mpCapacity - mpBegin) - 1;
+        StringReserve(*this, StringMax((u32)((cap > 8) ? cap * 2 : 8), total));
+    }
+    *mpEnd = c;
+    ++mpEnd;
+    *mpEnd = 0;
+}
+}
+}
+}  // namespace port_00924c60

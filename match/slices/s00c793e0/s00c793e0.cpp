@@ -543,58 +543,6 @@ uint8_t FUN_00c793e0(cSerialStream* pStream, const char* pName, tUintVec* pVec)
 }
 
 // ---------------------------------------------------------------------------------------------
-// 0x00c79900 - eastl::vector<unsigned int>::insert(pos, n, value)
-// ---------------------------------------------------------------------------------------------
-// @ 0x00c79900 tUintVec::insert
-uint32_t* tUintVec::insert(uint32_t* pPos, uint32_t n, const uint32_t& rValue)
-{
-    if ((uint32_t)(mpCap - mpEnd) < n) {
-        uint32_t nOld  = (uint32_t)(mpEnd - mpBegin);
-        uint32_t nGrow = nOld * 2;
-        if (nOld == 0)
-            nGrow = 1;
-        uint32_t nCap = nOld + n;
-        if (nCap < nGrow)
-            nCap = nGrow;
-
-        uint32_t* pNew = (nCap == 0)
-            ? 0
-            : (uint32_t*)operator_new(nCap * 4, g_szSimulator, 0, 0, g_szAllocatorH, 0xd1);
-
-        uint32_t nPrefix = (uint32_t)((uint8_t*)pPos - (uint8_t*)mpBegin);
-        uint32_t* pMid = (uint32_t*)FUN_00c76740(pNew, mpBegin, nPrefix);
-        uint32_t* pFill = (uint32_t*)((uint8_t*)pMid + nPrefix);
-
-        uint32_t v = rValue;
-        for (uint32_t i = 0; i < n; ++i)
-            pFill[i] = v;
-
-        uint32_t nTail = (uint32_t)((uint8_t*)mpEnd - (uint8_t*)pPos);
-        uint32_t* pNewEnd = (uint32_t*)FUN_00c76740((uint8_t*)pFill + n * 4, pPos, nTail);
-
-        if (mpBegin != 0 && *((int32_t*)mpBegin - 1) != 0)
-            operator_delete_array(mpBegin);
-
-        mpBegin = pNew;
-        mpEnd   = pNewEnd;
-        mpCap   = (uint32_t*)((uint8_t*)pNew + nCap * 4);
-    } else if (n != 0) {
-        uint32_t nTail = (uint32_t)(mpEnd - pPos);
-        uint32_t v = rValue;
-        if (n < nTail) {
-            FUN_00c75b60(pPos, n, &v, (uint8_t*)mpEnd - n * 4);
-        } else {
-            for (uint32_t i = nTail; i > 0; --i)
-                pPos[n - nTail + i - 1] = pPos[i - 1];
-            for (uint32_t i = 0; i < n - nTail; ++i)
-                pPos[i] = v;
-        }
-        mpEnd += n;
-    }
-    return pPos;
-}
-
-// ---------------------------------------------------------------------------------------------
 // 0x00c795f0 - eastl::vector<EA::AutoRefCount<T>>::insert(pos, n, value)
 // ---------------------------------------------------------------------------------------------
 // @ 0x00c795f0 tRefVec::insert
@@ -730,3 +678,87 @@ void cPlayer::FUN_00c79b60()
     }
     mpVtbl34 = (void*)&g_vtbl_013eb394;
 }
+
+// ---------------------------------------------------------------------------
+// 0x00c79900: the same code as 0x0089a8e0, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00c79900 {
+typedef unsigned int uint;
+extern "C" char g_13ebb38[];   // EASTL allocator file name
+extern "C" char g_13f09b4[];   // allocator name
+extern "C" void* __cdecl FUN_00f473a0(uint size, const char* name, int a, int b, const char* file, int line);  // operator new
+extern "C" void __cdecl FUN_00f47380(void* p);                                                               // operator delete
+extern "C" __declspec(dllimport) void* __cdecl memmove(void* dst, const void* src, uint n);   // 0x013cc480 msvcr90!memmove
+struct u32vector {
+    uint32_t* mpBegin;
+    uint32_t* mpEnd;
+    uint32_t* mpCapacity;
+    uint32_t mAllocatorWord;
+    uint32_t* mpPool;   // +0x10
+
+    void insert(uint32_t* pos, uint n, const uint32_t& value);
+};
+extern "C" void* __cdecl memcpy(void* dest, const void* src, unsigned n);
+static __forceinline uint32_t* CopyWords(const uint32_t* first, const uint32_t* last, uint32_t* dest)
+{
+    return (uint32_t*)memcpy(dest, first, (int)((const char*)last - (const char*)first)) + (last - first);
+}
+static __forceinline uint32_t* UninitCopyWords(const uint32_t* first, const uint32_t* last, uint32_t* dest)
+{
+    uint32_t* const result = CopyWords(first, last, dest);
+    return result;
+}
+static __forceinline uint32_t* CopyWordsBackward(const uint32_t* first, const uint32_t* last, uint32_t* destEnd)
+{
+    return (uint32_t*)memmove(destEnd - (last - first), first, (int)((const char*)last - (const char*)first));
+}
+static __forceinline void FillWords(uint32_t* first, uint32_t* last, const uint32_t& value)
+{
+    for (; first != last; ++first)
+        *first = value;
+}
+static __forceinline void FillWordsN(uint32_t* first, unsigned n, const uint32_t& value)
+{
+    const uint32_t temp = value;
+    for (; n > 0; --n, ++first)
+        *first = temp;
+}
+
+// @ 0x00c79900
+void u32vector::insert(uint32_t* position, uint n, const uint32_t& value)
+{
+    if (n <= (unsigned)(mpCapacity - mpEnd)) {
+        if (n > 0) {
+            const uint32_t temp = value;
+            const unsigned nExtra = (unsigned)(mpEnd - position);
+            uint32_t* const pEnd = mpEnd;
+            if (n < nExtra) {
+                CopyWords(pEnd - n, pEnd, pEnd);
+                mpEnd += n;
+                CopyWordsBackward(position, pEnd - n, pEnd);
+                FillWords(position, position + n, temp);
+            } else {
+                FillWordsN(pEnd, n - nExtra, temp);
+                mpEnd += n - nExtra;
+                CopyWords(position, pEnd, mpEnd);
+                mpEnd += nExtra;
+                FillWords(position, pEnd, temp);
+            }
+        }
+    } else {
+        const unsigned nPrevSize = (unsigned)(mpEnd - mpBegin);
+        const unsigned nGrowSize = nPrevSize > 0 ? nPrevSize * 2 : 1;
+        const unsigned nNewSize = nGrowSize > nPrevSize + n ? nGrowSize : nPrevSize + n;
+        uint32_t* const pNewData = nNewSize ? (uint32_t*)FUN_00f473a0(nNewSize * sizeof(uint32_t), g_13f09b4, 0, 0, g_13ebb38, 0xd1) : 0;
+        uint32_t* pNewEnd = UninitCopyWords(mpBegin, position, pNewData);
+        FillWordsN(pNewEnd, n, value);
+        pNewEnd += n;
+        pNewEnd = UninitCopyWords(position, mpEnd, pNewEnd);
+        if (mpBegin && mpBegin != mpPool)
+            FUN_00f47380(mpBegin);
+        mpBegin = pNewData;
+        mpEnd = pNewEnd;
+        mpCapacity = pNewData + nNewSize;
+    }
+}
+}  // namespace port_00c79900

@@ -3,3 +3,4 @@ slices/s007d19c0/s007d19c0.cpp  ?Execute@cGameModelAlphaCommand@@QAEXAAVcArgumen
 slices/s007d19c0/s007d19c0.cpp  ?Execute@cGameModelVisibleCommand@@QAEXAAVcArguments@ArgScript@EA@@@Z  007d19f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-
 slices/s007d19c0/s007d19c0.cpp  ?Execute@cGameModelFlagsCommand@@QAEXAAVcArguments@ArgScript@EA@@@Z  007d1a30  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-
 slices/s007d19c0/s007d19c0.cpp  ?ReadIntVector@@YAPAXPAX0@Z  007d27d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-
+slices/s007d19c0/s007d19c0.cpp  ??0Vec20C@Swarm@EA@port_007d2740@@QAE@ABU0123@@Z  007d2740  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-

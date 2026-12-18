@@ -442,25 +442,13 @@ void EA::Thread::Thread::SetIdealProcessor(int proc)
         _InterlockedExchange((volatile long*)&g_ProcessorCount, 0);
     }
     if (_InterlockedExchangeAdd((volatile long*)&g_ProcessorCount, 0) == 0) {
-        SYSTEM_INFO si;
-        si.dwOemId = 0;
-        si.dwPageSize = 0;
-        si.lpMinimumApplicationAddress = 0;
-        si.lpMaximumApplicationAddress = 0;
-        si.dwActiveProcessorMask = 0;
-        si.dwNumberOfProcessors = 0;
-        si.dwProcessorType = 0;
-        si.dwAllocationGranularity = 0;
-        si.wProcessorLevel = 0;
-        si.wProcessorRevision = 0;
+        SYSTEM_INFO si = {};
         GetSystemInfo(&si);
         _InterlockedExchange((volatile long*)&g_ProcessorCount, si.dwNumberOfProcessors);
     }
-    if (proc < 0) {
-        SetThreadIdealProcessor((HANDLE)mpData->mhThread, 0x20);
-        return;
-    }
-    if (proc >= _InterlockedExchangeAdd((volatile long*)&g_ProcessorCount, 0))
+    if (proc < 0)
+        proc = 0x20;
+    else if (proc >= _InterlockedExchangeAdd((volatile long*)&g_ProcessorCount, 0))
         proc = proc % _InterlockedExchangeAdd((volatile long*)&g_ProcessorCount, 0);
     SetThreadIdealProcessor((HANDLE)mpData->mhThread, proc);
 }

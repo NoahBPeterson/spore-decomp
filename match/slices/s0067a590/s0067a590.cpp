@@ -713,61 +713,108 @@ char* Vec16::insert(char* pos, unsigned short v)
 }
 
 // ===========================================================================
-// @ 0x0067B370  eastl vector insert of AutoRefCount<cHint>
 // ===========================================================================
 struct VecRef {
     int* begin; int* end; int* cap;
     void insert(int* pos, int** value);
 };
-// @ 0x0067b370
-void VecRef::insert(int* pos, int** value)
+
+// ---------------------------------------------------------------------------
+// 0x0067b370: the same code as 0x00a69f90, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_0067b370 {
+void* __cdecl operator_new(size_t, const char*, int, int, const char*, int); // 0x00f473a0
+void  __cdecl operator_delete__(void*);                                      // 0x00f47380
+void* __cdecl SporeMemcpy(void*, const void*, unsigned);                     // 0x011e0744
+extern const char kEastlAllocFile[];  // 0x013ebb38
+extern const char kEastlTag[];        // 0x013eb430
+struct RefObject {
+    virtual void Destroy(int flag);   // vtable slot 0
+    int mnRefCount;                   // +0x04
+};
+struct RefVec {
+    RefObject** mpBegin;
+    RefObject** mpEnd;
+    RefObject** mpCapacity;
+
+    void insert(RefObject** position, RefObject** value);              // 0x0067b370
+};
+// The pointee as this insert uses it: the count is a volatile member.
+struct CountedRef {
+    virtual void Destroy(int flag);
+    volatile int mnRefCount;
+};
+struct CountedRefVec { CountedRef **mpBegin, **mpEnd, **mpCapacity; };
+CountedRef** CopyBackwardCounted(CountedRef** first, CountedRef** last, CountedRef** destEnd);   // 0x00a690d0
+static __forceinline void ReleaseRef(CountedRef* o)
 {
-    int* e = end;
-    if (e != cap) {
-        if ((int*)pos <= (int*)value && (int*)value < e)
-            value += 1;
-        if (e) {
-            int v = e[-1];
-            *e = v;
-            if (v)
-                (*(int*)(v + 4))++;
+    int n = (o->mnRefCount += -1);
+    if (n == 0) {
+        o->mnRefCount = 1;
+        _ReadWriteBarrier();
+        o->Destroy(1);
+    }
+}
+static __forceinline void InsertCounted(CountedRefVec* v, CountedRef** pos, CountedRef** val)
+{
+    if (v->mpEnd != v->mpCapacity) {
+        CountedRef** pVal = val;
+        if (val >= pos && val < v->mpEnd)
+            pVal = val + 1;
+        if (v->mpEnd) {
+            CountedRef* t = v->mpEnd[-1];
+            *v->mpEnd = t;
+            if (t)
+                t->mnRefCount += 1;
         }
-        FUN_00a690d0(pos, end - 1, end);
-        int nv = (int)*value;
-        int ov = *pos;
-        if (nv != ov) {
+        CopyBackwardCounted(pos, v->mpEnd - 1, v->mpEnd);
+        CountedRef* nv = *pVal;
+        CountedRef* old = *pos;
+        if (nv != old) {
             if (nv)
-                (*(int*)(nv + 4))++;
+                nv->mnRefCount += 1;
             *pos = nv;
-            if (ov) {
-                int rc = (*(int*)(ov + 4)) - 1;
-                *(int*)(ov + 4) = rc;
-                if (rc == 0) {
-                    *(int*)(ov + 4) = 1;
-                    ((void (__thiscall*)(void*, int))VT((void*)ov)[0])((void*)ov, 1);
-                }
-            }
+            if (old)
+                ReleaseRef(old);
         }
-        end += 1;
+        v->mpEnd += 1;
         return;
     }
-    unsigned n = (unsigned)(e - begin);
-    unsigned capNew = n ? n * 2 : 1;
-    int* mem = (int*)EASTL_alloc16(capNew * 4, "Editor", 0, 0,
-        "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
-    DoInsertValueVec(mem, begin, (unsigned)((char*)pos - (char*)begin));
-    int* p = (int*)((char*)mem + ((char*)pos - (char*)begin));
-    if (p) {
-        int v = (int)*value;
-        *p = v;
-        if (v)
-            (*(int*)(v + 4))++;
+    unsigned cnt = (unsigned)(v->mpEnd - v->mpBegin);
+    unsigned newCap;
+    if (cnt > 0) {
+        newCap = cnt * 2;
+    } else {
+        newCap = 1;
     }
-    DoInsertValueVec(p + 1, pos, (unsigned)(e - pos) * 4);
-    int* newEnd = (int*)((char*)(p + 1) + ((char*)e - (char*)pos));
-    if (begin && begin[-1] != 0)
-        EASTL_deallocate(begin);
-    begin = mem;
-    end = newEnd;
-    cap = mem + capNew;
+    CountedRef** nb;
+    if (newCap)
+        nb = (CountedRef**)operator_new(newCap * 4, kEastlTag, 0, 0,
+            kEastlAllocFile, 0xd1);
+    else
+        nb = 0;
+    int bytes = (char*)pos - (char*)v->mpBegin;
+    CountedRef** p = (CountedRef**)SporeMemcpy(nb, v->mpBegin, bytes);
+    p = p + (bytes >> 2);
+    if (p) {
+        CountedRef* t = *val;
+        *p = t;
+        if (t)
+            t->mnRefCount += 1;
+    }
+    int bytes2 = (char*)v->mpEnd - (char*)pos;
+    CountedRef** q = (CountedRef**)SporeMemcpy(p + 1, pos, bytes2);
+    CountedRef** ne = q + (bytes2 >> 2);
+    if (v->mpBegin && ((int*)v->mpBegin)[-1] != 0)
+        operator_delete__(v->mpBegin);
+    v->mpBegin = nb;
+    v->mpEnd = ne;
+    v->mpCapacity = nb + newCap;
 }
+
+// @ 0x0067b370
+void RefVec::insert(RefObject** position, RefObject** value)
+{
+    InsertCounted((CountedRefVec*)this, (CountedRef**)position, (CountedRef**)value);
+}
+}  // namespace port_0067b370

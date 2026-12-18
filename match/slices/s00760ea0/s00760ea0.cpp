@@ -76,32 +76,35 @@ Elem3* Vec3::insert(Elem3* position, const Elem3& value)
 }
 
 // ------------------------------------------------------------------- 0x760f50 (dtor)
-extern char g_vt140ddf4[];   // 0x0140ddf4
-extern char g_vt140ddf0[];   // 0x0140ddf0
-extern char g_vt13ef094[];   // 0x013ef094
-extern char g_vt13eb938[];   // 0x013eb938
+// Two bases whose vtables are restored on the way out, a reference count, and the layer list.
+struct LayerBase0 { virtual void Slot0(); ~LayerBase0() {} };          // 0x013eb938
+struct LayerBase1 { virtual void Slot0(); ~LayerBase1() {} };          // 0x013ef094
 struct Vec12 {
     Elem3* mpBegin;                    // +0x0
     Elem3* mpEnd;                      // +0x4
-    void   EraseRange(Elem3* first, Elem3* last);   // 0x7823b0
-    void   Destroy();                              // 0x781b10
+    Elem3* EraseRange(Elem3* first, Elem3* last);   // 0x7823b0
+    ~Vec12();                                       // 0x781b10
+    Elem3* begin() { return mpBegin; }
+    Elem3* end() { return mpEnd; }
+    const Elem3* cbegin() const { return mpBegin; }
+    const Elem3* cend() const { return mpEnd; }
+    int size() const { return mpEnd - mpBegin; }
+    bool empty() const { return mpBegin == mpEnd; }
+    Elem3* erase(Elem3* first, Elem3* last) { return EraseRange(first, last); }
+    Elem3* eraseRef(Elem3* const& first, Elem3* const& last) { return EraseRange(first, last); }
+    void clear() { EraseRange(mpBegin, mpEnd); }
 };
-struct D_760f50 {
-    void* p0; void* p1;
-    char pad8[4];
-    Vec12 vec;                   // +0xc / +0x10
+struct D_760f50 : LayerBase0, LayerBase1 {
+    int mRefCount;                     // +0x8
+    Vec12 mLayers;                     // +0xc
     ~D_760f50();
 };
 // @ 0x760f50
 D_760f50::~D_760f50()
 {
-    p0 = g_vt140ddf4;
-    p1 = g_vt140ddf0;
-    if (vec.mpBegin != vec.mpEnd)
-        vec.EraseRange(vec.mpBegin, vec.mpEnd);
-    vec.Destroy();
-    p1 = g_vt13ef094;
-    p0 = g_vt13eb938;
+    if (!mLayers.empty()) {
+        mLayers.clear();
+    }
 }
 
 // ------------------------------------------------ 0x760fd0 (set by layer number)

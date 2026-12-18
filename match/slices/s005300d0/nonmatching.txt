@@ -1,1 +1,0 @@
-00530870  407  vector operator=: eastl::copy tag locals / branch shapes (mine 456 vs orig 757); equiv: WEAK (369 valid, 33.5% cov)

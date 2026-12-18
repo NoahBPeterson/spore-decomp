@@ -405,30 +405,6 @@ struct IntMap {
     void* DoInsert(int** out, void* where, int* kv, int extra);  // 0x00de6a60
 };
 
-// @ 0x00be0790
-int* IntMap::GetOrInsert(const int* key)
-{
-    MapNode* header = &mHead;                         // +4
-    MapNode* lb = header;
-    MapNode* node = mHead.mpParent;                   // root at +0xc
-    while (node) {
-        if (node->mKey < *key) {
-            node = node->mpLeft;
-        } else {
-            lb = node;
-            node = node->mpRight;
-        }
-    }
-    if (lb != header && *key <= lb->mKey)
-        return (int*)(lb->mVal);
-    int kv[2];
-    kv[0] = *key;
-    kv[1] = 0;
-    int* out = (int*)((unsigned)key & 0xffffff00u);
-    DoInsert(&out, lb, kv, (int)(intptr_t)out);       // 0x00de6a60
-    return (int*)((char*)out + 0x14);
-}
-
 // --- cVarListSerializer -----------------------------------------------------
 struct cVarListSerializer {
     cVarListSerializer(void* a, const void* b, int c);               // 0x00692f90
@@ -621,3 +597,78 @@ bool SimData::AddOwner(int* p)
     }
     return result;
 }
+
+// ---------------------------------------------------------------------------
+// 0x00be0790: the same code as 0x00c8c550, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00be0790 {
+namespace EA {
+namespace Random {
+namespace SP {
+typedef unsigned int   u32;
+struct MapNodeF {
+  MapNodeF* mpRight_00;          // 0x00
+  MapNodeF* mpLeft_04;           // 0x04
+  MapNodeF* mpParent_08;         // 0x08
+  u32       mColor_0c;           // 0x0c
+  int       mKey_10;             // 0x10
+  float     mValue_14;           // 0x14
+};
+struct KeyFloat {                // the value_type passed to DoInsertValue
+  u32   mKey_00;
+  float mValue_04;
+};
+struct InsertRet {               // pair<Node*, bool> returned in memory
+  MapNodeF* mpNode_00;
+  u32       mIsNew_04;
+};
+struct KeyFloat_00be0790 {
+  int   mKey_00;
+  float mValue_04;
+};
+struct MapIter_00be0790 {
+  MapNodeF* mpNode;
+  MapIter_00be0790() : mpNode(0) {}
+  MapIter_00be0790(MapNodeF* p) : mpNode(p) {}
+  MapIter_00be0790(MapNodeF* p, float& v) : mpNode(p) { v = 0.0f; }
+  MapIter_00be0790(const MapIter_00be0790& o) : mpNode(o.mpNode) {}
+};
+struct FalseTag_00be0790 {
+  char dummy;
+  FalseTag_00be0790() : dummy(0) {}
+};
+struct FloatMap {                // eastl::map<u32, float>
+  u32       mPad_00;             // 0x00
+  MapNodeF  mAnchor_04;          // 0x04
+  MapNodeF* Beg()  { return mAnchor_04.mpLeft_04; }
+  MapNodeF* End()  { return &mAnchor_04; }
+  MapNodeF* Root() { return mAnchor_04.mpParent_08; }
+  MapIter_00be0790 DoInsertValue_00be0790(MapIter_00be0790 pos, const KeyFloat_00be0790& value, FalseTag_00be0790 tag);  // 0x00de6a60
+  float*    Find(const int& key);
+};
+
+// @ 0x00be0790
+float* FloatMap::Find(const int& key)
+{
+  MapNodeF* node = mAnchor_04.mpParent_08;
+  MapNodeF* lower = &mAnchor_04;
+  while (node) {
+    if (!(node->mKey_10 < key)) {
+      lower = node;
+      node = node->mpLeft_04;
+    } else {
+      node = node->mpRight_00;
+    }
+  }
+  if (lower == &mAnchor_04 || key < lower->mKey_10) {
+    KeyFloat_00be0790 value;
+    value.mKey_00 = key;
+    MapIter_00be0790 it = DoInsertValue_00be0790(MapIter_00be0790(lower, value.mValue_04), value, FalseTag_00be0790());
+    lower = it.mpNode;
+  }
+  return &lower->mValue_14;
+}
+}
+}
+}
+}  // namespace port_00be0790

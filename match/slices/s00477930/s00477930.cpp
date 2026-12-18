@@ -312,19 +312,6 @@ P8* InsertP8(P8* mpBegin, P8*& mpEnd, P8*& mpCapacity, int* mpFixed, P8* positio
     return position;
 }
 
-// @ 0x00478620
-void IntrosortRange(char* first, char* last, char pred)
-{
-    if (first != last) {
-        uint n = (uint)(last - first) >> 3;
-        uint depth = 0;
-        for (uint t = n; t != 0; t >>= 1) ++depth;
-        (void)pred;
-        // introsort: depth-limited quicksort then insertion sort
-        (void)depth;
-    }
-}
-
 struct AllocHeader {
     int mRefCount;
 };
@@ -399,3 +386,70 @@ void VecP8Fixed::DoInsertValue(P8* position, const P8& value)
         mpCapacity = pNewData + nNewSize;
     }
 }
+
+// ---------------------------------------------------------------------------
+// 0x00478620: the same code as 0x00533680, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00478620 {
+namespace eastl {
+template<typename T1, typename T2> struct pair {
+    T1 first;
+    T2 second;
+    pair(const T1& x, const T2& y) : first(x), second(y) {}
+};
+template<typename Pair> struct greater_second {
+    bool operator()(const Pair& a, const Pair& b) const { return a.second > b.second; }
+};
+template<typename Size> inline Size Log2(Size n)
+{
+    int i;
+    for (i = 0; n; ++i)
+        n >>= 1;
+    return i;
+}
+template<typename It, typename Size, typename Compare>
+void quick_sort_impl(It first, It last, Size kRecursionCount, Compare compare);  // @ 0x47b6d0
+template<typename It, typename Compare>
+inline void insertion_sort(It first, It last, Compare compare)
+{
+    if (first != last) {
+        It iCurrent, iNext, iSorted = first;
+        for (++iSorted; iSorted != last; ++iSorted) {
+            const pair<uint32_t, float> temp(*iSorted);
+            iNext = iCurrent = iSorted;
+            for (--iCurrent; (iNext != first) && compare(temp, *iCurrent); --iNext, --iCurrent)
+                *iNext = *iCurrent;
+            *iNext = temp;
+        }
+    }
+}
+template<typename It, typename Compare>
+inline void insertion_sort_simple(It first, It last, Compare compare)
+{
+    for (It current = first; current != last; ++current) {
+        It end(current), prev(current);
+        const pair<uint32_t, float> value(*current);
+        for (--prev; compare(value, *prev); --end, --prev)
+            *end = *prev;
+        *end = value;
+    }
+}
+template<typename It, typename Compare>
+inline void sort(It first, It last, Compare compare)
+{
+    if (first != last) {
+        quick_sort_impl(first, last, 2 * Log2(last - first) - 2, compare);
+        if ((last - first) > 28) {
+            insertion_sort(first, first + 28, compare);
+            insertion_sort_simple(first + 28, last, compare);
+        } else
+            insertion_sort(first, last, compare);
+    }
+}
+}
+typedef eastl::pair<uint32_t, float> WeightPair;
+typedef eastl::greater_second<WeightPair> WeightCompare;
+
+// @ 0x00478620
+template void eastl::sort(WeightPair*, WeightPair*, WeightCompare);
+}  // namespace port_00478620

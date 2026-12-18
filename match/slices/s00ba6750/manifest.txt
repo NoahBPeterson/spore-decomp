@@ -7,3 +7,4 @@ slices/s00ba6750/s00ba6750.cpp  ?FUN_00ba6b40@@YAHPAHHPAXM@Z  00ba6b40  /O2 /MD 
 slices/s00ba6750/s00ba6750.cpp  ?FUN_00ba71b0@@YGPAXPAXPAH@Z  00ba71b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 slices/s00ba6750/s00ba6750.cpp  ?FUN_00ba7660@@YAXPAPAUIRefObj@@0@Z  00ba7660  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 slices/s00ba6750/s00ba6750.cpp  ?FUN_00ba6750@@YAXPAURef_ba6750@@HHU1@UScoreLess_ba6750@@@Z  00ba6750  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+slices/s00ba6750/s00ba6750.cpp  ?FUN_00ba7320@port_00ba7320@@YAHPAH@Z  00ba7320  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

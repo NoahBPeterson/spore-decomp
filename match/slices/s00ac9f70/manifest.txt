@@ -2,3 +2,4 @@ slices/s00ac9f70/s00ac9f70.cpp  ?FUN_00aca820@@YGXPAH0@Z  00aca820  /O2 /MD /Gy 
 slices/s00ac9f70/s00ac9f70.cpp  ?FUN_00acab70@@YAHPAH0H@Z  00acab70  /O2 /MD /Gy /EHsc /TP /arch:SSE
 slices/s00ac9f70/s00ac9f70.cpp  ?FUN_00acb190@@YIXPAX@Z  00acb190  /O2 /MD /Gy /EHsc /TP /arch:SSE
 slices/s00ac9f70/s00ac9f70_lift.cpp  _FUN_00ac9f70  00ac9f70  /O2 /MD /Gy /EHsc /TP
+slices/s00ac9f70/s00ac9f70.cpp  ?Read_00aca620@SP@port_00aca620@@YA_NPAVISerializerStream_s00c7_7380@12@PAVcHashtableHeader@2@@Z  00aca620  /O2 /Ob2 /MD /Gy /TP /arch:SSE /GS-

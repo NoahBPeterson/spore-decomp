@@ -218,56 +218,6 @@ void Tc::m_0079f8d0(int firstArg, int lastArg) {
 }
 
 // ---------------------------------------------------------------------------
-// @ 0x0079fa70  grow-and-insert: append `n` default 0x14-byte elements at `pos`.
-// ---------------------------------------------------------------------------
-// @ 0x0079fa70
-void Tc::m_0079fa70(int pos, int n, int value) {
-  VecBase* v = (VecBase*)this;
-  char* p = (char*)pos;
-  if ((uint)count14(v->mpEnd, v->mpCapacity) < (uint)n) {
-    int size = count14(v->mpBegin, v->mpEnd);
-    uint cap = (uint)size * 2;
-    if (size == 0) cap = 1;
-    uint grow = (uint)size + (uint)n;
-    uint newCap = grow > cap ? grow : cap;
-    if (newCap == 0) newCap = (grow != 0) ? grow : 1;
-    if (newCap == 0) newCap = 1;
-    char* nb = 0;
-    if (newCap != 0)
-      nb = (char*)operator_new(newCap * 0x14, "Graphics", 0, 0, g_allocatorFile, 0xd1);
-    char* begin = (char*)v->mpBegin;
-    int   pre   = count14(begin, p);
-    FUN_0799dc0((int)begin, (int)p, (int)nb);
-    char* dst = nb + pre * 0x14;
-    FUN_0079a8f0(n, value, (int)p);                      // fill n value-ish elements
-    FUN_0799dc0((int)p, (int)v->mpEnd, (int)(dst + n * 0x14));
-    if (spNeedsDelete(begin)) operator_delete(begin);
-    v->mpBegin = nb;
-    v->mpEnd = dst + n * 0x14 + count14(p, v->mpEnd) * 0x14;
-    v->mpCapacity = nb + newCap * 0x14;
-  } else if (n != 0) {
-    Elem14 tmp;
-    ((Tc*)&tmp)->m_0079a6c0(value);
-    char* end = (char*)v->mpEnd;
-    uint tail = (uint)count14(p, end);
-    uint num = (uint)n;
-    if (num < tail) {
-      char* hole = end - num * 0x14;
-      FUN_0079a800((int)&value, (int)hole, (int)end, (int)end, (int)p);
-      v->mpEnd = (char*)v->mpEnd + num * 0x14;
-      FUN_0079ab40((int)p, (int)hole, (int)end);
-      FUN_0079b190((int)p, (int)(p + num * 0x14), (int)&tmp);
-    } else {
-      FUN_0079a8f0((int)end, (int)(num - tail), (int)&tmp);
-      v->mpEnd = (char*)v->mpEnd + (num - tail) * 0x14;
-      FUN_0079a800((int)&p, (int)p, (int)end, (int)v->mpEnd, (int)p);
-      v->mpEnd = (char*)v->mpEnd + tail * 0x14;
-      FUN_0079b190((int)p, (int)end, (int)&tmp);
-    }
-  }
-}
-
-// ---------------------------------------------------------------------------
 // helper: destroy [first,last) and shrink the vector to end at `first`.
 // ---------------------------------------------------------------------------
 void Tc::m_0079fa20(int first, int last) {
@@ -412,55 +362,6 @@ void Tc::m_007a0010(int n) {
 }
 
 // ---------------------------------------------------------------------------
-// @ 0x007a0110  grow-and-insert `n` copies of a 0x14-byte element at `pos`.
-// ---------------------------------------------------------------------------
-// @ 0x007a0110
-void Tc::m_007a0110(void* pos, int n, void* value) {
-  VecBase* v = (VecBase*)this;
-  char* p = (char*)pos;
-  if ((uint)count14(v->mpEnd, v->mpCapacity) < (uint)n) {
-    int size = count14(v->mpBegin, v->mpEnd);
-    uint cap = (uint)size * 2;
-    if (size == 0) cap = 1;
-    uint grow = (uint)size + (uint)n;
-    uint newCap = grow < cap ? cap : grow;
-    char* nb = 0;
-    if (newCap != 0)
-      nb = (char*)operator_new(newCap * 0x14, "Graphics", 0, 0, g_allocatorFile, 0xd1);
-    char* begin = (char*)v->mpBegin;
-    uint preBytes = (uint)(p - begin);
-    char* dst = (char*)FUN_011e0744(nb, begin, preBytes);                // move prefix
-    dst = dst + (preBytes / 0x14) * 0x14;
-    FUN_0079b2a0((int)dst, (int)n, (int)value, (int)p);
-    uint tailBytes = (uint)((char*)v->mpEnd - p);
-    char* moved = (char*)FUN_011e0744(dst + n * 0x14, p, tailBytes);      // move suffix
-    if (spNeedsDelete(begin)) operator_delete(begin);
-    v->mpBegin = nb;
-    v->mpEnd = moved + (tailBytes / 0x14) * 0x14;
-    v->mpCapacity = nb + newCap * 0x14;
-  } else if (n != 0) {
-    Elem14 tmp;
-    ((Tc*)&tmp)->m_0079b150((int)value);
-    char* end = (char*)v->mpEnd;
-    uint tail = (uint)count14(p, end);
-    uint num = (uint)n;
-    if (num < tail) {
-      char* hole = end - num * 0x14;
-      FUN_0079b1c0((int)&value, (int)hole, (int)end, (int)end, (int)p);
-      v->mpEnd = (char*)v->mpEnd + num * 0x14;
-      FUN_0079b470((int)p, (int)hole, (int)end);
-      FUN_0079fcc0((int)p, (int)(p + num * 0x14), (int)&tmp);
-    } else {
-      FUN_0079b2a0((int)end, (int)(num - tail), (int)&tmp, (int)p);
-      v->mpEnd = (char*)v->mpEnd + (num - tail) * 0x14;
-      FUN_0079b1c0((int)&p, (int)p, (int)end, (int)v->mpEnd, (int)p);
-      v->mpEnd = (char*)v->mpEnd + tail * 0x14;
-      FUN_0079fcc0((int)p, (int)end, (int)&tmp);
-    }
-  }
-}
-
-// ---------------------------------------------------------------------------
 // @ 0x007a0360  SP::`anonymous namespace'::CompileSplitModels(modelVec, transforms)
 // ---------------------------------------------------------------------------
 // @ 0x007a0360
@@ -567,3 +468,179 @@ void Tc::m_007a0600(void* pos, void* value) {
   v->mpBegin = nb;
   v->mpCapacity = nb + cap * 0x14;
 }
+
+// ---------------------------------------------------------------------------
+// 0x0079fa70: the same code as 0x00759540, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_0079fa70 {
+struct Elem14Vec {
+    Elem14* mBegin; Elem14* mEnd; Elem14* mCap; int x, y;
+    void InsertN(void* pos, unsigned n, void* val);
+};
+extern "C" void* __cdecl FUN_00f473a0(unsigned size, const char* name, int, int, const char* file, int line);
+extern "C" void  __cdecl FUN_00f47380(void* p);
+extern "C" void* __cdecl memcpy(void* dst, const void* src, unsigned n);
+extern const char g_Tag[];      // 0x013eb8a4
+extern const char g_File[];     // 0x013ebb38 (EASTL/allocator.h)
+struct InsertBuffer14 {                        // an eastl vector of trivial elements
+    int *mpBegin, *mpEnd, *mpCapacity;
+    int mAllocator[2];
+    InsertBuffer14(const InsertBuffer14& o);            // 0x0079a6c0
+    ~InsertBuffer14() { if (mpBegin && mpBegin[-1] != 0) FUN_00f47380(mpBegin); }
+};
+struct InsertVec14 { InsertBuffer14 *mpBegin, *mpEnd, *mpCapacity; };
+// eastl::uninitialized_copy returns its generic_iterator (a class with a constructor) through a hidden pointer, and both
+// helpers take the "is not trivial" tag by value.
+struct InsertIter14 { InsertBuffer14* mpCurrent; InsertIter14() : mpCurrent(0) {} };
+struct InsertTag14 {};
+InsertIter14 InsertUninitCopy(const InsertBuffer14* first, const InsertBuffer14* last, InsertBuffer14* dest, InsertTag14);   // 0x0079a800
+void InsertUninitFillN(InsertBuffer14* dest, unsigned n, const InsertBuffer14* value, InsertTag14);   // 0x0079a8f0
+void InsertCopyBackward(InsertBuffer14* first, InsertBuffer14* last, InsertBuffer14* destEnd);   // 0x0079ab40
+void InsertFill(InsertBuffer14* first, InsertBuffer14* last, const InsertBuffer14* value);   // 0x0079b190
+static __forceinline InsertBuffer14* InsertUninitMove(InsertBuffer14* first, InsertBuffer14* last, InsertBuffer14* dest)
+{
+    return (InsertBuffer14*)memcpy(dest, first, (unsigned)((const char*)last - (const char*)first)) + (last - first);
+}
+static __forceinline InsertBuffer14* UninitCopyTail(InsertBuffer14* first, InsertBuffer14* last, InsertBuffer14* dest)
+{
+    InsertTag14 tag;
+    const InsertIter14 i(InsertUninitCopy(first, last, dest, tag));
+    return i.mpCurrent;
+}
+static __forceinline void UninitFillTail(InsertBuffer14* dest, unsigned n, const InsertBuffer14* value)
+{
+    InsertTag14 tag;
+    InsertUninitFillN(dest, n, value, tag);
+}
+static __forceinline InsertBuffer14* UninitMoveTail(InsertBuffer14* first, InsertBuffer14* last, InsertBuffer14* dest) { return InsertUninitMove(first, last, dest); }
+static __forceinline void InsertValues14(InsertVec14* v, InsertBuffer14* position, unsigned n, const InsertBuffer14& value)
+{
+    if (n <= (unsigned)(v->mpCapacity - v->mpEnd)) {
+        if (n > 0) {
+            const InsertBuffer14 temp = value;
+            const unsigned nExtra = (unsigned)(v->mpEnd - position);
+            InsertBuffer14* const pEnd = v->mpEnd;
+            if (n < nExtra) {
+                UninitCopyTail(pEnd - n, pEnd, pEnd);
+                v->mpEnd += n;
+                InsertCopyBackward(position, pEnd - n, pEnd);
+                InsertFill(position, position + n, &temp);
+            } else {
+                UninitFillTail(pEnd, n - nExtra, &temp);
+                v->mpEnd += n - nExtra;
+                UninitCopyTail(position, pEnd, v->mpEnd);
+                v->mpEnd += nExtra;
+                InsertFill(position, pEnd, &temp);
+            }
+        }
+    } else {
+        const unsigned nPrevSize = (unsigned)(v->mpEnd - v->mpBegin);
+        const unsigned nGrowSize = nPrevSize > 0 ? nPrevSize * 2 : 1;
+        const unsigned nNewSize = nGrowSize > nPrevSize + n ? nGrowSize : nPrevSize + n;
+        InsertBuffer14* const pNewData = nNewSize ? (InsertBuffer14*)FUN_00f473a0(nNewSize * sizeof(InsertBuffer14), g_Tag, 0, 0, g_File, 0xd1) : 0;
+        InsertBuffer14* pNewEnd = UninitMoveTail(v->mpBegin, position, pNewData);
+        UninitFillTail(pNewEnd, n, &value);
+        pNewEnd += n;
+        pNewEnd = UninitMoveTail(position, v->mpEnd, pNewEnd);
+        if (v->mpBegin && ((const int*)v->mpBegin)[-1] != 0)
+            FUN_00f47380(v->mpBegin);
+        v->mpBegin = pNewData;
+        v->mpEnd = pNewEnd;
+        v->mpCapacity = pNewData + nNewSize;
+    }
+}
+
+// @ 0x0079fa70
+void Elem14Vec::InsertN(void* posv, unsigned n, void* valv)
+{
+    InsertValues14((InsertVec14*)this, (InsertBuffer14*)posv, n, *(const InsertBuffer14*)valv);
+}
+}  // namespace port_0079fa70
+
+// ---------------------------------------------------------------------------
+// 0x007a0110: the same code as 0x00759540, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_007a0110 {
+struct Elem14Vec {
+    Elem14* mBegin; Elem14* mEnd; Elem14* mCap; int x, y;
+    void InsertN(void* pos, unsigned n, void* val);
+};
+extern "C" void* __cdecl FUN_00f473a0(unsigned size, const char* name, int, int, const char* file, int line);
+extern "C" void  __cdecl FUN_00f47380(void* p);
+extern "C" void* __cdecl memcpy(void* dst, const void* src, unsigned n);
+extern const char g_Tag[];      // 0x013eb8a4
+extern const char g_File[];     // 0x013ebb38 (EASTL/allocator.h)
+struct InsertBuffer14 {                        // an eastl vector of trivial elements
+    int *mpBegin, *mpEnd, *mpCapacity;
+    int mAllocator[2];
+    InsertBuffer14(const InsertBuffer14& o);            // 0x0079b150
+    ~InsertBuffer14() { if (mpBegin && mpBegin[-1] != 0) FUN_00f47380(mpBegin); }
+};
+struct InsertVec14 { InsertBuffer14 *mpBegin, *mpEnd, *mpCapacity; };
+// eastl::uninitialized_copy returns its generic_iterator (a class with a constructor) through a hidden pointer, and both
+// helpers take the "is not trivial" tag by value.
+struct InsertIter14 { InsertBuffer14* mpCurrent; InsertIter14() : mpCurrent(0) {} };
+struct InsertTag14 {};
+InsertIter14 InsertUninitCopy(const InsertBuffer14* first, const InsertBuffer14* last, InsertBuffer14* dest, InsertTag14);   // 0x0079b1c0
+void InsertUninitFillN(InsertBuffer14* dest, unsigned n, const InsertBuffer14* value, InsertTag14);   // 0x0079b2a0
+void InsertCopyBackward(InsertBuffer14* first, InsertBuffer14* last, InsertBuffer14* destEnd);   // 0x0079b470
+void InsertFill(InsertBuffer14* first, InsertBuffer14* last, const InsertBuffer14* value);   // 0x0079fcc0
+static __forceinline InsertBuffer14* InsertUninitMove(InsertBuffer14* first, InsertBuffer14* last, InsertBuffer14* dest)
+{
+    return (InsertBuffer14*)memcpy(dest, first, (unsigned)((const char*)last - (const char*)first)) + (last - first);
+}
+static __forceinline InsertBuffer14* UninitCopyTail(InsertBuffer14* first, InsertBuffer14* last, InsertBuffer14* dest)
+{
+    InsertTag14 tag;
+    const InsertIter14 i(InsertUninitCopy(first, last, dest, tag));
+    return i.mpCurrent;
+}
+static __forceinline void UninitFillTail(InsertBuffer14* dest, unsigned n, const InsertBuffer14* value)
+{
+    InsertTag14 tag;
+    InsertUninitFillN(dest, n, value, tag);
+}
+static __forceinline InsertBuffer14* UninitMoveTail(InsertBuffer14* first, InsertBuffer14* last, InsertBuffer14* dest) { return InsertUninitMove(first, last, dest); }
+static __forceinline void InsertValues14(InsertVec14* v, InsertBuffer14* position, unsigned n, const InsertBuffer14& value)
+{
+    if (n <= (unsigned)(v->mpCapacity - v->mpEnd)) {
+        if (n > 0) {
+            const InsertBuffer14 temp = value;
+            const unsigned nExtra = (unsigned)(v->mpEnd - position);
+            InsertBuffer14* const pEnd = v->mpEnd;
+            if (n < nExtra) {
+                UninitCopyTail(pEnd - n, pEnd, pEnd);
+                v->mpEnd += n;
+                InsertCopyBackward(position, pEnd - n, pEnd);
+                InsertFill(position, position + n, &temp);
+            } else {
+                UninitFillTail(pEnd, n - nExtra, &temp);
+                v->mpEnd += n - nExtra;
+                UninitCopyTail(position, pEnd, v->mpEnd);
+                v->mpEnd += nExtra;
+                InsertFill(position, pEnd, &temp);
+            }
+        }
+    } else {
+        const unsigned nPrevSize = (unsigned)(v->mpEnd - v->mpBegin);
+        const unsigned nGrowSize = nPrevSize > 0 ? nPrevSize * 2 : 1;
+        const unsigned nNewSize = nGrowSize > nPrevSize + n ? nGrowSize : nPrevSize + n;
+        InsertBuffer14* const pNewData = nNewSize ? (InsertBuffer14*)FUN_00f473a0(nNewSize * sizeof(InsertBuffer14), g_Tag, 0, 0, g_File, 0xd1) : 0;
+        InsertBuffer14* pNewEnd = UninitMoveTail(v->mpBegin, position, pNewData);
+        UninitFillTail(pNewEnd, n, &value);
+        pNewEnd += n;
+        pNewEnd = UninitMoveTail(position, v->mpEnd, pNewEnd);
+        if (v->mpBegin && ((const int*)v->mpBegin)[-1] != 0)
+            FUN_00f47380(v->mpBegin);
+        v->mpBegin = pNewData;
+        v->mpEnd = pNewEnd;
+        v->mpCapacity = pNewData + nNewSize;
+    }
+}
+
+// @ 0x007a0110
+void Elem14Vec::InsertN(void* posv, unsigned n, void* valv)
+{
+    InsertValues14((InsertVec14*)this, (InsertBuffer14*)posv, n, *(const InsertBuffer14*)valv);
+}
+}  // namespace port_007a0110

@@ -127,8 +127,6 @@ void CE::StartVehicleAttractorEffects(void* param_2)
 // ---------------------------------------------------------------------------
 // Functions assigned to this slice that are only categorised (see partial.txt):
 //
-// @ 0x00d0d0e0  FUN_00d0d0e0 - eastl RBTree multi-insert_impl (RBTreeIncrement
-//               0x921580 + FUN_00d0ca00/FUN_00d0cb30); partial, no source.
 // @ 0x00d0d200  Simulator::cCommunityEditor::cCommunityEditor - 842-byte ctor;
 //               base-class vtable stores are inlined then overwritten by the
 //               real cCommunityEditor vtables, plus 4 eastl container inits;
@@ -145,3 +143,55 @@ void CE::StartVehicleAttractorEffects(void* param_2)
 //               community noun list with an early-out byte flag; partial, no
 //               source.
 // ---------------------------------------------------------------------------
+
+// ---------------------------------------------------------------------------
+// eastl::map with a two-word signed key: insert with a position hint.
+// ---------------------------------------------------------------------------
+struct PairNodeBase { PairNodeBase *mpNodeRight, *mpNodeLeft, *mpNodeParent; char mColor; };
+PairNodeBase* __cdecl RBTreeIncrement(const PairNodeBase* node);      // 0x00921580
+struct PairKey { int first, second; };
+struct PairNode : PairNodeBase { PairKey mKey; };                     // key at +0x10
+struct PairTag { char pad; };
+struct PairIter {
+    PairNode* mpNode;
+    PairIter() {}
+    PairIter(PairNode* p) : mpNode(p) {}
+    PairIter(const PairIter& x) : mpNode(x.mpNode) {}
+};
+struct PairInsertResult {
+    PairIter first; bool second;
+    PairInsertResult() {}
+    PairInsertResult(const PairInsertResult& o) : first(o.first), second(o.second) {}
+};
+static __forceinline bool PairLess(const PairKey& a, const PairKey& b)
+{
+    return (a.first < b.first) || (!(b.first < a.first) && (a.second < b.second));
+}
+struct PairTree {
+    unsigned mCompare; PairNodeBase mAnchor; unsigned mnSize;         // +0x00, +0x04, +0x14
+    PairIter DoInsertNode(PairNode* parent, const PairKey& value, bool forceToLeft);   // 0x00d0ca00
+    PairInsertResult DoInsertUnique(const PairKey& value, PairTag);                    // 0x00d0cb30
+    PairIter DoInsertValue(PairIter position, const PairKey& value, PairTag);
+};
+
+// @ 0x00d0d0e0
+PairIter PairTree::DoInsertValue(PairIter position, const PairKey& value, PairTag)
+{
+    PairNode* const pRight = (PairNode*)mAnchor.mpNodeRight;
+    if (position.mpNode == pRight || position.mpNode == (PairNode*)&mAnchor) {
+        if (mnSize != 0 && PairLess(pRight->mKey, value))
+            return DoInsertNode(pRight, value, false);
+        PairInsertResult r = DoInsertUnique(value, PairTag());
+        return r.first;
+    }
+    PairIter itNext((PairNode*)RBTreeIncrement(position.mpNode));
+    if (PairLess(position.mpNode->mKey, value) && PairLess(value, itNext.mpNode->mKey)) {
+        if (position.mpNode->mpNodeRight)
+            return DoInsertNode(itNext.mpNode, value, true);
+        return DoInsertNode(position.mpNode, value, false);
+    }
+    {
+        PairInsertResult r = DoInsertUnique(value, PairTag());
+        return r.first;
+    }
+}
