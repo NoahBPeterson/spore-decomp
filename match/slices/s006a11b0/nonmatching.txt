@@ -1,4 +1,3 @@
 006a1540  140  SP::cPropertyList::Write - complete; recomputed count + per-element WriteUint32/WriteVariant loop present, schedule differs
 006a1a70  124  eastl pair uninitialized-move-start helper - complete loop; EH frame and argument spill differ
 006a1b00  120  eastl fill_n helper - complete; copies via the annotated EA::Variant copy assignment at 0x00542b80 and returns the last assignment result (0xffffffff for n==0); equiv PASS 484 valid, 100% coverage (slice and src/game/SPEngine/SPPropertyList.cpp)
-006a2010  411  eastl::vector<pair<unsigned int,EA::Variant> >::DoInsertValues - complete reimplementation (235 vs 646 bytes)
