@@ -171,7 +171,7 @@ __declspec(noinline) int  StringLength(const char* s);                    // 0x0
 char* StringFindChar(const char* s, char c);         // 0x011e8c60
 void ConvertDtoA(double value, double* mantissa, int* exp10);          // 0x011e8c90
 int  ConvertfToA(char* out, double value, unsigned int decimals);      // 0x011e8f10
-char* ConvertfToALow(char* out, double value, unsigned int decimals, char e);  // 0x011e9090
+void ConvertfToALow(char* out, double value, unsigned int decimals);  // 0x011e9090
 char* ConvertfToAHigh(char* out, double value, unsigned int decimals, char e); // 0x011e9100
 void ConvertIToA(int value, char* out, int base);    // 0x011ed0f0
 char* ConvertGtoA(char* out, double value, int width, char upper);     // 0x011e91a0
@@ -656,23 +656,23 @@ int ConvertfToA(char* out, double value, unsigned int decimals)
 }
 
 // @ 0x011e9090
-char* ConvertfToALow(char* out, double value, unsigned int decimals)
+void ConvertfToALow(char* out, double value, unsigned int decimals)
 {
-    int ex;
+    int exp10;
     double mantissa;
-    ConvertDtoA(value, &mantissa, &ex);
+    ConvertDtoA(value, &mantissa, &exp10);
     char* p = (char*)(size_t)ConvertfToA(out, mantissa, decimals);
     *p = 'e';
     ++p;
-    if (ex == 999)
+    if (exp10 == 999)
     {
-        p[0] = '?';
-        p[1] = '?';
-        p[2] = 0;
-        return p;
+        *p = '?';
+        ++p;
+        *p = '?';
+        p[1] = 0;
+        return;
     }
-    ConvertIToA(ex, p, 10);
-    return p;
+    ConvertIToA(exp10, p, 10);
 }
 
 // @ 0x011e9100
