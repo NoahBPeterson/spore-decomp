@@ -285,7 +285,7 @@ struct hkMemorySlots
     virtual void slot2();
     virtual void slot3();
     virtual void slot4();
-    virtual void slot5(void* p, unsigned short size, int memClass);                     // +0x14
+    virtual void slot5(void* p, int size, int memClass);                                // +0x14
 };
 struct ContinuousSim {
     void* mVtable;              // +0x00
@@ -2080,9 +2080,9 @@ void* ContinuousSim::scalarDelete(unsigned int flags)
     mVtable = (void*)g_ContinuousSimVtable;
     if (mResourceMgr)
         ((hkVirtualSlots*)mResourceMgr)->slot0(1);
-    if (mCapacityAndFlags >= 0) {
+    if ((mCapacityAndFlags & 0x80000000) == 0) {
         hkThreadMemory_s010f_1350* tm = (hkThreadMemory_s010f_1350*)TlsGetValue(g_hkThreadMemoryTls_s010f_1350);
-        ((hkThreadMemory*)tm)->deallocateChunk(mArrayData, (mCapacityAndFlags & 0x3fffffff) << 6, 0x14);
+        ((hkThreadMemory*)tm)->deallocateChunk(mArrayData, (mCapacityAndFlags & 0x3fffffff) * 0x40, 0x14);
     }
     mVtable = &vtable_Simulator_cCreatureAbility;
     if (flags & 1) {
