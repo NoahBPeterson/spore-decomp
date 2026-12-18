@@ -436,8 +436,8 @@ void CCommunity58::m00f0e150(void* param)
 {
     char* s = (char*)this;
     ((CCommunityBase*)s)->func58h(param);
-    if (*(void**)(s + 0xe4) != 0 &&
-        ((PF_Char0)VTOF(*(void**)(s + 0xe4))[0x10 / 4])(*(void**)(s + 0xe4))) {
+    XformTarget* target = *(XformTarget**)(s + 0xe4);
+    if (target != 0 && target->IsReady()) {
         XformMsg msg;
         msg.flags = 0;
         msg.seq = 0;
@@ -448,16 +448,15 @@ void CCommunity58::m00f0e150(void* param)
         msg.mat.Assign(&g_16c7fc0);
 
         msg.flags |= 4;
-        msg.seq += 2;
-        msg.x = *(float*)(s + 4);
-        msg.y = *(float*)(s + 8);
-        msg.z = *(float*)(s + 0xc);
+        msg.seq++;
         msg.w = *(float*)(s + 0x64);
+        *(XformPos*)&msg.x = *(XformPos*)(s + 4);
+        msg.seq++;
         Matrix33 m;
         msg.mat = Matrix3FromQuaternion(m, *(Quat*)(s + 0x10));
         msg.flags |= 2;
         msg.seq++;
-        ((PF_Void1p)VTOF(*(void**)(s + 0xe4))[0x14 / 4])(*(void**)(s + 0xe4), &msg);
+        (*(XformTarget**)(s + 0xe4))->SetTransform(&msg);
     }
 }
 

@@ -3,3 +3,4 @@ slices/s00f0db40/s00f0db40.cpp  m00f0e250  00f0e250  /O2 /MD /Gy /TP /arch:SSE /
 slices/s00f0db40/s00f0db40.cpp  m00f0e6c0  00f0e6c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
 slices/s00f0db40/s00f0db40.cpp  ?m00f0df20@CPlaceableScale@@QAEXM@Z  00f0df20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
 slices/s00f0db40/s00f0db40.cpp  ?m00f0e040@CCommunity54@@QAEXPAX@Z  00f0e040  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
+slices/s00f0db40/s00f0db40.cpp  ?m00f0e150@CCommunity58@@QAEXPAX@Z  00f0e150  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
