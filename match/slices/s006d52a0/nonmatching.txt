@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-006d5f10 645  bake evaluator (uv2x16/colour4f/pos3f, core FUN_006c4200, dot tail); /O2 frame + scheduling differ; equiv WEAK (100% cov, 0/138 mismatches; <200 valid inputs). Tail fixed to read res[1] for o0 (was res[0]).
