@@ -2890,21 +2890,21 @@ void hkConstraintSolverSetup::buildAccumulatorBatch(const hkStepInfo_s010a_3ed0&
 // @ 0x010a4bb0
 void hkConstraintSolverSetup::buildJacobianElementBatch(hkConstraintQueryIn_s010a_3ed0& in, hkConstraintInternal_s010a_3ed0** internals, int n, hkVelocityAccumulator* base, hkJacobianSchema* schemas, hkJacobianElement* elements, hkJacobianSchema* last)
 {
-	in.m_jacobianBuffer = elements;
-	hkConstraintInternal_s010a_3ed0** end = internals + n;
 	in.m_bodyBuffer = base;
+	in.m_jacobianBuffer = elements;
 	hkConstraintQueryOut_s010a_3ed0 out;
 	out.m_jacobians = elements;
 	out.m_schemas = schemas;
+	hkConstraintInternal_s010a_3ed0** const end = internals + n;
 	for (; internals < end; ++internals)
 	{
 		hkConstraintInternal_s010a_3ed0* ci = *internals;
 		hkMotion_s010a_3ed0* motionA = ci->m_entities[0]->m_motion;
 		hkMotion_s010a_3ed0* motionB = ci->m_entities[1]->m_motion;
 		in.m_accumulatorA = (hkVelocityAccumulator*)((char*)base + motionA->m_accumulatorOffset);
+		in.m_accumulatorB = (hkVelocityAccumulator*)((char*)base + motionB->m_accumulatorOffset);
 		in.m_motionStateA = (char*)motionA + 0x10;
 		in.m_motionStateB = (char*)motionB + 0x10;
-		in.m_accumulatorB = (hkVelocityAccumulator*)((char*)base + motionB->m_accumulatorOffset);
 		in.m_constraintInstance = ci->m_constraint;
 		in.m_constraintFlags = ci->m_atomFlags;
 		ci->m_data->buildJacobian(in, out);
