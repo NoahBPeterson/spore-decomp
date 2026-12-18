@@ -5116,17 +5116,23 @@ bool PollenRequestHelper(void* self, void* arg)
 }
 }}  // namespace SP::Pollen
 
+// the comparison object is one word, handed on by value
+unsigned int* __cdecl Median_0061bbc0(unsigned int* first, unsigned int* middle, unsigned int* last, int compare);             // 0x006168a0
+unsigned int* __cdecl Partition_0061bbc0(unsigned int* first, unsigned int* last, unsigned int pivot, int compare);            // 0x006189e0
+void __cdecl PartialSort_0061bbc0(unsigned int* first, unsigned int* middle, unsigned int* last, int compare);       // 0x00619530
 // @ 0x0061bbc0
 namespace SP { namespace Pollen {
 void quick_sort_impl(unsigned int* first, unsigned int* last, int kRecursionCount, TimeGreater_s0061_b3b0 compare)
 {
-  while (((last - first) > 28) && (kRecursionCount > 0)) {
-    unsigned int* const position = get_partition(
-        first, last, median(*first, *(first + (last - first) / 2), *(last - 1), compare), compare);
-    quick_sort_impl(position, last, --kRecursionCount, compare);
-    last = position;
-  }
-  if (kRecursionCount == 0) partial_sort(first, last, last, compare);
+    while (((int)(((char*)last - (char*)first) & 0xfffffffc) > 0x70) && (kRecursionCount > 0)) {
+        const int c = *(const volatile int*)&compare;
+        unsigned int* const cut = Partition_0061bbc0(first, last, *Median_0061bbc0(first, first + (((int)((char*)last - (char*)first) >> 2) / 2), last - 1, c), c);
+        --kRecursionCount;
+        quick_sort_impl(cut, last, kRecursionCount, compare);
+        last = cut;
+    }
+    if (kRecursionCount == 0)
+        PartialSort_0061bbc0(first, last, last, *(const int*)&compare);
 }
 }}  // namespace SP::Pollen
 
