@@ -215,23 +215,6 @@ void TexMgr::Dtor()
     *(void* volatile*)((char*)this + 4) = &g_vtblImgTmp;
 }
 
-// @ 0x00833af0 (partial: hashtable find/insert wrapper)
-void* FUN_00833af0(void* self, void* key)
-{
-    int local_1c[3];
-    ((void (__cdecl*)(int*, void*))FUN_00833840)(local_1c, key);
-    if (local_1c[0] != *(int*)(*(int*)((char*)self + 4) + *(int*)((char*)self + 8) * 4))
-        return (char*)local_1c[0] + 0xc;
-    int local_10 = *(int*)key;
-    int local_c  = *(int*)((char*)key + 4);
-    int local_8  = *(int*)((char*)key + 8);
-    int* local_4 = 0;
-    ((void (__cdecl*)(int*, int*, int*))FUN_008338c0)(local_1c, &local_10, (int*)((uint32_t)key & 0xffffff00));
-    if (local_4)
-        ((VFv)VT(local_4)[4 / 4])(local_4);
-    return (char*)local_1c[0] + 0xc;
-}
-
 // @ 0x00833ba0 (partial)
 __declspec(noinline) bool FUN_00833ba0(void* param_1, int param_2, void* param_3, float param_4, float param_5)
 {
@@ -655,3 +638,62 @@ bool TextZoomMsg::HandleMessage(int msgId, void* msg)
     }
     return true;
 }
+
+// ---------------------------------------------------------------------------
+// 0x00833af0: the same code as 0x00d380c0, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00833af0 {
+typedef unsigned char  u8;
+typedef unsigned int   u32;
+struct BoolTag {                           // EASTL bool tag passed by value to the insert
+    bool b;
+};
+struct HashTable {                         // eastl hash_map sub-object
+    u32   mField00;                        // +0x00
+    u32*  mpBuckets;                       // +0x04
+    u32   mBucketCount;                    // +0x08
+    u32   mSize;                           // +0x0c
+    u32   mField10;                        // +0x10
+    u32   mField14;                        // +0x14
+    u32   mField18;                        // +0x18
+    u32   mField1c;                        // +0x1c
+    void  Find(void* outIter, void* key);  // 0x00833840
+    void* FUN_833af0(u32* key);            // 0x00833af0  find-or-insert, returns &value
+    void  FUN_8338c0(void*, void*, BoolTag);// 0x008338c0
+};
+struct IRefLite {                          // ref-counted payload held by the +0x48 map
+    virtual void AddRef();                 // +0x00
+    virtual void Release();                // +0x04
+};
+struct InsIt {                             // iterator written by Find / by the insert
+    void*         node;                    // +0x00
+    void*         bucket;                  // +0x04
+    unsigned char flag;                    // +0x08
+};
+struct TripleNodeValue {                   // value handed to the triple-table insert
+    u32        k0, k1, k2;                 // +0x00..+0x08
+    IRefLite*  value;                      // +0x0c
+};
+
+// @ 0x00833af0
+void* HashTable::FUN_833af0(u32* key)
+{
+    InsIt it;
+    Find(&it, key);
+    if (it.node != (void*)mpBuckets[mBucketCount])
+        return (u8*)it.node + 0xc;
+
+    TripleNodeValue value;
+    value.k0 = key[0];
+    value.k1 = key[1];
+    value.k2 = key[2];
+    value.value = 0;
+    BoolTag tag;
+    tag.b = false;
+    FUN_8338c0(&it, &value, tag);
+    void* result = (u8*)it.node + 0xc;
+    if (value.value != 0)
+        value.value->Release();
+    return result;
+}
+}  // namespace port_00833af0
