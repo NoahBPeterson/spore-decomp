@@ -487,25 +487,26 @@ extern "C" void FUN_011411d0(int* list, int* node)
 // ===========================================================================
 //  FUN_01141200   (pop head)
 // ===========================================================================
+struct PopNode { PopNode* next; PopNode* prev; };
+struct PopList { PopNode* head; PopNode* tail; int count; };
 // @ 0x01141200
 // Returns the popped head (0 when empty): the original keeps it in eax to the ret and callers
 // (voice allocation) use it. Declared void, ours returned the list pointer as the "node" and the
 // audio core never got going: the hybrid booted to a black window (2026-10-12).
 extern "C" int* FUN_01141200(int* list)
 {
-    int* head = (int*)list[0];
-    if (head) {
-        int* next = (int*)*head;
-        list[0] = (int)next;
-        if (!next) {
-            list[1] = 0;
-            list[2]--;
-            return head;
-        }
-        next[1] = 0;
-        list[2]--;
+    PopList* l = (PopList*)list;
+    PopNode* node = l->head;
+    if (node) {
+        PopNode* next = node->next;
+        l->head = next;
+        if (next == 0)
+            l->tail = 0;
+        else
+            next->prev = 0;
+        l->count--;
     }
-    return head;
+    return (int*)node;
 }
 
 // ===========================================================================

@@ -493,17 +493,33 @@ void MoppAssembler::addJump(int target)
 // Quantizes a float box (min/max per axis at +0xc.. +0x20, stride 8) into integer cell ranges:
 // lo = floor((min - origin[i]) * scale), hi = floor((max - origin[i]) * scale) + 1.
 namespace hkMath { float hkFloor(float x); int hkFloatToInt(float x); }   // 0x0120AC90, 0x0120AD30
+struct MoppFloatBox
+{
+	char m_pad[0xc];
+	struct Extent { float m_lo, m_hi; } m_axis[3];
+};
+struct MoppIntBox
+{
+	char m_pad[0xc];
+	struct Extent { int m_lo, m_hi; } m_axis[3];
+};
 void MoppChunk::setFromFloatBox(const void* box, const float* xform)
 {
+	const MoppFloatBox& from = *(const MoppFloatBox*)box;
+	MoppIntBox& to = *(MoppIntBox*)this;
+	int maxExtent = 0;
 	for (int i = 0; i < 3; ++i)
 	{
-		// the x87 scale register is reloaded from xform[3] for each product; operands are stored to float args
-		float lo = (at<float>(box, 0x0c + 8 * i) - xform[i]) * xform[3];
-		CW(0x0c + 8 * i) = hkMath::hkFloatToInt(hkMath::hkFloor(lo));
-		float hi = (at<float>(box, 0x10 + 8 * i) - xform[i]) * xform[3];
-		int hiCell = hkMath::hkFloatToInt(hkMath::hkFloor(hi));
-		CW(0x10 + 8 * i) = hiCell + 1;
-		// (the binary also tracks the largest cell extent in a local that is never used)
+		{
+			const float scale = xform[3];
+			to.m_axis[i].m_lo = hkMath::hkFloatToInt(hkMath::hkFloor((from.m_axis[i].m_lo - xform[i]) * scale));
+		}
+		{
+			const float scale = xform[3];
+			to.m_axis[i].m_hi = hkMath::hkFloatToInt(hkMath::hkFloor((from.m_axis[i].m_hi - xform[i]) * scale)) + 1;
+		}
+		int extent = to.m_axis[i].m_hi - to.m_axis[i].m_lo;
+		maxExtent = maxExtent > extent ? maxExtent : extent;
 	}
 }
 

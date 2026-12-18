@@ -4,4 +4,3 @@
 0108cbe0 0 havok-equivalent flags /vc71 /O2 /MD /Gy /TP; equiv PASS (400 valid, 100% cov)
 0108ccc0 0 havok-equivalent flags /vc71 /O2 /MD /Gy /TP; equiv PASS (400 valid, 100% cov)
 0108cdb0 0 havok-equivalent
-0108cf90 0 havok-equivalent flags /vc71 /O2 /MD /Gy /TP; equiv PASS (400 valid, 100% cov)

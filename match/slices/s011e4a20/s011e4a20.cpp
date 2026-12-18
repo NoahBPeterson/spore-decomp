@@ -57,7 +57,7 @@ struct BaseResourceDescriptor {
     // Append a block of s bytes at alignment a.
     __forceinline void Append(uint32 s, uint32 a)
     {
-        size = AlignUp(size, a);
+        *(volatile uint32*)&size = AlignUp(size, a);
         alignment = alignment > a ? alignment : a;
         size += s;
     }
@@ -363,6 +363,7 @@ void __cdecl rw_ArenaSectionAtoms_Refix(ArenaSection* section, uint32, Arena* ar
     if (section->object)
         section->object = arena->object->IdToObject(section->object);
 }
+
 
 // @ 0x011e4d70
 uint32 __cdecl rw_ArenaSectionAtoms_Fixup(ArenaSection* section, Arena* arena)

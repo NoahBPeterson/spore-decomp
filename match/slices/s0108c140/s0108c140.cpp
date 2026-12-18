@@ -752,23 +752,21 @@ void hkRigidBody::getPointVelocity(const hkVector4& p, hkVector4& out) const
 	const hkRigidMotion* motion = static_cast<const hkRigidMotion*>(m_motion);
 	const hkVector4& com = motion->m_motionState.m_centerOfMass1;
 	const hkVector4& w = motion->m_angularVelocity;
-	// X87-PRECISION: the three differences stay on the x87 stack; the cross-product results are
-	// rounded to float exactly where the binary stores them.
-	hkX87Real dx = (hkX87Real)p.x - com.x;
-	hkX87Real dy = (hkX87Real)p.y - com.y;
-	hkX87Real dz = (hkX87Real)p.z - com.z;
-	volatile float oy = (float)(dx * w.z - dz * w.x);     // [esp+8]
-	volatile float oz = (float)(dy * w.x - dx * w.y);     // [esp+0xc]
-	volatile float ox = (float)(dz * w.y - dy * w.z);
-	out.y = oy;
-	out.z = oz;
+	__declspec(align(16)) hkVector4 r;
+	r.x = p.x - com.x;
+	r.y = p.y - com.y;
+	r.z = p.z - com.z;
+	const float ny = w.z * r.x - w.x * r.z;
+	const float nz = w.x * r.y - w.y * r.x;
+	out.x = w.y * r.z - w.z * r.y;
+	out.y = ny;
+	out.z = nz;
 	out.w = 0.0f;
-	out.x = ox;
 	const hkVector4& v = motion->m_linearVelocity;
-	out.x = v.x + ox;
-	out.y = oy + v.y;
-	out.z = oz + v.z;
-	out.w = v.w;
+	out.x += v.x;
+	out.y += v.y;
+	out.z += v.z;
+	out.w += v.w;
 }
 
 struct hkContactPointMaterial;

@@ -331,13 +331,31 @@ __declspec(noinline) int CastObj::Cast(int id)
 }
 
 // ============================================================ 0x00ecde60
+struct ItemTriple { int a, b, c; ItemTriple() : a(0), b(0), c(0) {} };
+struct ItemIface {
+    virtual void v00() = 0;
+    virtual void v04() = 0;
+    virtual void v08() = 0;
+    virtual void v0c() = 0;
+    virtual void v10() = 0;
+    virtual void v14() = 0;
+    virtual void v18() = 0;
+    virtual void v1c() = 0;
+    virtual void v20() = 0;
+    virtual void v24() = 0;
+    virtual void v28() = 0;
+    virtual void v2c() = 0;
+    virtual void v30(const ItemTriple&) = 0;
+};
+struct ItemBaseA { int a[9]; };
+struct ItemBaseB { int b[8]; };
+struct ItemHandler { int c; };
+struct ItemWhole : ItemBaseA, ItemBaseB, ItemHandler { int d; };
 // @ 0x00ecde60
 void __fastcall FUN_00ecde60_fn(int param_1)
 {
     SP_cSPPaletteItemUI_Shutdown();
-    int iVar2 = 0;
-    if (param_1 - 0x24 != 0)
-        iVar2 = param_1 + 0x20;
+    int iVar2 = (int)static_cast<ItemHandler*>((ItemWhole*)(param_1 - 0x24));
     int* srv = EA_Messaging_GetServer();
     ((void(__thiscall*)(void*, int, int, int))VTB(srv, 0x2c))(srv, iVar2, 0x72304d0, 0xffffd8f1);
     int v = *(int*)(param_1 + 0x28);
@@ -361,8 +379,7 @@ void __fastcall FUN_00ecde60_fn(int param_1)
     if (p) { *(int*)(param_1 + 0x3c) = 0; ((void(__thiscall*)(void*))VTB(p, 4))(p); }
     p = *(int**)(param_1 + 0x30);
     if (p) { *(int*)(param_1 + 0x30) = 0; ((void(__thiscall*)(void*))VTB(p, 4))(p); }
-    int local[3] = {0, 0, 0};
-    ((void(__thiscall*)(void*, int*))VTB((int*)(param_1 - 0x24), 0x30))((int*)(param_1 - 0x24), local);
+    ((ItemIface*)(param_1 - 0x24))->v30(ItemTriple());
 }
 
 // ============================================================ 0x00ecdf60

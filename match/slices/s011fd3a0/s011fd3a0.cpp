@@ -236,7 +236,7 @@ public:
     u32  m_count;      // +0x0c live entries
     u8*  m_tail;       // +0x10 pointer past the used region
 
-    bool Init(u32 width, u32 capacity);
+    int Init(u32 width, u32 capacity);
     void Deinit(void);
     void* Alloc(void);
     void  Free(void* p);
@@ -244,32 +244,23 @@ public:
 
 // 011fd530 -- MemBlock::Init
 // @ 0x011fd530
-bool MemBlock::Init(u32 width, u32 capacity)
+int MemBlock::Init(u32 width, u32 capacity)
 {
     m_width = width;
     m_capacity = capacity;
     m_count = capacity;
 
-    u8* p = (u8*)VirtualAlloc(NULL, (width + 2) * g_maxSize, 0x102000, 4);
-    m_base = p;
-    if (p != NULL)
-    {
-        u32 commit = (width + 2) * capacity;
-        if (VirtualAlloc(p, commit, 0x101000, 4) != NULL)
-        {
-            memset(p, 0, commit);
-
-            m_tail = p + width * capacity;
-            u32 i = 0;
-            while (i < capacity)
-            {
-                ((u16*)m_tail)[i] = (u16)(capacity - i - 1);
-                ++i;
-            }
-            return true;
-        }
-    }
-    return false;
+    m_base = (u8*)VirtualAlloc(NULL, (width + 2) * g_maxSize, 0x102000, 4);
+    if (m_base == NULL)
+        return 0;
+    u32 commit = (width + 2) * capacity;
+    if (VirtualAlloc(m_base, commit, 0x101000, 4) == NULL)
+        return 0;
+    memset(m_base, 0, commit);
+    m_tail = (u8*)m_base + width * capacity;
+    for (u32 i = 0; i < capacity; ++i)
+        ((u16*)m_tail)[i] = (u16)(capacity - i - 1);
+    return 1;
 }
 
 // 011fd5d0 -- MemBlock::Deinit
@@ -864,8 +855,13 @@ u32* __cdecl ControllerLayout(u32* o, u32 size, u32 desc, u32 hasData)
 u32 __fastcall ControllerSize(void* self)
 {
     u32* s = (u32*)self;
-    u32 buf[8];
-    return *ControllerLayout(buf, s[5], s[3], *s != 0 ? 1 : 0);
+    u32 d[8];
+    int has;
+    if (*s != 0)
+        has = 1;
+    else
+        has = 0;
+    return *ControllerLayout(d, s[5], s[3], has);
 }
 
 // 011fdff0 -- attach a keyframe table handle to the controller

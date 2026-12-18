@@ -15,3 +15,4 @@ slices/s0111c7f0/s0111c7f0.cpp  ?copyFrom@MoppChunk@@QAEXPBX@Z  0111cdb0  /vc71 
 slices/s0111c7f0/s0111c7f0.cpp  ?computeShift@MoppChunk@@QAEXXZ  0111d340  /vc71 /O2 /MD /Gy /TP
 slices/s0111c7f0/s0111c7f0.cpp  ?addTerminal@MoppAssembler@@QAEHPBX00@Z  0111d190  /vc71 /O2 /MD /Gy /TP
 slices/s0111c7f0/s0111c7f0.cpp  ?subdivideChunk@@YGXPBXPAX1@Z  0111d450  /vc71 /O2 /MD /Gy /TP
+slices/s0111c7f0/s0111c7f0.cpp  ?setFromFloatBox@MoppChunk@@QAEXPBXPBM@Z  0111d2b0  /vc71 /O2 /MD /Gy /TP

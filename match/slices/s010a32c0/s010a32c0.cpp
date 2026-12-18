@@ -611,17 +611,13 @@ void hkWorldAgentUtil_invalidateTimOfEntity(hkEntityPerEntityView* view, hkAgent
 // @ 0x010a38c0
 void hkWorldAgentUtil_warpTime(hkSimulationIsland* island, hkReal time, const hkTransform& oldTransform, const hkTransform& newTransform)
 {
-    const int numSectors = island->m_agentTrack.m_numSectors;
-    for (int i = 0; i < numSectors; i++)
+    for (int i = 0; i < island->m_agentTrack.m_numSectors; )
     {
-        const uintptr_t sector = (uintptr_t)island->m_agentTrack.m_sectorData[i];
-        const uintptr_t sectorEnd = sector
-            + (((i + 1) == numSectors) ? island->m_agentTrack.m_bytesUsedInLastSector
-                                       : island->m_agentTrack.m_sectorSize);
-        for (uintptr_t agent = sector; agent < sectorEnd; agent += ((hkAgentNnEntry*)agent)->m_size)
-        {
+        char* sector = (char*)island->m_agentTrack.m_sectorData[i];
+        i++;
+        char* end = (i == island->m_agentTrack.m_numSectors) ? sector + island->m_agentTrack.m_bytesUsedInLastSector : sector + island->m_agentTrack.m_sectorSize;
+        for (char* agent = sector; agent < (char*)end; agent += ((hkAgentNnEntry*)agent)->m_size)
             _hkAgentNnMachine_WarpTimeInAgent((hkAgentNnEntry*)agent, time, &oldTransform, &newTransform);
-        }
     }
 }
 

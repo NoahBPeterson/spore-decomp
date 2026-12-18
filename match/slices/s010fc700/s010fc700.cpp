@@ -452,15 +452,12 @@ void hkAgentMachineUtil::calcNnStatistics(const hkAgentNnTrack& track, hkStatist
 // @ 0x010fcf90
 void hkAgentMachineUtil::calcNnStatisticsContactMgrsOnly(const hkAgentNnTrack& track, hkStatisticsCollector* collector)
 {
-    int j = 0;
-    if (track.m_sectors.m_size > 0)
-    do
+    for (int j = 0; j < track.m_sectors.m_size; )
     {
         char* sector = (char*)track.m_sectors.m_data[j];
         j++;
-        char* sectorEnd = sector + ((j == track.m_sectors.m_size) ? track.m_bytesUsedInLastSector
-                                                                  : track.m_bytesUsedInFullSector);
-        for (char* pc = sector; pc < sectorEnd; pc += (hkUchar)pc[3])
+        char* end = (j == track.m_sectors.m_size) ? sector + track.m_bytesUsedInLastSector : sector + track.m_bytesUsedInFullSector;
+        for (char* pc = sector; pc < end; pc += (hkUchar)pc[3])
         {
             hkAgentEntry* entry = (hkAgentEntry*)pc;
             switch (entry->m_streamCommand)
@@ -472,7 +469,7 @@ void hkAgentMachineUtil::calcNnStatisticsContactMgrsOnly(const hkAgentNnTrack& t
                 break;
             }
         }
-    } while (j < track.m_sectors.m_size);
+    }
 }
 
 // ===========================================================================

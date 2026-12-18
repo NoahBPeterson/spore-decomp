@@ -1,4 +1,3 @@
 # va  diff-bytes  reason
 00f97130  604  terrain-map bundle (922 B): vectorised/oversized vs target scalar EAAllocate chain
-00f975d0  102  id lookup: loop counter unsigned (matches target jb) but MSVC reg-alloc/reload differs
 00f97700  76  id lookup: MSVC CSE/reg-alloc, member reload vs cached register

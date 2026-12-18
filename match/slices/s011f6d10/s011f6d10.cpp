@@ -169,13 +169,15 @@ int FUN_011f6d10(void* param_1)
 void FUN_011f6e80(void)
 {
     int sel;
-    if (StrCmp(g_psCurrent + 0x11, g_170eca9) == 0 &&
-        ByteCmp(g_psCurrent, g_170ec98, 0x11) == 0) {
-        *(unsigned*)(g_psCurrent + 0x38) = g_16f8cf8;
-        sel = *(int*)(g_psCurrent + 0x34);
-    } else {
-        sel = FUN_011f6d10(&g_170ec98);
+    char* cur = (char*)g_psCurrent;
+    if (strcmp(cur + 0x11, (const char*)g_170eca9) == 0 &&
+        memcmp(cur, (const char*)g_170ec98, 0x11) == 0)
+    {
+        *(unsigned*)(cur + 0x38) = g_16f8cf8;
+        sel = *(int*)((char*)g_psCurrent + 0x34);
     }
+    else
+        sel = FUN_011f6d10(&g_170ec98);
     if (g_pixelShader != (void*)sel) {
         void* dev = g_d3d9Device;
         (*(PFN_SetPixelShader)VSlot(dev, 0x1ac))(dev, (void*)sel);

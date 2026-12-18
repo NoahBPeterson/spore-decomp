@@ -156,6 +156,71 @@ EA::ResourceMan::Key* __cdecl MakeImageKey(EA::ResourceMan::Key* out, int imageI
 // The shared editing manager that publishes the begin/end-edit notifications.
 static inline void* EditMgr() { return *(void**)(g_16c7aa4 + 0x74); }
 
+// A creature owner and its vector of 0x4e0-byte fragments; Frag names the float field being edited.
+template <typename Frag>
+struct FragVec
+{
+    Frag* mpBegin;
+    Frag* mpEnd;
+    int size() const { return (int)(mpEnd - mpBegin); }
+    Frag& operator[](int i) { return mpBegin[i]; }
+};
+template <typename Frag>
+struct FragOwner
+{
+    char          pad00[0x20];
+    char          mbGroup;        // +0x20  the edit applies to every fragment
+    char          pad21[0x4f];
+    FragVec<Frag> mParts;         // +0x70
+};
+
+template <typename Frag>
+__forceinline bool AnyFragDiffers(FragOwner<Frag>* owner, float v)
+{
+    for (int i = 0; i < owner->mParts.size(); ++i) {
+        if (owner->mParts[i].f != v)
+            return true;
+    }
+    return false;
+}
+
+__forceinline void FinishFieldEdit(bool changed)
+{
+    if (changed)
+        FUN_00f45a80(EditMgr());
+    else
+        FUN_00f3c0b0(EditMgr());
+}
+
+// Writes the new value into every fragment unless all of them already hold it.
+template <typename Frag>
+__forceinline bool SetFragField(FragOwner<Frag>* owner, Frag* source, float v)
+{
+    const float value = source->f;
+    bool changed;
+    if (owner->mbGroup) {
+        changed = AnyFragDiffers(owner, v) ? true : v != value;
+        if (changed) {
+            for (int i = 0; i < owner->mParts.size(); ++i)
+                owner->mParts[i].f = value;
+        }
+    } else
+        changed = v != value;
+    FinishFieldEdit(changed);
+    return changed;
+}
+
+// The 0x48c fragment with the two flag bytes its setter also copies.
+struct FlagFrag48c
+{
+    char  pad00;
+    char  mFlag1;         // +0x01
+    char  mFlag2;         // +0x02
+    char  pad03[0x489];
+    float f;              // +0x48c
+    char  pad490[0x50];
+};
+
 // ================================================================ 0x00eddf90
 // @ 0x00eddf90
 void __cdecl FUN_00eddf90(IWindow* w, float value, float min, float max)
@@ -251,9 +316,7 @@ finish:
 // ================================================================ creature-field setters
 // Six copies of the same setter (one float field at a fixed offset inside each 0x4e0-byte fragment);
 // FUN_00ede2b0 (0x48c) additionally copies two flag bytes out of the incoming struct.
-// Shape notes (0xede400 family): the original keeps its status byte in bl, sets it right before the
-// notify/kill call of each arm and shares one kill block between the short and the main arm; every
-// count expression is recomputed per iteration.
+// They share SetFragField (top of the file); FlagFrag48c is the 0x48c fragment with its flag bytes named.
 #define MGR (*(void**)(g_16c7aa4 + 0x74))
 #define FIELD_COUNT(s) ((*(volatile int*)((s) + 0x74) - *(volatile int*)((s) + 0x70)) / 0x4e0)
 #define DEF_FRAG(NAME, OFF) \
@@ -268,182 +331,59 @@ DEF_FRAG(Frag494, 0x494)
 DEF_FRAG(Frag48c, 0x48c)
 
 // @ 0x00ede400
-bool __cdecl FUN_00ede400(int p1, int p2, float v)
+bool __cdecl FUN_00ede400(FragOwner<Frag484>* owner, Frag484* source, float v)
 {
-    char* s = (char*)p1;
-    float fv = *(float*)(p2 + 0x484);
-    char r;
-    int i;
-    Frag484* e;
-    if (*(s + 0x20) != 0) {
-        for (i = 0, e = (Frag484*)*(int*)(s + 0x70); i < FIELD_COUNT(s); i++, e++)
-            if (e->f != v) goto store;
-        if (v == fv) { r = 0; FUN_00f3c0b0(MGR); }
-        else {
-          store:
-            r = 1;
-            for (i = 0; i < FIELD_COUNT(s); i++) ((Frag484*)*(int*)(s + 0x70))[i].f = fv;
-            FUN_00f45a80(MGR);
-        }
-    } else {
-        if (v == fv) { r = 0; FUN_00f3c0b0(MGR); }
-        else { r = 1; FUN_00f45a80(MGR); }
-    }
-    return r;
+    return SetFragField(owner, source, v);
 }
 
 // @ 0x00ede530
-bool __cdecl FUN_00ede530(int p1, int p2, float v)
+bool __cdecl FUN_00ede530(FragOwner<Frag4a0>* owner, Frag4a0* source, float v)
 {
-    char* s = (char*)p1;
-    float fv = *(float*)(p2 + 0x4a0);
-    char r;
-    int i;
-    Frag4a0* e;
-    if (*(s + 0x20) != 0) {
-        for (i = 0, e = (Frag4a0*)*(int*)(s + 0x70); i < FIELD_COUNT(s); i++, e++)
-            if (e->f != v) goto store;
-        if (v == fv) { r = 0; FUN_00f3c0b0(MGR); }
-        else {
-          store:
-            r = 1;
-            for (i = 0; i < FIELD_COUNT(s); i++) ((Frag4a0*)*(int*)(s + 0x70))[i].f = fv;
-            FUN_00f45a80(MGR);
-        }
-    } else {
-        if (v == fv) { r = 0; FUN_00f3c0b0(MGR); }
-        else { r = 1; FUN_00f45a80(MGR); }
-    }
-    return r;
+    return SetFragField(owner, source, v);
 }
 
 // @ 0x00ede660
-bool __cdecl FUN_00ede660(int p1, int p2, float v)
+bool __cdecl FUN_00ede660(FragOwner<Frag49c>* owner, Frag49c* source, float v)
 {
-    char* s = (char*)p1;
-    float fv = *(float*)(p2 + 0x49c);
-    char r;
-    int i;
-    Frag49c* e;
-    if (*(s + 0x20) != 0) {
-        for (i = 0, e = (Frag49c*)*(int*)(s + 0x70); i < FIELD_COUNT(s); i++, e++)
-            if (e->f != v) goto store;
-        if (v == fv) { r = 0; FUN_00f3c0b0(MGR); }
-        else {
-          store:
-            r = 1;
-            for (i = 0; i < FIELD_COUNT(s); i++) ((Frag49c*)*(int*)(s + 0x70))[i].f = fv;
-            FUN_00f45a80(MGR);
-        }
-    } else {
-        if (v == fv) { r = 0; FUN_00f3c0b0(MGR); }
-        else { r = 1; FUN_00f45a80(MGR); }
-    }
-    return r;
+    return SetFragField(owner, source, v);
 }
 
 // @ 0x00ede790
-bool __cdecl FUN_00ede790(int p1, int p2, float v)
+bool __cdecl FUN_00ede790(FragOwner<Frag498>* owner, Frag498* source, float v)
 {
-    char* s = (char*)p1;
-    float fv = *(float*)(p2 + 0x498);
-    char r;
-    int i;
-    Frag498* e;
-    if (*(s + 0x20) != 0) {
-        for (i = 0, e = (Frag498*)*(int*)(s + 0x70); i < FIELD_COUNT(s); i++, e++)
-            if (e->f != v) goto store;
-        if (v == fv) { r = 0; FUN_00f3c0b0(MGR); }
-        else {
-          store:
-            r = 1;
-            for (i = 0; i < FIELD_COUNT(s); i++) ((Frag498*)*(int*)(s + 0x70))[i].f = fv;
-            FUN_00f45a80(MGR);
-        }
-    } else {
-        if (v == fv) { r = 0; FUN_00f3c0b0(MGR); }
-        else { r = 1; FUN_00f45a80(MGR); }
-    }
-    return r;
+    return SetFragField(owner, source, v);
 }
 
 // @ 0x00ede8c0
-bool __cdecl FUN_00ede8c0(int p1, int p2, float v)
+bool __cdecl FUN_00ede8c0(FragOwner<Frag490>* owner, Frag490* source, float v)
 {
-    char* s = (char*)p1;
-    float fv = *(float*)(p2 + 0x490);
-    char r;
-    int i;
-    Frag490* e;
-    if (*(s + 0x20) != 0) {
-        for (i = 0, e = (Frag490*)*(int*)(s + 0x70); i < FIELD_COUNT(s); i++, e++)
-            if (e->f != v) goto store;
-        if (v == fv) { r = 0; FUN_00f3c0b0(MGR); }
-        else {
-          store:
-            r = 1;
-            for (i = 0; i < FIELD_COUNT(s); i++) ((Frag490*)*(int*)(s + 0x70))[i].f = fv;
-            FUN_00f45a80(MGR);
-        }
-    } else {
-        if (v == fv) { r = 0; FUN_00f3c0b0(MGR); }
-        else { r = 1; FUN_00f45a80(MGR); }
-    }
-    return r;
+    return SetFragField(owner, source, v);
 }
 
 // @ 0x00ede9f0
-bool __cdecl FUN_00ede9f0(int p1, int p2, float v)
+bool __cdecl FUN_00ede9f0(FragOwner<Frag494>* owner, Frag494* source, float v)
 {
-    char* s = (char*)p1;
-    float fv = *(float*)(p2 + 0x494);
-    char r;
-    int i;
-    Frag494* e;
-    if (*(s + 0x20) != 0) {
-        for (i = 0, e = (Frag494*)*(int*)(s + 0x70); i < FIELD_COUNT(s); i++, e++)
-            if (e->f != v) goto store;
-        if (v == fv) { r = 0; FUN_00f3c0b0(MGR); }
-        else {
-          store:
-            r = 1;
-            for (i = 0; i < FIELD_COUNT(s); i++) ((Frag494*)*(int*)(s + 0x70))[i].f = fv;
-            FUN_00f45a80(MGR);
-        }
-    } else {
-        if (v == fv) { r = 0; FUN_00f3c0b0(MGR); }
-        else { r = 1; FUN_00f45a80(MGR); }
-    }
-    return r;
+    return SetFragField(owner, source, v);
 }
 
 // @ 0x00ede2b0
-bool __cdecl FUN_00ede2b0(int p1, int p2, float v)
+bool __cdecl FUN_00ede2b0(FragOwner<FlagFrag48c>* owner, FlagFrag48c* source, float v)
 {
-    char* s = (char*)p1;
-    float fv = *(float*)(p2 + 0x48c);
-    char r;
-    int i;
-    Frag48c* e;
-    if (*(s + 0x20) != 0) {
-        for (i = 0, e = (Frag48c*)*(int*)(s + 0x70); i < FIELD_COUNT(s); i++, e++)
-            if (e->f != v) goto store;
-        if (v == fv) { r = 0; FUN_00f3c0b0(MGR); }
-        else {
-          store:
-            r = 1;
-            for (i = 0; i < FIELD_COUNT(s); i++) {
-                ((Frag48c*)*(int*)(s + 0x70))[i].f = fv;
-                ((char*)*(int*)(s + 0x70))[i * 0x4e0 + 2] = ((char*)p2)[2];
-                ((char*)*(int*)(s + 0x70))[i * 0x4e0 + 1] = ((char*)p2)[1];
+    const float value = source->f;
+    bool changed;
+    if (owner->mbGroup) {
+        changed = AnyFragDiffers(owner, v) ? true : v != value;
+        if (changed) {
+            for (int i = 0; i < owner->mParts.size(); ++i) {
+                owner->mParts[i].f = value;
+                owner->mParts[i].mFlag2 = source->mFlag2;
+                owner->mParts[i].mFlag1 = source->mFlag1;
             }
-            FUN_00f45a80(MGR);
         }
-    } else {
-        if (v == fv) { r = 0; FUN_00f3c0b0(MGR); }
-        else { r = 1; FUN_00f45a80(MGR); }
-    }
-    return r;
+    } else
+        changed = v != value;
+    FinishFieldEdit(changed);
+    return changed;
 }
 
 // ================================================================ 0x00edeb20
