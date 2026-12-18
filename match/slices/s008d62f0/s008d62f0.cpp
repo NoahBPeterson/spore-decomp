@@ -657,43 +657,69 @@ DDFRecordListData* DDFRecordListDataConstruct(DDFRecordListData* pThis, const DD
     return pThis;
 }
 
+inline const ptrdiff_t& MinDiff(const ptrdiff_t& a, const ptrdiff_t& b) { return (b < a) ? b : a; }
+inline int CompareChars(const wchar_t* p1, const wchar_t* p2, size_t n)
+{
+    for (; n > 0; ++p1, ++p2, --n)
+    {
+        if (*p1 != *p2)
+            return (*p1 < *p2) ? -1 : 1;
+    }
+    return 0;
+}
+// 0x005e9260: basic_string<wchar_t>::compare
+inline int StringCompare(const wchar_t* pBegin1, const wchar_t* pEnd1, const wchar_t* pBegin2, const wchar_t* pEnd2)
+{
+    const ptrdiff_t n1 = pEnd1 - pBegin1;
+    const ptrdiff_t n2 = pEnd2 - pBegin2;
+    const ptrdiff_t nMin = MinDiff(n1, n2);
+    const int cmp = CompareChars(pBegin1, pBegin2, (size_t)nMin);
+    return (cmp != 0 ? cmp : (n1 < n2 ? -1 : (n1 > n2 ? 1 : 0)));
+}
+inline bool StringLess(const String16& a, const String16& b)
+{
+    return StringCompare(a.mpBegin, a.mpEnd, b.mpBegin, b.mpEnd) < 0;
+}
+struct ExtTreeInserter { void DoInsertValueImpl(RBNode** ppOut, RBNode* pNodeParent, const String16& key, bool bForceToLeft); };  // 0x008d6830
+
 // @ 0x008d69f0
 RBTree::InsertResult RBTree::DoInsertValue(const String16* pKey, TrueType)
 {
-    RBNode* pNode   = Anchor(this);
-    RBNode* pParent = 0;
-    bool    bLeft   = true;
+    RBNode* pCurrent = mpRoot;
+    RBNode* pLowerBound = Anchor(this);
+    RBNode* pParent;
+    bool bValueLessThanNode = true;
 
-    if (this->mpRoot != 0)
+    while (pCurrent != 0)
     {
-        pParent = this->mpRoot;
-        do
-        {
-            pNode = pParent;
-            const String16* pNodeKey = NodeExtKey(pNode);
-            int nCmp = BasicStringCompare(pKey->mpBegin, pKey->mpEnd,
-                                          pNodeKey->mpBegin, pNodeKey->mpEnd);
-            bLeft   = nCmp < 0;
-            pParent = bLeft ? pNode->mpLeft : pNode->mpRight;
-        } while (pParent != 0);
+        bValueLessThanNode = StringLess(*pKey, *NodeExtKey(pCurrent));
+        pLowerBound = pCurrent;
+        if (bValueLessThanNode)
+            pCurrent = pCurrent->mpRight;   // the smaller side: the node's two names are the other way round
+        else
+            pCurrent = pCurrent->mpLeft;
     }
 
-    if (bLeft)
+    pParent = pLowerBound;
+    if (bValueLessThanNode)
     {
-        if (pNode == this->mpBegin)
+        if (pLowerBound != mpBegin)
+            pLowerBound = reinterpret_cast<RBNode*>(RBTreeDecrement(pLowerBound));
+        else
         {
-            return InsertResult(ExtTreeDoInsertValueImpl(this, pNode, pKey, false), true);
+            RBNode* pResult;
+            reinterpret_cast<ExtTreeInserter*>(this)->DoInsertValueImpl(&pResult, pLowerBound, *pKey, false);
+            return InsertResult(pResult, true);
         }
-        pNode = reinterpret_cast<RBNode*>(RBTreeDecrement(pNode));
     }
 
-    const String16* pNodeKey = NodeExtKey(pNode);
-    if (BasicStringCompare(pNodeKey->mpBegin, pNodeKey->mpEnd, pKey->mpBegin, pKey->mpEnd) < 0)
+    if (StringLess(*NodeExtKey(pLowerBound), *pKey))
     {
-        return InsertResult(ExtTreeDoInsertValueImpl(this, pNode, pKey, false), true);
+        RBNode* pResult;
+        reinterpret_cast<ExtTreeInserter*>(this)->DoInsertValueImpl(&pResult, pParent, *pKey, false);
+        return InsertResult(pResult, true);
     }
-
-    return InsertResult(pNode, false);
+    return InsertResult(pLowerBound, false);
 }
 
 // @ 0x008d6b20
