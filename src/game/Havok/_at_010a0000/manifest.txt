@@ -16,3 +16,4 @@
 ../src/game/Havok/_at_010a0000.cpp  ?toiCollisionResponseBeginCallback@hkMassChangerConstraintData@@UAEXPBXAAUhkSimpleConstraintInfoInitInput@@AAUhkBodyVelocity@@12@Z  010a3c40  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_010a0000.cpp  ?allocateContactPoint@hkSimpleContactConstraintData@@QAEGPAPAVhkContactPoint_s010a_3ed0@@PAPAVhkContactPointProperties@@@Z  010a42f0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_010a0000.cpp  ?hkConstraintSolverSetup_initializeSolverState@@YAXAAUhkStepInfo_s010a_3ed0@@AAUhkSolverInfo_s010a_3ed0@@AAVhkConstraintQueryIn_s010a_3ed0@@PADHAAUhkConstraintSolverResources@@@Z  010a48f0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_010a0000.cpp  ?internalAddAccumulators@hkConstraintSolverSetup@@SAXAAUhkConstraintSolverResources@@PAPAUhkEntityStub@@H@Z  010a4d10  /vc71 /O2 /MD /Gy /TP /Isrc/game/include

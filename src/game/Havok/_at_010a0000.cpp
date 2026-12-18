@@ -2973,22 +2973,58 @@ void hkConstraintSolverSetup::oneStepIntegrate(const hkStepInfo_s010a_3ed0& step
 	}
 }
 
+struct __declspec(align(16)) hkAccumulatorVector_010a4d10
+{
+	float x, y, z, w;
+};
+struct hkFixedAccumulator_010a4d10
+{
+	unsigned char m_type;                   // +0x00
+	unsigned char m_pad1[0xb];
+	unsigned char m_context;                // +0x0c
+	unsigned char m_padD[3];
+	hkAccumulatorVector_010a4d10 m_v[7];    // +0x10
+};
+static __forceinline void hkSetAll_010a4d10(hkAccumulatorVector_010a4d10& v, float value)
+{
+	v.x = v.y = v.z = v.w = value;
+}
+static __forceinline void hkSetZero_010a4d10(hkAccumulatorVector_010a4d10& v)
+{
+	v.x = 0.0f;
+	v.y = 0.0f;
+	v.z = 0.0f;
+	v.w = 0.0f;
+}
+static __forceinline void hkSetFixed_010a4d10(hkFixedAccumulator_010a4d10* acc)
+{
+	acc->m_type = 1;
+	acc->m_context = 1;
+	hkSetAll_010a4d10(acc->m_v[2], 0.0f);
+	hkSetAll_010a4d10(acc->m_v[0], 0.0f);
+	hkSetAll_010a4d10(acc->m_v[1], 0.0f);
+	hkSetAll_010a4d10(acc->m_v[3], 0.0f);
+	float* m = &acc->m_v[4].x;
+	for (int i = 0; i < 12; ++i)
+		m[i] = 0.0f;
+}
+
 // @ 0x010a4d10
 void hkConstraintSolverSetup::internalAddAccumulators(hkConstraintSolverResources& res, hkEntityStub** entities, int n)
 {
+	__declspec(align(16)) char* acc = HK_RES(res, 0x11);
 	hkEntityStub** end = entities + n;
-	char* acc = HK_RES(res, 0x11);
 	if (acc == HK_RES(res, 3))
 	{
-		hkVelocityAccumulator_setFixed((hkUint8*)acc);
+		hkSetFixed_010a4d10((hkFixedAccumulator_010a4d10*)acc);
 		acc += 0x80;
 		HK_RES(res, 0x11) = acc;
 	}
 	for (; entities < end; ++entities)
 	{
 		hkMotion_s010a_3ed0* motion = (*entities)->m_motion;
+		const int offset = (int)(acc - HK_RES(res, 3));
 		const hkStepInfo_s010a_3ed0* step = res.m_stepInfo;
-		int offset = (int)(acc - HK_RES(res, 3));
 		if (motion->m_accumulatorOffset != offset)
 			motion->m_accumulatorOffset = offset;
 		acc = (char*)motion->buildAccumulator(*step, (hkVelocityAccumulator*)acc);
