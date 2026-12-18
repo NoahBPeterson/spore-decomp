@@ -617,111 +617,6 @@ bool cTDS::HandleMessage(uint32_t id, void* msg)
     return true;
 }
 
-// ===========================================================================
-// @ 0x00ccbd10
-// ===========================================================================
-extern float g1582ff0;
-extern float g1582ff4;
-extern float g1471064;
-extern float g13ef53c;
-extern float g13ebc5c;
-extern float g1485720;
-extern float g169b184, g169b188, g169b18c;
-extern uint8_t g169b160[0x24];   // a Matrix3
-
-void cTDS::FUN_00ccbd10(void* a, Vector3* p, float f, int kind, bool b)
-{
-    (void)a;
-    bool bVar4;
-    uint8_t bVar5;
-    if (g1582ff0 < f) {
-        bVar4 = false;
-        if (g1582ff4 < f) goto after_range;
-        bVar5 = 1;
-    } else {
-        bVar4 = true;
-after_range:
-        bVar5 = 0;
-    }
-    uint32_t hash;
-    switch (kind) {
-    case 0:
-        if (b) goto case3;
-        hash = bVar4 ? 0x4ccc8e63u : ((uint32_t)(-(int)bVar5) & 0x60e181dc) + 0x8fbc1ed7;
-        break;
-    case 1:
-        if (!b)
-            hash = bVar4 ? 0xb69dc16au : ((uint32_t)(-(int)bVar5) & 0x879b0692) + 0xae79fece;
-        else
-            hash = bVar4 ? 0xa231da2fu : ((uint32_t)(-(int)bVar5) & 0xd8ed2874) + 0x7d2bf7a3;
-        break;
-    case 2:
-        hash = bVar4 ? 0x3751cceau : ((uint32_t)(-(int)bVar5) & 0x22551592) + 0x2f2e0a4e;
-        break;
-    case 3:
-case3:
-        hash = bVar4 ? 0xb490e2ecu : ((uint32_t)(-(int)bVar5) & 0x2917cb66) + 0x59861ae4;
-        break;
-    default:
-        return;
-    }
-    uint8_t* sub = mEffectSlot;
-    Vector3 tmp;
-    (*(Vector3* (__thiscall*)(void*, Vector3*, float, int))VF(sub, 0x74))(sub, &tmp, f, 1);
-    void* body = (*(void* (__thiscall*)(void*))VF(sub, 0x2c))(sub);
-    float dist = FUN_00d99a60(body);
-    float weight = (g13ebc5c - dist) * g13ef53c;
-    if (weight <= 0.5f) weight = 0.5f;
-    if (weight >= g1485720) weight = g1485720;
-    HashNode* e = mEffectCache.FUN_00ccbc00((uint32_t*)&tmp);
-    void* h = e->mpValue;
-    *(uint8_t*)((uint8_t*)e + 8) = 1;
-    if (h == 0) {
-newh:
-        void* em = FUN_0067ddd0();
-        if (e->mpValue) {
-            void* old = e->mpValue;
-            e->mpValue = 0;
-            (*(void (__thiscall*)(void*))VF(old, 4))(old);
-        }
-        void* created = 0;
-        uint8_t ok = (*(uint8_t (__thiscall*)(void*, uint32_t, int, void**))VF(em, 0x2c))(em, hash, 0, &created);
-        if (ok) {
-            h = created;
-            *(uint32_t*)e = hash;
-        } else {
-            h = e->mpValue;
-        }
-        if (h == 0)
-            return;
-    } else if (h != (void*)*(uint32_t*)e) {
-        (*(void (__thiscall*)(void*, int))VF(h, 0xc))(h, 1);
-        h = 0;
-        goto newh;
-    }
-    uint32_t n8 = 0, n4 = 0;
-    Vector3 pos;
-    pos = *p;
-    n4 = n4 & ~4u;
-    (void)n8;
-    FUN_0041cb40(g169b160, g169b160);
-    Vector3 src = *p;
-    Vector3 normal;
-    void* pm = FUN_00b3d350();
-    FUN_00b7e3b0(pm, &normal, &src);
-    Vector3 ortho;
-    FUN_006985b0(&ortho, &normal);
-    uint8_t m[0x24];
-    FUN_0069b440(m, &normal, &ortho);
-    n4 |= 2;
-    g1471064 = f;
-    (*(void (__thiscall*)(void*, void*))VF(h, 0x18))(h, &n4);
-    uint8_t alive = (*(uint8_t (__thiscall*)(void*))VF(h, 0x10))(h);
-    if (!alive)
-        (*(void (__thiscall*)(void*, int))VF(h, 8))(h, 0);
-    (void)normal; (void)m;
-}
-
 // ---------------------------------------------------------------------------
 // 0x00ccc070: the same code as 0x0091af40, for the type used here.
 // ---------------------------------------------------------------------------
@@ -860,3 +755,108 @@ Value& Map::operator[](const ObjectPtr& key)
     return it->second;
 }
 }  // namespace port_00ccc070
+
+// ===========================================================================
+// @ 0x00ccbd10
+// ===========================================================================
+extern float g1582ff0;
+extern float g1582ff4;
+extern float g1471064;
+extern float g13ef53c;
+extern float g13ebc5c;
+extern float g1485720;
+extern float g169b184, g169b188, g169b18c;
+extern uint8_t g169b160[0x24];   // a Matrix3
+
+void cTDS::FUN_00ccbd10(void* a, Vector3* p, float f, int kind, bool b)
+{
+    (void)a;
+    bool bVar4;
+    uint8_t bVar5;
+    if (g1582ff0 < f) {
+        bVar4 = false;
+        if (g1582ff4 < f) goto after_range;
+        bVar5 = 1;
+    } else {
+        bVar4 = true;
+after_range:
+        bVar5 = 0;
+    }
+    uint32_t hash;
+    switch (kind) {
+    case 0:
+        if (b) goto case3;
+        hash = bVar4 ? 0x4ccc8e63u : ((uint32_t)(-(int)bVar5) & 0x60e181dc) + 0x8fbc1ed7;
+        break;
+    case 1:
+        if (!b)
+            hash = bVar4 ? 0xb69dc16au : ((uint32_t)(-(int)bVar5) & 0x879b0692) + 0xae79fece;
+        else
+            hash = bVar4 ? 0xa231da2fu : ((uint32_t)(-(int)bVar5) & 0xd8ed2874) + 0x7d2bf7a3;
+        break;
+    case 2:
+        hash = bVar4 ? 0x3751cceau : ((uint32_t)(-(int)bVar5) & 0x22551592) + 0x2f2e0a4e;
+        break;
+    case 3:
+case3:
+        hash = bVar4 ? 0xb490e2ecu : ((uint32_t)(-(int)bVar5) & 0x2917cb66) + 0x59861ae4;
+        break;
+    default:
+        return;
+    }
+    uint8_t* sub = mEffectSlot;
+    Vector3 tmp;
+    (*(Vector3* (__thiscall*)(void*, Vector3*, float, int))VF(sub, 0x74))(sub, &tmp, f, 1);
+    void* body = (*(void* (__thiscall*)(void*))VF(sub, 0x2c))(sub);
+    float dist = FUN_00d99a60(body);
+    float weight = (g13ebc5c - dist) * g13ef53c;
+    if (weight <= 0.5f) weight = 0.5f;
+    if (weight >= g1485720) weight = g1485720;
+    HashNode* e = mEffectCache.FUN_00ccbc00((uint32_t*)&tmp);
+    void* h = e->mpValue;
+    *(uint8_t*)((uint8_t*)e + 8) = 1;
+    if (h == 0) {
+newh:
+        void* em = FUN_0067ddd0();
+        if (e->mpValue) {
+            void* old = e->mpValue;
+            e->mpValue = 0;
+            (*(void (__thiscall*)(void*))VF(old, 4))(old);
+        }
+        void* created = 0;
+        uint8_t ok = (*(uint8_t (__thiscall*)(void*, uint32_t, int, void**))VF(em, 0x2c))(em, hash, 0, &created);
+        if (ok) {
+            h = created;
+            *(uint32_t*)e = hash;
+        } else {
+            h = e->mpValue;
+        }
+        if (h == 0)
+            return;
+    } else if (h != (void*)*(uint32_t*)e) {
+        (*(void (__thiscall*)(void*, int))VF(h, 0xc))(h, 1);
+        h = 0;
+        goto newh;
+    }
+    uint32_t n8 = 0, n4 = 0;
+    Vector3 pos;
+    pos = *p;
+    n4 = n4 & ~4u;
+    (void)n8;
+    FUN_0041cb40(g169b160, g169b160);
+    Vector3 src = *p;
+    Vector3 normal;
+    void* pm = FUN_00b3d350();
+    FUN_00b7e3b0(pm, &normal, &src);
+    Vector3 ortho;
+    FUN_006985b0(&ortho, &normal);
+    uint8_t m[0x24];
+    FUN_0069b440(m, &normal, &ortho);
+    n4 |= 2;
+    g1471064 = f;
+    (*(void (__thiscall*)(void*, void*))VF(h, 0x18))(h, &n4);
+    uint8_t alive = (*(uint8_t (__thiscall*)(void*))VF(h, 0x10))(h);
+    if (!alive)
+        (*(void (__thiscall*)(void*, int))VF(h, 8))(h, 0);
+    (void)normal; (void)m;
+}

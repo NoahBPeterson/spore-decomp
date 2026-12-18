@@ -324,6 +324,111 @@ BigPair* __stdcall CloneBigPair(const PairUW& o) {
   return p;
 }
 
+// ---------------------------------------------------------------------------
+// 0x00688ad0: the same code as 0x0091af40, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00688ad0 {
+void* __cdecl Allocate(unsigned size, const char* name, int flags, unsigned debugFlags, const char* file, int line);  // 0x00f473a0
+void __cdecl Deallocate(void* p) throw();                                                                            // 0x00f47380
+extern const char kAllocatorName[];
+extern const char kAllocatorFile[];
+extern char gEmptyString[2];
+extern "C" void* __cdecl memcpy(void* dest, const void* src, unsigned n);
+// eastl::string16
+struct WideString {
+    wchar_t* mpBegin;
+    wchar_t* mpEnd;
+    wchar_t* mpCapacity;
+    int      mAllocator;
+    __forceinline WideString()
+    {
+        mpBegin = (wchar_t*)gEmptyString;
+        mpEnd = mpBegin;
+        mpCapacity = mpBegin + 1;
+    }
+    WideString(const WideString& x) : mpBegin(0), mpEnd(0), mpCapacity(0)
+    {
+        const unsigned n = (unsigned)(x.mpEnd - x.mpBegin);
+        AllocateSelf(n + 1);
+        memcpy(mpBegin, x.mpBegin, n * 2);
+        mpEnd = mpBegin + n;
+        *mpEnd = 0;
+    }
+    ~WideString()
+    {
+        if (mpCapacity - mpBegin > 1 && mpBegin)
+            Deallocate(mpBegin);
+    }
+    void AllocateSelf(unsigned n);
+};
+struct Pair {
+    unsigned first;
+    WideString second;
+    Pair(const unsigned& a, const WideString& b) : first(a), second(b) {}
+};
+struct Node {
+    Node* mpNodeRight;      // +0x00
+    Node* mpNodeLeft;       // +0x04
+    Node* mpNodeParent;     // +0x08
+    char  mColor;           // +0x0c
+};
+struct ValueNode : Node {
+    Pair mValue;            // +0x10
+};
+Node* __cdecl RBTreeIncrement(const Node* pNode);                                         // 0x00921580
+Node* __cdecl RBTreeDecrement(const Node* pNode);                                         // 0x009215c0
+void __cdecl RBTreeInsert(Node* pNode, Node* pNodeParent, Node* pNodeAnchor, int side);   // 0x009216a0
+struct InsertTag { bool mbUnique; InsertTag(bool b) : mbUnique(b) {} };
+struct Iterator {
+    Node* mpNode;
+    Iterator(const Node* pNode) : mpNode((Node*)pNode) {}
+    Iterator(const Iterator& x) : mpNode(x.mpNode) {}
+    Pair* operator->() const { return &((ValueNode*)mpNode)->mValue; }
+};
+// eastl::map<unsigned, WideString>
+struct Map {
+    int      mCompare;
+    Node     mAnchor;           // +0x04
+    unsigned mnSize;            // +0x14
+    int      mAllocator;
+    static bool IsLess(const unsigned& a, const unsigned& b) { return a < b; }
+    static const unsigned& Key(const Node* pNode) { return ((const ValueNode*)pNode)->mValue.first; }
+    Iterator end() { return Iterator(&mAnchor); }
+    Iterator lower_bound(const unsigned& key);
+    __declspec(noalias) Iterator DoInsertValue(Iterator position, const Pair& value, InsertTag tag);    // 0x006889e0
+    __forceinline Iterator insert(Iterator position, const Pair& value)
+    {
+        return DoInsertValue(position, value, InsertTag(false));
+    }
+    Node* DoInsertValue(const Pair& value);
+    Node* DoInsertValueImpl(Node* pNodeParent, const Pair& value, bool bForceToLeft);
+    WideString& operator[](const unsigned& key);
+};
+__forceinline Iterator Map::lower_bound(const unsigned& key)
+{
+    Node* pCurrent = mAnchor.mpNodeParent;
+    Node* pRangeEnd = &mAnchor;
+    while (pCurrent) {
+        if (!IsLess(Key(pCurrent), key)) {
+            pRangeEnd = pCurrent;
+            pCurrent = pCurrent->mpNodeLeft;
+        } else {
+            pCurrent = pCurrent->mpNodeRight;
+        }
+    }
+    return Iterator(pRangeEnd);
+}
+
+// @ 0x00688ad0
+WideString& Map::operator[](const unsigned& key)
+{
+    Iterator it(lower_bound(key));
+    if (it.mpNode == end().mpNode || IsLess(key, it->first))
+        it = insert(it, Pair(key, WideString()));
+    return it->second;
+}
+}  // namespace port_00688ad0
+
 // ======================= ProfEnableAffinityMasks =======================
 __forceinline int WStrLen(const wchar_t* p) {
   const wchar_t* q = p;
@@ -490,108 +595,3 @@ void ProfEnableAffinityMasks() {
 }
 
 }
-
-// ---------------------------------------------------------------------------
-// 0x00688ad0: the same code as 0x0091af40, for the type used here.
-// ---------------------------------------------------------------------------
-namespace port_00688ad0 {
-void* __cdecl Allocate(unsigned size, const char* name, int flags, unsigned debugFlags, const char* file, int line);  // 0x00f473a0
-void __cdecl Deallocate(void* p) throw();                                                                            // 0x00f47380
-extern const char kAllocatorName[];
-extern const char kAllocatorFile[];
-extern char gEmptyString[2];
-extern "C" void* __cdecl memcpy(void* dest, const void* src, unsigned n);
-// eastl::string16
-struct WideString {
-    wchar_t* mpBegin;
-    wchar_t* mpEnd;
-    wchar_t* mpCapacity;
-    int      mAllocator;
-    __forceinline WideString()
-    {
-        mpBegin = (wchar_t*)gEmptyString;
-        mpEnd = mpBegin;
-        mpCapacity = mpBegin + 1;
-    }
-    WideString(const WideString& x) : mpBegin(0), mpEnd(0), mpCapacity(0)
-    {
-        const unsigned n = (unsigned)(x.mpEnd - x.mpBegin);
-        AllocateSelf(n + 1);
-        memcpy(mpBegin, x.mpBegin, n * 2);
-        mpEnd = mpBegin + n;
-        *mpEnd = 0;
-    }
-    ~WideString()
-    {
-        if (mpCapacity - mpBegin > 1 && mpBegin)
-            Deallocate(mpBegin);
-    }
-    void AllocateSelf(unsigned n);
-};
-struct Pair {
-    unsigned first;
-    WideString second;
-    Pair(const unsigned& a, const WideString& b) : first(a), second(b) {}
-};
-struct Node {
-    Node* mpNodeRight;      // +0x00
-    Node* mpNodeLeft;       // +0x04
-    Node* mpNodeParent;     // +0x08
-    char  mColor;           // +0x0c
-};
-struct ValueNode : Node {
-    Pair mValue;            // +0x10
-};
-Node* __cdecl RBTreeIncrement(const Node* pNode);                                         // 0x00921580
-Node* __cdecl RBTreeDecrement(const Node* pNode);                                         // 0x009215c0
-void __cdecl RBTreeInsert(Node* pNode, Node* pNodeParent, Node* pNodeAnchor, int side);   // 0x009216a0
-struct InsertTag { bool mbUnique; InsertTag(bool b) : mbUnique(b) {} };
-struct Iterator {
-    Node* mpNode;
-    Iterator(const Node* pNode) : mpNode((Node*)pNode) {}
-    Iterator(const Iterator& x) : mpNode(x.mpNode) {}
-    Pair* operator->() const { return &((ValueNode*)mpNode)->mValue; }
-};
-// eastl::map<unsigned, WideString>
-struct Map {
-    int      mCompare;
-    Node     mAnchor;           // +0x04
-    unsigned mnSize;            // +0x14
-    int      mAllocator;
-    static bool IsLess(const unsigned& a, const unsigned& b) { return a < b; }
-    static const unsigned& Key(const Node* pNode) { return ((const ValueNode*)pNode)->mValue.first; }
-    Iterator end() { return Iterator(&mAnchor); }
-    Iterator lower_bound(const unsigned& key);
-    __declspec(noalias) Iterator DoInsertValue(Iterator position, const Pair& value, InsertTag tag);    // 0x006889e0
-    __forceinline Iterator insert(Iterator position, const Pair& value)
-    {
-        return DoInsertValue(position, value, InsertTag(false));
-    }
-    Node* DoInsertValue(const Pair& value);
-    Node* DoInsertValueImpl(Node* pNodeParent, const Pair& value, bool bForceToLeft);
-    WideString& operator[](const unsigned& key);
-};
-__forceinline Iterator Map::lower_bound(const unsigned& key)
-{
-    Node* pCurrent = mAnchor.mpNodeParent;
-    Node* pRangeEnd = &mAnchor;
-    while (pCurrent) {
-        if (!IsLess(Key(pCurrent), key)) {
-            pRangeEnd = pCurrent;
-            pCurrent = pCurrent->mpNodeLeft;
-        } else {
-            pCurrent = pCurrent->mpNodeRight;
-        }
-    }
-    return Iterator(pRangeEnd);
-}
-
-// @ 0x00688ad0
-WideString& Map::operator[](const unsigned& key)
-{
-    Iterator it(lower_bound(key));
-    if (it.mpNode == end().mpNode || IsLess(key, it->first))
-        it = insert(it, Pair(key, WideString()));
-    return it->second;
-}
-}  // namespace port_00688ad0

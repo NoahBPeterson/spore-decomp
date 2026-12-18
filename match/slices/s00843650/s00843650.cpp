@@ -627,45 +627,6 @@ bool EA::ArgScript::cIfCommand_s0084_3650::ParseBody(const string8_s0084_3650& l
 
 // ---------------------------------------------------------------------------------------------
 // 0x008440d0 cParser::ParseCommand
-// ---------------------------------------------------------------------------------------------
-// @ 0x008440d0
-void EA::ArgScript::cParser_s0084_3650::ParseCommand(const char* pText)
-{
-    ++mNesting;
-    string8 line;
-    try {
-        if (StripCommentsAndWhiteSpace((char*)pText, &line, &mBlockCommentDepth)) {
-            if (mMetaCommandStack.mpBegin != mMetaCommandStack.mpEnd) {
-                EA::ArgScript::cMetaEntry_s0084_3650* pEntry = mMetaCommandStack.mpEnd - 1;
-                if (line.compare(0, pEntry->mpEndToken->size(), pEntry->mpEndToken->mpBegin) == 0) {
-                    pEntry->mCommand->EndMeta(false);
-                    mMetaCommandStack.mpEnd -= 1;
-                } else if (!pEntry->mCommand->Parse(line)) {
-                    goto parse;
-                }
-            } else {
-            parse:
-                SubstituteVariables(&line, 1);
-                mArgs.SplitIntoArguments(line.mpBegin);
-                if (mArgs.NumArguments() != 0) {
-                    cICommand* pCmd = CommandLookup(mArgs[0]);
-                    if (pCmd == 0) {
-                        cError err("Unknown command");
-                        ThrowException(&err, &gThrowInfo);
-                    }
-                    mArgs.Advance();
-                    pCmd->Execute(&mArgs);
-                    mArgs.FindUnprocessed();
-                }
-            }
-        }
-    } catch (cError& err) {
-        Sprintf(&mLastError, "%s: %s", err.mMessage, line.mpBegin);
-        cError rethrow(mLastError.mpBegin);
-        ThrowException(&rethrow, &gThrowInfo);
-    }
-}
-
 // ---------------------------------------------------------------------------
 // 0x00843e50: the same code as 0x0083ca00, for the type used here.
 // ---------------------------------------------------------------------------
@@ -995,3 +956,42 @@ void IncludeCommand::Execute(const Arguments* pArguments)
     mpLoader->Load(path.mpBegin);
 }
 }  // namespace port_00843cc0
+
+// ---------------------------------------------------------------------------------------------
+// @ 0x008440d0
+void EA::ArgScript::cParser_s0084_3650::ParseCommand(const char* pText)
+{
+    ++mNesting;
+    string8 line;
+    try {
+        if (StripCommentsAndWhiteSpace((char*)pText, &line, &mBlockCommentDepth)) {
+            if (mMetaCommandStack.mpBegin != mMetaCommandStack.mpEnd) {
+                EA::ArgScript::cMetaEntry_s0084_3650* pEntry = mMetaCommandStack.mpEnd - 1;
+                if (line.compare(0, pEntry->mpEndToken->size(), pEntry->mpEndToken->mpBegin) == 0) {
+                    pEntry->mCommand->EndMeta(false);
+                    mMetaCommandStack.mpEnd -= 1;
+                } else if (!pEntry->mCommand->Parse(line)) {
+                    goto parse;
+                }
+            } else {
+            parse:
+                SubstituteVariables(&line, 1);
+                mArgs.SplitIntoArguments(line.mpBegin);
+                if (mArgs.NumArguments() != 0) {
+                    cICommand* pCmd = CommandLookup(mArgs[0]);
+                    if (pCmd == 0) {
+                        cError err("Unknown command");
+                        ThrowException(&err, &gThrowInfo);
+                    }
+                    mArgs.Advance();
+                    pCmd->Execute(&mArgs);
+                    mArgs.FindUnprocessed();
+                }
+            }
+        }
+    } catch (cError& err) {
+        Sprintf(&mLastError, "%s: %s", err.mMessage, line.mpBegin);
+        cError rethrow(mLastError.mpBegin);
+        ThrowException(&rethrow, &gThrowInfo);
+    }
+}
