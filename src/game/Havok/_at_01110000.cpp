@@ -3,6 +3,8 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+extern "C" unsigned __int64 __rdtsc();
+#pragma intrinsic(__rdtsc)
 #include <math.h>
 #include <string.h>
 #include <stddef.h>
@@ -195,12 +197,10 @@ void __cdecl hk4dGskCollideInitMatrices(const hk4dGskVertexCollidePointsInput& i
 // ---- items of slice s01112950 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" __declspec(dllimport) void* __stdcall TlsGetValue(unsigned long);
 extern "C" __declspec(dllimport) int   __stdcall TlsSetValue(unsigned long, void*);
-extern "C" unsigned __int64 __rdtsc();
 extern unsigned long g_hkMonitorStreamCurrentTls;   // 0x016e42a4
 extern unsigned long g_hkMonitorStreamEndTls;       // 0x016e42a8
 extern unsigned long g_hkThreadMemoryTls;           // 0x016e4174
 extern const char g_hkTimerEndTag0[];               // 0x0143cd94
-#pragma intrinsic(__rdtsc)
 typedef unsigned char  hkUchar;
 typedef signed char    hkInt8;
 typedef unsigned short hkUint16;
@@ -660,11 +660,13 @@ struct hkMoppAabbCastVirtualMachine_s0111_5400
                   hkCdPointCollector_s0111_5400* collector2);
 
 };
-typedef void* (__thiscall* HkVtFunc)(void*);
-__forceinline HkVtFunc Vt(void* obj, int index)
+// a shape, of which only virtual slot 2 is used here
+struct hkShapeSlots_s0111
 {
-    return ((HkVtFunc*)(*(void***)obj))[index];
-}
+    virtual void slot0();
+    virtual void slot1();
+    virtual void* slot2();   // +0x08
+};
 static uchar s_moppMemReady;                 // 0x016e5ac1
 extern uchar hkThreadMemoryInit(int requirement);
 struct hkGeomEdge
@@ -1064,8 +1066,6 @@ struct hkAlgorithm
 	template <class T, class L>
 	static void quickSortRecursive(T* data, int lo, int hi, L less);   // 0x011155B0 (instance for hkVector4)
 };
-template <> void hkAlgorithm::quickSortRecursive<hkVector4_s0111_8f50, hkBool_s0111_8f50 (*)(hkVector4_s0111_8f50&, hkVector4_s0111_8f50&)>(
-	hkVector4_s0111_8f50* data, int lo, int hi, hkBool_s0111_8f50 (*less)(hkVector4_s0111_8f50&, hkVector4_s0111_8f50&));
 static inline void sortAndWeld(const hkGeomConvexHullTolerances_s0111_8f50& tolerances, hkArray_s0111_8f50<hkVector4_s0111_8f50>& planeEquations, int& numWelded)
 {
 	if (planeEquations.getSize() > 1)
@@ -1253,10 +1253,6 @@ public:
 		hkGeomHull_s0111_b170& mergedHull);   // 0x0111A290
 };
 hkBool_s0111_b170 weightedLineLess(const hkGeomConvexHullBuilder_s0111_b170::WeightedLine& a, const hkGeomConvexHullBuilder_s0111_b170::WeightedLine& b);
-template <> void hkAlgorithm::quickSortRecursive<hkGeomConvexHullBuilder_s0111_b170::WeightedLine,
-	hkBool_s0111_b170 (*)(const hkGeomConvexHullBuilder_s0111_b170::WeightedLine&, const hkGeomConvexHullBuilder_s0111_b170::WeightedLine&)>(
-	hkGeomConvexHullBuilder_s0111_b170::WeightedLine* data, int lo, int hi,
-	hkBool_s0111_b170 (*less)(const hkGeomConvexHullBuilder_s0111_b170::WeightedLine&, const hkGeomConvexHullBuilder_s0111_b170::WeightedLine&));
 typedef hkGeomConvexHullBuilder_s0111_b170::WeightedLine WeightedLine;
 typedef hkInplaceArray<WeightedLine, 16> LineArray;   // 0x14c bytes, 0x150 on the thread-memory stack
 // ---- items of slice s0111b170 end
@@ -2540,7 +2536,7 @@ void hkMoppAabbCastVirtualMachine_s0111_5400::aabbCast(const hkAabbCastInput& in
 
     void* p1 = *(void**)((const char*)&input + 0x34);
     void* shapeObj = *(void**)p1;
-    m_param18 = Vt(shapeObj, 2)(shapeObj);
+    m_param18 = ((hkShapeSlots_s0111*)shapeObj)->slot2();
 
     m_f1c = 1.0f;
     m_f20 = 1.0f;
