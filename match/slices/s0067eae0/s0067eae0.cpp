@@ -657,22 +657,133 @@ CheatMgr::~CheatMgr()
 {
 }
 
-// ===========================================================================
-// @ 0x0067F9B0  SP::cCheatManager::RemoveCommand (parser + names map)
-// ===========================================================================
-void CheatMgr::RemoveCommand(const char* name)
+// ---------------------------------------------------------------------------
+// 0x0067f9b0: the same code as 0x0083ca00, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_0067f9b0 {
+void* __cdecl Allocate(unsigned size, const char* name, int flags, unsigned debugFlags, const char* file, int line);  // 0x00f473a0
+void __cdecl Deallocate(void* p);                                                                                  // 0x00f47380
+extern "C" void* __cdecl memcpy(void* dest, const void* src, unsigned n);
+extern "C" int __cdecl memcmp(const void* a, const void* b, unsigned n);
+extern "C" unsigned __cdecl strlen(const char* p);
+#pragma intrinsic(strlen)
+extern "C" __declspec(dllimport) int __cdecl _stricmp(const char* a, const char* b);
+extern const char kAllocatorName[];
+extern const char kAllocatorFile[];
+extern char gEmptyString[2];
+static __forceinline char* CharStringUninitializedCopy(const char* pSource, const char* pSourceEnd, char* pDestination)
 {
-    if (mParser.p) TC1(void, mParser.p, 0x18, const char*, name);
-    NodeHdr* it;
-    {
-        EStr key(name);
-        mNames.find(&it, key);
-    }
-    if (it != &mNames.a) {
-        mNames.count -= 1;
-        RBTreeIncrement(it);
-        RBTreeErase(it, &mNames.a);
-        ((Node*)it)->v.~PairB();
-        operator delete(it);
-    }
+    memcpy(pDestination, pSource, (unsigned)(pSourceEnd - pSource));
+    return pDestination + (pSourceEnd - pSource);
 }
+// eastl::string
+struct String {
+    char* mpBegin;
+    char* mpEnd;
+    char* mpCapacity;
+    int   mAllocator;
+    __forceinline String(const char* p) : mpBegin(0), mpEnd(0), mpCapacity(0)
+    {
+        RangeInitialize(p, p + strlen(p));
+    }
+    __forceinline ~String()
+    {
+        if (mpCapacity - mpBegin > 1 && mpBegin)
+            Deallocate(mpBegin);
+    }
+    __forceinline void AllocateSelf(unsigned n)
+    {
+        if (n > 1) {
+            mpBegin = (char*)Allocate(n, kAllocatorName, 0, 0, kAllocatorFile, 0xd1);
+            mpCapacity = mpBegin + n;
+        } else {
+            mpBegin = gEmptyString;
+            mpCapacity = mpBegin + 1;
+        }
+    }
+    __forceinline void RangeInitialize(const char* pBegin, const char* pEnd)
+    {
+        const unsigned nLength = (unsigned)(pEnd - pBegin);
+        AllocateSelf(nLength + 1);
+        mpEnd = CharStringUninitializedCopy(pBegin, pEnd, mpBegin);
+        *mpEnd = 0;
+    }
+};
+struct Node {
+    Node* mpNodeRight;      // +0x00
+    Node* mpNodeLeft;       // +0x04
+    Node* mpNodeParent;     // +0x08
+    char  mColor;           // +0x0c
+};
+struct Value {
+    char* mpKeyBegin;       // +0x00
+    int   mData[4];
+    ~Value();
+};
+struct ValueNode : Node {
+    Value mValue;           // +0x10
+};
+Node* __cdecl RBTreeIncrement(const Node* pNode);                 // 0x00921580
+void __cdecl RBTreeErase(Node* pNode, Node* pNodeAnchor);         // 0x00921880
+struct Iterator {
+    Node* mpNode;
+    Iterator(const Node* pNode) : mpNode((Node*)pNode) {}
+    ValueNode* operator->() const { return (ValueNode*)mpNode; }
+};
+// eastl::map<string, ...>
+struct NameMap {
+    int      mCompare;
+    Node     mAnchor;           // +0x04
+    unsigned mnSize;            // +0x14
+    Iterator end() const { return Iterator(&mAnchor); }
+    Iterator find(const String& key) const;
+    __forceinline void erase(Iterator it)
+    {
+        --mnSize;
+        RBTreeIncrement(it.mpNode);
+        RBTreeErase(it.mpNode, &mAnchor);
+        ValueNode* const pNode = (ValueNode*)it.mpNode;
+        pNode->mValue.~Value();
+        Deallocate(pNode);
+    }
+};
+// Its body is here, as in the original template: cl then knows that the lookup does not change the key.
+__declspec(noinline) Iterator NameMap::find(const String& key) const
+{
+    const Node* pCurrent = mAnchor.mpNodeParent;
+    const Node* pRangeEnd = &mAnchor;
+    while (pCurrent) {
+        if (_stricmp(((const ValueNode*)pCurrent)->mValue.mpKeyBegin, key.mpBegin) >= 0) {
+            pRangeEnd = pCurrent;
+            pCurrent = pCurrent->mpNodeLeft;
+        } else {
+            pCurrent = pCurrent->mpNodeRight;
+        }
+    }
+    if (pRangeEnd != &mAnchor && _stricmp(key.mpBegin, ((const ValueNode*)pRangeEnd)->mValue.mpKeyBegin) >= 0)
+        return Iterator(pRangeEnd);
+    return Iterator(&mAnchor);
+}
+struct Listener {
+    virtual void Method0(); virtual void Method1(); virtual void Method2(); virtual void Method3(); virtual void Method4(); virtual void Method5();
+    virtual void OnRemove(const char* pName);
+};
+struct Owner {
+    int       mData[3];
+    NameMap   mNames;           // +0x0c
+    int       mData24[8];
+    Listener* mpListener;       // +0x44
+    void Remove(const char* pName);
+};
+
+// @ 0x0067f9b0
+void Owner::Remove(const char* pName)
+{
+    Listener* const pListener = mpListener;
+    if (pListener)
+        pListener->OnRemove(pName);
+    const Iterator it = mNames.find(String(pName));
+    if (it.mpNode != mNames.end().mpNode)
+        mNames.erase(it);
+}
+}  // namespace port_0067f9b0
