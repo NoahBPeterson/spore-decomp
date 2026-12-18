@@ -1,2 +1,1 @@
 # va  reason
-00e30b60  hashtable find-or-add: miss path builds the value temp (key, node, 0, one stray byte, 0) before insert(&it,&val,0); the stray +0x10 byte is not reproduced, equiv FAIL on the pool node at 0x484e0014; 124 vs 160 bytes
