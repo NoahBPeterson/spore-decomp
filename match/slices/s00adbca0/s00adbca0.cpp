@@ -322,6 +322,26 @@ struct BigNode {                                 // 0x3c-byte payload node
 struct IterA { BigNode* mpNode; BigNode** mpBucket; };
 
 struct NameInsertTag {}; // empty hashtable dispatch tag
+// eastl::hash_map<uint32_t, SmallMapped>: the pieces operator[] uses (0x00adc900).
+struct SmallMapped {
+    int mA, mB, mC;
+    SmallMapped() : mA(0), mB(0), mC(0) {}
+};
+struct SmallPair {
+    const uint32_t first;
+    SmallMapped second;
+    SmallPair(const uint32_t& k, const SmallMapped& v) : first(k), second(v) {}
+};
+struct SmallIter {
+    SmallNode*  mpNode;
+    SmallNode** mpBucket;
+    SmallIter(SmallNode* n, SmallNode** b) : mpNode(n), mpBucket(b) {}
+};
+struct SmallInsertResult {
+    SmallIter first;
+    bool      second;
+    SmallInsertResult(const SmallIter& i, bool b) : first(i), second(b) {}
+};
 struct HTbl {
     uint32_t f00;                                // +0x00
     void*    mpBucketArray;                      // +0x04
@@ -330,7 +350,10 @@ struct HTbl {
 
     void   DoFreeNodes(void* nodes, unsigned count);                        // 0x007611f0
     void   FindSmall(FindSmallResult* out, const uint32_t* key);            // 0x00db4780
-    void   InsertSmall(SmallNode** pos, const void* value, bool flag);      // 0x00ad9370
+    SmallIter find(const uint32_t& key);                                    // 0x00db4780
+    SmallIter end() { return SmallIter(((SmallNode**)mpBucketArray)[mnBucketCount], (SmallNode**)mpBucketArray + mnBucketCount); }
+    SmallInsertResult DoInsertValue(const SmallPair& value, NameInsertTag);  // 0x00ad9370
+    SmallInsertResult insert(const SmallPair& value) { return DoInsertValue(value, NameInsertTag()); }
     void   insertEntry(void* out, const void* value, NameInsertTag tag);            // 0x00ad9090
     Iter   erase(Iter i);                                                   // 0x00adc970
     IterA eraseA(IterA i);                                                  // 0x00adc9f0
@@ -474,15 +497,13 @@ void NameTbl::Insert(uint32_t key, IRef* p, uint32_t slot)
 // @ 0x00adc900
 uint32_t* Sub10::GetValue(uint32_t* key)
 {
-    FindSmallResult it;
-    mTable.FindSmall(&it, key);
-    SmallNode** buckets = (SmallNode**)mTable.mpBucketArray;
-    if (it.mpNode == buckets[mTable.mnBucketCount]) {
-        bool rehash = false;
-        SmallNode value = { *key };
-        mTable.InsertSmall(&it.mpNode, &value, rehash);
+    // eastl::hash_map::operator[]
+    {
+        SmallIter it = mTable.find(*key);
+        if (it.mpNode != mTable.end().mpNode)
+            return &it.mpNode->mValue.mA;
     }
-    return &it.mpNode->mValue.mA;
+    return &mTable.insert(SmallPair(*key, SmallMapped())).first.mpNode->mValue.mA;
 }
 
 // @ 0x00adc970

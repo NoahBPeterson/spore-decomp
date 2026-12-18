@@ -757,28 +757,37 @@ void __cdecl FUN_00664700(AutoRefCountT* first, AutoRefCountT* last)
 // @ 0x00664800
 void __cdecl FUN_00664800(AutoRefCountT* first, AutoRefCountT* last)
 {
-    if (first == last) return;
-    AutoRefCountT* i = first;
-    do {
-        FeedItem* value = i->mpObject;
-        if (value) value->AddRef();
-        AutoRefCountT* j = i;
-        while (j != first) {
-            FeedItem* prev = (j - 1)->mpObject;
-            if (!value || !prev) break;
-            if (value->mGroup == prev->mGroup) {
-                if (!value->mName || !prev->mName) break;
-                if (_wcsicmp(value->mName, prev->mName) >= 0) break;
-            } else if (!(prev->mGroup < value->mGroup)) {
-                break;
+    struct Cmp {
+        bool operator()(const AutoRefCountT& a, const AutoRefCountT& b) const {
+            FeedItem* pa = a.mpObject;
+            FeedItem* pb = b.mpObject;
+            if (!pa || !pb) return false;
+            if (pb->mGroup == pa->mGroup) {
+                if (!pa->mName || !pb->mName) return false;
+                if (_wcsicmp(pa->mName, pb->mName) < 0) return true;
+                return false;
             }
-            AssignRef(*j, prev);
-            --j;
+            return pa->mGroup < pb->mGroup;
         }
-        AssignRef(*j, value);
-        if (value) value->Release();
-        ++i;
-    } while (i != last);
+    };
+    struct Ref {
+        static inline void Assign(AutoRefCountT& dst, FeedItem* pObject) {
+            if (pObject != dst.mpObject) {
+                FeedItem* const pTemp = dst.mpObject;
+                if (pObject) pObject->AddRef();
+                dst.mpObject = pObject;
+                if (pTemp) pTemp->Release();
+            }
+        }
+    };
+    Cmp compare;
+    for (AutoRefCountT* current = first; current != last; ++current) {
+        AutoRefCountT* end = current;
+        AutoRefCountT value = *current;
+        for (; compare(value, *(end - 1)); --end)
+            Ref::Assign(*end, (end - 1)->mpObject);
+        Ref::Assign(*end, value.mpObject);
+    }
 }
 
 

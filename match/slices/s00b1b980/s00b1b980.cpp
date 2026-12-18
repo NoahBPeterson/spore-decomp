@@ -173,7 +173,18 @@ struct StrIntPair {
   int second;
   StrIntPair(const string8& key, const int& value);  // 0x006a3f40 (copies the key, stores the value)
 };
+struct StrIntIter {
+  RBNodeBase* mpNode;
+  explicit StrIntIter(RBNodeBase* p) : mpNode(p) {}
+  StrIntIter(const StrIntIter& x) : mpNode(x.mpNode) {}
+};
+inline bool operator==(const StrIntIter& a, const StrIntIter& b) { return a.mpNode == b.mpNode; }
+struct StrIntTrueType {};
 struct StrIntMap {
+  StrIntIter lower_bound(const string8& key);                                         // 0x00b19cb0
+  StrIntIter DoInsertValue(StrIntIter position, const StrIntPair& value, StrIntTrueType);  // 0x00b1b980
+  StrIntIter end() { return StrIntIter(&mAnchor); }
+  StrIntIter insert(StrIntIter position, const StrIntPair& value) { return DoInsertValue(position, value, StrIntTrueType()); }
   char pad[4];
   RBNodeBase mAnchor;  // +4
   unsigned mnSize;     // +0x14
@@ -271,17 +282,11 @@ Iter* StrIntMap::insert(Iter* out, RBNodeBase* hint, const void* value, bool for
 
 // @ 0x00b1c220
 int* StrIntMap::Index(const string8& key) {
-  // the tree search lives in the shared lower_bound helper (0x00b19cb0), which compares with the
-  // length-first string ordering
-  RBNodeBase* pLowerBound;
-  LowerBound(&pLowerBound, &key);
-  if (pLowerBound != &mAnchor && !StringLess(&key, &((StrIntNode*)pLowerBound)->first)) {
-    return &((StrIntNode*)pLowerBound)->second;
-  }
-  int zero = 0;
-  StrIntPair value(key, zero);
-  Iter it;
-  insert(&it, pLowerBound, &value, false);
+  // eastl::map::operator[]; the tree search lives in the shared lower_bound helper (0x00b19cb0), which
+  // compares with the length-first string ordering
+  StrIntIter it = lower_bound(key);
+  if (it == end() || StringLess(&key, &((StrIntNode*)it.mpNode)->first))
+    it = insert(it, StrIntPair(key, int()));
   return &((StrIntNode*)it.mpNode)->second;
 }
 

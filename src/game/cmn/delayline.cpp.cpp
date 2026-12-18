@@ -443,11 +443,10 @@ bool DelayLine::Resize(s32 maxDelaySamples)
 namespace rw { namespace audio { namespace core {
 void DelayLine::CalcChannelPointers(ChannelPointers* pOut, s32 channel, s32 offset) const
 {
-    f32* const pStart = mpBuffer + (u32)channel * (u32)miCapacity;
-    pOut->mpStart = pStart;
-    pOut->mpEnd = pStart + miCapacity;
+    pOut->mpStart = mpBuffer + (u32)channel * (u32)miCapacity;
+    pOut->mpEnd = pOut->mpStart + miCapacity;
     pOut->mpLoopEnd = pOut->mpEnd - miGuardSamples;
-    pOut->mpCursor = pStart + ((miWritePhase + offset) % miCapacity + miGuardSamples);
+    pOut->mpCursor = pOut->mpStart + ((miWritePhase + offset) % miCapacity + miGuardSamples);
 }
 }}}  // namespace rw::audio::core
 

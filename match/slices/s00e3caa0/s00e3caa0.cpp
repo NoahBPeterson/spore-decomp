@@ -15,10 +15,16 @@ struct TimelineEntry {
 
 extern "C" void __cdecl SetNumberString(int64_t value, wchar_t* buf, int size);  // 0x00881ae0
 
+struct EntryVec {
+  TimelineEntry** mpBegin;
+  TimelineEntry** mpEnd;
+  unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
+  TimelineEntry*& operator[](unsigned n) { return mpBegin[n]; }
+};
+
 struct cSPUITimeline {
   char pad[0x184];
-  TimelineEntry** mpBegin;  // +0x184
-  TimelineEntry** mpEnd;    // +0x188
+  EntryVec mEntries;  // +0x184
   char pad2[0x6e4 - 0x18c];
   WString mTimeText;  // +0x6e4
   char pad3[0x10 - sizeof(WString)];
@@ -38,10 +44,8 @@ static inline int WLen(const wchar_t* s) {
 void cSPUITimeline::UpdateMarkerTexts() {
   wchar_t text[64];
   int64_t prev = 0;
-  int i = 0;
-  int count = (int)(mpEnd - mpBegin);
-  while (i < count) {
-    TimelineEntry* e = mpBegin[i];
+  for (int i = 0, count = (int)mEntries.size(); i < count; ++i) {
+    TimelineEntry* e = mEntries[i];
     if (e && (e->mType == 0x976f6445 || e->mType == 0xb0ef13a6)) {
       int64_t t = GetTimelineTime(e);
       SetNumberString(t, text, 0x40);
@@ -51,6 +55,5 @@ void cSPUITimeline::UpdateMarkerTexts() {
       e->FUN_00e47460();
       prev = t;
     }
-    ++i;
   }
 }

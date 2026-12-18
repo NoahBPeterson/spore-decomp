@@ -7,3 +7,4 @@ slices/s011f0840/s011f0840.cpp  ?FUN_011f12e0@@YAXIPBURaster@graphics@rw@@@Z  01
 slices/s011f0840/s011f0840.cpp  ?SetTexture@ActiveState@graphics@rw@@SAXIPBURaster@23@@Z  011f1280  /vc71 /O2 /MD /Gy /EHsc /TP
 slices/s011f0840/s011f0840.cpp  ?D3D9InitializeBitShiftTable@GlobalState@graphics@rw@@SAXXZ  011f13c0  /vc71 /O2 /MD /Gy /EHsc /TP
 slices/s011f0840/s011f0840.cpp  ?Reset@ActiveState@graphics@rw@@SAXXZ  011f0fc0  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE
+slices/s011f0840/s011f0840.cpp  ?CheckUVMapping@ActiveState@graphics@rw@@SAXXZ  011f1210  /vc71 /O2 /MD /Gy /EHsc /TP

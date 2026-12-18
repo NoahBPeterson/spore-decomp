@@ -385,35 +385,55 @@ void* __fastcall RemoveSpeciesEntry(void* self, void* edxUnused, void* ppNode, u
   return (void*)(int32_t)FUN_009a3630(anim);
 }
 
+// eastl::map<baked_anim_cache_key, baked_anim_cache_value>: the pieces operator[] (0x009ab7c0) uses.
+struct BakedMapped {
+  struct AnimRef { void* mp; AnimRef() : mp(0) {} ~AnimRef() { if (mp) FUN_009a3630(mp); } } mpAnimation;
+  struct BakedRef { void* mp; BakedRef() : mp(0) {} ~BakedRef() { if (mp) FUN_009ae1c0(mp); } } mpBaked;
+  uint32_t mField8;
+  BakedMapped() : mField8(0) {}
+};
+struct BakedHeldKey {
+  nSPCreatureAnim::baked_anim_cache_key mKey;
+  ~BakedHeldKey() { if (mKey.mSpecies) FUN_009c26a0(mKey.mSpecies); }
+};
+struct BakedCachePair {
+  BakedHeldKey first;
+  BakedMapped second;
+  BakedCachePair(const nSPCreatureAnim::baked_anim_cache_key& key, const BakedMapped& value);   // 0x009aa9f0
+};
+struct BakedIter {
+  nSPCreatureAnim::baked_cache_node* mpNode;
+  explicit BakedIter(nSPCreatureAnim::baked_cache_node* p) : mpNode(p) {}
+  BakedIter(const BakedIter& x) : mpNode(x.mpNode) {}
+};
+inline bool operator==(const BakedIter& a, const BakedIter& b) { return a.mpNode == b.mpNode; }
+struct BakedTrueType {};
+struct BakedCacheMap {
+  BakedIter lower_bound(const nSPCreatureAnim::baked_anim_cache_key& key);                       // 0x009aa590
+  BakedIter DoInsertValue(BakedIter position, const BakedCachePair& value, BakedTrueType);       // 0x009ab2c0
+  BakedIter end() { return BakedIter((nSPCreatureAnim::baked_cache_node*)((char*)this + 4)); }
+  BakedIter insert(BakedIter position, const BakedCachePair& value) { return DoInsertValue(position, value, BakedTrueType()); }
+};
+
+static inline bool BakedKeyLess2(const nSPCreatureAnim::baked_anim_cache_key& a, const nSPCreatureAnim::baked_anim_cache_key& b) {
+  if ((uint32_t)a.mSpecies < (uint32_t)b.mSpecies) return true;
+  if ((uint32_t)a.mSpecies == (uint32_t)b.mSpecies) {
+    if (a.mAnimKey < b.mAnimKey) return true;
+    if (a.mAnimKey == b.mAnimKey) return a.mAnimID < b.mAnimID;
+  }
+  return false;
+}
 // @ 0x009AB7C0
 // Inserts (lower_bound + hint insert) a default-valued baked-cache entry and returns its value.
 void* __fastcall InsertBakedCacheEntry(void* self, void* edxUnused, const void* keyPtr) {
   (void)edxUnused;
   using namespace nSPCreatureAnim;
   const baked_anim_cache_key& key = *(const baked_anim_cache_key*)keyPtr;
-  baked_cache_node* pos;
-  TreeLowerBoundS4(self, 0, (void**)&pos, &key);
-  baked_cache_node* anchor = (baked_cache_node*)((char*)self + 4);
-  if (pos == anchor || BakedKeyLess(key, pos->key)) {
-    struct BakedPair {
-      baked_anim_cache_key key;
-      baked_anim_cache_value val;
-    } pair;
-    baked_anim_cache_value emptyValue;
-    emptyValue.mpAnimation = 0;
-    emptyValue.mpBaked = 0;
-    emptyValue.mField8 = 0;
-    PairCtorS4S3(&pair, 0, &key, &emptyValue);
-    void* inserted = 0;
-    // The original passes the lower_bound slot after clearing its low byte, not a clean zero.
-    int tag = (int)((uint32_t)pos & 0xffffff00u);
-    TreeInsertHintS4(self, 0, &inserted, pos, &pair, tag);
-    BakedValueDestroy(pair.val);
-    if (pair.key.mSpecies)
-      FUN_009c26a0(pair.key.mSpecies);
-    pos = (baked_cache_node*)inserted;
-  }
-  return &pos->val;
+  BakedCacheMap* map = (BakedCacheMap*)self;
+  BakedIter it = map->lower_bound(key);
+  if (it == map->end() || BakedKeyLess2(key, it.mpNode->key))
+    it = map->insert(it, BakedCachePair(key, BakedMapped()));
+  return &it.mpNode->val;
 }
 
 // @ 0x009AB890

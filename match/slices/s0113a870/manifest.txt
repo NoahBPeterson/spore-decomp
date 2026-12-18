@@ -1,3 +1,6 @@
 # source  symbol  va  flags
 slices/s0113a870/s0113a870_lift.cpp  _FUN_0113a870  0113a870  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
 slices/s0113a870/s0113a870.cpp  ?FUN_0113c2d0@@YA_NPAUPlugInB@@@Z  0113c2d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast
+slices/s0113a870/s0113a870.cpp  ?FUN_0113ba40@@YAHPAUPlayerCommand@@@Z  0113ba40  /O2 /MD /Gy /TP /arch:SSE /fp:fast
+slices/s0113a870/s0113a870.cpp  ?FUN_0113ad50@@YA_NPAUPlugInA@@@Z  0113ad50  /O2 /MD /Gy /TP /arch:SSE /fp:fast
+slices/s0113a870/s0113a870.cpp  ?FUN_0113c660@@YA_NPAUPlugInC@@@Z  0113c660  /O2 /MD /Gy /TP /arch:SSE /fp:fast

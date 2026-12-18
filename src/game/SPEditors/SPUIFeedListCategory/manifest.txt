@@ -19,3 +19,4 @@
 ../src/game/SPEditors/SPUIFeedListCategory.cpp  ?Populate@cSPUIFeedListCategory_s0066_4c90@@QAEXXZ  00665c50  /O2 /MD /Gy /TP /arch:SSE2 /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEditors/SPUIFeedListCategory.cpp  ?ReloadCallback@@YAXPAUCFull@@PAXD@Z  00665d30  /O2 /MD /Gy /TP /arch:SSE2 /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEditors/SPUIFeedListCategory.cpp  ?FUN_00663b80@@YG_NHH@Z  00663b80  /O2 /MD /Gy /TP /arch:SSE2 /fp:fast /GS- /Isrc/game/include
+../src/game/SPEditors/SPUIFeedListCategory.cpp  ?FUN_00664800@@YAXPAUAutoRefCountT@@0@Z  00664800  /O2 /MD /Gy /TP /arch:SSE2 /fp:fast /GS- /Isrc/game/include

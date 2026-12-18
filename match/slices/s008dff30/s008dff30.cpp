@@ -271,25 +271,38 @@ struct RbNodeBase {
 };
 
 struct ChangeInfo {
-    Key  mKey;        // +0x00
-    int  mnPriority;  // +0x0c
+    void* mpListener;  // +0x00
+    Key   mKey;        // +0x04
 };
 
 struct ChangeNode {
     RbNodeBase base;    // +0x00
-    ChangeInfo info;    // +0x10 (mKey at +0x10, priority at +0x1c)
+    ChangeInfo info;    // +0x10 (listener at +0x10, mKey at +0x14)
 };
 
+// eastl::set<ChangeInfo>: the pieces RegisterChangeNotification uses.
+struct ChangeIter { RbNodeBase* mpNode; explicit ChangeIter(RbNodeBase* p) : mpNode(p) {} };
+inline bool operator==(const ChangeIter& a, const ChangeIter& b) { return a.mpNode == b.mpNode; }
+inline bool operator!=(const ChangeIter& a, const ChangeIter& b) { return a.mpNode != b.mpNode; }
+struct ChangeInsertResult {
+    ChangeIter first;
+    bool       second;
+    ChangeInsertResult(const ChangeIter& i, bool b) : first(i), second(b) {}
+};
+struct ChangeTrueType {};
+
 struct ChangeSet {
+    ChangeIter find(const ChangeInfo& value);                              // 0x008DE450
+    ChangeIter erase(ChangeIter position);                                 // 0x008D93A0
+    ChangeInsertResult DoInsertValue(const ChangeInfo& value, ChangeTrueType);   // 0x008DFDE0
+    ChangeIter end() { return ChangeIter(&mAnchor); }
+    ChangeInsertResult insert(const ChangeInfo& value) { return DoInsertValue(value, ChangeTrueType()); }
     uint32      mUnk0;        // +0x00
     RbNodeBase  mAnchor;      // +0x04 (root = mAnchor.mpNodeParent at +0x0c)
     uint32      mnSize;       // +0x14
     void*       mpAllocator;  // +0x18
     const char* mpName;       // +0x1c
 
-    void  LowerBound(void** ppOut, const uint32* pKey);   // 0x008DE450
-    void  erase(void** ppOut, void* pIter);               // 0x008D93A0
-    void* DoInsertValue(void* pOut, const void* pValue, void* pUnused);  // 0x008DFDE0
 };
 
 }  // namespace eastl_shim
@@ -324,7 +337,7 @@ class Manager { public:
     int  Fn8e0950(KeyVec* pOut, uint32 nKey);
     int  Fn8e0a30(KeyVec* pKeys, void* pArg, PtrVec* pFactories);
     int  Fn8e0c10(void* pUnused, KeyVec* pOut, uint32 nKey);
-    char RegisterChangeNotification(void* pUnused, Key key, int nPriority);
+    bool RegisterChangeNotification(bool bAdd, void* pListener, Key key);
     char RegisterDatabase(char bAdd, void* pDatabase, int a3);
 };
 
@@ -584,25 +597,25 @@ HashInsert18Result HashTable::insertNode20(void* pKey, void* p3)
 // ===========================================================================
 // @ 0x008E04A0
 // ===========================================================================
-char Manager::RegisterChangeNotification(void* pUnused, Key key, int nPriority)
+bool Manager::RegisterChangeNotification(bool bAdd, void* pListener, Key key)
 {
-    (void)pUnused;
-    if (key.mInstance == 0) return 0;
-    eastl_shim::ChangeInfo info;
-    memcpy(&info, &key, 0xc);
-    info.mnPriority = nPriority;
-
-    void* pIter;
-    mChangeSet.LowerBound(&pIter, (const uint32*)&info);
-    void* pEnd = (char*)this + 0x10;
-    if ((char)nPriority == 0) {
-        if (pIter == pEnd) return 0;
-        mChangeSet.erase(&pIter, pIter);
-        return 1;
+    bool result = false;
+    if (pListener) {
+        eastl_shim::ChangeInfo info;
+        info.mpListener = pListener;
+        info.mKey = key;
+        eastl_shim::ChangeIter it = mChangeSet.find(info);
+        if (bAdd) {
+            if (it == mChangeSet.end()) {
+                mChangeSet.insert(info);
+                result = true;
+            }
+        } else if (it != mChangeSet.end()) {
+            mChangeSet.erase(it);
+            result = true;
+        }
     }
-    if (pIter != pEnd) return 0;
-    mChangeSet.DoInsertValue(0, &info, 0);
-    return 1;
+    return result;
 }
 
 // ===========================================================================

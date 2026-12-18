@@ -15,3 +15,4 @@
 ../src/game/cmn/_at_01140000.cpp  ?F_01140780@@YAHXZ  01140780  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/cmn/_at_01140000.cpp  ?F_01140b20@@YAHHH@Z  01140b20  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/cmn/_at_01140000.cpp  ?Reset@DelayLine@core@audio@rw@@QAEXH@Z  0114d9d0  /vc71 /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/cmn/_at_01140000.cpp  ?EstimateLoad@FastFirEngine@core@audio@rw@@QAEMHHHH@Z  0114e390  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

@@ -193,11 +193,11 @@ void BuildState::Release()
     }
     for (i = 0; i < m_maxShaderData; ++i)
     {
-        D3D9ShaderDataInfo* p = &m_shaderData[i];
-        if (p->id != 0 && p->buffer != 0 && p->behaviour != 3 && p->behaviour != 4)
-            ((void (__cdecl*)(void*))g_rwFreeFn)(p->buffer);
-        p->id = 0;
-        p->buffer = 0;
+        if (m_shaderData[i].id != 0 && m_shaderData[i].buffer != 0 && m_shaderData[i].behaviour != 3 &&
+            m_shaderData[i].behaviour != 4)
+            ((void (__cdecl*)(void*))g_rwFreeFn)(m_shaderData[i].buffer);
+        m_shaderData[i].id = 0;
+        m_shaderData[i].buffer = 0;
     }
 }
 

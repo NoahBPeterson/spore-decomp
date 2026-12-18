@@ -14,19 +14,15 @@
 #       EnumerateFonts copies the whole FaceSource by value each iteration (our build does not).
 # Neither is fixable without rewriting the vendored EASTL headers (out of scope).
 
-0088e210 n/a eastl::fixed_list<EA::Text::Font*,4,true>::fixed_list(const fixed_list&) (FontList copy ctor): complete; our build inlines it (no standalone COMDAT), retail emits 139 B. Cause (A) shifts the pool/buffer copies. difftest verdict UNSUPPORTED (our symbol not found: no object symbol for the inlined copy ctor).
 
 0088e2a0 85 eastl::list<EA::Text::FontServer::FaceSource, eastl::fixed_node_allocator<224,4,4,0,1,eastl::allocator> >::erase(const_iterator,const_iterator): complete; cause (A) moves the node pool/bounds and the FaceSource destructor body. difftest verdict UNSUPPORTED (2 unresolved refs: ??_V operator delete, EA::Text::FaceData::Release).
 
 0088e350 229 EA::Text::FontServer::EnumerateFonts: complete; cause (B) -- retail copies the whole FaceSource per iteration and lays out the loop differently, our vendored source assigns only mFontDescription; cause (A) also shifts mMutex/mFaceMap. difftest verdict FAIL (5/5 valid inputs, 28% coverage) -- structural, not a decomp bug: retail FontServer is 0x160 smaller, so the harness's receiver (this=0x40010000, sized for the retail object) is read past its end by our larger offsets and faults (first mismatch: execution, ours faults reading at eip=30000024). Replay confirms the original only reads mMutex at this+0x2fb0.
 
-0088e510 105 eastl::fixed_list<EA::Text::FontServer::FaceSource,4,true>::fixed_list() (FaceSourceList default ctor): complete; cause (A) shifts the fixed_pool_base fields and the C++ exception frame. difftest verdict UNSUPPORTED (our symbol not found: template-class-ctor name does not resolve).
 
 
 
-0088e670 152 eastl::fixed_hash_map<string16,string16,4,5,1,...>::fixed_hash_map(const fixed_hash_map&) (FamilySubstitutionMap copy ctor): complete; cause (A) shifts the pooled bucket/node layout. difftest verdict UNSUPPORTED (our symbol not found: template-class-ctor name does not resolve).
 
-0088e740 91 eastl::list<FaceSource,...>::DoAssign<ListIterator<FaceSource,...> >(...): complete; cause (B) -- retail is out-of-line 187 B, our DoAssign is inlined-smaller (112 B). difftest verdict UNSUPPORTED (4 unresolved refs: ??_U, FaceData::AddRef, FaceData::Release, ??_V).
 
 
 
@@ -41,6 +37,5 @@
 
 0088ee50 114 EA::Text::FontServer::~FontServer: complete; cause (A)/(B) -- retail 213 B vs ours 261 B. difftest verdict UNSUPPORTED (2 unresolved refs: ??_V, FaceData::Release).
 
-0088ef30 156 eastl::fixed_hash_map<string16,Face,8,9,1,...>::fixed_hash_map(const fixed_hash_map&) (mFaceMap copy ctor): complete; cause (A) pooled bucket/node layout. difftest verdict UNSUPPORTED (our symbol not found: template-class-ctor name does not resolve).
 
 0088f0f0 95 EA::Text::FontServer::FontServer(EA::Allocator::ICoreAllocator*): complete; cause (A)/(B) -- member init order/offsets (retail 149 B, ours 176 B). difftest verdict UNSUPPORTED (5 unresolved refs: prime_rehash_policy::GetPrevBucketCountOnly/GetBucketCount/GetNextBucketCount, ??_V, eastl::gpEmptyBucketArray).
