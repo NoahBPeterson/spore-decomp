@@ -202,6 +202,11 @@ void ForceGrid::FUN_004f8d80(const float* point, float* out)
     *out = sum;
 }
 
+struct PointElem {
+    float v[3];
+    inline const float& operator[](int i) const { return v[i]; }
+};
+
 // ===========================================================================
 // @ 0x004f8e20
 // Weighted distance sum of the four lanes of a block.
@@ -209,16 +214,21 @@ void ForceGrid::FUN_004f8d80(const float* point, float* out)
 float SphereFields::Distance(const float* point)
 {
     float sum = 0.0f;
-    for (int i = 0; i < 4; i++) {
+    for (int i = 0; i < 4; ++i) {
         if (mRadiusSq[i] != 0.0) {
-            float dx = point[0] - mX[i];
-            float dy = point[1] - mY[i];
-            float dz = point[2] - mZ[i];
-            float d2 = (dx * dx + dy * dy) + dz * dz;
-            if (d2 < mRadiusSq[i]) {
-                float t = d2 * mInvRadiusSq[i] - 1.0f;
-                float t2 = t * t;
-                sum = (mStrength[i] * t2) * t2 + sum;
+            float distSq;
+            float t2;
+            float t;
+            {
+                const float vx = (*(const PointElem*)point)[0] - mX[i];
+                const float dy = (*(const PointElem*)point)[1] - mY[i];
+                const float dz = (*(const PointElem*)point)[2] - mZ[i];
+                distSq = vx * vx + dy * dy + dz * dz;
+            }
+            if (distSq < mRadiusSq[i]) {
+                t = distSq * mInvRadiusSq[i] - 1.0f;
+                t2 = t * t;
+                sum = mStrength[i] * t2 * t2 + sum;
             }
         }
     }
