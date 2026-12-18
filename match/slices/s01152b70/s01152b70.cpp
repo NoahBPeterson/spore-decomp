@@ -408,9 +408,9 @@ uint32_t __cdecl FUN_01153500(int self, int ctx)
             (void*)(*(int*)(node10 + 4) + *(uint16_t*)(node10 + 0xe) * ch * 4),
             (void*)(*(int*)(node0c + 4) + *(uint16_t*)(node0c + 0xe) * ch * 4),
             (void*)(self + 0x90));
-    int tmp = *(int*)(ctx + 0x3000c);
-    *(int*)(ctx + 0x3000c) = *(int*)(ctx + 0x30010);
-    *(int*)(ctx + 0x30010) = tmp;
+    int tmp = *(int*)(ctx + 0x30010);
+    *(int*)(ctx + 0x30010) = *(int*)(ctx + 0x3000c);
+    *(int*)(ctx + 0x3000c) = tmp;
     return 1;
 }
 
