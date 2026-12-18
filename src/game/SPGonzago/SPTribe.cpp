@@ -4271,21 +4271,16 @@ void __fastcall F8e890(Tribe* pSelf, int, Vec6* pOut, unsigned int nKind, int)
     pOut->w[5] = pRow->w[5];
 }
 
+inline bool GridHasA_8e930(const Grid* g) { if (g == 0) return false; return g->mCountA_60c > 0u; }
+inline bool GridHasB_8e930(const Grid* g) { if (g == 0) return false; return g->mCountB_608 > 0u; }
+
 // @ 0x00c8e930
-bool __fastcall F8e930(Tribe* pSelf, int, int* pArg)
+int __fastcall F8e930(Tribe* pSelf, int, int* pArg)
 {
-    Grid* pGrid = (Grid*)pSelf->mpGrid_18cc;
-    if (pGrid != 0 && pGrid->HasA()) {
-        if (((const RelCheckA*)pArg)->Check()) {
-            return true;
-        }
-    }
-    if (pSelf->mpGrid_18cc != 0 && pGrid->HasB()) {
-        if (((const RelCheckB*)pArg)->Check()) {
-            return true;
-        }
-    }
-    return false;
+    if ((GridHasA_8e930((Grid*)pSelf->mpGrid_18cc) && ((const RelCheckA*)pArg)->Check()) ||
+        (GridHasB_8e930((Grid*)pSelf->mpGrid_18cc) && ((const RelCheckB*)pArg)->Check()))
+        return 1;
+    return 0;
 }
 
 // @ 0x00c8e990

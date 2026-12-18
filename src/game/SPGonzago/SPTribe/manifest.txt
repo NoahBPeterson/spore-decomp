@@ -81,3 +81,4 @@
 ../src/game/SPGonzago/SPTribe.cpp  ?FUN_00c938f0@@YAXPAUcSPVector3@@0UCmpPos@@@Z  00c938f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPTribe.cpp  ?FUN_00c93980@@YAXPAUV3_c93980@@0UCmpPos_c93980@@@Z  00c93980  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribe.cpp  ?FUN_00c96a00@CHash@@QAEIPAX@Z  00c96a00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPTribe.cpp  ?F8e930@@YIHPAUTribe@@HPAH@Z  00c8e930  /O2 /MD /Gy /TP /Isrc/game/include

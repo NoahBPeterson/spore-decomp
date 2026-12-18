@@ -3,6 +3,5 @@
 00c8e490   33  cTribe relation release helper: complete; the compiler value-propagates the null planet path straight into the tail test, so no xor/jmp materialisation as in the target.  [equiv WEAK: 400 valid inputs, 50.0% coverage, no mismatch]
 00c8e5a0  114  cTribe::CreateCreature: complete; codegen of the create / vtable-call sequence differs.  [equiv WEAK: 236 valid inputs, 15.8% coverage, no mismatch]
 00c8e890  156  segment-table Vec6 lookup: complete and structurally faithful, but the target materialises a 24-byte Vec6 temporary (zero/-1 fill, copy-out) whereas we store the six fields directly (121 vs 157 bytes).  [equiv FAIL: only the uninitialised debug fill of that stack temp differs (orig cccc0000, ours 0)]
-00c8e930   83  combined relation check: complete; the target materialises each `field > 0u` test as seta/test/je whereas the compiler emits direct jbe branches for us. [equiv PASS: 400 valid inputs, 100% coverage]
 00c8e990   77  relation state (1/2/3): complete; same seta materialisation plus the target's re-test-everything control flow.  [equiv PASS: 400 valid inputs, 100% coverage]
 00c8e9f0   44  relation status id: complete; the target materialises both `>0u` tests as seta/test, while the compiler folds the final select into cmp/sbb/and/add for us. [equiv PASS: 400 valid inputs, 100% coverage]
