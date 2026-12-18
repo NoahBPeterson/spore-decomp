@@ -929,18 +929,22 @@ void cKeyFrameCurve::GetPoint(hkReal t, hkVector4_s0109_4510& out)
 		idx = 0;
 	else
 		idx = CurveIndex(t);
-	if (idx + 1 < this->m_keyCount) {
-		int i1 = idx + 1;
-		hkReal frac = t - (hkReal)idx;
-		hkReal u = 1 - frac;
+	const int next = idx + 1;
+	if (next < this->m_keyCount) {
+		const hkReal frac = t - (hkReal)idx;
+		const hkReal u = 1 - frac;
+		const hkVector4_s0109_4510& b = this->m_keys[next];
 		const hkVector4_s0109_4510& a = this->m_keys[idx];
-		const hkVector4_s0109_4510& b = this->m_keys[i1];
 		out.x = u * a.x + frac * b.x;
 		out.y = u * a.y + frac * b.y;
 		out.z = u * a.z + frac * b.z;
 		out.w = u * a.w + frac * b.w;
 	} else {
-		out = this->m_keys[idx];
+		const hkVector4_s0109_4510& last = this->m_keys[idx];
+		out.x = last.x;
+		out.y = last.y;
+		out.z = last.z;
+		out.w = last.w;
 	}
 }
 
