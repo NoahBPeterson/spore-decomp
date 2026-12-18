@@ -7,3 +7,4 @@ slices/s0111ffc0/s0111ffc0.cpp  ?costSplitB@hkMoppCompilerSettingsBlock@@QAEMPAU
 slices/s0111ffc0/s0111ffc0.cpp  ?costSpanA@hkMoppCompilerSettingsBlock@@QAEMPAUMoppChainLeaf@@@Z  011204d0  /vc71 /O2 /MD /Gy /TP
 slices/s0111ffc0/s0111ffc0.cpp  ?costSpanB@hkMoppCompilerSettingsBlock@@QAEMPAUMoppChainLeaf@@@Z  01120570  /vc71 /O2 /MD /Gy /TP
 slices/s0111ffc0/s0111ffc0.cpp  ?findTriangleOnNearestPlane@hkWingedEdge@@QAEPAUhkWingedEdgeTriangle@@XZ  01120770  /vc71 /O2 /MD /Gy /TP
+slices/s0111ffc0/s0111ffc0.cpp  ?randomVector@hkConvexPenetrationUtil@@SAXHMMAAVhkVector4@@@Z  01120eb0  /vc71 /O2 /MD /Gy /TP

@@ -556,13 +556,26 @@ void hkConvexPenetrationUtil::convertResultToFeature(hkWingedEdge& we, hkWingedE
 // @ 0x01120eb0
 void hkConvexPenetrationUtil::randomVector(int seed, float lo, float hi, hkVector4& out)
 {
-    float d = hi - lo;
-    seed = (0x3039 - seed * 0x3e39b193) & 0x7fffffff;
-    out.x = ((float)seed * HK_RECIP2P31 + lo) * d;
-    seed = (0x3039 - seed * 0x3e39b193) & 0x7fffffff;
-    out.y = ((float)seed * HK_RECIP2P31 + lo) * d;
-    seed = (0x3039 - seed * 0x3e39b193) & 0x7fffffff;
-    out.z = ((float)seed * HK_RECIP2P31 + lo) * d;
+    const float d = hi - lo;
+    float unit;
+    {
+    seed = 0x3039 - seed * 0x3e39b193;
+    seed &= 0x7fffffff;
+    unit = (float)seed * HK_RECIP2P31;
+    out.x = (unit + lo) * d;
+    }
+    {
+    seed = 0x3039 - seed * 0x3e39b193;
+    seed &= 0x7fffffff;
+    unit = (float)seed * HK_RECIP2P31;
+    out.y = (unit + lo) * d;
+    }
+    {
+    seed = 0x3039 - seed * 0x3e39b193;
+    seed &= 0x7fffffff;
+    unit = (float)seed * HK_RECIP2P31;
+    out.z = (unit + lo) * d;
+    }
 }
 
 
