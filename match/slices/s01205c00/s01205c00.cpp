@@ -201,59 +201,53 @@ int CapsuleVolume::GetBounds(const Transform4* xf, const void* unused, __m128* o
     return 1;
 }
 
-struct CastResult {
-    uint32_t mField00;              // +0x00
-    uint32_t pad04[3];              // +0x04..0x0f
-    __m128 mField10;                // +0x10
-    __m128 mField20;                // +0x20
-    __m128 mField30;                // +0x30
-    float mField40;                 // +0x40
-    uint32_t pad44[55];             // +0x44..0x11f
-    __m128 mField120;               // +0x120
-    uint32_t mField130;             // +0x130
-};
-
 struct Segment {
     __m128 mField00;                // +0x00
     __m128 mField10;                // +0x10
     __m128 mField20;                // +0x20
     float mField30;                 // +0x30
-    uint32_t pad34;                 // +0x34
-    Segment(const __m128& a, const __m128& b);
+    Segment(const __m128& a, const __m128& b);   // 0x012016f0
+    Segment& operator=(const Segment& s)
+    {
+        mField00 = s.mField00;
+        mField10 = s.mField10;
+        mField20 = s.mField20;
+        mField30 = s.mField30;
+        return *this;
+    }
+};
+
+struct CastResult {
+    uint32_t mField00;              // +0x00
+    uint32_t pad04[3];              // +0x04..0x0f
+    Segment mSegment;                // +0x10
+    uint32_t pad50[52];             // +0x50..0x11f
+    __m128 mField120;               // +0x120
+    uint32_t mField130;             // +0x130
 };
 
 // @ 0x01205d10
 void CapsuleQueryFunc(CapsuleQuery* q, const void* unused, const __m128* dir, CastResult* out)
 {
-    __m128 sum = Dot3(*dir, q->mAxis);
-    float dot = Get(sum, 0);
+    const __m128 sum = Dot3(*dir, q->mAxis);
+    const float dot = Get(sum, 0);
 
     union FloatBits { float f; uint32_t u; };
     FloatBits ad;
     ad.f = dot;
     ad.u &= 0x7fffffffu;
-
     if (0.05f > ad.f) {
-        __m128 h = Splat(q->mHalfHeight);
-        __m128 axisH = _mm_mul_ps(q->mAxis, h);
-        __m128 from = _mm_sub_ps(q->mCenter, axisH);
-        __m128 to = _mm_add_ps(q->mCenter, axisH);
-        Segment seg(to, from);
-        out->mField10 = seg.mField00;
-        out->mField20 = seg.mField10;
-        out->mField30 = seg.mField20;
-        out->mField40 = seg.mField30;
+        const __m128 axisH = _mm_mul_ps(q->mAxis, Splat(q->mHalfHeight));
+        const __m128 from = _mm_sub_ps(q->mCenter, axisH);
+        const __m128 to = _mm_add_ps(q->mCenter, axisH);
+        out->mSegment = Segment(to, from);
         out->mField130 = 1;
         out->mField00 = 0;
     } else {
-        __m128 h = Splat(q->mHalfHeight);
-        __m128 axisH = _mm_mul_ps(q->mAxis, h);
-        __m128 center = q->mCenter;
         if (dot > 0.0f)
-            center = _mm_add_ps(center, axisH);
+            out->mField120 = _mm_add_ps(q->mCenter, _mm_mul_ps(q->mAxis, Splat(q->mHalfHeight)));
         else
-            center = _mm_sub_ps(center, axisH);
-        out->mField120 = center;
+            out->mField120 = _mm_sub_ps(q->mCenter, _mm_mul_ps(q->mAxis, Splat(q->mHalfHeight)));
         out->mField130 = 0;
         out->mField00 = 0;
     }
