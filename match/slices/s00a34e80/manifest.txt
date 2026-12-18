@@ -3,3 +3,4 @@ slices/s00a34e80/s00a34e80.cpp  ?FUN_00a34e80@@YIXPAH@Z  00a34e80  /O2 /MD /Gy /
 slices/s00a34e80/s00a34e80.cpp  ?FUN_00a34e90@@YAHXZ  00a34e90  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast
 slices/s00a34e80/s00a34e80.cpp  ?FUN_00a34eb0@@YIXPAH@Z  00a34eb0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast
 slices/s00a34e80/s00a34e80.cpp  ?call@F_a34fa0@@QAE_NHH@Z  00a34fa0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast
+slices/s00a34e80/s00a34e80.cpp  ?DoInsertValue@ElementVector@port_00a358d0@@QAEXPAUElement@2@ABU32@@Z  00a358d0  /O2 /MD /Gy /EHsc /TP /GS-

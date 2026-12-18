@@ -462,73 +462,6 @@ void F_a35840::call(u32 key, float value)
 }
 
 // ===========================================================================
-// 0x00a358d0  vector<8-byte AutoRefCount pair>::insert (EH-aware)
-// ===========================================================================
-// @ 0x00a358d0
-void F_a358d0::call(void** param_2, void** param_3)
-{
-    int* self = (int*)this;
-    void** end = (void**)self[1];
-    if (end != (void**)self[2]) {
-        if (param_2 <= param_3 && param_3 < end)
-            param_3 = (void**)((char*)param_3 + 8);
-        if (end != 0) {
-            *end = end[-2];
-            void* ref = end[-1];
-            end[1] = ref;
-            if (ref != 0)
-                vt0<void>(ref, 0);
-        }
-        FUN_00621d50(param_2, (void*)(self[1] - 8), (void*)self[1]);
-        *param_2 = *param_3;
-        void* src = param_3[1];
-        void* cur = param_2[1];
-        if (src != cur) {
-            if (src != 0)
-                vt0<void>(src, 0);
-            param_2[1] = src;
-            if (cur != 0)
-                vt<void>(cur, 4, 0);
-        }
-        self[1] = self[1] + 8;
-        return;
-    }
-    int n = (self[1] - *self) >> 3;
-    void* dst;
-    if (n == 0) {
-        n = 1;
-    } else {
-        n = n * 2;
-        if (n == 0) {
-            dst = 0;
-            goto L_alloc_done;
-        }
-    }
-    dst = operator_new(n * 8, "EASTL", 0, 0,
-                       "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
-                       0xd1);
-L_alloc_done:
-    int first = *self;
-    void* pv = FUN_00a34fd0((void*)first, param_2, dst);
-    FUN_00621d10((void*)first, param_2, dst);
-    if (pv != 0) {
-        *(void**)pv = *param_3;
-        void* ref = param_3[1];
-        *(void**)((char*)pv + 4) = ref;
-        if (ref != 0)
-            vt0<void>(ref, 0);
-    }
-    int oldEnd = self[1];
-    int iv = (int)FUN_00a34fd0(param_2, (void*)oldEnd, (char*)pv + 8);
-    FUN_00621d10(param_2, (void*)oldEnd, (char*)pv + 8);
-    if (*self != 0)
-        operator_delete__((void*)*self);
-    *self = (int)dst;
-    self[1] = iv;
-    self[2] = (int)dst + n * 8;
-}
-
-// ===========================================================================
 // 0x00a35aa0  constructor of the ambience-layer object
 // ===========================================================================
 const float g166e110 = 0.0f;
@@ -645,3 +578,90 @@ void F_a35c40::call(int* param_2, float param_3)
     *(u8*)(param_1 + 0x70) =
         (*(int*)(param_1 + 0x24) == *(int*)(param_1 + 0x28));
 }
+
+// ---------------------------------------------------------------------------
+// 0x00a358d0: the same code as 0x00b84e90, for the type used here.
+// ---------------------------------------------------------------------------
+inline void operator delete(void*, void*) {}
+inline void* operator new(unsigned int, void* p) { return p; }
+namespace port_00a358d0 {
+void* __cdecl Allocate(unsigned size, const char* name, int flags, unsigned debugFlags, const char* file, int line);  // 0x00f473a0
+void __cdecl Deallocate(void* p);                        // 0x00f47380
+extern const char kAllocatorName[];
+extern const char kAllocatorFile[];
+struct RefObject {
+    virtual void AddRef();
+    virtual void Release();
+};
+struct ObjectPtr {
+    RefObject* mpObject;
+    ObjectPtr(const ObjectPtr& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~ObjectPtr() { if (mpObject) mpObject->Release(); }
+    ObjectPtr& operator=(const ObjectPtr& x)
+    {
+        RefObject* const pNew = x.mpObject;
+        RefObject* const pOld = mpObject;
+        if (pNew != pOld) {
+            if (pNew)
+                pNew->AddRef();
+            mpObject = pNew;
+            if (pOld)
+                pOld->Release();
+        }
+        return *this;
+    }
+};
+struct Element {
+    int       m00;          // +0x00
+    ObjectPtr mObject;      // +0x04
+};
+Element* UninitializedMoveStart(Element* first, Element* last, Element* dest);
+Element* UninitializedMoveCommit(Element* first, Element* last, Element* dest);
+Element* CopyBackward(Element* first, Element* last, Element* resultEnd);
+static __forceinline Element* UninitializedMove(Element* first, Element* last, Element* dest)
+{
+    Element* const result = UninitializedMoveStart(first, last, dest);
+    UninitializedMoveCommit(first, last, dest);
+    return result;
+}
+// eastl::vector<Element>
+struct ElementVector {
+    Element* mpBegin;       // +0x00
+    Element* mpEnd;         // +0x04
+    Element* mpCapacity;    // +0x08
+    void DoInsertValue(Element* position, const Element& value);
+};
+
+// @ 0x00a358d0
+void ElementVector::DoInsertValue(Element* position, const Element& value)
+{
+    if (mpEnd != mpCapacity) {
+        const Element* pValue = &value;
+        if (pValue >= position && pValue < mpEnd)
+            ++pValue;
+        ::new ((void*)mpEnd) Element(*(mpEnd - 1));
+        CopyBackward(position, mpEnd - 1, mpEnd);
+        *position = *pValue;
+        ++mpEnd;
+    } else {
+        const unsigned nPreviousSize = (unsigned)(mpEnd - mpBegin);
+        const unsigned nNewSize = nPreviousSize > 0 ? 2 * nPreviousSize : 1;
+        Element* pNewData;
+        if (nNewSize) {
+            const unsigned nBytes = nNewSize * sizeof(Element);
+            pNewData = (Element*)Allocate(nBytes, kAllocatorName, 0, 0, kAllocatorFile, 0xd1);
+        } else {
+            pNewData = 0;
+        }
+        Element* pNewEnd = UninitializedMove(mpBegin, position, pNewData);
+        ::new ((void*)pNewEnd) Element(value);
+        ++pNewEnd;
+        pNewEnd = UninitializedMove(position, mpEnd, pNewEnd);
+        if (mpBegin)
+            Deallocate(mpBegin);
+        mpBegin = pNewData;
+        mpEnd = pNewEnd;
+        mpCapacity = pNewData + nNewSize;
+    }
+}
+}  // namespace port_00a358d0
