@@ -1787,10 +1787,10 @@ void hkGenericConstraintData_s0108_98f0::setAngularLimitW( int*& currentCommand,
 {
     const int axis = *++currentCommand;
 
+    const hkVector4_s0108_98f0& a = vars.m_angularBasisAw[ axis ];
     hk1dAngularLimitInfo info;
-    info.m_tau   = 0.5f;
-    info.m_axis  = vars.m_angularBasisAw[ axis ];
-
+    info.m_tau = 0.5f;
+    info.m_axis  = a;
     info.m_angle = hkGenericConstraint_calcAngle( axis, (const hkVector4_s0108_98f0*)&vars );
 
     hkVector4_s0108_98f0* limits = currentData++;
