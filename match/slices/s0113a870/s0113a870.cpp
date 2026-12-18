@@ -3,6 +3,7 @@
 // FIR engine, three plug-in setup routines that fold their latency into the system total, and a command that resets a player.
 
 #include <new>
+#include <string.h>
 
 extern "C" char g_14b493c[];                    // vtable of the sample-rate-conversion plug-in (0x014b493c)
 
@@ -46,13 +47,8 @@ bool FUN_0113a870(SrcPlugIn* self)
 }
 
 // ---- plug-in setup routines ---------------------------------------------------------------------------------------------
-extern const float g_14b7930;                    // 0x014b7930
-extern const float g_1485720;                    // 0x01485720
-extern const float g_13eb95c;                    // 0x013eb95c
-extern const float g_13fec70;                    // 0x013fec70
 extern const float g_13ef548;                    // 0x013ef548
 extern const float g_145464c;                    // 0x0145464c
-extern const float g_142eae0;                    // 0x0142eae0
 
 struct AudioSystemTotals
 {
@@ -88,16 +84,15 @@ struct PlugInA
 bool FUN_0113ad50(PlugInA* p)
 {
 	FUN_0113ad10((unsigned char*)p, 0x28);
-	float a = g_14b7930, b = g_1485720;
-	p->m_p28 = a;
-	p->m_p30 = b;
-	p->m_pb8 = a;
-	float latency = g_13fec70;
-	p->m_pbc = b;
-	float c = g_13eb95c;
-	p->m_p38 = c;
-	p->m_pc0 = c;
+	// three parameter defaults (sample rate, gain, order), then their current values, then the latency
+	p->m_p28 = 96000.0f;
+	p->m_p30 = 1.0f;
+	p->m_p38 = 3.0f;
+	p->m_pb8 = p->m_p28;
+	p->m_pbc = p->m_p30;
+	p->m_pc0 = p->m_p38;
 	p->m_pa0 = 0;
+	float latency = 1500.0f;
 	p->m_system->m_latencyTotal += latency - p->m_latency;
 	p->m_latency = latency;
 	return true;
@@ -149,13 +144,12 @@ struct PlugInC
 bool FUN_0113c660(PlugInC* p)
 {
 	FUN_0113c620((unsigned char*)p, 0x28);
-	float a = g_14b7930, b = g_1485720;
-	p->m_p28 = a;
-	p->m_p30 = b;
-	p->m_pb0 = a;
-	float latency = g_142eae0;
-	p->m_pb4 = b;
+	p->m_p28 = 96000.0f;
+	p->m_p30 = 1.0f;
+	p->m_pb0 = p->m_p28;
+	p->m_pb4 = p->m_p30;
 	p->m_p98 = 0;
+	float latency = 700.0f;
 	p->m_system->m_latencyTotal += latency - p->m_latency;
 	p->m_latency = latency;
 	return true;
@@ -176,6 +170,16 @@ struct PlayerSlot
 	char m_pad0a[2];
 };
 
+struct PlayerCursor                             // 0x10 bytes, cleared as a block
+{
+	int m_p00;                                   // +0x00
+	int m_p04;                                   // +0x04
+	short m_p08;                                 // +0x08
+	unsigned char m_mode;                        // +0x0a
+	unsigned char m_p0b;                         // +0x0b
+	int m_p0c;                                   // +0x0c
+};
+
 struct PlayerState
 {
 	char m_pad00[0x4c];
@@ -183,10 +187,7 @@ struct PlayerState
 	char m_pad13c[4];
 	QueuedNode* m_head;                          // +0x140
 	QueuedNode* m_tail;                          // +0x144
-	int m_p148;                                  // +0x148
-	int m_p14c;                                  // +0x14c
-	int m_p150;                                  // +0x150
-	int m_p154;                                  // +0x154
+	PlayerCursor m_cursor;                       // +0x148
 	char m_pad158[0x0e];
 	unsigned char m_p166;                        // +0x166
 	unsigned char m_p167;                        // +0x167
@@ -199,28 +200,28 @@ struct PlayerCommand
 	PlayerState* m_player;                       // +0x04
 };
 
-// @ 0x0113ba40
-int FUN_0113ba40(PlayerCommand* cmd)
+// removes the first queued node and returns it (0 when the queue is empty)
+static inline QueuedNode* PopQueued(PlayerState* p)
 {
-	PlayerState* p = cmd->m_player;
-	p->m_p148 = 0;
-	p->m_p14c = 0;
-	p->m_p150 = 0;
-	p->m_p154 = 0;
-	*((unsigned char*)p + 0x152) = 4;
-	QueuedNode* first = p->m_head;
-	if (first != 0) {
-		p->m_head = first->m_next;
-		if (p->m_head == 0)
-			p->m_tail = 0;
-		first->m_next = 0;
-	}
-	while (p->m_head != 0) {
-		QueuedNode* n = p->m_head;
+	QueuedNode* n = p->m_head;
+	if (n != 0) {
 		p->m_head = n->m_next;
 		if (p->m_head == 0)
 			p->m_tail = 0;
 		n->m_next = 0;
+	}
+	return n;
+}
+
+// @ 0x0113ba40
+int FUN_0113ba40(PlayerCommand* cmd)
+{
+	PlayerState* p = cmd->m_player;
+	PlayerCursor* c = &p->m_cursor;
+	memset(c, 0, sizeof(*c));
+	c->m_mode = 4;
+	// drop every queued node
+	for (QueuedNode* n = PopQueued(p); n != 0; n = PopQueued(p)) {
 	}
 	for (int i = 0; i < 20; ++i) {
 		p->m_slots[i].m_flag = 0;
