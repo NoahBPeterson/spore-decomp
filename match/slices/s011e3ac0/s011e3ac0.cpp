@@ -257,12 +257,16 @@ void* ArenaManager::Data()
 
 // ---------------------------------------------------------------- 011e4540
 // @ 0x011e4540
-unsigned int rw_HashUInt(unsigned int a, unsigned int b)
+unsigned int rw_HashUInt(unsigned int a, unsigned int h)
 {
-    return (a >> 0x18) ^
-           (((a >> 0x10) & 0xff) ^
-            ((((a >> 8) & 0xff) ^
-              (((a & 0xff) ^ (b * 0x1000193)) * 0x1000193)) * 0x1000193)) * 0x1000193;
+    h = (a & 0xff) ^ (h * 0x1000193);
+    a >>= 8;
+    h = (a & 0xff) ^ (h * 0x1000193);
+    a >>= 8;
+    h = (a & 0xff) ^ (h * 0x1000193);
+    a >>= 8;
+    h = (a & 0xff) ^ (h * 0x1000193);
+    return h;
 }
 
 // @ 0x011e4590
