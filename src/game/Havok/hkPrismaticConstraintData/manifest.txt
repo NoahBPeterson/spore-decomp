@@ -1,0 +1,1 @@
+../src/game/Havok/hkPrismaticConstraintData.cpp  ?isValid@hkPrismaticConstraintData@@QBE?AVhkBool_s0109_1a60@@XZ  01092270  /vc71 /O2 /MD /Gy /TP /Isrc/game/include

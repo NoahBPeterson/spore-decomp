@@ -179,43 +179,69 @@ void hkCapsuleShape::closestInfLineSegInfLineSeg(const hkVector4_s010c_2890& p0,
 	*outDistance = dx * dx + (dy * dy + dz * dz);
 }
 
+static __forceinline void hkSub4(hkVector4_s010c_2890& out, const hkVector4_s010c_2890& a, const hkVector4_s010c_2890& b)
+{
+	out.m_quad[0] = a.m_quad[0] - b.m_quad[0];
+	out.m_quad[1] = a.m_quad[1] - b.m_quad[1];
+	out.m_quad[2] = a.m_quad[2] - b.m_quad[2];
+	out.m_quad[3] = a.m_quad[3] - b.m_quad[3];
+}
+
+static __forceinline hkReal hkDotA(const hkVector4_s010c_2890& a, const hkVector4_s010c_2890& b)
+{
+    return a.m_quad[0] * b.m_quad[0] + (a.m_quad[1] * b.m_quad[1] + a.m_quad[2] * b.m_quad[2]);
+}
+
+static __forceinline void hkAddMul4(hkVector4_s010c_2890& out, hkReal t, const hkVector4_s010c_2890& d)
+{
+	out.m_quad[0] = d.m_quad[0] * t + out.m_quad[0];
+	out.m_quad[1] = d.m_quad[1] * t + out.m_quad[1];
+	out.m_quad[2] = d.m_quad[2] * t + out.m_quad[2];
+	out.m_quad[3] = d.m_quad[3] * t + out.m_quad[3];
+}
+
+static __forceinline void hkAddMul4R(hkVector4_s010c_2890& out, const hkReal& t, const hkVector4_s010c_2890& d)
+{
+	out.m_quad[0] = d.m_quad[0] * t + out.m_quad[0];
+	out.m_quad[1] = d.m_quad[1] * t + out.m_quad[1];
+	out.m_quad[2] = d.m_quad[2] * t + out.m_quad[2];
+	out.m_quad[3] = d.m_quad[3] * t + out.m_quad[3];
+}
+
 // @ 0x010c2ad0
 void hkCapsuleShape::closestPointLineSeg(const hkVector4_s010c_2890& p, const hkVector4_s010c_2890& a, const hkVector4_s010c_2890& b, hkVector4_s010c_2890& out)
 {
-	hkVector4_s010c_2890 d;
-	d.m_quad[0] = b.m_quad[0] - a.m_quad[0];
-	d.m_quad[1] = b.m_quad[1] - a.m_quad[1];
-	d.m_quad[2] = b.m_quad[2] - a.m_quad[2];
-	d.m_quad[3] = b.m_quad[3] - a.m_quad[3];
-
-	hkReal magSqr = d.m_quad[2] * d.m_quad[2] + d.m_quad[1] * d.m_quad[1] +
-	                d.m_quad[0] * d.m_quad[0];
-	hkReal t = -(d.m_quad[1] * (a.m_quad[1] - p.m_quad[1]) +
-	             d.m_quad[2] * (a.m_quad[2] - p.m_quad[2]) +
-	             d.m_quad[0] * (a.m_quad[0] - p.m_quad[0]));
-
-	// Nested tests as in the original: only a strictly smaller t lands on the
-	// segment interior; an unordered compare picks the far endpoint.
+	__declspec(align(16)) hkVector4_s010c_2890 d;
+	__declspec(align(16)) hkVector4_s010c_2890 pa;
+	hkSub4(pa, a, p);
+	hkSub4(d, b, a);
+	const hkReal magSqr = hkDotA(d, d);
+	hkReal dot = pa.m_quad[1] * d.m_quad[1];
+	dot += pa.m_quad[2] * d.m_quad[2];
+	dot += pa.m_quad[0] * d.m_quad[0];
+	const hkReal t = -dot;
 	if (t <= 0.0f)
 	{
-		out = a;
+		out.m_quad[0] = a.m_quad[0];
+		out.m_quad[1] = a.m_quad[1];
+		out.m_quad[2] = a.m_quad[2];
+		out.m_quad[3] = a.m_quad[3];
+		return;
 	}
-	else
+	if (t >= magSqr)
 	{
-		if (t < magSqr)
-		{
-			t = t / magSqr;
-			out = a;
-			out.m_quad[0] = d.m_quad[0] * t + out.m_quad[0];
-			out.m_quad[1] = d.m_quad[1] * t + out.m_quad[1];
-			out.m_quad[2] = d.m_quad[2] * t + out.m_quad[2];
-			out.m_quad[3] = d.m_quad[3] * t + out.m_quad[3];
-		}
-		else
-		{
-			out = b;
-		}
+		out.m_quad[0] = b.m_quad[0];
+		out.m_quad[1] = b.m_quad[1];
+		out.m_quad[2] = b.m_quad[2];
+		out.m_quad[3] = b.m_quad[3];
+		return;
 	}
+	out.m_quad[0] = a.m_quad[0];
+	out.m_quad[1] = a.m_quad[1];
+	out.m_quad[2] = a.m_quad[2];
+	out.m_quad[3] = a.m_quad[3];
+	const hkReal s = t / magSqr;
+	hkAddMul4(out, s, d);
 }
 
 // @ 0x010c2c10

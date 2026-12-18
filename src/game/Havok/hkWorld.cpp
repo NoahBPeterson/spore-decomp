@@ -967,9 +967,8 @@ void hkWorld_s0108_3400::removePhantom(hkPhantom_s0108_3400* pPhantom)
     ((hkPhantom_s0108_e080*)pPhantom)->firePhantomRemoved();
     hkWorldOperationUtil_removePhantomBP(this, pPhantom);
     int nIndex = mPhantoms.indexOf(pPhantom);
-    int nLast = mPhantoms.mSize - 1;
-    mPhantoms.mSize = nLast;
-    mPhantoms.mpData[nIndex] = mPhantoms.mpData[nLast];
+    --mPhantoms.mSize;
+    mPhantoms.mpData[nIndex] = mPhantoms.mpData[mPhantoms.mSize];
     pPhantom->m08 = 0;
     if (pPhantom->mFlags == 0)
         pPhantom->vf11();

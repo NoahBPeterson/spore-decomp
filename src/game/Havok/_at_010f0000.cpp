@@ -1872,13 +1872,27 @@ void hkLs_toiActivateEntitiesAndCheckConstraints(void* input, int priority, floa
     } while (i < toBeActivated->m_size);
 }
 
-// @ 0x010f1690
-void hkLs_areConstraintsSatisfied(char* out, ConstraintContext* ctx, ConstraintArray* constraints, int param4, ResultArray* results)
+struct hkBool_010f1690
 {
-    char ok = 1;
-    if (constraints->mSize > 0) {
-        int i = 0;
-        do {
+    char m_bool;
+    __forceinline hkBool_010f1690(bool b) : m_bool(b) {}
+    __forceinline hkBool_010f1690& operator=(bool b) { m_bool = b; return *this; }
+};
+static __forceinline SolveResult& hkExpandOne_010f1690(ResultArray& array)
+{
+    if (array.mSize == (array.mCapacityAndFlags & 0x3fffffff))
+        FUN_0107f530(&array, 0xc);
+    SolveResult* const data = (SolveResult*)array.mData;
+    return data[array.mSize++];
+}
+
+// @ 0x010f1690
+hkBool_010f1690 hkLs_areConstraintsSatisfied(ConstraintContext* ctx, ConstraintArray* constraints, int param4, ResultArray* results)
+{
+    hkBool_010f1690 ok(true);
+    for (int i = 0; i < constraints->mSize; i++)
+    {
+        {
             SimObjectRef* ref = &constraints->mData[i];
             EntityKind* obj = (EntityKind*)ref->mObject;
             if (obj->mKind == 4) {
@@ -1887,21 +1901,14 @@ void hkLs_areConstraintsSatisfied(char* out, ConstraintContext* ctx, ConstraintA
                 int found = FUN_010f0e90(ctx->mSolver->mField8, ref, buf, u, param4);
                 if (found >= 0) {
                     if (results == 0) {
-                        *out = 0;
-                        return;
+                        return false;
                     }
-                    ok = 0;
-                    if (results->mSize == (results->mCapacityAndFlags & 0x3fffffff))
-                        FUN_0107f530(results, 0xc);
-                    int n = results->mSize;
-                    results->mSize = n + 1;
-                    SolveResult* r = &((SolveResult*)results->mData)[n];
+                    ok = false;
+                    SolveResult* r = &hkExpandOne_010f1690(*results);
                     r->mObject = ref->mObject;
-                    ConstraintSub* sub = ref->mObject->mSub;
-                    int kind = ((hkVirtualSlots*)sub)->slot3();
-                    if (kind == 0xb) {
+                    if (((hkVirtualSlots*)ref->mObject->mSub)->slot3() == 0xb) {
                         ConstraintSub* sub2 = ref->mObject->mSub;
-                        r->mField1 = found * 0x20 + sub2->mField20;
+                        r->mField1 = sub2->mField20 + found * 0x20;
                         r->mField2 = sub2->mField38 + found * 0x14;
                     } else {
                         r->mField1 = 0;
@@ -1909,65 +1916,114 @@ void hkLs_areConstraintsSatisfied(char* out, ConstraintContext* ctx, ConstraintA
                     }
                 }
             }
-            i++;
-        } while (i < constraints->mSize);
+        }
     }
-    *out = ok;
+    return ok;
+}
+
+// the motion state inside a motion, from its transform on (the motion object starts 0x10 bytes earlier)
+struct __declspec(align(16)) hkVector4_010f17f0
+{
+    float x, y, z, w;
+};
+struct hkMotionState_010f17f0
+{
+    hkRotation_s010f_1350 m_rotation;        // +0x00
+    hkVector4_010f17f0 m_translation;     // +0x30
+    hkVector4_010f17f0 m_centerOfMass0;   // +0x40
+    hkVector4_010f17f0 m_centerOfMass1;   // +0x50
+    hkVector4_010f17f0 m_rotation0;       // +0x60
+    hkVector4_010f17f0 m_rotation1;       // +0x70
+    hkVector4_010f17f0 m_centerOfMassLocal;   // +0x80
+};
+static __forceinline hkMotionState_010f17f0& hkGetMotionState_010f17f0(MotionState* motion)
+{
+    return *(hkMotionState_010f17f0*)((char*)motion + 0x10);
+}
+static __forceinline void hkCopy4_010f17f0(hkVector4_010f17f0& out, const hkVector4_010f17f0& in)
+{
+    out.x = in.x;
+    out.y = in.y;
+    out.z = in.z;
+    out.w = in.w;
+}
+static __forceinline void hkPushBack_010f17f0(ResultArray* array, Entity* const& entity)
+{
+    if (array->mSize == (array->mCapacityAndFlags & 0x3fffffff))
+        FUN_0107f530(array, 4);
+    ((Entity**)array->mData)[array->mSize] = entity;
+    array->mSize++;
 }
 
 // @ 0x010f17f0
 void hkLs_backstepAndFreezeEntireIsland(int dtBits, Island* island, FlagList* flagList, ResultArray* out)
 {
-    int i = 0;
-    if (island->mBodyCount > 0) {
-        do {
-            Entity* body = island->mBodies[i];
-            MotionState* m = body->mMotion;
-            FUN_0120a260(*(float*)&dtBits, &m->mRotation);
-            if (flagList->mData[i] != 8) {
-                if (out->mSize == (out->mCapacityAndFlags & 0x3fffffff))
-                    FUN_0107f530(out, 4);
-                ((Entity**)out->mData)[out->mSize] = body;
-                out->mSize = out->mSize + 1;
-                flagList->mData[i] = 8;
-            }
-            m->mDerivedBits[0] = m->mStepDerivedBits[0];
-            m->mDerivedBits[1] = m->mStepDerivedBits[1];
-            m->mDerivedBits[2] = m->mStepDerivedBits[2];
-            m->mDerivedBits[3] = m->mStepDerivedBits[3];
-            m->mPositionBits[0] = m->mStepPositionBits[0];
-            m->mPositionBits[1] = m->mStepPositionBits[1];
-            m->mPositionBits[2] = m->mStepPositionBits[2];
-            m->mPositionBits[3] = m->mStepPositionBits[3];
-            m->mDerivedBits[3] = dtBits;
-            i++;
-            m->mStepDerived[3] = DAT_01485720 / (island->mTimeStep->mEndTime - *(float*)&dtBits);
-        } while (i < island->mBodyCount);
+    for (int i = 0; i < island->mBodyCount; ++i)
+    {
+        Entity* const body = island->mBodies[i];
+        hkMotionState_010f17f0& state = hkGetMotionState_010f17f0(body->mMotion);
+        FUN_0120a260(*(const float*)&dtBits, &state);
+        if (flagList->mData[i] != 8)
+        {
+            hkPushBack_010f17f0(out, body);
+            flagList->mData[i] = 8;
+        }
+        hkCopy4_010f17f0(state.m_centerOfMass0, state.m_centerOfMass1);
+        hkCopy4_010f17f0(state.m_rotation0, state.m_rotation1);
+        *(int*)&state.m_centerOfMass0.w = dtBits;
+        state.m_centerOfMass1.w = DAT_01485720 / (island->mTimeStep->mEndTime - *(const float*)&dtBits);
     }
+}
+
+// the motion state inside a motion, from its transform on (the motion object starts 0x10 bytes earlier)
+struct __declspec(align(16)) hkVector4_010f18d0
+{
+    float x, y, z, w;
+};
+struct hkMotionState_010f18d0
+{
+    hkRotation_s010f_1350 m_rotation;        // +0x00
+    hkVector4_010f18d0 m_translation;     // +0x30
+    hkVector4_010f18d0 m_centerOfMass0;   // +0x40
+    hkVector4_010f18d0 m_centerOfMass1;   // +0x50
+    hkVector4_010f18d0 m_rotation0;       // +0x60
+    hkVector4_010f18d0 m_rotation1;       // +0x70
+    hkVector4_010f18d0 m_centerOfMassLocal;   // +0x80
+};
+static __forceinline hkMotionState_010f18d0& hkGetMotionState_010f18d0(MotionState* motion)
+{
+    return *(hkMotionState_010f18d0*)((char*)motion + 0x10);
+}
+static __forceinline void hkSetRotatedDir_010f18d0(hkVector4_010f18d0& out, const float* m, const hkVector4_010f18d0& v)
+{
+    const float x = v.x;
+    const float y = v.y;
+    const float z = v.z;
+    out.x = x * m[0] + y * m[4] + z * m[8];
+    out.y = x * m[1] + y * m[5] + z * m[9];
+    out.z = x * m[2] + y * m[6] + z * m[10];
+}
+static __forceinline void hkSetSub3_010f18d0(hkVector4_010f18d0& out, const hkVector4_010f18d0& a, const hkVector4_010f18d0& b)
+{
+    out.x = a.x - b.x;
+    out.y = a.y - b.y;
+    out.z = a.z - b.z;
+    out.w = a.w;
 }
 
 // @ 0x010f18d0
 void hkLs_restoreTransformOnBodiesWithUpdatedTransform(Island* island, FlagList* flagList)
 {
-    int i = 0;
-    if (island->mBodyCount > 0) {
-        do {
-            if (flagList->mData[i] == 1 || flagList->mData[i] == 2) {
-                MotionState* m = island->mBodies[i]->mMotion;
-                m->mRotation.set(&m->mQuatSource[0]);
-                float x = m->mAxis[0];
-                float y = m->mAxis[1];
-                float z = m->mAxis[2];
-                float s0 = x * m->mRotation.m_el[0] + (y * m->mRotation.m_el[4] + z * m->mRotation.m_el[8]);
-                float s1 = x * m->mRotation.m_el[1] + (y * m->mRotation.m_el[5] + z * m->mRotation.m_el[9]);
-                float s2 = x * m->mRotation.m_el[2] + (y * m->mRotation.m_el[6] + z * m->mRotation.m_el[10]);
-                m->mDerived[0] = m->mPosition[0] - s0;
-                m->mDerived[1] = m->mPosition[1] - s1;
-                m->mDerived[2] = m->mPosition[2] - s2;
-                m->mDerivedBits[3] = m->mPositionBits[3];
-            }
-            i++;
-        } while (i < flagList->mSize);
+    for (int i = 0; i < island->mBodyCount; ++i)
+    {
+        if (flagList->mData[i] == 1 || flagList->mData[i] == 2)
+        {
+            hkMotionState_010f18d0& state = hkGetMotionState_010f18d0(island->mBodies[i]->mMotion);
+            state.m_rotation.set(&state.m_rotation1);
+            __declspec(align(16)) hkVector4_010f18d0 offset;
+            hkSetRotatedDir_010f18d0(offset, (const float*)&state.m_rotation, state.m_centerOfMassLocal);
+            hkSetSub3_010f18d0(state.m_translation, state.m_centerOfMass1, offset);
+        }
     }
 }
 

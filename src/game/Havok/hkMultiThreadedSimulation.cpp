@@ -146,14 +146,15 @@ struct hkMultiThreadedSimulation {
 // @ 0x0109c6d0
 int hkMultiThreadedSimulation::prepareMultithreadStep()
 {
-    char* s = (char*)this;
-    ((CritSec*)(s + 0x100))->enter();
-    int v = *(int*)(s + 0xc0) + 1;
-    *(int*)(s + 0xc0) = v;
-    if (v == 1) return 0;
-    *(int*)(s + 0x118) = -1;
-    *(int*)(s + 0x11c) = -1;
-    LeaveCriticalSection(s + 0x100);
+    char* const s = (char*)this;
+    CritSec* const lock = (CritSec*)(s + 0x100);
+    lock->enter();
+    const int started = ++*(int*)(s + 0xc0);
+    if (started == 1)
+        return 0;
+    ((int*)lock)[6] = -1;
+    ((int*)lock)[7] = -1;
+    LeaveCriticalSection(lock);
     return 1;
 }
 

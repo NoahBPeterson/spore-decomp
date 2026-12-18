@@ -1,0 +1,1 @@
+../src/game/Havok/hkCapsuleShape.cpp  ?closestPointLineSeg@hkCapsuleShape@@SAXABUhkVector4_s010c_2890@@00AAU2@@Z  010c2ad0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include

@@ -436,17 +436,25 @@ void hkBoxMotion::setInertiaLocal(const hkMatrix3_s0109_8200& m)
     m_inertiaAndMassInv.set(x, y, z, m_inertiaAndMassInv.w);
 }
 
+static __forceinline void hkSetZero(hkVector4_s0109_8200& v) { v.x = 0.0f; v.y = 0.0f; v.z = 0.0f; v.w = 0.0f; }
+static __forceinline float& hkElement(hkMatrix3_s0109_8200& m, int row, int column) { return ((float*)&((hkVector4_s0109_8200*)m.m_el)[column])[row]; }
+
 // @ 0x01098250
 void hkBoxMotion::getInertiaInvLocal(hkMatrix3_s0109_8200& out) const
 {
-    float ix = m_inertiaAndMassInv.x;
-    float iy = m_inertiaAndMassInv.y;
-    float iz = m_inertiaAndMassInv.z;
-    for (int i = 0; i < 12; ++i)
-        out.m_el[i] = 0.0f;
-    out.m_el[0]  = ix;
-    out.m_el[5]  = iy;
-    out.m_el[10] = iz;
+    const float ix = m_inertiaAndMassInv.x;
+    const float iy = m_inertiaAndMassInv.y;
+    const float iz = m_inertiaAndMassInv.z;
+    __declspec(align(16)) hkVector4_s0109_8200 d;
+    d.x = ix;
+    d.y = iy;
+    d.z = iz;
+    hkSetZero(((hkVector4_s0109_8200*)out.m_el)[0]);
+    hkSetZero(((hkVector4_s0109_8200*)out.m_el)[1]);
+    hkSetZero(((hkVector4_s0109_8200*)out.m_el)[2]);
+    hkElement(out, 0, 0) = ix;
+    hkElement(out, 1, 1) = iy;
+    hkElement(out, 2, 2) = iz;
 }
 
 // @ 0x010982b0
@@ -455,29 +463,26 @@ void hkBoxMotion::setInertiaInvLocal(const hkMatrix3_s0109_8200& m)
     m_inertiaAndMassInv.set(m.m_el[0], m.m_el[5], m.m_el[10], m_inertiaAndMassInv.w);
 }
 
+static __forceinline void hkSetMul4(hkVector4_s0109_8200& v, float s, const hkVector4_s0109_8200& a)
+{
+    v.x = s * a.x;
+    v.y = s * a.y;
+    v.z = s * a.z;
+    v.w = s * a.w;
+}
+
 // @ 0x010982e0
 void hkBoxMotion::getInertiaInvWorld(hkMatrix3_s0109_8200& out) const
 {
-    // The original scales the three world columns by the local inertia inverse, keeping each column's
-    // four products as one expression off the FPU stack, and then calls setMulInverse with that scaled
-    // matrix and the transform's rotation.
     const hkRotation_s0109_8200& rot = *(const hkRotation_s0109_8200*)&m_motionState.m_transform.m_rotation[0];
-    float ix = m_inertiaAndMassInv.x;
-    float iy = m_inertiaAndMassInv.y;
-    float iz = m_inertiaAndMassInv.z;
+    const float ix = m_inertiaAndMassInv.x;
+    const float iy = m_inertiaAndMassInv.y;
+    const float iz = m_inertiaAndMassInv.z;
     __declspec(align(16)) hkMatrix3_s0109_8200 scaled;
-    scaled.m_el[0]  = ix * rot.m_col[0].x;
-    scaled.m_el[1]  = ix * rot.m_col[0].y;
-    scaled.m_el[2]  = ix * rot.m_col[0].z;
-    scaled.m_el[3]  = ix * rot.m_col[0].w;
-    scaled.m_el[4]  = iy * rot.m_col[1].x;
-    scaled.m_el[5]  = iy * rot.m_col[1].y;
-    scaled.m_el[6]  = iy * rot.m_col[1].z;
-    scaled.m_el[7]  = iy * rot.m_col[1].w;
-    scaled.m_el[8]  = iz * rot.m_col[2].x;
-    scaled.m_el[9]  = iz * rot.m_col[2].y;
-    scaled.m_el[10] = iz * rot.m_col[2].z;
-    scaled.m_el[11] = iz * rot.m_col[2].w;
+    hkVector4_s0109_8200* const col = (hkVector4_s0109_8200*)scaled.m_el;
+    hkSetMul4(col[0], ix, m_motionState.m_transform.m_rotation[0]);
+    hkSetMul4(col[1], iy, m_motionState.m_transform.m_rotation[1]);
+    hkSetMul4(col[2], iz, m_motionState.m_transform.m_rotation[2]);
     out.setMulInverse(scaled, rot);
 }
 
@@ -485,16 +490,19 @@ void hkBoxMotion::getInertiaInvWorld(hkMatrix3_s0109_8200& out) const
 void hkBoxMotion::getInertiaWorld(hkMatrix3_s0109_8200& out) const
 {
     const hkRotation_s0109_8200& rot = *(const hkRotation_s0109_8200*)&m_motionState.m_transform.m_rotation[0];
-    __declspec(align(16)) hkVector4_s0109_8200 inv;
-    inv.x = 1.0f / m_inertiaAndMassInv.x;
-    inv.y = 1.0f / m_inertiaAndMassInv.y;
-    inv.z = 1.0f / m_inertiaAndMassInv.z;
-    inv.w = 0.0f;
-    for (int i = 0; i < 12; ++i)
-        out.m_el[i] = 0.0f;
-    out.m_el[0]  = inv.x;
-    out.m_el[5]  = inv.y;
-    out.m_el[10] = inv.z;
+    const float ix = 1.0f / m_inertiaAndMassInv.x;
+    const float iy = 1.0f / m_inertiaAndMassInv.y;
+    const float iz = 1.0f / m_inertiaAndMassInv.z;
+    __declspec(align(16)) hkVector4_s0109_8200 d;
+    d.x = ix;
+    d.y = iy;
+    d.z = iz;
+    hkSetZero(((hkVector4_s0109_8200*)out.m_el)[0]);
+    hkSetZero(((hkVector4_s0109_8200*)out.m_el)[1]);
+    hkSetZero(((hkVector4_s0109_8200*)out.m_el)[2]);
+    hkElement(out, 0, 0) = ix;
+    hkElement(out, 1, 1) = iy;
+    hkElement(out, 2, 2) = iz;
     out.changeBasis(rot);
 }
 
@@ -505,14 +513,28 @@ void hkBoxMotion::setMassInv(float mInv)
     m_inertiaAndMassInv.w = mInv;
 }
 
+static __forceinline void hkScaleZW(hkVector4_s0109_8200& v, float s, const hkVector4_s0109_8200& a)
+{
+    v.z = s * a.z;
+    v.w = s * a.w;
+}
+
+static __forceinline void hkAddScaled4(hkVector4_s0109_8200& v, float s, const hkVector4_s0109_8200& a)
+{
+    v.x = s * a.x + v.x;
+    v.y = s * a.y + v.y;
+    v.z = s * a.z + v.z;
+    v.w = s * a.w + v.w;
+}
+
 // @ 0x01098430
 void hkBoxMotion::applyForce(float deltaTime, const hkVector4_s0109_8200& force)
 {
-    float mInv = m_massInv;
-    m_linearVelocity.x = mInv * (deltaTime * force.x) + m_linearVelocity.x;
-    m_linearVelocity.y = mInv * (deltaTime * force.y) + m_linearVelocity.y;
-    m_linearVelocity.z = (deltaTime * force.z) * mInv + m_linearVelocity.z;
-    m_linearVelocity.w = (deltaTime * force.w) * mInv + m_linearVelocity.w;
+    __declspec(align(16)) hkVector4_s0109_8200 d;
+    d.x = deltaTime * force.x;
+    d.y = deltaTime * force.y;
+    hkScaleZW(d, deltaTime, force);
+    hkAddScaled4(m_linearVelocity, m_massInv, d);
 }
 
 // @ 0x010984c0
@@ -527,19 +549,35 @@ void hkBoxMotion::applyForce(float deltaTime, const hkVector4_s0109_8200& force,
     applyPointImpulse(impulse, p);
 }
 
+static __forceinline void hkSetAll(hkVector4_s0109_8200& v, float s)
+{
+    v.x = s;
+    v.y = s;
+    v.z = s;
+    v.w = s;
+}
+
+class hkBoxMotionInline_01098510 : public hkRigidMotion_s0109_8200
+{
+public:
+    __forceinline hkBoxMotionInline_01098510(const hkVector4_s0109_8200& position, const hkQuaternion& rotation)
+        : hkRigidMotion_s0109_8200(position, rotation)
+    {
+        hkSetAll(m_inertiaAndMassInv, 1.0f);
+        m_particleMinInertiaDiagInv = -1.0f;
+    }
+    virtual hkMotion_s0109_8200* clone() const;
+    hkVector4_s0109_8200 m_inertiaAndMassInv;  // +0xf0
+};
+
 // @ 0x01098510
 hkMotion_s0109_8200* hkBoxMotion::clone() const
 {
-    hkBoxMotion* m = (hkBoxMotion*)hkMemory_s0109_8200::s_instance->allocateChunk(0x100, 0x2b);
+    hkBoxMotionInline_01098510* m = (hkBoxMotionInline_01098510*)hkMemory_s0109_8200::s_instance->allocateChunk(0x100, 0x2b);
     m->m_memSizeAndFlags = (hkInt16)0x100;
-    new (m) hkBoxMotion(hkVector4_zero, g_hkQuaternionIdentity);
-    m->m_inertiaAndMassInv.x = 1.0f;
-    m->m_inertiaAndMassInv.y = 1.0f;
-    m->m_inertiaAndMassInv.z = 1.0f;
-    m->m_inertiaAndMassInv.w = 1.0f;
-    m->m_particleMinInertiaDiagInv = -1.0f;
+    m->hkBoxMotionInline_01098510::hkBoxMotionInline_01098510(hkVector4_zero, g_hkQuaternionIdentity);
     hkString::memCpy(&m->m_solverData, &m_solverData, 0xf8);
-    return m;
+    return (hkMotion_s0109_8200*)m;
 }
 
 // @ 0x010985b0

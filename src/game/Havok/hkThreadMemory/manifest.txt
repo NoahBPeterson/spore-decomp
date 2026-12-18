@@ -4,3 +4,5 @@
 ../src/game/Havok/hkThreadMemory.cpp  ?onStackUnderflow@hkThreadMemory@@QAEXPAX@Z  0107db90  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/hkThreadMemory.cpp  ?deallocateChunk@hkThreadMemory@@QAEXPAXHH@Z  0107db10  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/hkThreadMemory.cpp  ?allocateChunk@hkThreadMemory@@QAEPAXHH@Z  0107daa0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/hkThreadMemory.cpp  ?onStackOverflow@hkThreadMemory@@QAEPAXH@Z  0107dc10  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/hkThreadMemory.cpp  ??0hkThreadMemory@@QAE@PAVhkMemory@@H@Z  0107d7e0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include

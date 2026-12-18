@@ -143,8 +143,10 @@ void hkThreadMemory::setStackArea(void* p, int n)
 // @ 0x0107d7e0
 hkThreadMemory::hkThreadMemory(hkMemory* memory, int stackSize)
 {
-    mpVtbl = (void*)g_149c848;
-    mnRefCount = 1;
+    void*& vtbl = *(void**)&mpVtbl;
+    vtbl = (void*)g_149c848;
+    int& refCount = *(int*)&mnRefCount;
+    refCount = 1;
     mStackBase = 0;
     mStackAlloc = 0;
     mStackCurrent = -1;
@@ -163,8 +165,9 @@ hkThreadMemory::hkThreadMemory(hkMemory* memory, int stackSize)
         mClassForSize[s] = (signed char)cls;
         mClassMax[cls] = s;
     }
+    int s = 0x400;
     int* extra = mExtra;
-    for (int s = 0x400; s < 0x2400; s += 0x400) {
+    for (; s < 0x2400; s += 0x400) {
         int cls = hkSizeToClass(s);
         *extra++ = cls;
         mClassMax[cls] = s;
@@ -255,24 +258,28 @@ void hkThreadMemory::replaceInstance(hkThreadMemory* p)
     TlsSetValue(g_tlsThreadMemory, p);
 }
 
+// one block of the per-thread stack; the previous block's state is saved at the start of the new one
+struct hkThreadStack
+{
+    char*          m_current;
+    hkThreadStack* m_prev;
+    char*          m_base;
+    char*          m_end;
+};
+
 // @ 0x0107dc10
 void* hkThreadMemory::onStackOverflow(int stackSize)
 {
     int n = stackSize + 0x400;
-    if (n < 0x1000)
-        n = 0x1000;
+    n = n > 0x1000 ? n : 0x1000;
     hkThreadMemory* t = (hkThreadMemory*)TlsGetValue(g_tlsThreadMemory);
-    int* src = &mStackBase;
-    int* dst = (int*)t->allocateChunk(n + 0x10, 0x14);
-    int* handle;
-    dst[0] = src[0];
-    dst[1] = src[1];
-    dst[2] = src[2];
-    dst[3] = src[3];
-    handle = dst + 4;
-    src[0] = (int)handle + stackSize;
-    src[2] = (int)handle;
-    src[3] = (int)handle + n;
-    src[1] = (int)dst;
-    return handle;
+    hkThreadStack* saved = (hkThreadStack*)t->allocateChunk(n + 0x10, 0x14);
+    hkThreadStack* stack = (hkThreadStack*)&mStackBase;
+    *saved = *stack;
+    char* base = (char*)(saved + 1);
+    stack->m_current = base + stackSize;
+    ((hkThreadStack*)&mStackBase)->m_base = base;
+    ((hkThreadStack*)&mStackBase)->m_end = base + n;
+    ((hkThreadStack*)&mStackBase)->m_prev = saved;
+    return base;
 }
