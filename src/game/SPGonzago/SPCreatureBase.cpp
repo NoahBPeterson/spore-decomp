@@ -602,7 +602,12 @@ struct F_d00a70 { int   __thiscall f(); };            // 0x00d00a70
 struct F_c04750 { };      // 0x00c04750
 struct VQuery3 { virtual void pv0(); virtual void pv1(); virtual void pv2(); virtual void* Query(int); };
 struct F_d9b0   { };            // 0x00c0d9b0 (slice 117)
-struct F_sw     { void __thiscall Ctor(int, int); unsigned long long __thiscall GetElapsedTime(); }; // 0x168db70
+struct F_sw {
+    unsigned long long storage[3]; // timer at 0x0168db70, guard at 0x0168db88
+    F_sw(int, int);
+    ~F_sw();
+    unsigned long long __thiscall GetElapsedTime();
+};
 struct CCMInner {
     uint32_t pad_00[0x17c / 4];  // +0x000
     F_cab60* mpTable_17c;        // +0x17c  lookup object (find by id)
@@ -8909,17 +8914,13 @@ char __thiscall CCM_s00c0_ddb0::e420()
     return (r != 0 && *(char*)(r + 0x1c) != 0) ? 1 : 0;
 }
 
+extern const double gSecondsPerTick; // 0x013f6560
+
 // @ 0x00c0e480
 double SP::cSPCreatureBase::GetTime()
 {
-    if ((G32(0x168db88) & 1) == 0) {
-        G32(0x168db88) |= 1;
-        ((F_sw*)0x168db70)->Ctor(4, 1);
-        FUN_011e07ef((void*)0x13c3580);
-    }
-    unsigned long long u = ((F_sw*)0x168db70)->GetElapsedTime();
-    double d = (double)(long long)u;
-    return (float)(d * *(double*)0x13f6560);
+    static F_sw timer(4, 1);
+    return (double)timer.GetElapsedTime() * gSecondsPerTick;
 }
 
 // @ 0x00c0e4f0

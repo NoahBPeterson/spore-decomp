@@ -7,3 +7,4 @@
 ../src/game/SPGonzago/SPCellGame.cpp  ?FUN_00e6d200@@YAMPAUcCell@@HHH@Z  00e6d200  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCellGame.cpp  ?FUN_00e72430@@YAXPAH@Z  00e72430  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCellGame.cpp  ?FUN_00e6a090@@YA_NHHHMM@Z  00e6a090  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCellGame.cpp  ?FUN_00e679e0@@YAHUCellKey@@@Z  00e679e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
