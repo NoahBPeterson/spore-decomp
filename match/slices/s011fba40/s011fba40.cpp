@@ -195,15 +195,75 @@ void FUN_011fbda0(u32 a, u32 b, int flag)
 // ---------------------------------------------------------------------------
 // 0x011fbea0  bind TransformPoint of the first light's position (light + 0x30)
 // ---------------------------------------------------------------------------
+// ---- IDirect3DDevice9: only the two constant setters are named -----------------------------------
+#define V1(n) virtual long __stdcall n() = 0;
+#define V10(n) V1(n##0) V1(n##1) V1(n##2) V1(n##3) V1(n##4) V1(n##5) V1(n##6) V1(n##7) V1(n##8) V1(n##9)
+struct ShaderDevice {
+    V10(s0)
+    V10(s1)
+    V10(s2)
+    V10(s3)
+    V10(s4)
+    V10(s5)
+    V10(s6)
+    V10(s7)
+    V10(s8)
+    V1(t0) V1(t1) V1(t2) V1(t3)
+    virtual long __stdcall SetVertexShaderConstantF(u32 reg, const void* data, u32 count) = 0;   // +0x178
+    V10(u) V1(w0) V1(w1) V1(w2) V1(w3)
+    virtual long __stdcall SetPixelShaderConstantF(u32 reg, const void* data, u32 count) = 0;    // +0x1b4
+};
+#undef V10
+#undef V1
+extern ShaderDevice* g_shaderDevice;   // 0x016f89d0
+
+// Upload count float4 constants to the vertex shader, or to the pixel shader.
+static __forceinline void SetShaderConstant(u32 reg, const void* data, u32 count, int vertexShader)
+{
+    if (vertexShader != 0)
+        g_shaderDevice->SetVertexShaderConstantF(reg, data, count);
+    else
+        g_shaderDevice->SetPixelShaderConstantF(reg, data, count);
+}
+
+// ---- the same shapes as s011fab10's SetLight* functions ---------------------------------------
+struct __declspec(align(16)) ShaderVec4 {
+    union { __m128 m; struct { float x, y, z, w; }; };
+    void SetX(float value) { ShaderVec4 t; t.m = m; t.x = value; m = t.m; }
+    void SetW(float value) { ShaderVec4 t; t.m = m; t.w = value; m = t.m; }
+};
+struct __declspec(align(16)) ShaderVec4v : ShaderVec4 {
+    ShaderVec4v(float a, float b, float c, float d) { x = a; y = b; z = c; w = d; }
+};
+struct __declspec(align(16)) ShaderMat4 {
+    ShaderVec4 r[4];
+    void CopyRows(const ShaderMat4& s) { r[0].m = s.r[0].m; r[1].m = s.r[1].m; r[2].m = s.r[2].m; r[3].m = s.r[3].m; }
+};
+struct ActiveLight { u32 type; float range; u32 pad[2]; ShaderVec4 dir; ShaderVec4 color; ShaderVec4 pos; };
+
+static const ActiveLight* FirstLight(u32& i0)
+{
+    u32 i = 0;
+    if (g_16f656c[0] == 0) {
+        do { ++i; } while (g_16f656c[i] == 0);
+        if (i >= 8) return 0;
+    }
+    return (const ActiveLight*)g_16f656c[i];
+}
+
 // @ 0x011fbea0
 void FUN_011fbea0(u32 a, u32 b, int flag)
 {
-    void* p = RwFirstLight();
-    Vec4 local;
-    local.x = 0.0f; local.y = 0.0f; local.z = 0.0f; local.w = 0.0f;
-    if (p != 0 && *(int*)p != 0 && *(int*)p != 4)
-        FUN_011fb950((float*)&local, (const float*)((char*)p + 0x30));
-    RwDevBind(a, &local, 1, flag);
+    ShaderVec4 v;
+    u32 dummy;
+    const ActiveLight* l = FirstLight(dummy);
+    if (l && l->type != 0 && l->type != 4) {
+        ShaderVec4 in;
+        in.m = l->pos.m;
+        FUN_011fb950((float*)&v, (const float*)&in);
+    } else
+        v.m = ShaderVec4v(0.0f, 0.0f, 0.0f, 0.0f).m;
+    SetShaderConstant(a, &v, 1, flag);
 }
 
 // ---------------------------------------------------------------------------
