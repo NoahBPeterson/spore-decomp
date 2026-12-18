@@ -15,10 +15,13 @@ template bool Project<Planar<PlaneXY>, ByteBones4, NoWeights >(
     Vector2*, unsigned, const Mesh*, const VertexIndices*, const Stream*, const Planar<PlaneXY>*, const TextureInfo*, int, int,
     const Stream*);
 
+// @ 0x006ce2e0 ??$Project@U?$Planar@UPlaneXY@VertexProjection@@@VertexProjection@@UShortBones2@2@UNoWeights@2@@VertexProjection@@YA_NPAUVector2@0@IPBUMesh@0@PBUVertexIndices@0@PBUStream@0@PBU?$Planar@UPlaneXY@VertexProjection@@@0@PBUTextureInfo@0@HH3@Z
+template bool Project<Planar<PlaneXY>, ShortBones2, NoWeights >(
+    Vector2*, unsigned, const Mesh*, const VertexIndices*, const Stream*, const Planar<PlaneXY>*, const TextureInfo*, int, int,
+    const Stream*);
+
 }  // namespace VertexProjection
 
-// uv2u16 / const     / dot
-DEFINE_BAKE(Bake_6ce2e0, 2, 2, 1, 3, 1)   // @ 0x006ce2e0
 // uv4u16 / const     / dot
 DEFINE_BAKE(Bake_6ce580, 2, 4, 1, 3, 1)   // @ 0x006ce580
 // uv4u8  / colour2f  / dot
