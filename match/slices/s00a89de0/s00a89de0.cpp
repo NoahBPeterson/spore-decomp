@@ -79,47 +79,6 @@ cDistributeSample** FUN_00a89e40(cDistributeSample** out, const cDistributeSampl
 }
 
 // ===========================================================================
-// @ 0x00a89f70
-cDistributeSample* FUN_00a89f70(cDistributeSample* first, cDistributeSample* last, cDistributeSample* dst)
-{
-    cDistributeSample* result = dst;
-    if (first != last) {
-        uint32_t* d = (uint32_t*)((char*)dst + 0xc);
-        uint32_t* s = (uint32_t*)((char*)first + 0x28);
-        do {
-            if (dst != 0) {
-                *(uint16_t*)dst = *(uint16_t*)first;
-                *(uint16_t*)((char*)d - 0xa) = *(uint16_t*)((char*)s - 0x26);
-                *(uint32_t*)((char*)d - 8) = *(uint32_t*)((char*)s - 0x24);
-                *(uint32_t*)((char*)d - 4) = *(uint32_t*)((char*)s - 0x20);
-                *(uint32_t*)((char*)d) = *(uint32_t*)((char*)s - 0x1c);
-                *(uint32_t*)((char*)d + 4) = *(uint32_t*)((char*)s - 0x18);
-                *(uint32_t*)((char*)d + 8) = *(uint32_t*)((char*)s - 0x14);
-                *(uint32_t*)((char*)d + 0xc) = *(uint32_t*)((char*)s - 0x10);
-                *(uint32_t*)((char*)d + 0x10) = *(uint32_t*)((char*)s - 0xc);
-                *(uint32_t*)((char*)d + 0x14) = *(uint32_t*)((char*)s - 8);
-                *(uint32_t*)((char*)d + 0x18) = *(uint32_t*)((char*)s - 4);
-                *(uint32_t*)((char*)d + 0x1c) = *(uint32_t*)((char*)s);
-                *(uint32_t*)((char*)d + 0x20) = *(uint32_t*)((char*)s + 4);
-                *(uint32_t*)((char*)d + 0x24) = *(uint32_t*)((char*)s + 8);
-                *(uint32_t*)((char*)d + 0x28) = *(uint32_t*)((char*)s + 0xc);
-                *(uint32_t*)((char*)d + 0x2c) = *(uint32_t*)((char*)s + 0x10);
-                *(uint32_t*)((char*)d + 0x30) = *(uint32_t*)((char*)s + 0x14);
-                *(uint32_t*)((char*)d + 0x34) = *(uint32_t*)((char*)s + 0x18);
-                *(uint32_t*)((char*)d + 0x38) = *(uint32_t*)((char*)s + 0x1c);
-                *(uint32_t*)((char*)d + 0x3c) = *(uint32_t*)((char*)s + 0x20);
-            }
-            first = (cDistributeSample*)((char*)first + 0x4c);
-            s = (uint32_t*)((char*)s + 0x4c);
-            dst = (cDistributeSample*)((char*)dst + 0x4c);
-            d = (uint32_t*)((char*)d + 0x4c);
-        } while (first != last);
-        result = dst;
-    }
-    return result;
-}
-
-// ===========================================================================
 // @ 0x00a8a0a0
 cDistributeSample* FUN_00a8a0a0(cDistributeSample* first, cDistributeSample* last, cDistributeSample* dst)
 {
@@ -160,3 +119,63 @@ cDistributeSample* FUN_00a8a0f0(cDistributeSample* first, cDistributeSample* las
     }
     return out;
 }
+
+// ---------------------------------------------------------------------------
+// 0x00a89f70: the same code as 0x00ac6c90, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00a89f70 { struct CopyTransform; }
+inline void* operator new(unsigned int, port_00a89f70::CopyTransform* p) { return p; }
+namespace port_00a89f70 {
+struct cSPTransform {                  // 0x4c bytes
+    short   a;                         // +0x00
+    short   b;                         // +0x02
+    float   x, y, z, w;                // +0x04
+    Matrix3 mat;                       // +0x14
+    float   s;                         // +0x38
+    float   pos[3];                    // +0x3c
+    int     index;                     // +0x48
+    cSPTransform() {}                              // trivial default (fields written by callers)
+    cSPTransform& operator=(const cSPTransform&);
+};
+struct CopyVector3 {
+    float x, y, z;
+    CopyVector3(const CopyVector3& o) : x(o.x), y(o.y), z(o.z) {}
+};
+struct CopyRow3 {
+    float x, y, z;
+    CopyRow3() {}
+    CopyRow3(float a, float b, float c) : x(a), y(b), z(c) {}
+};
+struct CopyMatrix3 {
+    CopyRow3 r[3];
+    CopyMatrix3(const CopyMatrix3& o) { Set(o.r[0], o.r[1], o.r[2]); }
+    void Set(const CopyRow3& a, const CopyRow3& b, const CopyRow3& c)
+    {
+        r[0] = CopyRow3(a.x, a.y, a.z);
+        r[1] = CopyRow3(b.x, b.y, b.z);
+        r[2] = CopyRow3(c.x, c.y, c.z);
+    }
+};
+struct CopyTransform {
+    short mFlags;
+    short mModificationCount;
+    CopyVector3 mTranslation;
+    float mScale;
+    CopyMatrix3 mRotation;
+    float mExtra;                      // +0x38
+    CopyVector3 mPosition;             // +0x3c
+    int mIndex;                        // +0x48
+    __forceinline CopyTransform(const CopyTransform& o)
+        : mFlags(o.mFlags), mModificationCount(o.mModificationCount), mTranslation(o.mTranslation), mScale(o.mScale),
+          mRotation(o.mRotation), mExtra(o.mExtra),
+          mPosition(o.mPosition), mIndex(o.mIndex) {}
+};
+
+// @ 0x00a89f70
+cSPTransform* __cdecl CopyTransforms(const cSPTransform* first, const cSPTransform* last, cSPTransform* dst)
+{
+    for (; first != last; ++first, ++dst)
+        ::new ((CopyTransform*)dst) CopyTransform(*(const CopyTransform*)first);
+    return dst;
+}
+}  // namespace port_00a89f70
