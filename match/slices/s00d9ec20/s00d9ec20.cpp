@@ -517,44 +517,83 @@ void Fd9f7e0(int* self)
     self[0x19] = (int)(size_t)(self + 0x20);
 }
 
-// @ 0x00d9f990
-void* Fd9f990(int* self, int* pos, unsigned int n, const void* value)
+// ---------------------------------------------------------------------------
+// 0x00d9f990: the same code as 0x00c8d940, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00d9f990 {
+struct Element {
+    float x, y, z;
+    Element(const Element& v) : x(v.x), y(v.y), z(v.z) {}
+};
+struct ElementIterator {
+    Element* mpCurrent;
+    ElementIterator() : mpCurrent(0) {}
+};
+struct NotTrivial {};
+ElementIterator UninitializedCopyImpl(const Element* first, const Element* last, Element* dest, NotTrivial);
+Element* UninitializedCopyPtrImpl(Element* first, Element* last, Element* dest);
+void UninitializedFillNImpl(Element* dest, unsigned n, const Element* value);
+Element* CopyBackward(Element* first, Element* last, Element* destEnd);
+void Fill(Element* first, Element* last, const Element* value);
+static __forceinline Element* UninitializedCopy(Element* first, Element* last, Element* dest)
 {
-    int* begin = (int*)self[0];
-    int* cur = (int*)self[1];
-    int* end = (int*)self[2];
-    unsigned int cap = (unsigned int)((cur - begin) / 3);
-    if ((unsigned int)((end - cur) / 3) < n) {
-        unsigned int newcap = cap * 2;
-        if (cap == 0)
-            newcap = 1;
-        if (newcap <= cap + n)
-            newcap = cap + n;
-        int* nb = (int*)F7ec550(begin, pos, 0);
-        F6a4100(nb, n, value);
-        int* nc = (int*)F7ec550(pos, cur, (char*)nb + n * 0xc);
-        self[0] = 0;
-        self[1] = (int)(size_t)nc;
-        self[2] = (int)(size_t)((char*)nb + newcap * 0xc);
-    } else if (n != 0) {
-        int lc = ((int*)value)[0];
-        int l8 = ((int*)value)[1];
-        int l4 = ((int*)value)[2];
-        unsigned int elems = (unsigned int)(cur - pos) / 3;
-        if (n < elems) {
-            int* p = cur - n * 3;
-            F4797a0((void*)value, p, cur, cur, pos);
-            self[1] = (int)(size_t)(cur + n * 3);
-            Fabced0(pos, p, cur);
-            Fa177f0(pos, (char*)pos + n * 0xc, &lc);
-            return self;
-        }
-        unsigned int extra = n - elems;
-        F6a4100(cur, extra, &lc);
-        self[1] = (int)(size_t)(cur + extra * 3);
-        F4797a0(pos, pos, cur, (int*)(size_t)self[1], pos);
-        self[1] = (int)(size_t)((int*)(size_t)self[1] + elems * 3);
-        Fa177f0(pos, cur, &lc);
-    }
-    return self;
+    NotTrivial tag;
+    const ElementIterator it(UninitializedCopyImpl(first, last, dest, tag));
+    return it.mpCurrent;
 }
+static __forceinline void UninitializedFillN(Element* dest, unsigned n, const Element* value)
+{
+    UninitializedFillNImpl(dest, n, value);
+}
+static __forceinline Element* UninitializedCopyPtr(Element* first, Element* last, Element* dest)
+{
+    return UninitializedCopyPtrImpl(first, last, dest);
+}
+// eastl::fixed_vector<Element> without an overflow allocator: growing gets no memory
+struct ElementVector {
+    Element* mpBegin;       // +0x00
+    Element* mpEnd;         // +0x04
+    Element* mpCapacity;    // +0x08
+    void InsertValues(Element* position, unsigned n, const Element& value);
+};
+template <class V, class T>
+static __forceinline void DoInsertValues(V* self, T* position, unsigned n, const T& value)
+{
+    if (n <= (unsigned)(self->mpCapacity - self->mpEnd)) {
+        if (n > 0) {
+            const T temp = value;
+            const unsigned nExtra = (unsigned)(self->mpEnd - position);
+            T* const pEnd = self->mpEnd;
+            if (n < nExtra) {
+                UninitializedCopy(pEnd - n, pEnd, pEnd);
+                self->mpEnd += n;
+                CopyBackward(position, pEnd - n, pEnd);
+                Fill(position, position + n, &temp);
+            } else {
+                UninitializedFillN(pEnd, n - nExtra, &temp);
+                self->mpEnd += n - nExtra;
+                UninitializedCopy(position, pEnd, self->mpEnd);
+                self->mpEnd += nExtra;
+                Fill(position, pEnd, &temp);
+            }
+        }
+    } else {
+        const unsigned nPreviousSize = (unsigned)(self->mpEnd - self->mpBegin);
+        const unsigned nGrowSize = nPreviousSize > 0 ? nPreviousSize * 2 : 1;
+        const unsigned nNewSize = nGrowSize > nPreviousSize + n ? nGrowSize : nPreviousSize + n;
+        T* const pNewData = 0;
+        T* pNewEnd = UninitializedCopyPtr(self->mpBegin, position, pNewData);
+        UninitializedFillN(pNewEnd, n, &value);
+        pNewEnd = UninitializedCopyPtr(position, self->mpEnd, pNewEnd + n);
+        self->mpBegin = pNewData;
+        self->mpEnd = pNewEnd;
+        self->mpCapacity = pNewData + nNewSize;
+    }
+}
+
+// @ 0x00d9f990
+void ElementVector::InsertValues(Element* position, unsigned n, const Element& value)
+{
+    DoInsertValues(this, position, n, value);
+}
+}  // namespace port_00d9f990
