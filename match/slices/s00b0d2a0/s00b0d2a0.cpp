@@ -812,61 +812,67 @@ void* ObjVec::EraseRange(void** first, void** last)
 // ===========================================================================
 // 0x00b0e070 -- insert one KeySlot before `at`.
 // ===========================================================================
+// eastl::vector<slot>::DoInsertValue(position, value). A slot holds a counted reference unless its free bit is set.
+struct ISlotObject { virtual void AddRef(); virtual void Release(); };
+struct SlotReference {
+    ISlotObject* mpObject;
+    SlotReference(const SlotReference& o) : mpObject(o.mpObject) { if (mpObject) mpObject->AddRef(); }
+};
+inline void* operator new(unsigned, SlotReference* p) { return p; }
+struct SlotRecord {
+    union {
+        u32 mBits;
+        struct { u32 mIndex : 30; u32 mbLink : 1; u32 mbFree : 1; };
+    };
+    bool IsFree() const { return mbFree; }
+    char mReference[4];                                     // a SlotReference unless mbFree
+    SlotReference& Reference() { return *(SlotReference*)mReference; }
+    const SlotReference& Reference() const { return *(const SlotReference*)mReference; }
+    SlotRecord(const SlotRecord& o) : mBits(o.mBits)
+    {
+        if (!o.IsFree())
+            new (&Reference()) SlotReference(o.Reference());
+    }
+    SlotRecord& operator=(const SlotRecord& o);             // 0x00b0d050
+};
+inline void* operator new(unsigned, SlotRecord* p) { return p; }
+SlotRecord* __cdecl SlotCopyBackward(SlotRecord* first, SlotRecord* last, SlotRecord* destEnd);   // 0x00b0d210
+extern "C" void* __cdecl memcpy(void*, const void*, unsigned);   // 0x011e0744
+struct SlotRecordVector {
+    SlotRecord *mpBegin, *mpEnd, *mpCapacity;
+    static SlotRecord* Relocate(SlotRecord* first, SlotRecord* last, SlotRecord* dest)
+    {
+        return (SlotRecord*)memcpy(dest, first, (unsigned)last - (unsigned)first) + (last - first);
+    }
+    static SlotRecord* DoAllocate(unsigned n) { return n ? (SlotRecord*)JobAllocate(n * sizeof(SlotRecord), "Simulator", 0, 0, "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1) : 0; }
+    static unsigned GetNewCapacity(unsigned n) { return n > 0 ? 2 * n : 1; }
+    void DoInsertValue(SlotRecord* position, const SlotRecord& value);
+};
 // @ 0x00b0e070
-void SlotVec::Insert(KeySlot* at, KeySlot* val)
+void SlotRecordVector::DoInsertValue(SlotRecord* position, const SlotRecord& value)
 {
-    SlotVec* self = this;
-
-    KeySlot* end = self->mpEnd;
-    if (end != self->mpCap) {
-        if (at <= val && val < end)
-            val = val + 1;
-
-        if (end != 0 && ((end->mBits = end[-1].mBits), (int)end[-1].mBits >= 0) &&
-            &end->mpObj != 0) {
-            end->mpObj = end[-1].mpObj;
-            if (end[-1].mpObj != 0)
-                ((void(__fastcall*)(void*))(*(void***)end[-1].mpObj)[0])(end[-1].mpObj);
-        }
-        FUN_00b0d210(at, self->mpEnd - 1, self->mpEnd);
-        ((KeySlotStub*)at)->Assign(val);
-        self->mpEnd = self->mpEnd + 1;
-        return;
-    }
-
-    int count = (int)(end - self->mpBegin);
-    int newCap;
-    if (count == 0)
-        newCap = 1;
-    else
-        newCap = count * 2;
-
-    void* buf;
-    if (newCap == 0) {
-        buf = 0;
+    if (mpEnd != mpCapacity) {
+        const SlotRecord* pValue = &value;
+        if (pValue >= position && pValue < mpEnd)
+            ++pValue;
+        new (mpEnd) SlotRecord(*(mpEnd - 1));
+        SlotCopyBackward(position, mpEnd - 1, mpEnd);
+        *position = *pValue;
+        ++mpEnd;
     } else {
-        buf = op_new6(newCap * 8, STR_SIMULATOR, 0, 0, ALLOCATOR, 0xd1);
+        const unsigned nPrevSize = (unsigned)(mpEnd - mpBegin);
+        const unsigned nNewSize = GetNewCapacity(nPrevSize);
+        SlotRecord* const pNewData = DoAllocate(nNewSize);
+        SlotRecord* pNewEnd = Relocate(mpBegin, position, pNewData);
+        new (pNewEnd) SlotRecord(value);
+        ++pNewEnd;
+        pNewEnd = Relocate(position, mpEnd, pNewEnd);
+        if (mpBegin)
+            op_del_array(mpBegin);
+        mpBegin = pNewData;
+        mpEnd = pNewEnd;
+        mpCapacity = pNewData + nNewSize;
     }
-
-    unsigned headBytes = (unsigned)((char*)at - (char*)self->mpBegin);
-    void* p = memcpy_(buf, self->mpBegin, headBytes);
-    KeySlot* ins = (KeySlot*)((char*)p + headBytes);
-    if (ins != 0) {
-        ins->mBits = val->mBits;
-        if (((int)val->mBits >= 0) && &ins->mpObj != 0) {
-            ins->mpObj = val->mpObj;
-            if (val->mpObj != 0)
-                ((void(__fastcall*)(void*))(*(void***)val->mpObj)[0])(val->mpObj);
-        }
-    }
-    unsigned tailBytes = (unsigned)((char*)self->mpEnd - (char*)at);
-    void* tail = memcpy_((char*)ins + 8, at, tailBytes);
-
-    if (self->mpBegin != 0)
-        op_del_array(self->mpBegin);
-    self->mpEnd   = (KeySlot*)((char*)tail + tailBytes);
-    self->mpBegin = (KeySlot*)buf;
-    self->mpCap   = (KeySlot*)((char*)buf + newCap * 8);
 }
 
 // ===========================================================================
