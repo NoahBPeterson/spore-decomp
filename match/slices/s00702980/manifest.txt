@@ -3,3 +3,4 @@ slices/s00702980/s00702980.cpp  ?Destroy@cGrid@@QAEXXZ  00702ff0  /O2 /MD /Gy /E
 slices/s00702980/s00702980.cpp  ?CopyConstruct@cGrid@@QAEPAU1@ABU1@@Z  00703050  /O2 /MD /Gy /EHsc /TP /arch:SSE
 slices/s00702980/s00702980.cpp  ?grid_assign_forward@@YAPAUcGrid@@PAU1@00@Z  00703620  /O2 /MD /Gy /EHsc /TP /arch:SSE
 slices/s00702980/s00702980.cpp  ?grid_copy_forward@@YAPAUcGrid@@PAU1@00@Z  00703210  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS-
+slices/s00702980/s00702980.cpp  ??AMap@port_00703360@@QAEAAUValue@1@ABI@Z  00703360  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS-
