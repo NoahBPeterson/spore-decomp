@@ -637,70 +637,70 @@ void* AllocateFeatureLookups(uint32_t nCount)
   return operator new[](nCount * sizeof(FeatureLookup), "EASTL", 0, 0, EASTL_ALLOC_FILE, 0xd1);
 }
 
+// The same primitives with the iterator tag the vector passes them.
+struct LookupTag {};
+struct LookupResult { FeatureLookup* mpCurrent; LookupResult() : mpCurrent(0) {} };
+LookupResult LookupUninitCopy(const FeatureLookup* pFirst, const FeatureLookup* pLast, FeatureLookup* pDest, LookupTag);   // 0x008a2500
+void LookupUninitFillN(FeatureLookup* pDest, uint32_t nCount, const FeatureLookup* pValue, LookupTag);   // 0x008a2600
+static __forceinline void AppendLookups(const FeatureLookup* pFirst, const FeatureLookup* pLast, FeatureLookup* pDest)
+{
+  LookupTag tag;
+  const LookupResult result(LookupUninitCopy(pFirst, pLast, pDest, tag));
+}
+static __forceinline void AppendLookupValues(FeatureLookup* pDest, uint32_t nCount, const FeatureLookup* pValue)
+{
+  LookupTag tag;
+  LookupUninitFillN(pDest, nCount, pValue, tag);
+}
+static __forceinline FeatureLookup* RelocateLookups(FeatureLookup* pFirst, FeatureLookup* pLast, FeatureLookup* pDest)
+{
+  FeatureLookup* const pEnd = UninitializedMoveLookups(pFirst, pLast, pDest);
+  SP::DestroyInlineBuffers((SP::CInlineBuffer*)pFirst, (SP::CInlineBuffer*)pLast, (SP::CInlineBuffer*)pDest);
+  return pEnd;
+}
+
 // @ 0x008a2720
 // Inserts nCount copies of value in front of pPosition, growing (doubling) when the inline
 // pool is full.
 void FeatureLookupVector::insert(FeatureLookup* pPosition, uint32_t nCount,
                                  const FeatureLookup& value)
 {
-  if (nCount > (uint32_t)(mpCapacity - mpEnd)) {
-    const uint32_t nSize = (uint32_t)(mpEnd - mpBegin);
-    const uint32_t nDouble = nSize * 2;
-    uint32_t nNewCapacity = (nSize != 0) ? nDouble : 1;
-    if (nSize + nCount > nNewCapacity)
-      nNewCapacity = nSize + nCount;
-
-    FeatureLookup* const pNew =
-        (nNewCapacity != 0) ? (FeatureLookup*)AllocateFeatureLookups(nNewCapacity) : 0;
-
-    const FeatureLookup* const pOldBegin = mpBegin;
-    const FeatureLookup* const pOldEnd = mpEnd;
-
-    FeatureLookup* pNewEnd = UninitializedMoveLookups(pOldBegin, pPosition, pNew);
-    SP::DestroyInlineBuffers((SP::CInlineBuffer*)pOldBegin, (SP::CInlineBuffer*)pPosition,
-                             (SP::CInlineBuffer*)pNew);
-
-    UninitializedFillLookups(pNewEnd, nCount, &value);
+  if (nCount <= (uint32_t)(mpCapacity - mpEnd)) {
+    if (nCount > 0) {
+      const FeatureLookup temp(value);
+      const uint32_t nExtra = (uint32_t)(mpEnd - pPosition);
+      FeatureLookup* const pEnd = mpEnd;
+      if (nCount < nExtra) {
+        AppendLookups(pEnd - nCount, pEnd, pEnd);
+        mpEnd += nCount;
+        CopyFeatureLookupsBackward(pPosition, pEnd - nCount, pEnd);
+        FillFeatureLookups(pPosition, pPosition + nCount, &temp);
+      } else {
+        AppendLookupValues(pEnd, nCount - nExtra, &temp);
+        mpEnd += nCount - nExtra;
+        AppendLookups(pPosition, pEnd, mpEnd);
+        mpEnd += nExtra;
+        FillFeatureLookups(pPosition, pEnd, &temp);
+      }
+      if (temp.mLookupPtrArray.mpBegin != 0 &&
+          temp.mLookupPtrArray.mpBegin != temp.mLookupPtrArray.mpPoolBegin)
+        SP::FreeRawBlock(temp.mLookupPtrArray.mpBegin);
+    }
+  } else {
+    const uint32_t nPrevSize = (uint32_t)(mpEnd - mpBegin);
+    const uint32_t nGrowSize = nPrevSize > 0 ? 2 * nPrevSize : 1;
+    const uint32_t nNewSize = nGrowSize > nPrevSize + nCount ? nGrowSize : nPrevSize + nCount;
+    FeatureLookup* const pNewData = nNewSize ? (FeatureLookup*)AllocateFeatureLookups(nNewSize) : 0;
+    FeatureLookup* pNewEnd = RelocateLookups(mpBegin, pPosition, pNewData);
+    AppendLookupValues(pNewEnd, nCount, &value);
     pNewEnd += nCount;
-
-    FeatureLookup* const pEnd = UninitializedMoveLookups(pPosition, pOldEnd, pNewEnd);
-    SP::DestroyInlineBuffers((SP::CInlineBuffer*)pPosition, (SP::CInlineBuffer*)pOldEnd,
-                             (SP::CInlineBuffer*)pNewEnd);
-
+    pNewEnd = RelocateLookups(pPosition, mpEnd, pNewEnd);
     if (mpBegin != 0 && (void*)mpBegin != (void*)mpPoolBegin)
       SP::FreeRawBlock(mpBegin);
-
-    mpBegin = pNew;
-    mpEnd = pEnd;
-    mpCapacity = pNew + nNewCapacity;
-    return;
+    mpBegin = pNewData;
+    mpEnd = pNewEnd;
+    mpCapacity = pNewData + nNewSize;
   }
-
-  if (nCount == 0)
-    return;
-
-  FeatureLookup valueCopy(value);
-
-  const uint32_t nAfter = (uint32_t)(mpEnd - pPosition);
-  if (nCount < nAfter) {
-    LookupIterator newEnd;
-    UninitializedCopyLookups(&newEnd, ConstLookupIterator(mpEnd - nCount), ConstLookupIterator(mpEnd), mpEnd);
-    mpEnd += nCount;
-    CopyFeatureLookupsBackward(pPosition, mpEnd - nCount * 2, newEnd.mpCurrent);
-    FillFeatureLookups(pPosition, pPosition + nCount, &valueCopy);
-  } else {
-    UninitializedFillLookups(mpEnd, nCount - nAfter, &valueCopy);
-    mpEnd += nCount - nAfter;
-    LookupIterator newEnd;
-    newEnd.mpCurrent = mpEnd;
-    UninitializedCopyLookups(&newEnd, ConstLookupIterator(pPosition), ConstLookupIterator(pPosition + nAfter), mpEnd);
-    mpEnd += nAfter;
-    FillFeatureLookups(pPosition, pPosition + nAfter, &valueCopy);
-  }
-
-  if (valueCopy.mLookupPtrArray.mpBegin != 0 &&
-      valueCopy.mLookupPtrArray.mpBegin != valueCopy.mLookupPtrArray.mpPoolBegin)
-    SP::FreeRawBlock(valueCopy.mLookupPtrArray.mpBegin);
 }
 
 // @ 0x008a2950
