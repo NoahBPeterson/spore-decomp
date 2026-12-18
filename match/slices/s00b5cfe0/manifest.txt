@@ -10,3 +10,4 @@ slices/s00b5cfe0/s00b5cfe0.cpp  ??1cGonzagoMode@@QAE@XZ  00b5d7c0  /O2 /MD /Gy /
 slices/s00b5cfe0/s00b5cfe0.cpp  ?FUN_00b5db40@cGonzagoMode@@QAE_NH@Z  00b5db40  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 slices/s00b5cfe0/s00b5cfe0.cpp  ?FUN_00b5e050@@YIHPAX0PBH@Z  00b5e050  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 slices/s00b5cfe0/s00b5cfe0_lift.cpp  @FUN_00b5cfe0@12  00b5cfe0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-
+slices/s00b5cfe0/s00b5cfe0.cpp  ?HandleGonzagoSwitch@port_00b5d870@@YGXH@Z  00b5d870  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-

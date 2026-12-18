@@ -486,65 +486,6 @@ bool cGonzagoMode::FUN_00b5d540()
     return res;
 }
 
-// @ 0x00b5d870
-void __stdcall FUN_00b5d870(int param)
-{
-    char cl[0x3c];
-    CmdLine_ctor_92c210(cl, 0, param);
-    EastlString16 ws;
-    ws.begin = ws.end = (unsigned short*)0x1667bac;      // eastl::gEmptyString16
-    ws.cap = (unsigned short*)0x1667bae;
-
-    if (FindSwitch_92b300(cl, 0, (const void*)0x146287c /* L"gonzago" */, 0, &ws, 0) != -1)
-    {
-        EastlString8 out;
-        ConvertToString8_93c570(&out, &ws);
-
-        char args[0x40];
-        cArguments_ctor_8386d0(args, 0, (int)out.begin);
-
-        int count = 0;
-        const char** arr = (const char**)MainArguments_838020(args, 0, &count, 0, 0x7fffffff);
-        for (int i = 0; i < count; ++i)
-        {
-            const char* src = arr[i];
-            unsigned len = 0;
-            while (src[len]) ++len;
-
-            EastlString8 str;
-            if (len + 1 < 2)
-            {
-                str.begin = (char*)0x1667bac;                // eastl::gEmptyString
-                str.cap = (char*)0x1667bad;
-            }
-            else
-            {
-                str.begin = (char*)operator_new_0xf473a0(len + 1, (const char*)g_13f09b4 /*"Simulator"*/,
-                                                         0, 0, (const char*)g_13ebb38, 0xd1);
-                str.cap = str.begin + len + 1;
-            }
-            memcpy_11e0744(str.begin, src, len);
-            str.end = str.begin + len;
-            *str.end = 0;
-
-            if (eastlEq_555020(&str, (const char*)0x1462874 /*"nouns"*/)) FUN_b1f960(1);
-            if (eastlEq_555020(&str, (const char*)0x14555a4 /*"input"*/)) FUN_c2e4e0(1);
-
-            if (str.cap - str.begin > 1 && str.begin)
-                operator_delete_00f47380(str.begin);
-        }
-        cArguments_dtor_837fa0(args);
-
-        if (out.end - out.begin > 1 && out.begin)
-            operator_delete_00f47380(out.begin);
-    }
-
-    if ((((char*)ws.end - (char*)ws.begin) & ~1) > 2 && ws.begin)
-        operator_delete_00f47380(ws.begin);
-
-    CmdLine_fini_5d7450(cl);
-}
-
 struct GonzagoListInterface {
     virtual void Slot00();
     virtual void Slot01();
@@ -746,3 +687,114 @@ int __fastcall FUN_00b5e050(void* self, void* dummy, const int* key)
     ((InsertFn)FUN_c15fd0)(self, out, it, key);
     return out[0] + 4;
 }
+
+// ---------------------------------------------------------------------------
+// 0x00b5d870: the same code as 0x0083ca00, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00b5d870 {
+void* __cdecl Allocate(unsigned size, const char* name, int flags, unsigned debugFlags, const char* file, int line);  // 0x00f473a0
+void __cdecl Deallocate(void* p) throw();                                                                            // 0x00f47380
+extern "C" void* __cdecl memcpy(void* dest, const void* src, unsigned n);
+extern "C" int __cdecl memcmp(const void* a, const void* b, unsigned n);
+extern "C" unsigned __cdecl strlen(const char* p);
+#pragma intrinsic(strlen)
+extern const char kAllocatorName[];
+extern const char kAllocatorFile[];
+extern char gEmptyString[2];
+static __forceinline char* CharStringUninitializedCopy(const char* pSource, const char* pSourceEnd, char* pDestination)
+{
+    memcpy(pDestination, pSource, (unsigned)(pSourceEnd - pSource));
+    return pDestination + (pSourceEnd - pSource);
+}
+// eastl::string
+struct String {
+    char* mpBegin;
+    char* mpEnd;
+    char* mpCapacity;
+    int   mAllocator;
+    __forceinline String(const char* p) : mpBegin(0), mpEnd(0), mpCapacity(0)
+    {
+        RangeInitialize(p, p + strlen(p));
+    }
+    __forceinline ~String()
+    {
+        if (mpCapacity - mpBegin > 1 && mpBegin)
+            Deallocate(mpBegin);
+    }
+    __forceinline void AllocateSelf(unsigned n)
+    {
+        if (n > 1) {
+            mpBegin = (char*)Allocate(n, kAllocatorName, 0, 0, kAllocatorFile, 0xd1);
+            mpCapacity = mpBegin + n;
+        } else {
+            mpBegin = gEmptyString;
+            mpCapacity = mpBegin + 1;
+        }
+    }
+    __forceinline void RangeInitialize(const char* pBegin, const char* pEnd)
+    {
+        const unsigned nLength = (unsigned)(pEnd - pBegin);
+        AllocateSelf(nLength + 1);
+        mpEnd = CharStringUninitializedCopy(pBegin, pEnd, mpBegin);
+        *mpEnd = 0;
+    }
+};
+__declspec(noinline) bool __cdecl operator==(const String& a, const char* p)
+{
+    const unsigned nLength = strlen(p);
+    return nLength == (unsigned)(a.mpEnd - a.mpBegin) && memcmp(a.mpBegin, p, nLength) == 0;
+}
+// eastl::string16
+struct WideString {
+    wchar_t* mpBegin;
+    wchar_t* mpEnd;
+    wchar_t* mpCapacity;
+    int      mAllocator;
+    __forceinline WideString()
+    {
+        mpBegin = (wchar_t*)gEmptyString;
+        mpEnd = mpBegin;
+        mpCapacity = mpBegin + 1;
+    }
+    __forceinline ~WideString()
+    {
+        if (mpCapacity - mpBegin > 1 && mpBegin)
+            Deallocate(mpBegin);
+    }
+};
+struct CommandLine {
+    int mData[14];
+    CommandLine(int nArgument);                                         // 0x0092c210
+    ~CommandLine();                                                     // 0x005d7450
+    int FindSwitch(const wchar_t* pName, bool bCase, WideString* pValue, int nStart) const;     // 0x0092b300
+};
+struct Arguments {
+    int mData[17];
+    Arguments(const char* pText);                                       // 0x008386d0
+    ~Arguments();                                                       // 0x00837fa0
+    const char* const* MainArguments(int* pCount, int nMinimum, int nMaximum) const;            // 0x00838020
+};
+String __cdecl ConvertToString8(const WideString& text);                // 0x0093c570
+void __cdecl ReloadNouns(bool b);                                       // 0x00b1f960
+void __cdecl ReloadInput(bool b);                                       // 0x00c2e4e0
+
+// @ 0x00b5d870
+void __stdcall HandleGonzagoSwitch(int nArgument)
+{
+    CommandLine commandLine(nArgument);
+    WideString value;
+    if (commandLine.FindSwitch(L"gonzago", false, &value, 0) != -1) {
+        const String text(ConvertToString8(value));
+        const Arguments arguments(text.mpBegin);
+        int nCount = 0;
+        const char* const* const pNames = arguments.MainArguments(&nCount, 0, 0x7fffffff);
+        for (int i = 0; i < nCount; ++i) {
+            const String name(pNames[i]);
+            if (name == "nouns")
+                ReloadNouns(true);
+            if (name == "input")
+                ReloadInput(true);
+        }
+    }
+}
+}  // namespace port_00b5d870
