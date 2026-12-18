@@ -287,27 +287,44 @@ bool SampleRegions::ScanBlocks(const unsigned char* pData, unsigned int length)
 }
 
 // 0x0114c7e0 -- parse the stream header and dispatch to the matching scanner.
+inline unsigned short ReadBE16(const unsigned char*& p)
+{
+    union { unsigned char b[2]; unsigned short v; } u;
+    u.b[0] = p[1];
+    u.b[1] = p[0];
+    p += 2;
+    return u.v;
+}
+inline unsigned int ReadBE32(const unsigned char*& p)
+{
+    union { unsigned char b[4]; unsigned int v; } u;
+    u.b[0] = p[3];
+    u.b[1] = p[2];
+    u.b[2] = p[1];
+    u.b[3] = p[0];
+    p += 4;
+    return u.v;
+}
 // @ 0x0114c7e0
 bool SampleRegions::Init(const unsigned char* pData, unsigned int length)
 {
-    unsigned char entry = pData[1];
+    const unsigned char* p = pData + 1;
+    unsigned char entry = *p;
+    unsigned int type = entry >> 4;
     mFlags = (signed char)entry & 0xf;
-    mBlockSize = (pData[2] << 8) | pData[3];
-
-    unsigned int start = ((unsigned int)pData[4] << 24) | ((unsigned int)pData[5] << 16) |
-                         ((unsigned int)pData[6] << 8) | pData[7];
-    if (start != 0)
-        mStart = (int)(start + (unsigned int)pData);
+    p++;
+    mBlockSize = ReadBE16(p);
+    unsigned int start = ReadBE32(p);
+    if (start > 0)
+        mStart = (int)(pData + start);
     else
         mStart = 0;
-
-    const unsigned char* pBlocks = pData + 8;
-    switch (entry >> 4)
+    switch (type)
     {
     case 0:
-        return ScanBlocks(pBlocks, length);
+        return ScanBlocks(p, length);
     case 1:
-        return ScanPacked(pBlocks, length);
+        return ScanPacked(p, length);
     }
     return false;
 }
