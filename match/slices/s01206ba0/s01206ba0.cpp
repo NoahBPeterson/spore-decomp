@@ -411,21 +411,19 @@ void BoxVolumeInstance_GetInterval(const __m128* pos, const __m128* dir, float* 
 void BoxVolumeInstance_GetIntervals(const __m128* pos, const __m128* pts, uint32_t count, float* out)
 {
     const float* p = (const float*)pos;
-    __m128 x0 = _mm_mul_ps(*(__m128*)(p + 4), Splat(p[0x1c]));
-    __m128 x1 = _mm_mul_ps(*(__m128*)(p + 8), Splat(p[0x1d]));
-    __m128 x2 = _mm_mul_ps(*(__m128*)(p + 0xc), Splat(p[0x1e]));
-    while (count--) {
-        float d = Get(Dot3(*pts, *pos), 0);
-        out[0] = d;
-        out[1] = d;
-        float e2 = Get(Dot3(*pts, x2), 0);
-        float e1 = Get(Dot3(*pts, x1), 0);
-        float e0 = Get(Dot3(*pts, x0), 0);
-        float e = fabsf(e2) + fabsf(e1) + fabsf(e0);
-        out[0] = d - e;
-        out[1] = d + e;
-        out += 4;
-        ++pts;
+    const __m128 x0 = _mm_mul_ps(pos[1], Splat(p[0x1c]));
+    const __m128 x1 = _mm_mul_ps(pos[2], Splat(p[0x1d]));
+    const __m128 x2 = _mm_mul_ps(pos[3], Splat(p[0x1e]));
+    for (uint32_t i = 0; i < count; ++i) {
+        const float d = Get(Dot3(pts[i], *pos), 0);
+        out[i * 4 + 1] = d;
+        out[i * 4] = d;
+        const float d0 = Get(Dot3(x0, pts[i]), 0);
+        const float d1 = Get(Dot3(x1, pts[i]), 0);
+        const float d2 = Get(Dot3(x2, pts[i]), 0);
+        const float e = AbsBits(d0) + AbsBits(d1) + AbsBits(d2);
+        out[i * 4] = d - e;
+        out[i * 4 + 1] = d + e;
     }
 }
 
