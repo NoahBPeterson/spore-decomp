@@ -2315,21 +2315,16 @@ hkSimulationIsland_s010a_32c0* hkWorldAgentUtil_getIslandFromAgentEntry(void* en
     hkBool_s010a_32c0 containsEntry(false);
 
     const int numSectors = island->m_agentTrack.m_numSectors;
-    if (numSectors > 0)
+    for (int i = 0; i < numSectors; i++)
     {
-        char** sectors = island->m_agentTrack.m_sectorData;
-        for (int i = 0; i < numSectors; i++)
+        const char* sector = island->m_agentTrack.m_sectorData[i];
+        if (sector <= (const char*)entry && (const char*)entry < sector + island->m_agentTrack.m_sectorSize)
         {
-            if ((uintptr_t)entry >= (uintptr_t)sectors[i]
-                && (uintptr_t)entry < (uintptr_t)sectors[i] + island->m_agentTrack.m_sectorSize)
-            {
-                containsEntry = hkBool_s010a_32c0(true);
-                break;
-            }
+            containsEntry = hkBool_s010a_32c0(true);
+            break;
         }
     }
-    // the original returns islandB when (containsEntry != aIsSmaller), islandA otherwise
-    return (containsEntry != aIsSmaller) ? islandB : islandA;
+    return (containsEntry ^ aIsSmaller) ? islandB : islandA;
 }
 
 // @ 0x010a3920
