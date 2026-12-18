@@ -79,6 +79,11 @@ static __forceinline __m128 SetZ(__m128 v, __m128 s)
     return _mm_shuffle_ps(v, r, 0x24);              // (v0, v1, s0, v3)
 }
 
+// The splats of a vector in memory: retail reloads the vector for each component.
+static __forceinline __m128 RowX(const __m128& v) { return _mm_shuffle_ps(v, v, 0x00); }
+static __forceinline __m128 RowY(const __m128& v) { return _mm_shuffle_ps(v, v, 0x55); }
+static __forceinline __m128 RowZ(const __m128& v) { return _mm_shuffle_ps(v, v, 0xaa); }
+
 union Vec4Access {
     __m128 v;
     float f[4];
@@ -253,27 +258,23 @@ void CapsuleQueryFunc(CapsuleQuery* q, const void* unused, const __m128* dir, Ca
     }
 }
 
+void CapsuleQueryInterval();          // 0x01205820
+void CapsuleQueryIntervals();         // 0x012058e0
+void CapsuleQueryRelocate();          // 0x011fb220
+
 // @ 0x01205e20
 int CapsuleVolume::BuildQuery(CapsuleQuery* out, const Transform4* xf)
 {
     __m128 axis = mTransform.c2;
     __m128 center;
     if (xf) {
-        __m128 c0 = xf->c0, c1 = xf->c1, c2 = xf->c2;
-        __m128 ax = _mm_shuffle_ps(mTransform.c2, mTransform.c2, 0x00);
-        __m128 ay = _mm_shuffle_ps(mTransform.c2, mTransform.c2, 0x55);
-        __m128 az = _mm_shuffle_ps(mTransform.c2, mTransform.c2, 0xaa);
-        __m128 axisX = _mm_mul_ps(c0, ax);
-        axis = _mm_add_ps(axisX, _mm_mul_ps(c1, ay));
-        axis = _mm_add_ps(axis, _mm_mul_ps(c2, az));
-
-        __m128 tx = _mm_shuffle_ps(mTransform.t, mTransform.t, 0x00);
-        __m128 ty = _mm_shuffle_ps(mTransform.t, mTransform.t, 0x55);
-        __m128 tz = _mm_shuffle_ps(mTransform.t, mTransform.t, 0xaa);
-        __m128 cx = _mm_mul_ps(c0, tx);
-        __m128 rot = _mm_add_ps(cx, _mm_mul_ps(c1, ty));
-        rot = _mm_add_ps(rot, _mm_mul_ps(c2, tz));
-        center = _mm_add_ps(_mm_mul_ps(xf->t, Splat(1.0f)), rot);
+        axis = _mm_mul_ps(xf->c0, RowX(axis));
+        axis = _mm_add_ps(_mm_mul_ps(xf->c1, RowY(mTransform.c2)), axis);
+        axis = _mm_add_ps(_mm_mul_ps(xf->c2, RowZ(mTransform.c2)), axis);
+        __m128 rotated = _mm_mul_ps(xf->c0, RowX(mTransform.t));
+        rotated = _mm_add_ps(_mm_mul_ps(xf->c1, RowY(mTransform.t)), rotated);
+        rotated = _mm_add_ps(_mm_mul_ps(xf->c2, RowZ(mTransform.t)), rotated);
+        center = _mm_add_ps(_mm_mul_ps(xf->t, Splat(1.0f)), rotated);
     } else {
         center = mTransform.t;
     }
@@ -285,10 +286,10 @@ int CapsuleVolume::BuildQuery(CapsuleQuery* out, const Transform4* xf)
     out->mAxis = axis;
     out->mHalfHeight = mHalfHeight;
     out->mpVolume = this;
-    out->mFunc90 = (void*)0x01205d10;
-    out->mFunc94 = (void*)0x01205820;
-    out->mFunc98 = (void*)0x012058e0;
-    out->mFunc9c = (void*)0x011fb220;
+    out->mFunc90 = (void*)&CapsuleQueryFunc;
+    out->mFunc94 = (void*)&CapsuleQueryInterval;
+    out->mFunc98 = (void*)&CapsuleQueryIntervals;
+    out->mFunc9c = (void*)&CapsuleQueryRelocate;
     return 1;
 }
 

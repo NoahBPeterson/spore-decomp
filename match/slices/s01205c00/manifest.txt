@@ -1,3 +1,4 @@
 # source (relative to match/)   symbol   original VA   [cl flags override]
 # No byte-exact functions in slice s01205c00 (see nonmatching.txt).
 slices/s01205c00/s01205c00.cpp  ?CapsuleQueryFunc@@YAXPAUCapsuleQuery@@PBXPBU__m128@@PAUCastResult@@@Z  01205d10  /vc71 /O2 /MD /Gy /TP /arch:SSE
+slices/s01205c00/s01205c00.cpp  ?BuildQuery@CapsuleVolume@@QAEHPAUCapsuleQuery@@PBUTransform4@@@Z  01205e20  /vc71 /O2 /MD /Gy /TP /arch:SSE
