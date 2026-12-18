@@ -372,14 +372,15 @@ InterpResult* SPUICreateAnimationTimerInterpolation(InterpResult* dest, float du
         total = remain + param3;
         ratio = remain / total;
     }
+    void** slot = &dest->mpTimeFunction;
     dest->vf = (void*)g_vtblTimer;
-    dest->mpTimeFunction = 0;
+    *slot = 0;
     void* timerVtbl = (void*)g_vtblTimer;
     switch (type) {
     case 1: {
         InterpResult tmp;
         InterpResult* r = FUN_007f60d0(&tmp, total, 0.5f, 0.0f, ratio, 0.0f);
-        RefAssign(&dest->mpTimeFunction, r->mpTimeFunction);
+        RefAssign(slot, r->mpTimeFunction);
         tempRelease = tmp.mpTimeFunction;
         tmp.vf = timerVtbl;
         break;
@@ -387,7 +388,7 @@ InterpResult* SPUICreateAnimationTimerInterpolation(InterpResult* dest, float du
     case 2: {
         InterpResult tmp;
         InterpResult* r = FUN_007f60d0(&tmp, total, 0.0f, 0.5f, ratio, 0.0f);
-        RefAssign(&dest->mpTimeFunction, r->mpTimeFunction);
+        RefAssign(slot, r->mpTimeFunction);
         tempRelease = tmp.mpTimeFunction;
         tmp.vf = timerVtbl;
         break;
@@ -395,7 +396,7 @@ InterpResult* SPUICreateAnimationTimerInterpolation(InterpResult* dest, float du
     case 3: {
         InterpResult tmp;
         InterpResult* r = FUN_007f60d0(&tmp, total, 0.5f, 0.5f, ratio, 0.0f);
-        RefAssign(&dest->mpTimeFunction, r->mpTimeFunction);
+        RefAssign(slot, r->mpTimeFunction);
         tempRelease = tmp.mpTimeFunction;
         tmp.vf = timerVtbl;
         break;
@@ -403,7 +404,7 @@ InterpResult* SPUICreateAnimationTimerInterpolation(InterpResult* dest, float du
     default: {
         InterpResult tmp;
         InterpResult* r = FUN_007f6040(&tmp, total, ratio, 0.0f);
-        RefAssign(&dest->mpTimeFunction, r->mpTimeFunction);
+        RefAssign(slot, r->mpTimeFunction);
         tempRelease = tmp.mpTimeFunction;
         tmp.vf = timerVtbl;
         break;
