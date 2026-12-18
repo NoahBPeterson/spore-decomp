@@ -1273,24 +1273,24 @@ Image* GetImageFromTexture(int arg1, int arg2, int arg3, int arg4)
 {
     cRetailTextureManager* mgr = GetTextureManager();
     void* tex = mgr->LoadTexture(arg1, arg2, 0);
-    if (tex == 0) return 0;
-    ImgHelper* imgMem = static_cast<ImgHelper*>(operator new[](0x14, reinterpret_cast<const char*>(&g_13f6b3c), 0, 0, 0, 0));
-    if (imgMem == 0) return 0;
-    ITextureRef* img = imgMem->UI_Image_Image(tex);
-    if (img == 0) return 0;
-    img->AddRef();
-    int b = arg3;
-    if (b < 0) b = ((RefHolder*)img)->GetC();
-    int c = arg4;
-    if (c < 0) c = ((RefHolder*)img)->GetE();
-    ImgHelper* img2Mem = static_cast<ImgHelper*>(operator new[](0x2c, reinterpret_cast<const char*>(&g_13f6b3c), 0, 0, 0, 0));
-    if (img2Mem == 0) {
-        img->Release();
-        return 0;
+    if (tex) {
+        ImgHelper* imgMem = static_cast<ImgHelper*>(operator new[](0x14, reinterpret_cast<const char*>(&g_13f6b3c), 0, 0, 0, 0));
+        ITextureRef* img = imgMem ? (ITextureRef*)imgMem->UI_Image_Image(tex) : 0;
+        if (img) {
+            img->AddRef();
+            int b = arg3;
+            if (b < 0)
+                b = ((RefHolder*)img)->GetC();
+            int c = arg4;
+            if (c < 0)
+                c = ((RefHolder*)img)->GetE();
+            ImgHelper* img2Mem = static_cast<ImgHelper*>(operator new[](0x2c, reinterpret_cast<const char*>(&g_13f6b3c), 0, 0, 0, 0));
+            Image* r = img2Mem ? ((Image*)((UIImage*)img2Mem)->Image(img, b, c, 0.0f, 0.0f, 1.0f, 1.0f, 0)) : 0;
+            img->Release();
+            return r;
+        }
     }
-    Image* r = ((Image*)((UIImage*)img2Mem)->Image(img, b, c, 0.0f, 0.0f, 1.0f, 1.0f, 0));
-    img->Release();
-    return r;
+    return 0;
 }
 
 // @ 0x008061c0
