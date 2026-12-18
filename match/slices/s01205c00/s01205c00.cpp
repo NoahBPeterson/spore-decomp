@@ -79,11 +79,6 @@ static __forceinline __m128 SetZ(__m128 v, __m128 s)
     return _mm_shuffle_ps(v, r, 0x24);              // (v0, v1, s0, v3)
 }
 
-// The splats of a vector in memory: retail reloads the vector for each component.
-static __forceinline __m128 RowX(const __m128& v) { return _mm_shuffle_ps(v, v, 0x00); }
-static __forceinline __m128 RowY(const __m128& v) { return _mm_shuffle_ps(v, v, 0x55); }
-static __forceinline __m128 RowZ(const __m128& v) { return _mm_shuffle_ps(v, v, 0xaa); }
-
 union Vec4Access {
     __m128 v;
     float f[4];
@@ -184,6 +179,11 @@ struct CapsuleQuery {
 };
 
 // @ 0x01205c00
+// The splats of a vector in memory: retail reloads the vector for each component.
+static __forceinline __m128 RowX(const __m128& v) { return _mm_shuffle_ps(v, v, 0x00); }
+static __forceinline __m128 RowY(const __m128& v) { return _mm_shuffle_ps(v, v, 0x55); }
+static __forceinline __m128 RowZ(const __m128& v) { return _mm_shuffle_ps(v, v, 0xaa); }
+
 int CapsuleVolume::GetBounds(const Transform4* xf, const void* unused, __m128* out)
 {
     __m128 axis = mTransform.c2;
