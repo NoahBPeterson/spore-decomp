@@ -202,32 +202,32 @@ void VoiceStub::FUN_01155bb0(float center, float width) {
 
 // @ 0x01155c80
 int FUN_01155c80(int obj, int ctx) {
-    float inv = 1.0f / Af(*(int*)(ctx + 0x30018) + 0xc);
-    float a = (Af(obj + 0x28) * inv) * 6.2831855f;
-    float b = (Af(obj + 0x30) * inv) * 6.2831855f;
-    if (a < 0.0f) a = 0.0f;
-    else if (a > 3.1415927f) a = 3.1415927f;
-    if (b < 0.0f) b = 0.0f;
+    const int sub = obj + (unsigned short)A16(obj + 0xcc);
+    const float inv = 1.0f / Af(*(int*)(ctx + 0x30018) + 0xc);
+    float a = Af(obj + 0x28) * inv * 6.2831855f;
+    float b = Af(obj + 0x30) * inv * 6.2831855f;
 
-    int sub = obj + (unsigned short)A16(obj + 0xcc);
-    if ((!(a <= 1.5707964f) || !(b > (3.1415927f - a) * 2.0f)) &&
-        (!(a > 1.5707964f) || !(b > a * 2.0f))) {
-        if (a != Af(obj + 0xc4) || b != Af(obj + 0xc8)) {
-            ((VoiceStub*)obj)->FUN_01155bb0(a, b);
-            Af(obj + 0xc4) = a;
-            Af(obj + 0xc8) = b;
-        }
-        ((SubObj*)sub)->FUN_01160790((void*)ctx, (void*)(obj + 0x40));
+    if (a < 0.0f)
+        a = 0.0f;
+    else if (a > 3.1415927f)
+        a = 3.1415927f;
+    if (b < 0.0f)
+        b = 0.0f;
+
+    if ((a <= 1.5707964f && b > (3.1415927f - a) * 2.0f) || (a > 1.5707964f && b > a * 2.0f)) {
+        if (!((Af(obj + 0xc4) <= 1.5707964f && Af(obj + 0xc8) > (3.1415927f - Af(obj + 0xc4)) * 2.0f) ||
+              (Af(obj + 0xc4) > 1.5707964f && Af(obj + 0xc8) > Af(obj + 0xc4) * 2.0f)))
+            ((SubObj*)sub)->FUN_01160540();
+        Af(obj + 0xc4) = a;
+        Af(obj + 0xc8) = b;
         return 1;
     }
-    float eoa = Af(obj + 0xc4);
-    float eob = Af(obj + 0xc8);
-    if ((!(eoa <= 1.5707964f) || !(eob > (3.1415927f - eoa) * 2.0f)) &&
-        (!(eoa > 1.5707964f) || !(eob > eoa * 2.0f))) {
-        ((SubObj*)sub)->FUN_01160540();
+    if (a != Af(obj + 0xc4) || b != Af(obj + 0xc8)) {
+        ((VoiceStub*)obj)->FUN_01155bb0(a, b);
+        Af(obj + 0xc4) = a;
+        Af(obj + 0xc8) = b;
     }
-    Af(obj + 0xc4) = a;
-    Af(obj + 0xc8) = b;
+    ((SubObj*)sub)->FUN_01160790((void*)ctx, (void*)(obj + 0x40));
     return 1;
 }
 
