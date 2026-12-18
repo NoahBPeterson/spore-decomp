@@ -57,9 +57,9 @@ user32.lib oldnames.lib`). Local prototype, not in the repository yet.
 | | Result |
 |---|---|
 | Compile | 1,674 of 1,674 files in 606 s (a busy Mac, load about 11); cached objects make a rebuild much shorter |
-| Link, no aliases | 55,300 distinct unresolved symbols, 62,643 references. The report said 62,582: the report's count is the linker's count within 0.1% |
+| Link, no aliases | 57,290 distinct unresolved symbols (the linker's `LNK1120` count), 62,643 references. The report said 62,582: the report's count is the linker's count within 0.1% |
 | Duplicate definitions | none (52 LNK4006 warnings, no LNK2005) |
-| Link, with link-time aliases | 22,036 generated aliases (`/ALTERNATENAME:caller_name=definer_name`, built by voting from the name rows) leave 33,962 distinct symbols and 37,993 references, **39% fewer** |
+| Link, with link-time aliases | 22,036 generated aliases (`/ALTERNATENAME:caller_name=definer_name`, built by voting from the name rows) leave 35,233 distinct symbols and 37,993 references, **39% fewer** |
 
 The aliases map the caller's decorated name onto the definer's. That is a hack (it papers over the stand-in types
 instead of removing them), and it is plausibly safe only where the caller's bytes are exact, since the calling
