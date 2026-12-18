@@ -432,41 +432,47 @@ extern "C" void __stdcall FUN_01143460(int src, void* dstf)
 // ===========================================================================
 //  FUN_01143600
 // ===========================================================================
+// The stream object that owns the 16-byte block decoder (0x01143460).
+struct CoeffStream
+{
+    void Decode(int block, void* dst);
+};
+
 // @ 0x01143600
 extern "C" void FUN_01143600(int p, int param2)
 {
-    int rem = 0;
-    int off = 0;
-    if (*(int*)(p + 0x38) < 1) {
-        char* e = (char*)(*(int*)(p + 0x24) + (uint32_t)*(uint8_t*)(p + 0x30) * 0x14 + p);
-        if (*(int*)(e + 0xc) == 0) {
+    int skip = 0;
+    if (*(int*)(p + 0x38) <= 0)
+    {
+        char* e = (char*)(p + *(int*)(p + 0x24) + *(uint8_t*)(p + 0x30) * 0x14);
+        if (*(int*)(e + 0xc) == 0)
             e = 0;
-        } else {
-            (*(uint8_t*)(p + 0x30))++;
-            if (*(uint8_t*)(p + 0x32) <= *(uint8_t*)(p + 0x30))
+        else
+        {
+            if (++*(volatile uint8_t*)(p + 0x30) >= *(uint8_t*)(p + 0x32))
                 *(uint8_t*)(p + 0x30) = 0;
         }
-        if (*(int8_t*)(e + 0x10) == 0) {
+        if (*(int8_t*)(e + 0x10) == 0)
+        {
             *(int*)(p + 0x38) = 0;
             *(int*)(p + 0x34) = 0;
         }
-        int base = *(int*)e;
-        *(int*)(p + 0x34) = base;
-        int t = (*(int*)(e + 8) + ((*(int*)(e + 8) >> 31) & 0x7f)) >> 7;
-        *(int*)(p + 0x34) = *(uint8_t*)(p + 0x2e) * t * 0x4c + base;
-        off = *(int*)(e + 8) - t * 0x80;
+        *(int*)(p + 0x34) = *(int*)e;
+        const int blocks = *(int*)(e + 8) / 0x80;
+        *(int*)(p + 0x34) += *(uint8_t*)(p + 0x2e) * blocks * 0x4c;
+        skip = *(int*)(e + 8) - blocks * 0x80;
         *(int*)(p + 0x38) = *(int*)(e + 0xc) - *(int*)(e + 8);
     }
-    uint32_t n = *(uint8_t*)(p + 0x2e);
-    for (uint32_t i = 0; i < n; i++) {
-        int d = *(int*)(param2 + 4) + (uint32_t)*(uint16_t*)(param2 + 0xe) * i * 4;
-        FUN_01143460(*(int*)(p + 0x34), (void*)d);
+    const uint32_t n = *(uint8_t*)(p + 0x2e);
+    for (uint32_t i = 0; i < n; i++)
+    {
+        float* d = *(float**)(param2 + 4) + *(uint16_t*)(param2 + 0xe) * i;
+        ((CoeffStream*)p)->Decode(*(int*)(p + 0x34), (void*)d);
         *(int*)(p + 0x34) += 0x4c;
-        if (off > 0)
-            memmove((void*)d, (void*)(d + off * 4), (0x80 - off) * 4);
+        if (skip > 0)
+            memmove(d, d + skip, (0x80 - skip) * sizeof(float));
     }
-    int dec = off > 0 ? 0x80 - off : 0x80;
-    *(int*)(p + 0x38) -= dec;
+    *(int*)(p + 0x38) -= skip > 0 ? 0x80 - skip : 0x80;
 }
 
 // ===========================================================================
