@@ -171,7 +171,6 @@ Holder841* __cdecl FUN_007585c0(int* src) {
 }
 
 // ---------------------------------------------------------------------------
-// @ 0x00758680   eastl::vector<int>::insert(pos, n, value)
 // ---------------------------------------------------------------------------
 struct IntVec {
     int* mBegin; int* mEnd; int* mCap;
@@ -580,3 +579,83 @@ void __fastcall FUN_00759420(C59420* self) {
     if (self->a.begin && ((int*)self->a.begin)[-1] != 0)
         operator_delete_arr(self->a.begin);
 }
+
+// ---------------------------------------------------------------------------
+// 0x00758680: the same code as 0x00b97280, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00758680 {
+void* __cdecl EastlAllocate(unsigned int size, const char* name, int flags, int align,
+                            const char* file, int line);                              // 0x00f473a0
+void  __cdecl EastlFree(void* p);                                                     // 0x00f47380
+struct IntVector {
+    int* mpBegin;                           // +0x00
+    int* mpEnd;                             // +0x04
+    int* mpCapacity;                        // +0x08
+    void insert(int* position, unsigned int count, const int* value);
+};
+extern const char g_13ebb38[];   // "...EASTL/allocator.h"
+extern "C" __declspec(dllimport) void* __cdecl MoveWordsImpl(void* dest, const void* src, unsigned n);   // memmove
+static __forceinline int* CopyWords(const int* first, const int* last, int* dest)
+{
+    return (int*)memcpy(dest, first, (int)((const char*)last - (const char*)first)) + (last - first);
+}
+static __forceinline int* UninitCopyWords(const int* first, const int* last, int* dest)
+{
+    int* const result = CopyWords(first, last, dest);
+    return result;
+}
+static __forceinline int* CopyWordsBackward(const int* first, const int* last, int* destEnd)
+{
+    return (int*)MoveWordsImpl(destEnd - (last - first), first, (int)((const char*)last - (const char*)first));
+}
+static __forceinline void FillWords(int* first, int* last, const int& value)
+{
+    for (; first != last; ++first)
+        *first = value;
+}
+static __forceinline void FillWordsN(int* first, unsigned n, const int& value)
+{
+    const int temp = value;
+    for (; n > 0; --n, ++first)
+        *first = temp;
+}
+
+// @ 0x00758680
+void IntVector::insert(int* position, unsigned int n, const int* pValue)
+{
+    const int& value = *pValue;
+    if (n <= (unsigned)(mpCapacity - mpEnd)) {
+        if (n > 0) {
+            const int temp = value;
+            const unsigned nExtra = (unsigned)(mpEnd - position);
+            int* const pEnd = mpEnd;
+            if (n < nExtra) {
+                CopyWords(pEnd - n, pEnd, pEnd);
+                mpEnd += n;
+                CopyWordsBackward(position, pEnd - n, pEnd);
+                FillWords(position, position + n, temp);
+            } else {
+                FillWordsN(pEnd, n - nExtra, temp);
+                mpEnd += n - nExtra;
+                CopyWords(position, pEnd, mpEnd);
+                mpEnd += nExtra;
+                FillWords(position, pEnd, temp);
+            }
+        }
+    } else {
+        const unsigned nPrevSize = (unsigned)(mpEnd - mpBegin);
+        const unsigned nGrowSize = nPrevSize > 0 ? nPrevSize * 2 : 1;
+        const unsigned nNewSize = nGrowSize > nPrevSize + n ? nGrowSize : nPrevSize + n;
+        int* const pNewData = nNewSize ? (int*)EastlAllocate(nNewSize * sizeof(int), "Simulator", 0, 0, g_13ebb38, 0xd1) : 0;
+        int* pNewEnd = UninitCopyWords(mpBegin, position, pNewData);
+        FillWordsN(pNewEnd, n, value);
+        pNewEnd += n;
+        pNewEnd = UninitCopyWords(position, mpEnd, pNewEnd);
+        if (mpBegin && ((const int*)mpBegin)[-1] != 0)
+            EastlFree(mpBegin);
+        mpBegin = pNewData;
+        mpEnd = pNewEnd;
+        mpCapacity = pNewData + nNewSize;
+    }
+}
+}  // namespace port_00758680
