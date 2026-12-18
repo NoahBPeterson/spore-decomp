@@ -711,7 +711,7 @@ struct RDD {
     void*   FindAndCall1(void* id, void* a, void* b, void* c, void* d); // 0x00a24a90
     int     FindAndCall2(void* id, void* a, void* b, void* c, void* d); // 0x00a24b40
     long long FindAndCall3(void* id, long long ab, void* c, void* d, void* e); // 0x00a24bf0
-    void*   FindAndCall4(void* id);  // 0x00a24cb0
+    unsigned long long FindAndCall4(void* id);  // 0x00a24cb0
     long long FindAndCall5(void* id); // 0x00a24d60
 
     bool    Tick3(void* a, void* b, void* c);   // 0x00a24930
@@ -6336,17 +6336,12 @@ long long __thiscall RDD::FindAndCall3(void* id, long long ab, void* c, void* d,
 }
 
 // @ 0x00a24cb0
-void* __thiscall RDD::FindAndCall4(void* id)
+unsigned long long __thiscall RDD::FindAndCall4(void* id)
 {
     ScopedTimer timer((float*)((char*)this + 0x5c));
     void* p = FindById(id);
-    void* r = 0;
-    if (p) {
-        void* q = vc<void*>(p, 0x18);
-        if (q)
-            r = vc<void*>(q, 0x1c);
-    }
-    return r;
+    return (p != 0 && vc<void*>(p, 0x18) != 0)
+        ? vc<unsigned int>(vc<void*>(p, 0x18), 0x1c) : 0;
 }
 
 // @ 0x00a24d60
