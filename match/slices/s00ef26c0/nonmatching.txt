@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-00ef2e90  207  FUN_00ef2e90 (pending-noun tick): the eastl PtrVec construction (0xb93c60/0x829110) is modelled abstractly so the local-vector range computation differs (ours 243 vs 223); flags /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast; difftest WEAK (227 valid inputs, 7.1% coverage)

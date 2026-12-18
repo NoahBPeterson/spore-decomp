@@ -5119,24 +5119,43 @@ void FUN_00ef2e90(int ms)
     if (SP_GameTimeManager()->mCachedPauseState & 1) return;
     SP::cGameNounManager* m = SP_NounManager();
     SP::cGameNounManager::tGameDataVector* v = m->GetGameDataVector(FUN_00cd7d10, Fn_00d3d420, FUN_00ace0f0, FUN_00b1e500, 0x18eb45e);
-    int n = v->mObjects.mpEnd - v->mObjects.mpBegin;
+    eastl::vector<SP::cGameData*, eastl::sp_vector_allocator>& objs = v->mObjects;
+    uint32_t n = (uint32_t)(objs.mpEnd - objs.mpBegin);
 
-    PtrVec local;
-    local.ctor((uint32_t)n, &v->mObjects.mAllocatorSlot);
-    UninitCopyRefs_00829110(&local, v->mObjects.mpBegin, v->mObjects.mpEnd, local.mpEnd, local.mpBegin);
+    struct LocalVec : PtrVec {
+        uint32_t mAlloc[2];
+    } local;
+    local.ctor(n, &objs.mAllocatorSlot);
+    struct GDIter { void** mp; };
+    typedef void (__cdecl *UninitCopyVoidFn)(void*, GDIter, GDIter, void**, void*);
 
-    int cnt = local.mpEnd - local.mpBegin;
-    for (int i = 0; i < cnt; ++i) {
-        INoun* p = (INoun*)local.mpBegin[i];
-        if (p != 0 && p->mFlag135 != 0)
-            p->v60(ms);
+    uint32_t cnt;
+    uint32_t i;
+    void** outEnd;
+    GDIter srcEnd = { (void**)objs.mpEnd };
+    GDIter srcBegin = { (void**)objs.mpBegin };
+    void** begin = local.mpBegin;
+    ((UninitCopyVoidFn)&UninitCopyRefs_00829110)(
+        &outEnd,
+        srcBegin,
+        srcEnd,
+        begin,
+        outEnd);
+    void** end = *(void** volatile*)&outEnd;
+
+    cnt = (uint32_t)(end - begin);
+    for (i = 0; i < cnt; ++i) {
+        INoun* p = (INoun*)begin[i];
+        if (p == 0) continue;
+        if (p->mFlag135 == 0) continue;
+        p->v60(ms);
     }
-    for (void** p = local.mpBegin; p < local.mpEnd; ++p) {
+    for (void** p = begin; p < end; ++p) {
         if (*p != 0)
             ((INoun*)*p)->v04();
     }
-    if (local.mpBegin != 0 && *((int*)local.mpBegin - 1) != 0)
-        operator delete[](local.mpBegin);
+    if (begin != 0 && *((int*)begin - 1) != 0)
+        operator delete[](begin);
 }
 
 // @ 0x00ef2f70

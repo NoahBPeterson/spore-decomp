@@ -132,3 +132,4 @@
 ../src/game/SPEditors/SPAppModeEditorBase.cpp  ?SetMode@cAppModeEditorBase_s0058_6b00@SP@@QAE_NHD@Z  00587270  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPAppModeEditorBase.cpp  ?RangeInitialize@cWString@@QAEXPB_W@Z  00579a90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPAppModeEditorBase.cpp  ?FUN_005820a0@cAppModeEditorBase_5820a0@@QAEXXZ  005820a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPAppModeEditorBase.cpp  ?FUN_00584070@cAppModeEditorBase_s0058_4070@@QAEXXZ  00584070  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
