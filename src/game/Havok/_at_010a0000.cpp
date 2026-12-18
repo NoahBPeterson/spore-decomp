@@ -939,7 +939,7 @@ virtual void c10();
 virtual void c11();
 virtual void buildJacobian(const hkConstraintQueryIn& in, hkConstraintQueryOut& out);
     virtual void toiCollisionResponseBeginCallback(const void* cp, hkSimpleConstraintInfoInitInput& bodyA,
-            hkSimpleConstraintInfoInitInput& bodyB, hkBodyVelocity& velA, hkBodyVelocity& velB);   // 0x010a3c40
+            hkBodyVelocity& velA, hkSimpleConstraintInfoInitInput& bodyB, hkBodyVelocity& velB);   // 0x010a3c40
     // retail calls hkSimpleContactConstraintData::buildJacobian directly on this (non-virtual, ecx = this)
     void buildSimpleContactJacobian(const hkConstraintQueryIn& in, hkConstraintQueryOut& out);   // 0x010a3ed0
 };
@@ -2457,14 +2457,14 @@ extern "C" void hkInternalConstraintUtils_calcRelativeAngle(const hkVector4_s010
 }
 
 // @ 0x010a3c40
-void hkMassChangerConstraintData::toiCollisionResponseBeginCallback(const void* /*cp*/, hkSimpleConstraintInfoInitInput& bodyA, hkSimpleConstraintInfoInitInput& bodyB, hkBodyVelocity& /*velA*/, hkBodyVelocity& /*velB*/)
+void hkMassChangerConstraintData::toiCollisionResponseBeginCallback(const void* /*cp*/, hkSimpleConstraintInfoInitInput& bodyA, hkBodyVelocity& /*velA*/, hkSimpleConstraintInfoInitInput& bodyB, hkBodyVelocity& /*velB*/)
 {
-    const hkReal minMass = m_minLinearMass;
-    const hkReal maxMass = m_maxLinearMass;
-    bodyA.m_scale = minMass * bodyA.m_scale;
-    bodyA.m_transform.mul(minMass);
-    bodyB.m_scale = maxMass * bodyB.m_scale;
-    bodyB.m_transform.mul(maxMass);
+    const int minMass = *(const int*)&m_minLinearMass;
+    const int maxMass = *(const int*)&m_maxLinearMass;
+    bodyA.m_scale = *(const hkReal*)&minMass * bodyA.m_scale;
+    bodyA.m_transform.mul(*(const hkReal*)&minMass);
+    bodyB.m_scale = *(const hkReal*)&maxMass * bodyB.m_scale;
+    bodyB.m_transform.mul(*(const hkReal*)&maxMass);
 }
 
 // @ 0x010a3c90
