@@ -3,3 +3,4 @@ slices/s01121e10/s01121e10.cpp  ?hkCalculatePenetrationDepth@@YA?AW4hkGskStatus@
 slices/s01121e10/s01121e10.cpp  ?resetVertexEdgesAndStates@hkWingedEdge@@QAEXXZ  01122b20  /vc71 /O2 /MD /Gy /TP
 slices/s01121e10/s01121e10.cpp  ?calcStateAndUpdateTolerance@Triangle@hkWingedEdge@@QBE?AW4TriangleState@2@ABVhkVector4@@AAM1@Z  01122b70  /vc71 /O2 /MD /Gy /TP
 slices/s01121e10/s01121e10.cpp  ?findVisibleTriangles@hkWingedEdge@@QAE?AW4WingedEdgeStatus@1@PAVTriangle@1@ABVhkVector4@@AAHAAPAUEdge@1@@Z  01122c00  /vc71 /O2 /MD /Gy /TP
+slices/s01121e10/s01121e10.cpp  ?allocateTriangles@hkWingedEdge@@QAEXAAV?$hkArray@PAVTriangle@hkWingedEdge@@@@H@Z  01122cd0  /vc71 /O2 /MD /Gy /TP

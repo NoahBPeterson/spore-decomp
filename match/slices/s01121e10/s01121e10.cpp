@@ -894,31 +894,16 @@ hkWingedEdge::findVisibleTriangles(Triangle* tri, const hkVector4& pos, int& cou
 // @ 0x01122cd0 hkWingedEdge::allocateTriangles
 void hkWingedEdge::allocateTriangles(hkArray<Triangle*>& list, int num)
 {
-	// The original materialises the array pointer in eax before testing num (and leaves it
-	// there across the early-out, which callers of this void function can observe).
-	hkArray<Triangle*>* pl = &list;
-	if (pl != 0 && num != 0)
+	int i = m_numTriangles - 1;
+	for (; num != 0 && i >= 0; num--, i--)
 	{
-		int i = m_numTriangles - 1;
-
-		do
-		{
-			if (i < 0)
-				break;
-			pl->m_data[pl->m_size] = m_triangleList[i];
-			++pl->m_size;
-			--m_numTriangles;
-			--num;
-			--i;
-		} while (num != 0);
-
-		while (num > 0)
-		{
-			Triangle* t = &m_triangles[m_numAllocatedTriangles];
-			++m_numAllocatedTriangles;
-			pl->m_data[pl->m_size] = t;
-			++pl->m_size;
-			--num;
-		}
+		list.m_data[list.m_size] = m_triangleList[i];
+		list.m_size++;
+		m_numTriangles--;
+	}
+	for (; num > 0; num--)
+	{
+		Triangle* t = &m_triangles[m_numAllocatedTriangles++];
+		list.m_data[list.m_size++] = t;
 	}
 }
