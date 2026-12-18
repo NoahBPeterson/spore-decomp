@@ -7962,10 +7962,39 @@ void FUN_00751de0(void* self)
 { (void)self; }
 }  // namespace SP
 
-// @ 0x00751ed0
 namespace SP {
-void FUN_00751ed0(void* self)
-{ (void)self; }
+// vector<cSPTransform>::resize
+struct TransformVec3_00751ed0 { float x, y, z; TransformVec3_00751ed0(const TransformVec3_00751ed0& v) : x(v.x), y(v.y), z(v.z) {} };
+extern const TransformVec3_00751ed0 gZeroVector_00751ed0;                         // 0x0162eb0c
+struct TransformMatrix_00751ed0 { float m[9]; TransformMatrix_00751ed0(const TransformMatrix_00751ed0& x); };   // 0x0041cb40
+extern const TransformMatrix_00751ed0 gDefaultRotation_00751ed0;                    // 0x0162ec4c
+struct Transform_00751ed0 {
+    int mPad00; unsigned short mFlags; unsigned short mModificationCount;   // +0x04
+    TransformVec3_00751ed0 mTranslation; float mScale; TransformMatrix_00751ed0 mRotation;
+    Transform_00751ed0() : mFlags(0), mModificationCount(0), mTranslation(gZeroVector_00751ed0), mScale(1.0f), mRotation(gDefaultRotation_00751ed0) {}
+};
+Transform_00751ed0* __cdecl CopyTransforms_00751ed0(Transform_00751ed0* first, Transform_00751ed0* last, Transform_00751ed0* dest);   // 0x005ae5d0
+struct TransformVector_00751ed0 {
+    Transform_00751ed0* mpBegin; Transform_00751ed0* mpEnd; Transform_00751ed0* mpCapacity;
+    __forceinline unsigned int size() const { return (unsigned int)(mpEnd - mpBegin); }
+    void DoInsertValues(Transform_00751ed0* position, unsigned int n, const Transform_00751ed0& value);   // 0x0074f5d0
+    __forceinline Transform_00751ed0* erase(Transform_00751ed0* first, Transform_00751ed0* last)
+    {
+        CopyTransforms_00751ed0(last, mpEnd, first);
+        mpEnd -= (last - first);
+        return first;
+    }
+    void resize(unsigned int n);
+};
+
+// @ 0x00751ed0
+void TransformVector_00751ed0::resize(unsigned int n)
+{
+    if (n > size())
+        DoInsertValues(mpEnd, n - size(), Transform_00751ed0());
+    else
+        erase(mpBegin + n, mpEnd);
+}
 }  // namespace SP
 
 // @ 0x00751ff0
