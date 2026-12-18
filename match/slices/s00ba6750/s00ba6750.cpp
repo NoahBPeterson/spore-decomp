@@ -523,26 +523,6 @@ void* FUN_00ba72c0(void* writer, int* vec) {
   return writer;
 }
 
-// @ 0x00ba7320
-int FUN_00ba7320(int* vec) {
-  int* p = (int*)vec[0];
-  int* e = (int*)vec[1];
-  double total = 0.0;
-  if (p == e) return (int)((int)e - (int)p) >> 2;
-  for (; p != e; ++p) total += (double)*p;
-  if (total <= 0.0) return (int)((int)e - (int)(int*)vec[0]) >> 2;
-  double r = ((Rng*)0x1601760)->Next() * total;
-  if (r < total) {
-    double acc = 0.0;
-    int idx = 0;
-    for (int* q = (int*)vec[0]; q != (int*)vec[1]; ++q, ++idx) {
-      acc += (double)*q;
-      if (r < acc) return idx;
-    }
-  }
-  return ((vec[1] - vec[0]) >> 2) - 1;
-}
-
 // @ 0x00ba73b0
 void FUN_00ba73b0(void* writer, int* vec) {
   int count = (vec[1] - vec[0]) / 0x14;
@@ -646,3 +626,52 @@ void FUN_00ba7660(IRefObj** first, IRefObj** last) {
     if (item) item->Release();
   }
 }
+
+// ---------------------------------------------------------------------------
+// 0x00ba7320: the same code as 0x00fec010, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00ba7320 {
+extern "C" char g_1601760[];
+typedef signed int         i32;
+#define MOPS(p) ((COps*)(p))
+// callees invoked with ecx == an object pointer
+struct COps
+{
+    double FUN_009360d0();                 // 0x009360d0
+};
+
+// @ 0x00ba7320
+i32 FUN_00ba7320(int* v)
+{
+    double sum = 0.0;
+    int* p = (int*)v[0];
+    int* end = (int*)v[1];
+    if (p != end)
+    {
+        do
+        {
+            sum += *p;
+            p++;
+        } while (p != end);
+
+        if (0.0 < sum)
+        {
+            double r = MOPS((void*)g_1601760)->FUN_009360d0() * sum;
+            if (r < sum)
+            {
+                double acc = 0.0;
+                i32 i = 0;
+                for (int* q = (int*)v[0]; q != (int*)v[1]; q++)
+                {
+                    acc += *q;
+                    if (r < acc)
+                        return i;
+                    i++;
+                }
+            }
+            return (((i32)v[1] - (i32)v[0]) >> 2) - 1;
+        }
+    }
+    return ((i32)v[1] - (i32)v[0]) >> 2;
+}
+}  // namespace port_00ba7320
