@@ -1,5 +1,6 @@
 // Slice s006d17c0: bake evaluators (dot tail).
 #include "../s006ccf50/s006ccf50.h"
+#include "vertex_projection.h"
 
 // Local copy of the shared bake body.  The five functions in this slice read the
 // core's result as res[0] (out[0]) and res[2] (out[1]); the sibling templates in
@@ -60,8 +61,6 @@ bool NAME(float* out, int count, ElemTable* table, BakeEntry* entries, StreamDes
     return true;                                                                                      \
 }
 
-// @ 0x006d17c0 Bake_6d17c0  uv2u16 / colour2f / dot
-DEFINE_BAKE_DOT(Bake_6d17c0, 3, 2, 1, 2)
 // @ 0x006d1a80 Bake_6d1a80  uv4u16 / colour2f / dot
 DEFINE_BAKE_DOT(Bake_6d1a80, 3, 4, 1, 2)
 // @ 0x006d1d80 Bake_6d1d80  uv4u8  / colour3f / dot
@@ -70,3 +69,12 @@ DEFINE_BAKE_DOT(Bake_6d1d80, 1, 4, 0, 3)
 DEFINE_BAKE_DOT(Bake_6d2080, 1, 2, 1, 3)
 // @ 0x006d2350 Bake_6d2350  uv4u16 / colour3f / dot
 DEFINE_BAKE_DOT(Bake_6d2350, 1, 4, 1, 3)
+
+namespace VertexProjection {
+
+// @ 0x006d17c0 ??$Project@U?$Planar@UPlaneXZ@VertexProjection@@@VertexProjection@@UShortBones2@2@U?$FloatWeights@$01@2@@VertexProjection@@YA_NPAUVector2@0@IPBUMesh@0@PBUVertexIndices@0@PBUStream@0@PBU?$Planar@UPlaneXZ@VertexProjection@@@0@PBUTextureInfo@0@HH3@Z
+template bool Project<Planar<PlaneXZ>, ShortBones2, FloatWeights<2> >(
+    Vector2*, unsigned, const Mesh*, const VertexIndices*, const Stream*, const Planar<PlaneXZ>*, const TextureInfo*, int, int,
+    const Stream*);
+
+}  // namespace VertexProjection
