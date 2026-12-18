@@ -961,9 +961,11 @@ class cGonzagoSimulator_s00ce_4e10 : public ContentValidationSummarizer {
 public:
     cGonzagoSimulator_s00ce_4e10();                            // 0x00b5b6c0
     virtual void Update();                          // +0x08 0x00ce48f0
+    ~cGonzagoSimulator_s00ce_4e10() {}
 };
 class ITracerBase {
 public:
+    ~ITracerBase() {}
     virtual void TraceBegin();                      // +0x00
     virtual void TraceEnd();                        // +0x04
 
@@ -2944,9 +2946,10 @@ cTribePlanner_s00ce_4e10::~cTribePlanner_s00ce_4e10()
     // called with the vector as ecx (retail keeps only the two stack arguments)
     typedef void (__thiscall* BtReleaseThunk)(void* pThis);
     typedef void (__thiscall* DoDestroyThunk)(void* pVector, PlannerGroup* pFirst, PlannerGroup* pLast);
-    if (mpBehaviorTreeData) {
-        ((BtReleaseThunk)FUN_00bcae90)(mpBehaviorTreeData);
-        operator delete[](mpBehaviorTreeData);
+    void* pTreeData = mpBehaviorTreeData;
+    if (pTreeData) {
+        ((BtReleaseThunk)FUN_00bcae90)(pTreeData);
+        operator delete[](pTreeData);
     }
     if (mpTribe) {
         ITracerBase* pTribe = (ITracerBase*)mpTribe;
