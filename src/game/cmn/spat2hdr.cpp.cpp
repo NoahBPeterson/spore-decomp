@@ -21,8 +21,13 @@ struct SndParser {           // SNDI tag stream parser context
 extern "C" void SNDMEMI_alloc(void*, int) throw(...);                       // 0x113ec90
 int  FUN_01156bb0(SndParser*);                        // 0x1156bb0
 void FUN_01156c40(int, void*, void*, void*, void*);   // 0x1156c40
-void* FUN_0112e980(const char*, int);                 // 0x112e980
 void* FUN_011e0744(void*, const void*, uint32_t);     // 0x11e0744  (memcpy thunk)
+namespace rw { namespace audio { namespace core {
+void FUN_0112e980(void*, int);                        // 0x112e980 -- System::Alloc wrapper (cmn/_at_01120000.cpp)
+}}}
+// The wrapper leaves System::Alloc's pointer in EAX; call it through a pointer
+// with the value-returning signature this retail caller uses.
+typedef void* (*FUN_0112e980_Ret)(void*, int);
 // ---- items of slice s01140b70 end
 
 // @ 0x011412b0
@@ -73,32 +78,32 @@ extern "C" void SNDI_patchtohdr(int arg0, const char* hdr, void* p4, void* p100,
         } else if (tag == 0xa7) {
             *(uint16_t*)((char*)p100 + 0x12) = (uint16_t)val;
         } else if (tag == 0x98) {
-            void* pv = FUN_0112e980("Time Stretch Data Chan 0", parser.size);
+            void* pv = ((FUN_0112e980_Ret)&rw::audio::core::FUN_0112e980)("Time Stretch Data Chan 0", parser.size);
             *(void**)((char*)p100 + 0x14) = pv;
             FUN_011e0744(pv, parser.value, parser.size);
             *(uint32_t*)((char*)p100 + 0x2c) = parser.size;
         } else if (tag == 0x99) {
-            void* pv = FUN_0112e980("Time Stretch Data Chan 1", parser.size);
+            void* pv = ((FUN_0112e980_Ret)&rw::audio::core::FUN_0112e980)("Time Stretch Data Chan 1", parser.size);
             *(void**)((char*)p100 + 0x18) = pv;
             FUN_011e0744(pv, parser.value, parser.size);
             *(uint32_t*)((char*)p100 + 0x30) = parser.size;
         } else if (tag == 0x9a) {
-            void* pv = FUN_0112e980("Time Stretch Data Chan 2", parser.size);
+            void* pv = ((FUN_0112e980_Ret)&rw::audio::core::FUN_0112e980)("Time Stretch Data Chan 2", parser.size);
             *(void**)((char*)p100 + 0x1c) = pv;
             FUN_011e0744(pv, parser.value, parser.size);
             *(uint32_t*)((char*)p100 + 0x34) = parser.size;
         } else if (tag == 0x9b) {
-            void* pv = FUN_0112e980("Time Stretch Data Chan 3", parser.size);
+            void* pv = ((FUN_0112e980_Ret)&rw::audio::core::FUN_0112e980)("Time Stretch Data Chan 3", parser.size);
             *(void**)((char*)p100 + 0x20) = pv;
             FUN_011e0744(pv, parser.value, parser.size);
             *(uint32_t*)((char*)p100 + 0x38) = parser.size;
         } else if (tag == 0xa4) {
-            void* pv = FUN_0112e980("Time Stretch Data Chan 4", parser.size);
+            void* pv = ((FUN_0112e980_Ret)&rw::audio::core::FUN_0112e980)("Time Stretch Data Chan 4", parser.size);
             *(void**)((char*)p100 + 0x24) = pv;
             FUN_011e0744(pv, parser.value, parser.size);
             *(uint32_t*)((char*)p100 + 0x3c) = parser.size;
         } else if (tag == 0xa5) {
-            void* pv = FUN_0112e980("Time Stretch Data Chan 5", parser.size);
+            void* pv = ((FUN_0112e980_Ret)&rw::audio::core::FUN_0112e980)("Time Stretch Data Chan 5", parser.size);
             *(void**)((char*)p100 + 0x28) = pv;
             FUN_011e0744(pv, parser.value, parser.size);
             *(uint32_t*)((char*)p100 + 0x40) = parser.size;

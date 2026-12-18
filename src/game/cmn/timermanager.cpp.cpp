@@ -8,6 +8,7 @@
 #include <string.h>
 #include "rw/audio/core/Collection.h"
 struct Collection {  // defined in cmn/collection.cpp.cpp
+    bool FUN_01133ad0(int);    // 0x01133ad0
     bool FUN_01133bd0(void*);  // 0x01133bd0
 };
 
@@ -33,7 +34,6 @@ public:
     int   mSize;         // +0x14
     int   mCapacity;     // +0x18
 
-    int AddCapacity(int count);        // 0x01133ad0
     Node* GetUsedHead();               // 0x01133b60
     Node* UnlinkUsed(void** owner);    // 0x01133a60
     void RemoveNode(void** owner);     // 0x01133c30
@@ -91,7 +91,7 @@ bool TimerManager_s0112_ce20::AddTimer(TimerHandle_s0112_ce20* handle, void* cal
 {
     Collection_s0112_ce20* pCollection = &maCollections[collectionIndex];
     if (pCollection->mCapacity == 0)
-        pCollection->AddCapacity(74);
+        ((::Collection*)pCollection)->FUN_01133ad0(74);
 
     bool result = ((::Collection*)pCollection)->FUN_01133bd0(&handle->mpItemHandleNode);
     if (!result)

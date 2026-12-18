@@ -7,6 +7,7 @@ extern "C" char g_13fd3fc[];
 
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
+#include "EA/ResourceMan/Manager.h"
 #include <intrin.h>
 #include "EA/UTFWinExtras/WinXHTML.h"
 using EA::UTFWinExtras::WinXHTML;
@@ -20,7 +21,7 @@ using EA::UTFWin::Image;
 // ---- items of slice s00621830 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" char g_13ec458[];
 extern "C" uint32_t __cdecl CopyAmbRefPairs(void* a, void* b, void* c) throw(...);                    // 0xa35070
-void* __cdecl FUN_008de1a0();                                                // 0x8de1a0 (resource manager)
+namespace EA { namespace ResourceMan { EA::ResourceMan::Manager* GetManager(); } }  // 0x008de1a0
 static inline void** Vt(void* p) { return *(void***)p; }
 struct Drawable {
   virtual void dtor();     // +0x00 (slot 0)
@@ -240,7 +241,7 @@ bool cXHTMLControlAppearance::CreateHitMaskFromResource(int* name, int* appearan
 
   *out = 0;
   ref_ptr<Drawable_s0062_2130> req;
-  ResMgr* mgr = (ResMgr*)FUN_008de1a0();
+  ResMgr* mgr = (ResMgr*)EA::ResourceMan::GetManager();
   req = (Drawable_s0062_2130*)0;
 
   bool ok = mgr->GetResource(&desc2, (void**)&req.mp, 0, 0, 0, &desc1);

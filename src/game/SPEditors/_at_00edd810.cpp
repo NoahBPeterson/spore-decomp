@@ -1,4 +1,13 @@
 // Functions near 0x00edd810 whose own source file is not known yet.
+#include "SP/Accessor.h"
+
+// The generated class declares only GetWorldMainWindow(unsigned int).  Retail
+// calls it here with no stack argument, so inject the no-arg spelling alongside
+// it; that spelling is defined below as a forwarder to the real getter.
+#define GetWorldMainWindow GetWorldMainWindow(); EA::UTFWin::IWindow * GetWorldMainWindow
+#include "cSPUILayoutManager.h"
+#undef GetWorldMainWindow
+
 struct il2c_vc0 {
     virtual void s0();
     virtual void s1();
@@ -238,9 +247,16 @@ struct il2c_vc7 {
     virtual void s1();
 };
 
-struct C_0067caa0 { int FUN_0067caa0(); };
 extern "C" int __stdcall SPUILayoutManager(unsigned int) throw(...);
-struct C_00810620 { int FUN_00810620(); };
+
+// Retail leaves the world id on the stack from the preceding SPUILayoutManager
+// call and calls the getter with no explicit argument.  This forwarder gives
+// that no-arg spelling a definition and forwards to the real getter, without
+// changing FUN_00edd810's machine code.
+__declspec(noinline) EA::UTFWin::IWindow *cSPUILayoutManager::GetWorldMainWindow()
+{
+    return GetWorldMainWindow(cSPUILayoutManager::kWorldIdGeneric);
+}
 
 // @ 0x00edd810
 extern "C" void __fastcall FUN_00edd810(char* self, int edx_unused)
@@ -265,13 +281,13 @@ extern "C" void __fastcall FUN_00edd810(char* self, int edx_unused)
     int t1060;
     t1002 = (int)((int)(self));
     if ((int)*(int*)((char*)(t1002) + 212) != (int)0) {
-        t1005 = (int)((C_0067caa0*)((int)(self)))->FUN_0067caa0();
+        t1005 = (int)SP::WindowManager();
         t1006 = (int)(*(int*)((char*)(t1002) + 212));
         t1009 = (int)(t1005);
         ((il2c_vc0*)(t1009))->s23((int)((int)1), (int)(t1006));
         t1015 = (int)SPUILayoutManager((unsigned int)((int)95787258));
         t1016 = (int)(t1015);
-        t1019 = (int)((C_00810620*)(t1016))->FUN_00810620();
+        t1019 = (int)((cSPUILayoutManager*)(t1016))->GetWorldMainWindow();
         t1020 = (int)(*(int*)((char*)(t1002) + 212));
         t1023 = (int)(t1019);
         ((il2c_vc1*)(t1023))->s55((int)(t1020));

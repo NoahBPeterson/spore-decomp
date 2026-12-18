@@ -495,6 +495,7 @@ public:
 // External helpers called by Page methods.
 extern "C" Resource::IResourceProvider* FUN_008fe480() throw(...);                                      // 0x008fe480
 extern "C" void ImageRequestCallbackThunk() throw(...);                                                        // 0x008ec010
+extern "C" int __stdcall FUN_008ecc10(int a4, int a8, int a12);                              // 0x008ecc10
 void* Hashtable_PrimeRehash(uint32_t n);                                                 // 0x00921340
 bool RuleVec_NotEqual(const RuleVec* a, const RuleVec* b);                               // 0x008eba70
 
@@ -541,13 +542,6 @@ struct NodeSizeIter {
 
     NodeSizeIter* Init(SizeNode* pNode, int a, int b);  // 0x008eb720
 };
-
-struct IntRange {
-    int* mpBegin;
-    int* mpEnd;
-};
-
-extern "C" int IntRange_Equals(IntRange* a, IntRange* b) throw(...);  // 0x008eba70
 
 namespace {
 
@@ -702,6 +696,13 @@ void EA::XHTML::Layout::Page::ImageRequestCallback(const EA::XHTML::Resource::Jo
     *pSlot = (*pSlot)->mpNextLoading;
 }
 
+struct IntRange {
+    int* mpBegin;
+    int* mpEnd;
+};
+
+extern "C" int IntRange_Equals(IntRange* a, IntRange* b) throw(...);  // 0x008eba70
+
 // @ 0x008eba70
 extern "C" int IntRange_Equals(IntRange* a, IntRange* b) throw(...)
 {
@@ -720,6 +721,14 @@ extern "C" int IntRange_Equals(IntRange* a, IntRange* b) throw(...)
         return 0;
     }
     return 1;
+}
+
+// The retail function's real C++ name; callers use this spelling.  This
+// thin, non-inlined alias keeps the byte-exact IntRange_Equals body intact.
+__declspec(noinline) bool EA::XHTML::Layout::RuleVec_NotEqual(const RuleVec* a, const RuleVec* b)
+{
+    return IntRange_Equals(reinterpret_cast<IntRange*>(const_cast<RuleVec*>(a)),
+                           reinterpret_cast<IntRange*>(const_cast<RuleVec*>(b))) != 0;
 }
 
 // @ 0x008ebb30
@@ -1348,4 +1357,15 @@ bool EA::XHTML::Layout::Page::SetElementHover(const EA::XHTML::DOM::Node* pNew)
     }
 
     return false;
+}
+
+// @ 0x008ecc10
+// The retail function's real C++ name; the body lives in _at_008ecc10.cpp
+// under its C placeholder spelling FUN_008ecc10.  This non-inlined alias
+// gives callers the decorated name they expect without changing that body.
+__declspec(noinline) void EA::XHTML::Layout::PagePicker::FilterRuleList(
+    const EA::XHTML::DOM::Element* pElement, RuleVec* pIn, RuleVec* pOut)
+{
+    FUN_008ecc10(reinterpret_cast<int>(const_cast<EA::XHTML::DOM::Element*>(pElement)),
+                 reinterpret_cast<int>(pIn), reinterpret_cast<int>(pOut));
 }

@@ -1,5 +1,29 @@
 // Functions near 0x008d4d70 whose own source file is not known yet.
-struct C_007e2ea0 { int FUN_007e2ea0(unsigned int, unsigned int); };
+// 0x007e2ea0 is defined in SPEngine/SPAppStateManager.cpp as HT_007e2ea0::find.
+struct HT_007e2ea0 {
+    struct node { const char* key; unsigned pad[4]; node* mpNext; };
+    struct iterator {
+        node* mpNode;
+        node** mpBucket;
+        iterator(node* n, node** b) : mpNode(n), mpBucket(b) {}
+        iterator(node** b) : mpNode(*b), mpBucket(b) {}
+        iterator(const iterator& o) : mpNode(o.mpNode), mpBucket(o.mpBucket) {}
+    };
+    unsigned pad0;
+    node** mpBucketArray;
+    unsigned mnBucketCount;
+    iterator find(const char* const& k);   // 0x007e2ea0
+};
+
+// HT_007e2ea0::find writes its 8-byte result to the caller's buffer (EAX on return),
+// so call it through a matching int-returning pointer to keep the original codegen.
+static __forceinline int call_7e2ea0(void* self, unsigned int a, unsigned int b)
+{
+    typedef int (__thiscall* PF)(void*, unsigned int, unsigned int);
+    HT_007e2ea0::iterator (__thiscall HT_007e2ea0::* mf)(const char* const&) = &HT_007e2ea0::find;
+    PF pf = *(PF*)&mf;
+    return pf(self, a, b);
+}
 
 // @ 0x008d4d70
 extern "C" bool __fastcall FUN_008d4d70(char* self, int edx_unused, int a4, int a8)
@@ -27,7 +51,7 @@ extern "C" bool __fastcall FUN_008d4d70(char* self, int edx_unused, int a4, int 
     t1006 = (int)((int)&v_l8);
     t1007 = (int)(t1005 + (int)28);
     t1008 = (int)(t1007);
-    t1009 = (int)((C_007e2ea0*)(t1008))->FUN_007e2ea0((unsigned int)(t1006), (unsigned int)(a4));
+    t1009 = (int)(call_7e2ea0((void*)(t1008), (unsigned int)(t1006), (unsigned int)(a4)));
     t1012 = (int)(*(int*)((char*)(t1009)));
     t1013 = (int)(*(int*)((char*)(t1007) + 8));
     t1014 = (int)(*(int*)((char*)(t1007) + 4));
@@ -41,7 +65,7 @@ extern "C" bool __fastcall FUN_008d4d70(char* self, int edx_unused, int a4, int 
             t1015 = (int)((int)&v_l8);
             t1016 = (int)(t1005 + (int)28);
             t1017 = (int)(t1016);
-            t1018 = (int)((C_007e2ea0*)(t1017))->FUN_007e2ea0((unsigned int)(t1015), (unsigned int)(a4));
+            t1018 = (int)(call_7e2ea0((void*)(t1017), (unsigned int)(t1015), (unsigned int)(a4)));
             t1012 = (int)(*(int*)((char*)(t1018)));
             t1021 = (int)(*(int*)((char*)(t1016) + 8));
             t1022 = (int)(*(int*)((char*)(t1016) + 4));

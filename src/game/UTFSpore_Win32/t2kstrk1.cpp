@@ -410,7 +410,7 @@ extern "C" GlyphClass* New_EmptyGlyph(tsiMemObject_s008c_aba0* mem, int a, int b
 extern void Delete_GlyphClass(GlyphClass* g);                                // 0x008b0280
 extern void lineJoin(StrokeState_s008c_aba0* st, int joinType, int x0, int y0, int x1, int y1,
                      int outer, int index, int x2, int y2, int w);
-extern void FUN_008ca5b0(StrokeState_s008c_aba0* st, int c, int x, int y, int w);
+extern "C" void EndCap(StrokeState_s008c_9e00__g7* st, int xdir, int ydir, int joinType, int cx, int cy, int w) throw(...);
 #define T2K_ERR_TRANS_FAIL 10024
 static __inline uint8 ReadUnsignedByteSlow(InputStream* in)
 {
@@ -891,7 +891,7 @@ void FUN_008caba0(int contourIndex, GlyphClass* dst, int a, int b, int c, int d,
             end -= closed;
             lineJoin(st, b, g->oox[end], g->ooy[end], x0, y0, g->onCurve[start], start, x1, y1, a);
         } else {
-            FUN_008ca5b0(st, c, x0, y0, a);
+            EndCap((StrokeState_s008c_9e00__g7*)st, x0 - x1, y0 - y1, c, x0, y0, a);
         }
         while (i <= g->ep[contourIndex]) {
             int prevX = x1;
@@ -909,7 +909,7 @@ void FUN_008caba0(int contourIndex, GlyphClass* dst, int a, int b, int c, int d,
             int first = g->sp[contourIndex] + closed;
             lineJoin(st, b, x0, y0, x1, y1, g->onCurve[e], e, g->oox[first], g->ooy[first], a);
         } else {
-            FUN_008ca5b0(st, c, x1, y1, a);
+            EndCap((StrokeState_s008c_9e00__g7*)st, x1 - x0, y1 - y0, c, x1, y1, a);
         }
         glyph_MergePathIntoGlyph((Glyph*)st, (TPath*)dst, flag);
     }

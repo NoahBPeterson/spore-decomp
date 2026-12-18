@@ -38,9 +38,6 @@ void  tsi_DeAllocMem(tsiMemObject*, void*);                         // 0x008d144
 void  tsi_Error(void*, int);                                        // 0x008d10c0
 extern "C" void  FF_SortMapRecords(void* pairs, int n) throw(...);                         // 0x008cfac0
 
-void  Delete_GlyphClass(void* g);                                   // 0x008b0280
-int   get_using_uint16_hashClass(void*, int, void*);                // 0x008d1ac0
-extern "C" T1CharStrings* New_hashClass(tsiMemObject* mem, int count, void* callback, T1Class* owner) throw(...); // 0x008d1a00
 extern "C" void  put_hashClass(T1CharStrings* table, uint32 name, uint16 code, uint16 length) throw(...); // 0x008d1c50
 uint32 tsi_PSNameToAppleCode(uint8* name, uint16* code, uint16* a, uint16* b); // 0x008b6f90
 
@@ -56,6 +53,11 @@ char* tsi_T1Find(T1Class* blob, const char* needle, int start, int limit); // 0x
 int   tsi_T1GetGlyphIndexFromAdobeCode(T1Class* t, int16 code);     // 0x008b71a0
 void* tsi_T1GetGlyphByIndex(T1Class* t, uint16 idx, int16* outX, int16* outW, int p5, int p6); // 0x008b8230
 }
+
+// These three are C++-linkage functions (C++ definitions in glyph.cpp / util.cpp).
+void  Delete_GlyphClass(GlyphClass* g);                                        // 0x008b0280
+int*  New_hashClass(int param_1, int param_2, int param_3, int param_4);        // 0x008d1a00
+int   get_using_uint16_hashClass(int param_1, unsigned short param_2, unsigned short* out); // 0x008d1ac0
 
 struct GlyphClass {
     uint8  mReserved00[0x34];
@@ -790,12 +792,12 @@ void Type1BuildChar(T1Class* t, uint8* data, int len, int depth, T1Outline* out,
                 if (accentIdx < t->numGlyphs &&
                     (g = tsi_T1GetGlyphByIndex(t, (uint16)accentIdx, dummy, reinterpret_cast<int16*>(&depth), 0, -1)) != 0) {
                     off = t->sbx;
-                    Delete_GlyphClass(g);
+                    Delete_GlyphClass(static_cast<GlyphClass*>(g));
                 }
                 if (baseIdx < t->numGlyphs &&
                     (g = tsi_T1GetGlyphByIndex(t, (uint16)baseIdx, dummy, reinterpret_cast<int16*>(&depth), 0, -1)) != 0) {
                     off = off - x;
-                    Delete_GlyphClass(g);
+                    Delete_GlyphClass(static_cast<GlyphClass*>(g));
                 }
                 t->glyph = savedGlyph;
                 savedGlyph->compCap = 0x40;
@@ -1318,7 +1320,7 @@ extern "C" short FF_GetAW_T1Class(T1Class* t, int16 idx)
     short result = 0;
     if (g != 0) {
         result = outX;
-        Delete_GlyphClass(g);
+        Delete_GlyphClass(static_cast<GlyphClass*>(g));
     }
     return result;
 }
@@ -1433,8 +1435,8 @@ extern "C" int T1stringsAreEqual(T1Class* t, const char* name, int code)
     }
 
     if (candidate == 0 && t->hashClass->table != 0) {
-        int out = 0;
-        return get_using_uint16_hashClass(t->hashClass, code, &out);
+        unsigned short out = 0;
+        return get_using_uint16_hashClass((int)t->hashClass, (unsigned short)code, &out);
     }
 
     int nl = (int)strlen(name);
@@ -1476,7 +1478,8 @@ void ParseT1CharStrings(T1Class* t)
     t->glyphMap = static_cast<int16*>(tsi_AllocMem(t->mem, (uint32)glyphCount * 2));
     t->adobeCodes = static_cast<int16*>(tsi_AllocMem(t->mem, (uint32)glyphCount * 2));
     t->charStringOffsets = static_cast<uint32*>(tsi_AllocMem(t->mem, (uint32)glyphCount * 4));
-    T1CharStrings* csTable = New_hashClass(t->mem, glyphCount, reinterpret_cast<void*>(T1stringsAreEqual), t);
+    int* csTableRaw = New_hashClass((int)t->mem, glyphCount, (int)reinterpret_cast<void*>(T1stringsAreEqual), (int)t);
+    T1CharStrings* csTable = reinterpret_cast<T1CharStrings*>(csTableRaw);
     t->hashClass = reinterpret_cast<T1Hash*>(csTable);
 
     for (int i = 0; i < glyphCount; ++i) {

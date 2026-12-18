@@ -82,7 +82,7 @@ private:
     unsigned char m_pad29[3];
     int   m_error;                   // +0x2c
 };
-int __fastcall FUN_008a4900(Vec3_s008a_5700 const* colour);   // 0x008A4900
+unsigned __fastcall FUN_008a4900(const float* rgb);   // 0x008A4900
 class RangeFit
 {
 public:
@@ -245,8 +245,8 @@ void AxisFit::Select(int count, ColorRows const* rows)
 // @ 0x008a5880
 void FUN_008a5880(Vec3_s008a_5700 const* color0, Vec3_s008a_5700 const* color1, unsigned char const* indices, void* block)
 {
-    int code0 = FUN_008a4900(color0);
-    int code1 = FUN_008a4900(color1);
+    int code0 = FUN_008a4900(reinterpret_cast<const float*>(color0));
+    int code1 = FUN_008a4900(reinterpret_cast<const float*>(color1));
 
     unsigned char local[16];
     int outLow = code0;

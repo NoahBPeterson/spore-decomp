@@ -9,6 +9,9 @@
 #include "SP/cSPUIAssetVerbs.h"
 #include <intrin.h>
 #include "SP/Accessor.h"
+#include "SP/cSPEditorPaintTheme.h"
+#include "EA/Stopwatch.h"
+#include "Spui/cSPUICursorManager.h"
 struct IItem;
 struct Params;
 struct T12;
@@ -23,15 +26,12 @@ using SP::cSPUIAssetGrid;
 using SP::cSPUIAssetVerbs;
 
 // unnamed retail callees and globals (address in the comment)
-extern "C" void FUN_0093a560();        // EA::Stopwatch::Stopwatch(this, units, running)  @ 0x93a560
-extern "C" void FUN_0066a5e0();        // FlagKey::FlagKey(this, fill, value)              @ 0x66a5e0
+struct FillBuf { FillBuf* Set(unsigned char b, int p); };  // 0x0066a5e0 (defined in SPEditors/SPUIFeedListItem.cpp)
 extern uint32_t g_140042c;             // 0x0140042c: value word written into a fresh FlagKey
 extern void* gEmptyBucketArray;                                                  // 0x154df28 (empty hashtable sentinel)
 
 // ---- items of slice s00647f40 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #define AT(T, off) (*(T*)((char*)this + (off)))
-extern "C" void FUN_0093a560();        // EA::Stopwatch::Stopwatch(this, units, running)  @ 0x93a560
-extern "C" void FUN_0066a5e0();        // FlagKey::FlagKey(this, fill, value)              @ 0x66a5e0
 extern uint32_t g_140042c;             // 0x0140042c: value word written into a fresh FlagKey
 extern void* gEmptyBucketArray;                                                  // 0x154df28 (empty hashtable sentinel)
 // ---- items of slice s00647f40 end
@@ -130,9 +130,6 @@ struct SpVector {
     AssetKey* mpCap;      // +0x08
     void DoInsertKey(AssetKey* pos, const AssetKey* value);  // 0x004e3e10
 };
-void  __fastcall FUN_00801360(void* self);                        // 0x00801360
-bool  __cdecl FUN_004bbe90(uint32_t id);                          // 0x004bbe90
-bool  __cdecl FUN_004bbed0(uint32_t id);                          // 0x004bbed0
 __declspec(noinline) void __fastcall sub_64c280(cSPUIAssetBrowserLayout* self);
 struct OutKey {
     uint32_t mInstance;   // +0x00
@@ -179,7 +176,7 @@ void* cSPUIAssetGridRaw::Ctor()
     AT(uint8_t, 0x29) = 0;
     AT(uint8_t, 0x2a) = 1;
     AT(float, 0x3c) = 0.0f;
-    ((void(__thiscall*)(void*, int, int))FUN_0093a560)((char*)this + 0x40, 4, 0);
+    ((EA::Stopwatch*)((char*)this + 0x40))->EA::Stopwatch::Stopwatch(4, 0);
     AT(void*, 0x58) = 0;
     AT(void*, 0x5c) = 0;
     AT(void*, 0x60) = 0;
@@ -277,7 +274,7 @@ void* cSPUIAssetGridRaw::Ctor()
     AT(void*, 0x1e8) = 0;
     AT(uint8_t, 0x1ec) = 0;
     AT(uint8_t, 0x1ed) = 0;
-    ((void(__thiscall*)(void*, int, uint32_t))FUN_0066a5e0)((char*)this + 0x1f0, 1, g_140042c);
+    ((FillBuf*)((char*)this + 0x1f0))->Set(1, (int)g_140042c);
     AT(void*, 0x210) = 0;
     AT(float, 0x214) = 24.0f;
     AT(void*, 0x218) = 0;
@@ -346,7 +343,7 @@ void __fastcall sub_64c6b0(cSPUIAssetBrowserLayout* self)
                 virtual void s18() = 0; virtual bool Find(AssetKey* k, OutKey* out) = 0;
             };
             AssetKey* src = ((IObj*)obj)->GetKey();
-            if (!FUN_004bbe90(src->mType) && !FUN_004bbed0(src->mType))
+            if (!SP::cSPEditorPaintTheme::IsSkinPaintType(src->mType) && !SP::cSPEditorPaintTheme::IsRegionPaintType(src->mType))
                 continue;
             OutKey out;
             out.mInstance = EA::Hash::FNV1_String8("AssetBrowser", 0x811c9dc5, 1);
@@ -374,7 +371,7 @@ void __fastcall sub_64c6b0(cSPUIAssetBrowserLayout* self)
             }
         }
         if (self->mExpanded) {
-            FUN_00801360(FUN_0067cab0());
+            ((cSPUICursorManager*)FUN_0067cab0())->Show();
             if (self->mpSomething80 && self->mpSomething5c) {
                 ((void(__thiscall*)(void*, int, int))VTableOf(self->mpSomething80)[0x7c / 4])(self->mpSomething80, 1, 1);
                 ((void(__thiscall*)(void*, int, int))VTableOf(self->mpSomething80)[0x7c / 4])(self->mpSomething80, 0x40, 1);

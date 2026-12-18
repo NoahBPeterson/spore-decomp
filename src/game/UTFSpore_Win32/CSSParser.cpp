@@ -504,9 +504,7 @@ struct PropCtx {
 
 Property* CreatePropertyFunc_0(cStackAllocator* pool, void* setter, int adj,
                                int vbase, int vdisp);                         // 0x008f2550
-Property* CreateURLPropertyFunc(cStackAllocator* pool, PropCtx ctx, void* url); // 0x008f25f0
-extern "C" Property* CreatePropertyFunc_URL(cStackAllocator* pool, void* setter, int adj,
-                                 int vbase, int vdisp, int arg) throw(...);              // 0x008f25f0
+extern "C" Property* CreatePropertyFunc_URL(cStackAllocator* pool, PropCtx ctx, void* url) throw(...); // 0x008f25f0
 Property* CreatePropertyFunc_float(cStackAllocator* a, void* setter, int adj,
                                    int vbase, int vdisp, float value);        // 0x008f3020
 Property* CreatePropertyFunc_Length(cStackAllocator* a, void* setter, int adj,
@@ -726,7 +724,7 @@ void PropFunc_Int::ApplyVirtual(char* pTarget)
 }
 
 // @ 0x008f25f0
-extern "C" Property* CreatePropertyFunc_URL(cStackAllocator* pool, void* setter, int adj, int vbase, int vdisp, int arg) throw(...)
+extern "C" Property* CreatePropertyFunc_URL(cStackAllocator* pool, PropCtx ctx, void* url) throw(...)
 {
     if ((pool->mpCurrentBlockEnd - pool->mpCurrentObjectBegin) - 0x20 >= 0 || ((EA::Allocator::StackAllocator_s0092_8b00*)pool)->AllocateNewBlock(0x20)) {
         PropFunc_Int* node = static_cast<PropFunc_Int*>(static_cast<void*>(pool->mpCurrentObjectBegin));
@@ -736,14 +734,14 @@ extern "C" Property* CreatePropertyFunc_URL(cStackAllocator* pool, void* setter,
             node->mpNext = 0;
             node->mpVtable = gPropFuncURLVtable;
             _ReadWriteBarrier();
-            node->mSetter.mpRaw = setter;
+            node->mSetter.mpRaw = ctx.mpFn;
             _ReadWriteBarrier();
-            node->mAdj = adj;
+            node->mAdj = ctx.mAdj;
             _ReadWriteBarrier();
-            node->mVBaseOff = vbase;
+            node->mVBaseOff = ctx.mVBaseOff;
             _ReadWriteBarrier();
-            node->mVDispOff = vdisp;
-            node->mValue = arg;
+            node->mVDispOff = ctx.mVDispOff;
+            node->mValue = reinterpret_cast<int>(url);
             return node;
         }
     }
@@ -2021,9 +2019,9 @@ bool CSSParser::ParseBackgroundImage(PropertyList* pList)
 {
     Property* p;
     if (MatchURL()) {
-        p = CreateURLPropertyFunc(mAllocator, PropCtx(static_cast<void*>(StyleState_SetBackgroundImage), 0, 0, 0), TokenValue());
+        p = CreatePropertyFunc_URL(mAllocator, PropCtx(static_cast<void*>(StyleState_SetBackgroundImage), 0, 0, 0), TokenValue());
     } else if (MatchIdent(L"none")) {
-        p = CreateURLPropertyFunc(mAllocator, PropCtx(static_cast<void*>(StyleState_SetBackgroundImage), 0, 0, 0), 0);
+        p = CreatePropertyFunc_URL(mAllocator, PropCtx(static_cast<void*>(StyleState_SetBackgroundImage), 0, 0, 0), 0);
     } else {
         return false;
     }

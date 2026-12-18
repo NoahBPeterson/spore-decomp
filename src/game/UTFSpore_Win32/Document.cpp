@@ -9,6 +9,8 @@
 #include "EA/Allocator/StackAllocator.h"
 #include "EA/XHTML/DOM/IFormControlMgr.h"
 #include "EA/COM/IFactory.h"
+#include "EA/AutoRefCount.h"
+#include "EA/COM/IUnknown32.h"
 #include <new>
 #include <intrin.h>
 #include <stddef.h>
@@ -84,7 +86,12 @@ void  __cdecl ResetStackAllocator(void* alloc);                                 
 void  __cdecl DestroyIntrusiveList(void* p);                                           // 0x00620230
 extern char*  GetXHTMLResourceProvider();                                              // EA::XHTML::Resource::GetResourceProvider
 extern "C" void  UninitCopyRefs_00829110(void*, void*, void*, void*, void*) throw(...);                          // 0x00829110
-extern "C" void  Fn6782c0(void*, void*, void*);                                        // 0x006782c0
+struct CopyImpl {  // defined in UTFSpore_Win32/ealog_imp.cpp
+    static EA::AutoRefCount<EA::COM::IUnknown32>* __cdecl do_copy(
+        const EA::AutoRefCount<EA::COM::IUnknown32>* first,
+        const EA::AutoRefCount<EA::COM::IUnknown32>* last,
+        EA::AutoRefCount<EA::COM::IUnknown32>* dest);   // 0x006782c0
+};
 extern "C" char  Fn8f9220(void* parser, void* stylesheet);                             // 0x008f9220
 extern "C" void  FUN_008e2ae0() throw(...);                                                           // 0x008e2ae0
 extern "C" void* __fastcall Fn8e42d0(void* elem) throw(...);                                       // 0x008e42d0
@@ -793,7 +800,10 @@ void StylesheetVector::DoInsertFromIterator(Stylesheet** pos, Stylesheet** first
             UninitCopyRefs_00829110(&tmp, oldEnd - n, oldEnd, oldEnd, 0);
             mpEnd += n;
             FUN_00ac97a0((RCObj**)pos, (RCObj**)(oldEnd - n), (RCObj**)oldEnd);
-            Fn6782c0(first, last, pos);
+            CopyImpl::do_copy(
+                (const EA::AutoRefCount<EA::COM::IUnknown32>*)first,
+                (const EA::AutoRefCount<EA::COM::IUnknown32>*)last,
+                (EA::AutoRefCount<EA::COM::IUnknown32>*)pos);
         } else {
             Stylesheet** mid = first + nExtra;
             UninitCopyRefs_00829110(&tmp, mid, last, oldEnd, 0);

@@ -21,6 +21,8 @@ struct ResourceProvider {  // defined in UTFSpore_Win32/ResourceProvider.cpp
 };
 void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
 wchar_t* ComponentAt(wchar_t*, wchar_t*, int);  // 0x00920da0
+// 0x00a355e0: real name SP::Audio::cAmbienceLayer::SetName; C-linkage spelling used by _at_00a355e0.cpp
+extern "C" void __fastcall FUN_00a355e0(char* self, int edx_unused, int name);
 #pragma function(memcpy)
 #pragma intrinsic(strcmp)
 
@@ -109,7 +111,6 @@ struct FSStream {
 struct FileReq {
     char pad0[0xc];
     const char* mUrl;       // +0xc
-    void SetContentType(const wchar_t* t);  // 0xa355e0
 };
 struct ReqProvider {
 };
@@ -171,7 +172,7 @@ bool FileHandler::ProcessRequest(FileReq* req, int unused)
                 ++ext;
             HIt it = mExt.find(ext);
             if (it.node != mExt.mpBucketArray[mExt.mnBucketCount])
-                req->SetContentType(((ExtNode*)it.node)->second);
+                FUN_00a355e0((char*)req, 0, (int)((ExtNode*)it.node)->second);
             FSStream* fs = new("FileHandler/FileStream", 0, 0, 0, 0) FSStream(full.mpBegin);
             if (fs) {
                 fs->AddRef();

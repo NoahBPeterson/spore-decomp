@@ -54,6 +54,36 @@ void __stdcall FUN_00ed2970(int* a, int* b)
     }
 }
 
+// The 0x00ed2970 range destructor is also reached through the vector stand-ins
+// used by SPUIFeedEdit.cpp and _at_00ed0000.cpp.  These members emit the same
+// decorated names those translation units call; their bodies run the identical
+// loop (the `this` pointer is unused).
+struct TaskNode20;
+struct TaskNodeVec { void DestroyRange(TaskNode20* first, TaskNode20* last); };  // 0x00ed2970
+struct ObjVec { void Destroy(int* begin, int* end); };                          // 0x00ed2970
+
+void __thiscall TaskNodeVec::DestroyRange(TaskNode20* a, TaskNode20* b)
+{
+    int* first = (int*)a;
+    int* last = (int*)b;
+    for (; first < last; first = (int*)((char*)first + 0x14)) {
+        int p = first[1];
+        if (p) ((void(__thiscall*)(int))(*(int**)p)[3])(p);
+        p = first[0];
+        if (p) ((void(__thiscall*)(int))(*(int**)p)[2])(p);
+    }
+}
+
+void __thiscall ObjVec::Destroy(int* a, int* b)
+{
+    for (; a < b; a = (int*)((char*)a + 0x14)) {
+        int p = a[1];
+        if (p) ((void(__thiscall*)(int))(*(int**)p)[3])(p);
+        p = a[0];
+        if (p) ((void(__thiscall*)(int))(*(int**)p)[2])(p);
+    }
+}
+
 int* __cdecl FUN_00ed29b0(int* a, int* b, int* key);
 
 int __cdecl FUN_00ed34a0(int a, int b, int c);

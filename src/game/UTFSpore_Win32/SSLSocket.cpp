@@ -9,6 +9,7 @@
 #include "EA/Thread/Mutex.h"
 #include "EA/Allocator/ICoreAllocator.h"
 #include "EA/SSL/SSLManager.h"
+#include "EA/ResourceMan/DatabasePackedFile.h"
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" void  __cdecl BIO_clear_flags(void* bio, int flags);            // 0x01176F90
@@ -22,7 +23,6 @@ extern "C" int   __cdecl Fn0117b410(void* ssl, void* buf, int n);          // 0x
 extern "C" int   __cdecl Fn0117b4a0(void* ssl, void* buf, int n);          // 0x0117B4A0
 extern "C" int   __cdecl Fn0117ccd0(void* ssl, int n);                     // 0x0117CCD0
 extern "C" int   __cdecl EC_GROUP_get_curve_name(void* g);                 // 0x011B1E50
-extern "C" void* __fastcall Fn00ff0420(void* p);                           // 0x00FF0420
 #include <intrin.h>
 struct SocketISocketView {  // defined in UTFSpore_Win32/Socket_imp.cpp
     bool ShutdownRaw(int);  // 0x0094d470
@@ -218,7 +218,7 @@ char __fastcall Fn00950280(void* self)
         I32(self, 0xcc) = -1;
         if (I8(self, 0x84) != 0) {
             I8(self, 0x85) = 1;
-            void* ctx = Fn00ff0420(PTR(self, 0x94));
+            void* ctx = (void*)(int)((EA::ResourceMan::DatabasePackedFile*)PTR(self, 0x94))->EA::ResourceMan::DatabasePackedFile::GetAccessFlags();
             if (ctx != 0) {
                 void* ssl = PTR(self, 0x88);
                 if (ssl == 0) {

@@ -209,7 +209,12 @@ i32   util_FixMul(i32 a, i32 b);                                                
 u16   GetUPEM(sfntClass* face);                                                  // 0x8ceb70
 sfnt_DirectoryEntry* GetTableDirEntry_sfntClass(sfntClass* face, u32 tag);       // 0x8cebe0
 void  fnt_Init(fnt_GlobalGraphicStateType* gs);                                  // 0x8af5e0
-extern "C" void  fnt_Execute(fnt_ElementType* elements, u8* start, u8* end, fnt_GlobalGraphicStateType* gs, i32 unused) throw(...); // 0x8ac600
+// fnt.cpp defines fnt_Execute as a C++ function with these types (global-namespace structs).
+// Forward declarations here give the same decorated name as the definition.
+struct TTZone;
+struct TTGraphicsState;
+struct TTExecCtx;
+int fnt_Execute(TTZone* ctx, unsigned char* ip, unsigned char* end, TTGraphicsState* env, void (*interp)(TTExecCtx*)); // 0x8ac600
 extern "C" i32   fnt_RoundToGrid(void) throw(...);                                                     // 0x8ac040
 void  setT2KScaleFactors(i32 ppem, i32 upem, T2KScaleFactor* out);               // 0x8cd1b0
 
@@ -329,7 +334,7 @@ T2KTTClass* New_T2KTTClass(void* mem, InputStream* file, sfntClass* face)
         gs->pgmIndex = 1;
         gs->init = 1;
         _ReadWriteBarrier();
-        fnt_Execute(t->element, gs->pgmList[1], gs->pgmList[1] + t->pgmSize[1], gs, 0);
+        fnt_Execute((TTZone*)t->element, gs->pgmList[1], gs->pgmList[1] + t->pgmSize[1], (TTGraphicsState*)gs, 0);
     }
     return t;
 }
@@ -452,7 +457,7 @@ void SetScale_T2KTTClass(T2KTTClass* t, i32 xScale, i32 yScale)
         gs->pgmIndex = 0;
         gs->init = 1;
         gs->unkCa = 0;
-        fnt_Execute(t->element, gs->pgmList[0], gs->pgmList[0] + t->pgmSize[0], gs, 0);
+        fnt_Execute((TTZone*)t->element, gs->pgmList[0], gs->pgmList[0] + t->pgmSize[0], (TTGraphicsState*)gs, 0);
         gs->defaultParBlock = gs->localParBlock;
     }
 }
@@ -537,8 +542,8 @@ void GridOutline_T2KTTClass(T2KTTClass* t, GlyphClass* src)
     gs->init = 0;
     gs->localParBlock = gs->defaultParBlock;
 
-    fnt_Execute(t->element, src->hintFragment, src->hintFragment + src->hintLength,
-                gs, 0);
+    fnt_Execute((TTZone*)t->element, src->hintFragment, src->hintFragment + src->hintLength,
+                (TTGraphicsState*)gs, 0);
 }
 
 // @ 0x008cd0f0

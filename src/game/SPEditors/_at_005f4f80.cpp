@@ -12,7 +12,14 @@ struct il2c_vc0 {
     virtual int s9(int);
 };
 
-struct C_005f3b20 { void FUN_005f3b20(unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int); };
+namespace EA { namespace UTFWin { class IWindow_s005f_36d0; } }
+namespace SP {
+class cSPSwatch_s005f_36d0 {
+ public:
+  void InitInternal(EA::UTFWin::IWindow_s005f_36d0*, EA::UTFWin::IWindow_s005f_36d0*, unsigned int, unsigned int, bool, bool, unsigned int, unsigned int);
+};
+}
+typedef void (SP::cSPSwatch_s005f_36d0::*PFN_005f3b20)(unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int);
 
 // @ 0x005f4f80
 extern "C" int __fastcall FUN_005f4f80(char* self, int edx_unused, int a4, int a8, int a12, int a16, int a20, int a24, int a28)
@@ -46,7 +53,7 @@ extern "C" int __fastcall FUN_005f4f80(char* self, int edx_unused, int a4, int a
         t1010 = (int)((int)(a16));
         t1011 = (int)((int)(a12));
         t1012 = (int)(t1003);
-        ((C_005f3b20*)(t1012))->FUN_005f3b20((unsigned int)(t1000), (unsigned int)(t1000), (unsigned int)((int)1), (unsigned int)(t1011), (unsigned int)(t1010), (unsigned int)(t1009), (unsigned int)(t1008), (unsigned int)(t1007));
+        (((SP::cSPSwatch_s005f_36d0*)(t1012))->*(PFN_005f3b20)&SP::cSPSwatch_s005f_36d0::InitInternal)((unsigned int)(t1000), (unsigned int)(t1000), (unsigned int)((int)1), (unsigned int)(t1011), (unsigned int)(t1010), (unsigned int)(t1009), (unsigned int)(t1008), (unsigned int)(t1007));
         t1000 = (int)(*(int*)((char*)(t1006)));
         *(int*)((char*)(t1003) + 64) = (int)(t1000);
         t1016 = (int)(*(int*)((char*)(t1006) + 4));

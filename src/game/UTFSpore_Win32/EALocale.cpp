@@ -20,7 +20,7 @@ void operator delete[](void* p);
 
 // Callees defined outside this object file
 extern "C" int FUN_0087d5d0(wchar_t* dst, int cap, const wchar_t* src, const wchar_t* srcEnd) throw(...);  // 0x0087d5d0
-int __cdecl LocFieldToken(int idx, const wchar_t* src, wchar_t* dst, int cap, wchar_t sep);
+extern "C" int __cdecl GetFieldAsString(int idx, const wchar_t* src, wchar_t* dst, int cap, wchar_t sep) throw(...); // 0x0087d620
 void* __cdecl LocNew(unsigned size, const char* name, int flags, int align,
                      const char* file, int line);                                     // 0x00f473a0
 void* __cdecl LocVecInsert(void* dst, const void* src, unsigned n);
@@ -36,7 +36,8 @@ extern "C" __declspec(dllimport) wchar_t* __cdecl wcsncpy(wchar_t*, const wchar_
 extern "C" __declspec(dllimport) wchar_t* __cdecl _wcslwr(wchar_t*);
 extern "C" char*    __cdecl setlocale(int, const char*);
 extern "C" int      __cdecl _setmbcp(int);
-extern "C" void*            RBTreeIncrement(void*);                                   // 0x00921580
+struct RBNode; // 0x00921580 node type, spelled unqualified in retail's mangled name
+RBNode* RBTreeIncrement(RBNode*);                                                     // 0x00921580
 extern void*                RBTreeDecrement(void*);                                   // 0x009215c0
 
 extern const wchar_t* g_localeEnUS[];        // 0x01548c20
@@ -57,10 +58,12 @@ extern const wchar_t* g_currencyFmtDefault = 0;  // 0x01650540
 extern const wchar_t* g_currencyFmtAlt = 0;      // 0x01650574
 
 extern int      CompareWideRanges(const wchar_t*, const wchar_t*, const wchar_t*, const wchar_t*); // 0x005e9260
-extern char     ParseFormatString(const wchar_t*, void*, int*, wchar_t**);                         // 0x0087d6d0
+struct FormatField; // 0x0087d6d0 -- defined with the locale formatting structs below
+struct LocView;     // 0x0087dc40 / 0x0087d9a0 -- defined with the locale lookup structs below
+extern "C" bool     Locale_ParseFormat(wchar_t*, FormatField*, int*, wchar_t**) throw(...);         // 0x0087d6d0
 extern "C" char     FUN_0087da10(const wchar_t*, const wchar_t*) throw(...);                                // 0x0087da10
-extern void*    FindLocaleTableEntry(const wchar_t*, const wchar_t*);                              // 0x0087dc40
-extern unsigned CompareLocaleRanges(int, int);                                                     // 0x0087d9a0
+extern "C" const wchar_t* Locale_FindByShortName(const wchar_t**, const LocView*) throw(...);      // 0x0087dc40
+extern "C" int      Locale_MakeLocaleAvailable(const LocView*, const LocView*) throw(...);          // 0x0087d9a0
 extern void*    GetCanonicalLocaleIdHelper(void*, const wchar_t*);                                 // 0x0087f210
 extern void*    GetCountryIdHelper(void*, int*);                                                   // 0x0087edd0
 extern void*    GetClosestLanguageIdHelper(void*, int*);                                           // 0x0087ee50
@@ -361,14 +364,14 @@ int Locale_FindInCht(const wchar_t* name, wchar_t* out, int cap)
     for (const wchar_t** pp = g_localeCht; *pp; ++pp) {
         wchar_t a[0x20];
         wchar_t b[0x20];
-        LocFieldToken(0, *pp, b, 0x20, L'^');
-        int n = LocFieldToken(0, b, a, 0x20, L',');
+        GetFieldAsString(0, *pp, b, 0x20, L'^');
+        int n = GetFieldAsString(0, b, a, 0x20, L',');
         int i = 0;
         while (n > 0) {
             i++;
             if (_wcsicmp(a, name) == 0)
-                return LocFieldToken(1, *pp, out, cap, L'^');
-            n = LocFieldToken(i, b, a, 0x20, L',');
+                return GetFieldAsString(1, *pp, out, cap, L'^');
+            n = GetFieldAsString(i, b, a, 0x20, L',');
         }
     }
     return -1;
@@ -381,7 +384,7 @@ extern "C" const wchar_t* Locale_FindByShortName(const wchar_t** table, const Lo
     for (;;) {
         if (s == 0) return 0;
         wchar_t buf[0x80];
-        int n = LocFieldToken(0, s, buf, 0x80, L'^');
+        int n = GetFieldAsString(0, s, buf, 0x80, L'^');
         if (n < 0x80) {
             const uint16_t* q = (const uint16_t*)name->mpBegin;
             const uint16_t* p = (const uint16_t*)buf;
@@ -437,10 +440,10 @@ bool Locale_FindByLcid(const LocInfo* info, LocBuf* out)
     for (const wchar_t** pp = g_localeEnUS; *pp; ++pp) {
         wchar_t buf2[0x20];
         wchar_t buf[0x80];
-        LocFieldToken(1, *pp, buf, 0x80, L'^');
+        GetFieldAsString(1, *pp, buf, 0x80, L'^');
         unsigned v = (unsigned)wcstol(buf, 0, 0x10);
         if (v == info->base) {
-            int n = LocFieldToken(0, *pp, buf2, 0x20, L'^');
+            int n = GetFieldAsString(0, *pp, buf2, 0x20, L'^');
             if (n > 0 && pIsWctype(buf2[0], 0x103) != 0) {
                 wchar_t* p = out->mpBegin;
                 if (p != buf2) {
@@ -463,13 +466,13 @@ uint32_t Locale_FindLower(const wchar_t* name, wchar_t* out, int cap)
     for (const wchar_t** pp = g_localeAus; *pp; ++pp) {
         wchar_t a[0x20];
         wchar_t b[0x20];
-        LocFieldToken(0, *pp, a, 0x20, L'^');
+        GetFieldAsString(0, *pp, a, 0x20, L'^');
         int idx = 0;
-        int n = LocFieldToken(0, a, b, 0x20, L',');
+        int n = GetFieldAsString(0, a, b, 0x20, L',');
         while (n > 0) {
             ++idx;
             if (_wcsicmp(b, name) == 0)
-                return LocFieldToken(1, *pp, out, cap, L'^');
+                return GetFieldAsString(1, *pp, out, cap, L'^');
 
             wchar_t taiwan[8];
             taiwan[0] = (wchar_t)0x59d3;
@@ -517,7 +520,7 @@ uint32_t Locale_FindLower(const wchar_t* name, wchar_t* out, int cap)
                         if (*q == *t) {
                             int at = (int)(q - buf);
                             if (at != -1 && _wcsicmp((wchar_t*)(buf + at), name) == 0) {
-                                uint32_t r = LocFieldToken(1, *pp, out, cap, L'^');
+                                uint32_t r = GetFieldAsString(1, *pp, out, cap, L'^');
                                 if (((int)((char*)bufEnd - (char*)buf) & ~1) > 2 && buf != 0)
                                     operator delete[](buf);
                                 return r;
@@ -530,7 +533,7 @@ uint32_t Locale_FindLower(const wchar_t* name, wchar_t* out, int cap)
             }
             if (((int)((char*)bufEnd - (char*)buf) & ~1) > 2 && buf != 0)
                 operator delete[](buf);
-            n = LocFieldToken(idx, a, b, 0x20, L',');
+            n = GetFieldAsString(idx, a, b, 0x20, L',');
         }
     }
     return (uint32_t)-1;
@@ -646,7 +649,7 @@ void* GetClosestLanguageId(FixedWString<16>* dst, int* key)
                     break;
                 }
                 entry.Release();
-                node = (RbtNode*)RBTreeIncrement(node);
+                node = (RbtNode*)RBTreeIncrement((RBNode*)node);
             }
             dst->Init();
             if (hit != 0)
@@ -736,7 +739,7 @@ char LocaleFormatter_UpdateFormatElements(FormatField* dst, int count, const wch
         fields[i].text.Init();
     int fieldCount = 16;
     wchar_t* tail = 0;
-    if (!ParseFormatString(str, fields, &fieldCount, &tail)) {
+    if (!::Locale_ParseFormat((wchar_t*)str, fields, &fieldCount, &tail)) {
         for (int i = 15; i >= 0; --i)
             fields[i].text.Release();
         return 0;
@@ -852,12 +855,12 @@ int CRTFindAliasDataByLocaleId(const wchar_t** localeId)
             }
         }
     } else if ((unsigned)len > 2) {
-        const wchar_t* entry = (const wchar_t*)FindLocaleTableEntry((const wchar_t*)g_localeAliases, (const wchar_t*)localeId);
+        const wchar_t* entry = ::Locale_FindByShortName((const wchar_t**)g_localeAliases, (const LocView*)localeId);
         if (entry != 0 && GetFieldAsString(1, entry, buf, 0x80, L'^') > 0 &&
             pIsWctype(buf[0], 0x103) != 0) {
             FixedWString<16> aliasKey;
             reinterpret_cast<FixedString16Ctor*>(&aliasKey)->ConstructFrom(buf);
-            entry = (const wchar_t*)FindLocaleTableEntry((const wchar_t*)g_localeAliases, (const wchar_t*)&aliasKey);
+            entry = ::Locale_FindByShortName((const wchar_t**)g_localeAliases, (const LocView*)&aliasKey);
             aliasKey.Release();
         }
         canon.Release();
@@ -971,7 +974,7 @@ namespace EA { namespace Locale {
 unsigned CompareLocaleIds(const wchar_t** a, const wchar_t** b, char useCanonical)
 {
     if (useCanonical == 0)
-        return CompareLocaleRanges((int)a, (int)b);
+        return ::Locale_MakeLocaleAvailable((const LocView*)a, (const LocView*)b);
     const wchar_t* entryA = (const wchar_t*)CRTFindAliasDataByLocaleId(a);
     const wchar_t* entryB = (const wchar_t*)CRTFindAliasDataByLocaleId(b);
     if (entryA == 0 || entryB == 0)
@@ -1085,7 +1088,7 @@ void* LocaleTree::AddOrFind(void** out, RbtNode* hint, const wchar_t** key, char
         *out = pair[0];
         return out;
     }
-    RbtNode* nxt = (RbtNode*)RBTreeIncrement(hint);
+    RbtNode* nxt = (RbtNode*)RBTreeIncrement((RBNode*)hint);
     if (CompareWideRanges(hint->key.mpBegin, hint->key.mpEnd, key[0], key[1]) < 0 &&
         CompareWideRanges(key[0], key[1], nxt->key.mpBegin, nxt->key.mpEnd) < 0) {
         int goRight = hint->mpLeft != 0;

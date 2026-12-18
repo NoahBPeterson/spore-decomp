@@ -3,6 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "EA/Allocator/GlobalOperators.h"
+#include "EA/UTFWin/AllocAligned.h"
 #include "game/types.h"
 #include "sse_helpers.h"
 #include "EA/AutoRefCount.h"
@@ -39,7 +40,6 @@ inline void* operator new(unsigned int, void* p) { return p; }
 extern "C" void __cdecl CopyMemoryBlock(void*, const void*, int);          // 0x011e0744
 extern "C" __declspec(dllimport) int __cdecl isspace(int);                 // 0x013cc508
 extern "C" void* __cdecl GetDefaultAllocator();                            // 0x009512c0
-extern "C" void* __cdecl AllocAligned(int size, int align, const char* tag, void* allocator); // 0x009512d0
 extern int (*IsWideSpace)(unsigned short, int);                            // 0x00a63a70 (import slot)
 
 extern "C" char g_vtbl_ConsoleWindow_ISerializable[];                      // 0x01441c18
@@ -577,7 +577,7 @@ bool ConsoleWindow::Init()
     if (mbHasScrollbar) {
       if (mScrollbar.mpObject == 0) {
         WinScrollbarObj* raw = static_cast<WinScrollbarObj*>(
-            AllocAligned(0x2d0, 8, "UTFWin/ConsoleWindow/Scrollbar", GetDefaultAllocator()));
+            AllocAligned(0x2d0, 8, "UTFWin/ConsoleWindow/Scrollbar", (EA::Allocator::ICoreAllocator*)GetDefaultAllocator()));
         if (raw != 0)
           raw = raw->Ctor();
         EA::UTFWinControls::IWinScrollbar* sb = raw != 0 ? &raw->mScrollbarIface : 0;
@@ -588,7 +588,7 @@ bool ConsoleWindow::Init()
         sbWin->SetFlag(1, true);
 
         ConsoleScrollbarDrawable* rawDrawable = static_cast<ConsoleScrollbarDrawable*>(
-            AllocAligned(0x2c, 4, "UTFWin/ConsoleWindow/ScrollbarDrawable", GetDefaultAllocator()));
+            AllocAligned(0x2c, 4, "UTFWin/ConsoleWindow/ScrollbarDrawable", (EA::Allocator::ICoreAllocator*)GetDefaultAllocator()));
         ConsoleScrollbarDrawable* drawable = rawDrawable != 0 ? ::new (rawDrawable) ConsoleScrollbarDrawable() : 0;
         sbWin = static_cast<IWindowInterface*>(mScrollbar.mpObject->AsIWindow());
         sbWin->SetFill(static_cast<EA::UTFWin::IDrawable*>(static_cast<void*>(drawable)));
@@ -873,7 +873,7 @@ void* __stdcall Factory_ConsoleWindow_CreateInstance(int param1, void* allocator
   if (allocator == 0)
     allocator = GetDefaultAllocator();
   void* obj = AllocAligned(sizeof(ConsoleWindow), 4,
-                           "UTFWin/EA::UTFWinControls::ConsoleWindow", allocator);
+                           "UTFWin/EA::UTFWinControls::ConsoleWindow", (EA::Allocator::ICoreAllocator*)allocator);
   if (obj != 0) {
     ConsoleWindow* win = ::new (obj) ConsoleWindow(true);
     if (win != 0)

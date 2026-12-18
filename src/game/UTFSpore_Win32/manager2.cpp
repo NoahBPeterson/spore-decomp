@@ -74,6 +74,11 @@ extern "C" EA::Allocator::ICoreAllocator* __cdecl GetDefaultAllocator_009512c0()
 extern void __cdecl ProcessPendingTextures();                                                                   // 0x00957d30
 extern uint32_t __cdecl ModulateARGB32(uint32_t a, uint32_t b);                                                 // 0x0095f8c0
 
+// Definitions that spell these retail functions with C linkage; declare them here the same way.
+namespace SP { extern "C" void* GetDefaultMode() throw(...); }                                                 // 0x00951d50
+extern "C" int __fastcall FUN_009587d0(char* self, int edx_unused, int a4);                                    // 0x009587d0
+extern "C" void FUN_00962be0() throw(...);                                                                     // 0x00962be0
+
 struct Point2F {
     float x, y;
     Point2F() {}
@@ -640,14 +645,13 @@ public:
     void __thiscall Shutdown();                                                 // 0x0095b860
 
     // External methods on WindowMgr (outside this file).
-    EA::UTFWin::IShader* __thiscall GetDefaultShader();                         // 0x00951d50
     IWindowIface* __thiscall UpdateCursorWindow(Point2F* out, bool flag);       // 0x00959050
     bool __thiscall SendMsgFull(IWindowIface* src, IWindowIface* win,
                                 WindowMsg* m, bool a4, bool a5);                // 0x00959640
     bool __thiscall DispatchMsgToWindowExt(RetailWindow* w, WindowMsg* m, int f); // 0x009589f0
     char __thiscall CallTargetWithMessage(RetailWindow* win, WindowMsg* msg,
                                           SendEventNode* event, char outbound, uint32_t mask); // 0x00958920
-    void __thiscall RemoveTickableWindowExt(RetailWindow* w);                   // 0x009587d0
+    __declspec(noinline) void __thiscall RemoveTickableWindowExt(RetailWindow* w); // 0x009587d0
 
     RefPtr<RetailWindow> mpMainWindow;                   // +0x004
     IntrusiveListHead mInvalidatedWindows;               // +0x008
@@ -1097,6 +1101,13 @@ void RetailWindowMgr::RemoveTickableWindow(RetailWindow* win)
     nextNode->mpPrev = prevNode;
     tickNode->mpNext = 0;
     tickNode->mpPrev = 0;
+}
+
+// The retail body of 0x009587d0 lives in _at_009587d0.cpp as C-linked
+// FUN_009587d0; bridge the C++-named calls to it here.
+__declspec(noinline) void RetailWindowMgr::RemoveTickableWindowExt(RetailWindow* w)
+{
+    FUN_009587d0((char*)this, 0, (int)w);
 }
 
 // @ 0x00958820
@@ -1969,7 +1980,7 @@ void RetailWindowMgr::RenderWindow(RetailWindow* win, EA::UTFWin::RenderContextI
 {
     EA::UTFWin::IShader* shader = win->mpShader;
     if (shader == 0)
-        shader = GetDefaultShader();
+        shader = (EA::UTFWin::IShader*)SP::GetDefaultMode();
     ctx->SetDefaultShader(shader);
     ctx->mDraw2D.SetClip(false, 0);
     WindowMsg ev;
@@ -2645,7 +2656,7 @@ void RetailWindowMgr::UpdateVisuals()
 // @ 0x0095b860
 void RetailWindowMgr::Shutdown()
 {
-    EA::UTFWin::Window::ResetChildWindowCache();
+    FUN_00962be0();
     FlushMessageQueue();
     SetMainWindowSlot(0, 1);
     SetCanvasCallbackSlot(0);

@@ -5,6 +5,8 @@
 typedef void* (__thiscall *FGetAllocator)(void*);
 void  __cdecl EA_Free(void*);                           // 0x00f47380
 
+class IWindow_s00ee_4390;   // global-namespace stand-in; name/decorated name matches the caller's
+
 typedef int   (__thiscall *FGi)(void*);
 typedef void* (__thiscall *FGp)(void*);
 typedef int   (__thiscall *FI_1)(void*);
@@ -13,12 +15,14 @@ typedef void  (__thiscall *FV_ii)(void*, int, int);
 typedef void  (__thiscall *FV_v)(void*);
 typedef int   (__thiscall *FI_i)(void*, int);
 
-int* FUN_00edca20(int* p)
+// @ 0x00edca20
+IWindow_s00ee_4390* __cdecl FindSlotWindow(IWindow_s00ee_4390* w)
 {
+    int* p = (int*)w;
     while (p != 0) {
         unsigned id = (unsigned)((FGi)(*(void***)p)[0x1c / 4])(p);
         if (id >= 0x715cde0 && id < 0x715cde3)
-            return p;
+            return (IWindow_s00ee_4390*)p;
         p = (int*)((FGp)(*(void***)p)[0x10 / 4])(p);
     }
     return 0;

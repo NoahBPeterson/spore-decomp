@@ -157,12 +157,15 @@ struct PathIntersection {
   Vector2 mPosition;     // +0x8
   int mFlags;            // +0x10
 };
+// 20-byte record the retail copy helper at 0x00c50ad0 walks (same shape as PathIntersection).
+struct Rec20 { unsigned int a, b, c, d, e; };
+// SPMissionExplore.cpp defines this function with C linkage; spell it identically here so
+// the call resolves to the same unmangled symbol instead of a C++-mangled template name.
+extern "C" Rec20* __cdecl FUN_00c50ad0(Rec20* first, Rec20* last, Rec20* dstEnd) throw(...);  // 0x00c50ad0
 
 namespace eastl {
 template <typename T>
 T* uninitialized_copy_ptr(T* first, T* last, T* result);  // 0x005d5120
-template <typename T>
-T* copy_backward(T* first, T* last, T* resultEnd);         // 0x00c50ad0
 
 template <typename T>
 class sp_vector {
@@ -285,7 +288,7 @@ template <typename T> void sp_vector<T>::DoInsertValue(T* position, const T& val
     if ((pValue >= position) && (pValue < mpEnd))
       ++pValue;
     ::new (mpEnd) T(*(mpEnd - 1));
-    copy_backward(position, mpEnd - 1, mpEnd);
+    FUN_00c50ad0((Rec20*)position, (Rec20*)(mpEnd - 1), (Rec20*)mpEnd);
     *position = *pValue;
     ++mpEnd;
   } else {

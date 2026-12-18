@@ -5,6 +5,7 @@
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "EA/Debug/ReportWriter.h"
+#include "fixed_hash_map.h"
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" char g_143d824[];
@@ -923,11 +924,46 @@ unsigned* LowerBound(unsigned* first, unsigned* last, const unsigned* key)
 }
 
 // @ 0x00921340
-int FUN_00921340(unsigned key)
+namespace FixedHash {
+unsigned GetPrevBucketCount(unsigned bucketCountHint)
 {
-    unsigned* p = UpperBound(g_boundLo, g_boundHi, &key);
-    return (int)p[-1];
+    unsigned* p = UpperBound(g_boundLo, g_boundHi, &bucketCountHint);
+    return p[-1];
 }
+}
+
+// Other translation units spell this same retail helper with stand-in names;
+// provide definitions under those spellings so every caller resolves to it.
+namespace eastl {
+struct prime_rehash_policy_s004e_01d0 {
+    static unsigned GetPrevBucketCountOnly(unsigned n);
+};
+unsigned prime_rehash_policy_s004e_01d0::GetPrevBucketCountOnly(unsigned n)
+{
+    return FixedHash::GetPrevBucketCount(n);
+}
+struct prime_rehash_policy_s004c_d1b0 {
+    static unsigned GetPrevBucketCountOnly(unsigned n);
+};
+unsigned prime_rehash_policy_s004c_d1b0::GetPrevBucketCountOnly(unsigned n)
+{
+    return FixedHash::GetPrevBucketCount(n);
+}
+}
+unsigned __cdecl GetBucketCountFor(unsigned n)
+{
+    return FixedHash::GetPrevBucketCount(n);
+}
+void* __cdecl AllocPoolBlock(unsigned n)
+{
+    return (void*)FixedHash::GetPrevBucketCount(n);
+}
+namespace EA { namespace XHTML { namespace Layout {
+void* __cdecl Hashtable_PrimeRehash(unsigned n)
+{
+    return (void*)FixedHash::GetPrevBucketCount(n);
+}
+}}}
 
 // globals this file uses, with the values the game starts with
 extern "C" char g_143d820[4] = { -1, -1, -1, -1 };  // 0x0143d820

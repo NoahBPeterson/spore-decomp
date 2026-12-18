@@ -225,6 +225,7 @@ struct true_type {};
 }
 namespace eastl {
 enum RBTreeSide { kRBTreeSideLeft = 0, kRBTreeSideRight = 1 };
+extern "C" void RBTreeInsert_009216a0(void* pNode, void* pNodeParent, void* pNodeAnchor, RBTreeSide insertionSide) throw(...);   // 0x009216A0
 }
 namespace eastl {
 struct rbtree_node_base_s005d_87a0 {
@@ -240,9 +241,6 @@ template <class V> struct rbtree_node_s005d_87a0 : public rbtree_node_base_s005d
 };
 }
 namespace eastl {
-}
-namespace eastl {
-void RBTreeInsert(rbtree_node_base_s005d_87a0* pNode, rbtree_node_base_s005d_87a0* pNodeParent, rbtree_node_base_s005d_87a0* pNodeAnchor, RBTreeSide insertionSide);   // 0x009216A0
 }
 namespace eastl {
 template <class V> struct rbtree_iterator_s005d_87a0 {
@@ -690,9 +688,6 @@ template <class V> struct rbtree_node_s005d_ae60 : public rbtree_node_base_s005d
 namespace eastl {
 }
 namespace eastl {
-void RBTreeInsert(rbtree_node_base_s005d_ae60* pNode, rbtree_node_base_s005d_ae60* pNodeParent, rbtree_node_base_s005d_ae60* pNodeAnchor, RBTreeSide insertionSide);   // 0x009216A0
-}
-namespace eastl {
 void RBTreeErase(rbtree_node_base_s005d_ae60* pNode, rbtree_node_base_s005d_ae60* pNodeAnchor);   // 0x00921880
 }
 namespace eastl {
@@ -806,7 +801,7 @@ typename map_s005d_ae60<K, T>::iterator map_s005d_ae60<K, T>::DoInsertValueImpl(
     else
         side = kRBTreeSideRight;
     node_type* const pNodeNew = DoCreateNode(value);
-    RBTreeInsert(pNodeNew, pNodeParent, &mAnchor, side);
+    RBTreeInsert_009216a0(pNodeNew, pNodeParent, &mAnchor, side);
     mnSize++;
     return iterator(pNodeNew);
 }
@@ -1090,7 +1085,7 @@ template <class K, class T> typename map_s005d_87a0<K, T>::iterator map_s005d_87
     else
         side = kRBTreeSideRight;
     node_type* const pNodeNew = DoCreateNode(value);
-    RBTreeInsert(pNodeNew, pNodeParent, &mAnchor, side);
+    RBTreeInsert_009216a0(pNodeNew, pNodeParent, &mAnchor, side);
     mnSize++;
     return iterator(pNodeNew);
 }

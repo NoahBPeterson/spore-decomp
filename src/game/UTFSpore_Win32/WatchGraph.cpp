@@ -22,7 +22,6 @@ static inline void st32(char* b, u32 off, u32 v) { *(u32*)(b + off) = v; }
 void  IntrusiveList_dtor(char* list);                                // 0x00620230
 void  Obj962740_f(char* p);                                          // 0x00962740  base dtor
 void  MultiHeapObject_delete(void* p);                               // 0x00951330
-void  FUN_00991f90(char* p);                                         // WatchGraph::Clear
 // ---- items of slice s00992480 end
 
 // ---- items of slice s009913d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -32,7 +31,7 @@ extern void* g_vtbl_1445f58;   // 0x01445f58  WatchGraph::vftable (IWindow subob
 #pragma intrinsic(fabs)
 double __cdecl iat_floor(double x);                       // 0x011e0906
 void __cdecl FUN_011e0744(void* dst, void* src, unsigned int n);   // 0x011e0744 memset/memmove
-void* __fastcall FUN_00962a10(void* p);                         // 0x00962a10  base Window ctor (this in ecx)
+struct WindowLayout { WindowLayout(); };  // 0x00962a10 (EA::UTFWin::Window::Window); defined in UTFSpore_Win32/Window.cpp
 struct IWinSub { void SetFlag(unsigned int flag, unsigned char on); };  // 0x00961760  Window::SetFlag
 namespace eastl {
 struct intrusive_list_node_s0099_13d0 {
@@ -193,7 +192,7 @@ void EA::UTFWinControls::WatchGraph::Clear()
 // @ 0x00991ff0
 EA::UTFWinControls::WatchGraph::WatchGraph()
 {
-    FUN_00962a10(this);
+    ((WindowLayout*)this)->WindowLayout::WindowLayout();
     *(void**)this = &g_vtbl_1446078;
     *(void**)((char*)this + 4) = &g_vtbl_1445f58;
     eastl::intrusive_list_node_s0099_13d0* anchor = &mChannels;
@@ -333,7 +332,7 @@ void* __fastcall WatchGraph_scalarDtor(char* self, int, u8 flags)
 {
     st32(self, 0, 0x1446078u);            // vtbl WatchGraph
     st32(self, 4, 0x1445f58u);
-    FUN_00991f90(self);
+    ((WatchGraph*)self)->Clear();
     IntrusiveList_dtor(self + 0x20c);
     Obj962740_f(self);
     if (flags & 1) MultiHeapObject_delete(self);

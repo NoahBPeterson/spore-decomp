@@ -247,7 +247,6 @@ extern "C" {
 void* tsi_AllocMem(tsiMemObject* mem, int32 size);                                 // 0x008d1260
 void  tsi_DeAllocMem(tsiMemObject* mem, void* p);                                  // 0x008d1440
 void  tsi_EmergencyShutDown(tsiMemObject* mem);                                    // 0x008d1210
-int32 util_FixSin(int32 x);                                                        // 0x008d1730
 void* __cdecl memset(void* dst, int val, unsigned int n);                          // 0x011e073e
 int   __cdecl setjmp3(void* jmpbuf, int arg);                                      // 0x011e0cac
 
@@ -279,6 +278,8 @@ void  tsi_DeleteCFFClass(void* p);                                              
 void  tsi_DeletePFRClass(void* p);                                                 // 0x008b1520
 void  Delete_blocClass(void* p);                                                   // 0x008c4000
 }
+
+int util_FixSin(int x);                                                            // 0x008d1730 (C++ linkage)
 
 int32 GetNumGlyphs_sfntClass(sfntClass* t);
 

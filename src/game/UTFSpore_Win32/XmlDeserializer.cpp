@@ -23,6 +23,8 @@ using EA::UTFWin::SerTypeInfo;
 using EA::COM::IUnknown32;
 #include "EA/UTFWin/ISerializable.h"
 #include "SP/Audio/cCityMusicNoteEditor.h"
+#include "EA/ResourceMan/Key.h"
+#include "SP/cSPEditorPaintTheme.h"
 typedef SP::Audio::cCityMusicNoteEditor::ResKey ResKey;
 namespace EA { namespace COM { class IUnknown32; } }
 struct XmlReader_s0090_0680 {  // defined in UTFSpore_Win32/SmallFunctions.cpp
@@ -137,7 +139,6 @@ virtual void pv02();
 virtual void pv03();
     virtual void* v10();                 // +0x10
     virtual void* v14();                 // +0x14
-    void* FUN_0113ae10();                // 0x113ae10
 };
 }
 }
@@ -192,20 +193,7 @@ struct IDataBinder_s0099_a050 {
 namespace EA {
 namespace UTFWinTools {
 namespace UTFWinToolsInternal {
-struct XmlReader {
-    virtual void v00();                                    // +0x00
-    virtual void v04();                                    // +0x04
-    virtual void v08();                                    // +0x08
-    virtual bool Next();                                   // +0x0c  0x9013e0
-    virtual const void* GetPos(void* ctx);                 // +0x10
-    virtual void* GetLine(const void* pos);                // +0x14
-    const wchar_t* GetAttribute(const wchar_t* name);      // 0x900720
-    int            GetNodeType();                          // 0x900660
-    const wchar_t* GetName();                              // 0x900690
-    void           EndElement();                           // 0x9007b0
-    const wchar_t* FUN_009008f0();                         // 0x9008f0
-    const wchar_t* ReadString(void* alloc, void* pOut);    // 0x900800
-};
+// XmlReader is the shared global class (see the declaration below); use ::XmlReader.
 }
 }
 }
@@ -220,6 +208,7 @@ struct BinderVec_s0099_a050 {
 }
 }
 }
+struct XmlReader;  // shared XML reader cursor, defined below; XmlReaderState holds one
 namespace EA {
 namespace UTFWinTools {
 namespace UTFWinToolsInternal {
@@ -260,20 +249,13 @@ class XmlReaderState { public:
 }
 namespace EA {
 namespace ResourceMan {
-bool ReadKey(const wchar_t* name, EA::UTFWinTools::UTFWinToolsInternal::Key& key);  // namespace ResourceMan
+bool ReadKey(const wchar_t* name, Key& key);  // 0x008de0c0
 }
 }
 namespace EA {
 namespace UTFWinTools {
 namespace UTFWinToolsInternal {
 unsigned FUN_0099a380(const wchar_t* key);
-}
-}
-}
-namespace EA {
-namespace UTFWinTools {
-namespace UTFWinToolsInternal {
-bool __fastcall FUN_0099a3f0(unsigned param_1, unsigned param_2);
 }
 }
 }
@@ -366,7 +348,7 @@ NameEntry gXmlTypeNameTable[22] = {
 // ---- items of slice s0099afe0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" __declspec(dllimport) unsigned long __cdecl wcstoul(const wchar_t*, wchar_t**, int);
 extern "C" void* __cdecl MemSetThunk(void* p, int v, unsigned n);   // 0x011e073e
-extern "C" void* __cdecl FormatPos(const void* p);       // 0x0113ae10
+// 0x0113ae10 is SP::cSPEditorPaintTheme::GetPropThemeID()
 struct RefObj {
   virtual void r0();
   virtual void Release();
@@ -459,7 +441,7 @@ virtual void v3();
   virtual bool GetHandler(uint32_t handler, SerItem* out);         // +0x18
 };
 struct BinderVec { IDataBinder** begin; IDataBinder** end; };
-struct IReader {
+struct XmlReader {
 virtual void v0();
 virtual void v1();
   virtual bool Open(void* stream, void* arg);            // +8
@@ -470,8 +452,10 @@ virtual void v1();
   int            GetNodeType();                          // 0x00900660  (1 = element, 2 = end element)
   const wchar_t* GetName();                              // 0x00900690
   void           EndElement();                           // 0x009007b0
+  void           FUN_009008f0();                         // 0x009008f0
+  const wchar_t* ReadString(void* alloc, void* pOut);    // 0x00900800
 };
-extern "C" bool __cdecl ReadResKey(const wchar_t* s, ResKey* key);   // 0x008de0c0
+// 0x008de0c0 is EA::ResourceMan::ReadKey(const wchar_t*, EA::ResourceMan::Key&)
 struct HNode { uint32_t key; void* value; HNode* next; };
 struct HFind {
   void find(HNode** out, const uint32_t* key);   // 0x00645ed0 (hashtable<uint,pair<uint,int>>::find)
@@ -514,7 +498,7 @@ struct XmlReaderState_s0099_afe0 {
   BinderVec* mBinders;                                   // +0x88
   void* mImports;                                        // +0x8c
   void* mExports;                                        // +0x90
-  IReader* mReader;                                      // +0x94
+  XmlReader* mReader;                                      // +0x94
 
   StackAlloc* Temp() { return (StackAlloc*)((char*)this + 0x28); }
   StackAlloc* Pool() { return (StackAlloc*)((char*)this + 4); }
@@ -555,10 +539,10 @@ virtual void v8();
   virtual void v11();
   virtual int  Read(void* buf, int n);             // +0x30
 };
-struct XmlTextReader  : IReader { char body[0x88 - 4]; XmlTextReader(int);  ~XmlTextReader(); };   // 0x00900b30 / 0x00900b70
-struct XmlTokenReader : IReader { char body[0xa4 - 4]; XmlTokenReader(int); ~XmlTokenReader(); };  // 0x009031a0 / 0x009031d0
+struct XmlTextReader  : XmlReader { char body[0x88 - 4]; XmlTextReader(int);  ~XmlTextReader(); };   // 0x00900b30 / 0x00900b70
+struct XmlTokenReader : XmlReader { char body[0xa4 - 4]; XmlTokenReader(int); ~XmlTokenReader(); };  // 0x009031a0 / 0x009031d0
 struct XmlReaderStateObj : XmlReaderState_s0099_afe0 {
-  XmlReaderStateObj(IReader* r, SerCollection_s0099_afe0* c, BinderVec* b, void* cb, void* ctx);   // 0x0099b660
+  XmlReaderStateObj(XmlReader* r, SerCollection_s0099_afe0* c, BinderVec* b, void* cb, void* ctx);   // 0x0099b660
   ~XmlReaderStateObj();                                                                  // 0x0099b5e0
 };
 // ---- items of slice s0099afe0 end
@@ -601,8 +585,7 @@ unsigned FUN_0099a380(const wchar_t* key)
 }}}  // namespace EA::UTFWinTools::UTFWinToolsInternal
 
 // @ 0x0099a3f0
-namespace EA { namespace UTFWinTools { namespace UTFWinToolsInternal {
-bool __fastcall FUN_0099a3f0(unsigned param_1, unsigned param_2)
+bool __fastcall XmlReaderState_s0099_afe0::CheckType(unsigned param_1, unsigned param_2)
 {
     if (param_1 > 0x3ff)
         return param_1 == param_2;
@@ -622,7 +605,6 @@ bool __fastcall FUN_0099a3f0(unsigned param_1, unsigned param_2)
         return param_1 == param_2;
     }
 }
-}}}  // namespace EA::UTFWinTools::UTFWinToolsInternal
 
 // @ 0x0099a470
 namespace EA { namespace UTFWinTools { namespace UTFWinToolsInternal {
@@ -632,7 +614,7 @@ void XmlReaderState::ReportResult(void* param_2)
     if (*(void**)((char*)this + 0x4c) != 0) {
         ((void(__cdecl*)(void*, void*, void*, void*, void*))(*(void**)((char*)this + 0x4c)))(
             Result(),
-            (*(XmlObj094**)((char*)this + 0x94))->FUN_0113ae10(),
+            (void*)(uintptr_t)(*(SP::cSPEditorPaintTheme**)((char*)this + 0x94))->GetPropThemeID(),
             (*(XmlObj094**)((char*)this + 0x94))->v10(),
             (*(XmlObj094**)((char*)this + 0x94))->v14(),
             *(void**)((char*)this + 0x50));
@@ -693,7 +675,7 @@ bool XmlReaderState::ReadObjectArray(int param_2)
                         ++n;
                     } else {
                         if (va == 0) {
-                            va = r->FUN_009008f0();
+                            r->FUN_009008f0();
                             if (va == 0) {
                                 ReportResult((void*)0x2fc50006);
                                 return 0;
@@ -954,14 +936,14 @@ bool XmlReaderState::ReadPropertyValueArray(void* param_2)
                     ReportResult((void*)0x2fc50004);
                     return 0;
                 }
-                if (!FUN_0099a3f0(t, typeCode)) {
+                if (!::XmlReaderState_s0099_afe0::CheckType(t, typeCode)) {
                     ReportResult((void*)0x2fc50005);
                     r->EndElement();
                     return 1;
                 }
             }
             if (keyAttr != 0) {
-                Key key;
+                EA::ResourceMan::Key key;
                 key.mInstance = 0;
                 key.mType = 0;
                 key.mGroup = 0;
@@ -970,7 +952,7 @@ bool XmlReaderState::ReadPropertyValueArray(void* param_2)
                     IDataBinder_s0099_a050** it = b->mpBegin;
                     if (it != b->mpEnd) {
                         for (;;) {
-                            if ((*it)->BindKey(&item, (int)t, &key))
+                            if ((*it)->BindKey(&item, (int)t, (EA::UTFWinTools::UTFWinToolsInternal::Key*)&key))
                                 break;
                             ReportResult((void*)0x2fc50009);
                             ++it;
@@ -982,7 +964,7 @@ bool XmlReaderState::ReadPropertyValueArray(void* param_2)
             } else {
                 const wchar_t* s = va;
                 if (s == 0) {
-                    s = r->FUN_009008f0();
+                    r->FUN_009008f0();
                     if (s == 0)
                         s = L"";
                 }
@@ -1152,11 +1134,11 @@ bool XmlReaderState_s0099_afe0::ReadProperty(SerItem* base, LazyReference** outR
           if (!ReadPropertyValueArray(&val))
             return false;
         } else if (keyStr != 0) {
-          ResKey key = { 0, 0, 0 };
-          if (ReadResKey(keyStr, &key)) {
+          EA::ResourceMan::Key key;
+          if (EA::ResourceMan::ReadKey(keyStr, key)) {
             IDataBinder** it = mBinders->begin;
             for (; it != mBinders->end; ++it) {
-              if ((*it)->BindKey(&val, typeCode, &key))
+              if ((*it)->BindKey(&val, typeCode, (ResKey*)&key))
                 break;
             }
             if (it == mBinders->end)
@@ -1329,10 +1311,10 @@ bool XmlReaderState_s0099_afe0::ReadBindings()
   }
   mResult = 0x2fc50008;
   if (mErrorCallback) {
-    IReader* r = mReader;
+    XmlReader* r = mReader;
     void* line = r->GetLine(mpCallbackContext);
     const void* pos = r->GetPos(line);
-    mErrorCallback(mResult, FormatPos(pos));
+    mErrorCallback(mResult, (void*)(uintptr_t)((SP::cSPEditorPaintTheme*)pos)->GetPropThemeID());
   }
   return false;
 }
@@ -1443,7 +1425,7 @@ uint32_t __stdcall XmlDeserializerRead(IStreamX* stream, void* arg2, SerCollecti
 {
   XmlTextReader text(0);
   XmlTokenReader token(0);
-  IReader* reader = &text;
+  XmlReader* reader = &text;
   int pos = stream->GetPosition(0);
   uint32_t magic = 0xffff;
   if (stream->Read(&magic, 2) == -1)

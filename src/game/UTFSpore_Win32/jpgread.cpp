@@ -157,10 +157,11 @@ struct jpeg_compress_struct
 };
 
 // Allocation/stream helpers shared with the Gimex glue (address in the comment).
-extern "C" void*        __stdcall galloc(unsigned int size);                       // 0x0087d4a0
-extern "C" unsigned int __stdcall gfree(void* p);                                  // 0x0087d4c0
-extern "C" unsigned int __stdcall gread(void* h, void* buf, unsigned int n);       // 0x0087d4e0
-extern "C" int          __stdcall gseek(void* h, long off, int whence);            // 0x0087d540
+// These three are C++ functions in EAGimexGlue.cpp; declare their decorated names.
+void* __stdcall galloc(int size);                    // 0x0087d4a0
+int   __stdcall gread(void* h, void* buf, int n);     // 0x0087d4e0
+void  __stdcall gseek(void* h, int off, int whence);  // 0x0087d540
+bool __stdcall gfree(void* p);                 // 0x0087d4c0 (C++ name in EAGimexGlue.cpp)
 extern "C" void*        __cdecl   memset(void* dst, int val, unsigned int n);
 extern "C" char*        __cdecl   strcpy(char* dst, const char* src);
 extern "C" char*        __cdecl   strncpy(char* dst, const char* src, unsigned int n);
@@ -169,9 +170,11 @@ extern "C" int          __cdecl   setjmp3(void* jb, int arg);                   
 #pragma function(memset)
 
 // Glue to the bundled libjpeg, called through its public entry points.
+// The retail jpgread calls the extern "C" destroy thunk at 0x00850370.
+extern "C" void FUN_00850370(void* cinfo) throw(...); // 0x00850370
+
 namespace lib_jpeg {
     jpeg_error_mgr* jpeg_std_error(void* errmgr);
-    void  jpeg_destroy(void* cinfo);
     void  jpeg_CreateDecompress(void* cinfo, int version, u32 structsize);          // 0x00857730
     extern "C" void  FUN_00857820(void* cinfo, int marker, int (*reader)(void*)) throw(...); // 0x00857820
     void  jpeg_stdio_src(void* cinfo, void* io);
@@ -313,7 +316,7 @@ GINFO* __stdcall JPG_info(GINSTANCE* gx, int framenum)
 
     rc = setjmp3(jmpbuf, 0);
     if (rc != 0) {
-        lib_jpeg::jpeg_destroy(&cinfo);
+        FUN_00850370(&cinfo);
         return NULL;
     }
     lib_jpeg::jpeg_CreateDecompress(&cinfo, 0x3d, sizeof(cinfo));
@@ -343,7 +346,7 @@ GINFO* __stdcall JPG_info(GINSTANCE* gx, int framenum)
             lib_jpeg::jpeg_read_scanlines(&cinfo, rowBuf, 1);
     }
     lib_jpeg::jpeg_finish_decompress(&cinfo);
-    lib_jpeg::jpeg_destroy(&cinfo);
+    FUN_00850370(&cinfo);
     if (ok != 0) {
         bpp = 24;
         if (outComponents == 1)
@@ -482,7 +485,7 @@ int __stdcall JPG_read(GINSTANCE* gx, const GINFO* ginfo, u8* dst, int stride)
     errmgr.pub.error_exit = &JpgErrorExit;
 
     if (setjmp(errmgr.setjmp_buffer) != 0) {
-        lib_jpeg::jpeg_destroy(&cinfo);
+        FUN_00850370(&cinfo);
         return 0;
     }
     lib_jpeg::jpeg_CreateDecompress(&cinfo, 0x3d, sizeof(cinfo));
@@ -509,7 +512,7 @@ int __stdcall JPG_read(GINSTANCE* gx, const GINFO* ginfo, u8* dst, int stride)
         }
     }
     lib_jpeg::jpeg_finish_decompress(&cinfo);
-    lib_jpeg::jpeg_destroy(&cinfo);
+    FUN_00850370(&cinfo);
     return ok;
 }
 
@@ -705,15 +708,17 @@ int __stdcall JPG_write(GINSTANCE* gx, const GINFO* ginfo, u8* src, int stride)
     }
     if (buf != NULL)
         gfree(buf);
-    lib_jpeg::jpeg_destroy(&cinfo);
+    FUN_00850370(&cinfo);
     return ok;
 }
 
 // @ 0x00864910
 extern "C" unsigned int __stdcall JPG_close(GINSTANCE* gx)
 {
+    typedef unsigned int (__stdcall *GFreeFn)(void*);
+    GFreeFn fn = reinterpret_cast<GFreeFn>(&gfree);
     unsigned int r = 0;
     if (gx != NULL)
-        r = gfree(gx);
+        r = fn(gx);
     return r;
 }

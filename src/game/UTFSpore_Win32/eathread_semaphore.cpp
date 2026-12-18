@@ -104,10 +104,10 @@ EA::Thread::SemaphoreData::SemaphoreData(int count, bool intra, const char* name
 }
 
 // @ 0x00922610
-void __fastcall FUN_00922610(void** p)
+EA::Thread::Semaphore::~Semaphore()
 {
-    if ((HANDLE)*p != 0)
-        CloseHandle((HANDLE)*p);
+    if ((HANDLE)*(void**)this != 0)
+        CloseHandle((HANDLE)*(void**)this);
 }
 
 // @ 0x00922620
@@ -192,4 +192,15 @@ int EA::Thread::Semaphore::Post(int count)
         }
     }
     return (uint32)mSemaphoreData.mnCount;
+}
+
+// The retail linker folded this handle-closing body into the same function as
+// EA::Thread::Semaphore::~Semaphore.  Give the other caller (a local stand-in
+// in SPJobManager.cpp) the same folded body under its own spelling so its call
+// resolves to the same bytes.
+struct HObj { void Close(); };
+void HObj::Close()
+{
+    if ((HANDLE)*(void**)this != 0)
+        CloseHandle((HANDLE)*(void**)this);
 }

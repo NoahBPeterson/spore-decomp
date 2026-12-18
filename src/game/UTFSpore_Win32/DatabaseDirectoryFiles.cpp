@@ -52,6 +52,7 @@ extern void* gVtblDatabase1;                  // 0x014084f0
 extern void* gVtblDDF0;                       // 0x01436700
 extern void* gVtblDDF1;                       // 0x01482d24
 extern "C" char (*gpDefaultFileNameToKeyConverter)(void* pOut, void* pArg2, void* pArg3, unsigned int nGroupId, void* pArg5, int nArg6); // 0x0154c464
+namespace EA { namespace Trace { extern "C" void* GetDefaultAllocatorX() throw(...); } }  // 0x00925cb0
 
 extern "C" __declspec(dllimport) int __cdecl _wcsicmp(const wchar_t* a, const wchar_t* b);
 extern "C" __declspec(dllimport) unsigned long __cdecl wcstoul(const wchar_t* s, wchar_t** pEnd, int radix);
@@ -68,7 +69,7 @@ void  FixPoolInit(void* pPool, EA::Allocator::ICoreAllocator* pAllocator, unsign
 void  EAOperatorDelete(void* p);                                                                        // 0x00f47380
 void  EnsureTrailingBackslash(eastl::string16* pPath);                                                  // 0x00931770
 void* RBTreeIncrement(void* pNode);                                                                     // 0x00921580
-void  RBTreeInsert(void* pNode, void* pParent, void* pAnchor, int nSide);                               // 0x009216a0
+extern "C" void RBTreeInsert_009216a0(void* pNode, void* pParent, void* pAnchor, int nSide) throw(...); // 0x009216a0
 void  RBTreeErase(void* pNode, void* pAnchor);                                                          // 0x00921880
 int   BasicStringCompare(const wchar_t* a0, const wchar_t* a1, const wchar_t* b0, const wchar_t* b1);   // 0x005e9260
 void  __fastcall WStrAllocateSelf(eastl::string16* pThis, int unused, unsigned int nCapacity);          // 0x00429760 (this in ecx)
@@ -84,7 +85,7 @@ static inline void SetObjectVtable(void* pObj, void* pVtbl)
 namespace EA {
 namespace IO {
 
-unsigned ConcatenatePathComponents(wchar_t* pDst, const wchar_t* pDir, const wchar_t* pFile); // 0x0092fe60
+extern "C" unsigned int __cdecl ConcatenatePathComponents(wchar_t* pDst, const wchar_t* pDir, const wchar_t* pFile) throw(...); // 0x0092fe60
 int      StripPathComponent(wchar_t* pPath, int nCount);                                 // 0x0092fee0
 unsigned SplitDirectory(const wchar_t* pPath, wchar_t* pOut, unsigned int a, unsigned int b); // 0x009302b0
 
@@ -725,7 +726,7 @@ void ExtTreeDoInsertValueImpl(RBTree* pTree, RBNode* pPosition, const eastl::str
         pExtNode->mValue.Construct(*pKey, pExtNode->mValue.mnValue);
     }
 
-    RBTreeInsert(pNode, pPosition, &pTree->mAnchor, bInsertLeft ? 1 : 0);
+    RBTreeInsert_009216a0(pNode, pPosition, &pTree->mAnchor, bInsertLeft ? 1 : 0);
     ++pTree->mnCount;
 }
 }}  // namespace EA::ResourceMan
@@ -956,7 +957,7 @@ RBNodeIter RBTree::DoInsertValueImpl(RBNode* pPosition, const void* pKey, bool b
     if (pPair != 0)
         pPair->Construct(*static_cast<const KeyPair*>(pKey));
 
-    RBTreeInsert(pNode, pPosition, &mAnchor, nSide);
+    RBTreeInsert_009216a0(pNode, pPosition, &mAnchor, nSide);
     ++mnCount;
     return RBNodeIter(pNode);
 }
@@ -1191,7 +1192,7 @@ namespace EA { namespace ResourceMan {
 DatabaseDirectoryFiles::DatabaseDirectoryFiles(const wchar_t* pLocation, EA::Allocator::ICoreAllocator* pAllocator)
     : DdfDatabase(),
       mbInitialized(false),
-      mpAllocator(pAllocator ? pAllocator : EA::Allocator::ICoreAllocator::GetDefaultAllocator()),
+      mpAllocator(pAllocator ? pAllocator : (EA::Allocator::ICoreAllocator*)EA::Trace::GetDefaultAllocatorX()),
       mbRequireDirectoryExists(false),
       mbRecursive(false),
       mnAccessFlags(0),
@@ -1436,7 +1437,7 @@ int DatabaseDirectoryFiles::UpdateAllRecordData(int nFlags)
         ReadExtensionToTypeMapFile();
 
         DirIterator_008d7960 iter;
-        DirDeque_008d7960 entries((CoreAllocWrap_008d7960(EA::Allocator::ICoreAllocator::GetDefaultAllocator())));
+        DirDeque_008d7960 entries((CoreAllocWrap_008d7960((EA::Allocator::ICoreAllocator*)EA::Trace::GetDefaultAllocatorX())));
 
         if (mbRecursive)
             iter.ReadRecursive(msDirectory.mpBegin, &entries, 0, 2, 1, 0, 0x100000, true);

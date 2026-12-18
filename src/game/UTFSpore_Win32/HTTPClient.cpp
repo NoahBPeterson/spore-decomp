@@ -2,6 +2,7 @@
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "EA/Internet/HTTPClient.h"
+#include "EA/Internet/HTTPMethod.h"
 #include "EA/IO/IStream.h"
 #include "EA/UTFWinControls/IWinGrid.h"
 #include <intrin.h>
@@ -15,7 +16,16 @@ struct URL_s0094_9cc0 {  // defined in UTFSpore_Win32/_at_00940000.cpp
 struct URL_s0094_bb50 {  // defined in UTFSpore_Win32/URL.cpp
     bool FUN_0094bb50(char*, char*);  // 0x0094bb50
 };
-__int64 GetTime64();  // 0x00941bb0
+struct URL {  // defined in UTFSpore_Win32/URL.cpp: static member carrying 0x0094ba30
+    static bool IsURLRelative(const char* url);  // 0x0094ba30
+};
+namespace SP {  // AtomicRef defined in SPEditors/SPPollinator.cpp: destructor carries 0x0060d210
+struct AtomicRef {
+    void* mpObject;
+    ~AtomicRef();  // 0x0060d210
+};
+}
+extern "C" __int64 GetTime64();  // 0x00941bb0 (C linkage, defined in _at_00940000.cpp)
 int Sprintf8(char*, char const*, ...);  // 0x00938470
 bool Sockets_IPIsValid(char const*);  // 0x0094c190
 unsigned int Sockets_ParseAddress(char*);  // 0x0094c130
@@ -42,11 +52,11 @@ extern "C" void* SSLSetManager();                                   // 0x0094f0d
 extern "C" void* SocketsGetManager();                               // 0x0094cd40
 extern "C" void* MemMoveImpl(void*, const void*, unsigned int);     // 0x011e0744
 extern "C" unsigned long __stdcall GetThreadTime(void);             // 0x0094d340
-extern "C" const char* HTTPMethodToString(int method);              // 0x00941bc0
-extern "C" bool __cdecl IsRelativeURL(const char* s);               // 0x0094ba30
+namespace EA { namespace Internet {
+const char* HTTPMethodToString(HTTPMethod method);                   // 0x00941bc0 (C++ linkage, defined in HTTPBase.cpp)
+} }
 extern "C" const char* __cdecl GetURLString(void* url);             // 0x0097e850
 extern "C" void __fastcall StrDtor(void* s);                          // 0x00530670
-extern "C" void __fastcall AtomicRefRelease(void* p);                 // 0x0060d210
 
 extern "C" const char* __cdecl HeaderFieldToFieldString(int field) throw(...);
 __int64 __cdecl ParseInt64(const char* s, int, int);
@@ -679,6 +689,7 @@ public:
 
     bool AllocBuffer();
     __declspec(noinline) int SendCallback(const char* data, int len);
+    bool CheckTimeout(RetailJob* job, int* timeout);               // 0x00942010
     void Pump(StreamSocketProxy* stream);
     bool ReadRawBody(RetailWorkerThreadInfo* wti, char* pBuf);
     int ReadResponseLine(RetailWorkerThreadInfo* wti, char* pBuf, int nMax, char trim);
@@ -696,7 +707,6 @@ public:
     bool RedirectJob(RetailJob* job);
     int DoJobFinalization(RetailWorkerThreadInfo* wti);
     bool WriteRequestBody(RetailWorkerThreadInfo* wti);
-    bool CheckTimeout(RetailJob* job, int* timeout);               // 0x00942010
     unsigned WorkerThreadFunction(RetailWorkerThreadInfo* info);
     static unsigned StaticWorkerThreadFunction(RetailWorkerThreadInfo* info);
     void CreateWorkerThreadIfNeeded();
@@ -1532,7 +1542,7 @@ Job* CopyBackwardHeaders(Job* first, Job* last, Job* dst)
 void RetailHTTPRequest::SetMethod(int method)
 {
     mMethod = method;
-    msMethod.assignInline(HTTPMethodToString(method));
+    msMethod.assignInline(HTTPMethodToString(static_cast<EA::Internet::HTTPMethod>(method)));
 }
 
 // @ 0x00943910
@@ -1985,7 +1995,7 @@ bool HTTPClientImpl::RedirectJob(RetailJob* job)
         const char* loc;
         if (resp->mResponseHeaders.FindHeader(field, &loc, 0)) {
             ++job->mnRedirectionCount;
-            if (IsRelativeURL(loc)) {
+            if (URL::IsURLRelative(loc)) {
                 RedirURLString s(*static_cast<const RedirURLString*>(job->Request()->mSource.GetAccessor()));
                 char* b = s.mpBegin;
                 ((URL_s0094_bb50*)&job->Request()->mSource)->FUN_0094bb50((char*)loc, b);
@@ -2080,7 +2090,7 @@ bool RetailHTTPRequest::CreateHTTPPostRequest(const char* url, void* body, EA::I
 
     int n = bodyStream->GetRemaining();
     if (n == -1) {
-        AtomicRefRelease(&ref);
+        reinterpret_cast<SP::AtomicRef*>(&ref)->~AtomicRef();
         return false;
     }
 
@@ -2097,11 +2107,11 @@ bool RetailHTTPRequest::CreateHTTPPostRequest(const char* url, void* body, EA::I
         req->mRequestHeaders.AddHeaderPtr(0x2a, &s);
         *out = req;
         StrDtor(&s);
-        AtomicRefRelease(&ref);
+        reinterpret_cast<SP::AtomicRef*>(&ref)->~AtomicRef();
         return true;
     }
     StrDtor(&s);
-    AtomicRefRelease(&ref);
+    reinterpret_cast<SP::AtomicRef*>(&ref)->~AtomicRef();
     return false;
 }
 

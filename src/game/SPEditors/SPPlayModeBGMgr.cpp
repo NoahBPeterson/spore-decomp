@@ -54,7 +54,6 @@ struct FxObj {
   int FUN_0045b210(uint32_t id);
   void FUN_0045b150(uint32_t id);
 };
-FxObj* FUN_00401050();
 struct ILightingWorld {
 virtual void v0();
 virtual void v1();
@@ -101,7 +100,7 @@ void cSPPlayModeBGMgr::FUN_0062f5c0() {
   if (mLastBkgEffectID != 0 && mbChangeInitiated) {
     mChangingEnvironment = true;
     mLightingWorld->SetLighting(((BGInfo*)mBackGroundInfo.mpBegin[mCurrThumbnailNum])->mLightID);
-    ((D_0045ae10*)FUN_00401050())->FUN_0045ae10(mLastBkgEffectID, 1);
+    ((D_0045ae10*)SP::EditorEffects())->FUN_0045ae10(mLastBkgEffectID, 1);
     mbChangeInitiated = false;
   }
 }
@@ -485,7 +484,7 @@ void cSPPlayModeBGMgr::FUN_0062f610()
         BGInfo* info = (BGInfo*)mBackGroundInfo.mpBegin[next];
         if (info != 0) {
           if (info->mType == 4) {
-            FUN_00401050()->FUN_0045b150(mLastBkgEffectID);
+            ((FxObj*)SP::EditorEffects())->FUN_0045b150(mLastBkgEffectID);
             mCrossFadeEffectID = mLastBkgEffectID;
             mLastBkgEffectID = 0;
             mLightingWorld->SetLighting(0xf1fac055);
@@ -494,7 +493,7 @@ void cSPPlayModeBGMgr::FUN_0062f610()
           mCrossFadeEffectID = mLastBkgEffectID;
           mLastBkgEffectID = info->mEffectID;
           if (mLastBkgEffectID != mCrossFadeEffectID)
-            ((D_0045ae10*)FUN_00401050())->FUN_0045ae10(mEntryEffectID, 1);
+            ((D_0045ae10*)SP::EditorEffects())->FUN_0045ae10(mEntryEffectID, 1);
           mbChangeInitiated = true;
         }
       }

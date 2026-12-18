@@ -63,11 +63,14 @@ extern "C" void* FUN_011efeb0(void* raster, int w, int h, int a, int b, int fmt)
 struct ImgInfo { int pad[4]; int w; int h; int bpp; };   // +0x10 w, +0x14 h, +0x18 bpp
 struct ImgReader {
     unsigned s[5];
-    void   __thiscall ctor();                              // 0x87cde0
     char   __thiscall Init(unsigned base, void* info);     // 0x87d0b0
     char   __thiscall Copy(ImgInfo* img, void* buf, int n);// 0x87cf00
-    void   __thiscall Free(ImgInfo* img);                  // 0x87cef0
 };
+// defined in UTFSpore_Win32/_at_00870000.cpp and SmallFunctions.cpp (C linkage)
+extern "C" Stream* __fastcall Stream_CtorA(Stream* self) throw(...);   // 0x87cde0
+extern "C" void FUN_0087cef0(ImgInfo* img) throw(...);                 // 0x87cef0
+// retail calls this C thunk with the __thiscall register/stack shape (ECX = image reader, img on stack)
+typedef void (__thiscall *FreeImgFn)(ImgReader* self, ImgInfo* img);
 struct ImgWriter {
     unsigned s[6];
     void   __thiscall ctor();                              // 0x87cf40
@@ -176,7 +179,7 @@ void RWTexResource::InitTextureResources()
 {    if (mReader == 0)
         return;
     ImgReader rd;
-    rd.ctor();
+    Stream_CtorA((Stream*)&rd);
     char ok = 0;
     unsigned base = ((unsigned)VF(mReader, 0x10, int*(__thiscall*)(void*))(mReader)[1]) - 0x2f7d0000;
     if (!((Stream*)&rd)->AttachA(VF(mReader, 0x18, void*(__thiscall*)(void*))(mReader))) {
@@ -209,7 +212,7 @@ void RWTexResource::InitTextureResources()
                     }
                 }
             }
-            rd.Free(img);
+            ((FreeImgFn)&FUN_0087cef0)(&rd, img);
         }
     }
     VF(mReader, 0x24, void(__thiscall*)(void*))(mReader);
@@ -245,7 +248,7 @@ bool EA::UTFWinTools::RWTextureFactory::ReadResource(EA::ResourceMan::Record * r
     }
     VF(reader, 0x20, void(__thiscall*)(void*))(reader);
     ImgReader rd;
-    rd.ctor();
+    Stream_CtorA((Stream*)&rd);
     if (((Stream*)&rd)->AttachA(VF(reader, 0x18, void*(__thiscall*)(void*))(reader))) {
         int info[4];
         if (rd.Init(base, info)) {
@@ -263,7 +266,7 @@ bool EA::UTFWinTools::RWTextureFactory::ReadResource(EA::ResourceMan::Record * r
                     hh = img->h;
                 }
                 *(unsigned*)(t + 0x2c) = hh;
-                rd.Free(img);
+                ((FreeImgFn)&FUN_0087cef0)(&rd, img);
             }
             Fn00957c20(t, 1);
             ((Stream*)&rd)->DestroyA();

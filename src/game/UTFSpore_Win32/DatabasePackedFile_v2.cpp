@@ -59,7 +59,8 @@ extern "C" long __cdecl _InterlockedExchange(volatile long*, long);
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
 
-extern "C" void __cdecl EAFree(void* p);        // 0x00f47380
+void operator delete[](void* p) throw();        // 0x00f47380
+namespace EA { namespace Trace { extern "C" void* GetDefaultAllocatorX() throw(...); } } // 0x00925cb0
 
 typedef unsigned int uint32;
 typedef unsigned short uint16;
@@ -174,8 +175,10 @@ struct OpenRecordPair {
     PFRecordV2* mpRecord; // 0x0c
 };
 
-extern "C" RecNode* __cdecl RBTreeIncrement(RecNode* node);         // 0x00921580
-extern "C" void __cdecl RBTreeErase(RecNode* node, RecNode* anchor); // 0x00921880
+// Retail's C++ names for the EASTL red-black-tree helpers defined in red_black_tree.cpp.
+struct RBNode { RBNode* mpRight; RBNode* mpLeft; RBNode* mpParent; };
+RBNode* RBTreeIncrement(RBNode* node);                               // 0x00921580
+namespace eastl { struct rbtree_node_base; void RBTreeErase(rbtree_node_base* node, rbtree_node_base* anchor); } // 0x00921880
 
 struct RecMap {
     uint32          mCompare;   // 0x00
@@ -208,7 +211,7 @@ struct WString16 {
     ~WString16() {
         int nChars = mpCapacity - mpBegin;
         if (nChars > 1 && mpBegin != 0)
-            EAFree(mpBegin);
+            operator delete[](mpBegin);
     }
     void assign(const wchar_t* first, const wchar_t* last);
 };
@@ -273,7 +276,7 @@ struct IndexReadBuffer {
     __declspec(noalias) IndexReadBuffer(uint32 size, const AllocTag& tag); // 0x00686430
     ~IndexReadBuffer() {
         if (mpBegin != 0 && ((int*)mpBegin)[-1] != 0)
-            EAFree(mpBegin);
+            operator delete[](mpBegin);
     }
 };
 
@@ -428,10 +431,6 @@ struct DatabasePackedFile : public DbpfBase {
 };
 #pragma pack(pop)
 
-// Preserves the exact mangled symbol referenced by equivalent/006bd580.c2force.
-struct DatabasePackedFile_s006b_d150 : public DatabasePackedFile {
-    bool FUN_006bd580(uint32 p2, int p3, void** p4, uint32* p5, uint32 p6); // 0x006bd580 (c2force)
-};
 
 struct DBPWriteHelper {
     bool WriteRecord(DatabasePackedFile* self, uint32 instance, uint32 type, uint32 group, uint16 flags);
@@ -973,7 +972,7 @@ int DatabasePackedFile::CountOpenRecords(Key* key)
         for (RecNode* n = *it;
              n != end && n->mKey.mInstance == key->mInstance &&
              n->mKey.mType == key->mType && n->mKey.mGroup == key->mGroup;
-             n = RBTreeIncrement(n)) {
+             n = (RecNode*)RBTreeIncrement((RBNode*)n)) {
             count++;
         }
     }
@@ -981,7 +980,7 @@ int DatabasePackedFile::CountOpenRecords(Key* key)
 }
 
 // @ 0x006bd580
-bool DatabasePackedFile_s006b_d150::FUN_006bd580(uint32 p2, int p3, void** p4, uint32* p5, uint32 p6)
+bool DatabasePackedFile::CompressIfSmaller(void* p2, int p3, void** p4, uint32* p5, uint16* p6)
 {
     bool bResult = false;
     *p4 = 0;
@@ -1039,15 +1038,15 @@ bool DatabasePackedFile::CloseRecord(PFRecordV2* rec)
                 return false;
             if (it->mpValue == rec)
                 break;
-            it = RBTreeIncrement(it);
+            it = (RecNode*)RBTreeIncrement((RBNode*)it);
         }
 
         if (rec->mnMagic != 0x6492fe5) {
             rec->Detach();
             rec->Release();
             --mOpenRecords.mnSize;
-            RBTreeIncrement(it);
-            RBTreeErase(it, mOpenRecords.Anchor());
+            RBTreeIncrement((RBNode*)it);
+            eastl::RBTreeErase((eastl::rbtree_node_base*)it, (eastl::rbtree_node_base*)mOpenRecords.Anchor());
             mOpenRecords.mpAlloc->Free(it, 0x20);
             return true;
         }
@@ -1081,8 +1080,8 @@ bool DatabasePackedFile::CloseRecord(PFRecordV2* rec)
             rec->Detach();
             rec->Release();
             --mOpenRecords.mnSize;
-            RBTreeIncrement(it);
-            RBTreeErase(it, mOpenRecords.Anchor());
+            RBTreeIncrement((RBNode*)it);
+            eastl::RBTreeErase((eastl::rbtree_node_base*)it, (eastl::rbtree_node_base*)mOpenRecords.Anchor());
             mOpenRecords.mpAlloc->Free(it, 0x20);
             return true;
         }
@@ -1177,14 +1176,14 @@ bool DatabasePackedFile::CloseRecord(PFRecordV2* rec)
                 break;
             if (it2->mpValue == rec) {
                 --mOpenRecords.mnSize;
-                RBTreeIncrement(it2);
-                RBTreeErase(it2, mOpenRecords.Anchor());
+                RBTreeIncrement((RBNode*)it2);
+                eastl::RBTreeErase((eastl::rbtree_node_base*)it2, (eastl::rbtree_node_base*)mOpenRecords.Anchor());
                 mOpenRecords.mpAlloc->Free(it2, 0x20);
                 rec->Detach();
                 rec->Release();
                 break;
             }
-            it2 = RBTreeIncrement(it2);
+            it2 = (RecNode*)RBTreeIncrement((RBNode*)it2);
         }
     }
 
@@ -1203,7 +1202,7 @@ struct WString16Ctor {
     ~WString16Ctor() {
         int nChars = mpCapacity - mpBegin;
         if (nChars > 1 && mpBegin != 0)
-            EAFree(mpBegin);
+            operator delete[](mpBegin);
     }
     void assign(const wchar_t* first, const wchar_t* last); // 0x00423650
 };
@@ -1334,7 +1333,7 @@ struct DbpfCtorView : public DbpfBaseCtor {
     cPackedFileManager* mpManager;
 
     static ICoreAllocator* SelectAlloc(ICoreAllocator* alloc) {
-        return alloc == 0 ? ICoreAllocator::GetDefaultAllocator() : alloc;
+        return alloc == 0 ? (ICoreAllocator*)EA::Trace::GetDefaultAllocatorX() : alloc;
     }
 
     __forceinline DbpfCtorView(const wchar_t* path, ICoreAllocator* alloc)

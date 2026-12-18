@@ -1,8 +1,16 @@
 // Functions near 0x00942010 whose own source file is not known yet.
 extern "C" int __cdecl GetTime64(...) throw(...);
 
+// The caller spells this function as an HTTPClientImpl member; give the
+// definition the same decorated name (thiscall member: this in ECX, ignored,
+// two stack args) so the reference resolves without changing the emitted body.
+struct RetailJob;
+struct HTTPClientImpl {
+    bool CheckTimeout(RetailJob* job, int* timeout);  // 0x00942010
+};
+
 // @ 0x00942010
-extern "C" bool __stdcall FUN_00942010(int a4, int a8)
+bool HTTPClientImpl::CheckTimeout(RetailJob* a4, int* a8)
 {
     int t1001;
     int t1005;

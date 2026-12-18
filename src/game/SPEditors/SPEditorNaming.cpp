@@ -476,7 +476,7 @@ class cSPEditorNaming_s005b_fb90 : public EA::UTFWin::IWinProc_s005b_fb90, publi
 // ---- items of slice s005bfb90 end
 
 // ---- items of slice s0064dbd0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void  __cdecl FUN_64aba0(void*, void*);
+void __cdecl FUN_0064aba0(void* param);  // 0x0064aba0
 namespace SP {
 struct cSPEditorNaming_s0064_dbd0 {
     char pad0[0x10];
@@ -880,11 +880,11 @@ bool SP::cSPEditorNaming_s0064_dbd0::DoMessage(void* sender, int* msg)
         if (mAllowNameEdit)
             return true;
         if (msg[3] == -0xe) {
-            FUN_64aba0((char*)this + 0x14c, 0);
+            FUN_0064aba0((char*)this + 0x14c);
             return true;
         }
         if (msg[3] == 0x447060a) {
-            FUN_64aba0((char*)this + 0x14c, 0);
+            FUN_0064aba0((char*)this + 0x14c);
             return true;
         }
         return false;

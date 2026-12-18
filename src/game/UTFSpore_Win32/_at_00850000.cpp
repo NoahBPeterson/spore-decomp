@@ -7,12 +7,10 @@
 
 // unnamed retail callees and globals (address in the comment)
 extern void jinit_memory_mgr(void*);       // 0x008639f0
-extern void FUN_00854e70(void*);           // 0x00854e70
 extern void* jpeg_alloc_node(void* cinfo, int n, int size);
 
 // ---- items of slice s0084faf0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern void jinit_memory_mgr(void*);       // 0x008639f0
-extern void FUN_00854e70(void*);           // 0x00854e70
 extern void* jpeg_alloc_node(void* cinfo, int n, int size);
 // ---- items of slice s0084faf0 end
 
@@ -390,7 +388,18 @@ void FUN_00854b60(cTerrainExport* p);
 void FUN_00854d10(cTerrainExport* p);
 void FUN_00854d40(cTerrainExport* p);
 void FUN_00854e70(cTerrainExport* p);
-__declspec(noinline) void* FUN_00854ed0(cTerrainExport* p);
+// jpeg_alloc_quant_table's cinfo view (jdmarker.cpp: FUN_00854ed0)
+struct AllocMgr
+{
+    void* (__cdecl* alloc_small)(void* cinfo, int pool_id, unsigned size);  // +0x00
+    void* (__cdecl* alloc_large)(void* cinfo, int pool_id, unsigned size);  // +0x04
+};
+struct CommonInfo
+{
+    void*     err;                      // +0x00
+    AllocMgr* mem;                      // +0x04
+};
+__declspec(noinline) void* FUN_00854ed0(CommonInfo* p);
 __declspec(noinline) void* jpeg_alloc_huff_table(cTerrainExport* p);
 void FUN_00854f30(cTerrainExport* p, int a1, int* a2, int a3, int a4);
 void FUN_00855150(cTerrainExport* p);
@@ -702,7 +711,6 @@ extern "C" void Fn_0085b9e0(void *, i32 *);
 // ---- items of slice s0085cb00 end
 
 // ---- items of slice s0085d930 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" int FUN_0085d8b0(void);                                   // 0x0085d8b0
 extern "C" const int gHuffLimit_141d308[16] = { 0, 1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 2048, 4096, 8192, 16384 };    // 0x0141d308  per-length escape threshold
 extern "C" const int gHuffOffset_141d348[];   // 0x0141d348  per-length escape base
 extern "C" const int gOutMap_141e880[80] = { 0, 1, 8, 16, 9, 2, 3, 10, 17, 24, 32, 25, 18, 11, 4, 5, 12, 19, 26, 33, 40, 48, 41, 34, 27, 20, 13, 6, 7, 14, 21, 28, 35, 42, 49, 56, 57, 50, 43, 36, 29, 22, 15, 23, 30, 37, 44, 51, 58, 59, 52, 45, 38, 31, 39, 46, 53, 60, 61, 54, 47, 55, 62, 63, 63, 63, 63, 63, 63, 63, 63, 63, 63, 63, 63, 63, 63, 63, 63, 63 };       // 0x0141e880  output index per decoded position
@@ -879,7 +887,7 @@ void finish_pass_huff(int* cinfo)
 
     ((void (*)(int*))*(int*)(cinfo[0x55] + 0x10))(cinfo);
     ((void (*)(int*))*(int*)(cinfo[5] + 0x10))(cinfo);
-    FUN_00854e70(cinfo);
+    FUN_00854e70((cTerrainExport*)cinfo);
 }
 
 // @ 0x00850510
@@ -1777,7 +1785,7 @@ void FUN_00854d40(cTerrainExport* p)
 }
 
 // @ 0x00854e70
-void FUN_00854e70(cTerrainExport* p)
+__declspec(noinline) void FUN_00854e70(cTerrainExport* p)
 {
     void** vt = (void**)p->mAllocVtbl;
     void* fn = vt[9];
@@ -1817,7 +1825,7 @@ void FUN_00854f30(cTerrainExport* p, int a1, int* a2, int a3, int a4)
     }
     int* slots = &p->m040;
     if (slots[a1] == 0)
-        slots[a1] = (int)FUN_00854ed0(p);
+        slots[a1] = (int)FUN_00854ed0((CommonInfo*)p);
 
     unsigned short* out = (unsigned short*)slots[a1];
     int* src = a2;
@@ -2715,7 +2723,7 @@ int __cdecl FUN_0085d930(int param_1, int param_2)
 
     const int shift = ctx->mBitIndex;
 
-    if (ctx->mField114 != 0 && desc->mPending == 0 && FUN_0085d8b0() == 0)
+    if (ctx->mField114 != 0 && desc->mPending == 0 && FUN_0085d8b0((void*)param_1) == 0)
         return 0;
 
     BitReader st;
@@ -2811,7 +2819,7 @@ int __cdecl FUN_0085db80(int param_1, int* param_2)
     const int limit = ctx->mField594;
     const int shift = ctx->mBitIndex;
 
-    if (ctx->mField114 != 0 && desc->mPending == 0 && FUN_0085d8b0() == 0)
+    if (ctx->mField114 != 0 && desc->mPending == 0 && FUN_0085d8b0((void*)param_1) == 0)
         return 0;
 
     if (desc->mRepeat != 0) {                  // still inside a run
@@ -2928,7 +2936,7 @@ int __cdecl FUN_0085ddd0(int param_1, int param_2)
     const int   shift = ctx->mBitIndex;
     StreamDesc* desc  = ctx->mpDesc;
 
-    if (ctx->mField114 != 0 && desc->mPending == 0 && FUN_0085d8b0() == 0)
+    if (ctx->mField114 != 0 && desc->mPending == 0 && FUN_0085d8b0((void*)param_1) == 0)
         return 0;
 
     BitReader st;
@@ -2974,7 +2982,7 @@ int __cdecl FUN_0085ded0(int ctxHandle, int* pOutBase)
     const unsigned mask     = 1u << (ctx->mBitIndex & 0x1f);
     const unsigned signMask = (unsigned)(-(int)mask);
 
-    if (ctx->mField114 != 0 && desc->mPending == 0 && FUN_0085d8b0() == 0)
+    if (ctx->mField114 != 0 && desc->mPending == 0 && FUN_0085d8b0((void*)ctxHandle) == 0)
         return 0;
 
     BitReader st;

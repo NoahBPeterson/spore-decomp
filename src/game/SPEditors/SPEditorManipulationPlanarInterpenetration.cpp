@@ -199,8 +199,9 @@ M3 MirrorMatrix(const M3& m, int axis);  // 0x004a8e10
 namespace PM {
 void MoveBlockAndPile(Blk* block, void* pile, V3 pos, M3 orient);  // 0x0049ecf0
 }
+// 0x004a6d20 is defined in SPBake/_at_004a6d20.cpp as an extern "C" function; declare it with that same linkage.
+extern "C" void __cdecl FUN_004a6d20(int a4, int a8, int a12, int a16, int a20, int a24, int a28, int a32);
 namespace PM {
-void UpdateBlockAndPile(Blk* block, void* pile, int a, int b, int c, int d, int e, int f);  // 0x004a6d20
 void BuildPileList(Blk* block, void* pile, int depth);   // 0x0048c790
 void RecordBlockAndPileHistory(Blk* block, void* pile);  // 0x004961d0
 void ReleaseRefs(Blk* block, void* pile);                // 0x004a8860
@@ -394,7 +395,7 @@ bool PlanarInter::DoOnMouseMove(float x, float y, int mods)
     block->model->SetUsingSymmetry(m46);
   }
   ((Blk*)m1c)->model->SetUsingSymmetry(false);
-  UpdateBlockAndPile((Blk*)m1c, &mPile, 0, 0, 0, outside, 1, 1);
+  FUN_004a6d20((int)(Blk*)m1c, (int)&mPile, 0, 0, 0, outside, 1, 1);
   ((Blk*)m1c)->model->SetUsingSymmetry(m46);
   if (!mChangedObject)
     mChangedObject = true;

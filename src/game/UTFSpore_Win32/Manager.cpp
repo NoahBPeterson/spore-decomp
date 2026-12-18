@@ -31,10 +31,12 @@ namespace EA { namespace Trace { extern "C" void* GetDefaultAllocatorX() throw(.
 #pragma intrinsic(_InterlockedIncrement, _InterlockedDecrement, _InterlockedExchange, _InterlockedExchangeAdd)
 
 extern "C" void RBTreeInsert_009216a0(void*, void*, void*, int) throw(...);             // 0x009216a0
-extern "C" void* RBTreeIncrement_impl(void*);                            // 0x00921580
 extern "C" void* Fn921440(void*, void*, void*, int);                      // 0x00921440
-extern "C" void FUN_008de1c0();                                          // 0x008de1c0
 extern "C" void FUN_0089ed40();                                          // 0x0089ed40
+struct V_008de1c0;                                                       // defined in _at_008de1c0.cpp
+void FUN_008de1c0(int a, V_008de1c0* p);                                 // 0x008de1c0
+struct RBNode;                                                           // defined in red_black_tree.cpp
+RBNode* RBTreeIncrement(RBNode* node);                                   // 0x00921580
 extern const wchar_t gEmptyString16[];                                   // 0x01667BAC
 extern char vtbl_Manager[];                                              // 0x1436ae8
 extern char vtbl_ZBase[];                                                // 0x13effb8
@@ -966,7 +968,7 @@ void EA::ResourceMan::Manager::DoDatabaseChanged(EA::ResourceMan::Database* a, e
                 node->mpFunction(a_v, item, node->mpContext);
             }
         }
-        node = static_cast<eastl_shim::RbNotificationNode*>(RBTreeIncrement_impl(node));
+        node = reinterpret_cast<eastl_shim::RbNotificationNode*>(RBTreeIncrement(reinterpret_cast<RBNode*>(node)));
     } while (static_cast<eastl_shim::RbNode*>(node) != pAnchor);
 }
 

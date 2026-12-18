@@ -149,7 +149,7 @@ bool __cdecl f00edfce0(void* obj, int* p2);
 bool __cdecl f00edfd30(char* p1, char* p2);
 
 // @ 0x00edfda0
-extern "C" bool __cdecl f00edfda0(int* p1, int* p2) throw(...)
+extern "C" bool __declspec(noinline) __cdecl f00edfda0(int* p1, int* p2) throw(...)
 {
     bool diff = (*p1 != *p2);
     if (diff) {
@@ -160,13 +160,12 @@ extern "C" bool __cdecl f00edfda0(int* p1, int* p2) throw(...)
     return diff;
 }
 
-extern "C" bool FUN_00edfda0(int*, int*);
 // @ 0x00edfd70
 extern "C" bool __cdecl f00edfd70(int p1, u32 p2, int p3, u32* p4) throw(...)
 {
     bool r = false;
     if (p2 < *p4)
-        r = FUN_00edfda0((int*)p1, (int*)(p3 + p2 * 4));
+        r = f00edfda0((int*)p1, (int*)(p3 + p2 * 4));
     return r;
 }
 

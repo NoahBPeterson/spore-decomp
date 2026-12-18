@@ -224,8 +224,6 @@ struct IPropertyManager {
 };
 bool GetPropertyAsKeys(IPropertyList* l, uint32_t id, ResourceKey** keys, int* count);  // 0x006a0ae0
 void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);   // EA allocator
-void FUN_00806aa0(UIWindowInterface* w, RefObj* image, int v);
-void FUN_00806b20(UIWindowInterface* w, const void* data, int n);
 class cSPPlayModeAnimLoadInfo : public RefCountVTemplate {
  public:
   uint32_t mAnimID;           // +0x08
@@ -410,8 +408,8 @@ void cSPPlayModeAnimation_s0062_e7e0::UpdateButtonImages()
         }
         RefObj* icon = 0;
         CreateImageFromKeyIds(0x2f7d0004, 0x100d977c, info->mIconID, (void**)&icon, 0, -1, -1);
-        FUN_00806aa0(w, icon, 0);
-        FUN_00806b20(w, &info->mProp[0], 4);
+        SetWindowIconImage(w, 0, icon);
+        SetWindowIconStyles(w, (int)&info->mProp[0], 4);
         w->SetFlag(2, true);
         w->SetFlag(1, true);
         pTooltip[bi]->SetText(info->mName.c_str(), -1, 1);

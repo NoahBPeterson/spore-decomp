@@ -6,7 +6,7 @@
 extern "C" char g_16e61a8[];
 
 #include "game/types.h"
-void SNDMEMI_alloc(void*, int);  // 0x0113ec90
+extern "C" void SNDMEMI_alloc(void*, int) throw(...);  // 0x0113ec90
 
 // ---- items of slice s0113fc50 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #define A16(a) (*(unsigned short*)(a))

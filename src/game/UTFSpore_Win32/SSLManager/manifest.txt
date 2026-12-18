@@ -27,4 +27,4 @@
 ../src/game/UTFSpore_Win32/SSLManager.cpp  ?SetSession@SSLManager@SSL@EA@@QAE_NPAXPBD@Z  0094fd20  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/SSLManager.cpp  ?NetSSLVerifyConnection@@YAHPAXPBD@Z  0094ec00  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/SSLManager.cpp  ?RemoveSession@SSLManager@SSL@EA@@QAE_NPBD@Z  0094f910  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
-../src/game/UTFSpore_Win32/SSLManager.cpp  ?THREAD_cleanup@?A0x36262db7@@YAHXZ  0094fb80  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/SSLManager.cpp  ?THREAD_cleanup@?A0xc1c2b260@@YAHXZ  0094fb80  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include

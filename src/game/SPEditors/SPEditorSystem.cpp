@@ -1000,8 +1000,8 @@ struct ResourceKey_s0083_6bd0 {
 struct ResourceRequest_s0083_6bd0 {
     char mPad00[0x0c];
     const wchar_t* mPath;               // +0x0c
-    void SetProperty(int value);        // 0x00a355e0
 };
+extern "C" void __fastcall FUN_00a355e0(char* self, int edx_unused, int a4);  // 0x00a355e0
 struct ResourceProvider {
     void FinishRequest(ResourceRequest*, int);   // 0x008ffb40 (ResourceProvider::FinishRequest)
 };
@@ -1444,7 +1444,7 @@ bool cSPUIXHTMLUTFResourceHandler::ProcessRequest(ResourceRequest_s0083_6bd0* re
         HashNode_s0083_6bd0* iter = 0;
         table->find(&iter, &key.mHandle);
         if (iter != table->mppBuckets[table->mBucketCount]) {
-            req->SetProperty(iter->mValue);
+            FUN_00a355e0((char*)req, 0, iter->mValue);
             int stream = 0;
             int record = OpenRecordAsStream_00808660(1, (int*)&key, &stream);
             if (record != -1) {

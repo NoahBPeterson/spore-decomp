@@ -5,7 +5,9 @@
 #include "game/types.h"
 #include "cSPUILayout.h"
 #include "cSPUILayoutManager.h"
+#include <new>
 struct CPL {  // defined in Spui/_at_00820000.cpp
+    CPL();  // 0x008286d0, defined in Spui/SPUIPropertyLayout.cpp
     void SetKey(wchar_t const*, int);  // 0x00827fc0
     void SetFlag(bool);  // 0x00828020
 };
@@ -37,7 +39,6 @@ class cRefObj3 {
 
 cSPUILayoutManager* __cdecl SPUIHelpers_GetLayoutManager();          // 0x00805070
 void operator delete(void*);
-extern "C" void __fastcall FUN_008286d0(void* self);   // 0x008286d0 base layout ctor (this in ecx)
 extern "C" char g_13f9854[];   // 0x013f9854 vtable
 extern "C" char g_13f9844[];   // 0x013f9844 second vtable
 
@@ -86,7 +87,7 @@ namespace SP {
 cSPPaletteItemRollover_s005e_cf80::cSPPaletteItemRollover_s005e_cf80(bool flag)
 {
   // Base layout ctor (receiver in ecx).
-  FUN_008286d0(this);
+  new (this) CPL;
   mWinPrice = 0;
   mWinVerbIcons = 0;
   mWinAbilityLines = 0;

@@ -197,7 +197,6 @@ int SNDVOICEI_alloc(int count, int param_2, int * param_3, int lo, int hi)
 }  // namespace 
 
 // @ 0x01141020
-namespace  {
 void SNDVOICEI_free(int index)
 {
     SndVoice* v = &g_voices[index];
@@ -252,4 +251,3 @@ void SNDVOICEI_free(int index)
     v->b25 = 0;
     v->counter = g_tick;
 }
-}  // namespace 

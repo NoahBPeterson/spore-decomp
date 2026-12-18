@@ -24,6 +24,11 @@ using EA::ArgScript::cExpression;
 using EA::ArgScript::cExprFunction;
 
 extern "C" void  __cdecl EASTL_allocator_deallocate(void* p); // 0x00f47380
+void __cdecl operator delete[](void* p); // 0x00f47380
+extern "C" __declspec(noinline) void __cdecl EASTL_allocator_deallocate(void* p)
+{
+    operator delete[](p);
+}
 extern "C" __declspec(dllimport) int           __cdecl isspace(int);
 extern "C" __declspec(dllimport) int           __cdecl isdigit(int);
 extern "C" __declspec(dllimport) int           __cdecl isalpha(int);
@@ -63,6 +68,12 @@ static const float gTwo = 2.0f;               // 0x01470f1c
 __declspec(noreturn)
 void __cdecl CxxThrowException(void* obj, void* throwInfo); // 0x011e0912
 extern "C" void   __cdecl ErrorStringCtor(void* out, const char* fmt, ...) throw(...);                      // 0x0052df30
+namespace EA { namespace ArgScript {
+__declspec(noinline) cError::cError(char const* fmt, ...)
+{
+    ErrorStringCtor(this, fmt);
+}
+}}
 double __cdecl ParseReal(const char* s, const char** end);                        // 0x0092dc50
 float  __cdecl ExpF(float x);                                                     // 0x00571cc0
 bool   __cdecl StrEqual(const eastl::string8& a, const eastl::string8& b);        // 0x00554fb0

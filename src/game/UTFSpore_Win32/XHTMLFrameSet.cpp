@@ -186,7 +186,10 @@ extern "C" void*              GetDefaultAllocator(void);                        
 extern "C" IResourceProvider* FUN_008fe480(void) throw(...);                                                     // 0x008fe480
 extern "C" void               FUN_00997720(void) throw(...);                                                // 0x00997720
 extern "C" FrameMapEntry* __cdecl LowerBoundId(FrameMapEntry* begin, FrameMapEntry* end, uint32_t* key, uint8_t compare) throw(...); // 0x00d01260
-extern "C" void __stdcall     DequeGrowPtrArray(int count, int atBack);                                      // 0x00883de0
+// Defined in UTFSpore_Win32/EAMessage.cpp as MessageDeque::grow (0x00883de0).
+struct MessageDeque {
+    void __thiscall grow(unsigned int n, int side);  // 0x00883de0
+};
 
 #define EASTL_ALLOC_FILE "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h"
 #define EASTL_NEW(n) operator new[]((n), "EASTL", 0, 0, EASTL_ALLOC_FILE, 0xd1)
@@ -344,7 +347,7 @@ void __thiscall JobDeque::DoPushBack(const RawJobEntry* entry)
     uint32_t v1 = entry->w1;
     uint32_t v2 = entry->w2;
     if ((mItEnd.mpCurrentArrayPtr - mpPtrArray) + 1 >= (int32_t)mnPtrArraySize)
-        DequeGrowPtrArray(1, 1);
+        ((MessageDeque*)this)->grow(1, 1);
     JobEntry* blk = (JobEntry*)EASTL_NEW(0xc0);
     mItEnd.mpCurrentArrayPtr[1] = blk;
     RawJobEntry* dst = (RawJobEntry*)mItEnd.mpCurrent;
