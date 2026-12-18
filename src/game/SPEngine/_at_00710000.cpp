@@ -1713,19 +1713,22 @@ void Vec4_s0071_4f20::insert_range(int* position, const int* first, const int* l
     mpCapacity = buf + need;
 }
 
+// the comparison object is one word, handed on by value
+int* __cdecl Median_00716080(int* first, int* middle, int* last, int compare);             // 0x00714880
+int* __cdecl Partition_00716080(int* first, int* last, int pivot, int compare);            // 0x00714fa0
+void __cdecl PartialSort_00716080(int* first, int* middle, int* last, int compare);       // 0x00715900
 // @ 0x00716080
 template <> void eastl::quick_sort_impl<int, RecordCmp>(int* first, int* last, int depth, RecordCmp cmp)
 {
-    while (((char*)last - (char*)first) > 0x70 && depth > 0) {
-        int* mid = first + ((last - first) / 2);
-        int pivot = *median3(first, mid, last - 1, cmp);
-        int* p = f714fa0(first, last, pivot, cmp);
+    while (((int)(((char*)last - (char*)first) & 0xfffffffc) > 0x70) && (depth > 0)) {
+        const int c = *(const volatile int*)&cmp;
+        int* const cut = Partition_00716080(first, last, *Median_00716080(first, first + (((int)((char*)last - (char*)first) >> 2) / 2), last - 1, c), c);
         --depth;
-        eastl::quick_sort_impl(p, last, depth, cmp);
-        last = p;
+        eastl::quick_sort_impl(cut, last, depth, cmp);
+        last = cut;
     }
     if (depth == 0)
-        f715900(first, last, last, cmp);
+        PartialSort_00716080(first, last, last, *(const int*)&cmp);
 }
 
 // @ 0x00716700

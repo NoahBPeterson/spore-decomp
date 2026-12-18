@@ -51,3 +51,4 @@
 ../src/game/SPEngine/_at_00710000.cpp  ??$do_copy@UAppEditor@@@copy_backward_impl@eastl@@SAPAUAppEditor@@PAU2@00@Z  00717b30  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/_at_00710000.cpp  ?assign@Vec20@@QAEAAU1@ABU1@@Z  00715120  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/_at_00710000.cpp  ?f7150d0@@YAXPAH0URecordCmp@@@Z  007150d0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/_at_00710000.cpp  ??$quick_sort_impl@HURecordCmp@@@eastl@@YAXPAH0HURecordCmp@@@Z  00716080  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
