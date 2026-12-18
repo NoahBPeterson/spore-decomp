@@ -2644,14 +2644,14 @@ void hkPhantom_s0108_e080::overlapPushBack(void* value)
 void hkAabbPhantom::calcStatistics(hkStatisticsCollector_s0108_e080* c) const
 {
     ((const hkWorldObjectMember*)this)->calcStatistics(c);
-    if (m_overlapListeners.m_capacityAndFlags >= 0)
+    if ((m_overlapListeners.m_capacityAndFlags & 0x80000000) == 0)
         c->addArray("OvrlapLisPtr", 4, m_overlapListeners.m_data,
                     m_overlapListeners.m_size << 2,
-                    (m_overlapListeners.m_capacityAndFlags & 0x3fffffff) << 2);
-    if (m_phantomListeners.m_capacityAndFlags >= 0)
+                    (m_overlapListeners.m_capacityAndFlags & 0x3fffffff) * 0x4);
+    if ((m_phantomListeners.m_capacityAndFlags & 0x80000000) == 0)
         c->addArray("PhantmLisPtr", 4, m_phantomListeners.m_data,
                     m_phantomListeners.m_size << 2,
-                    (m_phantomListeners.m_capacityAndFlags & 0x3fffffff) << 2);
+                    (m_phantomListeners.m_capacityAndFlags & 0x3fffffff) * 0x4);
 }
 
 // @ 0x0108e5e0
