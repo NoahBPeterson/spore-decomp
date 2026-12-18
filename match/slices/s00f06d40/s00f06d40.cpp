@@ -220,19 +220,10 @@ char* FUN_00f07bd0(char* first, char* last, char* out)
 // @ 0x00f07c10
 void FUN_00f07c10(Node** heap, int top, int idx, Node* v)
 {
-    if (idx <= top) {
-        heap[idx] = v;
-        return;
-    }
-    for (;;) {
-        int parent = (idx - 1) >> 1;
-        Node* p = heap[parent];
-        if (Rank(p) > Rank(v))
-            break;
-        heap[idx] = p;
+    RankLess compare;
+    for (int parent = (idx - 1) >> 1; idx > top && compare(heap[parent], v); parent = (idx - 1) >> 1) {
+        heap[idx] = heap[parent];
         idx = parent;
-        if (idx <= top)
-            break;
     }
     heap[idx] = v;
 }
