@@ -2,3 +2,4 @@
 slices/s00b1b980/s00b1b980.cpp  ?DeclareState@cStateMachineHost@@QAEXHPBD@Z  00b1c080  /O2 /MD /Gy /EHsc /TP /arch:SSE
 slices/s00b1b980/s00b1b980.cpp  ?virtual6@cStateMachineHost@@QAEXHHHHHH@Z   00b1c540  /O2 /MD /Gy /EHsc /TP /arch:SSE
 slices/s00b1b980/s00b1b980.cpp  ?dtor@cStateMachineHost@@QAEXXZ  00b1c480  /O2 /MD /Gy /EHsc /TP /arch:SSE
+slices/s00b1b980/s00b1b980.cpp  ?Index@StrIntMap@@QAEPAHABUstring8@@@Z  00b1c220  /O2 /MD /Gy /TP /arch:SSE
