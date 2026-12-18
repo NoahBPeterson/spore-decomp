@@ -439,63 +439,6 @@ void VecARef::InsertA(void** pos, unsigned n, void** value)
         ShaderStateRelease(&local);
 }
 
-// @ 0x0070fd50  (vector<AutoRefCount>: insert, RC3b family)
-void VecARef::InsertB(void** pos, unsigned n, void** value)
-{
-    VecARef* self = this;
-    unsigned cap = (unsigned)((self->mpEnd - self->mpBegin) >> 2);
-    if (cap < n)
-    {
-        unsigned prev = (unsigned)((self->mpEnd - self->mpBegin) >> 2);
-        unsigned grow = prev ? prev * 2 : 1;
-        unsigned nw = prev + n;
-        if (nw < grow) nw = grow;
-        void** nd = (nw == 0) ? 0 : (void**)EAlloc(nw * 4, "Graphics", 0, 0, ALLOC_FILE, 0xd1);
-        void** a = (void**)MemCopyThunk(nd, self->mpBegin, (char*)pos - (char*)self->mpBegin);
-        void** p = (void**)((char*)a + ((char*)pos - (char*)self->mpBegin));
-        UninitFillNA2(p, n, value);
-        void** p2 = (void**)MemCopyThunk(p + n, pos, (char*)self->mpEnd - (char*)pos);
-        if (self->mpBegin != 0 && *(int*)((char*)self->mpBegin - 4) != 0)
-            EFree(self->mpBegin);
-        self->mpBegin = nd;
-        self->mpEnd = p2;
-        self->mpCap = nd + nw;
-        return;
-    }
-
-    if (n == 0)
-        return;
-
-    void* v = *value;
-    void** val = value;
-    *val = (void*)0;
-    if (v != 0)
-        RefReleaseSeq(v);
-    void* local = v;
-
-    void** e = self->mpEnd;
-    unsigned extra = (unsigned)((e - pos) >> 2);
-    if (n < extra)
-    {
-        void** dst = e - n;
-        UninitCopyA2(&local, dst, e, e);
-        self->mpEnd = (void**)((char*)e + (n << 2));
-        CopyBackwardB(pos, dst, e);
-        FillB(pos, e, &local);
-    }
-    else
-    {
-        UninitFillNA2(e, n - extra, &local);
-        void** newEnd = (void**)((char*)e + ((n - extra) << 2));
-        self->mpEnd = newEnd;
-        UninitCopyA2(&local, pos, e, newEnd);
-        self->mpEnd = (void**)((char*)newEnd + (extra << 2));
-        FillB(pos, e, &local);
-    }
-    if (local != 0)
-        TexInstRelease(&local);
-}
-
 // @ 0x0070fd00  (hash bucket-chain destructor, RC3c family)
 void __stdcall HashChainDtorA(void** buckets, unsigned n)
 {
@@ -656,3 +599,104 @@ void PointerVector::InsertValues(ObjectPtr* position, unsigned n, const ObjectPt
     Insert(position, n, value);
 }
 }  // namespace port_0070ffa0
+
+// ---------------------------------------------------------------------------
+// 0x0070fd50: the same code as 0x00b84e90, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_0070fd50 {
+void* __cdecl Allocate(unsigned size, const char* name, int flags, unsigned debugFlags, const char* file, int line);  // 0x00f473a0
+void __cdecl Deallocate(void* p);                                                                                  // 0x00f47380
+extern const char kAllocatorName[];
+extern const char kAllocatorFile[];
+struct RefObject {
+    void AddRef();
+    void Release();
+};
+struct Element {
+    RefObject* mpObject;
+    Element(const Element& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~Element() { if (mpObject) mpObject->Release(); }
+    Element& operator=(const Element& x);
+};
+
+struct ElementIterator {
+    Element* mpCurrent;
+    ElementIterator() : mpCurrent(0) {}
+};
+struct NotTrivial {};
+ElementIterator UninitializedCopyImpl(const Element* first, const Element* last, Element* dest, NotTrivial);
+extern "C" void* __cdecl memcpy(void* dest, const void* src, unsigned n);
+void UninitializedFillNImpl(Element* dest, unsigned n, const Element* value, NotTrivial);
+Element* CopyBackward(Element* first, Element* last, Element* destEnd);
+void Fill(Element* first, Element* last, const Element* value);
+static __forceinline Element* UninitializedCopy(Element* first, Element* last, Element* dest)
+{
+    NotTrivial tag;
+    const ElementIterator it(UninitializedCopyImpl(first, last, dest, tag));
+    return it.mpCurrent;
+}
+static __forceinline void UninitializedFillN(Element* dest, unsigned n, const Element* value)
+{
+    NotTrivial tag;
+    UninitializedFillNImpl(dest, n, value, tag);
+}
+static __forceinline Element* Relocate(Element* first, Element* last, Element* dest)
+{
+    return (Element*)memcpy(dest, first, (unsigned)last - (unsigned)first) + (last - first);
+}
+// eastl::vector<Element>
+struct ElementVector {
+    Element* mpBegin;       // +0x00
+    Element* mpEnd;         // +0x04
+    Element* mpCapacity;    // +0x08
+    void InsertValues(Element* position, unsigned n, const Element& value);
+};
+template <class V, class T>
+static __forceinline void DoInsertValues(V* self, T* position, unsigned n, const T& value)
+{
+    if (n <= (unsigned)(self->mpCapacity - self->mpEnd)) {
+        if (n > 0) {
+            const T temp = value;
+            const unsigned nExtra = (unsigned)(self->mpEnd - position);
+            T* const pEnd = self->mpEnd;
+            if (n < nExtra) {
+                UninitializedCopy(pEnd - n, pEnd, pEnd);
+                self->mpEnd += n;
+                CopyBackward(position, pEnd - n, pEnd);
+                Fill(position, position + n, &temp);
+            } else {
+                UninitializedFillN(pEnd, n - nExtra, &temp);
+                self->mpEnd += n - nExtra;
+                UninitializedCopy(position, pEnd, self->mpEnd);
+                self->mpEnd += nExtra;
+                Fill(position, pEnd, &temp);
+            }
+        }
+    } else {
+        const unsigned nPreviousSize = (unsigned)(self->mpEnd - self->mpBegin);
+        const unsigned nGrowSize = nPreviousSize > 0 ? nPreviousSize * 2 : 1;
+        const unsigned nNewSize = nGrowSize > nPreviousSize + n ? nGrowSize : nPreviousSize + n;
+        T* pNewData;
+        if (nNewSize) {
+            const unsigned nBytes = nNewSize * sizeof(T);
+            pNewData = (T*)Allocate(nBytes, kAllocatorName, 0, 0, kAllocatorFile, 0xd1);
+        } else
+            pNewData = 0;
+        T* pNewEnd = Relocate(self->mpBegin, position, pNewData);
+        UninitializedFillN(pNewEnd, n, &value);
+        pNewEnd += n;
+        pNewEnd = Relocate(position, self->mpEnd, pNewEnd);
+        if (self->mpBegin && ((int*)self->mpBegin)[-1] != 0)
+            Deallocate(self->mpBegin);
+        self->mpBegin = pNewData;
+        self->mpEnd = pNewEnd;
+        self->mpCapacity = pNewData + nNewSize;
+    }
+}
+
+// @ 0x0070fd50
+void ElementVector::InsertValues(Element* position, unsigned n, const Element& value)
+{
+    DoInsertValues(this, position, n, value);
+}
+}  // namespace port_0070fd50
