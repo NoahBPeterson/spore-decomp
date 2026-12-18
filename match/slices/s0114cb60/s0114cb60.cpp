@@ -398,17 +398,15 @@ int Route::Process(Route* self, AudioProcessContext* ctx, char /*resetRamp*/)
     if (self->mSubMixConnector.mNumSubMixChannels == 0)
         return 1;
 
-    f32* destination = self->mSubMixConnector.GetSubMixBuffer() +
+    f32* const destination = self->mSubMixConnector.GetSubMixBuffer() +
                        (u32)self->mau8Gain[1] * KI_MIXER_FRAME_SIZE;
     AudioChannelBuffer* srcBuffer = ctx->mpSrcBuffer;
-
-    for (u32 channel = 0; channel < self->mau8Gain[2]; ++channel) {
-        const u32 sourceChannel = (u32)self->mau8Gain[0] + channel;
-        const f32* source = srcBuffer->mpSamples + (u32)srcBuffer->muStride * sourceChannel;
-
-        MixWithGain(destination, source, 1.0f, KI_MIXER_FRAME_SIZE);
-        self->mDeClickValue[(u32)self->mau8Gain[1] + channel] = source[KI_MIXER_FRAME_SIZE - 1];
-        destination += KI_MIXER_FRAME_SIZE;
+    for (u32 channel = 0; channel < self->mau8Gain[2]; ++channel)
+    {
+        const f32* source = srcBuffer->mpSamples + srcBuffer->muStride * (self->mau8Gain[0] + channel);
+        f32* const target = &destination[channel * KI_MIXER_FRAME_SIZE];
+        MixWithGain(target, source, 1.0f, KI_MIXER_FRAME_SIZE);
+        self->mDeClickValue[self->mau8Gain[1] + channel] = source[KI_MIXER_FRAME_SIZE - 1];
     }
     return 1;
 }
