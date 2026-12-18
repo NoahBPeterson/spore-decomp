@@ -30,7 +30,7 @@ struct DisplayList : DLNode {
     int  f18;
     int  f1c;
     char rest[0xe0];
-    DisplayList() { mpNext = 0; mpPrev = 0; }
+    DisplayList() { mpNext = mpPrev = 0; }
 };
 extern DLNode g_freeDL;                  // 0x154ed20 (next), 0x154ed24 (prev)
 inline void* __cdecl operator new(unsigned int, void* p) { return p; }
@@ -116,24 +116,47 @@ EA::UTFWin::HeapsInternal::UTFWinHeapCleanup::~UTFWinHeapCleanup()
     }
     g_pFreeRLChunk = 0;}
 
+// The free list is an intrusive list; its iterator has a user copy constructor (as eastl::intrusive_list_iterator
+// does), and passing it by value is what makes cl save esi/edi at entry instead of inside the splice.
+struct DLIterator {
+    DLNode* mpNode;
+    DLIterator(DLNode* p) : mpNode(p) {}
+    DLIterator(const DLIterator& x) : mpNode(x.mpNode) {}
+};
+// intrusive_list::splice(pos, x): moves every node of x in front of pos and leaves x empty
+static inline void DLSplice(DLIterator pos, DLNode& x)
+{
+    DLNode* pFirst = x.mpNext;
+    if (pFirst != &x) {
+        DLNode* pNewNext = pos.mpNode;
+        DLNode* pNewPrev = pNewNext->mpPrev;
+        DLNode* pLast = x.mpPrev;
+        pNewPrev->mpNext = pFirst;
+        pFirst->mpPrev = pNewPrev;
+        pLast->mpNext = pNewNext;
+        pNewNext->mpPrev = pLast;
+        x.mpNext = &x;
+        x.mpPrev = &x;
+    }
+}
+
 // @ 0x00956fa0
 void __cdecl FreeDisplayListEntries(DLNode* pList)
 {
     Mutex* m = (Mutex*)g_mutexHeaps;
     ((EA::Thread::Mutex*)m)->Lock((*(unsigned int const*)(g_scopeHeaps)));
-    DLNode* pFirst = pList->mpNext;
-    if (pFirst != pList) {
-        DLNode* pPos = g_freeDL.mpNext;
-        DLNode* pBefore = pPos->mpPrev;
-        DLNode* pLast = pList->mpPrev;
-        pBefore->mpNext = pFirst;
-        pFirst->mpPrev = pBefore;
-        pLast->mpNext = pPos;
-        pPos->mpPrev = pLast;
-        pList->mpNext = pList;
-        pList->mpPrev = pList;
-    }
+    DLSplice(DLIterator(g_freeDL.mpNext), *pList);
     ((EA::Thread::Mutex*)m)->Unlock();
+}
+
+// intrusive_list::pop_front(): unlinks the first node and clears its links
+static inline void DLPopFront()
+{
+    DLIterator it(g_freeDL.mpNext);
+    g_freeDL.mpNext->mpNext->mpPrev = &g_freeDL;
+    g_freeDL.mpNext = g_freeDL.mpNext->mpNext;
+    if (it.mpNode != &g_freeDL)
+        it.mpNode->mpNext = it.mpNode->mpPrev = 0;
 }
 
 // @ 0x00956ff0
@@ -142,15 +165,9 @@ DisplayList* __cdecl AllocDisplayListEntry()
     Mutex* m = (Mutex*)g_mutexHeaps;
     DisplayList* p = 0;
     ((EA::Thread::Mutex*)m)->Lock((*(unsigned int const*)(g_scopeHeaps)));
-    DLNode* pAnchor = &g_freeDL;
-    if (g_freeDL.mpPrev != pAnchor) {
-        p = (DisplayList*)g_freeDL.mpNext;
-        p->mpNext->mpPrev = pAnchor;
-        g_freeDL.mpNext = g_freeDL.mpNext->mpNext;
-        if (p != pAnchor) {
-            p->mpPrev = 0;
-            p->mpNext = 0;
-        }
+    if (g_freeDL.mpPrev != &g_freeDL) {
+        p = static_cast<DisplayList*>(g_freeDL.mpNext);
+        DLPopFront();
     }
     ((EA::Thread::Mutex*)m)->Unlock();
     if (p == 0)
