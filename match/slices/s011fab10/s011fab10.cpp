@@ -380,9 +380,8 @@ void __cdecl SetTimeSeconds(u32 a, u32 b, int c)
     QueryPerformanceCounter(&now);
     now -= g_timeSinceStart;
     float f = (float)((double)now / (double)freq);
-    Vec4c t(f, kZero, kZero, kOne);
     Vec4 v;
-    v.m = t.m;
+    v.m = _mm_set_ps(1.0f, 0.0f, 0.0f, f);
     SetShaderConstant(a, &v, 1, c);
 }
 
