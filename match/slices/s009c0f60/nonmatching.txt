@@ -1,5 +1,4 @@
 # va  diff-bytes  reason
-009c11e0  366  eastl vector<0x30-byte T>::insert(pos, count, const T&) -- the fill path. own size 448 == original 448 though the interior differs. equivalence UNSUPPORTED (2 unresolved references: ?operator_new@@YAPAXIPBDHH0H@Z, ?operator_delete__@@YAXPAX@Z -- the eastl debug allocator entry points are not present in our object).
 009c13a0  352  eastl vector<0x2c-byte T>::insert(pos, count, const T&) (the wiggle static records; calls the slice-72 helpers FUN_009bef30 / FUN_009bee30 / FUN_009beec0). own size 436 == original 436. equivalence UNSUPPORTED (2 unresolved references, same eastl allocator entry points as 009c11e0).
 009c1790  415  eastl vector<0x10c-byte T>::insert(pos, count, const T&) (creature_body_instance_data). own size 485 == original 485. equivalence UNSUPPORTED (2 unresolved references, the eastl allocator entry points).
 009c1980  412  eastl vector<700-byte T>::insert(pos, count, const T&) (creature_body_wiggle_instance_data). own size 485 == original 485. equivalence UNSUPPORTED (2 unresolved references, the eastl allocator entry points).
