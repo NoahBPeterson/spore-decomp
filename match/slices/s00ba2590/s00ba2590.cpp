@@ -305,21 +305,6 @@ void* __thiscall W::Run_00ba30c0(void* out, uint32_t* key, int) {
   return out;
 }
 
-// @ 0x00ba31d0
-void* __thiscall W::Run_00ba31d0(void* out, void* nodev, void** head) {
-  HashSet* self = (HashSet*)this;
-  HashNode* node = (HashNode*)nodev;
-  HashNode* prev = (HashNode*)*head;
-  *(void**)((char*)out + 4) = head;
-  *(void**)out = node->next;
-  if (prev == node) *head = node->next;
-  else { HashNode* p = prev->next; while (p != node) { prev = p; p = p->next; } prev->next = p->next; }
-  if (*(void**)node) Release(*(void**)node);
-  operator_delete__(node);
-  --self->count;
-  return out;
-}
-
 // @ 0x00ba3310
 void __thiscall W::Run_00ba3310() {
   char* s = (char*)this;
@@ -419,3 +404,60 @@ void __thiscall W::Run_00ba37a0() {
   ((CGZSub*)(s + 4))->Dtor();
   *(void**)s = (void*)g_13eb394;
 }
+
+// ---------------------------------------------------------------------------
+// 0x00ba31d0: the same code as 0x00f09170, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00ba31d0 {
+void __cdecl Deallocate(void* p);      // 0x00f47380
+struct RefObject {
+    virtual void AddRef();
+    virtual void Release();
+};
+struct HashNode {
+    RefObject* mpValue;          // +0x00
+    int        mKey;             // +0x04
+    HashNode*  mpNext;           // +0x08
+};
+struct HashIterator {
+    HashNode*  mpNode;           // +0x00
+    HashNode** mpBucket;         // +0x04
+    HashIterator() {}
+    HashIterator(const HashIterator& x) : mpNode(x.mpNode), mpBucket(x.mpBucket) {}
+};
+struct HashTable {
+    int        mPad00;
+    HashNode** mpBucketArray;    // +0x04
+    unsigned   mnBucketCount;    // +0x08
+    unsigned   mnElementCount;   // +0x0c
+    HashIterator Erase(HashIterator position);
+};
+
+// @ 0x00ba31d0
+HashIterator HashTable::Erase(HashIterator position)
+{
+    HashIterator next;
+    next.mpBucket = position.mpBucket;
+    next.mpNode = position.mpNode->mpNext;
+    while (next.mpNode == 0)
+        next.mpNode = *++next.mpBucket;
+
+    HashNode* const node = position.mpNode;
+    HashNode* current = *position.mpBucket;
+    if (current == node) {
+        *position.mpBucket = current->mpNext;
+    } else {
+        HashNode* following = current->mpNext;
+        while (following != node) {
+            current = following;
+            following = current->mpNext;
+        }
+        current->mpNext = following->mpNext;
+    }
+    if (RefObject* const object = node->mpValue)
+        object->Release();
+    Deallocate(node);
+    --mnElementCount;
+    return next;
+}
+}  // namespace port_00ba31d0
