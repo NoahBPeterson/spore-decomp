@@ -297,47 +297,6 @@ typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 typedef rw::math::fpu::QuaternionTemplate<float, 0> Quaternion;
 using EA::ResourceMan::Key;
 
-// serialization-table callees: spell them with the retail (extern "C") symbol
-#define Row19_00ac8780 FUN_00ac8780
-#define Row2_00ac8780 FUN_00ac8780
-#define Row31_00ac8780 FUN_00ac8780
-#define Row32_00ac8780 FUN_00ac8780
-#define Row39_00ac8780 FUN_00ac8780
-#define Row44_00ac8780 FUN_00ac8780
-#define Row1_00ac88f0 FUN_00ac88f0
-#define Row4_00ac88f0 FUN_00ac88f0
-#define Row17_00ac88f0 FUN_00ac88f0
-#define Row33_00ac88f0 FUN_00ac88f0
-#define Row35_00ac88f0 FUN_00ac88f0
-#define Row37_00ac88f0 FUN_00ac88f0
-#define Row8_00aca730 FUN_00aca730
-#define Row18_00aca730 FUN_00aca730
-#define Row20_00aca730 FUN_00aca730
-#define Row22_00aca730 FUN_00aca730
-#define Row8_00c6c390 FUN_00c6c390
-#define Row18_00c6c390 FUN_00c6c390
-#define Row20_00c6c390 FUN_00c6c390
-#define Row22_00c6c390 FUN_00c6c390
-#define ToXml_00c6c390 FUN_00c6c390
-#define Row10_00bab620 FUN_00bab620
-#define Row11_00bab620 FUN_00bab620
-#define Row12_00bab620 FUN_00bab620
-#define Row6_00bca960 FUN_00bca960
-#define Row7_00bca960 FUN_00bca960
-#define Row15_00bca960 FUN_00bca960
-#define Write_00bca960 FUN_00bca960
-#define Row14_00ae3430 ReadKey_00ae3430
-#define Row45_00ae3310 FUN_00ae3310_00ae3310
-extern "C" bool FUN_00bca960(void*, void*) throw(...);
-
-
-#define SP_SpaceGameGet SpaceGameGet
-#define GetCivModeStrategy CivModeStrategy
-#define GetCivModeStrategy_s00be_a930 CivModeStrategy
-#define CreateGameDataVector CreateGameDataVector
-#define EraseRefValue EraseRefValue
-
-
 // unnamed retail callees and globals (address in the comment)
 extern "C" extern double sqrt(double);
 extern "C" void  __fastcall FUN_00b638b0(void* ecx_this);              // 0x00b638b0 cGonzagoTimer dtor
@@ -1113,6 +1072,7 @@ void* __cdecl SP_PropertyManager();                    // 0x0067de30
 void* __cdecl SP_EffectsManager();                     // 0x0067ddd0
 struct MissionMgrStub;
 struct SimGameStub;
+SimGameStub* __cdecl SP_SpaceGameGet();               // 0x01002bd0
 extern "C" void* __cdecl GetSpaceCombatTuning() throw(...);               // 0x01029940
 struct CityDataStub {
     void FUN_00ff2810(void* city, int kind);           // 0x00ff2810 ret 8
@@ -2198,9 +2158,11 @@ template<typename T> void WriteTextT(char*, void*);                   // 0x00694
 template<typename T> bool ToXmlT(void*, const char*, int);            // 0x0057cde0
 extern "C" bool WriteUint8_00bb9d00(void*, void*) throw(...);                                    // 0x00bb9d00
 bool Read_00be0810(void*, void*);                                     // 0x00be0810
-extern "C" bool FUN_00aca730(void*, void*) throw(...);                        // 0x00aca730
+extern "C" bool FUN_00aca730(void*, void*) throw(...);                                    // 0x00aca730
 bool Valid_00b6f860();                                                // 0x00b6f860
+bool ToXml_00c6c390(void*, const char*, int);                         // 0x00c6c390
 bool Read_00bd0cb0(void*, void*);                                     // 0x00bd0cb0
+bool Write_00bca960(void*, void*);                                    // 0x00bca960
 bool Valid_00b6f550();                                                // 0x00b6f550
 struct AttrSlot { uint32_t d[15]; };
 #define ADD_ATTR(TABLE, IDX, ...) { Attribute a(__VA_ARGS__); *(Attribute*)&TABLE[IDX] = a; }
@@ -4956,7 +4918,7 @@ extern "C" cGameNounManager_s00be_9850* SpaceGameGet() throw(...);           // 
 struct cCivModeStrategy_s00be_9850 {
     void FUN00cf9040(void* a, unsigned b, unsigned c, void* d, int e, int f, int g);   // 0x00cf9040 ret 0x1c
 };
-
+cCivModeStrategy_s00be_9850* GetCivModeStrategy();     // 0x00cf74c0
 struct RandomLCG_s00be_9850 {
 };
 extern RandomLCG_s00be_9850 _sMathRandom;              // 0x01601760
@@ -5035,7 +4997,7 @@ struct cSPTimer_s00be_a930 {                               // 0x20 bytes (embedd
     char pad[0x20];
 };
 struct cCivModeStrategy_s00be_a930 { void PostFeedback(void*, unsigned, unsigned, void*, int, int, int); };
-
+cCivModeStrategy_s00be_a930* GetCivModeStrategy_s00be_a930();         // 0x00cf74c0
 class Veh;
 struct GameVec {                                 // returned by cGameNounManager::GetGameDataVector
     int  pad0;                                  // +0x00
@@ -10604,9 +10566,9 @@ void Sim::sub_be9980(int a1)
     void* noun = ((SP::cGameNounManager*)GetNounManager())->GetCivilizationById(key);
     void* civ  = ((SP::cGameNounManager*)GetNounManager())->GetPlayerCivilization();
     if (civ == this->p590) {
-        ((cCivModeStrategy_s00be_9850*)CivModeStrategy())->FUN00cf9040(this, 0xedd4a52f, 0x2bb7aff, V120M(this, 0x2c), 0, 1, 0);
+        GetCivModeStrategy()->FUN00cf9040(this, 0xedd4a52f, 0x2bb7aff, V120M(this, 0x2c), 0, 1, 0);
     } else if (noun == civ) {
-        ((cCivModeStrategy_s00be_9850*)CivModeStrategy())->FUN00cf9040(this, 0x43d2843c, 0x2bb7aff, V120M(this, 0x2c), 0, 1, 0);
+        GetCivModeStrategy()->FUN00cf9040(this, 0x43d2843c, 0x2bb7aff, V120M(this, 0x2c), 0, 1, 0);
     } else if (*((char*)noun + 0x8a) == 0) {
         this->sub_bd9a00(noun);
     }
@@ -10907,11 +10869,11 @@ void Sim_s00be_a930::sub_beaa30()
         cGameNounManager_s00be_a930* nm = GetNounManager_s00be_a930();
         void* civ = ((SP::cGameNounManager*)nm)->GetPlayerCivilization();
         if (civ == this->p590) {
-            ((cCivModeStrategy_s00be_a930*)CivModeStrategy())->PostFeedback(this, 0x784a4055, 0x2bb7aff, V120M(this, 0x2c), 0, 1, 0);
+            GetCivModeStrategy_s00be_a930()->PostFeedback(this, 0x784a4055, 0x2bb7aff, V120M(this, 0x2c), 0, 1, 0);
         } else {
             void* r = ((SP::cGameNounManager*)GetNounManager_s00be_a930())->GetCivilizationById(key);
             if (r == civ) {
-                ((cCivModeStrategy_s00be_a930*)CivModeStrategy())->PostFeedback(this, 0x493b63b0, 0x2bb7aff, V120M(this, 0x2c), 0, 1, 0);
+                GetCivModeStrategy_s00be_a930()->PostFeedback(this, 0x493b63b0, 0x2bb7aff, V120M(this, 0x2c), 0, 1, 0);
             } else if (*((char*)r + 0x8a) == 0) {
                 this->sub_bd9a00(r);
             }
@@ -11257,8 +11219,8 @@ void FUN_0132cb50()
     ADD_ATTR(sCityAttributes, 1, "mAttackState", 0x03df32d5, 0x1d8, Read4<TAttackStateIdx>, Write4<TAttackStateIdx>, ReadTextT<TAttackStateIdx>, WriteTextT<TAttackStateIdx>, Valid<TAttackStateIdx>, ToXmlT<TAttackStateIdx>)
     ADD_ATTR(sCityAttributes, 2, "mAttackState", 0x03df32d6, 0x1d8, Read4<TAttackStateTime>, Write4<TAttackStateTime>, ReadTextT<TAttackStateTime>, WriteTextT<TAttackStateTime>, Valid<TAttackStateTime>, ToXmlT<TAttackStateTime>)
     ADD_ATTR(sCityAttributes, 3, "mAttackerPoliticalID", 0x03dad664, 0x1dc, Read4<TAttackerPoliticalID>, Write4<TAttackerPoliticalID>, (void (__cdecl*)(const string8_s0132_abc0&, void*))&ParseULong, (void (__cdecl*)(char*, void*))&FormatInt32, Valid<TAttackerPoliticalID>, Simulator::ToXmlUint32)
-    ADD_ATTR(sCityAttributes, 4, "mAttackers", 0x03e0c0b0, 0x1f4, Read_00be0810, (WriteFunction_t)FUN_00aca730, ReadTextT<TAttackers>, WriteTextT<TAttackers>, Valid_00b6f860, (ToXmlFunction_t)FUN_00c6c390)
-    ADD_ATTR(sCityAttributes, 5, "mpHitSphere", 0x03df010d, 0x208, Read_00bd0cb0, (WriteFunction_t)FUN_00bca960, ReadTextT<THitSphere>, WriteTextT<THitSphere>, Valid_00b6f550, Simulator::ToXmlObjectPtr)
+    ADD_ATTR(sCityAttributes, 4, "mAttackers", 0x03e0c0b0, 0x1f4, Read_00be0810, FUN_00aca730, ReadTextT<TAttackers>, WriteTextT<TAttackers>, Valid_00b6f860, ToXml_00c6c390)
+    ADD_ATTR(sCityAttributes, 5, "mpHitSphere", 0x03df010d, 0x208, Read_00bd0cb0, Write_00bca960, ReadTextT<THitSphere>, WriteTextT<THitSphere>, Valid_00b6f550, Simulator::ToXmlObjectPtr)
 }
 
 // Each row names its own callback instance where retail stores an immediate: the per-type callbacks are
@@ -11276,7 +11238,7 @@ void Row1_006930b0();
 void Row1_00694fc0();
 void Row1_00b1fbf0();
 void Row1_00acbb80();
-void FUN_00ac8750();
+void Row2_00ac8750();
 void Row2_00ac8780();
 void Row2_00693090();
 void Row2_00694fa0();
@@ -11297,14 +11259,17 @@ void Row5_00572840();
 void Row5_00692ff0();
 void Row5_00694ee0();
 void Row6_00bdc690();
+void Row6_00bca960();
 void Shared2_00c2e4e0();
 void Shared3_00692fb0();
 void Row6_00b6f550();
 void Row6_00ac8050();
 void Row7_00bdc6c0();
+void Row7_00bca960();
 void Row7_00b6f550();
 void Row7_00ac8050();
 void Row8_00be08f0();
+void Row8_00aca730();
 void Row8_00b6f860();
 void Row8_00c6c390();
 void Row9_00be2c00();
@@ -11336,6 +11301,7 @@ void Row14_00695080();
 void Row14_00b1fbf0();
 void Row14_00ae5720();
 void Row15_00bdc740();
+void Row15_00bca960();
 void Row15_00b6f550();
 void Row15_00ac8050();
 void Row16_00572810();
@@ -11351,15 +11317,17 @@ void Row17_00694fc0();
 void Row17_00b1fbf0();
 void Row17_00acbb80();
 void Row18_00be09d0();
+void Row18_00aca730();
 void Row18_00b6f860();
 void Row18_00c6c390();
-void FUN_00ac8750();
+void Row19_00ac8750();
 void Row19_00ac8780();
 void Row19_00693090();
 void Row19_00694fa0();
 void Row19_00b1fbf0();
 void Row19_0057ce00();
 void Row20_00be0ab0();
+void Row20_00aca730();
 void Row20_00b6f860();
 void Row20_00c6c390();
 void Row21_00be6180();
@@ -11367,6 +11335,7 @@ void Row21_00bda500();
 void Row21_00bda590();
 void Row21_00b03fd0();
 void Row22_00be2d80();
+void Row22_00aca730();
 void Row22_00b6f860();
 void Row22_00c6c390();
 void Row23_00572810();
@@ -11417,13 +11386,13 @@ void Row30_00692ff0();
 void Row30_00694ee0();
 void Row30_00b1fbf0();
 void Row30_0057cde0();
-void FUN_00ac8750();
+void Row31_00ac8750();
 void Row31_00ac8780();
 void Row31_00693090();
 void Row31_00694fa0();
 void Row31_00b1fbf0();
 void Row31_0057ce00();
-void FUN_00ac8750();
+void Row32_00ac8750();
 void Row32_00ac8780();
 void Row32_00693090();
 void Row32_00694fa0();
@@ -11465,7 +11434,7 @@ void Row38_00693090();
 void Row38_00694f00();
 void Row38_00b1fbf0();
 void Row38_00675ca0();
-void FUN_00ac8750();
+void Row39_00ac8750();
 void Row39_00ac8780();
 void Row39_00693090();
 void Row39_00694fa0();
@@ -11493,7 +11462,7 @@ void Row43_00693090();
 void Row43_00694f00();
 void Row43_00b1fbf0();
 void Row43_00675ca0();
-void FUN_00ac8750();
+void Row44_00ac8750();
 void Row44_00ac8780();
 void Row44_00693090();
 void Row44_00694fa0();
@@ -11536,7 +11505,7 @@ void _E445()
     d.mnId = 0x3067d18;
     d.mnZero0 = 0; d.mnZero1 = 0;
     d.mpFn[0] = (void (__cdecl*)())&Info_AddOffset;
-    d.mpFn[1] = FUN_00ac8750;
+    d.mpFn[1] = Row2_00ac8750;
     d.mpFn[2] = Row2_00ac8780;
     d.mpFn[3] = (void (__cdecl*)())&Row2_00693090;
     d.mpFn[4] = (void (__cdecl*)())&Row2_00694fa0;
@@ -11585,7 +11554,7 @@ void _E445()
     d.mnZero0 = 0; d.mnZero1 = 0;
     d.mpFn[0] = (void (__cdecl*)())&Info_AddOffset;
     d.mpFn[1] = Row6_00bdc690;
-    d.mpFn[2] = (PropFn)Row6_00bca960;
+    d.mpFn[2] = Row6_00bca960;
     d.mpFn[3] = (void (__cdecl*)())&Shared2_00c2e4e0;
     d.mpFn[4] = (void (__cdecl*)())&Shared3_00692fb0;
     d.mpFn[5] = Row6_00b6f550;
@@ -11597,7 +11566,7 @@ void _E445()
     d.mnZero0 = 0; d.mnZero1 = 0;
     d.mpFn[0] = (void (__cdecl*)())&Info_AddOffset;
     d.mpFn[1] = Row7_00bdc6c0;
-    d.mpFn[2] = (PropFn)Row7_00bca960;
+    d.mpFn[2] = Row7_00bca960;
     d.mpFn[3] = (void (__cdecl*)())&Shared2_00c2e4e0;
     d.mpFn[4] = (void (__cdecl*)())&Shared3_00692fb0;
     d.mpFn[5] = Row7_00b6f550;
@@ -11609,7 +11578,7 @@ void _E445()
     d.mnZero0 = 0; d.mnZero1 = 0;
     d.mpFn[0] = (void (__cdecl*)())&Info_AddOffset;
     d.mpFn[1] = Row8_00be08f0;
-    d.mpFn[2] = (PropFn)Row8_00aca730;
+    d.mpFn[2] = Row8_00aca730;
     d.mpFn[3] = (void (__cdecl*)())&Shared2_00c2e4e0;
     d.mpFn[4] = (void (__cdecl*)())&Shared3_00692fb0;
     d.mpFn[5] = Row8_00b6f860;
@@ -11693,7 +11662,7 @@ void _E445()
     d.mnZero0 = 0; d.mnZero1 = 0;
     d.mpFn[0] = (void (__cdecl*)())&Info_AddOffset;
     d.mpFn[1] = Row15_00bdc740;
-    d.mpFn[2] = (PropFn)Row15_00bca960;
+    d.mpFn[2] = Row15_00bca960;
     d.mpFn[3] = (void (__cdecl*)())&Shared2_00c2e4e0;
     d.mpFn[4] = (void (__cdecl*)())&Shared3_00692fb0;
     d.mpFn[5] = Row15_00b6f550;
@@ -11729,7 +11698,7 @@ void _E445()
     d.mnZero0 = 0; d.mnZero1 = 0;
     d.mpFn[0] = (void (__cdecl*)())&Info_AddOffset;
     d.mpFn[1] = Row18_00be09d0;
-    d.mpFn[2] = (PropFn)Row18_00aca730;
+    d.mpFn[2] = Row18_00aca730;
     d.mpFn[3] = (void (__cdecl*)())&Shared2_00c2e4e0;
     d.mpFn[4] = (void (__cdecl*)())&Shared3_00692fb0;
     d.mpFn[5] = Row18_00b6f860;
@@ -11740,7 +11709,7 @@ void _E445()
     d.mnId = 0x43f1165;
     d.mnZero0 = 0; d.mnZero1 = 0;
     d.mpFn[0] = (void (__cdecl*)())&Info_AddOffset;
-    d.mpFn[1] = FUN_00ac8750;
+    d.mpFn[1] = Row19_00ac8750;
     d.mpFn[2] = Row19_00ac8780;
     d.mpFn[3] = (void (__cdecl*)())&Row19_00693090;
     d.mpFn[4] = (void (__cdecl*)())&Row19_00694fa0;
@@ -11753,7 +11722,7 @@ void _E445()
     d.mnZero0 = 0; d.mnZero1 = 0;
     d.mpFn[0] = (void (__cdecl*)())&Info_AddOffset;
     d.mpFn[1] = Row20_00be0ab0;
-    d.mpFn[2] = (PropFn)Row20_00aca730;
+    d.mpFn[2] = Row20_00aca730;
     d.mpFn[3] = (void (__cdecl*)())&Shared2_00c2e4e0;
     d.mpFn[4] = (void (__cdecl*)())&Shared3_00692fb0;
     d.mpFn[5] = Row20_00b6f860;
@@ -11777,7 +11746,7 @@ void _E445()
     d.mnZero0 = 0; d.mnZero1 = 0;
     d.mpFn[0] = (void (__cdecl*)())&Info_AddOffset;
     d.mpFn[1] = Row22_00be2d80;
-    d.mpFn[2] = (PropFn)Row22_00aca730;
+    d.mpFn[2] = Row22_00aca730;
     d.mpFn[3] = (void (__cdecl*)())&Shared2_00c2e4e0;
     d.mpFn[4] = (void (__cdecl*)())&Shared3_00692fb0;
     d.mpFn[5] = Row22_00b6f860;
@@ -11884,7 +11853,7 @@ void _E445()
     d.mnId = 0x4c82b62;
     d.mnZero0 = 0; d.mnZero1 = 0;
     d.mpFn[0] = (void (__cdecl*)())&Info_AddOffset;
-    d.mpFn[1] = FUN_00ac8750;
+    d.mpFn[1] = Row31_00ac8750;
     d.mpFn[2] = Row31_00ac8780;
     d.mpFn[3] = (void (__cdecl*)())&Row31_00693090;
     d.mpFn[4] = (void (__cdecl*)())&Row31_00694fa0;
@@ -11896,7 +11865,7 @@ void _E445()
     d.mnId = 0x4c82b63;
     d.mnZero0 = 0; d.mnZero1 = 0;
     d.mpFn[0] = (void (__cdecl*)())&Info_AddOffset;
-    d.mpFn[1] = FUN_00ac8750;
+    d.mpFn[1] = Row32_00ac8750;
     d.mpFn[2] = Row32_00ac8780;
     d.mpFn[3] = (void (__cdecl*)())&Row32_00693090;
     d.mpFn[4] = (void (__cdecl*)())&Row32_00694fa0;
@@ -11980,7 +11949,7 @@ void _E445()
     d.mnId = 0x51de1d1;
     d.mnZero0 = 0; d.mnZero1 = 0;
     d.mpFn[0] = (void (__cdecl*)())&Info_AddOffset;
-    d.mpFn[1] = FUN_00ac8750;
+    d.mpFn[1] = Row39_00ac8750;
     d.mpFn[2] = Row39_00ac8780;
     d.mpFn[3] = (void (__cdecl*)())&Row39_00693090;
     d.mpFn[4] = (void (__cdecl*)())&Row39_00694fa0;
@@ -12040,7 +12009,7 @@ void _E445()
     d.mnId = 0x68dd9cc;
     d.mnZero0 = 0; d.mnZero1 = 0;
     d.mpFn[0] = (void (__cdecl*)())&Info_AddOffset;
-    d.mpFn[1] = FUN_00ac8750;
+    d.mpFn[1] = Row44_00ac8750;
     d.mpFn[2] = Row44_00ac8780;
     d.mpFn[3] = (void (__cdecl*)())&Row44_00693090;
     d.mpFn[4] = (void (__cdecl*)())&Row44_00694fa0;
