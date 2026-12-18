@@ -245,7 +245,7 @@ float hkMoppCompilerSettingsBlock::costDirect(MoppChainLeaf* leaf)
 
 // @ 0x01120470  range cost: |i14 - i34| * f1c, boosted away from the low end when i00 < i04.
 // X87-PRECISION: the running value stays on the FPU stack; only the final product is rounded.
-float hkMoppCompilerSettingsBlock::costRange(MoppChainLeaf* leaf)
+inline float hkMoppCompilerSettingsBlock::costRange(MoppChainLeaf* leaf)
 {
     float v = fabs((float)(leaf->m_i14 - leaf->m_i34));   // fild + fabs
     v = v * leaf->m_f1c;
@@ -263,17 +263,19 @@ float hkMoppCompilerSettingsBlock::costRange(MoppChainLeaf* leaf)
     return r * this->m_f10;
 }
 
+template <class T> inline T hkMin2(T x, T y) { return x < y ? x : y; }
 // @ 0x011204d0  span cost A: uses face offset +0x20, guard "x < 0 -> 0".
-float hkMoppCompilerSettingsBlock::costSpanA(MoppChainLeaf* leaf)
+inline float hkMoppCompilerSettingsBlock::costSpanA(MoppChainLeaf* leaf)
 {
-    float A = leaf->m_f20 - (leaf->m_f0c + leaf->m_f08) * HK_HALF;   // kept on the FPU stack
+    float mid = (leaf->m_f0c + leaf->m_f08) * HK_HALF;
+    float A = leaf->m_f20 - mid;
     float r;
     if (leaf->m_i00 < leaf->m_i04)
     {
         float f1 = leaf->m_f0c - leaf->m_f08;
-        float f2 = (this->m_f1c <= f1) ? this->m_f1c : f1;
+        float f2 = hkMin2(this->m_f1c, f1);
         float s = f1 + f2;
-        r = (s <= HK_ZERO) ? HK_BIG : HK_ONE / s;
+        r = (s > HK_ZERO) ? HK_ONE / s : HK_BIG;
     }
     else
     {
@@ -289,16 +291,17 @@ float hkMoppCompilerSettingsBlock::costSpanA(MoppChainLeaf* leaf)
 }
 
 // @ 0x01120570  span cost B: same as A but face offset +0x38 and guard "x > 0 -> 0".
-float hkMoppCompilerSettingsBlock::costSpanB(MoppChainLeaf* leaf)
+inline float hkMoppCompilerSettingsBlock::costSpanB(MoppChainLeaf* leaf)
 {
-    float A = leaf->m_f38 - (leaf->m_f0c + leaf->m_f08) * HK_HALF;   // kept on the FPU stack
+    float mid = (leaf->m_f0c + leaf->m_f08) * HK_HALF;
+    float A = leaf->m_f38 - mid;
     float r;
     if (leaf->m_i00 < leaf->m_i04)
     {
         float f1 = leaf->m_f0c - leaf->m_f08;
-        float f2 = (f1 <= this->m_f1c) ? f1 : this->m_f1c;
-        float s = f2 + f1;
-        r = (s <= HK_ZERO) ? HK_BIG : HK_ONE / s;
+        float f2 = hkMin2(this->m_f1c, f1);
+        float s = f1 + f2;
+        r = (s > HK_ZERO) ? HK_ONE / s : HK_BIG;
     }
     else
     {
@@ -318,20 +321,24 @@ float hkMoppCompilerSettingsBlock::costSpanB(MoppChainLeaf* leaf)
 // FPU stack; 011204d0's result is spilled and added last.
 float hkMoppCompilerSettingsBlock::costSplitA(MoppChainLeaf* leaf)
 {
-    float a = this->costSpanA(leaf);
+    // The cost record costSplitInto fills (same slots); retail keeps its 36-byte frame here.
+    float rec[9];
+    rec[1] = this->costSpanA(leaf);
     float v = this->evalCost(leaf);
     float s = (leaf->m_i2c - leaf->m_i28 < 0x10) ? this->m_f18 * HK_M0_03 : HK_ZERO;
-    return (s + v) + a;
+    return (s + v) + rec[1];
 }
 
 // @ 0x011206c0  split cost B (a different evaluator shape). X87 order is preserved.
 float hkMoppCompilerSettingsBlock::costSplitB(MoppChainLeaf* leaf)
 {
-    float s1 = this->costSpanB(leaf);
-    float s2 = this->costRange(leaf);
-    float t1 = (leaf->m_f38 - leaf->m_f20) * leaf->m_f10 * this->m_f0c;
-    float t2 = (float)leaf->m_i30 * leaf->m_f1c * this->m_f08 * HK_5;
-    return (t1 + t2) + s2 + s1;
+    // The cost record costSplitInto fills (same slots); retail keeps its 36-byte frame here.
+    float rec[9];
+    rec[3] = this->costSpanB(leaf);
+    rec[4] = this->costRange(leaf);
+    rec[0] = (float)leaf->m_i30 * leaf->m_f1c * this->m_f08 * HK_5;
+    rec[5] = (leaf->m_f38 - leaf->m_f20) * leaf->m_f10 * this->m_f0c;
+    return (rec[5] + rec[0]) + rec[4] + rec[3];
 }
 
 // 0x01120710: not byte-exact; the byte-exact version is the lifted one in match/slices/s01120710/s01120710.cpp  fills an 8-float record: [0]=t2, [1]=011204d0, [3]=01120570, [4]=01120470,

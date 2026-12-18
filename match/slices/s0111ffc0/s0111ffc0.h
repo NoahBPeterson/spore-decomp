@@ -104,6 +104,10 @@ struct MoppChainLeaf {
 
 // Compiler-settings block referenced by the cost helpers (0x20 bytes, vtable 0x014a6128, ctor 0x01120610).
 struct hkMoppCompilerSettingsBlock {
+    virtual void v0();
+    virtual void v1();
+    virtual void v2();
+    virtual void v3();
     virtual float evalCost(MoppChainLeaf* leaf);   // slot 4 (+0x10)
     virtual void  evalCostPair(MoppChainLeaf* leaf, float* out);   // slot (unknown; not called here)
     uint16_t m_memSize;     // +4
