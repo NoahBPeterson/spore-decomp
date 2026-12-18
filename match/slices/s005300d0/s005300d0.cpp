@@ -326,3 +326,76 @@ void CmdStateMeta::OnRegister(void* parser, void* state)
     mState = state ? (void*)((char*)state - 0x34) : 0;
     CMetaCommandBase::OnRegister(parser, state);
 }
+
+// ---------------------------------------------------------------- eastl::vector<pair<int,int>>
+struct IntPair { int first; int second; };
+struct FalseType { FalseType() {} };
+struct PairIterator {                                      // generic_iterator<pair<int,int>*>
+    IntPair* mIterator;
+    explicit PairIterator(IntPair* p) : mIterator(p) {}
+};
+PairIterator UninitializedCopyImpl(PairIterator first, PairIterator last, PairIterator result, FalseType);   // 0x005311a0
+inline IntPair* UninitializedCopyPtr(IntPair* first, IntPair* last, IntPair* result)
+{
+    const FalseType isTrivial;
+    ScratchSlots<4>();
+    const PairIterator i(UninitializedCopyImpl(PairIterator(first), PairIterator(last), PairIterator(result), FalseType()));
+    return i.mIterator;
+}
+inline IntPair* PairCopyImpl(IntPair* first, IntPair* last, IntPair* dest)
+{
+    for (; first != last; ++dest, ++first)
+        *dest = *first;
+    return dest;
+}
+inline IntPair* PairCopy(IntPair* first, IntPair* last, IntPair* result)
+{
+    const bool bOutputIsPointer = false;
+    const bool bInputIsPointer = false;
+    const bool bHasTrivialCopy = false;
+    return PairCopyImpl(first, last, result);
+}
+inline void PairDestruct(IntPair* first, IntPair* last)
+{
+    for (; first < last; ++first)
+        first->~IntPair();
+}
+inline void PairFree(IntPair* p, uint32_t n)
+{
+    if (p && ((uint32_t*)p)[-1]) {
+        void* q = p;
+        EASTL_allocator_deallocate(q);
+    }
+}
+struct IntPairVector {
+    IntPair* mpBegin;
+    IntPair* mpEnd;
+    IntPair* mpCapacity;
+    uint32_t mAllocator[2];
+    IntPair* DoAllocateAndCopy(uint32_t n, const IntPair* first, const IntPair* last);   // 0x00530d20
+    IntPairVector& operator=(const IntPairVector& x);
+};
+
+// @ 0x00530870
+IntPairVector& IntPairVector::operator=(const IntPairVector& x)
+{
+    if (&x != this) {
+        uint32_t n = (uint32_t)(x.mpEnd - x.mpBegin);
+        if (n > (uint32_t)(mpCapacity - mpBegin)) {
+            IntPair* const pNewData = DoAllocateAndCopy(n, x.mpBegin, x.mpEnd);
+            ScratchSlots<9>();
+            PairDestruct(mpBegin, mpEnd);
+            PairFree(mpBegin, (uint32_t)(mpCapacity - mpBegin));
+            mpBegin = pNewData;
+            mpCapacity = mpBegin + n;
+        } else if (n > (uint32_t)(mpEnd - mpBegin)) {
+            PairCopy(x.mpBegin, x.mpBegin + (mpEnd - mpBegin), mpBegin);
+            UninitializedCopyPtr(x.mpBegin + (mpEnd - mpBegin), x.mpEnd, mpEnd);
+        } else {
+            IntPair* const position = PairCopy(x.mpBegin, x.mpEnd, mpBegin);
+            PairDestruct(position, mpEnd);
+        }
+        mpEnd = mpBegin + n;
+    }
+    return *this;
+}
