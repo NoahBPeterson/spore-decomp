@@ -1,3 +1,2 @@
 # va  diff-bytes  reason
-00ac8d80  92   complete; SSE sphere-list point test, unrolled/hoist schedule differs (171 vs 111 bytes); flags /O2 /MD /Gy /EHsc /TP /arch:SSE; difftest PASS (100% cov)
 00ac8df0  92   complete; SSE sphere-list point test (<= radius at +0xc), schedule differs (171 vs 111); flags /O2 /MD /Gy /EHsc /TP /arch:SSE; difftest PASS (100% cov)
