@@ -181,27 +181,8 @@ void __thiscall cListOwner::FUN_00d0c8e0(tListChild* pChild)
         pChild = pNext;
     }
 }
-
-// @ 0xd0c970 FUN_00d0c970
 void __fastcall FUN_00d0c970(cMapInsert* this_, int unused, tTreeNode** ppResult,
-                              tMapValue* pKey, tTreeNode* pParentNode, bool sideKnown)
-{
-    (void)unused;
-    int right;
-    if (!sideKnown && pParentNode != (tTreeNode*)&this_->mHeader
-        && pKey->mId >= pParentNode->mValue.mId)
-        right = 1;
-    else
-        right = 0;
-
-    tTreeNode* pNode = (tTreeNode*)operator_new(
-        0x20, "Simulator", 0, 0, kEastlAllocatorHeader, 0xd1);
-    new (&pNode->mValue) tMapValue(*pKey);
-
-    eastl_RBTreeInsert(pNode, pParentNode, (tTreeNode*)&this_->mHeader, right);
-    ++this_->mCount;
-    *ppResult = pNode;
-}
+                              tMapValue* pKey, tTreeNode* pParentNode, bool sideKnown);
 
 // @ 0xd0ca00 FUN_00d0ca00
 void __fastcall FUN_00d0ca00(cMapInsert* this_, int unused, tTreeNode** ppResult,
@@ -258,3 +239,46 @@ void __fastcall FUN_00d0cec0(cTribeToolView* this_)
 }
 
 } // namespace SP
+
+// ---------------------------------------------------------------------------
+// 0x00d0c970: the same code as 0x005bdb60, for the type used here.
+// ---------------------------------------------------------------------------
+void* operator new(size_t n, const char* name, int a, int b, const char* file, int line);
+inline void* operator new(size_t, void* p, int) { return p; }
+namespace port_00d0c970 {
+void RBTreeInsert(void* node, void* parent, void* anchor, int side);   // 0x009216a0
+struct Vec3 { float x, y, z; Vec3() {} Vec3(const Vec3& o) { x = o.x; y = o.y; z = o.z; } };
+typedef Vec3 Vec3C;
+namespace SP {
+struct PosMapAnchor {
+    uint32_t right, left, parent, color;
+};
+struct PosMap {                        // eastl::map<cSPEditorBlock*, Vec3>: rbtree at +0
+    uint32_t pad0;
+    PosMapAnchor anchor;               // +4
+    uint32_t mnSize;                   // +0x14
+    char pad18[0x1c - 0x18];
+    ~PosMap() { DoNukeSubtree((void*)anchor.parent); }
+    void DoNukeSubtree(void* node);
+    struct Value { void* key; Vec3C v; Value() {} };
+    struct Iter { void* node; explicit Iter(void* p) : node(p) {} };
+    Iter DoInsertValueImpl(void* hint, const Value& v, bool bForceToLeft);   // 0x00d0c970
+};
+
+// @ 0x00d0c970
+PosMap::Iter PosMap::DoInsertValueImpl(void* hint, const Value& v, bool bForceToLeft)
+{
+    int side;                          // RBTreeSide: left = 0, right = 1
+    if (bForceToLeft || hint == (void*)&anchor || v.key < *(void**)((char*)hint + 0x10))
+        side = 0;
+    else
+        side = 1;
+    char* node = (char*)operator new(0x20, "Editor", 0, 0,
+        "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
+    new (node + 0x10, 0) Value(v);
+    RBTreeInsert(node, hint, &anchor, side);
+    mnSize++;
+    return Iter(node);
+}
+}
+}  // namespace port_00d0c970
