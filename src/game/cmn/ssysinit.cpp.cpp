@@ -14,7 +14,7 @@ int F_01140780();  // 0x01140780
 #define Af(a)  (*(float*)(a))
 #define Ap(a)  (*(void**)(a))
 void  __cdecl Sub_1156380(void);                       // 0x1156380
-void  __cdecl Sub_1142690(void);                       // 0x1142690
+extern "C" void FUN_01142690(void);                     // 0x01142690
 void  __cdecl SNDPLATFORM_restore(void);               // 0x1140870
 void  __cdecl Sub_1133450(void);                       // 0x1133450
 void  __cdecl Sub_1133460(void);                       // 0x1133460
@@ -126,7 +126,7 @@ int SNDSYS_restore()
     if (Ap(0x16e7c74) != 0) ((void(__cdecl*)())Ap(0x16e7c74))();
     Sub_1156380();
     if (Ap(0x16e7c70) != 0) ((void(__cdecl*)(int))Ap(0x16e7c70))(-1);
-    Sub_1142690();
+    FUN_01142690();
     SNDPLATFORM_restore();
     Sub_1133450();
     void* sys = Ap(0x16e61a8);

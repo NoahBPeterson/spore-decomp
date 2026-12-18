@@ -292,7 +292,6 @@ struct Stream {
     bool ReadA(int a, int b, int c);              // 0x0087cf00
     bool OpenByIdA(int type, int* pResult);       // 0x0087d0b0
     void DestroyA();                              // 0x0087d070
-    void FreeImage(void* pImage);                 // 0x0087cef0
 };
 extern "C" Stream* __fastcall Stream_CtorA(Stream* self) throw(...);    // 0x0087cde0
 
@@ -340,7 +339,7 @@ bool HMFactory::ReadResource(char* self, char* p2, void* p3, void* p4)
                 ((HitMask*)ebp)->BuildFromMask(dims, dims[0], buf);
         }
         operator delete[](buf);
-        stream.FreeImage(img);
+        FUN_0087cef0(img);
     }
     stream.DestroyA();
     return true;

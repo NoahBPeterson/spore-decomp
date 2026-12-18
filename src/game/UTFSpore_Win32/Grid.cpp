@@ -4,6 +4,7 @@
 
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
+#include "eastl/string.h"
 #include "EA/UTFWinControls/WinGrid.h"
 #include "EA/UTFWin/RenderContext.h"
 #include <intrin.h>
@@ -373,7 +374,7 @@ struct ListHead {
 static inline void* AsDrawable(void* d) { return d ? VCALL1(void*, d, 0xc, 0x6ec581fd) : 0; }
 void* __cdecl FUN_009839b0(int orientation, int a, int w, int h);   // 0x9839b0
 struct AutoRefCount { void* p; void Assign(void* v); };                         // 0xb5f950
-void* __cdecl FUN_00972db0(void* ref);                              // 0x972db0
+void* __cdecl FUN_00972db0(VObj* const& ref);                        // 0x972db0
 struct RBIter { RBNode* mpNode; void Inc() { mpNode = RBTreeIncrement(mpNode); } };
 struct ColIterA { SparseMatrix* mat; RBIter out; int* cur; ColIterA& operator++(); };
 struct ColIterB { SparseMatrix* mat; RBIter out; RBIter in;  ColIterB& operator++(); };
@@ -715,7 +716,7 @@ typedef int (__cdecl *CompareFn)(const CellData_s0097_8df0*, const CellData_s009
 int __cdecl DefaultCompare(const CellData_s0097_8df0*, const CellData_s0097_8df0*);                // 0x974c30
 struct SortFunctor { CompareFn compare; SP::SimpleVector<CellData_s0097_8df0*>* cells; bool bAscending; };
 struct EASTLAllocator;
-EASTLAllocator* __cdecl EASTLAllocatorDefault();                             // 0x921240 (returns a global)
+extern "C" unsigned int FUN_00921240() throw(...);                           // 0x921240 (returns a global allocator)
 void __cdecl merge_sort(unsigned* first, unsigned* last, EASTLAllocator* alloc, SortFunctor cmp);   // 0x976310
 struct VisRect { int v[4]; };
 struct WinGridVT
@@ -893,7 +894,7 @@ struct WString {
     WString() { mpBegin = gEmptyWStr; mpEnd = gEmptyWStr; mpCapacity = gEmptyWStr + 1; }
     ~WString() { if ((mpCapacity - mpBegin) > 1 && mpBegin) EASTLFree(mpBegin); }   // inlined into the atexit thunk 0x013c1330
 };
-extern "C" int WStr_Format(WString* s, const wchar_t* fmt, ...);   // 0x0041e050
+// 0x0041e050 is eastl::basic_string<wchar_t, eastl::allocator>::sprintf (declared in eastl/string.h)
 struct HNode { uint32_t key; WString value; HNode* next; };
 struct HeadingMap {
     uint32_t pad[5];
@@ -996,7 +997,7 @@ static WString* FindHeading(HeadingMap& m, int key) {
 // ---- items of slice s0097a130 end
 
 // ---- items of slice s0097cea0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void* ea_new(unsigned, const char*, int, int, const char*, int); // 0x00f473a0
+// 0x00f473a0 is the six-argument operator new[] (declared in EA/Allocator/GlobalOperators.h)
 struct WinGridBase { void RefreshImpl(); };   // 0x97bc80, thiscall
 struct WinGridRefreshThunk { void Refresh(); };
 namespace Gr {
@@ -2429,7 +2430,7 @@ void operator delete(void* p);
 
 // ---- items of slice s00973dd0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern void* g_serTypeTable[];                                             // 0x154eea0
-void    __cdecl RBTreeInsert(RBNode*, RBNode*, RBNode*, int);              // 0x9216a0
+extern "C" void __cdecl RBTreeInsert_009216a0(RBNode*, RBNode*, RBNode*, int);   // 0x9216a0
 RBNode* __cdecl RBTreeDecrement(const RBNode*);                            // 0x9215c0
 RBNode* __stdcall CreateNodeCopy40(const RBNode*, RBNode*);                // 0x972dd0
 struct ComparatorStr { int fn(const wchar_t* s); };   // 0x614950, ecx = CellData.pCellData
@@ -3243,10 +3244,10 @@ struct TreeHdr {
 };
 }
 }
-extern "C" void* __cdecl EAAllocate(unsigned size, const char* tag, int a, int b, const char* file, int line); // 0x00f473a0
+// 0x00f473a0 is the six-argument operator new[] (declared in EA/Allocator/GlobalOperators.h)
 namespace EA {
 namespace UTFWinControls {
-void RBTreeInsert(RBN* node, RBN* hint, RBN* anchor, int bSide);           // 0x009216a0
+extern "C" void RBTreeInsert_009216a0(RBN* node, RBN* hint, RBN* anchor, int bSide);   // 0x009216a0
 }
 }
 namespace EA {
@@ -5733,7 +5734,7 @@ bool WinGrid::AddScrollBar(bool vert, bool horz)
             VCALL2(void, w, 0x7c, 0x200, 1);
             if (FLD(void*, this, 0x400)) {
                 void* sb = ref->p;
-                VCALL1(void, sb, 0x5c, FUN_00972db0((char*)this + 0x400));
+                VCALL1(void, sb, 0x5c, FUN_00972db0(*(VObj**)((char*)this + 0x400)));
             }
             void* sb = ref->p;
             void* win = (char*)this + 4;
@@ -5750,7 +5751,7 @@ bool WinGrid::AddScrollBar(bool vert, bool horz)
             VCALL2(void, w, 0x7c, 0x200, 1);
             if (FLD(void*, this, 0x404)) {
                 void* sb = ref->p;
-                VCALL1(void, sb, 0x5c, FUN_00972db0((char*)this + 0x404));
+                VCALL1(void, sb, 0x5c, FUN_00972db0(*(VObj**)((char*)this + 0x404)));
             }
             void* sb = ref->p;
             void* win = (char*)this + 4;
@@ -6025,7 +6026,7 @@ void RBTree_s0097_3dd0::DoInsertValueImpl_1c(RBNode** __restrict out, RBNode* pa
     V28* dst = (V28*)((char*)n + 0x10);
     if (dst) memcpy(dst, value, sizeof(V28));
     RBNode** o = out;
-    RBTreeInsert(n, parent, &anchor, side);
+    RBTreeInsert_009216a0(n, parent, &anchor, side);
     size++;
     *o = n;
 }
@@ -6041,7 +6042,7 @@ void RBTree_s0097_3dd0::DoInsertValueImpl_40(RBNode** __restrict out, RBNode* pa
     RBNode* n = (RBNode*)EA_ALLOC(0x50);
     V40* dst = (V40*)((char*)n + 0x10);
     if (dst) memcpy(dst, value, sizeof(V40));
-    RBTreeInsert(n, parent, &anchor, side);
+    RBTreeInsert_009216a0(n, parent, &anchor, side);
     RBNode** o = out;
     size++;
     *o = n;
@@ -6058,7 +6059,7 @@ void RBTree_s0097_3dd0::DoInsertValueImpl_0c(RBNode** __restrict out, RBNode* pa
     RBNode* n = (RBNode*)EA_ALLOC(0x1c);
     V0c* dst = (V0c*)((char*)n + 0x10);
     if (dst) memcpy(dst, value, sizeof(V0c));
-    RBTreeInsert(n, parent, &anchor, side);
+    RBTreeInsert_009216a0(n, parent, &anchor, side);
     RBNode** o = out;
     size++;
     *o = n;
@@ -6143,10 +6144,12 @@ bool WinGrid_s0097_3dd0::OnKeyDown(int a1, unsigned key, unsigned flags)
         if (key - 0x21 <= 0xc) {
         switch (key) {
         case 0x21:
-            if (sh) kF80(); else kF30();
+            if (sh) ((EA::UTFWinControls::WinGrid_s0097_0f30*)this)->FUN_00970f80();
+            else    ((EA::UTFWinControls::WinGrid_s0097_0f30*)this)->FUN_00970f30();
             return true;
         case 0x22:
-            if (sh) kFb0(); else kF60();
+            if (sh) ((EA::UTFWinControls::WinGrid_s0097_0f30*)this)->FUN_00970fb0();
+            else    ((EA::UTFWinControls::WinGrid_s0097_0f30*)this)->FUN_00970f60();
             return true;
         case 0x25: case 0x26: case 0x27: case 0x28:
             DoArrowKey(key, flags);
@@ -6944,7 +6947,7 @@ bool WinGrid_s0097_5ea0::CopyCellData(int c1, int r1, EA::UTFWinControls::CellDa
         return false;
 
     if (dst == 0) {
-        dst = (EA::UTFWinControls::CellData_s0097_5ea0*)EAAllocate(0x1c, "UTFWin/Grid", 0, 0, 0, 0);
+        dst = (EA::UTFWinControls::CellData_s0097_5ea0*)operator new[](0x1c, "UTFWin/Grid", 0, 0, 0, 0);
         if (dst == 0) {
             dst = 0;
         } else {
@@ -6969,7 +6972,7 @@ bool WinGrid_s0097_5ea0::CopyCellData(int c1, int r1, EA::UTFWinControls::CellDa
     }
     else if (src->mType == 2) {
         const wchar_t* str = (const wchar_t*)src->mpWindow;
-        void* ws = EAAllocate(0x10, "UTFWin/Grid", 0, 0, 0, 0);
+        void* ws = operator new[](0x10, "UTFWin/Grid", 0, 0, 0, 0);
         if (str != 0) {
             if (ws == 0)
                 ws = 0;
@@ -6988,7 +6991,7 @@ bool WinGrid_s0097_5ea0::CopyCellData(int c1, int r1, EA::UTFWinControls::CellDa
     }
 
     if (src->pad10 != 0) {
-        void* fmt = EAAllocate(0x30, "UTFWin/Grid", 0, 0, 0, 0);
+        void* fmt = operator new[](0x30, "UTFWin/Grid", 0, 0, 0, 0);
         if (fmt == 0)
             fmt = 0;
         else
@@ -7039,7 +7042,7 @@ void MergeSortShell(int* first, int* last, void* alloc, SortPack ctx)
     if (n <= 1)
         return;
 
-    int* buf = (int*)EAAllocate((unsigned)n * 4, "EASTL", 0, 0,
+    int* buf = (int*)operator new[]((unsigned)n * 4, "EASTL", 0, 0,
         "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
         0xd1);
     for (int* p = buf; p != buf + n; ++p)
@@ -7091,7 +7094,7 @@ PairRowCD** RowTreeCD::InsertValue(PairRowCD** out, EA::UTFWinControls::RBN* hin
     int bContinue = (!bHint && (EA::UTFWinControls::RBN*)hint != &anchor &&
         value->key >= ((KeyNode_s0097_5ea0*)hint)->key) ? 1 : 0;
 
-    EA::UTFWinControls::RBN* node = (EA::UTFWinControls::RBN*)EAAllocate(0x34, "EASTL", 0, 0,
+    EA::UTFWinControls::RBN* node = (EA::UTFWinControls::RBN*)operator new[](0x34, "EASTL", 0, 0,
         "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
         0xd1);
     RowNode* rn = (RowNode*)node;
@@ -7101,7 +7104,7 @@ PairRowCD** RowTreeCD::InsertValue(PairRowCD** out, EA::UTFWinControls::RBN* hin
         rn->pad14 = v->pad;
         rn->row.CtorFrom((const int*)&v->row);
     }
-    EA::UTFWinControls::RBTreeInsert(node, hint, &anchor, bContinue);          // 0x009216a0
+    RBTreeInsert_009216a0(node, hint, &anchor, bContinue);          // 0x009216a0
     ++mnSize;
     *out = (PairRowCD*)node;
     return out;
@@ -7113,7 +7116,7 @@ PairRowCF** RowTreeCF::InsertValue(PairRowCF** out, EA::UTFWinControls::RBN* hin
     int bContinue = (!bHint && (EA::UTFWinControls::RBN*)hint != &anchor &&
         value->key >= ((KeyNode_s0097_5ea0*)hint)->key) ? 1 : 0;
 
-    EA::UTFWinControls::RBN* node = (EA::UTFWinControls::RBN*)EAAllocate(0x34, "EASTL", 0, 0,
+    EA::UTFWinControls::RBN* node = (EA::UTFWinControls::RBN*)operator new[](0x34, "EASTL", 0, 0,
         "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
         0xd1);
     RowNode* rn = (RowNode*)node;
@@ -7122,7 +7125,7 @@ PairRowCF** RowTreeCF::InsertValue(PairRowCF** out, EA::UTFWinControls::RBN* hin
         rn->pad14 = value->pad;
         ((MatrixRowC*)&rn->row)->CtorFrom((const int*)&value->row);
     }
-    EA::UTFWinControls::RBTreeInsert(node, hint, &anchor, bContinue);
+    RBTreeInsert_009216a0(node, hint, &anchor, bContinue);
     ++mnSize;
     *out = (PairRowCF*)node;
     return out;
@@ -7969,7 +7972,7 @@ void WinGridView_s0097_8df0::SortRowsByColumn(int nColumn, int nDescending, bool
         ++it;
     }
     SortFunctor sorter = { pfnCompare, &cells, nDescending == 0 };
-    merge_sort(rows.mpBegin, rows.mpEnd, EASTLAllocatorDefault(), sorter);
+    merge_sort(rows.mpBegin, rows.mpEnd, (EASTLAllocator*)FUN_00921240(), sorter);
 
     int first, count;
     if (bAllColumns) { first = vis.v[0]; count = vis.v[2] - vis.v[0] + 1; }
@@ -8055,7 +8058,7 @@ void WinGridView_s0097_8df0::SortColumnsByRow(int nRow, int nDescending, bool bA
         it = (InNode_s0097_8df0*)RBTreeIncrement(&it->b);
     }
     SortFunctor sorter = { pfnCompare, &cells, nDescending == 0 };
-    merge_sort(cols.mpBegin, cols.mpEnd, EASTLAllocatorDefault(), sorter);
+    merge_sort(cols.mpBegin, cols.mpEnd, (EASTLAllocator*)FUN_00921240(), sorter);
 
     int first, count;
     if (bAllRows) { first = vis.v[1]; count = vis.v[3] - vis.v[1] + 1; }
@@ -8143,7 +8146,7 @@ bool WinGrid_s0097_9bc0::CopyCellData(int srcCol, int srcRow, int dstCol, int ds
     if (mCells.GetCellPtr(dstCol, dstRow, (void***)&cell))
         cell = *(CellData_s0097_9bc0**)cell;
     else {
-        cell = (CellData_s0097_9bc0*)EAAllocate(0x1c, "UTFWin/Grid", 0, 0, 0, 0);
+        cell = (CellData_s0097_9bc0*)operator new[](0x1c, "UTFWin/Grid", 0, 0, 0, 0);
         if (cell) {
             cell->mType = 0; cell->mCol = 0; cell->mRow = 0;
             cell->mpWindow = 0; cell->pad10 = 0; cell->pad14 = 0; cell->mFlags = 0;
@@ -8229,7 +8232,7 @@ float WinGrid_s0097_9bc0::GetRowHeightInternal(int row)
         SetSizeCachedActualForRow(row, 1, h);
         return h;
     }
-    int* cells = (int*)EAAllocate((uint32)(count * 0xc), "UTFWin/Grid", 0, 0, 0, 0);
+    int* cells = (int*)operator new[]((uint32)(count * 0xc), "UTFWin/Grid", 0, 0, 0, 0);
     if (cells) {
         count = mCells.GetCellsInRange(0x80000000, 0x7fffffff, row, row, cells);
         if (count > 0) {
@@ -8362,7 +8365,7 @@ bool WinGrid_s0097_a130::OnRebuild(RenderContext* rc)
             if (!name) {
                 if (mGridFlags & 0x100000) {
                     static WString sColumnName;
-                    WStr_Format(&sColumnName, L"Column #%d", col);
+                    ((eastl::basic_string<wchar_t, eastl::allocator>*)&sColumnName)->sprintf(L"Column #%d", col);
                     DrawText(&sColumnName, &hdr, &args);
                 }
             } else {
@@ -8399,7 +8402,7 @@ bool WinGrid_s0097_a130::OnRebuild(RenderContext* rc)
             if (!name) {
                 if (mGridFlags & 0x100000) {
                     static WString sRowName;
-                    WStr_Format(&sRowName, L"Row #%d", row);
+                    ((eastl::basic_string<wchar_t, eastl::allocator>*)&sRowName)->sprintf(L"Row #%d", row);
                     DrawText(&sRowName, &hdr, &args);
                 }
             } else {
@@ -9383,7 +9386,7 @@ bool WinGridIface_s0097_bfb0::SetCellTextValue(int col, int row, const wchar_t* 
     }
 
     if (textObj != 0) {
-        CellData_s0097_bfb0* cd = (CellData_s0097_bfb0*)EAAllocate(0x1c, "UTFWin/Grid", 0, 0, 0, 0);
+        CellData_s0097_bfb0* cd = (CellData_s0097_bfb0*)operator new[](0x1c, "UTFWin/Grid", 0, 0, 0, 0);
         if (cd != 0) {
             cd->mType = 2;
             cd->mCol = col;
@@ -9449,7 +9452,7 @@ bool WinGridIface_s0097_bfb0::SetCellImage(int col, int row, void* image, int di
         ((void(__thiscall*)(void*, int, int))GVT(this, 0x164 / 4))(this, col, row);
 
     if (image != 0) {
-        CellData_s0097_bfb0* cd = (CellData_s0097_bfb0*)EAAllocate(0x1c, "UTFWin/Grid", 0, 0, 0, 0);
+        CellData_s0097_bfb0* cd = (CellData_s0097_bfb0*)operator new[](0x1c, "UTFWin/Grid", 0, 0, 0, 0);
         if (cd != 0) {
             cd->mType = 4;
             cd->mCol = col;
@@ -9509,7 +9512,7 @@ bool WinGridIface::SetCellWindow(int colIn, int rowIn, void* w, bool b1, bool b2
         return true;
     }
     CellData_s0097_cea0* cell = 0;
-    CellData_s0097_cea0* n = (CellData_s0097_cea0*)ea_new(0x1c, "UTFWin/Grid", 0, 0, 0, 0);
+    CellData_s0097_cea0* n = (CellData_s0097_cea0*)operator new[](0x1c, "UTFWin/Grid", 0, 0, 0, 0);
     if (n) {
         n->pad10 = 0;
         n->pad14 = 0;

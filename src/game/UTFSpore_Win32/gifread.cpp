@@ -3,11 +3,11 @@
 
 #include "game/types.h"
 
-extern "C" void* __stdcall galloc(size_t size);                   // 0x0087d4a0
-extern "C" void  __stdcall gfree(void* p);                        // 0x0087d4c0
-extern "C" int   __stdcall gread(void* f, void* buf, unsigned n); // 0x0087d4e0
-extern "C" int   __stdcall gseek(void* f, long off, int whence);  // 0x0087d540
-extern "C" __int64 __stdcall gtell(void* f);                      // 0x0087d570
+void*   __stdcall galloc(int size);                   // 0x0087d4a0
+bool    __stdcall gfree(void* p);                     // 0x0087d4c0
+int     __stdcall gread(void* f, void* buf, int len); // 0x0087d4e0
+void    __stdcall gseek(void* f, int offset, int origin); // 0x0087d540
+__int64 __stdcall gtell(void* f);                     // 0x0087d570
 extern "C" void* __cdecl   memset(void* dst, int val, size_t n);
 extern "C" char* __cdecl   strcpy(char* dst, const char* src);
 extern "C" __declspec(dllimport) int __cdecl strncmp(const char* a, const char* b, size_t n);
@@ -130,7 +130,6 @@ static int DGifCloseFile(GifFileType* f); // 0x0084bce0
 int SkipImage(GifFileType* f);                               // 0x0084bdb0
 int ReadExtBlock(GifFileType* f, char** out);                // 0x0084bc80
 GifFileType* DGifOpenFileHandle(void* fh);                   // 0x0084c2b0
-int DGifDecompressInputPriv(unsigned int* out);              // 0x0084c1f0
 int DGifDecompressLine(GifFileType* f, unsigned char* line, int len); // 0x0084c400
 int DGifGetLine(GifFileType* f, unsigned char* line, int len); // 0x0084c680
 int LoadImage(GifFileType* f, unsigned char* dest, int stride); // 0x0084c710
@@ -464,7 +463,7 @@ int DGifDecompressLine(GifFileType* f, unsigned char* line, int len)
 
     while (outIdx < len) {
         unsigned int inCode;
-        if (DGifDecompressInputPriv(&inCode) == 0)
+        if (DGifDecompressInput(f, &inCode) == 0)
             return 0;
 
         if ((int)inCode == eofCode) {

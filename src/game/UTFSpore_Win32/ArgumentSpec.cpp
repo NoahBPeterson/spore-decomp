@@ -356,13 +356,13 @@ struct ArgInfoVector : ArgInfoVec {
 bool __cdecl StrEqualI(const char*, const char*);                    // 0x00838760
 bool __cdecl StrNEqualI(const char*, const char*, unsigned int);     // 0x00838780
 bool __cdecl StrEqualI2(const char**, const char*);                  // 0x008387a0
-void __cdecl SprintfAppend(eastl::string8* out, const char* fmt, ...); // 0x00840c70
-void __cdecl Sprintf(eastl::string8* out, const char* fmt, ...);       // 0x00840c20
+extern "C" void __cdecl SprintfAppend(eastl::string8* out, const char* fmt, ...) throw(...); // 0x00840c70
+extern "C" void __cdecl Sprintf(eastl::string8* out, const char* fmt, ...) throw(...);       // 0x00840c20
 void __cdecl AddDocString(eastl::string8* out, const char* prefix, LocalStr desc); // 0x008392b0
 void __cdecl AddEnumDocs(eastl::string8* out, const char* prefix, RetailEnumVec* enums, int mode); // 0x008393a0
 ArgStr __cdecl SplitFirstToken(ArgStr& line, const char* delims);    // 0x00839090
 float __cdecl ParseFloatStr(const char* s);                          // 0x00838740
-bool __cdecl ParseEnumToken(const char* s, cEnumParseInfo* info, int* out);  // 0x008407c0
+extern "C" bool __cdecl LookupName8(const char* s, cEnumParseInfo* info, int* out);  // 0x008407c0
 struct EnumValDesc;
 bool __cdecl ParseEnumToken2(const char* s, EnumValDesc* info, int* out); // 0x00840840
 
@@ -405,7 +405,7 @@ void __cdecl UninitCopyArgEH(cArgInfo** pp, cArgInfo* first, cArgInfo* last, cAr
 void __cdecl FreeArgInfoRange(cArgInfo* f, cArgInfo* l); // 0x0076e430
 
 RetailEnumSpec* __cdecl UninitCopyEnumSpecs(RetailEnumSpec* first, RetailEnumSpec* last, RetailEnumSpec* dest); // 0x00838cd0
-void __cdecl DestroyEnumSpecRange(RetailEnumSpec* first, RetailEnumSpec* last, RetailEnumSpec* dest); // 0x00838ed0
+extern "C" void __cdecl FUN_00838ed0(RetailEnumSpec* first, RetailEnumSpec* last, RetailEnumSpec* dest); // 0x00838ed0
 RetailEnumSpec* __cdecl CopyBackwardEnumSpecs(RetailEnumSpec* first, RetailEnumSpec* last, RetailEnumSpec* destEnd); // 0x00839040
 
 cOptionsSpec* __cdecl UninitCopyOptionsRange(cOptionsSpec* first, cOptionsSpec* last, cOptionsSpec* dest); // 0x00839ef0
@@ -414,8 +414,8 @@ cOptionsSpec* __cdecl CopyOptionsRange(cOptionsSpec* first, cOptionsSpec* last, 
 cOptionsSpec* __cdecl CopyBackwardOptionsRange(cOptionsSpec* first, cOptionsSpec* last, cOptionsSpec* destEnd); // 0x0083a970
 
 Vec2* __cdecl UninitCopyVec2(Vec2* first, Vec2* last, Vec2* dest) throw(); // 0x00838b90
-Vec4* __cdecl UninitCopyVec4(Vec4* first, Vec4* last, Vec4* dest) throw(); // 0x00b115c0
-Vec4* __cdecl CopyBackwardVec4(Vec4* first, Vec4* last, Vec4* destEnd) throw(); // 0x00edba80
+extern "C" Vec4* __cdecl FUN_00b115c0(Vec4* first, Vec4* last, Vec4* dest) throw(); // 0x00b115c0
+extern "C" Vec4* __cdecl do_copy_00edba80(Vec4* first, Vec4* last, Vec4* destEnd) throw(); // 0x00edba80
 
 void __cdecl PushByteVec(void* v, const char* p);           // 0x00421080
 void __cdecl PushUIntVec(void* v, const uint32_t* p);       // 0x00454860
@@ -529,7 +529,7 @@ static __forceinline void ArgInfoVectorClear(ArgInfoVec* vec)
 static __forceinline RetailEnumSpec* UninitMoveEnumSpecs(RetailEnumSpec* first, RetailEnumSpec* last, RetailEnumSpec* dst)
 {
     RetailEnumSpec* r = UninitCopyEnumSpecs(first, last, dst);
-    DestroyEnumSpecRange(first, last, dst);
+    FUN_00838ed0(first, last, dst);
     return r;
 }
 
@@ -1053,7 +1053,7 @@ void Vec4Array::DoInsertValue(Vec4* pos, const Vec4& v)
         const Vec4* pv = &v;
         if (pv >= pos && pv < mpEnd) ++pv;
         if (mpEnd) ::new((void*)mpEnd) Vec4(*(mpEnd - 1));
-        CopyBackwardVec4(pos, mpEnd - 1, mpEnd);
+        do_copy_00edba80(pos, mpEnd - 1, mpEnd);
         *pos = *pv;
         ++mpEnd;
     } else {
@@ -1061,11 +1061,11 @@ void Vec4Array::DoInsertValue(Vec4* pos, const Vec4& v)
         unsigned n = cnt > 0 ? 2 * cnt : 1;
         Vec4* nb = n ? (Vec4*)EASTL_allocator_allocate(n * 16, g_allocName, 0, 0, g_allocFile, 0xd1) : 0;
         Vec4* beg = mpBegin;
-        Vec4* np = UninitCopyVec4(beg, pos, nb);
+        Vec4* np = FUN_00b115c0(beg, pos, nb);
         if (np) ::new((void*)np) Vec4(v);
         Vec4* end = mpEnd;
         ++np;
-        np = UninitCopyVec4(pos, end, np);
+        np = FUN_00b115c0(pos, end, np);
         if (mpBegin && ((int*)mpBegin)[-1]) EASTL_allocator_deallocate(mpBegin);
         mpBegin = nb; mpEnd = np; mpCapacity = nb + n;
     }
@@ -1488,7 +1488,7 @@ tArgError cArgumentSpec::ParseArgument(const cArgInfo& ai, const char* str)
         if ((unsigned int)(type - EA::ArgScript::kTypeEnumBegin) < n) {
             RetailEnumSpec* es = &enums->mpBegin[type - EA::ArgScript::kTypeEnumBegin];
             int val;
-            if (ParseEnumToken(str, es->mEnumInfo, &val)) {
+            if (LookupName8(str, es->mEnumInfo, &val)) {
                 *static_cast<int*>(ai.mLocation) = val;
                 return EA::ArgScript::kArgNoError;
             }
@@ -1565,7 +1565,7 @@ tArgError cArgumentSpec::ParseArgument(const cArgInfo& ai, const char* str, cIPa
             }
             if (ev.mpBegin[idx].mEnumInfo) {
                 es = &ev.mpBegin[idx];
-                if (ParseEnumToken(str, es->mEnumInfo, &val)) {
+                if (LookupName8(str, es->mEnumInfo, &val)) {
                     *static_cast<int*>(ai.mLocation) = val;
                     return EA::ArgScript::kArgNoError;
                 }

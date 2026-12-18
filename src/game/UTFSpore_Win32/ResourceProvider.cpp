@@ -19,6 +19,7 @@ struct RefVec {  // defined in Swarm/_at_00a691c0.cpp
 void operator delete[](void*);  // 0x00f47380
 extern "C" void** CopyRefs_00d3b3c0(void**, void**, void**) throw(...);  // 0x00d3b3c0
 unsigned short const* FindFirstOf(unsigned short const*, unsigned short const*, unsigned short const*, unsigned short const*);  // 0x008fe3f0
+extern "C" EA::Allocator::ICoreAllocator* GetDefaultAllocatorX() throw(...);  // 0x00925cb0
 
 #pragma function(memcpy)
 #pragma intrinsic(strlen)
@@ -1383,12 +1384,12 @@ static __forceinline UPair* CopyPairs(UPair* first, UPair* last, UPair* result)
     return result;
 }
 
-extern "C" void* __cdecl FUN_00d01260(const void* first, const void* last, const unsigned* key, unsigned flag); // eastl::lower_bound
+extern "C" void* __cdecl LowerBoundId(const void* first, const void* last, const unsigned* key, unsigned flag); // eastl::lower_bound
 
 // @ 0x008ff610
 bool ResourceProvider::CancelRequest(unsigned id)
 {
-    UPair* it = (UPair*)FUN_00d01260(mRequests.begin(), mRequests.end(), &id, *(uint8_t*)&mRequests.mCompare);
+    UPair* it = (UPair*)LowerBoundId(mRequests.begin(), mRequests.end(), &id, *(uint8_t*)&mRequests.mCompare);
     if (it == mRequests.end() || id < it->first)
         it = mRequests.end();
     if (it != mRequests.end()) {
@@ -1607,9 +1608,9 @@ void ResourceProvider::SetFactory(RCObjN* f, bool add)
 
 // @ 0x008ffe80
 ResourceProvider::ResourceProvider(EA::Allocator::ICoreAllocator* a)
-    : mpAllocator(a ? a : EA::Allocator::ICoreAllocator::GetDefaultAllocator()),
+    : mpAllocator(a ? a : GetDefaultAllocatorX()),
       mFactories(mFactoriesBuffer),
-      mCache(a ? a : EA::Allocator::ICoreAllocator::GetDefaultAllocator(), 0x500000, 10),
+      mCache(a ? a : GetDefaultAllocatorX(), 0x500000, 10),
       mCurrentId(0)
 {
 }

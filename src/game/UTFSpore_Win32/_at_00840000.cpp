@@ -412,7 +412,7 @@ inline IMEServerWin32::IMEServerWin32() {
 // ---- items of slice s00849f70 end
 
 // ---- items of slice s0084cd70 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" int           __stdcall gread(void* f, void* buf, unsigned n);   // 0x0087d4e0
+int __stdcall gread(void* f, void* buf, int n);   // 0x0087d4e0 (C++ name, defined in EAGimexGlue.cpp)
 extern "C" void*         __cdecl   png_get_io_ptr(void* png);      // 0x0086aeb0
 extern "C" void          __cdecl   png_error(void* png, const char* msg); // 0x0086b250
 // ---- items of slice s0084cd70 end
@@ -432,7 +432,7 @@ extern "C" void __cdecl PNGREAD_write_data(png_structp, png_bytep, png_size_t); 
 // ---- items of slice s0084dcd0 end
 
 // ---- items of slice s0084ebe0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" unsigned char __stdcall gfree(void* p);                                 // 0x0087d4c0
+bool __stdcall gfree(void* p);                                 // 0x0087d4c0 (C++ name, defined in EAGimexGlue.cpp)
 #pragma pack(push, 1)
 #pragma pack(pop)
 typedef unsigned char  u8;
@@ -441,7 +441,7 @@ typedef unsigned int   u32;
 // ---- items of slice s0084ebe0 end
 
 // ---- items of slice s0084faf0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern int  FUN_0084fa60(int);             // 0x0084fa60
+int TGA_display_check(u8* arr, int count, int elemsize);  // 0x0084fa60 (defined below; real C++ name)
 extern int  gfree_s0084_faf0(void* p);                              // 0x0087d4c0 __stdcall
 // ---- items of slice s0084faf0 end
 
@@ -715,7 +715,7 @@ int __stdcall TGA_free(void* p)
 }
 
 // @ 0x0084fa60
-extern "C" int TGA_display_check(u8* arr, int count, int elemsize) throw(...)
+int TGA_display_check(u8* arr, int count, int elemsize) throw(...)
 {
     int i = 0;
     const u8* base = arr;
@@ -757,11 +757,11 @@ static int EmitSamples(void* out, int count, int fmt, const uint8_t* table, int 
 
     if (flag != 0) {
         while (count > 0) {
-            int n0 = FUN_0084fa60(count);
+            int n0 = TGA_display_check(src, count, fmt >> 3);
             if (n0 < 3) {
                 int ok = (n0 < 2);
                 if (!ok) {
-                    int n1 = FUN_0084fa60(count - n0);
+                    int n1 = TGA_display_check(src, count - n0, fmt >> 3);
                     ok = (n1 < 2 && fmt < 9);
                 }
                 if (ok) {
@@ -772,7 +772,7 @@ static int EmitSamples(void* out, int count, int fmt, const uint8_t* table, int 
                             --rem;
                             if (run > 0x7f)
                                 break;
-                            int n2 = FUN_0084fa60(rem);
+                            int n2 = TGA_display_check(src, rem, fmt >> 3);
                             if (n2 > 2)
                                 break;
                             if (n2 > 1 && fmt > 8)

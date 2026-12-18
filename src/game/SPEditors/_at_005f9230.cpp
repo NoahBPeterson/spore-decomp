@@ -1,6 +1,5 @@
 // Functions near 0x005f9230 whose own source file is not known yet.
-struct C_00423650 { int FUN_00423650(unsigned int, unsigned int); };
-struct C_0057cb60 { int FUN_0057cb60(unsigned int); };
+#include "eastl/string.h"
 
 // @ 0x005f9230
 extern "C" bool __fastcall FUN_005f9230(char* self, int edx_unused, int a4, int a8)
@@ -37,19 +36,19 @@ extern "C" bool __fastcall FUN_005f9230(char* self, int edx_unused, int a4, int 
                         }
                         t1002 = (int)((int)(self) + (int)292);
                         t1003 = (int)((int)(a8));
-                        ((C_0057cb60*)(t1003))->FUN_0057cb60((unsigned int)(t1002));
+                        ((eastl::basic_string<wchar_t, eastl::allocator>*)(t1003))->assign(*(eastl::basic_string<wchar_t, eastl::allocator>*)(t1002));
                         t1007 = true;
                         return (bool)(t1007);
                     }
                     t1008 = (int)((int)(self) + (int)356);
                     t1009 = (int)((int)(a8));
-                    ((C_0057cb60*)(t1009))->FUN_0057cb60((unsigned int)(t1008));
+                    ((eastl::basic_string<wchar_t, eastl::allocator>*)(t1009))->assign(*(eastl::basic_string<wchar_t, eastl::allocator>*)(t1008));
                     t1013 = true;
                     return (bool)(t1013);
                 }
                 t1014 = (int)((int)(self) + (int)324);
                 t1015 = (int)((int)(a8));
-                ((C_0057cb60*)(t1015))->FUN_0057cb60((unsigned int)(t1014));
+                ((eastl::basic_string<wchar_t, eastl::allocator>*)(t1015))->assign(*(eastl::basic_string<wchar_t, eastl::allocator>*)(t1014));
                 t1019 = true;
                 return (bool)(t1019);
             }
@@ -59,7 +58,7 @@ extern "C" bool __fastcall FUN_005f9230(char* self, int edx_unused, int a4, int 
             }
             t1020 = (int)((int)(self) + (int)276);
             t1021 = (int)((int)(a8));
-            ((C_0057cb60*)(t1021))->FUN_0057cb60((unsigned int)(t1020));
+            ((eastl::basic_string<wchar_t, eastl::allocator>*)(t1021))->assign(*(eastl::basic_string<wchar_t, eastl::allocator>*)(t1020));
             t1025 = true;
             return (bool)(t1025);
         }
@@ -72,7 +71,7 @@ extern "C" bool __fastcall FUN_005f9230(char* self, int edx_unused, int a4, int 
             }
             t1026 = (int)((int)(self) + (int)340);
             t1027 = (int)((int)(a8));
-            ((C_0057cb60*)(t1027))->FUN_0057cb60((unsigned int)(t1026));
+            ((eastl::basic_string<wchar_t, eastl::allocator>*)(t1027))->assign(*(eastl::basic_string<wchar_t, eastl::allocator>*)(t1026));
             t1031 = true;
             return (bool)(t1031);
         }
@@ -84,7 +83,7 @@ extern "C" bool __fastcall FUN_005f9230(char* self, int edx_unused, int a4, int 
     if (t1000 != t1032) {
         t1033 = (int)(*(int*)((char*)(t1000) + 4));
         t1034 = (int)(*(int*)((char*)(t1000)));
-        t1000 = (int)((C_00423650*)(t1032))->FUN_00423650((unsigned int)(t1034), (unsigned int)(t1033));
+        t1000 = (int)&((eastl::basic_string<wchar_t, eastl::allocator>*)(t1032))->assign((const wchar_t*)(t1034), (const wchar_t*)(t1033));
     }
     t1037 = true;
     return (bool)(t1037);

@@ -191,7 +191,7 @@ class FastFirEngine { public:
     int  FUN_0114e210(int, float);                   // 0x0114e210
     int  FUN_0114e230(int);                          // 0x0114e230
     int  FUN_0114e300();                             // 0x0114e300
-    int  FUN_0114e340();                             // 0x0114e340
+    ~FastFirEngine();                                // 0x0114e340
     int  FUN_0114e370(int, int);                     // 0x0114e370
 };
 }
@@ -642,7 +642,7 @@ namespace rw { namespace audio { namespace core {
 RevObj* RevObj::F_840(u8 flags)
 {
     void* p = this;
-    ((FastFirEngine*)((char*)p + 0x50))->FUN_0114e340();
+    ((FastFirEngine*)((char*)p + 0x50))->~FastFirEngine();
     *(void**)p = (void*)0x14bc0fc;
     if (flags & 1) operator delete[](p);
     return this;

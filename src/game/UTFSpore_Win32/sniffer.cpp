@@ -21,7 +21,7 @@ extern "C" int   PeekInt16(InputStream*, void*, int);                          /
 extern "C" tsiMemObject* FUN_008d11f0(void*) throw(...);                             // 0x008d11f0
 extern "C" void* tsi_AllocMem(tsiMemObject*, uint32);                          // 0x008d1260
 extern "C" void  tsi_DeAllocMem(tsiMemObject*, void*);                         // 0x008d1440
-extern "C" void  tsi_DeleteMemhandler(tsiMemObject*);                          // 0x008d1570
+void tsi_DeleteMemhandler(int);                                                // 0x008d1570  ?tsi_DeleteMemhandler@@YAXH@Z
 extern "C" void  tsi_EmergencyShutDown(tsiMemObject*);                         // 0x008d1210
 extern "C" void* New_sfnt_OffsetTable(tsiMemObject*, InputStream*);            // 0x008cd860
 extern "C" void  Delete_sfnt_OffsetTable(void*);                               // 0x008cd910
@@ -35,7 +35,7 @@ extern "C" int   PeekInt16(InputStream*, void*, int);                          /
 extern "C" tsiMemObject* FUN_008d11f0(void*) throw(...);                             // 0x008d11f0
 extern "C" void* tsi_AllocMem(tsiMemObject*, uint32);                          // 0x008d1260
 extern "C" void  tsi_DeAllocMem(tsiMemObject*, void*);                         // 0x008d1440
-extern "C" void  tsi_DeleteMemhandler(tsiMemObject*);                          // 0x008d1570
+void tsi_DeleteMemhandler(int);                                                // 0x008d1570  ?tsi_DeleteMemhandler@@YAXH@Z
 extern "C" void  tsi_EmergencyShutDown(tsiMemObject*);                         // 0x008d1210
 extern "C" void* New_sfnt_OffsetTable(tsiMemObject*, InputStream*);            // 0x008cd860
 extern "C" void* GetTableDirEntry_sfntClass(void*, uint32);                    // 0x008cebe0
@@ -77,7 +77,7 @@ static int IsOTF(InputStream* s)
             ok = GetTableDirEntry_sfntClass(table, 0x43464620) != 0; // ' CFF'
         Delete_sfnt_OffsetTable(*table);
         tsi_DeAllocMem(mem, table);
-        tsi_DeleteMemhandler(mem);
+        tsi_DeleteMemhandler((int)mem);
     } else {
         ok = 0;
     }
@@ -115,7 +115,7 @@ static int IsTT(InputStream* s)
             found = GetTableDirEntry_sfntClass(table, 0x626c6f63) != 0; // 'colb'
         Delete_sfnt_OffsetTable(*table);
         tsi_DeAllocMem(mem, table);
-        tsi_DeleteMemhandler(mem);
+        tsi_DeleteMemhandler((int)mem);
         if (found) {
             Seek_InputStream(s, 0);
             return found;

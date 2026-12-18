@@ -9,8 +9,8 @@
 ../src/game/UTFSpore_Win32/_at_008f0000.cpp  ?AppendNode@Stylesheet_s008f_9220@Style@XHTML@EA@@QAEXPAX@Z  008f9bf0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/_at_008f0000.cpp  ?SetFontSizeKeyword@StyleState@Style@@QAEXI@Z  008fb8a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/_at_008f0000.cpp  ?FUN_008fb9c0@StyleState@Style@@QAEXXZ  008fb9c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/UTFSpore_Win32/_at_008f0000.cpp  ?FUN_008fb9e0@StyleState@Style@@QAE_NXZ  008fb9e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/UTFSpore_Win32/_at_008f0000.cpp  ?FUN_008fba80@StyleState@Style@@QAE_NXZ  008fba80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/_at_008f0000.cpp  ?HasBoxEdges@StyleState@Style@XHTML@EA@@QBE_NXZ  008fb9e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/_at_008f0000.cpp  ?HasBorder@StyleState@Style@XHTML@EA@@QBE_NXZ  008fba80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/_at_008f0000.cpp  ?SetFlagBool@HTTPx@@QAEX_NM@Z  008fd050  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/_at_008f0000.cpp  ?GetOrInsert@UMap@@QAEPAPAUResourceRequest@@PAI@Z  008ffdf0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/_at_008f0000.cpp  ?Clear@Stylesheet_s008f_9220@Style@XHTML@EA@@QAEXXZ  008f9ed0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

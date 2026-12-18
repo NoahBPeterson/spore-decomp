@@ -44,6 +44,10 @@ struct Rec20;
 extern "C" Rec20* FUN_00c50ad0(Rec20*, Rec20*, Rec20*) throw(...);  // 0x00c50ad0
 void* operator new[](unsigned int, unsigned int, unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473d0
 
+// The text engine pointer used by the Draw2D text path is an EA::Text::Typesetter.
+// Declare its real methods here so calls use the definer's decorated names.
+#include "EA/Text/Typesetter.h"
+
 // ---- items of slice s00950bb0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void* FUN_009289f0(unsigned, int, int, int, int, int);   // cSPMemPool::LockedAlloc
 void* __fastcall LockedAllocCall(void* self, int reserved, unsigned size,
@@ -408,9 +412,9 @@ extern char g_defaultTextStyle[];          // 0x166ae78
 void* __cdecl operator new(unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);        // 0xf473a0 (EA allocator, name/flags form)
 void  __cdecl operator delete(void*) throw();                                      // 0xf47380
 void __cdecl InitFontSystem();                            // 0x951c60
-void __cdecl FUN_00956870(void*);
+namespace EA { namespace SP { struct CellData_s0095_59a0; } }
+void __cdecl FUN_00956870(EA::SP::CellData_s0095_59a0*);  // 0x00956870 (defined below)
 void __cdecl FUN_00952f30();
-void __cdecl FUN_009558c0();
 void __fastcall ObjectAddRef(void*);                       // 0x95f990
 void __fastcall FUN_00957530(int*);                        // 0x957530 (defined below)
 struct SysInfo { char pad0[0x34]; int f34; char pad38[0x10]; int f48; };
@@ -546,7 +550,20 @@ extern "C" void* FUN_00952790(const void* first, const void* last, void* dest) t
 extern "C" void* FUN_009527c0(void** out, const void* first, const void* last, void* dest, const void* p5) throw(...); // 0x009527c0
 void* fill_rec40(void* dst, uint32_t n, const void* value);              // 0x009529a0  (0x28)
 extern "C" void  FUN_00fb3210(void* dst, const void* src, uint32_t n) throw(...);           // 0x00fb3210
-extern "C" void* CopyTableColumns(void** out, const void* first, const void* last, void* dest, const void* p5) throw(...);   // 0x008f05f0
+// 0x008f05f0 is EA::XHTML::Layout::CopyTableColumns (a C++ function, not extern "C").
+// Declare its exact signature so this file references the definer's decorated name.
+namespace EA { namespace XHTML { namespace Layout {
+struct TableColumn { float mMinWidth, mMaxWidth, mPercentWidth, mXPos, mWidth; };
+struct FalseType {};
+template <typename T> struct GenericIterator {
+  T* mIterator;
+  explicit GenericIterator(T* p) : mIterator(p) {}
+};
+GenericIterator<TableColumn> CopyTableColumns(GenericIterator<const TableColumn> first,
+                                              GenericIterator<const TableColumn> last,
+                                              GenericIterator<TableColumn> dst,
+                                              FalseType);   // 0x008f05f0
+}}}
 struct BindElem;
 struct BindPool {
 };
@@ -873,16 +890,18 @@ struct TextLayoutObj {
   char pad2[4];
   uint32_t mFlag;  // +0x250
 };
-void* FUN_008976a0(void*);                              // 0x008976a0 (thiscall)
+// Declarations matching the definers' decorated names (0x00897640/70/f0 and the
+// three EA::Text::Typesetter getters are defined in other translation units).
+struct TripleFloat { void Set(float, float, float); };                       // 0x00897640
+struct cMissionManager_s0089_7670 { void* GetOtherVec(); };                 // 0x00897670
+struct TextStyle981f0 { unsigned char mBytes[0x278]; };                     // 0x008981f0
+struct Typesetter981f0 { void SetDefaultTextStyle(const TextStyle981f0*); }; // 0x008981f0
+// 0x00897680 (GetLineState) and 0x008976a0/0x0089d9a0 (GetLineLayout/FinalizeLine)
+// are EA::Text::Typesetter methods declared in EA/Text/Typesetter.h above.
 void  FUN_0089cdf0(void*, int);                         // 0x0089cdf0
-void  FUN_008981f0(void*, const void*);                 // 0x008981f0
-void* FUN_00897670(void*);                              // 0x00897670
 void  FUN_0089b1e0(void*, const void*, int);            // 0x0089b1e0
-void  FUN_00897640(void*, float, float, float);         // 0x00897640
-void* FUN_0089d9a0(void*);                              // 0x0089d9a0
 float FUN_008975c0(void*);                              // 0x008975c0
 void  FUN_00897b40(void*, float, float, int, int, int); // 0x00897b40
-int   FUN_00897680(void*);                              // 0x00897680
 void  FUN_0089c5d0(void*, int);                         // 0x0089c5d0
 void  FUN_008945a0(void*, const void*);                 // 0x008945a0
 struct Draw2DLike {
@@ -1524,19 +1543,20 @@ void FUN_00952390(Draw2DLike* self, const float* pRect, const uint16_t* pText, i
   Draw2DWindowMgr* pMgr = (Draw2DWindowMgr*)self->mpWindowMgr;
   void* pEngine = pMgr->GetTextEngine();
 
-  void* pLayout = FUN_008976a0(pEngine);
+  EA::Text::Typesetter* pTS = (EA::Text::Typesetter*)pEngine;
+  EA::Text::LineLayout* pLayout = &pTS->GetLineLayout();
   FUN_0089cdf0(pEngine, 1);
 
   if (halign != 5 || valign != 4) {
     FUN_008945a0(&pStyle, pStyle);
   }
-  FUN_008981f0(pEngine, &pStyle);
-  TextLayoutObj* pObj = (TextLayoutObj*)FUN_00897670(pEngine);
+  ((Typesetter981f0*)pEngine)->SetDefaultTextStyle((const TextStyle981f0*)&pStyle);
+  TextLayoutObj* pObj = (TextLayoutObj*)((cMissionManager_s0089_7670*)pEngine)->GetOtherVec();
   FUN_0089b1e0(pEngine, pText, count);
 
   if (pObj->mFlag == 0) {
-    FUN_00897640(pEngine, pRect[0], pRect[1], pRect[2] - pRect[0]);
-    FUN_0089d9a0(pEngine);
+    ((TripleFloat*)pEngine)->Set(pRect[0], pRect[1], pRect[2] - pRect[0]);
+    pTS->FinalizeLine();
     float fMetric = FUN_008975c0(pLayout);
     if (pObj->mKind == 2) {
       FUN_00897b40(pLayout, 0.0f, pRect[3] - pRect[1] - fMetric, (int)(pObj->mFlag), 0, 0);
@@ -1546,9 +1566,9 @@ void FUN_00952390(Draw2DLike* self, const float* pRect, const uint16_t* pText, i
     return;
   }
 
-  FUN_00897640(pEngine, pRect[0], pRect[1], pRect[2] - pRect[0]);
-  while (FUN_00897680(pEngine) != 2) {
-    FUN_0089d9a0(pEngine);
+  ((TripleFloat*)pEngine)->Set(pRect[0], pRect[1], pRect[2] - pRect[0]);
+  while (pTS->GetLineState() != EA::Text::Typesetter::kLineStateComplete) {
+    pTS->FinalizeLine();
     float fAdv = FUN_008975c0(pLayout);
     FUN_0089c5d0(pEngine, 0);
   }
@@ -1669,6 +1689,21 @@ void* FUN_00952a60()
 EA::UTFWin::Renderable2DBuilder_s0095_2390::Renderable2DBuilder_s0095_2390()
 {}
 
+namespace EA { namespace UTFWin {
+// 0x008f05f0 returns a GenericIterator (one pointer) in EAX; adapt the raw
+// pointer arguments of this slice to the definer's typed signature.
+static inline void* CopyTableColumnsCall(const void* first, const void* last, void* dst) {
+  return EA::XHTML::Layout::CopyTableColumns(
+      EA::XHTML::Layout::GenericIterator<const EA::XHTML::Layout::TableColumn>(
+          (const EA::XHTML::Layout::TableColumn*)first),
+      EA::XHTML::Layout::GenericIterator<const EA::XHTML::Layout::TableColumn>(
+          (const EA::XHTML::Layout::TableColumn*)last),
+      EA::XHTML::Layout::GenericIterator<EA::XHTML::Layout::TableColumn>(
+          (EA::XHTML::Layout::TableColumn*)dst),
+      EA::XHTML::Layout::FalseType()).mIterator;
+}
+}}  // namespace EA::UTFWin
+
 // @ 0x00952b30
 namespace EA { namespace UTFWin {
 void Vertex2DVector_s0095_2390::DoInsertFromIterator(Vertex2D* position, const Vertex2D* first, const Vertex2D* last, int /*tag*/)
@@ -1691,7 +1726,7 @@ void Vertex2DVector_s0095_2390::DoInsertFromIterator(Vertex2D* position, const V
                                0xd1)
                          : 0;
     Vertex2D* p1 = (Vertex2D*)uninitialized_copy_Rec20(mpBegin, position, pNew);
-    CopyTableColumns((void**)&p1, first, last, p1, position);
+    p1 = (Vertex2D*)CopyTableColumnsCall(first, last, p1);
     Vertex2D* p2 = (Vertex2D*)uninitialized_copy_Rec20(position, mpEnd, p1);
     if (mpBegin && mpBegin != mpPool) operator delete[](mpBegin);
     mpBegin = pNew;
@@ -1709,7 +1744,7 @@ void Vertex2DVector_s0095_2390::DoInsertFromIterator(Vertex2D* position, const V
     mpEnd += n;
     FUN_00fb3210(position, pShifted, (uint32_t)(pEnd - position) * 0x14);
     FUN_00c50ad0((Rec20*)pEnd, (Rec20*)pEnd, (Rec20*)pShifted);
-    CopyTableColumns((void**)&out, first, last, position, position);
+    out = CopyTableColumnsCall(first, last, position);
     return;
   }
 
@@ -1717,7 +1752,7 @@ void Vertex2DVector_s0095_2390::DoInsertFromIterator(Vertex2D* position, const V
   void* out = 0;
   FUN_009527c0(&out, pEnd, pEnd, pEnd, position);
   mpEnd += (uint32_t)(pEnd - position);
-  CopyTableColumns((void**)&out, first, last, pEnd, position);
+  out = CopyTableColumnsCall(first, last, pEnd);
   mpEnd += n;
   FUN_00c50ad0((Rec20*)first, (Rec20*)last, (Rec20*)position);
 }
@@ -2234,7 +2269,7 @@ void CellData_s0095_4a00::FUN_009558c0()
 void FUN_00956870(EA::SP::CellData_s0095_59a0* p)
 {
   EA::SP::SimpleVectorCell_s0095_59a0* pList = EA::SP::gCellList;
-  p->FUN_009558c0();
+  ((EA::SP::CellData_s0095_4a00*)p)->FUN_009558c0();
   pList->push_back(p);
   --pList->mCount;
 }
@@ -2277,7 +2312,8 @@ extern "C" bool __cdecl InternalInit2DSystem(I2DSystem* pSystem) throw(...)
 }
 
 // @ 0x00956a30
-void __cdecl FUN_00956a30()
+namespace EA { namespace UTFWin {
+void __cdecl InternalShutdown2DSystem()
 {
     if (_InterlockedDecrement(&g_refCount2D) == 0) {
         if (g_pFontMgr != 0) {
@@ -2304,6 +2340,7 @@ void __cdecl FUN_00956a30()
         }
     }
 }
+}}  // namespace EA::UTFWin
 
 // @ 0x00956af0
 int __fastcall FUN_00956af0(void* self)
@@ -2313,7 +2350,7 @@ int __fastcall FUN_00956af0(void* self)
         if (self != 0)
             ((VFn1i)Vt(self)[2])(self, 1);
     } else if (n == 1) {
-        FUN_00956870(self);
+        FUN_00956870((EA::SP::CellData_s0095_59a0*)self);
     }
     return n;
 }
@@ -2342,7 +2379,7 @@ void* UIRes::Dtor(unsigned char flags)
 {
     void* self = this;
     *(void**)self = (void*)g_14404ac;
-    FUN_009558c0();
+    ((EA::SP::CellData_s0095_4a00*)self)->FUN_009558c0();
     *(void**)self = (void*)g_13eb938;
     if (flags & 1)
         operator delete[](self);

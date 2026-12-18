@@ -29,6 +29,12 @@ bool __fastcall FUN_00678ed0(char* p) {
     return *(int*)(p + 0x18) == *(int*)(p + 0x28);
 }
 
+struct HudObj { char IsSet(); };
+
+char __thiscall HudObj::IsSet() {
+    return FUN_00678ed0((char*)this);
+}
+
 void __fastcall FUN_00678f70(char* p);
 
 void __fastcall FUN_00679120(char* p);

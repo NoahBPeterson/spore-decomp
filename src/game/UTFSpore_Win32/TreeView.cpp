@@ -49,7 +49,7 @@ struct AllocHeader {
 };
 
 extern DefaultMemPool* gDefaultMemPool;  // 0x016c8b44
-EA::Allocator::ICoreAllocator* __cdecl GetDefaultUTFWinAllocator();  // 0x009512c0
+extern "C" EA::Allocator::ICoreAllocator* GetDefaultAllocator_009512c0() throw(...);  // 0x009512c0
 void __cdecl FreeCaptionBuffer(void* p);  // 0x00f47380  operator delete[]
 void __cdecl ResetVisibleNodes(void* dst, void* src, unsigned int n);  // 0x011e0744
 void SetWindowCursor(int cursor);  // 0x00960020  EA::UTFWin::Window::SetCursor
@@ -736,7 +736,7 @@ void AnimatedIconWin::UpdateSpriteLayout()
     if (fill != 0)
         drawable = static_cast<AnimatedIconDrawable*>(fill->AsInterface(static_cast<EA::COM::InterfaceId>(0x26e0fbc)));
     if (drawable == 0) {
-        EA::Allocator::ICoreAllocator* alloc = GetDefaultUTFWinAllocator();
+        EA::Allocator::ICoreAllocator* alloc = GetDefaultAllocator_009512c0();
         drawable = static_cast<AnimatedIconDrawable*>(AllocAligned(0x14, 4, "UI/AnimatedIconDrawable", alloc));
         if (drawable) {
             drawable->mpSerVtbl = &kRefCountVtbl;
@@ -1668,7 +1668,7 @@ void EA::UTFWinControls::WinTreeView::CreateScrollbar(int which)
     }
     IWinScrollbar* sbPtr = sb->mScrollbar.mpObject;
     if (sbPtr == 0) {
-        void* mem = AllocAligned(0x2d0, 8, "UTFWin/WinTextEdit/Scrollbar", GetDefaultUTFWinAllocator());
+        void* mem = AllocAligned(0x2d0, 8, "UTFWin/WinTextEdit/Scrollbar", GetDefaultAllocator_009512c0());
         EA::UTFWinControls::RetailWinScrollbar* r = mem ? static_cast<EA::UTFWinControls::RetailWinScrollbar*>(mem)->Construct() : 0;
         sb->mScrollbar = static_cast<IWinScrollbar*>(r);
         EA::UTFWin::WindowOps* sbWin = static_cast<EA::UTFWin::WindowOps*>(static_cast<EA::COM::IUnknown32*>(sb->mScrollbar->AsIWindow()));
@@ -1687,7 +1687,7 @@ void EA::UTFWinControls::WinTreeView::CreateScrollbar(int which)
                 sb->mDrawable.mpObject ? sb->mDrawable.mpObject->AsInterface(static_cast<EA::COM::InterfaceId>(0x6ec581fd)) : 0);
             sbPtr->SetDrawable(d);
         } else {
-            void* mem = AllocAligned(0x2c, 4, "UTFWin/WinTextEdit/ScrollbarDrawable", GetDefaultUTFWinAllocator());
+            void* mem = AllocAligned(0x2c, 4, "UTFWin/WinTextEdit/ScrollbarDrawable", GetDefaultAllocator_009512c0());
             EA::UTFWin::IDrawable* d = mem ? static_cast<RetailScrollbarDrawable*>(mem)->Construct() : 0;
             sb->mScrollbar->SetDrawable(d);
         }
@@ -1783,7 +1783,7 @@ void* EA::UTFWinControls::BasicFactory_TreeExpanderDrawable::CreateInstance(void
 {
     (void)unused;
     if (!alloc)
-        alloc = GetDefaultUTFWinAllocator();
+        alloc = GetDefaultAllocator_009512c0();
     TreeExpanderDrawable* p = static_cast<TreeExpanderDrawable*>(AllocAligned(
         0xc, 4, "UTFWin/EA::UTFWinControls::TreeExpanderDrawable", alloc));
     if (p) {
@@ -2049,7 +2049,7 @@ void* EA::UTFWinControls::BasicFactory_TreeNode::CreateInstance(void* unused, EA
 {
     (void)unused;
     if (!alloc)
-        alloc = GetDefaultUTFWinAllocator();
+        alloc = GetDefaultAllocator_009512c0();
     TreeNodeRaw* p = static_cast<TreeNodeRaw*>(AllocAligned(
         sizeof(TreeNodeRaw), 4, "UTFWin/EA::UTFWinControls::TreeNode", alloc));
     if (p != 0)

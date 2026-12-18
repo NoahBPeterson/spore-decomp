@@ -294,7 +294,7 @@ virtual void m24();
 IPropertyManager* PropertyManager();                                       // 0x0067de30
 bool GetPropertyAsKeyInstance(cPropertyList* list, uint32_t id, uint32_t* value);  // 0x006a12a0
 bool GetPropertyArrayKey(cPropertyList* list, uint32_t id, int* count, void** keys);  // 0x006a0ae0
-bool GetPropertyAsText(cPropertyList* list, uint32_t id, cString& out);   // 0x006a1360
+extern "C" bool GetPropertyAsText(void* list, uint32_t id, void* out) throw(...);   // 0x006a1360
 class IEditorWidget {
  public:
     virtual int AddRef();                                  // +0x00
@@ -468,6 +468,7 @@ struct AbilityRecord {
 };
 void ApplyOwnerEntries(void** entries, void* owner);                               // 0x00433210
 void CollectAbilityRecords(void* list, eastl::vector_s005e_0930<void*>* out, void** entries);  // 0x004e7610
+extern "C" void BuildVerbIcons(void* entries, void* out, void* resource) throw(...);  // 0x004e7610
 class AbilityLayoutData {
  public:
     float LayoutLine(IEditorWidget* window, const ResourceKey* key, float startY,
@@ -740,7 +741,7 @@ namespace SP {
 cPropertyManager_s005e_16c0* PropertyManager_s005e_16c0();            // 0x0067de30
 }
 namespace SP {
-void GetPropertyAsKey(void* property, unsigned int id, EA::ResourceMan::Key_s005e_16c0* out);   // 0x006a1250
+extern "C" void GetPropertyAsKey_006a1250(void* property, unsigned int id, EA::ResourceMan::Key_s005e_16c0* out) throw(...);   // 0x006a1250
 }
 namespace SP {
 void* operator_new(unsigned int size, const char* name, int a, int b, int c, int d); // 0x00f473a0
@@ -966,9 +967,7 @@ class cPropertyList_s005e_5d40 {
   virtual bool HasProperty(uint32_t id);  // +0x1c 0x006a2470
 };
 }
-namespace SP {
-bool GetPropertyAsText(cPropertyList_s005e_5d40* list, uint32_t id, cString_s005e_5d40& out);
-}
+// GetPropertyAsText is declared globally with C linkage; namespace SP call sites use it directly.
 namespace SP {
 class cSPEditorVerbIconData_s005e_5d40 {
  public:
@@ -1135,7 +1134,7 @@ virtual void v06();
 virtual void v07();
     virtual bool FitArea(Math::Rectangle_s005e_d750* area, int a, int b);                // +0x20
 };
-ITextControl* CastToTextControl(IWindow_s005e_d750* window);   // 0x005994b0
+extern "C" ITextControl* FUN_005994b0(IWindow_s005e_d750* window) throw(...);   // 0x005994b0
 struct ResourceKey_s005e_d750 {
     uint32_t instance, type, group;
 };
@@ -1171,13 +1170,11 @@ class cString_s005e_d750 {   // retail size 0x14
     const wchar_t* GetText();   // 0x006b55c0
 };
 }
-namespace SP {
-bool GetPropertyAsText(PropertyList* list, uint32_t id, cString_s005e_d750* out);          // 0x006a1360
-}
+// GetPropertyAsText is declared globally with C linkage (0x006a1360).
 namespace SP {
 bool GetPropertyAsKeyInstance(PropertyList* list, uint32_t id, uint32_t* out);  // 0x006a12a0
 }
-bool TryGetUIntProperty(PropertyList* list, uint32_t id, int* out);   // 0x00410370
+extern "C" bool TryGetUIntProperty(void* list, uint32_t id, int* out) throw(...);   // 0x00410370
 struct ImageInfo {
     uint32_t pad[7];
     int mWidth;    // +0x1c
@@ -1191,20 +1188,20 @@ namespace SPUIHelpers {
 ImageInfo* GetImageFromId(uint32_t instanceId);                              // 0x00458de0
 }
 namespace SPUIHelpers {
-ImageInfo* GetImageFromLayout(cSPUILayout_s005e_d750* layout, uint32_t imageKey);       // 0x008061c0
+extern "C" ImageInfo* GetImageFromLayout_008061c0(cSPUILayout_s005e_d750* layout, uint32_t imageKey) throw(...);       // 0x008061c0
 }
 namespace SPUIHelpers {
 void SetDrawableImage(IWindow_s005e_d750* window, ImageInfo* image, int index);         // 0x008068d0
 }
 namespace SPUIHelpers {
-void AutoSizeWindowForText(IWindow_s005e_d750* window, bool width, bool height);        // 0x00806e40
+extern "C" void AutoSizeWindowForText_00806e40(IWindow_s005e_d750* window, bool width, bool height) throw(...);        // 0x00806e40
 }
 namespace SPUIHelpers {
 void AnchorWindowToWindow(IWindow_s005e_d750* w, IWindow_s005e_d750* anchor, uint32_t flags, IWindow_s005e_d750* ref);  // 0x00807340
 }
 namespace EA {
 namespace Locale {
-int SetMoneyString(double value, wchar_t* buf, int bufSize, const wchar_t* format, const wchar_t* symbol);  // 0x008822e0
+extern "C" void __cdecl SetMoneyString_008822e0(double value, int buf, int bufSize, int format, int symbol) throw(...);  // 0x008822e0
 }
 }
 struct ItemStatus {
@@ -1599,7 +1596,6 @@ SP::cSPRolloverModelData::~cSPRolloverModelData()
 void AbilityLayoutData::LayoutAbilities(IEditorWidget* window, bool alt)
 {
     void __cdecl ApplyOwnerEntries_00433210(void* owner, void* entries);
-    void __cdecl BuildVerbIcons_004e7610(void* entries, void* out, void* resource);
     struct LayoutSelf {
         char pad00[0x0c];
         ResourceKey mVehicleKey;            // +0x0c
@@ -1635,7 +1631,7 @@ void AbilityLayoutData::LayoutAbilities(IEditorWidget* window, bool alt)
                 if (abilityList->HasProperty(0x626efe0))
                     GetPropertyAsKeyInstance(abilityList, 0x626efe0, &subKey);
                 cString text;
-                GetPropertyAsText(abilityList, 0x1b7c544, text);
+                GetPropertyAsText(abilityList, 0x1b7c544, &text);
                 ResourceKey nullKey = { 0, 0, 0 };
                 total += LayoutLine(window, &self->mLineKey, total, subKey, &nullKey, &text, -1.0f);
             }
@@ -1663,7 +1659,7 @@ void AbilityLayoutData::LayoutAbilities(IEditorWidget* window, bool alt)
         records[0] = 0;
         records[1] = 0;
         records[2] = 0;
-        BuildVerbIcons_004e7610(entries, records, *(void**)((char*)owner + 0x18));
+        BuildVerbIcons(entries, records, *(void**)((char*)owner + 0x18));
         unsigned int n = (unsigned int)(records[1] - records[0]);
         for (unsigned int i = 0; i < n; i++) {
             AbilityRecord* record = (AbilityRecord*)records[0][i];
@@ -1859,7 +1855,7 @@ void SP::cSPVerbTrayCollection_s005e_16c0::InitTrays(EA::ResourceMan::Key_s005e_
     pm->GetProperty(key.mType, key.mInstance, &temp);
 
     EA::ResourceMan::Key_s005e_16c0 layoutKey;
-    GetPropertyAsKey(temp, 0x6309cac, &layoutKey);
+    GetPropertyAsKey_006a1250(temp, 0x6309cac, &layoutKey);
     layoutKey.mGroup = 0x510a95b;
     layoutKey.mInstance = 0x40464100;
 
@@ -1979,7 +1975,7 @@ eastl::wstring_s005e_5d40 cSPEditorVerbIconData_s005e_5d40::GetIconDescription()
 {
   if (mpPropList->HasProperty(0x3249a320)) {
     cString_s005e_5d40 text;
-    GetPropertyAsText(mpPropList, 0x3249a320, text);
+    GetPropertyAsText(mpPropList, 0x3249a320, &text);
     eastl::wstring_s005e_5d40 result(text.c_str());
     return result;
   }
@@ -2065,7 +2061,7 @@ void cSPPaletteItemRollover_s005e_d750::Show(const ResourceKey_s005e_d750& key, 
         wchar_t symbol[2];
         symbol[0] = currencySymbol;
         symbol[1] = 0;
-        EA::Locale::SetMoneyString((double)price, priceText, 0x28, L"%-F%-p", symbol);
+        EA::Locale::SetMoneyString_008822e0((double)price, (int)priceText, 0x28, (int)L"%-F%-p", (int)symbol);
     }
     bool bShowPrice = !bLocked && state != 6 && price > 0;
     mWinPrice->SetCaption(priceText);
@@ -2093,13 +2089,13 @@ void cSPPaletteItemRollover_s005e_d750::Show(const ResourceKey_s005e_d750& key, 
             symbol[0] = currencySymbol;
             symbol[1] = 0;
             mWinErrorSymbol->SetCaption(symbol);
-            CastToTextControl(mWinErrorSymbol)->SetAutoSize(0);
+            FUN_005994b0(mWinErrorSymbol)->SetAutoSize(0);
             left = mWinErrorSymbol->GetRealArea().x1;
             right = mWinErrorSymbol->GetRealArea().x2 + 5.0f;
             mWinErrorIcon->SetFlag(kWinFlagVisible, false);
             showSymbol = true;
         } else {
-            ImageInfo* image = SPUIHelpers::GetImageFromLayout(&mLayout, status.mImageKey);
+            ImageInfo* image = SPUIHelpers::GetImageFromLayout_008061c0(&mLayout, status.mImageKey);
             if (image) {
                 mWinErrorIcon->SetLayoutSize((float)image->mWidth, (float)image->mHeight);
                 SPUIHelpers::SetDrawableImage(mWinErrorIcon, image, -1);
@@ -2117,17 +2113,17 @@ void cSPPaletteItemRollover_s005e_d750::Show(const ResourceKey_s005e_d750& key, 
         Math::Rectangle_s005e_d750 area = mWinErrorReason->GetRealArea();
         area.x1 = right;
         mWinErrorReason->SetLayoutArea(area);
-        if (CastToTextControl(mWinErrorReason)->FitArea(&area, 0, 1))
+        if (FUN_005994b0(mWinErrorReason)->FitArea(&area, 0, 1))
             errorWidth = area.x2 - left;
     }
 
     float headerTop = mWinHeader->GetRealArea().y1;
-    CastToTextControl(mWinName)->SetAutoSize(0);
+    FUN_005994b0(mWinName)->SetAutoSize(0);
     Math::Rectangle_s005e_d750 nameArea = mWinName->GetRealArea();
     float nameWidth = nameArea.x2 - nameArea.x1;
     float nameHeight = nameArea.y2 - nameArea.y1;
     if (bShowPrice)
-        SPUIHelpers::AutoSizeWindowForText(mWinPrice, true, false);
+        SPUIHelpers::AutoSizeWindowForText_00806e40(mWinPrice, true, false);
     Math::Rectangle_s005e_d750 priceArea = mWinPrice->GetRealArea();
     float priceHeight = priceArea.y2 - priceArea.y1;
     float rowHeight = eastl::max(eastl::max(priceHeight, nameHeight), 24.0f) + 4.0f;

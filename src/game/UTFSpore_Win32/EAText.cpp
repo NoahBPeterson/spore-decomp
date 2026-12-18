@@ -3,6 +3,12 @@
 #include "EA/Text/FontServer.h"
 #include "EA/Allocator/ICoreAllocator.h"
 #include <new>
+// 0x00925cb0 is defined in CoreAllocatorGeneral.cpp with C linkage as
+// EA::Trace::GetDefaultAllocatorX.  Declare it here exactly as it is spelled
+// there so the call resolves to the same symbol.
+namespace EA { namespace Trace {
+extern "C" void* GetDefaultAllocatorX() throw(...);
+}}
 static const char g_str_fontserver_name[] = "EAText/FontServer";
 namespace EA { namespace Text {
 static FontServer* gpFontServer = 0;
@@ -41,7 +47,7 @@ FontServer* GetFontServer(bool bCreateIfNotFound)
     if (gpFontServer == 0 && bCreateIfNotFound) {
         if (gpFontServerAllocated == 0) {
             if (gpCoreAllocator == 0)
-                gpCoreAllocator = EA::Allocator::ICoreAllocator::GetDefaultAllocator();
+                gpCoreAllocator = (EA::Allocator::ICoreAllocator*)EA::Trace::GetDefaultAllocatorX();
             gpFontServerAllocated = new(FontServerAllocation(), gpCoreAllocator,
                                         g_str_fontserver_name, 0, 8, 0) FontServer(0);
         }

@@ -59,7 +59,7 @@ struct FrameSet {
 struct WinXHTML {
   void SetScrollbarDrawable(int which, void* drawable);  // 0x009941e0
 };
-extern "C" void* FUN_006723e0(void* pObject);  // 0x006723e0, cdecl: interface_cast<IScrollbarDrawable>(pObject)
+void* FUN_006723e0(VObj* pObject);  // 0x006723e0, defined in SPEditors/SmallFunctions.cpp
 void operator_delete_(void* p);
 void CStringDetokenizer_ProcessString(void* self, unsigned short* a, unsigned short* b);
 extern "C" void* g_1528cfc;  // 0x01528cfc (pointer to the frame name)
@@ -391,7 +391,7 @@ bool GuidePage::Init(void* a)
     void* p2 = (void*)((FnV0i)((VObj*)w)->vt[3])(w, 0x2ef0c885);
     if (p2) {
       void* d = (void*)((FnV0)((VObj*)p2)->vt[0x60 / 4])(p2);
-      void* dr = FUN_006723e0(d);
+      void* dr = FUN_006723e0((VObj*)d);
       if (dr) {
         ((WinXHTML*)mFrame)->SetScrollbarDrawable(1, dr);
         ((EA::UTFWinExtras::WinXHTML*)mFrame)->SetXHTMLFlag(1, false);

@@ -11,6 +11,7 @@ extern "C" char g_143cf5c[];
 #include <stddef.h>
 #include <string.h>
 #include "EA/IO/FileStream.h"
+#include "EA/IO/FileUtil.h"
 #include <intrin.h>
 #include "EA/Dasm/DisassemblerX86.h"
 #include "EA/Debug/ReportWriter.h"
@@ -189,7 +190,6 @@ extern "C" __declspec(dllimport) BOOL  __stdcall SymGetSymFromAddr64(HANDLE, DWO
 extern "C" __declspec(dllimport) BOOL  __stdcall CloseHandle(HANDLE);
 extern "C" __declspec(dllimport) HANDLE __stdcall CreateEventA(void*, BOOL, BOOL, LPCSTR);
 unsigned __int64 GetModuleBase(int);                 // 0x91a1d0
-void* FUN_00932060(const void* name);                // 0x932060
 struct HandlerNode { HandlerNode* mpNext; HandlerNode* mpPrev; void* mClient; };
 struct FixedVectorPtr {
     ReportWriter** mpBegin;      // +0
@@ -512,7 +512,7 @@ int SymbolEngine::Load(const char* path, unsigned)
     if (*(unsigned __int64*)&mLo == 0) {
         *(unsigned __int64*)&mLo = GetModuleBase(0);
     }
-    void* mod = FUN_00932060(path);
+    unsigned int mod = EA::IO::File::GetSize((const wchar_t*)path);
     SymSetOptions(0x52);
     SymInitialize(mHandle, 0, 0);
     *(unsigned __int64*)&mLo = SymLoadModule64(mHandle, 0, buf, 0, *(unsigned __int64*)&mLo, (DWORD)mod);

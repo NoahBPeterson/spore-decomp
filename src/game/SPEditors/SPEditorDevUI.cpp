@@ -138,9 +138,6 @@ struct cImportInfo {
   void Ctor();                                            // 0x005f8e00
   void Dtor();                                            // 0x005f8e40
 };
-struct cImportReader {
-};
-cImportReader* GetImportReader();                                          // 0x005f7930
 struct V3Vector {                                          // eastl::sp_vector<V3>
   V3* mpBegin;                                             // +0x00
   V3* mpEnd;                                               // +0x04
@@ -202,7 +199,7 @@ bool cSPEditorDevUI::RefreshGrids(int32_t argUnused, void* pObj)
     struct BigInfo : cImportInfo { char extra[0x7c]; };
     BigInfo info;
     info.Ctor();
-    bool bRead = ((cImportExportEmbedded*)GetImportReader())->ReadImportInfo((void const*)&stream, (ImportRead::ImportInfoData*)&info, 0);
+    bool bRead = ((cImportExportEmbedded*)GetImportExport())->ReadImportInfo((void const*)&stream, (ImportRead::ImportInfoData*)&info, 0);
     if (bRead) asset = info.mAsset;
     stream.Close();
     info.Dtor();

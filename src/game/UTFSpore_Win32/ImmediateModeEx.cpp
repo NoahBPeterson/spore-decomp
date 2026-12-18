@@ -86,6 +86,11 @@ extern "C" void  __cdecl D3D9GetResourceDescriptor(void*, BuildState*, BuildStat
 extern "C" void __cdecl  FUN_011f51d0(int*, int, int, int, int, int);  // GetResourceDescriptor 0x11f51d0
 // ---- items of slice s00962ff0 end
 
+// The batch-state object that the SPUIShader caller spells as BlobObj::InitWithTag.
+struct BlobObj {
+    bool InitWithTag(void*, int);               // 0x9630e0
+};
+
 // @ 0x00962ff0
 int __cdecl FUN_00962ff0(int allocator, int vertexDescription, int vertexCount, int flags)
 {
@@ -125,9 +130,9 @@ int __cdecl FUN_00963060(int p1, int p2, int p3, int p4, int p5, int p6)
 }
 
 // @ 0x009630e0
-int __fastcall FUN_009630e0(void* selfPtr, int, unsigned p2, int p3)
+bool BlobObj::InitWithTag(void* p2, int p3)
 {
-    char* self = (char*)selfPtr;
+    char* self = (char*)this;
     int localIb[3];
     int localDesc[8];
     int stateAlloc[4];
@@ -194,7 +199,7 @@ int __fastcall FUN_009630e0(void* selfPtr, int, unsigned p2, int p3)
     }
     *(void**)(self + 0x20) = sampler;
 
-    FUN_011f9e50(localDesc, p2, 1);
+    FUN_011f9e50(localDesc, (unsigned)p2, 1);
     void* bsMem = ((void* (__cdecl*)(int, int))g_pfnIndexBuffer)(localDesc[0], localDesc[1]);
     BuildState* bs;
     if (bsMem == 0) {
@@ -204,7 +209,7 @@ int __fastcall FUN_009630e0(void* selfPtr, int, unsigned p2, int p3)
         stateAlloc[1] = 0;
         stateAlloc[2] = 0;
         stateAlloc[3] = 0;
-        bs = FUN_011f9eb0(stateAlloc, p2, 1);
+        bs = FUN_011f9eb0(stateAlloc, (unsigned)p2, 1);
     }
 
     for (int i = 0; i < 2; ++i) {
@@ -244,7 +249,7 @@ int __fastcall FUN_009630e0(void* selfPtr, int, unsigned p2, int p3)
 
     bs->D3D9SetVertexDescriptor(*(void**)(self + 8), 0);
     if (p3 != 0) {
-        p2 &= 0xffffff00u;
+        p2 = (void*)((unsigned)p2 & 0xffffff00u);
         bs->D3D9SetShaderData(p3, &p2, 1, 1, 4, 3);
     }
     bs->FUN_011f9c10(4, 1);

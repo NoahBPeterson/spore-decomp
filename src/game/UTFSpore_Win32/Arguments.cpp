@@ -5,11 +5,9 @@
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "EA/ArgScript/cArguments.h"
-#include "EA/ArgScript/cError.h"
 void operator delete[](void*);  // 0x00f47380
 struct Quad16;
 extern "C" Quad16* copy_705250(Quad16 const*, Quad16 const*, Quad16*) throw(...);  // 0x00705250
-using EA::ArgScript::cError;
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" char g_TI_cError[];  // 0x014f9174
@@ -17,6 +15,7 @@ extern "C" __declspec(dllimport) int __cdecl isspace(int);
 extern "C" __declspec(dllimport) int __cdecl isalpha(int);
 extern "C" unsigned int __cdecl strlen(const char*);
 #pragma intrinsic(strlen)
+extern "C" int* ErrorStringCtor(int* out, const char* fmt, ...) throw(...);     // 0x0052df30 (SP::cError ctor)
 
 // ---- items of slice s00837820 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" char g_TI_cError[];  // 0x014f9174
@@ -25,6 +24,7 @@ extern "C" __declspec(dllimport) int __cdecl isspace(int);
 extern "C" __declspec(dllimport) int __cdecl isalpha(int);
 extern "C" unsigned int __cdecl strlen(const char*);
 void* __cdecl EASTL_memmove(void* dst, const void* src, unsigned int n);   // 0x011e0744
+extern "C" void WaitingList1_Insert(void* vec, void* pos, void* value) throw(...);   // 0x00690b80
 struct cOptionArgInfo;
 inline void CopyElems(const char** first, const char** last, const char** dest) {
     EASTL_memmove(dest, first, (unsigned)((char*)last - (char*)first));
@@ -66,6 +66,10 @@ struct sp_vector {
     }
 };
 inline void DoInsertValue(sp_vector<const char*>* vec, const char** pos, const char* const& v) { vec->DoInsertValueP(pos, v); }
+template<> __declspec(noinline) void sp_vector<const char*>::DoInsertValueP(const char** pos, const char* const& v)
+{
+    WaitingList1_Insert(this, pos, (void*)&v);
+}
 inline void DoInsertValue(sp_vector<cOptionArgInfo>* vec, cOptionArgInfo* pos, const cOptionArgInfo& v) { vec->DoInsertValueO(pos, v); }
 struct cArguments {
     sp_vector<char>            mArgStorage;      // +0
@@ -162,12 +166,14 @@ char const* const* EA::ArgScript::cArguments::MainArguments(int* count, int min,
 {
     int n = mNumMainArguments;
     if (n < min) {
-        cError err("Expecting at least %d arguments", min);
-        CxxThrow(&err, (void*)g_TI_cError);
+        int err[4];
+        ErrorStringCtor(err, "Expecting at least %d arguments", min);
+        CxxThrow(err, (void*)g_TI_cError);
     }
     if (n > max) {
-        cError err("Expecting at most %d arguments", max);
-        CxxThrow(&err, (void*)g_TI_cError);
+        int err[4];
+        ErrorStringCtor(err, "Expecting at most %d arguments", max);
+        CxxThrow(err, (void*)g_TI_cError);
     }
     if (count) *count = n;
     if (mNumMainArguments > 0) {
@@ -184,8 +190,9 @@ bool EA::ArgScript::cArguments::HasFlag(char const * label)
         do {
             if (!it->mProcessed && _stricmp(it->mName, label) == 0) {
                 if (it->mNumArguments != 0) {
-                    EA::ArgScript::cError err("Not expecting any arguments for option '%s'", label);
-                    CxxThrow(&err, (void*)g_TI_cError);
+                    int err[4];
+                    ErrorStringCtor(err, "Not expecting any arguments for option '%s'", label);
+                    CxxThrow(err, (void*)g_TI_cError);
                 }
                 it->mProcessed = true;
                 return true;
@@ -205,12 +212,14 @@ char const* const* EA::ArgScript::cArguments::OptionArguments(const char* label,
             if (!it->mProcessed && _stricmp(it->mName, label) == 0) {
                 int n = it->mNumArguments;
                 if (n < min) {
-                    cError err("Expecting at least %d arguments for option '%s'", min, label);
-                    CxxThrow(&err, (void*)g_TI_cError);
+                    int err[4];
+                    ErrorStringCtor(err, "Expecting at least %d arguments for option '%s'", min, label);
+                    CxxThrow(err, (void*)g_TI_cError);
                 }
                 if (n > max) {
-                    cError err("Expecting at most %d arguments for option '%s'", max, label);
-                    CxxThrow(&err, (void*)g_TI_cError);
+                    int err[4];
+                    ErrorStringCtor(err, "Expecting at most %d arguments for option '%s'", max, label);
+                    CxxThrow(err, (void*)g_TI_cError);
                 }
                 if (count) *count = n;
                 it->mProcessed = true;
@@ -244,10 +253,9 @@ void cArguments::GatherUnprocessed(void* outList)
     }
 }
 
-extern "C" void __cdecl ErrorStringCtor(void* pOut, const char* pFormat, ...) throw(...);     // 0x0052df30 (SP::cError ctor)
 static __forceinline void ThrowArgError(const char* pMessage)
 {
-    char err[0x10];
+    int err[4];
     ErrorStringCtor(err, pMessage);
     CxxThrow(err, (void*)g_TI_cError);
 }

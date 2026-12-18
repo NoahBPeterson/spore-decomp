@@ -15,12 +15,10 @@ extern float   g_015ad360;        // 0x015ad360  approach-rate constant
 extern float   g_16c7d74;         // 0x016c7d74  audio cue toggle float
 extern float   g_0148cfe8;        // 0x0148cfe8  +3.0f constant
 extern uint8_t g_016c7b98[];      // 0x016c7b98  sphere description for ray_sphere
-extern "C" void* __cdecl FUN_00eebf80(void*);          // 0x00eebf80 GetRefCounted18
 extern "C" void  __cdecl f_eff4c0_impl(void*, float);  // 0x00eff4c0 (thiscall in real code)
-extern "C" void  __cdecl FUN_00eec3d0(void*, void*);   // 0x00eec3d0
 extern "C" float __cdecl FUN_00f409a0(void*, void*, float, int, void*); // 0x00f409a0 ScenarioNode_ClampValue
 extern "C" int   __cdecl FUN_00eece20(void*);          // 0x00eece20 ResourceKeyToIcon
-extern "C" void  __cdecl FUN_00efd970(void*) throw(...);          // 0x00efd970
+extern "C" char __cdecl PickUpdate(void*) throw(...);            // 0x00efd970
 extern "C" void  __cdecl FUN_00eef7d0(void*);          // 0x00eef7d0
 extern "C" void* __cdecl FUN_00ae66d0(void*);          // 0x00ae66d0
 extern "C" void  __cdecl FUN_00eef4b0(void*);          // 0x00eef4b0
@@ -28,19 +26,23 @@ extern "C" void* __cdecl GetSystemAT() throw(...);              // 0x00a206f0 EA
 struct cViewer { };   // 0x007c4900 (this = the viewer in ecx)
 extern "C" void  __cdecl FUN_00efd8e0();               // 0x00efd8e0 ObjPlaneVec (pointer arrives in esi)
 extern "C" char  __cdecl FUN_00ebaa20(void*, void*, void*, float, void*); // 0x00ebaa20 ray_sphere
-extern "C" void  __cdecl FUN_00698180(void*, void*, void*); // 0x00698180 QuaternionFromDirections
-extern "C" float __cdecl FUN_00eec370(void*, bool, void*); // 0x00eec370
 extern "C" void  __cdecl FUN_00eec8e0(void*, void*, void*); // 0x00eec8e0 ResourceFlagPair
 void __fastcall FUN_00efce30(void* p, void* a, void* b, float c);   // 0x00efce30, defined in _at_00ef0000.cpp
 struct Vec3;
+struct ListRange;
 Vec3* __fastcall FUN_00b82df0(void* planet, void* edx, Vec3* out, const Vec3* in, uint32_t a, int b, int c, int d);   // 0x00b82df0 SP::cPlanetModel::ProjectToSurface (thiscall)
-extern "C" void  __cdecl FUN_00eee760(void*, void*);   // 0x00eee760
+void __cdecl FUN_00eee760(void*, ListRange*);  // 0x00eee760 (defined in _at_00ee0000.cpp)
 #include <math.h>
 #include "EA/IO/FileStream.h"
 #include "EA/LimitStopwatch.h"
+#include "EA/Messaging/HandlerHelpers.h"
+#include "EA/EAString.h"
+#include "SPEditors/EditorHelpers.h"
+#include "SP/cSPPlayModeSubModeMovie.h"
 #include "SP/cGameNounManager.h"
 #include "SP/Accessor.h"
 #include "SP/GonzagoSystems.h"
+#include "SP/MathUtilities.h"
 #include "cSPUILayout.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "EA/AutoRefCount.h"
@@ -144,12 +146,10 @@ extern float   g_015ad360;        // 0x015ad360  approach-rate constant
 extern float   g_16c7d74;         // 0x016c7d74  audio cue toggle float
 extern float   g_0148cfe8;        // 0x0148cfe8  +3.0f constant
 extern uint8_t g_016c7b98[];      // 0x016c7b98  sphere description for ray_sphere
-extern "C" void* __cdecl FUN_00eebf80(void*);          // 0x00eebf80 GetRefCounted18
 extern "C" void  __cdecl f_eff4c0_impl(void*, float);  // 0x00eff4c0 (thiscall in real code)
-extern "C" void  __cdecl FUN_00eec3d0(void*, void*);   // 0x00eec3d0
 extern "C" float __cdecl FUN_00f409a0(void*, void*, float, int, void*); // 0x00f409a0 ScenarioNode_ClampValue
 extern "C" int   __cdecl FUN_00eece20(void*);          // 0x00eece20 ResourceKeyToIcon
-extern "C" void  __cdecl FUN_00efd970(void*) throw(...);          // 0x00efd970
+extern "C" char __cdecl PickUpdate(void*) throw(...);            // 0x00efd970
 extern "C" void  __cdecl FUN_00eef7d0(void*);          // 0x00eef7d0
 extern "C" void* __cdecl FUN_00ae66d0(void*);          // 0x00ae66d0
 extern "C" void  __cdecl FUN_00eef4b0(void*);          // 0x00eef4b0
@@ -344,15 +344,13 @@ static __forceinline float s_exp(float x)
 extern "C" void* __cdecl GetSystemAT() throw(...);              // 0x00a206f0 EA::Audio::GetSystemAT
 extern "C" void  __cdecl FUN_00efd8e0();               // 0x00efd8e0 ObjPlaneVec (pointer arrives in esi)
 extern "C" char  __cdecl FUN_00ebaa20(void*, void*, void*, float, void*); // 0x00ebaa20 ray_sphere
-extern "C" void  __cdecl FUN_00698180(void*, void*, void*); // 0x00698180 QuaternionFromDirections
-extern "C" float __cdecl FUN_00eec370(void*, bool, void*); // 0x00eec370
 extern "C" void  __cdecl FUN_00eec8e0(void*, void*, void*); // 0x00eec8e0 ResourceFlagPair
-extern "C" void  __cdecl FUN_00eee760(void*, void*);   // 0x00eee760
+void __cdecl FUN_00eee760(void*, ListRange*);  // 0x00eee760 (defined in _at_00ee0000.cpp)
 extern "C" void* __cdecl FUN_0059aed0(void*, void*, void*); // 0x0059aed0
 static __declspec(noinline) Vec3* ObjPlaneVec_00efd8e0(void* obj, Vec3* result) // 0x00efd8e0 (TU-local static edi/esi stand-in)
 {
     void* t = FUN_00b18e00((VObj*)obj);
-    float* rc = (float*)FUN_00eebf80(obj);
+    float* rc = (float*)f_00eebf80((XGet*)obj);
     float* src = rc ? (rc + 4) : ((float*(__thiscall*)(void*))(*(void***)t)[0x30 / 4])(t);
     float q[4] = { src[0], src[1], src[2], src[3] };
     Vec3 tmp;
@@ -419,7 +417,7 @@ struct Planet {
 };
 bool __cdecl RayPlanet(Vector3* from, Vector3* dir, Vector3* zero, float maxT, float* t);  // 0x00ebaa20
 void __cdecl QuaternionFromDirections(Quaternion* out, const Vector3* a, const Vector3* b); // 0x00698180
-Quaternion* __cdecl QuatMul(Quaternion* out, const Quaternion* a, const Quaternion* b);             // 0x007dcb00
+extern "C" void __cdecl FUN_007dcb00(void* out, const void* a, const void* b) throw(...);          // 0x007dcb00 (QuatMul)
 float* __cdecl SurfaceDir(float* out, float* dir, int lead, int* flag, int a5);  // 0x00eec2b0
 struct EntMgr {
   void Commit(Ent* e, int arg);                         // 0x00f3da90 (ret 8)
@@ -452,7 +450,8 @@ static __forceinline void Reorient(Ent* e, const Vector3* oldPos, const Vector3*
   q1.x = e->qx; q1.y = e->qy; q1.z = e->qz; q1.w = e->qw;
   Quaternion dq, prod;
   QuaternionFromDirections(&dq, oldPos, newPos);
-  Quaternion r = *QuatMul(&prod, &dq, &q1);
+  FUN_007dcb00(&prod, &dq, &q1);
+  Quaternion r = prod;
   float inv = 1.0f / (float)sqrt((double)(r.w * r.w + r.z * r.z + r.y * r.y + r.x * r.x));
   e->qx = r.x * inv;
   e->qy = r.y * inv;
@@ -571,11 +570,10 @@ extern float   g_f16c7b98;        // 0x016c7b98
 extern float   g_f16c7b9c;        // 0x016c7b9c
 extern float   g_f16c7ba0;        // 0x016c7ba0
 extern "C" void* __fastcall FUN_00f31fd0(void* self); // 0x00f31fd0
-extern "C" void* __cdecl FUN_00efc830(void*);               // 0x00efc830
-extern "C" void* __cdecl FUN_007dcb00(void*, const void*, const void*); // 0x007dcb00
+void* __cdecl FUN_00efc830(VObj*);               // 0x00efc830 (defined in SmallFunctions.cpp)
 extern "C" void  __cdecl FUN_00f01140(void*, void*, void*, int, int);   // 0x00f01140
+extern "C" bool __fastcall FUN_00f401a0(char* self, int edx);            // 0x00f401a0 (defined in _at_00f401a0_b.cpp)
 extern "C" void  __cdecl FUN_00eec940(void*, int);          // 0x00eec940
-extern "C" void  __cdecl SP_QuaternionFromDirections(void*, const void*, const void*); // 0x698180
 extern "C" char g_148b708[];   // 0x0148b708  (the PL vtable itself)
 extern "C" char g_148b76c[] = "Simulator/ScearioMode/UI";   // 0x0148b76c  "Simulator/ScearioMode/UI"
 extern void* g_vtbl_148b788[];   // 0x0148b788  (the ScenarioTutorialsPlacement vtable)
@@ -759,10 +757,10 @@ extern uint8_t  g_015ad450[];   // 0x015ad450
 extern "C" void* __cdecl FUN_00eeca30(void*);                  // 0x00eeca30
 extern "C" void  __cdecl FUN_00efcec0(void*, void*);           // 0x00efcec0
 extern "C" void* __cdecl FUN_0067dd60();                       // 0x0067dd60
-extern "C" void* __cdecl EA_ConvertToString16(void*, int);     // 0x0093c6d0
 extern "C" void  __cdecl AutoSizeWindowForText_00806e40(void*, int, int) throw(...); // 0x00806e40
-extern "C" void  __cdecl EA_RemoveHandler(void*, void*, void*, void*, void*); // 0x00571db0
-extern "C" bool  __cdecl GetYTPrompt();                        // 0x0063b890
+// 0x0063b890 is SP::cSPPlayModeSubModeMovie::GetYTPrompt() in the definer; retail calls it cdecl
+// with no ecx, so expose that spelling as a local wrapper (the body ignores `this`).
+extern "C" bool __cdecl GetYTPrompt();  // 0x0063b890
 struct Big_s00f0_31a0 {
     char  pad0[0x28];
     char* begin;        // +0x28
@@ -784,7 +782,7 @@ struct GObj_s00f0_31a0 {
     void InitThing();                 // 0x00f3c060
     void KillThing();                 // 0x00f3c0b0
     void* GetAt(void*);               // 0x00f3cb30 ret 4
-    void f401a0();                    // 0x00f401a0
+    void f401a0();                    // 0x00f401a0 (kept for other callers; this file calls the C spelling)
     void f40370();                    // 0x00f40370
     void f414b0();                    // 0x00f414b0
     void f427c0();                    // 0x00f427c0
@@ -983,6 +981,12 @@ struct UI_s00f0_31a0 {
 };
 // ---- items of slice s00f031a0 end
 
+// @ 0x0063b890 (cdecl spelling of SP::cSPPlayModeSubModeMovie::GetYTPrompt, used by f03e90)
+extern "C" __declspec(noinline) bool __cdecl GetYTPrompt()
+{
+    return ((SP::cSPPlayModeSubModeMovie*)0)->GetYTPrompt();
+}
+
 // @ 0x00f00610
 void UI::SyncPlacement(int handle, float dt)
 {
@@ -997,9 +1001,9 @@ void UI::SyncPlacement(int handle, float dt)
         b5 = 1;
         ((::Scenario9*)pGame)->f45970();
     }
-    Node* n = (Node*)FUN_00eebf80((void*)handle);
+    Node* n = (Node*)(intptr_t)f_00eebf80((XGet*)handle);
     Key key;
-    FUN_00eec3d0(&key, n);
+    ((void(__cdecl*)(void*, void*))f_00eec3d0)(&key, n);
     float cur = n->f20;
     float scaled = s_exp(g_015ad360 * dt) * cur;
     int gt = scaled > cur;
@@ -1031,7 +1035,7 @@ char UI::ApplyPlacement(void* p)
     FUN_00efe260();
     FwdC6E0(r);
     ((ThV1)vslot(this, 0x18))(this, 1);
-    FUN_00efd970(r);
+    PickUpdate(r);
     void* gd = ((void*)((SP::cGameData_s00b1_81d0*)r)->GetDefinition());
     if (gd != 0 && ((Obj*)gd)->fn253e0())
         ((UI*)r)->F_efcde0();
@@ -1052,7 +1056,7 @@ char UI::ApplyPlacementEx(void* p)
         if (t == (int)m->mp28) return 0;
         if (m->mpSelected != p) ((Scene*)this)->FUN_00efec90(p);
         ((COrn*)m->mVec30)->Ed20((int*)t);
-        Node* n = (Node*)FUN_00eebf80(m->mp4);
+        Node* n = (Node*)f_00eebf80((XGet*)m->mp4);
         SNode* s = (SNode*)pGame->F3E8A0(n->vtable);
         char* base = n->p28;
         if (s->b20 == 0) {
@@ -1077,7 +1081,7 @@ char UI::ApplyPlacementEx(void* p)
     else if (e0) skip = true;
     if (!skip) {
         if (b6 != 0) {
-            void* h = FUN_00eebf80(p);
+            void* h = (void*)f_00eebf80((XGet*)p);
             FUN_00eef7d0(h);
         }
         ((::Scenario9*)pGame)->f45a80();
@@ -1102,7 +1106,7 @@ char UI::ApplyPlacementEx(void* p)
             if (f) f[1] &= ~8u;
         }
     }
-    void* h2 = FUN_00eebf80(p);
+    void* h2 = (void*)f_00eebf80((XGet*)p);
     void* r2 = f_00eec0d0(pGame->F445C0(h2));
     char c = CheckObject(r2);
     pGame->F3BBD0((int)r2, c == 0);
@@ -1345,7 +1349,7 @@ char UI::AddObject(void* unused)
     ((UI_s00ef_ee60*)this)->f_eff230(r);
     pGame->F36450((int)r, (int)this->p10, 0);
     ((ThV1)vslot(this, 0x18))(this, 1);
-    FUN_00efd970(r);
+    PickUpdate(r);
     g_016c7b34obj.F_eeff40();
     void* gim = SP::GameInputManager();
     ((ThV2)vslot(gim, 0x64))(gim, 0xc9d8638f, 1);
@@ -1400,7 +1404,7 @@ void BuildScene()
     };
 
     void* sel = ((Mgr*)g_mgr)->mpSelected;
-    Node* n = (Node*)FUN_00eebf80(sel);
+    Node* n = (Node*)f_00eebf80((XGet*)sel);
     void* handle = FUN_00b18e00((VObj*)sel);
     V3* pPos = (V3*)&n->pos;
     V3 oldPos;
@@ -1431,7 +1435,7 @@ void BuildScene()
     V3 hit = Math::Add(Math::MulR(dirB, tVal), from);
     {
         Q4 q;
-        FUN_00698180(&q, &oldPos, &hit);
+        SP::QuaternionFromDirections((Quaternion*)&q, *(const Vector3*)&oldPos, *(const Vector3*)&hit);
         // Shift c2 symbol keys past 683 so 16-bit OptHashNode wraps Dot's z*z below x*x (zero code emitted).
 #define D10(p) int _k##p##0=0,_k##p##1=0,_k##p##2=0,_k##p##3=0,_k##p##4=0,_k##p##5=0,_k##p##6=0,_k##p##7=0,_k##p##8=0,_k##p##9=0;
 #define D50(p) D10(p##a) D10(p##b) D10(p##c) D10(p##d) D10(p##e)
@@ -1451,7 +1455,7 @@ void BuildScene()
         f00eed720((cNoun*)n, (SpinOwner*)handle, (SpinOut*)&qry);
         bool f = ((qry.flags >> 4) & 1) != 0;
         uint32_t sel2 = 1;
-        n->f220 = FUN_00eec370(pPos, f, &sel2);
+        n->f220 = ((float(__cdecl*)(void*, bool, void*))f_00eec370)(pPos, f, &sel2);
         char c82, c81;
         FUN_00eec8e0(n, &c82, &c81);
         if ((n->f220 > 0.0f && c81 == 0) || (n->f220 < 0.0f && c82 == 0)) {
@@ -1460,7 +1464,7 @@ void BuildScene()
             n->f220 = 0.0f;
         }
         ((Obj74*)((Simulator*)gSimulator)->p74)->F3DA90(n, 0);
-        if (g_015acb40 != 0) FUN_00eee760(n, &((Mgr*)g_mgr)->begin8c);
+        if (g_015acb40 != 0) FUN_00eee760(n, (ListRange*)&((Mgr*)g_mgr)->begin8c);
     }
 }
 
@@ -1540,7 +1544,7 @@ void DragObjectToSurface()
     f_00eec440((int*)e);
     g_Svc->mgr->Commit(e, 0);
     if (g_Flag != 0)
-      FUN_00eee760(e, g_UI->snapVec);
+      FUN_00eee760(e, (ListRange*)g_UI->snapVec);
   } else if (moved) {
     Vector3 oldPos;
     oldPos.x = e->px; oldPos.y = e->py; oldPos.z = e->pz;
@@ -1549,7 +1553,7 @@ void DragObjectToSurface()
     f_00eec440((int*)e);
     g_Svc->mgr->Commit(e, 0);
     if (g_Flag != 0)
-      FUN_00eee760(e, g_UI->snapVec);
+      FUN_00eee760(e, (ListRange*)g_UI->snapVec);
   }
 }
 
@@ -1617,7 +1621,7 @@ void PL::f02160()
         return;
     }
 
-    Big* eso = (Big*)FUN_00eebf80(obj);
+    Big* eso = (Big*)f_00eebf80((XGet*)obj);
     void* w10 = MGR->f10;
     int state = (int)((void*(__thiscall*)(void*))((void**)*(void**)w10)[0x38 / 4])(w10);
 
@@ -1637,13 +1641,13 @@ void PL::f02160()
         } else if ((void*)wp == MGR->f54) {
             Ter* t = ((ObjQuery_2160*)obj)->Query(0x74e0069);
             if (t) eso->f1e4 = wp->f_efc4c0() * (t->f16c - t->f168) + t->f168;
-            Ter* r = (Ter*)FUN_00efc830(obj);
+            Ter* r = (Ter*)FUN_00efc830((VObj*)obj);
             if (!r) return;
             eso->f1e4 = wp->f_efc4c0() * (r->f12c - r->f128) + r->f128;
         } else if ((void*)wp == MGR->f58) {
             Ter* t = ((ObjQuery_2160*)obj)->Query(0x74e0069);
             if (t) eso->f20 = wp->f_efc4c0() * (t->f174 - t->f170) + t->f170;
-            Ter* r = (Ter*)FUN_00efc830(obj);
+            Ter* r = (Ter*)FUN_00efc830((VObj*)obj);
             if (!r) return;
             eso->f20 = wp->f_efc4c0() * (r->f134 - r->f130) + r->f130;
         }
@@ -1656,10 +1660,10 @@ void PL::f02160()
         if (((Obj*)sc)->fn253e0() != 0) {
             Vec3* sub = (Vec3*)((void*(__thiscall*)(void*))((void**)wp->sub34.vtable)[0x2c / 4])(&wp->sub34);
             Quaternion q;
-            SP_QuaternionFromDirections(&q, eso->v1e8, sub);
+            SP::QuaternionFromDirections(&q, *(const Vector3*)eso->v1e8, *(const Vector3*)sub);
             *(Vec3*)eso->v1e8 = *sub;
             Quaternion tmp;
-            ((RectT*)eso->rc1f4)->assign(FUN_007dcb00(&tmp, &q, eso->rc1f4));
+            ((RectT*)eso->rc1f4)->assign(((void*(__cdecl*)(void*, const void*, const void*))FUN_007dcb00)(&tmp, &q, eso->rc1f4));
             F5ce30_00efce30(obj, eso->v1e8, eso->rc1f4, eso->f204);
             return;
         }
@@ -1687,7 +1691,7 @@ void PL::f02160()
             *(Rect4_2160*)eso->rc10 = *(Rect4_2160*)&wp->f1a4;
         }
         ((GObj_s00f0_2160*)pGame)->f3da90(eso, 0);
-        if (g_015acb40) FUN_00eee760(eso, &MGR->vec8c);
+        if (g_015acb40) FUN_00eee760(eso, (ListRange*)&MGR->vec8c);
         GObj_s00f0_2160* p74 = SIM->p74;
         p74->f3bbd0(obj, ((PL*)g_15ad328)->CheckObject(obj) == 0);
         break;
@@ -1739,7 +1743,7 @@ void PL::f02700()
 {
     void* fC = MGR->fC;
     void* it = FUN_00b18e00((VObj*)fC);
-    FUN_00eebf80(fC);
+    f_00eebf80((XGet*)fC);
 
     Plane4 plane;
     plane.build();                       // 0x00efd8e0
@@ -1760,7 +1764,7 @@ void PL::f02700()
     Vector3 from = *pFrom;
     Quaternion* pw = (Quaternion*)((void*(__thiscall*)(void*))((void**)it)[0x30 / 4])(it); // slot 0x30
     Quaternion q;
-    SP_QuaternionFromDirections(&q, &from, &target);
+    SP::QuaternionFromDirections(&q, from, target);
 
     float t0 = pw->z * q.y - pw->y * q.z;
     float t1 = q.z * pw->x - pw->z * q.x;
@@ -1985,7 +1989,7 @@ void PL::f02e00()
 {
     if (!g_mgr) return;
     void* f4 = MGR->f4;
-    Big* obj = (Big*)FUN_00eebf80(f4);
+    Big* obj = (Big*)f_00eebf80((XGet*)f4);
     if (!obj) return;
     GObj_s00f0_2160* scene = (GObj_s00f0_2160*)((GObj_s00f0_2160*)pGame)->f3e8a0(obj->h0);
 
@@ -2063,7 +2067,7 @@ void PL::f03010()
 void PL::f030a0()
 {
     if (!g_mgr) return;
-    Big* obj = (Big*)FUN_00eebf80(MGR->f4);
+    Big* obj = (Big*)f_00eebf80((XGet*)MGR->f4);
     if (!obj) return;
     ((::Scenario9*)&(*(GObj_s00f0_2160*)pGame))->f45970();
 
@@ -2090,7 +2094,7 @@ void PL::f030a0()
             typedef void (__cdecl *Fn)(void**, GIter, GIter, GIter, Tag);
             Tag tag;
             void* tmp;
-            ((Fn)FUN_00f01140)(&tmp, GIter(src.begin), GIter(src.end), GIter(begin), tag);
+            ((Fn)f01140)(&tmp, GIter(src.begin), GIter(src.end), GIter(begin), tag);
             end = tmp;
         }
     };
@@ -2110,7 +2114,7 @@ void PL::f030a0()
 void PL_s00f0_31a0::f031a0()
 {
     if (g_mgr) {
-        Big_s00f0_31a0* o = (Big_s00f0_31a0*)FUN_00eebf80(*(void**)((char*)g_mgr + 4));
+        Big_s00f0_31a0* o = (Big_s00f0_31a0*)f_00eebf80((XGet*)*(void**)((char*)g_mgr + 4));
         if (o)
             pC->assign(o);
     }
@@ -2120,7 +2124,7 @@ void PL_s00f0_31a0::f031a0()
 void PL_s00f0_31a0::f031d0()
 {
     void* current = MGR_s00f0_31a0->f4;
-    Big_s00f0_31a0* o = (Big_s00f0_31a0*)FUN_00eebf80(current);
+    Big_s00f0_31a0* o = (Big_s00f0_31a0*)f_00eebf80((XGet*)current);
     if (o) {
         Big_s00f0_31a0 tmp;
         tmp.copyFrom(o);
@@ -2167,7 +2171,7 @@ bool PL_s00f0_31a0::f03320()
     if (b5) {
         ((Tut*)g_016c7b34)->f_eeff80();
         void* current = MGR_s00f0_31a0->f4;
-        Big_s00f0_31a0* o = (Big_s00f0_31a0*)FUN_00eebf80(current);
+        Big_s00f0_31a0* o = (Big_s00f0_31a0*)f_00eebf80((XGet*)current);
         GObj_s00f0_31a0* g = (GObj_s00f0_31a0*)FUN_00eeca30(o);
         void* w = FUN_00ae66d0(g);
         if (!o) {
@@ -2181,14 +2185,14 @@ bool PL_s00f0_31a0::f03320()
         if (g->b6e) {
             FUN_00efcec0(MGR_s00f0_31a0->f4, g);
             f031d0();
-            pGame->f401a0();
+            ((ThV0)FUN_00f401a0)((char*)pGame);
         } else {
             ((::Scenario9*)pGame)->f45a80();
             pGame->f427c0();
             GObj_s00f0_31a0* q = (GObj_s00f0_31a0*)*(void**)((char*)g_Simulator + 0x18);
             q->f32880((void*)o);
             q->f347e0();
-            pGame->f401a0();
+            ((ThV0)FUN_00f401a0)((char*)pGame);
         }
         b5 = 0;
     } else {
@@ -2205,7 +2209,7 @@ bool PL_s00f0_31a0::f03320()
 void PL_s00f0_31a0::f03440()
 {
     void* h = MGR_s00f0_31a0->fC;
-    void* o = FUN_00eebf80(h);
+    void* o = (void*)f_00eebf80((XGet*)h);
     GObj_s00f0_31a0* g = (GObj_s00f0_31a0*)FUN_00b18e00((VObj*)h);
 
     if (h) {
@@ -2226,7 +2230,7 @@ void PL_s00f0_31a0::f03440()
             } else {
                 ((PathObj_s00c6_7560__g7*)((char*)MGR_s00f0_31a0 + 0x30))->Fn68190(r);
                 void* f4_ = MGR_s00f0_31a0->f4;
-                Big_s00f0_31a0* b = (Big_s00f0_31a0*)FUN_00eebf80(f4_);
+                Big_s00f0_31a0* b = (Big_s00f0_31a0*)f_00eebf80((XGet*)f4_);
                 GObj_s00f0_31a0* q = (GObj_s00f0_31a0*)pGame->f3e8a0(*(void**)b);
                 bool ok;
                 if (*(uint8_t*)((char*)q + 0x20)) {
@@ -2301,7 +2305,7 @@ bool PL_s00f0_31a0::f036f0()
 {
     bool result = false;
     void* fc = MGR_s00f0_31a0->fC;
-    Big_s00f0_31a0* o = (Big_s00f0_31a0*)FUN_00eebf80(fc);
+    Big_s00f0_31a0* o = (Big_s00f0_31a0*)f_00eebf80((XGet*)fc);
     void* fc2 = MGR_s00f0_31a0->fC;
     GObj_s00f0_31a0* g = (GObj_s00f0_31a0*)FUN_00b18e00((VObj*)fc2);
     uint8_t b6e = g->b6e;
@@ -2342,7 +2346,7 @@ bool PL_s00f0_31a0::f036f0()
         else
             pGame->f414b0();
 
-        pGame->f401a0();
+        ((ThV0)FUN_00f401a0)((char*)pGame);
         ((::Scenario9*)pGame)->f45a80();
         pGame->f427c0();
         ((Scene*)this)->FUN_00efebb0(o);
@@ -2507,7 +2511,7 @@ void UI_s00f0_31a0::f03d80()
     void* h = mpHandler;
     if (h) {
         mpHandler = 0;
-        EA_RemoveHandler(h, mHandlerKey[0], mHandlerKey[1], mHandlerKey[2], mHandlerKey[3]);
+        EA::Messaging::RemoveHandler((EA::Messaging::Server*)h, (EA::Messaging::IHandler*)mHandlerKey[0], (const unsigned int*)mHandlerKey[1], (unsigned int)(uintptr_t)mHandlerKey[2], (int)(uintptr_t)mHandlerKey[3]);
     }
 }
 
@@ -2614,7 +2618,7 @@ void UI_s00f0_31a0::f040e0(int param)
 {
     IW* w = ((IW*)((cSPUILayout*)mpLayout)->FindWindowByID(0x5650498, true));
     Str16 local;
-    void* r = EA_ConvertToString16(&local, param);
+    void* r = EA::ConvertToString16((eastl::string16*)&local, *(const eastl::string8*)param);
     w->v80(*(void**)r);
     char* begin = (char*)local.begin;
     char* end = (char*)local.end;

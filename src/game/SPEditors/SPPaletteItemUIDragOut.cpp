@@ -198,6 +198,15 @@ class cSPSwatch_s005e_e480 : public IWinProc_s005e_e480 {
   float mY;   // +0x88
 };
 }
+// The swatch Init definition lives in _at_005f4f80.cpp under its lifted C name;
+// declare it here and provide the C++ member spelling used by this TU, forwarding to it.
+extern "C" int __fastcall FUN_005f4f80(char* self, int edx_unused, int a4, int a8, int a12, int a16, int a20, int a24, int a28);  // 0x005f4f80
+namespace SP {
+__declspec(noinline) bool cSPSwatch_s005e_e480::Init(const Key_s005e_e480* key, IWindow_s005e_e480* window, bool a, int b, bool c, int d, int e)
+{
+  return FUN_005f4f80((char*)this, 0, (int)key, (int)window, a, b, c, d, e) != 0;
+}
+}  // namespace SP
 namespace SP {
 class cEditorUI {
  public:

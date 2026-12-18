@@ -223,8 +223,8 @@ struct rbtree_iterator_s0059_b4b0 {
     K& operator*() const { return mpNode->mValue.first; }
 };
 }
-extern "C++" void RBTreeInsert(eastl::rbtree_node_base_s0059_b4b0* pNode, eastl::rbtree_node_base_s0059_b4b0* pNodeParent,
-                               eastl::rbtree_node_base_s0059_b4b0* pNodeAnchor, int insertionSide);  // 0x009216a0
+extern "C" void RBTreeInsert_009216a0(eastl::rbtree_node_base_s0059_b4b0* pNode, eastl::rbtree_node_base_s0059_b4b0* pNodeParent,
+                                      eastl::rbtree_node_base_s0059_b4b0* pNodeAnchor, int insertionSide);  // 0x009216a0
 eastl::rbtree_node_base_s0059_b4b0* RBTreeIncrement(const eastl::rbtree_node_base_s0059_b4b0* pNode);       // 0x00921580
 void RBTreeErase(eastl::rbtree_node_base_s0059_b4b0* pNode, eastl::rbtree_node_base_s0059_b4b0* pNodeAnchor);  // 0x00921880
 namespace eastl {
@@ -266,7 +266,7 @@ public:
         else
             side = 1;
         node_type* const pNodeNew = DoCreateNode(value);
-        RBTreeInsert(pNodeNew, pNodeParent, &mAnchor, side);
+        RBTreeInsert_009216a0(pNodeNew, pNodeParent, &mAnchor, side);
         mnSize++;
         return iterator(pNodeNew);
     }
@@ -533,6 +533,18 @@ public:
     operator T*() const { return mpObject; }
 };
 }
+// The retail 0x00572680 body lives in SPGonzago/_at_00572680.cpp with a C spelling; bridge this
+// thiscall member to it so the C++ operator= call sites resolve to that definition.
+namespace SP { class cSPEditorAnimatedCreatureData_s0059_c4c0; }
+extern "C" int __fastcall FUN_00572680(char* self, int edx_unused, int a4);  // 0x00572680
+template <>
+__declspec(noinline) EA::AutoRefCount_s0059_c4c0<SP::cSPEditorAnimatedCreatureData_s0059_c4c0>&
+EA::AutoRefCount_s0059_c4c0<SP::cSPEditorAnimatedCreatureData_s0059_c4c0>::operator=(
+    SP::cSPEditorAnimatedCreatureData_s0059_c4c0* p)
+{
+    FUN_00572680(reinterpret_cast<char*>(this), 0, reinterpret_cast<int>(p));
+    return *this;
+}
 namespace eastl {
 struct allocator_s0059_c4c0 {};
 }
@@ -650,7 +662,7 @@ public:
         else
             side = 1;
         node_type* const pNodeNew = DoCreateNode(value);
-        RBTreeInsert((rbtree_node_base_s0059_b4b0*)pNodeNew, (rbtree_node_base_s0059_b4b0*)pNodeParent, (rbtree_node_base_s0059_b4b0*)&mAnchor, side);
+        RBTreeInsert_009216a0((rbtree_node_base_s0059_b4b0*)pNodeNew, (rbtree_node_base_s0059_b4b0*)pNodeParent, (rbtree_node_base_s0059_b4b0*)&mAnchor, side);
         mnSize++;
         return iterator(pNodeNew);
     }
@@ -1141,6 +1153,26 @@ void* Simulator::cAnimatedData::FUN_0059ace0()
     mField80 = f80;
     mField84 = false;
     return this;
+}
+
+// The retail 0x0059ACE0 / 0x0059AE60 bodies above are spelled as Simulator::cAnimatedData
+// members, while their callers use these cSPEditorAnimatedCreatureData names.  These bridges keep
+// the two spellings pointing at the same functions without altering the callers' bytes.
+__declspec(noinline) SP::cSPEditorAnimatedCreatureData_s0059_c4c0::cSPEditorAnimatedCreatureData_s0059_c4c0()
+{
+    ((Simulator::cAnimatedData*)this)->FUN_0059ace0();
+}
+
+__declspec(noinline) void SP::cSPEditorAnimatedCreatureData_s0059_c4c0::Shutdown()
+{
+    ((Simulator::cAnimatedData*)this)->FUN_0059ae60();
+}
+
+// The implicit cleanup in the bridge constructor destroys an AutoRefCount<cAnimatingCreature_s0059_c4c0>,
+// whose Release has no definition under this stand-in name; forward it to the real 0x00a05270 body.
+void SP::cAnimatingCreature_s0059_c4c0::Release()
+{
+    ((cAnimatingCreature_s00a0_4d20*)this)->Release();
 }
 
 inline void AssignCreatureReference(Simulator::cAnimatingCreature*& destination, Simulator::cAnimatingCreature* p)

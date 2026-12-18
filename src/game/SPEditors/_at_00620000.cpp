@@ -197,10 +197,14 @@ struct RandomOwner {
     virtual void v0();
     RandomOwner();
 };
-Vector3* __cdecl FUN_00699600(Vector3* out, const Vector3* a, const Vector3* b, float t);
+namespace SP {
+RwVector3* __cdecl MoveTowardsVectorByAmount(RwVector3* out, const RwVector3& from, const RwVector3& to, float amount);
+}
 void __cdecl FUN_0069b840(float a, float b, float c);
 void __cdecl FUN_0069b760(int a, int b, int c);
-void __cdecl FUN_00699730(float a, float b);
+namespace SP {
+float __cdecl DifferenceBetweenAnglesRad(float a, float b);
+}
 extern "C" Quaternion* __cdecl QuaternionFromFacingAndUp_0069b600(Quaternion* out, const Vector3* facing, const Vector3* up) throw(...);
 extern "C" Quaternion* __cdecl Slerp_005b2500(Quaternion* tmp, const Vector3* axis, const Vector3* b, float f) throw(...);
 struct T9f0 { };
@@ -666,7 +670,7 @@ void* __stdcall w_6249f0(void* out, T9f0* self)
 // @ 0x00624a10
 Vector3* __stdcall w_624a10(Vector3* out, const Vector3* a, const Vector3* b, float t)
 {
-    FUN_00699600(out, a, b, t);
+    SP::MoveTowardsVectorByAmount((RwVector3*)out, *(const RwVector3*)a, *(const RwVector3*)b, t);
     return out;
 }
 
@@ -685,7 +689,7 @@ void __stdcall w_624a70(int a, int b, int c)
 // @ 0x00624ab0
 void __stdcall w_624ab0(float a, float b)
 {
-    FUN_00699730(a, b);
+    ((void (__cdecl*)(float, float))&SP::DifferenceBetweenAnglesRad)(a, b);
 }
 
 // @ 0x00624b80
@@ -748,9 +752,9 @@ Quaternion* __stdcall w_624e40(Quaternion* out, const Vector3* a, const Vector3*
 // @ 0x0062ca80
 struct PtrVec_s0062_ca80 { char** mpBegin; char** mpEnd; };
 struct Placed_s0062_ca80 { char pad[0xc]; RwVector3 mPos; };
-void __fastcall FUN_0062ca80(void* self)
+void PlayModeCreature::BlockOthers()
 {
-  char* s = (char*)self;
+  char* s = (char*)this;
   PtrVec_s0062_ca80& v = *(PtrVec_s0062_ca80*)(*(char**)(s + 0x14) + 0x7c);
   unsigned n = (unsigned)(v.mpEnd - v.mpBegin);
   if (n == 1) return;

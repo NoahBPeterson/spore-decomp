@@ -22,6 +22,9 @@ extern "C" char g_13f65b4[];
 // unnamed retail callees and globals (address in the comment)
 extern "C" void EASTL_allocator_deallocate(void* p); // 0x00f47380
 extern "C" void* EASTL_memmove(void* dst, const void* src, unsigned int n);  // 0x011e0744 (static memmove)
+// retail callees defined elsewhere with C linkage (declare exactly as the definer spells them)
+extern "C" void* FUN_0062ffd0(void* first, void* last, void* result) throw(...);  // 0x0062ffd0 copy_impl::do_copy
+extern "C" int* __fastcall Fd018d0(void* self, int, int* first, int* last) throw(...);  // 0x00d018d0 erase 8-byte pairs
 #include <new>
 #include <string.h>
 #include "EA/AutoRefCount.h"
@@ -113,7 +116,7 @@ class sp_vector {
 namespace eastl {
 template <typename T>
 inline T* copy(T* first, T* last, T* result) {
-  return copy_impl_do<T>::do_copy(first, last, result);
+  return (T*)FUN_0062ffd0((void*)first, (void*)last, (void*)result);
 }
 }
 namespace eastl {
@@ -649,7 +652,7 @@ bool EA::SharedLibrary_s0093_6090::Unload(int force)
     if (mHandle != 0) {
         int ctx = 0;
         ExecuteCommand("OnSharedLibraryUnload", &ctx, 0, 0, 0);
-        ((ObjectVector*)&mHandlerBegin)->erase(mHandlerBegin, mHandlerEnd);
+        ((void (__thiscall*)(void*, void*, void*))&Fd018d0)(&mHandlerBegin, mHandlerBegin, mHandlerEnd);
         void* h = mHandle;
         mHandle = 0;
         if (h != 0) {
@@ -657,7 +660,7 @@ bool EA::SharedLibrary_s0093_6090::Unload(int force)
             return true;
         }
     } else {
-        ((ObjectVector*)&mHandlerBegin)->erase(mHandlerBegin, mHandlerEnd);
+        ((void (__thiscall*)(void*, void*, void*))&Fd018d0)(&mHandlerBegin, mHandlerBegin, mHandlerEnd);
     }
     return true;
 }

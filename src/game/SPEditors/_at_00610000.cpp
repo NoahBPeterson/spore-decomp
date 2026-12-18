@@ -363,11 +363,6 @@ struct FileArg {
 }
 namespace SP {
 namespace Pollen {
-extern "C" void F_931fd0(void* p);
-}
-}
-namespace SP {
-namespace Pollen {
 struct PaintSystem {
   void* mVt;                    // +0x00
   char pad04[0x20];             // +0x04..0x23
@@ -547,7 +542,6 @@ struct cFeedManager : Base0, EA::Messaging::IHandler_s0061_ecf0 {
   uint32_t mLimit;        // +0x6c
   void*    mPad70[3];     // +0x70
 
-  bool FUN_0061e040(void* dst, int a);      // 0061e040
   void OnPoll(void* pFeed);                 // 0061f3a0
   bool Pump(void* pA);                      // 0061f530
   bool Load(void* arg);                     // 0061f670
@@ -656,11 +650,6 @@ struct IWorkScheduler {
 namespace SP {
 namespace Pollen {
 IWorkScheduler* GetWorkScheduler();  // 0x0068f4d0
-}
-}
-namespace SP {
-namespace Pollen {
-void SubmitWorkItem(WorkItem* p);    // 0x006b47a0
 }
 }
 namespace SP {
@@ -1185,7 +1174,7 @@ bool PaintSystem::ProcessFile(FileArg* arg)
   IArg8* const arg8 = arg->m8;
   if (arg8) {
     void* p = arg8->Lookup(0x60419efu);
-    if (p) F_931fd0((char*)p + 0xc);
+    if (p) EA::IO::File::Remove((const wchar_t*)((char*)p + 0xc));
   }
   if (!m69) {
     wchar_t next[0x104];
@@ -1461,7 +1450,7 @@ bool cFeedManager::Pump(void* pA)
 bool cFeedManager::Load(void* arg)
 {
   char path[0x214];   // wide-path scratch (local_608 + guards)
-  if (!FUN_0061e040(path, 0)) return true;
+  if (!((SP::Pollen::PaintSystem*)this)->F_61e040((wchar_t*)path, 0)) return true;
 
   void* fs = operator new[](0x22c, "Pollinator", 0, 0, 0, 0);
   if (fs) fs = ((FileStreamCtor*)fs)->Ctor(path);
@@ -1682,7 +1671,7 @@ bool cPollinatorPoller::Init()
       item.mp->mpFunc = (void*)WorkFn_61fad0;
       item.mp->mpContext = this;
       item.mp->mPriority = 4;
-      SubmitWorkItem(item.mp);
+      FUN_006b47a0((::cJob*)item.mp);
       ((SP::cJob*)item.mp)->Resume();
       return true;
     }
@@ -1707,7 +1696,7 @@ bool cPollinatorJobHost::QueueEvent(void* a1, PollEvent* ev)
             ((void (__thiscall*)(WorkItem*, RequestObj*))RegisterRequestObj)(item.mp, obj.mpObject);
             item.mp->SetCallback((void*)FUN_0061fae0, this);
             item.mp->mPriority = 4;
-            SubmitWorkItem(item.mp);
+            FUN_006b47a0((::cJob*)item.mp);
             ((SP::cJob*)item.mp)->Resume();
             return true;
           }
@@ -1735,7 +1724,7 @@ bool cPollinatorJobHost::QueueEvent4(void* a1, void* a2, void* a3, PollEvent* ev
             ((void (__thiscall*)(WorkItem*, RequestObj*))RegisterRequestObj)(item.mp, obj.mpObject);
             item.mp->SetCallback((void*)FUN_0061fae0, this);
             item.mp->mPriority = 4;
-            SubmitWorkItem(item.mp);
+            FUN_006b47a0((::cJob*)item.mp);
             ((SP::cJob*)item.mp)->Resume();
             return true;
           }

@@ -9,6 +9,15 @@ typedef unsigned int uint32;
 typedef unsigned char u8;
 typedef unsigned int u32;
 
+// Global stand-in matching FileStreamV2 in DatabasePackedFile_v2.cpp so these
+// methods link under the same decorated names the caller uses.
+struct FileStreamV2 {
+    void** mpBegin;               // +0x00
+    void** mpEnd;                 // +0x04
+    unsigned __int64 GetSize();   // 0x00928fc0
+    bool Flush();                 // 0x009290c0
+};
+
 namespace EA { namespace Allocator {
 
 struct Bookmark;
@@ -67,7 +76,6 @@ struct BigFile {
 
     void FUN_00928e20();
     void FUN_00928f00(wchar_t* dst, unsigned n, int index);
-    __int64 FUN_00928fc0();
     char FUN_00929000();
     void FUN_009290a0();
     int  FUN_00929100(void* buf, unsigned n);
@@ -79,7 +87,6 @@ struct BigFile {
     char FUN_00929290();
     void FUN_00929450();
     void FUN_00928f80(const wchar_t* name);
-    char FUN_009290c0();
 };
 
 char EA_File_Exists(const wchar_t* name);                  // 0x00931fa0
@@ -121,26 +128,6 @@ void FUN_00928de0(const char* s);
 
 uint32 FUN_00928df0();
 
-// @ 0x009290c0
-char BigFile::FUN_009290c0()
-{
-    void* self = this;
-    int** it = *(int***)self;
-    int** end = *(int***)((char*)self + 4);
-    char r = 0;
-    if (it != end) {
-        r = 1;
-        do {
-            if (r != 0 &&
-                (*(char(__thiscall**)(int*))((char*)**it + 0x34))(*it) != 0)
-                r = 1;
-            else
-                r = 0;
-        } while (++it != end);
-    }
-    return r;
-}
-
 extern "C" void* operator_new(size_t size, const char* name, int, int, int, int); // 0x00f473a0
 
 struct IBlock_928fc0 {
@@ -148,14 +135,35 @@ struct IBlock_928fc0 {
     virtual void v4(); virtual void v5(); virtual void v6();
     virtual u32 GetSize();   // +0x1c
 };
+
+}}
+
+// @ 0x009290c0
+bool __thiscall FileStreamV2::Flush()
+{
+    void* self = this;
+    int** it = *(int***)self;
+    int** end = *(int***)((char*)self + 4);
+    bool r = false;
+    if (it != end) {
+        r = 1;
+        do {
+            if (r != 0 &&
+                (*(char(__thiscall**)(int*))((char*)**it + 0x34))(*it) != 0)
+                r = true;
+            else
+                r = false;
+        } while (++it != end);
+    }
+    return r;
+}
+
 // @ 0x00928fc0
-__int64 __thiscall BigFile::FUN_00928fc0()
+unsigned __int64 __thiscall FileStreamV2::GetSize()
 {
     if (mpBegin != mpEnd) {
         unsigned __int64 base = (unsigned __int64)(u32)((mpEnd - mpBegin) - 1) * 0x40000000u;
-        return (__int64)(base + ((IBlock_928fc0*)mpEnd[-1])->GetSize());
+        return (unsigned __int64)(base + ((EA::Allocator::IBlock_928fc0*)mpEnd[-1])->GetSize());
     }
-    return (__int64)0xffffffffu;
+    return (unsigned __int64)0xffffffffu;
 }
-
-}}

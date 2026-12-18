@@ -20,11 +20,25 @@ struct rbtree_node_base_s005e_8470 {
   char mColor;
 };
 }
+// The definition of 0x00605980 lives in SPVerbTrayCollection.cpp as
+// SP::cSPVerbTrayCollection_s0060_5870::Init.  Use the same class and signature
+// here so this translation unit emits the identical decorated call target.
+namespace EA { namespace UTFWin { class IWindow_s0060_5870; } }
+struct ResourceKey {
+  uint32_t mInstance;  // +0x0
+  uint32_t mType;      // +0x4
+  uint32_t mGroup;     // +0x8
+};
 namespace SP {
-class cSPVerbTrayCollection_s005e_8470 {
+class cSPVerbTrayCollection_s0060_5870 {
+ public:
+  void Init(EA::UTFWin::IWindow_s0060_5870* a, ResourceKey key, const ResourceKey* b, int c, bool d);  // 0x00605980
+};
+}
+namespace SP {
+class cSPVerbTrayCollection_s005e_8470 : public cSPVerbTrayCollection_s0060_5870 {
  public:
   void InitTrays(EA::ResourceMan::Key key, int a, int b);  // 0x00605f90
-  void FUN_00605980(int a, EA::ResourceMan::Key key, int b, int c, int d);
 };
 }
 namespace SP {
@@ -48,7 +62,9 @@ class cSPEditorVerbTrayCollection_s005e_8470 : public cSPVerbTrayCollection_s005
 // @ 0x005e8940
 namespace SP {
 void cSPEditorVerbTrayCollection_s005e_8470::FUN_005e8940(int a, EA::ResourceMan::Key key, int b, int c, int d)
-{ FUN_00605980(a, key, b, c, d); }
+{
+  this->cSPVerbTrayCollection_s0060_5870::Init((EA::UTFWin::IWindow_s0060_5870*)a, *(ResourceKey*)&key, (const ResourceKey*)b, c, *(bool*)&d);
+}
 }  // namespace SP
 
 // @ 0x005e8980

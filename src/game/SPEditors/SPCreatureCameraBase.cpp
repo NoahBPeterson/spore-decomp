@@ -374,7 +374,7 @@ public:
   void SetInitialCameraValues(uint32_t a, uint32_t b, uint32_t c, const float* v);  // 00626b50
   void SetCurrentPolarCoords(float theta, float phi, float distance);  // 0x00625560
 };
-void* __cdecl QuaternionFromFacingAndUp(void* out, const float* facing, const float* up);  // 0x69b600
+extern "C" Quaternion* __cdecl QuaternionFromFacingAndUp_0069b600(void* out, const void* facing, const void* up) throw(...);  // 0x69b600
 float __cdecl FUN_00625560(uint32_t a, uint32_t b, uint32_t c);                  // 0x625560
 cVec3 QuatRotate(const cVec3& v, const cQuat& q);   // 0x0059AED0 (hidden return pointer, cdecl)
 // ---- items of slice s00625e70 end
@@ -457,7 +457,6 @@ struct cCreatureCameraBase_s0062_6db0 {
   void UpdateDesiredLookAt();                  // 0x625a90
   void UpdateVelocity();                       // 0x625bf0
   void AimTowardsTarget(bool snap);            // 0x625e70
-  void FUN_00625f70();                         // 0x625f70
   cCreatureCameraBase_s0062_6db0();                       // 0x6271f0
   ~cCreatureCameraBase_s0062_6db0();                      // 0x6275d0
 };
@@ -630,7 +629,6 @@ public:
     void NormalizeTheta();                      // 0x6252c0
     void UpdateCamera_StandardControl(float dt);// 0x626ee0
     void CalculateCameraToWorldMatrix();        // 0x6268a0
-    void FUN_00627660();  // 0x00627660 (SP::cCreatureCameraBase::FUN_00627660)
 };
 }
 // ---- items of slice s00627d50 end
@@ -857,8 +855,7 @@ void cCreatureCameraDepends_s0062_4fb0::InitAvatarData()
     mAvatar.mPosition.z = 0.0f;
     Vector3Copy facing = NegateVecC(*(const Vector3Copy*)&kAvatarCameraOffset);
     Quaternion q;
-    extern Quaternion* __cdecl QuaternionFromFacingAndUp(Quaternion* out, const Vector3Copy* facing, const cSPVector3_s0062_4fb0* up);
-    mAvatar.mOrientaion = *QuaternionFromFacingAndUp(&q, &facing, &kAvatarUp);
+    mAvatar.mOrientaion = *QuaternionFromFacingAndUp_0069b600(&q, &facing, &kAvatarUp);
     mAvatar.mDestination = Vector3Copy(0.0f, 0.0f, 0.0f);
 }
 }  // namespace SP
@@ -999,7 +996,7 @@ void SP::cCreatureCameraBase::AimTowardsTarget(bool unused)
   facing[0] = inv * facing[0];
   facing[1] = inv * facing[1];
   facing[2] = inv * facing[2];
-  const unsigned int* q = (const unsigned int*)QuaternionFromFacingAndUp(tmp, facing, up);
+  const unsigned int* q = (const unsigned int*)QuaternionFromFacingAndUp_0069b600(tmp, facing, up);
   unsigned int* dst = (unsigned int*)&mCameraData.newPlatformOrientation;
   dst[0] = q[0];
   dst[1] = q[1];
@@ -1284,7 +1281,7 @@ void cCreatureCameraBase_s0062_6db0::UpdateCamera_StandardControl(float dt)
   desiredPositionTmp(this).x = x - gOffX;
   desiredPositionTmp(this).y = y - gOffY;
   desiredPositionTmp(this).z = z - gOffZ;
-  FUN_00625f70();
+  ((cCreatureCameraBase*)this)->FUN_00625f70();
   UpdateVelocity();
   float px = desiredPositionTmp(this).x, py = desiredPositionTmp(this).y, pz = desiredPositionTmp(this).z;
   {
@@ -1570,7 +1567,7 @@ void cCreatureCameraBase_s0062_7d50::Update(unsigned ticks, ICameraHelper* pHelp
     mCameraData.nonPenetratingPhi = mCameraData.currentPlayerPitch;
     NormalizeTheta();
     CalculateCameraToWorldMatrix();
-    FUN_00627660();
+    ((::cCreatureCameraBase_s0062_6db0*)this)->FUN_00627660();
     pHelper->SetViewMatrix(mCameraToWorld);
     pHelper->SetNearClip(mNearClip);
     pHelper->SetFarClip(mFarClip);

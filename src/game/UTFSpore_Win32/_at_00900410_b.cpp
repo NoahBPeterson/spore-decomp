@@ -98,8 +98,8 @@ public:
     int  GetEntryB(int idx);
     int  IsAtEnd();
     void FUN_00900610(void* a1, void* a2, void* a3);
-    int  FUN_00900720(const uint16* s);
-    void FUN_009007b0();
+    const wchar_t* GetAttribute(const wchar_t* s);
+    void EndElement();
     __declspec(noinline) void* ReadString(EA::Allocator::StackAllocator* pAlloc, uint32* pOut);
     void FUN_009008f0();
     void* FUN_00900970(const void* v);
@@ -161,7 +161,7 @@ uint32 ConvertEncoding(uint8* src, uint32 srcLen, int srcEnc, WStr* dst); // 0x0
 }}
 
 // @ 0x00900720
-int XmlReader::FUN_00900720(const uint16* s)
+const wchar_t* XmlReader::GetAttribute(const wchar_t* s)
 {
     XmlReader* t = this;
     Token* p = t->mpCurrentToken;
@@ -169,14 +169,14 @@ int XmlReader::FUN_00900720(const uint16* s)
         for (int i = 0; i < p->mnEntryCount; i++) {
             const uint16* a = (const uint16*)p->mpEntries[i * 2];
             if (wcscmp((const wchar_t*)a, (const wchar_t*)s) == 0)
-                return p->mpEntries[i * 2 + 1];
+                return (const wchar_t*)p->mpEntries[i * 2 + 1];
         }
     }
     return 0;
 }
 
 // @ 0x009007b0
-void XmlReader::FUN_009007b0()
+void XmlReader::EndElement()
 {
     XmlReader* t = this;
     if (t->mpCurrentToken == 0)

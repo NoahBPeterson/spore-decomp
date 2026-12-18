@@ -16,6 +16,7 @@ extern "C" double __cdecl sqrt(double);
 #include "eastl/map.h"
 #include "eastl/vector.h"
 #include "nSPSkinner/cMesh.h"
+#include "rw/math/fpu/VectorTemplates.h"
 struct Elem8;
 struct ParticleSelectEntry;
 struct D_00455cf0 {  // defined in SPBake/_at_00455cf0.cpp
@@ -54,6 +55,7 @@ cSPVector3* Cross(cSPVector3*, cSPVector3 const*, cSPVector3 const*);  // 0x0044
 typedef unsigned int uint;
 typedef rw::math::fpu::Vector2Template<float, 0> Vec2f;
 typedef rw::math::fpu::Vector3Template<float, 0> Vec3f;
+typedef rw::math::fpu::Matrix44Template<float, 0> Matrix44;
 typedef nSPSkinner::cMesh::texture_chart SkinChart;
 typedef nSPSkinner::cMesh::chart_packing_row ChartPackingRow;
 typedef nSPSkinner::cMesh::scratch_info ScratchInfo;
@@ -904,10 +906,10 @@ struct UVChartCompare {
     bool operator()(const SkinChart* a, const SkinChart* b) const;
 };
 
+extern "C" int* Unique(int* first, int* last) throw(...);                     // 0x0050e4b0
 namespace eastl {
 void quick_sort(uint32_t* first, uint32_t* last);                             // 0x0050f0d0
 void quick_sort(SkinChart** first, SkinChart** last, UVChartCompare compare); // 0x0050ebe0
-uint32_t* unique(uint32_t* first, uint32_t* last);                            // 0x0050e4b0
 template <class T> inline void sort(T* first, T* last) { quick_sort(first, last); }
 template <class T, class C> inline void sort(T* first, T* last, C compare) { quick_sort(first, last, compare); }
 }  // namespace eastl
@@ -1270,7 +1272,7 @@ template void AlignedPairVector<E8, 4>::DoInsertValue(E8*, const E8&);
 // The 2-aligned 8-byte vector: same DoInsertValue on a trivially copied pair, its range copies go
 // through 0x004554f0.
 struct U8Pair { unsigned int a, b; };
-extern "C" U8Pair* __cdecl FUN_004554f0(U8Pair* first, U8Pair* last, U8Pair* dest) throw(...);      // 0x004554f0
+void* DoFreeNodes(void* first, void* last, void* dest);                                             // 0x004554f0
 template<class T, int A>
 struct AlignedPairVector2 : AlignedPairVector<T, A> {
     void DoInsertValue(T* position, const T& value);
@@ -1290,10 +1292,10 @@ void AlignedPairVector2<T, A>::DoInsertValue(T* position, const T& value)
         const uint nPrevSize = static_cast<uint>(this->mpEnd - this->mpBegin);
         const uint nNewSize = this->GetNewCapacity(nPrevSize);
         T* const pNewData = this->DoAllocate(nNewSize);
-        T* pNewEnd = FUN_004554f0(this->mpBegin, position, pNewData);
+        T* pNewEnd = static_cast<T*>(DoFreeNodes(this->mpBegin, position, pNewData));
         ::new(static_cast<void*>(pNewEnd)) T(value);
         ++pNewEnd;
-        pNewEnd = FUN_004554f0(position, this->mpEnd, pNewEnd);
+        pNewEnd = static_cast<T*>(DoFreeNodes(position, this->mpEnd, pNewEnd));
         ScratchSlots_00476000<16>();
         this->DoFree(this->mpBegin, static_cast<uint>(this->mpCapacity - this->mpBegin));
         this->mpBegin = pNewData;
@@ -1370,7 +1372,7 @@ struct Q64Block {
     Q64Block(const Q64Block& o) { Copy(o); }
     void Copy(const Q64Block& src);                                                                // 0x0045dca0
 };
-extern "C" Q64Block* __cdecl FUN_0047a9a0(Q64Block* first, Q64Block* last, Q64Block* dest) throw(...);  // 0x0047a9a0
+Matrix44* CopyM44Range(Matrix44* first, Matrix44* last, Matrix44* dest);                            // 0x0047a9a0
 template<class T, int A>
 struct AlignedBlockVector : AlignedPairVector<T, A> {
     void DoInsertValue(T* position, const T& value);
@@ -1390,10 +1392,14 @@ void AlignedBlockVector<T, A>::DoInsertValue(T* position, const T& value)
         const uint nPrevSize = static_cast<uint>(this->mpEnd - this->mpBegin);
         const uint nNewSize = this->GetNewCapacity(nPrevSize);
         T* const pNewData = this->DoAllocate(nNewSize);
-        T* pNewEnd = FUN_0047a9a0(this->mpBegin, position, pNewData);
+        T* pNewEnd = reinterpret_cast<Q64Block*>(CopyM44Range(
+            reinterpret_cast<Matrix44*>(this->mpBegin), reinterpret_cast<Matrix44*>(position),
+            reinterpret_cast<Matrix44*>(pNewData)));
         ::new(static_cast<void*>(pNewEnd)) T(value);
         ++pNewEnd;
-        pNewEnd = FUN_0047a9a0(position, this->mpEnd, pNewEnd);
+        pNewEnd = reinterpret_cast<Q64Block*>(CopyM44Range(
+            reinterpret_cast<Matrix44*>(position), reinterpret_cast<Matrix44*>(this->mpEnd),
+            reinterpret_cast<Matrix44*>(pNewEnd)));
         ScratchSlots_00476000<34>();
         this->DoFree(this->mpBegin, static_cast<uint>(this->mpCapacity - this->mpBegin));
         this->mpBegin = pNewData;
@@ -1967,7 +1973,7 @@ void SkinnerMesh::PackAndRescaleCharts(float padding)
                 h32.push_back(mTextureIndices[cells * 3 + 2]);
             }
             eastl::sort(h32.begin(), h32.end());
-            h32.erase(eastl::unique(h32.begin(), h32.end()), h32.end());
+            h32.erase(reinterpret_cast<uint32_t*>(Unique(reinterpret_cast<int*>(h32.begin()), reinterpret_cast<int*>(h32.end()))), h32.end());
 
             bool z25 = (n4->packing_flags & 1) ? true : false;
             float atlas = n4->s_max + n4->s_min;

@@ -105,6 +105,7 @@ inline ITracer::~ITracer() {}
 
 extern "C" void* FUN_009250f0() throw(...);               // 0x009250f0
 extern "C" void* FUN_009250e0() throw(...);     // 0x009250e0
+extern "C" void* GetDefaultAllocatorX() throw(...);       // 0x00925cb0
 void* GetServer();
 void  UpdateLogFilters();
 void  ServerRefreshAsserts(void* self);  // 0x697bb0
@@ -927,7 +928,7 @@ EA::Trace::LogFilterGroupLevels::LogFilterGroupLevels(char const * cfg)
     name->mpCapacity = 0;
     name->assign(cfg);
     mGlobalLevel = 1;
-    ICoreAllocator* alloc = ICoreAllocator::GetDefaultAllocator();
+    ICoreAllocator* alloc = (ICoreAllocator*)GetDefaultAllocatorX();
     EA::Trace::RBTreeMap* tree = (EA::Trace::RBTreeMap*)&mGroupLevelMap;
     eastl::rbtree_node_base* anchor = &tree->mAnchor;
     // the original zeroes anchor dwords +4..+0xc (color and its padding as one dword) first
@@ -1197,7 +1198,7 @@ EA::Trace::ILogFilter * EA::Trace::LogFilterGroupLevels::Clone()
         p->mName.mpEnd = &DAT_01667bac;
         p->mName.mpCapacity = &DAT_01667bac + 1;
         p->mGlobalLevel = 1;
-        ICoreAllocator* a = ICoreAllocator::GetDefaultAllocator();
+        ICoreAllocator* a = (ICoreAllocator*)GetDefaultAllocatorX();
         EA::Trace::RBTreeMap* tree = (EA::Trace::RBTreeMap*)&p->mGroupLevelMap;
         eastl::rbtree_node_base* an = &tree->mAnchor;
         an->mpNodeRight = 0;

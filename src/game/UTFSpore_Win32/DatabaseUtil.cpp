@@ -84,7 +84,7 @@ extern "C" void FUN_008dd8d0(void* a, void* b)
 
 extern "C" __declspec(dllimport) unsigned long __cdecl wcstoul(const wchar_t*, wchar_t**, int);
 extern "C" void* __cdecl QueryByHolder(int* holder) throw(...);                 // 0x00422950 QueryByHolder
-extern "C" int __cdecl FUN_008de1a0(void);                          // 0x008de1a0 ObjectError
+namespace EA { namespace ResourceMan { Manager* GetManager(); }}     // 0x008de1a0
 
 // eastl CharTypeFind-style counted search: the first c in [p, p + n), or null.
 static inline const wchar_t* FindChar_008dd8f0(const wchar_t* p, unsigned int n, wchar_t c)
@@ -158,7 +158,7 @@ extern "C" bool FUN_008dd8f0(EA::ResourceMan::Key* key, const wchar_t* name, uns
                 if (holder != 0 && (byHolder = QueryByHolder(holder)) != 0 &&
                     (v = ((unsigned int (__thiscall*)(void*, const wchar_t*))
                           (((void**)*(void**)byHolder)[0x5c / 4]))(byHolder, typeName)) != 0xffffffff) {
-                } else if ((mgr = manager != 0 ? manager : (void*)FUN_008de1a0()) != 0 &&
+                } else if ((mgr = manager != 0 ? manager : (void*)EA::ResourceMan::GetManager()) != 0 &&
                            (v = ((unsigned int (__thiscall*)(void*, const wchar_t*))
                                  (((void**)*(void**)mgr)[0x88 / 4]))(mgr, typeName)) != 0xffffffff) {
                 } else {
@@ -276,7 +276,7 @@ extern wchar_t g_1667bac[2];                      // 0x01667bac (empty-string se
 extern const wchar_t g_14369d8[] = L"0x%08x!0x%08x.%ls";                 // 0x014369d8 L"0x%08x!0x%08x.%ls"
 extern const wchar_t g_14369ac[] = L"0x%08x!0x%08x.0x%08x";                 // 0x014369ac L"0x%08x!0x%08x.0x%08x"
 extern "C" const wchar_t g_13fe614[];                 // 0x013fe614 L"_"
-extern "C" void __cdecl FUN_0041e050(void* out, const wchar_t* format, ...);          // 0x0041e050 WStr_Format
+// 0x0041e050 is eastl::basic_string<wchar_t, eastl::allocator>::sprintf(const wchar_t*, ...), declared in eastl/string.h
 
 // @ 0x008ddc80
 namespace EA {
@@ -290,7 +290,7 @@ void DefaultCreateNameFromKey(Key const & key, eastl::basic_string<wchar_t, east
     } else {
         const void* typeSource = manager;
         if (typeSource == 0)
-            typeSource = (const void*)FUN_008de1a0();
+            typeSource = (const void*)EA::ResourceMan::GetManager();
         if (typeSource != 0)
             typeName = ((unsigned int (__thiscall*)(const void*, unsigned int))
                         (((void**)*(void**)typeSource)[0x8c / 4]))(typeSource, key.mType);
@@ -301,9 +301,9 @@ void DefaultCreateNameFromKey(Key const & key, eastl::basic_string<wchar_t, east
     text.mpEnd = g_1667bac;
     text.mpEndCap = g_1667bac + 1;
     if (typeName != 0)
-        FUN_0041e050(&text, g_14369d8, key.mGroup, key.mInstance, typeName);
+        ((eastl::basic_string<wchar_t, eastl::allocator>*)&text)->sprintf(g_14369d8, key.mGroup, key.mInstance, typeName);
     else
-        FUN_0041e050(&text, g_14369ac, key.mGroup, key.mInstance, key.mType);
+        ((eastl::basic_string<wchar_t, eastl::allocator>*)&text)->sprintf(g_14369ac, key.mGroup, key.mInstance, key.mType);
 
     WStr16* result = reinterpret_cast<WStr16*>(&out);
     if (prefix != 0) {

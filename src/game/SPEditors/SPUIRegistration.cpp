@@ -485,7 +485,6 @@ struct UIRoot {
   UIRootState* mpState;  // +0x3c
 };
 extern UIRoot* gpUIRoot;  // 0x015fd918
-void FUN_00809950(EA::UTFWin::IWindow_s0061_fbd0* w);
 namespace SP {
 namespace Pollen {
 using namespace EA;
@@ -1070,7 +1069,7 @@ bool cRegistrationDialog_s0061_fbd0::Show2(bool bEnterPressed)
     MessageServer()->PostMSG(0x5bd6378, 0, 0);
     SPUIHelpers::BeginModal(w, 0, true);
     if (gpUIRoot->mpState->mbModalCursor) {
-      FUN_00809950(w);
+      set8a0((uint32_t)w);
       set896(true);
       IWindow_s0061_fbd0* w2 = ((EA::UTFWin::IWindow_s0061_fbd0*)((cSPUILayout*)&mLayout)->FindWindowByID(0x6555818, true));
       if (w2) w2->SetFlag(1, false);

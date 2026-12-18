@@ -29,6 +29,12 @@ struct cSPEditorVerbIcon_s005e_1fc0 {  // defined in SPEditors/SmallFunctions.cp
 struct cSPEditorVerbIcon_s005e_2ca0 {  // defined in SPEditors/SmallFunctions.cpp
     void RefreshLevel();  // 0x005e2ca0
 };
+// 0x005e1f80 / 0x005e2890 -- defined in SPEditors/MoreSmallFunctions.cpp
+struct W4 { float x, y, z, w; };
+#pragma pack(push, 1)
+struct cSPEditorVerbIcon_s005e_1f80 { char pad[0x180]; float field; float FUN_005e1f80(); };
+#pragma pack(pop)
+struct cSPEditorVerbIcon_s005e_2890 { char pad[0x88]; float a, b, c, d; W4 FUN_005e2890(); };
 void operator delete[](void*);  // 0x00f47380
 namespace Math { struct Rectangle; }
 namespace SP {
@@ -230,7 +236,8 @@ class cPropertyList_s005e_5d40 {
 };
 }
 namespace SP {
-bool GetPropertyAsText(cPropertyList_s005e_5d40* list, uint32_t id, cString_s005e_5d40& out);
+// 0x006a1360 -- defined extern "C" in SPEngine/SPPropertyHelpers.cpp (_GetPropertyAsText)
+extern "C" bool GetPropertyAsText(void* list, unsigned int key, void* out) throw(...);
 }
 namespace SP {
 namespace SPUIHelpers {
@@ -607,7 +614,6 @@ class cString_s005e_7030 {
   const wchar_t* GetText();                            // 0x006b55c0
   uint32_t mData[5];
 };
-bool GetPropertyAsText(cPropertyList_s005e_7830* list, uint32_t id, cString_s005e_7030& out);   // 0x006a1360
 }
 extern "C" char* g_15ee298;                            // 0x015ee298 text-substitution table
 extern "C" const wchar_t g_13f01bc[];                  // 0x013f01bc number format
@@ -690,8 +696,6 @@ class cSPEditorVerbIcon_s005e_7830 {
   uint32_t mPad180;                                    // +0x180
   cSPEditorVerbIcon_s005e_7830();                                 // 0x5e2000
   void FUN_005e3920();                                 // 0x5e3920
-  float FUN_005e1f80();                                // 0x5e1f80
-  void FUN_005e2890(Math::Rectangle_s005e_7830* out);             // 0x5e2890
   void SetArea(Math::Rectangle_s005e_7830 area);                  // 0x5e2960
   void SetState2();                                    // 0x5e3d40
   struct IconData* GetData();                          // 0x5e2d00
@@ -1164,7 +1168,7 @@ namespace SP {
 eastl::wstring cSPEditorVerbIconTray_s005e_5d40::GetTrayName(int unused)
 {
   cString_s005e_5d40 text;
-  GetPropertyAsText(mVerbTrayProperties, 0x4acedf4, text);
+  GetPropertyAsText(mVerbTrayProperties, 0x4acedf4, &text);
   eastl::wstring name;
   name = text.c_str();
   return name;
@@ -1176,7 +1180,7 @@ namespace SP {
 eastl::wstring cSPEditorVerbIconTray_s005e_5d40::GetTrayDescription()
 {
   cString_s005e_5d40 text;
-  GetPropertyAsText(mVerbTrayProperties, 0x4acedf9, text);
+  GetPropertyAsText(mVerbTrayProperties, 0x4acedf9, &text);
   eastl::wstring desc(text.c_str());
   return desc;
 }
@@ -1231,7 +1235,7 @@ void cSPEditorVerbIconTray_s005e_7830::SetLevelText(float level)
   } else if (mVerbTrayProperties->HasProperty(0x64927c9)) {
     cString_s005e_7030 text;
     *(int*)(g_15ee298 + 0x58) = (int)level;
-    GetPropertyAsText(mVerbTrayProperties, 0x64927c9, text);
+    GetPropertyAsText(mVerbTrayProperties, 0x64927c9, &text);
     mWinLevel->SetCaption(text.GetText());
   } else {
     eastl::wstring text;
@@ -1328,7 +1332,8 @@ typedef EA::AutoRefCount_s005e_7830<SP::cSPEditorVerbIcon_s005e_7830> VerbIconRe
 extern "C" void __cdecl UninitCopyRefs_00829110(eastl::copy_result_s005e_7400<VerbIconRef_s005e_7400>* result,
     const VerbIconRef_s005e_7400* first, const VerbIconRef_s005e_7400* last, VerbIconRef_s005e_7400* dest, eastl::false_type_s005e_7400) throw(...);
 extern "C" void __cdecl FUN_00b2ac90(VerbIconRef_s005e_7400* dest, unsigned int n, const VerbIconRef_s005e_7400& value, eastl::false_type_s005e_7400);
-extern "C" void __cdecl FUN_00ea0350(VerbIconRef_s005e_7400* first, VerbIconRef_s005e_7400* last, const VerbIconRef_s005e_7400& value);
+// 0x00ea0350 -- defined (C++ linkage) in SPGonzago/SPAudioCityMusicEditor.cpp
+void __cdecl FUN_00ea0350(void** begin, void** end, void** src);
 // @ 0x005e7400
 namespace SP {
 template <typename T>
@@ -1353,13 +1358,13 @@ __declspec(noinline) void IconVector<T>::insert(T* pos, unsigned int n, const Ra
       { eastl::copy_result_s005e_7400<T> r; UninitCopyRefs_00829110(&r, oldEnd - n, oldEnd, oldEnd, eastl::false_type_s005e_7400()); }
       mpEnd += n;
       FUN_00ac97a0((RCObj**)pos, (RCObj**)(oldEnd - n), (RCObj**)oldEnd);
-      FUN_00ea0350(pos, pos + n, temp);
+      FUN_00ea0350((void**)pos, (void**)(pos + n), (void**)&temp);
     } else {
       FUN_00b2ac90(oldEnd, n - tail, temp, eastl::false_type_s005e_7400());
       mpEnd += n - tail;
       { eastl::copy_result_s005e_7400<T> r; UninitCopyRefs_00829110(&r, pos, oldEnd, mpEnd, eastl::false_type_s005e_7400()); }
       mpEnd += tail;
-      FUN_00ea0350(pos, oldEnd, temp);
+      FUN_00ea0350((void**)pos, (void**)oldEnd, (void**)&temp);
     }
     return;
   }
@@ -1656,16 +1661,15 @@ cSPEditorVerbIcon_s005e_7830* cSPEditorVerbIconTray_s005e_7830::FUN_005e8130(int
     ((SP::cSPEditorVerbIcon_s005e_2470*)icon)->SetEnabled(mIsEnabled);
     ((cSPEditorVerbIcon_s005e_1f90*)icon)->SetIgnoreKeyPress(mIgnoreKeyPress);
     if (mVerbIconAspectRatio == -1.0f) {
-      mVerbIconAspectRatio = icon->FUN_005e1f80();
+      mVerbIconAspectRatio = ((cSPEditorVerbIcon_s005e_1f80*)icon)->FUN_005e1f80();
       ((SP::cSPEditorVerbIconTray_s005e_5d40*)this)->SetVerbIconSize();
     }
-    Math::Rectangle_s005e_7830 current;
-    icon->FUN_005e2890(&current);
+    W4 current = ((cSPEditorVerbIcon_s005e_2890*)icon)->FUN_005e2890();
     Math::Rectangle_s005e_7830 area;
     area.x1 = 0.0f;
     area.y1 = 0.0f;
-    area.x2 = current.x2 - current.x1;
-    area.y2 = current.y2 - current.y1;
+    area.x2 = current.z - current.x;
+    area.y2 = current.w - current.y;
     icon->SetArea(area);
     icon->SetState2();
   } else {

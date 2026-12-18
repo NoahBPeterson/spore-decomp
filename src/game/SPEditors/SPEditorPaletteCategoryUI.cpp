@@ -925,9 +925,7 @@ struct ImageRef {
 namespace SPUIHelpers {
 extern "C" bool __cdecl FUN_00806230(const void* key, void** image, int a, int b, int c) throw(...);  // 0x806230
 }
-namespace SPUIHelpers {
-void __cdecl SetWindowAreaToParent(void* win);  // 0x806bf0
-}
+extern "C" void SetWindowAreaToParent_00806bf0(void* win) throw(...);  // 0x806bf0
 extern "C" void* __cdecl GetDefaultAllocator_009512c0() throw(...);  // 0x9512c0
 struct AppProps {
   char pad[0x118];
@@ -1428,9 +1426,6 @@ namespace SP {
 extern const uint32_t gPaletteMsgIds[2] = { 0x90e08f60, 0xb2e18705 };  // 0x013f7f6c
 }
 namespace SP {
-void SetWindowAreaToParent(IWindow* w);  // 0x00806bf0, cdecl
-}
-namespace SP {
 uint32_t gSwatchDefault = 0x40606000;           // 0x015150a4
 }
 namespace SP {
@@ -1469,7 +1464,6 @@ class cSPPaletteCategoryUI_s005c_53c0 {
   void SetData(cSPPaletteCategory_s005c_53c0* data, uint32_t arg3);                 // 0x005c51e0
   void GetWindowsWithMatchingID(IWindow* root, uint32_t id, WinVec* out);  // 0x005c4210
   void SetVisibleChunk(int chunk);                                       // 0x005c2590
-  int FUN_005c2a30(void* btn);                                           // 0x005c2a30
   void OnChunkChanged(int oldIdx, int newIdx);                           // 0x005c3a50
   void SetChunkIndex(int idx) {
     int old = mExpansionPackChunkIndex;
@@ -1537,11 +1531,6 @@ class IAudioSystem_s005c_3cb0 {
   PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7)
   virtual uint32_t GetState();  // +0x20
 };
-}
-}
-namespace EA {
-namespace Audio {
-IAudioSystem_s005c_3cb0* GetSystemAT_s005c_3cb0();  // 0x00a206f0
 }
 }
 namespace EA {
@@ -2502,7 +2491,7 @@ bool cSPPaletteCategoryUI_s005c_3cb0::HandleUIMessage(EA::UTFWin::IWindow_s005c_
       ((SP::cSPPaletteCategoryUI_s005c_1d70*)this)->SetVisibleChunk((mExpansionPackChunkIndex + 1) % numChunks);
       return true;
     }
-    EA::Audio::IAudioSystem_s005c_3cb0* audio = EA::Audio::GetSystemAT_s005c_3cb0();
+    EA::Audio::IAudioSystem_s005c_3cb0* audio = (EA::Audio::IAudioSystem_s005c_3cb0*)EA::Audio::GetSystemAT();
     RecordEvent2(0x38eb66f8, audio ? audio->GetState() : 0);
     SetSelectedPack(msg.mpSource->GetControlID());
     return true;
@@ -2629,7 +2618,7 @@ void cSPPaletteCategoryUI_s005c_4500::PopulateExpansionPackPane(cSPPaletteCatego
   if (mExpansionPackLayout->Init(layoutKey, 1, 0x5b598fa)) {
     mExpansionPackLayout->SetParentWin(mWinEPUIHolder, 1, 0x5b598fa);
     void* w = ((cSPUILayout*)mExpansionPackLayout)->FindWindowByID(0x5d29758, 1);
-    if (w) SPUIHelpers::SetWindowAreaToParent(w);
+    if (w) ::SetWindowAreaToParent_00806bf0(w);
   }
   void* container = ((cSPUILayout*)mExpansionPackLayout)->FindWindowByID(0x5d1ad4a, 1);
   if (!container) return;
@@ -2845,7 +2834,7 @@ void cSPPaletteCategoryUI_s005c_53c0::Init(cSPPaletteCategory_s005c_53c0* data, 
     mLayout.mp->SetParentWin(parent, 1, 0x5b598fa);
     IWindow* root = ((IWindow*)((cSPUILayout*)mLayout.mp)->FindWindowByID(0xffffffff, 1));
     if (root)
-      SetWindowAreaToParent(root);
+      ::SetWindowAreaToParent_00806bf0(root);
     mWinCategory = ((IWindow*)((cSPUILayout*)mLayout.mp)->FindWindowByID(0x52df67af, 1));
     mWinPageButtons = ((IWindow*)((cSPUILayout*)mLayout.mp)->FindWindowByID(0x92df6fd8, 1));
     mWinEPUIHolder = ((IWindow*)((cSPUILayout*)mLayout.mp)->FindWindowByID(0x5d122c0, 1));
@@ -2969,7 +2958,7 @@ void cSPPaletteCategoryUI_s005c_53c0::Init(cSPPaletteCategory_s005c_53c0* data, 
   }
   if ((mPackEnd - mPackBegin) != 0) {
     void* btn = mPackBegin[mExpansionPackChunkIndex].mButton;
-    ((SP::cSPPaletteCategoryUI_s005c_1d70*)this)->SetVisibleChunk(FUN_005c2a30(btn) / mExpansionPacksPerPage);
+    ((SP::cSPPaletteCategoryUI_s005c_1d70*)this)->SetVisibleChunk(((SP::cSPPaletteCategoryUI_s005c_1d70*)this)->GetChunkIndexForPackID((uint32_t)btn) / mExpansionPacksPerPage);
     SetChunkIndex(mExpansionPackChunkIndex);
   }
   if (mWinCategory.mp)

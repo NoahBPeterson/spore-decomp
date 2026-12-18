@@ -8,6 +8,8 @@ extern "C" char g_143e104[];
 #include "EA/Allocator/ZoneObject.h"
 #include "EA/Allocator/ICoreAllocator.h"
 
+namespace EA { namespace Trace { extern "C" void* GetDefaultAllocatorX() throw(...); } }  // 0x00925cb0
+
 namespace EA {
 namespace Trace {
 // Fixed-pool allocator token (its layout is opaque here; 0x00925f30 initialises it).
@@ -63,7 +65,7 @@ void* ZoneAllocWrap::Alloc(unsigned size, int a, int b)
 namespace EA { namespace Allocator {
 void* ZoneObject::operator new(unsigned size, EA::Allocator::ICoreAllocator* alloc, char const* name)
 {
-    if (!alloc) alloc = EA::Allocator::ICoreAllocator::GetDefaultAllocator();
+    if (!alloc) alloc = (EA::Allocator::ICoreAllocator*)EA::Trace::GetDefaultAllocatorX();
     int* r = (int*)alloc->Alloc(size + 8, name, 0, 4, 0);
     if (r) { *r = (int)alloc; return r + 2; }
     return 0;
@@ -74,7 +76,7 @@ void* ZoneObject::operator new(unsigned size, EA::Allocator::ICoreAllocator* all
 namespace EA { namespace Allocator {
 void* ZoneObject::operator new(unsigned size, char const* name, int flags, int, char const*, int)
 {
-    EA::Allocator::ICoreAllocator* alloc = EA::Allocator::ICoreAllocator::GetDefaultAllocator();
+    EA::Allocator::ICoreAllocator* alloc = (EA::Allocator::ICoreAllocator*)EA::Trace::GetDefaultAllocatorX();
     int* r = (int*)alloc->Alloc(size + 8, name, flags, 4, 0);
     if (r) { *r = (int)alloc; return r + 2; }
     return 0;

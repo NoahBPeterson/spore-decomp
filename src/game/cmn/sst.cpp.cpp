@@ -13,7 +13,7 @@ void FUN_011406e0(int);  // 0x011406e0
 int F_0113f9b0(int);  // 0x0113f9b0
 extern "C" void F_0113fec0(int) throw(...);  // 0x0113fec0
 extern "C" void SNDMEMI_alloc(void*, int) throw(...);  // 0x0113ec90
-extern "C" int F_0113f720(int) throw(...);  // 0x0113f720
+int F_0113f720(int);  // 0x0113f720
 
 namespace rw {
 namespace audio {

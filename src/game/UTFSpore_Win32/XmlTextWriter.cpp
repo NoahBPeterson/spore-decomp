@@ -10,8 +10,11 @@ int Vsnprintf16(short*, unsigned int, wchar_t const*, char*);  // 0x00939950
 
 // Retail helpers this translation unit calls but does not define (address in the comment).
 extern "C" size_t wcslen(const wchar_t*);
-extern "C" bool  __cdecl IO_WriteEncoded(EA::IO::IStream* pStream, const void* p, unsigned int n,
-                                         unsigned int enc);                    // 0x93b820
+namespace EA { namespace IO {
+class IStream_s0093_a9d0;
+bool __cdecl WriteEncoded(IStream_s0093_a9d0* pStream, const wchar_t* p, unsigned int n,
+                          int enc);                                              // 0x93b820
+}}
 
 // @ 0x009014c0
 bool EA::XML::XmlTextWriter::WriteEscapedString(wchar_t const * str)
@@ -336,9 +339,9 @@ bool EA::XML::XmlTextWriter::WriteText(wchar_t const * p, unsigned int n)
 {
     EA::IO::IStream* stream = mpOutputStream.get();
     if (stream != 0) {
-        // 0x143a2ac maps OutputEncoding to the EA text-encoding id IO_WriteEncoded expects.
-        return IO_WriteEncoded(stream, p, n,
-                               kEATextEncoding[mOutputEncoding]);
+        // 0x143a2ac maps OutputEncoding to the EA text-encoding id WriteEncoded expects.
+        return EA::IO::WriteEncoded((EA::IO::IStream_s0093_a9d0*)stream, p, n,
+                                    kEATextEncoding[mOutputEncoding]);
     }
     return false;
 }

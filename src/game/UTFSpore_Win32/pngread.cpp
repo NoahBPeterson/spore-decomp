@@ -7,10 +7,10 @@
 #include "game/types.h"
 
 // unnamed retail callees and globals (address in the comment)
-extern "C" void*        __stdcall galloc(unsigned int size);                        // 0x0087d4a0
-extern "C" unsigned int __stdcall gfree(void* p);                                   // 0x0087d4c0
-extern "C" unsigned int __stdcall gread(void* h, void* buf, unsigned int n);        // 0x0087d4e0
-extern "C" int          __stdcall gseek(void* h, long off, int whence);             // 0x0087d540
+void*  __stdcall galloc(int size);                                                  // 0x0087d4a0
+bool   __stdcall gfree(void* p);                                                     // 0x0087d4c0
+int    __stdcall gread(void* h, void* buf, int n);                                   // 0x0087d4e0
+void   __stdcall gseek(void* h, int off, int whence);                                // 0x0087d540
 extern "C" void*        __cdecl memset(void* dst, int v, unsigned int n);           // 0x011e073e
 extern "C" char*        __cdecl strcpy(char* dst, const char* src);                 // 0x011e0744
 #include <setjmp.h>
@@ -128,17 +128,17 @@ struct PngHandle {
     png_voidp     io;             // +0x10
     PngPair*      pair;           // +0x14
 };
-extern "C" void*        __stdcall galloc(unsigned int size);                        // 0x0087d4a0
-extern "C" unsigned int __stdcall gfree(void* p);                                   // 0x0087d4c0
-extern "C" unsigned int __stdcall gread(void* h, void* buf, unsigned int n);        // 0x0087d4e0
-extern "C" int          __stdcall gseek(void* h, long off, int whence);             // 0x0087d540
+void*  __stdcall galloc(int size);                                                  // 0x0087d4a0
+bool   __stdcall gfree(void* p);                                                     // 0x0087d4c0
+int    __stdcall gread(void* h, void* buf, int n);                                   // 0x0087d4e0
+void   __stdcall gseek(void* h, int off, int whence);                                // 0x0087d540
 extern "C" void*        __cdecl memset(void* dst, int v, unsigned int n);           // 0x011e073e
 extern "C" char*        __cdecl strcpy(char* dst, const char* src);                 // 0x011e0744
 typedef void  (__cdecl *png_error_ptr)(png_structp, const char*);
 typedef void* (__cdecl *png_malloc_ptr)(png_structp, png_uint_32);
 typedef void  (__cdecl *png_free_ptr)(png_structp, void*);
 typedef void  (__cdecl *png_rw_ptr)(png_structp, png_bytep, png_size_t);
-extern "C" png_structp __cdecl png_create_read_struct_2(const char*, png_voidp, png_error_ptr,
+png_structp __cdecl png_create_read_struct_2(const char*, png_voidp, png_error_ptr,
                                                         png_error_ptr, png_voidp, png_malloc_ptr,
                                                         png_free_ptr);                 // 0x0086b500
 extern "C" png_infop   __cdecl png_create_info_struct(png_structp);                    // 0x0086af20
@@ -160,7 +160,7 @@ void  __cdecl PNGREAD_free(png_structp, void*);                                 
 // ---- items of slice s0084dcd0 end
 
 // unnamed retail callees and globals that name local stubs (address in the comment)
-extern "C" png_structp __cdecl png_create_read_struct_2(const char*, png_voidp, png_error_ptr,
+png_structp __cdecl png_create_read_struct_2(const char*, png_voidp, png_error_ptr,
                                                         png_error_ptr, png_voidp, png_malloc_ptr,
                                                         png_free_ptr);                 // 0x0086b500
 extern "C" png_infop   __cdecl png_create_info_struct(png_structp);                    // 0x0086af20
@@ -532,7 +532,7 @@ int __stdcall PNG_rclose(int handle)
             png_destroy_read_struct(&pair->png, &pair->info, 0);
             gfree(*(void**)(handle + 0x14));
         }
-        r = (int)gfree((void*)handle);
+        r = ((unsigned int (__stdcall *)(void*))&gfree)((void*)handle);
     }
     return r;
 }

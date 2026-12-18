@@ -27,7 +27,7 @@ extern "C" void FUN_00863b10(u8* src, u8* dst);
 extern "C" void FUN_00863b70(u8* dst, u8* src, int count1, int count2, int fmt, int flag);
 extern "C" int FUN_00863c50(void* cinfo);
 extern "C" int FUN_00863d50(void* cinfo);
-extern "C" void FUN_00863e40(void* cinfo);
+extern "C" void JpgErrorExit(void* cinfo);
 extern "C" int __stdcall FUN_00864000(void** out, void* io, int a3, int a4);
 
 int FUN_008634e0(void* cinfo, int* arr, int write);
@@ -89,7 +89,7 @@ int FUN_00863c50(void* cinfo);
 int FUN_00863d50(void* cinfo);
 
 // @ 0x00863e40
-void FUN_00863e40(void* cinfo)
+void JpgErrorExit(void* cinfo)
 {
     longjmp((void*)(*(int*)cinfo + 0x84), 1);
 }

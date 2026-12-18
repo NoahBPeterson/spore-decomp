@@ -5,11 +5,11 @@
 #include "game/types.h"
 
 // unnamed retail callees and globals (address in the comment)
-extern "C" void*         __stdcall galloc(size_t n);              // 0x0087d4a0
-extern "C" unsigned char __stdcall gfree(void* p);                 // 0x0087d4c0
-extern "C" int           __stdcall gwrite(void* f, const void* buf, unsigned n); // 0x0087d510
-extern "C" int           __stdcall gseek(void* f, long off, int whence);    // 0x0087d540
-extern "C" int           __stdcall gtell(void* f);                 // 0x0087d570
+void*  __stdcall galloc(int size);              // 0x0087d4a0
+bool   __stdcall gfree(void* p);                 // 0x0087d4c0
+unsigned __stdcall gwrite(void* f, void* buf, unsigned len); // 0x0087d510
+void   __stdcall gseek(void* f, int offset, int origin);     // 0x0087d540
+long long __stdcall gtell(void* f);              // 0x0087d570
 extern "C" void*         __cdecl   memset(void* dst, int v, size_t n);
 extern "C" void*         __cdecl   memcpy(void* dst, const void* src, size_t n);
 

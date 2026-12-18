@@ -166,7 +166,7 @@ class cString_s005f_8fe0 {
   const wchar_t* GetText();                       // 0x006b55c0
 };  // namespace SP
 }
-void FUN_00688830(uint32 a, void* p, int b);                 // 0x00688830
+extern "C" bool GetDirString(unsigned key, void* out) throw(...);  // 0x00688830
 bool __cdecl EnsureDirectoryExists(const wchar_t* path);      // 0x00932ae0
 static const wchar_t* WEnd(const wchar_t* p) {
   while (*p) ++p;
@@ -232,7 +232,7 @@ struct Key3 {
 };
 void __cdecl StrSprintf(Str8* s, const char* fmt, ...);        // 0x00472fe0
 void __cdecl StrAppendSprintf(Str8* s, const char* fmt, ...);  // 0x005f9450
-bool __cdecl Str16Equal(const void* a, const void* b);         // 0x0087d9a0
+extern "C" bool Locale_MakeLocaleAvailable(const void* a, const void* b);  // 0x0087d9a0
 void* __cdecl operator new(unsigned size, const char* name, int a, int b, int c, int d);  // 0x00f473a0
 struct IWriter {  // 0x0067da60 memory writer
   IWriter(int a, int b);  // ret 8
@@ -390,8 +390,8 @@ void __cdecl FixPath(WStr* s);           // 0x005f7970
 struct PathBuf {  // 0x0092fcc0
   char d[0x420];
   PathBuf();
-  void AssignW(const wchar_t* p);        // 0x00930da0 (ret 4)
-  void SetName(const wchar_t* p, int a);  // 0x00931100 (ret 8)
+  bool AssignW(const wchar_t* p);        // 0x00930da0 (ret 4)
+  void SetName(const wchar_t* p, bool a);  // 0x00931100 (ret 8)
   const wchar_t* c_str();                // 0x00572590
 };
 struct PairWK {  // pair<wstring, key>   0x005f8690
@@ -471,7 +471,6 @@ class cImportExport_s005f_9920 {
  public:
   bool WriteAssetDataToImage(cAssetMetadata_s005f_9920* meta, void* a, int b);  // 0x005f9920
   bool RestoreImportTable();                                         // 0x005fa290
-  void ResolveName(unsigned id, WStr* out);                          // 0x005f9230
   char pad0[4];
   MapWK mWK;      // +4
   MapKW mKW;      // +0x24
@@ -1242,7 +1241,6 @@ struct cImportExportRetail : IHandlerBase {
 
   ImportRead::Coder* Coder() { return (ImportRead::Coder*)((char*)this + 0x88); }
 
-  bool GetFolderForType(uint32_t typeID, eastl::string16_s005f_b430* out);      // 0x005f9230
   bool WriteAssetDataToImage(void* pAssetMetadata, void* pImage, int flags);  // 0x005f9920
   bool ImportFromFolder(const Key_s005f_b430& key, void* pArg);                 // 0x005fafb0
 
@@ -1250,7 +1248,8 @@ struct cImportExportRetail : IHandlerBase {
   unsigned char UpdateExportThumb(void* param_2);   // 0x005fb430
 };
 uint64_t FUN_0092d6f0(const char* s, char** end, int base);                       // 0x0092d6f0 (strtoull)
-uint32_t FUN_004bbc70(uint32_t v, int flags);                                      // 0x004bbc70
+extern "C" uint32_t FUN_004bbc70(uint32_t type, uint8_t useSpecial) throw(...);    // 0x004bbc70
+extern "C" bool __fastcall FUN_005f9230(char* self, int edx_unused, int a4, int a8);  // 0x005f9230
 namespace ImportRead {
 struct allocator8 {};
 }
@@ -1476,7 +1475,6 @@ class cImportExportView {
     UpdateThumb::Key3_s005f_b430 mCurImage;                        // +0xf8
     eastl::string16_s005f_b430 mPaths[8];             // +0x104 .. +0x184
 
-    bool GetFolderForType(uint32_t typeID, UpdateThumb::WideString* out);   // 0x005f9230, ret 8
     bool ImportFromFolder(const Key_s005f_b430& key, void* pArg);         // 0x005fafb0
     bool WriteAssetDataToImage(void* pAssetMetadata, void* pImage, int flags);  // 0x005f9920
 
@@ -1857,15 +1855,11 @@ struct AssetDirectory {
 namespace IN {
 struct PollenModule { char pad[0x58]; AssetDirectory* mpAssetDir; };
 }
-namespace IN {
-PollenModule* GetPollenModule();                    // 0x0067cb30
-}
+extern "C" void* Pollinator_0067cb30();  // 0x0067cb30
 namespace IN {
 IKeyLookup* GetKeyLookup();                         // 0x008de1a0
 }
-namespace IN {
-IIDGen* GetIDGenerator();                           // 0x0067de60
-}
+extern "C" void* IDGenerator_0067de60();            // 0x0067de60
 namespace IN {
 IResourceManager* GetManager_s005f_c330();                     // 0x0067dcd0
 }
@@ -1875,12 +1869,8 @@ IMsgServer* GetMessageServer();                     // 0x0067dcc0
 namespace IN {
 Database* GetSaveArea(uint32_t id);                 // 0x006b1f90
 }
-namespace IN {
-void FUN_006ad010(void* p);
-}
-namespace IN {
-void FUN_006ac0a0(int a, void* p);
-}
+extern "C" bool FUN_006ad010(char* a) throw(...);   // 0x006ad010
+extern "C" bool FUN_006ac0a0(uint32_t type, void* obj) throw(...);  // 0x006ac0a0
 namespace IN {
 static wchar_t sEmptyStr[2];
 }
@@ -2508,7 +2498,7 @@ bool SP::Thumbnail::cImportExport::SetupExportFolderPath(uint32 a, void* path, u
 {
   if (b == 0xffffffffu) b = 0x19f76d11u;
   SP::cString_s005f_8fe0 text(b, a, L"Default Folder Thumb");
-  FUN_00688830(0xa0214bu, path, 0);
+  GetDirString(0xa0214bu, path);
   eastl::WStr_s005f_8fe0* pPath = (eastl::WStr_s005f_8fe0*)path;
   if (!mFlag184) {
     const wchar_t* pDir = L"Thumbnails/";
@@ -2544,7 +2534,7 @@ void MapWK::Insert(IterBool* out, const ValueWK& v, bool)
   unsigned idx = hash % mBucketCount;
   NodeWK** slot = &mBuckets[idx];
   for (NodeWK* n = *slot; n; n = n->next) {
-    if (Str16Equal(&v, n)) {
+    if (Locale_MakeLocaleAvailable(&v, n)) {
       out->it[0] = (int)n;
       out->it[1] = (int)slot;
       ((char*)out)[8] = 0;
@@ -2612,6 +2602,13 @@ template <typename T, typename Allocator, unsigned kDequeSubarraySize> DequeBase
 // @ 0x005f96c0
 void FUN_005f96c0()
 {}
+
+// The DequeBase destructor at 0x005f96c0 is reached from two stand-in deque
+// classes; both Destroy() methods share this one empty body.
+struct DirDeque { void Destroy(); };       // 0x005f96c0
+struct LocaleDeque { void Destroy(); };    // 0x005f96c0
+void DirDeque::Destroy() {}                 // 0x005f96c0
+void LocaleDeque::Destroy() {}              // 0x005f96c0
 
 // @ 0x005f9760
 void FUN_005f9760()
@@ -2780,13 +2777,13 @@ unsigned StrTable::erase(const WStr* key)
   if (*pp) {
     do {
       StrNode* n = *pp;
-      if (Str16Equal(key, n))
+      if (Locale_MakeLocaleAvailable(key, n))
         break;
       pp = &n->next;
     } while (*pp);
     while (*pp) {
       StrNode* n = *pp;
-      if (!Str16Equal(key, n))
+      if (!Locale_MakeLocaleAvailable(key, n))
         break;
       *pp = n->next;
       if ((n->key.mpCapacity - n->key.mpBegin) > 1 && n->key.mpBegin)
@@ -2880,7 +2877,7 @@ bool SP::Thumbnail::cImportExport_s005f_9920::RestoreImportTable()
       ok = true;
       if (version < 3) {
         WStr tmp;
-        ResolveName(k.b, &tmp);
+        FUN_005f9230((char*)this, 0, (int)k.b, (int)&tmp);
         PathBuf pb;
         pb.AssignW(tmp.mpBegin);
         pb.SetName(str.mpBegin, 0);
@@ -3075,7 +3072,7 @@ unsigned char cImportExportView::UpdateExportThumb(void* param_2)
         }
 
         name.AllocateSelf();
-        ((cImportExportView*)this)->GetFolderForType(key->typeID, &name);
+        FUN_005f9230((char*)this, 0, (int)key->typeID, (int)&name);
 
         eastl::pair_s005f_b430<eastl::KeyNameMap_s005f_b430::iterator, eastl::KeyNameMap_s005f_b430::iterator> range;
         self->mKeyToNameMap.equal_range(&range, *key);
@@ -3362,7 +3359,7 @@ bool cImportExportCtor::ImportNewAsset(const wchar_t* path, Key_s005f_c330* pOut
   EA::IO::FileStream stream(path);
   stream.AddRef();
   if (stream.Open(1, 3, 1, 0)) {
-    IN::PollenModule* pollen = IN::GetPollenModule();
+    IN::PollenModule* pollen = (IN::PollenModule*)Pollinator_0067cb30();
     IN::ImpInfo info;
     IN::IRefObj* pObj = 0;
     bResult = CreateKey(&stream, &info, &pObj);
@@ -3388,7 +3385,7 @@ bool cImportExportCtor::ImportNewAsset(const wchar_t* path, Key_s005f_c330* pOut
     }
     if (bResult) {
       Key_s005f_c330 newKey = {0, 0, 0};
-      IN::GetIDGenerator()->Generate(&newKey, info.idA, info.idB);
+      ((IN::IIDGen*)IDGenerator_0067de60())->Generate(&newKey, info.idA, info.idB);
       IN::AssetMeta* pMeta = new ("Thumbnail_cImportExport", 0, 0, 0, 0) IN::AssetMeta();
       if (pMeta) pMeta->AddRef();
       pMeta->SetMetadata(&newKey, info.assetId, info.timeCreated, info.name.b, info.authorId,
@@ -3410,12 +3407,12 @@ bool cImportExportCtor::ImportNewAsset(const wchar_t* path, Key_s005f_c330* pOut
           bResult = false;
         } else {
           pDst->key = newKey;
-          IN::FUN_006ad010(pDst);
+          FUN_006ad010((char*)pDst);
           bResult = IN::GetManager_s005f_c330()->WriteResource(pDst, 0, saveArea, 0, 0);
-          IN::FUN_006ac0a0(2, pDst);
-          IN::FUN_006ad010(pMeta);
+          FUN_006ac0a0(2, pDst);
+          FUN_006ad010((char*)pMeta);
           bResult = bResult && IN::GetManager_s005f_c330()->WriteResource(pMeta, 0, saveArea, 0, 0);
-          IN::FUN_006ac0a0(2, pMeta);
+          FUN_006ac0a0(2, pMeta);
           Key_s005f_c330 imgKey = newKey;
           imgKey.typeID = 0x2f7d0004;
           if (!bResult) {

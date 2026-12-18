@@ -265,7 +265,7 @@ bool CursorListMarshaller_Read(ReadOwner* self, ReadList* list);   // 0x97e140, 
 
 // ---- items of slice s0097e1f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" int    __cdecl GetDefaultAllocator_009512c0() throw(...);                                                 // 0x009512c0
-extern "C" void*  __cdecl Alloc_00921340(unsigned n);                                     // 0x00921340
+int __cdecl FUN_00921340(unsigned int);                                  // 0x00921340 (def: int __cdecl FUN_00921340(unsigned int))
 void __fastcall CursorWindow_ctor(void* self);      // 0x0097dad0  ?CursorWindow_ctor@@YAXPAX@Z
 #define VT_s0097_e1f0(o, i) ((*(void***)(o))[i])
 #define VCALL0_s0097_e1f0(R, o, i)        (((R(__thiscall*)(void*))VT_s0097_e1f0(o, i))(o))
@@ -624,7 +624,7 @@ FixedMap::FixedMap(const HashT& a, const PredT& b)
     pool.mpEnd = (uintptr_t)end;
     pool.mnNodeSize = 0x14;
     pool.mpBuckets = (uintptr_t)&mInlineBuckets[0];
-    buckets = Alloc_00921340(0x40);
+    buckets = (void*)FUN_00921340(0x40);
     HashtableInit(buckets, a, (PredT*)&b, (HashT*)&a, a, (HashT*)&a, &pool);
     mPolicy[0] = 0x461c4000;
     mPolicy[1] = 0x40000000;

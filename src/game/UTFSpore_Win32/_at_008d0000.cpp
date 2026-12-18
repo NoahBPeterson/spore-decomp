@@ -42,7 +42,8 @@ struct MemPool {  // defined in SPEngine/SPGraphicsLightingManager.cpp
 void* __fastcall FUN_0093bd50(void*, int, int);  // 0x0093bd50
 namespace EA {
 namespace IO {
-struct GraphicsFactoryAsyncRequest {  // defined in UTFSpore_Win32/_at_00930000.cpp
+class GraphicsFactoryAsyncRequest {  // defined in UTFSpore_Win32/_at_00930000.cpp
+public:
     void SetProperty(int, float);  // 0x0093bb40
 }; } }
 namespace EA {
@@ -50,8 +51,18 @@ namespace IO {
 struct MemoryStream_s0093_b9e0 {  // defined in UTFSpore_Win32/EAStreamMemory.cpp
     bool SetData(void*, unsigned int, unsigned char, unsigned char, void*);  // 0x0093be30
 }; } }
+void __fastcall FUN_0093bde0(EA::IO::GraphicsFactoryAsyncRequest* self);  // 0x0093bde0
 using rw::graphics::DeviceInfo;
 using EA::ResourceMan::Key;
+
+// MSVC: a non-virtual pointer-to-member is just a code address; pun it to a plain
+// function pointer so a callee keeps its retail spelling without changing the call.
+template <class To, class From> inline To mcast(From from)
+{
+    To to;
+    *(void**)&to = *(void**)&from;
+    return to;
+}
 
 // ---- items of slice s008d1b30 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct IDirectInput8W_ {
@@ -232,7 +243,7 @@ struct BindingTable {
 // ---- items of slice s008d2590 end
 
 // ---- items of slice s008d35d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void* FUN_00c7ea30(void* first, void* last, void* dest);
+int* __cdecl FUN_00c7ea30(int* first, int* last, int* dest);  // 0x00c7ea30
 extern "C" void  do_copy_00edba80(void* first, void* last, void* dest) throw(...);
 extern "C" char  PTR_FUN_01435990;
 extern "C" char  PTR_FUN_01435980;
@@ -299,8 +310,6 @@ struct TSI {
     void       FUN_008d35d0(RunRec* rec, int arg);                      // 0x008d35d0
     void       FUN_008d3690(RunRec* rec);                               // 0x008d3690
     char       FUN_008d36f0(int a, int b, int c);                       // 0x008d36f0
-    RunRec*    FUN_008d3530(int key, int b14, int b15);                 // 0x008d3530
-    RunRec*    FUN_008d3580(int key, int b14, int b15, unsigned mask);  // 0x008d3580
     int        FUN_008d3ad0(int i);                                     // 0x008d3ad0
     int        FUN_008d3ae0(int key);                                   // 0x008d3ae0
     void       FUN_008d3b10(OwnerNode* node);                           // 0x008d3b10
@@ -319,7 +328,6 @@ unsigned* FUN_008d38d0(unsigned* a, unsigned* b, unsigned* c);
 void*     FUN_008d3a10(int base, int start, int idx, unsigned k0, unsigned k1,
                        unsigned k2, unsigned k3);
 struct HeapKey16 { unsigned k0, k1, k2, k3; };  // the 16-byte heap node, passed by value
-void      FUN_008d3b70(int a, int b, int c, int d, HeapKey16 value, int i);
 void* FUN_008d4040(void** pOut, void* head, void* tail, void* key, void* unused);
 void      FUN_008d40b0(int a, int b, int c);
 void      FUN_008d4110(unsigned* a, int b, int c);
@@ -331,7 +339,7 @@ void      FUN_008d4320(unsigned* a, unsigned* b, unsigned* c, int d);
 extern "C" void FUN_00c50ad0(int* dst, int* srcEnd, int* cur);   // 0x00c50ad0
 extern "C" int* uninitialized_copy_Rec20(int* begin, int* out, int* val) throw(...);    // 0x00951bb0
 extern "C" void  FUN_008d4730(void* begin, void* end, int* key);              // 0x008d4730
-extern "C" void* FUN_00e23ee0(void* begin, void* end, void* key, void* obj);  // 0x00e23ee0
+void* __cdecl FUN_00e23ee0(void* first, void* last, unsigned int* key);  // 0x00e23ee0
 typedef unsigned char uint8;
 typedef unsigned short uint16;
 typedef unsigned int uint;
@@ -868,15 +876,11 @@ struct PFRecordWrite {
 // ---- items of slice s008dc1a0 end
 
 // ---- items of slice s008dd0d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void* __cdecl operator_new(int size, const char* name, int a, int b, const char* file, int line);
+void* __cdecl operator new[](unsigned int size, const char* name, int flags, unsigned int debugFlags, const char* file, int line);  // 0x00f473a0
 extern "C" void* __cdecl operator_new_arr(void* p, int a, int n);          // 0x11e073e
 extern "C" void* __cdecl operator_delete__(void* p);                        // 0xf47380
 extern void* g_pMemAlloc;                           // 0x16c8b44
-extern "C" void  __cdecl FUN_0093bb40(int a, float b);                      // 0x93bb40
-extern "C" void  __cdecl FUN_0093be30(void* self, void* a, void* b, int c, int d, void* e); // 0x93be30
-extern "C" void* __cdecl FUN_0093bde0(void* self);                          // 0x93bde0
 extern "C" void* __cdecl FUN_00931da0(void* self, int a);                   // 0x931da0
-extern "C" void* __cdecl FUN_00931e70(void* self);                          // 0x931e70 FileStream dtor
 extern "C" void* __cdecl FUN_00609d90(void* a, void* b, void* c, void* d);  // 0x609d90 eastl::search
 extern "C" void* __cdecl FUN_008dcbf0(void* self);                          // 0x8dcbf0
 extern "C" void*    __cdecl memmove(void* d, const void* s, unsigned n);
@@ -986,7 +990,7 @@ void TSI::FUN_008d35d0(RunRec* rec, int arg)
             owner->mpFn(arg, &local, owner->mpData);
     }
     if (local.mKey8 != 0 && (local.mFlags16 & 0x1000) == 0) {
-        RunRec* r = FUN_008d3580(local.mKey8, local.mb14, local.mb15, 0x1000);
+        RunRec* r = (RunRec*)((BindingTable*)this)->FindBindingMasked(local.mKey8, local.mb14, local.mb15, 0x1000);
         if (r != 0)
             FUN_008d35d0(r, arg);
     }
@@ -1190,6 +1194,12 @@ void TSI::FUN_008d3b10(OwnerNode* node)
 }
 
 void FUN_008d3a10(GlyphKey* first, int topPosition, int position, GlyphKey value, GlyphLess compare); // 0x008d3a10 eastl::promote_heap
+// alias for the raw FUN_008d3a10 overload (0x008d3a10)
+__declspec(noinline) void FUN_008d3a10(GlyphKey* first, int topPosition, int position, GlyphKey value, GlyphLess)
+{
+    FUN_008d3a10((int)first, topPosition, position, value.mA, value.mB,
+        (unsigned)((unsigned)value.mHi << 16 | value.mLo), value.mD);
+}
 // @ 0x008d3b70
 void FUN_008d3b70(GlyphKey* first, int topPosition, int heapSize, int position, GlyphKey value, GlyphLess compare)
 {
@@ -1318,7 +1328,7 @@ OwnerNode* TSI::FUN_008d3dc0(void* key, int* pOut, void* a4, void* a5)
 void TSI::FUN_008d3e30(RunRec* rec, unsigned flags)
 {
     if ((char)flags == 0) {
-        RunRec* r = FUN_008d3530(rec->mKeyC, rec->mb14, rec->mb15);
+        RunRec* r = (RunRec*)((BindingTable*)this)->FindBinding(rec->mKeyC, rec->mb14, rec->mb15);
         if (r != 0) {
             FUN_008d3690(r);
             return;
@@ -1425,7 +1435,8 @@ void FUN_008d40b0(int param_1, int param_2, int param_3)
     do {
         --parent;
         HeapKey16 value = first[parent];
-        FUN_008d3b70(param_1, parent, len, parent, value, param_3);
+        FUN_008d3b70((GlyphKey*)param_1, parent, len, parent,
+            *(GlyphKey*)&value, *(GlyphLess*)&param_3);
     } while (parent != 0);
 }
 
@@ -1500,14 +1511,13 @@ GlyphKey* FUN_008d4250(GlyphKey* first, GlyphKey* last, GlyphKey pivotValue, Gly
 }
 
 void FUN_008d4320(unsigned* param_1, unsigned* param_2, unsigned* param_3, int param_4); // 0x008d4320, the old view for the callers
-void FUN_008d40b0(GlyphKey* first, GlyphKey* last, GlyphLess compare);   // 0x008d40b0 eastl::make_heap
 void FUN_008d3b70(GlyphKey* first, int topPosition, int heapSize, int position, GlyphKey value, GlyphLess compare); // 0x008d3b70 eastl::adjust_heap
 void FUN_008d4110(GlyphKey* first, GlyphKey* last, GlyphLess compare);   // 0x008d4110 eastl::sort_heap
 // @ 0x008d4320
 void FUN_008d4320(GlyphKey* first, GlyphKey* middle, GlyphKey* last, GlyphLess compare)
 {
     // eastl::partial_sort
-    FUN_008d40b0(first, middle, compare);
+    FUN_008d40b0((int)first, (int)middle, *(int*)&compare);
     for (GlyphKey* i = middle; i < last; ++i) {
         if (compare(*i, *first)) {
             const GlyphKey temp(*i);
@@ -1553,14 +1563,14 @@ void VecCore::grow(void* p, void* value)
         else
             cap2 = (int)alloc->allocate((unsigned)(n << 4), 0, name);
     }
-    void* dst = FUN_00c7ea30(begin, p, (void*)cap2);
+    void* dst = FUN_00c7ea30((int*)begin, (int*)p, (int*)cap2);
     if (dst != 0) {
         ((int*)dst)[0] = ((int*)value)[0];
         ((int*)dst)[1] = ((int*)value)[1];
         ((int*)dst)[2] = ((int*)value)[2];
         ((int*)dst)[3] = ((int*)value)[3];
     }
-    void* ne = FUN_00c7ea30(p, end, (char*)dst + 0x10);
+    void* ne = FUN_00c7ea30((int*)p, (int*)end, (int*)((char*)dst + 0x10));
     if (begin != 0)
         alloc->deallocate(begin, (unsigned)((((int)cap - (int)begin) >> 4) << 4));
     end = ne;
@@ -1626,7 +1636,7 @@ int SortedTable::lookupFlags(int* key, uint* outFlags, int* outExtra)
     int* keyArg = *(int* volatile*)&key;
     int* keyLoop = *(int* volatile*)&key;
     int* keyEnd = keyLoop + 3;
-    int* e = (int*)FUN_00e23ee0(begin, last, keyEnd, keyArg);
+    int* e = (int*)FUN_00e23ee0(begin, last, (unsigned int*)keyEnd);
     if (e != last) {
         do {
             if (*e != *keyEnd)
@@ -1659,7 +1669,7 @@ int SortedTable::lookup400(int* key, uint* outFlags)
     int* keyArg = *(int* volatile*)&key;
     int* keyLoop = *(int* volatile*)&key;
     int* keyEnd = keyLoop + 3;
-    int* e = (int*)FUN_00e23ee0(begin, last, keyEnd, keyArg);
+    int* e = (int*)FUN_00e23ee0(begin, last, (unsigned int*)keyEnd);
     if (e != last) {
         do {
             if (*e != *keyEnd)
@@ -2030,11 +2040,12 @@ void* PFRecordWrite_s008d_d0d0::ctor(int a2, int a3, int a4, void* a5, int a6)
     _InterlockedExchange((volatile long*)((char*)this + 0x278), 1);
     ((void (__thiscall*)(void*))(((void**)*(void**)mMemStream)[1]))(mMemStream);
     ((void (__thiscall*)(void*))(((void**)*(void**)mFileStream)[1]))(mFileStream);
-    ((void (__thiscall*)(void*, int, float))FUN_0093bb40)(mMemStream, 1, 1.0f);
+    mcast<void (__thiscall*)(void*, int, float)>(&EA::IO::GraphicsFactoryAsyncRequest::SetProperty)(mMemStream, 1, 1.0f);
     void* db = mpDatabase;
     int u = ((int (__thiscall*)(void*))(((void**)*(void**)db)[0x48 / 4]))(db);
-    ((void (__thiscall*)(void*, void*, void*, int, int, void*))FUN_0093be30)(
-        mMemStream, (void*)a2, (void*)a3, a4, 1, (void*)u);
+    mcast<bool (__thiscall*)(void*, void*, unsigned int, unsigned char, unsigned char, void*)>(
+        &EA::IO::MemoryStream_s0093_b9e0::SetData)(
+        mMemStream, (void*)a2, (unsigned int)(size_t)a3, (unsigned char)a4, (unsigned char)1, (void*)u);
     return this;
 }
 
@@ -2053,8 +2064,8 @@ void* PFRecordWrite_s008d_d0d0::_virtual_dtor(int flags)
     if (mField1c != 0)
         ((IDb_8dd1f0*)mpDatabase)->CloseRecord(this);
     ((void* (__thiscall*)(void*))FUN_008dcbf0)(this);
-    ((void* (__thiscall*)(void*))FUN_00931e70)(mFileStream);
-    ((void* (__thiscall*)(void*))FUN_0093bde0)(mMemStream);
+    ((EA::IO::FileStream*)mFileStream)->EA::IO::FileStream::~FileStream();
+    mcast<void (__thiscall*)(void*)>(&FUN_0093bde0)(mMemStream);
     vtbl20 = (void**)g_13f3a68;
     vtbl = (void**)&gVtbl13effb8;
     if (flags & 1)
@@ -2073,10 +2084,10 @@ extern "C" int FUN_008dd510(const wchar_t* path)
         return -1;
     }
     unsigned total = fs->EA::IO::FileStream::GetSize();
-    unsigned* buf = (unsigned*)operator_new(0x201, "EASTL", 0, 0, "", 0xd1);
+    unsigned* buf = (unsigned*)operator new[](0x201, "EASTL", 0, 0, "", 0xd1);
     operator_new_arr(buf, 0, 0x200);
     *((char*)buf + 0x200) = 0;
-    unsigned char* pat = (unsigned char*)operator_new(0x11, "EASTL", 0, 0, "", 0xd1);
+    unsigned char* pat = (unsigned char*)operator new[](0x11, "EASTL", 0, 0, "", 0xd1);
     pat[0] = 0x7f; pat[1] = 0x9d; pat[2] = 0x88; pat[3] = 0xec;
     pat[4] = 0x8f; pat[5] = 0x24; pat[6] = 3;   pat[7] = 0x6c;
     pat[8] = 0xc9; pat[9] = 0xa6; pat[10] = 0x31; pat[11] = 0x56;

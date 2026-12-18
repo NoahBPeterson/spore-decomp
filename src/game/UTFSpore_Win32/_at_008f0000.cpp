@@ -445,8 +445,6 @@ public:
 
     void SetFontSizeKeyword(unsigned int kw);       // 0x008fb8a0
     void FUN_008fb9c0();                            // 0x008fb9c0
-    bool FUN_008fb9e0();                            // 0x008fb9e0
-    bool FUN_008fba80();                            // 0x008fba80
     void ClearCounterReset();                       // 0x008fbbc0
     int  GetCounter(const wchar_t* name);           // 0x008fbda0
 
@@ -780,9 +778,39 @@ void StyleState::FUN_008fb9c0()
 }
 }  // namespace Style
 
-// @ 0x008fb9e0
+// ---- real spelling of StyleState used by Block.cpp / Table.cpp
+namespace EA {
+namespace XHTML {
 namespace Style {
-bool StyleState::FUN_008fb9e0()
+enum Unit_s008f_b7e0 { Unit_Auto = 10, Unit_Pixels = 1 };
+struct Length_s008f_b7e0_x {
+    float mValue;   // +0
+    int   mUnits;   // +4
+};
+struct Edge_s008f_b7e0_x {          // 0x20 bytes
+    Length_s008f_b7e0_x mBorder;    // +0x00
+    Length_s008f_b7e0_x mPadding;   // +0x08
+    Length_s008f_b7e0_x mMargin;    // +0x10
+    uint32_t mBorderColor;          // +0x18
+    uint32_t mBorderStyle;          // +0x1c
+};
+class StyleState {
+public:
+    bool HasBoxEdges() const;       // 0x008fb9e0
+    bool HasBorder() const;         // 0x008fba80
+
+    uint8_t pad000[0x2ec];
+    Edge_s008f_b7e0_x mEdges[4];    // +0x2ec
+    Length_s008f_b7e0_x mBoxX;      // +0x36c
+    Length_s008f_b7e0_x mBoxY;      // +0x374
+};
+}  // namespace Style
+}  // namespace XHTML
+}  // namespace EA
+
+// @ 0x008fb9e0
+namespace EA { namespace XHTML { namespace Style {
+bool StyleState::HasBoxEdges() const
 {
     if (mBoxX.mUnits != Unit_Auto && mBoxX.mValue != 0.0f)
         return true;
@@ -802,11 +830,11 @@ bool StyleState::FUN_008fb9e0()
     }
     return false;
 }
-}  // namespace Style
+}}}  // namespace EA::XHTML::Style
 
 // @ 0x008fba80
-namespace Style {
-bool StyleState::FUN_008fba80()
+namespace EA { namespace XHTML { namespace Style {
+bool StyleState::HasBorder() const
 {
         int i = 0;
     int* p = (int*)&mEdges[0].mBorderColor;
@@ -820,7 +848,7 @@ bool StyleState::FUN_008fba80()
     }
     return false;
 }
-}  // namespace Style
+}}}  // namespace EA::XHTML::Style
 
 // @ 0x008fd050
 void HTTPx::SetFlagBool(bool b, float f)

@@ -107,6 +107,16 @@ cSPUIFeedEditAssetView* cSPUIFeedEditAssetView::FUN_0065c480(int v) {
   return this;
 }
 
+// Stand-in used by Spui/SPUIBehavior.cpp for the same 0x0065c480 operation;
+// keep its call spelling resolvable without disturbing the byte-exact definer.
+struct TempWinMsg {
+  int mWords[7];
+  TempWinMsg(int type, int flags);
+};
+TempWinMsg::TempWinMsg(int type, int flags) {
+  *(int*)((char*)this + 8) = type;
+}
+
 __declspec(noinline) void FindChar(const wchar_t* p1, const wchar_t* p2, const wchar_t* c);
 
 struct AssetInfo {
