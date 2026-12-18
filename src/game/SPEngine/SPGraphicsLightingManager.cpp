@@ -2481,29 +2481,31 @@ void CfgPool::push(const CfgRec* src)
     mItEnd.mpCurrent = mItEnd.mpBegin;
 }
 
-// @ 0x00706c80
-extern "C" E9** FUN_00706c80(E9** out, E9* first, E9* last, E9* dst) throw(...)
+// uninitialized_copy over 0x24-byte vertices; the iterators are passed and returned as classes
+struct Vertex24_00706c80 { int a; float f[8]; };
+template <class T> struct VertexIter_00706c80 {
+    T* mIterator;
+    __forceinline VertexIter_00706c80(const VertexIter_00706c80& x) : mIterator(x.mIterator) {}
+    __forceinline VertexIter_00706c80& operator++() { ++mIterator; return *this; }
+    __forceinline bool operator!=(const VertexIter_00706c80& x) const { return mIterator != x.mIterator; }
+};
+
+// @ 0x00706c80 ?CopyVertices_00706c80@@YA?AU?$VertexIter_00706c80@UVertex24_00706c80@@@@U?$VertexIter_00706c80@$$CBUVertex24_00706c80@@@@0U1@@Z
+VertexIter_00706c80<Vertex24_00706c80> __cdecl CopyVertices_00706c80(VertexIter_00706c80<const Vertex24_00706c80> first, VertexIter_00706c80<const Vertex24_00706c80> last, VertexIter_00706c80<Vertex24_00706c80> dest)
 {
-    *out = dst;
-    if (first != last) {
-        do {
-            if (dst != 0) {
-                dst->a = first->a;
-                dst->b = first->b;
-                dst->c = first->c;
-                dst->d = first->d;
-                dst->e = first->e;
-                dst->f = first->f;
-                dst->g = first->g;
-                dst->h = first->h;
-                dst->i = first->i;
-            }
-            ++first;
-            ++dst;
-        } while (first != last);
-        *out = dst;
+    VertexIter_00706c80<Vertex24_00706c80> current = dest;
+    for (; first != last; ++first, ++current) {
+        Vertex24_00706c80* const to = current.mIterator;
+        if (to) {
+            const Vertex24_00706c80* const from = first.mIterator;
+            to->a = from->a;
+            to->f[0] = from->f[0];
+            float* const rest = &to->f[1];
+            rest[0] = from->f[1]; rest[1] = from->f[2]; rest[2] = from->f[3]; rest[3] = from->f[4];
+            rest[4] = from->f[5]; rest[5] = from->f[6]; rest[6] = from->f[7];
+        }
     }
-    return out;
+    return current;
 }
 
 // @ 0x00706d00
