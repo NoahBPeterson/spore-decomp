@@ -262,6 +262,7 @@ struct Canvas {
 };
 
 extern char* g_01650388;   // 0x01650388: global window/message-server slot holder
+extern void* g_0141ca70[];   // 0x0141ca70: Canvas vftable
 
 LRESULT __stdcall CanvasWindowProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam);
 
@@ -553,7 +554,7 @@ void Canvas::SetStyle(int style)
 // @ 0x00849da0
 Canvas* Canvas::ScalarDtor(unsigned flags)
 {
-    *(void**)this = (void*)0x141ca70;   // vftable
+    *(void**)this = g_0141ca70;   // vftable
     Shutdown();
     int n = (int)((char*)msCaption.mpCapacity - (char*)msCaption.mpBegin);
     if ((n & ~1) > 2 && msCaption.mpBegin)
