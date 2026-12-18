@@ -736,38 +736,30 @@ u32 FUN_011f5ac0(void)
 
 // ===================================================================================
 //  FUN_011f5b10 @ 0x011f5b10 -- destroy the index-buffer pool
+struct IdxBuffer { u32 a, b, c; IdxBuffer* next; };
+struct IdxLock { struct IUnknownView { virtual long __stdcall QueryInterface(); virtual u32 __stdcall AddRef(); virtual u32 __stdcall Release(); }* obj; IdxLock* next; };
+struct IdxFormat { u32 key; IdxBuffer* buffers; IdxLock* locks; IdxFormat* next; };
+#define g_idxFormats (*(IdxFormat**)&g_idxFreeHead)
 // @ 0x011f5b10
 // ===================================================================================
 void FUN_011f5b10(void)
 {
-  if (g_idxFreeHead != 0) {
-    u32 e;
-    u32 iVar1;
-    do {
-      e = g_idxFreeHead;
-      iVar1 = *(u32*)(e + 4);
-      while (iVar1 != 0) {
-        u32 node = *(u32*)(g_idxFreeHead + 4);
-        u32 nxt = *(u32*)(node + 0xc);
-        g_pool_7a0.FUN_011fd6b0((void*)node);
-        *(u32*)(g_idxFreeHead + 4) = nxt;
-        iVar1 = *(u32*)(g_idxFreeHead + 4);
-      }
-      iVar1 = *(u32*)(g_idxFreeHead + 8);
-      while (iVar1 != 0) {
-        u32* p = (u32*)*(u32*)(g_idxFreeHead + 8);
-        iVar1 = p[1];
-        if (p[0] != 0)
-          (*(int(__stdcall**)(void*))(*(u32*)p[0] + 8))((void*)p[0]);
-        g_pool_7c8.FUN_011fd6b0((void*)*(u32*)(g_idxFreeHead + 8));
-        *(u32*)(g_idxFreeHead + 8) = iVar1;
-        iVar1 = *(u32*)(g_idxFreeHead + 8);
-      }
-      iVar1 = *(u32*)(g_idxFreeHead + 0xc);
-      g_pool_7b4.FUN_011fd6b0((void*)g_idxFreeHead);
-      g_idxFreeHead = iVar1;
-    } while (iVar1 != 0);
-    g_idxFreeHead = 0;
+  while (g_idxFormats != 0) {
+    while (g_idxFormats->buffers != 0) {
+      IdxBuffer* next = g_idxFormats->buffers->next;
+      g_pool_7a0.FUN_011fd6b0(g_idxFormats->buffers);
+      g_idxFormats->buffers = next;
+    }
+    while (g_idxFormats->locks != 0) {
+      IdxLock* next = g_idxFormats->locks->next;
+      if (g_idxFormats->locks->obj != 0)
+        g_idxFormats->locks->obj->Release();
+      g_pool_7c8.FUN_011fd6b0(g_idxFormats->locks);
+      g_idxFormats->locks = next;
+    }
+    IdxFormat* next = g_idxFormats->next;
+    g_pool_7b4.FUN_011fd6b0(g_idxFormats);
+    g_idxFormats = next;
   }
   g_pool_7c8.FUN_011fd5d0();
   g_pool_7a0.FUN_011fd5d0();
