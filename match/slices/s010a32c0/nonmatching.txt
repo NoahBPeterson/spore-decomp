@@ -1,6 +1,5 @@
 010a32c0 0 havok-equivalent; equiv UNSUPPORTED (unresolved refs: hkMemoryWatchdog_getMaxAllowedMemory/getUsedMemory annotation-implausible, hkWorld_integrateIslandsAtPsi)
 010a3810 0 havok-equivalent; equiv FAIL 5/14: eax
-010a38c0 0 regalloc: flags /vc71 /O2 /MD /Gy /TP /GS-. Retail forwards time with integer moves, so it is cl 13.10, not this slice's cl 15. Rewritten as: track = island->m_agentTrack; for (i = 0; i < track.m_numSectors;) { entry = data[i]; i++; uintptr_t end = (i == numSectors) ? bytesUsedInLastSector : sectorSize; end += entry; for (; entry < end; entry += entry->m_size) WarpTimeInAgent(...); }. That gives retail's size (94) and instructions, except that retail keeps island in ebx and the index in ebp (ours swaps them) and loads island before push ebp. The swap survived a while loop, a do/while, a track reference, pointer and no alias, data[i++] and an if/else end. prove.py: rename fails on the reordered load, DDEC times out (no viable cutpoints).
 010a3920 0 havok-equivalent; equiv UNSUPPORTED: 0/400 valid inputs (register-ABI __forceinline hkAgentNnMachine helper)
 010a39f0 0 havok-equivalent; equiv UNSUPPORTED: 0/400 valid inputs (register-ABI __forceinline hkAgentNnMachine helper)
 010a3a90 0 havok-equivalent; equiv FAIL: 5/43, atan2fApproximation arg ULP (x87 vs folded constant)
