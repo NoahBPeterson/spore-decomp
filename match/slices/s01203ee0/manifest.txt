@@ -4,3 +4,4 @@ slices/s01203ee0/s01203ee0.cpp  ?m01204180@@YAPAXPAHHH@Z  01204180  /vc71 /O2 /M
 slices/s01203ee0/s01203ee0.cpp  ?m012045a0@Tree@@QAEHPAI@Z  012045a0  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE
 slices/s01203ee0/s01203ee0.cpp  ?m01204620@Tree@@QAEPAXPAXPBU__m128@@@Z  01204620  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE
 slices/s01203ee0/s01203ee0.cpp  ?m012046f0@@YAPAXPAPAUTree@@HIIPBXHH@Z  012046f0  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE
+slices/s01203ee0/s01203ee0.cpp  ?m01203fc0@Tree@@QAEHHPBX0HD@Z  01203fc0  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE
