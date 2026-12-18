@@ -2,5 +2,4 @@
 00ec8270  204  regalloc: command pair builder; same 00ec81b0 shape plus the extra initial pair; retail keeps the -1 pair component in edx (so the inlined fast path stores edx), cl picks edi for it and reloads it from the temp slot after the xor, and c2 also hoists `push edi` above the `or`. Ours 251 bytes vs retail 247. flags /O2 /MD /Gy /TP; difftest WEAK
 00ec8370  293  acts-bar list builder; WorldMgr caching + FUN_00ec6d70 call temp slot differ. flags /O2 /MD /Gy /TP; difftest WEAK
 00ec8510  293  acts-bar list builder (FUN_00ec7640); same shape as 00ec8370. flags /O2 /MD /Gy /TP; difftest WEAK
-00ec86b0  132  push (8,-1) then (2,id); cl caches the world list. flags /O2 /MD /Gy /TP; difftest WEAK
 00ec8780  192  acts-bar list builder; flag loop push_back outlined differently. flags /O2 /MD /Gy /TP; difftest WEAK
