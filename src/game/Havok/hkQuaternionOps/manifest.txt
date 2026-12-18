@@ -1,0 +1,1 @@
+../src/game/Havok/hkQuaternionOps.cpp  ?setMulInverse@hkQuaternionOps@@QAEXABVhkVector4_s0109_8200@@0@Z  01091970  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
