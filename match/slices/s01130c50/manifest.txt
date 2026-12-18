@@ -5,3 +5,4 @@ slices/s01130c50/s01130c50.cpp  ?Mp3Player_setStart@core@audio@rw@@YAHPAXPAUMp3P
 slices/s01130c50/s01130c50.cpp  ?Mp3Player_link@core@audio@rw@@YAPAXPAUMp3Player@123@@Z  011312f0  /vc71 /O2 /MD /Gy /TP /arch:SSE
 slices/s01130c50/s01130c50.cpp  ?Mp3Player_releaseChunk@core@audio@rw@@YAXPAXPAUMp3Player@123@@Z  01131110  /O2 /MD /Gy /TP /arch:SSE
 slices/s01130c50/s01130c50.cpp  ?Mp3Player_findSync@core@audio@rw@@YAIPAEH@Z  01130d90  /O2 /MD /Gy /TP /arch:SSE
+slices/s01130c50/s01130c50.cpp  ?Mp3Player_fill@core@audio@rw@@YAXPAUMp3Player@123@@Z  01131040  /O2 /MD /Gy /TP /arch:SSE /fp:fast

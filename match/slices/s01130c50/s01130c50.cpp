@@ -289,34 +289,28 @@ void Mp3Player_submitChunk(Chunk* chunk, Mp3Player* self)
 // @ 0x01131040
 void Mp3Player_fill(Mp3Player* self)
 {
-    int i = 0;
-    void** slot = self->mChunks;
-    for (;;) {
-        if (!self->mpStream->FUN_011e6bf0())
-            return;
-        if (self->mPending >= 10)
+    for (int i = 0; i < 10; ++i)
+    {
+        if (!self->mpStream->FUN_011e6bf0() || self->mPending >= 10)
             break;
-        if (*slot == 0) {
+        if (self->mChunks[i] == 0)
+        {
             Chunk* c = (Chunk*)self->mpStream->GetChunk();
-            unsigned char* d = (unsigned char*)c->data;
-            int id = AiffPlayer_checkChunkID(((unsigned)d[0] << 24) | ((unsigned)d[1] << 16) |
-                                             ((unsigned)d[2] << 8) | (unsigned)d[3]);
-            if ((unsigned)(id + 3) < 4) {
+            const unsigned char* d = (const unsigned char*)c->data;
+            const int id = AiffPlayer_checkChunkID((((((d[0] << 8) + d[1]) << 8) + d[2]) << 8) + d[3]);
+            if (id >= -3 && id <= 0)
                 self->mpStream->ReleaseChunk(c);
-            } else {
-                int r = Mp3Player_parseHeader(d, self);
-                if (r != c->size)
+            else
+            {
+                unsigned char* const frame = (unsigned char*)c->data;
+                if (Mp3Player_parseHeader(frame, self) != c->size)
                     self->mpStream->FUN_011e6c50();
-                *slot = c;
+                self->mChunks[i] = c;
                 FUN_01133450();
-                Mp3Player_submitChunk((Chunk*)*slot, self);
+                Mp3Player_submitChunk((Chunk*)self->mChunks[i], self);
                 FUN_01133460();
             }
         }
-        ++i;
-        ++slot;
-        if (i >= 10)
-            return;
     }
 }
 
