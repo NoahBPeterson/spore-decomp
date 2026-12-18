@@ -405,34 +405,36 @@ void FUN_004b8750(int a, void* b, IdVec3* c, unsigned d)
     }
 }
 
+// Two message objects: a header (id, size, pointer to the data) followed by two 16-byte rows with an empty constructor.
+struct MessageHeader {
+    virtual void Dispatch();
+    uint16_t mId;
+    uint16_t mSize;
+    void*    mpData;
+    MessageHeader(uint16_t nId, uint16_t nSize) { mId = nId; mSize = nSize; mpData = 0; }
+};
+struct MessageRow { float v[4]; MessageRow() {} };
+struct ColorRows { MessageRow mRows[2]; };
+struct SwatchRows { MessageRow mRows[2]; float mExtra[4]; };
+struct ColorMessage : MessageHeader, ColorRows {
+    virtual void Dispatch();
+    ColorMessage();
+};
+struct SwatchMessage : MessageHeader, SwatchRows {
+    virtual void Dispatch();
+    SwatchMessage();
+};
+
 // @ 0x4b87c0
-void* __fastcall FUN_004b87c0(void** o)
+ColorMessage::ColorMessage() : MessageHeader(0x212, sizeof(ColorRows))
 {
-    o[0] = &g_vtbl;
-    *(uint16_t*)(o + 1) = 0x212;
-    *(uint16_t*)((char*)o + 6) = 0x20;
-    o[2] = 0;
-    for (int i = 2; i >= 0; i--) {
-    }
-    o[0] = &g_vtbl;
-    void* p = (o == 0) ? 0 : (void*)(o + 3);
-    o[2] = p;
-    return o;
+    mpData = static_cast<ColorRows*>(this);
 }
 
 // @ 0x4b8860
-void* __fastcall FUN_004b8860(void** o)
+SwatchMessage::SwatchMessage() : MessageHeader(0x213, sizeof(SwatchRows))
 {
-    o[0] = &g_vtbl;
-    *(uint16_t*)(o + 1) = 0x213;
-    *(uint16_t*)((char*)o + 6) = 0x30;
-    o[2] = 0;
-    for (int i = 2; i >= 0; i--) {
-    }
-    o[0] = &g_vtbl;
-    void* p = (o == 0) ? 0 : (void*)(o + 3);
-    o[2] = p;
-    return o;
+    mpData = static_cast<SwatchRows*>(this);
 }
 
 extern void* g_vtbl;
