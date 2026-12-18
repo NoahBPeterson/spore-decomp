@@ -334,7 +334,7 @@ struct VecGlyph {
     unsigned int     mFlags;       // +0x10
 
     void DoInsertValues(GlyphLayoutInfo* position, unsigned int n, const GlyphLayoutInfo& value);
-    void InsertRange(GlyphLayoutInfo* position, const GlyphLayoutInfo* first, const GlyphLayoutInfo* last, const void* unused);
+    void InsertRange(GlyphLayoutInfo* position, const GlyphLayoutInfo* first, const GlyphLayoutInfo* last, AINotTrivial tag);
 };
 
 // @ 0x00899c90
@@ -346,48 +346,48 @@ void VecGlyph::DoInsertValues(GlyphLayoutInfo* position, unsigned int n, const G
 // ---------------------------------------------------------------------------
 // 0x0089a370: ResizableVec<GlyphLayoutInfo>::insert(position, first, last)
 // ---------------------------------------------------------------------------
-// @ 0x0089a370
-void VecGlyph::InsertRange(GlyphLayoutInfo* position, const GlyphLayoutInfo* first, const GlyphLayoutInfo* last, const void* unused)
+// The range overload of eastl's insert algorithm.
+static __forceinline void AIInsertRange(VecGlyph* v, GlyphLayoutInfo* position, GlyphLayoutInfo* first, GlyphLayoutInfo* last)
 {
-    if (first == last)
-        return;
-
-    unsigned int n = (unsigned int)(last - first);
-    if (n <= (unsigned int)(mpCapacity - mpEnd)) {
-        unsigned int nExtra = (unsigned int)(mpEnd - position);
-        GlyphLayoutInfo* const pEnd = mpEnd;
-
-        if (n < nExtra) {
-            AIUninitCopy32(mpEnd - n, mpEnd, mpEnd, first);
-            mpEnd += n;
-            AICopyBackward32(position, pEnd - n, pEnd);
-            AICopy32(first, last, position);
+    if (first != last) {
+        const unsigned int n = (unsigned)(last - first);
+        if (n <= (unsigned)(v->mpCapacity - v->mpEnd)) {
+            const unsigned int nExtra = (unsigned)(v->mpEnd - position);
+            GlyphLayoutInfo* const pEnd = v->mpEnd;
+            if (n < nExtra) {
+                AIUninitCopy(pEnd - n, pEnd, pEnd);
+                v->mpEnd += n;
+                AICopyBackward(position, pEnd - n, pEnd);
+                AICopy32(first, last, position);
+            } else {
+                GlyphLayoutInfo* const iTemp = first + nExtra;
+                AIUninitCopy(iTemp, last, pEnd);
+                v->mpEnd += n - nExtra;
+                AIUninitCopy(position, pEnd, v->mpEnd);
+                v->mpEnd += nExtra;
+                AICopyBackward(first, iTemp, position + nExtra);
+            }
         } else {
-            AIUninitCopy32(first + nExtra, last, mpEnd, first);
-            mpEnd += n - nExtra;
-            AIUninitCopy32(position, pEnd, mpEnd, first);
-            mpEnd += nExtra;
-            AICopyBackward32(first, first + nExtra, position + nExtra);
+            const unsigned int nPrevSize = (unsigned)(v->mpEnd - v->mpBegin);
+            const unsigned int nGrowSize = nPrevSize > 0 ? nPrevSize * 2 : 1;
+            const unsigned int nNewSize = nGrowSize > nPrevSize + n ? nGrowSize : nPrevSize + n;
+            GlyphLayoutInfo* const pNewData = nNewSize ? (GlyphLayoutInfo*)v->mpAllocator->Alloc(nNewSize * sizeof(GlyphLayoutInfo), 0, v->mFlags) : 0;
+            GlyphLayoutInfo* pNewEnd = AICopyRaw(v->mpBegin, position, pNewData);
+            pNewEnd = AIUninitCopy(first, last, pNewEnd);
+            pNewEnd = AICopyRaw(position, v->mpEnd, pNewEnd);
+            if (v->mpBegin)
+                v->mpAllocator->Free(v->mpBegin, (unsigned)(v->mpCapacity - v->mpBegin) * sizeof(GlyphLayoutInfo));
+            v->mpBegin = pNewData;
+            v->mpEnd = pNewEnd;
+            v->mpCapacity = pNewData + nNewSize;
         }
-    } else {
-        unsigned int nPrev = (unsigned int)(mpEnd - mpBegin);
-        unsigned int cap2 = nPrev * 2;
-        if (nPrev == 0)
-            cap2 = 1;
-        unsigned int want = cap2;
-        if (nPrev + n >= want)
-            want = nPrev + n;
-
-        GlyphLayoutInfo* pNewData = want ? (GlyphLayoutInfo*)mpAllocator->Alloc(want * sizeof(GlyphLayoutInfo), 0, mFlags) : 0;
-        GlyphLayoutInfo* pNewEnd = AICopyRaw32(mpBegin, position, pNewData);
-        pNewEnd = AIUninitCopy32(first, last, pNewEnd, first).mpCurrent;
-        pNewEnd = AICopyRaw32(position, mpEnd, pNewEnd);
-        if (mpBegin)
-            mpAllocator->Free(mpBegin, (unsigned int)(mpCapacity - mpBegin) * sizeof(GlyphLayoutInfo));
-        mpBegin = pNewData;
-        mpEnd = pNewEnd;
-        mpCapacity = pNewData + want;
     }
+}
+
+// @ 0x0089a370
+void VecGlyph::InsertRange(GlyphLayoutInfo* position, const GlyphLayoutInfo* first, const GlyphLayoutInfo* last, AINotTrivial)
+{
+    AIInsertRange(this, position, const_cast<GlyphLayoutInfo*>(first), const_cast<GlyphLayoutInfo*>(last));
 }
 
 // ---------------------------------------------------------------------------
