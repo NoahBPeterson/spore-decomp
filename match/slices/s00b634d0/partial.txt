@@ -4,7 +4,6 @@
 00b63a20   -   property-driven window move (PropertyManager, FNV1_String16, MoveWindow): not
            reconstructed (stub); partial
            not reconstructed (stub); partial
-00b63e30   -   Havok hkBoxShape builder (hkMemory alloc + hkVector4 scale + hkBoxShape ctor): not
            reconstructed (stub); partial
 00b64040   -   Havok hkSimpleMeshShape builder (vertex/primitive array copy + scale): not
            reconstructed (stub); partial

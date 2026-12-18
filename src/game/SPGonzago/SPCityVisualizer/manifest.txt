@@ -54,3 +54,4 @@
 ../src/game/SPGonzago/SPCityVisualizer.cpp  ?FUN_00d587e0@@YAXPAUHeapRef_00d587e0@@HHU1@UHeapCmp_00d587e0@@@Z  00d587e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCityVisualizer.cpp  ?StopAndClearSoundList@SP@@YAXPAUSoundHandleList@@@Z  00d5adf0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCityVisualizer.cpp  ?MakeCitizensAbandonVehicle@cAbandonedCitizenVisualizer@@QAEXPAUcAbandonCitizen@@@Z  00d5d360  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCityVisualizer.cpp  ?FUN_00d5d430@cCityPointMap@@QAEPAUcCityPoint@@PBI@Z  00d5d430  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

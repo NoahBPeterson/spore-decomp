@@ -76,24 +76,19 @@ void MirrorSagittalContextTarget(uint32_t* src, uint32_t* dst);
 }  // namespace nSPCreatureAnim
 
 // @ 0x009B00C0
-// The body count is a SIGNED quotient (imul/sar by the 0x468 magic) but the walk compares the
-// index against it UNSIGNED (`cmp ecx,eax; jb`), so a negative quotient scans on past the array
-// instead of stopping at once. The return value is that quotient in eax with only al replaced by
-// the 0/1 flag, which is why this is a u32 rather than a bool.
-uint32_t __cdecl FUN_009b00c0(nSPCreatureAnim::creature_instance_data* c, uint32_t mask) {
-  int count = (int)((char*)c->bodies_end - (char*)c->bodies_begin) / 0x468;
-  uint32_t found = 0;
-  if (count != 0) {
-    nSPCreatureAnim::creature_body_instance_data* body = c->bodies_begin;
-    for (uint32_t i = 0; i < (uint32_t)count; i++) {
-      if ((body->flags154 & mask) != 0) {
-        found = 1;
-        break;
-      }
-      body = (nSPCreatureAnim::creature_body_instance_data*)((char*)body + 0x468);
-    }
+// Does any body of the creature have one of the `mask` bits in its flags? The body count is a
+// SIGNED quotient (imul/sar by the 0x468 magic) but the walk compares the index against it
+// UNSIGNED (`cmp ecx,eax; jb`), so a negative quotient scans on past the array instead of
+// stopping at once. A plain bool: retail ends in `xor al,al` / `mov al,1`.
+bool __cdecl FUN_009b00c0(nSPCreatureAnim::creature_instance_data* c, uint32_t mask) {
+  uint32_t count = (uint32_t)(((char*)c->bodies_end - (char*)c->bodies_begin) / 0x468);
+  for (uint32_t i = 0; i < count; i++) {
+    nSPCreatureAnim::creature_body_instance_data* body =
+        (nSPCreatureAnim::creature_body_instance_data*)((char*)c->bodies_begin + i * 0x468);
+    if (body->flags154 & mask)
+      return true;
   }
-  return ((uint32_t)count & ~0xffu) | found;
+  return false;
 }
 
 // @ 0x009B0120

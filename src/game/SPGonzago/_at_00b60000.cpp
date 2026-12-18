@@ -2339,8 +2339,28 @@ void __thiscall Obj63D50::F(void* menu, int x, int y, int w, int h, void* text)
 { (void)menu; (void)x; (void)y; (void)w; (void)h; (void)text; }
 
 // @ 0x00b63e30
-void* __cdecl FUN_00b63e30(void* a, float s)
-{ (void)a; (void)s; return 0; }
+// A copy of a box shape with its half extents scaled: new hkBoxShape(src->m_halfExtents * s, src->m_radius).
+// The allocation is Havok's class operator new (hkMemory chunk of class 0x24, size stored in m_memSizeAndFlags).
+struct hkBoxShape_s00b63e30 {
+    void* mVtbl;                          // +0x00
+    unsigned short m_memSizeAndFlags;     // +0x04
+    unsigned short m_referenceCount;      // +0x06
+    unsigned int m_userData;              // +0x08
+    float m_radius;                       // +0x0c
+    hkVector4_s00b6_5b10 m_halfExtents;   // +0x10
+    hkBoxShape_s00b63e30* construct(const hkVector4_s00b6_5b10& halfExtents, float radius);   // 0x010c05d0  hkBoxShape::hkBoxShape
+};
+hkBoxShape_s00b63e30* __cdecl FUN_00b63e30(const hkBoxShape_s00b63e30* src, float s)
+{
+    hkVector4_s00b6_5b10 half = src->m_halfExtents;
+    half.x *= s;
+    half.y *= s;
+    half.z *= s;
+    half.w *= s;
+    hkBoxShape_s00b63e30* box = (hkBoxShape_s00b63e30*)g_hkMemoryInstance->alloc(0x20, 0x24);
+    box->m_memSizeAndFlags = 0x20;
+    return box->construct(half, src->m_radius);
+}
 
 // @ 0x00b63f70
 int __cdecl FUN_00b63f70(int base, int n)

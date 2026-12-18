@@ -1,5 +1,6 @@
 // 0x0089cdf0: C++ lifted from retail's machine code by a tool (vs2005-cpp il2c_lift); nobody has read it against the
 // original yet. Not byte-exact.
+#include <intrin.h>
 struct C_0089b080 { void FUN_0089b080(); };
 struct C_0089c5d0 { int FUN_0089c5d0(unsigned int); };
 struct C_0089cb60 { void FUN_0089cb60(unsigned int); };
@@ -37,6 +38,8 @@ extern "C" void __fastcall FUN_0089cdf0(char* self, int edx_unused, int a4)
         t1006 = (int)(t1004 + (int)1048);
         *(int*)((char*)(t1006) + 172) = (int)(t1001);
         *(int*)((char*)(t1006) + 168) = (int)(t1001);
+        _ReadWriteBarrier();
+        _ReadWriteBarrier();
         t1007 = (int)(*(int*)((char*)(t1006) + 4));
         if (t1007 != (int)*(int*)((char*)(t1006) + 8)) {
             t1008 = (int)((int)0);
@@ -61,6 +64,7 @@ extern "C" void __fastcall FUN_0089cdf0(char* self, int edx_unused, int a4)
         *(int*)((char*)(t1004) + 1020) = (int)(t1026);
         *(int*)((char*)(t1004) + 1000) = (int)(t1027);
         *(int*)((char*)(t1004) + 1024) = (int)(t1027);
+        _ReadWriteBarrier();
         *(int*)((char*)(t1004) + 1032) = (int)(t1001);
         *(int*)((char*)(t1004) + 1040) = (int)(t1001);
         *(int*)((char*)(t1004) + 1036) = (int)(t1001);
@@ -71,9 +75,13 @@ extern "C" void __fastcall FUN_0089cdf0(char* self, int edx_unused, int a4)
     t1030 = (int)(*(int*)((char*)(t1004) + 996));
     t1031 = (int)(*(int*)((char*)(t1004) + 1000));
     t1032 = (int)(*(int*)((char*)(t1004) + 1004));
+    _ReadWriteBarrier();
     *(int*)((char*)(t1004) + 1008) = (int)(t1030);
+    _ReadWriteBarrier();
     *(int*)((char*)(t1004) + 1020) = (int)(t1030);
+    _ReadWriteBarrier();
     *(int*)((char*)(t1004) + 1012) = (int)(t1031);
+    _ReadWriteBarrier();
     *(int*)((char*)(t1004) + 1024) = (int)(t1031);
     t1033 = (int)(t1004 + (int)900);
     *(int*)((char*)(t1004) + 1016) = (int)(t1032);

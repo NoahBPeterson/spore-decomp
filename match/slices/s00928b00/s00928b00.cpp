@@ -457,46 +457,46 @@ void __thiscall BigFile::FUN_009290a0()
 // @ 0x00929100
 int __thiscall BigFile::FUN_00929100(void* buf, unsigned n)
 {
-    if (mpBegin == mpEnd)
-        return -1;
-    int written = 0;
-    for (;;) {
-        if (!(n > 0x40000000u || mnOffset + n > 0x40000000u))
-            break;
-        u32 room = 0x40000000u - mnOffset;
-        if (room != 0) {
-            void* obj = mpBegin[mnIndex];
-            u32 got = (*(u32(__thiscall**)(void*, void*, u32))((char*)*(void**)obj + 0x30))(obj, buf, room);
-            if (got == 0xffffffffu) {
-                void* o = mpBegin[mnIndex];
-                mnLastError = (*(u32(__thiscall**)(void*))((char*)*(void**)o + 0x14))(o);
-                mnOffset = (*(u32(__thiscall**)(void*, int))((char*)*(void**)mpBegin[mnIndex] + 0x24))(mpBegin[mnIndex], 0);
-                return -1;
+    if (mpBegin != mpEnd) {
+        int written = 0;
+        for (;;) {
+            if (!(n > 0x40000000u || mnOffset + n > 0x40000000u))
+                break;
+            u32 room = 0x40000000u - mnOffset;
+            if (room != 0) {
+                void* obj = mpBegin[mnIndex];
+                u32 got = (*(u32(__thiscall**)(void*, void*, u32))((char*)*(void**)obj + 0x30))(obj, buf, room);
+                if (got == 0xffffffffu) {
+                    void* o = mpBegin[mnIndex];
+                    mnLastError = (*(u32(__thiscall**)(void*))((char*)*(void**)o + 0x14))(o);
+                    mnOffset = (*(u32(__thiscall**)(void*, int))((char*)*(void**)mpBegin[mnIndex] + 0x24))(mpBegin[mnIndex], 0);
+                    return -1;
+                }
+                mnOffset += got;
+                written += got;
+                n -= got;
+                buf = (char*)buf + got;
+                if (got < room)
+                    return written;
             }
-            mnOffset += got;
-            written += got;
-            n -= got;
-            buf = (char*)buf + got;
-            if (got < room)
+            if (&mpBegin[mnIndex + 1] == mpEnd)
                 return written;
+            mnIndex += 1;
+            mnOffset = 0;
+            void* o = mpBegin[mnIndex];
+            (*(void(__thiscall**)(void*, int, int))((char*)*(void**)o + 0x28))(o, 0, 0);
         }
-        if (&mpBegin[mnIndex + 1] == mpEnd)
-            return written;
-        mnIndex += 1;
-        mnOffset = 0;
-        void* o = mpBegin[mnIndex];
-        (*(void(__thiscall**)(void*, int, int))((char*)*(void**)o + 0x28))(o, 0, 0);
-    }
-    void* obj = mpBegin[mnIndex];
-    int got = (*(int(__thiscall**)(void*, void*, unsigned))((char*)*(void**)obj + 0x30))(obj, buf, n);
-    if (got != -1) {
-        mnOffset += got;
-        return got + written;
-    }
-    {
-        void* o = mpBegin[mnIndex];
-        mnLastError = (*(u32(__thiscall**)(void*))((char*)*(void**)o + 0x14))(o);
-        mnOffset = (*(u32(__thiscall**)(void*, int))((char*)*(void**)mpBegin[mnIndex] + 0x24))(mpBegin[mnIndex], 0);
+        void* obj = mpBegin[mnIndex];
+        int got = (*(int(__thiscall**)(void*, void*, unsigned))((char*)*(void**)obj + 0x30))(obj, buf, n);
+        if (got == -1) {
+            void* o = mpBegin[mnIndex];
+            mnLastError = (*(u32(__thiscall**)(void*))((char*)*(void**)o + 0x14))(o);
+            mnOffset = (*(u32(__thiscall**)(void*, int))((char*)*(void**)mpBegin[mnIndex] + 0x24))(mpBegin[mnIndex], 0);
+        } else {
+            mnOffset += got;
+            return got + written;
+        }
+        return -1;
     }
     return -1;
 }
