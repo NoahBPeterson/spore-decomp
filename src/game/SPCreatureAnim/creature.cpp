@@ -2680,7 +2680,7 @@ struct WiggleAnim {
     void Walk();                        // -> 0x009bfa20
 };
 float g_eps = 1e-6f;                    // -> 0x014471fc
-void FUN_009b4ef0(void* p);             // -> 0x009b4ef0, cdecl pointer arg
+static void Solver_UpdateSegment(WiggleAnim* self, void* p);   // -> 0x009b4ef0, defined below
 // ---- items of slice s009bf210 end
 
 // ---- items of slice s009c0f60 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -3622,11 +3622,13 @@ static __declspec(noinline) void Bone_ComputeSegment(Solver* self, Solver* other
 }
 
 // @ 0x009b4ef0
-void Solver_UpdateSegment(Solver* self, void* unk, Solver* a)
+// Stand-in, NOT complete. Walk passes the WiggleAnim in eax and the element in one caller-cleaned stack slot;
+// the element is stored through once and the two helpers take self for both arguments.
+static __declspec(noinline) void Solver_UpdateSegment(WiggleAnim* self, void* p)
 {
-    *(uint32_t*)((char*)a + 0x444) = FUN_009b4d90((nSPCreatureAnim::creature_static_data_s009b_3e40*)self, (nSPCreatureAnim::creature_body_static_data_s009b_3e40*)a);
-    Bone_ComputeSegment(self, a);
-    Bone_ComputeSegment(a, self);
+    *(uint32_t*)((char*)p + 0x444) = FUN_009b4d90((nSPCreatureAnim::creature_static_data_s009b_3e40*)self, (nSPCreatureAnim::creature_body_static_data_s009b_3e40*)self);
+    Bone_ComputeSegment((Solver*)self, (Solver*)self);
+    Bone_ComputeSegment((Solver*)self, (Solver*)self);
 }
 
 // @ 0x009b5080
@@ -6556,35 +6558,45 @@ BodyAnimC::BodyAnimC()
 // @ 0x009bf860
 void WiggleAnim::Recompute()
 {
-    maxDist = 0.0f;
-    maxDist2 = 0.0f;
+    float* mm = &maxDist;
+    mm[0] = 0.0f;
+    mm[1] = 0.0f;
     int n = (int)((int)((char*)end - (char*)beg) / 0x468);
     if (n <= 0) return;
-
+    float len;
+    float c;
+    float gap;
+    float span;
     for (int i = 0; i < n; i++) {
         WiggleElem* node = (WiggleElem*)((char*)beg + i * 0x468);
         WiggleElem* a = (WiggleElem*)((char*)beg + node->link1 * 0x468);
         WiggleElem* b = (WiggleElem*)((char*)beg + node->link2 * 0x468);
-
-        float dx = a->pos.x - b->pos.x;
-        float dy = a->pos.y - b->pos.y;
-        float dz = a->pos.z - b->pos.z;
-
-        float local[3];
-        local[1] = 0.01f;
-        local[0] = (float)sqrt(dx * dx + dy * dy + dz * dz);
-        float* p = local;
-        if (local[0] <= local[1]) p = local + 1;
-        node->span = *p;
-
+        const float* pa = &a->pos.x;
+        const float* pb = &b->pos.x;
+        float ax = pa[0];
+        float bx = pb[0];
+        float by = pb[1];
+        float ay = pa[1];
+        float bz = pb[2];
+        float az = pa[2];
+        _ReadWriteBarrier();
+        struct D { float x, y, z; };
+        float dz = az - bz;
+        float dy = ay - by;
+        D d;
+        d.x = ax - bx;
+        c = 0.01f;
+        len = (float)sqrt(d.x * d.x + dy * dy + dz * dz);
+        span = *(len > c ? &len : &c);
+        float* ps = &span;
+        node->span = span;
         float w = Weight(node);
         node->dist = w;
         if (maxDist < w) maxDist = w;
-        if ((node->flags & 4) && (node->dist > maxDist2)) maxDist2 = node->dist;
-
-        local[2] = b->pos.z - node->pos.z;
-        float* q = local + 2;
-        if (local[2] <= g_eps) q = &g_eps;
+        if ((node->pad154[0] & 4) && (node->dist > maxDist2)) maxDist2 = node->dist;
+        gap = ((WiggleElem*)((char*)beg + node->link2 * 0x468))->pos.z - node->pos.z;
+        float* q = &gap;
+        if (!(gap > g_eps)) q = &g_eps;
         node->gap = *q;
     }
 }
@@ -6598,57 +6610,51 @@ void WiggleAnim::Walk()
     unsigned count = (unsigned)((int)((char*)end - (char*)beg) / 0x468);
     int i = (int)count - 1;
     if (i < 0) return;
-
     do {
         WiggleElem* node = (WiggleElem*)((char*)beg + i * 0x468);
         unsigned nflags = node->flags;
-        unsigned d = (unsigned)node->first;
-        unsigned dend = (unsigned)node->count + d;
+        bool b3 = (nflags >> 3 & 1);
+        unsigned j = node->first;
+        unsigned dend = node->count + j;
         node->root = -1;
         node->other = -1;
         unsigned kept = 0xffffffff;
         int seen = 0;
-
-        if (d < dend) {
-            unsigned j = d;
+        if (j < dend) {
             do {
                 WiggleElem* dep = (WiggleElem*)((char*)beg + j * 0x468);
                 if ((dep->flags & 8) == 0) {
-                    if ((dep->flags & 4) == 0) {
-                        if (dep->root != -1) {
-                            if (((nflags >> 3 & 1) == 0) && seen == 0) {
-                                node->root = dep->root;
-                                kept = 0xffffffff;
-                                if (dep->root != -2) kept = j;
-                                seen = 1;
-                            } else {
-                                if (kept != 0xffffffff && seen == 1) {
-                                    FUN_009b4ef0((char*)beg + kept * 0x468);
-                                    node->root = -2;
-                                }
-                                if (dep->root != -2) FUN_009b4ef0(dep);
-                                seen++;
-                            }
-                        }
-                    } else {
+                    if (dep->flags & 4) {
                         node->root = (int)j;
                         dep->root = (int)j;
+                    } else if (dep->root != -1) {
+                        if (!b3 && seen == 0) {
+                            node->root = dep->root;
+                            kept = 0xffffffff;
+                            if (dep->root != -2) kept = j;
+                            seen = 1;
+                        } else {
+                            if (kept != 0xffffffff && seen == 1) {
+                                Solver_UpdateSegment(this, (char*)beg + kept * 0x468);
+                                node->root = -2;
+                            }
+                            if (dep->root != -2) Solver_UpdateSegment(this, dep);
+                            seen++;
+                        }
                     }
                 }
                 j++;
             } while (j < dend);
         }
 
-        if (node->root < (int)count) {
+        if (node->root < count) {
             unsigned k1 = (unsigned)node->first;
             unsigned kend = (unsigned)node->count + k1;
             if (k1 < kend) {
-                unsigned k = k1;
-                do {
+                for (unsigned k = k1; k < kend; k++) {
                     WiggleElem* dep = (WiggleElem*)((char*)beg + k * 0x468);
                     if (dep->root == -1) dep->root = -3;
-                    k++;
-                } while (k < kend);
+                }
             }
         }
 
