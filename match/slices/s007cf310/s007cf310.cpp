@@ -90,44 +90,62 @@ struct Vec16 {
     E16*  mpCap;     // +0x8
     char  pad0c[4];  // +0xc
     E16*  mpInline;  // +0x10
-    void insert(E16* pos, unsigned n, const E16* pv);
+    void insert(E16* position, unsigned n, const E16& value);
 };
-// @ 0x007cf310
-void Vec16::insert(E16* pos, unsigned n, const E16* pv)
+// eastl::uninitialized_copy returns its generic_iterator (a class with a constructor) through a hidden pointer, and both
+// helpers take the "is not trivial" tag by value.
+struct InsertIter16 { E16* mpCurrent; InsertIter16() : mpCurrent(0) {} };
+struct InsertTag16 {};
+InsertIter16 InsertUninitCopy(const E16* first, const E16* last, E16* dest, InsertTag16);   // 0x007f1890
+void InsertUninitFillN(E16* dest, unsigned n, const E16* value, InsertTag16);                 // 0x0088f820
+static __forceinline E16* UninitCopyTail(E16* first, E16* last, E16* dest)
 {
-    if (n > (unsigned)(mpCap - mpEnd)) {
-        unsigned old = (unsigned)(mpEnd - mpBegin);
-        unsigned nc = old > 0 ? 2 * old : 1;
-        unsigned want = old + n;
-        if (nc >= want) { } else { want = nc; }
-        E16* nb = want ? (E16*)EAlloc(want * sizeof(E16), n_vec16, 0, 0, s_vec16, 0xd1) : 0;
-        E16* np = eastl_move(mpBegin, pos, nb);
-        eastl_fill_n(np, n, pv, pos);
-        np = eastl_move(pos, mpEnd, np + n);
+    InsertTag16 tag;
+    const InsertIter16 i(InsertUninitCopy(first, last, dest, tag));
+    return i.mpCurrent;
+}
+static __forceinline E16* CopyTail(E16* first, E16* last, E16* dest) { return (E16*)eastl_move(first, last, dest); }
+static __forceinline void UninitFillTail(E16* dest, unsigned n, const E16* value)
+{
+    InsertTag16 tag;
+    InsertUninitFillN(dest, n, value, tag);
+}
+
+// @ 0x007cf310
+void Vec16::insert(E16* position, unsigned n, const E16& value)
+{
+    if (n <= (unsigned)(mpCap - mpEnd)) {
+        if (n > 0) {
+            const E16 temp = value;
+            const unsigned nExtra = (unsigned)(mpEnd - position);
+            E16* const pEnd = mpEnd;
+            if (n < nExtra) {
+                UninitCopyTail(pEnd - n, pEnd, pEnd);
+                mpEnd += n;
+                eastl_copy_backward(position, pEnd - n, pEnd);
+                eastl_fill(position, position + n, &temp);
+            } else {
+                UninitFillTail(pEnd, n - nExtra, &temp);
+                mpEnd += n - nExtra;
+                UninitCopyTail(position, pEnd, mpEnd);
+                mpEnd += nExtra;
+                eastl_fill(position, pEnd, &temp);
+            }
+        }
+    } else {
+        const unsigned nPrevSize = (unsigned)(mpEnd - mpBegin);
+        const unsigned nGrowSize = nPrevSize > 0 ? nPrevSize * 2 : 1;
+        const unsigned nNewSize = nGrowSize > nPrevSize + n ? nGrowSize : nPrevSize + n;
+        E16* const pNewData = nNewSize ? (E16*)EAlloc(nNewSize * sizeof(E16), n_vec16, 0, 0, s_vec16, 0xd1) : 0;
+        E16* pNewEnd = CopyTail(mpBegin, position, pNewData);
+        UninitFillTail(pNewEnd, n, &value);
+        pNewEnd = CopyTail(position, mpEnd, pNewEnd + n);
         if (mpBegin && mpBegin != mpInline)
             EFree(mpBegin);
-        mpBegin = nb; mpEnd = np; mpCap = nb + want;
-        return;
+        mpBegin = pNewData;
+        mpEnd = pNewEnd;
+        mpCap = pNewData + nNewSize;
     }
-    if (n == 0)
-        return;
-    E16 t = *pv;
-    unsigned nx = (unsigned)(mpEnd - pos);
-    if (n < nx) {
-        E16* oe = mpEnd;
-        UninitCopy16((E16**)&pv, oe - n, oe, oe, pos);
-        mpEnd += n;
-        eastl_copy_backward(pos, oe - n, oe);
-        eastl_fill(pos, pos + n, &t);
-        return;
-    }
-    E16* oe = mpEnd;
-    eastl_fill_n(oe, n - nx, &t, pos);
-    mpEnd += n - nx;
-    E16* p0 = pos;
-    UninitCopy16((E16**)&pos, p0, oe, mpEnd, p0);
-    mpEnd += nx;
-    eastl_fill(p0, oe, &t);
 }
 
 // ===========================================================================

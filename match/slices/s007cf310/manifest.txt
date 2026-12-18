@@ -7,3 +7,4 @@ slices/s007cf310/s007cf310.cpp  ?checkPtr@@YI_NPAPAUObjX2@@@Z         007cfac0  
 slices/s007cf310/s007cf310.cpp  ?clear@W@@QAEXXZ                      007cfc60  /O2 /MD /Gy /EHsc /TP /arch:SSE2
 slices/s007cf310/s007cf310.cpp  ?tryInsert@MapW@@QAEPAXPAX0@Z  007cfb40  /O2 /MD /Gy /EHsc /TP /arch:SSE2
 slices/s007cf310/s007cf310.cpp  ?findOrInsert@MapX@@QAEPAUPair8@@PADPAU2@@Z  007cf690  /O2 /MD /Gy /EHsc /TP /arch:SSE2
+slices/s007cf310/s007cf310.cpp  ?insert@Vec16@@QAEXPAUE16@@IABU2@@Z  007cf310  /O2 /MD /Gy /EHsc /TP /arch:SSE
