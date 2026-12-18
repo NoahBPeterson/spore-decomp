@@ -476,10 +476,10 @@ void ProfilerLayout::End()
         if (lfAverage >= 0.0f && muHasBaseline != 0)
             mfAverage = lfAverage;
         muHasBaseline = luCycle;
+        mfNextReportTime += kOneD;
         muAccumTicks = 0;
         muReportBaseCycle = 0;
         muWrapCount = 0;
-        mfNextReportTime += kOneD;
     }
 }
 
