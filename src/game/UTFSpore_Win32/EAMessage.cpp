@@ -371,13 +371,36 @@ MessageDequeIter& MessageDequeIter::advanceBy(int n)
     return *this;
 }
 
+// the same iterator over the element's words (six to an element, 0x30 to a block)
+struct DequeWordIter_00883b80 {
+    unsigned int* mpCurrent; unsigned int* mpBegin; unsigned int* mpEnd; unsigned int** mpCurrentArrayPtr;
+};
+
 // @ 0x00883b80
 MessageDequeIter* DequeCopyForward(MessageDequeIter* out, MessageDequeIter first, MessageDequeIter last, MessageDequeIter result)
 {
     while (first.mpCurrent != last.mpCurrent) {
-        *result.mpCurrent = *first.mpCurrent;
-        result.inc();
-        first.inc();
+        const unsigned int* const from = ((DequeWordIter_00883b80&)first).mpCurrent;
+        ((DequeWordIter_00883b80&)result).mpCurrent[0] = from[0];
+        ((DequeWordIter_00883b80&)result).mpCurrent[1] = from[1];
+        ((DequeWordIter_00883b80&)result).mpCurrent[2] = from[2];
+        ((DequeWordIter_00883b80&)result).mpCurrent[3] = from[3];
+        ((DequeWordIter_00883b80&)result).mpCurrent[4] = from[4];
+        ((DequeWordIter_00883b80&)result).mpCurrent[5] = from[5];
+        ((DequeWordIter_00883b80&)result).mpCurrent += 6;
+        if (((DequeWordIter_00883b80&)result).mpCurrent == ((DequeWordIter_00883b80&)result).mpEnd) {
+            ((DequeWordIter_00883b80&)result).mpCurrentArrayPtr += 1;
+            ((DequeWordIter_00883b80&)result).mpBegin = *((DequeWordIter_00883b80&)result).mpCurrentArrayPtr;
+            ((DequeWordIter_00883b80&)result).mpEnd = ((DequeWordIter_00883b80&)result).mpBegin + 0x30;
+            ((DequeWordIter_00883b80&)result).mpCurrent = ((DequeWordIter_00883b80&)result).mpBegin;
+        }
+        ((DequeWordIter_00883b80&)first).mpCurrent += 6;
+        if (((DequeWordIter_00883b80&)first).mpCurrent == ((DequeWordIter_00883b80&)first).mpEnd) {
+            ((DequeWordIter_00883b80&)first).mpCurrentArrayPtr += 1;
+            ((DequeWordIter_00883b80&)first).mpBegin = *((DequeWordIter_00883b80&)first).mpCurrentArrayPtr;
+            ((DequeWordIter_00883b80&)first).mpEnd = ((DequeWordIter_00883b80&)first).mpBegin + 0x30;
+            ((DequeWordIter_00883b80&)first).mpCurrent = ((DequeWordIter_00883b80&)first).mpBegin;
+        }
     }
     *out = result;
     return out;
