@@ -547,65 +547,91 @@ IStream* __cdecl FUN_00abbec0(IStream* s, U64Vec* v) {
   return s;
 }
 
-// @ 0x00abbf70   vector<FilterElem>::insert(pos, n, value)
-struct VBoolCopy { void __thiscall CopyCtor(const VBool* src); };  // FUN_00473140
 struct VecFE {
   FilterElem* mBegin;
   FilterElem* mEnd;
   FilterElem* mCap;
   void __thiscall InsertN(FilterElem* pos, unsigned int n, const FilterElem* val);
 };
-extern FilterElem* __cdecl FEUninitCopy(void* dummy, FilterElem* first, FilterElem* last, FilterElem* dest, FilterElem* extra);  // FUN_006f8710 (retail passes the insert position as a fifth argument)
-typedef void (__cdecl *FillFilterElemsFn)(FilterElem* dest, unsigned int n, FilterElem* src, FilterElem* extra);  // grow path passes dest again
-extern void __cdecl FEDestroyRange(FilterElem* first, FilterElem* last, FilterElem* dummy);                    // FUN_00abb620
-void __thiscall VecFE::InsertN(FilterElem* pos, unsigned int n, const FilterElem* val) {
-  if (n <= (unsigned int)(mCap - mEnd)) {
-    if (n != 0) {
-      FilterElem tmp;
-      tmp.a = val->a;
-      tmp.b = val->b;
-      tmp.c = val->c;
-      tmp.d = val->d;
-      ((VBoolCopy*)&tmp.v)->CopyCtor(&val->v);
-      FilterElem* oldEnd = mEnd;
-      unsigned int after = mEnd - pos;
-      if (n < after) {
-        FilterElem* mid = oldEnd - n;
-        FEUninitCopy(&val, mid, oldEnd, oldEnd, pos);
-        mEnd += n;
-        FUN_00abbe20(pos, mid, oldEnd);
-        FUN_00abbd30(pos, pos + n, &tmp);
-      } else {
-        ((void (__cdecl*)(FilterElem*, unsigned int, FilterElem*))FUN_00abbd80)(oldEnd, n - after, &tmp);
-        mEnd += n - after;
-        FEUninitCopy(&pos, pos, oldEnd, mEnd, pos);
-        mEnd += after;
-        FUN_00abbd30(pos, oldEnd, &tmp);
-      }
-      EFREE(tmp.v.begin);
+struct FilterFlags {                       // the vector<bool> at +0x10
+    char *mpBegin, *mpEnd, *mpCapacity;
+    unsigned mAllocator[3];
+    FilterFlags(const FilterFlags& o);     // 0x00473140
+    ~FilterFlags() { if (mpBegin && ((int*)mpBegin)[-1] != 0) operator_delete__(mpBegin); }
+};
+struct FilterRecord {
+    uint8_t a, b;
+    unsigned mPad04;
+    FilterRecord(const FilterRecord& o) : a(o.a), b(o.b), c(o.c), d(o.d), v(o.v) {}
+    unsigned c, d;
+    FilterFlags v;
+};
+inline void* operator new(unsigned, FilterRecord* p) { return p; }
+struct FilterIter { FilterRecord* mpCurrent; FilterIter() : mpCurrent(0) {} };
+struct FilterTag {};
+FilterIter FilterUninitCopy(const FilterRecord* first, const FilterRecord* last, FilterRecord* dest, FilterTag);   // 0x006f8710
+void FilterFillN(FilterRecord* dest, unsigned n, const FilterRecord* value, FilterTag);   // 0x00abbd80
+void FilterCopyBackward(FilterRecord* first, FilterRecord* last, FilterRecord* destEnd);   // 0x00abbe20
+void FilterFill(FilterRecord* first, FilterRecord* last, const FilterRecord* value);   // 0x00abbd30
+FilterRecord* FilterMoveStart(FilterRecord* first, FilterRecord* last, FilterRecord* dest);   // 0x00abbc80
+FilterRecord* FilterMoveCommit(FilterRecord* first, FilterRecord* last, FilterRecord* dest);   // 0x00abb620
+struct FilterVec { FilterRecord *mpBegin, *mpEnd, *mpCapacity; };
+static __forceinline FilterRecord* FilterCopyTail(FilterRecord* first, FilterRecord* last, FilterRecord* dest)
+{
+    FilterTag tag;
+    const FilterIter i(FilterUninitCopy(first, last, dest, tag));
+    return i.mpCurrent;
+}
+static __forceinline void FilterFillTail(FilterRecord* dest, unsigned n, const FilterRecord* value)
+{
+    FilterTag tag;
+    FilterFillN(dest, n, value, tag);
+}
+static __forceinline FilterRecord* FilterMove(FilterRecord* first, FilterRecord* last, FilterRecord* dest)
+{
+    FilterRecord* const result = FilterMoveStart(first, last, dest);
+    FilterMoveCommit(first, last, dest);
+    return result;
+}
+static __forceinline void FilterInsert(FilterVec* v, FilterRecord* position, unsigned n, const FilterRecord& value)
+{
+    if (n <= (unsigned)(v->mpCapacity - v->mpEnd)) {
+        if (n > 0) {
+            const FilterRecord temp = value;
+            const unsigned nExtra = (unsigned)(v->mpEnd - position);
+            FilterRecord* const pEnd = v->mpEnd;
+            if (n < nExtra) {
+                FilterCopyTail(pEnd - n, pEnd, pEnd);
+                v->mpEnd += n;
+                FilterCopyBackward(position, pEnd - n, pEnd);
+                FilterFill(position, position + n, &temp);
+            } else {
+                FilterFillTail(pEnd, n - nExtra, &temp);
+                v->mpEnd += n - nExtra;
+                FilterCopyTail(position, pEnd, v->mpEnd);
+                v->mpEnd += nExtra;
+                FilterFill(position, pEnd, &temp);
+            }
+        }
+    } else {
+        const unsigned nPrevSize = (unsigned)(v->mpEnd - v->mpBegin);
+        const unsigned nGrowSize = nPrevSize > 0 ? nPrevSize * 2 : 1;
+        const unsigned nNewSize = nGrowSize > nPrevSize + n ? nGrowSize : nPrevSize + n;
+        FilterRecord* const pNewData = nNewSize ? (FilterRecord*)operator new(nNewSize * sizeof(FilterRecord), "EASTL", 0, 0, EASTL_ALLOC_H, 0xd1) : 0;
+        FilterRecord* pNewEnd = FilterMove(v->mpBegin, position, pNewData);
+        FilterFillTail(pNewEnd, n, &value);
+        pNewEnd = FilterMove(position, v->mpEnd, pNewEnd + n);
+        if (v->mpBegin && ((const int*)v->mpBegin)[-1] != 0)
+            operator_delete__(v->mpBegin);
+        v->mpBegin = pNewData;
+        v->mpEnd = pNewEnd;
+        v->mpCapacity = pNewData + nNewSize;
     }
-  } else {
-    int size = mEnd - mBegin;
-    unsigned int grow = size * 2;
-    if (size == 0) grow = 1;
-    unsigned int newCap = size + n;
-    if (newCap < grow) newCap = grow;
-    FilterElem* mem = (FilterElem*)EALLOC(newCap * 0x28);
-    FilterElem* old = mBegin;
-    FUN_00abbc80(old, pos, mem);
-    FilterElem* p = mem + (pos - old);
-    FEDestroyRange(old, pos, mem);
-    ((FillFilterElemsFn)FUN_00abbd80)(p, n, (FilterElem*)val, p);
-    FilterElem* p2 = p + n;
-    FilterElem* end = mEnd;
-    FUN_00abbc80(pos, end, p2);
-    FilterElem* nend = p2 + (end - pos);
-    FEDestroyRange(pos, end, p2);
-    EFREE(mBegin);
-    mBegin = mem;
-    mEnd = nend;
-    mCap = mem + newCap;
-  }
+}
+// @ 0x00abbf70   vector<FilterElem>::insert(pos, n, value)
+void __thiscall VecFE::InsertN(FilterElem* pos, unsigned int n, const FilterElem* val)
+{
+    FilterInsert((FilterVec*)this, (FilterRecord*)pos, n, *(const FilterRecord*)val);
 }
 // --- equivalence checker address annotations
     void* operator new(unsigned int, char*, int, unsigned int, char*, int); // 0x00f473a0
