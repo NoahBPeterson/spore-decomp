@@ -407,26 +407,33 @@ MessageDequeIter* DequeCopyForward(MessageDequeIter* out, MessageDequeIter first
 }
 
 // @ 0x00883c60
-void DequeCopyBackward(MessageDequeIter* out, MessageDequeIter first, MessageDequeIter last, MessageDequeIter result)
+MessageDequeIter* DequeCopyBackward(MessageDequeIter* out, MessageDequeIter first, MessageDequeIter last, MessageDequeIter result)
 {
-    while (first.mpCurrent != last.mpCurrent) {
-        if (first.mpCurrent == first.mpBegin) {
-            --first.mpCurrentArrayPtr;
-            first.mpBegin = *first.mpCurrentArrayPtr;
-            first.mpEnd = first.mpBegin + 8;
-            first.mpCurrent = first.mpEnd;
+    DequeWordIter_00883b80& from = (DequeWordIter_00883b80&)last;
+    DequeWordIter_00883b80& to = (DequeWordIter_00883b80&)result;
+    while (last.mpCurrent != first.mpCurrent) {
+        if (from.mpCurrent == from.mpBegin) {
+            from.mpBegin = *--from.mpCurrentArrayPtr;
+            from.mpEnd = from.mpBegin + 0x30;
+            from.mpCurrent = from.mpEnd;
         }
-        --first.mpCurrent;
-        if (result.mpCurrent == result.mpBegin) {
-            --result.mpCurrentArrayPtr;
-            result.mpBegin = *result.mpCurrentArrayPtr;
-            result.mpEnd = result.mpBegin + 8;
-            result.mpCurrent = result.mpEnd;
+        from.mpCurrent -= 6;
+        if (to.mpCurrent == to.mpBegin) {
+            to.mpBegin = *--to.mpCurrentArrayPtr;
+            to.mpEnd = to.mpBegin + 0x30;
+            to.mpCurrent = to.mpEnd;
         }
-        --result.mpCurrent;
-        *result.mpCurrent = *first.mpCurrent;
+        to.mpCurrent -= 6;
+        const unsigned int* const source = from.mpCurrent;
+        to.mpCurrent[0] = source[0];
+        to.mpCurrent[1] = source[1];
+        to.mpCurrent[2] = source[2];
+        to.mpCurrent[3] = source[3];
+        to.mpCurrent[4] = source[4];
+        to.mpCurrent[5] = source[5];
     }
     *out = result;
+    return out;
 }
 
 // @ 0x00883d30
