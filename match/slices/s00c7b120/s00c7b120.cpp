@@ -201,12 +201,91 @@ void FUN_00c7b790()
 {
 }
 
-// ===========================================================================
-// 0x00c7bea0
-// ===========================================================================
-// @ 0x00c7bea0
-void FUN_00c7bea0()
+} // namespace SP
+
+// ---------------------------------------------------------------------------
+// 0x00c7bea0: the same code as 0x00bb1bd0, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00c7bea0 {
+typedef unsigned int   u32;
+void  __cdecl    FUN_00f47380(void* p);                        // 0xf47380 operator delete
+void* __cdecl    FUN_00f473a0(u32 n, const char* name, int a, int b,
+                              const char* file, int line);      // 0xf473a0 EAAllocate
+struct E20 { unsigned char raw[0x14]; };
+struct E20Vec {
+    E20* mpBegin;
+    E20* mpEnd;
+    E20* mpCap;
+    void FUN_00c7bea0(E20* position, int n, E20* value);
+};
+// eastl::vector<E20>::insert(position, n, value)  -- thiscall, ret 0xc.
+extern "C" void* __cdecl memcpy(void* dest, const void* src, unsigned n);
+struct InsertElem20 { char m[0x14]; InsertElem20(const InsertElem20& o); ~InsertElem20(); };   // 0x00c76fd0, 0x00ad92d0
+struct InsertVec20 { InsertElem20 *mpBegin, *mpEnd, *mpCapacity; };
+// eastl::uninitialized_copy returns its generic_iterator (a class with a constructor) through a hidden pointer, and both
+// helpers take the "is not trivial" tag by value.
+struct InsertIter20 { InsertElem20* mpCurrent; InsertIter20() : mpCurrent(0) {} };
+struct InsertTag20 {};
+InsertIter20 InsertUninitCopy(const InsertElem20* first, const InsertElem20* last, InsertElem20* dest, InsertTag20);   // 0x00c77020
+void InsertUninitFillN(InsertElem20* dest, unsigned n, const InsertElem20* value, InsertTag20);   // 0x00c770d0
+void InsertCopyBackward(InsertElem20* first, InsertElem20* last, InsertElem20* destEnd);   // 0x00c79b20
+void InsertFill(InsertElem20* first, InsertElem20* last, const InsertElem20* value);   // 0x00c7ac70
+static __forceinline InsertElem20* InsertUninitMove(InsertElem20* first, InsertElem20* last, InsertElem20* dest)
 {
+    return (InsertElem20*)memcpy(dest, first, (unsigned)((const char*)last - (const char*)first)) + (last - first);
+}
+static __forceinline InsertElem20* UninitCopyTail(InsertElem20* first, InsertElem20* last, InsertElem20* dest)
+{
+    InsertTag20 tag;
+    const InsertIter20 i(InsertUninitCopy(first, last, dest, tag));
+    return i.mpCurrent;
+}
+static __forceinline void UninitFillTail(InsertElem20* dest, unsigned n, const InsertElem20* value)
+{
+    InsertTag20 tag;
+    InsertUninitFillN(dest, n, value, tag);
+}
+static __forceinline InsertElem20* UninitMoveTail(InsertElem20* first, InsertElem20* last, InsertElem20* dest) { return InsertUninitMove(first, last, dest); }
+static __forceinline void InsertValues20(InsertVec20* v, InsertElem20* position, unsigned n, const InsertElem20& value)
+{
+    if (n <= (unsigned)(v->mpCapacity - v->mpEnd)) {
+        if (n > 0) {
+            const InsertElem20 temp = value;
+            const unsigned nExtra = (unsigned)(v->mpEnd - position);
+            InsertElem20* const pEnd = v->mpEnd;
+            if (n < nExtra) {
+                UninitCopyTail(pEnd - n, pEnd, pEnd);
+                v->mpEnd += n;
+                InsertCopyBackward(position, pEnd - n, pEnd);
+                InsertFill(position, position + n, &temp);
+            } else {
+                UninitFillTail(pEnd, n - nExtra, &temp);
+                v->mpEnd += n - nExtra;
+                UninitCopyTail(position, pEnd, v->mpEnd);
+                v->mpEnd += nExtra;
+                InsertFill(position, pEnd, &temp);
+            }
+        }
+    } else {
+        const unsigned nPrevSize = (unsigned)(v->mpEnd - v->mpBegin);
+        const unsigned nGrowSize = nPrevSize > 0 ? nPrevSize * 2 : 1;
+        const unsigned nNewSize = nGrowSize > nPrevSize + n ? nGrowSize : nPrevSize + n;
+        InsertElem20* const pNewData = nNewSize ? (InsertElem20*)FUN_00f473a0(nNewSize * sizeof(InsertElem20), "Simulator", 0, 0, "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1) : 0;
+        InsertElem20* pNewEnd = UninitMoveTail(v->mpBegin, position, pNewData);
+        UninitFillTail(pNewEnd, n, &value);
+        pNewEnd += n;
+        pNewEnd = UninitMoveTail(position, v->mpEnd, pNewEnd);
+        if (v->mpBegin && ((const int*)v->mpBegin)[-1] != 0)
+            FUN_00f47380(v->mpBegin);
+        v->mpBegin = pNewData;
+        v->mpEnd = pNewEnd;
+        v->mpCapacity = pNewData + nNewSize;
+    }
 }
 
-} // namespace SP
+// @ 0x00c7bea0
+void E20Vec::FUN_00c7bea0(E20* position, int n, E20* value)
+{
+    InsertValues20((InsertVec20*)this, (InsertElem20*)position, (unsigned)n, *(const InsertElem20*)value);
+}
+}  // namespace port_00c7bea0
