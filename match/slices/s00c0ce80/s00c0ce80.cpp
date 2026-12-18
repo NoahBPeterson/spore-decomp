@@ -247,24 +247,6 @@ void __thiscall CCB::d340(int param_2) {
 }
 
 // ======================================================================
-// @ 0x00c0d3a0
-void __cdecl FUN_00c0d3a0(int param_1) {
-    if (*(void**)(param_1 + 0xb4c) != 0 && **(int**)(param_1 + 0xb4c) != 0) {
-        if (FUN_00b3d230() != 0) {
-            if (SP_GameTimeManager() != 0) {
-                void* g = SP_GameTimeManager();
-                unsigned long long u = (unsigned long long)((F_b316c0*)g)->f();
-                void* pu = *(void**)(param_1 + 0xb4c);
-                double d = 0.0;
-                if ((long long)u < 0) d = (double)(long long)u; else d = (double)u;
-                FUN_00bc86e0(d * 0.001f, pu, (void*)param_1, (char*)pu + 0x1d0,
-                             *(int*)((char*)pu + 0x5e8), *(int*)((char*)pu + 0x5fc));
-            }
-        }
-    }
-}
-
-// ======================================================================
 // @ 0x00c0d440  Simulator::cCreatureBase::UpdateHunger
 void __thiscall CCB::UpdateHunger(float param) {
     if (!(*(char(__thiscall**)(void*))((*(void***)((char*)this + 0xc0))[0x58 / 4]))((char*)this + 0xc0)) return;
@@ -504,3 +486,42 @@ void __thiscall CCB::dd70(float* param_2, float param_3) {
         *(float*)(q + 0x40) = param_3;
     }
 }
+
+// ---------------------------------------------------------------------------
+// 0x00c0d3a0: the same code as 0x00c69540, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00c0d3a0 {
+extern "C" const float g_13f9428;    // milliseconds to seconds
+struct GameTimeManager { __int64 GetTime(); };
+GameTimeManager* __cdecl GetGameTimeManager();
+void* __cdecl GetSimulator();
+struct BehaviorTree {
+    void*    mpRoot;                // +0x000
+    char     pad004[0x1d0 - 4];
+    char     mState[0x5e8 - 0x1d0]; // +0x1d0
+    unsigned mArg5e8;               // +0x5e8
+    char     pad5ec[0x5fc - 0x5ec];
+    unsigned mArg5fc;               // +0x5fc
+};
+struct Creature {
+    char          pad000[0xb4c];
+    BehaviorTree* mpBehavior;       // +0xb4c
+};
+void __cdecl RunBehaviorTree(double time, void* root, Creature* creature, void* state, unsigned arg5e8, unsigned arg5fc);
+
+// @ 0x00c0d3a0
+void UpdateBehaviorTree(Creature* creature)
+{
+    BehaviorTree* tree = creature->mpBehavior;
+    if (!tree || !tree->mpRoot)
+        return;
+    if (!GetSimulator())
+        return;
+    if (!GetGameTimeManager())
+        return;
+    const unsigned __int64 now = (unsigned __int64)GetGameTimeManager()->GetTime();
+    const double time = (double)now;
+    tree = creature->mpBehavior;
+    RunBehaviorTree(time * g_13f9428, tree->mpRoot, creature, tree->mState, tree->mArg5e8, tree->mArg5fc);
+}
+}  // namespace port_00c0d3a0
