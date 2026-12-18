@@ -414,7 +414,15 @@ public:
 // ---- items of slice s00abf0b0 end
 
 // ---- items of slice s00ac0180 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void  __cdecl FUN_00401090(void*);              // 0x401090 GetSetting9
+namespace SP { class cSPEditorSpeciesManager; cSPEditorSpeciesManager* GetSpeciesManagerInstance(); }  // 0x00401090
+namespace EA { namespace ResourceMan { class Key; } }
+namespace SP {
+    struct cSpeciesProfile_s004d_f2d0;
+    struct cSPEditorSpeciesManager_s004d_f2d0 {
+        cSpeciesProfile_s004d_f2d0* GetProfile(const EA::ResourceMan::Key&);
+    };
+}
+class cSpaceInventoryItem { public: cSpaceInventoryItem& operator=(const cSpaceInventoryItem& src); };  // 0x00c870b0
 typedef unsigned int  u32;
 typedef unsigned char u8;
 #define VTBL_01459c6c  ((void*)g_1459c6c)
@@ -481,10 +489,8 @@ struct SlotMap {
 // ---- items of slice s00ac0180 end
 
 // ---- items of slice s00ac7ab0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void  ReadBool(void* stream, int value);                       // 0x93ac80
-extern "C" void  WriteBool3(void* stream, void* pValue, int one);         // 0x93a9a0
-extern "C" void  WriteUint32(void* stream, void* pValue, int one, int zero); // 0x93aa70
-extern "C" int   WriteUint32v(void* stream, void* pValue, int one, int zero); // 0x93aa70, result ignored
+// 0x0093a9a0 / 0x0093aa70 / 0x0093ac80 declared in EA/IO/StreamAdapter.h as
+// EA::IO::StreamWrite / EA::IO::WriteUint32 / EA::IO::ReadBool8
 extern "C" void  FUN_00693890(void* a, int b);                            // 0x693890
 struct Stream {
 virtual void s00();
@@ -544,7 +550,7 @@ struct CAnim {
 // ---- items of slice s00ac7ab0 end
 
 // ---- items of slice s00ac8d00 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void* FUN_006bb5d0(void);                          // 0x6bb5d0
+void* __cdecl FUN_006bb5d0(void);                             // 0x6bb5d0
 extern int DAT_0164dc58;
 extern float DAT_0167a390, DAT_0167a394, DAT_0167a398;
 extern int   DAT_01565ce0, DAT_01565ce4, DAT_01565ce8;
@@ -660,7 +666,8 @@ extern "C" unsigned short DAT_013f36bc[206] = { 116, 121, 112, 101, 0, 0, 115, 9
 typedef unsigned int uint;
 typedef unsigned char uchar;
 static void* vc(void* obj, int off) { return ((void**)*(void**)obj)[off / 4]; }
-void  __cdecl FUN_00829110(void* a, void* b, void* c, void* d, void* e);
+extern "C" void* __cdecl UninitCopyRefs_00829110(void*, void*, void*, void*, void*);  // 0x00829110
+// 0x00829110: PtrVUninitCopy and FUN_00829110 declared at their use sites below
 struct VecObj {                       // EASTL vector header {begin, end, capacity}
   int* mpBegin;
   int* mpEnd;
@@ -672,14 +679,16 @@ struct SortValue {                       // 3-float heap sort key
     char FUN_00ac0730(void* a, void* b); // 0x00ac0730 distance compare (thiscall, ret 8)
 };
 void  __cdecl FUN_00ac93c0(void* arr, void* arg2, int holeIndex, void* arg5, SortValue value); // 0x00ac93c0
-extern "C" void  __fastcall FUN_00d5ccf0(void* self, int, void* p) throw(...);          // 0x00d5ccf0 (thiscall, ret 4)
+extern "C" char* __fastcall FUN_00c0bc00(void* self);  // 0x00c0bc00, definer uses C linkage
+void __cdecl FUN_00d5ccf0();  // 0x00d5ccf0, defined as C++ global in SPCityVisualizer.cpp
 void  __fastcall FUN_00d5f780(void* self, int, void* p);          // 0x00d5f780 (thiscall, ret 4)
-void* __fastcall FUN_00c8e820(void* self, int, void* p);          // 0x00c8e820 (thiscall, ret 4)
-void  __fastcall FUN_00c96e80(void* self, int, void* p);          // 0x00c96e80 (thiscall, ret 4)
-void* __fastcall FUN_00c0bbd0(void* self, int);                   // 0x00c0bbd0
+struct S_00c8e820 { unsigned int get(int) const; };  // 0x00c8e820
+struct CRes { void FUN_00c96e80(unsigned int); };  // 0x00c96e80
+// 0x00c0bbd0 is SP::cSPCreatureBase::GetSpeciesProfile (real class from header)
 void  __fastcall FUN_00645ed0(void* self, int, void* out, void* in);  // 0x00645ed0 (thiscall, ret 8)
-void  __fastcall FUN_01068380(void* self, int, void* a, void* b);     // 0x01068380 (thiscall, ret 8)
-void  __fastcall FUN_00ae6970(void* p);
+struct HashNodeBase;  // 0x01068380
+struct HashTableEraser { int* eraseNode(int*, HashNodeBase*, HashNodeBase*); };  // 0x01068380
+// 0x00ae6970 defined as cStarRecordVector_s00ae_6970::Destroy in SPGonzago/SmallFunctions.cpp
 struct cWideString {
     unsigned short* mpBegin;
     unsigned short* mpEnd;
@@ -702,20 +711,24 @@ cWideString* FUN_0093c5a0(cWideString* out, const char* src, int len); // 0x0093
 struct HTNode { int mKey; int mValue; HTNode* mpNext; };
 struct HTPair { int mKey; int mValue; };
 struct HTIter { HTNode* mpNode; void* mpBucket; char mbInserted; int mPad; };
+struct node_00693230;  // defined in SPEngine/SPLoadSaveHelp.cpp
+void __stdcall FUN_00693230(node_00693230**, unsigned int);  // 0x00693230
 struct HashTable {
     int         mPad00;        // +0x00
     HTNode**    mpBuckets;     // +0x04
     int         mBucketCount;  // +0x08
     int         mCount;        // +0x0c
-    void FUN_00693230(HTNode** buckets, int count);          // 0x00693230 (thiscall, ret 8)
+    // 0x00693230 defined as free __stdcall in SPEngine/SPLoadSaveHelp.cpp
     void FUN_007c3990(HTIter* out, const HTPair* pair, int hint); // 0x007c3990 (thiscall, ret 0xc)
 };
-struct GameCreature { void FUN_00aca360(void* other); };       // 0x00aca360 (thiscall, ret 4)
+struct Creature;  // 0x00aca360, caller spells Mgr2::Done(Creature*)
+struct Mgr2 { void Done(Creature* other); };
 struct VecCopyStub {                  // {value, vector}
   int* mValue;
   VecObj mVec;
   int* FUN_00aca970(int* src);
 };
+struct cStarRecordVector_s00ae_6970 { void Destroy(); };  // 0x00ae6970
 struct FourVecDtorStub { void* FUN_00acb150(uchar flags); };
 // ---- items of slice s00ac9f70 end
 
@@ -727,7 +740,7 @@ void* __cdecl FUN_00ac96b0(void* a, void* b, void* c);
 void* __cdecl FUN_00ac9740(void* a, void* b, void* c);
 void* __cdecl FUN_00ac89e0(void* a, void* b, void* c);
 void* __cdecl FUN_00ac9200(void* src);
-struct Elem2c { uchar raw[0x2c]; void FUN_00ac9200(Elem2c* src); };
+struct Elem2c { uchar raw[0x2c]; };
 void* __cdecl FUN_00ac95f0(void* outIter, void* begin, void* initVal, void* end);
 void* __cdecl FUN_00ac94c0(void* outIter, void* begin, void* initVal, void* end, void* extra);
 void  __cdecl FUN_00ac9680(void* dest, int n, const void* val);        // 4-stride
@@ -770,8 +783,6 @@ bool  __cdecl FUN_0057c770(Archive* ar, int unused, const void* value, const wch
 struct XC {
     void  FUN_00aca9d0(void*);
     void  FUN_00b93c60(uint, void*);
-    void  FUN_00a05270();
-    void  FUN_00a02c30();
 };
 struct VO {
     int* v;                       // +0 begin
@@ -868,7 +879,8 @@ static void  objRelease(void* o)              { ((VoidFn)vc(o, 0x04))(o); }
 static void* vcall0p(void* o, int slot)       { return ((PtrFn)vc(o, slot))(o); }
 static void  vcall2i(void* o, int slot, void* a, int b)  { ((Void2IntFn)vc(o, slot))(o, a, b); }
 void  __cdecl FUN_00ac97f0(void* a, void* b, void* c);
-void  __cdecl FUN_00ac89a0(void* a, void* b, void* c);
+struct T_00ac89a0;  // defined in SPGonzago/SmallFunctions3.cpp
+T_00ac89a0* __cdecl FUN_00ac89a0(T_00ac89a0*, T_00ac89a0*, T_00ac89a0*);  // 0x00ac89a0
 extern "C" void* __cdecl FUN_00b33f40() throw(...);
 void* __cdecl FUN_01021260();
 struct CStage {
@@ -910,7 +922,6 @@ struct XC_s00ac_c140 {
     void  FUN_00c232c0();
     int   FUN_00c0c0e0();
     void* FUN_00c0bc00();
-    void  FUN_00a05270();
 };
 struct Elem_s00acc700 { int x, y, z; float d, e; };   // 0x14-byte element
 struct Vec_s00acc700 {
@@ -941,7 +952,7 @@ struct VO_s00ac_c140 {
 
     void  FUN_00acc140(uchar* pos, uchar* val);
     void  FUN_00acc610(void* p);  // 0x00acc610 (VO::FUN_00acc610)
-    void  FUN_00acc700(void* p, float a, float b);  // 0x00acc700 (VO::FUN_00acc700)
+    // 0x00acc700 defined as RT::CreatureHost::Place below
     void  FUN_00acc770();  // 0x00acc770 (VO::FUN_00acc770)
     void  FUN_00acc9b0(uint n);  // 0x00acc9b0 (VO::FUN_00acc9b0)
     void  FUN_00acc390();  // 0x00acc390 (VO::FUN_00acc390)
@@ -1263,7 +1274,7 @@ void ThiscallStub::FUN_00ac0bb0(void** out)
     CargoItem* src = (CargoItem*)this;
     CargoItem* p = (CargoItem*)(new ("Simulator/cAnimalCargoInfo", 0, 0, 0, 0) CargoClone_ac0bb0());
     if (p != 0) {
-        ((ThiscallStub*)p)->FUN_00c870b0(src);
+        ((cSpaceInventoryItem*)p)->operator=((const cSpaceInventoryItem&)*src);
         if (p != src)
             p->mpSpeciesProfile = src->mpSpeciesProfile;
     }
@@ -1297,9 +1308,8 @@ void __fastcall FUN_00ac0cb0(int self, int speciesKey, int count, void** out)
     int n = count;
     if (n < 1)
         n = 1;
-    FUN_00401090((void*)speciesKey);
-    extern void* __fastcall FUN_004df550_(void*);    // 0x4df550 GetProfile
-    int profile = (int)FUN_004df550_((void*)speciesKey);
+    SP::GetSpeciesManagerInstance();
+    int profile = (int)((SP::cSPEditorSpeciesManager_s004d_f2d0*)SP::GetSpeciesManagerInstance())->GetProfile(*(const EA::ResourceMan::Key*)speciesKey);
     if (profile == 0)
         return;
     CargoItem* p = (CargoItem*)operator new[](0x80, STR_1459d0c, 0, 0, 0, 0);
@@ -1325,21 +1335,21 @@ void CVis::FUN_00ac86b0(int v)
 }
 
 // @ 0x00ac8750
-extern "C" bool FUN_00ac8750(SerObj* p, int value) throw(...)
+extern "C" bool fn_00ac8750(SerObj* p, int value) throw(...)
 {
     Stream* s = p->a20();
-    ReadBool(s->s18(), value);
+    EA::IO::ReadBool8(s->s18(), (bool*)value);
     return true;
 }
 
 // @ 0x00ac8780
-extern "C" bool FUN_00ac8780(SerObj* p, char* pValue) throw(...)
+extern "C" bool fn_00ac8780(SerObj* p, char* pValue) throw(...)
 {
     Stream* s = p->a20();
     char c = *pValue;
     void* st = s->s18();
     bool b = (c != 0);
-    WriteBool3(st, &b, 1);
+    EA::IO::StreamWrite((EA::IO::IStream*)st, &b, 1);
     return true;
 }
 
@@ -1360,10 +1370,10 @@ extern "C" bool FUN_00ac87f0(SerObj* p, const eastl::string16& value) throw(...)
 }
 
 // @ 0x00ac88f0
-extern "C" bool FUN_00ac88f0(SerObj* p, float* pValue) throw(...)
+extern "C" bool fn_00ac88f0(SerObj* p, float* pValue) throw(...)
 {    struct Helper {
         static inline void WriteFloat(void* st, float val) {
-            WriteUint32(st, &val, 1, 0);
+            EA::IO::WriteUint32((EA::IO::IStream*)st, (const uint32_t*)&val, 1, 0);
         }
     };
     Stream* s = p->a20();
@@ -1505,12 +1515,12 @@ extern "C" void FUN_00ac9040(int* self, int** arr) throw(...)
     int count = ((char*)last - (char*)first) >> 5;
     int* q = (int*)(*(void* (__thiscall**)(int*))((char*)VT(self) + 0x20))(self);
     void* stream = (*(void* (__thiscall**)(int*))((char*)VT(q) + 0x18))(q);
-    WriteUint32v(stream, &count, 1, 0);
+    EA::IO::WriteUint32((EA::IO::IStream*)stream, (const uint32_t*)&count, 1, 0);
     int* it = first;
     while (it != last) {
         int* q2 = (int*)(*(void* (__thiscall**)(int*))((char*)VT(self) + 0x20))(self);
         void* stream2 = (*(void* (__thiscall**)(int*))((char*)VT(q2) + 0x18))(q2);
-        WriteUint32v(stream2, it, 1, 0);
+        EA::IO::WriteUint32((EA::IO::IStream*)stream2, (const uint32_t*)it, 1, 0);
         (*(void (__thiscall**)(int*))((char*)VT(self) + 0x1c))(self);
         SP::cVarListSerializer srl((uchar*)it + 4, (SP::cDataSerializerGeneric*)g_1566000, 0x1a80d26);
         srl.Serialize(*(SP::cIObjectDatabaseOStream*)self);
@@ -1554,7 +1564,7 @@ void FUN_00ac9150(int* self, int* arr)
     VQ_ac9150* __restrict q = ((VS_ac9150*)self)->GetIO();
     int count = n;
     void* strm = q->GetStream();
-    WriteUint32(strm, &count, 1, 0);
+    EA::IO::WriteUint32((EA::IO::IStream*)strm, (const uint32_t*)&count, 1, 0);
     int* it = (int*)arr[0];
     int* end = (int*)arr[1];
     for (; it != end; it += 3) {
@@ -1841,8 +1851,10 @@ cLocomotionRequest::cLocomotionRequest()
 }
 
 // @ 0x00ac98e0
-void FUN_00ac98e0(int* p)
+struct cCastingManager { void f_98e0(void* v); };
+void cCastingManager::f_98e0(void* v)
 {
+    int* p = (int*)v;
     DAT_01565cfc = 1;
     DAT_01565ce0 = FUN_00ac98e0_readfloat(p, 0x54ba6b0, 0x40a00000);
     DAT_01565ce4 = FUN_00ac98e0_readfloat(p, 0x4ff9582, 0x41200000);
@@ -1936,7 +1948,7 @@ extern "C" void FUN_00ac9df0(int* self, int* p) throw(...)
 {
     int v = *(int*)((char*)p + 0xc);
     int* q = (int*)(*(void* (__thiscall**)(int*))((char*)VT(self) + 0x20))(self);
-    WriteUint32((void*)(*(void* (__thiscall**)(int*))((char*)VT(q) + 0x18))(q), &v, 1, 0);
+    EA::IO::WriteUint32((EA::IO::IStream*)(*(void* (__thiscall**)(int*))((char*)VT(q) + 0x18))(q), (const uint32_t*)&v, 1, 0);
     int* root = *(int**)((char*)p + 4);
     int* node = (int*)*root;
     int* slot = root;
@@ -1949,7 +1961,7 @@ extern "C" void FUN_00ac9df0(int* self, int* p) throw(...)
     while (node != end) {
         q = (int*)(*(void* (__thiscall**)(int*))((char*)VT(self) + 0x20))(self);
         int nv = *node;
-        WriteUint32((void*)(*(void* (__thiscall**)(int*))((char*)VT(q) + 0x18))(q), &nv, 1, 0);
+        EA::IO::WriteUint32((EA::IO::IStream*)(*(void* (__thiscall**)(int*))((char*)VT(q) + 0x18))(q), (const uint32_t*)&nv, 1, 0);
         (*(void (__thiscall**)(int*))((char*)VT(self) + 0x1c))(self);
         SP::cVarListSerializer srl(node + 1, (SP::cDataSerializerGeneric*)g_15661a8, 0x1a80d26);
         srl.Serialize(*(SP::cIObjectDatabaseOStream*)self);
@@ -1989,7 +2001,7 @@ extern "C" bool FUN_00ac9ef0(ProfileParent* a, int* p) throw(...)
 }
 
 // @ 0x00ac9f70
-extern "C" void FUN_00ac9f70(void* obj, int param) throw(...)
+extern "C" void fn_00ac9f70(void* obj, int param) throw(...)
 {
     int base = param;
     int v = *(int*)(param + 0xc);
@@ -2128,7 +2140,7 @@ int FUN_00aca2f0(uchar* p, uchar* end, int out)
 }
 
 // @ 0x00aca360
-void GameCreature::FUN_00aca360(void* other)
+void Mgr2::Done(Creature* other)
 {
     uchar* self = (uchar*)this;
     unsigned tag = ((unsigned (__thiscall*)(void*))vc(other, 0x20))(other);
@@ -2144,7 +2156,7 @@ void GameCreature::FUN_00aca360(void* other)
             int size = *(int*)(list + 8);
             if (at != begin[size]) {
                 if (--*(int*)((uchar*)at + 4) <= 0)
-                    FUN_01068380(list, 0, at, at);
+                    ((HashTableEraser*)list)->eraseNode((int*)0, (HashNodeBase*)at, (HashNodeBase*)at);
             }
         }
     } else if (tag == 0x18eb4b7) {
@@ -2159,7 +2171,7 @@ void GameCreature::FUN_00aca360(void* other)
             float d = FSQRT(dx * dx + dy * dy + dz * dz);
             uchar* rf = (uchar*)((void* (__thiscall*)(void*))vc(c, 0x6c))(c);
             if (d > *(float*)(rf + 0x25c) + DAT_0140f334) {
-                FUN_00d5ccf0(mgr, 0, other);
+                FUN_00d5ccf0();
                 return;
             }
         }
@@ -2169,8 +2181,8 @@ void GameCreature::FUN_00aca360(void* other)
         while (it != end) {
             void* o = *(void**)it;
             if (o) {
-                void* a = FUN_00c8e820(o, 0, 0);
-                void* b = FUN_00c0bbd0(other, 0);
+                void* a = (void*)((S_00c8e820*)o)->get(0);
+                void* b = (void*)((SP::cSPCreatureBase*)other)->GetSpeciesProfile();
                 if (a == b) {
                     float* p1 = (float*)((void* (__thiscall*)(void*))vc((uchar*)o + 0x120, 0x2c))((uchar*)o + 0x120);
                     float* p2 = (float*)((void* (__thiscall*)(void*))vc((uchar*)other + 0xc0, 0x2c))((uchar*)other + 0xc0);
@@ -2180,7 +2192,7 @@ void GameCreature::FUN_00aca360(void* other)
                     if (2.0f * r >= d) {
                         float* p = (float*)((void* (__thiscall*)(void*))vc((uchar*)other + 0xc0, 0x2c))((uchar*)other + 0xc0);
                         ((void (__thiscall*)(void*, int, void*, int, void*))*(void**)((uchar*)other + 0xe8))(other, 0, o, 1, p);
-                        FUN_00c96e80(o, 0, other);
+                        ((CRes*)o)->FUN_00c96e80((unsigned int)(size_t)other);
                         return;
                     }
                 }
@@ -2210,7 +2222,7 @@ void GameCreature::FUN_00aca360(void* other)
 // @ 0x00aca620
 extern "C" void __cdecl FUN_00aca620(void* obj, HashTable* ht) throw(...)
 {
-    ht->FUN_00693230(ht->mpBuckets, ht->mBucketCount);
+    FUN_00693230((node_00693230**)ht->mpBuckets, (unsigned int)ht->mBucketCount);
     ht->mCount = 0;
     void* sub = ((void* (__thiscall*)(void*))vc(obj, 0x20))(obj);
     EA::IO::IStream* rdr = ((EA::IO::IStream* (__thiscall*)(void*))vc(sub, 0x18))(sub);
@@ -2240,7 +2252,7 @@ extern "C" void __cdecl FUN_00aca620(void* obj, HashTable* ht) throw(...)
 }
 
 // @ 0x00aca730
-extern "C" void FUN_00aca730(void* obj, int* vec) throw(...)
+extern "C" void fn_00aca730(void* obj, int* vec) throw(...)
 {
     struct Sub {
         virtual void v00() {}
@@ -2336,7 +2348,7 @@ struct RetPtr_aca970 {
     RetPtr_aca970(int* q) : p(q) {}
     RetPtr_aca970(const RetPtr_aca970& o) : p(o.p) {}
 };
-RetPtr_aca970 __cdecl FUN_00829110(void* first, void* last, void* dest, int tag);
+RetPtr_aca970 __cdecl FUN_00829110(void* first, void* last, void* dest, int tag);  // 0x00829110
 
 // @ 0x00aca970
 int* VecCopyStub::FUN_00aca970(int* src)
@@ -2374,7 +2386,7 @@ extern "C" int* FUN_00acaab0(int* p, int* end, int* out) throw(...)
                 cur[2] = mem;
                 cur[3] = mem + n * 4;
                 int* r = 0;
-                FUN_00829110(&r, (void*)p[1], (void*)p[2], (void*)mem, (void*)end);
+                UninitCopyRefs_00829110(&r, (void*)p[1], (void*)p[2], (void*)mem, (void*)end);
                 cur[2] = (int)r;
             }
             p += 6; cur += 6;
@@ -2416,10 +2428,10 @@ void* FourVecDtorStub::FUN_00acb150(uchar flags)
 {
     void* self = this;
     *(void**)self = (void*)g_145a184;
-    FUN_00ae6970((uchar*)self + 0x50);
-    FUN_00ae6970((uchar*)self + 0x3c);
-    FUN_00ae6970((uchar*)self + 0x28);
-    FUN_00ae6970((uchar*)self + 0x14);
+    ((cStarRecordVector_s00ae_6970*)((uchar*)self + 0x50))->Destroy();
+    ((cStarRecordVector_s00ae_6970*)((uchar*)self + 0x3c))->Destroy();
+    ((cStarRecordVector_s00ae_6970*)((uchar*)self + 0x28))->Destroy();
+    ((cStarRecordVector_s00ae_6970*)((uchar*)self + 0x14))->Destroy();
     if (flags & 1) operator delete[](self);
     return self;
 }
@@ -2429,7 +2441,7 @@ void __fastcall FUN_00acb190(void* self)
 {
     *(int*)((uchar*)self + 4) -= 0x18;
     uchar* v = *(uchar**)((uchar*)self + 4);
-    FUN_00ae6970(v + 4);
+    ((cStarRecordVector_s00ae_6970*)(v + 4))->Destroy();
     void* o = *(void**)v;
     if (o) ((void (__thiscall*)(void*))vc(o, 4))(o);
 }
@@ -2523,7 +2535,7 @@ void* VO::FUN_00acb7c0(void* a2, void* a3)
     XC** newEnd = (XC**)FUN_00ac89e0(a3, en, a2);
     XC** e = p[1];
     for (XC** it = newEnd; it < e; ++it)
-        if (*it) (*it)->FUN_00a05270();
+        if (*it) ((cAnimatingCreature_s00a0_4d20*)*it)->Release();
     p[1] = p[1] - ((XC**)a3 - (XC**)a2);
     return a2;}
 
@@ -2533,7 +2545,7 @@ void VO::FUN_00acb810(uchar* pos, uchar* val)
     if ((uchar*)v[1] != (uchar*)v[2]) {
         uchar* end = (uchar*)v[1];
         if (pos <= val && val < end) val += 0x2c;
-        if (end) ((Elem2c*)end)->FUN_00ac9200((Elem2c*)(end - 0x2c));
+        if (end) ((S28*)end)->FUN_00ac9200((S28*)(end - 0x2c));
         uchar* d = (uchar*)v[1] - 0x2c;
         while (d != pos) {
             uchar* s = d;
@@ -2549,7 +2561,7 @@ void VO::FUN_00acb810(uchar* pos, uchar* val)
     uchar* mem = cap ? (uchar*)operator new[](cap * 0x2c, "Simulator", 0, 0,
         "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1) : 0;
     uchar* p1 = (uchar*)FUN_00ac96b0((void*)v[0], pos, mem);
-    if (p1) ((Elem2c*)p1)->FUN_00ac9200((Elem2c*)val);
+    if (p1) ((S28*)p1)->FUN_00ac9200((S28*)val);
     uchar* p2 = (uchar*)FUN_00ac96b0(pos, (void*)v[1], p1 + 0x2c);
     void* old = (void*)v[0];
     if (old && *(int*)((char*)old - 4) != 0) operator delete[](old);
@@ -2588,7 +2600,7 @@ void VO::FUN_00acb930(int a2, int a3, int a4)
 
     RefPtr_s00ac_b1b0 tmp;
     tmp.mpObject = val->mpObject;
-    if (tmp.mpObject) ((XC*)tmp.mpObject)->FUN_00a02c30();
+    if (tmp.mpObject) ((S_00a02c30*)tmp.mpObject)->f();
 
     int     after = (v[1] - a2) >> 2;
     RefPtr_s00ac_b1b0* end   = (RefPtr_s00ac_b1b0*)v[1];
@@ -2608,7 +2620,7 @@ void VO::FUN_00acb930(int a2, int a3, int a4)
         v[1] += after * 4;
         FUN_00ac9630(it, end, &tmp);
     }
-    if (tmp.mpObject) ((XC*)tmp.mpObject)->FUN_00a05270();
+    if (tmp.mpObject) ((cAnimatingCreature_s00a0_4d20*)tmp.mpObject)->Release();
 }
 
 // @ 0x00acbaf0
@@ -2799,7 +2811,7 @@ void VO_s00ac_c140::FUN_00acc140(uchar* pos, uchar* val)
         "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1) : 0;
     int old = p[0];
     void* e1 = FUN_00ac95a0((void*)old, pos, mem);
-    FUN_00ac89a0((void*)old, pos, mem);
+    FUN_00ac89a0((T_00ac89a0*)old, (T_00ac89a0*)pos, (T_00ac89a0*)mem);
     if (e1) {
         *(void**)e1 = (void*)0x145a158;
         *(uchar*)((uchar*)e1 + 4) = *(uchar*)(val + 4);
@@ -2809,7 +2821,7 @@ void VO_s00ac_c140::FUN_00acc140(uchar* pos, uchar* val)
     }
     int oldend = p[1];
     void* e2 = FUN_00ac95a0(pos, (void*)oldend, (uchar*)e1 + 0xc);
-    FUN_00ac89a0(pos, (void*)oldend, (uchar*)e1 + 0xc);
+    FUN_00ac89a0((T_00ac89a0*)pos, (T_00ac89a0*)oldend, (T_00ac89a0*)((uchar*)e1 + 0xc));
     if (old && *(int*)(old - 4) != 0) operator delete[]((void*)old);
     p[1] = (int)e2;
     p[0] = (int)mem;
@@ -2890,7 +2902,7 @@ void VO_s00ac_c140::FUN_00acc390()
                 if (!stage || !((CStage*)stage)->canDo()) continue;
 
                 Vector3* a = (Vector3*)vcall0p(&((CStage*)stage)->mSubC0, 0x2c);
-                Vector3* b = (Vector3*)((CStage*)stage)->getFrame();
+                Vector3* b = (Vector3*)FUN_00c0bc00(stage);
 
                 RareEntry e;
                 e.mPos = *a;
@@ -2945,7 +2957,9 @@ void VO_s00ac_c140::FUN_00acc610(void* p)
 }
 
 // @ 0x00acc700
-void VO_s00ac_c140::FUN_00acc700(void* p, float a, float b)
+struct cSPVector3;  // 0x00acc700
+namespace RT { struct CreatureHost { char pad[0x20]; Vec_s00acc700 mVec; int Place(const cSPVector3* pos, float a, float b); }; }
+int RT::CreatureHost::Place(const cSPVector3* pos, float a, float b)
 {
     Elem_s00acc700* cur = (Elem_s00acc700*)mVec.mpEnd;
     Vec_s00acc700* v = &mVec;
@@ -2956,12 +2970,13 @@ void VO_s00ac_c140::FUN_00acc700(void* p, float a, float b)
         ((VO*)v)->FUN_00acb680((unsigned char*)((uchar*)cur), (unsigned char*)&local);
     }
     Elem_s00acc700* e = (Elem_s00acc700*)mVec.mpEnd - 1;
-    int* src = (int*)p;
+    const int* src = (const int*)pos;
     e->x = src[0];
     e->y = src[1];
     e->z = src[2];
     e->d = a * a;
     e->e = b * b;
+    return 0;
 }
 
 // @ 0x00acc770
@@ -2972,7 +2987,7 @@ void VO_s00ac_c140::FUN_00acc770()
         XC_s00ac_c140** mpEnd;
         static void DestroyRange(XC_s00ac_c140** first, XC_s00ac_c140** last) {
             for (; first < last; first++)
-                if (*first) (*first)->FUN_00a05270();
+                if (*first) ((cAnimatingCreature_s00a0_4d20*)*first)->Release();
         }
         XC_s00ac_c140** erase(XC_s00ac_c140** first, XC_s00ac_c140** last) {
             XC_s00ac_c140** position = (XC_s00ac_c140**)FUN_00ac89e0(last, mpEnd, first);

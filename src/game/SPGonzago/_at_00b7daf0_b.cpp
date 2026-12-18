@@ -6,6 +6,7 @@
 #include <intrin.h>
 #include "SP/EditorPropertyListTypes.h"
 struct cSPVector3;
+struct Vec3;
 namespace SP {
 struct cTerrainMapSet {  // defined in SPTerrain/SPTerrainMapSet.cpp
     float GetHeightAt(cSPVector3 const&) const;  // 0x00f927c0
@@ -47,29 +48,28 @@ struct cPlanetModel {
   uint8_t*  mBits;        // +0x7c
 
   void  __thiscall FUN_00b7e1a0();
-  void  __thiscall FUN_00b7e1d0(uint32_t mask);
-  void  __thiscall FUN_00b7e360(int arg);
+  void  __thiscall Attach(void* arg);
   void  __thiscall FUN_00b7dec0();
   float __thiscall GetWaterHeight();
-  uint32_t __thiscall FUN_00b7e3b0(uint32_t a, uint32_t b);
+  Vec3* __thiscall GetNormalAt(Vec3* a, Vec3 const* b);
   bool  __thiscall FUN_00b7e3e0(float* p);
-  float __thiscall FUN_00b7e430(float* p, char clamp);
+  float __thiscall F7E430(void* p, char clamp);
   float __thiscall FUN_00b7e4d0();
-  float __thiscall FUN_00b7e500();
+  float __thiscall GetScale();
   uint32_t __thiscall GetAverageRadius(float* p);
 };
 
 // @ 0x00b7e3b0
-uint32_t __thiscall cPlanetModel::FUN_00b7e3b0(uint32_t a, uint32_t b) {
-  mpISphere->GetMap()->ComputeHeight(a, b);
+Vec3* __thiscall cPlanetModel::GetNormalAt(Vec3* a, Vec3 const* b) {
+  mpISphere->GetMap()->ComputeHeight((int)(uint32_t)a, (int)(uint32_t)b);
   return a;
 }
 
 // @ 0x00b7e430
-float __thiscall cPlanetModel::FUN_00b7e430(float* p, char clamp) {
+float __thiscall cPlanetModel::F7E430(void* p, char clamp) {
   cTerrainMapSet* t = mpISphere->GetMap();
   if (mpISphere != 0 && t != 0) {
-    float h = ((SP::cTerrainMapSet*)t)->GetHeightAt((*(cSPVector3 const*)(p)));
+    float h = ((SP::cTerrainMapSet*)t)->GetHeightAt((*(cSPVector3 const*)((float*)p)));
     float d = (t->mWaterHeight * t->mMaxHeight + t->mRadius) - h;
     if (clamp == 0) return d;
     if (d > 0.0f) return d;
@@ -78,7 +78,10 @@ float __thiscall cPlanetModel::FUN_00b7e430(float* p, char clamp) {
 }
 
 // @ 0x00b7e500
-float __thiscall cPlanetModel::FUN_00b7e500() {
+struct cPlanetModel_s00c1_7de0 : cPlanetModel {
+  float __thiscall GetLookAtRange();
+};
+float __thiscall cPlanetModel_s00c1_7de0::GetLookAtRange() {
   float r;
   if (mpISphere != 0 && mpISphere->GetMap() != 0)
     r = mpISphere->GetMap()->mRadius;
@@ -88,13 +91,16 @@ float __thiscall cPlanetModel::FUN_00b7e500() {
 }
 
 // @ 0x00b7e360
-void __thiscall cPlanetModel::FUN_00b7e360(int arg) {
+void __thiscall cPlanetModel::Attach(void* arg) {
   if (mpISphere != 0)
-    (*(void(__thiscall*)(void*, int))((*(void***)mpISphere)[0xbc / 4]))(mpISphere, arg);
+    (*(void(__thiscall*)(void*, int))((*(void***)mpISphere)[0xbc / 4]))(mpISphere, (int)arg);
 }
 
 // @ 0x00b7e1d0
-void __thiscall cPlanetModel::FUN_00b7e1d0(uint32_t mask) {
+struct SHandle : cPlanetModel {
+  void __thiscall B7E1D0(uint32_t mask);
+};
+void __thiscall SHandle::B7E1D0(uint32_t mask) {
   uint8_t* p = mBits;
   mask &= 0x3c000000;
   uint8_t m = (uint8_t)((mask >> 0x1a) | (mask >> 0x16));
@@ -113,29 +119,33 @@ struct UF {
   void __thiscall FUN_00b7e790(int limit, uint16_t seed);
 };
 
-// @ 0x00b7ea30
 struct cVecObj {
   char  pad00[0x80];
   char* mBegin;   // +0x80
   char* mEnd;     // +0x84
   char  pad88[0x20];
   char* mDirty;   // +0xa8
-  void __thiscall FUN_00b7ea30(uint32_t idx, char v);
 };
-void __thiscall cVecObj::FUN_00b7ea30(uint32_t idx, char v) {
+struct cPlanetModel_s00b8_bb70 : cVecObj {
+  void __thiscall SetNodeFlag(int idx, bool v);
+};
+
+// @ 0x00b7ea30
+void __thiscall cPlanetModel_s00b8_bb70::SetNodeFlag(int idx, bool v) {
+  char vc = (char)v;
   if ((int)idx > 0 &&
-      idx < (unsigned)((mEnd - mBegin) / 0x18)) {
+      (unsigned)idx < (unsigned)((mEnd - mBegin) / 0x18)) {
     _ReadWriteBarrier();
     char* p = mBegin + 0x11 + idx * 0x18;
-    if (*p != v) {
-      *p = v;
+    if (*p != vc) {
+      *p = vc;
       mDirty[0xc] = 1;
     }
   }
 }
 
 // @ 0x00b7e490
-float FUN_00b7e490() {
+float __thiscall cPlanetModel::GetScale() {
   if (SP_GetCurrentGameMode() == &gMode_1654c10)
     return gF_1688270;
   return gF_156b5d4;

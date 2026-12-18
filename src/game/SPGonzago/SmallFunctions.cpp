@@ -29,6 +29,11 @@ struct Owner40 {  // defined in SPGonzago/SPStar.cpp
 struct cSPUIRolloverRelationship {  // defined in SPGonzago/SPUIRolloverCivCity.cpp
     void HideRelationshipRollover();  // 0x00e2a6c0
 };
+struct cSPUILayout {  // defined in Spui/SPUILayout.cpp
+    bool SetVisibility(bool);  // 0x00810590
+};
+struct Inv;  // defined in SPGonzago/SPPlayerInventory.cpp
+extern void __fastcall FUN_00ff3e80(Inv*);  // 0x00ff3e80
 struct AvatarNameObj_s00ec_dba0 {  // defined in SPEditors/SmallFunctions.cpp
     unsigned int* GetName();  // 0x00ecdba0
 };
@@ -1709,8 +1714,9 @@ extern char g_0156ad88;
 extern "C" bool FUN_00ae3310_00ae3310(Obj* self, void* p) throw(...) { if (p) self->Reg(p, &g_0156ad88, L"n00ae3310"); return true; }
 
 // @ 0x00ae3350
-extern "C" void* FUN_00ae3350(VObj* p) throw(...) {
-    if (p) return p->v23(0x0137e8e0u);
+struct cCombatant;
+void* AsVehicle(struct cCombatant* p) throw(...) {
+    if (p) return ((VObj*)p)->v23(0x0137e8e0u);
     return 0;
 }
 
@@ -1727,8 +1733,9 @@ void* FUN_00ae3390(VObj* p) {
 }
 
 // @ 0x00ae33b0
-extern "C" void* FUN_00ae33b0(VObj* p) throw(...) {
-    if (p) return p->v23(0xd0036e08u);
+struct cCreatureBase;
+cCreatureBase* AsCreature(void* p) throw(...) {
+    if (p) return (cCreatureBase*)((VObj*)p)->v23(0xd0036e08u);
     return 0;
 }
 
@@ -1792,8 +1799,8 @@ extern "C" void* FUN_00ae6760(VObj* p) throw(...) {
 // @ 0x00ae6930
 struct V_00ae6930 { virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5(); virtual void v6(); virtual void v7(); virtual void v8(); virtual void v9(); virtual void v10(); virtual void v11(); virtual void v12(); virtual void v13(); virtual void v14(); virtual void v15(); virtual void v16(); virtual void v17(); virtual void v18(); virtual void v19(); virtual void v20(); virtual void v21(); virtual void v22(); virtual void v23(); virtual void v24(); virtual void f(); };
 struct E_00ae6930 { V_00ae6930* p;  };
-struct Opaque_s00ae_6930 { E_00ae6930* b; E_00ae6930* e; void FUN_00ae6930(); };
-void Opaque_s00ae_6930::FUN_00ae6930() {
+struct cOrderVector { E_00ae6930* b; E_00ae6930* e; ~cOrderVector(); };
+cOrderVector::~cOrderVector() {
  E_00ae6930* last = e;
  for (E_00ae6930* i = b; i < last; ++i) if (i->p) i->p->f();
  if (b && ((int*)b)[-1]) EASTL_allocator_deallocate(b);
@@ -1900,8 +1907,9 @@ extern "C" void* FUN_00b18720(VObj* p) throw(...) {
 }
 
 // @ 0x00b18740
-bool FUN_00b18740(VObjQ* p) {
-    if (p && p->v3(0xd0036e08u)) return true;
+struct cGameObject;
+bool IsTribe(cGameObject* p) {
+    if (p && ((VObjQ*)p)->v3(0xd0036e08u)) return true;
     return false;
 }
 
@@ -1960,8 +1968,9 @@ extern "C" bool FUN_00b18890(VObjQ* p) throw(...) {
 }
 
 // @ 0x00b18e00
-void* FUN_00b18e00(VObj* p) {
-    if (p) return p->v3(0x01186577u);
+struct Thing;
+Thing* GetThing(unsigned int p) {
+    if (p) return (Thing*)((VObj*)p)->v3(0x01186577u);
     return 0;
 }
 
@@ -1991,9 +2000,28 @@ extern "C" void* FUN_00b1fc00(VObj* p) throw(...) {
 }
 
 // @ 0x00b20570
-bool FUN_00b20570(VSink* s, VObj3** pp) {
-    VObj3* p = *pp;
-    if (p) { *pp = 0; p->v1(); }
+namespace Simulator {
+class ISerializerReadStream {
+public:
+    virtual void s0(unsigned, void*, int) = 0;
+    virtual void s1(unsigned, void*, int) = 0;
+    virtual void s2(unsigned, void*, int) = 0;
+    virtual void s3(unsigned, void*, int) = 0;
+    virtual void s4(unsigned, void*, int) = 0;
+    virtual void s5(unsigned, void*, int) = 0;
+    virtual void s6(unsigned, void*, int) = 0;
+    virtual void s7(unsigned, void*, int) = 0;
+    virtual void s8(unsigned, void*, int) = 0;
+    virtual void s9(unsigned, void*, int) = 0;
+    virtual void s10(unsigned, void*, int) = 0;
+};
+bool __cdecl Read_00b20570(ISerializerReadStream* s, void* pp);
+bool __cdecl Read_00bed160(ISerializerReadStream* s, void* pp);
+bool __cdecl Read_00c362d0(ISerializerReadStream* s, void* pp);
+}
+bool Simulator::Read_00b20570(Simulator::ISerializerReadStream* s, void* pp) {
+    VObj3* p = *(VObj3**)pp;
+    if (p) { *(VObj3**)pp = 0; p->v1(); }
     s->s10(0x02c216edu, pp, 0);
     return true;
 }
@@ -2010,7 +2038,7 @@ void FUN_00b236c0(Owner* o, Src* s) {
 }
 
 // @ 0x00b267f0
-extern "C" void __stdcall FUN_00b267f0(int, int) {}
+extern "C" void __stdcall fn_00b267f0(int, int) {}
 
 // @ 0x00b2a390
 extern "C" void* FUN_00b2a390(VObj* p) throw(...) {
@@ -2049,8 +2077,13 @@ extern "C" void* FUN_00b33e40(VObj* p) throw(...) {
 }
 
 // @ 0x00b33e60
-void* FUN_00b33e60(VObj* p) {
-    if (p) return p->v46(0x0137e8e0u);
+namespace SP {
+class cSpatialObject_s00d1_30d0;
+class cVehicle_s00d1_30d0;
+cVehicle_s00d1_30d0* AsVehicle(cSpatialObject_s00d1_30d0* p);
+}
+SP::cVehicle_s00d1_30d0* SP::AsVehicle(SP::cSpatialObject_s00d1_30d0* p) {
+    if (p) return (cVehicle_s00d1_30d0*)((VObj*)p)->v46(0x0137e8e0u);
     return 0;
 }
 
@@ -2073,8 +2106,9 @@ struct C_00b5c980 { char pad[0xe]; bool field; bool Get(); };
 bool C_00b5c980::Get() { return field; }
 
 // @ 0x00b60a50
-void* FUN_00b60a50(VObj* p) {
-    if (p) return p->v3(0x02a7ecd2u);
+struct cCameraController;
+cCameraController* GetCameraController(void* p) {
+    if (p) return (cCameraController*)((VObj*)p)->v3(0x02a7ecd2u);
     return 0;
 }
 
@@ -2085,8 +2119,9 @@ extern "C" void* FUN_00b676c0(VObj* p) throw(...) {
 }
 
 // @ 0x00b676e0
-void* FUN_00b676e0(VObj* p) {
-    if (p) return p->v3(0x00ee02c7u);
+struct cSpatial34;
+cSpatial34* CastUFO(cGameObject* p) {
+    if (p) return (cSpatial34*)((VObj*)p)->v3(0x00ee02c7u);
     return 0;
 }
 
@@ -2149,9 +2184,9 @@ cVec3* cModelObj_s00b8_d8e0::GetPos() { return (cVec3*)&field; }
 
 // @ 0x00b8d970
 #pragma pack(push, 1)
-struct cNoun_s00b8_d970 { char pad[0x2c]; unsigned int field; bool FUN_00b8d970(); };
+namespace SP { struct cPlanetRecord_s0102_5840 { char pad[0x2c]; unsigned int field; bool IsDestroyed(); }; }
 #pragma pack(pop)
-bool cNoun_s00b8_d970::FUN_00b8d970() { unsigned char r = (field >> 8) & 1; return r; }
+bool SP::cPlanetRecord_s0102_5840::IsDestroyed() { unsigned char r = (field >> 8) & 1; return r; }
 
 // @ 0x00b8d9a0
 #pragma pack(push, 1)
@@ -2226,7 +2261,7 @@ struct cStarManager_s00ba_6490 { char pad[0x1e0]; int field; TradeInfo* GetTrade
 TradeInfo* cStarManager_s00ba_6490::GetTradeInfo() { return (TradeInfo*)&field; }
 
 // @ 0x00ba8250
-extern "C" bool FUN_00ba8250(VSink* s, VObj3** pp) throw(...) {
+extern "C" bool fn_00ba8250(VSink* s, VObj3** pp) throw(...) {
     VObj3* p = *pp;
     if (p) { *pp = 0; p->v1(); }
     s->s10(0x03a3aa3au, pp, 0);
@@ -2264,8 +2299,8 @@ struct cSelf_s00bb_9bd0 { char pad[0x5c]; unsigned int field; bool FUN_00bb9bd0(
 bool cSelf_s00bb_9bd0::FUN_00bb9bd0() { unsigned char r = (field >> 4) & 1; return r; }
 
 // @ 0x00bb9be0
-struct cPlayerInner_s00bb_9be0 { unsigned pad[23]; unsigned flags; void FUN_00bb9be0(bool b); };
-void cPlayerInner_s00bb_9be0::FUN_00bb9be0(bool b) { if (b) flags |= 0x20; else flags &= ~0x20u; }
+namespace SP { struct cStarRecord_s0102_5840 { unsigned pad[23]; unsigned flags; void SetPlanetsDirty(bool b); }; }
+void SP::cStarRecord_s0102_5840::SetPlanetsDirty(bool b) { if (b) flags |= 0x20; else flags &= ~0x20u; }
 
 // @ 0x00bb9c00
 #pragma pack(push, 1)
@@ -2285,10 +2320,12 @@ bool cBioElemSort_s00bb_9c30::FUN_00bb9c30() { unsigned char r = (field >> 3) & 
 
 // @ 0x00bbc2f0
 void FUN_00bbbe60();
-void FUN_00bbc2f0() { FUN_00bbbe60(); }
+namespace rw { namespace math { namespace vpu { class Vector2; } } }
+void MoveObstacle(int, int, rw::math::vpu::Vector2 const*, rw::math::vpu::Vector2 const*) { FUN_00bbbe60(); }
 
 // @ 0x00bbc3f0
-void __fastcall FUN_00bbc3f0(char* p) { p[60] = 1; }
+struct cTerraformingManager { void InitTerrain(); };
+void cTerraformingManager::InitTerrain() { ((char*)this)[60] = 1; }
 
 // @ 0x00bbc4f0
 struct TerraformMgr_s00bb_c4f0 { char pad[0x4]; W3 GetKeyA(); };
@@ -2369,9 +2406,9 @@ cCommunity_s00fe_2ec0* cCreatureLike_s00bc_e5c0::GetCommunity() { return field; 
 
 // @ 0x00bd7d00
 #pragma pack(push, 1)
-struct City_s00bd_7d00 { char pad[0x304]; float field; float FUN_00bd7d00(); };
+struct Entity { char pad[0x304]; float field; float GetFactor(); };
 #pragma pack(pop)
-float City_s00bd_7d00::FUN_00bd7d00() { return field; }
+float Entity::GetFactor() { return field; }
 
 // @ 0x00bd7f20
 struct S_00bd7f20 { char pad[108]; char f; void m(int); };
@@ -2524,10 +2561,7 @@ struct ICivilization_s00be_bdd0 { char pad[616]; V3_ m; void Fn_00bebdd0(const V
 void ICivilization_s00be_bdd0::Fn_00bebdd0(const V3_& v) { m = v; }
 
 // @ 0x00bebe10
-#pragma pack(push, 1)
-struct cCommunityMode_s00be_be10 { char pad[0x138]; int field; int* FUN_00bebe10(); };
-#pragma pack(pop)
-int* cCommunityMode_s00be_be10::FUN_00bebe10() { return &field; }
+void* __fastcall Fn_00bebe10(void* self, void*) { return (void*)((char*)self + 0x138); }
 
 // @ 0x00bebe20
 #pragma pack(push, 1)
@@ -2536,9 +2570,9 @@ struct cCommunityMode_s00be_be20 { char pad[0x144]; int field; int* FUN_00bebe20
 int* cCommunityMode_s00be_be20::FUN_00bebe20() { return &field; }
 
 // @ 0x00bed160
-bool FUN_00bed160(VSink* s, VObj3** pp) {
-    VObj3* p = *pp;
-    if (p) { *pp = 0; p->v1(); }
+bool Simulator::Read_00bed160(Simulator::ISerializerReadStream* s, void* pp) {
+    VObj3* p = *(VObj3**)pp;
+    if (p) { *(VObj3**)pp = 0; p->v1(); }
     s->s10(0x0175cdc9u, pp, 0);
     return true;
 }
@@ -2696,9 +2730,9 @@ extern "C" void* FUN_00c032a0(VObj* p) throw(...) {
 
 // @ 0x00c04590
 #pragma pack(push, 1)
-struct COps_s00c0_4590 { char pad[0x1674]; void* field; void* FUN_00c04590(); };
+struct CB { char pad[0x1674]; void* field; void* Get(); };
 #pragma pack(pop)
-void* COps_s00c0_4590::FUN_00c04590() { return field; }
+void* CB::Get() { return field; }
 
 // @ 0x00c0b700
 struct cCreatureBase_s00c0_b700 { char pad[0xb64]; bool field; bool GetFlagB64(); };
@@ -2706,9 +2740,9 @@ bool cCreatureBase_s00c0_b700::GetFlagB64() { return field; }
 
 // @ 0x00c0b750
 #pragma pack(push, 1)
-struct cSPCreatureBase_s00c0_b750 { char pad[0xf98]; int field; int FUN_00c0b750(); };
+struct Creature_s00d8_3230 { char pad[0xf98]; int field; int SpeedClass(); };
 #pragma pack(pop)
-int cSPCreatureBase_s00c0_b750::FUN_00c0b750() { return field; }
+int Creature_s00d8_3230::SpeedClass() { return field; }
 
 // @ 0x00c0b760
 #pragma pack(push, 1)
@@ -2834,9 +2868,9 @@ void* cMission_s00c2_e7a0::FUN_c2e7a0() { return (void*)&field; }
 
 // @ 0x00c30cb0
 #pragma pack(push, 1)
-struct cEmpire_s00c3_0cb0 { char pad[0xd0]; int field; int FUN_00c30cb0(); };
+struct cPlayerEmpire { char pad[0xd0]; int field; int GetMoney(); };
 #pragma pack(pop)
-int cEmpire_s00c3_0cb0::FUN_00c30cb0() { return field; }
+int cPlayerEmpire::GetMoney() { return field; }
 
 // @ 0x00c30f90
 #pragma pack(push, 1)
@@ -2855,8 +2889,8 @@ struct cEmpire_s00c3_13c0 { char pad[0x50]; unsigned int field; bool IsMilitaryE
 bool cEmpire_s00c3_13c0::IsMilitaryEmpire() { unsigned char r = (field >> 2) & 1; return r; }
 
 // @ 0x00c31c30
-struct cSelf_s00c3_1c30 { unsigned pad[20]; unsigned flags; void FUN_00c31c30(bool b); };
-void cSelf_s00c3_1c30::FUN_00c31c30(bool b) { if (b) flags |= 0x10; else flags &= ~0x10u; }
+namespace SP { struct cEmpire_s0102_5840 { unsigned pad[20]; unsigned flags; void SetStarGraphUpdate(bool b); }; }
+void SP::cEmpire_s0102_5840::SetStarGraphUpdate(bool b) { if (b) flags |= 0x10; else flags &= ~0x10u; }
 
 // @ 0x00c31c50
 #pragma pack(push, 1)
@@ -2878,9 +2912,9 @@ struct cIVisualEffect_s00c3_5d10 { char pad[0x138]; bool field; bool IsInView();
 bool cIVisualEffect_s00c3_5d10::IsInView() { return field; }
 
 // @ 0x00c362d0
-bool FUN_00c362d0(VSink* s, VObj3** pp) {
-    VObj3* p = *pp;
-    if (p) { *pp = 0; p->v7(); }
+bool Simulator::Read_00c362d0(Simulator::ISerializerReadStream* s, void* pp) {
+    VObj3* p = *(VObj3**)pp;
+    if (p) { *(VObj3**)pp = 0; p->v7(); }
     s->s10(0x0135b1e8u, pp, 0);
     return true;
 }
@@ -3406,9 +3440,8 @@ struct cGameData_s00c8_b540 { char pad[72]; M_00c8b540_00bb9de0* p; void GetName
 void cGameData_s00c8_b540::GetName() { p->FUN_00bb9de0(); }
 
 // @ 0x00c8b550
-struct M_00c8b550_00801920 { void FUN_00801920(); };
-struct cStar_s00c8_b550 { char pad[72]; M_00c8b550_00801920* p; void GetType(); };
-void cStar_s00c8_b550::GetType() { p->FUN_00801920(); }
+struct cStar_s00c8_b550 { char pad[72]; C_00801920* p; void GetType(); };
+void cStar_s00c8_b550::GetType() { p->Get(); }
 
 // @ 0x00c8e7c0
 struct FnC8E7C0_s00c8_e7c0 { char pad[0x554]; bool field; bool f(); };
@@ -3447,9 +3480,10 @@ void* S_s00c8_ea40::FUN_00c8ea40() { return field; }
 
 // @ 0x00c8fee0
 #pragma pack(push, 1)
-struct ObjV_s00c8_fee0 { char pad[0x19cc]; void* field; void* FUN_00c8fee0(); };
+struct cTribeTools;
+struct cTribe_s00cd_ef00 { char pad[0x19cc]; cTribeTools* field; cTribeTools* f_00c8fee0(); };
 #pragma pack(pop)
-void* ObjV_s00c8_fee0::FUN_00c8fee0() { return field; }
+cTribeTools* cTribe_s00cd_ef00::f_00c8fee0() { return field; }
 
 // @ 0x00c90460
 #pragma pack(push, 1)
@@ -3554,7 +3588,8 @@ struct cSubObject_s00cb_37c0 { char pad[0x530]; int field; int FUN_00cb37c0(); }
 int cSubObject_s00cb_37c0::FUN_00cb37c0() { return field; }
 
 // @ 0x00cb3c70
-void __fastcall FUN_00cb3c70(char* p) { p[341] = 1; }
+struct Noun2 { void Cleanup(); };
+void Noun2::Cleanup() { ((char*)this)[341] = 1; }
 
 // @ 0x00cb3ce0
 #pragma pack(push, 1)
@@ -3673,8 +3708,8 @@ void* ReservationGrid_s00cc_7070::GetKeepClearSpots() { return (void*)&field; }
 // @ 0x00cc7f90
 struct S_00cc7f90 { int b[1]; };
 struct M_00cc7f90_00cc7e60 { void FUN_00cc7e60(const S_00cc7f90&); };
-struct cSub558_s00cc_7f90 { char pad[8]; M_00cc7f90_00cc7e60 m; void FUN_00cc7f90(S_00cc7f90); };
-void cSub558_s00cc_7f90::FUN_00cc7f90(S_00cc7f90 s) { m.FUN_00cc7e60(s); }
+struct ReservationGrid_s00db7d60 { char pad[8]; M_00cc7f90_00cc7e60 m; void FreeRCoord(unsigned int); };
+void ReservationGrid_s00db7d60::FreeRCoord(unsigned int s) { m.FUN_00cc7e60(*(S_00cc7f90*)&s); }
 
 // @ 0x00cca0c0
 extern "C" void* FUN_00cca0c0(VObj* const& p) throw(...) {
@@ -3738,8 +3773,13 @@ extern "C" void* FUN_00cf1090(VObj* p) throw(...) {
 }
 
 // @ 0x00cf10b0
-void* FUN_00cf10b0(VObj* p) {
-    if (p) return p->v46(0x0e9cb8bau);
+namespace SP {
+class cBuilding_s00d1_0840;
+class cSpatialObject_s00d1_0840;
+cBuilding_s00d1_0840* interface_cast_building(cSpatialObject_s00d1_0840* p);
+}
+SP::cBuilding_s00d1_0840* SP::interface_cast_building(SP::cSpatialObject_s00d1_0840* p) {
+    if (p) return (SP::cBuilding_s00d1_0840*)((VObj*)p)->v46(0x0e9cb8bau);
     return 0;
 }
 
@@ -3783,14 +3823,23 @@ T_00d01a40::T_00d01a40(const T_00d01a40& o) : a() {
 }
 
 // @ 0x00d08ec0
-void* FUN_00d08ec0(VObj* const& p) {
-    if (p) return p->v3(0xee9b2232u);
+namespace SP {
+class cCity_s00d1_30d0;
+class cCommunity_s00d1_30d0;
+cCity_s00d1_30d0* GetCity(cCommunity_s00d1_30d0* const& p);
+}
+SP::cCity_s00d1_30d0* SP::GetCity(SP::cCommunity_s00d1_30d0* const& p) {
+    if (p) return (SP::cCity_s00d1_30d0*)((VObj*)p)->v3(0xee9b2232u);
     return 0;
 }
 
 // @ 0x00d08ee0
-void* FUN_00d08ee0(VObj* const& p) {
-    if (p) return p->v3(0x4f396a66u);
+namespace SP {
+class cTribe_s00d1_30d0;
+cTribe_s00d1_30d0* GetTribe(cCommunity_s00d1_30d0* const& p);
+}
+SP::cTribe_s00d1_30d0* SP::GetTribe(SP::cCommunity_s00d1_30d0* const& p) {
+    if (p) return (SP::cTribe_s00d1_30d0*)((VObj*)p)->v3(0x4f396a66u);
     return 0;
 }
 
@@ -3824,6 +3873,7 @@ struct C_00d20940 { char pad[0x1ec]; int field; int Get(); };
 #pragma pack(pop)
 int C_00d20940::Get() { return field; }
 
+
 // @ 0x00d2ba50
 struct SocialGoalRuntime;
 #pragma pack(push, 1)
@@ -3832,8 +3882,9 @@ struct SocialGoalContext_s00d2_ba50 { char pad[0x60]; SocialGoalRuntime* field; 
 SocialGoalRuntime* SocialGoalContext_s00d2_ba50::GetRuntime() { return field; }
 
 // @ 0x00d2ec10
-extern "C" void* FUN_00d2ec10(VObj* p) throw(...) {
-    if (p) return p->v46(0x03a25119u);
+struct IPosseHolder;
+IPosseHolder* GetPosseHolder(void* p) throw(...) {
+    if (p) return (IPosseHolder*)((VObj*)p)->v46(0x03a25119u);
     return 0;
 }
 
@@ -3894,7 +3945,8 @@ extern "C" unsigned char FUN_00dd1230() throw(...) { return g_015a2911; }
 
 // @ 0x00dd1ca0
 extern char g_016a0810;
-extern "C" void* FUN_00dd1ca0() throw(...) { return &g_016a0810; }
+namespace SP { void* cSPUILayoutCtor16() throw(...); }
+void* SP::cSPUILayoutCtor16() throw(...) { return &g_016a0810; }
 
 // @ 0x00dd5a10
 #pragma pack(push, 1)
@@ -3961,7 +4013,8 @@ void* FUN_00e19cf0(VObj* p) {
 }
 
 // @ 0x00e205d0
-bool __fastcall FUN_00e205d0(void* p) { return *(int*)((char*)p + 60) == 1; }
+struct cEditorDialog { bool IsReadyToClose(); };
+bool cEditorDialog::IsReadyToClose() { return *(int*)((char*)this + 60) == 1; }
 
 // @ 0x00e21950
 #pragma pack(push, 1)
@@ -3997,9 +4050,8 @@ extern "C" void* FUN_00e34f10(VObj* p) throw(...) {
 }
 
 // @ 0x00e352b0
-struct M_00e352b0_00e2a6c0 { void FUN_00e2a6c0(); };
-struct cAssetView_s00e3_52b0 { char pad[24]; M_00e352b0_00e2a6c0* p; void HideRelationship(); };
-void cAssetView_s00e3_52b0::HideRelationship() { p->FUN_00e2a6c0(); }
+struct cAssetView_s00e3_52b0 { char pad[24]; cSPUIRolloverRelationship* p; void HideRelationship(); };
+void cAssetView_s00e3_52b0::HideRelationship() { p->HideRelationshipRollover(); }
 
 // @ 0x00e36dd0
 struct cSelf_s00e3_6dd0 { char pad[0x454]; bool field; bool FUN_00e36dd0(); };
@@ -4045,8 +4097,9 @@ void V_00eb0230::FUN_00eb0230(unsigned n) {
 }
 
 // @ 0x00ec0250
-extern "C" void* FUN_00ec0250(VObj* p) throw(...) {
-    if (p) return p->v23(0x0175cdc9u);
+struct cBarrel;
+cBarrel* AsBarrel(struct cCombatant* p) throw(...) {
+    if (p) return (cBarrel*)((VObj*)p)->v23(0x0175cdc9u);
     return 0;
 }
 
@@ -4060,14 +4113,16 @@ struct cCreatureInfo_s00f1_9190 { char pad[0xc0]; int field; int ElapsedMs(); };
 int cCreatureInfo_s00f1_9190::ElapsedMs() { return field; }
 
 // @ 0x00f191e0
-extern "C" void* FUN_00f191e0(VObj* p) throw(...) {
-    if (p) return p->v23(0x070704dbu);
+void* AsBuilding(struct cCombatant* p) throw(...) {
+    if (p) return ((VObj*)p)->v23(0x070704dbu);
     return 0;
 }
 
 // @ 0x00f19200
-extern "C" void* FUN_00f19200(VObj* p) throw(...) {
-    if (p) return p->v3(0xce9f6639u);
+struct cCreatureBase;
+struct cScenarioClassRef_s00f1_c690;
+cCreatureBase* GetClassCreature(cScenarioClassRef_s00f1_c690* p) throw(...) {
+    if (p) return (cCreatureBase*)((VObj*)p)->v3(0xce9f6639u);
     return 0;
 }
 
@@ -4108,8 +4163,8 @@ extern "C" void* FUN_00fd9e60(VObj* p) throw(...) {
 }
 
 // @ 0x00fe7290
-void* FUN_00fe7290(VObj* p) {
-    if (p) return p->v3(0x303154cbu);
+void* EA_COM_interface_cast(void* p) {
+    if (p) return ((VObj*)p)->v3(0x303154cbu);
     return 0;
 }
 
@@ -4245,7 +4300,8 @@ struct cCityData_s00ff_c0c0 { char pad[0x28]; bool field; bool GetTurretLocation
 bool cCityData_s00ff_c0c0::GetTurretLocations() { return field; }
 
 // @ 0x00ffc0d0
-void __fastcall FUN_00ffc0d0(char* p) { p[40] = 0; }
+struct cUFOSimulator { void ClearPending(); };
+void cUFOSimulator::ClearPending() { ((char*)this)[40] = 0; }
 
 // @ 0x00ffc2d0
 #pragma pack(push, 1)
@@ -4263,9 +4319,8 @@ void* cUFOSimulator_s00ff_c320::GetPlayerShip() { return field; }
 void __fastcall FUN_01002be0(char* p) { p[108] = 1; }
 
 // @ 0x01003480
-struct M_01003480_00ff3e80 { void FUN_00ff3e80(); };
-struct cGameNounManager_s0100_3480 { char pad[64]; M_01003480_00ff3e80* p; void Fn3480(); };
-void cGameNounManager_s0100_3480::Fn3480() { if (p) p->FUN_00ff3e80(); }
+struct cGameNounManager_s0100_3480 { char pad[64]; Inv* p; void Fn3480(); };
+void cGameNounManager_s0100_3480::Fn3480() { if (p) FUN_00ff3e80(p); }
 
 // @ 0x010061f0
 extern "C" bool FUN_010061f0(VSink* s, VObj3** pp) throw(...) {
@@ -4478,9 +4533,9 @@ bool cSPPlaceObjectToolStrategy_s0104_cc30::CanUseCheckB() { unsigned char r = (
 
 // @ 0x0104ccd0
 #pragma pack(push, 1)
-struct cInvItem_s0104_ccd0 { char pad[0x174]; unsigned int field; bool FUN_0104ccd0(); };
+struct Item { char pad[0x174]; unsigned int field; bool F104ccd0(); };
 #pragma pack(pop)
-bool cInvItem_s0104_ccd0::FUN_0104ccd0() { unsigned char r = (field >> 15) & 1; return r; }
+bool Item::F104ccd0() { unsigned char r = (field >> 15) & 1; return r; }
 
 // @ 0x0104cce0
 struct S_0104cce0 { char pad[374]; unsigned char f; unsigned char get(); };

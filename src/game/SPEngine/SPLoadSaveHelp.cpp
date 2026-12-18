@@ -56,7 +56,6 @@ __declspec(noalias) bool EA_IO_WriteUint32(void*, const void*, int, int); // 0x0
 void EA_IO_ReadUint64(void*, void*, void*, void*);                            // 0x0093a800
 void EA_IO_WriteUint64(void*, const void*, void*, void*);                     // 0x0093ab10
 
-extern "C" bool EA_IO_ReadInt32(void* io, void* p, int n, int f);             // 0x0093a780
 extern "C" void Str_DoInsertValue(char* dest, const char* src, int n);        // 0x011e0744
 extern "C" void EA_sprintf(void* dst, const char* fmt, ...);                  // 0x00472fe0
 void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);          // 0x00f473a0
@@ -64,15 +63,15 @@ void* operator new(unsigned int size, const char* pName, int flags, unsigned deb
 extern "C" bool WriteBool8(void* io, unsigned char v);                        // 0x00571f10
 extern "C" bool WriteUint8(void* io, unsigned char v);                        // 0x00692780
 extern "C" bool WriteUint16(void* io, unsigned short v, int p);               // 0x006927a0
-extern "C" bool WriteUint32(void* io, unsigned int v, int p);                 // 0x006927c0
+namespace EA { namespace IO { bool WriteUint32(EA::IO::IStream*, unsigned int const*, unsigned int, int); } }  // 0x0093aa70
 extern "C" bool WriteFloat32(void* io, float v, int p);                       // 0x006927c0
 extern "C" bool WriteUint64Parts(void* io, unsigned int a, unsigned int b, int p); // 0x006927e0
 extern "C" bool WriteFloat64(void* io, double v, int p);                      // 0x006927e0
-extern "C" bool WriteBlob32IO(void* io, void* v);                             // 0x00692e00
-extern "C" bool WriteBlob16IO(void* io, void* v);                             // 0x00692e50
+bool WriteBlob32(EA::IO::IStream* pStream, const eastl::string8& value);       // 0x00692e00
+bool WriteBlob16(EA::IO::IStream* pStream, const eastl::string16& value);      // 0x00692e50
 
 
-#define READ_I32(dst) do { EA::IO::IStream* rs_ = stream.GetRecord()->GetStream(); EA_IO_ReadInt32(rs_, &(dst), 1, 0); } while (0)
+#define READ_I32(dst) do { EA::IO::IStream* rs_ = stream.GetRecord()->GetStream(); EA::IO::ReadInt32(rs_, (int*)&(dst), 1, 0); } while (0)
 
 static inline bool WriteU16(EA::IO::IStream* io, unsigned int v, int param) {
   return EA::IO::WriteUint16((EA::IO::IStream*)io, (unsigned short const*)&v, 1, param);
@@ -284,8 +283,8 @@ struct SerializerFieldRecord {
 };
 
 SerializerFieldRecord* UninitCopy60(SerializerFieldRecord* first, SerializerFieldRecord* last, SerializerFieldRecord* dst); // 0x00694320
-SerializerFieldRecord* UninitFill60(SerializerFieldRecord* first, SerializerFieldRecord* last, SerializerFieldRecord* dst); // 0x00694e00
-void CopyBackward60(SerializerFieldRecord* first, SerializerFieldRecord* last, SerializerFieldRecord* dstEnd); // 0x006943b0
+extern "C" char* DestroyObj60Range(char* first, char* last, char* out); // 0x00694e00
+extern "C" Obj60* CopyBackwardObj60(Obj60* first, Obj60* last, Obj60* out); // 0x006943b0
 
 struct Vec60b {
   SerializerFieldRecord* mpBegin;
@@ -380,7 +379,7 @@ extern "C" void IO_Fwd_A(void* a, void* b, void* c) throw(...)
 
 // @ 0x00692740
 extern "C" void IO_ReadInt32(void* a, void* b, void* c) throw(...)
-{ EA_IO_ReadInt32(a, b, 1, (int)c); }
+{ EA::IO::ReadInt32((EA::IO::IStream*)a, (int*)b, 1, (int)c); }
 
 // @ 0x00692760
 extern "C" void IO_Fwd_B(void* a, void* b, void* c) throw(...)
@@ -695,10 +694,11 @@ void ParseColorRGB(eastl::string8& source, void* pData)
 
 // @ 0x00693230
 struct node_00693230 { unsigned pad[2]; node_00693230* mpNext; };
-void __stdcall FUN_00693230(node_00693230** ppBuckets, unsigned nBuckets)
+struct WideHashtable { void __thiscall DoFreeNodes(void** ppBuckets, unsigned nBuckets); };
+void __thiscall WideHashtable::DoFreeNodes(void** ppBuckets, unsigned nBuckets)
 {
     for (unsigned i = 0; i < nBuckets; ++i) {
-        node_00693230* pNode = ppBuckets[i];
+        node_00693230* pNode = (node_00693230*)ppBuckets[i];
         while (pNode) {
             node_00693230* pCur = pNode;
             pNode = pNode->mpNext;
@@ -749,14 +749,14 @@ bool WriteVariant(EA::IO::IStream* io, EA::Variant* info, int param)
     case 5: if (ok && WriteUint8(io, *p)) return true; break;
     case 7: if (ok && WriteUint16(io, *(unsigned short*)p, param)) return true; break;
     case 8: if (ok && WriteUint16(io, *(unsigned short*)p, param)) return true; break;
-    case 9: if (ok && WriteUint32(io, *(unsigned int*)p, param)) return true; break;
-    case 10: if (ok && WriteUint32(io, *(unsigned int*)p, param)) return true; break;
+    case 9: if (ok && EA::IO::WriteUint32((EA::IO::IStream*)io, (const unsigned int*)p, 1, param)) return true; break;
+    case 10: if (ok && EA::IO::WriteUint32((EA::IO::IStream*)io, (const unsigned int*)p, 1, param)) return true; break;
     case 11: if (ok && WriteUint64Parts(io, *(unsigned int*)p, *(unsigned int*)(p + 4), param)) return true; break;
     case 12: if (ok && WriteUint64Parts(io, *(unsigned int*)p, *(unsigned int*)(p + 4), param)) return true; break;
     case 13: if (ok && WriteFloat32(io, *(float*)p, param)) return true; break;
     case 14: if (ok && WriteFloat64(io, *(double*)p, param)) return true; break;
-    case 18: if (ok && WriteBlob32IO(io, p)) return true; break;
-    case 19: if (ok && WriteBlob16IO(io, p)) return true; break;
+    case 18: if (ok && WriteBlob32(io, *(const eastl::string8*)p)) return true; break;
+    case 19: if (ok && WriteBlob16(io, *(const eastl::string16*)p)) return true; break;
     case 17: break;
     default: if (ok && io->Write(p, 0x10)) return true; break;
     }
@@ -778,14 +778,14 @@ bool WriteVariant(EA::IO::IStream* io, EA::Variant* info, int param)
     case 5: ok = ok && WriteUint8(io, *p); break;
     case 7: ok = ok && WriteUint16(io, *(unsigned short*)p, param); break;
     case 8: ok = ok && WriteUint16(io, *(unsigned short*)p, param); break;
-    case 9: ok = ok && WriteUint32(io, *(unsigned int*)p, param); break;
-    case 10: ok = ok && WriteUint32(io, *(unsigned int*)p, param); break;
+    case 9: ok = ok && EA::IO::WriteUint32((EA::IO::IStream*)io, (const unsigned int*)p, 1, param); break;
+    case 10: ok = ok && EA::IO::WriteUint32((EA::IO::IStream*)io, (const unsigned int*)p, 1, param); break;
     case 11: ok = ok && WriteUint64Parts(io, *(unsigned int*)p, *(unsigned int*)(p + 4), param); break;
     case 12: ok = ok && WriteUint64Parts(io, *(unsigned int*)p, *(unsigned int*)(p + 4), param); break;
     case 13: ok = ok && WriteFloat32(io, *(float*)p, param); break;
     case 14: ok = ok && WriteFloat64(io, *(double*)p, param); break;
-    case 18: ok = ok && WriteBlob32IO(io, p); break;
-    case 19: ok = ok && WriteBlob16IO(io, p); break;
+    case 18: ok = ok && WriteBlob32(io, *(const eastl::string8*)p); break;
+    case 19: ok = ok && WriteBlob16(io, *(const eastl::string16*)p); break;
     case 16: ok = ok && io->Write(p, stride); break;
     case 17: ok = false; break;
     default: ok = ok && io->Write(p, stride); break;
@@ -894,7 +894,7 @@ extern "C" bool ReadCStringIO(void* io, CString* str)
     str->end = str->begin;
   }
   int n;
-  if (!EA_IO_ReadInt32(io, &n, 1, 0))
+  if (!EA::IO::ReadInt32((EA::IO::IStream*)io, &n, 1, 0))
     return false;
   if (n != 0) {
     ((D_0047bf30*)str)->FUN_0047bf30(n, 0);
@@ -1199,9 +1199,9 @@ struct WString_00694c80 {
     }
 };
 WString_00694c80 __cdecl ConvertToString16_00694c80(const WString_00694c80* src);  // 0x0093c6d0
-void __cdecl FUN_00694c80(const WString_00694c80* src, WString_00694c80* dst)
+void __cdecl F_01397890_12_2(const char* src, void* dst)
 {
-    *dst = ConvertToString16_00694c80(src);
+    *((WString_00694c80*)dst) = ConvertToString16_00694c80((const WString_00694c80*)src);
 }
 
 // @ 0x00694d00
@@ -1403,7 +1403,7 @@ void Vec60b::DoInsertValue(SerializerFieldRecord* position, const SerializerFiel
     if ((&value >= position) && (&value < mpEnd))
       ++pValue;
     ::new (mpEnd) SerializerFieldRecord(*(mpEnd - 1));
-    CopyBackward60(position, mpEnd - 1, mpEnd);
+    CopyBackwardObj60((Obj60*)position, (Obj60*)(mpEnd - 1), (Obj60*)mpEnd);
     *position = *pValue;
     ++mpEnd;
   } else {
@@ -1411,10 +1411,10 @@ void Vec60b::DoInsertValue(SerializerFieldRecord* position, const SerializerFiel
     unsigned nNewSize = nPrevSize ? 2 * nPrevSize : 1;
     SerializerFieldRecord* const pNewData = DoAllocate(nNewSize);
     SerializerFieldRecord* pNewPosition = UninitCopy60(mpBegin, position, pNewData);
-    UninitFill60(mpBegin, position, pNewData);
+    DestroyObj60Range((char*)mpBegin, (char*)position, (char*)pNewData);
     ::new (pNewPosition) SerializerFieldRecord(value);
     SerializerFieldRecord* pNewEnd = UninitCopy60(position, mpEnd, pNewPosition + 1);
-    UninitFill60(position, mpEnd, pNewPosition + 1);
+    DestroyObj60Range((char*)position, (char*)mpEnd, (char*)pNewPosition + 1);
     if (mpBegin && ((int*)mpBegin)[-1])
       operator delete[](mpBegin);
     mpEnd = pNewEnd;

@@ -13,7 +13,21 @@
 #include <math.h>
 #include <string.h>
 #include "rw/math/fpu/VectorTemplates.h"
+#include "Simulator/Serialization.h"
+#include "SP/LoadSaveHelp.h"
+#include "SP/EditorBaseHelpers.h"
+#include "SP/GameNounManagerHelpers.h"
+#include "SP/NoOp.h"
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
+
+// Simulator serializer callbacks defined in SPGonzago/SmallFunctions.cpp and SPMissionManagerBase.cpp (no shared header).
+struct IRefLite;  // global, from SP/MissionMgr.h
+struct VSink;
+struct VObj3;
+bool __cdecl FUN_00bed160(VSink* sink, VObj3** obj);                    // 0x00bed160
+namespace Simulator {
+bool Valid_00b6f550(unsigned a, ::IRefLite** p);                        // 0x00b6f550
+}
 
 // ---- items of slice s00beb6d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct SpVector {
@@ -111,60 +125,66 @@ extern "C" char g_name_mStyle[] = "mStyle";        // 0x014691d4
 extern "C" char g_name_mLevel[] = "mLevel";        // 0x014691cc
 extern "C" char g_name_mAppliedStamp[] = "mAppliedStamp"; // 0x014691bc
 extern "C" char g_name_mWallOffset[] = "mWallOffset";   // 0x014691b0
-extern "C" char g_fn692ca0[];   // 0x00692ca0 (shared: entries 0-2 f20)
-extern "C" char e0_f24[];   // 0x00b6e3a0
-extern "C" char e0_f28[];   // 0x00ac88c0
-extern "C" char e0_f2c[];   // 0x006930f0
-extern "C" char e0_f30[];   // 0x00695010
-extern "C" char e0_f34[];   // 0x00b1fbf0
-extern "C" char e0_f38[];   // 0x00acbba0
-extern "C" char e1_f24[];   // 0x00ae9e00
+// Serializer callback slots: each name is the C++ spelling of the function retail installs there.
+#define g_fn692ca0 Info_AddOffset
+#define e0_f24 Simulator::ReadInt32x3
+#define e0_f28 Simulator::WriteInt32x3
+#define e0_f2c ParseVector3
+#define e0_f30 FormatVector3
+#define e0_f34 SP::AlwaysTrue
+#define e0_f38 Simulator::ToXmlInt32x3
+
+#define e1_f24 Simulator::ReadObjectPtr_ee9b2232
 extern "C" char e1_f28[];   // 0x00bca960
-extern "C" char e1_f2c[];   // 0x00c2e4e0
-extern "C" char e1_f30[];   // 0x00692fb0
-extern "C" char e1_f34[];   // 0x00b6f550
-extern "C" char e1_f38[];   // 0x00ac8050
-extern "C" char e2_f24[];   // 0x00bed160
+#define e1_f2c NoOp
+#define e1_f30 ClearBuffer
+#define e1_f34 Simulator::Valid_00b6f550
+#define e1_f38 Simulator::ToXmlObjectPtr
+
+#define e2_f24 FUN_00bed160
 extern "C" char e2_f28[];   // 0x00bca960
-extern "C" char e2_f2c[];   // 0x00c2e4e0
-extern "C" char e2_f30[];   // 0x00692fb0
-extern "C" char e2_f34[];   // 0x00b6f550
-extern "C" char e2_f38[];   // 0x00ac8050
+#define e2_f2c NoOp
+#define e2_f30 ClearBuffer
+#define e2_f34 Simulator::Valid_00b6f550
+#define e2_f38 Simulator::ToXmlObjectPtr
+
 extern "C" char e3_f20[];   // 0x00572810
-extern "C" char e3_f24[];   // 0x00572840
-extern "C" char e3_f28[];   // 0x00692ff0
-extern "C" char e3_f2c[];   // 0x00694ee0
-extern "C" char e3_f30[];   // 0x00b1fbf0
-extern "C" char e3_f34[];   // 0x0057cde0
-extern "C" char e3_f38[];   // 0x00572810
+#define e3_f24 Simulator::ReadInt32
+#define e3_f28 WriteUint32Value
+#define e3_f2c ParseLong
+#define e3_f30 FormatUInt32
+extern "C" char e3_f34[];   // 0x00b1fbf0
+#define e3_f38 Simulator::ToXmlInt32
 extern "C" char e4_f20[];   // 0x00572810
 extern "C" char e4_f24[];   // 0x00572840
 extern "C" char e4_f28[];   // 0x00693090
-extern "C" char e4_f2c[];   // 0x00694f00
-extern "C" char e4_f30[];   // 0x00b1fbf0
-extern "C" char e4_f34[];   // 0x00675ca0
-extern "C" char e4_f38[];   // 0x00572810
+#define e4_f2c ParseULong
+#define e4_f30 FormatInt32
+extern "C" char e4_f34[];   // 0x00b1fbf0
+#define e4_f38 Simulator::ToXmlUint32
 extern "C" char e5_f20[];   // 0x00572810
 extern "C" char e5_f24[];   // 0x00572840
 extern "C" char e5_f28[];   // 0x00693090
-extern "C" char e5_f2c[];   // 0x00694f00
-extern "C" char e5_f30[];   // 0x00b1fbf0
-extern "C" char e5_f34[];   // 0x00675ca0
-extern "C" char e5_f38[];   // 0x00572810
+#define e5_f2c ParseULong
+#define e5_f30 FormatInt32
+extern "C" char e5_f34[];   // 0x00b1fbf0
+#define e5_f38 Simulator::ToXmlUint32
 extern "C" char e6_f20[];   // 0x00ac8750
 extern "C" char e6_f24[];   // 0x00ac8780
 extern "C" char e6_f28[];   // 0x00693090
-extern "C" char e6_f2c[];   // 0x00694fa0
-extern "C" char e6_f30[];   // 0x00b1fbf0
-extern "C" char e6_f34[];   // 0x0057ce00
-extern "C" char e6_f38[];   // 0x00ac8750
+extern "C" char e6_f2c[];   // 0x00693090
+#define e6_f30 FormatBool8
+extern "C" char e6_f34[];   // 0x00b1fbf0
+#define e6_f38 Simulator::ToXmlBool
 extern "C" char e7_f20[];   // 0x00572810
 extern "C" char e7_f24[];   // 0x00572840
 extern "C" char e7_f28[];   // 0x00692ff0
-extern "C" char e7_f2c[];   // 0x00694ee0
-extern "C" char e7_f30[];   // 0x00b1fbf0
-extern "C" char e7_f34[];   // 0x0057cde0
-extern "C" char e7_f38[];   // 0x00572810
+#define e7_f2c ParseLong
+#define e7_f30 FormatUInt32
+extern "C" char e7_f34[];   // 0x00b1fbf0
+#define e7_f38 Simulator::ToXmlInt32
+
+
 typedef unsigned char      u8;
 typedef unsigned int       u32;
 struct cSerializerDesc {

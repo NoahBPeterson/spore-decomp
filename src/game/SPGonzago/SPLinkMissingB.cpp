@@ -25,7 +25,7 @@ struct VObj {
 };
 
 // @ 0x00b1e500
-extern "C" bool FUN_00b1e500(VObj* o, int id)
+extern "C" bool g_00b1e500(VObj* o, int id)
 {
     return o->v20() == id;
 }
@@ -36,7 +36,7 @@ extern "C" void Fn_00d3d420() throw(...);
 int __stdcall FUN_00b21340(void*, void*, void*, void*, void*);
 
 // @ 0x00b25ca0
-extern "C" int FUN_00b25ca0() { return FUN_00b21340((void*)&FUN_00b21080, (void*)Fn_00d3d420, (void*)&FUN_00b236c0, (void*)FUN_00b1e500, (void*)0x018c816au) + 4; }
+extern "C" int FUN_00b25ca0() { return FUN_00b21340((void*)&FUN_00b21080, (void*)Fn_00d3d420, (void*)&FUN_00b236c0, (void*)g_00b1e500, (void*)0x018c816au) + 4; }
 
 // ---------------------------------------------------------------------------------------------------------
 // Lazily created singletons.
@@ -53,7 +53,7 @@ extern "C" void FUN_00b26930() {
 struct T_00bc30b0 { T_00bc30b0(); char pad[40]; };
 extern T_00bc30b0* g_0168aa6c; extern const char s_013f09b4[];
 // @ 0x00bc30b0
-extern "C" void FUN_00bc30b0() {
+extern "C" void Instance() {
   T_00bc30b0* p = g_0168aa6c; if (!p) { T_00bc30b0* t = new (s_013f09b4, (int)p, (unsigned)p, (const char*)p, (int)p) T_00bc30b0; g_0168aa6c = t; }
 }
 
@@ -272,10 +272,8 @@ void* MinimapHost::GetPanel() { return (void*)field; }
 
 // ---------------------------------------------------------------------------------------------------------
 // Tree and vector helpers that release their elements.
-extern "C" {
-void* __cdecl EASTL_allocator_allocate(unsigned, const char*, int, int, const char*, int);
-void __cdecl EASTL_allocator_deallocate(void*);
-}
+void* __cdecl operator new[](unsigned size, const char* name, int flags, unsigned debugFlags, const char* file, int line);
+void __cdecl operator delete[](void* p);
 void* memcpy(void*, const void*, size_t);
 extern const char s_file[];
 extern const char n_00d01790[];
@@ -284,9 +282,9 @@ struct V_00d01790 { unsigned *b, *e, *c; void f(unsigned n); };
 // @ 0x00d01790
 void V_00d01790::f(unsigned n) {
     if (n > (unsigned)(c - b)) {
-        unsigned* p = n ? (unsigned*)EASTL_allocator_allocate(n * 4, n_00d01790, 0, 0, s_file, 0xd1) : 0;
+        unsigned* p = n ? (unsigned*)operator new[](n * 4, n_00d01790, 0, 0, s_file, 0xd1) : 0;
         memcpy(p, b, (char*)e - (char*)b);
-        if (b && ((int*)b)[-1]) EASTL_allocator_deallocate(b);
+        if (b && ((int*)b)[-1]) operator delete[](b);
         unsigned* ne = p + (e - b);
         b = p; e = ne; c = p + n;
     }
@@ -313,7 +311,7 @@ struct Tree00d0c930 { void Erase(Node00d0c930* n); };
 // @ 0x00d0c930
 void Tree00d0c930::Erase(Node00d0c930* n) {
   while (n) { Erase(n->l); Obj00d0c930* o = n->o; Node00d0c930* r = n->r; if (o) o->rel();
-    EASTL_allocator_deallocate(n); n = r; }
+    operator delete[](n); n = r; }
 }
 
 struct Obj00eb6280 { virtual void v0(){}
@@ -323,7 +321,7 @@ struct Tree00eb6280 { void Erase(Node00eb6280* n); };
 // @ 0x00eb6280
 void Tree00eb6280::Erase(Node00eb6280* n) {
   while (n) { Erase(n->l); Obj00eb6280* o = n->o; Node00eb6280* r = n->r; if (o) o->rel();
-    EASTL_allocator_deallocate(n); n = r; }
+    operator delete[](n); n = r; }
 }
 
 inline void* operator new(unsigned, void* p) { return p; }
