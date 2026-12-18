@@ -1,4 +1,3 @@
-00680cc0  354  vector<N48>::insert: full-capacity prefix now copies [begin,pos) to the new buffer (was [begin,xAdj), which walked off the vector and faulted); original is 417 bytes vs our 323 (it inlines more of the element copy) and homes EH-state/argument slots differently
 00680fc0  220  serializer loop: this-homing to ebp happens later than original; WriteUint32 slot reuse pattern not reproduced
 006812c0  224  loader loop: count/value locals homed into dead arg slots by the original; my locals land in different slots
 00681700  197  Obj1700 copy ctor: 4-byte gap added after the 12-byte S8 so the vector block starts at +0x10 (the copied-from this/Reserve were off by 4); original reserves an 8-byte locals frame (ours 4) and homes the string length/end in different slots

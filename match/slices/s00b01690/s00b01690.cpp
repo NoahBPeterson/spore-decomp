@@ -79,32 +79,6 @@ static inline void  vcall1i(void* obj, int off, int a) { (*(void(__thiscall**)(v
 static inline void* vcall0r(void* obj, int off) { return (*(void*(__thiscall**)(void*))((char*)vtbl(obj) + off))(obj); }
 
 // ===========================================================================
-// 0x00b01690 - sift-up heap insert of a float* keyed by squared distance
-// ===========================================================================
-// @ 0x00b01690
-void FUN_00b01690(void** arr, int root, int hole, const f32* key, f32 kx, f32 ky, f32 kz)
-{
-    if (hole <= root) {
-        arr[hole] = (void*)key;
-        return;
-    }
-    f32 x0 = key[0], y0 = key[1], z0 = key[2];
-    int parent;
-    do {
-        parent = (hole - 1) >> 1;
-        const f32* p = (const f32*)arr[parent];
-        f32 dx0 = kx - x0, dy0 = ky - y0, dz0 = kz - z0;
-        f32 d0 = dz0 * dz0 + dy0 * dy0 + dx0 * dx0;
-        f32 dx1 = kx - p[0], dy1 = ky - p[1], dz1 = kz - p[2];
-        f32 d1 = dx1 * dx1 + dz1 * dz1 + dy1 * dy1;
-        if (d0 <= d1) break;
-        arr[hole] = (void*)p;
-        hole = parent;
-    } while (parent > root);
-    arr[hole] = (void*)key;
-}
-
-// ===========================================================================
 // 0x00b01770 - Simulator::cTreeData::cTreeData
 // ===========================================================================
 struct Simulator_cTreeData {
@@ -945,3 +919,30 @@ u8* FUN_00b02750(u8* first, u8* last, const u32* key)
     }
     return first;
 }
+
+// ---------------------------------------------------------------------------
+// 0x00b01690: the same code as 0x00b73920, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00b01690 {
+struct PositionedObject { float x, y, z; };
+
+// eastl::promote_heap with the objects ordered by their squared distance from (x, y, z).
+// @ 0x00b01690
+void PromoteHeapByDistance(PositionedObject** first, int top, int pos, PositionedObject* value, float x, float y, float z)
+{
+    int parent = (pos - 1) >> 1;
+    if (pos > top) {
+        float dx = x - value->x, dy = y - value->y, dz = z - value->z;
+        float distance = (dz * dz + dy * dy) + dx * dx;
+        for (; pos > top; parent = (pos - 1) >> 1) {
+            PositionedObject* object = first[parent];
+            float ex = x - object->x, ey = y - object->y, ez = z - object->z;
+            if (!(distance > ((ex * ex) + ez * ez) + ey * ey))
+                break;
+            first[pos] = object;
+            pos = parent;
+        }
+    }
+    first[pos] = value;
+}
+}  // namespace port_00b01690

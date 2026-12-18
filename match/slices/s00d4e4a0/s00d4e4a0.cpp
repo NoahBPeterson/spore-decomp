@@ -69,12 +69,6 @@ void __fastcall cDramaManagerCtor(void* this_, int unused)
     (void)this_;
 }
 
-// @ 0xd4eb30 SP::cDramaSlotHolder::FUN_00d4eb30
-__declspec(noinline) cDramaRefObj** __thiscall cDramaSlotHolder::FUN_00d4eb30(cDramaRefObj*** ppOutSlot)
-{
-    return (cDramaRefObj**)ppOutSlot;
-}
-
 // @ 0xd4ebe0 allocator_template_helper
 void __cdecl allocator_template_helper()
 {
@@ -112,3 +106,48 @@ void __thiscall cTribeFoodRaidEvent::ShouldActivate()
 void __thiscall cTribeFoodRaidEvent::TickInactiveEvent()
 {
 }
+
+// ---------------------------------------------------------------------------
+// 0x00d4eb30: the same code as 0x00f41aa0, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00d4eb30 {
+struct RefObject {
+    virtual void AddRef();
+    virtual void Release();
+};
+struct KeyRefPair {
+    unsigned   mKey;
+    RefObject* mpObject;
+    explicit KeyRefPair(const unsigned& key) : mKey(key), mpObject(0) {}
+    ~KeyRefPair() { if (mpObject) mpObject->Release(); }
+};
+KeyRefPair* __cdecl LowerBound(KeyRefPair* first, KeyRefPair* last, const unsigned* key, unsigned char compare);  // 0x00d01260
+// eastl::vector_map<unsigned, AutoRefCount<RefObject>>
+struct KeyRefMap {
+    KeyRefPair*   mpBegin;       // +0x00
+    KeyRefPair*   mpEnd;         // +0x04
+    KeyRefPair*   mpCapacity;    // +0x08
+    int           mAllocator[2];
+    unsigned char mCompare;      // +0x14
+    KeyRefPair* Insert(KeyRefPair* position, const KeyRefPair& value);  // 0x00d4d9b0
+    RefObject** GetOrInsert(const unsigned* key);
+};
+
+// @ 0x00d4eb30
+RefObject** KeyRefMap::GetOrInsert(const unsigned* key)
+{
+    KeyRefPair* const end = mpEnd;
+    KeyRefPair* const begin = mpBegin;
+    KeyRefPair* it = LowerBound(begin, end, key, mCompare);
+    if (it == end || *key < it->mKey) {
+        KeyRefPair value(*key);
+        if (it != end && value.mKey < it->mKey)
+            it = LowerBound(begin, it, &value.mKey, mCompare);
+        else
+            it = LowerBound(it, end, &value.mKey, mCompare);
+        if (it == end || value.mKey < it->mKey)
+            it = Insert(it, value);
+    }
+    return &it->mpObject;
+}
+}  // namespace port_00d4eb30

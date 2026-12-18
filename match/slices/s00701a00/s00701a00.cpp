@@ -71,8 +71,6 @@ struct cHierGrid {
 };
 
 extern void* g_spApp; // 0x015fd918
-
-// @ 0x00702500
 struct EhLocal { int mState; EhLocal() { mState = 0; } ~EhLocal(); };
 void __fastcall list_dtor_with_eh(int* p)
 {
@@ -539,3 +537,28 @@ void __thiscall cHierGrid::Query3(float* p0, float* p1, float r)
 // --- equivalence checker address annotations (dummy declarations) ---
 namespace __equiv_ann {
 }
+
+// ---------------------------------------------------------------------------
+// 0x00702500: the same code as 0x00685ed0, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00702500 {
+void __cdecl Deallocate(void* p) throw();      // 0x00f47380
+struct AllElements {};                          // empty tag passed by value
+struct VectorStorage {
+    char* mpBegin;
+    char* mpEnd;
+    char* mpCapacity;
+    ~VectorStorage() { if (mpBegin != 0) Deallocate(mpBegin); }
+};
+struct OwnedVector : VectorStorage {
+    void DestroyElements(AllElements tag);      // 0x007075e0
+    ~OwnedVector();
+};
+
+// @ 0x00702500
+OwnedVector::~OwnedVector()
+{
+    AllElements tag;
+    DestroyElements(tag);
+}
+}  // namespace port_00702500

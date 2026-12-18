@@ -1,1 +1,2 @@
 # source (relative to match/)   symbol   original VA   [cl flags override]
+slices/s0070c040/s0070c040.cpp  ??1OwnedVector@port_0070c040@@QAE@XZ  0070c040  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS-

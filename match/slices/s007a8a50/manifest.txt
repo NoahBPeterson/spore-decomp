@@ -9,3 +9,4 @@ slices/s007a8a50/s007a8a50.cpp  ?FUN_007a95b0@@YGXHD@Z  007a95b0  /O2 /MD /Gy /E
 slices/s007a8a50/s007a8a50.cpp  ?FUN_007a93b0@@YAXXZ  007a93b0  /O2 /MD /Gy /EHsc /TP /GS-
 slices/s007a8a50/s007a8a50.cpp  ?FindAndErase@TextureListOwner@@QAE_NPAH@Z  007a9130  /O2 /MD /Gy /EHsc /TP /GS-
 slices/s007a8a50/s007a8a50.cpp  ?Assign@RefPtrSlot@@QAEPAU1@PAH@Z  007a97e0  /O2 /MD /Gy /EHsc /TP /GS-
+slices/s007a8a50/s007a8a50.cpp  ?CopyDequeRange@port_007a9680@@YA?AUDequeIterator@1@U21@00@Z  007a9680  /O2 /MD /Gy /TP /arch:SSE /fp:fast

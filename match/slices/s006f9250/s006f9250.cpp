@@ -395,42 +395,6 @@ Elem78* __cdecl CopyBackward78(Elem78* dstEnd, const Elem78* first, const Elem78
 void* __cdecl Realloc78(Vec78Ins* self, int n, Elem78* first, Elem78* last);         // 0x006f9430
 void  __cdecl Destroy78(Elem78* first, Elem78* last);                                // 0x006f5170
 
-// 0x006f9910  Elem78::operator=(const Elem78&)  (in slice, defines the copy)
-
-// @ 0x006f9ac0  (vector<Elem78>::insert of one 0x78-byte record into m120)
-void CFilterChain::Notify2(int a, int b) {
-  Vec78Ins* self = (Vec78Ins*)&m120;     // begin @+0x120, end @+0x124, cap @+0x128
-  Elem78* where = (Elem78*)(void*)a;     // insertion position
-  Elem78* src   = (Elem78*)(void*)b;     // element to copy
-  if (self->end == self->cap) {
-    // no spare capacity: reallocate
-    int n = (int)((char*)self->end - (char*)self->begin) / 0x78;
-    if (n == 0) {
-      n = 1;
-    } else {
-      n += n;
-    }
-    Elem78* nb = (Elem78*)EASTL_allocate_((unsigned)(n * 0x78), (const char*)0x013ebb38,
-                                          0, 0, (const char*)0x013eb8a4, 0xd1);
-    Elem78* pos = CopyRange78(nb, self->begin, where);      // copy [begin, where)
-    AssignRange78(pos, where, self->end);                    // copy [where, end)
-    // destroy the old records and free the old buffer
-    Destroy78(self->begin, self->end);
-    if (self->begin != 0 && *((int*)self->begin - 1) != 0)
-      EASTL_deallocate_(self->begin);
-    self->end = (Elem78*)((char*)nb + ((char*)self->end - (char*)self->begin));
-    self->begin = nb;
-    self->cap = (Elem78*)((char*)nb + n * 0x78);
-  } else {
-    // spare capacity: shift the tail by one and copy the element in
-    Elem78* newLast = (Elem78*)((char*)self->end + 0x78);
-    CopyBackward78(newLast, where, self->end);
-    AssignRange78(where, src, (const Elem78*)((const char*)src + 0x78));
-    self->end = (Elem78*)((char*)self->end + 0x78);
-  }
-  m224 = 0;
-}
-
 // 0x006f9cf0: not byte-exact; the byte-exact version is the lifted one in match/slices/s006f9cf0/s006f9cf0.cpp  (release every GPU-side resource held by the chain)
 void CFilterChain::Shutdown() {
   void* rs = (void*)ReportCleanup();
@@ -558,3 +522,68 @@ void __cdecl UpdateShaderConstants(unsigned mask, char flag)
     }
 }
 }  // namespace port_006fa1b0
+
+// ---------------------------------------------------------------------------
+// 0x006f9ac0: the same code as 0x0083baa0, for the type used here.
+// ---------------------------------------------------------------------------
+#include <new>
+namespace port_006f9ac0 {
+void* __cdecl Allocate(unsigned size, const char* name, int flags, unsigned debugFlags, const char* file, int line);  // 0x00f473a0
+void __cdecl Deallocate(void* p);                        // 0x00f47380
+extern const char kAllocatorName[];
+extern const char kAllocatorFile[];
+struct Element {
+    char mData[0x78];
+    Element(const Element& x);
+    Element& operator=(const Element& x);
+    ~Element();
+};
+Element* UninitializedMoveStart(Element* first, Element* last, Element* dest);
+Element* UninitializedMoveCommit(Element* first, Element* last, Element* dest);
+Element* CopyBackward(Element* first, Element* last, Element* resultEnd);
+static __forceinline Element* UninitializedMove(Element* first, Element* last, Element* dest)
+{
+    Element* const result = UninitializedMoveStart(first, last, dest);
+    UninitializedMoveCommit(first, last, dest);
+    return result;
+}
+// eastl::vector<Element>
+struct ElementVector {
+    Element* mpBegin;       // +0x00
+    Element* mpEnd;         // +0x04
+    Element* mpCapacity;    // +0x08
+    void DoInsertValue(Element* position, const Element& value);
+};
+
+// @ 0x006f9ac0
+void ElementVector::DoInsertValue(Element* position, const Element& value)
+{
+    if (mpEnd != mpCapacity) {
+        const Element* pValue = &value;
+        if (pValue >= position && pValue < mpEnd)
+            ++pValue;
+        ::new ((void*)mpEnd) Element(*(mpEnd - 1));
+        CopyBackward(position, mpEnd - 1, mpEnd);
+        *position = *pValue;
+        ++mpEnd;
+    } else {
+        const unsigned nPreviousSize = (unsigned)(mpEnd - mpBegin);
+        const unsigned nNewSize = nPreviousSize > 0 ? 2 * nPreviousSize : 1;
+        Element* pNewData;
+        if (nNewSize) {
+            const unsigned nBytes = nNewSize * sizeof(Element);
+            pNewData = (Element*)Allocate(nBytes, kAllocatorName, 0, 0, kAllocatorFile, 0xd1);
+        } else {
+            pNewData = 0;
+        }
+        Element* pNewEnd = UninitializedMove(mpBegin, position, pNewData);
+        ::new ((void*)pNewEnd) Element(value);
+        pNewEnd = UninitializedMove(position, mpEnd, pNewEnd + 1);
+        if (mpBegin && ((int*)mpBegin)[-1])
+            Deallocate(mpBegin);
+        mpBegin = pNewData;
+        mpEnd = pNewEnd;
+        mpCapacity = pNewData + nNewSize;
+    }
+}
+}  // namespace port_006f9ac0

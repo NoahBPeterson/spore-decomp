@@ -523,51 +523,6 @@ void FUN_00bfe7c0(SeqIter* out, RefObj*** bucketLo, RefObj** cur, RefObj** end, 
   out->bucket = (RefObj***)(cur);
 }
 
-// @ 0x00bfe840 (free: three stack pointers, plain ret)
-// Nested four-level iterator walk: for every (ay, by) pair step, swap *ay for *by
-// (AddRef the new value, Release the old), releasing the displaced element.
-void FUN_00bfe840(SeqIter* out, SeqIter* a, SeqIter* b) {
-  RefObj** ay = a->cur;
-  RefObj** by = b->cur;
-  if (ay == a->begin) goto result;
-  for (;;) {
-    if (ay == b->cur) {
-      RefObj*** bp = a->bucket - 1;
-      a->bucket = bp;
-      ay = *bp;
-      a->begin = ay;
-      a->end = ay + 0x40;
-    }
-    ay = ay - 1;
-    a->cur = ay;
-    if (by == b->begin) {
-      RefObj*** bp = b->bucket - 1;
-      b->bucket = bp;
-      by = *bp;
-      b->begin = by;
-      b->end = by + 0x40;
-    }
-    by = by - 1;
-    b->cur = by;
-    {
-      RefObj* nv = *ay;
-      RefObj* ov = *by;
-      if (nv != ov) {
-        if (nv) nv->AddRef();
-        *by = nv;
-        if (ov) ov->Release();
-      }
-    }
-    if (ay != a->end) continue;
-    break;
-  }
-result:
-  out->cur = by;
-  out->begin = a->begin;
-  out->end = a->end;
-  out->bucket = (RefObj***)by;
-}
-
 // @ 0x00bfe900
 void cCommunity::SpawnAt(float* pos) {
   float p[3];
@@ -752,3 +707,59 @@ void cCommunity::GetNounID(float* out) {
     }
   }
 }
+
+// ---------------------------------------------------------------------------
+// 0x00bfe840: the same code as 0x0060d6e0, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00bfe840 {
+struct RefObject {
+    virtual void AddRef();
+    virtual void Release();
+};
+struct ObjectPtr {
+    RefObject* mpObject;
+    ObjectPtr& operator=(const ObjectPtr& x)
+    {
+        RefObject* const object = x.mpObject;
+        RefObject* const old = mpObject;
+        if (object != old) {
+            if (object)
+                object->AddRef();
+            mpObject = object;
+            if (old)
+                old->Release();
+        }
+        return *this;
+    }
+};
+// eastl::deque<ObjectPtr, allocator, 64>::iterator
+struct DequeIterator {
+    ObjectPtr*  mpCurrent;            // +0x00
+    ObjectPtr*  mpBegin;              // +0x04
+    ObjectPtr*  mpEnd;                // +0x08
+    ObjectPtr** mpCurrentArrayPtr;    // +0x0c
+    enum { kSubarraySize = 64 };
+    DequeIterator& operator--()
+    {
+        if (mpCurrent == mpBegin) {
+            --mpCurrentArrayPtr;
+            mpBegin = *mpCurrentArrayPtr;
+            mpEnd = mpBegin + kSubarraySize;
+            mpCurrent = mpEnd;
+        }
+        --mpCurrent;
+        return *this;
+    }
+};
+
+// @ 0x00bfe840
+DequeIterator CopyBackward(DequeIterator first, DequeIterator last, DequeIterator resultEnd)
+{
+    while (last.mpCurrent != first.mpCurrent) {
+        --last;
+        --resultEnd;
+        *resultEnd.mpCurrent = *last.mpCurrent;
+    }
+    return resultEnd;
+}
+}  // namespace port_00bfe840

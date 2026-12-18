@@ -199,37 +199,6 @@ void cTribe::SetupChatAreas() {
 }
 
 // ===========================================================================
-// 0x00c95cc0  cTribe::AddChatArea_5cc0
-// ===========================================================================
-// @ 0x00c95cc0
-void cTribe::AddChatArea_5cc0(void* pObj) {
-    void** begin = (void**)mChatAreaHandles_354.mpBegin;
-    void** end   = (void**)mChatAreaHandles_354.mpEnd;
-    void** it = begin;
-    for (; it != end; ++it) {
-        void* want = pObj ? (void*)((uchar*)pObj + 0xc0) : 0;
-        if (*it == want) break;
-    }
-    if (it != end) return;
-
-    void* val = pObj ? (void*)((uchar*)pObj + 0xc0) : 0;
-    if (val) ((void(__thiscall*)(void*))vc(val, 0xbc))(val);
-
-    void** slot = (void**)mChatAreaHandles_354.mpEnd;
-    if (slot < (void**)mChatAreaHandles_354.mpCapacity) {
-        mChatAreaHandles_354.mpEnd = (uchar*)slot + 4;
-        if (slot) {
-            *slot = val;
-            if (!val) return;
-            ((void(__thiscall*)(void*))vc(val, 0xbc))(val);
-        }
-    } else {
-        FUN_00bab900(slot, &val);
-    }
-    if (val) ((void(__thiscall*)(void*))vc(val, 0xc0))(val);
-}
-
-// ===========================================================================
 // 0x00c95d70  cTribe::AddExistingCreatureInternal
 // ===========================================================================
 // @ 0x00c95d70
@@ -543,3 +512,88 @@ void quick_sort(RandomAccessIterator first, RandomAccessIterator last, Compare c
 }  // namespace eastl
 
 template void eastl::quick_sort<SP::cSPVector3*, SP::ComparePositions>(SP::cSPVector3*, SP::cSPVector3*, SP::ComparePositions);
+
+// ---------------------------------------------------------------------------
+// 0x00c95cc0: the same code as 0x00ff4b10, for the type used here.
+// ---------------------------------------------------------------------------
+#include <new>
+namespace port_00c95cc0 {
+struct RefObject {
+    virtual void s00(); virtual void s01(); virtual void s02(); virtual void s03(); virtual void s04(); virtual void s05();
+    virtual void s06(); virtual void s07(); virtual void s08(); virtual void s09(); virtual void s10(); virtual void s11();
+    virtual void s12(); virtual void s13(); virtual void s14(); virtual void s15(); virtual void s16(); virtual void s17();
+    virtual void s18(); virtual void s19(); virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23();
+    virtual void s24(); virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34(); virtual void s35();
+    virtual void s36(); virtual void s37(); virtual void s38(); virtual void s39(); virtual void s40(); virtual void s41();
+    virtual void s42(); virtual void s43(); virtual void s44(); virtual void s45(); virtual void s46();
+    virtual void AddRef();          // +0xbc
+    virtual void Release();         // +0xc0
+};
+struct SharedData { virtual void Method0(); char mData[0xbc]; };
+struct SharedObject : SharedData, RefObject {};
+struct ObjectPtr {
+    RefObject* mpObject;
+    ObjectPtr(RefObject* object) : mpObject(object) { if (mpObject) mpObject->AddRef(); }
+    ObjectPtr(const ObjectPtr& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    bool operator==(const RefObject* object) const { return mpObject == object; }
+    ~ObjectPtr() { if (mpObject) mpObject->Release(); }
+};
+// eastl::vector<ObjectPtr>
+struct ObjectVector {
+    ObjectPtr* mpBegin;
+    ObjectPtr* mpEnd;
+    ObjectPtr* mpCapacity;
+    ObjectPtr* begin() { return mpBegin; }
+    ObjectPtr* end() { return mpEnd; }
+    void DoInsertValue(ObjectPtr* position, const ObjectPtr& value);     // 0x00bab900
+    void push_back(const ObjectPtr& value)
+    {
+        if (mpEnd < mpCapacity)
+            ::new (mpEnd++) ObjectPtr(value);
+        else
+            DoInsertValue(mpEnd, value);
+    }
+};
+struct ObjectOwner {
+    char         pad000[0x354];
+    ObjectVector mObjects;          // +0x354
+    void AddObject(SharedObject* object);
+};
+
+template <typename Iterator, typename T>
+static inline Iterator Find(Iterator first, Iterator last, const T& value)
+{
+    while (first != last && !(*first == value))
+        ++first;
+    return first;
+}
+
+// Adds an object unless it is already in the list.
+// @ 0x00c95cc0
+void ObjectOwner::AddObject(SharedObject* object)
+{
+    ObjectPtr* const it = Find(mObjects.begin(), mObjects.end(), object);
+    if (mObjects.end() != it)
+        return;
+    RefObject* counted = object;
+    ObjectVector& objects = mObjects;
+    // push_back of a counted pointer made from the object
+    RefObject* pointer = counted;
+    if (counted)
+        counted->AddRef();
+    if (objects.mpEnd < objects.mpCapacity) {
+        ObjectPtr* const slot = objects.mpEnd++;
+        if (slot) {
+            slot->mpObject = counted;
+            if (counted)
+                counted->AddRef();
+        }
+    } else {
+        objects.DoInsertValue(objects.mpEnd, reinterpret_cast<const ObjectPtr&>(pointer));
+        counted = pointer;
+    }
+    if (counted)
+        counted->Release();
+}
+}  // namespace port_00c95cc0

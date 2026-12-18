@@ -292,8 +292,6 @@ AnalysisVector& AnalysisVector::assign(const AnalysisVector& src)
     return VectorCopy::assign(*this, src, &AnalysisVector::AllocateAndCopy,
                               vecCopy, vecUninitCopy, opdel);
 }
-
-// @ 0x00b37720  eastl vector<GlyphInfo>::insert
 struct GlyphInfo {
     int m0;
     int m4;
@@ -816,3 +814,75 @@ void cEditorLayer::SpawnEffect(uint key, const void* ap, const void* bp, int idA
     if (ref)
         ref->Release();
 }
+
+// ---------------------------------------------------------------------------
+// 0x00b37720: the same code as 0x0089a1b0, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00b37720 {
+void* __cdecl Allocate(unsigned size, const char* name, int flags, unsigned debugFlags, const char* file, int line);  // 0x00f473a0
+void __cdecl Deallocate(void* p);                        // 0x00f47380
+extern const char kAllocatorName[];
+extern const char kAllocatorFile[];
+struct Element { int mFirst, mSecond; };
+// eastl::uninitialized_copy returns its generic_iterator (a class with a constructor) through a hidden pointer and
+// takes the "is not trivial" tag by value.
+struct ElementIterator { Element* mIterator; ElementIterator() : mIterator(0) {} };
+struct FalseType {};
+ElementIterator UninitializedCopyImpl(const Element* first, const Element* last, Element* dest, FalseType);
+Element* UninitializedCopyPtr(Element* first, Element* last, Element* dest);
+Element* CopyBackward(const Element* first, const Element* last, Element* resultEnd);
+Element* Copy(const Element* first, const Element* last, Element* dest);
+static __forceinline Element* UninitializedCopy(const Element* first, const Element* last, Element* dest)
+{
+    FalseType tag;
+    const ElementIterator i(UninitializedCopyImpl(first, last, dest, tag));
+    return i.mIterator;
+}
+// eastl::fixed_vector<Element>
+struct ElementVector {
+    Element* mpBegin;       // +0x00
+    Element* mpEnd;         // +0x04
+    Element* mpCapacity;    // +0x08
+    int      mAllocatorName;
+    Element* mpPoolBegin;   // +0x10 (the inline buffer is not freed)
+    void InsertRange(Element* position, const Element* first, const Element* last, FalseType);
+};
+
+// @ 0x00b37720
+void ElementVector::InsertRange(Element* position, const Element* first, const Element* last, FalseType)
+{
+    if (first != last) {
+        const unsigned n = (unsigned)(last - first);
+        if (n <= (unsigned)(mpCapacity - mpEnd)) {
+            const unsigned nExtra = (unsigned)(mpEnd - position);
+            Element* const pEnd = mpEnd;
+            if (n < nExtra) {
+                UninitializedCopy(pEnd - n, pEnd, pEnd);
+                mpEnd += n;
+                CopyBackward(position, pEnd - n, pEnd);
+                Copy(first, last, position);
+            } else {
+                const Element* const iTemp = first + nExtra;
+                UninitializedCopy(iTemp, last, pEnd);
+                mpEnd += n - nExtra;
+                UninitializedCopy(position, pEnd, mpEnd);
+                mpEnd += nExtra;
+                CopyBackward(first, iTemp, position + nExtra);
+            }
+        } else {
+            const unsigned nPreviousSize = (unsigned)(mpEnd - mpBegin);
+            const unsigned nGrowSize = nPreviousSize > 0 ? 2 * nPreviousSize : 1;
+            const unsigned nNewSize = nGrowSize > nPreviousSize + n ? nGrowSize : nPreviousSize + n;
+            Element* const pNewData = nNewSize ? (Element*)Allocate(nNewSize * sizeof(Element), kAllocatorName, 0, 0, kAllocatorFile, 0xd1) : 0;
+            Element* pNewEnd = UninitializedCopyPtr(mpBegin, position, pNewData);
+            pNewEnd = UninitializedCopy(first, last, pNewEnd);
+            pNewEnd = UninitializedCopyPtr(position, mpEnd, pNewEnd);
+            if (mpBegin && mpBegin != mpPoolBegin)
+                Deallocate(mpBegin);
+            mpBegin = pNewData;
+            mpEnd = pNewEnd;
+            mpCapacity = pNewData + nNewSize;
+        }
+    }
+}
+}  // namespace port_00b37720

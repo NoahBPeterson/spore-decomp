@@ -1,4 +1,3 @@
 # va  diff-bytes  reason
 00c309e0  239  complete (flags /O2 /MD /Gy /TP /arch:SSE): cEmpire::IsHostileToPlayer (__stdcall, self in ecx via member-style decl); walks the +0x88/+0x8c vector<cCivData*>, solves relations via the civ-data relation table, plus the diplomacy/species lookup chain. Not exact: cl shape differs (280 vs 316 B). difftest WEAK (230 valid inputs, 13.9% coverage).
-00c31080  183  complete (flags /O2 /MD /Gy /TP /arch:SSE): free __stdcall FUN_00c31080(cEmpire*, cCivData*, cCivData*) bool; civ-vs-civ relation predicate over the +0x88 vector. Not exact: cl shape differs (183 vs 199 B). difftest FAIL (5/5 valid inputs mismatched, first eax&0xff; ours 1 vs orig 0).
 00c31640  103  complete (flags /O2 /MD /Gy /TP /arch:SSE): free __stdcall FUN_00c31640(cEmpire*) bool; reads the empire archetype (+0x58) flags and returns a bit test. Not exact: cl shape differs (130 vs 124 B). difftest WEAK (222 valid inputs, 32.7% coverage).

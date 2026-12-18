@@ -468,35 +468,6 @@ void SlotVector::PushDefault()
     }
 }
 
-// @ 0x00dbe3e0
-uint32_t SlotVector::CreateSlot(const GmObj* src)
-{
-    uint32_t idx = mNextFree;
-    if (idx == 0x3fffffff) {
-        GmObj tmp;
-        tmp.CopyFrom(src);
-        int const count = (int)((char*)mpEnd - (char*)mpBegin) / 0x250;
-        PushDefault();
-        idx = count;
-        if (count != 0) {
-            SlotEntry* const prev = (SlotEntry*)((uint32_t)mpBegin + count * 0x250 - 0x250);
-            prev->mId &= 0xbfffffff;
-        }
-        SlotEntry* const slot = (SlotEntry*)((uint32_t)mpBegin + count * 0x250);
-        slot->mId |= 0x40000000;
-        slot->mId &= 0x7fffffff;
-        slot->mObj.CopyFrom(&tmp);
-        tmp.Destroy();
-    } else {
-        SlotEntry* const e = (SlotEntry*)((uint32_t)mpBegin + idx * 0x250);
-        mNextFree = e->mId & 0x3fffffff;
-        e->mId &= 0x7fffffff;
-        e->mObj.CopyFrom(src);
-    }
-    if (mLowestFree > idx) mLowestFree = idx;
-    return idx;
-}
-
 // cResizableObjectPoolT<SP::cGroupMovement>::CreateObject
 struct GroupMovementPool : SlotVector {
     uint32_t CreateObject();                  // 0x00dbe4e0
@@ -793,3 +764,60 @@ bool __cdecl FUN_00dbf060(UfoBehaviour* self)
     self->mField6b8 = kUfoScaleD;
     return true;
 }
+
+// ---------------------------------------------------------------------------
+// 0x00dbe3e0: the same code as 0x00f2ed20, for the type used here.
+// ---------------------------------------------------------------------------
+#include <new>
+namespace port_00dbe3e0 {
+struct Record {
+    char mData[0x24c];
+    Record(const Record& x) throw();
+    ~Record() throw();
+};
+struct Slot {
+    unsigned mnNextFree : 30;       // the free list's next index while the slot is unused
+    unsigned mbLast : 1;
+    unsigned mbFree : 1;
+    Record   mValue;                // +0x04
+};
+struct SlotVector {
+    Slot*    mpBegin;               // +0x00
+    Slot*    mpEnd;                 // +0x04
+    Slot*    mpCapacity;            // +0x08
+    int      mAllocator[2];
+    unsigned mnFirstUsed;           // +0x14
+    unsigned mnFirstFree;           // +0x18
+    void AddSlot() throw();
+    unsigned Insert(const Record& value);
+};
+
+// @ 0x00dbe3e0
+unsigned SlotVector::Insert(const Record& value)
+{
+    unsigned n = mnFirstFree;
+    if (n != 0x3fffffff) {
+        mnFirstFree = mpBegin[n].mnNextFree;
+        mpBegin[n].mbFree = 0;
+        ::new (&mpBegin[n].mValue) Record(value);
+    } else {
+        Record temp(value);
+        n = (unsigned)(mpEnd - mpBegin);
+        AddSlot();
+        if (n)
+            mpBegin[n - 1].mbLast = 0;
+        {
+            Slot& slot = mpBegin[n];
+            slot.mbLast = 1;
+        }
+        {
+            Slot& slot = mpBegin[n];
+            slot.mbFree = 0;
+        }
+        ::new (&mpBegin[n].mValue) Record(temp);
+    }
+    if (mnFirstUsed > n)
+        mnFirstUsed = n;
+    return n;
+}
+}  // namespace port_00dbe3e0

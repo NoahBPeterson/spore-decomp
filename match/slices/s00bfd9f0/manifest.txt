@@ -8,3 +8,4 @@ slices/s00bfd9f0/s00bfd9f0.cpp  ?FUN_00bfe230@CStub230@@QAEXPAD0@Z  00bfe230  /O
 slices/s00bfd9f0/s00bfd9f0.cpp  ?FillPair@cCommunity@@QAEPAXPAD@Z  00bfe260  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 slices/s00bfd9f0/s00bfd9f0.cpp  ?FUN_00bfe310@@YAXPAD@Z  00bfe310  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 slices/s00bfd9f0/s00bfd9f0.cpp  ?Teardown@cCommunity@@QAEXXZ  00bfea10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+slices/s00bfd9f0/s00bfd9f0.cpp  ?CopyBackward@port_00bfe840@@YA?AUDequeIterator@1@U21@00@Z  00bfe840  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include

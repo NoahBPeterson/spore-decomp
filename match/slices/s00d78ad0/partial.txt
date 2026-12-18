@@ -37,7 +37,6 @@
 #                differing preamble leaves a different pointer in the slot the call
 #                goes through.  Every directly-resolved call on the path (the rbtree
 #                find, the behaviour-space RemoveAgent) matches.
-00d79350  122  RBTree::InsertOrFind(const U32*): look the 0x14-keyed pair up by key --
 #                walk the tree comparing keys, and on a miss build the {key,0} pair,
 #                call the eastl DoInsertValue helper and return the payload slot
 #                (node+0x14).  Complete reconstruction (142 vs 121); our prologue keeps

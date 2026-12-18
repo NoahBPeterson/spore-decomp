@@ -86,45 +86,6 @@ struct ConfigVec {
     void DoInsertValues(cLightingConfig* position, unsigned n, const cLightingConfig& value);
 };
 
-// @ 0x0070ced0
-void ConfigVec::DoInsertValue(cLightingConfig* position, const cLightingConfig& value)
-{
-    if (mpEnd != mpCapacity) // size < capacity
-    {
-        const cLightingConfig* pValue = &value;
-        if ((pValue >= position) && (pValue < mpEnd))
-            ++pValue;
-        new ((void*)mpEnd) cLightingConfig(*(mpEnd - 1));
-        ConfigCopyBackward(position, mpEnd - 1, mpEnd);
-        *position = *pValue;
-        ++mpEnd;
-    }
-    else // size == capacity
-    {
-        const unsigned nPrevSize = (unsigned)(mpEnd - mpBegin);
-        unsigned nNewSize = nPrevSize ? nPrevSize * 2 : 1;
-        cLightingConfig* pNewData;
-        if (nNewSize == 0)
-            pNewData = 0;
-        else
-            pNewData = (cLightingConfig*)EAlloc(nNewSize * sizeof(cLightingConfig), "Graphics", 0, 0, ALLOC_FILE, 0xd1);
-
-        cLightingConfig* pNewEnd = ConfigUninitCopy(mpBegin, position, pNewData);
-        ConfigDestruct(mpBegin, position, pNewData);
-        new ((void*)pNewEnd) cLightingConfig(value);
-        cLightingConfig* pEnd = ConfigUninitCopy(position, mpEnd, pNewEnd + 1);
-        ConfigDestruct(position, mpEnd, pNewEnd + 1);
-
-        cLightingConfig* pOld = mpBegin;
-        if ((pOld != 0) && (*(int*)((char*)pOld - 4) != 0))
-            EFree(pOld);
-
-        mpBegin = pNewData;
-        mpEnd = pEnd;
-        mpCapacity = pNewData + nNewSize;
-    }
-}
-
 // @ 0x0070d080
 void ConfigVec::DoInsertValues(cLightingConfig* position, unsigned n, const cLightingConfig& value)
 {
@@ -558,3 +519,62 @@ char cLightingManager::Shutdown()
     *(int*)(p + 0x40) = 0;
     return 1;
 }
+
+// ---------------------------------------------------------------------------
+// 0x0070ced0: the same code as 0x0083baa0, for the type used here.
+// ---------------------------------------------------------------------------
+inline void operator delete(void*, void*) {}
+namespace port_0070ced0 {
+void* __cdecl Allocate(unsigned size, const char* name, int flags, unsigned debugFlags, const char* file, int line);  // 0x00f473a0
+void __cdecl Deallocate(void* p);                        // 0x00f47380
+extern const char kAllocatorName[];
+extern const char kAllocatorFile[];
+struct Element {
+    char mData[0x144];
+    Element(const Element& x);
+    Element& operator=(const Element& x);
+    ~Element();
+};
+Element* UninitializedMoveStart(Element* first, Element* last, Element* dest);
+Element* UninitializedMoveCommit(Element* first, Element* last, Element* dest);
+Element* CopyBackward(Element* first, Element* last, Element* resultEnd);
+static __forceinline Element* UninitializedMove(Element* first, Element* last, Element* dest)
+{
+    Element* const result = UninitializedMoveStart(first, last, dest);
+    UninitializedMoveCommit(first, last, dest);
+    return result;
+}
+// eastl::vector<Element>
+struct ElementVector {
+    Element* mpBegin;       // +0x00
+    Element* mpEnd;         // +0x04
+    Element* mpCapacity;    // +0x08
+    void DoInsertValue(Element* position, const Element& value);
+};
+
+// @ 0x0070ced0
+void ElementVector::DoInsertValue(Element* position, const Element& value)
+{
+    if (mpEnd != mpCapacity) {
+        const Element* pValue = &value;
+        if (pValue >= position && pValue < mpEnd)
+            ++pValue;
+        ::new ((void*)mpEnd) Element(*(mpEnd - 1));
+        CopyBackward(position, mpEnd - 1, mpEnd);
+        *position = *pValue;
+        ++mpEnd;
+    } else {
+        const unsigned nPreviousSize = (unsigned)(mpEnd - mpBegin);
+        const unsigned nNewSize = nPreviousSize > 0 ? 2 * nPreviousSize : 1;
+        Element* const pNewData = nNewSize ? (Element*)Allocate(nNewSize * sizeof(Element), kAllocatorName, 0, 0, kAllocatorFile, 0xd1) : 0;
+        Element* pNewEnd = UninitializedMove(mpBegin, position, pNewData);
+        ::new ((void*)pNewEnd) Element(value);
+        pNewEnd = UninitializedMove(position, mpEnd, pNewEnd + 1);
+        if (mpBegin && ((int*)mpBegin)[-1])
+            Deallocate(mpBegin);
+        mpBegin = pNewData;
+        mpEnd = pNewEnd;
+        mpCapacity = pNewData + nNewSize;
+    }
+}
+}  // namespace port_0070ced0

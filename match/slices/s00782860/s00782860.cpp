@@ -238,28 +238,8 @@ void __fastcall FUN_00782B30(int p)
     FUN_00782A60(p + 0x28, 0, &tmp);
     FUN_00781b10(&tmp.v, 0);
 }
-
-// ---------------------------------------------------------------------------
-// 0x00782A60 : push_back(E36)
-// ---------------------------------------------------------------------------
 __declspec(noinline)
-// @ 0x00782a60
-void __fastcall FUN_00782A60(int p, int dummy, const E36* src)
-{
-    E36* end = *(E36**)(p + 4);
-    if (end < *(E36**)(p + 8)) {
-        *(E36**)(p + 4) = end + 1;
-        if (end) {
-            end->p0 = src->p0;
-            FUN_00781a60(&end->v, 0, &src->v);
-            end->a = src->a;
-            end->b = src->b;
-            end->c = src->c;
-        }
-    } else {
-        FUN_00782860(p, 0, end, src);
-    }
-}
+void __fastcall FUN_00782A60(int p, int dummy, const E36* src);
 
 // ---------------------------------------------------------------------------
 // 0x00782860 : insert into E36 vector (reallocation path)
@@ -437,3 +417,43 @@ void FUN_00783410(float angle, int n, float* v)
         }
     }
 }
+
+// ---------------------------------------------------------------------------
+// 0x00782a60: the same code as 0x00782540, for the type used here.
+// ---------------------------------------------------------------------------
+#include <new>
+namespace port_00782a60 {
+// a string whose copy constructor is out of line
+struct NameString {
+    char* mpBegin;
+    char* mpEnd;
+    char* mpCapacity;
+    int   mAllocator[2];
+    NameString(const NameString& x);
+    ~NameString();
+};
+struct NamedEntry {
+    int        mId;       // +0x00
+    NameString mName;     // +0x04
+    int        mType;     // +0x18
+    bool       mbFlag;    // +0x1c
+    int        mValue;    // +0x20
+};
+// eastl::vector<NamedEntry>
+struct NamedEntryVector {
+    NamedEntry* mpBegin;       // +0x00
+    NamedEntry* mpEnd;         // +0x04
+    NamedEntry* mpCapacity;    // +0x08
+    void PushBack(const NamedEntry& value);
+    void DoInsertValue(NamedEntry* position, const NamedEntry& value);
+};
+
+// @ 0x00782a60
+void NamedEntryVector::PushBack(const NamedEntry& value)
+{
+    if (mpEnd < mpCapacity)
+        new (mpEnd++) NamedEntry(value);
+    else
+        DoInsertValue(mpEnd, value);
+}
+}  // namespace port_00782a60

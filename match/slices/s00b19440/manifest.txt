@@ -14,3 +14,4 @@ slices/s00b19440/s00b19440.cpp  ?DoCreateNodeCopy@IntStringMap@@QAEPAUIntStringN
 slices/s00b19440/s00b19440.cpp  ?FUN_00b198f0@@YA_NPBDPBUstring8@@@Z  00b198f0  /O2 /MD /Gy /EHsc /TP /arch:SSE
 slices/s00b19440/s00b19440.cpp  ??0Elem38Vector@@QAE@ABU0@@Z  00b1a350  /O2 /MD /Gy /EHsc /TP /arch:SSE
 slices/s00b19440/s00b19440.cpp  ?F197b0@cInput@@QAE_NHHHH@Z  00b197b0  /O2 /MD /Gy /EHsc /TP /arch:SSE
+slices/s00b19440/s00b19440.cpp  ?OnButton@InputHandler@port_00b19810@@QAE_NHUButtonState@2@@Z  00b19810  /O2 /MD /Gy /EHsc /TP /arch:SSE

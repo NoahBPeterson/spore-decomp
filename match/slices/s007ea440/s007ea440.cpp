@@ -113,8 +113,6 @@ ObjB3* ObjB3::FUN_007eb360(VecB* src) {
     end = d;
     return this;
 }
-
-// @ 0x007EB3B0  (copy [src,..) backwards; eax is left holding dst)
 struct ObjB3b { int* begin; int* end; int* copyDown(int* dst, int* src); };
 int* ObjB3b::copyDown(int* dst, int* src) {
     int* e = end;
@@ -694,3 +692,29 @@ void DumpObj::DumpProperties(void* argsRaw)
     if ((mFlags >> 0xc) & 1)
         operator new((unsigned)(mE4 << 0x14), "App", 0, 0, 0, 0);
 }
+
+// ---------------------------------------------------------------------------
+// 0x007eb3b0: the same code as 0x00d018d0, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_007eb3b0 {
+// eastl::vector<int>
+struct IntVector {
+    int* mpBegin;       // +0x00
+    int* mpEnd;         // +0x04
+    int* mpCapacity;    // +0x08
+    int* EraseRange(int* first, int* last);
+};
+
+// @ 0x007eb3b0
+int* IntVector::EraseRange(int* first, int* last)
+{
+    int* const end = mpEnd;
+    int* dest = first;
+    for (int* src = last; src != end; ++src, ++dest)
+        *dest = *src;
+    for (; dest != end; ++dest)    // eastl::destruct, nothing to do for an int
+        ;
+    mpEnd -= last - first;
+    return first;
+}
+}  // namespace port_007eb3b0

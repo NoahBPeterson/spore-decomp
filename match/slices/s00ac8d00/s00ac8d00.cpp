@@ -90,27 +90,6 @@ bool CT::FUN_00ac8d60(int a)
 }
 
 // ===========================================================================
-// @ 0x00ac8d80
-// ===========================================================================
-bool CT::FUN_00ac8d80(float* p)
-{
-    float* pf = mpSphereBegin;
-    float* end = mpSphereEnd;
-    if (pf != end) {
-        float x = p[0], y = p[1], z = p[2];
-        do {
-            float dx = x - pf[0];
-            float dy = y - pf[1];
-            float dz = z - pf[2];
-            float sum = dx * dx + dy * dy + dz * dz;
-            if (pf[4] > sum) return false;
-            pf += 5;
-        } while (pf != end);
-    }
-    return true;
-}
-
-// ===========================================================================
 // @ 0x00ac8df0
 // ===========================================================================
 bool CT::FUN_00ac8df0(float* p)
@@ -778,3 +757,42 @@ bool FUN_00ac9ef0(void* a, int* p)
     }
     return 1;
 }
+
+// ---------------------------------------------------------------------------
+// 0x00ac8d80: the same code as 0x00ac8d60, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00ac8d80 {
+struct Sphere {
+    float x, y, z;
+    float mRadiusSquared;       // +0x0c
+    float mOuterRadiusSquared;  // +0x10
+};
+struct TribeWorld {
+    char    pad00[0x20];
+    Sphere* mpSphereBegin;      // +0x20
+    Sphere* mpSphereEnd;        // +0x24
+    bool IsOutsideSpheres(const float* point);
+};
+
+// @ 0x00ac8d80
+bool TribeWorld::IsOutsideSpheres(const float* point)
+{
+    Sphere* sphere = mpSphereBegin;
+    Sphere* const end = mpSphereEnd;
+    if (sphere != end) {
+        const float x = point[0], y = point[1], z = point[2];
+        do {
+            const float dx = x - sphere->x;
+            const float dy = y - sphere->y;
+            const float dz = z - sphere->z;
+            float distanceSquared = dx * dx;
+            distanceSquared += dy * dy;
+            distanceSquared += dz * dz;
+            if (sphere->mOuterRadiusSquared > distanceSquared)
+                return false;
+            ++sphere;
+        } while (sphere != end);
+    }
+    return true;
+}
+}  // namespace port_00ac8d80

@@ -1,2 +1,3 @@
 slices/s007ea440/s007ea440.cpp  ?FUN_007eaef0@ObjAE@@QAEXXZ   007eaef0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE
 slices/s007ea440/s007ea440.cpp  ?Cast@ObjAF@@QAEPAXH@Z        007eaf30  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE
+slices/s007ea440/s007ea440.cpp  ?EraseRange@IntVector@port_007eb3b0@@QAEPAHPAH0@Z  007eb3b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast

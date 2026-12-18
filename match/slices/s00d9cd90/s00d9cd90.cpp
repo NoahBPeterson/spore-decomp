@@ -487,25 +487,6 @@ void S::FUN_00d9d890(int* first, int* last)
 }
 
 // ===========================================================================
-// @ 0x00d9d8d0
-void S::FUN_00d9d8d0(int* out, int* src, int* end, int* dst)
-{
-  *out = (int)dst;
-  if (src != end) {
-    int* d = dst;
-    while (src != end) {
-      if (d != 0) {
-        d[0] = src[0]; d[1] = src[1]; d[2] = src[2]; d[3] = src[3];
-        d[4] = src[4]; d[5] = src[5]; d[6] = src[6]; d[7] = src[7];
-      }
-      src += 8;
-      d += 8;
-    }
-    *out = (int)d;
-  }
-}
-
-// ===========================================================================
 // @ 0x00d9d940
 struct Elem20 { int a; float f[7]; };
 void __cdecl FUN_00d9d940(void* dst, unsigned n, void* src)
@@ -641,3 +622,38 @@ void S::FUN_00d9dc80(void* creature, void* block)
     }
   }
 }
+
+// ---------------------------------------------------------------------------
+// 0x00d9d8d0: the same code as 0x00f01140, for the type used here.
+// ---------------------------------------------------------------------------
+inline void* operator new(unsigned int, void* p) { return p; }
+namespace port_00d9d8d0 {
+struct Vec3 { float x, y, z; Vec3(const Vec3& o) : x(o.x), y(o.y), z(o.z) {} };
+struct Quat { float x, y, z, w; Quat(const Quat& o) : x(o.x), y(o.y), z(o.z), w(o.w) {} };
+struct Transform {
+    int  mFlags;        // +0x00
+    Vec3 mPosition;     // +0x04
+    Quat mRotation;     // +0x10
+};
+struct FalseType { FalseType() {} };
+// eastl::generic_iterator
+template <typename T>
+struct GenericIterator {
+    T mIterator;
+    GenericIterator() {}
+    GenericIterator(const GenericIterator& x) : mIterator(x.mIterator) {}
+    GenericIterator& operator++() { ++mIterator; return *this; }
+    bool operator!=(const GenericIterator& x) const { return mIterator != x.mIterator; }
+};
+
+// eastl::uninitialized_copy_impl
+// @ 0x00d9d8d0
+GenericIterator<Transform*> UninitializedCopyTransforms(GenericIterator<const Transform*> first, GenericIterator<const Transform*> last,
+                                                        GenericIterator<Transform*> dest, FalseType)
+{
+    GenericIterator<Transform*> current = dest;
+    for (; first != last; ++first, ++current)
+        ::new ((void*)current.mIterator) Transform(*first.mIterator);
+    return current;
+}
+}  // namespace port_00d9d8d0

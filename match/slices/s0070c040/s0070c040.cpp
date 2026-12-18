@@ -351,14 +351,6 @@ struct LocalInfoSlotDeque {
     ~LocalInfoSlotDeque();
 };
 
-// @ 0x0070c040
-LocalInfoSlotDeque::~LocalInfoSlotDeque()
-{
-    // ClearDequeImpl frees every block but not the block-index vector itself;
-    // the member vector's destructor releases that one afterwards.
-    ClearDequeImpl(this);
-}
-
 // ===========================================================================
 // cLightingWorld
 // ===========================================================================
@@ -620,3 +612,28 @@ void cLightingWorld::UpdateLightingInfo(float intensity, const void* colour,
     if (hadLocal)
         UpdateLocalLightSample(entry);
 }
+
+// ---------------------------------------------------------------------------
+// 0x0070c040: the same code as 0x00685ed0, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_0070c040 {
+void __cdecl Deallocate(void* p) throw();      // 0x00f47380
+struct AllElements {};                          // empty tag passed by value
+struct VectorStorage {
+    char* mpBegin;
+    char* mpEnd;
+    char* mpCapacity;
+    ~VectorStorage() { if (mpBegin != 0) Deallocate(mpBegin); }
+};
+struct OwnedVector : VectorStorage {
+    void DestroyElements(AllElements tag);      // 0x007075e0
+    ~OwnedVector();
+};
+
+// @ 0x0070c040
+OwnedVector::~OwnedVector()
+{
+    AllElements tag;
+    DestroyElements(tag);
+}
+}  // namespace port_0070c040
