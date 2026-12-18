@@ -837,10 +837,9 @@ void IMEProxyS::StartComposition()
         struct Rect { float l, t, r, b; } rc;
         rc.l = (float)mPtX;
         rc.t = (float)mPtY;
+        char* base = (char*)mpWinComposition + 4;
         rc.r = (float)mPtX + g_compDx;
         rc.b = (float)mPtY + g_compDy;
-        char* base = (char*)mpWinComposition;
-        base += 4;
         void** vt = *(void***)base;
         ((void(__thiscall*)(void*, void*))vt[0x6c / 4])(base, &rc);
     }
