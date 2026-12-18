@@ -24,3 +24,4 @@ slices/s011f9b10/s011f9b10.cpp  ?ActiveStateSetTransposedMatrixB@@YAXIIH@Z  011f
 slices/s011f9b10/s011f9b10.cpp  ?ActiveStateSetMatrixA5B8@@YAXIIH@Z  011faa80  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE
 slices/s011f9b10/s011f9b10.cpp  ?D3D9UpdateSoftStateBehaviour@BuildState@@QAEXIH@Z  011f9c50  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE
 slices/s011f9b10/s011f9b10.cpp  ?MemBlockFree@@YIXPAX@Z  011fa100  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE
+slices/s011f9b10/s011f9b10.cpp  ?Release@BuildState@@QAEXXZ  011f9b10  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE
