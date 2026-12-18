@@ -31,8 +31,8 @@ template <typename Iterator> class generic_iterator { public:
 };
 template <typename T> struct generic_iterator<T*> {
     T* mIterator;
-    generic_iterator(T* x) : mIterator(x) {}
-    T* base() const { return mIterator; }
+    generic_iterator(T* const& x) : mIterator(x) {}
+    T* const& base() const { return mIterator; }
     T& operator*() const { return *mIterator; }
     generic_iterator& operator++() { ++mIterator; return *this; }
 };
