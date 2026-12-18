@@ -537,79 +537,6 @@ void* __fastcall FUN_00e1f700(void* self, int, void* a, void* b)
 }
 
 // ---------------------------------------------------------------------------------------------
-// 0x00e1f780 -- record-vector insert/emplace at `pos` with value `val` (grows to 2x).
-// ---------------------------------------------------------------------------------------------
-// @ 0x00e1f780
-void __fastcall FUN_00e1f780(void* self, int, void* pos, void* val)
-{
-    char* begin = *(char**)((char*)self);
-    char* end = *(char**)((char*)self + 4);
-    char* cap = *(char**)((char*)self + 8);
-    if (end != cap) {
-        if (pos <= val && val < end)
-            val = (char*)val + 0xc;
-        if (end) {
-            *(u32*)end = *(u32*)(end - 0xc);
-            *(u8*)(end + 4) = *(u8*)(end - 8);
-            RefObj* r = *(RefObj**)(end - 4);
-            *(RefObj**)(end + 8) = r;
-            if (r)
-                (*(void (__thiscall**)(RefObj*))(*(char**)r + 4))(r);
-        }
-        FUN_00e1e3f0(pos, end - 0xc, end);
-        *(u32*)pos = *(u32*)val;
-        *(u8*)((char*)pos + 4) = *(u8*)((char*)val + 4);
-        RefObj* rn = *(RefObj**)((char*)val + 8);
-        RefObj* ro = *(RefObj**)((char*)pos + 8);
-        if (rn != ro) {
-            if (rn)
-                (*(void (__thiscall**)(RefObj*))(*(char**)rn + 4))(rn);
-            *(RefObj**)((char*)pos + 8) = rn;
-            if (ro)
-                (*(void (__thiscall**)(RefObj*))(*(char**)ro + 8))(ro);
-        }
-        *(char**)((char*)self + 4) = end + 0xc;
-        return;
-    }
-
-    int count = (int)((end - begin) / 0xc);
-    int newcap;
-    char* mem;
-    if (count == 0) {
-        newcap = 1;
-    } else {
-        newcap = count * 2;
-        if (newcap == 0) {
-            mem = 0;
-            goto build;
-        }
-    }
-    mem = (char*)FUN_00f473a0(newcap * 0xc, "Simulator", 0, 0,
-        "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
-        0xd1);
-build:
-    {
-        char* mid = (char*)FUN_00e1e240(begin, pos, mem);
-        FUN_00e1e290(begin, pos, mem);
-        if (mid) {
-            *(u32*)mid = *(u32*)val;
-            *(u8*)(mid + 4) = *(u8*)((char*)val + 4);
-            RefObj* r = *(RefObj**)((char*)val + 8);
-            *(RefObj**)(mid + 8) = r;
-            if (r)
-                (*(void (__thiscall**)(RefObj*))(*(char**)r + 4))(r);
-        }
-        char* tailEnd = (char*)FUN_00e1e240(pos, end, mid + 0xc);
-        FUN_00e1e290(pos, end, mid + 0xc);
-        if (begin && *(int*)(begin - 4) != 0)
-            FUN_00f47380(begin);
-        *(char**)((char*)self + 4) = tailEnd;
-        *(char**)((char*)self) = mem;
-        *(char**)((char*)self + 8) = mem + newcap * 0xc;
-    }
-}
-
-// ---------------------------------------------------------------------------------------------
 // 0x00e1f920 -- intro-sort recursion over the record vector.
 // ---------------------------------------------------------------------------------------------
 // @ 0x00e1f920
@@ -751,3 +678,84 @@ void __cdecl FUN_00e1f5c0(void* a, void* b, void* c, void* d)
 
     FUN_00e1f330(first, middle, cmp);
 }
+
+// ---------------------------------------------------------------------------
+// 0x00e1f780: the same code as 0x00aeae90, for the type used here.
+// ---------------------------------------------------------------------------
+#include <new>
+namespace port_00e1f780 {
+void* __cdecl Allocate(unsigned size, const char* name, int flags, unsigned debugFlags, const char* file, int line);  // 0x00f473a0
+void __cdecl Deallocate(void* p);                        // 0x00f47380
+extern const char kAllocatorName[];
+extern const char kAllocatorFile[];
+struct RefObject {
+    virtual void Method0();
+    virtual void AddRef();              // +0x04
+    virtual void Release();             // +0x08
+};
+struct ObjectPtr {
+    RefObject* mpObject;
+    ObjectPtr(const ObjectPtr& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~ObjectPtr() { if (mpObject) mpObject->Release(); }
+    ObjectPtr& operator=(const ObjectPtr& x)
+    {
+        RefObject* const pNew = x.mpObject;
+        RefObject* const pOld = mpObject;
+        if (pNew != pOld) {
+            if (pNew)
+                pNew->AddRef();
+            mpObject = pNew;
+            if (pOld)
+                pOld->Release();
+        }
+        return *this;
+    }
+};
+struct Element {
+    int       mnId;         // +0x00
+    bool      mbFlag;       // +0x04
+    ObjectPtr mObject;      // +0x08
+};
+Element* UninitializedMoveStart(Element* first, Element* last, Element* dest);
+Element* UninitializedMoveCommit(Element* first, Element* last, Element* dest);
+Element* CopyBackward(Element* first, Element* last, Element* resultEnd);
+static __forceinline Element* UninitializedMove(Element* first, Element* last, Element* dest)
+{
+    Element* const result = UninitializedMoveStart(first, last, dest);
+    UninitializedMoveCommit(first, last, dest);
+    return result;
+}
+// eastl::vector<Element>
+struct ElementVector {
+    Element* mpBegin;       // +0x00
+    Element* mpEnd;         // +0x04
+    Element* mpCapacity;    // +0x08
+    void DoInsertValue(Element* position, const Element& value);
+};
+
+// @ 0x00e1f780
+void ElementVector::DoInsertValue(Element* position, const Element& value)
+{
+    if (mpEnd != mpCapacity) {
+        const Element* pValue = &value;
+        if (pValue >= position && pValue < mpEnd)
+            ++pValue;
+        ::new ((void*)mpEnd) Element(*(mpEnd - 1));
+        CopyBackward(position, mpEnd - 1, mpEnd);
+        *position = *pValue;
+        ++mpEnd;
+    } else {
+        const unsigned nPreviousSize = (unsigned)(mpEnd - mpBegin);
+        const unsigned nNewSize = nPreviousSize > 0 ? 2 * nPreviousSize : 1;
+        Element* const pNewData = nNewSize ? (Element*)Allocate(nNewSize * sizeof(Element), kAllocatorName, 0, 0, kAllocatorFile, 0xd1) : 0;
+        Element* pNewEnd = UninitializedMove(mpBegin, position, pNewData);
+        ::new ((void*)pNewEnd) Element(value);
+        pNewEnd = UninitializedMove(position, mpEnd, pNewEnd + 1);
+        if (mpBegin && ((int*)mpBegin)[-1])
+            Deallocate(mpBegin);
+        mpBegin = pNewData;
+        mpEnd = pNewEnd;
+        mpCapacity = pNewData + nNewSize;
+    }
+}
+}  // namespace port_00e1f780
