@@ -509,51 +509,6 @@ int* T5890::GetOrInsert(unsigned* key)
 }
 
 // ======================================================================
-// 0xb75910  unlink a node from its bucket
-// ======================================================================
-// @ 0x00b75910 Unlink
-int* T5910::Unlink(int* out, int* node, int* bucket)
-{
-    out[1] = (int)bucket;
-    out[0] = node[4];
-    while (out[0] == 0) {
-        out[1] += 4;
-        out[0] = *(int*)out[1];
-    }
-
-    int* cur = *(int**)bucket;
-    if (cur == node) {
-        *(int**)bucket = (int*)cur[4];
-    } else {
-        int* a = (int*)cur[4];
-        while (a != node) {
-            cur = a;
-            a = (int*)a[4];
-        }
-        cur[4] = a[4];
-    }
-
-    if (node[2] != 0) {
-        void** vt = *(void***)node[2];
-        ((FnSub4)vt[1])((void*)node[2]);
-    }
-
-    if (node != *(int**)((char*)this + 0x30)) {
-        int* lo = *(int**)((char*)this + 0x24);
-        int* hi = *(int**)((char*)this + 0x28);
-        if (node >= lo && node < hi) {
-            *node = *(int*)((char*)this + 0x1c);
-            *(int**)((char*)this + 0x1c) = node;
-            --*(int*)((char*)this + 0xc);
-            return out;
-        }
-        operator delete(node);
-    }
-    --*(int*)((char*)this + 0xc);
-    return out;
-}
-
-// ======================================================================
 // 0xb759b0  free every node in a bucket table
 // ======================================================================
 // @ 0x00b759b0 FreeTable
@@ -759,3 +714,74 @@ void T5dc0::Insert(char* at, unsigned n, const void* value)
         FUN_00898580(at, oldEnd, &local);
     }
 }
+
+// ---------------------------------------------------------------------------
+// 0x00b75910: the same code as 0x00d2c9f0, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00b75910 {
+class cRefCounted {
+public:
+    virtual void AddRef();                      // slot 0x00
+    virtual void Release();                     // slot 0x04
+};
+class cListNode {
+public:
+    unsigned char mPad000[0x08];                      // 0x000
+    cRefCounted* mpValue;                       // 0x008
+    unsigned char mPad00c[0x04];                      // 0x00c
+    cListNode* mpNext;                          // 0x010
+};
+struct EraseIter_b75910 { cListNode* mpNode; cListNode** mpBucket; };
+struct PoolLink_b75910 { PoolLink_b75910* mpNext; };
+struct Pool_b75910 {
+    PoolLink_b75910* mpHead;
+    __forceinline void deallocate(void* p) { ((PoolLink_b75910*)p)->mpNext = mpHead; mpHead = (PoolLink_b75910*)p; }
+};
+class cNodeList {
+public:
+    EraseIter_b75910 DoErase(EraseIter_b75910 i);   // 0x00b75910 (eastl erase(iterator))
+
+    unsigned char mPad000[0x0c];                      // 0x000
+    int mnCount;                            // 0x00c
+    unsigned char mPad010[0x0c];                      // 0x010
+    cListNode* mpFreeHead;                      // 0x01c
+    unsigned char mPad020[0x04];                      // 0x020
+    void* mpPoolLo;                             // 0x024
+    void* mpPoolHi;                             // 0x028
+    unsigned char mPad02c[0x04];                      // 0x02c
+    void* mpSentinel;                           // 0x030
+};
+
+// @ 0x00b75910
+EraseIter_b75910 cNodeList::DoErase(EraseIter_b75910 i)
+{
+    EraseIter_b75910 iNext;
+    iNext.mpBucket = i.mpBucket;
+    iNext.mpNode = i.mpNode->mpNext;
+    while (iNext.mpNode == 0)
+        iNext.mpNode = *++iNext.mpBucket;
+
+    cListNode* pNode = i.mpNode;
+    cListNode* pNodeCurrent = *i.mpBucket;
+    if (pNodeCurrent == pNode) {
+        *i.mpBucket = pNodeCurrent->mpNext;
+    } else {
+        cListNode* pNodeNext = pNodeCurrent->mpNext;
+        while (pNodeNext != pNode) {
+            pNodeCurrent = pNodeNext;
+            pNodeNext = pNodeCurrent->mpNext;
+        }
+        pNodeCurrent->mpNext = pNodeNext->mpNext;
+    }
+    if (cRefCounted* const p = pNode->mpValue)
+        p->Release();
+    if (pNode != mpSentinel) {
+        if ((void*)pNode >= mpPoolLo && (void*)pNode < mpPoolHi)
+            reinterpret_cast<Pool_b75910*>(&mpFreeHead)->deallocate(pNode);
+        else
+            operator delete[](pNode);
+    }
+    --mnCount;
+    return iNext;
+}
+}  // namespace port_00b75910
