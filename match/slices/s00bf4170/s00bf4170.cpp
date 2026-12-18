@@ -227,70 +227,6 @@ bool IsSpaceLevelReady();                                     // 0x00b18e40
 void CityVehicleCreateHook(void* pUnused);                    // 0x00be4a10
 
 // ---------------------------------------------------------------------------
-// 0x00bf4170  cCommunityEditor::InsertCityAt
-// ---------------------------------------------------------------------------
-// @ 0x00bf4170
-void cCommunityEditor::InsertCityAt(int* pPosition, cCity* pCity, int nCount)
-{
-    uint32_t nCapacityLeft = (uint32_t)(mpCitiesCap - mpCitiesBegin);
-    if (nCapacityLeft < (uint32_t)nCount) {
-        uint32_t nSize = (uint32_t)(mpCitiesEnd - mpCitiesBegin);
-        uint32_t nGrow = nSize * 2;
-        if (nSize == 0)
-            nGrow = 1;
-        uint32_t nNewCap = nSize + (uint32_t)nCount;
-        if (nNewCap < nGrow)
-            nNewCap = nGrow;
-
-        cCity** pNew = nullptr;
-        if (nNewCap != 0)
-            pNew = (cCity**)new uint8_t[nNewCap * 4];
-
-        cCity** pSlot = pNew + ((cCity**)pPosition - mpCitiesBegin);
-        for (cCity** pCur = mpCitiesBegin; pCur != (cCity**)pPosition; ++pCur)
-            *pSlot++ = *pCur;
-
-        for (int i = 0; i < nCount; ++i)
-            *pSlot++ = pCity;
-
-        for (cCity** pCur = (cCity**)pPosition; pCur != mpCitiesEnd; ++pCur)
-            *pSlot++ = *pCur;
-
-        if (mpCitiesBegin != nullptr)
-            operator_delete__(mpCitiesBegin);
-
-        mpCitiesBegin = pNew;
-        mpCitiesEnd = pSlot;
-        mpCitiesCap = pNew + nNewCap;
-        return;
-    }
-
-    if (nCount == 0)
-        return;
-
-    CityAddRef(pCity);
-
-    uint32_t nTail = (uint32_t)(mpCitiesEnd - (cCity**)pPosition);
-    if ((uint32_t)nCount < nTail) {
-        cCity** pMove = mpCitiesEnd - nCount;
-        CityVectorShift(pMove, mpCitiesEnd, mpCitiesEnd);
-        mpCitiesEnd += nCount;
-        CityVectorCopyFill((cCity**)pPosition + nCount, (cCity**)pPosition, pMove);
-        CityVectorShiftDown((cCity**)pPosition, (cCity**)pPosition + nCount, pMove, (cCity**)pPosition);
-    } else {
-        for (int i = 0; i < nCount - (int)nTail; ++i)
-            mpCitiesEnd[i] = pCity;
-        mpCitiesEnd += nCount - nTail;
-        CityVectorShift((cCity**)pPosition, mpCitiesEnd, mpCitiesEnd);
-        mpCitiesEnd += nTail;
-        CityVectorCopyFill((cCity**)pPosition, (cCity**)pPosition + nCount, mpCitiesEnd);
-    }
-
-    if (pCity != nullptr)
-        CityRelease(pCity);
-}
-
-// ---------------------------------------------------------------------------
 // 0x00bf4350  cCommunityEditor::AttachCity
 // ---------------------------------------------------------------------------
 // @ 0x00bf4350
@@ -731,3 +667,95 @@ Vec3* cVector3Map::FindOrInsert(uint32_t key)
     }
     return (Vec3*)(pLower + 5);
 }
+
+// ---------------------------------------------------------------------------
+// 0x00bf4170: the same code as 0x00dc8d10, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00bf4170 {
+struct IAgentObject {
+    virtual void v00();
+    virtual void AddRef();
+    virtual void Release();
+};
+struct AgentRef {
+    IAgentObject* mpObject;
+    AgentRef(const AgentRef& o) : mpObject(o.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~AgentRef() { if (mpObject) mpObject->Release(); }
+};
+struct AgentIter { AgentRef* mpCurrent; AgentIter() : mpCurrent(0) {} };
+struct AgentTag {};
+AgentIter __cdecl AgentUninitCopy(const AgentRef* first, const AgentRef* last, AgentRef* dest, AgentTag);   // 0x01022c60
+void __cdecl AgentCopyBackward(AgentRef* first, AgentRef* last, AgentRef* destEnd);   // 0x005c1dc0
+void __cdecl AgentFill(AgentRef* first, AgentRef* last, const AgentRef* value);   // 0x00657f20
+void __cdecl AgentFillN(AgentRef* dest, unsigned n, const AgentRef* value, AgentTag);   // 0x005769d0
+void* __cdecl AgentAllocate(unsigned n, const char* name, int flags, unsigned debugFlags, const char* file, int line);   // 0x00f473a0
+void __cdecl AgentDeallocate(void* p);   // 0x00f47380
+extern "C" void* __cdecl memcpy(void*, const void*, unsigned);   // 0x011e0744
+static __forceinline AgentRef* AgentCopyTail(AgentRef* first, AgentRef* last, AgentRef* dest)
+{
+    AgentTag tag;
+    const AgentIter i(AgentUninitCopy(first, last, dest, tag));
+    return i.mpCurrent;
+}
+static __forceinline void AgentFillTail(AgentRef* dest, unsigned n, const AgentRef* value)
+{
+    AgentTag tag;
+    AgentFillN(dest, n, value, tag);
+}
+static __forceinline AgentRef* AgentRelocate(AgentRef* first, AgentRef* last, AgentRef* dest)
+{
+    return (AgentRef*)memcpy(dest, first, (unsigned)last - (unsigned)first) + (last - first);
+}
+struct AgentVector {
+    AgentRef *mpBegin, *mpEnd, *mpCapacity;
+    static AgentRef* DoAllocate(unsigned n)
+    {
+        return n ? (AgentRef*)AgentAllocate(n * sizeof(AgentRef), "Simulator", 0, 0, "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1) : 0;
+    }
+    static void DoFree(AgentRef* p) { if (p && ((int*)p)[-1] != 0) AgentDeallocate(p); }
+    __forceinline void Insert(AgentRef* position, unsigned n, const AgentRef& value)
+    {
+        if (n <= (unsigned)(mpCapacity - mpEnd)) {
+            if (n > 0) {
+                const AgentRef temp(value);
+                const unsigned nExtra = (unsigned)(mpEnd - position);
+                AgentRef* const pEnd = mpEnd;
+                if (n < nExtra) {
+                    AgentCopyTail(pEnd - n, pEnd, pEnd);
+                    mpEnd += n;
+                    AgentCopyBackward(position, pEnd - n, pEnd);
+                    AgentFill(position, position + n, &temp);
+                } else {
+                    AgentFillTail(pEnd, n - nExtra, &temp);
+                    mpEnd += n - nExtra;
+                    AgentCopyTail(position, pEnd, mpEnd);
+                    mpEnd += nExtra;
+                    AgentFill(position, pEnd, &temp);
+                }
+            }
+        } else {
+            const unsigned nPrevSize = (unsigned)(mpEnd - mpBegin);
+            const unsigned nGrowSize = nPrevSize > 0 ? 2 * nPrevSize : 1;
+            const unsigned nNewSize = nGrowSize > nPrevSize + n ? nGrowSize : nPrevSize + n;
+            AgentRef* const pNewData = DoAllocate(nNewSize);
+            AgentRef* pNewEnd = AgentRelocate(mpBegin, position, pNewData);
+            AgentFillTail(pNewEnd, n, &value);
+            pNewEnd += n;
+            pNewEnd = AgentRelocate(position, mpEnd, pNewEnd);
+            DoFree(mpBegin);
+            mpBegin = pNewData;
+            mpEnd = pNewEnd;
+            mpCapacity = pNewData + nNewSize;
+        }
+    }
+};
+struct AgentPointerVector : AgentVector {
+    void InsertValues(AgentRef* position, unsigned n, const AgentRef& value);
+};
+
+// @ 0x00bf4170
+void AgentPointerVector::InsertValues(AgentRef* position, unsigned n, const AgentRef& value)
+{
+    Insert(position, n, value);
+}
+}  // namespace port_00bf4170
