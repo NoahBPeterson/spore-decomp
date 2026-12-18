@@ -562,31 +562,7 @@ eastl::string8* __cdecl StringConvert(eastl::string8* out, eastl::string8* in, c
     temp.~string8();
     return out;
 }
-
-// ===========================================================================
-// 0x00840cc0  copy a C string into a string8, lower-cased
-// ===========================================================================
-// @ 0x00840cc0
-void __cdecl MakeCaseInsensitive2(const char* p, eastl::string8* s) {
-    const char* pEnd = p;
-    while (*pEnd)
-        ++pEnd;
-    unsigned len = (unsigned)(pEnd - p);
-
-    unsigned current = (unsigned)(s->mpEnd - s->mpBegin);
-    if (len < current) {
-        char* newEnd = s->mpBegin + len;
-        if (newEnd != s->mpEnd) {
-            memmove(newEnd, s->mpEnd, (unsigned)(s->mpEnd - newEnd) + 1);
-            s->mpEnd += newEnd - s->mpEnd;
-        }
-    } else if (len > current) {
-        s->append(len - current, 0);
-    }
-
-    for (unsigned i = 0; i < (unsigned)(s->mpEnd - s->mpBegin); ++i, ++p)
-        s->mpBegin[i] = (char)tolower(*p);
-}
+void __cdecl MakeCaseInsensitive2(const char* p, eastl::string8* s);
 
 // ===========================================================================
 // 0x00840ec0  EA::ArgScript::StripCommentsAndWhiteSpace
@@ -675,3 +651,53 @@ void __cdecl Output(int* expr, const char* fmt, ...) {
             sink, message.mpBegin, (unsigned)(message.mpEnd - message.mpBegin));
     }
 }
+
+// ---------------------------------------------------------------------------
+// 0x00840cc0: the same code as 0x00840cc0, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00840cc0 {
+extern "C" __declspec(dllimport) void* __cdecl memmove(void* pDest, const void* pSource, unsigned nSize);
+extern "C" __declspec(dllimport) int __cdecl tolower(int c);
+extern "C" unsigned __cdecl strlen(const char* p);
+#pragma intrinsic(strlen)
+static __forceinline unsigned StrLen(const char* p)
+{
+    const char* q = p;
+    while (*q)
+        ++q;
+    return (unsigned)(q - p);
+}
+struct String8 {
+    char* mpBegin;
+    char* mpEnd;
+    char* mpCapacity;
+    int   mAllocator;
+    unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
+    char& operator[](unsigned i) { return mpBegin[i]; }
+    void append(unsigned n, char c);                                // 0x0047bf30
+    char* erase(char* pBegin, char* pEnd)
+    {
+        if (pBegin != pEnd) {
+            memmove(pBegin, pEnd, (unsigned)(mpEnd - pEnd) + 1);
+            mpEnd -= (pEnd - pBegin);
+        }
+        return pBegin;
+    }
+    void resize(unsigned n)
+    {
+        const unsigned s = (unsigned)(mpEnd - mpBegin);
+        if (n < s)
+            erase(mpBegin + n, mpEnd);
+        else if (n > s)
+            append(n - s, 0);
+    }
+};
+
+// @ 0x00840cc0
+void __cdecl ToLower(const char* pSource, String8& s)
+{
+    s.resize((unsigned)strlen(pSource));
+    for (unsigned i = 0; i < s.size(); ++i)
+        s[i] = (char)tolower(*pSource++);
+}
+}  // namespace port_00840cc0
