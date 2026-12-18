@@ -591,30 +591,6 @@ int* DequeIter::Advance(int n) {
 
 // 0x007458d0
 int g_allocLine = 0xd1;
-// @ 0x007458d0
-void DequeInit(int* self, unsigned count) {
-    int i6 = (count >> 3) + 1;
-    unsigned a = (count >> 3) + 3;
-    unsigned b = 8;
-    unsigned cap = (a < 9) ? a : b;
-    self[1] = cap;
-    int* p = (int*)EA_New(cap * 4, "Graphics", 0, 0, (const char*)0x13ebb38, 0xd1);
-    int* first = (int*)((char*)p + ((cap - i6) >> 1) * 4);
-    int* last = first + i6;
-    self[0] = (int)p;
-    for (int* q = first; q < last; ++q)
-        *q = (int)EA_New(0xe0, "Graphics", 0, 0, (const char*)0x13ebb38, 0xd1);
-    self[5] = (int)first;
-    int v = *first;
-    self[3] = v;
-    self[4] = v + 0xe0;
-    self[2] = self[3];
-    self[9] = (int)(last - 1);
-    v = last[-1];
-    self[7] = v;
-    self[8] = v + 0xe0;
-    self[6] = self[7] + (count & 7) * 0x1c;
-}
 
 // 0x007457a0
 // The deque of 0xe0-byte chunks: mpBlock holds mCapacity chunk slots, of which [mpFirst, mpLast] are live.
@@ -820,3 +796,60 @@ AutoRef* AutoRef::Release() {
     }
     return this;
 }
+
+// ---------------------------------------------------------------------------
+// 0x007458d0: the same code as 0x00ac4190, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_007458d0 {
+typedef unsigned int  uint;
+extern "C" void* __cdecl EASTL_allocator_allocate(unsigned, const char*, int, int, const char*, int);
+extern char sz_name_13f09b4[];
+extern char sz_file_13ebb38[];
+#define EA_ALLOC(sz) EASTL_allocator_allocate((sz), sz_name_13f09b4, 0, 0, sz_file_13ebb38, 0xd1)
+struct E4060 { char d[224]; };
+struct D4060 {
+    E4060**  pa; unsigned n;
+    E4060 *bc, *bb, *be; E4060** bp;
+    E4060 *ec, *eb, *ee; E4060** ep;
+    void ctor(unsigned count);
+};
+template<class T> inline const T& mx_4060(const T& a, const T& b) { return (a < b) ? b : a; }
+// eastl::DequeIterator over 8-element blocks.
+struct DequeIt4060 {
+    E4060 *mpCurrent, *mpBegin, *mpEnd;
+    E4060** mpCurrentArrayPtr;
+    void SetSubarray(E4060** p) { mpCurrentArrayPtr = p; mpBegin = *p; mpEnd = mpBegin + 1; }
+};
+struct DequeBase4060 { E4060** mpPtrArray; uint mnPtrArraySize; DequeIt4060 mItBegin, mItEnd; };
+// eastl::allocate_memory: plain allocate for alignments up to 8, the aligned one above.
+struct Allocator_4190 {
+    void* allocate(uint n, int flags = 0) { return EASTL_allocator_allocate(n, sz_name_13f09b4, flags, 0, sz_file_13ebb38, 0xd1); }
+    void* allocate(uint n, uint alignment, uint offset, int flags = 0);
+};
+static __forceinline void* allocate_memory_4190(Allocator_4190& a, uint n, uint alignment, uint alignmentOffset)
+{
+    if (alignment <= 8)
+        return a.allocate(n);
+    return a.allocate(n, alignment, alignmentOffset);
+}
+
+// @ 0x007458d0
+void D4060::ctor(uint count)
+{
+    Allocator_4190 alloc;
+    const uint nb = (count >> 3) + 1;
+    uint want = nb + 2, least = 8;
+    n = mx_4060(least, want);
+    E4060** const arr = (E4060**)allocate_memory_4190(alloc, n * sizeof(E4060*), 4, 0);
+    E4060** const start = arr + ((n - nb) >> 1);
+    E4060** const end = start + nb;
+    pa = arr;
+    for (E4060** p = start; p < end; ++p)
+        *p = (E4060*)EA_ALLOC(224);
+    DequeBase4060* const base = (DequeBase4060*)this;
+    base->mItBegin.SetSubarray(start);
+    base->mItBegin.mpCurrent = base->mItBegin.mpBegin;
+    base->mItEnd.SetSubarray(end - 1);
+    base->mItEnd.mpCurrent = (E4060*)((char*)base->mItEnd.mpBegin + (count & 7) * 0x1c);
+}
+}  // namespace port_007458d0

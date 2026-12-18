@@ -16,3 +16,4 @@ slices/s00744ad0/s00744ad0.cpp  ?HACK_GetArenaResource@cModelWorld@@QAEHPAUModel
 slices/s00744ad0/s00744ad0.cpp  ?Init@Small7@@QAEPAXXZ  007453a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 slices/s00744ad0/s00744ad0.cpp  ?DequeDoPopFront@@YIXPAH@Z  00745630  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 slices/s00744ad0/s00744ad0.cpp  ?DequeInsert@ChunkQueue@@QAEXIH@Z  007457a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
+slices/s00744ad0/s00744ad0.cpp  ?ctor@D4060@port_007458d0@@QAEXI@Z  007458d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast
