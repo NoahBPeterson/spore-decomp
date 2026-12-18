@@ -224,37 +224,6 @@ void ClusterVec::Resize(unsigned n)
     }
 }
 
-// @ 0x00728400
-void Vec68::Insert(Elem68* pos, Elem68* value)
-{
-    if (mpEnd != mpCap) {
-        if (pos <= value && value < mpEnd)
-            ++value;
-        if (mpEnd)
-            FUN_00723930(mpEnd - 1);
-        FUN_00723cb0(pos, mpEnd - 1, mpEnd);
-        FUN_00723a70(value, value);
-        ++mpEnd;
-        return;
-    }
-
-    int cap = (int)(mpEnd - mpBegin);
-    cap = (cap == 0) ? 1 : cap * 2;
-    Elem68* buf = (Elem68*)operator_new(cap * 0x68, "Graphics", 0, 0,
-        "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
-    Elem68* mid = (Elem68*)FUN_00723c20(mpBegin, pos, buf);
-    FUN_00720c20(mpBegin, pos, buf);
-    if (mid)
-        FUN_00723930(value);
-    Elem68* newEnd = (Elem68*)FUN_00723c20(pos, mpEnd, mid + 1);
-    FUN_00720c20(pos, mpEnd, mid + 1);
-    if (mpBegin && *((int*)mpBegin - 1) != 0)
-        FUN_00723930(mpBegin);
-    mpBegin = buf;
-    mpEnd = newEnd;
-    mpCap = buf + cap;
-}
-
 // @ 0x007285a0
 void cMeshClusterer20::CreateClusterInfo()
 {
@@ -362,3 +331,62 @@ void cMeshClusterer20::Cluster(void* meshData, int n)
         }
     }
 }
+
+// ---------------------------------------------------------------------------
+// 0x00728400: the same code as 0x0070ced0, for the type used here.
+// ---------------------------------------------------------------------------
+#include <new>
+namespace port_00728400 {
+void* __cdecl Allocate(unsigned size, const char* name, int flags, unsigned debugFlags, const char* file, int line);  // 0x00f473a0
+void __cdecl Deallocate(void* p);                        // 0x00f47380
+extern const char kAllocatorName[];
+extern const char kAllocatorFile[];
+struct Element {
+    char mData[0x68];
+    Element(const Element& x);
+    Element& operator=(const Element& x);
+    ~Element();
+};
+Element* UninitializedMoveStart(Element* first, Element* last, Element* dest);
+Element* UninitializedMoveCommit(Element* first, Element* last, Element* dest);
+Element* CopyBackward(Element* first, Element* last, Element* resultEnd);
+static __forceinline Element* UninitializedMove(Element* first, Element* last, Element* dest)
+{
+    Element* const result = UninitializedMoveStart(first, last, dest);
+    UninitializedMoveCommit(first, last, dest);
+    return result;
+}
+// eastl::vector<Element>
+struct ElementVector {
+    Element* mpBegin;       // +0x00
+    Element* mpEnd;         // +0x04
+    Element* mpCapacity;    // +0x08
+    void DoInsertValue(Element* position, const Element& value);
+};
+
+// @ 0x00728400
+void ElementVector::DoInsertValue(Element* position, const Element& value)
+{
+    if (mpEnd != mpCapacity) {
+        const Element* pValue = &value;
+        if (pValue >= position && pValue < mpEnd)
+            ++pValue;
+        ::new ((void*)mpEnd) Element(*(mpEnd - 1));
+        CopyBackward(position, mpEnd - 1, mpEnd);
+        *position = *pValue;
+        ++mpEnd;
+    } else {
+        const unsigned nPreviousSize = (unsigned)(mpEnd - mpBegin);
+        const unsigned nNewSize = nPreviousSize > 0 ? 2 * nPreviousSize : 1;
+        Element* const pNewData = nNewSize ? (Element*)Allocate(nNewSize * sizeof(Element), kAllocatorName, 0, 0, kAllocatorFile, 0xd1) : 0;
+        Element* pNewEnd = UninitializedMove(mpBegin, position, pNewData);
+        ::new ((void*)pNewEnd) Element(value);
+        pNewEnd = UninitializedMove(position, mpEnd, pNewEnd + 1);
+        if (mpBegin && ((int*)mpBegin)[-1])
+            Deallocate(mpBegin);
+        mpBegin = pNewData;
+        mpEnd = pNewEnd;
+        mpCapacity = pNewData + nNewSize;
+    }
+}
+}  // namespace port_00728400

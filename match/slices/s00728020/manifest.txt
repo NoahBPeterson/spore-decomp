@@ -1,2 +1,3 @@
 # source (relative to match/)   symbol   original VA   [cl flags override]
 slices/s00728020/s00728020.cpp  ?FUN_00728020@@YAXPAUMeshCtx@@MHPAX@Z  00728020
+slices/s00728020/s00728020.cpp  ?DoInsertValue@ElementVector@port_00728400@@QAEXPAUElement@2@ABU32@@Z  00728400  /O2 /MD /Gy /EHsc /TP /GS-
