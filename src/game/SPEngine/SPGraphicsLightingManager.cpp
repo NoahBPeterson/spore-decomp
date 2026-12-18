@@ -1951,7 +1951,6 @@ int FUN_00705470(float* v, float param)
 
 // retail inlined the SSE1 ftol helper, which converts with the rounding `cvtss2si`
 // rather than the truncating `cvttss2si` cl emits for a plain cast (EA's asm helper).
-__forceinline int RoundToInt_705660(float f) { __asm cvtss2si eax, f }
 
 // @ 0x00705660
 int FUN_00705660(float* a, float* b, float param)
@@ -1959,12 +1958,11 @@ int FUN_00705660(float* a, float* b, float param)
     if (param == 0.0f)
         return -1;
     struct R3 { float x, y, z; };
-    R3 rr = { (a[0] - b[0]) / (b[3] - b[0]),
-              (a[1] - b[1]) / (b[4] - b[1]),
-              (a[2] - b[2]) / (b[5] - b[2]) };
-    int u1 = RoundToInt_705660(rr.x * 16.0f);
-    int u2 = RoundToInt_705660(rr.y * 16.0f);
-    int u3 = RoundToInt_705660(rr.z * 4.0f);
+    R3 d = { a[0] - b[0], a[1] - b[1], a[2] - b[2] };
+    R3 rr = { d.x / (b[3] - b[0]), d.y / (b[4] - b[1]), d.z / (b[5] - b[2]) };
+    int u1 = SseRoundToInt(rr.x * 16.0f);
+    int u2 = SseRoundToInt(rr.y * 16.0f);
+    int u3 = SseRoundToInt(rr.z * 4.0f);
     if ((((u2 | u1) & 0xfffffff3) | u3) & 0xfffffffc)
         return -1;
     return (u3 * 16 + u2) * 16 + u1;
