@@ -23,3 +23,4 @@ slices/s00f96840/s00f96840.cpp  ?m00f97530@cTerrainSphere@SP@@QAEXHPBM@Z  00f975
 slices/s00f96840/s00f96840.cpp  ?FUN_00f96d80@@YAXPAUE16@@0@Z  00f96d80  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s00f96840/s00f96840.cpp  ?FUN_00f96920@@YAXPBEHHMMPAM111@Z  00f96920  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s00f96840/s00f96840.cpp  ?FUN_00f96df0@@YAXPAUE16@@0@Z  00f96df0  /O2 /MD /Gy /TP /arch:SSE /fp:fast
+slices/s00f96840/s00f96840.cpp  ?m00f975d0@cTerrainSphere@SP@@QAE_NH@Z  00f975d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast
