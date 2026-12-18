@@ -5,3 +5,4 @@ slices/s00b72b60/s00b72b60.cpp  ?FUN_00b73010@@YGPAUNode1c@@PBUKey24@@@Z  00b730
 slices/s00b72b60/s00b72b60.cpp  ?FUN_00b73350@@YAXPAPAUOp@@0MMM@Z  00b73350  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast
 slices/s00b72b60/s00b72b60.cpp  ?FUN_00b73780@@YAPAUE18@@PAU1@00@Z  00b73780  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast
 slices/s00b72b60/s00b72b60.cpp  ?FUN_00b739f0@@YAPAUE10@@PAU1@00@Z  00b739f0  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast
+slices/s00b72b60/s00b72b60.cpp  ?InsertionSortSimple@port_00b73420@@YAXPAPAUPositionedObject@1@0UNearerTo@1@@Z  00b73420  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
