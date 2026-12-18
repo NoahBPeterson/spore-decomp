@@ -15,3 +15,4 @@
 ../src/game/Havok/_at_010c0000.cpp  ?getFirstVertex@hkConvexTransformShape@@QAEXAAVhkVector4_s010c_aa30@@@Z  010cadb0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_010c0000.cpp  ?updateShapeCollectionFilter@hkBvTreeStreamAgent@@QAEXPAX00@Z  010cdac0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_010c0000.cpp  ?getSupportingVertex@hkTriangleShape@@UBEXABVhkVector4_s010c_3860@@PAX@Z  010c4400  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_010c0000.cpp  ?setFlipped@hkContactPoint_s010d_6420@@QAEXABV1@@Z  010cecf0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include

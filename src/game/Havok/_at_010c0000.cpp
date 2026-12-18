@@ -1803,17 +1803,38 @@ class hkContactPoint_s010d_18c0__b { public: hkVector4_s010d_18c0__b m_position;
 class hkContactPoint_s010d_7570 { public: hkVector4_s010d_7570 m_position; hkVector4_s010d_7570 m_separatingNormal; void setFlipped(const hkContactPoint_s010d_7570& other); };
 class hkContactPoint_s010d_cd40 { public: hkVector4_s010d_cd40 m_position; hkVector4_s010d_cd40 m_separatingNormal; void setFlipped(const hkContactPoint_s010d_cd40& other); };
 
-static void hkContactPoint_setFlipped_impl(float* self, const float* o)
+struct __declspec(align(16)) hkAlignedVector_010cecf0 { float x, y, z, w; };
+static __forceinline void hkCopy4(hkAlignedVector_010cecf0& d, const hkAlignedVector_010cecf0& s)
 {
-    float d = o[7];                 // other.m_separatingNormal.w (distance)
-    self[0] = o[0]; self[1] = o[1]; self[2] = o[2]; self[3] = o[3];
-    self[0] = d * o[4] + self[0];
-    self[1] = d * o[5] + self[1];
-    self[2] = d * o[6] + self[2];
-    self[3] = d * o[7] + self[3];
-    self[4] = -o[4];
-    self[5] = -o[5];
-    self[6] = -o[6];
+    d.x = s.x;
+    d.y = s.y;
+    d.z = s.z;
+    d.w = s.w;
+}
+static __forceinline void hkAddMul4(hkAlignedVector_010cecf0& v, float s, const hkAlignedVector_010cecf0& a)
+{
+    v.x = s * a.x + v.x;
+    v.y = s * a.y + v.y;
+    v.z = s * a.z + v.z;
+    v.w = s * a.w + v.w;
+}
+static __forceinline void hkNeg3(hkAlignedVector_010cecf0& d, const hkAlignedVector_010cecf0& s)
+{
+    d.x = -s.x;
+    d.y = -s.y;
+    d.z = -s.z;
+}
+static __forceinline void hkContactPoint_setFlipped_impl(float* self, const float* o)
+{
+    hkAlignedVector_010cecf0& position = *(hkAlignedVector_010cecf0*)self;
+    hkAlignedVector_010cecf0& normal = *(hkAlignedVector_010cecf0*)(self + 4);
+    const hkAlignedVector_010cecf0& otherPosition = *(const hkAlignedVector_010cecf0*)o;
+    const hkAlignedVector_010cecf0& otherNormal = *(const hkAlignedVector_010cecf0*)(o + 4);
+    hkAlignedVector_010cecf0 scale;
+    scale.x = otherNormal.w;
+    hkCopy4(position, otherPosition);
+    hkAddMul4(position, scale.x, otherNormal);
+    hkNeg3(normal, otherNormal);
     *(int*)&self[7] = *(const int*)&o[7];
 }
 
