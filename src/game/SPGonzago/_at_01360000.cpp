@@ -58,30 +58,35 @@ extern T g_015829b8, g_015829f4, g_01582a30, g_01582a6c, g_01582aa8,
 #include "SP/NoOp.h"
 #include "SP/LoadSaveHelp.h"
 #include "SP/GameNounManagerHelpers.h"
+#include "Simulator/Serialization.h"
 struct StrBuf;
 struct Reader;
 struct WorldMap;
 struct FeedbackWriter;
 struct FeedbackMap;
-void AssignVariantString8(StrBuf* dst, void* v);                                    // 0x00694c10
+extern "C" void AssignVariantString8(StrBuf* dst, void* v) throw(...);                // 0x00694c10
 void ReadWorldMap(Reader* pReader, WorldMap* pMap);                                 // 0x00de7200
+// 0x00de7330: the feedback writer is ContainerWriter::WriteTree<Map<ResourceKey, TypedValue<KeyType>>>;
+// the linker maps the C-style placeholder to that mangled definition in _at_00de0000.cpp.
 extern "C" bool SerializeFeedback(FeedbackWriter* pWriter, const char* pName, FeedbackMap* pMap) throw(...);  // 0x00de7330
+#pragma comment(linker, "/alternatename:_SerializeFeedback=??$WriteTree@U?$Map@$$BY02IU?$TypedValue@U?$ValueType@$$BY02I@ContainerWriter@@@ContainerWriter@@@ContainerWriter@@@ContainerWriter@@YA_NPAUWriter@0@PBDPBUTree@0@@Z")
 extern "C" int      __cdecl atexit(void (__cdecl*)());
-extern "C" void FUN_00572810();
-extern "C" void FUN_0057cde0();
-extern "C" void FUN_00675ca0();
-extern "C" void FUN_00694c80();
-extern "C" void FUN_00ac8050();
+// Stand-ins shared with the defining files so the decorated names match (local types there).
+struct WString_00694c80;
+void __cdecl FUN_00694c80(const WString_00694c80* src, WString_00694c80* dst);        // 0x00694c80
+namespace SP { class cIObjectDatabaseOStream; }
+class tRBTree;
+void __cdecl FUN_00de4c80(SP::cIObjectDatabaseOStream* pSer, tRBTree* pTree);         // 0x00de4c80
+void __cdecl FUN_00de4d90(SP::cIObjectDatabaseOStream* pSer, tRBTree* pTree);         // 0x00de4d90
+struct CRecordSource;
+struct ERBTree;
+void __cdecl FUN_00de6840(CRecordSource* reader, ERBTree* tree);                     // 0x00de6840
 extern "C" void FUN_00ac87c0();
 extern "C" void FUN_00ac87f0();
-extern "C" void FUN_00acbbc0();
 extern "C" void FUN_00d011e0();
 extern "C" void FUN_00de46a0();
-extern "C" void FUN_00de4c80();
 extern "C" void FUN_00de4d10();
 extern "C" void FUN_00de4d50();
-extern "C" void FUN_00de4d90();
-extern "C" void FUN_00de6840();
 extern "C" void FUN_00de70a0();
 static const float kStimulusMaxRange = 3.4028234663852886e+38f;                      // 0x0147c030 FLT_MAX
 extern void        FUN_013c5790();                         // 0x013c5790 atexit destructor
@@ -123,11 +128,14 @@ bool AddHeldObject(void* stimulus);      // 0x00d85480
 bool AddAlphaFade(void* stimulus);       // 0x00d854f0
 }
 
-typedef bool (__cdecl* StimulusCallback)(void* stimulus);
-class cStimulus {
-public:
-    void FUN_00bc9e30(float range, StimulusCallback add, StimulusCallback remove,
-                      StimulusCallback update, const char* name);
+// The four stimulus globals keep their public type cStimulus; the method at 0x00bc9e30 is
+// State44::SetupAction in _at_00bc0000.cpp (a __thiscall member), so the calls cast the object.
+class cStimulus {};
+struct Rec44;
+struct State44 {
+    Rec44* __thiscall SetupAction(float range, unsigned int add,
+                                  void (__cdecl* remove)(void*), unsigned int update,
+                                  unsigned int name);
 };
 extern cStimulus   g_loudnessStimulus;                     // 0x0169f0f0
 cStimulus g_heardRagingRoarStimulus;              // 0x0169f134
@@ -143,25 +151,27 @@ void FUN_01363fe0()
 // @ 0x01364240
 void FUN_01364240()
 {
-    g_015829b8 = T("mCurrentBrainLevel", 0xb4177e0eu, 0x0, fn_00692ca0, fn_00572810, fn_00572840, fn_00692ff0, fn_00694ee0, fn_00b1fbf0, fn_0057cde0);
-    g_015829f4 = T("mAvatarNormalizingScale", 0x61afd98u, 0x4, fn_00692ca0, fn_00572810, FUN_00ac88f0, fn_006930b0, fn_00694fc0, fn_00b1fbf0, fn_00acbb80);
-    g_01582a30 = T("mNumFlapsAllowed", 0x61afd99u, 0x8, fn_00692ca0, fn_00572810, fn_00572840, fn_00692ff0, fn_00694ee0, fn_00b1fbf0, fn_0057cde0);
-    g_01582a6c = T("mAbilityMode", 0xb4177e0fu, 0x24, fn_00692ca0, fn_00572810, fn_00572840, fn_00693090, fn_00694f00, fn_00b1fbf0, fn_00675ca0);
-    g_01582aa8 = T("mEvolutionPoints", 0x7220206fu, 0x28, fn_00692ca0, fn_00572810, FUN_00ac88f0, fn_006930b0, fn_00694fc0, fn_00b1fbf0, fn_00acbb80);
-    g_01582ae4 = T("DEPRECATED_mLearnedAbilities", 0xb4177e0du, 0x30, fn_00692ca0, fn_00aff840, fn_00aff870, ParseInt64_00692fd0, fn_00694ec0, fn_00b1fbf0, fn_00595a70);
-    g_01582b20 = T("mLearnedAbilities", 0x76b6609u, 0x38, fn_00692ca0, fn_00c143c0, fn_00c143e0, fn_00c2e4e0, fn_00692fb0, fn_00b1fbf0, fn_00ac8050);
+    g_015829b8 = T("mCurrentBrainLevel", 0xb4177e0eu, 0x0, (fp)&Info_AddOffset, (fp)&Simulator::ReadInt32, (fp)&WriteUint32Value, (fp)&ParseLong, (fp)&FormatUInt32, (fp)&SP::AlwaysTrue, (fp)&Simulator::ToXmlInt32);
+    g_015829f4 = T("mAvatarNormalizingScale", 0x61afd98u, 0x4, (fp)&Info_AddOffset, (fp)&Simulator::ReadInt32, FUN_00ac88f0, (fp)&ParseFloat, (fp)&FormatFloat, (fp)&SP::AlwaysTrue, (fp)&Simulator::ToXmlFloat);
+    g_01582a30 = T("mNumFlapsAllowed", 0x61afd99u, 0x8, (fp)&Info_AddOffset, (fp)&Simulator::ReadInt32, (fp)&WriteUint32Value, (fp)&ParseLong, (fp)&FormatUInt32, (fp)&SP::AlwaysTrue, (fp)&Simulator::ToXmlInt32);
+    g_01582a6c = T("mAbilityMode", 0xb4177e0fu, 0x24, (fp)&Info_AddOffset, (fp)&Simulator::ReadInt32, (fp)&WriteUint32Value, (fp)&ParseULong, (fp)&FormatInt32, (fp)&SP::AlwaysTrue, (fp)&Simulator::ToXmlUint32);
+    g_01582aa8 = T("mEvolutionPoints", 0x7220206fu, 0x28, (fp)&Info_AddOffset, (fp)&Simulator::ReadInt32, FUN_00ac88f0, (fp)&ParseFloat, (fp)&FormatFloat, (fp)&SP::AlwaysTrue, (fp)&Simulator::ToXmlFloat);
+    g_01582ae4 = T("DEPRECATED_mLearnedAbilities", 0xb4177e0du, 0x30, (fp)&Info_AddOffset, fn_00aff840, fn_00aff870, ParseInt64_00692fd0, fn_00694ec0, (fp)&SP::AlwaysTrue, fn_00595a70);
+    g_01582b20 = T("mLearnedAbilities", 0x76b6609u, 0x38, (fp)&Info_AddOffset, fn_00c143c0, fn_00c143e0, (fp)&NoOp, (fp)&ClearBuffer, (fp)&SP::AlwaysTrue, (fp)&Simulator::ToXmlObjectPtr);
 }
 
 // @ 0x013674d0
 void init_169f0f0()
 {
-    g_loudnessStimulus.FUN_00bc9e30(kStimulusMaxRange, SP::AddLoudness, SP::RemoveLoudness,
-                                    SP::UpdateLoudness, "Loudness");
-    g_heardRagingRoarStimulus.FUN_00bc9e30(kStimulusMaxRange, 0, SP::AddHeldObject,
-                                           0, "HeardRagingRoar");
-    g_heardSirenSongStimulus.FUN_00bc9e30(kStimulusMaxRange, 0, SP::AddHeldObject,
-                                          SP::AddAlphaFade, "HeardSirenSong");
-    g_wasMotherStimulus.FUN_00bc9e30(kStimulusMaxRange, 0, 0, 0, "WasMother");
+    typedef void (__cdecl* ActionFn)(void*);
+    ((State44*)&g_loudnessStimulus)->SetupAction(kStimulusMaxRange, (unsigned int)SP::AddLoudness,
+                                   (ActionFn)SP::RemoveLoudness, (unsigned int)SP::UpdateLoudness,
+                                   (unsigned int)"Loudness");
+    ((State44*)&g_heardRagingRoarStimulus)->SetupAction(kStimulusMaxRange, 0, (ActionFn)SP::AddHeldObject,
+                                          0, (unsigned int)"HeardRagingRoar");
+    ((State44*)&g_heardSirenSongStimulus)->SetupAction(kStimulusMaxRange, 0, (ActionFn)SP::AddHeldObject,
+                                         (unsigned int)SP::AddAlphaFade, (unsigned int)"HeardSirenSong");
+    ((State44*)&g_wasMotherStimulus)->SetupAction(kStimulusMaxRange, 0, 0, 0, (unsigned int)"WasMother");
     atexit(&FUN_013c5790);
 }
 
@@ -172,16 +182,6 @@ void init_15a3078()
     g_negativeHalfPi = -halfPi;
     g_positiveHalfPi = halfPi;
 }
-
-extern "C" void FUN_00572840();
-extern "C" void FUN_00692fb0();
-extern "C" void FUN_00692ff0();
-extern "C" void FUN_00693090();
-extern "C" void FUN_00694c10();
-extern "C" void FUN_00694ee0();
-extern "C" void FUN_00694f00();
-extern "C" void FUN_00b1fbf0();
-extern "C" void FUN_00c2e4e0();
 
 // Rows name their own callback instance: retail's per-type instances are folded by the linker (ICF) and only
 // the offset getter is shared, so only it is kept in a register.
@@ -233,9 +233,9 @@ void init_15a38b8()
     a.mpFn24   = (void*)&FUN_00ac87c0;
     a.mpFn28   = (void*)&FUN_00ac87f0;
     a.mpFn2c   = (void*)&FUN_00694c80;
-    a.mpFn30   = (void*)&FUN_00694c10;
+    a.mpFn30   = (void*)&AssignVariantString8;
     a.mpFn34   = (void*)&Row1_00b1fbf0;
-    a.mpFn38   = (void*)&FUN_00acbbc0;
+    a.mpFn38   = (void*)&Simulator::ToXmlInt32x4;
     a.mLocation = 0xd0;
     g_spaceGameDataAttributes[1] = a;
 
@@ -246,10 +246,10 @@ void init_15a38b8()
     a.mpFn20   = (void*)&Info_AddOffset;
     a.mpFn24   = (void*)&Row2_00572810;
     a.mpFn28   = (void*)&Row2_00572840;
-    a.mpFn2c   = (void*)&FUN_00692ff0;
-    a.mpFn30   = (void*)&FUN_00694ee0;
+    a.mpFn2c   = (void*)&ParseLong;
+    a.mpFn30   = (void*)&FormatUInt32;
     a.mpFn34   = (void*)&Row2_00b1fbf0;
-    a.mpFn38   = (void*)&FUN_0057cde0;
+    a.mpFn38   = (void*)&Simulator::ToXmlInt32;
     a.mLocation = 0xe0;
     g_spaceGameDataAttributes[2] = a;
 
@@ -291,7 +291,7 @@ void init_15a38b8()
     a.mpFn2c   = (void*)&Row5_00c2e4e0;
     a.mpFn30   = (void*)&Row5_00692fb0;
     a.mpFn34   = (void*)&FUN_00de46a0;
-    a.mpFn38   = (void*)&FUN_00ac8050;
+    a.mpFn38   = (void*)&Simulator::ToXmlObjectPtr;
     a.mLocation = 0x3c;
     g_spaceGameDataAttributes[5] = a;
 }
