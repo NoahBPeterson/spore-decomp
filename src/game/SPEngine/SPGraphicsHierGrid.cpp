@@ -1554,34 +1554,46 @@ bool SP::cHierGrid::Shutdown()
     return true;
 }
 
+// the grid as Resize default-constructs it: an empty hash table and zeroed sizes
+struct GridPolicy_00704140 {
+    float mfMaxLoadFactor; float mfGrowthFactor; unsigned mnNextResize;
+    GridPolicy_00704140() : mfMaxLoadFactor(1.0f), mfGrowthFactor(2.0f), mnNextResize(0) {}
+};
+struct GridTable_00704140 {
+    unsigned mFunctors; CellNode** mpBucketArray; unsigned mnBucketCount; unsigned mnElementCount; GridPolicy_00704140 mRehashPolicy; unsigned mAllocator;
+    GridTable_00704140() : mnBucketCount(0), mnElementCount(0) { reset(); }
+    void reset()
+    {
+        mnBucketCount = 1;
+        mpBucketArray = reinterpret_cast<CellNode**>(gEmptyBucket);
+        mnElementCount = 0;
+        mRehashPolicy.mnNextResize = 0;
+    }
+};
+struct GridValue_00704140 {
+    float mA, mB, mC, mD, mX, mY, mZ; GridTable_00704140 mCells; unsigned mMask; unsigned mChildMask;
+    GridValue_00704140() : mA(0.0f), mB(0.0f), mC(0.0f), mD(0.0f), mX(0.0f), mY(0.0f), mZ(0.0f), mMask(0), mChildMask(0)
+    {
+    }
+    ~GridValue_00704140() throw();   // 0x00702ff0
+};
+struct GridVector_00704140 {
+    GridValue_00704140* mpBegin; GridValue_00704140* mpEnd; GridValue_00704140* mpCapacity;
+    void DoInsertValues(GridValue_00704140* position, unsigned n, const GridValue_00704140& value);   // 0x00703df0
+    GridValue_00704140* erase(GridValue_00704140* first, GridValue_00704140* last);                  // 0x00703da0
+    __forceinline void resize(unsigned n)
+    {
+        if (n > static_cast<unsigned>(mpEnd - mpBegin))
+            DoInsertValues(mpEnd, n - static_cast<unsigned>(mpEnd - mpBegin), GridValue_00704140());
+        else
+            erase(mpBegin + n, mpEnd);
+    }
+};
+
 // @ 0x00704140
 void __thiscall GridVector::Resize(unsigned n)
 {
-    unsigned have = static_cast<unsigned>(mpEnd - mpBegin);
-    if (n > have) {
-        // cGrid::cGrid() is not in retail: Resize builds its fill value in place, field by field.
-        __declspec(align(4)) char valueStorage[sizeof(SP::cGrid)];
-        SP::cGrid& value = *reinterpret_cast<SP::cGrid*>(valueStorage);
-        value.mCellSize = 0.0f;
-        value.mHalfCellSize = 0.0f;
-        value.mInvCellSize = 0.0f;
-        value.mCellRadius = 0.0f;
-        value.mCentreOrigin.x = 0.0f;
-        value.mCentreOrigin.y = 0.0f;
-        value.mCentreOrigin.z = 0.0f;
-        value.mCells.mRehashPolicy.mfMaxLoadFactor = 1.0f;
-        value.mCells.mRehashPolicy.mfGrowthFactor = 2.0f;
-        value.mCells.mpBucketArray = reinterpret_cast<CellNode**>(gEmptyBucket);
-        value.mCells.mnBucketCount = 1;
-        value.mCells.mnElementCount = 0;
-        value.mCells.mRehashPolicy.mnNextResize = 0;
-        value.mMask = 0;
-        value.mChildMask = 0;
-        Insert(mpEnd, n - have, &value);
-        value.~cGrid();
-    } else {
-        Erase(mpBegin + n, mpEnd);
-    }
+    reinterpret_cast<GridVector_00704140*>(this)->resize(n);
 }
 
 // @ 0x00704260
