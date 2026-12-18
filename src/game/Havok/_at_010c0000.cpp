@@ -108,7 +108,7 @@ struct hkVertexBlock
 {
     char m_header[0x10];
     char m_data[1];
-    void expandIndices(const uint16_t* idx, unsigned count, void* outp);   // 0x010c4000
+    void expandIndices(const uint16_t* idx, unsigned count, struct hkPackedVertex_010c4000* out);   // 0x010c4000
 };
 class hkBool_s010c_3860
 {
@@ -958,55 +958,24 @@ hkGroupFilter* hkGroupFilter::destroy(char flags)
     return this;
 }
 
-// @ 0x010c4000
-void hkVertexBlock::expandIndices(const uint16_t* idx, unsigned count, void* outp)   // thiscall: ecx = vertex block, 3 stack args
+struct hkPackedVertex_010c4000
 {
-    float* out = (float*)outp;
-    int remaining = (int)count - 1;
-    if ((int)count > 3)
+    float x, y, z, w;
+};
+
+// @ 0x010c4000
+void hkVertexBlock::expandIndices(const uint16_t* idx, unsigned count, hkPackedVertex_010c4000* out)   // thiscall: ecx = vertex block, 3 stack args
+{
+    for (int i = (int)count - 1; i >= 0; --i)
     {
-        unsigned n = count >> 2;
-        remaining = remaining - (int)n * 4;
-        do
-        {
-            unsigned e0 = idx[0];
-            const float* v0 = (const float*)(m_data + e0);
-            out[0] = v0[0]; out[1] = v0[1]; out[2] = v0[2]; out[3] = v0[3];
-            *(unsigned*)(out + 3) = e0 | 0x3f000000u;
-
-            unsigned e1 = idx[1];
-            const float* v1 = (const float*)(m_data + e1);
-            out[4] = v1[0]; out[5] = v1[1]; out[6] = v1[2]; out[7] = v1[3];
-            *(unsigned*)(out + 7) = e1 | 0x3f000000u;
-
-            unsigned e2 = idx[2];
-            const float* v2 = (const float*)(m_data + e2);
-            out[8] = v2[0]; out[9] = v2[1]; out[10] = v2[2]; out[11] = v2[3];
-            *(unsigned*)(out + 11) = e2 | 0x3f000000u;
-
-            unsigned e3 = idx[3];
-            const float* v3 = (const float*)(m_data + e3);
-            out[12] = v3[0]; out[13] = v3[1]; out[14] = v3[2]; out[15] = v3[3];
-            *(unsigned*)(out + 15) = e3 | 0x3f000000u;
-
-            idx += 4;
-            out += 0x10;
-        } while (--n);
-    }
-    if (remaining >= 0)
-    {
-        int k = 0;
-        do
-        {
-            unsigned e = idx[k];
-            const float* v = (const float*)(m_data + e);
-            out[k * 4 + 0] = v[0];
-            out[k * 4 + 1] = v[1];
-            out[k * 4 + 2] = v[2];
-            out[k * 4 + 3] = v[3];
-            *(unsigned*)(out + k * 4 + 3) = e | 0x3f000000u;
-            k++;
-        } while (k <= remaining);
+        const hkPackedVertex_010c4000& v = *(const hkPackedVertex_010c4000*)(m_data + *idx);
+        out->x = v.x;
+        out->y = v.y;
+        out->z = v.z;
+        out->w = v.w;
+        *(unsigned int*)&out->w = *idx | 0x3f000000;
+        ++idx;
+        ++out;
     }
 }
 
