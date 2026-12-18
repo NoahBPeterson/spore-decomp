@@ -423,20 +423,13 @@ void* __cdecl BuildStateLookupShader(u32 key)
     {
         if (g_shaderCount == 0)
             return 0;
-        p = g_shaderHash[key & 0x7f];
-        if (p == 0)
-        {
-            g_shaderLast = 0;
-            return 0;
-        }
-        while (*(u32*)((u8*)p + 0x38) != key)
-        {
-            p = *(void**)((u8*)p + 0x40);
-            if (p == 0)
-                return 0;
-        }
+        for (p = g_shaderHash[key & 0x7f]; p != 0; p = *(void**)((u8*)p + 0x40))
+            if (*(u32*)((u8*)p + 0x38) == key)
+            {
+                g_shaderLast = p;
+                break;
+            }
     }
-    g_shaderLast = p;
     return p;
 }
 
