@@ -101,38 +101,38 @@ int CLS::f_edfed0()
 }
 
 // ===========================================================================
+struct TopicEntry_s00ed_ff50 { int mId; int mKey; int mPad08; int mHandle; char mPad10[0x188 - 0x10]; };
+struct TopicList_s00ed_ff50 {
+    TopicEntry_s00ed_ff50* mpBegin;
+    TopicEntry_s00ed_ff50* mpEnd;
+    int size() const { return (int)(mpEnd - mpBegin); }
+    TopicEntry_s00ed_ff50* at(int i) { return (i < size()) ? &mpBegin[i] : 0; }
+};
+struct TopicOwner_s00ed_ff50 { char mPad[0x84]; TopicList_s00ed_ff50 mTopics; };
+static __forceinline Manager* Checklist_s00ed_ff50() { return g_16c7aa4->f74; }
+struct HandleSource_s00ed_ff50 { int FUN_00f416b0(int a, void* b, int c, int d, int e, int f, int g, int h); };   // 0x00f416b0
 // @ 0x00edff50   __stdcall: key on stack (manager in ecx ignored)
 // ===========================================================================
 void __stdcall f_edff50(int key)
 {
-    Manager* mgr = g_16c7aa4->f74;
-    int i = 0;
-    if (mgr->Count() > 0) {
-        do {
-            Sub* o = mgr->Get(i);
-            int count = (int)((o->f88 - o->f84) / 0x188);
-            int j = 0;
-            do {
-                if (j < count) {
-                    char* e = o->f84 + j * 0x188;
-                    if (e != 0 && FUN_00f3b340(*(int*)e)
-                        && *(int*)(e + 0xc) == 0
-                        && *(int*)(e + 4) == key) {
-                        void* r = mgr->Find(*(int*)(e + 4));
-                        if (r != 0 && ((X25*)r)->IsSet()) {
-                            int v = FUN_00f416b0(i, e, *(int*)(e + 4), 0, 0, 1, 0, 1);
-                            if (*(int*)(e + 0xc) != v) {
-                                mgr->Lock();
-                                *(int*)(e + 0xc) = v;
-                                mgr->Unlock();
-                            }
-                        }
+    Manager* const manager = g_16c7aa4->f74;
+    for (int i = 0; i < manager->Count(); ++i) {
+        TopicOwner_s00ed_ff50* const owner = (TopicOwner_s00ed_ff50*)Checklist_s00ed_ff50()->Get(i);
+        const int count = owner->mTopics.size();
+        for (int j = 0; j < 3; ++j) {
+            TopicEntry_s00ed_ff50* const entry = (j < count) ? &owner->mTopics.mpBegin[j] : 0;
+            if (entry != 0 && FUN_00f3b340(entry->mId) && entry->mHandle == 0 && entry->mKey == key) {
+                X25* const topic = (X25*)Checklist_s00ed_ff50()->Find(entry->mKey);
+                if (topic != 0 && topic->IsSet()) {
+                    const int handle = ((HandleSource_s00ed_ff50*)manager)->FUN_00f416b0(i, entry, entry->mKey, 0, 0, 1, 0, 1);
+                    if (entry->mHandle != handle) {
+                        Checklist_s00ed_ff50()->Lock();
+                        entry->mHandle = handle;
+                        Checklist_s00ed_ff50()->Unlock();
                     }
                 }
-                ++j;
-            } while (j * 0x188 < 0x498);
-            ++i;
-        } while (i < mgr->Count());
+            }
+        }
     }
 }
 
