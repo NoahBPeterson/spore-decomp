@@ -531,50 +531,7 @@ void QuickSort(SortEntry* begin, SortEntry* mid, SortEntry* end, int cmp)
     }
     HeapSort(begin, mid, cmp);
 }
-
-// ===========================================================================
-// 00d3b7c0 -- HeapSortIntro: introspective quicksort
-// ===========================================================================
-// @ 0x00d3b7c0
-void HeapSortIntro(SortEntry* begin, SortEntry* end, int depth, int cmp)
-{
-    for (;;)
-    {
-        if (((int)((char*)end - (char*)begin) & 0xfffffff8) <= 0xe0)
-            break;
-        if (depth <= 0)
-            break;
-
-        int   iVar1 = begin->mnKey;
-        int   n = (int)(end - begin);
-        SortEntry* mid = begin + n / 2;
-        int   iVar7 = mid->mnKey;
-        int   iVar2 = iVar7;
-        SortEntry* puVar3 = mid;
-        SortEntry* puVar6 = begin;
-        if (iVar7 < iVar1)
-        {
-            iVar2 = iVar1;
-            puVar3 = begin;
-            puVar6 = mid;
-            iVar1 = iVar7;
-        }
-        if (iVar1 <= (end - 1)->mnKey)
-        {
-            puVar6 = puVar3;
-            if ((end - 1)->mnKey < iVar2)
-                puVar6 = end - 1;
-        }
-        SortEntry* pivot = puVar6;
-
-        SortEntry* pos = Partition(begin, end, pivot->mpObject, pivot->mnKey, cmp);
-        --depth;
-        HeapSortIntro(pos, end, depth, cmp);
-        end = pos;
-    }
-    if (depth == 0)
-        QuickSort(begin, end, end, cmp);
-}
+void HeapSortIntro(SortEntry* begin, SortEntry* end, int depth, int cmp);
 
 // ===========================================================================
 // 00d3b370 -- eastl rbtree<...>::DoNukeSubtree
@@ -1031,3 +988,48 @@ void HandleSimulationUpdate()
     (void)basis;
     return;
 }
+
+// ---------------------------------------------------------------------------
+// 0x00d3b7c0: the same code as 0x00d3b7c0, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00d3b7c0 {
+struct Value {
+    int mnKey;
+    int mnPriority;
+};
+typedef bool (__cdecl* Compare)(const Value& a, const Value& b);
+struct Less {
+    void* mpData;
+    bool operator()(const Value& a, const Value& b) const { return a.mnPriority > b.mnPriority; }
+};
+Value* __cdecl GetPartition(Value* first, Value* last, Value pivot, Less compare);          // 0x00d3b5d0
+void   __cdecl PartialSort(Value* first, Value* middle, Value* last, Less compare);         // 0x00d3b620
+template <class T, class Compare>
+static __forceinline const T& Median(const T& a, const T& b, const T& c, const Compare& compare)
+{
+    if (compare(a, b)) {
+        if (compare(b, c))
+            return b;
+        else if (compare(a, c))
+            return c;
+        else
+            return a;
+    } else if (compare(a, c))
+        return a;
+    else if (compare(b, c))
+        return c;
+    return b;
+}
+
+// @ 0x00d3b7c0
+void __cdecl QuickSort(Value* first, Value* last, int nRecursion, Less compare)
+{
+    while (((last - first) > 28) && (nRecursion > 0)) {
+        Value* const position = GetPartition(first, last, Median(*first, *(first + (last - first) / 2), *(last - 1), compare), compare);
+        QuickSort(position, last, --nRecursion, compare);
+        last = position;
+    }
+    if (nRecursion == 0)
+        PartialSort(first, last, last, compare);
+}
+}  // namespace port_00d3b7c0
