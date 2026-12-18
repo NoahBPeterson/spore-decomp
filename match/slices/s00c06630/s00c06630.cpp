@@ -146,35 +146,6 @@ void** __thiscall VErase::erase(void** first, void** last) {
 struct V32 { E32* mpBegin; E32* mpEnd; E32* mpCapacity;
     void __thiscall push_back(E32* p);
     void __thiscall insert(E32* pos, E32* val); };
-void __thiscall V32::insert(E32* pos, E32* val) {
-    E32* end = mpEnd;
-    if (end != mpCapacity) {
-        if (pos <= val && val < end) val = val + 1;
-        *end = *(end - 1);
-        E32* q = end - 1;
-        E32* d = end;
-        while (q != pos) { --q; --d; *d = *q; }
-        *pos = *val;
-        mpEnd = end + 1;
-        return;
-    }
-    int n = (int)(end - mpBegin);
-    int cap;
-    E32* buf;
-    if (n <= 0) { cap = 1; }
-    else { cap = n * 2; if (cap == 0) { buf = 0; goto haveBuf; } }
-    buf = (E32*)operator_new(cap << 5, "Simulator", 0, 0,
-        "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
-haveBuf:
-    E32* r = FUN_00c033a0(mpBegin, pos, buf);
-    if (r) *r = *val;
-    E32* r2 = FUN_00c033a0(pos, mpEnd, r + 1);
-    E32* old = mpBegin;
-    if (old != 0 && *(int*)((char*)old - 4) != 0) operator_delete__(old);
-    mpEnd = r2;
-    mpBegin = buf;
-    mpCapacity = (E32*)((char*)buf + (cap << 5));
-}
 
 // ======================================================================
 // @ 0x00c06d60  depth-limited quicksort with median-of-three

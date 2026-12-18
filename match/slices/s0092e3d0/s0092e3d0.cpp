@@ -420,73 +420,6 @@ __declspec(noinline) void Deque::push_back() {
     }
 }
 
-static __forceinline unsigned StrLen16(const wchar_t* s) {
-    const wchar_t* p = s;
-    while (*p)
-        ++p;
-    return (unsigned)(p - s);
-}
-
-// @ 0x0092ef40  EA::IO::DirectoryIterator::Read
-unsigned __stdcall DirectoryIteratorRead(const wchar_t* dir, Deque* list, const wchar_t* pattern,
-                                         unsigned char flags, unsigned maxCount, bool wantTimes) {
-    EntryFindData scratch;
-    unsigned n = 0;
-    EntryFindData* e = EntryFindFirst(dir, pattern, &scratch, wantTimes);
-    if (!e)
-        return 0;
-    do {
-        if (n >= maxCount)
-            goto done;
-        if (wcscmp(e->mName, kDot) != 0 && wcscmp(e->mName, kDotDot) != 0) {
-            if (e->mIsDirectory) {
-                if (flags & 1) {
-                    n++;
-                    list->push_back();
-                    list->back().mType = 1;
-                    list->back().mName.assign(e->mName, e->mName + StrLen16(e->mName));
-                    list->back().mTimes64[0] = e->mCreateTime;
-                    list->back().mTimes64[1] = e->mWriteTime;
-                    list->back().mTimes64[2] = e->mAccessTime;
-                }
-            } else if (flags & 2) {
-                n++;
-                list->push_back();
-                list->back().mType = 2;
-                list->back().mName.assign(e->mName, e->mName + StrLen16(e->mName));
-                list->back().mTimes64[0] = e->mCreateTime;
-                list->back().mTimes64[1] = e->mWriteTime;
-                list->back().mTimes64[2] = e->mAccessTime;
-            }
-        }
-    } while (EntryFindNext(e, wantTimes));
-    EntryFindFinish(e);
-done:
-    if ((flags & 4) && n < maxCount) {
-        n++;
-        list->push_back();
-        list->mItBegin.mpCurrent->mType = 1;
-        list->mItBegin.mpCurrent->mName.append(kDot);
-    }
-    if ((flags & 8) && n < maxCount) {
-        n++;
-        list->push_back();
-        list->mItBegin.mpCurrent->mType = 1;
-        list->mItBegin.mpCurrent->mName.append(kDotDot);
-    }
-    return n;
-}
-// --- equivalence checker address annotations
-    void operator delete[](void*); // 0x00f47380
-
-// --- equivalence checker address annotations (dummy declarations) ---
-namespace __equiv_ann {
-struct DateTime {
-    void GetParameter(int); // 0x0092df80
-    void SetDate(int, int, int, int, int, int); // 0x0092e200
-};
-}
-
 // ---------------------------------------------------------------------------
 // 0x0092ec60: the same code as 0x00ac4060, for the type used here.
 // ---------------------------------------------------------------------------
@@ -553,3 +486,70 @@ void Deque::DoReallocPtrArray(unsigned nAdditionalCapacity, Side allocationSide)
     mItEnd.SetSubarray(pPtrArrayBegin + (nUsedPtrCount - 1));
 }
 }  // namespace port_0092ec60
+
+static __forceinline unsigned StrLen16(const wchar_t* s) {
+    const wchar_t* p = s;
+    while (*p)
+        ++p;
+    return (unsigned)(p - s);
+}
+
+// @ 0x0092ef40  EA::IO::DirectoryIterator::Read
+unsigned __stdcall DirectoryIteratorRead(const wchar_t* dir, Deque* list, const wchar_t* pattern,
+                                         unsigned char flags, unsigned maxCount, bool wantTimes) {
+    EntryFindData scratch;
+    unsigned n = 0;
+    EntryFindData* e = EntryFindFirst(dir, pattern, &scratch, wantTimes);
+    if (!e)
+        return 0;
+    do {
+        if (n >= maxCount)
+            goto done;
+        if (wcscmp(e->mName, kDot) != 0 && wcscmp(e->mName, kDotDot) != 0) {
+            if (e->mIsDirectory) {
+                if (flags & 1) {
+                    n++;
+                    list->push_back();
+                    list->back().mType = 1;
+                    list->back().mName.assign(e->mName, e->mName + StrLen16(e->mName));
+                    list->back().mTimes64[0] = e->mCreateTime;
+                    list->back().mTimes64[1] = e->mWriteTime;
+                    list->back().mTimes64[2] = e->mAccessTime;
+                }
+            } else if (flags & 2) {
+                n++;
+                list->push_back();
+                list->back().mType = 2;
+                list->back().mName.assign(e->mName, e->mName + StrLen16(e->mName));
+                list->back().mTimes64[0] = e->mCreateTime;
+                list->back().mTimes64[1] = e->mWriteTime;
+                list->back().mTimes64[2] = e->mAccessTime;
+            }
+        }
+    } while (EntryFindNext(e, wantTimes));
+    EntryFindFinish(e);
+done:
+    if ((flags & 4) && n < maxCount) {
+        n++;
+        list->push_back();
+        list->mItBegin.mpCurrent->mType = 1;
+        list->mItBegin.mpCurrent->mName.append(kDot);
+    }
+    if ((flags & 8) && n < maxCount) {
+        n++;
+        list->push_back();
+        list->mItBegin.mpCurrent->mType = 1;
+        list->mItBegin.mpCurrent->mName.append(kDotDot);
+    }
+    return n;
+}
+// --- equivalence checker address annotations
+    void operator delete[](void*); // 0x00f47380
+
+// --- equivalence checker address annotations (dummy declarations) ---
+namespace __equiv_ann {
+struct DateTime {
+    void GetParameter(int); // 0x0092df80
+    void SetDate(int, int, int, int, int, int); // 0x0092e200
+};
+}
