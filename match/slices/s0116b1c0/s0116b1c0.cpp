@@ -608,8 +608,9 @@ void Reader_Init_116bed0(Reader* r, Patch* p)
 // 0x0116bf40  reader pull (bus-resident variant)
 // ===========================================================================
 // @ 0x0116bf40
-int Reader_Pull_116bf40(Reader* r, int n, int* buf)
+int Reader_Pull_116bf40(Reader* r, int n, int format, int* buf)
 {
+    int* out = buf;
     if (r->f2c != 0) {
         F_0113f8f0(r->f28, (u8)r->f30, r->f2c);
         r->f2c = 0;
@@ -617,24 +618,26 @@ int Reader_Pull_116bf40(Reader* r, int n, int* buf)
     while (n > 0) {
         if (r->f24 >= r->f20) {
             int avail;
-            r->f1c = F_0113f780(r->f28, (u8)r->f30, &r->f1c, &avail);
+            int unused;
+            r->f1c = F_0113f780(r->f28, (u8)r->f30, &avail, &unused);
             if (r->f1c == 0) {
-                if (r->f2c != 0)
-                    SNDMEMI_alloc(buf, n * 4);
-                break;
+                if (r->f2c == 0)
+                    break;
+                SNDMEMI_alloc(out, n * 4);
+                return r->f2c;
             }
-            r->f20 = avail;
             r->f24 = 0;
+            r->f20 = avail;
         }
         int cnt = r->f20 - r->f24;
         if (n < cnt)
             cnt = n;
         ((void (__cdecl*)(int, void*, void*))g_converter_16e817c)(
-            cnt, (void*)(r->f1c + r->f24 * 2), buf);
+            cnt, (void*)(r->f1c + r->f24 * 2), out);
         r->f24 += cnt;
         r->f2c += cnt;
         n   -= cnt;
-        buf  = (int*)((char*)buf + cnt * 4);
+        out  = (int*)((char*)out + cnt * 4);
     }
     return r->f2c;
 }
