@@ -25,6 +25,7 @@ extern int g_ResourceNodesDirty;                      // 0x16881ec
 #include "SP/GonzagoSystems.h"
 #include "SP/cGameTimeManager.h"
 #include "cSPUILayout.h"
+#include "EA/UTFWin/IWindow.h"
 #include "SP/cSPUINewProgressBar.h"
 #include "SP/cVarListSerializer.h"
 #include "SP/cIObjectDatabaseIStream.h"
@@ -5739,56 +5740,56 @@ void FUN_00d3c3b0()
     }
 }
 
-struct cUIWindowStub {};
-struct cLayoutStub { cUIWindowStub* FUN_008105b0(int id, char flag); };       // 0x008105b0 (pops 8)
+struct cLayoutStub { EA::UTFWin::IWindow* FUN_008105b0(int id, char flag); };   // 0x008105b0 (pops 8)
 struct cLayoutHolderStub { cLayoutStub* FUN_0093b6c0(); };                    // 0x0093b6c0
 struct cUIRootStub { char pad00[0x58]; cLayoutHolderStub* mpHolder58; };
-struct cUIOwnerStub { char pad00[0x68]; cUIRootStub* mpUi68; };
+struct cUIOwnerStub { char pad00[0x68]; EA::AutoRefCount<cUIRootStub> mpUi68; };
 struct cMinimapAllocStub { cMinimapWin* FUN_00e0fc90(int w, int h, const Vec3* b, const Vec3* a, float f, int n); };   // 0x00e0fc90 (pops 24)
 void* __cdecl FUN_009512d0(int size, int align, const char* name, void* alloc);   // 0x009512d0 (pops 16)
 char g_147acf0[] = "UI/CRG_Minimap";                              // 0x0147acf0 "UI/CRG_Minimap"
 
 // @ 0x00d3c430
+// Builds the minimap window inside its frame and puts the planet's name on the name banner.
 void FUN_00d3c430()
 {
-    // NOTE: the original builds the minimap window and the name banner.  The minimap
-    // creation and the layout lookups follow retail; the banner text part is the
-    // vtable-call tail.
     cLayoutStub* layout = ((cUIOwnerStub*)gStrategy)->mpUi68->mpHolder58->FUN_0093b6c0();
-    cUIWindowStub* win = layout->FUN_008105b0(0x190722e, 1);
-    const float* r = ((const float*(__thiscall*)(void*))(*(void***)win)[0x38 / 4])(win);
-    int w = SseFloorToInt(r[2] - r[0]);
-    int h = SseFloorToInt(r[3] - r[1]);
+    EA::UTFWin::IWindow* win = layout->FUN_008105b0(0x190722e, 1);
+    const EA::RectT<float>& area = win->GetPhysicalArea();
+    int w = SseFloorToInt(area.mRight - area.mLeft);
+    int h = SseFloorToInt(area.mBottom - area.mTop);
 
     cMinimapAllocStub* mem = (cMinimapAllocStub*)FUN_009512d0(0x9a8, 8, g_147acf0, (void*)GetDefaultAllocator_009512c0());
-    cMinimapWin* created = 0;
+    cMinimapWin* created;
     if (mem != 0) {
-        Vec3 dirA = { 0.0f, DAT_01485720, 0.0f };
-        Vec3 dirB = { 0.0f, 0.0f, 0.0f };
+        Vec3 dirA = { 0.0f, 1.0f, 0.0f };
+        Vec3 dirB = { 0.0f, 0.0f, -1.0f };
         created = mem->FUN_00e0fc90(w, h, &dirB, &dirA, 0.0f, 0);
+    } else {
+        created = 0;
     }
-    cMinimapWin* old = g_minimap;
-    if (created != old) {
+    if (created != g_minimap) {
+        cMinimapWin* old = g_minimap;
         if (created != 0)
             ((void(__thiscall*)(void*))(*(void***)created)[0])(created);
         g_minimap = created;
         if (old != 0)
             VT_04_0(old);
     }
-    ((void(__thiscall*)(void*, void*))(*(void***)win)[0xd8 / 4])(win, g_minimap != 0 ? (char*)g_minimap + 4 : 0);
+    win->ChildAdd(g_minimap != 0 ? (EA::UTFWin::IWindow*)((char*)g_minimap + 4) : 0);
     g_minimap->FUN_00e0be50();
 
     cLayoutStub* layout2 = ((cUIOwnerStub*)gStrategy)->mpUi68->mpHolder58->FUN_0093b6c0();
-    cUIWindowStub* win2 = layout2->FUN_008105b0(0x562a0f7, 1);
-    if (win2 != 0) {
-        char* ui = (char*)((cUIOwnerStub*)gStrategy)->mpUi68;
-        ((void(__thiscall*)(void*, void*))(*(void***)win2)[0x104 / 4])(win2, ui != 0 ? ui + 0x38 : 0);
-        void* child = ((void*(__thiscall*)(void*, int, int))(*(void***)win2)[0xf0 / 4])(win2, 0x562a2da, 1);
-        if (child != 0) {
-            void* name = *FUN_01021260()->FUN_00c707e0();
-            ((void(__thiscall*)(void*, void*))(*(void***)child)[0x80 / 4])(child, name);
+    EA::UTFWin::IWindow* banner = layout2->FUN_008105b0(0x562a0f7, 1);
+    if (banner != 0) {
+        cUIRootStub* ui = ((cUIOwnerStub*)gStrategy)->mpUi68;
+        banner->AddProc(ui != 0 ? (EA::UTFWin::IWinProc*)((char*)ui + 0x38) : 0);
+        EA::UTFWin::IWindow* text = banner->GetChild(0x562a2da, true);
+        if (text != 0) {
+            void** name = FUN_01021260()->FUN_00c707e0();
+            text->SetText((const wchar_t*)*name);
         }
     }
+    FUN_00d3c3b0();
 }
 
 // @ 0x00d3c610

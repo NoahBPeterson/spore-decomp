@@ -7,7 +7,6 @@
 00d3a830 224 flags: /O2 /Ob1 /MD /Gy /EHsc /TP /arch:SSE
 00d3b9b0 191 flags: /O2 /Ob1 /MD /Gy /EHsc /TP /arch:SSE /GS- [equiv REFUTED 2026-11-13 (angr, exact call pairing): the source computes something else, fix the logic before codegen levers; differs in call#0 ecx, call#1 ecx, call#2 ecx, ret#3 eax]
 00d3bdb0 136 flags: /O2 /Ob1 /MD /Gy /EHsc /TP /arch:SSE /GS-
-00d3c430 7 flags: /O2 /Ob1 /MD /Gy /EHsc /TP /arch:SSE /GS-
 00d3c6a0 8 flags: /O2 /Ob1 /MD /Gy /EHsc /TP /arch:SSE /GS-
 00d3ca90 32 Fn_00d3ca90: 7 inlined ImportIntProperty blocks + prop lookup + entry-table update match structurally; MSVC sinks `push edi` past the early-out (prologue split) and swaps two regs in the last block. equiv WEAK 76 valid, 7.5% cov flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
 00d3cdc0 982 SignalCreatureEvent: complete (76/76 calls, 75 direct targets in order, all constants); diff from float-cast spill ([esp+0x10]) regalloc and local layout flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
