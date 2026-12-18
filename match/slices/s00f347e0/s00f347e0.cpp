@@ -271,29 +271,25 @@ InfoElem* DoCopyInfo(InfoElem* first, InfoElem* last, InfoElem* dest); // 0x00b8
 // @ 0x00f34d40
 bool CopySelectedInfo(IPropertySource* src, unsigned int key, unsigned short kind, InfoVec* out)
 {
-    if (!src)
-        return false;
-    TInfo* info;
-    if (!src->GetProperty(key, &info))
-        return false;
-    if (info->mKind != kind)
-        return false;
-    unsigned short flags = info->mFlags;
-    if ((flags & 0x10) == 0)
-        return false;
-
-    unsigned int n;
-    InfoElem* data;
-    if ((flags & 0x30) != 0) {
-        n = info->mCount;
-        data = info->mpData;
-    } else {
-        n = (kind != 0);
-        data = kind ? (InfoElem*)info : 0;
+    if (src != 0 && src->GetProperty(key, &src)) {
+        const TInfo* info = (const TInfo*)src;
+        if (info->mKind == kind && (info->mFlags & 0x10) != 0) {
+            int count;
+            InfoElem* data;
+            if ((info->mFlags & 0x30) != 0)
+                count = info->mCount;
+            else
+                count = (info->mKind != 0);
+            if ((info->mFlags & 0x30) != 0)
+                data = info->mpData;
+            else
+                data = (info->mKind != 0) ? (InfoElem*)info : 0;
+            out->Resize(count);
+            DoCopyInfo(data, data + count, out->mpBegin);
+            return true;
+        }
     }
-    out->Resize(n);
-    DoCopyInfo(data, data + n, out->mpBegin);
-    return true;
+    return false;
 }
 
 // ---------------------------------------------------------------------------
