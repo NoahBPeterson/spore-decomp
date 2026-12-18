@@ -961,8 +961,8 @@ struct cMoveRequest {
     uint32_t m_n004;                                 // +0x04
     uint32_t m_n008;                                 // +0x08
     uint8_t m_pad00C[4];                             // +0x0c
-    float m_f010;                                    // +0x10
-    uint32_t m_n014;                                 // +0x14
+    uint32_t m_n010;                                 // +0x10
+    float m_f014;                                    // +0x14
     float m_f018;                                    // +0x18
     float m_f01C;                                    // +0x1c
     float m_f020;                                    // +0x20
@@ -1397,18 +1397,22 @@ void FUN_00d90f60(cSPCreatureCitizen_s00d9_0640* p)
 
 // @ 0x00d90f90
 namespace SP {
-bool FUN_00d90f90(cSPCreatureCitizen_s00d9_0640* p, void* a2, uint8_t flags, void* a4, void* a5, int* pOut)
+// Retail reads the flag from the fourth stack argument.
+bool FUN_00d90f90(cSPCreatureCitizen_s00d9_0640* p, void* a2, void* a3, uint8_t flags, void* a5, int* pOut)
 {
     if (pOut != 0)
         *pOut = 0;
+    bool ok = true;
     p->GetCity();
     cBehaviorAgent* ag = p->mpFB8;
     uint32_t u = p->FUN_00c227b0();
-    if (u > 3)
-        return false;
-    *ag->GetCounter(u) += 1;
-    *pOut = 2 - (int)(flags & 1);
-    return true;
+    if (u <= 3) {
+        *ag->GetCounter(u) += 1;
+        *pOut = (flags & ok) ? 1 : 2;
+    } else {
+        ok = false;
+    }
+    return ok;
 }
 }  // namespace SP
 
@@ -2881,21 +2885,21 @@ bool __cdecl ExtinguishCitizen_Activate(cGateCitizen* pCitizen)
 {
     {
         cMoveRequest request;
-        request.m_f010 = g169f20c;
-        request.m_f060 = g1470f1c;
-        request.m_f018 = g169f210;
-        request.m_f01C = g169f214;
-        request.m_f020 = DAT_01485720;
-        request.m_f064 = g13ec4b4;
         request.m_buffer.m_pData = nullptr;
         request.m_n004 = 0;
         request.m_n008 = 0;
+        request.m_f014 = g169f20c;
+        request.m_f018 = g169f210;
+        request.m_f01C = g169f214;
+        request.m_f020 = DAT_01485720;
         request.m_n024 = 0;
         request.m_b04C = false;
         request.m_f050 = 0.0f;
         request.m_f054 = 0.0f;
         request.m_f058 = 0.0f;
         request.m_n05C = 0;
+        request.m_f060 = g1470f1c;
+        request.m_f064 = g13ec4b4;
         request.m_f068 = g147c0f4;
         request.m_f06C = 0.0f;
         request.m_n070 = 0;
