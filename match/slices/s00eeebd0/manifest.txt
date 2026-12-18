@@ -1,3 +1,4 @@
 # source  symbol  original VA  [flags override]
 slices/s00eeebd0/s00eeebd0.cpp  ?erase@?$Vector@UKey_@@UKeyAllocator@@@@QAEPAUKey_@@PAU2@@Z  00eeee40
 slices/s00eeebd0/s00eeebd0.cpp  ?FUN_00eef7d0@@YAXPAUEditorModelList@@@Z  00eef7d0
+slices/s00eeebd0/s00eeebd0.cpp  ?DoInsertValue@?$Vector@UEntry32@@USPVectorAllocator@@@@QAEXPAUEntry32@@ABU2@@Z  00eeefb0  /O2 /MD /Gy /EHsc /TP /fp:fast

@@ -843,59 +843,103 @@ Raster* Raster::Unlock(Locked& locked)
 }
 
 // ---------------------------------------------------------------------------
-// @ 0x011efa70  rw::graphics::Raster::D3D9ReleaseResources
-// ---------------------------------------------------------------------------
+struct RasterD3DObject { virtual long __stdcall QueryInterface(const void*, void**); virtual unsigned long __stdcall AddRef(); virtual unsigned long __stdcall Release(); };
+struct RasterD3DDevice {
+    virtual long __stdcall v00();
+    virtual long __stdcall v01();
+    virtual long __stdcall v02();
+    virtual long __stdcall v03();
+    virtual long __stdcall v04();
+    virtual long __stdcall v05();
+    virtual long __stdcall v06();
+    virtual long __stdcall v07();
+    virtual long __stdcall v08();
+    virtual long __stdcall v09();
+    virtual long __stdcall v0a();
+    virtual long __stdcall v0b();
+    virtual long __stdcall v0c();
+    virtual long __stdcall v0d();
+    virtual long __stdcall v0e();
+    virtual long __stdcall v0f();
+    virtual long __stdcall v10();
+    virtual long __stdcall v11();
+    virtual long __stdcall v12();
+    virtual long __stdcall v13();
+    virtual long __stdcall v14();
+    virtual long __stdcall v15();
+    virtual long __stdcall v16();
+    virtual long __stdcall v17();
+    virtual long __stdcall v18();
+    virtual long __stdcall v19();
+    virtual long __stdcall v1a();
+    virtual long __stdcall v1b();
+    virtual long __stdcall v1c();
+    virtual long __stdcall v1d();
+    virtual long __stdcall v1e();
+    virtual long __stdcall v1f();
+    virtual long __stdcall v20();
+    virtual long __stdcall v21();
+    virtual long __stdcall v22();
+    virtual long __stdcall v23();
+    virtual long __stdcall v24();
+    virtual long __stdcall v25();
+    virtual long __stdcall v26();
+    virtual long __stdcall v27();
+    virtual long __stdcall v28();
+    virtual long __stdcall v29();
+    virtual long __stdcall v2a();
+    virtual long __stdcall v2b();
+    virtual long __stdcall v2c();
+    virtual long __stdcall v2d();
+    virtual long __stdcall v2e();
+    virtual long __stdcall v2f();
+    virtual long __stdcall v30();
+    virtual long __stdcall v31();
+    virtual long __stdcall v32();
+    virtual long __stdcall v33();
+    virtual long __stdcall v34();
+    virtual long __stdcall v35();
+    virtual long __stdcall v36();
+    virtual long __stdcall v37();
+    virtual long __stdcall v38();
+    virtual long __stdcall v39();
+    virtual long __stdcall v3a();
+    virtual long __stdcall v3b();
+    virtual long __stdcall v3c();
+    virtual long __stdcall v3d();
+    virtual long __stdcall v3e();
+    virtual long __stdcall v3f();
+    virtual long __stdcall v40();
+    virtual long __stdcall SetTexture(unsigned int stage, void* texture);   // slot 0x104
+};
 // @ 0x011efa70
 void Raster::D3D9ReleaseResources()
 {
     Raster* r = g_D3D9UnmanagedList;
     while (r != 0) {
         for (unsigned int i = 0; i < 17; ++i) {
-            if (g_rasterShadow[i] == r) {
-                void* device = g_d3d9Device;
-                D3D9SetTextureFn setTexture = ((D3D9SetTextureFn*)(*(void***)device))[0x104 / 4];
-                setTexture(device, i, 0);
-            }
+            if (g_rasterShadow[i] == r)
+                ((RasterD3DDevice*)g_d3d9Device)->SetTexture(i, 0);
         }
-        int type = r->m_type;
+        const int type = r->m_type;
         if (type & 0x1000) {
-            D3D9ReleaseFn release = ((D3D9ReleaseFn*)(*(void***)r->m_d3dTexture))[8 / 4];
-            release(r->m_d3dTexture);
+            ((RasterD3DObject*)r->m_d3dTexture)->Release();
         } else if (type & 0x2000) {
-            D3D9ReleaseFn release = ((D3D9ReleaseFn*)(*(void***)r->m_d3dTexture))[8 / 4];
-            release(r->m_d3dTexture);
-        } else {
-            switch (type & 0xf) {
-            case 1:
-                if (r->m_swapChain != 0) {
-                    D3D9ReleaseFn release = ((D3D9ReleaseFn*)(*(void***)r->m_swapChain))[8 / 4];
-                    release(r->m_swapChain);
-                    r->m_swapChain = 0;
-                }
-                {
-                    D3D9ReleaseFn release = ((D3D9ReleaseFn*)(*(void***)r->m_d3dTexture))[8 / 4];
-                    release(r->m_d3dTexture);
-                }
-                break;
-            case 2:
-                {
-                    D3D9ReleaseFn release = ((D3D9ReleaseFn*)(*(void***)r->m_d3dTexture))[8 / 4];
-                    release(r->m_d3dTexture);
-                }
-                break;
-            case 9:
-                {
-                    D3D9ReleaseFn release = ((D3D9ReleaseFn*)(*(void***)r->m_d3dTexture))[8 / 4];
-                    release(r->m_d3dTexture);
-                }
-                break;
-            default:
-                {
-                    D3D9ReleaseFn release = ((D3D9ReleaseFn*)(*(void***)r->m_d3dTexture))[8 / 4];
-                    release(r->m_d3dTexture);
-                }
-                break;
+            ((RasterD3DObject*)r->m_d3dTexture)->Release();
+        } else if ((type & 0xf) == 2) {
+            ((RasterD3DObject*)r->m_d3dTexture)->Release();
+        } else if ((type & 0xf) == 1) {
+            if (r->m_swapChain != 0) {
+                ((RasterD3DObject*)r->m_swapChain)->Release();
+                r->m_swapChain = 0;
             }
+            ((RasterD3DObject*)r->m_d3dTexture)->Release();
+        } else if ((type & 0xf) == 10) {
+            ((RasterD3DObject*)r->m_d3dTexture)->Release();
+        } else if ((type & 0xf) == 9) {
+            ((RasterD3DObject*)r->m_d3dTexture)->Release();
+        } else {
+            ((RasterD3DObject*)r->m_d3dTexture)->Release();
         }
         r->m_d3dTexture = 0;
         r = r->m_nextParent;

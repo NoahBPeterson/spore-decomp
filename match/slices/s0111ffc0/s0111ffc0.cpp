@@ -378,44 +378,20 @@ hkMoppCompilerSettingsBlock* hkMoppCompilerSettingsBlock::construct(const float*
 // @ 0x01120770
 hkWingedEdgeTriangle* hkWingedEdge::findTriangleOnNearestPlane()
 {
-    float best = this->m_minDist;                 // +0xf80
-    uint8_t* base = (uint8_t*)this + 0xf70;
-    int n = this->m_numTriangles - 2;             // ecx = numTriangles - 2
-    int m = this->m_numTriangles - 1;             // eax = numTriangles - 1
-    uint8_t* cur = base;
-    hkWingedEdgeTriangle* bestTri = (hkWingedEdgeTriangle*)base;
-
-    if (m >= 4)
-    {
-        int count = m >> 2;
-        int extra = n - count * 4;
-        do
-        {
-            float f0 = *(float*)(cur + 0x60);
-            if (f0 < best) { bestTri = (hkWingedEdgeTriangle*)(cur + 0x50); best = f0; }
-            float f1 = *(float*)(cur + 0xb0);
-            if (f1 < best) { bestTri = (hkWingedEdgeTriangle*)(cur + 0xa0); best = f1; }
-            float f2 = *(float*)(cur + 0x100);
-            if (f2 < best) { bestTri = (hkWingedEdgeTriangle*)(cur + 0xf0); best = f2; }
-            float f3 = *(float*)(cur + 0x150);
-            if (f3 < best) { bestTri = (hkWingedEdgeTriangle*)(cur + 0x140); best = f3; }
-            cur += 0x140;
-            --count;
-        } while (count != 0);
-        n = extra;
-    }
-    if (n >= 0)
-    {
-        int r = n + 1;
-        do
-        {
-            float* pf = (float*)(cur + 0x60);
-            cur += 0x50;
-            if (*pf < best) { bestTri = (hkWingedEdgeTriangle*)cur; best = *pf; }
-            --r;
-        } while (r != 0);
-    }
-    return bestTri;
+	hkWingedEdgeTriangle* tri = (hkWingedEdgeTriangle*)((uint8_t*)this + 0xf70);
+	hkWingedEdgeTriangle* best = tri;
+	float bestDist = *(float*)((uint8_t*)tri + 0x10);
+	for (int i = this->m_numTriangles - 2; i >= 0; i--)
+	{
+		tri = (hkWingedEdgeTriangle*)((uint8_t*)tri + 0x50);
+		const float dist = *(float*)((uint8_t*)tri + 0x10);
+		if (dist < bestDist)
+		{
+			best = tri;
+			bestDist = dist;
+		}
+	}
+	return best;
 }
 
 // ===================================================================================================
@@ -580,13 +556,26 @@ void hkConvexPenetrationUtil::convertResultToFeature(hkWingedEdge& we, hkWingedE
 // @ 0x01120eb0
 void hkConvexPenetrationUtil::randomVector(int seed, float lo, float hi, hkVector4& out)
 {
-    float d = hi - lo;
-    seed = (0x3039 - seed * 0x3e39b193) & 0x7fffffff;
-    out.x = ((float)seed * HK_RECIP2P31 + lo) * d;
-    seed = (0x3039 - seed * 0x3e39b193) & 0x7fffffff;
-    out.y = ((float)seed * HK_RECIP2P31 + lo) * d;
-    seed = (0x3039 - seed * 0x3e39b193) & 0x7fffffff;
-    out.z = ((float)seed * HK_RECIP2P31 + lo) * d;
+    const float d = hi - lo;
+    float unit;
+    {
+    seed = 0x3039 - seed * 0x3e39b193;
+    seed &= 0x7fffffff;
+    unit = (float)seed * HK_RECIP2P31;
+    out.x = (unit + lo) * d;
+    }
+    {
+    seed = 0x3039 - seed * 0x3e39b193;
+    seed &= 0x7fffffff;
+    unit = (float)seed * HK_RECIP2P31;
+    out.y = (unit + lo) * d;
+    }
+    {
+    seed = 0x3039 - seed * 0x3e39b193;
+    seed &= 0x7fffffff;
+    unit = (float)seed * HK_RECIP2P31;
+    out.z = (unit + lo) * d;
+    }
 }
 
 

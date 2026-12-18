@@ -156,6 +156,27 @@ struct __declspec(align(16)) Vec4
         t.x = value;
         m = t.m;
     }
+    void SetY(float value)
+    {
+        Vec4 t;
+        t.m = m;
+        t.y = value;
+        m = t.m;
+    }
+    void SetZ(float value)
+    {
+        Vec4 t;
+        t.m = m;
+        t.z = value;
+        m = t.m;
+    }
+    void SetW(float value)
+    {
+        Vec4 t;
+        t.m = m;
+        t.w = value;
+        m = t.m;
+    }
 };
 struct __declspec(align(16)) Mat4
 {
@@ -270,8 +291,11 @@ void __cdecl SetLightColor(u32 a, u32 b, int c)
     Vec4 v;
     u32 dummy;
     const Light* l = FirstLight(dummy);
-    if (l && l->type != 1 && l->type != 3) { v = l->color; v.w = 0.0f; }
-    else { v.x = 0.0f; v.y = 0.0f; v.z = 0.0f; v.w = 0.0f; }
+    if (l && l->type != 1 && l->type != 3) {
+        v.m = l->color.m;
+        v.SetW(0.0f);
+    } else
+        v.m = _mm_set_ps(0.0f, 0.0f, 0.0f, 0.0f);
     SetShaderConstant(a, &v, 1, c);
 }
 
@@ -345,11 +369,9 @@ void __cdecl SetTime(u32 a, u32 b, int c)
 // @ 0x011faf90
 void __cdecl SetPointSize(u32 a, u32 b, int c)
 {
-    float f = (float)g_viewportWidth;
-    if ((int)g_viewportWidth < 0) f += kTwo32;
-    f *= kSqrt2;
-    Vec4c t(f, kZero, kZero, kOne);
-    Vec4 v = t;
+    float f = (float)g_viewportWidth * kSqrt2;
+    Vec4 v;
+    v.m = _mm_set_ps(1.0f, 0.0f, 0.0f, f);
     SetShaderConstant(a, &v, 1, c);
 }
 
@@ -361,9 +383,8 @@ void __cdecl SetTimeSeconds(u32 a, u32 b, int c)
     QueryPerformanceCounter(&now);
     now -= g_timeSinceStart;
     float f = (float)((double)now / (double)freq);
-    Vec4c t(f, kZero, kZero, kOne);
     Vec4 v;
-    v.m = t.m;
+    v.m = _mm_set_ps(1.0f, 0.0f, 0.0f, f);
     SetShaderConstant(a, &v, 1, c);
 }
 
@@ -373,22 +394,11 @@ void __cdecl SetTimeMod(u32 a, u32 b, int c)
     long long freq, now;
     QueryPerformanceFrequency(&freq);
     QueryPerformanceCounter(&now);
-    now -= g_timeSinceStart;
-    now = now % freq;
+    now = (now - g_timeSinceStart) % freq;
     float f = (float)((double)now / (double)freq);
-    Vec4c t(f, kZero, kZero, kOne);
-    Vec4 v = t;
-    // The device setters are __stdcall (their `this` is the first stack argument), so retail has no
-    // use for ECX and leaves the register index `a` there -- and that ECX is observed at the call
-    // through the generated vtable.  Call the slot with a __fastcall prototype: the first two
-    // arguments go to ECX/EDX, the rest are pushed in retail's order (device, reg, data, count).
-    typedef long (__fastcall* SetConstFn)(u32 reg, void* vtable, void* dev, u32 regArg,
-                                          const void* data, u32 count);
-    void* vt = *(void**)g_d3dDeviceP;
-    if (c)
-        (*(SetConstFn*)((char*)vt + 0x178))(a, vt, g_d3dDeviceP, a, &v, 1);
-    else
-        (*(SetConstFn*)((char*)vt + 0x1b4))(a, vt, g_d3dDeviceP, a, &v, 1);
+    Vec4 v;
+    v.m = _mm_set_ps(1.0f, 0.0f, 0.0f, f);
+    SetShaderConstant(a, &v, 1, c);
 }
 
 // @ 0x011fb1c0
@@ -414,32 +424,22 @@ void __cdecl UnresolveTwo(u32 p, void* arenaHolder)
 void __cdecl NoOp() {}
 
 // @ 0x011fb230
-// Retail keeps g_fogType in EAX from the entry load to the ret, so the function really returns it
-// (equiv treats a void body whose original writes EAX as an unknown-kind return and compares EAX).
-int __cdecl CalcLightRange(Vec4* v)
+void __cdecl CalcLightRange(Vec4* v)
 {
-    int ft = g_fogType;
-    if (ft > 0) {
-        Vec4 t = *v;
-        if (ft < 3) {
-            t.x = g_fogStart * kLog2e;
-            t.y = 0.0f;
-        } else if (ft == 3) {
-            t.x = kNegOne / (g_fogEnd - g_fogStart);
-            *v = t;
-            t.y = g_fogEnd / (g_fogEnd - g_fogStart);
-        } else goto tail;
-        *v = t;
-    }
-tail:
+    switch (g_fogType)
     {
-        Vec4 u = *v;
-        u.z = 0.0f;
-        Vec4 w = u;
-        w.w = kOne;                 // retail loads the 1.0f word from .rdata, not an immediate in a GPR
-        *v = w;
+    case 1:
+    case 2:
+        v->SetX(g_fogStart * 1.44269502f);
+        v->SetY(0.0f);
+        break;
+    case 3:
+        v->SetX(-1.0f / (g_fogEnd - g_fogStart));
+        v->SetY(g_fogEnd / (g_fogEnd - g_fogStart));
+        break;
     }
-    return ft;
+    v->SetZ(0.0f);
+    v->SetW(1.0f);
 }
 
 extern const float kEpsilon;   // 0x14f8140 (FLT_EPSILON)

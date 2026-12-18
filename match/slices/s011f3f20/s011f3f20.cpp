@@ -242,19 +242,25 @@ int __cdecl ShaderCleanup()
 }
 
 // ===========================================================================
+static inline u16 ShaderVersion(u32 v)
+{
+    const u8 major = (u8)(v >> 8);
+    const u8 minor = (u8)v;
+    return (u16)((major << 8) | minor);
+}
 // @ 0x011f4440
 Shader* __cdecl ShaderConstruct(Shader* s, u32 id, u32 geomType, u32 flags, u32 elementTypes,
                                 u32 vsMin, u32 vsMax, u32 psMin, u32 psMax)
 {
-    s->m_elementTypes = elementTypes;
-    s->m_flags = flags;
     s->m_geomType = geomType;
+    s->m_flags = flags;
+    s->m_elementTypes = elementTypes;
     s->m_dispatchCB = (void*)&ShaderDispatch;
     s->m_refCount = 1;
-    s->m_minVSVersionSupported = (u16)vsMin;
-    s->m_maxVSVersionSupported = (u16)vsMax;
-    s->m_minPSVersionSupported = (u16)psMin;
-    s->m_maxPSVersionSupported = (u16)psMax;
+    s->m_minVSVersionSupported = ShaderVersion(vsMin);
+    s->m_maxVSVersionSupported = ShaderVersion(vsMax);
+    s->m_minPSVersionSupported = ShaderVersion(psMin);
+    s->m_maxPSVersionSupported = ShaderVersion(psMax);
     s->m_id = id;
     s->m_numDataTypes = 0;
     s->m_dataTypeList = 0;
@@ -268,6 +274,7 @@ Shader* __cdecl ShaderConstruct(Shader* s, u32 id, u32 geomType, u32 flags, u32 
     ShaderManagerRegister(id, s);
     return s;
 }
+
 
 // ===========================================================================
 // @ 0x011f44f0

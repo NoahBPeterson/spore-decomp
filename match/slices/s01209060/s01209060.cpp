@@ -453,34 +453,37 @@ hkBool hkStringMapBase::isValid(int i) const
     return hkBool(i <= m_mask);
 }
 
+static inline unsigned hkString_hash(const char* key)
+{
+    unsigned h = 0;
+    if (*key) {
+        const char* p = key;
+        do {
+            h = h * 31 + *p;
+        } while (*++p);
+    }
+    return h;
+}
+
 // @ 0x01209910
 // hkStringMapBase::insert
 void hkStringMapBase::insert(const char* key, unsigned value)
 {
-    unsigned h = 0;
-    const char* p = key;
-    char c = *p;
-    while (c != 0) {
-        h = h * 0x1f + (unsigned)c;
-        ++p;
-        c = *p;
-    }
-    h &= 0x7fffffff;
+    unsigned h = hkString_hash(key) & 0x7fffffff;
 
     if (m_numEntries * 2 > m_mask)
         resizeTable(m_mask * 2 + 2);
 
-    unsigned i = (unsigned)m_mask & h;
-    for (;;) {
-        if (m_table[i] == -1) {
-            ++m_numEntries;
+    bool isNew = true;
+    int i = h & m_mask;
+    for (; m_table[i] != -1; i = (i + 1) & m_mask) {
+        if (m_table[i] == (int)h && hkString_strCmp(key, (const char*)m_table[m_mask + i + 1]) == 0) {
+            isNew = false;
             break;
         }
-        if ((unsigned)m_table[i] == h &&
-            hkString_strCmp(key, (const char*)m_table[m_mask + i + 1]) == 0)
-            break;
-        i = (i + 1) & (unsigned)m_mask;
     }
+    if (isNew)
+        ++m_numEntries;
     m_table[i] = (int)h;
     m_table[m_mask + i + 1] = (int)key;
     m_table[i + m_mask * 2 + 2] = (int)value;

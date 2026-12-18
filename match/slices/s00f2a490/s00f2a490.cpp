@@ -14,8 +14,7 @@ struct Sub {                                       // 0x14-byte vector<Pod12>
 };
 struct Elem34 {                                    // 0x34
     float f;
-    int a, b, c;
-    int e0, e1, e2;
+    struct Triple { int a, b, c; } t0, t1;
     Sub sub;                                       // +0x1c
     int tail;                                      // +0x30
 };
@@ -37,13 +36,8 @@ struct WideVec { char d[0x20]; };                 // 0x20
 // @ 0x00f2a490
 Elem34* FUN_00f2a490(Elem34* first, Elem34* last, Elem34* out)
 {
-    if (last != first) {
-        do {
-            --last;
-            --out;
-            *out = *last;
-        } while (last != first);
-    }
+    while (last != first)
+        *--out = *--last;
     return out;
 }
 

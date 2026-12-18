@@ -302,34 +302,45 @@ int FFT_Free(FftPair* out)
 }
 
 // @ 0x0115e3f0
+// The table header with its offsets turned into pointers.
+struct FftView_s0115_e3f0 {
+    int log2n;
+    int half;
+    int size;
+    float* cosTable;
+    float* sinTable;
+    int* bitrev;
+};
+static __forceinline void OpenTable_s0115_e3f0(FftTable* table, FftView_s0115_e3f0* view)
+{
+    view->log2n = table->log2n;
+    view->half = table->half;
+    view->size = table->size;
+    view->cosTable = (float*)((char*)table + table->cosOffset);
+    view->sinTable = (float*)((char*)table + table->sinOffset);
+    view->bitrev = (int*)((char*)table + table->bitrevOffset);
+}
 int FFT_Setup(FftTable* table)
 {
-    int log2n = table->log2n;
-    int size = table->size;
-    int* bitrev = (int*)((char*)table + table->bitrevOffset);
-    int half = table->half;
-    float* cosT = (float*)((char*)table + table->cosOffset);
-    float* sinT = (float*)((char*)table + table->sinOffset);
+    FftView_s0115_e3f0 t;
+    OpenTable_s0115_e3f0(table, &t);
 
-    for (int k = 0; k < half; ++k) {
-        float a = (float)k * 3.14159274f / (float)size;
-        cosT[k] = (float)cos((double)a);
-        sinT[k] = (float)sin((double)a);
+    for (int k = 0; k < t.half; ++k) {
+        const float angle = (float)k * 3.14159274f / (float)t.size;
+        t.cosTable[k] = (float)cos((double)angle);
+        t.sinTable[k] = (float)sin((double)angle);
     }
 
-    for (int i = 0; i < size; ++i) {
-        unsigned v = 0;
-        bitrev[i] = (int)v;
+    for (int i = 0; i < t.size; ++i) {
         unsigned c = (unsigned)i;
-        for (int b = 0; b < log2n; ++b) {
-            v <<= 1;
-            v |= c & 1;
+        t.bitrev[i] = 0;
+        for (int b = 0; b < t.log2n; ++b) {
+            t.bitrev[i] = (t.bitrev[i] << 1) | (int)(c & 1);
             c >>= 1;
         }
-        bitrev[i] = (int)v;
     }
 
-    bitrev[size] = size;
-    bitrev[size + 1] = size + 1;
+    t.bitrev[t.size] = t.size;
+    t.bitrev[t.size + 1] = t.size + 1;
     return 0;
 }

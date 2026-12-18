@@ -1,0 +1,1 @@
+slices/s01207630/s01207630.cpp  ?CreateInstance@BoxVolume@@QBEHPAXPBX@Z  01207f30  /vc71 /O2 /MD /Gy /TP /arch:SSE

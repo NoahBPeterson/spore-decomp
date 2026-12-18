@@ -314,7 +314,7 @@ void __fastcall FUN_011f3580(int par)
     (*(void(__stdcall**)(void*))(*(u32*)obj + 0x30))(obj);
   }
 
-  for (int i = 3; i >= 0; --i) {
+  for (u32 i = 4; i--; ) {
     if (ActiveState::m_stream[i].vb == *(void**)(p + 4)) {
       ActiveState::m_stream[i].vb = 0;
       ActiveState::m_stream[i].offset = 0;

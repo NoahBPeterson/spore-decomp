@@ -1,5 +1,4 @@
 # va  diff-bytes  reason
 0111c7f0 1058 FAIL-KEPT initializeWithTriangle: behaviorally equivalent except the uninitialised pad half of each copied hkGeomEdge (the binary builds six 8-byte temps and copies all 8 bytes; the pad holds stack residue -- 0xcccc fill for five edges, the high half of a dead float for the edge that reuses [esp+0x24]). Our frame is a portable x87 port (qword vs float locals) so the residue differs (orig cccc0002/cccc0005/4f2f0001 vs ours 3fe80002/41e50005/cccc0001); the pad is never read. equiv FAIL 5/5 valid inputs (pad dwords only; 19/24 inputs fault in both), 75.2% coverage
 0111ce00 0 havok-equivalent
-0111d060 0 havok-equivalent
 0111d140 0 havok-equivalent

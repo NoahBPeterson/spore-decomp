@@ -6,7 +6,7 @@
 //   0x011231a0  find2ClosestMultiTriangles
 //   0x01123510  hkWingedEdge::addVertex
 //   0x01123580  hkWingedEdge::addTetrahedron
-//   0x01123680  hkWingedEdge::DoAssignValues
+//   0x01123680  hkWingedEdge::DoAssignValues (now in s01121e10.cpp, next to allocateTriangles)
 //   0x01123710  HkDepthHelper::computeDepth
 //
 // Compile flags: /vc71 /O2 /MD /Gy /TP   (Havok 3.1.0 shipped with the VC7.1 toolchain,
@@ -243,6 +243,30 @@ hkWingedEdge::initializePolytopeExpansion(hkArray<Triangle*>& list, int, Edge* e
 }
 
 // =================================================================================================
+// hkVector4's inline math, as the game's headers have it.
+struct __declspec(align(16)) InlineVector4_s01122f70 {
+	hkReal x, y, z, w;
+	__forceinline void setSub4(const hkVector4& a, const hkVector4& b) { x = a.x - b.x; y = a.y - b.y; z = a.z - b.z; }
+	__forceinline void setCross(const InlineVector4_s01122f70& a, const InlineVector4_s01122f70& b)
+	{
+		const hkReal nx = a.y * b.z - a.z * b.y;
+		const hkReal ny = a.z * b.x - a.x * b.z;
+		const hkReal nz = a.x * b.y - a.y * b.x;
+		x = nx;
+		y = ny;
+		z = nz;
+		w = 0.0f;
+	}
+	__forceinline hkReal dot3(const hkVector4& a) const { return x * a.x + (y * a.y + z * a.z); }
+	__forceinline hkReal lengthSquared3() const { return x * x + (y * y + z * z); }
+	__forceinline hkReal lengthInverse3() const
+	{
+		const hkReal l2 = lengthSquared3();
+		return (l2 != 0.0f) ? 1.0f / hkSqrt(l2) : 0.0f;
+	}
+	__forceinline void mul4(hkReal s) { x *= s; y *= s; z *= s; w *= s; }
+	__forceinline void normalize3() { mul4(lengthInverse3()); }
+};
 // @ 0x01122f70 hkWingedEdge::Triangle::calculateTriangleData
 void hkWingedEdge::Triangle::calculateTriangleData()
 {
@@ -250,37 +274,15 @@ void hkWingedEdge::Triangle::calculateTriangleData()
 	Vertex* b = m_vertices[1].m_vertex;
 	Vertex* c = m_vertices[2].m_vertex;
 
-	hkReal ux = a->m_pos.x - b->m_pos.x;
-	hkReal uy = a->m_pos.y - b->m_pos.y;
-	hkReal uz = a->m_pos.z - b->m_pos.z;
+	InlineVector4_s01122f70 u;
+	u.setSub4(a->m_pos, b->m_pos);
+	InlineVector4_s01122f70 v;
+	v.setSub4(b->m_pos, c->m_pos);
 
-	hkVector4 v;
-	v.x = b->m_pos.x - c->m_pos.x;
-	v.y = b->m_pos.y - c->m_pos.y;
-	v.z = b->m_pos.z - c->m_pos.z;
-
-	hkReal nx = v.z * uy - v.y * uz;
-	hkReal ny = uz * v.x - v.z * ux;
-	hkReal nz = v.y * ux - v.x * uy;
-
-	m_normal.x = nx;
-	m_normal.y = ny;
-	m_normal.z = nz;
-	m_normal.w = 0.0f;
-
-	hkReal len2 = nx * nx + (ny * ny + nz * nz);
-	hkReal inv;
-	if (len2 == 0.0f)
-		inv = 0.0f;
-	else
-		inv = 1.0f / hkSqrt(len2);
-
-	m_normal.x = nx * inv;
-	m_normal.y = ny * inv;
-	m_normal.z = nz * inv;
-	m_normal.w = inv * 0.0f;
-	m_dist = m_normal.x * a->m_pos.x
-	       + (m_normal.y * a->m_pos.y + m_normal.z * a->m_pos.z);
+	InlineVector4_s01122f70& n = (InlineVector4_s01122f70&)m_normal;
+	n.setCross(u, v);
+	n.normalize3();
+	m_dist = n.dot3(a->m_pos);
 }
 
 // =================================================================================================
@@ -570,25 +572,6 @@ void hkWingedEdge::addTetrahedron()
 }
 
 // =================================================================================================
-// @ 0x01123680 hkWingedEdge::DoAssignValues
-hkWingedEdge::WingedEdgeStatus
-hkWingedEdge::DoAssignValues(int count, Edge* edge, Vertex* vertex)
-{
-	Triangle* buffer[100];
-	hkArray<Triangle*> list;
-
-	list.m_data            = buffer;
-	list.m_size            = 0;
-	list.m_capacityAndFlags = (int)0x80000000 | 100;
-
-	allocateTriangles(list, count);
-
-	WingedEdgeStatus result = initializePolytopeExpansion(list, count, edge, vertex);
-
-	list.quickFree();
-
-	return result;
-}
 
 // =================================================================================================
 // @ 0x01123710 HkDepthHelper::computeDepth

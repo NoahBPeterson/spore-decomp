@@ -121,25 +121,34 @@ double __cdecl FUN_00ec0a40(void* self_, void* a2, void* a3, void* a4, void* sti
 }
 
 // ================================================================ 0x00ec0ae0
+// The goal a scenario stimulus points at, and its type descriptor.
+struct GoalType_s00ec_0ae0 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14();
+    virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28();
+    virtual bool IsCompound();                   // slot 0x2c
+};
+struct Goal_s00ec_0ae0 {
+    virtual void v00(); virtual void v04(); virtual void v08();
+    virtual GoalType_s00ec_0ae0* GetType();      // slot 0x0c
+    int GetFileCount() { return ((H_008e7f80*)this)->GetFileCount(); }
+};
+struct Stimuli_s00ec_0ae0 {
+    void* mField00;
+    Goal_s00ec_0ae0* mpGoal;                     // +0x04
+};
 // @ 0x00ec0ae0
 double __cdecl FUN_00ec0ae0(void* self_, void* a2, void* a3, void* a4, void* stimuli, u8* out, void* a7, void* evt) {
     char* s = (char*)self_;
-    char* c = (char*)((H_00c04590*)s)->Get();
-    if (s == *(char**)(c + 0x164) && *(void**)(c + 0x168) != (void*)(c + 0x168))
+    if (s == ((OwnerRef_s00ec_0a40*)((char*)((H_00c04590*)s)->Get() + 0x164))->get() &&
+        !((AnchorList_s00ec_0a40*)((char*)((H_00c04590*)s)->Get() + 0x168))->empty())
         return 0.0;
     if (stimuli) FUN_00d997e0(stimuli);
     *out = 1;
     void* u = FUN_00d99420((char*)*(void**)(s + 0xb4c) + 0x1d0, *(void**)((char*)evt + 0x2d));
     FUN_00d996e0(u, stimuli);
-    char* f = (char*)*(void**)((char*)stimuli + 4);
-    int n = ((H_008e7f80*)f)->GetFileCount();
-    if (n != 2) {
-        void* o = (*(void*(__thiscall**)(char*))((char*)*(void**)f + 0xc))(f);
-        u8 r = (*(u8(__thiscall**)(void*))((char*)*(void**)o + 0x2c))(o);
-        if (r) return 0.0;
-        void* g = (*(void*(__thiscall**)(char*))((char*)*(void**)f + 0xc))(f);
-        if (((H_00c7da70*)(s + 0x670))->Has(g)) return 1.0;
-    }
+    Goal_s00ec_0ae0* goal = ((Stimuli_s00ec_0ae0*)stimuli)->mpGoal;
+    if (goal->GetFileCount() != 2 && !goal->GetType()->IsCompound() && ((H_00c7da70*)(s + 0x670))->Has(((Stimuli_s00ec_0ae0*)stimuli)->mpGoal->GetType()))
+        return 1.0;
     return 0.0;
 }
 

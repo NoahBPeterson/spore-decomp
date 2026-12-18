@@ -213,6 +213,8 @@ struct Vec3 {
     float x;
     float y;
     float z;
+    Vec3() {}
+    Vec3(const Vec3& v) : x(v.x), y(v.y), z(v.z) {}
 };
 
 extern Vec3   g_planetEntryPos;                               // 0x016dc79c
@@ -381,24 +383,42 @@ double SP::PirateRaidAllyEvent::GetEventFrequency(uint64 deltaMs)
 }
 
 // ===========================================================================================
+// Reference-counted property list pointer; taking its address for output drops the old list.
+struct PropertyListPtr {
+    void* mpObject;
+    PropertyListPtr() : mpObject(0) {}
+    ~PropertyListPtr() { if (mpObject) ReleaseVt4(mpObject); }
+    void** Out()
+    {
+        if (mpObject) {
+            void* pOld = mpObject;
+            mpObject = 0;
+            ReleaseVt4(pOld);
+        }
+        return &mpObject;
+    }
+};
+struct SlotVector {
+    ArtifactSlot* mpBegin;
+    ArtifactSlot* mpEnd;
+    int size() const { return (int)(mpEnd - mpBegin); }
+    ArtifactSlot& operator[](int i) { return mpBegin[i]; }
+};
 // @ 0x0100f7c0
 int __stdcall CreateArtifact::Start(CreateArtifact* pArtifact)
 {
-    int nSlots = (int)(pArtifact->mpSlotsEnd - pArtifact->mpSlotsBegin);
     int n = 0;
-    uchar* p = (uchar*)pArtifact->mpSlotsBegin;
-    for (int i = 0; i < nSlots; ++i, p += 0x2c) {
-        if ((p[0x28] & 8) && p[0x12] == 2)
+    const int nSlots = ((SlotVector*)&pArtifact->mpSlotsBegin)->size();
+    for (int i = 0; i < nSlots; ++i) {
+        if ((((SlotVector*)&pArtifact->mpSlotsBegin)->mpBegin[i].mFlags & 8) && ((SlotVector*)&pArtifact->mpSlotsBegin)->mpBegin[i].mType == 2)
             ++n;
     }
-    void* pList = 0;
-    cPropertyManager* pManager = PropertyManager();
-    ResetRef(&pList);
-    pManager->GetPropertyList(0x3e9793b5, 0x2ae0c7e, &pList);
+    PropertyListPtr pList;
+    PropertyManager()->GetPropertyList(0x3e9793b5, 0x2ae0c7e, pList.Out());
     int nMax = 1;
-    if (pList != 0) {
+    if (pList.mpObject != 0) {
         Property* pProperty;
-        if (((cPropertyList*)pList)->GetProperty(0x2e05842, &pProperty) && pProperty->mType == 9)
+        if (((cPropertyList*)pList.mpObject)->GetProperty(0x2e05842, &pProperty) && pProperty->mType == 9)
             nMax = *pProperty->GetInt();
     }
     if (n < nMax) {
@@ -410,8 +430,6 @@ int __stdcall CreateArtifact::Start(CreateArtifact* pArtifact)
             BuildPlanetEntry(pArtifact, 2, &key, nCharges, 0, g_planetEntryPos, 0);
         }
     }
-    if (pList)
-        ReleaseVt4(pList);
     return 0;
 }
 

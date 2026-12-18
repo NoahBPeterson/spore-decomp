@@ -362,16 +362,36 @@ void FUN_00ec8510(evec<Pair>* v)
 // ---------------------------------------------------------------------------
 // 0x00ec86b0  push (8,-1) then (2,id) for valid objects
 // ---------------------------------------------------------------------------
+struct ActionPair_s00ec_86b0 {
+    int mAction;
+    int mId;
+    ActionPair_s00ec_86b0(int action, int id) : mAction(action), mId(id) {}
+};
+struct ActionVector_s00ec_86b0 {
+    ActionPair_s00ec_86b0* mpBegin;
+    ActionPair_s00ec_86b0* mpEnd;
+    ActionPair_s00ec_86b0* mpCapacity;
+    void DoInsertValue(ActionPair_s00ec_86b0* position, const ActionPair_s00ec_86b0& value);   // 0x00b534c0
+    __forceinline void push_back(const ActionPair_s00ec_86b0& value)
+    {
+        if (mpEnd < mpCapacity) {
+            const ActionPair_s00ec_86b0 copy = value;
+            ActionPair_s00ec_86b0* const p = mpEnd++;
+            if (p)
+                *p = copy;
+        } else {
+            DoInsertValue(mpEnd, value);
+        }
+    }
+};
 // @ 0x00ec86b0
 void FUN_00ec86b0(evec<Pair>* v)
 {
-    v->push_back(Pair(8, -1));
-    WorldMgr* w = GetWorld();
-    for (char* it = w->begin; it != w->end; it += 0x27e8) {
-        if (((TutorialFlags*)(it + 8))->FUN_00f25640()) {
-            int id = *(int*)it;
-            v->push_back(Pair(2, id));
-        }
+    ActionVector_s00ec_86b0* const out = (ActionVector_s00ec_86b0*)v;
+    out->push_back(ActionPair_s00ec_86b0(8, -1));
+    for (char* it = GetWorld()->begin; it != GetWorld()->end; it += 0x27e8) {
+        if (((TutorialFlags*)(it + 8))->FUN_00f25640())
+            out->push_back(ActionPair_s00ec_86b0(2, *(int*)it));
     }
 }
 
