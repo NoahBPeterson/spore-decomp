@@ -582,6 +582,19 @@ void cTerrainSphereQuad::SetRibbonGeometryOnChildren()
 }
 
 // ===========================================================================
+// eastl::vector<cRibbonFacePoly>'s own insert step; the iterator tag is an empty struct.
+struct FalseType_s00fb_7640 {};
+struct PolyInsert_s00fb_7640 {
+    void __thiscall FUN_00fb6fb0(cRibbonFacePoly* pos, const cRibbonFacePoly* first,
+                                 const cRibbonFacePoly* last, FalseType_s00fb_7640 tag);
+};
+struct LocalPolys_s00fb_7640 : PolyVector {
+    uint32_t mAllocatorFlags;
+    __forceinline void Insert(cRibbonFacePoly* pos, const cRibbonFacePoly* first, const cRibbonFacePoly* last)
+    {
+        ((PolyInsert_s00fb_7640*)this)->FUN_00fb6fb0(pos, first, last, FalseType_s00fb_7640());
+    }
+};
 // @ 0x00fb7640
 void cTerrainSphereQuad::AddRibbonGeometryToChildren(const PolyVector& polys)
 {
@@ -589,14 +602,15 @@ void cTerrainSphereQuad::AddRibbonGeometryToChildren(const PolyVector& polys)
 
     if (mChildren[0] && mRibbonPolys.mpBegin != mRibbonPolys.mpEnd)
     {
-        PolyVector local;
+        LocalPolys_s00fb_7640 local;
         for (int i = 0; i < 4; i++)
         {
-            cTerrainSphereQuad* child = mChildren[i];
-            SetPolysInRect(polys, child->mFaceMin.x, child->mFaceMin.y,
-                           child->mFaceMax.x, child->mFaceMax.y, local);
-            child->mRibbonPolys.insert(child->mRibbonPolys.mpEnd, local.mpBegin, local.mpEnd, polys);
-            child->AddRibbonGeometryToChildren(local);
+            PolyVector& childPolys = mChildren[i]->mRibbonPolys;
+            SetPolysInRect(polys, mChildren[i]->mFaceMin.x, mChildren[i]->mFaceMin.y,
+                           mChildren[i]->mFaceMax.x, mChildren[i]->mFaceMax.y, local);
+            FalseType_s00fb_7640 tag;
+            ((PolyInsert_s00fb_7640&)childPolys).FUN_00fb6fb0(childPolys.mpEnd, local.mpBegin, local.mpEnd, tag);
+            mChildren[i]->AddRibbonGeometryToChildren(local);
         }
         local.DestructRange(local.mpBegin, local.mpEnd);
         if (local.mpBegin && *(int*)((char*)local.mpBegin - 4) != 0)
