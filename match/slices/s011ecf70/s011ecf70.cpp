@@ -401,13 +401,11 @@ byte rw::core::thread::Semaphore::Init(const void* p)
 uint rw::core::thread::Semaphore::Wait(uint* pTimeout)
 {
     DWORD t;
-    if (*pTimeout == 0xffffffffu) {
-        t = *pTimeout;
-    } else if (*pTimeout == 0) {
-        t = *pTimeout;
+    if (*pTimeout != 0xffffffffu && *pTimeout != 0) {
+        const DWORD now = GetThreadTime();
+        t = (*pTimeout > now) ? (*pTimeout - now) : 0;
     } else {
-        DWORD now = GetThreadTime();
-        t = (now < *pTimeout) ? (*pTimeout - now) : 0;
+        t = *pTimeout;
     }
     if (mSemaphoreData.mbIntraProcess != 0) {
         if (InterlockedDecrement(&mSemaphoreData.mnCount) < 0) {
@@ -419,9 +417,11 @@ uint rw::core::thread::Semaphore::Wait(uint* pTimeout)
         return (uint)((mSemaphoreData.mnCount <= 0) ? 0 : mSemaphoreData.mnCount);
     }
     DWORD r = WaitForSingleObject(mSemaphoreData.mhSemaphore, t);
-    if (r != 0)
-        return (r != 0x102) - 2;
-    return (uint)InterlockedDecrement(&mSemaphoreData.mnCount);
+    if (r == 0)
+        return (uint)InterlockedDecrement(&mSemaphoreData.mnCount);
+    if (r == 0x102)
+        return 0xfffffffeu;
+    return 0xffffffffu;
 }
 
 // ---------------------------------------------------------------------------

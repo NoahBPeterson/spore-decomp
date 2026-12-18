@@ -13,3 +13,4 @@ slices/s011ecf70/s011ecf70.cpp  ?UpdateCancelCount@Semaphore@thread@core@rw@@QAE
 slices/s011ecf70/s011ecf70.cpp  ?CopyAtoW@stdc@core@rw@@YAPAGPAGPBD@Z  011ed270  /vc71 /O2 /MD /Gy /EHsc /TP
 slices/s011ecf70/s011ecf70.cpp  ?Init@Semaphore@thread@core@rw@@QAEEPBX@Z  011ed400  /vc71 /O2 /MD /Gy /EHsc /TP
 slices/s011ecf70/s011ecf70.cpp  ?ConvertU64ToBase@stdc@core@rw@@YAPADPAD_KII@Z  011ed020  /vc71 /O2 /MD /Gy /EHsc /TP
+slices/s011ecf70/s011ecf70.cpp  ?Wait@Semaphore@thread@core@rw@@QAEIPAI@Z  011ed470  /vc71 /O2 /MD /Gy /EHsc /TP
