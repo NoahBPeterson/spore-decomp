@@ -39,21 +39,28 @@ extern const float hk_identityBasis[12];                       // 0x015b9b20
 extern const float hk_zero;                                    // 0x01485378
 // ---- items of slice s01091a60 end
 
+struct hkVec4_01092270
+{
+    float x, y, z, w;
+    __forceinline float dot3(const hkVec4_01092270& b) const { return x * b.x + y * b.y + z * b.z; }
+};
+
 // @ 0x01092270
 hkBool_s0109_1a60 hkPrismaticConstraintData::isValid() const
 {
+    const hkVec4_01092270& axis1 = *(const hkVec4_01092270*)((const char*)this + 0x70);
+    const hkVec4_01092270& axis2 = *(const hkVec4_01092270*)((const char*)this + 0x80);
     const float *f = (const float *)this;
-    float dot = f[0x80 / 4] * f[0x70 / 4] +
-                (f[0x84 / 4] * f[0x74 / 4] + f[0x88 / 4] * f[0x78 / 4]);
-    float n1 = f[0x80 / 4] * f[0x80 / 4] + f[0x84 / 4] * f[0x84 / 4] +
-               f[0x88 / 4] * f[0x88 / 4];
-    float n0 = f[0x70 / 4] * f[0x70 / 4] + f[0x74 / 4] * f[0x74 / 4] +
-               f[0x78 / 4] * f[0x78 / 4];
-    if (Fabs(dot) < 1.0e-5f &&
-        Fabs(n1 - 1.0f) < 1.0e-5f &&
-        Fabs(n0 - 1.0f) < 1.0e-5f &&
-        f[0x90 / 4] <= f[0x94 / 4]) {
-        return hkBool_s0109_1a60(true);
-    }
-    return hkBool_s0109_1a60(false);
+    float dot = axis1.dot3(axis2);
+    if (!(Fabs(dot) < 1.0e-5f))
+        return hkBool_s0109_1a60(false);
+    float n1 = f[0x80 / 4] * f[0x80 / 4] + f[0x84 / 4] * f[0x84 / 4] + f[0x88 / 4] * f[0x88 / 4];
+    if (!(Fabs(n1 - 1.0f) < 1.0e-5f))
+        return hkBool_s0109_1a60(false);
+    float n0 = f[0x70 / 4] * f[0x70 / 4] + f[0x74 / 4] * f[0x74 / 4] + f[0x78 / 4] * f[0x78 / 4];
+    if (!(Fabs(n0 - 1.0f) < 1.0e-5f))
+        return hkBool_s0109_1a60(false);
+    if (f[0x90 / 4] > f[0x94 / 4])
+        return hkBool_s0109_1a60(false);
+    return hkBool_s0109_1a60(true);
 }
