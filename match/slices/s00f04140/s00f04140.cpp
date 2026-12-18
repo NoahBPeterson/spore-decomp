@@ -629,26 +629,33 @@ void cScenarioYouTube::FUN_00f044d0()
 
 // =========================================================================== 0x00F04530
 // @ 0x00F04530
+extern TokenObjVtbl DAT_0148b834;
 int FUN_00f04530(char flag)
 {
     uint32_t id = 0x7c651b0 + (uint32_t)(flag != 0);
     uint32_t sz = ((unsigned char)flag != 0) ? 0x100 : 0x80;
 
-    TokenObj* pTok = (TokenObj*)EAAllocate(0x1c, "Simulator", 0, 0, 0, 0);
-    if (pTok) {
-        pTok->mField4 = 0;
-        pTok->mpVtbl = (TokenObjVtbl*)0x148b834;
-        pTok->mPtr10.mpObject = 0;
-        pTok->mRef14.mpObject = 0;
-        pTok->mpVtbl->Release(pTok);
+    TokenObj* raw = (TokenObj*)EAAllocate(0x1c, "Simulator", 0, 0, 0, 0);
+    TokenObj* pTok;
+    if (raw) {
+        raw->mField4 = 0;
+        raw->mpVtbl = &DAT_0148b834;
+        raw->mPtr10.mpObject = 0;
+        raw->mRef14.mpObject = 0;
+        pTok = raw;
+    } else {
+        pTok = 0;
     }
+    if (pTok) pTok->mpVtbl->Release(pTok);
 
-    IWindow* pOther = 0;
+    IWindow* pOther;
     void* mem = EAAllocate(0x20, "Simulator", 0, 0, 0, 0);
     if (mem) {
         pOther = ((C760C00*)mem)->Init();
-        if (pOther) pOther->AddRef();
+    } else {
+        pOther = 0;
     }
+    if (pOther) pOther->AddRef();
 
     int n = MgrA()->Count();
     for (int i = 0; i < n; ++i) {
