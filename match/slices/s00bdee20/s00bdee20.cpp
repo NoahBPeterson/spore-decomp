@@ -155,51 +155,6 @@ struct WordVec {                    // vector-ish with 3 pointers, fallback buff
     void insert(uint32_t* pos, uint32_t* first, uint32_t* last);
 };
 
-// @ 0x00bdefa0
-void WordVec::insert(uint32_t* pos, uint32_t* first, uint32_t* last)
-{
-    if (first == last)
-        return;
-    uint32_t* end = mpEnd;
-    uint32_t n = (uint32_t)(end - mpBegin);
-    uint32_t count = (uint32_t)(last - first);
-    if (count > n) {
-        // Grow to max(2n, count+n).
-        uint32_t newCap = n * 2 > count + n ? n * 2 : count + n;
-        if (n == 0)
-            newCap = count + n;
-        uint32_t* buf = 0;
-        if (newCap != 0)
-            buf = (uint32_t*)operator_new(newCap * 4);
-        uint32_t* p = (uint32_t*)memcpy(buf, mpBegin, (uint32_t)((char*)pos - (char*)mpBegin));
-        FUN_00bdc7b0(p, pos, last, 0, 0);       // copy range after the split
-        memcpy((char*)p + (int)((char*)pos - (char*)mpBegin),
-               pos, (uint32_t)((char*)end - (char*)pos));
-        uint32_t* old = mpBegin;
-        if (old != 0 && old[-1] != 0)
-            operator_delete2(old);
-        *this = WordVec();
-        mpBegin = buf;
-        mpCapacity = buf + newCap;
-        return;
-    }
-    uint32_t prefix = (uint32_t)((char*)pos - (char*)mpBegin) / 4;
-    if (count < prefix) {
-        uint32_t* mid = end - count;
-        FUN_00bdaa40(this, mid, end, end, last);
-        mpEnd = (uint32_t*)((char*)mpEnd + count * 4);
-        FUN_00ad8220(first, mid, end);
-        FUN_00c8ee40(pos, last, first);
-        return;
-    }
-    uint32_t* mid = mpBegin + (int)count;
-    FUN_00bdc7b0(this, mid, last, end, pos);
-    mpEnd = (uint32_t*)((char*)mpEnd + (count - prefix) * 4);
-    FUN_00bdaa40(this, first, end, mpEnd, pos);
-    mpEnd = (uint32_t*)((char*)mpEnd + prefix * 4);
-    FUN_00c8eeb0(pos, mid, first + prefix);
-}
-
 // ===========================================================================
 // 0x00bdf170 -- CElement range copy-assign (stride 0x80).  The element type is
 // the 0x80-byte CElement from slice s00bdd380; CopyAssignFrom is a __thiscall
@@ -890,3 +845,81 @@ void LogReporterVec::do_assign(void** first, void** last, false_type)
     FUN_00829110(mid, &last, last, mpEnd, last);
     mpEnd = last;
 }
+
+// ---------------------------------------------------------------------------
+// 0x00bdefa0: the same code as 0x01012030, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00bdefa0 {
+void* __cdecl operator_new(unsigned, const char*, int, int, const char*, int);
+void    __cdecl operator_delete_(void* p);                             // 0x00f47380
+// The vector itself: begin/end/cap at +0/+4/+8.
+struct cInsertVec {
+    void* mpBegin;      // +0x00
+    void* mpEnd;        // +0x04
+    void* mpCap;        // +0x08
+
+    void Insert(void* pos, void* first, void* last, int allocator);   // 0x00bdefa0
+};
+extern "C" const char g_13ebb38[];   // 0x013ebb38 the allocator.h file-name string retail passes to operator new
+struct CIRef { void* mp; };
+struct CIVec { CIRef* mpBegin; CIRef* mpEnd; CIRef* mpCapacity; };
+struct CIIt { CIRef* mpCurrent; CIIt() : mpCurrent(0) {} };
+struct CINotTrivial {};
+CIIt  CIUninitCopyImpl(const CIRef* first, const CIRef* last, CIRef* dest, CINotTrivial);  // 0x00bdc7b0
+CIRef* CIMoveBackward(CIRef* first, CIRef* last, CIRef* dest);                             // 0x00c8eeb0
+CIRef* CICopy(CIRef* first, CIRef* last, CIRef* dest);                                     // 0x00c8ee40
+static __forceinline CIRef* CIUninitCopy(CIRef* first, CIRef* last, CIRef* dest)
+{
+    CINotTrivial tag;
+    const CIIt i(CIUninitCopyImpl(first, last, dest, tag));
+    return i.mpCurrent;
+}
+static __forceinline CIRef* CIMovePtr(CIRef* first, CIRef* last, CIRef* dest)
+{
+    return (CIRef*)memcpy(dest, first, (uint32_t)((char*)last - (char*)first)) + (last - first);
+}
+template <class V, class T>
+static __forceinline void CIDoInsertFromIterator(V* self, T* position, T* first, T* last)
+{
+    if (first != last) {
+        const unsigned n = (unsigned)(last - first);
+        if (n <= (unsigned)(self->mpCapacity - self->mpEnd)) {
+            const unsigned nExtra = (unsigned)(self->mpEnd - position);
+            T* const pEnd = self->mpEnd;
+            if (n < nExtra) {
+                CIUninitCopy(pEnd - n, pEnd, pEnd);
+                self->mpEnd += n;
+                CIMoveBackward(position, pEnd - n, pEnd);
+                CICopy(first, last, position);
+            } else {
+                T* const iTemp = first + nExtra;
+                CIUninitCopy(iTemp, last, pEnd);
+                self->mpEnd += n - nExtra;
+                CIUninitCopy(position, pEnd, self->mpEnd);
+                self->mpEnd += nExtra;
+                CIMoveBackward(first, iTemp, position + nExtra);
+            }
+        } else {
+            const unsigned nPrevSize = (unsigned)(self->mpEnd - self->mpBegin);
+            const unsigned nGrowSize = nPrevSize > 0 ? nPrevSize * 2 : 1;
+            const unsigned nNewSize = nGrowSize > nPrevSize + n ? nGrowSize : nPrevSize + n;
+            T* const pNewData = nNewSize ? (T*)operator_new(nNewSize * sizeof(T), "Simulator", 0, 0, g_13ebb38, 0xd1) : 0;
+            T* pNewEnd = CIMovePtr(self->mpBegin, position, pNewData);
+            pNewEnd = CIUninitCopy(first, last, pNewEnd);
+            pNewEnd = CIMovePtr(position, self->mpEnd, pNewEnd);
+            if (self->mpBegin && *(int*)((char*)self->mpBegin - 4) != 0)
+                operator_delete_(self->mpBegin);
+            self->mpBegin = pNewData;
+            self->mpEnd = pNewEnd;
+            self->mpCapacity = pNewData + nNewSize;
+        }
+    }
+}
+
+// @ 0x00bdefa0
+void cInsertVec::Insert(void* pos, void* first, void* last, int unused)
+{
+    (void)unused;
+    CIDoInsertFromIterator((CIVec*)this, (CIRef*)pos, (CIRef*)first, (CIRef*)last);
+}
+}  // namespace port_00bdefa0
