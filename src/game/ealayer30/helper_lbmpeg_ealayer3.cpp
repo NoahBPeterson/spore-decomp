@@ -811,45 +811,68 @@ void HELPER_CEALayer3::Huffman_UnpackTableSet(int ch, unsigned gr, void* out)
 
 // @ 0x0115a5b0
 namespace rw { namespace audio { namespace core {
+struct ScaleFactors_0115a5b0             // 0x7c bytes, one per channel
+{
+    uint16_t mLong[23];                  // +0x00
+    uint16_t mShort[3][13];              // +0x2e, by window and band
+};
 void HELPER_CEALayer3_s0115_a5b0::UnpackTableSet(int channel, int granule)
 {
-    GranuleInfo* g = &mGranuleInfo[channel][granule];
-    uint16_t* sfb = mBandOffset[channel];
-    uint8_t local[0x38];
+    GranuleInfo* const g = &mGranuleInfo[channel][granule];
+    ScaleFactors_0115a5b0* const sf = (ScaleFactors_0115a5b0*)mBandOffset[channel];
+    uint8_t factors[0x38];
+    Huffman_UnpackTableSet(channel, granule, factors);
 
-    Huffman_UnpackTableSet(channel, granule, local);
-    if (g->windowSwitchingFlag && g->blockType == 2) {
-        if (g->mixedBlockFlag) {
-            for (int i = 0; i < 8; i++)
-                sfb[i] = local[i];
-            const uint8_t* p = local + 8;
-            for (int i = 0; i < 9; i++) {
-                sfb[0x1a + i] = p[0];
-                sfb[0x27 + i] = p[1];
-                sfb[0x34 + i] = p[2];
-                p += 3;
-            }
-            sfb[0x23] = 0;
-            sfb[0x30] = 0;
-            sfb[0x3d] = 0;
-            return;
+    if (g->windowSwitchingFlag != 0 && g->blockType == 2) {
+        if (g->mixedBlockFlag != 0) {
+            // 8 long-window factors, then the short-window factors of bands 3..11
+            sf->mLong[0] = factors[0];
+            sf->mLong[1] = factors[1];
+            sf->mLong[2] = factors[2];
+            sf->mLong[3] = factors[3];
+            sf->mLong[4] = factors[4];
+            sf->mLong[5] = factors[5];
+            sf->mLong[6] = factors[6];
+            sf->mLong[7] = factors[7];
+            int k = 8;
+            int band = 3;
+            do {
+                sf->mShort[0][band] = factors[k];
+                sf->mShort[1][band] = factors[k + 1];
+                sf->mShort[2][band] = factors[k + 2];
+                k += 3;
+                band++;
+            } while (band < 12);
+            int window = 0;
+            do {
+                sf->mShort[window][12] = 0;
+                window++;
+            } while (window < 3);
+        } else {
+            // 12 bands of three short-window factors
+            int k = 0;
+            int band = 0;
+            do {
+                sf->mShort[0][band] = factors[k];
+                sf->mShort[1][band] = factors[k + 1];
+                sf->mShort[2][band] = factors[k + 2];
+                k += 3;
+                band++;
+            } while (band < 12);
+            sf->mShort[0][12] = 0;
+            sf->mShort[1][12] = 0;
+            sf->mShort[2][12] = 0;
         }
-        const uint8_t* p = local;
-        for (int i = 0; i < 12; i++) {
-            sfb[0x17 + i] = p[0];
-            sfb[0x24 + i] = p[1];
-            sfb[0x31 + i] = p[2];
-            p += 3;
-        }
-        sfb[0x23] = 0;
-        sfb[0x30] = 0;
-        sfb[0x3d] = 0;
-        return;
+    } else {
+        // 21 long-window factors, then two zeros
+        unsigned int k = 0;
+        do {
+            sf->mLong[k] = factors[k];
+            k++;
+        } while (k < 0x15);
+        sf->mLong[0x15] = 0;
+        sf->mLong[0x16] = 0;
     }
-    for (int i = 0; i < 0x15; i++)
-        sfb[i] = local[i];
-    sfb[0x15] = 0;
-    sfb[0x16] = 0;
 }
 }}}  // namespace rw::audio::core
 
