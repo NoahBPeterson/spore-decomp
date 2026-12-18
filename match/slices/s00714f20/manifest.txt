@@ -3,3 +3,4 @@ slices/s00714f20/s00714f20.cpp  ?f714f20@@YGXPAUElem40@@0@Z     00714f20  /O2 /M
 slices/s00714f20/s00714f20.cpp  ?f714fa0@@YAPAHPAH0HUCmp4@@@Z   00714fa0  /O2 /MD /Gy /EHsc /TP
 slices/s00714f20/s00714f20.cpp  ?f715010@@YAPAHPAH0000PAPAH@Z   00715010  /O2 /MD /Gy /EHsc /TP
 slices/s00714f20/s00714f20.cpp  ?Assign@IntVector@port_00715250@@QAEAAU12@ABU12@@Z  00715250  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast
+slices/s00714f20/s00714f20.cpp  ?InsertRange@ElementVector@port_00715630@@QAEXPAUElement@2@PBU32@1UFalseType@2@@Z  00715630  /O2 /MD /Gy /TP /arch:SSE

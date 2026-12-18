@@ -366,52 +366,6 @@ struct Vec8 {
     void insert_range(char* position, char* first, char* last, int unused);
 };
 
-// @ 0x00715630  insert range [first,last)
-void Vec8::insert_range(char* position, char* first, char* last, int)
-{
-    if (first == last)
-        return;
-
-    unsigned count = (unsigned)(last - first) / 8;
-    unsigned spare = (unsigned)(mpCapacity - mpEnd) / 8;
-    if (count <= spare) {
-        unsigned tail = (unsigned)(mpEnd - position) / 8;
-        if (count < tail) {
-            // Room in the tail: relocate the last `count` elements to the very
-            // end, slide the remaining tail right, then drop the range in.
-            char* moved = mpEnd - count * 8;
-            helper73fe50(mpEnd, moved, (void*)(count * 8));
-            mpEnd += count * 8;
-            helper73fe50(moved, position, (void*)(moved - position));
-            helperac4440(first, last, position);
-            return;
-        }
-        // Tail shorter than the range: copy the tail beyond mpEnd, copy the new
-        // elements in, then shift the original tail into place.
-        char* dst = position + count * 8;
-        helper73fe50(mpEnd, position, (void*)(mpEnd - position));
-        mpEnd += count * 8;
-        helper73fe50(dst, first, (void*)(tail * 8));
-        helperac4440(first, last, dst);
-        return;
-    }
-
-    // Grow: allocate a new buffer and copy the three segments across.
-    int old = (int)(mpEnd - mpBegin) / 8;
-    unsigned cap = old ? (unsigned)old * 2 : 1;
-    unsigned need = (unsigned)old + count;
-    if (need < cap)
-        need = cap;
-    char* buf = need ? (char*)ea_new(need * 8) : 0;
-    char* mid = (char*)helper4763a0(buf, mpBegin, position);
-    helper714bc0(mid, first, last, mid, first);
-    char* tailEnd = (char*)helper4763a0(mid + count * 8, position, mpEnd);
-    ea_del(mpBegin);
-    mpBegin = buf;
-    mpEnd = tailEnd;
-    mpCapacity = buf + need * 8;
-}
-
 // ===========================================================================
 // SP::cMeshBuilder ctor/dtor (large EH functions)
 // ===========================================================================
@@ -640,3 +594,73 @@ IntVector& IntVector::Assign(const IntVector& x)
     return *this;
 }
 }  // namespace port_00715250
+
+// ---------------------------------------------------------------------------
+// 0x00715630: the same code as 0x0089a1b0, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00715630 {
+void* __cdecl Allocate(unsigned size, const char* name, int flags, unsigned debugFlags, const char* file, int line);  // 0x00f473a0
+void __cdecl Deallocate(void* p);                        // 0x00f47380
+extern const char kAllocatorName[];
+extern const char kAllocatorFile[];
+struct Element { int mFirst, mSecond; };
+// eastl::uninitialized_copy returns its generic_iterator (a class with a constructor) through a hidden pointer and
+// takes the "is not trivial" tag by value.
+struct ElementIterator { Element* mIterator; ElementIterator() : mIterator(0) {} };
+struct FalseType {};
+ElementIterator UninitializedCopyImpl(const Element* first, const Element* last, Element* dest, FalseType);
+Element* UninitializedCopyPtr(Element* first, Element* last, Element* dest);
+Element* CopyBackward(const Element* first, const Element* last, Element* resultEnd);
+Element* Copy(const Element* first, const Element* last, Element* dest);
+static __forceinline Element* UninitializedCopy(const Element* first, const Element* last, Element* dest)
+{
+    FalseType tag;
+    const ElementIterator i(UninitializedCopyImpl(first, last, dest, tag));
+    return i.mIterator;
+}
+// eastl::vector<Element>
+struct ElementVector {
+    Element* mpBegin;       // +0x00
+    Element* mpEnd;         // +0x04
+    Element* mpCapacity;    // +0x08
+    void InsertRange(Element* position, const Element* first, const Element* last, FalseType);
+};
+
+// @ 0x00715630
+void ElementVector::InsertRange(Element* position, const Element* first, const Element* last, FalseType)
+{
+    if (first != last) {
+        const unsigned n = (unsigned)(last - first);
+        if (n <= (unsigned)(mpCapacity - mpEnd)) {
+            const unsigned nExtra = (unsigned)(mpEnd - position);
+            Element* const pEnd = mpEnd;
+            if (n < nExtra) {
+                UninitializedCopy(pEnd - n, pEnd, pEnd);
+                mpEnd += n;
+                CopyBackward(position, pEnd - n, pEnd);
+                Copy(first, last, position);
+            } else {
+                const Element* const iTemp = first + nExtra;
+                UninitializedCopy(iTemp, last, pEnd);
+                mpEnd += n - nExtra;
+                UninitializedCopy(position, pEnd, mpEnd);
+                mpEnd += nExtra;
+                CopyBackward(first, iTemp, position + nExtra);
+            }
+        } else {
+            const unsigned nPreviousSize = (unsigned)(mpEnd - mpBegin);
+            const unsigned nGrowSize = nPreviousSize > 0 ? 2 * nPreviousSize : 1;
+            const unsigned nNewSize = nGrowSize > nPreviousSize + n ? nGrowSize : nPreviousSize + n;
+            Element* const pNewData = nNewSize ? (Element*)Allocate(nNewSize * sizeof(Element), kAllocatorName, 0, 0, kAllocatorFile, 0xd1) : 0;
+            Element* pNewEnd = UninitializedCopyPtr(mpBegin, position, pNewData);
+            pNewEnd = UninitializedCopy(first, last, pNewEnd);
+            pNewEnd = UninitializedCopyPtr(position, mpEnd, pNewEnd);
+            if (mpBegin && ((int*)mpBegin)[-1])
+                Deallocate(mpBegin);
+            mpBegin = pNewData;
+            mpEnd = pNewEnd;
+            mpCapacity = pNewData + nNewSize;
+        }
+    }
+}
+}  // namespace port_00715630

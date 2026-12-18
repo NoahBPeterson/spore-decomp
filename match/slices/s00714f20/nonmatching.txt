@@ -2,7 +2,6 @@
 00715900  90  eastl partial_sort; heap-helper codegen differences propagate
 00716080  86  quick_sort_impl; loop bound compares an aligned byte diff (and ~3) not element count
 00715470  456  vector<Matrix34>::insert(pos,n,value); Matrix34 copy/fill/move helper roles inferred; equiv UNSUPPORTED (9 unresolved masked callees)
-00715630  352  vector<8-byte>::insert_range(pos,first,last,?); 4th stack arg unused in original, helper roles inferred; equiv UNSUPPORTED (1 unresolved masked callee)
 00715ec0  362  vector<4-byte>::insert_range(pos,first,last); DoInsertValue/memmove split approximated; equiv UNSUPPORTED (unresolved masked callees)
 00715980  330  SP::cMeshBuilder::cMeshBuilder; EH vector-constructor-iterator body reconstructed with named fields; equiv UNSUPPORTED (unresolved masked callees)
 00715bb0  424  SP::cMeshBuilder::~cMeshBuilder; EH destructor-iterator body reconstructed with named fields; equiv UNSUPPORTED (unresolved masked callees)
