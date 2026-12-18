@@ -274,13 +274,9 @@ void Reader_Init_116b6c0(Reader* r, Patch* p)
     r->f20      = p->f0c;
     r->pfnClose = &Reader_Close_116b6a0;
     void* d = FUN_011402c0(0xd68);
-    if (d != 0) {
-        r->f28 = 0;
-        r->f34 = (int)((Obj1175ca0*)d)->Init();
-    } else {
-        r->f28 = 0;
-        r->f34 = 0;
-    }
+    const int state = d ? (int)((Obj1175ca0*)d)->Init() : 0;
+    r->f28 = 0;
+    r->f34 = state;
 }
 
 // ===========================================================================
