@@ -81,6 +81,11 @@ void FormatDate(char* out, DateTime* t)
 }
 
 // =====================================================================
+struct Vec3Elem {
+    float v[3];
+    inline const float& operator[](int i) const { return v[i]; }
+};
+
 // @ 0x45ce80  write a Vector3 float array source block
 // =====================================================================
 void WriteVec3Array(int out, const char* name, const float* data, unsigned int count)
@@ -88,7 +93,7 @@ void WriteVec3Array(int out, const char* name, const float* data, unsigned int c
     WriterFmt(out, "      <source id=\"%s\">\n        <float_array id=\"%s-array\" count=\"%d\">\n          ",
               name, name, count * 3);
     for (unsigned int i = 0; i < count; i = i + 1) {
-        WriterFmt(out, "%f %f %f ", data[i * 3], data[i * 3 + 1], data[i * 3 + 2]);
+        WriterFmt(out, "%f %f %f ", ((const Vec3Elem*)data)[i][0], ((const Vec3Elem*)data)[i][1], ((const Vec3Elem*)data)[i][2]);
     }
     WriterFmt(out,
         "\n        </float_array>\n        <technique_common>\n          <accessor source=\"#%s-array\" count=\"%d\" stride=\"3\">\n            <param name=\"X\" type=\"float\"/>\n            <param name=\"Y\" type=\"float\"/>\n            <param name=\"Z\" type=\"float\"/>\n          </accessor>\n        </technique_common>\n      </source>\n",
