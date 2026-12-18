@@ -89,27 +89,6 @@ S24a* FUN_00b7f710(const S24a* first, const S24a* last, S24a* dst)
 }
 
 // =======================================================================================
-// 00b7f780 -- uninitialized_copy of 0x24-byte elements (layout B) through an output iterator
-// =======================================================================================
-// @ 0x00b7f780
-void FUN_00b7f780(S24b** out, const S24b* first, const S24b* last, S24b* dst)
-{
-    *out = dst;
-    if (first != last) {
-        do {
-            if (dst) {
-                dst->a = first->a; dst->b = first->b; dst->c = first->c; dst->d = first->d;
-                dst->e = first->e; dst->f = first->f; dst->g = first->g; dst->h = first->h;
-                dst->i = first->i;
-            }
-            first++;
-            dst++;
-        } while (first != last);
-        *out = dst;
-    }
-}
-
-// =======================================================================================
 // 00b7f800 -- fill_n of 0x24-byte elements (layout B)
 // =======================================================================================
 // @ 0x00b7f800
@@ -534,3 +513,42 @@ void cPlanetModel::FUN_f510(unsigned n)
     *(int*)((char*)this + 4) = table;
     *(unsigned*)((char*)this + 8) = n;
 }
+
+// ---------------------------------------------------------------------------
+// 0x00b7f780: the same code as 0x00720c90, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00b7f780 { struct Face28V; }
+inline void* operator new(unsigned int, port_00b7f780::Face28V* p) { return p; }
+namespace port_00b7f780 {
+// cFaceCluster as the copy loop sees it: two float triples with user copy ctors, the area, three dwords.
+struct V3 {
+    float x, y, z;
+    V3(const V3& o) : x(o.x), y(o.y), z(o.z) {}
+};
+struct Face28V {
+    V3 mSumAreaPoint;
+    V3 mSumAreaNormal;
+    int mIndex;
+    float mArea;
+    float mWeight;
+};
+// eastl::generic_iterator<cFaceCluster*> (by value; returned through a hidden pointer)
+struct Face28Iter {
+    Face28V* mIterator;
+    explicit Face28Iter(Face28V* p) : mIterator(p) {}
+    Face28Iter(const Face28Iter& x) : mIterator(x.mIterator) {}
+    Face28V& operator*() const { return *mIterator; }
+    Face28Iter& operator++() { ++mIterator; return *this; }
+};
+inline bool operator!=(const Face28Iter& a, const Face28Iter& b) { return a.mIterator != b.mIterator; }
+struct Face28NotTrivialTag {};
+
+// @ 0x00b7f780
+Face28Iter __cdecl UninitCopyFace28(Face28Iter first, Face28Iter last, Face28Iter dest, Face28NotTrivialTag)
+{
+    Face28Iter currentDest(dest);
+    for (; first != last; ++first, ++currentDest)
+        ::new (&*currentDest) Face28V(*first);
+    return currentDest;
+}
+}  // namespace port_00b7f780
