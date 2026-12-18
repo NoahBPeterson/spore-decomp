@@ -973,7 +973,7 @@ def analyse_tree(tools, files, sizes, jobs, log, covered_at_head=None, obj_dir=N
     inc_cache, note_cache = {}, {}
     for f in files:
         p = os.path.join(root, f)
-        if not os.path.exists(p):
+        if not os.path.isfile(p):       # absent, or a directory at this revision (Foo.cpp/ became Foo.cpp)
             continue
         texts = {}
         for n in ROW_FILES:
