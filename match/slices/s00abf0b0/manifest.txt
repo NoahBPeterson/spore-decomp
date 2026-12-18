@@ -13,3 +13,4 @@ slices/s00abf0b0/s00abf0b0.cpp  ?pop_back@tBlockVector4@@QAEXXZ  00abf980  /O2 /
 slices/s00abf0b0/s00abf0b0.cpp  ??1cInteractionStack@@UAE@XZ  00abfec0  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s00abf0b0/s00abf0b0.cpp  ?SetFlag@cInteractionStack@@QAEX_N@Z  00abfee0  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s00abf0b0/s00abf0b0.cpp  ??_GcInteractionStack@@UAEPAXI@Z  00abffe0  /O2 /MD /Gy /TP /arch:SSE /fp:fast
+slices/s00abf0b0/s00abf0b0.cpp  ?DoInit@DequeBaseB4@port_00abf9e0@@QAEXI@Z  00abf9e0  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast

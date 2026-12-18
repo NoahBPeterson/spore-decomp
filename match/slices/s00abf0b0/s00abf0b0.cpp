@@ -770,29 +770,6 @@ void tBlockVector4::pop_back()
         (*ppSlot)->v04();
 }
 
-// @ 0x00abf9e0
-void tBlockVector16::init(uint32_t nCount)
-{
-    uint32_t nBlocks = (nCount >> 4) + 1;
-    uint32_t nBlockCount = nBlocks + 2;
-    if (nBlockCount <= 8)
-        nBlockCount = 8;
-    mnBlockCount = nBlockCount;
-    mpDir = (tWideStringSlot**)operator_new(nBlockCount * 4, g_szSimulator, 0, 0, g_szEastlFile, 0xd1);
-    tWideStringSlot** ppFirst = mpDir + ((mnBlockCount - nBlocks) >> 1);
-    tWideStringSlot** ppLast = ppFirst + nBlocks;
-    for (tWideStringSlot** ppSlot = ppFirst; ppSlot < ppLast; ++ppSlot)
-        *ppSlot = (tWideStringSlot*)operator_new(0x100, g_szSimulator, 0, 0, g_szEastlFile, 0xd1);
-    mpFirstBlockSlot = ppFirst;
-    mpFirstBlock = *ppFirst;
-    mpFirstBlockEnd = mpFirstBlock + 16;
-    mpBegin = mpFirstBlock;
-    mpLastBlockSlot = ppLast - 1;
-    mpLastBlock = *mpLastBlockSlot;
-    mpLastBlockEnd = mpLastBlock + 16;
-    mpEnd = mpLastBlock + (nCount & 0xf);
-}
-
 // @ 0x00abfac0
 void cInteractionStack::NotifyAll()
 {
@@ -1003,3 +980,54 @@ void cInteractionStack::Remove(cInteraction* pInteraction)
     if (pTop != 0)
         pTop->v04();
 }
+
+// ---------------------------------------------------------------------------
+// 0x00abf9e0: the same code as 0x006781d0, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00abf9e0 {
+void* EAAllocate(uint32_t n, const char* name, int a, int b, const char* file, int line);  // 0x00F473A0
+#define ALLOC_FILE "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h"
+inline const unsigned& MaxU(const unsigned& a, const unsigned& b) { return (a < b) ? b : a; }
+// eastl::deque<Block16, alloc, 16> DequeBase
+struct Block16 { char bytes[0x10]; };
+struct DequeIt {
+    Block16*  mpCurrent;
+    Block16*  mpBegin;
+    Block16*  mpEnd;
+    char*      mpCurrentArrayPtr;   // byte-typed pointer into the ptr array
+    void SetSubarray(void** p) {
+        mpCurrentArrayPtr = (char*)p;
+        mpBegin = (Block16*)*(void**)p;
+        mpEnd = mpBegin + 16;
+    }
+};
+struct DequeBaseB4 {
+    void**       mpPtrArray;      // +0x00
+    uint32_t     mnPtrArraySize;  // +0x04
+    DequeIt      mItBegin;        // +0x08
+    DequeIt      mItEnd;          // +0x18
+    char         mAllocator[4];   // +0x28
+
+    void** DoAllocatePtrArray(uint32_t n) { uint32_t bytes = n * 4; return (void**)EAAllocate(bytes, "Editor", 0, 0, ALLOC_FILE, 0xd1); }
+    Block16* DoAllocateSubarray() { return (Block16*)EAAllocate(0x100, "Editor", 0, 0, ALLOC_FILE, 0xd1); }
+
+    void DoInit(uint32_t n);                                                   // 0x006781D0
+};
+
+// @ 0x00abf9e0
+void DequeBaseB4::DoInit(uint32_t n)
+{
+    uint32_t nNewPtrArraySize = (n >> 4) + 1;
+    const uint32_t kMinPtrArraySize_ = 8;
+    mnPtrArraySize = MaxU(kMinPtrArraySize_, nNewPtrArraySize + 2);
+    mpPtrArray = DoAllocatePtrArray(mnPtrArraySize);
+    void** pPtrArrayBegin = mpPtrArray + ((mnPtrArraySize - nNewPtrArraySize) >> 1);
+    void** pPtrArrayEnd = pPtrArrayBegin + nNewPtrArraySize;
+    for (void** p = pPtrArrayBegin; p < pPtrArrayEnd; ++p)
+        *p = DoAllocateSubarray();
+    mItBegin.SetSubarray(pPtrArrayBegin);
+    mItBegin.mpCurrent = mItBegin.mpBegin;
+    mItEnd.SetSubarray(pPtrArrayEnd - 1);
+    mItEnd.mpCurrent = mItEnd.mpBegin + (n & 15);
+}
+}  // namespace port_00abf9e0
