@@ -187,24 +187,4 @@ u32 SegSrc::Build3(u32 a1, u32 a2, SegBlock* out)
     return 1;
 }
 
-// --------------------------------------------------------------------------
-// 0x012030c0 -- |v.x| + |v.y| + |v.z|
-//
-// The original consumes a pointer left in EAX by its caller.  No MSVC x86 calling
-// convention delivers an argument in EAX, so this spelling (an ordinary pointer
-// parameter) is the closest C++ can get; it can never be byte-exact or ABI
-// equivalent.
-// --------------------------------------------------------------------------
-
-// @ 0x012030c0
-float AbsSum(const __m128* vp)
-{
-    __m128 abs = _mm_max_ps(_mm_mul_ps(_mm_set1_ps(-1.0f), *vp), *vp);
-    __m128 a = abs;
-    __m128 b = abs;
-    __m128 c = abs;
-    float z = a.m128_f32[2];
-    float y = b.m128_f32[1];
-    float x = c.m128_f32[0];
-    return z + y + x;
-}
+// 0x012030c0 (the L1 norm helper) is AbsSum3 in s01203110.cpp, next to its caller.

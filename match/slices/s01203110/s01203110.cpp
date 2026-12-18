@@ -133,10 +133,16 @@ static __forceinline float AbsSum3Inline(const __m128& v)
     __m128 a = _mm_max_ps(_mm_mul_ps(Splat(-1.0f), v), v);
     return Get(a, 0) + Get(a, 1) + Get(a, 2);   // cl /fp:fast emits (z + y) + x, as the original
 }
-// 0x012030c0: the same helper out of line (the original inlines it at its first use only)
+static __forceinline float LaneX(__m128 v) { return v.m128_f32[0]; }
+static __forceinline float LaneY(__m128 v) { return v.m128_f32[1]; }
+static __forceinline float LaneZ(__m128 v) { return v.m128_f32[2]; }
+
+// @ 0x012030c0
+// The same helper out of line (the original inlines it at its first use only).
 static __declspec(noinline) float AbsSum3(const __m128& v)
 {
-    return AbsSum3Inline(v);
+    __m128 a = _mm_max_ps(_mm_mul_ps(Splat(-1.0f), v), v);
+    return LaneX(a) + LaneY(a) + LaneZ(a);
 }
 
 // ---------------------------------------------------------------------------------------
