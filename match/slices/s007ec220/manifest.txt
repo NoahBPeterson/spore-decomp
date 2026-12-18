@@ -2,3 +2,4 @@
 slices/s007ec220/s007ec220.cpp  ?CopyVec3Range@@YAPAUVec3@@PAU1@00@Z  007ec550  /O2 /MD /Gy /EHsc /TP /GS-
 slices/s007ec220/s007ec220.cpp  ?Execute@cScreenLengthCommand@@QAEXPAVcArguments@ArgScript@EA@@@Z  007ecbb0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast
 slices/s007ec220/s007ec220.cpp  ?SetupCommands@Font@@QAEXPAXPAD@Z  007eccd0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-
+slices/s007ec220/s007ec220.cpp  ?insert_n@V12@port_007ec7f0@@QAEXPAUV3@2@IABU32@@Z  007ec7f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast

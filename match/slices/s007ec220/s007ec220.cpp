@@ -284,57 +284,6 @@ void Vec3Copy(Vec3* dst, Vec3* src) {
   dst->y = src->y;
   dst->z = src->z;
 }
-// @ 0x007EC7F0
-uint32_t Vec3VecFull::Vec3Insert(Vec3* position, uint32_t n, Vec3* value) {
-  Vec3VecFull* v = this;
-  // The original divides the byte distances as *signed* ptrdiff_t by 12 (0x2aaaaaab magic).
-  uint32_t nCount = (uint32_t)(int32_t)(((intptr_t)v->mpEnd - (intptr_t)v->mpBegin) / 0xc);
-  uint32_t nFree = (uint32_t)(int32_t)(((intptr_t)v->mpCapacity - (intptr_t)v->mpEnd) / 0xc);
-  if (nFree < n) {
-    // eastl reallocation: the new capacity is twice the current *size* (1 when empty),
-    // and the allocation must cover at least size + n elements.
-    uint32_t nNewCap = nCount * 2;
-    if (nCount == 0) nNewCap = 1;
-    uint32_t nNeed = nCount + n;
-    if (nNeed < nNewCap) nNeed = nNewCap;
-    Vec3* data = nNeed ? (Vec3*)operator new[](nNeed * 0xc, "App", 0, 0, "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1) : 0;
-    Vec3* d = data;
-    for (Vec3* p = v->mpBegin; p != position; ++p, ++d) Vec3Copy(d, p);
-    for (uint32_t i = 0; i < n; ++i, ++d) Vec3Copy(d, value);
-    for (Vec3* p = position; p != v->mpEnd; ++p, ++d) Vec3Copy(d, p);
-    if (v->mpBegin && *(uint32_t*)((char*)v->mpBegin - 4)) operator delete(v->mpBegin);
-    v->mpBegin = data;
-    v->mpEnd = d;
-    v->mpCapacity = data + nNeed;
-    return nNeed;
-  }
-  if (n == 0) return nFree;
-  // The in-place paths snapshot the value before touching the array.
-  Vec3 saved = *value;
-  uint32_t nAfter = (uint32_t)(int32_t)(((intptr_t)v->mpEnd - (intptr_t)position) / 0xc);
-  if (n >= nAfter) {
-    Vec3* pOldEnd = v->mpEnd;
-    uint32_t nNew = n - nAfter;
-    for (uint32_t i = 0; i < nNew; ++i) Vec3Copy(pOldEnd + i, &saved);
-    v->mpEnd = pOldEnd + nNew;
-    for (uint32_t i = 0; i < nAfter; ++i) Vec3Copy(v->mpEnd + i, position + i);
-    v->mpEnd = pOldEnd + n;
-    for (uint32_t i = 0; i < nAfter; ++i) Vec3Copy(position + i, &saved);
-    return (uint32_t)(uintptr_t)pOldEnd;
-  } else {
-    Vec3* pOldEnd = v->mpEnd;
-    // (1) move the top n elements into the newly exposed tail
-    for (uint32_t i = 0; i < n; ++i) Vec3Copy(pOldEnd + i, pOldEnd - n + i);
-    v->mpEnd = pOldEnd + n;
-    // (2) shift [position, oldEnd - n) right by n (copy_backward)
-    uint32_t nMove = nAfter - n;
-    for (uint32_t i = nMove; i > 0; --i)
-      Vec3Copy(position + i - 1 + n, position + i - 1);
-    // (3) fill the gap
-    for (uint32_t i = 0; i < n; ++i) Vec3Copy(position + i, &saved);
-    return (uint32_t)(uintptr_t)(position + n);
-  }
-}
 
 // (declaration of the GroupModelCommand command type below)
 struct GroupModelCommand {
@@ -559,3 +508,92 @@ struct EA {
     void MainArguments(void*, int); // 0x00838020
 };
 }
+
+// ---------------------------------------------------------------------------
+// 0x007ec7f0: the same code as 0x00ab9550, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_007ec7f0 {
+extern "C" char g_13ebb38[];
+void* __cdecl ea_allocate(unsigned size, const char* file, int a, int b, int tag, int line);
+void  __cdecl sp_free(void* p);
+struct V3 { float x, y, z; };
+// eastl::vector<Vector3> with an inline buffer; the buffer pointer lives at +0x10 and is compared
+// against mpBegin before every free (that is the `?? 0 && ?? != mInline` test in every helper).
+struct V12
+{
+    V3*   mBegin;                    // +0x00
+    V3*   mEnd;                      // +0x04
+    V3*   mCap;                      // +0x08
+    int   m01C;                      // +0x0c
+    void* mInline;                   // +0x10
+
+    void  insert_n(V3* pos, unsigned n, const V3& v);
+};
+// 0x007ec7f0  vector<Vector3>::insert_n(pos, n, value)
+struct InsertVec3 {
+    float x, y, z;
+    InsertVec3(const InsertVec3& o) : x(o.x), y(o.y), z(o.z) {}
+};
+struct InsertVec3Vector { InsertVec3 *mBegin, *mEnd, *mCap; int m0c; InsertVec3* mInline; };
+// eastl::uninitialized_copy returns its generic_iterator (a class with a constructor) through a hidden pointer, and both
+// helpers take the "is not trivial" tag by value.
+struct InsertIterV3 { InsertVec3* mpCurrent; InsertIterV3() : mpCurrent(0) {} };
+struct InsertTagV3 {};
+InsertIterV3 InsertUninitCopy(const InsertVec3* first, const InsertVec3* last, InsertVec3* dest, InsertTagV3);   // 0x00951740
+void InsertUninitFillN(InsertVec3* dest, unsigned n, const InsertVec3* value);   // 0x006a4100
+void InsertCopyBackward(InsertVec3* first, InsertVec3* last, InsertVec3* destEnd);   // 0x00abced0
+void InsertFill(InsertVec3* first, InsertVec3* last, const InsertVec3* value);   // 0x00a177f0
+InsertVec3* InsertUninitMove(InsertVec3* first, InsertVec3* last, InsertVec3* dest);   // 0x007ec550
+static __forceinline InsertVec3* UninitCopyTail(InsertVec3* first, InsertVec3* last, InsertVec3* dest)
+{
+    InsertTagV3 tag;
+    const InsertIterV3 i(InsertUninitCopy(first, last, dest, tag));
+    return i.mpCurrent;
+}
+static __forceinline void UninitFillTail(InsertVec3* dest, unsigned n, const InsertVec3* value)
+{
+    InsertUninitFillN(dest, n, value);
+}
+static __forceinline InsertVec3* UninitMoveTail(InsertVec3* first, InsertVec3* last, InsertVec3* dest) { return InsertUninitMove(first, last, dest); }
+static __forceinline void InsertVectors(InsertVec3Vector* v, InsertVec3* position, unsigned n, const InsertVec3& value)
+{
+    if (n <= (unsigned)(v->mCap - v->mEnd)) {
+        if (n > 0) {
+            const InsertVec3 temp = value;
+            const unsigned nExtra = (unsigned)(v->mEnd - position);
+            InsertVec3* const pEnd = v->mEnd;
+            if (n < nExtra) {
+                UninitCopyTail(pEnd - n, pEnd, pEnd);
+                v->mEnd += n;
+                InsertCopyBackward(position, pEnd - n, pEnd);
+                InsertFill(position, position + n, &temp);
+            } else {
+                UninitFillTail(pEnd, n - nExtra, &temp);
+                v->mEnd += n - nExtra;
+                UninitCopyTail(position, pEnd, v->mEnd);
+                v->mEnd += nExtra;
+                InsertFill(position, pEnd, &temp);
+            }
+        }
+    } else {
+        const unsigned nPrevSize = (unsigned)(v->mEnd - v->mBegin);
+        const unsigned nGrowSize = nPrevSize > 0 ? nPrevSize * 2 : 1;
+        const unsigned nNewSize = nGrowSize > nPrevSize + n ? nGrowSize : nPrevSize + n;
+        InsertVec3* const pNewData = nNewSize ? (InsertVec3*)ea_allocate(nNewSize * sizeof(InsertVec3), "EASTL", 0, 0, (int)g_13ebb38, 0xd1) : 0;
+        InsertVec3* pNewEnd = UninitMoveTail(v->mBegin, position, pNewData);
+        UninitFillTail(pNewEnd, n, &value);
+        pNewEnd = UninitMoveTail(position, v->mEnd, pNewEnd + n);
+        if (v->mBegin && *(int*)((char*)v->mBegin - 4) != 0)
+            sp_free(v->mBegin);
+        v->mBegin = pNewData;
+        v->mEnd = pNewEnd;
+        v->mCap = pNewData + nNewSize;
+    }
+}
+
+// @ 0x007ec7f0
+void V12::insert_n(V3* position, unsigned n, const V3& value)
+{
+    InsertVectors((InsertVec3Vector*)this, (InsertVec3*)position, n, *(const InsertVec3*)&value);
+}
+}  // namespace port_007ec7f0
