@@ -114,37 +114,54 @@ struct RBTree {
     uint32_t mnSize;         // +0x14
     RBIter*  FUN_00457060(RBIter* out, RBNode* node, const uint32_t* key, bool bLeft);   // 0x00457060 DoInsertValue
     RBResult* FUN_00457310(RBResult* out, const uint32_t* key, bool bForce);            // 0x00457310 DoGetResult
-    RBIter*  hintInsert(RBIter* result, RBIter hint, const uint32_t* key, uint32_t unused);
 };
 
-// @ 0x456490
-// rbtree::insert(hint, key): try to insert next to the hint, else fall back to the plain insert.
-RBIter* RBTree::hintInsert(RBIter* result, RBIter hint, const uint32_t* key, uint32_t unused)
+// The same tree as eastl declares it, for the hinted insert: iterators have out-of-line copy constructors.
+struct HintNodeBase {
+    HintNodeBase* mpNodeRight;
+    HintNodeBase* mpNodeLeft;
+    HintNodeBase* mpNodeParent;
+    char mColor;
+};
+struct HintValue { uint32_t first; };
+struct HintNode : HintNodeBase { HintValue mValue; };
+struct HintIterator {
+    HintNode* mpNode;
+    HintIterator(const HintIterator& x);               // 0x005673e0
+    HintIterator& operator--();                        // 0x00422c50
+};
+struct HintTag {};
+struct HintInsertResult { HintIterator first; bool second; };
+struct HintLess { bool operator()(const uint32_t& a, const uint32_t& b) const { return a < b; } };
+struct HintUseFirst { const uint32_t& operator()(const HintValue& x) const { return x.first; } };
+struct HintTree {
+    HintLess mCompare;
+    HintNodeBase mAnchor;
+    uint32_t mnSize;
+    HintIterator DoInsertValueImpl(HintNodeBase* pNodeParent, const HintValue& value, bool bForceToLeft);   // 0x00457060
+    HintInsertResult DoInsertValue(const HintValue& value, HintTag);                                       // 0x00457310
+    HintIterator DoInsertValue(HintIterator position, const HintValue& value, HintTag);
+    HintInsertResult insert_unique(const HintValue& value) { return DoInsertValue(value, HintTag()); }
+};
+
+// @ 0x456490 ?DoInsertValue@HintTree@@QAE?AUHintIterator@@U2@ABUHintValue@@UHintTag@@@Z
+HintIterator HintTree::DoInsertValue(HintIterator position, const HintValue& value, HintTag)
 {
-    if (hint.mpNode == mpRightmost || hint.mpNode == (RBNode*)&mpRightmost) {
-        if (mnSize != 0 && mpRightmost->mKey < *key) {
-            FUN_00457060(result, mpRightmost, key, false);
-            return result;
+    HintUseFirst extractKey;
+    if ((position.mpNode != mAnchor.mpNodeRight) && (position.mpNode != &mAnchor)) {
+        HintIterator itNext(position);
+        --itNext;
+        if (mCompare(extractKey(position.mpNode->mValue), extractKey(value)) &&
+            mCompare(extractKey(value), extractKey(itNext.mpNode->mValue))) {
+            if (position.mpNode->mpNodeRight)
+                return DoInsertValueImpl(itNext.mpNode, value, true);
+            return DoInsertValueImpl(position.mpNode, value, false);
         }
-        RBResult found;
-        FUN_00457310(&found, key, false);
-        result->FUN_005673e0(&found.it);
-        return result;
+        return insert_unique(value).first;
     }
-    RBIter next;
-    next.FUN_005673e0(&hint);
-    next.Advance();
-    if (hint.mpNode->mKey < *key && *key < next.mpNode->mKey) {
-        if (hint.mpNode->mpNodeRight != 0)
-            FUN_00457060(result, next.mpNode, key, true);
-        else
-            FUN_00457060(result, hint.mpNode, key, false);
-        return result;
-    }
-    RBResult found;
-    FUN_00457310(&found, key, false);
-    result->FUN_005673e0(&found.it);
-    return result;
+    if (mnSize && mCompare(extractKey(((HintNode*)mAnchor.mpNodeRight)->mValue), extractKey(value)))
+        return DoInsertValueImpl(mAnchor.mpNodeRight, value, false);
+    return insert_unique(value).first;
 }
 
 // @ 0x4565f0  (reads param as vec3, returns 1/sqrt(dot))
