@@ -208,9 +208,7 @@ bool __cdecl f00edf370(int p1, int* p2, int p3)
 }
 
 // ============================================================ 0x00edf3c0
-// 0x00edf2c0 reads a third argument in EDI (retail's caller leaves p2 there: `mov edi,[esp+0x10]`
-// and keeps it in a callee-saved register across the call), which no C++ convention reproduces.
-// Load it explicitly around each call and keep EDI saved, as the original does (push edi/pop edi).
+// f00edf2c0 is static, so cl passes its first argument in edi.
 // @ 0x00edf3c0
 void __cdecl f00edf3c0(int p1, int p2, char flag)
 {
