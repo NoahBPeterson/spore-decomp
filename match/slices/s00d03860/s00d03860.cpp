@@ -340,11 +340,61 @@ void __thiscall cRelationshipManager::FUN_00d04080(tRelEntry* pEntry)
     mRelations.InsertRange((const uint32_t*)pEntry->mId, (const uint32_t*)pEntry->mSub.mSecond);
 }
 
-// @ 0xd040a0 FUN_00d040a0
-void __fastcall FUN_00d040a0(cRelationshipManager* this_, int unused, uint32_t a1)
+// eastl::rbtree keyed by a pair of words: insert of a unique key.
+struct RelationKey { uint32_t first, second; };
+static __forceinline bool KeyLess(const RelationKey& a, const RelationKey& b)
 {
-    (void)this_;
-    (void)a1;
+    return a.first < b.first || (!(b.first < a.first) && a.second < b.second);
+}
+struct RelationNodeBase { RelationNodeBase *mpNodeRight, *mpNodeLeft, *mpNodeParent; int mColor; };
+struct RelationNode : RelationNodeBase { RelationKey mKey; };
+struct RelationUnique {};
+RelationNodeBase* __cdecl RelationDecrement(const RelationNodeBase* pNode);   // 0x009215c0
+void __cdecl RelationRebalance(RelationNodeBase* pNode, RelationNodeBase* pParent, RelationNodeBase* pAnchor, int side);   // 0x009216a0
+struct RelationTree {
+    struct InsertResult {
+        RelationNode* mpNode;
+        bool mbInserted;
+        InsertResult(RelationNode* pNode, bool bInserted) : mpNode(pNode), mbInserted(bInserted) {}
+    };
+    int mCompare;
+    RelationNodeBase mAnchor;            // +0x04
+    unsigned mnSize;                  // +0x14
+    RelationNode* DoCreateNode(const RelationKey& value);   // 0x00d03e90
+    __forceinline RelationNode* DoInsertValueImpl(RelationNode* pParent, const RelationKey& value)
+    {
+        const int side = (pParent == &mAnchor || KeyLess(value, pParent->mKey)) ? 0 : 1;
+        RelationNode* const pNodeNew = DoCreateNode(value);
+        RelationRebalance(pNodeNew, pParent, &mAnchor, side);
+        ++mnSize;
+        return pNodeNew;
+    }
+    InsertResult DoInsertValue(const RelationKey& value, RelationUnique);
+};
+
+// @ 0xd040a0
+RelationTree::InsertResult RelationTree::DoInsertValue(const RelationKey& value, RelationUnique)
+{
+    RelationNode* pCurrent = (RelationNode*)mAnchor.mpNodeParent;
+    RelationNode* pLowerBound = (RelationNode*)&mAnchor;
+    bool bValueLessThanNode = true;
+
+    while (pCurrent) {
+        bValueLessThanNode = KeyLess(value, pCurrent->mKey);
+        pLowerBound = pCurrent;
+        pCurrent = (RelationNode*)(bValueLessThanNode ? pCurrent->mpNodeLeft : pCurrent->mpNodeRight);
+    }
+
+    RelationNode* const pParent = pLowerBound;
+    if (bValueLessThanNode) {
+        if (pLowerBound != mAnchor.mpNodeLeft)
+            pLowerBound = (RelationNode*)RelationDecrement(pLowerBound);
+        else
+            return InsertResult(DoInsertValueImpl(pLowerBound, value), true);
+    }
+    if (KeyLess(pLowerBound->mKey, value))
+        return InsertResult(DoInsertValueImpl(pParent, value), true);
+    return InsertResult(pLowerBound, false);
 }
 
 // @ 0xd041d0 FUN_00d041d0
