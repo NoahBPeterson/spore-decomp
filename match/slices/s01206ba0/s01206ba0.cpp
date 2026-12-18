@@ -43,6 +43,10 @@ struct AABB {                   // two 4-wide vectors
 // ---------------------------------------------------------------------------------------
 // hkVector4-style SSE helpers (same spellings the sibling volume slices converged on)
 static __forceinline __m128 Splat(float f) { return _mm_set_ps1(f); }
+// The same splats on a vector in memory: retail reloads it for each one.
+static __forceinline __m128 RowX(const __m128& v) { return _mm_shuffle_ps(v, v, 0x00); }
+static __forceinline __m128 RowY(const __m128& v) { return _mm_shuffle_ps(v, v, 0x55); }
+static __forceinline __m128 RowZ(const __m128& v) { return _mm_shuffle_ps(v, v, 0xaa); }
 static __forceinline __m128 SplatX(__m128 v) { return _mm_shuffle_ps(v, v, 0x00); }
 static __forceinline __m128 SplatY(__m128 v) { return _mm_shuffle_ps(v, v, 0x55); }
 static __forceinline __m128 SplatZ(__m128 v) { return _mm_shuffle_ps(v, v, 0xaa); }
@@ -178,24 +182,20 @@ int SphereVolume::GetBBox(const Matrix44Affine* xf, const void* unused, AABB* ou
     (void)unused;
     __m128 center;
     if (xf) {
-        center = _mm_add_ps(_mm_mul_ps(xf->r3, Splat(1.0f)),
-                            _mm_add_ps(
-                                _mm_add_ps(_mm_mul_ps(xf->r1, SplatY(mTransform.r3)),
-                                           _mm_mul_ps(xf->r0, SplatX(mTransform.r3))),
-                                _mm_mul_ps(xf->r2, SplatZ(mTransform.r3))));
+        __m128 c = _mm_mul_ps(xf->r0, RowX(mTransform.r3));
+        c = _mm_add_ps(_mm_mul_ps(xf->r1, RowY(mTransform.r3)), c);
+        c = _mm_add_ps(_mm_mul_ps(xf->r2, RowZ(mTransform.r3)), c);
+        center = _mm_add_ps(_mm_mul_ps(xf->r3, Splat(1.0f)), c);
     } else {
         center = mTransform.r3;
     }
-    const float one_f[4] = { 1.0f, 1.0f, 1.0f, 1.0f };
-    const __m128 one = _mm_load_ps(one_f);
+    const __m128 one = _mm_set_ps(1.0f, 1.0f, 1.0f, 1.0f);
     out->mn = _mm_sub_ps(center, _mm_mul_ps(one, Splat(mRadius)));
     out->mx = _mm_add_ps(center, _mm_mul_ps(one, Splat(mRadius)));
     return 1;
 }
 
-static __forceinline __m128 RowX(const __m128& v) { return _mm_shuffle_ps(v, v, 0x00); }
-static __forceinline __m128 RowY(const __m128& v) { return _mm_shuffle_ps(v, v, 0x55); }
-static __forceinline __m128 RowZ(const __m128& v) { return _mm_shuffle_ps(v, v, 0xaa); }
+
 // @ 0x01206c10
 int SphereVolume::CreateGPInstance(void* out, const Matrix44Affine* xf)
 {
