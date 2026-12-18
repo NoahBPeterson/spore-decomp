@@ -383,25 +383,6 @@ void cSPUIAssetViewS::SelectUpdate() {
     return ((IAssetViewWin*)this)->Show();
 }
 
-// @ 0x00659270  SP::cSPUIAssetView resource refresh
-bool cSPUIAssetViewS::RefreshResources() {
-    char* s = (char*)this;
-    void* p = *(void**)(s + 0x90);
-    if (p != 0) {
-        Vec3i tmp;
-        void* mgr = FUN_0067dd60();
-        Vec3i* q = (Vec3i*)vcp1(p, 0x18, &tmp);
-        int handle = vcvec3(mgr, 0x1c, *q, 0);
-        ((IImageSlot*)(s + 0x98))->Set((void*)handle);
-        p = *(void**)(s + 0x90);
-        mgr = FUN_0067dd60();
-        q = (Vec3i*)vcp1(p, 0x1c, &tmp);
-        handle = vcvec3(mgr, 0x1c, *q, 0);
-        ((IImageSlot*)(s + 0x9c))->Set((void*)handle);
-    }
-    return *(void**)(s + 0x98) != 0 && *(void**)(s + 0x9c) != 0;
-}
-
 // @ 0x00659340  SP::cSPUIAssetView release resource references
 void cSPUIAssetViewS::ReleaseResources() {
     char* s = (char*)this;
@@ -496,3 +477,61 @@ void cSPUIAssetViewS::Cleanup() {
         }
     }
 }
+
+// ---------------------------------------------------------------------------
+// 0x00659270: the same code as 0x00659270, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00659270 {
+struct Transform { float x, y, z; };
+struct Position {
+    int x, y, z;
+};
+struct Effect;
+struct EffectPtr {
+    Effect* mpObject;
+    EffectPtr& operator=(Effect* p);                                // 0x00576650
+    operator Effect*() const { return mpObject; }
+};
+struct Model {
+    virtual void v00();
+    virtual void v04();
+    virtual void v08();
+    virtual void v0c();
+    virtual void v10();
+    virtual void v14();
+    virtual Position GetFirst();     // +0x18
+    virtual Position GetSecond();     // +0x1c
+};
+struct EffectsManager {
+    virtual void v00();
+    virtual void v04();
+    virtual void v08();
+    virtual void v0c();
+    virtual void v10();
+    virtual void v14();
+    virtual void v18();
+    virtual Effect* CreateEffect(Position position, int nFlags);    // +0x1c
+};
+EffectsManager* __cdecl GetEffectsManager();                        // 0x0067dd60
+struct AssetView {
+    char      mData0[0x90];
+    Model*    mpModel;              // +0x90
+    int       mnData94;
+    EffectPtr mpFirst;              // +0x98
+    EffectPtr mpSecond;             // +0x9c
+    bool CreateEffects();
+};
+
+// @ 0x00659270
+bool AssetView::CreateEffects()
+{
+    if (Model* const pModel = mpModel) {
+        mpFirst = GetEffectsManager()->CreateEffect(pModel->GetFirst(), 0);
+        Model* const pModel2 = mpModel;
+        mpSecond = GetEffectsManager()->CreateEffect(pModel2->GetSecond(), 0);
+    }
+    if (mpFirst && mpSecond)
+        return true;
+    return false;
+}
+}  // namespace port_00659270
