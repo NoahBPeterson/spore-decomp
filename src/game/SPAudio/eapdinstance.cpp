@@ -819,11 +819,9 @@ PgSymbol* GetGroupSymbol(PgSymbol* out)
     void* canvas = EA::Audio::Eapd::canvas_getcurrent();
     if (canvas != 0) {
         PgSymbol tmp;
-        PgSymbol* r = canvas_findtext(&tmp, canvas);
-        PgSymbol v;
-        v.mHash = r->mHash;
-        v.mpName = r->mpName;
-        *out = v;
+        const PgSymbol& r = *canvas_findtext(&tmp, canvas);
+        PgSymbol* __restrict o = out;
+        *o = r;
     }
     return out;
 }

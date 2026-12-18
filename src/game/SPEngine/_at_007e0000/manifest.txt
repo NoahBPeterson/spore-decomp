@@ -12,3 +12,4 @@
 ../src/game/SPEngine/_at_007e0000.cpp  ??1SplitControllerDtorView@@QAE@XZ  007e0f70  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/_at_007e0000.cpp  ??1VolState@@UAE@XZ  007ef560  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/_at_007e0000.cpp  ?Push@PQ@@QAEXABUHeapNode@@@Z  007efc90  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/_at_007e0000.cpp  ??0VolState@@QAE@H@Z  007ef630  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include

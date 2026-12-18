@@ -550,6 +550,7 @@ Win32Clipboard_s0092_abb0::Win32Clipboard_s0092_abb0(Clipboard_s0092_abb0* owner
             const char* lpszMenuName;
             const char* lpszClassName;
         } wc;
+        memset(&wc, 0, sizeof(wc));
         wc.style = 0;
         wc.lpfnWndProc = (void*)FUN_0092ae80;
         wc.cbClsExtra = 0;

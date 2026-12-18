@@ -2879,7 +2879,8 @@ UShortVecDst* UShortVecDst::Assign(const UShortVecSrc& x)
     uint16_t* result = mpBegin;
     const uint16_t* last = x.mpEnd;
     const uint16_t* first = x.mpBegin;
-    mpEnd = (uint16_t*)memcpy(result, first, (size_t)((uintptr_t)last - (uintptr_t)first)) + (last - first);
+    uint16_t* e = (uint16_t*)memcpy(result, first, (size_t)((uintptr_t)last - (uintptr_t)first)) + (last - first);
+    mpEnd = e;
     return this;
 }
 

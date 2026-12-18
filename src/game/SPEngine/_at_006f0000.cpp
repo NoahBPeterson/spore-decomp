@@ -1010,12 +1010,12 @@ cViewer* cRenderInstanceSet::RenderRange(void* src)
 void cRenderInstanceSet::UpdateEffects(int dt)
 {
     Tick154(dt);
-    for (int i = 0; i < 2; i++) {
+    for (unsigned int i = 0; i < 2; i++) {
         float* p = ((float**)mModelArray)[i];
         if (*p > 0.0f) {
             *p = *p - (float)(unsigned int)dt * 0.001f;
             if (*p < 0.0f) {
-                if (p[1] == 1) {
+                if (((const int*)p)[1] == 1) {
                     v8((mRangeEnd - mRangeBegin) / 120);
                 }
                 *p = 0.0f;

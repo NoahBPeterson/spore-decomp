@@ -885,7 +885,7 @@ NOINLINE bool FixedPool::Init(uint32_t nodeSize, int count, InitAllocator* a1, I
         mnNodeSize = nodeSize;
         uint32_t total = nodeSize * (unsigned)count;
         mInitAllocator.mpCoreAllocator = a1->field4;
-        mOverflowAllocator.mpCoreAllocator = a2->field4;
+        void** core = (void**)&mOverflowAllocator.mpCoreAllocator; *core = (void*)a2->field4;
         char* begin = (char*)mInitAllocator.Alloc(total);
         char* end = begin + total;
         mpPoolBegin = begin;

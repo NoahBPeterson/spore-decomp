@@ -30,3 +30,4 @@
 ../src/game/SPEngine/SPGraphicsRenderer.cpp  ?SetLayer@RendererImpl@@QAEXPAVcILayer@SP@@II@Z  007602a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsRenderer.cpp  ??0cFloatPropertyInfo@@QAE@PAUcFloatPropListTarget@@IM@Z  0075ee10  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsRenderer.cpp  ??1RenderNodeArray@@QAE@XZ  0075eda0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsRenderer.cpp  ?SubRender@RendererImpl@@QAEXHHHPAXDI@Z  0075dff0  /O2 /MD /Gy /TP /Isrc/game/include

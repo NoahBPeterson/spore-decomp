@@ -15,3 +15,4 @@
 ../src/game/SPEngine/_at_00790000.cpp  ?alloc@AllocThing@@QAEPAU1@IH@Z  00799840  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEngine/_at_00790000.cpp  ?UninitFillRecs@@YAXUUShortVecRecIter@@IABUUShortVecRec@@@Z  0079b2a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEngine/_at_00790000.cpp  ??0RecVec_79b020@@QAE@ABU0@@Z  0079b020  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPEngine/_at_00790000.cpp  ?Assign@UShortVecDst@@QAEPAU1@ABUUShortVecSrc@@@Z  0079b150  /O2 /MD /Gy /TP /Isrc/game/include

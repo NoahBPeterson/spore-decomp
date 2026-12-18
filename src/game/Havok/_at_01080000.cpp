@@ -1787,10 +1787,10 @@ void hkGenericConstraintData_s0108_98f0::setAngularLimitW( int*& currentCommand,
 {
     const int axis = *++currentCommand;
 
+    const hkVector4_s0108_98f0& a = vars.m_angularBasisAw[ axis ];
     hk1dAngularLimitInfo info;
-    info.m_tau   = 0.5f;
-    info.m_axis  = vars.m_angularBasisAw[ axis ];
-
+    info.m_tau = 0.5f;
+    info.m_axis  = a;
     info.m_angle = hkGenericConstraint_calcAngle( axis, (const hkVector4_s0108_98f0*)&vars );
 
     hkVector4_s0108_98f0* limits = currentData++;
@@ -2157,7 +2157,7 @@ void hkGenericConstraintData_s0108_a3f0::buildJacobianInternal( const hkGenericC
 // @ 0x0108aa40
 hkGenericConstraintData_s0108_a3f0::hkGenericConstraintData_s0108_a3f0()
 {
-    m_scheme.m_info.m_sizeOfSchemas = 24;
+    int& n = m_scheme.m_info.m_sizeOfSchemas; n += 24;
 }
 
 // @ 0x0108aaa0
@@ -2644,24 +2644,24 @@ void hkPhantom_s0108_e080::overlapPushBack(void* value)
 void hkAabbPhantom::calcStatistics(hkStatisticsCollector_s0108_e080* c) const
 {
     ((const hkWorldObjectMember*)this)->calcStatistics(c);
-    if (m_overlapListeners.m_capacityAndFlags >= 0)
+    if ((m_overlapListeners.m_capacityAndFlags & 0x80000000) == 0)
         c->addArray("OvrlapLisPtr", 4, m_overlapListeners.m_data,
                     m_overlapListeners.m_size << 2,
-                    (m_overlapListeners.m_capacityAndFlags & 0x3fffffff) << 2);
-    if (m_phantomListeners.m_capacityAndFlags >= 0)
+                    (m_overlapListeners.m_capacityAndFlags & 0x3fffffff) * 0x4);
+    if ((m_phantomListeners.m_capacityAndFlags & 0x80000000) == 0)
         c->addArray("PhantmLisPtr", 4, m_phantomListeners.m_data,
                     m_phantomListeners.m_size << 2,
-                    (m_phantomListeners.m_capacityAndFlags & 0x3fffffff) << 2);
+                    (m_phantomListeners.m_capacityAndFlags & 0x3fffffff) * 0x4);
 }
 
 // @ 0x0108e5e0
 void hkPhantom_s0108_e080::deallocateInternalArrays()
 {
     if (m_overlapListeners.m_size == 0) {
-        if (m_overlapListeners.m_capacityAndFlags >= 0) {
+        if ((m_overlapListeners.m_capacityAndFlags & 0x80000000) == 0) {
             void* tls = TlsGetValue(g_hkThreadMemoryTls_s0108_e080);
             ((hkThreadMemory*)tls)->deallocateChunk(m_overlapListeners.m_data,
-                                           (m_overlapListeners.m_capacityAndFlags & 0x3fffffff) << 2, 0x14);
+                                           (m_overlapListeners.m_capacityAndFlags & 0x3fffffff) * 0x4, 0x14);
         }
         int cap = (int32_t)((m_overlapListeners.m_capacityAndFlags & 0xc0000000u) | 0x80000000u);
         m_overlapListeners.m_data = 0;
@@ -2669,10 +2669,10 @@ void hkPhantom_s0108_e080::deallocateInternalArrays()
         m_overlapListeners.m_capacityAndFlags = cap;
     }
     if (m_phantomListeners.m_size == 0) {
-        if (m_phantomListeners.m_capacityAndFlags >= 0) {
+        if ((m_phantomListeners.m_capacityAndFlags & 0x80000000) == 0) {
             void* tls = TlsGetValue(g_hkThreadMemoryTls_s0108_e080);
             ((hkThreadMemory*)tls)->deallocateChunk(m_phantomListeners.m_data,
-                                           (m_phantomListeners.m_capacityAndFlags & 0x3fffffff) << 2, 0x14);
+                                           (m_phantomListeners.m_capacityAndFlags & 0x3fffffff) * 0x4, 0x14);
         }
         int cap = (int32_t)((m_phantomListeners.m_capacityAndFlags & 0xc0000000u) | 0x80000000u);
         m_phantomListeners.m_data = 0;

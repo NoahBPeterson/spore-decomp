@@ -22,3 +22,4 @@
 ../src/game/Spui/_at_00820000.cpp  _UninitCopyRefs_00829110  00829110  /O2 /MD /Gy /TP /fp:fast /arch:SSE2 /Isrc/game/include
 ../src/game/Spui/_at_00820000.cpp  ?Index@ObjectBindingMap@@QAEAAHABQAUSerObject@@@Z  0082db80  /O2 /MD /Gy /TP /fp:fast /arch:SSE2 /Isrc/game/include
 ../src/game/Spui/_at_00820000.cpp  ??4PropRefVec@@QAEAAV0@ABV0@@Z  00829ad0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/_at_00820000.cpp  ?GetRectLocal@cPropLayout@@QAEPAURect@@PAU2@@Z  00829690  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

@@ -6528,6 +6528,7 @@ BodyAnimC::BodyAnimC()
     j.z = 0.0f; j.y = 0.0f; j.x = 0.0f;
     k.z = 0.0f; k.y = 0.0f; k.x = 0.0f;
     l.z = 0.0f; l.y = 0.0f; l.x = 0.0f;
+    _ReadWriteBarrier();
     m.z = 0.0f; m.y = 0.0f; m.x = 0.0f;
     n = 1.0f;
     sub.Reset();
@@ -6535,6 +6536,7 @@ BodyAnimC::BodyAnimC()
     p.z = 0.0f; p.y = 0.0f; p.x = 0.0f;
     q = 1.0f;
     r.z = 0.0f; r.y = 0.0f; r.x = 0.0f;
+    _ReadWriteBarrier();
     s.z = 0.0f; s.y = 0.0f; s.x = 0.0f;
     Finalize();
 }
