@@ -196,7 +196,8 @@ void HitMask::BuildFromAlpha(const int* dims, int stride, const unsigned char* d
     bool bPrev = false;
     for (int y = 0; y < dims[1]; ++y) {
         for (int x = 0; x < dims[0]; ++x) {
-            bool bCur = data[x * 4 + 3] > 0x7f;
+            const unsigned int pixel = ((const unsigned int*)data)[x];
+            bool bCur = ((const unsigned char*)&pixel)[3] > 0x7f;
             if (bCur != bPrev) {
                 unsigned short v = (unsigned short)((short)dims[0] * (short)y + (short)x);
                 mRuns.push_back(v);
