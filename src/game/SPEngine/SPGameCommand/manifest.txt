@@ -36,3 +36,4 @@
 ../src/game/SPEngine/SPGameCommand.cpp  ?ConvertCommandToString@StringCmdGeneratorData@@QAE_NHPAUIParamSet@@PAUWStr@@@Z  0068b150  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGameCommand.cpp  _GetCommandServer  006895b0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGameCommand.cpp  ??0WStrVec@@QAE@IABUEmptyAlloc@@@Z  0068a460  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPGameCommand.cpp  ??0CommandInfo@@QAE@ABU0@@Z  00689ee0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
