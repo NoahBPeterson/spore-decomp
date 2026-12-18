@@ -518,16 +518,6 @@ bool INetFileCache::GetNewCacheFileName(int a, int b, wstr16* out) {
     return ok;
 }
 
-// @ 0x00948860
-bool INetFileCache::IsEntryValid(const char* key) {
-    str8 tmp(key);
-    Iter it;
-    mDataMap.Find(&it, &tmp);
-    if (it.mpNode == mDataMap.mpBucketArray[mDataMap.mnBucketCount])
-        return false;
-    return (unsigned)GetTime64() < it.mpNode->second.mnTimeTimeout;
-}
-
 // @ 0x00948940
 bool INetFileCache::MoveEntryToLocation(Info* info, unsigned want) {
     bool ok = false;
@@ -853,3 +843,108 @@ InsertResult HashTable::DoInsertValue(const HashValue& value, TrueType)
     return InsertResult(node, bucket, false);
 }
 }  // namespace port_00948cb0
+
+// ---------------------------------------------------------------------------
+// 0x00948860: the same code as 0x0083ca00, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00948860 {
+void* __cdecl Allocate(unsigned size, const char* name, int flags, unsigned debugFlags, const char* file, int line);  // 0x00f473a0
+void __cdecl Deallocate(void* p);                                                                                  // 0x00f47380
+extern "C" void* __cdecl memcpy(void* dest, const void* src, unsigned n);
+extern "C" int __cdecl memcmp(const void* a, const void* b, unsigned n);
+extern "C" unsigned __cdecl strlen(const char* p);
+#pragma intrinsic(strlen)
+extern const char kAllocatorName[];
+extern const char kAllocatorFile[];
+extern char gEmptyString[2];
+static __forceinline char* CharStringUninitializedCopy(const char* pSource, const char* pSourceEnd, char* pDestination)
+{
+    memcpy(pDestination, pSource, (unsigned)(pSourceEnd - pSource));
+    return pDestination + (pSourceEnd - pSource);
+}
+// eastl::string
+struct String {
+    char* mpBegin;
+    char* mpEnd;
+    char* mpCapacity;
+    int   mAllocator;
+    __forceinline String(const char* p) : mpBegin(0), mpEnd(0), mpCapacity(0)
+    {
+        RangeInitialize(p, p + strlen(p));
+    }
+    __forceinline ~String()
+    {
+        if (mpCapacity - mpBegin > 1 && mpBegin)
+            Deallocate(mpBegin);
+    }
+    __forceinline void AllocateSelf(unsigned n)
+    {
+        if (n > 1) {
+            mpBegin = (char*)Allocate(n, kAllocatorName, 0, 0, kAllocatorFile, 0xd1);
+            mpCapacity = mpBegin + n;
+        } else {
+            mpBegin = gEmptyString;
+            mpCapacity = mpBegin + 1;
+        }
+    }
+    __forceinline void RangeInitialize(const char* pBegin, const char* pEnd)
+    {
+        const unsigned nLength = (unsigned)(pEnd - pBegin);
+        AllocateSelf(nLength + 1);
+        mpEnd = CharStringUninitializedCopy(pBegin, pEnd, mpBegin);
+        *mpEnd = 0;
+    }
+};
+// The bodies of these two are here, as in the original templates: cl then knows that the lookup does not change the key.
+__declspec(noinline) bool __cdecl operator==(const String& a, const String& b)
+{
+    const unsigned nLength = (unsigned)(a.mpEnd - a.mpBegin);
+    return nLength == (unsigned)(b.mpEnd - b.mpBegin) && memcmp(a.mpBegin, b.mpBegin, nLength) == 0;
+}
+struct Node {
+    String mKey;            // +0x00
+    int      mData[14];     // +0x10
+    unsigned mnExpires;     // +0x48
+    Node*    mpNext;        // +0x4c
+};
+struct Iterator {
+    Node*  mpNode;
+    Node** mpBucket;
+    Iterator(Node* pNode, Node** pBucket) : mpNode(pNode), mpBucket(pBucket) {}
+};
+// eastl::hash_map<string, void*>
+struct NameMap {
+    int      mHash;
+    Node**   mpBucketArray;     // +0x04
+    unsigned mnBucketCount;     // +0x08
+    Iterator end() const { return Iterator(mpBucketArray[mnBucketCount], mpBucketArray + mnBucketCount); }
+    Iterator find(const String& key) const;
+};
+__declspec(noinline) Iterator NameMap::find(const String& key) const
+{
+    unsigned nHash = 0x811c9dc5;
+    for (const unsigned char* p = (const unsigned char*)key.mpBegin; *p; ++p)
+        nHash = (nHash * 0x01000193) ^ *p;
+    Node** const pBucket = mpBucketArray + nHash % mnBucketCount;
+    for (Node* pNode = *pBucket; pNode; pNode = pNode->mpNext) {
+        if (key == pNode->mKey)
+            return Iterator(pNode, pBucket);
+    }
+    return end();
+}
+unsigned __cdecl GetTime();        // 0x00941bb0
+struct Owner {
+    int     mData[13];
+    NameMap mNames;         // +0x34
+    bool IsEntryValid(const char* pName);
+};
+
+// @ 0x00948860
+bool Owner::IsEntryValid(const char* pName)
+{
+    const Iterator it = mNames.find(String(pName));
+    if (it.mpNode != mNames.end().mpNode)
+        return GetTime() < it.mpNode->mnExpires;
+    return false;
+}
+}  // namespace port_00948860
