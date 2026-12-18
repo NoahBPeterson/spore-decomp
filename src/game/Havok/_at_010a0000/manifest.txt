@@ -12,3 +12,4 @@
 ../src/game/Havok/_at_010a0000.cpp  ?buildJacobianElementBatch@hkConstraintSolverSetup@@SAXAAVhkConstraintQueryIn_s010a_3ed0@@PAPAUhkConstraintInternal_s010a_3ed0@@HPAVhkVelocityAccumulator@@PAUhkJacobianSchema@@PAUhkJacobianElement@@3@Z  010a4bb0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_010a0000.cpp  ?addCollisionPair@hkEntityEntityBroadPhaseListener@@UAEXABUhkBroadPhasePair@@@Z  010a3780  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_010a0000.cpp  ?removeAgent@hkWorldAgentUtil@@SAXPAUhkAgentNnEntry@@@Z  010a39f0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_010a0000.cpp  ?addAgent@hkWorldAgentUtil@@SAPAUhkAgentNnEntry@@PAVhkLinkedCollidable@@0ABUhkProcessCollisionInput@@@Z  010a3920  /vc71 /O2 /MD /Gy /TP /Isrc/game/include

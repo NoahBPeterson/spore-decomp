@@ -2329,6 +2329,15 @@ hkSimulationIsland_s010a_32c0* hkWorldAgentUtil_getIslandFromAgentEntry(void* en
     return (containsEntry ^ aIsSmaller) ? islandB : islandA;
 }
 
+static __forceinline hkEntity_s010a_32c0* hkGetEntity_010a3920(const hkLinkedCollidable* c)
+{
+    return (hkEntity_s010a_32c0*)((char*)c + c->m_ownerOffset);
+}
+static __forceinline hkBool_s010a_32c0 hkIsFixed_010a3920(const hkEntity_s010a_32c0* e)
+{
+    return *(const hkBool_s010a_32c0*)((const char*)e + 0x99);
+}
+
 // @ 0x010a3920
 hkAgentNnEntry* hkWorldAgentUtil::addAgent(hkLinkedCollidable* collA, hkLinkedCollidable* collB, const hkProcessCollisionInput& input)
 {
@@ -2336,13 +2345,17 @@ hkAgentNnEntry* hkWorldAgentUtil::addAgent(hkLinkedCollidable* collA, hkLinkedCo
     hkEntity_s010a_32c0* entityA = (hkEntity_s010a_32c0*)((char*)collA + collA->m_ownerOffset);
     hkEntity_s010a_32c0* entityB = (hkEntity_s010a_32c0*)((char*)collB + collB->m_ownerOffset);
 
-    if (!entityA->m_fixed && !entityB->m_fixed && entityA->m_simulationIsland != entityB->m_simulationIsland)
+    if (!hkIsFixed_010a3920(entityA) && !hkIsFixed_010a3920(entityB) && entityA->m_simulationIsland != entityB->m_simulationIsland)
         FUN_010a1170(entityA->m_world, entityA, entityB);
 
     // the agent goes into an island that is in the world (storage index 0xffff: not added yet)
-    hkSimulationIsland_s010a_32c0* island = entityA->m_simulationIsland;
-    if (island->m_storageIndex == 0xffff && entityB->m_simulationIsland->m_storageIndex != 0xffff)
-        island = entityB->m_simulationIsland;
+    hkSimulationIsland_s010a_32c0* const islandA = entityA->m_simulationIsland;
+    hkSimulationIsland_s010a_32c0* const islandB = entityB->m_simulationIsland;
+    hkSimulationIsland_s010a_32c0* island;
+    if (islandA->m_storageIndex == 0xffff && islandB->m_storageIndex != 0xffff)
+        island = islandB;
+    else
+        island = islandA;
 
     void* agentType;
     int flipped;
