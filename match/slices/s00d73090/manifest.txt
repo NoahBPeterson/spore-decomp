@@ -3,3 +3,4 @@
 slices/s00d73090/s00d73090.cpp  ?PreAction_B@cTribeGameBehaviorFish@SP@@QAE_NPAX@Z  00d73ca0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
 slices/s00d73090/s00d73090.cpp  ?RemoveAgent@cTribeGameBehaviorFish@SP@@QAEXUAgentRef_s00d7_3ec0@2@@Z  00d73ec0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
 slices/s00d73090/s00d73090.cpp  ?FindOrAdd@cAgentInfoMap@SP@@QAEPAUcAgentInfo@2@PAI@Z  00d73bc0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
+slices/s00d73090/s00d73090.cpp  ?erase@CellVector@@QAEPAUCell@@PAU2@0@Z  00d73090  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
