@@ -1,2 +1,3 @@
 slices/s00ccaff0/s00ccaff0.cpp  ?Insert@Vec3D@@QAEPAUVertex3D@@PAU2@0@Z  00ccbc90  /O2 /MD /Gy /EHsc /TP
 slices/s00ccaff0/s00ccaff0_lift.cpp  @FUN_00ccaff0@16  00ccaff0  /O2 /MD /Gy /EHsc /TP
+slices/s00ccaff0/s00ccaff0.cpp  ??AMap@port_00ccc070@@QAEAAUValue@1@ABUObjectPtr@1@@Z  00ccc070  /O2 /MD /Gy /TP /arch:SSE /fp:fast
