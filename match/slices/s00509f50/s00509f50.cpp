@@ -195,21 +195,33 @@ uint8_t SlotTable::Adjacent(int a, int b, int c, int d)
     return (uint8_t)((v2 & 0xffffff00u) | r);
 }
 
-int SlotTable::FaceHelper(int face)
+// The vector class whose operators this helper calls; the difference has its own type and converts on copy.
+struct FaceVectorDiff { float x, y, z; FaceVectorDiff(const FaceVectorDiff&); };
+struct FaceVector {
+    float x, y, z;
+    __forceinline FaceVector(const FaceVectorDiff& v) { x = v.x; y = v.y; z = v.z; }
+    FaceVector(const FaceVector& v);
+    const float& operator[](int n) const { return (&x)[n]; }
+};
+FaceVectorDiff __cdecl operator-(const FaceVector& a, const FaceVector& b);   // 0x0041db10
+FaceVector __cdecl Cross(const FaceVector& a, const FaceVector& b);           // 0x0044e460
+FaceVector __cdecl Abs(const FaceVector& v);                                  // 0x0050a880
+int __cdecl MaxAxis(const FaceVector& v);                                     // 0x004fddb0
+extern const float kFaceZero;                                                // 0x01485378
+struct FaceEdge : FaceVector {
+    __forceinline FaceEdge(const FaceVectorDiff& v) : FaceVector(v) {}
+    __forceinline ~FaceEdge() { ScratchSlots<9>(); }
+};
+
+// @ 0x0050a730
+int SlotTable::FaceHelper(int i)
 {
-    const V3* base = (const V3*)mVerts.mpBegin;
-    unsigned int* tab = mIndices.mpBegin;
-    const V3* p0 = base + tab[face * 3];
-    const V3* p1 = base + tab[face * 3 + 1];
-    const V3* p2 = base + tab[face * 3 + 2];
-    V3 d2, d1, cross, abs;
-    SubV3(&d2, p2, p0);
-    SubV3(&d1, p1, p0);
-    CrossV3(&cross, &d1, &d2);
-    AbsV3(&abs, &cross);
-    int idx = DominantAxis(&abs);
-    float c = idx == 0 ? cross.x : (idx == 1 ? cross.y : cross.z);
-    return idx * 2 + (c < 0.0f ? 1 : 0);
+    const FaceVector* tris = (const FaceVector*)mVerts.mpBegin;
+    unsigned int* verts = mIndices.mpBegin;
+    FaceVector edge02 = tris[verts[i * 3 + 2]] - tris[verts[i * 3]];
+    FaceVector norm = Cross(FaceEdge(tris[verts[i * 3 + 1]] - tris[verts[i * 3]]), edge02);
+    int major = MaxAxis(Abs(norm));
+    return major * 2 + (kFaceZero > norm[major] ? 1 : 0);
 }
 
 void CopyRangeA(const void* src);   // vector<float>::operator=
