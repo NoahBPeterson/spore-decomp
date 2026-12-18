@@ -173,7 +173,8 @@ bool __cdecl Tick_AnimEvent(CRef h, void* a2, void* a3, void* a4, void* a5, S2* 
     case 1: {
         Creature* c = h.p;
         bool ev = c->WaitForAnimEventOrEnd(g_Handle1590c34, &h, 0x3a74a08, 0, 1);
-        if (st->done == 0 && ev) {
+        if (st->done == 0) {
+            if (ev) {
             if (st->handle != 0) {
                 c->FUN_00c15d50(st->handle, 0, 0);
             } else {
@@ -184,9 +185,10 @@ bool __cdecl Tick_AnimEvent(CRef h, void* a2, void* a3, void* a4, void* a5, S2* 
                 }
             }
             st->done = 1;
+            }
         }
         if (c->AnimationFinished(0x3a74a08))
-            st->state = (st->done == 0) + 2;
+            st->state = st->done ? 2 : 3;
         return true;
     }
     case 2:

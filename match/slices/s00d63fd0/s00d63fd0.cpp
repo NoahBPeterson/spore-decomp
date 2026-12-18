@@ -8,7 +8,7 @@
 // All three read state from the memory block (first dword is the state index).
 //
 // Virtual calls are written through VT() because the vtable layouts are not reconstructed.
-// Flags: default /O2-ish with /arch:SSE (movss for vector math, x87 for float returns).
+// Flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- (no stack cookie: retail uses a plain esp frame).
 
 #include <math.h>
 #include <float.h>
@@ -553,48 +553,55 @@ bool BehaviorTick_00d64a90(cSPCreatureBase* c, double d, unsigned a, unsigned b,
     return true;
 }
 
-// Per-creature parameter block handed to the locomotion object's vslot 0xdc (0x78 bytes).
+// Per-creature parameter block handed to the locomotion object's vslot 0xdc (0x74 bytes).
 struct MoveParams {
     void* data;            // heap array (freed with the header-count check below)
-    int u1, u2, u3;        // +4..+0xc
-    int pad10;
+    int u1, u2;            // +0x04, +0x08 (+0x0c never stored)
+    int pad0c;             // +0x0c
+    int pad10;             // +0x10
     float g0, g1, g2, h;   // +0x14..+0x20
-    char pad24[4];
-    int z28;               // +0x28
-    char pad2c[0x24];
-    char b50;              // +0x50
-    char pad51[3];
-    float zf0, zf1, zf2;   // +0x54..+0x5c
-    int i60;               // +0x60
+    int z28;               // +0x24
+    int pad28;             // +0x28 (never stored)
+    char pad2c[0x20];      // +0x2c..+0x4b
+    bool b50;              // +0x4c
+    char pad4d[3];
+    float zf0, zf1, zf2;   // +0x50..+0x58
+    int i60;               // +0x5c
+    float f60;             // +0x60 (2.0f global, then untouched)
     float k64;             // +0x64
-    char pad68[4];
-    float big;             // +0x6c
-    float zero70;          // +0x70
-    int i74;               // +0x74
+    float big;             // +0x68
+    float zero70;          // +0x6c
+    int i74;               // +0x70
 };
 extern float g_Const169ec8c, g_Const169ec90, g_Const169ec94;   // a Vector3 constant in .data
+extern float g_01485720;   // 1.0f
+extern float g_01470f1c;   // 2.0f
+extern float g_013ec4b4;   // 0.9f
+extern float g_0147bbe0;   // FLT_MAX
 
 // @ 0x00d65150
 void ResetBehavior_00d65150(cSPCreatureBase* c)
 {
     c->FUN_00c0ba10();
     MoveParams p;
-    p.data = 0;
-    p.u1 = 0; p.u2 = 0; p.u3 = 0;
+    typedef void (__thiscall *SlotDCFn)(Loco*, void*);
     p.g0 = g_Const169ec8c;
+    p.f60 = g_01470f1c;
+    SlotDCFn slotFn = *(SlotDCFn*)((char*)*(Loco**)((char*)c + 0xc0) + 0xdc);
     p.g1 = g_Const169ec90;
     p.g2 = g_Const169ec94;
-    p.h = 1.0f;
+    p.h = g_01485720;
+    p.k64 = g_013ec4b4;
+    p.big = g_0147bbe0;
+    p.data = 0;
+    p.u1 = 0; p.u2 = 0;
     p.z28 = 0;
-    p.b50 = 0;
+    p.b50 = false;
     p.zf0 = 0.0f; p.zf1 = 0.0f; p.zf2 = 0.0f;
-    p.i60 = 2;
-    p.k64 = 0.9f;
     p.i60 = 0;
-    p.big = FLT_MAX;
     p.zero70 = 0.0f;
     p.i74 = 0;
-    c->L()->SlotDC(&p);
+    slotFn((Loco*)((char*)c + 0xc0), &p);
     if (p.data && ((int*)p.data)[-1] != 0)
         EASTL_dealloc(p.data);
     c->B()->Stim()->ClearAll(0, 0x10);
