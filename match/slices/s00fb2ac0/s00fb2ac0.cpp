@@ -319,41 +319,74 @@ void Vec8::insert(E8* position, const E8* value)
 // ---------------------------------------------------------------------------
 // 0x00fb3430  vector<E28>::insert(position, n, value)
 // ---------------------------------------------------------------------------
+// 0x28-byte element: nine floats and a byte.
+struct InsertElem28 {
+    float a, b, c, d, e, f, g, h, i;
+    unsigned char mFlag;
+    InsertElem28(const InsertElem28& o) : a(o.a), b(o.b), c(o.c), d(o.d), e(o.e), f(o.f), g(o.g), h(o.h), i(o.i), mFlag(o.mFlag) {}
+};
+struct InsertVec28 { InsertElem28 *mpBegin, *mpEnd, *mpCapacity; };
+// eastl::uninitialized_copy returns its generic_iterator (a class with a constructor) through a hidden pointer, and both
+// helpers take the "is not trivial" tag by value.
+struct InsertIter28 { InsertElem28* mpCurrent; InsertIter28() : mpCurrent(0) {} };
+struct InsertTag28 {};
+InsertIter28 InsertUninitCopy(const InsertElem28* first, const InsertElem28* last, InsertElem28* dest, InsertTag28);   // 0x00fb05e0
+void InsertUninitFillN(InsertElem28* dest, unsigned n, const InsertElem28* value, InsertTag28);   // 0x00fb0650
+void InsertCopyBackward(InsertElem28* first, InsertElem28* last, InsertElem28* destEnd);   // 0x00fb3210
+void InsertFill(InsertElem28* first, InsertElem28* last, const InsertElem28* value);   // 0x00952790
+InsertElem28* InsertUninitMove(InsertElem28* first, InsertElem28* last, InsertElem28* dest);   // 0x00fb06b0
+static __forceinline InsertElem28* UninitCopyTail(InsertElem28* first, InsertElem28* last, InsertElem28* dest)
+{
+    InsertTag28 tag;
+    const InsertIter28 i(InsertUninitCopy(first, last, dest, tag));
+    return i.mpCurrent;
+}
+static __forceinline void UninitFillTail(InsertElem28* dest, unsigned n, const InsertElem28* value)
+{
+    InsertTag28 tag;
+    InsertUninitFillN(dest, n, value, tag);
+}
+static __forceinline InsertElem28* UninitMoveTail(InsertElem28* first, InsertElem28* last, InsertElem28* dest) { return InsertUninitMove(first, last, dest); }
+static __forceinline void InsertValues28(InsertVec28* v, InsertElem28* position, unsigned n, const InsertElem28& value)
+{
+    if (n <= (unsigned)(v->mpCapacity - v->mpEnd)) {
+        if (n > 0) {
+            const InsertElem28 temp = value;
+            const unsigned nExtra = (unsigned)(v->mpEnd - position);
+            InsertElem28* const pEnd = v->mpEnd;
+            if (n < nExtra) {
+                UninitCopyTail(pEnd - n, pEnd, pEnd);
+                v->mpEnd += n;
+                InsertCopyBackward(position, pEnd - n, pEnd);
+                InsertFill(position, position + n, &temp);
+            } else {
+                UninitFillTail(pEnd, n - nExtra, &temp);
+                v->mpEnd += n - nExtra;
+                UninitCopyTail(position, pEnd, v->mpEnd);
+                v->mpEnd += nExtra;
+                InsertFill(position, pEnd, &temp);
+            }
+        }
+    } else {
+        const unsigned nPrevSize = (unsigned)(v->mpEnd - v->mpBegin);
+        const unsigned nGrowSize = nPrevSize > 0 ? nPrevSize * 2 : 1;
+        const unsigned nNewSize = nGrowSize > nPrevSize + n ? nGrowSize : nPrevSize + n;
+        InsertElem28* const pNewData = nNewSize ? (InsertElem28*)EAAllocate(nNewSize * sizeof(InsertElem28), "Simulator", 0, 0, g_13ebb38, 0xd1) : 0;
+        InsertElem28* pNewEnd = UninitMoveTail(v->mpBegin, position, pNewData);
+        UninitFillTail(pNewEnd, n, &value);
+        pNewEnd = UninitMoveTail(position, v->mpEnd, pNewEnd + n);
+        if (v->mpBegin && ((const int*)v->mpBegin)[-1] != 0)
+            operator delete(v->mpBegin);
+        v->mpBegin = pNewData;
+        v->mpEnd = pNewEnd;
+        v->mpCapacity = pNewData + nNewSize;
+    }
+}
+
 // @ 0x00fb3430
 void Vec28::insert(E28* position, unsigned n, const E28* value)
 {
-    unsigned have = (unsigned)(((char*)cap - (char*)end) / sizeof(E28));
-    if (n > have) {
-        unsigned used = (unsigned)(((char*)end - (char*)begin) / sizeof(E28));
-        unsigned want = used * 2;
-        if (!used) want = 1;
-        unsigned need = used + n;
-        if (need > want) want = need;
-        E28* nb = want ? (E28*)EAAllocate(want * sizeof(E28), "Simulator", 0, 0,
-                                          (const char*)0x13ebb38, 0xd1) : 0;
-        E28* mid = CopyElems28(begin, position, nb);
-        E28* e1 = FillElems28(mid, n, value);
-        E28* ne = CopyElems28(position, end, e1);
-        if (begin && *(int*)((char*)begin - 4))
-            operator delete(begin);
-        begin = nb;
-        end = ne;
-        cap = nb + want;
-    } else if (n) {
-        E28 tmp = *value;
-        unsigned have2 = (unsigned)(((char*)end - (char*)position) / sizeof(E28));
-        if (n < have2) {
-            MoveElems28(end - n, end, end);
-            end = end + n;
-            MoveElems28(position, end - 2 * n, position + n);
-            FillElems28(position, n, &tmp);
-        } else {
-            FillElems28(end, n - have2, &tmp);
-            end = end + (n - have2);
-            MoveElems28(position, end - (n - have2), position + n);
-            FillElems28(position, have2, &tmp);
-        }
-    }
+    InsertValues28((InsertVec28*)this, (InsertElem28*)position, n, *(const InsertElem28*)value);
 }
 
 // ---------------------------------------------------------------------------
