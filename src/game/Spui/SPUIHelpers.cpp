@@ -1609,12 +1609,19 @@ cVec2 GetWindowLocation(UIWindowInterface* w)
     return r;
 }
 
+struct AreaCopy_806ca0 {
+    float x, y, z, w;
+    AreaCopy_806ca0(const WindowAreaVec4& o) : x(o.x), y(o.y), z(o.z), w(o.w) {}
+    float Width() const { return z - x; }
+    float Height() const { return w - y; }
+};
+
 // @ 0x00806ca0
 void CenterWindowAtPoint(UIWindowInterface* w, float x, float y)
 {
     if (w == 0) return;
-    WindowAreaVec4* a = w->GetRealArea();
-    w->SetLocation(x - (a->z - a->x) * kHalf, y - (a->w - a->y) * kHalf);
+    const AreaCopy_806ca0 a(*w->GetRealArea());
+    w->SetLocation(x - a.Width() * kHalf, y - a.Height() * kHalf);
 }
 
 // @ 0x00806d10

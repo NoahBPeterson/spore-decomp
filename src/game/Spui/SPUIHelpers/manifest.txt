@@ -81,3 +81,4 @@
 ../src/game/Spui/SPUIHelpers.cpp  _HelpWFun  00804ed0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIHelpers.cpp  ?ExpandRect@@YA_NPAUUIWindowInterface@@PAUF4@@@Z  00805660  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIHelpers.cpp  ?Alloc@FixedAlloc@@QAEPAXIPBDI@Z  00805410  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/SPUIHelpers.cpp  ?CenterWindowAtPoint@@YAXPAUUIWindowInterface@@MM@Z  00806ca0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
