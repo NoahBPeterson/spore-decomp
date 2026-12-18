@@ -17,7 +17,7 @@ struct cNode {
     bool AtBegin();                      // 0x00bc9b50
     struct cCreature* CurrentId();       // 0x00bc9b10
 };
-struct cCreature {
+struct cCreatureBase {
     virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5();
     virtual void v6(); virtual void v7(); virtual void v8(); virtual void v9(); virtual void v10(); virtual void v11();
     virtual void v12(); virtual void v13(); virtual void v14(); virtual void v15(); virtual void v16(); virtual void v17();
@@ -32,9 +32,9 @@ struct cCreature {
     virtual void v46(); virtual void v47(); virtual void v48(); virtual void v49();
     virtual void Stop(int a);
     char pad4[0xbc];
-    cSpatial mSpatial;  // +0xc0
-    char padc4[0x4e4];
-    cHandle mHandle;  // +0x5a8
+};
+struct cCreaturePadC4 { char padc4[0x4e4]; };
+struct cCreature : cCreatureBase, cSpatial, cCreaturePadC4, cHandle {
     char pad5ac[0x574];
     u32 mTribeId;  // +0xb20
     char padb24[0x28];
@@ -69,7 +69,7 @@ bool FUN_00d6dc40(cCreature* self, int, int, int, int, float* out)
 {
     cCreature* avatar = SP_NounManager()->GetAvatar();
     if (avatar) {
-        self->SetTarget(&avatar->mHandle, 1, 0);
+        self->SetTarget(static_cast<cHandle*>(avatar), 1, 0);
         ((u32*)out)[0] = 0;
         out[1] = 0.0f;
         cStrategyInstance* inst = StrategyInstance();
@@ -118,13 +118,12 @@ float FUN_00d6ded0(cCreature* self, int, int, int, behavior_stimuli* stim, bool*
     cNoun* noun = SP_NounManager()->FindNounById(self->GetId());
     if (noun) {
         cCreature* leader = noun->GetLeader();
-        cHandle* mine = &self->mHandle;
-        if (!leader->mbBusy && leader->GetLeaderSpot() != mine) {
+        if (!leader->mbBusy && leader->GetLeaderSpot() != static_cast<cHandle*>(self)) {
             if (stim)
                 stim->GetAny();
             *flag = true;
-            stim->mpTarget = &leader->mHandle;
-            if (ComputeBodyDistance(&leader->mSpatial, &self->mSpatial, 1) < 2.0f)
+            stim->mpTarget = static_cast<cHandle*>(leader);
+            if (ComputeBodyDistance(leader, self, 1) < 2.0f)
                 return 1.0f;
         }
     }
