@@ -6,3 +6,4 @@ slices/s0100d0d0/s0100d0d0.cpp  ?Reset@cGrobShockSelection@@QAEXXZ  0100d9f0  /O
 slices/s0100d0d0/s0100d0d0.cpp  ?Get@cGrobShockSelection@@QAE_NPAI@Z  0100da10  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s0100d0d0/s0100d0d0.cpp  ?sCompareGrobShockData@@YA_NPAX0@Z  0100da40  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s0100d0d0/s0100d0d0.cpp  ?DestroyTimerRange@@YAPAXPAX00@Z  0100daa0  /O2 /MD /Gy /TP /arch:SSE /fp:fast
+slices/s0100d0d0/s0100d0d0.cpp  ?OnTick@cSPSimulatorSpaceGame@@QAEX_K@Z  0100d2a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast

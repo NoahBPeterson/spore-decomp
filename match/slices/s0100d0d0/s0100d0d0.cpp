@@ -142,7 +142,7 @@ struct cSPSimulatorSpaceGame {
 
     void GalaxyUpdate(uint32_t elapsedMS);      // 0x0100d0d0
     void GameUpdate(uint32_t arg);              // 0x0100d230
-    void OnTick(uint32_t arg0, uint32_t arg1);  // 0x0100d2a0
+    void OnTick(uint64_t time);                 // 0x0100d2a0
     float GetTimerSeconds();                    // 0x0100d410
     void AdvanceTimer(float seconds);           // 0x01008e60
     void OnPreTick();                           // 0x01006370
@@ -377,30 +377,30 @@ void cSPSimulatorSpaceGame::GameUpdate(uint32_t arg)
 // =============================================================================================
 // @ 0x0100d2a0
 // =============================================================================================
-void cSPSimulatorSpaceGame::OnTick(uint32_t arg0, uint32_t arg1)
+void cSPSimulatorSpaceGame::OnTick(uint64_t time)
 {
     if (mp14) {
         cSimObject* pObject = mp14->GetSimObject();
         if (pObject)
             pObject->Update();
     }
-    GameUpdate(arg0);
+    GameUpdate((uint32_t)time);
 
     if (GetUniverseContext() == 0) {
         OnPreTick();
         if (mp54)
-            mp54->Update(arg0, arg1);
+            mp54->Update((uint32_t)time, (uint32_t)(time >> 32));
     }
 
-    StarManager()->GetTradeRoutes()->Update(arg0);
+    StarManager()->GetTradeRoutes()->Update((uint32_t)time);
     cTerrainSphere* pSphere = NounManager()->GetCurrentTerrainSphere();
     pSphere->UpdateA();
-    pSphere->UpdateB(arg0);
-    CommManager()->Advance(arg0, arg1);
+    pSphere->UpdateB((uint32_t)time);
+    CommManager()->Advance((uint32_t)time, (uint32_t)(time >> 32));
 
     cSpaceEvent* pEvent = mpEventsC8;
     if (pEvent != mpEventsCC) {
-        float delta = (float)(((uint64_t)arg1 << 32) | arg0);
+        float delta = (float)time;
         do {
             pEvent->mf14 = pEvent->mf14 - delta;
             if (pEvent->mf14 <= 0.0f) {
@@ -418,7 +418,7 @@ void cSPSimulatorSpaceGame::OnTick(uint32_t arg0, uint32_t arg1)
     }
 
     if (GetUniverseContext() == 2)
-        UpdateEmpireHud(arg0, arg1);
+        UpdateEmpireHud((uint32_t)time, (uint32_t)(time >> 32));
 }
 
 // =============================================================================================
