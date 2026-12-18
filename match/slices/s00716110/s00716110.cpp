@@ -405,19 +405,37 @@ struct cBuilderSection {
     cBuilderSection* CopyConstruct(const cBuilderSection& x);   // 0x00716110: the implicit copy ctor, thiscall, ret 4
 };
 
+// A vector of 4-byte trivial elements as the morph target copies it.
+template<class T> static __forceinline T* CopyTrivialRange(const T* first, const T* last, T* dest)
+{
+    return (T*)memcpy(dest, first, (size_t)((char*)last - (char*)first)) + (last - first);
+}
+template<class T> struct spVecCopied {
+    T*            mpBegin;      // +0x00
+    T*            mpEnd;        // +0x04
+    T*            mpCapacity;   // +0x08
+    spVectorAlloc mAlloc;       // +0x0c
+    void DoAlloc(int n, const spVectorAlloc& a);   // 0x004aa350
+    ~spVecCopied();
+    spVecCopied(const spVecCopied& x) {
+        const int n = (int)(x.mpEnd - x.mpBegin);
+        DoAlloc(n, x.mAlloc);
+        T* const pEnd = CopyTrivialRange(x.mpBegin, x.mpEnd, mpBegin);
+        mpEnd = pEnd;
+    }
+};
+
 // element of SP::cMeshBuilder::mMorphTargets
 struct cMorphTarget {
-    spVecInl<int>        mPositionIndices;   // +0x00
+    spVecCopied<int>        mPositionIndices;   // +0x00
     spVecExt<cSPVector3> mPositionDeltas;    // +0x14
-    spVecInl<int>        mNormalIndices;     // +0x28
+    spVecCopied<int>        mNormalIndices;     // +0x28
     spVecExt<cSPVector3> mNormalDeltas;      // +0x3c
+    cMorphTarget* CopyConstruct(const cMorphTarget& x);   // 0x007162b0: the implicit copy ctor, thiscall, ret 4
 };
 
 // These exist only so the compiler emits the two implicit copy constructors under test.
 // @ 0x00716110
 cBuilderSection* cBuilderSection::CopyConstruct(const cBuilderSection& x) { return new (this) cBuilderSection(x); }
-// 0x007162b0 cMorphTarget::cMorphTarget
-__declspec(noinline) void* ForceCopyMorph(void* p, const cMorphTarget& x)
-{
-    return new (p) cMorphTarget(x);
-}
+// @ 0x007162b0
+cMorphTarget* cMorphTarget::CopyConstruct(const cMorphTarget& x) { return new (this) cMorphTarget(x); }
