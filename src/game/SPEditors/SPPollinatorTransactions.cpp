@@ -1185,6 +1185,7 @@ struct basic_string_s0061_8150 {
   }
   struct CtorZero {};
   basic_string_s0061_8150(CtorZero) : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+  basic_string_s0061_8150(CtorZero, const T* p) : mpBegin(0), mpEnd(0), mpCapacity(0) { RangeInit(p); }
   void RangeInit(const T* p);  // 0x0057cc10
   struct CtorDoNotInitialize {};
   basic_string_s0061_8150(CtorDoNotInitialize, size_type n) : mpBegin(0), mpEnd(0), mpCapacity(0) {
@@ -4633,8 +4634,7 @@ cFeedTransactionBase::cFeedTransactionBase(uint32_t type, uint32_t intParam, uin
 namespace SP { namespace Pollen {
 cFeedTransactionBase::cFeedTransactionBase(uint32_t type, const char* str, uint32_t intParam)
 : mpFeed(0), mFeedType(type), mnIntParam(intParam), mnCount(0xffffffff), mUnk18(0),
-      mStringParam(string8_s0061_8150::CtorZero()), mFlag(0) {
-  mStringParam.RangeInit(str);
+      mStringParam(string8_s0061_8150::CtorZero(), str), mFlag(0) {
 }
 }}  // namespace SP::Pollen
 

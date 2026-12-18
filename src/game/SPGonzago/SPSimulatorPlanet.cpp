@@ -2971,18 +2971,27 @@ void cSPSimPlanetHighLOD_s00ff_6a50::Func_00ff74f0()
 // @ 0x00ff8460
 PooledRegion* PooledRegion::FUN_00ff8460()
 {
-    FixedPoolBase tmp;
+    struct RegionPool : FixedPoolBase {
+        void* first;
+        void* last;
+        unsigned count;
+    } tmp;
+    unsigned char* nodes = (unsigned char*)mNodes;
     tmp.mpHead = 0;
-    ((::FixedPool*)&tmp)->init((unsigned char*)&mNodes[0], 0xf0, 0x18, 4, 0);
+    ((::FixedPool*)&tmp)->init(nodes, 0xf0, 0x18, 4, 0);
     void* head = tmp.mpHead;
+    tmp.first = nodes;
+    tmp.last = nodes + 0xf0;
+    tmp.count = 0x18;
 
     mPrev = 0;
     mNext = 0;
-    mPool.mpHead = 0;
-    ((::FixedPool*)&mPool)->init((unsigned char*)head, 0xf0, 0x18, 4, 0);
-    mFirst10 = head;
-    mLast14  = (char*)head + 0xf0;
-    mCount18 = 0x18;
+    RegionPool* pool = (RegionPool*)&mPool;
+    pool->mpHead = 0;
+    ((::FixedPool*)pool)->init((unsigned char*)head, 0xf0, 0x18, 4, 0);
+    pool->first = head;
+    pool->last = (char*)head + 0xf0;
+    pool->count = 0x18;
 
     mPrev = this;
     mNext = this;
