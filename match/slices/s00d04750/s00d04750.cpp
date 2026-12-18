@@ -410,53 +410,64 @@ static WorldNodeBase* lb_node(WorldTree* t, const Key8* key)
 }
 
 // ---------------------------------------------------------------------------
-// @ 0x00d04750
-// Tree insert with a position hint: append past the rightmost node, insert
-// between two neighbours when the hint allows it, otherwise fall back to the
-// plain "insert unique" helper.
-// ---------------------------------------------------------------------------
-WorldNode* __fastcall FUN_00d04750(WorldTree* self, uint32_t scratch,
-                                   void** out, WorldNode* pos,
-                                   const WorldValue* value, uint32_t flag)
-{
-  WorldNodeBase* rightmost = self->mAnchor.mpRight;
-  WorldNodeBase* anchor = &self->mAnchor;
-
-  if (pos == (WorldNode*)rightmost || pos == (WorldNode*)anchor) {
-    if (self->mnSize != 0) {
-      const Key8& rk = ((WorldNode*)rightmost)->mKey;
-      if (key_lt(rk, value->mKey)) {
-        uint32_t right;
-        if (pos == (WorldNode*)anchor || key_lt(value->mKey, rk))
-          right = 0;
+namespace hint_00d04750 {
+// eastl::rbtree::DoInsertValue(position, value, true_type): the insert with a position hint.
+struct HintNode { HintNode *mpNodeRight, *mpNodeLeft, *mpNodeParent; char mColor; };
+struct HintKey { unsigned a, b; };
+static inline bool HintLess(const HintKey& x, const HintKey& y) { return x.a < y.a || (!(y.a < x.a) && x.b < y.b); }
+struct HintValue { HintKey first; };                  // the mapped value follows
+struct HintValueNode : HintNode { HintValue mValue; };
+struct HintTag {};
+HintNode* __cdecl TreeIncrement(const HintNode* pNode);                                            // 0x00921580
+void __cdecl TreeInsert(HintNode* pNode, HintNode* pParent, HintNode* pAnchor, int nSide);         // 0x009216a0
+inline const HintKey& KeyOf(const HintNode* pNode) { return ((const HintValueNode*)pNode)->mValue.first; }
+struct HintIter {
+    HintNode* mpNode;
+    explicit HintIter(HintNode* p) : mpNode(p) {}
+    HintIter(const HintIter& x) : mpNode(x.mpNode) {}
+    HintIter& operator++() { mpNode = TreeIncrement(mpNode); return *this; }
+};
+struct HintResult { HintIter first; bool second; };
+struct HintTree {
+    unsigned mCompare; HintNode mAnchor; unsigned mnSize;
+    HintNode* DoCreateNode(const HintValue& value);                                         // 0x00d03e90
+    HintIter DoInsertNode(HintNode* pParent, const HintValue& value, bool bForceToLeft);    // 0x00d03ef0
+    HintResult DoInsertUnique(const HintValue& value, HintTag);                             // 0x00d040a0
+    HintIter DoInsertValue(HintIter position, const HintValue& value, HintTag);             // 0x00d04750
+    __forceinline HintIter InsertHere(HintNode* pParent, const HintValue& value, bool bForceToLeft)
+    {
+        int nSide;
+        if (bForceToLeft || pParent == &mAnchor || HintLess(value.first, KeyOf(pParent)))
+            nSide = 0;
         else
-          right = 1;
-        WorldNode* n = FUN_00d03e90(self, 0, value);
-        RBTreeInsert(n, rightmost, anchor, (int)right);
-        ++self->mnSize;
-        *out = n;
-        return (WorldNode*)out;
-      }
+            nSide = 1;
+        HintNode* const pNodeNew = DoCreateNode(value);
+        TreeInsert(pNodeNew, pParent, &mAnchor, nSide);
+        ++mnSize;
+        return HintIter(pNodeNew);
     }
-  } else {
-    WorldNode* next = (WorldNode*)RBTreeIncrement((WorldNodeBase*)pos);
-    if (key_lt(pos->mKey, value->mKey) && key_lt(value->mKey, next->mKey)) {
-      if (pos->mBase.mpRight != 0) {
-        WorldNode* n = FUN_00d03e90(self, 0, value);
-        RBTreeInsert(n, (WorldNodeBase*)next, anchor, 0);
-        ++self->mnSize;
-        *out = n;
-        return (WorldNode*)out;
-      }
-      FUN_00d03ef0(self, 0, out, pos, value, 0);
-      return (WorldNode*)out;
+};
+// @ 0x00d04750
+HintIter HintTree::DoInsertValue(HintIter position, const HintValue& value, HintTag)
+{
+    if (position.mpNode != mAnchor.mpNodeRight && position.mpNode != &mAnchor) {
+        HintIter itNext(position);
+        ++itNext;
+        if (HintLess(KeyOf(position.mpNode), value.first) && HintLess(value.first, KeyOf(itNext.mpNode))) {
+            if (position.mpNode->mpNodeRight)
+                return InsertHere(itNext.mpNode, value, true);
+            return DoInsertNode(position.mpNode, value, false);
+        }
+        const HintResult itResult(DoInsertUnique(value, HintTag()));
+        return itResult.first;
+    } else {
+        if (mnSize && HintLess(KeyOf(mAnchor.mpNodeRight), value.first))
+            return InsertHere(mAnchor.mpNodeRight, value, false);
+        const HintResult itResult(DoInsertUnique(value, HintTag()));
+        return itResult.first;
     }
-  }
-  void* where = 0;
-  FUN_00d040a0(self, 0, &where, value, (uint32_t)value & 0xffffff00u);
-  *out = where;
-  return (WorldNode*)out;
 }
+}   // namespace hint_00d04750
 
 // ---------------------------------------------------------------------------
 // @ 0x00d04910
