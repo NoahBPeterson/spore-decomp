@@ -278,19 +278,33 @@ void* filesys_create(void* desc)
 // 0x011e5d30 -- filesys_destroy: tear down the stream, hand its descriptor
 // back to the allocator and clear the singleton pointers.
 // ===========================================================================
+// The allocator's free request: zero-initialised, then the object to free is set.
+struct RwFsFreeRequest_11e5d30 {
+    void* mpObject;
+    u32   mArg1;
+    u32   mArg2;
+    u32   mArg3;
+};
+struct RwFsAllocator_11e5d30 {
+    virtual void v00();
+    virtual void v04();
+    virtual void Free(RwFsFreeRequest_11e5d30* request);   // +0x08
+    void FreeObject(void* object)
+    {
+        RwFsFreeRequest_11e5d30 request;
+        memset(&request, 0, sizeof(request));
+        request.mpObject = object;
+        Free(&request);
+    }
+};
+
 // @ 0x011e5d30
 void filesys_destroy(void)
 {
     u32 inst = g_rwFsStream;
-    if (inst != 0) {
-        filesys_init((void*)inst);
-        void* d = (void*)g_rwFsAllocator;
-        void* local[4];
-        local[0] = (void*)inst;
-        local[1] = 0;
-        local[2] = 0;
-        local[3] = 0;
-        ((void(*)(void*))(*(void***)d)[2])(local);
+    if (g_rwFsStream != 0) {
+        filesys_init((void*)g_rwFsStream);
+        ((RwFsAllocator_11e5d30*)g_rwFsAllocator)->FreeObject((void*)inst);
     }
     g_rwFsStream = 0;
     g_rwFsAllocator = 0;

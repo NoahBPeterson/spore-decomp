@@ -4,7 +4,6 @@
 # upload helpers are byte-exact with SSE matrix rows and direct D3DX calls (see manifest.txt).
 # All rows below compile cleanly with flags /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE and were
 # checked with tools/difftest/equiv.py (verdicts at the end of this file).
-011f9b10   59  BuildState::Release: complete; the 17-entry raster clear loop and the
                shader-data free loop differ only in register allocation/scheduling.
 011f9ba0   77  BuildState::D3D9SetRenderState: complete; the original hoists `this` into eax
                (`mov eax,ecx`) and uses eax as the member base, ours uses ecx.  Equiv's only

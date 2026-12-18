@@ -360,9 +360,8 @@ void* ArenaSectionManifest_Initialize(void* param_1, int param_2)
 int Arena_FUN_011e4970(int param_1, int param_2)
 {
     // header grows by the new element count (n) plus three padding dwords
-    int* used = (int*)(param_2 + 0x28);
-    int words = *(int*)(param_1 + 4) + 3;
-    *used += words * 4;
+    Desc_011e49d0 rd = ArenaSectionManifest_GetResourceDescriptor(*(int*)(param_1 + 4));
+    *(int*)(param_2 + 0x28) += rd.base[0].size;
     // vtable slot 1 is called with the object as an explicit first argument (two stack dwords,
     // caller-cleaned), not with `this` in ecx
     for (unsigned int i = 0; i < *(unsigned int*)(param_1 + 4); ++i) {
