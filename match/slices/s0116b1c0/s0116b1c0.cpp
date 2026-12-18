@@ -40,8 +40,8 @@ struct Obj1175ca0  { Obj1175ca0*  Init(); };             // 0x1175ca0
 // Every method is a __thiscall on the object; only the argument shapes differ.
 // ---------------------------------------------------------------------------
 struct Bus {
-    int   ReadA(int* out, int n);                        // 0x1175da0  ret 8
-    int   ReadB(int* out, int n);                        // 0x1175f80  ret 8
+    int   ReadA(void* out, int n);                       // 0x1175da0  ret 8
+    int   ReadB(void* out, int n);                       // 0x1175f80  ret 8
     void  Write(int pos, int bytes, int samples);        // 0x1175f50  ret 0xc
     void* Get3(void* out);                               // 0x1175d50  copies 3 dwords, ret 4
     void  Put(void* in, int a);                          // 0x1175d70  ret 8
@@ -60,7 +60,7 @@ struct Bus {
 struct Reader {
     void FilterTransform(u32 ch, float* out, const float* in);   // 0x0116b1c0 (thiscall, ret 0xc)
 
-    int  (*pfnRead)(Reader*, int, int*);    // +0x00
+    int  (*pfnRead)(Reader*, int, int, int*);   // +0x00
     void (*pfnClose)(Reader*);              // +0x04
     int  f08;                               // +0x08
     int  f0c;                               // +0x0c
@@ -94,17 +94,17 @@ struct Patch {                  // argument block of the initialisers
 };
 
 // Entry points installed into +0x00 / +0x04 below (defined further down).
-int  Reader_Pull_116b4b0(Reader* r, int n, int* buf);
+int  Reader_Pull_116b4b0(Reader* r, int n, int format, int* buf);
 void Reader_Close_116b6a0(Reader* r);
-int  Reader_Pull_116b740(Reader* r, int n, int* buf);
+int  Reader_Pull_116b740(Reader* r, int n, int format, int* buf);
 void Reader_Close_116b7a0(Reader* r);
-int  Reader_Pull_116b880(Reader* r, int n, int* buf);
-int  Reader_Pull_116b9d0(Reader* r, int n, int* buf);
+int  Reader_Pull_116b880(Reader* r, int n, int format, int* buf);
+int  Reader_Pull_116b9d0(Reader* r, int n, int format, int* buf);
 void Reader_Close_116bb00(Reader* r);
-int  Reader_Pull_116bba0(Reader* r, int n, int* buf);
-int  Reader_Pull_116be60(Reader* r, int n, int* buf);
-int  Reader_Pull_116bf40(Reader* r, int n, int* buf);
-int  Reader_Pull_116c060(Reader* r, int n, int* buf);
+int  Reader_Pull_116bba0(Reader* r, int n, int format, int* buf);
+int  Reader_Pull_116be60(Reader* r, int n, int format, int* buf);
+int  Reader_Pull_116bf40(Reader* r, int n, int format, int* buf);
+int  Reader_Pull_116c060(Reader* r, int n, int format, int* buf);
 int  Reader_Pull_116c0f0(Reader* r, int n, int* unused, int* buf);
 
 // ---------------------------------------------------------------------------
@@ -189,59 +189,82 @@ void Reader::FilterTransform(u32 ch, float* out, const float* in)
 // ===========================================================================
 // 0x0116b4b0  reader pull (the plain, unlooped variant)
 // ===========================================================================
-// @ 0x0116b4b0
-int Reader_Pull_116b4b0(Reader* r, int n, int* buf)
+// Three words copied in and out of the bus by value.
+struct BusState
 {
+    int first;
+    int second;
+    int third;
+};
+struct BusStateSource { BusState Get(); };               // 0x1175d50  ret 4
+// @ 0x0116b4b0
+int Reader_Pull_116b4b0(Reader* r, int n, int format, int* buf)
+{
+    int* out = buf;
     int total = 0;
-    if (r->f28 != 0) {
+    if (r->f28 != 0)
+    {
         F_0113f8f0(r->f24, r->f38, r->f28);
         r->f28 = 0;
     }
-    while (n > 0) {
-        int scratch[4];
-        int got = ((Bus*)r->f34)->ReadA(scratch, n);
-        r->f2c += (u16)got;
+    while (n > 0)
+    {
+        const int got = ((Bus*)r->f34)->ReadA(&out, n);
+        *(short*)&r->f2c += got;
         r->f28 += got;
+        out += got;
         total += got;
-        buf += got;
-        if (got >= n) {
+        if (got < n)
+        {
             n -= got;
-            continue;
-        }
-        n -= got;
-        int avail;
-        r->f1c = F_0113f780(r->f24, r->f38, &r->f20, &avail);
-        if (r->f1c == 0) {
-            if (n > 0 && r->f28 != 0)
-                SNDMEMI_alloc(buf, n * 4);
-            r->f20 = 0;
-            return total;
-        }
-        r->f2c = 0;
-        Bus* bus = (Bus*)r->f34;
-        float f[3];
-        int   flag;
-        if (r->f30 > 1) {
-            bus->Get3(f);
-            if (avail == 0) {
-                f[1] = 0.0f;
-                f[2] = 1.0f;
-            } else {
-                f[2] = 0.0f;
+            int avail;
+            r->f1c = F_0113f780(r->f24, r->f38, &r->f20, &avail);
+            if (r->f1c == 0)
+            {
+                if (n > 0 && r->f28 != 0)
+                    SNDMEMI_alloc(out, n * 4);
+                r->f20 = 0;
+                break;
             }
-            flag = 1;
-        } else {
-            bus->Get3(f);
-            if (avail == 0) {
-                f[1] = 1.0f;
-            } else {
-                f[1] = 0.0f;
+            *(short*)&r->f2c = 0;
+            BusState state;
+            if (r->f30 <= 1)
+            {
+                if (avail == 0)
+                {
+                    state = ((BusStateSource*)r->f34)->Get();
+                    state.third = 1;
+                    ((Bus*)r->f34)->Put(&state, 0);
+                    ((Bus*)r->f34)->Num(0);
+                }
+                else
+                {
+                    state = ((BusStateSource*)r->f34)->Get();
+                    state.third = 0;
+                    ((Bus*)r->f34)->Put(&state, 0);
+                    ((Bus*)r->f34)->Num(0);
+                }
             }
-            flag = 0;
+            else
+            {
+                if (avail == 0)
+                {
+                    state = ((BusStateSource*)r->f34)->Get();
+                    state.second = 0;
+                    state.third = 1;
+                }
+                else
+                {
+                    state = ((BusStateSource*)r->f34)->Get();
+                    state.third = 0;
+                }
+                ((Bus*)r->f34)->Put(&state, 0);
+                ((Bus*)r->f34)->Num(1);
+            }
+            ((Bus*)r->f34)->Set(r->f1c + 1, r->f20 * 4, r->f20);
         }
-        bus->Put(f, 0);
-        bus->Num(flag);
-        bus->Write(r->f1c + 1, r->f20 * 4, r->f20);
+        else
+            n -= got;
     }
     return total;
 }
@@ -283,7 +306,7 @@ void Reader_Init_116b6c0(Reader* r, Patch* p)
 // 0x0116b740  reader pull (fixed-size duplex variant)
 // ===========================================================================
 // @ 0x0116b740
-int Reader_Pull_116b740(Reader* r, int n, int* buf)
+int Reader_Pull_116b740(Reader* r, int n, int format, int* buf)
 {
     if ((unsigned)r->f20 >= (unsigned)r->f1c)
         return -1;
@@ -336,7 +359,7 @@ void Reader_Init_116b7c0(Reader* r, Patch* p)
 // 0x0116b880  reader pull (frame-window variant)
 // ===========================================================================
 // @ 0x0116b880
-int Reader_Pull_116b880(Reader* r, int n, int* buf)
+int Reader_Pull_116b880(Reader* r, int n, int format, int* buf)
 {
     while (n > 0) {
         int scratch[4];
@@ -386,7 +409,7 @@ void Reader_Init_116b920(Reader* r, Patch* p)
 // 0x0116b9d0  reader pull (short-block variant)
 // ===========================================================================
 // @ 0x0116b9d0
-int Reader_Pull_116b9d0(Reader* r, int n, int* buf)
+int Reader_Pull_116b9d0(Reader* r, int n, int format, int* buf)
 {
     int total = 0;
     int flag  = 0;
@@ -468,7 +491,7 @@ void Reader_Init_116bb20(Reader* r, Patch* p)
 // 0x0116bba0  reader pull (mid/side stereo pair variant)
 // ===========================================================================
 // @ 0x0116bba0
-int Reader_Pull_116bba0(Reader* r, int n, int* buf)
+int Reader_Pull_116bba0(Reader* r, int n, int format, int* buf)
 {
     int total = 0;
     Bus* bus = (Bus*)r->f1c;
@@ -572,7 +595,7 @@ void Reader_Init_116bdb0(Reader* r, Patch* p)
 // 0x0116be60  reader pull (reverse/duplex variant)
 // ===========================================================================
 // @ 0x0116be60
-int Reader_Pull_116be60(Reader* r, int n, int* buf)
+int Reader_Pull_116be60(Reader* r, int n, int format, int* buf)
 {
     if (r->f28 >= r->f24)
         return -1;
@@ -661,7 +684,7 @@ void Reader_Init_116c010(Reader* r, Patch* p)
 // 0x0116c060  reader pull (plain output variant)
 // ===========================================================================
 // @ 0x0116c060
-int Reader_Pull_116c060(Reader* r, int n, int* buf)
+int Reader_Pull_116c060(Reader* r, int n, int format, int* buf)
 {
     while (n > 0) {
         int cnt = (r->f28 - r->f20) + 1;

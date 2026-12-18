@@ -1,5 +1,4 @@
 0116b1c0 7168 /vc71 /O2 /MD /Gy /TP /arch:SSE UNSUPPORTED - ecx passed at entry (custom /LTCG register ABI) and Dct32 inlined by the original at link time
-0116b4b0 422 /vc71 /O2 /MD /Gy /TP /arch:SSE FAIL - bus ReadA destination is a caller-frame stack slot past the 3 declared args; modelled as a local scratch buffer, so the harness sees a different pool word
 0116b7c0 119 /vc71 /O2 /MD /Gy /TP /arch:SSE UNSUPPORTED - 0/400 inputs valid (fault(write) in the stubbed ctor); no observable comparison possible
 0116b9d0 308 /vc71 /O2 /MD /Gy /TP /arch:SSE FAIL - past-the-args scratch slot; the rest of the push/convert/store sequence matches
 0116bba0 457 /vc71 /O2 /MD /Gy /TP /arch:SSE FAIL - past-the-args scratch slot in the ReadB loop
