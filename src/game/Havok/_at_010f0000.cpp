@@ -1872,13 +1872,27 @@ void hkLs_toiActivateEntitiesAndCheckConstraints(void* input, int priority, floa
     } while (i < toBeActivated->m_size);
 }
 
-// @ 0x010f1690
-void hkLs_areConstraintsSatisfied(char* out, ConstraintContext* ctx, ConstraintArray* constraints, int param4, ResultArray* results)
+struct hkBool_010f1690
 {
-    char ok = 1;
-    if (constraints->mSize > 0) {
-        int i = 0;
-        do {
+    char m_bool;
+    __forceinline hkBool_010f1690(bool b) : m_bool(b) {}
+    __forceinline hkBool_010f1690& operator=(bool b) { m_bool = b; return *this; }
+};
+static __forceinline SolveResult& hkExpandOne_010f1690(ResultArray& array)
+{
+    if (array.mSize == (array.mCapacityAndFlags & 0x3fffffff))
+        FUN_0107f530(&array, 0xc);
+    SolveResult* const data = (SolveResult*)array.mData;
+    return data[array.mSize++];
+}
+
+// @ 0x010f1690
+hkBool_010f1690 hkLs_areConstraintsSatisfied(ConstraintContext* ctx, ConstraintArray* constraints, int param4, ResultArray* results)
+{
+    hkBool_010f1690 ok(true);
+    for (int i = 0; i < constraints->mSize; i++)
+    {
+        {
             SimObjectRef* ref = &constraints->mData[i];
             EntityKind* obj = (EntityKind*)ref->mObject;
             if (obj->mKind == 4) {
@@ -1887,21 +1901,14 @@ void hkLs_areConstraintsSatisfied(char* out, ConstraintContext* ctx, ConstraintA
                 int found = FUN_010f0e90(ctx->mSolver->mField8, ref, buf, u, param4);
                 if (found >= 0) {
                     if (results == 0) {
-                        *out = 0;
-                        return;
+                        return false;
                     }
-                    ok = 0;
-                    if (results->mSize == (results->mCapacityAndFlags & 0x3fffffff))
-                        FUN_0107f530(results, 0xc);
-                    int n = results->mSize;
-                    results->mSize = n + 1;
-                    SolveResult* r = &((SolveResult*)results->mData)[n];
+                    ok = false;
+                    SolveResult* r = &hkExpandOne_010f1690(*results);
                     r->mObject = ref->mObject;
-                    ConstraintSub* sub = ref->mObject->mSub;
-                    int kind = ((hkVirtualSlots*)sub)->slot3();
-                    if (kind == 0xb) {
+                    if (((hkVirtualSlots*)ref->mObject->mSub)->slot3() == 0xb) {
                         ConstraintSub* sub2 = ref->mObject->mSub;
-                        r->mField1 = found * 0x20 + sub2->mField20;
+                        r->mField1 = sub2->mField20 + found * 0x20;
                         r->mField2 = sub2->mField38 + found * 0x14;
                     } else {
                         r->mField1 = 0;
@@ -1909,10 +1916,9 @@ void hkLs_areConstraintsSatisfied(char* out, ConstraintContext* ctx, ConstraintA
                     }
                 }
             }
-            i++;
-        } while (i < constraints->mSize);
+        }
     }
-    *out = ok;
+    return ok;
 }
 
 // the motion state inside a motion, from its transform on (the motion object starts 0x10 bytes earlier)
