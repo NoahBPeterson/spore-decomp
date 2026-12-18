@@ -391,22 +391,11 @@ void __cdecl SetTimeMod(u32 a, u32 b, int c)
     long long freq, now;
     QueryPerformanceFrequency(&freq);
     QueryPerformanceCounter(&now);
-    now -= g_timeSinceStart;
-    now = now % freq;
+    now = (now - g_timeSinceStart) % freq;
     float f = (float)((double)now / (double)freq);
-    Vec4c t(f, kZero, kZero, kOne);
-    Vec4 v = t;
-    // The device setters are __stdcall (their `this` is the first stack argument), so retail has no
-    // use for ECX and leaves the register index `a` there -- and that ECX is observed at the call
-    // through the generated vtable.  Call the slot with a __fastcall prototype: the first two
-    // arguments go to ECX/EDX, the rest are pushed in retail's order (device, reg, data, count).
-    typedef long (__fastcall* SetConstFn)(u32 reg, void* vtable, void* dev, u32 regArg,
-                                          const void* data, u32 count);
-    void* vt = *(void**)g_d3dDeviceP;
-    if (c)
-        (*(SetConstFn*)((char*)vt + 0x178))(a, vt, g_d3dDeviceP, a, &v, 1);
-    else
-        (*(SetConstFn*)((char*)vt + 0x1b4))(a, vt, g_d3dDeviceP, a, &v, 1);
+    Vec4 v;
+    v.m = _mm_set_ps(1.0f, 0.0f, 0.0f, f);
+    SetShaderConstant(a, &v, 1, c);
 }
 
 // @ 0x011fb1c0

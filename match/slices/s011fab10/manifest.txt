@@ -16,3 +16,4 @@ slices/s011fab10/s011fab10.cpp  ?SetWorldMatrixRows23@@YAXIIH@Z  011faea0  /vc71
 slices/s011fab10/s011fab10.cpp  ?CalcLightRange@@YAXPAUVec4@@@Z  011fb230  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE
 slices/s011fab10/s011fab10.cpp  ?SetPointSize@@YAXIIH@Z  011faf90  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE
 slices/s011fab10/s011fab10.cpp  ?SetTimeSeconds@@YAXIIH@Z  011fb030  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE
+slices/s011fab10/s011fab10.cpp  ?SetTimeMod@@YAXIIH@Z  011fb0f0  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE
