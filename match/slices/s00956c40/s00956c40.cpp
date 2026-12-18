@@ -1,6 +1,8 @@
 // EA::UTFWin::GlyphRenderer::DrawText (4-float overload): lay out a run of text and hand the glyphs to the target.
 // Flags: /O2 /MD /Gy /TP /GS- /arch:SSE2 /fp:fast
 #include "types.h"
+extern "C" unsigned __cdecl wcslen(const wchar_t*);
+#pragma intrinsic(wcslen)
 
 void __cdecl operator_delete__(void*) throw();   // 0x00f47380 (EASTL allocator free)
 struct GlyphDisplayEntry { char data[0x28]; };
@@ -13,14 +15,16 @@ struct GlyphFixedVec {                     // eastl::fixed_vector<GlyphDisplayEn
     GlyphDisplayEntry* mpPoolBegin;
     int                mAllocPad;
     GlyphDisplayEntry  mBuffer[256];
-    GlyphFixedVec() : mpPoolBegin(mBuffer) {
-        mpCapacity = mBuffer + 256;
-        mpEnd = mpPoolBegin;
-        mpBegin = mpPoolBegin;
+    GlyphFixedVec() {
+        GlyphDisplayEntry* b = mBuffer;
+        mpPoolBegin = b;
+        mpEnd = b;
+        mpBegin = b;
+        mpCapacity = b + 256;
     }
     ~GlyphFixedVec() {
         if (mpBegin && mpBegin != mpPoolBegin)
-            operator_delete__(mpBegin);
+            operator delete[](mpBegin);
     }
     void resize(unsigned int n);           // 0x955850
 };
@@ -53,19 +57,16 @@ void GlyphRenderer::DrawText(float a, float b, float c, float d, const wchar_t* 
     if (mpTarget == 0)
         mpTarget = (char*)this + 0x24;
     if (nLen == -1) {
-        const wchar_t* pStart = pText + 1;
-        const wchar_t* pEnd = pText;
-        while (*pEnd++)
-            ;
-        nLen = (int)(pEnd - pStart);
+        nLen = (int)wcslen(pText);
     }
     if (pStyle == 0)
         pStyle = g_defaultTextStyle;
     if (pLayout == 0)
         pLayout = &g_defaultTextLayout;
+    int nGlyphs = nLen * 2;
     GlyphFixedVec glyphs;
-    glyphs.resize(nLen * 2);
-    int n = pLayout->LayoutTextLine(pText, nLen, a, b, c, d, pStyle, glyphs.mpBegin, nLen * 2, pExtra);
+    glyphs.resize(nGlyphs);
+    int n = pLayout->LayoutTextLine(pText, nLen, a, b, c, d, pStyle, glyphs.mpBegin, nGlyphs, pExtra);
     DrawGlyphs(glyphs.mpBegin, n, pStyle);
 }
 
