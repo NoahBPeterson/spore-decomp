@@ -327,49 +327,6 @@ void VecTok::resize(unsigned n) {
 }
 
 // ---------------------------------------------------------------------------
-// 0x007F1BF0 - eastl::vector<16-byte>::insert (fill).
-// ---------------------------------------------------------------------------
-// @ 0x007F1BF0
-void VecTok::insert(void* pos, unsigned count, const void* value) {
-  if (count > (unsigned)(((char*)c - (char*)e) >> 4)) {
-    unsigned size = (unsigned)(((char*)e - (char*)b) >> 4);
-    unsigned newCap = size * 2;
-    if (newCap == 0) newCap = 1;
-    if (size + count > newCap) newCap = size + count;
-    void* p = operator new((size_t)newCap << 4, "App", 0, 0, "eastl/allocator.h", 209);
-    void* mid = FUN_00c7ea30(b, pos, p);
-    FUN_0088f820(mid, count, value, pos);
-    void* newEnd = FUN_00c7ea30(pos, e, (char*)mid + count * 16);
-    if (b && *(int*)((char*)b - 4) != 0) operator delete[](b);
-    b = p;
-    e = newEnd;
-    c = (char*)p + (newCap << 4);
-    return;
-  }
-  if (count == 0) return;
-  E16 tmp;
-  tmp = *(const E16*)value;
-  unsigned after = (unsigned)(((char*)e - (char*)pos) >> 4);
-  if (after <= count) {
-    unsigned n = count - after;
-    FUN_0088f820(e, n, &tmp, pos);
-    void* oldE = e;
-    e = (char*)e + n * 16;
-    E16* res;
-    UninitCopy16(&res, (E16*)pos, (E16*)oldE, (E16*)e);
-    e = (char*)e + after * 16;
-    FUN_00898580(pos, oldE, &tmp);
-    return;
-  }
-  void* split = (char*)e - count * 16;
-  E16* res;
-  UninitCopy16(&res, (E16*)split, (E16*)e, (E16*)e);
-  e = (char*)e + count * 16;
-  FUN_00edba80(pos, split, e);
-  FUN_00898580(pos, (char*)pos + count * 16, &tmp);
-}
-
-// ---------------------------------------------------------------------------
 // 0x007F1630 - cArithmeticaProgram::CompileToByteCode.
 // ---------------------------------------------------------------------------
 // @ 0x007F1630
@@ -533,3 +490,110 @@ struct ArithSubmitObj {
 void ArithSubmitObj::Submit(void* arg) {
   (void)arg;
 }
+
+// ---------------------------------------------------------------------------
+// 0x007f1bf0: the same code as 0x00bcacf0, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_007f1bf0 {
+typedef unsigned int u32;
+struct IRefCount;
+struct cAgentOrderManager {
+    // slot record: stride 0x44, 8 slots, base == this
+    struct Slot {
+        int           mId;        // +0x00   (shifted: slot+0x20 id is at mId+0x20)
+    };
+    char            mSlots[0x220];       // +0x000  8 slots * 0x44
+    void*           mTemplates;          // +0x220
+    char            mPad224[8];
+    u32             mActiveMask;         // +0x22c
+    char            mPad230[0x3b8];
+    void*           mArray;              // +0x5e8
+    char            mPad5ec[0x14];
+    IRefCount*      mSource;             // +0x600
+    int             mSourceStamp;        // +0x604
+    char            mPad608[4];
+    // intrusive list 0: head at +0x60c, tail at +0x610, size at +0x614
+    char*           mList0Head;          // +0x60c
+    char*           mList0Tail;          // +0x610
+    u32             mList0Size;          // +0x614
+    char            mPad618[0x0c];
+    char*           mFree0;              // +0x624
+    char            mPad628[0x0c];
+    char*           mList1Head;          // +0x634
+    char*           mList1Tail;          // +0x638
+    u32             mList1Size;          // +0x63c
+    char            mPad640[0x0c];
+    char*           mFree1;              // +0x64c
+    char            mPad650[0x0c];
+    char*           mArrayBegin;         // +0x65c
+    char*           mArrayEnd;           // +0x664
+
+    u32   Activate(int tmplIdx, int type, IRefCount* p1,
+                   float timeLeft, void* header, IRefCount* p2);
+    void  DoInsertValues(char* pos, u32 n, void* val);
+};
+void* EAAllocate(unsigned, const char*, int, int, int, int); // 0x00f473a0
+extern "C" char g_13ebb38[];                                 // 0x013ebb38: EASTL allocator.h path
+void  FUN_00f47380(void*);                             // 0x00f47380 operator delete
+struct OrderEntry16 { u32 a, b, c, d; };
+struct OrderVector16 { OrderEntry16* mpBegin; OrderEntry16* mpEnd; OrderEntry16* mpCapacity; };
+// eastl::uninitialized_copy returns its generic_iterator (a class with a constructor) through a hidden pointer, and both
+// helpers take the "is not trivial" tag by value.
+struct InsertIter16 { OrderEntry16* mpCurrent; InsertIter16() : mpCurrent(0) {} };
+struct InsertTag16 {};
+InsertIter16 InsertUninitCopy(const OrderEntry16* first, const OrderEntry16* last, OrderEntry16* dest, InsertTag16);   // 0x007f1890
+void InsertUninitFillN(OrderEntry16* dest, unsigned n, const OrderEntry16* value, InsertTag16);                 // 0x0088f820
+static __forceinline OrderEntry16* UninitCopyTail(OrderEntry16* first, OrderEntry16* last, OrderEntry16* dest)
+{
+    InsertTag16 tag;
+    const InsertIter16 i(InsertUninitCopy(first, last, dest, tag));
+    return i.mpCurrent;
+}
+static __forceinline OrderEntry16* CopyTail(OrderEntry16* first, OrderEntry16* last, OrderEntry16* dest) { return (OrderEntry16*)FUN_00c7ea30(first, last, dest); }
+static __forceinline void UninitFillTail(OrderEntry16* dest, unsigned n, const OrderEntry16* value)
+{
+    InsertTag16 tag;
+    InsertUninitFillN(dest, n, value, tag);
+}
+static __forceinline void InsertValues16(OrderVector16* v, OrderEntry16* position, unsigned n, const OrderEntry16& value)
+{
+    if (n <= (unsigned)(v->mpCapacity - v->mpEnd)) {
+        if (n > 0) {
+            const OrderEntry16 temp = value;
+            const unsigned nExtra = (unsigned)(v->mpEnd - position);
+            OrderEntry16* const pEnd = v->mpEnd;
+            if (n < nExtra) {
+                UninitCopyTail(pEnd - n, pEnd, pEnd);
+                v->mpEnd += n;
+                FUN_00edba80(position, pEnd - n, pEnd);
+                FUN_00898580(position, position + n, (void*)&temp);
+            } else {
+                UninitFillTail(pEnd, n - nExtra, &temp);
+                v->mpEnd += n - nExtra;
+                UninitCopyTail(position, pEnd, v->mpEnd);
+                v->mpEnd += nExtra;
+                FUN_00898580(position, pEnd, (void*)&temp);
+            }
+        }
+    } else {
+        const unsigned nPrevSize = (unsigned)(v->mpEnd - v->mpBegin);
+        const unsigned nGrowSize = nPrevSize > 0 ? nPrevSize * 2 : 1;
+        const unsigned nNewSize = nGrowSize > nPrevSize + n ? nGrowSize : nPrevSize + n;
+        OrderEntry16* const pNewData = nNewSize ? (OrderEntry16*)EAAllocate(nNewSize * sizeof(OrderEntry16), "Simulator", 0, 0, (int)g_13ebb38, 0xd1) : 0;
+        OrderEntry16* pNewEnd = CopyTail(v->mpBegin, position, pNewData);
+        UninitFillTail(pNewEnd, n, &value);
+        pNewEnd = CopyTail(position, v->mpEnd, pNewEnd + n);
+        if (v->mpBegin && ((const int*)v->mpBegin)[-1] != 0)
+            FUN_00f47380(v->mpBegin);
+        v->mpBegin = pNewData;
+        v->mpEnd = pNewEnd;
+        v->mpCapacity = pNewData + nNewSize;
+    }
+}
+
+// @ 0x007f1bf0
+void cAgentOrderManager::DoInsertValues(char* pos, u32 n, void* val)
+{
+    InsertValues16((OrderVector16*)this, (OrderEntry16*)pos, n, *(const OrderEntry16*)val);
+}
+}  // namespace port_007f1bf0
