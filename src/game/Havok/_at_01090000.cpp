@@ -775,26 +775,24 @@ hkPoweredChainData::~hkPoweredChainData()
 // @ 0x01094210
 void hkPositionConstraintMotor::calcMotorData(const hkConstraintMotorInput_s0109_38e0__motors& in, hkConstraintMotorOutput_s0109_38e0__motors& out)
 {
-	// The motor drives with a symmetric force window around m_maxForce (the sign convention of the
-	// impulse makes the lower limit the positive one).
 	const hkReal maxForce = m_maxForce;
 	out.m_minForce = maxForce;
 	out.m_maxForce = -maxForce;
+	const hkReal deltaTarget = in.m_deltaTarget;
+	const hkReal error = in.m_positionError;
 	out.m_tau = m_tau;
 	out.m_damping = m_damping;
 
-	const hkReal error = in.m_positionError;
 	// Proportional recovery: move at most m_proportionalRecoveryVelocity * error per frame.
-	const hkReal correction = error * m_proportionalRecoveryVelocity * in.m_stepInfo->m_frameDeltaTime;
+	const hkReal correction = (error * m_proportionalRecoveryVelocity) * in.m_stepInfo->m_frameDeltaTime;
 	const hkReal delta = error - correction;
 	const hkReal maxCorrection = m_constantRecoveryVelocity * in.m_stepInfo->m_frameDeltaTime;
 
-	// If the proportional correction still leaves more than one constant step of error, step from the
-	// correction by the constant recovery amount in the direction of the error; otherwise the target
-	// stays at the raw position error.
-	hkReal target = error;
+	hkReal target;
 	if (fabsf(delta) > maxCorrection)
-		target = correction + (delta <= 0.0f ? -maxCorrection : maxCorrection);
+		target = correction + (delta > 0.0f ? maxCorrection : -maxCorrection);
+	else
+		target = error;
 
 	// Clamp against the solver's own idea of where the body may go this step.
 	const hkReal upper = fabsf(error) - in.m_lastResults.m_internalSolverData;
@@ -804,7 +802,7 @@ void hkPositionConstraintMotor::calcMotorData(const hkConstraintMotorInput_s0109
 	else if (target > upper)
 		target = upper;
 
-	out.m_targetVelocity = (target + in.m_deltaTarget) * in.m_stepInfo->m_frameInvDeltaTime;
+	out.m_targetVelocity = (target + deltaTarget) * in.m_stepInfo->m_frameInvDeltaTime;
 	out.m_targetPosition = in.m_lastResults.m_internalSolverData;
 }
 
