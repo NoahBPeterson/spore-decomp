@@ -409,23 +409,30 @@ bool FUN_00ec7580(int* param_1)
 }
 
 // ---------------------------------------------------------------- 0x00ec7640
+struct StagePool { StageSet* Find(int index); };   // 0x00f3e8a0
+struct StageChecks {
+    bool CheckA();   // 0x00f25680
+    bool CheckB();   // 0x00f25670
+    bool CheckC();   // 0x00f25720
+};
 // @ 0x00ec7640
 bool FUN_00ec7640(int* param_1)
 {
-    ListObj* list = (ListObj*)*g_16c757c;
-    int mode = list->set->frames[(int)FUN_00efc520()].mode;
-    int kind = param_1[0];
-    int dec = mode - 1;
+    int player = (int)FUN_00efc520();
+    int stage = ((ListObj*)g_16c757c)->set->frames[player].mode - 1;
+    int kind = *param_1;
     if (kind == 1) {
-        if (mode != 1 && dec != 1 && param_1[1] == dec)
+        if (stage != 0 && stage != kind && param_1[1] == stage)
             return false;
     } else if (kind == 2) {
-        StageSet* stage = (StageSet*)FUN_00f3e8a0(*(void**)((char*)g_16c7aa4 + 0x74), 0, param_1[1]);
-        if (list->set == stage)
+        StagePool* pool = (StagePool*)((GameRoot*)g_16c7aa4)->pool;
+        StageSet* set = pool->Find(param_1[1]);
+        if (((ListObj*)g_16c757c)->set == set)
             return false;
-        if (!FUN_00f25680(stage) && !FUN_00f25670(stage) && !FUN_00f25720(stage) && !FUN_00ec7580((int*)stage))
+        StageChecks* checks = (StageChecks*)set;
+        if (!checks->CheckA() && !checks->CheckB() && !checks->CheckC() && !FUN_00ec7580((int*)set))
             return false;
-    } else if (kind == 8 && dec == 1) {
+    } else if (kind == 8 && stage == 1) {
         return false;
     }
     return true;
