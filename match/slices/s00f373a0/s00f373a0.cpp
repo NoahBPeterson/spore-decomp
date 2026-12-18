@@ -64,6 +64,7 @@ struct Ext {
     void FUN_0093db80(int);                                    // 0x0093db80 Variant::Destruct
     void FUN_00427fd0(void*);                                  // 0x00427fd0 Variant_SetInt
     void FUN_00f35a70(int, int, void*, int, int, int);         // 0x00f35a70
+    void FUN_00f35a70(int, int, void*, int, float, float);     // same function, float arguments
     void FUN_00f35c80();                                       // 0x00f35c80
     void FUN_00f368b0();                                       // 0x00f368b0
     void FUN_00f32bf0(int);                                    // 0x00f32bf0
@@ -152,7 +153,7 @@ void SPObj::f373a0(int a2, int a3, u32* a4, int a5, int a6, int a7) {
     u32 seed = 0;
     void* obj = *(void**)(raw + 0xc);
     if (obj) {
-        void* prop = 0;
+        void* prop;
         char ok = ((char(__thiscall*)(void*, u32, void**))VTP(obj)[0x24 / 4])(obj, 0x2a907b7, &prop);
         if (ok && *(u16*)((char*)prop + 0x12) == 10) {
             u32* r = E(prop)->FUN_0041ea00();
@@ -174,9 +175,10 @@ void SPObj::f373a0(int a2, int a3, u32* a4, int a5, int a6, int a7) {
     *(Mat3*)t.rot = *m;
 
     t.flags |= 2;
-    t.mod += 2;
+    t.mod++;
     t.scale = *(float*)&a6;
-    E(this)->FUN_00f35a70(a2, a3, &t, (int)seed, 0, a7);
+    t.mod++;
+    E(this)->FUN_00f35a70(a2, a3, &t, (int)seed, 0.0f, *(float*)&a7);
 }
 
 // ===========================================================================

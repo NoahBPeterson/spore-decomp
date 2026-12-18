@@ -289,6 +289,49 @@ void FUN_00f23300(int* ev, int* noun, void* pos, void* orient, char flag)
     }
 }
 
+// ================================================================== 0x00f22aa0
+// void FUN_00f22aa0(int* ev, int* noun)
+void  FUN_00f20550(void);                                               // callback
+// @ 0x00f22aa0
+void FUN_00f22aa0(int* ev, int* noun)
+{
+    void* o1 = (void*)ev[6];
+    float a = SP_GetPropertyT_float(o1, DAT_016c83c4, 0.0f);
+    void* o2 = (void*)ev[6];
+    float b = SP_GetPropertyT_float(o2, DAT_016c83c0, 0.0f);
+    *(float*)((char*)noun + 0xb1c) = a;
+    *(char*)((char*)noun + 0xb18) = 1;
+    FUN_00f203c0(noun, b, (void*)FUN_00f20550);
+
+    int* r1 = ((Evt*)ev)->v08();
+    int* r2 = ((Evt*)ev)->v08();
+    int* r3 = ((Evt*)ev)->v08();
+    void* o3 = (void*)ev[6];
+    FUN_00f21d30(((Evt*)r3)->v2c(), ((Evt*)r2)->v30(), ((Evt*)r1)->v34(),
+                 (unsigned int)FUN_00ac8fa0(o3, DAT_016c83a4, 0));
+    void* o4 = (void*)ev[6];
+    FUN_00f22630(noun, (void*)FUN_00ac8fa0(o4, DAT_016c83b0, 0));
+
+    int** it = ((Fns*)SP_NounManager())->b1f9c0();
+    int* p = it[0];
+    int* last = it[1];
+    for (; p != last; ++p) {
+        int* item = (int*)*p;
+        void* s1; void* s2; void* s3;
+        float c = GetPropF((void*)ev[6], DAT_016c83c4, &s1);
+        float d = GetPropF((void*)ev[6], DAT_016c83c0, &s2);
+        *(char*)((char*)item + 0xb18) = 1;
+        *(float*)((char*)item + 0xb1c) = c;
+        FUN_00f203c0(item, d, (void*)FUN_00f20550);
+        FUN_00f22630(item, (void*)GetPropI((void*)ev[6], DAT_016c83b0, &s3));
+    }
+
+    void* mgr = *(void**)((char*)DAT_016c7aa4 + 0x78);
+    ((Fns*)mgr)->f1be10(((Evt*)ev)->v04(), noun);
+    ((Fns*)SP_NounManager())->b225d0(((Evt*)ev)->v04());
+    ((Fns*)(*(void**)((char*)DAT_016c7aa4 + 0x78)))->f1c4b0();
+}
+
 // ================================================================== 0x00f22d50
 // void FUN_00f22d50(int* ev, int* noun)
 // @ 0x00f22d50

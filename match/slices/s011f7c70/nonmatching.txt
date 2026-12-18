@@ -3,7 +3,6 @@
                2-byte strcmp scan and the sbb sign fixup differ
 011f7d00   74  rwg_SetPresent: complete; D3DPRESENT_PARAMETERS field mapping fixed (g_present[6]=(p[9]==0)?3:1, [7]=g_window, [13]=the HRESULT, which is also returned in eax); only the register assignment of the many stores differs [equiv PASS 400 valid, 100% cov]
                changed-check schedule differ
-011f8120   38  Device::ShowRaster: complete; vcall form differs [equiv REFUTED 2026-11-13 (angr, exact call pairing): the source computes something else, fix the logic before codegen levers; differs in call#0 esp, call#1 esp, call#2 esp, ret#3 esp]
                schedule differs
                the GetVersionExA call schedule differ
 011f84b0  273  Device::Initialize: complete; Direct3DCreate9/D3DXCheckVersion, adapter enumeration with HAL then REF fallback, GetAdapterDisplayMode into 0x0171241c..28, the 9-entry depth-format scan via FUN_011f82a0, present-parameter fields, MXCSR|=0x8000, state=1 and FUN_011f94a0(0); remaining bytes are the caps-buffer/frame layout and loop schedule (507 vs 457 bytes) [equiv UNSUPPORTED 0/400 valid: import Direct3DCreate9 not modeled]

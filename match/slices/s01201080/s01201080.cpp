@@ -371,23 +371,21 @@ void SegVolume::SetCross(const __m128 *b)
 // reloaded *v each iteration, and it needs only xmm0/xmm1 - the two registers the original's
 // branch writes.  Cost: one extra `movaps xmm1, xmm0; andnps xmm1, xmm0` per element instead of
 // the original's `movaps xmm1, [esp+0x10]`.
+struct SegSide { char row[0x40]; void SetCross(const __m128* b); };
 // @ 0x012018f0
 void SegVolume::ApplyAll(int flip, const __m128 *v)
 {
     if (flip != 0)
     {
         for (int i = 0; i < *(int *)(m + 0x130); i++)
-            ((SegVolume *)(m + 0x10 + 0x40 * i))->SetCross(v);
+            ((SegSide*)(m + 0x10))[i].SetCross(v);
     }
     else
     {
-        __m128 nv;
         for (int i = 0; i < *(int *)(m + 0x130); i++)
         {
-            __m128 bits = *v;
-            __m128 zero = _mm_andnot_ps(bits, bits);
-            nv = _mm_sub_ps(zero, *v);
-            ((SegVolume *)(m + 0x10 + 0x40 * i))->SetCross(&nv);
+            __m128 nv = _mm_sub_ps(_mm_setzero_ps(), *v);
+            ((SegSide*)(m + 0x10))[i].SetCross(&nv);
         }
     }
 }

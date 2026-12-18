@@ -101,13 +101,16 @@ extern "C" void FUN_00576f60();   // 0x576f60
 
 extern "C" FieldDesc g_150d100[8];   // 0x0150d100
 
+// The linker folded the identical "default" callbacks of the two property types into one body, so
+// 0x00b1fbf0 is referenced under two names.
+extern "C" void FUN_00b1fbf0_i();   // 0xb1fbf0
 // @ 0x01277f40
 void init_150d100()
 {
     FieldDesc r;
+
     r.name     = "mNumEditorEntries";
     r.hash     = 0x5344d71;
-    r.editorId = 0x4ec;
     r.zero0    = 0;
     r.zero1    = 0;
     r.offset   = (uint32_t)&FUN_00692ca0;
@@ -115,13 +118,13 @@ void init_150d100()
     r.f28      = (void*)&FUN_00572840;
     r.f2c      = (void*)&FUN_00692ff0;
     r.f30      = (void*)&FUN_00694ee0;
-    r.f34      = (void*)&FUN_00b1fbf0;
+    r.f34      = (void*)&FUN_00b1fbf0_i;
     r.f38      = (void*)&FUN_0057cde0;
+    r.editorId = 0x4ec;
     g_150d100[0] = r;
 
     r.name     = "mActionStatus";
     r.hash     = 0x5344d70;
-    r.editorId = 0x4d8;
     r.zero0    = 0;
     r.zero1    = 0;
     r.offset   = (uint32_t)&FUN_00692ca0;
@@ -131,11 +134,11 @@ void init_150d100()
     r.f30      = (void*)&FUN_00692fb0;
     r.f34      = (void*)&FUN_00b1fbf0;
     r.f38      = (void*)&FUN_0057efa0;
+    r.editorId = 0x4d8;
     g_150d100[1] = r;
 
     r.name     = "mNumEditorEntriesByEditor";
     r.hash     = 0x63bdb1a;
-    r.editorId = 0x4f0;
     r.zero0    = 0;
     r.zero1    = 0;
     r.offset   = (uint32_t)&FUN_00692ca0;
@@ -143,13 +146,13 @@ void init_150d100()
     r.f28      = (void*)&FUN_00572880;
     r.f2c      = (void*)&FUN_00692ff0;
     r.f30      = (void*)&FUN_00694ee0;
-    r.f34      = (void*)&FUN_00b1fbf0;
+    r.f34      = (void*)&FUN_00b1fbf0_i;
     r.f38      = (void*)&FUN_0057cde0;
+    r.editorId = 0x4f0;
     g_150d100[2] = r;
 
     r.name     = "mActionStatusByEditor [kEditorTypeCell]";
     r.hash     = 0x63bdb1b;
-    r.editorId = 0x508;
     r.zero0    = 0;
     r.zero1    = 0;
     r.offset   = (uint32_t)&FUN_00692ca0;
@@ -159,11 +162,11 @@ void init_150d100()
     r.f30      = (void*)&FUN_00692fb0;
     r.f34      = (void*)&FUN_00b1fbf0;
     r.f38      = (void*)&FUN_0057efa0;
+    r.editorId = 0x508;
     g_150d100[3] = r;
 
     r.name     = "mActionStatusByEditor [kEditorTypeCreature]";
     r.hash     = 0x63bdb1c;
-    r.editorId = 0x51c;
     r.zero0    = 0;
     r.zero1    = 0;
     r.offset   = (uint32_t)&FUN_00692ca0;
@@ -173,11 +176,11 @@ void init_150d100()
     r.f30      = (void*)&FUN_00692fb0;
     r.f34      = (void*)&FUN_00b1fbf0;
     r.f38      = (void*)&FUN_0057efa0;
+    r.editorId = 0x51c;
     g_150d100[4] = r;
 
     r.name     = "mActionStatusByEditor [kEditorTypeBuilding]";
     r.hash     = 0x63bdb1d;
-    r.editorId = 0x530;
     r.zero0    = 0;
     r.zero1    = 0;
     r.offset   = (uint32_t)&FUN_00692ca0;
@@ -187,11 +190,11 @@ void init_150d100()
     r.f30      = (void*)&FUN_00692fb0;
     r.f34      = (void*)&FUN_00b1fbf0;
     r.f38      = (void*)&FUN_0057efa0;
+    r.editorId = 0x530;
     g_150d100[5] = r;
 
     r.name     = "mActionStatusByEditor [kEditorTypeVehicle]";
     r.hash     = 0x63bdb1e;
-    r.editorId = 0x544;
     r.zero0    = 0;
     r.zero1    = 0;
     r.offset   = (uint32_t)&FUN_00692ca0;
@@ -201,11 +204,11 @@ void init_150d100()
     r.f30      = (void*)&FUN_00692fb0;
     r.f34      = (void*)&FUN_00b1fbf0;
     r.f38      = (void*)&FUN_0057efa0;
+    r.editorId = 0x544;
     g_150d100[6] = r;
 
     r.name     = "mActionStatusByEditor [kEditorTypeAccessories]";
     r.hash     = 0x63bdb1f;
-    r.editorId = 0x558;
     r.zero0    = 0;
     r.zero1    = 0;
     r.offset   = (uint32_t)&FUN_00692ca0;
@@ -215,5 +218,6 @@ void init_150d100()
     r.f30      = (void*)&FUN_00692fb0;
     r.f34      = (void*)&FUN_00b1fbf0;
     r.f38      = (void*)&FUN_0057efa0;
+    r.editorId = 0x558;
     g_150d100[7] = r;
 }

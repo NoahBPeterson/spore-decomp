@@ -104,7 +104,7 @@ struct Mp3Player {
     uint8_t      mChannels;      // 0x9a
     uint8_t      mField9b;       // 0x9b
     int          mField9c;       // 0x9c
-    int          mFielda0;       // 0xa0
+    volatile int mFielda0;       // 0xa0
     int          mFielda4;       // 0xa4
     int          mTotal;         // 0xa8
     int          mpBase;         // 0xac
@@ -113,7 +113,7 @@ struct Mp3Player {
     void*        mChunks[10];    // 0xb8
     Stream*      mpStream;       // 0xe0
     int          mFielde4;       // 0xe4
-    int          mPending;       // 0xe8
+    volatile int mPending;       // 0xe8
     int          mFieldec;       // 0xec
     void*        mpExtra;        // 0xf0
     int          mListNode0;     // 0xf4
@@ -323,18 +323,13 @@ void Mp3Player_fill(Mp3Player* self)
 // @ 0x01131110
 void Mp3Player_releaseChunk(void* chunkData, Mp3Player* self)
 {
-    int i = 0;
-    void** p = self->mChunks;
-    while (*p == 0 || *(int*)((char*)*p + 8) != (int)chunkData) {
-        ++i;
-        ++p;
-        if (i > 9)
-            goto common;
+    for (int i = 0; i < 10; ++i) {
+        if (self->mChunks[i] != 0 && *(int*)((char*)self->mChunks[i] + 8) == (int)chunkData) {
+            self->mpStream->ReleaseChunk(self->mChunks[i]);
+            self->mChunks[i] = 0;
+            break;
+        }
     }
-    self->mpStream->ReleaseChunk(*p);
-    self->mChunks[i] = 0;
-
-common:
     self->mPending--;
     if (self->mPending == 0 && self->mpStream->FUN_011e6c50())
         self->mState = 3;

@@ -602,12 +602,8 @@ void DecoderThunk::FUN_01137450(int param_2)
 	if (param_2 != 0)
 	{
 		*(uint8_t*)(param_1[3] + 0x8f) = 1;
-		int off = 0x34;
 		for (int i = 0; i < *(uint8_t*)(param_1[3] + 0x21); i++)
-		{
-			*(float*)(param_1[3] + off) += *(float*)(param_2 - 0x34 + off);
-			off += 4;
-		}
+			((float*)(param_1[3] + 0x34))[i] += ((float*)param_2)[i];
 	}
 	param_1[3] = 0;
 	param_1[2] = 0;
@@ -760,8 +756,8 @@ void DecoderThunk::FUN_011376d0(int param_2, int param_3)
 void DecoderThunk::FUN_011377f0(int param_2, int param_3, int param_4)
 {
 	int param_1 = (int)this;
-	int iVar1 = param_2 * 0x50 + *(int*)(param_1 + 0x58);
 	int iVar2 = param_2 * 0x30 + (uint32_t)*(uint16_t*)(param_1 + 0x1c4) + param_1;
+	int iVar1 = param_2 * 0x50 + *(int*)(param_1 + 0x58);
 	if (param_4 > 0 && param_3 != 0)
 	{
 		typedef struct { int f[6]; int pad; unsigned char b; } MixLoc;

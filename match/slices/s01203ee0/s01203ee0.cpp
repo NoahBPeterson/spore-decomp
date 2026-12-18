@@ -160,32 +160,38 @@ int TriangleVolume::LinearCast(const __m128* from, const __m128* to, const void*
 // =======================================================================================
 // Traversal stack (entry stride 0x80 in the pool at +0xc8)
 
+// One entry of the traversal stack (0x80 bytes)
+struct StackMatrix { __m128 row[4]; };
+struct StackBox { __m128 row[2]; };
+struct StackEntry
+{
+    int node;               // +0x00
+    StackMatrix* matrix;    // +0x04
+    char pad08[8];
+    StackMatrix matrixData; // +0x10
+    StackBox box;           // +0x50
+    int f70;                // +0x70
+    char f74;               // +0x74
+    char pad75[0xb];
+};
+struct StackState { char pad[0xc8]; StackEntry* entries; unsigned count; unsigned capacity; };
 // @ 0x01203fc0
 int Tree::m01203fc0(int a2, const void* a3, const void* a4, int a5, char a6)
 {
-    if (*(unsigned*)((char*)this + 0xcc) >= *(unsigned*)((char*)this + 0xd0))
+    StackState* t = (StackState*)this;
+    if (t->count >= t->capacity)
         return 0;
-    *(int*)(*(char**)((char*)this + 0xc8) + *(int*)((char*)this + 0xcc) * 0x80) = a2;
-    if (a3 == 0) {
-        *(int*)(*(char**)((char*)this + 0xc8) + *(int*)((char*)this + 0xcc) * 0x80 + 4) = 0;
+    t->entries[t->count].node = a2;
+    if (a3 != 0) {
+        { const __m128* m = (const __m128*)a3; __m128* d = t->entries[t->count].matrixData.row; d[0] = m[0]; d[1] = m[1]; d[2] = m[2]; d[3] = m[3]; }
+        t->entries[t->count].matrix = &t->entries[t->count].matrixData;
     } else {
-        const __m128* m = (const __m128*)a3;
-        __m128* d = (__m128*)(*(char**)((char*)this + 0xc8) + *(int*)((char*)this + 0xcc) * 0x80 + 0x10);
-        d[0] = m[0];
-        d[1] = m[1];
-        d[2] = m[2];
-        d[3] = m[3];
-        *(int*)(*(char**)((char*)this + 0xc8) + *(int*)((char*)this + 0xcc) * 0x80 + 4) = (int)d;
+        t->entries[t->count].matrix = 0;
     }
-    {
-        const __m128* m = (const __m128*)a4;
-        __m128* d = (__m128*)(*(char**)((char*)this + 0xc8) + *(int*)((char*)this + 0xcc) * 0x80 + 0x50);
-        d[0] = m[0];
-        d[1] = m[1];
-    }
-    *(int*)(*(char**)((char*)this + 0xc8) + *(int*)((char*)this + 0xcc) * 0x80 + 0x70) = a5;
-    *(char*)(*(char**)((char*)this + 0xc8) + *(int*)((char*)this + 0xcc) * 0x80 + 0x74) = a6;
-    *(int*)((char*)this + 0xcc) = *(int*)((char*)this + 0xcc) + 1;
+    { const __m128* m = (const __m128*)a4; __m128* d = t->entries[t->count].box.row; d[0] = m[0]; d[1] = m[1]; }
+    t->entries[t->count].f70 = a5;
+    t->entries[t->count].f74 = a6;
+    ++t->count;
     return 1;
 }
 

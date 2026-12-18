@@ -354,23 +354,33 @@ struct CellScratch {                  // 8-byte scratch built on the stack
 int  __cdecl FUN_00e4ce40(void*);     // 0x00e4ce40  LayerCatalog_ApplyA
 void __cdecl FUN_00e75ea0(void);      // 0x00e75ea0  proximity action (args in registers)
 
+static __forceinline bool CellsTouch(int iVar1, int iVar2)
+{
+    CellScratch scratch;
+    scratch.VecClear();
+    const int iVar3 = FUN_00e4ce40(&scratch);
+    scratch.mField4 = *(float*)(iVar3 + 0x10c);
+    scratch.FUN_00e82130();
+    const float fX = *(float*)(iVar1 + 0x4c) - *(float*)(iVar2 + 0x4c);
+    const float fY = *(float*)(iVar1 + 0x50) - *(float*)(iVar2 + 0x50);
+    const float fZ = *(float*)(iVar1 + 0x54) - *(float*)(iVar2 + 0x54);
+    float distance = fX * fX;
+    distance += fY * fY;
+    distance += fZ * fZ;
+    return distance <= scratch.mField4 * scratch.mField4;
+}
+static __forceinline int FindCell(int id)
+{
+    CellStub* cells = (CellStub*)(g_cellGame + 0x1c);
+    return cells->b721d0(id);
+}
 // @ 0x00e78d10
 void __cdecl FUN_00e78d10(void)
 {
-    int iVar1 = ((CellStub*)(g_cellGame + 0x1c))->b721d0(*(int*)(g_cellGame + 0x51d4));
-    int iVar2 = ((CellStub*)(g_cellGame + 0x1c))->b721d0(*(int*)(g_cellGame + 0x411c));
-    if (iVar1 != 0 && iVar2 != 0) {
-        CellScratch scratch;
-        scratch.VecClear();
-        const int iVar3 = FUN_00e4ce40(&scratch);
-        scratch.mField4 = *(float*)(iVar3 + 0x10c);
-        scratch.FUN_00e82130();
-        const float fX = *(float*)(iVar1 + 0x4c) - *(float*)(iVar2 + 0x4c);
-        const float fY = *(float*)(iVar1 + 0x50) - *(float*)(iVar2 + 0x50);
-        const float fZ = *(float*)(iVar1 + 0x54) - *(float*)(iVar2 + 0x54);
-        if (fX * fX + fY * fY + fZ * fZ <= scratch.mField4 * scratch.mField4)
-            FUN_00e75ea0();
-    }
+    int iVar1 = FindCell(*(int*)(g_cellGame + 0x51d4));
+    int iVar2 = FindCell(*(int*)(g_cellGame + 0x411c));
+    if (iVar1 != 0 && iVar2 != 0 && CellsTouch(iVar1, iVar2))
+        FUN_00e75ea0();
 }
 
 // ---------------------------------------------------------------- 0x00e78de0
@@ -532,23 +542,26 @@ void Keep_00e791a0(int a, int b, float c) { FUN_00e791a0(a, b, c); }
 void __cdecl FUN_00e5eb20(float*, int);   // 0x00e5eb20  unpack the cell transform
 void __cdecl SP_sDropLoot(int, int, int, float*, float, int, int, float, int, int); // 0x00e771d0
 
+// Position arithmetic with temporaries, as the engine's vector class does it.
+struct Vec3c : Vec3 {
+    Vec3c() {}
+    Vec3c(float a, float b, float c) { x = a; y = b; z = c; }
+};
+static inline Vec3c Scaled(const Vec3c& v, float s) { return Vec3c(v.x * s, v.y * s, v.z * s); }
+static inline Vec3c Add(const Vec3c& a, const Vec3c& b) { return Vec3c(a.x + b.x, a.y + b.y, a.z + b.z); }
 // @ 0x00e791f0
 void __cdecl SP_sDigestionOutput(int param_1, int param_2, float param_3)
 {
     if (param_2 == 0)
         return;
 
-    float local_18, local_14, local_10;
-    FUN_00e5eb20(&local_18, param_1);
+    Vec3c dir;
+    FUN_00e5eb20(&dir.x, param_1);
 
     const float scale = *(float*)(param_1 + 0x58);
-    float pos[3];
-    pos[0] = *(float*)(param_1 + 0x4c) + local_18 * scale;
-    pos[1] = *(float*)(param_1 + 0x50) + local_14 * scale;
-    pos[2] = *(float*)(param_1 + 0x54) + local_10 * scale;
-
+    Vec3c pos = Add(*(Vec3c*)(param_1 + 0x4c), Scaled(dir, scale));
     SP_sDropLoot(*(int*)(param_1 + 0x108), param_1 + 0xfc, *(int*)(param_1 + 0x35c),
-                 pos, scale * 0.25f, *(int*)(param_1 + 0x358),
+                 &pos.x, scale * 0.25f, *(int*)(param_1 + 0x358),
                  param_2, param_3, 0, 0);
 }
 

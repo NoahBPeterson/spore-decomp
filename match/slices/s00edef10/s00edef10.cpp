@@ -143,7 +143,7 @@ void __fastcall f00edf240(int* self)
 
 // ============================================================ 0x00edf2c0
 // static helper: for the two palette ids, add/remove the callback.
-void __cdecl f00edf2c0(int p1, int p2);
+static void __cdecl f00edf2c0(int obj, int window, int visible);
 // ============================================================ 0x00edf370
 bool __cdecl f00edf370(int p1, int* p2, int p3);
 // ============================================================ 0x00edf3c0
@@ -180,17 +180,6 @@ void Ed::F410()
 }
 
 // ============================================================ 0x00edf4c0
-// Local static stand-in for 0x00edf2c0 (static helper taking p14 in EDI, (w, flag) on stack).
-static __declspec(noinline) void __cdecl f00edf2c0_edi(int p14, int p1, int p2)
-{
-    volatile int* vp1 = &p1;
-    volatile int* vp2 = &p2;
-    for (unsigned i = 0; i < 2; ++i) {
-        f00edf2c0(*vp1, *vp2);
-        f00edf2c0(p14, p14 + (int)i);
-    }
-}
-
 // @ 0x00edf4c0
 void Ed::F4C0()
 {
@@ -199,7 +188,7 @@ void Ed::F4C0()
     if (p14 == 0)
         return;
     int w = *(int*)(t + 0x18);
-    f00edf2c0_edi(p14, w, 1);
+    f00edf2c0(p14, w, 1);
     SPUIHelpers_RemoveWindowCallback((void*)w, (void*)&f00edf370);
     VC0((void*)(*(int*)(t + 0x14) + 0x24), 8);
     VC0((void*)(*(int*)(t + 0x14)), 8);
@@ -219,25 +208,15 @@ bool __cdecl f00edf370(int p1, int* p2, int p3)
 }
 
 // ============================================================ 0x00edf3c0
-// 0x00edf2c0 reads a third argument in EDI (retail's caller leaves p2 there: `mov edi,[esp+0x10]`
-// and keeps it in a callee-saved register across the call), which no C++ convention reproduces.
-// Load it explicitly around each call and keep EDI saved, as the original does (push edi/pop edi).
+// f00edf2c0 is static, so cl passes its first argument in edi.
 // @ 0x00edf3c0
 void __cdecl f00edf3c0(int p1, int p2, char flag)
 {
     if (flag) {
-        __asm { mov eax, p2 }
-        __asm { push edi }
-        __asm { mov edi, eax }
-        f00edf2c0(p1, 0);
-        __asm { pop edi }
+        f00edf2c0(p2, p1, 0);
         SPUIHelpers_CreateCallbackWinProc((void*)p1, (void*)&f00edf370, 2, 0, (void*)p2);
     } else {
-        __asm { mov eax, p2 }
-        __asm { push edi }
-        __asm { mov edi, eax }
-        f00edf2c0(p1, 1);
-        __asm { pop edi }
+        f00edf2c0(p2, p1, 1);
         SPUIHelpers_RemoveWindowCallback((void*)p1, (void*)&f00edf370);
     }
 }
@@ -386,7 +365,8 @@ void Host::FB30(int p2, int p3, char p4, int p5)
     *(char*)(t + 0x14) = p4;
     *(int*)(t + 0xc) = p3;
     *(int*)(t + 8) = p2;
-    int edi = MGR()->F3e8a0(p2);
+    Mgrs* mgr = MGR();
+    int edi = mgr->F3e8a0(p2);
 
     LaunchBlock L;
     ((void(__thiscall*)(void*))FUN_00644b10)(&L);
@@ -400,8 +380,9 @@ void Host::FB30(int p2, int p3, char p4, int p5)
     L.b24 = 0;
     L.b11 = 1;
 
+    int handler = this ? (int)(t + 4) : 0;
     void* ms = SP_MessageServer();
-    VC2(ms, 0x24, (int)(t + 4), 0x30c11c7);
+    VC2(ms, 0x24, handler, 0x30c11c7);
     SP_cSPUIAssetBrowser_AdvancedLaunch(&L);
     ((void(__thiscall*)(void*))FUN_00644b60)(&L);
 }
@@ -540,19 +521,23 @@ bool __cdecl f00edf730(float value, int* outIndex, int* outLow, int* outHigh, in
 
 // ============================================================ 0x00edf2c0
 // @ 0x00edf2c0
-void __cdecl f00edf2c0(int p1, int p2)
+static __declspec(noinline) void __cdecl f00edf2c0(int obj, int window, int visible)
 {
+    int* pWindow = &window;
     int ids[2];
     ids[0] = 0x3791005;
     ids[1] = 0x3791004;
     for (unsigned i = 0; i < 2; ++i) {
-        void* e = VCP2((void*)p1, 0xf0, ids[i], 1);
-        if (e == 0)
-            continue;
-        VC0(e, 0);
-        VC2(e, 0x7c, 2, p2);
-        VC1(e, 0xb8, 0);
-        VC0(e, 4);
+        void* e = VCP2((void*)*pWindow, 0xf0, ids[i], 1);
+        if (e != 0) {
+            VC0(e, 0);
+            VC2(e, 0x7c, 2, visible);
+            if ((char)visible != 0)
+                VC2(e, 0xb8, obj, 0);
+            else
+                VC2(e, 0xb8, obj, obj != 0 ? (int)VCP1((void*)(obj + 8), 0xc, 0xee3f516e) : 0);
+            VC0(e, 4);
+        }
     }
 }
 
@@ -767,8 +752,9 @@ void Ed::F510()
 }
 
 // ============================================================ 0x00edf830
+#define VC2B(p,off,a,b)  (((int (__thiscall*)(void*,int,bool))VTP(p)[(off)/4])((void*)(p),(int)(a),(b)))
 // @ 0x00edf830
-void __cdecl f00edf830(void* wnd, float value, char a, char b, int propId, void* text)
+void __cdecl f00edf830(void* wnd, float value, bool a, bool b, int propId, void* text)
 {
     if (wnd == 0)
         return;
@@ -782,8 +768,7 @@ void __cdecl f00edf830(void* wnd, float value, char a, char b, int propId, void*
             FUN_00881ae0((long long)value, buf, 0x20);
             VC1(caption, 0x80, (int)buf);
         }
-        bool flag = (a == 0 && b == 0);
-        VC2(caption, 0x7c, 1, flag);
+        VC2B(caption, 0x7c, 1, !a && !b);
     }
 
     int idx = 0;
@@ -805,16 +790,16 @@ void __cdecl f00edf830(void* wnd, float value, char a, char b, int propId, void*
 
     void* v = VCP2(wnd, 0xf0, 0x769d5a63, 1);
     if (v != 0)
-        VC2(v, 0x7c, 1, a);
+        VC2B(v, 0x7c, 1, a);
     v = VCP2(wnd, 0xf0, 0x769d5a64, 1);
     if (v != 0)
-        VC2(v, 0x7c, 1, b);
+        VC2B(v, 0x7c, 1, b);
     v = VCP2(wnd, 0xf0, 0xb698347b, 1);
     if (v != 0)
-        VC2(v, 0x7c, 1, a);
+        VC2B(v, 0x7c, 1, a);
     v = VCP2(wnd, 0xf0, 0xb698347a, 1);
     if (v != 0)
-        VC2(v, 0x7c, 1, b);
+        VC2B(v, 0x7c, 1, b);
 }
 // --- equivalence checker address annotations
 

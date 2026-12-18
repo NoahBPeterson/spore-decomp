@@ -153,22 +153,11 @@ void hkQueue<T>::growInternal()
 		reserve(c >> 7);
 	}
 
-	if (mask != 0) {
-		if (mask > 0) {
-			unsigned dst = (unsigned)count << 7;
-			unsigned src = 0;
-			int n = mask;
-			do {
-				T* d = (T*)((char*)m_data + dst);
-				T* s = (T*)((char*)m_data + src);
-				*d = *s;
-				src += 0x80;
-				dst += 0x80;
-				--n;
-			} while (n != 0);
-		}
-	}
-	m_tail = count + mask;
+	int i = 0;
+	if (mask)
+		for (i = 0; i < mask; i++)
+			m_data[count + i] = m_data[i];
+	m_tail = count + i;
 }
 
 // @ 0x010a59f0

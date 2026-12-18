@@ -5,7 +5,6 @@
 
 
 
-011ed020  stdc::ConvertU64ToBase    size 97 vs 80. logic: same bug as ConvertI64ToA_rec, the digit was `(q >> 32) & 0xff`; rewrote as portable 64-bit arithmetic (`unsigned long long v = (unsigned long long)(uint)hi << 32 | (uint)lo; v / base; v % base`), so cl 15 emits its own `__aulldvrm` call (0x11e0cc0, `ret 0x10`) and reads the remainder from ecx. Residual is a frame: ours reserves `sub esp,8` and rebuilds the value with extra `or`s; retail passes the halves straight through. fix1: quick check UNSUPPORTED (emulator hit the 10 s wall clock after 40 inputs; the function itself can recurse without bound when base <= 1, as retail can too)
 
 
 
@@ -15,15 +14,12 @@
 
 011ed230  stdc::ConvertU32ToStr     size 64 vs 63. regalloc: helpers fixed as before (see git history). Remaining two choices: `value` in eax where retail has ecx, and the `asHex` test issued before the argument pushes (retail after). c2force names them (`reg value ecx`, `order r3/r4 1<4<2<3`) but forcing them does not reach retail: the `asHex` cmp is hoisted out of the branch (still an order choice c2force cannot express, so the r3/r4 order directives are refused), and with both index loads first cl emits `push ecx; push esi` where retail has `push ecx; wait push eax` for the still-live eax (which c2 dropped), so buf lands in esi and the return copies eax=esi (size 62). Tried: `char* p = buf` reused as the return value, merged else-if chain, helper call as `*f(p,value)=0`, early return. No directive set reaches retail; needs the source to keep `value` live in ecx and to keep the args in eax.
 
-011ed270  stdc::CopyAtoW            size 41 vs 46, 34 diff. Equivalence PASS (400 valid, 100% coverage). The original widens the byte to a full 32-bit value (`movzx ecx,cl; and ecx,0xff`) and stores via `mov [edx],cx`; MSVC folds ours to a 16-bit `movzx ecx,cl`; also tried for/while/do-while with byte/char/int loop variables, an explicit `uint v = c & 0xff` temporary and an `if` first-iteration guard: cl always emits `movzx cx,cl` and folds the trailing NUL store to `xor ecx,ecx; mov [edx],cx`. Semantically identical. Retail's order is `test cl,cl; mov eax,edx; je` (the result register is set between the test and the branch) and its final store is `mov word ptr [edx],0` after popping esi, which cl will not form.
 
 011ed2a0  stdc::Memset32            other: proven equivalent (prove.py DDEC, L1, 2026-12-16). The original is hand-written assembly (lea to add without touching the flags between sub and jns, ror edx,16, jmp-over-jmp loop entry, alignment fill), which no compiler emits, so it cannot be byte-exact. The source follows its control flow (counts biased below zero, do/while on the sign) so DDEC pairs the two loops; its hints needed reduction 2 to fit the bundle limit (rechecks with prove.py --recheck).
 
 
 
-011ed400  Semaphore::Init           size 92 vs 104. regalloc: the source already had the right two branches (intra != 0 -> CreateSemaphoreA(0, 0x3fffffff, 0, 0); intra == 0 -> CreateSemaphoreA(0, 0x3fffffff, mnCount, name)); they are now written in retail's order (fall-through is the intra != 0 unnamed call, `je` to the named one). Residual: retail tests `p` before spilling `this` into esi (mov eax,[esp+4]; test eax,eax; push esi; mov esi,ecx) and calls CreateSemaphoreA through the IAT (call dword ptr [0x13cc198]); ours saves `this` first and the unnamed call goes through the function-pointer slot. fix1: quick check WEAK (no mismatch on random inputs) [equiv REFUTED 2026-11-13 (angr, exact call pairing): the source computes something else, fix the logic before codegen levers; differs in ret#0 eax]
 
-011ed470  Semaphore::Wait     size 160 vs 165. regalloc/schedule: retail keeps the timeout argument pointer in esi and the loaded value in eax across the GetThreadTime call (`mov ecx,[esi]; cmp ecx,eax; jbe; sub ecx,eax; mov esi,ecx`) and returned; cl instead keeps the pointer in ebx, reloads through it after the call (or drops the pointer into eax when the ternary is written `timeout = (now<timeout) ? timeout-now : 0`, size 156) and copies into esi. The intra/sync order was swapped (intra first), `UpdateCancelCount` turned into a member of Semaphore, the in-process return written `(n<=0)?0:n`, and the sync tail as `if (r) return (r!=0x102)-2;` — all now instruction-identical apart from `push edi` vs retail `mov ecx,edi` for UpdateCancelCount (retail passes it thiscall, cl uses cdecl). c2force cannot get there: forcing `now` into ecx is refused (the value c2 holds there is a different web) and the order chains leave bdiff 34. Suspect the return-value/lifetime shape: retail never copies into esi for the arithmetic result.
 
 
 

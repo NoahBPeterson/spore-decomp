@@ -168,12 +168,12 @@ void __cdecl FUN_011f8120(int param_1)
 {
     int* p = *(int**)(param_1 + 0x18);
     int r;
-    if (p == 0) {
-        void* d = g_d3d9dev;
-        r = ((int(__stdcall*)(void*, int, int, int, int))VTD(d)[0x44 / 4])(d, 0, 0, 0, 0);
-    } else {
+    if (p != 0) {
         // IDirect3DSwapChain9::Present(src, dst, hwnd, dirty, flags): five zeroes after the interface pointer
         r = ((int(__stdcall*)(void*, int, int, int, int, int))VTD(p)[3])(p, 0, 0, 0, 0, 0);
+    } else {
+        void* d = g_d3d9dev;
+        r = ((int(__stdcall*)(void*, int, int, int, int))VTD(d)[0x44 / 4])(d, 0, 0, 0, 0);
     }
     if (r == (int)0x88760868)
         rwg_D3D9ResetAndRestoreDevice();

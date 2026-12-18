@@ -3,6 +3,5 @@
 01130e50 183 complete; LTCG + inlined FUN_01130c50/01130d90; (flags /vc71 /O2 /MD /Gy /TP /arch:SSE); difftest PASS (348/400, 100% coverage)
 01130f40 198 complete; LTCG; (flags /vc71 /O2 /MD /Gy /TP /arch:SSE); difftest WEAK (400 valid, 53.3% coverage, no mismatch)
 01131040 190 complete; LTCG; (flags /vc71 /O2 /MD /Gy /TP /arch:SSE); difftest PASS (306/400, 74.2% coverage)
-01131110 84 complete; LTCG; (flags /vc71 /O2 /MD /Gy /TP /arch:SSE); difftest PASS (324/400, 86.4% coverage)
 011311b0 326 complete; LTCG; (flags /vc71 /O2 /MD /Gy /TP /arch:SSE); difftest PASS (314/400, 100% coverage)
 01131730 931 complete; LTCG + inlined parser/packet loop; (flags /vc71 /O2 /MD /Gy /TP /arch:SSE); difftest PASS (233/400, 67.3% coverage)

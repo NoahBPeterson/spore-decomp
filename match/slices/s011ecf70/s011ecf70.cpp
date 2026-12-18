@@ -36,7 +36,7 @@ namespace rw { namespace core { namespace stdc {
 char* ConvertU32ToA(char* buf, int value);                         // 0x011ecf70
 char* ConvertI64ToA_rec(char* buf, int lo, int hi);               // 0x011ecfa0
 char* ConvertU32ToBase(char* buf, uint value, uint base);         // 0x011ecff0
-char* ConvertU64ToBase(char* buf, int lo, int hi, uint base, uint a5); // 0x011ed020
+char* ConvertU64ToBase(char* buf, unsigned long long value, uint base, uint a5); // 0x011ed020
 char* ConvertU32ToHexUpper(char* buf, uint value);                // 0x011ed070
 char* ConvertU32ToHexLower(char* buf, uint value);                // 0x011ed0b0
 char* ConvertIToA(uint value, char* buf, int base);               // 0x011ed0f0
@@ -138,16 +138,15 @@ char* rw::core::stdc::ConvertU32ToBase(char* buf, uint value, uint base)
 // 0x011ed020: rw::core::stdc::ConvertU64ToBase
 // ---------------------------------------------------------------------------
 // @ 0x011ed020
-char* rw::core::stdc::ConvertU64ToBase(char* buf, int lo, int hi, uint base, uint a5)
+char* rw::core::stdc::ConvertU64ToBase(char* buf, unsigned long long value, uint base, uint a5)
 {
-    if ((uint)hi == 0 && (uint)lo == 0)
-        return buf;
-    unsigned long long v = ((unsigned long long)(uint)hi << 32) | (uint)lo;
-    unsigned long long q = v / base;
-    uint r = (uint)(v % base);
-    char* p = ConvertU64ToBase(buf, (int)q, (int)(q >> 32), base, a5);
-    *p = (char)r + '0';
-    return p + 1;
+    if (value > 0)
+    {
+        uint digit = (uint)(value % base);
+        buf = ConvertU64ToBase(buf, value / base, base, a5);
+        *buf++ = (char)digit + '0';
+    }
+    return buf;
 }
 
 // ---------------------------------------------------------------------------
@@ -251,7 +250,7 @@ char* rw::core::stdc::ConvertI64ToA(int lo, int hi, char* buf, int base, int a5)
         *q = 0;
         return start;
     }
-    char* q = ConvertU64ToBase(buf, lo, hi, (uint)base, (uint)a5);
+    char* q = ConvertU64ToBase(buf, ((unsigned long long)(uint)hi << 32) | (uint)lo, (uint)base, (uint)a5);
     *q = 0;
     return start;
 }
@@ -284,12 +283,9 @@ char* rw::core::stdc::ConvertU32ToStr(uint value, char* buf, int asHex)
 ushort* rw::core::stdc::CopyAtoW(ushort* dst, const char* src)
 {
     ushort* start = dst;
-    byte c = (byte)*src;
-    for (; c != 0; c = (byte)*src) {
-        src++;
-        uint v = (uint)c & 0xff;
-        *dst = (ushort)v;
-        dst++;
+    while (*src) {
+        unsigned long v = (unsigned char)*src++;
+        *dst++ = (ushort)(v % 256);
     }
     *dst = 0;
     return start;
@@ -384,28 +380,18 @@ void __fastcall rw::core::thread::CloseHandleIfSet(HANDLE* h)
 // @ 0x011ed400
 byte rw::core::thread::Semaphore::Init(const void* p)
 {
+    if (p == 0 || mSemaphoreData.mhSemaphore != 0)
+        return false;
     const char* pp = (const char*)p;
-    byte result = 0;
-    if (p != 0) {
-        if (mSemaphoreData.mhSemaphore == 0) {
-            int c = *(const int*)pp;
-            mSemaphoreData.mnCount = c;
-            if (c < 0)
-                mSemaphoreData.mnCount = 0;
-            byte intra = *(const byte*)(pp + 4);
-            mSemaphoreData.mbIntraProcess = intra;
-            if (intra != 0) {
-                mSemaphoreData.mhSemaphore = CreateSemaphoreA(0, 0, 0x3fffffff, 0);
-            } else {
-                const char* nm = pp + 5;
-                const char* name = (*nm != 0) ? nm : 0;
-                mSemaphoreData.mhSemaphore =
-                    CreateSemaphoreA(0, mSemaphoreData.mnCount, 0x3fffffff, name);
-            }
-            result = mSemaphoreData.mhSemaphore != 0;
-        }
-    }
-    return result;
+    mSemaphoreData.mnCount = *(const int*)pp;
+    if (mSemaphoreData.mnCount < 0)
+        mSemaphoreData.mnCount = 0;
+    mSemaphoreData.mbIntraProcess = *(const byte*)(pp + 4);
+    if (mSemaphoreData.mbIntraProcess != 0)
+        mSemaphoreData.mhSemaphore = CreateSemaphoreA(0, 0, 0x3fffffff, 0);
+    else
+        mSemaphoreData.mhSemaphore = CreateSemaphoreA(0, mSemaphoreData.mnCount, 0x3fffffff, pp[5] != 0 ? pp + 5 : 0);
+    return (byte)(mSemaphoreData.mhSemaphore ? 1 : 0);
 }
 
 // ---------------------------------------------------------------------------
@@ -415,13 +401,11 @@ byte rw::core::thread::Semaphore::Init(const void* p)
 uint rw::core::thread::Semaphore::Wait(uint* pTimeout)
 {
     DWORD t;
-    if (*pTimeout == 0xffffffffu) {
-        t = *pTimeout;
-    } else if (*pTimeout == 0) {
-        t = *pTimeout;
+    if (*pTimeout != 0xffffffffu && *pTimeout != 0) {
+        const DWORD now = GetThreadTime();
+        t = (*pTimeout > now) ? (*pTimeout - now) : 0;
     } else {
-        DWORD now = GetThreadTime();
-        t = (now < *pTimeout) ? (*pTimeout - now) : 0;
+        t = *pTimeout;
     }
     if (mSemaphoreData.mbIntraProcess != 0) {
         if (InterlockedDecrement(&mSemaphoreData.mnCount) < 0) {
@@ -433,9 +417,11 @@ uint rw::core::thread::Semaphore::Wait(uint* pTimeout)
         return (uint)((mSemaphoreData.mnCount <= 0) ? 0 : mSemaphoreData.mnCount);
     }
     DWORD r = WaitForSingleObject(mSemaphoreData.mhSemaphore, t);
-    if (r != 0)
-        return (r != 0x102) - 2;
-    return (uint)InterlockedDecrement(&mSemaphoreData.mnCount);
+    if (r == 0)
+        return (uint)InterlockedDecrement(&mSemaphoreData.mnCount);
+    if (r == 0x102)
+        return 0xfffffffeu;
+    return 0xffffffffu;
 }
 
 // ---------------------------------------------------------------------------

@@ -8,6 +8,7 @@
 // behavioural reconstruction recorded in nonmatching.txt with an equivalence verdict.
 //
 // Compiled with: /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE
+#include <string.h>
 #include <intrin.h>
 #include <stddef.h>
 
@@ -501,43 +502,61 @@ void* Stream_Create(u32 a1, u32 a2, u32 a3, u32 a4, u32 a5, u32 a6)
 // ---------------------------------------------------------------------------
 // list-B push (reuses the free head node, else allocates 0x10)
 // ---------------------------------------------------------------------------
+// the stream's list of callbacks: singly linked, with a count
+struct StreamCallbackNode
+{
+    StreamCallbackNode* next;   // +0x00
+    u32 a;                      // +0x04
+    u32 b;                      // +0x08
+    u32 c;                      // +0x0c
+    StreamCallbackNode() {}
+    StreamCallbackNode(u32 a_, u32 b_, u32 c_) : next(0), a(a_), b(b_), c(c_) {}
+    void* operator new(size_t n) throw() { return StreamImpl_operator_new(n); }
+    void operator delete(void*) {}
+};
+struct StreamCallbackList
+{
+    StreamCallbackNode* head;
+    StreamCallbackNode* tail;
+    int count;
+    __forceinline StreamCallbackNode* PopFront()
+    {
+        StreamCallbackNode* n = head;
+        if (n != 0)
+        {
+            if (n == tail) { head = 0; tail = 0; }
+            else head = n->next;
+            --count;
+            n->next = 0;
+        }
+        return n;
+    }
+    __forceinline void PushBack(StreamCallbackNode* n)
+    {
+        StreamCallbackNode* t = tail;
+        n->next = 0;
+        tail = n;
+        ++count;
+        if (t == 0) head = n;
+        else t->next = n;
+    }
+};
+struct StreamCallbackOwner { char pad[0x38]; StreamCallbackList list; };
 // @ 0x011e7950
 void __fastcall Stream_ListPushBack(void* self, int, u32 a, u32 b, u32 c)
 {
-    char* impl = *(char**)((char*)self + 4);
-    char* node = *(char**)(impl + 0x38);
-    if (*(u32*)(node + 4) == 0)
+    StreamCallbackOwner* impl = *(StreamCallbackOwner**)((char*)self + 4);
+    StreamCallbackNode* node = impl->list.head;
+    if (node->a == 0)
     {
-        if (node != 0)
-        {
-            if (node == *(char**)(impl + 0x3c)) { *(u32*)(impl + 0x38) = 0; *(u32*)(impl + 0x3c) = 0; }
-            else *(char**)(impl + 0x38) = *(char**)node;
-            *(int*)(impl + 0x40) -= 1;
-            *(u32*)node = 0;
-        }
-        *(u32*)(node + 4) = b;
-        *(u32*)(node + 8) = c;
-        *(u32*)(node + 0xc) = a;
+        node = impl->list.PopFront();
+        node->a = b;
+        node->b = c;
+        node->c = a;
     }
     else
-    {
-        node = (char*)StreamImpl_operator_new(0x10);
-        if (node == 0)
-            node = 0;
-        else
-        {
-            *(u32*)(node + 4) = b;
-            *(u32*)node = 0;
-            *(u32*)(node + 8) = c;
-            *(u32*)(node + 0xc) = a;
-        }
-    }
-    char* tail = *(char**)(impl + 0x3c);
-    *(u32*)node = 0;
-    *(char**)(impl + 0x3c) = node;
-    *(int*)(impl + 0x40) += 1;
-    if (tail == 0) *(char**)(impl + 0x38) = node;
-    else *(char**)tail = node;
+        node = new StreamCallbackNode(b, c, a);
+    impl->list.PushBack(node);
 }
 
 // ---------------------------------------------------------------------------
@@ -700,11 +719,20 @@ void __fastcall Stream_ReleaseChunk(void* self, int, char* chunk)
 // ---------------------------------------------------------------------------
 // rw::core::filesys::Stream destructor
 // ---------------------------------------------------------------------------
+struct StreamKill { void Kill(); };          // 0x011e7b70
+struct StreamLists { void Clear(); };         // 0x011e76b0
+template <class A> static inline void FreeBlock(A* alloc, void* p)
+{
+    FreeBlk blk;
+    memset(&blk, 0, sizeof(blk));
+    blk.p = p;
+    alloc->Free(&blk);
+}
 // @ 0x011e7cf0
 void __fastcall Stream_Destroy(void* self, int)
 {
     char* impl = *(char**)((char*)self + 4);
-    Stream_Kill(self, 0);
+    ((StreamKill*)self)->Kill();
     while (*(u32*)(impl + 0x68) == 1)
         ThreadSleep(g_fsSleepName);
     *(u32*)impl = 0;
@@ -713,8 +741,8 @@ void __fastcall Stream_Destroy(void* self, int)
         ((AsyncOp*)(impl + 0x1b0))->Close(*(IoStream**)(impl + 0x1a4), 0, 0, 0);
         ((AsyncOp*)(impl + 0x1b0))->GetStatus(*(const u32*)g_fsWaitName);
     }
-    StreamImpl_ClearLists(impl, 0);
-    FreePtr(impl);
+    ((StreamLists*)impl)->Clear();
+    FreeBlock(g_rwFsAllocator, impl);
 }
 
 // ---------------------------------------------------------------------------

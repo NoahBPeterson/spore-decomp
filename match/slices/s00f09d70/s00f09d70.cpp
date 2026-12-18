@@ -605,6 +605,7 @@ struct CStrObj {
     char raw[0x14];
     CStrObj* Assign(const CStrObj* other);                      // 0x006b5430 (ret 4)
     CStrObj* fn28c10(int* value);                               // 0x00f28c10 (ret 4)
+    CStrObj* Assign(int value);                                 // 0x00f28c10, the string by value
     char     fn263b0(const CStrObj* other);                     // 0x00f263b0 (ret 4)
     void     Destroy();                                         // 0x00f280f0
 };
@@ -625,25 +626,31 @@ struct Rec44 {
     Rec44*   init();                                            // 0x00f28b30
 };
 
+struct TutRow {
+    void* win;                                                  // +0x00
+    int   index;                                                // +0x04
+    int   id;                                                   // +0x08
+    int   f40;                                                  // +0x0c
+};
+struct TutTable {
+    char   pad00[0x10];                                         // +0x00
+    TutRow rows[5];                                             // +0x10
+};
 // @ 0x00f0a7e0
 bool FUN_00f0a7e0(int a, int b)
 {
-    for (int off = 0; off < 0x50; off += 0x10) {
-        char* t = g_pTable + 0x10 + off;
+    for (int i = 0; i < 5; ++i) {
+        TutRow* row = &((TutTable*)g_pTable)->rows[i];
         int* base = (int*)FUN_00f08850(a, b);
-        Rec44* e = (Rec44*)(*base + *(int*)(t + 4) * 0x44);
+        Rec44* e = (Rec44*)(*base + row->index * 0x44);
         Rec44 tmp;
         tmp.init();
-        tmp.id = *(int*)(t + 8);
-        tmp.f40 = *(int*)(t + 0xc);
-        int* w = (int*)(*(int(__thiscall**)(void*, int, int))((char*)*(void**)*(void**)t + 0xf0))(*(void**)t, 0xcefa1100, 1);
+        tmp.id = row->id;
+        tmp.f40 = row->f40;
+        int* w = (int*)(*(int(__thiscall**)(void*, int, int))((char*)*(void**)row->win + 0xf0))(row->win, 0xcefa1100, 1);
         int val = (*(int(__thiscall**)(void*))((char*)*(void**)w + 0x3c))(w);
-        tmp.str4.fn28c10(&val);
-        if (tmp.f40 != e->f40 || tmp.id != e->id) {
-            tmp.str4.Destroy();
-            return 1;
-        }
-        if (!tmp.str4.fn263b0(&e->str4)) {
+        tmp.str4.Assign(val);
+        if (tmp.f40 != e->f40 || tmp.id != e->id || !tmp.str4.fn263b0(&e->str4)) {
             tmp.str4.Destroy();
             return 1;
         }

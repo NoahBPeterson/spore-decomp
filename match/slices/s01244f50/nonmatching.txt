@@ -7,7 +7,6 @@
 #   UNSUPPORTED : 01244f50 (unresolved extern annotation), 0125bd80 (unresolved virtual),
 #                 0126dae0/0126db20/0126db60 (import _decode_pointer), 01277f40/012817b0/01281800
 #                 (harness could not bind the object symbol)
-01277f40  296  init_150d100: complete; 8 record copies into the descriptor table; per-record field/store schedule differs
 
 # 16 of the 31 VAs are byte-exact (14 via manifest.txt with its /Od /Ob1 rows, plus
 # 0125fa80 and 0126ecd0 which also verify under the file's /Od /Ob1 recipe).

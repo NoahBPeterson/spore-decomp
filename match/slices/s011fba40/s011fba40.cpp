@@ -272,18 +272,18 @@ void FUN_011fbea0(u32 a, u32 b, int flag)
 // @ 0x011fbf50
 void FUN_011fbf50(u32 a, u32 b, int flag)
 {
-    void* p = RwFirstLight();
-    Vec4 local;
-    local.x = 0.0f; local.y = 0.0f; local.z = 0.0f; local.w = 0.0f;
-    if (p != 0 && *(int*)p != 0 && *(int*)p != 4) {
-        const float* pos = (const float*)((char*)p + 0x30);
-        const float* m = g_16f8b10;
-        local.x = m[0] * pos[0] + m[4] * pos[1] + m[8]  * pos[2] + m[12];
-        local.y = m[1] * pos[0] + m[5] * pos[1] + m[9]  * pos[2] + m[13];
-        local.z = m[2] * pos[0] + m[6] * pos[1] + m[10] * pos[2] + m[14];
-        local.w = m[3] * pos[0] + m[7] * pos[1] + m[11] * pos[2] + m[15];
-    }
-    RwDevBind(a, &local, 1, flag);
+    ShaderVec4 v;
+    u32 dummy;
+    const ActiveLight* l = FirstLight(dummy);
+    if (l && l->type != 0 && l->type != 4) {
+        ShaderVec4 in;
+        in.m = l->pos.m;
+        const ShaderVec4* m = (const ShaderVec4*)g_16f8b10;
+        v.m = _mm_add_ps(_mm_add_ps(_mm_add_ps(_mm_mul_ps(m[0].m, _mm_set1_ps(in.x)), _mm_mul_ps(m[1].m, _mm_set1_ps(in.y))),
+                                    _mm_mul_ps(m[2].m, _mm_set1_ps(in.z))), m[3].m);
+    } else
+        v.m = ShaderVec4v(0.0f, 0.0f, 0.0f, 0.0f).m;
+    SetShaderConstant(a, &v, 1, flag);
 }
 
 // ---------------------------------------------------------------------------

@@ -154,19 +154,21 @@ unsigned int Raster::D3D9GetMipLevelSize(unsigned char level)
 	if (height == 0)
 		height = 1;
 	Format f = m_format;
-	if (!IsDXT(f))
-		return D3D9GetStreamedMipLevelPitch(level) * height;
-	unsigned int width = m_width >> level;
-	if (width == 0)
-		width = 1;
-	unsigned int shift = (f != FORMAT_DXT1) + 3;   // 8- or 16-byte blocks
-	unsigned int bw = width >> 2;
-	if (bw == 0)
-		bw = 1;
-	unsigned int bh = height >> 2;
-	if (bh == 0)
-		bh = 1;
-	return (bh * bw) << shift;
+	if (IsDXT(f))
+	{
+		unsigned int width = m_width >> level;
+		if (width == 0)
+			width = 1;
+		unsigned int shift = (f != FORMAT_DXT1) + 3;   // 8- or 16-byte blocks
+		width >>= 2;
+		if (width == 0)
+			width = 1;
+		height >>= 2;
+		if (height == 0)
+			height = 1;
+		return (height * width) << shift;
+	}
+	return D3D9GetStreamedMipLevelPitch(level) * height;
 }
 
 // @ 0x011f0270

@@ -78,6 +78,16 @@ struct XformMsg {
     void Ctor();                                        // 0x434040
     void SetPosition(void* v);                          // 0x571d40
 };
+struct XformPos { float x, y, z; };
+// The object at +0xe4 that receives the placement message.
+struct XformTarget {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual char IsReady();                             // +0x10
+    virtual void SetTransform(XformMsg* msg);           // +0x14
+    virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
+    virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c(); virtual void v40();
+    virtual void SetParam(int id, void* value, int n);  // +0x44
+};
 
 // ---------------------------------------------------------------------------
 // External helpers.
@@ -353,7 +363,7 @@ void CPlaceableScale::m00f0df20(float v)
     *(float*)(s + 0x64) = v;
     *(float*)(s + 0x7c) = v;
     if (*(void**)(s + 0xe4) != 0 &&
-        ((PF_Char0)VTOF(*(void**)(s + 0xe4))[0x10 / 4])(*(void**)(s + 0xe4))) {
+        (*(XformTarget**)(s + 0xe4))->IsReady()) {
         XformMsg msg;
         msg.flags = 0;
         msg.seq = 0;
@@ -364,17 +374,16 @@ void CPlaceableScale::m00f0df20(float v)
         msg.mat.Assign(&g_16c7fc0);
 
         msg.flags |= 4;
-        msg.seq += 2;
-        msg.x = *(float*)(s + 4);
-        msg.y = *(float*)(s + 8);
-        msg.z = *(float*)(s + 0xc);
-        msg.w = v;
+        msg.seq++;
+        msg.w = *(float*)(s + 0x64);
+        *(XformPos*)&msg.x = *(XformPos*)(s + 4);
+        msg.seq++;
         Matrix33 m;
         msg.mat = Matrix3FromQuaternion(m, *(Quat*)(s + 0x10));
         msg.flags |= 2;
         msg.seq++;
-        ((PF_Void1p)VTOF(*(void**)(s + 0xe4))[0x14 / 4])(*(void**)(s + 0xe4), &msg);
-        ((PF_Void3ip)VTOF(*(void**)(s + 0xe4))[0x44 / 4])(*(void**)(s + 0xe4), 0x15, (char*)s + 0x64, 1);
+        (*(XformTarget**)(s + 0xe4))->SetTransform(&msg);
+        (*(XformTarget**)(s + 0xe4))->SetParam(0x15, s + 0x64, 1);
     }
 }
 
@@ -392,7 +401,7 @@ void CCommunity54::m00f0e040(void* param)
     ((CCommunityBase*)s)->func54h(param);
     *(char*)(s + 0xe8) = 1;
     if (*(void**)(s + 0xe4) != 0 &&
-        ((PF_Char0)VTOF(*(void**)(s + 0xe4))[0x10 / 4])(*(void**)(s + 0xe4))) {
+        (*(XformTarget**)(s + 0xe4))->IsReady()) {
         XformMsg msg;
         msg.flags = 0;
         msg.seq = 0;
@@ -403,16 +412,15 @@ void CCommunity54::m00f0e040(void* param)
         msg.mat.Assign(&g_16c7fc0);
 
         msg.flags |= 4;
-        msg.seq += 2;
-        msg.x = *(float*)(s + 4);
-        msg.y = *(float*)(s + 8);
-        msg.z = *(float*)(s + 0xc);
+        msg.seq++;
         msg.w = *(float*)(s + 0x64);
+        *(XformPos*)&msg.x = *(XformPos*)(s + 4);
+        msg.seq++;
         Matrix33 m;
         msg.mat = Matrix3FromQuaternion(m, *(Quat*)(s + 0x10));
         msg.flags |= 2;
         msg.seq++;
-        ((PF_Void1p)VTOF(*(void**)(s + 0xe4))[0x14 / 4])(*(void**)(s + 0xe4), &msg);
+        (*(XformTarget**)(s + 0xe4))->SetTransform(&msg);
     }
 }
 
@@ -428,8 +436,8 @@ void CCommunity58::m00f0e150(void* param)
 {
     char* s = (char*)this;
     ((CCommunityBase*)s)->func58h(param);
-    if (*(void**)(s + 0xe4) != 0 &&
-        ((PF_Char0)VTOF(*(void**)(s + 0xe4))[0x10 / 4])(*(void**)(s + 0xe4))) {
+    XformTarget* target = *(XformTarget**)(s + 0xe4);
+    if (target != 0 && target->IsReady()) {
         XformMsg msg;
         msg.flags = 0;
         msg.seq = 0;
@@ -440,16 +448,15 @@ void CCommunity58::m00f0e150(void* param)
         msg.mat.Assign(&g_16c7fc0);
 
         msg.flags |= 4;
-        msg.seq += 2;
-        msg.x = *(float*)(s + 4);
-        msg.y = *(float*)(s + 8);
-        msg.z = *(float*)(s + 0xc);
+        msg.seq++;
         msg.w = *(float*)(s + 0x64);
+        *(XformPos*)&msg.x = *(XformPos*)(s + 4);
+        msg.seq++;
         Matrix33 m;
         msg.mat = Matrix3FromQuaternion(m, *(Quat*)(s + 0x10));
         msg.flags |= 2;
         msg.seq++;
-        ((PF_Void1p)VTOF(*(void**)(s + 0xe4))[0x14 / 4])(*(void**)(s + 0xe4), &msg);
+        (*(XformTarget**)(s + 0xe4))->SetTransform(&msg);
     }
 }
 

@@ -270,6 +270,12 @@ unsigned __int64 AsyncOp::GetResultSize()
     return mTotalBytes;
 }
 
+static inline void FreeNode(Allocator* allocator, void* node)
+{
+    AllocMem list = {};
+    list.mpNode = node;
+    allocator->Free(&list);
+}
 // @ 0x011e87d0
 int __cdecl AsyncOpDoClose(AsyncOp* op)
 {
@@ -277,9 +283,7 @@ int __cdecl AsyncOpDoClose(AsyncOp* op)
     if (stream)
     {
         ((Handle*)stream)->Close();
-        AllocMem list = {};
-        list.mpNode = stream;
-        ((Allocator*)g_rwFsAllocator)->Free(&list);
+        FreeNode((Allocator*)g_rwFsAllocator, stream);
     }
     op->mFileHandle = 0;
     return 1;

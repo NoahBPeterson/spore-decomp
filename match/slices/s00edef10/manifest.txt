@@ -12,3 +12,7 @@ slices/s00edef10/s00edef10.cpp  ?FBF0@Ed@@QAEXPAH@Z  00edfbf0  /O2 /MD /Gy /EHsc
 slices/s00edef10/s00edef10.cpp  ?f00edf370@@YA_NHPAHH@Z  00edf370  /O2 /MD /Gy /EHsc /TP /fp:fast
 slices/s00edef10/s00edef10.cpp  ?FE10@Ed@@QAEPAXPAHHH@Z  00edfe10  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 slices/s00edef10/s00edef10.cpp  ?F4C0@Ed@@QAEXXZ  00edf4c0  /O2 /MD /Gy /EHsc /TP /fp:fast
+slices/s00edef10/s00edef10.cpp  ?f00edf830@@YAXPAXM_N1H0@Z  00edf830  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-
+slices/s00edef10/s00edef10.cpp  ?FB30@Host@@QAEXHHDH@Z  00edfb30  /O2 /MD /Gy /EHsc /TP /fp:fast /GS-
+slices/s00edef10/s00edef10.cpp  ?f00edf2c0@@YAXHHH@Z  00edf2c0  /O2 /MD /Gy /EHsc /TP /fp:fast
+slices/s00edef10/s00edef10.cpp  ?f00edf3c0@@YAXHHD@Z  00edf3c0  /O2 /MD /Gy /EHsc /TP /fp:fast

@@ -479,9 +479,9 @@ bool FUN_00eba0e0(const Vector3* a, const Vector3* b)
     float wh = PlanetModel()->GetWaterHeight();
     float la = sqrtf(a->x * a->x + a->y * a->y + a->z * a->z);
     float lb = sqrtf(b->x * b->x + b->y * b->y + b->z * b->z);
-    if (!(wh < la || lb <= wh))
+    if (la <= wh && lb > wh)
         return true;
-    if (la > wh && wh >= lb)
+    if (la > wh && lb <= wh)
         return true;
     return false;
 }
