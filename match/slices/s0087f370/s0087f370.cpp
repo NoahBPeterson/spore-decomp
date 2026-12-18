@@ -502,15 +502,15 @@ char FUN_0087ff90(Loc<16>* param_1, NumFmt* param_2) {
 }
 
 // ---------------------------------------------------------------------------
-// ---------------------------------------------------------------------------
 
 // ---------------------------------------------------------------------------
-// 0x0087fbe0: the same code as 0x00934260, for the type used here.
+// 0x0087fbe0 and 0x00880040: the same code as 0x00934260 and 0x005ea0d0 (set<wstring>, map<wstring, int> inserts).
 // ---------------------------------------------------------------------------
+#include <string.h>
 #include <new>
 void* operator new[](unsigned int n, const char* name, int flags, unsigned int debugFlags,
                      const char* file, int line);
-namespace port_0087fbe0 {
+namespace wstring_trees {
 extern "C" void EASTL_allocator_deallocate(void* p);
 namespace eastl {
 struct true_type {};
@@ -580,6 +580,9 @@ template <typename T> struct less {
 template <typename T> struct use_self {
   const T& operator()(const T& x) const { return x; }
 };
+template <typename P> struct use_first {
+  const typename P::first_type& operator()(const P& x) const { return x.first; }
+};
 template <typename T1, typename T2> struct pair {
   typedef T1 first_type;
   T1 first;
@@ -594,7 +597,8 @@ struct rbtree_node_base {
   char mColor;
 };
 }
-eastl::rbtree_node_base* RBTreeDecrement(const eastl::rbtree_node_base* pNode);  // 0x009215c0
+eastl::rbtree_node_base* RBTreeIncrement(const eastl::rbtree_node_base* pNode);  // 0x00921580
+eastl::rbtree_node_base* RBTreeDecrement(const eastl::rbtree_node_base* pNode);
 namespace eastl {
 template <typename V> struct rbtree_node : public rbtree_node_base { V mValue; };
 template <typename V> struct rbtree_iterator {
@@ -642,8 +646,9 @@ class rbtree {
     DoNuke((node_type*)mAnchor.mpNodeParent);
     reset();
   }
+  iterator DoInsertValueImpl(node_type* pNodeParent, const value_type& value, bool bForceToLeft);
   pair<iterator, bool> DoInsertValue(const value_type& value, true_type);
-  void DoInsertValueImplExt(iterator* pOut, node_type* pNodeParent, const value_type& value, bool bForceToLeft);
+  iterator DoInsertValue(iterator position, const value_type& value, true_type);
   pair<iterator, bool> insert(const value_type& value) { return DoInsertValue(value, true_type()); }
   iterator insert(iterator position, const value_type& value) { return DoInsertValue(position, value, true_type()); }
   void insert(const value_type* first, const value_type* last) {
@@ -671,27 +676,66 @@ rbtree<K, V, C, E>::DoInsertValue(const value_type& value, true_type) {
     if (pLowerBound != (node_type*)mAnchor.mpNodeLeft)
       pLowerBound = (node_type*)RBTreeDecrement(pLowerBound);
     else {
-      node_type* pResult;
-      DoInsertValueImplExt((iterator*)&pResult, pLowerBound, value, false);
-      return pair<iterator, bool>(iterator(pResult), true);
+      const iterator itResult(DoInsertValueImpl(pLowerBound, value, false));
+      return pair<iterator, bool>(itResult, true);
     }
   }
   if (mCompare(extractKey(pLowerBound->mValue), extractKey(value))) {
-    node_type* pResult;
-    DoInsertValueImplExt((iterator*)&pResult, pParent, value, false);
-    return pair<iterator, bool>(iterator(pResult), true);
+    const iterator itResult(DoInsertValueImpl(pParent, value, false));
+    return pair<iterator, bool>(itResult, true);
   }
   return pair<iterator, bool>(iterator(pLowerBound), false);
 }
+template <typename K, typename V, typename C, typename E>
+typename rbtree<K, V, C, E>::iterator
+rbtree<K, V, C, E>::DoInsertValue(iterator position, const value_type& value, true_type) {
+  extract_key extractKey;
+  if ((position.mpNode != mAnchor.mpNodeRight) && (position.mpNode != &mAnchor)) {
+    iterator itNext(position);
+    ++itNext;
+    const bool bPositionLessThanValue = mCompare(extractKey(position.mpNode->mValue), extractKey(value));
+    if (bPositionLessThanValue) {
+      const bool bValueLessThanNext = mCompare(extractKey(value), extractKey(itNext.mpNode->mValue));
+      if (bValueLessThanNext) {
+        if (position.mpNode->mpNodeRight) return DoInsertValueImpl(itNext.mpNode, value, true);
+        return DoInsertValueImpl(position.mpNode, value, false);
+      }
+    }
+    const pair<iterator, bool> itResult(DoInsertValue(value, true_type()));
+    return itResult.first;
+  }
+  if (mnSize && mCompare(extractKey(((node_type*)mAnchor.mpNodeRight)->mValue), extractKey(value)))
+    return DoInsertValueImpl((node_type*)mAnchor.mpNodeRight, value, false);
+  const pair<iterator, bool> itResult(DoInsertValue(value, true_type()));
+  return itResult.first;
+}
+template <typename K, typename T, typename C = less<K> >
+class map : public rbtree<K, pair<const K, T>, C, use_first<pair<const K, T> > > {
+ public:
+  typedef rbtree<K, pair<const K, T>, C, use_first<pair<const K, T> > > base_type;
+  typedef typename base_type::iterator iterator;
+  typedef pair<const K, T> value_type;
+  T& operator[](const K& key) {
+    iterator itLower(this->lower_bound(key));
+    if ((itLower == this->end()) || this->mCompare(key, (*itLower.mpNode).mValue.first))
+      itLower = base_type::insert(itLower, value_type(key, T()));
+    return itLower.mpNode->mValue.second;
+  }
+};
 template <typename K, typename C = less<K> >
 class set : public rbtree<K, K, C, use_self<K> > {
  public:
   typedef rbtree<K, K, C, use_self<K> > base_type;
 };
 }
+typedef eastl::map<eastl::wstring, int> WStringIntMap;
+typedef WStringIntMap::base_type WStringIntTree;
 typedef eastl::set<eastl::wstring> WStringSet;
 typedef WStringSet::base_type WStringTree;
 
 // @ 0x0087fbe0
 template eastl::pair<WStringTree::iterator, bool> WStringTree::DoInsertValue(const value_type&, eastl::true_type);
-}  // namespace port_0087fbe0
+
+// @ 0x00880040
+template WStringIntTree::iterator WStringIntTree::DoInsertValue(iterator, const value_type&, eastl::true_type);
+}  // namespace wstring_trees
