@@ -51,6 +51,7 @@ struct Cell {
     int   f_170;         // +0x170
     char  pad174[0x178 - 0x174];
     bool  f_178;         // +0x178
+    char  pad179;
     bool  f_17a;         // +0x17a
     bool  f_17b;         // +0x17b
     bool  f_17c;         // +0x17c
@@ -401,33 +402,40 @@ void FUN_00e76320(void)
 }
 
 // ------------------------------------------------------------------ 0x00e76360
+struct Offset_s00e7_6360 {
+    float x, y, z;
+    Offset_s00e7_6360(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
+};
+static __forceinline Offset_s00e7_6360 operator*(const Offset_s00e7_6360& v, float s) { return Offset_s00e7_6360(v.x * s, v.y * s, v.z * s); }
+static __forceinline void Accumulate_s00e7_6360(Offset_s00e7_6360& a, const Offset_s00e7_6360& b) { a.x += b.x; a.y += b.y; a.z += b.z; }
+struct CellGame_s00e7_6360 { char mPad00[0x1c]; Pool mPool; };
+static __forceinline Pool& Cells_s00e7_6360() { return ((CellGame_s00e7_6360*)gspCellGame)->mPool; }
 // @ 0x00e76360
 bool FUN_00e76360(int* state, int param_2, int param_3, int param_4, int param_5,
-                  float* param_6, int param_7, int param_8, float param_9,
+                  float* param_6, int param_7, float param_8, float param_9,
                   float param_10, int param_11, float param_12)
 {
     Cell* c;
     if (*state == 0) {
-        if (param_9 < param_10)
+        if (param_9 >= param_10) {
+            const int id = f74a20_gen((Cell*)param_3, (Vec3*)param_5, 0.0f, (void*)param_2, param_4,
+                                      1.0f, 0.0f, 0, param_7, param_11);
+            *state = id;
+            c = (Cell*)Cells_s00e7_6360().Get(id);
+            c->f_a0 = param_8;
+            if (param_12 > 0.0f) {
+                const float k = 1.0f / param_12;
+                Accumulate_s00e7_6360((Offset_s00e7_6360&)c->f_1c4, *(const Offset_s00e7_6360*)param_6 * k);
+            }
+        } else
             return true;
-        int id = f74a20_10((Cell*)param_3, (Vec3*)param_5, 0, (void*)param_2, param_4,
-                           1.0f, 0, 0, param_7, param_11);
-        *state = id;
-        c = (Cell*)((Pool*)((char*)gspCellGame + 0x1c))->Get(id);
-        c->f_a0 = *(float*)&param_8;
-        if (0.0f < param_12) {
-            float k = 1.0f / param_12;
-            c->f_1c4.x += param_6[0] * k;
-            c->f_1c4.y += param_6[1] * k;
-            c->f_1c4.z += param_6[2] * k;
-        }
     } else {
-        c = (Cell*)((Pool*)((char*)gspCellGame + 0x1c))->Find(*state);
+        c = (Cell*)Cells_s00e7_6360().Find(*state);
         if (c == 0)
             return false;
     }
-    c->f_17b = 1;
-    c->f_17d = 1;
+    c->f_17b = true;
+    c->f_17d = true;
     return true;
 }
 
@@ -505,7 +513,7 @@ void FUN_00e76660(int* param_1, int param_2, int param_3)
 
     int id = FUN_00e76480(u1, param_1[0xd7], *tbl, param_3, 0, 0, 0, 0,
                           0.0f, 0.75f, -5);
-    Cell* c = (Cell*)((Pool*)((char*)gspCellGame + 0x1c))->Get(id);
+    Cell* c = (Cell*)Cells_s00e7_6360().Get(id);
     if (*param_1 == gspCellGame->field_411c)
         c->f_110 = 1;
 
@@ -528,7 +536,7 @@ void FUN_00e76660(int* param_1, int param_2, int param_3)
     c2->f68 = *(int*)&g_15a7c54; c2->f6c = *(int*)&g_15a7c58;
     c2->f70 = 0; c2->f74 = 0; c2->f78 = 0; c2->f04 = 0; c2->f08 = 0;
 
-    Cell* c3 = (Cell*)((Pool*)((char*)gspCellGame + 0x1c))->Find(id);
+    Cell* c3 = (Cell*)Cells_s00e7_6360().Find(id);
     if (c3 != 0 && c3->f_248 != 0) {
         float v = f58b60(0, (int)&f);
         c3->f_a0 = v;
