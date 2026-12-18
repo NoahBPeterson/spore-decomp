@@ -291,8 +291,11 @@ void __cdecl SetLightColor(u32 a, u32 b, int c)
     Vec4 v;
     u32 dummy;
     const Light* l = FirstLight(dummy);
-    if (l && l->type != 1 && l->type != 3) { v = l->color; v.w = 0.0f; }
-    else { v.x = 0.0f; v.y = 0.0f; v.z = 0.0f; v.w = 0.0f; }
+    if (l && l->type != 1 && l->type != 3) {
+        v.m = l->color.m;
+        v.SetW(0.0f);
+    } else
+        v.m = _mm_set_ps(0.0f, 0.0f, 0.0f, 0.0f);
     SetShaderConstant(a, &v, 1, c);
 }
 
