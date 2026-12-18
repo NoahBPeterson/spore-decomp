@@ -62,7 +62,26 @@ struct cMapNode {
 };
 
 // 0x00abff10  insert-or-assign with a caller-provided hint / query pair
+// eastl::map<unsigned, MapEntryValue>: value_type and iterator as operator[] uses them.
+struct MapEntryValue {
+    int a, b;
+    MapEntryValue() : a(-1), b(-1) {}
+};
+struct MapEntryPair {
+    const uint32_t first;
+    MapEntryValue second;
+    MapEntryPair(const uint32_t& k, const MapEntryValue& v) : first(k), second(v) {}
+};
+struct MapEntryIter {
+    cMapNode* mpNode;
+    explicit MapEntryIter(cMapNode* p) : mpNode(p) {}
+    MapEntryIter(const MapEntryIter& x) : mpNode(x.mpNode) {}
+};
+struct MapEntryTrueType {};
+
 struct cTree {
+    MapEntryIter DoInsertValue(MapEntryIter position, const MapEntryPair& value, MapEntryTrueType);   // 0x00abff10
+    MapEntryIter insert(MapEntryIter position, const MapEntryPair& value) { return DoInsertValue(position, value, MapEntryTrueType()); }
     uint32_t  mPad00;     // +0x00
     cMapNode  mEnd;       // +0x04 (anchor; mEnd.mParent at +0x0c is the root)
     uint32_t* MapEntry(const uint32_t* pKey);   // @ 0x00f0fe60
@@ -279,26 +298,20 @@ static inline float* vt_callRect(void* o, int off)
 // @ 0x00f0fe60
 uint32_t* cTree::MapEntry(const uint32_t* pKey)
 {
-    cMapNode* node  = mEnd.mParent;
-    cMapNode* found = &mEnd;
-    while (node != 0) {
-        if (!(node->mKey < *pKey)) {
-            found = node;
-            node = node->mRight;
-        } else {
-            node = node->mLeft;
-        }
+    // inline lower_bound, then insert(it, value_type(key, T()))
+    cMapNode* pLower = &mEnd;
+    cMapNode* pNode = mEnd.mParent;
+    while (pNode) {
+        if (!(pNode->mKey < *pKey)) {
+            pLower = pNode;
+            pNode = pNode->mRight;
+        } else
+            pNode = pNode->mLeft;
     }
-    if (found != &mEnd && found->mKey <= *pKey) {
-        return &found->mValue;
-    }
-    uint32_t query[3];
-    query[0] = *pKey;
-    query[1] = 0xffffffff;
-    query[2] = 0xffffffff;
-    uint8_t flag = 0;
-    InsertValue((uint32_t*)&found, found, query, flag);
-    return (uint32_t*)((char*)found + 0x14);
+    MapEntryIter it(pLower);
+    if (it.mpNode == &mEnd || *pKey < it.mpNode->mKey)
+        it = insert(it, MapEntryPair(*pKey, MapEntryValue()));
+    return &it.mpNode->mValue;
 }
 
 // ---------------------------------------------------------------------------
