@@ -36,7 +36,7 @@ namespace rw { namespace core { namespace stdc {
 char* ConvertU32ToA(char* buf, int value);                         // 0x011ecf70
 char* ConvertI64ToA_rec(char* buf, int lo, int hi);               // 0x011ecfa0
 char* ConvertU32ToBase(char* buf, uint value, uint base);         // 0x011ecff0
-char* ConvertU64ToBase(char* buf, int lo, int hi, uint base, uint a5); // 0x011ed020
+char* ConvertU64ToBase(char* buf, unsigned long long value, uint base, uint a5); // 0x011ed020
 char* ConvertU32ToHexUpper(char* buf, uint value);                // 0x011ed070
 char* ConvertU32ToHexLower(char* buf, uint value);                // 0x011ed0b0
 char* ConvertIToA(uint value, char* buf, int base);               // 0x011ed0f0
@@ -138,16 +138,15 @@ char* rw::core::stdc::ConvertU32ToBase(char* buf, uint value, uint base)
 // 0x011ed020: rw::core::stdc::ConvertU64ToBase
 // ---------------------------------------------------------------------------
 // @ 0x011ed020
-char* rw::core::stdc::ConvertU64ToBase(char* buf, int lo, int hi, uint base, uint a5)
+char* rw::core::stdc::ConvertU64ToBase(char* buf, unsigned long long value, uint base, uint a5)
 {
-    if ((uint)hi == 0 && (uint)lo == 0)
-        return buf;
-    unsigned long long v = ((unsigned long long)(uint)hi << 32) | (uint)lo;
-    unsigned long long q = v / base;
-    uint r = (uint)(v % base);
-    char* p = ConvertU64ToBase(buf, (int)q, (int)(q >> 32), base, a5);
-    *p = (char)r + '0';
-    return p + 1;
+    if (value > 0)
+    {
+        uint digit = (uint)(value % base);
+        buf = ConvertU64ToBase(buf, value / base, base, a5);
+        *buf++ = (char)digit + '0';
+    }
+    return buf;
 }
 
 // ---------------------------------------------------------------------------
@@ -251,7 +250,7 @@ char* rw::core::stdc::ConvertI64ToA(int lo, int hi, char* buf, int base, int a5)
         *q = 0;
         return start;
     }
-    char* q = ConvertU64ToBase(buf, lo, hi, (uint)base, (uint)a5);
+    char* q = ConvertU64ToBase(buf, ((unsigned long long)(uint)hi << 32) | (uint)lo, (uint)base, (uint)a5);
     *q = 0;
     return start;
 }

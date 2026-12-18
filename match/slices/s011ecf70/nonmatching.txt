@@ -5,7 +5,6 @@
 
 
 
-011ed020  stdc::ConvertU64ToBase    size 97 vs 80. logic: same bug as ConvertI64ToA_rec, the digit was `(q >> 32) & 0xff`; rewrote as portable 64-bit arithmetic (`unsigned long long v = (unsigned long long)(uint)hi << 32 | (uint)lo; v / base; v % base`), so cl 15 emits its own `__aulldvrm` call (0x11e0cc0, `ret 0x10`) and reads the remainder from ecx. Residual is a frame: ours reserves `sub esp,8` and rebuilds the value with extra `or`s; retail passes the halves straight through. fix1: quick check UNSUPPORTED (emulator hit the 10 s wall clock after 40 inputs; the function itself can recurse without bound when base <= 1, as retail can too)
 
 
 
