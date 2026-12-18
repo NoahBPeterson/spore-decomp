@@ -444,7 +444,7 @@ struct cJob {
 };
 }
 using SP::cJob;
-void  FUN_00755d20();
+void  FUN_0076a3f0();                          // 0x0076a3f0 job callback
 struct Ext {
   void   FUN_006909b0();                       // 0x006909b0
   void   FUN_0068f9b0(void*);                  // cJob::sub_68f9b0
@@ -507,7 +507,7 @@ bool X_7565a0::FUN_0076a400(cJobRef* out)
     return false;
   }
   cJob* j = job.p;
-  j->mpCallback = &FUN_00755d20;
+  j->mpCallback = &FUN_0076a3f0;
   j->mpCallbackData = this;
   job.p->mThreadAffinity = 1;
   ((Ext*)job.p)->FUN_0068f9b0(this);
