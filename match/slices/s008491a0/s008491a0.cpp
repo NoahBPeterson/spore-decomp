@@ -571,36 +571,58 @@ void Canvas::SetCaption(const wchar_t* cap)
     SetWindowTextW(mhWndParent, cap);
 }
 
+// ---------------------------------------------------------------------------
+// 0x00849e30: the same code as 0x01041280, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00849e30 {
+void* __cdecl Allocate(unsigned size, const char* name, int flags, unsigned debugFlags, const char* file, int line);  // 0x00f473a0
+void __cdecl Deallocate(void* p);                        // 0x00f47380
+extern const char kAllocatorName[];
+extern const char kAllocatorFile[];
+struct Entry { int mData[7]; };
+Entry* UninitializedCopy(Entry* first, Entry* last, Entry* dest);
+// eastl::vector<Entry>
+struct EntryVector {
+    Entry* mpBegin;       // +0x00
+    Entry* mpEnd;         // +0x04
+    Entry* mpCapacity;    // +0x08
+    void DoInsertValue(Entry* position, const Entry& value);
+};
+
 // @ 0x00849e30
-void MsgVec::insert(tagMSG* position, const tagMSG& value)
+void EntryVector::DoInsertValue(Entry* position, const Entry& value)
 {
     if (mpEnd != mpCapacity) {
-        const tagMSG* pValue = &value;
-        if (&value >= position && &value < mpEnd)
-            pValue = &value + 1;
-        if (mpEnd)
-            *mpEnd = *(mpEnd - 1);
-        tagMSG* pDst = mpEnd;
-        tagMSG* pSrc = mpEnd - 1;
-        while (pSrc != position) {
-            --pSrc;
-            --pDst;
-            *pDst = *pSrc;
+        const Entry* pValue = &value;
+        if (pValue >= position && pValue < mpEnd)
+            ++pValue;
+        // move_backward with its first copy peeled off
+        if (mpEnd != 0)
+            *mpEnd = mpEnd[-1];
+        Entry* src = mpEnd - 1;
+        Entry* dest = mpEnd;
+        while (src != position) {
+            --src;
+            --dest;
+            *dest = *src;
         }
         *position = *pValue;
-        mpEnd += 1;
+        ++mpEnd;
         return;
     }
-
-    unsigned oldSize = (unsigned)(mpEnd - mpBegin);
-    unsigned newSize = oldSize ? oldSize * 2 : 1;
-    tagMSG* pNewData = DoAllocate(newSize);
-    tagMSG* p = CopyMsgs(mpBegin, position, pNewData);
-    if (p)
-        *p = value;
-    tagMSG* pNewEnd = CopyMsgs(position, mpEnd, p + 1);
-    DoFree(mpBegin);
-    mpBegin = pNewData;
+    const unsigned nPreviousSize = (unsigned)(mpEnd - mpBegin);
+    const unsigned nNewSize = nPreviousSize > 0 ? nPreviousSize * 2 : 1;
+    Entry* const pNewData = nNewSize != 0 ? (Entry*)Allocate(nNewSize * sizeof(Entry), kAllocatorName, 0, 0, kAllocatorFile, 0xd1) : 0;
+    Entry* const pOldBegin = mpBegin;
+    Entry* pNewEnd = UninitializedCopy(pOldBegin, position, pNewData);
+    if (pNewEnd != 0)
+        *pNewEnd = value;
+    Entry* const pOldEnd = mpEnd;
+    pNewEnd = UninitializedCopy(position, pOldEnd, pNewEnd + 1);
+    if (mpBegin != 0 && ((int*)mpBegin)[-1] != 0)
+        Deallocate(mpBegin);
     mpEnd = pNewEnd;
-    mpCapacity = pNewData + newSize;
+    mpBegin = pNewData;
+    mpCapacity = pNewData + nNewSize;
 }
+}  // namespace port_00849e30
