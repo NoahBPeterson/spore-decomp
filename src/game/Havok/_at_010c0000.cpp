@@ -1218,17 +1218,17 @@ hkTriSampledHeightFieldBvTreeShape::~hkTriSampledHeightFieldBvTreeShape()
 // @ 0x010c4e20
 void hkTriSampledHeightFieldBvTreeShape::querySphere(const hkSphere_s010c_44d0& s, hkArrayU32& hits) const
 {
-    float r  = s.m_radius;
-    float nr = -r;
+    const float r = s.m_center.w;      // the radius is the centre's fourth component
+    const float nr = -s.m_center.w;
     hkAabb_s010c_44d0 box;
-    box.m_min.x = nr + s.m_center.x;
-    box.m_min.y = nr + s.m_center.y;
-    box.m_min.z = nr + s.m_center.z;
-    box.m_min.w = nr + s.m_center.w;
     box.m_max.x = r + s.m_center.x;
     box.m_max.y = r + s.m_center.y;
     box.m_max.z = r + s.m_center.z;
     box.m_max.w = r + s.m_center.w;
+    box.m_min.x = nr + s.m_center.x;
+    box.m_min.y = nr + s.m_center.y;
+    box.m_min.z = nr + s.m_center.z;
+    box.m_min.w = nr + s.m_center.w;
     queryAabb(box, hits);
 }
 
