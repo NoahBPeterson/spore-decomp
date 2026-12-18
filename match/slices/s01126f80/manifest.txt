@@ -5,3 +5,4 @@ slices/s01126f80/s01126f80.cpp  ??0hkMouseSpringAction@@QAE@ABVhkVector4@@0MMMPA
 slices/s01126f80/s01126f80.cpp  ?entityRemovedCallback@hkMouseSpringAction@@UAEXPAVhkEntity@@@Z  01127920  /vc71 /O2 /MD /Gy /TP
 slices/s01126f80/s01126f80.cpp  ?getAxis@hkQuaternion@@QBEXAAVhkVector4@@@Z  01127dc0  /vc71 /O2 /MD /Gy /TP
 slices/s01126f80/s01126f80.cpp  ??0AccelerationInfo@hkKeyFrameUtility@@QAE@XZ  01127e90  /vc71 /O2 /MD /Gy /TP
+slices/s01126f80/s01126f80.cpp  ?computeShapeVolumeMassProperties@@YAXPBVhkShape@@MPAUhkMassProperties@@@Z  01127680  /vc71 /O2 /MD /Gy /TP

@@ -128,9 +128,10 @@ class hkRotation : public hkMatrix3
 public:
 	__forceinline void setIdentity()
 	{
-		m_col0.set(kOne, kZero, kZero, kZero);
-		m_col1.set(kZero, kOne, kZero, kZero);
-		m_col2.set(kZero, kZero, kOne, kZero);
+		setZero();
+		m_col0.x = 1.0f;
+		m_col1.y = 1.0f;
+		m_col2.z = 1.0f;
 	}
 };
 
@@ -516,20 +517,21 @@ public:
 // @ 0x01127680
 void __cdecl computeShapeVolumeMassProperties(const hkShape* shape, hkReal mass, hkMassProperties* result)
 {
-	hkMassProperties props;
-	hkTransform xform;
-	xform.m_rotation.m_col0.set(1.0f, 0.0f, 0.0f, 0.0f);
-	xform.m_rotation.m_col1.set(0.0f, 1.0f, 0.0f, 0.0f);
-	xform.m_rotation.m_col2.set(0.0f, 0.0f, 1.0f, 0.0f);
-	xform.m_translation.setZero4();
+	hkMassElement elem;
+	elem.m_properties.m_centerOfMass.setZero4();
+	elem.m_properties.m_inertiaTensor.setZero();
+	elem.m_properties.m_mass = 0.0f;
+	elem.m_properties.m_volume = 0.0f;
+	elem.m_transform.m_rotation.setIdentity();
+	elem.m_transform.m_translation.setZero4();
 
-	computeShapeMassProperties(shape, &xform, &props);
-	if (props.m_volume != 0.0f)
+	computeShapeMassProperties(shape, &elem.m_transform, &elem.m_properties);
+	if (elem.m_properties.m_volume != 0.0f)
 	{
-		hkReal scale = mass / props.m_volume;
-		props.m_mass = scale * props.m_mass;
-		props.m_inertiaTensor.mul(scale);
-		*result = props;
+		const hkReal scale = mass / elem.m_properties.m_volume;
+		elem.m_properties.m_mass *= scale;
+		elem.m_properties.m_inertiaTensor.mul(scale);
+		*result = elem.m_properties;
 	}
 }
 
