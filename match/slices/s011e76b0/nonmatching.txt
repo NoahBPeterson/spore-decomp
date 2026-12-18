@@ -5,6 +5,5 @@
 # cleanly with flags /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE and were checked with
 # tools/difftest/equiv.py (verdicts at the end of each line).
 011e76b0  546  complete; StreamImpl list teardown (drain lists A/B/C through the filesys allocator, free the request table, reset the embedded AsyncOp, null residual chains, destroy the mutex); codegen diverges (allocator-free call shape + LTCG block layout); equiv PASS 291 valid / 81.6% coverage
-011e7b70  206  complete; Stream::Kill (cancel pending requests, free queue, reset counters under lock, priority wake, mark buffers); codegen diverges (LTCG register allocation); equiv FAIL 1/279 (ours faults writing in freerequest at eip=011e674a)
 011e7d90  337  complete; GetFrequencies (priority raise, QPC/TSC ratio sampling, QPC-freq fallback with 50ms sleeps, restore priority); codegen diverges (x87 scheduling + LTCG); equiv UNSUPPORTED (import:GetCurrentProcess 400/400)
 011e80a0  399  complete; TimerInitialize (derive per-unit scale factors from QPC/CPU freq, measure QPC and TSC read overhead over 8 samples, cpu ratio); codegen diverges (x87 scheduling + LTCG); equiv PASS 400 valid / 100.0% coverage

@@ -662,6 +662,28 @@ void Stream::CancelRequest(u32 requestId)
 // ---------------------------------------------------------------------------
 // rw::core::filesys::Stream::Kill
 // ---------------------------------------------------------------------------
+static __forceinline void ReduceBufferUsage(char* impl, u32 amount)
+{
+    ((Mutex*)(impl + 4))->Lock(g_fsWaitName);
+    const int old = *(int*)(impl + 0x7c);
+    const int now = old - amount;
+    *(int*)(impl + 0x7c) = now;
+    ((Mutex*)(impl + 4))->Unlock();
+    const int limit = *(int*)(impl + 0x74);
+    if (old >= limit && now < limit)
+    {
+        *(u8*)(impl + 0x78) = 1;
+        if (*(u32*)(impl + 0x68) == 1)
+            ((AsyncOp*)(impl + 0x1b0))->SetPriority(*(int*)(impl + 0x70));
+    }
+}
+struct RequestNode;
+struct RequestQueue
+{
+    char pad00[0x8c];
+    RequestNode* mFirst;           // +0x8c
+    RequestNode* volatile mLast;   // +0x90  also moved by the worker thread; retail loads it before mFirst
+};
 // @ 0x011e7b70
 void Stream::Kill()
 {
@@ -674,25 +696,14 @@ void Stream::Kill()
             CancelRequest(*(u32*)node);
             node = *(char**)(impl + 0x94);
         }
-        while (*(char**)(impl + 0x8c) != *(char**)(impl + 0x90))
-            ((StreamImpl*)impl)->FreeRequest(*(char**)(impl + 0x8c));
+        RequestQueue* const queue = (RequestQueue*)impl;
+        while (queue->mFirst != queue->mLast)
+            ((StreamImpl*)impl)->FreeRequest(queue->mFirst);
         *(u32*)(*(char**)(impl + 0x90) + 4) = 4;
         for (char* w = *(char**)(impl + 0x44); w != 0; w = *(char**)w)
             *(u32*)(w + 0xc) = 0;
 
-        u32 old = *(u32*)(impl + 0x7c);
-        ((Mutex*)(impl + 4))->Lock(g_fsWaitName);
-        u32 cur = *(u32*)(impl + 0x7c);
-        *(u32*)(impl + 0x7c) = cur - old;
-        ((Mutex*)(impl + 4))->Unlock();
-
-        u32 thr = *(u32*)(impl + 0x74);
-        if ((int)cur >= (int)thr && (int)(cur - old) < (int)thr)
-        {
-            *(u8*)(impl + 0x78) = 1;
-            if (*(u32*)(impl + 0x68) == 1)
-                ((AsyncOp*)(impl + 0x1b0))->SetPriority(*(int*)(impl + 0x70));
-        }
+        ReduceBufferUsage(impl, *(u32*)(impl + 0x7c));
         for (char* w = *(char**)(impl + 0x50); w != 0; w = *(char**)w)
             *(u32*)(w + 0x10) = 2;
         if (*(u32*)(impl + 0x68) == 2)
