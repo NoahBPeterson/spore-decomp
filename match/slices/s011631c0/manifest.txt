@@ -9,3 +9,4 @@ slices/s011631c0/s011631c0.cpp  ?Configure@cMixRamp@@QAEXMMMHH_N@Z  01163380  /O
 slices/s011631c0/s011631c0.cpp  ?SetFade@cMixRamp@@QAEXM@Z  01163be0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast
 slices/s011631c0/s011631c0.cpp  ?ApplyWeights@cMixRamp@@QAEXHHPAM@Z  01163f50  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast
 slices/s011631c0/s011631c0.cpp  ?ScaleBlock@@YAXPAMHM@Z  01163df0  /O2 /MD /Gy /TP /arch:SSE /fp:fast
+slices/s011631c0/s011631c0.cpp  _MixRampSqrt  01163520  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast

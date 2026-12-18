@@ -203,36 +203,32 @@ extern "C" int MixRampSin(float* dst, int n, float a, float b, int start, int to
 // @ 0x01163520
 extern "C" int MixRampSqrt(float* dst, int n, float a, float b, int start, int total)
 {
-    float d = b - a;
-    int endAll = n - 1 + start;
-    int lim = total - 1;
-    if (endAll <= lim) lim = endAll;
-    int i = start;
-    for (; i < 0; ++i) *dst++ = a;
-    float ft = (float)total;
-    double step = (double)d / sqrt((double)total);
-    if (d < g_01485378) {
-        if (i <= lim) {
-            int cnt = lim - i + 1;
-            int k = i + 1;
-            i += cnt;
-            do {
-                *dst++ = (float)((double)b - sqrt((double)ft - k) * step);
-                ++k;
-            } while (--cnt);
-        }
-    } else {
-        if (i <= lim) {
-            int cnt = lim - i + 1;
-            int k = i + 1;
-            i += cnt;
-            do {
-                *dst++ = (float)((double)a + sqrt((double)k) * step);
-                ++k;
-            } while (--cnt);
-        }
+    float* out = dst;
+    const float d = b - a;
+    const int last = n + start - 1;
+    int end;
+    if (last > total - 1)
+        end = total - 1;
+    else
+        end = last;
+
+    for (; start < 0; start++)
+        *out++ = a;
+
+    const float step = d / (float)sqrt((double)(float)total);
+    if (d >= 0.0f)
+    {
+        for (; start <= end; start++)
+            *out++ = a + (float)sqrt((double)((float)(start + 1))) * step;
     }
-    for (int k = i; k <= endAll; ++k) *dst++ = b;
+    else
+    {
+        const float span = (float)total;
+        for (; start <= end; start++)
+            *out++ = b - (float)sqrt((double)(span - (float)(start + 1))) * step;
+    }
+    for (; start <= last; start++)
+        *out++ = b;
     return 1;
 }
 
