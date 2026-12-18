@@ -651,25 +651,6 @@ Simulator::cMissionBalance::cMissionBalance()
     mpVtbl34 = (void**)g_146fbf0;
 }
 
-// @ 0x00c4b6c0
-long double Simulator::cMissionBalance::GetBalanceFactor(void* pA, void* pB)
-{
-    long double fResult = FUN_00c44d00(pA, pB);
-    if (fResult <= 0.0)
-        return fResult;
-    void* pObject = FUN_00b8de30(pA);
-    void* pAvatar = FUN_00b1fdb0(pObject);
-    if (StarManager(pAvatar)->GetEmpireByID())
-        return -1.0f;
-    if (FUN_00b8dab0(pA) != 1)
-        return -1.0f;
-    float fFactor = 1.0f;
-    if (mThreshold > TerraformingManager(pA)->GetLevel())
-        return fFactor;
-    fFactor = -1.0f;
-    return fFactor;
-}
-
 // @ 0x00c4b760
 void cSPMissionMultiDelivery::ReturnForRewards()
 {
@@ -790,3 +771,43 @@ int32_t cSPMissionMultiDelivery::GetCountB()
         return mField204;
     return 0;
 }
+
+// ---------------------------------------------------------------------------
+// 0x00c4b6c0: the same code as 0x00c4b6c0, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00c4b6c0 {
+struct Empire {
+    int GetID();                    // 0x00b1fdb0
+};
+struct Target {
+    Empire* GetEmpire();            // 0x00b8de30
+    int     GetKind();              // 0x00b8dab0
+};
+struct Registry {
+    void* Find(int nID);            // 0x00ba9370
+};
+struct Counter {
+    int GetCount(Target* pTarget);  // 0x00bbce40
+};
+Registry* __cdecl GetRegistry();    // 0x00b3d2a0
+Counter*  __cdecl GetCounter();     // 0x00b3d430
+struct Balance {
+    char mData0[0x1f4];
+    int  mnLimit;                   // +0x1f4
+    float GetBaseScore(Target* pTarget, int nParam);                // 0x00c44d00
+    float GetScore(Target* pTarget, int nParam);
+};
+
+// @ 0x00c4b6c0
+float Balance::GetScore(Target* pTarget, int nParam)
+{
+    const float fScore = GetBaseScore(pTarget, nParam);
+    if (fScore <= 0.0f)
+        return fScore;
+    if (GetRegistry()->Find(pTarget->GetEmpire()->GetID()))
+        return -1.0f;
+    if (pTarget->GetKind() != 1)
+        return -1.0f;
+    return mnLimit > GetCounter()->GetCount(pTarget) ? 1.0f : -1.0f;
+}
+}  // namespace port_00c4b6c0
