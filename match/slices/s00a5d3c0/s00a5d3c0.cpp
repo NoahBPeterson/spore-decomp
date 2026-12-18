@@ -594,30 +594,7 @@ void* stripnote_new()
     }
     return x;
 }
-
-// ---------------------------------------------------------------------------
-// 0x00a5df10  stripnote_float: pass the note through unless velocity is zero
-// ---------------------------------------------------------------------------
-// @ 0x00a5df10
-void stripnote_float(void* x, float f)
-{
-    float velocity = *(float*)((char*)x + 0x28);
-    if (velocity != 0.0f)
-    {
-        g_outletCount_167545c++;
-        if (g_outletCount_167545c < 1000)
-        {
-            for (void** o = *(void***)(*(int*)((char*)x + 0x30) + 8); o != 0; o = (void**)*o)
-                outlet_float(o[1], velocity);
-        }
-        if (g_outletCount_167545c < 1000)
-        {
-            for (void** o = *(void***)(*(int*)((char*)x + 0x2c) + 8); o != 0; o = (void**)*o)
-                outlet_float(o[1], f);
-        }
-        g_outletCount_167545c--;
-    }
-}
+void stripnote_float(void* x, float f);
 
 // ---------------------------------------------------------------------------
 // 0x00a5dfc0  stripnote_setup
@@ -667,3 +644,47 @@ void* poly_new(float f1, float f2)
     }
     return x;
 }
+
+// ---------------------------------------------------------------------------
+// 0x00a5df10: the same code as 0x00a5c260, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00a5df10 {
+struct Connection {
+    Connection* mpNext;             // +0x00
+    void*       mpTarget;           // +0x04
+};
+struct Outlet {
+    void*       mpOwner;            // +0x00
+    Outlet*     mpNext;             // +0x04
+    Connection* mpConnections;      // +0x08
+};
+struct SwapObject {
+    char    pad00[0x28];
+    float   mfValue;                // +0x28
+    Outlet* mpLeftOutlet;           // +0x2c
+    Outlet* mpRightOutlet;          // +0x30
+};
+extern int gnOutletDepth;           // 0x0167545c
+extern const float g_1485378;
+void __cdecl SendToTarget(void* target, float value);    // 0x00a49570
+
+// Sends a value to everything an outlet is connected to, at most 1000 sends deep.
+static __forceinline void SendFloat(Outlet* outlet, float value)
+{
+    if (++gnOutletDepth < 1000) {
+        for (Connection* c = outlet->mpConnections; c; c = c->mpNext)
+            SendToTarget(c->mpTarget, value);
+    }
+    gnOutletDepth--;
+}
+
+// Right outlet first: the stored value, then the new one to the left.
+// @ 0x00a5df10
+void SwapFloat(SwapObject* object, float value)
+{
+    if (object->mfValue != g_1485378) {
+        SendFloat(object->mpRightOutlet, object->mfValue);
+        SendFloat(object->mpLeftOutlet, value);
+    }
+}
+}  // namespace port_00a5df10
