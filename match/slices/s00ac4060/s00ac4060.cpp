@@ -222,12 +222,17 @@ struct SpVec3c {
 // @ 0x00ac4570
 T3c* SpVec3c::erase(T3c* first, T3c* last)
 {
-    T3c* p = first;
-    T3c* q = last;
     T3c* end = mpEnd;
-    for (; q != end; ++q, ++p)
-        *p = *q;
-    mpEnd = mpEnd - (last - first);
+    T3c* d = first;
+    T3c* s = last;
+    while (s != end) {
+        *d = *s;
+        d = (T3c*)((char*)d + 0x3c);
+        s = (T3c*)((char*)s + 0x3c);
+    }
+    for (; d != end; ++d)
+        ;                          // the trivial destructors
+    mpEnd -= last - first;
     return first;
 }
 

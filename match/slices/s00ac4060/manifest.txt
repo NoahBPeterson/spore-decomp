@@ -7,3 +7,4 @@ slices/s00ac4060/s00ac4060.cpp  ?assignVec@GlyphVec@@QAEAAU1@ABU1@@Z  00ac44a0  
 slices/s00ac4060/s00ac4060.cpp  ?push_back@D4060@@QAEXABUE14@@@Z  00ac4390  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s00ac4060/s00ac4060.cpp  ?insert@GlyphVec2@@QAEXPAUGlyphInfo@@IABU2@@Z  00ac4a60  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s00ac4060/s00ac4060.cpp  ?ctor@D4060@@QAEXI@Z  00ac4190  /O2 /MD /Gy /TP /arch:SSE /fp:fast
+slices/s00ac4060/s00ac4060.cpp  ?erase@SpVec3c@@QAEPAUT3c@@PAU2@0@Z  00ac4570  /O2 /MD /Gy /TP /arch:SSE /fp:fast
