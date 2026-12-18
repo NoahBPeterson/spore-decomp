@@ -250,6 +250,40 @@ virtual void v28();
 // ---- items of slice s01090a70 begin (TODO(rewrite): local stubs, replace by canonical classes)
 // ---- items of slice s01090a70 end
 
+// hkSimulation's virtual table up to the narrow phase entry point
+class hkSimulationSlots_01099480
+{
+public:
+    virtual void slot0();
+    virtual void slot1();
+    virtual void slot2();
+    virtual void slot3();
+    virtual void slot4();
+    virtual void slot5();
+    virtual void slot6();
+    virtual void slot7();
+    virtual void slot8();
+    virtual void slot9();
+    virtual void slot10();
+    virtual void collideEntitiesNarrowPhaseDiscrete(hkEntity_s0109_8e50** entities, int numEntities,
+                                                    hkWorld_s0109_8e50* world, const hkStepInfo_s0109_8e50& stepInfo);   // +0x2c
+    char pad04[0x2c - 4];
+    hkInt32 m_type;                            // +0x2c
+};
+class hkWorldPending_01099480
+{
+public:
+    void executePendingOperations();           // 0x01082bf0
+};
+
+static __forceinline void hkCopy4(hkVector4& d, const hkVector4& s)
+{
+    d.x = s.x;
+    d.y = s.y;
+    d.z = s.z;
+    d.w = s.w;
+}
+
 // @ 0x01099480
 void hkBackstepSimulation::simulateToi(hkWorld_s0109_8e50* world, hkToiEvent& event, float time)
 {
@@ -257,30 +291,30 @@ void hkBackstepSimulation::simulateToi(hkWorld_s0109_8e50* world, hkToiEvent& ev
 
     for (int i = 0; i < 2; ++i) {
         hkEntity_s0109_8e50* entity = event.m_entities[i];
-        hkMotionState_s0109_8e50* motionState = entity->m_motionState;
+        hkMotionState_s0109_8e50* motionState = (hkMotionState_s0109_8e50*)((char*)entity->m_motionState + 0x10);   // hkMotion's state
 
         if (!entity->m_isFixedOrKeyframed && motionState->m_sweptTransform.m_centerOfMass1.w != 0.0f) {
             hkSweptTransformUtil_backStepMotionState(event.m_time, *motionState);
 
-            motionState->m_sweptTransform.m_centerOfMass0 = motionState->m_sweptTransform.m_centerOfMass1;
-            motionState->m_sweptTransform.m_rotation0 = motionState->m_sweptTransform.m_rotation1;
-            motionState->m_sweptTransform.m_centerOfMass1.w = event.m_time;
-            motionState->m_sweptTransform.m_rotation1.w = 0.0f;
+            hkCopy4(motionState->m_sweptTransform.m_centerOfMass0, motionState->m_sweptTransform.m_centerOfMass1);
+            hkCopy4(motionState->m_sweptTransform.m_rotation0, motionState->m_sweptTransform.m_rotation1);
+            motionState->m_sweptTransform.m_centerOfMass0.w = event.m_time;
+            motionState->m_sweptTransform.m_centerOfMass1.w = 0.0f;
 
             hkWorldAgentUtil_invalidateTimOfEntity(entity, world->m_collisionInput);
 
-            if (m_type == 1) {
+            if (((hkSimulationSlots_01099480*)this)->m_type == 1) {
                 FUN_010a08b0(this, entity);
                 collideEntitiesDiscrete(&entity, 1, world->m_collisionInput);
-            } else if (m_type == 0) {
-                hkStepInfo_s0109_8e50 stepInfo(world->m_currentTime, world->m_timeOfNextFrame);
-                collideEntitiesNarrowPhaseDiscrete(&entity, 1, world, &stepInfo);
+            } else if (((hkSimulationSlots_01099480*)this)->m_type == 0) {
+                ((hkSimulationSlots_01099480*)this)->collideEntitiesNarrowPhaseDiscrete(&entity, 1, world,
+                    hkStepInfo_s0109_8e50(world->m_currentTime, world->m_timeOfNextFrame));
             }
         }
     }
 
     if (--world->m_criticalSectionLock == 0 && world->m_pendingOperations != 0
         && world->m_executePendingOperations == 0) {
-        hkWorld_executePendingOperations(world);
+        ((hkWorldPending_01099480*)world)->executePendingOperations();
     }
 }
