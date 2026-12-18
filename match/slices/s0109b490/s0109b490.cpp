@@ -728,13 +728,10 @@ void hkMultiThreadedSimulation::setMultithreadConfig(const hkMultithreadConfig& 
 {
     m_config.m_numThreads = config.m_numThreads;
     m_config.m_maxNumThreads = config.m_maxNumThreads;
-    unsigned char v;
     if (config.m_numThreads == 1)
-        v = 2;
+        m_flag154 = m_flag150 = 2;
     else
-        v = 3;
-    m_flag150 = v;
-    m_flag154 = v;
+        m_flag154 = m_flag150 = 3;
 }
 
 // @ 0x0109BE00
