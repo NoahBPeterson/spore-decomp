@@ -150,46 +150,80 @@ uint __cdecl FUN_011fce20(byte* param_1, byte* param_2) {
 
 void __cdecl FUN_011fca60(float* out, const float* in);
 
+typedef unsigned int u32;
+// ---- IDirect3DDevice9: only the two constant setters are named -----------------------------------
+#define V1(n) virtual long __stdcall n() = 0;
+#define V10(n) V1(n##0) V1(n##1) V1(n##2) V1(n##3) V1(n##4) V1(n##5) V1(n##6) V1(n##7) V1(n##8) V1(n##9)
+struct ShaderDevice {
+    V10(s0)
+    V10(s1)
+    V10(s2)
+    V10(s3)
+    V10(s4)
+    V10(s5)
+    V10(s6)
+    V10(s7)
+    V10(s8)
+    V1(t0) V1(t1) V1(t2) V1(t3)
+    virtual long __stdcall SetVertexShaderConstantF(u32 reg, const void* data, u32 count) = 0;   // +0x178
+    V10(u) V1(w0) V1(w1) V1(w2) V1(w3)
+    virtual long __stdcall SetPixelShaderConstantF(u32 reg, const void* data, u32 count) = 0;    // +0x1b4
+};
+#undef V10
+#undef V1
+extern ShaderDevice* g_shaderDevice;   // 0x016f89d0
+
+// Upload count float4 constants to the vertex shader, or to the pixel shader.
+static __forceinline void SetShaderConstant(u32 reg, const void* data, u32 count, int vertexShader)
+{
+    if (vertexShader != 0)
+        g_shaderDevice->SetVertexShaderConstantF(reg, data, count);
+    else
+        g_shaderDevice->SetPixelShaderConstantF(reg, data, count);
+}
+
+// ---- the same shapes as s011fab10's SetLight* functions ---------------------------------------
+struct __declspec(align(16)) ShaderVec4 {
+    union { __m128 m; struct { float x, y, z, w; }; };
+    void SetX(float value) { ShaderVec4 t; t.m = m; t.x = value; m = t.m; }
+    void SetW(float value) { ShaderVec4 t; t.m = m; t.w = value; m = t.m; }
+};
+struct __declspec(align(16)) ShaderVec4v : ShaderVec4 {
+    ShaderVec4v(float a, float b, float c, float d) { x = a; y = b; z = c; w = d; }
+};
+struct __declspec(align(16)) ShaderMat4 {
+    ShaderVec4 r[4];
+    void CopyRows(const ShaderMat4& s) { r[0].m = s.r[0].m; r[1].m = s.r[1].m; r[2].m = s.r[2].m; r[3].m = s.r[3].m; }
+};
+struct ActiveLight { u32 type; float range; u32 pad[2]; ShaderVec4 dir; ShaderVec4 color; ShaderVec4 pos; };
+extern "C" void* g_16f656c[8];   // 0x016f656c lights
+
+static const ActiveLight* FirstLight(u32& i0)
+{
+    u32 i = 0;
+    if (g_16f656c[0] == 0) {
+        do { ++i; } while (g_16f656c[i] == 0);
+        if (i >= 8) return 0;
+    }
+    return (const ActiveLight*)g_16f656c[i];
+}
+
 // @ 0x011fcbc0 -- FUN_011fcbc0
 // Picks the first active light (scanning &DAT_016f6570 for the first non-null
 // entry, stopping after 8), transforms its 4-float colour through FUN_011fca60
 // (or zeroes it) and pushes it to the D3D9 device constant slot.
-void __cdecl FUN_011fcbc0(void* param_1, void* param_2, int param_3) {
-    float local_30[4];
-    float local_20[4];
-    unsigned uVar2 = 0;
-    int* lightArray = (int*)0x16f6570;
-    if (lightArray[0] == 0) {
-        do {
-            int* piVar1 = lightArray + uVar2;
-            uVar2 = uVar2 + 1;
-            if (*piVar1 != 0) break;
-        } while (true);
-        if (uVar2 < 8) goto LAB_011fcbe6;
-    } else {
-LAB_011fcbe6:
-        int* piVar1 = (int*)lightArray[uVar2];
-        if (piVar1 != 0 && *piVar1 != 1 && *piVar1 != 3) {
-            local_20[0] = ((float*)piVar1)[8];
-            local_20[1] = ((float*)piVar1)[9];
-            local_20[2] = ((float*)piVar1)[10];
-            local_20[3] = ((float*)piVar1)[0xb];
-            FUN_011fca60(local_30, local_20);
-            goto LAB_011fcc3c;
-        }
-    }
-    local_30[0] = 0.0f;
-    local_30[1] = 0.0f;
-    local_30[2] = 0.0f;
-    local_30[3] = 0.0f;
-LAB_011fcc3c:
-    if (param_3 != 0) {
-        (*(void(__cdecl**)(void*, void*, void*, int))(*(int*)0x16f89d0 + 0x178))(
-            *(void**)0x16f89d0, param_1, local_30, 1);
-        return;
-    }
-    (*(void(__cdecl**)(void*, void*, void*, int))(*(int*)0x16f89d0 + 0x1b4))(
-        *(void**)0x16f89d0, param_1, local_30, 1);
+void __cdecl FUN_011fcbc0(u32 a, u32 b, int flag)
+{
+    ShaderVec4 v;
+    u32 dummy;
+    const ActiveLight* l = FirstLight(dummy);
+    if (l && l->type != 1 && l->type != 3) {
+        ShaderVec4 in;
+        in.m = l->color.m;
+        FUN_011fca60((float*)&v, (const float*)&in);
+    } else
+        v.m = ShaderVec4v(0.0f, 0.0f, 0.0f, 0.0f).m;
+    SetShaderConstant(a, &v, 1, flag);
 }
 
 // @ 0x011fcc70 -- FUN_011fcc70

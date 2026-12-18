@@ -4,3 +4,4 @@ slices/s00567a90/s00567a90.cpp  ?DoInsertValue@Vec12Stub@@QAEXPAXH0@Z  00567a90 
 slices/s00567a90/s00567a90.cpp  ?InsertOne@Vec8Stub@@QAEXPAX0@Z  00567e70  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s00567a90/s00567a90.cpp  ??0RBTreeIntStub@@QAE@ABU0@@Z  00568110  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s00567a90/s00567a90.cpp  ??0RBTreeFloatStub@@QAE@ABU0@@Z  00568320  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast
+slices/s00567a90/s00567a90.cpp  ?FUN_00568840@@YAPAUElem10_568840@@PAU1@0PB_J@Z  00568840  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast

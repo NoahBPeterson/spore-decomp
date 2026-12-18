@@ -9,3 +9,4 @@ slices/s010e7590/s010e7590.cpp  ?calcStatistics@hkBvTreeShape@@UBEXPAVhkStatisti
 slices/s010e7590/s010e7590.cpp  ?getPenetrations@hkSymmetricAgent_hkBvAgent@@UAEXABVhkCdBody@@0ABUhkCollisionInput@@AAVhkCdBodyPairCollector@@@Z  010e7930  /vc71 /O2 /MD /Gy /TP
 slices/s010e7590/s010e7590.cpp  ?getClosestPoints@hkSymmetricAgent_hkBvAgent@@UAEXABVhkCdBody@@0ABUhkCollisionInput@@AAVhkCdPointCollector@@@Z  010e79b0  /vc71 /O2 /MD /Gy /TP
 slices/s010e7590/s010e7590.cpp  ?castRay@hkSampledHeightFieldShape@@UBE?AVhkBool@@ABUhkShapeRayCastInput@@AAUhkShapeRayCastOutput@@@Z  010e8680  /vc71 /O2 /MD /Gy /TP
+slices/s010e7590/s010e7590.cpp  ?linearCast@hkSymmetricAgent_hkBvAgent@@UAEXABVhkCdBody@@0ABUhkLinearCastCollisionInput@@AAVhkCdPointCollector@@PAV4@@Z  010e7bb0  /vc71 /O2 /MD /Gy /TP

@@ -108,7 +108,7 @@ class hkSymmetricAgentFlipCastCollector : public hkCdPointCollector { public:
 	uint32_t m_pad[2];
 	hkVector4 m_path;                                                     // +0x10
 	hkCdPointCollector* m_original;                                       // +0x20
-	hkSymmetricAgentFlipCastCollector(const hkVector4& path, hkCdPointCollector* c) : m_path(path), m_original(c) { m_earlyOutDistance = HK_REAL_MAX; }
+	hkSymmetricAgentFlipCastCollector(const hkVector4& path, hkCdPointCollector* c) : m_path(path), m_original(c) {}
 	virtual void addCdPoint(const hkCdPoint& point);                       // 0x010EBC00
 };
 
@@ -329,14 +329,15 @@ void hkSymmetricAgent_hkBvAgent::processCollision(const hkCdBody& bodyA, const h
 void hkSymmetricAgent_hkBvAgent::linearCast(const hkCdBody& bodyA, const hkCdBody& bodyB, const hkLinearCastCollisionInput& input, hkCdPointCollector& collector, hkCdPointCollector* startCollector)
 {
 	hkLinearCastCollisionInput flippedInput = input;
-	flippedInput.m_path.x = -input.m_path.x;           // setNeg4
-	flippedInput.m_path.y = -input.m_path.y;
-	flippedInput.m_path.z = -input.m_path.z;
-	flippedInput.m_path.w = -input.m_path.w;
-	hkSymmetricAgentFlipCastCollector flip(input.m_path, &collector);
+	const hkVector4& path = input.m_path;
+	flippedInput.m_path.x = -path.x;           // setNeg4
+	flippedInput.m_path.y = -path.y;
+	flippedInput.m_path.z = -path.z;
+	flippedInput.m_path.w = -path.w;
+	hkSymmetricAgentFlipCastCollector flip(path, &collector);
 	if (startCollector)
 	{
-		hkSymmetricAgentFlipCastCollector startFlip(input.m_path, startCollector);
+		hkSymmetricAgentFlipCastCollector startFlip(path, startCollector);
 		hkBvAgent::linearCast(bodyB, bodyA, flippedInput, flip, &startFlip);
 	}
 	else

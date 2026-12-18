@@ -1,1 +1,0 @@
-00568840  141  complete; lower_bound over 0x10-stride elements (two-key compare: int key at +4, then uint at +0), binary search narrowing [first,last); equiv PASS (329 valid, 100% coverage)

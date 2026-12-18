@@ -76,9 +76,6 @@
 // 0x00885fa0: not byte-exact; the byte-exact version is the lifted one in match/slices/s00885fa0/s00885fa0.cpp
 void FUN_00885fa0() {}
 
-// @ 0x00886200
-void FUN_00886200() {}
-
 // @ 0x00886780
 void FUN_00886780() {}
 

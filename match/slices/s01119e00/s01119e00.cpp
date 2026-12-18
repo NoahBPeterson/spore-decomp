@@ -165,34 +165,23 @@ static void setupStackArray(hkArray<T>& a, char* buf, int count)
 struct hkGeomEdge;
 template hkArray<hkGeomEdge>& hkArray<hkGeomEdge>::operator=(const hkArray<hkGeomEdge>&);
 
-// @ 0x01119f00
+// @ 0x01119f00 ??4?$hkArray@UhkGeomEdge@@@@QAEAAV0@ABV0@@Z
 template <class T>
 hkArray<T>& hkArray<T>::operator=(const hkArray<T>& other)
 {
-	hkThreadMemory& mem = hkThreadMemory::getInstance();
 	if (getCapacity() < other.m_size)
 	{
-		if (m_capacityAndFlags >= 0)
-			mem.deallocateChunk(m_data, getCapacity() * (int)sizeof(T), HK_MEMORY_CLASS_ARRAY);
-		m_data = (T*)mem.allocateChunk(other.m_size * (int)sizeof(T), HK_MEMORY_CLASS_ARRAY);
+		if ((m_capacityAndFlags & 0x80000000) == 0)
+			hkThreadMemory::getInstance().deallocateChunk(m_data, getCapacity() * (int)sizeof(T), HK_MEMORY_CLASS_ARRAY);
+		m_data = (T*)hkThreadMemory::getInstance().allocateChunk(other.m_size * (int)sizeof(T), HK_MEMORY_CLASS_ARRAY);
 		m_capacityAndFlags = (m_capacityAndFlags & 0x40000000) | other.m_size;
 	}
-	// local variables reproduce the original's register/schedule shape
 	int size = other.m_size;
-	T*  dst  = m_data;
-	m_size   = size;
+	T* dst = m_data;
+	m_size = size;
 	const T* src = other.m_data;
-	if (size > 0)
-	{
-		int delta = (int)src - (int)dst;
-		do
-		{
-			*(uint32_t*)dst = *(uint32_t*)(delta + (int)dst);
-			*((uint32_t*)dst + 1) = *(uint32_t*)(delta + (int)dst + 4);
-			dst += 1;
-			size--;
-		} while (size != 0);
-	}
+	for (int i = 0; i < size; ++i)
+		dst[i] = src[i];
 	return *this;
 }
 

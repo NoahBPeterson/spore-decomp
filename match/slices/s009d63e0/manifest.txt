@@ -6,3 +6,4 @@ slices/s009d63e0/s009d63e0.cpp  ?FUN_009d6ca0@@YAPAPAUSA@@PAPAU1@0000@Z  009d6ca
 slices/s009d63e0/s009d63e0.cpp  ?FUN_009d6e00@@YAXPAUSA@@00ULessFac@@@Z  009d6e00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
 slices/s009d63e0/s009d63e0.cpp  ?FUN_009d6bb0@@YAPAPAUSA@@PAPAU1@0000@Z  009d6bb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
 slices/s009d63e0/s009d63e0.cpp  ?FUN_009d6c20@@YAPAPAUSA@@PAPAU1@0000@Z  009d6c20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
+slices/s009d63e0/s009d63e0.cpp  ?FUN_009d6d30@@YAPAUSA@@PAU1@0U1@ULessFac@@@Z  009d6d30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
