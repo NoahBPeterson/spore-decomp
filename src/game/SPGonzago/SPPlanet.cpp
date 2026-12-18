@@ -2354,7 +2354,43 @@ void  __cdecl FUN_00921880(void* node, void* head);                 // eastl::RB
 struct VecRangeAssign {
     void Assign(int n, void* src);  // 0x00ac20d0: vector range assign, this in ecx, ret 8
 };
-void  __cdecl FUN_0076ffd0(void** out, void* b, void* c, void* d, void* e);     // eastl::copy
+struct RbCopyElem { uint32 m00; uint32 m04; };
+struct RbCopyIter {
+    RbCopyElem* mIterator;
+    explicit RbCopyIter(RbCopyElem* const& p) : mIterator(p) {}
+    RbCopyElem* base() const { return mIterator; }
+};
+struct RbCopyIntegralConstant {};
+struct RbCopyFalseType : RbCopyIntegralConstant {};
+// eastl::uninitialized_copy_impl<generic_iterator<T*>, generic_iterator<T*>>(first, last, dest, false_type)
+RbCopyIter __cdecl FUN_0076ffd0(RbCopyIter first, RbCopyIter last, RbCopyIter dest, RbCopyFalseType tag);
+extern "C" char g_1411b88[];
+// eastl::uninitialized_copy_ptr
+inline RbCopyElem* RbUninitializedCopyPtr(RbCopyElem* first, RbCopyElem* last, RbCopyElem* result)
+{
+    const RbCopyIter i(FUN_0076ffd0(RbCopyIter(first), RbCopyIter(last), RbCopyIter(result), RbCopyFalseType()));
+    return i.base();
+}
+struct RbCopyVector : VecRangeAssign {
+    RbCopyElem* mpBegin;               // +0x00
+    RbCopyElem* mpEnd;                 // +0x04
+    RbCopyElem* mpCapacity;            // +0x08
+    uint32      mAllocator;            // +0x0c
+    int size() const { return (int)(mpEnd - mpBegin); }
+    __forceinline void CopyConstruct(const RbCopyVector& x)
+    {
+        Assign(x.size(), (void*)&x.mAllocator);
+        mpEnd = RbUninitializedCopyPtr(x.mpBegin, x.mpEnd, mpBegin);
+    }
+};
+struct RbCopyContainer {
+    void*        mpVtable;             // +0x00
+    uint8        mFlag04;              // +0x04
+    RbCopyVector mVec;                 // +0x08
+    uint32       m18;                  // +0x18
+    uint32       m1c;                  // +0x1c
+    uint32       m20;                  // +0x20
+};
 typedef void (__thiscall* RefVtSlot0)(void*);
 inline void RefObjCall0(void* obj)
 {
@@ -6227,16 +6263,13 @@ void __cdecl node_free_walk(void* self, void* node)
 // @ 0x00b04520
 void* PoolOwner::rbcontainer_copy(void* src)
 {
-    *(void**)this = (void*)0x01411b88;
-    *(uint8*)((char*)this + 4) = *(uint8*)((char*)src + 4);
-    ((VecRangeAssign*)((char*)this + 8))->Assign(
-        (int)((*(char**)((char*)src + 0xc) - *(char**)((char*)src + 8)) >> 3), (char*)src + 0x14);
-    void* pEnd;
-    FUN_0076ffd0(&pEnd, *(void**)((char*)src + 8), *(void**)((char*)src + 0xc),
-                 *(void**)((char*)this + 8), src);
-    *(void**)((char*)this + 0x0c) = pEnd;
-    *(uint32*)((char*)this + 0x1c) = *(uint32*)((char*)src + 0x1c);
-    *(uint32*)((char*)this + 0x20) = *(uint32*)((char*)src + 0x20);
+    RbCopyContainer* self = (RbCopyContainer*)this;
+    const RbCopyContainer& x = *(const RbCopyContainer*)src;
+    self->mpVtable = (void*)g_1411b88;
+    self->mFlag04 = x.mFlag04;
+    self->mVec.CopyConstruct(x.mVec);
+    self->m1c = x.m1c;
+    self->m20 = x.m20;
     return this;
 }
 
