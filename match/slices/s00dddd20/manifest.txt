@@ -14,3 +14,4 @@ slices/s00dddd20/s00dddd20.cpp  ?Key@CamCtl@@QAEDIH@Z  00dde400  /O2 /MD /Gy /EH
 slices/s00dddd20/s00dddd20.cpp  ?CamCtl_Preset@@YGXM@Z  00dde900  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 slices/s00dddd20/s00dddd20.cpp  ?Zoom@CamCtl@@QAEDHHHH@Z  00dde540  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 slices/s00dddd20/s00dddd20.cpp  ?CamCtl_Tick@@YGXHH@Z  00dde860  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
+slices/s00dddd20/s00dddd20.cpp  ?Refresh@Vector3Binding@port_00dddd20@@QAE_NPAUPropertyList@2@@Z  00dddd20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-

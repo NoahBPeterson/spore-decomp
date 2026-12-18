@@ -86,40 +86,6 @@ struct Obj2 {
 };
 
 // ===========================================================================
-//  0x00dddd20  compare/assign a Vector3 member against a property
-// ===========================================================================
-// @ 0x00dddd20
-char VecUpdate(void* self, void* prop) {
-    void* out = 0;
-    if (!((Obj2*)prop)->getProp(*(uint32_t*)((char*)self + 4), 0, &out)) {
-        return 0;
-    }
-    PropVal* pv = (PropVal*)out;
-    Vec3 v;
-    uint16_t t = pv->type12;
-    if (t == 0x31 || t == 0x10) {
-        if ((pv->flags10 & 0x30) != 0) {
-            v.x = *(float*)pv;
-            v.y = *(float*)((char*)pv + 4);
-            v.z = *(float*)((char*)pv + 8);
-        } else {
-            return 0;
-        }
-    } else {
-        FUN_006bb5e0();
-    }
-    if (*(float*)((char*)self + 0xc) != v.x ||
-        *(float*)((char*)self + 0x10) != v.y ||
-        *(float*)((char*)self + 0x14) != v.z) {
-        *(float*)((char*)self + 0xc) = v.x;
-        *(float*)((char*)self + 0x10) = v.y;
-        *(float*)((char*)self + 0x14) = v.z;
-        return 1;
-    }
-    return 0;
-}
-
-// ===========================================================================
 //  0x00ddddf0  fetch a property into a member if id matches
 // ===========================================================================
 // @ 0x00ddddf0
@@ -607,3 +573,64 @@ void CamCtl_PresetReset() {
 // --- equivalence checker address annotations (dummy declarations) ---
 namespace __equiv_ann {
 }
+
+// ---------------------------------------------------------------------------
+// 0x00dddd20: the same code as 0x00e28e70, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00dddd20 {
+struct Vector3 {
+    float x, y, z;
+    Vector3() {}
+    Vector3(const Vector3& v) : x(v.x), y(v.y), z(v.z) {}
+};
+struct Property {
+    const void*    mpData;            // +0x00
+    int            m04[3];
+    unsigned short mnFlags;           // +0x10
+    unsigned short mnType;            // +0x12
+    const Vector3* Convert() const;   // 0x006bb5e0
+    const Vector3* GetVector3() const
+    {
+        if (mnType == 0x31 || mnType == 0x10) {
+            if (mnFlags & 0x30)
+                return (const Vector3*)mpData;
+            return mnType ? (const Vector3*)this : 0;
+        }
+        return Convert();
+    }
+};
+struct PropertyList {
+    virtual void Slot00();
+    virtual void Slot04();
+    virtual void Slot08();
+    virtual void Slot0c();
+    virtual void Slot10();
+    virtual void Slot14();
+    virtual void Slot18();
+    virtual void Slot1c();
+    virtual void Slot20();
+    virtual bool GetProperty(unsigned id, Property*& property);   // +0x24
+};
+struct Vector3Binding {
+    int      m00;
+    unsigned mnPropertyId;            // +0x04
+    int      m08;
+    Vector3  mValue;                  // +0x0c
+    bool Refresh(PropertyList* list);
+};
+
+// Reads the property again; returns true if its value changed.
+// @ 0x00dddd20
+bool Vector3Binding::Refresh(PropertyList* list)
+{
+    Property* property;
+    if (list->GetProperty(mnPropertyId, property)) {
+        const Vector3 value = *property->GetVector3();
+        if (mValue.x != value.x || mValue.y != value.y || mValue.z != value.z) {
+            mValue = value;
+            return true;
+        }
+    }
+    return false;
+}
+}  // namespace port_00dddd20

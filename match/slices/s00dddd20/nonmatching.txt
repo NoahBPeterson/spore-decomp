@@ -1,3 +1,2 @@
 # va  diff-bytes  reason   (complete behaviorally-equivalent source, not byte-exact)
-00dddd20  195  Vector3 compare/assign scheduling and property-branch differ
 00dde5d0  381  CamCtl::Integrate complete; 542 vs 536 bytes under /fp:fast: the retail rounds each yaw product/vs add in SSE (mulss/addss) while the x87 pow result keeps ours in extended precision (volatile temporaries force per-op rounding) and the pitch block calls pow before computing the f40-f4c delta; difftest FAIL 4/400 valid inputs, all denormal-range 1-2 ulp float differences (x87 vs SSE denormal handling).
