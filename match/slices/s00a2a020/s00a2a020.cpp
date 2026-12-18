@@ -249,61 +249,6 @@ void ZoneVec::push_back(const Zone* v)
 }
 
 // ---------------------------------------------------------------------------
-// 0x00a2ac20  eastl::vector<int>::insert
-// ---------------------------------------------------------------------------
-// @ 0x00a2ac20
-int* SmallStubs::VecIntInsert(int* param_2, int* param_3)
-{
-    int* self = (int*)this;
-    int* piVar1 = (int*)self[1];
-    if (piVar1 != (int*)self[2]) {
-        if (param_2 <= param_3 && param_3 < piVar1)
-            param_3 = param_3 + 1;
-        if (piVar1 != 0) {
-            int* piVar2 = (int*)piVar1[-1];
-            *piVar1 = (int)piVar2;
-            if (piVar2 != 0)
-                ((void (__thiscall*)(void*))(*(void***)piVar2)[1])(piVar2);
-        }
-        memmove(param_2, (char*)self[1] - 4, (char*)self[1] - (char*)param_2);
-        param_3 = (int*)*param_3;
-        piVar1 = (int*)*param_2;
-        if (param_3 != piVar1) {
-            if (param_3 != 0)
-                ((void (__thiscall*)(void*))(*(void***)param_3)[1])(param_3);
-            *param_2 = (int)param_3;
-            if (piVar1 != 0)
-                ((void (__thiscall*)(void*))(*(void***)piVar1)[2])(piVar1);
-        }
-        self[1] = self[1] + 4;
-        return param_2;
-    }
-    int local_14 = (int)piVar1 - *self >> 2;
-    if (local_14 == 0) {
-        local_14 = 1;
-    } else {
-        local_14 = local_14 * 2;
-    }
-    void* local_18 = 0;
-    if (local_14 != 0)
-        local_18 = operator new(local_14 * 4);
-    int size = (int)param_2 - *self;
-    char* pv = (char*)local_18 + size;
-    if (pv != 0) {
-        int* q = (int*)*param_3;
-        *(int*)pv = (int)q;
-        if (q != 0)
-            ((void (__thiscall*)(void*))(*(void***)q)[1])(q);
-    }
-    int iVar3 = self[1];
-    memmove((char*)pv + 4, param_2, iVar3 - (int)param_2);
-    self[1] = (int)(pv + 4 + (iVar3 - (int)param_2));
-    *self = (int)local_18;
-    self[2] = (int)((char*)local_18 + local_14 * 4);
-    return (int*)pv;
-}
-
-// ---------------------------------------------------------------------------
 // 0x00a2add0  destroy an array of hash-bucket chains
 // ---------------------------------------------------------------------------
 struct RBTreeStub { void DoNukeSubtree(void*); };   // 0x009a9600
@@ -361,3 +306,85 @@ int SmallStubs::EraseRange(int param_2, int param_3)
     *(int*)((char*)this + 4) -= ((param_3 - param_2) / 0x14) * 0x14;
     return param_2;
 }
+
+// ---------------------------------------------------------------------------
+// 0x00a2ac20: the same code as 0x00b84e90, for the type used here.
+// ---------------------------------------------------------------------------
+inline void operator delete(void*, void*) {}
+inline void* operator new(unsigned int, void* p) { return p; }
+namespace port_00a2ac20 {
+extern "C" void* __cdecl Allocate(unsigned size, const char* name, int flags, unsigned debugFlags, const char* file, int line);  // 0x00f473a0
+extern "C" void __cdecl Deallocate(void* p);                        // 0x00f47380
+static const char kAllocatorFile[] =
+    "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h";
+static const char kAllocatorName[] = "ArgScript";
+struct RefObject {
+    virtual void Method0();
+    virtual void AddRef();
+    virtual void Release();
+};
+struct Element {
+    RefObject* mpObject;
+    Element(const Element& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~Element() { if (mpObject) mpObject->Release(); }
+    Element& operator=(const Element& x)
+    {
+        RefObject* const pNew = x.mpObject;
+        RefObject* const pOld = mpObject;
+        if (pNew != pOld) {
+            if (pNew)
+                pNew->AddRef();
+            mpObject = pNew;
+            if (pOld)
+                pOld->Release();
+        }
+        return *this;
+    }
+};
+extern "C" void* __cdecl memcpy(void* dest, const void* src, unsigned n);
+Element* CopyBackward(Element* first, Element* last, Element* resultEnd);
+static __forceinline Element* Relocate(Element* first, Element* last, Element* dest)
+{
+    return (Element*)memcpy(dest, first, (unsigned)last - (unsigned)first) + (last - first);
+}
+// eastl::vector<Element>
+struct ElementVector {
+    Element* mpBegin;       // +0x00
+    Element* mpEnd;         // +0x04
+    Element* mpCapacity;    // +0x08
+    void DoInsertValue(Element* position, const Element& value);
+};
+
+// @ 0x00a2ac20
+void ElementVector::DoInsertValue(Element* position, const Element& value)
+{
+    if (mpEnd != mpCapacity) {
+        const Element* pValue = &value;
+        if (pValue >= position && pValue < mpEnd)
+            ++pValue;
+        ::new ((void*)mpEnd) Element(*(mpEnd - 1));
+        CopyBackward(position, mpEnd - 1, mpEnd);
+        *position = *pValue;
+        ++mpEnd;
+    } else {
+        const unsigned nPreviousSize = (unsigned)(mpEnd - mpBegin);
+        const unsigned nNewSize = nPreviousSize > 0 ? 2 * nPreviousSize : 1;
+        Element* pNewData;
+        if (nNewSize) {
+            const unsigned nBytes = nNewSize * sizeof(Element);
+            pNewData = (Element*)Allocate(nBytes, kAllocatorName, 0, 0, kAllocatorFile, 0xd1);
+        } else {
+            pNewData = 0;
+        }
+        Element* pNewEnd = Relocate(mpBegin, position, pNewData);
+        ::new ((void*)pNewEnd) Element(value);
+        ++pNewEnd;
+        pNewEnd = Relocate(position, mpEnd, pNewEnd);
+        if (mpBegin)
+            Deallocate(mpBegin);
+        mpBegin = pNewData;
+        mpEnd = pNewEnd;
+        mpCapacity = pNewData + nNewSize;
+    }
+}
+}  // namespace port_00a2ac20
