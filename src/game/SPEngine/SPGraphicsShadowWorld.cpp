@@ -1134,23 +1134,35 @@ void __fastcall FUN_0077f980(ShadowWorld* self)
     }
 }
 
-// @ 0x0077fa70
-Elem12** __cdecl FUN_0077fa70(Elem12** out, Elem12* first, Elem12* last, Elem12* dst)
-{
-    *out = dst;
-    if (first == last)
-        return out;
-    while (first != last) {
-        Elem12* d = *out;
-        d->mObj = first->mObj;
-        if (d->mObj != 0)
-            (*(void(__thiscall**)(void*))d->mObj)(d->mObj);
-        d->mA = first->mA;
-        d->mB = first->mB;
-        *out = d + 1;
-        ++first;
+// uninitialized_copy over 12-byte elements that start with a counted reference
+struct RefElement_0077fa70 {
+    void* mObj; int mA; int mB;
+    __forceinline RefElement_0077fa70(const RefElement_0077fa70& o)
+    {
+        mObj = o.mObj;
+        if (mObj != 0)
+            (**(void(__thiscall***)(void*))mObj)(mObj);
+        mA = o.mA;
+        mB = o.mB;
     }
-    return out;
+    static void* operator new(unsigned, void* p) { return p; }
+    static void operator delete(void*, void*) {}
+};
+template <class T> struct RefElementIter_0077fa70 {
+    T* mIterator;
+    __forceinline RefElementIter_0077fa70(const RefElementIter_0077fa70& x) : mIterator(x.mIterator) {}
+    __forceinline RefElementIter_0077fa70& operator++() { ++mIterator; return *this; }
+    __forceinline bool operator!=(const RefElementIter_0077fa70& x) const { return mIterator != x.mIterator; }
+    __forceinline T& operator*() const { return *mIterator; }
+};
+
+// @ 0x0077fa70 ?UninitCopyRefs_0077fa70@@YA?AU?$RefElementIter_0077fa70@URefElement_0077fa70@@@@U?$RefElementIter_0077fa70@$$CBURefElement_0077fa70@@@@0U1@@Z
+RefElementIter_0077fa70<RefElement_0077fa70> __cdecl UninitCopyRefs_0077fa70(RefElementIter_0077fa70<const RefElement_0077fa70> first, RefElementIter_0077fa70<const RefElement_0077fa70> last, RefElementIter_0077fa70<RefElement_0077fa70> dest)
+{
+    RefElementIter_0077fa70<RefElement_0077fa70> current(dest);
+    for (; first != last; ++first, ++current)
+        new ((void*)&*current) RefElement_0077fa70(*first);
+    return current;
 }
 
 struct Elem12Copy {
