@@ -1,1 +1,2 @@
 # source  symbol  original VA
+slices/s007c9910/s007c9910.cpp  ?DoInsertValue@ElementVector@port_007c99e0@@QAEXPAUElement@2@ABU32@@Z  007c99e0  /O2 /MD /Gy /EHsc /TP /GS-
