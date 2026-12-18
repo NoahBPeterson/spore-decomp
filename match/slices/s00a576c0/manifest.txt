@@ -12,3 +12,4 @@ slices/s00a576c0/s00a576c0.cpp  ?AllocNode@CollTable@Eapd@Audio@EA@@QAEPAUCollNo
 slices/s00a576c0/s00a576c0.cpp  ?LookupKey@CollRecv@Eapd@Audio@EA@@QAE_NUCollKey@234@PAH1@Z  00a57b60  /O2 /MD /Gy /EHsc /TP /arch:SSE
 slices/s00a576c0/s00a576c0.cpp  ?FreeChains@CollTable@Eapd@Audio@EA@@QAEXI@Z  00a57900  /O2 /MD /Gy /EHsc /TP
 slices/s00a576c0/s00a576c0.cpp  ?PdLength@Eapd@Audio@EA@@YAXPAXUt_symbol@123@H0@Z  00a58150  /O2 /MD /Gy /EHsc /TP /arch:SSE
+slices/s00a576c0/s00a576c0.cpp  ?List_@Eapd@Audio@EA@@YAXPAXUt_symbol@123@H0@Z  00a57da0  /O2 /MD /Gy /EHsc /TP /arch:SSE

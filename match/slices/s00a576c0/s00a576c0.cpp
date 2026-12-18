@@ -457,45 +457,31 @@ void Symbol_(void* x, uint32_t a, uint32_t b)
     }
 }
 
+struct CollReceiverObject { uint8_t pad[0x30]; CollRecv mRecv; };   // the Pd object around a receiver
+
 // @ 0x00a57da0
 void List_(void* x, t_symbol s, int argc, void* atoms)
 {
     (void)s;
-    CollRecv* r = (CollRecv*)((char*)x + 0x30);
     if (argc == 0) {
-        ++gOutletCount;
-        if (gOutletCount < 1000) {
-            OutletNode* n = ((OutletList*)r->mOutlets2)->head;
-            if (n) {
-                float v = (float)(int)r->mTable.mElems;
-                do {
-                    outlet_float(n->target, v);
-                    n = n->next;
-                } while (n);
-            }
+        const int n = (int)((CollReceiverObject*)x)->mRecv.mTable.mElems;
+        OutletList* ol = (OutletList*)((CollReceiverObject*)x)->mRecv.mOutlets2;
+        if (++gOutletCount < 1000) {
+            for (OutletNode* p = ol->head; p; p = p->next)
+                outlet_float(p->target, (float)n);
         }
         --gOutletCount;
         return;
     }
     if (argc != 1)
         return;
-    int local;
-    uint32_t* a = (uint32_t*)atoms;
-    CollKey key;
-    key.type = a[0];
-    key.value = a[1];
-    key.sym = a[2];
-    if (r->LookupKey(key, &argc, &local)) {
-        float v = (float)argc;
-        ++gOutletCount;
-        if (gOutletCount < 1000) {
-            OutletNode* n = ((OutletList*)r->mOutlets2)->head;
-            if (n) {
-                do {
-                    outlet_float(n->target, v);
-                    n = n->next;
-                } while (n);
-            }
+    int count, items;
+    if (((CollReceiverObject*)x)->mRecv.LookupKey(*(CollKey*)atoms, &count, &items)) {
+        const float v = (float)count;
+        OutletList* ol = (OutletList*)((CollReceiverObject*)x)->mRecv.mOutlets2;
+        if (++gOutletCount < 1000) {
+            for (OutletNode* p = ol->head; p; p = p->next)
+                outlet_float(p->target, v);
         }
         --gOutletCount;
     }
