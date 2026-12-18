@@ -60,14 +60,23 @@ def main():
         print("Rebase it onto main and resolve the conflicts (AGENTS.md, step 5).")
         return 1
     tree = m.stdout.split()[0]
+    # Deletions first, then writes: a rename can turn a directory into a file of the same name (Foo.cpp/ -> Foo.cpp),
+    # so the old directory's files must be gone, and the emptied directories pruned, before the new file is written.
+    present = []
     for _st, p in rows:
         data = subprocess.run(["git", "show", "%s:%s" % (tree, p)], capture_output=True)
         if data.returncode != 0:            # not in the merge result: the pull request deleted it
-            if os.path.exists(p):
+            if os.path.lexists(p) and not os.path.isdir(p):
                 os.remove(p)
+                d = os.path.dirname(p)
+                while d and os.path.isdir(d) and not os.listdir(d):
+                    os.rmdir(d)
+                    d = os.path.dirname(d)
         else:
-            os.makedirs(os.path.dirname(p) or ".", exist_ok=True)
-            open(p, "wb").write(data.stdout)
+            present.append((p, data.stdout))
+    for p, data in present:
+        os.makedirs(os.path.dirname(p) or ".", exist_ok=True)
+        open(p, "wb").write(data)
     if a.changed_out:
         open(a.changed_out, "w").write("".join(p + "\n" for _st, p in rows))
     print("%d changed files taken from the merge of the pull request" % len(rows))
