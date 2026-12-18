@@ -1,7 +1,6 @@
 # va  diff-bytes  reason
 006e51b0  581  SP::SHFromCubeMap complete (6 face prefilter, renderer/model-manager calls, coefficient dump); stack frame/EH layout and fprintf arg proxy differ; flags /O2 /MD /Gy /EHsc /TP /arch:SSE2 /GS- (original has no stack cookie); sqrt now summed in double as the original does on x87
 006e5520  98  SP::DirectShaderDispatchCallback complete; register allocation and if/else branch order of the texture-bind loop differ; difftest PASS (g_spriteDispatch mapped to 0x16fa604)
-006e5870  311  Float3 vector fill-insert complete (EASTL DoInsertValues); copy-helper arg scheduling differs
 006e5a30  408  schedule: (2026-12-18) vector<uint8_t>::insert(pos, n, value) with an inline-buffer check (mpPool at +0x10) before the free; the matched source of 0x00b860d0 plus that check (built /O2 /MD /Gy /TP /arch:SSE /fp:fast) gives 408 of 408 bytes and differs in 14 lines, all in the last copy of the grow path: retail keeps the tail length in edi and the new end in ebx, ours uses ebp and edi. Tried: merging the pNewEnd steps, a single-count copy helper, unsigned length.
 006e5bd0  87  ShaderState::Reset complete; erase loop is strength-reduced in mine, original keeps separate src/dst increments
 006e5d50  523  ShaderState::Read complete (shader blob reader); EH frame and local slot layout differ
