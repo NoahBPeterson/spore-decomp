@@ -2658,10 +2658,10 @@ void hkAabbPhantom::calcStatistics(hkStatisticsCollector_s0108_e080* c) const
 void hkPhantom_s0108_e080::deallocateInternalArrays()
 {
     if (m_overlapListeners.m_size == 0) {
-        if (m_overlapListeners.m_capacityAndFlags >= 0) {
+        if ((m_overlapListeners.m_capacityAndFlags & 0x80000000) == 0) {
             void* tls = TlsGetValue(g_hkThreadMemoryTls_s0108_e080);
             ((hkThreadMemory*)tls)->deallocateChunk(m_overlapListeners.m_data,
-                                           (m_overlapListeners.m_capacityAndFlags & 0x3fffffff) << 2, 0x14);
+                                           (m_overlapListeners.m_capacityAndFlags & 0x3fffffff) * 0x4, 0x14);
         }
         int cap = (int32_t)((m_overlapListeners.m_capacityAndFlags & 0xc0000000u) | 0x80000000u);
         m_overlapListeners.m_data = 0;
@@ -2669,10 +2669,10 @@ void hkPhantom_s0108_e080::deallocateInternalArrays()
         m_overlapListeners.m_capacityAndFlags = cap;
     }
     if (m_phantomListeners.m_size == 0) {
-        if (m_phantomListeners.m_capacityAndFlags >= 0) {
+        if ((m_phantomListeners.m_capacityAndFlags & 0x80000000) == 0) {
             void* tls = TlsGetValue(g_hkThreadMemoryTls_s0108_e080);
             ((hkThreadMemory*)tls)->deallocateChunk(m_phantomListeners.m_data,
-                                           (m_phantomListeners.m_capacityAndFlags & 0x3fffffff) << 2, 0x14);
+                                           (m_phantomListeners.m_capacityAndFlags & 0x3fffffff) * 0x4, 0x14);
         }
         int cap = (int32_t)((m_phantomListeners.m_capacityAndFlags & 0xc0000000u) | 0x80000000u);
         m_phantomListeners.m_data = 0;
