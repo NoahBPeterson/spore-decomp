@@ -261,35 +261,42 @@ void cRibbonEmitter::BuildVertexBuffers(cVertexBuffer* pSrc, cVertexBuffer* pDst
 // @ 0x1151a40
 void cRibbonEmitter::EmitSegments(cVertexBuffer* pSrc, cVertexBuffer* pDst)
 {
-    int idx[5];
-    idx[0] = 0;
-    if (mCount0 == 4) {
-        idx[1] = 2; idx[2] = 3; idx[3] = 4;
-    } else {
-        idx[1] = 1; idx[2] = 2; idx[3] = 3; idx[4] = 4;
+    int lanes[5];
+    if (mCount0 == 4)
+    {
+        lanes[0] = 0;
+        lanes[1] = 2;
+        lanes[2] = 3;
+        lanes[3] = 4;
     }
-    float* pDstBase = pDst->mpData;
-    for (u32 i = 0; i < (u32)mCount0; i++) {
-        float fVal = *((float*)this + idx[i] + 0x35);
-        Emit34260(pSrc->mpData + pSrc->mStride * i, pDstBase, fVal, 0x100);
+    else
+    {
+        lanes[0] = 0;
+        lanes[1] = 1;
+        lanes[2] = 2;
+        lanes[3] = 3;
+        lanes[4] = 4;
     }
-    for (u32 s = 1; s < (u32)mCount1; s++) {
-        float* pfDstRow = pDstBase + pDst->mStride * s;
-        for (u32 i = 0; i < (u32)mCount0; i++) {
-            float fVal = *((float*)this + (idx[i] + s * 5) + 0x35);
-            Emit342c0(pSrc->mpData + pSrc->mStride * i, pfDstRow, fVal, 0x100);
-        }
+    const float* const weights = (const float*)((char*)this + 0xd4);
+    float* const first = pDst->mpData;
+    for (u32 i = 0; i < (u32)mCount0; i++)
+        Emit34260(pSrc->mpData + pSrc->mStride * i, first, weights[lanes[i]], 0x100);
+    for (u32 s = 1; s < (u32)mCount1; s++)
+    {
+        float* const row = pDst->mpData + pDst->mStride * s;
+        for (u32 i = 0; i < (u32)mCount0; i++)
+            Emit342c0(pSrc->mpData + pSrc->mStride * i, row, weights[lanes[i] + s * 5], 0x100);
     }
-    if (mField21 == 6) {
-        if (mField20 == 6) {
-            Emit34260(pSrc->mpData + pSrc->mStride * 5,
-                      pDstBase + pDst->mStride * 5, mField138, 0x100);
-            return;
-        }
-        float* pfSrcRow = pSrc->mpData + pSrc->mStride * 5;
-        Emit34260(pfSrcRow, pDstBase, mField138, 0x100);
-        for (u32 s = 1; s < (u32)mCount1; s++) {
-            Emit342c0(pfSrcRow, pDstBase + pDst->mStride * s, mField138, 0x100);
+    if (mField21 == 6)
+    {
+        if (mField20 == 6)
+            Emit34260(pSrc->mpData + pSrc->mStride * 5, pDst->mpData + pDst->mStride * 5, mField138, 0x100);
+        else
+        {
+            float* const source = pSrc->mpData + pSrc->mStride * 5;
+            Emit34260(source, pDst->mpData, mField138, 0x100);
+            for (u32 s = 1; s < (u32)mCount1; s++)
+                Emit342c0(source, pDst->mpData + pDst->mStride * s, mField138, 0x100);
         }
     }
 }
