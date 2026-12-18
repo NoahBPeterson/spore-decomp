@@ -849,8 +849,8 @@ bool EmitterSndPlayer::Start(double t)
     mPlayStartTime = mStartTime;
     mPlayFadeTime = 0.0;
     mPlayChannelMode = mChannelMode;
-    mPlayStartOffset = static_cast<double>(mStartOffset);
     mpPlaySeekTable = mpSeekTable ? static_cast<void*>(mpSeekTable->mpData) : 0;
+    mPlayStartOffset = static_cast<double>(mStartOffset);
 
     if (!wasSet) {
         mFlags |= 0x20;
