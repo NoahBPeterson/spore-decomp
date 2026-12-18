@@ -5,3 +5,4 @@
 # reconstructions and are recorded in nonmatching.txt.
 slices/s00976f90/s00976f90.cpp  ?SetColumnWidth@WinGridView@port_00977d10@@QAE_NHHM@Z  00977d10  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast
 slices/s00976f90/s00976f90.cpp  ?SetDefaultAlignmentByColumns@WinGridView@port_00977ab0@@QAE_NHHEE@Z  00977ab0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast
+slices/s00976f90/s00976f90.cpp  ?SetDefaultAlignmentByRows@WinGridView@port_00977be0@@QAE_NHHEE@Z  00977be0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast
