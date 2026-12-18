@@ -2753,15 +2753,17 @@ hkSimpleContactConstraintData::hkSimpleContactConstraintData()
 	m_constraint = 0;
 }
 
+struct hkSoftness_010a { float value; };
+
 // @ 0x010a4680
 void hkSoftContactConstraintData::buildJacobian(const hkConstraintQueryIn_s010a_3ed0& in, hkConstraintQueryOut_s010a_3ed0& out)
 {
-	float scale = m_softScale;
-	hkConstraintQueryIn_s010a_3ed0 local = in;          // 0x12 dwords (rep movsd)
-	local.m_softScaledA = local.m_softScaledA * scale;
-	local.m_softScaledB = local.m_softScaledB * scale;
-	local.m_softScaledC = local.m_softScaledC * scale;
-	hkSimpleContactConstraintData::buildJacobian(local, out);   // non-virtual call to 0x010a3ed0
+    const hkSoftness_010a scale = *(const hkSoftness_010a*)&m_softScale;
+    hkConstraintQueryIn_s010a_3ed0 local = in;          // 0x12 dwords (rep movsd)
+    local.m_softScaledA *= scale.value;
+    local.m_softScaledB *= scale.value;
+    local.m_softScaledC *= scale.value;
+    hkSimpleContactConstraintData::buildJacobian(local, out);   // non-virtual call to 0x010a3ed0
 }
 
 // @ 0x010a46f0
