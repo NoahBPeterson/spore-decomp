@@ -66,27 +66,42 @@ void D4060::f(unsigned add, int side)
 
 // ================================================================================================
 // 0x00ac4190 -- segmented container constructor (count elements of 0x14 bytes, 8 per 0xa0 block).
+// eastl::DequeIterator over 8-element blocks.
+struct DequeIt4060 {
+    E4060 *mpCurrent, *mpBegin, *mpEnd;
+    E4060** mpCurrentArrayPtr;
+    void SetSubarray(E4060** p) { mpCurrentArrayPtr = p; mpBegin = *p; mpEnd = mpBegin + 1; }
+};
+struct DequeBase4060 { E4060** mpPtrArray; uint mnPtrArraySize; DequeIt4060 mItBegin, mItEnd; };
+// eastl::allocate_memory: plain allocate for alignments up to 8, the aligned one above.
+struct Allocator_4190 {
+    void* allocate(uint n, int flags = 0) { return EASTL_allocator_allocate(n, sz_name_13f09b4, flags, 0, sz_file_13ebb38, 0xd1); }
+    void* allocate(uint n, uint alignment, uint offset, int flags = 0);
+};
+static __forceinline void* allocate_memory_4190(Allocator_4190& a, uint n, uint alignment, uint alignmentOffset)
+{
+    if (alignment <= 8)
+        return a.allocate(n);
+    return a.allocate(n, alignment, alignmentOffset);
+}
 // @ 0x00ac4190
 void D4060::ctor(uint count)
 {
-    uint nb = (count >> 3) + 1;
-    uint hi = nb + 2;
-    uint cap = (hi > 8) ? hi : 8;
-    E4060** arr = (E4060**)EA_ALLOC(cap * sizeof(E4060*));
-    E4060** start = arr + ((cap - nb) >> 1);
-    E4060** end = start + nb;
-    n = cap;
+    Allocator_4190 alloc;
+    const uint nb = (count >> 3) + 1;
+    uint want = nb + 2, least = 8;
+    n = mx_4060(least, want);
+    E4060** const arr = (E4060**)allocate_memory_4190(alloc, n * sizeof(E4060*), 4, 0);
+    E4060** const start = arr + ((n - nb) >> 1);
+    E4060** const end = start + nb;
     pa = arr;
     for (E4060** p = start; p < end; ++p)
         *p = (E4060*)EA_ALLOC(160);
-    bp = start;
-    bb = *bp;
-    be = (E4060*)((char*)bb + 160);
-    bc = bb;
-    ep = end - 1;
-    eb = *ep;
-    ee = (E4060*)((char*)eb + 160);
-    ec = (E4060*)((char*)eb + (count & 7) * 0x14);
+    DequeBase4060* const base = (DequeBase4060*)this;
+    base->mItBegin.SetSubarray(start);
+    base->mItBegin.mpCurrent = base->mItBegin.mpBegin;
+    base->mItEnd.SetSubarray(end - 1);
+    base->mItEnd.mpCurrent = (E4060*)((char*)base->mItEnd.mpBegin + (count & 7) * 0x14);
 }
 
 // ================================================================================================
