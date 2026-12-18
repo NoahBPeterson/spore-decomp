@@ -32,3 +32,4 @@
 ../src/game/UTFSpore_Win32/_at_008d0000.cpp  ?FUN_008d4110@@YAXPAUGlyphKey@@0UGlyphLess@@@Z  008d4110  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/_at_008d0000.cpp  ?FUN_008d4250@@YAPAUGlyphKey@@PAU1@0U1@UGlyphLess@@@Z  008d4250  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/_at_008d0000.cpp  ?FUN_008d4320@@YAXPAUGlyphKey@@00UGlyphLess@@@Z  008d4320  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/_at_008d0000.cpp  ??0PFRecordWrite@@QAE@IIABVKey@ResourceMan@EA@@PAUDatabasePackedFile@@@Z  008dcea0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
