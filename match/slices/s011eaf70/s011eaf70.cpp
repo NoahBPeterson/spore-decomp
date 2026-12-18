@@ -521,30 +521,29 @@ int ArenaAccumulateNextResource(int index, int base, int end, unsigned int* out,
 // ---------------------------------------------------------------------------------------------------------
 // 011eb5a0: the backward twin of the above, filling a 4-slot accumulator.
 // ---------------------------------------------------------------------------------------------------------
+struct Section_s011eb5a0 { unsigned int value, m4, size, align, m10, type; };
+struct Entry_s011eb5a0 { unsigned int value; };
+struct Totals_s011eb5a0 {
+	Entry_s011eb5a0 entry[4];
+	Totals_s011eb5a0() { entry[1].value = 0; entry[2].value = 0; entry[3].value = 0; entry[0].value = 0; }
+};
+static __forceinline bool InRange_s011eb5a0(unsigned int type) { return type >= 0x10030 && type <= 0x1003f; }
+static __forceinline unsigned int SlotOf_s011eb5a0(unsigned int type) { return InRange_s011eb5a0(type) ? type - 0x1002f : 0; }
 // @ 0x11eb5a0
-void FUN_011eb5a0(unsigned int* out, int* cur, int* end)
+Totals_s011eb5a0 FUN_011eb5a0(const Section_s011eb5a0* cur, const Section_s011eb5a0* end)
 {
-	unsigned int acc[4];
-	acc[0] = 0; acc[1] = 0; acc[2] = 0; acc[3] = 0;
-
-	for (;;)
-	{
-		unsigned int type = *(unsigned int*)((char*)cur + 0x14);
-		int slot = (type < 0x10030 || type > 0x1003f) ? 0 : (int)(type - 0x1002f);
-		acc[slot] = (unsigned int)*cur;
-
-		if (cur == end)
+	Totals_s011eb5a0 acc;
+	const Section_s011eb5a0* section;
+	do {
+		section = cur;
+		cur = section - 1;
+		const unsigned int type = section->type;
+		const unsigned int slot = !InRange_s011eb5a0(type) ? 0 : type - 0x1002f;
+		acc.entry[slot].value = section->value;
+		if (section == end)
 			break;
-		unsigned int prev = *(unsigned int*)((char*)cur - 4);
-		if (prev <= 0x1002f || prev >= 0x10040)
-			break;
-		cur = (int*)((char*)cur - 0x18);
-	}
-
-	out[0] = acc[0];
-	out[1] = acc[1];
-	out[2] = acc[2];
-	out[3] = acc[2];   // retail copies the third dword twice
+	} while (InRange_s011eb5a0(cur->type));
+	return acc;
 }
 
 // ---------------------------------------------------------------------------------------------------------
