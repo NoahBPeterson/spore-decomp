@@ -658,27 +658,25 @@ __declspec(noinline) void f_011ec750(void* p, char c)
     if (g_015d0690 == 0xffffffff)
     {
         g_015d0690 = TlsAlloc();
-        if (g_015d0690 == 0xffffffff) return;
+        if (g_015d0690 == 0xffffffff)
+            return;
     }
-    if (c == 0)
+    if (c)
     {
-        g_016f4e18.threadCleanup(0);
-    }
-    else if (p != 0)
-    {
-        g_016f4e18.threadAdd(p, 1);
-        TlsSetValue(g_015d0690, p);
-        return;
+        if (p != 0)
+        {
+            g_016f4e18.threadAdd(p, 1);
+        }
+        else
+        {
+            void* const current = TlsGetValue(g_015d0690);
+            if (current != 0)
+                g_016f4e18.threadAdd(current, 0);
+        }
     }
     else
     {
-        void* v = TlsGetValue(g_015d0690);
-        if (v != 0)
-        {
-            g_016f4e18.threadAdd(v, 0);
-            TlsSetValue(g_015d0690, 0);
-            return;
-        }
+        g_016f4e18.threadCleanup(0);
     }
     TlsSetValue(g_015d0690, p);
 }

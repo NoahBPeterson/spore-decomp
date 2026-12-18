@@ -22,3 +22,4 @@ slices/s011ebf70/s011ebf70.cpp  ?setIdealProcessor@ThreadObj@@QAEXH@Z  011ec960 
 slices/s011ebf70/s011ebf70.cpp  ?condWait@ThreadObj@@QAEHPAUMutex@@PAI@Z  011ec410  /vc71 /O2 /MD /Gy /EHsc /TP
 slices/s011ebf70/s011ebf70.cpp  ?Lock@Mutex@@QAEHPAI@Z  011ec170  /vc71 /O2 /MD /Gy /EHsc /TP
 slices/s011ebf70/s011ebf70.cpp  ?f_011ebf70@@YGPAUFindHandle@@PBDPAI@Z  011ebf70  /vc71 /O2 /MD /Gy /EHsc /TP
+slices/s011ebf70/s011ebf70.cpp  ?f_011ec750@@YAXPAXD@Z  011ec750  /vc71 /O2 /MD /Gy /EHsc /TP
