@@ -23,3 +23,4 @@
 ../src/game/SPAudio/_at_00a30000.cpp  ?FindByName@TrackList@@QAEPAUTrack@@PAX@Z  00a3f050  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/_at_00a30000.cpp  ?SetSendId@VoiceContainer_s00a3_3ee0@Audio@EA@@QAEXI@Z  00a34d70  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/_at_00a30000.cpp  ??0TrackCopy@@QAE@ABU0@@Z  00a3db50  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/_at_00a30000.cpp  ?Init@cEapdMessage@Audio@SP@@QAE_NPAVCommand_s00a3_3ee0@2EA@@@Z  00a34dc0  /O2 /Ob1 /MD /Gy /EHsc /TP /arch:SSE /GS- /fp:fast /Isrc/game/include

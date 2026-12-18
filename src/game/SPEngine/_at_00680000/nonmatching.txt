@@ -22,7 +22,7 @@
 00684980 184 complete: MapC::Idx (operator[]); traversal + insert condition verified correct, node/alloc codegen differs; _EASTL_dealloc unresolved as an external  flags /O2 /MD /Gy /EHsc /TP /arch:SSE /GS-  [equiv: UNSUPPORTED (1 unresolved ref)]
 00687a00  15   complete: append range to global u32 vector; cl keeps the base pointer across the first push instead of reloading it flags: /O2 /MD /Gy /EHsc /TP /GS-
 00687a20  97   complete: iterate array pushing wstrings/ids; register allocation/scheduling differs flags: /O2 /MD /Gy /EHsc /TP /GS-
-0068c140 70 complete; difftest PASS (400 valid inputs, 97.1% coverage; /O2 /MD /Gy /EHsc /TP /GS-) flags: /O2 /MD /Gy /EHsc /TP /GS-
+0068c140 70 other: The CompareExchange64 intrinsic compares both returned halves in 82 bytes. Retail branches on the success flag after cmpxchg8b and uses 97 bytes. Earlier: complete; difftest PASS (400 valid inputs, 97.1% coverage; /O2 /MD /Gy /EHsc /TP /GS-) flags: /O2 /MD /Gy /EHsc /TP /GS-
 0068c1b0 66 complete; difftest PASS (400 valid inputs, 97.3% coverage; /O2 /MD /Gy /EHsc /TP /GS-) flags: /O2 /MD /Gy /EHsc /TP /GS-
 0068c280 84 logic: Push used the head as the node and added 1 to the tagged head; the original pushes arg1 (the node): n=AtomicRead64(&a), next=head, desired={node, head.tag+1}. Now difftest WEAK 200 valid, 100% insns, 0 mismatch. fix1: quick check PASS (WEAK) flags: /O2 /MD /Gy /EHsc /TP /GS-
 0068c330 350 FreeQueue::TryPop: thiscall ret 4; 64-bit tagged-head CAS (lock cmpxchg8b) loop, node next tagged ptr at node+0x08, ABA tag bumped on pop [equiv: FAIL 66/71 valid, 89.6% cov, 0 call-trace diff; residual mPush.hi (this+0x0c) 0 vs 1 from cmpxchg8b flag/return codegen] flags: /O2 /MD /Gy /EHsc /TP

@@ -3,3 +3,5 @@
 ../src/game/SPEngine/_at_00710000.cpp  ?insertRange@AppEditor@@QAEXHPADH@Z  00717cb0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/_at_00710000.cpp  ?addIndices1@MeshBuilder8@@QAEXHPBHH@Z  007186e0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/_at_00710000.cpp  ?addIndices0@MeshBuilder8@@QAEXHPBHH@Z  00718680  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/_at_00710000.cpp  ?addIndicesSlot@MeshBuilder8@@QAEXHPBHHH@Z  00718740  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/_at_00710000.cpp  ?addIndicesSlot6@MeshBuilder8@@QAEXHPBHHH@Z  007187b0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
