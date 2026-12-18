@@ -418,68 +418,110 @@ void cSkinner::Destroy()
 // ===========================================================================
 // 0x00b0d710 -- insert count copies of *val at `at`.
 // ===========================================================================
+// eastl::vector of counted pointers: insert(position, n, value). Growing moves the elements as raw bytes.
+struct IJobObject {
+    virtual void v00();
+    virtual void v04();
+    virtual void v08();
+    virtual void v0c();
+    virtual void v10();
+    virtual void v14();
+    virtual void v18();
+    virtual void v1c();
+    virtual void v20();
+    virtual void v24();
+    virtual void v28();
+    virtual void v2c();
+    virtual void v30();
+    virtual void v34();
+    virtual void v38();
+    virtual void v3c();
+    virtual void v40();
+    virtual void v44();
+    virtual void v48();
+    virtual void v4c();
+    virtual void v50();
+    virtual void v54();
+    virtual void v58();
+    virtual void Release();
+    virtual void AddRef();
+};
+struct JobRef {
+    IJobObject* mpObject;
+    JobRef(const JobRef& o) : mpObject(o.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~JobRef() { if (mpObject) mpObject->Release(); }
+};
+struct JobIter { JobRef* mpCurrent; JobIter() : mpCurrent(0) {} };
+struct JobTag {};
+JobIter __cdecl JobUninitCopy(const JobRef* first, const JobRef* last, JobRef* dest, JobTag);   // 0x00dc6730
+void __cdecl JobCopyBackward(JobRef* first, JobRef* last, JobRef* destEnd);   // 0x00b0d170
+void __cdecl JobFill(JobRef* first, JobRef* last, const JobRef* value);   // 0x00b0d120
+void __cdecl JobFillN(JobRef* dest, unsigned n, const JobRef* value, JobTag);   // 0x00b0ce40
+void* __cdecl JobAllocate(unsigned n, const char* name, int flags, unsigned debugFlags, const char* file, int line);   // 0x00f473a0
+void __cdecl JobDeallocate(void* p);   // 0x00f47380
+extern "C" void* __cdecl memcpy(void*, const void*, unsigned);   // 0x011e0744
+static __forceinline JobRef* JobCopyTail(JobRef* first, JobRef* last, JobRef* dest)
+{
+    JobTag tag;
+    const JobIter i(JobUninitCopy(first, last, dest, tag));
+    return i.mpCurrent;
+}
+static __forceinline void JobFillTail(JobRef* dest, unsigned n, const JobRef* value)
+{
+    JobTag tag;
+    JobFillN(dest, n, value, tag);
+}
+static __forceinline JobRef* JobRelocate(JobRef* first, JobRef* last, JobRef* dest)
+{
+    return (JobRef*)memcpy(dest, first, (unsigned)last - (unsigned)first) + (last - first);
+}
+struct JobVector {
+    JobRef *mpBegin, *mpEnd, *mpCapacity;
+    static JobRef* DoAllocate(unsigned n)
+    {
+        return n ? (JobRef*)JobAllocate(n * sizeof(JobRef), "Simulator", 0, 0, "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1) : 0;
+    }
+    static void DoFree(JobRef* p) { if (p && ((int*)p)[-1] != 0) JobDeallocate(p); }
+    __forceinline void Insert(JobRef* position, unsigned n, const JobRef& value)
+    {
+        if (n <= (unsigned)(mpCapacity - mpEnd)) {
+            if (n > 0) {
+                const JobRef temp(value);
+                const unsigned nExtra = (unsigned)(mpEnd - position);
+                JobRef* const pEnd = mpEnd;
+                if (n < nExtra) {
+                    JobCopyTail(pEnd - n, pEnd, pEnd);
+                    mpEnd += n;
+                    JobCopyBackward(position, pEnd - n, pEnd);
+                    JobFill(position, position + n, &temp);
+                } else {
+                    JobFillTail(pEnd, n - nExtra, &temp);
+                    mpEnd += n - nExtra;
+                    JobCopyTail(position, pEnd, mpEnd);
+                    mpEnd += nExtra;
+                    JobFill(position, pEnd, &temp);
+                }
+            }
+        } else {
+            const unsigned nPrevSize = (unsigned)(mpEnd - mpBegin);
+            const unsigned nGrowSize = nPrevSize > 0 ? 2 * nPrevSize : 1;
+            const unsigned nNewSize = nGrowSize > nPrevSize + n ? nGrowSize : nPrevSize + n;
+            JobRef* const pNewData = DoAllocate(nNewSize);
+            JobRef* pNewEnd = JobRelocate(mpBegin, position, pNewData);
+            JobFillTail(pNewEnd, n, &value);
+            pNewEnd += n;
+            pNewEnd = JobRelocate(position, mpEnd, pNewEnd);
+            DoFree(mpBegin);
+            mpBegin = pNewData;
+            mpEnd = pNewEnd;
+            mpCapacity = pNewData + nNewSize;
+        }
+    }
+};
 // @ 0x00b0d710
 void ObjVec::InsertN(void* at, u32 count, void** val)
 {
-    ObjVec* self = this;
-
-    if ((u32)(self->mpCap - self->mpBegin) < count) {
-        int cur = (int)(self->mpEnd - self->mpBegin);
-        u32 cap = (u32)cur * 2;
-        if (cur == 0)
-            cap = 1;
-        u32 need = (u32)cur + count;
-        if (need < cap)
-            need = cap;
-
-        void* buf;
-        if (need == 0)
-            buf = 0;
-        else
-            buf = op_new6((int)(need * 4), STR_SIMULATOR, 0, 0, ALLOCATOR, 0xd1);
-
-        unsigned headBytes = (unsigned)((char*)at - (char*)self->mpBegin);
-        void* p = memcpy_(buf, self->mpBegin, headBytes);
-        void* insAt = (char*)p + headBytes;
-        FUN_00b0ce40(insAt, count, val, at);
-
-        unsigned tailBytes = (unsigned)((char*)self->mpEnd - (char*)at);
-        void* tail = memcpy_((char*)insAt + count * 4, at, tailBytes);
-
-        if (self->mpBegin != 0)
-            op_del_array(self->mpBegin);
-        self->mpBegin = (void**)buf;
-        self->mpEnd   = (void**)((char*)tail + tailBytes);
-        self->mpCap   = (void**)((char*)buf + need * 4);
-        return;
-    }
-
-    if (count == 0)
-        return;
-
-    void* old = *val;
-    if (old != 0)
-        ((void(__fastcall*)(void*))(*(void***)old)[0x60 / 4])(old);
-
-    u32 have = (u32)((char*)self->mpEnd - (char*)at) >> 2;
-    if (count < have) {
-        void* src = (char*)self->mpEnd - count * 4;
-        FUN_00dc6730(&count, src, self->mpEnd, self->mpEnd);
-        void* insAt = at;
-        self->mpEnd = (void**)((char*)self->mpEnd + count * 4);
-        FUN_00b0d170(at, src, self->mpEnd);
-        FUN_00b0d120(insAt, (char*)insAt + count * 4, val);
-    } else {
-        FUN_00b0ce40(self->mpEnd, count - have, val, at);
-        void* insAt = at;
-        self->mpEnd = (void**)((char*)self->mpEnd + (count - have) * 4);
-        FUN_00dc6730(&at, at, self->mpEnd, self->mpEnd);
-        self->mpEnd = (void**)((char*)self->mpEnd + have * 4);
-        FUN_00b0d120(insAt, self->mpEnd, val);
-    }
-
-    if (*val != 0)
-        ((void(__fastcall*)(void*))(*(void***)*val)[0x5c / 4])(*val);
+    ((JobVector*)this)->Insert((JobRef*)at, count, *(const JobRef*)val);
 }
 
 // ===========================================================================
