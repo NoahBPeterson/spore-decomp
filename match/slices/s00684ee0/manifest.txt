@@ -15,3 +15,4 @@ slices/s00684ee0/s00684ee0.cpp  ?FUN_00685540@@YAXXZ  00685540  /O2 /MD /Gy /EHs
 slices/s00684ee0/s00684ee0.cpp  ?FUN_00685620@@YAPAXPAX0PB_W@Z  00685620  /O2 /MD /Gy /EHsc /TP /arch:SSE
 slices/s00684ee0/s00684ee0.cpp  ?FUN_00685710@@YA_NHPAPAX@Z  00685710  /O2 /MD /Gy /EHsc /TP /arch:SSE
 slices/s00684ee0/s00684ee0.cpp  ?FUN_006850b0@@YAHHPAH0@Z  006850b0  /O2 /MD /Gy /EHsc /TP /arch:SSE
+slices/s00684ee0/s00684ee0.cpp  ??0NamePair@@QAE@ABU0@@Z  00685a60  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS-
