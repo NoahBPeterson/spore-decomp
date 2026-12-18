@@ -5,3 +5,4 @@ slices/s00d4bc60/s00d4bc60.cpp  ?FUN_00d4ca70@cDramaEventInstanceData@SP@@QAEPAU
 slices/s00d4bc60/s00d4bc60.cpp  ?IsDramaEventActive@cSPDramaManager@SP@@QAE_NI@Z  00d4cb30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
 slices/s00d4bc60/s00d4bc60.cpp  ?GetActiveEventTuning@cSPDramaManager@SP@@QAEPAXI@Z  00d4cb50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
 slices/s00d4bc60/s00d4bc60.cpp  ?PostLoadEvent@cDramaEventInstanceData@SP@@QAEXPAX@Z  00d4d180  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
+slices/s00d4bc60/s00d4bc60.cpp  ?DoInsertValue@vector_s0062_1830@eastl@port_00d4cda0@@QAEXPAUControlDrawable@3@ABU43@@Z  00d4cda0  /O2 /MD /Gy /TP /arch:SSE /fp:fast

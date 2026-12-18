@@ -576,55 +576,6 @@ void WriteSTLMapT(ISerializer* pIO, VecMapGD* pMap)
 }
 
 // =====================================================================================
-// @ 0x00d4cda0
-void DElemVec::insert(DElem* pos, const DElem* value)
-{
-    if (mpEnd == mpCap) {
-        int n = (int)(mpEnd - mpBegin);
-        int cap = (n > 0) ? n * 2 : 1;
-        DElem* buf = (cap != 0)
-            ? (DElem*)operator_new((u32)(cap * 8), "Simulator", 0, 0, "eastl/allocator.h", 0xd1)
-            : 0;
-        int idx = (int)(pos - mpBegin);
-        for (int i = 0; i < idx; ++i) buf[i] = mpBegin[i];
-        buf[idx] = *value;
-        for (int i = idx; i < n; ++i) buf[i + 1] = mpBegin[i];
-        if (mpBegin != 0) operator_delete_array(mpBegin);
-        mpBegin = buf;
-        mpEnd = buf + n + 1;
-        mpCap = buf + cap;
-        return;
-    }
-
-    if (pos >= mpBegin && pos < mpEnd) ++pos;
-    if (mpEnd != 0) {
-        *mpEnd = *(mpEnd - 1);
-        if (mpEnd->mpRef != 0) {
-            void** vt = *(void***)mpEnd->mpRef;
-            ((void (__thiscall*)(void*))vt[0])(mpEnd->mpRef);
-        }
-    }
-    for (DElem* d = mpEnd - 1; d != pos; --d) *d = *(d - 1);
-    {
-        void* nref = value->mpRef;
-        void* oref = pos->mpRef;
-        pos->mpDrawable = value->mpDrawable;
-        if (nref != oref) {
-            if (nref != 0) {
-                void** vt = *(void***)nref;
-                ((void (__thiscall*)(void*))vt[0])(nref);
-            }
-            pos->mpRef = nref;
-            if (oref != 0) {
-                void** vt = *(void***)oref;
-                ((void (__thiscall*)(void*))vt[1])(oref);
-            }
-        }
-    }
-    mpEnd = mpEnd + 1;
-}
-
-// =====================================================================================
 // @ 0x00d4cf10
 void* SP::cDramaEventInstanceData::FUN_00d4cf10(u32 a, u32 b)
 {
@@ -775,3 +726,83 @@ void SP::cSPDramaManager::TriggerEvent(cDramaEventInstanceData* e, int a2)
         mActiveDramaEventMask &= ~bit;
     (void)a2;
 }
+
+// ---------------------------------------------------------------------------
+// 0x00d4cda0: the same code as 0x00621fc0, for the type used here.
+// ---------------------------------------------------------------------------
+
+void* operator new[](unsigned int size, const char* name, int flags, int debugFlags, const char* file, int line);   // 0x00f473a0
+void operator delete[](void* p);                                                                                  // 0x00f47380
+namespace port_00d4cda0 {
+static inline void** Vt(void* p) { return *(void***)p; }
+struct Drawable {
+  virtual void dtor();     // +0x00 (slot 0)
+  virtual void AddRef();   // +0x04 (slot 1)
+  virtual void Release();  // +0x08 (slot 2)
+};
+struct ControlDrawable {
+  uint32_t  mId;          // +0x00
+  Drawable* mpDrawable;   // +0x04
+  void AddRefIfAny() { if (mpDrawable) ((void(__thiscall*)(Drawable*))Vt(mpDrawable)[0])(mpDrawable); }
+};
+namespace eastl {
+class vector_s0062_1830 { public:   // stub for vector<ControlDrawable>; receiver arrives in ECX
+  ControlDrawable* mpBegin; ControlDrawable* mpEnd; ControlDrawable* mpCap;
+  void DoInsertValue(ControlDrawable* position, const ControlDrawable& value);  // 0x00d4cda0 (eastl::vector::DoInsertValue)
+};
+}
+extern "C" ControlDrawable* UninitCopyBackward(ControlDrawable* first, ControlDrawable* last, ControlDrawable* destEnd) throw(...);
+extern "C" ControlDrawable* FUN_00621d10(ControlDrawable* first, ControlDrawable* last, ControlDrawable* dest) throw(...);
+ControlDrawable* UninitCopy(ControlDrawable* first, ControlDrawable* last, ControlDrawable* dest);
+
+// @ 0x00d4cda0
+void eastl::vector_s0062_1830::DoInsertValue(ControlDrawable* position, const ControlDrawable& value)
+{
+  if (mpEnd != mpCap) {
+    const ControlDrawable* pValue = &value;
+    if (pValue >= position && pValue < mpEnd)
+      ++pValue;
+    ControlDrawable* e = mpEnd;
+    if (e) {
+      e->mId = e[-1].mId;
+      Drawable* d = e[-1].mpDrawable;
+      e->mpDrawable = d;
+      if (d)
+        ((void(__thiscall*)(Drawable*))Vt(d)[0])(d);
+    }
+    UninitCopyBackward(position, mpEnd - 1, mpEnd);
+    *(volatile uint32_t*)&position->mId = pValue->mId;
+    Drawable* p = pValue->mpDrawable;
+    Drawable* old = *(Drawable* volatile*)&position->mpDrawable;
+    if (p != old) {
+      if (p) ((void(__thiscall*)(Drawable*))Vt(p)[0])(p);
+      position->mpDrawable = p;
+      if (old) ((void(__thiscall*)(Drawable*))Vt(old)[1])(old);
+    }
+    ++mpEnd;
+    return;
+  }
+  uint32_t n = (uint32_t)(mpEnd - mpBegin);
+  uint32_t cap = (n > 0) ? (n * 2) : 1;
+  ControlDrawable* newBuf = (cap != 0)
+    ? (ControlDrawable*)operator new[](cap * 8, "Editor", 0, 0,
+        "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1)
+    : 0;
+  ControlDrawable* first = mpBegin;
+  ControlDrawable* mid = UninitCopy(first, position, newBuf);
+  FUN_00621d10(first, position, newBuf);
+  if (mid) {
+    mid->mId = value.mId;
+    mid->mpDrawable = value.mpDrawable;
+    if (mid->mpDrawable)
+      ((void(__thiscall*)(Drawable*))Vt(mid->mpDrawable)[0])(mid->mpDrawable);
+  }
+  ControlDrawable* oldEnd = mpEnd;
+  ControlDrawable* tail = UninitCopy(position, oldEnd, mid + 1);
+  FUN_00621d10(position, oldEnd, mid + 1);
+  if (mpBegin) operator delete[](mpBegin);
+  mpBegin = newBuf;
+  mpEnd = tail;
+  mpCap = newBuf + cap;
+}
+}  // namespace port_00d4cda0
