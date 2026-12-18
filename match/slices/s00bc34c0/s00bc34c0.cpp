@@ -375,45 +375,6 @@ struct VecA12 {
     void __thiscall insert(A12* pos, const A12* first, const A12* last, int tag);
 };
 
-// @ 0x00bc40a0
-void __thiscall VecA12::insert(A12* pos, const A12* first, const A12* last, int tag)
-{
-    if (first == last) return;
-    unsigned n = last - first;
-    A12* out;
-    if (n <= (unsigned)(mpCap - mpEnd)) {
-        A12* end = mpEnd;
-        unsigned tail = end - pos;
-        if (n < tail) {
-            A12* mid = end - n;
-            FUN_00512050(&out, mid, end, end, tag);
-            mpEnd += n;
-            copy_backward12(pos, mid, end);
-            copy12(first, last, pos);
-            return;
-        }
-        const A12* split = first + tail;
-        FUN_00512050(&out, (A12*)split, (A12*)last, end, tag);
-        mpEnd += n - tail;
-        FUN_00512050(&out, pos, end, mpEnd, tag);
-        mpEnd += tail;
-        copy_backward12((A12*)first, (A12*)split, pos + tail);
-        return;
-    }
-    unsigned sz = mpEnd - mpBegin;
-    unsigned cap = sz * 2;
-    if (sz == 0) cap = 1;
-    if (cap <= n + sz) cap = n + sz;
-    A12* nb = cap ? (A12*)operator_new(cap * 12, kSimulator, 0, 0, kAllocFile, 0xd1) : 0;
-    A12* p = FUN_00a11310(mpBegin, pos, nb);
-    FUN_00512050(&out, (A12*)first, (A12*)last, p, tag);
-    A12* ne = FUN_00a11310(pos, mpEnd, out);
-    freeBuf(mpBegin);
-    mpBegin = nb;
-    mpEnd = ne;
-    mpCap = nb + cap;
-}
-
 // @ 0x00bc4280  (placement-constructs n fixed_vectors as copies of *src)
 void __cdecl FUN_00bc4280(Elem98* arr, unsigned n, const Elem98* src)
 {
@@ -548,3 +509,79 @@ struct PosHelper {
     PosHelper(void*); // 0x00b16dc0
 };
 }
+
+// ---------------------------------------------------------------------------
+// 0x00bc40a0: the same code as 0x00b84cb0, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00bc40a0 {
+#define ALLOC_FILE \
+    "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h"
+void* __cdecl operator_new_eastl(unsigned int size, const char* name, int flags, int align,
+                                 const char* file, int line);   // 0x00f473a0
+void __cdecl operator_delete_eastl(void* p);                    // 0x00f47380
+// eastl::vector<Elem0C>::insert(position, first, last) -- DoInsertFromIterator
+// (forward iterators) with out-of-line helpers.
+struct Elem0C { uint32_t w[3]; };
+struct Vec0CVec {
+    Elem0C* mpBegin;
+    Elem0C* mpEnd;
+    Elem0C* mpCapacity;
+    void insert(Elem0C* position, Elem0C* first, Elem0C* last, int);
+};
+struct E0CIt { Elem0C* mpCurrent; E0CIt() : mpCurrent(0) {} };
+struct E0CNotTrivial {};
+E0CIt   E0CUninitCopyImpl(const Elem0C* first, const Elem0C* last, Elem0C* dest, E0CNotTrivial);  // 0x00512050
+Elem0C* E0CUninitCopyPtrImpl(Elem0C* first, Elem0C* last, Elem0C* dest);                          // 0x00a11310
+Elem0C* E0CCopyBackward(Elem0C* first, Elem0C* last, Elem0C* dest);                               // 0x00abced0
+Elem0C* E0CCopy(Elem0C* first, Elem0C* last, Elem0C* dest);                                       // 0x00b84c80
+static __forceinline Elem0C* E0CUninitCopy(Elem0C* first, Elem0C* last, Elem0C* dest)
+{
+    E0CNotTrivial tag;
+    const E0CIt i(E0CUninitCopyImpl(first, last, dest, tag));
+    return i.mpCurrent;
+}
+static __forceinline Elem0C* E0CUninitCopyPtr(Elem0C* first, Elem0C* last, Elem0C* dest) { return E0CUninitCopyPtrImpl(first, last, dest); }
+template <class V, class T>
+static __forceinline void E0CDoInsertFromIterator(V* self, T* position, T* first, T* last)
+{
+    if (first != last) {
+        const unsigned int n = (unsigned int)(last - first);
+        if (n <= (unsigned int)(self->mpCapacity - self->mpEnd)) {
+            const unsigned int nExtra = (unsigned int)(self->mpEnd - position);
+            T* const pEnd = self->mpEnd;
+            if (n < nExtra) {
+                E0CUninitCopy(pEnd - n, pEnd, pEnd);
+                self->mpEnd += n;
+                E0CCopyBackward(position, pEnd - n, pEnd);
+                E0CCopy(first, last, position);
+            } else {
+                T* const iTemp = first + nExtra;
+                E0CUninitCopy(iTemp, last, pEnd);
+                self->mpEnd += n - nExtra;
+                E0CUninitCopy(position, pEnd, self->mpEnd);
+                self->mpEnd += nExtra;
+                E0CCopyBackward(first, iTemp, position + nExtra);
+            }
+        } else {
+            const unsigned int nPrevSize = (unsigned int)(self->mpEnd - self->mpBegin);
+            const unsigned int nGrowSize = nPrevSize > 0 ? nPrevSize * 2 : 1;
+            const unsigned int nNewSize = nGrowSize > nPrevSize + n ? nGrowSize : nPrevSize + n;
+            T* const pNewData = nNewSize ? (T*)operator_new_eastl(nNewSize * sizeof(T), "Simulator", 0, 0, ALLOC_FILE, 0xd1) : 0;
+            T* pNewEnd = E0CUninitCopyPtr(self->mpBegin, position, pNewData);
+            pNewEnd = E0CUninitCopy(first, last, pNewEnd);
+            pNewEnd = E0CUninitCopyPtr(position, self->mpEnd, pNewEnd);
+            if (self->mpBegin && *(int*)((char*)self->mpBegin - 4) != 0)
+                operator_delete_eastl(self->mpBegin);
+            self->mpBegin = pNewData;
+            self->mpEnd = pNewEnd;
+            self->mpCapacity = pNewData + nNewSize;
+        }
+    }
+}
+
+// @ 0x00bc40a0
+void Vec0CVec::insert(Elem0C* position, Elem0C* first, Elem0C* last, int)
+{
+    E0CDoInsertFromIterator(this, position, first, last);
+}
+}  // namespace port_00bc40a0
