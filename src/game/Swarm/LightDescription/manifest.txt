@@ -7,3 +7,4 @@
 ../src/game/Swarm/LightDescription.cpp  ?Execute@cCameraLifeCommand@@QAEXPAX@Z  00a98700  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/Swarm/LightDescription.cpp  ?copy_construct@LightEffectSub@@QAEAAU1@ABU1@@Z  00a98ea0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/Swarm/LightDescription.cpp  ?AddToScript@@YAXPAUIVtScript@@0@Z  00a98990  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/Swarm/LightDescription.cpp  ?ExecuteType@ArgCommand@@QAEXPAX@Z  00a98a80  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
