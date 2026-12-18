@@ -155,3 +155,4 @@
 ../src/game/SPAudio/AudioSystem.cpp  ?AudioBlockAlloc@@YGPAUAudioBlock@@PAU1@PBHPBD@Z  00a0f810  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPAudio/AudioSystem.cpp  ?Flush@Sys@@QAEXXZ  00a20be0  /O2 /MD /Gy /TP /EHsc /GS- /Isrc/game/include
 ../src/game/SPAudio/AudioSystem.cpp  ?FindAndCall4@RDD@@QAE_KPAX@Z  00a24cb0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/AudioSystem.cpp  ?erase@PoolTable_00a2e1b0@@QAE?AUTableIter_00a2e1b0@@U2@@Z  00a2e1b0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

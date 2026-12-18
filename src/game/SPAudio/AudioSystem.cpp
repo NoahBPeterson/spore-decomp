@@ -1403,7 +1403,6 @@ struct AudioSystem {
     // 00a2e0e0
     int FUN_00a2e0e0(uint* p);
     // 00a2e1b0
-    void* FUN_00a2e1b0(void* out, void* node, void* parent);
     // 00a2e260
     void FUN_00a2e260(void* p);
     // 00a2e420
@@ -9949,30 +9948,67 @@ int AudioSystem::FUN_00a2e0e0(uint* p)
     return before - *(int*)(ht + 0xc);
 }
 
+// hashtable::erase(iterator) over nodes taken from a fixed pool
+struct TreeNode_00a2e1b0;
+struct TreeValue_00a2e1b0 {                      // an rbtree; its destructor frees the nodes
+    char mPad[0xc];
+    TreeNode_00a2e1b0* mpRoot;                   // +0x0c
+    char mPad10[0xc];
+    void DoNukeSubtree(TreeNode_00a2e1b0* node);   // 0x009a9600
+    __forceinline ~TreeValue_00a2e1b0() { DoNukeSubtree(mpRoot); }
+};
+struct TableNode_00a2e1b0 { uint mKey[2]; TreeValue_00a2e1b0 mValue; TableNode_00a2e1b0* mpNext; };   // +0x24
+struct TableIter_00a2e1b0 { TableNode_00a2e1b0* mpNode; TableNode_00a2e1b0** mpBucket; TableIter_00a2e1b0() {} TableIter_00a2e1b0(const TableIter_00a2e1b0& x) : mpNode(x.mpNode), mpBucket(x.mpBucket) {} };
+struct PoolLink_00a2e1b0 { PoolLink_00a2e1b0* mpNext; };
+struct NodePool_00a2e1b0 {
+    PoolLink_00a2e1b0* mpHead;
+    __forceinline void deallocate(void* p) { ((PoolLink_00a2e1b0*)p)->mpNext = mpHead; mpHead = (PoolLink_00a2e1b0*)p; }
+};
+struct PoolTable_00a2e1b0 {
+    uint mFunctors; TableNode_00a2e1b0** mpBucketArray; uint mnBucketCount; uint mnElementCount;
+    char mPad10[0xc];
+    NodePool_00a2e1b0 mPool;                     // +0x1c
+    void* mpNext;
+    void* mpPoolBegin;                           // +0x24
+    void* mpCapacity;                            // +0x28
+    uint  mnNodeSize;
+    void* mpBucketBuffer;                        // +0x30
+    __forceinline void DoFreeNode(TableNode_00a2e1b0* node)
+    {
+        node->mValue.~TreeValue_00a2e1b0();
+        if (node != mpBucketBuffer) {
+            if (node >= mpPoolBegin && node < mpCapacity) {
+                mPool.deallocate(node);
+            } else
+                operator delete[](node);
+        }
+    }
+    TableIter_00a2e1b0 erase(TableIter_00a2e1b0 i);
+};
+
 // @ 0x00a2e1b0
-void* AudioSystem::FUN_00a2e1b0(void* out, void* node, void* parent)
+TableIter_00a2e1b0 PoolTable_00a2e1b0::erase(TableIter_00a2e1b0 i)
 {
-    int* o = (int*)out;
-    int* par = (int*)parent;
-    int bucketHead = par[9];
-    o[1] = (int)parent;
-    *o = bucketHead;
-    while (bucketHead == 0) {
-        o[1] += 4;
-        bucketHead = *(int*)o[1];
-        *o = bucketHead;
+    TableIter_00a2e1b0 next;
+    next.mpBucket = i.mpBucket;
+    next.mpNode = i.mpNode->mpNext;
+    while (next.mpNode == 0)
+        next.mpNode = *++next.mpBucket;
+    TableNode_00a2e1b0* node = i.mpNode;
+    TableNode_00a2e1b0* current = *i.mpBucket;
+    if (current == node)
+        *i.mpBucket = current->mpNext;
+    else {
+        TableNode_00a2e1b0* following = current->mpNext;
+        while (following != node) {
+            current = following;
+            following = current->mpNext;
+        }
+        current->mpNext = following->mpNext;
     }
-    int* pPrev = (int*)*par;
-    if (pPrev == node) {
-        *par = pPrev[9];
-    } else {
-        for (int* pCur = (int*)pPrev[9]; pCur != node; pCur = (int*)pCur[9])
-            pPrev = pCur;
-        pPrev[9] = ((int*)node)[9];
-    }
-    operator delete[](node);
-    *(int*)((uchar*)this + 0xc) -= 1;
-    return out;
+    DoFreeNode(node);
+    --mnElementCount;
+    return next;
 }
 
 struct EventMsgVec_a2e260 {
@@ -10204,7 +10240,7 @@ bool MgrBase::Create(unsigned name, unsigned id, void* existing, float* pos, voi
     return true;
 }
 
-// the same erase as AudioSystem::FUN_00a2e1b0, as an HT1 member with eastl's by-value iterator; body
+// the same erase as PoolTable_00a2e1b0::erase, as an HT1 member with eastl's by-value iterator; body
 // visible so cl knows it touches only *out and the table.
 __declspec(noinline) HIter* HT1::eraseTo(HIter* out, HIter it)
 {
