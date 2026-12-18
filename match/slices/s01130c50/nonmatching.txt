@@ -1,5 +1,4 @@
 01130c50 275 complete; LTCG + register scheduling in the header parser; (flags /vc71 /O2 /MD /Gy /TP /arch:SSE); difftest WEAK (400 valid, 17.6% coverage, no mismatch)
-01130d90 162 complete; LTCG-free but cl 13.10 schedules the BE32 build and sync loop differently; (flags /vc71 /O2 /MD /Gy /TP /arch:SSE); difftest PASS (400/400, 100% coverage)
 01130e50 183 complete; LTCG + inlined FUN_01130c50/01130d90; (flags /vc71 /O2 /MD /Gy /TP /arch:SSE); difftest PASS (348/400, 100% coverage)
 01130f40 198 complete; LTCG; (flags /vc71 /O2 /MD /Gy /TP /arch:SSE); difftest WEAK (400 valid, 53.3% coverage, no mismatch)
 01131040 190 complete; LTCG; (flags /vc71 /O2 /MD /Gy /TP /arch:SSE); difftest PASS (306/400, 74.2% coverage)
