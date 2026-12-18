@@ -618,6 +618,16 @@ unsigned short* __stdcall FUN_010f4e10(unsigned short* begin, unsigned short* en
 // ---------------------------------------------------------------------------------------------
 // hk3AxisSweep::shiftBroadPhase (0x010f4e70)
 // ---------------------------------------------------------------------------------------------
+// hkVector4::set and hkVector4::setAdd4 (inline in Havok's headers), as free functions over this slice's plain struct
+static inline void hkVector4Set(hkVector4& v, hkReal a, hkReal b, hkReal c, hkReal d)
+{
+    v.x = a; v.y = b; v.z = c; v.w = d;
+}
+static inline void hkVector4SetAdd4(hkVector4& r, const hkVector4& a, const hkVector4& b)
+{
+    r.x = a.x + b.x; r.y = a.y + b.y; r.z = a.z + b.z; r.w = a.w + b.w;
+}
+
 // @ 0x010f4e70
 void hk3AxisSweep::shiftBroadPhase(const hkVector4& delta, hkVector4& effectiveDelta,
                                    hkArray<hkBroadPhaseHandle*>& movedObjects)
@@ -636,11 +646,9 @@ void hk3AxisSweep::shiftBroadPhase(const hkVector4& delta, hkVector4& effectiveD
     m_offsetLow.z += shift.z;
     m_offsetLow.w += shift.w;
 
-    _ReadWriteBarrier();
-    m_offsetHigh.x = hkOne / m_scale.x + m_offsetLow.x;
-    m_offsetHigh.y = hkOne / m_scale.y + m_offsetLow.y;
-    m_offsetHigh.z = hkOne / m_scale.z + m_offsetLow.z;
-    m_offsetHigh.w = m_offsetLow.w;
+    hkVector4 span;
+    hkVector4Set(span, hkOne / m_scale.x, hkOne / m_scale.y, hkOne / m_scale.z, 0.0f);
+    hkVector4SetAdd4(m_offsetHigh, m_offsetLow, span);
 
     effectiveDelta.x = -shift.x;
     effectiveDelta.y = -shift.y;
