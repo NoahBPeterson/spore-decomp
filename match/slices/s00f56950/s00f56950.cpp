@@ -430,16 +430,27 @@ cCloudEffectCommand::cCloudEffectCommand(const cCloudEffectCommand& src)
     s254.AssignFrom(src.s254);
 }
 
+// 32-bit flag set with eastl::bitset's operators
+struct FlagSet32
+{
+    uint32_t w;
+    FlagSet32& operator|=(const FlagSet32& x) { w |= x.w; return *this; }
+    FlagSet32& operator&=(const FlagSet32& x) { w &= x.w; return *this; }
+    bool any() const { return w != 0; }
+    FlagSet32& set(unsigned i) { w |= 1u << (i & 31); return *this; }
+};
+inline FlagSet32 operator&(const FlagSet32& a, const FlagSet32& b) { FlagSet32 t(a); t &= b; return t; }
+
 // @ 0x00f57410
 void cCloudEffect::Update(char flag)
 {
     if (flag == 0) {
         if (mFlag2c0 != 0)
-            mCmd.mFlags08 |= 0x80000000;
+            ((FlagSet32*)&mCmd.mFlags08)->set(31);
         if (mCmd.b128[0] == 0) {
             if (mFlag2c0 != 0)
                 mCmd.b128[0] = 2;
-            else if ((mCmd.mFlags08 & DAT_015b0bfc) != 0)
+            else if ((*(FlagSet32*)&mCmd.mFlags08 & *(FlagSet32*)&DAT_015b0bfc).any())
                 mCmd.b128[0] = 1;
         }
         cCloudEffectCommand* p = (cCloudEffectCommand*)EAAllocate(0x268, "Swarm", 0, 0, 0, 0);
