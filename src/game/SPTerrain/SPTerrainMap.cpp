@@ -2263,59 +2263,73 @@ void VecF::Insert(float* pos, unsigned int n, const float* pvalue)
     }
 }
 
+struct InsertElem_00f8f6d0
+{
+    float x, y, z;
+    InsertElem_00f8f6d0(const InsertElem_00f8f6d0& o) : x(o.x), y(o.y), z(o.z) {}
+};
+// uninitialized_copy returns its iterator (a class with a constructor) through a hidden pointer
+struct InsertIter_00f8f6d0 { InsertElem_00f8f6d0* mpCurrent; InsertIter_00f8f6d0() : mpCurrent(0) {} };
+struct InsertTag_00f8f6d0 {};
+InsertIter_00f8f6d0 InsertUninitCopy_00f8f6d0(const InsertElem_00f8f6d0* first, const InsertElem_00f8f6d0* last, InsertElem_00f8f6d0* dest, InsertTag_00f8f6d0);   // 0x004797a0
+void InsertUninitFillN_00f8f6d0(InsertElem_00f8f6d0* dest, unsigned int n, const InsertElem_00f8f6d0* value);   // 0x006a4100
+void InsertCopyBackward_00f8f6d0(InsertElem_00f8f6d0* first, InsertElem_00f8f6d0* last, InsertElem_00f8f6d0* destEnd);   // 0x00abced0
+InsertElem_00f8f6d0* InsertUninitMove_00f8f6d0(InsertElem_00f8f6d0* first, InsertElem_00f8f6d0* last, InsertElem_00f8f6d0* dest);   // 0x007ec550
+static __forceinline InsertElem_00f8f6d0* UninitCopyTail_00f8f6d0(InsertElem_00f8f6d0* first, InsertElem_00f8f6d0* last, InsertElem_00f8f6d0* dest)
+{
+    InsertTag_00f8f6d0 tag;
+    const InsertIter_00f8f6d0 i(InsertUninitCopy_00f8f6d0(first, last, dest, tag));
+    return i.mpCurrent;
+}
+static __forceinline void UninitFillTail_00f8f6d0(InsertElem_00f8f6d0* dest, unsigned int n, const InsertElem_00f8f6d0* value)
+{
+    InsertUninitFillN_00f8f6d0(dest, n, value);
+}
+static __forceinline InsertElem_00f8f6d0* UninitMoveTail_00f8f6d0(InsertElem_00f8f6d0* first, InsertElem_00f8f6d0* last, InsertElem_00f8f6d0* dest)
+{
+    return InsertUninitMove_00f8f6d0(first, last, dest);
+}
+struct InsertVec_00f8f6d0 { InsertElem_00f8f6d0 *mpBegin, *mpEnd, *mpCap; };
+static __forceinline void InsertElems_00f8f6d0(InsertVec_00f8f6d0* v, InsertElem_00f8f6d0* position, unsigned int n, const InsertElem_00f8f6d0& value)
+{
+    if (n <= (unsigned int)(v->mpCap - v->mpEnd)) {
+        if (n > 0) {
+            const InsertElem_00f8f6d0 temp = value;
+            const unsigned int nExtra = (unsigned int)(v->mpEnd - position);
+            InsertElem_00f8f6d0* const pEnd = v->mpEnd;
+            if (n < nExtra) {
+                UninitCopyTail_00f8f6d0(pEnd - n, pEnd, pEnd);
+                v->mpEnd += n;
+                InsertCopyBackward_00f8f6d0(position, pEnd - n, pEnd);
+                DoFill(position, position + n, &temp);
+            } else {
+                UninitFillTail_00f8f6d0(pEnd, n - nExtra, &temp);
+                v->mpEnd += n - nExtra;
+                UninitCopyTail_00f8f6d0(position, pEnd, v->mpEnd);
+                v->mpEnd += nExtra;
+                DoFill(position, pEnd, &temp);
+            }
+        }
+    } else {
+        const unsigned int nPrevSize = (unsigned int)(v->mpEnd - v->mpBegin);
+        const unsigned int nGrowSize = nPrevSize > 0 ? nPrevSize * 2 : 1;
+        const unsigned int nNewSize = nGrowSize > nPrevSize + n ? nGrowSize : nPrevSize + n;
+        InsertElem_00f8f6d0* const pNewData = nNewSize ? (InsertElem_00f8f6d0*)operator new[](nNewSize * sizeof(InsertElem_00f8f6d0), 0x80, 0, "Simulator", 0, 0, ALLOC_FILE, 0xe5) : 0;
+        InsertElem_00f8f6d0* pNewEnd = UninitMoveTail_00f8f6d0(v->mpBegin, position, pNewData);
+        UninitFillTail_00f8f6d0(pNewEnd, n, &value);
+        pNewEnd = UninitMoveTail_00f8f6d0(position, v->mpEnd, pNewEnd + n);
+        if (v->mpBegin)
+            operator delete[](v->mpBegin);
+        v->mpBegin = pNewData;
+        v->mpEnd = pNewEnd;
+        v->mpCap = pNewData + nNewSize;
+    }
+}
+
 // @ 0x00f8f6d0
 void VecAI::Insert(Elem12* pos, unsigned int n, const Elem12* pvalue)
 {
-    if (n > static_cast<unsigned int>(mpCap - mpEnd)) {
-        unsigned int size = static_cast<unsigned int>(mpEnd - mpBegin);
-        unsigned int newCap = size * 2;
-        if (size == 0)
-            newCap = 1;
-        unsigned int need = size + n;
-        if (newCap <= need)
-            newCap = need;
-        Elem12* pNew = 0;
-        if (newCap != 0)
-            pNew = static_cast<Elem12*>(operator new[](static_cast<int>(newCap * sizeof(Elem12)),
-                                                     0x80, 0, "Simulator", 0, 0, ALLOC_FILE, 0xe5));
-        unsigned int prefixCount = static_cast<unsigned int>(pos - mpBegin);
-        Elem12* base = static_cast<Elem12*>(eastl_fill(pNew, mpBegin, static_cast<int>(prefixCount * sizeof(Elem12))));
-        Elem12* dst = base + prefixCount;
-        Elem12 tmp = *pvalue;
-        for (unsigned int i = 0; i < n; ++i)
-            dst[i] = tmp;
-        unsigned int tailCount = static_cast<unsigned int>(mpEnd - pos);
-        Elem12* newEnd = static_cast<Elem12*>(eastl_fill(dst + n, pos, static_cast<int>(tailCount * sizeof(Elem12))));
-        if (mpBegin != 0)
-            operator delete[](mpBegin);
-        mpBegin = pNew;
-        mpEnd = newEnd + tailCount;
-        mpCap = pNew + newCap;
-    } else if (n != 0) {
-        Elem12 tmp = *pvalue;
-        unsigned int tailCount = static_cast<unsigned int>(mpEnd - pos);
-        if (n < tailCount) {
-            Elem12* src = mpEnd - n;
-            eastl_fill(mpEnd, src, static_cast<int>(n * sizeof(Elem12)));
-            mpEnd += n;
-            memmove(pos + n, pos, static_cast<size_t>(src - pos) * sizeof(Elem12));
-            for (Elem12* q = pos; q != pos + n; ++q)
-                DoFill(q, q + 1, &tmp);
-        } else {
-            Elem12* oldEnd = mpEnd;
-            unsigned int fill = n - tailCount;
-            Elem12* q = mpEnd;
-            for (unsigned int i = 0; i < fill; ++i) {
-                DoFill(q, q + 1, &tmp);
-                ++q;
-            }
-            mpEnd += fill;
-            eastl_fill(mpEnd, pos, static_cast<int>(tailCount * sizeof(Elem12)));
-            mpEnd += tailCount;
-            for (q = pos; q != oldEnd; ++q)
-                DoFill(q, q + 1, &tmp);
-        }
-    }
+    InsertElems_00f8f6d0((InsertVec_00f8f6d0*)this, (InsertElem_00f8f6d0*)pos, n, *(const InsertElem_00f8f6d0*)pvalue);
 }
 
 // @ 0x00f8f8a0
