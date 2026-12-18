@@ -169,7 +169,7 @@ int  StringCompare(const char* a, const char* b);    // 0x011e8b90
 int  StringCompareNoCase(const char* a, const char* b);   // 0x011e8bd0
 __declspec(noinline) int  StringLength(const char* s);                    // 0x011e8c40
 char* StringFindChar(const char* s, char c);         // 0x011e8c60
-void ConvertDtoA(double value, int* exp10, double* mantissa);          // 0x011e8c90
+void ConvertDtoA(double value, double* mantissa, int* exp10);          // 0x011e8c90
 int  ConvertfToA(char* out, double value, unsigned int decimals);      // 0x011e8f10
 char* ConvertfToALow(char* out, double value, unsigned int decimals, char e);  // 0x011e9090
 char* ConvertfToAHigh(char* out, double value, unsigned int decimals, char e); // 0x011e9100
@@ -505,63 +505,65 @@ char* StringFindChar(const char* s, char c)
 // ---------------------------------------------------------------------------
 // double / float to ASCII
 // ---------------------------------------------------------------------------
-// @ 0x011e8c90
-void ConvertDtoA(double value, int* exp10, double* mantissa)
+// True for infinities and NaNs (both exponent patterns the library tests for).
+static __forceinline bool IsNotFinite(double value)
 {
-    double x = value;
+    const unsigned __int64 bits = *(const unsigned __int64*)&value;
+    return (bits & 0xffe0000000000000ui64) == 0xffe0000000000000ui64 || (bits & 0x7fe0000000000000ui64) == 0x7fe0000000000000ui64;
+}
+// @ 0x011e8c90
+void ConvertDtoA(double value, double* mantissa, int* exp10)
+{
     *exp10 = 0;
-    if (x == 0.0)
+    if (value == 0.0)
     {
         *mantissa = 0.0;
         return;
     }
-    bool neg = x < 0.0;
-    x = x < 0.0 ? -x : x;
-    if (x < 1.0 && x <= 1e-10)
+    bool negative = false;
+    if (value < 0.0)
     {
-        int n = 0;
-        do
-        {
-            x *= 10000000000.0;
-            n -= 10;
-        } while (x <= 1e-10);
-        *exp10 = n;
+        value *= -1.0;
+        negative = true;
     }
-    if (x < 1.0)
+    if (!IsNotFinite(value))
     {
-        while (x < 1.0)
+        if (value >= 1.0)
         {
-            x *= 10.0;
-            (*exp10)--;
-        }
-    }
-    else
-    {
-        if (x >= 10000000000.0)
-        {
-            int n = 0;
-            do
+            while (value >= 10000000000.0)
             {
-                x *= 1e-10;
-                n += 10;
-            } while (x >= 10000000000.0);
-            *exp10 = n;
+                value *= 1e-10;
+                *exp10 += 10;
+            }
+            while (value >= 10.0)
+            {
+                value *= 0.1;
+                ++*exp10;
+            }
         }
-        while (x >= 10.0)
+        else
         {
-            x *= 0.1;
-            (*exp10)++;
+            while (value <= 1e-10)
+            {
+                value *= 10000000000.0;
+                *exp10 -= 10;
+            }
+            while (value < 1.0)
+            {
+                value *= 10.0;
+                --*exp10;
+            }
+        }
+        if (*exp10 != -312)
+        {
+            if (negative)
+                value *= -1.0;
+            *mantissa = value;
+            return;
         }
     }
-    if (*exp10 == -312)
-    {
-        *mantissa = 0.0;
-        *exp10 = 999;
-        return;
-    }
-    if (neg)
-        x = -x;
-    *mantissa = x;
+    *mantissa = 0.0;
+    *exp10 = 999;
 }
 
 // @ 0x011e8e00
@@ -658,7 +660,7 @@ char* ConvertfToALow(char* out, double value, unsigned int decimals)
 {
     int ex;
     double mantissa;
-    ConvertDtoA(value, &ex, &mantissa);
+    ConvertDtoA(value, &mantissa, &ex);
     char* p = (char*)(size_t)ConvertfToA(out, mantissa, decimals);
     *p = 'e';
     ++p;
@@ -678,7 +680,7 @@ char* ConvertfToAHigh(char* out, double value, unsigned int decimals)
 {
     int ex;
     double mantissa;
-    ConvertDtoA(value, &ex, &mantissa);
+    ConvertDtoA(value, &mantissa, &ex);
     char* p = (char*)(size_t)ConvertfToA(out, mantissa, decimals);
     *p = 'E';
     ++p;
@@ -714,7 +716,7 @@ char* ConvertGtoA(char* out, double value, int width, char upper)
 {
     int ex;
     double mantissa;
-    ConvertDtoA(value, &ex, &mantissa);
+    ConvertDtoA(value, &mantissa, &ex);
     if (ex >= -4 && ex < width)
     {
         ConvertfToA(out, value, width);
