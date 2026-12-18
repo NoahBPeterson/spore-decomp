@@ -938,41 +938,6 @@ void SlotVec::PushDefault()
 }
 
 // ===========================================================================
-// 0x00b0e400 -- add agent to the +0x24 vector if not already present.
-// ===========================================================================
-// @ 0x00b0e400
-bool cSkinner::AddAgent(void* agent)
-{
-    AgentVec* vec = (AgentVec*)((char*)this + 0x24);
-    void** it = vec->mpBegin;
-    void** end = vec->mpEnd;
-    for (; it != end; ++it) {
-        if (*it == agent)
-            return false;
-    }
-
-    if (agent != 0)
-        ((void(__fastcall*)(void*))(*(void***)agent)[0x60 / 4])(agent);
-
-    void** p = vec->mpEnd;
-    if (p < vec->mpCap) {
-        vec->mpEnd = p + 1;
-        if (p != 0) {
-            *p = agent;
-            if (agent == 0)
-                return true;
-            ((void(__fastcall*)(void*))(*(void***)agent)[0x60 / 4])(agent);
-        }
-    } else {
-        ((VecGrowStub*)vec)->GrowOne(p, &agent);
-    }
-
-    if (agent != 0)
-        ((void(__fastcall*)(void*))(*(void***)agent)[0x5c / 4])(agent);
-    return true;
-}
-
-// ===========================================================================
 // 0x00b0e490 -- allocate (or reuse) a KeySlot and store *value in it.
 // ===========================================================================
 // @ 0x00b0e490
@@ -1013,3 +978,82 @@ u32 SlotVec::Acquire(void** value)
         self->mnFreeHead = idx;
     return idx;
 }
+
+// ---------------------------------------------------------------------------
+// 0x00b0e400: the same code as 0x00ff4b10, for the type used here.
+// ---------------------------------------------------------------------------
+#include <new>
+namespace port_00b0e400 {
+struct RefObject {
+    virtual void s00(); virtual void s01(); virtual void s02(); virtual void s03(); virtual void s04(); virtual void s05();
+    virtual void s06(); virtual void s07(); virtual void s08(); virtual void s09(); virtual void s10(); virtual void s11();
+    virtual void s12(); virtual void s13(); virtual void s14(); virtual void s15(); virtual void s16(); virtual void s17();
+    virtual void s18(); virtual void s19(); virtual void s20(); virtual void s21(); virtual void s22();
+    virtual void Release();         // +0x5c
+    virtual void AddRef();          // +0x60
+};
+struct ObjectPtr {
+    RefObject* mpObject;
+    ObjectPtr(RefObject* object) : mpObject(object) { if (mpObject) mpObject->AddRef(); }
+    ObjectPtr(const ObjectPtr& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    bool operator==(const RefObject* object) const { return mpObject == object; }
+    ~ObjectPtr() { if (mpObject) mpObject->Release(); }
+};
+// eastl::vector<ObjectPtr>
+struct ObjectVector {
+    ObjectPtr* mpBegin;
+    ObjectPtr* mpEnd;
+    ObjectPtr* mpCapacity;
+    ObjectPtr* begin() { return mpBegin; }
+    ObjectPtr* end() { return mpEnd; }
+    void DoInsertValue(ObjectPtr* position, const ObjectPtr& value);     // 0x00b0df20
+    void push_back(const ObjectPtr& value)
+    {
+        if (mpEnd < mpCapacity)
+            ::new (mpEnd++) ObjectPtr(value);
+        else
+            DoInsertValue(mpEnd, value);
+    }
+};
+struct ObjectOwner {
+    char         pad000[0x24];
+    ObjectVector mObjects;          // +0x24
+    bool AddObject(RefObject* object);
+};
+
+template <typename Iterator, typename T>
+static inline Iterator Find(Iterator first, Iterator last, const T& value)
+{
+    while (first != last && !(*first == value))
+        ++first;
+    return first;
+}
+
+// Adds an object unless it is already in the list.
+// @ 0x00b0e400
+bool ObjectOwner::AddObject(RefObject* object)
+{
+    ObjectPtr* const it = Find(mObjects.begin(), mObjects.end(), object);
+    if (it != mObjects.end())
+        return false;
+    ObjectVector& objects = mObjects;
+    // push_back of a counted pointer made from the object
+    RefObject* pointer = object;
+    if (object)
+        object->AddRef();
+    if (objects.mpEnd < objects.mpCapacity) {
+        ObjectPtr* const slot = objects.mpEnd++;
+        if (slot) {
+            slot->mpObject = object;
+            if (object)
+                object->AddRef();
+        }
+    } else {
+        objects.DoInsertValue(objects.mpEnd, reinterpret_cast<const ObjectPtr&>(pointer));
+        object = pointer;
+    }
+    if (object)
+        object->Release();
+    return true;
+}
+}  // namespace port_00b0e400
