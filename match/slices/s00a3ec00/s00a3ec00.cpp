@@ -561,58 +561,6 @@ TrackEntry::TrackEntry(const TrackEntry& src) : mName(src.mName), mItems(src.mIt
 Track::~Track() throw() {
 }
 
-// @ 0x00a3f880
-void VecTItem::DoInsertAtom(tItem* pos, const tItem* value) {
-    tItem* end = mpEnd;
-    if (end != mpCapacity) {
-        const char* v = (const char*)value;
-        if ((char*)pos <= v && v < (char*)end) v += 0x20;
-        if (end) {
-            tItem* prev = end - 1;
-            end->a = prev->a;
-            end->b = prev->b;
-            end->c = prev->c;
-            end->v.CopyCtor(prev->v);
-        }
-        FUN_00a3f480((u32*)pos, (u32*)(mpEnd - 1), (u32*)mpEnd);
-        tItem* d = pos;
-        const tItem* s = (const tItem*)v;
-        d->a = s->a;
-        d->b = s->b;
-        d->c = s->c;
-        d->v.Assign(s->v);
-        mpEnd = mpEnd + 1;
-        return;
-    }
-    int n = (int)(mpEnd - mpBegin);
-    tItem* nd;
-    if (n == 0) {
-        n = 1;
-        nd = (tItem*)EAAllocate(n << 5, kEastlTag, 0, 0, (int)kEastlFile, 0xd1);
-    } else {
-        n = n * 2;
-        if (n == 0) nd = 0;
-        else nd = (tItem*)EAAllocate(n << 5, kEastlTag, 0, 0, (int)kEastlFile, 0xd1);
-    }
-    tItem* p = mpBegin;
-    tItem* endp = FUN_00a3f300(p, pos, nd);
-    FUN_00bda890(p, pos, nd);
-    if (endp) {
-        endp->a = value->a;
-        endp->b = value->b;
-        endp->c = value->c;
-        endp->v.CopyCtor(value->v);
-    }
-    tItem* save = mpEnd;
-    tItem* ni = FUN_00a3f300(pos, save, endp + 1);
-    FUN_00bda890(pos, save, endp + 1);
-    tItem* ob = mpBegin;
-    if (ob != 0 && ((int*)ob)[-1] != 0) operator delete(ob);
-    mpBegin = nd;
-    mpEnd = ni;
-    mpCapacity = (tItem*)((char*)nd + (n << 5));
-}
-
 // @ 0x00a3fa50
 VecTE::VecTE(const VecTE& src) {
     int n = (int)(src.mpEnd - src.mpBegin);
@@ -688,3 +636,68 @@ u32* FUN_00a3fd20(u32* first, u32* last, u32* dst) {
 // @ 0x00a3fd70
 Pixie::~Pixie() throw() {
 }
+
+// ---------------------------------------------------------------------------
+// 0x00a3f880: the same code as 0x00b84e90, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00a3f880 {
+void* __cdecl Allocate(unsigned size, const char* name, int flags, unsigned debugFlags, const char* file, int line);  // 0x00f473a0
+void __cdecl Deallocate(void* p);                        // 0x00f47380
+extern const char kAllocatorName[];
+extern const char kAllocatorFile[];
+struct Detail {
+    int mData[5];
+    Detail(const Detail& x);
+    ~Detail();
+    Detail& operator=(const Detail& x);
+};
+struct Element {
+    int    m00;
+    int    m04;
+    int    m08;
+    Detail mDetail;         // +0x0c
+};
+Element* UninitializedMoveStart(Element* first, Element* last, Element* dest);
+Element* UninitializedMoveCommit(Element* first, Element* last, Element* dest);
+Element* CopyBackward(Element* first, Element* last, Element* resultEnd);
+static __forceinline Element* UninitializedMove(Element* first, Element* last, Element* dest)
+{
+    Element* const result = UninitializedMoveStart(first, last, dest);
+    UninitializedMoveCommit(first, last, dest);
+    return result;
+}
+// eastl::vector<Element>
+struct ElementVector {
+    Element* mpBegin;       // +0x00
+    Element* mpEnd;         // +0x04
+    Element* mpCapacity;    // +0x08
+    void DoInsertValue(Element* position, const Element& value);
+};
+
+// @ 0x00a3f880
+void ElementVector::DoInsertValue(Element* position, const Element& value)
+{
+    if (mpEnd != mpCapacity) {
+        const Element* pValue = &value;
+        if (pValue >= position && pValue < mpEnd)
+            ++pValue;
+        ::new ((void*)mpEnd) Element(*(mpEnd - 1));
+        CopyBackward(position, mpEnd - 1, mpEnd);
+        *position = *pValue;
+        ++mpEnd;
+    } else {
+        const unsigned nPreviousSize = (unsigned)(mpEnd - mpBegin);
+        const unsigned nNewSize = nPreviousSize > 0 ? 2 * nPreviousSize : 1;
+        Element* const pNewData = nNewSize ? (Element*)Allocate(nNewSize * sizeof(Element), kAllocatorName, 0, 0, kAllocatorFile, 0xd1) : 0;
+        Element* pNewEnd = UninitializedMove(mpBegin, position, pNewData);
+        ::new ((void*)pNewEnd) Element(value);
+        ++pNewEnd;
+        pNewEnd = UninitializedMove(position, mpEnd, pNewEnd);
+        if (mpBegin && ((int*)mpBegin)[-1])
+            Deallocate(mpBegin);
+        mpBegin = pNewData;
+        mpEnd = pNewEnd;
+        mpCapacity = pNewData + nNewSize;
+    }
+}
+}  // namespace port_00a3f880
