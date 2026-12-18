@@ -59,3 +59,5 @@
 ../src/game/SPGonzago/SPCitizenBehaviorTree.cpp  ?FindNearestObj@CitizenTree@SP@@YAPAXPAPAXPBV?$Vector3Template@M$0A@@fpu@math@rw@@P6A_NPAX@Z@Z  00d94c60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCitizenBehaviorTree.cpp  ?FUN_00d93560@@YAEPAUcObj@@@Z  00d93560  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCitizenBehaviorTree.cpp  ?FUN_00d934f0@@YAEPAUcObj@@@Z  00d934f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCitizenBehaviorTree.cpp  ?ExtinguishCitizen_Activate@@YA_NPAVcGateCitizen@@@Z  00d960b0  /O2 /Ob2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCitizenBehaviorTree.cpp  ?FUN_00d90f90@SP@@YA_NPAVcSPCreatureCitizen_s00d9_0640@@PAX1E1PAH@Z  00d90f90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

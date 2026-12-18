@@ -4,4 +4,3 @@
 # cross-call register allocation / scheduling in the larger functions.  The device writes go through
 # IDirect3DDevice9 vtbl slot 0x104 (SetTexture); the software mirror lives in rw::graphics::ActiveState.
 011f0840  1218  ActiveState::Initialize (global initialiser: zero/definite-init of the D3DPRESENT_PARAMETERS, transform / colour / ambient / light / UV / fog state and the render-, texture-stage- and sampler-state shadows): complete; the original inlines a large rep-stosd block plus many absolute-address stores that a single-object compile cannot lay out identically (/LTCG). /vc71 /O2 /MD /Gy /EHsc /TP
-011f1210    61  ActiveState::CheckUVMapping (build the UV-used mask and max UV over the 17 UV slots, flag the soft-state dirty bit when it changes): complete; the original keeps the running max in dl and does `xor ecx,ecx; mov cl,[table]` where this compiler emits movzx, so the loop body differs by a few bytes.  /vc71 /O2 /MD /Gy /EHsc /TP

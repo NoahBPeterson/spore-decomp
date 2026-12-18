@@ -185,6 +185,14 @@ int Wrapper790(char* dst, unsigned remain, const char* fmt, ...) {
 // ---------------------------------------------------------------------------
 // 0x011ea7d0 -- open a filesys stream and report whether it is non-empty
 // ---------------------------------------------------------------------------
+struct RwFsAllocatorIface {            // the filesys allocator as retail calls it: slot 2 frees a FreeDesc
+  virtual void Slot0() = 0;
+  virtual void Slot1() = 0;
+  virtual void Free(const FreeDesc& desc) = 0;
+};
+struct FreeRequest : FreeDesc {         // a descriptor that frees one block
+  FreeRequest(void* p) { memset(this, 0, sizeof(FreeDesc)); mPtr = p; }
+};
 // @ 0x011ea7d0
 bool FileIsNonEmpty(const char* path) {
   FsHandle* mem = (FsHandle*)RwAlloc(0x28);
@@ -192,11 +200,8 @@ bool FileIsNonEmpty(const char* path) {
   int size = h->m08;
   bool nonempty = size != 0;
   h->Cleanup();
-  AllocVtbl* vtbl = *(AllocVtbl**)g_rwFsAllocator;
-  FreeDesc desc;
-  memset(&desc, 0, sizeof(desc));
-  desc.mPtr = h;
-  vtbl->release(g_rwFsAllocator, &desc);
+  RwFsAllocatorIface* alloc = (RwFsAllocatorIface*)g_rwFsAllocator;
+  alloc->Free(FreeRequest(h));
   return nonempty;
 }
 
@@ -212,11 +217,8 @@ uint64_t FileSizePair(const char* path) {
   if (open != 0)
     size = h->mSize;
   h->Cleanup();
-  AllocVtbl* vtbl = *(AllocVtbl**)g_rwFsAllocator;
-  FreeDesc desc;
-  memset(&desc, 0, sizeof(desc));
-  desc.mPtr = h;
-  vtbl->release(g_rwFsAllocator, &desc);
+  RwFsAllocatorIface* alloc = (RwFsAllocatorIface*)g_rwFsAllocator;
+  alloc->Free(FreeRequest(h));
   return size;
 }
 

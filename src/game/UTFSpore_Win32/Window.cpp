@@ -358,7 +358,6 @@ struct WindowLayout : public EA::UTFWin::ISerializable,   // +0x00
   bool AllAncestorsFocusable(char param);                 // 0x0095fbb0
   WindowLayout* GetFocusableAncestor(bool param);         // 0x0095fc00
   void RemoveChildFocus();                                // 0x0095fc50
-  int WalkChildren(int* iface);                           // 0x0095fcc0
   void UpdateAncestorFlags();                             // 0x00960ae0
   void UpdateChildClipFlags();       // 0x00960b40
   bool GetClipArea(EA::RectT<float>& out);                // 0x00960be0
@@ -540,9 +539,20 @@ void WindowLayout::RemoveChildFocus()
 }
 
 // @ 0x0095fcc0
-int WindowLayout::WalkChildren(int* iface)
+IRetailWindow* ChildCacheTable::GetWindowChild(IRetailWindow* root, unsigned int id, bool recursive)
 {
-  (void)iface;
+  EA::UTFWin::WindowIterator it = root->ChildBegin();
+  EA::UTFWin::WindowIterator end = root->ChildEnd();
+  for (; it.mpNode != end.mpNode; it.mpNode = it.mpNode->mpNext) {
+    IRetailWindow* child = reinterpret_cast<IRetailWindow*>(it.mpNode) - 1;
+    if (child->GetId() == id)
+      return child;
+    if (recursive) {
+      IRetailWindow* found = GetWindowChild(child, id, recursive);
+      if (found)
+        return found;
+    }
+  }
   return 0;
 }
 

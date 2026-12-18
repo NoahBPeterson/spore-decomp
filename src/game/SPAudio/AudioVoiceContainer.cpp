@@ -897,21 +897,15 @@ bool VoiceContainer_s00a3_3ee0::ConnectToSubmix(uint32_t submixId, rw::audio::co
 namespace EA { namespace Audio {
 bool VoiceContainer_s00a3_3ee0::Connect()
 {
-    int n = mChain.size();
-    int i = 0;
     bool ok = true;
-    if (0 < n) {
-        int k = 0;
-        int off = 0;
-        do {
-            if (((rw::audio::core::PlugInConfig_s00a3_3ee0*)((char*)mChain.mpBegin + off))->plugInHandle->guid == kGuidSend) {
-                uint32_t id = *(uint32_t*)(k + (int)mpSendBegin);
-                k += 4;
-                ok &= ConnectToSubmix(id, mppPlugins[i]);
-            }
-            off += 0xc;
-            ++i;
-        } while (i < n);
+    int send = 0;
+    int n = mChain.size();
+    for (int i = 0; i < n; ++i) {
+        if (mChain.mpBegin[i].plugInHandle->guid == kGuidSend) {
+            uint32_t id = mpSendBegin[send++];
+            rw::audio::core::PlugIn_s00a3_3ee0* plugin = mppPlugins[i];
+            ok &= ConnectToSubmix(id, plugin);
+        }
     }
     mbConnected = true;
     return ok;

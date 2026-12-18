@@ -1,0 +1,3 @@
+# source  symbol  va  flags   (proved equivalent, not byte-exact: tools/contrib/prove.py)
+slices/s0088e980/s0088e980.cpp  ??0FaceSourceList@@QAE@ABU0@@Z  0088e980  /O2 /MD /Gy /EHsc /TP /MT /GS- /GR- /arch:SSE
+slices/s0088e980/s0088e980.cpp  ??0FontPtrList@@QAE@ABU0@@Z  0088e210  /O2 /MD /Gy /EHsc /TP /MT /GS- /GR- /arch:SSE

@@ -5160,17 +5160,16 @@ void __fastcall FUN_00f98800(TerrainSphere* self, void* dummy, Vec3* out, Vec3* 
 {
     float h = self->mMap->GetHeightAt(dir);
     const float eps = 1e-8f;
-    float len2 = (float)((double)dir->x * dir->x + (double)dir->y * dir->y + (double)dir->z * dir->z);
+    const Vec3& d = *dir;
+    float len2 = (float)((double)d.x * d.x + (double)d.y * d.y + (double)d.z * d.z);
     float inv = (float)(1.0 / sqrt((double)len2 + eps));
-    float x = dir->x;
-    float y = dir->y;
-    float z = dir->z;
-    float rx = x * inv;
-    float ry = y * inv;
-    float rz = z * inv;
-    out->x = h * rx;
-    out->y = h * ry;
-    out->z = h * rz;
+    Vec3 n;
+    n.x = d.x * inv;
+    n.y = d.y * inv;
+    n.z = d.z * inv;
+    out->x = n.x * h;
+    out->y = n.y * h;
+    out->z = n.z * h;
 }
 
 // @ 0x00f98890
@@ -5608,12 +5607,15 @@ bool cTerrainSphere141::FUN_00f9abc0(float* dir)
 }
 
 // @ 0x00f9ada0
-void FUN_00f9ada0(float* dst, const float* src)
+// Returns dst (retail keeps it in EAX throughout, and the caller in 0x00fa6480 uses the result).
+float* FUN_00f9ada0(float* dst, const float* src)
 {
-    float inv = 1.0f / sqrt((double)src[0] * src[0] + (double)src[1] * src[1] + (double)src[2] * src[2]);
+    float inv = 1.0f / sqrt((double)(src[0] * src[0] + src[1] * src[1] + src[2] * src[2]));
+    double y = src[1] * inv;
     dst[0] = src[0] * inv;
+    dst[1] = (float)y;
     dst[2] = src[2] * inv;
-    dst[1] = src[1] * inv;
+    return dst;
 }
 
 // @ 0x00f9adf0
@@ -8093,26 +8095,16 @@ void cTerrainSphere_s00fa_3860::DrawLayerRTT(void* viewer, void* a3)
 // @ 0x00fa3b30
 void cTerrainSphere_s00fa_3860::FUN_00fa3b30()
 {
-    int i = 0;
-    SphereLightGroup* g = mGroups;
-    do {
-        unsigned n = (unsigned)((unsigned*)g->end - (unsigned*)g->begin);
-        unsigned j = 0;
-        if (n != 0) {
-            do {
-                unsigned* slot = (unsigned*)g->begin + j;
-                unsigned elem = *slot;
-                if (elem != 0) {
-                    unsigned flags = ((SphereGroupEntry*)elem)->mFlags;
-                    if ((flags >> 3) & 1)
-                        FUN_00fa29b0((i << 0x18) | j);
-                }
-                j++;
-            } while (j < (unsigned)((unsigned*)g->end - (unsigned*)g->begin));
+    for (int i = 0; i < 4; i++) {
+        SphereLightGroup* g = &mGroups[i];
+        for (unsigned j = 0; j < (unsigned)((SphereGroupEntry**)g->end - (SphereGroupEntry**)g->begin); j++) {
+            if (((SphereGroupEntry**)g->begin)[j] != 0) {
+                bool bActive = ((((SphereGroupEntry**)g->begin)[j]->mFlags >> 3) & 1) != 0;
+                if (bActive)
+                    FUN_00fa29b0((i << 0x18) | j);
+            }
         }
-        i++;
-        g++;
-    } while (i < 4);
+    }
 }
 
 // @ 0x00fa3ba0

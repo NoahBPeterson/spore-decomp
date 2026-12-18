@@ -187,7 +187,7 @@ struct cMapInfo_s00a7_5dd0 {
     void   SampleScalar4(float* out, uint32_t a);               // 0x00a76990
     void   Init12(const float* rect, int a2, int a3, uint8_t a4, IcOwner_s00a7_5dd0* owner); // 0x00a769b0
     float  SampleBitOriented(const float* p);                   // 0x00a76a50
-    void   NormalizeVec3(float* out, const float* v);           // 0x00a76b30
+    float* NormalizeVec3(float* out, const float* v);           // 0x00a76b30
     void   Init13(const float* rect, int a2, int a3, uint8_t a4, IcOwner_s00a7_5dd0* owner); // 0x00a76b80
     float  SampleByteOriented(const float* p);                  // 0x00a76c20
     float* SampleVec3(float* out, uint32_t a);                  // 0x00a76cd0
@@ -1199,12 +1199,13 @@ float cMapInfo_s00a7_5dd0::SampleBitOriented(const float* p)
 
 // @ 0x00a76b30
 namespace EA { namespace Swarm {
-void cMapInfo_s00a7_5dd0::NormalizeVec3(float* out, const float* v)
+float* cMapInfo_s00a7_5dd0::NormalizeVec3(float* out, const float* v)
 {
     float len = 1.0f / sqrtf(v[0] * v[0] + v[1] * v[1] + v[2] * v[2] + 1e-9f);
     out[0] = v[0] * len;
     out[1] = v[1] * len;
     out[2] = v[2] * len;
+    return out;
 }
 }}  // namespace EA::Swarm
 

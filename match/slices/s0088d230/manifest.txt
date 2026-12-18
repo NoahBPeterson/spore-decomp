@@ -1,0 +1,1 @@
+slices/s0088d230/s0088d230.cpp  ?DoAssign@FontPtrListBase@@QAEXUFontConstIter@@0Ufalse_type@@@Z  0088d230  /O2 /MT /GS- /GR- /TP /arch:SSE

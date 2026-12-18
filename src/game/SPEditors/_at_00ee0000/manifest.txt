@@ -104,3 +104,4 @@
 ../src/game/SPEditors/_at_00ee0000.cpp  ?Init@Entry@@QAEEPAVIWindow@UTFWin@EA@@MMMMPAUIRefObj@@@Z  00eea3c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEditors/_at_00ee0000.cpp  ?SetPoints@View@@QAEXPAH0@Z  00eeb580  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/_at_00ee0000.cpp  ?f00eed3f0@@YAMPAUcNoun@@MDDPAM@Z  00eed3f0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPEditors/_at_00ee0000.cpp  ?f_ee01e0@@YA_NPAUContainer@@PADD@Z  00ee01e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

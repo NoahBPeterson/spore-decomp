@@ -1,6 +1,4 @@
 # va  diff-bytes  reason
-008f3970  56  CSSParser ctor (begin/count); codegen differs (equiv PASS) [equiv REFUTED 2026-11-13 (angr, exact call pairing): the source computes something else, fix the logic before codegen levers; differs in ret#0 memory]
-008f3900  66  CSSParser ctor (begin/end); codegen differs (equiv PASS)
 008f3d20  86  CharStream::MatchString; codegen differs (equiv UNSUPPORTED: push_back extern)
 008f3830  101 CharStream::skip whitespace; codegen differs (equiv UNSUPPORTED: iswctype)
 008f35d0  110 CharStream::skip to ';'/'}'; codegen differs (equiv PASS)

@@ -183,14 +183,29 @@ struct KeyMap4 {
 };
 
 // eastl rbtree (anchor at +4, root at +0xc)
+// eastl::map<unsigned, RbValue>: node = {right, left, parent, color, key (+0x10), value (+0x14)}.
+struct RbValue { int a, b, c; RbValue() : a(0), b(0), c(0) {} };
+struct RbPair {                 // eastl::pair<const unsigned, RbValue>
+  const unsigned first;
+  RbValue second;
+  RbPair(const unsigned& k, const RbValue& v) : first(k), second(v) {}
+};
+struct RbNode { RbNode* mpRight; RbNode* mpLeft; RbNode* mpParent; int mColor; unsigned mKey; RbValue mValue; };
+struct RbIter {
+  RbNode* mpNode;
+  explicit RbIter(RbNode* p) : mpNode(p) {}
+  RbIter(const RbIter& x) : mpNode(x.mpNode) {}
+};
+struct RbTrueType {};
 struct RbTree {
   char   pad0[4];
   void*  mAnchor;     // +4
   void*  mp8;         // +8
   void*  mRoot;       // +0xc
   void*  find(void** out, const unsigned* key);   // 0x00e5c780
-  void*  insert(const unsigned* key);             // 0x00e65030
-  void*  doInsertValue(void* out, void* parent, void* val, unsigned char flag); // 0x01011280
+  void*  insert(const unsigned* key);             // 0x00e65030 (operator[])
+  RbIter DoInsertValue(RbIter position, const RbPair& value, RbTrueType);   // 0x01011280
+  RbIter insert(RbIter position, const RbPair& value) { return DoInsertValue(position, value, RbTrueType()); }
 };
 
 struct cCellGame {
@@ -373,21 +388,23 @@ void FUN_00e64e10() {
 // 0x00e64fc0  KeyMap::erase is in src/game/SPGonzago/SPCellGame.cpp
 
 // ------------------------------------------------------------------
-// @ 0x00e65030
+// @ 0x00e65030 ?insert@RbTree@@QAEPAXPBI@Z
 //  eastl rbtree::DoInsertValue wrapper (returns node+0x14)
 void* RbTree::insert(const unsigned* key) {
-  void** anchor = (void**)((char*)this + 4);
-  void*  parent = anchor;
-  void*  node = mRoot;
-  while (node) {
-    if (*(unsigned*)((char*)node + 0x10) < *key) node = *(void**)node;
-    else { parent = node; node = *(void**)((char*)node + 4); }
+  // eastl::map::operator[]: inline lower_bound, then insert(it, value_type(key, T()))
+  RbNode* pLower = (RbNode*)&mAnchor;
+  RbNode* pNode = (RbNode*)mRoot;
+  while (pNode) {
+    if (!(pNode->mKey < *key)) {
+      pLower = pNode;
+      pNode = pNode->mpLeft;
+    } else
+      pNode = pNode->mpRight;
   }
-  if (parent != (void*)anchor && *(unsigned*)((char*)parent + 0x10) <= *key)
-    return (char*)parent + 0x14;
-  unsigned val[4];
-  val[0] = *key; val[1] = 0; val[2] = 0; val[3] = 0;
-  return (char*)doInsertValue(anchor, parent, val, 0) + 0x14;
+  RbIter it(pLower);
+  if (it.mpNode == (RbNode*)&mAnchor || *key < it.mpNode->mKey)
+    it = insert(it, RbPair(*key, RbValue()));
+  return &it.mpNode->mValue;
 }
 
 // ------------------------------------------------------------------

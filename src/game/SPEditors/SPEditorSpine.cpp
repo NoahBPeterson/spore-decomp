@@ -576,7 +576,7 @@ struct VertebraMap {
   int pad18;            // +0x18 (the map object spans 0x1c bytes)
 
   RBNode** find(RBNode** it, const unsigned int* key) const;    // 0x00e5c780
-  cSPEditorVertebraInfo_s005d_1f30& At(const unsigned int& key);   // 0x00632e90 (map::operator[])
+  __declspec(noalias) cSPEditorVertebraInfo_s005d_1f30& At(const unsigned int& key);   // 0x00632e90 (map::operator[])
   struct iterator {
     RBNodeBase* mpNode;
     iterator(RBNodeBase* p) : mpNode(p) {}
@@ -837,6 +837,14 @@ class cSpine76 {
   void* mpCurve120;          // +0x120
   void* mpCurve124;          // +0x124
 
+  // the vertebra record of a block, or 0 when the block is not part of the spine
+  cSPEditorVertebraInfo_s005d_1f30* GetVertebraInfo(cSPEditorBlock_s005d_1f30* block)
+  {
+    unsigned int key = (unsigned int)(size_t)block;
+    if (mVertebrae.find_inline(key) != mVertebrae.end())
+      return &mVertebrae.At(key);
+    return 0;
+  }
   void SetTuning(int unused);                        // 0x005d2740
   void Refresh();                                    // 0x005d2790 (tail-jumps into 005d1f30, so no stack args)
   __declspec(noinline) void FUN_005d1ba0();          // 0x005d1ba0
@@ -2206,8 +2214,6 @@ Leg* cSPEditorSpine_s005d_02d0::GetLastLeg()
 namespace SP {
 extern float g_1485720;   // 0x01485720
 float g_1471064 = 0.5f;   // 0x01471064 (0.5f)
-float g_13ec488 = -0.5f;   // 0x013ec488 (-0.5f)
-float g_13f8950 = 0.25f;   // 0x013f8950 (0.25f)
 extern float g_1485378;   // 0x01485378
 float g_15180c0 = 15.0f;   // 0x015180c0
 float g_15180d0 = 0.037222218f;   // 0x015180d0 vertebra half width
@@ -2651,15 +2657,17 @@ __declspec(noinline) void cSpine76::FUN_005d1ba0()
   while (block) {
     cSPEditorBlock_s005d_1f30* next = 0;
     if (block != mLastVertebra) {
-      cSPEditorVertebraInfo_s005d_1f30* info = mVertebrae.Find((unsigned int)(size_t)block);
+      cSPEditorVertebraInfo_s005d_1f30* info = GetVertebraInfo(block);
       next = (cSPEditorBlock_s005d_1f30*)SP::EditorUtils::FindSymmetricSpine((SP::cSPEditorBlock_s004a_5970*)block);
-      if (mVertebrae.Find((unsigned int)(size_t)next)) {
+      if (GetVertebraInfo(next)) {
         float t = ((next->mField1d8 + block->mField1d8) * g_1471064) / mSpineHingeMinFlexFactor;
         t = SseClamp(t, 0.0f, 1.0f);
         float strength = (mSpineHingeMaxAngleLimit - mSpineHingeMinAngleLimit) * (1.0f - t) + mSpineHingeMinAngleLimit;
         SpineHingeData* data = ((SpineHingeInstance*)info->mpHingeConstraint)->mpData;
-        data->mDamping = mSpineChainDamping * strength;
-        data->mTau = mSpineHingeAngularLimitsTauFactor * strength;
+        float damping = mSpineChainDamping * strength;
+        float tau = mSpineHingeAngularLimitsTauFactor * strength;
+        data->mDamping = damping;
+        data->mTau = tau;
       }
     }
     block = next;
@@ -2678,16 +2686,17 @@ void cSpine76::FUN_005d1d40()
   int order = 0;
   cSPEditorBlock_s005d_1f30* block = mFirstVertebra;
   while (block) {
-    cSPEditorVertebraInfo_s005d_1f30* info = mVertebrae.Find((unsigned int)(size_t)block);
+    cSPEditorVertebraInfo_s005d_1f30* info = GetVertebraInfo(block);
     info->mOrderInSpine = order;
+    float scale = block->mField1d8;
     int group = SP::AddTwo(order);
-    float radius = SP::EditorUtils::GetExactSkinRadiusFromVertebra(block->mField1d8);
+    float radius = SP::EditorUtils::GetExactSkinRadiusFromVertebra(scale);
     float half = mVertebraHalfWidth;
-    int rounded = (int)((radius * g_13ec488) / ((half + half) * g_13f8950 + half));
+    int rounded = (int)((radius * -0.5f) / ((half + half) * 0.25f + half));
     unsigned int filter = (((unsigned int)((mField34 << 11) | group)) << 5) | (unsigned int)((mField74 - rounded) << 10) | 2u;
     ((SpineRigidBodyFilter*)info->mpRigidBody)->mCollisionFilterInfo = (int)filter;
-    ++order;
     block = (cSPEditorBlock_s005d_1f30*)SP::EditorUtils::FindSymmetricSpine((SP::cSPEditorBlock_s004a_5970*)block);
+    ++order;
   }
   mpHavokWorld_14->updateCollisionFilterOnWorld(0, 1);
 }

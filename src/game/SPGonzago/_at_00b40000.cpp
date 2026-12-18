@@ -5873,16 +5873,12 @@ struct PairKey {
     operator int() const { return *(const int*)this; }
 };
 
-extern "C" void* __cdecl FUN_00b41ea0(void* first, void* last, void* key, unsigned flags); // eastl::lower_bound
-
 // @ 0x00b4bae0
 int __cdecl FUN_00b4bae0(uint a, uint b)
 {
     int key = PairKey(a, b);
-    PairVec& pairs = g_167eb70_s00b4_b590->mPairs;
-    PairVec::Entry* it = (PairVec::Entry*)FUN_00b41ea0(pairs.begin, pairs.end, &key, *(uchar*)&pairs.mCompare);
-    if (it == pairs.end || key < it->first) it = pairs.end;
-    if (it != pairs.end) {
+    PairVec::Entry* it = g_167eb70_s00b4_b590->mPairs.find(key);
+    if (it != g_167eb70_s00b4_b590->mPairs.end) {
         int id = g_167eb70_s00b4_b590->mPairs.FindOrInsert(key);
         cObjectPool* pool = &g_167eb70_s00b4_b590->mRecords;
         cPairRecord* record = (cPairRecord*)pool->Get(id);

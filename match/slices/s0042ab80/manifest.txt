@@ -3,3 +3,4 @@ slices/s0042ab80/s0042ab80.cpp  ?DoInit@Deque@@QAEXI@Z  0042ab80  /Od /Ob1 /MD /
 slices/s0042ab80/s0042ab80.cpp  ?ClearBuckets@HashNodeOwner@@QAEXPAPAUHashNode@@I@Z  0042ac80  /Od /Ob1 /MD /Gy /EHsc /TP
 slices/s0042ab80/s0042ab80.cpp  ??0IdPtrVecBase@@QAE@ABU0@@Z  0042ad20  /Od /Ob1 /MD /Gy /EHsc /TP
 slices/s0042ab80/s0042ab80.cpp  ?DoInsertValues@RefPtrVec@@QAEXPAURefPtr@@IABU2@@Z  0042aeb0  /Od /Ob1 /MD /Gy /TP /GS-
+slices/s0042ab80/s0042ab80.cpp  ?UninitializedMoveIdPtrVec@@YAPAUIdPtrVec@@PAU1@00@Z  0042adf0  /Od /Ob1 /MD /Gy /EHsc /TP

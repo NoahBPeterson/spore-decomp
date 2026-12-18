@@ -1,0 +1,1 @@
+slices/s00595d40/s00595d40.cpp  ?index@StaticInfoMap@SP@@QAEPAUcStaticItemInfo@2@AB_K@Z  00595d40  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE

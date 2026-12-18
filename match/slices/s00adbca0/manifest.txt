@@ -3,3 +3,4 @@ slices/s00adbca0/s00adbca0.cpp  ?FreeNodes@NodeOwner@@QAEXXZ  00adcc90  /O2 /MD 
 slices/s00adbca0/s00adbca0.cpp  ?Insert@NameTbl@@QAEXIPAUIRef@@I@Z  00adc890  /O2 /MD /Gy /EHsc /TP
 slices/s00adbca0/s00adbca0.cpp  ?erase@HTbl@@QAE?AUIter@@U2@@Z  00adc970  /O2 /MD /Gy /EHsc /TP
 slices/s00adbca0/s00adbca0.cpp  ?eraseA@HTbl@@QAE?AUIterA@@U2@@Z  00adc9f0  /O2 /MD /Gy /EHsc /TP
+slices/s00adbca0/s00adbca0.cpp  ?GetValue@Sub10@@QAEPAIPAI@Z  00adc900  /O2 /MD /Gy /EHsc /TP

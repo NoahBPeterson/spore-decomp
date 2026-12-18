@@ -283,6 +283,7 @@ struct FloatVec {
     const char* mpName;
     int mpExtra;
     void DoInsertValue(float* pos, const float& v);   // 0x00455660 (ret 8)
+    bool empty() const { return mpBegin == mpEnd; }
     void push_back(const float& v)
     {
         if (mpEnd < mpCapacity) { float* p = mpEnd; mpEnd = p + 1; if (p) *p = v; }
@@ -534,19 +535,25 @@ void AddToScript(IVtScript* groupRegistry, IVtScript* commandRegistry) throw(...
     groupRegistry->AddCommand18(gLightScriptKeywords[0], group);
 }
 
+// The light record the type command fills in: its kind byte and its list of float values.
+struct LightSubData_a98a80 {
+    char          mPad00[0x10];
+    unsigned char mType;                                     // +0x10
+    char          mPad11[0x33];
+    FloatVec      mValues;                                   // +0x44
+};
+
 // @ 0x00a98a80
 void ArgCommand::ExecuteType(void* argsRaw)
 {
     cArguments* args = (cArguments*)argsRaw;
     const char** a = args->MainArguments(1);
     unsigned char e = ParseEnum(a[0], g_str_ambient);
-    unsigned char* sub = (unsigned char*)p0c;
-    sub[0x10] = e;
-    if (sub[0x10] == 4) {
-        FloatVec* v = (FloatVec*)(sub + 0x44);
-        if (v->mpBegin == v->mpCapacity) {
-            v->push_back(1.0f);
-        }
+    ((LightSubData_a98a80*)p0c)->mType = e;
+    if (((LightSubData_a98a80*)p0c)->mType == 4) {
+        LightSubData_a98a80* sub = ((LightSubData_a98a80*)p0c);
+        if (sub->mValues.empty())
+            sub->mValues.push_back(1.0f);
     }
 }
 

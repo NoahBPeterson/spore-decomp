@@ -41,3 +41,4 @@
 ../src/game/Spui/SPUIAnimation.cpp  ?CopyConstruct@AnimInfoVector@@QAEPAU1@PBU1@@Z  007f8350  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIAnimation.cpp  ?FillAnimInfo_7f7ce0@@YAXPAUAnimInfo2V_7f7ce0@@0ABU1@@Z  007f7ce0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIAnimation.cpp  ?Assign@AnimInfoVector@@QAEPAU1@PBU1@@Z  007f8400  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/SPUIAnimation.cpp  _SPUICreateAnimationTimerInterpolation  007f7eb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

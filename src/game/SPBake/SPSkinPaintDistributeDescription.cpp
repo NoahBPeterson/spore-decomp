@@ -172,6 +172,12 @@ struct ParticleSelectVectorBase : eastl::VectorBase<ParticleSelectEntry, eastl::
         mpEnd = 0;
         mpCapacity = 0;
     }
+    __forceinline ParticleSelectVectorBase(uint32_t n)
+    {
+        mpBegin = n ? static_cast<ParticleSelectEntry*>(EASTL_Allocate(&mAllocatorSlot, n * 8, 4, 0)) : 0;
+        mpEnd = mpBegin;
+        mpCapacity = mpBegin + n;
+    }
     ~ParticleSelectVectorBase();     // 0x0045daf0 (declined inline)
 };
 
@@ -743,20 +749,28 @@ IStream* WriteString(IStream* stream, EffectString* str)
 
 // @ 0x00530770
 ParticleSelectVector::ParticleSelectVector(const ParticleSelectVector& x)
+    : ParticleSelectVectorBase(x.mpEnd - x.mpBegin)
 {
-    uint32_t n = x.mpEnd - x.mpBegin;
-    ParticleSelectEntry* p;
-    if (n == 0)
-        p = 0;
-    else
-        p = static_cast<ParticleSelectEntry*>(EASTL_Allocate(&mAllocatorSlot, n * 8, 4, 0));
-    mpBegin = p;
-    mpEnd = p;
-    mpCapacity = p + n;
-    ParticleSelectEntry* pos;
-    bool tag;                       // the original's dispatch tag is read uninitialized (0xcc stack fill)
-    uninitialized_copy(&pos, x.mpBegin, x.mpEnd, mpBegin, tag);
-    mpEnd = pos;
+    struct PI { const ParticleSelectEntry* m; };
+    struct PO { ParticleSelectEntry* m; };
+    struct W {
+        static __forceinline ParticleSelectEntry* outer(const ParticleSelectEntry* first, const ParticleSelectEntry* last, ParticleSelectEntry* dest)
+        {
+            ParticleSelectEntry* v;
+            bool i;
+            bool s;
+            {
+                PO a;
+                PI n;
+                PI ee;
+                int e[4];
+                a.m = dest; n.m = last; ee.m = first;
+                uninitialized_copy(&v, ee.m, n.m, a.m, s);
+            }
+            return v;
+        }
+    };
+    mpEnd = W::outer(x.mpBegin, x.mpEnd, mpBegin);
 }
 
 // @ 0x00530b70
