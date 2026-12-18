@@ -1946,28 +1946,55 @@ void hkLs_backstepAndFreezeEntireIsland(int dtBits, Island* island, FlagList* fl
     }
 }
 
+// the motion state inside a motion, from its transform on (the motion object starts 0x10 bytes earlier)
+struct __declspec(align(16)) hkVector4_010f18d0
+{
+    float x, y, z, w;
+};
+struct hkMotionState_010f18d0
+{
+    hkRotation_s010f_1350 m_rotation;        // +0x00
+    hkVector4_010f18d0 m_translation;     // +0x30
+    hkVector4_010f18d0 m_centerOfMass0;   // +0x40
+    hkVector4_010f18d0 m_centerOfMass1;   // +0x50
+    hkVector4_010f18d0 m_rotation0;       // +0x60
+    hkVector4_010f18d0 m_rotation1;       // +0x70
+    hkVector4_010f18d0 m_centerOfMassLocal;   // +0x80
+};
+static __forceinline hkMotionState_010f18d0& hkGetMotionState_010f18d0(MotionState* motion)
+{
+    return *(hkMotionState_010f18d0*)((char*)motion + 0x10);
+}
+static __forceinline void hkSetRotatedDir_010f18d0(hkVector4_010f18d0& out, const float* m, const hkVector4_010f18d0& v)
+{
+    const float x = v.x;
+    const float y = v.y;
+    const float z = v.z;
+    out.x = x * m[0] + y * m[4] + z * m[8];
+    out.y = x * m[1] + y * m[5] + z * m[9];
+    out.z = x * m[2] + y * m[6] + z * m[10];
+}
+static __forceinline void hkSetSub3_010f18d0(hkVector4_010f18d0& out, const hkVector4_010f18d0& a, const hkVector4_010f18d0& b)
+{
+    out.x = a.x - b.x;
+    out.y = a.y - b.y;
+    out.z = a.z - b.z;
+    out.w = a.w;
+}
+
 // @ 0x010f18d0
 void hkLs_restoreTransformOnBodiesWithUpdatedTransform(Island* island, FlagList* flagList)
 {
-    int i = 0;
-    if (island->mBodyCount > 0) {
-        do {
-            if (flagList->mData[i] == 1 || flagList->mData[i] == 2) {
-                MotionState* m = island->mBodies[i]->mMotion;
-                m->mRotation.set(&m->mQuatSource[0]);
-                float x = m->mAxis[0];
-                float y = m->mAxis[1];
-                float z = m->mAxis[2];
-                float s0 = x * m->mRotation.m_el[0] + (y * m->mRotation.m_el[4] + z * m->mRotation.m_el[8]);
-                float s1 = x * m->mRotation.m_el[1] + (y * m->mRotation.m_el[5] + z * m->mRotation.m_el[9]);
-                float s2 = x * m->mRotation.m_el[2] + (y * m->mRotation.m_el[6] + z * m->mRotation.m_el[10]);
-                m->mDerived[0] = m->mPosition[0] - s0;
-                m->mDerived[1] = m->mPosition[1] - s1;
-                m->mDerived[2] = m->mPosition[2] - s2;
-                m->mDerivedBits[3] = m->mPositionBits[3];
-            }
-            i++;
-        } while (i < flagList->mSize);
+    for (int i = 0; i < island->mBodyCount; ++i)
+    {
+        if (flagList->mData[i] == 1 || flagList->mData[i] == 2)
+        {
+            hkMotionState_010f18d0& state = hkGetMotionState_010f18d0(island->mBodies[i]->mMotion);
+            state.m_rotation.set(&state.m_rotation1);
+            __declspec(align(16)) hkVector4_010f18d0 offset;
+            hkSetRotatedDir_010f18d0(offset, (const float*)&state.m_rotation, state.m_centerOfMassLocal);
+            hkSetSub3_010f18d0(state.m_translation, state.m_centerOfMass1, offset);
+        }
     }
 }
 
