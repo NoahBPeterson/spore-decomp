@@ -48,6 +48,8 @@ jobs:
       # what stops src/game from linking, measured nightly (link-report.yml); the page goes without it if it is missing
       - name: Fetch the link report
         run: curl -fsSL "https://raw.githubusercontent.com/$GITHUB_REPOSITORY/link-report/link_report.json" -o "$RUNNER_TEMP/link_report.json" || true
+      - name: Pillow, for the social preview card
+        run: python3 -m pip install --quiet --break-system-packages pillow
       - name: Build
         run: python3 tools/site/build.py --out _site --prs "$RUNNER_TEMP/prs.json" --repo "$GITHUB_REPOSITORY" --credit-cache "$RUNNER_TEMP/credit-facts.json" --burndown-cache "$RUNNER_TEMP/burndown-cache.json" --link-report "$RUNNER_TEMP/link_report.json"
       # saved even when the build fails or the next merge cancels it: a burndown rebuild saves its progress as it
