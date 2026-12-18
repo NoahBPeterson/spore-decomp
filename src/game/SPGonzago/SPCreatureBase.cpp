@@ -72,6 +72,7 @@ int gRelationIndexDelta[4] = {0, -1, 0, 1};
 #include "cSPTransform.h"
 #include "cSPVector3.h"
 #include <xmmintrin.h>
+#include <intrin.h>
 #include "EA/ResourceMan/DatabasePackedFile.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/Accessor.h"
@@ -9324,12 +9325,22 @@ bool Simulator_cCreatureBase::IsSlotEmpty(uint32_t nIndex)
 // @ 0x00c0f570
 int Simulator_cCreatureBase::CountValid()
 {
-    int nValid = 0;
-    for (int i = 0; i < (int)(mpSlotsEnd - mpSlotsBegin); ++i) {
-        if (mpSlotsBegin[i].mSecondaryKey != 0 || mpSlotsBegin[i].mpCombatant != 0)
-            ++nValid;
+    int valid = 0;
+    uint32_t i = 0;
+    uint32_t count = mpSlotsEnd - mpSlotsBegin;
+    for (; i < count; ++i) {
+        _ReadWriteBarrier();
+        uint32_t size = mpSlotsEnd - mpSlotsBegin;
+        bool occupied = false;
+        if (i < size) {
+            _ReadWriteBarrier();
+            const cCombatantSlot* slot = &mpSlotsBegin[i];
+            occupied = slot->mpCombatant || slot->mSecondaryKey;
+        }
+        if (occupied)
+            ++valid;
     }
-    return nValid;
+    return valid;
 }
 
 // @ 0x00c0f5f0
@@ -9341,13 +9352,24 @@ bool Simulator_cCreatureBase::IsFull()
 // @ 0x00c0f620
 uint32_t Simulator_cCreatureBase::FindFirstEmpty()
 {
-    uint32_t nCount = (uint32_t)(mpSlotsEnd - mpSlotsBegin);
-    for (uint32_t i = 0; i < nCount; ++i) {
-        cCombatantSlot* pSlot = &mpSlotsBegin[i];
-        if (pSlot->mpCombatant == nullptr && pSlot->mSecondaryKey == 0)
-            return i;
+    uint32_t result = 0xffffffff;
+    uint32_t i = 0;
+    uint32_t count = mpSlotsEnd - mpSlotsBegin;
+    for (; i < count; ++i) {
+        _ReadWriteBarrier();
+        uint32_t size = mpSlotsEnd - mpSlotsBegin;
+        bool occupied = false;
+        if (i < size) {
+            _ReadWriteBarrier();
+            const cCombatantSlot* slot = &mpSlotsBegin[i];
+            occupied = slot->mpCombatant || slot->mSecondaryKey;
+        }
+        if (!occupied) {
+            result = i;
+            break;
+        }
     }
-    return 0xffffffff;
+    return result;
 }
 
 // @ 0x00c0f6b0
@@ -9371,12 +9393,24 @@ uint32_t Simulator_cCreatureBase::FindRandomEmpty()
 // @ 0x00c0f780
 uint32_t Simulator_cCreatureBase::FindFirstValid()
 {
-    uint32_t nCount = (uint32_t)(mpSlotsEnd - mpSlotsBegin);
-    for (uint32_t i = 0; i < nCount; ++i) {
-        if (mpSlotsBegin[i].mpCombatant != nullptr || mpSlotsBegin[i].mSecondaryKey != 0)
-            return i;
+    uint32_t result = 0xffffffff;
+    uint32_t i = 0;
+    uint32_t count = mpSlotsEnd - mpSlotsBegin;
+    for (; i < count; ++i) {
+        _ReadWriteBarrier();
+        uint32_t size = mpSlotsEnd - mpSlotsBegin;
+        bool occupied = false;
+        if (i < size) {
+            _ReadWriteBarrier();
+            const cCombatantSlot* slot = &mpSlotsBegin[i];
+            occupied = slot->mpCombatant || slot->mSecondaryKey;
+        }
+        if (occupied) {
+            result = i;
+            break;
+        }
     }
-    return 0xffffffff;
+    return result;
 }
 
 // @ 0x00c0f810

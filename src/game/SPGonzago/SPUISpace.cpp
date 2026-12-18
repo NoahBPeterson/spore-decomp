@@ -6482,7 +6482,7 @@ void TObj::FUN_00bbcf00(void* planet, float f2, float f3, int pTargetKey)
 }
 
 // @ 0x010659c0
-uint32_t convertStarMapButtonToFilter(uint32_t id)
+uint32_t convertStarMapButtonToFilter(volatile uint32_t id)
 {
     uint32_t v = id;
     switch (v)

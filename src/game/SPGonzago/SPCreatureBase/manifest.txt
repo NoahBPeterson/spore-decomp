@@ -149,3 +149,6 @@
 ../src/game/SPGonzago/SPCreatureBase.cpp  ?FUN_00c1f580@cCreatureDataBlock@@QAEPAV1@PAX0@Z  00c1f580  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureBase.cpp  ?d9b0@CCB_s00c0_ce80@@QAEXXZ  00c0d9b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureBase.cpp  ?FUN_00c0db80@@YAMMH@Z  00c0db80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCreatureBase.cpp  ?FindFirstEmpty@Simulator_cCreatureBase@@QAEIXZ  00c0f620  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCreatureBase.cpp  ?FindFirstValid@Simulator_cCreatureBase@@QAEIXZ  00c0f780  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCreatureBase.cpp  ?CountValid@Simulator_cCreatureBase@@QAEHXZ  00c0f570  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
