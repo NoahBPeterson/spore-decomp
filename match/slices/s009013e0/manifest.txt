@@ -20,3 +20,4 @@ slices/s009013e0/s009013e0.cpp  FUN_00901e40@XmlTextReader  00901e40  /O2 /MD /G
 slices/s009013e0/s009013e0.cpp  FUN_00901e60  00901e60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
 slices/s009013e0/s009013e0.cpp  FUN_00901ec0@HashA  00901ec0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
 slices/s009013e0/s009013e0.cpp  GetString@TokenIOContext  00902250  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
+slices/s009013e0/s009013e0.cpp  ?find@ChannelColorMap@port_009020b0@@QAE?AUChannelColorIterV_9020b0@2@ABQBD@Z  009020b0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast
