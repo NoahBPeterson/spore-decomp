@@ -284,16 +284,16 @@ uint32_t __cdecl FUN_01154030(int self, int ctx)
 // ---------------------------------------------------------------------------
 uint32_t __cdecl FUN_011540f0(int self, int ctx)
 {
+    ButterworthObj* const filter = (ButterworthObj*)(self + *(uint16_t*)(self + 0x48));
     float sr = *(float*)(*(int*)(ctx + 0x30018) + 0xc);
     float nyq = sr * 0.5f;
     float margin = nyq * 0.01f;
     float hi = nyq - margin;
-    int bw = self + *(uint16_t*)(self + 0x48);
 
     if (*(float*)(self + 0x28) < margin)
     {
         if (*(float*)(self + 0x38) >= margin)
-            ((ButterworthObj*)bw)->FUN_01160dc0();
+            filter->FUN_01160dc0();
         *(float*)(self + 0x38) = *(float*)(self + 0x28);
         return 1;
     }
@@ -303,12 +303,12 @@ uint32_t __cdecl FUN_011540f0(int self, int ctx)
     if (*(float*)(self + 0x28) != *(float*)(self + 0x38) ||
         *(float*)(self + 0x30) != *(float*)(self + 0x40))
     {
-        int order = (int)(long long)*(float*)(self + 0x30);
-        ((ButterworthObj*)bw)->FUN_01160910(*(float*)(self + 0x28), order, sr, 1);
+        const float* const current = (const float*)(self + 0x28);
+        filter->FUN_01160910(current[0], (uint32_t)current[2], sr, 1);
         *(float*)(self + 0x38) = *(float*)(self + 0x28);
         *(float*)(self + 0x40) = *(float*)(self + 0x30);
     }
-    ((ButterworthObj*)bw)->FUN_01160e00((void*)ctx);
+    filter->FUN_01160e00((void*)ctx);
     return 1;
 }
 
