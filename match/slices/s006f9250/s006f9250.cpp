@@ -504,28 +504,6 @@ extern ShaderMgr* g_shaderMgr;             // 0x01619760
 extern unsigned int g_shaderDataDirty[];   // 0x016f89f8 (rw::graphics::ActiveState::m_shaderDataDirty)
 extern void* g_shaderFns[];                // 0x016fa604
 
-// @ 0x006fa1b0
-void SetShaderDirty(unsigned int mask, char add) {
-  ShaderMgr* m = g_shaderMgr;
-  if (add != 0)
-    mask |= m->field12c;
-  if ((m->field12c & mask) == 0)
-    return;
-  if (m->count <= 0)
-    return;
-  for (int i = 0; i < m->count; ++i) {
-    ShaderRec* s = m->recs[i];
-    unsigned int x = s->field18 & mask;
-    if (x == 0)
-      continue;
-    if (x == 8 && add == 0 &&
-        (g_shaderDataDirty[s->field12 >> 5] & (1u << (s->field12 & 0x1f))) == 0)
-      continue;
-    void* fn = g_shaderFns[(unsigned)s->field10 * 8];
-    ((void(__cdecl*)(void*, unsigned short, int))fn)(m->objects[i], s->field14, 0);
-  }
-}
-
 // ==========================================================================================
 // Shader-name table lookup (global vector<ShaderDef*>).  Each entry's first field is the
 // NUL-terminated shader name; the comparison is an inlined strcmp.
@@ -543,3 +521,40 @@ bool ShaderNameMatches(const char** name) {
   }
   return false;
 }
+
+// ---------------------------------------------------------------------------
+// 0x006fa1b0: the same code as 0x006fe230, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_006fa1b0 {
+struct ShaderMgr {
+    unsigned int m00[10];      // +0x00 .. +0x27
+    int          count;        // +0x28
+    ShaderRec*   recs[32];     // +0x2c
+    void*        objects[32];  // +0xac
+    unsigned int field12c;     // +0x12c
+};
+extern unsigned int gShaderDataDirty[];
+extern void*  gShaderFns[];
+void* gSelectedVsRecord = 0;
+
+// @ 0x006fa1b0
+void __cdecl UpdateShaderConstants(unsigned mask, char flag)
+{
+    ShaderMgr* m = (ShaderMgr*)gSelectedVsRecord;
+    if (flag)
+        mask |= m->field12c;
+    else if ((m->field12c & mask) == 0)
+        return;
+    for (int i = 0; i < m->count; i++) {
+        ShaderRec* s = m->recs[i];
+        unsigned int x = s->field18 & mask;
+        if (x == 0)
+            continue;
+        if (x == 8 && flag == 0 &&
+            (gShaderDataDirty[s->field12 >> 5] & (1u << (s->field12 & 0x1f))) == 0)
+            continue;
+        void* fn = gShaderFns[(unsigned)s->field10 * 8];
+        ((void(__cdecl*)(void*, unsigned short, int))fn)(m->objects[i], s->field14, 0);
+    }
+}
+}  // namespace port_006fa1b0
