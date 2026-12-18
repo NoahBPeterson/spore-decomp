@@ -198,31 +198,40 @@ int __cdecl AsyncOpDoWrite(AsyncOp* op)
     return 1;
 }
 
+struct FreeRecord_s011e8920 {
+	void* mPtr;
+	unsigned int mZero0, mZero1, mZero2;
+	FreeRecord_s011e8920() { unsigned int* const words = (unsigned int*)this; for (int i = 0; i < 4; ++i) words[i] = 0; }
+};
+struct FreeInterface_s011e8920 {
+	virtual void Slot0();
+	virtual void Slot1();
+	virtual void Free(const FreeRecord_s011e8920& record);
+};
+static __forceinline void Release_s011e8920(void* allocator, void* ptr)
+{
+	FreeInterface_s011e8920* const target = (FreeInterface_s011e8920*)allocator;
+	FreeRecord_s011e8920 record;
+	record.mPtr = ptr;
+	target->Free(record);
+}
+struct OpenHandle_s011e8920 : Handle {
+	~OpenHandle_s011e8920() { Close(); }
+	static void operator delete(void* ptr) { Release_s011e8920(g_rwFsAllocator, ptr); }
+	static __forceinline void Destroy(Handle* handle) { if (handle) { handle->Close(); Release_s011e8920(g_rwFsAllocator, handle); } }
+};
 // @ 0x011e8920
 int __cdecl AsyncOpDoOpen(AsyncOp* op)
 {
-    AllocMem list;
-    Handle* handle = new Handle((const char*)op->mData, (unsigned int)op->mValue, op->mDevice);
-    op->mFileHandle = (IoStream*)handle;
-    list.mReserved[0] = 0;
-    list.mReserved[1] = 0;
-    list.mReserved[2] = 0;
-    list.mpNode = op->mData;
-    ((Allocator*)g_rwFsAllocator)->Free(&list);
-    IoStream* stream = op->mFileHandle;
-    if (((Handle*)stream)->mbIsOpen)
-        return 1;
-    if (stream)
-    {
-        ((Handle*)stream)->Close();
-        list.mReserved[0] = 0;
-        list.mReserved[1] = 0;
-        list.mReserved[2] = 0;
-        list.mpNode = stream;
-        ((Allocator*)g_rwFsAllocator)->Free(&list);
-    }
-    op->mFileHandle = 0;
-    return -2;
+	op->mFileHandle = (IoStream*)new Handle((const char*)op->mData, (unsigned int)op->mValue, op->mDevice);
+	Release_s011e8920(g_rwFsAllocator, op->mData);
+
+	if (((Handle*)op->mFileHandle)->mbIsOpen)
+		return 1;
+
+	delete (OpenHandle_s011e8920*)op->mFileHandle;
+	op->mFileHandle = 0;
+	return -2;
 }
 
 // @ 0x011e8710
