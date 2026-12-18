@@ -380,8 +380,8 @@ void ConsoleWindow::UpdateScrollbarPos()
     return;
 
   float preferred[2];
-  preferred[0] = 20.0f;
   preferred[1] = 20.0f;
+  preferred[0] = 20.0f;
 
   ConsoleSizeQueryMsg msg;
   msg.pData = preferred;
@@ -395,10 +395,9 @@ void ConsoleWindow::UpdateScrollbarPos()
   }
 
   EA::RectT<float> sbRect;
-  float w = mArea.mRight - mArea.mLeft;
-  sbRect.mLeft = w - preferred[0];
+  sbRect.mRight = mArea.mRight - mArea.mLeft;
+  sbRect.mLeft = sbRect.mRight - preferred[0];
   sbRect.mTop = 0.0f;
-  sbRect.mRight = w;
   sbRect.mBottom = mArea.mBottom - mArea.mTop;
 
   IWindowInterface* sbWin = static_cast<IWindowInterface*>(mScrollbar.mpObject->AsIWindow());
