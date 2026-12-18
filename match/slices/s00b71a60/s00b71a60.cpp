@@ -301,38 +301,7 @@ cOwner::~cOwner()
     FeedbackTree& rTree = mFeedback;
     rTree.Purge((FeedbackNode*)rTree.mAnchor.mpNodeParent);
 }
-
-// =======================================================================================
-// @ 0x00b71e00 is the compiler-generated scalar deleting destructor (??_G)
-
-// =======================================================================================
-// @ 0x00b71e40
-// rbtree::insert(value): lower_bound, then insert iff strictly new; returns the value slot.
-FeedbackNode* __cdecl Fn_00b71e40(FeedbackTree* pTree, uint32_t* pKey)
-{
-    eastl::nb* pAnchor = &pTree->mAnchor;
-    eastl::nb* pLower = pAnchor;
-    eastl::nb* pCurrent = pTree->mAnchor.mpNodeParent;
-    while (pCurrent) {
-        if (((FeedbackNode*)pCurrent)->mKey < *pKey)
-            pCurrent = pCurrent->mpNodeRight;
-        else {
-            pLower = pCurrent;
-            pCurrent = pCurrent->mpNodeLeft;
-        }
-    }
-    if (pLower == pAnchor || *pKey < ((FeedbackNode*)pLower)->mKey) {
-        void** ppValue = (void**)pKey;
-        if (*ppValue)
-            ((IStream*)*ppValue)->AddRefSlot();      // 0xbc
-        void* pResult[3];
-        TreeInsertUnique(pResult, (FeedbackNode*)pLower, (const void**)ppValue, 0);
-        if (*ppValue)
-            ((IStream*)*ppValue)->ReleaseSlot();     // 0xc0
-        pLower = *(eastl::nb**)pResult;
-    }
-    return (FeedbackNode*)((char*)pLower + 0x14);
-}
+FeedbackNode* __cdecl Fn_00b71e40(FeedbackTree* pTree, uint32_t* pKey);
 
 // =======================================================================================
 // cObjectPool: a fixed-stride pool of handles.  Layout (from 0x00b72080..0x00b72260):
@@ -880,3 +849,183 @@ void Fn_forceOwnerDeletingDtor(cOwner* pOwner)
 {
     delete pOwner;
 }
+
+// ---------------------------------------------------------------------------
+// 0x00b71e40: the same code as 0x0091af40, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00b71e40 {
+void* __cdecl Allocate(unsigned size, const char* name, int flags, unsigned debugFlags, const char* file, int line);  // 0x00f473a0
+void __cdecl Deallocate(void* p) throw();                                                                            // 0x00f47380
+extern const char kAllocatorName[];
+extern const char kAllocatorFile[];
+struct Object {
+    virtual void Method00();
+    virtual void Method04();
+    virtual void Method08();
+    virtual void Method0c();
+    virtual void Method10();
+    virtual void Method14();
+    virtual void Method18();
+    virtual void Method1c();
+    virtual void Method20();
+    virtual void Method24();
+    virtual void Method28();
+    virtual void Method2c();
+    virtual void Method30();
+    virtual void Method34();
+    virtual void Method38();
+    virtual void Method3c();
+    virtual void Method40();
+    virtual void Method44();
+    virtual void Method48();
+    virtual void Method4c();
+    virtual void Method50();
+    virtual void Method54();
+    virtual void Method58();
+    virtual void Method5c();
+    virtual void Method60();
+    virtual void Method64();
+    virtual void Method68();
+    virtual void Method6c();
+    virtual void Method70();
+    virtual void Method74();
+    virtual void Method78();
+    virtual void Method7c();
+    virtual void Method80();
+    virtual void Method84();
+    virtual void Method88();
+    virtual void Method8c();
+    virtual void Method90();
+    virtual void Method94();
+    virtual void Method98();
+    virtual void Method9c();
+    virtual void Methoda0();
+    virtual void Methoda4();
+    virtual void Methoda8();
+    virtual void Methodac();
+    virtual void Methodb0();
+    virtual void Methodb4();
+    virtual void Methodb8();
+    virtual int AddRef();
+    virtual int Release();
+};
+struct ObjectPtr {
+    Object* mpObject;
+    ObjectPtr(Object* p = 0) : mpObject(p) { if (mpObject) mpObject->AddRef(); }
+    operator Object*() const { return mpObject; }
+    ObjectPtr(const ObjectPtr& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~ObjectPtr() { if (mpObject) mpObject->Release(); }
+};
+struct Pair {
+    ObjectPtr first;
+    int second;
+    Pair(const ObjectPtr& a, const int& b) : first(a), second(b) {}
+};
+struct Node {
+    Node* mpNodeRight;      // +0x00
+    Node* mpNodeLeft;       // +0x04
+    Node* mpNodeParent;     // +0x08
+    char  mColor;           // +0x0c
+};
+struct ValueNode : Node {
+    Pair mValue;            // +0x10
+};
+Node* __cdecl RBTreeIncrement(const Node* pNode);                                         // 0x00921580
+Node* __cdecl RBTreeDecrement(const Node* pNode);                                         // 0x009215c0
+void __cdecl RBTreeInsert(Node* pNode, Node* pNodeParent, Node* pNodeAnchor, int side);   // 0x009216a0
+struct InsertTag { bool mbUnique; InsertTag(bool b) : mbUnique(b) {} };
+struct Iterator {
+    Node* mpNode;
+    Iterator(const Node* pNode) : mpNode((Node*)pNode) {}
+    Iterator(const Iterator& x) : mpNode(x.mpNode) {}
+    Pair* operator->() const { return &((ValueNode*)mpNode)->mValue; }
+};
+// eastl::map<ObjectPtr, int>
+struct Map {
+    int      mCompare;
+    Node     mAnchor;           // +0x04
+    unsigned mnSize;            // +0x14
+    int      mAllocator;
+    static bool IsLess(const ObjectPtr& a, const ObjectPtr& b) { return a < b; }
+    static const ObjectPtr& Key(const Node* pNode) { return ((const ValueNode*)pNode)->mValue.first; }
+    Iterator end() { return Iterator(&mAnchor); }
+    Iterator lower_bound(const ObjectPtr& key);
+    Iterator DoInsertValue(Iterator position, const Pair& value, InsertTag tag);    // 0x00b71900
+    __forceinline Iterator insert(Iterator position, const Pair& value)
+    {
+        return DoInsertValue(position, value, InsertTag(false));
+    }
+    Node* DoInsertValue(const Pair& value);
+    Node* DoInsertValueImpl(Node* pNodeParent, const Pair& value, bool bForceToLeft);
+    int& operator[](const ObjectPtr& key);
+};
+__forceinline Iterator Map::lower_bound(const ObjectPtr& key)
+{
+    Node* pCurrent = mAnchor.mpNodeParent;
+    Node* pRangeEnd = &mAnchor;
+    while (pCurrent) {
+        if (!IsLess(Key(pCurrent), key)) {
+            pRangeEnd = pCurrent;
+            pCurrent = pCurrent->mpNodeLeft;
+        } else {
+            pCurrent = pCurrent->mpNodeRight;
+        }
+    }
+    return Iterator(pRangeEnd);
+}
+// The bodies of the insert functions are here, as in the original template: cl then knows what they do with the new value.
+__declspec(noinline) Node* Map::DoInsertValueImpl(Node* pNodeParent, const Pair& value, bool bForceToLeft)
+{
+    const int side = (bForceToLeft || pNodeParent == &mAnchor || IsLess(value.first, Key(pNodeParent))) ? 0 : 1;
+    ValueNode* const pNodeNew = (ValueNode*)Allocate(sizeof(ValueNode), kAllocatorName, 0, 0, kAllocatorFile, 0xd1);
+    if (&pNodeNew->mValue)
+        new (&pNodeNew->mValue) Pair(value);
+    RBTreeInsert(pNodeNew, pNodeParent, &mAnchor, side);
+    ++mnSize;
+    return pNodeNew;
+}
+__declspec(noinline) Node* Map::DoInsertValue(const Pair& value)
+{
+    Node* pCurrent = mAnchor.mpNodeParent;
+    Node* pLowerBound = &mAnchor;
+    bool  bValueLessThanNode = true;
+    while (pCurrent) {
+        bValueLessThanNode = IsLess(value.first, Key(pCurrent));
+        pLowerBound = pCurrent;
+        pCurrent = bValueLessThanNode ? pCurrent->mpNodeLeft : pCurrent->mpNodeRight;
+    }
+    Node* const pParent = pLowerBound;
+    if (bValueLessThanNode) {
+        if (pLowerBound == mAnchor.mpNodeLeft)
+            return DoInsertValueImpl(pLowerBound, value, false);
+        pLowerBound = RBTreeDecrement(pLowerBound);
+    }
+    if (IsLess(Key(pLowerBound), value.first))
+        return DoInsertValueImpl(pParent, value, false);
+    return pLowerBound;
+}
+__declspec(noinline) Iterator Map::DoInsertValue(Iterator position, const Pair& value, InsertTag)
+{
+    if (position.mpNode != mAnchor.mpNodeRight && position.mpNode != &mAnchor) {
+        Node* const pNext = RBTreeIncrement(position.mpNode);
+        if (IsLess(Key(position.mpNode), value.first) && IsLess(value.first, Key(pNext))) {
+            if (position.mpNode->mpNodeRight)
+                return Iterator(DoInsertValueImpl(pNext, value, true));
+            return Iterator(DoInsertValueImpl(position.mpNode, value, false));
+        }
+        return Iterator(DoInsertValue(value));
+    }
+    if (mnSize && IsLess(Key(mAnchor.mpNodeRight), value.first))
+        return Iterator(DoInsertValueImpl(mAnchor.mpNodeRight, value, false));
+    return Iterator(DoInsertValue(value));
+}
+
+// @ 0x00b71e40
+int& Map::operator[](const ObjectPtr& key)
+{
+    Iterator it(lower_bound(key));
+    if (it.mpNode == end().mpNode || IsLess(key, it->first))
+        it = insert(it, Pair(key, int()));
+    return it->second;
+}
+}  // namespace port_00b71e40
