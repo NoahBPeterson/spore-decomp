@@ -52,27 +52,27 @@ struct hkSolverInfo_s0108_2350 {
 // @ 0x01082890
 void hkSolverInfo_s0108_2350::setTauAndDamping(hkReal tau, hkReal damping)
 {
-    // X87-PRECISION: frictionTau (tau*0.5), 1/damping and (1/damping)*tau are used again from the
-    // FPU stack without being rounded to float first.
-    hkX87Real frictionTauExt = (hkX87Real)tau * 0.5f;
+    // frictionTau, 1/damping and tau/damping are used again from the FPU stack without being rounded to float;
+    // the rounded 1/damping goes through a volatile store, as the original's fst [esp+8].
+    hkX87Real frictionTau = tau * 0.5f;
     m_tau = tau;
     m_damping = damping;
-    m_frictionTau = (float)frictionTauExt;
-    m_dampDivTau = (float)((hkX87Real)damping / tau);
-    m_dampDivFrictionTau = (float)((hkX87Real)damping / frictionTauExt);
-    hkX87Real invDampExt = 1.0f / (hkX87Real)damping;
-    volatile float invDamp = (float)invDampExt;                // rounded store, as the original's fst [esp+8]
-    hkX87Real tauDivDampExt = invDampExt * tau;
-    m_tauDivDamp = (float)tauDivDampExt;
-    m_frictionTauDivDamp = (float)((hkX87Real)invDamp * frictionTauExt);
-    float f = (float)tauDivDampExt;
-    m_integrateVelocityFactor.x = f;
-    m_integrateVelocityFactor.y = f;
-    m_integrateVelocityFactor.z = f;
-    m_integrateVelocityFactor.w = f;
+    m_frictionTau = (hkReal)frictionTau;
+    m_dampDivTau = damping / tau;
+    m_dampDivFrictionTau = (hkReal)(damping / frictionTau);
+    hkX87Real inv = 1.0f / damping;
+    volatile hkReal invDamp = (hkReal)inv;
+    hkX87Real td = inv * tau;
+    m_tauDivDamp = (hkReal)td;
+    m_frictionTauDivDamp = (hkReal)(invDamp * frictionTau);
+    float f = (float)td;
+    m_integrateVelocityFactor(0) = f;
+    m_integrateVelocityFactor(1) = f;
+    m_integrateVelocityFactor(2) = f;
+    m_integrateVelocityFactor(3) = f;
     float g = m_dampDivTau;
-    m_invIntegrateVelocityFactor.x = g;
-    m_invIntegrateVelocityFactor.y = g;
-    m_invIntegrateVelocityFactor.z = g;
-    m_invIntegrateVelocityFactor.w = g;
+    m_invIntegrateVelocityFactor(0) = g;
+    m_invIntegrateVelocityFactor(1) = g;
+    m_invIntegrateVelocityFactor(2) = g;
+    m_invIntegrateVelocityFactor(3) = g;
 }
