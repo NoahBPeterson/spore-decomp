@@ -602,12 +602,8 @@ void DecoderThunk::FUN_01137450(int param_2)
 	if (param_2 != 0)
 	{
 		*(uint8_t*)(param_1[3] + 0x8f) = 1;
-		int off = 0x34;
 		for (int i = 0; i < *(uint8_t*)(param_1[3] + 0x21); i++)
-		{
-			*(float*)(param_1[3] + off) += *(float*)(param_2 - 0x34 + off);
-			off += 4;
-		}
+			((float*)(param_1[3] + 0x34))[i] += ((float*)param_2)[i];
 	}
 	param_1[3] = 0;
 	param_1[2] = 0;
