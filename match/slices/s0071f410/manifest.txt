@@ -9,3 +9,4 @@ slices/s0071f410/s0071f410.cpp  ?CopyEltRange@@YAXPAUcEltArrayRef@@HH0PAH@Z  007
 slices/s0071f410/s0071f410.cpp  ?DoInsertValues@SectionVec@@QAEXPAUcMDSection@@IABU2@@Z  0071f590  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast
 slices/s0071f410/s0071f410.cpp  ?CopySections@@YAPAUSectionRecord@@PBU1@0PAU1@@Z  0071f410  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast
 slices/s0071f410/s0071f410.cpp  ?CreateData@port_00720070@@YAXPAUStream@1@@Z  00720070  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast
+slices/s0071f410/s0071f410.cpp  ?Rebuild@port_007200f0@@YAXPAUStream@1@@Z  007200f0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast

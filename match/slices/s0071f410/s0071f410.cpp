@@ -667,23 +667,6 @@ struct cIndexArrayRef {
 };
 
 // ---------------------------------------------------------------------------
-// @ 0x007200f0
-// cEltArrayRef::Compact: retighten the element stride in a fresh buffer,
-// keeping the source alive through a held reference while it is copied over.
-// ---------------------------------------------------------------------------
-void Obj15_200f0(void* dstv, void* b, void* c)
-{
-    (void)b;
-    (void)c;
-    cEltArrayRef* self = (cEltArrayRef*)dstv;
-    if (self->mData) {
-        cIndexArrayRef tmp(*self);
-        Obj15_Init(self);
-        Obj15_Assign(&tmp, self, 0);
-    }
-}
-
-// ---------------------------------------------------------------------------
 // @ 0x00720200
 // Copy a range of 0x18-byte elements (null destination tolerated).
 // ---------------------------------------------------------------------------
@@ -754,3 +737,63 @@ void __cdecl CreateData(Stream* pStream)
     }
 }
 }  // namespace port_00720070
+
+// ---------------------------------------------------------------------------
+// 0x007200f0: the same code as 0x007200f0, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_007200f0 {
+struct RefObject {
+    virtual void AddRef();
+    virtual void Release();
+};
+struct RefPtr {
+    RefObject* mpObject;
+    RefPtr(const RefPtr& x) : mpObject(x.mpObject)
+    {
+        if (mpObject)
+            mpObject->AddRef();
+    }
+    ~RefPtr()
+    {
+        if (mpObject)
+            mpObject->Release();
+    }
+};
+struct Stream {
+    int            mnCount;
+    void*          mpData;          // +0x04
+    unsigned short mnStride;        // +0x08
+    unsigned short mnStep;          // +0x0a
+    RefPtr         mpBlock;         // +0x0c
+};
+void __cdecl CreateData(Stream* pStream);                           // 0x00720070
+void __cdecl CopyData(const Stream* pSource, Stream* pStream, int nStart);       // 0x0071fce0
+extern "C" void* __cdecl memcpy(void* pDest, const void* pSource, unsigned nSize);
+#pragma intrinsic(memcpy)
+__declspec(noinline) void __cdecl CopyData(const Stream* pSource, Stream* pStream, int nStart)
+{
+    if (pSource->mnCount == 0)
+        return;
+    char* pDest = (char*)pStream->mpData + pStream->mnStride * nStart;
+    const char* p = (const char*)pSource->mpData;
+    if (pSource->mnStep == pSource->mnStride && pStream->mnStep == pStream->mnStride) {
+        memcpy(pDest, p, pSource->mnStep * pSource->mnCount);
+        return;
+    }
+    for (int i = 0; i < pSource->mnCount; ++i) {
+        memcpy(pDest, p, pSource->mnStep);
+        pDest += pStream->mnStride;
+        p += pSource->mnStride;
+    }
+}
+
+// @ 0x007200f0
+void __cdecl Rebuild(Stream* pStream)
+{
+    if (pStream->mpData) {
+        Stream old(*pStream);
+        CreateData(pStream);
+        CopyData(&old, pStream, 0);
+    }
+}
+}  // namespace port_007200f0
