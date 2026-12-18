@@ -541,21 +541,21 @@ InsertRet HashTbl::insert(const void* value, uint unused)
 // ---------------------------------------------------------------------------
 // Partition the task list around the pivot record `pv` (better rank first); the caller passes the pivot by value.
 // ---------------------------------------------------------------------------
+static inline bool TaskBefore(int a, int b) { return TaskRank(*(int*)(a + 0x24)) <= TaskRank(*(int*)(b + 0x24)); }
 // @ 0x00f093a0
 int* PartitionTasks(int* first, int* last, int pv, void* ctx)
 {
-    for (;;) {
-        int v = *first;
-        while (TaskRank(*(int*)(*first + 0x24)) <= TaskRank(*(int*)(pv + 0x24)))
-            first++;
-        do {
-            last--;
-        } while (TaskRank(*(int*)(pv + 0x24)) <= TaskRank(*(int*)(*last + 0x24)));
+    for (;; ++first) {
+        while (TaskBefore(*first, pv))
+            ++first;
+        int task = *--last;
+        while (TaskBefore(pv, task))
+            task = *--last;
         if (first >= last)
             return first;
+        int v = *first;
         *first = *last;
         *last = v;
-        first++;
     }
 }
 
