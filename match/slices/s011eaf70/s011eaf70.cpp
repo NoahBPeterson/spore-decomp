@@ -741,30 +741,30 @@ void FUN_011eb830(int* param_1, int param_2)
 // ---------------------------------------------------------------------------------------------------------
 // 011eb980: build a 4-entry table of allocated handles from {size, style} pairs.
 // ---------------------------------------------------------------------------------------------------------
+struct HandleSet_11eb980 { unsigned int mHandles[4]; };
+
 // @ 0x11eb980
-void __stdcall FUN_011eb980(unsigned int* out, unsigned int* pairs, unsigned int unused)
+// Returns the four handles by value (retail copies the local to the hidden result pointer and returns it in EAX).
+HandleSet_11eb980 __stdcall FUN_011eb980(unsigned int* pairs, unsigned int unused)
 {
 	(void)unused;
-	unsigned int rec[4];
-	rec[1] = 0;
-	rec[2] = 0;
-	rec[3] = 0;
-	rec[0] = 0;
+	HandleSet_11eb980 rec;
+	rec.mHandles[1] = 0;
+	rec.mHandles[2] = 0;
+	rec.mHandles[3] = 0;
+	rec.mHandles[0] = 0;
 
-	unsigned int i = 0;
-	for (unsigned int* p = pairs; i < 4; ++i, p += 2)
+	for (unsigned int i = 0; i < 4; ++i, pairs += 2)
 	{
-		// the size is always read, and the slot is only written for a non-zero size
-		unsigned int size = p[0];
+		// both words are always read, and the slot is only written for a non-zero size
+		unsigned int size = pairs[0];
+		unsigned int style = pairs[1];
 		if (size > 0)
-			rec[i] = (unsigned int)((void* (__cdecl*)(unsigned int, unsigned int))g_rwAllocFn)(
-				p[0], p[1]);
+			rec.mHandles[i] = (unsigned int)((void* (__cdecl*)(unsigned int, unsigned int))g_rwAllocFn)(
+				size, style);
 	}
 
-	out[0] = rec[0];
-	out[1] = rec[1];
-	out[2] = rec[2];
-	out[3] = rec[3];
+	return rec;
 }
 
 // 011eb9f0 (release the four handles produced by 011eb980) lives in slice s011eb9f0: it is built with /vc71.
@@ -977,19 +977,25 @@ int FUN_011ebd30(void)
 // 011ebd80 / 011ebdc0: close a file handle / find handle and release the driver
 // record through the filesystem allocator.
 // ---------------------------------------------------------------------------------------------------------
+struct RwFsFreeRequest {                 // the 16-byte record the allocator's slot 2 takes
+	void* mPtr;
+	unsigned int mZero0, mZero1, mZero2;
+	RwFsFreeRequest(void* p) { mPtr = p; mZero0 = 0; mZero1 = 0; mZero2 = 0; }
+};
+struct RwFsAllocatorFree {
+	virtual void slot0();
+	virtual void slot1();
+	virtual void Free(const RwFsFreeRequest& request);
+};
+
 // @ 0x11ebd80
 void __stdcall FUN_011ebd80(void** handle)
 {
 	void* h = *handle;
 	CloseHandle(h);
 
-	unsigned int rec[4];
-	rec[0] = (unsigned int)handle;
-	rec[1] = 0;
-	rec[2] = 0;
-	rec[3] = 0;
-	RwFsAllocator* alloc = (RwFsAllocator*)g_rwFsAllocator;
-	alloc->release(rec);
+	RwFsAllocatorFree* alloc = (RwFsAllocatorFree*)g_rwFsAllocator;
+	alloc->Free(RwFsFreeRequest(handle));
 }
 
 // @ 0x11ebdc0
@@ -999,8 +1005,7 @@ char __stdcall FUN_011ebdc0(void** findHandle)
 	char ok = (char)(FindClose(*findHandle) == 1 ? 0 : -1);
 	ok = (char)(ok + 1);
 
-	unsigned int rec[4] = { (unsigned int)findHandle, 0, 0, 0 };
-	((RwFsAllocator*)g_rwFsAllocator)->release(rec);
+	((RwFsAllocatorFree*)g_rwFsAllocator)->Free(RwFsFreeRequest(findHandle));
 	return ok;
 }
 

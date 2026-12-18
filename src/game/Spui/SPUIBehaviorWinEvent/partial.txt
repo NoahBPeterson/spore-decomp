@@ -1,3 +1,2 @@
 # va diff-bytes reason
-007fe8c0 74 PARTIAL: BoolStateEvent::Activate; predicate/allocator paths approximated
 007feb70 120 PARTIAL: cSPUIBehaviorWinEventBase::SerUpdate; messaging paths approximated

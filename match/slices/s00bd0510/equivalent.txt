@@ -1,0 +1,2 @@
+# source  symbol  va  flags   (proved equivalent, not byte-exact: tools/contrib/prove.py)
+slices/s00bd0510/s00bd0510.cpp  ?PopStarRecord@SP_BLD@@YIIPAUStarRecordDequeOwner@1@@Z  00bd1080  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-

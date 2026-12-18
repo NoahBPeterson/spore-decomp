@@ -5,14 +5,17 @@
 // Flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 #include "sse_helpers.h"
 
-struct GoalSlot_s00f1_96f0 {
+struct GoalSlot_s00f1_96f0 {                               // 0x4e0 bytes
     char pad[0x2];
-    char mActive;                                           // +0x02 (of each 0x4e0-byte slot)
+    char mActive;                                           // +0x02
+    char pad2[0x48c - 0x3];
+    float mGoal;                                            // +0x48c
+    char pad3[0x4e0 - 0x490];
 };
 
 struct GameDefinition_s00f1_96f0 {
     char pad[0x70];
-    char* mpSlots;                                          // +0x70, slots of 0x4e0 bytes
+    GoalSlot_s00f1_96f0* mpSlots;                           // +0x70
     bool fn25720();                                         // 0x00f25720
 };
 
@@ -65,25 +68,22 @@ extern "C" char g_16c830c[];                                // 0x016c830c
 // @ 0x00f196f0
 void __cdecl FUN_00f196f0(Creature_s00f1_96f0* obj)
 {
-    int offset;
-    int index;
     GameDefinition_s00f1_96f0* def = obj->GetData()->GetDefinition();
     if (!def)
         return;
-    index = g_16c7aa4->mpContext->mSlotIndex;
-    offset = index * 0x4e0;
+    int index = g_16c7aa4->mpContext->mSlotIndex;
     if (index > 0) {
-        float prev = *(float*)(def->mpSlots + offset - 0x54);
-        float cur = *(float*)(def->mpSlots + offset + 0x48c);
+        float prev = def->mpSlots[index - 1].mGoal;
+        float cur = def->mpSlots[index].mGoal;
         if (prev != cur && prev != g_1485378) {
             float scaled = obj->mHealthScale / prev * cur;
             obj->SetHealthPoints((float)SseCeilToInt(scaled));
         }
-    } else if (!((GoalSlot_s00f1_96f0*)(def->mpSlots + offset))->mActive) {
+    } else if (!def->mpSlots[index].mActive) {
         obj->SetHealthPoints(obj->GetMaxHealth());
         obj->SetDamageState(0);
     }
-    if (((GoalSlot_s00f1_96f0*)(def->mpSlots + offset))->mActive) {
+    if (def->mpSlots[index].mActive) {
         if (obj->GetFileCount() != 2) {
             obj->SetHealthPoints(1.0f);
             obj->PlayEffect(g_1470f1c, -1, 2, g_16c830c, 0);

@@ -2,6 +2,4 @@
 00ec8ed0   70  complete vector resize; signed cap and __thiscall grow/erase callees; equiv: PASS (not byte-exact: tmp-buffer init and loop scheduling)
 00ec90c0  113  complete intrusive-list initializer; returns the object and matches the original store order; equiv: PASS (our code is shorter -- cl folds some of the original's redundant stores)
 00ec92b0  433  complete behavior-dialog builder (layout lookup, window property calls, id label loop); equiv: UNSUPPORTED (unresolved refs ??2@YAPAXI@Z, ?cSPUILayout_FindWindowByID). flags /O2 /MD /Gy /EHsc /TP
-00ec9530  182  complete map find-or-insert as TreeFind::FUN_00ec9530 (__thiscall, key node built through FUN_00ec8ff0); equiv: PASS (not byte-exact: temp value/vector construction and insertion path scheduling). flags /O2 /MD /Gy /EHsc /TP
-00ec9820  142  complete map find-or-insert as TreeFind2::FUN_00ec9820 (__thiscall, memcpy + FUN_00ec9750, key pointer with cleared low byte as the unused 4th arg); equiv: PASS. flags /O2 /MD /Gy /EHsc /TP
 00ec9b30  220  complete reference-struct builder: three map lookups (0x18/0x34/0x50) plus an 8-byte pair lookup; equiv: WEAK (136 valid, 0 mismatch, 93.3% coverage). flags /O2 /MD /Gy /EHsc /TP

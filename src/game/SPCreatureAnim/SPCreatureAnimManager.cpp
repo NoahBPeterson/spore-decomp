@@ -6890,19 +6890,34 @@ Job* Mgr::FeedbackJob(uint key, char flag)
     return res;
 }
 
+// The feedback node's event list, vector<vector<AnimRecord>>-style, read through inline accessors.
+struct FbRecordVec {
+    AnimRecord* mpBegin;                                 // +0x00
+    AnimRecord* mpEnd;                                   // +0x04
+    bool empty() const { return mpBegin == mpEnd; }
+    AnimRecord& front() { return *mpBegin; }
+};
+struct FbEventVec {
+    FbRecordVec* mpBegin;                                // +0x00
+    FbRecordVec* mpEnd;                                  // +0x04
+    bool empty() const { return mpBegin == mpEnd; }
+    FbRecordVec& front() { return *mpBegin; }
+};
+struct FbEventNode {
+    uint32_t   pad00[0x10];                              // +0x00 .. +0x3f
+    FbEventVec mEvents;                                  // +0x40
+};
+
 // @ 0x00a08110
 bool Mgr::SelectFeedbackRecord(uint key)
 {
-    FbNode* n;
+    FbEventNode* n;
     g_fbTree.find((void**)&n, &key);
-    if (n != &g_fbEnd) {
-        uint8_t* ev = n->evBegin;
-        if (ev != n->evEnd) {
-            uint8_t** rec = (uint8_t**)ev;
-            uint8_t* first = rec[0];
-            if (first != rec[1]) {
+    if (n != (FbEventNode*)&g_fbEnd) {
+        if (!n->mEvents.empty()) {
+            if (!n->mEvents.front().empty()) {
                 Slot* slot = (Slot*)((char*)this + 0x14);
-                void* r = FUN_009a4430(0, *(void**)(first + 8), 0);
+                void* r = FUN_009a4430(0, (void*)n->mEvents.front().front().f8, 0);
                 slot->set(r);
                 bool ok = slot->v != 0;
                 return ok;
@@ -9135,6 +9150,21 @@ void* TreeMap::findOrInsert(uint* key)
     return &itLower.p->value;
 }
 
+// eastl::uninitialized_copy_ptr over generic_iterator<KF*>, as vector<KF>'s copy constructor inlines it.
+struct KFCopyIter {
+    KF* mIterator;
+    explicit KFCopyIter(KF* const& p) : mIterator(p) {}
+    KF* base() const { return mIterator; }
+};
+struct KFCopyIntegralConstant {};
+struct KFCopyFalseType : KFCopyIntegralConstant {};
+KFCopyIter __cdecl FUN_00a0c090(KFCopyIter first, KFCopyIter last, KFCopyIter dest, KFCopyFalseType tag); // 0x00a0c090
+inline KF* KFUninitializedCopyPtr(KF* first, KF* last, KF* result)
+{
+    const KFCopyIter i(FUN_00a0c090(KFCopyIter(first), KFCopyIter(last), KFCopyIter(result), KFCopyFalseType()));
+    return i.base();
+}
+
 // @ 0x00a0d350
 void* KVec::copyCtor(const KVec& src)
 {
@@ -9149,11 +9179,7 @@ void* KVec::copyCtor(const KVec& src)
     cap = (KF*)((char*)base + n * 0x18);
     begin = base;
     end = base;
-    KF* b = src.begin;
-    KF* e = src.end;
-    void* out;
-    FUN_00a0c090(&out, b, e, base, (void*)&src);
-    end = (KF*)out;
+    end = KFUninitializedCopyPtr(src.begin, src.end, begin);
     return this;
 }
 

@@ -1,3 +1,4 @@
 # source  symbol  original VA  [flags override]
 slices/s00cbb020/s00cbb020.cpp  ?FUN_00cbb6f0@cGameData@Simulator@@QAEXXZ  00cbb6f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
 slices/s00cbb020/s00cbb020.cpp  ??$WriteTree@U?$Set@U?$Object@U?$Record@$03@ContainerWriter@@@ContainerWriter@@@ContainerWriter@@@ContainerWriter@@YA_NPAUWriter@0@PBDPBUTree@0@@Z  00cbb590  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
+slices/s00cbb020/s00cbb020.cpp  ?FUN_00cbb4c0@@YAXPAUObj@@PAURefList@@@Z  00cbb4c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-

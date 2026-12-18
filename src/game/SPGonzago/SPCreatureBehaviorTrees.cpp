@@ -2921,19 +2921,15 @@ void Fd9edf0(int* first, int* last, CompareFn cmp)
 // @ 0x00d9ee70
 void Fd9ee70(int* first, int* last, CompareFn cmp)
 {
-    int n = (int)(last - first) >> 5;
-    if (n < 2)
-        return;
-    int* e = last - 5;
-    do {
-        int v0 = e[-3], v1 = e[-2], v2 = e[-1], v3 = e[0];
-        int v4 = e[1], v5 = e[2], v6 = e[3], v7 = e[4];
-        for (int i = 0; i < 8; ++i)
-            e[-3 + i] = first[i];
-        Fd9d9a0(first, 0, n - 1, 0, v0, v1, v2, v3, v4, v5, v6, v7, cmp);
-        e -= 8;
-        n = (int)((char*)e + 0x14 - (char*)first) >> 5;
-    } while (n > 1);
+    CreatureHeapEntry* begin = reinterpret_cast<CreatureHeapEntry*>(first);
+    CreatureHeapEntry* end = reinterpret_cast<CreatureHeapEntry*>(last);
+    while (end - begin > 1) {
+        int count = end - begin;
+        CreatureHeapEntry value(end[-1]);
+        end[-1] = *begin;
+        FUN_00d9d9a0(begin, 0, count - 1, 0, value, cmp);
+        --end;
+    }
 }
 
 // @ 0x00d9ef40

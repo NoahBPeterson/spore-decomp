@@ -6,7 +6,6 @@
 # tools/difftest/equiv.py (verdict at the end of each line).
 011e5a10  308  filesys_init: complete (allocator-query for the two path buffers, alloc + link the root stream into the device list, enumerate drives, split CWD). Eq UNSUPPORTED (harness budget/fake-arity + read faults).
 011e5af0  396  filesys_reset: complete (allocator-query, rebuild the device list from g_driveList, split CWD). Eq UNSUPPORTED (executes GetLogicalDrives import).
-011e5d30   43  filesys_destroy: complete (filesys_init teardown, return the descriptor through allocator slot 2, clear g_rwFsStream/g_rwFsAllocator). Eq WEAK (250 valid, 54% coverage).
 011e5da0   61  StreamImpl_waitForOp: complete (lock, poll slot[4] against the deadline via GetThreadTime, condvar wait). Eq UNSUPPORTED (needs `this` in ecx: custom/LTCG register ABI).
 011e5e00  131  request_list_unlink: complete (relink head / predecessor in the intrusive singly-linked request list). Eq WEAK (241 valid, 47% coverage).
 011e5e90  102  StreamImpl_ctorSub: complete (flag-derived byte, mutex + ThreadObj + refcounted subobject + second mutex/ThreadObj, list anchors, ctx). Eq UNSUPPORTED (executes CreateSemaphoreA import).

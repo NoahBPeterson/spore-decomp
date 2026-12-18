@@ -489,13 +489,15 @@ int CMpegBase::ReadHeader()
 // @ 0x01148c60
 int CMpegBase::PeekHeader()
 {
+    unsigned int header;
     if (mBufPtr == 0)
-        return ParseHeader(mHeader) == -1 ? -1 : 0;
-    unsigned char* p = mBufPtr;
-    unsigned int header = p[0];
-    header = (header << 8) | p[1];
-    header = (header << 8) | p[2];
-    header = (header << 8) | p[3];
+        header = mHeader;
+    else {
+        header = mBufPtr[0];
+        header = (header << 8) | mBufPtr[1];
+        header = (header << 8) | mBufPtr[2];
+        header = (header << 8) | mBufPtr[3];
+    }
     return ParseHeader(header) == -1 ? -1 : 0;
 }
 

@@ -8788,10 +8788,10 @@ cEditorBlock* cAppModeEditorBase_s0057_3520::GetSelectableBlock()
 {
     cEditorBlock* b = mActiveBlock.mpObject;
     if (!b) {
-        if (!mpRolloverHandle)
+        cEditorBlock* r = mpRolloverHandle ? mpRolloverHandle->GetBlock() : 0;
+        if (!r)
             return 0;
-        cEditorBlock* r = mpRolloverHandle->GetBlock();
-        if (!r || r->mpHandle != mpRolloverHandle)
+        if (r->mpHandle != mpRolloverHandle)
             return 0;
         b = r;
     }
@@ -9325,7 +9325,12 @@ void SP::cAppModeEditorBase_s0057_44b0::UpdateModelSounds(float deltaTime)
         for (int i = 0; i < count; i++) {
             SP::cSPEditorBlock_s0057_44b0* block = mEditorSaveModel->GetBlock(i);
             if (block->mSoundData) {
-                SP::cPropertyList_s0057_44b0* list = SP::PropManager()->GetPropertyList(block->mInstanceID, block->mGroupID);
+                // the manager and the block's key are read before the call is built (named locals: retail loads both
+                // ids and the manager's vtable before the first push)
+                SP::cPropertyListManager* mgr = SP::PropManager();
+                uint32_t groupID = block->mGroupID;
+                uint32_t instanceID = block->mInstanceID;
+                SP::cPropertyList_s0057_44b0* list = mgr->GetPropertyList(instanceID, groupID);
                 if (list) {
                     Property* soundProp = 0;
                     Property* scaleProp = 0;
@@ -12809,14 +12814,17 @@ void cAppModeEditorBase_s0058_4070::FUN_00584070()
     mCaptureTotal = n * n;
     mCaptureGroup = 0;
     mCaptureStride = 1;
-    mFrameOrder.clear();
+    SPVector_s0058_4070<uint32_t>& fo = mFrameOrder;
+    fo.clear();
     mPendingFrames.clear();
     mCaptureBase = 0;
     for (uint32_t i = 0; i < mCaptureTotal; ++i) {
-        if (mFrameOrder.mpEnd < mFrameOrder.mpCapacity)
-            ::new ((void*)mFrameOrder.mpEnd++) uint32_t(i);
-        else
-            mFrameOrder.DoInsertValueI(mFrameOrder.mpEnd, i);
+        uint32_t* __restrict e = fo.mpEnd;
+        if (e < fo.mpCapacity) {
+            fo.mpEnd = e + 1;
+            if (e) *e = i;
+        } else
+            fo.DoInsertValueI(e, i);
     }
 }
 
@@ -12981,7 +12989,22 @@ void FUN_005858f0()
 {}
 
 namespace n585c10 {
-struct cRefSub { virtual void Destroy(int flags); int mRefCount; };
+// the pedestal's reference-counted sub-object; Release() is the usual EA shape (the count is parked at 1 while the
+// object deletes itself through its virtual destructor)
+struct cRefSub {
+    virtual ~cRefSub();
+    int mRefCount;
+    int Release()
+    {
+        int n = mRefCount - 1;
+        mRefCount = mRefCount - 1;
+        if (n != 0)
+            return n;
+        mRefCount = 1;
+        delete this;
+        return 0;
+    }
+};
 struct cPedestal { uint32_t pad00; cRefSub mSub; };   // 0x004ad330
 struct cTexFactory { virtual void v0(); virtual void Release(); void FUN_004c4eb0(); };   // 0x004c4eb0
 struct cCreatureMgr { void FUN_0059c6e0(uint32_t id); };           // 0x0059c6e0
@@ -13016,13 +13039,7 @@ void cEditorCleanup_585c10::FUN_00585c10()
         if (p != 0) {
             n585c10::cRefSub* sub = &p->mSub;
             mpPedestal = 0;
-            volatile int& rc = *(volatile int*)&sub->mRefCount;
-            int n = rc - 1;
-            rc = n;
-            if (n == 0) {
-                rc = 1;
-                sub->Destroy(1);
-            }
+            sub->Release();
         }
     }
     if (mpTextureFactory != 0) {

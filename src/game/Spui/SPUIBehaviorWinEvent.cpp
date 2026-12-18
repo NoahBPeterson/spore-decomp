@@ -297,11 +297,16 @@ void BoolStateBehavior::Activate(bool on) {
     if (EvaluatePredicates((BehaviorPredicateCalls***)&ev->pad1c[0], 4, (int*)&counter)) {
       switch (ev->mBoolOp) {
         case 0:
-        case 2:
-          SetActive(1);
+          if (on == 0) reinterpret_cast<IBehaviorMsg*>(&ev->mpTarget)->SetActive(on == 0);
+          break;
+        case 1:
+          if (on != 0) reinterpret_cast<IBehaviorMsg*>(&ev->mpTarget)->SetActive(on != 0);
           break;
         case 3:
-          SetActive(0);
+          reinterpret_cast<IBehaviorMsg*>(&ev->mpTarget)->SetActive(on != 0);
+          break;
+        case 2:
+          reinterpret_cast<IBehaviorMsg*>(&ev->mpTarget)->SetActive(on == 0);
           break;
       }
     }

@@ -2,3 +2,4 @@
 slices/s00c6d7c0/s00c6d7c0.cpp  ?Update@cHerd@SP@@QAEXH@Z  00c6d7c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s00c6d7c0/s00c6d7c0.cpp  ?EnsureProfiles@cHerd@SP@@QAEEI@Z  00c6e120  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s00c6d7c0/s00c6d7c0.cpp  ?UpdateFromArchetype@cHerd@SP@@QAEXHD@Z  00c6e200  /O2 /MD /Gy /TP /arch:SSE /fp:fast
+slices/s00c6d7c0/s00c6d7c0.cpp  ?FUN_00c6e4f0@cHerd@SP@@QAEXXZ  00c6e4f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast

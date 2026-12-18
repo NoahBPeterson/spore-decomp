@@ -205,18 +205,57 @@ struct CGalaxyEntryNode {
   CGalaxyEntry mEntry;         // +0x14
 };
 
+// The map's mapped type as operator[] builds it (0x34 bytes): a ref-counted record vector with an
+// out-of-line destructor, then a plain vector; copied by an out-of-line constructor.
+struct GalaxyRecordVector {
+  void* mpBegin;
+  void* mpEnd;
+  void* mpCapacity;
+  int mAllocator[4];
+  GalaxyRecordVector() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+  ~GalaxyRecordVector();       // 0x00ae6970
+};
+struct GalaxyRawVector {
+  void* mpBegin;
+  void* mpEnd;
+  void* mpCapacity;
+  int mAllocator[3];
+  GalaxyRawVector() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+  ~GalaxyRawVector() { if (mpBegin) EASTL_allocator_deallocate(mpBegin); }
+};
+struct GalaxyEntryValue {
+  GalaxyRecordVector mRecords;  // +0x00
+  GalaxyRawVector mExtra;       // +0x1c
+  GalaxyEntryValue() {}
+  GalaxyEntryValue(const GalaxyEntryValue& x);   // 0x00bae0a0
+};
+struct GalaxyEntryPair {         // eastl::pair<const uint32_t, GalaxyEntryValue>
+  const uint32_t first;
+  GalaxyEntryValue second;
+  GalaxyEntryPair(const uint32_t& k, const GalaxyEntryValue& v) : first(k), second(v) {}
+};
+struct GalaxyEntryIterator {
+  CGalaxyEntryNode* mpNode;
+  explicit GalaxyEntryIterator(CGalaxyEntryNode* p) : mpNode(p) {}
+  GalaxyEntryIterator(const GalaxyEntryIterator& x) : mpNode(x.mpNode) {}
+};
+struct GalaxyTrueType {};
+
 // Node-based map kept by the state machine; its end sentinel is the map itself.
 class CGalaxyEntryMap {
  public:
   char mPad00[8];
   CGalaxyEntryNode* mpRoot;    // +0x08
-  void Insert(CGalaxyEntryNode** ppResult, CGalaxyEntryNode* pHint, const uint32_t* pInstance,
-              bool bNew);      // 0x00bb6960
 };
 
 class cGalaxyGameEntryUIStateMachine {
  public:
-  CGalaxyEntry* GetOrInsertEntry(const Key* pKey);   // 0x00bb8010
+  CGalaxyEntry* GetOrInsertEntry(const Key* pKey);   // 0x00bb8010 (eastl::map::operator[]; the map starts at this)
+  GalaxyEntryIterator DoInsertValue(GalaxyEntryIterator position, const GalaxyEntryPair& value,
+                                    GalaxyTrueType);   // 0x00bb6960
+  GalaxyEntryIterator insert(GalaxyEntryIterator position, const GalaxyEntryPair& value) {
+    return DoInsertValue(position, value, GalaxyTrueType());
+  }
   char mPad00[4];
   CGalaxyEntryMap mEntries;    // +0x04
 };
@@ -308,25 +347,23 @@ namespace SP {
 // lower-bound node) when the instance is not in the map yet, and returns it.
 CGalaxyEntry* cGalaxyGameEntryUIStateMachine::GetOrInsertEntry(const Key* pKey)
 {
-  const uint32_t nInstance = pKey->mInstance;
-  CGalaxyEntryNode* pEnd = (CGalaxyEntryNode*)&mEntries;
-  CGalaxyEntryNode* pLower = pEnd;
-  for (CGalaxyEntryNode* pNode = mEntries.mpRoot; pNode != 0;) {
-    if (pNode->mInstance >= nInstance) {
+  // eastl::map<uint32_t, GalaxyEntryValue>::operator[]: inline lower_bound, then insert(it, value_type(key, T()))
+  CGalaxyEntryNode* pLower = (CGalaxyEntryNode*)&mEntries;
+  CGalaxyEntryNode* pNode = mEntries.mpRoot;
+  while (pNode) {
+    if (!(pNode->mInstance < pKey->mInstance)) {
       pLower = pNode;
       pNode = pNode->mpLeft;
-    } else {
+    } else
       pNode = pNode->mpRight;
-    }
   }
-  if (pLower == pEnd || nInstance < pLower->mInstance) {
-    CGalaxyEntry entry;
-    entry.mInstance = nInstance;
-    CGalaxyEntryNode* pNew = 0;
-    mEntries.Insert(&pNew, pLower, &entry.mInstance, false);
-    pLower = pNew;
+  GalaxyEntryIterator it(pLower);
+  if (it.mpNode == (CGalaxyEntryNode*)&mEntries || pKey->mInstance < it.mpNode->mInstance) {
+    GalaxyEntryValue empty;
+    GalaxyEntryPair value(pKey->mInstance, empty);
+    it = insert(it, value);
   }
-  return &pLower->mEntry;
+  return &it.mpNode->mEntry;
 }
 
 }  // namespace SP
