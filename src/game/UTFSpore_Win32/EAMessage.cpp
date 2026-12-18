@@ -425,45 +425,48 @@ MessageDequeIter MessageDequeIter::add(int n) const
     return tmp.advanceBy(n);
 }
 
+template <typename T>
+static __forceinline const T& MaxOf_00883de0(const T& a, const T& b)
+{
+    return (a < b) ? b : a;
+}
+// DequeIterator::SetSubarray: the block pointer, then that block's begin and end
+static __forceinline void SetSubarray_00883de0(MessageDequeIterBase& it, Message** block)
+{
+    it.mpCurrentArrayPtr = block;
+    it.mpBegin = *block;
+    it.mpEnd = it.mpBegin + 8;
+}
+
 // @ 0x00883de0
 void MessageDeque::grow(unsigned int n, int side)
 {
-    int oldCount = (int)(this->mItEnd.mpCurrentArrayPtr - this->mItBegin.mpCurrentArrayPtr) + 1;
-    unsigned int newCount = (unsigned int)oldCount + n;
+    const unsigned int usedCount = (unsigned int)(mItEnd.mpCurrentArrayPtr - mItBegin.mpCurrentArrayPtr) + 1;
+    const unsigned int needed = usedCount + n;
     Message** dest;
-
-    if (!(this->mnPtrArraySize > newCount * 2)) {
-        const unsigned int& maxv = (this->mnPtrArraySize < n) ? n : this->mnPtrArraySize;
-        unsigned int newCap = maxv + this->mnPtrArraySize + 2;
-        Message** arr = static_cast<Message**>(operator new[]((int)(newCap * 4), "EASTL", 0, 0, kAllocFile, 0xd1));
-        Message** first = this->mItBegin.mpCurrentArrayPtr;
-        unsigned int extra = (side == 0) ? n : 0;
-        dest = arr + ((int)(first - this->mpPtrArray) + extra);
-        if (this->mpPtrArray != 0)
-            CopyPtrArray(dest, first, (unsigned int)((char*)this->mItEnd.mpCurrentArrayPtr - (char*)first) + 4);
-        if (this->mpPtrArray != 0)
-            operator delete[](this->mpPtrArray);
-        this->mpPtrArray = arr;
-        this->mnPtrArraySize = newCap;
+    if (mnPtrArraySize <= needed * 2) {
+        const unsigned int newSize = mnPtrArraySize + MaxOf_00883de0(mnPtrArraySize, n) + 2;
+        Message** const newArray = static_cast<Message**>(operator new[](newSize * sizeof(Message*), "EASTL", 0, 0, kAllocFile, 0xd1));
+        Message** const first = mItBegin.mpCurrentArrayPtr;
+        Message** const oldArray = mpPtrArray;
+        const int front = ((char*)first - (char*)oldArray) >> 2;
+        dest = newArray + (front + (side == 0 ? n : 0));
+        if (oldArray)
+            CopyPtrArray(dest, first, (unsigned int)((char*)mItEnd.mpCurrentArrayPtr - (char*)first) + sizeof(Message*));
+        if (mpPtrArray)
+            operator delete[](mpPtrArray);
+        mpPtrArray = newArray;
+        mnPtrArraySize = newSize;
     } else {
-        Message** first = this->mItBegin.mpCurrentArrayPtr;
-        int bytes = (int)((char*)this->mItEnd.mpCurrentArrayPtr - (char*)first);
-        unsigned int extra = (side == 0) ? n : 0;
-        dest = this->mpPtrArray + (((this->mnPtrArraySize - newCount) >> 1) + extra);
-        if (dest < first)
-            CopyPtrArray(dest, first, bytes + 4);
+        dest = mpPtrArray + (((mnPtrArraySize - needed) >> 1) + (side == 0 ? n : 0));
+        if (dest < mItBegin.mpCurrentArrayPtr)
+            CopyPtrArray(dest, mItBegin.mpCurrentArrayPtr, (unsigned int)((char*)mItEnd.mpCurrentArrayPtr - (char*)mItBegin.mpCurrentArrayPtr) + sizeof(Message*));
         else
-            memmove(dest + (oldCount - ((bytes + 4) >> 2)), first, bytes + 4);
+            memmove(dest + (usedCount - (((int)((char*)mItEnd.mpCurrentArrayPtr - (char*)mItBegin.mpCurrentArrayPtr) + (int)sizeof(Message*)) >> 2)),
+                    mItBegin.mpCurrentArrayPtr, (unsigned int)((char*)mItEnd.mpCurrentArrayPtr - (char*)mItBegin.mpCurrentArrayPtr) + sizeof(Message*));
     }
-
-    this->mItBegin.mpCurrentArrayPtr = dest;
-    Message* bbase = dest[0];
-    this->mItBegin.mpBegin = bbase;
-    this->mItBegin.mpEnd = bbase + 8;
-    this->mItEnd.mpCurrentArrayPtr = dest + (oldCount - 1);
-    Message* ebase = this->mItEnd.mpCurrentArrayPtr[0];
-    this->mItEnd.mpBegin = ebase;
-    this->mItEnd.mpEnd = ebase + 8;
+    SetSubarray_00883de0(mItBegin, dest);
+    SetSubarray_00883de0(mItEnd, dest + usedCount - 1);
 }
 
 // @ 0x00883f10
