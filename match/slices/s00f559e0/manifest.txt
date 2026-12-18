@@ -4,3 +4,4 @@ slices/s00f559e0/s00f559e0.cpp  ?Execute@cCloudAspectCommand  00f55b50  /O2 /MD 
 slices/s00f559e0/s00f559e0.cpp  ?Execute@cCloudRotateCommand  00f55c50  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 slices/s00f559e0/s00f559e0.cpp  ?Execute@cCloudColorCommand  00f55d50  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 slices/s00f559e0/s00f559e0.cpp  ?Execute@cCloudWalkCommand@?A0x49bc6b92@@QAEXAAVcArguments@ArgScript@EA@@@Z  00f56660  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
+slices/s00f559e0/s00f559e0.cpp  ?Execute@cCloudWarpCommand@?A0x8d16a489@@QAEXAAVcArguments@ArgScript@EA@@@Z  00f56260  /O2 /MD /Gy /TP /arch:SSE /fp:fast

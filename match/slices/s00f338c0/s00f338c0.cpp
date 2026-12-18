@@ -220,32 +220,38 @@ struct cSPTransform {
     float mRotation[9];            // +0x14
 };
 
+// The 0x38-byte transform with the member types its inlined copy constructor shows: the translation member by member,
+// the rotation row by row through temporaries.
+struct TransformRow {
+    float x, y, z;
+    TransformRow() {}
+    TransformRow(float a, float b, float c) : x(a), y(b), z(c) {}
+};
+struct TransformVec3 {
+    float x, y, z;
+    TransformVec3(const TransformVec3& o) : x(o.x), y(o.y), z(o.z) {}
+};
+struct TransformElem {
+    unsigned short mFlags, mModCount;
+    TransformVec3 mTranslation;
+    float mScale;
+    TransformRow r0, r1, r2;
+    __forceinline TransformElem(const TransformElem& o)
+        : mFlags(o.mFlags), mModCount(o.mModCount), mTranslation(o.mTranslation), mScale(o.mScale)
+    {
+        r0 = TransformRow(o.r0.x, o.r0.y, o.r0.z);
+        r1 = TransformRow(o.r1.x, o.r1.y, o.r1.z);
+        r2 = TransformRow(o.r2.x, o.r2.y, o.r2.z);
+    }
+};
+inline void* operator new(unsigned int, TransformElem* p) { return p; }
+
 // @ 0x00f338c0
 void FillTransforms(cSPTransform* dest, uint32_t count, const cSPTransform* value)
 {
-    if (count != 0) {
-        do {
-            if (dest) {
-                dest->mFlags = value->mFlags;
-                dest->mModCount = value->mModCount;
-                dest->mTranslation[0] = value->mTranslation[0];
-                dest->mTranslation[1] = value->mTranslation[1];
-                dest->mTranslation[2] = value->mTranslation[2];
-                dest->mScale = value->mScale;
-                dest->mRotation[0] = value->mRotation[0];
-                dest->mRotation[1] = value->mRotation[1];
-                dest->mRotation[2] = value->mRotation[2];
-                dest->mRotation[3] = value->mRotation[3];
-                dest->mRotation[4] = value->mRotation[4];
-                dest->mRotation[5] = value->mRotation[5];
-                dest->mRotation[6] = value->mRotation[6];
-                dest->mRotation[7] = value->mRotation[7];
-                dest->mRotation[8] = value->mRotation[8];
-            }
-            --count;
-            ++dest;
-        } while (count != 0);
-    }
+    TransformElem* currentDest = (TransformElem*)dest;
+    for (; count > 0; --count, ++currentDest)
+        ::new (&*currentDest) TransformElem(*(const TransformElem*)value);
 }
 
 // ---------------------------------------------------------------- property-list object

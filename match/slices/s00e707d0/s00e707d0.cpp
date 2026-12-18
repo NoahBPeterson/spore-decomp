@@ -237,16 +237,31 @@ void __cdecl FUN_00e707d0(cTimedHandles* self, float dt)
 
 // ---------------------------------------------------------------- 0x00e70950
 // Build the kind-12 "enter look-at" command record for one cell.
+static __forceinline cObjectPool* CellPool() { return (cObjectPool*)(gspCellGame + 0x1c); }
+static __forceinline cObjectPool* CommandPool() { return (cObjectPool*)(gspCellGame + 0x54); }
+struct CmdVec3 { float x, y, z; };
+struct CmdVec4 { float x, y, z, w; };
+
+static __forceinline void SetCellTarget(uint32 id, int target)
+{
+    cTimedHandles* c = (cTimedHandles*)CellPool()->GetSafe(id);
+    if (c != 0) {
+        c->mFlag17e = 1;
+        c->mTarget = target;
+        if (c->mState18c == 0 || (unsigned)(c->mState18c - 0x15) <= 1)
+            c->mState18c = 0x15;
+    }
+}
+
 // @ 0x00e70950
 void __cdecl FUN_00e70950(int* cell, int arg)
 {
-    cObjectPool* cells = (cObjectPool*)((char*)GetCellGameAddr() + 0x1c);
-    cTimedHandles* obj = (cTimedHandles*)cells->At(cell[0]);
+    cTimedHandles* obj = (cTimedHandles*)CellPool()->At(cell[0]);
     float t = FUN_00e6d200(obj, 0, 0x15, *(int*)((char*)obj + 0x1b0));
     int id = cell[0];
 
-    cObjectPool* cmds = (cObjectPool*)((char*)GetCellGameAddr() + 0x54);
-    cCellCmd* cmd = (cCellCmd*)cmds->At(cmds->Alloc());
+    int handle = CommandPool()->Alloc();
+    cCellCmd* cmd = (cCellCmd*)CommandPool()->At(handle);
     cmd->mTime1c = t;
     cmd->mSrc28 = id;
     cmd->mTime20 = t;
@@ -258,29 +273,16 @@ void __cdecl FUN_00e70950(int* cell, int arg)
     cmd->mF44 = 0.0f;
     cmd->mArg30 = -1;
     cmd->mArg34 = -1;
-    cmd->mDir48 = gFwd_16b3c28;
-    cmd->mDir4c = gFwd_16b3c2c;
-    cmd->mDir50 = gFwd_16b3c30;
-    cmd->mDir54 = gFwd_16b3c28;
-    cmd->mDir58 = gFwd_16b3c2c;
-    cmd->mDir5c = gFwd_16b3c30;
-    cmd->mBasis60 = gBasis_15a7c4c;
-    cmd->mBasis64 = gBasis_15a7c50;
-    cmd->mBasis68 = gBasis_15a7c54;
-    cmd->mBasis6c = gBasis_15a7c58;
+    *(CmdVec3*)&cmd->mDir48 = *(const CmdVec3*)&gFwd_16b3c28;
+    *(CmdVec3*)&cmd->mDir54 = *(const CmdVec3*)&gFwd_16b3c28;
+    *(CmdVec4*)&cmd->mBasis60 = *(const CmdVec4*)&gBasis_15a7c4c;
     cmd->mArg70 = 0;
     cmd->mFlag74 = 0;
     cmd->mArg78 = 0;
     cmd->mFlags04 = 0;
     cmd->mFlag08 = 0;
 
-    cTimedHandles* c = (cTimedHandles*)cells->GetSafe(id);
-    if (c != 0) {
-        c->mFlag17e = 1;
-        c->mTarget = arg;
-        if (c->mState18c == 0 || (unsigned)(c->mState18c - 0x15) <= 1)
-            c->mState18c = 0x15;
-    }
+    SetCellTarget(cell[0], arg);
 }
 
 // ---------------------------------------------------------------- 0x00e70a90

@@ -11,3 +11,4 @@ slices/s00f32880/s00f32880.cpp  ?CreateToolObject@@YGPAUcToolObject@@H@Z  00f336
 slices/s00f32880/s00f32880.cpp  ?RefreshScenario@cSphere@@QAEXXZ  00f33710  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast
 slices/s00f32880/s00f32880.cpp  ?CopyToolSettings@@YGHPAH@Z  00f336a0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast
 slices/s00f32880/s00f32880.cpp  ?SetScale@cSphere@@QAEXM@Z  00f33580  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast
+slices/s00f32880/s00f32880.cpp  ?CopyElems38@@YA?AUTransformIter@@U1@00UTransformNotTrivialTag@@@Z  00f337a0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast

@@ -2,6 +2,7 @@
 // Flags: /O2 /MD /Gy /EHsc /TP /arch:SSE
 #include "types.h"
 #include <math.h>
+#include "sse_helpers.h"
 
 struct Vec3 { float x, y, z; };
 
@@ -84,7 +85,9 @@ template <class T> struct KeyVector {                            // out-of-line 
     T*       mpCapacity;
     uint32_t mAllocator[2];
 
-    void push_back(const T& value);                              // 0x00a9a7a0
+    // 0x00a9a7a0, not in this file.  noalias promises more than it keeps (it allocates and writes through mpBegin); it is
+    // here only so cl treats the pushed element as not escaping, which retail's cl knew from the body in its object.
+    __declspec(noalias) void push_back(const T& value);
 };
 }  // namespace SP
 
@@ -239,6 +242,16 @@ void cCloudColorCommand::Execute(cArguments& args)
         mState->mColorOffset = mParser->GetFloat(opt[0]);
 }
 
+struct Wiggle { float mRate; Vec3 mDirection; Vec3 mOffset; };   // the same 0x1c-byte record as WiggleKey
+
+// The sine and cosine of a wiggle phase, interpolated from the 16-entry table; both are built before either is stored.
+struct PhaseSinCos {
+    float mSin, mCos;
+    __forceinline PhaseSinCos(float s, float c) : mSin(s), mCos(c) {}
+};
+
+static inline uint8_t UnitFloatToByte(float value) { return SseSaturate255ToByte(value); }
+
 // @ 0x00f55e80
 #pragma float_control(precise, off, push)
 void cCloudForceCommand::Execute(cArguments& args)
@@ -322,91 +335,78 @@ common:
 // @ 0x00f56260
 void cCloudWarpCommand::Execute(cArguments& args)
 {
+    int count;
     args.MainArguments(0);
 
-    const char** opt = args.OptionArguments("screw", 1);
-    if (opt)
-        mState->mScrewRate = mParser->GetFloat(opt[0]);
-
-    opt = args.OptionArguments("spiral", 1);
-    if (opt) {
-        mState->mScrewRate = mParser->GetFloat(opt[0]);
-        mState->mFlags |= 0x20000000;
+    {
+        const char** opt = args.OptionArguments("screw", 1);
+        if (opt)
+            mState->mScrewRate = mParser->GetFloat(*opt);
     }
-
-    opt = args.OptionArguments("wiggle", 4);
-    if (opt) {
-        WiggleKey key;
-        float phase = mParser->GetFloat(opt[0]);
-        key.f0 = mParser->GetFloat(opt[1]);
-        key.f1 = 0.0f;
-        key.f2 = 0.0f;
-        key.f3 = phase;
-        float amp = mParser->GetFloat(opt[2]);
-        float t = ParseRangedFloat(mParser, opt[3], 0.0f, 1.0f);
-        float scaled = DAT_016c92cc * t;
-        float rounded = DAT_016c9230 * scaled + 12582912.0f;
-        int bits = *(int*)&rounded;
-        uint32_t idx = (uint32_t)bits & 0xf;
-        float a = DAT_01677840[idx * 2];
-        float b = DAT_01677840[idx * 2 + 1];
-        float frac = scaled - (float)(bits - 0x4b400000) * DAT_016c92b8;
-        key.f4 = (b - (0.5f * b * frac + a) * frac) * amp;
-        key.f5 = -(((b - 0.5f * a * frac) * frac + a) * amp);
-        key.f6 = 0.0f;
-        mState->mWiggle.push_back(key);
+    {
+        const char** opt = args.OptionArguments("spiral", 1);
+        if (opt) {
+            mState->mScrewRate = mParser->GetFloat(*opt);
+            mState->mFlags |= 0x20000000;
+        }
     }
+    Wiggle key;
+    {
+        const char** opt = args.OptionArguments("wiggle", 4);
+        if (opt) {
+            Vec3 direction;
+            direction.x = 0.0f;
+            direction.y = 0.0f;
+            direction.z = mParser->GetFloat(opt[0]);
 
-    int count;
-    opt = args.OptionArguments("wiggleDir", &count, 2, 3);
-    if (opt) {
-        WiggleKey key;
-        key.f0 = mParser->GetFloat(opt[0]);
-        Vec3 w = mParser->GetVector(opt[1]);
-        key.f4 = w.x;
-        key.f5 = w.y;
-        key.f6 = w.z;
-        Vec3 v = DAT_016c9234;
-        if (count > 2)
-            v = mParser->GetVector(opt[2]);
-        key.f1 = v.x;
-        key.f2 = v.y;
-        key.f3 = v.z;
-        mState->mWiggle.push_back(key);
+            key.mDirection = direction;
+            key.mRate = mParser->GetFloat(opt[1]);
+            float amplitude = mParser->GetFloat(opt[2]);
+            float phase = ParseRangedFloat(mParser, opt[3], 0.0f, 1.0f);
+
+            float theta = DAT_016c92cc * phase;
+            union { float f; int i; } bits;
+            bits.f = DAT_016c9230 * theta + 12582912.0f;
+            uint32_t index = (bits.i & 0xf) * 2;
+            float frac = theta - (bits.i - 0x4b400000) * DAT_016c92b8;
+            float s = DAT_01677840[index];
+            float c = DAT_01677840[index + 1];
+
+            PhaseSinCos p((c - (s * frac) * 0.5f) * frac + s, c - ((c * frac) * 0.5f + s) * frac);
+            key.mOffset.y = -(p.mSin * amplitude);
+            key.mOffset.x = p.mCos * amplitude;
+            key.mOffset.z = 0.0f;
+            mState->mWiggle.push_back(*(const WiggleKey*)&key);
+        }
     }
-
-    opt = args.OptionArguments("bloomAlpha", 2);
-    if (opt) {
-        float v0 = mParser->GetFloat(opt[0]);
-        if (0.0f > v0) v0 = 0.0f;
-        v0 *= 255.0f;
-        if (v0 > 255.0f) v0 = 255.0f;
-        mState->mBloomA0 = (uint8_t)(int)v0;
-
-        float v1 = mParser->GetFloat(opt[1]) * 0.0625f;
-        if (0.0f > v1) v1 = 0.0f;
-        v1 *= 255.0f;
-        if (v1 > 255.0f) v1 = 255.0f;
-        mState->mBloomA1 = (uint8_t)(int)v1;
-
-        mState->mBloomRev = 0;
-        if (args.OptionArguments("reverseAlpha", 0))
-            mState->mBloomRev = 1;
+    {
+        const char** opt = args.OptionArguments("wiggleDir", &count, 2, 3);
+        if (opt) {
+            key.mRate = mParser->GetFloat(opt[0]);
+            key.mOffset = mParser->GetVector(opt[1]);
+            if (count > 2)
+                key.mDirection = mParser->GetVector(opt[2]);
+            else
+                key.mDirection = DAT_016c9234;
+            mState->mWiggle.push_back(*(const WiggleKey*)&key);
+        }
     }
-
-    opt = args.OptionArguments("bloomSize", 2);
-    if (opt) {
-        float v0 = mParser->GetFloat(opt[0]);
-        if (0.0f > v0) v0 = 0.0f;
-        v0 *= 255.0f;
-        if (v0 > 255.0f) v0 = 255.0f;
-        mState->mBloomS0 = (uint8_t)(int)v0;
-
-        float v1 = mParser->GetFloat(opt[1]) * 0.0625f;
-        if (0.0f > v1) v1 = 0.0f;
-        v1 *= 255.0f;
-        if (v1 > 255.0f) v1 = 255.0f;
-        mState->mBloomS1 = (uint8_t)(int)v1;
+    {
+        const char** opt = args.OptionArguments("bloomAlpha", 2);
+        if (opt) {
+            mState->mBloomA0 = UnitFloatToByte(mParser->GetFloat(opt[0]));
+            mState->mBloomA1 = UnitFloatToByte(mParser->GetFloat(opt[1]) * 0.0625f);
+            mState->mBloomRev = 0;
+            if (args.OptionArguments("reverseAlpha", 0))
+                mState->mBloomRev = 1;
+        }
+    }
+    {
+        const char** opt = args.OptionArguments("bloomSize", 2);
+        if (opt) {
+            mState->mBloomS0 = UnitFloatToByte(mParser->GetFloat(opt[0]));
+            mState->mBloomS1 = UnitFloatToByte(mParser->GetFloat(opt[1]) * 0.0625f);
+        }
     }
 }
 

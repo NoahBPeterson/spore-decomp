@@ -123,40 +123,62 @@ void vecT38::insert(cSPTransform* position, const cSPTransform* value)
     mpCapacity = pNewData + newSize;
 }
 
+// eastl::uninitialized_copy returns its generic_iterator (a class with a constructor) through a hidden pointer, and both
+// helpers take the "is not trivial" tag by value.
+extern "C" const char g_13ebb38[];   // allocator.h's file name
+struct InsertIterT38 { cSPTransform* mpCurrent; InsertIterT38() : mpCurrent(0) {} };
+struct InsertTagT38 {};
+InsertIterT38 InsertUninitCopy(const cSPTransform* first, const cSPTransform* last, cSPTransform* dest, InsertTagT38);   // 0x00f337a0
+void InsertUninitFillN(cSPTransform* dest, unsigned n, const cSPTransform* value, InsertTagT38);   // 0x00f338c0
+void InsertCopyBackward(cSPTransform* first, cSPTransform* last, cSPTransform* destEnd);   // 0x00f33a80
+void InsertFill(cSPTransform* first, cSPTransform* last, const cSPTransform* value);   // 0x00f33f60
+cSPTransform* InsertUninitMove(cSPTransform* first, cSPTransform* last, cSPTransform* dest);   // 0x005f4d00
+static __forceinline cSPTransform* UninitCopyTail(cSPTransform* first, cSPTransform* last, cSPTransform* dest)
+{
+    InsertTagT38 tag;
+    const InsertIterT38 i(InsertUninitCopy(first, last, dest, tag));
+    return i.mpCurrent;
+}
+static __forceinline void UninitFillTail(cSPTransform* dest, unsigned n, const cSPTransform* value)
+{
+    InsertTagT38 tag;
+    InsertUninitFillN(dest, n, value, tag);
+}
+static __forceinline cSPTransform* UninitMoveTail(cSPTransform* first, cSPTransform* last, cSPTransform* dest) { return InsertUninitMove(first, last, dest); }
 // @ 0x00f350c0
 void vecT38::insert(cSPTransform* position, uint n, const cSPTransform* value)
 {
-    uint cap = (uint)(mpCapacity - mpEnd);
-    if (n > cap) {
-        uint oldSize = (uint)(mpEnd - mpBegin);
-        uint newSize = oldSize * 2;
-        if (newSize == 0) newSize = 1;
-        if (newSize < oldSize + n) newSize = oldSize + n;
-        cSPTransform* pNewData = DoAllocate(newSize);
-        cSPTransform* p = CopyT38(mpBegin, position, pNewData);
-        MoveT38(p, p + n, position);
-        cSPTransform* pMid = CopyT38(value, value + 1, p + n);
-        cSPTransform* pNewEnd = CopyT38(position, mpEnd, pMid);
-        DoFree(mpBegin);
+    if (n <= (unsigned)(mpCapacity - mpEnd)) {
+        if (n > 0) {
+            const cSPTransform temp = *value;
+            const unsigned nExtra = (unsigned)(mpEnd - position);
+            cSPTransform* const pEnd = mpEnd;
+            if (n < nExtra) {
+                UninitCopyTail(pEnd - n, pEnd, pEnd);
+                mpEnd += n;
+                InsertCopyBackward(position, pEnd - n, pEnd);
+                InsertFill(position, position + n, &temp);
+            } else {
+                UninitFillTail(pEnd, n - nExtra, &temp);
+                mpEnd += n - nExtra;
+                UninitCopyTail(position, pEnd, mpEnd);
+                mpEnd += nExtra;
+                InsertFill(position, pEnd, &temp);
+            }
+        }
+    } else {
+        const unsigned nPrevSize = (unsigned)(mpEnd - mpBegin);
+        const unsigned nGrowSize = nPrevSize > 0 ? nPrevSize * 2 : 1;
+        const unsigned nNewSize = nGrowSize > nPrevSize + n ? nGrowSize : nPrevSize + n;
+        cSPTransform* const pNewData = nNewSize ? (cSPTransform*)EAAllocate(nNewSize * 0x38, "Simulator", 0, 0, (int)g_13ebb38, 0xd1) : 0;
+        cSPTransform* pNewEnd = UninitMoveTail(mpBegin, position, pNewData);
+        UninitFillTail(pNewEnd, n, value);
+        pNewEnd = UninitMoveTail(position, mpEnd, pNewEnd + n);
+        if (mpBegin && ((const int*)mpBegin)[-1] != 0)
+            EAFree(mpBegin);
         mpBegin = pNewData;
         mpEnd = pNewEnd;
-        mpCapacity = pNewData + newSize;
-        return;
-    }
-    if (n == 0)
-        return;
-    cSPTransform tmp(*value);
-    uint elemsAfterPos = (uint)(mpEnd - position);
-    if (n < elemsAfterPos) {
-        MoveT38b(mpEnd - n, mpEnd, mpEnd);
-        mpEnd += n;
-        MoveRangeT38(position, mpEnd - 2 * n, mpEnd - n);
-        tmp = *value;
-        MoveRangeT38(&tmp, &tmp + 1, position);
-    } else {
-        MoveRangeT38(position, mpEnd, mpEnd);
-        mpEnd += n;
-        MoveRangeT38(&tmp, &tmp + 1, position + elemsAfterPos);
+        mpCapacity = pNewData + nNewSize;
     }
 }
 
@@ -271,29 +293,25 @@ InfoElem* DoCopyInfo(InfoElem* first, InfoElem* last, InfoElem* dest); // 0x00b8
 // @ 0x00f34d40
 bool CopySelectedInfo(IPropertySource* src, unsigned int key, unsigned short kind, InfoVec* out)
 {
-    if (!src)
-        return false;
-    TInfo* info;
-    if (!src->GetProperty(key, &info))
-        return false;
-    if (info->mKind != kind)
-        return false;
-    unsigned short flags = info->mFlags;
-    if ((flags & 0x10) == 0)
-        return false;
-
-    unsigned int n;
-    InfoElem* data;
-    if ((flags & 0x30) != 0) {
-        n = info->mCount;
-        data = info->mpData;
-    } else {
-        n = (kind != 0);
-        data = kind ? (InfoElem*)info : 0;
+    if (src != 0 && src->GetProperty(key, &src)) {
+        const TInfo* info = (const TInfo*)src;
+        if (info->mKind == kind && (info->mFlags & 0x10) != 0) {
+            int count;
+            InfoElem* data;
+            if ((info->mFlags & 0x30) != 0)
+                count = info->mCount;
+            else
+                count = (info->mKind != 0);
+            if ((info->mFlags & 0x30) != 0)
+                data = info->mpData;
+            else
+                data = (info->mKind != 0) ? (InfoElem*)info : 0;
+            out->Resize(count);
+            DoCopyInfo(data, data + count, out->mpBegin);
+            return true;
+        }
     }
-    out->Resize(n);
-    DoCopyInfo(data, data + n, out->mpBegin);
-    return true;
+    return false;
 }
 
 // ---------------------------------------------------------------------------

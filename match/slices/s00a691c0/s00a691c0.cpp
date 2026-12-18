@@ -649,63 +649,84 @@ void BigThing::Destroy()
 }
 
 // ===========================================================================
+// The pointee as this insert uses it: the count is a volatile member.
+struct CountedRef {
+    virtual void Destroy(int flag);
+    volatile int mnRefCount;
+};
+struct CountedRefVec { CountedRef **mpBegin, **mpEnd, **mpCapacity; };
+CountedRef** CopyBackwardCounted(CountedRef** first, CountedRef** last, CountedRef** destEnd);   // 0x00a690d0
+static __forceinline void ReleaseRef(CountedRef* o)
+{
+    int n = (o->mnRefCount += -1);
+    if (n == 0) {
+        o->mnRefCount = 1;
+        _ReadWriteBarrier();
+        o->Destroy(1);
+    }
+}
+
+static __forceinline void InsertCounted(CountedRefVec* v, CountedRef** pos, CountedRef** val)
+{
+    if (v->mpEnd != v->mpCapacity) {
+        CountedRef** pVal = val;
+        if (val >= pos && val < v->mpEnd)
+            pVal = val + 1;
+        if (v->mpEnd) {
+            CountedRef* t = v->mpEnd[-1];
+            *v->mpEnd = t;
+            if (t)
+                t->mnRefCount += 1;
+        }
+        CopyBackwardCounted(pos, v->mpEnd - 1, v->mpEnd);
+        CountedRef* nv = *pVal;
+        CountedRef* old = *pos;
+        if (nv != old) {
+            if (nv)
+                nv->mnRefCount += 1;
+            *pos = nv;
+            if (old)
+                ReleaseRef(old);
+        }
+        v->mpEnd += 1;
+        return;
+    }
+    unsigned cnt = (unsigned)(v->mpEnd - v->mpBegin);
+    unsigned newCap;
+    if (cnt > 0) {
+        newCap = cnt * 2;
+    } else {
+        newCap = 1;
+    }
+    CountedRef** nb;
+    if (newCap)
+        nb = (CountedRef**)operator_new(newCap * 4, kEastlTag, 0, 0,
+            kEastlAllocFile, 0xd1);
+    else
+        nb = 0;
+    int bytes = (char*)pos - (char*)v->mpBegin;
+    CountedRef** p = (CountedRef**)SporeMemcpy(nb, v->mpBegin, bytes);
+    p = p + (bytes >> 2);
+    if (p) {
+        CountedRef* t = *val;
+        *p = t;
+        if (t)
+            t->mnRefCount += 1;
+    }
+    int bytes2 = (char*)v->mpEnd - (char*)pos;
+    CountedRef** q = (CountedRef**)SporeMemcpy(p + 1, pos, bytes2);
+    CountedRef** ne = q + (bytes2 >> 2);
+    if (v->mpBegin && ((int*)v->mpBegin)[-1] != 0)
+        operator_delete__(v->mpBegin);
+    v->mpBegin = nb;
+    v->mpEnd = ne;
+    v->mpCapacity = nb + newCap;
+}
+
 // @ 0x00a69f90
 void RefVec::insert(RefObject** position, RefObject** value)
 {
-    RefObject** oldEnd = mpEnd;
-    if (oldEnd != mpCapacity) {
-        RefObject** src = value;
-        if (value >= position && value < oldEnd)
-            src = value + 1;
-        if (oldEnd) {
-            RefObject* last = oldEnd[-1];
-            *oldEnd = last;
-            if (last)
-                ++last->mnRefCount;
-        }
-        CopyBackwardRef(position, mpEnd - 1, mpEnd);
-        RefObject* nv = *src;
-        RefObject* ov = *position;
-        if (nv != ov) {
-            if (nv)
-                ++nv->mnRefCount;
-            *position = nv;
-            if (ov) {
-                if (--ov->mnRefCount == 0) {
-                    ov->mnRefCount = 1;
-                    ov->Destroy(1);
-                }
-            }
-        }
-        mpEnd += 1;
-        return;
-    }
-    unsigned n = (unsigned)(oldEnd - mpBegin);
-    unsigned cap;
-    if (n > 0)
-        cap = n * 2;
-    else
-        cap = 1;
-    RefObject** buf = 0;
-    if (cap)
-        buf = (RefObject**)operator_new(cap * 4, kEastlTag, 0, 0, kEastlAllocFile, 0xd1);
-    unsigned before = (unsigned)(position - mpBegin);
-    SporeMemcpy(buf, mpBegin, before);
-    RefObject** mid = buf + (before >> 2);
-    if (mid) {
-        RefObject* v = *value;
-        *mid = v;
-        if (v)
-            ++v->mnRefCount;
-    }
-    unsigned after = (unsigned)(mpEnd - position);
-    SporeMemcpy(mid + 1, position, after);
-    RefObject** newEnd = mid + 1 + (after >> 2);
-    if (mpBegin && ((int*)mpBegin)[-1] != 0)
-        operator_delete__(mpBegin);
-    mpBegin = buf;
-    mpEnd = newEnd;
-    mpCapacity = buf + cap;
+    InsertCounted((CountedRefVec*)this, (CountedRef**)position, (CountedRef**)value);
 }
 
 // ===========================================================================

@@ -329,61 +329,86 @@ void cCivilization::UseSuperweapon(int type, Vec3* pos)
     }
 }
 
+// The same 0x24-byte record with the member types its inlined copy constructor shows: four words, then a vector.
+struct InsertConstraintTail { uint m[5]; InsertConstraintTail(const InsertConstraintTail& o); };   // copy constructor 0x004e38d0
+struct InsertConstraint {
+    uint mParameter, mType;
+    struct Value { uint a, b; } mValue;
+    InsertConstraintTail mTail;
+    InsertConstraint(const InsertConstraint& o)
+        : mParameter(o.mParameter), mType(o.mType), mValue(o.mValue), mTail(o.mTail) {}
+    ~InsertConstraint() throw();   // 0x006066f0
+};
+void* InsertAlloc(uint size, const char* name, int flags, uint debugFlags, const char* file, int line);   // 0x00f473a0
+struct InsertConstraintVector { InsertConstraint* mpBegin; InsertConstraint* mpEnd; InsertConstraint* mpCapacity; };
+// eastl::uninitialized_copy returns its generic_iterator (a class with a constructor) through a hidden pointer, and both
+// helpers take the "is not trivial" tag by value.
+struct InsertIterCon { InsertConstraint* mpCurrent; InsertIterCon() : mpCurrent(0) {} };
+struct InsertTagCon {};
+InsertIterCon InsertUninitCopy(const InsertConstraint* first, const InsertConstraint* last, InsertConstraint* dest, InsertTagCon) throw();   // 0x004e4ad0
+void InsertUninitFillN(InsertConstraint* dest, unsigned n, const InsertConstraint* value, InsertTagCon) throw();   // 0x004e4700
+void InsertCopyBackward(InsertConstraint* first, InsertConstraint* last, InsertConstraint* destEnd) throw();   // 0x004e4f60
+void InsertFill(InsertConstraint* first, InsertConstraint* last, const InsertConstraint* value) throw();   // 0x00bf6e80
+InsertConstraint* InsertUninitMove(InsertConstraint* first, InsertConstraint* last, InsertConstraint* dest) throw();   // 0x004e4b90
+void InsertDestroyMoved(InsertConstraint* first, InsertConstraint* last, InsertConstraint* dest) throw();   // 0x00606730
+static __forceinline InsertConstraint* UninitCopyTail(InsertConstraint* first, InsertConstraint* last, InsertConstraint* dest)
+{
+    InsertTagCon tag;
+    const InsertIterCon i(InsertUninitCopy(first, last, dest, tag));
+    return i.mpCurrent;
+}
+static __forceinline void UninitFillTail(InsertConstraint* dest, unsigned n, const InsertConstraint* value)
+{
+    InsertTagCon tag;
+    InsertUninitFillN(dest, n, value, tag);
+}
+static __forceinline InsertConstraint* UninitMoveTail(InsertConstraint* first, InsertConstraint* last, InsertConstraint* dest)
+{
+    InsertConstraint* const result = InsertUninitMove(first, last, dest);
+    InsertDestroyMoved(first, last, dest);
+    return result;
+}
+
+static __forceinline void InsertConstraints(InsertConstraintVector* v, InsertConstraint* position, unsigned n, const InsertConstraint& value)
+{
+    if (n <= (unsigned)(v->mpCapacity - v->mpEnd)) {
+        if (n > 0) {
+            const InsertConstraint temp = value;
+            const unsigned nExtra = (unsigned)(v->mpEnd - position);
+            InsertConstraint* const pEnd = v->mpEnd;
+            if (n < nExtra) {
+                UninitCopyTail(pEnd - n, pEnd, pEnd);
+                v->mpEnd += n;
+                InsertCopyBackward(position, pEnd - n, pEnd);
+                InsertFill(position, position + n, &temp);
+            } else {
+                UninitFillTail(pEnd, n - nExtra, &temp);
+                v->mpEnd += n - nExtra;
+                UninitCopyTail(position, pEnd, v->mpEnd);
+                v->mpEnd += nExtra;
+                InsertFill(position, pEnd, &temp);
+            }
+        }
+    } else {
+        const unsigned nPrevSize = (unsigned)(v->mpEnd - v->mpBegin);
+        const unsigned nGrowSize = nPrevSize > 0 ? nPrevSize * 2 : 1;
+        const unsigned nNewSize = nGrowSize > nPrevSize + n ? nGrowSize : nPrevSize + n;
+        InsertConstraint* const pNewData = nNewSize ? (InsertConstraint*)InsertAlloc(nNewSize * sizeof(InsertConstraint), "Simulator", 0, 0, "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1) : 0;
+        InsertConstraint* pNewEnd = UninitMoveTail(v->mpBegin, position, pNewData);
+        UninitFillTail(pNewEnd, n, &value);
+        pNewEnd = UninitMoveTail(position, v->mpEnd, pNewEnd + n);
+        if (v->mpBegin && ((const int*)v->mpBegin)[-1] != 0)
+            operator_delete__(v->mpBegin);
+        v->mpBegin = pNewData;
+        v->mpEnd = pNewEnd;
+        v->mpCapacity = pNewData + nNewSize;
+    }
+}
+
 // @ 0x00bf8dd0
 void ConstraintVector::insert(Constraint* pos, uint count, const Constraint* value)
 {
-    uint cap = (uint)(((uchar*)mCap - (uchar*)mBegin) / 0x24);
-    if (cap < count) {
-        int n = (int)(((uchar*)mEnd - (uchar*)mBegin) / 0x24);
-        uint newCap = (uint)(n * 2);
-        if (n == 0)
-            newCap = 1;
-        uint need = (uint)n + count;
-        if (need < newCap)
-            need = newCap;
-        Constraint* buf;
-        if (need == 0)
-            buf = 0;
-        else
-            buf = (Constraint*)operator_new((int)(need * 0x24), "Simulator", 0, 0, 0, 0xd1);
-        Constraint* a = mBegin;
-        Constraint* mid = (Constraint*)FUN_004e4b90(a, pos, buf);
-        FUN_00606730(a, pos, buf);
-        FUN_004e4700(mid, count, value, mid);
-        Constraint* tail = (Constraint*)((uchar*)mid + count * 0x24);
-        Constraint* oldEnd = mEnd;
-        Constraint* b = (Constraint*)FUN_004e4b90(pos, mEnd, tail);
-        FUN_00606730(pos, oldEnd, tail);
-        Constraint* oldBegin = mBegin;
-        if (oldBegin != 0 && *(int*)((uchar*)oldBegin - 4) != 0)
-            operator_delete__(oldBegin);
-        mBegin = buf;
-        mEnd = b;
-        mCap = (Constraint*)((uchar*)buf + need * 0x24);
-    } else if (count != 0) {
-        Constraint tmp;
-        *(int*)&tmp.m[0] = *(const int*)&value->m[0];
-        *(int*)&tmp.m[4] = *(const int*)&value->m[4];
-        *(int*)&tmp.m[8] = *(const int*)&value->m[8];
-        *(int*)&tmp.m[0xc] = *(const int*)&value->m[0xc];
-        FUN_004e38d0((void*)((uchar*)value + 0x10));
-        uint used = (uint)(((uchar*)mEnd - (uchar*)pos) / 0x24);
-        if (count < used) {
-            Constraint* at = (Constraint*)((uchar*)mEnd - count * 0x24);
-            FUN_004e4ad0(&value, at, mEnd, mEnd, 0);
-            mEnd = (Constraint*)((uchar*)mEnd + count * 0x24);
-            FUN_004e4f60(pos, at, mEnd);
-            FUN_00bf6e80((void*)pos, (void*)((uchar*)pos + count * 0x24), &tmp);
-            FUN_006066f0();
-            return;
-        }
-        FUN_004e4700(mEnd, count - used, &tmp, pos);
-        mEnd = (Constraint*)((uchar*)mEnd + (count - used) * 0x24);
-        FUN_004e4ad0(&pos, pos, mEnd, mEnd, pos);
-        mEnd = (Constraint*)((uchar*)mEnd + used * 0x24);
-        FUN_00bf6e80((void*)pos, mEnd, &tmp);
-        FUN_006066f0();
-    }
+    InsertConstraints((InsertConstraintVector*)this, (InsertConstraint*)pos, count, *(const InsertConstraint*)value);
 }
 
 // @ 0x00bf9250

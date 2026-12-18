@@ -1,4 +1,3 @@
 009a34a0 172 complete animation-object field init; calls partial 009a3080 via undefined symbol resolved to original image; equiv PASS: 400 valid inputs, 100.0% coverage (all insns)
-009a2d50 554 complete vector insert(n,value); compiler factors grow/in-place paths differently; equiv WEAK: 165 valid inputs (need 200), 14.3% coverage (need 60%)
 009a3220 631 complete animation channel bind; register/frame allocation differs; equiv PASS: 214 valid inputs, 65.4% coverage
 009a3b10 302 complete rbtree insert_unique with hint; identical insert tails merged by compiler; equiv PASS: 322 valid inputs, 72.6% coverage

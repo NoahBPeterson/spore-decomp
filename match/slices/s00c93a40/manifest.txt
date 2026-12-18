@@ -1,1 +1,2 @@
 slices/s00c93a40/s00c93a40.cpp  ??0cFishingHotSpot@@QAE@ABU0@@Z  00c93dc0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
+slices/s00c93a40/s00c93a40.cpp  ?insert@ElemVec14@@QAEXPAUElem14@@IPBU2@@Z  00c93e60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-

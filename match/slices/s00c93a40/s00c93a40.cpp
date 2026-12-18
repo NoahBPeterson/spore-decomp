@@ -456,57 +456,73 @@ cFishingHotSpot::cFishingHotSpot(const cFishingHotSpot& src)
 }
 
 // ---------------------------------------------------------------------------
-// @ 0x00c93e60 - ElemVec14::insert(pos, count, value).
-// ---------------------------------------------------------------------------
+struct InsertElem14 {
+    float mX, mY, mZ, mW;
+    u8 mTag;
+    InsertElem14(const InsertElem14& o) : mX(o.mX), mY(o.mY), mZ(o.mZ), mW(o.mW), mTag(o.mTag) {}
+};
+struct InsertVec14 { InsertElem14* mpBegin; InsertElem14* mpEnd; InsertElem14* mpCapacity; };
+// eastl::uninitialized_copy returns its generic_iterator (a class with a constructor) through a hidden pointer, and both
+// helpers take the "is not trivial" tag by value.
+struct InsertIter14 { InsertElem14* mpCurrent; InsertIter14() : mpCurrent(0) {} };
+struct InsertTag14 {};
+InsertIter14 InsertUninitCopy(const InsertElem14* first, const InsertElem14* last, InsertElem14* dest, InsertTag14);   // 0x00c90da0
+void InsertUninitFillN(InsertElem14* dest, unsigned n, const InsertElem14* value, InsertTag14);   // 0x00c90df0
+void InsertCopyBackward(InsertElem14* first, InsertElem14* last, InsertElem14* destEnd);   // 0x00c50ad0
+void InsertFill(InsertElem14* first, InsertElem14* last, const InsertElem14* value);   // 0x00f96e70
+InsertElem14* InsertUninitMove(InsertElem14* first, InsertElem14* last, InsertElem14* dest);   // 0x00c90e40
+static __forceinline InsertElem14* UninitCopyTail(InsertElem14* first, InsertElem14* last, InsertElem14* dest)
+{
+    InsertTag14 tag;
+    const InsertIter14 i(InsertUninitCopy(first, last, dest, tag));
+    return i.mpCurrent;
+}
+static __forceinline void UninitFillTail(InsertElem14* dest, unsigned n, const InsertElem14* value)
+{
+    InsertTag14 tag;
+    InsertUninitFillN(dest, n, value, tag);
+}
+static __forceinline InsertElem14* UninitMoveTail(InsertElem14* first, InsertElem14* last, InsertElem14* dest) { return InsertUninitMove(first, last, dest); }
+static __forceinline void InsertValues14(InsertVec14* v, InsertElem14* position, unsigned n, const InsertElem14& value)
+{
+    if (n <= (unsigned)(v->mpCapacity - v->mpEnd)) {
+        if (n > 0) {
+            const InsertElem14 temp = value;
+            const unsigned nExtra = (unsigned)(v->mpEnd - position);
+            InsertElem14* const pEnd = v->mpEnd;
+            if (n < nExtra) {
+                UninitCopyTail(pEnd - n, pEnd, pEnd);
+                v->mpEnd += n;
+                InsertCopyBackward(position, pEnd - n, pEnd);
+                InsertFill(position, position + n, &temp);
+            } else {
+                UninitFillTail(pEnd, n - nExtra, &temp);
+                v->mpEnd += n - nExtra;
+                UninitCopyTail(position, pEnd, v->mpEnd);
+                v->mpEnd += nExtra;
+                InsertFill(position, pEnd, &temp);
+            }
+        }
+    } else {
+        const unsigned nPrevSize = (unsigned)(v->mpEnd - v->mpBegin);
+        const unsigned nGrowSize = nPrevSize > 0 ? nPrevSize * 2 : 1;
+        const unsigned nNewSize = nGrowSize > nPrevSize + n ? nGrowSize : nPrevSize + n;
+        InsertElem14* const pNewData = nNewSize ? (InsertElem14*)operator_new(nNewSize * sizeof(InsertElem14), g_SimulatorName, 0, 0, g_EastlAllocator, 0xd1) : 0;
+        InsertElem14* pNewEnd = UninitMoveTail(v->mpBegin, position, pNewData);
+        UninitFillTail(pNewEnd, n, &value);
+        pNewEnd = UninitMoveTail(position, v->mpEnd, pNewEnd + n);
+        if (v->mpBegin && ((const int*)v->mpBegin)[-1] != 0)
+            operator_delete__(v->mpBegin);
+        v->mpBegin = pNewData;
+        v->mpEnd = pNewEnd;
+        v->mpCapacity = pNewData + nNewSize;
+    }
+}
+
+// @ 0x00c93e60
 void ElemVec14::insert(Elem14* pos, u32 count, const Elem14* value)
 {
-  if (count <= (u32)(mpCapacity - mpEnd)) {
-    if (count > 0) {
-      Elem14 valueCopy;
-      valueCopy.mTag = value->mTag;
-      valueCopy.mX = value->mX;
-      valueCopy.mY = value->mY;
-      valueCopy.mZ = value->mZ;
-      valueCopy.mW = value->mW;
-
-      u32 after = (u32)(mpEnd - pos);
-      Elem14* oldEnd = mpEnd;
-      if (count < after) {
-        CopyElems14((Elem14**)&value, mpEnd - count, mpEnd, mpEnd);
-        mpEnd += count;
-        CopyBackward14(pos, oldEnd - count, oldEnd);
-        FillRange14(pos, pos + count, &valueCopy);
-      } else {
-        FillElems14(mpEnd, count - after, &valueCopy);
-        mpEnd += count - after;
-        CopyElems14((Elem14**)&pos, pos, oldEnd, mpEnd);
-        mpEnd += after;
-        FillRange14(pos, oldEnd, &valueCopy);
-      }
-      return;
-    }
-    return;
-  }
-
-  u32 oldSize = (u32)(mpEnd - mpBegin);
-  u32 growSize = (oldSize > 0) ? (2 * oldSize) : 1;
-  u32 want = oldSize + count;
-  u32 newCap = (growSize > want) ? growSize : want;
-
-  Elem14* newBuf = newCap ? (Elem14*)operator_new(newCap * sizeof(Elem14),
-                                                 g_SimulatorName, 0, 0,
-                                                 g_EastlAllocator, 0xd1) : 0;
-
-  Elem14* newEnd = CopyElems14Range(mpBegin, pos, newBuf);
-  FillElems14(newEnd, count, value);
-  newEnd = CopyElems14Range(pos, mpEnd, newEnd + count);
-
-  if (mpBegin != 0 && ((s32*)mpBegin)[-1] != 0)
-    operator_delete__(mpBegin);
-
-  mpBegin = newBuf;
-  mpEnd = newEnd;
-  mpCapacity = newBuf + newCap;
+    InsertValues14((InsertVec14*)this, (InsertElem14*)pos, count, *(const InsertElem14*)value);
 }
 
 // ---------------------------------------------------------------------------

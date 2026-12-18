@@ -256,23 +256,44 @@ void  __cdecl vec_fill(char* first, char* last, const void* value);       // 0xf
 void  __cdecl vec_uninit_fill(char* first, unsigned n, const void* value); // 0xf09d70
 void  __cdecl vec_fill_n(char* first, unsigned n, const void* value);      // 0xf3dec0
 
+// eastl::vector<AssignRecord>::assign(n, value) for 0x44-byte records.
+struct AssignRecord { int m[0x11]; };
+struct AssignTag {};
+void AssignFill(AssignRecord* first, AssignRecord* last, const AssignRecord& value);   // 0x00f09800
+void AssignUninitFillN(AssignRecord* first, unsigned n, const AssignRecord& value, AssignTag);   // 0x00f09d70
+void AssignFillN(AssignRecord* first, unsigned n, const AssignRecord& value);   // 0x00f3dec0
+static __forceinline void AssignUninitFill(AssignRecord* first, unsigned n, const AssignRecord& value)
+{
+    AssignTag tag;
+    AssignUninitFillN(first, n, value, tag);
+}
+struct AssignVector {
+    AssignRecord *mpBegin, *mpEnd, *mpCapacity;
+    int mAllocator[2];
+    AssignVector(unsigned n, const AssignRecord& value, const int* allocator);   // 0x00f3f9a0
+    ~AssignVector();                                                              // 0x00dfb380
+    void swap(AssignVector& x);                                                   // 0x00f41b30
+    void erase(AssignRecord* first, AssignRecord* last);                          // 0x00f0b0e0
+    __forceinline void DoAssignValues(unsigned n, const AssignRecord& value)
+    {
+        if (n > (unsigned)(mpCapacity - mpBegin)) {
+            AssignVector temp(n, value, mAllocator);
+            swap(temp);
+        } else if (n > (unsigned)(mpEnd - mpBegin)) {
+            AssignFill(mpBegin, mpEnd, value);
+            AssignUninitFill(mpEnd, n - (unsigned)(mpEnd - mpBegin), value);
+            mpEnd += n - (unsigned)(mpEnd - mpBegin);
+        } else {
+            AssignFillN(mpBegin, n, value);
+            erase(mpBegin + n, mpEnd);
+        }
+    }
+};
+
 // @ 0x00f42670
 void Vec44::assign(unsigned n, const void* value)
 {
-    if (n > (unsigned)((mpCapacity - mpBegin) / 0x44)) {
-        Vec44 temp;
-        temp.ctor_assign(n, value, (void*)mAllocator);
-        this->swap(&temp);
-        temp.dtor();
-    } else if (n > (unsigned)((mpEnd - mpBegin) / 0x44)) {
-        unsigned cur = (unsigned)((mpEnd - mpBegin) / 0x44);
-        vec_fill(mpBegin, mpEnd, value);
-        vec_uninit_fill(mpEnd, n - cur, value);
-        mpEnd = mpBegin + (n * 0x44);
-    } else {
-        vec_fill_n(mpBegin, n, value);
-        this->erase_range(mpBegin + (n * 0x44), mpEnd);
-    }
+    ((AssignVector*)this)->DoAssignValues(n, *(const AssignRecord*)value);
 }
 
 // Hashtable node: +0 key, +4 value, +8 next.

@@ -14,3 +14,4 @@ slices/s00abc1a0/s00abc1a0.cpp  ?ReadDesc@@YAXPAX0PAI@Z  00abc2c0  /O2 /MD /Gy /
 slices/s00abc1a0/s00abc1a0.cpp  ?Func_abce20@@YA?AUIter_abce20@@U1@00@Z  00abce20  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s00abc1a0/s00abc1a0.cpp  ?Activate@D@@QAEXH@Z  00abc4e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s00abc1a0/s00abc1a0_lift.cpp  @FUN_00abc1a0@12  00abc1a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast
+slices/s00abc1a0/s00abc1a0.cpp  ?insert@Vec0C@@QAEXPAUElem0C@@IABU2@@Z  00abcf00  /O2 /MD /Gy /TP /arch:SSE /fp:fast

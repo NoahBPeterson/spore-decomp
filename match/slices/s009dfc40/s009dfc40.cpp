@@ -89,6 +89,9 @@ struct IdBase {                                                       // the +0x
 
 // The retail class is polymorphic itself but inherits a plain (non-polymorphic) IdBase,
 // so MSVC lays down the vfptr first and the base subobject at +0x04.
+struct Words4Base { uint32 a, b, c, d; };
+struct Words4 : Words4Base { Words4& operator=(const Words4& o) { Words4Base::operator=(o); return *this; } };
+
 struct Elem1C : IdBase {                                              // size 0x1c
     virtual void _never_called();
     float  f08;                        // +0x08
@@ -98,10 +101,7 @@ struct Elem1C : IdBase {                                              // size 0x
     {
         id  = ((IdBase*)&o)->id;
         f08 = o.f08;
-        f0c = o.f0c;
-        f10 = o.f10;
-        f14 = o.f14;
-        f18 = o.f18;
+        *(Words4*)&f0c = *(const Words4*)&o.f0c;
         return *this;
     }
 };
@@ -407,6 +407,8 @@ void Vec58::DoInsertValue(Elem58* position, const Elem58& value)
 
 // ------------------------------------------------------------------ @ 0x009e0330
 
+static __forceinline Elem1C* UninitMoveC(Elem1C* first, Elem1C* last, Elem1C* result) { return UninitCopyC(first, last, result); }
+
 // @ 0x009e0330
 void Vec1C::DoInsertValue(Elem1C* position, const Elem1C& value)
 {
@@ -422,22 +424,19 @@ void Vec1C::DoInsertValue(Elem1C* position, const Elem1C& value)
         return;
     }
 
-    uint32 n = (uint32)(mpEnd - mpBegin);
-    if (n == 0)
-        n = 1;
-    else
-        n = n * 2;
-    Elem1C* p = n ? (Elem1C*)operator_new(n * 0x1c, g_alloc_name_anim_gait, 0, 0,
-                                          g_alloc_file_eastl, 0xd1) : (Elem1C*)0;
-    Elem1C* i = UninitCopyC(mpBegin, position, p);
-    if (i != 0)
-        i->CopyFrom(value);
-    Elem1C* j = UninitCopyC(position, mpEnd, i + 1);
+    const uint32 nPrevSize = (uint32)(mpEnd - mpBegin);
+    const uint32 nNewSize = nPrevSize > 0 ? nPrevSize * 2 : 1;
+    Elem1C* const pNewData = nNewSize ? (Elem1C*)operator_new(nNewSize * sizeof(Elem1C), g_alloc_name_anim_gait, 0, 0,
+                                                              g_alloc_file_eastl, 0xd1) : 0;
+    Elem1C* pNewEnd = UninitMoveC(mpBegin, position, pNewData);
+    if (pNewEnd != 0)
+        pNewEnd->CopyFrom(value);
+    pNewEnd = UninitMoveC(position, mpEnd, ++pNewEnd);
     if (mpBegin && ((int*)mpBegin)[-1] != 0)
         operator delete[](mpBegin);
-    mpEnd = j;
-    mpBegin = p;
-    mpCapacity = p + n;
+    mpBegin = pNewData;
+    mpEnd = pNewEnd;
+    mpCapacity = pNewData + nNewSize;
 }
 
 // ------------------------------------------------------------------ @ 0x009e0480

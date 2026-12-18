@@ -10,3 +10,4 @@ slices/s00ec6e00/s00ec6e00.cpp  ?FUN_00ec6ea0@@YAHPAPAHPAH@Z  00ec6ea0  /O2 /MD 
 slices/s00ec6e00/s00ec6e00.cpp  ?FUN_00ec7ca0@@YIPAXPAXH0@Z  00ec7ca0  /O2 /MD /Gy /EHsc /TP /arch:SSE
 slices/s00ec6e00/s00ec6e00.cpp  ?FUN_00ec7950@@YAXPAX@Z  00ec7950  /O2 /MD /Gy /EHsc /TP /arch:SSE
 slices/s00ec6e00/s00ec6e00.cpp  ?FUN_00ec7b90@@YAXPAXPAH@Z  00ec7b90  /O2 /MD /Gy /EHsc /TP /arch:SSE
+slices/s00ec6e00/s00ec6e00.cpp  ?FUN_00ec7640@@YA_NPAH@Z  00ec7640  /O2 /MD /Gy /EHsc /TP /arch:SSE
