@@ -20,3 +20,4 @@ slices/s011ebf70/s011ebf70.cpp  ?setPriority@ThreadObj@@QAEDH@Z  011ec840  /vc71
 slices/s011ebf70/s011ebf70.cpp  ?ctor0@Mutex@@QAEPAU1@HD@Z  011ec260  /vc71 /O2 /MD /Gy /EHsc /TP
 slices/s011ebf70/s011ebf70.cpp  ?setIdealProcessor@ThreadObj@@QAEXH@Z  011ec960  /vc71 /O2 /MD /Gy /EHsc /TP
 slices/s011ebf70/s011ebf70.cpp  ?condWait@ThreadObj@@QAEHPAUMutex@@PAI@Z  011ec410  /vc71 /O2 /MD /Gy /EHsc /TP
+slices/s011ebf70/s011ebf70.cpp  ?Lock@Mutex@@QAEHPAI@Z  011ec170  /vc71 /O2 /MD /Gy /EHsc /TP

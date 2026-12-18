@@ -368,36 +368,36 @@ bool Mutex::Init(const char* name)
 // @ 0x011ec170
 int Mutex::Lock(unsigned int* timeout)
 {
-    if (!mbIntraProcess)
+    if (mbIntraProcess)
+    {
+        if (*timeout == 0xffffffffu)
+            EnterCriticalSection(this);
+        else
+        {
+            while (!TryEnterCriticalSection(this))
+            {
+                if (GetThreadTime() >= *timeout)
+                    return -2;
+                Sleep(1);
+            }
+        }
+    }
+    else
     {
         unsigned int ms = *timeout;
         if (ms != 0xffffffffu && ms != 0)
         {
-            unsigned int t = GetThreadTime();
-            ms = (t < *timeout) ? (*timeout - t) : 0;
+            unsigned int now = GetThreadTime();
+            ms = *timeout;
+            ms = (ms > now) ? (ms - now) : 0;
         }
         unsigned long r = WaitForSingleObject(mData0, ms);
-        if (r == 0x102) return -2;
-        if (r != 0) return -1;
+        if (r == 0x102)
+            return -2;
+        if (r != 0)
+            return -1;
     }
-    else
-    {
-        if (*timeout == 0xffffffffu)
-        {
-            EnterCriticalSection(this);
-        }
-        else if (!TryEnterCriticalSection(this))
-        {
-            do
-            {
-                if (GetThreadTime() >= *timeout) return -2;
-                Sleep(1);
-            } while (!TryEnterCriticalSection(this));
-        }
-    }
-    int n = mnLockCount + 1;
-    mnLockCount = n;
-    return n;
+    return ++mnLockCount;
 }
 
 // @ 0x011ec230
