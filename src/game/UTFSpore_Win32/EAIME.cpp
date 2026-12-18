@@ -515,35 +515,9 @@ WStrIter_0084a830<WStrV_0084a830> __cdecl UninitCopyStrings_0084a830(WStrIter_00
 // @ 0x0084a8f0
 void ConstructWStringsN(WString* dst, unsigned count, const WString* src)
 {
-    if (count == 0)
-        return;
-    WString* p = dst;
-    do {
-        if (p) {
-            p->mpBegin = 0;
-            p->mpEnd = 0;
-            p->mpCapacity = 0;
-            unsigned n = (unsigned)(src->mpEnd - src->mpBegin);
-            if (n + 1 < 2) {
-                p->mpBegin = (wchar_t*)0x1667bac;
-                p->mpEnd = (wchar_t*)0x1667bac;
-                p->mpCapacity = (wchar_t*)0x1667bae;
-            } else {
-                unsigned bytes = (n + 1) * 2;
-                uint8_t* q = (uint8_t*)operator new[](bytes, "EASTL", 0, 0,
-                    "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
-                p->mpBegin = (wchar_t*)q;
-                p->mpEnd = (wchar_t*)q;
-                p->mpCapacity = (wchar_t*)(q + bytes);
-            }
-            wchar_t* d = p->mpBegin;
-            DoInsertValue(d, src->mpBegin, n * 2);
-            p->mpEnd = d + n;
-            *p->mpEnd = 0;
-        }
-        p = (WString*)((char*)p + 0x10);
-        --count;
-    } while (count != 0);
+    WStrV_0084a830* current = (WStrV_0084a830*)dst;
+    for (; count > 0; --count, ++current)
+        ::new ((void*)current) WStrV_0084a830(*(const WStrV_0084a830*)src);
 }
 
 // eastl::basic_string<wchar_t> as uninitialized_copy_ptr copy-constructs it.
