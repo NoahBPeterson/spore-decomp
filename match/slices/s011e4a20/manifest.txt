@@ -17,3 +17,4 @@ slices/s011e4a20/s011e4a20.cpp  ?rw_ArenaSectionManifest_Fixup@@YAIPAUArenaSecti
 slices/s011e4a20/s011e4a20.cpp  ?rw_ArenaSectionAtoms_fixup@@YAIPAUArenaSectionSubReferences@@PAUArena@@@Z  011e56d0  /vc71 /O2 /MD /Gy /TP
 slices/s011e4a20/s011e4a20.cpp  ?Split@ArenaPathHolder@@QAEXPBD@Z  011e5900  /vc71 /O2 /MD /Gy /TP
 slices/s011e4a20/s011e4a20.cpp  ?rw_stream_push@@YGXPAX0@Z  011e59b0  /vc71 /O2 /MD /Gy /TP
+slices/s011e4a20/s011e4a20.cpp  ?rw_ArenaSectionAtoms_Refix@@YAXPAUArenaSection@@IPAUArena@@@Z  011e4cd0  /vc71 /O2 /MD /Gy /TP
