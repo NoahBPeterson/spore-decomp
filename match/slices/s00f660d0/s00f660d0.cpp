@@ -4,7 +4,6 @@
 //
 // Flags: /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 
-extern "C" void* __cdecl EAAllocate(unsigned int size, const char* name, int a, int b, int c, int d);   // 0x00f473a0
 extern "C" void  __cdecl FUN_00f47380(void* p);                 // 0x00f47380 operator delete[]
 extern "C" char g_148f4f4[];                                    // 0x0148f4f4 "Terrain/DistGrid/cCell"
 
@@ -28,10 +27,13 @@ extern const float g_1485720;                                   // 0x01485720 (1
 
 struct Cell_s00f6_60d0 { char data[0x18]; };
 
-inline void* operator new[](unsigned int size, const char* name, int a, int b, int c, int d)
-{
-    return EAAllocate(size, name, a, b, c, d);
-}
+void* operator new[](unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* file, int line);   // 0x00f473a0
+
+struct HalfPair_s00f6_60d0 {
+    unsigned short m0;
+    unsigned short m2;
+    void Reset() { m0 = 0; m2 = 0; }
+};
 
 struct DistCell {
     int   m00;
@@ -61,12 +63,11 @@ struct DistCell {
     Vec3_s00f6_60d0 mVec94;             // +0x94
     int   ma0;
     int   ma4;
-    unsigned short ma8;
-    unsigned short maa;
+    HalfPair_s00f6_60d0 mPairA8;          // +0xa8
     Vec3_s00f6_60d0 mVecAc;             // +0xac
     float mb8;
     Matrix3_s0041_cb40 mMatrixBc;       // +0xbc
-    int   me0, me4, me8, mec, mf0, mf4, mf8, mfc, m100;
+    int   me0[9];
 
     DistCell* Construct();              // 0x00f660d0
 };
@@ -95,7 +96,7 @@ DistCell* DistCell::Construct()
     mVec94 = g_15b0cd4;
     ma0 = 0;
     ma4 = -1;
-    ma8 = maa = 0;
+    mPairA8.Reset();
     mVecAc = g_16c9638;
     mb8 = g_1485720;
     mMatrixBc.Assign(g_16c9614);
@@ -107,7 +108,8 @@ DistCell* DistCell::Construct()
     m18 = 0x15;
     m1c = 0x55;
     m20 = 0x155;
-    me0 = -1; me4 = -1; me8 = -1; mec = -1; mf0 = -1; mf4 = -1; mf8 = -1; mfc = -1; m100 = -1;
+    for (int i = 0; i < 9; ++i)
+        me0[i] = -1;
     FUN_00f47380(old);
     return this;
 }
