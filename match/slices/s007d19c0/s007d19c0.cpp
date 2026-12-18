@@ -441,17 +441,6 @@ SP::Vec20* SP::Vec20::CopySplitControllerVector(const Vec20* src) {
     return this;
 }
 
-// @ 0x007d2740
-SP::Vec20* SP::Vec20::CopyAnimationCurveVector(const Vec20* src) {
-    ((VecOps*)this)->InitCurve(
-        (unsigned)(((char*)((const void**)src)[1] - (char*)((const void**)src)[0]) / 0x2c),
-        (char*)src + 0xc);
-    void* tmp = 0;
-    VecAssignCurve(&tmp, ((void**)src)[0], ((void**)src)[1], *(void**)this, (void*)src);
-    *(void**)((char*)this + 4) = tmp;
-    return this;
-}
-
 // @ 0x007d2830
 SP::cGameModelDescription::cGameModelDescription(const cGameModelDescription* src) {
     vtbl = SP::g_vtblDescBase;
@@ -505,3 +494,39 @@ void* ReadIntVector(void* stream, void* vec) {
         EA::IO::ReadInt32((EA::IO::IStream*)stream, (int32_t*)&v->mpBegin[i], 1, 0);
     return stream;
 }
+
+// ---------------------------------------------------------------------------
+// 0x007d2740: the same code as 0x007d2580, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_007d2740 {
+namespace EA {
+namespace Swarm {
+struct SplitController { char d[0x2c]; };
+struct OutPtr { void* p; OutPtr() {} };
+void* __cdecl VecAssignSplitOut(void* out, void* a, void* b, void* c, OutPtr d); // 0x007d11b0
+struct VecM {
+    SplitController* mpBegin; SplitController* mpEnd; SplitController* mpCapacity; void* mAlloc1; void* mAlloc2;
+    VecM(unsigned n, const void* alloc); // 0x007d1c00
+    ~VecM();
+    unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
+    const void* get_alloc() const { return &mAlloc1; }
+};
+struct Vec20C : VecM {
+    Vec20C(const Vec20C& src);
+};
+
+// @ 0x007d2740
+Vec20C::Vec20C(const Vec20C& src)
+    : VecM(src.size(), src.get_alloc())
+{
+    struct Tag { Tag() {} };
+    struct It { void* p; It(void* p) : p(p) {} };
+    typedef void* (__cdecl *Fn)(void*, It, It, It, Tag);
+    Fn fn = (Fn)VecAssignSplitOut;
+    void* out;
+    fn(&out, It(src.mpBegin), It(src.mpEnd), It(mpBegin), Tag());
+    mpEnd = (SplitController*)out;
+}
+}
+}
+}  // namespace port_007d2740
