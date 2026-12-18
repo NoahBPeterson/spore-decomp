@@ -139,24 +139,19 @@ void __fastcall FUN_00f410f0(int* p, int dummy, int idx) {
 // 0x00f41270 -- classify the current scenario state
 // ===========================================================================
 // @ 0x00f41270
-char __fastcall FUN_00f41270(int self, int dummy, int* out) {
+bool __fastcall FUN_00f41270(int self, int dummy, int* out) {
     (void)dummy;
-    int v = 0;
-    if (*(int*)((char*)g_16c7aa4 + 0xcc) == 1) {
-        if (*(int*)(self + 0x18) == 0) {
-            if (*(int*)(self + 0x8c) == 0) v = 2;
-            else {
-                if (((Ecx*)self)->f3ff70(*(int*)(self + 0x8c)) == 0) v = 3;
-                else if (*(int*)(self + 0x4c) == *(int*)(self + 0x50)) v = 4;
-                else {
-                    if (((Ecx*)self)->f3b420() != 0 || *(char*)(self + 0x85) != 0) return 1;
-                    v = 5;
-                }
-            }
-        }
-    } else v = 1;
-    if (out) { *out = v; return 0; }
-    return 0;
+    int result = 0;
+    bool ready = true;
+    if (*(int*)((char*)g_16c7aa4 + 0xcc) != 1) { result = 1; ready = false; }
+    else if (*(int*)(self + 0x18) != 0) { ready = false; }
+    else if (*(int*)(self + 0x8c) == 0) { result = 2; ready = false; }
+    else if (!((Ecx*)self)->f3ff70(*(int*)(self + 0x8c))) { result = 3; ready = false; }
+    else if (*(int*)(self + 0x4c) == *(int*)(self + 0x50)) { result = 4; ready = false; }
+    else if (!((Ecx*)self)->f3b420() && !*(char*)(self + 0x85)) { result = 5; ready = false; }
+    if (!ready && out)
+        *out = result;
+    return ready;
 }
 
 // ===========================================================================
