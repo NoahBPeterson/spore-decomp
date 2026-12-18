@@ -167,6 +167,11 @@ void __cdecl hk4dGskCollideInitMatrices(const hk4dGskVertexCollidePointsInput& i
 // 0x01112490  bisect for the time at which one collide point crosses the plane
 // ================================================================================================
 // @ 0x01112490 hk4dGskCollidePointWithPlaneFinal
+struct __declspec(align(16)) InlineVector4_s01112490 {
+    hkReal x, y, z, w;
+    __forceinline void setSub4(const hkVector4& a, const hkVector4& b) { x = a.x - b.x; y = a.y - b.y; z = a.z - b.z; }
+};
+static __forceinline hkReal dot3_s01112490(const hkVector4& a, const InlineVector4_s01112490& b) { return a.x * b.x + (a.y * b.y + a.z * b.z); }
 float __cdecl hk4dGskCollidePointWithPlaneFinal(const hk4dGskVertexCollidePointsInput& in,
                                                 const hk4dGskTolerances& tol,
                                                 const hkVector4& point,
@@ -181,33 +186,30 @@ float __cdecl hk4dGskCollidePointWithPlaneFinal(const hk4dGskVertexCollidePoints
 
     for (int i = 0; i < 10; i++)
     {
-        if (time <= tol.m_0x00 || -tolQuarter < dist - time)
+        if (time <= tol.m_0x00)
+            break;
+        if (dist - time > -tolQuarter)
             break;
 
         hkReal frac = (tol.m_0x00 - time) / (dist - time);
-        if (0.1f < frac)
-        {
-            if (0.9f <= frac)
-                frac = 0.9f;
-        }
-        else
-        {
+        if (!(frac > 0.1f))
             frac = 0.1f;
-        }
+        else if (!(frac < 0.9f))
+            frac = 0.9f;
 
-        best = frac * tB + (1.0f - frac) * tA;
+        best = (1.0f - frac) * tA + frac * tB;
         hk4dGskCollideInitMatrices(in, best, m);
 
-        const hkReal d = ((point.x - m.m_0xd0.x) * m.m_0xc0.x +
-                          (m.m_0xc0.y * (point.y - m.m_0xd0.y) + m.m_0xc0.z * (point.z - m.m_0xd0.z)))
-                         + m.m_0xc0.w;
+        InlineVector4_s01112490 diff;
+        diff.setSub4(point, m.m_0xd0);
+        const hkReal d = dot3_s01112490(m.m_0xc0, diff) + m.m_0xc0.w;
         if (fabsf(d - tol.m_0x00) < tolQuarter)
             break;
 
         if (d < tol.m_0x00)
         {
-            tB = best;
             dist = d;
+            tB = best;
         }
         else
         {
