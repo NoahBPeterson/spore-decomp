@@ -2,3 +2,4 @@
 ../src/game/Havok/hkWorldObject.cpp  ??1hkWorldObject_s0108_2350@@UAE@XZ  01082770  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/hkWorldObject.cpp  ?editProperty@hkWorldObject_s0108_2350@@QAE?AUhkPropertyValue_s0108_2350@@IU2@@Z  01082600  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/hkWorldObject.cpp  ??0hkWorldObject_s0108_2350@@QAE@PBVhkShape_s0108_2350@@H@Z  01082800  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/hkWorldObject.cpp  ?calcStatistics@hkWorldObject_s0108_2350@@UBEXPAVhkStatisticsCollector@@@Z  01082660  /vc71 /O2 /MD /Gy /TP /Isrc/game/include

@@ -434,14 +434,14 @@ hkPropertyValue_s0108_2350 hkWorldObject_s0108_2350::editProperty(uint32_t key, 
 void hkWorldObject_s0108_2350::calcStatistics(hkStatisticsCollector* c) const
 {
     c->addReferencedObject("Shape", 1, m_collidable.m_shape);
-    if (m_collidable.m_collisionEntries.m_capacityAndFlags >= 0)
+    if ((m_collidable.m_collisionEntries.m_capacityAndFlags & 0x80000000) == 0)
         c->addArray("CollAgtPtr", 8, m_collidable.m_collisionEntries.m_data,
                     m_collidable.m_collisionEntries.m_size << 3,
-                    (m_collidable.m_collisionEntries.m_capacityAndFlags & HK_ARRAY_FLAG_MASK) << 3);
-    if (m_properties.m_capacityAndFlags >= 0)
+                    (m_collidable.m_collisionEntries.m_capacityAndFlags & HK_ARRAY_FLAG_MASK) * 8);
+    if ((m_properties.m_capacityAndFlags & 0x80000000) == 0)
         c->addArray("Properties", 4, m_properties.m_data,
                     m_properties.m_size << 4,
-                    (m_properties.m_capacityAndFlags & HK_ARRAY_FLAG_MASK) << 4);
+                    (m_properties.m_capacityAndFlags & HK_ARRAY_FLAG_MASK) * 0x10);
 }
 
 // @ 0x010826e0
