@@ -504,70 +504,70 @@ void Reader_Init_116bb20(Reader* r, Patch* p)
 // @ 0x0116bba0
 int Reader_Pull_116bba0(Reader* r, int n, int format, int* buf)
 {
+    int* out = buf;
     int total = 0;
-    Bus* bus = (Bus*)r->f1c;
-    if (r->f30 <= 1) {
-        if (r->f40 == 0) {
-            int f = r->f44 / 0x1c;
-            bus->Write(r->f34, f * 0x70, f * 0x1c);
+    if (r->f30 <= 1)
+    {
+        if (r->f40 == 0)
+        {
+            const int samples = r->f44 / 0x1c * 0x1c;
+            ((Bus*)r->f1c)->Write(r->f34, samples * 4, samples);
             r->f40 = 1;
         }
-        for (;;) {
-            int scratch[4];
-            int got = bus->ReadB(scratch, n);
+        while (n != 0)
+        {
+            int got = ((Bus*)r->f1c)->ReadB(&out, n);
             r->f20 += got;
-            total  += got;
-            buf    += got;
-            if (got >= n) {
+            total += got;
+            out += got;
+            if (got < n)
+            {
                 n -= got;
-                if (n == 0)
-                    return total;
-                continue;
+                const int skip = r->f44 % 0x1c;
+                const int count = r->f48 - r->f44 + skip + 1;
+                r->f20 = r->f44 - skip;
+                ((Bus*)r->f1c)->Write(r->f20 / 0x1c * 0xf + r->f34, count * 4, count);
+                SamplePair pair;
+                if (r->f3c == 0)
+                {
+                    pair = ((SamplePairSource*)r->f1c)->Get();
+                    r->f4c = pair.first;
+                    r->f50 = pair.second;
+                    got = ((Bus*)r->f1c)->ReadB(&out, n);
+                    out += got;
+                    total += got;
+                    r->f20 += got;
+                    r->f3c = 1;
+                    n -= got;
+                }
+                else
+                {
+                    pair.first = r->f4c;
+                    pair.second = r->f50;
+                    ((Bus*)r->f1c)->PutF(&pair);
+                    int discarded[0x1c + 2];
+                    int* target = &discarded[2];
+                    r->f20 += ((Bus*)r->f1c)->ReadB(&target, skip);
+                }
             }
-            int cur = r->f44;
-            n -= got;
-            int tail = cur % 0x1c;
-            int cnt  = (r->f48 - cur) + 1 + tail;
-            r->f20 = cur - tail;
-            bus->Write(((cur - tail) / 0x1c) * 0xf + r->f34, cnt * 4, cnt);
-            if (r->f3c == 0) {
-                r->pfnClose(r);
-                float f[2];
-                bus->GetF(f);
-                r->f4c = f[0];
-                r->f50 = f[1];
-                got = bus->ReadB(scratch, n);
-                buf   += got;
-                total += got;
-                r->f20 += got;
-                r->f3c = 1;
+            else
                 n -= got;
-                if (n == 0)
-                    return total;
-                continue;
-            }
-            float f[2];
-            f[0] = r->f4c;
-            f[1] = r->f50;
-            r->pfnClose(r);
-            bus->PutF(f);
-            r->f20 += 4;
-            n -= 0;
-            if (n == 0)
-                return total;
         }
-    } else {
-        while (n > 0) {
-            int scratch[4];
-            int got = bus->ReadB(scratch, n);
+    }
+    else
+    {
+        while (n > 0)
+        {
+            const int got = ((Bus*)r->f1c)->ReadB(&out, n);
             r->f20 += got;
-            n      -= got;
-            total  += got;
-            buf    += got;
-            if (got < n) {
-                int cnt = r->f28 - r->f24;
+            n -= got;
+            total += got;
+            out += got;
+            if (got < n)
+            {
+                const int count = r->f28 - r->f24;
                 r->f20 = r->f24;
-                bus->Write(r->f2c, cnt * 4 + 4, cnt + 1);
+                ((Bus*)r->f1c)->Write(r->f2c, count * 4 + 4, count + 1);
             }
         }
     }

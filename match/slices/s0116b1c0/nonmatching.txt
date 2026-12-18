@@ -1,2 +1,1 @@
 0116b1c0 7168 /vc71 /O2 /MD /Gy /TP /arch:SSE UNSUPPORTED - ecx passed at entry (custom /LTCG register ABI) and Dct32 inlined by the original at link time
-0116bba0 457 /vc71 /O2 /MD /Gy /TP /arch:SSE FAIL - past-the-args scratch slot in the ReadB loop
