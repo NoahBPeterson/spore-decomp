@@ -10299,10 +10299,10 @@ bool FUN_00d81220(void* pSelf, int, int, int, int, MoveMem* m, int, float)
     if (((TCU8)VTFN(m->target, 0x2c / 4))(m->target) != 0)
         return false;
 
-    switch (m->state) {
-    case 2:
+    if (m->state == 2)
         return false;
-    case 1:
+
+    if (m->state == 1) {
         if (m->animHandle == 0) {
             m->animHandle = c->PlayAnimation(m->animId, 1, -1);
             return true;
@@ -10312,7 +10312,9 @@ bool FUN_00d81220(void* pSelf, int, int, int, int, MoveMem* m, int, float)
             return true;
         }
         return true;
-    case 0: {
+    }
+
+    if (m->state == 0) {
         const Vec3Pod* a = (const Vec3Pod*)((TCI)VTFN((char*)m->target + 0x34, 0x2c / 4))((char*)m->target + 0x34);
         const Vec3Pod* b = c->mLoco.GetPosition();
         Vec3Pod delta;
@@ -10326,7 +10328,6 @@ bool FUN_00d81220(void* pSelf, int, int, int, int, MoveMem* m, int, float)
         if (c->mLoco.IsNearGoal())
             m->state = 1;
         return true;
-    }
     }
 
     return true;
