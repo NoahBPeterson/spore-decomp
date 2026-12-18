@@ -8069,12 +8069,11 @@ uint8_t __cdecl FUN_00daaf60(uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, S
 {
     out->m04 = 0.0f;
     double fRandom = sMathRandom.RandomDoubleUniform();
-    double fClamped = 1.0;
-    if (fRandom < 1.0 && (fClamped = fRandom, fRandom < 0.0)) {
-        out->m00 = 0;
-        out->m08 = 0.0;
-        return 1;
-    }
+    double fClamped = fRandom;
+    if (fClamped >= 1.0)
+        fClamped = 1.0;
+    else if (fClamped < 0.0)
+        fClamped = 0.0;
     out->m00 = 0;
     out->m08 = (float)fClamped;
     return 1;
