@@ -532,51 +532,94 @@ void* ReadDescRec(IOStream* s, void* v) {
     ReadInt32(s, p + 0x80, 1, 0);
     return s;
 }
+void ResizeDescRecs(void* self, u32 n, const void* val, void* out);
 
-// @ 0x00a84a80  grow/insert into a vector of 0x84-byte elements
-void ResizeDescRecs(void* self, u32 n, const void* val, void* out) {
-    char* v = (char*)self;
-    u32 cap = (u32)((*(char**)(v + 8) - *(char**)(v + 4)) / 0x84);
-    if (cap < n) {
-        char* begin = *(char**)v;
-        char* end = *(char**)(v + 4);
-        u32 have = (u32)((end - begin) / 0x84);
-        u32 want = have * 2;
-        if (want == 0) want = 1;
-        u32 total = have + n;
-        if (total > want) want = total;
-        char* mem = want ? (char*)EAAllocate(want * 0x84, "EASTL", 0, 0,
-                          "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1)
-                        : 0;
-        void* first = (void*)FUN_00a6e9a0(begin, (void*)val, mem);
-        FUN_00a6e460(begin, (void*)val, mem);
-        FUN_00a847f0(first, n, val);
-        void* mid = (void*)FUN_00a6e9a0((void*)val, end, (char*)first + n * 0x84);
-        FUN_00a6e460((void*)val, end, (char*)first + n * 0x84);
-        if (begin && ((int*)begin)[-1] != 0) operator delete(begin);
-        *(char**)v = mem;
-        *(char**)(v + 4) = (char*)mid;
-        *(char**)(v + 8) = mem + want * 0x84;
-        return;
-    }
-    if (n != 0) {
-        FUN_00a6a2f0(out, val);
-        char* end = *(char**)(v + 4);
-        u32 have = (u32)((end - (char*)val) / 0x84);
-        char* inserted;
-        if (n < have) {
-            char* last = end - n * 0x84;
-            FUN_00a6a9c0(out, last, end, end, out);
-            *(char**)(v + 4) += n * 0x84;
-            FUN_00a6eab0((void*)val, last, end);
-            inserted = (char*)val + n * 0x84;
-        } else {
-            FUN_00a847f0(end, n - have, out);
-            *(char**)(v + 4) += (n - have) * 0x84;
-            FUN_00a6a9c0(out, (void*)val, end, *(char**)(v + 4), out);
-            *(char**)(v + 4) += have * 0x84;
-            inserted = end;
+// ---------------------------------------------------------------------------
+// 0x00a84a80: the same code as 0x009a2d50, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00a84a80 {
+void FUN_f47380(void* p);   // 0x00f47380 operator delete[]
+extern void* __cdecl operator_new(int, const char*, int, int, const char*, int);
+struct InsertBuffer {                        // the element's last member: an eastl vector of trivial elements
+    int *mpBegin, *mpEnd, *mpCapacity;
+    int m0c, m10;
+    __forceinline ~InsertBuffer() { if (mpBegin && mpBegin[-1] != 0) FUN_f47380(mpBegin); }
+};
+struct InsertElem {
+    char m[0x44];
+    InsertBuffer m44;
+    char m58[0x2c];
+    InsertElem(const InsertElem& o);
+};
+struct InsertElemVec {
+    InsertElem *mpBegin, *mpEnd, *mpCapacity;
+    void insert(InsertElem* position, unsigned n, const InsertElem& value);
+};
+// eastl::uninitialized_copy returns its generic_iterator (a class with a constructor) through a hidden pointer, and both
+// helpers take the "is not trivial" tag by value.
+struct InsertIterAnim { InsertElem* mpCurrent; InsertIterAnim() : mpCurrent(0) {} };
+struct InsertTagAnim {};
+InsertIterAnim InsertUninitCopy(const InsertElem* first, const InsertElem* last, InsertElem* dest, InsertTagAnim);
+void InsertUninitFillN(InsertElem* dest, unsigned n, const InsertElem* value);
+void InsertCopyBackward(InsertElem* first, InsertElem* last, InsertElem* destEnd);
+void InsertFill(InsertElem* first, InsertElem* last, const InsertElem* value);
+InsertElem* InsertUninitMove(InsertElem* first, InsertElem* last, InsertElem* dest);
+void InsertDestroyMoved(InsertElem* first, InsertElem* last, InsertElem* dest);
+static __forceinline InsertElem* UninitCopyTail(InsertElem* first, InsertElem* last, InsertElem* dest)
+{
+    InsertTagAnim tag;
+    const InsertIterAnim i(InsertUninitCopy(first, last, dest, tag));
+    return i.mpCurrent;
+}
+static __forceinline void UninitFillTail(InsertElem* dest, unsigned n, const InsertElem* value)
+{
+    InsertUninitFillN(dest, n, value);
+}
+static __forceinline InsertElem* UninitMoveTail(InsertElem* first, InsertElem* last, InsertElem* dest)
+{
+    InsertElem* const result = InsertUninitMove(first, last, dest);
+    InsertDestroyMoved(first, last, dest);
+    return result;
+}
+static __forceinline void InsertElems(InsertElemVec* v, InsertElem* position, unsigned n, const InsertElem& value)
+{
+    if (n <= (unsigned)(v->mpCapacity - v->mpEnd)) {
+        if (n > 0) {
+            const InsertElem temp = value;
+            const unsigned nExtra = (unsigned)(v->mpEnd - position);
+            InsertElem* const pEnd = v->mpEnd;
+            if (n < nExtra) {
+                UninitCopyTail(pEnd - n, pEnd, pEnd);
+                v->mpEnd += n;
+                InsertCopyBackward(position, pEnd - n, pEnd);
+                InsertFill(position, position + n, &temp);
+            } else {
+                UninitFillTail(pEnd, n - nExtra, &temp);
+                v->mpEnd += n - nExtra;
+                UninitCopyTail(position, pEnd, v->mpEnd);
+                v->mpEnd += nExtra;
+                InsertFill(position, pEnd, &temp);
+            }
         }
-        FUN_00a84820((void*)val, inserted, out);
+    } else {
+        const unsigned nPrevSize = (unsigned)(v->mpEnd - v->mpBegin);
+        const unsigned nGrowSize = nPrevSize > 0 ? nPrevSize * 2 : 1;
+        const unsigned nNewSize = nGrowSize > nPrevSize + n ? nGrowSize : nPrevSize + n;
+        InsertElem* const pNewData = nNewSize ? (InsertElem*)operator_new((int)(nNewSize * sizeof(InsertElem)), "EASTL", 0, 0, "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1) : 0;
+        InsertElem* pNewEnd = UninitMoveTail(v->mpBegin, position, pNewData);
+        UninitFillTail(pNewEnd, n, &value);
+        pNewEnd = UninitMoveTail(position, v->mpEnd, pNewEnd + n);
+        if (v->mpBegin && ((const int*)v->mpBegin)[-1] != 0)
+            FUN_f47380(v->mpBegin);
+        v->mpBegin = pNewData;
+        v->mpEnd = pNewEnd;
+        v->mpCapacity = pNewData + nNewSize;
     }
 }
+
+// @ 0x00a84a80
+void InsertElemVec::insert(InsertElem* position, unsigned n, const InsertElem& value)
+{
+    InsertElems(this, position, n, value);
+}
+}  // namespace port_00a84a80
