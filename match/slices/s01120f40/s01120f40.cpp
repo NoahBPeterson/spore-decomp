@@ -350,6 +350,14 @@ void hkConvexPenetrationUtil::getPointForSimplex(const hkVector4& dir, hkWingedE
 // __thiscall ret 0x10.  Compare the support point along `dir` with the one
 // along -dir and keep the one that is furthest from `vtx`; report its distance.
 // ===========================================================================
+static __forceinline float DiffDot(const hkVector4& a, const hkVector4& b, const hkVector4& n)
+{
+	struct { float x, y, z; } d;
+	d.x = a.x - b.x;
+	d.y = a.y - b.y;
+	d.z = a.z - b.z;
+	return d.x * n.x + d.y * n.y + d.z * n.z;
+}
 // @ 0x011210c0
 void hkConvexPenetrationUtil::findBestProjection(const hkVector4& dir, const hkVector4& vtx,
                                                  hkWingedEdgeVertex& out, float& dist)
@@ -364,9 +372,9 @@ void hkConvexPenetrationUtil::findBestProjection(const hkVector4& dir, const hkV
 	getPointForSimplex(dir, va);
 	getPointForSimplex(neg, out);
 
-	float f1 = (va.m_w.x - vtx.x) * dir.x + ((va.m_w.y - vtx.y) * dir.y + (va.m_w.z - vtx.z) * dir.z);
-	float f2 = (out.m_w.x - vtx.x) * neg.x + ((out.m_w.y - vtx.y) * neg.y + (out.m_w.z - vtx.z) * neg.z);
-	if (f2 <= f1)
+	float f1 = DiffDot(va.m_w, vtx, dir);
+	float f2 = DiffDot(out.m_w, vtx, neg);
+	if (f1 >= f2)
 	{
 		out.assign(&va);
 		dist = f1;
