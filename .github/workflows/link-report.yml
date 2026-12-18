@@ -37,12 +37,18 @@ jobs:
       - name: Fetch the history
         run: curl -fsSL "https://raw.githubusercontent.com/$GITHUB_REPOSITORY/link-report/link_report.json" -o "$RUNNER_TEMP/link_report.json" || true
       - name: Compile src/game and count
-        run: python3 tools/site/link_report.py --history "$RUNNER_TEMP/link_report.json" --jobs 4 --list "$RUNNER_TEMP/unresolved.tsv" --defs "$RUNNER_TEMP/definitions.txt"
+        run: |
+          # the nightly and manual runs also run the linker itself (the real count, and the alias list); a push to main skips it
+          extra=""
+          if [ "$GITHUB_EVENT_NAME" != push ]; then extra="--link --aliases $RUNNER_TEMP/aliases.txt"; fi
+          python3 tools/site/link_report.py --history "$RUNNER_TEMP/link_report.json" --jobs 4 --list "$RUNNER_TEMP/unresolved.tsv" --defs "$RUNNER_TEMP/definitions.txt" $extra
       - name: The list of references that do not resolve
         uses: actions/upload-artifact@v4
         with:
           name: unresolved-references
-          path: ${{ runner.temp }}/unresolved.tsv
+          path: |
+            ${{ runner.temp }}/unresolved.tsv
+            ${{ runner.temp }}/aliases.txt
           retention-days: 14
       - name: Publish to the link-report branch
         env:
