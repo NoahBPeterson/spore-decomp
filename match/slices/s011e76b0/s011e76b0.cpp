@@ -311,6 +311,14 @@ struct StreamImpl {
     StreamImpl* Init(u32 a1, u32 a2, u32 a3, u32 a4, u32 a5, u32 a6);   // 0x011e7410
     void FreeRequest(void* rec);                                        // 0x011e6730
 };
+struct Stream {
+    u32         mTag;                   // 0x00
+    StreamImpl* mImpl;                  // 0x04
+
+    void CancelRequest(u32 requestId);  // 0x011e7a40
+    void Kill();                        // 0x011e7b70
+};
+void  DecBufferUsage(void* impl, u32 n);                                              // 0x011e6600, impl in esi
 void  DecBufferUsage(u32 n);                                                          // 0x011e6600
 void  RestartStream(void* impl, u32 arg);                                             // 0x011e7100
 void* GetFsManager();                                                                 // 0x011e58f0
@@ -591,80 +599,79 @@ void* __fastcall Stream_ListAppend(void* self, int)
 // rw::core::filesys::Stream::CancelRequest
 // ---------------------------------------------------------------------------
 // @ 0x011e7a40
-void __fastcall Stream_CancelRequest(void* self, int, u32 requestId)
+void Stream::CancelRequest(u32 requestId)
 {
-    char* impl = *(char**)((char*)self + 4);
-    ((Mutex*)(impl + 4))->Lock(g_fsWaitName);
-    u32 idx = requestId & 0xff;
-    if ((int)idx < *(int*)(impl + 0x34))
+    char* const impl = (char*)mImpl;
+    Mutex* const mutex = (Mutex*)(impl + 4);
+    mutex->Lock(g_fsWaitName);
+    const int index = requestId & 0xff;
+    if (index < *(int*)(impl + 0x34))
     {
-        char* rec = *(char**)(impl + 0x30) + idx * 0x138;
+        char* const rec = *(char**)(impl + 0x30) + index * 0x138;
         if (requestId == *(u32*)rec)
         {
-            u32 st = *(u32*)(rec + 4);
-            if (st != 0 && st != 4)
+            const u32 state = *(u32*)(rec + 4);
+            if (state != 0 && state != 4)
             {
-                if (st == 1)
-                {
+                if (state == 1)
                     ((StreamImpl*)impl)->FreeRequest(rec);
-                    ((Mutex*)(impl + 4))->Unlock();
-                    return;
-                }
-                *(u32*)(rec + 4) = 4;
-                char* node = *(char**)(impl + 0x50);
-                bool any = false;
-                if (node != 0)
+                else
                 {
-                    do
+                    *(u32*)(rec + 4) = 4;
+                    bool any = false;
+                    for (char* node = *(char**)(impl + 0x50); node != 0; node = *(char**)node)
                     {
                         if (*(u32*)(node + 4) == *(u32*)rec && *(u32*)(node + 0x10) == 0)
                         {
-                            u32 n = *(u32*)(node + 0x14);
-                            char* w = *(char**)(impl + 0x44);
-                            while (--n != 0) w = *(char**)w;
+                            int n = *(int*)(node + 0x14);
+                            char* window = *(char**)(impl + 0x44);
                             any = true;
-                            *(u32*)(w + 0xc) -= *(u32*)(node + 8);
-                            DecBufferUsage(*(u32*)(node + 8));
+                            while (--n)
+                                window = *(char**)window;
+                            *(u32*)(window + 0xc) -= *(u32*)(node + 8);
+                            DecBufferUsage(impl, *(u32*)(node + 8));
                             *(u32*)(node + 0x10) = 2;
                         }
-                        node = *(char**)node;
-                    } while (node != 0);
-
+                    }
                     if (any)
                     {
-                        for (char* w = *(char**)(impl + 0x44); w != 0; w = *(char**)w)
+                        for (char* window = *(char**)(impl + 0x44); window != 0; window = *(char**)window)
                         {
-                            if (*(int*)(w + 0xc) < 1)
-                                *(u32*)(w + 0x10) = 0;
-                            else if (*(int*)(*(char**)(w + 0x10) + 0x10) != 0)
+                            if (*(int*)(window + 0xc) > 0)
                             {
-                                char* p = *(char**)(impl + 0x50);
-                                while (*(u32*)(p + 0x14) != *(u32*)(w + 8) || *(u32*)(p + 0x10) != 0)
-                                    p = *(char**)p;
-                                *(u32*)(w + 0x10) = (u32)(size_t)p;
+                                if (*(u32*)(*(char**)(window + 0x10) + 0x10) != 0)
+                                {
+                                    const u32 index = *(u32*)(window + 8);
+                                    char* chunk = *(char**)(impl + 0x50);
+                                    while (*(u32*)(chunk + 0x14) != index || *(u32*)(chunk + 0x10) != 0)
+                                        chunk = *(char**)chunk;
+                                    *(char**)(window + 0x10) = chunk;
+                                }
                             }
+                            else
+                                *(char**)(window + 0x10) = 0;
                         }
                     }
                 }
             }
         }
     }
-    ((Mutex*)(impl + 4))->Unlock();
+    mutex->Unlock();
 }
 
 // ---------------------------------------------------------------------------
 // rw::core::filesys::Stream::Kill
 // ---------------------------------------------------------------------------
 // @ 0x011e7b70
-void __fastcall Stream_Kill(void* self, int)
+void Stream::Kill()
 {
-    char* impl = *(char**)((char*)self + 4);
+    char* impl = (char*)mImpl;
     char* node = *(char**)(impl + 0x94);
     if (node != 0)
     {
         while (*(u32*)(node + 4) == 1 || *(u32*)(node + 4) == 2)
         {
-            Stream_CancelRequest(self, 0, *(u32*)node);
+            CancelRequest(*(u32*)node);
             node = *(char**)(impl + 0x94);
         }
         while (*(char**)(impl + 0x8c) != *(char**)(impl + 0x90))
