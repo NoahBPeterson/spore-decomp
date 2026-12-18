@@ -614,53 +614,57 @@ void cTerrainBrushEffect::Initialize(void*, void*, void*)
     }
 }
 
+// the terrain editor's brush call at one position
+struct cTerrainDecalEditor_00f4b870 {
+    void ApplyBrushAt(const Vector3* pos, int rotation, float scale, SP::cBrushTextureInfo* texInfo, SP::cBrushHeightInfo* heightInfo, int zero, float vary, float rotVary, int zero2, int one);   // 0x00f6c940
+};
+
 // @ 0x00f4b870
 void cTerrainBrushEffect::Imprint(const Vector3& pos, int a2, int a3, int a4, const void* kernel)
 {
-    float offset = 0.0f;
-    if (mDesc->mWaterLevelIsZero) {
-        float w = TerrainEditor()->GetWaterLevel();
-        offset = (w + w) - 1.0f;
+    cTerrainBrushEffect_s00f4_baa0* const self = (cTerrainBrushEffect_s00f4_baa0*)this;
+    float vary = 0.0f;
+    if (self->mDesc->mWaterLevelIsZero) {
+        float r = TerrainEditor_s00f4_baa0()->GetRandom01();
+        vary = r + r - gRealOne;
     }
 
-    void* outRef = 0;
-    ((TextureRef*)&outRef)->Assign(mpTexture);
+    SP::cBrushTextureInfo texInfo;
+    texInfo.mTexture.mpObject = 0;
+    texInfo.mTexture = self->mpTexture;
+    if (self->mpTexture == 0 || self->mDesc->mDoGaussian)
+        texInfo.mField04 = 1;
+    else
+        texInfo.mField04 = 0;
 
-    cTerrainBrushDescription* d = mDesc;
-
-    cDecalDesc desc;                     // the decal's descriptor: filter/gradient block, then the brush level block
-    cDecalFront& front = desc.front;
-    front.mUseNoise      = (mpTexture == 0 || d->mDoGaussian) ? 1 : 0;
-    front.mFilterGlobal  = d->mFilterGlobal ? 1 : 0;
-    front.mDoCubeMap     = d->mDoCubeMap ? 1 : 0;
-    front.mGaussianSlope = d->mGaussianSlope;
-    front.mDrawMode      = d->mDrawMode;
-    front.mLevel         = mLevelValue + offset;
-    front.mLevelRange1   = d->mLevelRangeValue1;
-    front.mLevelRange2   = d->mLevelRangeValue2;
-    front.mRotationVary  = d->mRotVary.x;
-    if (d->mDrawMode != 5 && d->mDrawMode != 6) {
-        front.mLevelRange1 += offset;
-        front.mLevelRange2 += offset;
+    texInfo.mGaussianSlope = self->mDesc->mGaussianSlope;
+    texInfo.mIntensity = *(const float*)&a4;
+    texInfo.mFilterGlobal = (char)self->mDesc->mFilterGlobal;
+    texInfo.mDoCubeMap = (char)self->mDesc->mDoCubeMap;
+    texInfo.mDrawMode = self->mDesc->mDrawMode;
+    texInfo.mVary = self->mVary + vary;
+    texInfo.mLevelRangeValue1 = self->mDesc->mLevelRangeValue1;
+    texInfo.mLevelRangeValue2 = self->mDesc->mLevelRangeValue2;
+    if (texInfo.mDrawMode != 5 && texInfo.mDrawMode != 6) {
+        texInfo.mLevelRangeValue1 = texInfo.mLevelRangeValue1 + vary;
+        texInfo.mLevelRangeValue2 = texInfo.mLevelRangeValue2 + vary;
     }
 
-    cDecalBoxParams& params = desc.params;
-    params.mDoFiltering  = d->mDoFiltering ? 1 : 0;
-    params.mRibbonKernel = (d->mDoFiltering && d->mKernelType == 0x12) ? 1 : 0;
-    for (int i = 0; i < 17; ++i)
-        params.mKernel[i] = ((const uint32*)kernel)[i];
-    params.mGradientCondOp    = d->mGradientCondOp;
-    params.mGradientCondN1    = d->mGradientCondN1;
-    params.mGradientCondN2    = d->mGradientCondN2;
-    params.mGradientFallOffOp = d->mGradientFallOffOp;
-    params.mGradientFallOffN1 = d->mGradientFallOffN1;
-    params.mGradientFallOffN2 = d->mGradientFallOffN2;
+    SP::cBrushHeightInfo heightInfo;
+    texInfo.mReserved = 0;
+    heightInfo.mDoFiltering = self->mDesc->mDoFiltering;
+    heightInfo.mFalloff = *(const SP::cRibbonFalloffParams*)kernel;
+    heightInfo.mRibbonKernel = 0;
+    heightInfo.mGradientCondOp = self->mDesc->mGradientCondOp;
+    heightInfo.mGradientCondN1 = self->mDesc->mGradientCondN1;
+    heightInfo.mGradientCondN2 = self->mDesc->mGradientCondN2;
+    heightInfo.mGradientFallOffOp = self->mDesc->mGradientFallOffOp;
+    heightInfo.mGradientFallOffN1 = self->mDesc->mGradientFallOffN1;
+    heightInfo.mGradientFallOffN2 = self->mDesc->mGradientFallOffN2;
+    if (self->mDesc->mDoFiltering && self->mDesc->mKernelType == 0x12)
+        heightInfo.mRibbonKernel = 1;
 
-    (void)a3;
-    TerrainEditor()->BuildDecalBox(&pos, a4, *(float*)&a2, &outRef, &desc, 0, offset, d->mRotVary.x, 0, 1);
-
-    if (outRef != 0)
-        ReleaseNoRef(outRef);
+    reinterpret_cast<cTerrainDecalEditor_00f4b870*>(TerrainEditor_s00f4_baa0())->ApplyBrushAt(&pos, a2, *(const float*)&a3, &texInfo, &heightInfo, 0, vary, self->mDesc->mRotVary[0], 0, 1);
 }
 
 // @ 0x00f4baa0
