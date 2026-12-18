@@ -269,28 +269,21 @@ void FUN_01202960(const float *m, const float *p, unsigned int *out)
 // 0x01202af0 -- the same interval, run over `count` points striding 0x10 bytes, writing two
 // floats per point 0x10 bytes apart.
 
+static __forceinline void ProjectInterval(const float *m, const __m128& v, float *out)
+{
+    const float d0 = Get0(Dot3(v, *(const __m128 *)(m + 0)));
+    const float d1 = Get0(Dot3(v, *(const __m128 *)(m + 8)));
+    const float d2 = Get0(Dot3(v, *(const __m128 *)(m + 0xc)));
+    const float mn = SignMaskMin(d0, d1);
+    out[0] = SignMaskMin(mn, d2);
+    const float mx = SignMaskMax(d0, d1);
+    out[1] = SignMaskMax(mx, d2);
+}
 // @ 0x01202af0
 void FUN_01202af0(const float *m, const float *p, unsigned int count, const float *out)
 {
-    if (count > 0)
-    {
-        int d = (int)out - (int)p;
-        unsigned int n = count;
-        do
-        {
-            __m128 v = *(__m128 *)p;
-            float d0 = Get0(Dot3(v, *(__m128 *)(m + 0)));
-            float d1 = Get0(Dot3(v, *(__m128 *)(m + 8)));
-            float d2 = Get0(Dot3(v, *(__m128 *)(m + 0xc)));
-            float mn = SignMaskMin(d0, d1);
-            float lo = SignMaskMin(mn, d2);
-            *(unsigned int *)(d + (int)p) = *(unsigned int *)&lo;
-            float mx = SignMaskMax(d0, d1);
-            float hi = SignMaskMax(mx, d2);
-            *(unsigned int *)(d + (int)p + 4) = *(unsigned int *)&hi;
-            p += 4;
-        } while (--n);
-    }
+    for (unsigned int i = 0; i < count; ++i)
+        ProjectInterval(m, *(const __m128 *)(&p[i * 4]), &((float *)out)[i * 4]);
 }
 
 // ==========================================================================================
