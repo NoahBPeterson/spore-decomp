@@ -352,39 +352,6 @@ void FUN_00705c80(void* self, int n, int insertAdvance)
 }
 
 // ==========================================================================
-// @ 0x00705db0  build a fresh LightGroupVec: pointer array plus 0xb0-byte records
-// ==========================================================================
-// @ 0x00705db0
-void FUN_00705db0(void* self, unsigned n)
-{
-    LightGroupVec* v = (LightGroupVec*)self;
-    unsigned tailCount = (n >> 2) + 1;
-    unsigned candidate = (n >> 2) + 3;
-    unsigned cap = (candidate > 8) ? candidate : 8;
-
-    v->mnCapacity = cap;
-    LightGroup** base  = (LightGroup**)sub_f473a0(cap * 4, GRAPHICS, 0, 0,
-                                                  ALLOCATOR_H, 0xd1);
-    LightGroup** first = (LightGroup**)((char*)base + ((cap - tailCount) >> 1) * 4);
-    LightGroup** last  = first + tailCount;
-    v->mpBegin = base;
-    for (LightGroup** it = first; it < last; ++it)
-        *it = (LightGroup*)sub_f473a0(0xb0, GRAPHICS, 0, 0, ALLOCATOR_H, 0xd1);
-
-    v->mpInsert = first;
-    uint32_t a = *(uint32_t*)first;
-    v->mFirst = a;
-    v->mFirstNext = a + 0xb0;
-    v->mCached08 = v->mFirst;
-    LightGroup** endp = last - 1;
-    v->mpEnd = endp;
-    uint32_t b = *(uint32_t*)endp;
-    v->mLast = b;
-    v->mLastNext = b + 0xb0;
-    v->mIndex18 = (int)((n & 3) * 0x2c + v->mLast);
-}
-
-// ==========================================================================
 // @ 0x00705740  project a light sample onto its cube face, then split the
 //               resulting sample rect into sub-rectangles
 // ==========================================================================
@@ -558,3 +525,54 @@ void FUN_00705f40(void* self, void* a)
     ((void (__thiscall*)(void*, void*))(*(void***)mgr)[0x14 / 4])(mgr,
         *(void**)(p + 8));
 }
+
+// ---------------------------------------------------------------------------
+// 0x00705db0: the same code as 0x006781d0, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00705db0 {
+void* EAAllocate(uint32_t n, const char* name, int a, int b, const char* file, int line);  // 0x00F473A0
+#define ALLOC_FILE "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h"
+inline const unsigned& MaxU(const unsigned& a, const unsigned& b) { return (a < b) ? b : a; }
+// eastl::deque<Block44, alloc, 4> DequeBase
+struct Block44 { char bytes[0x2c]; };
+struct DequeIt {
+    Block44*  mpCurrent;
+    Block44*  mpBegin;
+    Block44*  mpEnd;
+    char*      mpCurrentArrayPtr;   // byte-typed pointer into the ptr array
+    void SetSubarray(void** p) {
+        mpCurrentArrayPtr = (char*)p;
+        mpBegin = (Block44*)*(void**)p;
+        mpEnd = mpBegin + 4;
+    }
+};
+struct DequeBaseB4 {
+    void**       mpPtrArray;      // +0x00
+    uint32_t     mnPtrArraySize;  // +0x04
+    DequeIt      mItBegin;        // +0x08
+    DequeIt      mItEnd;          // +0x18
+    char         mAllocator[4];   // +0x28
+
+    void** DoAllocatePtrArray(uint32_t n) { uint32_t bytes = n * 4; return (void**)EAAllocate(bytes, "Editor", 0, 0, ALLOC_FILE, 0xd1); }
+    Block44* DoAllocateSubarray() { return (Block44*)EAAllocate(0xb0, "Editor", 0, 0, ALLOC_FILE, 0xd1); }
+
+    void DoInit(uint32_t n);                                                   // 0x006781D0
+};
+
+// @ 0x00705db0
+void DequeBaseB4::DoInit(uint32_t n)
+{
+    uint32_t nNewPtrArraySize = (n >> 2) + 1;
+    const uint32_t kMinPtrArraySize_ = 8;
+    mnPtrArraySize = MaxU(kMinPtrArraySize_, nNewPtrArraySize + 2);
+    mpPtrArray = DoAllocatePtrArray(mnPtrArraySize);
+    void** pPtrArrayBegin = mpPtrArray + ((mnPtrArraySize - nNewPtrArraySize) >> 1);
+    void** pPtrArrayEnd = pPtrArrayBegin + nNewPtrArraySize;
+    for (void** p = pPtrArrayBegin; p < pPtrArrayEnd; ++p)
+        *p = DoAllocateSubarray();
+    mItBegin.SetSubarray(pPtrArrayBegin);
+    mItBegin.mpCurrent = mItBegin.mpBegin;
+    mItEnd.SetSubarray(pPtrArrayEnd - 1);
+    mItEnd.mpCurrent = mItEnd.mpBegin + (n & 3);
+}
+}  // namespace port_00705db0
