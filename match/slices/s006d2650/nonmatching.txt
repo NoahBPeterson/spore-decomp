@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-006d32c0 722 FIXED bake evaluator (uv2x16/colour4f/pos3f, core FUN_006c4200, dot tail); uv2 zero-fill fix as 006d2980; equiv PASS (494 valid, 100% coverage); chk ~size 716 vs 722 (frame/schedule). flags /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
