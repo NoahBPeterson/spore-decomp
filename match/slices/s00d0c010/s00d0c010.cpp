@@ -192,14 +192,6 @@ void __fastcall FUN_00d0ca00(cMapInsert* this_, int unused, tTreeNode** ppResult
     FUN_00d0c970(this_, 0, ppResult, pKey, pParentNode, sideKnown);
 }
 
-// @ 0xd0cb30 FUN_00d0cb30
-void* __fastcall FUN_00d0cb30(cMapInsert* this_, int unused, void* pOut, void* pValue)
-{
-    (void)unused;
-    (void)pValue;
-    return pOut;
-}
-
 // @ 0xd0cc00 cCommunityEditor::OnAssetBrowserSelection
 void __thiscall cCommunityEditor::OnAssetBrowserSelection(const tVec3* pPos)
 {
@@ -282,3 +274,65 @@ PosMap::Iter PosMap::DoInsertValueImpl(void* hint, const Value& v, bool bForceTo
 }
 }
 }  // namespace port_00d0c970
+
+// ---------------------------------------------------------------------------
+// 0x00d0cb30: the same code as 0x00d01340, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00d0cb30 {
+extern "C" void* __cdecl RBTreeDecrement(void* node);                         // 0x009215c0
+struct RBNode { RBNode* right; RBNode* left; RBNode* parent; unsigned char color; unsigned char pad[3]; };
+struct RelData { float value; union { unsigned flags; struct { unsigned char bit0 : 1; unsigned char bit1 : 1; }; }; unsigned pad[4]; };      // 0x18
+struct RelValue { int k0, k1; RelData data; };                    // 0x20
+inline bool PairLess(const int* a, const int* b)
+{
+    return a[0] < b[0] || (!(b[0] < a[0]) && a[1] < b[1]);
+}
+struct Iter {
+    RBNode* node;
+    Iter() {}
+    Iter(RBNode* n) { node = n; }
+    Iter(const Iter& o) { node = o.node; }
+};
+struct InsRes {
+    Iter it; bool inserted;
+    InsRes() {}
+    InsRes(const Iter& i, bool b) : it(i) { inserted = b; }
+    InsRes(const InsRes& o) : it(o.it) { inserted = o.inserted; }
+};
+struct TrueTag {};
+struct RelTree {
+    unsigned alloc; RBNode anchor; unsigned size;
+    __declspec(noinline) RBNode** find(RBNode** out, const int* key);
+    __declspec(noinline) Iter InsertImpl(RBNode* parent, const RelValue* value, bool forceLeft);             // 0x00d0ca00
+    __declspec(noinline) InsRes Insert(const RelValue* value, TrueTag tag);                                  // 0x00d0cb30
+    __declspec(noinline) Iter InsertHint(Iter hint, const RelValue* value, TrueTag tag);
+};
+
+// @ 0x00d0cb30
+InsRes RelTree::Insert(const RelValue* value, TrueTag)
+{
+    RBNode* cur = anchor.parent;
+    RBNode* lower = &anchor;
+    bool less = true;
+    while (cur) {
+        less = PairLess(&value->k0, (const int*)((char*)cur + 0x10));
+        lower = cur;
+        cur = less ? cur->left : cur->right;
+    }
+    RBNode* parent = lower;
+    if (less) {
+        if (lower != anchor.left)
+            lower = (RBNode*)RBTreeDecrement(lower);
+        else
+        {
+            Iter r = InsertImpl(lower, value, false);
+            return InsRes(r, true);
+        }
+    }
+    if (PairLess((const int*)((char*)lower + 0x10), &value->k0)) {
+        Iter r = InsertImpl(parent, value, false);
+        return InsRes(r, true);
+    }
+    return InsRes(Iter(lower), false);
+}
+}  // namespace port_00d0cb30
