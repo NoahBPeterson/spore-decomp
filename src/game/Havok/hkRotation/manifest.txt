@@ -1,0 +1,1 @@
+../src/game/Havok/hkRotation.cpp  ?set@hkRotation_s0108_2350@@QAEXABVhkQuaternion_s0108_2350@@@Z  010824a0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
