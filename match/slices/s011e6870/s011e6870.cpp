@@ -30,8 +30,8 @@ extern u32   g_rwFsAllocator;              // 0x016f4b10  ?g_rwFsAllocator@@3PAX
 extern u32   g_strmTag;                    // 0x015d0350  "STRM"
 
 // ---- callees (no recovered mangled names; named by address) ----------------
-u32*  __fastcall getfreerequest(void* self);                 // 0x011e6660
-void  __fastcall queuerequest(void* self, void* request);    // 0x011e66d0
+u32*  getfreerequest(void* self);                 // 0x011e6660
+void  queuerequest(void* self, void* request);    // 0x011e66d0
 void* FUN_011e67a0(void);                                    // 0x011e67a0
 void* FUN_011e6840(void);                                    // 0x011e6840
 void  StringnCopy(void* dst, const void* src, u32 n);        // 0x011eba20
@@ -181,9 +181,10 @@ u32 __fastcall Stream_QueueMem(void* self, int, u32 a, i32 b, u32 c, u32 d)
     u32* r = getfreerequest(impl);
     if (!r) return 0;
     st32(r, 0x114, a);
-    st32(r, 0x118, (u32)b);
+    const __int64 size = b;
+    st32(r, 0x118, ((const u32*)&size)[0]);
     st32(r, 0x10, 1);
-    st32(r, 0x11c, (u32)(b >> 31));
+    st32(r, 0x11c, ((const u32*)&size)[1]);
     st32(r, 0x128, c ? c : ld32(impl, 0x9c));
     st32(r, 0x12c, d ? d : ld32(impl, 0xa0));
     queuerequest(impl, r);
