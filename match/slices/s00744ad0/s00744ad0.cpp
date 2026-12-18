@@ -803,9 +803,9 @@ AutoRef* AutoRef::Release() {
 namespace port_007458d0 {
 typedef unsigned int  uint;
 extern "C" void* __cdecl EASTL_allocator_allocate(unsigned, const char*, int, int, const char*, int);
-extern char sz_name_13f09b4[];
+extern char sz_name_13eb8a4[];
 extern char sz_file_13ebb38[];
-#define EA_ALLOC(sz) EASTL_allocator_allocate((sz), sz_name_13f09b4, 0, 0, sz_file_13ebb38, 0xd1)
+#define EA_ALLOC(sz) EASTL_allocator_allocate((sz), sz_name_13eb8a4, 0, 0, sz_file_13ebb38, 0xd1)
 struct E4060 { char d[224]; };
 struct D4060 {
     E4060**  pa; unsigned n;
@@ -823,7 +823,7 @@ struct DequeIt4060 {
 struct DequeBase4060 { E4060** mpPtrArray; uint mnPtrArraySize; DequeIt4060 mItBegin, mItEnd; };
 // eastl::allocate_memory: plain allocate for alignments up to 8, the aligned one above.
 struct Allocator_4190 {
-    void* allocate(uint n, int flags = 0) { return EASTL_allocator_allocate(n, sz_name_13f09b4, flags, 0, sz_file_13ebb38, 0xd1); }
+    void* allocate(uint n, int flags = 0) { return EASTL_allocator_allocate(n, sz_name_13eb8a4, flags, 0, sz_file_13ebb38, 0xd1); }
     void* allocate(uint n, uint alignment, uint offset, int flags = 0);
 };
 static __forceinline void* allocate_memory_4190(Allocator_4190& a, uint n, uint alignment, uint alignmentOffset)

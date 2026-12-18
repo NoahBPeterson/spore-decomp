@@ -15,6 +15,182 @@ extern "C" void* __cdecl EA_ZoneObject_new(unsigned int n, const char* name, int
 #define EASTL_ALLOC(n) ::operator new((n), "App", 0, 0, \
     "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1)
 
+// ---------------------------------------------------------------------------
+// 0x006b6f80: the same code as 0x00f8f130, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_006b6f80 {
+typedef unsigned short u16;
+extern "C" void* operator_new(int size, const char* name, int flags, int debugFlags, const char* file, int line);
+extern "C" void  operator_delete__(void* p);                                  // 0xf47380
+#define ALLOC_FILE \
+    "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h"
+template<class T>
+static __forceinline T* CopyWords(const T* first, const T* last, T* dest)
+{
+    return (T*)memcpy(dest, first, (int)((const char*)last - (const char*)first)) + (last - first);
+}
+template<class T>
+static __forceinline T* UninitCopyWords(const T* first, const T* last, T* dest)
+{
+    T* const result = CopyWords(first, last, dest);
+    return result;
+}
+template<class T>
+static __forceinline T* CopyWordsBackward(const T* first, const T* last, T* destEnd)
+{
+    return (T*)memmove(destEnd - (last - first), first, (int)((const char*)last - (const char*)first));
+}
+template<class T>
+static __forceinline void FillWords(T* first, T* last, const T& value)
+{
+    for (; first != last; ++first)
+        *first = value;
+}
+template<class T>
+static __forceinline void FillWordsN(T* first, unsigned n, const T& value)
+{
+    const T temp = value;
+    for (; n > 0; --n, ++first)
+        *first = temp;
+}
+template<class Vec, class T>
+static __forceinline void InsertWords(Vec* self, T* position, unsigned n, const T& value)
+{
+    if (n <= (unsigned)(self->mpCap - self->mpEnd)) {
+        if (n > 0) {
+            const T temp = value;
+            const unsigned nExtra = (unsigned)(self->mpEnd - position);
+            T* const pEnd = self->mpEnd;
+            if (n < nExtra) {
+                CopyWords(pEnd - n, pEnd, pEnd);
+                self->mpEnd += n;
+                CopyWordsBackward(position, pEnd - n, pEnd);
+                FillWords(position, position + n, temp);
+            } else {
+                FillWordsN(pEnd, n - nExtra, temp);
+                self->mpEnd += n - nExtra;
+                CopyWords(position, pEnd, self->mpEnd);
+                self->mpEnd += nExtra;
+                FillWords(position, pEnd, temp);
+            }
+        }
+    } else {
+        const unsigned nPrevSize = (unsigned)(self->mpEnd - self->mpBegin);
+        const unsigned nGrowSize = nPrevSize > 0 ? nPrevSize * 2 : 1;
+        const unsigned nNewSize = nGrowSize > nPrevSize + n ? nGrowSize : nPrevSize + n;
+        T* const pNewData = nNewSize ? (T*)operator_new((int)(nNewSize * sizeof(T)), "Simulator", 0, 0, ALLOC_FILE, 0xd1) : 0;
+        T* pNewEnd = UninitCopyWords(self->mpBegin, position, pNewData);
+        FillWordsN(pNewEnd, n, value);
+        pNewEnd += n;
+        pNewEnd = UninitCopyWords(position, self->mpEnd, pNewEnd);
+        if (self->mpBegin && ((const int*)self->mpBegin)[-1] != 0)
+            operator_delete__(self->mpBegin);
+        self->mpBegin = pNewData;
+        self->mpEnd = pNewEnd;
+        self->mpCap = pNewData + nNewSize;
+    }
+}
+// eastl::vector<u16>::insert(pos, n, value)
+struct Vec2 {
+    void insert(u16* pos, unsigned n, const u16& value);   // 0x006b6f80
+    u16* mpBegin;   // +0x00
+    u16* mpEnd;     // +0x04
+    u16* mpCap;     // +0x08
+};
+
+// @ 0x006b6f80
+void Vec2::insert(u16* pos, unsigned n, const u16& value)
+{
+    InsertWords(this, pos, n, value);
+}
+}  // namespace port_006b6f80
+
+// ---------------------------------------------------------------------------
+// 0x006b7180: the same code as 0x00f8f330, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_006b7180 {
+typedef unsigned char  u8;
+extern "C" void* operator_new(int size, const char* name, int flags, int debugFlags, const char* file, int line);
+extern "C" void  operator_delete__(void* p);                                  // 0xf47380
+template<class T>
+static __forceinline T* CopyWords(const T* first, const T* last, T* dest)
+{
+    return (T*)memcpy(dest, first, (int)((const char*)last - (const char*)first)) + (last - first);
+}
+template<class T>
+static __forceinline T* UninitCopyWords(const T* first, const T* last, T* dest)
+{
+    T* const result = CopyWords(first, last, dest);
+    return result;
+}
+template<class T>
+static __forceinline T* CopyWordsBackward(const T* first, const T* last, T* destEnd)
+{
+    return (T*)memmove(destEnd - (last - first), first, (int)((const char*)last - (const char*)first));
+}
+template<class T>
+static __forceinline void FillWordsN(T* first, unsigned n, const T& value)
+{
+    const T temp = value;
+    for (; n > 0; --n, ++first)
+        *first = temp;
+}
+static __forceinline void FillWords(u8* first, u8* last, const u8& value)
+{
+    memset(first, (u8)value, (unsigned)(last - first));
+}
+template<class Vec, class T>
+static __forceinline void InsertWords(Vec* self, T* position, unsigned n, const T& value)
+{
+    if (n <= (unsigned)(self->mpCap - self->mpEnd)) {
+        if (n > 0) {
+            const T temp = value;
+            const unsigned nExtra = (unsigned)(self->mpEnd - position);
+            T* const pEnd = self->mpEnd;
+            if (n < nExtra) {
+                CopyWords(pEnd - n, pEnd, pEnd);
+                self->mpEnd += n;
+                CopyWordsBackward(position, pEnd - n, pEnd);
+                FillWords(position, position + n, temp);
+            } else {
+                FillWordsN(pEnd, n - nExtra, temp);
+                self->mpEnd += n - nExtra;
+                CopyWords(position, pEnd, self->mpEnd);
+                self->mpEnd += nExtra;
+                FillWords(position, pEnd, temp);
+            }
+        }
+    } else {
+        const unsigned nPrevSize = (unsigned)(self->mpEnd - self->mpBegin);
+        const unsigned nGrowSize = nPrevSize > 0 ? nPrevSize * 2 : 1;
+        const unsigned nNewSize = nGrowSize > nPrevSize + n ? nGrowSize : nPrevSize + n;
+        T* const pNewData = nNewSize ? (T*)operator_new((int)(nNewSize * sizeof(T)), "Simulator", 0, 0, ALLOC_FILE, 0xd1) : 0;
+        T* pNewEnd = UninitCopyWords(self->mpBegin, position, pNewData);
+        FillWordsN(pNewEnd, n, value);
+        pNewEnd += n;
+        pNewEnd = UninitCopyWords(position, self->mpEnd, pNewEnd);
+        if (self->mpBegin && ((const int*)self->mpBegin)[-1] != 0)
+            operator_delete__(self->mpBegin);
+        self->mpBegin = pNewData;
+        self->mpEnd = pNewEnd;
+        self->mpCap = pNewData + nNewSize;
+    }
+}
+// eastl::vector<u8>::insert(pos, n, value)
+struct Vec1 {
+    void insert(u8* pos, unsigned n, const u8& value);   // 0x006b7180
+    u8* mpBegin;    // +0x00
+    u8* mpEnd;      // +0x04
+    u8* mpCap;      // +0x08
+};
+
+// @ 0x006b7180
+void Vec1::insert(u8* pos, unsigned n, const u8& value)
+{
+    InsertWords(this, pos, n, value);
+}
+}  // namespace port_006b7180
+
 namespace SP {
 
 class cString { public: bool Load(int a, int b, int c); };   // 0x006b54b0
@@ -138,6 +314,8 @@ void SPVector<uint8_t>::insert(uint8_t* pos, const uint8_t& val)
         mpCapacity = pNew + nNew;
     }
 }
+
+
 
 // ---- resize ----
 // @ 0x006b7380
@@ -549,179 +727,3 @@ end:
 // --- equivalence checker address annotations (dummy declarations) ---
 namespace __equiv_ann {
 }
-
-// ---------------------------------------------------------------------------
-// 0x006b6f80: the same code as 0x00f8f130, for the type used here.
-// ---------------------------------------------------------------------------
-namespace port_006b6f80 {
-typedef unsigned short u16;
-extern "C" void* operator_new(int size, const char* name, int flags, int debugFlags, const char* file, int line);
-extern "C" void  operator_delete__(void* p);                                  // 0xf47380
-#define ALLOC_FILE \
-    "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h"
-template<class T>
-static __forceinline T* CopyWords(const T* first, const T* last, T* dest)
-{
-    return (T*)memcpy(dest, first, (int)((const char*)last - (const char*)first)) + (last - first);
-}
-template<class T>
-static __forceinline T* UninitCopyWords(const T* first, const T* last, T* dest)
-{
-    T* const result = CopyWords(first, last, dest);
-    return result;
-}
-template<class T>
-static __forceinline T* CopyWordsBackward(const T* first, const T* last, T* destEnd)
-{
-    return (T*)memmove(destEnd - (last - first), first, (int)((const char*)last - (const char*)first));
-}
-template<class T>
-static __forceinline void FillWords(T* first, T* last, const T& value)
-{
-    for (; first != last; ++first)
-        *first = value;
-}
-template<class T>
-static __forceinline void FillWordsN(T* first, unsigned n, const T& value)
-{
-    const T temp = value;
-    for (; n > 0; --n, ++first)
-        *first = temp;
-}
-template<class Vec, class T>
-static __forceinline void InsertWords(Vec* self, T* position, unsigned n, const T& value)
-{
-    if (n <= (unsigned)(self->mpCap - self->mpEnd)) {
-        if (n > 0) {
-            const T temp = value;
-            const unsigned nExtra = (unsigned)(self->mpEnd - position);
-            T* const pEnd = self->mpEnd;
-            if (n < nExtra) {
-                CopyWords(pEnd - n, pEnd, pEnd);
-                self->mpEnd += n;
-                CopyWordsBackward(position, pEnd - n, pEnd);
-                FillWords(position, position + n, temp);
-            } else {
-                FillWordsN(pEnd, n - nExtra, temp);
-                self->mpEnd += n - nExtra;
-                CopyWords(position, pEnd, self->mpEnd);
-                self->mpEnd += nExtra;
-                FillWords(position, pEnd, temp);
-            }
-        }
-    } else {
-        const unsigned nPrevSize = (unsigned)(self->mpEnd - self->mpBegin);
-        const unsigned nGrowSize = nPrevSize > 0 ? nPrevSize * 2 : 1;
-        const unsigned nNewSize = nGrowSize > nPrevSize + n ? nGrowSize : nPrevSize + n;
-        T* const pNewData = nNewSize ? (T*)operator_new((int)(nNewSize * sizeof(T)), "Simulator", 0, 0, ALLOC_FILE, 0xd1) : 0;
-        T* pNewEnd = UninitCopyWords(self->mpBegin, position, pNewData);
-        FillWordsN(pNewEnd, n, value);
-        pNewEnd += n;
-        pNewEnd = UninitCopyWords(position, self->mpEnd, pNewEnd);
-        if (self->mpBegin && ((const int*)self->mpBegin)[-1] != 0)
-            operator_delete__(self->mpBegin);
-        self->mpBegin = pNewData;
-        self->mpEnd = pNewEnd;
-        self->mpCap = pNewData + nNewSize;
-    }
-}
-// eastl::vector<u16>::insert(pos, n, value)
-struct Vec2 {
-    void insert(u16* pos, unsigned n, const u16& value);   // 0x006b6f80
-    u16* mpBegin;   // +0x00
-    u16* mpEnd;     // +0x04
-    u16* mpCap;     // +0x08
-};
-
-// @ 0x006b6f80
-void Vec2::insert(u16* pos, unsigned n, const u16& value)
-{
-    InsertWords(this, pos, n, value);
-}
-}  // namespace port_006b6f80
-
-// ---------------------------------------------------------------------------
-// 0x006b7180: the same code as 0x00f8f330, for the type used here.
-// ---------------------------------------------------------------------------
-namespace port_006b7180 {
-typedef unsigned char  u8;
-extern "C" void* operator_new(int size, const char* name, int flags, int debugFlags, const char* file, int line);
-extern "C" void  operator_delete__(void* p);                                  // 0xf47380
-template<class T>
-static __forceinline T* CopyWords(const T* first, const T* last, T* dest)
-{
-    return (T*)memcpy(dest, first, (int)((const char*)last - (const char*)first)) + (last - first);
-}
-template<class T>
-static __forceinline T* UninitCopyWords(const T* first, const T* last, T* dest)
-{
-    T* const result = CopyWords(first, last, dest);
-    return result;
-}
-template<class T>
-static __forceinline T* CopyWordsBackward(const T* first, const T* last, T* destEnd)
-{
-    return (T*)memmove(destEnd - (last - first), first, (int)((const char*)last - (const char*)first));
-}
-template<class T>
-static __forceinline void FillWordsN(T* first, unsigned n, const T& value)
-{
-    const T temp = value;
-    for (; n > 0; --n, ++first)
-        *first = temp;
-}
-static __forceinline void FillWords(u8* first, u8* last, const u8& value)
-{
-    memset(first, (u8)value, (unsigned)(last - first));
-}
-template<class Vec, class T>
-static __forceinline void InsertWords(Vec* self, T* position, unsigned n, const T& value)
-{
-    if (n <= (unsigned)(self->mpCap - self->mpEnd)) {
-        if (n > 0) {
-            const T temp = value;
-            const unsigned nExtra = (unsigned)(self->mpEnd - position);
-            T* const pEnd = self->mpEnd;
-            if (n < nExtra) {
-                CopyWords(pEnd - n, pEnd, pEnd);
-                self->mpEnd += n;
-                CopyWordsBackward(position, pEnd - n, pEnd);
-                FillWords(position, position + n, temp);
-            } else {
-                FillWordsN(pEnd, n - nExtra, temp);
-                self->mpEnd += n - nExtra;
-                CopyWords(position, pEnd, self->mpEnd);
-                self->mpEnd += nExtra;
-                FillWords(position, pEnd, temp);
-            }
-        }
-    } else {
-        const unsigned nPrevSize = (unsigned)(self->mpEnd - self->mpBegin);
-        const unsigned nGrowSize = nPrevSize > 0 ? nPrevSize * 2 : 1;
-        const unsigned nNewSize = nGrowSize > nPrevSize + n ? nGrowSize : nPrevSize + n;
-        T* const pNewData = nNewSize ? (T*)operator_new((int)(nNewSize * sizeof(T)), "Simulator", 0, 0, ALLOC_FILE, 0xd1) : 0;
-        T* pNewEnd = UninitCopyWords(self->mpBegin, position, pNewData);
-        FillWordsN(pNewEnd, n, value);
-        pNewEnd += n;
-        pNewEnd = UninitCopyWords(position, self->mpEnd, pNewEnd);
-        if (self->mpBegin && ((const int*)self->mpBegin)[-1] != 0)
-            operator_delete__(self->mpBegin);
-        self->mpBegin = pNewData;
-        self->mpEnd = pNewEnd;
-        self->mpCap = pNewData + nNewSize;
-    }
-}
-// eastl::vector<u8>::insert(pos, n, value)
-struct Vec1 {
-    void insert(u8* pos, unsigned n, const u8& value);   // 0x006b7180
-    u8* mpBegin;    // +0x00
-    u8* mpEnd;      // +0x04
-    u8* mpCap;      // +0x08
-};
-
-// @ 0x006b7180
-void Vec1::insert(u8* pos, unsigned n, const u8& value)
-{
-    InsertWords(this, pos, n, value);
-}
-}  // namespace port_006b7180

@@ -702,12 +702,12 @@ bool cEditorModeUI::sub_e002b0(int msg, int* params) {
 namespace port_00dff8e0 {
 namespace SP {
 namespace Pollen {
-extern "C" void* __cdecl FUN_00dff2b0(void* src, void* srcEnd, void* dst) throw(...);
-extern "C" void* __cdecl FUN_00dff4a0(void** slot, void* src, void* srcEnd, void* dst, void* extra) throw(...);
+extern "C" void* __cdecl FUN_00dff2f0(void* src, void* srcEnd, void* dst) throw(...);
+extern "C" void* __cdecl FUN_00dff4e0(void** slot, void* src, void* srcEnd, void* dst, void* extra) throw(...);
 struct Vec27e8 {
     void* begin; void* end; void* cap; u8 pad[0x08];
-    void* sub_dff590(unsigned n, void* first, void* last);
-    void  sub_dfdf70(void* first, void* last);
+    void* sub_dff5f0(unsigned n, void* first, void* last);
+    void  sub_dfe910(void* first, void* last);
     Vec27e8& sub_dff8e0(const Vec27e8& x);
 };
 // eastl::vector<T>::operator=, written once for the element types that use it. CALLS names each type's out-of-line parts.
@@ -753,11 +753,11 @@ template <class T, class CALLS> struct EastlVectorAssign {
 };
 struct Element_00dff8e0 { unsigned char mData[0x27e8]; };
 struct Calls_00dff8e0 {
-    static __forceinline Element_00dff8e0* Realloc(void* v, unsigned n, const Element_00dff8e0* first, const Element_00dff8e0* last) { return (Element_00dff8e0*)((Vec27e8*)v)->sub_dff590(n, (void*)first, (void*)last); }
-    static __forceinline void DestroyValues(void* v, Element_00dff8e0* first, Element_00dff8e0* last) { ((Vec27e8*)v)->sub_dfdf70(first, last); }
+    static __forceinline Element_00dff8e0* Realloc(void* v, unsigned n, const Element_00dff8e0* first, const Element_00dff8e0* last) { return (Element_00dff8e0*)((Vec27e8*)v)->sub_dff5f0(n, (void*)first, (void*)last); }
+    static __forceinline void DestroyValues(void* v, Element_00dff8e0* first, Element_00dff8e0* last) { ((Vec27e8*)v)->sub_dfe910(first, last); }
     static __forceinline void Free(Element_00dff8e0* p) { sub_f47380(p); }
-    static __forceinline Element_00dff8e0* Copy(const Element_00dff8e0* first, const Element_00dff8e0* last, Element_00dff8e0* dest) { return (Element_00dff8e0*)FUN_00dff2b0((void*)first, (void*)last, dest); }
-    static __forceinline void* UninitializedCopy() { return (void*)FUN_00dff4a0; }
+    static __forceinline Element_00dff8e0* Copy(const Element_00dff8e0* first, const Element_00dff8e0* last, Element_00dff8e0* dest) { return (Element_00dff8e0*)FUN_00dff2f0((void*)first, (void*)last, dest); }
+    static __forceinline void* UninitializedCopy() { return (void*)FUN_00dff4e0; }
 };
 
 // @ 0x00dff8e0
