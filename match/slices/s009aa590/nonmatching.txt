@@ -1,5 +1,5 @@
 # va  diff-bytes  reason
 009aaab0 103 BuildBaked (flags /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast): frame size 0x24 vs 0x20, float temp placement
 009aacc0 194 TreeP::InsertUnique: compare-chain branch threading and extra local frame
-009ab2c0 279 TreeP::InsertHint: position spill / register allocation, inlined Less; difftest PASS
+009ab2c0 279 regalloc: 2026-12-18: the hinted-insert shape that matched 0x006433a0 agrees in calls and blocks (first compare inlined, second one called, inserts called); retail keeps the position node in edi and the value in esi, cl the other way round or through a copy. Raw node parameter was closest. Earlier: TreeP::InsertHint: position spill / register allocation, inlined Less; difftest PASS
 009ab540 170 Mgr::RemoveAll: n kept in ebp and anchor address recomputed in original; difftest WEAK (no difference; 14.6% coverage, key match rarely hit by random inputs)
