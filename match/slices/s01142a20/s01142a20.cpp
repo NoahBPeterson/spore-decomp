@@ -109,12 +109,35 @@ extern "C" void FUN_01142a50(int a, int b, float f)
 // ===========================================================================
 //  MIX_create  0x01142a80
 // ===========================================================================
+struct MixerSizes
+{
+    uint8_t voices;
+    uint8_t outputs;
+    uint8_t unused[2];
+};
+// The mixer's globals from 0x016e8078 on.
+struct MixerGlobals
+{
+    MixerSizes sizes;
+    char unknown04[0xac];
+    void* outputBuffer[6];    // 0x016e8128
+    void* alignedOutput[6];   // 0x016e8140
+};
+static __forceinline MixerGlobals& Globals()
+{
+    return *(MixerGlobals*)&g_16e8078;
+}
+static __forceinline int VoiceStateBytes()
+{
+    return (g_numChannels * 8 + 0x5c) * Globals().sizes.voices;
+}
+extern "C" void FUN_0112e9a0();   // 0x0112e9a0
 // @ 0x01142a80
 extern "C" void MIX_create(int* cfg)
 {
     FUN_01156510((void*)&FUN_01142650);
     FUN_01156520((void*)&FUN_01142670);
-    FUN_01159850((void*)0x112e9a0);
+    FUN_01159850((void*)&FUN_0112e9a0);
     g_16e8070 = (void*)cfg[0];
     g_16e8074 = cfg[1];
     g_16e8078 = cfg[2];
@@ -123,30 +146,33 @@ extern "C" void MIX_create(int* cfg)
     for (int i = 0; i < g_numChannels; i++)
         g_16e8084[i] = 0;
 
-    char* p = (char*)&g_16e8120;
-    do {
-        void* buf = g_system->Alloc(0x10bc, "Mixer Ping Pong Temp Buf", 0x10, 0);
-        *(void**)(p - 8) = buf;
-        *(uint32_t*)p = ((uint32_t)buf + 0x47) & 0xffffffc0;
-        p += 4;
-    } while ((int)p < (int)&g_16e8128);
+    void** slot = &g_16e8120;
+    do
+    {
+        void* const buffer = g_system->Alloc(0x10bc, "Mixer Ping Pong Temp Buf", 0x10, 0);
+        slot[-2] = buffer;
+        *slot = (void*)(((uint32_t)buffer + 0x47) & 0xffffffc0);
+        ++slot;
+    } while ((int)slot < (int)g_16e8128);
 
-    for (int i = 0; i < (int)g_numOutputs; i++) {
-        void* buf = g_system->Alloc(0x440, "Mixer Output Buffer", 0x10, 0);
-        g_16e8128[i] = buf;
-        g_16e8140[i] = (void*)(((uint32_t)buf + 0x3f) & 0xffffffc0);
+    for (int i = 0; i < Globals().sizes.outputs; i++)
+    {
+        void* const buffer = g_system->Alloc(0x440, "Mixer Output Buffer", 0x10, 0);
+        Globals().outputBuffer[i] = buffer;
+        Globals().alignedOutput[i] = (void*)(((uint32_t)buffer + 0x3f) & 0xffffffc0);
     }
 
-    if ((uint8_t)g_16e8078 != 0) {
-        int sz = (g_numChannels * 8 + 0x5c) * ((uint8_t)g_16e8078);
-        g_16e8174 = g_system->Alloc(sz, "Mixer Voice State", 0x10, 0);
-        SNDMEMI_alloc(g_16e8174, sz);
-        char* v = (char*)g_16e8174 + ((uint8_t)g_16e8078) * 0x5c;
-        for (int i = 0; i < (uint8_t)g_16e8078; i++) {
-            *(int*)((char*)g_16e8174 + i * 0x5c + 0x34) = (int)v;
-            v += g_numChannels * 4;
-            *(int*)((char*)g_16e8174 + i * 0x5c + 0x38) = (int)v;
-            v += g_numChannels * 4;
+    if (Globals().sizes.voices > 0)
+    {
+        g_16e8174 = g_system->Alloc(VoiceStateBytes(), "Mixer Voice State", 0x10, 0);
+        SNDMEMI_alloc(g_16e8174, VoiceStateBytes());
+        float* gains = (float*)((char*)g_16e8174 + Globals().sizes.voices * 0x5c);
+        for (int i = 0; i < Globals().sizes.voices; i++)
+        {
+            *(float**)((char*)g_16e8174 + i * 0x5c + 0x34) = gains;
+            gains += g_numChannels;
+            *(float**)((char*)g_16e8174 + i * 0x5c + 0x38) = gains;
+            gains += g_numChannels;
         }
     }
 
@@ -158,7 +184,7 @@ extern "C" void MIX_create(int* cfg)
     g_16e8178 = (int)&FUN_01158c60;
     if ((g_16e7c23 & 2) == 0)
         g_16e8178 = (int)&FUN_01158be0;
-    for (int i = 0; i < (int)g_numOutputs; i++)
+    for (int i = 0; i < Globals().sizes.outputs; i++)
         SNDMEMI_alloc(g_16e8140[i], 0x400);
 }
 
