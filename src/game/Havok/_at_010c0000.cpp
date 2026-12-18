@@ -1648,12 +1648,12 @@ void hkBvTreeStreamAgent::updateShapeCollectionFilter(void* a, void* b, void* c)
 }
 
 // @ 0x010cdc20
-void hkAlgorithm_quickSortRecursive(unsigned int* base, int lo, int hi, hkLessUint)
+void hkAlgorithm_quickSortRecursive(unsigned int* base, int lo, int hi, hkLessUint less)
 {
     do {
-        unsigned int pivot = base[(lo + hi) >> 1];
         int i = hi;
         int j = lo;
+        __declspec(align(16)) unsigned int pivot = base[(lo + hi) >> 1];
         do {
             while (base[j] < pivot)
                 ++j;
@@ -1670,10 +1670,10 @@ void hkAlgorithm_quickSortRecursive(unsigned int* base, int lo, int hi, hkLessUi
             ++j;
         } while (j <= i);
         if (lo < i)
-            hkAlgorithm_quickSortRecursive(base, lo, i, hkLessUint());
-        lo = j;
-        if (hi <= j)
+            hkAlgorithm_quickSortRecursive(base, lo, i, less);
+        if (j >= hi)
             return;
+        lo = j;
     } while (true);
 }
 
