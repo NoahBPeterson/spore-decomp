@@ -3,3 +3,4 @@ slices/s0100f3e0/s0100f3e0.cpp  ?FUN_0100fee0@@YAXPAPAXHHHUcAutoRef@@P6AHPAX2@Z@
 slices/s0100f3e0/s0100f3e0.cpp  ?TryCreateMission@HappinessDisasterEvent@SP@@QAEPAXPAXH@Z  0100fdb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
 slices/s0100f3e0/s0100f3e0.cpp  ?HasVisibleAvatar@cSimulatorUniverse@@QAEEPAX@Z  0100fb00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
 slices/s0100f3e0/s0100f3e0.cpp  ?FUN_0100ffc0@@YAXPAURef_100ffc0@@HHHU1@UDistLess_100ffc0@@@Z  0100ffc0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
+slices/s0100f3e0/s0100f3e0.cpp  ?Start@CreateArtifact@@SGHPAU1@@Z  0100f7c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
