@@ -877,8 +877,10 @@ bool FUN_00d62d90(cSPCreatureBase_s00d626d0* self, int, int, int, int, Behaviour
 // when the ability-learned flag of the creature is set.
 
 // @ 0x00d62f60
-bool LEARN_ABILITIES_Activate(cSPCreatureBase_s00d626d0* self, int, int, int, BehaviourState_s00d626d0* st)
+bool LEARN_ABILITIES_Activate(cSPCreatureBase_s00d626d0* self, int, int, int, int, BehaviourState_s00d626d0* state)
 {
+    // The state pointer is copied at entry, which frees the parameter's home slot for a later temporary (codegen 20.21).
+    BehaviourState_s00d626d0* st = state;
     cSPCreatureBase_s00d626d0* focus = s00d626d0_sp::FUN_00d51660()->GetFocusCreature();
     if (focus == 0)
         return false;
@@ -890,11 +892,14 @@ bool LEARN_ABILITIES_Activate(cSPCreatureBase_s00d626d0* self, int, int, int, Be
     Vec3_s00d626d0* pSelf = self->mLoco.GetPosition();
     Vec3_s00d626d0* pFocus = focus->mLoco.GetPosition();
     Vec3_s00d626d0 d; SubTo(d, pFocus, pSelf);
-    Vec3_s00d626d0 dir;
-    Normalize(dir, d);
+    float s = d.x * d.x;
+    s += d.y * d.y;
+    s += d.z * d.z;
+    float inv = 1.0f / sqrtf(s + 1e-8f);
+    Vec3_s00d626d0 dir(d.x * inv, d.y * inv, d.z * inv);
     ((::cSPCreatureBase_s00c1_bad0*)self)->MoveToPointAndFacingAtSpeed((void*)(2), (Vec3f*)(self->mLoco.GetPosition()), (Vec3f*)(&dir), 1.0f, 2.0f);
 
-    if (((self->mB58 >> 8) & 1) != 0)
+    if (((unsigned char)(self->mB58 >> 8)) & 1)
     {
         st->mAnimationId = ((CreatureBase*)self)->PlayAnimation(0xf41bb04c, 1, -1);
         st->mState = 1;
