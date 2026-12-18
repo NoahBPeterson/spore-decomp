@@ -394,6 +394,7 @@ EA::Text::cvec<uint32_t>& __fastcall UIntVec_assign(
     return self->DoAssign(x);
 }
 
+// the same assignment for 16-bit elements
 // @ 0x0089bc80
 EA::Text::cvec<uint16_t>& __fastcall UShortVec_assign(
     EA::Text::cvec<uint16_t>* self, int, const EA::Text::cvec<uint16_t>& x)
