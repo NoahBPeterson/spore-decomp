@@ -203,38 +203,6 @@ Elem* CopyForward(Elem* first, Elem* last, Elem* dest)
     return dest;
 }
 
-// @ 0x0075f640  (SP::cRenderer::AddPreRenderJob: same, queued on the pre-render list)
-unsigned int AddPreRenderJob(void* self_, void* layer_, int a3, void* info_)
-{
-    cRenderer* self = (cRenderer*)self_;
-
-    char job[0x38];
-    int* jd = (int*)job;
-    for (int i = 0; i < 0x38 / 4; ++i)
-        jd[i] = 0;
-
-    if (layer_ != 0) {
-        ((void (__thiscall*)(void*))*(void**)(*(int*)layer_))(layer_);   // AddRef
-        jd[0] = (int)layer_;
-    }
-    jd[1] = a3;
-    jd[2] = sRenderJobId++;
-    for (int i = 0; i < 0xb; ++i)
-        jd[3 + i] = ((int*)info_)[i];
-
-    EAMutexLock(&self->mMutex, (unsigned int)&g_mutexInfiniteWait);
-    RenderJob* node = (RenderJob*)MakeRenderSubObject(&self->mPreJobs, job);
-    node->mpNext = (RenderJob*)&self->mPreJobs;
-    node->mpPrev = (RenderJob*)self->mPreJobs.mpPrev;
-    ((RenderJob*)self->mPreJobs.mpPrev)->mpNext = node;
-    self->mPreJobs.mpPrev = node;
-    EAMutexUnlock(&self->mMutex);
-
-    if (jd[0] != 0)
-        ((void (__thiscall*)(void*))*(void**)(*(int*)jd[0] + 4))((void*)jd[0]);   // Release
-    return (unsigned int)jd[2];
-}
-
 // @ 0x0075f770
 void* AllocElemArray(unsigned count, void* dst, void* src)
 {
@@ -957,3 +925,108 @@ int Renderer::AddFirstJob(Object* pObject, int nParam, const JobState& state)
     return job.mnID;
 }
 }  // namespace port_0075f510
+
+// ---------------------------------------------------------------------------
+// 0x0075f640: the same code as 0x0075f640, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_0075f640 {
+struct Object {
+    virtual void AddRef();
+    virtual void Release();
+};
+struct ObjectPtr {
+    Object* mpObject;
+    ObjectPtr() : mpObject(0) {}
+    ~ObjectPtr() { if (mpObject) mpObject->Release(); }
+    ObjectPtr& operator=(Object* p)
+    {
+        if (p != mpObject) {
+            Object* const pOld = mpObject;
+            if (p)
+                p->AddRef();
+            mpObject = p;
+            if (pOld)
+                pOld->Release();
+        }
+        return *this;
+    }
+};
+struct Surface {
+    virtual void v00();
+    virtual void AddRef();
+};
+struct JobState {
+    int      mnKind;
+    int      mnData4;
+    bool     mbData8;
+    int      mnDataC;
+    Surface* mpFirst;               // +0x10
+    int      mnData14;
+    Surface* mpSecond;              // +0x18
+    int      mnData1c;
+    int      mnData20;
+    int      mnData24;
+    int      mnData28;
+    JobState()
+        : mnKind(1), mnData4(0), mbData8(true), mnDataC(0), mpFirst(0), mnData14(0), mpSecond(0), mnData1c(0), mnData20(0),
+          mnData24(0), mnData28(0) {}
+};
+struct Job {
+    ObjectPtr mpObject;
+    int       mnParam;              // +0x04
+    int       mnID;                 // +0x08
+    JobState  mState;               // +0x0c
+};
+struct ListNode {
+    ListNode* mpNext;
+    ListNode* mpPrev;
+};
+// eastl::list<Job>
+struct JobList : ListNode {
+    __declspec(noalias) ListNode* CreateNode(const Job& job);                           // 0x0075e750
+    void push_back(const Job& job)
+    {
+        ListNode* const pNode = CreateNode(job);
+        pNode->mpNext = this;
+        pNode->mpPrev = mpPrev;
+        mpPrev->mpNext = pNode;
+        mpPrev = pNode;
+    }
+};
+struct Mutex {
+    int mData[1];
+    void Lock(const char* pName);   // 0x009221b0
+    void Unlock();                  // 0x00922270
+};
+struct ScopedLock {
+    Mutex* mpMutex;
+    ScopedLock(Mutex& mutex, const char* pName) : mpMutex(&mutex) { mpMutex->Lock(pName); }
+    ~ScopedLock() { mpMutex->Unlock(); }
+};
+extern int gnNextJob;               // 0x0162fc64
+struct Renderer {
+    char    mData0[0x28];
+    Mutex   mMutex;                 // +0x28
+    char    mData2c[0x330 - 0x2c];
+    JobList mJobs;                  // +0x330
+    int AddSecondJob(Object* pObject, int nParam, const JobState& state);
+};
+
+// @ 0x0075f640
+int Renderer::AddSecondJob(Object* pObject, int nParam, const JobState& state)
+{
+    Job job;
+    job.mpObject = pObject;
+    job.mnParam = nParam;
+    job.mnID = gnNextJob;
+    job.mState = state;
+    ++gnNextJob;
+    if (job.mState.mpFirst)
+        job.mState.mpFirst->AddRef();
+    if (job.mState.mpSecond)
+        job.mState.mpSecond->AddRef();
+    ScopedLock lock(mMutex, "Renderer");
+    mJobs.push_back(job);
+    return job.mnID;
+}
+}  // namespace port_0075f640
