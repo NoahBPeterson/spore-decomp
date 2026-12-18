@@ -105,26 +105,6 @@ cSPUIPieMenuItem* cSPUIPieMenu::get_unused_item() {
   return (cSPUIPieMenuItem*)((char*)mpBegin + idx * 0x4c);
 }
 
-// @ 0x0081A940  cSPUIPieMenu::AddItem
-int cSPUIPieMenu::AddItem(int a, int b, int c, int d) {
-  cSPUIPieMenuItem* item = get_unused_item();
-  if (item == 0) return 0;
-  item->mf0 = 0.f; item->mf1 = 0.f; item->mf2 = 0.f; item->mf3 = 0.f;
-  item->SetId((unsigned)a);
-  item->SetText((const wchar_t*)b, true);
-  item->SetTextColor(c);
-  item->sub817fa0(d);
-  int cnt = (int)((char*)mpListEnd - (char*)mpListBegin) / 4;
-  for (int i = 0; i < cnt; i++) {
-    void* p = mpListBegin[i];
-    int id = ((int (__thiscall*)(void*))VTSLOT(p, 0x1c))(p);
-    if (id == a) { item->SetIcon((int)p); break; }
-  }
-  mCount++;
-  mChanged = 1;
-  return 1;
-}
-
 // ===========================================================================
 // cSPUIPopupMenuItemWin
 // ===========================================================================
@@ -580,3 +560,70 @@ struct LimitStopwatch {
     void SetTimeLimit(int, int); // 0x0093a480
 };
 }
+
+// ---------------------------------------------------------------------------
+// 0x0081a940: the same code as 0x0081a940, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_0081a940 {
+struct Listener {
+    virtual void v00();
+    virtual void v04();
+    virtual void v08();
+    virtual void v0c();
+    virtual void v10();
+    virtual void v14();
+    virtual void v18();
+    virtual int GetID();            // +0x1c
+};
+struct ListenerVector {
+    Listener** mpBegin;
+    Listener** mpEnd;
+    unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
+    Listener* operator[](unsigned i) const { return mpBegin[i]; }
+};
+struct Item {
+    char  mData0[0x38];
+    float mfLeft, mfTop, mfRight, mfBottom;     // +0x38
+    void SetListener(Listener* pListener);                          // 0x00818000
+    void SetOwner(int nOwner);      // 0x008188d0
+    void SetID(int nID, int nFlags);                                // 0x00819220
+    void SetText(int nText);        // 0x00817ee0
+    void SetIcon(int nIcon);        // 0x00817fa0
+};
+struct PieMenu {
+    char           mData0[0x20];
+    int            mnItems;         // +0x20
+    int            mnData24;
+    ListenerVector mListeners;      // +0x28
+    char           mData30[0x2c];
+    bool           mbDirty;         // +0x5c
+    Item* CreateItem();             // 0x0081a790
+    bool ShowMenu(int nOwner, int nID, int nText, int nIcon);
+};
+
+// @ 0x0081a940
+bool PieMenu::ShowMenu(int nOwner, int nID, int nText, int nIcon)
+{
+    Item* const pItem = CreateItem();
+    if (!pItem)
+        return false;
+    pItem->mfLeft = 0.0f;
+    pItem->mfTop = 0.0f;
+    pItem->mfRight = 0.0f;
+    pItem->mfBottom = 0.0f;
+    pItem->SetOwner(nOwner);
+    pItem->SetID(nID, 1);
+    pItem->SetText(nText);
+    pItem->SetIcon(nIcon);
+    for (unsigned i = 0; i < mListeners.size(); ++i) {
+        Listener* const pListener = mListeners[i];
+        if (pListener->GetID() == nOwner) {
+            pItem->SetListener(pListener);
+            break;
+        }
+    }
+    ++mnItems;
+    mbDirty = true;
+    return true;
+}
+}  // namespace port_0081a940
