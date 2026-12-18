@@ -490,17 +490,23 @@ void __cdecl FUN_00abbd30(FilterElem* first, FilterElem* last, FilterElem* src) 
   }
 }
 
+template <typename T> struct GenericIter_abbd80 {
+    T* mIterator;
+    explicit GenericIter_abbd80(T* p) : mIterator(p) {}
+    GenericIter_abbd80& operator++() { ++mIterator; return *this; }
+    T& operator*() const { return *mIterator; }
+};
+struct FalseType_abbd80 {};
+struct FilterElemCopy : FilterElem {
+  __forceinline FilterElemCopy(const FilterElemCopy& x) { a = x.a; b = x.b; c = x.c; d = x.d; v.CopyFrom(x.v); }
+};
+inline void* operator new(unsigned int, FilterElemCopy* p) { return p; }
 // @ 0x00abbd80   uninitialized_fill_n of FilterElem
-void __cdecl FUN_00abbd80(FilterElem* dest, unsigned int n, FilterElem* src) {
-  for (; n > 0; --n, ++dest) {
-    if (dest) {
-      dest->a = src->a;
-      dest->b = src->b;
-      dest->c = src->c;
-      dest->d = src->d;
-      dest->v.CopyFrom(src->v);
-    }
-  }
+void __cdecl FUN_00abbd80(GenericIter_abbd80<FilterElemCopy> first, unsigned int n, const FilterElemCopy& value,
+                         FalseType_abbd80) {
+  GenericIter_abbd80<FilterElemCopy> currentDest(first);
+  for (; n > 0; --n, ++currentDest)
+    ::new (&*currentDest) FilterElemCopy(value);
 }
 
 // @ 0x00abbe20   copy_backward of FilterElem range
@@ -550,7 +556,7 @@ struct VecFE {
   void __thiscall InsertN(FilterElem* pos, unsigned int n, const FilterElem* val);
 };
 extern FilterElem* __cdecl FEUninitCopy(void* dummy, FilterElem* first, FilterElem* last, FilterElem* dest, FilterElem* extra);  // FUN_006f8710 (retail passes the insert position as a fifth argument)
-extern "C" void __cdecl FUN_00abbd80(FilterElem* dest, unsigned int n, FilterElem* src, FilterElem* extra);  // 0x00abbd80, grow path passes dest again
+typedef void (__cdecl *FillFilterElemsFn)(FilterElem* dest, unsigned int n, FilterElem* src, FilterElem* extra);  // grow path passes dest again
 extern void __cdecl FEDestroyRange(FilterElem* first, FilterElem* last, FilterElem* dummy);                    // FUN_00abb620
 void __thiscall VecFE::InsertN(FilterElem* pos, unsigned int n, const FilterElem* val) {
   if (n <= (unsigned int)(mCap - mEnd)) {
@@ -570,7 +576,7 @@ void __thiscall VecFE::InsertN(FilterElem* pos, unsigned int n, const FilterElem
         FUN_00abbe20(pos, mid, oldEnd);
         FUN_00abbd30(pos, pos + n, &tmp);
       } else {
-        FUN_00abbd80(oldEnd, n - after, &tmp);
+        ((void (__cdecl*)(FilterElem*, unsigned int, FilterElem*))FUN_00abbd80)(oldEnd, n - after, &tmp);
         mEnd += n - after;
         FEUninitCopy(&pos, pos, oldEnd, mEnd, pos);
         mEnd += after;
@@ -589,7 +595,7 @@ void __thiscall VecFE::InsertN(FilterElem* pos, unsigned int n, const FilterElem
     FUN_00abbc80(old, pos, mem);
     FilterElem* p = mem + (pos - old);
     FEDestroyRange(old, pos, mem);
-    FUN_00abbd80(p, n, (FilterElem*)val, p);
+    ((FillFilterElemsFn)FUN_00abbd80)(p, n, (FilterElem*)val, p);
     FilterElem* p2 = p + n;
     FilterElem* end = mEnd;
     FUN_00abbc80(pos, end, p2);
