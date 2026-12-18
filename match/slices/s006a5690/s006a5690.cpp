@@ -612,19 +612,6 @@ struct Vec10s {
     Vec10s* Init(unsigned n, const void* value);
     void Alloc(unsigned n, const void* value);   // 0x007c7a40
 };
-// @ 0x006a5e10
-Vec10s* Vec10s::Init(unsigned n, const void* value)
-{
-    Alloc(n, value);
-    uint32_t tmp[4];
-    tmp[0] = 0x01667bac;
-    tmp[1] = 0x01667bac;
-    tmp[2] = 0x01667bad;
-    tmp[3] = 0;
-    UninitFillN16(begin, n, tmp, value);
-    end = (char*)begin + n * 0x10;
-    return this;
-}
 
 // ---------------------------------------------------------------------------
 // 006a5ea0  vector<0x38>: element 0x38
@@ -673,3 +660,123 @@ VecU32* VecU32::Init(unsigned n, const void* alloc)
     end = (void*)((uint32_t)begin + n * 4);
     return this;
 }
+
+// ---------------------------------------------------------------------------
+// 0x006a5e10: the same code as 0x0068a460, for the type used here.
+// ---------------------------------------------------------------------------
+void* operator new[](unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
+namespace port_006a5e10 {
+struct WStr_s0042_92a0 {  // defined in SPGonzago/SPCinematicManager.cpp
+    void AllocateSelf(unsigned int);
+};
+typedef unsigned int u32;
+typedef wchar_t wch;
+extern "C" {
+void* MemcpyT(void* dst, const void* src, unsigned n);
+extern wch gEmptyWStr[];
+}
+extern "C" void* __cdecl CrtMemcpy(void* dst, const void* src, unsigned n);
+extern "C" char DAT_013ebc58[];
+extern "C" char kEastlAllocFile[];
+extern wchar_t gEmptyW;
+extern wchar_t gEmptyWEnd;
+struct EmptyAlloc {};
+struct WStr {
+    wch* mpBegin;
+    wch* mpEnd;
+    wch* mpEndCap;
+    union {
+        u32 mAllocator;
+        void* mpAlloc;
+    };
+
+    void Assign(const wch* b, const wch* e);
+    __forceinline u32 find(wch c) const {
+        if (0u < (u32)(mpEnd - mpBegin)) {
+            const wch* p = mpBegin;
+            while (p != mpEnd && *p != c)
+                ++p;
+            if (p != mpEnd)
+                return p - mpBegin;
+        }
+        return 0xffffffffu;
+    }
+
+    WStr() {
+        mpBegin = gEmptyWStr;
+        mpEnd = gEmptyWStr;
+        mpEndCap = (wch*)((char*)gEmptyWStr + 2);
+    }
+    WStr(const WStr& x) {
+        mpBegin = 0; mpEnd = 0; mpEndCap = 0;
+        RangeInit(x.mpBegin, x.mpEnd);
+    }
+    WStr& operator=(const WStr& x) {
+        if (&x != this)
+            Assign(x.mpBegin, x.mpEnd);
+        return *this;
+    }
+    WStr& operator=(const wchar_t* s);
+    // a copy with the allocation written out (what retail inlines when it copies a string held in a variant)
+    struct InlineCopy {};
+    __forceinline WStr(InlineCopy, const WStr& x) {
+        unsigned n = (unsigned)(x.mpEnd - x.mpBegin);
+        unsigned cap = n + 1;
+        if (cap > 1) {
+            unsigned bytes = cap * 2;
+            mpBegin = (wch*)operator new[](bytes, DAT_013ebc58, 0, 0, kEastlAllocFile, 0xd1);
+            mpEndCap = (wch*)((char*)mpBegin + bytes);
+        } else {
+            mpBegin = (wch*)&gEmptyW;
+            mpEndCap = (wch*)&gEmptyWEnd;
+        }
+        mpEnd = (wch*)((char*)CrtMemcpy(mpBegin, x.mpBegin, n * 2) + n * 2);
+        *mpEnd = 0;
+    }
+    void RangeInit(const wch* b, const wch* e) {
+        unsigned n = (unsigned)(e - b);
+        ((WStr_s0042_92a0*)this)->AllocateSelf(n + 1);
+        mpEnd = (wch*)((char*)MemcpyT(mpBegin, b, n * 2) + n * 2);
+        *mpEnd = 0;
+    }
+    ~WStr() {
+        if (((int)((char*)mpEndCap - (char*)mpBegin) & ~1) > 2 && mpBegin)
+            operator delete[](mpBegin);
+    }
+};
+struct VBase16 {
+    WStr* mpBegin;
+    WStr* mpEnd;
+    WStr* mpEndCap;
+    VBase16(u32 n, const EmptyAlloc& a);
+    ~VBase16();
+};
+struct WStrVec : VBase16 {
+    __declspec(noinline) WStrVec(u32 n, const EmptyAlloc& a);
+};
+// The fill value as retail's LTCG build sees it: an empty basic_string whose destructor folds away
+// (capacity known to be one past the shared empty buffer), but which still owns an unwind state.
+struct WStrFillTmp_6a5e10 {
+    wch* mpBegin;
+    wch* mpEnd;
+    wch* mpEndCap;
+    u32 mAllocator;
+    WStrFillTmp_6a5e10()
+    {
+        mpBegin = gEmptyWStr;
+        mpEnd = gEmptyWStr;
+        mpEndCap = (wch*)((char*)gEmptyWStr + 2);
+    }
+    ~WStrFillTmp_6a5e10() { if (sizeof(WStr) != 0x10) DtorFree(); }
+    void DtorFree();
+};
+struct WStrFalse_6a5e10 { WStrFalse_6a5e10() {} };
+void __cdecl WStrFillN_6a5e10(WStr* first, u32 n, const WStrFillTmp_6a5e10& value, WStrFalse_6a5e10);  // 0x00555b40
+
+// @ 0x006a5e10
+WStrVec::WStrVec(u32 n, const EmptyAlloc& a)
+: VBase16(n, a) {
+    WStrFillN_6a5e10(mpBegin, n, WStrFillTmp_6a5e10(), WStrFalse_6a5e10());
+    mpEnd = (WStr*)((char*)mpBegin + n * 0x10);
+}
+}  // namespace port_006a5e10
