@@ -4,6 +4,7 @@
 
 // addresses retail relocates here, named so the build relocates them too
 extern "C" void FUN_010ebc80();
+extern "C" char g_13ef094[];   // vtable of hkReferencedObject
 extern "C" char g_14a43a4[];
 extern "C" char g_14a43b4[];
 extern "C" char g_14a4654[];
@@ -5200,11 +5201,11 @@ hkCollisionAgent_s010d_cd40* hkConvexListAgent::createListConvexAgent(const hkCd
 // @ 0x010df100
 hkReferencedObjectWithArray* hkReferencedObjectWithArray::destroy(unsigned flags)
 {
-    if (m_capacityAndFlags >= 0) {
+    if ((m_capacityAndFlags & 0x80000000) == 0) {
         hkThreadMemory* tm = (hkThreadMemory*)TlsGetValue(g_hkThreadMemoryTls);
-        tm->deallocateChunk(m_data, (m_capacityAndFlags & 0x3fffffff) << 2, 0x14);
+        tm->deallocateChunk(m_data, (m_capacityAndFlags & 0x3fffffff) * 0x4, 0x14);
     }
-    *(void**)this = (void*)0x013ef094;
+    *(void**)this = (void*)g_13ef094;
     if (flags & 1) {
         hkMemory_s010d_f100::s_instance->deallocateChunk(this, (int)m_memSizeAndFlags, 0x1c);
     }
