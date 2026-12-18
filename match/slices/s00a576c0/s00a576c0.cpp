@@ -213,26 +213,6 @@ void CollSetKey(CollObject* x, unsigned a, unsigned b)
     x->mKeyB = b;
 }
 
-// @ 0x00a57750
-bool CollPool::Init(int count, void* a, void* b)
-{
-    if (mBuf) {
-        Free(mBuf);
-        mBuf = 0;
-    }
-    unsigned n = (unsigned)((float)count * 1.3333334f);
-    if (n < 3)
-        mSize = 3;
-    else
-        mSize = Fn921340(n) + 1;
-    if (mSize * 4 == 0x20)
-        return ((FixedPool*)this)->Init(0x20, count + 1, a, b);
-    if (!((FixedPool*)this)->Init(0x20, count, a, b))
-        return false;
-    mBuf = Alloc(mSize * 4);
-    return mBuf != 0;
-}
-
 // @ 0x00a57840
 void __stdcall SpliceNodes(RingNode* a, RingNode* b, RingNode* c, RingNode* d)
 {
@@ -755,3 +735,74 @@ bool CollLess::Less(CollNode* a, CollNode* b)
 } // namespace Eapd
 } // namespace Audio
 } // namespace EA
+
+// ---------------------------------------------------------------------------
+// 0x00a57750: the same code as 0x00a67d90, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00a57750 {
+int FUN_00921340(unsigned int);  // 0x00921340
+namespace EA {
+namespace Audio {
+namespace Eapd {
+struct InitAllocator {                            // 0x0c bytes
+    void* vftable;                                // +0x00
+    void* field4;                                 // +0x04
+    void* name;                                   // +0x08
+};
+class Allocator {                                 // 0x0c bytes
+public:
+    virtual ~Allocator() {}                       // slot 0 (+0x00)
+    virtual void  v04();                          // slot 1 (+0x04)
+    virtual void* Alloc(uint32_t n);              // slot 2 (+0x08)
+    virtual void  Free(void* p);                  // slot 3 (+0x0c)
+    void* mpCoreAllocator;                        // +0x04
+    void* mpNamePtr;                              // +0x08
+};
+class FixedPool {                                 // 0x30 bytes
+public:
+    Allocator mInitAllocator;                     // +0x00
+    Allocator mOverflowAllocator;                 // +0x0c
+    uint32_t  mnNodeSize;                         // +0x18
+    void*     mpPoolBegin;                        // +0x1c
+    void*     mpPoolEnd;                          // +0x20
+    void*     mpHead;                             // +0x24
+    uint32_t  mnCurrentSize;                      // +0x28
+    uint32_t  mnPeakSize;                         // +0x2c
+
+    __declspec(noinline) bool Init(uint32_t nodeSize, int count, InitAllocator* a1, InitAllocator* a2); // 0x00a53210
+};
+class FixedHashtableAllocator : public FixedPool { // 0x38 bytes
+public:
+    uint32_t mnBucketCount;                       // +0x30
+    void*    mpBucketBuffer;                      // +0x34
+
+    __declspec(noinline) bool Initialize(unsigned n, int a2, int a3);                            // 0x00a57750
+};
+
+// @ 0x00a57750
+__declspec(noinline) bool FixedHashtableAllocator::Initialize(unsigned n, int a2, int a3)
+{
+    bool ok = false;
+    if (mpBucketBuffer) {
+        mInitAllocator.Free(mpBucketBuffer);
+        mpBucketBuffer = 0;
+    }
+    uint32_t buckets = static_cast<uint32_t>(static_cast<float>(n) * 1.3333334f);
+    mnBucketCount = buckets;
+    if (buckets < 3)
+        mnBucketCount = 3;
+    else
+        mnBucketCount = FUN_00921340(buckets) + 1;
+    if (mnBucketCount * 4 == 0x20)
+        ok = Init(0x20, n + 1, (InitAllocator*)a2, (InitAllocator*)a3);
+    else if (Init(0x20, n, (InitAllocator*)a2, (InitAllocator*)a3)) {
+        void* buf = mInitAllocator.Alloc(mnBucketCount * 4);
+        mpBucketBuffer = buf;
+        ok = (buf != 0);
+    }
+    return ok;
+}
+}
+}
+}
+}  // namespace port_00a57750
