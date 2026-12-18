@@ -243,44 +243,6 @@ void* PFItemsMap::FindOrInsert(const Key* key)
     return (char*)it[0] + 0x10;
 }
 
-// @ 0x006bf030
-InsertRet PFItemsMap::DoInsertValue(const HashValue& value, true_type) {
-    const Key&  k = value.mKey;
-    const uint32 c = (uint32)(k.type ^ k.instance);
-    uint32      n  = c % mnBucketCount;
-
-    HashNode* pNode = mpBucketArray[n];
-    while (pNode) {
-        if (k.type == pNode->mValue.mKey.type && k.group == pNode->mValue.mKey.group &&
-            k.instance == pNode->mValue.mKey.instance)
-            break;
-        pNode = pNode->mpNext;
-    }
-
-    if (pNode == 0) {
-        const PairBU bRehash = mRehashPolicy.GetRehashRequired(mnBucketCount, mnElementCount, 1);
-        HashNode* const pNodeNew =
-            (HashNode*)((CoreAlloc*)mpCoreAllocator)->Alloc(sizeof(HashNode), 0, (uint32)mnFlags);
-        if (pNodeNew) {
-            ::new (&pNodeNew->mValue) HashValue(value);
-        }
-        pNodeNew->mpNext = 0;
-
-        if (bRehash.first) {
-            n = (uint32)(c % bRehash.second);
-            Rehash(bRehash.second);
-        }
-
-        pNodeNew->mpNext = mpBucketArray[n];
-        mpBucketArray[n] = pNodeNew;
-        ++mnElementCount;
-
-        return InsertRet(HashIter(pNodeNew, mpBucketArray + n), true);
-    }
-
-    return InsertRet(HashIter(pNode, mpBucketArray + n), false);
-}
-
 // ---------------------------------------------------------------------------
 // View of EA::ResourceMan::PFIndexModifiable (identical layout, arity-correct
 // member signatures for the range/interference validators).
@@ -766,3 +728,93 @@ uint64 HoleTable::FindHole(uint32 a, uint32 b)
     old.d[1] = oldHi;
     return old.q;
 }
+
+// ---------------------------------------------------------------------------
+// 0x006bf030: the same code as 0x008db450, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_006bf030 {
+struct IAllocator {
+    virtual void  Method0();
+    virtual void  Method1();
+    virtual void* Allocate(unsigned size, int flags, void* arena);      // +0x08
+};
+// eastl::prime_rehash_policy
+struct RehashResult { bool mbRehash; unsigned mnBucketCount; };
+struct RehashPolicy {
+    float    mfMaxLoadFactor;
+    float    mfGrowthFactor;
+    unsigned mnNextResize;
+    RehashResult GetRehashRequired(unsigned nBucketCount, unsigned nElementCount, unsigned nElementAdd) const;   // 0x00921440
+};
+struct HashKeyType { int mType, mGroup, mInstance; };
+struct HashValue {
+    HashKeyType mKey;           // +0x00
+    int         m0c;
+    __int64     mData[3];       // +0x10
+};
+static inline unsigned HashKey(const HashKeyType& key) { return key.mType ^ key.mInstance; }
+struct HashNode {
+    HashValue mValue;
+    HashNode* mpNext;
+};
+struct HashIterator {
+    HashNode*  mpNode;
+    HashNode** mpBucket;
+    HashIterator(HashNode* node, HashNode** bucket) : mpNode(node), mpBucket(bucket) {}
+};
+struct InsertResult {
+    HashIterator first;
+    bool         second;
+    InsertResult(HashNode* node, HashNode** bucket, bool inserted) : first(node, bucket), second(inserted) {}
+};
+struct TrueType {};
+// eastl::hashtable with unique keys
+struct HashTable {
+    int          mHash;                 // +0x00
+    HashNode**   mpBucketArray;         // +0x04
+    unsigned     mnBucketCount;         // +0x08
+    unsigned     mnElementCount;        // +0x0c
+    RehashPolicy mRehashPolicy;         // +0x10
+    IAllocator*  mpAllocator;           // +0x1c
+    void*        mpArena;               // +0x20
+    void DoRehash(unsigned nBucketCount);
+    HashNode* DoFindNode(HashNode* node, const HashKeyType& key) const
+    {
+        for (; node; node = node->mpNext) {
+            if (key.mType == node->mValue.mKey.mType && key.mGroup == node->mValue.mKey.mGroup && key.mInstance == node->mValue.mKey.mInstance)
+                return node;
+        }
+        return 0;
+    }
+    HashNode* DoAllocateNode(const HashValue& value)
+    {
+        HashNode* const node = (HashNode*)mpAllocator->Allocate(sizeof(HashNode), 0, mpArena);
+        ::new ((void*)&node->mValue) HashValue(value);
+        node->mpNext = 0;
+        return node;
+    }
+    InsertResult DoInsertValue(const HashValue& value, TrueType);
+};
+
+// @ 0x006bf030
+InsertResult HashTable::DoInsertValue(const HashValue& value, TrueType)
+{
+    const HashKeyType& key = value.mKey;
+    const unsigned c = HashKey(key);
+    unsigned n = c % mnBucketCount;
+    HashNode* const node = DoFindNode(mpBucketArray[n], key);
+    if (node == 0) {
+        const RehashResult rehash = mRehashPolicy.GetRehashRequired(mnBucketCount, mnElementCount, 1);
+        HashNode* const newNode = DoAllocateNode(value);
+        if (rehash.mbRehash) {
+            n = c % rehash.mnBucketCount;
+            DoRehash(rehash.mnBucketCount);
+        }
+        newNode->mpNext = mpBucketArray[n];
+        mpBucketArray[n] = newNode;
+        ++mnElementCount;
+        return InsertResult(newNode, mpBucketArray + n, true);
+    }
+    return InsertResult(node, mpBucketArray + n, false);
+}
+}  // namespace port_006bf030
