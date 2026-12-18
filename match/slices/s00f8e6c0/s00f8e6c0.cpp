@@ -114,59 +114,74 @@ struct Vec4 {
     u32* mpCap;     // +0x08
 };
 
+extern "C" void* __cdecl memcpy(void* dest, const void* src, unsigned n);
+static __forceinline u32* CopyWords(const u32* first, const u32* last, u32* dest)
+{
+    return (u32*)memcpy(dest, first, (int)((const char*)last - (const char*)first)) + (last - first);
+}
+static __forceinline u32* UninitCopyWords(const u32* first, const u32* last, u32* dest)
+{
+    u32* const result = CopyWords(first, last, dest);
+    return result;
+}
+static __forceinline u32* CopyWordsBackward(const u32* first, const u32* last, u32* destEnd)
+{
+    return (u32*)memmove(destEnd - (last - first), first, (int)((const char*)last - (const char*)first));
+}
+static __forceinline void FillWords(u32* first, u32* last, const u32& value)
+{
+    for (; first != last; ++first)
+        *first = value;
+}
+static __forceinline void FillWordsN(u32* first, unsigned n, const u32& value)
+{
+    const u32 temp = value;
+    for (; n > 0; --n, ++first)
+        *first = temp;
+}
+
+static __forceinline void InsertWords(Vec4* self, u32* position, unsigned n, const u32& value)
+{
+    if (n <= (unsigned)(self->mpCap - self->mpEnd)) {
+        if (n > 0) {
+            const u32 temp = value;
+            const unsigned nExtra = (unsigned)(self->mpEnd - position);
+            u32* const pEnd = self->mpEnd;
+            if (n < nExtra) {
+                CopyWords(pEnd - n, pEnd, pEnd);
+                self->mpEnd += n;
+                CopyWordsBackward(position, pEnd - n, pEnd);
+                FillWords(position, position + n, temp);
+            } else {
+                FillWordsN(pEnd, n - nExtra, temp);
+                self->mpEnd += n - nExtra;
+                CopyWords(position, pEnd, self->mpEnd);
+                self->mpEnd += nExtra;
+                FillWords(position, pEnd, temp);
+            }
+        }
+    } else {
+        const unsigned nPrevSize = (unsigned)(self->mpEnd - self->mpBegin);
+        const unsigned nGrowSize = nPrevSize > 0 ? nPrevSize * 2 : 1;
+        const unsigned nNewSize = nGrowSize > nPrevSize + n ? nGrowSize : nPrevSize + n;
+        u32* const pNewData = nNewSize ? (u32*)operator_new((int)(nNewSize * sizeof(u32)), 0x80, 0, "Simulator", 0, 0, ALLOC_FILE, 0xe5) : 0;
+        u32* pNewEnd = UninitCopyWords(self->mpBegin, position, pNewData);
+        FillWordsN(pNewEnd, n, value);
+        pNewEnd += n;
+        pNewEnd = UninitCopyWords(position, self->mpEnd, pNewEnd);
+        if (self->mpBegin)
+            operator_delete__(self->mpBegin);
+        self->mpBegin = pNewData;
+        self->mpEnd = pNewEnd;
+        self->mpCap = pNewData + nNewSize;
+    }
+}
+
 // @ 0x00f8ef50
 extern "C" void __fastcall FUN_00f8ef50(Vec4* self, void*, u32* pos,
                                          unsigned int n, const u32* pvalue)
 {
-    if (n > (unsigned int)(self->mpCap - self->mpEnd)) {
-        int size = (int)(self->mpEnd - self->mpBegin);
-        unsigned int newCap = (unsigned int)(size * 2);
-        if (size == 0)
-            newCap = 1;
-        unsigned int need = (unsigned int)size + n;
-        if (newCap <= need)
-            newCap = need;
-        u32* pNew;
-        if (newCap != 0)
-            pNew = (u32*)operator_new((int)(newCap * 4), 0x80, 0, "Simulator", 0, 0,
-                                      ALLOC_FILE, 0xe5);
-        else
-            pNew = 0;
-        unsigned int off = (unsigned int)((char*)pos - (char*)self->mpBegin);
-        char* base = (char*)eastl_fill(pNew, self->mpBegin, (int)off);
-        u32* dst = (u32*)(base + off);
-        u32 v = *pvalue;
-        for (unsigned int i = 0; i < n; ++i)
-            dst[i] = v;
-        unsigned int tail = (unsigned int)((char*)self->mpEnd - (char*)pos);
-        char* newEnd = (char*)eastl_fill(dst + n, pos, (int)tail);
-        if (self->mpBegin != 0)
-            operator_delete__(self->mpBegin);
-        self->mpBegin = pNew;
-        self->mpEnd = (u32*)(newEnd + tail);
-        self->mpCap = (u32*)((char*)pNew + (int)(newCap * 4));
-    } else if (n != 0) {
-        u32 v = *pvalue;
-        unsigned int tailCount = (unsigned int)(self->mpEnd - pos);
-        if (n < tailCount) {
-            u32* src = self->mpEnd - n;
-            eastl_fill(self->mpEnd, src, (int)(n * 4));
-            self->mpEnd = (u32*)((char*)self->mpEnd + n * 4);
-            memmove(pos + n, pos, (int)((char*)src - (char*)pos));
-            for (u32* q = pos; q != pos + n; ++q)
-                *q = v;
-        } else {
-            u32* oldEnd = self->mpEnd;
-            unsigned int fill = n - tailCount;
-            for (unsigned int i = 0; i < fill; ++i)
-                self->mpEnd[i] = v;
-            self->mpEnd = (u32*)((char*)self->mpEnd + fill * 4);
-            eastl_fill(self->mpEnd, pos, (int)((char*)oldEnd - (char*)pos));
-            self->mpEnd = (u32*)((char*)self->mpEnd + tailCount * 4);
-            for (u32* q = pos; q != oldEnd; ++q)
-                *q = v;
-        }
-    }
+    InsertWords(self, pos, n, *pvalue);
 }
 
 // ---------------------------------------------------------------------------
