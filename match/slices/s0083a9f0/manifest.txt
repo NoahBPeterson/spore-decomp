@@ -1,0 +1,2 @@
+
+slices/s0083a9f0/s0083a9f0.cpp  ??0ArgumentSpecification@port_0083a9f0@@QAE@_N@Z  0083a9f0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast
