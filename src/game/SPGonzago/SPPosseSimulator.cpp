@@ -41,25 +41,32 @@ struct cCreatureBase {  // defined in SPGonzago/SPCreatureBase.cpp
 }; }
 
 // unnamed retail callees and globals (address in the comment)
-extern "C" void* __cdecl FUN_00b3d300();                                 // 0xb3d300
-extern "C" int*  __cdecl FUN_00b1f9c0();         // GetItemID (thiscall body)
-extern "C" int*  __cdecl FUN_00b1fdb0();         // GetAvatar (thiscall body)
+// real spellings of the callees below (their defining files use these names)
+struct cCreatureList;
+#pragma pack(push, 1)
+struct cGameNounManager_s00b1_f9c0 {  // defined in SPGonzago/SmallFunctions.cpp
+    char pad[0x5c]; int field; cCreatureList* GetItemID();  // 0x00b1f9c0
+};
+#pragma pack(pop)
 static const float g_145c4ac = 4e-45f;
+namespace SP { cGameNounManager* NounManager(); }  // 0x00b3d300, defined in SPGonzagoAccessor.cpp
 
 // ---- items of slice s00d522c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void* __cdecl FUN_00b3d300();          // 0xb3d300
-extern "C" int*  __cdecl FUN_00b1f9c0();         // GetItemID (thiscall body)
-extern "C" int*  __cdecl FUN_00b1fdb0();         // GetAvatar (thiscall body)
 typedef char (__cdecl* Cmp)(int, int);
-extern "C" void* __cdecl FUN_00b3d300();                                 // 0xb3d300
 // ---- items of slice s00d522c0 end
 
 // ---- items of slice s00d52e90 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void* __cdecl SP_NounManager();                          // 0xb3d300
-extern "C" void  __cdecl FUN_00b5b6c0();                            // SP::cGonzagoSimulator ctor
-extern "C" void  __cdecl FUN_00b234c0();                            // ClearPosseMembers
+namespace SP {
+struct cGonzagoSimulator_s00b5_b540 {  // defined in SPGonzago/SPGonzagoSimulator.cpp
+    cGonzagoSimulator_s00b5_b540();  // 0x00b5b6c0
+};
+}
 extern "C" void* __cdecl FUN_00b90bd0(void*, void*, void*, void*);
-extern "C" void  __cdecl FUN_00bbf130(void*, void*, void*, void*);
+struct RefObj;
+void __cdecl FUN_00bbf130(RefObj**, RefObj**, RefObj**, bool (__cdecl*)(void*, void*));  // 0x00bbf130
+struct COps_s00c0_4590 {  // defined in SPGonzago/SmallFunctions.cpp
+    char pad[0x1674]; void* field; void* FUN_00c04590();  // 0x00c04590
+};
 struct Property {
     uint8_t pad_00[0x12];
     uint16_t type12;
@@ -375,8 +382,8 @@ void __fastcall F52d80(void* self, int, int* stream)
 // @ 0x00d52df0
 int __fastcall F52df0(void* self)
 {
-    void* m = FUN_00b3d300();
-    int* v = ((int*(__thiscall*)(void*))FUN_00b1f9c0)(m);
+    void* m = SP::NounManager();
+    int* v = (int*)((cGameNounManager_s00b1_f9c0*)m)->GetItemID();
     return ((v[1] - v[0]) >> 2) - *(int*)((char*)self + 0x1c);
 }
 
@@ -384,8 +391,8 @@ int __fastcall F52df0(void* self)
 int __fastcall F52e10(void* self)
 {
     int result = 0;
-    void* m = FUN_00b3d300();
-    int r = ((int(__thiscall*)(void*))FUN_00b1fdb0)(m);
+    void* m = SP::NounManager();
+    int r = (int)((SP::cGameNounManager*)m)->GetAvatar();
     if (r != 0) {
         int* p = (int*)((char*)self + 0x18);
         if (*(unsigned int*)((char*)self + 0x18) > 3)
@@ -418,7 +425,7 @@ struct PsLinkObj { virtual void v00(); virtual void v04(); virtual void v08(); v
 struct PsNounLink { char _pad[0x5a8]; PsLinkObj link; };
 void __fastcall F52e40(void* self, int, int arg)
 {
-    int* v = ((int*(__thiscall*)(void*))FUN_00b1f9c0)(FUN_00b3d300());
+    int* v = (int*)((cGameNounManager_s00b1_f9c0*)SP::NounManager())->GetItemID();
     for (PsNoun** p = (PsNoun**)v[0], **e = (PsNoun**)v[1]; p != e; ++p) {
         PsNoun* noun = *p;
         noun->SetFlag(arg);
@@ -427,8 +434,11 @@ void __fastcall F52e40(void* self, int, int arg)
 }
 
 // @ 0x00d52e90
-void FUN_00d52e90()
-{}
+struct cPosseSimulator {  // defined in SPGonzago/SPCreatureBase.cpp
+    void OnEvent(int type, int arg);
+};
+void cPosseSimulator::OnEvent(int type, int arg)
+{ (void)type; (void)arg; }
 
 // @ 0x00d53330
 void PosseSim::removeSlot(RefObj* p)
@@ -462,7 +472,7 @@ void PosseSim::ReloadTuning()
 void RemovePosseMember(void* self, int member, char arg3, char arg4)
 {
     (void)self; (void)member; (void)arg3; (void)arg4;
-    SP_NounManager();
+    SP::NounManager();
 }
 
 // @ 0x00d536d0
@@ -486,7 +496,7 @@ void* PosseSim::Dtor(unsigned int flags)
 
 // @ 0x00d53730
 void PosseSim::Shutdown()
-{    ((void(__thiscall*)(void*))FUN_00b234c0)(SP_NounManager());
+{    ((SP::cGameNounManager*)SP::NounManager())->ClearPosseMembers();
     while (mpBegin != mpEnd) {
         Slot* s = *(mpEnd - 1);
         if (s->occupant.mp) {
@@ -531,7 +541,6 @@ void          PosseSim_TouchMember(PosseNoun* noun);                        // c
 void          PosseSim_UpdateMember(PosseNoun* noun);                       // thiscall body
 int           PosseSim_MemberReady(PosseNoun* noun);                        // thiscall body
 int           PosseSim_MemberLeaving(PosseNoun* noun);                      // thiscall body
-extern "C" void* __cdecl FUN_00c04590();                                    // 0xc04590 Creature::Get
 void          PosseSim_QueueEffect(void*, int, int, float, int);            // thiscall body
 extern "C" void* __stdcall GetController_00675250(void* key, int n) throw(...);                       // stdcall
 void          PosseSim_SetGroupFlag(void* group);                           // thiscall body
@@ -543,7 +552,7 @@ void PosseSim::OnTick(int arg1, int arg2)
 {
     (void)arg1; (void)arg2;
     PosseSim* self = this;
-    PosseNounList* list = ((PosseNounList*(__thiscall*)(void*))FUN_00b1f9c0)(SP_NounManager());
+    PosseNounList* list = (PosseNounList*)((cGameNounManager_s00b1_f9c0*)SP::NounManager())->GetItemID();
     if (list->mpBegin != list->mpEnd) {
         PosseNoun** it = list->mpBegin;
         PosseNoun** end = list->mpEnd;
@@ -552,7 +561,7 @@ void PosseSim::OnTick(int arg1, int arg2)
             noun->mFlagsB58 |= 0x100;
             if (noun->mDeadB5e != 0) {
                 if (((int(__thiscall*)(PosseNoun*))PosseSim_MemberLeaving)(noun) == 0 ||
-                    ((PosseNounInfo*)((void*(__thiscall*)(PosseNoun*))FUN_00c04590)(noun))->mField192 == 0) {
+                    ((PosseNounInfo*)((COps_s00c0_4590*)noun)->FUN_00c04590())->mField192 == 0) {
                     ((void(__thiscall*)(void*))PosseSim_SetGroupFlag)(
                         ((void* (__stdcall*)(void*, int))GetController_00675250)((void*)0xfbf10c5eu, 1));
                 }
@@ -563,7 +572,7 @@ void PosseSim::OnTick(int arg1, int arg2)
                     PosseSim_TouchMember(noun);
                     ((void(__thiscall*)(PosseNoun*))PosseSim_UpdateMember)(noun);
                     if (((int(__thiscall*)(PosseNoun*))PosseSim_MemberReady)(noun) == 0 ||
-                        ((PosseNounInfo*)((void*(__thiscall*)(PosseNoun*))FUN_00c04590)(noun))->mField192 == 0) {
+                        ((PosseNounInfo*)((COps_s00c0_4590*)noun)->FUN_00c04590())->mField192 == 0) {
                         ((void(__thiscall*)(void*, int, int, float, int))PosseSim_QueueEffect)(
                             (void*)((char*)noun->mpFieldB4c + 8), 0, 0x20, gPosseEffectParam, 0);
                     }
@@ -599,7 +608,7 @@ void** partition(void** first, void** last, int pivot, char (__cdecl* pred)(int,
 PosseSim* PosseSim::Init()
 {
     PosseSim* self = this;
-    ((void(__thiscall*)(void*))FUN_00b5b6c0)(self);  // SP::cGonzagoSimulator::cGonzagoSimulator
+    ((SP::cGonzagoSimulator_s00b5_b540*)self)->SP::cGonzagoSimulator_s00b5_b540::cGonzagoSimulator_s00b5_b540();  // SP::cGonzagoSimulator::cGonzagoSimulator (0x00b5b6c0)
     *(void**)((char*)self + 0x18) = 0;
     *(void**)((char*)self + 0x1c) = 0;
     *(void**)self = (void*)g_147b810;
@@ -627,7 +636,7 @@ void introsort(void** first, void** last, int depth, char (__cdecl* pred)(int, i
         last = mid;
     }
     if (depth == 0) {
-        FUN_00bbf130(first, last, last, pred);
+        FUN_00bbf130((RefObj**)first, (RefObj**)last, (RefObj**)last, (bool (__cdecl*)(void*, void*))pred);
     }
 }
 

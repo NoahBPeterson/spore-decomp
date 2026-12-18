@@ -117,7 +117,7 @@ static inline int PropertyListModCount(cPropertyList* list)
            (list->mParent.mpObject ? static_cast<int>(list->mParent.mpObject->GetModificationCount()) : 0);
 }
 
-bool GetPropertyAsVector3(cPropertyList* list, uint32_t id, cSPVector3& value); // 0x006a1110
+namespace SP { extern "C" bool GetPropertyAsVector3(cPropertyList const* list, unsigned int id, cSPVector3* value) throw(...); }  // 0x006a1110
 
 // RefCountTemplate<int> inline release helper matching retail inlining
 static __forceinline void ReleaseRefCounted(EA::RefCountTemplate<int>* p)
@@ -226,8 +226,10 @@ cSPVector3* normalized_safe(cSPVector3* out, const cSPVector3* in);  // 0x00449c
 void __fastcall StormListPushBack(
     eastl::vector<EA::AutoRefCount<EA::Swarm::cIVisualEffect>, eastl::sp_vector_allocator>* vec,
     int /*edx*/, void** item);                                       // 0x00a7f430
-float* RandomUnitSphere(float* out, float* range);                   // 0x00df5f50
-void   SetAudioWeatherState(int a, int b);                           // 0x00aa7fa0
+extern "C" float* FUN_00df5f50(float* out, const float* r) throw(...);  // 0x00df5f50
+extern "C" void __cdecl FUN_00aa7fa0(int index, int value) throw(...);  // 0x00aa7fa0
+extern "C" int __fastcall FUN_00572680(char* self, int edx_unused, int a4);  // 0x00572680
+extern "C" void __fastcall FUN_00fc5de0(char* self, int edx_unused);  // 0x00fc5de0
 void   SetCloudGlobal(int a, int b);                                 // 0x00f58230
 uint32_t __fastcall WeatherGetTerraClass(cWeatherManager* self);     // 0x00fc2f50
 
@@ -322,6 +324,12 @@ struct RefAssigner_fc3000 {
     void Assign(cTerrainMapBase* p);  // 0x00572680 (EA::AutoRefCount<cTerrainMapBase>::operator=)
 };
 
+// Bridge to the definer in SPGonzago/_at_00572680.cpp, whose C spelling differs from this thiscall member.
+__declspec(noinline) void RefAssigner_fc3000::Assign(cTerrainMapBase* p)
+{
+    FUN_00572680(reinterpret_cast<char*>(this), 0, reinterpret_cast<int>(p));
+}
+
 // @ 0x00fc3000
 bool cJetStreamMap::SetValues(cTerrainMapSet* p, uint32_t keyLo, uint32_t keyHi)
 {
@@ -388,6 +396,12 @@ bool cJetStreamMap::SetValuesPressure(cTerrainMapSet* p, uint32_t keyLo, uint32_
 
 // @ 0x00fc31f0
 namespace SP {
+// Bridge to the definer in SPTerrain/_at_00fc5de0_b.cpp, whose C spelling differs from this thiscall member.
+__declspec(noinline) void cWeatherManager::StartEffects()
+{
+    FUN_00fc5de0(reinterpret_cast<char*>(this), 0);
+}
+
 void cWeatherManager::UpdateProperties()
 {
     cPropertyList* propList = mPropertyList.mpObject;
@@ -461,15 +475,15 @@ void cWeatherManager::UpdateProperties()
     if (mPropertyList->HasProperty(0x03a77d75))
         gWeatherFloatF = *VariantFloat(&mPropertyList->GetProperty(0x03a77d75));
     if (mPropertyList->HasProperty(0x060321d8))
-        GetPropertyAsVector3(mPropertyList.mpObject, 0x060321d8, mIceCloudColor);
+        SP::GetPropertyAsVector3(mPropertyList.mpObject, 0x060321d8, &mIceCloudColor);
     if (mPropertyList->HasProperty(0x060321e4))
-        GetPropertyAsVector3(mPropertyList.mpObject, 0x060321e4, mColdCloudColor);
+        SP::GetPropertyAsVector3(mPropertyList.mpObject, 0x060321e4, &mColdCloudColor);
     if (mPropertyList->HasProperty(0x060321e7))
-        GetPropertyAsVector3(mPropertyList.mpObject, 0x060321e7, mWarmCloudColor);
+        SP::GetPropertyAsVector3(mPropertyList.mpObject, 0x060321e7, &mWarmCloudColor);
     if (mPropertyList->HasProperty(0x060321e9))
-        GetPropertyAsVector3(mPropertyList.mpObject, 0x060321e9, mHotCloudColor);
+        SP::GetPropertyAsVector3(mPropertyList.mpObject, 0x060321e9, &mHotCloudColor);
     if (mPropertyList->HasProperty(0x060321ee))
-        GetPropertyAsVector3(mPropertyList.mpObject, 0x060321ee, mLavaCloudColor);
+        SP::GetPropertyAsVector3(mPropertyList.mpObject, 0x060321ee, &mLavaCloudColor);
 }
 }  // namespace SP
 
@@ -648,7 +662,7 @@ void cWeatherManager::UpdateMapsOnTick()
             if (mStormList.size() < static_cast<uint32_t>(mCurrentMaxNumStorms)) {
                 cSPVector3 rnd;
                 cSPVector3 nrm;
-                normalized_safe(&nrm, reinterpret_cast<const cSPVector3*>(RandomUnitSphere(&rnd.x, gRandomSphereRange)));
+                normalized_safe(&nrm, reinterpret_cast<const cSPVector3*>(FUN_00df5f50(&rnd.x, gRandomSphereRange)));
                 void* obj = 0;
                 if (reinterpret_cast<WFnRead>(WVT(mEffectsWorld.mpObject)[0x08 / 4])(
                         mEffectsWorld.mpObject, mCurrentStormID, 0, &obj)) {
@@ -727,7 +741,7 @@ bool cWeatherManager::Shutdown()
         mEffectsManager.mpObject, static_cast<int>(gKeyJetA), static_cast<int>(gKeyJetB), 0);
     reinterpret_cast<WFn3>(WVT(mEffectsManager.mpObject)[0x88 / 4])(
         mEffectsManager.mpObject, static_cast<int>(gKeyPresA), static_cast<int>(gKeyPresB), 0);
-    SetAudioWeatherState(6, 0);
+    FUN_00aa7fa0(6, 0);
     SetCloudGlobal(3, 0);
     void* cheat = SP::CheatManager();
     if (cheat != 0) {

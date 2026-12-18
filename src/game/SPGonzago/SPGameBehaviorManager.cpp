@@ -6,7 +6,8 @@
 #include "game/types.h"
 
 // unnamed retail callees and globals (address in the comment)
-extern "C" void* __cdecl FUN_00b0d0d0(void* dst, void* src, void* param);
+struct S_00b0d0d0;  // defined in SPGonzago/SmallFunctions3.cpp (0x00b0d0d0)
+struct S_00b0d0d0** __cdecl FUN_00b0d0d0(struct S_00b0d0d0** first, struct S_00b0d0d0** last, struct S_00b0d0d0** dest);  // 0x00b0d0d0
 #include <intrin.h>
 void operator delete[](void*);  // 0x00f47380
 
@@ -26,7 +27,6 @@ struct VecGrowStub {
     void* Realloc(u32 n, void** a, void** b);           // 0x00b0d2f0
     void GrowOne(void** at, void** val);                // 0x00b0df20
 };
-extern "C" void* __cdecl FUN_00b0d0d0(void* dst, void* src, void* param);
 extern "C" void  __cdecl FUN_00dc6730(void* a, void* b, void* c, void* d, void* e = 0);
 // ---- items of slice s00b0d2a0 end
 
@@ -46,14 +46,14 @@ ObjVec* ObjVec::AssignVec(ObjVec* other)
             mpBegin = data;
             mpCap = data + n;
         } else if (n > unsigned(mpEnd - mpBegin)) {
-            FUN_00b0d0d0(other->mpBegin, other->mpBegin + (mpEnd - mpBegin), mpBegin);
+            FUN_00b0d0d0((struct S_00b0d0d0**)other->mpBegin, (struct S_00b0d0d0**)(other->mpBegin + (mpEnd - mpBegin)), (struct S_00b0d0d0**)mpBegin);
             void** dest = mpEnd;
             void** last = other->mpEnd;
             void** first = other->mpBegin + (mpEnd - mpBegin);
             _ReadWriteBarrier();
             UninitializedCopy_00dc6730(first, last, dest, VectorCopy::Tag());
         } else {
-            void** tail = (void**)FUN_00b0d0d0(other->mpBegin, other->mpEnd, mpBegin);
+            void** tail = (void**)FUN_00b0d0d0((struct S_00b0d0d0**)other->mpBegin, (struct S_00b0d0d0**)other->mpEnd, (struct S_00b0d0d0**)mpBegin);
             ((VecGrowStub*)this)->Assign(tail, mpEnd);
         }
         mpEnd = mpBegin + n;

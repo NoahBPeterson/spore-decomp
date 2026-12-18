@@ -3,6 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+#include "SP/cGameNounManager.h"
 #include "SP/EditorBaseHelpers.h"
 struct cDescNode;
 struct cDescTree {  // defined in SPGonzago/SPAppData.cpp
@@ -20,10 +21,9 @@ namespace SP { ::SP::cGameCameraController* ActiveGameCamera(); }  // 0x00b3d280
 // unnamed retail callees and globals (address in the comment)
 
 // ---- items of slice s00ccfc20 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void*  TribeModeStrategy() throw(...);                         // 0x00cd40b0  cTribeModeStrategy::Instance
-void   FUN_00b11870(void*, uint32_t);          // 0x00b11870
-void*  FUN_00bfc5f0(void*);                                 // 0x00bfc5f0 (thiscall)
-void   FUN_00af1450(void*);                                 // 0x00af1450 (thiscall, 0 args)
+namespace SP { void* TribeModeStrategy(); }                                 // 0x00cd40b0
+struct cTerrainCameraController { void LoadZoomProgram(void* handle); };    // 0x00b11870
+struct TimerOwner { void Add(const void* wstr); };                          // 0x00af1450
 struct CInput {
     void F_ccfc20(void* arg);                            // 0x00ccfc20
     void F_ccfcf0(void* vec, int key, void* a, void* b); // 0x00ccfcf0
@@ -156,32 +156,32 @@ void CInput::F_cd0950()
     cWString str;
     if (*(int*)((char*)this + 0xc8) == 1) {
         *(int*)((char*)this + 0xc8) = 0;
-        ((void*(__thiscall*)(void*)) FUN_00bfc5f0)(SP::NounManager());
+        SP::NounManager()->GetPlayerTribe();
         void* cam = SP::ActiveGameCamera();
         if (cam != 0)
-            ((void(__thiscall*)(void*, uint32_t)) FUN_00b11870)(cam, 0xcf0a771b);
-        LocalVtbl* inst = (LocalVtbl*)TribeModeStrategy();
+            ((cTerrainCameraController*)cam)->LoadZoomProgram((void*)0xcf0a771b);
+        LocalVtbl* inst = (LocalVtbl*)SP::TribeModeStrategy();
         str.mpBegin = 0;
         str.mpEnd = 0;
         str.mpCapacity = 0;
         str.RangeInitialize(L"Free Camera OFF");
-        ((void(__thiscall*)(void*, void*)) FUN_00af1450)(inst->GetDisplayStrategy(), &str);
+        ((TimerOwner*)inst->GetDisplayStrategy())->Add(&str);
         if ((((char*)str.mpCapacity - (char*)str.mpBegin) & ~1) > 2 && str.mpBegin != 0)
             operator delete[](str.mpBegin);
         return;
     }
 
     *(int*)((char*)this + 0xc8) = 1;
-    LocalVtbl* inst = (LocalVtbl*)TribeModeStrategy();
+    LocalVtbl* inst = (LocalVtbl*)SP::TribeModeStrategy();
     str.mpBegin = 0;
     str.mpEnd = 0;
     str.mpCapacity = 0;
     str.RangeInitialize(L"Free Camera ON");
-    ((void(__thiscall*)(void*, void*)) FUN_00af1450)(inst->GetDisplayStrategy(), &str);
+    ((TimerOwner*)inst->GetDisplayStrategy())->Add(&str);
     if ((((char*)str.mpCapacity - (char*)str.mpBegin) & ~1) > 2 && str.mpBegin != 0)
         operator delete[](str.mpBegin);
     if (SP::ActiveGameCamera() != 0)
-        ((void(__thiscall*)(void*, uint32_t)) FUN_00b11870)(SP::ActiveGameCamera(), 0xcf14603b);}
+        ((cTerrainCameraController*)SP::ActiveGameCamera())->LoadZoomProgram((void*)0xcf14603b);}
 
 // @ 0x00cd18a0
 Object_s00cd_18a0::~Object_s00cd_18a0()

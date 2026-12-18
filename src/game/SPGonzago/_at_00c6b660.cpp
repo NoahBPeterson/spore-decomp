@@ -13,7 +13,6 @@ void  __fastcall FUN_00b88420(void* planet);   // 0x00b88420 (thiscall: planet i
 float __cdecl FUN_00572a10(float lo, float hi);          // 0x00572a10 RandomFloatRange
 void* __cdecl FUN_0059aed0(void* out, const void* a, const void* b); // 0x0059aed0 mat3*vec3
 void  __fastcall FUN_00c6b5b0(void* ecxHerd);            // 0x00c6b5b0 SP::cHerd::FindWateringHole
-void** __cdecl FUN_00c6ae70(void** first, void** last, void** out, char (__cdecl*)(void*)); // 0x00c6ae70 copy_if
 void** __fastcall FUN_00c6bd60(void* self);              // 0x00c6bd60 list node recycler
 void  __cdecl FUN_00f47380(void* p);                     // 0x00f47380 operator delete
 void  __fastcall FUN_00b63890(void* timer);               // 0x00b63890 cGonzagoTimer ctor
@@ -34,6 +33,8 @@ char  __cdecl FUN_00ae5530(void* ser, int nameChar, void* elem, const wchar_t* c
 extern float gZeroF;        // 0x01485378  0.0f
 
 namespace SP {
+
+void** __cdecl FUN_00c6ae70(void** first, void** last, void** out, char (__cdecl* pred)(void*)); // 0x00c6ae70 copy_if
 
 struct Vec2 { float x, y; };
 struct Vec3 { float x, y, z; };
@@ -138,7 +139,7 @@ void** __cdecl FUN_00c6bd10(void** first, void** last, char (__cdecl* pred)(void
             break;
     }
     if (first != last)
-        return FUN_00c6ae70(first + 1, last, first, pred);
+        return SP::FUN_00c6ae70(first + 1, last, first, pred);
     return first;
 }
 

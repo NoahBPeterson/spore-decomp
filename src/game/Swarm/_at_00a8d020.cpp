@@ -1,9 +1,14 @@
 // Functions near 0x00a8d020 whose own source file is not known yet.
+#include <new>
+#include "EA/Swarm/cDistributeEffect.h"
+
 struct il2c_vc0 {
     virtual void s0();
 };
 
-extern "C" int __cdecl FUN_00a8c070(...);
+namespace EA { namespace Swarm {
+cSurfaceRec* __cdecl UninitCopyVertex(cSurfaceRec* first, cSurfaceRec* last, cSurfaceRec* dst); // 0x00a8c070
+}}
 
 // @ 0x00a8d020
 extern "C" int __fastcall FUN_00a8d020(char* self, int edx_unused, int a4, int a8)
@@ -29,7 +34,7 @@ extern "C" int __fastcall FUN_00a8d020(char* self, int edx_unused, int a4, int a
     t1005 = (int)((int)(self));
     t1006 = (int)((int)(a4));
     t1007 = (int)(*(int*)((char*)(t1005) + 4));
-    t1009 = (int)FUN_00a8c070((unsigned int)(t1001), (unsigned int)(t1007), (unsigned int)(t1006));
+    t1009 = (int)EA::Swarm::UninitCopyVertex((EA::Swarm::cSurfaceRec*)(unsigned int)(t1001), (EA::Swarm::cSurfaceRec*)(unsigned int)(t1007), (EA::Swarm::cSurfaceRec*)(unsigned int)(t1006));
     t1012 = (int)(*(int*)((char*)(t1005) + 4));
     t1013 = (int)(t1009);
     if ((unsigned int)(t1009) < (unsigned int)(t1012)) {

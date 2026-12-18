@@ -1,6 +1,7 @@
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include <math.h>
+#include <new>
 #include "SP/cGameData.h"
 #include "SP/SPUILayoutHelpers.h"
 void operator delete[](void*);  // 0x00f47380
@@ -39,13 +40,15 @@ struct cMassArg {
     float   mValue558;                                       // +0x558
 };
 
-extern "C" void BaseCivTokenTranslatorCtor();                // 0x00b32470
 extern "C" float gMassScale;                                 // 0x0150c8f8
 extern "C" float gMassHalf = 0.5f;                                  // 0x01471064
 extern "C" float gMassThreshold;                             // 0x015d9930
 }
 
 extern "C" char g_1477a60[];
+
+// The retail ctor is defined in MoreSmallFunctions.cpp as ??0C_00b32470@@QAE@XZ.
+struct C_00b32470 { C_00b32470(); };
 
 typedef unsigned int   u32;
 typedef unsigned char  u8;
@@ -123,7 +126,8 @@ struct Obj {
 // @ 0x00ce6610
 extern "C" void* __fastcall TribeTokenTranslatorCtor(SP::cTokenTranslatorFields* self) throw(...)
 {
-    ((void (__thiscall*)(void*))SP::BaseCivTokenTranslatorCtor)(self);
+    __assume(self != 0);
+    new (self) C_00b32470();
     self->mValue0c = 0;
     self->mValue10 = 0;
     self->mValue14 = 0;

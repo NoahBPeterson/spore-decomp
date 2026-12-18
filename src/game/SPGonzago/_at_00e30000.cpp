@@ -26,6 +26,8 @@ extern "C" char g_13f6b3c[];
 #include <new>
 #include <stddef.h>
 #include "SP/cSPAssetData.h"
+#include "SP/EditorAccessors.h"
+#include "SP/GonzagoSystems.h"
 using SP::cSPAssetData;
 #include "SP/cSPUIAssetView.h"
 #include "rw/math/fpu/VectorTemplates.h"
@@ -42,6 +44,14 @@ namespace EA { namespace COM { class IRefCount; } }
 namespace SP {
 struct cTransform {  // defined in SPEngine/SPAppGameModelDescription.cpp
     void RotateZ(float);  // 0x007d1ac0
+};
+struct cBitVector {  // defined in SPGonzago/SPStarmap.cpp
+    void __thiscall InsertAtFront(unsigned, unsigned);  // 0x01044f80
+};
+class cSPSwatch_s005f_07e0;  // defined in SPEditors/_at_005f0000.cpp
+class cSPSwatchManager {  // defined in SPEditors/_at_005f0000.cpp
+public:
+    cSPSwatch_s005f_07e0* CreateSwatch(cSPSwatch_s005f_07e0* swatch);  // 0x005f0ca0
 }; }
 struct SPUIAnimatorImpl {  // defined in Spui/SPUIAnimation.cpp
     void AddAnimation(AnimationStorage const*, EA::COM::IRefCount*, unsigned int);  // 0x007f8d10
@@ -146,8 +156,6 @@ public:
     int HandleAssetMessage(int nMessage, int nData);
     void ReleaseCurrentCard();
     void PushCard(cSPUIAssetDiscoveryCard** ppCard, int nFlags);
-    void FUN_01044f80(unsigned nCount, unsigned bFront);   // 0x01044f80 (thiscall, ret 8)
-
     uint8_t mPad14[0x0c];               // 0x14
     void* mpMessageTarget;              // 0x20
     uint8_t mPad24[0x08];               // 0x24
@@ -264,13 +272,13 @@ struct NodeList {
     int      cap;     // +0x0c
     void destroy(void** a, unsigned n);   // 0x00e308d0
 };
+extern "C" int* __fastcall Fd018d0(void* self, int dummy, int* first, int* last) throw(...);  // 0x00d018d0
 struct Vec1c {
     Elem1c* begin;    // +0x00
     Elem1c* end;      // +0x04
     Elem1c* cap;      // +0x08
     void  insert_(Elem1c* pos, const Elem1c* val);   // 0x00e30790
     void  push_back_default();                       // 0x00e30c00
-    void  erase(void* a, void* b);                   // 0x00d018d0
     Elem1c* erasedAt(Elem1c* p);                     // 0x00e30740
 };
 struct VecHolder {
@@ -985,7 +993,10 @@ public:
 void* __cdecl SP_WindowManager();                // 0x0067caa0
 extern "C" void* __cdecl Canvas_0067cad0() throw(...);   // 0x0067cad0
 extern "C" void* __cdecl GetDefaultAllocator_009512c0() throw(...);                    // 0x009512c0
-void* __fastcall FUN_00962a10(void* pWindow);   // 0x00962a10 (thiscall constructor, ecx = the window)
+class WindowLayout {  // defined in UTFSpore_Win32/Window.cpp
+public:
+    WindowLayout();  // 0x00962a10
+};
 Vector4* __cdecl AccumulateBounds(Vector4* pOut, IWinNode* pNode, bool bDeep,
                                   bool bFilter);  // 0x00e36670
 class cSPUITooltipPanel : public IBase {
@@ -1103,7 +1114,7 @@ void cSPUIAssetDiscoveryManager::PushCard(cSPUIAssetDiscoveryCard** ppCard, int 
         pCard->AddRef();
 
     if (mpCardsEnd - mpCardsCur <= 1)
-        FUN_01044f80(1, 1);
+        ((SP::cBitVector*)this)->InsertAtFront(1, 1);
 
     uint32_t pBlock = (uint32_t)(intptr_t)operator new[](0x100, (char const*)("Simulator"), 0, 0,
                                                        (char const*)("EASTL/allocator.h"), 0xd1);
@@ -1701,7 +1712,7 @@ void CardView::hide()
     ((void(__thiscall*)(void*, int, int))(*(void***)aa4)[0x7c / 4])(aa4, 1, 0);
     Vec1c* v = (Vec1c*)((char*)this + 0x10);
     f68 = 0.0f;
-    v->erase(v->begin, v->end);
+    ((void (__thiscall*)(void*, void*, void*))&Fd018d0)(v, v->begin, v->end);
     b7c = 0;
 }
 
@@ -1989,16 +2000,12 @@ bool cAssetSwatchWidget::HandleMessage()
 
 // @ 0x00e34af0
 // what CreateSwatch calls, as retail calls them
-struct NounTagRes_e34af0 { void FUN_00b7d440(); };
-extern "C" void* __stdcall FUN_00b3d360(ViewRecord key, int a, int b, int c, int d, ViewRecord* outA, ViewRecord* outB);
+void __stdcall FUN_00b7d440(int value, int a2, unsigned flags, int* p4, int* p5, int* p6, int a7, int* p8, int* p9);  // 0x00b7d440
 struct SwatchView_e34af0 {
     virtual void AddRef();
     virtual void Release();
-    void FUN_00e34540(ViewRecord* a, ViewRecord* b, void* asset, uint32_t x, uint32_t y);
 };
 struct SwatchCast_e34af0 { SwatchView_e34af0* FUN_005f0ca0(); };
-struct SwatchViewRaw_e34af0 { void* FUN_00e34220(); };           // constructor on raw memory
-extern "C" void* __stdcall FUN_00401020(void* p);
 extern const char g_uiAllocName_13f6b3c[];                       // 0x013f6b3c
 void cAssetSwatchWidget::CreateSwatch()
 {
@@ -2006,15 +2013,16 @@ void cAssetSwatchWidget::CreateSwatch()
     ViewRecord alt;
     alt.m00 = 0; alt.m04 = 0; alt.m08 = 0;
     found.m00 = 0; found.m04 = 0; found.m08 = 0;
-    ((NounTagRes_e34af0*)FUN_00b3d360(mRecordKey, 0, 0, 0, 0, &alt, &found))->FUN_00b7d440();
+    ((void (__thiscall*)(void*))&FUN_00b7d440)((void*)((void* (__stdcall*)(ViewRecord, int, int, int, int, ViewRecord*, ViewRecord*))&SP::PlanetImpostorManager)(mRecordKey, 0, 0, 0, 0, &alt, &found));
     if (alt.m00 != 0 && mpAsset != 0) {
         void* mem = operator new[](0x194, g_uiAllocName_13f6b3c, 0, 0, 0, 0);
         void* view;
         if (mem != 0)
-            view = ((SwatchViewRaw_e34af0*)mem)->FUN_00e34220();
+            view = new (mem) cSPUISwatchView();
         else
             view = 0;
-        SwatchView_e34af0* pNew = ((SwatchCast_e34af0*)FUN_00401020(view))->FUN_005f0ca0();
+        typedef SwatchView_e34af0* (SwatchCast_e34af0::*NoArgCreate)();
+        SwatchView_e34af0* pNew = (((SwatchCast_e34af0*)((void* (__stdcall*)(void*))&SP::SwatchManager)(view))->*reinterpret_cast<NoArgCreate>(&SP::cSPSwatchManager::CreateSwatch))();
         SwatchView_e34af0* pOld = (SwatchView_e34af0*)mpView;
         if (pNew != pOld) {
             if (pNew != 0)
@@ -2023,7 +2031,7 @@ void cAssetSwatchWidget::CreateSwatch()
             if (pOld != 0)
                 pOld->Release();
         }
-        ((SwatchView_e34af0*)mpView)->FUN_00e34540(&alt, &found, mpAsset, m40, m44);
+        ((cSPSwatchView*)mpView)->InitSwatch(alt, found, (uint32_t)(intptr_t)mpAsset, m40, m44);
     }
 }
 
@@ -2096,7 +2104,7 @@ cSPUITooltipPanel::cSPUITooltipPanel(float fSize, cSPUILayout_s00e3_6150* pLayou
     m_pWindow0c = (UIWindowInterface*)AllocAligned(0x20c, 4, "UI/UTFWin/Window",
                                       (EA::Allocator::ICoreAllocator*)(GetDefaultAllocator_009512c0()));
     if (m_pWindow0c != nullptr)
-        m_pWindow0c = (UIWindowInterface*)FUN_00962a10(m_pWindow0c);
+        m_pWindow0c = (UIWindowInterface*)new (m_pWindow0c) WindowLayout();
 
     ((cSPUILayout*)m_pLayout10)->SetParentWin((EA::UTFWin::IWindow*)m_pWindow0c, true, 0x5b598fa);
 }

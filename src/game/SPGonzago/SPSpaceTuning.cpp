@@ -6,6 +6,7 @@
 #include "game/types.h"
 #include "SP/cCity.h"
 #include "SP/cPropertyManager.h"
+#include "SP/GonzagoSystems.h"
 #include "EA/Messaging/HandlerHelpers.h"
 #include "SP/Accessor.h"
 void operator delete[](void*);  // 0x00f47380
@@ -16,7 +17,7 @@ extern "C" float f010307a0(void*, unsigned int, unsigned int) throw(...);  // 0x
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" void _ReadWriteBarrier(void);
-extern "C" void* __stdcall FUN_00b3d2a0(void* a);                  // 0x00b3d2a0 SP::StarManager
+void* __stdcall FUN_00baf700(void* param);              // 0x00baf700 (SP::cStarManager tuning lookup)
 static const float gMillisecondsPerSecond = 1000.0f;     // 0x013ec5b4 1000.0f
 static const float gSecondsPerTick = 0.01f;            // 0x013eb960 0.01f
 #pragma intrinsic(_ReadWriteBarrier)
@@ -24,9 +25,21 @@ static const float gSecondsPerTick = 0.01f;            // 0x013eb960 0.01f
 // Reads a virtual function pointer from an object's vtable slot.
 #define VFN(obj, off) (*(void**)((char*)(*(void**)obj) + (off)))
 
-class tHost {
+// Global cEmpire, as spelled by the callers of GetTradeLimit / GetEmbassyTuningValue.
+struct cEmpire;
+
+// The space-relationship tuning object, seen from the trade-limit view: the
+// member read by GetTradeLimit lives at +0x94.
+class cSPRelationshipTuning {
 public:
-    void* __thiscall FUN_00baf700();                         // 0x00baf700
+    uint8_t m00[0x50];           // +0x00
+    float   m50;                 // +0x50
+    uint8_t m54[0x40];           // +0x54
+    int     m94;                 // +0x94
+    uint8_t m98[4];              // +0x98
+    float   m9c;                 // +0x9c
+
+    int __thiscall GetTradeLimit(cEmpire* param);           // 0x010407d0
 };
 
 // Space-tuning object; only the three members the exported helpers read are named.
@@ -39,9 +52,17 @@ public:
     uint8_t m98[4];              // +0x98
     float   m9c;                 // +0x9c
 
-    int   __thiscall FUN_010407d0(void* param);
+    int     __thiscall FUN_010407d0(void* param);
     float __thiscall FUN_01040820(float param);
     uint32_t __thiscall FUN_01040870();
+};
+
+// Local bridge to the real star-manager accessor; keeps the retail call shape.
+void* __stdcall FUN_00b3d2a0(void* param);  // 0x00b3d2a0 (forwarded below)
+
+class tHost {
+public:
+    void* __thiscall FUN_00baf700();        // 0x00baf700 (forwarded below)
 };
 
 // Stand-in base for a reference-counted object: slot 0 is the destructor,
@@ -312,6 +333,24 @@ int __thiscall cSpaceTuning::FUN_010407d0(void* param)
     return (int)(scaled * gSecondsPerTick) * kTravelTimePercentScale;
 }
 
+// Caller-facing spelling of the same function (SPAnimalBehaviorTrees.cpp).
+int __thiscall cSPRelationshipTuning::GetTradeLimit(cEmpire* param)
+{
+    return ((cSpaceTuning*)this)->FUN_010407d0(param);
+}
+
+// Bridges that keep the retail call shape while naming the real callees.
+__declspec(noinline) void* __stdcall FUN_00b3d2a0(void* param)
+{
+    (void)param;
+    return SP::StarManager();
+}
+
+__declspec(noinline) void* __thiscall tHost::FUN_00baf700()
+{
+    return ::FUN_00baf700(this);
+}
+
 // @ 0x01040820
 float __thiscall cSpaceTuning::FUN_01040820(float param)
 {
@@ -325,6 +364,12 @@ float __thiscall cSpaceTuning::FUN_01040820(float param)
 uint32_t __thiscall cSpaceTuning::FUN_01040870()
 {
     return (uint32_t)(m9c * gMillisecondsPerSecond);
+}
+
+// Caller-facing spelling of the same function (SPPlayer.cpp).
+uint32_t __cdecl GetEmbassyTuningValue(void* pTuning)
+{
+    return ((cSpaceTuning*)pTuning)->FUN_01040870();
 }
 
 // @ 0x010408f0

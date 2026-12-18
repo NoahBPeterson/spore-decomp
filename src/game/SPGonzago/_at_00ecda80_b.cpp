@@ -1,5 +1,6 @@
 // Functions near 0x00ecda80 whose own source file is not known yet.
 #include "types.h"
+#include "SP/EditorAccessors.h"
 #include <intrin.h>
 #include <new>
 
@@ -15,11 +16,16 @@
 struct PaletteStore   { void Set(int obj, float v); };               // 0x005f0c60
 struct CastObj        { int Cast(int id); };                         // 0x00ecde00
 
-int* __cdecl FUN_00401020_get();              // 0x00401020
+// SP::SwatchManager() -- 0x00401020 -- is declared in SP/EditorAccessors.h.
 
-int  __cdecl FUN_005c6a30();
-
-struct CastBase        { int FUN_005c6a30(int id); };                    // 0x005c6a30 helper on the +0x28 sub-object
+// The +0x28 sub-object's Cast() (0x005c6a30) is defined in
+// SPEditors/SPEditorPaletteItemUI.cpp as SP::cSPPaletteItemUI_s005c_6340::Cast(unsigned int) const.
+namespace SP {
+class cSPPaletteItemUI_s005c_6340 {
+public:
+    virtual void* Cast(unsigned int typeID) const;  // 0x005c6a30
+};
+}
 
 extern "C" bool __fastcall FUN_00ecdb80(int p) throw(...)
 {
@@ -48,7 +54,7 @@ __declspec(noinline) int CastObj::Cast(int id)
     }
     if (iface != 0)
         return iface;
-    return ((CastBase*)((char*)this + 0x28))->FUN_005c6a30(id);
+    return (int)((SP::cSPPaletteItemUI_s005c_6340*)((char*)this + 0x28))->SP::cSPPaletteItemUI_s005c_6340::Cast(id);
 }
 
 void __fastcall FUN_00ecde60_fn(int param_1);
@@ -57,7 +63,7 @@ void __fastcall FUN_00ecde60_fn(int param_1);
 extern "C" void __fastcall FUN_00ece300(int param_1) throw(...)
 {
     int v = *(int*)(param_1 + 0x4c);
-    ((PaletteStore*)FUN_00401020_get())->Set(v, 5.0f);
+    ((PaletteStore*)SP::SwatchManager())->Set(v, 5.0f);
 }
 
 void __fastcall FUN_00ece320(int param_1);

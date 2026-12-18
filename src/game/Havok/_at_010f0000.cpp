@@ -144,7 +144,11 @@ extern unsigned long g_hkMonitorStreamCurTls;   // 0x016e42a4
 extern "C" __declspec(dllimport) int   __stdcall TlsSetValue(unsigned long, void*);
 extern char vtable_Simulator_cCreatureAbility; // 0x013ef094 (the dtor's final vtable store)
 extern char g_ContinuousSimVtable[];            // 0x014a59d0
-void __stdcall FUN_01099cb0(void* entities, int numEntities, void* world);  // 0x01099cb0
+class hkDiscreteSimulation  // defined in Havok/hkDiscreteSimulation.cpp
+{
+public:
+    void FUN_01099cb0(void* entities, int numEntities, void* world);  // 0x01099cb0
+};
 void* FUN_0107db10(void* mem, int a, int b, int c);  // 0x0107db10 deallocateChunk
 void FUN_0107f530(void* array, int elemSize);         // 0x0107f530 hkArray::grow
 // hkMemory (the object g_hkMemory points at): only the allocator slot used here
@@ -716,10 +720,10 @@ void hkLs_toiActivateEntitiesAndCheckConstraints(hkProcessCollisionInput_s010f_2
 void hkLs_backstepAndFreezeEntireIsland(hkReal time, hkSimulationIsland_s010f_25f0* island, hkFixedArray_s010f_25f0<unsigned char>& flags,
                                         hkArray_s010f_25f0<hkEntity_s010f_25f0*>& entitiesOut);                                  // 0x010F17F0
 void hkLs_restoreTransformOnBodiesWithUpdatedTransform(hkSimulationIsland_s010f_25f0* island, hkFixedArray_s010f_25f0<unsigned char>& flags);   // 0x010F18D0
-void hkLs_sortSchemasOfFixedEntitiesFirst(hkArray_s010f_25f0<hkConstraintSchemaInfo>& schemas, int& firstNonActiveSchema, int numNew);   // 0x010F0610
+extern "C" void hkLs_sortSchemasOfFixedEntitiesFirst(hkArray_s010f_25f0<hkConstraintSchemaInfo>& schemas, int& firstNonActiveSchema, int numNew);   // 0x010F0610
 void hkLs_sortSchemasOfFrozenEntitiesFirst(hkArray_s010f_25f0<hkConstraintSchemaInfo>& schemas, int& firstNonActiveSchema,
                                            hkFixedArray_s010f_25f0<unsigned char>& flags);                            // 0x010F06D0
-void hkLs_copyVelocitiesToAccumulators(hkConstraintSolverResources& r, hkArray_s010f_25f0<hkEntity_s010f_25f0*>& entities);      // 0x010F0790
+extern "C" void hkLs_copyVelocitiesToAccumulators(hkConstraintSolverResources& r, hkArray_s010f_25f0<hkEntity_s010f_25f0*>& entities);      // 0x010F0790
 hkBool_s010f_25f0 hkLs_areConstraintsSatisfied(hkConstraintSolverResources& r, hkArray_s010f_25f0<hkConstraintSchemaInfo>& schemas,
                                     hkProcessCollisionInput_s010f_25f0* input, hkArray_s010f_25f0<hkConstraintViolationInfo>* violatedOut);   // 0x010F1690
 extern "C" void hkWorldAgentUtil_invalidateTimOfEntity(hkEntity_s010f_25f0* entity, hkProcessCollisionInput_s010f_25f0* input) throw(...);                        // 0x010A3890
@@ -727,6 +731,23 @@ static __forceinline void hkLs_invalidateTims(hkArray_s010f_25f0<hkEntity_s010f_
 {
     for (int i = 0; i < entities.getSize(); i++)
         hkWorldAgentUtil_invalidateTimOfEntity(entities[i], world->m_collisionInput);
+}
+
+// @ 0x010f0610
+extern "C" void hkLs_sortSchemasOfFixedEntitiesFirst(hkArray_s010f_25f0<hkConstraintSchemaInfo>& schemas, int& numFixed, int startIndex)
+{
+    for (int i = schemas.m_size - startIndex; i < schemas.m_size; i++)
+    {
+        void** p = *(void***)((char*)*(void**)&schemas.m_data[i] + 0x24);
+        if (*(char*)((char*)p[1] + 0x9a) != 0 || *(char*)((char*)p[2] + 0x9a) != 0)
+        {
+            hkConstraintSchemaInfo* dst = &schemas.m_data[numFixed++];
+            hkConstraintSchemaInfo* src = &schemas.m_data[i];
+            hkConstraintSchemaInfo tmp = *dst;
+            *dst = *src;
+            *src = tmp;
+        }
+    }
 }
 // ---- items of slice s010f25f0 end
 
@@ -1971,7 +1992,7 @@ void ContinuousSim::destroy()
 // @ 0x010f1a60
 void ContinuousSim::resetEntities(int a, int b, int c)
 {
-    FUN_01099cb0((void*)a, b, (void*)c);
+    ((hkDiscreteSimulation*)this)->FUN_01099cb0((void*)a, b, (void*)c);
     f0bb0(a, b);
 }
 

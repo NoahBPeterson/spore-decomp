@@ -11,6 +11,7 @@
 #include "EA/ArgScript/cState.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include <intrin.h>
+#include <new>
 #include <string.h>
 #include <math.h>
 #include <xmmintrin.h>
@@ -315,9 +316,18 @@ struct cSurfaceVector {
     }
 };
 
+// The C-linkage definition at 0x00a87300 is also spelled as this member by callers.
+// Reinterpret its address as the member pointer so the call keeps its thiscall shape.
+extern "C" void __stdcall FUN_00a87300(cSurfaceElement*, cSurfaceElement*) throw(...); // 0x00a87300
+union FreeRangePtr {
+    void (__stdcall* c)(cSurfaceElement*, cSurfaceElement*);
+    void (cSurfaceVector::*m)(cSurfaceElement*, cSurfaceElement*);
+};
+
 cSurfaceVector::~cSurfaceVector()
 {
-    FreeRange(mpBegin, mpEnd);
+    const FreeRangePtr p = { FUN_00a87300 };
+    (this->*p.m)(mpBegin, mpEnd);
     if (mpBegin && reinterpret_cast<int*>(mpBegin)[-1] != 0)
         operator delete[](mpBegin);
 }
@@ -854,7 +864,12 @@ struct Float6 {
     void Shift(float dx, float dy, float dz);                          // 0x00a9a1c0 (proved equiv)
 };
 
-extern "C" void __cdecl ReserveFloatBuffer(int n, const void* src);    // 0x004aa350
+namespace SP {
+struct cSPEditorPart;
+template <class T> struct evector {
+    evector(uint32_t n, const uint32_t& allocator);  // 0x004aa350, defined in SPBake/SPEditorManipulationUtilities.cpp
+};
+}
 extern "C" float* __cdecl CopyFloatRange(float* dst, const float* src,
                                          unsigned bytes);              // 0x011e0744
 
@@ -966,7 +981,7 @@ RecVec* RecVec::reserveFill(const RecVec* src)
     struct Tag { Tag() {} };
     struct Iter { void* p; Iter(void* p) : p(p) {} };
     typedef void* (__cdecl *Fn)(void*, Iter, Iter, Iter, Tag);
-    Fn fn = (Fn)(void* (__cdecl *)(void*, void*, void*, void*, void*))RotateCopy;
+    Fn fn = (Fn)(void* (__cdecl *)(void*, void*, void*, void*, void*))Elem1C_ctor_range;
     fn(&out, Iter(src->mpBegin), Iter(src->mpEnd), Iter(self->mpBegin), Tag());
     self->mpEnd = (Rec7*)out;
     return self;
@@ -982,7 +997,7 @@ RecVec* RecVec::reserveFill2(const RecVec* src)
     struct Tag { Tag() {} };
     struct Iter { void* p; Iter(void* p) : p(p) {} };
     typedef void* (__cdecl *Fn)(void*, Iter, Iter, Iter, Tag);
-    Fn fn = (Fn)(void* (__cdecl *)(void*, void*, void*, void*, void*))RotateCopy2;
+    Fn fn = (Fn)(void* (__cdecl *)(void*, void*, void*, void*, void*))Elem1C_ctor_range_off14;
     fn(&out, Iter(src->mpBegin), Iter(src->mpEnd), Iter(self->mpBegin), Tag());
     self->mpEnd = (Rec7*)out;
     return self;
@@ -1055,7 +1070,7 @@ cElemVector* cElemVector::operator=(const cElemVector* src)
 {
     m_elem = src->m_elem;
     int count = src->m_end - src->m_begin;
-    ReserveFloatBuffer(count, src->m_alloc);
+    ::new (src->m_alloc) SP::evector<SP::cSPEditorPart*>(count, *reinterpret_cast<const uint32_t*>(src->m_alloc));
     unsigned bytes = count * sizeof(float);
     float* p = CopyFloatRange(m_begin, src->m_begin, bytes);
     m_end = p + count;
@@ -2315,7 +2330,8 @@ void cParticlePhysicsCommand::Execute(EA::ArgScript::cArguments& args)
         cSurfaceElement* end = surfaces.mpEnd;
         cSurfaceElement* begin = surfaces.mpBegin;
         cSurfaceElement* r = CopySurfaceRange(end, end, begin);
-        surfaces.FreeRange(r, surfaces.mpEnd);
+        const FreeRangePtr p = { FUN_00a87300 };
+        (surfaces.*p.m)(r, surfaces.mpEnd);
         surfaces.mpEnd -= end - begin;
     }
 

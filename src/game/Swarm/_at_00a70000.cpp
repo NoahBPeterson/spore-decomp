@@ -375,7 +375,6 @@ virtual void c32();
 virtual void c33();
     virtual void AddEntry(uint32_t a, uint32_t b, IRefObj* o);  // +0x88
 };
-void AddFunc();                  // 0x00a75390
 void ReadFunc();                 // 0x00a78150
 void Add(MapDescription* d, IContext* ctx);  // 0x00a781f0 (defined below; used by a stub's inline body)
 struct IEntries { virtual void e0(); virtual void e1(); virtual void e2(); virtual void e3();
@@ -1630,7 +1629,7 @@ MapInfoHolder::MapInfoHolder()
 void InitMapInfoTable()
 {
     g_MapInfoFns[0] = (void*)&Add;
-    g_MapInfoFns[1] = (void*)&AddFunc;
+    g_MapInfoFns[1] = (void*)&EA::Swarm::cMapInfo_ResetGrid;
     g_MapInfoFns[2] = (void*)&ReadFunc;
     g_MapInfoFns[5] = 0;
     g_MapInfoFns[6] = 0;

@@ -40,7 +40,18 @@ struct cAmbienceLayer {  // defined in SPAudio/SPAudioAmbienceLayer.cpp
     void BeginUpdate();  // 0x00a35c00
     void ProcessTags(AmbienceTagList*, float);  // 0x00a35c40
     bool Init();  // 0x00a36570
-}; } }
+};
+struct cAmbienceLayerManager {  // defined below in this file
+    bool SetupLayers();  // 0x00e9fca0
+};
+} }
+// C-linkage spelling used by src/game/SPAudio/_at_00a355e0.cpp (0x00a355e0)
+extern "C" void __fastcall FUN_00a355e0(char* self, int edx_unused, int name);
+// stand-in classes from the defining files, so both sides use the same decorated name
+#pragma pack(push, 1)
+struct cAmbienceLayer_s00a3_4ed0 { char pad[0x6c]; float field; float FUN_00a34ed0(); };
+struct cAmbienceLayer_s00ed_4890 { char pad[0x20]; int field; void FUN_00ed4890(int); };
+#pragma pack(pop)
 namespace EA {
 struct Stopwatch {  // defined in SPGonzago/SPAStar.cpp
     void Restart();  // 0x00571e80
@@ -278,10 +289,8 @@ struct cAmbienceLayerManager {
 };
 extern "C" void*       GetSystemAT(void) throw(...);                       // 0x00a206f0
 void*       __cdecl EA_ConvertToString8(void*, const int*);   // 0x0093c570
-bool __fastcall FUN_00e9fca0(cAmbienceLayerManager* self, void* edx);  // 0x00e9fca0 (defined below; used by a stub's inline body)
 struct Thiscall {
     void  FUN_00e9e220();                        // 0x00e9e220
-    void  FUN_00e9fca0();                        // 0x00e9fca0 (SetupLayers)
     void  SetWindow(IWnd* w);                    // 0x00e9fe90 (cWindowPulse::SetWindow)
     void  SetMusicNote(void* m);                 // 0x00ea2d50 (cCityMusicNoteEditor::SetMusic)
     void  SetMusicLoad(void* m);                 // 0x00ea23a0 (cCityMusicLoadSave::SetMusic)
@@ -480,9 +489,6 @@ class cAmbienceLayer : public IHandler
 {
 public:
     float x, y, z;                                       // +0x04 sampled position
-    void FUN_00a355e0(const char* name);                 // 0x00a355e0 (ret 4)
-    float FUN_00a34ed0();                                // 0x00a34ed0 (ret 0) -> distance
-    void FUN_00ed4890(uint32_t hash);                    // 0x00ed4890 (ret 4)
     void Update();                                       // 0x00a35d20 (ret 0)
 };
 cAmbienceLayer* __fastcall cAmbienceLayer_operatorNew(void* p);   // 0x00a35aa0
@@ -1291,8 +1297,8 @@ bool cAmbienceLayerManager_s00e9_ed80::FUN_00e9faa0(const char* name)
         pLayer = cAmbienceLayer_operatorNew(pMem);
     if (pLayer != 0)
         pLayer->v08();
-    pLayer->FUN_00a355e0(name);
-    pLayer->FUN_00ed4890(hash);
+    FUN_00a355e0((char*)pLayer, 0, (int)name);
+    ((cAmbienceLayer_s00ed_4890*)pLayer)->FUN_00ed4890(hash);
     if (!((SP::Audio::cAmbienceLayer*)pLayer)->Init())
     {
         if (pLayer != 0)
@@ -1314,7 +1320,7 @@ bool cAmbienceLayerManager_s00e9_ed80::FUN_00e9faa0(const char* name)
     {
         FUN_00e9e8f0(mLayers.mpEnd, &pLayer);
     }
-    float distance = pLayer->FUN_00a34ed0();
+    float distance = ((cAmbienceLayer_s00a3_4ed0*)pLayer)->FUN_00a34ed0();
     if (mfMaxLayerDistance < distance)
         mfMaxLayerDistance = distance;
     if (pLayer != 0)
@@ -1347,9 +1353,9 @@ void cAmbienceLayerManager_s00e9_ed80::ResetCubeMap()
 }
 
 // @ 0x00e9fca0
-bool __fastcall FUN_00e9fca0(cAmbienceLayerManager* self, void* edx)
+bool SP::Audio::cAmbienceLayerManager::SetupLayers()
 {
-    (void)edx;
+    ::cAmbienceLayerManager* self = (::cAmbienceLayerManager*)this;
     ((Thiscall*)self)->FUN_00e9e220();
     AmbConfig c;
     self->mpConfiguration->Slot1c(0xc49b97a3, (void**)&c);
@@ -1392,7 +1398,7 @@ char __fastcall FUN_00e9fd70(cAmbienceLayerManager* self, void* edx)
     ((ResponseCurve_s00a1_a590*)(void*)self->mCurveA)->InitFromConfiguration(self->mpConfiguration, 0xdc079eb6);
     ((ResponseCurve_s00a1_a590*)(void*)self->mCurveB)->InitFromConfiguration(self->mpConfiguration, 0x2f826725);
     ((cAmbienceLayerManager_s00e9_ed80*)self)->ResetCubeMap();
-    ((Thiscall*)self)->FUN_00e9fca0();
+    ((SP::Audio::cAmbienceLayerManager*)self)->SetupLayers();
     return 1;
 }
 

@@ -1,5 +1,6 @@
 // Functions near 0x00f40d00 whose own source file is not known yet.
 #include "types.h"
+#include "SP/cPlayerViews.h"   // SP::WarFlagMap
 
 struct SortedIntMap { void* FUN_00c797b0(void* pos, const void* value); };   // 0x00c797b0 (thiscall, pops 8)
 
@@ -20,8 +21,8 @@ static inline void* vc_p1(void* o, int off, int a) { return ((void*(__fastcall*)
 struct TimerArg { virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5(); virtual void v6(); virtual void v7(); virtual void v8(); };
 
 // @ 0x00f41aa0
-int* __fastcall FUN_00f41aa0(int* p, int dummy, int* key) {
-    (void)dummy;
+unsigned int* __thiscall SP::WarFlagMap::operator[](const unsigned int* key) {
+    int* p = (int*)this;
     unsigned* e = (unsigned*)p[1];
     unsigned* b = (unsigned*)*p;
     unsigned* it = LowerBoundId(b, e, (const unsigned*)key, *(unsigned char*)((char*)p + 0x14));
@@ -37,7 +38,15 @@ int* __fastcall FUN_00f41aa0(int* p, int dummy, int* key) {
         if (it == e || k < *it)
             it = (unsigned*)((SortedIntMap*)p)->FUN_00c797b0(it, tmp);
     }
-    return (int*)(it + 1);
+    return (unsigned int*)(it + 1);
+}
+
+// The caller in SPRelationshipSimulator.cpp spells this same address as a local
+// stand-in struct; give that spelling a definition that forwards to the real
+// SP::WarFlagMap::operator[] so both call sites link to one implementation.
+struct RelationshipCountMap { unsigned int* Insert(const unsigned int* key); };
+unsigned int* RelationshipCountMap::Insert(const unsigned int* key) {
+    return ((SP::WarFlagMap*)this)->operator[](key);
 }
 
 void __fastcall FUN_00f41b30(int* a, int dummy, int* b);

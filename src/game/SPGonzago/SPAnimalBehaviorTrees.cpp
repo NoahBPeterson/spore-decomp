@@ -1300,6 +1300,7 @@ struct cSpeciesManager_s00d7_d370 {
     void* GetAvatarProfile();                            // 0x004df420
 };
 cSpeciesManager_s00d7_d370* __cdecl FUN_00401090();      // 0x00401090
+
 }
 namespace SP {
 void*    __cdecl FUN_00d99420(void* pBlock, int kind);

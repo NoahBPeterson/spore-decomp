@@ -12,6 +12,7 @@
 #include "SP/cSPAssetData.h"
 #include "SP/cSPUIAssetView.h"
 #include <intrin.h>
+#include <new>
 #include "SP/GameMode.h"
 namespace SP { class cRelationshipManager; }
 namespace SP { SP::cRelationshipManager* RelationshipManager(); }  // 0x00b3d2c0
@@ -120,8 +121,6 @@ public:
     virtual void* v00();                        // +0x00
     virtual void* v04();                        // +0x04
     virtual void* v08();                        // +0x08
-
-    cSPUILayout_s00e2_e6e0* FUN_00810000();                                            // 0x00810000
 };
 class cRelationshipManager {
 public:
@@ -368,7 +367,7 @@ void cSPUIRelationshipStrip::Init(tIWindow* pParent)
         return;
 
     void* pMem = operator new[](0x18, g_szStripLayout, 0, 0, 0, 0);
-    cSPUILayout_s00e2_e6e0* pNew = pMem != 0 ? ((cSPUILayout_s00e2_e6e0*)pMem)->FUN_00810000() : 0;
+    cSPUILayout_s00e2_e6e0* pNew = pMem != 0 ? (cSPUILayout_s00e2_e6e0*)new (pMem) cSPUILayout() : 0;
 
     cSPUILayout_s00e2_e6e0* pOld = mp08;
     if (pNew != pOld)
@@ -594,15 +593,35 @@ void cRelationshipPanel::FUN_00e2f250()
     mp10->v2c();
 }
 
+// SubObj_s00cf_9ba0 is the stand-in used by SPCityModeStrategy.cpp for this object.
+struct SubObj_s00cf_9ba0 {
+    int __thiscall Rel(int bSelected);     // 0x00e2f270
+};
+
 // @ 0x00e2f270
-void cRelationsStrip::FUN_00e2f270(bool bSelected)
+int SubObj_s00cf_9ba0::Rel(int bSelected)
 {
-    if (mp50 != 0)
-        mp50->mp10->v28(bSelected == false);
+    cRelationsStrip* pThis = (cRelationsStrip*)this;
+    if (pThis->mp50 != 0)
+        pThis->mp50->mp10->v28(bSelected == false);
     if (bSelected)
-        ++mn54;
+        ++pThis->mn54;
     else
-        --mn54;
+        --pThis->mn54;
+    return 0;
+}
+
+// The stand-in spelling used by SPTribeModeStrategy.cpp for this same object.
+namespace Simulator {
+struct cRelationsStrip_s00cd6980 {
+    void __thiscall Reset();       // 0x00e2f270
+};
+}
+
+// @ 0x00e2f270
+void Simulator::cRelationsStrip_s00cd6980::Reset()
+{
+    ((SubObj_s00cf_9ba0*)this)->Rel(0);
 }
 
 // @ 0x00e2f2b0
@@ -664,22 +683,28 @@ bool tRecordList::FUN_00e2f3c0(uint32_t nKey)
     return false;
 }
 
+// TC is declared in SPGonzago/_at_00e30000.cpp; these are its 0x00e2f3f0 / 0x00e2f480 bodies.
+struct TC {
+    void f_e2f480(void* pSpec);                     // 0x00e2f480
+    void f_e2f3f0(void* pSpec, unsigned int nState); // 0x00e2f3f0
+};
+
 // @ 0x00e2f3f0
-void __stdcall FUN_00e2f3f0(tWindowSpec* pSpec, int32_t nState)
+void TC::f_e2f3f0(void* pSpec, unsigned int nState)
 {
     tIWindow* pWindow = ((cWindowManager*)SP::WindowManager())->v04();
     if (pWindow == 0)
         return;
-    pWindow = (tIWindow*)((tIWindowEx*)pWindow)->vf0(pSpec->mn00, 1);
+    pWindow = (tIWindow*)((tIWindowEx*)pWindow)->vf0(((tWindowSpec*)pSpec)->mn00, 1);
     if (pWindow == 0)
         return;
-    if (pSpec->mp04 != 0)
-        pWindow = (tIWindow*)((tIWindowEx*)pWindow)->vf0((uint32_t)pSpec->mp04, 0);
+    if (((tWindowSpec*)pSpec)->mp04 != 0)
+        pWindow = (tIWindow*)((tIWindowEx*)pWindow)->vf0((uint32_t)((tWindowSpec*)pSpec)->mp04, 0);
     if (pWindow == 0)
         return;
 
     ((tIWindowEx*)pWindow)->v7c(1, 1);
-    void* pContext = pSpec->mp18;
+    void* pContext = ((tWindowSpec*)pSpec)->mp18;
     if (pContext != 0)
     {
         if (((tIWindowEx*)pWindow)->v4c() != 0)
@@ -693,23 +718,23 @@ void __stdcall FUN_00e2f3f0(tWindowSpec* pSpec, int32_t nState)
 }
 
 // @ 0x00e2f480
-void __stdcall FUN_00e2f480(tWindowSpec* pSpec)
+void TC::f_e2f480(void* pSpec)
 {
     tIWindow* pWindow = ((cWindowManager*)SP::WindowManager())->v04();
     if (pWindow == 0)
         return;
-    pWindow = (tIWindow*)((tIWindowEx*)pWindow)->vf0(pSpec->mn00, 1);
+    pWindow = (tIWindow*)((tIWindowEx*)pWindow)->vf0(((tWindowSpec*)pSpec)->mn00, 1);
     if (pWindow == 0)
         return;
-    if (pSpec->mp04 != 0)
-        pWindow = (tIWindow*)((tIWindowEx*)pWindow)->vf0((uint32_t)pSpec->mp04, 0);
+    if (((tWindowSpec*)pSpec)->mp04 != 0)
+        pWindow = (tIWindow*)((tIWindowEx*)pWindow)->vf0((uint32_t)((tWindowSpec*)pSpec)->mp04, 0);
     if (pWindow == 0)
         return;
 
-    ((tIWindowEx*)pWindow)->v7c(1, !pSpec->mb14);
-    if (pSpec->mp18 != 0)
+    ((tIWindowEx*)pWindow)->v7c(1, !((tWindowSpec*)pSpec)->mb14);
+    if (((tWindowSpec*)pSpec)->mp18 != 0)
     {
-        FUN_00e2f340(pWindow, (tVisitMsg*)pSpec->mp18);
+        FUN_00e2f340(pWindow, (tVisitMsg*)((tWindowSpec*)pSpec)->mp18);
         return;
     }
     ((tIWindowEx*)pWindow)->v5c(0xffffffff);

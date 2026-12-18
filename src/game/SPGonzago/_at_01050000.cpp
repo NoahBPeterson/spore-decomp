@@ -16,6 +16,7 @@
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/GonzagoSystems.h"
 #include "SP/Accessor.h"
+#include "SP/GameNounManagerHelpers.h"
 typedef rw::math::fpu::Vector3Template<float, 0> RwVector3;
 typedef rw::math::fpu::QuaternionTemplate<float, 0> RwQuaternion;
 struct DirtyStateKey;
@@ -389,9 +390,6 @@ Quaternion* QuaternionFromFacingAndUp(Quaternion* pOut, const cSPVector3* pFacin
 }
 namespace SP {
 cSPVector3* FUN_0059aed0(const cSPVector3* pAxis, const cSPVector3* pPos, cSPVector3* pOut); // 0x0059aed0
-}
-namespace SP {
-void* FUN_01021230();                                                          // 0x01021230
 }
 namespace SP {
 struct cStar_s0105_d790 { int GetType(); };                                               // 0x00c8b550
@@ -771,7 +769,7 @@ void __stdcall FUN_0105e290(void* pWrapper, int nMagnitude)
                   (kUnit.z * t - up.z) * c1 + up.z);
     p->SetUp(&newUp);
 
-    float sign = (((cStar_s0105_d790*)FUN_01021230())->GetType() == 3) ? kNegOne : 1.0f;
+    float sign = (((cStar_s0105_d790*)SP::GetActiveStarID())->GetType() == 3) ? kNegOne : 1.0f;
     float angle = (((1.0f - c2) * (kSpinMin * kSpinMax - kSpinMax) + kSpinMax) * mag * sign) * kHalf;
 
     float s = sinf(angle);
@@ -798,6 +796,17 @@ void __stdcall FUN_0105e290(void* pWrapper, int nMagnitude)
     p->mbAimValid = 1;
 }
 }  // namespace SP
+
+// The caller (SPUFOLocomotion.cpp) invokes 0x0105e290 as this __thiscall member.
+class cUFOState;
+class cUFOLocomotion_s0105_f2d0 {
+public:
+    void UpdateCourse(cUFOState* pState, int32_t nDeltaMs);   // 0x0105e290
+};
+void cUFOLocomotion_s0105_f2d0::UpdateCourse(cUFOState* pState, int32_t nDeltaMs)
+{
+    SP::FUN_0105e290(pState, nDeltaMs);
+}
 
 // @ 0x0105eb90
 void __thiscall SP::cUFOLocomotion::FUN_0105eb90(MotionOutput* out)

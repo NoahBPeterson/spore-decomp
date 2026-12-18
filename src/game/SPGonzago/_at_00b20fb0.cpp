@@ -139,6 +139,19 @@ struct HtStrOwner {
   void        FUN_00b210d0(uint32_t* dst, uint32_t maxCount);
 };
 
+// Stand-in used by SPEditors/_at_00ef0000.cpp for the noun manager's
+// "create the primary noun if absent" entry point (0x00b20fb0).
+struct SNounMgr {
+  void __thiscall B20FB0();
+};
+
+// 0x00b21000 as called from SPGonzago/SPGameEditInputStrategy.cpp: the
+// noun-manager hash lookup, spelled with the caller's stand-in types.
+struct Noun;
+struct cNounManager {
+  Noun* __thiscall GetNoun(unsigned int typeID, unsigned int instanceID);
+};
+
 inline void HtStrOwner::FUN_00b210d0(uint32_t* dst, uint32_t maxCount)
 {
   HtStrNode** bucket = mTable.mpBuckets;
@@ -163,6 +176,18 @@ inline void HtStrOwner::FUN_00b210d0(uint32_t* dst, uint32_t maxCount)
       }
     } while (i < maxCount);
   }
+}
+
+// @ 0x00b20fb0
+void SNounMgr::B20FB0()
+{
+  ((SP::cGameNounManager*)this)->FUN_00b20fb0();
+}
+
+// @ 0x00b21000
+Noun* cNounManager::GetNoun(unsigned int typeID, unsigned int instanceID)
+{
+  return (Noun*)((Ht64Owner*)this)->FUN_00b21000((int)typeID, (int)instanceID);
 }
 
 

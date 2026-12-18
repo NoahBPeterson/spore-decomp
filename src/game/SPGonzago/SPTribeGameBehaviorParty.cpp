@@ -64,8 +64,10 @@ extern "C" void _ReadWriteBarrier(void);
 #pragma intrinsic(_ReadWriteBarrier)
 
 // unnamed retail callees and globals (address in the comment)
-extern "C" void  FUN_00921880(void* pNode, void* pHeader);
-extern "C" void  FUN_00DA6270(void* pObj, int arg);
+namespace eastl { void RBTreeErase(rbtree_node_base*, rbtree_node_base*); }  // 0x00921880
+struct cSPCreatureCitizen_s00da_5900;  // defined in SPGonzago/SPTribeBehaviorTrees.cpp
+bool __cdecl FUN_00da6270(cSPCreatureCitizen_s00da_5900*, int);  // 0x00da6270
+extern "C" int __fastcall FUN_00af9cf0(char* self, int edx_unused, int a4, float a8, int a12, float a16);  // 0x00af9cf0
 static const char gSimulatorName[] = "Simulator";   // 0x13f09b4  ("Simulator")
 extern const char  gAllocFileName;     // 0x13ebb38
 extern void* gVTable147BF60;      // 0x147bf60
@@ -165,8 +167,6 @@ struct AgentArgs {
 };
 struct FnD7A020  { void   __thiscall f(AgentArgs args); };
 extern "C" void  RBTreeInsert_009216a0(void* pNode, void* pParent, void* pHeader, U32 side) throw(...);
-extern "C" void  FUN_00921880(void* pNode, void* pHeader);
-extern "C" void  FUN_00DA6270(void* pObj, int arg);
 extern const char  gAllocFileName;     // 0x13ebb38
 extern void* gVTable147BF60;      // 0x147bf60
 extern void* gVTable147BF4C;      // 0x147bf4c
@@ -533,7 +533,6 @@ public:
     uint32_t pad00[0x14];
     tSlot_s00d7_9470* mSlotsBegin;          // +0x50 (mSlots)
     tSlot_s00d7_9470* mSlotsEnd;            // +0x54
-    void SetCenter(const cSPVector3& pos, float radius, const cSPVector3& dir, float altitude);   // 0x00af9cf0
 };
 }
 namespace SP {
@@ -909,7 +908,7 @@ void cTribeGameBehaviorParty::RemoveAgent(void** ppBlocks, U32 idx, U32 a3, U32 
         void* pCitizen = ((VT*)pBuf)->q02(0x4f176642);
         if (pCitizen != 0) {
             ((FnC14750*)pCitizen)->f(0);
-            FUN_00DA6270(pCitizen, 0xc);
+            FUN_00da6270((cSPCreatureCitizen_s00da_5900*)pCitizen, 0xc);
             pKey = (char*)pCitizen + 0x58;
         }
     }
@@ -918,7 +917,7 @@ void cTribeGameBehaviorParty::RemoveAgent(void** ppBlocks, U32 idx, U32 a3, U32 
     if (pFound != &mAgentTree.mAnchor) {
         mAgentTree.mSize--;
         RBTreeIncrement((RBNode*)pFound);
-        FUN_00921880(pFound, &mAgentTree.mAnchor);
+        eastl::RBTreeErase((eastl::rbtree_node_base*)pFound, (eastl::rbtree_node_base*)&mAgentTree.mAnchor);
         operator delete[](pFound);
     }
     ((FnD7A020*)this)->f(*reinterpret_cast<AgentArgs*>(&ppBlocks));
@@ -1000,7 +999,8 @@ int cTribeGameBehaviorParty_s00d7_9470::Action()
         float radius = pTarget->mSpatial.GetBoundingRadius() + slotRadius;
         const cSPVector3& center = pTarget->mSpatial.GetPosition();
         cSPVector3 dir = normalized_safe(Sub(pTribe->GetLeader()->mSpatial.GetPosition(), center));
-        mActionCircle.SetCenter(center, sqrtf((float)count * slotRadius * slotRadius + radius * radius), dir, 0.0f);
+        FUN_00af9cf0((char*)&mActionCircle, 0, (int)&center,
+                     sqrtf((float)count * slotRadius * slotRadius + radius * radius), (int)&dir, 0.0f);
         ((cSurfaceDecal*)&mActionCircle)->Emit(0, slotRadius * 0.5f);
         FUN_00d9aa20(&mActionCircle);
 

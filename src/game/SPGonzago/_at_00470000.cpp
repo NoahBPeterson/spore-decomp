@@ -148,6 +148,8 @@ struct IRefCounted { virtual void v0(); virtual void Release(); };
 template<class T> struct ResizeHoles_s0047_3e40 { enum { N = 6 }; };
 template<> struct ResizeHoles_s0047_3e40<uint32_t> { enum { N = 4 }; };
 template<class T> T* uninitialized_copy_ptr_s0047_3e40(T* first, T* last, T* dest);    // out of line (e.g. 0x004763a0)
+// The 8-byte pair range-copy helper is the C-linkage function defined in UTFSpore_Win32/instantiate.cpp.
+extern "C" PairIF* UninitCopy8Destruct(PairIF* first, PairIF* last, PairIF* dest);     // @ 0x004763a0
 template<class T> inline void destruct_s0047_3e40(T* first, T* last) { ScratchSlots<8>(); }
 struct false_type2 { false_type2() {} };
 struct Elem16Iter { Elem16* mIterator; Elem16Iter(Elem16* p) : mIterator(p) {} };
@@ -413,8 +415,19 @@ template vector<Pair8, 4>& vector<Pair8, 4>::operator=(const vector<Pair8, 4>&)
 ;
 
 // @ 0x00473e40
-template void vector_s0047_3e40<PairIF, 4>::reserve(uint32_t)
-;
+template<> void vector_s0047_3e40<PairIF, 4>::reserve(uint32_t n)
+{
+    if (n > (uint32_t)(mpCapacity - mpBegin)) {
+        PairIF* const pNewData = DoAllocate(n);
+        UninitCopy8Destruct(mpBegin, mpEnd, pNewData);
+        destruct_s0047_3e40(mpBegin, mpEnd);
+        DoFree(mpBegin, (uint32_t)(mpCapacity - mpBegin));
+        const int nPrevSize = mpEnd - mpBegin;
+        mpBegin = pNewData;
+        mpEnd = pNewData + nPrevSize;
+        mpCapacity = mpBegin + n;
+    }
+}
 
 // @ 0x00473f30
 template void vector_s0047_3e40<PairFF, 4>::push_back(const PairFF&)

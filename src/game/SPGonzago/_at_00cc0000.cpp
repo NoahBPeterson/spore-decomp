@@ -41,7 +41,8 @@ namespace EA { namespace Messaging { class Server; } }
 namespace EA { namespace Messaging { bool RemoveHandler(EA::Messaging::Server*, EA::Messaging::IHandler*, unsigned int const*, unsigned int, int); } }  // 0x00571db0
 struct Vector3_s00cc_efb0;
 struct cGameData;
-extern "C" int GetTribeCursorID(cGameData*, Vector3_s00cc_efb0 const*) throw(...);  // 0x00ccefb0
+int GetTribeCursorID(cGameData*, Vector3_s00cc_efb0 const*);  // 0x00ccefb0
+namespace Simulator { struct cGameTimeManager_s00cd6980 { bool __thiscall IsPaused(); }; }  // 0x00cce590
 struct IV_s00b6_94a0;
 extern "C" void FUN_00b69990(IV_s00b6_94a0*) throw(...);  // 0x00b69990
 extern "C" void* SP_GetGameTerrainCursor() throw(...);  // 0x00b30d70
@@ -305,7 +306,7 @@ cSpatialObjectView* __stdcall MakeFlakProjectileView(void* pObject)
 }
 
 // @ 0x00cce590
-bool __cdecl FUN_00cce590()
+bool __thiscall Simulator::cGameTimeManager_s00cd6980::IsPaused()
 {
     return GetPauseGateCount(0x64beb65) > 0;
 }

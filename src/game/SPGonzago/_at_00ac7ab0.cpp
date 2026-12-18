@@ -1,6 +1,7 @@
 // Functions near 0x00ac7ab0 whose own source file is not known yet.
 #include "types.h"
 #include <intrin.h>
+#include <new>
 #pragma intrinsic(_ReadWriteBarrier)
 
 struct IObj {                                  // +0x00 arg char, +0x18 ret ptr, +0x20 ret int
@@ -15,7 +16,8 @@ struct IObj {                                  // +0x00 arg char, +0x18 ret ptr,
     virtual int   b20();
 };
 
-extern "C" void* operator_new6(int size, const char* tag, int a, int b, int c, int d); // 0xf473a0
+// @ 0xf473a0 -- the six-argument EASTL "Simulator" allocator, C++ linkage
+void* __cdecl operator new[](unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 
 inline void* vs(void* p, int off) { return *(void**)((char*)*(void**)p + off); }
 
@@ -42,57 +44,58 @@ extern "C" IObj* FUN_00ac80d0_00ac80d0(IObj* p, int id) throw(...)
     return 0;
 }
 
-extern "C" void* FUN_00b95050(void* self);                     // 0xb95050
-extern "C" void* FUN_00b93810(void* self, float a, float b);   // 0xb93810
-extern "C" void* FUN_00b93840(void* self, float a, float b);   // 0xb93840
-extern "C" void* FUN_00b94a90(void* self, float a, float b);   // 0xb94a90
-extern "C" void  FUN_00b981a0(void* self, int idx, void* v);   // 0xb981a0
+// Local stand-ins for the classes defined in SPGonzago/_at_00b90000.cpp.
+// The decorated names these calls emit must match that file's definitions.
+struct FloatPairCtorA { FloatPairCtorA* FUN_00b93810(float a, float b); };  // 0xb93810
+struct FloatPairCtorB { FloatPairCtorB* FUN_00b93840(float a, float b); };  // 0xb93840
+struct CA { CA(float lo, float hi); };                                      // 0xb94a90
+struct CB { CB(); };                                                        // 0xb95050
+struct cChildList { void Add(unsigned int value, unsigned int object); };    // 0xb981a0
 
 void CVis::FUN_00ac8130()
 {
-    void* a = operator_new6(0x34, "Simulator", 0, 0, 0, 0);
-    void* ta = a ? FUN_00b95050(a) : 0;
-    void* b = operator_new6(0x10, "Simulator", 0, 0, 0, 0);
-    void* tb = b ? FUN_00b93810(b, 0x41a00000, 0x41f00000) : 0;
-    FUN_00b981a0(ta, 1, tb);
-    void* c = operator_new6(0x10, "Simulator", 0, 0, 0, 0);
-    void* tc = c ? FUN_00b93840(c, 0x40a00000, 0x41000000) : 0;
-    FUN_00b981a0(ta, 3, tc);
-    FUN_00b981a0(ta, 1, tb);
-    a = operator_new6(0x34, "Simulator", 0, 0, 0, 0);
-    ta = a ? FUN_00b95050(a) : 0;
-    b = operator_new6(0x10, "Simulator", 0, 0, 0, 0);
-    tb = b ? FUN_00b93810(b, 0x41700000, 0x41a00000) : 0;
-    FUN_00b981a0(ta, 1, tb);
-    c = operator_new6(0x10, "Simulator", 0, 0, 0, 0);
-    tc = c ? FUN_00b93840(c, 0x40800000, 0x41000000) : 0;
-    FUN_00b981a0(ta, 6, tc);
-    c = operator_new6(0x10, "Simulator", 0, 0, 0, 0);
-    tc = c ? FUN_00b94a90(c, 0x40800000, 0x40c00000) : 0;
-    FUN_00b981a0(ta, 6, tc);
-    c = operator_new6(0x10, "Simulator", 0, 0, 0, 0);
-    tc = c ? FUN_00b93810(c, 0x40400000, 0x40e00000) : 0;
-    FUN_00b981a0(ta, 1, tc);
-    FUN_00b981a0(ta, 1, tb);
-    a = operator_new6(0x34, "Simulator", 0, 0, 0, 0);
-    ta = a ? FUN_00b95050(a) : 0;
-    c = operator_new6(0x10, "Simulator", 0, 0, 0, 0);
-    tc = c ? FUN_00b93810(c, 0x40400000, 0x40e00000) : 0;
-    FUN_00b981a0(ta, 1, tc);
-    c = operator_new6(0x10, "Simulator", 0, 0, 0, 0);
-    tc = c ? FUN_00b94a90(c, 0x40800000, 0x40c00000) : 0;
-    FUN_00b981a0(ta, 4, tc);
-    FUN_00b981a0(ta, 1, tb);
-    a = operator_new6(0x34, "Simulator", 0, 0, 0, 0);
-    ta = a ? FUN_00b95050(a) : 0;
-    c = operator_new6(0x10, "Simulator", 0, 0, 0, 0);
-    tc = c ? FUN_00b93810(c, 0x41700000, 0x41a00000) : 0;
-    FUN_00b981a0(ta, 1, tc);
-    c = operator_new6(0x10, "Simulator", 0, 0, 0, 0);
-    tc = c ? FUN_00b93840(c, 0x41000000, 0x40c00000) : 0;
-    FUN_00b981a0(ta, 6, tc);
-    FUN_00b981a0(ta, 1, tb);
+    void* a = operator new[](0x34, "Simulator", 0, 0, 0, 0);
+    void* ta = a ? (void*)(new (a) CB) : 0;
+    void* b = operator new[](0x10, "Simulator", 0, 0, 0, 0);
+    void* tb = b ? (void*)((FloatPairCtorA*)b)->FUN_00b93810(0x41a00000, 0x41f00000) : 0;
+    ((cChildList*)ta)->Add(1, (unsigned int)tb);
+    void* c = operator new[](0x10, "Simulator", 0, 0, 0, 0);
+    void* tc = c ? (void*)((FloatPairCtorB*)c)->FUN_00b93840(0x40a00000, 0x41000000) : 0;
+    ((cChildList*)ta)->Add(3, (unsigned int)tc);
+    ((cChildList*)ta)->Add(1, (unsigned int)tb);
+    a = operator new[](0x34, "Simulator", 0, 0, 0, 0);
+    ta = a ? (void*)(new (a) CB) : 0;
+    b = operator new[](0x10, "Simulator", 0, 0, 0, 0);
+    tb = b ? (void*)((FloatPairCtorA*)b)->FUN_00b93810(0x41700000, 0x41a00000) : 0;
+    ((cChildList*)ta)->Add(1, (unsigned int)tb);
+    c = operator new[](0x10, "Simulator", 0, 0, 0, 0);
+    tc = c ? (void*)((FloatPairCtorB*)c)->FUN_00b93840(0x40800000, 0x41000000) : 0;
+    ((cChildList*)ta)->Add(6, (unsigned int)tc);
+    c = operator new[](0x10, "Simulator", 0, 0, 0, 0);
+    tc = c ? (void*)(new (c) CA(0x40800000, 0x40c00000)) : 0;
+    ((cChildList*)ta)->Add(6, (unsigned int)tc);
+    c = operator new[](0x10, "Simulator", 0, 0, 0, 0);
+    tc = c ? (void*)((FloatPairCtorA*)c)->FUN_00b93810(0x40400000, 0x40e00000) : 0;
+    ((cChildList*)ta)->Add(1, (unsigned int)tc);
+    ((cChildList*)ta)->Add(1, (unsigned int)tb);
+    a = operator new[](0x34, "Simulator", 0, 0, 0, 0);
+    ta = a ? (void*)(new (a) CB) : 0;
+    c = operator new[](0x10, "Simulator", 0, 0, 0, 0);
+    tc = c ? (void*)((FloatPairCtorA*)c)->FUN_00b93810(0x40400000, 0x40e00000) : 0;
+    ((cChildList*)ta)->Add(1, (unsigned int)tc);
+    c = operator new[](0x10, "Simulator", 0, 0, 0, 0);
+    tc = c ? (void*)(new (c) CA(0x40800000, 0x40c00000)) : 0;
+    ((cChildList*)ta)->Add(4, (unsigned int)tc);
+    ((cChildList*)ta)->Add(1, (unsigned int)tb);
+    a = operator new[](0x34, "Simulator", 0, 0, 0, 0);
+    ta = a ? (void*)(new (a) CB) : 0;
+    c = operator new[](0x10, "Simulator", 0, 0, 0, 0);
+    tc = c ? (void*)((FloatPairCtorA*)c)->FUN_00b93810(0x41700000, 0x41a00000) : 0;
+    ((cChildList*)ta)->Add(1, (unsigned int)tc);
+    c = operator new[](0x10, "Simulator", 0, 0, 0, 0);
+    tc = c ? (void*)((FloatPairCtorB*)c)->FUN_00b93840(0x41000000, 0x40c00000) : 0;
+    ((cChildList*)ta)->Add(6, (unsigned int)tc);
+    ((cChildList*)ta)->Add(1, (unsigned int)tb);
 }
 
 bool FUN_00ac8550(void* self, IObj* p);
-

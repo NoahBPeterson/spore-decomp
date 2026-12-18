@@ -11,6 +11,7 @@ extern "C" char g_14781ec[];
 #include "game/types.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "EA/ArgScript/cArguments.h"
+#include "EA/ArgScript/cCommandBase.h"
 #include "EA/ArgScript/cIParser.h"
 struct Owner;
 struct Src;
@@ -27,15 +28,15 @@ namespace SP { class cGameNounManager; }
 namespace SP { ::SP::cGameNounManager* NounManager(); }  // 0x00b3d300
 namespace SP { class cICheatManager; }
 namespace SP { ::SP::cICheatManager* CheatManager(); }  // 0x0067de20
+namespace SP { class cVehicleView { public: void ToggleShowPaths(); }; }  // defined in SPGonzago/SPVehicleView.cpp
+namespace Simulator { struct tGameDataVectorT; }  // defined in SPGonzago/SPTribeModeStrategy.cpp
+Simulator::tGameDataVectorT* __cdecl CreateGameDataVector();  // 0x00cd7d10
 
 // unnamed retail callees and globals (address in the comment)
-extern "C" void  FUN_00e94a00();  // 0x00e94a00  cVehicleView::ToggleShowPaths
 extern "C" void  FUN_00cac1a0();  // 0x00cac1a0  cVehicle::DebugChangeWeapons (cdecl 1)
-extern "C" void *FUN_0083c800();  // 0x0083c800  cCommandBase::cCommandBase (ecx)
 extern "C" void *FUN_00b21340();  // 0x00b21340  cGameNounManager::GetGameDataVector (ecx, 5)
 extern "C" void *FUN_00b25c30();  // 0x00b25c30  (ecx = noun manager)
 extern "C" void  FUN_00be1340();  // 0x00be1340  (ecx = manager)
-extern "C" void CreateGameDataVector() throw(...);  // 0x00cd7d10
 extern "C" void Fn_00d3d420() throw(...);  // 0x00d3d420
 extern "C" void FUN_00b1e500();  // 0x00b1e500
 extern "C" void *g_cmdMakeTradeRoutes;      // 0x0158167c
@@ -102,7 +103,7 @@ struct cCivModeStrategy {
 // @ 0x00cedff0
 void cCommandToggleShowPaths::Execute(void *args)
 {
-    FUN_00e94a00();
+    ((SP::cVehicleView *)this)->ToggleShowPaths();  // 0x00e94a00
 }
 
 // @ 0x00cee010
@@ -135,19 +136,19 @@ Simulator::cCivModeStrategy::cCivModeStrategy()
 
     c = (CommandObj *)operator new[](kCommandSize, g_13f09b4, 0, 0, 0, 0);
     if (c) {
-        ((void *(__thiscall *)(void *))FUN_0083c800)(c);
+        ((EA::ArgScript::cCommandBase*)c)->cCommandBase::cCommandBase();  // 0x0083c800
         c->m_vtbl00 = (void **)kVTblToggleShowPaths;
     }
 
     c = (CommandObj *)operator new[](kCommandSize, g_13f09b4, 0, 0, 0, 0);
     if (c) {
-        ((void *(__thiscall *)(void *))FUN_0083c800)(c);
+        ((EA::ArgScript::cCommandBase*)c)->cCommandBase::cCommandBase();  // 0x0083c800
         c->m_vtbl00 = (void **)kVTblSetVehicleWeapons;
     }
 
     c = (CommandObj *)operator new[](kCommandSize, g_13f09b4, 0, 0, 0, 0);
     if (c) {
-        ((void *(__thiscall *)(void *))FUN_0083c800)(c);
+        ((EA::ArgScript::cCommandBase*)c)->cCommandBase::cCommandBase();  // 0x0083c800
         c->m_vtbl00 = (void **)kVTblMakeTradeRoutes;
     }
 }

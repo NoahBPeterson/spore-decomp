@@ -30,6 +30,23 @@ struct cSPMission_s00c4_98e0 {  // defined in SPGonzago/SPMission.cpp
 struct cPlanetModel_s00b8_d190 {  // defined in SPGonzago/_at_00b80000.cpp
     bool FUN_00b8e040(unsigned int);  // 0x00b8e040
 };
+// Stand-ins matching the definitions of the functions called below (file-local definitions):
+struct SpUIntVector {  // defined in UTFSpore_Win32/instantiate.cpp
+    void DoInsertValue(unsigned*, const unsigned&);  // 0x004558a0
+};
+struct VPlanet {  // defined in SPGonzago/_at_00c709d0_b.cpp
+    int FUN_00c710c0();                  // 0x00c710c0
+    VPlanet* FUN_00c71430(int, char);    // 0x00c71430
+};
+struct cPlanet_s00c7_1030 {  // defined in SPGonzago/SmallFunctions.cpp
+    void GetItem();  // 0x00c71030
+};
+struct cCivData_s00fd_9410 {  // defined in SPMovie/SmallFunctions.cpp
+    float GetWealth();  // 0x00fd9410
+};
+struct cSimItem_s00ff_0370 {  // defined in SPGonzago/MoreSmallFunctions.cpp
+    void FUN_00ff0370(float);  // 0x00ff0370
+};
 using SP::cHerd;
 
 // ---- items of slice s00c54f90 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -260,7 +277,6 @@ public:
 namespace SP {
 class cSimItem {
 public:
-    void FUN_00ff0370(float value);                    // 0x00ff0370
 };
 }
 namespace SP {
@@ -285,9 +301,6 @@ public:
     cStarRecordRef* mpStarRecord;                      // +0x13c
     uint8_t         pad140[0x78];
     uint8_t         mPendingEventCount;                // +0x1b8
-    void FUN_00c71430(int32_t a, int32_t b);           // 0x00c71430
-    int32_t FUN_00c710c0();                            // 0x00c710c0 item group count
-    void* FUN_00c71030(int32_t index);                 // 0x00c71030 item group by index
 };
 }
 namespace SP {
@@ -341,12 +354,8 @@ namespace SP {
 cSPSimulatorSpaceGame* __cdecl GetUFOSimulator();      // 0x00ffbe50
 }
 namespace SP {
-void __cdecl FUN_00ff0370(void* pObject, float value); // 0x00ff0370
-}
-namespace SP {
 class cScaleSource {
 public:
-    double FUN_00fd9410();                             // 0x00fd9410
 };
 }
 namespace SP {
@@ -361,7 +370,6 @@ struct tU32Vector {
     uint32_t* mpEnd;                                   // +0x04
     uint32_t* mpCapacity;                              // +0x08
     uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
-    static void FUN_004558a0(uint32_t* pEnd, const uint32_t* pValue);    // 0x004558a0
     void push_back(uint32_t value)
     {
         if (mpEnd < mpCapacity) {
@@ -370,7 +378,7 @@ struct tU32Vector {
             if (pSlot)
                 *pSlot = value;
         } else {
-            FUN_004558a0(mpEnd, &value);
+            ((::SpUIntVector*)this)->DoInsertValue(mpEnd, value);
         }
     }
 };
@@ -480,7 +488,7 @@ bool cSPGenericPressureEvent_s00c5_62b0::Init()
     EventLog()->ModifyEventText(mEventID, text.mpBegin);
     mEventIDList.push_back((uint32_t)mEventID);
 
-    mpActivePlanet->FUN_00c71430(3, 1);
+    ((::VPlanet*)mpActivePlanet)->FUN_00c71430(3, (char)1);
     mpActivePlanet->mPendingEventCount++;
     text.Release();
     return ok;
@@ -495,7 +503,7 @@ int32_t cSPGenericPressureEvent_s00c5_62b0::Update(uint32_t delta)
     if (result == 3) {
         int32_t required = mPressureTarget;
         if (((cPlanetModel_s00b8_d190*)mpActivePlanet->mpStarRecord)->FUN_00b8e040(g_placeloyaltyBooster)) {
-            double scale = FUN_0107bcb0()->FUN_00fd9410();
+            double scale = ((::cCivData_s00fd_9410*)FUN_0107bcb0())->GetWealth();
             required = (int32_t)(int64_t)((double)(uint32_t)required * scale);
         }
 
@@ -510,12 +518,13 @@ int32_t cSPGenericPressureEvent_s00c5_62b0::Update(uint32_t delta)
             ((O_00c48e50*)this)->push(eventID);
             mEventID = (int32_t)eventID;
 
-            int32_t numGroups = mpActivePlanet->FUN_00c710c0();
+            int32_t numGroups = ((::VPlanet*)mpActivePlanet)->FUN_00c710c0();
             for (int32_t i = 0; i < numGroups; ++i) {
-                tItemGroup* pGroup = (tItemGroup*)mpActivePlanet->FUN_00c71030(i);
+                ((::cPlanet_s00c7_1030*)mpActivePlanet)->GetItem();
+                tItemGroup* pGroup = (tItemGroup*)mpActivePlanet->mpStarRecord;
                 int32_t numObjects = (int32_t)(pGroup->mpObjectsEnd - pGroup->mpObjects);
                 for (int32_t j = 0; j < numObjects; ++j)
-                    pGroup->mpObjects[j]->FUN_00ff0370(0.0f);
+                    ((::cSimItem_s00ff_0370*)pGroup->mpObjects[j])->FUN_00ff0370(0.0f);
             }
             mPressureTarget = -1;
             text.Release();

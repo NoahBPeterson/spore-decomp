@@ -373,9 +373,9 @@ struct CamInfo {
 extern "C" char g_1695244[];
 extern "C" void __cdecl FUN_00c88d10(void* first, void* last, void* dst) throw(...);
 extern "C" void __cdecl sub_c8a890(void* self);
-extern "C" void __cdecl EraseEffect(void* self) throw(...);          // eastl vector<tEffectInfo>::erase(first, last)
-extern "C" void __cdecl FUN_00c8a890(void* self);          // eastl vector<tEffectInfo>::erase(first, last)
-extern "C" float* __cdecl Matrix3FromQuaternion(float* dst, const float* q); // 0x0059c190
+extern "C" void* __fastcall EraseEffect(void* v, int, void* first, void* last) throw(...);  // 0x00c8a890, @EraseEffect@16 (definer in _at_00c89d60_b.cpp)
+struct Matrix33T;   // 0x0059c190 global struct in SPEditors/SPEditorAnimatedCreatureManager.cpp
+Matrix33T& __cdecl Matrix3FromQuaternion(Matrix33T& result, rw::math::fpu::QuaternionTemplate<float, 0> const& q); // 0x0059c190
 typedef unsigned char  u8;
 typedef unsigned short u16;
 typedef unsigned int   u32;
@@ -643,7 +643,7 @@ void Simulator::cSpatialObject::UpdateEffects()
                     msg.mCount++;
                     float* quat = ((ViewVirtuals*)this)->Rotation();
                     Matrix33_s00c8_aa60 mat;
-                    Matrix3FromQuaternion(&mat.m0, quat);
+                    ((float* (__cdecl*)(float*, const float*))Matrix3FromQuaternion)(&mat.m0, quat);
                     msg.mMatrix.CopyFrom(mat);
                     msg.mFlags |= 2;
                     msg.mCount++;
@@ -799,7 +799,7 @@ Simulator::SpatialEffect* Simulator::cSpatialObject::CreateEffectInternal(void* 
 
             float* quat = ((ViewVirtuals*)this)->Rotation();
             Matrix33_s00c8_aa60 mat;
-            Matrix3FromQuaternion(&mat.m0, quat);
+            ((float* (__cdecl*)(float*, const float*))Matrix3FromQuaternion)(&mat.m0, quat);
                 msg.mMatrix.CopyFrom(mat);
             msg.mFlags |= 2;
             msg.mCount++;
@@ -855,7 +855,7 @@ void Simulator::cSpatialObject::DestroyAllEffects(int param)
         }
         ((void(__thiscall*)(void*, int))(*(void***)it->mpEffect)[0xc / 4])(it->mpEffect, force);
     }
-    ((void(__thiscall*)(void*, tEffectInfo*, tEffectInfo*))FUN_00c8a890)(vec, vec->pBegin, vec->pEnd);
+    ((void(__thiscall*)(void*, tEffectInfo*, tEffectInfo*))EraseEffect)(vec, vec->pBegin, vec->pEnd);
 }
 
 // @ 0x00c8b130

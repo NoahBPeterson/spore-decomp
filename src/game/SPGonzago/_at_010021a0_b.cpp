@@ -2,6 +2,7 @@
 #include "types.h"
 #include <intrin.h>
 #include "rw/math/fpu/VectorTemplates.h"
+#include "EA/IO/StreamAdapter.h"
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 
 
@@ -236,8 +237,6 @@ struct Cls {
     void Run(Civ* target);
 };
 
-extern "C" void EA_IO_WriteUint32(void* dst, const void* src, int n, int flag);    // 0x0093aa70
-
 struct IOConnect {                                                                 // reached from a serializable's +0x20
     virtual void a0(); virtual void a1(); virtual void a2();
     virtual void a3(); virtual void a4(); virtual void a5();
@@ -265,7 +264,7 @@ extern "C" void FUN_01002e30(SerContainer* c, PRecList* list) throw(...)
     IOConnect* __restrict conn = c->GetConnect();
     int count = nCount;
     void* writer = conn->GetWriter();
-    EA_IO_WriteUint32(writer, &count, 1, 0);
+    EA::IO::WriteUint32((EA::IO::IStream*)writer, (const uint32_t*)&count, 1, 0);
     PRec5* p = list->begin;
     PRec5* end = list->end;
     for (; p != end; ++p)

@@ -4,6 +4,7 @@
 
 #include "game/types.h"
 #include "SP/cSPCreatureBase.h"
+#include "SP/cSPCreatureCitizen.h"
 #include "SP/cLocalInputState.h"
 #include "SP/cCommunity.h"
 #include "SP/cGameNounManager.h"
@@ -92,14 +93,13 @@ struct AbilityCreature {
     void*          FUN_00c0ee60();             // 0x00c0ee60
     unsigned char  FUN_00c0e0c0(int id);       // 0x00c0e0c0
     unsigned char  FUN_00c0c0e0();             // 0x00c0c0e0
-    int            FUN_00c22dc0();             // 0x00c22dc0
 };
 struct cTribe {
     cTool* GetToolOfType(int);             // 0x00c8f6e0
 };
 typedef void         (__thiscall *TerrainCursorGetObjectsVfn)(void*, SpatialVec*);  // 0x00b30d70 result vftable slot 0x5c
 typedef void*        (__thiscall *SpatialCastVfn)(void*, unsigned);                 // cSpatialObject vftable slot 0xb8
-void   FUN_00ad92d0(void* vec);              // 0x00ad92d0 eastl::vector<>::~vector
+struct ObjVec_s00ad_92d0 { void Destroy(); };  // 0x00ad92d0, defined in SPGonzago/SmallFunctions.cpp
 // ---- items of slice s00d1f650 end
 
 // ---- items of slice s00d2dd20 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -314,12 +314,12 @@ unsigned char F_d201f0(AbilityInfo* ability)
         void*  obj = ((SpatialCastVfn)svt[0xb8 / 4])(so, 0x4f176642);
         if (obj == 0)
             continue;
-        if (((AbilityCreature*)obj)->FUN_00c22dc0() == tool) {
+        if (((SP::cSPCreatureCitizen*)obj)->GetSpecializedTool() == tool) {
             found = 1;
             break;
         }
     }
-    FUN_00ad92d0(&vec);
+    ((ObjVec_s00ad_92d0*)&vec)->Destroy();
     return found;
 }
 

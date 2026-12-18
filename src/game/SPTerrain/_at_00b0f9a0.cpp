@@ -1,4 +1,5 @@
 // Functions near 0x00b0f9a0 whose own source file is not known yet.
+#include "SP/GonzagoSystems.h"
 struct il2c_vc0 {
     virtual void s0();
     virtual void s1();
@@ -90,8 +91,6 @@ struct il2c_vc9 {
     virtual int s6(int);
 };
 
-struct C_00b3d250 { int FUN_00b3d250(); };
-
 // @ 0x00b0f9a0
 extern "C" bool __fastcall FUN_00b0f9a0(char* self, int edx_unused)
 {
@@ -110,7 +109,7 @@ extern "C" bool __fastcall FUN_00b0f9a0(char* self, int edx_unused)
     int t1055;
     bool t1061;
     t1003 = (int)((int)(self));
-    t1006 = (int)((C_00b3d250*)((int)(self)))->FUN_00b3d250();
+    t1006 = (int)SP::GameInputManager();
     t1007 = (int)(t1006);
     if ((unsigned char)*(unsigned char*)((char*)(t1003) + 17) == (unsigned char)0) {
         if ((unsigned char)*(unsigned char*)((char*)(t1003) + 793) != (unsigned char)0) {

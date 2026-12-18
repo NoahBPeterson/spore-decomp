@@ -361,9 +361,10 @@ void __cdecl PhysicsMoveUFO(cSPVector3_s0105_f2d0* pPosition, cSPVector3_s0105_f
 cSPVector3_s0105_f2d0* __cdecl RotateVectorByQuaternion(cSPVector3_s0105_f2d0* pOut,
                                              const cSPVector3_s0105_f2d0* pAxis,
                                              const cSPVector4_s0105_f2d0* pQuat);     // 0x0059aed0
-cSPVector4_s0105_f2d0* __cdecl QuaternionFromFacingAndUp(cSPVector4_s0105_f2d0* pOut,
-                                              const cSPVector3_s0105_f2d0* pFacing,
-                                              const cSPVector3_s0105_f2d0* pUp);      // 0x0069b600
+// 0x0069b600: SPMathUtilities.cpp defines this with C linkage (_QuaternionFromFacingAndUp_0069b600).
+extern "C" void* __cdecl QuaternionFromFacingAndUp_0069b600(void* pOut, const void* pFacing, const void* pUp);
+                                              
+                                              
 cSPVector3_s0105_f2d0* __cdecl RotateVectorInPlace(cSPVector3_s0105_f2d0* pVector,
                                         const cSPVector4_s0105_f2d0* pQuat);          // 0x00799320
 cSPVector4_s0105_f2d0* __cdecl SlerpHeading(const cSPVector4_s0105_f2d0* pFrom, cSPVector4_s0105_f2d0* pOut,
@@ -476,9 +477,7 @@ inline float Clamp(float v, float lo, float hi)
 extern const Vector3_s0106_0df0 kXAxis;                 // 0x015B8D9C (1,0,0)
 extern const Vector3_s0106_0df0 kYAxis;                 // 0x015B8DA8 (0,1,0)
 static const float kDegToRad = 0.017453292f;
-namespace SP {
-Quaternion_s0106_0df0 QuaternionFromFacingAndUp(const Vector3_s0106_0df0& facing, const Vector3_s0106_0df0& up);    // 0x0069B600
-}
+// 0x0069B600 is called through the C-linkage QuaternionFromFacingAndUp_0069b600 declaration above.
 namespace SP {
 class cGonzagoTimer_s0106_0df0 {                              // 0x20 bytes
 public:
@@ -488,7 +487,7 @@ public:
 namespace SP {
 class cUFOKinestheticsTuning_s0106_0df0 {
 public:
-    static cUFOKinestheticsTuning_s0106_0df0* Get();          // 0x00C37360 (global 0x0168DF68)
+    // 0x00C37360: SPGameDataUFO.cpp defines GetUFOKinestheticsTuning with C linkage.
 
     uint32_t pad00[0x17C / 4];
     float mMaxDamageSpeed;                         // +0x17C
@@ -730,9 +729,9 @@ extern "C" cSpaceGame*        SpaceGameGet() throw(...);                 // 0x01
 namespace SP {
 cUFOSimulator*     GetUFOSimulator_s0106_0df0();              // 0x00FFBE50
 }
-namespace SP {
-extern "C" void  CreateGameDataVector() throw(...);                           // 0x00CD7D10
-}
+// 0x00CD7D10: SPTribeModeStrategy.cpp defines this with C++ linkage.
+namespace Simulator { struct tGameDataVectorT; }
+Simulator::tGameDataVectorT* __cdecl CreateGameDataVector();
 namespace SP {
 extern "C" void  Fn_00d3d420() throw(...);                           // 0x00D3D420
 }
@@ -767,7 +766,7 @@ public:
     void UpdateAltitude(cGameDataUFO* ufo);                                  // 0x0105C8D0
     void ResolvePlanetaryCollisions(cGameDataUFO* ufo, float dt);            // 0x01060150
     Vector3_s0106_0df0 GetTargetPosition(cGameDataUFO* ufo);                            // 0x0105FBC0
-    static void BeginLeavePlanet(cGameDataUFO* ufo, float t, unsigned int deltaTime);  // 0x0105F760
+    // 0x0105F760: defined in this file as the C-linkage UpdateSolarAvoidance.
 
     uint32_t pad[4];
 };
@@ -1065,7 +1064,7 @@ void cUFOLocomotion_s0105_f2d0::UpdateSolarGalaxyLocomotion(cUFOState* pState, i
                        + directionB.mZ * kUnit.mZ;
         if (fabsf(fAxisDot) < 0.999f) {
             cSPVector4_s0105_f2d0 quat;
-            QuaternionFromFacingAndUp(&quat, &directionB, &kUnit);
+            QuaternionFromFacingAndUp_0069b600(&quat, &directionB, &kUnit);
             RotateVectorInPlace(&directionA, &quat);
             SlerpHeading(&quat, &pShip->mSolarHeading, &directionA, fSpeedScale);
         }
@@ -1167,7 +1166,7 @@ extern "C" void UpdateSolarAvoidance(cUFOShipState* pShip, float fAmplitude, int
         vDirection.mZ *= fInvLength;
 
         cSPVector4_s0105_f2d0 quat;
-        QuaternionFromFacingAndUp(&quat, &vDirection, &kUnit);
+        QuaternionFromFacingAndUp_0069b600(&quat, &vDirection, &kUnit);
 
         float fQuatLength = sqrtf(quat.mX * quat.mX + quat.mY * quat.mY
                                 + quat.mZ * quat.mZ + quat.mW * quat.mW);
@@ -1320,7 +1319,7 @@ cSPVector3_s0105_f2d0* __stdcall UpdateSolarBody(cSPVector3_s0105_f2d0* pOut, cU
 // @ 0x01060df0
 void SP::cUFOLocomotion_s0106_0df0::UpdatePlanetLocomotion(SP::cLocomotionContext* pContext, unsigned int deltaTime)
 {
-    SP::cUFOKinestheticsTuning_s0106_0df0* pTuning = SP::cUFOKinestheticsTuning_s0106_0df0::Get();
+    SP::cUFOKinestheticsTuning_s0106_0df0* pTuning = (SP::cUFOKinestheticsTuning_s0106_0df0*)::GetUFOKinestheticsTuning();
     SP::cGameDataUFO* ufo = static_cast<SP::cGameDataUFO*>(pContext->mpObject);
 
     if (ufo->mIgnoreLocomotion)
@@ -1333,7 +1332,7 @@ void SP::cUFOLocomotion_s0106_0df0::UpdatePlanetLocomotion(SP::cLocomotionContex
         float minDistSq = 3.402823466e+38F;
         SP::cNearbyNoun* pNearest = NULL;
         SP::tGameDataVector_s0106_0df0* pVec = SP::NounManager()->GetGameDataVector(
-            (void*)SP::CreateGameDataVector, (void*)SP::Fn_00d3d420, (void*)&FUN_00acdff0,
+            (void*)CreateGameDataVector, (void*)SP::Fn_00d3d420, (void*)&FUN_00acdff0,
             (void*)SP::FUN_00b1e500, &SP::kNearbyNounTypeData);
         for (SP::cNearbyNoun** it = pVec->mpBegin; it != pVec->mpEnd; ++it) {
             SP::cNearbyNoun* pNoun = *it;
@@ -1482,7 +1481,7 @@ void SP::cUFOLocomotion_s0106_0df0::UpdatePlanetLocomotion(SP::cLocomotionContex
         ufo->mLastTangentialVelocity = Vector3_s0106_0df0::ZERO;
         SP::cPlanetCamera* pCamera = SP::GetPlanetCamera();
         if (pCamera != NULL && pCamera->GetUFOEscapeAltitude() > ufo->mZoomAltitude)
-            BeginLeavePlanet(ufo, 1.0f, deltaTime);
+            UpdateSolarAvoidance((cUFOShipState*)ufo, 1.0f, (int32_t)deltaTime);
         UpdateAltitude(ufo);
     } else {
         // zoom altitude changed: leave the hover state and snap to the destination
@@ -1534,14 +1533,18 @@ void SP::cUFOLocomotion_s0106_0df0::UpdatePlanetLocomotion(SP::cLocomotionContex
         Vector3_s0106_0df0 axis = pAxisSource->SafeNormalized();
         Quaternion_s0106_0df0 spin = Quaternion_s0106_0df0::AxisAngle(axis, rotation).Normalized();
         facing = RotateVector(forward, spin);
-        targetOrientation = Normalize(SP::QuaternionFromFacingAndUp(facing, up));
+        Quaternion_s0106_0df0 qFacingUp;
+        QuaternionFromFacingAndUp_0069b600(&qFacingUp, &facing, &up);
+        targetOrientation = Normalize(qFacingUp);
         bTurn = true;
     } else if (bIsPlayer && pSim->mbMouseSteering && !ufo->mAtDestination) {
         // mouse steering: face where the planet camera looks
         SP::cPlanetCamera* pCamera = SP::GetPlanetCamera();
         if (pCamera != NULL) {
             facing = pCamera->mFacing;
-            targetOrientation = Normalize(SP::QuaternionFromFacingAndUp(facing, up));
+            Quaternion_s0106_0df0 qFacingUp;
+            QuaternionFromFacingAndUp_0069b600(&qFacingUp, &facing, &up);
+            targetOrientation = Normalize(qFacingUp);
             bTurn = true;
         }
     } else if (ufo->mRotateTowardsDestination && !ufo->mAtDestination &&
@@ -1554,7 +1557,9 @@ void SP::cUFOLocomotion_s0106_0df0::UpdatePlanetLocomotion(SP::cLocomotionContex
         float dist = toDest.Length();
         if (dist > 5.0f)
             facing = toDest * (1.0f / dist);
-        targetOrientation = Normalize(SP::QuaternionFromFacingAndUp(facing, up));
+        Quaternion_s0106_0df0 qFacingUp;
+        QuaternionFromFacingAndUp_0069b600(&qFacingUp, &facing, &up);
+        targetOrientation = Normalize(qFacingUp);
         bTurn = true;
     }
 

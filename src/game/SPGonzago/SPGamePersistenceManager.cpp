@@ -3,6 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+#include "write_container.h"
 namespace SP { class cIObjectDatabaseOStream; }
 void FUN_00ba7590(SP::cIObjectDatabaseOStream*, char*);  // 0x00ba7590
 namespace Simulator { class ISerializerWriteStream; }
@@ -301,8 +302,9 @@ bool ToXml_00b04120(void* pData, const char* pName, int depth);
 namespace Simulator {
 bool ToXml_00baa2b0(void* pData, const char* pName, int depth);
 }
-namespace Simulator {
-extern "C" bool FUN_00fe4be0(void* pData, const char* pName, int depth) throw(...);
+// 0x00fe4be0: explicit-instantiation reference to the writer defined in SPBadgeManager.cpp
+namespace ContainerWriter {
+extern template bool WriteTree<Map<unsigned, TypedValue<Int32Type> > >(Writer*, const char*, const Tree*);
 }
 namespace Simulator {
 extern "C" void FUN_00b269b0(Attribute* pAttr) throw(...);
@@ -368,7 +370,7 @@ namespace Simulator {
 #define NOUNS_ATTR    Read_00b1fbf0, Write_00b1fbf0, ReadText_00c2e4e0, WriteText_00692fb0, Validate_00b20230, ToXml_00ac8050
 }
 namespace Simulator {
-#define OBJCOUNT_ATTR FUN_00bab620, Write_00ba7590, ReadText_00c2e4e0, WriteText_00692fb0, Validate_00d011e0, FUN_00fe4be0
+#define OBJCOUNT_ATTR FUN_00bab620, Write_00ba7590, ReadText_00c2e4e0, WriteText_00692fb0, Validate_00d011e0, (ToXmlFunction_t)&ContainerWriter::WriteTree<ContainerWriter::Map<unsigned, ContainerWriter::TypedValue<ContainerWriter::Int32Type> > >
 }
 namespace Simulator {
 #define TIMESTAMP_ATTR Read_00b26970, Write_00b26990, ReadText_00c2e4e0, WriteText_00692fb0, AlwaysValid<int>, ToXml_00ac8050
@@ -396,7 +398,7 @@ void InitGameSnapshotAttributes()
 {
     ADD_SNAP(0, "mFileVersionMajor", 0x4162d88, 0xc, Read4i<0>, Write4i<0>, ReadTexti<0>, WriteTexti<0>, AlwaysValidi<0>, ToXmli<0>)
     ADD_SNAP(1, "mFileVersionMinor", 0x4162d89, 0x10, Read4i<1>, Write4i<1>, ReadTexti<1>, WriteTexti<1>, AlwaysValidi<1>, ToXmli<1>)
-    ADD_SNAP(2, "mObjectCountMap", 0x4162d8a, 0x14, FUN_00bab620, (bool (__cdecl*)(ISerializerWriteStream*, void*))&FUN_00ba7590, ReadTexti<2>, WriteTexti<2>, Validate_00d011e0, FUN_00fe4be0)
+    ADD_SNAP(2, "mObjectCountMap", 0x4162d8a, 0x14, FUN_00bab620, (bool (__cdecl*)(ISerializerWriteStream*, void*))&FUN_00ba7590, ReadTexti<2>, WriteTexti<2>, Validate_00d011e0, (ToXmlFunction_t)&ContainerWriter::WriteTree<ContainerWriter::Map<unsigned, ContainerWriter::TypedValue<ContainerWriter::Int32Type> > >)
     ADD_SNAP(3, "mTimeStamp", 0x4162d8b, 0x30, Simulator::ReadGameTime, Write_00b26990, ReadTexti<3>, WriteTexti<3>, AlwaysValidi<3>, Simulator::ToXmlObjectPtr)
     {
         Attribute a;

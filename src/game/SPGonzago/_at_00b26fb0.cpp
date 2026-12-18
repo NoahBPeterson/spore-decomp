@@ -1,5 +1,5 @@
 // Functions near 0x00b26fb0 whose own source file is not known yet.
-struct C_00423650 { void FUN_00423650(unsigned int, unsigned int); };
+#include "eastl/string.h"
 
 // @ 0x00b26fb0
 extern "C" int __fastcall FUN_00b26fb0(char* self, int edx_unused, int a4)
@@ -60,21 +60,21 @@ extern "C" int __fastcall FUN_00b26fb0(char* self, int edx_unused, int a4)
         t1005 = (int)(*(int*)((char*)(t1002) + 4));
         t1006 = (int)(*(int*)((char*)(t1002)));
         t1007 = (int)(t1004);
-        ((C_00423650*)(t1007))->FUN_00423650((unsigned int)(t1006), (unsigned int)(t1005));
+        ((eastl::basic_string<wchar_t, eastl::allocator>*)(t1007))->assign((const wchar_t*)(t1006), (const wchar_t*)(t1005));
     }
     t1011 = (int)(t1002 + (int)16);
     t1012 = (int)(t1004 + (int)16);
     if (t1011 != t1012) {
         t1013 = (int)(*(int*)((char*)(t1011) + 4));
         t1014 = (int)(*(int*)((char*)(t1011)));
-        ((C_00423650*)(t1012))->FUN_00423650((unsigned int)(t1014), (unsigned int)(t1013));
+        ((eastl::basic_string<wchar_t, eastl::allocator>*)(t1012))->assign((const wchar_t*)(t1014), (const wchar_t*)(t1013));
     }
     t1018 = (int)(t1002 + (int)32);
     t1019 = (int)(t1004 + (int)32);
     if (t1018 != t1019) {
         t1020 = (int)(*(int*)((char*)(t1018) + 4));
         t1021 = (int)(*(int*)((char*)(t1018)));
-        ((C_00423650*)(t1019))->FUN_00423650((unsigned int)(t1021), (unsigned int)(t1020));
+        ((eastl::basic_string<wchar_t, eastl::allocator>*)(t1019))->assign((const wchar_t*)(t1021), (const wchar_t*)(t1020));
     }
     t1025 = (int)(*(int*)((char*)(t1002) + 48));
     *(int*)((char*)(t1004) + 48) = (int)(t1025);

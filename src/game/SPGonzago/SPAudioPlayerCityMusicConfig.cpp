@@ -30,7 +30,7 @@ void GetPropertyAsUint32(void* pList, uint32_t nKey, uint32_t* pValue);        /
 void GetPropertyT(void* pList, uint32_t nKey, int32_t* pValue);              // 0x0040cf10
 void GetPropertyAsUint32Array(void* pList, uint32_t nKey, int32_t* pCount,
                               uint32_t** ppValues);                         // 0x006a0840
-void FUN_00eb1460(int32_t nCount, void** ppValues);              // 0x00eb1460
+struct R00eb1460 { void resize_00eb1460(unsigned int n, const unsigned& v); }; // 0x00eb1460
 extern uint32_t g_nResourceKeyA;                                // 0x015a93b4
 extern uint32_t g_nResourceKeyB;                                // 0x015a93b8
 extern uint32_t g_nResourceKeyC;                                // 0x015a93bc
@@ -227,8 +227,8 @@ bool cPlayerCityMusicConfig::Reload(uint32_t nKeyA, uint32_t nKeyB, uint32_t nKe
     uint32_t* pKeysEnd = nullptr;
     uint32_t* pKeyData = nullptr;
     ((cPropertyList*)pList)->GetProperty(0, (EA::Variant const**)&pKeys);
-    FUN_00eb1460((int32_t)((uint8_t*)pKeysEnd - (uint8_t*)pKeys) >> 2, (void**)&pKeyData);
-    FUN_00eb1460((int32_t)((uint8_t*)pKeysEnd - (uint8_t*)pKeys) >> 2, (void**)&pKeyData);
+    ((R00eb1460*)pList)->resize_00eb1460((int32_t)((uint8_t*)pKeysEnd - (uint8_t*)pKeys) >> 2, *(const unsigned*)&pKeyData);
+    ((R00eb1460*)pList)->resize_00eb1460((int32_t)((uint8_t*)pKeysEnd - (uint8_t*)pKeys) >> 2, *(const unsigned*)&pKeyData);
 
     if (pKeys != nullptr) {
         int32_t nIndex = 0;

@@ -6,7 +6,7 @@
 
 // unnamed retail callees and globals (address in the comment)
 extern wchar_t gEmptyWString[];                       // 0x1667bac shared empty string
-extern "C" void EASTL_allocator_deallocate(void* p);  // 0xf47380
+void operator delete[](void* p) throw();                // 0xf47380 (EASTL_allocator_deallocate)
 extern "C" void* memcpy(void*, const void*, unsigned);  // E8 call (non-dllimport thunk)
 extern const char g_allocFile[];                      // 0x13ebb38 EASTL/allocator.h path
 #include <stdlib.h>   // atol, strtoul, wcstol (msvcr90 imports)
@@ -22,7 +22,7 @@ namespace EA { namespace IO { extern "C" wchar_t* FUN_009309b0(wchar_t*, wchar_t
 
 // ---- items of slice s00687c20 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern wchar_t gEmptyWString[];                       // 0x1667bac shared empty string
-extern "C" void EASTL_allocator_deallocate(void* p);  // 0xf47380
+void operator delete[](void* p) throw();                // 0xf47380 (EASTL_allocator_deallocate)
 extern "C" void* memcpy(void*, const void*, unsigned);  // E8 call (non-dllimport thunk)
 extern const char g_allocFile[];                      // 0x13ebb38 EASTL/allocator.h path
 void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);      // 0xf473a0 EA 6-arg operator new
@@ -61,7 +61,7 @@ struct WStr {
   }
   ~WStr() {
     if ((((char*)mpCapacity - (char*)mpBegin) & ~1) > 2 && mpBegin)
-      EASTL_allocator_deallocate(mpBegin);
+      operator delete[](mpBegin);
   }
   WStr& operator=(const WStr& x);                  // 0x5c3d90
   void Assign(const wchar_t* b, const wchar_t* e); // 0x423650
@@ -319,7 +319,7 @@ namespace Simulator {
 #define SPECIES_ATTR Read_00c95780, Write_00c6adc0, ReadText_00c2e4e0, WriteText_00692fb0, Valid<TSpecies>, ToXmlT<TSpecies>
 }
 namespace Simulator {
-void FUN_00b6e230(Attribute* pAttr);                 // 0x00b6e230  setDefault of mIDColorID
+extern "C" void FUN_00b6e230(Attribute* pAttr);      // 0x00b6e230  setDefault of mIDColorID
 }
 namespace Simulator {
 extern Attribute sColorAttributes[2];      // 0x0156b0d8  cIDColor records

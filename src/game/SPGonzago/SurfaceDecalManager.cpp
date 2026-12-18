@@ -69,6 +69,15 @@ extern "C" void SquareToCircle(float*, float, float) throw(...);  // 0x00a7c630
 
 
 
+// Callers in SPCity.cpp / SPCityVisualizer.cpp / SPTribe.cpp and SPVehicleBehaviorTree.cpp
+// spell these emitters as members of their own stand-in classes; we mirror those spellings so
+// the decorated names match.  The real class is SP::cActionCircle (see SP/cActionCircle.h).
+struct cCommunityLayout { void EmitCopy(void* pOwner, float scale); };            // 0x00afec00
+namespace SP {
+class cLocomotive_s00dc_f2e0;
+class Formation { public: void AddEntity(cLocomotive_s00dc_f2e0* p); };            // 0x00afed00
+}
+
 // ---- items of slice s00afdfe0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned int u32;
 typedef unsigned char u8;
@@ -80,8 +89,6 @@ float gSurfaceOrigin[3];               // surface origin x/y/z (0x167aec4)
 float gSurfaceDefaultUp[3];            // default up x/y/z (0x167aef4)
 float gSurfaceAltUp[3];                // alternative up x/y/z (0x167af18)
 extern "C" void FUN_00afc500() throw(...);   // 0x00afc500  quicksort pass setup
-extern "C" void SortSlotsByDistanceA() throw(...);   // 0x00afb230  partition
-extern "C" void SortSlotsByDistanceB() throw(...);   // 0x00afb340  partition (upper half)
 extern "C" void FUN_00afc4b0(void* self, void* key) throw(...);   // 0x00afc4b0
 struct DecalRec { u8 m_hdr; u8 m_pad0[3]; void* m_ptr; void* m_pad1; float m_x, m_y, m_z; };  // 0x18
 struct RandomLCG { };                  // 0x00a68fb0
@@ -180,9 +187,9 @@ public:
 // ---- items of slice s00afef10 end
 
 // @ 0x00afdfe0
-void __fastcall FUN_00afdfe0(void* selfv, float root)
+void cSurfaceDecal::EmitRing(float root)
 {
-	char* self = (char*)selfv;
+	char* self = (char*)this;
 	float* f = (float*)self;
 	ArrayVT* decals = (ArrayVT*)(self + 0x50);
 
@@ -308,9 +315,9 @@ void __fastcall FUN_00afdfe0(void* selfv, float root)
 }
 
 // @ 0x00afe3a0
-void __fastcall FUN_00afe3a0(void* selfv, float spacing)
+void cSurfaceDecal::EmitSweep(float spacing)
 {
-	char* self = (char*)selfv;
+	char* self = (char*)this;
 	float* f = (float*)self;
 	ArrayVT* decals = (ArrayVT*)(self + 0x50);
 
@@ -392,11 +399,10 @@ void __fastcall FUN_00afe3a0(void* selfv, float spacing)
 }
 
 // @ 0x00afe670
-void __fastcall FUN_00afe670(void* selfv, void* sel, float spacing)
+void cSurfaceDecal::EmitGrid(float spacing)
 {
-	char* self = (char*)selfv;
+	char* self = (char*)this;
 	float* f = (float*)self;
-	(void)sel;
 
 	*(u32*)(self + 0x24) = 5;
 
@@ -484,9 +490,10 @@ void __fastcall FUN_00afe670(void* selfv, void* sel, float spacing)
 }
 
 // @ 0x00afec00
-void __fastcall FUN_00afec00(void* selfv, void* /*edx*/, int** sel, float scale)
+void cCommunityLayout::EmitCopy(void* pOwner, float scale)
 {
-	char* self = (char*)selfv;
+	char* self = (char*)this;
+	int** sel = (int**)pOwner;
 	ArrayVT* vec = (ArrayVT*)(self + 0x50);
 
 	*(u32*)(self + 0x24) = 6;
@@ -509,10 +516,42 @@ void __fastcall FUN_00afec00(void* selfv, void* /*edx*/, int** sel, float scale)
 	}
 }
 
-// @ 0x00afed00
-void __fastcall FUN_00afed00(void* selfv, void* /*edx*/, void* geom)
+// The same emitter is reached through two other stand-in classes in SPCityVisualizer.cpp and
+// SPTribe.cpp; define those decorated names here so every caller binds to this implementation.
+struct cActionCircle_s00d5_b0c0 { void EmitCopy(void* points, float scale); };
+void cActionCircle_s00d5_b0c0::EmitCopy(void* points, float scale)
 {
-	char* self = (char*)selfv;
+	char* self = (char*)this;
+	int** sel = (int**)points;
+	ArrayVT* vec = (ArrayVT*)(self + 0x50);
+	*(u32*)(self + 0x24) = 6;
+	((cSlotVec*)vec)->EraseRange((tSlot*)(*(void**)(self + 0x50)), (tSlot*)(*(void**)(self + 0x54)));
+	*(float*)(self + 0x10) = scale;
+	int* first = sel[0];
+	int* last  = sel[1];
+	if (first == last) return;
+	int count = (int)((char*)last - (char*)first) / 0xc;
+	vec->reserve(count);
+	if (count > 0) {
+		for (int i = 0; i < count; ++i) {
+			const float* p = (const float*)((char*)first + i * 0xc);
+			decalAppend(self, p[0], p[1], p[2]);
+		}
+	}
+}
+struct cActionCircle_s00c9_47d0 { void EmitCopy(const cSPVector3& pos, float radius); };
+void cActionCircle_s00c9_47d0::EmitCopy(const cSPVector3& pos, float radius)
+{
+	cCommunityLayout* self = (cCommunityLayout*)this;
+	char* pOwner = (char*)&pos;
+	self->EmitCopy(pOwner, radius);
+}
+
+// @ 0x00afed00
+void SP::Formation::AddEntity(cLocomotive_s00dc_f2e0* pGeom)
+{
+	char* self = (char*)this;
+	void* geom = pGeom;
 	ArrayVT* vec = (ArrayVT*)(self + 0x50);
 	void* ref = geom;
 
@@ -553,9 +592,12 @@ void __fastcall RemoveEntity(void* selfv, void* /*edx*/, void* key)
 void FUN_00afee20(char* first, char* last, SortCtx ctx); // 0x00afee20, the old view for the callers
 struct Slot_afee20;
 typedef int SlotIndex_afee20;
-void FUN_00afc500(int* first, int* last, int kRecursionCount, cDecalDistanceLess compare); // 0x00afc500 eastl::quick_sort_impl
-void FUN_00afb230(int* first, int* last, cDecalDistanceLess compare);   // 0x00afb230 eastl::insertion_sort
-void FUN_00afb340(int* first, int* last, cDecalDistanceLess compare);   // 0x00afb340 eastl::insertion_sort_simple
+// The comparators below are spelled exactly as SPFormationUtilities.cpp defines them; the
+// by-value comparator has the same 0x10-byte layout as cDecalDistanceLess.
+struct DistCmp_afc500 { cDecalPoint mPosition; cSurfaceDecalManager* mpManager; };
+void FUN_00afc500(int* first, int* last, int kRecursionCount, DistCmp_afc500 compare); // 0x00afc500 eastl::quick_sort_impl
+extern "C" void SortSlotsByDistanceA(int* first, int* last, cDecalDistanceLess compare);   // 0x00afb230 eastl::insertion_sort
+extern "C" void SortSlotsByDistanceB(int* first, int* last, cDecalDistanceLess compare);   // 0x00afb340 eastl::insertion_sort_simple
 template <typename Size>
 inline Size Log2_afee20(Size n)
 {
@@ -569,13 +611,13 @@ void Sort_afee20(int* first, int* last, cDecalDistanceLess compare)
 {
     // eastl::sort
     if (first != last) {
-        FUN_00afc500(first, last, 2 * Log2_afee20(last - first), compare);
+        FUN_00afc500(first, last, 2 * Log2_afee20(last - first), *(DistCmp_afc500*)&compare);
         if ((last - first) > 28) {
-            FUN_00afb230(first, first + 28, compare);
-            FUN_00afb340(first + 28, last, compare);
+            SortSlotsByDistanceA(first, first + 28, *(cDecalDistanceLess*)&compare);
+            SortSlotsByDistanceB(first + 28, last, *(cDecalDistanceLess*)&compare);
         }
         else
-            FUN_00afb230(first, last, compare);
+            SortSlotsByDistanceA(first, last, *(cDecalDistanceLess*)&compare);
     }
 }
 

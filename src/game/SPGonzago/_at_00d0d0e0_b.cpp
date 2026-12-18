@@ -88,6 +88,53 @@ void CE::FUN_00d0dea0()
     v.Fn533500(v.mBegin, v.mEnd);
 }
 
+// The two stand-in editor classes in SPCommunityEditor.cpp declare their own
+// names for retail 0x00d0dea0.  Define those spellings here so the link
+// resolves; each uses the same layout as CE (mSpan at +0x260).
+struct CE_s00d0_fcc0 {
+    char   pad000[0x40];
+    Obj*   m40;
+    char   pad044[0x260 - 0x44];
+    PtrVec mSpan;
+    char   pad26C[0x10];
+    int    m27c;
+    void D0dea0();
+};
+
+struct cCommunityEditor_s00d1_1730 {
+    char   pad000[0x40];
+    Obj*   m40;
+    char   pad044[0x260 - 0x44];
+    PtrVec mSpan;
+    char   pad26C[0x10];
+    int    m27c;
+    void ResetPlacementVisual();
+};
+
+static void ResetPlacementVisualImpl(PtrVec& v)
+{
+    int n = (int)(v.mEnd - v.mBegin);
+    int i = 0;
+    if (0 < n) {
+        for (; i < n; ++i) {
+            RefObj* p = (RefObj*)v.mBegin[i];
+            if (p != 0)
+                p->Slot0C(0);
+        }
+    }
+    v.Fn533500(v.mBegin, v.mEnd);
+}
+
+void CE_s00d0_fcc0::D0dea0()
+{
+    ResetPlacementVisualImpl(this->mSpan);
+}
+
+void cCommunityEditor_s00d1_1730::ResetPlacementVisual()
+{
+    ResetPlacementVisualImpl(this->mSpan);
+}
+
 // @ 0x00d0ddc0 
 
 // @ 0x00d0d0e0  FUN_00d0d0e0 - eastl RBTree multi-insert_impl (RBTreeIncrement

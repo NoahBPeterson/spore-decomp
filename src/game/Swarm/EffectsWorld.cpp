@@ -51,7 +51,12 @@ using rw::math::fpu::Vector3Template;
 
 extern "C" void* __cdecl memmove_nd(void* dst, const void* src, unsigned n);    // 0x11e0744
 extern "C" void  __stdcall ehvec_ctor(void* dst, const void* src, unsigned size, int count, void* ctor); // 0x406540
-extern "C" void* __stdcall arrElemCopy(void* dst, void* src);                   // 0xac8980
+
+// The element-copy callback retail hands to ehvec_ctor is RefPtr::assign (0x00ac8980),
+// a __thiscall member; its address is the C++-mangled symbol, not a C-style name.
+struct RefPtr {
+    RefPtr* __thiscall assign(void** src);                                       // 0x00ac8980
+};
 void* operator new(size_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 void  operator delete(void* p);
 bool WildcardMatch(const char* text, const char* pattern, bool ignoreCase);     // 0x0093D5D0
@@ -885,7 +890,10 @@ cEffectParams::cEffectParams(const cEffectParams& src)
                    (src.mIntParamStorage.mpEnd - src.mIntParamStorage.mpBegin) * sizeof(int));
         mIntParamStorage.mpEnd = mIntParamStorage.mpBegin + count;
     }
-    ehvec_ctor(mUnknownParams, src.mUnknownParams, sizeof(mUnknownParams[0]), 9, &arrElemCopy);
+    {
+        RefPtr* (__thiscall RefPtr::*pAssign)(void**) = &RefPtr::assign;
+        ehvec_ctor(mUnknownParams, src.mUnknownParams, sizeof(mUnknownParams[0]), 9, *(void**)&pAssign);
+    }
 }
 
 // @ 0x00a70ec0

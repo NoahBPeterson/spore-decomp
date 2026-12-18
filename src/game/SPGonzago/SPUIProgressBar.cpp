@@ -49,7 +49,7 @@ enum eInterpolationType { kInterpolationLinear = 0 };
 typedef void (*AnimSetterFn)(IRefCount*, Variant&, const Variant&, const Variant&, float);
 typedef void (*AnimGetterFn)(IRefCount*, Variant&, Variant&);
 typedef bool (*AnimEventFn)(IRefCount*, Variant&, int);
-cAnimationTimer SPUICreateAnimationTimerInterpolation(float start, float duration, eInterpolationType type); // 0x007f7eb0
+extern "C" cAnimationTimer SPUICreateAnimationTimerInterpolation(float start, float duration, eInterpolationType type); // 0x007f7eb0
 cAnimationTimer SPUICreateAnimationTimerRamp(float a, float b, float c);                                   // 0x007f6040
 cAnimation SPUICreateObjectAnimation(IRefCount* obj, const Variant& a, AnimSetterFn setter, AnimGetterFn getter,
                                      const cAnimationTimer& timer, const Variant& b, const Variant& c,
@@ -86,13 +86,9 @@ virtual void S5();
 virtual void S6();
     virtual const ScreenInfo& GetScreenInfo();                      // +0x1c
 };
-IRenderInfo* GetRenderInfo();                                       // 0x0067dd50
-namespace SPUIHelpers {
-    Rectangle GetBoundingScreenRect(IWindow* window, bool b);                             // 0x00808d20
-}
-namespace SPUIHelpers {
-    void SetWindowSPMaterial(IWindow* window, const wchar_t* material, bool b);           // 0x00808ad0
-}
+namespace SP { extern "C" IRenderInfo* Renderer_0067dd50(); }       // 0x0067dd50
+extern "C" Rectangle SPUIHelpers_GetBoundingScreenRect_00808d20(IWindow* window, bool b);   // 0x00808d20
+extern "C" void SPUIHelpers_SetWindowSPMaterial(IWindow* window, const wchar_t* material, bool b); // 0x00808ad0
 namespace SPUIHelpers {
     float GetElapsedSeconds();                                                            // 0x00805080
 }
@@ -282,7 +278,7 @@ virtual void A6();
 virtual void A7();
     virtual int Slot20();                                          // +0x20
 };
-IAudioSystem* __cdecl GetSystemAT();                               // 0x00a206f0 (EA::Audio::GetSystemAT)
+extern "C" IAudioSystem* __cdecl GetSystemAT();                    // 0x00a206f0 (EA::Audio::GetSystemAT)
 void __cdecl KillSetiEffects(uint32_t id, int arg);                // 0x00435ed0 (callee-scored PDB name)
 void __cdecl GetLevelAndFrame(float progress, const unsigned int* framesPerLevel, unsigned int* outLevel,
                               unsigned int* outFrame, float* outFraction);   // 0x00e28920
@@ -338,15 +334,15 @@ void* operator new(size_t size, const char* name, int a, int b, int c, int d);  
 namespace SP {
 void cSPUINewProgressBar_s00e2_8f40::UpdateLevelWindows(IWindow* window, float progress, float offset, float width, bool instant)
 {
-    ScreenInfo screen = GetRenderInfo()->GetScreenInfo();
-    Rectangle barRect = SPUIHelpers::GetBoundingScreenRect(window, false);
+    ScreenInfo screen = SP::Renderer_0067dd50()->GetScreenInfo();
+    Rectangle barRect = SPUIHelpers_GetBoundingScreenRect_00808d20(window, false);
     float invWidth = 1.0f / (float)screen.mWidth;
 
     float leftBoundary =
         ClampUnit((((barRect.x2 - barRect.x1) * progress + barRect.x1) * invWidth - 0.5f) * 2.0f);
 
     Rectangle markerRect =
-        SPUIHelpers::GetBoundingScreenRect(mGlobalUILayout->FindWindowByID(0x51b5478, true), false);
+        SPUIHelpers_GetBoundingScreenRect_00808d20(mGlobalUILayout->FindWindowByID(0x51b5478, true), false);
     float middleBoundary = ClampUnit((((markerRect.x1 + offset) + width) * invWidth - 0.5f) * 2.0f);
 
     ColorRGB leftShade   = gLevelShades[0].mValue;
@@ -375,7 +371,7 @@ void cSPUINewProgressBar_s00e2_8f40::UpdateLevelWindows(IWindow* window, float p
                 (double)middleShade.r, (double)middleShade.g, (double)middleShade.b,
                 (double)rightShade.r, (double)rightShade.g, (double)rightShade.b,
                 (double)leftBoundary, (double)leftBoundary, (double)middleBoundary);
-            SPUIHelpers::SetWindowSPMaterial(levelWindow, cmd.c_str(), gMaterialFlag);
+            SPUIHelpers_SetWindowSPMaterial(levelWindow, cmd.c_str(), gMaterialFlag);
             continue;
         }
 

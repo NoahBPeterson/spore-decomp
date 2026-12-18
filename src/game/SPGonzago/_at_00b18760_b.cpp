@@ -6,7 +6,9 @@ struct il2c_vc0 {
     virtual int s3(int);
 };
 
-struct C_00c0c0e0 { int FUN_00c0c0e0(); };
+struct C_s00c0_bd70 {  // defined in SPGonzago/SPCreatureBase.cpp
+    bool Flag388();  // 0x00c0c0e0
+};
 
 extern "C" unsigned char __cdecl FUN_00b18760(int a4)
 {
@@ -27,6 +29,6 @@ extern "C" unsigned char __cdecl FUN_00b18760(int a4)
         return (unsigned char)(t1006);
     }
     t1007 = (int)(t1003);
-    t6 = (int)((C_00c0c0e0*)(t1007))->FUN_00c0c0e0();
+    t6 = (int)((C_s00c0_bd70*)(t1007))->Flag388();
     return (unsigned char)(t6);
 }

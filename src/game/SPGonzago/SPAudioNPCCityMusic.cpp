@@ -547,7 +547,8 @@ extern SP::cDataSerializerGeneric gNPCCityMusicSerializer;    // 0x015a9018
 }}
 
 // ---- items of slice s00a37320 begin (TODO(rewrite): local stubs, replace by canonical classes)
-void* __cdecl GetSystemAT_s00a3_7320();              // 0xa206f0 EA::Audio::GetSystemAT
+// EA::Audio::GetSystemAT (0x00a206f0) is declared above as SP::Audio::GetSystemAT
+// with C linkage (_GetSystemAT); use that declaration so the call resolves.
 #define VFN(p, off) ((*(void***)(p))[(off) / 4])
 typedef void (__thiscall* VFn1)(void*, unsigned int);
 typedef void (__thiscall* VFn2)(void*, unsigned int, unsigned int);
@@ -569,7 +570,7 @@ bool __thiscall cAudioPropertyOwner::Update(int id, const float* value, void* un
     switch (id) {
     case 21:
         if (field_20 != 0) {
-            void* sys = GetSystemAT_s00a3_7320();
+            void* sys = SP::Audio::GetSystemAT();
             if (sys != 0) {
                 ((VFn1)VFN(sys, 0x38))(sys, 0x03475376u);
                 ((VFn2)VFN(sys, 0x40))(sys, 0x03475385u, (unsigned int)field_20);
@@ -586,7 +587,7 @@ bool __thiscall cAudioPropertyOwner::Update(int id, const float* value, void* un
 
     case 1:
         if (field_20 != 0) {
-            void* sys = GetSystemAT_s00a3_7320();
+            void* sys = SP::Audio::GetSystemAT();
             if (sys != 0) {
                 ((VFn1)VFN(sys, 0x38))(sys, 0x03475376u);
                 ((VFn2)VFN(sys, 0x40))(sys, 0x03475385u, (unsigned int)field_20);

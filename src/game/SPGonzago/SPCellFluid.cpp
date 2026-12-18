@@ -24,7 +24,7 @@ int g_15a7b94_hex = 1065353216;         // 0x015a7b94
 float g_16b39d0 = 0.0f;             // 0x016b39d0
 void* operator_new__(void* dst, int v, int n);          // 0x011e073e (operator new[])
 void  FUN_00e4dde0(void* a, void* b, int n);            // 0x00e4dde0
-void  FUN_00e4e8d0(void* p);                            // 0x00e4e8d0
+namespace SP { void sFluidUpdate(int p); }              // 0x00e4e8d0
 void  FUN_00e4def0(void* p);                            // 0x00e4def0
 namespace SP { void  sUpdateParticle(void* p, int i); }                     // 0x00e4e660
 int   SP_sPartitionGetNeighbors(int* a, int* b);        // 0x00e4e340
@@ -112,7 +112,8 @@ void __cdecl FUN_00e4e170(float param_1, int param_2, int param_3, int* param_4,
 }
 
 // @ 0x00e4e8d0
-void FUN_00e4e8d0(int param_1)
+namespace SP {
+void sFluidUpdate(int param_1)
 {
     char* dst = (char*)(param_1 + 0x15f94);
     operator_new__(dst, 0, 6000);
@@ -160,6 +161,7 @@ void FUN_00e4e8d0(int param_1)
     } while (outer != 0);
     for (int i = 0; i < 0x5dc; ++i) SP::sUpdateParticle((void*)param_1, i);
 }
+}  // namespace SP
 
 // TU-local static helpers matching retail register calling conventions (docs/codegen.md 6.3).
 struct FluidVec3Local { float x, y, z; };
@@ -216,7 +218,7 @@ extern "C" void FluidParticlesUpdate(cSPFluidParticles * p, float a2) throw(...)
 {
     FUN_00e4dde0((const FluidVec3Local*)p->position, (FluidPartGridLocal*)&p->partition,
                  (const FluidVec3Local*)p->velocity, p->density, 0x5dc);
-    FUN_00e4e8d0(p);
+    sFluidUpdate((int)p);
     FUN_00e4def0((FluidPartGridLocal*)&p->partition, p->cellDensity,
                  (FluidVec3Local*)p->cellVelocity, p->cellVelMagnitude);
 }

@@ -7,7 +7,7 @@
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" int  FUN_006dde90(int count, void** outBuffer, int* outOffset, SP::cRenderStats* param);
-extern "C" void FUN_006ddee0();
+void FUN_006ddee0();
 #include <math.h>
 #include <string.h>
 #include "SP/cTerrainSphereDecal.h"
@@ -40,7 +40,7 @@ typedef cSPVector3 Vector3;
 struct RibbonSrc { Vector3 posA, posB, normal, tangent; };
 struct RibbonDst { Vector3 pos, normal, tangent; };
 extern "C" int  FUN_006dde90(int count, void** outBuffer, int* outOffset, SP::cRenderStats* param);
-extern "C" void FUN_006ddee0();
+void FUN_006ddee0();
 // ---- items of slice s00fb0100 end
 
 // ---- items of slice s00fb39b0 begin (TODO(rewrite): local stubs, replace by canonical classes)

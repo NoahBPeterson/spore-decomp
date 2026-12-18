@@ -291,7 +291,7 @@ struct ColladaExport {
 // ---- items of slice s0045aa70 end
 
 // ---- items of slice s0045d2c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" int  Vsnprintf8(char* buf, unsigned int count, const char* fmt, void* args); // 0x938400
+int  Vsnprintf8(char* buf, unsigned int count, const char* fmt, char* args);  // 0x938400
 extern char g_sentinel;                                      // 0x01667bac
 struct DStr {
     char* begin;
@@ -310,7 +310,7 @@ static inline const T& max_alt(const T& a, const T& b)
 }
 static inline int Vsnprintf(char* dst, unsigned int count, const char* fmt, void* args)
 {
-    return Vsnprintf8(dst, count, fmt, args);
+    return Vsnprintf8(dst, count, fmt, (char*)args);
 }
 // ---- items of slice s0045d2c0 end
 
@@ -376,7 +376,7 @@ typedef Matrix44Template_s0045_df90<float, 0> Matrix44f;
 namespace rw {
 namespace math {
 namespace fpu {
-float Determinant(const Matrix44f& m);           // @ 0x45ec30
+float Determinant(const Matrix44f& m) throw(...);  // @ 0x45ec30
 }
 }
 }
@@ -737,23 +737,25 @@ void DStr_s0045_df90::resize(unsigned int n)
     return;
 }
 
+namespace rw { namespace math { namespace fpu {
 // @ 0x0045ec30
-extern "C" float __cdecl FUN_0045ec30(const float* m) throw(...)
+float __cdecl Determinant(const Matrix44f& m) throw(...)
 {
     return
-        m[0] * ((m[10] * m[15] - m[11] * m[14]) * m[5]
-              + (m[13] * m[11] - m[9] * m[15]) * m[6]
-              + (m[9] * m[14] - m[13] * m[10]) * m[7])
-      + m[1] * ((m[11] * m[14] - m[10] * m[15]) * m[4]
-              + (m[8] * m[15] - m[12] * m[11]) * m[6]
-              + (m[12] * m[10] - m[8] * m[14]) * m[7])
-      + m[2] * ((m[9] * m[15] - m[13] * m[11]) * m[4]
-              + (m[12] * m[11] - m[8] * m[15]) * m[5]
-              + (m[8] * m[13] - m[12] * m[9]) * m[7])
-      + m[3] * ((m[13] * m[10] - m[9] * m[14]) * m[4]
-              + (m[8] * m[14] - m[12] * m[10]) * m[5]
-              + (m[12] * m[9] - m[8] * m[13]) * m[6]);
+        M(0) * ((M(10) * M(15) - M(11) * M(14)) * M(5)
+              + (M(13) * M(11) - M(9) * M(15)) * M(6)
+              + (M(9) * M(14) - M(13) * M(10)) * M(7))
+      + M(1) * ((M(11) * M(14) - M(10) * M(15)) * M(4)
+              + (M(8) * M(15) - M(12) * M(11)) * M(6)
+              + (M(12) * M(10) - M(8) * M(14)) * M(7))
+      + M(2) * ((M(9) * M(15) - M(13) * M(11)) * M(4)
+              + (M(12) * M(11) - M(8) * M(15)) * M(5)
+              + (M(8) * M(13) - M(12) * M(9)) * M(7))
+      + M(3) * ((M(13) * M(10) - M(9) * M(14)) * M(4)
+              + (M(8) * M(14) - M(12) * M(10)) * M(5)
+              + (M(12) * M(9) - M(8) * M(13)) * M(6));
 }
+}}}
 
 // @ 0x00571d40
 void DirtyState::SetKey(const DirtyStateKey& k)

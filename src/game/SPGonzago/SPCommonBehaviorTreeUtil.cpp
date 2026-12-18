@@ -110,7 +110,6 @@ typedef unsigned int uint;
 struct Query     { bool Run(); };                      // 0x00b35bf0
 struct Socialable { };            // 0x00c0e6a0
 struct GoalBlob  { }; // 0x00ba3f90 (__thiscall, ret 0xc)
-int   FUN_00d999d0(void* p);                           // 0x00d999d0
 struct CreatureTail {
     uint8_t pad00[0xb28];
     Vector3    mCachedFlockGoal;      // +0xb28
@@ -314,7 +313,6 @@ virtual void s3f();
 struct Loco {
     char pad0[0xc0];
 };
-void*  FUN_00d999d0(int handle);                          // 0x00d999d0 (WatchMemoryBlock)
 // ---- items of slice s00d9af60 end
 
 // @ 0x00d99830
@@ -391,7 +389,7 @@ cSPCreatureBase* GetAnimalFromStimulus(cStimulusContext* pContext)
 }
 
 // @ 0x00d999d0
-cSPCreatureBase* WatchMemoryBlock(cStimulusContext* pContext)
+__declspec(noinline) cSPCreatureBase* WatchMemoryBlock(cStimulusContext* pContext)
 {
     if (pContext != 0) {
         cStimulusSource* pSource = pContext->mpSource;
@@ -410,7 +408,7 @@ cSPCreatureBase* WatchMemoryBlock(cStimulusContext* pContext)
 float FUN_00d9aea0(char* self, void* a2, void* a3, uint flags)
 {
     void* r = ((Stimuli*)(*(char**)(self + 0xb4c) + 8))->Find(0x10000, 0);
-    int   mem = FUN_00d999d0(r);
+    int   mem = (int)WatchMemoryBlock((cStimulusContext*)r);
     int   goal = ((CCM_s00c0_ddb0*)self)->e6a0();
     if (goal == 0) return 0.0f;
     if ((flags & 0x4000000) != 0) return 1.0f;
@@ -428,7 +426,7 @@ float FUN_00d9aea0(char* self, void* a2, void* a3, uint flags)
 float FUN_00d9af20(char* self)
 {
     void* r = ((Stimuli*)(*(char**)(self + 0xb4c) + 8))->Find(0x10000, 0);
-    int   mem = FUN_00d999d0(r);
+    int   mem = (int)WatchMemoryBlock((cStimulusContext*)r);
     if (mem == 0) return 0.0f;
     if (((Creature*)self)->SlotD4()) return 1.0f;
     return 0.0f;
@@ -437,7 +435,7 @@ float FUN_00d9af20(char* self)
 // @ 0x00d9af60
 bool FUN_00d9af60(Creature_s00d9_af60* self, void* param2, void* param3, void* param4, void* param5, uint* out)
 {    AnimHandle* h = ((AnimHandle*)((Stimuli*)&self->mpBehaviorTreeData->mStimuli)->Find(0x10000, 0));
-    int r = (int)FUN_00d999d0((int)h);
+    int r = (int)WatchMemoryBlock((cStimulusContext*)h);
     if (r != 0)
     {
         typedef void (__thiscall *LocoFn)(void*);

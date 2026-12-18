@@ -27,10 +27,10 @@ struct il2c_vc5 {
     virtual void s1();
 };
 
-extern "C" int __cdecl FUN_00f47380(...);
+void operator delete[](void*);  // 0x00f47380
 
 // @ 0x00b051f0
-extern "C" int __stdcall FUN_00b051f0(int a4, int a8)
+extern "C" void __stdcall FUN_00b051f0(int a4, int a8)
 {
     int t1000;
     int t1001;
@@ -80,7 +80,7 @@ extern "C" int __stdcall FUN_00b051f0(int a4, int a8)
             t1023 = (int)(*(int*)((char*)(t1007)));
             if (t1023 != (int)0) {
                 if ((int)*(int*)((char*)(t1023) - 4) != (int)0) {
-                    FUN_00f47380((unsigned int)(t1023));
+                    operator delete[]((void*)(t1023));
                 }
             }
             t1026 = (int)(*(int*)((char*)(t1007) - 2068));
@@ -95,7 +95,7 @@ extern "C" int __stdcall FUN_00b051f0(int a4, int a8)
             t1033 = (int)(*(int*)((char*)(t1007) - 2072));
             if (t1033 != (int)0) {
                 if ((int)*(int*)((char*)(t1033) - 4) != (int)0) {
-                    FUN_00f47380((unsigned int)(t1033));
+                    operator delete[]((void*)(t1033));
                 }
             }
             t1036 = (int)(*(int*)((char*)(t1007) - 4140));
@@ -110,7 +110,7 @@ extern "C" int __stdcall FUN_00b051f0(int a4, int a8)
             t1043 = (int)(*(int*)((char*)(t1007) - 4144));
             if (t1043 != (int)0) {
                 if ((int)*(int*)((char*)(t1043) - 4) != (int)0) {
-                    FUN_00f47380((unsigned int)(t1043));
+                    operator delete[]((void*)(t1043));
                 }
             }
             t1046 = (int)(*(int*)((char*)(t1007) - 4240));
@@ -127,7 +127,7 @@ extern "C" int __stdcall FUN_00b051f0(int a4, int a8)
             t1053 = (int)(*(int*)((char*)(t1007) - 4244));
             if (t1053 != (int)0) {
                 if ((int)*(int*)((char*)(t1053) - 4) != (int)0) {
-                    FUN_00f47380((unsigned int)(t1053));
+                    operator delete[]((void*)(t1053));
                 }
             }
             t1056 = (int)(*(int*)((char*)(t1007) - 4328));
@@ -144,7 +144,7 @@ extern "C" int __stdcall FUN_00b051f0(int a4, int a8)
             t1063 = (int)(*(int*)((char*)(t1007) - 4332));
             if (t1063 != (int)0) {
                 if ((int)*(int*)((char*)(t1063) - 4) != (int)0) {
-                    FUN_00f47380((unsigned int)(t1063));
+                    operator delete[]((void*)(t1063));
                 }
             }
             t1066 = (int)(*(int*)((char*)(t1007) - 4416));
@@ -161,12 +161,12 @@ extern "C" int __stdcall FUN_00b051f0(int a4, int a8)
             t1000 = (int)(*(int*)((char*)(t1007) - 4420));
             if (t1000 != (int)0) {
                 if ((int)*(int*)((char*)(t1000) - 4) != (int)0) {
-                    t1000 = (int)FUN_00f47380((unsigned int)(t1000));
+                    operator delete[]((void*)(t1000));
                 }
             }
             t1007 = (int)(t1007 + (int)6568);
             t1014 = (int)(t1014 - (int)1);
         } while (t1014 != (int)0);
     }
-    return (int)(t1000);
+    return;
 }

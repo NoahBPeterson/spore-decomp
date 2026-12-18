@@ -367,7 +367,7 @@ struct hkPoweredChainSolverInfo {
     hkVector8* m_velocities;                            // +0x28 (numConstraints + 1 entries)
     hkVector8* m_rhs;                                   // +0x2c
 };
-extern "C" void hkPoweredChain_CalculateVelocities(hkPoweredChainSolverInfo* info, hkVector8* rhs);
+void __cdecl hkPoweredChain_CalculateVelocities(int* param_1, int param_2);  // 0x010adab0
 extern "C" void hkPoweredChain_OverwriteVelocityWithExplicitImpulse(int constraintIndex, int motorIndex,
                                                                     hkPoweredChainMotorInfo_s010b_3b20* motorInfo,
                                                                     hkVector8* rhs);
@@ -1132,7 +1132,7 @@ void __cdecl hkPoweredChain_Solve(const hkPoweredChainSolverParams* params, char
         jac[2].m_angular[1].w = motorInfo.m_motors[2].m_targetVelocity + jac[2].m_angular[1].w;
     }
 
-    hkPoweredChain_CalculateVelocities(&info, info.m_rhs);
+    hkPoweredChain_CalculateVelocities((int*)&info, (int)info.m_rhs);
 
     for (i = 0; i < info.m_numConstraints; i++) {
         for (int j = 0; j < 3; j++) {

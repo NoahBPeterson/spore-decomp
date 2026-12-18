@@ -9,11 +9,20 @@ using rw::audio::core::System;
 // ---- items of slice s01156960 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned short u16;
 typedef unsigned int   u32;
-void  FUN_01168640(void* p);                                    // 0x1168640
-void  FUN_01168670(void* p, void* params);                      // 0x1168670
-void  FUN_011596d0(void* dst, void* src);                       // 0x11596d0
 void  FUN_01159710(void* dst, void* src);                       // 0x1159710
 // ---- items of slice s01156960 end
+
+// Real spellings of the callees defined elsewhere (pointer params need only a forward declaration).
+namespace rw { namespace audio { namespace core {
+struct MpegListNode;                                             // 0x011596d0, defined in mix/smixfilt.cpp.cpp
+void MpegList_Insert(void** head, MpegListNode* node);
+}}}
+namespace Snd {
+struct Resampler;                                               // 0x01168640, defined in ealayer30/helper_mpegl3base.cpp.cpp
+struct SndPitchState;                                           // 0x01168670, defined in ealayer30/helper_mpegl3base.cpp.cpp
+int  FUN_01168640(Resampler* self);
+void FUN_01168670(SndPitchState* self, int* values);
+}
 
 // unnamed retail callees and globals that name local stubs (address in the comment)
 extern "C" System* g_system;      // 0x016e61a8
@@ -32,15 +41,15 @@ void MIX_setlowpass(int voice, float cutoff)
             *(u32*)(st + 4) = 0;
             *(u16*)(st + 0x18) = 0x28;
             st[0x1a] = 0;
-            FUN_01168640(st);
-            FUN_011596d0(v + 0x40, *(void**)(v + 0x54));
+            Snd::FUN_01168640((Snd::Resampler*)st);
+            rw::audio::core::MpegList_Insert((void**)(v + 0x40), (rw::audio::core::MpegListNode*)*(void**)(v + 0x54));
         }
         float sr = *(float*)((char*)g_system + 0xc0);
         int params[3];
         params[0] = (int)(sr * cutoff) << 7;
         params[1] = (int)sr << 8;
         params[2] = 0x100;
-        FUN_01168670(*(void**)(v + 0x54), params);
+        Snd::FUN_01168670((Snd::SndPitchState*)*(void**)(v + 0x54), params);
         return;
     }
     if (*(void**)(v + 0x54) != 0) {

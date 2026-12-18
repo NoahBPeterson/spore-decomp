@@ -55,7 +55,10 @@ namespace SP { ::SP::cGameNounManager* NounManager(); }  // 0x00b3d300
 using eastl::rbtree_node_base;
 
 // unnamed retail callees and globals (address in the comment)
-extern "C" bool __cdecl WriteUint32(void* stream, const void* src, int count, int endian);  // 0x0093aa70
+namespace EA { namespace IO {
+class IStream;
+bool WriteUint32(IStream* pStream, const uint32_t* pData, uint32_t count, int endian);       // 0x0093aa70
+}}
 
 // ---- items of slice s00b6f4f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" bool __cdecl ReadInt32(void* stream, void* dst, int count, int endian);          // 0x0093a780
@@ -374,24 +377,17 @@ bool Valid_00b6f860(unsigned a, ARCObj** vec);                         // 0x00b6
 namespace Simulator {
 extern "C" bool FUN_00c6c390(void* pData, const char* pName, int depth) throw(...);        // 0x00c6c390
 }
-namespace Simulator {
-bool Read_00b6fb20(ISerializerReadStream* pStream, void* pData);       // 0x00b6fb20
-}
-namespace Simulator {
-bool Write_00b6fc90(ISerializerWriteStream* pStream, void* pData);     // 0x00b6fc90
-}
+extern "C" void __cdecl FUN_00b6fb20(ISerializer* s, HashUIntARC* map) throw(...);   // 0x00b6fb20
+extern "C" void __cdecl FUN_00b6fc90(ISerializer* s, HashUIntARC* map) throw(...);   // 0x00b6fc90
 namespace Simulator {
 extern "C" bool FUN_00cd36f0() throw(...);                                                 // 0x00cd36f0
 }
-namespace Simulator {
-extern "C" bool WriteSTLMapT_00cd3920(void* pData, const char* pName, int depth) throw(...);        // 0x00cd3920
+// 0x00cd3920 is defined in SPGonzago/SPTribeMissionManager.cpp as this WriteContents specialization.
+namespace ContainerWriter {
+template bool WriteContents<Map<unsigned, Object<Record<4> > >, HashTable<Map<unsigned, Object<Record<4> > >::Element> >(Writer*, const char*, const HashTable<Map<unsigned, Object<Record<4> > >::Element>*);
 }
-namespace Simulator {
-bool Read_00b70290(ISerializerReadStream* pStream, void* pData);       // 0x00b70290
-}
-namespace Simulator {
-bool Write_00b6ffa0(ISerializerWriteStream* pStream, void* pData);     // 0x00b6ffa0
-}
+extern "C" void __cdecl FUN_00b70290(ISerializer* s, HashTripleARC* map) throw(...);   // 0x00b70290
+extern "C" void __cdecl FUN_00b6ffa0(ISerializer* s, HashTripleARC* map) throw(...);   // 0x00b6ffa0
 namespace Simulator {
 extern "C" bool FUN_00b6fd80() throw(...);                                                 // 0x00b6fd80
 }
@@ -453,7 +449,7 @@ void __thiscall MissionMgr::Write(ISerializer* s)
     ISerializerStream* __restrict holder = s->GetStreamHolder();
     unsigned id = 0x54361546;
     IStreamHandle* stream = holder->GetStream();
-    WriteUint32(stream, &id, 1, 0);
+    EA::IO::WriteUint32((EA::IO::IStream*)stream, &id, 1, 0);
     SP::cVarListSerializer ser((char*)this - 8,
         Simulator::sMissionAttributes,
         SP::cVarListSerializer::kSignature);
@@ -686,7 +682,7 @@ extern "C" void __cdecl FUN_00b6fb20(ISerializer* s, HashUIntARC* map) throw(...
 extern "C" void __cdecl FUN_00b6fc90(ISerializer* s, HashUIntARC* map) throw(...)
 {
     unsigned count = map->mnElementCount;
-    WriteUint32(s->GetStreamHolder()->GetStream(), &count, 1, 0);
+    EA::IO::WriteUint32((EA::IO::IStream*)s->GetStreamHolder()->GetStream(), &count, 1, 0);
     NodeUIntARC** bucket = map->mpBucket;
     NodeUIntARC*  node = bucket[0];
     if (!node) {
@@ -700,7 +696,7 @@ extern "C" void __cdecl FUN_00b6fc90(ISerializer* s, HashUIntARC* map) throw(...
     NodeUIntARC* end = map->mpBucket[map->mnBucketCount];
     while (node != end) {
         count = node->key;
-        WriteUint32(s->GetStreamHolder()->GetStream(), &count, 1, 0);
+        EA::IO::WriteUint32((EA::IO::IStream*)s->GetStreamHolder()->GetStream(), &count, 1, 0);
         s->EndItem();
         IRefLite* obj = 0;
         if (node->value) obj = (IRefLite*)((MissionStrategy*)node->value)->Cast(0x179c807);
@@ -808,7 +804,7 @@ extern "C" void __cdecl FUN_00b6ffa0(ISerializer* s, HashTripleARC* map) throw(.
 {
     unsigned count = map->mnElementCount;
     IStreamHandle* stream = s->GetStreamHolder()->GetStream();
-    WriteUint32(stream, &count, 1, 0);
+    EA::IO::WriteUint32((EA::IO::IStream*)stream, &count, 1, 0);
     for (unsigned b = 0; b <= map->mnBucketCount; b++) {
         for (NodeTripleARC* node = map->mpBucket[b]; node != 0; node = node->next) {
             FUN_00ae2e40(s, node);
@@ -978,12 +974,12 @@ void InitMissionAttributes()
         sMissionAttributes[0] = a;
     }
     {
-        Attribute a("mCreatureMissionMap", 0x53540b3, 0x28, Read_00b6fb20, Write_00b6fc90,
-                    (void (__cdecl*)(const string8_s0132_0f20&, void*))&NoOp, (void (__cdecl*)(char*, void*))&ClearBuffer, FUN_00cd36f0, WriteSTLMapT_00cd3920);
+        Attribute a("mCreatureMissionMap", 0x53540b3, 0x28, (ReadFunction_t)FUN_00b6fb20, (WriteFunction_t)FUN_00b6fc90,
+                    (void (__cdecl*)(const string8_s0132_0f20&, void*))&NoOp, (void (__cdecl*)(char*, void*))&ClearBuffer, FUN_00cd36f0, (ToXmlFunction_t)&ContainerWriter::WriteContents<ContainerWriter::Map<unsigned, ContainerWriter::Object<ContainerWriter::Record<4> > >, ContainerWriter::HashTable<ContainerWriter::Map<unsigned, ContainerWriter::Object<ContainerWriter::Record<4> > >::Element> >);
         sMissionAttributes[1] = a;
     }
     {
-        Attribute a("mSpeciesMissionMap", 0xf40fd9b4, 0x48, Read_00b70290, Write_00b6ffa0,
+        Attribute a("mSpeciesMissionMap", 0xf40fd9b4, 0x48, (ReadFunction_t)FUN_00b70290, (WriteFunction_t)FUN_00b6ffa0,
                     (void (__cdecl*)(const string8_s0132_0f20&, void*))&NoOp, (void (__cdecl*)(char*, void*))&ClearBuffer, FUN_00b6fd80, ToXml_00b70410);
         sMissionAttributes[2] = a;
     }

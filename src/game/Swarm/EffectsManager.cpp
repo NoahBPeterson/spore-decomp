@@ -29,11 +29,10 @@ using EA::Swarm::cGlobalParams;
 extern "C" char  vtbl_GmeRefCount[];                                                 // 0x013ef094
 extern "C" bool  OpenEffectsFile(const char* x);                                     // 0x00a72f70
 extern "C" void  MemSet(void* dst, int val, int size);                               // 0x011e073e
-extern "C" void  Stopwatch_ctor(void* sw, int units, bool b);                        // 0x0093a560
 extern "C" void  cGlobalParams_ctor(void* p);                                        // 0x00a6cdb0
-extern "C" void  CollectionVec_Insert(void* vec, void* a, void* b);                  // 0x00a0a360
-extern "C" void  RefreshCollections(void* obj);                                      // 0x00a69310
-extern "C" void  ResetWorldEffects(void* core, int filter);                          // 0x00a72060
+struct SL71 {  // defined in SPCreatureAnim/SPCreatureAnimManager.cpp
+    void v0a360(void* pos, void* value);  // 0x00a0a360
+};
 extern "C" __declspec(dllimport) int sprintf(char*, const char*, ...);               // 0x013cc4a0
 extern "C" __declspec(dllimport) int isdigit(int);                                   // 0x013cc4cc
 extern "C" __declspec(dllimport) unsigned long strtoul(const char*, char**, int);    // 0x013cc4f8
@@ -185,6 +184,7 @@ struct cEffectsWorld {
     cEffectsWorld* ctor(void* mgr, float* density); // 0x00a70780
     void SelectEffects(int);  // 0x00a719c0
     void ResetVisualEffectDescriptions(int);  // 0x00a72010
+    void RecreateActiveVisualEffects(int);  // 0x00a72060
 };
 
 struct IDrawableCall {
@@ -1434,16 +1434,16 @@ bool cEffectsManager::AddCollection(ICollection* coll)
             *slot = coll;
         }
         else {
-            CollectionVec_Insert(&mCollectionsBegin, mCollectionsEnd, &coll);
+            ((SL71*)&mCollectionsBegin)->v0a360(mCollectionsEnd, &coll);
         }
     }
 
-    RefreshCollections(this);
+    ((Ctx*)this)->ForEachRegA((uint32_t)this);
     HashNode** bucket = mHash.mpBucketArray;
     HashNode* node = HashFirst(bucket);
     HashNode* end = mHash.mpBucketArray[mHash.mnBucketCount];
     while (node != end) {
-        ResetWorldEffects(node->mValue, -1);
+        ((cEffectsWorld*)node->mValue)->RecreateActiveVisualEffects(-1);
         HashNext(bucket, node);
     }
     return true;
@@ -1457,7 +1457,7 @@ void* cEffectsManager_ctor(void* self)
     cEffectsManager* mgr = (cEffectsManager*)self;
     mgr->mpRefVtbl = (void*)vtbl_GmeRefCount;
     mgr->mnRefCount = 0;
-    Stopwatch_ctor(&mgr->mTimer, 4, false);
+    mgr->mTimer.EA::Stopwatch::Stopwatch(4, false);
     *(void**)mgr = (void*)kVtEffMgr;
     mgr->mpRefVtbl = (void*)kVtRefCnt;
     mgr->mInitialized = 0;

@@ -5,6 +5,7 @@
 #include "game/types.h"
 #include "EA/Variant.h"
 #include "EA/ResourceMan/Key.h"
+#include "Simulator/Serialization.h"
 struct VObj3;
 struct VSink;
 bool FUN_00bca770(VSink*, VObj3**);  // 0x00bca770
@@ -100,10 +101,8 @@ extern "C" char g_14669f8[] = "mpTarget";
 extern "C" void FUN_00ac8750();
 extern "C" void FUN_00ac8780();
 extern "C" void FUN_00ae3310();
-extern "C" void FUN_00ae3470();
-extern "C" void FUN_00ae3490();
-extern "C" void FUN_00b6e3a0();
-extern "C" void FUN_00bca2e0();
+struct C_00bca2e0;
+bool FUN_00bca2e0(C_00bca2e0*, void*);  // 0x00bca2e0
 extern "C" void FUN_00bca7e0();
 extern "C" void FUN_00bca960();
 
@@ -112,14 +111,14 @@ void __cdecl FUN_01329420(void)
 {
     SimAttr attr;
     ROWF(&g_156d2a8[0], g_14665d4, 0x4bfec52, 0x00, (void (__cdecl*)())&Simulator::ReadInt32, (void (__cdecl*)())&WriteUint32Value, (void (__cdecl*)())&ParseULong, (void (__cdecl*)())&FormatInt32, (void (__cdecl*)())&SP::AlwaysTrue, (void (__cdecl*)())&Simulator::ToXmlUint32)
-    ROWF(&g_156d2a8[1], g_145fcb4, 0x57a4efc, 0x08, FUN_00ae3470, FUN_00ae3490, (void (__cdecl*)())&NoOp, (void (__cdecl*)())&ClearBuffer, FUN_00ae3310, (void (__cdecl*)())&Simulator::ToXmlObjectPtr)
+    ROWF(&g_156d2a8[1], g_145fcb4, 0x57a4efc, 0x08, (void (__cdecl*)())&Simulator::ReadTimer, (void (__cdecl*)())&Simulator::WriteTimer, (void (__cdecl*)())&NoOp, (void (__cdecl*)())&ClearBuffer, FUN_00ae3310, (void (__cdecl*)())&Simulator::ToXmlObjectPtr)
     ROWF(&g_156d2a8[2], g_14669f8, 0x4bfec53, 0x28, (void (__cdecl*)())&FUN_00bca770, FUN_00bca960, (void (__cdecl*)())&NoOp, (void (__cdecl*)())&ClearBuffer, FUN_00bca7e0, (void (__cdecl*)())&Simulator::ToXmlObjectPtr)
-    ROWF(&g_156d2a8[3], g_14669ec, 0x4bfec54, 0x39, FUN_00bca2e0, FUN_00bca2e0, (void (__cdecl*)())&NoOp, (void (__cdecl*)())&ClearBuffer, (void (__cdecl*)())&SP::AlwaysTrue, (void (__cdecl*)())&Simulator::ToXmlObjectPtr)
-    ROWF(&g_156d2a8[4], g_14669e0, 0x4bfec55, 0x4d, FUN_00bca2e0, FUN_00bca2e0, (void (__cdecl*)())&NoOp, (void (__cdecl*)())&ClearBuffer, (void (__cdecl*)())&SP::AlwaysTrue, (void (__cdecl*)())&Simulator::ToXmlObjectPtr)
-    ROWF(&g_156d2a8[5], g_14669d4, 0x4bfec56, 0x61, FUN_00bca2e0, FUN_00bca2e0, (void (__cdecl*)())&NoOp, (void (__cdecl*)())&ClearBuffer, (void (__cdecl*)())&SP::AlwaysTrue, (void (__cdecl*)())&Simulator::ToXmlObjectPtr)
-    ROWF(&g_156d2a8[6], g_14669c8, 0x4bfec57, 0x75, FUN_00bca2e0, FUN_00bca2e0, (void (__cdecl*)())&NoOp, (void (__cdecl*)())&ClearBuffer, (void (__cdecl*)())&SP::AlwaysTrue, (void (__cdecl*)())&Simulator::ToXmlObjectPtr)
+    ROWF(&g_156d2a8[3], g_14669ec, 0x4bfec54, 0x39, (void (__cdecl*)())&FUN_00bca2e0, (void (__cdecl*)())&FUN_00bca2e0, (void (__cdecl*)())&NoOp, (void (__cdecl*)())&ClearBuffer, (void (__cdecl*)())&SP::AlwaysTrue, (void (__cdecl*)())&Simulator::ToXmlObjectPtr)
+    ROWF(&g_156d2a8[4], g_14669e0, 0x4bfec55, 0x4d, (void (__cdecl*)())&FUN_00bca2e0, (void (__cdecl*)())&FUN_00bca2e0, (void (__cdecl*)())&NoOp, (void (__cdecl*)())&ClearBuffer, (void (__cdecl*)())&SP::AlwaysTrue, (void (__cdecl*)())&Simulator::ToXmlObjectPtr)
+    ROWF(&g_156d2a8[5], g_14669d4, 0x4bfec56, 0x61, (void (__cdecl*)())&FUN_00bca2e0, (void (__cdecl*)())&FUN_00bca2e0, (void (__cdecl*)())&NoOp, (void (__cdecl*)())&ClearBuffer, (void (__cdecl*)())&SP::AlwaysTrue, (void (__cdecl*)())&Simulator::ToXmlObjectPtr)
+    ROWF(&g_156d2a8[6], g_14669c8, 0x4bfec57, 0x75, (void (__cdecl*)())&FUN_00bca2e0, (void (__cdecl*)())&FUN_00bca2e0, (void (__cdecl*)())&NoOp, (void (__cdecl*)())&ClearBuffer, (void (__cdecl*)())&SP::AlwaysTrue, (void (__cdecl*)())&Simulator::ToXmlObjectPtr)
     ROWF(&g_156d2a8[7], g_14669bc, 0x4bfec58, 0x38, FUN_00ac8750, FUN_00ac8780, (void (__cdecl*)())&ParseULong, (void (__cdecl*)())&FormatBool8, (void (__cdecl*)())&SP::AlwaysTrue, (void (__cdecl*)())&Simulator::ToXmlBool)
-    ROWF(&g_156d2a8[8], g_14669a8, 0x4bfec59, 0x2c, FUN_00b6e3a0, (void (__cdecl*)())&Simulator::WriteInt32x3, (void (__cdecl*)())&ParseVector3, (void (__cdecl*)())&FormatVector3, (void (__cdecl*)())&SP::AlwaysTrue, (void (__cdecl*)())&Simulator::ToXmlInt32x3)
+    ROWF(&g_156d2a8[8], g_14669a8, 0x4bfec59, 0x2c, (void (__cdecl*)())&Simulator::ReadInt32x3, (void (__cdecl*)())&Simulator::WriteInt32x3, (void (__cdecl*)())&ParseVector3, (void (__cdecl*)())&FormatVector3, (void (__cdecl*)())&SP::AlwaysTrue, (void (__cdecl*)())&Simulator::ToXmlInt32x3)
 }
 
 // globals this file uses, with the values the game starts with

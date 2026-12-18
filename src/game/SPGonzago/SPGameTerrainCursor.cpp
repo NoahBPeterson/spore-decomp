@@ -3,6 +3,8 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "SP/Accessor.h"
+#include "SP/cGameNounManager.h"
+#include "SP/GonzagoSystems.h"
 #include "game/types.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include <intrin.h>
@@ -102,8 +104,6 @@ struct VT64 { G24 virtual void f64(); };
 struct VT78 { G29 virtual void f78(); };
 struct VT7C { G30 virtual void f7C(bool, int); };
 struct VTCC { G50 virtual void fCC(int); };
-struct NounMgr_s00b3_0d70 { void* FUN_00b20c60(void* key); };   // 0x00b20c60 (thiscall)
-NounMgr_s00b3_0d70* __cdecl FUN_00b3d300();            // 0x00b3d300  SP::NounManager (no arguments)
 extern void* g_167e898;        // 0x0167e898  cCursorMessageHandler singleton
 extern void* g_167e7a4;        // 0x0167e7a4  cursor object singleton
 struct PtrVec { void* mpBegin; void* mpEnd; void* mpCapacity; };
@@ -367,7 +367,7 @@ extern "C" void* __cdecl SP_GetGameTerrainCursor() throw(...)
         ((VT20A*)ms)->f20A((unsigned)g_167e898, 0x01a0219e);
     }
     if (g_167e7a4 == 0) {
-        void* mgr = FUN_00b3d300()->FUN_00b20c60((void*)0x018c40bc);
+        void* mgr = SP::NounManager()->CreateNoun((EA::COM::ClassId)(unsigned long)(void*)0x018c40bc);
         void* res = mgr ? ((VT0Cp*)mgr)->f0C((void*)0x014a4edc) : 0;
         if (res != g_167e7a4) {
             void* old = g_167e7a4;

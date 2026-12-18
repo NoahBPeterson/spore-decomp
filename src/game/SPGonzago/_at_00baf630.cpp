@@ -1,6 +1,10 @@
 // Functions near 0x00baf630 whose own source file is not known yet.
 #include "types.h"
 #include <string.h>
+#include "SP/Accessor.h"
+#include "SP/cStarManager.h"
+#include "SP/cEmpire.h"
+#include "SP/cPropertyList.h"
 
 extern char g_0156c61c[];   // 0x0156c61c  global rbtree object
 extern char g_0156c620[];   // 0x0156c620  its end/sentinel node
@@ -22,14 +26,10 @@ struct RBTree
     void  FUN_00baa110(void* p);                // 0x00baa110
 };
 
-struct Obj700
-{
-    unsigned FUN_00c30e80(void);                // 0x00c30e80
-};
+struct cEmpire;
+extern unsigned int __fastcall cEmpireFUN_00c30e80(::cEmpire* self);  // 0x00c30e80
 
-extern int __cdecl FUN_0067de30(void);          // 0x0067de30  SP::PropertyManager
-
-struct PropertyManager
+struct PropMgrLocal
 {
     virtual void p00(); virtual void p04(); virtual void p08(); virtual void p0c();
     virtual void p10(); virtual void p14(); virtual void p18(); virtual void p1c();
@@ -38,9 +38,9 @@ struct PropertyManager
 };
 
 // @ 0x00baf700
-void* __stdcall FUN_00baf700(void* param_1)
+SP::cPropertyList* SP::cStarManager::GetEmpirePersonalityTuning(SP::cEmpire const* param_1)
 {
-    unsigned key = ((Obj700*)param_1)->FUN_00c30e80();
+    unsigned key = cEmpireFUN_00c30e80((::cEmpire*)(void*)param_1);
     // The tree lookups take the key by address; the copy keeps the value
     // itself in a register for the PropertyManager call.
     unsigned lookupKey = key;
@@ -48,9 +48,9 @@ void* __stdcall FUN_00baf700(void* param_1)
     void* it;
     ((RBTree*)(void*)g_0156c61c)->find(&it, &lookupKey);
     if (it != (void*)g_0156c620)
-        return *(void**)((char*)it + 0x14);
+        return (SP::cPropertyList*)*(void**)((char*)it + 0x14);
 
-    PropertyManager* pm = (PropertyManager*)FUN_0067de30();
+    PropMgrLocal* pm = (PropMgrLocal*)(void*)SP::PropertyManager();
     FeedbackEvent** slot =
         (FeedbackEvent**)((RBTree*)(void*)g_0156c61c)->FUN_00dd85c0(&lookupKey);
     FeedbackEvent* old = *slot;
@@ -63,6 +63,61 @@ void* __stdcall FUN_00baf700(void* param_1)
 
     FeedbackEvent** s2 =
         (FeedbackEvent**)((RBTree*)(void*)g_0156c61c)->FUN_00dd85c0(&lookupKey);
-    return *s2;
+    return (SP::cPropertyList*)*s2;
+}
+
+// Alias definitions: the retail function at 0x00baf700 is reached through several
+// stand-in names in other translation units.  Each forwards to the real body above.
+struct cGameData;
+struct cStarEmpire;
+struct cStarManager {
+    cGameData* GetEmpireData(cStarEmpire* pEmpire);  // 0x00baf700
+};
+cGameData* cStarManager::GetEmpireData(cStarEmpire* pEmpire)
+{
+    return (cGameData*)((SP::cStarManager*)0)->GetEmpirePersonalityTuning((SP::cEmpire*)(void*)pEmpire);
+}
+
+struct Obj {
+    Obj* m_baf700(Obj* empire);  // 0x00baf700
+};
+Obj* Obj::m_baf700(Obj* empire)
+{
+    return (Obj*)((SP::cStarManager*)0)->GetEmpirePersonalityTuning((SP::cEmpire*)(void*)empire);
+}
+
+struct Obj_s00c3_49e0 {
+    void* m_baf700(void* arg);  // 0x00baf700
+};
+void* Obj_s00c3_49e0::m_baf700(void* arg)
+{
+    return ((SP::cStarManager*)0)->GetEmpirePersonalityTuning((SP::cEmpire*)arg);
+}
+
+struct cStarManagerStub {
+    void* GetEmpirePropList(void* empire);  // 0x00baf700
+};
+void* cStarManagerStub::GetEmpirePropList(void* empire)
+{
+    return ((SP::cStarManager*)0)->GetEmpirePersonalityTuning((SP::cEmpire*)empire);
+}
+
+namespace SP { class cPropertyList_s00c7_5d70; }
+namespace SP {
+struct cStarManager_s00c7_5d70 {
+    cPropertyList_s00c7_5d70* GetEmpirePersonalityTuning();  // 0x00baf700
+};
+cPropertyList_s00c7_5d70* cStarManager_s00c7_5d70::GetEmpirePersonalityTuning()
+{
+    return (cPropertyList_s00c7_5d70*)((SP::cStarManager*)this)->GetEmpirePersonalityTuning((SP::cEmpire*)(void*)this);
+}
+}
+
+struct StarManagerObj {
+    void* GetHomeStar();  // 0x00baf700
+};
+void* StarManagerObj::GetHomeStar()
+{
+    return ((SP::cStarManager*)this)->GetEmpirePersonalityTuning((SP::cEmpire*)(void*)this);
 }
 

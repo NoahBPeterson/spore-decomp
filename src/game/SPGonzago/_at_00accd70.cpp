@@ -17,7 +17,7 @@ struct il2c_vc3 {
 };
 
 extern "C" unsigned char g_0145a184[];
-extern "C" void __cdecl FUN_00f47380(...);
+void operator delete[](void*);  // 0x00f47380, defined in SPGonzago/MemoryMan.cpp
 
 template<class HsT> __forceinline HsT& hs_bind(HsT& x) { HsT& r = x; return r; }
 // @ 0x00accd70
@@ -70,7 +70,7 @@ extern "C" int __stdcall FUN_00accd70(int a4, int a8)
                     t1017 = (int)(*(int*)((char*)(t1008) + 84));
                     if (t1017 != (int)0) {
                         if ((int)*(int*)((char*)(t1017) - 4) != (int)0) {
-                            FUN_00f47380((unsigned int)(t1017));
+                            operator delete[]((void*)(t1017));
                         }
                     }
                     t1021 = (int)(*(int*)((char*)(t1008) + 68));
@@ -87,7 +87,7 @@ extern "C" int __stdcall FUN_00accd70(int a4, int a8)
                     t1029 = (int)(*(int*)((char*)(t1008) + 64));
                     if (t1029 != (int)0) {
                         if ((int)*(int*)((char*)(t1029) - 4) != (int)0) {
-                            FUN_00f47380((unsigned int)(t1029));
+                            operator delete[]((void*)(t1029));
                         }
                     }
                     t1033 = (int)(*(int*)((char*)(t1008) + 48));
@@ -104,7 +104,7 @@ extern "C" int __stdcall FUN_00accd70(int a4, int a8)
                     t1041 = (int)(*(int*)((char*)(t1008) + 44));
                     if (t1041 != (int)0) {
                         if ((int)*(int*)((char*)(t1041) - 4) != (int)0) {
-                            FUN_00f47380((unsigned int)(t1041));
+                            operator delete[]((void*)(t1041));
                         }
                     }
                     t1046 = (int)(*(int*)((char*)(t1008) + 28));
@@ -121,10 +121,10 @@ extern "C" int __stdcall FUN_00accd70(int a4, int a8)
                     t1054 = (int)(*(int*)((char*)(t1008) + 24));
                     if (t1054 != (int)0) {
                         if ((int)*(int*)((char*)(t1054) - 4) != (int)0) {
-                            FUN_00f47380((unsigned int)(t1054));
+                            operator delete[]((void*)(t1054));
                         }
                     }
-                    FUN_00f47380((unsigned int)(t1008));
+                    operator delete[]((void*)(t1008));
                 } while (t1007 != (int)0);
                 t1001 = (int)(v_l4);
             }

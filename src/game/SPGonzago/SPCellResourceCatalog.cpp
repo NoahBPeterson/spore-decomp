@@ -15,8 +15,8 @@ extern int* gListSentinel;        // 0x016b44f0
 // ---- items of slice s00e819b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern int* gListSentinel;        // 0x016b44f0
 const char* DebugNameFromSPID(int id);  // 0x00e4bf30
-namespace SP { void  CellLog(const char* fmt, ...) throw(...); } // 0x00e84e40
-int   FUN_00e823e0();                     // 0x00e823e0
+extern "C" void __cdecl FUN_00e84e40(const char* fmt, ...) throw(...);  // 0x00e84e40
+struct list_00e823e0 { void clear_00e823e0(); };  // 0x00e823e0
 // ---- items of slice s00e819b0 end
 
 // Local views of the resource-manager interfaces used by the cell-resource loader.
@@ -122,7 +122,7 @@ void LoadResource(int* param_1)
     }
     char c = FUN_00e821d0((unsigned)*param_1, param_1[1], piVar1) ? 1 : 0;
     if (c == 0) {
-        SP::CellLog("cannot load asset id:%s (0x%X), type:%s",
+        FUN_00e84e40("cannot load asset id:%s (0x%X), type:%s",
                      DebugNameFromSPID(*param_1), *param_1, *(int*)param_1[1]);
         int* piVar2b = (int*)*piVar1;
         if (piVar2b != 0) {
@@ -156,7 +156,7 @@ void FUN_00e824d0()
     FUN_00e82280();
     int* p = gListSentinel;
     if (gListSentinel != 0) {
-        ((void(__thiscall*)(void*))FUN_00e823e0)(gListSentinel);
+        ((list_00e823e0*)gListSentinel)->clear_00e823e0();
         operator delete[](p);
     }
 }

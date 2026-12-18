@@ -51,7 +51,7 @@ struct il2c_vc0 {
     virtual int s48();
 };
 
-extern "C" int __cdecl FUN_00f47380(...);
+void __cdecl operator delete[](void*);
 
 // @ 0x00b41e20
 extern "C" void __fastcall FUN_00b41e20(char* self, int edx_unused, int a4, int a8)
@@ -87,7 +87,7 @@ extern "C" void __fastcall FUN_00b41e20(char* self, int edx_unused, int a4, int 
                                 continue;
                             }
                         }
-                        t1008 = (int)FUN_00f47380((unsigned int)(t1012));
+                        operator delete[]((void*)t1012);
                     }
                 } while (t1009 != (int)0);
             }

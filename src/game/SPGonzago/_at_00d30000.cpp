@@ -46,7 +46,6 @@ namespace SP { class cGameNounManager; }
 namespace SP { ::SP::cGameNounManager* NounManager(); }  // 0x00b3d300
 
 // unnamed retail callees and globals (address in the comment)
-extern "C" void* __cdecl X_GetCardPanel();                     // 0x00b3d400
 extern "C" void  __cdecl UninitCopyRefs_00829110(void*, void*, void*, void*, void*) throw(...); // 0x00829110
 extern float g_len1582e38[4];              // 0x001582e38   length-distribution bounds
 extern void* g_CreatureMissionManager;     // 0x00169e230
@@ -57,7 +56,6 @@ typedef unsigned int   u32;
 struct RectT_M { u32 a, b, c; };
 typedef void  (__thiscall *FnV0)(void*);
 static inline void** VTBL(void* p) { return *(void***)p; }
-extern "C" void* __cdecl X_GetCardPanel();                     // 0x00b3d400
 extern "C" void  __cdecl UninitCopyRefs_00829110(void*, void*, void*, void*, void*) throw(...); // 0x00829110
 extern float g_len1582e38[4];              // 0x001582e38   length-distribution bounds
 struct PtrVec {                            // local eastl vector<void*> used by the sweep
@@ -185,7 +183,7 @@ public:
 void cSPCreatureMissionManager::SetupNestMissionCard()
 {
     ((MissionMgr*)this)->RefreshCards();
-    cMissionCardPanel* panel = (cMissionCardPanel*)X_GetCardPanel();
+    cMissionCardPanel* panel = (cMissionCardPanel*)SP::Timeline();
     if (panel != 0 && mNestMission.mpObj != 0)
         ((cUIMissionCardPanel_s00e1_7c10*)panel)->SetupMissionCard(mNestMission.mpObj, 0, 1, 1);
 }

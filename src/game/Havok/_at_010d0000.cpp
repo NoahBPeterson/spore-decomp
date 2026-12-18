@@ -3,8 +3,6 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 // addresses retail relocates here, named so the build relocates them too
-extern "C" void FUN_010d4b00();
-extern "C" void FUN_010d4ed0();
 extern "C" void FUN_010ebc80();
 extern "C" char g_14a43a4[];
 extern "C" char g_14a43b4[];
@@ -127,7 +125,17 @@ class hkAgentBase
 public:
     virtual void destroy(int flags);                         // vtable slot 0
 };
-void __cdecl FUN_01105d80(const hkVector4_s010c_fcf0* triangle, void* cache);
+// hkCollideTriangleUtil: the canonical static helpers live in hkCollideTriangleUtil.cpp
+// (class hkCollideTriangleUtil_s0110_5630).  Declare them here with the same decorated names.
+class hkVector4;
+class hkCollideTriangleUtil_s0110_5630
+{
+public:
+    struct ClosestPointTriangleCache { float m_QQ, m_RR, m_QR, m_invTriNormal; };
+    struct PointTriangleDistanceCache { float m_invLen0, m_invLen1, m_invLen2, m_invTriNormal, m_triNormalLen; };
+    static void __cdecl setupClosestPointTriangleCache(const hkVector4* triangle, ClosestPointTriangleCache& cache);   // 0x01105d80
+    static void __cdecl setupPointTriangleDistanceCache(const hkVector4* triangle, PointTriangleDistanceCache& cache); // 0x01105e90
+};
 struct hkAgent44
 {
     void*    m_vtable;           // +0x00
@@ -241,7 +249,6 @@ extern "C" void __cdecl hkCollideCapsuleUtilManifoldCapsVsTriangle(
     const hkVector4_s010d_28c0* triangle, float triRadius,
     const void* cache, float extraRadius, int singleCheck,
     void* out);                                          // 0x01107270
-extern "C" void __cdecl hkCollideTriangleUtilSetupCache(const hkVector4_s010d_28c0* triangle, void* cache);  // 0x01105e90
 class hkCapsuleTriangleAgent
 {
 public:
@@ -323,7 +330,6 @@ class hkContactMgr_s010d_37d0
     virtual void v3();                                                                   // +0x0c
     virtual void removePoint(unsigned short key);                                        // +0x10
 };
-extern "C" void __cdecl hkCapsuleTriangleUtilSetUpCache(const hkVector4_s010d_37d0* triangle, void* cache);  // 0x01105e90
 class hkCapsuleTriangleAgent_s010d_37d0;
 class hkCollisionAgent
 {
@@ -1126,7 +1132,7 @@ struct hkSymmetricAgent_hkConvexListAgent : hkConvexListAgent {
 extern "C" void __cdecl hkAgent1nMachine_InvalidateTim(void* track, hkCollisionInput_s010d_cd40& input) throw(...);                 // FUN_01103850
 extern void __cdecl hkAgent1nMachine_WarpTime(void* track, hkTime oldTime, hkTime newTime, hkCollisionInput_s010d_cd40& input);   // FUN_01103930
 extern void __cdecl hkAgent1nMachine_Destroy(void* track, hkCollisionDispatcher_s010d_cd40* dispatcher, hkContactMgr* mgr);       // FUN_01104760
-extern void __cdecl hkGskManifold_cleanup(hkGskManifold* manifold, hkContactMgr* mgr);                    // _hkGskManifold_cleanup
+extern "C" void __cdecl FUN_0110fdd0(hkGskManifold* manifold, hkContactMgr* mgr);                         // 0x0110fdd0
 extern void __cdecl hkShapeCollectionAgent_staticGetClosestPoints(const hkCdBody_s010d_cd40&, const hkCdBody_s010d_cd40&, const hkCollisionInput_s010d_cd40&, hkCdPointCollector_s010d_cd40&);
 extern void __cdecl hkShapeCollectionAgent_staticGetPenetrations(const hkCdBody_s010d_cd40&, const hkCdBody_s010d_cd40&, const hkCollisionInput_s010d_cd40&, hkCdBodyPairCollector_s010d_cd40&);
 extern void __cdecl hkConvexListAgent_staticGetClosestPointsChildren(const hkCdBody_s010d_cd40&, const hkCdBody_s010d_cd40&, const hkCollisionInput_s010d_cd40&, hkCdPointCollector_s010d_cd40&);   // FUN_010dd410
@@ -2951,7 +2957,7 @@ void* __cdecl FUN_010d0070(const hkCdBody& bodyA, const hkCdBody& bodyB, const h
     v->m_id20 = invalid;
     v->m_id24 = invalid;
     v->m_id28 = invalid;
-    FUN_01105d80((const hkVector4_s010c_fcf0*)((const char*)body->m_shape + 0x10), (void*)node->m_cache);
+    hkCollideTriangleUtil_s0110_5630::setupClosestPointTriangleCache((const hkVector4*)((const char*)body->m_shape + 0x10), *(hkCollideTriangleUtil_s0110_5630::ClosestPointTriangleCache*)node->m_cache);
     return node;
 }
 
@@ -2968,7 +2974,7 @@ void* __cdecl FUN_010d00d0(const hkCdBody& bodyA, const hkCdBody& bodyB, const h
     node->m_id20 = 0xffffffff;
     node->m_id24 = 0xffffffff;
     node->m_id28 = 0xffffffff;
-    FUN_01105d80((const hkVector4_s010c_fcf0*)((const char*)bodyA.m_shape + 0x10), node->m_cache);
+    hkCollideTriangleUtil_s0110_5630::setupClosestPointTriangleCache((const hkVector4*)((const char*)bodyA.m_shape + 0x10), *(hkCollideTriangleUtil_s0110_5630::ClosestPointTriangleCache*)node->m_cache);
     node->m_vtable = (void*)0x014a453c;
     return node;
 }
@@ -3136,7 +3142,7 @@ void hkCapsuleTriangleAgent::staticGetClosestPoints(const hkCdBody& bodyA, const
     const hkTransform_s010d_28c0& triXf = *(const hkTransform_s010d_28c0*)bodyB.m_motion;
 
     char cache[0x40];
-    hkCollideTriangleUtilSetupCache((const hkVector4_s010d_28c0*)((const char*)bodyB.m_shape + 0x10), cache);
+    hkCollideTriangleUtil_s0110_5630::setupPointTriangleDistanceCache((const hkVector4*)((const char*)bodyB.m_shape + 0x10), *(hkCollideTriangleUtil_s0110_5630::PointTriangleDistanceCache*)cache);
 
     hkVector4_s010d_28c0 capSeg[2];
     HK_XFORM_ONE_s010d_28c0(capSeg[0], cap->m_vertexA, capXf)
@@ -3212,7 +3218,7 @@ void hkCapsuleTriangleAgent_s010d_37d0::staticGetPenetrations(const hkCdBody& bo
     triLocal[2] = tri->m_vertexC;
 
     char cache[0x40];
-    hkCapsuleTriangleUtilSetUpCache(triLocal, cache);   // 0x01105e90
+    hkCollideTriangleUtil_s0110_5630::setupPointTriangleDistanceCache((const hkVector4*)triLocal, *(hkCollideTriangleUtil_s0110_5630::PointTriangleDistanceCache*)cache);   // 0x01105e90
 
     hkVector4_s010d_28c0 capSeg[2];
     HK_XFORM_ONE_s010d_37d0(capSeg[0], cap->m_vertexA, capXf)
@@ -3421,8 +3427,8 @@ void __cdecl hkCapsuleCapsuleAgent__registerAgent(hkCollisionDispatcher_s010d_47
     funcs.m_isFlipped = 0;
     funcs.m_isPredictive = 0;
     funcs.m_createFunc = (hkAgentCreateFunc)(void (__cdecl*)())&hkCapsuleCapsuleAgent__create;
-    funcs.m_getPenetrationsFunc = (hkAgentGetPenetrationsFunc)FUN_010d4ed0;
-    funcs.m_getClosestPointFunc = (hkAgentGetClosestPointsFunc)FUN_010d4b00;
+    funcs.m_getPenetrationsFunc = (hkAgentGetPenetrationsFunc)&hkCapsuleCapsuleAgent_s010d_4730::staticGetPenetrations;
+    funcs.m_getClosestPointFunc = (hkAgentGetClosestPointsFunc)&hkCapsuleCapsuleAgent_s010d_4730::staticGetClosestPoints;
     funcs.m_linearCastFunc = (hkAgentLinearCastFunc)FUN_010ebc80;
     dispatcher.registerCollisionAgent(funcs, 8, 8);
 }
@@ -5035,7 +5041,7 @@ void hkConvexListAgent::cleanup()
 {
     // The manifold and the agent track share +0x30 (a union in the original), so both arms use one address.
     if (m_inGskMode) {
-        hkGskManifold_cleanup(&m_manifold, m_contactMgr);
+        FUN_0110fdd0(&m_manifold, m_contactMgr);
     } else {
         hkAgent1nMachine_Destroy(&m_manifold, m_dispatcher, m_contactMgr);
     }

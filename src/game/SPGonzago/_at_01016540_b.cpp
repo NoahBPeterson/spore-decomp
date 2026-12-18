@@ -49,7 +49,7 @@ struct cSPCameraControllerSolarSystem {
 };
 
 // @ 0x01017030
-float FUN_01017030(int a)
+float GetThresholdA(int a)
 {
     float v = 0.0f;
     if (a == 1)
@@ -60,7 +60,7 @@ float FUN_01017030(int a)
 }
 
 // @ 0x01017070
-float FUN_01017070(int a)
+float GetThresholdB(int a)
 {
     float v = 0.0f;
     if (a == 1)
@@ -69,6 +69,11 @@ float FUN_01017070(int a)
         v = g_16dd374;
     return v;
 }
+
+// Placeholder spellings still used by other translation units. Keep them
+// linkable as thin forwarders to the real functions above.
+float FUN_01017030(int a) { return GetThresholdA(a); }
+float FUN_01017070(int a) { return GetThresholdB(a); }
 
 float FUN_01017220();
 

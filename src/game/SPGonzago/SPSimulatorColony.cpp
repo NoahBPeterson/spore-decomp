@@ -29,6 +29,7 @@ struct cCity_s00bd_91e0 {  // defined in SPGonzago/SPCity.cpp
 };
 struct CStub {  // defined in SPGonzago/SPCity.cpp
     int FUN_00bdb590(int*, int*);  // 0x00bdb590
+    unsigned char FUN_00bdb470(int);  // 0x00bdb470
 };
 struct cAgentAction {  // defined in SPGonzago/SPCity.cpp
     bool FaceTarget();  // 0x00be3850
@@ -40,11 +41,13 @@ namespace SP { class cGameNounManager; }
 namespace SP { ::SP::cGameNounManager* NounManager(); }  // 0x00b3d300
 
 // unnamed retail callees and globals (address in the comment)
+struct VObj;  // forward declaration (full stand-in below)
+struct cLogHolder;  // forward declaration for the noun-filter callback
 extern char g_18c43e8[];    // [0x018c43e8] game-data selection key
 extern char g_00cd7d10[];   // [0x00cd7d10] game-data selector
-extern char g_00d3d420[];   // [0x00d3d420] game-data selector
+extern "C" void Fn_00d3d420(cLogHolder*) throw(...);  // 0x00d3d420 noun-filter callback (C linkage)
 extern char g_00acdff0[];   // [0x00acdff0] game-data selector
-extern char g_00b1e500[];   // [0x00b1e500] game-data selector
+extern "C" bool FUN_00b1e500(VObj*, int);  // 0x00b1e500 noun-filter callback (C linkage)
 extern void* g_vtbl_cColonySimulator;    // [0x01494ee4]
 extern void* g_vtbl_cContentValidation;  // [0x013ec458]
 
@@ -102,11 +105,26 @@ struct CCityGrow {
     int  __thiscall FUN_00bd8110();      // 0x00bd8110
     void __thiscall FUN_00be2070(int a, int b); // 0x00be2070
     void __thiscall FUN_00be5130(int v); // 0x00be5130
-    void* __thiscall FUN_00bd7ef0(int v);// 0x00bd7ef0
+    void* __thiscall FUN_00bd7f30_00bd7e20(int v);  // 0x00bd7ef0 caller spelling
     bool __thiscall FUN_00bdb470(int v); // 0x00bdb470
 };
-void* __stdcall FUN_00b3d480(void* city, int flag);   // 0x00b3d480
-struct CAc8cd0 { void* __thiscall FUN_00ac8cd0(); }; // 0x00ac8cd0
+extern "C" void __fastcall FUN_00bd7f30_00bd7e20(int);  // 0x00bd7f30 real definer (_at_00bd70b0_b.cpp)
+void __cdecl FUN_00bd8110(void);  // 0x00bd8110 real definer (_at_00bd70b0_b.cpp), C++ linkage
+// Linker aliases: keep the thiscall call shapes and forward to the real C definer functions.
+void* __thiscall CCityGrow::FUN_00bd7f30_00bd7e20(int v) { ::FUN_00bd7f30_00bd7e20(v); return 0; }
+int __thiscall CCityGrow::FUN_00bd8110() { ::FUN_00bd8110(); return 0; }
+namespace SP { void* CastingManager(); }  // 0x00b3d480 real definer (SPGonzagoAccessor.cpp)
+namespace SP { void* __stdcall CastingManager(void* city, int flag); }  // 0x00b3d480 caller spelling
+// Linker alias: the accessor defines SP::CastingManager() (0 args, cdecl); this module calls the
+// stdcall two-argument spelling, so provide that spelling here and forward to the real accessor.
+namespace SP { void* __stdcall CastingManager(void* /*city*/, int /*flag*/) { return CastingManager(); } }
+struct cCastingManager {  // defined in SPGonzago/SPCityVisualizer.cpp
+    void __thiscall FUN_00ac8cd0(int, int);  // real definer
+    void* __thiscall FUN_00ac8cd0();         // caller spelling (0-arg alias below)
+};
+// Linker alias: the visualizer defines the two-argument cCastingManager::FUN_00ac8cd0; this module
+// calls the zero-argument spelling, so provide it here and forward to the real definition.
+void* __thiscall cCastingManager::FUN_00ac8cd0() { FUN_00ac8cd0(0, 0); return 0; }
 struct CNounManagerB {
     int* __thiscall GetGameDataVector(void* a, void* b, void* c, void* d, void* e); // 0x00b21340
 };
@@ -201,10 +219,10 @@ void __thiscall cColonySimulator::DoGrowthSim(void* city)
 
     if (r > 0) {
         if (code == kGrowthCategoryPopulation) {
-            if (!c->FUN_00bdb470(code))
+            if (!((CStub*)c)->FUN_00bdb470(code))
                 ((cAgentAction*)c)->FaceTarget();
-        } else if (!c->FUN_00bdb470(code)) {
-            void* a = c->FUN_00bd7ef0(code);
+        } else if (!((CStub*)c)->FUN_00bdb470(code)) {
+            void* a = c->FUN_00bd7f30_00bd7e20(code);
             if (((CStub*)c)->FUN_00bdb590((int*)a, 0) != 0)
                 ((City*)c)->OverwriteNounsFromNounManager(code);
         }
@@ -223,8 +241,8 @@ void __thiscall cColonySimulator::DoGrowthSim(void* city)
         v = 100;
     if (v != ((City_s00bd_8120*)c)->GetCreatureCount()) {
         ((CCityGrow_s00c7_4860*)c)->FUN_00c74860(v);
-        void* o = FUN_00b3d480(city, 0);
-        ((CAc8cd0*)o)->FUN_00ac8cd0();
+        void* o = SP::CastingManager(city, 0);
+        ((cCastingManager*)o)->FUN_00ac8cd0();
     }
 }
 
@@ -243,8 +261,8 @@ void* __thiscall cColonySimulator::scalarDeletingDtor(char flags)
 void __thiscall cColonySimulator::OnTick(int a, int b, int c)
 {
     CNounManagerB* nm = (CNounManagerB*)SP::NounManager();
-    int* vecBase = (int*)nm->GetGameDataVector(g_00cd7d10, g_00d3d420, g_00acdff0,
-                                               g_00b1e500, g_18c43e8);
+    int* vecBase = (int*)nm->GetGameDataVector(g_00cd7d10, (void*)Fn_00d3d420, g_00acdff0,
+                                               (void*)FUN_00b1e500, g_18c43e8);
     int* vec = vecBase + 1;
 
     CCombatTuning* tuning = (CCombatTuning*)GetSpaceCombatTuning();
