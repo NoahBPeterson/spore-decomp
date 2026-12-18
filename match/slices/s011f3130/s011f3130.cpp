@@ -500,9 +500,10 @@ void VBi::FUN_011f38f0(int index, u32 value)
 // ===================================================================================
 void FUN_011f3900(void)
 {
-  for (int i = 0; i < 4; ++i) {
+  int i = 0;
+  for (u32 offset = 0; offset < sizeof(ActiveState::m_renderTarget); offset += sizeof(ActiveState::m_renderTarget[0]), ++i) {
     if (ActiveState::m_renderTarget[i].raster != 0) {
-      if (i != 0) {
+      if (offset != 0) {
         void* dev = ActiveState::m_d3d9Device;
         (*(void(__stdcall**)(void*, u32, u32))(*(u32*)dev + 0x94))(dev, (u32)i, 0);
       }
