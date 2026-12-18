@@ -964,10 +964,29 @@ int RenderStageStep(int a)
     return a; // partial placeholder
 }
 
-// @ 0x0075e750
-void* MakeRenderSubObject(int a)
+// a list node of 0x40 bytes; its value starts with a counted reference and is copy-constructed in place
+struct IRenderRef_0075e750 { virtual void AddRef(); virtual void Release(); };
+struct RenderRef_0075e750 {
+    IRenderRef_0075e750* mpObject;
+    RenderRef_0075e750(const RenderRef_0075e750& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~RenderRef_0075e750();
+};
+struct RenderWords_0075e750 { int w[11]; };
+struct RenderValue_0075e750 {
+    RenderRef_0075e750 mRef; int mA; int mB; RenderWords_0075e750 mRest;
+    RenderValue_0075e750(const RenderValue_0075e750& x) : mRef(x.mRef), mA(x.mA), mB(x.mB), mRest(x.mRest) {}
+    static void* operator new(unsigned int, void* p) throw() { return p; }
+    static void operator delete(void*, void*) throw() {}
+};
+struct RenderNode_0075e750 { void* mpNext; void* mpPrev; char mValue[0x38]; };   // value at +0x08
+
+// @ 0x0075e750 ?CreateRenderNode_0075e750@@YGPAURenderNode_0075e750@@ABURenderValue_0075e750@@@Z
+RenderNode_0075e750* __stdcall CreateRenderNode_0075e750(const RenderValue_0075e750& value)
 {
-    return (void*)a; // partial placeholder
+    RenderNode_0075e750* const node = (RenderNode_0075e750*)operator new[](0x40, "Graphics", 0, 0,
+        "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
+    new ((void*)&node->mValue) RenderValue_0075e750(value);
+    return node;
 }
 
 // @ 0x0075e830
