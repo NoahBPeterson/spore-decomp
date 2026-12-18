@@ -731,6 +731,28 @@ void rw::graphics::Mesh::SetIndexBuffer(IndexBuffer* ib)
     m_primCount = PrimCount(m_primTypeCache);
 }
 
+// rw::ResourceDescriptor: one size/alignment pair per memory type (0x20 bytes).
+struct BaseDesc_011f9a90 {
+    unsigned size;
+    unsigned alignment;
+    BaseDesc_011f9a90() : size(0), alignment(1) {}
+    BaseDesc_011f9a90(const unsigned& s, const unsigned& a) : size(s), alignment(a) {}
+};
+struct Desc_011f9a90 {
+    BaseDesc_011f9a90 base[4];
+    Desc_011f9a90() {}
+    Desc_011f9a90(const unsigned& size, const unsigned& alignment)
+    {
+        base[0] = BaseDesc_011f9a90(size, alignment);
+    }
+};
+// Memory a vertex descriptor with `count` elements needs.
+inline Desc_011f9a90 VertexDescriptor_GetResourceDescriptor(int count)
+{
+    unsigned int size = count * 4 + 0x24;
+    return Desc_011f9a90(size, 4);
+}
+
 // ---------------------------------------------------------------- 0x011f9a90
 // Allocates/initialises a vertex-declaration descriptor (unrolled by the original
 // compiler; left as a faithful loop -> non-exact).
@@ -738,7 +760,8 @@ void rw::graphics::Mesh::SetIndexBuffer(IndexBuffer* ib)
 int* f011f9a90(uint32_t* param_1, int param_2)
 {
     int* p = (int*)*param_1;
-    *p = param_2 * 4 + 0x24;
+    Desc_011f9a90 rd = VertexDescriptor_GetResourceDescriptor(param_2);
+    *p = rd.base[0].size;
     p[2] = 0;
     p[1] = -1;
     p[3] = 0;
@@ -747,7 +770,7 @@ int* f011f9a90(uint32_t* param_1, int param_2)
     p[7] = 0;
     p[8] = 0;
     p[4] = param_2;
-    for (int i = 0; i < param_2; i++) p[9 + i] = 0;
+    for (unsigned int i = 0; i < (unsigned int)param_2; i++) p[9 + i] = 0;
     return p;
 }
 
