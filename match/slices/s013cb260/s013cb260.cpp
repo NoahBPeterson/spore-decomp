@@ -56,6 +56,7 @@ void f_013cb320() {
 }
 
 // @ 0x013CB370
+// claim: mauselol (OpenCode controller + subagent worktree wt-007c5760)
 // Clears a global dynamic array: stores -1 and 0 in its first two slots, memmoves the
 // remaining (count*2 - 2) dwords down by two, then zeroes the table's live count.
 void f_013cb370() {
