@@ -618,7 +618,8 @@ bool SP::Editor::Launch(SP::Editor::cEditorLaunchData_s005a_8d20* pData)
 
     EA::AutoRefCount_s005a_8d20<cEditorLaunchMessage> msg(new ("App", 0, 0, 0, 0) cEditorLaunchMessage());
     msg->mID   = 0xe11332;
-    msg->mType = 0xdbdba1;
+    volatile uint32_t& type = msg->mType;
+    type = 0xdbdba1;
     server->PostMessage(msg->mID, msg, 0, 0);
     ((cSPUICursorManager*)GameModeManager())->SetLocalCursor(0x1003);
 
