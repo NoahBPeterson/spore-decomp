@@ -1322,20 +1322,22 @@ AnimationInfoStorage* CopyAnimationInfoRange(AnimationInfoStorage* first,
     return dst;
 }
 
+// cAnimInfo as its implicit operator= copies it: the object, the type, then the animation with its timer and byte payload
+struct AnimObjectRef_007f7c00 {
+    EA::COM::IRefCount* mpObject;
+    AnimObjectRef_007f7c00& operator=(const AnimObjectRef_007f7c00& o) { RefAssign(mpObject, o.mpObject); return *this; }
+};
+struct AnimTimer_007f7c00 { virtual void v0(); AnimObjectRef_007f7c00 mTimeFunction; };
+struct Animation_007f7c00 { virtual void v0(); AnimationActionFn mActionFunc; AnimTimer_007f7c00 mTimer; char mData[0x70]; };
+struct AnimInfo_007f7c00 { AnimObjectRef_007f7c00 mObject; uint32_t mType; Animation_007f7c00 mAnimation; };
+
 // @ 0x007f7c00
 AnimationInfoStorage* CopyBackwardAnimationInfoRange(AnimationInfoStorage* first,
                                                      AnimationInfoStorage* last,
                                                      AnimationInfoStorage* dst)
 {
-    while (first != last) {
-        --last;
-        --dst;
-        RefAssign(dst->mpObject, last->mpObject);
-        dst->mType = last->mType;
-        dst->mAnimation.mActionFunc = last->mAnimation.mActionFunc;
-        RefAssign(dst->mAnimation.mTimer.mpTimeFunction, last->mAnimation.mTimer.mpTimeFunction);
-        memcpy(dst->mAnimation.mData, last->mAnimation.mData, sizeof(dst->mAnimation.mData));
-    }
+    while (last != first)
+        *--(AnimInfo_007f7c00*&)dst = *--(AnimInfo_007f7c00*&)last;
     return dst;
 }
 
