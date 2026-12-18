@@ -249,11 +249,11 @@ void FUN_013b5db0() {
     atexit(f_013cb300);
 }
 // @ 0x013B5DE0
+void f_013cb320();
 void FUN_013b5de0() {
-    int n = g_016f2978;
-    g_016f2978 = g_016f2978 + 1;
-    if (n == 0) FUN_011eaaa0();
-    atexit((void (__cdecl*)())0x013cb320);
+    volatile int& count = *(volatile int*)&g_016f2978;
+    if (count++ == 0) FUN_011eaaa0();
+    atexit(f_013cb320);
 }
 
 // @ 0x013B5EB0

@@ -37,3 +37,4 @@ slices/s013ac650/s013ac650c.cpp  ?FUN_013b8e50@@YAXXZ  013b8e50  /vc71 /O2 /MD /
 slices/s013ac650/s013ac650c.cpp  ?FUN_013b8ef0@@YAXXZ  013b8ef0  /vc71 /O2 /MD /Gy /TP /arch:SSE
 slices/s013ac650/s013ac650c.cpp  ?FUN_013b8f90@@YAXXZ  013b8f90  /vc71 /O2 /MD /Gy /TP /arch:SSE
 slices/s013ac650/s013ac650.cpp  ?FUN_013b5db0@@YAXXZ  013b5db0  /vc71 /O2 /MD /Gy /TP
+slices/s013ac650/s013ac650.cpp  ?FUN_013b5de0@@YAXXZ  013b5de0  /vc71 /O2 /MD /Gy /TP
