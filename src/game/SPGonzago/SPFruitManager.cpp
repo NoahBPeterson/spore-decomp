@@ -1,3 +1,4 @@
+#include "cSPVector3.h"
 // src/game/SPGonzago/SPFruitManager.cpp -- migrated from slice(s) s01317d30, s0089d3b0, s005f4310, s00b01690, s00437b00, s0040fe00, s0040f4a0, s0040eb70, s0040ccb0 by tools/migrate/rewrite.py
 // Object file: SPGonzago/SPFruitManager.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
@@ -1121,7 +1122,6 @@ namespace Simulator {
 #define STATIC_ROW(T) Read4<T>, Write4<T>, ReadTextInt<T>, WriteText_00694f00, AlwaysValid<Tag_ValidCommon>
 }
 namespace Simulator {
-struct Vector3_s0131_7d30 { float x, y, z; Vector3_s0131_7d30(const Vector3_s0131_7d30& v) : x(v.x), y(v.y), z(v.z) {} };
 }
 namespace Simulator {
 struct Matrix3_s0131_7d30 {
@@ -1129,7 +1129,7 @@ struct Matrix3_s0131_7d30 {
 };
 }
 namespace Simulator {
-extern const Vector3_s0131_7d30 kDefaultOffset;              // 0x0167af5c (this module's zero vector)
+extern const cSPVector3 kDefaultOffset;              // 0x0167af5c (this module's zero vector)
 }
 namespace Simulator {
 extern const Matrix3_s0131_7d30 kDefaultRotation;            // 0x0167b554 (this module's identity)
@@ -1138,7 +1138,7 @@ namespace Simulator {
 struct cSPTransform {
     uint16_t mFlags;
     uint16_t mModificationCount;
-    Vector3_s0131_7d30  mOffset;
+    cSPVector3  mOffset;
     float    mScale;
     Matrix3_s0131_7d30  mRotation;
     cSPTransform() : mFlags(0), mModificationCount(0), mOffset(kDefaultOffset), mScale(1.0f)

@@ -13,6 +13,7 @@ extern "C" char g_13eb394[];
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "rw/math/fpu/VectorTemplates.h"
+#include "cSPVector3.h"
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 // `this` stand-in for retail thiscall functions whose class is not recovered yet (address in the member's comment)
 struct ThisCall {
@@ -3899,15 +3900,10 @@ void __fastcall FUN_00ad1000(cCastingManager* self, int, void* tag, int count)
 
 
 // ---- items of slice s00beb6d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-struct Vector3_s00be_b6d0 {
-    float x, y, z;
-    Vector3_s00be_b6d0() {}
-    Vector3_s00be_b6d0(const Vector3_s00be_b6d0& o) : x(o.x), y(o.y), z(o.z) {}
-};
 struct SpVector_s00be_b6d0 {
-    Vector3_s00be_b6d0* mpBegin;
-    Vector3_s00be_b6d0* mpEnd;
-    Vector3_s00be_b6d0* mpCapacity;
+    cSPVector3* mpBegin;
+    cSPVector3* mpEnd;
+    cSPVector3* mpCapacity;
     uint8_t  mAllocator[8];
 };
 struct ISub34 {
@@ -3922,7 +3918,7 @@ virtual void v1c();
 virtual void v20();
 virtual void v24();
 virtual void v28();
-    virtual Vector3_s00be_b6d0* v2c();                       // 0x2c  position
+    virtual cSPVector3* v2c();                       // 0x2c  position
     virtual void v30();
     virtual void v34();
     virtual void v38();
@@ -3978,13 +3974,13 @@ struct cCityWalls {
     ISub34* CitySub() const { return (ISub34*)(field_264 + 0x120); }
 
     void    FUN_00bec060();                       // 0x00bec060
-    uint32_t PointInsideWall(const Vector3_s00be_b6d0& p);            // 0x00bec0f0
-    uint32_t PointInsideInnerWall(const Vector3_s00be_b6d0& p);       // 0x00bec140
-    Vector3_s00be_b6d0 GetCenter();                                  // 0x00bec190
-    Vector3_s00be_b6d0 GetInnerGatePosition(int idx);                // 0x00bec1c0
-    Vector3_s00be_b6d0 GetGatePosition(int idx);                     // 0x00bec2d0
-    Vector3_s00be_b6d0* RequestGatePosition(Vector3_s00be_b6d0* out, int idx, int kind);  // 0x00bec460
-    Vector3_s00be_b6d0* FindNearestPosition(Vector3_s00be_b6d0* out, const Vector3_s00be_b6d0* ref, int kind); // 0x00bec660
+    uint32_t PointInsideWall(const cSPVector3& p);            // 0x00bec0f0
+    uint32_t PointInsideInnerWall(const cSPVector3& p);       // 0x00bec140
+    cSPVector3 GetCenter();                                  // 0x00bec190
+    cSPVector3 GetInnerGatePosition(int idx);                // 0x00bec1c0
+    cSPVector3 GetGatePosition(int idx);                     // 0x00bec2d0
+    cSPVector3* RequestGatePosition(cSPVector3* out, int idx, int kind);  // 0x00bec460
+    cSPVector3* FindNearestPosition(cSPVector3* out, const cSPVector3* ref, int kind); // 0x00bec660
     void    UpdateGatePosition(int idx);                  // 0x00bec790
     bool GetIsWallBuilt();                                // 0x00bec860
 };
@@ -5399,17 +5395,17 @@ int SP::cActionCircle::ReservedSlotCount() const
 }
 
 // @ 0x00bec1c0
-Vector3_s00be_b6d0 cCityWalls::GetInnerGatePosition(int idx)
+cSPVector3 cCityWalls::GetInnerGatePosition(int idx)
 {
-    Vector3_s00be_b6d0* slot = (Vector3_s00be_b6d0*)field_198.mpBegin + idx;
-    Vector3_s00be_b6d0* c = CitySub()->v2c();
+    cSPVector3* slot = (cSPVector3*)field_198.mpBegin + idx;
+    cSPVector3* c = CitySub()->v2c();
     float dx = slot->x - c->x;
     float dy = slot->y - c->y;
     float dz = slot->z - c->z;
     float inv = 1.0f / (float)sqrt((double)(dx * dx + (dz * dz + dy * dy)));
     float s = mInnerRadius;
-    Vector3_s00be_b6d0* c2 = CitySub()->v2c();
-    Vector3_s00be_b6d0 out;
+    cSPVector3* c2 = CitySub()->v2c();
+    cSPVector3 out;
     out.x = c2->x + dx * inv * s;
     out.y = c2->y + dy * inv * s;
     out.z = c2->z + dz * inv * s;
@@ -5417,19 +5413,19 @@ Vector3_s00be_b6d0 cCityWalls::GetInnerGatePosition(int idx)
 }
 
 // @ 0x00bec2d0
-Vector3_s00be_b6d0 cCityWalls::GetGatePosition(int idx)
+cSPVector3 cCityWalls::GetGatePosition(int idx)
 {
-    Vector3_s00be_b6d0* slot = (Vector3_s00be_b6d0*)field_198.mpBegin + idx;
-    Vector3_s00be_b6d0* c = CitySub()->v2c();
-    Vector3_s00be_b6d0 out;
+    cSPVector3* slot = (cSPVector3*)field_198.mpBegin + idx;
+    cSPVector3* c = CitySub()->v2c();
+    cSPVector3 out;
     if (slot->x == c->x && slot->y == c->y && slot->z == c->z) {
-        Vector3_s00be_b6d0* c2 = CitySub()->v2c();
+        cSPVector3* c2 = CitySub()->v2c();
         out.x = c2->x;
         out.y = c2->y;
         out.z = c2->z;
         return out;
     }
-    Vector3_s00be_b6d0* c3 = CitySub()->v2c();
+    cSPVector3* c3 = CitySub()->v2c();
     float dx = slot->x - c3->x;
     float dy = slot->y - c3->y;
     float dz = slot->z - c3->z;

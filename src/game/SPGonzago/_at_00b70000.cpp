@@ -46,6 +46,7 @@ extern "C" char g_13ebb38[];
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/cTerrainSphere.h"
 #include "SP/cTerrainEditor.h"
+#include "cSPVector3.h"
 typedef rw::math::fpu::Vector3Template<float, 0> RwVector3;
 using SP::cTerrainSphere;
 class PieWindow;
@@ -771,18 +772,13 @@ extern const float kObstacleYawRotation = -0.349066f;
 extern char g_1601760;                                          // +0x1601760 RNG global object
 extern int g_13f6254;
 float kRandomChoiceProbability = 0.5f;   // not const: cl would fold the value into the code, and retail loads it
-struct Vec3_s00b7_5f70 {
-    float x, y, z;
-    Vec3_s00b7_5f70() {}
-    Vec3_s00b7_5f70(const Vec3_s00b7_5f70& o) : x(o.x), y(o.y), z(o.z) {}
-};
-void  __cdecl FUN_00b75750(void* base, void* cur, Vec3_s00b7_5f70 p);      // 0xb75750
-void  __cdecl FUN_00b74d60(void* base, int a, int b, int c, void* o, Vec3_s00b7_5f70 p); // 0xb74d60
+void  __cdecl FUN_00b75750(void* base, void* cur, cSPVector3 p);      // 0xb75750
+void  __cdecl FUN_00b74d60(void* base, int a, int b, int c, void* o, cSPVector3 p); // 0xb74d60
 void  __cdecl FUN_00b75c60(void* first, void* last, void* buf, void* a4);     // 0xb75c60
 void  __cdecl FUN_00b74c20(void* buf, void* end, void* uninit); // 0xb74c20
 void  __cdecl FUN_00b754d0(void* first, void* last, void* last2, void* comp); // 0xb754d0
-void* __cdecl FUN_00b75620(void* first, void* last, void* pivot, Vec3_s00b7_5f70 p);  // 0xb75620
-void* __cdecl FUN_00b734e0(void* first, void* mid, void* last, Vec3_s00b7_5f70 p);    // 0xb734e0
+void* __cdecl FUN_00b75620(void* first, void* last, void* pivot, cSPVector3 p);  // 0xb75620
+void* __cdecl FUN_00b734e0(void* first, void* mid, void* last, cSPVector3 p);    // 0xb734e0
 void* __cdecl FUN_00b749c0(void* begin, void* end, float x, float y, float z); // 0xb749c0
 void* __cdecl EAAllocate(unsigned int sz, const char* name, int a, int b, int c, int d); // 0xf473a0
 void  __cdecl FUN_0102c7f0(void* a, int b);                     // 0x102c7f0
@@ -852,16 +848,16 @@ struct C75c00 {
     void __thiscall DoFreeNodes(void* buckets, int nb);         // 0xa1b6c0
 };
 struct C82060 {
-    void __thiscall Run(const Vec3_s00b7_5f70* d, const Vec3_s00b7_5f70* a, const Vec3_s00b7_5f70* dir); // 0xb82060
+    void __thiscall Run(const cSPVector3* d, const cSPVector3* a, const cSPVector3* dir); // 0xb82060
 };
 struct CXForm {
-    void __thiscall BackTransform(Vec3_s00b7_5f70* p);                     // 0x4ff6d0
+    void __thiscall BackTransform(cSPVector3* p);                     // 0x4ff6d0
 };
 struct CVec3v {
     void** begin;                                               // +0x00
     void** end;                                                 // +0x04
     void** cap;                                                 // +0x08
-    void  __thiscall DoInsertValue(void* at, const Vec3_s00b7_5f70* v);    // 0x4b5ad0
+    void  __thiscall DoInsertValue(void* at, const cSPVector3* v);    // 0x4b5ad0
 };
 struct Blob { char pad[0x38]; float x, y, z; };                 // x@0x38 y@0x3c z@0x40
 struct NodeF { int key; float val; };
@@ -923,7 +919,7 @@ struct HT68b {
     unsigned mnElementCount;
     iterator erase(iterator i);
 };
-typedef bool (__cdecl* Cmp3)(const Vec3_s00b7_5f70*, const Vec3_s00b7_5f70*);
+typedef bool (__cdecl* Cmp3)(const cSPVector3*, const cSPVector3*);
 struct VObj24 {
 virtual void v00();
 virtual void v04();
@@ -1485,12 +1481,7 @@ void __fastcall FUN_00b74130(cObstacleManager* self);                           
 
 // ---- items of slice s00b7a4a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 uint32_t g_lightModel = 0;    // 0x01687b30
-struct Vec3_s00b7_a4a0 {
-    float x, y, z;
-    Vec3_s00b7_a4a0() {}
-    Vec3_s00b7_a4a0(float ax, float ay, float az) { x = ax; y = ay; z = az; }
-};
-struct FVec3 : Vec3_s00b7_a4a0 {
+struct FVec3 : cSPVector3 {
     FVec3() {}
     FVec3(const FVec3& o) { x = o.x; y = o.y; z = o.z; }
     FVec3& operator=(const FVec3& o) { x = o.x; y = o.y; z = o.z; return *this; }
@@ -1511,7 +1502,7 @@ struct cQueryAux {
 };
 struct cQueryObj {
     uint32_t mPad000[0x38 / 4];   // +0x000
-    Vec3_s00b7_a4a0 mPosition;               // +0x038
+    cSPVector3 mPosition;               // +0x038
     float mRadius;                // +0x044
     uint32_t mPad048[0x28 / 4];   // +0x048
     cQueryAux* mAux;              // +0x070
@@ -1577,7 +1568,7 @@ struct cBeamLight {
     uint32_t mFlags;         // +0x004
     uint16_t mDirty;         // +0x008
     uint16_t mDirtyCount;    // +0x00a
-    Vec3_s00b7_a4a0 mPosition;          // +0x00c
+    cSPVector3 mPosition;          // +0x00c
     float mScale;            // +0x018
     Mat3_s00b7_a4a0 mMatrix;            // +0x01c
     int mRefCount;           // +0x040
@@ -4550,7 +4541,7 @@ void f_00b75750(int* begin, int* end, PosV3 pos)
 }
 
 // @ 0x00b757b0
-void SortObstacleHeap(void** first, void** last, Vec3_s00b7_5f70 position)
+void SortObstacleHeap(void** first, void** last, cSPVector3 position)
 {
     GonzagoHeap::sort<void*>(first, last, position, FUN_00b74d60);
 }
@@ -4833,7 +4824,7 @@ void E16Vector::Insert(char* at, unsigned n, const void* value)
     }
 }
 
-Vec3_s00b7_5f70* __cdecl FUN_00b75f70(Vec3_s00b7_5f70* first, Vec3_s00b7_5f70* last, Vec3_s00b7_5f70 pivot, bool (__cdecl* comp)(const Vec3_s00b7_5f70*, const Vec3_s00b7_5f70*)); // 0x00b75f70, the old view for the callers
+cSPVector3* __cdecl FUN_00b75f70(cSPVector3* first, cSPVector3* last, cSPVector3 pivot, bool (__cdecl* comp)(const cSPVector3*, const cSPVector3*)); // 0x00b75f70, the old view for the callers
 // a Vector3 with a memberwise copy ctor (copies are movss) and the implicit dword assignment
 struct V3_b75f70 {
     float x, y, z;
@@ -4864,7 +4855,7 @@ V3_b75f70* __cdecl FUN_00b75f70(V3_b75f70* first, V3_b75f70* last, V3_b75f70 piv
 
 
 // @ 0x00b76020
-void __cdecl FUN_00b76020(void** base, void** cur, void** end, Vec3_s00b7_5f70 p)
+void __cdecl FUN_00b76020(void** base, void** cur, void** end, cSPVector3 p)
 {
     FUN_00b75750(base, cur, p);
     for (void** i = cur; i < end; ++i) {
@@ -5099,11 +5090,11 @@ void __cdecl FUN_00b768d0(void* first, void* last, void* a3, void* a4)
 }
 
 // @ 0x00b76950
-void __cdecl FUN_00b76950(Vec3_s00b7_5f70* first, Vec3_s00b7_5f70* last, int depth, Cmp3 comp)
+void __cdecl FUN_00b76950(cSPVector3* first, cSPVector3* last, int depth, Cmp3 comp)
 {
     while (last - first > 0x1c && depth > 0) {
-        Vec3_s00b7_5f70* mid = first + (last - first) / 2;
-        Vec3_s00b7_5f70* pv;
+        cSPVector3* mid = first + (last - first) / 2;
+        cSPVector3* pv;
         if (comp(first, mid)) {
             if (comp(mid, last - 1)) pv = mid;
             else if (comp(first, last - 1)) pv = last - 1;
@@ -5113,7 +5104,7 @@ void __cdecl FUN_00b76950(Vec3_s00b7_5f70* first, Vec3_s00b7_5f70* last, int dep
             else if (comp(mid, last - 1)) pv = last - 1;
             else pv = mid;
         }
-        Vec3_s00b7_5f70* cut = FUN_00b75f70(first, last, *pv, comp);
+        cSPVector3* cut = FUN_00b75f70(first, last, *pv, comp);
         --depth;
         FUN_00b76950(cut, last, depth, comp);
         last = cut;
@@ -5123,7 +5114,7 @@ void __cdecl FUN_00b76950(Vec3_s00b7_5f70* first, Vec3_s00b7_5f70* last, int dep
 }
 
 // @ 0x00b76a60
-void __cdecl FUN_00b76a60(void** first, void** last, int depth, Vec3_s00b7_5f70 p)
+void __cdecl FUN_00b76a60(void** first, void** last, int depth, cSPVector3 p)
 {
     while (last - first > 28 && depth > 0) {
         void** cut = (void**)FUN_00b75620(first, last, *(void**)FUN_00b734e0(first, first + (last - first) / 2, last - 1, p), p);
@@ -5135,15 +5126,15 @@ void __cdecl FUN_00b76a60(void** first, void** last, int depth, Vec3_s00b7_5f70 
 }
 
 // @ 0x00b76b80
-void __cdecl FUN_00b76b80(const Vec3_s00b7_5f70* a, const Vec3_s00b7_5f70* b, void* vec, void* xf)
+void __cdecl FUN_00b76b80(const cSPVector3* a, const cSPVector3* b, void* vec, void* xf)
 {
-    Vec3_s00b7_5f70 d;
+    cSPVector3 d;
     d.x = b->x - a->x;
     d.y = b->y - a->y;
     d.z = b->z - a->z;
     float len = (d.y * d.y + (d.x * d.x + d.z * d.z)) + 1e-08f;
     float inv = 1.0f / sqrtf(len);
-    Vec3_s00b7_5f70 dir;
+    cSPVector3 dir;
     dir.x = inv * d.x;
     dir.y = inv * d.y;
     dir.z = inv * d.z;
@@ -6533,8 +6524,8 @@ int cSpawner::CollectLights(float* from, float* to, float radius, IntVector* out
             if (pObj->mAux != 0 && (pObj->mAux->mFlags & 0x8000) == 0)
                 continue;
             float r = pObj->mRadius + radius;
-            Vec3_s00b7_a4a0 dir(to[0] - from[0], to[1] - from[1], to[2] - from[2]);
-            Vec3_s00b7_a4a0 off(from[0] - pObj->mPosition.x, from[1] - pObj->mPosition.y,
+            cSPVector3 dir(to[0] - from[0], to[1] - from[1], to[2] - from[2]);
+            cSPVector3 off(from[0] - pObj->mPosition.x, from[1] - pObj->mPosition.y,
                      from[2] - pObj->mPosition.z);
             float aa = dir.z * dir.z + dir.y * dir.y + dir.x * dir.x;
             float bb = dir.z * off.z + dir.x * off.x + dir.y * off.y;

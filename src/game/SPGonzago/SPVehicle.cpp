@@ -68,6 +68,7 @@ extern "C" void*  g_1474a5c[];                             // 0x01474a5c table
 #include "SP/Accessor.h"
 #include "SP/GonzagoSystems.h"
 #include "SP/EditorBaseHelpers.h"
+#include "cSPVector3.h"
 typedef rw::math::fpu::Vector3Template<float, 0> RwVector3;
 typedef rw::math::fpu::Vector4Template<float, 0> Vector4;
 using SP::cGameNounManager;
@@ -1320,17 +1321,12 @@ float g_TwoPiA = 0.0f;      // 0x0169a280
 float g_PiA = 3.1415927f;         // 0x0157c728
 float g_TwoPiB = 6.2831855f;      // 0x0157c710
 float g_PiB = 3.1415927f;         // 0x01474998
-struct Vector3_s00ca_46c0 {
-    float x, y, z;
-    Vector3_s00ca_46c0() {}
-    Vector3_s00ca_46c0(float a, float b, float c) : x(a), y(b), z(c) {}
-};
-extern Vector3_s00ca_46c0 g_AxisYaw;   // 0x0169a28c
-extern Vector3_s00ca_46c0 g_AxisPitch; // 0x0169a298
-Vector3_s00ca_46c0 g_AxisRoll;  // 0x0169a2a4
-float __cdecl SignedAngle(const Vector3_s00ca_46c0* a, const Vector3_s00ca_46c0* b, const Vector3_s00ca_46c0* axis);   // 0x0069b760
+extern cSPVector3 g_AxisYaw;   // 0x0169a28c
+extern cSPVector3 g_AxisPitch; // 0x0169a298
+cSPVector3 g_AxisRoll;  // 0x0169a2a4
+float __cdecl SignedAngle(const cSPVector3* a, const cSPVector3* b, const cSPVector3* axis);   // 0x0069b760
 float __cdecl ApproachAngle(float current, float target, float step);                 // 0x0069b840
-Vector3_s00ca_46c0* __cdecl RotateByQuat(Vector3_s00ca_46c0* out, const Vector3_s00ca_46c0* v, const Quaternion* q);   // 0x0059aed0
+cSPVector3* __cdecl RotateByQuat(cSPVector3* out, const cSPVector3* v, const Quaternion* q);   // 0x0059aed0
 extern "C" Quaternion* __cdecl FUN_007dcb00(Quaternion* out, const Quaternion* a, const Quaternion* b) throw(...); // 0x007dcb00
 struct ICameraState {
 virtual void s0();
@@ -1344,7 +1340,7 @@ virtual void s7();
 virtual void s8();
 virtual void s9();
 virtual void s10();
-    virtual const Vector3_s00ca_46c0* GetPosition();                  // +0x2c
+    virtual const cSPVector3* GetPosition();                  // +0x2c
     virtual const Quaternion* GetOrientation();            // +0x30
 virtual void s13();
 virtual void s14();
@@ -1356,7 +1352,7 @@ virtual void s19();
 virtual void s20();
 virtual void s21();
 virtual void s22();
-    virtual void GetUpReference(Vector3_s00ca_46c0* out);             // +0x5c
+    virtual void GetUpReference(cSPVector3* out);             // +0x5c
 };
 struct CameraOwner {
     uint32_t pad[13];
@@ -1366,7 +1362,7 @@ struct cCameraFollow {
     uint32_t pad[4];
     CameraOwner* mpOwner;  // +0x10
     int mMode;             // +0x14
-    bool Step(const Vector3_s00ca_46c0* pTarget, float dt);
+    bool Step(const cSPVector3* pTarget, float dt);
 };
 __forceinline float WrapSigned(float v)
 {
@@ -1384,7 +1380,7 @@ __forceinline float WrapDelta(float v)
         r -= g_TwoPiB;
     return r;
 }
-__forceinline void RotateAbout(Quaternion& cur, const Vector3_s00ca_46c0& axis, float angle)
+__forceinline void RotateAbout(Quaternion& cur, const cSPVector3& axis, float angle)
 {
     float s = (float)sin((double)(angle * 0.5f));
     float c = (float)cos((double)(angle * 0.5f));
@@ -5238,9 +5234,9 @@ extern "C" void ShiftClosest(RefCounted_s00ca_4600** slot, int pos, Vec4_s00ca_4
 }
 
 // @ 0x00ca46c0
-bool cCameraFollow::Step(const Vector3_s00ca_46c0* pTarget, float dt)
+bool cCameraFollow::Step(const cSPVector3* pTarget, float dt)
 {
-    const Vector3_s00ca_46c0* pPos = mpOwner->mState.GetPosition();
+    const cSPVector3* pPos = mpOwner->mState.GetPosition();
     float px = pPos->x, py = pPos->y, pz = pPos->z;
     float dy = pTarget->y - py;
     float dz = pTarget->z - pz;
@@ -5249,31 +5245,31 @@ bool cCameraFollow::Step(const Vector3_s00ca_46c0* pTarget, float dt)
     if (len < 0.01)
         return true;
     float inv = 1.0f / len;
-    Vector3_s00ca_46c0 dir;
+    cSPVector3 dir;
     dir.x = inv * dx;
     dir.y = dy * inv;
     dir.z = dz * inv;
 
-    Vector3_s00ca_46c0 look;
+    cSPVector3 look;
     mpOwner->mState.GetUpReference(&look);
 
     float ninv = 1.0f / (float)sqrt(((px * px + pz * pz) + py * py) + 1e-8f);
-    Vector3_s00ca_46c0 up;
+    cSPVector3 up;
     up.x = ninv * px;
     up.y = py * ninv;
     up.z = pz * ninv;
 
-    Vector3_s00ca_46c0 right;
+    cSPVector3 right;
     right.x = look.y * up.z - look.z * up.y;
     right.y = look.z * up.x - up.z * look.x;
     right.z = up.y * look.x - look.y * up.x;
-    Vector3_s00ca_46c0 fwd;
+    cSPVector3 fwd;
     fwd.x = right.z * up.y - right.y * up.z;
     fwd.y = up.z * right.x - right.z * up.x;
     fwd.z = right.y * up.x - up.y * right.x;
 
-    Vector3_s00ca_46c0 tmp;
-    Vector3_s00ca_46c0 ref = *RotateByQuat(&tmp, &g_AxisPitch, mpOwner->mState.GetOrientation());
+    cSPVector3 tmp;
+    cSPVector3 ref = *RotateByQuat(&tmp, &g_AxisPitch, mpOwner->mState.GetOrientation());
 
     float rate = mMode == 2 ? g_RateA * 2.0f : g_RateA * 4.0f;
 
@@ -6205,7 +6201,7 @@ void cPathLocomotion_s00ca_8710::Update(LocoUpdateParams* params)
     }
 
     if (mbWaiting) {
-        if (!((cCameraFollow*)this)->Step((Vector3_s00ca_46c0 const*)&goal->mCurrent, params->mDeltaTime)) {
+        if (!((cCameraFollow*)this)->Step((cSPVector3 const*)&goal->mCurrent, params->mDeltaTime)) {
             params->mVelocity = kZeroVector;
             return;
         }
@@ -7515,7 +7511,7 @@ float g_1699b0c = 0.0f;  // 0x01699b0c
 float g_1699b10 = 0.0f;  // 0x01699b10
 VehicleIdEntry gVehicleIdTableA[12];  // 0x0169a118
 VehicleIdEntry gVehicleIdTableB[16];  // 0x0169a1a8
-Vector3_s00ca_46c0 g_AxisYaw;  // 0x0169a28c
-Vector3_s00ca_46c0 g_AxisPitch;  // 0x0169a298
+cSPVector3 g_AxisYaw;  // 0x0169a28c
+cSPVector3 g_AxisPitch;  // 0x0169a298
 extern "C" float g_0157c914 = -1.0f;  // 0x0157c914
 extern "C" int g_list_a_alt = 0;  // 0x0169a104

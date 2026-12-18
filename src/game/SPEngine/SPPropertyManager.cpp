@@ -24,15 +24,8 @@
 #include "cSPColorRGBA.h"
 #include "cSPBoundingBox.h"
 #include "cSPTransform.h"
-inline cSPVector3::cSPVector3(cSPVector3 const& v)
-{
-    x = v.x;
-    y = v.y;
-    z = v.z;
-}
 inline cSPVector2::cSPVector2(rw::math::fpu::Vector2Template<float, 0> const& o) { x = o.x; y = o.y; }
 inline cSPVector2& cSPVector2::operator=(rw::math::fpu::Vector2Template<float, 0> const& o) { x = o.x; y = o.y; return *this; }
-inline cSPVector3::cSPVector3(rw::math::fpu::Vector3Template<float, 0> const& o) { x = o.x; y = o.y; z = o.z; }
 inline cSPVector3& cSPVector3::operator=(rw::math::fpu::Vector3Template<float, 0> const& o) { x = o.x; y = o.y; z = o.z; return *this; }
 inline cSPVector4::cSPVector4(rw::math::fpu::Vector4Template<float, 0> const& o) { x = o.x; y = o.y; z = o.z; w = o.w; }
 inline cSPVector4& cSPVector4::operator=(rw::math::fpu::Vector4Template<float, 0> const& o) { x = o.x; y = o.y; z = o.z; w = o.w; return *this; }

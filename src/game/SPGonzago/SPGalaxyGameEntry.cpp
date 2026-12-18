@@ -580,31 +580,26 @@ struct CString20 {
 extern const wchar_t* g_pNameA = 0;     // 0x016a0d44  alternate galaxy layout name
 extern const wchar_t* g_pNameB = 0;     // 0x016a0d34  default galaxy layout name
 extern const wchar_t* g_pUIKeyName = 0; // 0x016a0d24
-struct Vec3_s00de_5040 {
-    float x, y, z;
-    Vec3_s00de_5040() {}
-    Vec3_s00de_5040(float fx, float fy, float fz) : x(fx), y(fy), z(fz) {}
-};
 struct Matrix3_s00de_5040 { float m[9]; };
 struct XformMsg_s00de_5040 {
     uint16_t flags;         // +0x00
     uint16_t count;         // +0x02
-    Vec3_s00de_5040     pos;           // +0x04
+    cSPVector3     pos;           // +0x04
     float    scale;         // +0x10
     Matrix3_s00de_5040  rot;           // +0x14
 
     XformMsg_s00de_5040();                                     // 0x00434040
     void Init();                                    // 0x00832dc0 identity transform
-    void SetPos(const Vec3_s00de_5040& v) { pos = v; flags |= 4; ++count; }
+    void SetPos(const cSPVector3& v) { pos = v; flags |= 4; ++count; }
     void SetScale(float s)     { scale = s; ++count; }
 };
-inline Vec3_s00de_5040 operator*(const Vec3_s00de_5040& v, const Matrix3_s00de_5040& m)
+inline cSPVector3 operator*(const cSPVector3& v, const Matrix3_s00de_5040& m)
 {
-    return Vec3_s00de_5040(v.x * m.m[0] + v.y * m.m[3] + v.z * m.m[6],
+    return cSPVector3(v.x * m.m[0] + v.y * m.m[3] + v.z * m.m[6],
                 v.x * m.m[1] + v.y * m.m[4] + v.z * m.m[7],
                 v.x * m.m[2] + v.y * m.m[5] + v.z * m.m[8]);
 }
-inline Vec3_s00de_5040& operator+=(Vec3_s00de_5040& a, const Vec3_s00de_5040& b)
+inline cSPVector3& operator+=(cSPVector3& a, const cSPVector3& b)
 {
     a.x += b.x;
     a.y += b.y;
@@ -4547,18 +4542,13 @@ extern "C" uint32_t gCalloutMessageSpec;  // 0x015a3328
 extern uint32_t gGalaxyMessageSpec;   // 0x015a331c
 extern const wchar_t gEmptyString16[];   // 0x01667bac
 #define VSLOT(n) virtual void _v##n();
-struct Vector3_s00de_23a0 {
-    float x, y, z;
-    Vector3_s00de_23a0() {}
-    Vector3_s00de_23a0(float fX, float fY, float fZ) : x(fX), y(fY), z(fZ) {}
-};
 struct Matrix3 {
     float m[3][3];
 };
 struct XformMsg {
     uint16_t mnFlags;       // +0x00
     uint16_t mnVersion;     // +0x02
-    Vector3_s00de_23a0 mPos;           // +0x04
+    cSPVector3 mPos;           // +0x04
     float mfScale;          // +0x10
     Matrix3 mMatrix;        // +0x14
 };
@@ -4794,7 +4784,7 @@ public:
 };
 extern cSPUIGlobalUI_s00de_23a0* gUI;                   // 0x016a1344
 Matrix3 gCalloutMatrix;               // 0x016a1184
-Vector3_s00de_23a0 gCalloutTranslation;          // 0x016a11a8
+cSPVector3 gCalloutTranslation;          // 0x016a11a8
 struct cAppSettings {
     uint8_t mnPad00[0x1c];      // +0x00
     uint8_t mbFreeCam;          // +0x1c
@@ -9868,7 +9858,7 @@ void cUICalloutSequencer::Update(float fDeltaTime)
     mbPreviousFreeCam = bFreeCam;
     if (pEffect) {
         XformMsg msg;
-        Vector3_s00de_23a0 vZero(0.0f, 0.0f, 0.0f);
+        cSPVector3 vZero(0.0f, 0.0f, 0.0f);
         msg.mnVersion = 1;
         msg.mnFlags = 4;
         msg.mMatrix = gCalloutMatrix;
@@ -11208,7 +11198,7 @@ void cGalaxyGameEntryImpl::ShowGalaxy(char bShow)
                 XformMsg_s00de_5040 msg;
                 msg.Init();
                 msg.SetScale(0.4f);
-                msg.pos += Vec3_s00de_5040(0.0f, 0.0f, -60.0f) * msg.rot;
+                msg.pos += cSPVector3(0.0f, 0.0f, -60.0f) * msg.rot;
                 msg.flags |= 4;
                 ++msg.count;
                 mHandle1a0.mpHandle->h18(&msg);

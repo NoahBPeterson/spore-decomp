@@ -38,6 +38,7 @@ extern "C" char g_1458714[];
 #include "rw/math/fpu/VectorTemplates.h"
 #include "EA/Random/RandomLinearCongruential.h"
 #include "EA/Swarm/SwarmMath.h"
+#include "cSPVector3.h"
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 typedef rw::math::fpu::Vector2Template<float, 0> Vector2;
@@ -1093,11 +1094,6 @@ struct cField {
 // ---- items of slice s00a9a630 end
 
 // ---- items of slice s00a9bf20 begin (TODO(rewrite): local stubs, replace by canonical classes)
-struct Vec3_s00a9_bf20 {
-    float x, y, z;
-    Vec3_s00a9_bf20() {}
-    Vec3_s00a9_bf20(const Vec3_s00a9_bf20& v) : x(v.x), y(v.y), z(v.z) {}
-};
 static inline bool Bit(uint32_t v, int n) { return (v >> n) & 1; }
 namespace EA {
 namespace Random {
@@ -1107,13 +1103,13 @@ struct RandomLinearCongruential_s00a9_bf20 { double RandomDoubleUniform(); };   
 extern EA::Random::RandomLinearCongruential_s00a9_bf20 g_Random_s00a9_bf20;                // 0x016778dc (sRandom_Swarm)
 struct Xform {
     uint32_t flags;      // +0x00
-    Vec3_s00a9_bf20 t;              // +0x04
+    cSPVector3 t;              // +0x04
     float scale;         // +0x10
     float m[9];          // +0x14
-    void Transform(Vec3_s00a9_bf20* v);       // 0x007cdee0
-    void InvTransform(Vec3_s00a9_bf20* v);    // 0x007cda70
-    void InvDir(Vec3_s00a9_bf20* v);          // 0x00a78e90
-    void Dir(Vec3_s00a9_bf20* v);             // 0x00a7ca50
+    void Transform(cSPVector3* v);       // 0x007cdee0
+    void InvTransform(cSPVector3* v);    // 0x007cda70
+    void InvDir(cSPVector3* v);          // 0x00a78e90
+    void Dir(cSPVector3* v);             // 0x00a7ca50
 };
 struct Sampler {
 virtual void s0();
@@ -1122,18 +1118,18 @@ virtual void s2();
 virtual void s3();
 virtual void s4();
 virtual void s5();
-    virtual bool Contains(Vec3_s00a9_bf20* p);               // 0x18
+    virtual bool Contains(cSPVector3* p);               // 0x18
     virtual void s7();
-    virtual float Height(Vec3_s00a9_bf20* p);                // 0x20
-    virtual void Normal(Vec3_s00a9_bf20* out, Vec3_s00a9_bf20* p);      // 0x24
-    virtual void Field(Vec3_s00a9_bf20* out, Vec3_s00a9_bf20* p);       // 0x28
+    virtual float Height(cSPVector3* p);                // 0x20
+    virtual void Normal(cSPVector3* out, cSPVector3* p);      // 0x24
+    virtual void Field(cSPVector3* out, cSPVector3* p);       // 0x28
 };
 struct Particle_s00a9_bf20 {
     uint32_t node[2];
     float age;               // +0x08
     float life;              // +0x0c
-    Vec3_s00a9_bf20 pos;                // +0x10
-    Vec3_s00a9_bf20 vel;                // +0x1c
+    cSPVector3 pos;                // +0x10
+    cSPVector3 vel;                // +0x1c
     uint32_t pad28[(0x50 - 0x28) / 4];
     float spinA;             // +0x50
     float spinB;             // +0x54
@@ -1170,10 +1166,10 @@ struct SwarmParamArray {
     uint32_t m_end;                          // +0x04
     uint32_t m_capacityAndFlags;             // +0x08
 };
-static inline void TransformPoint(const Xform& xf, Vec3_s00a9_bf20& v)
+static inline void TransformPoint(const Xform& xf, cSPVector3& v)
 {
     if (xf.flags & 2) {
-        Vec3_s00a9_bf20 r;
+        cSPVector3 r;
         r.x = (xf.m[3] * v.y + xf.m[6] * v.z) + xf.m[0] * v.x;
         r.y = (xf.m[4] * v.y + xf.m[7] * v.z) + xf.m[1] * v.x;
         r.z = (xf.m[5] * v.y + xf.m[8] * v.z) + xf.m[2] * v.x;
@@ -1193,16 +1189,16 @@ public:
     Xform m_xfA;                             // +0x30
     Xform m_xfB;                             // +0x68
     uint32_t m_padA0[(0x114 - 0xa0) / 4];    // +0xa0 .. +0x113
-    Vec3_s00a9_bf20 m_surfacePoint;                     // +0x114
+    cSPVector3 m_surfacePoint;                     // +0x114
     float m_surfaceSign;                     // +0x120
     uint32_t m_pad124[(0x130 - 0x124) / 4];  // +0x124 .. +0x12f
-    Vec3_s00a9_bf20 m_planePoint;                       // +0x130
+    cSPVector3 m_planePoint;                       // +0x130
     float m_param13c;                        // +0x13c
     float m_param140;                        // +0x140
     float m_param144;                        // +0x144
     float m_param148;                        // +0x148
     float m_param14c;                        // +0x14c
-    Vec3_s00a9_bf20 m_param150;                         // +0x150
+    cSPVector3 m_param150;                         // +0x150
     float m_minHeight;                       // +0x15c
     float m_maxHeight;                       // +0x160
     float m_basis0;                          // +0x164
@@ -1217,8 +1213,8 @@ public:
     bool m_localA;                           // +0x1a0
     bool m_local;                            // +0x1a1
     uint8_t m_pad1a2[2];                     // +0x1a2 .. +0x1a3
-    Vec3_s00a9_bf20 m_bboxMin;                          // +0x1a4
-    Vec3_s00a9_bf20 m_bboxMax;                          // +0x1b0
+    cSPVector3 m_bboxMin;                          // +0x1a4
+    cSPVector3 m_bboxMax;                          // +0x1b0
     uint32_t m_pad1bc[(0x218 - 0x1bc) / 4];  // +0x1bc .. +0x217
     SwarmParamArray m_params;                // +0x218
 
@@ -3614,7 +3610,7 @@ void cField::SetObject(cField* n)
 // @ 0x00a9c710
 bool SwarmEmitter::ConstrainLocal(Particle_s00a9_bf20* p)
 {
-    Vec3_s00a9_bf20 pos = p->pos;
+    cSPVector3 pos = p->pos;
     if (m_local) {
         TransformPoint(m_xfA, pos);
         TransformPoint(m_xfB, pos);

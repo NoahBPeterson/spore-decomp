@@ -62,6 +62,7 @@ using SP::cPropertyList;
 #include "SP/cVarListSerializer.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "rw/math/fpu/VectorTemplates.h"
+#include "cSPVector3.h"
 typedef rw::math::fpu::Vector3Template<float, 0> RwVector3;
 void operator delete[](void*);  // 0x00f47380
 namespace EA { namespace Swarm { class cIEffectsManager; } }
@@ -1598,11 +1599,6 @@ struct ColorRGB_s00c6_4bf0 {
 
     ColorRGB_s00c6_4bf0(const ColorRGB_s00c6_4bf0& o) : r(o.r), g(o.g), b(o.b) {}
 };
-struct Vector3_s00c6_4bf0 {
-    float x, y, z;
-
-    Vector3_s00c6_4bf0(float x_, float y_, float z_) : x(x_), y(y_), z(z_) {}
-};
 struct Flags_s00c6_4bf0 {
     unsigned short mFlags;  // +0x0
     unsigned short mState;  // +0x2
@@ -1638,10 +1634,10 @@ struct Object_s00c6_4bf0 : Base_s00c6_4bf0 {
     ColorRGB_s00c6_4bf0 mTint;            // +0x11c
     float mScale;                         // +0x128
     Name_s00c6_4bf0 mName;                // +0x12c
-    Vector3_s00c6_4bf0 mOffset;           // +0x150
+    cSPVector3 mOffset;           // +0x150
     ColorRGB_s00c6_4bf0 mColorA;          // +0x15c
     ColorRGB_s00c6_4bf0 mColorB;          // +0x168
-    Vector3_s00c6_4bf0 mUp;               // +0x174
+    cSPVector3 mUp;               // +0x174
 
     Object_s00c6_4bf0();
     virtual void v00();

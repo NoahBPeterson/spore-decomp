@@ -55,6 +55,7 @@ using SP::cPropertyList;
 #include "EA/Messaging/HandlerHelpers.h"
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
+#include "cSPVector3.h"
 typedef rw::math::fpu::Vector3Template<float, 0> RwVector3;
 struct cVec3;
 struct DirtyStateKey;
@@ -856,11 +857,6 @@ struct cTribeModeStrategy_s00cd75f0 {
 
 // ---- items of slice s00cd8e70 begin (TODO(rewrite): local stubs, replace by canonical classes)
 namespace SP {
-struct Vector3_s00cd_8e70 {
-    float x, y, z;
-    Vector3_s00cd_8e70() {}
-    Vector3_s00cd_8e70(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
-};
 }
 namespace SP {
 struct cSPCreatureBase_s00cd_8e70;
@@ -3390,24 +3386,18 @@ static void* VC1R(void* p, int slot, int a)               { return ((void* (__th
 extern float g_DropFoodAmount_0158133c;
 extern const float kFoodEpsilon_01477434;
 extern const float kAnimBlend_01486110;
-struct Vector3_s00cd_bb10 {
-    float x, y, z;
-    Vector3_s00cd_bb10() {}
-    Vector3_s00cd_bb10(float a, float b, float c) : x(a), y(b), z(c) {}
-    Vector3_s00cd_bb10(const Vector3_s00cd_bb10& o) : x(o.x), y(o.y), z(o.z) {}
-};
-inline Vector3_s00cd_bb10 operator-(const Vector3_s00cd_bb10& a, const Vector3_s00cd_bb10& b) { return Vector3_s00cd_bb10(a.x - b.x, a.y - b.y, a.z - b.z); }
+inline cSPVector3 operator-(const cSPVector3& a, const cSPVector3& b) { return cSPVector3(a.x - b.x, a.y - b.y, a.z - b.z); }
 struct Matrix3_s00cd_bb10 { float m[9]; };
-Vector3_s00cd_bb10* normalized_safe(Vector3_s00cd_bb10* out, const Vector3_s00cd_bb10& v);
-Matrix3_s00cd_bb10 Matrix3FromFacingAndUp(const Vector3_s00cd_bb10& facing, const Vector3_s00cd_bb10& up);
+cSPVector3* normalized_safe(cSPVector3* out, const cSPVector3& v);
+Matrix3_s00cd_bb10 Matrix3FromFacingAndUp(const cSPVector3& facing, const cSPVector3& up);
 struct XformMsg_s00cd_bb10 {
     uint16_t flags;
     uint16_t count;
-    Vector3_s00cd_bb10  pos;
+    cSPVector3  pos;
     float    scale;
     Matrix3_s00cd_bb10  rot;
     XformMsg_s00cd_bb10();
-    void SetPosition_00571d40(const Vector3_s00cd_bb10& v);
+    void SetPosition_00571d40(const cSPVector3& v);
     void SetRotation(const Matrix3_s00cd_bb10& m) { rot = m; flags |= 2; ++count; }
     void SetScale(float s)             { scale = s; ++count; }
 };
@@ -3424,7 +3414,7 @@ struct Variant {
 struct ResourceKey { uint32_t instance, type, group; };
 struct cGameObject {
     virtual void _v0(); virtual void _v1(); virtual void _v2(); virtual void _v3(); virtual void _v4(); virtual void _v5(); virtual void _v6(); virtual void _v7(); virtual void _v8(); virtual void _v9(); virtual void _v10();
-    virtual const Vector3_s00cd_bb10& GetPosition();                                   // +0x2c
+    virtual const cSPVector3& GetPosition();                                   // +0x2c
     virtual void _v12(); virtual void _v13(); virtual void _v14(); virtual void _v15(); virtual void _v16(); virtual void _v17(); virtual void _v18(); virtual void _v19(); virtual void _v20(); virtual void _v21();
     virtual void _v22(); virtual void _v23(); virtual void _v24(); virtual void _v25(); virtual void _v26(); virtual void _v27(); virtual void _v28(); virtual void _v29(); virtual void _v30(); virtual void _v31();
     virtual void _v32(); virtual void _v33(); virtual void _v34(); virtual void _v35(); virtual void _v36(); virtual void _v37(); virtual void _v38(); virtual void _v39(); virtual void _v40(); virtual void _v41();
@@ -3507,7 +3497,7 @@ struct cTribe_s00cd_bb10 {
     virtual void _v2(); virtual void _v3(); virtual void _v4(); virtual void _v5(); virtual void _v6(); virtual void _v7(); virtual void _v8(); virtual void _v9(); virtual void _v10();
     virtual void _v11(); virtual void _v12(); virtual void _v13(); virtual void _v14(); virtual void _v15(); virtual void _v16(); virtual void _v17(); virtual void _v18(); virtual void _v19(); virtual void _v20();
     virtual void _v21(); virtual void _v22(); virtual void _v23(); virtual void _v24();
-    virtual const Vector3_s00cd_bb10& GetPosition();                                    // +0x64
+    virtual const cSPVector3& GetPosition();                                    // +0x64
     virtual void _v26(); virtual void _v27(); virtual void _v28(); virtual void _v29(); virtual void _v30(); virtual void _v31(); virtual void _v32(); virtual void _v33(); virtual void _v34(); virtual void _v35();
     virtual void _v36();
     virtual uint32_t GetSelectedThing();                                     // +0x94
@@ -3682,9 +3672,9 @@ struct cAchievementsController {
     void AutoTest(uint32_t id, uint32_t value);                              // 0x00676e90
 };
 cAchievementsController* AchievementsController_s00cd_bb10();                           // 0x00675250
-struct cTribeCamera { void PlayIntro_00cd52e0(int kind, Vector3_s00cd_bb10 pos); };
+struct cTribeCamera { void PlayIntro_00cd52e0(int kind, cSPVector3 pos); };
 extern cTribeCamera* g_TribeCamera_0169b2c8;
-extern Vector3_s00cd_bb10 g_TribeCameraPos_0169b2cc;
+extern cSPVector3 g_TribeCameraPos_0169b2cc;
 struct cTribePlanner_s00cd_bb10 {
     void f_00cc8aa0(int);
     void f_00cc93b0(int);
@@ -6705,7 +6695,7 @@ void __fastcall FUN_00cd8e70(cTribeModeStrategy_s00cd_8e70* self)
     {
         void* pos = ((void* (__thiscall*)(cTribe_s00cd_8e70*))
             ((void**)tribe->mpVtable)[0x4c / 4])(tribe);
-        Vector3_s00cd_8e70* v = ((Vector3_s00cd_8e70* (__thiscall*)(void*))
+        cSPVector3* v = ((cSPVector3* (__thiscall*)(void*))
             (*(void***)*(void**)pos)[0]) (pos);
         (void)v;
     }
@@ -7706,11 +7696,11 @@ bool SP::cTribeModeStrategy_s00cd_bb10::HandleUIMessage(void* window, const UTFW
         if (effects->CreateVisualEffect(0xdb6f2233, 0, effect.AsPPTypeParam())) {
             XformMsg_s00cd_bb10 xf;
             xf.SetPosition_00571d40(hut->GetPosition());
-            Vector3_s00cd_bb10 up;
+            cSPVector3 up;
             normalized_safe(&up, hut->GetPosition());
-            const Vector3_s00cd_bb10& hutPos = hut->GetPosition();
-            const Vector3_s00cd_bb10& tribePos = tribe->GetPosition();
-            Vector3_s00cd_bb10 facing;
+            const cSPVector3& hutPos = hut->GetPosition();
+            const cSPVector3& tribePos = tribe->GetPosition();
+            cSPVector3 facing;
             normalized_safe(&facing, tribePos - hutPos);
             xf.SetRotation(Matrix3FromFacingAndUp(facing, up));
             xf.SetScale(1.0f);

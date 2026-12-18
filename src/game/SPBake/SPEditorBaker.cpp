@@ -2397,11 +2397,6 @@ struct ResourceKey_s0040_a9c0 {
     uint32_t type;
     GroupId group;
 };
-struct Vector3_s0040_a9c0 {
-    float x, y, z;
-    Vector3_s0040_a9c0() {}
-    Vector3_s0040_a9c0(const Vector3_s0040_a9c0& o) : x(o.x), y(o.y), z(o.z) {}
-};
 struct RefCounted_s0040_a9c0 {
     virtual void AddRef();
     virtual void Release();
@@ -2468,7 +2463,7 @@ struct WorldObject {
     uint32_t pad[4];
     int flag;                                        // +0x10
     int GetFlag() const { return flag; }
-    void GetPosition(Vector3_s0040_a9c0* out, int a, int b, int c);   // 0x44AE00
+    void GetPosition(cSPVector3* out, int a, int b, int c);   // 0x44AE00
 };
 struct World {
     int GetObjectCount();                            // 0x4ACCF0
@@ -2481,11 +2476,11 @@ struct ObjectVector {
     int Size() const { return (int)(end - begin); }
 };
 struct Notifier_s0040_a9c0 { void Notify(void* who); };         // 0x422280
-void GetWorldCenter(Vector3_s0040_a9c0* out, World* w);         // 0x46BFD0
-void SetWorldCenter(World* w, Vector3_s0040_a9c0 v, int flag);  // 0x4934D0
+void GetWorldCenter(cSPVector3* out, World* w);         // 0x46BFD0
+void SetWorldCenter(World* w, cSPVector3 v, int flag);  // 0x4934D0
 void UpdateWorld(World* w);                          // 0x4B7660
-Vector3_s0040_a9c0 VectorSub(const Vector3_s0040_a9c0& a, const Vector3_s0040_a9c0& b);  // 0x41DB10
-extern "C" float VectorLength(const Vector3_s0040_a9c0* v) throw(...);
+cSPVector3 VectorSub(const cSPVector3& a, const cSPVector3& b);  // 0x41DB10
+extern "C" float VectorLength(const cSPVector3* v) throw(...);
 struct NearbyObjectList {
     char pad0[0x228]; uint32_t m_unk228;
     char pad1[4];     uint32_t m_unk230;
@@ -3360,17 +3355,13 @@ struct EditorObject {
 // ---- items of slice s004145c0 end
 
 // ---- items of slice s00414e30 begin (TODO(rewrite): local stubs, replace by canonical classes)
-struct Vector3_s0041_4e30 {
-    float x, y, z;
-    float& operator[](int i) { return (&x)[i]; }
-};
-struct Vector3Init : Vector3_s0041_4e30 {
+struct Vector3Init : cSPVector3 {
     Vector3Init(float ax, float ay, float az) { x = ax; y = ay; z = az; }
 };
 struct Cell { uint8_t b[3]; };
 struct BoundsHeader {
-    Vector3_s0041_4e30 minv;         // +0x00
-    Vector3_s0041_4e30 maxv;         // +0x0C
+    cSPVector3 minv;         // +0x00
+    cSPVector3 maxv;         // +0x0C
     float   cell;         // +0x18  quantization step
     uint8_t dims[8];      // +0x1C  subdivision count per level (0 terminates)
     Cell    cells[1];     // +0x24
@@ -3382,7 +3373,7 @@ struct Range_s0041_4e30 : IntPair {
     Range_s0041_4e30() { first = 0; second = 0; }
     Range_s0041_4e30& operator=(const IntPair& p) { first = p.first; second = p.second; return *this; }
 };
-Vector3_s0041_4e30* Lerp(Vector3_s0041_4e30* out, Vector3_s0041_4e30& a, Vector3_s0041_4e30& b, float t);
+cSPVector3* Lerp(cSPVector3* out, cSPVector3& a, cSPVector3& b, float t);
 struct BoundsSampler {
     BoundsHeader* data;       // +0x00
     int           levels;     // +0x04
@@ -3391,9 +3382,9 @@ struct BoundsSampler {
     unsigned int  total;      // +0x68
 
     IntPair* CellRange(IntPair* out, int axis, int stride, float t, float* frac);
-    void     Collect(unsigned int cell, int level, Vector3_s0041_4e30* mn, Vector3_s0041_4e30* mx);
-    void     CellBounds(unsigned int cell, Vector3_s0041_4e30& mn, Vector3_s0041_4e30& mx);
-    void     Init(BoundsHeader* hdr, float* weights, int nWeights, Vector3_s0041_4e30* mn, Vector3_s0041_4e30* mx);
+    void     Collect(unsigned int cell, int level, cSPVector3* mn, cSPVector3* mx);
+    void     CellBounds(unsigned int cell, cSPVector3& mn, cSPVector3& mx);
+    void     Init(BoundsHeader* hdr, float* weights, int nWeights, cSPVector3* mn, cSPVector3* mx);
 };
 inline float Clamp01(float v, float lo, float hi)
 {
@@ -3426,7 +3417,7 @@ struct BoundsLibrary {
     uint32_t    pad[12];     // +0x00
     BoundsTable table;       // +0x30
 
-    bool Query(unsigned int idLo, unsigned int idHi, float* weights, int nWeights, Vector3_s0041_4e30* mn, Vector3_s0041_4e30* mx);
+    bool Query(unsigned int idLo, unsigned int idHi, float* weights, int nWeights, cSPVector3* mn, cSPVector3* mx);
 };
 struct ResourceKey_s0041_4e30 {
     uint32_t instanceID;
@@ -8920,15 +8911,15 @@ bool KeyCopier::Copy(const ResourceKey_s0040_a9c0* src, const ResourceKey_s0040_
 void NearbyObjectList::Refresh(void* listener)
 {
     struct Sub {
-        static __forceinline Vector3_s0040_a9c0 Get(const Vector3_s0040_a9c0& a, const Vector3_s0040_a9c0& b)
+        static __forceinline cSPVector3 Get(const cSPVector3& a, const cSPVector3& b)
         {
-            return Vector3_s0040_a9c0(VectorSub(a, b));
+            return cSPVector3(VectorSub(a, b));
         }
     };
     World* wWorld = m_world;
     uint32_t unusedA = m_unk228;
     uint32_t unusedB = m_unk230;
-    Vector3_s0040_a9c0 centerPos;
+    cSPVector3 centerPos;
     GetWorldCenter(&centerPos, wWorld);
     SetWorldCenter(wWorld, centerPos, 0);
     UpdateWorld(wWorld);
@@ -8943,9 +8934,9 @@ void NearbyObjectList::Refresh(void* listener)
         WorldObject* obj = wWorld->GetObject(i);
         if (obj) {
             uint32_t flag0 = obj->GetFlag();
-            Vector3_s0040_a9c0 objectPos;
+            cSPVector3 objectPos;
             obj->GetPosition(&objectPos, 1, 0, 0);
-            Vector3_s0040_a9c0 origin;
+            cSPVector3 origin;
             float dist = VectorLength(&Sub::Get(origin, objectPos));
             if (flag0 && dist >= maxRange)
                 objects->Remove(&obj);
@@ -8958,7 +8949,7 @@ void NearbyObjectList::Refresh(void* listener)
 }
 
 // @ 0x0040ae50
-extern "C" float VectorLength(const Vector3_s0040_a9c0* v) throw(...)
+extern "C" float VectorLength(const cSPVector3* v) throw(...)
 {
     return sqrtf(v->x * v->x + v->y * v->y + v->z * v->z);
 }
@@ -10881,7 +10872,7 @@ int EditorObject::GetField78()
 { return Field78(); }
 
 // @ 0x00414e30
-bool BoundsLibrary::Query(unsigned int idLo, unsigned int idHi, float* weights, int nWeights, Vector3_s0041_4e30* mn, Vector3_s0041_4e30* mx)
+bool BoundsLibrary::Query(unsigned int idLo, unsigned int idHi, float* weights, int nWeights, cSPVector3* mn, cSPVector3* mx)
 {    struct FrameHole {
         static __forceinline void Reserve12() { uint32_t s[12]; }
         static __forceinline void Reserve10() { uint32_t s[10]; }
@@ -10915,7 +10906,7 @@ bool BoundsLibrary::Query(unsigned int idLo, unsigned int idHi, float* weights, 
 }
 
 // @ 0x00415030
-void BoundsSampler::Init(BoundsHeader* hdr, float* weights, int nWeights, Vector3_s0041_4e30* mn, Vector3_s0041_4e30* mx)
+void BoundsSampler::Init(BoundsHeader* hdr, float* weights, int nWeights, cSPVector3* mn, cSPVector3* mx)
 {
     int n;
     n = 0;
@@ -10977,7 +10968,7 @@ IntPair* BoundsSampler::CellRange(IntPair* out, int axis, int stride, float t, f
 }
 
 // @ 0x00415310
-inline void BoundsSampler::Collect(unsigned int cell, int level, Vector3_s0041_4e30* mn, Vector3_s0041_4e30* mx)
+inline void BoundsSampler::Collect(unsigned int cell, int level, cSPVector3* mn, cSPVector3* mx)
 {    if (cell >= total) {
         mn->x = -0.1f; mn->y = -0.1f; mn->z = -0.1f;
         mx->x = 0.1f; mx->y = 0.1f; mx->z = 0.1f;
@@ -10989,14 +10980,14 @@ inline void BoundsSampler::Collect(unsigned int cell, int level, Vector3_s0041_4
     }
     Collect(cell + range[level].first, level + 1, mn, mx);
     if (range[level].first != range[level].second) {
-        Vector3_s0041_4e30 mn2, mx2;
+        cSPVector3 mn2, mx2;
         Collect(cell + range[level].second, level + 1, &mn2, &mx2);
         {
-            Vector3_s0041_4e30 tmp1;
+            cSPVector3 tmp1;
             *mn = *Lerp(&tmp1, *mn, mn2, weight[level]);
         }
         {
-            Vector3_s0041_4e30 tmp2;
+            cSPVector3 tmp2;
             *mx = *Lerp(&tmp2, *mx, mx2, weight[level]);
         }
         {
@@ -11008,7 +10999,7 @@ inline void BoundsSampler::Collect(unsigned int cell, int level, Vector3_s0041_4
 }
 
 // @ 0x004154b0
-void BoundsSampler::CellBounds(unsigned int cell, Vector3_s0041_4e30& mn, Vector3_s0041_4e30& mx)
+void BoundsSampler::CellBounds(unsigned int cell, cSPVector3& mn, cSPVector3& mx)
 {
     uint8_t* c = data->cells[cell].b;
     mn[0] = data->minv[0] - data->cell * (float)(c[0] >> 4);

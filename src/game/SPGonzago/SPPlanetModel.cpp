@@ -1006,12 +1006,6 @@ public:
 extern int g_PoliticalZoneUpdateCount;      // 0x016881e4
 extern int g_PoliticalZoneUpdateBusy;       // 0x016881e8
 extern int g_PoliticalZoneUpdatePending;    // 0x016881ec
-struct Vector3_s00b8_aea0 {
-    float x, y, z;
-    Vector3_s00b8_aea0() {}
-    Vector3_s00b8_aea0(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
-    Vector3_s00b8_aea0(const Vector3_s00b8_aea0& v) { x = v.x; y = v.y; z = v.z; }
-};
 void* operator new[](size_t size, const char* name, int flags, unsigned debugFlags, const char* file, int line);   // 0x00f473a0
 static const char kAllocatorFile[] =
     "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h";
@@ -1103,30 +1097,30 @@ struct FixedIDVector {
     }
 };
 struct FixedVector3Vector {
-    Vector3_s00b8_aea0* mpBegin;
-    Vector3_s00b8_aea0* mpEnd;
-    Vector3_s00b8_aea0* mpCapacity;
+    cSPVector3* mpBegin;
+    cSPVector3* mpEnd;
+    cSPVector3* mpCapacity;
     uint32_t mOverflowAllocator;
-    Vector3_s00b8_aea0* mpPoolBegin;
+    cSPVector3* mpPoolBegin;
     uint32_t pad;
     __declspec(align(16)) float mBuffer[64 * 3];
     FixedVector3Vector()
     {
-        mpPoolBegin = (Vector3_s00b8_aea0*)mBuffer;
-        mpBegin = (Vector3_s00b8_aea0*)mBuffer;
-        mpEnd = (Vector3_s00b8_aea0*)mBuffer;
-        mpCapacity = (Vector3_s00b8_aea0*)mBuffer + 64;
+        mpPoolBegin = (cSPVector3*)mBuffer;
+        mpBegin = (cSPVector3*)mBuffer;
+        mpEnd = (cSPVector3*)mBuffer;
+        mpCapacity = (cSPVector3*)mBuffer + 64;
     }
     ~FixedVector3Vector()
     {
         if (mpBegin && mpBegin != mpPoolBegin)
             operator delete[](mpBegin);
     }
-    void DoInsertValue(Vector3_s00b8_aea0* position, const Vector3_s00b8_aea0& value);       // 0x00ac4720
-    void push_back(const Vector3_s00b8_aea0& value)
+    void DoInsertValue(cSPVector3* position, const cSPVector3& value);       // 0x00ac4720
+    void push_back(const cSPVector3& value)
     {
         if (mpEnd < mpCapacity) {
-            ::new (mpEnd++) Vector3_s00b8_aea0(value);
+            ::new (mpEnd++) cSPVector3(value);
         } else {
             DoInsertValue(mpEnd, value);
         }
@@ -1166,7 +1160,7 @@ inline float TexelCoord(int i) { return ((float)i + 0.5f) * 0.03125f - 1.0f; }
 namespace SP {
 struct cPoliticalZone_s00b8_aea0 {
     uint32_t mPoliticalID;      // 0x00
-    Vector3_s00b8_aea0 mCenter;            // 0x04
+    cSPVector3 mCenter;            // 0x04
     bool mCityZone;             // 0x10
     bool mVisible;              // 0x11
     uint32_t mpCity;            // 0x14
@@ -1186,7 +1180,7 @@ public:
     uint32_t pad88[(0x94 - 0x88) / 4];
     uint8_t* mPoliticalZoneIdxMap;      // 0x94
 
-    int GetContinent(const Vector3_s00b8_aea0* pos);   // 0x00b88590
+    int GetContinent(const cSPVector3* pos);   // 0x00b88590
     void RebuildPoliticalZones();           // 0x00b8a760
     void BuildPoliticalZoneMap();
 };
@@ -4444,13 +4438,13 @@ void cPlanetModel_s00b8_aea0::BuildPoliticalZoneMap()
     g_PoliticalZoneUpdatePending = 0;
     g_PoliticalZoneUpdateBusy = 1;
     continents.push_back(0);
-    directions.push_back(Vector3_s00b8_aea0(0.0f, 0.0f, 0.0f));
+    directions.push_back(cSPVector3(0.0f, 0.0f, 0.0f));
 
     for (int i = 1; i < numZones; i++) {
         continents.push_back(GetContinent(&mPoliticalZonesBegin[i].mCenter));
-        Vector3_s00b8_aea0 c = mPoliticalZonesBegin[i].mCenter;
+        cSPVector3 c = mPoliticalZonesBegin[i].mCenter;
         float inv = 1.0f / sqrtf(c.z * c.z + c.y * c.y + c.x * c.x + 1e-8f);
-        Vector3_s00b8_aea0 dir(inv * c.x, inv * c.y, inv * c.z);
+        cSPVector3 dir(inv * c.x, inv * c.y, inv * c.z);
         directions.push_back(dir);
     }
 
@@ -4463,7 +4457,7 @@ void cPlanetModel_s00b8_aea0::BuildPoliticalZoneMap()
             for (int x = 0; x < 64; x++) {
                 float v[3];
                 CubeTexelDirection(face, TexelCoord(x), fy, v);
-                int continent = GetContinent((const Vector3_s00b8_aea0*)v);
+                int continent = GetContinent((const cSPVector3*)v);
                 bool land = mContinentFlags[continent] == 0;
                 uint32_t area = (continent >= 0 && continent < (int)(mContinentAreasEnd - mContinentAreasBegin))
                                     ? mContinentAreasBegin[continent] : 0;
@@ -4480,7 +4474,7 @@ void cPlanetModel_s00b8_aea0::BuildPoliticalZoneMap()
         for (int i = 1; i < numZones; i++) {
             frontier[i].reserve(100);
             pending[i].reserve(100);
-            const Vector3_s00b8_aea0& d = directions.mpBegin[i];
+            const cSPVector3& d = directions.mpBegin[i];
             float ax = fabs(d.x);
             float ay = fabs(d.y);
             float az = fabs(d.z);
@@ -4525,7 +4519,7 @@ void cPlanetModel_s00b8_aea0::BuildPoliticalZoneMap()
                         int face = c.face;
                         float v[3];
                         CubeTexelDirection(face, TexelCoord(x), TexelCoord(y), v);
-                        const Vector3_s00b8_aea0& d = directions.mpBegin[i];
+                        const cSPVector3& d = directions.mpBegin[i];
                         if (cosLimit > d.y * v[1] + d.z * v[2] + v[0] * d.x) {
                             pending[i].push_back(c);
                         } else {
@@ -4578,7 +4572,7 @@ void cPlanetModel_s00b8_aea0::BuildPoliticalZoneMap()
                 uint32_t bit = 2;
                 for (int k = 1; k < numZones; k++, bit <<= 1) {
                     if (zoneBits & bit) {
-                        const Vector3_s00b8_aea0& d = directions.mpBegin[k];
+                        const cSPVector3& d = directions.mpBegin[k];
                         float dot = d.y * v[1] + d.x * v[0] + d.z * v[2];
                         if (dot > bestDot) {
                             bestDot = dot;

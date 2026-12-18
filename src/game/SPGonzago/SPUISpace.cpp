@@ -58,6 +58,7 @@ using SP::cGameTimeManager;
 #include "SP/GonzagoSystems.h"
 using SP::cViewer;
 #include "SP/cObstacleManager.h"
+#include "cSPVector3.h"
 typedef rw::math::fpu::Vector3Template<float, 0> RwVector3;
 typedef ObstacleMultimap::InsertResult InsertResult;
 void operator delete[](void*);  // 0x00f47380
@@ -2886,7 +2887,6 @@ struct T6a10 {
 // ---- items of slice s010691e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #pragma pack(push, 8)
 #pragma pack(pop)
-struct Vector3_s0106_91e0 { float x, y, z; Vector3_s0106_91e0() {} Vector3_s0106_91e0(float ax, float ay, float az) : x(ax), y(ay), z(az) {} };
 namespace Math {
 struct Rectangle {
     float x1, y1, x2, y2;
@@ -2903,7 +2903,7 @@ struct Matrix3f {
 struct EffectTransform {
     uint16_t mFlags;                            // +0x00
     uint16_t mnChangeCount;                     // +0x02
-    Vector3_s0106_91e0  mOffset;                           // +0x04
+    cSPVector3  mOffset;                           // +0x04
     uint32_t pad10;                             // +0x10
     float    mfScale;                           // +0x14
     Matrix3f mMatrix;                           // +0x18
@@ -3131,7 +3131,7 @@ virtual void _v1c();
 virtual void _v20();
 virtual void _v24();
 virtual void _v28();
-        virtual const Vector3_s0106_91e0& GetPosition();                        // +0x2c
+        virtual const cSPVector3& GetPosition();                        // +0x2c
     };
     uint32_t pad00[0x34 / 4];
     cCivList* mpCivList_34;                      // +0x34
@@ -8365,11 +8365,11 @@ void SP::cSPUISpace_s0106_91e0::FUN_010697b0(SP::cCivData_s0106_91e0* pCiv)
 
     SP::cCityRuntime** pCities = (SP::cCityRuntime**)pCiv->GetCities();
     SP::cPlayerInventory* pInv = SP::GetUFOSimulator_s0106_91e0()->GetPlayerInventory();
-    Vector3_s0106_91e0 vPos(0.0f, 0.0f, 0.0f);
+    cSPVector3 vPos(0.0f, 0.0f, 0.0f);
     if (pInv->mFlag74c == 1) {
         if (pCiv == SP::GetSpaceGfx()->mSelectedID)
             return;
-        vPos = *(Vector3_s0106_91e0*)pActive->GetCities();
+        vPos = *(cSPVector3*)pActive->GetCities();
         SP::GetSpaceGfx()->mSelectedID = pCiv;
     } else {
         vPos = SP::GetUFOSimulator_s0106_91e0()->GetPlayerInventory()->mpCivList_34->GetPosition();
@@ -8383,7 +8383,7 @@ void SP::cSPUISpace_s0106_91e0::FUN_010697b0(SP::cCivData_s0106_91e0* pCiv)
         bAffordable = nCost <= nLimit;
     }
     if (!bAffordable)
-        vPos = Vector3_s0106_91e0(0.05f, 0.05f, 1.0f);
+        vPos = cSPVector3(0.05f, 0.05f, 1.0f);
 
     pSlot->Show(true);
 
@@ -8397,7 +8397,7 @@ void SP::cSPUISpace_s0106_91e0::FUN_010697b0(SP::cCivData_s0106_91e0* pCiv)
         pSlot2->Use(0);
 
     EffectTransform xform;
-    xform.mOffset = Vector3_s0106_91e0(SP::kFxOffsetX, SP::kFxOffsetY, SP::kFxOffsetZ);
+    xform.mOffset = cSPVector3(SP::kFxOffsetX, SP::kFxOffsetY, SP::kFxOffsetZ);
     xform.mFlags = 0;
     xform.mnChangeCount = 0;
     xform.mfScale = 1.0f;

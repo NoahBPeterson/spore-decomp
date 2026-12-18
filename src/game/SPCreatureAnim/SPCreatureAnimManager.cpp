@@ -52,6 +52,7 @@ using nSPCreatureAnim::queued_blender;
 #include <new>
 #include "eastl/memory.h"
 #include "SP/cPropertyList.h"
+#include "cSPVector3.h"
 typedef rw::math::fpu::Vector4Template<float, 0> RwVector4;
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 struct VT3_00a02d80;
@@ -1251,12 +1252,6 @@ extern float    gAnimFloatB78;      // 01550b78
 extern uint32_t gAnimUIntB7C;       // 01550b7c
 extern uint32_t gAnimUIntB80;       // 01550b80
 #define VPAD(n) virtual void vpad##n()
-struct Vector3_s00a0_c690 {
-    float x, y, z;
-    Vector3_s00a0_c690() {}
-    Vector3_s00a0_c690(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
-    Vector3_s00a0_c690& operator=(const Vector3_s00a0_c690& o) { x = o.x; y = o.y; z = o.z; return *this; }
-};
 struct Quaternion_s00a0_c690 {
     float x, y, z, w;
     Quaternion_s00a0_c690& operator=(const Quaternion_s00a0_c690& o) { x = o.x; y = o.y; z = o.z; w = o.w; return *this; }
@@ -1309,8 +1304,8 @@ static inline AnimProperty& PropOf(cPropertyList* list, uint32_t id)
 struct cViewer_s00a0_c690 {
     uint32_t pad[0xc0 / 4];
     uint32_t mViewProjection[0x10];                                     // +0xc0
-    void GetCameraLocationInfo(Vector3_s00a0_c690* pos, int, int, Vector3_s00a0_c690* dir);   // 007c3d30 0x007c3d30
-    void ProjectToScreen(Vector3_s00a0_c690* out, const Vector3_s00a0_c690* in);              // 007c4180
+    void GetCameraLocationInfo(cSPVector3* pos, int, int, cSPVector3* dir);   // 007c3d30 0x007c3d30
+    void ProjectToScreen(cSPVector3* out, const cSPVector3* in);              // 007c4180
 };
 struct cRenderManager {
     VPAD(0); VPAD(1); VPAD(2); VPAD(3); VPAD(4); VPAD(5); VPAD(6); VPAD(7); VPAD(8); VPAD(9);
@@ -1328,12 +1323,12 @@ cApp* App();                                                            // 0067d
 struct Frustum {
     uint32_t mData[0xf0 / 4];
     void Set(const uint32_t* viewProjection);                           // 006ffe00
-    uint32_t Test(const Vector3_s00a0_c690* center, float radius);                 // 006ffbd0
+    uint32_t Test(const cSPVector3* center, float radius);                 // 006ffbd0
 };
 struct creature_static_bounds {
     uint32_t pad[0x358 / 4];
-    Vector3_s00a0_c690 mBoundsOrigin;                                              // +0x358
-    Vector3_s00a0_c690 mBoundsSize;                                                // +0x364
+    cSPVector3 mBoundsOrigin;                                              // +0x358
+    cSPVector3 mBoundsSize;                                                // +0x364
     float   mBoundsRadius;                                              // +0x370
 };
 struct creature_mesh_instance_data {
@@ -1368,19 +1363,19 @@ struct creature_instance_data_s00a0_c690 {
     uint8_t  mbReady;                                                   // +0x0c
     uint32_t mSkippedUpdates;                                           // +0x10
     uint32_t pad14;
-    Vector3_s00a0_c690  mPosition;                                                 // +0x18
+    cSPVector3  mPosition;                                                 // +0x18
     uint32_t pad24[(0x3c - 0x24) / 4];
     Quaternion_s00a0_c690 mOrientation;                                            // +0x3c
     uint32_t pad4c[(0x6c - 0x4c) / 4];
     float    mScale;                                                    // +0x6c
     uint32_t pad70[(0xd8 - 0x70) / 4];
     float    mAngularSpeed;                                             // +0xd8
-    Vector3_s00a0_c690  mVelocity;                                                 // +0xdc
+    cSPVector3  mVelocity;                                                 // +0xdc
     uint32_t pade8[(0x270 - 0xe8) / 4];
     uint8_t  mbFlag270;                                                 // +0x270
     uint8_t  pad271[3];
     int      mTargetMode;                                               // +0x274
-    Vector3_s00a0_c690  mTargetPosition;                                           // +0x278
+    cSPVector3  mTargetPosition;                                           // +0x278
     Quaternion_s00a0_c690 mTargetOrientation;                                      // +0x284
     AutoRefCount<creature_instance_data_s00a0_c690> mTarget;                       // +0x294
     uint32_t mTargetContextMode;                                        // +0x298
@@ -1394,7 +1389,7 @@ struct creature_instance_data_s00a0_c690 {
     void*    mpTargetData;                                              // +0x2b8
     uint32_t mTargetDataStride;                                         // +0x2bc
     creature_mesh_instance_data* mpMesh;                                // +0x2c0
-    Vector3_s00a0_c690  mColor;                                                    // +0x2c4
+    cSPVector3  mColor;                                                    // +0x2c4
     uint8_t  pad2d0[6];
     uint8_t  mbFlag2d6;                                                 // +0x2d6
     uint32_t pad2d8[(0x2e4 - 0x2d8) / 4];
@@ -1403,7 +1398,7 @@ struct creature_instance_data_s00a0_c690 {
 
     void Release();                                                     // 009c4cc0 0x009c4cc0
 };
-bool IsValidTargetPosition(const Vector3_s00a0_c690* pos);                         // 0059ab70
+bool IsValidTargetPosition(const cSPVector3* pos);                         // 0059ab70
 struct anim_anim_size { uint8_t data[700]; };
 __forceinline bool HasValidTarget(creature_instance_data_s00a0_c690* inst)
 {
@@ -1438,12 +1433,12 @@ struct cAnimatingCreature_s00a0_c690 {
     VPAD(22); VPAD(23); VPAD(24); VPAD(25); VPAD(26);
     virtual void PrepareUpdate();                                       // +0x6c
 
-    Vector3_s00a0_c690  mPosition;                                                 // +0x04
+    cSPVector3  mPosition;                                                 // +0x04
     Quaternion_s00a0_c690 mOrientation;                                            // +0x10
     uint32_t pad20[(0x3c - 0x20) / 4];
     float    mScale;                                                    // +0x3c
     float    mAngularSpeed;                                             // +0x40
-    Vector3_s00a0_c690  mVelocity;                                                 // +0x44
+    cSPVector3  mVelocity;                                                 // +0x44
     int      mLODCount;                                                 // +0x50
     int      mLODForced;                                                // +0x54
     uint32_t pad58;
@@ -1453,7 +1448,7 @@ struct cAnimatingCreature_s00a0_c690 {
     bool     mbDoUpdate;                                                // +0x64
     uint8_t  pad65[3];
     uint32_t pad68[(0x74 - 0x68) / 4];
-    Vector3_s00a0_c690  mColor;                                                    // +0x74
+    cSPVector3  mColor;                                                    // +0x74
     uint32_t pad80;
     bool     mbHasColor;                                                // +0x84
     uint8_t  pad85[3];
@@ -1467,7 +1462,7 @@ struct cAnimatingCreature_s00a0_c690 {
     int      mTargetContextModeRequest;                                 // +0x158
     cAnimatingCreature_s00a0_c690* mpTargetCreature;                               // +0x15c
     uint32_t mTargetContextValue;                                       // +0x160
-    Vector3_s00a0_c690  mTargetPosition;                                           // +0x164
+    cSPVector3  mTargetPosition;                                           // +0x164
     uint32_t mRestIdle;                                                 // +0x170
     uint32_t mMoveIdle;                                                 // +0x174
     uint32_t pad178;
@@ -8957,8 +8952,8 @@ void cSPCreatureAnimWorld::Update(float dt, cViewer_s00a0_c690* viewer)
     mCurrentCreatureByLOD[1] = 0;
     mCurrentCreatureByLOD[2] = 0;
 
-    Vector3_s00a0_c690 cameraDir;
-    Vector3_s00a0_c690 cameraPos;
+    cSPVector3 cameraDir;
+    cSPVector3 cameraPos;
     Frustum frustum;
     if (!viewer)
         viewer = RenderManager()->GetViewer(0);
@@ -8980,10 +8975,10 @@ void cSPCreatureAnimWorld::Update(float dt, cViewer_s00a0_c690* viewer)
 
         const creature_static_bounds* bounds = inst->mpStatic;
         float scale = creature->mScale;
-        Vector3_s00a0_c690 origin(bounds->mBoundsOrigin.x * scale, bounds->mBoundsOrigin.y * scale, bounds->mBoundsOrigin.z * scale);
-        Vector3_s00a0_c690 size(bounds->mBoundsSize.x * scale, bounds->mBoundsSize.y * scale, bounds->mBoundsSize.z * scale);
+        cSPVector3 origin(bounds->mBoundsOrigin.x * scale, bounds->mBoundsOrigin.y * scale, bounds->mBoundsOrigin.z * scale);
+        cSPVector3 size(bounds->mBoundsSize.x * scale, bounds->mBoundsSize.y * scale, bounds->mBoundsSize.z * scale);
         float diameter = bounds->mBoundsRadius * scale;
-        Vector3_s00a0_c690 center(origin.x + size.x * 0.5f, origin.y + size.y * 0.5f, origin.z + size.z * 0.5f);
+        cSPVector3 center(origin.x + size.x * 0.5f, origin.y + size.y * 0.5f, origin.z + size.z * 0.5f);
         float radius = diameter * 0.5f;
 
         const Quaternion_s00a0_c690& q = inst->mOrientation;
@@ -8991,22 +8986,22 @@ void cSPCreatureAnimWorld::Update(float dt, cViewer_s00a0_c690* viewer)
         float xx = -(q.x * q.x), yx = q.y * q.x, zx = q.z * q.x;
         float yy = -(q.y * q.y), zy = q.z * q.y, zz = -(q.z * q.z);
         // rotate the local center by the instance orientation: v + 2 * (M' * v)
-        Vector3_s00a0_c690 rotated;
+        cSPVector3 rotated;
         rotated.x = (zz + yy) * center.x + (yx - zw) * center.y + (zx + yw) * center.z;
         rotated.z = (zx - yw) * center.x + (zy + xw) * center.y + (yy + xx) * center.z;
-        Vector3_s00a0_c690 worldCenter(
+        cSPVector3 worldCenter(
             inst->mPosition.x + (rotated.x * 2.0f + center.x),
             inst->mPosition.y + (((yx + zw) * center.x + (zz + xx) * center.y + (zy - xw) * center.z) * 2.0f + center.y),
             inst->mPosition.z + (rotated.z * 2.0f + center.z));
 
         creature->mbInFrustum = (~(frustum.Test(&worldCenter, radius) >> 6)) & 1;
         if (creature->mbInFrustum) {
-            Vector3_s00a0_c690 screenCenter;
+            cSPVector3 screenCenter;
             App()->GetViewer()->ProjectToScreen(&screenCenter, &worldCenter);
-            Vector3_s00a0_c690 edge(cameraDir.x * radius + worldCenter.x,
+            cSPVector3 edge(cameraDir.x * radius + worldCenter.x,
                          cameraDir.y * radius + worldCenter.y,
                          cameraDir.z * radius + worldCenter.z);
-            Vector3_s00a0_c690 screenEdge;
+            cSPVector3 screenEdge;
             App()->GetViewer()->ProjectToScreen(&screenEdge, &edge);
             float dx = screenEdge.x - screenCenter.x;
             float dy = screenEdge.y - screenCenter.y;
@@ -9118,7 +9113,7 @@ void cSPCreatureAnimWorld::Update(float dt, cViewer_s00a0_c690* viewer)
         inst->mpTargetData = creature->mTargetData;
         inst->mTargetDataStride = 0x10;
         inst->mDataEventStride = 0xc;
-        inst->mColor = creature->mbHasColor ? creature->mColor : Vector3_s00a0_c690(1.0f, 1.0f, 1.0f);
+        inst->mColor = creature->mbHasColor ? creature->mColor : cSPVector3(1.0f, 1.0f, 1.0f);
 
         ((anim_qb*)creature->mpBlender)->Update(dt, lodCount < 2, lodCount == 0, IsPaused());
         creature->SetRestIdleAnimHandle();

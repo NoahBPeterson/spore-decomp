@@ -12,6 +12,8 @@
 #include <stdarg.h>
 #include "SP/SlotMessage.h"
 #include "SP/StrWriter.h"
+#include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::Vector3Template<float, 0> RwVector3;
 struct TextureRefPtr;
 struct ByteVector {  // defined in SPGonzago/_at_00426430.cpp
     char* DoAllocateAndCopy(unsigned int, char const*, char const*);  // 0x00426950
@@ -767,12 +769,9 @@ struct Deletable {
 // ---- items of slice s00422950 end
 
 // ---- items of slice s00423110 begin (TODO(rewrite): local stubs, replace by canonical classes)
-struct Vector3_s0042_3110 : rw::math::fpu::Vector3Template<float, 0> {
-    float& operator[](int i) { return (&x)[i]; }
-};
 struct Matrix3 {
-    union { float m[3][3]; Vector3_s0042_3110 rows[3]; };
-    Vector3_s0042_3110& operator[](int i) { return rows[i]; }
+    union { float m[3][3]; RwVector3 rows[3]; };
+    RwVector3& operator[](int i) { return rows[i]; }
 };
 // ---- items of slice s00423110 end
 
@@ -1655,11 +1654,11 @@ LocaleMessage::LocaleMessage(int userData)
 }
 
 // @ 0x00423160
-Vector3_s0042_3110* TransformVector3(Vector3_s0042_3110* out, const Vector3_s0042_3110* v, const float* m)
+RwVector3* TransformVector3(RwVector3* out, const RwVector3* v, const float* m)
 {    struct Helper {
         static __forceinline float Add3(float a, float b, float c) { return (a + b) + c; }
     };
-    Vector3_s0042_3110 tmp;
+    RwVector3 tmp;
     tmp.x = Helper::Add3(m[0] * v->x, m[3] * v->y, m[6] * v->z);
     tmp.y = Helper::Add3(m[1] * v->x, m[4] * v->y, m[7] * v->z);
     tmp.z = Helper::Add3(m[2] * v->x, m[5] * v->y, m[8] * v->z);
@@ -1697,13 +1696,13 @@ Matrix3* Matrix3Multiply(Matrix3* out, const Matrix3* a, const Matrix3* b)
     Matrix3 vx;
     for (int i = 0; i < 3; ++i) {
         float fX = a->m[i][2] * b->m[2][0] + (a->m[i][1] * b->m[1][0] + a->m[i][0] * b->m[0][0]);
-        Vector3_s0042_3110& rowZ = vx[i];
+        RwVector3& rowZ = vx[i];
         rowZ[0] = fX;
         float fY = a->m[i][2] * b->m[2][1] + (a->m[i][1] * b->m[1][1] + a->m[i][0] * b->m[0][1]);
-        Vector3_s0042_3110& s1 = vx[i];
+        RwVector3& s1 = vx[i];
         s1[1] = fY;
         float fZ = a->m[i][2] * b->m[2][2] + (a->m[i][1] * b->m[1][2] + a->m[i][0] * b->m[0][2]);
-        Vector3_s0042_3110& e1 = vx[i];
+        RwVector3& e1 = vx[i];
         e1[2] = fZ;
     }
     ((rw::math::fpu::Matrix33Template<float, 0>*)out)->Assign((*(rw::math::fpu::Matrix33Template<float, 0> const*)&(vx)));

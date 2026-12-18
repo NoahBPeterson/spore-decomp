@@ -267,9 +267,10 @@ class fixed_vector<uint64_t, 64, true, allocator> {
 }  // namespace eastl
 
 inline cSPVector2::cSPVector2() {}
-inline cSPVector3::cSPVector3(rw::math::fpu::Vector3Template<float, 0> const & v) { x = v.x; y = v.y; z = v.z; }
-inline cSPBoundingBox::cSPBoundingBox(cSPBoundingBox const & o) : mMin(o.mMin), mMax(o.mMax) {}
-inline cSPBoundingBox::cSPBoundingBox(cSPVector3 const & a, cSPVector3 const & b) : mMin(a), mMax(b) {}
+// the corners are copied by a call (0x00408ca0), so through the out-of-line operator=
+typedef rw::math::fpu::Vector3Template<float, 0> RwVector3;
+inline cSPBoundingBox::cSPBoundingBox(cSPBoundingBox const & o) { mMin = (RwVector3 const &)o.mMin; mMax = (RwVector3 const &)o.mMax; }
+inline cSPBoundingBox::cSPBoundingBox(cSPVector3 const & a, cSPVector3 const & b) { mMin = (RwVector3 const &)a; mMax = (RwVector3 const &)b; }
 
 using eastl::sp_vector_allocator;
 using nSPSkinner::cMesh;
@@ -4266,7 +4267,8 @@ Vec3Expr operator-(const Vec3Copy& a);                   // 0x00422020
 cSPVector3* ComputeEditorModelOffset(cSPVector3* out, SP::cSPEditorModel* model, int flags)
 {
     float vSum = kFloatZero;
-    cSPVector3 sumC(*(const cSPVector3*)&kZeroVec3);
+    cSPVector3 sumC;
+    sumC = *(RwVector3 const*)&kZeroVec3;
     float best = kFloatMax;
     float lowZ = kFloatMax;
     bool useAlt = false;
@@ -4363,10 +4365,11 @@ inline bool GetUIntProp46c(const SP::cPropertyList* p, uint32_t id, uint32_t& ou
 }
 
 // @ 0x0046c000
-cSPVector3 GetTranslationOffset(eastl::vector<cSPBoundingBox, sp_vector_allocator>* boxes, SP::cEditorResource* model, cRetailRuntimeCreature* creature)
+Vec3CopyCall GetTranslationOffset(eastl::vector<cSPBoundingBox, sp_vector_allocator>* boxes, SP::cEditorResource* model, cRetailRuntimeCreature* creature)
 {
     float v = kFloatZero;
-    cSPVector3 q(*(const cSPVector3*)&kZeroVec3);
+    cSPVector3 q;
+    q = *(RwVector3 const*)&kZeroVec3;
     float i = kFloatMax;
     float f = kFloatMax;
     bool ak = false;
@@ -4374,7 +4377,7 @@ cSPVector3 GetTranslationOffset(eastl::vector<cSPBoundingBox, sp_vector_allocato
     SP::eModelType r = model ? model->GetModelType() : (SP::eModelType)((cSerializedModelRetail*)&creature->mModel)->mModelType;
     uint32_t u = SP::Editor::GetConfigFromModelType((uint32_t)r);
     if (u == 0xffffffff)
-        return *(const cSPVector3*)&kZeroVec3;
+        return *(const Vec3CopyCall*)&kZeroVec3;
 
     cPropListRef x2;
     GetPropertyManagerRetail()->GetPropertyList(u, kModePropGroup, x2.Reset());
@@ -4383,7 +4386,8 @@ cSPVector3 GetTranslationOffset(eastl::vector<cSPBoundingBox, sp_vector_allocato
 
     int g = model ? (int)RetailEditorBlocks(model).size() : creature->mBlocks.size();
     for (int p = 0; p < g; p++) {
-        cSPVector3 s(*(const cSPVector3*)&kZeroVec3);
+        cSPVector3 s;
+        s = *(RwVector3 const*)&kZeroVec3;
         uint32_t ba;
         uint32_t ah;
         if (model) {

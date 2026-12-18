@@ -36,6 +36,7 @@ extern "C" char g_15661a8[];
 #include "SP/EditorBaseHelpers.h"
 #include "SP/cGameTimeManager.h"
 #include "rw/math/fpu/VectorTemplates.h"
+#include "cSPVector3.h"
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 struct V_00b93c60 {  // defined in SPGonzago/SmallFunctions.cpp
     V_00b93c60* init(unsigned int, int);  // 0x00b93c60
@@ -1118,28 +1119,24 @@ public:
     virtual int Release();
     int mRefCount;
 };
-struct Vec3Copy_s00ac_06c0 {
-    float x, y, z;
-    Vec3Copy_s00ac_06c0(const Vec3Copy_s00ac_06c0& o) : x(o.x), y(o.y), z(o.z) {}
-};
 class cInteractionTargetPt_s00ac_06c0 : public cInteractionTarget_s00ac_06c0,
                                         public cILayer_s00ac_06c0,
                                         public RefCountVT_s00ac_06c0 {
 public:
-    cInteractionTargetPt_s00ac_06c0(const Vec3Copy_s00ac_06c0* pos, float a, float b)
+    cInteractionTargetPt_s00ac_06c0(const cSPVector3* pos, float a, float b)
         : mPos(*pos), mA(a), mB(b) {}
-    cInteractionTargetPt_s00ac_06c0* FUN_00ac06c0(const Vec3Copy_s00ac_06c0* pos, float a, float b);
+    cInteractionTargetPt_s00ac_06c0* FUN_00ac06c0(const cSPVector3* pos, float a, float b);
     virtual void it0();
     virtual void l0();
     virtual void r0();
-    Vec3Copy_s00ac_06c0 mPos;                                  // +0x24
+    cSPVector3 mPos;                                  // +0x24
     float mA;                                                  // +0x30
     float mB;                                                  // +0x34
 };
 
 // @ 0x00ac06c0
 cInteractionTargetPt_s00ac_06c0*
-cInteractionTargetPt_s00ac_06c0::FUN_00ac06c0(const Vec3Copy_s00ac_06c0* pos, float a, float b)
+cInteractionTargetPt_s00ac_06c0::FUN_00ac06c0(const cSPVector3* pos, float a, float b)
 {
     this->cInteractionTargetPt_s00ac_06c0::cInteractionTargetPt_s00ac_06c0(pos, a, b);
     return this;

@@ -26,6 +26,7 @@ extern "C" char g_148ff18[];
 using rw::math::vpu::Vector2;
 #include "EA/Swarm/cBoundingBox.h"
 #include "rw/math/fpu/VectorTemplates.h"
+#include "cSPVector3.h"
 typedef rw::math::fpu::Vector3Template<float, 0> RwVector3;
 typedef rw::math::fpu::Vector4Template<float, 0> Vector4;
 struct GroundCoverTransform {  // defined in SPEngine/SPAppEffects.cpp
@@ -1369,38 +1370,33 @@ cParticle_s00f7_9bb0* gFreeParticleList;                           // 0x016c9b68
 // ---- items of slice s00f7a710 begin (TODO(rewrite): local stubs, replace by canonical classes)
 float g_RadiansScale = 0.0f;      // 0x0167952c
 double g1454410 = -1.0;                          // 0x01454410  (-1.0)
-struct Vector3_s00f7_a710 {
-    float x, y, z;
-    Vector3_s00f7_a710() {}
-    Vector3_s00f7_a710(const Vector3_s00f7_a710& o) : x(o.x), y(o.y), z(o.z) {}
-};
 struct Matrix3 {
-    Vector3_s00f7_a710 row[3];
+    cSPVector3 row[3];
     Matrix3() {}
     Matrix3(const Matrix3& o) { row[0] = o.row[0]; row[1] = o.row[1]; row[2] = o.row[2]; }
 };
 struct RawMatrix3 { float f[9]; };
-struct OutRow { Vector3_s00f7_a710 v; float w; };
+struct OutRow { cSPVector3 v; float w; };
 Matrix3 g_Identity3;       // 0x01679540
 struct cTransform_s00f7_a710 {               // 0x38
     uint16_t mFlags;
     uint16_t mModificationCount;
-    Vector3_s00f7_a710 mTranslation;
+    cSPVector3 mTranslation;
     float mScale;
     Matrix3 mRotation;
 };
-void __cdecl BuildBasisMode2(const Vector3_s00f7_a710* dir, Matrix3* out);   // 0x00a81a20
-void __cdecl BuildBasisMode3(const Vector3_s00f7_a710* dir, Matrix3* out);   // 0x00a818f0
-void __cdecl BuildBasisMode4(const Vector3_s00f7_a710* dir, Matrix3* out);   // 0x00a81b80
+void __cdecl BuildBasisMode2(const cSPVector3* dir, Matrix3* out);   // 0x00a81a20
+void __cdecl BuildBasisMode3(const cSPVector3* dir, Matrix3* out);   // 0x00a818f0
+void __cdecl BuildBasisMode4(const cSPVector3* dir, Matrix3* out);   // 0x00a81b80
 struct FloatVec { float* mpBegin; float* mpEnd; float* mpCap; };
-struct Vec3Vec { Vector3_s00f7_a710* mpBegin; Vector3_s00f7_a710* mpEnd; Vector3_s00f7_a710* mpCap; };
+struct Vec3Vec { cSPVector3* mpBegin; cSPVector3* mpEnd; cSPVector3* mpCap; };
 struct Particle {
     Particle* mpNext;      // +0x00
     uint32_t pad04;
     float mAge;            // +0x08
     float mLifetime;       // +0x0c
-    Vector3_s00f7_a710 mPos;          // +0x10
-    Vector3_s00f7_a710 mDir;          // +0x1c
+    cSPVector3 mPos;          // +0x10
+    cSPVector3 mDir;          // +0x1c
     float mSize;           // +0x28
     uint32_t pad2c;
     float mSpin;           // +0x30
@@ -1436,26 +1432,26 @@ inline float EvalCurve(const FloatVec& v, uint32_t n, float t)
     }
     return v.mpBegin[i];
 }
-inline Vector3_s00f7_a710 operator-(const Vector3_s00f7_a710& a, const Vector3_s00f7_a710& b)
+inline cSPVector3 operator-(const cSPVector3& a, const cSPVector3& b)
 {
-    Vector3_s00f7_a710 r; r.x = a.x - b.x; r.y = a.y - b.y; r.z = a.z - b.z; return r;
+    cSPVector3 r; r.x = a.x - b.x; r.y = a.y - b.y; r.z = a.z - b.z; return r;
 }
-inline Vector3_s00f7_a710 operator*(const Vector3_s00f7_a710& a, float s)
+inline cSPVector3 operator*(const cSPVector3& a, float s)
 {
-    Vector3_s00f7_a710 r; r.x = a.x * s; r.y = a.y * s; r.z = a.z * s; return r;
+    cSPVector3 r; r.x = a.x * s; r.y = a.y * s; r.z = a.z * s; return r;
 }
-inline Vector3_s00f7_a710 operator+(const Vector3_s00f7_a710& a, const Vector3_s00f7_a710& b)
+inline cSPVector3 operator+(const cSPVector3& a, const cSPVector3& b)
 {
-    Vector3_s00f7_a710 r; r.x = a.x + b.x; r.y = a.y + b.y; r.z = a.z + b.z; return r;
+    cSPVector3 r; r.x = a.x + b.x; r.y = a.y + b.y; r.z = a.z + b.z; return r;
 }
-inline Vector3_s00f7_a710 EvalColorCurve(const Vec3Vec& v, uint32_t n, float t)
+inline cSPVector3 EvalColorCurve(const Vec3Vec& v, uint32_t n, float t)
 {
     if (n == 0)
         return v.mpBegin[0];
     int i = (int)((float)n * t);
     float frac = (float)n * t - (float)i;
     if (frac > 0.0f) {
-        Vector3_s00f7_a710 d = v.mpBegin[i + 1] - v.mpBegin[i];
+        cSPVector3 d = v.mpBegin[i + 1] - v.mpBegin[i];
         return v.mpBegin[i] + d * frac;
     }
     return v.mpBegin[i];
@@ -3678,28 +3674,28 @@ void cSwarmWriterA::Write(IVertexStream* pStream)
             do {
                 float t = p->mAge / p->mLifetime;
                 cTransform_s00f7_a710 xf;
-                xf.mTranslation = Vector3_s00f7_a710(p->mPos);
-                Vector3_s00f7_a710 c = EvalColorCurve(mpInfo->mColorCurve, nColor, t);
-                Vector3_s00f7_a710 col;
+                xf.mTranslation = cSPVector3(p->mPos);
+                cSPVector3 c = EvalColorCurve(mpInfo->mColorCurve, nColor, t);
+                cSPVector3 col;
                 col.x = mColorMul[0] * (p->mColorMul[0] * c.x);
                 col.y = (p->mColorMul[1] * c.y) * mColorMul[1];
                 col.z = (p->mColorMul[2] * c.z) * mColorMul[2];
                 float alpha = (p->mAlpha * mAlphaMul) * EvalCurve(mpInfo->mAlphaCurve, nAlpha, t);
                 float scale = EvalCurve(mpInfo->mScaleCurve, nScale, t);
-                xf.mRotation.row[0] = Vector3_s00f7_a710(g_Identity3.row[0]);
-                xf.mRotation.row[1] = Vector3_s00f7_a710(g_Identity3.row[1]);
-                xf.mRotation.row[2] = Vector3_s00f7_a710(g_Identity3.row[2]);
+                xf.mRotation.row[0] = cSPVector3(g_Identity3.row[0]);
+                xf.mRotation.row[1] = cSPVector3(g_Identity3.row[1]);
+                xf.mRotation.row[2] = cSPVector3(g_Identity3.row[2]);
                 xf.mModificationCount = 2;
                 xf.mFlags = 4;
                 scale = (p->mSize * mSizeMul) * scale;
                 xf.mScale = scale;
                 uint8_t mode = mpInfo->mOrientMode;
                 if (mode >= 2 && mode <= 4) {
-                    Vector3_s00f7_a710 dir(p->mDir);
+                    cSPVector3 dir(p->mDir);
                     Matrix3 m;
-                    m.row[0] = Vector3_s00f7_a710(g_Identity3.row[0]);
-                    m.row[1] = Vector3_s00f7_a710(g_Identity3.row[1]);
-                    m.row[2] = Vector3_s00f7_a710(g_Identity3.row[2]);
+                    m.row[0] = cSPVector3(g_Identity3.row[0]);
+                    m.row[1] = cSPVector3(g_Identity3.row[1]);
+                    m.row[2] = cSPVector3(g_Identity3.row[2]);
                     float len = (float)sqrt((dir.z * dir.z + dir.y * dir.y) + dir.x * dir.x);
                     if (0.0f < len) {
                         float inv = 1.0f / len;

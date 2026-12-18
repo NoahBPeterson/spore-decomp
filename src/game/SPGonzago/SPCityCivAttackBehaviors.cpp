@@ -445,12 +445,6 @@ extern "C" double __cdecl sqrt(double);
 float g_169ebf0 = 0.0f;     // base angular step (radians)
 #pragma intrinsic(cos, sin, sqrt)
 inline void* operator new(unsigned int, void* p) throw() { return p; }
-struct Vector3_s00d5_57f0 {
-    float x, y, z;
-    Vector3_s00d5_57f0() {}
-    Vector3_s00d5_57f0(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
-    Vector3_s00d5_57f0(const Vector3_s00d5_57f0& o) : x(o.x), y(o.y), z(o.z) {}
-};
 template <class T> struct SpVector {
     T* mpBegin;
     T* mpEnd;
@@ -468,10 +462,10 @@ template <class T> struct SpVector {
     }
     void clear() { erase(mpBegin, mpEnd); }
 };
-typedef SpVector<Vector3_s00d5_57f0> Vec3Vector;
-template <> Vector3_s00d5_57f0* Vec3Vector::erase(Vector3_s00d5_57f0* first, Vector3_s00d5_57f0* last);          // 0x50f740
-template <> void Vec3Vector::DoInsertValue(Vector3_s00d5_57f0* pos, const Vector3_s00d5_57f0& v);     // 0x4b5ad0
-static __forceinline void AddStarRing(Vec3Vector& out, const Vector3_s00d5_57f0& p, const Vector3_s00d5_57f0& d,
+typedef SpVector<cSPVector3> Vec3Vector;
+template <> cSPVector3* Vec3Vector::erase(cSPVector3* first, cSPVector3* last);          // 0x50f740
+template <> void Vec3Vector::DoInsertValue(cSPVector3* pos, const cSPVector3& v);     // 0x4b5ad0
+static __forceinline void AddStarRing(Vec3Vector& out, const cSPVector3& p, const cSPVector3& d,
                                float scale, float angle, const float& step)
 {
     for (int i = 5; i != 0; --i) {
@@ -487,7 +481,7 @@ static __forceinline void AddStarRing(Vec3Vector& out, const Vector3_s00d5_57f0&
                      (1.0f - (qz * qz + qx * qx) * 2.0f) * d.y) * scale + p.y;
         float rz = (((c * qx + qz * qy) * d.y + (qz * qx - c * qy) * d.x) * 2.0f +
                      (1.0f - (qx * qx + qy * qy) * 2.0f) * d.z) * scale + p.z;
-        Vector3_s00d5_57f0 r(rx, ry, rz);
+        cSPVector3 r(rx, ry, rz);
         out.push_back(r);
         angle = step + angle;
     }
@@ -549,30 +543,30 @@ struct StateMap {
     cSpaceTurretStateInfo& GetOrInsert(const int& key);
 };
 struct cLocomotiveObject {
-    Vector3_s00d5_57f0* GetVelocity();          // 0x00d20610
+    cSPVector3* GetVelocity();          // 0x00d20610
 };
 struct cInteractionAgent;
 struct cInteraction_s00d5_57f0 {
     char mBase[0x74];
     bool AddAgent(cInteractionAgent* pAgent);   // 0x00abf640
 };
-extern Vector3_s00d5_57f0 g_169ebe4;           // 0x0169ebe4 reference direction constant
-static __forceinline Vector3_s00d5_57f0* GetObjectDirection(void* obj)
+extern cSPVector3 g_169ebe4;           // 0x0169ebe4 reference direction constant
+static __forceinline cSPVector3* GetObjectDirection(void* obj)
 {
     void** vtbl = *(void***)obj;
-    return ((Vector3_s00d5_57f0* (__thiscall*)(void*))vtbl[0x2c / 4])(obj);
+    return ((cSPVector3* (__thiscall*)(void*))vtbl[0x2c / 4])(obj);
 }
 struct cPlanetModel {
     char pad[0x100];
-    Vector3_s00d5_57f0* DirectionToSurfacePosition(Vector3_s00d5_57f0* out, const Vector3_s00d5_57f0* dir);        // 0x00b815a0
-    Vector3_s00d5_57f0* MakeRandomWorldPosition(Vector3_s00d5_57f0* out, const Vector3_s00d5_57f0* dir, float a, float b); // 0x00b81780
+    cSPVector3* DirectionToSurfacePosition(cSPVector3* out, const cSPVector3* dir);        // 0x00b815a0
+    cSPVector3* MakeRandomWorldPosition(cSPVector3* out, const cSPVector3* dir, float a, float b); // 0x00b81780
 };
 cPlanetModel* PlanetModel();        // 0x00b3d350
 struct Matrix3 { float m[9]; };
-void __cdecl MatrixFromTwoVectors(Matrix3* out, const Vector3_s00d5_57f0* a, const Vector3_s00d5_57f0* b);  // 0x0069b1c0
-void FUN_00d55060(int count, Vec3Vector& out, Vector3_s00d5_57f0 p, Vector3_s00d5_57f0 d1, Vector3_s00d5_57f0 d2, float r);
-void FUN_00d552c0(int count, Vec3Vector& out, Vector3_s00d5_57f0 p, Vector3_s00d5_57f0 d1, Vector3_s00d5_57f0 d2, float r);
-void FUN_00d554f0(int count, Vec3Vector& out, Vector3_s00d5_57f0 p, Vector3_s00d5_57f0 d1, Vector3_s00d5_57f0 d2, float r);
+void __cdecl MatrixFromTwoVectors(Matrix3* out, const cSPVector3* a, const cSPVector3* b);  // 0x0069b1c0
+void FUN_00d55060(int count, Vec3Vector& out, cSPVector3 p, cSPVector3 d1, cSPVector3 d2, float r);
+void FUN_00d552c0(int count, Vec3Vector& out, cSPVector3 p, cSPVector3 d1, cSPVector3 d2, float r);
+void FUN_00d554f0(int count, Vec3Vector& out, cSPVector3 p, cSPVector3 d1, cSPVector3 d2, float r);
 struct cBehaviorSpaceTurret_s00d5_57f0 : cInteraction_s00d5_57f0 {
     StateMap mMap;                   // +0x74
     char mPad8c[0xb8 - (0x74 + sizeof(StateMap))];
@@ -1443,7 +1437,7 @@ void SpaceTurret_SampleCorners(uint32_t nCount, cVector3Array* pVertices, float 
 }
 
 // @ 0x00d557f0
-void SetStarPattern(int count, Vec3Vector& out, Vector3_s00d5_57f0 p, Vector3_s00d5_57f0 d, float radius)
+void SetStarPattern(int count, Vec3Vector& out, cSPVector3 p, cSPVector3 d, float radius)
 {
     out.clear();
     static float sStep = g_169ebf0 * 0.2f;
@@ -1460,28 +1454,28 @@ void SetStarPattern(int count, Vec3Vector& out, Vector3_s00d5_57f0 p, Vector3_s0
 
     int m = n / 10;
     if (m != 0) {
-        const Vector3_s00d5_57f0* v = out.mpBegin;
+        const cSPVector3* v = out.mpBegin;
         float dx = v[0].x - v[5].x;
         float dy = v[0].y - v[5].y;
         float dz = v[0].z - v[5].z;
         float stepT = (float)sqrt(dx * dx + (dy * dy + dz * dz)) / (float)(m + 1);
         for (int j = 0; j < 5; ++j) {
-            const Vector3_s00d5_57f0* base = out.mpBegin;
-            Vector3_s00d5_57f0 a = base[j];
-            Vector3_s00d5_57f0 b = base[j + 5];
-            Vector3_s00d5_57f0 c = base[(j < 4) ? j + 1 : 0];
+            const cSPVector3* base = out.mpBegin;
+            cSPVector3 a = base[j];
+            cSPVector3 b = base[j + 5];
+            cSPVector3 c = base[(j < 4) ? j + 1 : 0];
             if (m > 0) {
-                Vector3_s00d5_57f0 d1(b.x - a.x, b.y - a.y, b.z - a.z);
-                Vector3_s00d5_57f0 d2(b.x - c.x, b.y - c.y, b.z - c.z);
+                cSPVector3 d1(b.x - a.x, b.y - a.y, b.z - a.z);
+                cSPVector3 d2(b.x - c.x, b.y - c.y, b.z - c.z);
                 float inv1 = 1.0f / (float)sqrt(d1.y * d1.y + (d1.z * d1.z + d1.x * d1.x));
-                Vector3_s00d5_57f0 u1(inv1 * d1.x, d1.y * inv1, d1.z * inv1);
+                cSPVector3 u1(inv1 * d1.x, d1.y * inv1, d1.z * inv1);
                 float inv2 = 1.0f / (float)sqrt(d2.y * d2.y + (d2.z * d2.z + d2.x * d2.x));
-                Vector3_s00d5_57f0 u2(inv2 * d2.x, d2.y * inv2, d2.z * inv2);
+                cSPVector3 u2(inv2 * d2.x, d2.y * inv2, d2.z * inv2);
                 float t = stepT;
                 for (int k = m; k != 0; --k) {
-                    Vector3_s00d5_57f0 q1(u1.x * t + a.x, u1.y * t + a.y, u1.z * t + a.z);
+                    cSPVector3 q1(u1.x * t + a.x, u1.y * t + a.y, u1.z * t + a.z);
                     out.push_back(q1);
-                    Vector3_s00d5_57f0 q2(u2.x * t + c.x, u2.y * t + c.y, u2.z * t + c.z);
+                    cSPVector3 q2(u2.x * t + c.x, u2.y * t + c.y, u2.z * t + c.z);
                     out.push_back(q2);
                     t = t + stepT;
                 }
@@ -1495,18 +1489,18 @@ void UpdateFirePattern(Vec3Vector& out, int count, cBehaviorSpaceTurret_s00d5_57
 {
     out.clear();
 
-    Vector3_s00d5_57f0 dir;
+    cSPVector3 dir;
     if (turret->mF74c == 0) {
         cLocomotiveObject* loco = (cLocomotiveObject*)((char*)turret + 0x34);
-        Vector3_s00d5_57f0* vel = loco->GetVelocity();
+        cSPVector3* vel = loco->GetVelocity();
         float sq = vel->x * vel->x + vel->y * vel->y + vel->z * vel->z;
         if ((float)sqrt(sq) > 0.0f) {
-            Vector3_s00d5_57f0 pos;
-            Vector3_s00d5_57f0* dirRaw = GetObjectDirection(loco);
-            Vector3_s00d5_57f0* surf = PlanetModel()->DirectionToSurfacePosition(&pos, dirRaw);
-            Vector3_s00d5_57f0 v = *surf;
-            Vector3_s00d5_57f0 rnd = *PlanetModel()->MakeRandomWorldPosition(&pos, &v, 0.0f, 20.0f);
-            Vector3_s00d5_57f0* pdir = GetObjectDirection(loco);
+            cSPVector3 pos;
+            cSPVector3* dirRaw = GetObjectDirection(loco);
+            cSPVector3* surf = PlanetModel()->DirectionToSurfacePosition(&pos, dirRaw);
+            cSPVector3 v = *surf;
+            cSPVector3 rnd = *PlanetModel()->MakeRandomWorldPosition(&pos, &v, 0.0f, 20.0f);
+            cSPVector3* pdir = GetObjectDirection(loco);
             float sqSpeed = pdir->x * pdir->x + pdir->y * pdir->y + pdir->z * pdir->z;
             float speed = (float)sqrt(sqSpeed);
             float inv = 1.0f / (float)sqrt(rnd.x * rnd.x + rnd.z * rnd.z + rnd.y * rnd.y);
@@ -1521,16 +1515,16 @@ void UpdateFirePattern(Vec3Vector& out, int count, cBehaviorSpaceTurret_s00d5_57
     }
 
     float inv = 1.0f / (float)sqrt(dir.x * dir.x + dir.z * dir.z + dir.y * dir.y);
-    Vector3_s00d5_57f0 d;
+    cSPVector3 d;
     d.x = inv * dir.x;
     d.y = dir.y * inv;
     d.z = dir.z * inv;
 
     Matrix3 m;
     MatrixFromTwoVectors(&m, &g_169ebe4, &d);
-    Vector3_s00d5_57f0 row0(m.m[0], m.m[1], m.m[2]);
-    Vector3_s00d5_57f0 row1(m.m[3], m.m[4], m.m[5]);
-    Vector3_s00d5_57f0 row2(m.m[6], m.m[7], m.m[8]);
+    cSPVector3 row0(m.m[0], m.m[1], m.m[2]);
+    cSPVector3 row1(m.m[3], m.m[4], m.m[5]);
+    cSPVector3 row2(m.m[6], m.m[7], m.m[8]);
 
     if (count == 0)
         return;

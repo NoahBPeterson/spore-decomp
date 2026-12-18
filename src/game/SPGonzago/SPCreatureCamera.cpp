@@ -22,6 +22,7 @@
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/GameMode.h"
 #include "SP/Audio/cCityMusicNoteEditor.h"
+#include "cSPVector3.h"
 typedef rw::math::fpu::QuaternionTemplate<float, 0> Quaternion;
 typedef rw::math::fpu::Vector4Template<float, 0> Vector4;
 typedef SP::Audio::cCityMusicNoteEditor::Vec2 Vec2;
@@ -719,18 +720,12 @@ float gRotAxisZ = 0.0f;       // 0x0169df64
 #define PV2 PV PV
 #define PV4 PV2 PV2
 #define PV8 PV4 PV4
-struct Vec3_s00d2_7a70 {
-    float x, y, z;
-    Vec3_s00d2_7a70() {}
-    Vec3_s00d2_7a70(float a, float b, float c) : x(a), y(b), z(c) {}
-    Vec3_s00d2_7a70(const Vec3_s00d2_7a70& v) : x(v.x), y(v.y), z(v.z) {}
-};
-inline Vec3_s00d2_7a70 operator-(const Vec3_s00d2_7a70& a, const Vec3_s00d2_7a70& b)
+inline cSPVector3 operator-(const cSPVector3& a, const cSPVector3& b)
 {
-    Vec3_s00d2_7a70 r(a.x - b.x, a.y - b.y, a.z - b.z);
+    cSPVector3 r(a.x - b.x, a.y - b.y, a.z - b.z);
     return r;
 }
-__declspec(noinline) static float VecDistance(const Vec3_s00d2_7a70& a, const Vec3_s00d2_7a70& b)
+__declspec(noinline) static float VecDistance(const cSPVector3& a, const cSPVector3& b)
 {
     double dx = (double)a.x - (double)b.x;
     double dy = (double)a.y - (double)b.y;
@@ -738,11 +733,11 @@ __declspec(noinline) static float VecDistance(const Vec3_s00d2_7a70& a, const Ve
     return (float)sqrt((dx * dx + dz * dz) + dy * dy);
 }
 void  __cdecl operator_delete__(void* p) throw();                   // 0x00f47380
-Vec3_s00d2_7a70* __cdecl normalized_safe(Vec3_s00d2_7a70* out, const Vec3_s00d2_7a70* in);           // 0x00449c20
-void  __cdecl RotateAroundAxis(Vec3_s00d2_7a70* out, const Vec3_s00d2_7a70* v, const Vec3_s00d2_7a70* axis, float angle);   // 0x00d21d10
+cSPVector3* __cdecl normalized_safe(cSPVector3* out, const cSPVector3* in);           // 0x00449c20
+void  __cdecl RotateAroundAxis(cSPVector3* out, const cSPVector3* v, const cSPVector3* axis, float angle);   // 0x00d21d10
 struct IRayWorld {
     PV8 PV2
-    virtual int RayCast(const Vec3_s00d2_7a70* from, const Vec3_s00d2_7a70* to, float* tOut, void* filter);   // 0x28
+    virtual int RayCast(const cSPVector3* from, const cSPVector3* to, float* tOut, void* filter);   // 0x28
 };
 struct IModelManager {
     PV4 PV2 PV
@@ -750,14 +745,14 @@ struct IModelManager {
 };
 IModelManager* __cdecl ModelManager();                              // 0x0067dd80
 struct cPlanetModel_s00d2_7a70 {
-    Vec3_s00d2_7a70* DirectionToSurfacePosition(Vec3_s00d2_7a70* out, const Vec3_s00d2_7a70* in);    // 0x00b815a0
-    Vec3_s00d2_7a70* SnapToSurface(Vec3_s00d2_7a70* out, const Vec3_s00d2_7a70* in, int flag);       // 0x00b82b40
-    Quaternion* SurfaceOrientation(Quaternion* out, const Vec3_s00d2_7a70* in, const Quaternion* prev);   // 0x00b7f1f0
+    cSPVector3* DirectionToSurfacePosition(cSPVector3* out, const cSPVector3* in);    // 0x00b815a0
+    cSPVector3* SnapToSurface(cSPVector3* out, const cSPVector3* in, int flag);       // 0x00b82b40
+    Quaternion* SurfaceOrientation(Quaternion* out, const cSPVector3* in, const Quaternion* prev);   // 0x00b7f1f0
 };
 cPlanetModel_s00d2_7a70* __cdecl PlanetModel_s00d2_7a70();                                // 0x00b3d350
 struct cSpatialQuery {
-    int QueryNear(const Vec3_s00d2_7a70* pos, float radius, int flags, void* outHits);                          // 0x00b7a1d0
-    int QueryNearBlocked(const Vec3_s00d2_7a70* from, const Vec3_s00d2_7a70* tmp, float radius, void* outHits, int flag);  // 0x00b7a4a0
+    int QueryNear(const cSPVector3* pos, float radius, int flags, void* outHits);                          // 0x00b7a1d0
+    int QueryNearBlocked(const cSPVector3* from, const cSPVector3* tmp, float radius, void* outHits, int flag);  // 0x00b7a4a0
 };
 cSpatialQuery* __cdecl SpatialQuery();                              // 0x00b3d3c0
 struct cAvatarBody {
@@ -769,14 +764,14 @@ struct cNounManager { cAvatar_s00d2_7a70* GetAvatar(); };                      /
 cNounManager* __cdecl NounManager_s00d2_7a70();                                // 0x00b3d300
 struct HitObject {
     char  pad00[0x38];
-    Vec3_s00d2_7a70  mCenter;      // +0x38
+    cSPVector3  mCenter;      // +0x38
     float m44;          // +0x44
     char  pad48[4];
     float m4c;          // +0x4c
     char  pad50[0x88 - 0x50];
     int   mType;        // +0x88
 };
-bool __cdecl RayHitsObject(const Vec3_s00d2_7a70* origin, const Vec3_s00d2_7a70* dir, const Vec3_s00d2_7a70* center, const Vec3_s00d2_7a70* centerUnit,
+bool __cdecl RayHitsObject(const cSPVector3* origin, const cSPVector3* dir, const cSPVector3* center, const cSPVector3* centerUnit,
                            float a, float b, float* tOut, float* out2);       // 0x00698fa0
 struct HitVec {
     HitObject** mpBegin;
@@ -793,17 +788,17 @@ namespace SP {
 class cCreatureCamera_s00d2_7a70 {
 public:
     char  pad00[0x48];
-    Vec3_s00d2_7a70  m48;
+    cSPVector3  m48;
     char  pad54[0xa0 - 0x54];
-    Vec3_s00d2_7a70  mA0;
+    cSPVector3  mA0;
     char  padac[0xec - 0xac];
     float mEC, mF0, mF4;
     float mF8, mFC, m100;
     char  pad104[0x108 - 0x104];
-    Vec3_s00d2_7a70  mP1;
-    Vec3_s00d2_7a70  mAnchor;       // +0x114
+    cSPVector3  mP1;
+    cSPVector3  mAnchor;       // +0x114
     char  pad120[0x13c - 0x120];
-    Vec3_s00d2_7a70  mCamPos;       // +0x13c
+    cSPVector3  mCamPos;       // +0x13c
     char  pad148[0x174 - 0x148];
     float m174, m178, m17c;
     char  pad180[0x2b0 - 0x180];
@@ -813,10 +808,10 @@ public:
     void  ApplyPlayerDeltas(bool flag);                     // @ 0x00d27a70
 };  // namespace SP
 }
-extern Vec3_s00d2_7a70  gDefaultDir;     // 0x0169deb0
+extern cSPVector3  gDefaultDir;     // 0x0169deb0
 bool __cdecl IsGameRunning();                                         // 0x00805180
 Quaternion* __cdecl QuatMultiply(Quaternion* out, const Quaternion* a, const Quaternion* b);  // 0x007dcb00
-Vec3_s00d2_7a70* __cdecl QuatRotate(Vec3_s00d2_7a70* out, const Vec3_s00d2_7a70* v, const Quaternion* q);    // 0x0059aed0
+cSPVector3* __cdecl QuatRotate(cSPVector3* out, const cSPVector3* v, const Quaternion* q);    // 0x0059aed0
 struct cGameInputManager_s00d2_7a70 {
     PV4 PV2
     virtual bool IsKeyDown(int key);                                  // 0x18
@@ -824,7 +819,7 @@ struct cGameInputManager_s00d2_7a70 {
 cGameInputManager_s00d2_7a70* __cdecl GameInputManager_s00d2_7a70();                        // 0x00b3d250
 struct ITerrain {
     PV8 PV4 PV2
-    virtual void ProjectPosition(Vec3_s00d2_7a70& pos, int mode, Vec3_s00d2_7a70 dir);      // 0x38
+    virtual void ProjectPosition(cSPVector3& pos, int mode, cSPVector3 dir);      // 0x38
 };
 ITerrain* __cdecl GetTerrain();                                       // 0x00b3d240
 template <class T> inline const T& Max(const T& a, const T& b) { return (a < b) ? b : a; }
@@ -840,9 +835,9 @@ public:
     char  pad190[4];
     float mDistance2;            // +0x194
     char  pad198[0x1ac - 0x198];
-    Vec3_s00d2_7a70  mPos;                  // +0x1ac
+    cSPVector3  mPos;                  // +0x1ac
     Quaternion  mOrient;               // +0x1b8
-    Vec3_s00d2_7a70  mAnchor;               // +0x1c8
+    cSPVector3  mAnchor;               // +0x1c8
     Quaternion  mRot;                  // +0x1d4
     char  pad1e4[0x208 - 0x1e4];
     float mMinPitch, mMaxPitch, mMinDistance;   // +0x208, +0x20c, +0x210
@@ -2633,13 +2628,13 @@ namespace SP {
 void cCreatureCamera_s00d2_7a70::ApplyPlayerDeltas(bool flag)
 {
     if (mb2b0) {
-        Vec3_s00d2_7a70 d = mP1 - mA0;
+        cSPVector3 d = mP1 - mA0;
         float dxz = d.x * d.x + d.z * d.z;
         float lenSq = dxz + d.y * d.y;
         HitVec hits;
         float len = (float)sqrt((double)lenSq);
         float inv = (float)(1.0 / sqrt((double)lenSq + 1e-8f));
-        Vec3_s00d2_7a70 dir;
+        cSPVector3 dir;
         dir.x = d.x * inv;
         dir.y = d.y * inv;
         dir.z = d.z * inv;
@@ -2653,7 +2648,7 @@ void cCreatureCamera_s00d2_7a70::ApplyPlayerDeltas(bool flag)
                 mP1.y = mA0.y + dir.y * k;
                 mP1.z = mA0.z + dir.z * k;
             } else {
-                Vec3_s00d2_7a70 tmp;
+                cSPVector3 tmp;
                 PlanetModel_s00d2_7a70()->DirectionToSurfacePosition(&tmp, &mP1);
                 SpatialQuery()->QueryNearBlocked(&mA0, &tmp, 1.0f, &hits, 0);
             }
@@ -2675,9 +2670,9 @@ void cCreatureCamera_s00d2_7a70::ApplyPlayerDeltas(bool flag)
             for (int i = 0; i < n; ++i) {
                 HitObject* o = hits.mpBegin[i];
                 if ((1 << (o->mType & 31)) & 8) {
-                    const Vec3_s00d2_7a70& c = o->mCenter;
+                    const cSPVector3& c = o->mCenter;
                     float cinv = 1.0f / (float)sqrt((double)(c.x * c.x + c.y * c.y + c.z * c.z + 1e-8f));
-                    Vec3_s00d2_7a70 cu;
+                    cSPVector3 cu;
                     cu.x = c.x * cinv; cu.y = c.y * cinv; cu.z = c.z * cinv;
                     float t, out2;
                     if (RayHitsObject(&mA0, &dir, &o->mCenter, &cu, o->m44, o->m4c, &t, &out2) &&
@@ -2703,13 +2698,13 @@ void cCreatureCamera_s00d2_7a70::ApplyPlayerDeltas(bool flag)
 
     if (fabs(mEC) > kEpsilon) {
         float inv = 1.0f / (float)sqrt((double)(mAnchor.x * mAnchor.x + mAnchor.y * mAnchor.y + mAnchor.z * mAnchor.z + 1e-8f));
-        Vec3_s00d2_7a70 n;
+        cSPVector3 n;
         n.x = mAnchor.x * inv; n.y = mAnchor.y * inv; n.z = mAnchor.z * inv;
-        Vec3_s00d2_7a70 d;
+        cSPVector3 d;
         d.x = mAnchor.x - mCamPos.x;
         d.y = mAnchor.y - mCamPos.y;
         d.z = mAnchor.z - mCamPos.z;
-        Vec3_s00d2_7a70 r;
+        cSPVector3 r;
         RotateAroundAxis(&r, &d, &n, mEC);
         mCamPos.x = mAnchor.x - r.x;
         mCamPos.y = mAnchor.y - r.y;
@@ -2721,18 +2716,18 @@ void cCreatureCamera_s00d2_7a70::ApplyPlayerDeltas(bool flag)
         // x87 stack (fsub/fmul/faddp, no float rounding), squared in the order
         // (dx*dx + dz*dz) + dy*dy before fsqrt.
         float len = VecDistance(mAnchor, mCamPos);
-        Vec3_s00d2_7a70 d;
+        cSPVector3 d;
         d.x = mAnchor.x - mCamPos.x;
         d.y = mAnchor.y - mCamPos.y;
         d.z = mAnchor.z - mCamPos.z;
         if (fabs(p - GetPitch(p, len)) < kEpsilon) {
-            Vec3_s00d2_7a70 c;
+            cSPVector3 c;
             c.x = d.y * mCamPos.z - d.z * mCamPos.y;
             c.y = d.z * mCamPos.x - mCamPos.z * d.x;
             c.z = mCamPos.y * d.x - d.y * mCamPos.x;
-            Vec3_s00d2_7a70 nrm;
+            cSPVector3 nrm;
             normalized_safe(&nrm, &c);
-            Vec3_s00d2_7a70 r;
+            cSPVector3 r;
             RotateAroundAxis(&r, &d, &nrm, -mF0);
             mCamPos.x = mAnchor.x - r.x;
             mCamPos.y = mAnchor.y - r.y;
@@ -2742,7 +2737,7 @@ void cCreatureCamera_s00d2_7a70::ApplyPlayerDeltas(bool flag)
     if (flag) {
         float zoom = mF4;
         if (fabs(zoom) > kEpsilon) {
-            Vec3_s00d2_7a70 d;
+            cSPVector3 d;
             d.x = mAnchor.x - mCamPos.x;
             d.y = mAnchor.y - mCamPos.y;
             d.z = mAnchor.z - mCamPos.z;
@@ -2767,15 +2762,15 @@ void cFreeCamera::Update(float dt)
     if (!IsGameRunning()) return;
 
     if (GameInputManager_s00d2_7a70()->IsKeyDown(0x16)) {
-        Vec3_s00d2_7a70 pos;
+        cSPVector3 pos;
         GetTerrain()->ProjectPosition(pos, 1, gDefaultDir);
         if (pos.y * pos.y + pos.z * pos.z + pos.x * pos.x > 0.0f) {
-            Vec3_s00d2_7a70 d = pos - mAnchor;
+            cSPVector3 d = pos - mAnchor;
             float s = mSpeed * mDistance2;
-            Vec3_s00d2_7a70 d2 = d;
+            cSPVector3 d2 = d;
             Quaternion buf;
-            Vec3_s00d2_7a70* n = normalized_safe((Vec3_s00d2_7a70*)&buf, &d);
-            Vec3_s00d2_7a70 step;
+            cSPVector3* n = normalized_safe((cSPVector3*)&buf, &d);
+            cSPVector3 step;
             step.x = n->x * s; step.y = n->y * s; step.z = n->z * s;
             if (d2.x * d2.x + d2.z * d2.z + d2.y * d2.y > step.x * step.x + step.z * step.z + step.y * step.y) {
                 d.x = mAnchor.x + step.x;
@@ -2786,7 +2781,7 @@ void cFreeCamera::Update(float dt)
                 d.y = mAnchor.y + d2.y;
                 d.z = mAnchor.z + d2.z;
             }
-            Vec3_s00d2_7a70* p = pm->SnapToSurface((Vec3_s00d2_7a70*)&buf, &d, 0);
+            cSPVector3* p = pm->SnapToSurface((cSPVector3*)&buf, &d, 0);
             mPos = *p;
             Quaternion* q = pm->SurfaceOrientation(&buf, &d, &mOrient);
             mOrient = *q;
@@ -2821,19 +2816,19 @@ void cFreeCamera::Update(float dt)
         q.z = sn * gRotAxisZ;
         q.w = (float)cos((double)half);
         Quaternion qm;
-        Vec3_s00d2_7a70 dir;
+        cSPVector3 dir;
         dir.x = c; dir.y = b; dir.z = 0.0f;
-        Vec3_s00d2_7a70 rot;
-        Vec3_s00d2_7a70* rp = QuatRotate(&rot, &dir, QuatMultiply(&qm, &mRot, &q));
-        Vec3_s00d2_7a70 rv = *rp;
+        cSPVector3 rot;
+        cSPVector3* rp = QuatRotate(&rot, &dir, QuatMultiply(&qm, &mRot, &q));
+        cSPVector3 rv = *rp;
         float s2 = mSpeed * mDistance2;
         Quaternion tmpq;
-        Vec3_s00d2_7a70* n = normalized_safe((Vec3_s00d2_7a70*)&tmpq, &rv);
+        cSPVector3* n = normalized_safe((cSPVector3*)&tmpq, &rv);
         float nx = n->x * s2, ny = n->y * s2, nz = n->z * s2;
         mPos.x = mAnchor.x - nx;
         mPos.y = mAnchor.y - ny;
         mPos.z = mAnchor.z - nz;
-        Vec3_s00d2_7a70* p = pm->SnapToSurface((Vec3_s00d2_7a70*)&tmpq, &mPos, 0);
+        cSPVector3* p = pm->SnapToSurface((cSPVector3*)&tmpq, &mPos, 0);
         mPos = *p;
         Quaternion* qo = pm->SurfaceOrientation(&tmpq, &mPos, &mOrient);
         mOrient = *qo;

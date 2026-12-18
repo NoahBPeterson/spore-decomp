@@ -19,6 +19,7 @@ extern "C" char g_13f05a8[];
 #include "rw/math/vpu/Vector3.h"
 #include "SP/Accessor.h"
 #include "SP/cTribePlanner.h"
+#include "cSPVector3.h"
 using SP::cTribePlanner;
 struct B_004c5e30 {  // defined in SPBake/SmallFunctions.cpp
     void FUN_004c5e30();  // 0x004c5e30
@@ -986,21 +987,16 @@ IPropertyManager* g_pPropertyManager = 0;   // 0x15fd8a8, via SP::PropertyManage
 
 // ---- items of slice s004ca6e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #pragma pack(pop)
-struct cSPVector3_s004c_a6e0 {
-    float x, y, z;
-    cSPVector3_s004c_a6e0() {}
-    cSPVector3_s004c_a6e0(float ax, float ay, float az) { x = ax; y = ay; z = az; }
-};
 struct cSPMatrix3_s004c_a6e0 {
     float m[3][3];
 };
-cSPVector3_s004c_a6e0 operator+(const cSPVector3_s004c_a6e0& a, const cSPVector3_s004c_a6e0& b);              // 0x0041DC10
-cSPVector3_s004c_a6e0 operator*(const cSPVector3_s004c_a6e0& v, const float& s);                   // 0x0041DCA0
-cSPVector3_s004c_a6e0& operator+=(cSPVector3_s004c_a6e0& a, const cSPVector3_s004c_a6e0& b);                  // 0x0041DDB0
+cSPVector3 operator+(const cSPVector3& a, const cSPVector3& b);              // 0x0041DC10
+cSPVector3 operator*(const cSPVector3& v, const float& s);                   // 0x0041DCA0
+cSPVector3& operator+=(cSPVector3& a, const cSPVector3& b);                  // 0x0041DDB0
 struct cSPTransform_s004c_a6e0 {  // size 0x38
     unsigned short mFlags;              // +0x0
     unsigned short mModificationCount;  // +0x2
-    cSPVector3_s004c_a6e0 mTranslation;            // +0x4
+    cSPVector3 mTranslation;            // +0x4
     float mScale;                       // +0x10
     cSPMatrix3_s004c_a6e0 mRotation;               // +0x14
 
@@ -1010,7 +1006,7 @@ struct cSPTransform_s004c_a6e0 {  // size 0x38
         mFlags |= 2;
         mModificationCount++;
     }
-    void SetTranslation(const cSPVector3_s004c_a6e0& v)
+    void SetTranslation(const cSPVector3& v)
     {
         mTranslation = v;
         mFlags |= 4;
@@ -1022,7 +1018,7 @@ struct BoneIndexList {  // eastl::fixed_vector<unsigned int, 4>
     uint32_t mData[10];
 };
 struct SkinNode {  // pair<cSPVector3, fixed_vector<uint,4>>, 0x34 bytes
-    cSPVector3_s004c_a6e0 mPosition;               // +0x0
+    cSPVector3 mPosition;               // +0x0
     BoneIndexList mBoneIndices;         // +0xc
 };
 struct SkinBone {  // pair<uint,uint>
@@ -1065,7 +1061,7 @@ struct cRuntimeCreatureBlock_s004c_a6e0 {  // retail size 0x8c
     unsigned char mBlockType;   // +0xb
     uint32_t pad0c[(0x30 - 0x0c) / 4];
     cSPMatrix3_s004c_a6e0 mRotation;       // +0x30
-    cSPVector3_s004c_a6e0 mTranslation;    // +0x54
+    cSPVector3 mTranslation;    // +0x54
     uint32_t pad60[(0x70 - 0x60) / 4];
     float mJointLength;         // +0x70
     uint32_t pad74[(0x8c - 0x74) / 4];
