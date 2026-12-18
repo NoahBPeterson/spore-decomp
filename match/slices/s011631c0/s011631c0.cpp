@@ -167,36 +167,32 @@ void cMixRamp::ResetState()
 // @ 0x011633f0
 extern "C" int MixRampSin(float* dst, int n, float a, float b, int start, int total)
 {
-    float d = b - a;
-    int endAll = n - 1 + start;
-    int lim = total - 1;
-    if (endAll <= lim) lim = endAll;
-    int i = start;
-    for (; i < 0; ++i) *dst++ = a;
-    float ft = (float)total;
-    float scale = 3.1415927f / (ft * 2.0f);
-    if (d < g_01485378) {
-        if (i <= lim) {
-            int cnt = lim - i + 1;
-            int k = i + 1;
-            i += cnt;
-            do {
-                *dst++ = b - (float)(sin(((double)ft - k) * scale) * d);
-                ++k;
-            } while (--cnt);
-        }
-    } else {
-        if (i <= lim) {
-            int cnt = lim - i + 1;
-            int k = i + 1;
-            i += cnt;
-            do {
-                *dst++ = a + (float)(sin((double)k * scale) * d);
-                ++k;
-            } while (--cnt);
-        }
+    float* out = dst;
+    const float d = b - a;
+    const int last = n + start - 1;
+    int end;
+    if (last > total - 1)
+        end = total - 1;
+    else
+        end = last;
+
+    for (; start < 0; start++)
+        *out++ = a;
+
+    const float step = 3.1415927f / ((float)total * 2.0f);
+    if (d >= 0.0f)
+    {
+        for (; start <= end; start++)
+            *out++ = a + (float)sin((double)((float)(start + 1) * step)) * d;
     }
-    for (int k = i; k <= endAll; ++k) *dst++ = b;
+    else
+    {
+        const float span = (float)total;
+        for (; start <= end; start++)
+            *out++ = b - (float)sin((double)((span - (float)(start + 1)) * step)) * d;
+    }
+    for (; start <= last; start++)
+        *out++ = b;
     return 1;
 }
 
