@@ -4658,8 +4658,10 @@ void __stdcall AudioFree(void* p, int)
 // @ 0x00a0f810
 AudioBlock* __stdcall AudioBlockAlloc(AudioBlock* out, const int* in, const char* name)
 {
-    void* p = AudioAligned(in[0], in[1], 0, 0, (int)g_audioAllocatorFile, 0x53, name);
-    out->mPtr = 0;
+    const int align = in[1];
+    const int size = in[0];
+    void* p = AudioAligned(size, align, 0, 0, (int)g_audioAllocatorFile, 0x53, name);
+    *(void* volatile*)&out->mPtr = 0;
     out->a = 0;
     out->b = 0;
     out->c = 0;
