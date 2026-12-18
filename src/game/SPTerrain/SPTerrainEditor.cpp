@@ -2205,15 +2205,17 @@ bool cTerrainEditor_s00f6_7e70::DrawUnitQuad(int idx, u32 a, u32 b)
     if (!mViewer->Update())
         return true;
 
-    Binding_s00f6_7e70 bind;
-    bind.Init(shader, 0, a);
-    if (!mBatch->Apply(shader, (void*)b)) {
+    {
+        Binding_s00f6_7e70 bind;
+        bind.Init(shader, 0, a);
+        if (!mBatch->Apply(shader, (void*)b)) {
+            bind.Done();
+            return false;
+        }
+        mBatch->Flush();
+        mViewer->Finish();
         bind.Done();
-        return false;
     }
-    mBatch->Flush();
-    mViewer->Finish();
-    bind.Done();
     return true;
 }
 }  // namespace SP
