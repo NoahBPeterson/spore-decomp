@@ -739,7 +739,7 @@ char* ConvertGtoA(char* out, double value, int width, char upper)
 // scanf-style conversion helpers and the printf %s / %ls emitters
 // ---------------------------------------------------------------------------
 // @ 0x011e9270
-char* __fastcall SkipSign(char* s, char* negFlag, char* zeroFlag)
+char* SkipSign(char* s, char* zeroFlag, char* negFlag)
 {
     *negFlag = 0;
     *zeroFlag = 1;
@@ -750,12 +750,11 @@ char* __fastcall SkipSign(char* s, char* negFlag, char* zeroFlag)
         return s + 1;
     case '0':
         *negFlag = 1;
-        // fall through
+        return s + 1;
     case ' ':
     case '#':
     case '+':
-        ++s;
-        // fall through
+        return s + 1;
     default:
         return s;
     }
