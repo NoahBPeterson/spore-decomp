@@ -207,10 +207,10 @@ int ff_FontTypeFromStream(InputStream* s)
 }
 
 // @ 0x008b6870
-#pragma optimize("y", off)
+extern "C" int _setjmp(int* env);   // 0x011e0cac (_setjmp3)
 extern "C" short FF_FontTypeFromStream(int hdr, int* out)
 {
-    int r = setjmp3((void*)(*(int*)(hdr + 0x22c) + 0x10), 0);
+    int r = _setjmp((int*)(*(int*)(hdr + 0x22c) + 0x10));
     *out = r;
     if (r == 0)
         return (short)ff_FontTypeFromStream((InputStream*)hdr);
