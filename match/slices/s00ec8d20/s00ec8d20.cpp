@@ -85,13 +85,71 @@ extern "C" void* __cdecl memcpy(void* dst, const void* src, unsigned n);
 
 // ABI views of the callees (the slice's globals hold the object bases).
 struct KeyNode   { void __thiscall FUN_01012f30(void* a); };      // 0x01012f30 (this = node+0x10)
+// eastl::map<int, eastl::vector<E> >: the pieces operator[] uses.  The vector's base constructor (n, allocator) is out
+// of line; its copy constructor and destructor are inline.
+void __cdecl operator_delete_array(void* p);                     // 0x00f47380
+extern "C" void* __cdecl memmove(void* dst, const void* src, size_t n);
+struct VecAllocator { const char* mpName; int mFlags; VecAllocator() {} };   // 8 bytes: the map node is 0x28
+struct VecFalseType { VecFalseType() {} };
+struct VecElem8 { int a, b; };
+template <class T> struct GenericIter { T* p; explicit GenericIter(T* x) : p(x) {} };   // eastl::generic_iterator
+GenericIter<VecElem8> __cdecl UninitializedCopy8(GenericIter<const VecElem8> first, GenericIter<const VecElem8> last,
+                                                 GenericIter<VecElem8> dest, VecFalseType);   // 0x0076ffd0
+inline int* VecCopy(const int* first, const int* last, int* dest)
+{
+    return (int*)memmove(dest, first, (char*)last - (char*)first) + (last - first);
+}
+inline VecElem8* VecCopy(const VecElem8* first, const VecElem8* last, VecElem8* dest)
+{
+    VecFalseType tag;
+    GenericIter<VecElem8> it = UninitializedCopy8(GenericIter<const VecElem8>(first), GenericIter<const VecElem8>(last),
+                                                  GenericIter<VecElem8>(dest), tag);
+    return it.p;
+}
+template <class T> struct VecBase {
+    T* mpBegin;
+    T* mpEnd;
+    T* mpCapacity;
+    VecAllocator mAllocator;
+    VecBase() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    VecBase(unsigned n, const VecAllocator& allocator);          // 0x00b93c60 (int), 0x00ac20d0 (8-byte element)
+    ~VecBase() { if (mpBegin && ((int*)mpBegin)[-1]) operator_delete_array(mpBegin); }
+};
+template <class T> struct Vec : VecBase<T> {
+    Vec() {}
+    Vec(const Vec& x) : VecBase<T>((unsigned)(x.mpEnd - x.mpBegin), x.mAllocator)
+    {
+        this->mpEnd = VecCopy(x.mpBegin, x.mpEnd, this->mpBegin);
+    }
+};
+template <class T> struct VecMapNode {
+    VecMapNode* mpRight;
+    VecMapNode* mpLeft;
+    VecMapNode* mpParent;
+    int mColor;
+    int mKey;                  // +0x10
+    Vec<T> mValue;             // +0x14
+};
+template <class T> struct VecMapIter {
+    VecMapNode<T>* mpNode;
+    explicit VecMapIter(VecMapNode<T>* p) : mpNode(p) {}
+    VecMapIter(const VecMapIter& x) : mpNode(x.mpNode) {}
+};
+template <class T> struct VecMapPair {
+    const int first;
+    Vec<T> second;
+    VecMapPair(const int& k, const Vec<T>& v) : first(k), second(v) {}
+};
+struct VecMapTrueType {};
+
 struct TreeFind  {
     int* __thiscall FUN_00ec9530(int* key);                       // 0x00ec9530 (this = map+0x18)
     void* __thiscall FUN_00ec8ff0(void* out, int* hint, void* value, int extra); // 0x00ec8ff0
 };
 struct TreeFind2 {
     int* __thiscall FUN_00ec9820(int* key);                       // 0x00ec9820 (this = map+0x50)
-    void* __thiscall FUN_00ec9750(void* out, int* hint, void* value, int extra); // 0x00ec9750
+    VecMapIter<int> DoInsertValue(VecMapIter<int> position, const VecMapPair<int>& value, VecMapTrueType);   // 0x00ec9750
+    VecMapIter<int> insert(VecMapIter<int> position, const VecMapPair<int>& value) { return DoInsertValue(position, value, VecMapTrueType()); }
 };
 // 6-arg debug allocator operator new(size, name, flags, debugFlags, file, line)
 void* __cdecl FUN_00f473a0(unsigned size, const char* name, int a, int b, const char* file, int line);
@@ -440,35 +498,23 @@ void FUN_00ec96f0(int param_1, int param_2)
 
 // ------------------------------------------------------------------ 0x00ec9820
 // @ 0x00ec9820
-int* TreeFind2::FUN_00ec9820(int* param_2)
+int* TreeFind2::FUN_00ec9820(int* key)
 {
-    int param_1 = (int)this;
-    int* head = (int*)(param_1 + 4);
-    int* parent = head;
-    if (*(int**)(param_1 + 0xc)) {
-        int* n = *(int**)(param_1 + 0xc);
-        do {
-            if (n[4] < *param_2)
-                n = (int*)*n;
-            else {
-                parent = n;
-                n = (int*)n[1];
-            }
-        } while (n);
+    // eastl::map::operator[]: inline lower_bound, then insert(it, value_type(key, T()))
+    VecMapNode<int>* const pAnchor = (VecMapNode<int>*)((char*)this + 4);
+    VecMapNode<int>* pLower = pAnchor;
+    VecMapNode<int>* pNode = pAnchor->mpParent;
+    while (pNode) {
+        if (!(pNode->mKey < *key)) {
+            pLower = pNode;
+            pNode = pNode->mpLeft;
+        } else
+            pNode = pNode->mpRight;
     }
-    if (parent == head || *param_2 < parent[4]) {
-        struct Value { int key; void* b; void* e; void* c; } value;
-        value.key = *param_2;
-        value.b = 0; value.e = 0; value.c = 0;
-        memcpy(value.b, 0, 0);
-        void* out;
-        // the 4th argument is unused by the callee; the original passes the
-        // key pointer with its low byte cleared.
-        int extra = (int)((unsigned)(int)param_2 & 0xffffff00u);
-        this->FUN_00ec9750(&out, parent, &value, extra);
-        parent = (int*)out;
-    }
-    return parent + 5;
+    VecMapIter<int> it(pLower);
+    if (it.mpNode == pAnchor || *key < it.mpNode->mKey)
+        it = insert(it, VecMapPair<int>(*key, Vec<int>()));
+    return (int*)&it.mpNode->mValue;
 }
 
 // ------------------------------------------------------------------ 0x00ec98d0
