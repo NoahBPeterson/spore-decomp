@@ -532,22 +532,22 @@ HTTPClientCtor* HTTPClientCtor::ctor() {
 }
 
 // ---------------------------------------------------------------------------
-// @ 0x00944250  eastl::basic_string<char>::push_back(char)  (ecx = string, ret 4)
 // ---------------------------------------------------------------------------
+template <class U> inline const U& StringMax(const U& a, const U& b) { return (a < b) ? b : a; }
+static __forceinline void StringReserve(HeapString& s, u32 n)
+{
+    n = StringMax(n, (u32)(s.mpEnd - s.mpBegin));
+    if (n + 1 > (u32)(s.mpCapacity - s.mpBegin))
+        s.grow(n + 1);
+}
+
+// @ 0x00944250  eastl::basic_string<char>::push_back(char)  (ecx = string, ret 4)
 void HeapString::push_back(char c) {
     if (mpEnd + 1 == mpCapacity) {
-        u32 size   = (u32)(mpCapacity - mpBegin);
-        u32 newLen = (u32)(mpEnd - mpBegin) + 1;
-        u32 cap    = size - 1;
-        if (cap < 9)
-            cap = 8;
-        else
-            cap = cap * 2;
-        u32 want = (newLen <= cap) ? cap : newLen;
-        u32 cur  = (u32)(mpEnd - mpBegin);
-        u32 low  = (cur <= want) ? cur : want;
-        if (size < low + 1)
-            grow(low + 1);
+        const u32 prev  = (u32)(mpEnd - mpBegin);
+        const u32 total = prev + 1;
+        const u32 cap   = (u32)(mpCapacity - mpBegin) - 1;
+        StringReserve(*this, StringMax((u32)((cap > 8) ? cap * 2 : 8), total));
     }
     *mpEnd = c;
     ++mpEnd;
