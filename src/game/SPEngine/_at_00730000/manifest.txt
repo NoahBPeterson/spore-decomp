@@ -12,3 +12,4 @@
 ../src/game/SPEngine/_at_00730000.cpp  ?FUN_00733310@@YAPAMPAM00@Z  00733310  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/_at_00730000.cpp  ?FUN_00733140@@YA?AUE9Iter@@U1@00UE9NotTrivialTag@@@Z  00733140  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/_at_00730000.cpp  ?AssignInts@Vec3Vec@@QAEPAU1@PAU1@@Z  007348a0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/_at_00730000.cpp  ??0ResObj760@@QAE@H@Z  00733760  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
