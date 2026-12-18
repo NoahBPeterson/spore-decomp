@@ -70,23 +70,29 @@ static __forceinline __m128 Rsqrt2(__m128 x)
 // The retail lowers the float min/max used by the interval builders to a branchless sign-mask
 // select (subss / sar 31 / not / and / or): the result is `a` when the sign bit of (a-b) is set,
 // else `b`.  A C ternary lowers differently and on a +/-0 tie selects the wrong zero.
+union FloatBits {
+    float f;
+    int i;
+};
 static __forceinline float SignMaskMin(float a, float b)
 {
-    float d = a - b;
-    unsigned m = (unsigned)(*(int *)&d >> 31);
-    unsigned ua = *(const unsigned *)&a;
-    unsigned ub = *(const unsigned *)&b;
-    unsigned r = (m & ua) | (~m & ub);
-    return *(const float *)&r;
+    FloatBits d, fa, fb, r;
+    d.f = a - b;
+    const int m = d.i >> 31;
+    fa.f = a;
+    fb.f = b;
+    r.i = (~m & fb.i) | (m & fa.i);
+    return r.f;
 }
 static __forceinline float SignMaskMax(float a, float b)
 {
-    float d = a - b;
-    unsigned m = (unsigned)(*(int *)&d >> 31);
-    unsigned ua = *(const unsigned *)&a;
-    unsigned ub = *(const unsigned *)&b;
-    unsigned r = (~m & ua) | (m & ub);
-    return *(const float *)&r;
+    FloatBits d, fa, fb, r;
+    d.f = a - b;
+    const int m = d.i >> 31;
+    fa.f = a;
+    fb.f = b;
+    r.i = (~m & fa.i) | (m & fb.i);
+    return r.f;
 }
 static __forceinline float AbsF(float x)
 {
@@ -249,16 +255,14 @@ int TriangleVolume::GetAABB(const void *xf, int unused, AABB *out) const
 // @ 0x01202960
 void FUN_01202960(const float *m, const float *p, unsigned int *out)
 {
-    __m128 v = *(__m128 *)p;
-    float d0 = Get0(Dot3(v, *(__m128 *)(m + 0)));
-    float d1 = Get0(Dot3(v, *(__m128 *)(m + 8)));
-    float d2 = Get0(Dot3(v, *(__m128 *)(m + 0xc)));
-    float mn = SignMaskMin(d0, d1);
-    float lo = SignMaskMin(mn, d2);
-    out[0] = *(unsigned int *)&lo;
-    float mx = SignMaskMax(d0, d1);
-    float hi = SignMaskMax(mx, d2);
-    out[1] = *(unsigned int *)&hi;
+    const __m128 v = *(const __m128 *)p;
+    const float d0 = Get0(Dot3(v, *(const __m128 *)(m + 0)));
+    const float d1 = Get0(Dot3(v, *(const __m128 *)(m + 8)));
+    const float d2 = Get0(Dot3(v, *(const __m128 *)(m + 0xc)));
+    const float mn = SignMaskMin(d0, d1);
+    ((float *)out)[0] = SignMaskMin(mn, d2);
+    const float mx = SignMaskMax(d0, d1);
+    ((float *)out)[1] = SignMaskMax(mx, d2);
 }
 
 // ==========================================================================================
