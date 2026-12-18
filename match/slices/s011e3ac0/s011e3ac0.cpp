@@ -13,7 +13,6 @@ extern "C" void  __cdecl FUN_013cb370(void);                                // s
 struct EcxCtx {
     void FUN_011e2b30(void* out, void* in);   // 0x011e2b30
     void FUN_011e3a60(void* out, void* in);   // 0x011e3a60
-    void FUN_011e2b90(int index, int count);  // 0x011e2b90 (this = the map, ret 8)
 };
 
 struct VtblStub {
@@ -219,11 +218,10 @@ int ArenaOwner::FUN_011e3e10(int param_2)
 void ArenaOwner::FUN_011e3ed0(int param_2)
 {
     ArenaField* p = f;
-    ArenaDictEntry* local_8[2];   // the callee fills an 8-byte result; the first dword is the entry found
-    ((EcxCtx*)p)->FUN_011e3a60(&local_8[0], (char*)param_2 + 0x1c);
+    int local_8;
+    ((EcxCtx*)p)->FUN_011e3a60(&local_8, (char*)param_2 + 0x1c);
     p = f;
-    ArenaDictEntry* base = (ArenaDictEntry*)p->base;
-    ((EcxCtx*)p)->FUN_011e2b90((int)(local_8[0] - base), p->count);
+    FUN_011e2b90((local_8 - *p->base) >> 3, p->count);
     *(int*)(param_2 + 0x94) = 0;
 }
 
