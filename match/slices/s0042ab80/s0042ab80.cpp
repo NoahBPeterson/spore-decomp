@@ -118,11 +118,14 @@ struct IdPtrVecBase
     IdPtrVecBase(const IdPtrVecBase& o);   // FUN_0042ad20
     void Dtor();                           // IdPtrVec_dtor (0x00421190)
 };
+// The byte at +0x14 is a one-member aggregate: retail copies it as an object (source byte loaded before the
+// destination pointer), which a plain uint8_t / bool member assignment or initializer does not do at /Od.
+struct IdPtrVecFlag { uint8_t value; };
 struct IdPtrVec : IdPtrVecBase
 {
     uint32_t pad;
-    uint8_t flag;
-    IdPtrVec(const IdPtrVec& o) : IdPtrVecBase(o) { flag = o.flag; }
+    IdPtrVecFlag flag;
+    IdPtrVec(const IdPtrVec& o) : IdPtrVecBase(o), flag(o.flag) {}
 };
 
 gi<Pair> __cdecl UninitCopyPairs(gi<const Pair> a, gi<const Pair> b, gi<Pair> c, Tag t);   // FUN_0042ec30
@@ -145,27 +148,31 @@ inline void DestroyElem(IdPtrVec* p, int flags)
 
 template<int N, int M> struct MoveHelpers
 {
-    static inline IdPtrVec* CopyImpl(IdPtrVec* first, IdPtrVec* last, IdPtrVec* dest)
+    static inline IdPtrVec* CopyImpl(IdPtrVec* first, IdPtrVec* last, IdPtrVec* dest, const TagB&)
     {
         ScratchSlots<N>();
         for (; first != last; ++first, ++dest) ::new (dest) IdPtrVec(*first);
         return dest;
     }
-    static inline void DestroyImpl(IdPtrVec* first, IdPtrVec* last, IdPtrVec* dest)
+    static inline void DestroyImpl(IdPtrVec* first, IdPtrVec* last, IdPtrVec* dest, const TagB&)
     {
         ScratchSlots<M>();
         for (; first != last; ++first, ++dest) DestroyElem(first, 0);
     }
 };
+// eastl::uninitialized_relocate_commit(first, last, dest): its has_trivial_relocate tag is a temporary of this inline
+// level, so cl allocates it after the start loop's locals ([ebp-0x39]); the start tag is a temporary of the outer
+// function ([ebp-5]).
+inline void RelocateCommit(IdPtrVec* first, IdPtrVec* last, IdPtrVec* dest)
+{
+    MoveHelpers<9, 9>::DestroyImpl(first, last, dest, TagB());
+}
 
 // @ 0x0042adf0   (uninitialized_move: copy-construct [first,last) at dest, then destroy the sources)
 IdPtrVec* __cdecl UninitializedMoveIdPtrVec(IdPtrVec* first, IdPtrVec* last, IdPtrVec* dest)
 {
-    IdPtrVec* result;
-    TagB t1;
-    result = MoveHelpers<9, 10>::CopyImpl(first, last, dest);
-    TagB t2;
-    MoveHelpers<9, 10>::DestroyImpl(first, last, dest);
+    IdPtrVec* result = MoveHelpers<9, 9>::CopyImpl(first, last, dest, TagB());
+    RelocateCommit(first, last, dest);
     return result;
 }
 
