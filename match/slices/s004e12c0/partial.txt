@@ -1,5 +1,4 @@
 # va  reason
 004e12c0 443-byte /Od hashtable<ResourceKey,...>::DoInsertValue skeleton
-004e14e0 245-byte /Od hashtable find skeleton
 004e18e0 181-byte /Od Constraint-vector push_back skeleton [equiv REFUTED 2026-11-13 (angr, exact call pairing): the source computes something else, fix the logic before codegen levers; differs in event sequence ['call', 'ret'] vs ['ret']] 2026-12-17: retail is EASTL push_back, `if (mpEnd < mpCapacity) ::new(mpEnd++) Constraint(value); else DoInsertValue(mpEnd, value);` with the implicit copy ctor inlined (/Ob1; placement-new null check, result kept in a temp). That form compiles to the right shape (159 vs 181 bytes) with Constraint = {a, b, 8-byte range, IntVector with a copy ctor 0x004e38d0}. Two gaps remain: retail copies the +8/+0xc pair twice (two block moves) and has a 0x44 frame (ours 0x10). Not reproduced by a range copy ctor doing *this = x, an __int64 range, or init-list plus assignment.
 004e1a90 350-byte /Od rbtree insert-or-assign helper skeleton
