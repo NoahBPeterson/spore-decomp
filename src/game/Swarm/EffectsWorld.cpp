@@ -91,6 +91,17 @@ struct IntVecOps : public eastl::VectorBase<int, eastl::sp_vector_allocator> {
             DoInsertValue(mpEnd, v);
         }
     }
+    // eastl::vector's own accessors (used by NewVisualEffect)
+    bool empty() const { return mpBegin == mpEnd; }
+    int& back() { return *(mpEnd - 1); }
+    void pop_back() { --mpEnd; }
+    void push_back(const int& value)
+    {
+        if (mpEnd < mpCapacity)
+            ::new (static_cast<void*>(mpEnd++)) int(value);
+        else
+            DoInsertValue(mpEnd, value);
+    }
     void EraseAdd(int* first, int* last)
     {
         memmove_nd(first, last, (char*)mpEnd - (char*)last);
@@ -170,6 +181,8 @@ struct VEVec : public eastl::VectorBase<cVisualEffect*, eastl::sp_vector_allocat
     void Dtor();                                                                // 0xae6970
     void erase(cVisualEffect** first, cVisualEffect** last);        // 0xe25bd0
     void clear() { erase(mpBegin, mpEnd); }
+    int size() const { return (int)(mpEnd - mpBegin); }
+    cVisualEffect*& operator[](int i) { return mpBegin[i]; }
     void Add(cVisualEffect* const& v)
     {
         if (mpEnd < mpCapacity) {
@@ -180,7 +193,55 @@ struct VEVec : public eastl::VectorBase<cVisualEffect*, eastl::sp_vector_allocat
             DoInsertValue(mpEnd, v);
         }
     }
+    // push_back of the counted element (eastl::vector<AutoRefCount<cVisualEffect>>), used by NewVisualEffect.
+    typedef EA::AutoRefCount<cVisualEffect> Ref;
+    __declspec(noinline) void DoInsertValue(Ref* position, const Ref& value);   // 0xa0a360
+    void push_back(const Ref& v)
+    {
+        if (mpEnd < mpCapacity)
+            ::new (static_cast<void*>(mpEnd++)) Ref(v);
+        else
+            DoInsertValue(reinterpret_cast<Ref*>(mpEnd), v);
+    }
 };
+
+// eastl::vector<AutoRefCount<cVisualEffect>>::DoInsertValue (0x00a0a360), as EASTL writes it.  It is in this file so
+// that the compiler sees what push_back's callee does with `value` (NewVisualEffect keeps the counted temporary in a
+// register across the AddRef calls because of it).
+inline void VEVec::DoInsertValue(Ref* position, const Ref& value)
+{
+    Ref* const end = reinterpret_cast<Ref*>(mpEnd);
+    if (mpEnd != mpCapacity) {
+        const Ref* pValue = &value;
+        if (pValue >= position && pValue < end)
+            ++pValue;
+        ::new (static_cast<void*>(end)) Ref(*(end - 1));
+        for (Ref* it = end - 1; it != position; --it)
+            *it = *(it - 1);
+        *position = *pValue;
+        ++mpEnd;
+    } else {
+        Ref* const begin = reinterpret_cast<Ref*>(mpBegin);
+        const size_t prevSize = static_cast<size_t>(end - begin);
+        const size_t newSize = prevSize > 0 ? 2 * prevSize : 1;
+        Ref* const newData = newSize
+            ? static_cast<Ref*>(operator new[](newSize * sizeof(Ref), "EASTL", 0, 0, 0, 0)) : 0;
+        Ref* newEnd = newData;
+        for (Ref* it = begin; it != position; ++it, ++newEnd)
+            ::new (static_cast<void*>(newEnd)) Ref(*it);
+        ::new (static_cast<void*>(newEnd)) Ref(value);
+        ++newEnd;
+        for (Ref* it = position; it != end; ++it, ++newEnd)
+            ::new (static_cast<void*>(newEnd)) Ref(*it);
+        for (Ref* it = begin; it != end; ++it)
+            it->~Ref();
+        if (begin)
+            operator delete[](begin);
+        mpBegin = reinterpret_cast<cVisualEffect**>(newData);
+        mpEnd = reinterpret_cast<cVisualEffect**>(newEnd);
+        mpCapacity = reinterpret_cast<cVisualEffect**>(newData + newSize);
+    }
+}
 
 struct NamePair {
     int mFirst;
@@ -738,21 +799,15 @@ void cEffectsWorld::DeactivateAll()
 // @ 0x00a70bb0
 cVisualEffect* cEffectsWorld::NewVisualEffect()
 {
-    if (mNew.mpBegin != mNew.mpEnd) {
-        mPending.Add(*(mNew.mpEnd - 1));
-        --mNew.mpEnd;
-        return mVE.mpBegin[*(mPending.mpEnd - 1)];
+    if (!mNew.empty()) {
+        mPending.push_back(mNew.back());
+        mNew.pop_back();
+        return mVE[mPending.back()];
     }
-    cVisualEffect* ve = 0;
     void* mem = operator new[](sizeof(cVisualEffect), "Swarm/VisualEffect", 0, 0, 0, 0);
-    if (mem != 0)
-        ve = new (mem) cVisualEffect;
-    mPending.Add(mVE.mpEnd - mVE.mpBegin);
-    if (ve)
-        ve->AddRef();
-    mVE.Add(ve);
-    if (ve)
-        ve->Release();
+    cVisualEffect* ve = mem ? new (mem) cVisualEffect : 0;
+    mPending.push_back(mVE.size());
+    mVE.push_back(ve);
     return ve;
 }
 
