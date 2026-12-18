@@ -421,28 +421,26 @@ const hkVelocityAccumulator* hkStabilizedBoxMotionEx::applyAccumulator(const hkS
 void hkSpringDamperConstraintMotorEx::calcMotorData(const hkConstraintMotorInput& in, hkConstraintMotorOutput& out)
 {
 	out.m_pad04 = 0.0f;
-	out.m_force = in.m_minForce + in.m_maxForce;
+	out.m_force = in.m_maxForce + in.m_minForce;
 
-	float invMass = g_hkOne_01485720 / in.m_mass;
-	float f = ((in.m_atom->m_value * m_minTorque) * in.m_atom->m_value) * invMass;
+	const float invMass = 1.0f / in.m_mass;
+	const float value = in.m_atom->m_value;
+	float f = value * m_minTorque * value * invMass;
 	if (f < 0.0f)
 		f = 0.0f;
 	else if (f > 1.0f)
 		f = 1.0f;
 	out.m_dampMin = f;
 
-	float t = (in.m_atom->m_value * m_maxTorque) * invMass;
+	float t = value * m_maxTorque * invMass;
 	if (t < 0.0f)
 		t = 0.0f;
 	else if (t > 1.0f)
 		t = 1.0f;
 	out.m_dampMax = t;
 
-	out.m_limit0 = m_maxForce;      // +0x08 = this+0xc
-	out.m_limit1 = m_minForce;      // +0x0c = this+0x8
-	// The original leaves this+0xc in eax at exit (dead register for a void method);
-	// reproduce it so the register-level comparison agrees.
-	*(volatile int*)&out.m_pad04;
+	out.m_limit0 = m_maxForce;
+	out.m_limit1 = m_minForce;
 }
 
 // @ 0x10908c0
