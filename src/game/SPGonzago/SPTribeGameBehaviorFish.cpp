@@ -120,9 +120,6 @@ struct cPlanetModel_s00d7_1f80 {
 };
 }
 namespace SP {
-cPlanetModel_s00d7_1f80* PlanetModel();                                                  // 0x00b3d350
-}
-namespace SP {
 class cLocomotiveObject_s00d7_1f80 {
 public:
 virtual void v00();
@@ -330,11 +327,6 @@ namespace SP {
 extern void* SP_vtbl_Fish1;   // 0x0147be1c
 }
 namespace SP {
-struct cOrderNodeView {
-    cSPVector3* __thiscall FUN_00cce910();                  // 0x00cce910 position of an order node (this = the node)
-};
-}
-namespace SP {
 extern "C" void  RBTreeInsert_009216a0(void* node, void* parent, void* anchor, int side) throw(...);   // 0x009216a0
 }
 namespace SP {
@@ -422,15 +414,14 @@ struct Eng {
     char  __thiscall SetToolOnAnimEvent(int tool);                          // 0x00c263e0
     char  __thiscall AnimationFinished(int handle);                         // 0x00c123f0
     char  __thiscall AnimationFinished2(int handle);                        // 0x00c12400
-    int   __thiscall PlayAnimationWithTarget(int id, int target, int blend, int handle);     // 0x00c14940
-    int   __thiscall InterruptAnimationWithTarget(int id, int target, int blend, int handle); // 0x00c149c0
+    // 0x00c14940 / 0x00c149c0 are C-linkage fastcall functions (FUN_00c14940 / FUN_00c149c0).
     char  __thiscall WaitForAnimEventOrEnd(int ev, int* out, int minId, int handle, int b);  // 0x00c14ef0
     void  __thiscall SetCurrentToolEffect(int effect, int blend);           // 0x00c24f40
     void  __thiscall SetToolFacing(float x, float y, float z);              // 0x00c227f0
     int   __thiscall ToolIndex();                                           // 0x00c22a70
-    char  __thiscall HasTool();                                             // 0x00c0b780
+    // 0x00c0b780 is the C-linkage fastcall FUN_00c0b780.
     char  __thiscall DoSpotCheck(int a, int b);                             // 0x00c25480
-    void* __thiscall GetSpeciesKey();                                       // 0x00c0bc00
+    // 0x00c0bc00 is the C-linkage fastcall FUN_00c0bc00.
 };
 struct Tribe {
     void __thiscall UpdateWater(float depth);              // 0x00c94b50
@@ -452,22 +443,40 @@ struct EngVec {                                            // ecx = temp from 0x
     void __thiscall Add2(void* vec, void* a, int n);       // 0x00ac7d10
     void __thiscall Add3(int a, int* b);                   // 0x00ac7eb0
 };
-void* FUN_00b0d350();                                                          // 0x00b0d350
+// Real spellings of the callees below (see the definer files); the old FUN_ placeholders never resolved.
+namespace SP { class cBundleManager; }
+namespace SP { cBundleManager* BundleManager(); }                              // 0x00b3d2b0
+struct LayoutTableManager;                                                     // defined in SPGonzago/LayoutTables.cpp
+LayoutTableManager* CreateLayoutManager();                                     // 0x00af13b0
+struct cKeySlotList { unsigned int GetActiveValue(); };                        // 0x00b0d350
+namespace SP { class cPlanetModel; }
+namespace SP { cPlanetModel* PlanetModel(); }                                  // 0x00b3d350
 extern "C" int   FUN_00d724f0(void* a) throw(...);                                                   // 0x00d724f0
-char  FUN_004232c0(float* a, void* b);                                         // 0x004232c0
+// 0x004232c0: rw::math::fpu::operator==(Vector3Template<float,0> const&, Vector3Template<float,0> const&)
+namespace rw { namespace math { namespace fpu {
+unsigned char operator==(Vector3Template<float, 0> const& a, Vector3Template<float, 0> const& b);
+}}}
+// 0x00b267f0 / 0x00c0b780 / 0x00c0bc00 / 0x00c14940 / 0x00c149c0: C-linkage stdcall/fastcall definers
+extern "C" void __stdcall FUN_00b267f0(int, int);                      // 0x00b267f0
+extern "C" bool __fastcall FUN_00c0b780(void* self);                   // 0x00c0b780
+extern "C" char* __fastcall FUN_00c0bc00(void* self);                  // 0x00c0bc00
+extern "C" int __fastcall FUN_00c14940(void* self, int edx, int a, int b, int c, int d);  // 0x00c14940
+extern "C" int __fastcall FUN_00c149c0(void* self, int edx, int a, int b, int c, int d);  // 0x00c149c0
+struct S00cce910;  // defined in SPGonzago/SmallFunctions3.cpp
+void* __fastcall FUN_00cce910(S00cce910* self);                        // 0x00cce910 (C++ linkage)
 void  FUN_00c9ae30(int spot, float delta);                                     // 0x00c9ae30
-void* FUN_00b3d2b0(float v, void* vec, int n);                                 // 0x00b3d2b0
-void* FUN_00b3d2b0b(int v, int* vec);                                          // 0x00b3d2b0
-void  FUN_00e398e0(float a, void* key, void* b, void* c, void* d, int e, int f); // 0x00e398e0
-char  FUN_00d727b0(void* a, void* b);                                          // 0x00d727b0
-int   FUN_00d72770(void* a);                                                   // 0x00d72770
+struct IVec;  // defined in SPGonzago/SPUITimeline.cpp
+IVec* FUN_00e398e0(unsigned int a, rw::math::fpu::Vector3Template<float, 0>* key,
+                        rw::math::fpu::Vector3Template<float, 0>* b,
+                        rw::math::fpu::Vector3Template<float, 0>* c,
+                        unsigned int e, unsigned int f, unsigned int g);       // 0x00e398e0
+extern "C" void* SP_GetCellByIndex(SP::cSurfaceSampler* s, unsigned index) throw(...);  // 0x00d72770
+extern "C" int   SP_FindNearestCell(SP::cSPVector3* a, SP::cSPVector3* b, SP::cSurfaceSampler* s, unsigned* out) throw(...); // 0x00d727b0
 int   FUN_00dba630(void* a, int b);                                            // 0x00dba630
-void* FUN_00af13b0(void* a, int b, int c);                                     // 0x00af13b0
-void* FUN_00b3d350();                                                          // 0x00b3d350 PlanetModel
+struct cFishingHotSpot;                                                        // defined in SPGonzago/SPTribe.cpp
+cFishingHotSpot* findHotSpot(unsigned int key);                                // 0x00c94430
 struct S00b81630 { void __thiscall FUN_00b81630(void* a, void* b); };                  // cPlanetModel::GetPoint
 int   HotSpotGetClosest(void* pos, float radius);                              // 0x00c8f040 (cdecl)
-void* FUN_00c94430_out(int a, int* out);                                       // 0x00c94430
-void* FUN_00c94430_val(int a, int v);                                          // 0x00c94430
 extern "C" float FUN_00c420f0(void* a, float b, float c) throw(...);                                 // 0x00c420f0
 struct RLC {
 };
@@ -623,7 +632,7 @@ class cStimulus {
 };
 class cTribeGameBehaviorFish_s00d7_5400 : public IWin {
  public:
-    void OnLayout(cGameObject* a, cStimulus* s);             // 0x00b267f0
+    // 0x00b267f0 is the C-linkage stdcall FUN_00b267f0.
     void CalledByStimulus(cGameObject* a, cStimulus* s);     // 0x00d75400
 
     uint8_t    pad04[0x70];                                  // +0x04..+0x74
@@ -795,7 +804,7 @@ void SP::cTribe_s00c9_82a0::FindSpot(int spot, int index)
 // @ 0x00d72520
 float SP_CastRay(SP::cSPVector3* pos, SP::cSPVector3* dir, float step, float maxDist, SP::cSPVector3* out)
 {
-    SP::cPlanetModel_s00d7_1f80* pm = SP::PlanetModel();
+    SP::cPlanetModel_s00d7_1f80* pm = (SP::cPlanetModel_s00d7_1f80*)SP::PlanetModel();
     float waterH = ((SP::cPlanetModel*)pm)->GetWaterHeight();
     float cx = pos->x, cy = pos->y, cz = pos->z;
     float t = step;
@@ -936,7 +945,7 @@ bool SP::cTribeGameBehaviorFish::CanJoin(SP::cInteractionAgent_s00d7_1f80* agent
         return true;
     if (*(unsigned short*)((char*)pending + 0x4b) == 0)
         return true;
-    SP::cSPVector3* p = ((SP::cOrderNodeView*)((char*)pending + 0x39))->FUN_00cce910();
+    SP::cSPVector3* p = (SP::cSPVector3*)FUN_00cce910((S00cce910*)((char*)pending + 0x39));
     float dx = *(float*)((char*)node + 0x24) - p->x;
     float dy = *(float*)((char*)node + 0x28) - p->y;
     float dz = *(float*)((char*)node + 0x2c) - p->z;
@@ -1099,7 +1108,7 @@ int cTribeGameBehaviorFish_s00d7_4060::Action()
 
                 switch (pRec[0]) {
                 case 0: {
-                    void* u = FUN_00b0d350();
+                    void* u = (void*)((cKeySlotList*)0)->GetActiveValue();
                     if (FUN_00d724f0(u) == 0) {
                         FUN_00da6270((cSPCreatureCitizen_s00da_5900*)pcVar4, 1);
                         ((void(__thiscall*)(void*, AgentIterator))(*(void***)this)[0x11])(this, it);
@@ -1115,7 +1124,7 @@ int cTribeGameBehaviorFish_s00d7_4060::Action()
                     break; }
 
                 case 1: {
-                    if (FUN_004232c0((float*)(self + 0xb0), &DAT_0169eee0) == 0) {
+                    if (rw::math::fpu::operator==(*(Vector3 const*)(self + 0xb0), *(Vector3 const*)&DAT_0169eee0) == 0) {
                         float d  = VC0(float, SPATIAL, 0x74) + 10.0f;
                         float d2 = VC0(float, SPATIAL, 0x74);
                         ((::cSPCreatureBase_s00c1_bad0*)CITIZEN)->MoveToPointAtSpeed((void*)(2), (Vec3f*)((float*)(self + 0xb0)), d, d2 + d);
@@ -1132,20 +1141,20 @@ int cTribeGameBehaviorFish_s00d7_4060::Action()
                     break;
 
                 case 3: {
-                    if (FUN_004232c0((float*)(self + 0xb0), &DAT_0169eee0) != 0) {
+                    if (rw::math::fpu::operator==(*(Vector3 const*)(self + 0xb0), *(Vector3 const*)&DAT_0169eee0) != 0) {
                         FUN_00da6270((cSPCreatureCitizen_s00da_5900*)pcVar4, 1);
                         ((void(__thiscall*)(void*, AgentIterator))(*(void***)this)[0x11])(this, it);
                         break;
                     }
-                    iv = FUN_00c94430_out((int)(size_t)(*(void**)(self + 0xc0)), &vOut);
+                    iv = ((cFishingHotSpot*(__cdecl*)(unsigned int, int*))findHotSpot)((unsigned int)(size_t)(*(void**)(self + 0xc0)), &vOut);
                     iv = VCI(void*, SPATIAL, 0x2c, iv);
-                    if (FUN_00d727b0((float*)(self + 0xb0), iv) == 0) {
+                    if (((int(__cdecl*)(void*, void*))SP_FindNearestCell)((float*)(self + 0xb0), iv) == 0) {
                         FUN_00da6270((cSPCreatureCitizen_s00da_5900*)pcVar4, 1);
                         ((void(__thiscall*)(void*, AgentIterator))(*(void***)this)[0x11])(this, it);
                         break;
                     }
-                    iv = FUN_00c94430_val((int)(size_t)(*(void**)(self + 0xc0)), vOut);
-                    int* p = (int*)FUN_00d72770(iv);
+                    iv = ((cFishingHotSpot*(__cdecl*)(unsigned int, int))findHotSpot)((unsigned int)(size_t)(*(void**)(self + 0xc0)), vOut);
+                    int* p = (int*)((void*(__cdecl*)(void*))SP_GetCellByIndex)(iv);
                     pRec[1] = vOut;
                     fStack_114 = VC0(float, SPATIAL, 0x74);
                     {
@@ -1160,7 +1169,7 @@ int cTribeGameBehaviorFish_s00d7_4060::Action()
                         fPnt[0] = F32(p, 0x10) + nx * t;
                         fPnt[1] = F32(p, 0x14) + ny * t;
                         fPnt[2] = F32(p, 0x18) + nz * t;
-                        ((S00b81630*)FUN_00b3d350())->FUN_00b81630(fDir, fPnt);
+                        ((S00b81630*)SP::PlanetModel())->FUN_00b81630(fDir, fPnt);
                         fNeg[0] = -nx; fNeg[1] = -ny; fNeg[2] = -nz;
                         ((::cSPCreatureBase_s00c1_bad0*)CITIZEN)->MoveToPointAndFacingAtSpeed((void*)(2), (Vec3f*)(fDir), (Vec3f*)(fNeg),
                                                             DAT_01572070, DAT_0157206c);
@@ -1180,7 +1189,7 @@ int cTribeGameBehaviorFish_s00d7_4060::Action()
                     int key = ((SP::cSPCreatureCitizen*)CITIZEN)->GetFavoredGrasperlikeAppendage();
                     void* slot = ((Simulator_cCreatureBase*)CITIZEN)->FindSlotByKey(key, 0);
                     if (SUB34->Handle() == 0) {
-                        void* r = FUN_00b3d2b0(0.0f, (char*)pcVar4 + 0x34, 3);
+                        void* r = ((SP::cBundleManager*(__cdecl*)(float, void*, int))SP::BundleManager)(0.0f, (char*)pcVar4 + 0x34, 3);
                         ((EngVec*)r)->Add(0.0f, (char*)pcVar4 + 0x34, 3);
                     }
                     if (B8(slot, 0x18) == 0) {
@@ -1259,7 +1268,7 @@ int cTribeGameBehaviorFish_s00d7_4060::Action()
                     vOut = -1;
                     if (!CITIZEN->WaitForAnimEventOrEnd(DAT_015841a8, &vOut, 0, pRec[9], 1))
                         break;
-                    CITIZEN->SetCurrentToolEffect(CITIZEN->HasTool() ? 5 : 6, -1);
+                    CITIZEN->SetCurrentToolEffect(FUN_00c0b780(CITIZEN) ? 5 : 6, -1);
                     u32 rnd = ((EA::Random::RandomLinearCongruential*)&cRandomGlobal)->RandomUint32Uniform(3);
                     int h = ((SP::cSPCreatureCitizen*)CITIZEN)->GetFavoredGrasperlikeAppendage();
                     ((CreatureBase*)CITIZEN)->PlayAnimation((int)rnd + 0x2c39220 + bias, 1, h);
@@ -1285,7 +1294,7 @@ int cTribeGameBehaviorFish_s00d7_4060::Action()
                         float d = SUB34->Radius();
                         if (0.0f < fStack_114 - d) {
                             float dd = fStack_114 - d;
-                            void* r = FUN_00b3d2b0(dd, (char*)pcVar4 + 0x34, 3);
+                            void* r = ((SP::cBundleManager*(__cdecl*)(float, void*, int))SP::BundleManager)(dd, (char*)pcVar4 + 0x34, 3);
                             ((EngVec*)r)->Add(dd, (char*)pcVar4 + 0x34, 3);
                         }
                     }
@@ -1306,7 +1315,7 @@ int cTribeGameBehaviorFish_s00d7_4060::Action()
                         break;
                     char ok = 1;
                     if (B8(pRec, 0x28) != 0) {
-                        void* lm = FUN_00af13b0(pcVar4, 5, 0);
+                        void* lm = ((LayoutTableManager*(__cdecl*)(void*, int, int))CreateLayoutManager)(pcVar4, 5, 0);
                         ok = ((EngLayout*)lm)->LookupB(pcVar4, 5, 0);
                     }
                     cOut = 0;
@@ -1351,7 +1360,7 @@ int cTribeGameBehaviorFish_s00d7_4060::Action()
                     if (!((Locomotive*)SPATIAL)->IsNearGoal())
                         break;
                     iv = SUB34->Handle();
-                    pRec[9] = CITIZEN->PlayAnimationWithTarget(
+                    pRec[9] = FUN_00c14940((char*)CITIZEN, 0,
                                   0x2796b30,
                                   iv ? (int)((char*)iv + 0x34) : 0,
                                   -1,
@@ -1406,7 +1415,7 @@ int cTribeGameBehaviorFish_s00d7_4060::Action()
                         target = *(void**)slot;
                     void* at = *(void**)((char*)pfStack_118 + 0x260);
                     at = at ? (char*)at + 0x34 : 0;
-                    pRec[9] = CITIZEN->InterruptAnimationWithTarget(
+                    pRec[9] = FUN_00c149c0((char*)CITIZEN, 0,
                                   0x4ffb325, (int)(size_t)at, -1, (int)(size_t)target);
                     pRec[0] = 0x14;
                     break; }
@@ -1426,13 +1435,13 @@ int cTribeGameBehaviorFish_s00d7_4060::Action()
                                     if (!((Tribe*)pfStack_118)->WaterOkB())
                                         pfS = Bits((int)0x45f966abu);
                                 }
-                                FUN_00e398e0(pfS, CITIZEN->GetSpeciesKey(), bufB, bufA,
-                                             *(void**)((char*)pfStack_118 + 0x234),
-                                             0, (int)(i64)F32(iv, 0x134));
+                                FUN_00e398e0((unsigned int)(size_t)pfS, (rw::math::fpu::Vector3Template<float, 0>*)FUN_00c0bc00(CITIZEN), (rw::math::fpu::Vector3Template<float, 0>*)bufB, (rw::math::fpu::Vector3Template<float, 0>*)bufA,
+                                             (unsigned int)(size_t)*(void**)((char*)pfStack_118 + 0x234),
+                                             0u, (unsigned int)(i64)F32(iv, 0x134));
                             }
                             ((Tribe*)pfStack_118)->UpdateWater(F32(iv, 0x134));
                             F32(self, 0x94) = F32(self, 0x94) + F32(iv, 0x134);
-                            void* r = FUN_00b3d2b0b((int)(size_t)iv,
+                            void* r = ((SP::cBundleManager*(__cdecl*)(int, int*))SP::BundleManager)((int)(size_t)iv,
                                                     (int*)((char*)pfStack_118 + 0x20c));
                             ((EngVec*)r)->Add3((int)(size_t)iv,
                                                (int*)((char*)pfStack_118 + 0x20c));
@@ -1454,7 +1463,7 @@ int cTribeGameBehaviorFish_s00d7_4060::Action()
                         break;
                     }
                     if (B8(pRec, 0x28) != 0) {
-                        void* lm = FUN_00af13b0(pcVar4, 5, 0);
+                        void* lm = ((LayoutTableManager*(__cdecl*)(void*, int, int))CreateLayoutManager)(pcVar4, 5, 0);
                         if (((EngLayout*)lm)->LookupB(pcVar4, 5, 0) == 0) {
                             FUN_00da6270((cSPCreatureCitizen_s00da_5900*)pcVar4, 1);
                             ((void(__thiscall*)(void*, AgentIterator))(*(void***)this)[0x11])(this, it);
@@ -1470,7 +1479,7 @@ int cTribeGameBehaviorFish_s00d7_4060::Action()
                         if (iv == 0) {
                             ((cSPCreatureBase_s00c1_2310*)CITIZEN)->InterruptAnimation(0x2796b31, ((SP::cSPCreatureCitizen*)CITIZEN)->GetFavoredGrasperlikeAppendage(), 0);
                         } else {
-                            CITIZEN->InterruptAnimationWithTarget(
+                            FUN_00c149c0((char*)CITIZEN, 0,
                                 0x2796b31, (int)((char*)iv + 0x34), -1, ((SP::cSPCreatureCitizen*)CITIZEN)->GetFavoredGrasperlikeAppendage());
                         }
                         pRec[0] = 0x16;
@@ -1495,14 +1504,14 @@ int cTribeGameBehaviorFish_s00d7_4060::Action()
                         float a = SUB34->Radius();
                         float b = DAT_01581298;
                         float m = (b <= a) ? b : a;
-                        void* r = FUN_00b3d2b0(m, (char*)pcVar4 + 0x34, 0);
+                        void* r = ((SP::cBundleManager*(__cdecl*)(float, void*, int))SP::BundleManager)(m, (char*)pcVar4 + 0x34, 0);
                         ((EngVec*)r)->Add2((char*)pcVar4 + 0x34, 0, 3);
                     }
                     if (SUB34->Handle() == 0) {
-                        void* r = FUN_00b3d2b0(0.0f, (char*)pcVar4 + 0x34, 3);
+                        void* r = ((SP::cBundleManager*(__cdecl*)(float, void*, int))SP::BundleManager)(0.0f, (char*)pcVar4 + 0x34, 3);
                         ((EngVec*)r)->Add(0.0f, (char*)pcVar4 + 0x34, 3);
                     }
-                    CITIZEN->SetCurrentToolEffect(CITIZEN->HasTool() ? 8 : 10, -1);
+                    CITIZEN->SetCurrentToolEffect(FUN_00c0b780(CITIZEN) ? 8 : 10, -1);
                     pRec[0] = 0x18;
                     break; }
 
@@ -1534,7 +1543,7 @@ int cTribeGameBehaviorFish_s00d7_4060::Action()
 // @ 0x00d75400
 void cTribeGameBehaviorFish_s00d7_5400::CalledByStimulus(cGameObject* a1, cStimulus* a2)
 {
-    OnLayout(a1, a2);
+    ((void(__thiscall*)(void*, int, int))FUN_00b267f0)((void*)this, (int)a1, (int)a2);
 
     if (a2 != 0 && a2->mKind_14 == 1)
     {
