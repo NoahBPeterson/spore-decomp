@@ -199,36 +199,6 @@ struct Vec4 {
     void  insert(int* position, const int* value);
     void  insert_range(int* position, const int* first, const int* last, int unused);
 };
-// @ 0x00715250
-Vec4& Vec4::assign(const Vec4& x)
-{
-    if (&x == this)
-        return *this;
-
-    int* src = x.mpBegin;
-    int count = (int)(x.mpEnd - x.mpBegin) / 4;
-    int have = (int)(mpCapacity - mpBegin) / 4;
-    if (have < count) {
-        int* buf = (int*)alloc4(count, x.mpBegin, x.mpEnd);
-        ea_del(mpBegin);
-        mpBegin = buf;
-        mpCapacity = buf + count;
-        mpEnd = buf + count;
-        return *this;
-    }
-
-    int cur = (int)(mpEnd - mpBegin) / 4;
-    if (cur < count) {
-        copy4(x.mpBegin, x.mpBegin + cur, mpBegin);
-        uninit4(mpEnd, x.mpBegin + cur, x.mpEnd);
-        mpEnd = mpBegin + count;
-        return *this;
-    }
-
-    copy4(src, x.mpEnd, mpBegin);
-    mpEnd = mpBegin + count;
-    return *this;
-}
 
 // @ 0x00715350  insert one element
 void Vec4::insert(int* position, const int* value)
@@ -630,3 +600,43 @@ void __cdecl force_emit_s00714f20(Vec20* a, Vec20* b, Vec4* c, Vec4* d, Vec8* e,
     c->assign(*d);
     (void)e; (void)f;
 }
+
+// ---------------------------------------------------------------------------
+// 0x00715250: the same code as 0x007348a0, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00715250 {
+int* CopyInts(const int* first, const int* last, int* dest);                  // 0x00bc4030
+int* UninitializedCopyInts(const int* first, const int* last, int* dest);     // 0x007eb060
+void __cdecl Deallocate(void* p);                                            // 0x00f47380
+// eastl::vector<int>
+struct IntVector {
+    int* mpBegin;       // +0x00
+    int* mpEnd;         // +0x04
+    int* mpCapacity;    // +0x08
+    int* DoRealloc(unsigned n, const int* first, const int* last);           // 0x00714ec0
+    IntVector& Assign(const IntVector& x);
+};
+
+// eastl::vector<int>::operator=
+// @ 0x00715250
+IntVector& IntVector::Assign(const IntVector& x)
+{
+    if (&x != this) {
+        const unsigned n = (unsigned)(x.mpEnd - x.mpBegin);
+        if (n > (unsigned)(mpCapacity - mpBegin)) {
+            int* const pNewData = DoRealloc(n, x.mpBegin, x.mpEnd);
+            if (mpBegin && mpBegin[-1] != 0)
+                Deallocate(mpBegin);
+            mpBegin = pNewData;
+            mpCapacity = mpBegin + n;
+        } else if (n > (unsigned)(mpEnd - mpBegin)) {
+            CopyInts(x.mpBegin, x.mpBegin + (mpEnd - mpBegin), mpBegin);
+            UninitializedCopyInts(x.mpBegin + (mpEnd - mpBegin), x.mpEnd, mpEnd);
+        } else {
+            CopyInts(x.mpBegin, x.mpEnd, mpBegin);
+        }
+        mpEnd = mpBegin + n;
+    }
+    return *this;
+}
+}  // namespace port_00715250
