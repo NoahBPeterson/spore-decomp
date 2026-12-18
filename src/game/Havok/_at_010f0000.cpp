@@ -2862,7 +2862,7 @@ void* __cdecl hkBoxBoxAgent3_create(const hkAgent3Input& input, hkAgentEntry_s01
 void* __cdecl hkBoxBoxAgent3_destroy(hkAgentEntry_s010f_d4c0* entry, void* agentData, hkContactMgr_s010f_d4c0* mgr)
 {
     hkBoxBoxManifold* manifold = (hkBoxBoxManifold*)agentData;
-    for (unsigned int i = 0; i < manifold->m_numPoints; ++i)
+    for (int i = 0; i < manifold->m_numPoints; ++i)
     {
         hkContactPointId id = manifold->m_contactPoints[i].m_contactPointId;
         if (id != 0xffff)
