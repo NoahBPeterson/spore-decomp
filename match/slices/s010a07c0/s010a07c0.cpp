@@ -173,13 +173,27 @@ public:
 // =========================================================================================================
 // 0x010A07C0
 // =========================================================================================================
+// hkArray pieces as the binary has them: back() hands out a reference, popBack() shrinks in place, and setSize() keeps
+// the doubled capacity when the new size is below it.
+template <typename T> __forceinline T& arrayBack(hkArray<T>& a) { return a.m_data[a.m_size - 1]; }
+template <typename T> __forceinline void arrayPopBack(hkArray<T>& a, int n) { a.m_size -= n; }
+template <typename T> __forceinline void arraySetSize(hkArray<T>& a, int n)
+{
+	const int capacity = a.m_capacityAndFlags & HK_ARRAY_CAPACITY_MASK;
+	if (capacity < n)
+		hkArrayUtil::_reserveExactly(&a, (n < 2 * capacity) ? 2 * capacity : n, sizeof(T));
+	a.m_size = n;
+}
+// hkBool against bool compares the stored char.
+static __forceinline bool differs(const hkBool& a, bool b) { return *(const char*)&a != b; }
+
 // @ 0x010a07c0 hkWorldOperationUtil::cleanupDirtyIslands
 void hkWorldOperationUtil::cleanupDirtyIslands(hkWorld* world)
 {
 	while (world->m_dirtySimulationIslands.m_size != 0)
 	{
-		hkSimulationIsland* island = world->m_dirtySimulationIslands.m_data[world->m_dirtySimulationIslands.m_size - 1];
-		world->m_dirtySimulationIslands.m_size = world->m_dirtySimulationIslands.m_size - 1;
+		hkSimulationIsland* island = arrayBack(world->m_dirtySimulationIslands);
+		arrayPopBack(world->m_dirtySimulationIslands, 1);
 		if (island == 0)
 			continue;
 		island->m_dirtyListIndex = (uint16_t)0xffff;
@@ -203,10 +217,10 @@ void hkWorldOperationUtil::cleanupDirtyIslands(hkWorld* world)
 					actions.m_data[write++] = actions.m_data[read];
 			}
 			if (write != -1)
-				actions.setSize(write);
+				arraySetSize(actions, write);
 			island->m_actionListCleanupNeeded = 0;
 		}
-		if (island->m_active != (island->m_isInActiveIslandsArray != 0))
+		if (differs(island->m_active, island->m_isInActiveIslandsArray != 0))
 		{
 			if (island->m_active)
 				internalActivateIsland(world, island);
