@@ -345,71 +345,60 @@ void HELPER_CMpegLayer3B::GetScaleFactorsA(int ch, int gr, uint8_t* out)
 void HELPER_CMpegLayer3B::GetScaleFactorsB(int ch, int gr)
 {
     GrInfo* g = &mGrInfo[ch][gr];
-    uint16_t* sf = (uint16_t*)&mScaleFac[ch];      // 0x7c-byte scalefactor block
+    ScaleFac* sf = &mScaleFac[ch];
 
     uint8_t tmp[56];
     GetScaleFactorsA(ch, gr, tmp);
 
     if (g->window_switching_flag != 0 && g->block_type == 2) {
         if (g->mixed_block_flag != 0) {
-            // 8 long-window factors, then 9 groups of three short-window factors
-            sf[0] = tmp[0];
-            sf[1] = tmp[1];
-            sf[2] = tmp[2];
-            sf[3] = tmp[3];
-            sf[4] = tmp[4];
-            sf[5] = tmp[5];
-            sf[6] = tmp[6];
-            sf[7] = tmp[7];
-            const uint8_t* src = tmp;
-            int o = 9;
-            uint16_t* dst = sf + 0x27;
-            int n = 9;
+            // 8 long-window factors, then the short-window factors of bands 3..11
+            sf->l[0] = tmp[0];
+            sf->l[1] = tmp[1];
+            sf->l[2] = tmp[2];
+            sf->l[3] = tmp[3];
+            sf->l[4] = tmp[4];
+            sf->l[5] = tmp[5];
+            sf->l[6] = tmp[6];
+            sf->l[7] = tmp[7];
+            int k = 8;
+            int sfb = 3;
             do {
-                uint8_t v0 = src[o - 1];
-                uint8_t v1 = src[o];
-                uint8_t v2 = src[o + 1];
-                dst[-0xd] = v0;
-                dst[0] = v1;
-                dst[0xd] = v2;
-                o = o + 3;
-                dst = dst + 1;
-                n = n - 1;
-            } while (n != 0);
-            uint16_t* z = sf + 0x23;
-            int m = 3;
+                sf->s[0][sfb] = tmp[k];
+                sf->s[1][sfb] = tmp[k + 1];
+                sf->s[2][sfb] = tmp[k + 2];
+                k += 3;
+                sfb++;
+            } while (sfb < 12);
+            int w = 0;
             do {
-                *z = 0;
-                z += 0xd;
-                m--;
-            } while (m != 0);
+                sf->s[w][12] = 0;
+                w++;
+            } while (w < 3);
         } else {
-            // 12 groups of three short-window factors
-            const uint8_t* src = tmp;
-            uint16_t* dst = sf + 0x24;
-            int n = 0xc;
-            int o = 1;
+            // 12 bands of three short-window factors
+            int k = 0;
+            int sfb = 0;
             do {
-                dst[-0xd] = src[o - 1];
-                dst[0] = src[o];
-                dst[0xd] = src[o + 1];
-                o = o + 3;
-                dst = dst + 1;
-                n = n - 1;
-            } while (n != 0);
-            sf[0x23] = 0;
-            sf[0x30] = 0;
-            sf[0x3d] = 0;
+                sf->s[0][sfb] = tmp[k];
+                sf->s[1][sfb] = tmp[k + 1];
+                sf->s[2][sfb] = tmp[k + 2];
+                k += 3;
+                sfb++;
+            } while (sfb < 12);
+            sf->s[0][12] = 0;
+            sf->s[1][12] = 0;
+            sf->s[2][12] = 0;
         }
     } else {
         // 21 long-window factors, then two zero inputs
         unsigned int k = 0;
         do {
-            sf[k] = tmp[k];
+            sf->l[k] = tmp[k];
             k++;
         } while (k < 0x15);
-        sf[0x15] = 0;
-        sf[0x16] = 0;
+        sf->l[0x15] = 0;
+        sf->l[0x16] = 0;
     }
 }
 
