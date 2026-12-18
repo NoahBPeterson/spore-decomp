@@ -2519,23 +2519,22 @@ int hkPackSigns1(const hkVector4_s0110_8460& v, unsigned int hiBits)
 void hkBoxBoxCollisionDetection::faceAVertexBValidationDataFromFeatureId( hkFeaturePointCache& out, const hkFeatureContactPoint& cp)
 {
     out.m_d38 = cp.m_id;
-    unsigned int wbits = 0x3f800000u | ((unsigned int)(cp.m_feature & 0xf8) << 28);
-    out.m_w30 = *(hkReal*)&wbits;
+    hkReal sign = 1.0f;
+    *(unsigned int*)&sign |= (unsigned int)(cp.m_feature & ~7) << 28;
+    out.m_w30 = sign;
 
-    const hkVector4_s0110_8460& mask = g_axisMask[(cp.m_feature >> 1) & 7];
-    hkVector4_s0110_8460 a;
-    a.x = m_radiusB.x * mask.x;
-    a.y = m_radiusB.y * mask.y;
-    a.z = m_radiusB.z * mask.z;
-    a.w = m_radiusB.w * mask.w;
-    out.m_v1 = a;
+    const hkVector4_s0110_8460& mask = *(const hkVector4_s0110_8460*)((const char*)g_axisMask + ((cp.m_feature >> 1) & 0x70));
+    out.m_v1.x = m_radiusB.x * mask.x;
+    out.m_v1.y = m_radiusB.y * mask.y;
+    out.m_v1.z = m_radiusB.z * mask.z;
+    out.m_v1.w = m_radiusB.w * mask.w;
 
-    hkVector4_s0110_8460 p;
-    p.x = m_aRb.c0.x * a.x + m_aRb.c1.x * a.y + m_aRb.c2.x * a.z + m_aTb.x;
-    p.y = m_aRb.c0.y * a.x + m_aRb.c1.y * a.y + m_aRb.c2.y * a.z + m_aTb.y;
-    p.z = m_aRb.c0.z * a.x + m_aRb.c1.z * a.y + m_aRb.c2.z * a.z + m_aTb.z;
-    p.w = 0.0f;
-    out.m_v0 = p;
+    const hkReal x = out.m_v1.x, y = out.m_v1.y, z = out.m_v1.z;
+    out.m_v0.x = m_aRb.c0.x * x + m_aRb.c1.x * y + m_aRb.c2.x * z + m_aTb.x;
+    out.m_v0.y = m_aRb.c0.y * x + m_aRb.c1.y * y + m_aRb.c2.y * z + m_aTb.y;
+    out.m_v0.z = m_aRb.c0.z * x + m_aRb.c1.z * y + m_aRb.c2.z * z + m_aTb.z;
+    hkReal& w = out.m_v0.w;
+    w = 0.0f;
 }
 
 // @ 0x01108a10
