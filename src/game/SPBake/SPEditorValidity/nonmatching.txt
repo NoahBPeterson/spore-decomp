@@ -1,6 +1,5 @@
 # va  diff-bytes  reason
 004e9050 1434 RWXform::Build (rebuild transform from render object + optional matrix/vector): equiv PASS (253 valid, 100% coverage); /Od frame shape flags: /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast
-004e9fc0 326 complete; palette build/dispatch loop not byte-exact
 004ee9b0 1613 complete (SP::cSPEditorModelValidity::TestLimbs); /Od frame-slot layout (name-hash order of 5+ scoped locals, inline temp holes) not reproduced
 004ef190 1503 complete (SP::cSPEditorModelValidity::TestBounds); /Od frame-slot layout not reproduced
 004ef880  -  complete draft carried over from s004ef880 on 2026-11-13 (it was completed there after this module was migrated; the module had kept an older unfinished version); check.py: size 686, retail 671

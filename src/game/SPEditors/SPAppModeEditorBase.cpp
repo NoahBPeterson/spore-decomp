@@ -12809,14 +12809,17 @@ void cAppModeEditorBase_s0058_4070::FUN_00584070()
     mCaptureTotal = n * n;
     mCaptureGroup = 0;
     mCaptureStride = 1;
-    mFrameOrder.clear();
+    SPVector_s0058_4070<uint32_t>& fo = mFrameOrder;
+    fo.clear();
     mPendingFrames.clear();
     mCaptureBase = 0;
     for (uint32_t i = 0; i < mCaptureTotal; ++i) {
-        if (mFrameOrder.mpEnd < mFrameOrder.mpCapacity)
-            ::new ((void*)mFrameOrder.mpEnd++) uint32_t(i);
-        else
-            mFrameOrder.DoInsertValueI(mFrameOrder.mpEnd, i);
+        uint32_t* __restrict e = fo.mpEnd;
+        if (e < fo.mpCapacity) {
+            fo.mpEnd = e + 1;
+            if (e) *e = i;
+        } else
+            fo.DoInsertValueI(e, i);
     }
 }
 
