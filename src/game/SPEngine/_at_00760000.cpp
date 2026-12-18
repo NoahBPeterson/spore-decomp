@@ -1247,25 +1247,27 @@ Obj62250::~Obj62250()
 // @ 0x00762380
 int Map2380::find()
 {
-    if (cached >= 0) return cached;
-    void* b = base;
-    int n = *(int*)(*(int*)((char*)b + 0x3c) + 8);
-    unsigned int* a = *(unsigned int**)((char*)b + 0x34);
-    unsigned int local = 0;
-    unsigned int* pl = &local;
-    if (n > 0) {
-        do {
-            unsigned int* p;
-            if (*pl < a[0]) p = &a[0]; else p = pl;
-            *pl = *p;
-            if (*pl < a[1]) p = &a[1]; else p = pl;
-            *pl = *p;
-            if (*pl < a[2]) p = &a[2]; else p = pl;
-            *pl = *p;
-            a += 4;
-        } while (--n != 0);
+    if (cached < 0) {
+        void* b = base;
+        int n = *(int*)(*(int*)((char*)b + 0x3c) + 8);
+        unsigned int* a = *(unsigned int**)((char*)b + 0x34);
+        unsigned int local = 0;
+        unsigned int* pl = &local;
+        if (n > 0) {
+            int remaining = n;
+            do {
+                unsigned int* p;
+                if (*pl < a[0]) p = &a[0]; else p = pl;
+                *pl = *p;
+                if (*pl < a[1]) p = &a[1]; else p = pl;
+                *pl = *p;
+                if (*pl < a[2]) p = &a[2]; else p = pl;
+                *pl = *p;
+                a += 4;
+            } while (--remaining != 0);
+        }
+        cached = (int)(*pl + 1);
     }
-    cached = (int)(*pl + 1);
     return cached;
 }
 

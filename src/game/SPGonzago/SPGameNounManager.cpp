@@ -2045,7 +2045,7 @@ public:
     void ClearPosseMembers();                                    // 0x00b234c0
     cGameData_s00b2_5c30* FindNounByEmpireID(uint32_t civID);               // 0x00b25f40
     class cCivilization* GetPlayerCivilization();                // 0x00b25fb0
-    class cCity* GetPlayerCityAtPosition(const Vector3& position); // 0x00b262c0
+    class cCity* GetPlayerCityAtPosition(const Vector3* volatile position); // 0x00b262c0
     cGameData_s00b2_5c30* FUN_00b25c30();  // 0x00b25c30 (cGameNounManager::FUN_00b25c30)
     void FUN_00b25ee0();  // 0x00b25ee0 (cGameNounManager::FUN_00b25ee0)
     void FUN_00b25fe0();  // 0x00b25fe0 (cGameNounManager::FUN_00b25fe0)
@@ -4016,20 +4016,21 @@ void cGameNounManager_s00b2_5c30::FUN_00b25fe0()
 }
 
 // @ 0x00b262c0
-cCity* cGameNounManager_s00b2_5c30::GetPlayerCityAtPosition(const Vector3& position)
+cCity* cGameNounManager_s00b2_5c30::GetPlayerCityAtPosition(const Vector3* volatile position)
 {
     cCivilization* pCiv;
     cEmpire* pEmpire = GetPlayerEmpire();
     if (pEmpire != 0)
         pCiv = (cCivilization*)FindNounByEmpireID(pEmpire->mCivilizationID);
-    else
-        pCiv = (cCivilization*)&position;
-    if (pCiv == 0)
-        return 0;
-    if (pCiv->GetCityCount() > 0) {
-        cCity* pCity = pCiv->GetCityNearestTo(position, 0);
+    else {
+        const Vector3* fallback = position;
+        pCiv = (cCivilization*)fallback;
+    }
+    if (pCiv && pCiv->GetCityCount() > 0) {
+        const Vector3* pos = position;
+        cCity* pCity = pCiv->GetCityNearestTo(*pos, 0);
         if (pCity != 0) {
-            if (pCity->CanReach(position))
+            if (pCity->CanReach(*pos))
                 return pCity;
         }
     }

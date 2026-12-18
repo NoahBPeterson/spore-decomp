@@ -758,12 +758,14 @@ void cInteraction_s00ab_e110::SetTarget(cInteractionTarget* target)
 // @ 0x00abedb0
 void cInteraction_s00ab_e110::RemoveAgent(AgentFilterRange range)
 {
-  cInteractionAgent* p = (cInteractionAgent*)range.mBegin.mpOwner->entry(range.mBegin.mIndex)->mpData;
-  if (p) {
-    if ((cInteraction_s00ab_e110*)p->a20() == this) {
+  cInteractionAgent* agent = (cInteractionAgent*)range.mBegin.mpOwner->entry(range.mBegin.mIndex)->mpData;
+  cInteractionAgent* p = agent;
+  if (agent) {
+    if (this == (cInteraction_s00ab_e110*)agent->a20()) {
+      volatile SlotIter iter = range.mBegin;
       mAgentList.freeAgent(range.mBegin.mIndex);
       mAgentData.erase(&p);
-      p->a30(this);
+      agent->a30(this);
     }
   }
 }

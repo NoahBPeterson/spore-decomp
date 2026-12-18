@@ -365,8 +365,8 @@ bool cMouseCameraController::Begin(int, float anchorX, float anchorY, int)
     mAnchorY = anchorY;
     mStartCameraOffsetX = mCamOffset.mCurrent.x;
     mStartCameraOffsetY = mCamOffset.mCurrent.y;
-    mStartSubjectPosition = mSubjectPosition.mCurrent;
     mStartCameraDistance = mCamOffset.mCurrent.z;
+    mStartSubjectPosition = mSubjectPosition.mCurrent;
     return true;
 }
 
