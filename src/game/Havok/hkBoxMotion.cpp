@@ -455,29 +455,26 @@ void hkBoxMotion::setInertiaInvLocal(const hkMatrix3_s0109_8200& m)
     m_inertiaAndMassInv.set(m.m_el[0], m.m_el[5], m.m_el[10], m_inertiaAndMassInv.w);
 }
 
+static __forceinline void hkSetMul4(hkVector4_s0109_8200& v, float s, const hkVector4_s0109_8200& a)
+{
+    v.x = s * a.x;
+    v.y = s * a.y;
+    v.z = s * a.z;
+    v.w = s * a.w;
+}
+
 // @ 0x010982e0
 void hkBoxMotion::getInertiaInvWorld(hkMatrix3_s0109_8200& out) const
 {
-    // The original scales the three world columns by the local inertia inverse, keeping each column's
-    // four products as one expression off the FPU stack, and then calls setMulInverse with that scaled
-    // matrix and the transform's rotation.
     const hkRotation_s0109_8200& rot = *(const hkRotation_s0109_8200*)&m_motionState.m_transform.m_rotation[0];
-    float ix = m_inertiaAndMassInv.x;
-    float iy = m_inertiaAndMassInv.y;
-    float iz = m_inertiaAndMassInv.z;
+    const float ix = m_inertiaAndMassInv.x;
+    const float iy = m_inertiaAndMassInv.y;
+    const float iz = m_inertiaAndMassInv.z;
     __declspec(align(16)) hkMatrix3_s0109_8200 scaled;
-    scaled.m_el[0]  = ix * rot.m_col[0].x;
-    scaled.m_el[1]  = ix * rot.m_col[0].y;
-    scaled.m_el[2]  = ix * rot.m_col[0].z;
-    scaled.m_el[3]  = ix * rot.m_col[0].w;
-    scaled.m_el[4]  = iy * rot.m_col[1].x;
-    scaled.m_el[5]  = iy * rot.m_col[1].y;
-    scaled.m_el[6]  = iy * rot.m_col[1].z;
-    scaled.m_el[7]  = iy * rot.m_col[1].w;
-    scaled.m_el[8]  = iz * rot.m_col[2].x;
-    scaled.m_el[9]  = iz * rot.m_col[2].y;
-    scaled.m_el[10] = iz * rot.m_col[2].z;
-    scaled.m_el[11] = iz * rot.m_col[2].w;
+    hkVector4_s0109_8200* const col = (hkVector4_s0109_8200*)scaled.m_el;
+    hkSetMul4(col[0], ix, m_motionState.m_transform.m_rotation[0]);
+    hkSetMul4(col[1], iy, m_motionState.m_transform.m_rotation[1]);
+    hkSetMul4(col[2], iz, m_motionState.m_transform.m_rotation[2]);
     out.setMulInverse(scaled, rot);
 }
 
