@@ -1,1 +1,2 @@
 # no byte-exact functions in this slice yet
+slices/s00766fa0/s00766fa0.cpp  ?InsertValues@ElementVector@port_00767350@@QAEXPAUElement@2@IABU32@@Z  00767350  /O2 /MD /Gy /EHsc /TP /GS-
