@@ -495,6 +495,19 @@ void Obj::fit(float t)
         m198->RefreshAll();
 }
 
+struct TickState_s00f3_2440 {
+    float x, y, z, w;
+    TickState_s00f3_2440(const Vector3& v, float aw) : x(v.x), y(v.y), z(v.z), w(aw) {}
+    bool operator==(const TickState_s00f3_2440& o) const { return x == o.x && y == o.y && z == o.z && w == o.w; }
+    bool operator!=(const TickState_s00f3_2440& o) const { return !(x == o.x && y == o.y && z == o.z && w == o.w); }
+};
+static __forceinline bool Update_s00f3_2440(TickState_s00f3_2440& current, const TickState_s00f3_2440& next)
+{
+    const bool changed = current != next;
+    if (changed)
+        current = next;
+    return changed;
+}
 // @ 0x00F32440
 void Obj::tick(char force)
 {
@@ -512,16 +525,7 @@ void Obj::tick(char force)
         Vector3* q = ((Avatar*)av)->sub.v2c();
         v = *q;
     }
-    bool changed;
-    if (m1BC == v.x && m1C0 == v.y && m1C4 == v.z && m1C8 == mD4)
-        changed = false;
-    else {
-        m1BC = v.x;
-        m1C0 = v.y;
-        m1C4 = v.z;
-        m1C8 = mD4;
-        changed = true;
-    }
+    const bool changed = Update_s00f3_2440((TickState_s00f3_2440&)m1BC, TickState_s00f3_2440(v, mD4));
     Tod* tod = (Tod*)SP_TimeOfDayInstance();
     if (tod && changed)
         tod->fn(tod->f24 * mD4, &v);
