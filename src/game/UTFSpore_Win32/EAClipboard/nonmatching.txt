@@ -1,3 +1,2 @@
 # va  diff-bytes  reason
 0092a940 142 Clipboard::Clear: complete; loop/branch layout and register use differ
-0092afb0 155 Win32Clipboard ctor: WNDCLASS layout + RegisterClass/CreateWindow schedule differs flags: /O2 /MD /Gy /EHsc /TP
