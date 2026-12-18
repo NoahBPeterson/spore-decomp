@@ -185,19 +185,19 @@ int FUN_011559a0(int obj, int ctx) {
 }
 
 // @ 0x01155bb0
-void VoiceStub::FUN_01155bb0(float param_2, float param_3) {
-    float lower = param_2 - param_3 * 0.5f;
+void VoiceStub::FUN_01155bb0(float center, float width) {
+    SubObj* const convolver = (SubObj*)((char*)this + mSubOff);
+    float lower = center - width * 0.5f;
     if (lower < 0.0f) lower = 0.0f;
-    float upper = param_3 * 0.5f + param_2;
+    float upper = width * 0.5f + center;
     if (upper > 3.1415927f) upper = 3.1415927f;
 
-    float* p = mFilt;
-    for (int i = 0; i < 0x20; i++)
-        p[i] = X87Sinc(i - 32, upper, lower);
+    for (int i = 0; i < 0x20; i++) {
+        const int t = i - 0x20;
+        mFilt[i] = (float)((sin((double)(t * upper)) - sin((double)(t * lower))) / (t * 3.1415927f));
+    }
     mSpan = (upper - lower) * 0.31830987f;
-    volatile float* spanp = &mSpan;
-    ((SubObj*)((char*)this + mSubOff))->FUN_011604d0(mFilt, 0x40);
-    *spanp = *spanp;
+    convolver->FUN_011604d0(mFilt, 0x40);
 }
 
 // @ 0x01155c80
