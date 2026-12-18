@@ -46,7 +46,8 @@ extern "C" char  __cdecl NameCompare(void* key, void* cfg);                     
 extern "C" void  __cdecl BuildNamedIcon(void* ref, int* host, int param, float rate); // 0x4e87f0
 extern "C" void  __cdecl Emit7da0(int res, int* host);                          // 0x4e7da0
 extern "C" void  __cdecl Emit6c10(int res, int* host);                          // 0x4e6c10
-extern "C" int   __cdecl InterfaceCastEditor(void** ref);                       // 0x421eb0
+struct Unknown;  // defined in SPGonzago/SPCommunityEditor.cpp (0x00421eb0)
+void* __cdecl QueryA(Unknown** ref);                                            // 0x421eb0
 
 // ---- items of slice s004e5050 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct VerbObject {
@@ -261,7 +262,7 @@ struct VerbData {                   // per-verb record handed out by the owner
 struct VerbOwner {
     int GetCount();                 // 0x004accf0
 };
-bool __cdecl IsVerbUsable(VerbData* v);                                       // 0x004e57f0
+extern "C" bool __cdecl IsCreatureVerbEnabled(VerbHost* self) throw(...);     // 0x004e57f0
 struct SpineRefVec {
     void* mBegin;
     void* mEnd;
@@ -367,7 +368,8 @@ virtual void v10();
 };
 IPropertyManager* __cdecl PropertyManager();                                    // 0x0067de30
 extern "C" void FillRefVec18(RefVec_s004e_7990* out, uint32_t key) throw(...); // 0x004e7990
-void FillRefVec3(void* a, RefVec_s004e_7990* out, void* b, float c); // 0x004e7eb0
+struct EditorRig;  // defined below (0x004e7eb0)
+extern "C" void BigBuilder2368(EditorRig* rig, RefVec_s004e_7990* out, void* arg3, float minValue) throw(...); // 0x004e7eb0
 struct VerbSink_s004e_7990 {
     virtual void v00();
     virtual void v01();
@@ -652,7 +654,7 @@ extern "C" char ComputeVerbIconData(Key3 key, uint32_t verbId, int* host, float 
         if (!(unsigned char)H::GetRM()->GetResource(&key, res.Prepare(), 0, 0, 0, 0)) {
             return 0;
         }
-        int iface = InterfaceCastEditor(&res.mp);
+        int iface = (int)QueryA((Unknown**)&res.mp);
         if (iface == 0) {
             return 0;
         }
@@ -667,7 +669,7 @@ extern "C" char ComputeVerbIconData(Key3 key, uint32_t verbId, int* host, float 
         if (!(unsigned char)H::GetRM()->GetResource(&key, res.Prepare(), 0, 0, 0, 0)) {
             return 0;
         }
-        int iface = InterfaceCastEditor(&res.mp);
+        int iface = (int)QueryA((Unknown**)&res.mp);
         if (iface == 0) {
             return 0;
         }
@@ -797,7 +799,7 @@ void Collect6720(VerbOwner* owner, IconVec* out)
     for (; i < n; ++i) {
         int verb = ((int)((SP::cSPEditorModel*)owner)->GetBlock(i));
         if (find(seen.begin(), seen.end(), verb) == seen.end()) {
-            if (IsVerbUsable((VerbData*)verb)) {
+            if (IsCreatureVerbEnabled((VerbHost*)verb)) {
                 seen.push_back(verb);
                 if (((VerbData*)verb)->GetAbilityA() != 0) {
                     int a = ((VerbData*)verb)->GetAbilityA();
@@ -958,7 +960,7 @@ extern "C" void BuildAndDispatch3(void* a, VerbSink_s004e_7990* sink, void* b, f
 {
     uint32_t scratch[6];
     RefVec_s004e_7990 vec;
-    FillRefVec3(a, &vec, b, c);
+    BigBuilder2368((EditorRig*)a, &vec, b, c);
     sink->Deliver(&vec);
 }
 

@@ -14,7 +14,7 @@ struct Quad16;
 // Retail callees with no canonical header yet (addresses in the comments).
 extern "C" __declspec(dllimport) double __cdecl strtod(const char*, char**);
 extern "C" void* memcpy(void*, const void*, unsigned int);
-extern "C" void FUN_0067e070(int x);                            // 0x0067e070
+void FUN_0067e070(unsigned int x);                              // 0x0067e070
 extern "C" void FUN_00883780();                                 // 0x00883780
 __declspec(noinline) void* FUN_00920090();
 

@@ -165,8 +165,8 @@ Vector3T operator*(const Vector3T& v, const float& s);     // 0x0041DCA0
 Vector3T operator/(const Vector3T& v, const float& s);     // 0x00453880
 Vector3T operator-(const Vector3T& a, const Vector3T& b);  // 0x0041DB10
 Vector3T operator+(const Vector3T& a, const Vector3T& b);  // 0x0041DC10
-Vector3T operator*(const Vector3T& v, const Matrix33T& m); // 0x0041DAF0
-float VectorLength(const Vector3T& v);                     // 0x0040AE50
+extern "C" Vector3T __cdecl Unchecked_idl0(const Vector3T& v, const Matrix33T& m); // 0x0041DAF0 (C-linkage def in SPGonzago/SPBlobShadow.cpp)
+extern "C" float __cdecl VectorLength(const cSPVector3* v) throw(...);            // 0x0040AE50 (C-linkage def in SPBake/SPEditorBaker.cpp)
 cSPVector3_s0048_34d0 Normalize(const Vector3T& v);                   // 0x00436CE0
 struct cSPTransform_s0048_34d0 {                   // 0x38 bytes
     uint16_t mFlags;                    // +0x00
@@ -731,7 +731,6 @@ struct RwMat33 { cSPVector3 m[3];
 cSPVector3 operator-(const cSPVector3& a, const cSPVector3& b);    // @ 0x41db10
 cSPVector3 operator+(const cSPVector3& a, const cSPVector3& b);    // @ 0x41dc10
 cSPVector3 operator-(const cSPVector3& v);                       // @ 0x422020
-float VectorLength(const cSPVector3& v);                       // @ 0x40ae50
 template<class T> struct vector_s0048_9530 {
     T* mpBegin; T* mpEnd; T* mpCapacity; uint32_t mAllocator[2];
     uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
@@ -1110,7 +1109,7 @@ cSPVector3_s0048_34d0 RotationBall_s0048_34d0::Resume()
     t.SetScale(1.0f);
     ((::BoundingBox*)&box)->TransformBy((*(Transform const*)&(t)));
     ScratchSlots<40>();
-    float len = VectorLength(this->mOffset);
+    float len = VectorLength((const cSPVector3*)&this->mOffset);
     cSPVector3_s0048_34d0 dir = this->mOffset / len;
     Vector3T zero(g_zeroVector);
     float hundred = 100.0f;
@@ -1120,7 +1119,7 @@ cSPVector3_s0048_34d0 RotationBall_s0048_34d0::Resume()
     if (SP::SegmentBoxIntersect(u, zero, box, &tval))
         dist = (1.0f - tval) * hundred;
     float off = (dist + this->mDistanceFromBoundingBox) * this->mBlock->mScale;
-    cSPVector3_s0048_34d0 res = this->mBlock->mPosition + (dir * off) * this->mBlock->mOrientation;
+    cSPVector3_s0048_34d0 res = this->mBlock->mPosition + Unchecked_idl0(dir * off, this->mBlock->mOrientation);
     return res;
 }
 
@@ -1165,11 +1164,11 @@ void RotationBall_s0048_34d0::Update()
         cSPVector3_s0048_34d0 basePos = ((BlockAccessor*)this->mBlock)->GetPosition();
         ScratchSlots<5>();
         cSPVector3_s0048_34d0 offsetDir = Normalize(this->mOffset);
-        cSPVector3_s0048_34d0 worldDir = offsetDir * ori;
+        cSPVector3_s0048_34d0 worldDir = Unchecked_idl0(offsetDir, ori);
         cSPMatrix3_s0048_34d0 rotMat;
         BuildOrientation(&rotMat, &worldDir, &g_ballUp);
         cSPVector3_s0048_34d0 valOut = ((BallV*)this)->GetHandlePosition();
-        cSPVector3_s0048_34d0 worldPos = (this->mOffset - offsetDir * 0.4f) * blockScale * ori + basePos;
+        cSPVector3_s0048_34d0 worldPos = Unchecked_idl0((this->mOffset - offsetDir * 0.4f) * blockScale, ori) + basePos;
         ((ModelPtr*)&this->mModel)->get()->mTransform.SetTranslation(worldPos);
         ((ModelPtr*)&this->mModel)->get()->mTransform.SetRotation(rotMat);
         ((AnimFn)(*(void***)(tactMgr))[6])((tactMgr), *(ModelRef*)&this->mModel, 5, valOut.x, this->mAnimateInTime, 3);
@@ -1625,7 +1624,7 @@ void cSPEditorLimbStructure_s0048_9530::UpdateLimbScale()
     basePos.y = mBaseBlock->mPosition.y;
     basePos.z = mBaseBlock->mPosition.z;
     cSPVector3 d = p - basePos;
-    mLimbOriginalScale = VectorLength(d);
+    mLimbOriginalScale = VectorLength(&d);
 }
 }  // namespace SP
 

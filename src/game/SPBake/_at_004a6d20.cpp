@@ -1,7 +1,12 @@
 // Functions near 0x004a6d20 whose own source file is not known yet.
-struct C_0043f6b0 { void FUN_0043f6b0(unsigned int, unsigned int); };
-struct C_0043fc20 { int FUN_0043fc20(unsigned int); };
-struct C_00453540 { int FUN_00453540(); };
+namespace EA { template <typename Counter> class RefCountTemplate { public: int Release(); }; }
+namespace SP {
+struct SkinMgr_s0043_f3a0;
+struct cSPEditorBlock_s0043_f3a0 {
+    void SetValid(bool valid, SkinMgr_s0043_f3a0* skin);        // 0x0043f6b0
+    bool F3fc20(void* pos);                                     // 0x0043fc20
+};
+}
 struct C_004adc20 { int FUN_004adc20(unsigned int); };
 struct C_004adc40 { int FUN_004adc40(); };
 
@@ -45,10 +50,10 @@ extern "C" void __cdecl FUN_004a6d20(int a4, int a8, int a12, int a16, int a20, 
         if ((int)(unsigned char)a24 != 0) {
             v_l85_13 = (unsigned char)0;
         } else {
-            v_l85_13 = (unsigned char)(unsigned char)((C_0043fc20*)a4)->FUN_0043fc20((unsigned int)0);
+            v_l85_13 = (unsigned char)(unsigned char)((SP::cSPEditorBlock_s0043_f3a0*)a4)->F3fc20((void*)0);
         }
         v_l10_r = (unsigned char)(unsigned char)v_l85_13;
-        ((C_0043f6b0*)a4)->FUN_0043f6b0((unsigned int)(int)v_l10_r, (unsigned int)a16);
+        ((SP::cSPEditorBlock_s0043_f3a0*)a4)->SetValid(*(bool*)&v_l10_r, (SP::SkinMgr_s0043_f3a0*)a16);
         if ((int)(unsigned char)a32 != 0) {
             v_l48_y = (int)(int)*(int*)((char*)a4 + 992);
             if (v_l48_y != 0) {
@@ -79,7 +84,7 @@ extern "C" void __cdecl FUN_004a6d20(int a4, int a8, int a12, int a16, int a20, 
         ((C_004adc20*)v_l8)->FUN_004adc20((unsigned int)(int)v_l9_f);
     }
     if (v_l8 != 0) {
-        ((C_00453540*)(v_l8 + 4))->FUN_00453540();
+        ((EA::RefCountTemplate<int>*)(v_l8 + 4))->Release();
     }
     return;
 }

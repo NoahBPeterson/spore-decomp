@@ -1,5 +1,6 @@
 // Functions near 0x006e73d0 whose own source file is not known yet.
-struct C_006e7270 { int FUN_006e7270(unsigned int, unsigned int); };
+// Host3::Method7270 is defined in SPGraphicsEffectsRenderer.cpp.
+class Host3 { public: void Method7270(void*, int); };
 
 // @ 0x006e73d0
 extern "C" void __fastcall FUN_006e73d0(char* self, int edx_unused, int a4, int a8)
@@ -21,7 +22,7 @@ extern "C" void __fastcall FUN_006e73d0(char* self, int edx_unused, int a4, int 
             t1009 = (int)((int)(a8));
             t1010 = (int)(*(int*)((char*)(t1008)));
             t1011 = (int)(t1006);
-            ((C_006e7270*)(t1011))->FUN_006e7270((unsigned int)(t1010), (unsigned int)(t1009));
+            ((Host3*)(t1011))->Method7270((void*)(t1010), (int)(t1009));
             t1015 = (int)(*(unsigned char*)((char*)(t1001)));
             t1004 = (int)(t1004 + (int)1);
             t1008 = (int)(t1008 + (int)4);

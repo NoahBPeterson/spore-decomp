@@ -286,7 +286,7 @@ struct XmlReader {
     VP VP VP
     virtual bool Read();                    // +0x0c
     VP VP VP VP VP VP VP VP VP VP VP VP VP VP VP VP VP
-    const wchar_t* GetAttr(const wchar_t* name);   // 0x00900720
+    const wchar_t* GetAttribute(const wchar_t* name);   // 0x00900720
     int            NodeType();                     // 0x00900660
     const wchar_t* Name();                         // 0x00900690
 };
@@ -410,8 +410,10 @@ void TrackVec::DoInsertValue(int* pos, int* value)
 }
 
 // @ 0x00a3d810
-extern "C" TrackIt TrackUninitCopy(TrackIt first, TrackIt last, TrackIt dest) throw(...)
+extern "C" TrackIt __cdecl TrackUninitCopy(TrackIt first, TrackIt last, TrackIt dest,
+                                           VectorCopy::Tag tag) throw(...)
 {
+    (void)tag;
     TrackIt result(dest);
     for (; first != last; ++first, ++result)
         new (&*result) TrackEntryCopy(*first);
@@ -518,9 +520,6 @@ void pixie_free(t_pixie* self)
 // @ 0x00a3e130
 VecTItem* VecTItem::AssignItems(const VecTItem* x)
 {
-    typedef VectorCopy::Iterator<tItem> CopyResult;
-    extern CopyResult __cdecl UninitializedCopy_00a3d810(tItem*, tItem*, tItem*, VectorCopy::Tag); // 0x00a3d810
-
     if (x != this) {
         const unsigned n = x->mpEnd - x->mpBegin;
         if (n > unsigned(mpCapacity - mpBegin)) {
@@ -536,7 +535,10 @@ VecTItem* VecTItem::AssignItems(const VecTItem* x)
             tItem* last = x->mpEnd;
             tItem* first = x->mpBegin + (mpEnd - mpBegin);
             _ReadWriteBarrier();
-            UninitializedCopy_00a3d810(first, last, dest, VectorCopy::Tag());
+            TrackUninitCopy(TrackIt(reinterpret_cast<TrackEntryCopy*>(first)),
+                            TrackIt(reinterpret_cast<TrackEntryCopy*>(last)),
+                            TrackIt(reinterpret_cast<TrackEntryCopy*>(dest)),
+                            VectorCopy::Tag());
         } else {
             tItem* tail = CopyForwardItems(x->mpBegin, x->mpEnd, mpBegin);
             DestroyItems(tail, mpEnd);
@@ -602,8 +604,8 @@ void VecPixieSlot::DoInsertValue(PixieSlot* pos, const PixieSlot& value)
 // @ 0x00a3e4c0
 bool Pixie::ReadSlot(XmlReader* r)
 {
-    const wchar_t* pNum = r->GetAttr(L"number");
-    const wchar_t* pName = r->GetAttr(L"name");
+    const wchar_t* pNum = r->GetAttribute(L"number");
+    const wchar_t* pName = r->GetAttribute(L"name");
     if (!r->Read()) return false;
     int number = static_cast<int>(_wtol(pNum));
     {
@@ -617,8 +619,8 @@ bool Pixie::ReadSlot(XmlReader* r)
         int type = r->NodeType();
         if (type == 1) {
             if (wcscmp(r->Name(), L"pattr") != 0) return false;
-            const wchar_t* pn = r->GetAttr(L"name");
-            const wchar_t* pv = r->GetAttr(L"value");
+            const wchar_t* pn = r->GetAttribute(L"name");
+            const wchar_t* pv = r->GetAttribute(L"value");
             sl->mItems.PushBackDefault();
             tItem* it = sl->mItems.mpEnd - 1;
             it->a = 2;

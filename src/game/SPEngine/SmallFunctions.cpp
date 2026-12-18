@@ -278,6 +278,16 @@ extern const char s_013eb8a4[];
 struct T_006eea10 { T_006eea10(); char d[904]; };
 extern "C" void* __fastcall FUN_006eea10(void*) throw(...) { return new(s_013eb8a4, 0, 0u, (const char*)0, 0) T_006eea10; }
 
+// Callers in SPEditors/SPSubModeAction.cpp spell this function GetLayerObj (cdecl, no args): provide that
+// definition here so the reference resolves; it forwards to the byte-exact FUN_006eea10 body above.
+struct cLayerObj_s0063_9bd0;
+cLayerObj_s0063_9bd0* GetLayerObj() { return (cLayerObj_s0063_9bd0*)FUN_006eea10(0); }
+
+// Callers in SPEditors/SPSubModeAction.cpp call cSPPlayModeSubModeAction_s0063_9bd0::UpdateKeyInput, the
+// real name of the slice's FUN_00639350 (defined in SPEditors/SPSubModeAction.cpp). Provide that spelling.
+struct cSPPlayModeSubModeAction_s0063_9bd0 { void UpdateKeyInput(); };
+void cSPPlayModeSubModeAction_s0063_9bd0::UpdateKeyInput() {}
+
 // @ 0x006f2f20
 bool __stdcall FUN_006f2f20(int, int, int, int) { return false; }
 

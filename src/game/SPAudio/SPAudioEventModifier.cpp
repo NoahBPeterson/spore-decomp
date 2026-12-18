@@ -479,11 +479,6 @@ struct AudioSystem_s00a3_9ce0 {
 };
 }
 }
-namespace EA {
-namespace Audio {
-AudioSystem_s00a3_9ce0* GetSystemAT_s00a3_9ce0();
-}
-}
 namespace SP {
 namespace Audio {
 struct StrPair {
@@ -972,7 +967,7 @@ namespace SP { namespace Audio {
 bool cEventModifier_s00a3_9ce0::LoadEventModifiersMap()
 {
     AutoRefConfig_s00a3_9ce0 cfg;
-    AudioSystem_s00a3_9ce0* sys = GetSystemAT_s00a3_9ce0();
+    AudioSystem_s00a3_9ce0* sys = (AudioSystem_s00a3_9ce0*)GetSystemAT();
     cfg.Reset();
     if (!sys->GetConfiguration(gEventModifiersKey.instanceID, &cfg, 0x21407ee)) return false;
     mModifierMap.Clear();
@@ -1068,7 +1063,7 @@ bool cEventModifier_s00a3_9ce0::Init()
 namespace SP { namespace Audio {
 void cEventModifierPrimitiveAlias::ModifyEvent(Command_s00a3_9ce0* cmd, int a, char* name, int capacity)
 {
-    AudioSystem_s00a3_9ce0* sys = GetSystemAT_s00a3_9ce0();
+    AudioSystem_s00a3_9ce0* sys = (AudioSystem_s00a3_9ce0*)GetSystemAT();
     RbIter it = mMap.find(sys->HashName(name));
     if (it.mpNode != mMap.anchor()) {
         const char* s = ((StrNode*)it.mpNode)->mValue.mpBegin;

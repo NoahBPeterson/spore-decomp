@@ -1,2 +1,2 @@
 # source  symbol  va  flags
-../src/game/SPBake/_at_00540210.cpp  ?FUN_00540210@D_00540210@@QAEXXZ  00540210  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/_at_00540210.cpp  ?Finish@Solver@@QAEXXZ  00540210  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

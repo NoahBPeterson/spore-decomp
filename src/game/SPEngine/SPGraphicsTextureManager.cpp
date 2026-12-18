@@ -105,14 +105,11 @@ extern "C" void* CreateIDGenerator();                                           
 extern "C" void* GetItemManager();                                                          // 0x0067dd60
 extern "C" void* GetJobManager();                                                           // 0x0068f4d0
 extern "C" void* GetAsyncRequestManager();                                                  // 0x0067dd50
-extern "C" void* CreatePlaceholderNormalTexture();                                          // 0x00761b40
+void* __cdecl FUN_00761b40();                                                               // 0x00761b40
 extern "C" char  WriteTextureAsyncFallback(int, int, int, struct TextureKey*);              // 0x006b4b60
 
-extern "C" int   ReleaseJobRef(void*);                                                      // 0x00690120
 extern "C" void  AddJobWeakDependency(void*, void*);                                        // 0x006913c0
 extern "C" void  CancelJob(void*);                                                          // 0x006926b0
-extern "C" void  RefreshJob(void*);                                                         // 0x006909b0
-extern "C" void  AssignAtomicRefPtr(void*, void*);                                          // 0x00576650
 extern "C" void  AssignJobRef(void*, void*);                                                // 0x00630540
 extern "C" void  RehashPolicyNeeded(void*, void*, int, int, int);                           // 0x00921440
 extern "C" void  OpenTextureSurface(void*, int, int, void*);                                // 0x011ef750
@@ -123,16 +120,20 @@ struct VariantRaw {
     int* GetInt();   // 0x0041e990
 };
 extern "C" void  StallUntilLoadedScan(void** pOut, int* a, int* b, void* c);                // 0x007a98b0
-extern "C" void* __fastcall AllocTextureNode(void* pClassId);                               // 0x007aa800
+// SPAppModeEditorBase.cpp defines these two types; declare them identically so the
+// operator= call resolves to the same C++ symbol (0x00576650).
+struct cAtomicRefObject;
+struct cAtomicRefPtr {
+    cAtomicRefObject* mpObject;
+    cAtomicRefPtr& operator=(cAtomicRefObject* p); // 0x00576650
+};
 extern "C" int   ArenaGetNumExportedObjects(void* arena);                                   // 0x011e23a0
 extern "C" void  ArenaGetExportedObjectByIndex(void* arena, int index, void* pOut);         // 0x011e28e0
-extern "C" void  LoadQueueUpdate(void* pQueue);                                             // 0x007aba40
-extern "C" void  DequeRemoveMatching(void* pDeque, void* pKey);                             // 0x007a9840
 extern "C" void  TextureMapEraseNode(void* pMap, void* pNode);                              // 0x00b4f930
+extern "C" void  LoadQueueUpdate(void* pQueue);                                             // 0x007aba40
 extern "C" void* TextureMapFindRaw(void* pMap, const struct TextureKey* pKey);              // 0x00833840
 extern "C" void  TextureMapFindEntry(int* out, void* key);                                  // 0x00833840
 extern "C" void  TextureMapInsertOrGet(int* out, int* key, int* extra);                     // 0x008338c0
-extern "C" bool  UpdateTextureCounter(void* a1, int a2, void* a3, float a4, float a5);      // 0x00833ba0
 
 void* __cdecl operator new(unsigned int sz, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);          // 0x00f473a0
 template <class T> void* operator new(unsigned int, T* p) { return p; }
@@ -1017,7 +1018,7 @@ extern "C" bool __fastcall TextureManagerInit(TextureManagerImpl* self, int dumm
     (void)dummy;
     if (!self->mIsInitialized) {
         self->mIsInitialized = true;
-        self->mInvalidRaster = CreatePlaceholderNormalTexture();
+        self->mInvalidRaster = FUN_00761b40();
         self->mLoadingRaster = FUN_00761c00();
         if (g_AppProperties) {
             int out;
@@ -1031,7 +1032,7 @@ extern "C" bool __fastcall TextureManagerInit(TextureManagerImpl* self, int dumm
             unsigned h1 = EA::Hash::FNV1_String8("PlaceholderNormalMap", 0x811c9dc5, 1);
             void** pSlot = (void**)&self->mPlaceholderNormalMap;
             void* created = ((FnP8)VT(self)[15])(self, h1, 0x40002700, 1, 1, 1, 8, 0x15, 0);
-            ((void(__thiscall*)(void*, void*))AssignAtomicRefPtr)(pSlot, created);
+            ((cAtomicRefPtr*)pSlot)->operator=((cAtomicRefObject*)created);
             void* o = *pSlot;
             if (!(*(unsigned char*)((char*)o + 4) & 1)) {
                 void* im = GetItemManager();
@@ -1052,7 +1053,7 @@ extern "C" bool __fastcall TextureManagerInit(TextureManagerImpl* self, int dumm
             unsigned h2 = EA::Hash::FNV1_String8("PlaceholderSpecGlossMap", 0x811c9dc5, 1);
             void** pSlot = (void**)&self->mPlaceholderSpecGlossMap;
             void* created = ((FnP8)VT(self)[15])(self, h2, 0x40002700, 1, 1, 1, 8, 0x15, 0);
-            ((void(__thiscall*)(void*, void*))AssignAtomicRefPtr)(pSlot, created);
+            ((cAtomicRefPtr*)pSlot)->operator=((cAtomicRefObject*)created);
             void* o = *pSlot;
             if (!(*(unsigned char*)((char*)o + 4) & 1)) {
                 void* im = GetItemManager();
@@ -1146,7 +1147,7 @@ void JobSlots::Clear()
     if (self[1]) {
         void* old = (void*)self[1];
         self[1] = 0;
-        ((cJobReleaseFn)ReleaseJobRef)(old);
+        ((cJob*)old)->Release();
     }
     if (self[0]) {
         volatile long* rc = (volatile long*)((char*)self[0] + 0x10);
@@ -1245,9 +1246,9 @@ extern "C" void __fastcall FinishBackgroundLoadImpl(TextureManagerImpl* self, in
     }
     void* r = job->mField2C;
     if (r) {
-        ((FnV0)RefreshJob)(r);
+        ((cJob*)r)->Resume();
         r = job->mField2C;
-        if (r) { job->mField2C = 0; ((FnV0)ReleaseJobRef)(r); }
+        if (r) { job->mField2C = 0; ((cJob*)r)->Release(); }
     }
     ((JobSlots*)slots)->Clear();
 }
@@ -1871,7 +1872,7 @@ void TextureManagerImpl::Update()
             if (!(pInst->mCacheFrameCount > 0)) {
                 if ((pInst->mFlags & 1) == 0) {
                     cTextureInstanceInternal* pLocal = pInst;
-                    ((void(__thiscall*)(void*, void*))(void*)DequeRemoveMatching)(&mLoadQueue, &pLocal);
+                    ((DequeContainer*)&mLoadQueue)->RemoveMatching((int*)&pLocal);
                 }
                 {
                     HashIterator it = mTextureInstanceMap.find(ZeroKey(pInst->mKey));
@@ -1963,7 +1964,7 @@ void* TextureManagerImpl::CreateInstance(TextureKey* key, void* pResource, void*
 {
     ScopedMutex_007ac2f0 lock(&mMutex);
 
-    cTextureInstanceInternal* inst = (cTextureInstanceInternal*)AllocTextureNode(g_TextureInstanceNodeClassId);
+    cTextureInstanceInternal* inst = (cTextureInstanceInternal*)((cNodeAllocator*)g_TextureInstanceNodeClassId)->Create();
 
     cTmListHead* head = &mTextureInstances;
     inst->mpPrev = (eastl::intrusive_list_node*)head->mpPrev;
@@ -2073,7 +2074,7 @@ void* TextureManagerImpl::RegisterBuiltInGameTexture(void* p1, uint32_t flags)
         cTextureInstanceInternal* inst = (cTextureInstanceInternal*)((char*)it.mpNode + 0xc);
         void* handle = inst;
         if ((*(uint8_t*)((char*)inst + 0xc) & 1) == 0)
-            ((void(__thiscall*)(void*, void*))(void*)DequeRemoveMatching)(&mLoadQueue, &handle);
+            ((DequeContainer*)&mLoadQueue)->RemoveMatching((int*)&handle);
 
         cTIRefCounted* pOld = (cTIRefCounted*)inst->mResource.get();
         if (obj != (int*)pOld) {
@@ -2337,7 +2338,7 @@ void* FindOrInsertTextureEntry(void* self, void* key)
 }
 
 // @ 0x00833ba0
-__declspec(noinline) bool UpdateTextureCounter(void* a1, int a2, void* a3, float a4, float a5)
+__declspec(noinline) bool TextureLoaderStub::UpdateCounterInt(void* a1, int a2, void* a3, int a4, int a5)
 {
     (void)a1; (void)a3; (void)a4; (void)a5;
     g_TextureCounter += (uint32_t)a2;

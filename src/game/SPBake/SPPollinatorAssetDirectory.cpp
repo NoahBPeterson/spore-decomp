@@ -109,7 +109,7 @@ public:
 
 namespace SP {
 cIJobManager* GetJobManager();                                        // 0x0068f4d0
-void SaveMappingsJobCallback();                                       // 0x0068f5a0
+extern "C" void InvokeJobCallback(void*, void*);                       // 0x0068f5a0
 EA::ResourceMan::Database* GetSaveArea(int id);                       // 0x006b1f90
 uint64_t ParseAssetID(const char* text);                              // 0x005418c0
 extern cDirectPropertyList* sAppProperties;                           // 0x015fd918
@@ -128,7 +128,7 @@ public:
     virtual void slot28(); virtual void slot29();
     virtual void RemoveAsset(const EA::ResourceMan::Key& key, int flags);  // slot 30 (+0x78), 0x005634e0
 };
-IObjectTemplateDB* ObjectTemplateDB();  // 0x0067cb40
+extern "C" IObjectTemplateDB* ObjectTemplateDB_0067cb40();  // 0x0067cb40
 
 namespace Pollen {
 
@@ -160,7 +160,7 @@ public:
 };
 IAuthManager* AuthManager();  // 0x00607a60
 
-SP::cPollinator* GetPollinator();  // 0x0067cb30
+extern "C" SP::cPollinator* Pollinator_0067cb30();  // 0x0067cb30
 void TrimLeadingWhitespace(PollenString16* str);   // 0x00554170
 void TrimTrailingWhitespace(PollenString16* str);  // 0x005541e0
 void* AllocateMetadataMemory(unsigned int size, const char* name, int flags, unsigned int debugFlags, const char* file, int line);  // 0x00926020
@@ -216,7 +216,7 @@ public:
     static const uint32_t kInfinite;
 };
 
-template <class T> T* object_cast(const EA::ResourceMan::ResourcePtr<EA::ResourceMan::Resource>& ptr);  // 0x00421f60
+extern "C" void* QueryB(const void* ref);  // 0x00421f60
 template <class T> T* object_cast(EA::ResourceMan::Resource* ptr);                                       // 0x00554140
 
 bool GetParentServerID(PollinatorAssetMetadata* metadata, uint64_t* parentId, uint64_t* originalId);
@@ -860,7 +860,7 @@ bool PollinatorAssetDirectory::GetServerId(const Key& key, uint64_t* pServerId, 
         EA::ResourceMan::MetaResourceKey metaKey(key.mInstance, 0x030BDEE3, key.mGroup);
         EA::ResourceMan::ResourcePtr<EA::ResourceMan::Resource> pResource;
         if (EA::ResourceMan::GetManager()->GetResource(metaKey, pResource.AsPPTypeParam(), 0, 0, 0, 0)) {
-            PollinatorAssetMetadata* pMetadata = object_cast<PollinatorAssetMetadata>(pResource);
+            PollinatorAssetMetadata* pMetadata = (PollinatorAssetMetadata*)QueryB(&pResource);
             if (pMetadata && pMetadata->GetServerID() != kInvalidAssetId && pMetadata->GetServerID() > 0xFFFFFFFF) {
                 if (pServerId)
                     *pServerId = pMetadata->GetServerID();
@@ -982,7 +982,7 @@ bool SP::Pollen::PollinatorAssetDirectory::PurgeAssetByKey(const Key& key, bool 
                 mServerId.erase(serverIt);
                 mPendingAssets2.erase(serverIt.mpNode->mValue.second);
                 if (removeFromOTDB) {
-                    ObjectTemplateDB()->RemoveAsset(key, 0);
+                    ObjectTemplateDB_0067cb40()->RemoveAsset(key, 0);
                 } else {
                     PurgeRecord(key);
                 }
@@ -1003,7 +1003,7 @@ bool SP::Pollen::PollinatorAssetDirectory::PurgeAssetById(uint64_t assetId, bool
         LocalKeyMap::iterator localIt = mLocalKey.find(assetId);
         if (localIt != mLocalKey.end()) {
             if (removeFromOTDB) {
-                ObjectTemplateDB()->RemoveAsset(localIt->second, 0);
+                ObjectTemplateDB_0067cb40()->RemoveAsset(localIt->second, 0);
             } else {
                 PurgeRecord(localIt->second);
             }
@@ -1055,7 +1055,7 @@ bool SP::Pollen::PollinatorAssetDirectory::SaveMappings()
         return false;
     }
     H::SetThreadAffinity(job, 4);
-    H::SetCallback(job, &SP::SaveMappingsJobCallback, g_15e3188);
+    H::SetCallback(job, (void (*)())&SP::InvokeJobCallback, g_15e3188);
     job->Resume();
     return true;
 }
@@ -1258,7 +1258,7 @@ void SP::Pollen::PollinatorAssetDirectory::PurgePendingAssets()
         if (GetLocalKey(*it, &localKey)) {
             mLocalKey.erase(*it);
             mServerId.erase(localKey);
-            ObjectTemplateDB()->RemoveAsset(localKey, 0);
+            ObjectTemplateDB_0067cb40()->RemoveAsset(localKey, 0);
             EA::ResourceMan::Database* saveArea = SP::GetSaveArea(0x11ac19d);
             saveArea->DeleteRecord(localKey);
             localKey.mType = PollinatorAssetMetadata::TYPE;
@@ -1464,7 +1464,7 @@ bool SP::Pollen::PollinatorAssetMetadata::SetMetadataFromEntry(
         SP::cPollinator* pollinator;
         EA::DateTime::DateTime curTime(EA::DateTime::kTimeFrameUTC);
         mLastModified = curTime.mnSeconds;
-        pollinator = GetPollinator();
+        pollinator = Pollinator_0067cb30();
 
         mAuthorStr = entry->mpAuthor->mName;
         mnServerAuthorID = static_cast<int64_t>(entry->mpAuthor->mnID);
@@ -1529,7 +1529,7 @@ bool SP::Pollen::PollinatorAssetMetadata::SetMetadataFromFields(
     if (mParentKey.mInstance != 0
         && !GetParentServerID(this, &mnParentAssetID, &mnOriginalParentAssetID)
         && mnParentAssetID == static_cast<uint64_t>(-1)) {
-        SP::cPollinator* pollinator = GetPollinator();
+        SP::cPollinator* pollinator = Pollinator_0067cb30();
         if (pollinator && pollinator->mpAsssetDirectory) {
             mnOriginalParentAssetID = mnParentAssetID;
         }
@@ -1538,7 +1538,7 @@ bool SP::Pollen::PollinatorAssetMetadata::SetMetadataFromFields(
     if (!assignNextId) {
         mnAssetID = static_cast<uint64_t>(-1);
     } else {
-        mnAssetID = GetPollinator()->mnNextAssetID;
+        mnAssetID = Pollinator_0067cb30()->mnNextAssetID;
     }
 
     mFeedURITable.clear();
@@ -1722,7 +1722,7 @@ bool GetParentServerID(PollinatorAssetMetadata* pMetadata, uint64_t* pParentID, 
                 EA::ResourceMan::MetaResourceKey metaKey(parentKey.mInstance, 0x030BDEE3, parentKey.mGroup);
                 if (EA::ResourceMan::GetManager()->GetResource(metaKey, pResource.AsPPTypeParam(), 0, 0, 0, 0)) {
                     bResult = true;
-                    pParent = object_cast<PollinatorAssetMetadata>(pResource);
+                    pParent = (PollinatorAssetMetadata*)QueryB(&pResource);
                     parentKey = pParent->GetParentKey();
                     parentID = pParent->GetAssetID();
                     if (pParent->GetOriginalParentAssetID() != kInvalidAssetId)
@@ -1760,7 +1760,7 @@ bool GetParentServerID(PollinatorAssetMetadata* pMetadata, uint64_t* pParentID, 
 namespace SP { namespace Pollen {
 int GetAssetState(const Key& key)
 {
-    SP::cPollinator* pPollinator = GetPollinator();
+    SP::cPollinator* pPollinator = Pollinator_0067cb30();
     if (pPollinator) {
         Key metaKey = key;
         metaKey.mType = 0x030BDEE3;
@@ -1769,7 +1769,7 @@ int GetAssetState(const Key& key)
         uint32_t nFlags = 0;
         uint64_t nServerID = kInvalidAssetId;
         if (pResourceMan->GetResource(metaKey, pObject.AsPPTypeParam(), 0, 0, 0, 0)) {
-            PollinatorAssetMetadata* pMetadata = object_cast<PollinatorAssetMetadata>(pObject);
+            PollinatorAssetMetadata* pMetadata = (PollinatorAssetMetadata*)QueryB(&pObject);
             if (pMetadata) {
                 if (pMetadata->GetAssetID() < 0xFFFFFFFF)
                     return 0;
@@ -1790,7 +1790,7 @@ bool GetAssetMetadata(const Key& key, PollinatorAssetMetadata** ppMetadata)
     EA::ResourceMan::ResourcePtr<EA::ResourceMan::Resource> pResource;
     EA::ResourceMan::MetaResourceKey metaKey(key.mInstance, 0x030BDEE3, key.mGroup);
     if (EA::ResourceMan::GetManager()->GetResource(metaKey, pResource.AsPPTypeParam(), 0, 0, 0, 0)) {
-        ScopedRefCount<PollinatorAssetMetadata> pMetadata(object_cast<PollinatorAssetMetadata>(pResource));
+        ScopedRefCount<PollinatorAssetMetadata> pMetadata((PollinatorAssetMetadata*)QueryB(&pResource));
         if (pMetadata) {
             if (ppMetadata)
                 *ppMetadata = pMetadata.detach();

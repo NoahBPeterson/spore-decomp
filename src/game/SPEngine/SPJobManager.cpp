@@ -316,7 +316,7 @@ public:
 };
 
 struct cJobThreadExt : public cJobThread {
-    void DestructExt();  // 0x0068f4e0
+    __declspec(noinline) void DestructExt();  // 0x0068f4e0
 };
 
 // Layout-sensitive EH/ctor/dtor views (matching retail intrusive_list ctor/dtor semantics)
@@ -466,12 +466,12 @@ void ClsF4A0::Reset()
 }
 
 // @ 0x0068f4e0
-extern "C" void JobThreadDestruct(cJobThread* p)
+__declspec(noinline) void cJobThreadExt::DestructExt()
 {
-    (void)p->mThread;
-    p->mSemaphore.~Semaphore();
-    p->JobWaitNode::mpNext = 0;
-    p->JobWaitNode::mpPrev = 0;
+    (void)mThread;
+    mSemaphore.~Semaphore();
+    JobWaitNode::mpNext = 0;
+    JobWaitNode::mpPrev = 0;
 }
 
 // @ 0x0068f540

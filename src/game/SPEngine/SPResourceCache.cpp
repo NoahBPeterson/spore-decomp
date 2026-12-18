@@ -12,6 +12,7 @@
 #include "EA/ResourceMan/Database.h"
 
 #include "EA/ResourceMan/Key.h"
+#include "EA/Allocator/ZoneObject.h"
 #include "EA/IO/IStream.h"
 #include "EA/IO/MemoryStream.h"
 #include "eastl/list.h"
@@ -51,23 +52,27 @@ extern void* vtbl_CacheMgrData;      // 0x014084f0
 static const char kEastlAllocFile[] = "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h"; // 0x013ebb38
 
 extern "C" {
-void* RBTreeIncrement(void*);                                       // 0x00921580
-void  RBTreeErase(void*, void*);                                    // 0x00921880
 extern "C" void  RBTreeInsert_009216a0(void* n, void* p, void* h, int s) throw(...);               // 0x009216a0
 void* RBTreeDecrement(void* n);                                     // 0x009215c0
-void* ZoneAlloc(unsigned size, const char* name, int, int, int, int); // 0x00926020
 long long __stdcall __allmul(int, int, int, int);                             // 0x011e0a90
-void  IO_WriteUint32(void* stream, void* src, int n, int flags);    // 0x0093aa70
-void  IO_WriteUint64(void* stream, void* src, int n, int flags);    // 0x0093ab10
-void* __fastcall MemStreamGetData(void* self, int);                 // 0x0093ba70
-__int64 __fastcall AtomicRead64(__int64* p);                        // 0x0068c140
 }
+
+// Retail callees declared exactly as the definitions spell them (C++ linkage).
+struct RBNode;                                                   // 0x00921580
+RBNode* RBTreeIncrement(RBNode* n);
+namespace eastl { void RBTreeErase(rbtree_node_base* pNode, rbtree_node_base* pNodeAnchor); } // 0x00921880
+unsigned __int64 __fastcall AtomicRead64(volatile unsigned __int64* p);      // 0x0068c140
+namespace EA { namespace IO {
+bool WriteUint32(IStream* pStream, const uint32_t* pData, uint32_t count, int endian); // 0x0093aa70
+bool WriteUint64(IStream* pStream, const uint64_t* pData, uint32_t count, int endian); // 0x0093ab10
+}}  // namespace EA::IO
+struct MemoryStream_s0093_ba70 { int GetData(); };               // 0x0093ba70
 
 struct AtomicPair {
     int lo;
     int hi;
     void Init(int a, int b); // 0x0068c1b0
-    __int64 Read() { return AtomicRead64((__int64*)this); }
+    __int64 Read() { return AtomicRead64((volatile unsigned __int64*)this); }
     __declspec(noinline) __int64 SwapHead(int node, __int64 expected); // 0x006afc40
 };
 
@@ -323,16 +328,16 @@ void CacheEntrySerializer::serialize(void* stream)
     int header[2];
     header[0] = mFlags;
     header[1] = mKind;
-    IO_WriteUint64(stream, header, 1, 0);
+    EA::IO::WriteUint64((IStream*)stream, (const uint64_t*)header, 1, 0);
     int value = (int)(mpEnd - mpBegin) >> 4;
-    IO_WriteUint32(stream, &value, 1, 0);
+    EA::IO::WriteUint32((IStream*)stream, (const uint32_t*)&value, 1, 0);
     for (char* p = mpBegin, *end = mpEnd; p != end; p += 0x10) {
         value = *(int*)(p + 8);
-        IO_WriteUint32(stream, &value, 1, 0);
+        EA::IO::WriteUint32((IStream*)stream, (const uint32_t*)&value, 1, 0);
         value = *(int*)(p + 4);
-        IO_WriteUint32(stream, &value, 1, 0);
+        EA::IO::WriteUint32((IStream*)stream, (const uint32_t*)&value, 1, 0);
         value = *(int*)(p + 0xc);
-        IO_WriteUint32(stream, &value, 1, 0);
+        EA::IO::WriteUint32((IStream*)stream, (const uint32_t*)&value, 1, 0);
     }
 }
 
@@ -352,9 +357,9 @@ void ResourceCache::AppendToStream(void* s)
     } else {
         st->SetPosition(0, EA::IO::kPositionTypeBegin);
         int magic = 0x4c525531;
-        IO_WriteUint32(st, &magic, 1, 0);
+        EA::IO::WriteUint32(st, (const uint32_t*)&magic, 1, 0);
         int zero = 0;
-        IO_WriteUint32(st, &zero, 1, 0);
+        EA::IO::WriteUint32(st, (const uint32_t*)&zero, 1, 0);
         size = 0;
     }
 
@@ -369,12 +374,12 @@ void ResourceCache::AppendToStream(void* s)
             pos = extra + size + 4;
     }
     st->SetPosition(pos, EA::IO::kPositionTypeBegin);
-    IO_WriteUint32(st, &msize, 1, 0);
-    void* data = MemStreamGetData(stream, msize);
+    EA::IO::WriteUint32(st, (const uint32_t*)&msize, 1, 0);
+    void* data = (void*)((MemoryStream_s0093_ba70*)stream)->GetData();
     st->Write(data, msize);
     st->Flush();
     st->SetPosition(4, EA::IO::kPositionTypeBegin);
-    IO_WriteUint32(st, &pos, 1, 0);
+    EA::IO::WriteUint32(st, (const uint32_t*)&pos, 1, 0);
 }
 
 struct IResCacheRel { virtual void Slot0(); virtual void Release1(); virtual void Release2(); };
@@ -517,7 +522,7 @@ char CacheKeyCheck::HasKey(int* p)
 // @ 0x006afc40
 __int64 AtomicPair::SwapHead(int node, __int64 expected)
 {
-    __int64 e = AtomicRead64(&expected);
+    __int64 e = AtomicRead64((volatile unsigned __int64*)&expected);
     unsigned hi = ((unsigned)((unsigned __int64)e >> 32) | (unsigned)(node >> 31)) + 1;
     __int64 nv = ((__int64)hi << 32) | (unsigned)node;
     __int64 old = _InterlockedCompareExchange64((volatile __int64*)this, nv, e);
@@ -529,17 +534,17 @@ void LockFreeQueue::ClearFreeList()
 {
     while ((int)mFreeList.Read() != 0) {
         __declspec(align(8)) __int64 h = *(__int64*)&mFreeList;
-        LockFreeNode* p = (LockFreeNode*)(int)AtomicRead64(&h);
+        LockFreeNode* p = (LockFreeNode*)(int)AtomicRead64((volatile unsigned __int64*)&h);
         mFreeList.lo = p->mNext.lo;
         mFreeList.hi = p->mNext.hi;
-        operator delete[]((void*)(int)AtomicRead64(&h));
+        operator delete[]((void*)(int)AtomicRead64((volatile unsigned __int64*)&h));
     }
 }
 
 // @ 0x006afd10
 void LockFreeQueue::PushFree(__int64 x)
 {
-    LockFreeNode* node = (LockFreeNode*)(int)AtomicRead64(&x);
+    LockFreeNode* node = (LockFreeNode*)(int)AtomicRead64((volatile unsigned __int64*)&x);
     // The original copies two *uninitialised* stack dwords into the new node
     // (cl left those field stores as bare stack loads).  Under the test harness
     // that stack fill is 0xCCCCCCCC, so reproduce exactly that value.
@@ -550,12 +555,12 @@ void LockFreeQueue::PushFree(__int64 x)
     node->mData[4] = (int)0xcccccccc;
     for (;;) {
         __int64 head = *(__int64*)&mFreeList;
-        LockFreeNode* n = (LockFreeNode*)(int)AtomicRead64(&x);
+        LockFreeNode* n = (LockFreeNode*)(int)AtomicRead64((volatile unsigned __int64*)&x);
         n->mNext.lo = (int)head;
         n->mNext.hi = (int)((unsigned __int64)head >> 32);
-        int nd = (int)AtomicRead64(&x);
+        int nd = (int)AtomicRead64((volatile unsigned __int64*)&x);
         __int64 hcopy = head;
-        __int64 expected = AtomicRead64(&hcopy);
+        __int64 expected = AtomicRead64((volatile unsigned __int64*)&hcopy);
         unsigned hi = ((unsigned)((unsigned __int64)expected >> 32) | (nd >> 31)) + 1;
         __int64 nv = ((__int64)hi << 32) | (unsigned)nd;
         if (_InterlockedCompareExchange64((volatile __int64*)&mFreeList, nv, expected) == expected)
@@ -572,7 +577,7 @@ void ResourceCache::StartJob()
     for (AreaListNode* n = list.mpNext; n != &list; n = n->mpNext) {
         __int64* pv = (__int64*)n->mpValue;
         __int64 v = *pv;
-        IO_WriteUint64(st, &v, 1, 0);
+        EA::IO::WriteUint64(st, (const uint64_t*)&v, 1, 0);
         ((CacheEntrySerializer*)pv)->serialize(st);
     }
 }
@@ -744,7 +749,7 @@ bool CacheDatabaseAdapter::Open(int a, unsigned* p3, unsigned* p4, int p5, int p
         return f34(m0c, a, p3, p4, p5, p6, p7);
     unsigned tmp = 0;
     if (f34(m0c, a, &tmp, p4, p5, p6, p7)) {
-        char* ad = (char*)ZoneAlloc(0x14, "App/LRUCache/RecordAdapter", 0, 0, 0, 0);
+        char* ad = (char*)EA::Allocator::ZoneObject::operator new(0x14, "App/LRUCache/RecordAdapter", 0, 0, 0, 0);
         char* obj = 0;
         if (ad)
             obj = (char*)((CacheRecordAdapterStub*)ad)->Create(this, (void*)tmp);
@@ -764,9 +769,9 @@ bool CacheDatabaseAdapter::Open(int a, unsigned* p3, unsigned* p4, int p5, int p
 void LockFreeQueue::Drain()
 {
     AtomicPair* p = &mHead;
-    while ((int)AtomicRead64((__int64*)p) != 0) {
+    while ((int)AtomicRead64((volatile unsigned __int64*)p) != 0) {
         __int64 val = *(__int64*)p;
-        LockFreeNode* n = (LockFreeNode*)(int)AtomicRead64((__int64*)p);
+        LockFreeNode* n = (LockFreeNode*)(int)AtomicRead64((volatile unsigned __int64*)p);
         p->lo = n->mNext.lo;
         p->hi = n->mNext.hi;
         PushFree(val);
@@ -869,22 +874,22 @@ bool __stdcall FUN_006b05d0(void* self)
 AtomicPair* LockFreeQueue::AllocNode(AtomicPair* out, void* src)
 {
     __int64 lhead = *(__int64*)&mFreeList;
-    __int64 head = AtomicRead64(&lhead);
+    __int64 head = AtomicRead64((volatile unsigned __int64*)&lhead);
     while ((int)head != 0) {
-        LockFreeNode* h2 = (LockFreeNode*)(int)AtomicRead64(&lhead);
+        LockFreeNode* h2 = (LockFreeNode*)(int)AtomicRead64((volatile unsigned __int64*)&lhead);
         __int64 lnext = *(__int64*)&h2->mNext;
-        __int64 next = AtomicRead64(&lnext);
+        __int64 next = AtomicRead64((volatile unsigned __int64*)&lnext);
         __int64 lh = lhead;
-        __int64 expected = AtomicRead64(&lh);
+        __int64 expected = AtomicRead64((volatile unsigned __int64*)&lh);
         unsigned hi = ((unsigned)((unsigned __int64)expected >> 32) | ((int)next >> 31)) + 1;
         __int64 nv = ((__int64)hi << 32) | (unsigned)(int)next;
         if (_InterlockedCompareExchange64((volatile __int64*)&mFreeList, nv, expected) == expected) {
             AtomicPair scratch;
             scratch.Init(0, 0);
-            LockFreeNode* n = (LockFreeNode*)(int)AtomicRead64(&lhead);
+            LockFreeNode* n = (LockFreeNode*)(int)AtomicRead64((volatile unsigned __int64*)&lhead);
             n->mNext = scratch;
             if (src) {
-                LockFreeNode* d = (LockFreeNode*)(int)AtomicRead64(&lhead);
+                LockFreeNode* d = (LockFreeNode*)(int)AtomicRead64((volatile unsigned __int64*)&lhead);
                 for (int i = 0; i < 5; ++i)
                     d->mData[i] = ((int*)src)[i];
             }
@@ -893,7 +898,7 @@ AtomicPair* LockFreeQueue::AllocNode(AtomicPair* out, void* src)
             return out;
         }
         lhead = *(__int64*)&mFreeList;
-        head = AtomicRead64(&lhead);
+        head = AtomicRead64((volatile unsigned __int64*)&lhead);
     }
     void* node = FUN_006b0530(src);
     out->Init((int)node, 0);
@@ -1085,8 +1090,8 @@ void ResourceCache::ReleaseArea(AreaListNode* it)
   ((RBTreeHead*)&map)->FindLower((void**)&node, (unsigned int*)&key);
   if (node != (AreaMapNode*)&map.head) {
     --map.size;
-    RBTreeIncrement(node);
-    RBTreeErase(node, &map.head);
+    RBTreeIncrement((RBNode*)node);
+    eastl::RBTreeErase((eastl::rbtree_node_base*)node, (eastl::rbtree_node_base*)&map.head);
     operator delete[](node);
   }
   AreaListNode* p = it->mpNext->mpPrev;

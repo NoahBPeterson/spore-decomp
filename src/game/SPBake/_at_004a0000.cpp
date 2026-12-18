@@ -243,9 +243,6 @@ namespace SP {
 extern void* g_vtbl_ability;                                             // 0x013ef094
 }
 namespace SP {
-extern void __fastcall FUN_004ad330(void* self);                         // 0x004ad330
-}
-namespace SP {
 extern void __fastcall FUN_004fd940(void* self);                         // 0x004fd940
 }
 namespace SP {
@@ -466,7 +463,7 @@ struct Matrix33T_s004a_d550 {                              // rw::math::fpu::Mat
     cSPVector3 xAxis, yAxis, zAxis;
 };
 struct cSPMatrix3_s004a_d550 : Matrix33T_s004a_d550 {};
-cSPVector3& operator*=(cSPVector3& v, const float& s);           // 0x41dba0
+extern "C" cSPVector3& __cdecl ScaleInPlace(cSPVector3& v, const float& s);   // 0x0041dba0 (_ScaleInPlace, defined in SPGonzago/SPBlobShadow.cpp)
 struct cSPTransform_s004a_d550 {
     uint16_t mFlags;
     uint16_t mModificationCount;
@@ -758,7 +755,7 @@ void cSPEditorModel_s004a_b690::ModelTeardown()
 {
     *(void**)this = &g_vtbl_model_a;
     *(void**)((char*)this + 4) = &g_vtbl_model_b;
-    FUN_004ad330(this);
+    ((SP::cSPEditorModel*)this)->Clear();
     char* v = (char*)this + 0xc8;
     for (uint32_t i = *(uint32_t*)v; i < *(uint32_t*)(v + 4); i += 0x18) {
     }
@@ -993,8 +990,8 @@ void cSPEditorModel_s004a_d550::GetBlockBoundingBoxes(vector_s004a_d550<cSPBound
     for (int i = 0, n = mBlockList.size(); i < n; i++) {
         boxes[i] = mBlockList[i]->GetBBox(2, 1, 0);
         if (mBlockList[i]->mFlags.test(10)) {
-            boxes[i].mMin *= 1.1f;
-            boxes[i].mMax *= 1.1f;
+            ScaleInPlace(boxes[i].mMin, 1.1f);
+            ScaleInPlace(boxes[i].mMax, 1.1f);
         }
         cSPTransform_s004a_d550 t;
         ScratchSlots<1>();

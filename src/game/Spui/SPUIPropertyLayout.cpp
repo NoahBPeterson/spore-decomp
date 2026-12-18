@@ -21,7 +21,7 @@ extern "C" unsigned* FUN_0068a2e0() throw(...);                          // 0x00
 #include "SP/Accessor.h"
 namespace SP { class cString; }
 namespace SP { struct ResourceKey; }
-namespace SP { void LoadFromTextProperty(SP::ResourceKey*, SP::cString*) throw(...); }  // 0x006b56d0
+extern "C" void __cdecl FUN_006b56d0(SP::ResourceKey*, SP::cString*) throw(...);  // 0x006b56d0
 namespace EA { namespace Locale { int SetNumberString(double, wchar_t*, int, wchar_t const*); } }  // 0x00881ea0
 using EA::Variant;
 
@@ -692,7 +692,7 @@ void CPL::func20h()
       const void* pv = (src->mTypeId == 0x22 || src->mTypeId == 0x10)
                            ? VarData(src)
                            : (const void*)FUN_006bb660();
-      SP::LoadFromTextProperty((SP::ResourceKey*)((const EStringView*)pv), (SP::cString*)&s);
+      FUN_006b56d0((SP::ResourceKey*)((const EStringView*)pv), (SP::cString*)&s);
       w->Set80((unsigned)(size_t)s.c_str());
       s.~EString();
     } else {

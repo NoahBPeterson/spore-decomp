@@ -7,11 +7,12 @@
 #include "SP/cAsyncResourceRequest.h"
 #include "SP/cJob.h"
 #include "SP/cJobManager.h"
+#include "EA/Allocator/ZoneObject.h"
 #include <intrin.h>
 #include <string.h>
 
 // unnamed retail callees and globals (address in the comment)
-extern "C" void ea_dealloc(void*);          // 0x00f47380
+void operator delete[](void*);              // 0x00f47380 (EA::Allocator deallocate)
 extern void FUN_006ae090(void*);            // 0x006ae090 callback thunk
 extern void* vtbl_14093bc;
 extern void* vtbl_13effb8;
@@ -20,7 +21,7 @@ extern void* vtbl_13ef094;
 extern void* vtbl_14094b4;
 extern void* vtbl_14094b0;
 extern void* vtbl_13fa72c;
-extern "C" void* ea_eastl_alloc(unsigned size, void* zone, int, int, const char* file, int line); // 0xf473a0
+void* operator new[](size_t size, const char* name, int flags, unsigned debugFlags, const char* file, int line); // 0xf473a0
 
 // ---- items of slice s006ad5c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct Job {
@@ -29,7 +30,7 @@ struct Job {
 struct AsyncJobStatus {
     SP::tJobStatus GetStatus() const; // 0x0068f970; reads status under the job-manager lock
 };
-extern "C" void ea_dealloc(void*);          // 0x00f47380
+void operator delete[](void*);              // 0x00f47380
 extern void FUN_006ae090(void*);            // 0x006ae090 callback thunk
 struct Releasable { virtual void s0(); virtual void Release(); };
 struct ObjX {
@@ -65,7 +66,7 @@ extern void* vtbl_13ef094;
 extern void* vtbl_14094b4;
 extern void* vtbl_14094b0;
 extern void* vtbl_13fa72c;
-extern "C" void* ea_eastl_alloc(unsigned size, void* zone, int, int, const char* file, int line); // 0xf473a0
+void* operator new[](size_t size, const char* name, int flags, unsigned debugFlags, const char* file, int line); // 0xf473a0
 struct Job0   { void GetStatus(); };        // 0x690120
 struct Job2   { void Add(); };              // FUN_0068f950
 // ---- items of slice s006ad5c0 end
@@ -129,9 +130,8 @@ static inline bool KeyLess3(unsigned a0, unsigned a1, unsigned a2,
     if (a2 != b2) return a2 < b2;
     return a1 < b1;
 }
-extern "C" void* F_926020(int, const char*, int, int, int, int);   // 0x926020 zone new
 extern "C" void  F_6aec50(void);                                   // 0x6aec50 continuation
-extern "C" void* F_921580(void*);                                  // 0x921580 RBTreeIncrement
+RBNode* RBTreeIncrement(RBNode*);                                  // 0x921580 eastl::RBTreeIncrement
 extern "C" void  F_9216a0(void*, void*, void*, int);               // 0x9216a0 RBTreeInsert
 extern void*     __fastcall F_6ae660(void* self, int, void*);      // 0x6ae660 allocate node
 extern void      __fastcall F_6ae700(void* self, int, void*, void*, void*, int); // 0x6ae700 hint insert
@@ -357,7 +357,7 @@ RBIterator RBTree::Erase(RBIterator position)
 {
     --size;
     RBNode* node = position.mpNode;
-    position.mpNode = static_cast<RBNode*>(F_921580(node));
+    position.mpNode = static_cast<RBNode*>(RBTreeIncrement(node));
     RBTreeErase(node, anchor);
     if (node->mgr)
         node->mgr->Release();
@@ -380,7 +380,7 @@ void RBTree::DoNukeSubtree(RBNode* n)
         if (mgr)
             mgr->Release();
         if (n < poolBegin || n >= poolEnd) {
-            ea_dealloc(n);
+            operator delete[](n);
         } else {
             n->left = freeList;
             freeList = n;
@@ -416,7 +416,7 @@ inline ResKeyNode_6ae660* ResKeyPoolTake_6ae660(ResKeyPool_6ae660* pool)
     if (n)
         pool->mpHead = *(void**)n;
     else
-        n = (ResKeyNode_6ae660*)ea_eastl_alloc(pool->mnNodeSize, "EASTL", 0, 0,
+        n = (ResKeyNode_6ae660*)operator new[](pool->mnNodeSize, "EASTL", 0, 0,
                            "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
                            0xd1);
     return n;
@@ -431,11 +431,12 @@ ResKeyNode_6ae660* ResKeyPool_6ae660::AllocNode(const ResKeyValue_6ae660& value)
 }
 
 // @ 0x006ae880
-void FUN_006ae880()
+struct AsyncMgr { void RequestComplete(void* req, void* arg); };
+void AsyncMgr::RequestComplete(void* req, void* arg)
 {}
 
 // @ 0x006ae940
-void FUN_006ae940()
+void ShutdownAsyncResourceManager()
 {}
 
 // @ 0x006aea90
@@ -464,7 +465,7 @@ AsyncNode** __fastcall FUN_006aec60(void* self, int, AsyncNode** out, AsyncNode*
         *out = it;
         return out;
     }
-    AsyncNode* next = (AsyncNode*)F_921580(hint);
+    AsyncNode* next = (AsyncNode*)RBTreeIncrement((RBNode*)hint);
     if (KeyLess3(hint->k0, hint->k1, hint->k2, key->k0, key->k1, key->k2) &&
         KeyLess3(key->k0, key->k1, key->k2, next->k0, next->k1, next->k2)) {
         if (hint->pLeft != 0) {
@@ -539,7 +540,7 @@ char __fastcall FUN_006aee60(void* self, int, void* job)
         }
         if (local == 0) {
             if (((unsigned(__fastcall*)(void*, int))(*(void***)obj)[5])(obj, 0) == 0) {
-                void* mem = F_926020(0x18, "App/AsyncRequest/SharedPointer", 0, 0, 0, 0);
+                void* mem = EA::Allocator::ZoneObject::operator new(0x18, "App/AsyncRequest/SharedPointer", 0, 0, 0, 0);
                 void* made = mem ? F_93bca0(mem, 0, arg, (void*)"App/AsyncRequest/SharedPointer") : 0;
                 F_6ae2a0(&local, 0, made);
                 if (arg != 0) {
@@ -585,10 +586,15 @@ char __fastcall FUN_006aee60(void* self, int, void* job)
     return r;
 }
 
+struct AsyncMap_6af150 {
+    void** FindOrEmplace(AsyncKey* key);     // 0x006af080
+};
+
 // 006af080  fixed_map find-or-emplace, returns pointer to the mapped value
 // @ 0x006af080
-void** __fastcall FUN_006af080(void* self, int, AsyncKey* key)
+void** AsyncMap_6af150::FindOrEmplace(AsyncKey* key)
 {
+    void* self = this;
     AsyncNode* it;
     F_c7f560(self, 0, &it, key);
     AsyncNode* node = it;
@@ -613,9 +619,6 @@ struct AsyncRequest_6af150 {
 };
 void* operator new(size_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 void operator delete(void* p, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);   // 0x00f47380
-struct AsyncMap_6af150 {
-    void** FindOrEmplace(AsyncKey* key);     // 0x006af080 (thiscall view of FUN_006af080)
-};
 extern char g_MutexLockArg_01409448;    // 0x01409448, the argument every Mutex::Lock call here passes
 struct AsyncLock_6af150 {
     Mutex2* mpMutex;

@@ -236,8 +236,7 @@ struct IBehaviorBroadcastServer {
   bool Add(void* msgKey, void* data, char flag);   // 0x007fa390
 };
 
-extern "C" IMsgServerDispatch* __cdecl EA_Messaging_GetServer();
-extern "C" void __cdecl PropValF(void*);  // 0x00e4a9c0
+namespace SP { unsigned int PropValF(int); }  // 0x00e4a9c0
 
 // ---- cSPUIBehaviorTimeFunction (exact retail layout matching cSPUIBehaviorTimeFunction.h, 0x48 bytes)
 struct TimeFunctionObj;
@@ -990,7 +989,7 @@ struct PluginWinProc {
 void* gBehaviorEventGlobal = 0;
 
 extern "C" BehaviorGlobalSingleton* FUN_007f93e0() throw(...);             // 0x007f93e0
-namespace EA { namespace Messaging { void SetServer(EA::Messaging::Server* s) throw(...); } }                 // 0x00883870
+extern "C" unsigned int FUN_00883870(unsigned int p) throw(...);             // 0x00883870 (EA::Messaging::SetServer)
 void InitBehaviorWorld(IWorldHost* host);                          // 0x007fc330
 void ShutdownBehaviorWorld(IWorldHost* host);                      // 0x007fb7b0
 IRefHost* ResolveRefHost(void* arg);                               // 0x011b7240
@@ -1408,7 +1407,7 @@ bool IBehaviorBroadcastServer::Add(void* msgKey, void* data, char flag)
 {
   uint32_t msg = (uint32_t)msgKey;
   if (msg < 0x1d) {
-    IMsgServerDispatch* srv = EA_Messaging_GetServer();
+    IMsgServerDispatch* srv = reinterpret_cast<IMsgServerDispatch*>(EA::Messaging::GetServer());
     if (flag == '\0')
       srv->PostDeferred(msg, data, 0, 0);
     else
@@ -1424,8 +1423,8 @@ bool IBehaviorBroadcastServer::Add(void* msgKey, void* data, char flag)
   }
   if (!special)
     return true;
-  PropValF(data);
-  IMsgServerDispatch* srv = EA_Messaging_GetServer();
+  SP::PropValF((int)data);
+  IMsgServerDispatch* srv = reinterpret_cast<IMsgServerDispatch*>(EA::Messaging::GetServer());
   if (flag == '\0')
     srv->PostDeferred(msg, data, 0, 0);
   else
@@ -1862,7 +1861,7 @@ void ShutdownBehaviorWorld(IWorldHost* host)
     IModelWorld* modelWorld = host->GetWorld();
     modelWorld->SetCurrent(sPrevBehaviorWorld);
     EA::Messaging::Server* server = EA::Messaging::GetServer();
-    EA::Messaging::SetServer(0);
+    FUN_00883870(0);
     server->Shutdown();
     delete server;
   }

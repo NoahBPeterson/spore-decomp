@@ -9,7 +9,7 @@
 // unnamed retail callees and globals (address in the comment)
 extern "C" void* __cdecl memcpy(void*, const void*, unsigned int);
 extern "C" void* __cdecl CreateParser();                 // 0x008408d0 EA::ArgScript::CreateParser
-extern "C" bool __cdecl WildcardMatch(const char*, const char*, int);   // EA::Text::WildcardMatch
+namespace EA { namespace Text { bool __cdecl WildcardMatch(const char*, const char*, bool); } }  // 0x0093d5d0
 extern "C" void __cdecl Output_00841000(void*, const char*, ...) throw(...);                // 0x00841000 EA::ArgScript::Output_00841000
 #include <intrin.h>
 #include "EA/Trace/LogRecord.h"
@@ -71,7 +71,7 @@ struct Cmd_f640 {
     void* begin;   // +0x04
     void* end;     // +0x08
     void push_back(void** v);
-    void grow(void* at, void* v);   // FUN_00690b80
+    __declspec(noinline) void grow(void* at, void* v);   // FUN_00690b80
 };
 #define TC0(R, p, off)            ((R(__thiscall*)(void*))VT(p)[(off) / 4])(p)
 #define TC1(R, p, off, A, a)      ((R(__thiscall*)(void*, A))VT(p)[(off) / 4])(p, a)
@@ -84,9 +84,8 @@ void __cdecl operator delete(void*, const char* pName, int flags, unsigned debug
 void __cdecl operator delete(void*) throw();   // 0x00f47380
 #define EA_ALLOC_H "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h"
 struct NodeHdr { NodeHdr* right; NodeHdr* left; NodeHdr* parent; char color; char pad[3]; };
-extern "C" NodeHdr* __cdecl RBTreeIncrement(NodeHdr*);                       // 0x921580
 extern "C" void __cdecl RBTreeInsert_009216a0(NodeHdr* node, NodeHdr* parent, NodeHdr* anchor, int left) throw(...);  // 0x9216a0
-extern "C" void __cdecl RBTreeErase(NodeHdr* node, NodeHdr* anchor);         // 0x921880
+namespace eastl { void __cdecl RBTreeErase(rbtree_node_base* node, rbtree_node_base* anchor); }  // 0x921880
 struct ICmdRef {   // EA::ArgScript::cICommand: slot 3 AddRef, slot 4 Release
 virtual void s0();
 virtual void s1();
@@ -170,7 +169,7 @@ struct ParserRef {   // EA::AutoRefCount<cIParser>
 struct PtrVec {
     const char** b; const char** e; const char** c;
     ~PtrVec() { if (b && ((int*)b)[-1] != 0) operator delete(b); }
-    void grow(const char** at, const char** v);     // 0x690b80
+    __declspec(noinline) void grow(const char** at, const char** v);     // 0x690b80
 };
 struct ConsoleRef {   // EA::AutoRefCount<cICheatConsole>
     IRef* p;
@@ -222,8 +221,8 @@ struct RefSet {
     {
         RefSetIter iErase(position);
         --count;
-        position.mpNode = RBTreeIncrement(position.mpNode);
-        RBTreeErase(iErase.mpNode, &a);
+        position.mpNode = (NodeHdr*)RBTreeIncrement((RBNode*)position.mpNode);
+        eastl::RBTreeErase((eastl::rbtree_node_base*)iErase.mpNode, (eastl::rbtree_node_base*)&a);
         IRef* v = ((SetNode*)iErase.mpNode)->v;
         if (v) v->Release();
         operator delete(iErase.mpNode);
@@ -262,14 +261,18 @@ struct Cmd_eae0 {
     void* p10;       // +0x10 cheat manager (virtual interface)
     void Execute(HelpArgs* args);
 };
-extern "C" void __cdecl FUN_00690b80(void*, void*);
+extern "C" void __cdecl WaitingList1_Insert(void* vec, void* pos, void* value) throw(...);  // 0x00690b80
+// Local spellings of the retail vector-insert helper: keep the original
+// __thiscall call bytes while resolving the reference to WaitingList1_Insert.
+__declspec(noinline) void Cmd_f640::grow(void* at, void* v) { WaitingList1_Insert(this, at, v); }
+__declspec(noinline) void PtrVec::grow(const char** at, const char** v) { WaitingList1_Insert(this, (void*)at, (void*)v); }
 // ---- items of slice s0067eae0 end
 
 // unnamed retail callees and globals that name local stubs (address in the comment)
 
 // ---- items of slice s0067d550 begin (TODO(rewrite): local stubs, replace by canonical classes)
 
-extern "C" void __cdecl eaFree(void* p);
+void __cdecl operator delete[](void* p) throw();   // 0x00f47380
 extern bool __stdcall FlagCheckA(void* pObj);
 #pragma intrinsic(_InterlockedExchange)
 #pragma intrinsic(_InterlockedExchangeAdd)
@@ -507,7 +510,7 @@ struct PairBString {
     mpEnd = CharStringUninitializedCopy(pBegin, pEnd, mpBegin);
     *mpEnd = 0;
   }
-  ~PairBString() { if ((mpCapacity - mpBegin) > 1 && mpBegin) eaFree(mpBegin); }
+  ~PairBString() { if ((mpCapacity - mpBegin) > 1 && mpBegin) operator delete[](mpBegin); }
   static char* CharStringUninitializedCopy(const char* pSource, const char* pSourceEnd, char* pDestination) {
     memcpy(pDestination, pSource, (size_t)(pSourceEnd - pSource));
     return pDestination + (pSourceEnd - pSource);
@@ -777,7 +780,7 @@ class __declspec(novtable) ConsoleStreamDtorView_67ea40 : public EA::IO::IStream
 // @ 0x0067ea40
 ConsoleStreamDtorView_67ea40::~ConsoleStreamDtorView_67ea40()
 {
-  if ((mpCapacity - mpBegin) > 1 && mpBegin) eaFree(mpBegin);
+  if ((mpCapacity - mpBegin) > 1 && mpBegin) operator delete[](mpBegin);
 }
 
 // @ 0x0067eab0
@@ -1104,7 +1107,7 @@ int CheatMgr::FindMatches(const char* pat, PtrVec* out)
     if (it != anchor) {
         do {
             const char* name = ((Node*)it)->v.k.b;
-            if (WildcardMatch(name, pat, 0)) {
+            if (EA::Text::WildcardMatch(name, pat, false)) {
                 const char* val = ((Node*)it)->v.k.b;   // read again after the call, as retail does
                 const char** p = out->e;
                 if (p < out->c) {
@@ -1115,7 +1118,7 @@ int CheatMgr::FindMatches(const char* pat, PtrVec* out)
                 }
                 count++;
             }
-            it = RBTreeIncrement(it);
+            it = (NodeHdr*)RBTreeIncrement((RBNode*)it);
         } while (it != anchor);
         n = count;
     }
@@ -1127,7 +1130,7 @@ NodeHdr** StrTree::InsertHint(NodeHdr** out, NodeHdr* pos, const PairB* val, int
 {
     NodeHdr* anchor = &a;
     if (pos != a.right && pos != anchor) {
-        NodeHdr* next = RBTreeIncrement(pos);
+        NodeHdr* next = (NodeHdr*)RBTreeIncrement((RBNode*)pos);
         if (_stricmp(((Node*)pos)->v.k.b, val->k.b) < 0 &&
             _stricmp(val->k.b, ((Node*)next)->v.k.b) < 0) {
             if (pos->right == 0) {
@@ -1177,8 +1180,8 @@ void CheatMgr::RemoveCommand(const char* name)
     }
     if (it != &mNames.a) {
         mNames.count -= 1;
-        RBTreeIncrement(it);
-        RBTreeErase(it, &mNames.a);
+        RBTreeIncrement((RBNode*)it);
+        eastl::RBTreeErase((eastl::rbtree_node_base*)it, (eastl::rbtree_node_base*)&mNames.a);
         ((Node*)it)->v.~PairB();
         operator delete(it);
     }

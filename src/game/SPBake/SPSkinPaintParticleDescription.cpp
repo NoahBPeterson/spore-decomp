@@ -386,7 +386,7 @@ struct PaintEntryVector {
     }
 };
 
-void* CopyRange(const void* first, const void* last, void* dst);            // 0x0047b3d0
+extern "C" int __cdecl FUN_0047b3d0(int a4, int a8, int a12);                // 0x0047b3d0
 extern "C" void FUN_00537240(PaintEvalEntry* first, PaintEvalEntry* last, PaintEvalEntry* dstEnd) throw(...); // 0x00537240
 PaintEvalEntry** UninitCopyEntries(PaintEvalEntry** out, PaintEvalEntry* first, PaintEvalEntry* last,
                                    PaintEvalEntry* dst, uint8_t isPod);     // 0x0053d1a0
@@ -1216,10 +1216,12 @@ void PaintEntryVector::insert(PaintEvalEntry* position, uint32_t n, const PaintE
             ? static_cast<PaintEvalEntry*>(EASTL_Allocate(&mAllocator, it * sizeof(PaintEvalEntry), 4, 0))
             : 0;
         H::PadCopy();
-        PaintEvalEntry* v = static_cast<PaintEvalEntry*>(CopyRange(mpBegin, position, newBegin));
+        PaintEvalEntry* v = reinterpret_cast<PaintEvalEntry*>(FUN_0047b3d0(
+            reinterpret_cast<int>(mpBegin), reinterpret_cast<int>(position), reinterpret_cast<int>(newBegin)));
         H::UninitFillN2(v, static_cast<int>(n), &value);
         H::PadCopy();
-        v = static_cast<PaintEvalEntry*>(CopyRange(position, mpEnd, v + n));
+        v = reinterpret_cast<PaintEvalEntry*>(FUN_0047b3d0(
+            reinterpret_cast<int>(position), reinterpret_cast<int>(mpEnd), reinterpret_cast<int>(v + n)));
         H::DoFree(mpBegin, static_cast<uint32_t>(mpCapacity - mpBegin));
         mpBegin = newBegin;
         mpEnd = v;

@@ -4,6 +4,7 @@
 
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
+#include "SP/MeshDataFunctions.h"
 
 // unnamed retail callees and globals (address in the comment)
 extern void* g_16c8b44;                                    // 0x16c8b44  SP::cSPMemPool singleton
@@ -82,7 +83,6 @@ struct Mat4 {
 };
 struct Rec24 { uint32_t f0, f1, f2, f3, f4, f5; };
 void AdjustHeap(Rec24* base, int hole, int len, int top, Rec24 value);
-int FUN_0071ddc0(int res, int a, int b, int c, int d);
 struct RefCounted {
   virtual void AddRef();   // vtable[0]
   virtual void Release();  // vtable[1]
@@ -304,8 +304,8 @@ struct ScaleInfo
     char pad[0x10];
     float scale;
 };
-void FUN_006c3780(void* out0, void* out1, const void* pos3, const void* dir3,
-                  const void* color, const void* uv, int param);
+float* FUN_006c3780(float* outA, float* outB, const float* base, const float* dir,
+                    const float* s, const int* idx, int layout);
 // ---- items of slice s006cdca0 end
 
 // @ 0x006c1c30
@@ -667,7 +667,8 @@ struct StreamEntry {
 
 StreamEntry* FindStreamEntry(const Model* model, int usage)
 {
-  int idx = FUN_0071ddc0((int)model, 2, 0, usage, 0xe);
+  int idx = SP::FindEltArrayIndex((const SP::cMeshData*)model, (SP::tMDSemantic)2, 0,
+                                  (SP::tMDDataType)usage, (SP::tMDElementClass)0xe);
   if (idx < 0)
     return 0;
   int* slots = (int*)model;
@@ -986,7 +987,7 @@ bool Bake_6ce860(float* out, int count, ElemTable* table, BakeEntry* entries, St
             p3[0] = ps[0]; p3[1] = ps[1]; p3[2] = ps[2];
             float res[3];
             float scratch[3];
-            FUN_006c3780(res, scratch, p3, axisDir, color, u, param10);
+            FUN_006c3780(res, scratch, p3, axisDir, color, (const int*)u, param10);
             float scale = scaleInfo->scale;
             o[0] = BakeMulSS(BakeAddSS(BakeMulSS(axis[0], res[0]), axis[2]), scale);
             o[1] = BakeMulSS(BakeSubSS(1.0f, BakeAddSS(BakeMulSS(res[1], axis[1]), axis[3])), scale);

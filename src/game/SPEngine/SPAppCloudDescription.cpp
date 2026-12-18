@@ -335,7 +335,6 @@ template <class T> struct SimpleVector {
         else
             DoInsertValue(mpEnd, value);
     }
-    void FreeRange(T* first, T* last);                  // 0x00a87300
     void AssignFromA(const SimpleVector& s);            // 0x006f50f0
     void AssignFromB(const SimpleVector& s);            // 0x00a9a310
     void AssignFromC(const SimpleVector& s);            // 0x00a87920
@@ -359,6 +358,14 @@ template <class T> struct Vector {
     }
 };
 }
+
+// The C-linkage definition at 0x00a87300 is also spelled as a thiscall member by callers.
+// Reinterpret its address as the member pointer so the call keeps its thiscall shape.
+extern "C" void __stdcall FUN_00a87300(float*, float*) throw(...); // 0x00a87300
+union FreeRangePtr_00a87300 {
+    void (__stdcall* c)(float*, float*);
+    void (SP::SimpleVector<float>::*m)(float*, float*);
+};
 
 struct SubVec5 {
     uint32_t w[5];
@@ -651,7 +658,6 @@ struct Archive {
 };
 
 void __cdecl ReadInt32 (Archive* ar, void* out, int count, int flags);  // 0x0093a780
-void __cdecl ReadSubA  (Archive* ar, void* v);                          // 0x007ed920
 void __cdecl ReadSubB  (Archive* ar, void* v);                          // 0x00a9a870
 void __cdecl ReadSubC  (Archive* ar, void* v);                          // 0x00a87f50
 extern "C" void __cdecl FUN_00a85b00  (Archive* ar, void* v) throw(...);                          // 0x00a85b00
@@ -879,8 +885,7 @@ extern "C" void ReadEffect(Archive* reader, void* unused, char* dst)
     uint32_t n = 0;
     EA::IO::ReadInt32(reader, &n, 1, 0);
     ((eastl::string16*)(dst + 0xc))->resize(n);   // 0x00429520
-    extern void ReadRaw(void*, void*, uint32_t, int); // 0x0093a700
-    ReadRaw(reader, *(void**)(dst + 0xc), n, 0);
+    EA::IO::ReadUint16((EA::IO::IStream*)reader, (unsigned short*)*(void**)(dst + 0xc), n, 0); // 0x0093a700
     EA::IO::ReadTriple(reader, dst + 0x20, 1, 0);
     EA::IO::ReadInt32(reader, dst + 0x28, 1, 0);
     EA::IO::ReadTriple(reader, dst + 0x30, 1, 0);
@@ -1049,7 +1054,8 @@ cCloudDescription::~cCloudDescription()
     FreeCounted(s254.mpBegin);
     FreeCounted(v238.mpBegin);
     FreeCounted(v214.mpBegin);
-    s1a8.FreeRange(s1a8.mpBegin, s1a8.mpEnd);
+    const FreeRangePtr_00a87300 fr = { FUN_00a87300 };
+    (s1a8.*fr.m)(s1a8.mpBegin, s1a8.mpEnd);
     FreeCounted(s1a8.mpBegin);
     FreeCounted(v194.mpBegin);
     FreeCounted(s180.mpBegin);
@@ -1740,7 +1746,7 @@ void ReadDescription(Archive* ar, int /*version*/, cCloudDescription_s00f5_7590*
     ReadIntVector(ar, &desc->vb4);
     ReadIntVector(ar, &desc->vf0);
     ReadInt32(ar, &desc->f104, 1, 0);
-    ReadSubA(ar, &desc->d0);
+    ReadVec3Vec(ar, (Vec3Vec*)&desc->d0);
     ar->Read(&desc->fe4, 0xc);
     FUN_00a85b00(ar, desc->blob108);
     EA::IO::ReadBytes((EA::IO::IStream*)ar, &desc->b128[0], 1);
@@ -1765,7 +1771,7 @@ void ReadDescription(Archive* ar, int /*version*/, cCloudDescription_s00f5_7590*
     EA::IO::ReadBytes((EA::IO::IStream*)ar, &desc->b178[1], 1);
     EA::IO::ReadBytes((EA::IO::IStream*)ar, &desc->b178[2], 1);
     EA::IO::ReadBytes((EA::IO::IStream*)ar, &desc->b178[3], 1);
-    ReadSubA(ar, &desc->s180);
+    ReadVec3Vec(ar, (Vec3Vec*)&desc->s180);
     ReadIntVector(ar, &desc->v194);
     ReadSubC(ar, &desc->s1a8);
     ReadInt32(ar, &desc->f1bc[0], 1, 0);

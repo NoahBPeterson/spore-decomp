@@ -600,7 +600,6 @@ extern "C" {
   void BN_CTX_free(void* ctx);                                                    // BN_CTX_free
   int BN_rand_range(int* r, int* range);                                          // BN_rand_range
   int* FUN_0117a9d0(void);                                                        // 0x0117a9d0 BN_new
-  int* FUN_01187a80(void);                                                        // 0x01187a80 BN_CTX_new
   int* FUN_011b2140(int* g);                                                      // 0x011b2140 EC_POINT_new
 
   const EC_METHOD* EC_GROUP_method_of(const EC_GROUP* g);                         // 0x011838a0
@@ -1589,8 +1588,10 @@ int BN_BLINDING_convert_ex(BIGNUM* n, BIGNUM* r, BN_BLINDING* b, BN_CTX* ctx)
 }
 
 // @ 0x011875c0
-void lib_cblock_FUN_011875c0(void)
-{}
+extern "C" __declspec(noinline) int BN_BLINDING_create_param_step(BN_BLINDING* b, int a, int c, BN_CTX* ctx, int d, int e)
+{
+  return 0;
+}
 
 // @ 0x011877a0
 int BN_BLINDING_update(BN_BLINDING* b, BN_CTX* ctx)
@@ -2014,7 +2015,7 @@ uint FUN_01192190(int param_1)
     }
     int iv1 = (int)FUN_0117a9d0();
     if (iv1 != 0) {
-        int iv2 = (int)FUN_01187a80();
+        int iv2 = (int)BN_CTX_new();
         if (iv2 != 0) {
             iv5 = *(int*)(param_1 + 0xc);
             if (iv5 == 0) iv5 = (int)FUN_0117a9d0();

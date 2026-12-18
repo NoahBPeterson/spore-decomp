@@ -60,6 +60,8 @@ PageRecord* CopyPageRecords(PageRecord*, PageRecord*, PageRecord*);  // 0x0076de
 struct Endpoint;
 void CopyEndpointRange(Endpoint*, Endpoint*, Endpoint const*);  // 0x007af620
 struct cJob;
+struct Fun8ee0Ret { void* p; };
+extern "C" void __cdecl FUN_004e8ee0(Fun8ee0Ret*, void**, void**, void**, VectorCopy::Tag);  // 0x004e8ee0
 extern "C" void FUN_006b47a0(cJob*) throw(...);  // 0x006b47a0
 struct IRefCounted;
 extern "C" IRefCounted** CopyPtrs_0042f530(IRefCounted**, IRefCounted**, IRefCounted**) throw(...);  // 0x0042f530
@@ -90,8 +92,8 @@ void __cdecl MemMove(void* dst, void* src, int bytes);                          
 void __cdecl eadxt(void* dst, const void* src, int stride, int count, int mode, int quality); // @ 0x007af490
 void __cdecl MoveNodes2(void* first, void* last, void* dst);
 void* __cdecl MoveNodes(void* first, void* last, void* dst);
-void __cdecl UninitCopy(void* it, void* first, void* last, void* dst, void* pos); // @ 0x0076de20
-void __cdecl FillN(void* dst, unsigned n, const void* val, ...);               // @ 0x007af670
+extern "C" void* __cdecl UninitCopyPageRecords(void* it, void* first, void* last, void* dst, void* pos);  // @ 0x0076de20
+extern "C" void FillEndpointRange(Endpoint* dest, uint32_t n, const Endpoint* src) throw(...);  // @ 0x007af670 (declared again below at its definition)
 void __cdecl DoInsertValue(void* dst, void* src, unsigned size);                // @ 0x011e0744
 bool __cdecl FinishRowJobCallback();                                            // @ 0x007ae910
 bool __cdecl UploadTextureCallback();                                           // @ 0x007b0020
@@ -1901,8 +1903,6 @@ SP::cTexturePreload::cTexturePreload(int n)
 // @ 0x007b0980
 void** VecDst::Assign(MipVec* other)
 {
-    typedef VectorCopy::Iterator<void*> CopyResult;
-    extern CopyResult __cdecl UninitializedCopy_004e8ee0(void**, void**, void**, VectorCopy::Tag); // 0x004e8ee0
 
     if ((void*)other != this) {
         const unsigned n = (void**)other->e - (void**)other->b;
@@ -1919,7 +1919,8 @@ void** VecDst::Assign(MipVec* other)
             void** last = (void**)other->e;
             void** first = (void**)other->b + (mpEnd - mpBegin);
             _ReadWriteBarrier();
-            UninitializedCopy_004e8ee0(first, last, dest, VectorCopy::Tag());
+            Fun8ee0Ret result;
+            FUN_004e8ee0(&result, first, last, dest, VectorCopy::Tag());
         } else {
             void** tail = (void**)CopyPtrs_0042f530((IRefCounted**)((void**)other->b), (IRefCounted**)((void**)other->e), (IRefCounted**)mpBegin);
             DestroyRange(tail, mpEnd);
@@ -1974,14 +1975,14 @@ void C20::InsertN(T20* pos, unsigned n, const T20* v)
             tmp = *v;
             if (n0 < after) {
                 T20* src = e2 - n0;
-                UninitCopy(&pos, src, e2, e2, pos);
+                UninitCopyPageRecords(&pos, src, e2, e2, pos);
                 end += n0;
                 MoveNodes2(pos, src, e2);
                 CopyEndpointRange((Endpoint*)pos, (Endpoint*)(pos + n0), (Endpoint const*)&tmp);
             } else {
-                FillN(e2, n0 - after, &tmp);
+                FillEndpointRange((Endpoint*)e2, n0 - after, (const Endpoint*)&tmp);
                 end += n0 - after;
-                UninitCopy(&pos, pos, e2, end, pos);
+                UninitCopyPageRecords(&pos, pos, e2, end, pos);
                 end += after;
                 CopyEndpointRange((Endpoint*)pos, (Endpoint*)e2, (Endpoint const*)&tmp);
             }
@@ -1994,7 +1995,7 @@ void C20::InsertN(T20* pos, unsigned n, const T20* v)
         T20* p = n ? (T20*)operator new[](n << 5, "Graphics", 0, 0,
             "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1) : 0;
         T20* q = (T20*)MoveNodes(begin, pos, p);
-        FillN(q, n0, v, pos);
+        FillEndpointRange((Endpoint*)q, n0, (const Endpoint*)v);
         T20* ne = (T20*)MoveNodes(pos, end, q + n0);
         if (begin && ((int*)begin)[-1])
             EASTLFree(begin);

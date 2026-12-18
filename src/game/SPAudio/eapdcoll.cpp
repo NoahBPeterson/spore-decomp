@@ -15,6 +15,7 @@ namespace EA { namespace Audio { namespace Eapd { void FUN_00a58e70(void*, unsig
 namespace EA { namespace Audio { namespace Eapd { struct t_class; } } }
 namespace EA { namespace Audio { namespace Eapd { extern "C" void* pd_new(EA::Audio::Eapd::t_class*) throw(...); } } }  // 0x00a49390
 namespace EA { namespace Audio { namespace Eapd { class _outlet; } } }
+namespace EA { namespace Audio { namespace Eapd { struct t_outlet; } } }
 namespace EA { namespace Audio { namespace Eapd { void outlet_float(EA::Audio::Eapd::_outlet*, float); } } }  // 0x00a49570
 int FUN_00921340(unsigned int);  // 0x00921340
 namespace EA { namespace Audio { namespace Eapd { void Symbol_(void*, unsigned int, unsigned int); } } }  // 0x00a57d20
@@ -242,7 +243,7 @@ struct AllocVtableArg {
 typedef void* (*PdClassNewExtFn)(t_symbol*, const char*, void*, int, int, int, int, int, int, void*, int);
 
 extern "C" void      outlet_list(void* x, uint32_t s1, uint32_t s2, int argc, void* argv) throw(...); // 0xa49e40
-extern "C" void      outlet_symbol(void* x, uint32_t a, uint32_t b) throw(...);                       // 0xa49df0
+void      outlet_symbol(t_outlet* x, t_symbol s);                                                   // 0xa49df0
 t_symbol* gensym(t_symbol* out, const char* s);                                 // 0xa675f0
 void*     class_new(uint32_t h, const char* n, void* fn, int a, int b, int c, int d, int e); // 0xa48ea0
 bool      class_addmethod(void* c, void* fn, uint32_t h, const char* n, int a1, int a2);     // 0xa48a80
@@ -384,7 +385,10 @@ void Symbol_(void* x, uint32_t a, uint32_t b)
     CollRecv* r = &static_cast<t_coll*>(x)->mRecv;
     int outA, outB;
     if (r->LookupKey(2, a, b, &outA, &outB)) {
-        outlet_symbol(r->mOutlets, a, b);
+        t_symbol sym;
+        sym.mHash = a;
+        sym.mpName = reinterpret_cast<const char*>(b);
+        outlet_symbol(reinterpret_cast<t_outlet*>(r->mOutlets), sym);
         outlet_list(r->mOutlets2, gListSymbol.mHash, reinterpret_cast<uint32_t>(gListSymbol.mpName),
                     outA, reinterpret_cast<void*>(outB));
     }

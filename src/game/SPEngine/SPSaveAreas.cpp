@@ -3,6 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "EA/Allocator/GlobalOperators.h"
+#include "EA/Allocator/ZoneObject.h"
 #include <new>
 #include "game/types.h"
 #include "EA/ResourceMan/Database.h"
@@ -34,7 +35,7 @@ struct RBNode;
 RBNode* RBTreeIncrement(RBNode*);  // 0x00921580
 namespace EA { namespace ResourceMan { class Key; } }
 namespace EA { namespace ResourceMan { class Resource; } }
-namespace SP { bool RegisterResource(EA::ResourceMan::Key*, EA::ResourceMan::Resource*) throw(...); }  // 0x006acfe0
+extern "C" bool FUN_006acfe0(EA::ResourceMan::Key*, EA::ResourceMan::Resource*) throw(...);  // 0x006acfe0
 struct IRef6;
 bool SP_CreateCachedDirectorySave(unsigned int, wchar_t const*, wchar_t const*, IRef6**, IRef6**, unsigned int);  // 0x006b2dc0
 namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned int, int); } }  // 0x00932e80
@@ -48,7 +49,6 @@ namespace SP { wchar_t const* GetDirFromID(unsigned int); }  // 0x006886b0
 // unnamed retail callees and globals (address in the comment)
 
 // ---- items of slice s006b18c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void* ZoneObject_new(int size, const char* area, int a, int b, int c, int d);  // 0x00926020
 struct SaveAreaMap {
   uint32_t  f0;       // +0x00
   uint32_t  head;     // +0x04  (sentinel address 0x0152fdc8)
@@ -216,7 +216,7 @@ virtual void s24();
 virtual void s28();
   virtual bool Open(void* source, uint32_t section, IConfigFile** out);   // +0x2c
 };
-extern "C" void* __fastcall VariantTypeTraits_Key_GetTPTR(Variant* v);      // 0x00454b10
+void* __fastcall VariantTypeTraits_Key_GetTPTR(Variant* v);      // 0x00454b10
 struct Elem12 { uint32_t a, b, c; };
 struct Vec12 { Elem12* mpBegin; Elem12* mpEnd; Elem12* mpCap; };
 struct SaveAreaObj {
@@ -421,11 +421,11 @@ struct cString6 {
   char data[8];
 };
 bool CreateDirectorySave(uint32_t root, const wchar_t* name, SaveObj6** out, uint32_t key);   // 0x006b2620
-bool CreateLocationSave(uint32_t root, const wchar_t* name, SaveObj6** out, uint32_t key, uint32_t flag);   // 0x006b3430
-bool CreatePackageSave(uint32_t root, const void* dir, const wchar_t* name, SaveObj6** out);   // 0x006b3240
-bool CreateServerCacheSave(uint32_t root, const void* dir, const wchar_t* name, SaveObj6** out);   // 0x006b3050
-bool CreateGraphicsDir(uint32_t root, const wchar_t* name, SaveObj6** out, IRef6_s006b_37d0** out2, uint32_t a, uint32_t b);   // 0x006b27f0
-bool CreateGraphicsPackage(uint32_t root, const void* dir, const wchar_t* name, SaveObj6** out, IRef6_s006b_37d0** out2, uint32_t a);   // 0x006b2b30
+extern "C" bool SP_CreateLocationSave(uint32_t id, const wchar_t* name, IRef6** out, void* extra, bool package) throw(...);   // 0x006b3430
+extern "C" bool SP_CreatePackageSave(uint32_t id, const wchar_t* sub1, const wchar_t* sub2, IRef6** outFile) throw(...);   // 0x006b3240
+extern "C" bool cDirectoriesCheat_Execute(uint32_t id, const wchar_t* sub1, const wchar_t* sub2, IRef6** outFile) throw(...);   // 0x006b3050
+extern "C" bool SP_cAppSystem_CreateHTTPServer(uint32_t id, const wchar_t* sub, IRef6** outServer, IRef6** outCache, uint32_t cacheArg, uint32_t extraGroup) throw(...);   // 0x006b27f0
+extern "C" bool OpenPreCommitFile(uint32_t id, const wchar_t* sub1, const wchar_t* sub2, IRef6** outServer, IRef6** outCache, uint32_t cacheArg) throw(...);   // 0x006b2b30
 struct PropDesc6 { char pad[0x118]; int flag118; };
 struct PropListFn6 {
   char pad[0x3c]; PropDesc6* desc;
@@ -486,7 +486,7 @@ extern "C" void SP_SaveResource(void* p, uint32_t val, char flag) throw(...)
     PropertyMgr4* pm = (PropertyMgr4*)SP::PropertyManager();
     pm->Call34(p, *(void**)((uint32_t)p + 8), *(void**)((uint32_t)p + 0x10));
   } else {
-    SP::RegisterResource((EA::ResourceMan::Key*)(((uint32_t)p + 8)), (EA::ResourceMan::Resource*)p);
+    FUN_006acfe0((EA::ResourceMan::Key*)(((uint32_t)p + 8)), (EA::ResourceMan::Resource*)p);
   }
   if (flag != 0) {
     FUN_006b4b60(p, (void*)val, 0, 0);
@@ -590,7 +590,7 @@ bool FUN_006b2000(void* p, char flag)
   if (o == 0) {
     return false;
   }
-  SP::RegisterResource((EA::ResourceMan::Key*)(((uint32_t)p + 8)), (EA::ResourceMan::Resource*)p);
+  FUN_006acfe0((EA::ResourceMan::Key*)(((uint32_t)p + 8)), (EA::ResourceMan::Resource*)p);
   if (flag != 0) {
     return FUN_006b4b60(p, o, 0, 0) != 0;
   }
@@ -598,24 +598,26 @@ bool FUN_006b2000(void* p, char flag)
   return rm->Call20(p, 0, o, 0, 0) != 0;
 }
 
+namespace SendSel { struct Target; void __cdecl FreeTarget(Target* t, int flag); }
 // @ 0x006b2090
-bool FUN_006b2090(void* p, char flag)
+void __cdecl SendSel::FreeTarget(Target* p, int flag)
 {
   uint32_t key = 0x11ac1ac;
   uint32_t* out;
   g_saveAreas.find((void**)&out, &key);
   if (out == &g_saveAreas.head) {
-    return false;
+    return;
   }
   SaveObj* o = (SaveObj*)out[5];
   if (o == 0) {
-    return false;
+    return;
   }
   if (flag != 0) {
-    return FUN_006b4b60(p, o, 0, 0) != 0;
+    FUN_006b4b60(p, o, 0, 0);
+    return;
   }
   ResourceMgr4* rm = (ResourceMgr4*)SP::ResourceManager();
-  return rm->Call20(p, 0, o, 0, 0) != 0;
+  rm->Call20(p, 0, o, 0, 0);
 }
 
 // @ 0x006b2110
@@ -743,7 +745,7 @@ bool CreateDirectorySave(uint32_t dirId, const wchar_t* name, DatabaseDirectoryF
     ++end;
   }
   ((WStr_s0042_92a0*)&path)->Append((unsigned short const*)name, (unsigned short const*)end);
-  void* mem = ZoneObject_new(0x168, "App", 0, 0, 0, 0);
+  void* mem = EA::Allocator::ZoneObject::operator new(0x168, "App", 0, 0, (const char*)0, 0);
   DatabaseDirectoryFiles* pFiles;
   if (mem != 0) {
     pFiles = new (mem) DatabaseDirectoryFiles(path.mpBegin, 0);
@@ -1123,7 +1125,7 @@ void SP_CreateDefaultSaveAreas()
     SAVE_DIR6(0xa02151, L"Adventures", 0x86ca01c9);
   } else {
     REL6(s);
-    ok = CreateLocationSave(0xa02151, L"EditorSaves", &out.p, 0x11ac199, 1);
+    ok = SP_CreateLocationSave(0xa02151, L"EditorSaves", (IRef6**)&out.p, (void*)0x11ac199, true);
     s = out.p;
     if (ok) {
       SP_RegisterSaveArea(0x11ac199, s, 0);
@@ -1149,10 +1151,10 @@ void SP_CreateDefaultSaveAreas()
   } else {
     if (g_appProps6->desc->flag118 == 0) {
       REL6(s);
-      ok = CreatePackageSave(0xa02151, g_dir13ec468, L"Pollination.package", &out.p);
+      ok = SP_CreatePackageSave(0xa02151, kEmpty13ec468, L"Pollination.package", (IRef6**)&out.p);
     } else {
       REL6(s);
-      ok = CreateServerCacheSave(0xa02151, g_dir13ec468, L"ServerCache.package", &out.p);
+      ok = cDirectoriesCheat_Execute(0xa02151, kEmpty13ec468, L"ServerCache.package", (IRef6**)&out.p);
     }
     s = out.p;
     if (ok) {
@@ -1163,28 +1165,28 @@ void SP_CreateDefaultSaveAreas()
 
   if (g_appProps6->desc->flag118 == 0) {
     REL6(s);
-    ok = CreateLocationSave(0xa02151, L"Planets", &out.p, 0x31389b5, g_serverMode6);
+    ok = SP_CreateLocationSave(0xa02151, L"Planets", (IRef6**)&out.p, (void*)0x31389b5, g_serverMode6 != 0);
     s = out.p;
     if (ok) SP_RegisterSaveArea(0x31389b5, s, 0);
   }
   REL6(s);
-  ok = CreateLocationSave(0xa02151, L"RigblockInfo", &out.p, 0x49a3d83, g_serverMode6);
+  ok = SP_CreateLocationSave(0xa02151, L"RigblockInfo", (IRef6**)&out.p, (void*)0x49a3d83, g_serverMode6 != 0);
   s = out.p;
   if (ok) SP_RegisterSaveArea(0x49a3d83, s, 0);
 
   if (g_gfxMode6 == 0) {
     REL6(s);
-    ok = CreateLocationSave(0xa02151, L"GraphicsCache", &out.p, 0x11ac1ac, g_serverMode6);
+    ok = SP_CreateLocationSave(0xa02151, L"GraphicsCache", (IRef6**)&out.p, (void*)0x11ac1ac, g_serverMode6 != 0);
   } else {
     if (g_serverMode6 == 0) {
       REL6(s);
-      ok = CreateGraphicsDir(0xa02151, L"GraphicsCache", &out.p, &out2.p, 0xb1e36ca3, 0x11ac1ac);
+      ok = SP_cAppSystem_CreateHTTPServer(0xa02151, L"GraphicsCache", (IRef6**)&out.p, (IRef6**)&out2.p, 0xb1e36ca3, 0x11ac1ac);
     } else if (((SP::cDirectPropertyList*)g_appProps6)->BoolProp(EA::Hash::FNV1_String8("UseBigPackedDatabases", 0x811c9dc5, 1))) {
       REL6(s);
       ok = SP_CreateCachedDirectorySave(0xa02151, (wchar_t const*)g_dir13ec468, L"GraphicsCache.package", (IRef6**)&out.p, (IRef6**)&out2.p, 0xb1e36ca3);
     } else {
       REL6(s);
-      ok = CreateGraphicsPackage(0xa02151, g_dir13ec468, L"GraphicsCache.package", &out.p, &out2.p, 0xb1e36ca3);
+      ok = OpenPreCommitFile(0xa02151, kEmpty13ec468, L"GraphicsCache.package", (IRef6**)&out.p, (IRef6**)&out2.p, 0xb1e36ca3);
     }
   }
   if (ok) SP_RegisterSaveArea(0x11ac1ac, out.p, out2.p);

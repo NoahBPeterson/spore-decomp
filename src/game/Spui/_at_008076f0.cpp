@@ -110,7 +110,7 @@ struct il2c_vc4 {
     virtual int s1();
 };
 
-struct C_0082a450 { void FUN_0082a450(); };
+extern "C" void __fastcall FUN_0082a450(char* self, int edx_unused);
 
 // @ 0x008076f0
 extern "C" bool __cdecl FUN_008076f0(int a4)
@@ -140,7 +140,7 @@ extern "C" bool __cdecl FUN_008076f0(int a4)
                 t1023 = (int)(t1002);
                 ((il2c_vc3*)(t1023))->s46((int)((int)77994736), (int)((int)0));
                 t1027 = (int)(t1014);
-                ((C_0082a450*)(t1027))->FUN_0082a450();
+                ((void(__thiscall*)(void*))FUN_0082a450)((char*)(t1027));
                 t1033 = (int)(t1014);
                 ((il2c_vc4*)(t1033))->s1();
                 t1038 = true;

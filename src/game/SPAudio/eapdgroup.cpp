@@ -183,10 +183,20 @@ void __thiscall AnyObj::CallC(int a)
     (*(void(__thiscall**)(void*, int, int))(*(int*)p4 + 0xc))(p4, a, 0);
 }
 
+namespace EA {
+namespace Audio {
+namespace Eapd {
+class PgGroup { public:
+    unsigned int Size();                       // 0xa52bb0
+};
+}
+}
+}
+
 // @ 0x00a52bb0
-int __fastcall FUN_00a52bb0(void* self)
+unsigned int __thiscall EA::Audio::Eapd::PgGroup::Size()
 {
-  char* s = (char*)self;
+  char* s = (char*)this;
   return (int)(*(char**)(s + 4) - *(char**)s) >> 3;
 }
 

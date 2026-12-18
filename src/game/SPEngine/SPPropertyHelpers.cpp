@@ -11,9 +11,8 @@
 #include "SP/cString.h"
 #include "cSPColorRGB.h"
 #include "cSPColorRGBA.h"
-namespace SP { class cString; }
 namespace SP { struct ResourceKey; }
-namespace SP { void LoadFromTextProperty(SP::ResourceKey*, SP::cString*) throw(...); }  // 0x006b56d0
+extern "C" void __cdecl FUN_006b56d0(SP::ResourceKey*, SP::cString*) throw(...);  // 0x006b56d0
 
 namespace SP {
 // Retail helper that copies a text value into a cString (not yet decompiled).
@@ -189,7 +188,7 @@ extern "C" bool GetPropertyAsText(cPropertyList const * list, unsigned int key, 
   EA::Variant const * prop;
   if (!list->GetProperty(key, &prop)) return false;
   if (prop->mTypeId == kTypeText) {
-    SP::LoadFromTextProperty((SP::ResourceKey*)(prop->GetText()), out);
+    FUN_006b56d0((SP::ResourceKey*)(prop->GetText()), out);
     return true;
   }
   return false;

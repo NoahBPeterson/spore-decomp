@@ -54,11 +54,11 @@ extern "C" unsigned int FUN_0067cb60() throw(...) { return g_015fcc80; }
 
 // @ 0x0067cba0
 extern unsigned int g_015fcc4c;
-extern "C" void FUN_0067cba0(unsigned int p0) throw(...) { g_015fcc4c = p0; }
+extern "C" void SP_SetWindowManager(unsigned int p0) throw(...) { g_015fcc4c = p0; }
 
 // @ 0x0067cbb0
 extern unsigned int g_015fcc50;
-extern "C" void FUN_0067cbb0(unsigned int p0) throw(...) { g_015fcc50 = p0; }
+extern "C" void SP_SetCursorManager(unsigned int p0) throw(...) { g_015fcc50 = p0; }
 
 // @ 0x0067cbc0
 extern unsigned int g_015fcc54;
@@ -66,7 +66,7 @@ extern "C" void FUN_0067cbc0(unsigned int p0) throw(...) { g_015fcc54 = p0; }
 
 // @ 0x0067cbd0
 extern unsigned int g_015fcc58;
-extern "C" void FUN_0067cbd0(unsigned int p0) throw(...) { g_015fcc58 = p0; }
+extern "C" void SP_SetLayerManager(unsigned int p0) throw(...) { g_015fcc58 = p0; }
 
 // @ 0x0067cbf0
 extern unsigned int g_015fcc60;
@@ -502,7 +502,8 @@ void S_007c6190::f() { v = (int)g_013eb394; }
 
 // @ 0x007c78a0
 extern char g_013fc798;
-void* FUN_007c78a0() { return &g_013fc798; }
+namespace AppInit { struct SSLFileSystemGlobal { const wchar_t* GetCAFileName(); }; }
+const wchar_t* AppInit::SSLFileSystemGlobal::GetCAFileName() { return (const wchar_t*)&g_013fc798; }
 
 // @ 0x007cc390
 struct T_007cc390 { T_007cc390(); char d[180]; };
@@ -548,7 +549,8 @@ T_007d0b80& T_007d0b80::operator=(const T_007d0b80& x) {
 
 // @ 0x007dad70
 extern char g_016778dc;
-void* FUN_007dad70() { return &g_016778dc; }
+namespace EA { namespace Random { class RandomLinearCongruential; } }
+EA::Random::RandomLinearCongruential* GetRandom() { return (EA::Random::RandomLinearCongruential*)&g_016778dc; }
 
 // @ 0x007dbd40
 #pragma pack(push, 1)

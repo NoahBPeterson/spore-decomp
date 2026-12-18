@@ -17,6 +17,7 @@ extern "C" char g_13f05a8[];
 #include <intrin.h>
 #include "rw/graphics/EmbeddedState.h"
 #include "SP/cDirectPropertyList.h"
+#include "SPGonzago/VectorOperators.h"
 struct StrWriter {  // defined in SPGonzago/SPCastingManager.cpp
     void Free();  // 0x004c0b80
 };
@@ -645,8 +646,9 @@ template <class T> struct VectorT {                  // eastl::vector<T> (0x14 b
     void FUN_00422740(int n, int fill);              // 0x00422740  resize(n, fill)
     void FUN_004c0b80();                             // 0x004c0b80  dtor
 };
-struct Vector3 { float x; float y; float z; };
-extern "C" Vector3* FUN_0041db10(Vector3* out, Vector3* a, Vector3* b);  // 0x0041db10 a - b
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
+typedef rw::math::fpu::Vector3Value (__cdecl *RealSubFn)(const Vector3&, const Vector3&);  // 0x0041db10
+typedef Vector3* (__cdecl *SubOutFn)(Vector3*, Vector3*, Vector3*);
 static inline void RenderThreadYield() {
     if (g_01600778 != __readfsdword(0x18)) {
         unsigned int zero = 0;
@@ -1226,7 +1228,7 @@ bool SP::cSkinObject_s004c_b340::BuildBones()
         if ((elems[i].mFlags & 1) == 0) {
             H::Vector3_c v;
             H::Vector3_c sret;
-            v = *(H::Vector3_c*)FUN_0041db10((Vector3*)&sret, &elems[i].mPosB, &elems[i].mPosA);
+            v = *(H::Vector3_c*)(((SubOutFn)(RealSubFn)&rw::math::fpu::operator-)((Vector3*)&sret, (Vector3*)&elems[i].mPosB, (Vector3*)&elems[i].mPosA));
             len = VectorLength((Vector3_s0040_a9c0 const*)&v);
             val = len * elems[i].mf2c;
             ScratchSlots_s004c_b340<1>();

@@ -20,6 +20,6 @@
 ../src/game/SPAudio/eapdclass.cpp  ?class_new@Eapd@Audio@EA@@YAPAUt_class@123@Ut_symbol@123@PAX1HHHHH@Z  00a48f00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPAudio/eapdclass.cpp  _FUN_00a47f10  00a47f10  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPAudio/eapdclass.cpp  _FUN_00a47f30  00a47f30  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPAudio/eapdclass.cpp  _FUN_00a47f70  00a47f70  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPAudio/eapdclass.cpp  _FUN_00a47f90  00a47f90  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPAudio/eapdclass.cpp  ?class_addlist@Eapd@Audio@EA@@YA_NPAUt_class@123@PAX@Z  00a47f70  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPAudio/eapdclass.cpp  ?class_addanything@Eapd@Audio@EA@@YA_NPAUt_class@123@PAX@Z  00a47f90  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPAudio/eapdclass.cpp  _class_addfloat  00a48910  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

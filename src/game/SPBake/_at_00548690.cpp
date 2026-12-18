@@ -35,3 +35,20 @@ int D_00548690::FUN_00548690(int a4, int a8)
     *(int*)((char*)(int)this + 4) = (int)(int)((int)*(int*)((char*)(int)this + 4) - (a8 - a4 >> 4 << 4));
     return a4;
 }
+
+// Stand-in spellings used by the callers of 0x00548690.  They name the same
+// __thiscall operation as D_00548690::FUN_00548690 above; keep them here so
+// every call site resolves to that one retail function.
+struct Elem16 { unsigned int v[4]; };
+struct Range { void Erase(char* first, char* last); };
+struct UploadVec16 { void erase(Elem16* first, Elem16* last); };
+
+void Range::Erase(char* first, char* last)
+{
+    ((D_00548690*)this)->FUN_00548690((int)first, (int)last);
+}
+
+void UploadVec16::erase(Elem16* first, Elem16* last)
+{
+    ((D_00548690*)this)->FUN_00548690((int)first, (int)last);
+}

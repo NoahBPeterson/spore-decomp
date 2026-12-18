@@ -7,6 +7,7 @@
 #include <math.h>
 #include <xmmintrin.h>
 #include "rw/math/fpu/VectorTemplates.h"
+#include "cSPTransform.h"
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 void operator delete[](void*);  // 0x00f47380
 
@@ -306,7 +307,6 @@ void*  DestroyMeshRange(const void* first, const void* last, void* dst);        
 void   MoveBoneDown(void* dst, const void* src, const void* end);                // 0x00714f70
 void   SetBoneRange(void* first, const void* last, const void* src);             // 0x00714850
 void   BoneDefaultCtor(void* self);                                              // 0x011e073e
-struct TransformOps_s009c66a0 { TransformOps_s009c66a0* FUN_00537dc0(const TransformOps_s009c66a0* src); };   // 0x00537dc0 (ret 4)
 Mat9*  QuatMulMat(Mat9* out, const float* quat, const Mat9* m);                  // 0x0099c0b0
 Mat9*  ConvMat(Mat9* out, const Mat9* in);                                       // 0x009a46a0
 Vector3*  QuaternionVectorTrans(Vector3* out, const void* q, const Vector3* v);           // 0x0099c1a0
@@ -517,7 +517,7 @@ cMWModel* CloneMeshInstance(cMWModel* src, cIModelWorld* mgr, unsigned* out)
 
     cMWModel* dst = mgr->CreateModelGroup(reinterpret_cast<void*>(groupId), reinterpret_cast<void*>(instanceId), 2);
 
-    ((TransformOps_s009c66a0*)&dst->xflags)->FUN_00537dc0((const TransformOps_s009c66a0*)&src->xflags);
+    ((cSPTransform*)&dst->xflags)->operator=(*(const cSPTransform*)&src->xflags);
     uint32_t b = *(volatile uint32_t*)&src->flags & 0x3fffu;
     uint32_t f = *(volatile uint32_t*)&dst->flags & 0xffffc000u;
     dst->flags = f | b;

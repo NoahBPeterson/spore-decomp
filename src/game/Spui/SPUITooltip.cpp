@@ -30,9 +30,13 @@ float gTooltipDetailDelaySeconds;  // 0x164f47c
 extern const float kTooltipWindowWidth = 800.0f;  // 0x13fdcf4
 extern const float kTooltipWindowHeight = 600.0f;  // 0x13fdcf8
 extern "C" char  sTooltipProperties;          // 0x01548560
-extern "C" float FUN_00805080(void);   // SPUIHelpers::GetElapsedSeconds
-extern "C" void  FUN_00805ea0(void);   // SPUIHelpers::GetMainWindowArea
-extern "C" void  FUN_006237d0(void);   // eastl copy_impl
+namespace SP { class cPropertyList; }
+namespace SP { namespace Pollen {
+struct PropChangeNotifier {  // defined in SPGonzago/SPProcLevelGen.cpp
+    bool Notify(SP::cPropertyList*);  // 0x006237d0
+}; } }
+WindowAreaVec4* SPUIHelpers_GetMainWindowArea(WindowAreaVec4*);  // 0x00805ea0
+namespace SPUIHelpers { float GetElapsedSeconds(); }  // 0x00805080
 
 // ---- items of slice s00834a00 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef void   (__thiscall *VFv)(void*);
@@ -40,10 +44,6 @@ static inline void** VT(void* o) { return *(void***)o; }
 extern char  g_vtblTooltipMgr;   // 0x141aec8
 extern char  g_vtblContentValid; // 0x13ec458
 extern void* g_p164f328;         // 0x164f328
-extern "C" char  sTooltipProperties;          // 0x01548560
-extern "C" float FUN_00805080(void);   // SPUIHelpers::GetElapsedSeconds
-extern "C" void  FUN_00805ea0(void);   // SPUIHelpers::GetMainWindowArea
-extern "C" void  FUN_006237d0(void);   // eastl copy_impl
 struct TooltipManager {
     void*    vptr;   // +0x00
     int      rc;     // +0x04
@@ -238,9 +238,9 @@ bool TooltipManager::ShouldDisplayTooltip(void* w)
 {
     bool r = false;
     if (b2c == 0 && w != parent) {
-        if (b2d != 0 && FUN_00805080() - f28 < gTooltipRecentWindowSeconds)
+        if (b2d != 0 && SPUIHelpers::GetElapsedSeconds() - f28 < gTooltipRecentWindowSeconds)
             r = true;
-        if (FUN_00805080() - f24 > gTooltipShowDelaySeconds)
+        if (SPUIHelpers::GetElapsedSeconds() - f24 > gTooltipShowDelaySeconds)
             return true;
     }
     return r;
@@ -250,7 +250,7 @@ bool TooltipManager::ShouldDisplayTooltip(void* w)
 int TooltipManager::ShouldTimeoutTooltip()
 {
     if (b2c != 0) {
-        if (FUN_00805080() - f24 > gTooltipTimeoutSeconds)
+        if (SPUIHelpers::GetElapsedSeconds() - f24 > gTooltipTimeoutSeconds)
             return 1;
     }
     return 0;
@@ -260,7 +260,7 @@ int TooltipManager::ShouldTimeoutTooltip()
 int TooltipManager::ShouldDisplayDetailedTooltip()
 {
     if (b2c != 0 && b2e == 0) {
-        if (FUN_00805080() - f24 > gTooltipDetailDelaySeconds)
+        if (SPUIHelpers::GetElapsedSeconds() - f24 > gTooltipDetailDelaySeconds)
             return 1;
     }
     return 0;
@@ -317,7 +317,7 @@ void TooltipManager::MakeFullyVisibleInMainWindow(int dummy)
 {
     (void)dummy;
     float area[4];
-    ((void (__cdecl*)(void*))FUN_00805ea0)(area);
+    SPUIHelpers_GetMainWindowArea((WindowAreaVec4*)area);
     float* r = ((IWindow_s00835520*)window)->GetArea();
     float sx = 0.0f;
     float* p = r;
@@ -347,14 +347,12 @@ bool TooltipManager::LoadProps()
     if (void* p = props) { props = 0; ((VFv)VT(p)[4 / 4])(p); }
     char c = ((PropListSource*)pm)->GetPropertyList(0x5c770db7, &props);
     if (c)
-        ((void (__thiscall*)(void*, void*))FUN_006237d0)(&sTooltipProperties, props);
+        ((SP::Pollen::PropChangeNotifier*)&sTooltipProperties)->Notify((SP::cPropertyList*)props);
     return true;
 }
 
-struct TitleScreenBBoxMgr {
-    void SetHighlight(void* win, int a, int b);  // 0x0080d710
-};
-extern "C" TitleScreenBBoxMgr* __cdecl Canvas_0067cad0() throw(...);  // 0x0067cad0
+extern "C" void __stdcall SetHighlight(void* a, int b, unsigned char c) throw(...);  // 0x0080d710
+extern "C" void* __cdecl Canvas_0067cad0() throw(...);  // 0x0067cad0
 
 // @ 0x00835660
 void cSPUITooltipManager::CreateTooltipWindow(int wndID, const wchar_t* text, uint32_t data)
@@ -371,7 +369,8 @@ void cSPUITooltipManager::CreateTooltipWindow(int wndID, const wchar_t* text, ui
     void* w = mpTooltipWindow;
     if (w) {
         VFn<void(__thiscall*)(void*, int, int)>(w, 0x7c)(w, 0x10, 1);
-        Canvas_0067cad0()->SetHighlight(mpTooltipWindow, 0xe, 1);
+        Canvas_0067cad0();
+        SetHighlight(mpTooltipWindow, 0xe, 1);
         SetTooltipText(text, data);
     }
 }

@@ -13,7 +13,7 @@ void NoOp();  // 0x00c2e4e0
 namespace EA { namespace Audio { namespace Eapd { struct t_atom; } } }
 namespace EA { namespace Audio { namespace Eapd { struct t_object; } } }
 namespace EA { namespace Audio { namespace Eapd { struct t_symbol; } } }
-namespace EA { namespace Audio { namespace Eapd { extern "C" void obj_list(EA::Audio::Eapd::t_object*, EA::Audio::Eapd::t_symbol, int, EA::Audio::Eapd::t_atom*) throw(...); } } }  // 0x00a49b40
+namespace EA { namespace Audio { namespace Eapd { void obj_list(EA::Audio::Eapd::t_object*, EA::Audio::Eapd::t_symbol, int, EA::Audio::Eapd::t_atom*); } } }  // 0x00a49b40
 namespace EA { namespace Audio { namespace Eapd { struct t_rtext; } } }
 namespace EA { namespace Audio { namespace Eapd { void rtext_retext(::EA::Audio::Eapd::t_rtext*); } } }  // 0x00a4ee20
 namespace EA { namespace Audio { namespace Eapd { void FUN_00a49d00(); } } }  // 0x00a49d00

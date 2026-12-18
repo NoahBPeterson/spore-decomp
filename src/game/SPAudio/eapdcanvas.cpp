@@ -213,11 +213,11 @@ extern "C" void     pd_popsym_00a49500(void* x, ...) throw(...);                
 void     canvas_setgraph(t_glist* g, int n);                                // 0x00a4ca40
 void*    guiconnect_new(t_glist* target, t_symbol sym);                       // 0x00a4e6c0
 void*    binbuf_new();                                                      // 0x00a46c20
-void*    getbytes(int n, const char* tag);                                  // 0x00a49610
+extern "C" void*    getbytes(int n, const char* tag) throw(...);                       // 0x00a49610
 extern "C" int      atom_getint_at(int i, int n, t_atom* a) throw(...);                           // 0x00a46920
 extern "C" int      obj_noutlets(t_gobj* o) throw(...);                                           // 0x00a4a0b0
-extern "C" int      obj_ninlets(t_gobj* o) throw(...);                                            // 0x00a4a0d0
-extern "C" void*    FUN_00a4a100(t_gobj* o, void* out, int n) throw(...);               // 0x00a4a100
+int      obj_ninlets(t_object* x);                                                      // 0x00a4a0d0
+void*    FUN_00a4a100(t_object* x, t_outlet** out, int which);                           // 0x00a4a100
 void     gobj_getrect(t_gobj* o, t_glist* g, int* x1, int* y1, int* x2, int* y2); // 0x00a4c630
 void     binbuf_realizedollsym(uint32_t a, uint32_t b, uint32_t c, uint32_t d, int n, void* out); // 0x00a477a0
 void     canvas_loadbang(t_glist* g);                                       // 0x00a4a660
@@ -225,7 +225,7 @@ void     canvas_resortinlets(t_glist* c);                                   // 0
 void     canvas_resortoutlets(t_glist* c);                                  // 0x00a4d6a0
 void     canvas_rename(t_glist* c, uint32_t a, uint32_t b, uint32_t emptySym, uint32_t sym5); // 0x00a4ae50
 extern "C" EapdCallbackManager* FUN_00a67ce0() throw(...);                                  // 0x00a67ce0
-void     canvas_loadbanghandler_cb();                                       // 0x00a4a6b0
+extern "C" int canvas_loadbanghandler(t_glist* g) throw(...);                // 0x00a4a6b0
 
 // @ 0x00a4a260
 void glist_doupdatewindowlist(t_glist* x, char* buf)
@@ -437,7 +437,7 @@ void* linetraverser_next(t_linetraverser* t)
                 }
             }
             t->tr_walked = t->tr_walked + 1;
-            conn = FUN_00a4a100(t->tr_obj, &t->tr_oc2, t->tr_walked - 1);
+            conn = FUN_00a4a100(t->tr_obj, (t_outlet**)&t->tr_oc2, t->tr_walked - 1);
             t->tr_outno = t->tr_walked - 1;
             if (conn != 0)
                 break;
@@ -446,7 +446,7 @@ void* linetraverser_next(t_linetraverser* t)
     }
     void* oc = EA::Audio::Eapd::FUN_00a4a130((EA::Audio::Eapd::t_outconnect*)conn, (EA::Audio::Eapd::t_object**)&t->tr_oc, (EA::Audio::Eapd::t_inlet**)&t->tr_connected, (int*)&t->tr_nin);
     t->tr_connline = oc;
-    t->tr_inno = obj_ninlets((t_gobj*)t->tr_oc);
+    t->tr_inno = obj_ninlets((t_object*)t->tr_oc);
     if ((t->tr_canvas->gl_flags & 8) == 0 &&
         (glist_getcanvas(t->tr_canvas)->gl_flags & 2) != 0) {
         int d1 = t->tr_nin == 1 ? 1 : t->tr_nin - 1;
@@ -511,7 +511,7 @@ void canvas_restore(t_glist* c, int a2, int a3, int argc, cAtom* av)
     canvas_resortoutlets(c);
     c->gl_flags &= 0xfffffff7u;
     EapdCallbackManager* f = FUN_00a67ce0();
-    c->gl_bind = f->NewEntryNode(c, canvas_loadbanghandler_cb);
+    c->gl_bind = f->NewEntryNode(c, (void (*)())canvas_loadbanghandler);
     t_glist* o2 = pd_findbyclass_u(gHashXSymbolU, gSymbolArg2, gpCanvasClassU);
     if (o2) {
         c->gl_owner = o2;

@@ -20,6 +20,8 @@ extern "C" char g_13f05a8[];
 #include "SP/Accessor.h"
 #include "SP/cTribePlanner.h"
 #include "cSPVector3.h"
+#include "SPGonzago/VectorOperators.h"
+#include "SP/StrWriter.h"
 using SP::cTribePlanner;
 struct B_004c5e30 {  // defined in SPBake/SmallFunctions.cpp
     void FUN_004c5e30();  // 0x004c5e30
@@ -970,7 +972,6 @@ virtual void v20();
 struct Property {   // the word at +0x12 is the property type
     float* GetFloat();                                  // 0x0041ea70
 };
-uint32_t InitVerbCollection(uint32_t key);
 class EditorObject {
 public:
     char pad00[8];
@@ -1137,7 +1138,12 @@ template <class T> struct VectorT {                  // eastl::vector<T> (0x14 b
     T* mpBegin; T* mpEnd; T* mpCapacity;
     uint32_t mAllocator[2];
     void FUN_00422740(int n, int fill);              // 0x00422740  resize(n, fill)
-    void FUN_004c0b80();                             // 0x004c0b80  dtor
+};
+// 0x00422740 is the FixedVec64 constructor defined in SPGonzago/_at_00420000.cpp.
+struct FixedVec64 {
+    uint32_t* mpBegin; uint32_t* mpEnd; uint32_t* mpCapacity; uint32_t mAllocator;
+    uint32_t mBuffer[64];
+    FixedVec64(unsigned int n, int value);           // 0x00422740
 };
 struct Alloc { uint32_t pad[3]; };
 struct VectorU32 {
@@ -1149,8 +1155,11 @@ struct VSet {
     int* mpEnd;                                      // +0x04
     uint32_t mPad[3];                                // +0x08
     VSet(const Alloc& a);                            // 0x00540470
-    void FUN_004b0560(int n, int flags);             // 0x004b0560
     void FUN_00425990();                             // 0x00425990
+};
+// 0x004b0560 is Vec24::Wrapper defined in SPBake/_at_004b0000.cpp.
+struct Vec24 {
+    void Wrapper(void* a, void* b);                  // 0x004b0560
 };
 struct BoneEntry { uint32_t f0; uint32_t f4; };      // 8-byte mBones element
 struct MeshElement {                                 // 0x8c-byte skin-mesh element
@@ -1302,7 +1311,6 @@ extern "C" void      FUN_00777b50(EmbeddedState*);              // 0x00777b50 SP
 extern "C" void      FUN_011fd7b0(EmbeddedState*, uint32_t*);   // StateCacheDispatch
 extern "C" int       FUN_011fd790(EmbeddedState*);              // StateCacheVertexStride
 extern "C" Vector3*  FUN_0041de40(Vector3*, float*, Vector3*);  // 0x0041de40 Vector3_Scale
-extern "C" Vector3*  FUN_0041dc10(Vector3*, Vector3*, Vector3*);// 0x0041dc10 combine rest+bone
 struct SkinPartBuilder {
     uint32_t        mPad[6];                         // +0x00 .. +0x17
     PartStateLink*  mpState;                         // +0x18
@@ -1887,6 +1895,20 @@ void Vec8::FUN_004c6190(Elem* pos, Elem* value)
     }
 }
 
+// 0x004c6190 is called by SPBake/SPEditorSkinManager.cpp as
+// SP::LimbSkinVector::DoInsertValue(LimbSkinEntry*, const LimbSkinEntry&).
+namespace SP {
+struct LimbSkinEntry { void* mBlock; void* mSkinPart; };
+struct LimbSkinVector {
+    LimbSkinEntry* mpBegin; LimbSkinEntry* mpEnd; LimbSkinEntry* mpCapacity;
+    void DoInsertValue(LimbSkinEntry* pos, const LimbSkinEntry& v);
+};
+}
+void SP::LimbSkinVector::DoInsertValue(LimbSkinEntry* pos, const LimbSkinEntry& v)
+{
+    ((Vec8*)this)->FUN_004c6190((Elem*)pos, (Elem*)&v);
+}
+
 inline Elem* CopyMoveRange(Elem* first, Elem* last, Elem* dst)
 {
     bool isTrivial = false;
@@ -2006,6 +2028,29 @@ void FixedVec1_6560::FUN_004c6560(char* pos, unsigned count, char* value)
         mpEnd = pNewEnd;
         mpCapacity = pNewData + nNewSize;
     }
+}
+
+// 0x004c6560 is also called through these two names by other translation units:
+// SPBake/SPEditorSkinManager.cpp (SP::FixedVec16::insert) and SPEngine/_at_00720000.cpp
+// (FixedBoolVectorBase_0072c1e0::insert).  Both forward to the byte-exact body above.
+namespace SP {
+struct FixedVec16 {
+    uint8_t* mpBegin; uint8_t* mpEnd; uint8_t* mpCapacity;
+    uint32_t mAlloc[3]; uint8_t mBuffer[16];
+    void insert(uint8_t* pos, unsigned count, uint8_t* value);
+};
+}
+void SP::FixedVec16::insert(uint8_t* pos, unsigned count, uint8_t* value)
+{
+    ((FixedVec1_6560*)this)->FUN_004c6560((char*)pos, count, (char*)value);
+}
+struct FixedBoolVectorBase_0072c1e0 {
+    char* mpBegin; char* mpEnd; char* mpCapacity;
+    void insert(char* pos, unsigned count, int value);
+};
+void FixedBoolVectorBase_0072c1e0::insert(char* pos, unsigned count, int value)
+{
+    ((FixedVec1_6560*)this)->FUN_004c6560(pos, count, (char*)&value);
 }
 
 // @ 0x004c69b0
@@ -2226,7 +2271,7 @@ void EditorObject::Update(float value)
         struct OwnerRes { char pad[0x18]; uint32_t mKey; };
         struct OwnerPtr { OwnerRes* mp; __forceinline OwnerRes* operator->() const { return mp; } };
         uint32_t configKey = 0;
-        uint32_t verb = InitVerbCollection((*(OwnerPtr*)&mpOwner)->mKey);
+        uint32_t verb = FUN_004bb860((*(OwnerPtr*)&mpOwner)->mKey);
         if (verb == 0x438f6347)
             configKey = 0x1c7eca95;
         else if (verb == 0x3d97a8e4)
@@ -2277,7 +2322,7 @@ bool cSkinObject_s004c_b340::BuildMesh()
     int   maxIdx = elems[count - 1].mParent + 1;
 
     VectorT<int> map;
-    map.FUN_00422740(maxIdx, -1);
+    new ((void*)&map) FixedVec64(maxIdx, -1);
     int* mapArr = map.mpBegin;
     for (int i = 0; i < count; ++i) {
         if (elems[i].mParent != -1) {
@@ -2290,7 +2335,7 @@ bool cSkinObject_s004c_b340::BuildMesh()
     Alloc alloc;
     VSet vs(alloc);
     ((B_004c5e30*)&vs)->FUN_004c5e30();
-    vs.FUN_004b0560(boneCount, 0);
+    ((Vec24*)&vs)->Wrapper((void*)boneCount, (void*)0);
     int* out = vs.mpBegin;
     for (int i = 0; i < count; ++i) {
         int j = i;
@@ -2320,7 +2365,7 @@ bool cSkinObject_s004c_b340::BuildMesh()
     for (int* p = vs.mpBegin; p < vs.mpEnd; ++p) {}
     vs.FUN_00425990();
     for (int* p = map.mpBegin; p < map.mpEnd; ++p) {}
-    map.FUN_004c0b80();
+    ((StrWriter*)&map)->Free();
     return true;
 }
 }  // namespace SP
@@ -2389,7 +2434,7 @@ void SkinPartBuilder::FUN_004cbf00(void* a2, void* a3, PartCtx* ctx)
             for (; r < lo; ++r) {
                 V3 z;
                 V3 hi;
-                rec.Write(*((V3*(__cdecl*)(V3*, V3*, V3*))&FUN_0041dc10)(
+                rec.Write(*((V3*(__cdecl*)(V3*, V3*, V3*))&rw::math::fpu::operator+)(
                     &hi,
                     &factors[p[r]],
                     ((V3*(__cdecl*)(V3*, float*, V3*))&FUN_0041de40)(&z, &f, &g[y[r]])));

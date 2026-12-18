@@ -32,6 +32,11 @@ void __cdecl CALLEE_00a02b20(void*, void*);
 struct S_00a02b20 { char pad[388]; void* f; void m(void* a); };
 void S_00a02b20::m(void* a) { CALLEE_00a02b20(f, a); }
 
+// Callers in SPEditors/SPSubModeAction.cpp use cAnimCreatureHelper::FUN_00a02b20 (bool return) for this
+// function; provide that spelling here so the reference resolves to the same code.
+struct cAnimCreatureHelper { bool FUN_00a02b20(int a); };
+bool cAnimCreatureHelper::FUN_00a02b20(int a) { ((S_00a02b20*)this)->m(0); return true; }
+
 // @ 0x00a02c30
 struct S_00a02c30 { char pad[408]; int v; int f(); };
 int S_00a02c30::f() { return ++v; }

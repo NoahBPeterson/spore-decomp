@@ -54,8 +54,18 @@ struct Obj43 {
 
 // 0x005481d0: in match/slices/s00547e90/s00547e90.cpp
 
+// eastl::vector_set<uint32_t> object (0x18 bytes), as spelled by its caller.
+struct U32Set_s0055_ce80 {
+    char* mpBegin;       // +0x00
+    char* mpEnd;         // +0x04
+    char* mpCapacity;    // +0x08
+    char  mAllocatorAndCompare[0xc];
+
+    void FreeBuffer();
+};
+
 // @ 0x00548400
-void Obj43::FUN_00548400()
+void U32Set_s0055_ce80::FreeBuffer()
 {
     if (mpBegin != 0) {
         unsigned int capacityBytes = static_cast<unsigned int>(static_cast<int>(mpCapacity - mpBegin) >> 2) << 2;

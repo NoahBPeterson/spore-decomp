@@ -1,4 +1,5 @@
 // Functions near 0x008074a0 whose own source file is not known yet.
+#include "cSPUILayout.h"
 struct il2c_vc0 {
     virtual void s0();
     virtual void s1();
@@ -220,8 +221,6 @@ struct il2c_vc9 {
     virtual int s1();
 };
 
-struct C_00811ad0 { void FUN_00811ad0(unsigned int); };
-
 // @ 0x008074a0
 extern "C" bool __cdecl FUN_008074a0(int a4)
 {
@@ -267,7 +266,7 @@ extern "C" bool __cdecl FUN_008074a0(int a4)
         ((il2c_vc3*)(t1026))->s46((int)((int)77994736), (int)((int)0));
         if (t1016 != (int)0) {
             t1030 = (int)(t1016 + (int)8);
-            ((C_00811ad0*)(t1030))->FUN_00811ad0((unsigned int)((int)1));
+            ((cSPUILayout*)(t1030))->Shutdown((bool)((int)1));
         }
         t1037 = (int)(t1001);
         t1040 = (int)((il2c_vc4*)(t1037))->s45((int)((int)77994737));
@@ -293,7 +292,7 @@ extern "C" bool __cdecl FUN_008074a0(int a4)
         ((il2c_vc8*)(t1062))->s46((int)((int)77994737), (int)((int)0));
         if (t1017 != (int)0) {
             t1067 = (int)(t1017 + (int)8);
-            ((C_00811ad0*)(t1067))->FUN_00811ad0((unsigned int)((int)1));
+            ((cSPUILayout*)(t1067))->Shutdown((bool)((int)1));
             t1073 = (int)(t1017);
             ((il2c_vc9*)(t1073))->s1();
         }

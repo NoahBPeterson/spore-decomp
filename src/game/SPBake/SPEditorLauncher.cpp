@@ -161,6 +161,28 @@ copy_result<T> uninitialized_copy_impl(copy_result<const T> first, copy_result<c
 namespace eastl {
 struct false_type { false_type() {} };
 }
+// 0x004e8ee0 has C linkage: _FUN_004e8ee0, spelled in C++ as below (see match/slices/s004e8ee0).
+extern "C" int __cdecl FUN_004e8ee0(int a4, int a8, int a12, int a16);
+namespace SP { class cPropertyList_s005a_8d20; }
+typedef EA::AutoRefCount_s005a_8d20<SP::cPropertyList_s005a_8d20> EditorPropListRef;
+namespace eastl {
+// The C++ template name that the vector copy constructor emits is this C-linkage helper.
+template <>
+__declspec(noinline) copy_result<EditorPropListRef> __cdecl
+uninitialized_copy_impl<EditorPropListRef, false_type>(
+    copy_result<const EditorPropListRef> first,
+    copy_result<const EditorPropListRef> last,
+    copy_result<EditorPropListRef> dest,
+    false_type tag)
+{
+    typedef copy_result<EditorPropListRef> Result;
+    typedef Result (__cdecl *CopyFn)(copy_result<const EditorPropListRef>,
+                                     copy_result<const EditorPropListRef>,
+                                     copy_result<EditorPropListRef>,
+                                     false_type);
+    return ((CopyFn)&FUN_004e8ee0)(first, last, dest, tag);
+}
+}
 namespace eastl {
 template <typename T>
 inline T* uninitialized_copy_ptr(const T* first, const T* last, T* result)

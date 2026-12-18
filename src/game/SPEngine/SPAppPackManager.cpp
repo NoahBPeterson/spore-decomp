@@ -118,8 +118,9 @@ struct PackFilter {
 };
 struct PackInfoVec2 {
     PackInfo** mpBegin; PackInfo** mpEnd; PackInfo** mpCapacity;
-    void DoInsertValue(PackInfo** pos, PackInfo* const& v);   // 0x00690b80
 };
+// 0x00690b80 is defined in SPJobManager.cpp as a C-linkage function.
+extern "C" void WaitingList1_Insert(void* vec, void* pos, void* value) throw(...);
 struct cPackManager {
     PackInfoVec2 mAvailablePacks;   // +0x0 (retail: stored at +0 of the manager object)
     bool Init();
@@ -185,7 +186,7 @@ bool cPackManager::Init()
                 mAvailablePacks.mpEnd = e2 + 1;
                 if (e2) *e2 = info;
             } else {
-                mAvailablePacks.DoInsertValue(pos, info);
+                WaitingList1_Insert(&mAvailablePacks, pos, info);
             }
         }
     }
