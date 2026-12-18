@@ -681,33 +681,6 @@ void Deque::grow(uint n, int side)
     this->itEnd.end = (Message*)((char*)ebase + 0xc0);
 }
 
-// @ 0x00883f10
-void Deque::init(int n)
-{
-    int k = (n >> 3) + 1;
-    int c = (n >> 3) + 3;
-    unsigned int cap = (unsigned int)((c > 8) ? c : 8);
-    this->mnPtrArraySize = (int)cap;
-
-    void** arr = (void**)e_opnew((int)(cap * 4), "EASTL", 0, 0, kAllocFile, 0xd1);
-    void** p = arr + ((cap - (unsigned int)k) >> 1);
-    void** pe = p + k;
-    for (void** q = p; q < pe; ++q)
-        *q = e_opnew(0xc0, "EASTL", 0, 0, kAllocFile, 0xd1);
-
-    this->mpPtrArray = arr;
-    this->itBegin.arr = p;
-    Message* bbase = (Message*)p[0];
-    this->itBegin.beg = bbase;
-    this->itBegin.end = (Message*)((char*)bbase + 0xc0);
-    this->itBegin.cur = this->itBegin.beg;
-    this->itEnd.arr = pe - 1;
-    Message* ebase = (Message*)this->itEnd.arr[0];
-    this->itEnd.beg = ebase;
-    this->itEnd.end = (Message*)((char*)ebase + 0xc0);
-    this->itEnd.cur = (Message*)((char*)ebase + (n & 7) * 0x18);
-}
-
 // @ 0x008845d0
 bool Server::RemoveHandlerInternal(void* handler, uint id, int priority)
 {
@@ -756,3 +729,59 @@ bool Server::RemoveHandlerInternal(void* handler, uint id, int priority)
         this->mHandlerInfoMapMutex.Unlock();
     return found != 0;
 }
+
+// ---------------------------------------------------------------------------
+// 0x00883f10: the same code as 0x00e49950, for the type used here.
+// ---------------------------------------------------------------------------
+void* __cdecl operator new[](unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
+namespace port_00883f10 {
+typedef unsigned int u32;
+// eastl::deque of 24-byte elements, eight per block
+struct BlkVec {
+    int   base;
+    u32   cap;
+    int   pad08;
+    int   firstObj;
+    int   firstEnd;
+    int   cur;
+    int   pad18;
+    int   lastObj;
+    int   lastEnd;
+    int   end;
+    void Init(u32 n);
+};
+template <class T> const T& maxref(const T& a, const T& b)
+{
+    return a < b ? b : a;
+}
+
+// @ 0x00883f10
+void BlkVec::Init(u32 n)
+{
+    struct T_24 { char d[24]; };
+    u32 nn = n / 8 + 1;
+    cap = maxref((u32)8, nn + 2);
+    u32 sz = cap * 4;
+    T_24** pa = (T_24**)operator new[](sz, "Simulator", 0, 0,
+        "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
+    T_24** pb = pa + ((cap - nn) / 2);
+    T_24** pe = pb + nn;
+    *(T_24***)this = pa;
+    for (T_24** c = pb; c < pe; ++c) {
+        *c = (T_24*)operator new[](0xc0, "Simulator", 0, 0,
+            "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
+    }
+
+    volatile BlkVec* vb = this;
+    vb->cur = (int)pb;
+    int v = (int)*pb;
+    vb->firstObj = v;
+    vb->firstEnd = v + 0xc0;
+    vb->pad08 = vb->firstObj;
+    vb->end = (int)(pe - 1);
+    v = (int)*(pe - 1);
+    vb->lastObj = v;
+    vb->lastEnd = v + 0xc0;
+    vb->pad18 = vb->lastObj + (int)(n & 7) * 0x18;
+}
+}  // namespace port_00883f10

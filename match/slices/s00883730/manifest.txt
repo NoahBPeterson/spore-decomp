@@ -10,3 +10,4 @@ slices/s00883730/s00883730.cpp  ?HandlerList_Init@@YGXPAUHandlerListNode@@PBUHan
 slices/s00883730/s00883730.cpp  ?add@DequeIter@@QBE?AU1@H@Z                      00883d90  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2 /fp:fast
 slices/s00883730/s00883730.cpp  ?pushFront@Deque@@QAEXPBUMessage@@@Z             008848a0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2 /fp:fast
 slices/s00883730/s00883730.cpp  ?pushBack@Deque@@QAEXPBUMessage@@@Z              008848e0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2 /fp:fast
+slices/s00883730/s00883730.cpp  ?Init@BlkVec@port_00883f10@@QAEXI@Z  00883f10  /O2 /MD /Gy /TP /arch:SSE /fp:fast
