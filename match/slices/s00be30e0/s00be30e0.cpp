@@ -715,32 +715,6 @@ void cAgentAction::UpdateTimers()
 }
 
 // ===========================================================================
-// 0x00be3f00 : integrate a fractional counter into the shared counter
-// ===========================================================================
-// @ 0x00be3f00
-void cAgentAction::AdvanceFloatCounter(float fDelta)
-{
-    mField650 += fDelta;
-    if (mField650 >= kOne) {
-        do {
-            if (mField64c <= 99) {
-                ++mField64c;
-                if (mpField590)
-                    ++*mMap5a0[mpField590->v04c()];
-            }
-            mField650 -= kOne;
-        } while (mField650 >= kOne);
-    }
-    if (mField650 <= kNegOne) {
-        do {
-            if (mField64c > 0 && mField64c > 20)
-                --mField64c;
-            mField650 += kOne;
-        } while (mField650 <= kNegOne);
-    }
-}
-
-// ===========================================================================
 // 0x00be3fe0 : release every tracked noun reference
 // ===========================================================================
 // @ 0x00be3fe0
@@ -749,3 +723,65 @@ cRefList* cAgentAction::ClearRefs()
     mRefs0e4.erase(mRefs0e4.mpBegin, mRefs0e4.mpEnd);
     return &mRefs0e4;
 }
+
+// ---------------------------------------------------------------------------
+// 0x00be3f00: the same code as 0x00be3f00, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00be3f00 {
+struct Source {
+    virtual void v00();
+    virtual void v04();
+    virtual void v08();
+    virtual void v0c();
+    virtual void v10();
+    virtual void v14();
+    virtual void v18();
+    virtual void v1c();
+    virtual void v20();
+    virtual void v24();
+    virtual void v28();
+    virtual void v2c();
+    virtual void v30();
+    virtual void v34();
+    virtual void v38();
+    virtual void v3c();
+    virtual void v40();
+    virtual void v44();
+    virtual void v48();
+    virtual int GetKind();          // +0x4c
+};
+// eastl::map<int, int>
+struct CountMap {
+    int mData[7];
+    int& operator[](const int& nKey);                               // 0x00643a40
+};
+struct Spawner {
+    char     mData0[0x590];
+    Source*  mpSource;              // +0x590
+    char     mData594[0xc];
+    CountMap mCounts;               // +0x5a0
+    char     mData5bc[0x90];
+    int      mnCount;               // +0x64c
+    float    mfCharge;              // +0x650
+    void Update(float f);
+};
+
+// @ 0x00be3f00
+void Spawner::Update(float f)
+{
+    mfCharge += f;
+    while (mfCharge >= 1.0f) {
+        if (mnCount <= 99) {
+            ++mnCount;
+            if (mpSource)
+                ++mCounts[mpSource->GetKind()];
+        }
+        mfCharge -= 1.0f;
+    }
+    while (mfCharge <= -1.0f) {
+        if (mnCount > 0 && mnCount > 20)
+            --mnCount;
+        mfCharge += 1.0f;
+    }
+}
+}  // namespace port_00be3f00
