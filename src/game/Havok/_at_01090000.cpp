@@ -1177,25 +1177,40 @@ void MtEntityEntityBroadPhaseListener::addCollisionPair(int* pair)
     }
 }
 
+// the pair of broad phase handles and the array that delays them
+struct hkHandlePair_0109c890
+{
+    int m_a;
+    int m_b;
+};
+struct hkHandlePairArray_0109c890
+{
+    hkHandlePair_0109c890* m_data;
+    int m_size;
+    int m_capacityAndFlags;
+    __forceinline void pushBack(const hkHandlePair_0109c890& pair)
+    {
+        if (m_size == (m_capacityAndFlags & 0x3fffffff))
+            FUN_0107f530(this, 8);
+        m_data[m_size] = pair;
+        m_size++;
+    }
+};
+
 // @ 0x0109c890
 void MtEntityEntityBroadPhaseListener::removeCollisionPair(int* pair)
 {
-    char* s = (char*)this;
-    int* listener = *(int**)(s + 8);
-    char* e1 = (char*)(*pair + *(char*)(*pair + 5));
-    char* e2 = (char*)(pair[1] + *(char*)(pair[1] + 5));
-    char* a = e1 + *(int*)(e1 + 0x10);
-    char* b = e2 + *(int*)(e2 + 0x10);
-    if (((char*)listener)[0x54] && !a[0x99] && !b[0x99] && *(int*)(a + 0x5c) != *(int*)(b + 0x5c)) {
-        if ((uint)*(int*)((char*)listener + 0x8c) == (*(uint*)((char*)listener + 0x90) & 0x3fffffff))
-            FUN_0107f530((char*)listener + 0x88, 8);
-        int idx = *(int*)((char*)listener + 0x8c);
-        int* arr = *(int**)((char*)listener + 0x88);
-        arr[idx * 2] = *pair;
-        arr[idx * 2 + 1] = pair[1];
-        *(int*)((char*)listener + 0x8c) = *(int*)((char*)listener + 0x8c) + 1;
+    char* const handleA = (char*)(pair[0] + *(char*)(pair[0] + 5));
+    char* const handleB = (char*)(pair[1] + *(char*)(pair[1] + 5));
+    char* const bodyA = handleA + *(int*)(handleA + 0x10);
+    char* const bodyB = handleB + *(int*)(handleB + 0x10);
+    char* const world = *(char**)((char*)this + 8);
+    if (world[0x54] && !bodyA[0x99] && !bodyB[0x99] && *(int*)(bodyA + 0x5c) != *(int*)(bodyB + 0x5c)) {
+        hkHandlePairArray_0109c890& delayed = *(hkHandlePairArray_0109c890*)(world + 0x88);
+        delayed.pushBack(*(const hkHandlePair_0109c890*)pair);
         return;
     }
-    int e = (int)hkPairTableFindPeer(e1, e2);
-    if (e) hkWorldAgentUtil::removeAgent((hkAgentNnEntry*)e);
+    hkAgentNnEntry* entry = (hkAgentNnEntry*)hkPairTableFindPeer(handleA, handleB);
+    if (entry)
+        hkWorldAgentUtil::removeAgent(entry);
 }
