@@ -526,21 +526,28 @@ u32 SelectMaxStride16(u32 sel, u32 /*unused*/, const FormatDesc* d)
 // @ 0x011fffb0
 u32 FormatSizeAligned3(u32 sel, u32 flags, const FormatDesc* d)
 {
+    const u16 word = (u16)sel;
+    const u8 low = (u8)word;
+    const u8 high = (u8)(word >> 8);
     u32 align = 0;
-    if ((sel & 0xff00) != 0) {
+    if (high != 0) {
         align = 0x10;
-        if (d->mFlag_0 != 0) align = d->mStride3_c;
+        if (d->mFlag_0 != 0)
+            align = d->mStride3_c;
     }
-    if ((sel & 0xff) != 0) {
-        if (align <= d->mStride4_10) align = d->mStride4_10;
+    if (low != 0) {
+        if (align <= d->mStride4_10)
+            align = d->mStride4_10;
     }
-    u32 size = (sel & 0xff) * d->mStride2_8 + ((sel >> 8) & 0xff) * d->mStride1_4 * 3;
-    if (flags & 1) {
+    u32 size = low * d->mStride2_8 + high * d->mStride1_4 * 3;
+    if (flags & 1)
         size += 0xc;
-    } else {
+    else
         size += 4;
+    if (align > 1) {
+        const u32 mask = align - 1;
+        size = (size + mask) & ~mask;
     }
-    if (align > 1) size = (size + (align - 1)) & ~(align - 1);
     return size;
 }
 
