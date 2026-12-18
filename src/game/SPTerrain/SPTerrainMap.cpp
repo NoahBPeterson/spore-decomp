@@ -2211,55 +2211,67 @@ extern "C" bool __cdecl TerrainRayCast(cTerrainMap<uint16_t>* map, float base, f
     return true;
 }
 
+extern "C" __declspec(dllimport) void* __cdecl MoveFloatsImpl_00f8f4d0(void* dest, const void* from, unsigned int n);   // 0x013cc480 memmove
+static __forceinline float* CopyFloats_00f8f4d0(const float* first, const float* last, float* dest)
+{
+    return (float*)memcpy(dest, first, (int)((const char*)last - (const char*)first)) + (last - first);
+}
+static __forceinline float* UninitCopyFloats_00f8f4d0(const float* first, const float* last, float* dest)
+{
+    float* const result = CopyFloats_00f8f4d0(first, last, dest);
+    return result;
+}
+static __forceinline float* CopyFloatsBackward_00f8f4d0(const float* first, const float* last, float* destEnd)
+{
+    return (float*)MoveFloatsImpl_00f8f4d0(destEnd - (last - first), first, (int)((const char*)last - (const char*)first));
+}
+static __forceinline void FillFloats_00f8f4d0(float* first, float* last, const float& value)
+{
+    for (; first != last; ++first)
+        *first = value;
+}
+static __forceinline void FillFloatsN_00f8f4d0(float* first, unsigned int n, const float& value)
+{
+    const float temp = value;
+    for (; n > 0; --n, ++first)
+        *first = temp;
+}
+
 // @ 0x00f8f4d0
 void VecF::Insert(float* pos, unsigned int n, const float* pvalue)
 {
-    if (n > static_cast<unsigned int>(mpCap - mpEnd)) {
-        unsigned int size = static_cast<unsigned int>(mpEnd - mpBegin);
-        unsigned int newCap = size * 2;
-        if (size == 0)
-            newCap = 1;
-        unsigned int need = size + n;
-        if (newCap <= need)
-            newCap = need;
-        float* pNew = 0;
-        if (newCap != 0)
-            pNew = static_cast<float*>(operator new[](static_cast<int>(newCap * sizeof(float)),
-                                                    0x80, 0, "Simulator", 0, 0, ALLOC_FILE, 0xe5));
-        unsigned int prefixCount = static_cast<unsigned int>(pos - mpBegin);
-        float* base = static_cast<float*>(eastl_fill(pNew, mpBegin, static_cast<int>(prefixCount * sizeof(float))));
-        float* dst = base + prefixCount;
-        float v = *pvalue;
-        for (unsigned int i = 0; i < n; ++i)
-            dst[i] = v;
-        unsigned int tailCount = static_cast<unsigned int>(mpEnd - pos);
-        float* newEnd = static_cast<float*>(eastl_fill(dst + n, pos, static_cast<int>(tailCount * sizeof(float))));
-        if (mpBegin != 0)
-            operator delete[](mpBegin);
-        mpBegin = pNew;
-        mpEnd = newEnd + tailCount;
-        mpCap = pNew + newCap;
-    } else if (n != 0) {
-        float v = *pvalue;
-        unsigned int tailCount = static_cast<unsigned int>(mpEnd - pos);
-        if (n < tailCount) {
-            float* src = mpEnd - n;
-            eastl_fill(mpEnd, src, static_cast<int>(n * sizeof(float)));
-            mpEnd += n;
-            memmove(pos + n, pos, static_cast<size_t>(src - pos) * sizeof(float));
-            for (float* q = pos; q != pos + n; ++q)
-                *q = v;
-        } else {
-            float* oldEnd = mpEnd;
-            unsigned int fill = n - tailCount;
-            for (unsigned int i = 0; i < fill; ++i)
-                mpEnd[i] = v;
-            mpEnd += fill;
-            eastl_fill(mpEnd, pos, static_cast<int>(tailCount * sizeof(float)));
-            mpEnd += tailCount;
-            for (float* q = pos; q != oldEnd; ++q)
-                *q = v;
+    if (n <= static_cast<unsigned int>(mpCap - mpEnd)) {
+        if (n > 0) {
+            const float temp = *pvalue;
+            const unsigned int nExtra = static_cast<unsigned int>(mpEnd - pos);
+            float* const pEnd = mpEnd;
+            if (n < nExtra) {
+                CopyFloats_00f8f4d0(pEnd - n, pEnd, pEnd);
+                mpEnd += n;
+                CopyFloatsBackward_00f8f4d0(pos, pEnd - n, pEnd);
+                FillFloats_00f8f4d0(pos, pos + n, temp);
+            } else {
+                FillFloatsN_00f8f4d0(pEnd, n - nExtra, temp);
+                mpEnd += n - nExtra;
+                CopyFloats_00f8f4d0(pos, pEnd, mpEnd);
+                mpEnd += nExtra;
+                FillFloats_00f8f4d0(pos, pEnd, temp);
+            }
         }
+    } else {
+        const unsigned int nPrevSize = static_cast<unsigned int>(mpEnd - mpBegin);
+        const unsigned int nGrowSize = nPrevSize > 0 ? nPrevSize * 2 : 1;
+        const unsigned int nNewSize = nGrowSize > nPrevSize + n ? nGrowSize : nPrevSize + n;
+        float* const pNewData = nNewSize ? static_cast<float*>(operator new[](nNewSize * sizeof(float), 0x80, 0, "Simulator", 0, 0, ALLOC_FILE, 0xe5)) : 0;
+        float* pNewEnd = UninitCopyFloats_00f8f4d0(mpBegin, pos, pNewData);
+        FillFloatsN_00f8f4d0(pNewEnd, n, *pvalue);
+        pNewEnd += n;
+        pNewEnd = UninitCopyFloats_00f8f4d0(pos, mpEnd, pNewEnd);
+        if (mpBegin)
+            operator delete[](mpBegin);
+        mpBegin = pNewData;
+        mpEnd = pNewEnd;
+        mpCap = pNewData + nNewSize;
     }
 }
 

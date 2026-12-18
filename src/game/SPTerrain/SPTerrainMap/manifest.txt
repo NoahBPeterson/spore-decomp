@@ -29,3 +29,4 @@
 ../src/game/SPTerrain/SPTerrainMap.cpp  ?GetNormalized@cTerrainEffectMapNormal@@QAEMPBM@Z  00f6f390  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainMap.cpp  ?Insert@VecAI@@QAEXPAUElem12@@IPBU2@@Z  00f8f6d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainMap.cpp  ?Assign@VecFAssign@@QAEPAU1@PAU1@@Z  00f8f8a0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPTerrain/SPTerrainMap.cpp  ?Insert@VecF@@QAEXPAMIPBM@Z  00f8f4d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
