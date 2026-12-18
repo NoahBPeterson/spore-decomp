@@ -1607,29 +1607,33 @@ void hkCollisionFilterList::dtor()
     *(void* volatile*)self = hkReferencedObject_vtbl;
 }
 
+// the machine's visitor input (hkAgent1nMachine_VisitorInput)
+struct VisitorInput_010cdac0 {
+    void* bodyA;               // +0x00  first argument
+    void* collectionBodyB;     // +0x04  second argument
+    void* containerShapeB;     // +0x08  the shape container of body B (its virtual table's slot 3)
+    void* input;               // +0x0c  third argument
+    void* constraintOwner;     // +0x10  this->+0x08
+    void* clientData;          // +0x14  not set here
+};
+static __forceinline void initVisitor(VisitorInput_010cdac0& in, void* bodyA, void* collectionBodyB, void* container, void* input, void* owner)
+{
+    in.bodyA = bodyA;
+    in.collectionBodyB = collectionBodyB;
+    in.input = input;
+    in.constraintOwner = owner;
+    in.containerShapeB = container;
+}
+
 // @ 0x010cdac0
 void hkBvTreeStreamAgent::updateShapeCollectionFilter(void* a, void* b, void* c)
 {
     v1c = 0; v18 = 0; v14 = 0; v10 = 0;
     v2c = 0; v28 = 0; v24 = 0; v20 = 0;
 
-    // Caller-provided block handed to the machine by address.  Field order follows the
-    // original's stack stores: arg1, arg2->vtable[3], arg2, arg3, this->+0x08.
-    struct Args {
-        void* a;             // +0x00  (first argument)
-        void* slot;          // +0x04  (b->vtable[3])
-        void* b;             // +0x08  (second argument)
-        void* c;             // +0x0c  (third argument)
-        void* d;             // +0x10  (this->+0x08)
-    } args;
-
-    args.a    = a;
-    args.slot = *(void**)(*(char**)b + 0xc);
-    args.b    = b;
-    args.c    = c;
-    args.d    = *(void**)((char*)this + 8);
-
-    hkAgent1nMachine_UpdateShapeCollectionFilter((char*)this + 0x30, &args);
+    VisitorInput_010cdac0 in;
+    initVisitor(in, a, b, *(void**)(*(char**)b + 0xc), c, *(void**)((char*)this + 8));
+    hkAgent1nMachine_UpdateShapeCollectionFilter((char*)this + 0x30, &in);
 }
 
 // @ 0x010cdc20
