@@ -24,3 +24,4 @@
 ../src/game/SPAudio/eapdsymbolmanager.cpp  ?Init@Hashtable@@QAE_NIII@Z  00a67440  /O2 /MD /Gy /EHsc /TP /GS- /fp:fast /arch:SSE /Isrc/game/include
 ../src/game/SPAudio/eapdsymbolmanager.cpp  ?Rehash@Hashtable@@QAEXI@Z  00a66b40  /O2 /MD /Gy /EHsc /TP /GS- /fp:fast /arch:SSE /Isrc/game/include
 ../src/game/SPAudio/eapdsymbolmanager.cpp  ?InitTables@FixedHashtableAllocator@@QAE_NIII@Z  00a669d0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/eapdsymbolmanager.cpp  ?SendSymbol@SymbolManager@@QAEXUt_symbol@Eapd@Audio@EA@@0@Z  00a67040  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

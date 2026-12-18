@@ -340,7 +340,7 @@ public:
     __declspec(noinline) EA::Audio::Eapd::t_pd* FindByClass(uint32_t key, const char* name, EA::Audio::Eapd::t_class* cls); // 0xa66f10
     __declspec(noinline) void  SendBang(EA::Audio::Eapd::t_symbol s);                    // 0xa66f70
     __declspec(noinline) void  SendFloat(EA::Audio::Eapd::t_symbol s, float f);          // 0xa66fd0
-    __declspec(noinline) void  SendSymbol(uint32_t key, uint32_t b, uint32_t c, uint32_t d); // 0xa67040
+    __declspec(noinline) void  SendSymbol(EA::Audio::Eapd::t_symbol target, EA::Audio::Eapd::t_symbol s); // 0xa67040
     __declspec(noinline) void  BindingsListDispatch(uint32_t a, uint32_t b, uint32_t c, uint32_t d, uint32_t e, uint32_t f);      // 0xa670b0
     __declspec(noinline) void  BindingsTypedmessDispatch(uint32_t a, uint32_t b, uint32_t c, uint32_t d, uint32_t e, uint32_t f); // 0xa67130
     bool  InsertSymbol(uint32_t hash, const char* name, EA::Audio::Eapd::t_symbol* out); // 0xa674e0
@@ -1358,17 +1358,13 @@ void SymbolManager::SendFloat(EA::Audio::Eapd::t_symbol s, float f)
 }
 
 // @ 0x00a67040
-void SymbolManager::SendSymbol(uint32_t key, uint32_t, uint32_t c, uint32_t d)
+void SymbolManager::SendSymbol(EA::Audio::Eapd::t_symbol target, EA::Audio::Eapd::t_symbol s)
 {
-    Hashtable& h = mBindings;
-    HashRange t;
-    t = ((EapdHashTable*)&h)->equal_range(key);
-    HashNode*  node   = t.first.mpNode;
+    uint32_t key = target.mHash;
+    HashRange t = ((EapdHashTable*)&mBindings)->equal_range(key);
+    HashNode*  node   = *(HashNode* volatile*)&t.first.mpNode;
+    HashNode*  end    = *(HashNode* volatile*)&t.second.mpNode;
     HashNode** bucket = t.first.mpBucket;
-    HashNode*  end    = t.second.mpNode;
-    EA::Audio::Eapd::t_symbol s;
-    s.mHash = c;
-    s.mpName = reinterpret_cast<const char*>(d);
     while (node != end) {
         EA::Audio::Eapd::pd_symbol((EA::Audio::Eapd::t_gobj*)node->mValue, s);
         node = node->mpNext;
@@ -1457,7 +1453,7 @@ void pd_send_float(EA::Audio::Eapd::t_symbol s, float f)
 // @ 0x00a67250
 extern "C" void pd_send_symbol(uint32_t a, uint32_t b, uint32_t c, uint32_t d) throw(...)
 {
-    FUN_00a67cc0()->SendSymbol(a, b, c, d);
+    FUN_00a67cc0()->SendSymbol(*reinterpret_cast<const EA::Audio::Eapd::t_symbol*>(&a), *reinterpret_cast<const EA::Audio::Eapd::t_symbol*>(&c));
 }
 
 // @ 0x00a67280
