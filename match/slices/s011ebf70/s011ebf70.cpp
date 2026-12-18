@@ -807,16 +807,15 @@ void __thiscall ThreadObj::setIdealProcessor(int value)
     }
     if (_InterlockedExchangeAdd((volatile long*)&g_016f5bc0, 0) == 0)
     {
-        SYSTEM_INFO si = {0};
+        SYSTEM_INFO si = {};
         GetSystemInfo(&si);
         _InterlockedExchange((volatile long*)&g_016f5bc0, si.dwNumberOfProcessors);
     }
-    int n = value;
-    if (value >= _InterlockedExchangeAdd((volatile long*)&g_016f5bc0, 0))
-        n = value % _InterlockedExchangeAdd((volatile long*)&g_016f5bc0, 0);
     if (value < 0)
-        n = 0x20;
-    SetThreadIdealProcessor(mField0->mHandle, n);
+        value = 0x20;
+    else if (value >= _InterlockedExchangeAdd((volatile long*)&g_016f5bc0, 0))
+        value = value % _InterlockedExchangeAdd((volatile long*)&g_016f5bc0, 0);
+    SetThreadIdealProcessor(mField0->mHandle, value);
 }
 
 // @ 0x011eca30
