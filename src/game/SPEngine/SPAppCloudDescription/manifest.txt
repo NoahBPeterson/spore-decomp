@@ -18,5 +18,5 @@
 ../src/game/SPEngine/SPAppCloudDescription.cpp  _ReadVec3Vec  007ed920  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPAppCloudDescription.cpp  ?Tile@cCloudSourceCommand@@QAEXPAVcArguments@ArgScript@EA@@@Z  00f54670  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPAppCloudDescription.cpp  ?Execute@cCloudAlphaCommand@ArgScript@EA@@QAEXABUcArguments_s00f5_4af0@23@@Z  00f558b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPEngine/SPAppCloudDescription.cpp  ?Execute@cScreenFilterTextureCommand@  007ecb50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPAppCloudDescription.cpp  ?Execute@cScreenFilterTextureCommand@?A0xc6fd8240@@UAEXPAVcArguments@ArgScript@EA@@@Z  007ecb50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPAppCloudDescription.cpp  ?ParseEffectLifetimeOptions@@YAXPAVcArguments@ArgScript@EA@@AAUEffectParams@@AAUcArgParser@@@Z  00f52b80  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

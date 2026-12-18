@@ -511,15 +511,15 @@ Vec3T_AE operator-(const Vec3T_AE& a, const Vec3T_AE& b);                   // 0
 Vec3T_AE operator*(const Vec3T_AE& v, const float& f);                      // 0x0041dca0
 Vec3T_AE operator*(const float& f, const Vec3T_AE& v);                      // 0x0041de40
 Vec3T_AE operator/(const Vec3T_AE& v, const float& f);                      // 0x00453880
-Vec3T_AE operator*(const Vec3T_AE& v, const Mat33_AE& m);                   // 0x0041daf0
+extern "C" Vec3T_AE __cdecl Unchecked_idl0(const Vec3T_AE& v, const Mat33_AE& m); // 0x0041daf0
 cSPVec3_AE& operator+=(cSPVec3_AE& a, const Vec3T_AE& b);                   // 0x0041ddb0
-cSPVec3_AE& operator*=(cSPVec3_AE& a, const float& f);                      // 0x0041dba0
-__forceinline cSPVec3_AE& operator*=(cSPVec3_AE& a, const Mat33_AE& m) { a = (const Vec3T_AE&)a * m; return a; }
-float LengthSquared_AE(const Vec3T_AE& v);                                  // 0x00532f80
+extern "C" cSPVec3_AE& __cdecl ScaleInPlace(cSPVec3_AE& a, const float& f); // 0x0041dba0
+__forceinline cSPVec3_AE& operator*=(cSPVec3_AE& a, const Mat33_AE& m) { a = Unchecked_idl0((const Vec3T_AE&)a, m); return a; }
+extern "C" float LengthSquared(const rw::math::fpu::Vector3Template<float, 0>& v); // 0x00532f80
 cSPVec3_AE Normalize_AE(const cSPVec3_AE& v);                               // 0x00436ce0
 cSPVec3_AE normalized_safe_AE(const cSPVec3_AE& v);                         // 0x00449c20
-extern "C" void BuildOrthonormalBasis(const cSPVec3_AE& n, cSPVec3_AE& right, cSPVec3_AE& up) throw(...); // 0x00520220
-cSPVector2 BarycentricCoords_AE(cSPVec3_AE a, cSPVec3_AE b, cSPVec3_AE c, cSPVec3_AE normal, cSPVec3_AE point); // 0x00532fe0
+void BuildOrthonormalBasis(const Vec3fL* normal, Vec3fL* outA, Vec3fL* outB); // 0x00520220
+typedef cSPVector2 (__cdecl *BarycentricCoordsFn)(cSPVec3_AE, cSPVec3_AE, cSPVec3_AE, cSPVec3_AE, cSPVec3_AE);
 inline float DotInline_AE(const cSPVec3_AE& a, const cSPVec3_AE& b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
 extern const cSPVec3_AE kZeroVector3_AE;                                    // 0x015e12d8
 
@@ -670,9 +670,9 @@ void cSPSkinPaintDistributeEffect::ApplyEffect(float a, float b_param, cComponen
             ScratchSlots<17>();
             cSPVec3_AE onPlane(0.0f, bucket[1], bucket[2]);
             onPlane += triNormal * DotInline_AE(bucket - onPlane, triNormal);
-            t18.mUV = BarycentricCoords_AE(y->mVertices[y->mVertexIndices_TV[count * 3]],
-                                           y->mVertices[y->mVertexIndices_TV[count * 3 + 1]],
-                                           y->mVertices[y->mVertexIndices_TV[count * 3 + 2]], triNormal, onPlane);
+            t18.mUV = ((BarycentricCoordsFn)BarycentricCoords)(y->mVertices[y->mVertexIndices_TV[count * 3]],
+                                                               y->mVertices[y->mVertexIndices_TV[count * 3 + 1]],
+                                                               y->mVertices[y->mVertexIndices_TV[count * 3 + 2]], triNormal, onPlane);
             ScratchSlots<52>();
             if (0.0f > VecComponent(t18.mUV, 0) || 0.0f > VecComponent(t18.mUV, 1) ||
                 VecComponent(t18.mUV, 0) + VecComponent(t18.mUV, 1) > 1.0f ||
@@ -713,7 +713,7 @@ void cSPSkinPaintDistributeEffect::ApplyEffect(float a, float b_param, cComponen
                             if (nb != 0 && nb->mBlockType == SP::cRuntimeCreatureBlock::kTypeVertebra) {
                                 ScratchSlots<3>();
                                 cSPVec3_AE mid = (nb->mBoundsMin + nb->mBoundsMax) * 0.5f;
-                                mid *= nb->mScale;
+                                ScaleInPlace(mid, nb->mScale);
                                 mid *= nb->mRotation;
                                 mid += nb->mTranslation;
                                 n26 += (v8[j].second * (bucket - mid)) / nb->mScale;
@@ -804,7 +804,7 @@ void cSPSkinPaintDistributeEffect::ApplyEffect(float a, float b_param, cComponen
             ScratchSlots<22>();
             // Builds the effect transform; the result is not used in this build.
             cSPVec3_AE t15, pNode;
-            BuildOrthonormalBasis(n34, t15, pNode);
+            BuildOrthonormalBasis((const Vec3fL*)&n34, (Vec3fL*)&t15, (Vec3fL*)&pNode);
             RawMat33 rot;
             rot[0] = *(const Vec3fL*)&t15;
             rot[1] = *(const Vec3fL*)&pNode;
@@ -827,7 +827,7 @@ void cSPSkinPaintDistributeEffect::ApplyEffect(float a, float b_param, cComponen
             cSPVec3_AE centroid = ((y->mVertices[y->mVertexIndices_TV[t * 3]] +
                                     y->mVertices[y->mVertexIndices_TV[t * 3 + 1]]) +
                                    y->mVertices[y->mVertexIndices_TV[t * 3 + 2]]) * 0.33333334f;
-            if (LengthSquared_AE(centroid - bucket) < t32) {
+            if (LengthSquared(*(const Vec3fL*)&(centroid - bucket)) < t32) {
                 if (!mpDesc->mExtraCover ||
                     (DotInline_AE(y->mNormals[y->mNormalIndices_TV[t * 3]], n34) > 0.31f &&
                      DotInline_AE(y->mNormals[y->mNormalIndices_TV[t * 3 + 1]], n34) > 0.31f &&

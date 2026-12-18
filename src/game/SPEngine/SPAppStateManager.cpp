@@ -6,6 +6,10 @@
 #include "game/types.h"
 #include "SP/cAppStateManager.h"
 #include "SP/cAppStateCheat.h"
+#include "SP/Accessor.h"
+#include "EA/Allocator/GlobalOperators.h"
+#include "EA/ArgScript/cArgumentSpec.h"
+#include "EA/EAString.h"
 #include "SP/cPropertyList.h"
 #include "SP/cPropertyManager.h"
 #include "EA/ArgScript/cArguments.h"
@@ -54,19 +58,15 @@ using EA::Messaging::MessageRC;
 
 inline void* operator new(size_t, void* p) throw() { return p; }
 inline void operator delete(void*, void*) throw() {}
-void* operator new(size_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);   // 0x00f473a0
-extern "C" void* __cdecl FUN_00f473a0(size_t size, const char* name, int a, int b, int file, int line);   // EAAllocate
 extern "C" void* __cdecl ErrorStringCtor(void* self, const char* msg, ...) throw(...);   // SP::cError::cError(const char*, ...)
 extern "C" void __cdecl FUN_011e0912(void* obj, void* typeInfo);            // _CxxThrowException
 extern "C" char g_14f9174[];                                                  // throw info of cError
 static __forceinline void ThrowCError(const char* msg) { char e[0x10]; ErrorStringCtor(e, msg); FUN_011e0912(e, g_14f9174); }
-void* operator new(size_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);   // 0x00f473a0
 void* operator new[](size_t size);
+void* operator new(size_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);   // 0x00f473a0
 void  operator delete(void* p);
-void  operator delete[](void* p);
+void  operator delete[](void* p) throw();   // 0x00f47380
 
-extern "C" void  EASTL_allocator_deallocate(void* p) throw(); // 0x00f47380
-extern "C" void* EAlloc6(int size, const char* name, int a, int b, const char* file, int line); // 0x00f473a0
 extern "C" void  EAllocAndZero(void* dst, int zero, unsigned size);  // 0x011e073e
 extern "C" void* memcpyE(void* dst, const void* src, size_t n);       // 0x011e0744
 extern "C" void* eastl_copy(void* out, void* f, void* l, void* d, void* a); // 0x0076ffd0
@@ -130,8 +130,8 @@ void HTable::DoFreeNodes(HashStrNode** pBucketArray, uint32_t n)
             HashStrNode* pNode = p;
             p = p->mpNext;
             if ((int)(pNode->mValue.mpCapacity - pNode->mValue.mpBegin) > 1 && pNode->mValue.mpBegin)
-                EASTL_allocator_deallocate(pNode->mValue.mpBegin);
-            EASTL_allocator_deallocate(pNode);
+                operator delete[](pNode->mValue.mpBegin);
+            operator delete[](pNode);
         }
         pBucketArray[i] = 0;
     }
@@ -178,7 +178,7 @@ void* EffectsManager();                                                        /
 void SetMessageString8(void* msg, int a, const void* s);                       // 0x00618bd0
 void* SP_CheatManager();
 extern "C" void __cdecl AutoRefMoveBackward(void* first, void* last, void* result) throw(...);              // 0x008df050
-void* __cdecl FUN_007e1830(void* first, void* last, void* dst);                // 0x007e1830
+AutoRef* __cdecl FUN_007e1830(const AutoRef* first, const AutoRef* last, AutoRef* dst);  // 0x007e1830
 void  __cdecl FUN_007e18d0(void* first, void* last, void* dst);                // 0x007e18d0
 void StateNameMap_find(void* map, void* out, const eastl::string8* key);       // 0x007e2ea0
 void StateActionsMap_find(void* map, void** out, const uint32_t* key);         // 0x00645ed0
@@ -197,7 +197,7 @@ struct EStringLocal {
     void* mAllocator;
     EStringLocal() : mpBegin(g_1667bac), mpEnd(g_1667bac), mpCapacity(g_1667bac + 1), mAllocator(0) {}
     void assign(const char* pBegin, const char* pEnd);   // 0x00454cb0
-    ~EStringLocal() { if ((mpCapacity - mpBegin) > 1 && mpBegin) EASTL_allocator_deallocate(mpBegin); }
+    ~EStringLocal() { if ((mpCapacity - mpBegin) > 1 && mpBegin) operator delete[](mpBegin); }
 };
 
 struct String16Local {
@@ -208,7 +208,7 @@ struct String16Local {
     String16Local() : mpBegin(eastl::gEmptyString16), mpEnd(eastl::gEmptyString16), mpCapacity(eastl::gEmptyString16 + 1) {}
     ~String16Local() {
         if ((mpCapacity - mpBegin) > 1 && mpBegin)
-            EASTL_allocator_deallocate(mpBegin);
+            operator delete[](mpBegin);
     }
 };
 
@@ -220,12 +220,17 @@ struct String8Local {
     const char* c_str() const { return mpBegin; }
     ~String8Local() {
         if ((mpCapacity - mpBegin) > 1 && mpBegin)
-            EASTL_allocator_deallocate(mpBegin);
+            operator delete[](mpBegin);
     }
 };
 
 String8Local FUN_0093c440(const wchar_t* s, int len);
-String8Local FUN_0093c570(const String16Local& s);
+static __forceinline String8Local FUN_0093c570(const String16Local& s)
+{
+    String8Local out;
+    EA::ConvertToString8((eastl::string8*)&out, *(const eastl::string16*)&s);
+    return out;
+}
 
 struct cCommandStateView : public cCommandBase {
     virtual void AddCommand(void* key, void* cmd); // +0x18
@@ -341,7 +346,6 @@ struct IDemoQuery {
     virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c();
     virtual bool IsDemo();
 };
-IDemoQuery* FUN_0067dd00();
 void* FUN_00840940();
 struct PropsPtr {
     IAppProps* p;
@@ -495,12 +499,12 @@ struct __declspec(novtable) BehaviorMessageV : BehaviorMessageBase {
     }
 };
 static inline BehaviorMessageV* NewBehaviorMessageV(int msgid) {
-    BehaviorMessageV* m = ::new (FUN_00f473a0(sizeof(BehaviorMessageV), "App", 0, 0, 0, 0)) BehaviorMessageV();
+    BehaviorMessageV* m = ::new (::operator new[](sizeof(BehaviorMessageV), "App", 0, 0, 0, 0)) BehaviorMessageV();
     m->field30 = msgid;
     return m;
 }
 static inline BehaviorMessage* NewBehaviorMessage(int msgid) {
-    BehaviorMessage* m = ::new (FUN_00f473a0(sizeof(BehaviorMessage), "App", 0, 0, 0, 0)) BehaviorMessage();
+    BehaviorMessage* m = ::new (::operator new[](sizeof(BehaviorMessage), "App", 0, 0, 0, 0)) BehaviorMessage();
     m->field30 = msgid;
     return m;
 }
@@ -539,7 +543,7 @@ bool cAppStateManager::Shutdown()
         EA::Messaging::RemoveHandler(s, mAutoMessages.mpHandler, mAutoMessages.mpIdArray, mAutoMessages.mnIdArrayCount, mAutoMessages.mnPriority);
     }
     if (mCheatName) {
-        CheatManager()->RemoveCheat(mCheatName);
+        ::CheatManager()->RemoveCheat(mCheatName);
         mCheatName = 0;
     }
     if (mFileParser.mpObject) {
@@ -597,7 +601,6 @@ void cForwarderView::Forward(int a, int b)
     p160->v6(a, b);
 }
 
-AutoRef* FUN_007e17a0(AutoRef** out, const AutoRef* first, const AutoRef* last, AutoRef* dst, AutoRef* keep);
 struct RefIface { virtual void s0(); virtual void AddRef(); };
 struct RefPtr {
     RefIface* p;
@@ -618,7 +621,7 @@ struct RefEntryIt {
 };
 
 // @ 0x007e17a0
-extern "C" RefEntryIt RefEntryUninitCopy(RefEntryIt first, RefEntryIt last, RefEntryIt dest) throw(...)
+extern "C" RefEntryIt RefEntryUninitCopy(RefEntryIt first, RefEntryIt last, RefEntryIt dest, VectorCopy::Tag) throw(...)
 {
     RefEntryIt result(dest);
     for (; first != last; ++first, ++result)
@@ -660,7 +663,7 @@ static __forceinline unsigned Hash_7e1950(Key_7e1950 k) { return k.a ^ k.b; }
 void HashTable::rehash(int n)
 {
     // eastl hashtable::DoRehash: DoAllocateBuckets (n + 1 slots, cleared, ~0 end sentinel), relink, free the old array.
-    char** const pNewBucketArray = (char**)EAlloc6((int)((n + 1) * sizeof(void*)), "App", 0, 0, kEaStlAllocH, 0xd1);
+    char** const pNewBucketArray = (char**)::operator new[]((size_t)((n + 1) * sizeof(void*)), "App", 0, 0, kEaStlAllocH, 0xd1);
     EAllocAndZero(pNewBucketArray, 0, n * sizeof(void*));
     pNewBucketArray[n] = (char*)~0u;
     for (unsigned i = 0; i < (unsigned)mnBucketCount; ++i) {
@@ -673,7 +676,7 @@ void HashTable::rehash(int n)
         }
     }
     if ((unsigned)mnBucketCount > 1)
-        EASTL_allocator_deallocate(mpBuckets);
+        operator delete[](mpBuckets);
     mnBucketCount = n;
     mpBuckets = (int*)pNewBucketArray;
 }
@@ -736,7 +739,7 @@ bool cModeManager::LoadConfigFile(const wchar_t* path, ICommandLine* cmd, bool f
 
     String16Local state;
     int id;
-    if (FUN_0067dd00()->IsDemo()) {
+    if (((IDemoQuery*)SP::AppSystem())->IsDemo()) {
         id = GetModeID("Demo");
     } else if (cmd->FindSwitch(L"state", 0, &state, 0) != -1) {
         id = GetModeID(FUN_0093c570(state).c_str());
@@ -1021,16 +1024,13 @@ void cAppStateManagerOps::DoStateTransitionView(int a, int b)
 // @ 0x007e3160
 AutoRef* AVec::assign(const AVec* o)
 {
-    typedef VectorCopy::Iterator<AutoRef> CopyResult;
-    extern CopyResult __cdecl UninitializedCopy_007e17a0(AutoRef*, AutoRef*, AutoRef*, VectorCopy::Tag); // 0x007e17a0
-
     if (o != this) {
         const unsigned n = o->mpEnd - o->mpBegin;
         if (n > unsigned(mpCapacity - mpBegin)) {
             AutoRef* data = grow(n, o->mpBegin, o->mpEnd);
             destroy(mpBegin, mpEnd);
             if (VectorCopy::ownsStorage(mpBegin))
-                EASTL_allocator_deallocate(mpBegin);
+                operator delete[](mpBegin);
             mpBegin = data;
             mpCapacity = data + n;
         } else if (n > unsigned(mpEnd - mpBegin)) {
@@ -1039,7 +1039,7 @@ AutoRef* AVec::assign(const AVec* o)
             AutoRef* last = o->mpEnd;
             AutoRef* first = o->mpBegin + (mpEnd - mpBegin);
             _ReadWriteBarrier();
-            UninitializedCopy_007e17a0(first, last, dest, VectorCopy::Tag());
+            RefEntryUninitCopy(RefEntryIt((RefEntry*)first), RefEntryIt((RefEntry*)last), RefEntryIt((RefEntry*)dest), VectorCopy::Tag());
         } else {
             AutoRef* tail = FUN_007e1b00(o->mpBegin, o->mpEnd, mpBegin);
             destroy(tail, mpEnd);
@@ -1079,7 +1079,7 @@ void AMMsgVec::grow(cActionMessage* pos, const cActionMessage* value)
     cActionMessage* newBegin = newCap
         ? (cActionMessage*)operator new((size_t)newCap * 8, "App", 0, 0, kEastlAllocFile, 0xd1)
         : 0;
-    cActionMessage* slot = (cActionMessage*)FUN_007e1830(mpBegin, pos, newBegin);
+    cActionMessage* slot = (cActionMessage*)FUN_007e1830((const AutoRef*)mpBegin, (const AutoRef*)pos, (AutoRef*)newBegin);
     FUN_007e18d0(mpBegin, pos, newBegin);
     if (slot) {
         RefObj* np = value->p;
@@ -1088,7 +1088,7 @@ void AMMsgVec::grow(cActionMessage* pos, const cActionMessage* value)
         slot->flag = value->flag;
     }
     cActionMessage* e2 = mpEnd;
-    cActionMessage* newEnd = (cActionMessage*)FUN_007e1830(pos, e2, slot + 1);
+    cActionMessage* newEnd = (cActionMessage*)FUN_007e1830((const AutoRef*)pos, (const AutoRef*)e2, (AutoRef*)(slot + 1));
     FUN_007e18d0(pos, e2, slot + 1);
     if (mpBegin && ((int*)mpBegin)[-1])
         operator delete[](mpBegin);
@@ -1168,7 +1168,7 @@ struct BehaviorMessageHold {      // releases the message when it leaves scope, 
 static __forceinline void PostStateChange(cAppStateManager* mgr, uint32_t next, uint32_t id)
 {
     BehaviorMessageHold hold;
-    BehaviorMessage* m = ::new (FUN_00f473a0(sizeof(BehaviorMessage), "App", 0, 0, 0, 0)) BehaviorMessage();
+    BehaviorMessage* m = ::new (::operator new[](sizeof(BehaviorMessage), "App", 0, 0, 0, 0)) BehaviorMessage();
     hold.mp = m;
     if (m)
         m->b1();
@@ -1355,7 +1355,7 @@ static __forceinline void AddMessageInline(cAppStateManagerOps* mgr, cArguments*
 void __fastcall FUN_007e42d0(cAppStateCmd* self, void* dummy, cArguments* args)
 {
     (void)dummy;
-    BehaviorMessage* m = ::new (FUN_00f473a0(sizeof(BehaviorMessage), "App", 0, 0, 0, 0)) BehaviorMessage();
+    BehaviorMessage* m = ::new (::operator new[](sizeof(BehaviorMessage), "App", 0, 0, 0, 0)) BehaviorMessage();
     args->MainArguments(0);
     cRetailArgScriptParser* parser = (cRetailArgScriptParser*)self->mParser;
     const char* const* opt = args->OptionArguments("id", 1);
@@ -1384,7 +1384,7 @@ void __fastcall FUN_007e44c0(cAppStateCmd* self, void* dummy, cArguments* args)
 {
     (void)dummy;
     const char* const* av = args->MainArguments(1);
-    BehaviorMessage* m = ::new (FUN_00f473a0(sizeof(BehaviorMessage), "App", 0, 0, 0, 0)) BehaviorMessage();
+    BehaviorMessage* m = ::new (::operator new[](sizeof(BehaviorMessage), "App", 0, 0, 0, 0)) BehaviorMessage();
     m->field30 = args->HasFlag("noStop") ? 0xcef220deu : 0xcef220ddu;
     SetMessageString8(m, 0, av[0]);
     ((cAppStateManagerOps*)self->mpState)->AddActionView(args, (RefObj*)m);
@@ -1543,7 +1543,6 @@ void cAppStateManagerOps::GetStateNames(StrVecView* names, UintVecView* ids)
 }
 
 extern "C" void __cdecl Output(void* parser, const char* format, ...);    // 0x00841000 EA::ArgScript::Output
-extern "C" int __cdecl ConstructArgSpec(EA::ArgScript::cArgumentSpec* spec, const char* comment, const char* usage, ...); // 0x0083bcd0
 static __forceinline unsigned FlagBitLocal(unsigned f, int n) { return (f >> n) & 1; }
 struct Raw16Local { int w[4]; };
 struct cArgSpecParse {
@@ -1554,7 +1553,7 @@ struct cArgSpecParse {
 SP::cAppStateCheat::cAppStateCheat(SP::cAppStateManager* owner)
     : mOwner(owner), mArgSpec(true)
 {
-    ConstructArgSpec(&mArgSpec,
+    mArgSpec.ConstructSpec(
         "State manager control. With no arguments lists current state.",
         "[<state:cstring>]", &mName,
         "Switch to given state.",
@@ -1689,8 +1688,8 @@ void cActionsVecErase::DoInsert(cActionsLocal* pos, const cActionsLocal& value)
     unsigned int oldSize = (unsigned int)(mpEnd - mpBegin);
     unsigned int newCap = oldSize ? oldSize * 2 : 1;
     cActionsLocal* newData = newCap
-        ? (cActionsLocal*)FUN_00f473a0(newCap * sizeof(cActionsLocal), "App", 0, 0,
-            (int)"c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1) : 0;
+        ? (cActionsLocal*)::operator new[](newCap * sizeof(cActionsLocal), "App", 0, 0,
+            (const char*)"c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1) : 0;
     cActionsLocal* newPos = FUN_007e2c10(mpBegin, pos, newData);
     FUN_007e2ca0(mpBegin, pos, newData);
     if (newPos)

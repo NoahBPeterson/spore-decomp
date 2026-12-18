@@ -477,16 +477,10 @@ class MovieRenderer_s00fc_b210
 };
 }
 }
-namespace rw {
-namespace movie {
-void FUN_00fcbce0(MovieRenderer_s00fc_b210* self, void* fn);        // set video callback
-}
-}
-namespace rw {
-namespace movie {
-void FUN_00fcc010(MovieRenderer_s00fc_b210* self, void* a, void* b); // render step
-}
-}
+// Defined in SPMovie/SmallFunctions.cpp (0x00fcbce0): stand-in for the renderer's
+// "set video callback" accessor.  Declared here so the caller spells the same
+// decorated name as the definition.
+struct S_00fcbce0 { char p0[4]; int f; char p1[68]; int guard; void set(int); };
 namespace rw {
 namespace movie {
 struct IMovieTimerCallback
@@ -1294,7 +1288,7 @@ void rw::movie::MoviePlayer_s00fc_b210::Render()
     if (mCurrentVideoRenderable != 0)
         mLastRenderedFrame = *(int*)((char*)mCurrentVideoRenderable + 0x34);
 
-    rw::movie::FUN_00fcc010(mMovieRenderer, &mCurrentVideoRenderable, (char*)this + 0xbc);
+    mMovieRenderer->SetRenderCallback(&mCurrentVideoRenderable, (char*)this + 0xbc);
     EA::Thread::ThreadSleep((void*)0x01491d7c);
     if (mAudioStream != 0)
         mAudioStream->GetChunk();
@@ -1472,7 +1466,7 @@ bool rw::movie::MoviePlayer_s00fc_b210::PreparePlayer(int flag)
         if (mVideoStream != 0)
         {
             mMovieDecoder->SetVideoFilter((void*)mVideoFilterCtx);
-            rw::movie::FUN_00fcbce0(mMovieRenderer, (void*)mRenderCallbackCtx);
+            ((S_00fcbce0*)mMovieRenderer)->set((int)mRenderCallbackCtx);
             ((::S_00fc91e0*)mMovieDecoder)->set((int)(mVideoStream));
         }
     }

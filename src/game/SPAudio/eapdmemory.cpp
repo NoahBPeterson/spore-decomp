@@ -19,13 +19,8 @@ struct t_pdinstance {
 }
 }
 }
-namespace EA {
-namespace Audio {
-namespace Eapd {
-t_pdinstance* pdinstance();                                                    // 0xa67cb0
-}
-}
-}
+// 0xa67cb0 is defined in SPAudio/SmallFunctions.cpp with C linkage (_FUN_00a67cb0).
+extern "C" EA::Audio::Eapd::t_pdinstance* FUN_00a67cb0() throw(...);            // 0xa67cb0
 namespace EA {
 namespace Audio {
 namespace Eapd {
@@ -72,13 +67,6 @@ struct EapdAllocator {
 }
 }
 }
-namespace EA {
-namespace Audio {
-namespace Eapd {
-extern "C" EapdAllocator* FUN_00a67cb0() throw(...);                            // 0xa67cb0
-}
-}
-}
 // ---- items of slice s00a49670 end
 
 // @ 0x00a49610
@@ -87,7 +75,7 @@ __declspec(noinline) void* getbytes(int n, const char* tag)
 {
     if ((unsigned)n < 1u)
         n = 1;
-    void* r = pdinstance()->alloc(n, tag);
+    void* r = FUN_00a67cb0()->alloc(n, tag);
     if (r)
         memfill(r, 0, n);
     return r;
@@ -100,7 +88,7 @@ namespace Audio {
 namespace Eapd {
 void freebytes(void * p, unsigned int n)
 {
-    pdinstance()->freemem(p);
+    FUN_00a67cb0()->freemem(p);
 }
 }
 }
@@ -121,7 +109,7 @@ void* resizebytes(void* ptr, uint32_t oldsize, uint32_t newsize, uint32_t tag)
     uint32_t n = newsize;
     if (n < 1)
         n = 1;
-    newp = FUN_00a67cb0()->Alloc(n, tag);
+    newp = FUN_00a67cb0()->alloc((int)n, (const char*)tag);
     if (newp)
         memset(newp, 0, n);
     if (!newp)
@@ -132,7 +120,7 @@ void* resizebytes(void* ptr, uint32_t oldsize, uint32_t newsize, uint32_t tag)
     } else {
         memcpy(newp, ptr, newsize);
     }
-    FUN_00a67cb0()->Free(ptr);
+    FUN_00a67cb0()->freemem(ptr);
     return newp;
 }
 }}}  // namespace EA::Audio::Eapd

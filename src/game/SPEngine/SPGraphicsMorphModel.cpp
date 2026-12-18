@@ -9,6 +9,8 @@
 #include <stddef.h>
 #include "SP/cJob.h"
 #include "SP/cPropertyList.h"
+#include "SP/MeshDataFunctions.h"
+#include "SPGonzago/GonzagoPhysicsHelpers.h"
 struct SpUIntVector {  // defined in UTFSpore_Win32/instantiate.cpp
     void DoInsertValue(unsigned int*, unsigned int const&);  // 0x004558a0
 };
@@ -485,10 +487,8 @@ extern "C" {
   bool __cdecl SearchDescriptorVector(void* a, void* b, void* c);        // 0x00732220
   void __cdecl UninitCopyPtrs(void** out, void* first, void* last, void* dest, void* tag); // 0x0047c800
   extern "C" void __cdecl ComputeMeshBounds(void* self, void* out, void* flag) throw(...); // 0x00729c60
-  void __cdecl TeardownLightArrays(int n, void* p);                     // 0x00762d70
   void __cdecl UpdateMorphWeights(int n, void* p, int a, int b);        // 0x00738e90
   extern "C" void __cdecl FUN_0072fff0(void* in, void* out) throw(...);                   // 0x0072fff0
-  int __cdecl FindEltArrayIndex(void* self, int a, int b, int c, int d);// 0x0071ddc0
   void __fastcall ShaderDataStatePush(void* p);                           // 0x007789d0
   void __fastcall SetActiveVertexDescriptor(void* p);                     // 0x011f2bc0
   void __fastcall SetActiveIndexBuffer(void* p);                          // 0x011f9710
@@ -497,9 +497,11 @@ extern "C" {
   bool __cdecl VertexDescriptor_AreEqual(const void* a, const void* b); // 0x011f2e70
   extern void* g_16f65a0;      // 0x016f65a0 (the active vertex descriptor)
   extern uint32_t g_16f9110;   // 0x016f9110 (dirty-state flags)
-  void* __cdecl LowerBoundPair(void* first, void* last, void* key, unsigned char hint); // 0x00b41ea0
   void __cdecl MorphObj70_Ctor(void* p);                                // 0x00759c80
 }
+
+// C++ (mangled) global functions declared in other translation units.
+void __cdecl TeardownLightArrays(int count, void** arrays);  // 0x00762d70 (defined in SPEngine/_at_00760000.cpp)
 
 __declspec(noinline) Holder841* __cdecl CreateMorphDynamicDraw(int* src); // 0x007585c0
 
@@ -543,7 +545,7 @@ Val7ff0Obj::Val7ff0Obj(RCObj* a2, int* a3)
 MaterialObj* __cdecl FindMorphMaterial(MaterialObj* self)
 {
   MatMgr* mm = (MatMgr*)SP::MaterialManager();
-  int idx = FindEltArrayIndex(self, 0x15, 0, 6, 0xe);
+  int idx = SP::FindEltArrayIndex((const SP::cMeshData*)self, SP::kMDMaterialID, 0, SP::kMDInt32, SP::kMDElementClassNA);
   if (idx >= 0) {
     StreamEntry e = *(StreamEntry*)(*(char**)((char*)self + 8) + idx * 0x20 + 0x10);
     if (e.mCount) {
@@ -904,7 +906,7 @@ MorphBlendModel* __cdecl CreateCPUBlendModel(void* param)
 void __fastcall DestroyMorphChannelArrays(MorphChannels* self)
 {
   if (self->a.begin != self->a.end) {
-    TeardownLightArrays((int)(self->a.end - self->a.begin), self->a.begin);
+    TeardownLightArrays((int)(self->a.end - self->a.begin), (void**)self->a.begin);
     ((V_00758ee0*)&self->a)->FUN_00758ee0(0);
     ((V_00758ee0*)&self->c)->FUN_00758ee0(0);
     ((V_00758ee0*)&self->b)->FUN_00758ee0(0);
@@ -944,7 +946,8 @@ void MeshCacheEntry::Dispatch(MaterialMap* matMap, void* shaderData)
     if (matMap != 0) {
       MaterialMapPair* end = matMap->mpEnd;
       MaterialMapPair* it = (MaterialMapPair*)LowerBoundPair(
-          matMap->mpBegin, end, &lookupKey, matMap->mbSorted);
+          (KeyPair*)matMap->mpBegin, (KeyPair*)end, (const int*)&lookupKey,
+          *(const KeyPairCompare*)&matMap->mbSorted);
       if (it == end || matKey < it->key || it == it + 1)
         it = end;
       if (it != end)
@@ -978,7 +981,7 @@ bool MorphWeightList::CollectMaterials(RCArray* out)
   int n = (int)(mpModelsEnd - mpModelsBegin);
   for (int i = 0; i < n; ++i) {
     void* model = mpModelsBegin[i];
-    int idx = FindEltArrayIndex(model, 0x15, 0, 6, 0xe);
+    int idx = SP::FindEltArrayIndex((const SP::cMeshData*)model, SP::kMDMaterialID, 0, SP::kMDInt32, SP::kMDElementClassNA);
     if (idx < 0)
       continue;
     StreamEntry e = *(StreamEntry*)(*(char**)((char*)model + 8) + idx * 0x20 + 0x10);
@@ -1021,7 +1024,7 @@ void __cdecl StreamMeshToRw(void* mesh, int stream, void* shaderData, MaterialMa
 void Elem50::Rebuild(void* source)
 {
   if (a.begin != a.end) {
-    TeardownLightArrays((int)(a.end - a.begin), a.begin);
+    TeardownLightArrays((int)(a.end - a.begin), (void**)a.begin);
     ((V_00758ee0*)&a)->FUN_00758ee0(0);
     ((V_00758ee0*)&c)->FUN_00758ee0(0);
     ((V_00758ee0*)&b)->FUN_00758ee0(0);
@@ -1087,7 +1090,7 @@ void MorphWeightList::Dispatch(MorphDrawParams* params, MorphShaderParams* shade
     } else {
       Elem50* entry = &mpCacheBegin[i];
       if (entry->a.begin != entry->a.end) {
-        TeardownLightArrays((int)(entry->a.end - entry->a.begin), entry->a.begin);
+        TeardownLightArrays((int)(entry->a.end - entry->a.begin), (void**)entry->a.begin);
         ((V_00758ee0*)&entry->a)->FUN_00758ee0(0);
         ((V_00758ee0*)&entry->c)->FUN_00758ee0(0);
         ((V_00758ee0*)&entry->b)->FUN_00758ee0(0);

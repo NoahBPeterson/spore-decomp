@@ -5,6 +5,7 @@
 #include "game/types.h"
 #include <string.h>
 #include "SP/cFrustumCull.h"
+#include "rw/math/fpu/VectorTemplates.h"
 #include <xmmintrin.h>
 #include <math.h>
 #include <float.h>
@@ -24,8 +25,9 @@ struct VertexCtx {
 // ---- items of slice s006ff170 end
 
 // ---- items of slice s006ffe00 begin (TODO(rewrite): local stubs, replace by canonical classes)
-void* __cdecl FUN_006ffdc0(void* dst, const void* src);          // 0x006ffdc0 4x4 transpose
-void  __stdcall FUN_006ffc60(void* plane);                        // 0x006ffc60 plane bisector indices (ret 4)
+typedef rw::math::fpu::Matrix44Template<float, 0> FrustumMat44;
+FrustumMat44* __cdecl TransposePlain(FrustumMat44* dst, const FrustumMat44* src);  // 0x006ffdc0 4x4 transpose
+void  __stdcall FUN_006ffc60(int* plane);                         // 0x006ffc60 plane bisector indices (ret 4)
 namespace SP {
 struct ClipPlane {
     float x, y, z, w;   // +0x00
@@ -118,10 +120,10 @@ void __stdcall FUN_006ffc60(int* p)
 }
 
 // @ 0x006ffdc0
-float* __cdecl FUN_006ffdc0(float* dst, const float* src)
+FrustumMat44* __cdecl TransposePlain(FrustumMat44* dst, const FrustumMat44* src)
 {
-    float* d = dst;
-    const float* s = src;
+    float* d = (float*)dst;
+    const float* s = (const float*)src;
     int n = 4;
     do {
         d[0] = s[0];
@@ -139,7 +141,7 @@ void SP::FrustumBuilder::Build(const void* view)
 {
     float tmp[16];
     float m[16];
-    memcpy(m, FUN_006ffdc0(tmp, view), 64);
+    memcpy(m, TransposePlain((FrustumMat44*)tmp, (const FrustumMat44*)view), 64);
 
     planes[0].x = -(m[0] + m[12]);
     planes[0].y = -(m[1] + m[13]);
@@ -178,7 +180,7 @@ void SP::FrustumBuilder::Build(const void* view)
         p->y = y * s;
         p->z = z * s;
         p->w *= s;
-        FUN_006ffc60(p);
+        FUN_006ffc60((int*)p);
     }
 }
 

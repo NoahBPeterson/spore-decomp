@@ -160,7 +160,7 @@ double    clock_getlogicaltimeafter(float t);                                  /
 extern "C" void      clock_free(t_clock* c) throw(...);                                              // 0x00a49260
 t_outlet* outlet_new(t_object* owner, t_symbol name);                          // 0x00a49d30
 extern "C" void      outlet_bang(t_outlet* o) throw(...);                                            // 0x00a49da0
-extern "C" void      outlet_symbol(t_outlet* o, t_symbol s) throw(...);                              // 0x00a49df0
+void      outlet_symbol(t_outlet* o, t_symbol s);                              // 0x00a49df0
 extern "C" t_inlet*  inlet_new(t_object* owner, void* dest, t_symbol a, t_symbol b) throw(...);      // 0x00a49740
 t_inlet*  floatinlet_new(t_object* owner, float* dest);                        // 0x00a49a00
 extern "C" t_inlet*  symbolinlet_new(t_object* owner, t_symbol* dest) throw(...);                    // 0x00a49ab0

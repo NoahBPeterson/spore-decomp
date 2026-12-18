@@ -7,7 +7,7 @@ struct MemPool {  // defined in SPEngine/SPGraphicsLightingManager.cpp
 // Each function keeps its '// @ 0xVA' marker.
 
 // addresses retail relocates here, named so the build relocates them too
-extern "C" void FUN_00c2e4e0();
+#include "SP/NoOp.h"   // void NoOp(); -- 0x00c2e4e0 (empty shared function)
 
 // Retail globals used by this module. The name is the slice's own unnamed
 // name; the address is in each comment.
@@ -128,7 +128,7 @@ void FUN_0067d020(void* a, void* b, int c)
 }
 
 // Argument block passed as the three pointer slots of every register-table insert.
-#define kZeroBlock ((void*)FUN_00c2e4e0)   // 0x00c2e4e0 (a #define: a function address is no constant initializer to cl)
+#define kZeroBlock ((void*)NoOp)   // 0x00c2e4e0 (a #define: a function address is no constant initializer to cl)
 
 // @ 0x0067d0c0
 void FUN_0067d0c0()

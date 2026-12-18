@@ -2,6 +2,7 @@ struct ConsoleWindow {  // defined in UTFSpore_Win32/ConsoleWindow.cpp
     void SetRegion(int);  // 0x0096acd0
 };
 // Small functions (accessors, forwarders) whose own source file is not known yet. They are here so that their callers link.
+#include "SP/GameNounManagerHelpers.h"
 extern void __cdecl EASTL_allocator_deallocate(void*);
 
 // @ 0x007f6d50
@@ -31,12 +32,12 @@ extern "C" void RefCountRelease() throw(...);
 extern "C" void FUN_00805300() throw(...) { RefCountRelease(); }
 
 // @ 0x0080a310
-void FUN_0080a1a0();
-extern "C" void FUN_0080a310() throw(...) { FUN_0080a1a0(); }
+void __cdecl sOnEnterEscKeys();
+extern "C" void FUN_0080a310() throw(...) { sOnEnterEscKeys(); }
 
 // @ 0x0080ff20
 extern unsigned char g_0164cf58;
-extern "C" unsigned char FUN_0080ff20() throw(...) { return g_0164cf58; }
+extern "C" unsigned char IsImageAtlasEnabled() throw(...) { return g_0164cf58; }
 
 // @ 0x00810df0
 struct Obj00810df0 { virtual void v0(){}
@@ -50,8 +51,7 @@ void Tree00810df0::Erase(Node00810df0* n) {
 }
 
 // @ 0x0081d470
-void FUN_00b1fbf0();
-extern "C" void FUN_0081d470() throw(...) { FUN_00b1fbf0(); }
+extern "C" void FUN_0081d470() throw(...) { SP::AlwaysTrue(); }
 
 // @ 0x00828010
 #pragma pack(push, 1)

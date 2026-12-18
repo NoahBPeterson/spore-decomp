@@ -43,7 +43,7 @@ void FUN_00694d00(Elem* first, Elem* last, int depth, int cmp);
          // @ 0x00692760
 
 // @ 0x00694bd0  (tail of the 0x00694440 span) assign the "**unsupported type**" text
-extern "C" void FUN_00694bd0(CString* str)
+extern "C" void ReadUint8IO(CString* str)
 {
     static const char kText[] = "**unsupported type**";
     str->assign(kText, kText + 20);

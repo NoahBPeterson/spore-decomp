@@ -20,6 +20,7 @@
 #include "EA/Swarm/cIVisualEffect.h"
 #include "SP/cMWModel.h"
 #include "SP/cIModelWorld.h"
+#include "SP/SPUILayoutHelpers.h"
 #include "nSPSkinner/cExportHelper.h"
 #include "nSPCreatureAnim/creature_instance_data.h"
 #include "nSPCreatureAnim/creature_body_static_data.h"
@@ -162,10 +163,12 @@ extern "C" float* __cdecl checkerlib_matrix_to_quaternion(float* outQuat, float*
 void __cdecl FUN_009a9b70(const char* path, int cap, char* out, char** tail);  // 0x009a9b70
 int __cdecl FinalizeCreatureStaticData(void* creature);                      // 0x009c4a30
 void __fastcall FUN_009b3010(void* caps);                                   // 0x009b3010 (thiscall)
-void __fastcall FUN_009c1dc0(void* data, int dummy, int bAll);                 // 0x009c1dc0 (thiscall)
+// 0x009c1dc0 is defined in SPCreatureAnim/creature.cpp as CreatureStaticData::Clear(int).
+struct CreatureStaticData {
+  void __thiscall Clear(int);                                                // 0x009c1dc0
+};
 void __cdecl InitCommandBase(void* p);                                       // 0x0083c800
 void __cdecl InitBlockCommandBase(void* p);                                  // 0x0083cdd0
-void __fastcall FUN_009a9600(void* map, int dummy, void* node);                // 0x009a9600 (thiscall)
 
 // Retail ArgScript::cIParser slots, as in EA/ArgScript/cIParser.h (one more than the dev PDB from slot 19 on)
 // (StartBlock slot 35 = +0x8c, ParseBool slot 37 = +0x94, ParseFloat slot 38 = +0x98, ParseInt slot 39 = +0x9c).
@@ -2076,7 +2079,7 @@ extern "C" char InitCreatureStaticDataFromResource(RetailCreatureStaticData* sd,
 {
     uint32_t boneMap[255];
 
-    FUN_009c1dc0(sd, 0, 0);
+    ((CreatureStaticData*)sd)->Clear(0);
     sd->instance_id = r->instanceId;
     sd->group_id = r->groupId;
     sd->type_id = FUN_004bb860(r->verbTypeId);
@@ -2308,7 +2311,7 @@ extern "C" int __cdecl ReadCreatureStaticDataFromFile(RetailCreatureStaticData* 
         return 0;
     fgets(headerLine, 0xd, fp);
     fclose(fp);
-    FUN_009c1dc0(staticData, 0, 0);
+    ((CreatureStaticData*)staticData)->Clear(0);
 
     strcpy(staticData->filename, filePath);
     {
@@ -2394,7 +2397,7 @@ extern "C" int __cdecl ReadCreatureStaticDataFromFile(RetailCreatureStaticData* 
 
     nSPCreatureAnim::BlockIndexMapNode* mapRoot = (nSPCreatureAnim::BlockIndexMapNode*)parseState.blockIndexMap.words[3];
     while (mapRoot != 0) {
-        FUN_009a9600(&parseState.blockIndexMap, 0, mapRoot->left);
+        ((WorldMapStorage*)&parseState.blockIndexMap)->DoNukeSubtree(reinterpret_cast<eastl::rbtree_node_base*>(mapRoot->left));
         nSPCreatureAnim::BlockIndexMapNode* next = mapRoot->right;
         operator delete[](mapRoot);
         mapRoot = next;

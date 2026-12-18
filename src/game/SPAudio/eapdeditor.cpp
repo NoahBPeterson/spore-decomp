@@ -309,7 +309,8 @@ t_object* pd_checkobject(t_gobj* x);
 namespace EA {
 namespace Audio {
 namespace Eapd {
-extern "C" int text_shouldvis(t_object* x, t_glist* glist) throw(...);
+struct t_text;
+int text_shouldvis(t_text* x, t_glist* glist);
 }
 }
 }
@@ -345,6 +346,20 @@ namespace EA {
 namespace Audio {
 namespace Eapd {
 void gobj_vis(t_glist* x, t_glist* glist, int flag);
+}
+}
+}
+namespace EA {
+namespace Audio {
+namespace Eapd {
+extern "C" t_object* pd_checkobject_00a4a1c0(t_gobj* x) throw(...);  // 0xa4a1c0
+}
+}
+}
+namespace EA {
+namespace Audio {
+namespace Eapd {
+extern "C" void FUN_00a4c6d0(t_glist* x, t_glist* glist, int flag) throw(...);  // 0xa4c6d0
 }
 }
 }
@@ -399,7 +414,7 @@ extern "C" int obj_noutlets(t_object* x) throw(...);   // 0xa4a0b0
 namespace EA {
 namespace Audio {
 namespace Eapd {
-extern "C" int obj_ninlets(t_object* x) throw(...);    // 0xa4a0d0
+int obj_ninlets(t_object* x);    // 0xa4a0d0
 }
 }
 }
@@ -430,7 +445,7 @@ namespace Eapd {
 namespace EA {
 namespace Audio {
 namespace Eapd {
-extern "C" void text_setto(t_gobj* x, t_glist* glist, char* buf, int bufsize) throw(...);   // 0xa51510
+void text_setto(t_text* x, t_glist* glist, const char* buf, int bufsize);   // 0xa51510
 }
 }
 }
@@ -819,8 +834,8 @@ namespace EA { namespace Audio { namespace Eapd {
 int canvas_hitbox(t_glist* x, t_gobj* y, int xpos, int ypos, int* x1p, int* y1p, int* x2p, int* y2p)
 {
     int x1, y1, x2, y2;
-    t_object* ob = pd_checkobject(y);
-    if (ob && !text_shouldvis(ob, x)) return 0;
+    t_object* ob = pd_checkobject_00a4a1c0(y);
+    if (ob && !text_shouldvis((t_text*)ob, x)) return 0;
     if (y->g_pd->c_wb && y->g_pd->c_wb->w_getrectfn)
         y->g_pd->c_wb->w_getrectfn(y, x, &x1, &y1, &x2, &y2);
     if (xpos >= x1 && xpos <= x2 && ypos >= y1 && ypos <= y2) {
@@ -842,10 +857,10 @@ void canvas_setgraph(t_glist* x, int flag)
     if (!flag) {
         if (!isgraph) return;
         if (x->gl_owner && !(x->gl_flags & GL_LOADING) && glist_isvisible(x->gl_owner))
-            gobj_vis(x, x->gl_owner, 0);
+            FUN_00a4c6d0(x, x->gl_owner, 0);
         x->gl_flags &= ~GL_ISGRAPH;
         if (x->gl_owner && !(x->gl_flags & GL_LOADING) && glist_isvisible(x->gl_owner)) {
-            gobj_vis(x, x->gl_owner, 1);
+            FUN_00a4c6d0(x, x->gl_owner, 1);
             canvas_fixlinesfor(x->gl_owner, x);
         }
     } else {
@@ -853,11 +868,11 @@ void canvas_setgraph(t_glist* x, int flag)
         if (x->gl_pixwidth <= 0) x->gl_pixwidth = 200;
         if (x->gl_pixheight <= 0) x->gl_pixheight = 140;
         if (x->gl_owner && !(x->gl_flags & GL_LOADING) && glist_isvisible(x->gl_owner))
-            gobj_vis(x, x->gl_owner, 0);
+            FUN_00a4c6d0(x, x->gl_owner, 0);
         x->gl_flags |= GL_ISGRAPH | GL_GOPRECT;
         if (glist_isvisible(x) && (x->gl_flags & GL_GOPRECT)) EA::Audio::Eapd::glist_redraw((EA::Audio::Eapd::t_glist_s00a4_e2e0*)x);
         if (x->gl_owner && !(x->gl_flags & GL_LOADING) && glist_isvisible(x->gl_owner)) {
-            gobj_vis(x, x->gl_owner, 1);
+            FUN_00a4c6d0(x, x->gl_owner, 1);
             canvas_fixlinesfor(x->gl_owner, x);
         }
     }
@@ -962,9 +977,9 @@ void canvas_connect(t_glist* x, float fwhoout, float foutno, float fwhoin, float
         if (!src->g_next) return;
     for (; whoin; sink = sink->g_next, whoin--)
         if (!sink->g_next) return;
-    t_object* objsrc = pd_checkobject(src);
+    t_object* objsrc = pd_checkobject_00a4a1c0(src);
     if (!objsrc) return;
-    t_object* objsink = pd_checkobject(sink);
+    t_object* objsink = pd_checkobject_00a4a1c0(sink);
     if (!objsink) return;
     // if object creation failed, make dummy inlets or outlets as needed
     if (src->g_pd == gpTextClass && (objsrc->te_type & 3) == 1) {
@@ -1080,7 +1095,7 @@ void glist_deselect(t_glist* x, t_gobj* y)
             char* buf;
             int bufsize;
             EA::Audio::Eapd::rtext_measures((int*)z, (int*)&buf, &bufsize);
-            text_setto(y, x, buf, bufsize);
+            text_setto((t_text*)y, x, buf, bufsize);
             canvas_fixlinesfor(glist_getcanvas(x), y);
             x->gl_editor->e_textedfor = 0;
         }

@@ -12,9 +12,10 @@ namespace nSPCreatureAnim {
 struct creature_instance_data_s009b_8720 {  // defined in SPCreatureAnim/creature.cpp
     void FUN_009b9090();  // 0x009b9090
 }; }
-struct AnimGoal_s009f_fa00 {  // defined in SPCreatureAnim/SPCreatureAnimManager.cpp
+struct AnimGoal_s009f_fa00 {  // defined in SPCreatureAnim/_at_009f0000.cpp
     void Stop(char, char);  // 0x00a00670
     void Reset();  // 0x00a00490
+    AnimGoal_s009f_fa00* operator=(AnimGoal_s009f_fa00* o);  // 0x009ffb50
 };
 void AdvanceTimer(void*, float);  // 0x009fbb80
 
@@ -197,9 +198,11 @@ struct QueuedBlender_s00a0_0980 {
     void UpdateCreatureBodies(uint a2, float a3, float a4, uint a5,
                               uint a6, uint a7, float a8); // 00a010c0
 };
+struct S_0099c970 {  // defined in SPCreatureAnim/SmallFunctions.cpp
+    int f();  // 0x0099c970
+};
 struct XC {
     void* FUN_009a34a0();
-    void  FUN_0099c970();
     void  FUN_009a3630();
     void  FUN_009ae1c0();
     void  FUN_009a3220(uint, uint, uint);
@@ -212,17 +215,21 @@ struct XC {
     void  FUN_00a008b0();
     float FUN_009ac2b0();                                     // baked_animation::GetScale (ret 0)
     void  FUN_009afe90(float scale, uint creature, int one, float a, float b);   // ret 0x14
-    void  FUN_009ffb50(void* src);                            // AnimGoal::operator= (ret 4)
 };
 void  __cdecl FUN_009a1ad0(void*);
 uint  __cdecl FUN_009a4550(uint, uint);
 void  __cdecl FUN_009f9b40(void*);
-void  __cdecl FUN_009bcab0(void*, float, float);
-void  __cdecl FUN_009bd2b0(void*);
-void  __cdecl FUN_009bcc70(void*, float);
+namespace nSPCreatureAnim {
+struct creature_instance_data_s009b_c580;  // defined in SPCreatureAnim/creature.cpp
+struct creature_instance_data_s009b_d340;  // defined in SPCreatureAnim/creature.cpp
+struct RetailCreatureInstanceData;         // defined in SPCreatureAnim/creature_spore.cpp
+float* __cdecl FUN_009bcab0(creature_instance_data_s009b_c580*, float, float);  // 0x009bcab0
+void __cdecl FUN_009bd2b0(creature_instance_data_s009b_c580*);                 // 0x009bd2b0
+void __cdecl UpdateBodyTransforms(creature_instance_data_s009b_c580*, float);  // 0x009bcc70
+void FloorBodies(creature_instance_data_s009b_d340*);                         // 0x009bd6f0
+void __cdecl UpdateAllEffects(RetailCreatureInstanceData*);                    // 0x009cb760
+}
 extern "C" void  __cdecl UpdateFootsteps(uint, void*) throw(...);
-void  __cdecl FUN_009bd6f0(void*);
-void  __cdecl FUN_009cb760(void*);
 extern "C" void  __cdecl EvaluateAnimEvents(uint, void*, void*, uint, float) throw(...);
 extern "C" void  __cdecl UpdateGoalWeight(void*, void*) throw(...);
 extern "C" char  __cdecl LoadGoalChildren(void*, void*) throw(...);
@@ -464,7 +471,7 @@ AnimCommand* FUN_00a00b10(QueuedBlender_s00a0_0980* b, AnimCommand* src, uint ha
         void* nv = p ? ((XC*)p)->FUN_009a34a0() : 0;
         void* old = c->mAnim;
         if (nv != old) {
-            if (nv) ((XC*)nv)->FUN_0099c970();
+            if (nv) ((S_0099c970*)nv)->f();
             c->mAnim = nv;
             if (old) ((XC*)old)->FUN_009a3630();
         }
@@ -473,7 +480,7 @@ AnimCommand* FUN_00a00b10(QueuedBlender_s00a0_0980* b, AnimCommand* src, uint ha
         void* nv = *(((FreeList*)gAnimObjectFreeList)->end - 1);
         void* old = c->mAnim;
         if (nv != old) {
-            if (nv) ((XC*)nv)->FUN_0099c970();
+            if (nv) ((S_0099c970*)nv)->f();
             c->mAnim = nv;
             if (old) ((XC*)old)->FUN_009a3630();
         }
@@ -561,7 +568,7 @@ void QueuedBlender_s00a0_0980::UpdateCreatureBodies(uint a2, float a3, float a4,
         if (v > 0.0f) {
             if (v > 1.0f) v = 1.0f;
         } else v = 0.0f;
-        FUN_009bcab0(mCreature, 1.0f - v, v);
+        nSPCreatureAnim::FUN_009bcab0((nSPCreatureAnim::creature_instance_data_s009b_c580*)mCreature, 1.0f - v, v);
         if ((a6 & 0xff) != 0 && mEaseTime > 0.0f) {
             uint* p = mActive;
             int n = 0x10;
@@ -583,8 +590,8 @@ void QueuedBlender_s00a0_0980::UpdateCreatureBodies(uint a2, float a3, float a4,
         {
             nSPCreatureAnim::creature_instance_data* cr = mCreature;
             if (*(char*)((char*)cr + 0x260))
-                FUN_009bd2b0(cr);
-            FUN_009bcc70(cr, a3);
+                nSPCreatureAnim::FUN_009bd2b0((nSPCreatureAnim::creature_instance_data_s009b_c580*)cr);
+            nSPCreatureAnim::UpdateBodyTransforms((nSPCreatureAnim::creature_instance_data_s009b_c580*)cr, a3);
             if (!(DAT_0166cbec & 1)) {
                 DAT_0166cbec |= 1;
                 uint ecx = 1;
@@ -614,8 +621,8 @@ void QueuedBlender_s00a0_0980::UpdateCreatureBodies(uint a2, float a3, float a4,
             if (DAT_015509dc)
                 nSPCreatureAnim::BlendBodyPoses(a3, a4, cr, true);
             if (DAT_015509f4 && *(char*)((char*)cr + 0x168c))
-                FUN_009bd6f0(cr);
-            FUN_009cb760(cr);
+                nSPCreatureAnim::FloorBodies((nSPCreatureAnim::creature_instance_data_s009b_d340*)cr);
+            nSPCreatureAnim::UpdateAllEffects((nSPCreatureAnim::RetailCreatureInstanceData*)cr);
             nSPCreatureAnim::UpdateDeforms(cr);
         }
     }
@@ -683,7 +690,7 @@ void QueuedBlender_s00a0_0980::UpdateCreatureBodies(uint a2, float a3, float a4,
                     uint ni = FUN_00a009e0(this);
                     if (ni >= 0x10) return;
                     AnimCommand* nc = &mCommands[ni];
-                    ((XC*)nc)->FUN_009ffb50(c);
+                    ((AnimGoal_s009f_fa00*)nc)->operator=((AnimGoal_s009f_fa00*)c);
                     c->mCb2a = 0;
                     UpdateGoalWeight(c, nc);
                     uint k = 0;

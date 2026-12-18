@@ -23,9 +23,10 @@ struct Fr1_00454420 {
 #pragma pack(pop)
 __forceinline bool il2c_cc_l(int a, int b) { return a < b; }
 
-struct D_00454420 { int FUN_00454420(int a4); };
+namespace SP { struct tSPEditorPaint; }
+struct PaintRegionMap { SP::tSPEditorPaint* Insert(const int* a4); };
 // @ 0x00454420
-int D_00454420::FUN_00454420(int a4)
+SP::tSPEditorPaint* PaintRegionMap::Insert(const int* a4)
 {
     Fr0_00454420 fb;
     Fr1_00454420 fa;
@@ -39,5 +40,13 @@ int D_00454420::FUN_00454420(int a4)
         ((::D_00440ff0*)(int)&fb.v_l40)->FUN_00440ff0((unsigned int)fa.v_l112);
         fb.v_l8 = (int)((C_004552e0*)(int)this)->FUN_004552e0((unsigned int)fb.v_l8, (unsigned int)(int)&fb.v_l44);
     }
-    return fb.v_l8 + 4;
+    return (SP::tSPEditorPaint*)(fb.v_l8 + 4);
 }
+// Stand-in call spellings used by other translation units resolve to the same retail function.
+namespace SP {
+struct TransB;
+struct TransMap { TransB* Index(const int* a4); };
+}
+struct PaintRegionMapOps_004b3c70 { SP::tSPEditorPaint& operator[](const int& key); };
+SP::TransB* SP::TransMap::Index(const int* a4) { return (SP::TransB*)((PaintRegionMap*)this)->Insert(a4); }
+SP::tSPEditorPaint& PaintRegionMapOps_004b3c70::operator[](const int& key) { return *((PaintRegionMap*)this)->Insert(&key); }

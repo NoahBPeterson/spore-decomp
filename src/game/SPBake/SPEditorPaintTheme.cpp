@@ -27,6 +27,7 @@
 #include "eastl/map.h"
 #include "eastl/vector.h"
 #include "SP/Accessor.h"
+#include "SPGonzago/VectorOperators.h"
 struct Triple_004e19a0;
 struct D_00455cf0 {  // defined in SPBake/_at_00455cf0.cpp
     int FUN_00455cf0(int);  // 0x00455cf0
@@ -65,7 +66,7 @@ class cIModelWorld;
 extern "C" char FUN_006a0760(SP::cPropertyList* list, uint32_t id, int* count, uint8_t** arr) throw(...); // 0x006a0760
 extern "C" void GetPropertyAsKeyArray(SP::cPropertyList* list, uint32_t id, void* outData, int* outCount); // 0x006a0ae0
 extern "C" void GetPropertyAsIntArray(SP::cPropertyList* list, uint32_t id, int* outCount, int** outData); // 0x006a0900
-extern "C" void GetFloatProperty(SP::cPropertyList* list, uint32_t id, float* out);                 // 0x0040cf10
+namespace SP { bool GetFloatProperty(const cPropertyList* list, uint32_t id, float& result); }       // 0x0040cf10
 extern "C" void CollectModelPaintRegions(SP::cMWModel* model, SP::cIModelWorld* world, void* outVec, int flags); // 0x004b8750
 extern "C" void InitEditorPaint(SP::tSPEditorPaint* out);                                           // 0x00440f60
 extern "C" void CopyEditorPaint(SP::tSPEditorPaint* dst, const SP::tSPEditorPaint* src);            // 0x00440ff0
@@ -76,10 +77,9 @@ struct BlockRegionPaintTarget {
 };
 extern "C" void ApplyRegionSkinPaint_004b8180(SP::tSPEditorPaint paint, SP::cIModelWorld* world, SP::cMWModel* model, int region); // 0x004b8180
 extern "C" void FreeVectorBuffer(void* vec);                                                        // 0x00425990
-extern "C" void FreeFixedVectorBuffer(void* vec);                                                   // 0x00455290
-extern "C" bool ColorsNotEqual(const cSPColorRGB* a, const cSPColorRGB* b);                         // 0x0041dd30
+struct D_00455290 { void FUN_00455290(); };                                                        // 0x00455290 (SPEngine/_at_00455290.cpp)
 extern "C" void FindPaintRegionEntry(void* outIter, const int* regionKey);                          // 0x004553b0
-extern "C" SP::tSPEditorPaint* InsertPaintRegionEntry(const int* regionKey);                        // 0x00454420
+struct D_00454420 { int FUN_00454420(int); };                                                       // 0x00454420 (SPBake/_at_00454420.cpp)
 extern "C" void EraseClosestRegions(uint32_t resourceType, uint32_t sourceType);                    // 0x004769b0
 extern "C" void ClearClosestRegions(eastl::vector<int, eastl::sp_vector_allocator>* vec);           // 0x00441d10
 extern "C" void PushClosestRegion(int* value);                                                      // 0x004b5xxx
@@ -896,7 +896,7 @@ SP::cSPEditorPaintThemeRetail::~cSPEditorPaintThemeRetail()
     mModelTheme.Nuke(mModelTheme.mAnchor.mpNodeParent);
     for (PaintMapEntry* p = mPropTheme.mEntries.mpBegin; p < mPropTheme.mEntries.mpEnd; p++) {
     }
-    FreeFixedVectorBuffer(&mPropTheme);
+    ((D_00455290*)&mPropTheme)->FUN_00455290();
     mHeader.mpVtbl1 = &g_vtbl_ContentValidator;
     mHeader.mpVtbl0 = &g_vtbl_EditorResource;
 }
@@ -1221,7 +1221,7 @@ void SP::cSPEditorPaintThemeRetail::Apply(SP::cSPEditorModel* model, uint32_t re
         if (SP::cSPEditorPaintTheme::IsSkinPaintType(modelKind)) {
             for (int i = 0; i < 3; i++) {
                 if (mSkinEffects[i] != 0) {
-                    if (ColorsNotEqual(&mSkinColors[i], &gDefaultSkinColor))
+                    if (mSkinColors[i] != gDefaultSkinColor)
                         static_cast<EditorModelOps_004b2f80*>(model)->SetSkinColorTrivial(
                             i, *reinterpret_cast<const ColorRGBTrivial_004b2f80*>(&mSkinColors[i]));
                     model->SetSkinEffect(i, mSkinEffects[i]);
@@ -1496,7 +1496,8 @@ struct ClosestRegionVec_004b3730 {
     void reserve(uint32_t n);
     void push_back(const int& val);
 };
-extern "C" bool GetPropertyAsIntArray_006a07d0(SP::cPropertyList* list, uint32_t id, int* outCount, int** outData);
+namespace SP { bool GetPropertyAsInt32Array(const cPropertyList* list, uint32_t id, int* count, int** values); } // 0x006a07d0
+
 
 // @ 0x004b3730
 void SP::cSPEditorPaintThemeRetail::InitClosestRegions(uint32_t sourceType, uint32_t targetType)
@@ -1519,7 +1520,7 @@ void SP::cSPEditorPaintThemeRetail::InitClosestRegions(uint32_t sourceType, uint
         if (GetPropMgr_004b3730()->GetPropertyList(propId, MakePropGroup_004b3730(0x60, 0xe2), list.AsOutParam())) {
             int count = 0;
             int* data = 0;
-            GetPropertyAsIntArray_006a07d0(list.mpObject, 0x52c57aa, &count, &data);
+            SP::GetPropertyAsInt32Array(list.mpObject, 0x52c57aa, &count, &data);
             reinterpret_cast<ClosestRegionVec_004b3730*>(&mClosestRegions)->reserve(count);
             for (int i = 0; i < count; i++) {
                 uint32_t unused[4];
@@ -1549,7 +1550,7 @@ bool SP::cSPEditorPaintThemeRetail::GetPaintInternal(SP::tSPEditorPaint* out, in
     FindPaintRegionEntry(&iterA, &regionKey);
     PaintMapEntry* node = (iterA == iterB) ? mPropTheme.mEntries.mpEnd : iterA;
     if (node != mPropTheme.mEntries.mpEnd) {
-        *out = *InsertPaintRegionEntry(&regionKey);
+        *out = *(SP::tSPEditorPaint*)((D_00454420*)&mPropTheme)->FUN_00454420((int)&regionKey);
         return true;
     }
     return false;
@@ -1736,8 +1737,8 @@ void SP::cSPEditorPaintThemeRetail::GenerateSkinPaintFromRegionPaint(SP::cSPEdit
             if (((PropertyManagerRetail_004b3e10*)SP::PropertyManager())->GetPropertyList(t38->mPaint, gPropListType, n21.AsOutParam())) {
                 float v4 = 0.0f;
                 float size = 0.0f;
-                GetFloatProperty(n21.mpObject, n1, &v4);
-                GetFloatProperty(n21.mpObject, m, &size);
+                SP::GetFloatProperty(n21.mpObject, n1, v4);
+                SP::GetFloatProperty(n21.mpObject, m, size);
                 cSPBoundingBox data = n35->GetBBox(SP::cSPEditorBlock::kSPBBoxScaled, false, false);
                 ScratchSlots<6>();
                 cSPVector3 left = BBoxWidth_004b3e10(data);
@@ -2202,7 +2203,7 @@ void __fastcall DestroyPaintMapVector(PaintMapVector* vec)
     for (PaintRegionMap* it = vec->mpBegin; it < vec->mpEnd; ++it) {
         for (PaintMapEntry* entry = it->mEntries.mpBegin; entry < it->mEntries.mpEnd; ++entry) {
         }
-        FreeFixedVectorBuffer(it);
+        ((D_00455290*)it)->FUN_00455290();
     }
     FreePaintMapVector(vec);
 }

@@ -247,6 +247,7 @@ inline bool ITokenTranslator::TranslateToken(const wchar16*, eastl::string16_s00
 }
 extern "C" void* __cdecl memmove(void* dst, const void* src, unsigned n);                          // 0x011e0744
 extern "C" void __cdecl FUN_005c1dc0(App::intrusive_ptr* first, App::intrusive_ptr* last, App::intrusive_ptr* destEnd) throw(...); // 0x005c1dc0
+extern "C" void __cdecl FUN_0062ffd0(App::intrusive_ptr* first, App::intrusive_ptr* last, App::intrusive_ptr* dest) throw(...); // 0x0062ffd0, defined in SPEditors/SmallFunctions3.cpp
 static inline unsigned CharStrlen16(const wchar16* p)
 {
     return wcslen((const wchar_t*)p);
@@ -303,8 +304,7 @@ void App::cStringDetokenizer::func34h(const wchar16* pStr, uint32_t index)
 App::intrusive_ptr* App::TranslatorVector::erase(App::intrusive_ptr* pos)
 {
     if (pos + 1 < mpEnd) {
-        void __cdecl eastl_copy(intrusive_ptr*, intrusive_ptr*, intrusive_ptr*);
-        eastl_copy(pos + 1, mpEnd, pos);
+        FUN_0062ffd0(pos + 1, mpEnd, pos);
     }
     mpEnd = mpEnd - 1;
     ITokenTranslator* p = mpEnd->ptr;
@@ -364,8 +364,7 @@ void App::cStringDetokenizer::RemoveTranslator(ITokenTranslator* p)
         _ReadWriteBarrier();
         if (it != end) {
             if (it + 1 < mTranslators.mpEnd) {
-                void __cdecl eastl_copy(intrusive_ptr*, intrusive_ptr*, intrusive_ptr*);  // 0x0062ffd0
-                eastl_copy(it + 1, mTranslators.mpEnd, it);
+                FUN_0062ffd0(it + 1, mTranslators.mpEnd, it);
             }
             --mTranslators.mpEnd;
             ITokenTranslator* q = mTranslators.mpEnd->ptr;

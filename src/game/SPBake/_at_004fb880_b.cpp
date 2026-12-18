@@ -37,6 +37,21 @@ void FUN_004fc960(void* a, void* b, void* c)
     FillU32(n12, z, b, c);
 }
 
+// eastl::uninitialized_fill_n_ptr (0x004fc960).  The callers name the two
+// instantiations that retail folded into that one body; define both so their
+// decorated names resolve to this translation unit's fill.
+struct cSPEditorBlock_s0048_ef30;
+template <class T> void __cdecl uninitialized_fill_n_ptr(T* p, unsigned int n, const T& value)
+{
+    uint32_t p30;
+    void* t29 = p;
+    char n12[4];
+    void* z = t29;
+    FillU32(n12, z, (void*)n, (void*)value);
+}
+template void __cdecl uninitialized_fill_n_ptr<unsigned int>(unsigned int*, unsigned int, const unsigned int&);
+template void __cdecl uninitialized_fill_n_ptr<cSPEditorBlock_s0048_ef30*>(cSPEditorBlock_s0048_ef30**, unsigned int, cSPEditorBlock_s0048_ef30* const&);
+
 struct SphereFields {
     float mX[4];
     float mY[4];

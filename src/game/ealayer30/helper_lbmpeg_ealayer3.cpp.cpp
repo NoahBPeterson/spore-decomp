@@ -353,10 +353,18 @@ public:
     int DecodeStereo(float* out);                               // 0x0115b180 (ret 4)
     void Decode();                                              // 0x0115b3b0 (ret 0)
     void* Destroy(unsigned flags);                              // 0x0115b400 (ret 4)
-    void FUN_0116fc20(int ch, int gr, float* p);                // 0x0116fc20 (ret 0xc)
     void FUN_01172e10(int ch, float* out, float* p);            // 0x01172e10 (ret 0xc)
     void FUN_01170fc0(int ch, float* out, float* p);            // 0x01170fc0 (ret 0xc)
     void III_stereo(int gr, float* p);                          // 0x0116c750 (ret 8)
+};
+}
+}
+}
+namespace rw {
+namespace audio {
+namespace core {
+struct cMpegHybridDecoder {                // defined in ealayer30/helper_mpegl3base.cpp.cpp
+    void Hybrid(int gr, int ch, float* buf); // 0x0116fc20
 };
 }
 }
@@ -421,7 +429,7 @@ extern "C" void __cdecl FUN_0116ff30(float* a, float* b) throw(...);   // 0x0116
 namespace rw {
 namespace audio {
 namespace core {
-void __cdecl FUN_0116fdc0(float* a, float* b);   // 0x0116fdc0
+void __cdecl FUN_0116fdc0(const float* src, int16_t* dst);   // 0x0116fdc0
 }
 }
 }
@@ -1105,7 +1113,7 @@ int HELPER_CEALayer3_s0115_a5b0::DecodeMono(float* out)
     }
     ((HELPER_CMpegLayer3Base_s0116dd70*)this)->Antialias(0, granule, p);
     FUN_01165fa0(p, q);
-    FUN_0116fc20(0, granule, q);
+    ((cMpegHybridDecoder*)this)->Hybrid(0, granule, q);
     NegateRows((Row*)q);
     if (g_floatPath == 0) {
         FUN_0116ff30(q, p);
@@ -1115,7 +1123,7 @@ int HELPER_CEALayer3_s0115_a5b0::DecodeMono(float* out)
             p += 0x20;
         }
     } else {
-        FUN_0116fdc0(q, p);
+        FUN_0116fdc0(q, (int16_t*)p);
         for (int i = 0; i < 0x12; i++) {
             FUN_01170fc0(0, out, p);
             out += 0x20;
@@ -1161,7 +1169,7 @@ int HELPER_CEALayer3_s0115_a5b0::DecodeStereo(float* out)
         }
         ((HELPER_CMpegLayer3Base_s0116dd70*)this)->Antialias(ch, granule, bufs[2]);
         FUN_01165fa0(bufs[2], bufs[ch]);
-        FUN_0116fc20(ch, granule, bufs[ch]);
+        ((cMpegHybridDecoder*)this)->Hybrid(ch, granule, bufs[ch]);
         NegateRows((Row*)bufs[ch]);
         if (g_floatPath == 0) {
             FUN_0116ff30(bufs[ch], bufs[2]);
@@ -1172,7 +1180,7 @@ int HELPER_CEALayer3_s0115_a5b0::DecodeStereo(float* out)
                 out += 0x20;
             }
         } else {
-            FUN_0116fdc0(bufs[ch], bufs[2]);
+            FUN_0116fdc0(bufs[ch], (int16_t*)bufs[2]);
             float* t = bufs[2];
             for (int i = 0; i < 0x12; i++) {
                 FUN_01170fc0(ch, out, t);

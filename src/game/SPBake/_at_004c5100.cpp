@@ -14,9 +14,9 @@ struct Fr0_004c5100 {
 };
 #pragma pack(pop)
 
-struct D_004c5100 { void FUN_004c5100(float a4, float a8); };
+class cEditorPainter { public: void SetRange(float a4, float a8); };
 // @ 0x004c5100
-void D_004c5100::FUN_004c5100(float a4, float a8)
+void cEditorPainter::SetRange(float a4, float a8)
 {
     Fr0_004c5100 fb;
     *(float*)((char*)(int)this + 120) = (float)a8;

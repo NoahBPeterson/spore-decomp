@@ -39,7 +39,6 @@ struct Ext {
     void* FUN_011e64a0(int, void*);           // 0x011e64a0
     void  FUN_011ef880(void*);                // 0x011ef880
     void* FUN_00fd8c40(void*);                // 0x00fd8c40 cMovieCheat ctor
-    void* FUN_00576650(void*);                // GetImageResource (0x00576650)
     void* FUN_00ae9390();                     // 0x00ae9390 -> char
     void  FUN_00e190c0(int);                  // 0x00e190c0
     void* FUN_00e18c70(void*);                // 0x00e18c70 -> char
@@ -57,6 +56,14 @@ struct Ext {
 };
 static inline Ext* E(void* p) { return (Ext*)p; }
 static inline void** VTP(void* o) { return *(void***)o; }
+
+// ref-counted image-resource pointer; 0x00576650 is cAtomicRefPtr::operator=(cAtomicRefObject*)
+// (defined in SPEditors/SPAppModeEditorBase.cpp).  Declared here with the same decorated name so
+// the call resolves to the real C++ member rather than a placeholder.
+struct cAtomicRefObject;
+struct cAtomicRefPtr {
+    cAtomicRefPtr& operator=(cAtomicRefObject* p);
+};
 struct MatMgr_s00fd_9750 {
     virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
     virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
@@ -282,7 +289,7 @@ void Vid::f9750(int param_2, int param_3, int param_4)
     void* mm = FUN_0067dd60();
     void* img = ((void*(__thiscall*)(void*, int, int, int, int, int, int))VTP(mm)[0x40 / 4])(
         mm, param_3, param_4, 1, 8, 0x15, 0);
-    E(s + 8)->FUN_00576650(img);
+    ((cAtomicRefPtr*)(s + 8))->operator=((cAtomicRefObject*)img);
     *(int*)(s + 0x34) = param_3;
     *(int*)(s + 0x38) = param_4;
     MatMgr_s00fd_9750* mat = (MatMgr_s00fd_9750*)SP::MaterialManager();

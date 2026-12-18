@@ -37,11 +37,6 @@ namespace IO {
 }
 namespace EA {
 namespace IO {
-extern "C" void __cdecl eaFree(void* p);
-}
-}
-namespace EA {
-namespace IO {
 class StreamCompressionZLib {
  public:
   bool SetCompressedFormat(eCompressedFormat fmt);   // @ 0x0067d280
@@ -230,7 +225,6 @@ class RCAtomicBlock {
 };
 }
 }
-extern "C" void __cdecl eaFree(void* p);
 // ---- items of slice s0067d550 end
 
 // callees this slice defines outside this object (rewrite.py held_callee_protos)
@@ -254,7 +248,7 @@ bool StreamCompressionZLib::SetBufferSize(unsigned int size)
   if (!mbOpen) {
     mnOutputBufferSize = size;
     if (mpOutputBuffer != 0) {
-      eaFree(mpOutputBuffer);
+      operator delete[](mpOutputBuffer);
       mpOutputBuffer = 0;
     }
     return true;
@@ -349,7 +343,7 @@ bool StreamDecompressionZLib::SetBufferSize(unsigned int size)
   if (!mbOpen) {
     mnInputBufferSize = size;
     if (mpInputBuffer != 0) {
-      eaFree(mpInputBuffer);
+      operator delete[](mpInputBuffer);
       mpInputBuffer = 0;
     }
     return true;
@@ -632,11 +626,11 @@ EA::IO::StreamCompressionZLib_s0067_d550::~StreamCompressionZLib_s0067_d550()
     if (mbOpen) Close();
     if (mpZLibStream) {
       deflateEnd(mpZLibStream);
-      EA::IO::eaFree(mpZLibStream);
+      operator delete[](mpZLibStream);
       mpZLibStream = 0;
     }
     if (mpOutputBuffer) {
-      EA::IO::eaFree(mpOutputBuffer);
+      operator delete[](mpOutputBuffer);
       mpOutputBuffer = 0;
     }
   }
@@ -656,11 +650,11 @@ EA::IO::StreamDecompressionZLib_s0067_d550::~StreamDecompressionZLib_s0067_d550(
     }
     if (mpZLibStream) {
       inflateEnd(mpZLibStream);
-      EA::IO::eaFree(mpZLibStream);
+      operator delete[](mpZLibStream);
       mpZLibStream = 0;
     }
     if (mpInputBuffer) {
-      EA::IO::eaFree(mpInputBuffer);
+      operator delete[](mpInputBuffer);
       mpInputBuffer = 0;
     }
   }

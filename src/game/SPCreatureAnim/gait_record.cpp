@@ -312,8 +312,8 @@ void CopyBndKeys(GaitBndKey* first, GaitBndKey* last, GaitBndKey* result);  // 0
 void UninitCopyBackPos(void** out, GaitPosKey* first, GaitPosKey* last, GaitPosKey* dstEnd, GaitPosKey* dst);  // 0x009dd530
 void UninitCopyBackBnd(void** out, GaitBndKey* first, GaitBndKey* last, GaitBndKey* dstEnd, GaitBndKey* dst);  // 0x009dd630
 void* FillFeet(GaitFoot* first, GaitFoot* last, const GaitFoot* value);        // 0x00a177f0
-void* FillNFeet(GaitFoot* first, uint32 n, const GaitFoot* value);             // 0x006e5760
-void* FillNFeetB(GaitFoot* first, uint32 n, const GaitFoot* value);            // 0x00cca0e0
+extern "C" void FillFloat3N(GaitFoot* first, unsigned int n, const GaitFoot* value) throw(...);  // 0x006e5760
+extern "C" void* FUN_00cca0e0(GaitFoot* first, uint32 n, const GaitFoot* value);  // 0x00cca0e0
 
 __declspec(noinline) void __stdcall DestroyGaitPathRange(GaitPath* begin, GaitPath* end);           // 0x009de770
 GaitPath* __cdecl DestroyGaitPathRangeAdvance(GaitPath* src, GaitPath* end, GaitPath* dst);  // 0x009de7d0
@@ -699,7 +699,7 @@ struct RBValue {                   // value_type: key and mapped pointer
 };
 RBNode* RBTreeIncrement(RBNode* node);                                     // 0x00921580
 RBNode* RBTreeDecrement(RBNode* node);                                     // 0x009215c0
-void RBTreeInsert(RBNode* node, RBNode* parent, RBNode* anchor, int side);  // 0x009216a0
+extern "C" void RBTreeInsert_009216a0(RBNode* node, RBNode* parent, RBNode* anchor, int side) throw(...);  // 0x009216a0
 
 struct RBTree {
   int f00;           // +0x00
@@ -728,7 +728,7 @@ struct RBTree {
         0xd1));
     node->key = value.key;
     node->value = value.value;
-    RBTreeInsert(node, parent, &mAnchor, side);
+    RBTreeInsert_009216a0(node, parent, &mAnchor, side);
     mAnchor.key++;
     return RBIter(node);
   }
@@ -1533,11 +1533,11 @@ template <> void GaitVec<GaitFoot>::resize(uint32 n, const GaitFoot& value)
     }
     if (n > (uint32)(mpEnd - mpBegin)) {
         FillFeet(mpBegin, mpEnd, &value);
-        FillNFeet(mpEnd, n - (uint32)(mpEnd - mpBegin), &value);
+        FillFloat3N(mpEnd, n - (uint32)(mpEnd - mpBegin), &value);
         mpEnd += (n - (uint32)(mpEnd - mpBegin));
         return;
     }
-    FillNFeetB(mpBegin, n, &value);
+    FUN_00cca0e0(mpBegin, n, &value);
     erase(mpBegin + n, mpEnd);
 }
 

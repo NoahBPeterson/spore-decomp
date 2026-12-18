@@ -14,6 +14,7 @@
 void operator delete[](void*);  // 0x00f47380
 void ConvertDXT3ToARGB8888(unsigned char*, int, unsigned char const*, int, int, int);  // 0x007c2ab0
 void ConvertDXT5ToARGB8888(unsigned char*, int, unsigned char const*, int, int, int);  // 0x007c2ee0
+namespace rw { namespace graphics { class Raster; } }
 #pragma pack(push,1)
 #pragma pack(pop)
 
@@ -252,10 +253,11 @@ void FUN_007b2320(unsigned char* dst, int x, int y, int dstPitch, int /*unused*/
 }
 
 // @ 0x007b2380
-bool FUN_007b2380(void* mgr, RasterFace* r)
+void __cdecl SaveTga7b2380(const char* name, rw::graphics::Raster* data)
 {
+    RasterFace* r = (RasterFace*)data;
     if (r->m_unk08 == 0)
-        return false;
+        return;
 
     unsigned fourcc = *(unsigned*)r->m_format;
     unsigned width  = r->m_width;
@@ -321,16 +323,16 @@ bool FUN_007b2380(void* mgr, RasterFace* r)
         unsigned char desc[0x14];
         InitViewportDesc(desc, dst, (int)pitch, (int)rows, (int)depth, 0);
         desc[2] = (unsigned char)((depth == 8) + 2);
-        int rc = WriteImageFile((const char*)mgr, desc);
+        WriteImageFile(name, desc);
         operator delete[](dst);
-        return rc == 0;
+        return;
     }
 
     void* src = FUN_007b1f40((RasterHdr*)r);
     unsigned char desc[0x14];
     InitViewportDesc(desc, src, (int)width, (int)height, (int)depth, 0);
     desc[2] = (unsigned char)((depth == 8) + 2);
-    int rc = WriteImageFile((const char*)mgr, desc);
+    WriteImageFile(name, desc);
     operator delete[](src);
-    return rc == 0;
+    return;
 }

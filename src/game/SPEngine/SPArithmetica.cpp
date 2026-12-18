@@ -10,6 +10,7 @@ extern void EAWriteUint32(void* w, void* s, int n, int f);
 #include <new>
 #include <intrin.h>
 #include "EA/Text/TextStyle.h"
+#include "EA/Random/RandomLinearCongruential.h"
 #include <string.h>
 #include <math.h>
 struct Vec8 {  // defined in SPEngine/_at_007cf310_b.cpp
@@ -32,20 +33,22 @@ void* CopyStrings(void*, void*, void*);  // 0x007c8b70
 double iat_floor(double);  // 0x011e0906
 
 // ---- items of slice s007f2340 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void     __cdecl sub_93a780(void* reader, int* out, int a, int b);   // EA::IO::ReadInt32
-extern "C" void     __cdecl sub_d018d0(void* a, void* b);
+namespace EA { namespace IO { class IStream; } }
+namespace EA { namespace IO { bool ReadInt32(EA::IO::IStream*, int*, unsigned int, int); } }  // 0x0093a780
+extern "C" int* __fastcall Fd018d0(void* self, int dummy, void* first, void* last) throw(...); // 0x00d018d0
 extern "C" void     __cdecl sub_6a4950(void* a, void* b);
 extern "C" void     __cdecl sub_67c8b0(void* a, void* b, int c);
 extern "C" __declspec(dllimport) double __cdecl sub_13cc4bc(double x);   // 0x013cc4bc: msvcr90 ceil
 extern "C" double   __cdecl sub_11e08bc(double x);
 extern "C" double   __cdecl sub_11e08c8(double x);
 extern "C" double   __cdecl sub_11e08f0(double base, double e);   // pow
-extern "C" double   __fastcall sub_9360d0(void* self);    // cRandomGlobal::RandomDouble
 extern "C" char     g_01601760[];                         // EA::Random::cRandomGlobal
 extern bool ArithReadThing(void* self, void* reader);
 extern "C" char DAT_013ebc58[];   // 0x013ebc58 "App"
 extern "C" char kEastlAllocFile[];   // 0x013ebb38 EASTL allocator.h path
-extern "C" void*    __cdecl FUN_00555aa0(void* scratch, void* first, void* last, void* dest, void* extra) throw(...); // eastl::uninitialized_copy<basic_string>
+struct EString;
+struct EStringIterResult { EString* current; };  // POD mirror of VectorCopy::Iterator<EString>
+extern "C" EStringIterResult __cdecl FUN_00555aa0(EStringIterResult* result, EString* first, EString* last, EString* dest, VectorCopy::Tag tag); // 0x00555aa0 eastl::uninitialized_copy<basic_string>
 extern "C" bool     __cdecl sub_555020(const void* str, const char* key);   // eastl::operator==(string, const char*)
 extern "C" void*    __cdecl sub_ac4440(const void* first, const void* last, void* dest);   // 0x00ac4440 eastl::do_copy_00edba80 (8-byte elements)
 extern "C" void*    __cdecl copy8(void* out, const void* first, const void* last, void* dest, void* tag) throw(...);   // 0x0076ffd0 eastl::copy
@@ -120,7 +123,6 @@ struct PairVec {
   Pair* c;  // +8
   PairVec() : b(0), e(0), c(0) {}
   PairVec& assign(const PairVec& other);    // 0x007f1ac0
-  void sub_d018d0(void* a, void* b); // erase (0x00d018d0)
 };
 struct VMContext {
   Vec4 fs;         // +0x00  float operand stack
@@ -384,9 +386,6 @@ void ArithCodeVec::resize(unsigned n)
 // @ 0x007f1fe0
 ENameVec& ENameVec::assign(const ENameVec& other)
 {
-    typedef VectorCopy::Iterator<EString> CopyResult;
-    extern CopyResult __cdecl UninitializedCopy_00555aa0(EString*, EString*, EString*, VectorCopy::Tag); // 0x00555aa0
-
     if (&other != this) {
         const unsigned n = other.e - other.b;
         if (n > unsigned(c - b)) {
@@ -401,7 +400,8 @@ ENameVec& ENameVec::assign(const ENameVec& other)
             EString* last = other.e;
             EString* first = other.b + (e - b);
             _ReadWriteBarrier();
-            UninitializedCopy_00555aa0(first, last, dest, VectorCopy::Tag());
+            EStringIterResult result;
+            FUN_00555aa0(&result, first, last, dest, VectorCopy::Tag());
         } else {
             EString* tail = (EString*)CopyStrings(other.b, other.e, b);
             sub_6a4950(tail, e);
@@ -521,7 +521,7 @@ bool VarMap::LoadProgram(const uint32_t* const* program)
   // --- reset the program / callback / token / variable vectors ---------------
   copy_705250((Quad16 const*)mCode.e, (Quad16 const*)mCode.e, (Quad16*)mCode.b);
   mCode.e = mCode.b;
-  mPair.sub_d018d0(mPair.b, mPair.e);
+  Fd018d0(&mPair, 0, mPair.b, mPair.e);
   mPair.e = mPair.b;
   {
     void* nb = mNames.b;
@@ -607,7 +607,7 @@ bool VarMap::LoadProgram(const uint32_t* const* program)
 bool __cdecl ArithReadThing(void* self, void* reader)
 {
   int count = 0;                   // written by ReadInt32
-  sub_93a780(reader, &count, 1, 0);
+  EA::IO::ReadInt32((EA::IO::IStream*)reader, &count, 1, 0);
   uint32_t* buf = (uint32_t*)operator new[](count * 4, (const char*)0x13ebc58, 0, 0, 0, 0);
   ((void(__thiscall*)(void*, void*, int))VSLOT(reader, 0x30))(reader, buf, count * 4);
   ((VarMap*)self)->LoadProgram((const uint32_t* const*)&buf);
@@ -674,7 +674,7 @@ uint32_t VMContext::Execute(const ArithCodeVec* code, float* mem, int start, int
       case 0x13:                                     // nop
         break;
       case 0x0a:                                     // push random [0,1)
-        fs.push_back((float)sub_9360d0((void*)g_01601760));
+        fs.push_back((float)((EA::Random::RandomLinearCongruential*)g_01601760)->RandomDoubleUniform());
         break;
       case 0x0b: {
         float a = fs.e[-2], b = fs.e[-1];

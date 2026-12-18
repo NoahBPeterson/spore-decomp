@@ -1,4 +1,6 @@
 // Functions near 0x0082a450 whose own source file is not known yet.
+#include "cSPUILayout.h"
+
 struct il2c_vc0 {
     virtual void s0();
     virtual void s1();
@@ -92,7 +94,12 @@ struct il2c_vc7 {
     virtual void s1();
 };
 
-struct C_00811ad0 { int FUN_00811ad0(unsigned int); };
+extern "C" void __fastcall FUN_0082a450(char* self, int edx_unused);
+
+extern "C" void DestroyScrollFrameVertical()
+{
+    FUN_0082a450(0, 0);
+}
 
 // @ 0x0082a450
 extern "C" void __fastcall FUN_0082a450(char* self, int edx_unused)
@@ -148,6 +155,6 @@ extern "C" void __fastcall FUN_0082a450(char* self, int edx_unused)
         ((il2c_vc7*)(t1048))->s1();
     }
     t1054 = (int)(*(int*)((char*)(t1002) + 12));
-    ((C_00811ad0*)(t1054))->FUN_00811ad0((unsigned int)((int)1));
+    ((cSPUILayout*)(t1054))->Shutdown((bool)((int)1));
     return;
 }

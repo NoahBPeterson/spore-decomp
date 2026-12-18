@@ -8,7 +8,7 @@
 namespace EA { namespace Audio { namespace Eapd { struct t_atom; } } }
 namespace EA { namespace Audio { namespace Eapd { struct t_outlet; } } }
 namespace EA { namespace Audio { namespace Eapd { struct t_symbol; } } }
-namespace EA { namespace Audio { namespace Eapd { extern "C" void outlet_anything(EA::Audio::Eapd::t_outlet*, EA::Audio::Eapd::t_symbol, int, EA::Audio::Eapd::t_atom*) throw(...); } } }  // 0x00a49eb0
+namespace EA { namespace Audio { namespace Eapd { void outlet_anything(EA::Audio::Eapd::t_outlet*, EA::Audio::Eapd::t_symbol, int, EA::Audio::Eapd::t_atom*); } } }  // 0x00a49eb0
 namespace EA { namespace Audio { namespace Eapd { struct t_inlet; } } }
 namespace EA { namespace Audio { namespace Eapd { struct t_object; } } }
 namespace EA { namespace Audio { namespace Eapd { EA::Audio::Eapd::t_inlet* floatinlet_new(EA::Audio::Eapd::t_object*, float*); } } }  // 0x00a49a00
@@ -135,7 +135,7 @@ t_class* class_new(t_symbol name, void* newfn, void* freefn, int size,
 namespace EA {
 namespace Audio {
 namespace Eapd {
-byte class_addlist(t_class* cls, void* fn);                            // 0x00a47f70
+extern "C" byte FUN_00a47f70(void* cls, void* fn) throw(...);          // 0x00a47f70
 }
 }
 }
@@ -317,7 +317,7 @@ using EA::Audio::Eapd::t_symbol_s00a5_d3c0;
 t_symbol_s00a5_d3c0* gensym(t_symbol_s00a5_d3c0* s, const char* name);
 void* class_new(const char* name, void* thing, void* newmethod, void* freemethod,
                 int size, int flags, int type, ...);
-int class_addlist(void* c, void* fn);
+extern "C" byte FUN_00a47f70(void* c, void* fn) throw(...);
 int class_sethelpsymbol(void* c, const char* name, void* thing);
 int class_addcreator(void* fn, const char* name, void* thing, int type, int extra);
 void* g_listTrimClass_167568c;
@@ -370,7 +370,7 @@ byte alist_setup()
     t_symbol* s = gensym(&tmp, "list inlet");
     spAlistClass = class_new(*s, 0, 0, 0xc, 0, 0);
     byte ok = (spAlistClass != 0) & 1;
-    ok = ok & class_addlist(spAlistClass, (void*)alist_list);
+    ok = ok & FUN_00a47f70(spAlistClass, (void*)alist_list);
     ok = ok & FUN_00a47f90(spAlistClass, (void*)alist_anything);
     return ok;
 }
@@ -447,7 +447,7 @@ byte list_append_setup()
     list_append_class = class_new(*s, (void*)list_append_new, (void*)list_prepend_free,
                                   0x34, 0, 9, 0);
     byte ok = (list_append_class != 0) & 1;
-    ok = ok & class_addlist(list_append_class, (void*)list_append_list);
+    ok = ok & FUN_00a47f70(list_append_class, (void*)list_append_list);
     ok = ok & FUN_00a47f90(list_append_class, (void*)list_append_anything);
     class_sethelpsymbol(list_append_class, gListSymbol);
     return ok;
@@ -534,7 +534,7 @@ byte list_prepend_setup()
     list_prepend_class = class_new(*s, (void*)list_prepend_new, (void*)list_prepend_free,
                                    0x34, 0, 9, 0);
     byte ok = (list_prepend_class != 0) & 1;
-    ok = ok & class_addlist(list_prepend_class, (void*)list_prepend_list);
+    ok = ok & FUN_00a47f70(list_prepend_class, (void*)list_prepend_list);
     ok = ok & FUN_00a47f90(list_prepend_class, (void*)list_prepend_anything);
     class_sethelpsymbol(list_prepend_class, gListSymbol);
     return ok;
@@ -604,7 +604,7 @@ byte list_split_setup()
     t_symbol* s = gensym(&tmp, "list split");
     list_split_class = class_new(*s, (void*)list_split_new, 0, 0x38, 0, 5, 0);
     byte ok = (list_split_class != 0) & 1;
-    ok = ok & class_addlist(list_split_class, (void*)list_split_list);
+    ok = ok & FUN_00a47f70(list_split_class, (void*)list_split_list);
     ok = ok & FUN_00a47f90(list_split_class, (void*)list_split_anything);
     class_sethelpsymbol(list_split_class, gListSymbol);
     return ok;
@@ -630,7 +630,7 @@ byte list_trim_setup()
     t_symbol* s = gensym(&tmp, "list trim");
     list_trim_class = class_new(*s, (void*)list_trim_new, 0, 0x28, 0, 0);
     byte ok = (list_trim_class != 0) & 1;
-    ok = ok & class_addlist(list_trim_class, (void*)list_trim_list);
+    ok = ok & FUN_00a47f70(list_trim_class, (void*)list_trim_list);
     ok = ok & FUN_00a47f90(list_trim_class, (void*)vinlet_anything);
     class_sethelpsymbol(list_trim_class, gListSymbol);
     return ok;
@@ -671,7 +671,7 @@ byte list_message_setup()
     g_listMessageClass_1675698 = class_new(s->s_name, s->s_thing, (void*)list_message_ctor,
                                            0, 0x30, 0, 6, 0);
     byte ok = (g_listMessageClass_1675698 != 0) & 1;
-    ok = ok & class_addlist(g_listMessageClass_1675698, (void*)list_message_list);
+    ok = ok & FUN_00a47f70(g_listMessageClass_1675698, (void*)list_message_list);
     class_sethelpsymbol(g_listTrimClass_167568c, g_listSymbol_16758ac.s_name,
                         g_listSymbol_16758ac.s_thing);
     return ok;

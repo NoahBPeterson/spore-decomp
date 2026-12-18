@@ -301,7 +301,7 @@ const char* rtext_gettag(t_rtext* x);                                        // 
 void      rtext_select(t_rtext* x, int state);
 void      rtext_activate(t_rtext* x, int state);                             // 0x00a4f130
 void      rtext_draw(t_rtext* x);
-void      rtext_erase(t_rtext* x);
+extern "C" void rtext_erase(t_rtext* x) throw(...);  // 0x00a4f080
 
 int       text_xpix(t_text* x, t_glist* gl);                                 // 0x00a4d920
 int       text_ypix(t_text* x, t_glist* gl);                                 // 0x00a4d9c0

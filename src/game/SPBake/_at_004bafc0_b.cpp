@@ -13,7 +13,7 @@ static inline void ReleaseRef(IRefCounted* p) {
 
 bool FUN_004bafc0(int* param_1, int* param_2);
 
-const wchar_t* FUN_004bb490(uint32_t type) {
+const wchar_t* GetTypeExtension(uint32_t type) {
     switch (type) {
     case 0x2399be55: return L"bld";
     case 0x24682294: return L"vcl";

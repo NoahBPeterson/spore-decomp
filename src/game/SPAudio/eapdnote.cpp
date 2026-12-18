@@ -30,7 +30,6 @@ using EA::Audio::Eapd::t_symbol;
 void* class_new(const char* name, void* thing, void* newmethod, void* freemethod,
                 int size, int flags, int type, ...);
 int class_addmethod(void* c, void* fn, ...);
-int class_doaddfloat(void* c, void* fn);
 void* outlet_new(void* x, const char* type, void* sel);
 void* floatinlet_new(void* x, void* val);
 void* g_polyClass_16756ac;
@@ -187,7 +186,7 @@ t_class*  class_new8(t_symbol_s00a5_e0f0 name, void* newmethod, void* freemethod
 namespace EA {
 namespace Audio {
 namespace Eapd {
-bool class_doaddfloat(t_class* c, void* fn);                             // 0xa47f30
+extern "C" bool FUN_00a47f30(t_class* c, void* fn) throw(...);            // 0xa47f30
 }
 }
 }
@@ -315,7 +314,7 @@ byte makenote_setup()
     g_makenoteClass_16756b8 = class_new8(*sym, (void*)makenote_new, (void*)makenote_free_all, 0x3c, 0, 5, 5, 0);
     byte ok = true;
     ok &= g_makenoteClass_16756b8 != 0;
-    ok &= class_doaddfloat((t_class*)g_makenoteClass_16756b8, (void*)makenote_float);
+    ok &= FUN_00a47f30((t_class*)g_makenoteClass_16756b8, (void*)makenote_float);
     sym = (t_symbol_s00a5_e0f0*)EA::Audio::Eapd::gensym((EA::Audio::Eapd::t_symbol*)&local, "stop");
     ok &= class_addmethod1((t_class*)g_makenoteClass_16756b8, (void*)makenote_release_all, *sym, 0);
     sym = (t_symbol_s00a5_e0f0*)EA::Audio::Eapd::gensym((EA::Audio::Eapd::t_symbol*)&local, "clear");
@@ -367,7 +366,7 @@ byte stripnote_setup()
     g_stripnoteClass_16756b0 = class_new(s->s_name, s->s_thing, (void*)stripnote_new, 0, 0x34, 0, 0);
     bool ok = true;
     ok &= (g_stripnoteClass_16756b0 != 0);
-    ok &= EA::Audio::Eapd::class_doaddfloat((EA::Audio::Eapd::t_class*)g_stripnoteClass_16756b0, (void*)stripnote_float);
+    ok &= EA::Audio::Eapd::FUN_00a47f30((EA::Audio::Eapd::t_class*)g_stripnoteClass_16756b0, (void*)stripnote_float);
     return ok;
 }
 
@@ -568,7 +567,7 @@ bool poly_setup()
     spPolyClass = class_new8(*sym, (void*)poly_new, (void*)poly_free, 0x44, 0, 5, 5, 0);
     bool ok = true;
     ok &= spPolyClass != 0;
-    ok &= class_doaddfloat(spPolyClass, (void*)poly_doaddfloat);
+    ok &= FUN_00a47f30(spPolyClass, (void*)poly_doaddfloat);
     sym = (t_symbol_s00a5_e0f0*)EA::Audio::Eapd::gensym((EA::Audio::Eapd::t_symbol*)&s, "stop");
     ok &= class_addmethod1(spPolyClass, (void*)poly_list, *sym, 0);
     sym = (t_symbol_s00a5_e0f0*)EA::Audio::Eapd::gensym((EA::Audio::Eapd::t_symbol*)&s, "clear");
@@ -669,7 +668,7 @@ bool bag_setup()
     spBagClass = class_new6(*sym, (void*)bag_new, (void*)bag_clear, 0x30, 0, 0);
     bool ok = true;
     ok &= spBagClass != 0;
-    ok &= class_doaddfloat(spBagClass, (void*)bag_float);
+    ok &= FUN_00a47f30(spBagClass, (void*)bag_float);
     sym = (t_symbol_s00a5_e0f0*)EA::Audio::Eapd::gensym((EA::Audio::Eapd::t_symbol*)&s, "flush");
     ok &= class_addmethod1(spBagClass, (void*)bag_flush, *sym, 0);
     sym = (t_symbol_s00a5_e0f0*)EA::Audio::Eapd::gensym((EA::Audio::Eapd::t_symbol*)&s, "clear");

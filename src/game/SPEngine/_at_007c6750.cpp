@@ -8,7 +8,7 @@ typedef unsigned int   u32;
 struct cViewer;
 struct cICameraController;
 
-extern "C" void  operator_delete(void*);   // 0x00f47380 (equiv t2)
+void __cdecl operator delete[](void*);   // 0x00f47380 (defined in SPGonzago/MemoryMan.cpp)
 
 struct IMsgHandlerBase {            // primary base: vptr at +0 (final vtable ??_7IMsgHandler@@6B@)
     virtual ~IMsgHandlerBase() {}
@@ -24,7 +24,7 @@ struct CheatStr {                   // eastl::basic_string<char>
     char* mpEnd;                    // +0x04
     char* mpCapacity;               // +0x08
     int   mAlloc;                   // +0x0c
-    ~CheatStr() { if ((int)(mpCapacity - mpBegin) > 1 && mpBegin) operator_delete(mpBegin); }
+    ~CheatStr() { if ((int)(mpCapacity - mpBegin) > 1 && mpBegin) operator delete[](mpBegin); }
     void assign(const char* first, const char* last);   // 0x00454cb0 (thiscall, ret 8)
 };
 struct HTStr {                      // hashtable<basic_string<wchar_t>, ...>: nodes own a string
@@ -40,7 +40,7 @@ struct HTStr {                      // hashtable<basic_string<wchar_t>, ...>: no
     ~HTStr() {
         DoFreeNodes(mpBucketArray, mnBucketCount);
         mnElementCount = 0;
-        if (mnBucketCount > 1) operator_delete((void*)mpBucketArray);
+        if (mnBucketCount > 1) operator delete[]((void*)mpBucketArray);
     }
 };
 struct HTPlain {                    // hashtable with trivially destructible nodes
@@ -56,7 +56,7 @@ struct HTPlain {                    // hashtable with trivially destructible nod
     ~HTPlain() {
         DoFreeNodes(mpBucketArray, mnBucketCount);
         mnElementCount = 0;
-        if (mnBucketCount > 1) operator_delete((void*)mpBucketArray);
+        if (mnBucketCount > 1) operator delete[]((void*)mpBucketArray);
     }
     int*  OperatorIndex(const void* key);   // 0x007c3a90 (thiscall, ret 4) -- hash_map operator[]
 };
@@ -88,7 +88,7 @@ struct cWString {                 // eastl::basic_string<wchar_t>
     void  append(const wchar_t* text);            // 0x005c3d90 (thiscall, ret 4)
     ~cWString() {
         if ((((int)((char*)mpCapacity - (char*)mpBegin)) & 0xfffffffe) > 2 && mpBegin != 0)
-            operator_delete(mpBegin);
+            operator delete[](mpBegin);
     }
 };
 
@@ -127,8 +127,8 @@ void HTStr::DoFreeNodes(int bucketArray, u32 bucketCount) throw() {    struct No
             pNode = pNode->mpNext;
             int a = (int)pTempNode->str.mpBegin;
             if ((int)((u32)((int)pTempNode->str.mpCapacity - a) & 0xfffffffeU) > 2 && a != 0)
-                operator_delete((void*)a);
-            operator_delete(pTempNode);
+                operator delete[]((void*)a);
+            operator delete[](pTempNode);
         }
         pBucketArray[i] = 0;
     }}

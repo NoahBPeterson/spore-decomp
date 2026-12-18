@@ -3,6 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+#include "SP/NoOp.h"
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" void* g_vp6ExpandFn;              // 0x016d9414
@@ -18,7 +19,7 @@ extern "C" void* g_vp6ExpandFn;              // 0x016d9414
 typedef unsigned char  u8;
 typedef short          s16;
 void vp6_expand_row_16(u8* dst, u8* src, int n);   // 0x00fd1e10
-void FUN_00fd1ba0(int* a, void* b, int* c);        // 0x00fd1ba0
+void __cdecl FUN_00fd1ba0(int* a, int* b, int* c); // 0x00fd1ba0
 void FUN_00fd1ab0();                               // 0x00fd1ab0
 void FUN_00fd1ae0();                               // 0x00fd1ae0
 void FUN_00fd60b0();                               // 0x00fd60b0
@@ -46,7 +47,7 @@ void FUN_00fd03c0()
     int local_c;
     int local_8;
     char local_4[4];
-    FUN_00fd1ba0(&local_8, local_4, &local_c);
+    FUN_00fd1ba0(&local_8, (int*)local_4, &local_c);
     if (local_c != 0) { g_vp6ExpandFn = (void*)&FUN_00fd1ae0; return; }
     g_vp6ExpandFn = (void*)&FUN_00fd1ab0;
     if (local_8 == 0) g_vp6ExpandFn = (void*)&FUN_00fd60b0;
@@ -146,9 +147,8 @@ extern "C" Vp6DispatchTable g_16d9580;
 Vp6ExpansionTable gVp6ExpansionKernels;
 void vp6_emms();
 void vp6_add_rows_16(u8* a, u8* b, u8* dst, int stride);
-extern "C" void FUN_00c2e4e0();
 extern "C" void FUN_00fd0d20();
-extern "C" void FUN_00fd0eb0();
+void __cdecl FUN_00fd0eb0(short* a, short* b, unsigned* out);  // 0x00fd0eb0
 extern "C" void FUN_00fd0f10();
 extern "C" void FUN_00fd1610();
 extern "C" void FUN_00fd1a20();
@@ -195,7 +195,7 @@ void vp6_setup_tables(void)
     if (hasMMX != 0) {
         for (unsigned i = 0; i <= 0x40; ++i) {
             if (i <= 1)
-                g_16d9580.inverseTransforms[i] = &FUN_00fd0eb0;
+                g_16d9580.inverseTransforms[i] = reinterpret_cast<Vp6Kernel>(&FUN_00fd0eb0);
             else if (i <= 0xa)
                 g_16d9580.inverseTransforms[i] = &FUN_00fd1610;
             else
@@ -217,7 +217,7 @@ void vp6_setup_tables(void)
         else
             g_16d9580.inverseTransforms[i] = &FUN_00fd52c0;
     }
-    gVp6ExpansionKernels.endMmx = &FUN_00c2e4e0;
+    gVp6ExpansionKernels.endMmx = &NoOp;
     g_16d9580.fillRow = &FUN_00fd64b0;
     g_16d9580.addRows = &FUN_00fd6550;
     gVp6ExpansionKernels.expandRow = &FUN_00fd6c60;

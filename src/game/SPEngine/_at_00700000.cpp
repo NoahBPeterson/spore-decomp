@@ -30,7 +30,7 @@ const unsigned kDestroyFreeThis = 1;
 
 // Unnamed retail callees (address in the comment).
 void* __cdecl FUN_011e073e(void* p, int value, unsigned size);     // 0x011e073e (memset)
-void  __cdecl FUN_00762a00(int a);                                 // 0x00762a00
+void  __cdecl DestroyVertexBufferEntry(void* p);                   // 0x00762a00
 extern "C" void  __cdecl DestroyIndexBufferEntry(int a) throw(...);                                 // 0x00762a30
 void  __cdecl FUN_00761130(int a);                                 // 0x00761130
 void* __cdecl operator_new(unsigned size, int align, int flags, const char* name,
@@ -314,7 +314,7 @@ void cCellList::Clear()
 
     n = (int)((char*)v068.end - (char*)v068.begin) >> 2;
     for (int i = 0; i < n; i++)
-        FUN_00762a00(*(int*)(v068.begin + i * 4));
+        DestroyVertexBufferEntry((void*)*(int*)(v068.begin + i * 4));
     ErasePtrRange(v068);
 
     n = (int)((char*)v040.end - (char*)v040.begin) >> 2;

@@ -133,11 +133,13 @@ extern char  g_01553334;        // 0x1553334 RB loop head
 extern "C" float DAT_01485720;        // 0x1485720  1.0f
 typedef unsigned short u16;
 #define VFN(p, off) ((*(void***)(p))[(off) / 4])
-void* __cdecl GetSingletonPtr();          // 0xa67c60 EA::Audio::Eapd::ISystem::GetSingletonPtr
-char* __cdecl FUN_00a37ae0();             // 0xa37ae0
-void* __cdecl FUN_005727e0();             // 0x5727e0
-void* __cdecl SPGetSystem_s00a3_7dd0();              // 0xa421f0 SP::Audio::SPGetSystem
-void* __cdecl GetSystemAT_s00a3_7dd0();              // 0xa206f0 EA::Audio::GetSystemAT
+// stand-in property objects defined in SPAudio/MoreSmallFunctions.cpp and
+// SPGonzago/SmallFunctions.cpp; declared here with the same names/layouts so
+// the decorated names match the retail callees (0xa37ae0, 0x5727e0).
+#pragma pack(push, 1)
+struct C_00a37ae0 { void* p; char pad[0xc]; unsigned char fl; char pad2; unsigned short type; void* Get(); }; // 0xa37ae0
+struct Property_s0057_27e0 { void* p; char pad[0xc]; unsigned char fl; char pad2; unsigned short type; void* GetFloatValue(); }; // 0x5727e0
+#pragma pack(pop)
 struct EAPDLoad { };                          // 0xa37cc0 cEmitterEAPD::Load
 struct SysA { void Do439b0(); };                           // 0xa439b0
 struct SysB { };           // 0xa466b0
@@ -341,14 +343,14 @@ namespace SP { namespace Audio {
 bool __fastcall FUN_00a37dd0(void* ctx)
 {
     char* esi = (char*)ctx;
-    void* sys = GetSingletonPtr();
+    void* sys = EapdGetSingletonPtr();
     if (!sys) return false;
     if (*(u8*)(esi + 0x28) & 1) return false;
 
     char* ebx4 = esi - 4;
     if (!((cEmitterEAPD*)ebx4)->Load()) return false;
 
-    void* s2 = GetSingletonPtr();
+    void* s2 = EapdGetSingletonPtr();
     if (s2) {
         void* ecx = *(void**)(esi + 0x1c);
         ecx = *(void**)((char*)ecx + 0x1c);
@@ -372,7 +374,7 @@ bool __fastcall FUN_00a37dd0(void* ctx)
                 float val;
                 u32 d = t - 1;
                 if (d == 0) {
-                    char* p = FUN_00a37ae0();
+                    char* p = (char*)((C_00a37ae0*)rec)->Get();
                     val = (*p == 0) ? 0.0f : DAT_01485720;
                 } else {
                     if (d - 0xc != 0) {
@@ -380,7 +382,7 @@ bool __fastcall FUN_00a37dd0(void* ctx)
                         if (it == &g_01553330) break;
                         continue;
                     }
-                    val = *(float*)FUN_005727e0();
+                    val = *(float*)((Property_s0057_27e0*)rec)->GetFloatValue();
                 }
                 ((void(__thiscall*)(void*, void*, float))VFN(ebx4, 0xc))(ebx4, pv, val);
                 it = RBTreeIncrement((RBNode*)it);
@@ -389,15 +391,15 @@ bool __fastcall FUN_00a37dd0(void* ctx)
         }
     }
 
-    void* s3 = SPGetSystem_s00a3_7dd0();
+    void* s3 = SPGetSystem();
     ((SysA*)s3)->Do439b0();
     *(u32*)(ebx4 + 0x2c) |= 1;
 
-    void* s4 = SPGetSystem_s00a3_7dd0();
+    void* s4 = SPGetSystem();
     void* edi = *(void**)((char*)s4 + 0x15bc80);
     *(void**)(esi + 0x24) = esi - 4;
 
-    void* at = GetSystemAT_s00a3_7dd0();
+    void* at = GetSystemAT();
     void* p = *(void**)(esi + 0x24);
     ((void(__thiscall*)(void*, void*))VFN(at, 0x120))(at, p);
 

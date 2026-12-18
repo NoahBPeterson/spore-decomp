@@ -33,3 +33,26 @@ void D_004548d0::FUN_004548d0(int a4)
     }
     return;
 }
+
+// Other translation units call this same 0x004548d0 resize helper under their
+// own (stand-in) class names. Provide forwarding definitions with those exact
+// decorated names so the calls link, while the byte-exact body above stays the
+// single implementation.
+struct Vector3Vector { void resize(unsigned int); };
+void Vector3Vector::resize(unsigned int n)
+{
+    ((D_004548d0*)this)->FUN_004548d0((int)n);
+}
+
+struct KeyVec { void resize(unsigned int); };
+void KeyVec::resize(unsigned int n)
+{
+    ((D_004548d0*)this)->FUN_004548d0((int)n);
+}
+
+struct Key3;
+template <typename T> struct ParamVec { void truncate(unsigned int); };
+template <> void ParamVec<Key3>::truncate(unsigned int n)
+{
+    ((D_004548d0*)this)->FUN_004548d0((int)n);
+}

@@ -60,6 +60,7 @@ extern const float kSkinLevelValues[7];                             // 0x0150C89
 uint32_t gSpeciesEditorConfigGroup = 0;                                  // 0x015D9950
 template <int N> inline void ScratchSlots() { uint32_t s[N]; }
 void EASTLFree(void* p);                                             // 0x00F47380
+extern "C" __declspec(noinline) void EASTL_allocator_deallocate(void* p) { ::operator delete[](p); }  // alias of 0x00F47380
 namespace eastl {
 struct false_type {};
 }
@@ -351,7 +352,7 @@ virtual void _v24();
 };
 struct Vector3i { int x, y, z; };
 struct BBox { Vector3i mMin; Vector3i mMax; };
-bool GetBoundsPoints(uint32_t a, uint32_t b, int* count, Vector3i** points);   // 0x006A0990
+extern "C" bool GetPropertyAsVector3Array_006a0990(uint32_t a, uint32_t b, int* count, Vector3i** points);   // 0x006A0990
 // ---- items of slice s004d06e0 end
 
 // ---- items of slice s004d15c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -654,7 +655,7 @@ namespace SP {
 bool GetPropertyAsUint32(PropertyList_s004d_2450* p, uint32_t id, uint32_t* pOut);                 // 0x004AF210
 }
 namespace SP {
-bool GetPropertyAsVector2(PropertyList_s004d_2450* p, uint32_t id, RwVector2* pOut);                 // 0x006A10C0
+extern "C" bool GetPropertyAsVector2(PropertyList_s004d_2450* p, uint32_t id, RwVector2* pOut);                 // 0x006A10C0
 }
 namespace SP {
 bool GetPropertyAsFloatArray(PropertyList_s004d_2450* p, uint32_t id, int* pCount, float** ppData);      // 0x006A08B0
@@ -879,6 +880,8 @@ struct SpeciesProfile {
 
 // ---- items of slice s004d92b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #include "SP/CreatureAbilityStandIns.h"
+extern "C" bool GetPropertyAsKey_006a1250(PropertyList_s004d_92b0* p, uint32_t id, InstanceTypeGroupKey* pOut);  // 0x006A1250
+namespace link_c { extern "C" bool GetPropertyAsText(PropertyList_s004d_92b0* p, uint32_t id, LocalizedString* pOut); }  // 0x006A1360
 // ---- items of slice s004d92b0 end
 
 // ---- items of slice s004da330 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -1203,13 +1206,13 @@ struct IResourceManagerFull {
 };
 struct ParamDef { uint32_t id; const char* name; };
 extern ParamDef gSpeciesParams[26];     // 0x013f07e8
-IObjectTemplateDB* ObjectTemplateDB();          // 0x0067cb40
+extern "C" IObjectTemplateDB* ObjectTemplateDB_0067cb40();          // 0x0067cb40
 IResourceManagerFull* GetManager_s004d_b6e0();             // 0x0067dcd0
 void  ArgScriptOutput(void* parser, const char* fmt, ...);   // EA::ArgScript::Output 0x00841000
 void  AppendFormat(WString16* s, const wchar_t* fmt, ...);     // 0x004e0850 (append sprintf)
 void  Format(WString16* s, const wchar_t* fmt, ...);           // 0x0041e050 (sprintf)
-void  GetDataPath(uint32_t id, WString16* out, int flag);      // 0x00688830
-void* NewObject(uint32_t size);                              // 0x006abeb0
+extern "C" void GetDirString(uint32_t id, WString16* out, int flag);      // 0x00688830
+extern "C" void* FUN_006abeb0(uint32_t size);                              // 0x006abeb0
 WString16* ConvertToString16(WString16* out, const char* s, int n);   // EA::ConvertToString16 0x0093c5a0
 CString* ConvertToString8(CString* out, WString16* s);              // EA::ConvertToString8  0x0093c570
 void  OpenFile(const wchar_t* path);                         // EA::Process::OpenFile 0x00935e60
@@ -2587,7 +2590,7 @@ __forceinline Out copy_s004c_d1b0(In first, In last, Out result)
     const bool bIsPod = false;
     return copy_impl_s004c_d1b0(first, last, result);
 }
-Vec4* copy_vec4_ool(Vec4* first, Vec4* last, Vec4* result);   // 0x00424770 (out of line)
+extern "C" Vec4* __cdecl CopyVec4_00424770(Vec4* first, Vec4* last, Vec4* result) throw(...);   // 0x00424770 (out of line)
 }  // namespace eastl
 
 // @ 0x004ce110
@@ -2605,7 +2608,7 @@ template <> Elem34* vector_s004c_d1b0<Elem34>::erase(Elem34* first, Elem34* last
 namespace eastl {
 template <> Vec4* vector_s004c_d1b0<Vec4>::erase(Vec4* first, Vec4* last)
 {
-    Vec4* const position = eastl::copy_vec4_ool(last, mpEnd, first);
+    Vec4* const position = eastl::CopyVec4_00424770(last, mpEnd, first);
     ScratchSlots<3>();
     destruct_s004c_d1b0(position, mpEnd);
     mpEnd -= (last - first);
@@ -2850,7 +2853,7 @@ struct generic_iterator {
 
 generic_iterator copy_generic_iterator_do_copy(generic_iterator first, generic_iterator last,
                                                generic_iterator result);  // 0x004D1240
-generic_iterator fill_n(generic_iterator first, unsigned int n, const VecT& value);  // 0x004AB450
+extern "C" generic_iterator FillU32(generic_iterator first, unsigned int n, const VecT& value);  // 0x004AB450
 
 
 inline generic_iterator copy(generic_iterator first, generic_iterator last, generic_iterator result) {
@@ -2868,7 +2871,7 @@ inline VecT* uninitialized_copy_generic(VecT* first, VecT* last, VecT* result) {
     return i.base();
 }
 inline void uninitialized_fill_n_impl(generic_iterator first, unsigned int n, const VecT& value, const true_type&) {
-    fill_n(first, n, value);
+    FillU32(first, n, value);
 }
 inline void uninitialized_fill_n_ptr(VecT* first, unsigned int n, const VecT& value) {
     uninitialized_fill_n_impl(generic_iterator(first), n, value, true_type());
@@ -3530,7 +3533,7 @@ bool GetBounds(uint32_t a, uint32_t b, BBox* box)
 {
     int pointCount = 0;
     Vector3i* pointList = 0;
-    if (GetBoundsPoints(a, b, &pointCount, &pointList)) {
+    if (GetPropertyAsVector3Array_006a0990(a, b, &pointCount, &pointList)) {
         if (pointCount == 1) {
             box->mMin = pointList[0];
             box->mMax = pointList[0];
@@ -4112,7 +4115,7 @@ namespace SP {
 bool ReadAbilityData(cCreatureAbility_s004d_92b0* ability, PropertyList_s004d_92b0* propList)
 {
     ability->mpPropList = propList;
-    GetPropertyAsText(propList, 0x1b7c544, &ability->mName);
+    link_c::GetPropertyAsText(propList, 0x1b7c544, &ability->mName);
 
     int iType = 0;
     GetInt32(propList, 0x1ba8c38, iType);
@@ -4167,7 +4170,7 @@ bool ReadAbilityData(cCreatureAbility_s004d_92b0* ability, PropertyList_s004d_92
     }
 
     InstanceTypeGroupKey animationKey = { 0, 0, 0 };
-    if (GetPropertyAsKey(propList, 0x4d7ff37, &animationKey))
+    if (GetPropertyAsKey_006a1250(propList, 0x4d7ff37, &animationKey))
         ability->mVerbIconRepresentativeAnimation = animationKey.instanceID;
     GetUInt32_s004d_92b0(propList, 0x5e7eca0, ability->mBuildingSpecificAnimationID);
     GetUInt32_s004d_92b0(propList, 0x742b4dcf, ability->mBabyGameAnimationID);
@@ -4216,7 +4219,7 @@ bool ReadAbilityData(cCreatureAbility_s004d_92b0* ability, PropertyList_s004d_92
     GetFloat(propList, 0x51dddda, ability->mConeRadius);
     GetInt32(propList, 0x4dad031, ability->mVerbIconTriggerKey);
     GetPropertyAsKeyInstance(propList, 0x626efe0, &ability->mVerbIconImageID);
-    GetPropertyAsKey(propList, 0x62f16d8, &ability->mVerbIconGameLayout);
+    GetPropertyAsKey_006a1250(propList, 0x62f16d8, &ability->mVerbIconGameLayout);
     GetFloat(propList, 0x1b83470, ability->mRange);
 
     {
@@ -4455,7 +4458,7 @@ char const * SP::cSpeciesCheat::Description(EA::ArgScript::tHelpType param) cons
 namespace SP {
 void cSpeciesCheat_s004d_b6e0::Execute(EA::ArgScript::cArguments* pArguments)
 {
-    IObjectTemplateDB* pDB = ObjectTemplateDB();
+    IObjectTemplateDB* pDB = ObjectTemplateDB_0067cb40();
     VecC constraints;
     char tagC;
     constraints.Ctor(&tagC);
@@ -4566,10 +4569,10 @@ void cSpeciesCheat_s004d_b6e0::Execute(EA::ArgScript::cArguments* pArguments)
         pArguments->OptionArguments("speciesDump", 0);
         WString16 csvPath;
         WString16 dataDir;
-        GetDataPath(0xa02150, &dataDir, 0);
+        GetDirString(0xa02150, &dataDir, 0);
         Format(&csvPath, L"%lsspecies_dump.csv", dataDir.b);
 
-        IFileStream* pFile = (IFileStream*)NewObject(0x22c);
+        IFileStream* pFile = (IFileStream*)FUN_006abeb0(0x22c);
         if (pFile) {
             pFile = (IFileStream*)new (pFile) EA::IO::FileStream((const wchar_t*)csvPath.b);   // 0x00931e10
         } else {
@@ -4741,7 +4744,7 @@ void cSPEditorSpeciesManager_s004d_f2d0::SetAvatarSpecies(const Key& key)
 {
     mAvatarSpeciesKey = key;
     if (key.mInstance)
-        ObjectTemplateDB_s004d_f2d0()->Prefetch(key, true);
+        ((IObjectTemplateDB_s004d_f2d0*)ObjectTemplateDB_0067cb40())->Prefetch(key, true);
     MessageBasicRC5 msg(0x3795725);
     ScratchSlots<2>();
     msg.SetUint32(0, key.mType);
@@ -4927,7 +4930,7 @@ bool cSPEditorSpeciesManager_s004d_f2d0::UpdateProfile(cSpeciesProfile_s004d_f2d
 namespace SP {
 int cSPEditorSpeciesManager_s004d_f2d0::GetMatchingPlantProfiles(ProfileVector& results, int maxCount, int plantType)
 {
-    IObjectTemplateDB_s004d_f2d0* pDB = ObjectTemplateDB_s004d_f2d0();
+    IObjectTemplateDB_s004d_f2d0* pDB = (IObjectTemplateDB_s004d_f2d0*)ObjectTemplateDB_0067cb40();
     if (pDB) {
         ConstraintVector constraints(1, FunctionalMatch::Constraint_s004d_f2d0(0x2dd90af, 0, 0x438f6347));
         if (plantType != -1)

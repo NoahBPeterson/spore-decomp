@@ -18,6 +18,14 @@ struct Vec8Thing {
     void FUN_0077d9c0(unsigned n, void* val);
 };
 
+// The retail function at 0x0077d970 is the out-of-line eastl vector PushBack
+// helper.  Callers in the editor link against it under the class/method spelling
+// of the vector-owning object they use.  These three stand-in declarations carry
+// those real spellings; their definitions below all forward to the one body.
+struct PartAbilitySlot { void Push(int value); };            // 0x0077d970
+struct cPtrList { void PushBack(void* p); };                  // 0x0077d970
+struct cThreadedJobObj { void PushBack(void* data); };        // 0x0077d970
+
 #pragma warning(disable:4035)
 
 // @ 0x0077d970
@@ -35,6 +43,11 @@ int Vec8Thing::FUN_0077d970(unsigned val) {
     }
     return (int)(v->end - v->begin) - 1;
 }
+
+// @ 0x0077d970  alternate spellings used by the editor callers.
+void PartAbilitySlot::Push(int value) { ((Vec8Thing*)this)->FUN_0077d970((unsigned)value); }
+void cPtrList::PushBack(void* p) { ((Vec8Thing*)this)->FUN_0077d970((unsigned)p); }
+void cThreadedJobObj::PushBack(void* data) { ((Vec8Thing*)this)->FUN_0077d970((unsigned)data); }
 
 // @ 0x0077eef0  linear interpolation into a float array (x87 return)
 float __cdecl FUN_0077eef0(int n, float* arr, float t);

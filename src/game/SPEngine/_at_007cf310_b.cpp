@@ -24,6 +24,9 @@ struct Pair8   { uint32_t key, sub; };                 // 8-byte key view of a m
 struct Elem16  { unsigned a, b, kind, d; };            // 16-byte property-model element
 struct Slot8   { uint32_t a, b; };
 
+// @ 0x00d018d0  (defined in SPGonzago/SPLinkMissingB.cpp)
+extern "C" int* __fastcall Fd018d0(void* self, int, int* first, int* last) throw(...);
+
 static void AddRef(void* p)
 {
     if (p)
@@ -51,6 +54,13 @@ void Vec8::resize(uint32_t n)
     } else {
         erase(mpBegin + n, mpEnd);
     }
+}
+
+// The retail erase range is defined in SPGonzago/SPLinkMissingB.cpp as a C-linkage
+// fastcall function; bridge the two spellings without changing resize's codegen.
+__declspec(noinline) void Vec8::erase(Slot8* first, Slot8* last)
+{
+    Fd018d0(this, (int)last, (int*)first, (int*)last);
 }
 
 struct MapX {

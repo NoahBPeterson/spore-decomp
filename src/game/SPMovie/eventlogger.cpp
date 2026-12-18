@@ -3,9 +3,14 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+#include "SP/NoOp.h"
+
+// Retail's empty function at 0x00c2e4e0 is the shared NoOp (a single `ret`).
+// Call it through a printf-shaped pointer so the (ignored) debug-print arguments
+// are still pushed, exactly as the retail call site does.
+#define FUN_00c2e4e0 ((void (__cdecl*)(const char*, ...))&NoOp)
 
 // unnamed retail callees and globals (address in the comment)
-extern "C" void   FUN_00c2e4e0(const char* fmt, ...);                         // debug printf
 extern "C" int    FUN_011ea790(char* buf, unsigned int n, const char* fmt, ...); // snprintf
 extern "C" size_t FUN_011e8c40(const char* s);                                // strlen
 
@@ -84,7 +89,6 @@ public:
 };
 }
 }
-extern "C" void   FUN_00c2e4e0(const char* fmt, ...);                         // debug printf
 extern "C" int    FUN_011ea790(char* buf, unsigned int n, const char* fmt, ...); // snprintf
 extern "C" size_t FUN_011e8c40(const char* s);                                // strlen
 static const int32_t kWaitForCompletion = -1;  // 0x149184c

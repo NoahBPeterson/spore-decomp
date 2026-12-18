@@ -18,6 +18,7 @@ extern "C" char g_1418dd4[];
 #include "EA/UTFWin/IWindow.h"
 #include "SP/cString.h"
 #include <intrin.h>
+#include <new>
 #include "EA/Variant.h"
 void operator delete[](void*);  // 0x00f47380
 struct WindowListener;
@@ -179,13 +180,16 @@ struct cSPUIMessageBoxW {
 // ---- items of slice s00816d40 end
 
 // ---- items of slice s00815dd0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void  cSPUILayout_ctor(void*);                    // 0x00810000
-extern "C" void  SPUIHelpers_EndModal(void*, void*, int);
+namespace SPUIHelpers { bool EndModal(EA::UTFWin::IWindow* w, int result, bool flag); }  // 0x00809c50
 extern "C" const wchar_t* cString_GetText(void*);            // 0x006b55c0
-extern "C" void  cString_ctor(void*);                        // 0x006b5060
-extern "C" void  cString_dtor(void*);                        // 0x006b5240
+extern "C" void  cSPUILayout_ctor(void*);                    // 0x00810000
 extern "C" void  EA_Stopwatch_ctor(void*, int);              // 0x0093a560
 extern "C" void  EA_LimitStopwatch_SetTimeLimit(void*, int, int); // 0x0093a480
+// These two ctors are C++ members; alias the C-style call symbols to their real decorated
+// names so the linker resolves them without changing ctor816cb0's byte-exact codegen
+// (that function is c2force-equivalent and its call bytes must stay identical).
+#pragma comment(linker, "/alternatename:_cSPUILayout_ctor=??0cSPUILayout@@QAE@XZ")
+#pragma comment(linker, "/alternatename:_EA_Stopwatch_ctor=??0Stopwatch@EA@@QAEXH_N@Z")
 struct CStr14_816b20 { u32 m0, m1, m2, m3, m4; };
 struct Helper815310 { };
 static inline void  Vv1(void* p, int off, int a) {
@@ -234,7 +238,7 @@ bool CalloutMessageBox::sub816990()
         void* wm = SP::WindowManager();
         if (Vb1(wm, 0x80, (int)win)) {
             Vv2(win, 0x7c, 1, 0);
-            SPUIHelpers_EndModal(win, (void*)mResult, 0);
+            SPUIHelpers::EndModal((EA::UTFWin::IWindow*)win, mResult, false);
         }
         wm = SP::WindowManager();
         int eax = Vi0(wm, 0x04);
@@ -250,7 +254,7 @@ bool CalloutMessageBox::sub816990()
 void CalloutMessageBox::sub816b20(int id, int owner)
 {
     CStr14_816b20 str;
-    ((void(__thiscall*)(void*))cString_ctor)(&str);
+    new (&str) SP::cString();
     if (SP::GetPropertyAsText((SP::cPropertyList const*)owner, id, (SP::cString*)&str)) {
         void* win = layout.FindWindowByID(id, 1);
         if (win) {
@@ -260,7 +264,7 @@ void CalloutMessageBox::sub816b20(int id, int owner)
             ((void(__thiscall*)(void*, int))vt[0x80 / 4])(win, (int)txt);
         }
     }
-    ((void(__thiscall*)(void*))cString_dtor)(&str);
+    ((SP::cString*)&str)->~cString();
 }
 
 // @ 0x00816ca0

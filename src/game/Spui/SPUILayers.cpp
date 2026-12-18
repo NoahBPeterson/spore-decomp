@@ -157,7 +157,7 @@ struct ILightingWorldObj : IRefObject {
     virtual void v27();
     virtual SP::cILayer* AsLayer();                                    // slot 40 (+0xa0)
 };
-namespace SP { ILightingWorldObj* __cdecl CreateEffectsRenderer() throw(...); }                 // 0x006eea10
+extern "C" void* __fastcall FUN_006eea10(void*) throw(...);                                  // 0x006eea10 (defined in SPEngine/SmallFunctions.cpp)
 
 struct IModelWorldInitOps : IRefObject {
     virtual void v02(); virtual void v03(); virtual void v04(); virtual void v05();
@@ -1301,7 +1301,7 @@ void CustomRenderer::InitModelWorldWith(uint32_t modelWorldId, uint32_t effectsW
     static_cast<IModelWorldInitOps*>(mpModelWorld)->SetActive(true);
     AddLayer(static_cast<IModelWorldInitOps*>(mpModelWorld)->AsLayer(), 0xd, 0x7f00);
     if (effectsWorldId != 0) {
-        ILightingWorldObj* sw = SP::CreateEffectsRenderer();
+        ILightingWorldObj* sw = (ILightingWorldObj*)((void* (__cdecl*)())FUN_006eea10)();
         if (sw != mpLightingWorld) {
             ILightingWorldObj* old = mpLightingWorld;
             if (sw) sw->AddRef();

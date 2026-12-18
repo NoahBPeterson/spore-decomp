@@ -111,8 +111,13 @@ extern void __cdecl SetLayoutBinaryStream(MemoryStream *);             // 0x0057
 extern void __cdecl InsertObjectCollectionNode(void *, void *, const void *); // 0x00810c20
 extern void __cdecl InsertWorldNode(void *, void *, void *);           // 0x00810b90
 extern "C" bool __cdecl LayerProc1(cSPUILayoutResource *) throw(...);    // 0x0082e1d0
-extern u8   __cdecl ReadTokenList(IStream *);                          // 0x00902d40
-extern "C" bool __cdecl WriteTokenList(IStream *, Token *, u32, TokenIOContext *) throw(...); // 0x00902fc0
+// EA::XML token-list I/O, defined in UTFSpore_Win32/XmlTokenReader.cpp.  These are C++ functions
+// (namespace EA::XML), not extern "C"; TokenNode is defined in that file (only pointers are used here).
+namespace EA { namespace XML {
+struct TokenNode;
+bool __cdecl ReadTokenList(::EA::IO::IStream *, TokenNode **, unsigned int, ::EA::XML::TokenIOContext *);   // 0x00902d40
+bool __cdecl WriteTokenList(::EA::IO::IStream *, TokenNode *, unsigned int, ::EA::XML::TokenIOContext *);   // 0x00902fc0
+} }
 extern void __cdecl SPKeyFromName(Key *, const wchar_t *, u32, int);   // 0x0068d840
 extern "C" void *SP_CheatManager();
 extern "C" void EA_ArgScript_Output(EA::ArgScript::cIParser *parser, const char *fmt, ...);
@@ -689,7 +694,7 @@ bool cSPUILayoutResourceFactory::WriteResource(Resource *pa, Record *pb, void *t
     } else if (d == 0x050f4731) {
         cSPUILayoutResource *res = static_cast<cSPUILayoutResource *>(pa);
         if (res && res->mpTokenList)
-            ok = WriteTokenList(pb->GetStream(), res->mpTokenList, 1, res->mpTokenIOContext);
+            ok = EA::XML::WriteTokenList(pb->GetStream(), reinterpret_cast<EA::XML::TokenNode *>(res->mpTokenList), 1, res->mpTokenIOContext);
     }
     return ok;
 }
@@ -892,8 +897,6 @@ struct LayoutStreamRefOps {
     void __thiscall Assign(MemoryStream *p); // 0x00572620
 };
 
-extern "C" bool __cdecl ReadTokenList(IStream *, Token **, u32, TokenIOContext *) throw(...); // 0x00902d40
-
 // @ 0x008108a0
 bool cSPUILayoutResourceFactory::ReadResource(Record *rec, Resource *pa, void *ctx, unsigned int type)
 {
@@ -934,7 +937,7 @@ bool cSPUILayoutResourceFactory::ReadResource(Record *rec, Resource *pa, void *c
         operator new[](sizeof(TokenIOContext), "UI/cSPUILayoutResource/TokenIOContext", 0, 0, 0, 0));
     TokenIOContext *tok = mem ? reinterpret_cast<TokenIOContext *>(mem->Construct(0)) : 0;
     res->mpTokenIOContext = tok;
-    ret = ReadTokenList(rec->GetStream(), pTokenList, 8, tok);
+    ret = EA::XML::ReadTokenList(rec->GetStream(), reinterpret_cast<EA::XML::TokenNode **>(pTokenList), 8, tok);
     res->mpTokenIOContext->ClearStrings();
     if (ret)
         ret = LayerProc1(res);

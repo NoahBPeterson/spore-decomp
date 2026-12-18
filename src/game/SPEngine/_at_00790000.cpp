@@ -4,6 +4,7 @@
 
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
+#include "SP/MeshDataFunctions.h"
 
 // unnamed retail callees and globals (address in the comment)
 extern void *operator_new__(void *, int, unsigned int);
@@ -58,9 +59,9 @@ extern int (*DAT_01634378_s0079_7a20)(...);
 // ---- items of slice s00798d30 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern int DAT_01634370;
 extern int DAT_01634374;
-extern void __cdecl FUN_00796910(int *, int *, int, int, float *, char *);
-extern void __cdecl FUN_00796ed0();
-extern void __cdecl FUN_00797a20(int *, int *, int, int, float *, char *, int, int);
+extern int __cdecl FUN_00796910(int *, int *, int, int *, float *, float *);
+extern int __cdecl FUN_00796ed0(int *, int *, int, int *, float *, float *);
+extern int __cdecl FUN_00797a20(int *, int *, int, int *, float *, float *, int);
 extern int V_13ebc60;
 extern int V_140f558;
 extern int V_140f560;
@@ -372,7 +373,7 @@ struct Mesh {
     char pad1[0x1c - 0xc];
     char* indexStreams;                                 // +0x1c
 };
-extern "C" int FUN_0071ddc0(Mesh* m, int a, int b, int c, int d);   // find vertex stream (position)
+
 struct VertRecord { uint v[4]; };                       // 16-byte output vertex record
 struct Out {                                            // clip output builder
     char pad0[4];
@@ -750,6 +751,14 @@ struct PtrFixedVec64 {
 };
 // ---- items of slice s0079e950 end
 
+// Class/type names shared with the callers so the decorated symbols match.  These mirror the local
+// definitions in SPEngine/SPGraphicsModelInstance.cpp and SPGonzago/_at_00b40000.cpp; only the name
+// matters here (bodies reach the data through casts), one canonical definition lives in each caller.
+struct cBoundTransform { uint8_t mFlags; char mPad01[0xf]; float mScale; char mPad14[0x2c]; };
+struct cBoundTransformB { uint8_t mFlags; char mPad01[0xf]; float mScale; char mPad14[0x24]; };
+struct cResSlot { void* mpObj; void* mpDispatch; void* mpAux; void Reset(); void Commit(); };
+struct Vec4f { float x, y, z, w; };
+
 // @ 0x007965c0
 int *__fastcall FUN_007965c0(int *pPose)
 {
@@ -774,7 +783,7 @@ int *__fastcall FUN_007965c0(int *pPose)
 }
 
 // @ 0x00796650
-void FUN_00796650(StubHandle *pHandle)
+void SetGlobalCellId(void *pHandle)
 {
     if (pHandle != 0) {
         DAT_01634370 = ((CellAccessor*)pHandle)->Get(&DAT_01634374);
@@ -785,19 +794,20 @@ void FUN_00796650(StubHandle *pHandle)
 }
 
 // @ 0x00796680
-void FUN_00796680(int callback, int userData, int filterId)
+void SetGlobalTriple(void *callback, void *userData, void *filterId)
 {
-    DAT_01634378 = callback;
-    gBoneCallbackUserData = userData;
-    gBoneCallbackFilter = filterId;
+    DAT_01634378 = (int)callback;
+    gBoneCallbackUserData = (int)userData;
+    gBoneCallbackFilter = (int)filterId;
     return;
 }
 
 // @ 0x007966a0
-void __fastcall FUN_007966a0(int pObj)
+void cResSlot::Reset()
 {
     float *pDst;
     int count;
+    int pObj = (int)this;
 
     count = *(int *)(*(int *)(pObj + 0xc) + 0xc);
     pDst = *(float **)(*(int *)(pObj + 8));
@@ -815,8 +825,9 @@ void __fastcall FUN_007966a0(int pObj)
 }
 
 // @ 0x007966f0
-void FUN_007966f0(int pMatrix)
+void BuildTransformA(cBoundTransformB *pT)
 {
+    int pMatrix = (int)pT;
     float s = *(float *)(pMatrix + 0x10);
     float *m = (float *)pMatrix;
     gPoseTransform[0] = m[5] * s;
@@ -839,8 +850,9 @@ void FUN_007966f0(int pMatrix)
 }
 
 // @ 0x00796800
-void FUN_00796800(int pMatrix)
+void BuildTransformB(cBoundTransform *pT)
 {
+    int pMatrix = (int)pT;
     float s = *(float *)(pMatrix + 0x10);
     float *m = (float *)pMatrix;
     gExtraPoseTransform[0] = m[5] * s;
@@ -2588,14 +2600,15 @@ void FUN_00798d30(int pPoseOverride, int *pJob)
     pSkeleton = *pJob;
     if (DAT_01634370 == 0) {
         if (*(int *)(pSkeleton + 0x10) == 0x30) {
-            FUN_00796ed0();
+            FUN_00796ed0((int *)pJob[4], (int *)pJob[3], pSkeleton, (int *)pPoseOverride,
+                         gPoseTransform, (float *)pExtraMatrix);
         } else {
-            FUN_00796910((int *)pJob[4], (int *)pJob[3], pSkeleton, pPoseOverride,
-                         gPoseTransform, pExtraMatrix);
+            FUN_00796910((int *)pJob[4], (int *)pJob[3], pSkeleton, (int *)pPoseOverride,
+                         gPoseTransform, (float *)pExtraMatrix);
         }
     } else {
-        FUN_00797a20((int *)pJob[4], (int *)pJob[3], pSkeleton, pPoseOverride,
-                     gPoseTransform, pExtraMatrix, DAT_01634370, DAT_01634374);
+        FUN_00797a20((int *)pJob[4], (int *)pJob[3], pSkeleton, (int *)pPoseOverride,
+                     gPoseTransform, (float *)pExtraMatrix, DAT_01634370);
     }
     gHasExtraPoseTransform = 0;
     DAT_01634370 = 0;
@@ -2638,15 +2651,17 @@ void Mgr::Notify(int param)
 }
 
 // @ 0x00799320
-void FUN_00799320(float *pDst, float *pSrc)
+Vec4f *QuatNormalize(Vec4f *pDst, Vec4f *pSrc)
 {
-    float invLength = (float)(1.0 / sqrt(((double)pSrc[0] * pSrc[0] + (double)pSrc[1] * pSrc[1]) +
-                                     ((double)pSrc[2] * pSrc[2] + (double)pSrc[3] * pSrc[3])));
-    *pDst = pSrc[0] * invLength;
-    pDst[1] = pSrc[1] * invLength;
-    pDst[2] = invLength * pSrc[2];
-    pDst[3] = invLength * pSrc[3];
-    return;
+    float *dst = (float *)pDst;
+    float *src = (float *)pSrc;
+    float invLength = (float)(1.0 / sqrt(((double)src[0] * src[0] + (double)src[1] * src[1]) +
+                                     ((double)src[2] * src[2] + (double)src[3] * src[3])));
+    *dst = src[0] * invLength;
+    dst[1] = src[1] * invLength;
+    dst[2] = invLength * src[2];
+    dst[3] = invLength * src[3];
+    return pDst;
 }
 
 // @ 0x007997f0
@@ -3082,7 +3097,7 @@ void SplitPlane::SplitTriangles(SplitModel* model, SplitRange* rng, UShortVec* o
 // @ 0x0079bfa0
 void CylinderClipper::Run(Mesh* mesh, Job* job, UShortVec_s0079_bfa0* out, Out* clip)
 {
-    int sidx = FUN_0071ddc0(mesh, 1, 0, 3, 0xe);
+    int sidx = SP::FindEltArrayIndex((const SP::cMeshData*)mesh, SP::kMDPosition, 0, (SP::tMDDataType)3, (SP::tMDElementClass)0xe);
     IndexStream* ib = (IndexStream*)(mesh->indexStreams + job->stream * 0x8c);
     Stream* vs = (Stream*)(mesh->streams + sidx * 0x20 + 0x10);
     int sIdx = job->stream;
@@ -3416,7 +3431,7 @@ void SplitPlane2::SplitTriangles(SplitModel_s0079_d190* model, SplitRange* rng, 
 // @ 0x0079dce0
 void CylinderSlicer::Run(Mesh* mesh, Job_s0079_dce0* job, UShortVec_s0079_dce0* vecAllOut, UShortVec_s0079_dce0* vecAllIn, Out_s0079_dce0* out6, Out_s0079_dce0* out7)
 {
-    int sidx = FUN_0071ddc0(mesh, 1, 0, 3, 0xe);
+    int sidx = SP::FindEltArrayIndex((const SP::cMeshData*)mesh, SP::kMDPosition, 0, (SP::tMDDataType)3, (SP::tMDElementClass)0xe);
     IndexStream* ib = (IndexStream*)(mesh->indexStreams + *(int*)((char*)job + 4) * 0x8c);
     Stream* vs = (Stream*)(mesh->streams + sidx * 0x20 + 0x10);
 
@@ -3567,7 +3582,7 @@ void CylinderSlicer::Run(Mesh* mesh, Job_s0079_dce0* job, UShortVec_s0079_dce0* 
 // @ 0x0079e950
 void Slicer::Run(Mesh* mesh, Job_s0079_e950* job, UShortVec_s0079_e950* vecAllOut, UShortVec_s0079_e950* vecAllIn, Out_s0079_e950* out6, Out_s0079_e950* out7)
 {
-    int sidx = FUN_0071ddc0(mesh, 1, 0, 3, 0xe);
+    int sidx = SP::FindEltArrayIndex((const SP::cMeshData*)mesh, SP::kMDPosition, 0, (SP::tMDDataType)3, (SP::tMDElementClass)0xe);
     IndexStream* ib = (IndexStream*)(mesh->indexStreams + *(int*)((char*)job + 4) * 0x8c);
     Stream* vs = (Stream*)(mesh->streams + sidx * 0x20 + 0x10);
 

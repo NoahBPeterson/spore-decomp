@@ -115,7 +115,7 @@ void __stdcall eh_vector_ctor(void* base, unsigned elemSize, unsigned count,
 void __stdcall eh_vector_dtor(void* base, unsigned elemSize, unsigned count, void* dtor);
 extern "C" void __cdecl ZeroTriple(void* self) throw(...);   // shared element constructor
 void __cdecl elem_dtor_4cddd0(void* self);
-extern "C" void __cdecl FreeArrayBlock(void* self) throw(...);
+void __fastcall FreeArrayBlock(void** pp);   // 0x007a41a0
 void __cdecl elem_dtor_4e1bf0(void* self);
 extern "C" void __stdcall DestroyRes50Range(void* first, void* last) throw(...);
 extern "C" void __stdcall f714f20(void* first, void* last) throw(...);
@@ -889,6 +889,18 @@ struct SecView_mb {
         mpEnd -= (last - first);
     }
 };
+// The erase() helpers above call these as __thiscall members; retail resolved the same call site to
+// the C-linkage destroy-range functions (0x00714f20 and 0x00714b40). Define the members here so the
+// decorated member references resolve, forwarding straight to those functions.
+__declspec(noinline) void V5View_mb::DestroyRange(void* first, void* last)   // 0x00714f20
+{
+    f714f20(first, last);
+}
+__declspec(noinline) void V6View_mb::DestroyRange(void* first, void* last)   // 0x00714b40
+{
+    DestroyRes50Range(first, last);
+}
+
 // @ 0x0071a650
 void cMeshBuilder_s0071_9e10::ClearMeshInfo()
 {

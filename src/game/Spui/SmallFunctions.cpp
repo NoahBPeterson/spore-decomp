@@ -333,9 +333,13 @@ extern "C" unsigned int FUN_0067ca90() throw(...) { return g_015fcc48; }
 
 // @ 0x007f3190
 unsigned int FUN_007f3190() { return 0x4ec1b8d8u; }
+namespace Cur { struct CursorWindowCtor { virtual void cw3(); }; }
+void Cur::CursorWindowCtor::cw3() { FUN_007f3190(); }
 
 // @ 0x007f93a0
 unsigned int FUN_007f93a0() { return 0x7fffffffu; }
+struct EventBaseObj { void BasePriority(); };
+void EventBaseObj::BasePriority() { FUN_007f93a0(); }
 
 // @ 0x007f93b0
 struct S_007f93b0 { unsigned pad[5]; unsigned a[1]; unsigned get(int i) const; };

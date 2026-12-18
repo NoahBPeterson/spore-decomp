@@ -252,7 +252,7 @@ int     glist_istoplevel(t_glist* x);
 namespace EA {
 namespace Audio {
 namespace Eapd {
-void    gobj_vis(t_gobj* x, t_glist* parent, int flag);
+extern "C" void FUN_00a4c6d0(t_gobj* x, t_glist* parent, int flag) throw(...);  // 0xa4c6d0
 }
 }
 }
@@ -391,7 +391,7 @@ void    sys_gui(const char* fmt, ...);
 namespace EA {
 namespace Audio {
 namespace Eapd {
-extern "C" int     text_shouldvis(t_text* x, t_glist* g) throw(...);
+int     text_shouldvis(t_text* x, t_glist* g);  // 0xa50c70
 }
 }
 }
@@ -410,7 +410,7 @@ namespace Eapd {
 namespace EA {
 namespace Audio {
 namespace Eapd {
-extern "C" void    text_eraseborder(t_gobj* y, t_glist* x, const char* tag) throw(...);
+void    text_eraseborder(t_text* y, t_glist* x, const char* tag);  // 0xa514d0
 }
 }
 }
@@ -644,7 +644,7 @@ void      glist_delete(t_glist_s00a4_e2e0* x, t_gobj_s00a4_e2e0* y);            
 namespace EA {
 namespace Audio {
 namespace Eapd {
-void      gobj_vis(t_gobj_s00a4_e2e0* x, t_glist_s00a4_e2e0* parent, int flag);              // 0xa4c6d0
+// gobj_vis (0xa4c6d0) uses FUN_00a4c6d0 declared above; both call sites share that C-linkage name.
 }
 }
 }
@@ -752,8 +752,7 @@ void graph_displace(t_gobj_s00a4_e2e0* x, t_glist_s00a4_e2e0* glist, int dx, int
 namespace EA {
 namespace Audio {
 namespace Eapd {
-__declspec(noinline)
-t_rtext_s00a4_e2e0* glist_findrtext_s00a4_e2e0(t_glist_s00a4_e2e0* x, t_text_s00a4_e2e0* y);                         // 0xa4efb0
+// glist_findrtext (0xa4efb0) uses the C-linkage glist_findrtext_00a4efb0 declared above.
 }
 }
 }
@@ -791,10 +790,10 @@ extern "C" void canvas_rminlet(t_glist* x, t_inlet* i) throw(...)
     if (canvas)
         canvas_deletelinesforio(canvas, x, i, 0);
     if (redraw)
-        gobj_vis((t_gobj*)x, x->gl_owner, 0);
+        FUN_00a4c6d0((t_gobj*)x, x->gl_owner, 0);
     inlet_free(i);
     if (redraw) {
-        gobj_vis((t_gobj*)x, x->gl_owner, 1);
+        FUN_00a4c6d0((t_gobj*)x, x->gl_owner, 1);
         canvas_fixlinesfor(x->gl_owner, x);
     }
 }
@@ -849,10 +848,10 @@ extern "C" void canvas_rmoutlet(t_glist* x, t_outlet* o) throw(...)
     if (canvas)
         canvas_deletelinesforio(canvas, x, 0, o);
     if (redraw)
-        gobj_vis((t_gobj*)x, x->gl_owner, 0);
+        FUN_00a4c6d0((t_gobj*)x, x->gl_owner, 0);
     outlet_free(o);
     if (redraw) {
-        gobj_vis((t_gobj*)x, x->gl_owner, 1);
+        FUN_00a4c6d0((t_gobj*)x, x->gl_owner, 1);
         canvas_fixlinesfor(x->gl_owner, x);
     }
 }
@@ -1105,12 +1104,12 @@ void glist_delete(t_glist* x, t_gobj* y)
                 sprintf(buf, "graph%lx", y);
                 glist_eraseiofor(x, y, buf);
             } else {
-                text_eraseborder(y, x, rtext_gettag(glist_findrtext_00a4efb0(x, (t_text*)y)));
+                text_eraseborder((t_text*)y, x, rtext_gettag(glist_findrtext_00a4efb0(x, (t_text*)y)));
             }
         }
     }
     if (x->gl_editor && glist_isvisible(x))
-        gobj_vis(y, x, 0);
+        FUN_00a4c6d0(y, x, 0);
     gobj_delete(y, x);
     {
         t_gobj* g = x->gl_list;
@@ -1164,8 +1163,8 @@ extern "C" t_inlet* canvas_addinlet(t_glist* x, t_class** a, t_symbol* b, t_symb
 {
     t_inlet* ip = inlet_new(x, a, b, c, gEmptySymbol, gEmptyA);
     if (!x->gl_loading && x->gl_owner && glist_isvisible(x->gl_owner)) {
-        gobj_vis((t_gobj*)x, x->gl_owner, 0);
-        gobj_vis((t_gobj*)x, x->gl_owner, 1);
+        FUN_00a4c6d0((t_gobj*)x, x->gl_owner, 0);
+        FUN_00a4c6d0((t_gobj*)x, x->gl_owner, 1);
         canvas_fixlinesfor(x->gl_owner, x);
     }
     if (!x->gl_loading)
@@ -1180,8 +1179,8 @@ extern "C" t_outlet* canvas_addoutlet(t_glist* x, t_class** a, t_symbol* b, t_sy
 {
     t_outlet* op = outlet_new(x, b, c);
     if (!x->gl_loading && x->gl_owner && glist_isvisible(x->gl_owner)) {
-        gobj_vis((t_gobj*)x, x->gl_owner, 0);
-        gobj_vis((t_gobj*)x, x->gl_owner, 1);
+        FUN_00a4c6d0((t_gobj*)x, x->gl_owner, 0);
+        FUN_00a4c6d0((t_gobj*)x, x->gl_owner, 1);
         canvas_fixlinesfor(x->gl_owner, x);
     }
     if (!x->gl_loading)
@@ -1251,7 +1250,7 @@ void graph_objvis(t_gobj_s00a4_e2e0* z, int flag)
         gobj_getrect(y, x->gl_owner, &x1, &y1, &x2, &y2);
         if (x1 >= gx1 && x1 <= gx2 && x2 >= gx1 && x2 <= gx2 &&
             y1 >= gy1 && y1 <= gy2 && y2 >= gy1 && y2 <= gy2)
-            gobj_vis(y, x->gl_owner, flag);
+            FUN_00a4c6d0((t_gobj*)y, (t_glist*)x->gl_owner, flag);
     }
 }
 }}}  // namespace EA::Audio::Eapd
@@ -1270,7 +1269,7 @@ void graph_vis(t_gobj_s00a4_e2e0* z, t_glist_s00a4_e2e0* glist, int vis)
     }
     sprintf(tag, "graph%lx", x);
     if (vis == 0) {
-        rtext_erase(glist_findrtext_s00a4_e2e0(glist, (t_text_s00a4_e2e0*)z));
+        rtext_erase((t_rtext_s00a4_e2e0*)glist_findrtext_00a4efb0((t_glist*)glist, (t_text*)z));
         glist_eraseiofor(glist, (t_text_s00a4_e2e0*)z, tag);
         SetSerializer(".x%lx.c delete %s\n", glist_getcanvas(x->gl_owner), tag);
         if (!(x->gl_flags & GL_GOPRECT)) {
@@ -1294,7 +1293,7 @@ void graph_vis(t_gobj_s00a4_e2e0* z, t_glist_s00a4_e2e0* glist, int vis)
                           x1, y1, x1, y2, x2, y2, x2, y1, x1, y1, tag);
         }
         if (canvas_showtext(x))
-            EA::Audio::Eapd::rtext_draw((EA::Audio::Eapd::t_rtext*)(glist_findrtext_s00a4_e2e0(glist, (t_text_s00a4_e2e0*)z)));
+            EA::Audio::Eapd::rtext_draw((EA::Audio::Eapd::t_rtext*)glist_findrtext_00a4efb0((EA::Audio::Eapd::t_glist*)glist, (EA::Audio::Eapd::t_text*)z));
         glist_drawiofor(glist, (t_text_s00a4_e2e0*)z, 1, tag, x1, y1, x2, y2);
     }
 }
@@ -1320,8 +1319,8 @@ void glist_redraw(t_glist_s00a4_e2e0* x)
         return;
     if (glist_istoplevel(x)) {
         for (t_gobj_s00a4_e2e0* y = x->gl_list; y; y = y->g_next) {
-            gobj_vis(y, x, 0);
-            gobj_vis(y, x, 1);
+            FUN_00a4c6d0((t_gobj*)y, (t_glist*)x, 0);
+            FUN_00a4c6d0((t_gobj*)y, (t_glist*)x, 1);
         }
         linetraverser_start(&t, x);
         for (t_gobj_s00a4_e2e0* y = (t_gobj_s00a4_e2e0*)EA::Audio::Eapd::linetraverser_next(&t); y; y = (t_gobj_s00a4_e2e0*)EA::Audio::Eapd::linetraverser_next(&t))

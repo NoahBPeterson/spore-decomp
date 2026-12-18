@@ -13,6 +13,7 @@
 #include "rw/graphics/EmbeddedState.h"
 #include "SP/cShaderDataCustom.h"
 #include "SP/cViewer.h"
+#include "rw/math/fpu/VectorTemplates.h"
 namespace EA { namespace Messaging { class Server; } }
 namespace SP { ::EA::Messaging::Server* MessageServer(); }  // 0x0067dcc0
 
@@ -24,13 +25,14 @@ using SP::cViewer;
 #pragma intrinsic(_ReadWriteBarrier)
 
 extern "C" void* __cdecl memcpy(void*, const void*, unsigned);
-extern "C" void  __cdecl operator_delete_(void* p) throw();  // 0x00f47380
-extern "C" void  __cdecl FreeBlock(void* p) throw();              // 0x00f47380
-extern "C" void  __cdecl EASTL_deallocate_(void* p);              // 0x00f47380
-extern "C" void  __cdecl cSPMatrix3_Assign(void* self, const void* src); // 0x0041cb40
+void __cdecl operator delete[](void* p) throw();                  // 0x00f47380 (EA::Allocator::global delete[])
 extern "C" void* __cdecl GetTextureManager();                     // 0x0067dd60
-extern "C" void  __cdecl InitFilterSystem();                      // 0x00761dc0
-extern "C" void  __cdecl cViewer_GetTransform(void* out, void* viewer); // 0x007c40f0
+void __cdecl FUN_00761dc0();                                      // 0x00761dc0 (_at_00760000.cpp)
+struct cSPTransform; // 0x007c40f0 cViewer::GetTransform arg
+
+// Real names of the accessors defined in SPAccessor.cpp (extern "C").
+extern "C" void* __cdecl Renderer_0067dd50() throw(...);          // 0x0067dd50
+extern "C" void* __cdecl GraphicsSystem_0067dda0() throw(...);    // 0x0067dda0
 
 void* __cdecl operator new(unsigned sz, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 void  __cdecl operator delete(void* p, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
@@ -147,7 +149,7 @@ struct FixedVecPair {
     __declspec(align(8)) PairInt mBuf[8];
 
     FixedVecPair() { mpPool = mBuf; mpBegin = mpEnd = mBuf; mpCap = mBuf + 8; }
-    ~FixedVecPair() { if (mpBegin && mpBegin != mpPool) operator_delete_(mpBegin); }
+    ~FixedVecPair() { if (mpBegin && mpBegin != mpPool) operator delete[](mpBegin); }
     void DoInsertValue(PairInt* pos, const PairInt& v); // 0x00595870
     void push_back(const PairInt& v) {
         if (mpEnd < mpCap) { PairInt* e = mpEnd++; if (e) ::new (e) PairInt(v); }
@@ -167,7 +169,7 @@ struct FixedVec64 {
 
     FixedVec64() { mpPool = mBuf; mpBegin = mpEnd = mBuf; mpCap = mBuf + 8; }
     ~FixedVec64() {
-        if (mpBegin && mpBegin != mpPool) FreeBlock(mpBegin);
+        if (mpBegin && mpBegin != mpPool) operator delete[](mpBegin);
     }
     void DoInsertValue(u64* pos, const u64& v); // 0x00595870
     void push_back(const u64& v) {
@@ -426,9 +428,6 @@ struct cMsgSrv {
     virtual void Register(void* who, int msgId);                                    // +0x20
 };
 
-cRttMgr* __cdecl GetRttMgr();       // 0x0067dda0
-cSvc1*   __cdecl GetSvc1();         // 0x0067dd50
-void*    __cdecl GetSvc2();         // 0x0067dda0
 void*    __cdecl GetSvc3();         // 0x0067dd40
 cMsgSrv* __cdecl GetMessageServer(); // 0x0067dcc0
 
@@ -514,7 +513,8 @@ static void Camera_FetchPositions(CamVec* pos, float* light) {
     pos->w = 0.0f;
 
     float mat[9];
-    cSPMatrix3_Assign(mat, g_CameraMat3);
+    ((rw::math::fpu::Matrix33Template<float,0>*)mat)->Assign(
+        *(const rw::math::fpu::Matrix33Template<float,0>*)g_CameraMat3);
     for (int i = 0; i < 9; ++i) mat[i] = g_CameraMat3[i];
 
     pos->x = g_CameraPosX;
@@ -525,7 +525,7 @@ static void Camera_FetchPositions(CamVec* pos, float* light) {
     void* app = SP::App();
     void* a2 = CallSlot0(app, 0x50 / 4);
     (*(void (__thiscall**)(void*, CamVec*))(vtbl(a2)[0x1c / 4]))(a2, pos);
-    cViewer_GetTransform(pos, 0);
+    ((const SP::cViewer*)0)->GetTransform((cSPTransform*)pos);
 
     void* lm = SP::LightingManager();
     (*(void (__thiscall**)(void*, float*))(vtbl(lm)[0x24 / 4]))(lm, light);
@@ -886,7 +886,7 @@ void cFilterChain::RenderFilter(u64 mode, u64 srcKey, int c, const void* keys, i
     if (!((ViewerFn*)viewer)->Update())
         return;
 
-    InitFilterSystem();
+    FUN_00761dc0();
     void* mgr = SP::MaterialManager();
     EmbeddedState* st = VC(mgr, 0x28, FnMat28, (int)mode)->mpState;
 
@@ -1029,9 +1029,9 @@ cScreenFilter::cScreenFilter() : mStrength(0.0f), mField04(0), mSlot(0xffff) {
 // @ 0x006f6830
 bool cScreenFilter::AddCameraTexture(unsigned short w, unsigned short h, int* pIndex) {
     PairInt id;
-    GetRttMgr()->Alloc(&id, w, h, 0x15, 0, -1, 0);
+    ((cRttMgr*)GraphicsSystem_0067dda0())->Alloc(&id, w, h, 0x15, 0, -1, 0);
     if (id.a != -1) {
-        GetRttMgr()->Register(id.a, id.b, "FilterChain");
+        ((cRttMgr*)GraphicsSystem_0067dda0())->Register(id.a, id.b, "FilterChain");
         mRects.push_back(id);
         mFlags.push_back(0);
         *pIndex = mRects.size() - 1;
@@ -1045,7 +1045,7 @@ void cScreenFilter::RemoveCameraTextures() {
     if (mRects.mpBegin != mRects.mpEnd) {
         unsigned short n = (unsigned short)(mRects.mpEnd - mRects.mpBegin);
         for (unsigned short i = 0; i < n; ++i) {
-            GetRttMgr()->Free(mRects.mpBegin[i].a, mRects.mpBegin[i].b);
+            ((cRttMgr*)GraphicsSystem_0067dda0())->Free(mRects.mpBegin[i].a, mRects.mpBegin[i].b);
         }
         mRects.erase(mRects.mpBegin, mRects.mpEnd);
         mFlags.erase(mFlags.mpBegin, mFlags.mpEnd);
@@ -1060,10 +1060,10 @@ bool cFilterChain::Init() {
         filter->mKindSeenWord = 0;
         mFilters.push_back(filter);
     }
-    GetSvc1()->GetViewportInfo();   // retail calls slot +0x1c here and ignores the result
+    ((cSvc1*)Renderer_0067dd50())->GetViewportInfo();   // retail calls slot +0x1c here and ignores the result
     mColor = Vec3(255.0f, 255.0f, 255.0f);
     mAlpha = 255.0f;
-    mp164 = GetSvc2();
+    mp164 = GraphicsSystem_0067dda0();
     mp168 = GetSvc3();
     NEW_VIEWER(mViewers[0]);
     NEW_VIEWER(mViewers[1]);
@@ -1343,7 +1343,7 @@ bool cScreenFilter::CreateScreenFilterInternal(FilterDesc* d) {
     mHash.Clear();
     mKindSeenWord = 0;
 
-    uint16_t* info = GetSvc1()->GetViewportInfo();
+    uint16_t* info = ((cSvc1*)Renderer_0067dd50())->GetViewportInfo();
     uint16_t vpWidth = info[0];
     uint16_t vpHeight = info[2];
 
@@ -1508,7 +1508,7 @@ void cFilterChain::RemoveAt(int idx) {
             p->mRefVtbl = (void*)&g_014188c0;
             obj = p;
         }
-        GetSvc1()->AttachRenderTarget(obj, 0, 0);
+        ((cSvc1*)Renderer_0067dd50())->AttachRenderTarget(obj, 0, 0);
         cScreenFilter* f2 = mFilters.mpBegin[slot];
         float st = f2->mStrength;
         if (st > 0.0f) f2->mStrength = 0.0f;
@@ -1591,7 +1591,7 @@ void cFilterChain::Shutdown() {
         obj->ClearResources();
         if (obj != 0) {
             ((void(__thiscall*)(void*))0x006f51b0)(obj);
-            EASTL_deallocate_(obj);
+            operator delete[](obj);
         }
     }
     ((void(__cdecl*)(void*, void*))0x006f9a50)(mDescBegin, mDescEnd);
@@ -1600,7 +1600,7 @@ void cFilterChain::Shutdown() {
         if (p) {
             ((void(__thiscall*)(void*))0x007c3ba0)(p);
             ((void(__thiscall*)(void*))0x007c4000)(p);
-            EASTL_deallocate_(p);
+            operator delete[](p);
         }
     }
 }
