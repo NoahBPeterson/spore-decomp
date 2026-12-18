@@ -484,58 +484,6 @@ void S106::dtor()
     *(void**)(self + 0) = &g_013eb938;
 }
 
-// @ 0x00a36ad0
-void S106::vecInsert(void** pos, void** value)
-{
-    char* self = (char*)this;
-    int* begin = *(int**)(self + 0);
-    int* end = *(int**)(self + 4);
-    int* cap = *(int**)(self + 8);
-    if (end != cap) {
-        int* src = (int*)value;
-        if ((int*)pos <= src && src < end) src = src + 1;
-        int* dest = end;
-        if (dest) {
-            int v = *(int*)(end - 1);
-            *dest = v;
-            if (v) ((void(__thiscall*)(void*))VFN((void*)v, 0))((void*)v);
-        }
-        fAC97A0(pos, end - 1, end);
-        int* nv = *(int**)src;
-        int* ov = *(int**)pos;
-        if (nv != ov) {
-            if (nv) ((void(__thiscall*)(void*))VFN((void*)nv, 0))((void*)nv);
-            *(int**)pos = nv;
-            if (ov) ((void(__thiscall*)(void*))VFN((void*)ov, 4))((void*)ov);
-        }
-        *(int**)(self + 4) = end + 1;
-        return;
-    }
-
-    int count = (int)(end - begin);
-    int newcap;
-    if (count <= 0) newcap = 1;
-    else newcap = count * 2;
-    int* buf = 0;
-    if (newcap != 0)
-        buf = (int*)EAAllocate((u32)(newcap * 4), c_013f2150, 0, 0, c_013ebb38, 0xd1);
-    int before = (int)((char*)pos - (char*)begin);
-    void* r1 = VecDoInsertValue(buf, begin, before);
-    int* mid = (int*)((char*)r1 + before);
-    if (mid) {
-        int v = *(int*)value;
-        *mid = v;
-        if (v) ((void(__thiscall*)(void*))VFN((void*)v, 0))((void*)v);
-    }
-    int after = (int)((char*)end - (char*)pos);
-    void* r2 = VecDoInsertValue((char*)mid + 4, pos, after);
-    int* newend = (int*)((char*)r2 + after);
-    if (begin && begin != *(int**)(self + 0x10)) opDelete(begin);
-    *(int**)(self + 4) = newend;
-    *(int**)(self + 0) = buf;
-    *(int**)(self + 8) = (int*)((char*)buf + newcap * 4);
-}
-
 // @ 0x00a36c80
 bool S106::vecRemove(u32 key)
 {
@@ -551,3 +499,86 @@ bool S106::vecRemove(u32 key)
     *(u8*)(self + 0x4c) = 1;
     return true;
 }
+
+// ---------------------------------------------------------------------------
+// 0x00a36ad0: the same code as 0x00b84e90, for the type used here.
+// ---------------------------------------------------------------------------
+inline void operator delete(void*, void*) {}
+inline void* operator new(unsigned int, void* p) { return p; }
+namespace port_00a36ad0 {
+extern "C" void* __cdecl Allocate(unsigned size, const char* name, int flags, unsigned debugFlags, const char* file, int line);  // 0x00f473a0
+extern "C" void __cdecl Deallocate(void* p);                        // 0x00f47380
+static const char kAllocatorFile[] =
+    "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h";
+static const char kAllocatorName[] = "ArgScript";
+struct RefObject {
+    virtual void AddRef();
+    virtual void Release();
+};
+struct Element {
+    RefObject* mpObject;
+    Element(const Element& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~Element() { if (mpObject) mpObject->Release(); }
+    Element& operator=(const Element& x)
+    {
+        RefObject* const pNew = x.mpObject;
+        RefObject* const pOld = mpObject;
+        if (pNew != pOld) {
+            if (pNew)
+                pNew->AddRef();
+            mpObject = pNew;
+            if (pOld)
+                pOld->Release();
+        }
+        return *this;
+    }
+};
+extern "C" void* __cdecl memcpy(void* dest, const void* src, unsigned n);
+Element* CopyBackward(Element* first, Element* last, Element* resultEnd);
+static __forceinline Element* Relocate(Element* first, Element* last, Element* dest)
+{
+    return (Element*)memcpy(dest, first, (unsigned)last - (unsigned)first) + (last - first);
+}
+// eastl::fixed_vector<Element>
+struct ElementVector {
+    Element* mpBegin;       // +0x00
+    Element* mpEnd;         // +0x04
+    Element* mpCapacity;    // +0x08
+    int      mAllocator;    // +0x0c
+    Element* mpPoolBegin;   // +0x10
+    void DoInsertValue(Element* position, const Element& value);
+};
+
+// @ 0x00a36ad0
+void ElementVector::DoInsertValue(Element* position, const Element& value)
+{
+    if (mpEnd != mpCapacity) {
+        const Element* pValue = &value;
+        if (pValue >= position && pValue < mpEnd)
+            ++pValue;
+        ::new ((void*)mpEnd) Element(*(mpEnd - 1));
+        CopyBackward(position, mpEnd - 1, mpEnd);
+        *position = *pValue;
+        ++mpEnd;
+    } else {
+        const unsigned nPreviousSize = (unsigned)(mpEnd - mpBegin);
+        const unsigned nNewSize = nPreviousSize > 0 ? 2 * nPreviousSize : 1;
+        Element* pNewData;
+        if (nNewSize) {
+            const unsigned nBytes = nNewSize * sizeof(Element);
+            pNewData = (Element*)Allocate(nBytes, kAllocatorName, 0, 0, kAllocatorFile, 0xd1);
+        } else {
+            pNewData = 0;
+        }
+        Element* pNewEnd = Relocate(mpBegin, position, pNewData);
+        ::new ((void*)pNewEnd) Element(value);
+        ++pNewEnd;
+        pNewEnd = Relocate(position, mpEnd, pNewEnd);
+        if (mpBegin && mpBegin != mpPoolBegin)
+            Deallocate(mpBegin);
+        mpBegin = pNewData;
+        mpEnd = pNewEnd;
+        mpCapacity = pNewData + nNewSize;
+    }
+}
+}  // namespace port_00a36ad0
