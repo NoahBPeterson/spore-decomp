@@ -7,7 +7,7 @@
 // unnamed retail callees and globals (address in the comment)
 extern "C" __declspec(dllimport) int   __cdecl _stricmp(const char* a, const char* b);
 extern "C" __declspec(dllimport) int   __cdecl tolower(int);
-int __cdecl Vsnprintf8(char* buf, unsigned int n, const char* fmt, char* args);   // 0x00938400
+extern "C" int   __cdecl Vsnprintf8(char* buf, unsigned n, const char* fmt, void* args);   // 0x00938400
 extern "C" unsigned int __cdecl strlen(const char*);
 extern char gEmptyString[];
 extern char gSprintfBuf[];      // 0x0164f780
@@ -18,19 +18,12 @@ struct BasicString {  // defined in SPGonzago/InteractionAgent.cpp
     BasicString* assign(char const*, char const*);  // 0x00454cb0
 };
 using EA::ArgScript::cError;
-extern "C" int* ErrorStringCtor(int* out, const char* fmt, ...) throw(...);   // 0x0052df30
-
-// @ 0x0052df30
-EA::ArgScript::cError::cError(char const* fmt, ...)
-{
-    ErrorStringCtor(reinterpret_cast<int*>(this), fmt);
-}
 
 // ---- items of slice s00840250 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned char  uint8;
 extern "C" __declspec(dllimport) int   __cdecl _stricmp(const char* a, const char* b);
 extern "C" __declspec(dllimport) int   __cdecl tolower(int);
-int __cdecl Vsnprintf8(char* buf, unsigned int n, const char* fmt, char* args);   // 0x00938400
+extern "C" int   __cdecl Vsnprintf8(char* buf, unsigned n, const char* fmt, void* args);   // 0x00938400
 extern char gEmptyString[];
 namespace eastl {
 struct allocator_s0084_0250 { unsigned char pad[4]; };

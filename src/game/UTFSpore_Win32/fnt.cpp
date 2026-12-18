@@ -6,11 +6,10 @@
 #include <stddef.h>
 
 // External retail callees (retail addresses in comments)
-int util_FixMul(int a, int b);                                             // 0x008d1590
-int util_FixDiv(unsigned int a, unsigned int b);                           // 0x008d16d0
-int util_ShortFracMul(int a, short b);                                     // 0x008d1670
-__declspec(noinline) int util_ShortFracMul(int a, int b);                  // 0x008d1670, int-argument bridge
-int util_EuclidianDistance(int a, int b);                                  // 0x008d17d0
+extern "C" int util_FixMul(int a, int b);                                  // 0x008d1590
+extern "C" int util_FixDiv(int a, int b);                                  // 0x008d16d0
+extern "C" int util_ShortFracMul(int a, int b);                            // 0x008d1670
+extern "C" int util_EuclidianDistance(int a, int b);                       // 0x008d17d0
 extern "C" __declspec(dllimport) __declspec(noreturn) void __cdecl longjmp(int* buf, int val);
 extern "C" int __cdecl setjmp3(void* jb, int arg);                         // 0x011e0cac
 extern "C" unsigned int fnt_RoundToDoubleGrid(int unused, int d, int a);   // 0x008abfb0
@@ -21,12 +20,6 @@ extern "C" int fnt_XProject(void* st, int x, int y);                       // 0x
 extern "C" int fnt_YProject(void* st, int x, int y);                       // 0x010cca50
 
 int util_FixMulDiv(int a, int b);                                          // 0x008d1600
-
-// The retail calls pass int arguments; forward them to the real (int, short) definition in util.cpp.
-__declspec(noinline) int util_ShortFracMul(int a, int b)
-{
-  return util_ShortFracMul(a, static_cast<short>(b));
-}
 
 struct TTZone;
 struct TTGraphicsState;
