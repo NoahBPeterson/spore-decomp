@@ -530,34 +530,36 @@ void HeapInsertPositioned(cPositionedObject** ppHeap, int nRoot, int nIndex,
 }
 
 // ---------------------------------------------------------------------------
-// 0x00b015c0  HeapInsertNode
+// 0x00b015c0: the same code as 0x00b73920, for the type used here.
 // ---------------------------------------------------------------------------
+namespace port_00b015c0 {
+namespace SP {
+namespace EA {
+namespace Swarm {
+struct Op {
+    char  pad[0x10];
+    float x, y, z;                           // +0x10, +0x14, +0x18
+};
+
 // @ 0x00b015c0
-void HeapInsertNode(cNode** ppHeap, int nRoot, int nIndex, cNode* pValue, float refX, float refY,
-                    float refZ)
+void FUN_00b015c0(Op** first, int top, int pos, Op* value, float x, float y, float z)
 {
-    if (nIndex <= nRoot) {
-        ppHeap[nIndex] = pValue;
-        return;
+    int parent = (pos - 1) >> 1;
+    if (pos > top) {
+        float dx = x - value->x, dy = y - value->y, dz = z - value->z;
+        float dv = (dz * dz + dy * dy) + dx * dx;
+        for (; pos > top; parent = (pos - 1) >> 1) {
+            Op* pv = first[parent];
+            float ex = x - pv->x, ey = y - pv->y, ez = z - pv->z;
+            if (!(dv > (ey * ey + ex * ex) + ez * ez))
+                break;
+            first[pos] = pv;
+            pos = parent;
+        }
     }
-
-    float vx = refX - pValue->mX;
-    float vy = refY - pValue->mY;
-    float vz = refZ - pValue->mZ;
-    float distValue = vx * vx + vy * vy + vz * vz;
-
-    for (;;) {
-        int nParent = (nIndex - 1) >> 1;
-        cNode* pParent = ppHeap[nParent];
-        float px = refX - pParent->mX;
-        float py = refY - pParent->mY;
-        float pz = refZ - pParent->mZ;
-        if (distValue <= px * px + py * py + pz * pz)
-            break;
-        ppHeap[nIndex] = pParent;
-        nIndex = nParent;
-        if (nParent <= nRoot)
-            break;
-    }
-    ppHeap[nIndex] = pValue;
+    first[pos] = value;
 }
+}
+}
+}
+}  // namespace port_00b015c0
