@@ -4,3 +4,4 @@
 # has no byte-exact function; every VA is listed in nonmatching.txt.
 slices/s011efb60/s011efb60.cpp  ?FUN_011f0220@graphics@rw@@YA?AUResourceDescriptor@12@XZ  011f0220  /vc71 /O2 /MD /Gy /TP
 slices/s011efb60/s011efb60.cpp  ?D3D9GetStreamedMipLevelPitch@Raster@graphics@rw@@QAEIE@Z  011efe30  /vc71 /O2 /MD /Gy /TP
+slices/s011efb60/s011efb60.cpp  ?D3D9RestoreResources@Raster@graphics@rw@@SAXXZ  011f00a0  /vc71 /O2 /MD /Gy /TP

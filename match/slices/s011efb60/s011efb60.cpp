@@ -582,15 +582,15 @@ void Raster::D3D9RestoreResources()
 			pp.hDeviceWindow = it->m_window;
 			RECT rect;
 			GetClientRect(it->m_window, &rect);
-			pp.BackBufferWidth = (rect.right == rect.left);
-			pp.BackBufferHeight = (rect.bottom == rect.top);
+			pp.BackBufferWidth = (rect.right - rect.left) == 0;
+			pp.BackBufferHeight = (rect.bottom - rect.top) == 0;
 			pp.EnableAutoDepthStencil = 0;
 
-			void* sc = 0;
+			void* sc;
 			if ((*(FnSwap*)(*(unsigned int*)g_16f89d0 + 0x34))(g_16f89d0, &pp, &sc) >= 0)
 			{
 				it->m_swapChain = sc;
-				void* bb = 0;
+				void* bb;
 				(*(FnBackBuf*)(*(unsigned int*)sc + 0x14))(sc, 0, 0, &bb);
 				if (bb)
 					it->m_d3dTexture = bb;
