@@ -320,8 +320,13 @@ CompiledState* __cdecl CompiledState_D3D9Initialize(CompiledState** pcs, const S
                             hdr[1] = (u16)(unsigned char)((unsigned char)(u32)dst - (unsigned char)(u32)p);
                             hdr[2] = r->size;
                             u32 sz = r->size;
+#if _MSC_VER >= 1400
                             __movsd((unsigned long*)dst, (const unsigned long*)r->data, sz >> 2);
                             __movsb(dst + (sz & ~3u), (const unsigned char*)r->data + (sz & ~3u), sz & 3);
+#else   // cl 13.10 has no __movsd/__movsb; keeps the file buildable with /vc71
+                            for (u32 n = 0; n < sz; ++n)
+                                dst[n] = ((const unsigned char*)r->data)[n];
+#endif
                             dst += sz;
                             p = (u32*)(dst);
                         }
@@ -727,6 +732,9 @@ struct D3D9TextureBase20 {
 struct D3D9TextureUnlockIface : D3D9TextureBase20 {
     virtual int __stdcall Unlock(unsigned int level) = 0;
 };
+struct D3D9VolumeTextureUnlockIface : D3D9TextureBase20 {
+    virtual int __stdcall Unlock(unsigned int level) = 0;   // IDirect3DVolumeTexture9::UnlockBox (same slot)
+};
 struct D3D9TextureUnlockFaceIface : D3D9TextureBase20 {
     virtual int __stdcall Unlock(unsigned int face, unsigned int level) = 0;
 };
@@ -811,27 +819,27 @@ Raster* Raster::Lock(unsigned int lockFlags, unsigned char level, Locked& locked
 Raster* Raster::Unlock(Locked& locked)
 {
     switch (m_type & 0xf) {
-    case 1: case 2: case 3: case 4: case 5:
-    case 6: case 7: case 9: case 10:
+    case 1: case 2: case 9: case 10:
         return 0;
     case 8:
+        if (m_type & 0x1000) {
+            if (((D3D9TextureUnlockFaceIface*)m_d3dTexture)->Unlock(m_face, locked.level) < 0)
+                return 0;
+        } else if (m_type & 0x2000) {
+            if (((D3D9VolumeTextureUnlockIface*)m_d3dTexture)->Unlock(locked.level) < 0)
+                return 0;
+        } else {
+            if (((D3D9TextureUnlockIface*)m_d3dTexture)->Unlock(locked.level) < 0)
+                return 0;
+        }
+
+        locked.raster = 0;
+        locked.lockFlags = 0;
+        return this;
+    case 3: case 4: case 5: case 6: case 7:
         break;
-    default:
-        return 0;
     }
-
-    int hr;
-    if (m_type & 0x1000) {
-        hr = ((D3D9TextureUnlockFaceIface*)m_d3dTexture)->Unlock(m_face, locked.level);
-    } else {
-        hr = ((D3D9TextureUnlockIface*)m_d3dTexture)->Unlock(locked.level);
-    }
-    if (hr < 0)
-        return 0;
-
-    locked.raster = 0;
-    locked.lockFlags = 0;
-    return this;
+    return 0;
 }
 
 // ---------------------------------------------------------------------------

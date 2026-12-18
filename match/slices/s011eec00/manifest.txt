@@ -2,3 +2,4 @@
 slices/s011eec00/s011eec00.cpp  ?CompiledState_D3D9InitializePair@@YAXPAX0@Z  011ef6f0  /O2 /MD /Gy /TP /arch:SSE /GS-
 slices/s011eec00/s011eec00.cpp  ?D3D9AddToUnmanagedList@Raster@@QAEXXZ  011ef710  /O2 /MD /Gy /TP /arch:SSE /GS-
 slices/s011eec00/s011eec00.cpp  ?D3D9RemoveFromUnmanagedList@Raster@@QBEXXZ  011efb20  /O2 /MD /Gy /TP /arch:SSE /GS-
+slices/s011eec00/s011eec00.cpp  ?Unlock@Raster@@QAEPAU1@AAULocked@@@Z  011ef880  /vc71 /O2 /MD /Gy /TP /arch:SSE
