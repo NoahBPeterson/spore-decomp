@@ -3609,25 +3609,24 @@ bool cParticlesEffectOld_s00f7_9bb0::InitParticle(cParticle_s00f7_9bb0* particle
 namespace EA { namespace Swarm {
 void SwarmSystem::InitParticle2(cParticle_s00f7_9bb0* particle)
 {
-    SwarmEmitterE* effect = mEffect218;
-    cParticlesDescription_s00f7_9bb0* desc = effect->mDesc24;
+    cParticlesDescription_s00f7_9bb0* desc = mEffect218->mDesc24;
 
     particle->mBase.mAge = 0.0f;
-    particle->mBase.mLife = (float)RandomRangeM(desc->mLife.x, desc->mLife.y);
+    particle->mBase.mLife = (float)RandomRange(desc->mLife);
 
-    EffectSub* sub = &effect->mSub8;
-    if (!sub->Test())
-        sub->Set(0);
+    if (!mEffect218->mSub8.Test())
+        mEffect218->mSub8.Set(0);
 
     if (TestBit((uint32_t)desc->mFlags, 26))
-        ((cParticlesEffectOld_s00f7_9bb0*)effect)->InitParticle(particle);
+        ((cParticlesEffectOld_s00f7_9bb0*)mEffect218)->InitParticle(particle);
 
+    SwarmEmitterE* const effect = mEffect218;
     ParticleList* list = &effect->mList18;
     particle->mpPrev = list->mPrev;
-    particle->mpNext = (void*)&list->mNext;
+    particle->mpNext = list;
     list->mPrev = particle;
     ((cParticle_s00f7_9bb0*)particle->mpPrev)->mpNext = particle;
-    list->mCount++;
+    effect->mList18.mCount++;
 }
 }}  // namespace EA::Swarm
 
