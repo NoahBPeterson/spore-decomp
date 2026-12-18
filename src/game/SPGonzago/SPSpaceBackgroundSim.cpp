@@ -109,7 +109,13 @@ struct cPlanetRange {
     void** mpBegin;                             // 0x000
     void** mpEnd;                               // 0x004
 };
-void FUN_00bab900(cPlanetList* pList, cDispatchObject** ppPlanet);
+struct IP_00bab900 { void* p; };
+struct V_00bab900 {
+    IP_00bab900* b;
+    IP_00bab900* e;
+    IP_00bab900* c;
+    void f(IP_00bab900* pos, const IP_00bab900& v);  // 0x00bab900
+};
 int ComparePlanetsByDistance(void* pLhs, void* pRhs);       // 0x1021110
 int ComparePlanetsByRadius(void* pLhs, void* pRhs);         // 0x1021140
 void SwapPlanetsByDistance(void** ppBegin, void** ppEnd, cPointerCompare pCompare);
@@ -191,10 +197,14 @@ struct PropDesc {
 };
 extern PropDesc g_props_1150[8];    // 0x15b70d0  (stride 0x3c)
 extern "C" void FUN_00ac88f0() throw(...);
-extern "C" void FUN_00b6f550() throw(...);
-extern "C" void FUN_00b6f860() throw(...);
+struct IRefLite;                                        // 0x00b6f550 / 0x00b6f860 (SP/MissionMgr.h)
+struct ARCObj;                                          // 0x00b6f860 (SPMissionManagerBase.cpp)
+namespace Simulator {
+    bool __cdecl Valid_00b6f550(unsigned int, IRefLite**);  // 0x00b6f550
+    bool __cdecl Valid_00b6f860(unsigned int, ARCObj**);    // 0x00b6f860
+}
 extern "C" void FUN_00bca960() throw(...);
-extern "C" void FUN_00bdd350() throw(...);
+bool __cdecl FUN_00bdd350(void*, void**);               // 0x00bdd350
 struct IStreamWrite; struct SpatialObjectVector;
 extern "C" void __cdecl WriteSTLSequenceT_00c43790(IStreamWrite* stream, SpatialObjectVector* objects) throw(...);  // 0x00c43790
 extern "C" void FUN_00c6c390() throw(...);
@@ -265,21 +275,21 @@ struct PlanetRef {
 };
 
 // @ 0x01021180
-extern "C" int* FUN_01021180(int* a, int* b, int* c, int (*cmp)(int, int)) throw(...)
+void** SelectMedianPlanet(void** a, void** b, void** c, cPointerCompare cmp)
 {    if (cmp(*a, *b) != 0) {
-        int vc1 = *c;
-        int vb1 = *b;
+        void* vc1 = *c;
+        void* vb1 = *b;
         if (cmp(vb1, vc1) != 0) return b;
-        int vc2 = *c;
-        int va2 = *a;
+        void* vc2 = *c;
+        void* va2 = *a;
         if (cmp(va2, vc2) != 0) return c;
         return a;
     }
-    int vc3 = *c;
-    int va3 = *a;
+    void* vc3 = *c;
+    void* va3 = *a;
     if (cmp(va3, vc3) != 0) return a;
-    int vc4 = *c;
-    int vb4 = *b;
+    void* vc4 = *c;
+    void* vb4 = *b;
     if (cmp(vb4, vc4) != 0) return c;
     return b;}
 
@@ -314,7 +324,7 @@ extern "C" int FUN_01021240() throw(...)
 }
 
 // @ 0x01021370
-void* FUN_01021370()
+void* __cdecl GetPlayerHomePlanet()
 {
     if (SP::GetPlayerEmpire()) {
         void* home = cEmpireGetHomePlanet(SP::GetPlayerEmpire());
@@ -323,6 +333,21 @@ void* FUN_01021370()
         return *(void**)((char*)ap + 0x13c);
     }
     return 0;
+}
+
+// Alternate spellings used by callers of 0x01021370: forward to the one definition.
+struct cPlanetRecord_s00fe_0570;
+cPlanetRecord_s00fe_0570* __cdecl GetPlayerHomePlanet_s00fe_0570()
+{
+    return (cPlanetRecord_s00fe_0570*)GetPlayerHomePlanet();
+}
+void* __cdecl SP_GetPlayerHomePlanet()
+{
+    return GetPlayerHomePlanet();
+}
+int __stdcall GetPlayerHomePlanet(int)
+{
+    return (int)GetPlayerHomePlanet();
 }
 
 // @ 0x010213b0
@@ -482,7 +507,7 @@ void cSPBackgroundSimManager::ActivatePlanet(void* pPlanetKey)
                 *ppNew = (void*)pPlanet;
         }
         else {
-            FUN_00bab900(&mPlanets, &pPlanet);
+            ((V_00bab900*)&mPlanets)->f((IP_00bab900*)&pPlanet, *(IP_00bab900*)&pPlanet);
         }
     }
     if (pPlanet != nullptr)
@@ -631,7 +656,7 @@ void PropTableInit_1150()
     d.f18 = 0; d.f1c = 0;
     d.f20 = (void*)&Info_AddOffset; d.f24 = (void*)&FUN_00c3b930;
     d.f28 = (void*)&FUN_00bdd350; d.f2c = (void*)&NoOp;
-    d.f30 = (void*)&ClearBuffer; d.f34 = (void*)&FUN_00b6f550;
+    d.f30 = (void*)&ClearBuffer; d.f34 = (void*)&Simulator::Valid_00b6f550;
     d.f38 = (void*)&Simulator::ToXmlObjectPtr;
     d.offset = 4u;
     g_props_1150[1] = d;
@@ -640,7 +665,7 @@ void PropTableInit_1150()
     d.f18 = 0; d.f1c = 0;
     d.f20 = (void*)&Info_AddOffset; d.f24 = (void*)&FUN_010213f0;
     d.f28 = (void*)&FUN_00bca960; d.f2c = (void*)&NoOp;
-    d.f30 = (void*)&ClearBuffer; d.f34 = (void*)&FUN_00b6f550;
+    d.f30 = (void*)&ClearBuffer; d.f34 = (void*)&Simulator::Valid_00b6f550;
     d.f38 = (void*)&Simulator::ToXmlObjectPtr;
     d.offset = 8u;
     g_props_1150[2] = d;
@@ -685,7 +710,7 @@ void PropTableInit_1150()
     d.f18 = 0; d.f1c = 0;
     d.f20 = (void*)&Info_AddOffset; d.f24 = (void*)&FUN_00c86560;
     d.f28 = (void*)&WriteSTLSequenceT_00c43790; d.f2c = (void*)&NoOp;
-    d.f30 = (void*)&ClearBuffer; d.f34 = (void*)&FUN_00b6f860;
+    d.f30 = (void*)&ClearBuffer; d.f34 = (void*)&Simulator::Valid_00b6f860;
     d.f38 = (void*)&FUN_00c6c390;
     d.offset = 0x20u;
     g_props_1150[7] = d;

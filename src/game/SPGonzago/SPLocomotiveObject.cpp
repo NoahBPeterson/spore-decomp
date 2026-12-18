@@ -102,7 +102,7 @@ struct cLocomotiveObject_s00c4_32e0 {
     void InsertUnique(uint32_t value);
 };
 }
-extern "C" void __fastcall FUN_00c8b2e0(void*);                             // 0x00c8b2e0
+namespace Simulator { struct cSpatialObject { void sub_b2e0(); }; }         // 0x00c8b2e0, defined in SPSpatialObjectView.cpp
 // ---- items of slice s00c432e0 end
 
 // ---- items of slice s00c41360 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -533,9 +533,8 @@ struct cLocomotiveObject_s00c4_3c10 {
 }
 namespace SP {
 }
-namespace SP {
-void FUN_00c88b00();                                               // 0xc88b00 cSpatialObject::Read (this, stream)
-}
+struct Strm;                                                       // defined in SPGonzago/SmallFunctions.cpp
+struct cSpatialObject_s00c8_8b00 { void Read(Strm* x); };          // 0x00c88b00, defined in SmallFunctions.cpp
 namespace SP {
 }
 namespace SP {
@@ -629,7 +628,6 @@ struct Vec16 {
     Elem16* mpBegin;
     Elem16* mpEnd;
     Elem16* mpCapacity;
-    Elem16* FUN_00c43f20(Elem16* pos, const Elem16* v);
 };
 // ---- items of slice s00c43f20 end
 
@@ -661,7 +659,7 @@ struct cMarkerVector {            // eastl::vector<cMarker> layout
 
     // eastl::vector::insert(position, value) (0x00c43f20): appends in place when
     // the position is the end, otherwise falls through to DoInsertValue.
-    void Insert(cMarker* position, const cMarker& value);
+    Elem16* Insert(cMarker* position, const cMarker& value);
     // eastl::vector::DoInsertValue(position, value) (0x00c43cc0): shifts/grows.
     void DoInsertValue(cMarker* position, const cMarker& value);
 
@@ -806,6 +804,8 @@ void ChoosePair(const Vec3* v, Vec3 p, Vec3* out0, Vec3* out1)
     }
 }
 
+struct Loco { bool Within(float a, float b); };  // 0x00c41ed0, also used in _at_00c20000.cpp
+
 // @ 0x00c41ed0
 int __fastcall FUN_00c41ed0(cRoad* this_, float a, float b)
 {
@@ -817,6 +817,12 @@ int __fastcall FUN_00c41ed0(cRoad* this_, float a, float b)
         return 0;
     }
     return 1;
+}
+
+// @ 0x00c41ed0 (alias: Loco::Within, same bytes, called from _at_00c20000.cpp)
+bool Loco::Within(float a, float b)
+{
+    return FUN_00c41ed0((cRoad*)this, a, b) != 0;
 }
 
 // @ 0x00c420f0
@@ -858,9 +864,16 @@ int* __fastcall GetApproachPoint(cRoad* this_)
     return (int*)((uint32_t)this_->mEnd1f8 - 0x3c);
 }
 
-// @ 0x00c42210
-bool __fastcall FUN_00c42210(cRoad* this_, float r)
+struct cSpatialObject_s00dc_a100 { bool Fc42210(float r); };  // 0x00c42210, also used in SPVehicleBehaviorTree.cpp
+bool cSpatialObject_s00dc_a100::Fc42210(float r)
 {
+    return ((cRoadStub*)this)->IsWithinGoalRadius(r);
+}
+
+// @ 0x00c42210
+bool cRoadStub::IsWithinGoalRadius(float r)
+{
+    cRoad* this_ = (cRoad*)this;
     if (this_->mF250 == 0)
         return true;
     Vector3 p;
@@ -885,8 +898,10 @@ bool __fastcall FUN_00c42210(cRoad* this_, float r)
 }
 
 // @ 0x00c422c0
-float __fastcall FUN_00c422c0(cRoad* this_)
-{    if (this_->mF250 != 0)
+float cLocomotiveObject_s00c4_4610::DistanceSquaredToGoal()
+{
+    cRoad* this_ = (cRoad*)this;
+    if (this_->mF250 != 0)
     {
         const Vector3& pos = this_->GetPosition();
         float dx = this_->mV208.x - pos.x;
@@ -926,6 +941,14 @@ void __fastcall FUN_00c42350(cRoad* this_)
                                                        ((IdLookupSource*)this_)->Find(0x17f243b)));
 }
 
+struct Agent34 { void BaseUpdate(); };  // 0x00c42350, also used in SPVehicle.cpp
+// Defined out-of-line so the mangled member symbol is emitted for the linker;
+// named __declspec(noinline) only to keep the wrapper distinct from the row's function.
+void Agent34::BaseUpdate()
+{
+    FUN_00c42350((cRoad*)this);
+}
+
 // @ 0x00c423c0
 int* __fastcall FUN_00c423c0(cRoadTail* t)
 {
@@ -934,6 +957,26 @@ int* __fastcall FUN_00c423c0(cRoadTail* t)
         return (int*)t->mDefault;
     return (int*)(e - 0x3c);
 }
+
+// 0x00c423c0 is called through a variety of local stand-in class names (each
+// caller declares its own with a matching mangled member name).  Define those
+// names here too, all forwarding to the one implementation above.
+namespace SP { struct Vec3; struct Vector3; }
+struct ContextInfo { RwVector3* GetFallbackPoint(); };
+RwVector3* ContextInfo::GetFallbackPoint() { return (RwVector3*)FUN_00c423c0((cRoadTail*)this); }
+struct Path { RwVector3 const* Back(); };
+RwVector3 const* Path::Back() { return (RwVector3 const*)FUN_00c423c0((cRoadTail*)this); }
+namespace SP { struct LocoState { Vec3 const* GetGoal(); }; }
+SP::Vec3 const* SP::LocoState::GetGoal() { return (SP::Vec3 const*)FUN_00c423c0((cRoadTail*)this); }
+struct LocoState { RwVector3 const* GetGoal(); };
+RwVector3 const* LocoState::GetGoal() { return (RwVector3 const*)FUN_00c423c0((cRoadTail*)this); }
+namespace SP { struct cSPVector3; }  // stand-in matching SPGonzago/SPTribeGameBehaviorParty.cpp's local type
+namespace SP { struct cLocomotionState { cSPVector3 const& GetGoal(); }; }
+SP::cSPVector3 const& SP::cLocomotionState::GetGoal() { return *(SP::cSPVector3 const*)FUN_00c423c0((cRoadTail*)this); }
+namespace SP { struct cMoveRequest { cSPVector3 const* GetDestination(); }; }
+SP::cSPVector3 const* SP::cMoveRequest::GetDestination() { return (SP::cSPVector3 const*)FUN_00c423c0((cRoadTail*)this); }
+namespace SP { struct cSpatialObject_s00d3_2330 { Vector3 const* GetPosition(); }; }
+SP::Vector3 const* SP::cSpatialObject_s00d3_2330::GetPosition() { return (SP::Vector3 const*)FUN_00c423c0((cRoadTail*)this); }
 
 // @ 0x00c436a0
 namespace SP {
@@ -1018,7 +1061,7 @@ bool cLocomotiveObject_s00c4_3c10::Read(cIObjectDatabaseIStream& stream)
     EA::IO::IStream* pStream = stream.GetRecord()->GetStream();
     EA::IO::ReadInt32(pStream, &version, 1, 0);
 
-    ((void (__thiscall*)(cLocomotiveObject_s00c4_3c10*, cIObjectDatabaseIStream*))FUN_00c88b00)(this, &stream);
+    ((cSpatialObject_s00c8_8b00*)this)->Read((Strm*)&stream);
 
     cVarListSerializer serializer(this, gLocomotiveObjectVarList, cVarListSerializer::kSignature);
     bool ok = serializer.Serialize(stream);
@@ -1132,23 +1175,26 @@ void cLocomotiveObject::SetGoal(cGoalData* pGoal)
 }
 
 // @ 0x00c43f20
-Elem16* Vec16::FUN_00c43f20(Elem16* pos, const Elem16* v)
+Elem16* cMarkerVector::Insert(cMarker* pos, const cMarker& value)
 {
-    Elem16* end = mpEnd;
-    int index = (int)(pos - mpBegin);
-    if (pos == end && end != mpCapacity) {
+    Vec16* vec = (Vec16*)this;
+    Elem16* p = (Elem16*)pos;
+    const Elem16* v = (const Elem16*)&value;
+    Elem16* end = vec->mpEnd;
+    int index = (int)(p - vec->mpBegin);
+    if (p == end && end != vec->mpCapacity) {
         Elem16* snap = end;
-        mpEnd = end + 1;
+        vec->mpEnd = end + 1;
         if (snap) {
             snap->x = v->x;
             snap->y = v->y;
             snap->z = v->z;
             snap->w = v->w;
         }
-        return mpBegin + index;
+        return vec->mpBegin + index;
     }
-    ((Vec16_s00c4_3cc0*)this)->Insert((Elem16_s00c4_3cc0*)pos, (Elem16_s00c4_3cc0 const*)v);
-    return mpBegin + index;
+    ((Vec16_s00c4_3cc0*)this)->Insert((Elem16_s00c4_3cc0*)p, (Elem16_s00c4_3cc0 const*)v);
+    return vec->mpBegin + index;
 }
 
 // @ 0x00c43f90
@@ -1162,7 +1208,7 @@ void cLocomotiveObject_s00c4_32e0::Shutdown()
     }
     ((::cSpatialVec*)&mNeighbors)->erase((cGameObject**)mNeighbors.mpBegin, (cGameObject**)mNeighbors.mpEnd);
     mSubD4.Reset();
-    FUN_00c8b2e0(this);
+    ((Simulator::cSpatialObject*)this)->sub_b2e0();
 }
 }  // namespace SP
 

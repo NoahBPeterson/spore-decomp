@@ -35,10 +35,10 @@ struct CmdQueue {  // defined in SPAudio/AudioCommandQueue.cpp
 namespace SP { rw::math::fpu::Vector3Template<float, 0>* normalized_safe(rw::math::fpu::Vector3Template<float, 0>*, rw::math::fpu::Vector3Template<float, 0> const*); }  // 0x00449c20
 struct Mat3Target;
 struct Matrix3;
-Mat3Target* Matrix3_Transposed(Mat3Target*, Matrix3 const*);  // 0x0041ded0
+extern "C" Mat3Target* __cdecl Matrix3_Transposed(Mat3Target*, Matrix3 const*);  // 0x0041ded0
 namespace EA { namespace Audio { namespace Eapd { void freebytes(void*, unsigned int); } } }  // 0x00a49650
 namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned int, int); } }  // 0x00932e80
-bool NotEqual(void const*, void const*);  // 0x0041dd90
+extern "C" bool __cdecl NotEqual(void const*, void const*);  // 0x0041dd90
 
 // ---- items of slice s00a33ee0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 namespace rw {
@@ -190,7 +190,6 @@ class cEapdMessage { public:
 
 // ---- items of slice s00a34e80 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned char u8;
-void* __cdecl EA_Audio_GetSystemAT(void);                    // 0x00a206f0
 // ---- items of slice s00a34e80 end
 
 // ---- items of slice s00a35d20 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -470,11 +469,11 @@ inline void* operator new(unsigned int, void* p) { return p; }
 inline void operator delete(void*, void*) {}
 #define VP virtual void CAT(pad_, __COUNTER__)();
 void SetGlobalProperty(int a, float b);
-int  FUN_00a67d00(void);
+extern "C" int GetVoiceManager(void);                 // 0x00a67d00
 struct HTable28Ctor {
     void ctor(int* a, int* b);   // 0x00a144c0
 };
-void FUN_00fccdd0(int a);
+struct RetailFxPrimitive_s00fc_cdd0 { void SetKey(int); };  // 0x00fccdd0
 void FUN_00a16fd0(int a);
 int  FUN_00a17090(int n);
 int  FUN_00a17100(int self);
@@ -559,7 +558,7 @@ struct SysObj {
 }
 namespace EA {
 namespace Audio {
-SysObj* GetSystemAT(void);                              // 0x00a206f0
+extern "C" SysObj* GetSystemAT(void);                   // 0x00a206f0
 }
 }
 namespace EA {
@@ -591,14 +590,14 @@ struct Mixer {
 namespace EA {
 namespace Audio {
 namespace Eapd {
-int   pd_new(void* cls);
+extern "C" int   pd_new(void* cls);
 }
 }
 }
 namespace EA {
 namespace Audio {
 namespace Eapd {
-void* getbytes(int n, const char* tag);
+extern "C" void* getbytes(int n, const char* tag);
 }
 }
 }
@@ -701,21 +700,21 @@ extern "C" void* __cdecl MemCopyRange(void* dst, const void* src, unsigned n);  
 namespace EA {
 namespace Audio {
 namespace Eapd {
-int   __cdecl symbolinlet_new(void* self, void* s);                                  // 0x00a49ab0
+extern "C" int   __cdecl symbolinlet_new(void* self, void* s);                      // 0x00a49ab0
 }
 }
 }
 namespace EA {
 namespace Audio {
 namespace Eapd {
-void  __cdecl outlet_list(void* o, int a, int b, int n, void* list);                 // 0x00a49e40
+extern "C" void  __cdecl outlet_list(void* o, int a, int b, int n, void* list);      // 0x00a49e40
 }
 }
 }
 namespace EA {
 namespace Audio {
 namespace Eapd {
-void  __cdecl outlet_bang(void* o);                                                  // 0x00a49da0
+extern "C" void  __cdecl outlet_bang(void* o);                                       // 0x00a49da0
 }
 }
 }
@@ -858,16 +857,18 @@ bool cEapdMessage::Init(EA::Audio::Command_s00a3_3ee0* cmd)
 }
 }}  // namespace SP::Audio
 
+class cEapdMessage { public: void MarkProcessed(); };  // 0x00a34e80
+
 // @ 0x00a34e80
-void __fastcall FUN_00a34e80(int* self)
+void cEapdMessage::MarkProcessed()
 {
-    *(int*)((char*)self + 0xc) = *(int*)((char*)self + 8);
+    *(int*)((char*)this + 0xc) = *(int*)((char*)this + 8);
 }
 
 // @ 0x00a34e90
 int __cdecl FUN_00a34e90(void)
 {
-    char* p = (char*)EA_Audio_GetSystemAT();
+    char* p = (char*)EA::Audio::GetSystemAT();
     if (p != 0) {
         typedef int (__thiscall* Fn)(void*);
         return ((Fn)(*(void***)p)[0x24 / 4])(p);
@@ -1189,7 +1190,7 @@ void EA::Audio::Mixer::Command(int a, int b, int count, int* entries)
                     if (obj) {
                         (*(void(__thiscall**)(int))VT(obj))(obj);
                     }
-                    FUN_00fccdd0(a);
+                    ((RetailFxPrimitive_s00fc_cdd0*)obj)->SetKey(a);
                     FUN_00a16fd0(key);
                     (*(void(__thiscall**)(int, int))(VT(obj) + 4))(obj, 0);
                     sys = EA::Audio::GetSystemAT();
@@ -1257,7 +1258,7 @@ int FUN_00a3d2a0(int a, int b, int c, int d)
     if (m) {
         *m = r;
         m[1] = 0;
-        m[2] = FUN_00a67d00();
+        m[2] = GetVoiceManager();
         ((HTable28Ctor*)(m + 3))->ctor(&c, &c);
     } else {
         m = 0;

@@ -8,6 +8,7 @@ extern "C" void FUN_00f24a90();
 #include "game/types.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/cGameNounManager.h"
+#include "SP/cCombatant.h"
 #include "EA/Random/RandomLinearCongruential.h"
 #include "EA/Stopwatch.h"
 #include "sse_helpers.h"
@@ -239,7 +240,9 @@ struct Comp {
     char flagB18;                                                       // +0xb18
 };
 struct Tele { void Apply(void* target, void* dir, int z); };             // 0x00b452f0
-Tele* __cdecl FUN_00b3d310();
+namespace SP { cGonzagoPhysics* GonzagoPhysics(); }  // 0x00b3d310
+typedef Tele* (__cdecl *GPProc)();
+#define FUN_00b3d310() ((GPProc)&SP::GonzagoPhysics)()
 struct ChildCfg {
     char pad000[0x77];
     char f77;                                                           // +0x77
@@ -292,10 +295,17 @@ struct TreeNode {
     void* value;                     // +0x14
 };
 extern TreeHeader* g_pEventLog;      // 0x016c8318
-void* __cdecl   sub_ac8fa0(void* p, int key, int def);
+extern "C" int __cdecl FUN_00ac8fa0(int* p, int key, int def) throw(...);  // 0x00ac8fa0
+// Retail calls this through its C name; keep the original three-dword cdecl shape.
+typedef void* (__cdecl *SAProc)(void*, int, int);
+#define sub_ac8fa0(p, k, d) ((SAProc)&FUN_00ac8fa0)((p), (k), (d))
 void  __cdecl   sub_c6f770(int a, int b, int c);
-void  __cdecl   sub_f20620(int* a, int* b, void* c, float d);
-void  __cdecl   sub_f20350(void* p);
+extern "C" void __cdecl FUN_00f20620(SpatialObj*, SpatialObj*, float, float) throw(...);  // 0x00f20620
+typedef void (__cdecl *F20620Proc)(int*, int*, void*, float);
+#define sub_f20620(a, b, c, d) ((F20620Proc)&FUN_00f20620)((a), (b), (c), (d))
+bool __cdecl FUN_00f20350(IVObj*, float, void (*)(UIEntry*));  // 0x00f20350
+typedef void* (__cdecl *F20350Proc)(void*);
+#define sub_f20350(p) ((F20350Proc)&FUN_00f20350)((p))
 struct RefreshState;
 void  __cdecl   sub_c889c0(int e, int b);
 extern "C" void* __cdecl   DefaultKey() throw(...);
@@ -578,16 +588,38 @@ extern "C" unsigned int DAT_016c83d0 = 0;      // key
 extern "C" unsigned int DAT_018c88e4;      // noun type id
 extern "C" char DAT_0148c398[] = "EP1_powerup_spawnerReincarnate";    // "EP1_powerup_spawnerReincarnate"
 typedef unsigned int uint;
-extern "C" void* FUN_00ac8fa0(void* owner, unsigned int key, int d) throw(...);               // 0x00ac8fa0
+
 void  FUN_00f21d30(void* pos, void* orient, float scale, unsigned int spid); // 0x00f21d30
-void  FUN_00f22630(void* noun, void* spid);                             // 0x00f22630
-void* SP_NounManager(void);                                             // 0x00b3d300
-void  FUN_00f21080(void* a, void* b, float c, float d, float e);        // 0x00f21080
-void  FUN_00f20a60(void* out, void* in);                                // 0x00f20a60
-void  FUN_00f20be0(void* out, void* a, unsigned int b, unsigned int c,
-                   unsigned int d, unsigned int e);                     // 0x00f20be0
+// Call-shape helpers: these were spelled with placeholder signatures at the same
+// addresses as real functions.  They call through a pointer named at the real
+// function, so the relocation uses its real decorated name with identical ABI.
+typedef rw::math::fpu::Vector3Template<float, 0> PropertyVector3;
+void __cdecl FUN_00f22630(Owner*, unsigned int);
+void __cdecl FUN_00f21080(V0c*, void**, void*, float, float);
+void __cdecl FUN_00f20a60(float*, float*);
+PropertyVector3 __cdecl FUN_00f20be0(V24*, int, PropertyVector3);
+void __cdecl FUN_00f213f0(void*, int*);
+static inline void call_f22630(void* a, void* b) {
+    typedef void (__cdecl *P)(void*, void*);
+    ((P)&FUN_00f22630)(a, b);
+}
+static inline void call_f21080(void* a, void* b, float c, float d, float e) {
+    typedef void (__cdecl *P)(void*, void*, float, float, float);
+    ((P)&FUN_00f21080)(a, b, c, d, e);
+}
+static inline void call_f20a60(void* a, void* b) {
+    typedef void (__cdecl *P)(void*, void*);
+    ((P)&FUN_00f20a60)(a, b);
+}
+static inline void* call_f20be0(void* a, void* b, unsigned c, unsigned d, unsigned e, unsigned f) {
+    typedef void* (__cdecl *P)(void*, void*, unsigned, unsigned, unsigned, unsigned);
+    return ((P)&FUN_00f20be0)(a, b, c, d, e, f);
+}
 void  FUN_00f20cb0(void* a, void* b);                                   // 0x00f20cb0
-int*  FUN_00f213f0(void* a, void* b, int c);                            // 0x00f213f0
+static inline int* call_f213f0(void* a, void* b, int c) {
+    typedef int* (__cdecl *P)(void*, void*, int);
+    return ((P)&FUN_00f213f0)(a, b, c);
+}
 struct Fns {
     void   c0d0c0(unsigned a, int b);            // 0x00c0d0c0  CCB::d0c0
     void   c12310(unsigned id, int a, int b);    // 0x00c12310  InterruptAnimation
@@ -682,23 +714,39 @@ void FUN_00f239f0(int* ev);
 // ---- items of slice s00f23cd0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" float        DAT_01485378;                  // 0x01485378  float constant
 extern "C" float        DAT_01486110;                  // 0x01486110  float constant
-extern "C" unsigned int SP_GameData();                 // 0x00b18530  SP::cGameData
-extern "C" int*         SP_NounManager(int* noun);             // 0x00b3d300
-extern "C" void         RemoveNoun(int* mgr, int* noun);       // 0x00b225d0
-extern "C" int          GetFileCount(int* p);                  // 0x008e7f80
+// These addresses are real C++ functions; the old stand-in names/spellings at the
+// same addresses are fixed through distinct-named helpers that name the real symbol.
+static inline unsigned call_sp_gamedata() {
+    return ((SP::cGameData_s00b1_81d0*)(void*)DAT_016c7aa4)->GetDefinition();
+}
+static inline SP::cGameNounManager* call_sp_nounmanager(void* = 0) {
+    return SP::NounManager();
+}
+static inline void call_removenoun(void* mgr, void* noun) {
+    ((SP::cGameNounManager*)mgr)->RemoveNoun((SP::cGameData*)noun);
+}
+static inline int call_getfilecount(void* p) {
+    return (int)((SP::cCombatant*)p)->GetDamageState();
+}
 extern "C" void*        FUN_00f3e900(int a);                   // 0x00f3e900
 extern "C" int*         FUN_00f21e60(int* a);                  // 0x00f21e60
 extern "C" char         FUN_00f22070(int* a);                  // 0x00f22070
-extern "C" char         FUN_00f20350(void* a);                 // 0x00f20350
-extern "C" void*        RBTreeIncrement(void* node);           // 0x00921580
+static inline void* call_rbtreeincrement(void* n) {
+    typedef void* (__cdecl *P)(void*);
+    return ((P)&RBTreeIncrement)(n);
+}
 extern "C" void         RBTreeInsert_009216a0(void* node, void* a, void* b, int side) throw(...);  // 0x009216a0
-extern "C" void         RBTreeErase(void* a, void* b);         // 0x00921880
+namespace eastl { struct rbtree_node_base; void RBTreeErase(rbtree_node_base*, rbtree_node_base*); }
+static inline void call_rbtreeerase(void* a, void* b) {
+    typedef void (__cdecl *P)(void*, void*);
+    ((P)&eastl::RBTreeErase)(a, b);
+}
 extern "C" void         WordCtor_16c8318();
 extern "C" void         WordFind_16c8318(void* a, void* b);
 struct RBTreeCtorFn { void* Ctor(void* key); };     // 0x00cea030 ecx = tree
 static inline void* RBTreeIncrementPtr(void* node)
 {
-    RBTreeIncrement(node);
+    RBTreeIncrement((RBNode*)node);
     return 0;
 }
 static inline int FieldAt(int iVar2)
@@ -742,7 +790,7 @@ extern "C" int   sub_eeca60(void*, void*);   // writes a key struct at arg0
 extern "C" void* sub_f21bb0(void*, void*);   // fills a Vector3 at arg0, returns it
 extern "C" int   GetImportExport(void) throw(...);
 extern "C" void* Pollinator_0067cb30(void) throw(...);
-extern "C" int   sub_00552300(void*);
+namespace SP { namespace Pollen { int GetAssetState(class EA::ResourceMan::Key const&); } }  // 0x00552300
 extern float g_1485720;   // 0x01485720  1.0f
 float g_148c3b8 = 0.111110926f;   // 0x0148c3b8  0.111110926f
 extern float g_1471064;   // 0x01471064  0.5f
@@ -907,7 +955,8 @@ void  FUN_00f24ae0(int* a1, int a2, float a3);            // 0x00f24ae0
 
 // ---- items of slice s00f25a40 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" int   PackageManager(void) throw(...);
-extern "C" void* __stdcall sub_PropertyManager(void*);
+typedef void* (__stdcall *SPMProc)(void*);
+#define sub_PropertyManager(p) ((SPMProc)&SP::PropertyManager)((p))
 extern "C" size_t __cdecl wcslen(const wchar_t*);
 struct DataObj {
   char _pad[4];
@@ -1294,10 +1343,6 @@ void __cdecl FUN_00f20b60(int* self)
     }
 }
 
-typedef rw::math::fpu::Vector3Template<float, 0> PropertyVector3;
-// Legacy callers in this translation unit spell the same six-word ABI explicitly.
-void* __cdecl FUN_00f20be0(void* out, V24* prop, int key, void*, void*, void*);
-
 // @ 0x00f20be0
 PropertyVector3 __cdecl FUN_00f20be0(V24* prop, int key, PropertyVector3 defaults)
 {
@@ -1320,7 +1365,7 @@ PropertyVector3 __cdecl FUN_00f20be0(V24* prop, int key, PropertyVector3 default
 // @ 0x00f20c60
 void* __cdecl FUN_00f20c60(void* out, int* self, int key)
 {
-    FUN_00f20be0(out, (V24*)self, key, 0, 0, 0);
+    call_f20be0(out, (V24*)self, key, 0, 0, 0);
     return out;
 }
 
@@ -1341,7 +1386,7 @@ void __cdecl FUN_00f20cb0(void* key, void* p)
                 if (old) ((RefObj*)old)->v1();
             }
         }
-        node = (TreeNode*)RBTreeIncrement(node);
+        node = (TreeNode*)call_rbtreeincrement(node);
         g = g_pEventLog;
         end = (TreeHeader*)((char*)g + 4);
     } while ((void*)node != (void*)end);
@@ -1377,7 +1422,7 @@ void __cdecl FUN_00f20d80(IdObj* self)
             int v = (int)node->value;
             ((SP::cGameNounManager*)SP::NounManager())->RemoveNoun((SP::cGameData*)((SP::cGameData*)v));
         }
-        node = (TreeNode*)RBTreeIncrement(node);
+        node = (TreeNode*)call_rbtreeincrement(node);
         g = g_pEventLog;
         end = (TreeHeader*)((char*)g + 4);
     } while ((void*)node != (void*)end);
@@ -1513,7 +1558,7 @@ void __cdecl FUN_00f211f0(int* self)
     Node48* n = (Node48*)((SP::cGameData_s00b1_81d0*)c)->GetDefinition();
     if (n->v48 == 0) {
         int tmp[3];
-        FUN_00f20be0(tmp, (V24*)self[6], 0x016c83c8, 0, 0, 0);
+        call_f20be0(tmp, (V24*)self[6], 0x016c83c8, 0, 0, 0);
         self[2] = tmp[0];
         self[3] = tmp[1];
         self[4] = tmp[2];
@@ -1661,7 +1706,7 @@ void FUN_00f23220(int* a, void* b, float c, float d, float e)
     vec.c = 0;
     void* w = SP::GameViewManager();
     ((Evt*)w)->v48(b, d, &vec, 0, 0, 0);
-    FUN_00f21080(a, &vec, c, d, e);
+    call_f21080(a, &vec, c, d, e);
 }
 
 // @ 0x00f232a0
@@ -1677,7 +1722,7 @@ void FUN_00f232a0(void* ev, unsigned int spid)
 void FUN_00f23300(int* ev, int* noun, void* pos, void* orient, char flag)
 {
     struct V3 { float x, y, z; } local;
-    FUN_00f20a60(&local, pos);
+    call_f20a60(&local, pos);
     Evt* c = (Evt*)((char*)noun + 0xc0);
     c->v44(&local, orient);
     *(char*)((char*)noun + 0x137) = 0;
@@ -1686,8 +1731,8 @@ void FUN_00f23300(int* ev, int* noun, void* pos, void* orient, char flag)
     int* gd = ((int*)((SP::cGameData_s00b1_81d0*)((Evt*)ev)->v04())->GetDefinition());
     if (*(int*)((char*)gd + 0x48) == 0) {
         void* o = (void*)ev[6];
-        if (flag) FUN_00f232a0(noun, (uint)FUN_00ac8fa0(o, DAT_016c83b0, 0));
-        else      FUN_00f232a0(noun, (uint)FUN_00ac8fa0(o, DAT_016c83b4, 0));
+        if (flag) FUN_00f232a0(noun, (uint)sub_ac8fa0(o, DAT_016c83b0, 0));
+        else      FUN_00f232a0(noun, (uint)sub_ac8fa0(o, DAT_016c83b4, 0));
     }
 }
 
@@ -1703,7 +1748,7 @@ extern "C" void* FUN_00f238e0(int* arg) throw(...)
         (*(void(__thiscall**)(void*))((char*)*(void**)t + 4))(t);
     }
     ((PropMgr*)pm)->v2c(h, 0xd87454e6u, &local);
-    int* res = FUN_00f213f0(local, arg, *arg);
+    int* res = call_f213f0(local, arg, *arg);
 
     if (*(int*)((char*)DAT_016c7aa4 + 0xcc) != 1) {
         void* x = res ? (void*)((Evt*)res)->v0c(0x175cdc9) : 0;
@@ -1746,13 +1791,13 @@ void FUN_00f239f0(int* ev)
     orient[3] = so[3];
 
     int u1c[3];
-    FUN_00f20be0(u1c, (void*)ev[6], DAT_016c83d0, 0, 0, 0);
-    unsigned int spid = (unsigned int)FUN_00ac8fa0((void*)ev[6], DAT_016c83a4, 0);
-    ((SP::cGameNounManager*)SP_NounManager())->RemoveNoun((SP::cGameData*)(((Evt*)ev)->v04()));
+    call_f20be0(u1c, (void*)ev[6], DAT_016c83d0, 0, 0, 0);
+    unsigned int spid = (unsigned int)sub_ac8fa0((void*)ev[6], DAT_016c83a4, 0);
+    ((SP::cGameNounManager*)call_sp_nounmanager())->RemoveNoun((SP::cGameData*)(((Evt*)ev)->v04()));
     FUN_00f21d30(pos, orient, scale, spid);
 
     if (*(int*)((char*)gd + 0x48) != 1) {
-        void* nn = ((Fns*)SP_NounManager())->b20c60(&DAT_018c88e4);
+        void* nn = ((Fns*)call_sp_nounmanager())->b20c60(&DAT_018c88e4);
         ((Fns*)nn)->c6f770(1, 0);
         if (*(int*)((char*)gd + 0x48) == 2) {
             *(int*)((char*)nn + 0x3c) = *(int*)((char*)gd + 0x50);
@@ -1779,12 +1824,12 @@ void FUN_00f23be0(void* a, int* b, int* c)
 {
     FUN_00f239f0(c);
     void* o = (void*)b[6];
-    FUN_00f22630(a, (void*)FUN_00ac8fa0(o, DAT_016c83b0, 0));
+    FUN_00f22630((Owner*)a, (unsigned int)(uintptr_t)sub_ac8fa0(o, DAT_016c83b0, 0));
 
     void* mgr = *(void**)((char*)DAT_016c7aa4 + 0x78);
     ((::PB_s00f1_ae10*)mgr)->Unlink(((Evt*)c)->v04(), ((Evt*)b)->v04(), (int)(a));
     ((::cSPCreatureBase_s00c1_5310*)a)->FUN_00c15d50((unsigned int)(((Evt*)b)->v08()), 1, 0);
-    ((SP::cGameNounManager*)SP_NounManager())->RemoveNoun((SP::cGameData*)(((Evt*)b)->v04()));
+    ((SP::cGameNounManager*)SP::NounManager())->RemoveNoun((SP::cGameData*)(((Evt*)b)->v04()));
     ((cSPEditorVerbTray*)(*(void**)((char*)DAT_016c7aa4 + 0x78)))->Step();
 }
 
@@ -1821,7 +1866,7 @@ int FUN_00f24060(int* ev)
     void* it = range.first;
     void* end = range.second;
     while (it != end) {
-        it = RBTreeIncrement(it);
+        it = call_rbtreeincrement(it);
         ++iVar2;
     }
     if (p != 0)
@@ -1923,10 +1968,10 @@ void FUN_00f24200(void)
         bool keep =
             (cVar1 == 0
              && ((cDramaEventInstance*)*(int**)(iVar4 + 0x14))->IsDead() == 0
-             && (iVar5 == 0 || GetFileCount((int*)(iVar5 + 0x120)) != 2)
-             && (iVar3 == 0 || GetFileCount((int*)(iVar3 + 0x508)) != 2)
+             && (iVar5 == 0 || call_getfilecount((int*)(iVar5 + 0x120)) != 2)
+             && (iVar3 == 0 || call_getfilecount((int*)(iVar3 + 0x508)) != 2)
              && (iVar2 == 0
-                 || (GetFileCount((int*)(iVar2 + 0x5a8)) != 2
+                 || (call_getfilecount((int*)(iVar2 + 0x5a8)) != 2
                      || FieldAt(iVar2))));
 
         if (keep) {
@@ -1937,8 +1982,8 @@ void FUN_00f24200(void)
                 *(uint8_t*)(iVar3 + 0xe78) = 1;
             int iVar2b = DAT_016c8318;
             *(int*)(DAT_016c8318 + 0x14) = *(int*)(DAT_016c8318 + 0x14) - 1;
-            RBTreeIncrement((void*)iVar4);
-            RBTreeErase((void*)iVar4, (void*)(iVar2b + 4));
+            call_rbtreeincrement((void*)iVar4);
+            call_rbtreeerase((void*)iVar4, (void*)(iVar2b + 4));
             if (*(int**)(iVar4 + 0x14) != 0)
                 ((void(__thiscall*)(void*))*(void**)(**(int**)(iVar4 + 0x14) + 4))(*(void**)&*(int**)(iVar4 + 0x14));
             if (*(int**)(iVar4 + 0x10) != 0)
@@ -2012,9 +2057,9 @@ void FUN_00f243c0(int* ev, float dt)
             piVar3 = (int*)piStack_c[5];
             if (piVar3 != 0) {
                 iVar4 = (int)((cDramaEventInstance*)piVar3)->GetComponent(0x70704db);
-                if (iVar4 != 0 && GetFileCount((int*)(iVar4 + 0x120)) == 2
+                if (iVar4 != 0 && call_getfilecount((int*)(iVar4 + 0x120)) == 2
                     && *(char*)(*(int*)(*(int*)(DAT_016c7aa4 + 0x78) + 0xb8) * 0x4e0 + 2
-                                + *(int*)((char*)SP_GameData() + 0x70)) == 0) {
+                                + *(int*)((char*)call_sp_gamedata() + 0x70)) == 0) {
                     dec1 = 1;
                 }
                 iVar4 = (int)((cDramaEventInstance*)piVar3)->GetComponent(0x175cdc9);
@@ -2032,7 +2077,7 @@ void FUN_00f243c0(int* ev, float dt)
 
     iVar4 = (int)((int(__thiscall*)(void*))*(void**)(*piVar7 + 4))(piVar7);
     {
-        unsigned int gd = (uint)SP_GameData();
+        unsigned int gd = (uint)call_sp_gamedata();
         float fVar1 = *(float*)((char*)piVar7 + 0x24);
         iVar5 = *(int*)(*(int*)(*(int*)(DAT_016c7aa4 + 0x78) + 0xb8) * 0x4e0 + 0x4a4
                         + *(int*)(gd + 0x70));
@@ -2068,8 +2113,8 @@ void FUN_00f243c0(int* ev, float dt)
                     int* piVar9 = (int*)piVar3[5];
                     if (piVar9 != 0) {
                         iVar4 = (int)((cDramaEventInstance*)piVar9)->GetComponent(0x70704db);
-                        if (iVar4 != 0 && GetFileCount((int*)(iVar4 + 0x120)) == 2) {
-                            RemoveNoun(SP_NounManager(piVar9), piVar9);
+                        if (iVar4 != 0 && call_getfilecount((int*)(iVar4 + 0x120)) == 2) {
+                            call_removenoun(call_sp_nounmanager(piVar9), piVar9);
                             break;
                         }
                     }
@@ -2097,7 +2142,7 @@ void FUN_00f243c0(int* ev, float dt)
                     int v = (int)((cDramaEventInstance*)p3)->GetComponent(0x175cdc9);
                     if (v == 0 || *(int*)(v + 0x38) != 0xe)
                         break;
-                    RemoveNoun(SP_NounManager(p3), p3);
+                    call_removenoun(call_sp_nounmanager(p3), p3);
                     break;
                 }
             }
@@ -2615,7 +2660,7 @@ bool fn259b0(int* p, void** out)
       *out = (void*)key.m00;
       return true;
     }
-    switch (sub_00552300(p)) {
+    switch (SP::Pollen::GetAssetState(*(EA::ResourceMan::Key const*)p)) {
       case 0:
         *out = 0;
         break;

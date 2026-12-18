@@ -107,33 +107,34 @@ extern cPropertyList*     g_AppProperties;                                      
 extern uint32_t           g_UnusedPropGlobal;                                        // 0x015fd918
 
 // Additional external retail functions
-extern "C" char     GetPropertyAsFloatArray(void* obj, int key, int* count, float** out); // 0x006a08b0
-extern "C" char     GetPropertyAsIntArray(void* obj, int key, int* count, void** out);    // 0x006a07d0
+namespace SP {
+bool GetPropertyAsFloatArray(const cPropertyList* list, uint32_t id, int* count, float** values); // 0x006a08b0
+bool GetPropertyAsInt32Array(const cPropertyList* list, uint32_t id, int* count, int** values);   // 0x006a07d0
+}
 extern "C" void*    MakeKDTreeFromMesh(void* a, int b, int c, int d, void* e);            // 0x0072d5a0
 extern "C" void*    CreateKDTreeForeign(void* a, void* b);                                // 0x00762250
 unsigned RegisterKDTreeAsset(void* a, void* b, void* c, int d,
                                         void* e, int f, const char* g);                   // 0x006c24b0
-extern "C" char     SetCachingType(int a, void* b);                                       // 0x006ac040
+bool SetCachingType(int type, void* obj);                                                  // 0x006ac040
 extern "C" void     __stdcall eh_vec_ctor_kd(void* p, unsigned sz, int n, void* ctor, void* dtor); // 0x011e0b85
 extern "C" void     __stdcall eh_vec_dtor_kd(void* p, unsigned sz, int n, void* dtor);             // 0x011e0b22
 extern "C" void     BaseResourceDescriptor_ctor(void* p);                                 // 0x006c0fa0
-extern "C" void     ReadText_dtor(void* p);                                               // 0x00c2e4e0
+void NoOp();                                                                               // 0x00c2e4e0
 extern "C" void FUN_006c0fa0();   // Pair8 constructor (element ctor of the export descriptor vector)
-extern "C" void FUN_00c2e4e0();   // its destructor
 
 void InitModelVariantA(void*);                                                       // 0x007387f0
 void InitModelVariantB(void*, int);                                                  // 0x007389c0
 void FinalizeModelVariant(void*);                                                    // 0x00738900
-void PrepareModelFallback(void*, void*, int, int);                                   // 0x006b4b60
-char FindEltArrayIndices(int, int, void*, void*, void*, void*, int);                 // 0x0071ded0
+extern "C" char __cdecl FUN_006b4b60(void*, void*, void*, void*) throw(...);         // 0x006b4b60
+extern "C" char __cdecl SelectStreams(int, int, void*, void*, void*, void*, int) throw(...); // 0x0071ded0
 void UpdateModelElement(int, int, void*);                                            // 0x00738610
 void VariantSet(void* self, int, int, const void*, int, int);                        // 0x0093dd80
-bool GetPropertyAsKey(void* list, uint32_t id, Key* out);                            // 0x006a1250
-bool UnregisterResourceKey(const Key* k);                                            // 0x006ad030
-bool RegisterResourceKey(const Key* k, void* res);                                   // 0x006acfe0
+extern "C" bool GetPropertyAsKey_006a1250(void*, uint32_t, Key*) throw(...);         // 0x006a1250
+extern "C" bool FUN_006ad030(const void*) throw(...);                                // 0x006ad030
+extern "C" bool FUN_006acfe0(const Key*, void*) throw(...);                          // 0x006acfe0
 bool GetRwModelAsGameMeshesNoCache(void* obj);                                       // 0x00757d20
 void* CreateCPUBlendModel(void* obj);                                                // 0x00759280
-bool TryGetUIntProperty(cPropertyList* list, uint32_t propId, int* out);             // 0x00410370
+extern "C" bool TryGetUIntProperty(void*, uint32_t, int*) throw(...);                // 0x00410370
 struct VariantFloatView { float* GetFloat(); // 0x0041ea70
 };
 
@@ -153,10 +154,10 @@ void AssignVecA(void* dst, const void* src);                                    
 void CopyModelProps6(cPropertyList* list, void* dst, int n);                         // 0x00753e00
 void BuildModelSlot(int* self, uint32_t value);                                      // 0x00756280
 void* ConstructGameModelResource(void* mem);                                         // 0x007004d0
-void CopyGameModelSubMesh(void* dst, void* src, int flags, void* ctx);               // 0x0072c0a0
-void BuildGameModelMesh(int a1, void* obj, int a3, int a4);                          // 0x0072c100
-void* CopyRefPtrRange(void* a, void* b, void* c);                                    // 0x006df700
-void __stdcall ReleaseAutoRefRange(void* range, void* end);                          // 0x0059c410
+extern "C" void BuildMeshFromModel(void*, void*, int, void*) throw(...);             // 0x0072c0a0
+extern "C" void BuildMeshListWithBounds(int, void*, int, int) throw(...);            // 0x0072c100
+extern "C" void* CopyRefPtr(void*, void*, void*) throw(...);                         // 0x006df700
+extern "C" void __stdcall ReleaseAutoRefRange(void*, void*) throw(...);              // 0x0059c410
 int  FindMeshSlotIndex(void* self, int a, int b, int c, int d);                      // 0x0071ddc0
 int  GetMeshSlotCount(void* self, int a);                                            // 0x0071dd80
 void AllocMeshSlotBuffer(int n, int sz, void* out);                                  // 0x00720190
@@ -536,7 +537,7 @@ struct LegacyTextureManager {
     static LegacyTextureManager* GetImpl(); // 0x0067dd60
 };
 
-void* GetUnusedManagerA(); // 0x0067dda0
+extern "C" void* GraphicsSystem_0067dda0(); // 0x0067dda0
 void* GetUnusedManagerB(); // 0x0067dd40
 
 struct Material {
@@ -1542,7 +1543,7 @@ void BuildMaterials(MaterialList* pList, uint32_t instanceID, GroupKey baseKey)
     GroupKey key1 = MakeGroupKey(baseKey, 0x29, 1);
     GroupKey key2 = MakeGroupKey(baseKey, 0x29, 2);
     LegacyTextureManager* pTexMgr = LegacyTextureManager::GetImpl();
-    GetUnusedManagerA();
+    GraphicsSystem_0067dda0();
     GetUnusedManagerB();
     Material* pMaterial = new ("Graphics", 0, 0, 0, 0) Material;
     TextureHandle* tex0 = pTexMgr->GetTexture(instanceID, *(uint32_t*)&key0, 0);
@@ -1684,7 +1685,7 @@ void CopyModelProps6(cPropertyList* propSet, void* dstPtr, int n)
     {
         int count;
         float* src;
-        if (GetPropertyAsFloatArray(propSet, 0x61b99cd, &count, &src)) {
+        if (SP::GetPropertyAsFloatArray(propSet, 0x61b99cd, &count, &src)) {
             if (n < count) count = n;
             for (int i = 0; i < count; ++i) dst[i].f0 = src[i];
             for (int i = count; i < n; ++i) dst[i].f0 = src[0];
@@ -1693,7 +1694,7 @@ void CopyModelProps6(cPropertyList* propSet, void* dstPtr, int n)
     {
         int count;
         int* src;
-        if (GetPropertyAsIntArray(propSet, 0x61b99ce, &count, (void**)&src)) {
+        if (SP::GetPropertyAsInt32Array(propSet, 0x61b99ce, &count, &src)) {
             if (n < count) count = n;
             for (int i = 0; i < count; ++i) dst[i].m5 = (uint8_t)src[i];
             for (int i = count; i < n; ++i) dst[i].m5 = (uint8_t)src[0];
@@ -1702,7 +1703,7 @@ void CopyModelProps6(cPropertyList* propSet, void* dstPtr, int n)
     {
         int count;
         int* src;
-        if (GetPropertyAsIntArray(propSet, 0x61b99cf, &count, (void**)&src)) {
+        if (SP::GetPropertyAsInt32Array(propSet, 0x61b99cf, &count, &src)) {
             if (n < count) count = n;
             for (int i = 0; i < count; ++i) {
                 dst[i].m4 = (uint8_t)(src[i] >> 3);
@@ -1749,7 +1750,7 @@ void BuildKDTreeResource(void** dst, void* src)
 bool ModelSlotHelper::PrepareFallback(int arg)
 {
     (void)arg;
-    PrepareModelFallback(m068, m064, 0, 0);
+    FUN_006b4b60(m068, m064, 0, 0);
     return true;
 }
 
@@ -1770,7 +1771,7 @@ void UpdateModelSlotEntry(int modelPtr, int slotValue, int keyValue)
     p.found[0] = -1;
     p.found[1] = -1;
     p.keys[0] = slotValue;
-    char found = FindEltArrayIndices(modelPtr, 2, p.found, p.span, p.keys, p.limits, 0);
+    char found = SelectStreams(modelPtr, 2, p.found, p.span, p.keys, p.limits, 0);
     if (found != 0) {
         *(int*)(p.found[1] * 0x20 + 4 + *(int*)(modelPtr + 8)) = slotValue;
         UpdateModelElement(modelPtr, 1, p.found);
@@ -1862,7 +1863,7 @@ bool RegisterModelResource(void* self, uint32_t id, uint32_t instance)
         Release0(o);
     }
     if (!(char)vc3(pm, 0x2c, 0xf5895eae, 0x44a7f6af, (int)&list.p)) return false;
-    if (!RegisterResourceKey(&key, self)) return false;
+    if (!FUN_006acfe0(&key, self)) return false;
     AutoRef plr(new ("Graphics", 0, 0, 0, 0) PropertyListInitView);
     cPropertyList* pl = (cPropertyList*)plr.p;
     ((PropertyListInitView*)plr.p)->SetParent((PropertyListInitView*)list.p);
@@ -1897,7 +1898,7 @@ void RegisterGameModelWithBox(void* src, uint32_t id, uint32_t instance)
 bool ModelPreloadState::OnKDTreeReady(cJob* job)
 {
     if (job->mSlot == 0 && mKDTree != 0) {
-        RegisterResourceKey((const Key*)((char*)this + 0xf4), mKDTree);
+        FUN_006acfe0((const Key*)((char*)this + 0xf4), mKDTree);
         IRefCount* next = mKDTree;
         IRefCount* prev = (IRefCount*)mModelResource->mKDTreeSource.mpObject;
         if (next != prev) {
@@ -1923,7 +1924,7 @@ bool UnregisterModelById(uint32_t id, uint32_t instance)
         k.mType = 0;
         k.mGroup = 0;
         for (int i = 0; i < 4; i++) {
-            if (GetPropertyAsKey(list.p, 0xf9efbb + i, &k)) UnregisterResourceKey(&k);
+            if (GetPropertyAsKey_006a1250(list.p, 0xf9efbb + i, &k)) FUN_006ad030(&k);
         }
         return true;
     }
@@ -1931,7 +1932,7 @@ bool UnregisterModelById(uint32_t id, uint32_t instance)
     key.mInstance = id;
     key.mType = 0xe6bce5;
     key.mGroup = instance;
-    return UnregisterResourceKey(&key);
+    return FUN_006ad030(&key);
 }
 
 // @ 0x00754770
@@ -1953,7 +1954,7 @@ bool CreateModelInstanceJob::CreateJob(void* out)
             void* x = CreateCPUBlendModel(obj);
             Key k = mKey;
             k.mType = 0xe6bce5;
-            RegisterResourceKey(&k, x);
+            FUN_006acfe0(&k, x);
             SetCachingType(2, obj);
             SetCachingType(4, x);
             res.p->Attach(x);
@@ -1983,7 +1984,7 @@ bool CreateModelInstanceImpl(Key* key, ModelResource** out, uint32_t flags)
             void* x = CreateCPUBlendModel(obj);
             Key k = *key;
             k.mType = 0xe6bce5;
-            RegisterResourceKey(&k, x);
+            FUN_006acfe0(&k, x);
             SetCachingType(2, obj);
             SetCachingType(4, x);
             res.p->Attach(x);
@@ -2204,7 +2205,7 @@ void RefPtrVector::Resize(unsigned int newSize, int fillValue)
         return;
     }
     int* targetEnd = mBegin + newSize;
-    void* rangeEnd = CopyRefPtrRange(endPtr, endPtr, targetEnd);
+    void* rangeEnd = CopyRefPtr(endPtr, endPtr, targetEnd);
     ((ModelJobExt*)this)->ReleaseAutoRefRangeExt(rangeEnd, mEnd);
     mEnd = (int*)((char*)mEnd + ((endPtr - targetEnd) * -4));
 }
@@ -2264,7 +2265,7 @@ __declspec(noinline) void MeshRefVecOps::ResizeMeshRefVec(unsigned int newSize, 
         return;
     }
     int* targetEnd = mBegin + newSize;
-    void* rangeEnd = CopyRefPtrRange(endPtr, endPtr, targetEnd);
+    void* rangeEnd = CopyRefPtr(endPtr, endPtr, targetEnd);
     ((ModelJobExt*)this)->ReleaseAutoRefRangeExt(rangeEnd, mEnd);
     mEnd = (int*)((char*)mEnd + ((endPtr - targetEnd) * -4));
 }
@@ -2274,12 +2275,12 @@ char BuildAndRegisterGameModel(int a1, uint32_t id, uint32_t instance, void* ref
 {
     GameModelResourcePtr holder(new ("Graphics", 0, 0, 0, 0) GameModelResourceInit());
     cGameModelResource* obj = holder.p;
-    BuildGameModelMesh(a1, obj, -1, 0);
+    BuildMeshListWithBounds(a1, obj, -1, 0);
     if (refPtr) {
         eastl::vector<EA::AutoRefCount<SP::cMaterialInfo>, eastl::sp_vector_allocator>& v = obj->mMaterialInfo;
         EA::AutoRefCount<SP::cMaterialInfo>* begin = v.mpBegin;
         EA::AutoRefCount<SP::cMaterialInfo>* end = v.mpEnd;
-        void* r = CopyRefPtrRange(end, end, begin);
+        void* r = CopyRefPtr(end, end, begin);
         ((ModelJobExt*)&v)->ReleaseAutoRefRangeExt(r, (void*)v.mpEnd);
         v.mpEnd -= end - begin;
         const char* const* mm = (const char* const*)obj->mMeshes;
@@ -2323,7 +2324,7 @@ void ModelMeshLoaderOwner::LoadMesh(void* arg)
             return;
         }
     }
-    PrepareModelFallback(loader, (void*)argVal, 0, 0);
+    FUN_006b4b60(loader, (void*)argVal, 0, 0);
 }
 
 // @ 0x00756280
@@ -2437,14 +2438,14 @@ bool ModelRegionBuilder::BuildGameModel(cJob* job)
     AutoRefCountLocal<cGameModelResource> obj(raw);
     SetCachingType(4, obj.p);
     void* holder = *pslot;
-    if (mFieldB0) CopyGameModelSubMesh(holder, obj.p, -1, mVec9c);
-    else CopyGameModelSubMesh(holder, obj.p, -1, 0);
+    if (mFieldB0) BuildMeshFromModel(holder, obj.p, -1, mVec9c);
+    else BuildMeshFromModel(holder, obj.p, -1, 0);
     if (mField98 != 0) {
         typedef EA::AutoRefCount<SP::cMaterialInfo> MatRef;
         eastl::vector<MatRef, eastl::sp_vector_allocator>& mi = obj.p->mMaterialInfo;
         MatRef* begin = mi.mpBegin;
         MatRef* end = mi.mpEnd;
-        void* cp = CopyRefPtrRange(end, end, begin);
+        void* cp = CopyRefPtr(end, end, begin);
         ((ModelJobExt*)&mi)->ReleaseAutoRefRangeExt(cp, mi.mpEnd);
         mi.mpEnd -= (end - begin);
         ((ModelJobExt*)&obj.p->mMaterialInfo)->ResizeMeshRefVec(
@@ -2462,7 +2463,7 @@ bool ModelRegionBuilder::BuildGameModel(cJob* job)
         if (old) old->Release();
     }
     Key key(mModelId, 0xe6bce5, mSlotInstanceIds[slot]);
-    RegisterResourceKey(&key, obj.p);
+    FUN_006acfe0(&key, obj.p);
     return true;
 }
 
@@ -2674,13 +2675,20 @@ int __cdecl HasAnimatedMeshExport(cArenaResource* res)
         char buf[0x38];
         ArenaExportedObject* exported = (ArenaExportedObject*)buf;
         memset(buf, 0, 0x18);
-        eh_vec_ctor_kd(buf + 0x18, 8, 4, (void*)FUN_006c0fa0, (void*)FUN_00c2e4e0);
+        eh_vec_ctor_kd(buf + 0x18, 8, 4, (void*)FUN_006c0fa0, (void*)NoOp);
         *(int*)(buf + 0x18) = 0;
         *(int*)(buf + 0x1c) = 1;
         a->GetExportedObjectByIndex((unsigned int)i, exported);
         bool hit = (exported->typeId == 0x200af);
-        eh_vec_dtor_kd(buf + 0x18, 8, 4, (void*)FUN_00c2e4e0);
+        eh_vec_dtor_kd(buf + 0x18, 8, 4, (void*)NoOp);
         if (hit) return 1;
     }
     return 0;
+}
+
+// Local thiscall alias for the C-linkage ReleaseAutoRefRange (0x0059c410); keeps
+// callers' member-style call bytes while resolving to the defining file's symbol.
+__declspec(noinline) void ModelJobExt::ReleaseAutoRefRangeExt(void* first, void* last)
+{
+    ReleaseAutoRefRange(first, last);
 }

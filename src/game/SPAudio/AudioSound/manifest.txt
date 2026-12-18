@@ -37,7 +37,7 @@
 ../src/game/SPAudio/AudioSound.cpp  ?FindZone@ResourceInstrumentBank@Audio@EA@@QAE_NHHAAUtInstrumentZone@23@@Z  00a1b160  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPAudio/AudioSound.cpp  ?ConfigureNoteImpl@RetailAudioSound@@QAEDXZ  00a1eb50  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPAudio/AudioSound.cpp  ??0RetailAudioSound@@QAE@XZ  00a1fbb0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPAudio/AudioSound.cpp  ?FUN_00a1b6c0@pool_00a1b6c0@@QAEXPAPAUnode_00a1b6c0@@I@Z  00a1b6c0  /O2 /MD /Gy /EHsc /TP /GR- /Isrc/game/include
+../src/game/SPAudio/AudioSound.cpp  ?DoFreeNodes@FixedHashHeader@@QAEXPAXI@Z  00a1b6c0  /O2 /MD /Gy /EHsc /TP /GR- /Isrc/game/include
 ../src/game/SPAudio/AudioSound.cpp  ?Assign@SoundCellVec@@QAEPAU1@ABU1@@Z  00a1e520  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPAudio/AudioSound.cpp  ??0?$FixedHashMap@$0BE@$0M@$0BF@U?$SoundHashTable@$0BE@$0A@@@@FixedHash@@QAE@ABUKeyHash@1@ABUKeyEqual@1@@Z  00a1e320  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPAudio/AudioSound.cpp  ??0?$FixedHashMap@$0CI@$0M@$0CJ@U?$SoundHashTable@$0CI@$0A@@@@FixedHash@@QAE@ABUKeyHash@1@ABUKeyEqual@1@@Z  00a1e420  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
