@@ -1146,37 +1146,6 @@ void FUN_0109c5e0(void* job, void* cmd, void* ctx, void* sim)
     }
 }
 
-// @ 0x0109c7d0
-void MtEntityEntityBroadPhaseListener::addCollisionPair(int* pair)
-{
-    char* s = (char*)this;
-    int* listener = *(int**)(s + 8);
-    char* e1 = (char*)(*pair + *(char*)(*pair + 5));
-    char* e2 = (char*)(pair[1] + *(char*)(pair[1] + 5));
-    char* a = e1 + *(int*)(e1 + 0x10);
-    char* b = e2 + *(int*)(e2 + 0x10);
-    if (((char*)listener)[0x54] && !a[0x99] && !b[0x99] && *(int*)(a + 0x5c) != *(int*)(b + 0x5c)) {
-        if ((uint)*(int*)((char*)listener + 0x5c) == (*(uint*)((char*)listener + 0x60) & 0x3fffffff))
-            FUN_0107f530((char*)listener + 0x58, 8);
-        int idx = *(int*)((char*)listener + 0x5c);
-        int* arr = *(int**)((char*)listener + 0x58);
-        arr[idx * 2] = *pair;
-        arr[idx * 2 + 1] = pair[1];
-        *(int*)((char*)listener + 0x5c) = *(int*)((char*)listener + 0x5c) + 1;
-        return;
-    }
-    // no collision pair to report: classify the agent pair in the simulation's pair table
-    char* table = *(char**)(*(int*)((char*)listener + 0x2c) + 0x78);
-    int   base = *(int*)table;
-    int   i1 = *(unsigned short*)(e1 + 0x1a);
-    int   i2 = *(unsigned short*)(e2 + 0x1a);
-    char  cls = *(char*)(base + i2 + i1 * 8 + 0x19d4);
-    if (cls) {
-        table[0xc] = *(char*)(base + (int)cls * 0x3c + 0x1a24);
-        hkWorldAgentUtil::addAgent((hkLinkedCollidable*)e1, (hkLinkedCollidable*)e2, *(const hkProcessCollisionInput*)table);
-    }
-}
-
 // the pair of broad phase handles and the array that delays them
 struct hkHandlePair_0109c890
 {
@@ -1196,6 +1165,38 @@ struct hkHandlePairArray_0109c890
         m_size++;
     }
 };
+
+// the dispatcher's agent tables
+struct hkDispatcherTables_0109c7d0
+{
+    char pad0000[0x19d4];
+    char m_quality[8][8];                  // +0x19d4  [layer of A][layer of B]
+    char pad1a14[0x1a24 - 0x1a14];
+    struct { char m_type; char pad[0x3b]; } m_agents[1];   // +0x1a24
+};
+
+// @ 0x0109c7d0
+void MtEntityEntityBroadPhaseListener::addCollisionPair(int* pair)
+{
+    char* const handleA = (char*)(pair[0] + *(char*)(pair[0] + 5));
+    char* const handleB = (char*)(pair[1] + *(char*)(pair[1] + 5));
+    char* const bodyA = handleA + *(int*)(handleA + 0x10);
+    char* const bodyB = handleB + *(int*)(handleB + 0x10);
+    char* const world = *(char**)((char*)this + 8);
+    if (world[0x54] && !bodyA[0x99] && !bodyB[0x99] && *(int*)(bodyA + 0x5c) != *(int*)(bodyB + 0x5c)) {
+        hkHandlePairArray_0109c890& added = *(hkHandlePairArray_0109c890*)(world + 0x58);
+        added.pushBack(*(const hkHandlePair_0109c890*)pair);
+        return;
+    }
+    // no pair to delay: classify the two collidables by their layers and add an agent
+    char* const input = *(char**)(*(char**)(world + 0x2c) + 0x78);
+    const hkDispatcherTables_0109c7d0* const tables = *(const hkDispatcherTables_0109c7d0**)input;
+    const char quality = tables->m_quality[*(unsigned short*)(handleA + 0x1a)][*(unsigned short*)(handleB + 0x1a)];
+    if (quality) {
+        input[0xc] = tables->m_agents[quality].m_type;
+        hkWorldAgentUtil::addAgent((hkLinkedCollidable*)handleA, (hkLinkedCollidable*)handleB, *(const hkProcessCollisionInput*)input);
+    }
+}
 
 // @ 0x0109c890
 void MtEntityEntityBroadPhaseListener::removeCollisionPair(int* pair)
