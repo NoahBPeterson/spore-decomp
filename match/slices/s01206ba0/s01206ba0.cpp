@@ -385,22 +385,24 @@ int AggregateVolume::GetBBox(const Matrix44Affine* xf, const void* unused, AABB*
 // =======================================================================================
 // BoxVolumeInstance interval helpers (0x01207310, 0x01207460)
 
+static __forceinline float AbsBits(float x)
+{
+    union { float f; unsigned int u; } b;
+    b.f = x;
+    b.u &= 0x7fffffffu;
+    return b.f;
+}
 // @ 0x01207310
-// NOTE: void function.  Semantics are exact (see nonmatching/partial notes); the only
-// difference from retail is the leftover, ABI-undefined EAX at return (retail happens to
-// leave the |p[0x1e]| product bits there, our compiler leaves the argument address).
 void BoxVolumeInstance_GetInterval(const __m128* pos, const __m128* dir, float* out)
 {
     const float* p = (const float*)pos;
-    const float* q = (const float*)dir;
-    float d = Get(Dot3(*dir, *pos), 0);
-    out[0] = d;
+    const float d = Get(Dot3(*dir, *pos), 0);
     out[1] = d;
-
-    float e0 = p[0x1c] * (p[4] * q[0] + (p[5] * q[1] + p[6] * q[2]));
-    float e1 = p[0x1d] * (p[8] * q[0] + (p[9] * q[1] + p[10] * q[2]));
-    float e2 = p[0x1e] * (p[0xc] * q[0] + (p[0xd] * q[1] + p[0xe] * q[2]));
-    float e = fabsf(e2) + fabsf(e1) + fabsf(e0);
+    out[0] = d;
+    const float d0 = Get(Dot3(pos[1], *dir), 0);
+    const float d1 = Get(Dot3(pos[2], *dir), 0);
+    const float d2 = Get(Dot3(pos[3], *dir), 0);
+    const float e = AbsBits(p[0x1c] * d0) + AbsBits(p[0x1d] * d1) + AbsBits(p[0x1e] * d2);
     out[0] = d - e;
     out[1] = d + e;
 }
