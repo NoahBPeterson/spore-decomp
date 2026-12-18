@@ -4,3 +4,4 @@ slices/s004e12c0/s004e12c0.cpp  ?GetPropertyFloat@@YAMPAUPropertyHolder@@HM@Z   
 slices/s004e12c0/s004e12c0.cpp  ?ContainerIteratorHelper@@YIPAXPAX@Z  004e1a20  /Od /Ob1 /MD /Gy /TP
 slices/s004e12c0/s004e12c0.cpp  ?find@BigTable@@QAE?AUBigIter@@ABI@Z  004e14e0  /Od /Ob1 /MD /Gy /TP
 slices/s004e12c0/s004e12c0.cpp  ?push_back@Vec@fm_4e18e0@@QAEXABUConstraint2@2@@Z  004e18e0  /Od /Ob1 /MD /Gy /TP
+slices/s004e12c0/s004e12c0.cpp  ?DoInsertValue@ProfileTable@@QAE?AUProfileInsertResult@@ABUResourceKey@@UUniqueKeys@@@Z  004e12c0  /Od /Ob1 /MD /Gy /TP
