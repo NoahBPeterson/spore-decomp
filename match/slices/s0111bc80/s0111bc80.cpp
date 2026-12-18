@@ -178,8 +178,17 @@ void hkGeomConvexHullBuilder::buildConvexHull(const hkGeomConvexHullTolerances& 
 	const hkVector4* vertices, int numVertices, hkGeomHull& hull, hkArray<hkVector4>& outVertices)
 {
 	outVertices.m_size = 0;
-	for (int i = 0; i < numVertices; ++i)
-		outVertices.pushBack(vertices[i]);
+	for (int i = 0; i < numVertices; i++)
+	{
+		if (outVertices.m_size == outVertices.getCapacity())
+			hkArrayUtil::_reserveMore(&outVertices, (int)sizeof(hkVector4));
+		hkVector4& to = outVertices.m_data[outVertices.m_size++];
+		const hkVector4& from = vertices[i];
+		to.x = from.x;
+		to.y = from.y;
+		to.z = from.z;
+		to.w = from.w;
+	}
 
 	hkVector4 scale;
 	hkVector4 center;
@@ -189,28 +198,28 @@ void hkGeomConvexHullBuilder::buildConvexHull(const hkGeomConvexHullTolerances& 
 	if (outVertices.m_size > 1)
 		quickSortVertices(outVertices.m_data, 0, outVertices.m_size - 1, vectorLessAndMergeCoordinates);
 
-	int welded;
-	weldXsortedVertices(tolerances.m_weldTolerance, outVertices, welded);
-	if (tolerances.m_removeCollinear && welded < 300)
-		removeCollinearVertices(outVertices, 0.001f);
-
-	hkBool changed(1);
-	char stuck = 0;
-	char cur = 1;
-	char prev = 0;
-	while (prev == 0 || cur != 0)
 	{
-		stuck = (cur == 0);
-		for (int i = 0; i < outVertices.m_size; ++i)
-			outVertices.m_data[i].w = 0.0f;
-		hull.m_edges.m_size = 0;
-		buildHullRecursive(tolerances, &outVertices, 0, outVertices.m_size - 1, hull);
-		removeUnusedVertices(hull, outVertices);
-		removeFlaggedVertices(outVertices);
-		markRedundantVertices(hull, 0, outVertices.m_size - 1, tolerances, changed);
-		removeFlaggedVertices(outVertices);
-		cur = stuck;
-		prev = changed.m_bool;
+		int welded;
+		weldXsortedVertices(tolerances.m_weldTolerance, outVertices, welded);
+		if (tolerances.m_removeCollinear && welded < 300)
+			removeCollinearVertices(outVertices, 0.001f);
+	}
+
+	{
+		hkBool changed(1);
+		hkBool lastPass(0);
+		while (lastPass.m_bool == 0 || changed.m_bool != 0)
+		{
+			lastPass.m_bool = (changed.m_bool == 0);
+			for (int i = 0; i < outVertices.m_size; ++i)
+				outVertices.m_data[i].w = 0.0f;
+			hull.m_edges.m_size = 0;
+			buildHullRecursive(tolerances, &outVertices, 0, outVertices.m_size - 1, hull);
+			removeUnusedVertices(hull, outVertices);
+			removeFlaggedVertices(outVertices);
+			markRedundantVertices(hull, 0, outVertices.m_size - 1, tolerances, changed);
+			removeFlaggedVertices(outVertices);
+		}
 	}
 
 	if (tolerances.m_recentre)
