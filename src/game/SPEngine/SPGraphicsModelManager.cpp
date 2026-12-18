@@ -3496,9 +3496,9 @@ void cModelWorld::GetModelResourceIDs(Model* model, uint32_t* pInstance, uint32_
     cMWModelInternal* m = model ? static_cast<cMWModelInternal*>(model) : 0;
     uint32_t inst = 0, group = 0;
     ResInfo* p = (ResInfo*)m->mpField90;
-    volatile uint32_t tmp;
+    struct { uint32_t instance; volatile uint32_t type; uint32_t group; } key;
     if (p) {
-        tmp = p->fieldC;
+        key.type = p->fieldC;
     } else {
         ResHolder* y = (ResHolder*)m->mpField9c;
         if (y) {
@@ -3506,7 +3506,7 @@ void cModelWorld::GetModelResourceIDs(Model* model, uint32_t* pInstance, uint32_
             if (p) {
                 y = (ResHolder*)m->mpField9c;
                 p = y->Get();
-                tmp = p->fieldC;
+                key.type = p->fieldC;
             }
         }
     }
