@@ -810,42 +810,60 @@ void SP::TelemetryItemList::FreeNodes()
   }
 }
 
+int*  __cdecl CopyInts_007eb430(const int* first, const int* last, int* dest);               // 0x007eb060
+int*  __cdecl CopyIntsBackward_007eb430(const int* first, const int* last, int* destEnd);    // 0x00c16090
+void  __cdecl FillInts_007eb430(int* first, int* last, const int& value);                    // 0x0071e5e0
+void  __cdecl FillIntsN_007eb430(int* first, uint32_t n, const int& value);                  // 0x0071e7a0
+static __forceinline int* UninitCopyInts_007eb430(const int* first, const int* last, int* dest)
+{
+    for (; first != last; ++first, ++dest)
+        if (dest)
+            *dest = *first;
+    return dest;
+}
+static __forceinline void UninitFillIntsN_007eb430(int* first, uint32_t n, const int& value)
+{
+    for (; n > 0; --n, ++first)
+        if (first)
+            *first = value;
+}
+
 // @ 0x007eb430
 void SP::IntVecBase::DoInsertValues(int* position, uint32_t n, const int& value)
 {
-  uint32_t nPosition = (uint32_t)(position - mpBegin);
-  uint32_t nElementCount = (uint32_t)(mpEnd - mpBegin);
-  if ((uint32_t)(mpCapacity - mpEnd) >= n) {
-    uint32_t nElementsAfter = nElementCount - nPosition;
-    if (nElementsAfter < n) {
-      int* pOldEnd = mpEnd;
-      uint32_t nU = n - nElementsAfter;
-      mpEnd = mpEnd + nU;
-      for (uint32_t i = 0; i < nU; ++i) pOldEnd[i] = value;
-      int* pDst = mpEnd;
-      for (uint32_t i = 0; i < nElementsAfter; ++i) pDst[i] = position[i];
-      for (uint32_t i = 0; i < nElementsAfter; ++i) position[i] = value;
-      return;
+    if (n <= (uint32_t)(mpCapacity - mpEnd)) {
+        if (n > 0) {
+            const int temp = value;
+            const uint32_t nExtra = (uint32_t)(mpEnd - position);
+            int* const pEnd = mpEnd;
+            if (n < nExtra) {
+                CopyInts_007eb430(pEnd - n, pEnd, pEnd);
+                mpEnd += n;
+                CopyIntsBackward_007eb430(position, pEnd - n, pEnd);
+                FillInts_007eb430(position, position + n, temp);
+            } else {
+                FillIntsN_007eb430(pEnd, n - nExtra, temp);
+                mpEnd += n - nExtra;
+                CopyInts_007eb430(position, pEnd, mpEnd);
+                mpEnd += nExtra;
+                FillInts_007eb430(position, pEnd, temp);
+            }
+        }
+    } else {
+        const uint32_t nPrevSize = (uint32_t)(mpEnd - mpBegin);
+        const uint32_t nGrowSize = nPrevSize > 0 ? 2 * nPrevSize : 1;
+        const uint32_t nNewSize = nGrowSize > nPrevSize + n ? nGrowSize : nPrevSize + n;
+        int* const pNewData = nNewSize ? (int*)operator new[](nNewSize * sizeof(int), "App", 0, 0, "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1) : 0;
+        int* pNewEnd = UninitCopyInts_007eb430(mpBegin, position, pNewData);
+        UninitFillIntsN_007eb430(pNewEnd, n, value);
+        pNewEnd += n;
+        pNewEnd = UninitCopyInts_007eb430(position, mpEnd, pNewEnd);
+        if (mpBegin && ((int*)mpBegin)[-1] != 0)
+            operator delete[](mpBegin);
+        mpBegin = pNewData;
+        mpEnd = pNewEnd;
+        mpCapacity = pNewData + nNewSize;
     }
-    int* pOldEnd = mpEnd;
-    uint32_t nMove = nElementsAfter - n;
-    for (uint32_t i = nMove; i > 0; --i) pOldEnd[i - 1 + n] = pOldEnd[i - 1];
-    for (uint32_t i = 0; i < n; ++i) position[i] = value;
-    mpEnd = pOldEnd + n;
-    return;
-  }
-  uint32_t nOldCapacity = (uint32_t)(mpCapacity - mpBegin);
-  uint32_t nNewCapacity = nOldCapacity + (nOldCapacity >> 1);
-  if (nNewCapacity < nElementCount + n) nNewCapacity = nElementCount + n;
-  int* pNewData = nNewCapacity ? (int*)AppAlloc(nNewCapacity * 4) : 0;
-  int* pDst = pNewData;
-  for (int* p = mpBegin; p != position; ++p) *pDst++ = *p;
-  for (uint32_t i = 0; i < n; ++i) *pDst++ = value;
-  for (int* p = position; p != mpEnd; ++p) *pDst++ = *p;
-  if (mpBegin && ((uint32_t*)mpBegin)[-1]) operator delete(mpBegin);
-  mpBegin = pNewData;
-  mpEnd = pDst;
-  mpCapacity = pNewData + nNewCapacity;
 }
 
 // The dump path: eastl::string16(const wchar_t*), whose constructor and destructor eastl/string.h (hand-maintained)
