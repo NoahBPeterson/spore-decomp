@@ -4166,23 +4166,25 @@ void SlotCell::Assign(int* src)
     *dst = *src;
 }
 
+struct ModelEvent_00745710 { int mWords[7]; };   // eight to a block
+struct ModelEventIter_00745710 { ModelEvent_00745710* mpCurrent; ModelEvent_00745710* mpBegin; ModelEvent_00745710* mpEnd; ModelEvent_00745710** mpCurrentArrayPtr; };
+
 // @ 0x00745710
 int* DequeIter::Advance(int n)
 {
-    int* self = (int*)this;
-    int d = (self[0] - self[1]) / 0x1c + n;
-    if (d < 8) {
-        self[0] = self[0] + n * 0x1c;
-        return self;
+    ModelEventIter_00745710& it = *(ModelEventIter_00745710*)this;
+    const int position = (int)(it.mpCurrent - it.mpBegin) + n;
+    if ((unsigned int)position < 8)
+        it.mpCurrent += n;
+    else {
+        const int block = (0x1000000 + position) / 8 - 0x1000000 / 8;
+        ModelEvent_00745710** const array = it.mpCurrentArrayPtr + block;
+        it.mpCurrentArrayPtr = array;
+        it.mpBegin = *array;
+        it.mpEnd = it.mpBegin + 8;
+        it.mpCurrent = it.mpBegin + (position - block * 8);
     }
-    int i = ((d + 0x1000000 + ((d + 0x1000000) >> 31 & 7)) >> 3) - 0x200000;
-    int* p = (int*)(self[3] + i * 4);
-    self[3] = (int)p;
-    int v = *p;
-    self[1] = v;
-    self[2] = v + 0xe0;
-    self[0] = self[1] + (d - i * 8) * 0x1c;
-    return self;
+    return (int*)this;
 }
 
 // @ 0x007457a0
