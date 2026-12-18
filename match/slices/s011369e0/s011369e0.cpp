@@ -814,40 +814,56 @@ int __cdecl FUN_01137910(int* param_1)
 }
 
 // ---------------------------------------------------------------------------
+struct PlayerRequest
+{
+	char pad0[0x18];
+	int mBuffered;
+	char pad1c[0x34];
+};
+// One entry of the player's chunk table.
+struct PlayedChunk
+{
+	int* mChunk;
+	MixSlotFree* mStream;
+	int f8;
+	uint8_t mEntry;
+	uint8_t mState;
+	uint8_t mChannel;
+	uint8_t pad;
+};
 // @ 0x01137950
 // ---------------------------------------------------------------------------
 void __fastcall FUN_01137950(int param_1)
 {
-	uint8_t* pc = (uint8_t*)(param_1 + 0x69);
-	for (int count = 0x14; count != 0; count--)
+	for (int i = 0; i < 0x14; ++i)
 	{
-		if (*pc == 2)
+		PlayedChunk& slot = ((PlayedChunk*)(param_1 + 0x5c))[i];
+		if (slot.mState == 2)
 		{
-			int iVar3 = *(int*)((uint32_t)pc[1] * 0x30 + 8 +
-			                    (uint32_t)*(uint16_t*)(param_1 + 0x1c4) + param_1);
-			int iVar2 = *(int*)(iVar3 + 0x24) + (uint32_t)pc[-1] * 0x14;
-			int iVar4 = *(int*)(iVar2 + 0xc + iVar3);
-			if (iVar4 != 0)
+			const uint8_t index = slot.mEntry;
+			const int player = *(int*)(param_1 + *(uint16_t*)(param_1 + 0x1c4) + slot.mChannel * 0x30 + 8);
+			const int entry = player + *(int*)(player + 0x24) + index * 0x14;
+			int remaining = *(int*)(entry + 0xc);
+			if (remaining != 0)
 			{
-				if (pc[-1] == *(uint8_t*)(iVar3 + 0x31))
-					iVar4 -= *(int*)(iVar3 + 0x1c);
+				if (index == *(uint8_t*)(player + 0x31))
+					remaining -= *(int*)(player + 0x1c);
 				else
-					iVar4 -= *(int*)(iVar2 + iVar3 + 8);
+					remaining -= *(int*)(entry + 8);
 			}
-			if (iVar4 == 0)
+			if (remaining == 0)
 			{
-				*pc = 0;
-				if (*(int*)(pc - 0xd) != 0)
+				slot.mState = 0;
+				if (slot.mChunk != 0)
 				{
-					int* pi = (int*)((uint32_t)pc[1] * 0x50 + *(int*)(param_1 + 0x58) + 0x18);
-					*pi -= *(int*)(*(int*)(pc - 0xd) + 4);
-					if (*(int*)(pc - 9) != 0)
-						((MixSlotFree*)*(int*)(pc - 9))->FUN_011e7c70(*(int*)(pc - 0xd));
-					*(int*)(pc - 0xd) = 0;
+					PlayerRequest& request = (*(PlayerRequest**)(param_1 + 0x58))[slot.mChannel];
+					request.mBuffered -= slot.mChunk[1];
+					if (slot.mStream != 0)
+						slot.mStream->FUN_011e7c70((int)slot.mChunk);
+					slot.mChunk = 0;
 				}
 			}
 		}
-		pc += 0x10;
 	}
 }
 
