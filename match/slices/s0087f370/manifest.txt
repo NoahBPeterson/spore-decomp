@@ -1,3 +1,4 @@
 # source (relative to match/)   symbol   original VA   [cl flags override]
 slices/s0087f370/s0087f370.cpp  ?FUN_0087f550@?$Loc@$0BA@@@QAEPAXPBU1@@Z              0087f550  /O2 /MD /Gy /EHsc /TP /GS-
 slices/s0087f370/s0087f370.cpp  ?Clear@LocaleTree@@QAEXPAURbtNode@@@Z               0087fe10  /O2 /MD /Gy /EHsc /TP /GS-
+slices/s0087f370/s0087f370.cpp  ?DoInsertValue@?$rbtree@V?$basic_string@_WVallocator@eastl@port_0087fbe0@@@eastl@port_0087fbe0@@V123@U?$less@V?$basic_string@_WVallocator@eastl@port_0087fbe0@@@eastl@port_0087fbe0@@@23@U?$use_self@V?$basic_string@_WVallocator@eastl@port_0087fbe0@@@eastl@port_0087fbe0@@@23@@eastl@port_0087fbe0@@QAE?AU?$pair@U?$rbtree_iterator@V?$basic_string@_WVallocator@eastl@port_0087fbe0@@@eastl@port_0087fbe0@@@eastl@port_0087fbe0@@_N@23@ABV?$basic_string@_WVallocator@eastl@port_0087fbe0@@@23@Utrue_type@23@@Z  0087fbe0  /O2 /MD /Gy /TP /arch:SSE /fp:fast
