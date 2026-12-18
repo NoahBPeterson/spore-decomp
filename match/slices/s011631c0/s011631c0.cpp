@@ -235,35 +235,32 @@ extern "C" int MixRampSqrt(float* dst, int n, float a, float b, int start, int t
 // @ 0x01163620
 extern "C" int MixRampLinear(float* dst, int n, float a, float b, int start, int total)
 {
-    float d = b - a;
-    int endAll = n - 1 + start;
-    int lim = total - 1;
-    if (endAll <= lim) lim = endAll;
-    int i = start;
-    for (; i < 0; ++i) *dst++ = a;
-    float step = d / (float)total;
-    if (d < g_01485378) {
-        if (i <= lim) {
-            int cnt = lim - i + 1;
-            int k = i + 1;
-            i += cnt;
-            do {
-                *dst++ = b - ((float)total - (float)k) * step;
-                ++k;
-            } while (--cnt);
-        }
-    } else {
-        if (i <= lim) {
-            int cnt = lim - i + 1;
-            int k = i + 1;
-            i += cnt;
-            do {
-                *dst++ = a + (float)k * step;
-                ++k;
-            } while (--cnt);
-        }
+    float* out = dst;
+    const float d = b - a;
+    const int last = n + start - 1;
+    int end;
+    if (last > total - 1)
+        end = total - 1;
+    else
+        end = last;
+
+    for (; start < 0; start++)
+        *out++ = a;
+
+    const float step = d / (float)total;
+    if (d >= 0.0f)
+    {
+        for (; start <= end; start++)
+            *out++ = a + (float)(start + 1) * step;
     }
-    for (int k = i; k <= endAll; ++k) *dst++ = b;
+    else
+    {
+        const float span = (float)total;
+        for (; start <= end; start++)
+            *out++ = b - (span - (float)(start + 1)) * step;
+    }
+    for (; start <= last; start++)
+        *out++ = b;
     return 1;
 }
 
