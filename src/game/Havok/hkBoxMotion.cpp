@@ -490,16 +490,19 @@ void hkBoxMotion::getInertiaInvWorld(hkMatrix3_s0109_8200& out) const
 void hkBoxMotion::getInertiaWorld(hkMatrix3_s0109_8200& out) const
 {
     const hkRotation_s0109_8200& rot = *(const hkRotation_s0109_8200*)&m_motionState.m_transform.m_rotation[0];
-    __declspec(align(16)) hkVector4_s0109_8200 inv;
-    inv.x = 1.0f / m_inertiaAndMassInv.x;
-    inv.y = 1.0f / m_inertiaAndMassInv.y;
-    inv.z = 1.0f / m_inertiaAndMassInv.z;
-    inv.w = 0.0f;
-    for (int i = 0; i < 12; ++i)
-        out.m_el[i] = 0.0f;
-    out.m_el[0]  = inv.x;
-    out.m_el[5]  = inv.y;
-    out.m_el[10] = inv.z;
+    const float ix = 1.0f / m_inertiaAndMassInv.x;
+    const float iy = 1.0f / m_inertiaAndMassInv.y;
+    const float iz = 1.0f / m_inertiaAndMassInv.z;
+    __declspec(align(16)) hkVector4_s0109_8200 d;
+    d.x = ix;
+    d.y = iy;
+    d.z = iz;
+    hkSetZero(((hkVector4_s0109_8200*)out.m_el)[0]);
+    hkSetZero(((hkVector4_s0109_8200*)out.m_el)[1]);
+    hkSetZero(((hkVector4_s0109_8200*)out.m_el)[2]);
+    hkElement(out, 0, 0) = ix;
+    hkElement(out, 1, 1) = iy;
+    hkElement(out, 2, 2) = iz;
     out.changeBasis(rot);
 }
 
