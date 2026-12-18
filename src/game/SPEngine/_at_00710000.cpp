@@ -2277,11 +2277,11 @@ void MeshBuilder8::addIndices1(int count, const int* values, int delta)
 // @ 0x00718740
 void MeshBuilder8::addIndicesSlot(int count, const int* values, int index, int delta)
 {
-    VecN_s0071_8640& v = v188[2 + index].v;
-    v.insert(v.mpEnd, values, values + count, count);
+    int n = count;
+    v188[2 + index].v.insert(v188[2 + index].v.mpEnd, values, values + n, *(volatile int*)&count);
     if (delta != 0) {
-        int* p = (int*)v.mpEnd - count;
-        while (p != (int*)v.mpEnd) {
+        int* p = (int*)v188[2 + index].v.mpEnd - n;
+        while (p != (int*)v188[2 + index].v.mpEnd) {
             *p += delta;
             ++p;
         }
@@ -2291,11 +2291,11 @@ void MeshBuilder8::addIndicesSlot(int count, const int* values, int index, int d
 // @ 0x007187b0
 void MeshBuilder8::addIndicesSlot6(int count, const int* values, int index, int delta)
 {
-    VecN_s0071_8640& v = v188[6 + index].v;
-    v.insert(v.mpEnd, values, values + count, count);
+    int n = count;
+    v188[6 + index].v.insert(v188[6 + index].v.mpEnd, values, values + n, *(volatile int*)&count);
     if (delta != 0) {
-        int* p = (int*)v.mpEnd - count;
-        while (p != (int*)v.mpEnd) {
+        int* p = (int*)v188[6 + index].v.mpEnd - n;
+        while (p != (int*)v188[6 + index].v.mpEnd) {
             *p += delta;
             ++p;
         }

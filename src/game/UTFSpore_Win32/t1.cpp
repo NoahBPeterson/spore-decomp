@@ -1314,12 +1314,11 @@ extern "C" char* GetT1NameProperty(T1Class* t, int unused, int16 kind)
 // @ 0x008b8c80
 extern "C" short FF_GetAW_T1Class(T1Class* t, int16 idx)
 {
-    int16 outX = 0;
-    int16 outW;
-    void* g = tsi_T1GetGlyphByIndex(t, (uint16)idx, &outX, &outW, 0, -1);
     short result = 0;
+    int16 outW;
+    void* g = tsi_T1GetGlyphByIndex(t, (uint16)idx, (int16*)&t, &outW, 0, -1);
     if (g != 0) {
-        result = outX;
+        result = *(int16*)&t;
         Delete_GlyphClass(static_cast<GlyphClass*>(g));
     }
     return result;

@@ -742,15 +742,15 @@ bool __cdecl SlotVectorInsert(SlotVector* v, void* value)
 // @ 0x00abed40
 void cInteraction_s00ab_e110::SetTarget(cInteractionTarget* target)
 {
-  SlotVector* const pVec = &mTargetList;
-  if (pVec->mBeginIndex != kSlotEmpty) {
+  if (mTargetList.mBeginIndex != kSlotEmpty) {
+    SlotVector* const pVec = &mTargetList;
     do {
       _ReadWriteBarrier();
       u32 i = pVec->mBeginIndex;
       if (i >= kSlotEmpty) i = pVec->endIndex();
       SlotIter out;
       ((RemoveTargetFn)mpVtbl->mSlots[20])(this, &out, pVec, i);
-    } while (pVec->mBeginIndex != kSlotEmpty);
+    } while (mTargetList.mBeginIndex != kSlotEmpty);
   }
   ((AddTargetFn)mpVtbl->mSlots[19])(this, target);
 }

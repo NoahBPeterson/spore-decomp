@@ -839,19 +839,18 @@ void EA::Audio::VoiceContainer_s00a3_3ee0::SetSendId(uint32_t id)
 namespace SP { namespace Audio {
 bool cEapdMessage::Init(EA::Audio::Command_s00a3_3ee0* cmd)
 {
-    bool ok0 = false;
-    if (!cmd)
-        return ok0;
-    mOffset = 0;
-    uint32_t type;
-    void* unused;
     bool ok = false;
-    uint32_t* p = ((uint32_t*)((EA::Audio::Command*)cmd)->EnumParameter((*(unsigned int*)(&mOffset)), &type, (unsigned int*)(&unused), 0));
-    if (p && type == 0x40fdfd9) {
-        mpCommand = cmd;
-        mValue = *p;
-        mCurrentOffset = mOffset;
-        return true;
+    if (cmd) {
+        mOffset = 0;
+        uint32_t type;
+        void* unused;
+        uint32_t* p = cmd->EnumParameter(&mOffset, &type, &unused, 0);
+        if (p && type == 0x40fdfd9) {
+            mpCommand = cmd;
+            mValue = *p;
+            mCurrentOffset = mOffset;
+            ok = true;
+        }
     }
     return ok;
 }

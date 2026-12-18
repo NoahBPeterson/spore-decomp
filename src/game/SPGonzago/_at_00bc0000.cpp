@@ -6444,24 +6444,29 @@ void cAgentOrderManager::FreeAll()
     }
 }
 
+extern "C" char g_1466998[];
+extern "C" char g_13ec458[];
+
 // @ 0x00bcaa50
 void OrderList::ReleaseNode(char** out, NodeRef node)
 {
-    char* link = *(char**)(*(char**)node.p + 4);
+    node.p = *(char**)node.p;
+    char* link = *(char**)(node.p + 4);
     char* next = *(char**)link;
     char* prev = *(char**)(link + 4);
     *(char**)prev = next;
-    *(char**)(next + 4) = prev;
+    *(char**)(*(char**)link + 4) = *(char**)(link + 4);
 
-    *(void**)(link + 8) = (void*)0x1466998;
+    *(void**)(link + 8) = g_1466998;
+    _ReadWriteBarrier();
     IRefCount_s00bc_a040* r = *(IRefCount_s00bc_a040**)(link + 0x1a8);
     if (r != 0) {
         r->Release();
     }
-    *(void**)(link + 8) = (void*)0x13ec458;
+    *(void**)(link + 8) = g_13ec458;
     *(void**)link = *(void**)((char*)this + 0x18);
     *(void**)((char*)this + 0x18) = link;
-    *out = *(char**)node.p;
+    *out = node.p;
 }
 
 // 0x00bcaab0: not byte-exact; the byte-exact version is the lifted one in match/slices/s00bcaab0/s00bcaab0.cpp
