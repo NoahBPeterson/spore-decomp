@@ -1,2 +1,1 @@
 # source  symbol  va  flags   (proved equivalent, not byte-exact: tools/contrib/prove.py)
-slices/s0116b1c0/s0116b1c0.cpp  ?Reader_Pull_116c0f0@@YAHPAUReader@@HPAH1@Z  0116c0f0  /vc71 /O2 /MD /Gy /TP /arch:SSE
