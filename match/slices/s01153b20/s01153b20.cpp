@@ -430,6 +430,8 @@ void __fastcall FUN_011544d0(int self)
 }
 
 // ---------------------------------------------------------------------------
+extern "C" void FUN_01163b50();   // 0x01163b50
+extern "C" void FUN_01163bc0();   // 0x01163bc0
 // @ 0x01154580
 // ---------------------------------------------------------------------------
 uint32_t __cdecl FUN_01154580(int self, int ctx)
@@ -437,9 +439,9 @@ uint32_t __cdecl FUN_01154580(int self, int ctx)
     MixRamp* ramp = (MixRamp*)(self + 0x44);
     DelayLine* delay = (DelayLine*)(self + 0x5c);
 
-    *(void**)(self + 0x44) = (void*)0x01163b50;   // MixDispatch
-    *(void**)(self + 0x48) = (void*)0x01163bc0;   // cMixRamp::ClearFade
-    delay->FUN_00fccdd0((void*)(self + 0x44));
+    ((void**)ramp)[0] = (void*)&FUN_01163b50;   // MixDispatch
+    ((void**)ramp)[1] = (void*)&FUN_01163bc0;   // cMixRamp::ClearFade
+    delay->FUN_00fccdd0(ramp);
 
     int sysQ = *(int*)(*(int*)(self + 4));
     int top = *(int*)(sysQ + 0xc);
@@ -456,7 +458,7 @@ uint32_t __cdecl FUN_01154580(int self, int ctx)
     case 0:
         if (n > 0)
         {
-            (*(void(__cdecl*)(void*))*(void**)(self + 0x48))((void*)(self + 0x44));
+            ((void(__cdecl**)(void*))ramp)[1](ramp);
             ramp->FUN_01163be0(fade);
             delay->FUN_0114d9d0(n);
             *(int*)(self + 0x38) = 1;
@@ -503,14 +505,14 @@ uint32_t __cdecl FUN_01154580(int self, int ctx)
     {
         delay->FUN_0115d990(0x100, *(int*)(ctx + 0x3000c),
                             *(int*)(ctx + 0x30010), 0);
-        int tmp = *(int*)(ctx + 0x3000c);
-        *(int*)(ctx + 0x3000c) = *(int*)(ctx + 0x30010);
-        *(int*)(ctx + 0x30010) = tmp;
+        const int output = *(int*)(ctx + 0x30010);
+        *(int*)(ctx + 0x30010) = *(int*)(ctx + 0x3000c);
+        *(int*)(ctx + 0x3000c) = output;
     }
 
     FUN_011544d0(self);
 
-    *(int*)(sysQ + 0xc) = top;
+    *(int*)(**(int**)(self + 4) + 0xc) = top;
     return 1;
 }
 
