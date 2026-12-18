@@ -470,61 +470,6 @@ Sub* SubVec::Erase(Sub* first, Sub* last)
     return first;
 }
 
-// @ 0x00bc7170
-void SubVec::Insert(Sub* pos, uint32_t n, const Sub& value)
-{
-    uint32_t freeN = (uint32_t)(c - e);
-    if (n > freeN) {
-        uint32_t oldN = (uint32_t)(e - b);
-        uint32_t newCap = oldN + oldN;
-        if (newCap == 0)
-            newCap = 1;
-        uint32_t need = oldN + n;
-        if (newCap < need)
-            newCap = need;
-        Sub* nb;
-        if (newCap == 0)
-            nb = 0;
-        else
-            nb = (Sub*)SimNew(newCap * 0x7b4, "Simulator", 0, 0, (void*)0x13ebb38, 0xd1);
-        Sub* mid = CopyRange2(b, pos, nb);
-        DestroyRange2(b, pos, nb);
-        FillCopy(mid, n, value);
-        Sub* mid2 = mid + n;
-        Sub* end2 = CopyRange2(pos, e, mid2);
-        DestroyRange2(pos, e, mid2);
-        if (b && ((int*)b)[-1] != 0)
-            operator_delete__((void*)b);
-        b = nb;
-        e = end2;
-        c = nb + newCap;
-        return;
-    }
-    if (n == 0)
-        return;
-    Sub tmp(value);
-    Sub* oldEnd = e;
-    uint32_t tailN = (uint32_t)(oldEnd - pos);
-    if (n < tailN) {
-        Sub* srcFirst = oldEnd - n;
-        Sub* outEnd = oldEnd;
-        MoveRange5(&outEnd, srcFirst, oldEnd, oldEnd, this);
-        e += n;
-        MoveAssignRange(pos, srcFirst, oldEnd);
-        Sub* fillEnd = pos + n;
-        FillValueRange(pos, fillEnd, &tmp);
-    } else {
-        FillCopy(oldEnd, n - tailN, tmp);
-        e += n - tailN;
-        Sub* outEnd = e;
-        MoveRange5(&outEnd, pos, oldEnd, e, this);
-        e += tailN;
-        Sub* fillEnd = pos + n;
-        FillValueRange(pos, fillEnd, &tmp);
-    }
-    SubDtor(&tmp);
-}
-
 // ---- hash map --------------------------------------------------------------
 struct HashNode2 {
     uint32_t pad0;
@@ -716,3 +661,87 @@ void SimClass::Destroy()
     CommitAlloc(&l->alloc);
     BaseDtor();
 }
+
+// ---------------------------------------------------------------------------
+// 0x00bc7170: the same code as 0x009a2d50, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00bc7170 {
+void FUN_f47380(void* p);   // 0x00f47380 operator delete[]
+extern void* __cdecl operator_new(int, const char*, int, int, const char*, int);
+struct InsertElem {
+    char m[0x7b4];
+    InsertElem(const InsertElem& o);
+    ~InsertElem();
+};
+struct InsertElemVec {
+    InsertElem *mpBegin, *mpEnd, *mpCapacity;
+    void insert(InsertElem* position, unsigned n, const InsertElem& value);
+};
+// eastl::uninitialized_copy returns its generic_iterator (a class with a constructor) through a hidden pointer, and both
+// helpers take the "is not trivial" tag by value.
+struct InsertIterAnim { InsertElem* mpCurrent; InsertIterAnim() : mpCurrent(0) {} };
+struct InsertTagAnim {};
+InsertIterAnim InsertUninitCopy(const InsertElem* first, const InsertElem* last, InsertElem* dest, InsertTagAnim);
+void InsertUninitFillN(InsertElem* dest, unsigned n, const InsertElem* value);
+void InsertCopyBackward(InsertElem* first, InsertElem* last, InsertElem* destEnd);
+void InsertFill(InsertElem* first, InsertElem* last, const InsertElem* value);
+InsertElem* InsertUninitMove(InsertElem* first, InsertElem* last, InsertElem* dest);
+void InsertDestroyMoved(InsertElem* first, InsertElem* last, InsertElem* dest);
+static __forceinline InsertElem* UninitCopyTail(InsertElem* first, InsertElem* last, InsertElem* dest)
+{
+    InsertTagAnim tag;
+    const InsertIterAnim i(InsertUninitCopy(first, last, dest, tag));
+    return i.mpCurrent;
+}
+static __forceinline void UninitFillTail(InsertElem* dest, unsigned n, const InsertElem* value)
+{
+    InsertUninitFillN(dest, n, value);
+}
+static __forceinline InsertElem* UninitMoveTail(InsertElem* first, InsertElem* last, InsertElem* dest)
+{
+    InsertElem* const result = InsertUninitMove(first, last, dest);
+    InsertDestroyMoved(first, last, dest);
+    return result;
+}
+static __forceinline void InsertElems(InsertElemVec* v, InsertElem* position, unsigned n, const InsertElem& value)
+{
+    if (n <= (unsigned)(v->mpCapacity - v->mpEnd)) {
+        if (n > 0) {
+            const InsertElem temp = value;
+            const unsigned nExtra = (unsigned)(v->mpEnd - position);
+            InsertElem* const pEnd = v->mpEnd;
+            if (n < nExtra) {
+                UninitCopyTail(pEnd - n, pEnd, pEnd);
+                v->mpEnd += n;
+                InsertCopyBackward(position, pEnd - n, pEnd);
+                InsertFill(position, position + n, &temp);
+            } else {
+                UninitFillTail(pEnd, n - nExtra, &temp);
+                v->mpEnd += n - nExtra;
+                UninitCopyTail(position, pEnd, v->mpEnd);
+                v->mpEnd += nExtra;
+                InsertFill(position, pEnd, &temp);
+            }
+        }
+    } else {
+        const unsigned nPrevSize = (unsigned)(v->mpEnd - v->mpBegin);
+        const unsigned nGrowSize = nPrevSize > 0 ? nPrevSize * 2 : 1;
+        const unsigned nNewSize = nGrowSize > nPrevSize + n ? nGrowSize : nPrevSize + n;
+        InsertElem* const pNewData = nNewSize ? (InsertElem*)operator_new((int)(nNewSize * sizeof(InsertElem)), "EASTL", 0, 0, "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1) : 0;
+        InsertElem* pNewEnd = UninitMoveTail(v->mpBegin, position, pNewData);
+        UninitFillTail(pNewEnd, n, &value);
+        pNewEnd = UninitMoveTail(position, v->mpEnd, pNewEnd + n);
+        if (v->mpBegin && ((const int*)v->mpBegin)[-1] != 0)
+            FUN_f47380(v->mpBegin);
+        v->mpBegin = pNewData;
+        v->mpEnd = pNewEnd;
+        v->mpCapacity = pNewData + nNewSize;
+    }
+}
+
+// @ 0x00bc7170
+void InsertElemVec::insert(InsertElem* position, unsigned n, const InsertElem& value)
+{
+    InsertElems(this, position, n, value);
+}
+}  // namespace port_00bc7170
