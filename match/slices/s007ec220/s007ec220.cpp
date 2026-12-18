@@ -462,13 +462,7 @@ void ScaleVec3Vec(float s, Vec3Vec* v) {
   }
 }
 
-// @ 0x007ECCD0  EA::Text::Font::SetupCommands: register the ArgScript text commands
-struct cCommandBase {  // EA::ArgScript::cCommandBase
-  void* vtable;        // +0x0
-  void* mpField4;      // +0x4
-  void* mpField8;      // +0x8
-  void* mpFieldC;      // +0xc
-};
+// EA::Text::Font::SetupCommands: registers the ArgScript text commands.
 extern const char* g_cmdname_153fd40;  // "string"
 extern const char* g_cmdname_153fd44;  // "font"
 extern const char* g_cmdname_153fd48;  // "style"
@@ -480,55 +474,51 @@ extern const char* g_cmdname_153fd5c;  // "colour255"
 extern const char* g_cmdname_153fd60;  // "alpha"
 extern const char* g_cmdname_153fd64;  // "alpha255"
 extern const char* g_cmdname_153fd68;  // "size"
-extern char g_vtbl_cmd_string;    // 0x014143EC
-extern char g_vtbl_cmd_font;      // 0x01414404
-extern char g_vtbl_cmd_life;      // 0x0141441C
-extern char g_vtbl_cmd_color;     // 0x01414434
-extern char g_vtbl_cmd_alpha;     // 0x0141444C
-extern char g_vtbl_cmd_size;      // 0x01414464
 
-// Returns the cCommandBase subobject of the freshly allocated command (esi in the original).
-cCommandBase* __fastcall CommandBaseCtor(void* cmd);  // 0x0083C800
-typedef void(__thiscall* RegFn)(void*, void*, cCommandBase*);
-typedef void(__thiscall* CmdRegFn)(void*, const char*, void*);
+struct cTextCommandBase {                       // EA::ArgScript::cCommandBase
+  cTextCommandBase();                           // 0x0083c800
+  virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14();
+  virtual void AddCommand(const char* name, cTextCommandBase* command);   // +0x18
+  void* mpParser;                               // +0x04
+  int   mRefCount;                              // +0x08
+};
+struct cTextStringCommand : cTextCommandBase { __forceinline cTextStringCommand() {} virtual void v00(); void* mpState; };   // vtable 0x014143ec
+struct cTextFontCommand : cTextCommandBase { __forceinline cTextFontCommand() {} virtual void v00(); void* mpState; };   // vtable 0x01414404
+struct cTextLifeCommand : cTextCommandBase { __forceinline cTextLifeCommand() {} virtual void v00(); void* mpState; };   // vtable 0x0141441c
+struct cTextColorCommand : cTextCommandBase { __forceinline cTextColorCommand() {} virtual void v00(); void* mpState; };   // vtable 0x01414434
+struct cTextAlphaCommand : cTextCommandBase { __forceinline cTextAlphaCommand() {} virtual void v00(); void* mpState; };   // vtable 0x0141444c
+struct cTextSizeCommand : cTextCommandBase { __forceinline cTextSizeCommand() {} virtual void v00(); void* mpState; };   // vtable 0x01414464
 
-struct Font {
-  char pad0[0x30];
-  void* mState;       // +0x30
-  char pad34[0x4];    // +0x34
-  char mUserData[0xc];// +0x38
+void* operator new(size_t size, const char* name, int flags, int debugFlags, const char* file, int line);   // 0x00f473a0
+void operator delete(void* p, const char* name, int flags, int debugFlags, const char* file, int line);
+
+struct Font : cTextCommandBase {
+  char  mPad0c[0x30 - 0x0c];
+  void* mState;                                 // +0x30
+  char  mPad34[0x38 - 0x34];
+  char  mUserData[0xc];                         // +0x38
+  void Register(void* parser, char* state);     // 0x0083c780 (the base class's)
+  void SetUserData(void* data);                 // 0x00fd9450
   void SetupCommands(void* parser, char* state);
 };
 
-#define REGISTER_TEXT_CMD(type_, vtbl_, name_)                        \
-  {                                                                   \
-    cCommandBase* c = (cCommandBase*)::operator new(0x10, type_, 0, 0, 0, 0); \
-    if (c) {                                                          \
-      c = CommandBaseCtor(c);                                         \
-      c->vtable = (void*)&vtbl_;                                      \
-    }                                                                 \
-    ((CmdRegFn)VSLOT(self, 0x18))(self, name_, c);                    \
-  }
-
+// @ 0x007ECCD0
 void Font::SetupCommands(void* parser, char* state) {
-  cCommandBase* self = (cCommandBase*)this;
-  ((Font*)self)->mState = state ? state - 0xc : 0;
-  ((RegFn)0x83c780)(self, parser, (cCommandBase*)state);  // cCommandBase::Register
-  ((void(__thiscall*)(void*, char*))0xfd9450)(self, ((Font*)self)->mUserData);
-  (void)parser;
-  REGISTER_TEXT_CMD("ArgScript/TextString", g_vtbl_cmd_string, g_cmdname_153fd40);
-  REGISTER_TEXT_CMD("ArgScript/TextFont", g_vtbl_cmd_font, g_cmdname_153fd44);
-  REGISTER_TEXT_CMD("ArgScript/TextStyle", g_vtbl_cmd_font, g_cmdname_153fd48);
-  REGISTER_TEXT_CMD("ArgScript/TextLife", g_vtbl_cmd_life, g_cmdname_153fd4c);
-  REGISTER_TEXT_CMD("ArgScript/TextColor", g_vtbl_cmd_color, g_cmdname_153fd50);
-  REGISTER_TEXT_CMD("ArgScript/TextColor255", g_vtbl_cmd_color, g_cmdname_153fd58);
-  REGISTER_TEXT_CMD("ArgScript/TextColour", g_vtbl_cmd_color, g_cmdname_153fd54);
-  REGISTER_TEXT_CMD("ArgScript/TextColour255", g_vtbl_cmd_color, g_cmdname_153fd5c);
-  REGISTER_TEXT_CMD("ArgScript/TextAlpha", g_vtbl_cmd_alpha, g_cmdname_153fd60);
-  REGISTER_TEXT_CMD("ArgScript/TextAlpha255", g_vtbl_cmd_alpha, g_cmdname_153fd64);
-  REGISTER_TEXT_CMD("ArgScript/TextSize", g_vtbl_cmd_size, g_cmdname_153fd68);
+  mState = state ? state - 0xc : 0;
+  Register(parser, state);
+  SetUserData(mUserData);
+  AddCommand(g_cmdname_153fd40, new ("ArgScript/TextString", 0, 0, 0, 0) cTextStringCommand());
+  AddCommand(g_cmdname_153fd44, new ("ArgScript/TextFont", 0, 0, 0, 0) cTextFontCommand());
+  AddCommand(g_cmdname_153fd48, new ("ArgScript/TextStyle", 0, 0, 0, 0) cTextFontCommand());
+  AddCommand(g_cmdname_153fd4c, new ("ArgScript/TextLife", 0, 0, 0, 0) cTextLifeCommand());
+  AddCommand(g_cmdname_153fd50, new ("ArgScript/TextColor", 0, 0, 0, 0) cTextColorCommand());
+  AddCommand(g_cmdname_153fd58, new ("ArgScript/TextColor255", 0, 0, 0, 0) cTextColorCommand());
+  AddCommand(g_cmdname_153fd54, new ("ArgScript/TextColour", 0, 0, 0, 0) cTextColorCommand());
+  AddCommand(g_cmdname_153fd5c, new ("ArgScript/TextColour255", 0, 0, 0, 0) cTextColorCommand());
+  AddCommand(g_cmdname_153fd60, new ("ArgScript/TextAlpha", 0, 0, 0, 0) cTextAlphaCommand());
+  AddCommand(g_cmdname_153fd64, new ("ArgScript/TextAlpha255", 0, 0, 0, 0) cTextAlphaCommand());
+  AddCommand(g_cmdname_153fd68, new ("ArgScript/TextSize", 0, 0, 0, 0) cTextSizeCommand());
 }
-#undef REGISTER_TEXT_CMD
 
 // @ 0x007ED090  EA::Swarm::cSphereSurface::ParseExtraOptions
 struct SphereSurface {
