@@ -2,3 +2,4 @@
 # RenderWare 4 core: built with VC .NET 2003 + /GL /LTCG, so byte-exactness is not achievable
 # per object file.  This slice (gold7 011efb60 011eff60 011f00a0 011f0220 011f0440 011f06c0)
 # has no byte-exact function; every VA is listed in nonmatching.txt.
+slices/s011efb60/s011efb60.cpp  ?FUN_011f0220@graphics@rw@@YA?AUResourceDescriptor@12@XZ  011f0220  /vc71 /O2 /MD /Gy /TP

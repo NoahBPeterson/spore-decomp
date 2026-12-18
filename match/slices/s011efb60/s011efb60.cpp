@@ -611,21 +611,23 @@ void Raster::D3D9RestoreResources()
 }
 
 
-// @ 0x011f0220
-// Fills an eight-dword descriptor: 0x20, 4, then three (0, 1) pairs.
-unsigned int* FUN_011f0220(unsigned int* out)
+struct SizeAndAlign
 {
-	unsigned int tmp[8];
-	tmp[3] = 1;
-	tmp[5] = 1;
-	tmp[7] = 1;
-	tmp[2] = 0;
-	tmp[4] = 0;
-	tmp[6] = 0;
-	tmp[0] = 0x20;
-	tmp[1] = 4;
-	memcpy(out, tmp, 32);
-	return out;   // eax = the destination, as callers using the descriptor-by-value form expect
+	unsigned int size;
+	unsigned int align;
+	SizeAndAlign() : size(0), align(1) {}
+	SizeAndAlign(unsigned int s, unsigned int a) : size(s), align(a) {}
+};
+struct ResourceDescriptor
+{
+	SizeAndAlign entries[4];
+};
+// @ 0x011f0220
+ResourceDescriptor FUN_011f0220()
+{
+	ResourceDescriptor result;
+	result.entries[0] = SizeAndAlign(0x20, 4);
+	return result;
 }
 
 
