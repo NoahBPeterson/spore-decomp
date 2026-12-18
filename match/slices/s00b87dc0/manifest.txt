@@ -1,2 +1,3 @@
 # source (relative to match/)   symbol   original VA   [cl flags override]
 slices/s00b87dc0/s00b87dc0.cpp  ?Refresh@cPlanetModel@SP@@QAEXXZ  00b88420  /O2 /MD /Gy /TP /arch:SSE /fp:fast
+slices/s00b87dc0/s00b87dc0.cpp  ?FUN_00b88430@E20Vec@port_00b88430@@QAEXPAUE20@2@0@Z  00b88430  /O2 /MD /Gy /TP /arch:SSE /fp:fast

@@ -147,39 +147,6 @@ void cPlanetModel::Refresh()
   }
 }
 
-// @ 0x00b88430
-void Vector20::insert(Element20* pos, const Element20* value)
-{
-  if (mpEnd != mpCapacity) {
-    const Element20* v = value;
-    if (v >= pos && v < mpEnd)
-      v = v + 1;
-    if (mpEnd)
-      new (mpEnd) Element20(*(mpEnd - 1));
-    FUN_00b85980(pos, mpEnd - 1, mpEnd);
-    *pos = *v;
-    ++mpEnd;
-  } else {
-    unsigned int count = (unsigned int)(mpEnd - mpBegin);
-    unsigned int newCapacity = count ? count * 2 : 1;
-    Element20* buffer = newCapacity
-        ? (Element20*)operator new[](newCapacity * sizeof(Element20),
-            (const char*)0x13f09b4, 0, 0, (const char*)0x13ebb38, 0xd1)
-        : 0;
-    unsigned int prefixBytes = (unsigned int)((char*)pos - (char*)mpBegin);
-    Element20* newPos = (Element20*)MemMove(buffer, mpBegin, prefixBytes) + (pos - mpBegin);
-    if (newPos)
-      new (newPos) Element20(*value);
-    unsigned int suffixBytes = (unsigned int)((char*)mpEnd - (char*)pos);
-    Element20* newEnd = (Element20*)MemMove(newPos + 1, pos, suffixBytes) + (mpEnd - pos);
-    if (mpBegin && ((int*)mpBegin)[-1] != 0)
-      operator_delete__(mpBegin);
-    mpBegin = buffer;
-    mpEnd = newEnd;
-    mpCapacity = buffer + newCapacity;
-  }
-}
-
 // @ 0x00b88590
 uint32_t cPlanetModel::GetCellValue(const Vector3* dir)
 {
@@ -375,3 +342,75 @@ void cPlanetModel::ComputeContinents()
 }
 
 }  // namespace SP
+
+// ---------------------------------------------------------------------------
+// 0x00b88430: the same code as 0x00bb1df0, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00b88430 {
+typedef unsigned int   u32;
+extern char  g_13ebb38[]; // 0x13ebb38 allocator tag
+void  __cdecl    FUN_00f47380(void* p);                        // 0xf47380 operator delete
+void* __cdecl    FUN_00f473a0(u32 n, const char* name, int a, int b,
+                              const char* file, int line);      // 0xf473a0 EAAllocate
+struct E20 { unsigned char raw[0x14]; };
+struct E20Vec {
+    E20* mpBegin;
+    E20* mpEnd;
+    E20* mpCap;
+    void FUN_00b88430(E20* position, E20* value);
+};
+// eastl::vector<E20>::insert(position, n, value)  -- thiscall, ret 0xc.
+extern "C" void* __cdecl memcpy(void* dest, const void* src, unsigned n);
+// eastl::vector<E20>::insert(position, value)  -- thiscall, ret 8.
+struct InsertE20 {
+    u32 m[5];
+    InsertE20(const InsertE20& o);              // 0x00473460
+    InsertE20& operator=(const InsertE20& o);   // 0x00473500
+};
+InsertE20* InsertMoveBackward(InsertE20* first, InsertE20* last, InsertE20* destEnd);   // 0x00b85980
+struct InsertE20Vec { InsertE20* mpBegin; InsertE20* mpEnd; InsertE20* mpCap; };
+static __forceinline InsertE20* CopyE20(const InsertE20* first, const InsertE20* last, InsertE20* dest)
+{
+    return (InsertE20*)memcpy(dest, first, (int)((const char*)last - (const char*)first)) + (last - first);
+}
+static __forceinline InsertE20* UninitCopyE20(const InsertE20* first, const InsertE20* last, InsertE20* dest)
+{
+    InsertE20* const result = CopyE20(first, last, dest);
+    return result;
+}
+static __forceinline void InsertOne(InsertE20Vec* vec, InsertE20* position, const InsertE20* value)
+{
+    if (vec->mpEnd != vec->mpCap) {
+        const InsertE20* v = value;
+        if (v >= position && v < vec->mpEnd)
+            v = v + 1;
+        if (vec->mpEnd)
+            new (vec->mpEnd) InsertE20(*(vec->mpEnd - 1));
+        InsertMoveBackward(position, vec->mpEnd - 1, vec->mpEnd);
+        *position = *v;
+        ++vec->mpEnd;
+    } else {
+        u32 count = (u32)(vec->mpEnd - vec->mpBegin);
+        u32 newCapacity = count ? count * 2 : 1;
+        InsertE20* buffer = newCapacity
+            ? (InsertE20*)FUN_00f473a0(newCapacity * sizeof(InsertE20), "Simulator", 0, 0, g_13ebb38, 0xd1)
+            : 0;
+        InsertE20* pNewEnd = UninitCopyE20(vec->mpBegin, position, buffer);
+        if (pNewEnd)
+            new (pNewEnd) InsertE20(*value);
+        ++pNewEnd;
+        pNewEnd = UninitCopyE20(position, vec->mpEnd, pNewEnd);
+        if (vec->mpBegin && ((int*)vec->mpBegin)[-1] != 0)
+            FUN_00f47380(vec->mpBegin);
+        vec->mpBegin = buffer;
+        vec->mpEnd = pNewEnd;
+        vec->mpCap = buffer + newCapacity;
+    }
+}
+
+// @ 0x00b88430
+void E20Vec::FUN_00b88430(E20* position, E20* value)
+{
+    InsertOne((InsertE20Vec*)this, (InsertE20*)position, (const InsertE20*)value);
+}
+}  // namespace port_00b88430
