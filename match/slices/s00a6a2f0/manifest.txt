@@ -15,3 +15,4 @@ slices/s00a6a2f0/s00a6a2f0.cpp  ?assign@Vec12@@QAEAAU1@ABU1@@Z  00a6a6a0  /O2 /M
 slices/s00a6a2f0/s00a6a2f0.cpp  ?FillSlots20N@@YAXU?$GenericIter_a6aa00@USlotCopy20@@@@IABUSlotCopy20@@UFalseType_a6aa00@@@Z  00a6aa00  /O2 /MD /Gy /EHsc /TP
 slices/s00a6a2f0/s00a6a2f0.cpp  ?insert_n@Vec8@@QAEXPAUT8@@IPBU2@@Z  00a6aaa0  /O2 /MD /Gy /EHsc /TP
 slices/s00a6a2f0/s00a6a2f0.cpp  ?insert_n@SlotVec@@QAEXPAUSlot20@@IPBU2@@Z  00a6b400  /O2 /MD /Gy /TP
+slices/s00a6a2f0/s00a6a2f0.cpp  ?DoInsertValue@HashTable@port_00a6a810@@QAE?AUInsertResult@2@ABUHashValue@2@UTrueType@2@@Z  00a6a810  /O2 /MD /Gy /EHsc /TP /GS-

@@ -1,3 +1,1 @@
 # va  diff-bytes  reason
-00719620  438  eastl::vector<T50,sp_vector_allocator>::insert(pos,n,value): complete (realloc + in-place DoInsertValues); original keeps n in ebx / mpEnd in ebp and its move/fill helpers take a trailing 'pos' arg (sret form), mine differs in register roles and helper argument order
-00719a00  434  eastl::vector<T28,sp_vector_allocator>::insert(pos,n,value): complete; same register-role and helper-argument-order divergence as 00719620

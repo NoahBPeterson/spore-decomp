@@ -1,3 +1,2 @@
 # va  diff-bytes  reason
 00a6b8a0  79  EffectDb constructor is complete and already the exact original size (166 bytes); the constants land in the opposite registers (retail puts the empty-bucket address in eax and the count 1 in ecx, ours the reverse) and the store/`pop edi` scheduling differs; flags /O2 /MD /Gy /EHsc /TP /arch:SSE; ours 166 vs orig 166 bytes; difftest UNSUPPORTED (own vtable copy in the pool, orig 0145594c ours 30001004)
-00a6bd40 380 regalloc: behaves like retail (shift/fill/free calls with retail arguments, thiscall BigRec dtor, result slots); register choice and branch layout differ

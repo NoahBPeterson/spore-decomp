@@ -621,39 +621,6 @@ int __fastcall HashmapFileNotifyLookup(int* self, int, int key) {
 int* __cdecl DestroySpecsRange(int* first, int* last);   // 0x009fc390
 
 #pragma warning(disable: 4530)
-// @ 0x0083fff0
-void* __fastcall VectorSpecInsert(int* self, int, void* pos, void* val) {
-    char* end = (char*)self[1];
-    if (end != (char*)self[2]) {
-        char* value = (char*)val;
-        if ((char*)pos <= value && value < end)
-            value += 0x14;
-        InputFileSpecCopy((void**)end, 0, (void**)(end - 0x14));
-        CopyBackwardSpecsRev((int*)pos, (int*)(end - 0x14), (int*)end);
-        if (value != (char*)pos)
-            ((eastl::string8*)pos)->assign(((eastl::string8*)value)->mpBegin,
-                                           ((eastl::string8*)value)->mpEnd);
-        *(uint16*)((char*)pos + 0x10) = *(uint16*)(value + 0x10);
-        self[1] += 0x14;
-        return pos;
-    }
-    int nPrevSize = (int)(end - (char*)self[0]) / 0x14;
-    int nNewSize = nPrevSize ? nPrevSize * 2 : 1;
-    char* pNewData = nNewSize
-        ? (char*)EASTL_allocator_allocate(nNewSize * 0x14, g_allocName, 0, 0, g_allocFile, 0xd1) : 0;
-    int* pNewEnd = UninitCopySpecs((int*)self[0], (int*)pos, (int*)pNewData);
-    DestroySpecsRange((int*)self[0], (int*)pos);
-    InputFileSpecCopy((void**)pNewEnd, 0, (void**)val);
-    int* pNewEnd2 = pNewEnd + 5;
-    pNewEnd = UninitCopySpecs((int*)pos, (int*)self[1], pNewEnd2);
-    DestroySpecsRange((int*)pos, (int*)self[1]);
-    if (self[0] && *(int*)((char*)self[0] - 4))
-        EASTL_allocator_deallocate((void*)self[0]);
-    self[1] = (int)pNewEnd;
-    self[0] = (int)pNewData;
-    self[2] = (int)(pNewData + nNewSize * 0x14);
-    return pos;
-}
 // --- equivalence checker address annotations
 
 // --- equivalence checker address annotations (dummy declarations) ---
@@ -665,3 +632,80 @@ struct string8 {
     ~string8(); // 0x00530670
 };
 }
+
+// ---------------------------------------------------------------------------
+// 0x0083fff0: the same code as 0x0070ced0, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_0083fff0 {
+void* __cdecl Allocate(unsigned size, const char* name, int flags, unsigned debugFlags, const char* file, int line);  // 0x00f473a0
+void __cdecl Deallocate(void* p);                        // 0x00f47380
+extern const char kAllocatorName[];
+extern const char kAllocatorFile[];
+struct NameString {
+    char* mpBegin;
+    char* mpEnd;
+    char* mpCapacity;
+    int   mAllocator;
+    NameString& assign(const char* pBegin, const char* pEnd);     // 0x00454cb0
+    NameString& operator=(const NameString& x)
+    {
+        if (&x != this)
+            assign(x.mpBegin, x.mpEnd);
+        return *this;
+    }
+};
+struct Element {
+    NameString     mName;    // +0x00
+    unsigned short mnType;   // +0x10
+    Element(const Element& x);
+    ~Element();
+};
+Element* UninitializedMoveStart(Element* first, Element* last, Element* dest);
+Element* UninitializedMoveCommit(Element* first, Element* last, Element* dest);
+Element* CopyBackward(Element* first, Element* last, Element* resultEnd);
+static __forceinline Element* UninitializedMove(Element* first, Element* last, Element* dest)
+{
+    Element* const result = UninitializedMoveStart(first, last, dest);
+    UninitializedMoveCommit(first, last, dest);
+    return result;
+}
+// eastl::vector<Element>
+struct ElementVector {
+    Element* mpBegin;       // +0x00
+    Element* mpEnd;         // +0x04
+    Element* mpCapacity;    // +0x08
+    void DoInsertValue(Element* position, const Element& value);
+};
+
+// @ 0x0083fff0
+void ElementVector::DoInsertValue(Element* position, const Element& value)
+{
+    if (mpEnd != mpCapacity) {
+        const Element* pValue = &value;
+        if (pValue >= position && pValue < mpEnd)
+            ++pValue;
+        ::new ((void*)mpEnd) Element(*(mpEnd - 1));
+        CopyBackward(position, mpEnd - 1, mpEnd);
+        *position = *pValue;
+        ++mpEnd;
+    } else {
+        const unsigned nPreviousSize = (unsigned)(mpEnd - mpBegin);
+        const unsigned nNewSize = nPreviousSize > 0 ? 2 * nPreviousSize : 1;
+        Element* pNewData;
+        if (nNewSize) {
+            const unsigned nBytes = nNewSize * sizeof(Element);
+            pNewData = (Element*)Allocate(nBytes, kAllocatorName, 0, 0, kAllocatorFile, 0xd1);
+        } else {
+            pNewData = 0;
+        }
+        Element* pNewEnd = UninitializedMove(mpBegin, position, pNewData);
+        ::new ((void*)pNewEnd) Element(value);
+        pNewEnd = UninitializedMove(position, mpEnd, pNewEnd + 1);
+        if (mpBegin && ((int*)mpBegin)[-1])
+            Deallocate(mpBegin);
+        mpBegin = pNewData;
+        mpEnd = pNewEnd;
+        mpCapacity = pNewData + nNewSize;
+    }
+}
+}  // namespace port_0083fff0

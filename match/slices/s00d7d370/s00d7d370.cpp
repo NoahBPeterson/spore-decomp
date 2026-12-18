@@ -526,28 +526,46 @@ float __cdecl FUN_00d7df00(cCreatureBase* pCreature, int* pContext)
     return 0.0f;
 }
 
-// ---------------------------------------------------------------------------------------------
-// @ 0xd7e090 FUN_00d7e090
-// ---------------------------------------------------------------------------------------------
-float __cdecl FUN_00d7e090(cCreatureBase* pCreature, int* pContext)
-{
-    if (!pCreature || pCreature->mbDead)
-        return 0.0f;
-    cCreatureBase* pTarget = pCreature->mpHolder;
-    if (!pTarget || pTarget == pCreature)
-        return 0.0f;
-    if (pCreature->mId == pTarget->mId)
-        return 0.0f;
-
-    float* pSelf = pCreature->mpPosition->mpVtbl->GetPosition();
-    float* pOther = pTarget->mpPosition->mpVtbl->GetPosition();
-    float dx = pSelf[0] - pOther[0];
-    float dy = pSelf[1] - pOther[1];
-    float dz = pSelf[2] - pOther[2];
-    float radius = pCreature->mpPosition->mpVtbl->GetRadius();
-    if (dx * dx + dy * dy + dz * dz < radius * radius)
-        return 1.0f;
-    return 0.0f;
-}
-
 } // namespace SP
+
+// ---------------------------------------------------------------------------
+// 0x00d7e090: the same code as 0x00d7e100, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00d7e090 {
+struct Vector3 {
+    float x, y, z;
+    Vector3(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
+};
+static inline Vector3 operator-(const Vector3& a, const Vector3& b) { return Vector3(a.x - b.x, a.y - b.y, a.z - b.z); }
+struct Spatial {
+    virtual void v00();
+    virtual void v04();
+    virtual void v08();
+    virtual void v0c();
+    virtual void v10();
+    virtual void v14();
+    virtual void v18();
+    virtual void v1c();
+    virtual void v20();
+    virtual void v24();
+    virtual void v28();
+    virtual const Vector3& GetPosition();    // +0x2c
+};
+struct Creature {
+    char    m000[0xc0];
+    Spatial mSpatial;                           // +0xc0
+};
+struct NounManager { Creature* GetAvatar(); };  // 0x00b1fdb0
+NounManager* __cdecl GetNounManager();          // 0x00b3d300
+extern const float g_01582e0c;                  // the reaction distance
+
+// @ 0x00d7e090
+bool IsNearAvatar(const Vector3& position)
+{
+    const Vector3& avatar = GetNounManager()->GetAvatar()->mSpatial.GetPosition();
+    const Vector3 delta = avatar - position;
+    if (delta.z * delta.z + delta.y * delta.y + delta.x * delta.x < g_01582e0c * g_01582e0c)
+        return true;
+    return false;
+}
+}  // namespace port_00d7e090

@@ -2,3 +2,4 @@ slices/s00a987c0/s00a987c0.cpp  ??4LightEffectSub@@QAEAAU0@ABU0@@Z  00a98e40  /O
 slices/s00a987c0/s00a987c0.cpp  ?Install@LightEffect@@QAEXD@Z  00a98fd0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE
 slices/s00a987c0/s00a987c0.cpp  ?LightEffectSub_Read@@YAXPAXHPAULightEffectSub@@@Z  00a99040  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE
 slices/s00a987c0/s00a987c0_lifted.cpp  @FUN_00a987c0@16  00a987c0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE
+slices/s00a987c0/s00a987c0.cpp  ?InsertValues@ElementVector@port_00a99410@@QAEXPAUElement@2@IABU32@@Z  00a99410  /O2 /MD /Gy /TP /arch:SSE /fp:fast

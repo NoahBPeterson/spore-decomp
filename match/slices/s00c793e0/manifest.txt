@@ -1,2 +1,3 @@
 slices/s00c793e0/s00c793e0.cpp  ?FUN_00c79f20@cPlayer@@QAEXPAVcPlayerInner@@@Z  00c79f20  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s00c793e0/s00c793e0.cpp  ?insert@u32vector@port_00c79900@@QAEXPAIIABI@Z  00c79900  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+slices/s00c793e0/s00c793e0.cpp  ?InsertValues@AgentPointerVector@port_00c795f0@@QAEXPAUAgentRef@2@IABU32@@Z  00c795f0  /O2 /MD /Gy /TP

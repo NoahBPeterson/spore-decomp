@@ -7,3 +7,4 @@ slices/s00773f60/s00773f60.cpp  ?resize@VecIdx2@@QAEXI@Z  00774b50  /O2 /MD /Gy 
 slices/s00773f60/s00773f60.cpp  ?resize@Vec30@@QAEXI@Z  00774bb0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast
 slices/s00773f60/s00773f60.cpp  ?resize@VecB0@@QAEXI@Z  00774c30  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast
 slices/s00773f60/s00773f60.cpp  ?resize@VecM34@@QAEXI@Z  00774cc0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast
+slices/s00773f60/s00773f60.cpp  ?InsertValues@ElementVector@port_007747c0@@QAEXPAUElement@2@IABU32@@Z  007747c0  /O2 /MD /Gy /TP

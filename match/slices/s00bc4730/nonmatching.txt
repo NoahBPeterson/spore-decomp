@@ -1,3 +1,2 @@
 # va  diff-bytes  reason
 00bc52a0  86  complete: enable(key, creature) -- finds the node by key, scans its creature vector for the pointer, bumps mBusy and resets the entry; flags /O2 /MD /Gy /TP /arch:SSE /fp:fast; difftest WEAK 128 valid inputs, 94.3% coverage (tolerated inline-calls 16); the original open-codes the scan with esi/edi while ours uses a bool flag so the loop layout differs
-00bc4df0  489  complete; fixed_vector<Elem98,8>::insert(pos, n, val) grow path (0x00bc4d90 alloc+copy-construct, 0x00bc3ec0 free-range, 0x00bc4280 fill-n, 0x00bc4310 copy-construct tail) and in-place path (0x00bc4060 copy-back shift, 0x00bc4590 fill); flags /O2 /MD /Gy /TP /arch:SSE /fp:fast; difftest WEAK (165 valid, 13.3% cov)

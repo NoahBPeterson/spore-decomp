@@ -192,29 +192,6 @@ IterWK MapWK::find(const WStr& k) {
   return pNode ? IterWK(pNode, pb) : IterWK(arr + cnt);
 }
 
-// @ 0x005F9470
-pair<IterWK, bool> MapWK::DoInsertValue(const PairWK& value, true_type) {
-  const wchar_t* cp = value.first.mpBegin;
-  uint32 c = 0x811c9dc5u;
-  uint32 ch;
-  while ((ch = (uint32)*cp++) != 0) c = (c * 16777619u) ^ ch;
-  uint32 n = c % mnBucketCount;
-  NodeWK* const pNode = DoFindNode(mpBucketArray[n], value.first);
-  if (pNode == 0) {
-    const prime_rehash_policy::RehashResult bRehash = mRehashPolicy.GetRehashRequired(mnBucketCount, mnElementCount, 1);
-    NodeWK* const pNodeNew = DoAllocateNode(value);
-    if (bRehash.first) {
-      n = c % bRehash.second;
-      DoRehash(bRehash.second);
-    }
-    pNodeNew->mpNext = mpBucketArray[n];
-    mpBucketArray[n] = pNodeNew;
-    ++mnElementCount;
-    return pair<IterWK, bool>(IterWK(pNodeNew, mpBucketArray + n), true);
-  }
-  return pair<IterWK, bool>(IterWK(pNode, mpBucketArray + n), false);
-}
-
 // =============================================================================================
 // hashtable<WStr, ...> : wstring set (uses same FNV hash + string equality)
 
@@ -623,3 +600,106 @@ bool eastl::StringProps::FUN_005f97c0(const wchar_t* name, uint32 code, WStr* ou
   }
   return result;
 }
+
+// ---------------------------------------------------------------------------
+// 0x005f9470: the same code as 0x0088d020, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_005f9470 {
+void* __cdecl Allocate(unsigned size, const char* name, int flags, unsigned debugFlags, const char* file, int line);  // 0x00f473a0
+extern const char kAllocatorName[];
+extern const char kAllocatorFile[];
+// eastl::prime_rehash_policy
+struct RehashResult { bool mbRehash; unsigned mnBucketCount; };
+struct RehashPolicy {
+    float    mfMaxLoadFactor;
+    float    mfGrowthFactor;
+    unsigned mnNextResize;
+    RehashResult GetRehashRequired(unsigned nBucketCount, unsigned nElementCount, unsigned nElementAdd) const;   // 0x00921440
+};
+struct String16 {
+    const wchar_t* mpBegin;
+    const wchar_t* mpEnd;
+    const wchar_t* mpCapacity;
+    int            mAllocator;
+};
+bool __cdecl IsEqual(const String16& a, const String16& b);             // 0x0087d9a0
+struct HashValue {
+    String16 mKey;              // +0x00
+    int      mData[3];          // +0x10
+    HashValue(const HashValue& x);
+};
+// eastl::hash<string16>: FNV-1
+static inline unsigned HashKey(const String16& key)
+{
+    const wchar_t* p = key.mpBegin;
+    unsigned c, result = 2166136261u;
+    while ((c = *p++) != 0)
+        result = (result * 16777619) ^ c;
+    return result;
+}
+struct HashNode {
+    HashValue mValue;
+    HashNode* mpNext;
+};
+struct HashIterator {
+    HashNode*  mpNode;
+    HashNode** mpBucket;
+    HashIterator(HashNode* node, HashNode** bucket) : mpNode(node), mpBucket(bucket) {}
+};
+struct InsertResult {
+    HashIterator first;
+    bool         second;
+    InsertResult(HashNode* node, HashNode** bucket, bool inserted) : first(node, bucket), second(inserted) {}
+};
+struct TrueType {};
+// eastl::hashtable with unique keys
+struct HashTable {
+    int          mHash;                 // +0x00
+    HashNode**   mpBucketArray;         // +0x04
+    unsigned     mnBucketCount;         // +0x08
+    unsigned     mnElementCount;        // +0x0c
+    RehashPolicy mRehashPolicy;         // +0x10
+    void DoRehash(unsigned nBucketCount);
+    HashNode* DoFindNode(HashNode* node, const String16& key) const
+    {
+        while (node && !(IsEqual(key, node->mValue.mKey)))
+            node = node->mpNext;
+        return node;
+    }
+    HashNode* DoAllocateNode(const HashValue& value)
+    {
+        HashNode* const node = (HashNode*)Allocate(sizeof(HashNode), kAllocatorName, 0, 0, kAllocatorFile, 0xd1);
+        ::new ((void*)&node->mValue) HashValue(value);
+        node->mpNext = 0;
+        return node;
+    }
+    InsertResult DoInsertValue(const HashValue& value, TrueType);
+};
+
+// @ 0x005f9470
+InsertResult HashTable::DoInsertValue(const HashValue& value, TrueType)
+{
+    const String16& key = value.mKey;
+    const unsigned c = HashKey(key);
+    const unsigned nBucketCount = mnBucketCount;
+    unsigned n = c % nBucketCount;
+    __assume(n < nBucketCount);
+    HashNode** const bucket = mpBucketArray + n;
+    HashNode* const node = DoFindNode(*bucket, key);
+    if (node == 0) {
+        const unsigned nElementCount = mnElementCount;
+        __assume(nElementCount != 0xffffffff);
+        const RehashResult rehash = mRehashPolicy.GetRehashRequired(mnBucketCount, nElementCount, 1);
+        HashNode* const newNode = DoAllocateNode(value);
+        if (rehash.mbRehash) {
+            n = c % rehash.mnBucketCount;
+            DoRehash(rehash.mnBucketCount);
+        }
+        newNode->mpNext = mpBucketArray[n];
+        mpBucketArray[n] = newNode;
+        ++mnElementCount;
+        return InsertResult(newNode, mpBucketArray + n, true);
+    }
+    return InsertResult(node, bucket, false);
+}
+}  // namespace port_005f9470

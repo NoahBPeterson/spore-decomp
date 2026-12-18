@@ -10,3 +10,4 @@ slices/s00947d50/s00947d50.cpp  ??0Pair@Internet@EA@@QAE@ABUstr8@@ABUInfo@12@@Z 
 slices/s00947d50/s00947d50.cpp  ?SetIniFileName@INetFileCache@Internet@EA@@QAE_NPB_W@Z  00948460  /O2 /MD /Gy /TP /GS- /arch:SSE
 slices/s00947d50/s00947d50.cpp  ?PairConstructByValue@Internet@EA@@YA?AUPair@12@Ustr8@@UInfo@12@@Z  00948780  /O2 /MD /Gy /TP /GS- /arch:SSE
 slices/s00947d50/s00947d50.cpp  ??0Pair@Internet@EA@@QAE@ABU012@@Z  00948800  /O2 /MD /Gy /TP /GS- /arch:SSE
+slices/s00947d50/s00947d50.cpp  ?DoInsertValue@HashTable@port_00948cb0@@QAE?AUInsertResult@2@ABUHashValue@2@UTrueType@2@@Z  00948cb0  /O2 /MD /Gy /EHsc /TP /GS-
