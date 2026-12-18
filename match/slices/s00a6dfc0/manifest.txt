@@ -2,3 +2,4 @@
 slices/s00a6dfc0/s00a6dfc0.cpp  ?GetInheritedA@cEffectsParser@Swarm@EA@@QAEHHHPAX@Z  00a6f090  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE
 slices/s00a6dfc0/s00a6dfc0.cpp  ?GetInheritedB@cEffectsParser@Swarm@EA@@QAEHHHPAX@Z  00a6f0d0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE
 slices/s00a6dfc0/s00a6dfc0_lift.cpp  @FUN_00a6dfc0@12  00a6dfc0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE
+slices/s00a6dfc0/s00a6dfc0.cpp  ?FindInsert@LayoutTree@port_00a6e6e0@@QAE?AUInsertResult@12@PBULayoutKey@2@UTrueType@12@@Z  00a6e6e0  /O2 /MD /Gy /TP /GS-
