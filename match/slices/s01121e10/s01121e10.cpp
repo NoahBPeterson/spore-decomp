@@ -103,7 +103,7 @@ public:
 
 	void quickFree()
 	{
-		if (m_capacityAndFlags >= 0)
+		if ((m_capacityAndFlags & HK_ARRAY_DONT_DEALLOCATE) == 0)
 			getThreadMemory()->deallocateChunk(m_data,
 			                                   (m_capacityAndFlags & HK_ARRAY_FLAG_MASK) * (int)sizeof(T), 0x14);
 	}
@@ -266,6 +266,9 @@ public:
 	WingedEdgeStatus findVisibleTriangles(Triangle* tri, const hkVector4& pos,
 	                                      int& count, Edge*& edge);          // 0x01122c00
 	void allocateTriangles(hkArray<Triangle*>& triangles, int num);          // 0x01122cd0
+	WingedEdgeStatus initializePolytopeExpansion(hkArray<Triangle*>& list, int count, Edge* edge,
+	                                             Vertex*& vertex);           // 0x01122d50
+	WingedEdgeStatus DoAssignValues(int count, Edge* edge, Vertex* vertex); // 0x01123680
 };
 
 void find2ClosestMultiTriangles(hkWingedEdge& we1, hkWingedEdge& we2, hkVector4& out,
@@ -906,4 +909,25 @@ void hkWingedEdge::allocateTriangles(hkArray<Triangle*>& list, int num)
 		Triangle* t = &m_triangles[m_numAllocatedTriangles++];
 		list.m_data[list.m_size++] = t;
 	}
+}
+
+// =================================================================================================
+// @ 0x01123680 hkWingedEdge::DoAssignValues
+hkWingedEdge::WingedEdgeStatus
+hkWingedEdge::DoAssignValues(int count, Edge* edge, Vertex* vertex)
+{
+	Triangle* buffer[100];
+	hkArray<Triangle*> list;
+
+	list.m_data            = buffer;
+	list.m_size            = 0;
+	list.m_capacityAndFlags = (int)0x80000000 | 100;
+
+	allocateTriangles(list, count);
+
+	WingedEdgeStatus result = initializePolytopeExpansion(list, count, edge, vertex);
+
+	list.quickFree();
+
+	return result;
 }

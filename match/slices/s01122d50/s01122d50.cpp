@@ -572,25 +572,6 @@ void hkWingedEdge::addTetrahedron()
 }
 
 // =================================================================================================
-// @ 0x01123680 hkWingedEdge::DoAssignValues
-hkWingedEdge::WingedEdgeStatus
-hkWingedEdge::DoAssignValues(int count, Edge* edge, Vertex* vertex)
-{
-	Triangle* buffer[100];
-	hkArray<Triangle*> list;
-
-	list.m_data            = buffer;
-	list.m_size            = 0;
-	list.m_capacityAndFlags = (int)0x80000000 | 100;
-
-	allocateTriangles(list, count);
-
-	WingedEdgeStatus result = initializePolytopeExpansion(list, count, edge, vertex);
-
-	list.quickFree();
-
-	return result;
-}
 
 // =================================================================================================
 // @ 0x01123710 HkDepthHelper::computeDepth
