@@ -221,18 +221,17 @@ struct UnfixContext {
     void Serialize(void* param);
     int FindExistingSubObject(void* target, int* outIndex);
 };
+struct UnfixObject { void* base; char pad[0x10]; int typeId; };
+struct UnfixTypes { char pad[8]; UnfixTypeEntry** entries; };
 void UnfixContext::Serialize(void* param)
 {
+    UnfixObject* obj = (UnfixObject*)param;
     int i = 0;
-    int n = (int)(intptr_t)(*(ArenaManifestApi**)((char*)this->m_arena + 0x34))->FUN_011e4600();
-    while (((UnfixTypeEntry**)*(int*)(n + 8))[i]->typeId != *(int*)((char*)param + 0x14)) {
+    while (((UnfixTypes*)(*(ArenaManifestApi**)((char*)m_arena + 0x34))->FUN_011e4600())->entries[i]->typeId != obj->typeId)
         ++i;
-        n = (int)(intptr_t)(*(ArenaManifestApi**)((char*)this->m_arena + 0x34))->FUN_011e4600();
-    }
-    this->m_baseObjectPtr = *(void**)param;
-    n = (int)(intptr_t)(*(ArenaManifestApi**)((char*)this->m_arena + 0x34))->FUN_011e4600();
-    UnfixTypeEntry* entry = ((UnfixTypeEntry**)*(int*)(n + 8))[i];
-    entry->fn(*(void**)param, this);
+    m_baseObjectPtr = obj->base;
+    UnfixTypeEntry* entry = ((UnfixTypes*)(*(ArenaManifestApi**)((char*)m_arena + 0x34))->FUN_011e4600())->entries[i];
+    entry->fn(obj->base, this);
 }
 
 // @ 0x011e22a0 / @ 0x011e22b0
