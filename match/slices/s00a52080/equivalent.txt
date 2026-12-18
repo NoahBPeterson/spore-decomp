@@ -1,0 +1,2 @@
+# source  symbol  va  flags   (proved equivalent, not byte-exact: tools/contrib/prove.py)
+slices/s00a52080/s00a52080.cpp  ?FUN_00a527b0@@YAXPADHH@Z  00a527b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
