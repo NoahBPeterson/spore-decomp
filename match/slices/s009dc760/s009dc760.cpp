@@ -531,24 +531,32 @@ float __thiscall CurveStr0a4::Lookup(float t, char** out) {
 
 // ================================================================ 0x009dd530
 // Copy 0x44-byte records into a destination range.
+template <typename T> struct GenericIter_9dd530 {
+    T* mIterator;
+    explicit GenericIter_9dd530(T* p) : mIterator(p) {}
+    GenericIter_9dd530& operator++() { ++mIterator; return *this; }
+    T& operator*() const { return *mIterator; }
+};
+struct FalseType_9dd530 {};
+struct CurveKeyType_9dd530 { int mnType; };
+struct KeyVec_9dd530 {
+    float x, y, z;
+    KeyVec_9dd530(const KeyVec_9dd530& o) : x(o.x), y(o.y), z(o.z) {}
+};
+struct CurveKey44 : CurveKeyType_9dd530 {        // vtable at +0, mnType at +4
+    virtual void Evaluate();
+    KeyVec_9dd530 mValue;
+    int mData[12];
+};
+inline void* operator new(unsigned, CurveKey44* p) { return p; }
 // @ 0x009dd530
-void __cdecl FUN_009dd530(void** dstEnd, char* first, char* last, char* dst) {
-    *dstEnd = dst;
-    if (first == last) return;
-    do {
-        if (dst != 0) {
-            int* s = first != 0 ? (int*)(first + 4) : 0;
-            *(int*)(dst + 4) = *s;
-            *(void**)dst = &g_vtbl_c0;
-            *(float*)(dst + 8) = *(const float*)(first + 8);
-            *(float*)(dst + 0xc) = *(const float*)(first + 0xc);
-            *(float*)(dst + 0x10) = *(const float*)(first + 0x10);
-            memcpy(dst + 0x14, first + 0x14, 0x30);
-        }
-        first += 0x44;
-        dst += 0x44;
-    } while (first != last);
-    *dstEnd = dst;
+GenericIter_9dd530<CurveKey44> FUN_009dd530(GenericIter_9dd530<CurveKey44> first, GenericIter_9dd530<CurveKey44> last,
+    GenericIter_9dd530<CurveKey44> dest, FalseType_9dd530)
+{
+    GenericIter_9dd530<CurveKey44> currentDest(dest);
+    for (; first.mIterator != last.mIterator; ++first, ++currentDest)
+        ::new (&*currentDest) CurveKey44(*first);
+    return currentDest;
 }
 
 // ================================================================ 0x009dd5b0
