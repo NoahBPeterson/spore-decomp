@@ -3,3 +3,4 @@ slices/s00e786b0/s00e786b0.cpp  ?SP_sDigestion_End@@YAXHM@Z  00e792b0  /O2 /MD /
 slices/s00e786b0/s00e786b0.cpp  ?FUN_00e78b20@@YAXHHMH@Z  00e78b20  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 slices/s00e786b0/s00e786b0.cpp  ?FUN_00e791a0@@YAXHHM@Z  00e791a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 slices/s00e786b0/s00e786b0.cpp  ?FUN_00e78de0@@YAXXZ  00e78de0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
+slices/s00e786b0/s00e786b0.cpp  ?FUN_00e78d10@@YAXXZ  00e78d10  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast

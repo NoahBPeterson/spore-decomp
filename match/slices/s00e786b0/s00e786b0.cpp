@@ -354,23 +354,33 @@ struct CellScratch {                  // 8-byte scratch built on the stack
 int  __cdecl FUN_00e4ce40(void*);     // 0x00e4ce40  LayerCatalog_ApplyA
 void __cdecl FUN_00e75ea0(void);      // 0x00e75ea0  proximity action (args in registers)
 
+static __forceinline bool CellsTouch(int iVar1, int iVar2)
+{
+    CellScratch scratch;
+    scratch.VecClear();
+    const int iVar3 = FUN_00e4ce40(&scratch);
+    scratch.mField4 = *(float*)(iVar3 + 0x10c);
+    scratch.FUN_00e82130();
+    const float fX = *(float*)(iVar1 + 0x4c) - *(float*)(iVar2 + 0x4c);
+    const float fY = *(float*)(iVar1 + 0x50) - *(float*)(iVar2 + 0x50);
+    const float fZ = *(float*)(iVar1 + 0x54) - *(float*)(iVar2 + 0x54);
+    float distance = fX * fX;
+    distance += fY * fY;
+    distance += fZ * fZ;
+    return distance <= scratch.mField4 * scratch.mField4;
+}
+static __forceinline int FindCell(int id)
+{
+    CellStub* cells = (CellStub*)(g_cellGame + 0x1c);
+    return cells->b721d0(id);
+}
 // @ 0x00e78d10
 void __cdecl FUN_00e78d10(void)
 {
-    int iVar1 = ((CellStub*)(g_cellGame + 0x1c))->b721d0(*(int*)(g_cellGame + 0x51d4));
-    int iVar2 = ((CellStub*)(g_cellGame + 0x1c))->b721d0(*(int*)(g_cellGame + 0x411c));
-    if (iVar1 != 0 && iVar2 != 0) {
-        CellScratch scratch;
-        scratch.VecClear();
-        const int iVar3 = FUN_00e4ce40(&scratch);
-        scratch.mField4 = *(float*)(iVar3 + 0x10c);
-        scratch.FUN_00e82130();
-        const float fX = *(float*)(iVar1 + 0x4c) - *(float*)(iVar2 + 0x4c);
-        const float fY = *(float*)(iVar1 + 0x50) - *(float*)(iVar2 + 0x50);
-        const float fZ = *(float*)(iVar1 + 0x54) - *(float*)(iVar2 + 0x54);
-        if (fX * fX + fY * fY + fZ * fZ <= scratch.mField4 * scratch.mField4)
-            FUN_00e75ea0();
-    }
+    int iVar1 = FindCell(*(int*)(g_cellGame + 0x51d4));
+    int iVar2 = FindCell(*(int*)(g_cellGame + 0x411c));
+    if (iVar1 != 0 && iVar2 != 0 && CellsTouch(iVar1, iVar2))
+        FUN_00e75ea0();
 }
 
 // ---------------------------------------------------------------- 0x00e78de0
