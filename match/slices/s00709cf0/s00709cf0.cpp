@@ -224,15 +224,6 @@ void __cdecl FUN_00709cf0(int param_1, int param_2, int param_3,
     FinalSH(param_3, local, param_2, coeffBegin);
 }
 
-// @ 0x0070a070
-void __fastcall FUN_0070a070(SlotDeque* self)
-{
-    while (self->mpBegin != self->mpEnd)
-        self->Pop();
-    if (self->mpBegin)
-        EastlFree(self->mpBegin);
-}
-
 // ---------------------------------------------------------------------------
 // fixed sample vector constructed at 0x0070a0d0
 // ---------------------------------------------------------------------------
@@ -415,3 +406,32 @@ bool cLightingWorld::Shutdown()
     return true;
 }
 
+// ---------------------------------------------------------------------------
+// 0x0070a070: the same code as 0x0070a070, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_0070a070 {
+void __cdecl operator delete[](void* p) throw();
+struct Slot;
+struct SlotVector {
+    Slot** mpBegin;
+    Slot** mpEnd;
+    Slot** mpCapacity;
+    bool empty() const { return mpBegin == mpEnd; }
+    ~SlotVector()
+    {
+        if (mpBegin)
+            operator delete[](mpBegin);
+    }
+};
+struct SlotList : SlotVector {
+    void RemoveLast();              // 0x00707f40
+    ~SlotList();
+};
+
+// @ 0x0070a070
+SlotList::~SlotList()
+{
+    while (mpBegin != mpEnd)
+        RemoveLast();
+}
+}  // namespace port_0070a070
