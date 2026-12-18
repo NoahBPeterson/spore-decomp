@@ -4,3 +4,4 @@ slices/s00536d40/s00536d40.cpp  ??4T16@@  00537330  /Od /Ob1 /MD /Gy /TP /arch:S
 slices/s00536d40/s00536d40.cpp  ?ResetVtables@H537d60@@  00537d60  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS-
 slices/s00536d40/s00536d40.cpp  ?CreateBig50@@YAPAUBig50@@PAURefTarget@@PAX@Z  00537c10  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /EHsc
 slices/s00536d40/s00536d40.cpp  ??0Big50@@QAE@PAURefTarget@@PAX@Z  00537c90  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /EHsc
+slices/s00536d40/s00536d40.cpp  ?FUN_00536d40@cPaintVariableCommand@@QAEXAAVcArguments@ArgScript@EA@@PAPBDH@Z  00536d40  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS-
