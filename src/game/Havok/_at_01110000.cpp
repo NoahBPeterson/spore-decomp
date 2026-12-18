@@ -3843,31 +3843,21 @@ void MoppCompiler::FUN_0111db80(MoppNode* node, MoppCell* build, int* outHi, int
     *outHi = high;
 }
 
+struct MoppVec4 { float v[4]; __forceinline void set(float x, float y, float z, float w) { v[0] = x; v[1] = y; v[2] = z; v[3] = w; } };
+static __forceinline float moppMax(float a, float b) { return a > b ? a : b; }
+// the bounds (minimum and maximum per axis) at +0x0c of the mediator's node
+struct MoppNodeBounds { int pad[3]; float lo0, hi0, lo1, hi1, lo2, hi2; };
 // @ 0x0111de80
 void __stdcall FUN_0111de80(int param_1, int* param_2)
 {
-    float fVar3;
-    float fVar4;
-    int uVar1 = *(int*)(param_1 + 0x1c);
-    int uVar2 = *(int*)(param_1 + 0x0c);
-    param_2[1] = *(int*)(param_1 + 0x14);
-    param_2[0] = uVar2;
-    param_2[3] = 0;
-    param_2[2] = uVar1;
-    fVar3 = 0.0f;
-    fVar4 = *(float*)(param_1 + 0x10) - *(float*)(param_1 + 0x0c);
-    if (0.0f <= fVar4) {
-        fVar3 = fVar4;
-    }
-    fVar4 = *(float*)(param_1 + 0x18) - *(float*)(param_1 + 0x14);
-    if (fVar3 <= fVar4) {
-        fVar3 = fVar4;
-    }
-    fVar4 = *(float*)(param_1 + 0x20) - *(float*)(param_1 + 0x1c);
-    if (fVar3 <= fVar4) {
-        fVar3 = fVar4;
-    }
-    *(float*)(param_2 + 3) = (254.0f / fVar3) * 65536.0f;
+    const MoppNodeBounds& in = *(const MoppNodeBounds*)param_1;
+    float* out = (float*)param_2;
+    ((MoppVec4*)out)->set(in.lo0, in.lo1, in.lo2, 0.0f);
+    float extent = 0.0f;
+    extent = moppMax(extent, in.hi0 - in.lo0);
+    extent = moppMax(extent, in.hi1 - in.lo1);
+    extent = moppMax(extent, in.hi2 - in.lo2);
+    out[3] = (254.0f / extent) * 65536.0f;
 }
 
 // @ 0x0111df20
