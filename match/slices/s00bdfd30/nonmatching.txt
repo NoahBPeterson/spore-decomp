@@ -1,5 +1,4 @@
 # va  diff-bytes  reason
 00be0020  1305  complete; register allocation (this/n/i), stack-slot layout and x87/SSE op scheduling in the normalize steps differ
 00bdfd30  689   complete; inlined BubbleVec push_back scheduling, host vt[0x8c] call setup and the four/temp bubble aggregate init differ
-00be0790  102   complete; std::_Tree lower_bound reproduced; insert call (DoInsert 0xde6a60 4-arg thiscall) arg setup differs
 00be0fc0  228   complete; dedupe loop shape, inlined SPVector push_back vs SPVectorDoInsertPtr, and refcount call scheduling differ

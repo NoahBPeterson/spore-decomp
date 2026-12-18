@@ -1,3 +1,4 @@
 # source  symbol  original VA
 slices/s00bdfd30/s00bdfd30.cpp  ?CopyInfoRecsFwd@@YAPAUInfoRec@@PAU1@00@Z  00be0e80  /O2 /MD /Gy /GS- /TP /arch:SSE /fp:fast
 slices/s00bdfd30/s00bdfd30.cpp  ?CopyInfoRecsBwd@@YAPAUInfoRec@@PAU1@00@Z  00be0ed0  /O2 /MD /Gy /GS- /TP /arch:SSE /fp:fast
+slices/s00bdfd30/s00bdfd30.cpp  ?Find@FloatMap@SP@Random@EA@port_00be0790@@QAEPAMABH@Z  00be0790  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
