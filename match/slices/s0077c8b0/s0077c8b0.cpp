@@ -394,51 +394,6 @@ struct Vec4Vector {
     Vec4* fixedBuf;     // +0x10
     void DoInsertValues(Vec4* pos, unsigned n, const Vec4* value);
 };
-// @ 0x0077d510
-void Vec4Vector::DoInsertValues(Vec4* pos, unsigned n, const Vec4* value) {
-    Vec4* end = this->end;
-    unsigned freeSlots = (unsigned)((char*)this->cap - (char*)end) >> 4;
-    if (n > freeSlots) {
-        Vec4* begin = this->begin;
-        unsigned oldCount = (unsigned)((char*)end - (char*)begin) >> 4;
-        unsigned newCap = oldCount * 2;
-        if (oldCount == 0)
-            newCap = 1;
-        if (newCap <= oldCount + n)
-            newCap = oldCount + n;
-        Vec4* buf = newCap ? (Vec4*)FUN_00f473a0(newCap * 16, kAllocName, 0, 0, kAllocFile, 0xd1) : 0;
-        Vec4* mid = (Vec4*)FUN_0047c1c0(begin, pos, buf);
-        FUN_0047cae0(mid, n, value, pos);
-        Vec4* newEnd = (Vec4*)FUN_0047c1c0(pos, end, mid + n);
-        if (begin && begin != this->fixedBuf)
-            FUN_00f47380(begin);
-        this->begin = buf;
-        this->end = newEnd;
-        this->cap = buf + newCap;
-        return;
-    }
-    if (n == 0)
-        return;
-    Vec4 tmp = *value;
-    unsigned after = (unsigned)((char*)end - (char*)pos) >> 4;
-    if (n >= after) {
-        unsigned extra = n - after;
-        FUN_0047cae0(end, extra, &tmp, pos);
-        Vec4* oldEnd = end;
-        this->end = end + extra;
-        void* scratch;
-        FUN_0047a500(&scratch, pos, oldEnd, this->end, pos);
-        this->end += after;
-        FUN_00898580(pos, oldEnd, &tmp);
-    } else {
-        Vec4* split = end - n;
-        void* scratch;
-        FUN_0047a500(&scratch, split, end, end, pos);
-        this->end = end + n;
-        FUN_00edba80(pos, split, end);
-        FUN_00898580(pos, pos + n, &tmp);
-    }
-}
 
 // ---- 0x0077d6c0 allocate + uninitialised vec4 copy ---------------------------------------
 // @ 0x0077d6c0
@@ -487,3 +442,85 @@ void* __cdecl FUN_0077d710(DescObj* desc) {
     ((WireObj*)((char*)obj + 0xc))->CopyWire((const WireObj*)src);
     return obj;
 }
+
+// ---------------------------------------------------------------------------
+// 0x0077d510: the same code as 0x00b14370, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_0077d510 {
+struct RunInfo {          // Typesetter::Text::EA::RunInfo
+    float mSlot[4];       // 16 bytes
+};
+RunInfo* FUN_0047c1c0(RunInfo* first, RunInfo* last, RunInfo* dest);             // 0x0047c1c0
+struct RunInfoVector {
+    RunInfo* mpBegin;     // +0x0
+    RunInfo* mpEnd;       // +0x4
+    RunInfo* mpCapacity;  // +0x8
+    uint32_t mAllocator;  // +0xc
+    RunInfo* mpPool;      // +0x10
+
+    void Insert(RunInfo* pos, uint32_t n, const RunInfo& value);   // 0x0077d510
+};
+struct RIIt { RunInfo* mpCurrent; RIIt() : mpCurrent(0) {} };
+struct RINotTrivial {};
+RIIt RIUninitCopyImpl(const RunInfo* first, const RunInfo* last, RunInfo* dest, RINotTrivial);   // 0x0047a500
+void RIUninitFillNImpl(RunInfo* dest, uint32_t n, const RunInfo* value, RINotTrivial);           // 0x0047cae0
+static __forceinline RunInfo* RIUninitCopy(RunInfo* first, RunInfo* last, RunInfo* dest)
+{
+    RINotTrivial tag;
+    const RIIt i(RIUninitCopyImpl(first, last, dest, tag));
+    return i.mpCurrent;
+}
+static __forceinline void RIUninitFillN(RunInfo* dest, uint32_t n, const RunInfo* value)
+{
+    RINotTrivial tag;
+    RIUninitFillNImpl(dest, n, value, tag);
+}
+static __forceinline RunInfo* RIUninitCopyPtr(RunInfo* first, RunInfo* last, RunInfo* dest) { return FUN_0047c1c0(first, last, dest); }
+template <class V, class T>
+static __forceinline void RIDoInsertValues(V* self, T* position, uint32_t n, const T& value)
+{
+    if (n <= (uint32_t)(self->mpCapacity - self->mpEnd)) {
+        if (n > 0) {
+            T temp;
+            temp.mSlot[0] = value.mSlot[0];
+            temp.mSlot[1] = value.mSlot[1];
+            temp.mSlot[2] = value.mSlot[2];
+            temp.mSlot[3] = value.mSlot[3];
+            const uint32_t nExtra = (uint32_t)(self->mpEnd - position);
+            T* const pEnd = self->mpEnd;
+            if (n < nExtra) {
+                RIUninitCopy(pEnd - n, pEnd, pEnd);
+                self->mpEnd += n;
+                FUN_00edba80(position, pEnd - n, pEnd);
+                FUN_00898580(position, position + n, &temp);
+            } else {
+                RIUninitFillN(pEnd, n - nExtra, &temp);
+                self->mpEnd += n - nExtra;
+                RIUninitCopy(position, pEnd, self->mpEnd);
+                self->mpEnd += nExtra;
+                FUN_00898580(position, pEnd, &temp);
+            }
+        }
+    } else {
+        const uint32_t nPrevSize = (uint32_t)(self->mpEnd - self->mpBegin);
+        const uint32_t nGrowSize = nPrevSize > 0 ? nPrevSize * 2 : 1;
+        const uint32_t nNewSize = nGrowSize > nPrevSize + n ? nGrowSize : nPrevSize + n;
+        T* const pNewData = nNewSize ? (T*)FUN_00f473a0(nNewSize * sizeof(T), "Simulator", 0, 0,
+            "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1) : 0;
+        T* pNewEnd = RIUninitCopyPtr(self->mpBegin, position, pNewData);
+        RIUninitFillN(pNewEnd, n, &value);
+        pNewEnd = RIUninitCopyPtr(position, self->mpEnd, pNewEnd + n);
+        if (self->mpBegin && self->mpBegin != self->mpPool)
+            FUN_00f47380(self->mpBegin);
+        self->mpBegin = pNewData;
+        self->mpEnd = pNewEnd;
+        self->mpCapacity = pNewData + nNewSize;
+    }
+}
+
+// @ 0x0077d510
+void RunInfoVector::Insert(RunInfo* pos, uint32_t n, const RunInfo& value)
+{
+    RIDoInsertValues(this, pos, n, value);
+}
+}  // namespace port_0077d510
