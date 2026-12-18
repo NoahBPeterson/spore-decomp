@@ -6048,8 +6048,10 @@ bool cSPEditorBlockStub::F3e0f0(int* out)
     if (out != 0 && n > 0) {
         uint32_t ids[32];
         ((AutoRef_3e0f0<IModelWorld>&)p18)->GetAnimIDs((AutoRef_3e0f0<cMWModel_s0043_d690>&)mModel, ids, 0);
+        {
+        bool found;
         for (int i = 0; i < n; i++) {
-            bool found = false;
+            found = false;
             for (int j = 0, c = handles.size(); j < c; j++) {
                 cSPEditorHandleDeform_s0043_d690* h = handles[j];
                 if (ids[i] == h->mAnimID) {
@@ -6061,6 +6063,7 @@ bool cSPEditorBlockStub::F3e0f0(int* out)
                 *out = i;
                 return true;
             }
+        }
         }
     }
     return false;

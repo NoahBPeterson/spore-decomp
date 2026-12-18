@@ -5800,13 +5800,12 @@ ColIterB& ColIterB::operator++()
 // @ 0x00973740
 void SparseMatrix::RowBegin(Iter* ret, int key)
 {
+    int k = key;
     RBNode* it;
-    t.Find(&it, &key);
+    t.Find(&it, &k);
     if (it != &t.anchor) {
         OutNode* n = (OutNode*)it;
-        ret->mat = this;
-        ret->node = (OutNode*)&n->f14;
-        ret->cur = (int*)n->inner.anchor.left;
+        *ret = Iter(this, (OutNode*)&n->f14, (int*)n->inner.anchor.left);
     } else {
         ret->mat = this;
         ret->node = 0;

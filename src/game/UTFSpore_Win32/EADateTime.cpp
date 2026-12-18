@@ -38,62 +38,44 @@ __declspec(noinline) int DateTime::GetParameter(int which)
 {
     switch (which) {
     case 1: {
-        int64_t days  = _alldiv(Lo(mnSeconds), Hi(mnSeconds), 0x15180, 0);
-        int64_t years = _alldiv(Lo(days), Hi(days), 0x16d, 0);
-        int64_t y0    = years - 1;
-        int64_t q400  = _alldiv(Lo(y0), Hi(y0), 400, 0);
-        int64_t q100  = _alldiv(Lo(y0), Hi(y0), 100, 0);
-        int64_t q4    = _alldiv(Lo(y0), Hi(y0), 4, 0);
-        days = days + ((q100 - q400) - q4);
-        int64_t doy = _alldiv(Lo(days - 1), Hi(days - 1), 0x16d, 0);
-        return (int)doy + 1;
+        int64_t days  = mnSeconds / 86400;
+        days += (days / 365 - 1) / 100 - (days / 365 - 1) / 400 - (days / 365 - 1) / 4;
+        return (int)((days - 1) / 365) + 1;
     }
     case 2: {
-        int year       = GetParameter(1);
-        unsigned int dayOfYear = (unsigned int)GetParameter(5);
-        unsigned int leap = (unsigned int)FUN_0092df40((unsigned int)year);
-        const int* p = kMonthDays + (leap & 0xff) * 0xd;
-        int i = 1;
-        do {
-            if (dayOfYear <= (unsigned int)*p)
+        const unsigned int year      = (unsigned int)GetParameter(1);
+        const unsigned int dayOfYear = (unsigned int)GetParameter(5);
+        const unsigned char leap     = (unsigned char)FUN_0092df40(year);
+        for (int i = 1; i <= 12; ++i) {
+            if (dayOfYear <= (unsigned int)kMonthDays[leap * 0xd + i - 1])
                 return i;
-            ++i;
-            ++p;
-        } while (i < 0xd);
+        }
         /* falls through */
     }
     case 5: {
-        int year = GetParameter(1);
-        unsigned int y = (unsigned int)(year - 1);
-        int64_t days = _alldiv(Lo(mnSeconds), Hi(mnSeconds), 0x15180, 0);
-        return (((int)days - (int)(y / 400)) + (int)(y * -0x16d) - (int)(y >> 2))
-               + (int)(y / 100);
+        const unsigned int year = (unsigned int)GetParameter(1);
+        const int64_t days = mnSeconds / 86400;
+        return (int)((unsigned int)days - (year - 1) / 400 - (year - 1) * 365 - (year - 1) / 4 + (year - 1) / 100);
     }
+    case 6: {
+        const unsigned int year  = (unsigned int)GetParameter(1);
+        const int month = GetParameter(2);
+        const int doy   = GetParameter(5);
+        const unsigned char leap = (unsigned char)FUN_0092df40(year);
+        return doy - kCumMonthDays[leap * 0xd + month];
+    }
+    case 7:
+        return (int)((mnSeconds / 86400) % 7) + 1;
+    case 8:
+        return (int)((mnSeconds / 3600) % 24);
+    case 9:
+        return (int)((mnSeconds / 60) % 60);
+    case 10:
+        return (int)(mnSeconds % 60);
     case 3:
         return (GetParameter(5) - 1U) / 7 + 1;
     case 4:
         return (GetParameter(6) - 1U) / 7 + 1;
-    case 6: {
-        int year  = GetParameter(1);
-        int month = GetParameter(2);
-        int doy   = GetParameter(5);
-        unsigned int leap = (unsigned int)FUN_0092df40((unsigned int)year);
-        return doy - kCumMonthDays[(leap & 0xff) * 0xd + month];
-    }
-    case 7: {
-        int64_t days = _alldiv(Lo(mnSeconds), Hi(mnSeconds), 0x15180, 0);
-        return (int)_allrem(Lo(days), Hi(days), 7, 0) + 1;
-    }
-    case 8: {
-        int64_t hours = _alldiv(Lo(mnSeconds), Hi(mnSeconds), 0xe10, 0);
-        return (int)_allrem(Lo(hours), Hi(hours), 0x18, 0);
-    }
-    case 9: {
-        int64_t mins = _alldiv(Lo(mnSeconds), Hi(mnSeconds), 0x3c, 0);
-        return (int)_allrem(Lo(mins), Hi(mins), 0x3c, 0);
-    }
-    case 10:
-        return (int)_allrem(Lo(mnSeconds), Hi(mnSeconds), 0x3c, 0);
     default:
         return 0;
     }

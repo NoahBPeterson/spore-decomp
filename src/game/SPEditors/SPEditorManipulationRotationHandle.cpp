@@ -822,17 +822,20 @@ void RotationHandle_s005b_5110::SetInput(Handle* h, Vector3_s005b_5110 a, Vector
 void cTransform::PreRotate(const Matrix3_s005b_5110& m)
 {
     if (flags & 2) {
+        Matrix3_s005b_5110& r = rotation;
+        const Matrix3_s005b_5110& mm = m;
         Matrix3_s005b_5110 t;
-        t.row[0].x = m.row[0].x * rotation.row[0].x + m.row[0].y * rotation.row[1].x + m.row[0].z * rotation.row[2].x;
-        t.row[0].y = m.row[0].x * rotation.row[0].y + m.row[0].y * rotation.row[1].y + m.row[0].z * rotation.row[2].y;
-        t.row[0].z = m.row[0].x * rotation.row[0].z + m.row[0].y * rotation.row[1].z + m.row[0].z * rotation.row[2].z;
-        t.row[1].x = m.row[1].x * rotation.row[0].x + m.row[1].y * rotation.row[1].x + m.row[1].z * rotation.row[2].x;
-        t.row[1].y = m.row[1].x * rotation.row[0].y + m.row[1].y * rotation.row[1].y + m.row[1].z * rotation.row[2].y;
-        t.row[1].z = m.row[1].x * rotation.row[0].z + m.row[1].y * rotation.row[1].z + m.row[1].z * rotation.row[2].z;
-        t.row[2].x = m.row[2].x * rotation.row[0].x + m.row[2].y * rotation.row[1].x + m.row[2].z * rotation.row[2].x;
-        t.row[2].y = m.row[2].x * rotation.row[0].y + m.row[2].y * rotation.row[1].y + m.row[2].z * rotation.row[2].y;
-        t.row[2].z = m.row[2].x * rotation.row[0].z + m.row[2].y * rotation.row[1].z + m.row[2].z * rotation.row[2].z;
-        rotation = t;
+        float a0 = mm.row[0].x, a1 = mm.row[0].y, a2 = mm.row[0].z;
+        t.row[0].x = a0 * r.row[0].x + a1 * r.row[1].x + a2 * r.row[2].x;
+        t.row[0].y = mm.row[0].x * r.row[0].y + mm.row[0].y * r.row[1].y + mm.row[0].z * r.row[2].y;
+        t.row[0].z = mm.row[0].x * r.row[0].z + mm.row[0].y * r.row[1].z + mm.row[0].z * r.row[2].z;
+        t.row[1].x = mm.row[1].x * r.row[0].x + mm.row[1].y * r.row[1].x + mm.row[1].z * r.row[2].x;
+        t.row[1].y = mm.row[1].x * r.row[0].y + mm.row[1].y * r.row[1].y + mm.row[1].z * r.row[2].y;
+        t.row[1].z = mm.row[1].x * r.row[0].z + mm.row[1].y * r.row[1].z + mm.row[1].z * r.row[2].z;
+        t.row[2].x = mm.row[2].x * r.row[0].x + mm.row[2].y * r.row[1].x + mm.row[2].z * r.row[2].x;
+        t.row[2].y = mm.row[2].x * r.row[0].y + mm.row[2].y * r.row[1].y + mm.row[2].z * r.row[2].y;
+        t.row[2].z = mm.row[2].x * r.row[0].z + mm.row[2].y * r.row[1].z + mm.row[2].z * r.row[2].z;
+        r = t;
     } else {
         rotation = m;
         flags |= 2;

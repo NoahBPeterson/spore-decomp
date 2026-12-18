@@ -406,6 +406,7 @@ class Property {
     Property* mpNext;           // +0x04
     union {
         void (StyleState::*mpFnFontFamilies)(const wchar_t**, int);
+        void (StyleState::*mpFnFloatMember)(float);
         struct {
             PropertySetter mSetter;     // +0x08
             int mAdj;                   // +0x0c
@@ -440,6 +441,14 @@ struct PropFunc_Uint : public Property {
 };
 
 struct PropFunc_Float : public Property {
+    PropFunc_Float(void (StyleState::*fn)(float), float value)
+    {
+        mpNext = 0;
+        mpVtable = gPropVtable;
+        mpFnFloatMember = fn;
+        mValue = value;
+    }
+
     float mValue;               // +0x18
     void Apply(char* pTarget);                                                // 0x008f2d90
 };
@@ -504,9 +513,10 @@ struct PropCtx {
 
 Property* CreatePropertyFunc_0(cStackAllocator* pool, void* setter, int adj,
                                int vbase, int vdisp);                         // 0x008f2550
-extern "C" Property* CreatePropertyFunc_URL(cStackAllocator* pool, PropCtx ctx, void* url) throw(...); // 0x008f25f0
-Property* CreatePropertyFunc_float(cStackAllocator* a, void* setter, int adj,
-                                   int vbase, int vdisp, float value);        // 0x008f3020
+Property* CreateURLPropertyFunc(cStackAllocator* pool, PropCtx ctx, void* url); // 0x008f25f0
+extern "C" Property* CreatePropertyFunc_URL(cStackAllocator* pool, void* setter, int adj,
+                                 int vbase, int vdisp, int arg) throw(...);              // 0x008f25f0
+Property* CreatePropertyFunc_float(cStackAllocator* a, void (StyleState::*fn)(float), float value);        // 0x008f3020        // 0x008f3020
 Property* CreatePropertyFunc_Length(cStackAllocator* a, void* setter, int adj,
                                     int vbase, int vdisp, Length value);      // 0x008f3090
 Property* CreatePropertyFunc_ushort_ushort(cStackAllocator* a, void* setter, int adj,
@@ -724,7 +734,7 @@ void PropFunc_Int::ApplyVirtual(char* pTarget)
 }
 
 // @ 0x008f25f0
-extern "C" Property* CreatePropertyFunc_URL(cStackAllocator* pool, PropCtx ctx, void* url) throw(...)
+extern "C" Property* CreatePropertyFunc_URL(cStackAllocator* pool, void* setter, int adj, int vbase, int vdisp, int arg) throw(...)
 {
     if ((pool->mpCurrentBlockEnd - pool->mpCurrentObjectBegin) - 0x20 >= 0 || ((EA::Allocator::StackAllocator_s0092_8b00*)pool)->AllocateNewBlock(0x20)) {
         PropFunc_Int* node = static_cast<PropFunc_Int*>(static_cast<void*>(pool->mpCurrentObjectBegin));
@@ -734,14 +744,14 @@ extern "C" Property* CreatePropertyFunc_URL(cStackAllocator* pool, PropCtx ctx, 
             node->mpNext = 0;
             node->mpVtable = gPropFuncURLVtable;
             _ReadWriteBarrier();
-            node->mSetter.mpRaw = ctx.mpFn;
+            node->mSetter.mpRaw = setter;
             _ReadWriteBarrier();
-            node->mAdj = ctx.mAdj;
+            node->mAdj = adj;
             _ReadWriteBarrier();
-            node->mVBaseOff = ctx.mVBaseOff;
+            node->mVBaseOff = vbase;
             _ReadWriteBarrier();
-            node->mVDispOff = ctx.mVDispOff;
-            node->mValue = reinterpret_cast<int>(url);
+            node->mVDispOff = vdisp;
+            node->mValue = arg;
             return node;
         }
     }
@@ -1074,20 +1084,9 @@ bool CSSTokenReader::MatchChar(unsigned int c)
 }
 
 // @ 0x008f3020
-Property* CreatePropertyFunc_float(cStackAllocator* a, void* setter, int adj, int vbase, int vdisp, float value)
+Property* CreatePropertyFunc_float(cStackAllocator* a, void (StyleState::*fn)(float), float value)
 {
-    unsigned int size = (sizeof(PropFunc_Float) + 7) & ~7u;
-    PropFunc_Float* p = static_cast<PropFunc_Float*>(a->AllocateBytes(size));
-    if (p != 0) {
-        p->mpNext = 0;
-        p->mpVtable = gPropVtable;
-        p->mSetter.mpRaw = setter;
-        p->mAdj = adj;
-        p->mVBaseOff = vbase;
-        p->mVDispOff = vdisp;
-        p->mValue = value;
-    }
-    return p;
+    return new (a) PropFunc_Float(fn, value);
 }
 
 // @ 0x008f3090
@@ -1481,32 +1480,36 @@ void* CSSTokenReader::Init(wchar_t* s)
     return this;
 }
 
+inline void CSSInitEmptyString(cWideString& str)
+{
+    str.mpBegin = gEmptyStr;
+    str.mpEnd = str.mpBegin;
+    str.mpCapacity = str.mpBegin + 1;
+}
+
+inline void CSSInitReader(CSSTokenReader& reader, wchar_t* begin, wchar_t* end)
+{
+    reader.mpScanPos = begin;
+    reader.mpScanEnd = end;
+    reader.mpLineBegin = begin;
+    reader.mCurrentLine = 1;
+    CSSInitEmptyString(reader.mMatchText);
+    reader.mResult = 0;
+}
+
 // @ 0x008f3900
 void* CSSParser::InitRange(cStackAllocator* pAlloc, wchar_t* begin, wchar_t* end)
 {
     mpSourceURI = 0;
-    mReader.mpScanPos = begin;
-    mReader.mpLineBegin = begin;
-    mReader.mCurrentLine = 1;
-    mReader.mpScanEnd = end;
-    wchar_t* ga = gEmptyStr;
-    wchar_t* ge = &g_1667bae;
-    mReader.mMatchText.mpBegin = ga;
-    mReader.mMatchText.mpEnd = ga;
-    mReader.mMatchText.mpCapacity = ge;
-    mReader.mResult = 0;
+    CSSInitReader(mReader, begin, end);
     mToken = 0;
     mTokenLine = 0;
     mTokenLineStart = 0;
     mTokenPos = 0;
-    mTokenValue.mpCapacity = ge;
-    mTokenValue.mpBegin = ga;
-    mTokenValue.mpEnd = ga;
-    mAllocator = pAlloc;
+    CSSInitEmptyString(mTokenValue);
     mpErrorListener = 0;
-    mConvertedText.mpCapacity = ge;
-    mConvertedText.mpBegin = ga;
-    mConvertedText.mpEnd = ga;
+    mAllocator = pAlloc;
+    CSSInitEmptyString(mConvertedText);
     mDefaultUnits = Unit_Number;
     return this;
 }
@@ -1515,28 +1518,15 @@ void* CSSParser::InitRange(cStackAllocator* pAlloc, wchar_t* begin, wchar_t* end
 void* CSSParser::InitCount(cStackAllocator* pAlloc, wchar_t* begin, int count)
 {
     mpSourceURI = 0;
-    mReader.mpScanPos = begin;
-    mReader.mpLineBegin = begin;
-    mReader.mCurrentLine = 1;
-    mReader.mpScanEnd = begin + count;
-    wchar_t* ga = gEmptyStr;
-    wchar_t* ge = &g_1667bae;
-    mReader.mMatchText.mpBegin = ga;
-    mReader.mMatchText.mpEnd = ga;
-    mReader.mMatchText.mpCapacity = ge;
-    mReader.mResult = 0;
+    CSSInitReader(mReader, begin, begin + count);
     mToken = 0;
     mTokenLine = 0;
     mTokenLineStart = 0;
     mTokenPos = 0;
-    mTokenValue.mpCapacity = ge;
-    mTokenValue.mpBegin = ga;
-    mTokenValue.mpEnd = ga;
-    mAllocator = pAlloc;
+    CSSInitEmptyString(mTokenValue);
     mpErrorListener = 0;
-    mConvertedText.mpCapacity = ge;
-    mConvertedText.mpBegin = ga;
-    mConvertedText.mpEnd = ga;
+    mAllocator = pAlloc;
+    CSSInitEmptyString(mConvertedText);
     mDefaultUnits = Unit_Number;
     return this;
 }
@@ -2019,9 +2009,9 @@ bool CSSParser::ParseBackgroundImage(PropertyList* pList)
 {
     Property* p;
     if (MatchURL()) {
-        p = CreatePropertyFunc_URL(mAllocator, PropCtx(static_cast<void*>(StyleState_SetBackgroundImage), 0, 0, 0), TokenValue());
+        p = CreateURLPropertyFunc(mAllocator, PropCtx(static_cast<void*>(StyleState_SetBackgroundImage), 0, 0, 0), TokenValue());
     } else if (MatchIdent(L"none")) {
-        p = CreatePropertyFunc_URL(mAllocator, PropCtx(static_cast<void*>(StyleState_SetBackgroundImage), 0, 0, 0), 0);
+        p = CreateURLPropertyFunc(mAllocator, PropCtx(static_cast<void*>(StyleState_SetBackgroundImage), 0, 0, 0), 0);
     } else {
         return false;
     }

@@ -1,3 +1,2 @@
 # va  diff-bytes  reason
-00a4a810  75  complete; canvas_makebindsym - strcat/gensym inlined differently (1000-byte buffer build). difftest UNSUPPORTED (strcat_i is an inlined helper with no emulated body) flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
 00a4af60  392  complete; linetraverser_next - traverser walk, gobj_getrect calls and line-coordinate math reproduced semantically; register allocation and block layout differ. difftest FAIL (5/14 valid; opaque outconnect pointers fault in the emulator) flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast

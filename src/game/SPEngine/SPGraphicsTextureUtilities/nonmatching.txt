@@ -2,7 +2,6 @@
 007acef0  132  COMPLETE 2x2 RGBA SWAR box filter; same register-assignment divergence as FUN_007ace40. flags: /O2 /MD /Gy /EHsc /TP
 007acfe0  240  COMPLETE DXT surface downsampling dispatcher; parameter/register assignment and the cold `return false` block order differ. flags: /O2 /MD /Gy /EHsc /TP
 007ad0c0 502 COMPLETE DXT3 alpha-block expansion to RGBA4444; index-form vs retail pointer-form addressing gives an equivalent but differently-scheduled loop body. [equiv: WEAK 398 valid inputs, 15.5% coverage]. flags: /O2 /MD /Gy /EHsc /TP
-007ad2e0 2 regalloc: the marker sits on the static helper MapPixelOpaque_7ad2e0, which gets retail's register convention (pixel in ecx, candidate colours in eax, caller-cleaned); 274 vs 276 bytes, only the order of the byte loads from the candidate array differs. flags: /O2 /MD /Gy /EHsc /TP
 007ad400 443 COMPLETE mappixeltransparent; plain cdecl in retail, so behaviour is fully reproduced (register/scheduling diff only). [equiv: PASS 400/400 valid inputs, 100.0% coverage]. flags: /O2 /MD /Gy /EHsc /TP
 007ad610 279 COMPLETE trymappixel; original passes the pixel in eax (LTCG custom register ABI); behaviour reproduced with a stack signature. [equiv: UNSUPPORTED — original reads eax at entry]. flags: /O2 /MD /Gy /EHsc /TP
 007ad760 185 COMPLETE rbmappixel; original passes the pixel in edx and the colour table in esi (LTCG custom register ABI); behaviour reproduced with a stack signature. [equiv: UNSUPPORTED — original reads edx at entry]. flags: /O2 /MD /Gy /EHsc /TP

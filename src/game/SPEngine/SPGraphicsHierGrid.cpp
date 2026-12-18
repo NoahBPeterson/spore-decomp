@@ -151,6 +151,24 @@ struct ObjListWrapper : public eastl::list<void*, eastl::allocator> {
     ObjListWrapper* CopyFrom(const ObjListWrapper& other);                                // 0x00701170
 };
 
+// eastl::list<void*>'s copy constructor as retail compiled it (eastl/list.h declares no constructors, so the
+// callers above reach it through ObjListWrapper::CopyFrom, the same address). ListBase's constructor makes the
+// empty anchor and its destructor frees the nodes if the insert throws.
+struct FalseType {};
+struct ObjListBase {
+    eastl::ListNodeBase mNode;
+    ObjListBase() : mNode() { mNode.mpNext = &mNode; mNode.mpPrev = &mNode; }
+    ~ObjListBase();                                                                       // 0x00700f90
+};
+struct ObjList : public ObjListBase {
+    ObjList(const ObjList& x);                                                            // 0x00701170
+    struct const_iterator {
+        const ObjListNode* mpNode;
+        const_iterator(const eastl::ListNodeBase* node) : mpNode(static_cast<const ObjListNode*>(node)) {}
+    };
+    void DoInsert(eastl::ListNodeBase* pos, const_iterator first, const_iterator last, FalseType);   // 0x007010b0
+};
+
 struct EhLocalGuard {
     int mState;
     EhLocalGuard() : mState(0) {}
@@ -501,16 +519,9 @@ bool __cdecl HashTableBucketNonEmpty(const CellHashMap* table, const unsigned* k
 }
 
 // @ 0x00701170
-__declspec(noinline) ObjListWrapper* __thiscall ObjListWrapper::CopyFrom(const ObjListWrapper& other)
+ObjList::ObjList(const ObjList& x)
 {
-    mNode.mpNext = &mNode;
-    mNode.mpPrev = &mNode;
-    ListIterator first;
-    first.mpNode = static_cast<ObjListNode*>(other.mNode.mpNext);
-    ListIterator last;
-    last.mpNode = reinterpret_cast<ObjListNode*>(const_cast<eastl::ListNodeBase*>(&other.mNode));
-    ListInsertRange(static_cast<ObjListNode*>(&mNode), first, last, 0);
-    return this;
+    DoInsert(&mNode, const_iterator(x.mNode.mpNext), const_iterator(&x.mNode), FalseType());
 }
 
 // @ 0x007011d0

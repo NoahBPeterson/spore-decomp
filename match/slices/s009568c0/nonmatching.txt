@@ -1,5 +1,3 @@
 00956c40 110 GlyphRenderer::DrawText(4 floats,...): complete; same wcslen/fixed_vector ctor schedule differences; difftest PASS after fixing LayoutTextLine (0x890830) parameter order (text,len before the 4 floats)
-00956fa0 22 FreeDisplayListEntries splice: complete; prologue push order (orig pushes esi/edi before Lock) differs [equiv REFUTED 2026-11-13 (angr, exact call pairing): the source computes something else, fix the logic before codegen levers; differs in call#0 esp]
-00956ff0 60 AllocDisplayListEntry: complete; anchor held in ecx vs eax, node copy and DisplayList ctor store order differ
 00957300 148 HitMask::BuildFromAlpha: complete; compiler strength-reduces data[x*4+3] where orig indexes; difftest FAIL is a checker artifact: the push_back value's address is a reused incoming-argument slot (orig the dims slot at entry+4, ours the stride slot at entry+8), which the checker compares raw instead of as STK; with argument-slot pointers normalised: PASS, 273 valid, 100% coverage
 009573e0 23 UShortVec::swap: complete; extra 8-byte frame slots and ternary shape differ

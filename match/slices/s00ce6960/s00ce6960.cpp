@@ -23,18 +23,20 @@ struct SpeedLimits {
 // @ 0x00ce6960
 float SpeedLimits::ComputeScale(const Mover* m)
 {
-    float x = m->vx;
-    float z = m->vz;
-    float y = m->vy;
-    float speed = sqrtf(z * z + y * y + x * x) * g_1471064;
     float scale = g_1485720;
+    float x = m->vx;
+    float y = m->vy;
+    float z = m->vz;
+    float xx = x * x;
+    float yy = y * y;
+    float speed = sqrtf(xx + yy + z * z) * g_1471064;
     if (speed > g_1477aac) {
         if (mLow > speed)
             scale = mLow / speed;
         else if (speed > mHigh)
             scale = mHigh / speed;
     }
-    float scaled = sqrtf(x * x + y * y) * scale;
+    float scaled = sqrtf(xx + yy) * scale;
     float horizontal = scaled * g_1471064;
     if (horizontal > mHorizontalMax)
         scale = scale * (mHorizontalMax / horizontal);

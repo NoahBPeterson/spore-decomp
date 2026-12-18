@@ -545,6 +545,7 @@ struct __declspec(novtable) IWinTreeView : public IWinTreeViewBase {
     IScrollbarDrawable* GetScrollbarDrawable(int idx);                         // 0x0098fb80
 
     bool mInited;                                                              // +0x004 (+0x210)
+    int GetSelection(TreeNode** out, unsigned int count);                                // 0x009913d0
     TreeNode mRootNode;                                                        // +0x008 (+0x214 .. +0x263)
     EA::RectT<float> mBorders;                                                 // +0x058 (+0x264 .. +0x273)
     EA::RectT<float> mVisibleArea;                                             // +0x068 (+0x274 .. +0x283)
@@ -593,7 +594,6 @@ class __declspec(novtable) WinTreeView : public RetailCustomWindow, public IWinT
     bool OnRebuild(EA::UTFWin::RenderContext* ctx);                            // 0x00990a90
     void Refresh();                                                            // 0x00990f80
     void CreateScrollbar(int which);                                           // 0x00990ff0
-    int GetSelection(int which);                                               // 0x009913d0
     bool OnTick();                                                             // 0x00991400
     void InvalidateLayout();                                                   // 0x009917b0
     void SetBorders(const EA::RectT<float>* r);                                // 0x009917f0
@@ -1796,18 +1796,11 @@ void* EA::UTFWinControls::BasicFactory_TreeExpanderDrawable::CreateInstance(void
 }
 
 // @ 0x009913d0
-int EA::UTFWinControls::WinTreeView::GetSelection(int which)
+int EA::UTFWinControls::IWinTreeView::GetSelection(TreeNode** out, unsigned int count)
 {
-    TreeNode* out;
-    unsigned int cap;
-    if (which == 0) {
-        out = 0;
-        cap = 0;
-    } else {
-        out = 0;
-        cap = which;
-    }
-    return mRootNode.CollectVisible(&out, cap);
+    if (!out)
+        count = 0;
+    return mRootNode.CollectVisible(out, count);
 }
 
 // @ 0x00991400

@@ -16,6 +16,7 @@
 #include "cSPQuaternion.h"
 #include "eastl/allocator.h"
 #include "SPGonzago/SPMissionTypes.h"
+#include "sse_helpers.h"
 void operator delete[](void*);  // 0x00f47380
 void* operator new[](unsigned int, unsigned int, unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473d0
 int SP_WrapCubeFace(int, unsigned int*, unsigned int*, int*, int*, int*);  // 0x00684ca0
@@ -529,26 +530,6 @@ __forceinline uint32_t BlendEdge(const Vec4f& a, const Vec4f& b)
     r.z = (a.z * 2.0f + b.z) * (1.0f / 3.0f);
     r.w = (a.w * 2.0f + b.w) * (1.0f / 3.0f);
     return Direction4fToDirection4c(r);
-}
-
-static __declspec(noinline) unsigned char SatRgb(float x)
-{
-    __m128 v = _mm_set_ss(x);
-    v = _mm_add_ss(v, _mm_set_ss(1.0f));
-    v = _mm_mul_ss(v, _mm_set_ss(0.5f));
-    v = _mm_max_ss(_mm_setzero_ps(), v);
-    v = _mm_mul_ss(v, _mm_set_ss(255.0f));
-    v = _mm_min_ss(v, _mm_set_ss(255.0f));
-    return static_cast<unsigned char>(_mm_cvtss_si32(v));
-}
-
-static __declspec(noinline) unsigned char SatA(float x)
-{
-    __m128 v = _mm_set_ss(x);
-    v = _mm_max_ss(_mm_setzero_ps(), v);
-    v = _mm_mul_ss(v, _mm_set_ss(255.0f));
-    v = _mm_min_ss(v, _mm_set_ss(255.0f));
-    return static_cast<unsigned char>(_mm_cvtss_si32(v));
 }
 
 template <class T>
@@ -1655,14 +1636,28 @@ template <> void cTerrainMap<cSPVector3>::SetCell(const cCubeMapIndex& c, cSPVec
     mMapData.mpBegin[(c.mFace * static_cast<int>(mFaceSize) + c.mRow) * static_cast<int>(mFaceSize) + c.mCol] = v;
 }
 
+// Three floats by value, as the direction is handled before it is packed.
+struct Dir3_f87c10 {
+    float x, y, z;
+    Dir3_f87c10(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
+};
+inline Dir3_f87c10 operator*(const Dir3_f87c10& a, float s)
+{
+    return Dir3_f87c10(a.x * s, a.y * s, a.z * s);
+}
+
 // @ 0x00f87c10
 namespace SP {
 uint32_t __cdecl Direction4fToDirection4c(const float* v)
 {
-    unsigned char r = SatRgb(v[0]);
-    unsigned char g = SatRgb(v[1]);
-    unsigned char b = SatRgb(v[2]);
-    unsigned char a = SatA(v[3]);
+    Dir3_f87c10 dir(v[0], v[1], v[2]);
+    Dir3_f87c10 sum(kVector4One.x + dir.x, kVector4One.y + dir.y, kVector4One.z + dir.z);
+    Dir3_f87c10 t = sum * 0.5f;
+    float w = v[3];
+    unsigned char r = SseSaturate255ToByte(t.x);
+    unsigned char g = SseSaturate255ToByte(t.y);
+    unsigned char b = SseSaturate255ToByte(t.z);
+    unsigned char a = SseSaturate255ToByte(w);
     return ((((static_cast<unsigned>(a) << 8) | b) << 8) | g) << 8 | r;
 }
 }  // namespace SP

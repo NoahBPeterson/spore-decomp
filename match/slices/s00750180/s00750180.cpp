@@ -5,32 +5,31 @@
 // ---------------------------------------------------------------------------
 // @ 0x00750780 MW6::AddOccluder
 // ---------------------------------------------------------------------------
-// The slot is the five words written below (index, x, y, z, radius); the
-// vector only exposes them as raw words here because the store shape is
-// what still differs from retail (see nonmatching.txt).
-struct cOccluderInfo { int f0; int x, y, z; float r; };
+// The slot is five words (index, position, radius); the function returns the
+// slot index that create() hands out.
+struct OccluderPos { float x, y, z; };
+struct cOccluderInfo { int f0; OccluderPos pos; float r; };
 
 struct SlotVector {
     cOccluderInfo* mBegin;   // +0x00
     char pad0[0x18];
     int create(void* out);   // 00750030
+    cOccluderInfo& operator[](int n) { return mBegin[n]; }
 };
 
 struct MW6 {
     char pad[0x2bc];
     SlotVector vec;          // +0x2bc
-    void AddOccluder(int* src, float f);
+    int AddOccluder(int* src, float f);
 };
 
-void MW6::AddOccluder(int* src, float f)
+int MW6::AddOccluder(int* src, float f)
 {
     uint32_t tmp[4];
     int idx = vec.create(tmp);
-    int* p = (int*)vec.mBegin + idx * 5;
-    p[1] = src[0];
-    p[2] = src[1];
-    p[3] = src[2];
-    ((float*)vec.mBegin)[idx * 5 + 4] = f;
+    vec[idx].pos = *(const OccluderPos*)src;
+    vec[idx].r = f;
+    return idx;
 }
 
 // ---------------------------------------------------------------------------

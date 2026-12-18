@@ -293,7 +293,7 @@ extern float g_ShadeAlpha;                         // 0x015ad4e8
 extern float g_ShadeDur;                           // 0x015ad4e4
 
 // @ 0x00f0a1e0
-void FUN_00f0a1e0(int a, void* b)
+void FUN_00f0a1e0(void* b)
 {
     float elapsed = SPUIHelpers_GetElapsedSeconds();
     char* p = (char*)0x016c7df4;
@@ -340,7 +340,6 @@ void FUN_00f0a1e0(int a, void* b)
         }
         p += 0x20;
     } while (p < (char*)0x016c7f34);
-    (void)a;
 }
 
 // ---------------------------------------------------------------------------
@@ -349,66 +348,116 @@ void FUN_00f0a1e0(int a, void* b)
 extern int  GameTimeManager();          // 0x00b3d380
 extern int  GetTriggerMgr();            // 0x00b3d4d0
 extern void FUN_00f07fd0(void*, void*, char);   // 0x00f07fd0
-// HashTbl::erase 0x00f09170 (thiscall, this = 0x015ad538).
-struct HashIter { char* node; char* bucket; };
-struct HashIterTbl {
-    int* __thiscall erase(int* retbuf, void* node, void* bucket);   // 0x00f09170
-    HashIter begin();                                               // 0x00594410
+// The avatar's sub-object at +0xc0, held by reference while the progress UI is updated.
+struct ProgressTarget_f0a440 {
+    virtual void v00(), v04(), v08(), v0c(), v10(), v14(), v18(), v1c(), v20(), v24(), v28(), v2c(), v30(), v34(), v38(), v3c(), v40(), v44(), v48(), v4c(), v50(), v54(), v58(), v5c(), v60(), v64(), v68(), v6c(), v70(), v74(), v78(), v7c(), v80(), v84(), v88(), v8c(), v90(), v94(), v98(), v9c(), va0(), va4(), va8(), vac(), vb0(), vb4(), vb8();
+    virtual void AddRef();     // +0xbc
+    virtual void Release();    // +0xc0
 };
-#define g_pHashIterTbl ((HashIterTbl*)0x015ad538)
-extern char* g_pBucketArr;   // 0x015ad53c
-extern int   g_BucketCount;  // 0x015ad540
+struct Avatar_f0a440 {
+    char pad00[0xc0];
+    ProgressTarget_f0a440 mTarget;   // +0xc0
+};
+// What a progress panel's window answers to the 0x17f243b query.
+struct ProgressRecord_f0a440 {
+    virtual void v00(), v04(), v08(), v0c(), v10(), v14(), v18(), v1c(), v20(), v24(), v28();
+    virtual char IsFinished();   // +0x2c
+};
+struct ProgressWindow_f0a440 {
+    virtual void v00(), v04(), v08(), v0c(), v10(), v14(), v18(), v1c(), v20(), v24(), v28(), v2c(), v30(), v34(), v38(), v3c(), v40(), v44(), v48(), v4c(), v50(), v54(), v58(), v5c(), v60(), v64(), v68(), v6c(), v70(), v74(), v78(), v7c(), v80(), v84(), v88(), v8c(), v90(), v94(), v98(), v9c(), va0(), va4(), va8(), vac(), vb0(), vb4();
+    virtual ProgressRecord_f0a440* Query(unsigned id);   // +0xb8
+};
+// eastl::hashtable node and iterator of the open progress panels (the table at 0x015ad538).
+struct ProgressNode_f0a440 {
+    ProgressWindow_f0a440* mpWindow;   // +0x00
+    int mValue;                        // +0x04
+    ProgressNode_f0a440* mpNext;       // +0x08
+};
+struct ProgressIter_f0a440 {
+    ProgressNode_f0a440* mpNode;
+    ProgressNode_f0a440** mpBucket;
+    ProgressIter_f0a440(ProgressNode_f0a440* node, ProgressNode_f0a440** bucket) : mpNode(node), mpBucket(bucket) {}
+    ProgressIter_f0a440(const ProgressIter_f0a440& x) : mpNode(x.mpNode), mpBucket(x.mpBucket) {}
+    explicit ProgressIter_f0a440(ProgressNode_f0a440** bucket) : mpNode(*bucket), mpBucket(bucket) {}
+    void increment_bucket()
+    {
+        ++mpBucket;
+        while (*mpBucket == 0)
+            ++mpBucket;
+        mpNode = *mpBucket;
+    }
+    void increment()
+    {
+        mpNode = mpNode->mpNext;
+        while (mpNode == 0)
+            mpNode = *++mpBucket;
+    }
+};
+struct ProgressTable_f0a440 {
+    int pad00;
+    ProgressNode_f0a440** mpBucketArray;   // +0x04 (0x015ad53c)
+    int mnBucketCount;                     // +0x08 (0x015ad540)
+    __declspec(noinline) ProgressIter_f0a440 begin()          // 0x00594410
+    {
+        ProgressIter_f0a440 i(mpBucketArray);
+        if (!i.mpNode)
+            i.increment_bucket();
+        return i;
+    }
+    ProgressIter_f0a440 erase(ProgressIter_f0a440 position);  // 0x00f09170
+    ProgressNode_f0a440* end_node() { return mpBucketArray[mnBucketCount]; }
+};
+extern "C" ProgressTable_f0a440 g_15ad538;   // 0x015ad538
+extern int  GameTimeManager();          // 0x00b3d380
+extern int  GetTriggerMgr();            // 0x00b3d4d0
+extern void FUN_00f07fd0(void*, void*, char);   // 0x00f07fd0
+// The parts of the game-time and trigger managers this file reads.
+struct GameTimeState_f0a440 {
+    char pad00[0x48];
+    uint8_t mPauseFlags;   // +0x48, bit 0: paused
+};
+struct TriggerState_f0a440 {
+    char pad00[0x2c];
+    int mState;            // +0x2c
+};
 
 // @ 0x00f0a440
 void FUN_00f0a440()
 {
-    int tm = GameTimeManager();
-    if ((*(uint8_t*)(tm + 0x48) & 1) == 0) {
-        int av = NounManager_()->GetAvatar();
-        if (av != 0) {
-            char* pi = (char*)(av + 0xc0);
-            if (pi) {
-                (*(void(__thiscall**)(void*))((char*)*(void**)pi + 0xbc))(pi);
-                int tr = GetTriggerMgr();
-                if (*(int*)(tr + 0x2c) == 1 || *(int*)(tr + 0x2c) == 2) {
-                    (*(void(__thiscall**)(void*))((char*)*(void**)pi + 0xc0))(pi);
-                    return;
-                }
-                int s = 0;
-                void* o = 0;
-                char r = (char)FUN_00f09fc0(pi, (float*)(void*)&s, &o);
-                if (s)
-                    FUN_00f07fd0((void*)s, o, r);
-                FUN_00f0a1e0(s, 0);
-                HashIter first = g_pHashIterTbl->begin();
-                char* node = first.node;
-                int   bucket = (int)first.bucket;
-                if (node != *(char**)(g_pBucketArr + g_BucketCount * 4)) {
-                    do {
-                        void* inner = *(void**)node;
-                        void* rec = 0;
-                        if (inner)
-                            rec = (void*)(*(int(__thiscall**)(void*, int))((char*)*(void**)inner + 0xb8))(inner, 0x17f243b);
-                        char c = (char)(*(int(__thiscall**)(void*))((char*)*(void**)rec + 0x2c))(rec);
-                        if (c == 1) {
-                            int retbuf[2];
-                            int* it = g_pHashIterTbl->erase(retbuf, node, (void*)bucket);
-                            node = *(char**)it;
-                            bucket = *(int*)((char*)it + 4);
-                        } else {
-                            node = *(char**)(node + 8);
-                            while (node == 0) {
-                                node = *(char**)(bucket);
-                                bucket += 4;
-                            }
-                        }
-                    } while (node != *(char**)(g_pBucketArr + g_BucketCount * 4));
-                }
-                ((SPUIAnimator*)g_16c7f30)->Update();
-                (*(void(__thiscall**)(void*))((char*)*(void**)pi + 0xc0))(pi);
-            }
-        }
+    if ((((GameTimeState_f0a440*)GameTimeManager())->mPauseFlags & 1) != 0)
+        return;
+    Avatar_f0a440* avatar = (Avatar_f0a440*)NounManager_()->GetAvatar();
+    if (avatar == 0)
+        return;
+    ProgressTarget_f0a440* target = &avatar->mTarget;
+    if (!target)
+        return;
+    target->AddRef();
+    int state = ((TriggerState_f0a440*)GetTriggerMgr())->mState;
+    bool busy = state == 1 || state == 2;
+    if (busy) {
+        target->Release();
+        return;
     }
+    void* wnd = 0;
+    char found;
+    void* obj;
+    found = (char)FUN_00f09fc0(target, (float*)(void*)&wnd, &obj);
+    if (wnd)
+        FUN_00f07fd0(wnd, obj, found);
+    FUN_00f0a1e0(wnd);
+    // close every progress panel whose record reports that it is finished
+    ProgressIter_f0a440 it = g_15ad538.begin();
+    while (it.mpNode != g_15ad538.end_node()) {
+        ProgressWindow_f0a440* window = it.mpNode->mpWindow;
+        ProgressRecord_f0a440* record = window ? window->Query(0x17f243b) : 0;
+        if (record->IsFinished() == 1)
+            it = g_15ad538.erase(it);
+        else
+            it.increment();
+    }
+    ((SPUIAnimator*)g_16c7f30)->Update();
+    target->Release();
 }
 
 // ---------------------------------------------------------------------------

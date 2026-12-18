@@ -13,3 +13,4 @@
 ../src/game/SPAudio/eapdcanvas.cpp  ?canvas_updatewindowlist@Eapd@Audio@EA@@YAXXZ  00a4a320  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/eapdcanvas.cpp  _canvas_loadbanghandler  00a4a6b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/eapdcanvas.cpp  ?editor_new@Eapd@Audio@EA@@YAPAXPAUt_glist@123@@Z  00a4aa00  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/eapdcanvas.cpp  ?canvas_makebindsym@Eapd@Audio@EA@@YAPAXPAUt_symbol@123@PAXPBD@Z  00a4a810  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

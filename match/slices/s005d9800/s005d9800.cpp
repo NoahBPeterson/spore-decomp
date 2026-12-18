@@ -134,36 +134,43 @@ struct MapNode {
 };
 
 struct ValueType {
-    ModelRef first;
+    const ModelRef first;
     ModelWorldRef second;
-    ValueType(const ModelRef& k) : first(k) { second.mp = 0; }
+    ValueType(const ModelRef& k, const ModelWorldRef& v) : first(k), second(v) {}
 };
+struct MapIter {
+    MapNode* mpNode;
+    explicit MapIter(MapNode* p) : mpNode(p) {}
+    MapIter(const MapIter& x) : mpNode(x.mpNode) {}
+};
+struct true_type {};
 
 struct ModelMap {
     int mCompare;                         // +0
     MapNode mAnchor;                      // +4: header node; its parent link (map +0xc) is the root
     ModelWorldRef& operator[](const ModelRef& key);
-    void DoInsertValue(MapNode** pResult, MapNode* pPosition, const ValueType& v, int tag);   // 0x005d9490
+    MapIter DoInsertValue(MapIter position, const ValueType& value, true_type);   // 0x005d9490
+    MapIter insert(MapIter position, const ValueType& value) { return DoInsertValue(position, value, true_type()); }
 };
 
 // @ 0x005d9800 ??AModelMap@@QAEAAUModelWorldRef@@ABUModelRef@@@Z
 ModelWorldRef& ModelMap::operator[](const ModelRef& key)
 {
-    MapNode* pCurrent = mAnchor.mpParent;
-    MapNode* pLowerBound = &mAnchor;
-    while (pCurrent) {
-        if (!(pCurrent->mKey < key.mp)) {
-            pLowerBound = pCurrent;
-            pCurrent = pCurrent->mpLeft;
-        } else {
-            pCurrent = pCurrent->mpRight;
-        }
+    // lower_bound(key), inlined
+    MapNode* pLower = &mAnchor;
+    MapNode* pNode = mAnchor.mpParent;
+    while (pNode) {
+        if (!(pNode->mKey < key.mp)) {
+            pLower = pNode;
+            pNode = pNode->mpLeft;
+        } else
+            pNode = pNode->mpRight;
     }
-    if (pLowerBound == &mAnchor || key.mp < pLowerBound->mKey) {
-        const ValueType value(key);
-        MapNode* pResult;
-        DoInsertValue(&pResult, pLowerBound, value, 0);
-        pLowerBound = pResult;
+    MapIter it(pLower);
+    if (it.mpNode == &mAnchor || key.mp < it.mpNode->mKey) {
+        ModelWorldRef empty;
+        empty.mp = 0;
+        it = insert(it, ValueType(key, empty));
     }
-    return pLowerBound->mValue;
+    return it.mpNode->mValue;
 }

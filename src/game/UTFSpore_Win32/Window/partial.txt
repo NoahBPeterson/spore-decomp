@@ -1,5 +1,4 @@
 # va  diff-bytes  reason
-0095fcc0  -  Window::WalkChildren: recursive child walk not reconstructed
 00960310  -  Window::OnPaint: paint traversal not reconstructed; Earlier, fuller draft: match/slices/s0095ff20/s0095ff20.cpp (left behind by the migration); start from it.
 00960410  -  Window::DoMessage: message dispatch not reconstructed; Earlier, fuller draft: match/slices/s0095ff20/s0095ff20.cpp (left behind by the migration); start from it.
 00960650  -  WindowListMarshaller::Read: marshaller body not reconstructed; Earlier, fuller draft: match/slices/s0095ff20/s0095ff20.cpp (left behind by the migration); start from it.

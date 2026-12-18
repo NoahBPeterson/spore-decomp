@@ -865,6 +865,7 @@ virtual void f03();
 };
 struct PFRecordWrite {
     char raw[0x27c];
+    DatabasePackedFile* Parent() const { return *(DatabasePackedFile* const*)(raw + 0x18); }   // +0x18, the parent package
     char  OpenTempFile();                        // 0x8dc600
     void  DeleteTempFile();                      // 0x8dc740
     char  WriteRecordToParent(void* data, unsigned size);  // 0x8dc890
@@ -1983,18 +1984,20 @@ PFRecordWrite::PFRecordWrite(unsigned offset, unsigned size, const Key& key, Dat
     if (size > 0x1e8480 && *(unsigned char*)(raw + 0x274) == 0) {
         *(unsigned char*)(raw + 0x274) = 1;
         if (OpenTempFile()) {
-            IAllocator* alloc = parent->GetAllocator();
+            IAllocator* alloc = Parent()->GetAllocator();
             void* buf = alloc->Alloc(0x4000, "Resource/Raw", 0);
             if (buf != 0) {
                 unsigned pos = offset;
-                char ok = 1;
+                bool ok = true;
                 while (pos < size && ok) {
-                    unsigned chunk = size - pos;
-                    if (chunk > 0x4000)
+                    unsigned chunk;
+                    if (pos + 0x4000 <= size)
                         chunk = 0x4000;
-                    ok = ((EA::ResourceMan::DatabasePackedFile*)parent)->ReadFileSpan(buf, pos, (int)chunk) ? 1 : 0;
+                    else
+                        chunk = size - pos;
+                    ok = ((EA::ResourceMan::DatabasePackedFile*)parent)->ReadFileSpan(buf, pos, (int)chunk);
                     if (ok) {
-                        ok = fs->f14(buf, (int)chunk) ? 1 : 0;
+                        ok = fs->f14(buf, (int)chunk);
                         pos += chunk;
                     }
                 }
@@ -2007,7 +2010,7 @@ PFRecordWrite::PFRecordWrite(unsigned offset, unsigned size, const Key& key, Dat
             DeleteTempFile();
         }
     }
-    IAllocator* alloc2 = parent->GetAllocator();
+    IAllocator* alloc2 = Parent()->GetAllocator();
     if (((EA::IO::MemoryStream_s0093_b9e0*)ms)->SetData(0, size, 0, 1, alloc2))
         ((EA::ResourceMan::DatabasePackedFile*)parent)->ReadFileSpan(((void*)((::MemoryStream_s0093_ba70*)ms)->GetData()), offset, (int)size);
 }

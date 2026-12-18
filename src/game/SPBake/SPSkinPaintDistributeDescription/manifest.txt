@@ -18,3 +18,4 @@
 ../src/game/SPBake/SPSkinPaintDistributeDescription.cpp  ?OnEndParse@cSPSkinPaintDistributeParticlesCommand@?A0x8b6c3012@@QAEX_N@Z  0052f170  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /EHsc /Isrc/game/include
 ../src/game/SPBake/SPSkinPaintDistributeDescription.cpp  ?OnEndBlock@cSPSkinPaintDistributeEffectCommand@?A0x8b6c3012@@UAEX_N@Z  0052f9f0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /EHsc /Isrc/game/include
 ../src/game/SPBake/SPSkinPaintDistributeDescription.cpp  _SPSkinPaintDistributeAddCommands  0052f6b0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /EHsc /Isrc/game/include
+../src/game/SPBake/SPSkinPaintDistributeDescription.cpp  ??0ParticleSelectVector@@QAE@ABU0@@Z  00530770  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /EHsc /Isrc/game/include
