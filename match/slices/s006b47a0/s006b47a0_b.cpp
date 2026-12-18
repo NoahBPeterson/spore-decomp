@@ -93,21 +93,6 @@ uint32_t SP::HashMap::erase_key(uint32_t* key)
     return oldSize - mnSize;
 }
 
-// @ 0x006b51a0
-uint32_t __cdecl FUN_006b51a0(const wchar16* src)
-{
-    ++g_counter;
-    StrW s;
-    s.mpBegin = 0;
-    s.mpEnd = 0;
-    s.mpCapacity = 0;
-    s.RangeInitialize(src);
-    StrW* p = (StrW*)g_ht.op_index(&g_counter);
-    if (&s != p)
-        p->assign(s.mpBegin, s.mpEnd);
-    return g_counter;
-}
-
 // @ 0x006b53a0
 StrW __cdecl FUN_006b53a0(wchar16 ch, const StrW* other)
 {
@@ -121,3 +106,43 @@ StrW __cdecl FUN_006b53a0(wchar16 ch, const StrW* other)
     r.Append(other->mpBegin, other->mpEnd);
     return r;
 }
+
+// ---------------------------------------------------------------------------
+// 0x006b51a0: the same code as 0x006b51a0, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_006b51a0 {
+void __cdecl operator delete[](void* p) throw();
+struct String16 {
+    wchar_t* mpBegin;
+    wchar_t* mpEnd;
+    wchar_t* mpCapacity;
+    int      mAllocator;
+    __declspec(noalias) void RangeInitialize(const wchar_t* p);                         // 0x00579a90
+    __declspec(noalias) String16& assign(const wchar_t* pBegin, const wchar_t* pEnd);   // 0x00423650
+    String16(const wchar_t* p) : mpBegin(0), mpEnd(0), mpCapacity(0) { RangeInitialize(p); }
+    ~String16()
+    {
+        if ((mpCapacity - mpBegin) > 1 && mpBegin)
+            operator delete[](mpBegin);
+    }
+    String16& operator=(const String16& x)
+    {
+        if (&x != this)
+            assign(x.mpBegin, x.mpEnd);
+        return *this;
+    }
+};
+struct StringMap {
+    String16& operator[](const int& key);                           // 0x0068d340
+};
+extern int       gnStrings;         // 0x01605350
+extern StringMap gStrings;          // 0x015308a8
+
+// @ 0x006b51a0
+int __cdecl AddString(const wchar_t* pText)
+{
+    ++gnStrings;
+    gStrings[gnStrings] = String16(pText);
+    return gnStrings;
+}
+}  // namespace port_006b51a0
