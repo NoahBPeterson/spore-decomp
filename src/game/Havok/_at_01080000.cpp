@@ -1730,25 +1730,37 @@ float __fastcall hkGenericConstraint_calcAngle(int axis, const hkVector4_s0108_8
     return hkMath::atan2fApproximation(d1, d2);
 }
 
+static __forceinline void hkSetNeg4_010898f0(hkVector4_s0108_98f0& out, const hkVector4_s0108_98f0& in)
+{
+    out.x = -in.x;
+    out.y = -in.y;
+    out.z = -in.z;
+    out.w = -in.w;
+}
+static __forceinline void hkCopy4_010898f0(hkVector4_s0108_98f0& out, const hkVector4_s0108_98f0& in)
+{
+    out.x = in.x;
+    out.y = in.y;
+    out.z = in.z;
+    out.w = in.w;
+}
+
 // @ 0x010898f0
 void hkGenericConstraintData_s0108_98f0::constrainToAngularW( int*& currentCommand, hkVector4_s0108_98f0*& currentData, const hkGenericConstraintDataScheme_s0108_98f0& scheme, hkGenericConstraintDataParameters& vars, const hkConstraintQueryIn& in, hkConstraintQueryOut_s0108_98f0& out ) const
 {
     const int axis = *++currentCommand;
 
-    hk1dAngularBilateralInfo info;
-    info.m_axisB = vars.m_angularBasisAw[ s_mod3[axis + 1] ];
-    info.m_axisA = vars.m_angularBasisAw[ s_mod3[axis + 2] ];
-    info.m_axisW = vars.m_angularBasisBw[ axis ];
-    f010aa1e0( &info, &in, &out );
+    __declspec(align(16)) hk1dAngularBilateralInfo info;
+    hkCopy4_010898f0(info.m_axisB, vars.m_angularBasisAw[s_mod3[axis + 1]]);
+    hkCopy4_010898f0(info.m_axisA, vars.m_angularBasisAw[s_mod3[axis + 2]]);
+    hkCopy4_010898f0(info.m_axisW, vars.m_angularBasisBw[axis]);
+    f010aa1e0(&info, &in, &out);
 
-    hkVector4_s0108_98f0 negB;
-    negB.x = -info.m_axisB.x;
-    negB.y = -info.m_axisB.y;
-    negB.z = -info.m_axisB.z;
-    negB.w = -info.m_axisB.w;
-    info.m_axisB = info.m_axisA;
-    info.m_axisA = negB;
-    f010aa1e0( &info, &in, &out );
+    __declspec(align(16)) hkVector4_s0108_98f0 negB;
+    hkSetNeg4_010898f0(negB, info.m_axisB);
+    hkCopy4_010898f0(info.m_axisB, info.m_axisA);
+    hkCopy4_010898f0(info.m_axisA, negB);
+    f010aa1e0(&info, &in, &out);
 
     vars.m_currentResult += 2;
 }
