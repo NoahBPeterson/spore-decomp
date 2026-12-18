@@ -224,7 +224,7 @@ matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{colour
 """
 
 CSS = """
-:root{--wip:#d9a441}@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--wip:#b07f2c}}
+:root{--wip:#b39a58}@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--wip:#8f8566}}
 .mapwrap{display:grid;grid-template-columns:minmax(0,560px) minmax(220px,1fr);gap:20px;align-items:start}
 @media (max-width:760px){.mapwrap{grid-template-columns:1fr}}
 #map{width:100%;height:auto;aspect-ratio:1;image-rendering:pixelated;border-radius:6px;display:block;cursor:crosshair}
