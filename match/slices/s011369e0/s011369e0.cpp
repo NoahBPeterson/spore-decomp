@@ -111,46 +111,44 @@ static int Cvtss2si(float f)
 }
 
 // ---------------------------------------------------------------------------
+// The current sample block, or 0 when the queue is empty; steps on to the next one.
+static __forceinline int* NextBlock(int player)
+{
+	int* const block = (int*)(*(int*)(player + 0x24) + *(uint8_t*)(player + 0x30) * 0x14 + player);
+	if (block[3] == 0)
+		return 0;
+	if (++*(volatile uint8_t*)(player + 0x30) >= *(uint8_t*)(player + 0x32))
+		*(uint8_t*)(player + 0x30) = 0;
+	return block;
+}
 // @ 0x011369e0  rw::audio::core::EaLayer3DecBase::DecodeGranule
 // ---------------------------------------------------------------------------
 uint32_t __cdecl FUN_011369e0(int param_1, int param_2)
 {
-	if (*(int*)(param_1 + 0x2f24) < 1)
+	if (*(int*)(param_1 + 0x2f24) <= 0)
 	{
-		int* blk = (int*)(*(int*)(param_1 + 0x24) + (uint32_t)*(uint8_t*)(param_1 + 0x30) * 0x14 + param_1);
-		if (blk[3] == 0)
-			blk = 0;
-		else
-		{
-			(*(uint8_t*)(param_1 + 0x30))++;
-			if (*(uint8_t*)(param_1 + 0x32) <= *(uint8_t*)(param_1 + 0x30))
-				*(uint8_t*)(param_1 + 0x30) = 0;
-		}
-		if (*(char*)((char*)blk + 0x10) == 0)
+		const int* const block = NextBlock(param_1);
+		if (*(char*)(block + 4) == 0)
 			((Layer3F*)(param_1 + 0x34))->FUN_01148cb0();
-		int v = blk[0];
-		*(int*)(param_1 + 0x2f20) = v;
-		*(int*)(param_1 + 0x2f24) = blk[3];
-		((GranuleCtx*)param_1)->FUN_01136980(v, 0);
+		*(int*)(param_1 + 0x2f20) = block[0];
+		*(int*)(param_1 + 0x2f24) = block[3];
+		((GranuleCtx*)param_1)->FUN_01136980(*(int*)(param_1 + 0x2f20), 0);
 	}
 	else
-	{
 		((Layer3F*)(param_1 + 0x34))->FUN_01148a00(*(int*)(param_1 + 0x2f20));
-	}
-	int r = ((GranuleCtx*)param_1)->FUN_01136460((void*)(param_1 + 0x310));
-	if (r < 0)
+
+	if (((GranuleCtx*)param_1)->FUN_01136460((void*)(param_1 + 0x310)) < 0)
 		return 0;
-	uint32_t nch = *(uint8_t*)(param_1 + 0x2e);
-	for (uint32_t ch = 0; ch < nch; ch++)
+
+	for (uint32_t channel = 0; channel < *(uint8_t*)(param_1 + 0x2e); ++channel)
 	{
-		void* dst = (void*)(*(int*)(param_2 + 4) + *(uint16_t*)(param_2 + 0xe) * ch * 4);
-		memcpy_thunk(dst, (void*)(param_1 + 0x310 + *(uint16_t*)(param_1 + 0x48) * ch * 4),
-		             (uint32_t)*(uint16_t*)(param_1 + 0x48) * 4);
-		FUN_01148da0((float*)dst, 0.000030517578125f, *(uint16_t*)(param_1 + 0x48));
+		float* const samples = *(float**)(param_2 + 4) + *(uint16_t*)(param_2 + 0xe) * channel;
+		memcpy_thunk(samples, (float*)(param_1 + 0x310) + *(uint16_t*)(param_1 + 0x48) * channel, *(uint16_t*)(param_1 + 0x48) * sizeof(float));
+		FUN_01148da0(samples, 0.000030517578125f, *(uint16_t*)(param_1 + 0x48));
 	}
-	*(int*)(param_1 + 0x2f24) -= (uint32_t)*(uint16_t*)(param_1 + 0x48);
 	*(int*)(param_1 + 0x2f20) += *(int*)(param_1 + 0x44) + 4;
-	return (uint32_t)*(uint16_t*)(param_1 + 0x48);
+	*(int*)(param_1 + 0x2f24) -= *(uint16_t*)(param_1 + 0x48);
+	return *(uint16_t*)(param_1 + 0x48);
 }
 
 // ---------------------------------------------------------------------------
@@ -178,16 +176,6 @@ void __cdecl FUN_01136b40(int param_1)
 }
 
 // ---------------------------------------------------------------------------
-// The current sample block, or 0 when the queue is empty; steps on to the next one.
-static __forceinline int* NextBlock(int player)
-{
-	int* const block = (int*)(*(int*)(player + 0x24) + *(uint8_t*)(player + 0x30) * 0x14 + player);
-	if (block[3] == 0)
-		return 0;
-	if (++*(volatile uint8_t*)(player + 0x30) >= *(uint8_t*)(player + 0x32))
-		*(uint8_t*)(player + 0x30) = 0;
-	return block;
-}
 // @ 0x01136b50  rw::audio::core::EaLayer3Dec::DecodeEvent
 // ---------------------------------------------------------------------------
 void __cdecl FUN_01136b50(int param_1, int param_2)
