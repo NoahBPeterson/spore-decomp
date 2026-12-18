@@ -4576,13 +4576,41 @@ void Bounds6::Expand(const Vector3* p, int n, int stride)
     }
 }
 
+struct ThumbnailTargetRef {
+    TargetObj* target;
+    ~ThumbnailTargetRef() {
+        if (target) {
+            volatile long* count = &target->rc;
+            if (DecAndGet(count) < 1)
+                _InterlockedExchangeAdd(count, 1);
+            else
+                _InterlockedExchangeAdd(count, 0);
+        }
+    }
+};
+struct ThumbnailLayerJob : Base0 {
+    Vector3 position;
+    RefP1 layer;
+    unsigned int dimensions[2];
+    ThumbnailTargetRef target;
+    ~ThumbnailLayerJob();
+};
+struct ThumbnailOutputJob : Base0 {
+    unsigned int flags;
+    ThumbnailTargetRef target;
+    RefP1 output;
+    ~ThumbnailOutputJob();
+};
+
 // @ 0x007b4cd0
-void partial_007b4cd0(void)
-{}
+ThumbnailLayerJob::~ThumbnailLayerJob()
+{
+}
 
 // @ 0x007b4d70
-void partial_007b4d70(void)
-{}
+ThumbnailOutputJob::~ThumbnailOutputJob()
+{
+}
 
 // @ 0x007b4e10
 void partial_007b4e10(void)

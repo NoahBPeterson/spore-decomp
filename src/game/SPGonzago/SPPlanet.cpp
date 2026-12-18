@@ -4243,10 +4243,15 @@ void SP::cSpatialObjectView::Update(uint32_t nA, uint32_t nB)
 // @ 0x00b00000
 float RandomRange()
 {
-    extern double RandomUniform();      // 0x009360d0
     if (gRangeMin == -1.0f || gRangeMax == -1.0f)
         return -1.0f;
-    return RandomUniform() * (gRangeMax - gRangeMin) + gRangeMin;
+    double range = gRangeMax - gRangeMin;
+    double offset = ((RandomLCG*)g_1601760)->RandomDoubleUniform() * range;
+    if (offset >= range)
+        offset = range;
+    else if (offset < 0.0)
+        offset = 0.0;
+    return (float)(offset + gRangeMin);
 }
 
 // @ 0x00b00080

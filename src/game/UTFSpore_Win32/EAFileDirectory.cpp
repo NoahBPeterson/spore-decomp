@@ -176,17 +176,19 @@ using EA::IO::DirectoryIterator;
 // ---- items of slice s0092f220 end
 
 // @ 0x0092e680
-__declspec(noinline) static int64_t GetFileTimeEpoch()
+__declspec(noinline) int64_t GetFileTimeEpoch()
 {
     SYSTEMTIME st;
     FILETIME ft;
     memset(&st, 0, sizeof(st));
     st.wYear = 1970;
     st.wMonth = 1;
-    st.wDayOfWeek = 0;
     st.wDay = 1;
     SystemTimeToFileTime(&st, &ft);
-    return _alldiv(ft.dwLowDateTime, ft.dwHighDateTime, 10000000, 0);
+    ULARGE_INTEGER ticks;
+    ticks.LowPart = ft.dwLowDateTime;
+    ticks.HighPart = ft.dwHighDateTime;
+    return (int64_t)ticks.QuadPart / 10000000;
 }
 
 // @ 0x0092e6e0

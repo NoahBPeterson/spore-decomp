@@ -97,6 +97,16 @@ struct RefSlot {
   void Write64(unsigned a, unsigned b);
 };
 struct TempAlloc {
+  void* AllocateBytes(uint32_t bytes)
+  {
+    uint32_t aligned = (bytes + 7) & ~7u;
+    if ((int)(mLimit - mCur) - (int)aligned < 0 && !Grow(aligned))
+      return 0;
+    void* block = (void*)mCur;
+    mCur += aligned;
+    mCur2 = mCur;
+    return block;
+  }
   void* Allocate16()
   {
     if ((int)(mLimit - mCur) - 16 < 0 && !Grow(16))
@@ -453,20 +463,12 @@ int __stdcall LookupCode(const unsigned short* key)
 // @ 0x0082b060
 Value20* SerializeHelper::NewArrayValue(int count)
 {
-  if (count == 0) return 0;
-  uint32_t size = (count * 0x20 + 7) & 0xfffffff8u;
-  TempAlloc* pAlloc = &mTemp;
-  if ((int)(pAlloc->mLimit - size) - (int)pAlloc->mCur < 0) {
-    if (!((EA::Allocator::StackAllocator_s0092_8b00*)pAlloc)->AllocateNewBlock(size)) {
-      memset((void*)0, 0, count * 0x20);
-      return 0;
-    }
-  }
-  Value20* p = (Value20*)pAlloc->mCur;
-  pAlloc->mCur = (uint32_t)p + size;
-  pAlloc->mCur2 = (uint32_t)p + size;
-  memset(p, 0, count * 0x20);
-  return p;
+  if (!count)
+    return 0;
+  uint32_t bytes = count * sizeof(Value20);
+  Value20* values = static_cast<Value20*>(mTemp.AllocateBytes(bytes));
+  memset(values, 0, bytes);
+  return values;
 }
 
 // @ 0x0082b0d0  (source in match/slices/s0082acb0/s0082acb0.cpp)

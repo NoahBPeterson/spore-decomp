@@ -2993,7 +2993,10 @@ bool FindSocialBandGroup(cSPCreatureBase_s00d9_ec20* self, const int* key)
     float dx = band->mPos.x - *(float*)&key[2];
     float dy = band->mPos.y - *(float*)&key[3];
     float dz = band->mPos.z - *(float*)&key[4];
-    return (dx * dx + dy * dy + dz * dz) < 400.0f;
+    float xy = dx * dx + dy * dy;
+    if (xy + dz * dz < 400.0f)
+        return true;
+    return false;
 }
 
 // @ 0x00d9f130
