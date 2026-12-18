@@ -130,18 +130,7 @@ struct EmRef {
 
 struct EmTuning {
     float f3c, f40, f44, f48, f4c, f50, f54;
-    EmTuning()
-    {
-        float zero = 0.0f;
-        float one = gOneFloat;
-        f3c = zero;
-        f40 = one;
-        f44 = one;
-        f48 = zero;
-        f4c = zero;
-        f50 = zero;
-        f54 = zero;
-    }
+    EmTuning() : f3c(0.0f), f40(1.0f), f44(1.0f), f48(0.0f), f4c(0.0f), f50(0.0f), f54(0.0f) {}
 };
 
 struct LerpChannel {
