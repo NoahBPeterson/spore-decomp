@@ -15,3 +15,4 @@ slices/s011e8640/s011e8640.cpp  ?EmitInt@@YAHAAPADNIHPAH@Z  011e8e00  /vc71 /O2 
 slices/s011e8640/s011e8640.cpp  ?AsyncOpDoClose@@YAHPAUAsyncOp@@@Z  011e87d0  /O2 /MD /Gy /EHsc /TP /vc71
 slices/s011e8640/s011e8640.cpp  ?Close@AsyncOp@@QAEXPAUIoStream@@P6AXPAU1@@ZPAXH@Z  011e89e0  /vc71 /O2 /MD /Gy /EHsc /TP
 slices/s011e8640/s011e8640.cpp  ?Write@AsyncOp@@QAEXPAUIoStream@@PAX_K2P6AXPAU1@@Z1H@Z  011e88a0  /vc71 /O2 /MD /Gy /EHsc /TP
+slices/s011e8640/s011e8640.cpp  ?Read@AsyncOp@@QAEXPAUIoStream@@PAX_K2P6AXPAU1@@Z1H@Z  011e8820  /vc71 /O2 /MD /Gy /EHsc /TP

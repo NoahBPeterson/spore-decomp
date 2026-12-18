@@ -296,14 +296,14 @@ void AsyncOp::Read(IoStream* stream, void* data, unsigned __int64 pos, unsigned 
     mStatus = 0;
     mCancelled = false;
     mIsRead = true;
+    mDevice = stream->mpDevice;
+    mPriority = prio;
     mFileHandle = stream;
     mValue = pos;
-    mAmount = amount;
     mData = data;
+    mAmount = amount;
     mContext = context;
-    mPriority = prio;
     mTotalBytes = 0;
-    mDevice = stream->mpDevice;
     CompletionCallback fn = cb;
     if (fn == 0)
         fn = NoOpCallback;
