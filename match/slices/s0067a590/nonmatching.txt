@@ -6,4 +6,3 @@
 0067aaf0  357  complete: deque element insert + field writes reconstructed (Elem134/Deque134 had unencoded +0xb4/+0x0c holes; now encoded); the inlined ctor/dtor and register allocation differ [equiv: PASS 400/400, 85% coverage]
 0067ad00  314  complete: UpdateVisibleHint; flash + three window colors reconstructed, but the trig/alpha path uses an external sinf where the original inlines x87 fsin/fistp [equiv: UNSUPPORTED _sinf_f unresolved]
 0067b030  228  complete: eastl vector<unsigned short> insert; DoInsertValue replacement hand-written (grow path, null terminator, deallocate) [equiv: WEAK 74/400 valid, 76.8% coverage, no mismatch]
-0067b370  271  complete: eastl vector<AutoRefCount<cHint>> insert; DoInsertValue replacement hand-written (slot-pointer advance, byte sizes) [equiv: WEAK 123/400 valid, 53.8% coverage, no mismatch]
