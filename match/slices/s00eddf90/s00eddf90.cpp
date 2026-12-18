@@ -251,9 +251,6 @@ finish:
 // ================================================================ creature-field setters
 // Six copies of the same setter (one float field at a fixed offset inside each 0x4e0-byte fragment);
 // FUN_00ede2b0 (0x48c) additionally copies two flag bytes out of the incoming struct.
-// Shape notes (0xede400 family): the original keeps its status byte in bl, sets it right before the
-// notify/kill call of each arm and shares one kill block between the short and the main arm; every
-// count expression is recomputed per iteration.
 #define MGR (*(void**)(g_16c7aa4 + 0x74))
 #define FIELD_COUNT(s) ((*(volatile int*)((s) + 0x74) - *(volatile int*)((s) + 0x70)) / 0x4e0)
 #define DEF_FRAG(NAME, OFF) \
@@ -267,29 +264,64 @@ DEF_FRAG(Frag490, 0x490)
 DEF_FRAG(Frag494, 0x494)
 DEF_FRAG(Frag48c, 0x48c)
 
-// @ 0x00ede400
-bool __cdecl FUN_00ede400(int p1, int p2, float v)
+// A creature owner and its vector of 0x4e0-byte fragments; Frag names the float field being edited.
+template <typename Frag>
+struct FragVec
 {
-    char* s = (char*)p1;
-    float fv = *(float*)(p2 + 0x484);
-    char r;
-    int i;
-    Frag484* e;
-    if (*(s + 0x20) != 0) {
-        for (i = 0, e = (Frag484*)*(int*)(s + 0x70); i < FIELD_COUNT(s); i++, e++)
-            if (e->f != v) goto store;
-        if (v == fv) { r = 0; FUN_00f3c0b0(MGR); }
-        else {
-          store:
-            r = 1;
-            for (i = 0; i < FIELD_COUNT(s); i++) ((Frag484*)*(int*)(s + 0x70))[i].f = fv;
-            FUN_00f45a80(MGR);
-        }
-    } else {
-        if (v == fv) { r = 0; FUN_00f3c0b0(MGR); }
-        else { r = 1; FUN_00f45a80(MGR); }
+    Frag* mpBegin;
+    Frag* mpEnd;
+    int size() const { return (int)(mpEnd - mpBegin); }
+    Frag& operator[](int i) { return mpBegin[i]; }
+};
+template <typename Frag>
+struct FragOwner
+{
+    char          pad00[0x20];
+    char          mbGroup;        // +0x20  the edit applies to every fragment
+    char          pad21[0x4f];
+    FragVec<Frag> mParts;         // +0x70
+};
+
+template <typename Frag>
+__forceinline bool AnyFragDiffers(FragOwner<Frag>* owner, float v)
+{
+    for (int i = 0; i < owner->mParts.size(); ++i) {
+        if (owner->mParts[i].f != v)
+            return true;
     }
-    return r;
+    return false;
+}
+
+__forceinline void FinishFieldEdit(bool changed)
+{
+    if (changed)
+        FUN_00f45a80(MGR);
+    else
+        FUN_00f3c0b0(MGR);
+}
+
+// Writes the new value into every fragment unless all of them already hold it.
+template <typename Frag>
+__forceinline bool SetFragField(FragOwner<Frag>* owner, Frag* source, float v)
+{
+    const float value = source->f;
+    bool changed;
+    if (owner->mbGroup) {
+        changed = AnyFragDiffers(owner, v) ? true : v != value;
+        if (changed) {
+            for (int i = 0; i < owner->mParts.size(); ++i)
+                owner->mParts[i].f = value;
+        }
+    } else
+        changed = v != value;
+    FinishFieldEdit(changed);
+    return changed;
+}
+
+// @ 0x00ede400
+bool __cdecl FUN_00ede400(FragOwner<Frag484>* owner, Frag484* source, float v)
+{
+    return SetFragField(owner, source, v);
 }
 
 // @ 0x00ede530

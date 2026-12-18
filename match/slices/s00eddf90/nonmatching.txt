@@ -1,5 +1,4 @@
 # va  diff-bytes  reason
-00ede400 280  creature field setter (0x484): logic restored exactly (recomputed count per iteration, mismatch -> store lane, bool status kept in bl, notify/kill call per arm with the manager from [0x16c7aa4+0x74]); equiv: WEAK 55.6% coverage, no behavioural difference on the 5 failing replays or 354 random inputs. Byte gap = cl sinks the esi/edi prologue pushes into the main arm (original pushes ebx+esi+edi before the outer branch) and keeps two separate kill blocks instead of one shared tail (340 vs 298 bytes).
 00ede530 280  creature field setter (0x4a0): same body as 00ede400; equiv: PASS (342 valid inputs, 100% coverage). Byte gap as 00ede400 (340 vs 298 bytes: prologue pushes not hoisted, kill tail duplicated).
 00ede660 280  creature field setter (0x49c): same body as 00ede400; equiv: PASS (369 valid inputs, 88% coverage). Byte gap as 00ede400 (340 vs 298 bytes).
 00ede790 280  creature field setter (0x498): same body as 00ede400; equiv: WEAK 55.6% coverage, no difference on the failing replays. Byte gap as 00ede400 (340 vs 298 bytes).
