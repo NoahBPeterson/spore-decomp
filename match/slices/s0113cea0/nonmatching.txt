@@ -6,4 +6,3 @@
 0113d7b0  226  complete; flags /vc71 /O2 /MD /Gy /TP /arch:SSE; difftest UNSUPPORTED (0/400 valid: fake DirectSound enumerator vtable)
 0113d930  91   complete; flags /vc71 /O2 /MD /Gy /TP /arch:SSE; difftest UNSUPPORTED (unresolved DirectSound/user32 imports)
 0113d9f0  169  complete; flags /vc71 /O2 /MD /Gy /TP /arch:SSE; difftest UNSUPPORTED (0/400 valid: import:ord9 discarded)
-0113db70  76   complete; flags /vc71 /O2 /MD /Gy /TP /arch:SSE; difftest WEAK (400 valid, 18.9% cov < 60%): the state==2 branch is rarely reached from random state

@@ -461,24 +461,25 @@ void Ctx::FUN_0113dae0(int param_2)
 // @ 0x0113db70
 void Ctx::FUN_0113db70()
 {
-    uint32_t state = g_16e7b9c;
-    if (state == 0)
-        return;
-    if (state == 1)
-        ((Ctx*)this)->FUN_0113cf20();
-    g_16e7b9c = 0;
-    if (state == 1) {
-        ((Ctx*)this)->FUN_0113dae0(0);
-        return;
-    }
-    if (state == 2) {
-        g_16e6304 = 1;
-        W(this, 0x5c) = 0;
-        F(this, 0x58) = 1000.0f;
-        *(double*)((char*)this + 0x80) = *(double*)((uint8_t*)P(this, 4) + 8) + 10.0;
-        W(this, 0x68) = 5;
-        *(double*)((char*)this + 0x70) = *(double*)((uint8_t*)P(this, 4) + 8) + 1.0;
-        g_16e7b9c = state;
+    if (g_16e7b9c != 0)
+    {
+        const uint32_t state = g_16e7b9c;
+        if (g_16e7b9c == 1)
+            FUN_0113cf20();
+        g_16e7b9c = 0;
+        if (state == 1)
+            FUN_0113dae0(0);
+        else if (state == 2)
+        {
+            g_16e6304 = 1;
+            uint8_t* const system = (uint8_t*)P(this, 4);
+            W(this, 0x5c) = 0;
+            *(double*)((char*)this + 0x80) = *(double*)(system + 8) + 10.0;
+            F(this, 0x58) = 1000.0f;
+            *(double*)((char*)this + 0x70) = *(double*)(system + 8) + 1.0;
+            W(this, 0x68) = 5;
+            g_16e7b9c = state;
+        }
     }
 }
 // --- equivalence checker address annotations
