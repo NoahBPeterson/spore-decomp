@@ -350,6 +350,20 @@ void hkWorldOperationUtil::removePhantomBP(hkWorld* world, hkPhantom* phantom)
 // =========================================================================================================
 // 0x010A1010
 // =========================================================================================================
+// Whether any entity in the list other than `entity` can move.
+static __forceinline bool hasOtherMovable(const hkArray<hkEntity*>& entities, const hkEntity* entity)
+{
+	for (int j = 0; j < entities.m_size; j++)
+	{
+		const hkEntity* e = entities.m_data[j];
+		if (!e->m_fixed && e != entity)
+			return true;
+	}
+	return false;
+}
+
+static __forceinline void setFlag(hkBool& flag, bool v) { *(char*)&flag = v; }
+
 // @ 0x010a1010 hkWorldOperationUtil::removeAttachedActionsFromDynamicIsland
 void hkWorldOperationUtil::removeAttachedActionsFromDynamicIsland(hkWorld* world, hkEntity* entity, hkArray<hkAction*>& actionsToBeMoved)
 {
@@ -361,19 +375,12 @@ void hkWorldOperationUtil::removeAttachedActionsFromDynamicIsland(hkWorld* world
 		if (action == 0)
 			continue;
 		action->getEntities(entities);
-		int j = 0;
-		for (; j < entities.m_size; j++)
-		{
-			hkEntity* e = entities.m_data[j];
-			if (!e->m_fixed && e != entity)
-				break;
-		}
-		if (j < entities.m_size)
+		if (hasOtherMovable(entities, entity))
 			continue;
 		actionsToBeMoved.pushBack(action);
 		action->addReference();
 		((hkSimulationIslandX*)island)->removeAction(action);
-		island->m_actionListCleanupNeeded = 1;
+		setFlag(*(hkBool*)&island->m_actionListCleanupNeeded, true);
 		if (island->m_dirtyListIndex == 0xffff)
 		{
 			island->m_dirtyListIndex = (uint16_t)world->m_dirtySimulationIslands.m_size;
