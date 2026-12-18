@@ -5,3 +5,4 @@
 #   00c962b0 UpdateHut_62b0, 00c96410 Read, 00c966d0 GetStructures,
 #   00c967a0 GetInhabitants, 00c96840 CopyFrom_6840
 slices/s00c95980/s00c95980.cpp  ??$quick_sort@PAUcSPVector3@SP@@  00c95980  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2
+slices/s00c95980/s00c95980.cpp  ?AddObject@ObjectOwner@port_00c95cc0@@QAEXPAUSharedObject@2@@Z  00c95cc0  /O2 /MD /Gy /TP
