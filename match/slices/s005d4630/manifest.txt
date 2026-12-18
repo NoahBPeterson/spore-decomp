@@ -3,3 +3,4 @@ slices/s005d4630/s005d4630.cpp  ?AbsAngleTimes@  005d4fe0  /O2 /MD /Gy /TP /arch
 slices/s005d4630/s005d4630.cpp  ?CrossSideCcw@  005d4ff0  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s005d4630/s005d4630.cpp  ?SegmentLength@  005d51e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s005d4630/s005d4630.cpp  ?Walk@PathCurve@@QAEPAMPAMM@Z  005d5050  /O2 /MD /Gy /TP /arch:SSE /fp:fast
+slices/s005d4630/s005d4630.cpp  ?DoInsertValue@ElementVector@port_005d47c0@@QAEXPAUElement@2@ABU32@@Z  005d47c0  /O2 /MD /Gy /TP

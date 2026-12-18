@@ -240,55 +240,7 @@ void __fastcall FUN_00782B30(int p)
 }
 __declspec(noinline)
 void __fastcall FUN_00782A60(int p, int dummy, const E36* src);
-
-// ---------------------------------------------------------------------------
-// 0x00782860 : insert into E36 vector (reallocation path)
-// ---------------------------------------------------------------------------
-// @ 0x00782860
-void __fastcall FUN_00782860(int p, int dummy, const E36* pos, const E36* value)
-{
-    E36* end = *(E36**)(p + 4);
-    if (end != *(E36**)(p + 8)) {
-        if (pos <= value && value < end)
-            value = (const E36*)((const char*)value + 0x24);
-        E36 tmp;
-        tmp.p0 = end[-1].p0;
-        FUN_00781a60(&tmp.v, 0, &end[-1].v);
-        tmp.a = end[-1].a;
-        tmp.b = end[-1].b;
-        tmp.c = end[-1].c;
-        FUN_00782470((E36*)pos, (E36*)((char*)end - 0x24), end);
-        ((E36*)pos)->p0 = value->p0;
-        FUN_00782270(&((E36*)pos)->v, 0, &value->v);
-        ((E36*)pos)->a = value->a;
-        ((E36*)pos)->b = value->b;
-        ((E36*)pos)->c = value->c;
-        *(E36**)(p + 4) = (E36*)((char*)end + 0x24);
-        return;
-    }
-    int count = (int)(end - *(E36**)p) / 0x24;
-    int cap = count ? count * 2 : 1;
-    int alloc = cap * 0x24;
-    E36* buf = (E36*)EastlAllocate(alloc, "Graphics", 0, 0,
-        "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
-    E36* e1 = (E36*)FUN_00781b80(*(E36**)p, (E36*)pos, buf);
-    FUN_00781cb0(*(E36**)p, (E36*)pos, buf);
-    if (e1) {
-        e1->p0 = value->p0;
-        FUN_00781a60(&e1->v, 0, &value->v);
-        e1->a = value->a;
-        e1->b = value->b;
-        e1->c = value->c;
-    }
-    E36* oldEnd = *(E36**)(p + 4);
-    E36* e2 = (E36*)FUN_00781b80((E36*)pos, oldEnd, (E36*)((char*)e1 + 0x24));
-    FUN_00781cb0((E36*)pos, oldEnd, (E36*)((char*)e1 + 0x24));
-    if (*(E36**)p && *(int*)((char*)*(E36**)p - 4) != 0)
-        EastlDeallocate(*(E36**)p, 0);
-    *(E36**)(p + 4) = e2;
-    *(E36**)p = buf;
-    *(E36**)(p + 8) = (E36*)((char*)buf + alloc);
-}
+void __fastcall FUN_00782860(int p, int dummy, const E36* pos, const E36* value);
 
 // ---------------------------------------------------------------------------
 // 0x00782DB0 : associated Legendre P_l^m (x)
@@ -457,3 +409,75 @@ void NamedEntryVector::PushBack(const NamedEntry& value)
         DoInsertValue(mpEnd, value);
 }
 }  // namespace port_00782a60
+
+// ---------------------------------------------------------------------------
+// 0x00782860: the same code as 0x00b84e90, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00782860 {
+void* __cdecl Allocate(unsigned size, const char* name, int flags, unsigned debugFlags, const char* file, int line);  // 0x00f473a0
+void __cdecl Deallocate(void* p);                        // 0x00f47380
+extern const char kAllocatorName[];
+extern const char kAllocatorFile[];
+struct Detail {
+    int mData[5];
+    Detail(const Detail& x);
+    ~Detail();
+    Detail& operator=(const Detail& x);
+};
+struct Element {
+    int    m00;
+    Detail mDetail;         // +0x04
+    int    m18;
+    bool   mbFlag;          // +0x1c
+    int    m20;
+};
+Element* UninitializedMoveStart(Element* first, Element* last, Element* dest);
+Element* UninitializedMoveCommit(Element* first, Element* last, Element* dest);
+Element* CopyBackward(Element* first, Element* last, Element* resultEnd);
+static __forceinline Element* UninitializedMove(Element* first, Element* last, Element* dest)
+{
+    Element* const result = UninitializedMoveStart(first, last, dest);
+    UninitializedMoveCommit(first, last, dest);
+    return result;
+}
+// eastl::vector<Element>
+struct ElementVector {
+    Element* mpBegin;       // +0x00
+    Element* mpEnd;         // +0x04
+    Element* mpCapacity;    // +0x08
+    void DoInsertValue(Element* position, const Element& value);
+};
+
+// @ 0x00782860
+void ElementVector::DoInsertValue(Element* position, const Element& value)
+{
+    if (mpEnd != mpCapacity) {
+        const Element* pValue = &value;
+        if (pValue >= position && pValue < mpEnd)
+            ++pValue;
+        ::new ((void*)mpEnd) Element(*(mpEnd - 1));
+        CopyBackward(position, mpEnd - 1, mpEnd);
+        *position = *pValue;
+        ++mpEnd;
+    } else {
+        const unsigned nPreviousSize = (unsigned)(mpEnd - mpBegin);
+        const unsigned nNewSize = nPreviousSize > 0 ? 2 * nPreviousSize : 1;
+        Element* pNewData;
+        if (nNewSize) {
+            const unsigned nBytes = nNewSize * sizeof(Element);
+            pNewData = (Element*)Allocate(nBytes, kAllocatorName, 0, 0, kAllocatorFile, 0xd1);
+        } else {
+            pNewData = 0;
+        }
+        Element* pNewEnd = UninitializedMove(mpBegin, position, pNewData);
+        ::new ((void*)pNewEnd) Element(value);
+        ++pNewEnd;
+        pNewEnd = UninitializedMove(position, mpEnd, pNewEnd);
+        if (mpBegin && ((int*)mpBegin)[-1])
+            Deallocate(mpBegin);
+        mpBegin = pNewData;
+        mpEnd = pNewEnd;
+        mpCapacity = pNewData + nNewSize;
+    }
+}
+}  // namespace port_00782860

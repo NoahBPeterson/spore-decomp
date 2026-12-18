@@ -452,53 +452,6 @@ struct Vec40Vector {
   void DoInsertValues(Rec40* position, uint32_t n, const Rec40& value);  // 0x00952d10
 };
 
-// @ 0x00952d10
-void Vec40Vector::DoInsertValues(Rec40* position, uint32_t n, const Rec40& value) {
-  if (n > (uint32_t)(mpCapacity - mpEnd)) {
-    uint32_t oldCapacity = (uint32_t)(mpEnd - mpBegin);
-    uint32_t newCapacity = oldCapacity * 2;
-    if (oldCapacity == 0) newCapacity = 1;
-    if (newCapacity < oldCapacity + n) newCapacity = oldCapacity + n;
-    Rec40* pNew =
-        newCapacity
-            ? (Rec40*)EAAllocate(newCapacity * 0x28, "EASTL", 0, 0,
-                                 "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\"
-                                 "UTFKernel\\EASTL\\include\\EASTL/allocator.h",
-                                 0xd1)
-            : 0;
-    Rec40* p1 = (Rec40*)uninit_copy40(mpBegin, position, pNew);
-    fill_rec40(p1, n, &value);
-    Rec40* p2 = (Rec40*)uninit_copy40(position, mpEnd, p1 + n);
-    if (mpBegin && mpBegin != mpPool) EADelete(mpBegin);
-    mpBegin = pNew;
-    mpEnd = p2;
-    mpCapacity = pNew + newCapacity;
-    return;
-  }
-  if (n == 0) return;
-
-  Rec40 local;
-  memmove_0fb3210(&local, &value, 0x28);
-  uint32_t elemsAfter = (uint32_t)(mpEnd - position);
-  if (n < elemsAfter) {
-    Rec40* pEnd = mpEnd;
-    Rec40* pShifted = pEnd - n;
-    void* out = 0;
-    copy_vec40b(&out, pShifted, pEnd, pEnd, position);
-    mpEnd += n;
-    memmove_0fb3210(position, pShifted, (uint32_t)(pEnd - position) * 0x28);
-    copy_rec40(position, position, &local);
-    return;
-  }
-  Rec40* pEnd = mpEnd;
-  fill_rec40(pEnd, n - elemsAfter, &local);
-  mpEnd += n - elemsAfter;
-  void* out = 0;
-  copy_vec40b(&out, position, pEnd, mpEnd, position);
-  mpEnd += elemsAfter;
-  fill_rec40(position, elemsAfter, &local);
-}
-
 // ---------------------------------------------------------------------------------------------
 // 0x00952ee0  TextSpanVector::push_back
 // ---------------------------------------------------------------------------------------------
@@ -789,3 +742,89 @@ void Vec14Vec::insert(Elem14* position, Elem14* first, Elem14* last, int)
     E14DoInsertFromIterator(this, position, first, last);
 }
 }  // namespace port_00952b30
+
+// ---------------------------------------------------------------------------
+// 0x00952d10: the same code as 0x00b84e90, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00952d10 {
+void* __cdecl Allocate(unsigned size, const char* name, int flags, unsigned debugFlags, const char* file, int line);  // 0x00f473a0
+void __cdecl Deallocate(void* p);                                                                                  // 0x00f47380
+extern const char kAllocatorName[];
+extern const char kAllocatorFile[];
+struct Element { int mData[10]; };
+struct ElementIterator {
+    Element* mpCurrent;
+    ElementIterator() : mpCurrent(0) {}
+};
+struct NotTrivial {};
+ElementIterator UninitializedCopyImpl(const Element* first, const Element* last, Element* dest, NotTrivial);
+Element* UninitializedCopyPtrImpl(Element* first, Element* last, Element* dest);
+void UninitializedFillNImpl(Element* dest, unsigned n, const Element* value);
+Element* CopyBackward(Element* first, Element* last, Element* destEnd);
+void Fill(Element* first, Element* last, const Element* value);
+static __forceinline Element* UninitializedCopy(Element* first, Element* last, Element* dest)
+{
+    NotTrivial tag;
+    const ElementIterator it(UninitializedCopyImpl(first, last, dest, tag));
+    return it.mpCurrent;
+}
+static __forceinline void UninitializedFillN(Element* dest, unsigned n, const Element* value)
+{
+    UninitializedFillNImpl(dest, n, value);
+}
+static __forceinline Element* UninitializedCopyPtr(Element* first, Element* last, Element* dest)
+{
+    return UninitializedCopyPtrImpl(first, last, dest);
+}
+// eastl::fixed_vector<Element>
+struct ElementVector {
+    Element* mpBegin;       // +0x00
+    Element* mpEnd;         // +0x04
+    Element* mpCapacity;    // +0x08
+    int      mAllocator;    // +0x0c
+    Element* mpPoolBegin;   // +0x10
+    void InsertValues(Element* position, unsigned n, const Element& value);
+};
+template <class V, class T>
+static __forceinline void DoInsertValues(V* self, T* position, unsigned n, const T& value)
+{
+    if (n <= (unsigned)(self->mpCapacity - self->mpEnd)) {
+        if (n > 0) {
+            const T temp = value;
+            const unsigned nExtra = (unsigned)(self->mpEnd - position);
+            T* const pEnd = self->mpEnd;
+            if (n < nExtra) {
+                UninitializedCopy(pEnd - n, pEnd, pEnd);
+                self->mpEnd += n;
+                CopyBackward(position, pEnd - n, pEnd);
+                Fill(position, position + n, &temp);
+            } else {
+                UninitializedFillN(pEnd, n - nExtra, &temp);
+                self->mpEnd += n - nExtra;
+                UninitializedCopy(position, pEnd, self->mpEnd);
+                self->mpEnd += nExtra;
+                Fill(position, pEnd, &temp);
+            }
+        }
+    } else {
+        const unsigned nPreviousSize = (unsigned)(self->mpEnd - self->mpBegin);
+        const unsigned nGrowSize = nPreviousSize > 0 ? nPreviousSize * 2 : 1;
+        const unsigned nNewSize = nGrowSize > nPreviousSize + n ? nGrowSize : nPreviousSize + n;
+        T* const pNewData = nNewSize ? (T*)Allocate(nNewSize * sizeof(T), kAllocatorName, 0, 0, kAllocatorFile, 0xd1) : 0;
+        T* pNewEnd = UninitializedCopyPtr(self->mpBegin, position, pNewData);
+        UninitializedFillN(pNewEnd, n, &value);
+        pNewEnd = UninitializedCopyPtr(position, self->mpEnd, pNewEnd + n);
+        if (self->mpBegin && self->mpBegin != self->mpPoolBegin)
+            Deallocate(self->mpBegin);
+        self->mpBegin = pNewData;
+        self->mpEnd = pNewEnd;
+        self->mpCapacity = pNewData + nNewSize;
+    }
+}
+
+// @ 0x00952d10
+void ElementVector::InsertValues(Element* position, unsigned n, const Element& value)
+{
+    DoInsertValues(this, position, n, value);
+}
+}  // namespace port_00952d10

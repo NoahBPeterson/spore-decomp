@@ -1,3 +1,4 @@
 # source (relative to match/)   symbol   original VA   [cl flags override]
 slices/s00bf51d0/s00bf51d0.cpp  ?CheckPlanet@PlanetChecker@@QAE_NPAX@Z  00bf5720  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
 slices/s00bf51d0/s00bf51d0_lifted.cpp  @FUN_00bf51d0@16  00bf51d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
+slices/s00bf51d0/s00bf51d0.cpp  ?InsertValues@ElementVector@port_00bf5220@@QAEXPAUElement@2@IABU32@@Z  00bf5220  /O2 /MD /Gy /TP

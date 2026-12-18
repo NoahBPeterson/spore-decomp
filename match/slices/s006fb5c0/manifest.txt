@@ -5,3 +5,4 @@ slices/s006fb5c0/s006fb5c0.cpp  _LoadAndSelectPS            006fb860  /O2 /MD /G
 slices/s006fb5c0/s006fb5c0.cpp  _UnregisterShaders          006fb920  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /GS-
 slices/s006fb5c0/s006fb5c0.cpp  _ClearFragments             006fb960  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /GS-
 slices/s006fb5c0/s006fb5c0.cpp  ?swap@Vec28@@QAEXAAU1@@Z    006fbb30  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /GS-
+slices/s006fb5c0/s006fb5c0.cpp  ?InsertValues@ElementVector@port_006fbc60@@QAEXPAUElement@2@IABU32@@Z  006fbc60  /O2 /MD /Gy /EHsc /TP /GS-

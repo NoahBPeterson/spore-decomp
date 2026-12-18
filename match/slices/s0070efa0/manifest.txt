@@ -2,3 +2,5 @@ slices/s0070efa0/s0070efa0.cpp  ?Teardown@FVecA@@QAEXXZ  0070f660  /O2 /MD /Gy /
 slices/s0070efa0/s0070efa0.cpp  ?Teardown@FVecB@@QAEXXZ  0070f890  /O2 /MD /Gy /EHsc /TP /arch:SSE
 slices/s0070efa0/s0070efa0.cpp  ?Teardown@FVecC@@QAEXXZ  0070fa30  /O2 /MD /Gy /EHsc /TP /arch:SSE
 slices/s0070efa0/s0070efa0.cpp  ?InsertValues@PointerVector@port_0070ffa0@@QAEXPAUObjectPtr@2@IABU32@@Z  0070ffa0  /O2 /MD /Gy /TP
+slices/s0070efa0/s0070efa0.cpp  ?InsertValues@ElementVector@port_0070fd50@@QAEXPAUElement@2@IABU32@@Z  0070fd50  /O2 /MD /Gy /EHsc /TP /GS-
+slices/s0070efa0/s0070efa0.cpp  ?InsertValues@ElementVector@port_0070fb00@@QAEXPAUElement@2@IABU32@@Z  0070fb00  /O2 /MD /Gy /EHsc /TP /GS-

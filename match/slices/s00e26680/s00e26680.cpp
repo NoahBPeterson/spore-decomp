@@ -384,81 +384,6 @@ void EaVec8::insert(EaPair* pos, const EaPair* value)
 }
 
 // ===========================================================================
-// @ 0x00e26e50
-// ===========================================================================
-void EaVec8::insertN(EaPair* pos, size_t count, const EaPair* value)
-{
-    if (count > (size_t)((EaPair*)mpCapacity - (EaPair*)mpEnd)) {
-        // Grow the buffer, then insert against the new storage.
-        size_t size   = (size_t)((EaPair*)mpEnd - (EaPair*)mpBegin);
-        size_t newCap = size * 2;
-        if (size <= 0)
-            newCap = 1;
-        size_t total = size + count;
-        if (newCap < total)
-            newCap = total;
-
-        EaPair* alloc = 0;
-        if (newCap != 0)
-            alloc = (EaPair*)FUN_00f473a0(newCap * 8, "Simulator", 0, 0,
-                "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
-
-        EaPair* p = (EaPair*)FUN_00e23900(mpBegin, pos, alloc);
-        FUN_00e23950(mpBegin, pos, alloc);
-        FUN_00e238b0(p, (int)count, (void*)value, (int)count);
-
-        EaPair* e = (EaPair*)FUN_00e23900(pos, mpEnd, p + count);
-        FUN_00e23950(pos, mpEnd, p + count);
-
-        if (mpBegin != 0 && mpBegin != mpPool)
-            FUN_00f47380(mpBegin);
-
-        mpBegin    = alloc;
-        mpEnd      = e;
-        mpCapacity = (char*)alloc + newCap * 8;
-        return;
-    }
-
-    if (count == 0)
-        return;
-
-    // Ref-counted scratch copy of *value (guards against self-insertion).
-    EaPair tmp;
-    tmp.mFirst = value->mFirst;
-    if (tmp.mFirst != 0)
-        ((void(__thiscall*)(void*)) (*(void***)tmp.mFirst)[0])(tmp.mFirst);
-    tmp.mSecond = value->mSecond;
-    if (tmp.mSecond != 0)
-        ((void(__thiscall*)(void*)) (*(void***)tmp.mSecond)[0])(tmp.mSecond);
-
-    EaPair* end   = (EaPair*)mpEnd;
-    size_t  after = (size_t)(end - pos);
-
-    if (count < after) {
-        size_t  n   = count * 8;
-        EaPair* mid = (EaPair*)((char*)end - n);
-        void*   t;
-        FUN_00e24310(&t, mid, end, end, mid);
-        mpEnd = (char*)mpEnd + n;
-        FUN_00e24370(pos, mid, end);
-        FUN_00e24220(pos, (char*)pos + n, &tmp);
-    } else {
-        size_t extra = count - after;
-        FUN_00e238b0(end, (int)extra, &tmp, (int)extra);
-        mpEnd = (char*)mpEnd + extra * 8;
-        void* t;
-        FUN_00e24310(&t, pos, end, mpEnd, (void*)extra);
-        mpEnd = (char*)mpEnd + after * 8;
-        FUN_00e24220(pos, end, &tmp);
-    }
-
-    if (tmp.mSecond != 0)
-        ((void(__thiscall*)(void*)) (*(void***)tmp.mSecond)[4 / 4])(tmp.mSecond);
-    if (tmp.mFirst != 0)
-        ((void(__thiscall*)(void*)) (*(void***)tmp.mFirst)[4 / 4])(tmp.mFirst);
-}
-
-// ===========================================================================
 // @ 0x00e27060
 // ===========================================================================
 void FUN_00e27060(EaPair* first, EaPair* last, int depth, char (*cmp)(const EaPair&, const EaPair&))
@@ -576,3 +501,106 @@ uint8_t cSPUIPosseItem::SetControlValue(uint32_t id, float value, bool percentag
 
     return 1;
 }
+
+// ---------------------------------------------------------------------------
+// 0x00e26e50: the same code as 0x00b84e90, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00e26e50 {
+void* __cdecl Allocate(unsigned size, const char* name, int flags, unsigned debugFlags, const char* file, int line);  // 0x00f473a0
+void __cdecl Deallocate(void* p);                                                                                  // 0x00f47380
+extern const char kAllocatorName[];
+extern const char kAllocatorFile[];
+struct RefObject {
+    virtual void AddRef();
+    virtual void Release();
+};
+struct ObjectPtr {
+    RefObject* mpObject;
+    ObjectPtr(const ObjectPtr& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~ObjectPtr() { if (mpObject) mpObject->Release(); }
+    ObjectPtr& operator=(const ObjectPtr& x);
+};
+struct Element {
+    ObjectPtr mFirst;
+    ObjectPtr mSecond;
+};
+struct ElementIterator {
+    Element* mpCurrent;
+    ElementIterator() : mpCurrent(0) {}
+};
+struct NotTrivial {};
+ElementIterator UninitializedCopyImpl(const Element* first, const Element* last, Element* dest, NotTrivial);
+Element* UninitializedMovePtrStart(Element* first, Element* last, Element* dest);
+void UninitializedMovePtrCommit(Element* first, Element* last, Element* dest);
+void UninitializedFillNImpl(Element* dest, unsigned n, const Element* value, NotTrivial);
+Element* CopyBackward(Element* first, Element* last, Element* destEnd);
+void Fill(Element* first, Element* last, const Element* value);
+static __forceinline Element* UninitializedCopy(Element* first, Element* last, Element* dest)
+{
+    NotTrivial tag;
+    const ElementIterator it(UninitializedCopyImpl(first, last, dest, tag));
+    return it.mpCurrent;
+}
+static __forceinline void UninitializedFillN(Element* dest, unsigned n, const Element* value)
+{
+    NotTrivial tag;
+    UninitializedFillNImpl(dest, n, value, tag);
+}
+static __forceinline Element* UninitializedMovePtr(Element* first, Element* last, Element* dest)
+{
+    Element* const pResult = UninitializedMovePtrStart(first, last, dest);
+    UninitializedMovePtrCommit(first, last, dest);
+    return pResult;
+}
+// eastl::fixed_vector<Element>
+struct ElementVector {
+    Element* mpBegin;       // +0x00
+    Element* mpEnd;         // +0x04
+    Element* mpCapacity;    // +0x08
+    int      mAllocator;    // +0x0c
+    Element* mpPoolBegin;   // +0x10
+    void InsertValues(Element* position, unsigned n, const Element& value);
+};
+template <class V, class T>
+static __forceinline void DoInsertValues(V* self, T* position, unsigned n, const T& value)
+{
+    if (n <= (unsigned)(self->mpCapacity - self->mpEnd)) {
+        if (n > 0) {
+            const T temp = value;
+            const unsigned nExtra = (unsigned)(self->mpEnd - position);
+            T* const pEnd = self->mpEnd;
+            if (n < nExtra) {
+                UninitializedCopy(pEnd - n, pEnd, pEnd);
+                self->mpEnd += n;
+                CopyBackward(position, pEnd - n, pEnd);
+                Fill(position, position + n, &temp);
+            } else {
+                UninitializedFillN(pEnd, n - nExtra, &temp);
+                self->mpEnd += n - nExtra;
+                UninitializedCopy(position, pEnd, self->mpEnd);
+                self->mpEnd += nExtra;
+                Fill(position, pEnd, &temp);
+            }
+        }
+    } else {
+        const unsigned nPreviousSize = (unsigned)(self->mpEnd - self->mpBegin);
+        const unsigned nGrowSize = nPreviousSize > 0 ? nPreviousSize * 2 : 1;
+        const unsigned nNewSize = nGrowSize > nPreviousSize + n ? nGrowSize : nPreviousSize + n;
+        T* const pNewData = nNewSize ? (T*)Allocate(nNewSize * sizeof(T), kAllocatorName, 0, 0, kAllocatorFile, 0xd1) : 0;
+        T* pNewEnd = UninitializedMovePtr(self->mpBegin, position, pNewData);
+        UninitializedFillN(pNewEnd, n, &value);
+        pNewEnd = UninitializedMovePtr(position, self->mpEnd, pNewEnd + n);
+        if (self->mpBegin && self->mpBegin != self->mpPoolBegin)
+            Deallocate(self->mpBegin);
+        self->mpBegin = pNewData;
+        self->mpEnd = pNewEnd;
+        self->mpCapacity = pNewData + nNewSize;
+    }
+}
+
+// @ 0x00e26e50
+void ElementVector::InsertValues(Element* position, unsigned n, const Element& value)
+{
+    DoInsertValues(this, position, n, value);
+}
+}  // namespace port_00e26e50

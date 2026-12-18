@@ -1,5 +1,3 @@
 # va  diff-bytes  reason
 007ca1c0  1474 cConfigManager::Initialize complete (parser setup, Options.txt, per-option property lists); block layout, register allocation and frame slots differ
-007c99e0  367/422  Vec4::InsertOne complete (EASTL intrusive-ptr insert: construct-at-end + copy_backward 0x42f5b0 + addref/release; grow = EA_New + memcpy prefix/suffix). [equiv: UNSUPPORTED, 0/400 valid inputs; fault(read) harness artifact]
-007c9bc0  431/501  Vec4::InsertN complete (free-space check, in-place shift vs uninitialized-fill + displace 0x4e8ee0, grow = EA_New + memcpy + UninitFill 0x42ed50). [equiv: WEAK, 177 valid, 15.6% coverage]
 007c9fa0  158 eastl vector DoAssignFromIterator: allocator-grow + relocate call schedule differs

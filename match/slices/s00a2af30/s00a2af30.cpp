@@ -63,32 +63,6 @@ struct ARVector {
     AR*  DoAllocate(u32 n, const AR* first, const AR* last);   // 0xa27e00
 };
 
-// @ 0x00a2af30
-void ARVector::DoInsertValue(AR* pos, const AR* value)
-{
-    if (mpEnd != mpCap) {
-        const AR* pv = value;
-        if (pv >= pos && pv < mpEnd) ++pv;
-        ::new (mpEnd) AR(*(mpEnd - 1));
-        ARCopyBackward(pos, mpEnd - 1, mpEnd);
-        *pos = *pv;
-        ++mpEnd;
-    } else {
-        size_t nPrev = mpEnd - mpBegin;
-        size_t nNew = nPrev ? nPrev * 2 : 1;
-        AR* pNew = nNew ? (AR*)eaNew(nNew * sizeof(AR), "EASTL", 0, 0, EASTL_FILE, 0xd1) : 0;
-        AR* pNewEnd = ARUninitCopy(mpBegin, pos, pNew);
-        ARDestroyRange(mpBegin, pos, pNew);
-        ::new (pNewEnd) AR(*value);
-        pNewEnd = ARUninitCopy(pos, mpEnd, pNewEnd + 1);
-        ARDestroyRange(pos, mpEnd, pNewEnd);
-        if (mpBegin && mpBegin != mpFixed) operator_delete(mpBegin);
-        mpEnd = pNewEnd;
-        mpBegin = pNew;
-        mpCap = pNew + nNew;
-    }
-}
-
 // @ 0x00a2b2e0
 void ARVector::assign(const AR* first, const AR* last, const AR* last2)
 {
@@ -558,3 +532,81 @@ void System::InsertSound(void* item)
     list->mHead.mpPrev->mpNext = node;            // old last -> new node
     list->mHead.mpPrev = node;
 }
+
+// ---------------------------------------------------------------------------
+// 0x00a2af30: the same code as 0x00b84e90, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00a2af30 {
+void* __cdecl Allocate(unsigned size, const char* name, int flags, unsigned debugFlags, const char* file, int line);  // 0x00f473a0
+void __cdecl Deallocate(void* p);                        // 0x00f47380
+extern const char kAllocatorName[];
+extern const char kAllocatorFile[];
+struct RefObject {
+    virtual void AddRef();
+    virtual void Release();
+};
+struct ObjectPtr {
+    RefObject* mpObject;
+    ObjectPtr(const ObjectPtr& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~ObjectPtr() { if (mpObject) mpObject->Release(); }
+};
+struct Element {
+    int       m00;
+    int       m04;
+    int       m08;
+    int       m0c;
+    ObjectPtr mObject;      // +0x10
+    Element& operator=(const Element& x);
+};
+Element* UninitializedMoveStart(Element* first, Element* last, Element* dest);
+Element* UninitializedMoveCommit(Element* first, Element* last, Element* dest);
+Element* CopyBackward(Element* first, Element* last, Element* resultEnd);
+static __forceinline Element* UninitializedMove(Element* first, Element* last, Element* dest)
+{
+    Element* const result = UninitializedMoveStart(first, last, dest);
+    UninitializedMoveCommit(first, last, dest);
+    return result;
+}
+// eastl::fixed_vector<Element>
+struct ElementVector {
+    Element* mpBegin;       // +0x00
+    Element* mpEnd;         // +0x04
+    Element* mpCapacity;    // +0x08
+    int      mAllocator;    // +0x0c
+    Element* mpPoolBegin;   // +0x10
+    void DoInsertValue(Element* position, const Element& value);
+};
+
+// @ 0x00a2af30
+void ElementVector::DoInsertValue(Element* position, const Element& value)
+{
+    if (mpEnd != mpCapacity) {
+        const Element* pValue = &value;
+        if (pValue >= position && pValue < mpEnd)
+            ++pValue;
+        ::new ((void*)mpEnd) Element(*(mpEnd - 1));
+        CopyBackward(position, mpEnd - 1, mpEnd);
+        *position = *pValue;
+        ++mpEnd;
+    } else {
+        const unsigned nPreviousSize = (unsigned)(mpEnd - mpBegin);
+        const unsigned nNewSize = nPreviousSize > 0 ? 2 * nPreviousSize : 1;
+        Element* pNewData;
+        if (nNewSize) {
+            const unsigned nBytes = nNewSize * sizeof(Element);
+            pNewData = (Element*)Allocate(nBytes, kAllocatorName, 0, 0, kAllocatorFile, 0xd1);
+        } else {
+            pNewData = 0;
+        }
+        Element* pNewEnd = UninitializedMove(mpBegin, position, pNewData);
+        ::new ((void*)pNewEnd) Element(value);
+        ++pNewEnd;
+        pNewEnd = UninitializedMove(position, mpEnd, pNewEnd);
+        if (mpBegin && mpBegin != mpPoolBegin)
+            Deallocate(mpBegin);
+        mpBegin = pNewData;
+        mpEnd = pNewEnd;
+        mpCapacity = pNewData + nNewSize;
+    }
+}
+}  // namespace port_00a2af30

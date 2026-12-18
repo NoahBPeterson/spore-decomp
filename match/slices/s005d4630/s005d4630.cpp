@@ -267,37 +267,6 @@ Circle* UninitCopyCircle(Circle* first, Circle* last, Circle* dest);      // 0x0
 void    DestroyCircleRange(Circle* first, Circle* last, Circle* dest);    // 0x005CF7F0
 Circle* CopyBackwardCircle(Circle* first, Circle* last, Circle* destEnd); // 0x005D1450
 
-// @ 0x005D47C0
-void CircleVec::DoInsertValue(Circle* position, const Circle& value)
-{
-  if (mpEnd != mpCapacity) {
-    const Circle* pValue = &value;
-    if (pValue >= position && pValue < mpEnd) ++pValue;
-    ::new ((void*)mpEnd) Circle(*(mpEnd - 1));
-    CopyBackwardCircle(position, mpEnd - 1, mpEnd);
-    *position = *pValue;
-    ++mpEnd;
-  } else {
-    const int nPrevSize = (int)(mpEnd - mpBegin);
-    int nNewSize = nPrevSize ? (2 * nPrevSize) : 1;
-    Circle* pNewData = nNewSize
-        ? (Circle*)operator new(nNewSize * 0x24, "Editor", 0, 0,
-                                "c:\\EASTL\\include\\EASTL/allocator.h", 0xd1)
-        : 0;
-    Circle* pPos = position;
-    Circle* pOld = mpBegin;
-    Circle* pNewEnd = UninitCopyCircle(pOld, pPos, pNewData);
-    DestroyCircleRange(pOld, pPos, pNewData);
-    ::new ((void*)pNewEnd) Circle(value);
-    Circle* pNewEnd2 = UninitCopyCircle(pPos, mpEnd, ++pNewEnd);
-    DestroyCircleRange(pPos, mpEnd, pNewEnd2);
-    if (pOld && ((uint32_t*)pOld)[-1] != 0) operator delete(pOld);
-    mpBegin = pNewData;
-    mpEnd = pNewEnd2;
-    mpCapacity = pNewData + nNewSize;
-  }
-}
-
 struct PathObj {         // 0x18 bytes, allocated with the EA "Editor" allocator
   PathObj();             // 0x005D57B0
   ~PathObj();            // 0x005D59C0
@@ -530,3 +499,71 @@ bool SpineHandle::FUN_005d4970()
   }
   return ok;
 }
+
+// ---------------------------------------------------------------------------
+// 0x005d47c0: the same code as 0x00b84e90, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_005d47c0 {
+void* __cdecl Allocate(unsigned size, const char* name, int flags, unsigned debugFlags, const char* file, int line);  // 0x00f473a0
+void __cdecl Deallocate(void* p);                        // 0x00f47380
+extern const char kAllocatorName[];
+extern const char kAllocatorFile[];
+struct Detail {
+    int mData[5];
+    Detail(const Detail& x);
+    ~Detail();
+    Detail& operator=(const Detail& x);
+};
+struct Vector3 {
+    float x, y, z;
+    Vector3(const Vector3& v) : x(v.x), y(v.y), z(v.z) {}
+};
+struct Element {
+    int     mnId;           // +0x00
+    Vector3 mPosition;      // +0x04
+    Detail  mDetail;        // +0x10
+};
+Element* UninitializedMoveStart(Element* first, Element* last, Element* dest);
+Element* UninitializedMoveCommit(Element* first, Element* last, Element* dest);
+Element* CopyBackward(Element* first, Element* last, Element* resultEnd);
+static __forceinline Element* UninitializedMove(Element* first, Element* last, Element* dest)
+{
+    Element* const result = UninitializedMoveStart(first, last, dest);
+    UninitializedMoveCommit(first, last, dest);
+    return result;
+}
+// eastl::vector<Element>
+struct ElementVector {
+    Element* mpBegin;       // +0x00
+    Element* mpEnd;         // +0x04
+    Element* mpCapacity;    // +0x08
+    void DoInsertValue(Element* position, const Element& value);
+};
+
+// @ 0x005d47c0
+void ElementVector::DoInsertValue(Element* position, const Element& value)
+{
+    if (mpEnd != mpCapacity) {
+        const Element* pValue = &value;
+        if (pValue >= position && pValue < mpEnd)
+            ++pValue;
+        ::new ((void*)mpEnd) Element(*(mpEnd - 1));
+        CopyBackward(position, mpEnd - 1, mpEnd);
+        *position = *pValue;
+        ++mpEnd;
+    } else {
+        const unsigned nPreviousSize = (unsigned)(mpEnd - mpBegin);
+        const unsigned nNewSize = nPreviousSize > 0 ? 2 * nPreviousSize : 1;
+        Element* const pNewData = nNewSize ? (Element*)Allocate(nNewSize * sizeof(Element), kAllocatorName, 0, 0, kAllocatorFile, 0xd1) : 0;
+        Element* pNewEnd = UninitializedMove(mpBegin, position, pNewData);
+        ::new ((void*)pNewEnd) Element(value);
+        ++pNewEnd;
+        pNewEnd = UninitializedMove(position, mpEnd, pNewEnd);
+        if (mpBegin && ((int*)mpBegin)[-1])
+            Deallocate(mpBegin);
+        mpBegin = pNewData;
+        mpEnd = pNewEnd;
+        mpCapacity = pNewData + nNewSize;
+    }
+}
+}  // namespace port_005d47c0

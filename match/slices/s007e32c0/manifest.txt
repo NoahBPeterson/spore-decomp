@@ -2,3 +2,4 @@
 slices/s007e32c0/s007e32c0.cpp  ??4cActions@@QAEAAU0@ABU0@@Z  007e34a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-
 slices/s007e32c0/s007e32c0.cpp  ?FUN_007e3e20@@YAPAUcActions@@PAU1@00@Z  007e3e20  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-
 slices/s007e32c0/s007e32c0.cpp  ?FUN_007e3e90@@YAPAUcActions@@PAU1@00@Z  007e3e90  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-
+slices/s007e32c0/s007e32c0.cpp  ?DoInsertValue@ElementVector@port_007e32c0@@QAEXPAUElement@2@ABU32@@Z  007e32c0  /O2 /MD /Gy /EHsc /TP /GS-

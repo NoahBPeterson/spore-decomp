@@ -2,3 +2,4 @@
 slices/s00ad0510/s00ad0510.cpp  ?FUN_00ad0bd0@@YIXPAUcCityVisualizer@@H@Z  00ad0bd0  /O2 /MD /Gy /EHsc /TP
 slices/s00ad0510/s00ad0510.cpp  ?UpdateVignettes@cCityVisualizer@@QAEPAXPAX@Z  00ad11f0  /O2 /MD /Gy /EHsc /TP
 slices/s00ad0510/s00ad0510.cpp  ?Ad0510@CityVisualizer@@QAEHPAXPBUVec3@@@Z  00ad0510  /O2 /MD /Gy /EHsc /TP
+slices/s00ad0510/s00ad0510.cpp  ?DoInsertValue@ElementVector@port_00ad0590@@QAEXPAUElement@2@ABU32@@Z  00ad0590  /O2 /MD /Gy /TP

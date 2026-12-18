@@ -1,2 +1,3 @@
 slices/s00acb1b0/s00acb1b0.cpp  ?FUN_00acbaf0@VO@@QAEPAXPAH@Z  00acbaf0  /O2 /MD /Gy /EHsc /TP /arch:SSE
 slices/s00acb1b0/s00acb1b0.cpp  ?InsertValues@AgentPointerVector@port_00acb930@@QAEXPAUAgentRef@2@IABU32@@Z  00acb930  /O2 /MD /Gy /TP
+slices/s00acb1b0/s00acb1b0.cpp  ?InsertValues@ElementVector@port_00acbf30@@QAEXPAUElement@2@IABU32@@Z  00acbf30  /O2 /MD /Gy /TP

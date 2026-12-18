@@ -2,3 +2,4 @@ slices/s00a0bcf0/s00a0bcf0.cpp  ?ReverseCopySubs@@YAPAUSub@@PAU1@00@Z  00a0c230 
 slices/s00a0bcf0/s00a0bcf0.cpp  ?c640@AnimFbOwner@@QAEIIPAI@Z  00a0c640  /O2 /MD /Gy /TP /arch:SSE
 slices/s00a0bcf0/s00a0bcf0.cpp  ?c670@AnimFbOwner@@QAEXIPAI@Z  00a0c670  /O2 /MD /Gy /TP /arch:SSE
 slices/s00a0bcf0/s00a0bcf0_lift.cpp  @FUN_00a0bcf0@16  00a0bcf0  /O2 /MD /Gy /TP /arch:SSE /GS-
+slices/s00a0bcf0/s00a0bcf0.cpp  ?InsertValues@ElementVector@port_00a0be60@@QAEXPAUElement@2@IABU32@@Z  00a0be60  /O2 /MD /Gy /TP

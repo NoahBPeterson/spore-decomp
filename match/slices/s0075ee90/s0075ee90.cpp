@@ -344,65 +344,6 @@ bool cRenderer::RemovePreRenderJob(uint32_t id)
     return true;
 }
 
-// @ 0x0075fc70  (eastl::vector<cLayerInfoExtra>::insert(pos, value))
-void* InsertElemN(void* self_, void* pos_, void* value_)
-{
-    ElemVec* v = (ElemVec*)self_;
-    Elem* pos = (Elem*)pos_;
-    Elem* value = (Elem*)value_;
-    Elem* end = v->mpEnd;
-
-    if (end != v->mpCapacity) {
-        if (pos <= value && value < end)
-            value++;
-        if (end != 0) {
-            RNode* p = end[-1].p;
-            end->p = p;
-            if (p != 0)
-                ((void (__thiscall*)(void*))*(void**)(*(int*)p))(p);
-            end->b = end[-1].b;
-            end->c = end[-1].c;
-            end->d = end[-1].d;
-            end->f = end[-1].f;
-        }
-        CopyBackward(pos, end - 1, end);
-        CopyRenderNode(pos, value);
-        v->mpEnd = end + 1;
-        return self_;
-    }
-
-    unsigned off = (unsigned)(((char*)end - (char*)v->mpBegin) / 0x14);
-    unsigned newCap = off ? off * 2 : 1;
-    Elem* newData = 0;
-    if (newCap != 0)
-        newData = (Elem*)EASTL_allocator_allocate(newCap * 0x14, "Graphics", 0, 0, kAllocatorH, 0xd1);
-
-    Elem* p = (Elem*)CopyElemRange(v->mpBegin, pos, newData);
-    RelocateElemRange(v->mpBegin, pos, newData);
-    if (p != 0) {
-        RNode* q = value->p;
-        p->p = q;
-        if (q != 0)
-            ((void (__thiscall*)(void*))*(void**)(*(int*)q))(q);
-        p->b = value->b;
-        p->c = value->c;
-        p->d = value->d;
-        p->f = value->f;
-    }
-
-    Elem* last = v->mpEnd;
-    Elem* newEnd = (Elem*)CopyElemRange(pos, last, p + 1);
-    RelocateElemRange(pos, last, p + 1);
-
-    if (v->mpBegin != 0 && v->mpBegin != v->mpInlineBuffer)
-        EASTL_deallocate(v->mpBegin);
-
-    v->mpEnd = newEnd;
-    v->mpBegin = newData;
-    v->mpCapacity = (Elem*)((char*)newData + newCap * 0x14);
-    return self_;
-}
-
 // ---------------------------------------------------------------- not yet reconstructed
 // ===========================================================================
 // SP::cRenderer::Start (0x0075f030).
@@ -865,3 +806,81 @@ void ARVector::assign(const AR_s00a2_af30* first, const AR_s00a2_af30* last, con
     }
 }
 }  // namespace port_0075fe50
+
+// ---------------------------------------------------------------------------
+// 0x0075fc70: the same code as 0x00b84e90, for the type used here.
+// ---------------------------------------------------------------------------
+inline void operator delete(void*, void*) {}
+inline void* operator new(unsigned int, void* p) { return p; }
+namespace port_0075fc70 {
+void* __cdecl Allocate(unsigned size, const char* name, int flags, unsigned debugFlags, const char* file, int line);  // 0x00f473a0
+void __cdecl Deallocate(void* p);                        // 0x00f47380
+extern const char kAllocatorName[];
+extern const char kAllocatorFile[];
+struct RefObject {
+    virtual void AddRef();
+    virtual void Release();
+};
+struct ObjectPtr {
+    RefObject* mpObject;
+    ObjectPtr(const ObjectPtr& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~ObjectPtr() { if (mpObject) mpObject->Release(); }
+};
+struct Element {
+    ObjectPtr mObject;      // +0x00
+    int       m04[3];       // +0x04
+    float     m10;          // +0x10
+    Element& operator=(const Element& x);
+};
+Element* UninitializedMoveStart(Element* first, Element* last, Element* dest);
+Element* UninitializedMoveCommit(Element* first, Element* last, Element* dest);
+Element* CopyBackward(Element* first, Element* last, Element* resultEnd);
+static __forceinline Element* UninitializedMove(Element* first, Element* last, Element* dest)
+{
+    Element* const result = UninitializedMoveStart(first, last, dest);
+    UninitializedMoveCommit(first, last, dest);
+    return result;
+}
+// eastl::fixed_vector<Element>
+struct ElementVector {
+    Element* mpBegin;       // +0x00
+    Element* mpEnd;         // +0x04
+    Element* mpCapacity;    // +0x08
+    int      mAllocator;    // +0x0c
+    Element* mpPoolBegin;   // +0x10
+    void DoInsertValue(Element* position, const Element& value);
+};
+
+// @ 0x0075fc70
+void ElementVector::DoInsertValue(Element* position, const Element& value)
+{
+    if (mpEnd != mpCapacity) {
+        const Element* pValue = &value;
+        if (pValue >= position && pValue < mpEnd)
+            ++pValue;
+        ::new ((void*)mpEnd) Element(*(mpEnd - 1));
+        CopyBackward(position, mpEnd - 1, mpEnd);
+        *position = *pValue;
+        ++mpEnd;
+    } else {
+        const unsigned nPreviousSize = (unsigned)(mpEnd - mpBegin);
+        const unsigned nNewSize = nPreviousSize > 0 ? 2 * nPreviousSize : 1;
+        Element* pNewData;
+        if (nNewSize) {
+            const unsigned nBytes = nNewSize * sizeof(Element);
+            pNewData = (Element*)Allocate(nBytes, kAllocatorName, 0, 0, kAllocatorFile, 0xd1);
+        } else {
+            pNewData = 0;
+        }
+        Element* pNewEnd = UninitializedMove(mpBegin, position, pNewData);
+        ::new ((void*)pNewEnd) Element(value);
+        ++pNewEnd;
+        pNewEnd = UninitializedMove(position, mpEnd, pNewEnd);
+        if (mpBegin && mpBegin != mpPoolBegin)
+            Deallocate(mpBegin);
+        mpBegin = pNewData;
+        mpEnd = pNewEnd;
+        mpCapacity = pNewData + nNewSize;
+    }
+}
+}  // namespace port_0075fc70
