@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-006d14c0 761  bake evaluator (uv4x8/colour2f/pos3f, core FUN_006c3780, dot tail); flags /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast; equiv FAIL 5/44 valid: out[0] matches but out[1] reads pool-soup operands differently (orig f46d4676 vs ours fa095db7).
