@@ -257,6 +257,23 @@ struct MapA {
     Tex4& operator[](const uint32_t& key);
 };
 
+// @ 0x007101F0
+Tex4& MapA::operator[](const uint32_t& key)
+{
+    // The original reuses the find-iterator buffer as the insert value (it.first/it.second).
+    void* it[2];
+    HashtableFind10(this, 0, it, &key);
+    if (it[0] != (void*)*(uint32_t*)((char*)mpBucketArray + mnBucketCount * 4)) {
+        return *(Tex4*)((char*)it[0] + 4);
+    }
+    uint32_t* value = (uint32_t*)it;
+    value[0] = key;
+    value[1] = 0;
+    uint8_t out[12];
+    HashtableInsert10(this, 0, out, value, (const void*)&key);
+    return *(Tex4*)(*(uint32_t*)out + 4);
+}
+
 struct Mat4 {
     uint32_t mValue;
     ~Mat4();
@@ -762,93 +779,3 @@ void PointerVector::InsertValues(ObjectPtr* position, unsigned n, const ObjectPt
     Insert(position, n, value);
 }
 }  // namespace port_00710510
-
-// ---------------------------------------------------------------------------
-// 0x007101f0: the same code as 0x0091af40, for the type used here.
-// ---------------------------------------------------------------------------
-namespace port_007101f0 {
-void* __cdecl Allocate(unsigned size, const char* name, int flags, unsigned debugFlags, const char* file, int line);  // 0x00f473a0
-void __cdecl Deallocate(void* p) throw();                                                                            // 0x00f47380
-extern const char kAllocatorName[];
-extern const char kAllocatorFile[];
-struct Object {
-    void AddRef();
-    void Release();                 // 0x006e57a0
-};
-struct ObjectPtr {
-    Object* mpObject;
-    ObjectPtr(Object* p = 0) : mpObject(p) { if (mpObject) mpObject->AddRef(); }
-    ObjectPtr(const ObjectPtr& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
-    ~ObjectPtr() { if (mpObject) mpObject->Release(); }
-};
-static __forceinline unsigned GetHash(unsigned n) { return n; }
-static __forceinline bool IsEqual(unsigned a, unsigned b) { return a == b; }
-struct Pair {
-    unsigned first;
-    ObjectPtr second;
-    Pair(const unsigned& a, const ObjectPtr& b) : first(a), second(b) {}
-};
-struct Node {
-    Pair  mValue;
-    Node* mpNext;
-};
-struct Iterator {
-    Node*  mpNode;
-    Node** mpBucket;
-    Iterator(Node* pNode, Node** pBucket) : mpNode(pNode), mpBucket(pBucket) {}
-    Iterator(Node** pBucket) : mpNode(*pBucket), mpBucket(pBucket) {}
-    Pair* operator->() const { return &mpNode->mValue; }
-};
-struct InsertTag { bool mbValue; InsertTag(bool b) : mbValue(b) {} };
-struct InsertResult {
-    Iterator first;
-    bool     second;
-    InsertResult(const Iterator& it, bool b) : first(it), second(b) {}
-};
-struct RehashPolicy {
-    float    mfMaxLoadFactor;
-    float    mfGrowthFactor;
-    unsigned mnNextResize;
-    bool GetRehashRequired(unsigned nBucketCount, unsigned nElementCount, unsigned nElementAdd, unsigned* pNewCount) const;
-};
-// eastl::hash_map<unsigned, ObjectPtr>
-struct Map {
-    int          mHash;
-    Node**       mpBucketArray;     // +0x04
-    unsigned     mnBucketCount;     // +0x08
-    unsigned     mnElementCount;    // +0x0c
-    RehashPolicy mRehashPolicy;     // +0x10
-    Iterator end() { return Iterator(mpBucketArray + mnBucketCount); }
-    Node* DoFindNode(Node* pNode, const unsigned& key) const
-    {
-        for (; pNode; pNode = pNode->mpNext) {
-            if (IsEqual(pNode->mValue.first, key))
-                return pNode;
-        }
-        return 0;
-    }
-    Iterator find(const unsigned& key);                                           // 0x00645ed0
-    __declspec(noalias) InsertResult DoInsertValue(const Pair& value, InsertTag tag);            // 0x0070f5a0
-    __forceinline InsertResult insert(const Pair& value)
-    {
-        return DoInsertValue(value, InsertTag(false));
-    }
-    void DoRehash(unsigned nNewCount);
-    ObjectPtr& operator[](const unsigned& key);
-};
-__declspec(noinline) Iterator Map::find(const unsigned& key)
-{
-    Node** const pBucket = mpBucketArray + GetHash(key) % mnBucketCount;
-    Node* const  pNode = DoFindNode(*pBucket, key);
-    return pNode ? Iterator(pNode, pBucket) : Iterator(mpBucketArray + mnBucketCount);
-}
-
-// @ 0x007101f0
-ObjectPtr& Map::operator[](const unsigned& key)
-{
-    const Iterator it = find(key);
-    if (it.mpNode != end().mpNode)
-        return it->second;
-    return insert(Pair(key, ObjectPtr())).first->second;
-}
-}  // namespace port_007101f0
