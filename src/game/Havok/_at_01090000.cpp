@@ -1105,12 +1105,26 @@ int FUN_0109c3b0(int* a, int* b)
     return 0;
 }
 
+// marks the engine memory as exhausted when nothing is left below its limit
+static __forceinline bool hkMemoryExhausted_0109c5e0()
+{
+    HkMemory* const mem = (HkMemory*)g_hkMemory_s0109_c3b0;
+    const int used = mem->mUsed + mem->mPeakUsed;
+    volatile int available;            // retail stores the amount left and never reads it back
+    if (mem->mCapacity <= used || (available = mem->mCapacity - used) == 0)
+        mem->mOutOfMemory = 1;
+    return ((HkMemory*)g_hkMemory_s0109_c3b0)->mOutOfMemory == 1;
+}
+
 // @ 0x0109c5e0
 void FUN_0109c5e0(void* job, void* cmd, void* ctx, void* sim)
 {
     char* j = (char*)job;
     char* c = (char*)cmd;
     char* x = (char*)ctx;
+
+    void* const bodyA = *(void**)(j + 0x14);
+    void* const bodyB = *(void**)(j + 0x18);
 
     AgentClass* cls = &((AgentClass*)(*(char**)c + 0x1a14))[*(signed char*)(j + 8)];
     *(AgentClass**)(c + 0x28) = cls;
@@ -1122,27 +1136,21 @@ void FUN_0109c5e0(void* job, void* cmd, void* ctx, void* sim)
 
     FUN_010fc180(job, cmd, ctx);
 
-    HkMemory* mem = (HkMemory*)g_hkMemory_s0109_c3b0;
-    int used = mem->mUsed + mem->mPeakUsed;
-    int capacity = mem->mCapacity;
-    if (!(capacity > used && capacity - used != 0)) {
-        mem->mOutOfMemory = 1;
-        mem = (HkMemory*)g_hkMemory_s0109_c3b0;
-    }
-    if (mem->mOutOfMemory == 1)
+    if (hkMemoryExhausted_0109c5e0())
         return;
 
     if (*(void**)x != x + 0x30) {
         AgentListOwner* owner = *(AgentListOwner**)(j + 0x10);
-        owner->v05(*(void**)(j + 0x14), job, cmd, ctx);
+        owner->v05(bodyA, bodyB, cmd, ctx);
     }
 
     if (*(float*)(x + 0x3034) < g_14a1f98) {
-        ((CritSec*)((char*)sim + 0x180))->enter();
+        CritSec* const lock = (CritSec*)((char*)sim + 0x180);
+        lock->enter();
         ((hkContinuousSimulation*)sim)->addToiEvent((hkProcessCollisionInput*)ctx, (hkAgentNnEntry*)job);
-        *(int*)((char*)sim + 0x180 + 0x18) = -1;
-        *(int*)((char*)sim + 0x180 + 0x1c) = -1;
-        LeaveCriticalSection((char*)sim + 0x180);
+        ((int*)lock)[6] = -1;
+        ((int*)lock)[7] = -1;
+        LeaveCriticalSection(lock);
     }
 }
 
