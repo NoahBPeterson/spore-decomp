@@ -463,59 +463,86 @@ extern int  FUN_009a1a20(int, int, int);   // 0x9a1a20 copy-backward range
 extern void FUN_009a1eb0(int, int, int);   // 0x9a1eb0 copy-assign fill range
 
 // ---------------------------------------------------------------------------
-// @ 0x009a2d50 S9a2d50::f  vector insert(position, n, value)
-// ---------------------------------------------------------------------------
-__declspec(noinline) void S9a2d50::f(int position, int n_, int value) {
-  int* base = (int*)this;
-  unsigned n = (unsigned)n_;
-  int size = (base[1] - base[0]) / 0x1f0;
-  if ((unsigned)size < n) {
-    unsigned cap = (unsigned)(size * 2);
-    if (size == 0) cap = 1;
-    unsigned want = (unsigned)size + n;
-    if (want < cap) want = cap;
-    char* buf;
-    if (want == 0) buf = 0;
-    else
-      buf = (char*)operator_new(
-          (int)(want * 0x1f0), "EASTL", 0, 0,
-          "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
-          0xd1);
-    char* first = (char*)FUN_009a1920(base[0], position, (int)buf);
-    FUN_009a1960(base[0], position);
-    FUN_009a1bf0((int)first, n, value);
-    char* mid = first + n * 0x1f0;
-    char* oldEnd = (char*)base[1];
-    char* newEnd = (char*)FUN_009a1920(position, (int)oldEnd, (int)mid);
-    FUN_009a1960(position, (int)oldEnd);
-    if (base[0] && *(int*)(base[0] - 4)) FUN_f47380((void*)base[0]);
-    base[0] = (int)buf;
-    base[1] = (int)newEnd;
-    base[2] = (int)(buf + want * 0x1f0);
-  } else if (n != 0) {
-    SAnimElem tmp;
-    ((S9a17d0*)&tmp)->FUN_009a17d0(value);
-    char* oldEnd = (char*)base[1];
-    int have = (base[1] - position) / 0x1f0;
-    char* dst;
-    if ((int)n < have) {
-      char* src = oldEnd - n * 0x1f0;
-      int out = (int)oldEnd;
-      FUN_009a1bb0(&out, (int)src, (int)oldEnd, (int)oldEnd);
-      base[1] += (int)(n * 0x1f0);
-      FUN_009a1a20(position, (int)src, (int)oldEnd);
-      dst = src;
+struct InsertBuffer {                        // the element's last member: an eastl vector of trivial elements
+    int *mpBegin, *mpEnd, *mpCapacity;
+    int m0c, m10;
+    __forceinline ~InsertBuffer() { if (mpBegin && mpBegin[-1] != 0) FUN_f47380(mpBegin); }
+};
+struct InsertAnim {
+    char m[0x1dc];
+    InsertBuffer m1dc;
+    InsertAnim(const InsertAnim& o);         // 0x009a17d0
+    void Clear();                            // 0x009a0df0
+    __forceinline ~InsertAnim() { Clear(); }
+};
+struct InsertAnimVec { InsertAnim *mpBegin, *mpEnd, *mpCapacity; };
+// eastl::uninitialized_copy returns its generic_iterator (a class with a constructor) through a hidden pointer, and both
+// helpers take the "is not trivial" tag by value.
+struct InsertIterAnim { InsertAnim* mpCurrent; InsertIterAnim() : mpCurrent(0) {} };
+struct InsertTagAnim {};
+InsertIterAnim InsertUninitCopy(const InsertAnim* first, const InsertAnim* last, InsertAnim* dest, InsertTagAnim);   // 0x009a1bb0
+void InsertUninitFillN(InsertAnim* dest, unsigned n, const InsertAnim* value);   // 0x009a1bf0
+void InsertCopyBackward(InsertAnim* first, InsertAnim* last, InsertAnim* destEnd);   // 0x009a1a20
+void InsertFill(InsertAnim* first, InsertAnim* last, const InsertAnim* value);   // 0x009a1eb0
+InsertAnim* InsertUninitMove(InsertAnim* first, InsertAnim* last, InsertAnim* dest);   // 0x009a1920
+void InsertDestroyMoved(InsertAnim* first, InsertAnim* last, InsertAnim* dest);   // 0x009a1960
+static __forceinline InsertAnim* UninitCopyTail(InsertAnim* first, InsertAnim* last, InsertAnim* dest)
+{
+    InsertTagAnim tag;
+    const InsertIterAnim i(InsertUninitCopy(first, last, dest, tag));
+    return i.mpCurrent;
+}
+static __forceinline void UninitFillTail(InsertAnim* dest, unsigned n, const InsertAnim* value)
+{
+    InsertUninitFillN(dest, n, value);
+}
+static __forceinline InsertAnim* UninitMoveTail(InsertAnim* first, InsertAnim* last, InsertAnim* dest)
+{
+    InsertAnim* const result = InsertUninitMove(first, last, dest);
+    InsertDestroyMoved(first, last, dest);
+    return result;
+}
+
+static __forceinline void InsertAnims(InsertAnimVec* v, InsertAnim* position, unsigned n, const InsertAnim& value)
+{
+    if (n <= (unsigned)(v->mpCapacity - v->mpEnd)) {
+        if (n > 0) {
+            const InsertAnim temp = value;
+            const unsigned nExtra = (unsigned)(v->mpEnd - position);
+            InsertAnim* const pEnd = v->mpEnd;
+            if (n < nExtra) {
+                UninitCopyTail(pEnd - n, pEnd, pEnd);
+                v->mpEnd += n;
+                InsertCopyBackward(position, pEnd - n, pEnd);
+                InsertFill(position, position + n, &temp);
+            } else {
+                UninitFillTail(pEnd, n - nExtra, &temp);
+                v->mpEnd += n - nExtra;
+                UninitCopyTail(position, pEnd, v->mpEnd);
+                v->mpEnd += nExtra;
+                InsertFill(position, pEnd, &temp);
+            }
+        }
     } else {
-      FUN_009a1bf0((int)oldEnd, n - (unsigned)have, (int)&tmp);
-      base[1] += (int)((n - (unsigned)have) * 0x1f0);
-      int out = base[1];
-      FUN_009a1bb0(&out, position, (int)oldEnd, base[1]);
-      base[1] += (int)((unsigned)have * 0x1f0);
-      dst = oldEnd;
+        const unsigned nPrevSize = (unsigned)(v->mpEnd - v->mpBegin);
+        const unsigned nGrowSize = nPrevSize > 0 ? nPrevSize * 2 : 1;
+        const unsigned nNewSize = nGrowSize > nPrevSize + n ? nGrowSize : nPrevSize + n;
+        InsertAnim* const pNewData = nNewSize ? (InsertAnim*)operator_new((int)(nNewSize * sizeof(InsertAnim)), "EASTL", 0, 0, "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1) : 0;
+        InsertAnim* pNewEnd = UninitMoveTail(v->mpBegin, position, pNewData);
+        UninitFillTail(pNewEnd, n, &value);
+        pNewEnd = UninitMoveTail(position, v->mpEnd, pNewEnd + n);
+        if (v->mpBegin && ((const int*)v->mpBegin)[-1] != 0)
+            FUN_f47380(v->mpBegin);
+        v->mpBegin = pNewData;
+        v->mpEnd = pNewEnd;
+        v->mpCapacity = pNewData + nNewSize;
     }
-    FUN_009a1eb0(position, (int)dst, (int)&tmp);
-    ((S9a0df0*)&tmp)->f();
-  }
+}
+
+// @ 0x009a2d50  vector insert(position, n, value)
+__declspec(noinline) void S9a2d50::f(int position, int n, int value)
+{
+    InsertAnims((InsertAnimVec*)this, (InsertAnim*)position, (unsigned)n, *(const InsertAnim*)value);
 }
 
 
