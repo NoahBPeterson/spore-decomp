@@ -407,47 +407,6 @@ bool CheatMgr::RunCheat(const char* cmd)
 }
 
 // ===========================================================================
-// @ 0x0067F0C0  StrTree::InsertKey (find-or-insert by key string)
-// ===========================================================================
-void StrTree::InsertKey(InsResult* out, const EStr* key, char)
-{
-    NodeHdr* parent = &a;
-    NodeHdr* n = a.parent;
-    bool less = true;
-    while (n) {
-        less = _stricmp(key->b, ((Node*)n)->v.k.b) < 0;
-        parent = n;
-        n = less ? n->left : n->right;
-    }
-    NodeHdr* pos = parent;
-    if (less) {
-        if (parent == a.left) {
-            int left;
-            if (parent != &a && _stricmp(key->b, ((Node*)parent)->v.k.b) >= 0) left = 1; else left = 0;
-            Node* nn = NewNodeFromKey(key);
-            RBTreeInsert(nn, parent, &a, left);
-            count += 1;
-            out->it = nn;
-            out->ok = true;
-            return;
-        }
-        parent = RBTreeDecrement(parent);
-    }
-    if (_stricmp(((Node*)parent)->v.k.b, key->b) < 0) {
-        int left;
-        if (pos != &a && _stricmp(key->b, ((Node*)pos)->v.k.b) >= 0) left = 1; else left = 0;
-        Node* nn = NewNodeFromKey(key);
-        RBTreeInsert(nn, pos, &a, left);
-        count += 1;
-        out->it = nn;
-        out->ok = true;
-        return;
-    }
-    out->it = parent;
-    out->ok = false;
-}
-
-// ===========================================================================
 // @ 0x0067F1F0  StrTree::InsertAt (insert with parent hint)
 // ===========================================================================
 NodeHdr** StrTree::InsertAt(NodeHdr** out, NodeHdr* at, const PairB* val, char flag)
@@ -940,3 +899,101 @@ Iterator Tree::DoInsertValue(Iterator position, const MapKey& value, EmptyTag)
     }
 }
 }  // namespace port_0067f790
+
+// ---------------------------------------------------------------------------
+// 0x0067f0c0: the same code as 0x0091af40, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_0067f0c0 {
+struct EmptyTag {};
+struct Node {
+    Node* mpNodeRight;      // +0x00
+    Node* mpNodeLeft;       // +0x04
+    Node* mpNodeParent;     // +0x08
+    char  mColor;           // +0x0c
+};
+void __cdecl RBTreeInsert(Node* pNode, Node* pNodeParent, Node* pNodeAnchor, int side);       // 0x009216a0
+Node* __cdecl RBTreeDecrement(const Node* pNode);                           // 0x009215c0
+Node* __cdecl RBTreeIncrement(const Node* pNode);                           // 0x00921580
+extern "C" __declspec(dllimport) int __cdecl _stricmp(const char* a, const char* b);
+// eastl::string8
+struct MapKey {
+    char* mpBegin;
+    char* mpEnd;
+    char* mpCapacity;
+    int   mAllocator;
+    const char* c_str() const { return mpBegin; }
+};
+struct Less {
+    bool operator()(const MapKey& a, const MapKey& b) const { return _stricmp(a.c_str(), b.c_str()) < 0; }
+};
+struct ValueNode : Node {
+    MapKey mKey;            // +0x10
+};
+struct Iterator {
+    ValueNode* mpNode;
+    Iterator(ValueNode* pNode) : mpNode(pNode) {}
+    Iterator(const Iterator& x) : mpNode(x.mpNode) {}
+    Iterator& operator++()
+    {
+        mpNode = (ValueNode*)RBTreeIncrement(mpNode);
+        return *this;
+    }
+};
+struct InsertResult {
+    Iterator first;
+    bool     second;
+    InsertResult(const Iterator& i, bool b) : first(i), second(b) {}
+};
+// eastl::rbtree
+struct Tree {
+    Less     mCompare;
+    Node     mAnchor;       // +0x04
+    unsigned mnSize;        // +0x14
+    ValueNode* DoCreateNode(const MapKey& value);                                                 // 0x0067e890
+    Iterator DoInsertValueImpl(Node* pNodeParent, const MapKey& value, bool bForceToLeft);
+    InsertResult DoInsertValue(const MapKey& value, EmptyTag);
+};
+
+Iterator Tree::DoInsertValueImpl(Node* pNodeParent, const MapKey& value, bool bForceToLeft)
+{
+    int side;
+    if (bForceToLeft || pNodeParent == &mAnchor || mCompare(value, ((const ValueNode*)pNodeParent)->mKey))
+        side = 0;
+    else
+        side = 1;
+    ValueNode* const pNodeNew = DoCreateNode(value);
+    RBTreeInsert(pNodeNew, pNodeParent, &mAnchor, side);
+    ++mnSize;
+    return Iterator(pNodeNew);
+}
+
+// @ 0x0067f0c0
+InsertResult Tree::DoInsertValue(const MapKey& value, EmptyTag)
+{
+    Node* pCurrent = mAnchor.mpNodeParent;
+    Node* pLowerBound = &mAnchor;
+    bool  bValueLessThanNode = true;
+    while (pCurrent) {
+        bValueLessThanNode = mCompare(value, ((const ValueNode*)pCurrent)->mKey);
+        pLowerBound = pCurrent;
+        if (bValueLessThanNode)
+            pCurrent = pCurrent->mpNodeLeft;
+        else
+            pCurrent = pCurrent->mpNodeRight;
+    }
+    Node* const pParent = pLowerBound;
+    if (bValueLessThanNode) {
+        if (pLowerBound != mAnchor.mpNodeLeft) {
+            pLowerBound = RBTreeDecrement(pLowerBound);
+        } else {
+            const Iterator itResult(DoInsertValueImpl(pLowerBound, value, false));
+            return InsertResult(itResult, true);
+        }
+    }
+    if (mCompare(((const ValueNode*)pLowerBound)->mKey, value)) {
+        const Iterator itResult(DoInsertValueImpl(pParent, value, false));
+        return InsertResult(itResult, true);
+    }
+    return InsertResult(Iterator((ValueNode*)pLowerBound), false);
+}
+}  // namespace port_0067f0c0
