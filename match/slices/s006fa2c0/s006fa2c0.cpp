@@ -362,22 +362,6 @@ Vec28::Vec28(const void* other) {
   Vec28CtorImpl(this, 0, 0, begin, o + 0x0c);
 }
 
-// @ 0x006fae30
-void Vec28::CopyTail(const void* first, const void* last) {
-  char* dst = (char*)end;
-  const char* src = (const char*)first;
-  const char* stop = (const char*)last;
-  while (src != stop) {
-    for (unsigned i = 0; i < 0x130 / 4; ++i) {
-      ((uint32_t*)dst)[i] = ((const uint32_t*)src)[i];
-    }
-    dst += 0x130;
-    src += 0x130;
-  }
-  const unsigned added = (unsigned)((const char*)last - (const char*)first) / 0x130;
-  end = (char*)end + added * 0x130;
-}
-
 // @ 0x006faea0
 void Vec28::InsertGrow(const void* first, const void* last) {
   char* e = (char*)end;
@@ -599,3 +583,36 @@ void GeneratePixelShader(void* a, void* b) {
   }
 }
 }  // namespace
+
+// ---------------------------------------------------------------------------
+// 0x006fae30: the same code as 0x00fb3240, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_006fae30 {
+struct Elem130 { unsigned int d[76]; };
+struct Vec130 {
+    Elem130* begin;
+    Elem130* end;
+    Elem130* cap;
+    Elem130* erase(Elem130* first, Elem130* last);
+};
+static inline Elem130* Copy130(Elem130* first, Elem130* last, Elem130* result)
+{
+    for (; first != last; ++result, ++first)
+        *result = *first;
+    return result;
+}
+static inline void Destruct130(Elem130* first, Elem130* last)
+{
+    for (; first < last; ++first)
+        ;
+}
+
+// @ 0x006fae30
+Elem130* Vec130::erase(Elem130* first, Elem130* last)
+{
+    Elem130* const position = Copy130(last, end, first);
+    Destruct130(position, end);
+    end -= (last - first);
+    return first;
+}
+}  // namespace port_006fae30
