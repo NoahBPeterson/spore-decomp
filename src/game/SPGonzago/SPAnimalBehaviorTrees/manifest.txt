@@ -162,3 +162,17 @@
 ../src/game/SPGonzago/SPAnimalBehaviorTrees.cpp  ?FUN_00d84ec0@@YA_NPAVcSPCreatureBase_s00d8_4c50@@@Z  00d84ec0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPAnimalBehaviorTrees.cpp  ?FUN_00d8b910@@YAMPAUcCreatureBase_s00d8_b220@@HHIPAUcBehaviorStimuli_s00d8_b220@@PAE@Z  00d8b910  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPAnimalBehaviorTrees.cpp  ?EAT_BUNDLE_Tick@@YA_NPAUcSPCreatureBase_s00d9_bee0@@HHHHPAUEAT_BUNDLE_state@@PA_N@Z  00d9c9c0  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPAnimalBehaviorTrees.cpp  ?FUN_00d7b630@@YA_NPAVcSPCreatureBase@@IIIIPAVtAnimCtx@@@Z  00d7b630  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPAnimalBehaviorTrees.cpp  ?FUN_00d7c1f0@@YA_NPAVcSPCreatureBase@@@Z  00d7c1f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPAnimalBehaviorTrees.cpp  ?FUN_00d88f50@@YAEPAX@Z  00d88f50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPAnimalBehaviorTrees.cpp  ?FUN_00d7adc0@@YAMPAUCB@@@Z  00d7adc0  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPAnimalBehaviorTrees.cpp  ?FUN_00d7d370@SP@@YAIPAUcCreatureBase_s00d7_d370@1@PAM@Z  00d7d370  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPAnimalBehaviorTrees.cpp  ?FUN_00d7e340@@YAMPAUcGameObj@@PAX11PAUcOutRec@@PAE1PAUcKeySrc@@@Z  00d7e340  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPAnimalBehaviorTrees.cpp  ?FUN_00d8b220@@YA_NPAUcCreatureBase_s00d8_b220@@HHIPAXPAH@Z  00d8b220  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPAnimalBehaviorTrees.cpp  ?FUN_00d8b4c0@@YA_NPAUcCreatureBase_s00d8_b220@@HHIPAXPAUcChargeState@@@Z  00d8b4c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPAnimalBehaviorTrees.cpp  ?FUN_00d86f90@@YAXPAUcCreature@@IIIIPAUcNodeState@@@Z  00d86f90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPAnimalBehaviorTrees.cpp  ?FUN_00d7c0f0@@YA_NPAVcSPCreatureBase@@IIIIPAVtConfusedCtx@@IM@Z  00d7c0f0  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPAnimalBehaviorTrees.cpp  ?FUN_00d7ac90@@YAMPAUCB@@HHIPAXPAD@Z  00d7ac90  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPAnimalBehaviorTrees.cpp  ?IsFarFromLeader@SP@@YAMPAHNIPAUbehavior_stimuli_s00d7_d370@1@AA_NPAX3@Z  00d7d740  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPAnimalBehaviorTrees.cpp  ?FUN_00d87320@@YAEPAUcCreature@@IIIIPAUcNodeState@@@Z  00d87320  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPAnimalBehaviorTrees.cpp  ?FUN_00d874e0@@YAXPAUcCreature@@IIIIPAUcNodeState@@@Z  00d874e0  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
