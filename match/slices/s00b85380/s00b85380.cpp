@@ -185,23 +185,6 @@ struct Vertex3DVec {
     void InsertFillN(Vertex3D *pos, u32 n, const Vertex3D *pVal); // 0x00b85710
 };
 
-// @ 0x00b85500
-// Copies [pSrc, mpEnd) into pDst (0x24-byte elements), advances mpEnd by the
-// copied span (pSrc - pDst), and returns pDst.
-Vertex3D *Vertex3DVec::CopyUninit(Vertex3D *pDst, Vertex3D *pSrc)
-{
-    Vertex3D *pEnd = mpEnd;
-    Vertex3D *s = pSrc;
-    Vertex3D *d = pDst;
-    while (s != pEnd) {
-        *d = *s;
-        s += 1;
-        d += 1;
-    }
-    mpEnd = mpEnd + (pDst - pSrc);
-    return pDst;
-}
-
 // @ 0x00b85db0
 void Vertex3DVec::push_back(const Vertex3D *pVal)
 {
@@ -858,3 +841,36 @@ cGonzagoListener *cGonzagoListener::Ctor()
     ((PaintSystemPool *)mpPool)->InitPool(&tmp, &tmp);
     return this;
 }
+
+// ---------------------------------------------------------------------------
+// 0x00b85500: the same code as 0x009c69f0, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00b85500 {
+struct Vertex3D { float m[9]; };
+struct Vertex3DVector {
+    Vertex3D*    mpBegin;     // +0x00
+    Vertex3D*    mpEnd;       // +0x04
+    Vertex3D*    mpCapacity;  // +0x08
+    Vertex3D* erase(Vertex3D* first, Vertex3D* last);                // 0x00b85500
+};
+
+// @ 0x00b85500
+Vertex3D* Vertex3DVector::erase(Vertex3D* first, Vertex3D* last)
+{
+    Vertex3D* end = mpEnd;
+    Vertex3D* dst = first;
+    Vertex3D* src = last;
+
+    while (src != end) {
+        *dst = *src;
+        ++dst;
+        ++src;
+    }
+
+    for (; dst != end; ++dst)
+        ;
+
+    mpEnd -= (last - first);
+    return first;
+}
+}  // namespace port_00b85500
