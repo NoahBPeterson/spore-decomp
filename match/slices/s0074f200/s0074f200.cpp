@@ -61,26 +61,6 @@ struct CompactMapUU {
     cFeedbackEvent*& Subscript(const uint32_t& key);                                             // 0x0074f200
 };
 
-// @ 0x0074f200
-cFeedbackEvent*& CompactMapUU::Subscript(const uint32_t& key)
-{
-    RbNodeU* const pEnd = &mAnchor;
-    RbNodeU* pCurrent = mAnchor.mpNodeParent;
-    RbNodeU* pRangeEnd = pEnd;
-    while (pCurrent) {
-        if (!(pCurrent->mKey < key)) {
-            pRangeEnd = pCurrent;
-            pCurrent = pCurrent->mpNodeLeft;
-        } else {
-            pCurrent = pCurrent->mpNodeRight;
-        }
-    }
-    RbIterU itLowerBound(pRangeEnd);
-    if ((itLowerBound.mpNode == pEnd) || (key < itLowerBound.mpNode->mKey))
-        itLowerBound = Insert(itLowerBound, PairUU(key, AutoRefFE()), TrueTag());
-    return itLowerBound.mpNode->mValue;
-}
-
 // ===========================================================================
 // 0x0074f3a0: quick_sort of 24-byte cOccluder records
 // ===========================================================================
@@ -707,3 +687,71 @@ uint32_t SlotVectorOccluder::create(const cOccluderInfo& item)
         mMinFree = nIndex;
     return nIndex;
 }
+
+// ---------------------------------------------------------------------------
+// 0x0074f200: the same code as 0x0069eb60, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_0074f200 {
+// rbtree node / tree used by cCOMSerializer.
+struct RBNode {
+    RBNode* mpNodeLeft;     // +0
+    RBNode* mpNodeRight;    // +4
+    RBNode* mpNodeParent;   // +8
+    unsigned char mColor;   // +0xc
+    char pad0[3];
+    // value area starts at +0x10
+};
+struct Iter { RBNode* n; Iter() {} Iter(RBNode* p) : n(p) {} Iter(const Iter& o) : n(o.n) {} };
+// EASTL rbtree: the anchor lives at +4 (after the allocator/compare pointer).
+struct Tree {
+    void* mAllocator;       // +0
+    RBNode mAnchor;         // +4
+    unsigned int mnSize;    // +0x14
+    int pad2;               // +0x18
+    Tree() : mAnchor() {
+        mAnchor.mpNodeLeft = &mAnchor;
+        mAnchor.mpNodeRight = &mAnchor;
+        mAnchor.mpNodeParent = 0;
+        mAnchor.mColor = 0;
+        mnSize = 0;
+    }
+    Iter* InsertHint(Iter* out, Iter pos, struct IDPair* v, struct Tag t); // 0x0074c170
+    inline Iter insert(Iter pos, struct IDPair* v);
+    void* IndexID(const unsigned* key);                               // operator[]
+};
+struct Tag {};
+// cIDInfo: AutoRefCount of a serializable (AddRef = vslot 0, Release = vslot 1)
+struct AR {
+    void* p;
+    AR() : p(0) {}
+    AR(const AR& o) : p(o.p) { if (p) ((void(__thiscall*)(void*))(*(void***)p)[0])(p); }
+    ~AR() { if (p) ((void(__thiscall*)(void*))(*(void***)p)[1])(p); }
+    AR& operator=(void* v);
+};
+struct IDPair { unsigned first; AR second; IDPair(unsigned k, const AR& a) : first(k), second(a) {} };
+inline Iter Tree::insert(Iter pos, IDPair* v) { Iter r; InsertHint(&r, pos, v, Tag()); return r; }
+
+// @ 0x0074f200
+void* Tree::IndexID(const unsigned* key)
+{
+    RBNode* lb = &mAnchor;
+    RBNode* cur = mAnchor.mpNodeParent;
+    while (cur) {
+        if (*(unsigned*)((char*)cur + 0x10) >= *key) {
+            lb = cur;
+            cur = cur->mpNodeRight;
+        } else {
+            cur = cur->mpNodeLeft;
+        }
+    }
+    if (lb == &mAnchor || *key < *(unsigned*)((char*)lb + 0x10)) {
+        AR tmp;
+        IDPair v(*key, tmp);
+        Iter r = insert(Iter(lb), &v);
+        __assume(v.second.p == 0);
+        __assume(tmp.p == 0);
+        lb = r.n;
+    }
+    return (char*)lb + 0x14;
+}
+}  // namespace port_0074f200
