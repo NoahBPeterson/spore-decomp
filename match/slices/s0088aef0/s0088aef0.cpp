@@ -79,3 +79,97 @@ bool GlyphCache::GetGlyphTextureInfo(GlyphInfoKey key, GlyphTextureInfo* out)
     LeaveCriticalSection(cs);
     return false;
 }
+
+// ---------------------------------------------------------------------------
+// 0x0088af80: the same code as 0x00a53c20, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_0088af80 {
+namespace EA {
+namespace Audio {
+namespace Eapd {
+// Allocator / FixedPool (PDB: EA::Audio::Eapd::FixedPool, size 0x30)
+// vtable: +0 dtor, +4 ?, +8 Alloc, +0xc Free
+class Allocator { public:
+    virtual ~Allocator() {}                       // +0x00
+    virtual void  v04();                          // +0x04
+    virtual void* v08(unsigned n);                // +0x08
+    virtual void  v0c(void* p);                   // +0x0c
+    void* mpCoreAllocator;                        // +0x04
+    void* mpNamePtr;                              // +0x08
+};
+class FixedPool { public:
+    Allocator mInitAllocator;                     // +0x00
+    Allocator mOverflowAllocator;                 // +0x0c
+    unsigned  mnNodeSize;                         // +0x18
+    void*     mpPoolBegin;                        // +0x1c
+    void*     mpPoolEnd;                          // +0x20
+    void*     mpHead;                             // +0x24
+    unsigned  mnCurrentSize;                      // +0x28
+    unsigned  mnPeakSize;                         // +0x2c
+};
+class FixedHashtableAllocator : public FixedPool { public:
+    unsigned  mnBucketCount;                      // +0x30
+    void*     mpBucketBuffer;                     // +0x34
+};
+// Parameter hash map
+class Symbol { public:                 // 8 bytes
+    unsigned    mHash;          // +0x00
+    const char* mpName;         // +0x04
+};
+struct ParamPair {              // pair<Symbol const, _atom> = 0x1c
+    Symbol   first;             // +0x00
+    unsigned a_type;            // +0x08
+    union {
+        float          a_float;   // +0x0c
+        const char*    a_sym;     // +0x0c
+    };
+    const char* a_sym2;         // +0x10
+    unsigned a_extra[2];        // +0x14
+};
+struct ParamNode {
+    ParamPair   mValue;         // +0x00
+    ParamNode*  mpNext;         // +0x1c
+};
+struct ParamTable {
+    void*        mpVftable;       // +0x00
+    ParamNode**  mpBucketArray;   // +0x04
+    unsigned     mnBucketCount;   // +0x08
+    unsigned     mnElementCount;  // +0x0c
+    unsigned     pad10[3];        // +0x10 rehash policy
+    FixedHashtableAllocator mAllocator;   // +0x1c (FixedPool at +0x1c)
+    ParamPair* LocateOrInsert(const Symbol* key);
+    struct DoInsertTrueType {};                           // eastl::true_type (empty)
+    void HashFind(void* out, const void* key);
+    void HashInsert(void* outPair, const void* v, DoInsertTrueType t);
+};
+}
+}
+}
+#define NOINLINE __declspec(noinline)
+namespace EA {
+namespace Audio {
+namespace Eapd {
+
+// @ 0x0088af80
+NOINLINE ParamPair* ParamTable::LocateOrInsert(const Symbol* key)
+{
+    struct HashIter { ParamNode* mpNode; ParamNode** mpBucket; };
+    struct HashPair { HashIter first; bool second; };
+    HashPair it;
+    HashFind(&it, key);
+    if (it.first.mpNode == (ParamNode*)mpBucketArray[mnBucketCount]) {
+        ParamPair tmp;
+        tmp.a_type = 0;
+        tmp.a_sym = 0;
+        tmp.a_sym2 = 0;
+        tmp.a_extra[0] = 0;
+        tmp.a_extra[1] = 0;
+        tmp.first = *key;
+        HashInsert(&it, &tmp, ParamTable::DoInsertTrueType());
+    }
+    return (ParamPair*)((char*)it.first.mpNode + 8);
+}
+}
+}
+}
+}  // namespace port_0088af80

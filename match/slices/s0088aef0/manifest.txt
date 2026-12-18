@@ -1,1 +1,2 @@
 slices/s0088aef0/s0088aef0.cpp  ?GetGlyphTextureInfo@GlyphCache@@QAE_NUGlyphInfoKey@@PAUGlyphTextureInfo@@@Z  0088aef0  /O2 /MD /Gy /TP /arch:SSE /fp:fast
+slices/s0088aef0/s0088aef0.cpp  ?LocateOrInsert@ParamTable@Eapd@Audio@EA@port_0088af80@@QAEPAUParamPair@2345@PBVSymbol@2345@@Z  0088af80  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast
