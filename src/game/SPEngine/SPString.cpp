@@ -216,13 +216,49 @@ void SP::cSPPlayModeUI_s0063_7f80::LayoutYouTubeUploadButton()
     (void)marker; (void)before;
 }
 
-// @ 0x0068d340
-void* HashMapOp(void* self, unsigned key, void* out)
+// hash_map<uint32_t, string16>
+void __cdecl FreeString16_0068d340(void* p) throw();   // 0x00f47380
+extern "C" wchar_t gEmptyString16_0068d340[];   // 0x01667bac
+struct String16Empty_0068d340
 {
-    (void)self;
-    (void)key;
-    (void)out;
-    return 0;
+    wchar_t* mpBegin; wchar_t* mpEnd; wchar_t* mpCapacity; unsigned int mAlloc;
+    String16Empty_0068d340() { mpBegin = gEmptyString16_0068d340; mpEnd = mpBegin; mpCapacity = mpBegin + 1; }
+    ~String16Empty_0068d340() { if (mpCapacity - mpBegin > 1 && mpBegin) FreeString16_0068d340(mpBegin); }
+};
+struct IDString16Pair_0068d340
+{
+    unsigned int key;
+    wchar_t* mpBegin; wchar_t* mpEnd; wchar_t* mpCapacity; unsigned int mAlloc;
+    IDString16Pair_0068d340(const unsigned int& k, const String16Empty_0068d340& v);                // 0x00688760
+    ~IDString16Pair_0068d340() { if (mpCapacity - mpBegin > 1 && mpBegin) FreeString16_0068d340(mpBegin); }
+};
+struct HashResult_0068d340 { void* node; void** bucket; bool inserted; HashResult_0068d340() {} };
+struct FalseTag_0068d340 { unsigned char v; FalseTag_0068d340() : v(0) {} };
+struct MapIDToString16
+{
+    unsigned int mFunctors;
+    void**       mpBucketArray;    // +0x04
+    unsigned int mnBucketCount;    // +0x08
+    void find(HashResult_0068d340* out, const unsigned int* key);                                           // 0x00a3b2c0
+    void insertDefault(HashResult_0068d340* out, const IDString16Pair_0068d340& value, FalseTag_0068d340 unique);   // 0x0068cff0
+    void* operator[](const unsigned int& key);                                                              // 0x0068d340
+};
+
+// @ 0x0068d340 ??AMapIDToString16@@QAEPAXABI@Z
+void* MapIDToString16::operator[](const unsigned int& key)
+{
+    HashResult_0068d340 iter;
+    find(&iter, &key);
+    void** const pEnd = mpBucketArray + mnBucketCount;
+    void* const endNode = *pEnd;
+    if (iter.node != endNode)
+        return (char*)iter.node + 4;
+
+    const String16Empty_0068d340 empty;
+    void* const value = (insertDefault(&iter, IDString16Pair_0068d340(key, empty), FalseTag_0068d340()), (char*)iter.node + 4);
+    __assume(empty.mpBegin == gEmptyString16_0068d340);
+    __assume(empty.mpCapacity == gEmptyString16_0068d340 + 1);
+    return value;
 }
 
 // @ 0x006b5030
