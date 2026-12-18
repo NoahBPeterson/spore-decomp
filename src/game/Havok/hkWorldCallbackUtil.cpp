@@ -340,14 +340,15 @@ void hkWorldCallbackUtil::fireWorldDeleted(hkWorld_s0109_e8e0* w)
 // @ 0x0109f300
 void hkWorldCallbackUtil::fireIslandActivated(hkWorld_s0109_e8e0* w, hkSimulationIsland_s0109_e8e0* island)
 {
-    w->m_criticalOperationsLockCount++;
+    int32_t& locks = w->m_criticalOperationsLockCount;
+    locks = locks + 1;
 #define CALL(l) (l)->islandActivatedCallback(island)
     HK_FIRE_LISTENERS(w->m_islandActivationListeners, hkIslandActivationListener*, CALL);
 #undef CALL
     for (int i = 0; i < island->m_numEntities; ++i) {
-        hkEntity_s0109_e8e0* e = island->m_entities[i];
+        hkArray_s0109_e8e0<hkEntityActivationListener*>& listeners = island->m_entities[i]->m_activationListeners;
 #define CALL(l) (l)->entityActivatedCallback(island->m_entities[i])
-        HK_FIRE_LISTENERS(e->m_activationListeners, hkEntityActivationListener*, CALL);
+        HK_FIRE_LISTENERS(listeners, hkEntityActivationListener*, CALL);
 #undef CALL
     }
     hkWorld_unlockAndFlush(w);
