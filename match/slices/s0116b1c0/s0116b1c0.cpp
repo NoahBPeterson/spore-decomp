@@ -346,13 +346,15 @@ void Reader_Init_116b7c0(Reader* r, Patch* p)
     r->pfnClose = &Reader_Close_116b7a0;
     void* d = FUN_011402c0(0xd68);
     r->f28 = (d != 0) ? (int)((Obj1175ca0*)d)->Init() : 0;
-    Bus* bus = (Bus*)r->f28;
-    float f[3];
-    bus->Get3(f);
-    f[2] = 1.0f;
-    bus->Put(f, 0);
-    bus->Num(r->f24 > 1 ? 1 : 0);
-    bus->Set(p->f00, r->f1c * 4, r->f1c);
+    BusState state;
+    state = ((BusStateSource*)r->f28)->Get();
+    state.third = 1;
+    ((Bus*)r->f28)->Put(&state, 0);
+    if (r->f24 <= 1)
+        ((Bus*)r->f28)->Num(0);
+    else
+        ((Bus*)r->f28)->Num(1);
+    ((Bus*)r->f28)->Set(p->f00, r->f1c * 4, r->f1c);
 }
 
 // ===========================================================================
