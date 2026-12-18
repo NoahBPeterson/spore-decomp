@@ -268,8 +268,6 @@ bool cAppSystem::LoadPlugins() {
     }
     return true;
 }
-
-// @ 0x007E89C0  (eastl::vector<AutoRefCount<T>>::DoInsertValue: insert one element at position)
 struct RCObj { virtual int AddRef(); virtual int Release(); };
 RCObj** __cdecl RCCopyBackward(RCObj** first, RCObj** last, RCObj** destEnd);  // 0xac97a0
 
@@ -325,3 +323,84 @@ void RCVec::DoInsertValue(RCObj** position, RCObj* const* value) {
 // --- equivalence checker address annotations (dummy declarations) ---
 namespace __equiv_ann {
 }
+
+// ---------------------------------------------------------------------------
+// 0x007e89c0: the same code as 0x00b84e90, for the type used here.
+// ---------------------------------------------------------------------------
+inline void operator delete(void*, void*) {}
+inline void* operator new(unsigned int, void* p) { return p; }
+namespace port_007e89c0 {
+extern "C" void* __cdecl Allocate(unsigned size, const char* name, int flags, unsigned debugFlags, const char* file, int line);  // 0x00f473a0
+extern "C" void __cdecl Deallocate(void* p);                        // 0x00f47380
+static const char kAllocatorFile[] =
+    "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h";
+static const char kAllocatorName[] = "ArgScript";
+struct RefObject {
+    virtual void AddRef();
+    virtual void Release();
+};
+struct Element {
+    RefObject* mpObject;
+    Element(const Element& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~Element() { if (mpObject) mpObject->Release(); }
+    Element& operator=(const Element& x)
+    {
+        RefObject* const pNew = x.mpObject;
+        RefObject* const pOld = mpObject;
+        if (pNew != pOld) {
+            if (pNew)
+                pNew->AddRef();
+            mpObject = pNew;
+            if (pOld)
+                pOld->Release();
+        }
+        return *this;
+    }
+};
+extern "C" void* __cdecl memcpy(void* dest, const void* src, unsigned n);
+Element* CopyBackward(Element* first, Element* last, Element* resultEnd);
+static __forceinline Element* Relocate(Element* first, Element* last, Element* dest)
+{
+    return (Element*)memcpy(dest, first, (unsigned)last - (unsigned)first) + (last - first);
+}
+// eastl::vector<Element>
+struct ElementVector {
+    Element* mpBegin;       // +0x00
+    Element* mpEnd;         // +0x04
+    Element* mpCapacity;    // +0x08
+    void DoInsertValue(Element* position, const Element& value);
+};
+
+// @ 0x007e89c0
+void ElementVector::DoInsertValue(Element* position, const Element& value)
+{
+    if (mpEnd != mpCapacity) {
+        const Element* pValue = &value;
+        if (pValue >= position && pValue < mpEnd)
+            ++pValue;
+        ::new ((void*)mpEnd) Element(*(mpEnd - 1));
+        CopyBackward(position, mpEnd - 1, mpEnd);
+        *position = *pValue;
+        ++mpEnd;
+    } else {
+        const unsigned nPreviousSize = (unsigned)(mpEnd - mpBegin);
+        const unsigned nNewSize = nPreviousSize > 0 ? 2 * nPreviousSize : 1;
+        Element* pNewData;
+        if (nNewSize) {
+            const unsigned nBytes = nNewSize * sizeof(Element);
+            pNewData = (Element*)Allocate(nBytes, kAllocatorName, 0, 0, kAllocatorFile, 0xd1);
+        } else {
+            pNewData = 0;
+        }
+        Element* pNewEnd = Relocate(mpBegin, position, pNewData);
+        ::new ((void*)pNewEnd) Element(value);
+        ++pNewEnd;
+        pNewEnd = Relocate(position, mpEnd, pNewEnd);
+        if (mpBegin && ((int*)mpBegin)[-1])
+            Deallocate(mpBegin);
+        mpBegin = pNewData;
+        mpEnd = pNewEnd;
+        mpCapacity = pNewData + nNewSize;
+    }
+}
+}  // namespace port_007e89c0
