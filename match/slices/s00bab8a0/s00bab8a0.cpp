@@ -194,53 +194,87 @@ void* __cdecl FUN_011e0744(void* pDst, const void* pSrc, u32 nBytes);           
 extern "C" char g_13ebb38[];
 extern "C" char g_13f09b4[];
 
+// eastl::vector of counted pointers: insert(position, n, value). Growing moves the elements as raw bytes.
+struct IStarObject {
+    virtual void AddRef();
+    virtual void Release();
+};
+struct StarRef {
+    IStarObject* mpObject;
+    StarRef(const StarRef& o) : mpObject(o.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~StarRef() { if (mpObject) mpObject->Release(); }
+};
+struct StarIter { StarRef* mpCurrent; StarIter() : mpCurrent(0) {} };
+struct StarTag {};
+StarIter __cdecl StarUninitCopy(const StarRef* first, const StarRef* last, StarRef* dest, StarTag);   // 0x00829110
+void __cdecl StarCopyBackward(StarRef* first, StarRef* last, StarRef* destEnd);   // 0x00ac97a0
+void __cdecl StarFill(StarRef* first, StarRef* last, const StarRef* value);   // 0x00ea0350
+void __cdecl StarFillN(StarRef* dest, unsigned n, const StarRef* value, StarTag);   // 0x00b2ac90
+void* __cdecl StarAllocate(unsigned n, const char* name, int flags, unsigned debugFlags, const char* file, int line);   // 0x00f473a0
+void __cdecl StarDeallocate(void* p);   // 0x00f47380
+extern "C" void* __cdecl memcpy(void*, const void*, unsigned);   // 0x011e0744
+static __forceinline StarRef* StarCopyTail(StarRef* first, StarRef* last, StarRef* dest)
+{
+    StarTag tag;
+    const StarIter i(StarUninitCopy(first, last, dest, tag));
+    return i.mpCurrent;
+}
+static __forceinline void StarFillTail(StarRef* dest, unsigned n, const StarRef* value)
+{
+    StarTag tag;
+    StarFillN(dest, n, value, tag);
+}
+static __forceinline StarRef* StarRelocate(StarRef* first, StarRef* last, StarRef* dest)
+{
+    return (StarRef*)memcpy(dest, first, (unsigned)last - (unsigned)first) + (last - first);
+}
+struct StarVector {
+    StarRef *mpBegin, *mpEnd, *mpCapacity;
+    static StarRef* DoAllocate(unsigned n)
+    {
+        return n ? (StarRef*)StarAllocate(n * sizeof(StarRef), "Simulator", 0, 0, "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1) : 0;
+    }
+    static void DoFree(StarRef* p) { if (p && ((int*)p)[-1] != 0) StarDeallocate(p); }
+    __forceinline void Insert(StarRef* position, unsigned n, const StarRef& value)
+    {
+        if (n <= (unsigned)(mpCapacity - mpEnd)) {
+            if (n > 0) {
+                const StarRef temp(value);
+                const unsigned nExtra = (unsigned)(mpEnd - position);
+                StarRef* const pEnd = mpEnd;
+                if (n < nExtra) {
+                    StarCopyTail(pEnd - n, pEnd, pEnd);
+                    mpEnd += n;
+                    StarCopyBackward(position, pEnd - n, pEnd);
+                    StarFill(position, position + n, &temp);
+                } else {
+                    StarFillTail(pEnd, n - nExtra, &temp);
+                    mpEnd += n - nExtra;
+                    StarCopyTail(position, pEnd, mpEnd);
+                    mpEnd += nExtra;
+                    StarFill(position, pEnd, &temp);
+                }
+            }
+        } else {
+            const unsigned nPrevSize = (unsigned)(mpEnd - mpBegin);
+            const unsigned nGrowSize = nPrevSize > 0 ? 2 * nPrevSize : 1;
+            const unsigned nNewSize = nGrowSize > nPrevSize + n ? nGrowSize : nPrevSize + n;
+            StarRef* const pNewData = DoAllocate(nNewSize);
+            StarRef* pNewEnd = StarRelocate(mpBegin, position, pNewData);
+            StarFillTail(pNewEnd, n, &value);
+            pNewEnd += n;
+            pNewEnd = StarRelocate(position, mpEnd, pNewEnd);
+            DoFree(mpBegin);
+            mpBegin = pNewData;
+            mpEnd = pNewEnd;
+            mpCapacity = pNewData + nNewSize;
+        }
+    }
+};
 // @ 0x00babb70
-// eastl::vector<AutoRefCount<T>>::insert(position, n, value).  The refcounted value is copied by pointer, so
-// pValue points at the smart pointer to fill with; the room path takes its own reference first.
 void StarVec::FUN_00babb70(void* pPos, u32 n, const void* pValue)
 {
-    void* pSlot;
-    if (n <= (u32)(mpCapacity - mpEnd)) {
-        if (n == 0)
-            return;
-        // enough room: hold one reference to the value, then shift the tail.
-        void* pVal = *(void**)pValue;
-        RefAddRef(pVal);
-        u32 nTail = (u32)(mpEnd - (void**)pPos);
-        void** pOldEnd = mpEnd;
-        if (n < nTail) {
-            void** pShift = pOldEnd - n;
-            FUN_00829110(&pSlot, pShift, pOldEnd, pOldEnd, pPos);
-            mpEnd += n;
-            FUN_00ac97a0(pPos, pShift, pOldEnd);
-            FUN_00ea0350(pPos, (u8*)pPos + n * 4, &pVal);
-        } else {
-            FUN_00b2ac90(pOldEnd, n - nTail, &pVal, pPos);
-            mpEnd += n - nTail;
-            FUN_00829110(&pSlot, pPos, pOldEnd, mpEnd, pPos);
-            mpEnd += nTail;
-            FUN_00ea0350(pPos, pOldEnd, &pVal);
-        }
-        RefRelease(pVal);
-    } else {
-        u32 nOld    = (u32)(mpEnd - mpBegin);
-        u32 nNewCap = nOld > 0 ? nOld * 2 : 1;
-        if (nOld + n > nNewCap)
-            nNewCap = nOld + n;
-        void* pNew = 0;
-        if (nNewCap)
-            pNew = FUN_00f473a0(nNewCap * 4, (void*)g_13f09b4, 0, 0, (void*)g_13ebb38, 0xd1);
-        u32 nPrefix = (u32)((u8*)pPos - (u8*)mpBegin);
-        void** pMid = (void**)FUN_011e0744(pNew, mpBegin, nPrefix) + ((int)nPrefix >> 2);
-        FUN_00b2ac90(pMid, n, pValue, pPos);
-        u32 nSuffix = (u32)((u8*)mpEnd - (u8*)pPos);
-        void** pNewEnd = (void**)FUN_011e0744(pMid + n, pPos, nSuffix) + ((int)nSuffix >> 2);
-        if (mpBegin && ((u32*)mpBegin)[-1] != 0)
-            FUN_00f47380(mpBegin);
-        mpBegin    = (void**)pNew;
-        mpEnd      = pNewEnd;
-        mpCapacity = (void**)pNew + nNewCap;
-    }
+    ((StarVector*)this)->Insert((StarRef*)pPos, n, *(const StarRef*)pValue);
 }
 
 // ---------------------------------------------------------------------------
