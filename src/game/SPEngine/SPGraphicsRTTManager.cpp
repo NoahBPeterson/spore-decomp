@@ -589,12 +589,16 @@ bool cRTTManager::GetRectSizes(int i, int sub, int* a, int* b, int* c, int* d)
 // @ 0x0076dcf0
 bool cRTTManager::GetAB(int i, int, int* a, int* b)
 {
-    if (i < 0) return false;
-    if (i >= (int)(mTexturePages.mEnd - mTexturePages.mBegin)) return false;
-    if (mTexturePages.mBegin[i].mRefCount <= 0) return false;
-    *a = mTexturePages.mBegin[i].mA;
-    *b = mTexturePages.mBegin[i].mB;
-    return true;
+    if (i >= 0 && i < (int)(mTexturePages.mEnd - mTexturePages.mBegin)) {
+        _ReadWriteBarrier();
+        if (mTexturePages.mBegin[i].mRefCount > 0) {
+            *a = mTexturePages.mBegin[i].mA;
+            _ReadWriteBarrier();
+            *b = mTexturePages.mBegin[i].mB;
+            return true;
+        }
+    }
+    return false;
 }
 
 // @ 0x0076ddb0

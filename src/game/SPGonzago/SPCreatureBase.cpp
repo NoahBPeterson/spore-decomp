@@ -9310,16 +9310,14 @@ void Simulator_cCreatureBase::ResetCombatants()
 // @ 0x00c0f510
 bool Simulator_cCreatureBase::IsSlotEmpty(uint32_t nIndex)
 {
-    int nCount = (int)(mpSlotsEnd - mpSlotsBegin);
-    bool bEmpty = true;
-    if (nIndex < (uint32_t)nCount) {
-        cCombatantSlot* pSlot = &mpSlotsBegin[nIndex];
-        if (pSlot->mpCombatant != nullptr)
-            bEmpty = false;
-        if (pSlot->mSecondaryKey != 0)
-            bEmpty = false;
+    bool empty = true;
+    uint32_t count = mpSlotsEnd - mpSlotsBegin;
+    if (nIndex < count) {
+        _ReadWriteBarrier();
+        const cCombatantSlot* slot = &mpSlotsBegin[nIndex];
+        empty = !(slot->mpCombatant || slot->mSecondaryKey);
     }
-    return bEmpty;
+    return empty;
 }
 
 // @ 0x00c0f570
@@ -9416,12 +9414,23 @@ uint32_t Simulator_cCreatureBase::FindFirstValid()
 // @ 0x00c0f810
 uint32_t Simulator_cCreatureBase::FindNextValid(int nAfter)
 {
-    int nCount = (int)(mpSlotsEnd - mpSlotsBegin);
-    for (int i = nAfter + 1; i < nCount; ++i) {
-        if (mpSlotsBegin[i].mpCombatant != nullptr || mpSlotsBegin[i].mSecondaryKey != 0)
-            return (uint32_t)i;
+    uint32_t result = 0xffffffff;
+    int count = mpSlotsEnd - mpSlotsBegin;
+    for (int i = nAfter + 1; i < count; ++i) {
+        _ReadWriteBarrier();
+        uint32_t size = mpSlotsEnd - mpSlotsBegin;
+        bool occupied = false;
+        if ((uint32_t)i < size) {
+            _ReadWriteBarrier();
+            const cCombatantSlot* slot = &mpSlotsBegin[i];
+            occupied = slot->mpCombatant || slot->mSecondaryKey;
+        }
+        if (occupied) {
+            result = i;
+            break;
+        }
     }
-    return 0xffffffff;
+    return result;
 }
 
 // @ 0x00c0f8a0
@@ -9440,12 +9449,16 @@ cCombatant* Simulator_cCreatureBase::GetAt(uint32_t nIndex)
 uint32_t Simulator_cCreatureBase::FindByCombatant(int nCombatant)
 {
     uint32_t result = 0xffffffff;
-    uint32_t nCount = (uint32_t)(mpSlotsEnd - mpSlotsBegin);
-    for (uint32_t i = 0; i < nCount; ++i) {
-        if (nCombatant == 0)
-            return 0xffffffff;
-        if ((int)(intptr_t)mpSlotsBegin[i].mpCombatant == nCombatant)
-            return i;
+    uint32_t i = 0;
+    uint32_t count = mpSlotsEnd - mpSlotsBegin;
+    for (; i < count; ++i) {
+        if (!nCombatant)
+            break;
+        _ReadWriteBarrier();
+        if ((int)(intptr_t)mpSlotsBegin[i].mpCombatant == nCombatant) {
+            result = i;
+            break;
+        }
     }
     return result;
 }
@@ -11903,16 +11916,18 @@ void* cSPCreatureBase_s00c1_5310::FUN_00c15bd0(u32 a2, u8 a3, u32 a4)
 // @ 0x00c15d50
 u8 cSPCreatureBase_s00c1_5310::FUN_00c15d50(u32 a2, u32 a3, u32 a4)
 {
+  u8 removed = 0;
+  u32 i = 0;
   u32 n = neighborCount(this);
-  if (n == 0)
-    return 0;
-  tEntry* p = (tEntry*)(this->mNeighborBegin_e40 + 0x20);
-  for (u32 i = 0; i < n; i++) {
-    if (p->mpObj_20 == (RefCnt*)a2)
-      return this->FUN_00c15bd0(i, (u8)a3, a4) != 0;
-    p = (tEntry*)((u8*)p + 0x24);
+  _ReadWriteBarrier();
+  for (; i < n; ++i) {
+    tEntry* p = (tEntry*)(mNeighborBegin_e40 + i * 0x24);
+    if (p->mpObj_20 == (RefCnt*)a2) {
+      removed = FUN_00c15bd0(i, (u8)a3, a4) != 0;
+      break;
+    }
   }
-  return 0;
+  return removed;
 }
 
 // @ 0x00c15dc0

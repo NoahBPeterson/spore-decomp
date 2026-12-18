@@ -1648,16 +1648,17 @@ unsigned char SetWindowShaderCallback(UIWindowInterface* w, ShaderCallbackCtx* p
 }
 
 // @ 0x00806de0
-void SetTooltipText(UIWindowInterface* w, void* text)
+void SetTooltipText(UIWindowInterface* w, const wchar_t* text, void* arg, char flag)
 {
     if (w == 0) return;
     UIWindowInterface* it = w->GetNextWinProc(0);
-    if (it == 0) return;
-    for (;;) {
+    while (it) {
         Tooltip* t = static_cast<Tooltip*>(it->Cast(0x3796ce5));
-        if (t != 0) { ((cSPUITooltipWinProc_s0083_56e0*)t)->SetText((wchar_t const*)text, w, 0); return; }
+        if (t) {
+            ((cSPUITooltipWinProc_s0083_56e0*)t)->SetText(text, arg, flag);
+            return;
+        }
         it = w->GetNextWinProc(it);
-        if (it == 0) return;
     }
 }
 
