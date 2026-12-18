@@ -603,31 +603,38 @@ void cSpaceTradeRouteManager::Update(uint32_t deltaMS)
     }
 }
 
-// @ 0x01038f50
-TradeRouteIter TradeRouteMap::ReadSTLMapT(TradeRouteIter position,
-                                          const TradeRoutePair& value, TrueType)
-{
-    TradeRouteNode* rightmost = (TradeRouteNode*)mAnchor.mpNodeRight;
-    TradeRouteNode* outNode;
-    if (position.mpNode == rightmost || position.mpNode == (TradeRouteNode*)&mAnchor) {
-        if (mnSize != 0 && KeyLess(rightmost->mKey, value.mKey)) {
-            InsertNode(&outNode, rightmost, &value, 0);
-            return TradeRouteIter(outNode);
-        }
-    } else {
-        TradeRouteNode* next = (TradeRouteNode*)eastl::RBTreeIncrement(position.mpNode);
-        if (KeyLess(position.mpNode->mKey, value.mKey) && KeyLess(value.mKey, next->mKey)) {
-            if (position.mpNode->mpNodeRight != 0)
-                InsertNode(&outNode, next, &value, 1);
-            else
-                InsertNode(&outNode, position.mpNode, &value, 0);
-            return TradeRouteIter(outNode);
-        }
-    }
+// The two tree helpers as retail returns them: an iterator and a pair<iterator, bool>, each through a hidden pointer.
+struct TradeRouteInsertResult {
+    TradeRouteIter it; bool inserted;
+    TradeRouteInsertResult() {}
+    TradeRouteInsertResult(const TradeRouteInsertResult& o) : it(o.it) { inserted = o.inserted; }
+};
+struct TradeRouteInserter {
+    TradeRouteIter DoInsertValueImpl(TradeRouteNode* parent, const TradeRoutePair* value, bool forceToLeft);   // 0x010380f0
+    TradeRouteInsertResult DoInsertValue(const TradeRoutePair* value, TrueType);                              // 0x01038180
+};
 
-    InsertResult result;
-    DoInsertValue(&result, &value, 0);
-    return TradeRouteIter(result.node);
+// @ 0x01038f50
+TradeRouteIter TradeRouteMap::ReadSTLMapT(TradeRouteIter position, const TradeRoutePair& value, TrueType)
+{
+    TradeRouteInserter* const inserter = (TradeRouteInserter*)this;
+    TradeRouteNode* rightmost = (TradeRouteNode*)mAnchor.mpNodeRight;
+    if (position.mpNode == rightmost || position.mpNode == (TradeRouteNode*)&mAnchor) {
+        if (mnSize != 0 && KeyLess(rightmost->mKey, value.mKey))
+            return inserter->DoInsertValueImpl(rightmost, &value, false);
+        TradeRouteInsertResult r = inserter->DoInsertValue(&value, TrueType());
+        return r.it;
+    }
+    TradeRouteIter next((TradeRouteNode*)eastl::RBTreeIncrement(position.mpNode));
+    if (KeyLess(position.mpNode->mKey, value.mKey) && KeyLess(value.mKey, next.mpNode->mKey)) {
+        if (position.mpNode->mpNodeRight)
+            return inserter->DoInsertValueImpl(next.mpNode, &value, true);
+        return inserter->DoInsertValueImpl(position.mpNode, &value, false);
+    }
+    {
+        TradeRouteInsertResult r = inserter->DoInsertValue(&value, TrueType());
+        return r.it;
+    }
 }
 
 // @ 0x01039070
