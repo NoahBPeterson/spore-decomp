@@ -34,27 +34,33 @@ struct Creature {
     int PlayAnimationWithTarget(unsigned int id, const Vec3* pTarget, int a);   // 0x00c14910
 };
 
+struct Vec3Value : Vec3 {
+    Vec3Value() {}
+    Vec3Value(float a, float b, float c) { x = a; y = b; z = c; }
+};
+
 // @ 0x00d81f40
 void __cdecl FUN_00d81f40(Creature* pCreature, int, int, int, int, int* pState)
 {
     pCreature->mFlags &= ~0x400u;
     if (pCreature->mDisabled == 0) {
-        if (*pState != 3 && *pState != 4) {
+        const int state = *pState;
+        if (state == 3 || state == 4) {
+            Locomotion* pLoco = (Locomotion*)&pCreature->mpLoco;
+            float speed = pLoco->GetSpeed();
+            Vec3 facing;
+            const Vec3* pDir = pLoco->GetDirection(&facing);
+            Vec3Value step(pDir->x * speed, pDir->y * speed, pDir->z * speed);
+
+            const Vec3* pPos = pLoco->GetPosition();
+            Vec3Value sum(pPos->x + step.x, pPos->y + step.y, pPos->z + step.z);
+            Vec3Value target(sum.x, sum.y, sum.z);
+
+            Vec3 surface;
+            FUN_00b3d350()->GetPoint(&surface, &target);
+            pCreature->PlayAnimationWithTarget(0x27079c3, &surface, -1);
+        } else {
             pCreature->UpdateLocomotion(0);
-            return;
         }
-        Locomotion* pLoco = (Locomotion*)&pCreature->mpLoco;
-        float speed = pLoco->GetSpeed();
-        Vec3 buf;
-        const Vec3* pDir = pLoco->GetDirection(&buf);
-        Vec3 step;
-        step.x = pDir->x * speed;
-        step.y = pDir->y * speed;
-        step.z = pDir->z * speed;
-        Vec3 pos = *pLoco->GetPosition();
-        Vec3 target = { pos.x + step.x, pos.y + step.y, pos.z + step.z };
-        Vec3 out;
-        FUN_00b3d350()->GetPoint(&out, &target);
-        pCreature->PlayAnimationWithTarget(0x27079c3, &out, -1);
     }
 }

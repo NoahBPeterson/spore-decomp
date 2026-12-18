@@ -1,0 +1,1 @@
+slices/s00d81f40/s00d81f40.cpp  ?FUN_00d81f40@@YAXPAUCreature@@HHHHPAH@Z  00d81f40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
