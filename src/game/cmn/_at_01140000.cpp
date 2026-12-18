@@ -5,7 +5,7 @@
 // addresses retail relocates here, named so the build relocates them too
 void (__cdecl* gpFree)(void*);   // 0x016f16f4, the allocator's free function
 extern "C" char g_14cafa0[];
-extern "C" void* g_16e7c78;   // 0x016e7c78, g_voiceSlots in cmn/sst.cpp.cpp; retail loads this pointer (add reg, [g]) and then indexes it
+extern "C" void* g_16e7c78;   // 0x016e7c78, g_voiceSlots in cmn/sst.cpp; retail loads this pointer (add reg, [g]) and then indexes it
 
 #include "game/types.h"
 #include <string.h>
@@ -13,7 +13,7 @@ extern "C" void* g_16e7c78;   // 0x016e7c78, g_voiceSlots in cmn/sst.cpp.cpp; re
 #include <math.h>
 namespace EA { namespace Allocator { class ICoreAllocator; } }
 namespace rw { namespace audio { namespace core {
-struct System {  // defined in cmn/system.cpp.cpp
+struct System {  // defined in cmn/system.cpp
     void Free(void*, EA::Allocator::ICoreAllocator*);  // 0x0112c850
 }; } } }
 

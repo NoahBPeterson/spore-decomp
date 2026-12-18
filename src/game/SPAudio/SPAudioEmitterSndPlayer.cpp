@@ -3,10 +3,10 @@
 #include "EA/Audio/ResponseCurve.h"
 #include <math.h>
 void operator delete[](void*);  // 0x00f47380
-struct AttributeSet {  // defined in cmn/system.cpp.cpp
+struct AttributeSet {  // defined in cmn/system.cpp
     void getFloat(int, float*);  // 0x0112cc80
 };
-struct AudioObject {  // defined in cmn/system.cpp.cpp
+struct AudioObject {  // defined in cmn/system.cpp
     void IsCommandComplete(unsigned int, float);  // 0x0112ccf0
 };
 

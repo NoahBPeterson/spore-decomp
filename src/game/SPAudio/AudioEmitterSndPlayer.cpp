@@ -25,7 +25,7 @@ template<class HsT> __forceinline HsT hs_cp(HsT x) { HsT r = x; return r; }
 #include <math.h>
 #include <stddef.h>
 struct Node;
-struct NodeList {  // defined in cmn/system.cpp.cpp
+struct NodeList {  // defined in cmn/system.cpp
     Node* find(unsigned int);  // 0x0112cd30
 };
 struct Key4_s00a2_8120;
