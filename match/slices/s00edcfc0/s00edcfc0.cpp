@@ -380,55 +380,46 @@ struct GridSub {
 };
 extern "C" void FUN_00e0a400(void*);
 extern "C" void* SP_MessageServer(); // 0x0067dcc0
-// @ 0x00edd580
-void* __fastcall f00edd580(C* self)
+struct Grid3 { int a, b, c; Grid3() : a(0), b(0), c(0) {} };
+struct Grid4 { int a, b, c, d; Grid4() : a(0), b(0), c(0), d(0) {} };
+struct __declspec(novtable) Grid00 { int mRef; Grid00() : mRef(0) {} virtual void f00(); };
+struct Grid08 { virtual void f08(); };
+struct __declspec(novtable) Grid0c { virtual void f0c(); };
+struct Grid10 { virtual void f10(); };
+struct Grid14 { virtual void f14(); };
+struct GridView : Grid00, Grid08, Grid0c, Grid10, Grid14
 {
-    char* t = (char*)self;
-    *(int*)(t + 4) = 0;
-    *(void**)(t + 8) = &VT_14426a0;
-    *(void**)(t + 0x10) = &VT_13eb394;
-    *(void**)(t + 0x14) = &VT_140b5a0;
-    *(void**)(t) = &VT_148a80c;
-    *(void**)(t + 8) = &VT_148a7f0;
-    *(void**)(t + 0xc) = &VT_148a7e4;
-    *(void**)(t + 0x10) = &VT_148a7dc;
-    *(void**)(t + 0x14) = &VT_148a7d8;
-    *(int*)(t + 0x18) = 0;
-    *(int*)(t + 0x1c) = 0;
-    *(int*)(t + 0x20) = 0;
-    *(int*)(t + 0x24) = 0;
-    *(int*)(t + 0x28) = 0;
-    *(int*)(t + 0x2c) = 0;
-    *(int*)(t + 0x30) = 0;
-    *(int*)(t + 0x34) = 0;
-    *(int*)(t + 0x38) = 0;
-    *(int*)(t + 0x3c) = 0;
-    *(int*)(t + 0x40) = 0;
-    *(int*)(t + 0x44) = 0;
-    *(int*)(t + 0x48) = 0;
-    ((GridSub*)(t + 0x4c))->Init();
-    *(int*)(t + 0xbc) = 0;
-    *(int*)(t + 0xc0) = 0;
-    *(char*)(t + 0xc4) = 0;
-    *(char*)(t + 0xc5) = 0;
-    *(char*)(t + 0xc6) = 0;
-    *(int*)(t + 0xc8) = -1;
-    *(int*)(t + 0xd0) = 0;
-    *(int*)(t + 0xd4) = 0;
-    *(int*)(t + 0xd8) = 0;
-    *(int*)(t + 0xf0) = 0;
-    *(int*)(t + 0xf4) = 0;
-    *(int*)(t + 0xf8) = 0;
-    *(int*)(t + 0xfc) = 0;
-    *(int*)(t + 0x100) = 0;
-    *(int*)(t + 0x104) = 0x867a9ee9;
-    *(int*)(t + 0x108) = 0;
+        Grid3 v18, v24, v30, v3c; int m48;
+    GridView();
+    virtual void f00(); virtual void f08(); virtual void f0c(); virtual void f10(); virtual void f14();
+};
+
+// @ 0x00edd580
+GridView::GridView()
+{
+    m48 = 0;
+    ((GridSub*)((char*)this + 0x4c))->Init();
+    *(int*)((char*)this + 0xbc) = 0;
+    *(int*)((char*)this + 0xc0) = 0;
+    *(char*)((char*)this + 0xc4) = 0;
+    *(char*)((char*)this + 0xc5) = 0;
+    *(char*)((char*)this + 0xc6) = 0;
+    *(int*)((char*)this + 0xc8) = -1;
+    *(int*)((char*)this + 0xd0) = 0;
+    *(int*)((char*)this + 0xd4) = 0;
+    *(int*)((char*)this + 0xd8) = 0;
+    *(int*)((char*)this + 0xf0) = 0;
+    *(int*)((char*)this + 0xf4) = 0;
+    *(int*)((char*)this + 0xf8) = 0;
+    *(int*)((char*)this + 0xfc) = 0;
+    *(int*)((char*)this + 0x100) = 0;
+    *(int*)((char*)this + 0x104) = 0x867a9ee9;
+    *(int*)((char*)this + 0x108) = 0;
     void* ms = SP_MessageServer();
     if (ms != 0) {
         void* ms2 = SP_MessageServer();
-        VC2(ms2, 0x24, (int)(t + 0x10), 0x65ff54a);
+        VC2(ms2, 0x24, (int)(Grid10*)this, 0x65ff54a);
     }
-    return self;
 }
 
 // ============================================================ 0x00edd6b0
