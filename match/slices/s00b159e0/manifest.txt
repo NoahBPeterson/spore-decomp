@@ -4,3 +4,4 @@ slices/s00b159e0/s00b159e0.cpp  ?FUN_00b15a80@cTerrainCameraController@@QAE_NHMM
 slices/s00b159e0/s00b159e0.cpp  ?FUN_00b16450@@YAXPAMPAH@Z  00b16450  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 slices/s00b159e0/s00b159e0.cpp  ?FUN_00b15a20@cTerrainCameraController@@QAEXI@Z  00b15a20  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 slices/s00b159e0/s00b159e0.cpp  ?FUN_00b16490@@YAXPAMM@Z  00b16490  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
+slices/s00b159e0/s00b159e0.cpp  ?FUN_00b16520@@YA_NPAHPAM1_N1@Z  00b16520  /O2 /MD /Gy /TP /arch:SSE /fp:fast
