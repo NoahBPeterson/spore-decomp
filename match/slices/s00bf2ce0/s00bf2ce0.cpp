@@ -549,41 +549,6 @@ void __fastcall FUN_00bf3c50(int self, int dummy, int noun)
 }
 
 // ---------------------------------------------------------------------------
-// look the key up in the id map, inserting a default entry when missing
-// @ 0x00bf3cb0
-void* __fastcall FUN_00bf3cb0(int* map, int dummy, int* key)
-{
-	int* parent = map + 1;
-	int* node = (int*)map[3];
-	int* where = parent;
-
-	if (node != 0)
-	{
-		int k = *key;
-		while (node != 0)
-		{
-			if (node[4] < k)
-			{
-				node = (int*)*node;
-			}
-			else
-			{
-				where = node;
-				node = (int*)node[1];
-			}
-		}
-	}
-
-	if (where != parent && where[4] <= *key)
-		return (char*)where + 0x14;
-
-	int k[4] = { *key, 0, 0, 0 };
-	int inserted = 0;
-	((Eng*)map)->Bf2da0(&inserted, (void*)where, k, (int)key & 0xffffff00);
-	return (char*)inserted + 0x14;
-}
-
-// ---------------------------------------------------------------------------
 // write the star-record map to the stream as text keys
 // @ 0x00bf3d40
 byte __cdecl FUN_00bf3d40(int* stream, int id, int* map)
@@ -687,3 +652,51 @@ void __cdecl FUN_00bf3f80(int* stream, int* map)
 
 	((T0)(*(int*)(*stream + 0x1c)))((void*)stream);
 }
+
+// ---------------------------------------------------------------------------
+// 0x00bf3cb0: the same code as 0x00e65030, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00bf3cb0 {
+// eastl rbtree (anchor at +4, root at +0xc)
+// eastl::map<int, RbValue>: node = {right, left, parent, color, key (+0x10), value (+0x14)}.
+struct RbValue { int a, b, c; RbValue() : a(0), b(0), c(0) {} };
+struct RbPair {                 // eastl::pair<const int, RbValue>
+  const int first;
+  RbValue second;
+  RbPair(const int& k, const RbValue& v) : first(k), second(v) {}
+};
+struct RbNode { RbNode* mpRight; RbNode* mpLeft; RbNode* mpParent; int mColor; int mKey; RbValue mValue; };
+struct RbIter {
+  RbNode* mpNode;
+  explicit RbIter(RbNode* p) : mpNode(p) {}
+  RbIter(const RbIter& x) : mpNode(x.mpNode) {}
+};
+struct RbTrueType {};
+struct RbTree {
+  char   pad0[4];
+  void*  mAnchor;     // +4
+  void*  mp8;         // +8
+  void*  mRoot;       // +0xc
+  void*  insert(const int* key);             // 0x00bf3cb0 (operator[])
+  RbIter DoInsertValue(RbIter position, const RbPair& value, RbTrueType);   // 0x00bf2da0
+  RbIter insert(RbIter position, const RbPair& value) { return DoInsertValue(position, value, RbTrueType()); }
+};
+
+// @ 0x00bf3cb0
+void* RbTree::insert(const int* key) {
+  // eastl::map::operator[]: inline lower_bound, then insert(it, value_type(key, T()))
+  RbNode* pLower = (RbNode*)&mAnchor;
+  RbNode* pNode = (RbNode*)mRoot;
+  while (pNode) {
+    if (!(pNode->mKey < *key)) {
+      pLower = pNode;
+      pNode = pNode->mpLeft;
+    } else
+      pNode = pNode->mpRight;
+  }
+  RbIter it(pLower);
+  if (it.mpNode == (RbNode*)&mAnchor || *key < it.mpNode->mKey)
+    it = insert(it, RbPair(*key, RbValue()));
+  return &it.mpNode->mValue;
+}
+}  // namespace port_00bf3cb0
