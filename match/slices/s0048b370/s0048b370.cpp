@@ -64,6 +64,7 @@ class cSPEditorBlock { public:
     vector<void*> mVec0c0c;                     // +0xc0c
     char pad7[0xdc8 - 0xc20];
     bitset<60> mFlags;                          // +0xdc8
+    const cSPVector3& GetPosition() const { return mPosition; }
     void F_451360();                            // @ 0x451360
     void F_451330(cSPVector3 v);                // @ 0x451330
     void F_448e90(cSPVector3* v, int i);        // @ 0x448e90
@@ -291,7 +292,7 @@ void cSPEditorLimbStructure::F_48bfc0(cSPEditorLimbJoint* joint)
 // @ 0x48c050
 void cSPEditorLimbStructure::F_48c050(cSPEditorLimbJoint* joint)
 {
-    joint->mJointBlock->F_451330(joint->mJointBlock->mPosition);
+    joint->mJointBlock->F_451330(joint->mJointBlock->GetPosition());
     for (int i = 0, n = joint->mLowerJoints.size(); i < n; i++)
         F_48c050(joint->mLowerJoints[i]);
 }

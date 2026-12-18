@@ -4,3 +4,4 @@ slices/s0048b370/s0048b370.cpp  ?F_48bf70@cSPEditorLimbStructure@SP@@  0048bf70 
 slices/s0048b370/s0048b370.cpp  ?F_48bfc0@cSPEditorLimbStructure@SP@@  0048bfc0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s0048b370/s0048b370.cpp  ?SetFeetTargets@cSPEditorLimbStructure@SP@@QAEX_N@Z  0048bae0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s0048b370/s0048b370.cpp  ?SetHandsTargets@cSPEditorLimbStructure@SP@@QAEX_N@Z  0048bbb0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast
+slices/s0048b370/s0048b370.cpp  ?F_48c050@cSPEditorLimbStructure@SP@@QAEXPAVcSPEditorLimbJoint@2@@Z  0048c050  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast
