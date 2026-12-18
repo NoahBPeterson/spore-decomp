@@ -1061,7 +1061,8 @@ float cTerrainEffectMapNormal::GetNormalized(const float* dir)
         return 0.0f;
 
     float k   = mpMapSet->mMaxHeight;
-    float mid = (mpMapSet->mBeachHeight + mpMapSet->mWaterHeight) * k;
+    const float& top = mpMapSet->mMaxHeight;
+    float mid = (mpMapSet->mBeachHeight + mpMapSet->mWaterHeight) * top;
     float b   = mpMapSet->mMinCliffGradient;
 
     cCubeMapCoord r;

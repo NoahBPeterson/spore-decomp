@@ -4,3 +4,5 @@ slices/s00952390/s00952390.cpp  ?FUN_009528d0@SkinBuilder@@QAE_NPAUSkinOut@@H@Z 
 slices/s00952390/s00952390.cpp  ??0Renderable2DBuilder@UTFWin@EA@@QAE@XZ  00952aa0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 slices/s00952390/s00952390.cpp  ?push_back@TextSpanVector@UTFWin@EA@@QAEXABURenderable2DTextSpan@23@@Z  00952ee0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 slices/s00952390/s00952390.cpp  ?FUN_00952f30@@YAXXZ  00952f30  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+slices/s00952390/s00952390.cpp  ?insert@Vec14Vec@port_00952b30@@QAEXPAUElem14@2@00H@Z  00952b30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
+slices/s00952390/s00952390.cpp  ?InsertValues@ElementVector@port_00952d10@@QAEXPAUElement@2@IABU32@@Z  00952d10  /O2 /MD /Gy /TP

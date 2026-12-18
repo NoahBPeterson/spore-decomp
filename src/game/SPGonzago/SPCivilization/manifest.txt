@@ -20,3 +20,4 @@
 ../src/game/SPGonzago/SPCivilization.cpp  ?FUN_00bf8170@cCivilization_s00bf_78d0@@QAEXHDHD@Z  00bf8170  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCivilization.cpp  ?RaiseLevel@cCivilization_s00be_eb70@SP@@QAEXH@Z  00bef770  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCivilization.cpp  ?InitCivilizationAttributes@Simulator@@YAXXZ  01330060  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCivilization.cpp  ?SuperweaponOnCooldown@cCivilization@@QAEHH@Z  00bf1790  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

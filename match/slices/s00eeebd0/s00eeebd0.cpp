@@ -57,8 +57,9 @@ struct Entry32 {  // 32 bytes: int + 7 floats, user copy ctor / trivial operator
     float mH;
     Entry32() {}
     __forceinline Entry32(const Entry32& x) {
-        mB = x.mB;
+        const float b = x.mB;
         mA = x.mA;
+        mB = b;
         mC = x.mC;
         mD = x.mD;
         mE = x.mE;
@@ -166,7 +167,8 @@ __forceinline void VectorDoInsertValue(Vector<T, A>* v, T* position, const T& va
         T* pNewEnd = eastl::uninitialized_move<T>(v->mpBegin, position, pNewData);
         if (pNewEnd)
             ::new ((void*)pNewEnd) T(value);
-        pNewEnd = eastl::uninitialized_move<T>(position, v->mpEnd, pNewEnd + 1);
+        T* const pOldEnd = v->mpEnd;
+        pNewEnd = eastl::uninitialized_move<T>(position, pOldEnd, pNewEnd + 1);
         v->DoFree(v->mpBegin, size_type(v->mpCapacity - v->mpBegin));
         v->mpBegin = pNewData;
         v->mpEnd = pNewEnd;

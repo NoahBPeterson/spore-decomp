@@ -142,34 +142,74 @@ inline hkVector4 operator-(const hkVector4& a, const hkVector4& b)
 // ---- items of slice s0110e510 begin (TODO(rewrite): local stubs, replace by canonical classes)
 // ---- items of slice s0110e510 end
 
+// the arena counter proper is 0x14 bytes after the three block pointers; init, the builder and getRecord all work on it
+struct hkMoppCounter_01103670
+{
+    uint32_t m_data[5];
+    void init(int bytes);                                // 0x0111eab0
+    void* getRecord();                                   // 0x0111eef0
+};
+struct hkMoppArena_01103670
+{
+    uint8_t* m_begin;
+    uint8_t* m_mid;
+    uint8_t* m_end;
+};
+class __declspec(align(16)) hkMoppAssembler_01103670
+{
+public:
+    hkMoppAssembler_01103670(void* settings, hkMoppCounter_01103670* counter, hkMoppSource* src);   // 0x0111df20
+    virtual void o0();
+    virtual void o1();
+    virtual void o2();
+    virtual void o3();
+    virtual void o4();
+    virtual void attach(void* code, void* record);       // +0x14
+    void destroy();                                      // 0x005725f0
+    uint32_t m_data[27];
+};
+
+struct hkMoppCompilerSettings_01103670
+{
+    uint32_t m_data[8];
+    void init(const hkMoppSettingsPartB* b);             // 0x01120610
+};
+struct hkMoppCompiler_01103670
+{
+    uint32_t m_data[15];
+    void finalize();                                     // 0x0111fbd0
+    void* compile(hkMoppSource* src, hkMoppCompilerSettings_01103670* settings, hkMoppAssembler_01103670* assembler, const hkMoppSettingsPartA* a, hkMoppArena_01103670* arena);   // 0x011202d0
+    void destroy();                                      // 0x005725f0
+};
+
 // @ 0x01103670
 void* hkMoppSettings::build(hkMoppSource* src, void* buffer, int bufferSize)
 {
-    int n = src->getNumPrimitives() + m_a.m_i1;
-    hkMoppArena arena;
-    arena.init(n * 12);
-    hkMoppObj2 obj2;
-    obj2.init(&m_b);
-    hkMoppObj3 obj3;
-    ((::MoppBuilder*)&obj3)->FUN_0111df20((float*)(&m_c0), (int)(&arena), (int)(src));
-    int bytes = (src->getNumPrimitives() + 0x1b400 + m_a.m_i1) * 16;
+    const int n = src->getNumPrimitives() + m_a.m_i1;
+    hkMoppArena_01103670 arena;
+    hkMoppCounter_01103670 counter;
+    counter.init(n * 12);
+    hkMoppCompilerSettings_01103670 compilerSettings;
+    compilerSettings.init(&m_b);
+    hkMoppAssembler_01103670 obj3(&m_c0, &counter, src);
+    const int bytes = (src->getNumPrimitives() + m_a.m_i1 + 0x1b400) * 16;
     uint8_t* mem = (uint8_t*)buffer;
-    if (buffer == 0 || bufferSize < bytes) {
+    if (buffer == 0 || bufferSize < bytes)
         mem = (uint8_t*)hkMemory::s_instance->allocate(bytes, 0x25);
-    }
-    arena.m_mid = mem + n * 16;                 // iStack_f8
-    arena.m_end = arena.m_mid + 0xf8000;        // iStack_f4
-    arena.m_begin = mem;                        // iStack_fc
+    arena.m_begin = mem;
+    arena.m_mid = mem + n * 16;
+    arena.m_end = arena.m_mid + 0xf8000;
     src->setScratchBuffer(mem);
-    obj2.m_sub.finalize();
-    void* code = obj2.m_sub.compile(src, &obj2, &obj3, &m_a, &arena);
-    obj2.m_sub.destroy();
-    if (mem != buffer) {
+    hkMoppCompiler_01103670 compiler;
+    compiler.finalize();
+    void* const code = compiler.compile(src, &compilerSettings, &obj3, &m_a, &arena);
+    compiler.destroy();
+    if (mem != buffer)
         hkMemory::s_instance->deallocate(mem);
-    }
-    m_result = code;                            // this[0]
-    void* record = ((hkMoppArenaCounter*)&arena.m_counter)->getRecord();
-    obj3.attach(code, (char*)record + 0x10);
+    m_result = code;
+    void* const record = counter.getRecord();
+    hkMoppAssembler_01103670& assembler = obj3;
+    assembler.attach(code, (char*)record + 0x10);
     obj3.destroy();
     return record;
 }

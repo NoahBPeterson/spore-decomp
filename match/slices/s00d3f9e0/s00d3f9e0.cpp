@@ -220,69 +220,6 @@ void NodePool::FreeLists(Node** arr, unsigned count)
 }
 
 // ===========================================================================
-// @ 0x00d3fa90
-void Vec18Vec::InsertN(Vec18* pos, unsigned n, const Vec18* val)
-{
-    unsigned have = (unsigned)(this->mpEnd - this->mpBegin);
-    if (n > have) {
-        unsigned size = have;
-        unsigned cap = size * 2;
-        if (size == 0)
-            cap = 1;
-        unsigned want = size + n;
-        if (want < cap)
-            want = cap;
-        Vec18* buf = 0;
-        if (want != 0)
-            buf = (Vec18*)op_new(want * 0x18, "Simulator", 0, 0, (const char*)0x013ebb38, 0xd1);
-        Vec18* dst = (Vec18*)FUN_00b96900(this->mpBegin, pos, buf);
-        FUN_00b93d80(this->mpBegin, pos, buf);
-        FUN_00d3b970(dst, n, val, dst);
-        Vec18* tailDst = dst + n;
-        Vec18* oldEnd = this->mpEnd;
-        void* newEnd = FUN_00b96900(pos, oldEnd, tailDst);
-        FUN_00b93d80(pos, oldEnd, tailDst);
-        if (this->mpBegin != 0 && *(int*)((char*)this->mpBegin - 4) != 0)
-            op_delete_array(this->mpBegin);
-        this->mpBegin = buf;
-        this->mpEnd = (Vec18*)newEnd;
-        this->mpCap = buf + want;
-        return;
-    }
-
-    if (n == 0)
-        return;
-
-    void* raw = pos;
-    unsigned off = (unsigned)(pos - this->mpBegin);
-    unsigned avail = have - off;
-    Vec18 tmp;
-    tmp.mWeight = val->mWeight;
-    tmp.mVectors.Ctor(&val->mVectors);
-
-    if (n < avail) {
-        FUN_00d3b920(&raw, this->mpEnd - n, this->mpEnd, this->mpEnd, 0);
-        this->mpEnd += n;
-        FUN_00b97500(pos, this->mpEnd - n, this->mpEnd);
-        for (Vec18* e = pos; e != pos + n; ++e) {
-            e->mWeight = tmp.mWeight;
-            e->mVectors.Assign(&tmp.mVectors);
-        }
-    } else {
-        FUN_00d3b970(this->mpEnd, n - avail, &tmp, this->mpEnd);
-        this->mpEnd += n - avail;
-        FUN_00d3b920(&raw, pos, this->mpEnd - n + avail, this->mpEnd, 0);
-        this->mpEnd += avail;
-        for (Vec18* e = pos; e != pos + n; ++e) {
-            e->mWeight = tmp.mWeight;
-            e->mVectors.Assign(&tmp.mVectors);
-        }
-    }
-    if (tmp.mVectors.mBegin != 0 && *(int*)(tmp.mVectors.mBegin - 4) != 0)
-        op_delete_array((void*)tmp.mVectors.mBegin);
-}
-
-// ===========================================================================
 // @ 0x00d3fcf0
 // Avatar death sequence: freeze the sim, find the nearest creature, park the camera on the
 // corpse, then fire the matching CRG_BrainUpgrade trigger.
@@ -630,3 +567,113 @@ int Scenario::Finish()
     this->mfTimer = 0.0f;
     return 1;
 }
+
+// ---------------------------------------------------------------------------
+// 0x00d3fa90: the same code as 0x00b84e90, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00d3fa90 {
+void* __cdecl Allocate(unsigned size, const char* name, int flags, unsigned debugFlags, const char* file, int line);  // 0x00f473a0
+void __cdecl Deallocate(void* p);                                                                                  // 0x00f47380
+extern const char kAllocatorName[];
+extern const char kAllocatorFile[];
+struct Item;
+// eastl::vector<Item>
+struct ItemVector {
+    Item* mpBegin;
+    Item* mpEnd;
+    Item* mpCapacity;
+    int   mAllocator[2];
+    ItemVector(const ItemVector& x);
+    ~ItemVector()
+    {
+        if (mpBegin && ((int*)mpBegin)[-1] != 0)
+            Deallocate(mpBegin);
+    }
+    ItemVector& operator=(const ItemVector& x);
+};
+struct Element {
+    float      m00;
+    ItemVector mItems;
+};
+struct ElementIterator {
+    Element* mpCurrent;
+    ElementIterator() : mpCurrent(0) {}
+};
+struct NotTrivial {};
+ElementIterator UninitializedCopyImpl(const Element* first, const Element* last, Element* dest, NotTrivial);
+Element* UninitializedMovePtrStart(Element* first, Element* last, Element* dest);
+void UninitializedMovePtrCommit(Element* first, Element* last, Element* dest);
+void UninitializedFillNImpl(Element* dest, unsigned n, const Element* value, NotTrivial);
+Element* CopyBackward(Element* first, Element* last, Element* destEnd);
+static __forceinline void Fill(Element* first, Element* last, const Element* value)
+{
+    for (; first != last; ++first)
+        *first = *value;
+}
+static __forceinline Element* UninitializedCopy(Element* first, Element* last, Element* dest)
+{
+    NotTrivial tag;
+    const ElementIterator it(UninitializedCopyImpl(first, last, dest, tag));
+    return it.mpCurrent;
+}
+static __forceinline void UninitializedFillN(Element* dest, unsigned n, const Element* value)
+{
+    NotTrivial tag;
+    UninitializedFillNImpl(dest, n, value, tag);
+}
+static __forceinline Element* UninitializedMovePtr(Element* first, Element* last, Element* dest)
+{
+    Element* const pResult = UninitializedMovePtrStart(first, last, dest);
+    UninitializedMovePtrCommit(first, last, dest);
+    return pResult;
+}
+// eastl::vector<Element>
+struct ElementVector {
+    Element* mpBegin;       // +0x00
+    Element* mpEnd;         // +0x04
+    Element* mpCapacity;    // +0x08
+    void InsertValues(Element* position, unsigned n, const Element& value);
+};
+template <class V, class T>
+static __forceinline void DoInsertValues(V* self, T* position, unsigned n, const T& value)
+{
+    if (n <= (unsigned)(self->mpCapacity - self->mpEnd)) {
+        if (n > 0) {
+            const T temp = value;
+            const unsigned nExtra = (unsigned)(self->mpEnd - position);
+            T* const pEnd = self->mpEnd;
+            if (n < nExtra) {
+                UninitializedCopy(pEnd - n, pEnd, pEnd);
+                self->mpEnd += n;
+                CopyBackward(position, pEnd - n, pEnd);
+                Fill(position, position + n, &temp);
+            } else {
+                UninitializedFillN(pEnd, n - nExtra, &temp);
+                self->mpEnd += n - nExtra;
+                UninitializedCopy(position, pEnd, self->mpEnd);
+                self->mpEnd += nExtra;
+                Fill(position, pEnd, &temp);
+            }
+        }
+    } else {
+        const unsigned nPreviousSize = (unsigned)(self->mpEnd - self->mpBegin);
+        const unsigned nGrowSize = nPreviousSize > 0 ? nPreviousSize * 2 : 1;
+        const unsigned nNewSize = nGrowSize > nPreviousSize + n ? nGrowSize : nPreviousSize + n;
+        T* const pNewData = nNewSize ? (T*)Allocate(nNewSize * sizeof(T), kAllocatorName, 0, 0, kAllocatorFile, 0xd1) : 0;
+        T* pNewEnd = UninitializedMovePtr(self->mpBegin, position, pNewData);
+        UninitializedFillN(pNewEnd, n, &value);
+        pNewEnd = UninitializedMovePtr(position, self->mpEnd, pNewEnd + n);
+        if (self->mpBegin && ((int*)self->mpBegin)[-1] != 0)
+            Deallocate(self->mpBegin);
+        self->mpBegin = pNewData;
+        self->mpEnd = pNewEnd;
+        self->mpCapacity = pNewData + nNewSize;
+    }
+}
+
+// @ 0x00d3fa90
+void ElementVector::InsertValues(Element* position, unsigned n, const Element& value)
+{
+    DoInsertValues(this, position, n, value);
+}
+}  // namespace port_00d3fa90

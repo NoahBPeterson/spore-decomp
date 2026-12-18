@@ -145,32 +145,6 @@ ImageCursorProvider::~ImageCursorProvider()
     *(void**)((char*)this + 4) = (void*)0x013eb938;
 }
 
-// @ 0x0097e2b0  eastl::fixed_hash_map<...>::fixed_hash_map
-FixedMap::FixedMap(const HashT& a, const PredT& b)
-{
-    FixedPoolDesc pool;
-    void* end;
-    void* buckets;
-    unsigned need;
-
-    pool.mpHead = 0;
-    pool.init(&mNodeBuffer[0], 0x500, 0x14, 4, 0);
-    end = &mNodeBuffer[0x500];
-    pool.mpData = (uintptr_t)&mNodeBuffer[0];
-    pool.mpEnd = (uintptr_t)end;
-    pool.mnNodeSize = 0x14;
-    pool.mpBuckets = (uintptr_t)&mInlineBuckets[0];
-    buckets = Alloc_00921340(0x40);
-    HashtableInit(buckets, a, (PredT*)&b, (HashT*)&a, a, (HashT*)&a, &pool);
-    mPolicy[0] = 0x461c4000;
-    mPolicy[1] = 0x40000000;
-    mPolicy[2] = 0;
-    mnElementCount = 0;
-    need = ((PolicyCalc*)(void*)&mPolicy[0])->NextCount(0);
-    if (mnBucketCount < need)
-        DoRehash(need);
-}
-
 // @ 0x0097e380  EA::UTFWinControls::ImageCursorProvider::ImageCursorProvider
 ImageCursorProvider::ImageCursorProvider() : mCursorMap(FixedMap::HashT(), FixedMap::PredT())
 {
@@ -711,3 +685,78 @@ void WinGrid::UpdateArea()
     limit = mRowH * 2.0f;
     base->Slot37(limit + x, limit + y);
 }
+
+// ---------------------------------------------------------------------------
+// 0x0097e2b0: the same code as 0x00cccb00, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_0097e2b0 {
+namespace SP {
+int FUN_00921340(unsigned int);  // 0x00921340
+typedef unsigned int u32;
+typedef unsigned char u8;
+struct OrnamentPoolBase { void FUN_00921260(void* arena, u32 size, u32 nodeSize, u32 align, u32 offset); }; // 0x00921260 fixed_pool_base::init
+struct OrnamentAllocator {                 // eastl::fixed_hashtable_allocator
+    void* mpHead;                          // +0x00
+    void* mpNext;                          // +0x04
+    u8*   mpPoolBegin;                     // +0x08
+    u8*   mpPoolEnd;                       // +0x0c
+    u32   mNodeSize;                       // +0x10
+    void* mpBuckets;                       // +0x14
+};
+struct OrnamentRehashPolicy {              // eastl::prime_rehash_policy
+    float mMaxLoadFactor;                  // +0x00
+    float mGrowthFactor;                   // +0x04
+    u32   mNextResize;                     // +0x08
+    u32   FUN_009213c0(u32 elementCount);  // 0x009213c0 GetBucketCount
+};
+struct OrnamentPool {                      // strategy +0x2c0, 0x638 bytes
+    union {
+        u8 raw[0x638];
+        struct {
+            u32   mUnk00[2];               // +0x00
+            u32   mBucketCount;            // +0x08
+            u32   mElementCount;           // +0x0c
+            OrnamentRehashPolicy mRehashPolicy;  // +0x10
+            u32   mUnk1c[6];               // +0x1c
+            void* mBuckets[0x41];          // +0x34
+            u8    mNodes[0x500];           // +0x138
+        };
+    };
+
+    void FUN_0097dcd0(u32 bucketCount, u32 hash, u32* modRange, u32* rangedHash, u32 equal,
+                      u32* useFirst, OrnamentAllocator* pool);   // 0x0097dcd0
+    void FUN_0097dc30(u32 bucketCount);    // 0x0097dc30 DoRehash
+    void* FUN_0097e2b0(u32 arg1, u32 arg2);    // 0x0097e2b0
+};
+
+// @ 0x0097e2b0
+void* OrnamentPool::FUN_0097e2b0(u32 arg1, u32 arg2)
+{
+    {
+        OrnamentAllocator pool;
+        pool.mpHead = 0;
+        u8* nodes = mNodes;
+        ((OrnamentPoolBase*)&pool)->FUN_00921260(nodes, 0x500, 0x14, 4, 0);
+        pool.mpPoolBegin = nodes;
+        nodes += 0x500;
+        pool.mpPoolEnd = nodes;
+        pool.mNodeSize = 0x14;
+        pool.mpBuckets = mBuckets;
+        u32 bucketCount = FUN_00921340(0x40);
+        // &(&arg1)[1] is arg2's address again; spelled this way the compiler re-forms it as retail does
+        FUN_0097dcd0(bucketCount, arg1, &arg2, &(&arg1)[1], arg2, &arg2, &pool);
+    }
+    {
+        OrnamentRehashPolicy policy;
+        policy.mMaxLoadFactor = 10000.0f;
+        policy.mGrowthFactor = 2.0f;
+        policy.mNextResize = 0;
+        mRehashPolicy = policy;
+        u32 wanted = policy.FUN_009213c0(mElementCount);
+        if (wanted > mBucketCount)
+            FUN_0097dc30(wanted);
+    }
+    return this;
+}
+}
+}  // namespace port_0097e2b0

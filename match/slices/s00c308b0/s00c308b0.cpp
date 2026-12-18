@@ -463,22 +463,6 @@ void cEmpire::FUN_00c30fa0(const Vec3* p)
 }
 
 // ===================================================================================================
-// 0x00c31080  compares squared distance from (this->pos) to city a against city b.
-// @ 0x00c31080
-bool __fastcall cEmpireFUN_00c31080(cEmpire* self, cCivData* a, cCivData* b)
-{
-    Vec3* ca = cCivData_GetCities(a);
-    float ax = ca->x - self->mPosX;
-    float ay = ca->y - self->mPosY;
-    float az = ca->z - self->mPosZ;
-    Vec3* cb = cCivData_GetCities(b);
-    float bx = cb->x - self->mPosX;
-    float by = cb->y - self->mPosY;
-    float bz = cb->z - self->mPosZ;
-    return (ay * ay + ax * ax) + az * az < (bz * bz + by * by) + bx * bx;
-}
-
-// ===================================================================================================
 // 0x00c31150  SP::cEmpire::Write(IO::IStream*): writes the magic 0x1805e75, sets this+0x4c from
 // the current game mode, then serialises the cVarList.
 // @ 0x00c31150
@@ -736,3 +720,34 @@ float __thiscall cEmpire::GetUFOHealth(int idx)
         *p = SP_GetSpaceCombatTuning()->m_102a630(idx, cEmpireGetWeaponryLevel(this));
     return *p;
 }
+
+// ---------------------------------------------------------------------------
+// 0x00c31080: the same code as 0x00b2a540, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00c31080 {
+struct Vec3 { float x, y, z; };
+struct SpatialTarget {
+    const Vec3* GetPosition() const;
+};
+struct Point : Vec3 {
+    int IsCloser(const SpatialTarget& a, const SpatialTarget& b) const;
+};
+
+// Is b farther from this point than a?
+// @ 0x00c31080
+int Point::IsCloser(const SpatialTarget& a, const SpatialTarget& b) const
+{
+    const Vec3* pa = a.GetPosition();
+    Vec3 da;
+    da.x = pa->x - x;
+    da.y = pa->y - y;
+    da.z = pa->z - z;
+    const Vec3* pb = b.GetPosition();
+    Vec3 db;
+    db.x = pb->x - x;
+    db.y = pb->y - y;
+    db.z = pb->z - z;
+    const float axy = da.y * da.y + da.x * da.x;
+    return axy + da.z * da.z < db.x * db.x + db.y * db.y + db.z * db.z;
+}
+}  // namespace port_00c31080

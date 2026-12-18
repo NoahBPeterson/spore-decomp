@@ -459,52 +459,106 @@ struct ElemD0
     u8    pad10[0xd0 - 0x10];
 };
 
-// @ 0x007193e0  MeshVecD0::insert — insert n copies of value before position
-void MeshVecD0::insert(u8* position, u32 n, const void* value)
+// ---------------------------------------------------------------------------
+// 0x007193e0: the same code as 0x00b84e90, for the type used here.
+// ---------------------------------------------------------------------------
+inline void* operator new(unsigned int, void* p) { return p; }
+namespace port_007193e0 {
+void* __cdecl Allocate(unsigned size, const char* name, int flags, unsigned debugFlags, const char* file, int line);  // 0x00f473a0
+void __cdecl Deallocate(void* p);                                                                                  // 0x00f47380
+extern const char kAllocatorName[];
+extern const char kAllocatorFile[];
+struct Element {
+    int mData0[52];
+    Element(const Element& x);
+    ~Element();
+};
+struct ElementIterator {
+    Element* mpCurrent;
+    ElementIterator() : mpCurrent(0) {}
+};
+struct NotTrivial {};
+// Its body is here, as in the original template: cl then knows that it does not keep the address of the result, so the result
+// can share a stack slot with the tag.
+__declspec(noinline) ElementIterator UninitializedCopyImpl(const Element* first, const Element* last, Element* dest, NotTrivial)
 {
-    if ((u32)((ptrdiff_t)(mpCapacity - mpEnd) / ELEM_D0) < n) {
-        // not enough spare capacity: reallocate, copy the head, fill, move the tail
-        u32 size = (u32)((ptrdiff_t)(mpEnd - mpBegin) / ELEM_D0);
-        u32 grown = size * 2;
-        if (size == 0) grown = 1;
-        u32 cap = size + n;
-        if (cap < grown) cap = grown;
-        u8* buf = cap ? (u8*)EAAlloc(cap * ELEM_D0, "Graphics", 0, 0, ALLOC_H, 0xd1) : 0;
-        u8* oldBegin = mpBegin;
-        u8* mid = (u8*)FUN_007165c0(oldBegin, position, buf);
-        FUN_00714960(oldBegin, position, buf);
-        FUN_00716440(mid, n, (void*)value, oldBegin);
-        u8* tailDst = mid + n * ELEM_D0;
-        u8* oldEnd  = mpEnd;
-        u8* newEnd  = (u8*)FUN_007165c0(position, oldEnd, tailDst);
-        FUN_00714960(position, oldEnd, tailDst);
-        if (mpBegin && ((u32*)mpBegin)[-1] != 0)
-            EAFree(mpBegin);
-        mpEnd      = newEnd;
-        mpBegin    = buf;
-        mpCapacity = buf + cap * ELEM_D0;
+    ElementIterator it;
+    it.mpCurrent = dest;
+    for (; first != last; ++first, ++it.mpCurrent) {
+        Element* const p = it.mpCurrent;
+        new (p) Element(*first);
     }
-    else if (n != 0) {
-        ElemD0 temp;
-        ((CopyCtorFn)(void*)FUN_00716110)(&temp, value);
-        u32 tail = (u32)((ptrdiff_t)(mpEnd - position) / ELEM_D0);
-        if (n < tail) {
-            // the tail is longer than n: shift the last n elements on by n, then fill
-            u8* split = mpEnd - n * ELEM_D0;
-            FUN_007163c0(&temp.mpAux, split, mpEnd, mpEnd, temp.mpAux);
-            mpEnd = mpEnd + n * ELEM_D0;
-            FUN_00717b30(position, split, mpEnd);
-            FUN_007191d0(position, position + n * ELEM_D0, &temp);
+    return it;
+}
+Element* UninitializedMovePtrStart(Element* first, Element* last, Element* dest);
+void UninitializedMovePtrCommit(Element* first, Element* last, Element* dest);
+void UninitializedFillNImpl(Element* dest, unsigned n, const Element* value, NotTrivial);
+Element* CopyBackward(Element* first, Element* last, Element* destEnd);
+void Fill(Element* first, Element* last, const Element* value);
+static __forceinline Element* UninitializedCopy(Element* first, Element* last, Element* dest)
+{
+    NotTrivial tag;
+    const ElementIterator it(UninitializedCopyImpl(first, last, dest, tag));
+    return it.mpCurrent;
+}
+static __forceinline void UninitializedFillN(Element* dest, unsigned n, const Element* value)
+{
+    NotTrivial tag;
+    UninitializedFillNImpl(dest, n, value, tag);
+}
+static __forceinline Element* UninitializedMovePtr(Element* first, Element* last, Element* dest)
+{
+    Element* const pResult = UninitializedMovePtrStart(first, last, dest);
+    UninitializedMovePtrCommit(first, last, dest);
+    return pResult;
+}
+// eastl::vector<Element>
+struct ElementVector {
+    Element* mpBegin;       // +0x00
+    Element* mpEnd;         // +0x04
+    Element* mpCapacity;    // +0x08
+    void InsertValues(Element* position, unsigned n, const Element& value);
+};
+template <class V, class T>
+static __forceinline void DoInsertValues(V* self, T* position, unsigned n, const T& value)
+{
+    if (n <= (unsigned)(self->mpCapacity - self->mpEnd)) {
+        if (n > 0) {
+            const T temp = value;
+            const unsigned nExtra = (unsigned)(self->mpEnd - position);
+            T* const pEnd = self->mpEnd;
+            if (n < nExtra) {
+                UninitializedCopy(pEnd - n, pEnd, pEnd);
+                self->mpEnd += n;
+                CopyBackward(position, pEnd - n, pEnd);
+                Fill(position, position + n, &temp);
+            } else {
+                UninitializedFillN(pEnd, n - nExtra, &temp);
+                self->mpEnd += n - nExtra;
+                UninitializedCopy(position, pEnd, self->mpEnd);
+                self->mpEnd += nExtra;
+                Fill(position, pEnd, &temp);
+            }
         }
-        else {
-            // construct the overflow past the end, then shift the whole tail
-            FUN_00716440(mpEnd, n - tail, &temp, temp.mpAux);
-            u8* oldEnd = mpEnd;
-            mpEnd = mpEnd + (n - tail) * ELEM_D0;
-            FUN_007163c0(&temp.mpAux, position, oldEnd, mpEnd, temp.mpAux);
-            mpEnd = mpEnd + tail * ELEM_D0;
-            FUN_007191d0(position, oldEnd, &temp);
-        }
-        ((DestroyFn)(void*)FUN_007146c0)(&temp);
+    } else {
+        const unsigned nPreviousSize = (unsigned)(self->mpEnd - self->mpBegin);
+        const unsigned nGrowSize = nPreviousSize > 0 ? nPreviousSize * 2 : 1;
+        const unsigned nNewSize = nGrowSize > nPreviousSize + n ? nGrowSize : nPreviousSize + n;
+        T* const pNewData = nNewSize ? (T*)Allocate(nNewSize * sizeof(T), kAllocatorName, 0, 0, kAllocatorFile, 0xd1) : 0;
+        T* pNewEnd = UninitializedMovePtr(self->mpBegin, position, pNewData);
+        UninitializedFillN(pNewEnd, n, &value);
+        pNewEnd = UninitializedMovePtr(position, self->mpEnd, pNewEnd + n);
+        if (self->mpBegin && ((int*)self->mpBegin)[-1] != 0)
+            Deallocate(self->mpBegin);
+        self->mpBegin = pNewData;
+        self->mpEnd = pNewEnd;
+        self->mpCapacity = pNewData + nNewSize;
     }
 }
+
+// @ 0x007193e0
+void ElementVector::InsertValues(Element* position, unsigned n, const Element& value)
+{
+    DoInsertValues(this, position, n, value);
+}
+}  // namespace port_007193e0

@@ -6,3 +6,4 @@ slices/s00ac8d00/s00ac8d00.cpp  ?FUN_00ac9200@S28@@QAEPAXPAU1@@Z  00ac9200  /O2 
 slices/s00ac8d00/s00ac8d00.cpp  ?assign@RefPtr@@QAEPAU1@PAU1@@Z  00ac9480  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS-
 slices/s00ac8d00/s00ac8d00.cpp  ?FUN_00ac9ef0@@YA_NPAXPAH@Z  00ac9ef0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS-
 slices/s00ac8d00/s00ac8d00.cpp  ?FUN_00ac95a0@@YAPADPAD00@Z  00ac95a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS-
+slices/s00ac8d00/s00ac8d00.cpp  ?IsOutsideSpheres@TribeWorld@port_00ac8d80@@QAE_NPBM@Z  00ac8d80  /O2 /MD /Gy /TP /arch:SSE /fp:fast

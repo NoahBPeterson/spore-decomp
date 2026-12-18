@@ -2,3 +2,4 @@
 slices/s00718640/s00718640.cpp  ?copyBack28@@YAPAUElem28@@PAU1@00@Z   00718640  /O2 /MD /Gy /EHsc /TP
 slices/s00718640/s00718640.cpp  ?fill28@@YAXPAUElem28@@0PBU1@@Z      00719200  /O2 /MD /Gy /EHsc /TP
 slices/s00718640/s00718640.cpp  ?copyEraseRange@MeshVec50@@QAEPAEPAE0@Z  00719390  /O2 /MD /Gy /EHsc /TP
+slices/s00718640/s00718640.cpp  ?InsertValues@ElementVector@port_007193e0@@QAEXPAUElement@2@IABU32@@Z  007193e0  /O2 /MD /Gy /EHsc /TP /GS-

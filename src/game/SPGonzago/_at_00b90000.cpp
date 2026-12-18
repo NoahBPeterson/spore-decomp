@@ -18,6 +18,7 @@ extern "C" float* __cdecl FUN_0041ea70(void* prop);                             
 #include <stddef.h>
 #include <math.h>
 #include <xmmintrin.h>
+#include "sse_helpers.h"
 #include "SP/cPlanetModel.h"
 #include <stdlib.h>
 #include "cSPTransform.h"
@@ -2647,17 +2648,16 @@ int FUN_00b93550(void* arg0, char* self)
     int banner = ((StarManagerStub*)SP_StarManager())->FUN_00ba6d80((u32)id);
     char have = ((BannerStub*)(void*)banner)->FUN_00bb9af0(0x100) != 0;
     int pop = ((PlayerObj*)arg0)->FUN_00ff35d0();
-    int denom = 4;
-    if (have != 0)
-        denom = 2;
+    int denom = have ? 2 : 4;
     float ratio = (float)pop / (float)denom;
 
-    int base = 2;
-    if (have == 0)
+    int base;
+    if (have)
+        base = 2;
+    else
         base = ((SimSelf*)SP_TerraformingManager())->FUN_00bbe5f0(0);
 
-    float prod = (float)base * ratio;
-    return RoundEven(prod);
+    return SseRoundToInt((float)base * ratio);
 }
 
 // @ 0x00b935e0

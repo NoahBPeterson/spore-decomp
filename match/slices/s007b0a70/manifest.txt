@@ -5,3 +5,4 @@ slices/s007b0a70/s007b0a70.cpp  ?clear@C20@@QAEXXZ  007b1950
 slices/s007b0a70/s007b0a70.cpp  ?SP_DXTCompress@@YA_NPAUImg@@PAUVecDst@@PAXPAUICom@@@Z  007b1710  /O2 /MD /Gy /EHsc /TP /GS-
 slices/s007b0a70/s007b0a70.cpp  ?FUN_007b1830@@YA_NPAUImg@@PAUVecDst@@PAXPAUICom@@@Z  007b1830  /O2 /MD /Gy /EHsc /TP /GS-
 slices/s007b0a70/s007b0a70_lift.cpp  @FUN_007b0a70@16  007b0a70  /O2 /MD /Gy /EHsc /TP /GS-
+slices/s007b0a70/s007b0a70.cpp  ?InsertValues@ElementVector@port_007b0be0@@QAEXPAUElement@2@IABU32@@Z  007b0be0  /O2 /MD /Gy /TP

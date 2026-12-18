@@ -1,2 +1,3 @@
 slices/s00b37210/s00b37210.cpp  ?dtor@cEditorRes@@QAEXXZ  00b37440  /O2 /MD /Gy /EHsc /TP /arch:SSE
 slices/s00b37210/s00b37210.cpp  ?assign@AnalysisVector@@QAEAAU1@ABU1@@Z  00b375f0  /O2 /MD /Gy /EHsc /TP /arch:SSE
+slices/s00b37210/s00b37210.cpp  ?InsertRange@ElementVector@port_00b37720@@QAEXPAUElement@2@PBU32@1UFalseType@2@@Z  00b37720  /O2 /MD /Gy /TP /arch:SSE

@@ -579,26 +579,37 @@ void cParticlesEffect::FUN_00f5eb80(cParticle* particle, float dt)
     AdvanceCloud(particle, dt, mDesc, this);
 }
 
+struct PoolInterface_s00f5f6a0 {
+    virtual void v00();
+    virtual void v04();
+    virtual void Release(int arg);                                                // +0x08
+    virtual void Shutdown();                                                      // +0x0c
+    virtual bool CanAllocate();                                                   // +0x10
+};
+struct ParticleNode_s00f5f6a0 { ParticleNode_s00f5f6a0* mpNext; ParticleNode_s00f5f6a0* mpPrev; };
+struct ManagerView_s00f5f6a0 { uint32_t mPad00[2]; PoolInterface_s00f5f6a0 mPool; uint32_t mPad0c[3]; ParticleNode_s00f5f6a0 mList; uint32_t mCount; cParticlesDescription* mDesc; };
+static __forceinline double RandomRange_s00f5f6a0(const Vector2 range) { return RandomRange(range.x, range.y); }
 // @ 0x00f5f6a0
 void cParticlesEffect::FUN_00f5f6a0(cParticle* particle)
 {
-    cParticleManager* manager = mManager;
-    cParticlesDescription* desc = manager->mDesc;
+    cParticlesDescription* desc = ((ManagerView_s00f5f6a0*)mManager)->mDesc;
     particle->mBase.mAge = 0.0f;
-    particle->mBase.mLife = (float)RandomRange(desc->mLife);
+    particle->mBase.mLife = (float)RandomRange_s00f5f6a0(desc->mLife);
 
-    ParticlePool* pool = &manager->mPool;
-    if (!pool->mpVtable->mpCanAllocate(pool))
-        pool->mpVtable->mpRelease(pool, 0);
+    if (!((ManagerView_s00f5f6a0*)mManager)->mPool.CanAllocate())
+        ((ManagerView_s00f5f6a0*)mManager)->mPool.Release(0);
 
-    if (((desc->mFlags >> 26) & 1) != 0)
-        InitParticle(particle);
+    if (TestBit(desc->mFlags, 26))
+        ((cParticlesEffect*)mManager)->InitParticle(particle);
 
-    particle->mpPrev = manager->mListPrev;
-    particle->mpNext = &manager->mListNext;
-    manager->mListPrev = particle;
-    *(void**)particle->mpPrev = particle;
-    manager->mCount++;
+    ManagerView_s00f5f6a0* manager = (ManagerView_s00f5f6a0*)mManager;
+    ParticleNode_s00f5f6a0* node = (ParticleNode_s00f5f6a0*)particle;
+    ParticleNode_s00f5f6a0* list = &manager->mList;
+    node->mpPrev = list->mpPrev;
+    node->mpNext = list;
+    list->mpPrev = node;
+    node->mpPrev->mpNext = node;
+    ++manager->mCount;
 }
 
 // 0x00f5f770: not byte-exact; the byte-exact version is the lifted one in match/slices/s00f5f770/s00f5f770.cpp

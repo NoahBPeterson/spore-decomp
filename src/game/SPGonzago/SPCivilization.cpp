@@ -377,7 +377,7 @@ public:
     void  FUN_00bf1170();                                 // 0x00bf1170
     void  FUN_00bf1270();                                 // 0x00bf1270
     void  FUN_00bf14b0();                                 // 0x00bf14b0
-    __declspec(noinline) bool  SuperweaponOnCooldown(int w);   // 0x00bf1790
+    __declspec(noinline) int   SuperweaponOnCooldown(int w);   // 0x00bf1790
     __declspec(noinline) float GetSuperweaponCooldown(int w);  // 0x00bf17f0
     float FUN_00bf1880(float which);                      // 0x00bf1880
     bool  FUN_00bf19c0(cCivilization* civ);               // 0x00bf19c0
@@ -1362,12 +1362,14 @@ void cCivilization::FUN_00bf14b0()
 }
 
 // @ 0x00bf1790
-bool cCivilization::SuperweaponOnCooldown(int w)
+int cCivilization::SuperweaponOnCooldown(int w)
 {
-    SPTimer* t = mSuperweaponCooldown + w;
-    if (t->IsRunning()) {
-        return t->GetElapsedTime() <
-               ((SP::cSPSpaceToolData_s0104_bcc0*)(unsigned __int64)(mpField470[w]))->FUN_0104bde0();
+    if (mSuperweaponCooldown[w].IsRunning()) {
+        SPTimer* timer = &mSuperweaponCooldown[w];
+        SP::cSPSpaceToolData_s0104_bcc0* data = (SP::cSPSpaceToolData_s0104_bcc0*)mpField470[w];
+        unsigned __int64 limit = data->FUN_0104bde0();
+        if (timer->GetElapsedTime() < limit)
+            return 1;
     }
     return false;
 }

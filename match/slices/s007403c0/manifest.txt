@@ -1,2 +1,3 @@
 # source (relative to match/)   symbol   original VA   [cl flags override]
 slices/s007403c0/s007403c0.cpp  ?push_back@Vec12Vector@@QAEXABUVec12@@@Z  007411b0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
+slices/s007403c0/s007403c0.cpp  ?InsertRange@ElementVector@port_00740cc0@@QAEXPAUElement@2@PBU32@1UFalseType@2@@Z  00740cc0  /O2 /MD /Gy /TP /arch:SSE

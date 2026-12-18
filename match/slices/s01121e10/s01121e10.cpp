@@ -103,7 +103,7 @@ public:
 
 	void quickFree()
 	{
-		if (m_capacityAndFlags >= 0)
+		if ((m_capacityAndFlags & HK_ARRAY_DONT_DEALLOCATE) == 0)
 			getThreadMemory()->deallocateChunk(m_data,
 			                                   (m_capacityAndFlags & HK_ARRAY_FLAG_MASK) * (int)sizeof(T), 0x14);
 	}
@@ -266,6 +266,9 @@ public:
 	WingedEdgeStatus findVisibleTriangles(Triangle* tri, const hkVector4& pos,
 	                                      int& count, Edge*& edge);          // 0x01122c00
 	void allocateTriangles(hkArray<Triangle*>& triangles, int num);          // 0x01122cd0
+	WingedEdgeStatus initializePolytopeExpansion(hkArray<Triangle*>& list, int count, Edge* edge,
+	                                             Vertex*& vertex);           // 0x01122d50
+	WingedEdgeStatus DoAssignValues(int count, Edge* edge, Vertex* vertex); // 0x01123680
 };
 
 void find2ClosestMultiTriangles(hkWingedEdge& we1, hkWingedEdge& we2, hkVector4& out,
@@ -894,31 +897,37 @@ hkWingedEdge::findVisibleTriangles(Triangle* tri, const hkVector4& pos, int& cou
 // @ 0x01122cd0 hkWingedEdge::allocateTriangles
 void hkWingedEdge::allocateTriangles(hkArray<Triangle*>& list, int num)
 {
-	// The original materialises the array pointer in eax before testing num (and leaves it
-	// there across the early-out, which callers of this void function can observe).
-	hkArray<Triangle*>* pl = &list;
-	if (pl != 0 && num != 0)
+	int i = m_numTriangles - 1;
+	for (; num != 0 && i >= 0; num--, i--)
 	{
-		int i = m_numTriangles - 1;
-
-		do
-		{
-			if (i < 0)
-				break;
-			pl->m_data[pl->m_size] = m_triangleList[i];
-			++pl->m_size;
-			--m_numTriangles;
-			--num;
-			--i;
-		} while (num != 0);
-
-		while (num > 0)
-		{
-			Triangle* t = &m_triangles[m_numAllocatedTriangles];
-			++m_numAllocatedTriangles;
-			pl->m_data[pl->m_size] = t;
-			++pl->m_size;
-			--num;
-		}
+		list.m_data[list.m_size] = m_triangleList[i];
+		list.m_size++;
+		m_numTriangles--;
 	}
+	for (; num > 0; num--)
+	{
+		Triangle* t = &m_triangles[m_numAllocatedTriangles++];
+		list.m_data[list.m_size++] = t;
+	}
+}
+
+// =================================================================================================
+// @ 0x01123680 hkWingedEdge::DoAssignValues
+hkWingedEdge::WingedEdgeStatus
+hkWingedEdge::DoAssignValues(int count, Edge* edge, Vertex* vertex)
+{
+	Triangle* buffer[100];
+	hkArray<Triangle*> list;
+
+	list.m_data            = buffer;
+	list.m_size            = 0;
+	list.m_capacityAndFlags = (int)0x80000000 | 100;
+
+	allocateTriangles(list, count);
+
+	WingedEdgeStatus result = initializePolytopeExpansion(list, count, edge, vertex);
+
+	list.quickFree();
+
+	return result;
 }

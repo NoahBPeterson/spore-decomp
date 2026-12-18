@@ -5,7 +5,6 @@
                generate + insert/evict): complete; the BinaryFind call uses the LTCG
                register ABI and the count/memmove schedule differs. difftest UNSUPPORTED
                (image pointer reads fault + D3DXCompileShader/sprintf imports, 0/400 valid).
-011f6e80  114  D3D9PixelShaderDescriptor::DefaultLoadAndSelect (compare current descriptor
                with the default key, else regenerate, then SetPixelShader vtbl+0x1ac):
                complete; the inlined strcmp/memcmp byte loop schedules differently.
                difftest UNSUPPORTED (default-descriptor image reads fault, 0/400 valid).

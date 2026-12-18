@@ -850,10 +850,10 @@ void RendererImpl::SubRender(int a, int lo, int hi, void* extra, char flag, unsi
 {
     if (extra == 0)
         extra = mFrameViewers;
-    unsigned skip = flag ? 0x10000u : 0u;
+    unsigned skip = (unsigned char)flag ? 0x10000u : 0u;
     for (cLayerInfo* p = mFrameLayers.mpBegin; p != mFrameLayers.mpEnd; ++p) {
         int n = (int)p->mLayerNumber;
-        if ((lo < 0 || lo <= n) && (hi < 0 || n <= hi) && (p->mInfoFlags & 1)) {
+        if ((lo < 0 || lo <= n) && (hi < 0 || hi >= n) && (p->mInfoFlags & 1)) {
             ((SP::cIRenderLayer*)p->mLayer.get())->Render(p->mLayerFlags | orbits, (unsigned)n, extra, (cRenderStats*)a);
             p->mInfoFlags |= skip;
         }

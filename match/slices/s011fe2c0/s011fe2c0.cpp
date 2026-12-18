@@ -313,10 +313,13 @@ extern "C" u32* GetResourceDescriptor_V(u32* out, u32 size, u32 desc, int hasDat
 // @ 0x011fe650
 u32 Interpolator::GetResourceSize()
 {
-    u32 desc[8];
-    int hasData = (m_map != NULL);
-    u32* out = GetResourceDescriptor(desc, m_tracks, m_format, hasData);
-    return *out;
+    u32 d[8];
+    int has;
+    if (m_map != 0)
+        has = 1;
+    else
+        has = 0;
+    return *GetResourceDescriptor(d, m_tracks, m_format, has);
 }
 
 // 011fe680 -- relocate the interpolator after its frame table moved and rebind the emitters.

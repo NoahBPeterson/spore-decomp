@@ -12,3 +12,4 @@ slices/s00e30790/s00e30790.cpp  ?step@StateObj@@QAEXH@Z                00e311b0 
 slices/s00e30790/s00e30790.cpp  ?dtor@CardView@@QAEXXZ                 00e31220  /O2 /MD /Gy /EHsc /TP /arch:SSE
 slices/s00e30790/s00e30790.cpp  ?CardView_ctor@@YIPAUCardView@@PAU1@@Z  00e31320  /O2 /MD /Gy /EHsc /TP /arch:SSE
 slices/s00e30790/s00e30790.cpp  ?show@CardView@@QAEXXZ                 00e31650  /O2 /MD /Gy /EHsc /TP /arch:SSE
+slices/s00e30790/s00e30790.cpp  ?DoInsertValue@EntryVector@port_00e30790@@QAEXPAUEntry@2@ABU32@@Z  00e30790  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-

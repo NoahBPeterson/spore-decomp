@@ -515,12 +515,12 @@ VolState::VolState(int a)
   m24 = 0;
   m28 = 1.0f;
   m2c = g_v2c;
-  m30 = g_v30;
+  float& f30 = m30; f30 = g_v30;
   m34 = 0;
   m36 = 0;
   m38 = g_v38;
   m3c = g_v3c;
-  m40 = g_v40;
+  float& f40 = m40; f40 = g_v40;
   m44 = 1.0f;
   m48.Assign(g_mat3);
   vA.begin = 0;

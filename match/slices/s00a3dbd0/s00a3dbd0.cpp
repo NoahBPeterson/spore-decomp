@@ -372,41 +372,6 @@ PixieSlot* FUN_00a3e220(PixieSlot* first, PixieSlot* last, PixieSlot* dst) {
     return dst;
 }
 
-// @ 0x00a3e280
-void VecPixieSlot::DoInsertValue(PixieSlot* pos, const PixieSlot& value) {
-    PixieSlot* end = mpEnd;
-    if (end != mpCapacity) {
-        const PixieSlot* v = &value;
-        if (pos <= v && v < end) v += 1;
-        if (end) new ((void*)end) PixieSlot(*(PixieSlot*)((char*)end - 0x28));
-        FUN_00a3e220(pos, end - 1, end);
-        pos->mItems.AssignItems(&v->mItems);
-        pos->mNumber = v->mNumber;
-        if (&pos->mName != &v->mName)
-            pos->mName.Assign(v->mName.mpBegin, v->mName.mpEnd);
-        mpEnd = end + 1;
-        return;
-    }
-    int cnt = (int)(end - mpBegin);
-    int newSize = cnt == 0 ? 1 : cnt * 2;
-    PixieSlot* nd;
-    if (newSize == 0) {
-        nd = 0;
-    } else {
-        nd = (PixieSlot*)EAAllocate(newSize * 0x28, kEastlTag, 0, 0, (int)kEastlFile, 0xd1);
-    }
-    PixieSlot* pe = (PixieSlot*)FUN_00a3e040(mpBegin, pos, nd);
-    FUN_00a3d8a0((u32*)mpBegin, (u32*)pos, (int)nd);
-    if (pe) new ((void*)pe) PixieSlot(value);
-    PixieSlot* ne = (PixieSlot*)FUN_00a3e040(pos, mpEnd, pe + 1);
-    FUN_00a3d8a0((u32*)pos, (u32*)mpEnd, (int)(pe + 1));
-    PixieSlot* ob = mpBegin;
-    if (ob != 0 && ((int*)ob)[-1] != 0) operator delete(ob);
-    mpEnd = ne;
-    mpBegin = nd;
-    mpCapacity = (PixieSlot*)((char*)nd + newSize * 0x28);
-}
-
 // @ 0x00a3e4c0
 bool Pixie::ReadSlot(XmlReader* r) {
     const wchar_t* pNum = r->GetAttr(L"number");
@@ -535,3 +500,85 @@ bool Pixie::Read() {
     s16.DeallocateSelf();
     return false;
 }
+
+// ---------------------------------------------------------------------------
+// 0x00a3e280: the same code as 0x0083a580, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00a3e280 {
+void* __cdecl Allocate(unsigned size, const char* name, int flags, unsigned debugFlags, const char* file, int line);  // 0x00f473a0
+void __cdecl Deallocate(void* p);                        // 0x00f47380
+extern const char kAllocatorName[];
+extern const char kAllocatorFile[];
+struct NameString {
+    char* mpBegin;
+    char* mpEnd;
+    char* mpCapacity;
+    int   mAllocator;
+    NameString& assign(const char* pBegin, const char* pEnd);     // 0x00454cb0
+    NameString& operator=(const NameString& x)
+    {
+        if (&x != this)
+            assign(x.mpBegin, x.mpEnd);
+        return *this;
+    }
+};
+struct ValueVector {
+    int mData[5];
+    ValueVector& operator=(const ValueVector& x);                 // 0x00a3e130
+};
+struct Element {
+    ValueVector mValues;     // +0x00
+    int         mnFlags;     // +0x14
+    NameString  mName;       // +0x18
+    Element(const Element& x);
+    ~Element();
+};
+Element* UninitializedMoveStart(Element* first, Element* last, Element* dest);
+Element* UninitializedMoveCommit(Element* first, Element* last, Element* dest);
+Element* CopyBackward(Element* first, Element* last, Element* resultEnd);
+static __forceinline Element* UninitializedMove(Element* first, Element* last, Element* dest)
+{
+    Element* const result = UninitializedMoveStart(first, last, dest);
+    UninitializedMoveCommit(first, last, dest);
+    return result;
+}
+// eastl::vector<Element>
+struct ElementVector {
+    Element* mpBegin;       // +0x00
+    Element* mpEnd;         // +0x04
+    Element* mpCapacity;    // +0x08
+    void DoInsertValue(Element* position, const Element& value);
+};
+
+// @ 0x00a3e280
+void ElementVector::DoInsertValue(Element* position, const Element& value)
+{
+    if (mpEnd != mpCapacity) {
+        const Element* pValue = &value;
+        if (pValue >= position && pValue < mpEnd)
+            ++pValue;
+        ::new ((void*)mpEnd) Element(*(mpEnd - 1));
+        CopyBackward(position, mpEnd - 1, mpEnd);
+        *position = *pValue;
+        ++mpEnd;
+    } else {
+        const unsigned nPreviousSize = (unsigned)(mpEnd - mpBegin);
+        const unsigned nNewSize = nPreviousSize > 0 ? 2 * nPreviousSize : 1;
+        Element* pNewData;
+        if (nNewSize) {
+            const unsigned nBytes = nNewSize * sizeof(Element);
+            pNewData = (Element*)Allocate(nBytes, kAllocatorName, 0, 0, kAllocatorFile, 0xd1);
+        } else {
+            pNewData = 0;
+        }
+        Element* pNewEnd = UninitializedMove(mpBegin, position, pNewData);
+        ::new ((void*)pNewEnd) Element(value);
+        pNewEnd = UninitializedMove(position, mpEnd, pNewEnd + 1);
+        if (mpBegin && ((int*)mpBegin)[-1])
+            Deallocate(mpBegin);
+        mpBegin = pNewData;
+        mpEnd = pNewEnd;
+        mpCapacity = pNewData + nNewSize;
+    }
+}
+}  // namespace port_00a3e280

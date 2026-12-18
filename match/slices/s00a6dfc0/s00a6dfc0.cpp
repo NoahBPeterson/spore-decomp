@@ -71,6 +71,177 @@ extern const float gFloatB;         // 0x1676a10
 extern const float gFloatC;         // 0x1676a14
 extern int   gEmptyDecalTable[];    // 0x154df28 empty decal-manager table
 
+// ---------------------------------------------------------------------------
+// 0x00a6e6e0: the same code as 0x0094ce40, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00a6e6e0 {
+struct CacheNode {
+    CacheNode* left;      // +0x00
+    CacheNode* right;     // +0x04
+    CacheNode* parent;    // +0x08
+    unsigned   color;     // +0x0c
+    char*      str;       // +0x10  (key: string begin)
+    char*      strEnd;    // +0x14
+    char*      strCap;    // +0x18
+    unsigned   mAlloc;    // +0x1c
+    unsigned   value;     // +0x20
+    unsigned   deadline;  // +0x24
+};
+struct LayoutKey { const char* mpBegin; const char* mpEnd; };   // the key's string view (begin, end)
+// eastl::rbtree<string,...> embedded at LayoutCache+0x0c: +0x04 header node, +0x08 leftmost, +0x0c root.
+struct LayoutTree {
+    struct InsertResult {   // pair<iterator,bool>: the constructor makes it a hidden-pointer return
+        CacheNode* mpNode;
+        bool       mbInserted;
+        InsertResult(CacheNode* pNode, bool bInserted) : mpNode(pNode), mbInserted(bInserted) {}
+    };
+    struct Iterator {       // rbtree::iterator, also returned through a hidden pointer
+        CacheNode* mpNode;
+        Iterator(CacheNode* pNode) : mpNode(pNode) {}
+    };
+    struct TrueType {};     // eastl::true_type tag, passed by value
+
+    unsigned    m0;            // +0x00
+    CacheNode*  mpHeader[1];   // +0x04 (header node: left/right/parent follow)
+    CacheNode*  mpBegin;       // +0x08 leftmost node
+    CacheNode*  mpRoot;        // +0x0c root node
+    unsigned    m10[3];        // +0x10 .. +0x18
+
+    InsertResult FindInsert(const LayoutKey* pKey, TrueType bUnique);              // 0x00a6e6e0
+    Iterator     DoInsertValueImpl(CacheNode* pPosition, const LayoutKey* pKey, bool bRight); // 0x00a6e570
+};
+// eastl string-map helpers
+bool __cdecl FUN_00812210(void* keyA, void* keyB);          // 0x00812210  VecView less-than
+void* __cdecl eastl_RBTreeDecrement(void* node);             // 0x009215c0
+// eastl::Compare for char strings, 0x005f7870
+__declspec(noinline) int __cdecl CompareChars(const char* p1, const char* p2, unsigned n)
+{
+    return memcmp(p1, p2, n);
+}
+// eastl::string's ordering, inlined in the tree walk.
+template <typename T> static inline const T& MinAlt(const T& a, const T& b) { return (b < a) ? b : a; }
+static inline int CompareStrings(const char* pBegin1, const char* pEnd1, const char* pBegin2, const char* pEnd2)
+{
+    const int n1 = (int)(pEnd1 - pBegin1);
+    const int n2 = (int)(pEnd2 - pBegin2);
+    const int nMin = MinAlt(n1, n2);
+    const int cmp = CompareChars(pBegin1, pBegin2, (unsigned)nMin);
+    return (cmp != 0 ? cmp : (n1 < n2 ? -1 : (n1 > n2 ? 1 : 0)));
+}
+
+// @ 0x00a6e6e0
+LayoutTree::InsertResult LayoutTree::FindInsert(const LayoutKey* pKey, TrueType)
+{
+    CacheNode* pCurrent = mpRoot;
+    CacheNode* pLowerBound = reinterpret_cast<CacheNode*>(&mpHeader[0]);
+    bool bValueLessThanNode = true;
+
+    while (pCurrent) {
+        bValueLessThanNode = CompareStrings(pKey->mpBegin, pKey->mpEnd, pCurrent->str, pCurrent->strEnd) < 0;
+        pLowerBound = pCurrent;
+        pCurrent = bValueLessThanNode ? pCurrent->right : pCurrent->left;
+    }
+
+    CacheNode* const pParent = pLowerBound;
+    if (bValueLessThanNode) {
+        if (pLowerBound != mpBegin)
+            pLowerBound = static_cast<CacheNode*>(eastl_RBTreeDecrement(pLowerBound));
+        else {
+            const Iterator it(DoInsertValueImpl(pLowerBound, pKey, false));
+            return InsertResult(it.mpNode, true);
+        }
+    }
+    if (FUN_00812210(&pLowerBound->str, const_cast<LayoutKey*>(pKey))) {
+        const Iterator it(DoInsertValueImpl(pParent, pKey, false));
+        return InsertResult(it.mpNode, true);
+    }
+    return InsertResult(pLowerBound, false);
+}
+}  // namespace port_00a6e6e0
+
+// ---------------------------------------------------------------------------
+// 0x00a6e7e0: the same code as 0x00bed200, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00a6e7e0 {
+extern "C" char g_13ebb38[];
+void* __cdecl ea_allocate(unsigned size, const char* file, int a, int b, int tag, int line);
+void  __cdecl sp_free(void* p);
+struct V3 { float x, y, z; };
+// eastl::vector<Vector3>
+struct V12
+{
+    V3*   mBegin;                    // +0x00
+    V3*   mEnd;                      // +0x04
+    V3*   mCap;                      // +0x08
+    void  insert_n(V3* pos, unsigned n, const V3& v);
+};
+struct InsertVec3 {
+    float x, y, z;
+};
+struct InsertVec3Vector { InsertVec3 *mBegin, *mEnd, *mCap; };
+// eastl::uninitialized_copy returns its generic_iterator (a class with a constructor) through a hidden pointer, and both
+// helpers take the "is not trivial" tag by value.
+struct InsertIterV3 { InsertVec3* mpCurrent; InsertIterV3() : mpCurrent(0) {} };
+struct InsertTagV3 {};
+InsertIterV3 InsertUninitCopy(const InsertVec3* first, const InsertVec3* last, InsertVec3* dest, InsertTagV3);   // 0x00898b80
+void InsertUninitFillN(InsertVec3* dest, unsigned n, const InsertVec3* value);   // 0x006e5760
+void InsertCopyBackward(InsertVec3* first, InsertVec3* last, InsertVec3* destEnd);   // 0x00abced0
+void InsertFill(InsertVec3* first, InsertVec3* last, const InsertVec3* value);   // 0x00a177f0
+InsertVec3* InsertUninitMove(InsertVec3* first, InsertVec3* last, InsertVec3* dest);   // 0x00a11310
+static __forceinline InsertVec3* UninitCopyTail(InsertVec3* first, InsertVec3* last, InsertVec3* dest)
+{
+    InsertTagV3 tag;
+    const InsertIterV3 i(InsertUninitCopy(first, last, dest, tag));
+    return i.mpCurrent;
+}
+static __forceinline void UninitFillTail(InsertVec3* dest, unsigned n, const InsertVec3* value)
+{
+    InsertUninitFillN(dest, n, value);
+}
+static __forceinline InsertVec3* UninitMoveTail(InsertVec3* first, InsertVec3* last, InsertVec3* dest) { return InsertUninitMove(first, last, dest); }
+static __forceinline void InsertVectors(InsertVec3Vector* v, InsertVec3* position, unsigned n, const InsertVec3& value)
+{
+    if (n <= (unsigned)(v->mCap - v->mEnd)) {
+        if (n > 0) {
+            const InsertVec3 temp = value;
+            const unsigned nExtra = (unsigned)(v->mEnd - position);
+            InsertVec3* const pEnd = v->mEnd;
+            if (n < nExtra) {
+                UninitCopyTail(pEnd - n, pEnd, pEnd);
+                v->mEnd += n;
+                InsertCopyBackward(position, pEnd - n, pEnd);
+                InsertFill(position, position + n, &temp);
+            } else {
+                UninitFillTail(pEnd, n - nExtra, &temp);
+                v->mEnd += n - nExtra;
+                UninitCopyTail(position, pEnd, v->mEnd);
+                v->mEnd += nExtra;
+                InsertFill(position, pEnd, &temp);
+            }
+        }
+    } else {
+        const unsigned nPrevSize = (unsigned)(v->mEnd - v->mBegin);
+        const unsigned nGrowSize = nPrevSize > 0 ? nPrevSize * 2 : 1;
+        const unsigned nNewSize = nGrowSize > nPrevSize + n ? nGrowSize : nPrevSize + n;
+        InsertVec3* const pNewData = nNewSize ? (InsertVec3*)ea_allocate(nNewSize * sizeof(InsertVec3), "EASTL", 0, 0, (int)g_13ebb38, 0xd1) : 0;
+        InsertVec3* pNewEnd = UninitMoveTail(v->mBegin, position, pNewData);
+        UninitFillTail(pNewEnd, n, &value);
+        pNewEnd = UninitMoveTail(position, v->mEnd, pNewEnd + n);
+        if (v->mBegin && ((const int*)v->mBegin)[-1] != 0)
+            sp_free(v->mBegin);
+        v->mBegin = pNewData;
+        v->mEnd = pNewEnd;
+        v->mCap = pNewData + nNewSize;
+    }
+}
+
+// @ 0x00a6e7e0
+void V12::insert_n(V3* position, unsigned n, const V3& value)
+{
+    InsertVectors((InsertVec3Vector*)this, (InsertVec3*)position, n, *(const InsertVec3*)&value);
+}
+}  // namespace port_00a6e7e0
+
 namespace EA { namespace Swarm {
 
 // ---------------------------------------------------------------------------
@@ -512,110 +683,6 @@ long long cEffectsParser::EffectsMapID(const char* s)
             return v;
     }
     return -1;
-}
-
-// ===========================================================================
-// @ 0x00a6e6e0
-void FUN_00a6e6e0(void* self, void* out, int* key)
-{
-    char* ebx = (char*)self;
-    char* puVar8 = ebx + 4;
-    char bVar9 = 1;
-    if (*(void**)(ebx + 0xc) != 0) {
-        int iVar1 = *key;
-        int iVar6 = key[1] - iVar1;
-        int local_4 = iVar6;
-        char* puVar4 = *(char**)(ebx + 0xc);
-        for (;;) {
-            puVar8 = puVar4;
-            int iVar7 = *(int*)(puVar8 + 0x14) - *(int*)(puVar8 + 0x10);
-            int local_8 = iVar7;
-            int* piVar5 = &local_8;
-            if (iVar6 <= iVar7)
-                piVar5 = &local_4;
-            int cmp = v005f7870r((void*)iVar1, *(void**)(puVar8 + 0x10), *piVar5);
-            if (cmp == 0) {
-                if (iVar6 < iVar7)
-                    cmp = -1;
-                else
-                    cmp = (iVar7 < iVar6);
-            }
-            bVar9 = cmp < 0;
-            puVar4 = bVar9 ? *(char**)(puVar8 + 4) : *(char**)puVar8;
-            if (puVar4 == 0)
-                break;
-        }
-    }
-    char* puVar4 = puVar8;
-    if (bVar9) {
-        if (puVar8 == *(char**)(ebx + 8))
-            goto do_insert;
-        puVar4 = (char*)v009215c0(puVar8);
-    }
-    if (v00812210(puVar4 + 0x10, key)) {
-    do_insert:
-        v00a6e570(&key, puVar8, key, 0);
-        *(int*)out = (int)key;
-        *((char*)out + 4) = 1;
-        return;
-    }
-    *(int*)out = (int)puVar4;
-    *((char*)out + 4) = 0;
-}
-
-// ===========================================================================
-// @ 0x00a6e7e0
-void FUN_00a6e7e0(void* self, char* dst, unsigned count, void* val)
-{
-    char* esiSelf = (char*)self;
-    char* pBegin = *(char**)esiSelf;
-    char* pEnd = *(char**)(esiSelf + 4);
-    unsigned capacity = (unsigned)((*(char**)(esiSelf + 8) - pEnd) / 0xc);
-    if (capacity >= count) {
-        if (count == 0)
-            return;
-        int local_c = *(int*)val;
-        char* oldEnd = pEnd;
-        int local_8 = ((int*)val)[1];
-        int local_4 = ((int*)val)[2];
-        unsigned have = (unsigned)((pEnd - dst) / 0xc);
-        if (count < have) {
-            unsigned n = count * 0xc;
-            char* src = oldEnd - count * 0xc;
-            v00898b80(&val, src, oldEnd, oldEnd, dst);
-            v00abced0(dst, src, oldEnd);
-            *(int*)(esiSelf + 4) += n;
-            v00a177f0(dst, dst + n, &local_c);
-            return;
-        }
-        unsigned extra = count - have;
-        v006e5760(oldEnd, extra, &local_c);
-        *(int*)(esiSelf + 4) += extra * 0xc;
-        v00898b80(&dst, dst, oldEnd, *(void**)(esiSelf + 4), dst);
-        *(int*)(esiSelf + 4) += have * 0xc;
-        v00a177f0(dst, oldEnd, &local_c);
-        return;
-    }
-    unsigned oldCount = (unsigned)((pEnd - pBegin) / 0xc);
-    unsigned cap2 = oldCount * 2;
-    if (oldCount == 0)
-        cap2 = 1;
-    unsigned need = oldCount + count;
-    if (need > cap2)
-        cap2 = need;
-    void* newBuf;
-    if (cap2 == 0)
-        newBuf = 0;
-    else
-        newBuf = EAAllocate(cap2 * 0xc, kEaStlName, 0, 0, kEaAllocFile, 0xd1);
-    char* mid = (char*)v00a11310(pBegin, dst, newBuf);
-    v006e5760(mid, count, val);
-    char* fin = (char*)v00a11310(dst, pEnd, mid + count * 0xc);
-    if (pBegin != 0 && *(int*)(pBegin - 4) != 0)
-        operator_delete__(pBegin);
-    *(char**)esiSelf = (char*)newBuf;
-    *(char**)(esiSelf + 4) = fin;
-    *(char**)(esiSelf + 8) = (char*)newBuf + cap2 * 0xc;
 }
 
 // ===========================================================================

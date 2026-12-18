@@ -591,8 +591,27 @@ Record_s0082_84a0& Record_s0082_84a0::operator=(const Record_s0082_84a0& x)
 // @ 0x008284f0
 Elem* ElemMoveStart(Elem* first, Elem* last, Elem* dst)
 {
-  for (; first != last; ++first, ++dst) {
-    if (dst) ::new ((void*)dst) Elem(*first);
+  if (first != last) {
+    // The copy loop keeps cursors at the source mLast and destination mVariant.mTypeId.
+    const char* src = (const char*)first + 0x1c;
+    char* pos = (char*)dst + 0x1a;
+    do {
+      if (dst) {
+        dst->first = first->first;
+        void* obj = *(void* const*)(src - 0x18);
+        *(void**)(pos - 0x16) = obj;
+        if (obj) ((IRefThing*)obj)->AddRef();
+        Variant* value = (Variant*)(pos - 0x12);
+        value->mFlags = 0;
+        value->mTypeId = 0;
+        *value = *(const Variant*)(src - 0x14);
+        *(int*)(pos + 2) = *(const int*)src;
+      }
+      ++first;
+      src += sizeof(Elem);
+      ++dst;
+      pos += sizeof(Elem);
+    } while (first != last);
   }
   return dst;
 }

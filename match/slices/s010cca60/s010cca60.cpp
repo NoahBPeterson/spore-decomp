@@ -634,9 +634,9 @@ void hkCollisionDispatcher::registerCollisionAgent(AgentFuncs& funcs, hkShapeTyp
 int hkCollisionDispatcher::registerAgent3(Agent3Funcs& funcs, hkShapeType typeA, hkShapeType typeB)
 {
 	Agent3FuncsIntern fi;
-	m_agent3AgentSize = 0x80;
-	m_agent3SectorSize = 0x200;
-	m_agent3Registered = 1;
+	*(volatile int*)&m_agent3AgentSize = 0x80;
+	*(volatile int*)&m_agent3SectorSize = 0x200;
+	*(volatile unsigned char*)&m_agent3Registered = 1;
 
 	memcpy(&fi, &funcs, sizeof(funcs));
 	fi.m_symmetric = 0;

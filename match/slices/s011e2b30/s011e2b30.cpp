@@ -217,7 +217,7 @@ struct Arena
     static unsigned int UnfixNext(ArenaIterator* pIterator);        // 0x011e34d0
     static unsigned int RefixStart(ArenaIterator* pIterator);       // 0x011e3780
     static unsigned int RefixNext(ArenaIterator* pIterator);        // 0x011e3940
-    static bool FixupNext(ArenaIterator* pIterator);                // 0x011e39e0
+    static unsigned int FixupNext(ArenaIterator* pIterator);                // 0x011e39e0
     static void GetResourceDescriptor(SizeAndAlignment* pOut, unsigned int nCount,
                                       unsigned int nFlags, void* pUnused,
                                       ArenaSectionList* pManifest,
@@ -521,14 +521,10 @@ ArenaIterator::ArenaIterator()
 // @ 0x011e3300  rw::core::arena::Arena::AddObject
 unsigned int Arena::AddObject(unsigned int nType, unsigned int nSize, unsigned int nAlign)
 {
-    unsigned int* pNumUsed = &mnNumUsed;
-    ArenaDictEntry* pFreeEntry = &mpDict[mnNumUsed];
-    ArenaDictEntry* pUsedEntry = &mpDict[mnUsed];
-
     ArenaDictState state;
-    state.mpNumUsed = pNumUsed;
-    state.mpFreeEntry = pFreeEntry;
-    state.mpUsedEntry = pUsedEntry;
+    state.mpFreeEntry = &mpDict[mnNumUsed];
+    state.mpNumUsed = &mnNumUsed;
+    state.mpUsedEntry = &mpDict[mnUsed];
     AddResourceToArena<Adder>(nType, nAlign, nSize, &state);
     return state.mnResult;
 }
@@ -763,29 +759,28 @@ unsigned int Arena::RefixNext(ArenaIterator* pIterator)
 
 // --------------------------------------------------------------- Arena::FixupNext
 // @ 0x011e39e0  rw::core::arena::Arena::FixupNext
-bool Arena::FixupNext(ArenaIterator* pIterator)
+unsigned int Arena::FixupNext(ArenaIterator* pIterator)
 {
     Arena* pArena = pIterator->mpArena;
-    ArenaDictEntry* pEntry;
-    for (;;)
+    while (pArena->mnNumUsed > pIterator->mnDictEntry)
     {
-        if (pArena->mnNumUsed <= pIterator->mnDictEntry)
-            return false;
-        pEntry = &pArena->mpDict[pIterator->mnDictEntry];
+        ArenaDictEntry* pEntry = &pArena->mpDict[pIterator->mnDictEntry];
         ++pIterator->mnDictEntry;
-        if (pEntry->mnTypeId != 0)
-            break;
-    }
-
+        if (pEntry->mnTypeId == 0)
+            continue;
     ArenaTypeRecord* pType =
         pArena->mpSections->Types()->mpTypes[pEntry->mnTypeIndex];
     pIterator->mnOffset = (unsigned int)pEntry->mpReloc;
     if (pType->mpFixupCB != 0)
     {
-        if (pType->mpFixupCB(pEntry->mpBase, pIterator) == 0)
-            *pIterator->mpResult = 0;
+        void* pBase = pEntry->mpBase;
+        unsigned int nOk = pType->mpFixupCB(pBase, pIterator);
+        if (nOk == 0)
+            *pIterator->mpResult = nOk;
     }
     return *pIterator->mpResult != 0;
+    }
+    return 0;
 }
 
 // --------------------------------------------------------------- RefixContextImpl::Serialize

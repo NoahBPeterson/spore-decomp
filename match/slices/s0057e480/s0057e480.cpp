@@ -259,42 +259,6 @@ void* __cdecl MoveMem(void* dst, const void* src, uint32_t n);                  
 namespace eastl {
 template <class T> void fill_ool(T* first, T* last, const T& v);               // 0x00657F20
 template <class T> void copy_backward_ool(T* first, T* last, T* resultEnd);    // 0x005C1DC0
-
-// @ 0x0057f220
-template <> void vector<RefElem>::DoInsertValues(RefElem* position, uint32_t n, const RefElem& value)
-{
-    if (n <= (uint32_t)(mpCapacity - mpEnd)) {
-        if (n > 0) {
-            const RefElem temp(value);
-            const uint32_t nExtra = (uint32_t)(mpEnd - position);
-            RefElem* const pEnd = mpEnd;
-            if (n < nExtra) {
-                uninitialized_copy_ptr(mpEnd - n, mpEnd, mpEnd);
-                mpEnd += n;
-                copy_backward_ool(position, pEnd - n, pEnd);
-                fill_ool(position, position + n, temp);
-            } else {
-                uninitialized_fill_n_ptr(mpEnd, n - nExtra, temp);
-                mpEnd += n - nExtra;
-                uninitialized_copy_ptr(position, pEnd, mpEnd);
-                mpEnd += nExtra;
-                fill_ool(position, pEnd, temp);
-            }
-        }
-    } else {
-        const uint32_t nPrevSize = (uint32_t)(mpEnd - mpBegin);
-        const uint32_t nGrowSize = GetNewCapacity(nPrevSize);
-        const uint32_t nNewSize = nGrowSize > (nPrevSize + n) ? nGrowSize : (nPrevSize + n);
-        RefElem* const pNewData = DoAllocate(nNewSize);
-        RefElem* pNewEnd = (RefElem*)MoveMem(pNewData, mpBegin, (uint32_t)((char*)position - (char*)mpBegin)) + (position - mpBegin);
-        uninitialized_fill_n_ptr(pNewEnd, n, value);
-        pNewEnd = (RefElem*)MoveMem(pNewEnd + n, position, (uint32_t)((char*)mpEnd - (char*)position)) + (mpEnd - position);
-        DoFree(mpBegin, (uint32_t)(mpCapacity - mpBegin));
-        mpBegin = pNewData;
-        mpEnd = pNewEnd;
-        mpCapacity = pNewData + nNewSize;
-    }
-}
 } // namespace eastl
 
 // ---- editor mode --------------------------------------------------------------------------------
@@ -719,3 +683,95 @@ bool __cdecl PopulateScriptList(ListUI* ui, const char* name, CharVec* v)
     ui->EndList(s.mpBegin == s.mpEnd ? L"list" : s.mpBegin);
     return ok;
 }
+
+// ---------------------------------------------------------------------------
+// 0x0057f220: the same code as 0x00dc8d10, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_0057f220 {
+struct IAgentObject {
+    virtual void v00();
+    virtual void AddRef();
+    virtual void Release();
+};
+struct AgentRef {
+    IAgentObject* mpObject;
+    AgentRef(const AgentRef& o) : mpObject(o.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~AgentRef() { if (mpObject) mpObject->Release(); }
+};
+struct AgentIter { AgentRef* mpCurrent; AgentIter() : mpCurrent(0) {} };
+struct AgentTag {};
+AgentIter __cdecl AgentUninitCopy(const AgentRef* first, const AgentRef* last, AgentRef* dest, AgentTag);   // 0x01022c60
+void __cdecl AgentCopyBackward(AgentRef* first, AgentRef* last, AgentRef* destEnd);   // 0x005c1dc0
+void __cdecl AgentFill(AgentRef* first, AgentRef* last, const AgentRef* value);   // 0x00657f20
+void __cdecl AgentFillN(AgentRef* dest, unsigned n, const AgentRef* value, AgentTag);   // 0x005769d0
+void* __cdecl AgentAllocate(unsigned n, const char* name, int flags, unsigned debugFlags, const char* file, int line);   // 0x00f473a0
+void __cdecl AgentDeallocate(void* p);   // 0x00f47380
+extern "C" void* __cdecl memcpy(void*, const void*, unsigned);   // 0x011e0744
+static __forceinline AgentRef* AgentCopyTail(AgentRef* first, AgentRef* last, AgentRef* dest)
+{
+    AgentTag tag;
+    const AgentIter i(AgentUninitCopy(first, last, dest, tag));
+    return i.mpCurrent;
+}
+static __forceinline void AgentFillTail(AgentRef* dest, unsigned n, const AgentRef* value)
+{
+    AgentTag tag;
+    AgentFillN(dest, n, value, tag);
+}
+static __forceinline AgentRef* AgentRelocate(AgentRef* first, AgentRef* last, AgentRef* dest)
+{
+    return (AgentRef*)memcpy(dest, first, (unsigned)last - (unsigned)first) + (last - first);
+}
+struct AgentVector {
+    AgentRef *mpBegin, *mpEnd, *mpCapacity;
+    static AgentRef* DoAllocate(unsigned n)
+    {
+        return n ? (AgentRef*)AgentAllocate(n * sizeof(AgentRef), "Simulator", 0, 0, "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1) : 0;
+    }
+    static void DoFree(AgentRef* p) { if (p && ((int*)p)[-1] != 0) AgentDeallocate(p); }
+    __forceinline void Insert(AgentRef* position, unsigned n, const AgentRef& value)
+    {
+        if (n <= (unsigned)(mpCapacity - mpEnd)) {
+            if (n > 0) {
+                const AgentRef temp(value);
+                const unsigned nExtra = (unsigned)(mpEnd - position);
+                AgentRef* const pEnd = mpEnd;
+                if (n < nExtra) {
+                    AgentCopyTail(pEnd - n, pEnd, pEnd);
+                    mpEnd += n;
+                    AgentCopyBackward(position, pEnd - n, pEnd);
+                    AgentFill(position, position + n, &temp);
+                } else {
+                    AgentFillTail(pEnd, n - nExtra, &temp);
+                    mpEnd += n - nExtra;
+                    AgentCopyTail(position, pEnd, mpEnd);
+                    mpEnd += nExtra;
+                    AgentFill(position, pEnd, &temp);
+                }
+            }
+        } else {
+            const unsigned nPrevSize = (unsigned)(mpEnd - mpBegin);
+            const unsigned nGrowSize = nPrevSize > 0 ? 2 * nPrevSize : 1;
+            const unsigned nNewSize = nGrowSize > nPrevSize + n ? nGrowSize : nPrevSize + n;
+            AgentRef* const pNewData = DoAllocate(nNewSize);
+            AgentRef* pNewEnd = AgentRelocate(mpBegin, position, pNewData);
+            AgentFillTail(pNewEnd, n, &value);
+            pNewEnd += n;
+            pNewEnd = AgentRelocate(position, mpEnd, pNewEnd);
+            DoFree(mpBegin);
+            mpBegin = pNewData;
+            mpEnd = pNewEnd;
+            mpCapacity = pNewData + nNewSize;
+        }
+    }
+};
+struct AgentPointerVector : AgentVector {
+    void InsertValues(AgentRef* position, unsigned n, const AgentRef& value);
+};
+
+// @ 0x0057f220
+void AgentPointerVector::InsertValues(AgentRef* position, unsigned n, const AgentRef& value)
+{
+    Insert(position, n, value);
+}
+}  // namespace port_0057f220

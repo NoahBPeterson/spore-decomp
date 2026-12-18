@@ -54,3 +54,8 @@
 ../src/game/Havok/_at_010d0000.cpp  ?registerAgent@hkPhantomAgent@@SAXPAVhkCollisionDispatcher_s010d_f100@@@Z  010df500  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_010d0000.cpp  ?cleanup@hkConvexListAgent@@UAEXXZ  010dd180  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_010d0000.cpp  ?convertVertexIdsToVertices@hkConvexListConvexShape@@UBEXPBGHPAVhkCdVertex@@@Z  010dd300  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_010d0000.cpp  ?getCollisionSpheresInfo@hkConvexListConvexShape@@UBEXAAUhkCollisionSpheresInfo@@@Z  010dd380  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_010d0000.cpp  ?update@hkBoxBoxOriginCache@@QAEXXZ  010d93e0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_010d0000.cpp  ?destroy@hkReferencedObjectWithArray@@QAEPAU1@I@Z  010df100  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_010d0000.cpp  ?staticLinearCast@hkSymmetricAgentLinearCast_hkHeightFieldAgent@@SGXABVhkCdBody_s010d_cd40@@0ABUhkLinearCastCollisionInput@@AAVhkCdPointCollector_s010d_cd40@@PAV4@@Z  010dce40  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_010d0000.cpp  ?linearCast@hkSymmetricAgent_hkListAgent@@UAEXABVhkCdBody_s010d_f100@@0ABUhkLinearCastCollisionInput_s010d_f100@@AAVhkCdPointCollector_s010d_f100@@PAV4@@Z  010df160  /vc71 /O2 /MD /Gy /TP /Isrc/game/include

@@ -1,3 +1,2 @@
 00612f50  116  complete; failed auth/disabled-pollinator paths return false (not true); reg allocation differs; equiv PASS 434 valid, 90.8% coverage
-00613140  200  reg allocation (first in ebp, begin cached in ebx)
 00612270  1420  ProcessTransactionTick complete: iterator/AutoRef register allocation and block layout of the 3 queue loops differ

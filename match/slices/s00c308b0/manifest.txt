@@ -21,3 +21,4 @@ slices/s00c308b0/s00c308b0.cpp  ?cEmpireGetBackgroundFighterDPS@@YIMPAUcEmpire@@
 slices/s00c308b0/s00c308b0.cpp  ?cEmpireGetBackgroundBomberDPS@@YIMPAUcEmpire@@@Z  00c318c0  /O2 /MD /Gy /TP /arch:SSE
 slices/s00c308b0/s00c308b0.cpp  ?cEmpireGetBackgroundTurretDPS@@YIMPAUcEmpire@@@Z  00c318f0  /O2 /MD /Gy /TP /arch:SSE
 slices/s00c308b0/s00c308b0.cpp  ?GetUFOHealth@cEmpire@@QAEMH@Z  00c31920  /O2 /MD /Gy /TP /arch:SSE
+slices/s00c308b0/s00c308b0.cpp  ?IsCloser@Point@port_00c31080@@QBEHABUSpatialTarget@2@0@Z  00c31080  /O2 /MD /Gy /TP /arch:SSE /fp:fast

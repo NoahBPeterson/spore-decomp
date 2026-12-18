@@ -12,3 +12,4 @@ slices/s0108c140/s0108c140.cpp  ?getClosestPoints@hkSimpleShapePhantom@@UAEXAAVh
 slices/s0108c140/s0108c140.cpp  ?removeOverlappingCollidable@hkSimpleShapePhantom@@UAEXPAVhkCollidable@@@Z  0108c590  /vc71 /O2 /MD /Gy /TP
 slices/s0108c140/s0108c140.cpp  ??_GhkSimpleShapePhantom@@UAEPAXI@Z  0108c9d0  /vc71 /O2 /MD /Gy /TP
 slices/s0108c140/s0108c140.cpp  ?getPenetrations@hkSimpleShapePhantom@@UAEXAAVhkCdBodyPairCollector@@@Z  0108c4c0  /vc71 /O2 /MD /Gy /TP
+slices/s0108c140/s0108c140.cpp  ?getPointVelocity@hkRigidBody@@QBEXABVhkVector4@@AAV2@@Z  0108cf90  /vc71 /O2 /MD /Gy /TP

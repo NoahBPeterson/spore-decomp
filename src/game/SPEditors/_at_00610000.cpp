@@ -1619,7 +1619,6 @@ bool cFeedManager::HandleMessage(uint32_t messageID, void* pMessage)
     if (pMessage == 0) {
       if (((cFeedManager_s00a9_adf0*)this)->CheckA()) {
         ((EA::CallbackSystem::Callback*)this)->Cancel();
-        return true;
       }
     } else {
       SetState(0);

@@ -200,18 +200,26 @@ cVec3* cMat4::GetDirection(cVec3* out)
     if (target != 0) {
         cVec3& d = ScratchDirection();
         const float scale = mRows[1].w;
-        d.x = scale * mQ.z;
-        d.y = scale * mQ.w;
-        d.z = scale * mS.x;
+        cVec3 v;
+        v.x = mQ.z * scale;
+        v.y = mQ.w * scale;
+        v.z = mS.x * scale;
+        d.x = v.x;
+        d.y = v.y;
+        d.z = v.z;
         ((cViewTarget*)target)->Project(out, &d);
         return out;
     }
 
     cVec3& d = ScratchDirection();
     const float scale = mRows[1].w;
-    d.x = scale * mQ.z;
-    d.y = scale * mQ.w;
-    d.z = scale * mS.x;
+    cVec3 v;
+    v.x = mQ.z * scale;
+    v.y = mQ.w * scale;
+    v.z = mS.x * scale;
+    d.x = v.x;
+    d.y = v.y;
+    d.z = v.z;
     out->x = d.x;
     out->y = d.y;
     out->z = d.z;

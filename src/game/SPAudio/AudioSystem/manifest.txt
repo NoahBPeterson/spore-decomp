@@ -152,3 +152,5 @@
 ../src/game/SPAudio/AudioSystem.cpp  ?DoErase@ETable@@QAE?AUEIter_a27660@@U2@@Z  00a27660  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/AudioSystem.cpp  ?assign@ARVector@@QAEXPBUAR_s00a2_af30@@00@Z  00a2b2e0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/AudioSystem.cpp  ?SetEntry@MgrBase@@QAEXIPAX@Z  00a2edd0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/AudioSystem.cpp  ?AudioBlockAlloc@@YGPAUAudioBlock@@PAU1@PBHPBD@Z  00a0f810  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/SPAudio/AudioSystem.cpp  ?Flush@Sys@@QAEXXZ  00a20be0  /O2 /MD /Gy /TP /EHsc /GS- /Isrc/game/include

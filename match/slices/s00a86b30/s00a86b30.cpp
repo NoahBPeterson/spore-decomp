@@ -373,56 +373,6 @@ extern void  __cdecl CopyBack3(Elem* first, Elem* last, Elem* dst);         // 0
 extern void  __cdecl DestroyLocal3(Elem* first, Elem* last, const Elem* v); // 0x00a87810
 extern Elem* __cdecl AllocCopyRange(unsigned count, Elem* first, Elem* last); // 0x00a878c0
 
-// @ 0x00a87980
-void __thiscall SimVector58::Insert(Elem* pos, unsigned count, const Elem* value)
-{
-    unsigned cap = (unsigned)(((char*)mpCapacity - (char*)mpBegin) / 0x58);
-    if (cap < count) {
-        unsigned oldCount = (unsigned)(((char*)mpEnd - (char*)mpBegin) / 0x58);
-        unsigned newCap = oldCount * 2;
-        if (oldCount == 0)
-            newCap = 1;
-        unsigned needed = oldCount + count;
-        if (newCap < needed)
-            newCap = needed;
-        Elem* newMem = 0;
-        if (newCap != 0)
-            newMem = (Elem*)EAAllocate(newCap * 0x58, "EASTL", 0, 0,
-                "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
-        Elem* newPos = UninitCopy(mpBegin, pos, newMem);
-        DestroyRange3(mpBegin, pos, newMem);
-        Elem* newEnd = FillElems(newPos, count, value);
-        newEnd = UninitCopy(pos, mpEnd, newEnd);
-        DestroyRange3(pos, mpEnd, newMem + count);
-        if (mpBegin && ((int*)mpBegin)[-1] != 0)
-            operator_delete__(mpBegin);
-        mpBegin = newMem;
-        mpEnd = newEnd;
-        mpCapacity = newMem + newCap;
-        return;
-    }
-    if (count == 0)
-        return;
-    Elem tmp;
-    CopyCtorElem(&tmp, value);
-    Elem* oldEnd = mpEnd;
-    unsigned after = (unsigned)(((char*)oldEnd - (char*)pos) / 0x58);
-    if (count < after) {
-        Elem* cut = oldEnd - count;
-        VecDoAssign((void**)&pos, cut, oldEnd, oldEnd, pos);
-        mpEnd = oldEnd + count;
-        CopyBack3(pos, cut, oldEnd);
-        Elem* newEnd = pos + count;
-        DestroyLocal3(pos, newEnd, &tmp);
-    } else {
-        FillElems(oldEnd, count - after, &tmp);
-        mpEnd = oldEnd + (count - after);
-        VecDoAssign((void**)&pos, pos, oldEnd, mpEnd, pos);
-        mpEnd = mpEnd + after;
-        DestroyLocal3(pos, oldEnd, &tmp);
-    }
-}
-
 // @ 0x00a87b90
 SimVector58* __thiscall SimVector58::Assign(SimVector58* src)
 {
@@ -589,3 +539,103 @@ void __thiscall SimUpd::Update(float dt, float blend, void* ctx)
     }
     Fld<Notifier*>(this, 0x8c)->Notify(target);
 }
+
+// ---------------------------------------------------------------------------
+// 0x00a87980: the same code as 0x00b84e90, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00a87980 {
+void* __cdecl Allocate(unsigned size, const char* name, int flags, unsigned debugFlags, const char* file, int line);  // 0x00f473a0
+void __cdecl Deallocate(void* p);                                                                                  // 0x00f47380
+extern const char kAllocatorName[];
+extern const char kAllocatorFile[];
+// a buffer with an allocation flag in front of it
+struct Buffer {
+    int* mpBegin;
+    int* mpEnd;
+    int* mpCapacity;
+    int  mAllocator;
+    ~Buffer() { if (mpBegin && mpBegin[-1] != 0) Deallocate(mpBegin); }
+};
+struct Element {
+    int    mFront[16];
+    Buffer mBuffer;        // +0x40
+    int    mBack[2];
+    Element(const Element& x);
+};
+struct ElementIterator {
+    Element* mpCurrent;
+    ElementIterator() : mpCurrent(0) {}
+};
+struct NotTrivial {};
+ElementIterator UninitializedCopyImpl(const Element* first, const Element* last, Element* dest, NotTrivial);
+Element* UninitializedMovePtrStart(Element* first, Element* last, Element* dest);
+void UninitializedMovePtrCommit(Element* first, Element* last, Element* dest);
+void UninitializedFillNImpl(Element* dest, unsigned n, const Element* value);
+Element* CopyBackward(Element* first, Element* last, Element* destEnd);
+void Fill(Element* first, Element* last, const Element* value);
+static __forceinline Element* UninitializedCopy(Element* first, Element* last, Element* dest)
+{
+    NotTrivial tag;
+    const ElementIterator it(UninitializedCopyImpl(first, last, dest, tag));
+    return it.mpCurrent;
+}
+static __forceinline void UninitializedFillN(Element* dest, unsigned n, const Element* value)
+{
+    UninitializedFillNImpl(dest, n, value);
+}
+static __forceinline Element* UninitializedMovePtr(Element* first, Element* last, Element* dest)
+{
+    Element* const pResult = UninitializedMovePtrStart(first, last, dest);
+    UninitializedMovePtrCommit(first, last, dest);
+    return pResult;
+}
+// eastl::vector<Element>
+struct ElementVector {
+    Element* mpBegin;       // +0x00
+    Element* mpEnd;         // +0x04
+    Element* mpCapacity;    // +0x08
+    void InsertValues(Element* position, unsigned n, const Element& value);
+};
+template <class V, class T>
+static __forceinline void DoInsertValues(V* self, T* position, unsigned n, const T& value)
+{
+    if (n <= (unsigned)(self->mpCapacity - self->mpEnd)) {
+        if (n > 0) {
+            const T temp = value;
+            const unsigned nExtra = (unsigned)(self->mpEnd - position);
+            T* const pEnd = self->mpEnd;
+            if (n < nExtra) {
+                UninitializedCopy(pEnd - n, pEnd, pEnd);
+                self->mpEnd += n;
+                CopyBackward(position, pEnd - n, pEnd);
+                Fill(position, position + n, &temp);
+            } else {
+                UninitializedFillN(pEnd, n - nExtra, &temp);
+                self->mpEnd += n - nExtra;
+                UninitializedCopy(position, pEnd, self->mpEnd);
+                self->mpEnd += nExtra;
+                Fill(position, pEnd, &temp);
+            }
+        }
+    } else {
+        const unsigned nPreviousSize = (unsigned)(self->mpEnd - self->mpBegin);
+        const unsigned nGrowSize = nPreviousSize > 0 ? nPreviousSize * 2 : 1;
+        const unsigned nNewSize = nGrowSize > nPreviousSize + n ? nGrowSize : nPreviousSize + n;
+        T* const pNewData = nNewSize ? (T*)Allocate(nNewSize * sizeof(T), kAllocatorName, 0, 0, kAllocatorFile, 0xd1) : 0;
+        T* pNewEnd = UninitializedMovePtr(self->mpBegin, position, pNewData);
+        UninitializedFillN(pNewEnd, n, &value);
+        pNewEnd = UninitializedMovePtr(position, self->mpEnd, pNewEnd + n);
+        if (self->mpBegin && ((int*)self->mpBegin)[-1] != 0)
+            Deallocate(self->mpBegin);
+        self->mpBegin = pNewData;
+        self->mpEnd = pNewEnd;
+        self->mpCapacity = pNewData + nNewSize;
+    }
+}
+
+// @ 0x00a87980
+void ElementVector::InsertValues(Element* position, unsigned n, const Element& value)
+{
+    DoInsertValues(this, position, n, value);
+}
+}  // namespace port_00a87980

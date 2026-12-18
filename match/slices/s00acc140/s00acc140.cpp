@@ -349,54 +349,6 @@ bool FUN_00acca00(int* vec, int* val) {
     return 0;
 }
 
-// @ 0x00acc140
-void VO::FUN_00acc140(uchar* pos, uchar* val) {
-    int* p = (int*)this;
-    uchar* cur = (uchar*)p[1];
-    if (cur != (uchar*)p[2]) {
-        if (pos <= val && val < cur) val += 0xc;
-        if (cur) {
-            *(void**)cur = (void*)0x145a158;
-            *(cur + 4) = *(cur - 8);
-            void* o = *(void**)(cur - 4);
-            *(void**)(cur + 8) = o;
-            if (o) ((void (__thiscall*)(void*))vc(o, 0))(o);
-        }
-        FUN_00ac97f0(pos, (void*)(p[1] - 0xc), (void*)p[1]);
-        *(pos + 4) = *(val + 4);
-        void* a = *(void**)(val + 8);
-        void* b = *(void**)(pos + 8);
-        if (a != b) {
-            if (a) ((void (__thiscall*)(void*))vc(a, 0))(a);
-            *(void**)(pos + 8) = a;
-            if (b) ((void (__thiscall*)(void*))vc(b, 4))(b);
-        }
-        p[1] += 0xc;
-        return;
-    }
-    int n = (int)(cur - (uchar*)p[0]) / 0xc;
-    int cap = n ? n * 2 : 1;
-    uchar* mem = cap ? (uchar*)operator_new(cap * 0xc, "Simulator", 0, 0,
-        "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1) : 0;
-    int old = p[0];
-    void* e1 = FUN_00ac95a0((void*)old, pos, mem);
-    FUN_00ac89a0((void*)old, pos, mem);
-    if (e1) {
-        *(void**)e1 = (void*)0x145a158;
-        *(uchar*)((uchar*)e1 + 4) = *(uchar*)(val + 4);
-        void* o = *(void**)(val + 8);
-        *(void**)((uchar*)e1 + 8) = o;
-        if (o) ((void (__thiscall*)(void*))vc(o, 0))(o);
-    }
-    int oldend = p[1];
-    void* e2 = FUN_00ac95a0(pos, (void*)oldend, (uchar*)e1 + 0xc);
-    FUN_00ac89a0(pos, (void*)oldend, (uchar*)e1 + 0xc);
-    if (old && *(int*)(old - 4) != 0) operator_delete((void*)old);
-    p[1] = (int)e2;
-    p[0] = (int)mem;
-    p[2] = (int)(mem + cap * 0xc);
-}
-
 // @ 0x00acc610  (remove from vector of 0x18 blocks)
 void VO::FUN_00acc610(void* p) {
     if (!p) return;
@@ -785,3 +737,83 @@ void FUN_00accd70(int arr, uint n) {
 // --- equivalence checker address annotations (dummy declarations) ---
 namespace __equiv_ann {
 }
+
+// ---------------------------------------------------------------------------
+// 0x00acc140: the same code as 0x00aeae90, for the type used here.
+// ---------------------------------------------------------------------------
+#include <new>
+namespace port_00acc140 {
+void* __cdecl Allocate(unsigned size, const char* name, int flags, unsigned debugFlags, const char* file, int line);  // 0x00f473a0
+void __cdecl Deallocate(void* p);                        // 0x00f47380
+extern const char kAllocatorName[];
+extern const char kAllocatorFile[];
+struct RefObject {
+    virtual void AddRef();              // +0x00
+    virtual void Release();             // +0x04
+};
+struct ObjectPtr {
+    RefObject* mpObject;
+    ObjectPtr(const ObjectPtr& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~ObjectPtr() { if (mpObject) mpObject->Release(); }
+    ObjectPtr& operator=(const ObjectPtr& x)
+    {
+        RefObject* const pNew = x.mpObject;
+        RefObject* const pOld = mpObject;
+        if (pNew != pOld) {
+            if (pNew)
+                pNew->AddRef();
+            mpObject = pNew;
+            if (pOld)
+                pOld->Release();
+        }
+        return *this;
+    }
+};
+struct Element {
+    virtual void Method0();
+    bool      mbFlag;       // +0x04
+    ObjectPtr mObject;      // +0x08
+};
+Element* UninitializedMoveStart(Element* first, Element* last, Element* dest);
+Element* UninitializedMoveCommit(Element* first, Element* last, Element* dest);
+Element* CopyBackward(Element* first, Element* last, Element* resultEnd);
+static __forceinline Element* UninitializedMove(Element* first, Element* last, Element* dest)
+{
+    Element* const result = UninitializedMoveStart(first, last, dest);
+    UninitializedMoveCommit(first, last, dest);
+    return result;
+}
+// eastl::vector<Element>
+struct ElementVector {
+    Element* mpBegin;       // +0x00
+    Element* mpEnd;         // +0x04
+    Element* mpCapacity;    // +0x08
+    void DoInsertValue(Element* position, const Element& value);
+};
+
+// @ 0x00acc140
+void ElementVector::DoInsertValue(Element* position, const Element& value)
+{
+    if (mpEnd != mpCapacity) {
+        const Element* pValue = &value;
+        if (pValue >= position && pValue < mpEnd)
+            ++pValue;
+        ::new ((void*)mpEnd) Element(*(mpEnd - 1));
+        CopyBackward(position, mpEnd - 1, mpEnd);
+        *position = *pValue;
+        ++mpEnd;
+    } else {
+        const unsigned nPreviousSize = (unsigned)(mpEnd - mpBegin);
+        const unsigned nNewSize = nPreviousSize > 0 ? 2 * nPreviousSize : 1;
+        Element* const pNewData = nNewSize ? (Element*)Allocate(nNewSize * sizeof(Element), kAllocatorName, 0, 0, kAllocatorFile, 0xd1) : 0;
+        Element* pNewEnd = UninitializedMove(mpBegin, position, pNewData);
+        ::new ((void*)pNewEnd) Element(value);
+        pNewEnd = UninitializedMove(position, mpEnd, pNewEnd + 1);
+        if (mpBegin && ((int*)mpBegin)[-1])
+            Deallocate(mpBegin);
+        mpBegin = pNewData;
+        mpEnd = pNewEnd;
+        mpCapacity = pNewData + nNewSize;
+    }
+}
+}  // namespace port_00acc140

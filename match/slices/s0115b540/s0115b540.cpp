@@ -86,14 +86,11 @@ public:
 // @ 0x0115b540
 void HELPER_CMpegLayer3B::LoadBitRegisterB()
 {
-    if (mBitCount > 0x18)
-        return;
-    do {
-        unsigned int b = *mBufPtr2;
-        mCache |= b << (0x18u - (unsigned int)mBitCount);
+    while (mBitCount <= 0x18) {
+        mCache |= (unsigned int)*mBufPtr2 << (0x18 - mBitCount);
         mBufPtr2++;
         mBitCount += 8;
-    } while (mBitCount <= 0x18);
+    }
 }
 
 // ------------------------------------------------------------------ @ 0x0115b580

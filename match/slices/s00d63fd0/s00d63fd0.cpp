@@ -574,29 +574,89 @@ struct MoveParams {
 };
 extern float g_Const169ec8c, g_Const169ec90, g_Const169ec94;   // a Vector3 constant in .data
 
+// ---------------------------------------------------------------------------
+// 0x00d65150: the same code as 0x00d896f0, for the type used here.
+// ---------------------------------------------------------------------------
+#include <float.h>    // FLT_MAX
+namespace port_00d65150 {
+void __cdecl Deallocate(void* p);      // 0x00f47380
+struct Vec3 { float x, y, z; };
+extern Vec3 gDefaultFacing;             // 0x0169ec8c
+// The record a creature's locomotion body is driven with; the callee fills the buffer.
+struct LocomotionRequest {
+    int*  mpBegin;                      // +0x00
+    int*  mpEnd;                        // +0x04
+    int*  mpCapacity;                   // +0x08
+    int   pad0c[2];
+    float mFacingX, mFacingY, mFacingZ; // +0x14
+    float mfSpeed;                      // +0x20
+    int   m24;                          // +0x24
+    int   pad28[9];
+    bool  mb4c;                         // +0x4c
+    float m50, m54, m58;                // +0x50
+    int   m5c;                          // +0x5c
+    float m60;                          // +0x60
+    float m64;                          // +0x64
+    float m68;                          // +0x68
+    float m6c;                          // +0x6c
+    int   m70;                          // +0x70
+    LocomotionRequest(float x, float y, float z)
+    {
+        mpBegin = 0;
+        mpEnd = 0;
+        mpCapacity = 0;
+        mFacingX = x;
+        mFacingY = y;
+        mFacingZ = z;
+        mfSpeed = 1.0f;
+        m24 = 0;
+        mb4c = false;
+        m50 = 0.0f;
+        m54 = 0.0f;
+        m58 = 0.0f;
+        m60 = 2.0f;
+        m64 = 0.9f;
+        m5c = 0;
+        m68 = FLT_MAX;
+        m6c = 0.0f;
+        m70 = 0;
+    }
+};
+struct LocomotionBody {
+    virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03(); virtual void v04();
+    virtual void v05(); virtual void v06(); virtual void v07(); virtual void v08(); virtual void v09();
+    virtual void v10(); virtual void v11(); virtual void v12(); virtual void v13(); virtual void v14();
+    virtual void v15(); virtual void v16(); virtual void v17(); virtual void v18(); virtual void v19();
+    virtual void v20(); virtual void v21(); virtual void v22(); virtual void v23(); virtual void v24();
+    virtual void v25(); virtual void v26(); virtual void v27(); virtual void v28(); virtual void v29();
+    virtual void v30(); virtual void v31(); virtual void v32(); virtual void v33(); virtual void v34();
+    virtual void v35(); virtual void v36(); virtual void v37(); virtual void v38(); virtual void v39();
+    virtual void v40(); virtual void v41(); virtual void v42(); virtual void v43(); virtual void v44();
+    virtual void v45(); virtual void v46(); virtual void v47(); virtual void v48(); virtual void v49();
+    virtual void v50(); virtual void v51(); virtual void v52(); virtual void v53(); virtual void v54();
+    virtual void Submit(const LocomotionRequest& request);      // +0xdc
+};
+struct BehaviorQueue { void Clear(int lo, int hi); };   // 0x00bc98f0
+struct BehaviorTree { char pad00[8]; BehaviorQueue mQueue; };
+struct Creature {
+    char           pad000[0xc0];
+    LocomotionBody mBody;               // +0xc0
+    char           pad0c4[0xb4c - 0xc4];
+    BehaviorTree*  mpBehavior;          // +0xb4c
+    void StopActions();                 // 0x00c0ba10
+    void SetTarget(int target);         // 0x00c0b370
+};
+
 // @ 0x00d65150
-void ResetBehavior_00d65150(cSPCreatureBase* c)
+void EnterIdle(Creature* creature)
 {
-    c->FUN_00c0ba10();
-    MoveParams p;
-    p.data = 0;
-    p.u1 = 0; p.u2 = 0; p.u3 = 0;
-    p.g0 = g_Const169ec8c;
-    p.g1 = g_Const169ec90;
-    p.g2 = g_Const169ec94;
-    p.h = 1.0f;
-    p.z28 = 0;
-    p.b50 = 0;
-    p.zf0 = 0.0f; p.zf1 = 0.0f; p.zf2 = 0.0f;
-    p.i60 = 2;
-    p.k64 = 0.9f;
-    p.i60 = 0;
-    p.big = FLT_MAX;
-    p.zero70 = 0.0f;
-    p.i74 = 0;
-    c->L()->SlotDC(&p);
-    if (p.data && ((int*)p.data)[-1] != 0)
-        EASTL_dealloc(p.data);
-    c->B()->Stim()->ClearAll(0, 0x10);
-    c->FUN_00c0b370(-1);
+    creature->StopActions();
+    LocomotionRequest request(gDefaultFacing.x, gDefaultFacing.y, gDefaultFacing.z);
+    creature->mBody.Submit(request);
+    int* const buffer = request.mpBegin;
+    if (buffer != 0 && buffer[-1] != 0)
+        Deallocate(buffer);
+    creature->mpBehavior->mQueue.Clear(0, 0x10);
+    creature->SetTarget(-1);
 }
+}  // namespace port_00d65150

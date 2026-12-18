@@ -105,6 +105,16 @@ void __fastcall FUN_011f3130(void* desc)
 //  FUN_011f3160 @ 0x011f3160 -- VertexDescriptor deep copy (this=src, dst on stack)
 // @ 0x011f3160
 // ===================================================================================
+struct VDElement
+{
+  u16 stream;
+  u16 offset;
+  u8 type;
+  u8 method;
+  u8 usage;
+  u8 usageIndex;
+  u32 hash;
+};
 void* VD::FUN_011f3160(void* dst)
 {
   u8* s = (u8*)this;
@@ -123,15 +133,17 @@ void* VD::FUN_011f3160(void* dst)
   *(u32*)(d + 0x10) = *(u32*)(s + 0x10);
   *(u32*)(d + 0x14) = *(u32*)(s + 0x14);
 
-  u32 n = *(u16*)(s + 0xc);
-  // copy n 12-byte element records at offset 0x18, high-to-low (source may alias dst)
-  for (u32 k = n; k-- > 0; ) {
-    const u8* se = s + 0x18 + 12 * k;
-    u8* de = d + 0x18 + 12 * k;
-    for (int j = 0; j < 12; ++j)
-      de[j] = se[j];
+  u32 i = *(u16*)(s + 0xc);
+  while (i--)
+  {
+    ((VDElement*)(d + 0x18))[i].stream = ((VDElement*)(s + 0x18))[i].stream;
+    ((VDElement*)(d + 0x18))[i].offset = ((VDElement*)(s + 0x18))[i].offset;
+    ((VDElement*)(d + 0x18))[i].type = ((VDElement*)(s + 0x18))[i].type;
+    ((VDElement*)(d + 0x18))[i].method = ((VDElement*)(s + 0x18))[i].method;
+    ((VDElement*)(d + 0x18))[i].usage = ((VDElement*)(s + 0x18))[i].usage;
+    ((VDElement*)(d + 0x18))[i].usageIndex = ((VDElement*)(s + 0x18))[i].usageIndex;
+    ((VDElement*)(d + 0x18))[i].hash = ((VDElement*)(s + 0x18))[i].hash;
   }
-
   FUN_011f2c00(dst);
   return dst;
 }
@@ -302,7 +314,7 @@ void __fastcall FUN_011f3580(int par)
     (*(void(__stdcall**)(void*))(*(u32*)obj + 0x30))(obj);
   }
 
-  for (int i = 3; i >= 0; --i) {
+  for (u32 i = 4; i--; ) {
     if (ActiveState::m_stream[i].vb == *(void**)(p + 4)) {
       ActiveState::m_stream[i].vb = 0;
       ActiveState::m_stream[i].offset = 0;

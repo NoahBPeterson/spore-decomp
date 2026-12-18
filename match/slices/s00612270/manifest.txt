@@ -11,3 +11,4 @@ slices/s00612270/s00612270.cpp  ?reserve@PropVector@eastl@@QAEXI@Z  00613020  /O
 slices/s00612270/s00612270.cpp  ??0cPropertyBag@@QAE@II@Z  00612f00  /O2 /MD /Gy /TP /arch:SSE /GS-
 slices/s00612270/s00612270.cpp  ?erase@Elem16Vector@@QAEPAUElem16@@PAU2@0@Z  006130e0  /O2 /MD /Gy /TP /arch:SSE /GS-
 slices/s00612270/s00612270.cpp  ?UninitializedCopyIter@@YA?AUGenIter@@UCGenIter@@0U1@@Z  00612e00  /O2 /MD /Gy /TP /arch:SSE /GS-
+slices/s00612270/s00612270.cpp  ?assign@ARVector@port_00613140@@QAEXPBUAR_s00a2_af30@2@00@Z  00613140  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast

@@ -1,1 +1,2 @@
 slices/s00cbbdc0/s00cbbdc0.cpp  ?FUN_00cbcb70@@YIHH@Z  00cbcb70  /O2 /MD /Gy /TP /arch:SSE
+slices/s00cbbdc0/s00cbbdc0.cpp  ?FUN_00cbc200@StarVec@port_00cbc200@@QAEXPAXIPBX@Z  00cbc200  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-

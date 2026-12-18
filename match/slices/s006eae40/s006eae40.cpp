@@ -239,23 +239,7 @@ void fbe50(uint* p1, uint* p2, uint v)
         p1 += 2;
     }
 }
-
-// ---------------------------------------------------------------------------
-// @ 0x006ebea0
-void fbea0(uint* p1, uint* p2, uint* p3, int p4)
-{
-    f_ac3fa0(p1, p2, p4);
-    for (uint* it = p2; it < p3; it += 2) {
-        uint a = *it;
-        if (*p1 < a) {
-            uint b = it[1];
-            *it = *p1;
-            it[1] = p1[1];
-            f_ac2060(p1, 0, ((int)p2 - (int)p1) >> 3, 0, a, b, p4);
-        }
-    }
-    f9d0(p1, p2, p4);
-}
+void fbea0(uint* p1, uint* p2, uint* p3, int p4);
 
 // ---------------------------------------------------------------------------
 // @ 0x006ebf50
@@ -652,3 +636,31 @@ int EffectsRenderer::ReleaseAndDrawModelBuffer()
         mCounter370++;
     return 0;
 }
+
+// ---------------------------------------------------------------------------
+// 0x006ebea0: the same code as 0x00d3b620, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_006ebea0 {
+struct SortEntry { unsigned int mnKey; int mnValue; };
+void HeapAdjust(SortEntry* v, int top, int n, int hole, void* value, int key, int cmp);
+void HeapSort(SortEntry* begin, SortEntry* end, int cmp);
+struct SortCompare { int v; };
+void HeapMake(SortEntry* begin, SortEntry* end, SortCompare cmp);
+
+// @ 0x006ebea0
+void QuickSort(SortEntry* begin, SortEntry* mid, SortEntry* end, SortCompare cmp)
+{
+    HeapMake(begin, mid, cmp);
+    int c = cmp.v;
+    for (SortEntry* p = mid; p < end; ++p)
+    {
+        if (p->mnKey > begin->mnKey)
+        {
+            SortEntry tmp = *p;
+            *p = *begin;
+            HeapAdjust(begin, 0, (int)(mid - begin), 0, (void*)tmp.mnKey, tmp.mnValue, c);
+        }
+    }
+    HeapSort(begin, mid, c);
+}
+}  // namespace port_006ebea0

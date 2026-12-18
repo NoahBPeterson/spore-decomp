@@ -244,46 +244,6 @@ struct Trixie {
     bool Read();
 };
 
-// =============================================================================
-// @ 0x00a3fde0
-void VecTE::DoInsertValue(TrackEntry* pos, const TrackEntry& value) {
-    TrackEntry* end = mpEnd;
-    if (end != mpCapacity) {
-        const TrackEntry* v = &value;
-        if (pos <= v && v < end) v += 1;
-        if (end)
-            ::new ((void*)end) TrackEntry(*(end - 1));
-        FUN_00a3fcd0((u32*)pos, (u32*)(end - 1), (u32*)end);
-        if (v != pos)
-            pos->mName.Assign((char*)v->mName.mpBegin, (char*)v->mName.mpEnd);
-        pos->mItems.Assign(v->mItems);
-        mpEnd = end + 1;
-        return;
-    }
-    int n = (int)(mpEnd - mpBegin);
-    TrackEntry* nd;
-    if (n == 0) {
-        n = 1;
-        nd = (TrackEntry*)EAAllocate(n * 0x24, kEastlTag, 0, 0, (int)kEastlFile, 0xd1);
-    } else {
-        n = n * 2;
-        if (n == 0) nd = 0;
-        else nd = (TrackEntry*)EAAllocate(n * 0x24, kEastlTag, 0, 0, (int)kEastlFile, 0xd1);
-    }
-    TrackEntry* oldBegin = mpBegin;
-    TrackEntry* endp = (TrackEntry*)FUN_00a3f6e0(oldBegin, pos, nd);
-    FUN_00a3f3f0((u32*)oldBegin, (u32*)pos, (int)nd);
-    if (endp)
-        ::new ((void*)endp) TrackEntry(value);
-    TrackEntry* oldEnd = mpEnd;
-    TrackEntry* ni = (TrackEntry*)FUN_00a3f6e0(pos, oldEnd, endp + 1);
-    FUN_00a3f3f0((u32*)pos, (u32*)oldEnd, (int)(endp + 1));
-    if (oldBegin != 0 && ((int*)oldBegin)[-1] != 0) operator delete(oldBegin);
-    mpEnd = ni;
-    mpBegin = nd;
-    mpCapacity = nd + n;
-}
-
 // @ 0x00a3ffa0
 VecTE& VecTE::operator=(const VecTE& src) {
     if (&src == this) return *this;
@@ -352,46 +312,6 @@ Track* FUN_00a401d0(Track* first, Track* last, Track* dst) {
         } while (last != first);
     }
     return dst;
-}
-
-// @ 0x00a40230
-void VecTrack::DoInsertValue(Track* pos, const Track& value) {
-    Track* end = mpEnd;
-    if (end != mpCapacity) {
-        const Track* v = &value;
-        if (pos <= v && v < end) v += 1;
-        if (end)
-            ::new ((void*)end) Track(*(end - 1));
-        FUN_00a401d0(pos, end - 1, end);
-        if (v != pos)
-            pos->mName.Assign((char*)v->mName.mpBegin, (char*)v->mName.mpEnd);
-        pos->mShufflers = v->mShufflers;
-        pos->mRythms = v->mRythms;
-        mpEnd = end + 1;
-        return;
-    }
-    int n = (int)(mpEnd - mpBegin);
-    Track* nd;
-    if (n == 0) {
-        n = 1;
-        nd = (Track*)EAAllocate(n * 0x38, kEastlTag, 0, 0, (int)kEastlFile, 0xd1);
-    } else {
-        n = n * 2;
-        if (n == 0) nd = 0;
-        else nd = (Track*)EAAllocate(n * 0x38, kEastlTag, 0, 0, (int)kEastlFile, 0xd1);
-    }
-    Track* oldBegin = mpBegin;
-    Track* endp = (Track*)FUN_00a3fc40(oldBegin, pos, nd);
-    FUN_00a3f840((u32*)oldBegin, (u32*)pos, (int)nd);
-    if (endp)
-        ::new ((void*)endp) Track(value);
-    Track* oldEnd = mpEnd;
-    Track* ni = (Track*)FUN_00a3fc40(pos, oldEnd, endp + 1);
-    FUN_00a3f840((u32*)pos, (u32*)oldEnd, (int)(endp + 1));
-    if (oldBegin != 0 && ((int*)oldBegin)[-1] != 0) operator delete(oldBegin);
-    mpEnd = ni;
-    mpBegin = nd;
-    mpCapacity = nd + n;
 }
 
 // @ 0x00a40410
@@ -576,3 +496,166 @@ bool Trixie::Read() {
     if (handle) handle->Release();
     return result;
 }
+
+// ---------------------------------------------------------------------------
+// 0x00a40230: the same code as 0x0083baa0, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00a40230 {
+void* __cdecl Allocate(unsigned size, const char* name, int flags, unsigned debugFlags, const char* file, int line);  // 0x00f473a0
+void __cdecl Deallocate(void* p);                        // 0x00f47380
+extern const char kAllocatorName[];
+extern const char kAllocatorFile[];
+struct NameString {
+    char* mpBegin;
+    char* mpEnd;
+    char* mpCapacity;
+    int   mAllocator;
+    NameString& assign(const char* pBegin, const char* pEnd);     // 0x00454cb0
+    NameString& operator=(const NameString& x)
+    {
+        if (&x != this)
+            assign(x.mpBegin, x.mpEnd);
+        return *this;
+    }
+};
+struct ValueVector {
+    int mData[5];
+    ValueVector& operator=(const ValueVector& x);                 // 0x00a3ffa0
+};
+struct Element {
+    NameString  mName;      // +0x00
+    ValueVector mFirst;     // +0x10
+    ValueVector mSecond;    // +0x24
+    Element(const Element& x);
+    ~Element();
+};
+Element* UninitializedMoveStart(Element* first, Element* last, Element* dest);
+Element* UninitializedMoveCommit(Element* first, Element* last, Element* dest);
+Element* CopyBackward(Element* first, Element* last, Element* resultEnd);
+static __forceinline Element* UninitializedMove(Element* first, Element* last, Element* dest)
+{
+    Element* const result = UninitializedMoveStart(first, last, dest);
+    UninitializedMoveCommit(first, last, dest);
+    return result;
+}
+// eastl::vector<Element>
+struct ElementVector {
+    Element* mpBegin;       // +0x00
+    Element* mpEnd;         // +0x04
+    Element* mpCapacity;    // +0x08
+    void DoInsertValue(Element* position, const Element& value);
+};
+
+// @ 0x00a40230
+void ElementVector::DoInsertValue(Element* position, const Element& value)
+{
+    if (mpEnd != mpCapacity) {
+        const Element* pValue = &value;
+        if (pValue >= position && pValue < mpEnd)
+            ++pValue;
+        ::new ((void*)mpEnd) Element(*(mpEnd - 1));
+        CopyBackward(position, mpEnd - 1, mpEnd);
+        *position = *pValue;
+        ++mpEnd;
+    } else {
+        const unsigned nPreviousSize = (unsigned)(mpEnd - mpBegin);
+        const unsigned nNewSize = nPreviousSize > 0 ? 2 * nPreviousSize : 1;
+        Element* pNewData;
+        if (nNewSize) {
+            const unsigned nBytes = nNewSize * sizeof(Element);
+            pNewData = (Element*)Allocate(nBytes, kAllocatorName, 0, 0, kAllocatorFile, 0xd1);
+        } else {
+            pNewData = 0;
+        }
+        Element* pNewEnd = UninitializedMove(mpBegin, position, pNewData);
+        ::new ((void*)pNewEnd) Element(value);
+        pNewEnd = UninitializedMove(position, mpEnd, pNewEnd + 1);
+        if (mpBegin && ((int*)mpBegin)[-1])
+            Deallocate(mpBegin);
+        mpBegin = pNewData;
+        mpEnd = pNewEnd;
+        mpCapacity = pNewData + nNewSize;
+    }
+}
+}  // namespace port_00a40230
+
+// ---------------------------------------------------------------------------
+// 0x00a3fde0: the same code as 0x0083a580, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00a3fde0 {
+void* __cdecl Allocate(unsigned size, const char* name, int flags, unsigned debugFlags, const char* file, int line);  // 0x00f473a0
+void __cdecl Deallocate(void* p);                        // 0x00f47380
+extern const char kAllocatorName[];
+extern const char kAllocatorFile[];
+struct NameString {
+    char* mpBegin;
+    char* mpEnd;
+    char* mpCapacity;
+    int   mAllocator;
+    NameString& assign(const char* pBegin, const char* pEnd);     // 0x00454cb0
+    NameString& operator=(const NameString& x)
+    {
+        if (&x != this)
+            assign(x.mpBegin, x.mpEnd);
+        return *this;
+    }
+};
+struct ValueVector {
+    int mData[5];
+    ValueVector& operator=(const ValueVector& x);                 // 0x00a3e130
+};
+struct Element {
+    NameString  mName;       // +0x00
+    ValueVector mValues;     // +0x10
+    Element(const Element& x);
+    ~Element();
+};
+Element* UninitializedMoveStart(Element* first, Element* last, Element* dest);
+Element* UninitializedMoveCommit(Element* first, Element* last, Element* dest);
+Element* CopyBackward(Element* first, Element* last, Element* resultEnd);
+static __forceinline Element* UninitializedMove(Element* first, Element* last, Element* dest)
+{
+    Element* const result = UninitializedMoveStart(first, last, dest);
+    UninitializedMoveCommit(first, last, dest);
+    return result;
+}
+// eastl::vector<Element>
+struct ElementVector {
+    Element* mpBegin;       // +0x00
+    Element* mpEnd;         // +0x04
+    Element* mpCapacity;    // +0x08
+    void DoInsertValue(Element* position, const Element& value);
+};
+
+// @ 0x00a3fde0
+void ElementVector::DoInsertValue(Element* position, const Element& value)
+{
+    if (mpEnd != mpCapacity) {
+        const Element* pValue = &value;
+        if (pValue >= position && pValue < mpEnd)
+            ++pValue;
+        ::new ((void*)mpEnd) Element(*(mpEnd - 1));
+        CopyBackward(position, mpEnd - 1, mpEnd);
+        *position = *pValue;
+        ++mpEnd;
+    } else {
+        const unsigned nPreviousSize = (unsigned)(mpEnd - mpBegin);
+        const unsigned nNewSize = nPreviousSize > 0 ? 2 * nPreviousSize : 1;
+        Element* pNewData;
+        if (nNewSize) {
+            const unsigned nBytes = nNewSize * sizeof(Element);
+            pNewData = (Element*)Allocate(nBytes, kAllocatorName, 0, 0, kAllocatorFile, 0xd1);
+        } else {
+            pNewData = 0;
+        }
+        Element* pNewEnd = UninitializedMove(mpBegin, position, pNewData);
+        ::new ((void*)pNewEnd) Element(value);
+        pNewEnd = UninitializedMove(position, mpEnd, pNewEnd + 1);
+        if (mpBegin && ((int*)mpBegin)[-1])
+            Deallocate(mpBegin);
+        mpBegin = pNewData;
+        mpEnd = pNewEnd;
+        mpCapacity = pNewData + nNewSize;
+    }
+}
+}  // namespace port_00a3fde0

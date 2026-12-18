@@ -3498,8 +3498,10 @@ char Coder_s0068_e670::Begin(char external)
     }
     mStream.clear();
     if (mState != 1) return 0;
-    if (mData.mpBegin == mData.mpEnd) return 0;
-    if ((u32)(mData.mpEnd - mData.mpBegin) != f40) return 0;
+    const u8* const last = (const u8*)mData.mpEnd;
+    const u8* const first = (const u8*)mData.mpBegin;
+    if (first == last) return 0;
+    if ((u32)(last - first) != f40) return 0;
 
     ((Coder*)this)->MaskInit();
     u32 local[2];

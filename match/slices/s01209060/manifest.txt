@@ -17,3 +17,4 @@ slices/s01209060/s01209060.cpp  ?setCentreOfRotationLocal@hkSweptTransformUtil@@
 slices/s01209060/s01209060.cpp  ?getWithDefault@hkStringMapBase@@QBEIPBDI@Z  01209a40  /vc71 /O2 /MD /Gy /EHsc /TP
 slices/s01209060/s01209060.cpp  ?collapseTree@hkUnionFind@@AAEXXZ  01209620  /vc71 /O2 /MD /Gy /EHsc /TP
 slices/s01209060/s01209060.cpp  ?findKey@hkStringMapBase@@QBEHPBD@Z  012099c0  /vc71 /O2 /MD /Gy /EHsc /TP
+slices/s01209060/s01209060.cpp  ?insert@hkStringMapBase@@QAEXPBDI@Z  01209910  /vc71 /O2 /MD /Gy /EHsc /TP

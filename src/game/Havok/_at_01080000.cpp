@@ -1489,19 +1489,32 @@ hkEntity_s0108_8960* hkEntity_delete(hkEntity_s0108_8960* e)
     return (hkEntity_s0108_8960*)1;
 }
 
+template <typename A>
+static __forceinline void hkInitArray_01088d20(A& array)
+{
+    array.m_data = 0;
+    array.m_size = 0;
+    array.m_capacityAndFlags = HK_ARRAY_DONT_DEALLOCATE;
+}
+static __forceinline void hkInitMaterial_01088d20(hkMaterial_s0108_8960& material)
+{
+    material.m_friction = 0.5f;
+    material.m_restitution = 0.4f;
+}
+
 // @ 0x01088d20
 hkEntity_s0108_8960::hkEntity_s0108_8960(const hkShape_s0108_8960* shape)
 : hkWorldObject_s0108_8960(shape, 1 /* BROAD_PHASE_ENTITY */)
 {
-    m_material.m_friction = 0.5f;                 // 0x3f000000
-    m_material.m_restitution = 0.4f;              // 0x3ecccccd
-    m_constraintsMaster.m_data = 0; m_constraintsMaster.m_size = 0; m_constraintsMaster.m_capacityAndFlags = HK_ARRAY_DONT_DEALLOCATE;
-    m_constraintsSlave.m_data = 0;  m_constraintsSlave.m_size = 0;  m_constraintsSlave.m_capacityAndFlags = HK_ARRAY_DONT_DEALLOCATE;
-    m_constraintRuntime.m_data = 0; m_constraintRuntime.m_size = 0; m_constraintRuntime.m_capacityAndFlags = HK_ARRAY_DONT_DEALLOCATE;
-    m_collisionListeners.m_data = 0; m_collisionListeners.m_size = 0; m_collisionListeners.m_capacityAndFlags = HK_ARRAY_DONT_DEALLOCATE;
-    m_activationListeners.m_data = 0; m_activationListeners.m_size = 0; m_activationListeners.m_capacityAndFlags = HK_ARRAY_DONT_DEALLOCATE;
-    m_entityListeners.m_data = 0; m_entityListeners.m_size = 0; m_entityListeners.m_capacityAndFlags = HK_ARRAY_DONT_DEALLOCATE;
-    m_actions.m_data = 0; m_actions.m_size = 0; m_actions.m_capacityAndFlags = HK_ARRAY_DONT_DEALLOCATE;
+    m_material.m_friction = 0.5f;
+    m_material.m_restitution = 0.4f;
+    hkInitArray_01088d20(m_constraintsMaster);
+    hkInitArray_01088d20(m_constraintsSlave);
+    hkInitArray_01088d20(m_constraintRuntime);
+    hkInitArray_01088d20(m_collisionListeners);
+    hkInitArray_01088d20(m_activationListeners);
+    hkInitArray_01088d20(m_entityListeners);
+    hkInitArray_01088d20(m_actions);
     m_simulationIsland = 0;
     m_deactivator = 0;
     m_storageIndex = 0xffff;
@@ -1717,25 +1730,37 @@ float __fastcall hkGenericConstraint_calcAngle(int axis, const hkVector4_s0108_8
     return hkMath::atan2fApproximation(d1, d2);
 }
 
+static __forceinline void hkSetNeg4_010898f0(hkVector4_s0108_98f0& out, const hkVector4_s0108_98f0& in)
+{
+    out.x = -in.x;
+    out.y = -in.y;
+    out.z = -in.z;
+    out.w = -in.w;
+}
+static __forceinline void hkCopy4_010898f0(hkVector4_s0108_98f0& out, const hkVector4_s0108_98f0& in)
+{
+    out.x = in.x;
+    out.y = in.y;
+    out.z = in.z;
+    out.w = in.w;
+}
+
 // @ 0x010898f0
 void hkGenericConstraintData_s0108_98f0::constrainToAngularW( int*& currentCommand, hkVector4_s0108_98f0*& currentData, const hkGenericConstraintDataScheme_s0108_98f0& scheme, hkGenericConstraintDataParameters& vars, const hkConstraintQueryIn& in, hkConstraintQueryOut_s0108_98f0& out ) const
 {
     const int axis = *++currentCommand;
 
-    hk1dAngularBilateralInfo info;
-    info.m_axisB = vars.m_angularBasisAw[ s_mod3[axis + 1] ];
-    info.m_axisA = vars.m_angularBasisAw[ s_mod3[axis + 2] ];
-    info.m_axisW = vars.m_angularBasisBw[ axis ];
-    f010aa1e0( &info, &in, &out );
+    __declspec(align(16)) hk1dAngularBilateralInfo info;
+    hkCopy4_010898f0(info.m_axisB, vars.m_angularBasisAw[s_mod3[axis + 1]]);
+    hkCopy4_010898f0(info.m_axisA, vars.m_angularBasisAw[s_mod3[axis + 2]]);
+    hkCopy4_010898f0(info.m_axisW, vars.m_angularBasisBw[axis]);
+    f010aa1e0(&info, &in, &out);
 
-    hkVector4_s0108_98f0 negB;
-    negB.x = -info.m_axisB.x;
-    negB.y = -info.m_axisB.y;
-    negB.z = -info.m_axisB.z;
-    negB.w = -info.m_axisB.w;
-    info.m_axisB = info.m_axisA;
-    info.m_axisA = negB;
-    f010aa1e0( &info, &in, &out );
+    __declspec(align(16)) hkVector4_s0108_98f0 negB;
+    hkSetNeg4_010898f0(negB, info.m_axisB);
+    hkCopy4_010898f0(info.m_axisB, info.m_axisA);
+    hkCopy4_010898f0(info.m_axisA, negB);
+    f010aa1e0(&info, &in, &out);
 
     vars.m_currentResult += 2;
 }
@@ -1787,10 +1812,10 @@ void hkGenericConstraintData_s0108_98f0::setAngularLimitW( int*& currentCommand,
 {
     const int axis = *++currentCommand;
 
+    const hkVector4_s0108_98f0& a = vars.m_angularBasisAw[ axis ];
     hk1dAngularLimitInfo info;
-    info.m_tau   = 0.5f;
-    info.m_axis  = vars.m_angularBasisAw[ axis ];
-
+    info.m_tau = 0.5f;
+    info.m_axis  = a;
     info.m_angle = hkGenericConstraint_calcAngle( axis, (const hkVector4_s0108_98f0*)&vars );
 
     hkVector4_s0108_98f0* limits = currentData++;
@@ -2157,7 +2182,7 @@ void hkGenericConstraintData_s0108_a3f0::buildJacobianInternal( const hkGenericC
 // @ 0x0108aa40
 hkGenericConstraintData_s0108_a3f0::hkGenericConstraintData_s0108_a3f0()
 {
-    m_scheme.m_info.m_sizeOfSchemas = 24;
+    int& n = m_scheme.m_info.m_sizeOfSchemas; n += 24;
 }
 
 // @ 0x0108aaa0
@@ -2644,24 +2669,24 @@ void hkPhantom_s0108_e080::overlapPushBack(void* value)
 void hkAabbPhantom::calcStatistics(hkStatisticsCollector_s0108_e080* c) const
 {
     ((const hkWorldObjectMember*)this)->calcStatistics(c);
-    if (m_overlapListeners.m_capacityAndFlags >= 0)
+    if ((m_overlapListeners.m_capacityAndFlags & 0x80000000) == 0)
         c->addArray("OvrlapLisPtr", 4, m_overlapListeners.m_data,
                     m_overlapListeners.m_size << 2,
-                    (m_overlapListeners.m_capacityAndFlags & 0x3fffffff) << 2);
-    if (m_phantomListeners.m_capacityAndFlags >= 0)
+                    (m_overlapListeners.m_capacityAndFlags & 0x3fffffff) * 0x4);
+    if ((m_phantomListeners.m_capacityAndFlags & 0x80000000) == 0)
         c->addArray("PhantmLisPtr", 4, m_phantomListeners.m_data,
                     m_phantomListeners.m_size << 2,
-                    (m_phantomListeners.m_capacityAndFlags & 0x3fffffff) << 2);
+                    (m_phantomListeners.m_capacityAndFlags & 0x3fffffff) * 0x4);
 }
 
 // @ 0x0108e5e0
 void hkPhantom_s0108_e080::deallocateInternalArrays()
 {
     if (m_overlapListeners.m_size == 0) {
-        if (m_overlapListeners.m_capacityAndFlags >= 0) {
+        if ((m_overlapListeners.m_capacityAndFlags & 0x80000000) == 0) {
             void* tls = TlsGetValue(g_hkThreadMemoryTls_s0108_e080);
             ((hkThreadMemory*)tls)->deallocateChunk(m_overlapListeners.m_data,
-                                           (m_overlapListeners.m_capacityAndFlags & 0x3fffffff) << 2, 0x14);
+                                           (m_overlapListeners.m_capacityAndFlags & 0x3fffffff) * 0x4, 0x14);
         }
         int cap = (int32_t)((m_overlapListeners.m_capacityAndFlags & 0xc0000000u) | 0x80000000u);
         m_overlapListeners.m_data = 0;
@@ -2669,10 +2694,10 @@ void hkPhantom_s0108_e080::deallocateInternalArrays()
         m_overlapListeners.m_capacityAndFlags = cap;
     }
     if (m_phantomListeners.m_size == 0) {
-        if (m_phantomListeners.m_capacityAndFlags >= 0) {
+        if ((m_phantomListeners.m_capacityAndFlags & 0x80000000) == 0) {
             void* tls = TlsGetValue(g_hkThreadMemoryTls_s0108_e080);
             ((hkThreadMemory*)tls)->deallocateChunk(m_phantomListeners.m_data,
-                                           (m_phantomListeners.m_capacityAndFlags & 0x3fffffff) << 2, 0x14);
+                                           (m_phantomListeners.m_capacityAndFlags & 0x3fffffff) * 0x4, 0x14);
         }
         int cap = (int32_t)((m_phantomListeners.m_capacityAndFlags & 0xc0000000u) | 0x80000000u);
         m_phantomListeners.m_data = 0;

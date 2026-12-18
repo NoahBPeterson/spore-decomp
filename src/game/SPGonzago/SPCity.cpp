@@ -5666,19 +5666,22 @@ int __fastcall FUN_00bd8a00(cCity* ecx_this, void* edx)
 // @ 0x00bd8aa0
 int __fastcall FUN_00bd8aa0(cCity* ecx_this, void* edx)
 {
+    int result = 0;
     switch (ecx_this->i540) {
     case 0:
-        return (-(int)(ecx_this->b519 != 0) & 0xfffffffd) + 8;
+        result = ecx_this->b519 ? 5 : 8;
+        break;
     case 1:
-        return (ecx_this->b519 == 0) * 2 + 4;
+        result = ecx_this->b519 ? 4 : 6;
+        break;
     case 2:
-        return (ecx_this->b519 == 0) + 3;
+        result = ecx_this->b519 ? 3 : 4;
+        break;
+    default:
+        if (((SimCivObject_c7_s00b8_dab0*)FUN_010212a0())->GetRecordType() == 5)
+            result = 8;
     }
-    if (((SimCivObject_c7_s00b8_dab0*)FUN_010212a0())->GetRecordType() == 5) {
-        return 8;
-    }
-    int r = 0;
-    return r;
+    return result;
 }
 
 // @ 0x00bd8b10

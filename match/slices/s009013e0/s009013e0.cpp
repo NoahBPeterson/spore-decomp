@@ -678,24 +678,6 @@ HashNode* HashA::FUN_00901f90(HashNode* pHead, const wchar_t* const& key, unsign
     return 0;
 }
 
-// @ 0x009020b0
-HIter HashA::FUN_009020b0(const wchar_t* const& key)
-{
-    unsigned int h = (key != 0) ? FNV1_String16(key, 0x811c9dc5u, 0) : 0;
-    unsigned int cnt = mnBucketCount;
-    void** pBucket = mpBucket + (h % cnt);
-    HashNode* n = FUN_00901f90((HashNode*)*pBucket, key, h);
-    HIter it;
-    if (n != 0) {
-        it.mpNode = n;
-        it.mpBucket = pBucket;
-    } else {
-        it.mpNode = mpBucket[cnt];
-        it.mpBucket = mpBucket + cnt;
-    }
-    return it;
-}
-
 // @ 0x00902140
 InsertRet HashA::FUN_00902140(const StrIdPair& value, int t)
 {
@@ -808,3 +790,47 @@ wchar_t* sStrDup(const wchar_t* str, TokenIOContext* ctx)
 }
 
 } } // namespace EA::XML
+
+// ---------------------------------------------------------------------------
+// 0x009020b0: the same code as 0x0096ab90, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_009020b0 {
+namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned int, int); } }
+struct ChannelColorNode {
+  const char* mKey;                                                        // +0x00
+  unsigned int mColor;                                                         // +0x04
+  ChannelColorNode* mpNext;                                                // +0x08
+};
+struct ChannelColorMap {
+  unsigned int mFunctors;                                                      // +0x00
+  ChannelColorNode** mpBuckets;                                            // +0x04
+  unsigned int mnBucketCount;                                                  // +0x08
+  unsigned int mnElementCount;                                                 // +0x0c
+  float mfMaxLoadFactor;                                                   // +0x10
+  float mfGrowthFactor;                                                    // +0x14
+  unsigned int mnNextResize;                                                   // +0x18
+
+  struct ChannelColorIterV_9020b0 find(const char* const& key);              // 0x009020b0
+  ChannelColorNode* DoFindNodeM(ChannelColorNode* node, const char* const& key, unsigned int hash) const;
+};
+// eastl::hashtable_iterator view: built in a stack temporary, copied to the return slot.
+struct ChannelColorIterV_9020b0 {
+  ChannelColorNode* mpNode;
+  ChannelColorNode** mpBucket;
+  ChannelColorIterV_9020b0(ChannelColorNode* n, ChannelColorNode** b) : mpNode(n), mpBucket(b) {}
+  explicit ChannelColorIterV_9020b0(ChannelColorNode** b) : mpNode(*b), mpBucket(b) {}
+  ChannelColorIterV_9020b0(const ChannelColorIterV_9020b0& x) : mpNode(x.mpNode), mpBucket(x.mpBucket) {}
+};
+
+// @ 0x009020b0
+ChannelColorIterV_9020b0 ChannelColorMap::find(const char* const& key)
+{
+  const char* const p = key;
+  unsigned int hash = p ? EA::Hash::FNV1_String8(p, 0x811c9dc5u, 0) : 0;
+  unsigned int nbuckets = mnBucketCount;
+  ChannelColorNode** buckets = mpBuckets;
+  ChannelColorNode** slot = buckets + (hash % nbuckets);
+  ChannelColorNode* found = DoFindNodeM(*slot, key, hash);
+  return found ? ChannelColorIterV_9020b0(found, slot) : ChannelColorIterV_9020b0(buckets + nbuckets);
+}
+}  // namespace port_009020b0

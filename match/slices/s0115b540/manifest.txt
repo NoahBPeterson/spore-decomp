@@ -1,3 +1,4 @@
 # source (relative to match/)   symbol   original VA   [cl flags override]
 slices/s0115b540/s0115b540.cpp  GetScaleFactors@HELPER_CMpegLayer3B  0115b910
 slices/s0115b540/s0115b540.cpp  ?GetScaleFactorsB@HELPER_CMpegLayer3B@core@audio@rw@@QAEXHH@Z  0115c200  /O2 /MD /Gy /EHsc /TP /GS-
+slices/s0115b540/s0115b540.cpp  ?LoadBitRegisterB@HELPER_CMpegLayer3B@core@audio@rw@@QAEXXZ  0115b540  /O2 /MD /Gy /TP

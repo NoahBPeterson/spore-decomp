@@ -79,12 +79,39 @@ struct hkQuaternionOps
 };
 // ---- items of slice s01090a70 end
 
+static __forceinline void hkSetCross(hkQuaternion& out, const hkQuaternion& a, const hkQuaternion& b)
+{
+    const float nx = a.y * b.z - a.z * b.y;
+    const float ny = a.z * b.x - a.x * b.z;
+    const float nz = a.x * b.y - a.y * b.x;
+    out.x = nx;
+    out.y = ny;
+    out.z = nz;
+    out.w = 0.0f;
+}
+static __forceinline void hkSubMul4(hkQuaternion& out, float s, const hkQuaternion& a)
+{
+    out.x = out.x - s * a.x;
+    out.y = out.y - s * a.y;
+    out.z = out.z - s * a.z;
+    out.w = out.w - s * a.w;
+}
+static __forceinline void hkAddMul4(hkQuaternion& out, float s, const hkQuaternion& a)
+{
+    out.x = s * a.x + out.x;
+    out.y = s * a.y + out.y;
+    out.z = s * a.z + out.z;
+    out.w = s * a.w + out.w;
+}
+
 // @ 0x01091970
 void hkQuaternionOps::setMulInverse(const hkQuaternion& q0, const hkQuaternion& q1)
 {
     hkQuaternion& out = *(hkQuaternion*)this;
-    out.x = q0.z * q1.y - q0.y * q1.z - q0.w * q1.x + q1.w * q0.x;
-    out.y = q0.x * q1.z - q0.z * q1.x - q0.w * q1.y + q1.w * q0.y;
-    out.z = q0.y * q1.x - q0.x * q1.y - q0.w * q1.z + q1.w * q0.z;
-    out.w = q0.x * q1.x + q0.y * q1.y + q0.w * q1.w + q0.z * q1.z;
+    hkSetCross(out, q1, q0);
+    hkSubMul4(out, q0.w, q1);
+    hkAddMul4(out, q1.w, q0);
+    const float& rw = q1.w;
+    const float s = rw;
+    out.w = (q0.x * q1.x + q0.y * q1.y + s * q0.w) + q0.z * q1.z;
 }

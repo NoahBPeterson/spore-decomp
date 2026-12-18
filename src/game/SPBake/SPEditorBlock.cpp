@@ -6526,10 +6526,7 @@ void cSPEditorBlock_s0044_0110::F440110(float f)
 namespace SP {
 void cSPEditorBlock_s0044_0110::F40390(float f)
 {
-    float lo = 0.0f, hi = 1.0f;
-    float v = f;
-    v = v > lo ? v : lo;
-    v = v < hi ? v : hi;
+    float v = SseClamp(f, 0.0f, 1.0f);
     if (v != *(float*)((char*)this + 0x1D0)) {
         *(float*)((char*)this + 0x1D0) = v;
         SetFlag(9, 1);

@@ -89,35 +89,33 @@ uint32_t hkQuaternion_s0108_2350::set(const hkRotation_s0108_2350& r)
     return *(uint32_t*)&m_vec[2];
 }
 
+static __forceinline void hkSetColumn(float* c, float x, float y, float z)
+{
+    c[0] = x;
+    c[1] = y;
+    c[2] = z;
+    c[3] = 0.0f;
+}
+
 // @ 0x010824a0
 void hkRotation_s0108_2350::set(const hkQuaternion_s0108_2350& q)
 {
     const float* v = q.m_vec;
-    // X87-PRECISION: 2x and 2y stay in 80-bit registers, as do the products wy and wz (never stored).
-    hkX87Real x2 = (hkX87Real)v[0] + v[0];
-    hkX87Real y2 = (hkX87Real)v[1] + v[1];
-    float z2 = (float)((hkX87Real)v[2] + v[2]);     // stored to a float local ([esp+0x20])
-    float xx = (float)(x2 * v[0]);
-    float xy = (float)(y2 * v[0]);
-    float xz = (float)(z2 * v[0]);
-    float yy = (float)(y2 * v[1]);
-    float yz = (float)(z2 * v[1]);
-    float zz = (float)(z2 * v[2]);
-    float wx = (float)(x2 * v[3]);
-    hkX87Real wy = y2 * v[3];                       // kept on the FPU stack
-    hkX87Real wz = (hkX87Real)z2 * v[3];            // kept on the FPU stack
+    const float x2 = v[0] + v[0];
+    const float y2 = v[1] + v[1];
+    const float z2 = v[2] + v[2];
+    const float xx = v[0] * x2;
+    const float xy = v[0] * y2;
+    const float xz = v[0] * z2;
+    const float yy = v[1] * y2;
+    const float yz = v[1] * z2;
+    const float zz = v[2] * z2;
+    const float wx = v[3] * x2;
+    const float wy = v[3] * y2;
+    const float wz = v[3] * z2;
 
     float* m = m_el;
-    m[3] = 0.0f;
-    m[0] = (float)(1.0f - ((hkX87Real)zz + yy));
-    m[1] = (float)(xy + wz);
-    m[2] = (float)(xz - wy);
-    m[7] = 0.0f;
-    m[4] = (float)(xy - wz);
-    m[5] = (float)(1.0f - ((hkX87Real)zz + xx));
-    m[6] = (float)((hkX87Real)wx + yz);
-    m[11] = 0.0f;
-    m[8] = (float)(wy + xz);
-    m[9] = (float)((hkX87Real)yz - wx);
-    m[10] = (float)(1.0f - ((hkX87Real)yy + xx));
+    hkSetColumn(m, 1.0f - (yy + zz), xy + wz, xz - wy);
+    hkSetColumn(m + 4, xy - wz, 1.0f - (xx + zz), yz + wx);
+    hkSetColumn(m + 8, xz + wy, yz - wx, 1.0f - (xx + yy));
 }

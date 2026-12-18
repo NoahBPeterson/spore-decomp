@@ -277,64 +277,8 @@ static void destroyTribeEntry(TribeEntry* e)
     if (e->refs.begin && ((int*)e->refs.begin)[-1] != 0)
         FUN_00f47380(e->refs.begin);
 }
-
-// ================================================================================================
-// 0x00ad0590 -- insert one 0x20-byte record at pos.
 __declspec(noinline)
-// @ 0x00ad0590
-void __fastcall FUN_00ad0590(ElemVec* self, int, Elem20* pos, Elem20* val)
-{
-    Elem20* last = self->end;
-    if (last != self->cap) {
-        if (pos <= val && val < last)
-            ++val;
-        if (last) {
-            last->key       = last[-1].key;
-            last->list.vt   = (void*)0x0145a164;
-            last->list.b8   = last[-1].list.b8;
-            last->list.b9   = last[-1].list.b9;
-            FUN_00aca9d0(&last->list.vec, 0, &last[-1].list.vec);
-        }
-        FUN_00accf20(pos, last - 1, last);
-        pos->key     = val->key;
-        pos->list.b8 = val->list.b8;
-        pos->list.b9 = val->list.b9;
-        FUN_00acbd90(&pos->list.vec, 0, &val->list.vec);
-        self->end = last + 1;
-        return;
-    }
-
-    int n = (int)(last - self->begin);
-    int newcap;
-    if (n == 0)
-        newcap = 1;
-    else
-        newcap = n * 2;
-
-    Elem20* buf = 0;
-    if (newcap) {
-        buf = (Elem20*)FUN_00f473a0((uint)newcap * 0x20, "Simulator", 0, 0,
-                                    "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
-                                    0xd1);
-    }
-
-    Elem20* mid = FUN_00acbb20(self->begin, pos, buf);
-    FUN_00aca2f0(self->begin, pos, buf);
-    if (mid) {
-        mid->key     = val->key;
-        mid->list.vt = (void*)0x0145a164;
-        mid->list.b8 = val->list.b8;
-        mid->list.b9 = val->list.b9;
-        FUN_00aca9d0(&mid->list.vec, 0, &val->list.vec);
-    }
-    Elem20* newEnd = FUN_00acbb20(pos, last, mid + 1);
-    FUN_00aca2f0(pos, last, mid + 1);
-    if (self->begin)
-        FUN_00f47380(self->begin);
-    self->end   = newEnd;
-    self->begin = buf;
-    self->cap   = buf + newcap;
-}
+void __fastcall FUN_00ad0590(ElemVec* self, int, Elem20* pos, Elem20* val);
 
 // ================================================================================================
 // 0x00ad0710 -- deserialize a vector of 0x18-byte tribe entries.
@@ -693,3 +637,73 @@ __declspec(noinline) void* cCityVisualizer::UpdateVignettes(void* tag)
     }
     return 0;
 }
+
+// ---------------------------------------------------------------------------
+// 0x00ad0590: the same code as 0x00b84e90, for the type used here.
+// ---------------------------------------------------------------------------
+inline void* operator new(unsigned int, void* p) { return p; }
+namespace port_00ad0590 {
+void* __cdecl Allocate(unsigned size, const char* name, int flags, unsigned debugFlags, const char* file, int line);  // 0x00f473a0
+void __cdecl Deallocate(void* p);                        // 0x00f47380
+extern const char kAllocatorName[];
+extern const char kAllocatorFile[];
+struct Detail {
+    int mData[5];
+    Detail(const Detail& x);
+    ~Detail();
+    Detail& operator=(const Detail& x);
+};
+struct Property {
+    virtual void Method0();
+    bool   mbFirst;         // +0x04
+    bool   mbSecond;        // +0x05
+    Detail mDetail;         // +0x08
+};
+struct Element {
+    int      mnId;          // +0x00
+    Property mProperty;     // +0x04
+};
+Element* UninitializedMoveStart(Element* first, Element* last, Element* dest);
+Element* UninitializedMoveCommit(Element* first, Element* last, Element* dest);
+Element* CopyBackward(Element* first, Element* last, Element* resultEnd);
+static __forceinline Element* UninitializedMove(Element* first, Element* last, Element* dest)
+{
+    Element* const result = UninitializedMoveStart(first, last, dest);
+    UninitializedMoveCommit(first, last, dest);
+    return result;
+}
+// eastl::vector<Element>
+struct ElementVector {
+    Element* mpBegin;       // +0x00
+    Element* mpEnd;         // +0x04
+    Element* mpCapacity;    // +0x08
+    void DoInsertValue(Element* position, const Element& value);
+};
+
+// @ 0x00ad0590
+void ElementVector::DoInsertValue(Element* position, const Element& value)
+{
+    if (mpEnd != mpCapacity) {
+        const Element* pValue = &value;
+        if (pValue >= position && pValue < mpEnd)
+            ++pValue;
+        ::new ((void*)mpEnd) Element(*(mpEnd - 1));
+        CopyBackward(position, mpEnd - 1, mpEnd);
+        *position = *pValue;
+        ++mpEnd;
+    } else {
+        const unsigned nPreviousSize = (unsigned)(mpEnd - mpBegin);
+        const unsigned nNewSize = nPreviousSize > 0 ? 2 * nPreviousSize : 1;
+        Element* const pNewData = nNewSize ? (Element*)Allocate(nNewSize * sizeof(Element), kAllocatorName, 0, 0, kAllocatorFile, 0xd1) : 0;
+        Element* pNewEnd = UninitializedMove(mpBegin, position, pNewData);
+        ::new ((void*)pNewEnd) Element(value);
+        ++pNewEnd;
+        pNewEnd = UninitializedMove(position, mpEnd, pNewEnd);
+        if (mpBegin)
+            Deallocate(mpBegin);
+        mpBegin = pNewData;
+        mpEnd = pNewEnd;
+        mpCapacity = pNewData + nNewSize;
+    }
+}
+}  // namespace port_00ad0590

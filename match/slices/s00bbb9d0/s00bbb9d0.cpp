@@ -749,45 +749,50 @@ void __stdcall fn_bbc870(int* out, int n, int code, void* rec)
     out[2] = k2;
 }
 
-// ===========================================================================
+// ---------------------------------------------------------------------------
+// 0x00bbc950: the same code as 0x00bbca30, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00bbc950 {
+struct ResourceKey { int mInstanceID, mTypeID, mGroupID; };
+extern ResourceKey gEmptyKey;                           // 0x0168a488
+struct SpeciesProfile {
+    char     pad000[0x608];
+    unsigned mnVariantCount;                            // +0x608
+};
+struct SpeciesManager {
+    SpeciesProfile* GetProfile(const ResourceKey* key); // 0x004df550
+};
+SpeciesManager* __cdecl GetSpeciesManager();            // 0x00401090
+struct PlanetRecord {
+    char         pad000[0xd0];
+    ResourceKey* mpProfilesBegin;                       // +0xd0
+    ResourceKey* mpProfilesEnd;                         // +0xd4
+};
+PlanetRecord* __cdecl GetActivePlanet();                // 0x010212a0
+struct PlanetPanel {
+    ResourceKey GetProfileKey(int index, int slot, PlanetRecord* planet);
+};
+
+// The key of the profile shown in the given slot (two per index), counting only profiles without variants.
 // @ 0x00bbc950
-// Resource key at the k-th planet-record entry whose species profile has no
-// emblem, or the shared empty key.
-// ===========================================================================
-void __stdcall fn_bbc950(int* out, int a, int b, void* rec)
+ResourceKey PlanetPanel::GetProfileKey(int index, int slot, PlanetRecord* planet)
 {
-    int idx = 0;
-    int found = 0;
-
-    PlanetRecord* r = (PlanetRecord*)rec;
-    if (r == 0)
-        r = GetActivePlanetRecord();
-
-    GetSetting9();
-
-    int count = (int)((r->p_d4 - r->p_d0) / 0xc);
-    int target = a * 2 - 1 + b;
-    int off = 0;
-    if (count > 0) {
-        do {
-            SpeciesProfile* prof = (SpeciesProfile*)GetSpeciesProfile(r->p_d0 + off);
-            if (prof != 0) {
-                if (prof->field_608 == 0)
-                    ++found;
-                if (found == target) {
-                    int* src = (int*)(r->p_d0 + off);
-                    out[0] = src[0];
-                    out[1] = src[1];
-                    out[2] = src[2];
-                    return;
-                }
-            }
-            ++idx;
-            off += 0xc;
-        } while (idx < count);
+    PlanetRecord* record = planet;
+    if (planet == 0)
+        record = GetActivePlanet();
+    int count = 0;
+    SpeciesManager* manager = GetSpeciesManager();
+    const int n = record->mpProfilesEnd - record->mpProfilesBegin;
+    for (int i = 0; i < n; i++) {
+        const ResourceKey* key = record->mpProfilesBegin + i;
+        SpeciesProfile* profile = manager->GetProfile(key);
+        if (profile != 0) {
+            if (!(profile->mnVariantCount > 0))
+                count++;
+            if (count == index * 2 + slot - 1)
+                return *key;
+        }
     }
-
-    out[0] = g_dw168a488;
-    out[1] = g_dw168a48c;
-    out[2] = g_dw168a490;
+    return gEmptyKey;
 }
+}  // namespace port_00bbc950

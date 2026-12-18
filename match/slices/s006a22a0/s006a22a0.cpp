@@ -356,23 +356,6 @@ void eastl::pvector::DoInsertValue(VariantPair* position, const VariantPair& val
   mpCapacity = p + newCap;
 }
 
-// @ 0x006A2940
-VariantPair* eastl::pvector::insert(VariantPair* position, const VariantPair& value) {
-  VariantPair* beg = mpBegin;
-  unsigned int idx = (unsigned int)(position - beg);
-  if (position == mpEnd && mpEnd != mpCapacity) {
-    VariantPair* e = mpEnd;
-    mpEnd = e + 1;
-    if (e) {
-      e->first = value.first;
-      e->second = value.second;
-    }
-  } else {
-    DoInsertValue(position, value);
-  }
-  return mpBegin + idx;
-}
-
 VariantPair* eastl::pvector::erase(VariantPair* first, VariantPair* last) {
   unsigned int n = (unsigned int)(last - first);
   PairsCopy(first, last, mpEnd);
@@ -577,3 +560,40 @@ struct SP {
     void SetBoolProperty(unsigned int, bool); // 0x006a17e0
 };
 }
+
+// ---------------------------------------------------------------------------
+// 0x006a2940: the same code as 0x00760030, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_006a2940 {
+struct Property {
+    char           mValue[0x10];    // +0x00
+    unsigned short mnFlags;         // +0x10
+    unsigned short mnType;          // +0x12
+    Property(const Property& x) : mnFlags(0), mnType(0) { Assign(x); }
+    ~Property();
+    void Assign(const Property& x); // 0x00542b80
+};
+struct KeyedProperty {
+    int      mKey;                  // +0x00
+    Property mProperty;             // +0x04
+};
+// eastl::vector<KeyedProperty>
+struct KeyedPropertyVector {
+    KeyedProperty* mpBegin;         // +0x00
+    KeyedProperty* mpEnd;           // +0x04
+    KeyedProperty* mpCapacity;      // +0x08
+    void DoInsertValue(KeyedProperty* position, const KeyedProperty& value);    // 0x006a22a0
+    KeyedProperty* Insert(KeyedProperty* position, const KeyedProperty& value);
+};
+
+// @ 0x006a2940
+KeyedProperty* KeyedPropertyVector::Insert(KeyedProperty* position, const KeyedProperty& value)
+{
+    const int n = (int)(position - mpBegin);
+    if (position == mpEnd && mpEnd != mpCapacity)
+        ::new (mpEnd++) KeyedProperty(value);
+    else
+        DoInsertValue(position, value);
+    return mpBegin + n;
+}
+}  // namespace port_006a2940

@@ -5,4 +5,3 @@
 00948940  274  MoveEntryToLocation: complete; branch layout/register allocation differ
 00948aa0  110  ForceAllDataToLocation: complete; loop prologue/register allocation differ
 00948b30  248  RemoveUnusedCachedFiles: complete (deque iteration modelled with stub types); layout differs
-00948cb0  205  hashtable::DoInsertValue: complete; frame size and loop shape differ

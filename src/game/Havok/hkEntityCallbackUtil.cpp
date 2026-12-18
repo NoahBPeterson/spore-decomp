@@ -128,7 +128,8 @@ void hkEntityCallbackUtil::fireEntityRemoved(hkEntity_s0109_e8e0* e)
     while (e->m_constraints.m_size != 0)
         e->m_constraints.m_data[0]->entityRemovedCallback(e);
     for (int i = 0; i < e->m_extendedListeners.m_size; ++i) {
-        if (e->m_extendedListeners.m_data[i] != 0)
-            e->m_extendedListeners.m_data[i]->entityDeletedCallback(e);
+        hkEntityExtendedListener* l = e->m_extendedListeners.m_data[i];
+        if (l != 0)
+            l->entityDeletedCallback(e);
     }
 }

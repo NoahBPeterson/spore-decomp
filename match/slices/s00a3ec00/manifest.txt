@@ -10,3 +10,4 @@ slices/s00a3ec00/s00a3ec00.cpp  ??1Track@@QAE@XZ  00a3f770  /O2 /MD /Gy /EHsc /T
 slices/s00a3ec00/s00a3ec00.cpp  ?FUN_00a3fcd0@@YAPAIPAI00@Z  00a3fcd0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-
 slices/s00a3ec00/s00a3ec00.cpp  ?FUN_00a3fd20@@YAPAIPAI00@Z  00a3fd20  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-
 slices/s00a3ec00/s00a3ec00.cpp  ??1Pixie@@QAE@XZ  00a3fd70  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-
+slices/s00a3ec00/s00a3ec00.cpp  ?DoInsertValue@ElementVector@port_00a3f880@@QAEXPAUElement@2@ABU32@@Z  00a3f880  /O2 /MD /Gy /EHsc /TP /GS-

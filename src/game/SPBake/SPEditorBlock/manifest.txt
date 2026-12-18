@@ -136,3 +136,4 @@
 ../src/game/SPBake/SPEditorBlock.cpp  ?GetEffectsMaskScale@cSPEditorBlock_s0044_8380@SP@@QAEMXZ  00448380  /Od /Ob1 /Oi /MD /EHsc /TP /arch:SSE /fp:fast /Gy /GS- /Isrc/game/include
 ../src/game/SPBake/SPEditorBlock.cpp  ?AddToEffectsMask@cSPEditorBlock_s0044_8380@SP@@QAEXUcSPVector3@2@_N@Z  00448690  /Od /Ob1 /Oi /MD /EHsc /TP /arch:SSE /fp:fast /Gy /GS- /Isrc/game/include
 ../src/game/SPBake/SPEditorBlock.cpp  ?F3e0f0@cSPEditorBlockStub@SP@@QAE_NPAH@Z  0043e0f0  /Od /Ob1 /Oi /MD /TP /arch:SSE /fp:fast /Gy /Isrc/game/include
+../src/game/SPBake/SPEditorBlock.cpp  ?F40390@cSPEditorBlock_s0044_0110@SP@@QAEXM@Z  00440390  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

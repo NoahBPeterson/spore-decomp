@@ -18,11 +18,17 @@ its declaration.
     reason, address ("-" when unknown), the file that uses the name, the name, and (reason "name") the file that
     defines the function and the name it defines it by ("-" when no manifest row gives it).
 
+  --link also runs the linker itself (VC9 link.exe under wine, tools/matching/link.sh) over every object, twice: as is,
+    and with link-time aliases (/ALTERNATENAME: a caller's name -> the name src/game defines that function by, taken from
+    the "name" rows).  The linker's own counts are added to the point (linker_*); --aliases FILE writes the alias list
+    ("caller_name=definer_name" per line).  --objects DIR keeps the compiled objects there, so a second run recompiles
+    only what changed (run_all.compile_one's cache).  Without --link nothing here changes.
+
 Needs the compilers (tools/ci/setup_toolchain.sh), not the game.  link-report.yml runs it nightly and publishes the
 file on the `link-report` branch, which the site build reads; the list is the run's `unresolved-references` artifact.
 """
 import argparse, bisect, collections, concurrent.futures as cf, datetime, glob, hashlib, json, os, re, struct
-import subprocess, sys, tempfile
+import atexit, shutil, subprocess, sys, tempfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path[:0] = [os.path.join(ROOT, "tools", d) for d in ("ci", "matching", "difftest", "site")]
@@ -39,6 +45,7 @@ SYSTEM = ("msvcrt", "msvcprt", "oldnames", "kernel32", "user32", "gdi32", "advap
           "ws2_32", "wininet", "winmm", "shlwapi", "version", "imm32", "dbghelp", "psapi", "opengl32", "iphlpapi",
           "comdlg32", "comctl32", "dsound", "uuid", "rpcrt4", "dinput8", "dxguid", "d3d9")
 MARK = re.compile(r"//[ \t]*@[ \t]*0x([0-9a-fA-F]{6,8})\b")
+LINK_LIBS = ("msvcrt.lib", "kernel32.lib", "user32.lib", "oldnames.lib")
 HEX = re.compile(r"^[?_@]*(?:FUN|sub|g|DAT)_0*([0-9a-fA-F]{6,8})(?![0-9A-Za-z])")
 
 
@@ -136,7 +143,7 @@ def contents(coff, sec):
     return hashlib.sha1(bytes(b) + repr(refs).encode()).hexdigest()
 
 
-def one(src, flags, prints, mine):
+def one(src, flags, prints, mine, keep=False):
     if not any(f.lower().replace("\\", "/").endswith("src/game/include") for f in flags):
         flags = (*flags, "/Isrc/game/include")
     _k, obj, log = R.compile_one((os.path.join("..", src), flags))
@@ -162,22 +169,71 @@ def one(src, flags, prints, mine):
         elif s.secno == 0:                                   # a common variable: any number of files may define it
             defined[s.name] = True
     adr = addresses(coff, prints, mine)
-    for p in glob.glob(glob.escape(obj[:-4]) + ".*"):
-        os.unlink(p)
-    return src, (defined, undefined, shared, adr)
+    if not keep:
+        for p in glob.glob(glob.escape(obj[:-4]) + ".*"):
+            os.unlink(p)
+    return src, (defined, undefined, shared, adr, obj)
 
 
-def measure(jobs, listing=None, defs=None):
+def alias_map(lines, defined):
+    """{caller's name: the name that defines the function} from the "name" rows of the listing: the definer's name is
+    given by a manifest row, and that name must be defined by some object.  A caller's name with several definers takes
+    the one most rows agree on."""
+    votes = collections.defaultdict(collections.Counter)
+    for l in lines:
+        r = l.split("\t")
+        if r[0] == "name" and len(r) >= 6 and r[5] != "-" and r[5] in defined and r[3] not in defined:
+            votes[r[3]][r[5]] += 1
+    return {k: v.most_common(1)[0][0] for k, v in sorted(votes.items())}
+
+
+def link(objs, aliases, tag, tmp):
+    """Link every object with VC9's link.exe as a DLL with no entry point (/FORCE:MULTIPLE: only the unresolved
+    references matter here).  Returns the linker's own counts: references (one error line each), distinct symbols (its
+    LNK1120 line), duplicate definitions (LNK2005), or None when there is no linker to run."""
+    if R.NATIVE:
+        print("warning: --link needs wine and link.exe (tools/matching/link.sh): skipped on Windows", flush=True)
+        return None
+    rsp = os.path.join(tmp, tag + ".rsp")
+    args = ["/nologo", "/DLL", "/NOENTRY", "/FORCE:MULTIPLE", "/OUT:" + R.winpath(os.path.join(tmp, tag + ".dll"))]
+    args += ["/ALTERNATENAME:%s=%s" % kv for kv in sorted(aliases.items())]
+    args += [R.winpath(o) for o in objs] + list(LINK_LIBS)
+    with open(rsp, "w") as fh:
+        fh.write("\n".join('"%s"' % a if " " in a else a for a in args))
+    try:
+        r = subprocess.run([os.path.join(ROOT, "tools", "matching", "link.sh"), "@" + R.winpath(rsp)],
+                           capture_output=True, text=True, errors="replace", timeout=3600)
+    except (OSError, subprocess.SubprocessError) as e:      # the report's other counts do not depend on the link
+        print("warning: link.exe did not run: %s" % e, flush=True)
+        return None
+    text = r.stdout + r.stderr
+    with open(os.path.join(tmp, tag + ".log"), "w") as fh:
+        fh.write(text)
+    m = re.search(r"LNK1120: (\d+) unresolved externals", text)
+    refs = len(re.findall(r"error LNK20(?:01|19): unresolved external symbol", text))
+    if not m and not refs and r.returncode:
+        print("warning: link.exe failed (exit %d): %s" % (r.returncode, text.strip().splitlines()[-1:] or ""), flush=True)
+        return None
+    return {"refs": refs, "symbols": int(m[1]) if m else 0, "dup": len(re.findall(r"LNK2005", text))}
+
+
+def measure(jobs, listing=None, defs=None, do_link=False, aliases=None, objects=None):
     prints = {int(d["va"], 16): d for d in map(json.loads, open(os.path.join(ROOT, "tools", "ci", "fingerprints.jsonl")))}
     sizes = {v: d["size"] for v, d in prints.items()}
     per, flags, named = rows()
     files = sources()
     out = {}
-    with tempfile.TemporaryDirectory(prefix="link_report_") as tmp:
-        R.OBJ_DIR = tmp
-        with cf.ThreadPoolExecutor(jobs) as pool:
-            for f, r in pool.map(lambda s: one(s, flags.get(s, DEFAULT), prints, per.get(s, ())), files):
-                out[f] = r
+    keep = bool(do_link or objects)                         # the objects outlive the compile: the link reads them
+    if objects:
+        tmp = os.path.abspath(objects)
+        os.makedirs(tmp, exist_ok=True)
+    else:
+        tmp = tempfile.mkdtemp(prefix="link_report_")
+        atexit.register(shutil.rmtree, tmp, True)
+    R.OBJ_DIR = tmp
+    with cf.ThreadPoolExecutor(jobs) as pool:
+        for f, r in pool.map(lambda s: one(s, flags.get(s, DEFAULT), prints, per.get(s, ()), keep), files):
+            out[f] = r
     bad = [f for f in files if out[f] is None]
     if len(bad) * 4 > len(files):
         sys.exit("%d of %d files do not compile: the compilers are not set up" % (len(bad), len(files)))
@@ -254,6 +310,21 @@ def measure(jobs, listing=None, defs=None):
     if listing:
         with open(listing, "w") as fh:
             fh.write("".join(l + "\n" for l in sorted(lines)))
+    linked = {}
+    if do_link:
+        ours = {n for r in out.values() if r for n in r[0]}
+        alias = alias_map(lines, ours)
+        if aliases:
+            with open(aliases, "w") as fh:
+                fh.write("".join("%s=%s\n" % kv for kv in alias.items()))
+        objs = [r[4] for r in out.values() if r]
+        base = link(objs, {}, "base", tmp)
+        if base:
+            with_alias = link(objs, alias, "aliased", tmp)
+            linked = {"linker_refs": base["refs"], "linker_symbols": base["symbols"], "linker_dup": base["dup"],
+                      "aliases": len(alias)}
+            if with_alias:
+                linked.update(linker_refs_aliased=with_alias["refs"], linker_symbols_aliased=with_alias["symbols"])
     done = B.current(sizes)
     eqv = B.current_equivalent(sizes, done)
     part = set()
@@ -266,7 +337,7 @@ def measure(jobs, listing=None, defs=None):
     return {"files": len(files), "nocompile": len(bad), "unresolved": sum(n.values()),
             **{k: n[k] for k in ("name", "missing", "data", "library", "unknown")},
             "dup": sum(c > 1 for c in where.values()), "differs": sum(len(h) > 1 for h in shared.values()),
-            "incomplete": len((part & set(sizes)) - done - eqv)}
+            "incomplete": len((part & set(sizes)) - done - eqv), **linked}
 
 
 def main():
@@ -275,9 +346,12 @@ def main():
     ap.add_argument("--jobs", type=int, default=4)
     ap.add_argument("--list", help="write one line per reference to this file")
     ap.add_argument("--defs", help="write 'symbol<TAB>file' for each function and global to this file (tools/ci/dup_check.py)")
+    ap.add_argument("--link", action="store_true", help="also run link.exe over every object, with and without link-time aliases")
+    ap.add_argument("--aliases", help="with --link: write the alias list ('caller_name=definer_name' per line) to this file")
+    ap.add_argument("--objects", help="keep the compiled objects in this directory (a second run recompiles only what changed)")
     ap.add_argument("--date", help="the point's day (default: today, UTC)")
     a = ap.parse_args()
-    p = measure(a.jobs, a.list, a.defs)
+    p = measure(a.jobs, a.list, a.defs, a.link, a.aliases, a.objects)
     p["sha"] = subprocess.run(["git", "rev-parse", "HEAD"], cwd=ROOT, capture_output=True, text=True).stdout.strip()
     try:
         hist = json.load(open(a.history))

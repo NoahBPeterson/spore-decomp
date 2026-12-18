@@ -383,59 +383,6 @@ void f_00b75570(V3* p1, V3* end1, V3* p2, V3* end2, V3* dst, CmpV3 cmp)
 }
 
 // ======================================================================
-// 0xb75620  quickselect on pointers, distance to a pivot
-// ======================================================================
-// @ 0x00b75620 f_00b75620
-void f_00b75620(int** first, int** last, int* pivot, float x, float y, float z)
-{
-    for (;;) {
-        int* v;
-        for (;;) {
-            v = *first;
-            float dv = (y - *(float*)((char*)v + 0x3c))
-                     * (y - *(float*)((char*)v + 0x3c))
-                     + (z - *(float*)((char*)v + 0x40))
-                     * (z - *(float*)((char*)v + 0x40))
-                     + (x - *(float*)((char*)v + 0x38))
-                     * (x - *(float*)((char*)v + 0x38));
-            float dp = (y - *(float*)((char*)pivot + 0x3c))
-                     * (y - *(float*)((char*)pivot + 0x3c))
-                     + (z - *(float*)((char*)pivot + 0x40))
-                     * (z - *(float*)((char*)pivot + 0x40))
-                     + (x - *(float*)((char*)pivot + 0x38))
-                     * (x - *(float*)((char*)pivot + 0x38));
-            if (dp <= dv)
-                break;
-            ++first;
-        }
-
-        float dp = (y - *(float*)((char*)pivot + 0x3c))
-                 * (y - *(float*)((char*)pivot + 0x3c))
-                 + (z - *(float*)((char*)pivot + 0x40))
-                 * (z - *(float*)((char*)pivot + 0x40))
-                 + (x - *(float*)((char*)pivot + 0x38))
-                 * (x - *(float*)((char*)pivot + 0x38));
-        int* w;
-        float dw;
-        do {
-            w = *--last;
-            dw = (y - *(float*)((char*)w + 0x3c))
-               * (y - *(float*)((char*)w + 0x3c))
-               + (z - *(float*)((char*)w + 0x40))
-               * (z - *(float*)((char*)w + 0x40))
-               + (x - *(float*)((char*)w + 0x38))
-               * (x - *(float*)((char*)w + 0x38));
-        } while (dw > dp);
-
-        if (first >= last)
-            break;
-        *first = *last;
-        *last = v;
-        ++first;
-    }
-}
-
-// ======================================================================
 // 0xb75750  heap make
 // ======================================================================
 // @ 0x00b75750 f_00b75750
@@ -506,51 +453,6 @@ int* T5890::GetOrInsert(unsigned* key)
         Insert3(local, &value, InsertTag5890());
     }
     return (int*)(local[0] + 0xc);
-}
-
-// ======================================================================
-// 0xb75910  unlink a node from its bucket
-// ======================================================================
-// @ 0x00b75910 Unlink
-int* T5910::Unlink(int* out, int* node, int* bucket)
-{
-    out[1] = (int)bucket;
-    out[0] = node[4];
-    while (out[0] == 0) {
-        out[1] += 4;
-        out[0] = *(int*)out[1];
-    }
-
-    int* cur = *(int**)bucket;
-    if (cur == node) {
-        *(int**)bucket = (int*)cur[4];
-    } else {
-        int* a = (int*)cur[4];
-        while (a != node) {
-            cur = a;
-            a = (int*)a[4];
-        }
-        cur[4] = a[4];
-    }
-
-    if (node[2] != 0) {
-        void** vt = *(void***)node[2];
-        ((FnSub4)vt[1])((void*)node[2]);
-    }
-
-    if (node != *(int**)((char*)this + 0x30)) {
-        int* lo = *(int**)((char*)this + 0x24);
-        int* hi = *(int**)((char*)this + 0x28);
-        if (node >= lo && node < hi) {
-            *node = *(int*)((char*)this + 0x1c);
-            *(int**)((char*)this + 0x1c) = node;
-            --*(int*)((char*)this + 0xc);
-            return out;
-        }
-        operator delete(node);
-    }
-    --*(int*)((char*)this + 0xc);
-    return out;
 }
 
 // ======================================================================
@@ -702,60 +604,213 @@ void f_00b75c60(V3* a, V3* b, V3* buf, CmpV3 cmp)
     f_00b75570(buf, buf + mid, buf + mid, buf + n, a, cmp);
 }
 
-// ======================================================================
-// 0xb75dc0  vector insert (0x10-byte elements)
-// ======================================================================
-// @ 0x00b75dc0 Insert
-void T5dc0::Insert(char* at, unsigned n, const void* value)
+// ---------------------------------------------------------------------------
+// 0x00b75910: the same code as 0x00d2c9f0, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00b75910 {
+class cRefCounted {
+public:
+    virtual void AddRef();                      // slot 0x00
+    virtual void Release();                     // slot 0x04
+};
+class cListNode {
+public:
+    unsigned char mPad000[0x08];                      // 0x000
+    cRefCounted* mpValue;                       // 0x008
+    unsigned char mPad00c[0x04];                      // 0x00c
+    cListNode* mpNext;                          // 0x010
+};
+struct EraseIter_b75910 { cListNode* mpNode; cListNode** mpBucket; };
+struct PoolLink_b75910 { PoolLink_b75910* mpNext; };
+struct Pool_b75910 {
+    PoolLink_b75910* mpHead;
+    __forceinline void deallocate(void* p) { ((PoolLink_b75910*)p)->mpNext = mpHead; mpHead = (PoolLink_b75910*)p; }
+};
+class cNodeList {
+public:
+    EraseIter_b75910 DoErase(EraseIter_b75910 i);   // 0x00b75910 (eastl erase(iterator))
+
+    unsigned char mPad000[0x0c];                      // 0x000
+    int mnCount;                            // 0x00c
+    unsigned char mPad010[0x0c];                      // 0x010
+    cListNode* mpFreeHead;                      // 0x01c
+    unsigned char mPad020[0x04];                      // 0x020
+    void* mpPoolLo;                             // 0x024
+    void* mpPoolHi;                             // 0x028
+    unsigned char mPad02c[0x04];                      // 0x02c
+    void* mpSentinel;                           // 0x030
+};
+
+// @ 0x00b75910
+EraseIter_b75910 cNodeList::DoErase(EraseIter_b75910 i)
 {
-    char* mEnd = *(char**)((char*)this + 4);
-    char* mCapEnd = *(char**)((char*)this + 8);
-    char* mBegin = *(char**)((char*)this + 0);
+    EraseIter_b75910 iNext;
+    iNext.mpBucket = i.mpBucket;
+    iNext.mpNode = i.mpNode->mpNext;
+    while (iNext.mpNode == 0)
+        iNext.mpNode = *++iNext.mpBucket;
 
-    unsigned avail = (unsigned)(mCapEnd - mEnd) >> 4;
-    if (n > avail) {
-        unsigned n0 = (unsigned)(mEnd - mBegin) >> 4;
-        unsigned cap2 = n0 != 0 ? n0 * 2 : 1;
-        unsigned size = (n0 + n < cap2) ? cap2 : (n0 + n);
-        char* nb = size != 0
-            ? (char*)EAAllocate(size * 0x10, "Simulator", 0, 0, &g_13ebb38, 0xd1)
-            : 0;
-        char* mid = FUN_00b739f0(mBegin, at, nb);
-        FUN_00b738e0(mid, n, value);
-        char* dst = FUN_00b739f0(at, mEnd, mid + n * 0x10);
-        if (mBegin != 0 && *(int*)(mBegin - 4) != 0)
-            operator delete(mBegin);
-        *(char**)((char*)this + 4) = dst;
-        *(char**)((char*)this + 0) = nb;
-        *(char**)((char*)this + 8) = nb + size * 0x10;
-        return;
-    }
-
-    if (n == 0)
-        return;
-
-    E16 local;
-    local.x = *(float*)value;
-    local.y = *(float*)((char*)value + 4);
-    local.z = *(float*)((char*)value + 8);
-    local.c = *(char*)((char*)value + 0xc);
-
-    unsigned elemsAfter = (unsigned)(mEnd - at) >> 4;
-
-    if (n < elemsAfter) {
-        char* dst = mEnd - n * 0x10;
-        FUN_00b73890((void**)&value, dst, mEnd, mEnd, at);
-        *(char**)((char*)this + 4) = mEnd + n * 0x10;
-        FUN_00edba80(at, dst, mEnd + n * 0x10);
-        FUN_00898580(at, at + n * 0x10, &local);
+    cListNode* pNode = i.mpNode;
+    cListNode* pNodeCurrent = *i.mpBucket;
+    if (pNodeCurrent == pNode) {
+        *i.mpBucket = pNodeCurrent->mpNext;
     } else {
-        char* oldEnd = mEnd;
-        FUN_00b738e0(mEnd, n - elemsAfter, &local);
-        *(char**)((char*)this + 4) = mEnd + (n - elemsAfter) * 0x10;
-        FUN_00b73890((void**)&at, at, oldEnd, mEnd + (n - elemsAfter) * 0x10,
-                      at);
-        *(char**)((char*)this + 4) = mEnd
-            + (n - elemsAfter) * 0x10 + elemsAfter * 0x10;
-        FUN_00898580(at, oldEnd, &local);
+        cListNode* pNodeNext = pNodeCurrent->mpNext;
+        while (pNodeNext != pNode) {
+            pNodeCurrent = pNodeNext;
+            pNodeNext = pNodeCurrent->mpNext;
+        }
+        pNodeCurrent->mpNext = pNodeNext->mpNext;
+    }
+    if (cRefCounted* const p = pNode->mpValue)
+        p->Release();
+    if (pNode != mpSentinel) {
+        if ((void*)pNode >= mpPoolLo && (void*)pNode < mpPoolHi)
+            reinterpret_cast<Pool_b75910*>(&mpFreeHead)->deallocate(pNode);
+        else
+            operator delete[](pNode);
+    }
+    --mnCount;
+    return iNext;
+}
+}  // namespace port_00b75910
+
+// ---------------------------------------------------------------------------
+// 0x00b75620: the same code as 0x00b03a20, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00b75620 {
+struct cNode {
+    unsigned char mPad00[0x38];        // 0x00
+    float mX;                    // 0x38
+    float mY;                    // 0x3c
+    float mZ;                    // 0x40
+};
+// orders points, and nodes by their position, nearest to a reference point first
+struct cSortPoint {
+    float x, y, z;
+    cSortPoint(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
+    cSortPoint(const cSortPoint& other) : x(other.x), y(other.y), z(other.z) {}
+    cSortPoint& operator-=(const cSortPoint& other) { x -= other.x; y -= other.y; z -= other.z; return *this; }
+    cSortPoint operator-(const cSortPoint& other) const { return cSortPoint(x - other.x, y - other.y, z - other.z); }
+    float LengthSquared() const { return x * x + y * y + z * z; }
+};
+struct cNearestNodeFirst {
+    cSortPoint mReference;
+    cNearestNodeFirst(float x, float y, float z) : mReference(x, y, z) {}
+    bool operator()(const cNode* pFirst, const cNode* pSecond) const
+    {
+        return (mReference - *(const cSortPoint*)&pFirst->mX).LengthSquared() < (mReference - *(const cSortPoint*)&pSecond->mX).LengthSquared();
+    }
+};
+// eastl::get_partition
+template <typename T, typename Compare>
+T* get_partition(T* first, T* last, T pivotValue, Compare compare)
+{
+    for (; ; ++first) {
+        while (compare(*first, pivotValue))
+            ++first;
+        --last;
+        while (compare(pivotValue, *last))
+            --last;
+        if (first >= last)
+            return first;
+        T temp = *first;
+        *first = *last;
+        *last = temp;
     }
 }
+
+// @ 0x00b75620
+template cNode** get_partition<cNode*, cNearestNodeFirst>(cNode**, cNode**, cNode*, cNearestNodeFirst);
+}  // namespace port_00b75620
+
+// ---------------------------------------------------------------------------
+// 0x00b75dc0: the same code as 0x00b84e90, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00b75dc0 {
+void* __cdecl Allocate(unsigned size, const char* name, int flags, unsigned debugFlags, const char* file, int line);  // 0x00f473a0
+void __cdecl Deallocate(void* p);                                                                                  // 0x00f47380
+extern const char kAllocatorName[];
+extern const char kAllocatorFile[];
+struct Element {
+    float m00;
+    float m04;
+    float m08;
+    char  m0c;
+    Element(const Element& x) : m00(x.m00), m04(x.m04), m08(x.m08), m0c(x.m0c) {}
+};
+struct ElementIterator {
+    Element* mpCurrent;
+    ElementIterator() : mpCurrent(0) {}
+};
+struct NotTrivial {};
+ElementIterator UninitializedCopyImpl(const Element* first, const Element* last, Element* dest, NotTrivial);
+Element* UninitializedCopyPtrImpl(Element* first, Element* last, Element* dest);
+void UninitializedFillNImpl(Element* dest, unsigned n, const Element* value, NotTrivial);
+Element* CopyBackward(Element* first, Element* last, Element* destEnd);
+void Fill(Element* first, Element* last, const Element* value);
+static __forceinline Element* UninitializedCopy(Element* first, Element* last, Element* dest)
+{
+    NotTrivial tag;
+    const ElementIterator it(UninitializedCopyImpl(first, last, dest, tag));
+    return it.mpCurrent;
+}
+static __forceinline void UninitializedFillN(Element* dest, unsigned n, const Element* value)
+{
+    NotTrivial tag;
+    UninitializedFillNImpl(dest, n, value, tag);
+}
+static __forceinline Element* UninitializedCopyPtr(Element* first, Element* last, Element* dest)
+{
+    return UninitializedCopyPtrImpl(first, last, dest);
+}
+// eastl::vector<Element>
+struct ElementVector {
+    Element* mpBegin;       // +0x00
+    Element* mpEnd;         // +0x04
+    Element* mpCapacity;    // +0x08
+    void InsertValues(Element* position, unsigned n, const Element& value);
+};
+template <class V, class T>
+static __forceinline void DoInsertValues(V* self, T* position, unsigned n, const T& value)
+{
+    if (n <= (unsigned)(self->mpCapacity - self->mpEnd)) {
+        if (n > 0) {
+            const T temp = value;
+            const unsigned nExtra = (unsigned)(self->mpEnd - position);
+            T* const pEnd = self->mpEnd;
+            if (n < nExtra) {
+                UninitializedCopy(pEnd - n, pEnd, pEnd);
+                self->mpEnd += n;
+                CopyBackward(position, pEnd - n, pEnd);
+                Fill(position, position + n, &temp);
+            } else {
+                UninitializedFillN(pEnd, n - nExtra, &temp);
+                self->mpEnd += n - nExtra;
+                UninitializedCopy(position, pEnd, self->mpEnd);
+                self->mpEnd += nExtra;
+                Fill(position, pEnd, &temp);
+            }
+        }
+    } else {
+        const unsigned nPreviousSize = (unsigned)(self->mpEnd - self->mpBegin);
+        const unsigned nGrowSize = nPreviousSize > 0 ? nPreviousSize * 2 : 1;
+        const unsigned nNewSize = nGrowSize > nPreviousSize + n ? nGrowSize : nPreviousSize + n;
+        T* const pNewData = nNewSize ? (T*)Allocate(nNewSize * sizeof(T), kAllocatorName, 0, 0, kAllocatorFile, 0xd1) : 0;
+        T* pNewEnd = UninitializedCopyPtr(self->mpBegin, position, pNewData);
+        UninitializedFillN(pNewEnd, n, &value);
+        pNewEnd = UninitializedCopyPtr(position, self->mpEnd, pNewEnd + n);
+        if (self->mpBegin && ((int*)self->mpBegin)[-1] != 0)
+            Deallocate(self->mpBegin);
+        self->mpBegin = pNewData;
+        self->mpEnd = pNewEnd;
+        self->mpCapacity = pNewData + nNewSize;
+    }
+}
+
+// @ 0x00b75dc0
+void ElementVector::InsertValues(Element* position, unsigned n, const Element& value)
+{
+    DoInsertValues(this, position, n, value);
+}
+}  // namespace port_00b75dc0

@@ -293,29 +293,6 @@ struct HT68 {
     unsigned mnElementCount;                             // +0x0c
     int eraseKey(const unsigned* k);
 };
-// @ 0x00b76620
-int HT68::eraseKey(const unsigned* kp) {
-    unsigned key = *kp;
-    int old = mnElementCount;
-    HTN68** b = &buckets[key % nb];
-    HTN68* p;
-    while ((p = *b) != 0) {
-        if (p->key == key) break;
-        b = &p->mpNext;
-    }
-    if (*b) {
-        do {
-            p = *b;
-            if (p->key != key) break;
-            *b = p->mpNext;
-            void* buf = *(void**)((char*)p + 0x50);
-            if (buf != 0 && *(int*)((char*)buf - 4) != 0) opdel(buf);
-            opdel(p);
-            --mnElementCount;
-        } while (*b);
-    }
-    return old - (int)mnElementCount;
-}
 
 // ============================================================ 0xb766b0
 struct HTN68b { char pad[0xc68]; HTN68b* mpNext; };
@@ -653,3 +630,44 @@ bool __cdecl FUN_00b76750(int* sink, const char* name, ResTable* table) {
         opdel(s.begin);
     return result;
 }
+
+// ---------------------------------------------------------------------------
+// 0x00b76620: the same code as 0x00c96a00, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00b76620 {
+void __cdecl Deallocate(void* p);      // 0x00f47380
+struct HashNode {
+    unsigned  mKey;                  // +0x000
+    char      pad004[0x50 - 4];
+    int*      mpValues;              // +0x050 (an eastl vector's buffer; its header word is nonzero when it is owned)
+    char      pad054[0xc68 - 0x54];
+    HashNode* mpNext;                // +0xc68
+};
+struct HashTable {
+    int        mPad00;
+    HashNode** mpBucketArray;        // +0x04
+    unsigned   mnBucketCount;        // +0x08
+    unsigned   mnElementCount;       // +0x0c
+    unsigned EraseKey(const unsigned& key);
+};
+
+// @ 0x00b76620
+unsigned HashTable::EraseKey(const unsigned& key)
+{
+    const unsigned nPreviousCount = mnElementCount;
+    HashNode** link = &mpBucketArray[key % mnBucketCount];
+    if (*link != 0) {
+        while (*link != 0 && key != (*link)->mKey)
+            link = &(*link)->mpNext;
+        while (*link != 0 && key == (*link)->mKey) {
+            HashNode* const node = *link;
+            *link = node->mpNext;
+            if (node->mpValues && node->mpValues[-1] != 0)
+                Deallocate(node->mpValues);
+            Deallocate(node);
+            --mnElementCount;
+        }
+    }
+    return nPreviousCount - mnElementCount;
+}
+}  // namespace port_00b76620

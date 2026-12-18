@@ -220,59 +220,6 @@ void VO::FUN_00acb810(uchar* pos, uchar* val) {
     v[2] = (int)(mem + cap * 0x2c);
 }
 
-// @ 0x00acb930  (vector<EA::AutoRefCount<T>> insert(pos, n, val))
-void VO::FUN_00acb930(int a2, int a3, int a4) {
-    int* v = (int*)this;
-    RefPtr* pos = (RefPtr*)a2;
-    int     n   = a3;
-    RefPtr* val = (RefPtr*)a4;
-    int spare = (v[2] - v[1]) >> 2;
-    if ((uint)n > (uint)spare) {
-        int size = (v[1] - v[0]) >> 2;
-        int cap  = size ? size * 2 : 1;
-        int want = size + n;
-        int newcap = cap > want ? cap : want;
-        RefPtr* mem = newcap ? (RefPtr*)operator_new(newcap * 4, "Simulator", 0, 0,
-            "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1) : 0;
-        memcpy(mem, (void*)v[0], (char*)pos - (char*)v[0]);
-        RefPtr* it = (RefPtr*)((char*)mem + ((char*)pos - (char*)v[0]));
-        FUN_00ac9680(it, n, val);
-        it += n;
-        memcpy(it, pos, (char*)v[1] - (char*)pos);
-        it = (RefPtr*)((char*)it + ((char*)v[1] - (char*)pos));
-        if (v[0] && *(int*)(v[0] - 4) != 0) operator_delete((void*)v[0]);
-        v[0] = (int)mem;
-        v[1] = (int)it;
-        v[2] = (int)(mem + newcap);
-        return;
-    }
-    if (n <= 0) return;
-
-    RefPtr tmp;
-    tmp.mpObject = val->mpObject;
-    if (tmp.mpObject) ((XC*)tmp.mpObject)->FUN_00a02c30();
-
-    int     after = (v[1] - a2) >> 2;
-    RefPtr* end   = (RefPtr*)v[1];
-    if (n < after) {
-        RefPtr* src = end - n;
-        RefPtr* it  = end;
-        FUN_00ac95f0(&it, src, end, end);
-        v[1] += n * 4;
-        FUN_00ac8a30(it, src, end);
-        FUN_00ac9630(it, it + n, &tmp);
-    } else {
-        int m = n - after;
-        FUN_00ac9680(end, m, &tmp);
-        v[1] += m * 4;
-        RefPtr* it = (RefPtr*)v[1];
-        FUN_00ac95f0(&it, end - after, end, (RefPtr*)v[1]);
-        v[1] += after * 4;
-        FUN_00ac9630(it, end, &tmp);
-    }
-    if (tmp.mpObject) ((XC*)tmp.mpObject)->FUN_00a05270();
-}
-
 // @ 0x00acbaf0
 void* VO::FUN_00acbaf0(int* src) {
     uchar* d = (uchar*)this;
@@ -329,60 +276,6 @@ int VO::FUN_00acbed0(int a2, int a3) {
     int n = (a2 - a3) / 0xc;
     *(int*)((uchar*)p + 4) += n * 0xc;
     return a2;
-}
-
-// @ 0x00acbf30  (vector<0xc> insert(pos, n, val))
-void VO::FUN_00acbf30(int a2, uint a3, int a4) {
-    int*  v   = (int*)this;
-    ElemC* pos = (ElemC*)a2;
-    int    n   = (int)a3;
-    ElemC* val = (ElemC*)a4;
-    int spare = (int)((uint)(v[2] - v[1]) / 0xc);
-    if ((uint)n > (uint)spare) {
-        int size = (int)((uint)(v[1] - v[0]) / 0xc);
-        int cap  = size * 2;
-        if (cap == 0) cap = 1;
-        int want = size + n;
-        int newcap = cap > want ? cap : want;
-        ElemC* mem = newcap ? (ElemC*)operator_new(newcap * 0xc, "Simulator", 0, 0,
-            "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1) : 0;
-        ElemC* it = (ElemC*)FUN_00ac95a0((void*)v[0], pos, mem);
-        FUN_00ac9560(it, n, val);
-        ElemC* after = (ElemC*)((char*)it + n * 0xc);
-        ElemC* stop  = (ElemC*)FUN_00ac95a0(pos, (void*)v[1], after);
-        if (v[0] && *(int*)(v[0] - 4) != 0) operator_delete((void*)v[0]);
-        v[0] = (int)mem;
-        v[1] = (int)stop;
-        v[2] = (int)(mem + newcap * 0xc);
-        return;
-    }
-    if (n <= 0) return;
-
-    ElemC tmp;
-    tmp.vptr = (void**)&DAT_0145a158;
-    tmp.flag = val->flag;
-    tmp.ref  = val->ref;
-    if (tmp.ref) ((void (__thiscall*)(void*))((void**)tmp.ref)[0])(tmp.ref);
-
-    int    after = (int)((uint)(v[1] - a2) / 0xc);
-    ElemC* end   = (ElemC*)v[1];
-    if (n < after) {
-        ElemC* src = end - n;
-        ElemC* it  = end;
-        FUN_00ac94c0(&it, src, end, end, src);
-        v[1] += n * 0xc;
-        FUN_00ac97f0(it, src, end);
-        FUN_00ac9510(it, it + n, &tmp);
-    } else {
-        int m = n - after;
-        FUN_00ac9560(end, m, &tmp);
-        v[1] += m * 0xc;
-        ElemC* it = (ElemC*)v[1];
-        FUN_00ac94c0(&it, end - after, end, (ElemC*)v[1], end - after);
-        v[1] += after * 0xc;
-        FUN_00ac9510(it, end, &tmp);
-    }
-    if (tmp.ref) ((void (__thiscall*)(void*))((void**)tmp.ref)[1])(tmp.ref);
 }
 
 // @ 0x00acb1b0  (serialize a map<string,int>)
@@ -499,3 +392,196 @@ char FUN_00acbc10(int* obj, int p2, int p3) {
     destroy16(s);
     return ok;
 }
+
+// ---------------------------------------------------------------------------
+// 0x00acb930: the same code as 0x00dc8d10, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00acb930 {
+struct IAgentObject {
+    void AddRef();
+    void Release();
+};
+struct AgentRef {
+    IAgentObject* mpObject;
+    AgentRef(const AgentRef& o) : mpObject(o.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~AgentRef() { if (mpObject) mpObject->Release(); }
+};
+struct AgentIter { AgentRef* mpCurrent; AgentIter() : mpCurrent(0) {} };
+struct AgentTag {};
+AgentIter __cdecl AgentUninitCopy(const AgentRef* first, const AgentRef* last, AgentRef* dest, AgentTag);
+void __cdecl AgentCopyBackward(AgentRef* first, AgentRef* last, AgentRef* destEnd);
+void __cdecl AgentFill(AgentRef* first, AgentRef* last, const AgentRef* value);
+void __cdecl AgentFillN(AgentRef* dest, unsigned n, const AgentRef* value, AgentTag);
+void* __cdecl AgentAllocate(unsigned n, const char* name, int flags, unsigned debugFlags, const char* file, int line);
+void __cdecl AgentDeallocate(void* p);
+extern "C" void* __cdecl memcpy(void*, const void*, unsigned);
+static __forceinline AgentRef* AgentCopyTail(AgentRef* first, AgentRef* last, AgentRef* dest)
+{
+    AgentTag tag;
+    const AgentIter i(AgentUninitCopy(first, last, dest, tag));
+    return i.mpCurrent;
+}
+static __forceinline void AgentFillTail(AgentRef* dest, unsigned n, const AgentRef* value)
+{
+    AgentTag tag;
+    AgentFillN(dest, n, value, tag);
+}
+static __forceinline AgentRef* AgentRelocate(AgentRef* first, AgentRef* last, AgentRef* dest)
+{
+    return (AgentRef*)memcpy(dest, first, (unsigned)last - (unsigned)first) + (last - first);
+}
+struct AgentVector {
+    AgentRef *mpBegin, *mpEnd, *mpCapacity;
+    static AgentRef* DoAllocate(unsigned n)
+    {
+        return n ? (AgentRef*)AgentAllocate(n * sizeof(AgentRef), "Simulator", 0, 0, "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1) : 0;
+    }
+    static void DoFree(AgentRef* p) { if (p && ((int*)p)[-1] != 0) AgentDeallocate(p); }
+    __forceinline void Insert(AgentRef* position, unsigned n, const AgentRef& value)
+    {
+        if (n <= (unsigned)(mpCapacity - mpEnd)) {
+            if (n > 0) {
+                const AgentRef temp(value);
+                const unsigned nExtra = (unsigned)(mpEnd - position);
+                AgentRef* const pEnd = mpEnd;
+                if (n < nExtra) {
+                    AgentCopyTail(pEnd - n, pEnd, pEnd);
+                    mpEnd += n;
+                    AgentCopyBackward(position, pEnd - n, pEnd);
+                    AgentFill(position, position + n, &temp);
+                } else {
+                    AgentFillTail(pEnd, n - nExtra, &temp);
+                    mpEnd += n - nExtra;
+                    AgentCopyTail(position, pEnd, mpEnd);
+                    mpEnd += nExtra;
+                    AgentFill(position, pEnd, &temp);
+                }
+            }
+        } else {
+            const unsigned nPrevSize = (unsigned)(mpEnd - mpBegin);
+            const unsigned nGrowSize = nPrevSize > 0 ? 2 * nPrevSize : 1;
+            const unsigned nNewSize = nGrowSize > nPrevSize + n ? nGrowSize : nPrevSize + n;
+            AgentRef* const pNewData = DoAllocate(nNewSize);
+            AgentRef* pNewEnd = AgentRelocate(mpBegin, position, pNewData);
+            AgentFillTail(pNewEnd, n, &value);
+            pNewEnd += n;
+            pNewEnd = AgentRelocate(position, mpEnd, pNewEnd);
+            DoFree(mpBegin);
+            mpBegin = pNewData;
+            mpEnd = pNewEnd;
+            mpCapacity = pNewData + nNewSize;
+        }
+    }
+};
+struct AgentPointerVector : AgentVector {
+    void InsertValues(AgentRef* position, unsigned n, const AgentRef& value);
+};
+
+// @ 0x00acb930
+void AgentPointerVector::InsertValues(AgentRef* position, unsigned n, const AgentRef& value)
+{
+    Insert(position, n, value);
+}
+}  // namespace port_00acb930
+
+// ---------------------------------------------------------------------------
+// 0x00acbf30: the same code as 0x00b84e90, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00acbf30 {
+void* __cdecl Allocate(unsigned size, const char* name, int flags, unsigned debugFlags, const char* file, int line);  // 0x00f473a0
+void __cdecl Deallocate(void* p);                                                                                  // 0x00f47380
+extern const char kAllocatorName[];
+extern const char kAllocatorFile[];
+struct RefObject {
+    virtual void AddRef();
+    virtual void Release();
+};
+struct ObjectPtr {
+    RefObject* mpObject;
+    ObjectPtr(const ObjectPtr& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~ObjectPtr() { if (mpObject) mpObject->Release(); }
+    ObjectPtr& operator=(const ObjectPtr& x);
+};
+struct Element {
+    virtual void Method0();
+    bool      mbFlag;       // +0x04
+    ObjectPtr mObject;      // +0x08
+};
+struct ElementIterator {
+    Element* mpCurrent;
+    ElementIterator() : mpCurrent(0) {}
+};
+struct NotTrivial {};
+ElementIterator UninitializedCopyImpl(const Element* first, const Element* last, Element* dest, NotTrivial);
+Element* UninitializedMovePtrStart(Element* first, Element* last, Element* dest);
+void UninitializedMovePtrCommit(Element* first, Element* last, Element* dest);
+void UninitializedFillNImpl(Element* dest, unsigned n, const Element* value, NotTrivial);
+Element* CopyBackward(Element* first, Element* last, Element* destEnd);
+void Fill(Element* first, Element* last, const Element* value);
+static __forceinline Element* UninitializedCopy(Element* first, Element* last, Element* dest)
+{
+    NotTrivial tag;
+    const ElementIterator it(UninitializedCopyImpl(first, last, dest, tag));
+    return it.mpCurrent;
+}
+static __forceinline void UninitializedFillN(Element* dest, unsigned n, const Element* value)
+{
+    NotTrivial tag;
+    UninitializedFillNImpl(dest, n, value, tag);
+}
+static __forceinline Element* UninitializedMovePtr(Element* first, Element* last, Element* dest)
+{
+    Element* const pResult = UninitializedMovePtrStart(first, last, dest);
+    UninitializedMovePtrCommit(first, last, dest);
+    return pResult;
+}
+// eastl::vector<Element>
+struct ElementVector {
+    Element* mpBegin;       // +0x00
+    Element* mpEnd;         // +0x04
+    Element* mpCapacity;    // +0x08
+    void InsertValues(Element* position, unsigned n, const Element& value);
+};
+template <class V, class T>
+static __forceinline void DoInsertValues(V* self, T* position, unsigned n, const T& value)
+{
+    if (n <= (unsigned)(self->mpCapacity - self->mpEnd)) {
+        if (n > 0) {
+            const T temp = value;
+            const unsigned nExtra = (unsigned)(self->mpEnd - position);
+            T* const pEnd = self->mpEnd;
+            if (n < nExtra) {
+                UninitializedCopy(pEnd - n, pEnd, pEnd);
+                self->mpEnd += n;
+                CopyBackward(position, pEnd - n, pEnd);
+                Fill(position, position + n, &temp);
+            } else {
+                UninitializedFillN(pEnd, n - nExtra, &temp);
+                self->mpEnd += n - nExtra;
+                UninitializedCopy(position, pEnd, self->mpEnd);
+                self->mpEnd += nExtra;
+                Fill(position, pEnd, &temp);
+            }
+        }
+    } else {
+        const unsigned nPreviousSize = (unsigned)(self->mpEnd - self->mpBegin);
+        const unsigned nGrowSize = nPreviousSize > 0 ? nPreviousSize * 2 : 1;
+        const unsigned nNewSize = nGrowSize > nPreviousSize + n ? nGrowSize : nPreviousSize + n;
+        T* const pNewData = nNewSize ? (T*)Allocate(nNewSize * sizeof(T), kAllocatorName, 0, 0, kAllocatorFile, 0xd1) : 0;
+        T* pNewEnd = UninitializedMovePtr(self->mpBegin, position, pNewData);
+        UninitializedFillN(pNewEnd, n, &value);
+        pNewEnd = UninitializedMovePtr(position, self->mpEnd, pNewEnd + n);
+        if (self->mpBegin && ((int*)self->mpBegin)[-1] != 0)
+            Deallocate(self->mpBegin);
+        self->mpBegin = pNewData;
+        self->mpEnd = pNewEnd;
+        self->mpCapacity = pNewData + nNewSize;
+    }
+}
+
+// @ 0x00acbf30
+void ElementVector::InsertValues(Element* position, unsigned n, const Element& value)
+{
+    DoInsertValues(this, position, n, value);
+}
+}  // namespace port_00acbf30

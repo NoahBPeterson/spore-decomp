@@ -1,5 +1,5 @@
 # va  diff-bytes  reason
-006f6770  117  complete byte-vector operator=; register allocation of x/begin/cap differs; difftest WEAK (664 valid, 41.9% coverage: random vectors make the memcpy paths fault/discard) after renaming operator= to cByteVec::Assign so the checker finds the symbol
+006f6770  117  regalloc: complete byte-vector operator=; register allocation of x/begin/cap differs; difftest WEAK (664 valid, 41.9% coverage: random vectors make the memcpy paths fault/discard) after renaming operator= to cByteVec::Assign so the checker finds the symbol 2026-12-18 closest attempt is 6 diff lines: operator= written as DoRealloc / copy+uninitialized copy / copy matches except one address, where retail computes (end - begin) + x.begin and ours (x.begin - begin) + end; eight ways of writing that sum did not change it.
 006f6910  125  complete RemoveCameraTextures; erase() inline schedule differs (loop operand order)
 006f6c30  372  complete SetupFromDesc wrapper (uint64 flags + fixed_vector<8>); needs /GS- /EHsc; element copy and arg load order differ
 006f6f40  416  complete wrapper (uint64 flags + fixed_vector<8>); needs /GS- /EHsc; element copy and arg load order differ

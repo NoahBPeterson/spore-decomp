@@ -14,3 +14,4 @@
 ../src/game/Spui/SPUIPropertyLayout.cpp  ?ForceVisibleLocation@cSPUIPropertyLayout@@QAEXXZ  00828110  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIPropertyLayout.cpp  ?ElemCopy@@YAPAUElem@@PAU1@00@Z  00828560  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIPropertyLayout.cpp  ?ElemCopyBackward@@YAPAUElem@@PAU1@00@Z  008285e0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/SPUIPropertyLayout.cpp  ?ElemMoveStart@@YAPAUElem@@PAU1@00@Z  008284f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

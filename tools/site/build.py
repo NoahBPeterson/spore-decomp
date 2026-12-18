@@ -428,15 +428,16 @@ def big(n):
 
 
 CSS = """
-:root{--bg:#f7f5f0;--panel:#fffdf8;--ink:#1d2228;--muted:#5d6670;--line:#e3ddd2;--done:#2f7d5b;--done2:#9cc9b2;
---todo:#e9e3d8;--accent:#b5562b;--code:#f0ece4;--equiv:#7a9cc6;--tested:#a8d5ba}
-@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#14171b;--panel:#1b1f24;--ink:#e8e6e1;--muted:#9aa3ad;
---line:#2c3239;--done:#4fb487;--done2:#2b6a4f;--todo:#2a2f36;--accent:#e08a5c;--code:#22272e;--equiv:#5b7ea8;--tested:#356650}}
+:root{--bg:#eef6f4;--panel:#ffffff;--ink:#10263a;--muted:#43596b;--line:#c5d9de;--done:#17803f;--done2:#247a4d;
+--todo:#d5e4e8;--accent:#b04400;--code:#e2eef0;--equiv:#2d86d6;--tested:#4a2c8f;--spore:#1fb5a3}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0a1827;--panel:#10253b;--ink:#eaf3f7;--muted:#a6bccb;
+--line:#25435f;--done:#46d983;--done2:#6fd29a;--todo:#1e3750;--accent:#ffa042;--code:#16304a;--equiv:#3d8bff;--tested:#d9c8ff;--spore:#37d6c2}}
 *{box-sizing:border-box}html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif}
 a{color:var(--accent)}main,header,footer{max-width:960px;margin:0 auto;padding:0 16px}
 header{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 24px;padding-top:28px;padding-bottom:8px}
 header .brand{font-weight:700;font-size:20px;color:var(--ink);text-decoration:none;letter-spacing:.2px}
+header .brand::before{content:"";display:inline-block;width:14px;height:14px;border-radius:50%;margin-right:9px;vertical-align:-1px;background:radial-gradient(circle at 35% 30%,#fff9,transparent 45%),linear-gradient(135deg,var(--spore),var(--done))}
 header nav{display:flex;gap:18px;flex-wrap:wrap}header nav a{color:var(--muted);text-decoration:none}
 header nav a[aria-current=page]{color:var(--ink);border-bottom:2px solid var(--accent)}
 h1{font-size:clamp(28px,5vw,40px);line-height:1.15;margin:28px 0 8px}h2{font-size:20px;margin:40px 0 12px}
@@ -460,18 +461,35 @@ ol li,ul li{margin:6px 0}
 """
 
 
+DESC = "Rebuilding Spore's SporeApp.exe as C++ that compiles to exactly the retail machine code."
+
+
+def social(title, here, meta):
+    """Open Graph and Twitter Card tags, so Discord, Twitter and friends show a preview (card.png, see tools/site/card.py)."""
+    owner, name = meta["repo"].split("/")
+    base = "https://%s.github.io/%s/" % (owner.lower(), name)
+    tags = [("og:type", "website"), ("og:site_name", "spore-decomp"), ("og:title", title), ("og:description", DESC),
+            ("og:url", base + ("" if here == "index.html" else here))]
+    if meta.get("card"):
+        tags += [("og:image", base + "card.png"), ("og:image:width", "1200"), ("og:image:height", "630"),
+                 ("og:image:alt", "spore-decomp: how much of Spore's code is rebuilt so far")]
+    out = "".join('<meta property="%s" content="%s">' % (k, E(v)) for k, v in tags)
+    out += '<meta name="twitter:card" content="%s">' % ("summary_large_image" if meta.get("card") else "summary")
+    return "\n" + out
+
+
 def page(title, here, body, meta):
     nav = "".join('<a href="%s"%s>%s</a>' % (f, ' aria-current="page"' if f == here else "", n)
                   for f, n in (("index.html", "Progress"), ("map.html", "Map"), ("burndown.html", "Burndown"), ("join.html", "Join"),
                                ("how.html", "How it works")))
     return """<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>%s</title><meta name="description" content="Rebuilding Spore's SporeApp.exe as C++ that compiles to exactly the retail machine code.">
+<title>%s</title><meta name="description" content="%s">%s
 <style>%s</style></head><body>
 <header><a class="brand" href="index.html">spore-decomp</a><nav>%s<a href="https://github.com/%s">GitHub</a><a href="https://discord.gg/jyzwnZCXHW">Discord</a></nav></header>
 <main>%s</main>
 <footer>Generated %s from commit <a href="https://github.com/%s/commit/%s"><code>%s</code></a>.
 A fan preservation project, not affiliated with or endorsed by Electronic Arts or Maxis. This site and the repository
-contain no game code or data.</footer></body></html>""" % (E(title), CSS, nav, E(meta["repo"]), body, meta["when"], E(meta["repo"]),
+contain no game code or data.</footer></body></html>""" % (E(title), E(DESC), social(title, here, meta), CSS, nav, E(meta["repo"]), body, meta["when"], E(meta["repo"]),
                                                        meta["sha"], meta["sha"][:9])
 
 
@@ -587,6 +605,14 @@ def build(out, prs_path, repo, credit_cache=None, burndown_cache=None, link=None
     tsf, tsb = len(tst), sum(fps[v] for v in tst)
     meta = {"repo": repo, "sha": git("rev-parse", "HEAD").strip(),
             "when": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d %H:%M UTC")}
+    try:                                 # the social preview card (tools/site/card.py); needs Pillow, skipped without it
+        import card
+        os.makedirs(out, exist_ok=True)
+        card.card(os.path.join(out, "card.png"), pct(db, tb), pct(eb, tb), pct(tsb, tb), df + ef + tsf, tf,
+                  meta["when"].split()[0])
+        meta["card"] = True
+    except ImportError:
+        print("warning: Pillow is not installed, no card.png (pip install pillow)")
     step("history chart")
     hist = history(fps)
     mods = collections.defaultdict(lambda: [0, 0, 0, 0])

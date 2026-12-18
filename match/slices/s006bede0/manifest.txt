@@ -6,3 +6,4 @@ slices/s006bede0/s006bede0.cpp  ?DoInsertValueImpl@HoleTree@@QAE?AUHoleIter@@PAU
 slices/s006bede0/s006bede0.cpp  ??$get_partition@PAPAUHoleNode@@PAU1@UHoleLess@@@@YAPAPAUHoleNode@@PAPAU0@0PAU0@UHoleLess@@@Z  006bf1e0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast
 slices/s006bede0/s006bede0.cpp  ?partial_sort@@YAXPAPAUHoleNode@@00UHoleLess@@@Z  006bf240  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast
 slices/s006bede0/s006bede0.cpp  ?DoInsertValue@HoleTree@@QAE?AUHolePairIB@@ABUHoleValue@@Utrue_type@@@Z  006bf2c0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast
+slices/s006bede0/s006bede0.cpp  ?DoInsertValue@HashTable@port_006bf030@@QAE?AUInsertResult@2@ABUHashValue@2@UTrueType@2@@Z  006bf030  /O2 /MD /Gy /EHsc /TP /GS-

@@ -113,13 +113,7 @@ bool __cdecl FUN_00d6f790(cBehaviorActor* pActor, int p1, int p2, int p3, int p4
     pOut[1] = 0;
     return true;
 }
-
-// @ 0xd6f800 CRY_TO_AVATAR_Tick
-void __cdecl CRY_TO_AVATAR_Tick(cBehaviorActor* pActor, cActionStatus* pStatus)
-{
-    (void)pActor;
-    (void)pStatus;
-}
+void __cdecl CRY_TO_AVATAR_Tick(cBehaviorActor* pActor, cActionStatus* pStatus);
 
 // @ 0xd6f910 AVATAR_PARTY_Tick
 void __cdecl AVATAR_PARTY_Tick(cBehaviorActor* pActor, cActionStatus* pStatus)
@@ -148,3 +142,56 @@ void __fastcall FUN_00d6fef0(cBehaviorActor* this_, int unused)
 }
 
 } // namespace SP
+
+// ---------------------------------------------------------------------------
+// 0x00d6f800: the same code as 0x00dadbc0, for the type used here.
+// ---------------------------------------------------------------------------
+#include <math.h>
+#pragma intrinsic(sqrt)
+namespace port_00d6f800 {
+extern "C" const float g_1470f1c;       // 2.0f
+extern "C" const float g_13ec4b8;       // kVectorEpsilon
+struct Vec3 { float x, y, z; };
+struct LocomotionBody {
+    virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03();
+    virtual void v04(); virtual void v05(); virtual void v06(); virtual void v07();
+    virtual void v08(); virtual void v09(); virtual void v0a();
+    virtual const Vec3* GetPosition();  // +0x2c
+};
+struct Creature {
+    char           pad00[0xc0];
+    LocomotionBody mBody;               // +0xc0
+    void PlayEffect(unsigned id, int count, int channel);       // 0x00c12190
+    void MoveToPointAndFacingAtSpeed(int mode, const Vec3* point, const Vec3* facing, float speed, float arg);
+};
+struct NounManager { Creature* GetAvatar(); };
+NounManager* __cdecl GetNounManager();
+
+// Turn on the spot to face the avatar, then play the greeting effect.
+// @ 0x00d6f800
+bool FaceAvatar(void* object)
+{
+    Creature* avatar = GetNounManager()->GetAvatar();
+    Creature* creature = static_cast<Creature*>(object);
+    if (avatar) {
+        LocomotionBody* body = &creature->mBody;
+        const Vec3* from = body->GetPosition();
+        const Vec3* to = avatar->mBody.GetPosition();
+        Vec3 d;
+        d.x = to->x - from->x;
+        d.y = to->y - from->y;
+        d.z = to->z - from->z;
+        float lengthSquared = d.x * d.x;
+        lengthSquared += d.y * d.y;
+        lengthSquared += d.z * d.z;
+        const float scale = 1.0f / (float)sqrt(lengthSquared + g_13ec4b8);
+        Vec3 facing;
+        facing.x = scale * d.x;
+        facing.y = scale * d.y;
+        facing.z = scale * d.z;
+        creature->MoveToPointAndFacingAtSpeed(2, body->GetPosition(), &facing, 1.0f, g_1470f1c);
+    }
+    creature->PlayEffect(0x34000b03, 1, -1);
+    return true;
+}
+}  // namespace port_00d6f800

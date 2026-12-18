@@ -1,5 +1,4 @@
 # va  diff-bytes  reason
-005ea200 71 schedule: complete EASTL DoInsertFromIterator; retail loads the two relocated range pointers and the inserted-value pointer into ecx/edx and stores the first relocate result before the next call, while cl re-reads [esp+0x4c] into eax and writes the copy result to a different slot ([esp+0x54] vs [esp+0x60]); the reload-path pNewEnd/dest temps land in swapped parameter slots (ours 466 bytes vs retail 462)
 005eb160 550 schedule: complete LoadStringList; the wchar_t[3] trim set is a struct so cl emits no /GS cookie (retail has none); EASTL string inlines scheduled differently (671 vs 721 bytes); behaves like retail
 005eb540 873 complete CreateRandomCompoundName (3 list picks, format, dup/excluded checks, suffixing); EASTL string temps differ; difftest WEAK (191 valid, 26.8% coverage) after mapping operator new/delete[], RandomUint32Uniform (0xa68fb0) and declaring tolower dllimport
 005ebe90 103 complete LoadProperty (single key or key array); cl folds the mode test differently (movzx cx)

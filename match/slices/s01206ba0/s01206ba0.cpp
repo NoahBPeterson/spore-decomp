@@ -43,6 +43,10 @@ struct AABB {                   // two 4-wide vectors
 // ---------------------------------------------------------------------------------------
 // hkVector4-style SSE helpers (same spellings the sibling volume slices converged on)
 static __forceinline __m128 Splat(float f) { return _mm_set_ps1(f); }
+// The same splats on a vector in memory: retail reloads it for each one.
+static __forceinline __m128 RowX(const __m128& v) { return _mm_shuffle_ps(v, v, 0x00); }
+static __forceinline __m128 RowY(const __m128& v) { return _mm_shuffle_ps(v, v, 0x55); }
+static __forceinline __m128 RowZ(const __m128& v) { return _mm_shuffle_ps(v, v, 0xaa); }
 static __forceinline __m128 SplatX(__m128 v) { return _mm_shuffle_ps(v, v, 0x00); }
 static __forceinline __m128 SplatY(__m128 v) { return _mm_shuffle_ps(v, v, 0x55); }
 static __forceinline __m128 SplatZ(__m128 v) { return _mm_shuffle_ps(v, v, 0xaa); }
@@ -178,34 +182,31 @@ int SphereVolume::GetBBox(const Matrix44Affine* xf, const void* unused, AABB* ou
     (void)unused;
     __m128 center;
     if (xf) {
-        center = _mm_add_ps(_mm_mul_ps(xf->r3, Splat(1.0f)),
-                            _mm_add_ps(
-                                _mm_add_ps(_mm_mul_ps(xf->r1, SplatY(mTransform.r3)),
-                                           _mm_mul_ps(xf->r0, SplatX(mTransform.r3))),
-                                _mm_mul_ps(xf->r2, SplatZ(mTransform.r3))));
+        __m128 c = _mm_mul_ps(xf->r0, RowX(mTransform.r3));
+        c = _mm_add_ps(_mm_mul_ps(xf->r1, RowY(mTransform.r3)), c);
+        c = _mm_add_ps(_mm_mul_ps(xf->r2, RowZ(mTransform.r3)), c);
+        center = _mm_add_ps(_mm_mul_ps(xf->r3, Splat(1.0f)), c);
     } else {
         center = mTransform.r3;
     }
-    const float one_f[4] = { 1.0f, 1.0f, 1.0f, 1.0f };
-    const __m128 one = _mm_load_ps(one_f);
+    const __m128 one = _mm_set_ps(1.0f, 1.0f, 1.0f, 1.0f);
     out->mn = _mm_sub_ps(center, _mm_mul_ps(one, Splat(mRadius)));
     out->mx = _mm_add_ps(center, _mm_mul_ps(one, Splat(mRadius)));
     return 1;
 }
 
+
 // @ 0x01206c10
 int SphereVolume::CreateGPInstance(void* out, const Matrix44Affine* xf)
 {
-    const __m128 t = mTransform.r3;
     __m128 center;
     if (xf) {
-        center = _mm_add_ps(
-                    _mm_add_ps(_mm_add_ps(_mm_mul_ps(xf->r0, SplatX(t)),
-                                          _mm_mul_ps(xf->r1, SplatY(t))),
-                               _mm_mul_ps(xf->r2, SplatZ(t))),
-                    _mm_mul_ps(xf->r3, Splat(1.0f)));
+        __m128 c = _mm_mul_ps(xf->r0, RowX(mTransform.r3));
+        c = _mm_add_ps(_mm_mul_ps(xf->r1, RowY(mTransform.r3)), c);
+        c = _mm_add_ps(_mm_mul_ps(xf->r2, RowZ(mTransform.r3)), c);
+        center = _mm_add_ps(_mm_mul_ps(xf->r3, Splat(1.0f)), c);
     } else {
-        center = t;
+        center = mTransform.r3;
     }
     char* o = (char*)out;
     *(__m128*)o = center;
@@ -220,35 +221,33 @@ int SphereVolume::CreateGPInstance(void* out, const Matrix44Affine* xf)
     return 1;
 }
 
+
 // @ 0x01206cd0
 int rwcSphereLineSegIntersect(CastFraction* t, const __m128* from, const __m128* dir,
                               const __m128* center, float radius)
 {
-    __m128 d = _mm_sub_ps(*center, *from);          // center - from
-    __m128 dd4 = Dot3(d, d);
-    __m128 r2 = _mm_mul_ss(_mm_load_ss(&radius), _mm_load_ss(&radius));
-    float dd = Get(dd4, 0);
-    float rr = Get(r2, 0);
-    if (dd < rr) {                                  // already inside: t = 0/1
+    const __m128 d = _mm_sub_ps(*center, *from);          // center - from
+    const float dd = Get(Dot3(d, d), 0);
+    const float rr = radius * radius;
+    if (rr > dd) {                                        // already inside: t = 0/1
         t->num = 0.0f;
         t->den = 1.0f;
         return 1;
     }
-    float a = Get(Dot3(d, *dir), 0);                // d . dir
-    if (a <= 0.0f)
+    const float a = Get(Dot3(d, *dir), 0);                // d . dir
+    if (0.0f >= a)
         return -1;
-    float b = Get(Dot3(*dir, *dir), 0);             // dir . dir
-    __m128 c = _mm_sub_ps(_mm_mul_ps(_mm_shuffle_ps(*dir, *dir, 0x09), _mm_shuffle_ps(d, d, 0x12)),
-                          _mm_mul_ps(_mm_shuffle_ps(d, d, 0x09), _mm_shuffle_ps(*dir, *dir, 0x12)));
-    float cc = Get(Dot3(c, c), 0);
-    float disc = b * rr - cc;
-    if (disc < 0.0f)
+    const float b = Get(Dot3(*dir, *dir), 0);             // dir . dir
+    const __m128 c = _mm_sub_ps(_mm_mul_ps(_mm_shuffle_ps(d, d, 0x09), _mm_shuffle_ps(*dir, *dir, 0x12)),
+                                _mm_mul_ps(_mm_shuffle_ps(*dir, *dir, 0x09), _mm_shuffle_ps(d, d, 0x12)));
+    const float disc = b * rr - Get(Dot3(c, c), 0);
+    if (0.0f > disc)
         return 0;
-    float cc2 = a - b;
-    if (cc2 > 0.0f && cc2 * cc2 > disc)
+    const float past = a - b;
+    if (past > 0.0f && past * past > disc)
         return 0;
     t->den = b;
-    t->num = a - (float)sqrt((double)disc);
+    t->num = a - sqrtf(disc);
     return 1;
 }
 
@@ -386,22 +385,24 @@ int AggregateVolume::GetBBox(const Matrix44Affine* xf, const void* unused, AABB*
 // =======================================================================================
 // BoxVolumeInstance interval helpers (0x01207310, 0x01207460)
 
+static __forceinline float AbsBits(float x)
+{
+    union { float f; unsigned int u; } b;
+    b.f = x;
+    b.u &= 0x7fffffffu;
+    return b.f;
+}
 // @ 0x01207310
-// NOTE: void function.  Semantics are exact (see nonmatching/partial notes); the only
-// difference from retail is the leftover, ABI-undefined EAX at return (retail happens to
-// leave the |p[0x1e]| product bits there, our compiler leaves the argument address).
 void BoxVolumeInstance_GetInterval(const __m128* pos, const __m128* dir, float* out)
 {
     const float* p = (const float*)pos;
-    const float* q = (const float*)dir;
-    float d = Get(Dot3(*dir, *pos), 0);
-    out[0] = d;
+    const float d = Get(Dot3(*dir, *pos), 0);
     out[1] = d;
-
-    float e0 = p[0x1c] * (p[4] * q[0] + (p[5] * q[1] + p[6] * q[2]));
-    float e1 = p[0x1d] * (p[8] * q[0] + (p[9] * q[1] + p[10] * q[2]));
-    float e2 = p[0x1e] * (p[0xc] * q[0] + (p[0xd] * q[1] + p[0xe] * q[2]));
-    float e = fabsf(e2) + fabsf(e1) + fabsf(e0);
+    out[0] = d;
+    const float d0 = Get(Dot3(pos[1], *dir), 0);
+    const float d1 = Get(Dot3(pos[2], *dir), 0);
+    const float d2 = Get(Dot3(pos[3], *dir), 0);
+    const float e = AbsBits(p[0x1c] * d0) + AbsBits(p[0x1d] * d1) + AbsBits(p[0x1e] * d2);
     out[0] = d - e;
     out[1] = d + e;
 }
@@ -410,21 +411,19 @@ void BoxVolumeInstance_GetInterval(const __m128* pos, const __m128* dir, float* 
 void BoxVolumeInstance_GetIntervals(const __m128* pos, const __m128* pts, uint32_t count, float* out)
 {
     const float* p = (const float*)pos;
-    __m128 x0 = _mm_mul_ps(*(__m128*)(p + 4), Splat(p[0x1c]));
-    __m128 x1 = _mm_mul_ps(*(__m128*)(p + 8), Splat(p[0x1d]));
-    __m128 x2 = _mm_mul_ps(*(__m128*)(p + 0xc), Splat(p[0x1e]));
-    while (count--) {
-        float d = Get(Dot3(*pts, *pos), 0);
-        out[0] = d;
-        out[1] = d;
-        float e2 = Get(Dot3(*pts, x2), 0);
-        float e1 = Get(Dot3(*pts, x1), 0);
-        float e0 = Get(Dot3(*pts, x0), 0);
-        float e = fabsf(e2) + fabsf(e1) + fabsf(e0);
-        out[0] = d - e;
-        out[1] = d + e;
-        out += 4;
-        ++pts;
+    const __m128 x0 = _mm_mul_ps(pos[1], Splat(p[0x1c]));
+    const __m128 x1 = _mm_mul_ps(pos[2], Splat(p[0x1d]));
+    const __m128 x2 = _mm_mul_ps(pos[3], Splat(p[0x1e]));
+    for (uint32_t i = 0; i < count; ++i) {
+        const float d = Get(Dot3(pts[i], *pos), 0);
+        out[i * 4 + 1] = d;
+        out[i * 4] = d;
+        const float d0 = Get(Dot3(x0, pts[i]), 0);
+        const float d1 = Get(Dot3(x1, pts[i]), 0);
+        const float d2 = Get(Dot3(x2, pts[i]), 0);
+        const float e = AbsBits(d0) + AbsBits(d1) + AbsBits(d2);
+        out[i * 4] = d - e;
+        out[i * 4 + 1] = d + e;
     }
 }
 

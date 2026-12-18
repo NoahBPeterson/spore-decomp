@@ -179,33 +179,7 @@ bool WriteUint16(IStream* pStream, const uint16_t* pData, uint32 count, int endi
     }
     return ok;
 }
-
-// @ 0x0093aa70
-bool WriteUint32(IStream* pStream, const uint32* pData, uint32 count, int endian)
-{
-    if (endian != 1)
-        pStream->GetAccessFlags();
-    if (pStream->GetState() != 0)
-        return false;
-    if (endian == 1)
-        return pStream->Write(pData, count * 4) != 0;
-    bool ok = true;
-    if (count != 0) {
-        for (;;) {
-            uint32 v = *pData;
-            pData++;
-            count--;
-            uint32 tmp = _byteswap_ulong(v);
-            if (!pStream->Write(&tmp, 4)) {
-                ok = false;
-                break;
-            }
-            if (count == 0)
-                return true;
-        }
-    }
-    return ok;
-}
+bool WriteUint32(IStream* pStream, const uint32* pData, uint32 count, int endian);
 
 // @ 0x0093ab10
 bool WriteUint64(IStream* pStream, const uint64_t* pData, uint32 count, int endian)
@@ -941,3 +915,57 @@ int FixedMemoryStream::Read(void* pData, size_t nSize)
 // --- equivalence checker address annotations (dummy declarations) ---
 namespace __equiv_ann {
 }
+
+// ---------------------------------------------------------------------------
+// 0x0093aa70: the same code as 0x0093a9d0, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_0093aa70 {
+namespace EA {
+namespace IO {
+class IStream {
+public:
+    virtual             ~IStream() {}                 // +00 dtor
+    virtual int         AddRef();                    // +04
+    virtual int         Release();                   // +08
+    virtual uint32      GetType() const;             // +0c
+    virtual int         GetAccessFlags() const;      // +10
+    virtual int         GetState() const;            // +14
+    virtual bool        Close();                     // +18
+    virtual size_type   GetSize() const;             // +1c
+    virtual bool        SetSize(size_type size);      // +20
+    virtual int         GetPosition(int type) const; // +24
+    virtual bool        SetPosition(int distance, int type); // +28
+    virtual int         GetAvailable() const;        // +2c
+    virtual int         Read(void* pData, size_t nSize);     // +30
+    virtual bool        Flush();                     // +34
+    virtual bool        Write(const void* pData, size_t nSize); // +38
+};
+
+// @ 0x0093aa70
+bool WriteUint32(IStream* pStream, const uint32* pData, uint32 count, int endian)
+{
+    if (endian != 1)
+        pStream->GetAccessFlags();
+    if (pStream->GetState() != 0)
+        return false;
+    bool ok;
+    if (endian == 1) {
+        ok = pStream->Write(pData, count * 4);
+    } else {
+        ok = true;
+        while (count != 0) {
+            uint32 v = *pData;
+            count--;
+            pData++;
+            uint32 tmp = _byteswap_ulong(v);
+            if (!pStream->Write(&tmp, 4)) {
+                ok = false;
+                break;
+            }
+        }
+    }
+    return ok;
+}
+}
+}
+}  // namespace port_0093aa70

@@ -30,8 +30,8 @@ extern u32   g_rwFsAllocator;              // 0x016f4b10  ?g_rwFsAllocator@@3PAX
 extern u32   g_strmTag;                    // 0x015d0350  "STRM"
 
 // ---- callees (no recovered mangled names; named by address) ----------------
-u32*  __fastcall getfreerequest(void* self);                 // 0x011e6660
-void  __fastcall queuerequest(void* self, void* request);    // 0x011e66d0
+u32*  getfreerequest(void* self);                 // 0x011e6660
+void  queuerequest(void* self, void* request);    // 0x011e66d0
 void* FUN_011e67a0(void);                                    // 0x011e67a0
 void* FUN_011e6840(void);                                    // 0x011e6840
 void  StringnCopy(void* dst, const void* src, u32 n);        // 0x011eba20
@@ -144,15 +144,14 @@ void startnextrequest(void* s, u32 arg)
 // 0x011e69d0 -- Stream::QueueFile
 // ===========================================================================
 // @ 0x011e69d0
-u32 __fastcall Stream_QueueFile(void* self, int, const char* name, u32 a, u32 b, u32 c, u32 d)
+u32 __fastcall Stream_QueueFile(void* self, int, const char* name, u64 offset, u32 c, u32 d)
 {
     void* impl = (void*)ld32(self, 4);
     u32* r = getfreerequest(impl);
     if (!r) return 0;
     st32(r, 0x10, 0);
     StringnCopy((char*)r + 0x14, name, 0xff);
-    st32(r, 0x11c, b);
-    st32(r, 0x118, a);
+    *(u64*)((char*)r + 0x118) = offset;
     st32(r, 0x128, c ? c : ld32(impl, 0x9c));
     st32(r, 0x12c, d ? d : ld32(impl, 0xa0));
     queuerequest(impl, r);
@@ -181,9 +180,10 @@ u32 __fastcall Stream_QueueMem(void* self, int, u32 a, i32 b, u32 c, u32 d)
     u32* r = getfreerequest(impl);
     if (!r) return 0;
     st32(r, 0x114, a);
-    st32(r, 0x118, (u32)b);
+    const __int64 size = b;
+    st32(r, 0x118, ((const u32*)&size)[0]);
     st32(r, 0x10, 1);
-    st32(r, 0x11c, (u32)(b >> 31));
+    st32(r, 0x11c, ((const u32*)&size)[1]);
     st32(r, 0x128, c ? c : ld32(impl, 0x9c));
     st32(r, 0x12c, d ? d : ld32(impl, 0xa0));
     queuerequest(impl, r);
@@ -365,20 +365,21 @@ void __fastcall FUN_011e6cd0(void* self, int, i32 pri)
 // ===========================================================================
 // 0x011e6d20 -- StreamImpl allocator shim
 // ===========================================================================
+struct MemDesc {
+    u32 size, alignment;
+    MemDesc() : size(0), alignment(1) {}
+    MemDesc(const u32& s, const u32& a) : size(s), alignment(a) {}
+};
+struct MemDescSet {
+    MemDesc base[4];
+    MemDescSet(const u32& size, const u32& alignment) { base[0] = MemDesc(size, alignment); }
+};
 // @ 0x011e6d20
 void* FUN_011e6d20(u32 sz)
 {
-    AllocReq req;
-    req.size = sz;
-    req.align = 4;
-    req.a = 0;
-    req.b = 1;
-    req.c = 0;
-    req.d = 1;
-    req.e = 0;
-    req.f = 1;
+    MemDescSet req(sz, 4);
     struct { u32 p, q, r, t; } out;
-    FSALLOC->Alloc(&out, &req, 0);
+    FSALLOC->Alloc(&out, (AllocReq*)&req, 0);
     return (void*)out.p;
 }
 

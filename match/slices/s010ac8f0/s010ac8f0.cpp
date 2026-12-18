@@ -376,8 +376,8 @@ extern "C" void hkPoweredChain_ApplyMotorStatesToRows(hkPoweredChainMotorInfo* m
 
     if ((motorInfo->m_motorStates & 3) != 0) {
         hkReal* p = &a->m_m[0][0].m_col0.x;
-        p[0x60/4] = 0.0f; p[0x70/4] = 0.0f; p[0x80/4] = 0.0f;
-        p[0x90/4] = 0.0f; p[0xa0/4] = 0.0f; p[0xb0/4] = 0.0f;
+        *(volatile hkReal*)&p[0x60/4] = 0.0f; *(volatile hkReal*)&p[0x70/4] = 0.0f; *(volatile hkReal*)&p[0x80/4] = 0.0f;
+        *(volatile hkReal*)&p[0x90/4] = 0.0f; *(volatile hkReal*)&p[0xa0/4] = 0.0f; *(volatile hkReal*)&p[0xb0/4] = 0.0f;
         p[0x90/4] = 1.0f;
         if (notLastRow != 0) {
             hkReal* q = &b->m_m[0][0].m_col0.x;
@@ -387,8 +387,8 @@ extern "C" void hkPoweredChain_ApplyMotorStatesToRows(hkPoweredChainMotorInfo* m
     }
     if ((motorInfo->m_motorStates & 0xc) != 0) {
         hkReal* p = &a->m_m[0][0].m_col0.x;
-        p[0x64/4] = 0.0f; p[0x74/4] = 0.0f; p[0x84/4] = 0.0f;
-        p[0x94/4] = 0.0f; p[0xa4/4] = 0.0f; p[0xb4/4] = 0.0f;
+        *(volatile hkReal*)&p[0x64/4] = 0.0f; *(volatile hkReal*)&p[0x74/4] = 0.0f; *(volatile hkReal*)&p[0x84/4] = 0.0f;
+        *(volatile hkReal*)&p[0x94/4] = 0.0f; *(volatile hkReal*)&p[0xa4/4] = 0.0f; *(volatile hkReal*)&p[0xb4/4] = 0.0f;
         p[0xa4/4] = 1.0f;
         if (notLastRow != 0) {
             hkReal* q = &b->m_m[0][0].m_col0.x;
@@ -398,8 +398,8 @@ extern "C" void hkPoweredChain_ApplyMotorStatesToRows(hkPoweredChainMotorInfo* m
     }
     if ((motorInfo->m_motorStates & 0x30) != 0) {
         hkReal* p = &a->m_m[0][0].m_col0.x;
-        p[0x68/4] = 0.0f; p[0x78/4] = 0.0f; p[0x88/4] = 0.0f;
-        p[0x98/4] = 0.0f; p[0xa8/4] = 0.0f; p[0xb8/4] = 0.0f;
+        *(volatile hkReal*)&p[0x68/4] = 0.0f; *(volatile hkReal*)&p[0x78/4] = 0.0f; *(volatile hkReal*)&p[0x88/4] = 0.0f;
+        *(volatile hkReal*)&p[0x98/4] = 0.0f; *(volatile hkReal*)&p[0xa8/4] = 0.0f; *(volatile hkReal*)&p[0xb8/4] = 0.0f;
         p[0xb8/4] = 1.0f;
         if (notLastRow != 0) {
             hkReal* q = &b->m_m[0][0].m_col0.x;

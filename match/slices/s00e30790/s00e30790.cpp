@@ -144,38 +144,6 @@ struct HT {
     void* find_or_add(void* key);                // 0x00e30b60
 };
 
-// ---------------------------------------------------------------- 0x00e30790
-// @ 0x00e30790
-void Vec1c::insert_(Elem1c* pos, const Elem1c* val)
-{
-    if (end != cap) {
-        const Elem1c* v = val;
-        if ((char*)v >= (char*)pos && (char*)v < (char*)end)
-            v = v + 1;
-        if (end) *end = end[-1];
-        for (Elem1c* p = end - 1; p != pos; --p)
-            p[0] = p[-1];
-        *pos = *v;
-        ++end;
-        return;
-    }
-    Elem1c* oldBegin = begin;
-    unsigned count = (unsigned)(end - begin);
-    unsigned ncap = count ? count * 2 : 1;
-    Elem1c* nb = 0;
-    if (ncap)
-        nb = (Elem1c*)operator_new(ncap * sizeof(Elem1c), "Simulator", 0, 0, 0x13ebb38, 0xd1);
-    Elem1c* at = (Elem1c*)FUN_00847ff0(oldBegin, pos, nb);
-    if (at != 0)
-        *at = *val;                                  // slot for the new element
-    Elem1c* ne = (Elem1c*)FUN_00847ff0(end, pos, nb + 1);
-    if (begin && ((AllocHeader*)begin)[-1].mRefCount)
-        operator_delete(begin);
-    end = ne;
-    begin = nb;
-    cap = nb + ncap;
-}
-
 // ---------------------------------------------------------------- 0x00e308d0
 // @ 0x00e308d0
 void NodeList::destroy(void** a, unsigned n)
@@ -839,3 +807,59 @@ void CardView::show()
     ((TC*)((char*)this + 0x10))->f_d018d0(vecBegin, vecEnd);
     b7c = 1;
 }
+
+// ---------------------------------------------------------------------------
+// 0x00e30790: the same code as 0x01041280, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00e30790 {
+void* __cdecl Allocate(unsigned size, const char* name, int flags, unsigned debugFlags, const char* file, int line);  // 0x00f473a0
+void __cdecl Deallocate(void* p);                        // 0x00f47380
+extern const char kAllocatorName[];
+extern const char kAllocatorFile[];
+struct Entry { int mData[7]; };
+Entry* UninitializedCopy(Entry* first, Entry* last, Entry* dest);
+// eastl::vector<Entry>
+struct EntryVector {
+    Entry* mpBegin;       // +0x00
+    Entry* mpEnd;         // +0x04
+    Entry* mpCapacity;    // +0x08
+    void DoInsertValue(Entry* position, const Entry& value);
+};
+
+// @ 0x00e30790
+void EntryVector::DoInsertValue(Entry* position, const Entry& value)
+{
+    if (mpEnd != mpCapacity) {
+        const Entry* pValue = &value;
+        if (pValue >= position && pValue < mpEnd)
+            ++pValue;
+        // move_backward with its first copy peeled off
+        if (mpEnd != 0)
+            *mpEnd = mpEnd[-1];
+        Entry* src = mpEnd - 1;
+        Entry* dest = mpEnd;
+        while (src != position) {
+            --src;
+            --dest;
+            *dest = *src;
+        }
+        *position = *pValue;
+        ++mpEnd;
+        return;
+    }
+    const unsigned nPreviousSize = (unsigned)(mpEnd - mpBegin);
+    const unsigned nNewSize = nPreviousSize > 0 ? nPreviousSize * 2 : 1;
+    Entry* const pNewData = nNewSize != 0 ? (Entry*)Allocate(nNewSize * sizeof(Entry), kAllocatorName, 0, 0, kAllocatorFile, 0xd1) : 0;
+    Entry* const pOldBegin = mpBegin;
+    Entry* pNewEnd = UninitializedCopy(pOldBegin, position, pNewData);
+    if (pNewEnd != 0)
+        *pNewEnd = value;
+    Entry* const pOldEnd = mpEnd;
+    pNewEnd = UninitializedCopy(position, pOldEnd, pNewEnd + 1);
+    if (mpBegin != 0 && ((int*)mpBegin)[-1] != 0)
+        Deallocate(mpBegin);
+    mpEnd = pNewEnd;
+    mpBegin = pNewData;
+    mpCapacity = pNewData + nNewSize;
+}
+}  // namespace port_00e30790

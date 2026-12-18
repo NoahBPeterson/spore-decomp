@@ -309,52 +309,6 @@ alloc_done:
     }
 }
 
-// ---- 0x006ed6f0 --------------------------------------------------------------
-// @ 0x006ed6f0
-void vectorCMod::DoInsertValue(cModelParticleSet* pos, const cModelParticleSet& value)
-{
-    cModelParticleSet* end = mpEnd;
-    if (end != mpCapacity) {
-        cModelParticleSet* v = const_cast<cModelParticleSet*>(&value);
-        if (v >= pos && v < end)
-            v += 1;
-        if (end)
-            end->m6eb8c0(end - 1);
-        FUN_006ebb40(pos, end - 1, end);
-        pos->m6eac80(v);
-        mpEnd = end + 1;
-        return;
-    }
-    unsigned n = (unsigned)(end - mpBegin);
-    cModelParticleSet* mem;
-    if (n == 0) {
-        n = 1;
-    } else {
-        n *= 2;
-        if (n == 0) {
-            mem = 0;
-            goto alloc_done;
-        }
-    }
-    mem = (cModelParticleSet*)FUN_00f473a0(n * 0x68, "Graphics", 0, 0,
-            "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
-alloc_done:
-    {
-        cModelParticleSet* begin = mpBegin;
-        cModelParticleSet* mid = (cModelParticleSet*)FUN_006eba70(begin, pos, mem);
-        FUN_006e94f0(begin, pos, mem);
-        if (mid)
-            mid->m6eb8c0((void*)&value);
-        cModelParticleSet* newEnd = (cModelParticleSet*)FUN_006eba70(pos, end, mid + 1);
-        FUN_006e94f0(pos, end, mid + 1);
-        if (begin && ((int*)begin)[-1] != 0)
-            FUN_00f47380(begin);
-        mpBegin = mem;
-        mpEnd = newEnd;
-        mpCapacity = mem + n;
-    }
-}
-
 // ---- 0x006ed8d0 --------------------------------------------------------------
 // @ 0x006ed8d0
 cEffectsModel::cEffectsModel(unsigned a, unsigned b, unsigned c, const float* box)
@@ -503,3 +457,62 @@ char cEffectsModel::Update()
     }
     return 0;
 }
+
+// ---------------------------------------------------------------------------
+// 0x006ed6f0: the same code as 0x0070ced0, for the type used here.
+// ---------------------------------------------------------------------------
+#include <new>
+namespace port_006ed6f0 {
+void* __cdecl Allocate(unsigned size, const char* name, int flags, unsigned debugFlags, const char* file, int line);  // 0x00f473a0
+void __cdecl Deallocate(void* p);                        // 0x00f47380
+extern const char kAllocatorName[];
+extern const char kAllocatorFile[];
+struct Element {
+    char mData[0x68];
+    Element(const Element& x);
+    Element& operator=(const Element& x);
+    ~Element();
+};
+Element* UninitializedMoveStart(Element* first, Element* last, Element* dest);
+Element* UninitializedMoveCommit(Element* first, Element* last, Element* dest);
+Element* CopyBackward(Element* first, Element* last, Element* resultEnd);
+static __forceinline Element* UninitializedMove(Element* first, Element* last, Element* dest)
+{
+    Element* const result = UninitializedMoveStart(first, last, dest);
+    UninitializedMoveCommit(first, last, dest);
+    return result;
+}
+// eastl::vector<Element>
+struct ElementVector {
+    Element* mpBegin;       // +0x00
+    Element* mpEnd;         // +0x04
+    Element* mpCapacity;    // +0x08
+    void DoInsertValue(Element* position, const Element& value);
+};
+
+// @ 0x006ed6f0
+void ElementVector::DoInsertValue(Element* position, const Element& value)
+{
+    if (mpEnd != mpCapacity) {
+        const Element* pValue = &value;
+        if (pValue >= position && pValue < mpEnd)
+            ++pValue;
+        ::new ((void*)mpEnd) Element(*(mpEnd - 1));
+        CopyBackward(position, mpEnd - 1, mpEnd);
+        *position = *pValue;
+        ++mpEnd;
+    } else {
+        const unsigned nPreviousSize = (unsigned)(mpEnd - mpBegin);
+        const unsigned nNewSize = nPreviousSize > 0 ? 2 * nPreviousSize : 1;
+        Element* const pNewData = nNewSize ? (Element*)Allocate(nNewSize * sizeof(Element), kAllocatorName, 0, 0, kAllocatorFile, 0xd1) : 0;
+        Element* pNewEnd = UninitializedMove(mpBegin, position, pNewData);
+        ::new ((void*)pNewEnd) Element(value);
+        pNewEnd = UninitializedMove(position, mpEnd, pNewEnd + 1);
+        if (mpBegin && ((int*)mpBegin)[-1])
+            Deallocate(mpBegin);
+        mpBegin = pNewData;
+        mpEnd = pNewEnd;
+        mpCapacity = pNewData + nNewSize;
+    }
+}
+}  // namespace port_006ed6f0

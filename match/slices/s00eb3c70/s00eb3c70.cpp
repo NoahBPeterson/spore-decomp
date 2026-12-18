@@ -244,6 +244,10 @@ __declspec(noinline) void __fastcall FUN_00eb4130(void* obj)
     U4(p, 0x40) = (unsigned)DAT_016c729c;
 }
 
+struct Vec3_s00eb_41f0 { float x, y, z; __forceinline Vec3_s00eb_41f0(float a, float b, float c) : x(a), y(b), z(c) {} };
+// 0x00eb4130 through its member declaration: the binary reloads xmm0 after the call.
+struct Block_s00eb_41f0 { void Reset(); };   // 0x00eb4130
+struct Triple_s00eb_41f0 { float x, y, z; __forceinline void Set(float a, float b, float c) { z = c; y = b; x = a; } };
 // @ 0x00eb41f0  FUN_00eb41f0
 // Big default-state initialiser: field block, two spine clears, three spline clears
 // and a virtual tail call when +0x10 is set.
@@ -264,7 +268,7 @@ __declspec(noinline) void __fastcall FUN_00eb41f0(void* obj)
     F4(p, 0x40) = 0.0f;   F4(p, 0x4C) = 0.0f;   F4(p, 0x50) = 0.0f;
 
     F4(p, 0xE4) = 0.0f;   F4(p, 0xE8) = 0.0f;
-    F4(p, 0xE0) = -1.0f;  F4(p, 0xDC) = -1.0f;  F4(p, 0xD8) = -1.0f;
+    ((Triple_s00eb_41f0*)(p + 0xD8))->Set(-1.0f, -1.0f, -1.0f);
 
     ((ExtEB*)(p + 0x54))->ClearSpine();                    // 0x00eb2eb0
     ((ExtEB*)(p + 0x8C))->ClearSpine();
@@ -277,7 +281,7 @@ __declspec(noinline) void __fastcall FUN_00eb41f0(void* obj)
     F4(p, 0xF4) = 10.0f;
     F4(p, 0xEC) = 10.0f;
 
-    FUN_00eb4130(p + 0x130);
+    ((Block_s00eb_41f0*)(p + 0x130))->Reset();
 
     U4(p, 0x114) = 0;
     U4(p, 0x110) = 1000;
@@ -287,9 +291,7 @@ __declspec(noinline) void __fastcall FUN_00eb41f0(void* obj)
     U4(p, 0x124) = (unsigned)DAT_015a9424;
     U4(p, 0x128) = (unsigned)DAT_015a9428;
     U4(p, 0x12C) = (unsigned)DAT_015a942c;
-    U4(p, 0x2DC) = 0;
-    U4(p, 0x2E0) = 0;
-    U4(p, 0x2E4) = 0;
+    *(Vec3_s00eb_41f0*)(p + 0x2DC) = Vec3_s00eb_41f0(0.0f, 0.0f, 0.0f);
 
     ((ExtEB*)(p + 0x2A0))->ClearV();                       // 0x0069d100
     U4(p, 0x14) = 4;

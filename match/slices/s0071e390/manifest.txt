@@ -2,3 +2,4 @@
 slices/s0071e390/s0071e390.cpp  ?FillInt@@YAXPAH0PBH@Z  0071e5e0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast
 slices/s0071e390/s0071e390.cpp  ?resize@VecFC@@QAEXI@Z  0071efa0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast
 slices/s0071e390/s0071e390.cpp  ?resize@VecInt@@QAEXI@Z  0071ef50  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast
+slices/s0071e390/s0071e390.cpp  ?InsertValues@ElementVector@port_0071ea40@@QAEXPAUElement@2@IABU32@@Z  0071ea40  /O2 /MD /Gy /TP

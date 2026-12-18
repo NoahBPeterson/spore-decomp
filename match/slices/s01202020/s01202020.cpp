@@ -70,23 +70,29 @@ static __forceinline __m128 Rsqrt2(__m128 x)
 // The retail lowers the float min/max used by the interval builders to a branchless sign-mask
 // select (subss / sar 31 / not / and / or): the result is `a` when the sign bit of (a-b) is set,
 // else `b`.  A C ternary lowers differently and on a +/-0 tie selects the wrong zero.
+union FloatBits {
+    float f;
+    int i;
+};
 static __forceinline float SignMaskMin(float a, float b)
 {
-    float d = a - b;
-    unsigned m = (unsigned)(*(int *)&d >> 31);
-    unsigned ua = *(const unsigned *)&a;
-    unsigned ub = *(const unsigned *)&b;
-    unsigned r = (m & ua) | (~m & ub);
-    return *(const float *)&r;
+    FloatBits d, fa, fb, r;
+    d.f = a - b;
+    const int m = d.i >> 31;
+    fa.f = a;
+    fb.f = b;
+    r.i = (~m & fb.i) | (m & fa.i);
+    return r.f;
 }
 static __forceinline float SignMaskMax(float a, float b)
 {
-    float d = a - b;
-    unsigned m = (unsigned)(*(int *)&d >> 31);
-    unsigned ua = *(const unsigned *)&a;
-    unsigned ub = *(const unsigned *)&b;
-    unsigned r = (~m & ua) | (m & ub);
-    return *(const float *)&r;
+    FloatBits d, fa, fb, r;
+    d.f = a - b;
+    const int m = d.i >> 31;
+    fa.f = a;
+    fb.f = b;
+    r.i = (~m & fa.i) | (m & fb.i);
+    return r.f;
 }
 static __forceinline float AbsF(float x)
 {
@@ -234,10 +240,10 @@ int TriangleVolume::GetAABB(const void *xf, int unused, AABB *out) const
         p1 = *(__m128 *)(base + 0x10);
         p2 = *(__m128 *)(base + 0x20);
     }
-    out->mn = _mm_min_ps(p0, _mm_min_ps(p1, p2));
+    _mm_store_ps((float *)&out->mn, _mm_min_ps(p0, _mm_min_ps(p1, p2)));
     out->mx = _mm_max_ps(p0, _mm_max_ps(p1, p2));
-    __m128 r = Splat4(*(const float *)(base + 0x50));
-    out->mn = _mm_sub_ps(out->mn, r);
+    const __m128 r = Splat4(*(const float *)(base + 0x50));
+    _mm_store_ps((float *)&out->mn, _mm_sub_ps(_mm_load_ps((const float *)&out->mn), r));
     out->mx = _mm_add_ps(out->mx, r);
     return 1;
 }
@@ -249,44 +255,35 @@ int TriangleVolume::GetAABB(const void *xf, int unused, AABB *out) const
 // @ 0x01202960
 void FUN_01202960(const float *m, const float *p, unsigned int *out)
 {
-    __m128 v = *(__m128 *)p;
-    float d0 = Get0(Dot3(v, *(__m128 *)(m + 0)));
-    float d1 = Get0(Dot3(v, *(__m128 *)(m + 8)));
-    float d2 = Get0(Dot3(v, *(__m128 *)(m + 0xc)));
-    float mn = SignMaskMin(d0, d1);
-    float lo = SignMaskMin(mn, d2);
-    out[0] = *(unsigned int *)&lo;
-    float mx = SignMaskMax(d0, d1);
-    float hi = SignMaskMax(mx, d2);
-    out[1] = *(unsigned int *)&hi;
+    const __m128 v = *(const __m128 *)p;
+    const float d0 = Get0(Dot3(v, *(const __m128 *)(m + 0)));
+    const float d1 = Get0(Dot3(v, *(const __m128 *)(m + 8)));
+    const float d2 = Get0(Dot3(v, *(const __m128 *)(m + 0xc)));
+    const float mn = SignMaskMin(d0, d1);
+    ((float *)out)[0] = SignMaskMin(mn, d2);
+    const float mx = SignMaskMax(d0, d1);
+    ((float *)out)[1] = SignMaskMax(mx, d2);
 }
 
 // ==========================================================================================
 // 0x01202af0 -- the same interval, run over `count` points striding 0x10 bytes, writing two
 // floats per point 0x10 bytes apart.
 
+static __forceinline void ProjectInterval(const float *m, const __m128& v, float *out)
+{
+    const float d0 = Get0(Dot3(v, *(const __m128 *)(m + 0)));
+    const float d1 = Get0(Dot3(v, *(const __m128 *)(m + 8)));
+    const float d2 = Get0(Dot3(v, *(const __m128 *)(m + 0xc)));
+    const float mn = SignMaskMin(d0, d1);
+    out[0] = SignMaskMin(mn, d2);
+    const float mx = SignMaskMax(d0, d1);
+    out[1] = SignMaskMax(mx, d2);
+}
 // @ 0x01202af0
 void FUN_01202af0(const float *m, const float *p, unsigned int count, const float *out)
 {
-    if (count > 0)
-    {
-        int d = (int)out - (int)p;
-        unsigned int n = count;
-        do
-        {
-            __m128 v = *(__m128 *)p;
-            float d0 = Get0(Dot3(v, *(__m128 *)(m + 0)));
-            float d1 = Get0(Dot3(v, *(__m128 *)(m + 8)));
-            float d2 = Get0(Dot3(v, *(__m128 *)(m + 0xc)));
-            float mn = SignMaskMin(d0, d1);
-            float lo = SignMaskMin(mn, d2);
-            *(unsigned int *)(d + (int)p) = *(unsigned int *)&lo;
-            float mx = SignMaskMax(d0, d1);
-            float hi = SignMaskMax(mx, d2);
-            *(unsigned int *)(d + (int)p + 4) = *(unsigned int *)&hi;
-            p += 4;
-        } while (--n);
-    }
+    for (unsigned int i = 0; i < count; ++i)
+        ProjectInterval(m, *(const __m128 *)(&p[i * 4]), &((float *)out)[i * 4]);
 }
 
 // ==========================================================================================

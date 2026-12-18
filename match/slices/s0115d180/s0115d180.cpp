@@ -392,37 +392,36 @@ void* D::FUN_0115d730(void* param_2, int* param_3, unsigned param_4)
 // =========================================================================================================
 // 0115d8e0
 // =========================================================================================================
+struct ReadSpan
+{
+    int mBegin;
+    int mEnd;
+    int mPad;
+    int mResult;
+};
 // @ 0x0115d8e0
 int D::FUN_0115d8e0(int param_2, int param_3, int param_4, int param_5)
 {
-    int self = (int)this;
-    unsigned char local_30[16];
-    int local_20;
-    int local_1c;
-    int local_14;
-    int local_10;
-    int local_c;
-    unsigned local_4;
-
-    FUN_0114d9f0(local_30, param_2, param_4);
-    local_20 = *(int*)(self + 0x28);
-    local_1c = *(int*)(self + 0x10) + -1 + param_3;
-    unsigned uVar1 = 1;
-    local_14 = 0;
-    if (*(char*)(self + 0x38) != 0) {
-        local_10 = *(int*)(self + 0x2c);
-        local_c = param_3;
-        if (param_3 > 0x7f) {
-            local_c = 0x80;
-        }
-        local_c = *(int*)(self + 0x10) + -1 + local_c;
-        local_4 = 0;
-        uVar1 = 2;
+    char* self = (char*)this;
+    unsigned char header[16];
+    ReadSpan span[2];
+    FUN_0114d9f0(header, param_2, param_4);
+    unsigned n;
+    span[0].mBegin = *(int*)(self + 0x28);
+    span[0].mEnd = *(int*)(self + 0x10) + param_3 - 1;
+    span[0].mResult = 0;
+    n = 1;
+    if (*(unsigned char*)(self + 0x38) != 0) {
+        span[1].mBegin = *(int*)(self + 0x2c);
+        span[1].mEnd = *(int*)(self + 0x10) + ((param_3 < 0x80) ? param_3 : 0x80) - 1;
+        span[1].mResult = 0;
+        n = 2;
     }
-    uVar1 = (unsigned)FUN_0115d730(&local_20, &local_1c, uVar1);
-    *(int*)(param_5 + 0x10) = uVar1;
-    *(int*)(param_5 + 4) = local_14;
-    *(unsigned*)(param_5 + 8) = -(unsigned)(*(char*)(self + 0x38) != 0) & local_4;
+    int r = (int)FUN_0115d730(header, (int*)span, n);
+    int* out = (int*)param_5;
+    out[4] = r;
+    out[1] = (int)span[0].mResult;
+    out[2] = *(unsigned char*)(self + 0x38) ? (int)span[1].mResult : 0;
     FUN_0115d610(param_3, param_4, param_5);
     return param_3;
 }

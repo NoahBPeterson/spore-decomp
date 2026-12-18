@@ -3,6 +3,8 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+extern "C" unsigned __int64 __rdtsc();
+#pragma intrinsic(__rdtsc)
 
 // unnamed retail callees and globals (address in the comment)
 extern uint32_t g_hkThreadMemoryTls;                    // 0x016e4174
@@ -264,6 +266,26 @@ struct SimIsland
 {
     char mPad00[0x4c];                  // +0x00
     hkpAgentNnTrack m_agentTrack;       // +0x4c
+};
+// Virtual calls on objects whose classes are not known yet: only the slots used in this file are named.
+extern "C" char g_13ef094[];   // vtable of the base class, hkReferencedObject
+struct hkVirtualSlots
+{
+    virtual void* slot0(int flags);                                                     // +0x00 deleting destructor
+    virtual void slot1();
+    virtual void slot2();
+    virtual int slot3();                                                                // +0x0c
+    virtual void slot4();
+    virtual void slot5(int a, int b, ProcessCollisionInput* input, AgentOutput* out);   // +0x14
+};
+struct hkMemorySlots
+{
+    virtual void slot0();
+    virtual void slot1();
+    virtual void slot2();
+    virtual void slot3();
+    virtual void slot4();
+    virtual void slot5(void* p, int size, int memClass);                                // +0x14
 };
 struct ContinuousSim {
     void* mVtable;              // +0x00
@@ -1022,10 +1044,8 @@ class hkClass;
 // ---- items of slice s010fadd0 end
 
 // ---- items of slice s010fd4c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" unsigned __int64 __rdtsc();
 extern unsigned long g_hkMonitorStreamCurrentTls;   // 0x016e42a4
 extern "C" const char g_hkTimerEndTag1[];               // 0x0149cc34
-#pragma intrinsic(__rdtsc)
 typedef int   hkInt32;
 typedef unsigned short hkContactPointId;
 class hkBool_s010f_d4c0 {
@@ -1680,22 +1700,19 @@ static __forceinline void getPoints_s010f_f9e0(const hkAgent3ProcessInput_s010f_
 // @ 0x010f01d0
 void __fastcall hkConvexPieceStreamDataDestructor(hkConvexPieceStreamData* self)
 {
-    int count2 = *(volatile int*)&self->mCount2;
-    if (count2 >= 0) {
+    if ((self->mCount2 & 0x80000000) == 0) {
         hkThreadMemory* memory = (hkThreadMemory*)TlsGetValue(g_hkThreadMemoryTls);
-        memory->deallocateChunk(self->mpStream2, ((uint32_t)self->mCount2 & 0x3fffffff) << 2, 0x14);
+        memory->deallocateChunk(self->mpStream2, (self->mCount2 & 0x3fffffff) * 4, 0x14);
     }
-    int count1 = *(volatile int*)&self->mCount1;
-    if (count1 >= 0) {
+    if ((self->mCount1 & 0x80000000) == 0) {
         hkThreadMemory* memory = (hkThreadMemory*)TlsGetValue(g_hkThreadMemoryTls);
-        memory->deallocateChunk(self->mpStream1, ((uint32_t)self->mCount1 & 0x3fffffff) << 2, 0x14);
+        memory->deallocateChunk(self->mpStream1, (self->mCount1 & 0x3fffffff) * 4, 0x14);
     }
-    int count0 = *(volatile int*)&self->mCount0;
-    if (count0 >= 0) {
+    if ((self->mCount0 & 0x80000000) == 0) {
         hkThreadMemory* memory = (hkThreadMemory*)TlsGetValue(g_hkThreadMemoryTls);
-        memory->deallocateChunk(self->mpStream0, ((uint32_t)self->mCount0 & 0x3fffffff) << 2, 0x14);
+        memory->deallocateChunk(self->mpStream0, (self->mCount0 & 0x3fffffff) * 4, 0x14);
     }
-    self->mpVtable = (void*)0x13ef094;
+    self->mpVtable = (void*)g_13ef094;
 }
 
 // @ 0x010f0260
@@ -1855,13 +1872,27 @@ void hkLs_toiActivateEntitiesAndCheckConstraints(void* input, int priority, floa
     } while (i < toBeActivated->m_size);
 }
 
-// @ 0x010f1690
-void hkLs_areConstraintsSatisfied(char* out, ConstraintContext* ctx, ConstraintArray* constraints, int param4, ResultArray* results)
+struct hkBool_010f1690
 {
-    char ok = 1;
-    if (constraints->mSize > 0) {
-        int i = 0;
-        do {
+    char m_bool;
+    __forceinline hkBool_010f1690(bool b) : m_bool(b) {}
+    __forceinline hkBool_010f1690& operator=(bool b) { m_bool = b; return *this; }
+};
+static __forceinline SolveResult& hkExpandOne_010f1690(ResultArray& array)
+{
+    if (array.mSize == (array.mCapacityAndFlags & 0x3fffffff))
+        FUN_0107f530(&array, 0xc);
+    SolveResult* const data = (SolveResult*)array.mData;
+    return data[array.mSize++];
+}
+
+// @ 0x010f1690
+hkBool_010f1690 hkLs_areConstraintsSatisfied(ConstraintContext* ctx, ConstraintArray* constraints, int param4, ResultArray* results)
+{
+    hkBool_010f1690 ok(true);
+    for (int i = 0; i < constraints->mSize; i++)
+    {
+        {
             SimObjectRef* ref = &constraints->mData[i];
             EntityKind* obj = (EntityKind*)ref->mObject;
             if (obj->mKind == 4) {
@@ -1870,22 +1901,14 @@ void hkLs_areConstraintsSatisfied(char* out, ConstraintContext* ctx, ConstraintA
                 int found = FUN_010f0e90(ctx->mSolver->mField8, ref, buf, u, param4);
                 if (found >= 0) {
                     if (results == 0) {
-                        *out = 0;
-                        return;
+                        return false;
                     }
-                    ok = 0;
-                    if (results->mSize == (results->mCapacityAndFlags & 0x3fffffff))
-                        FUN_0107f530(results, 0xc);
-                    int n = results->mSize;
-                    results->mSize = n + 1;
-                    SolveResult* r = &((SolveResult*)results->mData)[n];
+                    ok = false;
+                    SolveResult* r = &hkExpandOne_010f1690(*results);
                     r->mObject = ref->mObject;
-                    ConstraintSub* sub = ref->mObject->mSub;
-                    void** vt = *(void***)sub;
-                    int kind = ((int(__thiscall*)(ConstraintSub*))vt[3])(sub);
-                    if (kind == 0xb) {
+                    if (((hkVirtualSlots*)ref->mObject->mSub)->slot3() == 0xb) {
                         ConstraintSub* sub2 = ref->mObject->mSub;
-                        r->mField1 = found * 0x20 + sub2->mField20;
+                        r->mField1 = sub2->mField20 + found * 0x20;
                         r->mField2 = sub2->mField38 + found * 0x14;
                     } else {
                         r->mField1 = 0;
@@ -1893,65 +1916,114 @@ void hkLs_areConstraintsSatisfied(char* out, ConstraintContext* ctx, ConstraintA
                     }
                 }
             }
-            i++;
-        } while (i < constraints->mSize);
+        }
     }
-    *out = ok;
+    return ok;
+}
+
+// the motion state inside a motion, from its transform on (the motion object starts 0x10 bytes earlier)
+struct __declspec(align(16)) hkVector4_010f17f0
+{
+    float x, y, z, w;
+};
+struct hkMotionState_010f17f0
+{
+    hkRotation_s010f_1350 m_rotation;        // +0x00
+    hkVector4_010f17f0 m_translation;     // +0x30
+    hkVector4_010f17f0 m_centerOfMass0;   // +0x40
+    hkVector4_010f17f0 m_centerOfMass1;   // +0x50
+    hkVector4_010f17f0 m_rotation0;       // +0x60
+    hkVector4_010f17f0 m_rotation1;       // +0x70
+    hkVector4_010f17f0 m_centerOfMassLocal;   // +0x80
+};
+static __forceinline hkMotionState_010f17f0& hkGetMotionState_010f17f0(MotionState* motion)
+{
+    return *(hkMotionState_010f17f0*)((char*)motion + 0x10);
+}
+static __forceinline void hkCopy4_010f17f0(hkVector4_010f17f0& out, const hkVector4_010f17f0& in)
+{
+    out.x = in.x;
+    out.y = in.y;
+    out.z = in.z;
+    out.w = in.w;
+}
+static __forceinline void hkPushBack_010f17f0(ResultArray* array, Entity* const& entity)
+{
+    if (array->mSize == (array->mCapacityAndFlags & 0x3fffffff))
+        FUN_0107f530(array, 4);
+    ((Entity**)array->mData)[array->mSize] = entity;
+    array->mSize++;
 }
 
 // @ 0x010f17f0
 void hkLs_backstepAndFreezeEntireIsland(int dtBits, Island* island, FlagList* flagList, ResultArray* out)
 {
-    int i = 0;
-    if (island->mBodyCount > 0) {
-        do {
-            Entity* body = island->mBodies[i];
-            MotionState* m = body->mMotion;
-            FUN_0120a260(*(float*)&dtBits, &m->mRotation);
-            if (flagList->mData[i] != 8) {
-                if (out->mSize == (out->mCapacityAndFlags & 0x3fffffff))
-                    FUN_0107f530(out, 4);
-                ((Entity**)out->mData)[out->mSize] = body;
-                out->mSize = out->mSize + 1;
-                flagList->mData[i] = 8;
-            }
-            m->mDerivedBits[0] = m->mStepDerivedBits[0];
-            m->mDerivedBits[1] = m->mStepDerivedBits[1];
-            m->mDerivedBits[2] = m->mStepDerivedBits[2];
-            m->mDerivedBits[3] = m->mStepDerivedBits[3];
-            m->mPositionBits[0] = m->mStepPositionBits[0];
-            m->mPositionBits[1] = m->mStepPositionBits[1];
-            m->mPositionBits[2] = m->mStepPositionBits[2];
-            m->mPositionBits[3] = m->mStepPositionBits[3];
-            m->mDerivedBits[3] = dtBits;
-            i++;
-            m->mStepDerived[3] = DAT_01485720 / (island->mTimeStep->mEndTime - *(float*)&dtBits);
-        } while (i < island->mBodyCount);
+    for (int i = 0; i < island->mBodyCount; ++i)
+    {
+        Entity* const body = island->mBodies[i];
+        hkMotionState_010f17f0& state = hkGetMotionState_010f17f0(body->mMotion);
+        FUN_0120a260(*(const float*)&dtBits, &state);
+        if (flagList->mData[i] != 8)
+        {
+            hkPushBack_010f17f0(out, body);
+            flagList->mData[i] = 8;
+        }
+        hkCopy4_010f17f0(state.m_centerOfMass0, state.m_centerOfMass1);
+        hkCopy4_010f17f0(state.m_rotation0, state.m_rotation1);
+        *(int*)&state.m_centerOfMass0.w = dtBits;
+        state.m_centerOfMass1.w = DAT_01485720 / (island->mTimeStep->mEndTime - *(const float*)&dtBits);
     }
+}
+
+// the motion state inside a motion, from its transform on (the motion object starts 0x10 bytes earlier)
+struct __declspec(align(16)) hkVector4_010f18d0
+{
+    float x, y, z, w;
+};
+struct hkMotionState_010f18d0
+{
+    hkRotation_s010f_1350 m_rotation;        // +0x00
+    hkVector4_010f18d0 m_translation;     // +0x30
+    hkVector4_010f18d0 m_centerOfMass0;   // +0x40
+    hkVector4_010f18d0 m_centerOfMass1;   // +0x50
+    hkVector4_010f18d0 m_rotation0;       // +0x60
+    hkVector4_010f18d0 m_rotation1;       // +0x70
+    hkVector4_010f18d0 m_centerOfMassLocal;   // +0x80
+};
+static __forceinline hkMotionState_010f18d0& hkGetMotionState_010f18d0(MotionState* motion)
+{
+    return *(hkMotionState_010f18d0*)((char*)motion + 0x10);
+}
+static __forceinline void hkSetRotatedDir_010f18d0(hkVector4_010f18d0& out, const float* m, const hkVector4_010f18d0& v)
+{
+    const float x = v.x;
+    const float y = v.y;
+    const float z = v.z;
+    out.x = x * m[0] + y * m[4] + z * m[8];
+    out.y = x * m[1] + y * m[5] + z * m[9];
+    out.z = x * m[2] + y * m[6] + z * m[10];
+}
+static __forceinline void hkSetSub3_010f18d0(hkVector4_010f18d0& out, const hkVector4_010f18d0& a, const hkVector4_010f18d0& b)
+{
+    out.x = a.x - b.x;
+    out.y = a.y - b.y;
+    out.z = a.z - b.z;
+    out.w = a.w;
 }
 
 // @ 0x010f18d0
 void hkLs_restoreTransformOnBodiesWithUpdatedTransform(Island* island, FlagList* flagList)
 {
-    int i = 0;
-    if (island->mBodyCount > 0) {
-        do {
-            if (flagList->mData[i] == 1 || flagList->mData[i] == 2) {
-                MotionState* m = island->mBodies[i]->mMotion;
-                m->mRotation.set(&m->mQuatSource[0]);
-                float x = m->mAxis[0];
-                float y = m->mAxis[1];
-                float z = m->mAxis[2];
-                float s0 = x * m->mRotation.m_el[0] + (y * m->mRotation.m_el[4] + z * m->mRotation.m_el[8]);
-                float s1 = x * m->mRotation.m_el[1] + (y * m->mRotation.m_el[5] + z * m->mRotation.m_el[9]);
-                float s2 = x * m->mRotation.m_el[2] + (y * m->mRotation.m_el[6] + z * m->mRotation.m_el[10]);
-                m->mDerived[0] = m->mPosition[0] - s0;
-                m->mDerived[1] = m->mPosition[1] - s1;
-                m->mDerived[2] = m->mPosition[2] - s2;
-                m->mDerivedBits[3] = m->mPositionBits[3];
-            }
-            i++;
-        } while (i < flagList->mSize);
+    for (int i = 0; i < island->mBodyCount; ++i)
+    {
+        if (flagList->mData[i] == 1 || flagList->mData[i] == 2)
+        {
+            hkMotionState_010f18d0& state = hkGetMotionState_010f18d0(island->mBodies[i]->mMotion);
+            state.m_rotation.set(&state.m_rotation1);
+            __declspec(align(16)) hkVector4_010f18d0 offset;
+            hkSetRotatedDir_010f18d0(offset, (const float*)&state.m_rotation, state.m_centerOfMassLocal);
+            hkSetSub3_010f18d0(state.m_translation, state.m_centerOfMass1, offset);
+        }
     }
 }
 
@@ -1977,13 +2049,11 @@ ContinuousSim* ContinuousSim::init(int owner)
 void ContinuousSim::destroy()
 {
     mVtable = (void*)g_ContinuousSimVtable;
-    if (mResourceMgr) {
-        void** vt = *(void***)mResourceMgr;
-        ((void(__thiscall*)(void*,int))vt[0])(mResourceMgr, 1);
-    }
-    if (mCapacityAndFlags >= 0) {
+    if (mResourceMgr)
+        ((hkVirtualSlots*)mResourceMgr)->slot0(1);
+    if ((mCapacityAndFlags & 0x80000000) == 0) {
         hkThreadMemory_s010f_1350* tm = (hkThreadMemory_s010f_1350*)TlsGetValue(g_hkThreadMemoryTls_s010f_1350);
-        int bytes = (mCapacityAndFlags & 0x3fffffff) << 6;
+        int bytes = (mCapacityAndFlags & 0x3fffffff) * 0x40;
         ((hkThreadMemory*)tm)->deallocateChunk(mArrayData, bytes, 0x14);
     }
     mVtable = &vtable_Simulator_cCreatureAbility;
@@ -2026,9 +2096,7 @@ void ContinuousSim::collideIsland(SimIsland* island, ProcessCollisionInput* inpu
                     break;
                 }
                 if (out.mData != out.mInline) {
-                    void** vt = *(void***)(agent->mpOwner);
-                    ((void(__thiscall*)(void*, int, int, ProcessCollisionInput*, AgentOutput*))(vt[5]))(
-                        agent->mpOwner, agent->mOwnerArg0, agent->mOwnerArg1, input, &out);
+                    ((hkVirtualSlots*)agent->mpOwner)->slot5(agent->mOwnerArg0, agent->mOwnerArg1, input, &out);
                 }
                 if (out.m3994 < 3.40282e+38f)
                     addToiEvent(&out, agent);
@@ -2051,13 +2119,14 @@ void ContinuousSim::processAgentCollide(AgentEntry* agent, ProcessCollisionInput
     FUN_010fc180(agent, input, output);
     HkMemory* mem = (HkMemory*)g_hkMemory;
     int used = mem->mUsedA + mem->mUsedB;
-    if (mem->mTotal <= used)
+    int available = 0;
+    if (mem->mTotal > used)
+        available = mem->mTotal - used;
+    if (available == 0)
         mem->mStopped = 1;
-    if (mem->mStopped != 1) {
+    if (((HkMemory*)g_hkMemory)->mStopped != 1) {
         if (output->mData != output->mInline) {
-            void** vt = *(void***)(agent->mpOwner);
-            ((void(__thiscall*)(void*, int, int, ProcessCollisionInput*, AgentOutput*))(vt[5]))(
-                agent->mpOwner, agent->mOwnerArg0, agent->mOwnerArg1, input, output);
+            ((hkVirtualSlots*)agent->mpOwner)->slot5(agent->mOwnerArg0, agent->mOwnerArg1, input, output);
         }
         if (output->m3994 < 3.40282e+38f)
             addToiEvent(output, agent);
@@ -2068,20 +2137,15 @@ void ContinuousSim::processAgentCollide(AgentEntry* agent, ProcessCollisionInput
 void* ContinuousSim::scalarDelete(unsigned int flags)
 {
     mVtable = (void*)g_ContinuousSimVtable;
-    if (mResourceMgr) {
-        void** vt = *(void***)mResourceMgr;
-        ((void(__thiscall*)(void*, int))vt[0])(mResourceMgr, 1);
-    }
-    if (mCapacityAndFlags >= 0) {
+    if (mResourceMgr)
+        ((hkVirtualSlots*)mResourceMgr)->slot0(1);
+    if ((mCapacityAndFlags & 0x80000000) == 0) {
         hkThreadMemory_s010f_1350* tm = (hkThreadMemory_s010f_1350*)TlsGetValue(g_hkThreadMemoryTls_s010f_1350);
-        ((hkThreadMemory*)tm)->deallocateChunk(mArrayData, (mCapacityAndFlags & 0x3fffffff) << 6, 0x14);
+        ((hkThreadMemory*)tm)->deallocateChunk(mArrayData, (mCapacityAndFlags & 0x3fffffff) * 0x40, 0x14);
     }
     mVtable = &vtable_Simulator_cCreatureAbility;
     if (flags & 1) {
-        void* mem = g_hkMemory;
-        void** vt = *(void***)mem;
-        ((void(__thiscall*)(void*, void*, unsigned short, int))vt[5])(
-            mem, this, *(unsigned short*)((char*)this + 4), 0x12);
+        ((hkMemorySlots*)g_hkMemory)->slot5(this, *(unsigned short*)((char*)this + 4), 0x12);
     }
     return this;
 }
@@ -2609,6 +2673,7 @@ template <> void hkArray_s010f_add0<hkClass*>::insertAt(int index, const hkArray
 {
 	const int numToInsert = src.m_size;
 	const int newSize = m_size + numToInsert;
+	const int numToMove = m_size - index;
 	int capacity = m_capacityAndFlags & CAPACITY_MASK;
 	if (capacity < newSize)
 	{
@@ -2617,11 +2682,14 @@ template <> void hkArray_s010f_add0<hkClass*>::insertAt(int index, const hkArray
 			newCapacity = newSize;
 		hkArrayReserveExactly(this, newCapacity, (int)sizeof(hkClass*));
 	}
-	const int numToMove = m_size - index;
+	hkClass** from = m_data + index;
+	hkClass** to = m_data + index + numToInsert;
 	for (int i = numToMove - 1; i >= 0; i--)
-		m_data[index + numToInsert + i] = m_data[index + i];
+		to[i] = from[i];
+	hkClass* const* added = src.m_data;
+	hkClass** gap = m_data + index;
 	for (int i = numToInsert - 1; i >= 0; i--)
-		m_data[index + i] = src.m_data[i];
+		gap[i] = added[i];
 	m_size = newSize;
 }
 
@@ -2855,7 +2923,7 @@ void* __cdecl hkBoxBoxAgent3_create(const hkAgent3Input& input, hkAgentEntry_s01
 void* __cdecl hkBoxBoxAgent3_destroy(hkAgentEntry_s010f_d4c0* entry, void* agentData, hkContactMgr_s010f_d4c0* mgr)
 {
     hkBoxBoxManifold* manifold = (hkBoxBoxManifold*)agentData;
-    for (unsigned int i = 0; i < manifold->m_numPoints; ++i)
+    for (int i = 0; i < manifold->m_numPoints; ++i)
     {
         hkContactPointId id = manifold->m_contactPoints[i].m_contactPointId;
         if (id != 0xffff)

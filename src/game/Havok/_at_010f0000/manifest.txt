@@ -6,3 +6,14 @@
 ../src/game/Havok/_at_010f0000.cpp  ?hkCapsuleTriangleAgent3_register@@YAXPAVhkCollisionDispatcher_s010f_d4c0@@@Z  010fda70  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_010f0000.cpp  ?hkBoxBoxAgent3_register@@YAXPAVhkCollisionDispatcher_s010f_d4c0@@@Z  010fdec0  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_010f0000.cpp  ?hkBoxBoxAgent3_destroyEntry@@YAPAXPAUhkAgentEntry_s010f_d4c0@@PAXPAVhkContactMgr_s010f_d4c0@@@Z  010fdbd0  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_010f0000.cpp  _hkBoxBoxAgent3_commitPotential  010fdb20  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_010f0000.cpp  _hkPredGskCylinderAgent3_create  010fdf30  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_010f0000.cpp  _hkBoxBoxAgent3_destroy  010fdb70  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_010f0000.cpp  ?destroy@ContinuousSim@@QAEXXZ  010f1a10  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_010f0000.cpp  ?hkConvexPieceStreamDataDestructor@@YIXPAUhkConvexPieceStreamData@@@Z  010f01d0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_010f0000.cpp  ?scalarDelete@ContinuousSim@@QAEPAXI@Z  010f1d80  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_010f0000.cpp  ?processAgentCollide@ContinuousSim@@QAEXPAUAgentEntry@@PAUProcessCollisionInput@@PAUAgentOutput@@@Z  010f1cc0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_010f0000.cpp  ?insertAt@?$hkArray_s010f_add0@PAVhkClass@@@@QAEXHABV1@@Z  010fbb80  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_010f0000.cpp  ?hkLs_restoreTransformOnBodiesWithUpdatedTransform@@YAXPAUIsland@@PAUFlagList@@@Z  010f18d0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_010f0000.cpp  ?hkLs_backstepAndFreezeEntireIsland@@YAXHPAUIsland@@PAUFlagList@@PAUResultArray@@@Z  010f17f0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_010f0000.cpp  ?hkLs_areConstraintsSatisfied@@YA?AUhkBool_010f1690@@PAUConstraintContext@@PAUConstraintArray@@HPAUResultArray@@@Z  010f1690  /vc71 /O2 /MD /Gy /TP /Isrc/game/include

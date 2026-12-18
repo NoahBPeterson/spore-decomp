@@ -6,3 +6,6 @@ slices/s00b74f80/s00b74f80.cpp  ?f_00b75bf0@@YGXPAPAHI@Z  00b75bf0  /O2 /MD /Gy 
 slices/s00b74f80/s00b74f80.cpp  ?f_00b75c60@@YAXPAUV3@@00P6AD00@Z@Z  00b75c60  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s00b74f80/s00b74f80.cpp  ?GetOrInsert@T5890@@QAEPAHPAI@Z  00b75890  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s00b74f80/s00b74f80.cpp  ?f_00b75750@@YAXPAH0UPosV3@@@Z  00b75750  /O2 /MD /Gy /TP /arch:SSE /fp:fast
+slices/s00b74f80/s00b74f80.cpp  ?DoErase@cNodeList@port_00b75910@@QAE?AUEraseIter_b75910@2@U32@@Z  00b75910  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-
+slices/s00b74f80/s00b74f80.cpp  ??$get_partition@PAUcNode@port_00b75620@@UcNearestNodeFirst@2@@port_00b75620@@YAPAPAUcNode@0@PAPAU10@0PAU10@UcNearestNodeFirst@0@@Z  00b75620  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
+slices/s00b74f80/s00b74f80.cpp  ?InsertValues@ElementVector@port_00b75dc0@@QAEXPAUElement@2@IABU32@@Z  00b75dc0  /O2 /MD /Gy /TP /arch:SSE /fp:fast

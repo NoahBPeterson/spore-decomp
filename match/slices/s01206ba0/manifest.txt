@@ -6,3 +6,8 @@ slices/s01206ba0/s01206ba0.cpp  ?rwcVolumeRelocateFixupNoOp@@YAXPAX0@Z  01207110
 slices/s01206ba0/s01206ba0.cpp  ?rwcVolumeRelocateFixupReturnOne@@YAHPAX0@Z  01207140  /vc71 /O2 /MD /Gy /TP /arch:SSE
 slices/s01206ba0/s01206ba0.cpp  ?SphereVolumeInstance_GetInterval@@YAXPBU__m128@@0PAM@Z  01206b50  /vc71 /O2 /MD /Gy /TP /arch:SSE
 slices/s01206ba0/s01206ba0.cpp  ?SphereVolumeInstance_GetIntervals@@YAXPBU__m128@@0IPAM@Z  01206ba0  /vc71 /O2 /MD /Gy /TP /arch:SSE
+slices/s01206ba0/s01206ba0.cpp  ?CreateGPInstance@SphereVolume@@QAEHPAXPBUMatrix44Affine@@@Z  01206c10  /vc71 /O2 /MD /Gy /TP /arch:SSE
+slices/s01206ba0/s01206ba0.cpp  ?GetBBox@SphereVolume@@QAEHPBUMatrix44Affine@@PBXPAUAABB@@@Z  01206a60  /vc71 /O2 /MD /Gy /TP /arch:SSE
+slices/s01206ba0/s01206ba0.cpp  ?rwcSphereLineSegIntersect@@YAHPAUCastFraction@@PBU__m128@@11M@Z  01206cd0  /vc71 /O2 /MD /Gy /TP /arch:SSE
+slices/s01206ba0/s01206ba0.cpp  ?BoxVolumeInstance_GetInterval@@YAXPBU__m128@@0PAM@Z  01207310  /vc71 /O2 /MD /Gy /TP /arch:SSE
+slices/s01206ba0/s01206ba0.cpp  ?BoxVolumeInstance_GetIntervals@@YAXPBU__m128@@0IPAM@Z  01207460  /vc71 /O2 /MD /Gy /TP /arch:SSE

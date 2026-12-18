@@ -654,36 +654,6 @@ void* FindNearestObj(void** vec, const Vec3* p, bool (*pred)(void*))
     return best;
 }
 
-// @ 0x00d94d10
-void* FindNearestObjCitizen(void** vec, const Vec3* p, bool (*pred)(void*))
-{
-    void** begin = (void**)vec[0];
-    void** end = (void**)vec[1];
-    void* best = 0;
-    float bestD = FLT_MAX;
-    if (begin == end)
-        return 0;
-    do
-    {
-        Citizen* o = (Citizen*)*begin;
-        if (pred(o ? &o->mCombatant : 0))
-        {
-            const Vec3* op = ((ObjView*)o)->mSpatial_34.GetPosition();
-            float dx = op->x - p->x;
-            float dy = op->y - p->y;
-            float dz = op->z - p->z;
-            float d = (dx * dx + dz * dz) + dy * dy;
-            if (d < bestD)
-            {
-                bestD = d;
-                best = o;
-            }
-        }
-        ++begin;
-    } while (begin != end);
-    return best;
-}
-
 // @ 0x00d94dd0
 bool ProfZone_Tick(Citizen* c, int a2, int a3, uint32_t flags)
 {
@@ -720,3 +690,40 @@ bool ProfZone_Tick(Citizen* c, int a2, int a3, uint32_t flags)
 
 }  // namespace CitizenTree
 }  // namespace SP
+
+// ---------------------------------------------------------------------------
+// 0x00d94d10: the same code as 0x00ea5440, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00d94d10 {
+const float kMaxFloat = 3.402823466e+38f;
+struct cSpatialPart {                      // the base at +0x34 of a game noun
+    virtual void Slot00(); virtual void Slot04(); virtual void Slot08(); virtual void Slot0c();
+    virtual void Slot10(); virtual void Slot14(); virtual void Slot18(); virtual void Slot1c();
+    virtual void Slot20(); virtual void Slot24(); virtual void Slot28();
+    virtual const float* GetPosition();    // slot 0x2c
+};
+
+// @ 0x00d94d10
+void* __cdecl FindNearestMixMode(void** range, const float* pos, bool (__cdecl* filter)(void*))
+{
+    void* pBest = 0;
+    float fBest = kMaxFloat;
+    void** pCur = (void**)range[0];
+    void** pEnd = (void**)range[1];
+    for (; pCur != pEnd; pCur++) {
+        void* pNoun = *pCur;
+        if (filter(pNoun ? (char*)pNoun + 0x120 : 0)) {
+            const float* v = ((cSpatialPart*)((char*)pNoun + 0x34))->GetPosition();
+            float fY = v[1] - pos[1];
+            float fX = v[0] - pos[0];
+            float fZ = v[2] - pos[2];
+            float fDist = (fX * fX + fY * fY) + fZ * fZ;
+            if (fDist < fBest) {
+                pBest = pNoun;
+                fBest = fDist;
+            }
+        }
+    }
+    return pBest;
+}
+}  // namespace port_00d94d10

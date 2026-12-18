@@ -538,36 +538,23 @@ void cTerrainSphere::m00f97530(int idx, const float* bounds)
     }
 }
 
+struct SphereRec { char m_pad[0xa8]; int m_id; };
+struct SphereVec
+{
+    SphereRec* mpBegin;
+    SphereRec* mpEnd;
+    unsigned int size() const { return (unsigned int)(mpEnd - mpBegin); }
+    SphereRec& operator[](unsigned int i) { return mpBegin[i]; }
+};
 // @ 0x00f975d0
 bool cTerrainSphere::m00f975d0(int value)
 {
-    char* self = (char*)this;
-    int n1 = (*(int*)(self + 0x788) - *(int*)(self + 0x784)) / 0xac;
-    unsigned i = 0;
-    if (n1 != 0)
-    {
-        int* p = (int*)(*(char**)(self + 0x784) + 0xa8);
-        do
-        {
-            if (*p == value)
-                return true;
-            ++i;
-            p += 0x2b;
-        } while (i < (unsigned)n1);
-    }
-    int n2 = (*(int*)(self + 0x774) - *(int*)(self + 0x770)) / 0xac;
-    i = 0;
-    if (n2 != 0)
-    {
-        int* p = (int*)(*(char**)(self + 0x770) + 0xa8);
-        do
-        {
-            if (*p == value)
-                return true;
-            ++i;
-            p += 0x2b;
-        } while (i < (unsigned)n2);
-    }
+    for (unsigned int i = 0, n = ((SphereVec*)((char*)this + 0x784))->size(); i < n; ++i)
+        if ((*(SphereVec*)((char*)this + 0x784))[i].m_id == value)
+            return true;
+    for (unsigned int i = 0, n = ((SphereVec*)((char*)this + 0x770))->size(); i < n; ++i)
+        if ((*(SphereVec*)((char*)this + 0x770))[i].m_id == value)
+            return true;
     return false;
 }
 

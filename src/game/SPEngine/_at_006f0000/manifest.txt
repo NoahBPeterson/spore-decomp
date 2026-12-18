@@ -39,3 +39,4 @@
 ../src/game/SPEngine/_at_006f0000.cpp  ?Assign@Vec0C@@QAEAAU1@PBU1@@Z  006f5cd0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEngine/_at_006f0000.cpp  ??0Vec@@QAE@ABU0@@Z  006f9520  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /GS- /Isrc/game/include
 ../src/game/SPEngine/_at_006f0000.cpp  ??0FilterDescCopy@@QAE@ABU0@@Z  006f95e0  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /GS- /Isrc/game/include
+../src/game/SPEngine/_at_006f0000.cpp  ?UpdateEffects@cRenderInstanceSet@@QAEXH@Z  006f4280  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

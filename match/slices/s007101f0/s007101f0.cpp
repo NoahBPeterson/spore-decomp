@@ -202,52 +202,6 @@ struct VecIns {
     void DoInsertValues(void* position, uint32_t n, const void* value);
 };
 
-// @ 0x00710510
-void VecIns::DoInsertValues(void* position, uint32_t n, const void* value)
-{
-    if (n > (uint32_t)((int32_t)((char*)mpCapacity - (char*)mpEnd) >> 2)) {
-        const uint32_t nPrevSize = (uint32_t)((int32_t)((char*)mpEnd - (char*)mpBegin) >> 2);
-        uint32_t nGrowSize = nPrevSize * 2;
-        if (nPrevSize == 0) nGrowSize = 1;
-        uint32_t nNewSize = nPrevSize + n;
-        if (nNewSize < nGrowSize) nNewSize = nGrowSize;
-        void* pNewData = nNewSize ? EastlNew(nNewSize * 4, "Graphics", 0, 0,
-                                             "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1)
-                                  : 0;
-        void* pNewEnd = (char*)MemMove(pNewData, mpBegin, (uint32_t)((char*)position - (char*)mpBegin)) + ((char*)position - (char*)mpBegin);
-        UninitFillRef(pNewEnd, n, value);
-        pNewEnd = (char*)MemMove((char*)pNewEnd + n * 4, position, (uint32_t)((char*)mpEnd - (char*)position)) + ((char*)mpEnd - (char*)position);
-        if (mpBegin && ((int32_t*)mpBegin)[-1] != 0) EastlFree(mpBegin);
-        mpBegin = pNewData;
-        mpEnd = pNewEnd;
-        mpCapacity = (char*)pNewData + nNewSize * 4;
-    } else if (n != 0) {
-        // The value is copied into a local slot first, so the count is bumped even if the
-        // caller's AutoRef goes away while the helpers run. Done with a raw pointer so the
-        // release at the end stays inline (the original has no EH frame).
-        RefObj14* tmp = *(RefObj14**)value;
-        if (tmp) ++tmp->mnRefCount;
-        void* const oldEnd = mpEnd;
-        const uint32_t nExtra = (uint32_t)((char*)oldEnd - (char*)position) >> 2;
-        if (n < nExtra) {
-            RefObj14* tail = 0;                                 // scratch out-slot for the helper
-            UninitCopyRef((void**)&tail, (char*)oldEnd - n * 4, oldEnd, oldEnd);
-            mpEnd = (char*)oldEnd + n * 4;
-            CopyBackwardRef(position, (char*)oldEnd - n * 4, mpEnd);
-            FillRef(position, (char*)position + n * 4, (void**)&tmp);
-        } else {
-            UninitFillRef(oldEnd, n - nExtra, (void**)&tmp);
-            void* const midEnd = (char*)oldEnd + (n - nExtra) * 4;
-            mpEnd = midEnd;
-            RefObj14* moved = 0;                                // scratch out-slot for the helper
-            UninitCopyRef((void**)&moved, position, oldEnd, midEnd);
-            mpEnd = (char*)midEnd + nExtra * 4;
-            FillRef(position, oldEnd, (void**)&tmp);
-        }
-        if (tmp && tmp->mnRefCount > 1) --tmp->mnRefCount;
-    }
-}
-
 // ---------------------------------------------------------------------------------------------
 // vector assign(first,last)
 // ---------------------------------------------------------------------------------------------
@@ -729,3 +683,99 @@ bool SP::cMaterialManager::WriteMaterials(EA::ResourceMan::Database* pDb)
 
     return true;
 }
+
+// ---------------------------------------------------------------------------
+// 0x00710510: the same code as 0x00dc8d10, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00710510 {
+struct RefObject {
+    int m00[5];
+    int mnRefCount;             // +0x14
+    void AddRef() { ++mnRefCount; }
+    void Release()
+    {
+        if (mnRefCount > 1)
+            --mnRefCount;
+    }
+};
+struct ObjectPtr {
+    RefObject* mpObject;
+    ObjectPtr(const ObjectPtr& o) : mpObject(o.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~ObjectPtr() { if (mpObject) mpObject->Release(); }
+};
+struct ObjectIter { ObjectPtr* mpCurrent; ObjectIter() : mpCurrent(0) {} };
+struct ObjectTag {};
+ObjectIter __cdecl ObjectUninitCopy(const ObjectPtr* first, const ObjectPtr* last, ObjectPtr* dest, ObjectTag);
+void __cdecl ObjectCopyBackward(ObjectPtr* first, ObjectPtr* last, ObjectPtr* destEnd);
+void __cdecl ObjectFill(ObjectPtr* first, ObjectPtr* last, const ObjectPtr* value);
+void __cdecl ObjectFillN(ObjectPtr* dest, unsigned n, const ObjectPtr* value);
+void* __cdecl ObjectAllocate(unsigned n, const char* name, int flags, unsigned debugFlags, const char* file, int line);
+void __cdecl ObjectDeallocate(void* p);
+extern "C" void* __cdecl memcpy(void*, const void*, unsigned);   // 0x011e0744
+static __forceinline ObjectPtr* ObjectCopyTail(ObjectPtr* first, ObjectPtr* last, ObjectPtr* dest)
+{
+    ObjectTag tag;
+    const ObjectIter i(ObjectUninitCopy(first, last, dest, tag));
+    return i.mpCurrent;
+}
+static __forceinline void ObjectFillTail(ObjectPtr* dest, unsigned n, const ObjectPtr* value)
+{
+    ObjectFillN(dest, n, value);
+}
+static __forceinline ObjectPtr* ObjectRelocate(ObjectPtr* first, ObjectPtr* last, ObjectPtr* dest)
+{
+    return (ObjectPtr*)memcpy(dest, first, (unsigned)last - (unsigned)first) + (last - first);
+}
+struct PointerVectorBase {
+    ObjectPtr *mpBegin, *mpEnd, *mpCapacity;
+    static ObjectPtr* DoAllocate(unsigned n)
+    {
+        return n ? (ObjectPtr*)ObjectAllocate(n * sizeof(ObjectPtr), "Simulator", 0, 0, "c:\\BuildObject\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1) : 0;
+    }
+    static void DoFree(ObjectPtr* p) { if (p && ((int*)p)[-1] != 0) ObjectDeallocate(p); }
+    __forceinline void Insert(ObjectPtr* position, unsigned n, const ObjectPtr& value)
+    {
+        if (n <= (unsigned)(mpCapacity - mpEnd)) {
+            if (n > 0) {
+                const ObjectPtr temp(value);
+                const unsigned nExtra = (unsigned)(mpEnd - position);
+                ObjectPtr* const pEnd = mpEnd;
+                if (n < nExtra) {
+                    ObjectCopyTail(pEnd - n, pEnd, pEnd);
+                    mpEnd += n;
+                    ObjectCopyBackward(position, pEnd - n, pEnd);
+                    ObjectFill(position, position + n, &temp);
+                } else {
+                    ObjectFillTail(pEnd, n - nExtra, &temp);
+                    mpEnd += n - nExtra;
+                    ObjectCopyTail(position, pEnd, mpEnd);
+                    mpEnd += nExtra;
+                    ObjectFill(position, pEnd, &temp);
+                }
+            }
+        } else {
+            const unsigned nPrevSize = (unsigned)(mpEnd - mpBegin);
+            const unsigned nGrowSize = nPrevSize > 0 ? 2 * nPrevSize : 1;
+            const unsigned nNewSize = nGrowSize > nPrevSize + n ? nGrowSize : nPrevSize + n;
+            ObjectPtr* const pNewData = DoAllocate(nNewSize);
+            ObjectPtr* pNewEnd = ObjectRelocate(mpBegin, position, pNewData);
+            ObjectFillTail(pNewEnd, n, &value);
+            pNewEnd += n;
+            pNewEnd = ObjectRelocate(position, mpEnd, pNewEnd);
+            DoFree(mpBegin);
+            mpBegin = pNewData;
+            mpEnd = pNewEnd;
+            mpCapacity = pNewData + nNewSize;
+        }
+    }
+};
+struct PointerVector : PointerVectorBase {
+    void InsertValues(ObjectPtr* position, unsigned n, const ObjectPtr& value);
+};
+
+// @ 0x00710510
+void PointerVector::InsertValues(ObjectPtr* position, unsigned n, const ObjectPtr& value)
+{
+    Insert(position, n, value);
+}
+}  // namespace port_00710510

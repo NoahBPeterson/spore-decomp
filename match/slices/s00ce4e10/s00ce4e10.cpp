@@ -572,68 +572,6 @@ cTribePlanner::cTribePlanner()
 }
 
 // ---------------------------------------------------------------------------------------------
-// 0x00ce57e0 -- eastl::vector<cTribePlanData>::DoInsertValues
-// ---------------------------------------------------------------------------------------------
-// @ 0x00ce57e0 FUN_00ce57e0
-void PlannerStepVector::FUN_00ce57e0(PlannerStepData* pPos, uint32_t nCount,
-                                     const PlannerStepData* pValue)
-{
-    PlannerStepVector* pVec = this;
-    if ((uint32_t)((char*)pVec->mpCapacity - (char*)pVec->mpEnd) / 0x58 >= nCount) {
-        if (nCount == 0)
-            return;
-        FUN_00ce2880((void*)pValue);
-        PlannerStepData* pEnd = pVec->mpEnd;
-        uint32_t nTail = (uint32_t)((char*)pVec->mpEnd - (char*)pPos) / 0x58;
-        if (nTail <= nCount) {
-            FUN_00ce2ab0(pEnd, nCount - nTail, (void*)pValue, pPos);
-            pVec->mpEnd = (PlannerStepData*)((char*)pVec->mpEnd + (nCount - nTail) * 0x58);
-            void* pResult = nullptr;
-            FUN_00ce29c0(&pResult, pPos, pEnd, pVec->mpEnd, pPos);
-            pVec->mpEnd = (PlannerStepData*)((char*)pVec->mpEnd + nTail * 0x58);
-            FUN_00ce2a50(pPos, pEnd, (void*)pValue);
-            return;
-        }
-        PlannerStepData* pMoveStart = (PlannerStepData*)((char*)pEnd + nCount * -0x58);
-        void* pResult = nullptr;
-        FUN_00ce29c0(&pResult, pMoveStart, pEnd, pEnd, pEnd);
-        pVec->mpEnd = (PlannerStepData*)((char*)pVec->mpEnd + nCount * 0x58);
-        FUN_00ce2ba0(pPos, pMoveStart, pEnd);
-        FUN_00ce2a50(pPos, (char*)pPos + nCount * 0x58, (void*)pValue);
-        return;
-    }
-
-    uint32_t nSize = (uint32_t)((char*)pVec->mpEnd - (char*)pVec->mpBegin) / 0x58;
-    uint32_t nNewCapacity = nSize * 2;
-    if (nSize == 0)
-        nNewCapacity = 1;
-    uint32_t nRequired = nSize + nCount;
-    if (nRequired < nNewCapacity)
-        nRequired = nNewCapacity;
-    PlannerStepData* pNew = nullptr;
-    if (nRequired != 0)
-        pNew = (PlannerStepData*)operator_new(nRequired * 0x58, "Simulator", 0, 0,
-                                              kEastlAllocatorFile, 0xd1);
-    PlannerStepData* pOldBegin = pVec->mpBegin;
-    PlannerStepData* pOldEnd = pVec->mpEnd;
-    void* pMid = FUN_00ce2930(pOldBegin, pPos, pNew);
-    FUN_00ce0d90(pOldBegin, pPos, pNew);
-    void* pTest = nullptr;
-    FUN_00ce2ab0(pMid, nCount, (void*)pValue, pMid);
-    PlannerStepData* pAfterNew = (PlannerStepData*)((char*)pMid + nCount * 0x58);
-    void* pTail = FUN_00ce2930(pPos, pOldEnd, pAfterNew);
-    FUN_00ce0d90(pPos, pOldEnd, pAfterNew);
-    if (pOldBegin) {
-        if (((int32_t*)pOldBegin)[-1] != 0)
-            operator_delete_array(pOldBegin);
-    }
-    (void)pTest;
-    pVec->mpEnd = (PlannerStepData*)pTail;
-    pVec->mpBegin = pNew;
-    pVec->mpCapacity = (PlannerStepData*)((char*)pNew + nRequired * 0x58);
-}
-
-// ---------------------------------------------------------------------------------------------
 // 0x00ce5a80 -- eastl::vector<cTribePlanData>::push_back() (default-constructed element)
 // ---------------------------------------------------------------------------------------------
 // @ 0x00ce5a80 FUN_00ce5a80
@@ -924,3 +862,99 @@ PlannerStepVector& PlannerGroupMap::operator[](const uint32_t& key)
     }
     return *(PlannerStepVector*)&it->mpStepsBegin;
 }
+
+// ---------------------------------------------------------------------------
+// 0x00ce57e0: the same code as 0x00b84e90, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00ce57e0 {
+void* __cdecl Allocate(unsigned size, const char* name, int flags, unsigned debugFlags, const char* file, int line);  // 0x00f473a0
+void __cdecl Deallocate(void* p);                                                                                  // 0x00f47380
+extern const char kAllocatorName[];
+extern const char kAllocatorFile[];
+struct Detail {
+    int mData[15];
+    ~Detail();
+};
+struct Element {
+    int    mFront[7];
+    Detail mDetail;         // +0x1c
+    Element(const Element& x);
+};
+struct ElementIterator {
+    Element* mpCurrent;
+    ElementIterator() : mpCurrent(0) {}
+};
+struct NotTrivial {};
+ElementIterator UninitializedCopyImpl(const Element* first, const Element* last, Element* dest, NotTrivial);
+Element* UninitializedMovePtrStart(Element* first, Element* last, Element* dest);
+void UninitializedMovePtrCommit(Element* first, Element* last, Element* dest);
+void UninitializedFillNImpl(Element* dest, unsigned n, const Element* value, NotTrivial);
+Element* CopyBackward(Element* first, Element* last, Element* destEnd);
+void Fill(Element* first, Element* last, const Element* value);
+static __forceinline Element* UninitializedCopy(Element* first, Element* last, Element* dest)
+{
+    NotTrivial tag;
+    const ElementIterator it(UninitializedCopyImpl(first, last, dest, tag));
+    return it.mpCurrent;
+}
+static __forceinline void UninitializedFillN(Element* dest, unsigned n, const Element* value)
+{
+    NotTrivial tag;
+    UninitializedFillNImpl(dest, n, value, tag);
+}
+static __forceinline Element* UninitializedMovePtr(Element* first, Element* last, Element* dest)
+{
+    Element* const pResult = UninitializedMovePtrStart(first, last, dest);
+    UninitializedMovePtrCommit(first, last, dest);
+    return pResult;
+}
+// eastl::vector<Element>
+struct ElementVector {
+    Element* mpBegin;       // +0x00
+    Element* mpEnd;         // +0x04
+    Element* mpCapacity;    // +0x08
+    void InsertValues(Element* position, unsigned n, const Element& value);
+};
+template <class V, class T>
+static __forceinline void DoInsertValues(V* self, T* position, unsigned n, const T& value)
+{
+    if (n <= (unsigned)(self->mpCapacity - self->mpEnd)) {
+        if (n > 0) {
+            const T temp = value;
+            const unsigned nExtra = (unsigned)(self->mpEnd - position);
+            T* const pEnd = self->mpEnd;
+            if (n < nExtra) {
+                UninitializedCopy(pEnd - n, pEnd, pEnd);
+                self->mpEnd += n;
+                CopyBackward(position, pEnd - n, pEnd);
+                Fill(position, position + n, &temp);
+            } else {
+                UninitializedFillN(pEnd, n - nExtra, &temp);
+                self->mpEnd += n - nExtra;
+                UninitializedCopy(position, pEnd, self->mpEnd);
+                self->mpEnd += nExtra;
+                Fill(position, pEnd, &temp);
+            }
+        }
+    } else {
+        const unsigned nPreviousSize = (unsigned)(self->mpEnd - self->mpBegin);
+        const unsigned nGrowSize = nPreviousSize > 0 ? nPreviousSize * 2 : 1;
+        const unsigned nNewSize = nGrowSize > nPreviousSize + n ? nGrowSize : nPreviousSize + n;
+        T* const pNewData = nNewSize ? (T*)Allocate(nNewSize * sizeof(T), kAllocatorName, 0, 0, kAllocatorFile, 0xd1) : 0;
+        T* pNewEnd = UninitializedMovePtr(self->mpBegin, position, pNewData);
+        UninitializedFillN(pNewEnd, n, &value);
+        pNewEnd = UninitializedMovePtr(position, self->mpEnd, pNewEnd + n);
+        if (self->mpBegin && ((int*)self->mpBegin)[-1] != 0)
+            Deallocate(self->mpBegin);
+        self->mpBegin = pNewData;
+        self->mpEnd = pNewEnd;
+        self->mpCapacity = pNewData + nNewSize;
+    }
+}
+
+// @ 0x00ce57e0
+void ElementVector::InsertValues(Element* position, unsigned n, const Element& value)
+{
+    DoInsertValues(this, position, n, value);
+}
+}  // namespace port_00ce57e0

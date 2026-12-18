@@ -721,27 +721,29 @@ extern "C" void hkAgentNnMachine_InvalidateTimInAgent(hkAgentNnAgentEntry* agent
 extern "C" void hkAgentNnMachine_WarpTimeInAgent(hkAgentNnAgentEntry* agent, float oldTime, float newTime,
                                                  hkAgentNnMachineContext* context)
 {
-	void* warpTarget;
 	switch (agent->m_agentKind)
 	{
 	case 2:
 	case 6:
-		warpTarget = &agent->m_position;
+	{
+		hkAgentNnWarpTimeFn warp = (hkAgentNnWarpTimeFn)context->m_world->m_agentTypes[agent->m_agentType].m_warpTime;
+		if (warp)
+			warp(agent, &agent->m_position, oldTime, newTime, context);
 		break;
+	}
 	case 4:
+	{
+		void* target = &agent->m_positionFiltered;
 		if (agent->m_time == oldTime)
 			agent->m_time = newTime;
 		else
 			agent->m_time = -1.0f;
-		warpTarget = &agent->m_positionFiltered;
+		hkAgentNnWarpTimeFn warp = (hkAgentNnWarpTimeFn)context->m_world->m_agentTypes[agent->m_agentType].m_warpTime;
+		if (warp)
+			warp(agent, target, oldTime, newTime, context);
 		break;
-	default:
-		return;
 	}
-	hkAgentNnWarpTimeFn warp =
-		(hkAgentNnWarpTimeFn)context->m_world->m_agentTypes[agent->m_agentType].m_warpTime;
-	if (warp)
-		warp(agent, warpTarget, oldTime, newTime, context);
+	}
 }
 
 // ---- pair tables -------------------------------------------------------------------------------------------------

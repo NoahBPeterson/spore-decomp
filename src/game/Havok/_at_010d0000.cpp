@@ -4,6 +4,7 @@
 
 // addresses retail relocates here, named so the build relocates them too
 extern "C" void FUN_010ebc80();
+extern "C" char g_13ef094[];   // vtable of hkReferencedObject
 extern "C" char g_14a43a4[];
 extern "C" char g_14a43b4[];
 extern "C" char g_14a4654[];
@@ -1069,7 +1070,7 @@ class hkSymmetricAgentFlipCastCollector : public hkCdPointCollector_s010d_cd40 {
     uint32_t m_pad[2];
     hkVector4_s010d_cd40 m_path;                                                   // +0x10
     hkCdPointCollector_s010d_cd40* m_original;                                     // +0x20
-    hkSymmetricAgentFlipCastCollector(const hkVector4_s010d_cd40& path, hkCdPointCollector_s010d_cd40* c) : m_path(path), m_original(c) { m_earlyOutDistance = HK_REAL_MAX; }
+    hkSymmetricAgentFlipCastCollector(const hkVector4_s010d_cd40& path, hkCdPointCollector_s010d_cd40* c) : hkCdPointCollector_s010d_cd40(HK_REAL_MAX), m_path(path), m_original(c) {}
     virtual void addCdPoint(const hkCdPoint_s010d_cd40& point);
 };
 struct hkSymmetricAgentLinearCast_hkHeightFieldAgent : hkHeightFieldAgent {
@@ -1244,6 +1245,8 @@ class hkCdPointCollector_s010d_f100 { public:
     virtual void v0();
     virtual void addCdPoint(const hkCdPoint_s010d_f100& point);
     float m_earlyOutDistance;                  // +4
+    hkCdPointCollector_s010d_f100() {}
+    hkCdPointCollector_s010d_f100(float d) { m_earlyOutDistance = d; }
 };
 class hkCdBodyPairCollector_s010d_f100 { public:
     virtual void v0();
@@ -1303,7 +1306,7 @@ class hkSymmetricAgentFlipCastCollector_s010d_f100 : public hkCdPointCollector_s
     uint32_t m_pad[2];
     hkVector4_s010d_f100 m_path;                                                   // +0x10
     hkCdPointCollector_s010d_f100* m_original;                                     // +0x20
-    hkSymmetricAgentFlipCastCollector_s010d_f100(const hkVector4_s010d_f100& path, hkCdPointCollector_s010d_f100* c) : m_path(path), m_original(c) { m_earlyOutDistance = HK_REAL_MAX; }
+    hkSymmetricAgentFlipCastCollector_s010d_f100(const hkVector4_s010d_f100& path, hkCdPointCollector_s010d_f100* c) : hkCdPointCollector_s010d_f100(HK_REAL_MAX), m_path(path), m_original(c) {}
     virtual void addCdPoint(const hkCdPoint_s010d_f100& point);
 };
 struct hkReferencedObjectWithArray : hkReferencedObject_s010d_f100 {
@@ -4722,16 +4725,13 @@ hkCollisionAgent_s010d_8520* HK_CALL hkBoxBoxAgent::createBoxBoxAgent(const hkCd
 	return hkGskfAgent_createGskfAgent(bodyA, bodyB, input, mgr);
 }
 
+static inline void setCopy(hkVector4_s010d_8520& d, const hkVector4_s010d_8520& s) { d.x = s.x; d.y = s.y; d.z = s.z; d.w = s.w; }
+static inline void setRotatedInverse(hkVector4_s010d_8520& d, const hkVector4_s010d_8520* r, const hkVector4_s010d_8520& b) { const hkReal x = b.x, y = b.y, z = b.z; d.x = x * r[0].x + y * r[0].y + z * r[0].z; d.y = x * r[1].x + y * r[1].y + z * r[1].z; d.z = x * r[2].x + y * r[2].y + z * r[2].z; }
 // @ 0x010d93e0
 void hkBoxBoxOriginCache::update()
 {
-	m_cachedOrigin.x = m_trans.x;
-	m_cachedOrigin.y = m_trans.y;
-	m_cachedOrigin.z = m_trans.z;
-	m_cachedOrigin.w = m_trans.w;
-	m_cachedAxis.x = m_cachedOrigin.x * m_rot[0].x + m_cachedOrigin.y * m_rot[0].y + m_cachedOrigin.z * m_rot[0].z;
-	m_cachedAxis.y = m_cachedOrigin.x * m_rot[1].x + m_cachedOrigin.y * m_rot[1].y + m_cachedOrigin.z * m_rot[1].z;
-	m_cachedAxis.z = m_cachedOrigin.x * m_rot[2].x + m_cachedOrigin.y * m_rot[2].y + m_cachedOrigin.z * m_rot[2].z;
+	setCopy(m_cachedOrigin, m_trans);
+	setRotatedInverse(m_cachedAxis, m_rot, m_cachedOrigin);
 	m_cachedAxis.w = 0.0f;
 }
 
@@ -4947,21 +4947,27 @@ void __stdcall hkSymmetricAgentLinearCast_hkHeightFieldAgent::staticGetClosestPo
     hkHeightFieldAgent_staticGetClosestPoints(bodyB, bodyA, input, flip);
 }
 
+static __forceinline void hkSetNeg4_010dce40(hkVector4_s010d_cd40& out, const hkVector4_s010d_cd40& in)
+{
+    out.x = -in.x;
+    out.y = -in.y;
+    out.z = -in.z;
+    out.w = -in.w;
+}
+
 // @ 0x010dce40
 void __stdcall hkSymmetricAgentLinearCast_hkHeightFieldAgent::staticLinearCast(const hkCdBody_s010d_cd40& bodyA, const hkCdBody_s010d_cd40& bodyB, const hkLinearCastCollisionInput& input, hkCdPointCollector_s010d_cd40& collector, hkCdPointCollector_s010d_cd40* startCollector)
 {
-    hkLinearCastCollisionInput flippedInput = input;
-    // setNeg4: each of x,y,z,w negated (fchs)
-    flippedInput.m_path.x = -input.m_path.x;
-    flippedInput.m_path.y = -input.m_path.y;
-    flippedInput.m_path.z = -input.m_path.z;
-    flippedInput.m_path.w = -input.m_path.w;
-
-    hkSymmetricAgentFlipCastCollector flip(input.m_path, &collector);
-    if (startCollector) {
-        hkSymmetricAgentFlipCastCollector startFlip(input.m_path, startCollector);
+    __declspec(align(16)) hkLinearCastCollisionInput flippedInput = input;
+    hkSetNeg4_010dce40(flippedInput.m_path, input.m_path);
+    __declspec(align(16)) hkSymmetricAgentFlipCastCollector flip(input.m_path, &collector);
+    if (startCollector)
+    {
+        __declspec(align(16)) hkSymmetricAgentFlipCastCollector startFlip(input.m_path, startCollector);
         hkHeightFieldAgent_staticLinearCast(bodyB, bodyA, flippedInput, flip, &startFlip);
-    } else {
+    }
+    else
+    {
         hkHeightFieldAgent_staticLinearCast(bodyB, bodyA, flippedInput, flip, 0);
     }
 }
@@ -5065,7 +5071,7 @@ void hkConvexListConvexShape::convertVertexIdsToVertices(const uint16_t* ids, in
 void hkConvexListConvexShape::getCollisionSpheresInfo(hkCollisionSpheresInfo& infoOut) const
 {
     infoOut.m_numSpheres = 0;
-    infoOut.m_useBuffer = 1;
+    hkBool& b = infoOut.m_useBuffer; b = 1;
     for (int i = 0; i < m_subShapesSize; i++) {
         hkCollisionSpheresInfo info;
         m_subShapesData[i].m_shape->getCollisionSpheresInfo(info);
@@ -5203,30 +5209,38 @@ hkCollisionAgent_s010d_cd40* hkConvexListAgent::createListConvexAgent(const hkCd
 // @ 0x010df100
 hkReferencedObjectWithArray* hkReferencedObjectWithArray::destroy(unsigned flags)
 {
-    if (m_capacityAndFlags >= 0) {
+    if ((m_capacityAndFlags & 0x80000000) == 0) {
         hkThreadMemory* tm = (hkThreadMemory*)TlsGetValue(g_hkThreadMemoryTls);
-        tm->deallocateChunk(m_data, (m_capacityAndFlags & 0x3fffffff) << 2, 0x14);
+        tm->deallocateChunk(m_data, (m_capacityAndFlags & 0x3fffffff) * 0x4, 0x14);
     }
-    *(void**)this = (void*)0x013ef094;
+    *(void**)this = (void*)g_13ef094;
     if (flags & 1) {
         hkMemory_s010d_f100::s_instance->deallocateChunk(this, (int)m_memSizeAndFlags, 0x1c);
     }
     return this;
 }
 
+static __forceinline void hkSetNeg4_010df160(hkVector4_s010d_f100& out, const hkVector4_s010d_f100& in)
+{
+    out.x = -in.x;
+    out.y = -in.y;
+    out.z = -in.z;
+    out.w = -in.w;
+}
+
 // @ 0x010df160
 void hkSymmetricAgent_hkListAgent::linearCast(const hkCdBody_s010d_f100& bodyA, const hkCdBody_s010d_f100& bodyB, const hkLinearCastCollisionInput_s010d_f100& input, hkCdPointCollector_s010d_f100& collector, hkCdPointCollector_s010d_f100* startCollector)
 {
-    hkLinearCastCollisionInput_s010d_f100 flippedInput = input;
-    flippedInput.m_path.x = -input.m_path.x;           // setNeg4
-    flippedInput.m_path.y = -input.m_path.y;
-    flippedInput.m_path.z = -input.m_path.z;
-    flippedInput.m_path.w = -input.m_path.w;
-    hkSymmetricAgentFlipCastCollector_s010d_f100 flip(input.m_path, &collector);
-    if (startCollector) {
-        hkSymmetricAgentFlipCastCollector_s010d_f100 startFlip(input.m_path, startCollector);
+    __declspec(align(16)) hkLinearCastCollisionInput_s010d_f100 flippedInput = input;
+    hkSetNeg4_010df160(flippedInput.m_path, input.m_path);
+    __declspec(align(16)) hkSymmetricAgentFlipCastCollector_s010d_f100 flip(input.m_path, &collector);
+    if (startCollector)
+    {
+        __declspec(align(16)) hkSymmetricAgentFlipCastCollector_s010d_f100 startFlip(input.m_path, startCollector);
         hkListAgent::linearCast(bodyB, bodyA, flippedInput, flip, &startFlip);
-    } else {
+    }
+    else
+    {
         hkListAgent::linearCast(bodyB, bodyA, flippedInput, flip, 0);
     }
 }

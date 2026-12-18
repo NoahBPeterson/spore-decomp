@@ -6,3 +6,5 @@ slices/s009ca4b0/s009ca4b0.cpp  ??0creature_effect@nSPCreatureAnim@@QAE@XZ  009c
 slices/s009ca4b0/s009ca4b0.cpp  ?LookupEffect@creature_instance_data_full@nSPCreatureAnim@@QAEPAHK@Z  009cab60  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s009ca4b0/s009ca4b0.cpp  ?FUN_009cabb0@@YAXPAUcreature_effect@nSPCreatureAnim@@@Z  009cabb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s009ca4b0/s009ca4b0.cpp  ??4creature_effect@nSPCreatureAnim@@QAEAAU01@ABU01@@Z  009cabd0  /O2 /MD /Gy /TP /arch:SSE /fp:fast
+slices/s009ca4b0/s009ca4b0.cpp  ?InsertValues@ElementVector@port_009cb0d0@@QAEXPAUElement@2@IABU32@@Z  009cb0d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast
+slices/s009ca4b0/s009ca4b0.cpp  ?InsertValues@ElementVector@port_009caee0@@QAEXPAUElement@2@IABU32@@Z  009caee0  /O2 /MD /Gy /TP

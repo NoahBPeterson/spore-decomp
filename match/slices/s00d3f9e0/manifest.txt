@@ -1,1 +1,2 @@
 slices/s00d3f9e0/s00d3f9e0.cpp  ?FreeLists@NodePool@@QAEXPAPAUNode@@I@Z  00d3f9e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast
+slices/s00d3f9e0/s00d3f9e0.cpp  ?InsertValues@ElementVector@port_00d3fa90@@QAEXPAUElement@2@IABU32@@Z  00d3fa90  /O2 /MD /Gy /TP /arch:SSE /fp:fast

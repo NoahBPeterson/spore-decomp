@@ -116,3 +116,4 @@
 ../src/game/SPEngine/SPGraphicsModelManager.cpp  _FUN_00748170  00748170  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelManager.cpp  ?FUN_00748280@@YA?AUDequeIterV_748280@@U1@00@Z  00748280  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelManager.cpp  ?FUN_00748380@@YA?AUDequeIterV_748280@@U1@00@Z  00748380  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsModelManager.cpp  ?GetModelResourceIDs@cModelWorld@@QAEXPAUModel@@PAI1@Z  007446e0  /O2 /MD /Gy /TP /Isrc/game/include

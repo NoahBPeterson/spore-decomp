@@ -6,3 +6,4 @@ slices/s0109b490/s0109b490.cpp  ?FUN_0109bda0@@YGXPAPAVhkDispatchable@@@Z  0109b
 slices/s0109b490/s0109b490.cpp  ?FUN_0109c240@@YGXPAPAVhkDispatchable@@@Z  0109c240  /vc71 /O2 /MD /Gy /TP
 slices/s0109b490/s0109b490.cpp  ?FUN_0109c2a0@@YGXPAPAVhkDispatchable@@@Z  0109c2a0  /vc71 /O2 /MD /Gy /TP
 slices/s0109b490/s0109b490.cpp  ?stepDeltaTime@hkAsynchronousSimulation@@UAEHPAVhkWorld@@MM@Z  0109bed0  /vc71 /O2 /MD /Gy /TP
+slices/s0109b490/s0109b490.cpp  ?setMultithreadConfig@hkMultiThreadedSimulation@@QAEXABUhkMultithreadConfig@@@Z  0109c350  /vc71 /O2 /MD /Gy /TP

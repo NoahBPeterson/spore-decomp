@@ -4,5 +4,4 @@
 010c3cb0  145  hkGroupFilter::hkGroupFilter ctor; correct initialisation; original writes the +8/+0xc/+0x10/+0x14 slots twice (a base-class ctor inlined then overwritten) and unrolls 32 mask stores with one `or ecx,-1`; equiv PASS 100.0% coverage (46/46)
 010c3df0  197  hkGroupFilter::isCollisionEnabled; complete combination logic over the body chain; larger than original (216 vs 206) due to register/stack differences; equiv 0 valid inputs (fake-arity: virtual arg convention)
 010c4140  547  hkTriangleShape::getAabb; complete transform + min/max + tolerance expansion; larger (597 vs 585); equiv UNSUPPORTED (unresolved call to hkVector4::setTransformedPos @0x01081360)
-010c4390  64  hkTriangleShape::getCollisionSpheres; correct (3 vertex spheres with radius in w); differs in base-register choice (eax vs esi/edx) and out-pointer walking; equiv PASS 100.0% coverage (36/36)
 010c4400  192  hkTriangleShape::getSupportingVertex; correct for finite inputs; differs in the x87 compare/select sequence (NaN ordering) and vertex-pointer materialisation; equiv FAIL 3/400 valid (denormal/NaN inputs)

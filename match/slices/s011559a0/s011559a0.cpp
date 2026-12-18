@@ -403,22 +403,31 @@ uint32_t FUN_01156530(void) {
     return r;
 }
 
+extern "C" unsigned char g_016e7c78[];
+extern "C" unsigned char g_016e7c20[];
+struct VoiceSlot
+{
+    int            mState;
+    char           pad04[0x20];
+    unsigned char  mChannel;
+    char           pad25[0x44];
+    unsigned char  mActive;
+    char           pad6a[0x1a];
+};
+#define VOICES (*(VoiceSlot**)g_016e7c78)
+#define VOICE_COUNT (*(short*)g_016e7c20)
 // @ 0x01156660
 int FUN_01156660(int param_1, int* param_2) {
-    unsigned char c = A8(param_1 * 0x84 + 0x24 + A32(0x16e7c78));
-    if (c == 0) {
-        if (*param_2 < 0) { *param_2 = param_1; return 1; }
-    } else {
-        *param_2 = *param_2 + 1;
-        if (*param_2 < (int)(short)A16(0x16e7c20)) {
-            do {
-                int p = *param_2 * 0x84 + A32(0x16e7c78);
-                if ((unsigned char)*(int*)(p + 0x24) == c &&
-                    A8(p + 0x69) == 1 && *(int*)p >= 0)
-                    return 1;
-                *param_2 = *param_2 + 1;
-            } while (*param_2 < (int)(short)A16(0x16e7c20));
+    int c = VOICES[param_1].mChannel;
+    if (c != 0) {
+        while (++*param_2 < VOICE_COUNT) {
+            VoiceSlot* v = &VOICES[*param_2];
+            if (v->mChannel == c && v->mActive == 1 && v->mState >= 0)
+                return 1;
         }
+    } else if (*param_2 < 0) {
+        *param_2 = param_1;
+        return 1;
     }
     return 0;
 }

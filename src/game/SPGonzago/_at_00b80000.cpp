@@ -1578,16 +1578,13 @@ cPlantCargoInfo* S::FUN_00b8f730(cPlantCargoInfo* other)
 // @ 0x00b8f7f0
 void S::FUN_00b8f7f0(void** out)
 {
-  cPlantCargoInfo* p = (cPlantCargoInfo*)EastlNew(0xa4, "Simulator/cPlantCargoInfo", 0, 0, 0, 0);
-  if (p == 0) { *out = 0; return; }
-  int* q = (int*)((cPlantCargoInfo* (__thiscall*)(void*))0x00b8f690)(p);
+  S* p = (S*)EastlNew(sizeof(S), "Simulator/cPlantCargoInfo", 0, 0, 0, 0);
+  S* q = p ? (S*)p->FUN_00b8f690() : 0;
   if (q) {
-    ((cPlantCargoInfo* (__thiscall*)(void*, cPlantCargoInfo*))0x00b8f730)(q, this);
-    ((void (*)(void*))VFn(q, 0x04))(q);
-    *out = q;
-    return;
+    q->FUN_00b8f730(this);
+    ((void (__thiscall*)(S*))VFn(q, 0x04))(q);
   }
-  *out = 0;
+  *out = q;
 }
 
 // @ 0x00b8f860

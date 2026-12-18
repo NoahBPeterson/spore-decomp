@@ -298,59 +298,56 @@ struct BoxTransform {
     __m128 m_row3;                                      // +0x30
 };
 
-static __forceinline __m128 TransformRow(const __m128& v,
-                                         const BoxTransform& m, float w)
-{
-    __m128 result = _mm_mul_ps(m.m_row0, _mm_shuffle_ps(v, v, 0x00));
-    __m128 next = _mm_mul_ps(m.m_row1, _mm_shuffle_ps(v, v, 0x55));
-    result = _mm_add_ps(result, next);
-    next = _mm_mul_ps(m.m_row2, _mm_shuffle_ps(v, v, 0xaa));
-    result = _mm_add_ps(result, next);
-    if (w != 0.0f)
-        result = _mm_add_ps(result, _mm_mul_ps(m.m_row3, _mm_set1_ps(w)));
-    return result;
-}
+// The splats of a vector in memory: retail reloads the vector for each component.
+static __forceinline __m128 RowX(const __m128& v) { return _mm_shuffle_ps(v, v, 0x00); }
+static __forceinline __m128 RowY(const __m128& v) { return _mm_shuffle_ps(v, v, 0x55); }
+static __forceinline __m128 RowZ(const __m128& v) { return _mm_shuffle_ps(v, v, 0xaa); }
+
+void BoxInstanceGetInterval();          // 0x01207310
+void BoxInstanceGetIntervals();         // 0x01207460
+void BoxInstanceRelocate();             // 0x011fb220
 
 // @ 0x01207f30
 int BoxVolume::CreateInstance(void* outv, const void* transformv) const
 {
     BoxInstance* out = (BoxInstance*)outv;
     const BoxTransform* transform = (const BoxTransform*)transformv;
-
-    __m128 row0;
-    __m128 row1;
-    __m128 row2;
-    __m128 row3;
-
-    if (transform != 0) {
-        row0 = TransformRow(m_row0, *transform, 0.0f);
-        row1 = TransformRow(m_row1, *transform, 0.0f);
-        row2 = TransformRow(m_row2, *transform, 0.0f);
-        row3 = TransformRow(m_row3, *transform, 1.0f);
+    __m128 row0 = m_row0;
+    __m128 row1, row2, row3;
+    if (transform) {
+        row0 = _mm_mul_ps(transform->m_row0, RowX(m_row0));
+        row0 = _mm_add_ps(_mm_mul_ps(transform->m_row1, RowY(m_row0)), row0);
+        row0 = _mm_add_ps(_mm_mul_ps(transform->m_row2, RowZ(m_row0)), row0);
+        row1 = _mm_mul_ps(transform->m_row0, RowX(m_row1));
+        row1 = _mm_add_ps(_mm_mul_ps(transform->m_row1, RowY(m_row1)), row1);
+        row1 = _mm_add_ps(_mm_mul_ps(transform->m_row2, RowZ(m_row1)), row1);
+        row2 = _mm_mul_ps(transform->m_row0, RowX(m_row2));
+        row2 = _mm_add_ps(_mm_mul_ps(transform->m_row1, RowY(m_row2)), row2);
+        row2 = _mm_add_ps(_mm_mul_ps(transform->m_row2, RowZ(m_row2)), row2);
+        row3 = _mm_mul_ps(transform->m_row0, RowX(m_row3));
+        row3 = _mm_add_ps(_mm_mul_ps(transform->m_row1, RowY(m_row3)), row3);
+        row3 = _mm_add_ps(_mm_mul_ps(transform->m_row2, RowZ(m_row3)), row3);
+        row3 = _mm_add_ps(_mm_mul_ps(transform->m_row3, Splat(1.0f)), row3);
     } else {
-        row0 = m_row0;
         row1 = m_row1;
         row2 = m_row2;
         row3 = m_row3;
     }
 
     out->m_translation = row3;
-    out->m_basis0 = row0;
-    out->m_basis1 = row1;
-    out->m_basis2 = row2;
-    out->m_basis0Copy = row0;
-    out->m_basis1Copy = row1;
-    out->m_basis2Copy = row2;
+    out->m_type88 = 3;
+    out->m_type8c = 3;
+    out->m_basis0 = out->m_basis0Copy = row0;
+    out->m_basis1 = out->m_basis1Copy = row1;
+    out->m_basis2 = out->m_basis2Copy = row2;
     out->m_extent0 = m_extent0;
     out->m_extent1 = m_extent1;
     out->m_extent2 = m_extent2;
-    out->m_key50 = m_key50;
     out->m_source = this;
-    out->m_type88 = 3;
-    out->m_type8c = 3;
-    out->m_fn90 = 0x01207630;
-    out->m_fn94 = 0x01207310;
-    out->m_fn98 = 0x01207460;
-    out->m_fn9c = 0x011fb220;
+    out->m_key50 = m_key50;
+    out->m_fn90 = (uint32_t)&BuildBoxContactFeature;
+    out->m_fn94 = (uint32_t)&BoxInstanceGetInterval;
+    out->m_fn98 = (uint32_t)&BoxInstanceGetIntervals;
+    out->m_fn9c = (uint32_t)&BoxInstanceRelocate;
     return 1;
 }

@@ -7,3 +7,13 @@
 ../src/game/Havok/_at_010a0000.cpp  ?removeEntitySI@hkWorldOperationUtil@@SAXPAVhkWorld_s0109_f870@@PAVhkEntity_s0109_f870@@@Z  010a03c0  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/Havok/_at_010a0000.cpp  ?newUid@hkIdMgrA@@QAEHE@Z  010a4290  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/Havok/_at_010a0000.cpp  ?internalDeactivateIsland@hkWorldOperationUtil@@SAXPAVhkWorld_s0109_f870@@PAVhkSimulationIsland_s0109_f870@@@Z  010a0020  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/Havok/_at_010a0000.cpp  ?buildJacobian@hkSoftContactConstraintData@@UAEXABVhkConstraintQueryIn_s010a_3ed0@@AAUhkConstraintQueryOut_s010a_3ed0@@@Z  010a4680  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_010a0000.cpp  ?hkWorldAgentUtil_getIslandFromAgentEntry@@YAPAVhkSimulationIsland_s010a_32c0@@PAXPAV1@1@Z  010a3810  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_010a0000.cpp  ?buildJacobianElementBatch@hkConstraintSolverSetup@@SAXAAVhkConstraintQueryIn_s010a_3ed0@@PAPAUhkConstraintInternal_s010a_3ed0@@HPAVhkVelocityAccumulator@@PAUhkJacobianSchema@@PAUhkJacobianElement@@3@Z  010a4bb0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_010a0000.cpp  ?addCollisionPair@hkEntityEntityBroadPhaseListener@@UAEXABUhkBroadPhasePair@@@Z  010a3780  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_010a0000.cpp  ?removeAgent@hkWorldAgentUtil@@SAXPAUhkAgentNnEntry@@@Z  010a39f0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_010a0000.cpp  ?addAgent@hkWorldAgentUtil@@SAPAUhkAgentNnEntry@@PAVhkLinkedCollidable@@0ABUhkProcessCollisionInput@@@Z  010a3920  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_010a0000.cpp  ?toiCollisionResponseBeginCallback@hkMassChangerConstraintData@@UAEXPBXAAUhkSimpleConstraintInfoInitInput@@AAUhkBodyVelocity@@12@Z  010a3c40  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_010a0000.cpp  ?allocateContactPoint@hkSimpleContactConstraintData@@QAEGPAPAVhkContactPoint_s010a_3ed0@@PAPAVhkContactPointProperties@@@Z  010a42f0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_010a0000.cpp  ?hkConstraintSolverSetup_initializeSolverState@@YAXAAUhkStepInfo_s010a_3ed0@@AAUhkSolverInfo_s010a_3ed0@@AAVhkConstraintQueryIn_s010a_3ed0@@PADHAAUhkConstraintSolverResources@@@Z  010a48f0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_010a0000.cpp  ?internalAddAccumulators@hkConstraintSolverSetup@@SAXAAUhkConstraintSolverResources@@PAPAUhkEntityStub@@H@Z  010a4d10  /vc71 /O2 /MD /Gy /TP /Isrc/game/include

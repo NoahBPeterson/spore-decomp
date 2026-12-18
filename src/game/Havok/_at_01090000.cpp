@@ -775,26 +775,24 @@ hkPoweredChainData::~hkPoweredChainData()
 // @ 0x01094210
 void hkPositionConstraintMotor::calcMotorData(const hkConstraintMotorInput_s0109_38e0__motors& in, hkConstraintMotorOutput_s0109_38e0__motors& out)
 {
-	// The motor drives with a symmetric force window around m_maxForce (the sign convention of the
-	// impulse makes the lower limit the positive one).
 	const hkReal maxForce = m_maxForce;
 	out.m_minForce = maxForce;
 	out.m_maxForce = -maxForce;
+	const hkReal deltaTarget = in.m_deltaTarget;
+	const hkReal error = in.m_positionError;
 	out.m_tau = m_tau;
 	out.m_damping = m_damping;
 
-	const hkReal error = in.m_positionError;
 	// Proportional recovery: move at most m_proportionalRecoveryVelocity * error per frame.
-	const hkReal correction = error * m_proportionalRecoveryVelocity * in.m_stepInfo->m_frameDeltaTime;
+	const hkReal correction = (error * m_proportionalRecoveryVelocity) * in.m_stepInfo->m_frameDeltaTime;
 	const hkReal delta = error - correction;
 	const hkReal maxCorrection = m_constantRecoveryVelocity * in.m_stepInfo->m_frameDeltaTime;
 
-	// If the proportional correction still leaves more than one constant step of error, step from the
-	// correction by the constant recovery amount in the direction of the error; otherwise the target
-	// stays at the raw position error.
-	hkReal target = error;
+	hkReal target;
 	if (fabsf(delta) > maxCorrection)
-		target = correction + (delta <= 0.0f ? -maxCorrection : maxCorrection);
+		target = correction + (delta > 0.0f ? maxCorrection : -maxCorrection);
+	else
+		target = error;
 
 	// Clamp against the solver's own idea of where the body may go this step.
 	const hkReal upper = fabsf(error) - in.m_lastResults.m_internalSolverData;
@@ -804,7 +802,7 @@ void hkPositionConstraintMotor::calcMotorData(const hkConstraintMotorInput_s0109
 	else if (target > upper)
 		target = upper;
 
-	out.m_targetVelocity = (target + in.m_deltaTarget) * in.m_stepInfo->m_frameInvDeltaTime;
+	out.m_targetVelocity = (target + deltaTarget) * in.m_stepInfo->m_frameInvDeltaTime;
 	out.m_targetPosition = in.m_lastResults.m_internalSolverData;
 }
 
@@ -929,18 +927,22 @@ void cKeyFrameCurve::GetPoint(hkReal t, hkVector4_s0109_4510& out)
 		idx = 0;
 	else
 		idx = CurveIndex(t);
-	if (idx + 1 < this->m_keyCount) {
-		int i1 = idx + 1;
-		hkReal frac = t - (hkReal)idx;
-		hkReal u = 1 - frac;
+	const int next = idx + 1;
+	if (next < this->m_keyCount) {
+		const hkReal frac = t - (hkReal)idx;
+		const hkReal u = 1 - frac;
+		const hkVector4_s0109_4510& b = this->m_keys[next];
 		const hkVector4_s0109_4510& a = this->m_keys[idx];
-		const hkVector4_s0109_4510& b = this->m_keys[i1];
 		out.x = u * a.x + frac * b.x;
 		out.y = u * a.y + frac * b.y;
 		out.z = u * a.z + frac * b.z;
 		out.w = u * a.w + frac * b.w;
 	} else {
-		out = this->m_keys[idx];
+		const hkVector4_s0109_4510& last = this->m_keys[idx];
+		out.x = last.x;
+		out.y = last.y;
+		out.z = last.z;
+		out.w = last.w;
 	}
 }
 
@@ -1103,12 +1105,26 @@ int FUN_0109c3b0(int* a, int* b)
     return 0;
 }
 
+// marks the engine memory as exhausted when nothing is left below its limit
+static __forceinline bool hkMemoryExhausted_0109c5e0()
+{
+    HkMemory* const mem = (HkMemory*)g_hkMemory_s0109_c3b0;
+    const int used = mem->mUsed + mem->mPeakUsed;
+    volatile int available;            // retail stores the amount left and never reads it back
+    if (mem->mCapacity <= used || (available = mem->mCapacity - used) == 0)
+        mem->mOutOfMemory = 1;
+    return ((HkMemory*)g_hkMemory_s0109_c3b0)->mOutOfMemory == 1;
+}
+
 // @ 0x0109c5e0
 void FUN_0109c5e0(void* job, void* cmd, void* ctx, void* sim)
 {
     char* j = (char*)job;
     char* c = (char*)cmd;
     char* x = (char*)ctx;
+
+    void* const bodyA = *(void**)(j + 0x14);
+    void* const bodyB = *(void**)(j + 0x18);
 
     AgentClass* cls = &((AgentClass*)(*(char**)c + 0x1a14))[*(signed char*)(j + 8)];
     *(AgentClass**)(c + 0x28) = cls;
@@ -1120,80 +1136,90 @@ void FUN_0109c5e0(void* job, void* cmd, void* ctx, void* sim)
 
     FUN_010fc180(job, cmd, ctx);
 
-    HkMemory* mem = (HkMemory*)g_hkMemory_s0109_c3b0;
-    int used = mem->mUsed + mem->mPeakUsed;
-    int capacity = mem->mCapacity;
-    if (!(capacity > used && capacity - used != 0)) {
-        mem->mOutOfMemory = 1;
-        mem = (HkMemory*)g_hkMemory_s0109_c3b0;
-    }
-    if (mem->mOutOfMemory == 1)
+    if (hkMemoryExhausted_0109c5e0())
         return;
 
     if (*(void**)x != x + 0x30) {
         AgentListOwner* owner = *(AgentListOwner**)(j + 0x10);
-        owner->v05(*(void**)(j + 0x14), job, cmd, ctx);
+        owner->v05(bodyA, bodyB, cmd, ctx);
     }
 
     if (*(float*)(x + 0x3034) < g_14a1f98) {
-        ((CritSec*)((char*)sim + 0x180))->enter();
+        CritSec* const lock = (CritSec*)((char*)sim + 0x180);
+        lock->enter();
         ((hkContinuousSimulation*)sim)->addToiEvent((hkProcessCollisionInput*)ctx, (hkAgentNnEntry*)job);
-        *(int*)((char*)sim + 0x180 + 0x18) = -1;
-        *(int*)((char*)sim + 0x180 + 0x1c) = -1;
-        LeaveCriticalSection((char*)sim + 0x180);
+        ((int*)lock)[6] = -1;
+        ((int*)lock)[7] = -1;
+        LeaveCriticalSection(lock);
     }
 }
+
+// the pair of broad phase handles and the array that delays them
+struct hkHandlePair_0109c890
+{
+    int m_a;
+    int m_b;
+};
+struct hkHandlePairArray_0109c890
+{
+    hkHandlePair_0109c890* m_data;
+    int m_size;
+    int m_capacityAndFlags;
+    __forceinline void pushBack(const hkHandlePair_0109c890& pair)
+    {
+        if (m_size == (m_capacityAndFlags & 0x3fffffff))
+            FUN_0107f530(this, 8);
+        m_data[m_size] = pair;
+        m_size++;
+    }
+};
+
+// the dispatcher's agent tables
+struct hkDispatcherTables_0109c7d0
+{
+    char pad0000[0x19d4];
+    char m_quality[8][8];                  // +0x19d4  [layer of A][layer of B]
+    char pad1a14[0x1a24 - 0x1a14];
+    struct { char m_type; char pad[0x3b]; } m_agents[1];   // +0x1a24
+};
 
 // @ 0x0109c7d0
 void MtEntityEntityBroadPhaseListener::addCollisionPair(int* pair)
 {
-    char* s = (char*)this;
-    int* listener = *(int**)(s + 8);
-    char* e1 = (char*)(*pair + *(char*)(*pair + 5));
-    char* e2 = (char*)(pair[1] + *(char*)(pair[1] + 5));
-    char* a = e1 + *(int*)(e1 + 0x10);
-    char* b = e2 + *(int*)(e2 + 0x10);
-    if (((char*)listener)[0x54] && !a[0x99] && !b[0x99] && *(int*)(a + 0x5c) != *(int*)(b + 0x5c)) {
-        if ((uint)*(int*)((char*)listener + 0x5c) == (*(uint*)((char*)listener + 0x60) & 0x3fffffff))
-            FUN_0107f530((char*)listener + 0x58, 8);
-        int idx = *(int*)((char*)listener + 0x5c);
-        int* arr = *(int**)((char*)listener + 0x58);
-        arr[idx * 2] = *pair;
-        arr[idx * 2 + 1] = pair[1];
-        *(int*)((char*)listener + 0x5c) = *(int*)((char*)listener + 0x5c) + 1;
+    char* const handleA = (char*)(pair[0] + *(char*)(pair[0] + 5));
+    char* const handleB = (char*)(pair[1] + *(char*)(pair[1] + 5));
+    char* const bodyA = handleA + *(int*)(handleA + 0x10);
+    char* const bodyB = handleB + *(int*)(handleB + 0x10);
+    char* const world = *(char**)((char*)this + 8);
+    if (world[0x54] && !bodyA[0x99] && !bodyB[0x99] && *(int*)(bodyA + 0x5c) != *(int*)(bodyB + 0x5c)) {
+        hkHandlePairArray_0109c890& added = *(hkHandlePairArray_0109c890*)(world + 0x58);
+        added.pushBack(*(const hkHandlePair_0109c890*)pair);
         return;
     }
-    // no collision pair to report: classify the agent pair in the simulation's pair table
-    char* table = *(char**)(*(int*)((char*)listener + 0x2c) + 0x78);
-    int   base = *(int*)table;
-    int   i1 = *(unsigned short*)(e1 + 0x1a);
-    int   i2 = *(unsigned short*)(e2 + 0x1a);
-    char  cls = *(char*)(base + i2 + i1 * 8 + 0x19d4);
-    if (cls) {
-        table[0xc] = *(char*)(base + (int)cls * 0x3c + 0x1a24);
-        hkWorldAgentUtil::addAgent((hkLinkedCollidable*)e1, (hkLinkedCollidable*)e2, *(const hkProcessCollisionInput*)table);
+    // no pair to delay: classify the two collidables by their layers and add an agent
+    char* const input = *(char**)(*(char**)(world + 0x2c) + 0x78);
+    const hkDispatcherTables_0109c7d0* const tables = *(const hkDispatcherTables_0109c7d0**)input;
+    const char quality = tables->m_quality[*(unsigned short*)(handleA + 0x1a)][*(unsigned short*)(handleB + 0x1a)];
+    if (quality) {
+        input[0xc] = tables->m_agents[quality].m_type;
+        hkWorldAgentUtil::addAgent((hkLinkedCollidable*)handleA, (hkLinkedCollidable*)handleB, *(const hkProcessCollisionInput*)input);
     }
 }
 
 // @ 0x0109c890
 void MtEntityEntityBroadPhaseListener::removeCollisionPair(int* pair)
 {
-    char* s = (char*)this;
-    int* listener = *(int**)(s + 8);
-    char* e1 = (char*)(*pair + *(char*)(*pair + 5));
-    char* e2 = (char*)(pair[1] + *(char*)(pair[1] + 5));
-    char* a = e1 + *(int*)(e1 + 0x10);
-    char* b = e2 + *(int*)(e2 + 0x10);
-    if (((char*)listener)[0x54] && !a[0x99] && !b[0x99] && *(int*)(a + 0x5c) != *(int*)(b + 0x5c)) {
-        if ((uint)*(int*)((char*)listener + 0x8c) == (*(uint*)((char*)listener + 0x90) & 0x3fffffff))
-            FUN_0107f530((char*)listener + 0x88, 8);
-        int idx = *(int*)((char*)listener + 0x8c);
-        int* arr = *(int**)((char*)listener + 0x88);
-        arr[idx * 2] = *pair;
-        arr[idx * 2 + 1] = pair[1];
-        *(int*)((char*)listener + 0x8c) = *(int*)((char*)listener + 0x8c) + 1;
+    char* const handleA = (char*)(pair[0] + *(char*)(pair[0] + 5));
+    char* const handleB = (char*)(pair[1] + *(char*)(pair[1] + 5));
+    char* const bodyA = handleA + *(int*)(handleA + 0x10);
+    char* const bodyB = handleB + *(int*)(handleB + 0x10);
+    char* const world = *(char**)((char*)this + 8);
+    if (world[0x54] && !bodyA[0x99] && !bodyB[0x99] && *(int*)(bodyA + 0x5c) != *(int*)(bodyB + 0x5c)) {
+        hkHandlePairArray_0109c890& delayed = *(hkHandlePairArray_0109c890*)(world + 0x88);
+        delayed.pushBack(*(const hkHandlePair_0109c890*)pair);
         return;
     }
-    int e = (int)hkPairTableFindPeer(e1, e2);
-    if (e) hkWorldAgentUtil::removeAgent((hkAgentNnEntry*)e);
+    hkAgentNnEntry* entry = (hkAgentNnEntry*)hkPairTableFindPeer(handleA, handleB);
+    if (entry)
+        hkWorldAgentUtil::removeAgent(entry);
 }

@@ -25,6 +25,17 @@ __forceinline int Rank(Node* n)
     return r;
 }
 
+// Order of two nodes by rank (the comparator of the sort helpers below).
+struct RankLess
+{
+    __forceinline bool operator()(Node* a, Node* b) const
+    {
+        int ra = a->mKind == 2 ? 0 : (a->mKind == 9 ? 1 : 2);
+        int rb = b->mKind == 2 ? 0 : (b->mKind == 9 ? 1 : 2);
+        return ra <= rb;
+    }
+};
+
 extern char* g_pTable;   // 0x016c7d90
 
 // ---------------------------------------------------------------------------
@@ -127,25 +138,19 @@ float FUN_00f07960(float a, float b)
 // @ 0x00f079e0
 void FUN_00f079e0(Node** first, Node** last)
 {
-    if (last == first)
-        return;
-    Node** it = first + 1;
-    if (last == it)
-        return;
-    do {
-        Node* v = *it;
-        Node** q = it;
-        while (q != first) {
-            int rv = Rank(v);
-            int rp = Rank(q[-1]);
-            if (rp < rv)
-                break;
-            *q = q[-1];
-            --q;
+    RankLess compare;
+    if (first != last) {
+        Node** cur;
+        Node** next;
+        Node** sorted = first;
+        for (++sorted; sorted != last; ++sorted) {
+            Node* const temp = *sorted;
+            next = cur = sorted;
+            for (--cur; next != first && compare(temp, *cur); --next, --cur)
+                *next = *cur;
+            *next = temp;
         }
-        *q = v;
-        ++it;
-    } while (it != last);
+    }
 }
 
 // ---------------------------------------------------------------------------
@@ -154,18 +159,14 @@ void FUN_00f079e0(Node** first, Node** last)
 // @ 0x00f07a60
 void FUN_00f07a60(Node** first, Node** last)
 {
-    for (; first != last; ++first) {
-        Node* v = *first;
-        Node** p = first;
-        Node** q = first;
-        for (;;) {
-            --q;
-            if (Rank(v) > Rank(*q))
-                break;
-            *p = *q;
-            --p;
-        }
-        *p = v;
+    RankLess compare;
+    for (Node** i = first; i != last; ++i) {
+        Node* const temp = *i;
+        Node** next = i;
+        Node** cur = i;
+        for (--cur; compare(temp, *cur); --next, --cur)
+            *next = *cur;
+        *next = temp;
     }
 }
 
@@ -219,19 +220,10 @@ char* FUN_00f07bd0(char* first, char* last, char* out)
 // @ 0x00f07c10
 void FUN_00f07c10(Node** heap, int top, int idx, Node* v)
 {
-    if (idx <= top) {
-        heap[idx] = v;
-        return;
-    }
-    for (;;) {
-        int parent = (idx - 1) >> 1;
-        Node* p = heap[parent];
-        if (Rank(p) > Rank(v))
-            break;
-        heap[idx] = p;
+    RankLess compare;
+    for (int parent = (idx - 1) >> 1; idx > top && compare(heap[parent], v); parent = (idx - 1) >> 1) {
+        heap[idx] = heap[parent];
         idx = parent;
-        if (idx <= top)
-            break;
     }
     heap[idx] = v;
 }

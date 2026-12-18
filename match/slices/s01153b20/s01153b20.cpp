@@ -201,17 +201,15 @@ uint32_t __cdecl FUN_01153c20(int self, int ctx)
 // ---------------------------------------------------------------------------
 void Pan3D::FUN_01153dc0(float ang)
 {
-    float c = X87Cos(ang);
-    float s = X87Sin(ang) * 0.5f;
-    float d = s + 1.0f;
-    float inv = 1.0f / d;
-    float e = c + 1.0f;
-    *(float*)((char*)this + 0x90) = (c * -2.0f) * inv;
-    float f = e / (d * 2.0f);
+    const float c = cosf(ang);
+    const float s = sinf(ang) * 0.5f;
+    const float inv = 1.0f / (1.0f + s);
+    *(float*)((char*)this + 0x90) = (-2.0f * c) * inv;
     *(float*)((char*)this + 0x94) = (1.0f - s) * inv;
-    *(float*)((char*)this + 0x98) = f;
-    *(float*)((char*)this + 0x9c) = -(e * inv);
-    *(float*)((char*)this + 0xa0) = f;
+    const float side = (1.0f + c) / (2.0f * (1.0f + s));
+    *(float*)((char*)this + 0x98) = side;
+    *(float*)((char*)this + 0x9c) = -(1.0f + c) * inv;
+    *(float*)((char*)this + 0xa0) = side;
 }
 
 // ---------------------------------------------------------------------------
@@ -593,25 +591,30 @@ void ThreadObj::FUN_01154800(void)
 
     while ((f & 4) == 0)
     {
-        if ((f & 2) != 0)
+        if ((f & 2) == 0)
+        {
+            if ((f & 1) == 0)
+            {
+                uint32_t guid[4];                                // not a char array: keeps the /GS cookie out
+                if (FUN_0120ba6a(g_14f8eb4, (void**)guid) >= 0)
+                {
+                    long long a = ((Obj64*)((char*)this + 8))->FUN_0068c140();
+                    long long b = FUN_0113ccf0(guid + 2);        // retail reads the GUID's last eight bytes
+                    if (a != b)
+                        FUN_01154730(1);
+                }
+            }
+        }
+        else
         {
             long old, nv;
+            bool retry;
             do
             {
                 old = _InterlockedExchangeAdd(p, 0);
                 nv = old & ~2;
-            } while (_InterlockedCompareExchange(p, nv, old) != old);
-        }
-        else if ((f & 1) == 0)
-        {
-            uint32_t guid[4];                                // not a char array: keeps the /GS cookie out
-            if (FUN_0120ba6a(g_14f8eb4, (void**)guid) >= 0)
-            {
-                long long a = ((Obj64*)((char*)this + 8))->FUN_0068c140();
-                long long b = FUN_0113ccf0(guid + 2);        // retail reads the GUID's last eight bytes
-                if (a != b)
-                    FUN_01154730(1);
-            }
+                retry = _InterlockedCompareExchange(p, nv, old) != old;
+            } while (retry);
         }
         int ms = 5000;
         FUN_00921df0(&ms);

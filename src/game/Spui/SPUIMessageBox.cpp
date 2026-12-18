@@ -277,7 +277,8 @@ void* CalloutMessageBox::sub816ca0()
 CalloutMessageBox* CalloutMessageBox::ctor816cb0(int cb)
 {
     *(void* volatile*)((char*)this + 0x04) = (void*)g_13ec458;
-    *(u32 volatile*)((char*)this + 0x08) = 0;
+    u32& refCount = *(u32*)((char*)this + 0x08);
+    refCount = 0;
     *(void**)((char*)this + 0x00) = (void*)g_1418dd4;
     *(void**)((char*)this + 0x04) = (void*)g_1418dc4;
     ((void(__thiscall*)(void*))cSPUILayout_ctor)(&layout);

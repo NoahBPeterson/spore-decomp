@@ -967,9 +967,8 @@ void hkWorld_s0108_3400::removePhantom(hkPhantom_s0108_3400* pPhantom)
     ((hkPhantom_s0108_e080*)pPhantom)->firePhantomRemoved();
     hkWorldOperationUtil_removePhantomBP(this, pPhantom);
     int nIndex = mPhantoms.indexOf(pPhantom);
-    int nLast = mPhantoms.mSize - 1;
-    mPhantoms.mSize = nLast;
-    mPhantoms.mpData[nIndex] = mPhantoms.mpData[nLast];
+    --mPhantoms.mSize;
+    mPhantoms.mpData[nIndex] = mPhantoms.mpData[mPhantoms.mSize];
     pPhantom->m08 = 0;
     if (pPhantom->mFlags == 0)
         pPhantom->vf11();
@@ -1004,26 +1003,27 @@ void hkWorld_s0108_3400::calcStatistics(hkStatisticsCollector_s0108_3400* pColle
     pCollector->addValue("Fixed", 8, mpFixedIsland);
     if (!(mPhantoms.mCapacityAndFlags & 0x80000000))
         pCollector->addArray("PhantomPtrs", 4, mPhantoms.mpData, mPhantoms.mSize << 2,
-                             (int)(mPhantoms.mCapacityAndFlags & 0x3fffffff) << 2);
+                             (int)(mPhantoms.mCapacityAndFlags & 0x3fffffff) * 0x4);
     for (int i = 0; i < mPhantoms.mSize; ++i)
         pCollector->addValue("Phantoms", 2, mPhantoms.mpData[i]);
     pCollector->beginSection("Internal");
     pCollector->addValue("Simulation", 4, mpSimulation);
     if (!(mDirtyIslands.mCapacityAndFlags & 0x80000000))
         pCollector->addArray("DirtyIslPtr", 8, mDirtyIslands.mpData, mDirtyIslands.mSize << 2,
-                             (int)(mDirtyIslands.mCapacityAndFlags & 0x3fffffff) << 2);
+                             (int)(mDirtyIslands.mCapacityAndFlags & 0x3fffffff) * 0x4);
     pCollector->addValue("MaintnceMgr", 4, mpMaintenanceMgr);
     pCollector->addArray("OpQueue", 4, mpOpQueue, 0x40, 0);
     pCollector->beginSection("OpQueue");
-    if ((mpOpQueue->mOpCapacityAndFlags & 0x80000000) == 0)
-        pCollector->addArray("Operations", 8, mpOpQueue->mpOps, mpOpQueue->mOpCount * 0x14,
-                             (int)(mpOpQueue->mOpCapacityAndFlags & 0x3fffffff) * 0x14);
+    const hkOpQueue* queue = mpOpQueue;
+    if ((queue->mOpCapacityAndFlags & 0x80000000) == 0)
+        pCollector->addArray("Operations", 8, queue->mpOps, queue->mOpCount * 0x14,
+                             (int)(queue->mOpCapacityAndFlags & 0x3fffffff) * 0x14);
     pCollector->endSection();
     pCollector->beginSection("Collide");
     pCollector->addValue("Broadphase", 4, mpBroadPhase);
     pCollector->addArray("BpDispatch", 4, mpBpDispatch68, 0x104, 0);
-    pCollector->addArray("BpDispatch", 4, mpBpDispatch6c, 0xc, 0);
-    pCollector->addArray("BpDispatch", 4, mpBpDispatch70, 8, 0);
+    pCollector->addArray("BpDispatch", 4, mpBpDispatch70, 0xc, 0);
+    pCollector->addArray("BpDispatch", 4, mpBpDispatch6c, 8, 0);
     pCollector->addArray("BpDispatch", 4, mpBpDispatch74, 8, 0);
     pCollector->addArray("CollInput", 4, mpCollisionInput, 0x2c, 0);
     pCollector->addValue("Filter", 1, mpCollisionFilter);
@@ -1033,41 +1033,41 @@ void hkWorld_s0108_3400::calcStatistics(hkStatisticsCollector_s0108_3400* pColle
     pCollector->beginSection("Listeners");
     if (!(mEntityListeners.mCapacityAndFlags & 0x80000000))
         pCollector->addArray("EntLisPtr", 4, mEntityListeners.mpData, mEntityListeners.mSize << 2,
-                             (int)(mEntityListeners.mCapacityAndFlags & 0x3fffffff) << 2);
+                             (int)(mEntityListeners.mCapacityAndFlags & 0x3fffffff) * 0x4);
     if (!(mPhantomListeners.mCapacityAndFlags & 0x80000000))
         pCollector->addArray("PhantLisPtr", 4, mPhantomListeners.mpData, mPhantomListeners.mSize << 2,
-                             (int)(mPhantomListeners.mCapacityAndFlags & 0x3fffffff) << 2);
+                             (int)(mPhantomListeners.mCapacityAndFlags & 0x3fffffff) * 0x4);
     if (!(mConstraintListeners.mCapacityAndFlags & 0x80000000))
         pCollector->addArray("ConstrLisPtr", 4, mConstraintListeners.mpData,
                              mConstraintListeners.mSize << 2,
-                             (int)(mConstraintListeners.mCapacityAndFlags & 0x3fffffff) << 2);
+                             (int)(mConstraintListeners.mCapacityAndFlags & 0x3fffffff) * 0x4);
     if (!(mWorldDeletionListeners.mCapacityAndFlags & 0x80000000))
         pCollector->addArray("WldDelLisPtr", 4, mWorldDeletionListeners.mpData,
                              mWorldDeletionListeners.mSize << 2,
-                             (int)(mWorldDeletionListeners.mCapacityAndFlags & 0x3fffffff) << 2);
+                             (int)(mWorldDeletionListeners.mCapacityAndFlags & 0x3fffffff) * 0x4);
     if (!(mIslandActivationListeners.mCapacityAndFlags & 0x80000000))
         pCollector->addArray("IslActLisPtr", 4, mIslandActivationListeners.mpData,
                              mIslandActivationListeners.mSize << 2,
-                             (int)(mIslandActivationListeners.mCapacityAndFlags & 0x3fffffff) << 2);
+                             (int)(mIslandActivationListeners.mCapacityAndFlags & 0x3fffffff) * 0x4);
     if (!(mPostSimulationListeners.mCapacityAndFlags & 0x80000000))
         pCollector->addArray("PstSimLisPtr", 4, mPostSimulationListeners.mpData,
                              mPostSimulationListeners.mSize << 2,
-                             (int)(mPostSimulationListeners.mCapacityAndFlags & 0x3fffffff) << 2);
+                             (int)(mPostSimulationListeners.mCapacityAndFlags & 0x3fffffff) * 0x4);
     if (!(mPostIntegrateListeners.mCapacityAndFlags & 0x80000000))
         pCollector->addArray("PstIntLisPtr", 4, mPostIntegrateListeners.mpData,
                              mPostIntegrateListeners.mSize << 2,
-                             (int)(mPostIntegrateListeners.mCapacityAndFlags & 0x3fffffff) << 2);
+                             (int)(mPostIntegrateListeners.mCapacityAndFlags & 0x3fffffff) * 0x4);
     if (!(mPostCollideListeners.mCapacityAndFlags & 0x80000000))
         pCollector->addArray("PstColLisPtr", 4, mPostCollideListeners.mpData,
                              mPostCollideListeners.mSize << 2,
-                             (int)(mPostCollideListeners.mCapacityAndFlags & 0x3fffffff) << 2);
+                             (int)(mPostCollideListeners.mCapacityAndFlags & 0x3fffffff) * 0x4);
     if (!(mListeners144.mCapacityAndFlags & 0x80000000))
         pCollector->addArray("PstIntLisPtr", 4, mListeners144.mpData, mListeners144.mSize << 2,
-                             (int)(mListeners144.mCapacityAndFlags & 0x3fffffff) << 2);
+                             (int)(mListeners144.mCapacityAndFlags & 0x3fffffff) * 0x4);
     if (!(mCollisionListeners.mCapacityAndFlags & 0x80000000))
         pCollector->addArray("CollLisPtr", 4, mCollisionListeners.mpData,
                              mCollisionListeners.mSize << 2,
-                             (int)(mCollisionListeners.mCapacityAndFlags & 0x3fffffff) << 2);
+                             (int)(mCollisionListeners.mCapacityAndFlags & 0x3fffffff) * 0x4);
     pCollector->endSection();
     pCollector->endObject();
 }

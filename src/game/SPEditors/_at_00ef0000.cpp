@@ -8380,14 +8380,15 @@ int __stdcall FUN_00efc6e0(void* arg)
     int matched = 0;
     if (esi != 0) {
         int t = ((FN0_i)((*(void***)esi)[0xe]))(esi);
-        if (t == 0x7a309fb || t == 0x76c67df || t == 0x771ad6a ||
-            t == 0x7a81824 || t == 0x7abdd8d)
+        switch (t) {
+        case 0x7a309fb: case 0x76c67df: case 0x771ad6a: case 0x7a81824: case 0x7abdd8d:
             matched = 1;
+        }
     }
     if (!matched) {
         void* v = FUN_00eebf80(esi);
         if (v != 0) {
-            char b1 = 0, b2 = 0;
+            char b1, b2;
             FUN_00eec8e0(v, &b2, &b1);
             bl = (b1 != 0 || b2 != 0);
         }
@@ -8395,9 +8396,10 @@ int __stdcall FUN_00efc6e0(void* arg)
     unsigned ecx = g_16c7aa4->mInput.mModifiers;
     int eax = 1;
     if (bl) {
-        if (1 & (ecx >> 1))
+        const bool second = ((ecx >> 1) & 1) != 0;
+        if (second)
             eax = 2;
-        else if (1 & ecx)
+        else if (ecx & 1)
             eax = 3;
     }
     char* g = (char*)g_016c7b88;

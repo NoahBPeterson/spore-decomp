@@ -91,6 +91,7 @@ public:
 // The flip collector as the binary builds it: a plain 0xc-byte aggregate whose vftable and hkRealMax() are
 // stored in that order (the class above would store its vptr first). The body stored in the .cpp is a POD of
 // this shape so the frame stays a 0xc-byte aggregate with no EH state.
+extern "C" unsigned char g_014a43a4[];                      // 0x014a43a4, the vtable
 struct hkFlipCollectorFixed                                 // vtable 0x014A43A4
 {
 	void* m_vftable;                     // +0
@@ -181,6 +182,24 @@ class hkBvTreeAgent : public hkCollisionAgent         // vtable 0x014A4D9C, size
 {
 public:
 	explicit hkBvTreeAgent(hkContactMgr* mgr);                                              // 0x010E21A0
+	struct InlineInit {};
+	// The same constructor, for the places where the binary has it inlined.
+	__forceinline hkBvTreeAgent(hkContactMgr* mgr, InlineInit) : hkCollisionAgent(mgr)
+	{
+		m_collisionPartners.m_capacityAndFlags = (int)0x80000000;
+		m_collisionPartners.m_data = 0;
+		m_collisionPartners.m_size = 0;
+		unsigned int* const hi = (unsigned int*)&m_cachedAabb.m_max;
+		unsigned int* const lo = (unsigned int*)&m_cachedAabb.m_min;
+		hi[0] = HK_REAL_MAX_BITS;
+		hi[1] = HK_REAL_MAX_BITS;
+		hi[2] = HK_REAL_MAX_BITS;
+		hi[3] = HK_REAL_MAX_BITS;
+		lo[0] = HK_REAL_MAX_BITS;
+		lo[1] = HK_REAL_MAX_BITS;
+		lo[2] = HK_REAL_MAX_BITS;
+		lo[3] = HK_REAL_MAX_BITS;
+	}
 	virtual ~hkBvTreeAgent();                                                               // 0: 0x010E19F0 (deleting), body 0x010E1A50
 	virtual void calcStatistics(hkStatisticsCollector* c) const;                            // 1 (0x010E2110)
 	virtual void getPenetrations(const hkCdBody&, const hkCdBody&, const hkCollisionInput&, hkCdBodyPairCollector&);   // 0x010E4FB0
@@ -213,7 +232,7 @@ public:
 class hkMoppAgent : public hkBvTreeAgent
 {
 public:
-	explicit hkMoppAgent(hkContactMgr* mgr) : hkBvTreeAgent(mgr) {}
+	explicit __forceinline hkMoppAgent(hkContactMgr* mgr) : hkBvTreeAgent(mgr, InlineInit()) {}
 	static void staticLinearCast(const hkCdBody& a, const hkCdBody& b, const hkLinearCastCollisionInput& input,
 	                             hkCdPointCollector& castCollector, hkCdPointCollector* startCollector);      // 0x010E17E0
 	static hkCollisionAgent* createBvBvAgent(const hkCdBody& a, const hkCdBody& b, const hkCollisionInput& input, hkContactMgr* mgr);   // 0x010E1C00
@@ -226,7 +245,7 @@ class hkSymmetricAgent : public AGENT
 {
 public:
 	hkSymmetricAgent(const hkCdBody& a, const hkCdBody& b, const hkCollisionInput& input, hkContactMgr* mgr) : AGENT(a, b, input, mgr) {}
-	explicit hkSymmetricAgent(hkContactMgr* mgr) : AGENT(mgr) {}
+	explicit __forceinline hkSymmetricAgent(hkContactMgr* mgr) : AGENT(mgr) {}
 	virtual void getPenetrations(const hkCdBody& a, const hkCdBody& b, const hkCollisionInput& input, hkCdBodyPairCollector& collector);
 	virtual void getClosestPoints(const hkCdBody& a, const hkCdBody& b, const hkCollisionInput& input, hkCdPointCollector& collector);
 	virtual void linearCast(const hkCdBody& a, const hkCdBody& b, const hkLinearCastCollisionInput& input,
@@ -248,7 +267,7 @@ void hkSymmetricAgent<AGENT>::getClosestPoints(const hkCdBody& bodyA, const hkCd
 	hkFlipCollectorFixed flipCollector;
 	flipCollector.m_original = &collector;
 	flipCollector.m_earlyOutDistance = hkRealMax();
-	flipCollector.m_vftable = (void*)0x014A43A4;
+	flipCollector.m_vftable = g_014a43a4;
 	AGENT::getClosestPoints(bodyB, bodyA, input, *(hkCdPointCollector*)&flipCollector);
 }
 

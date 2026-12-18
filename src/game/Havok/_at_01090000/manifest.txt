@@ -14,3 +14,8 @@
 ../src/game/Havok/_at_01090000.cpp  ?IsClosed@cKeyFrameCurve@@QAEPADPAD@Z  01094e60  /vc71 /O2 /MD /Gy /TP /fp:fast /Isrc/game/include
 ../src/game/Havok/_at_01090000.cpp  _FUN_01097130@8  01097130  /vc71 /O2 /MD /Gy /TP /fp:fast /Isrc/game/include
 ../src/game/Havok/_at_01090000.cpp  _FUN_010992e0@8  010992e0  /vc71 /O2 /MD /Gy /TP /fp:fast /Isrc/game/include
+../src/game/Havok/_at_01090000.cpp  ?GetPoint@cKeyFrameCurve@@QAEXMAAVhkVector4_s0109_4510@@@Z  01094e80  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01090000.cpp  ?calcMotorData@hkPositionConstraintMotor@@UAEXABVhkConstraintMotorInput_s0109_38e0__motors@@AAVhkConstraintMotorOutput_s0109_38e0__motors@@@Z  01094210  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01090000.cpp  ?removeCollisionPair@MtEntityEntityBroadPhaseListener@@QAEXPAH@Z  0109c890  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01090000.cpp  ?addCollisionPair@MtEntityEntityBroadPhaseListener@@QAEXPAH@Z  0109c7d0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01090000.cpp  ?FUN_0109c5e0@@YAXPAX000@Z  0109c5e0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include

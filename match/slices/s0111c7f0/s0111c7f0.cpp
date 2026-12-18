@@ -403,29 +403,44 @@ void MoppAssembler::addTerminalReoffset(unsigned v)
 		m_buffer->addOp32(11, (int)v);
 }
 
+struct MoppCutBox
+{
+	char m_pad00[0x0c];
+	struct Range { int m_lo, m_hi; } m_range[3];   // +0x0c
+	int m_shift;                                   // +0x24
+	int m_base[3];                                 // +0x28
+};
+struct MoppCutInfo
+{
+	char    m_pad00[8];
+	uint8_t m_type[3];       // +0x08
+	int type(int i) const { return m_type[i]; }
+};
+struct MoppCutNode
+{
+	char        m_pad00[0x38];
+	MoppCutInfo m_info;      // +0x38
+};
 // @ 0x0111d060
 // Emits a DOUBLE_CUT per axis: types[i] == 1 -> 8-bit form (opcode 0x26+i), == 2 -> 24-bit form (opcode 0x29+i).
 void MoppAssembler::addDoubleCuts(const void* axisTypes, const void* box)
 {
-	for (int i = 0; i < 3; ++i)
+	const MoppCutInfo& t = ((const MoppCutNode*)axisTypes)->m_info;
+	const MoppCutBox& b = *(const MoppCutBox*)box;
+	for (int i = 0; i < 3; i++)
 	{
-		uint8_t type = at<uint8_t>(axisTypes, 0x40 + i);
-		if (type == 1)
+		if (t.m_type[i] == 1)
 		{
-			int base = at<int>(box, 0x28 + 4 * i);
-			int shift = at<int>(box, 0x24);
-			int hi = at<int>(box, 0x10 + 8 * i);
-			int lo = at<int>(box, 0x0c + 8 * i);
-			int hiShifted = (hi - base) >> (shift & 31);
-			int loShifted = (lo - base) >> (shift & 31);
-			m_buffer->addByte(hiShifted + 1);
-			m_buffer->addByte(loShifted);
+			const int lo = (b.m_range[i].m_lo - b.m_base[i]) >> b.m_shift;
+			const int hi = (b.m_range[i].m_hi - b.m_base[i]) >> b.m_shift;
+			m_buffer->addByte(hi + 1);
+			m_buffer->addByte(lo);
 			m_buffer->addByte(0x26 + i);
 		}
-		if (type == 2)
+		if (t.m_type[i] == 2)
 		{
-			int lo = at<int>(box, 0x0c + 8 * i);
-			int hi = at<int>(box, 0x10 + 8 * i);
+			const int lo = b.m_range[i].m_lo;
+			const int hi = b.m_range[i].m_hi;
 			m_buffer->addBytes24(hi + 1);
 			m_buffer->addBytes24(lo);
 			m_buffer->addByte(0x29 + i);
@@ -493,17 +508,33 @@ void MoppAssembler::addJump(int target)
 // Quantizes a float box (min/max per axis at +0xc.. +0x20, stride 8) into integer cell ranges:
 // lo = floor((min - origin[i]) * scale), hi = floor((max - origin[i]) * scale) + 1.
 namespace hkMath { float hkFloor(float x); int hkFloatToInt(float x); }   // 0x0120AC90, 0x0120AD30
+struct MoppFloatBox
+{
+	char m_pad[0xc];
+	struct Extent { float m_lo, m_hi; } m_axis[3];
+};
+struct MoppIntBox
+{
+	char m_pad[0xc];
+	struct Extent { int m_lo, m_hi; } m_axis[3];
+};
 void MoppChunk::setFromFloatBox(const void* box, const float* xform)
 {
+	const MoppFloatBox& from = *(const MoppFloatBox*)box;
+	MoppIntBox& to = *(MoppIntBox*)this;
+	int maxExtent = 0;
 	for (int i = 0; i < 3; ++i)
 	{
-		// the x87 scale register is reloaded from xform[3] for each product; operands are stored to float args
-		float lo = (at<float>(box, 0x0c + 8 * i) - xform[i]) * xform[3];
-		CW(0x0c + 8 * i) = hkMath::hkFloatToInt(hkMath::hkFloor(lo));
-		float hi = (at<float>(box, 0x10 + 8 * i) - xform[i]) * xform[3];
-		int hiCell = hkMath::hkFloatToInt(hkMath::hkFloor(hi));
-		CW(0x10 + 8 * i) = hiCell + 1;
-		// (the binary also tracks the largest cell extent in a local that is never used)
+		{
+			const float scale = xform[3];
+			to.m_axis[i].m_lo = hkMath::hkFloatToInt(hkMath::hkFloor((from.m_axis[i].m_lo - xform[i]) * scale));
+		}
+		{
+			const float scale = xform[3];
+			to.m_axis[i].m_hi = hkMath::hkFloatToInt(hkMath::hkFloor((from.m_axis[i].m_hi - xform[i]) * scale)) + 1;
+		}
+		int extent = to.m_axis[i].m_hi - to.m_axis[i].m_lo;
+		maxExtent = maxExtent > extent ? maxExtent : extent;
 	}
 }
 

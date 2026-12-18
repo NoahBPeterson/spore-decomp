@@ -6,10 +6,6 @@
 # It was built with the VC9 flags until 2026-12-15; with /vc71, a ResourceDescriptor of four
 # size/alignment pairs (constructor arguments by const reference) explains the 0x20 frames.
 
-011e4cd0  45  other: rw_ArenaSectionAtoms_Refix: complete. Only the inlined "append n bytes at alignment 1" to the descriptor at arena+0xc0 differs: retail stores the unchanged size back (`mov [esi+0xc0],eax`) before the `ja` on the alignment, ours drops that store and swaps eax/ecx. Tried in BaseResourceDescriptor::Append: round-up as a branch, a ternary, a mask, a modulo; max by value, by const reference, as `if`; both statement orders; a descriptor argument. The same block is all that differs in 011e5170, 011e5310 and 011e54a0 apart from jump offsets and registers it causes.
 011e4e70  354  inline: rw_ArenaSectionsInitialize: complete. The zeroed Resource temporaries and the two loops (retail counts down with separate index registers) are shaped differently.
 011e5000  200  other: rw_sections_size: complete. Retail evaluates all five sizes and alignments before the first round-up, in a 0x40 frame (two descriptors); ours evaluates the last two descriptors where they are used. With all four as named locals the frame is 0x80.
-011e5170  179  other: rw_section_manifest_walk: complete; see 011e4cd0 (the append block, here twice).
-011e5310  161  other: rw_ArenaSectionTypes_Fixup: complete; see 011e4cd0 (the append block, here twice).
-011e54a0  225  other: rw_ArenaSectionExternalArenas_ser: complete; see 011e4cd0 (the append block, here three times).
 011e5610  111  regalloc: rw_ArenaSectionAtoms_serialize: complete, size exact (192). Retail saves ebp at entry and keeps the fixed-up id table in it; ours uses ebx and saves ebp only around the loop.

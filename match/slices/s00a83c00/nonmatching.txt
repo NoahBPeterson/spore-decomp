@@ -1,1 +1,0 @@
-00a84a80  486  complete; cVisualEffectDescription::ResizeDescRecs, size 486 vs 539; reference inlines the 0x84 element move/construct helpers differently; flags /O2 /MD /Gy /TP /arch:SSE /fp:fast; equiv UNSUPPORTED (original reads ecx at entry; custom register ABI)

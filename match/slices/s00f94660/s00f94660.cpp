@@ -651,30 +651,49 @@ extern "C" void* __fastcall FUN_00f95430(TerrainScriptComponentView* self, int, 
 }
 
 // @ 0x00f95490
+struct UdListener
+{
+    virtual void AddRef();
+    virtual void Release();
+    virtual void v08();
+    virtual void Notify(int ud);
+    virtual bool Wants();
+};
+struct UdVec
+{
+    UdListener** mpBegin;
+    UdListener** mpEnd;
+    unsigned int size() const { return (unsigned int)(mpEnd - mpBegin); }
+    bool empty() const { return mpBegin == mpEnd; }
+    void clear() { ((EraseVec*)this)->erase(mpBegin, mpEnd); }
+    UdListener*& operator[](unsigned int i) { return mpBegin[i]; }
+};
+struct UdOwner
+{
+    char pad00[0x18];
+    unsigned char m18;
+    char pad19[0xa4 - 0x19];
+    UdListener* mpCurrent;
+    UdVec mList;
+};
 extern "C" void __fastcall FUN_00f95490(char* self, int, int newUd)
 {
-    int ud = *(int*)(self + 0xa4);
-    if (ud) {
-        ((FnVI)(*(void***)ud)[0xc / 4])((void*)ud, newUd);
-        int cur = *(int*)(self + 0xa4);
-        if (cur) {
-            *(uint32_t*)(self + 0xa4) = 0;
-            ((FnV)(*(void***)cur)[4 / 4])((void*)cur);
+    UdOwner* t = (UdOwner*)self;
+    if (t->mpCurrent) {
+        t->mpCurrent->Notify(newUd);
+        if (t->mpCurrent) {
+            UdListener* old = t->mpCurrent;
+            t->mpCurrent = 0;
+            old->Release();
         }
     }
-    if (newUd) {
-        char* vec = self + 0xa8;
-        if (*(int*)vec != *(int*)(self + 0xac)) {
-            unsigned n = (unsigned)(*(int*)(self + 0xac) - *(int*)vec) >> 2;
-            for (unsigned i = 0; i < n; ++i) {
-                int el = *(int*)(*(int*)vec + i * 4);
-                if (((FnI)(*(void***)el)[0x10 / 4])((void*)el, newUd))
-                    ((FnVI)(*(void***)el)[0xc / 4])((void*)el, newUd);
-            }
-            ((EraseVec*)vec)->erase((void*)*(int*)vec, (void*)*(int*)(self + 0xac));
-        }
+    if (newUd && !t->mList.empty()) {
+            for (unsigned int i = 0; i < t->mList.size(); ++i)
+                if (t->mList[i]->Wants())
+                    t->mList[i]->Notify(newUd);
+            t->mList.clear();
     }
-    *(uint8_t*)(self + 0x18) = 0;
+    t->m18 = 0;
 }
 
 // ===========================================================================

@@ -547,45 +547,6 @@ struct VecFC {
     void resize(unsigned n);                                                              // 0x0071efa0
 };
 
-// @ 0x0071ea40
-void VecFC::DoInsertValues(cFaceCluster* position, unsigned n, const cFaceCluster* value)
-{
-    if (n <= (unsigned)(mpCapacity - mpEnd)) {
-        if (n > 0) {
-            const cFaceCluster temp = *value;
-            cFaceCluster* oldEnd = mpEnd;
-            const unsigned nExtra = (unsigned)(oldEnd - position);
-            if (n < nExtra) {
-                cFaceCluster* r;
-                UninitCopyFC(&r, oldEnd - n, oldEnd, oldEnd, position);
-                mpEnd += n;
-                CopyBackwardFC(position, oldEnd - n, oldEnd);
-                FillFC(position, position + n, &temp);
-            } else {
-                UninitFillNFC(oldEnd, n - nExtra, &temp, position);
-                mpEnd += n - nExtra;
-                cFaceCluster* r;
-                UninitCopyFC(&r, position, oldEnd, mpEnd, position);
-                mpEnd += nExtra;
-                FillFC(position, oldEnd, &temp);
-            }
-        }
-    } else {
-        const unsigned nPrevSize = (unsigned)(mpEnd - mpBegin);
-        const unsigned nGrowSize = nPrevSize ? 2 * nPrevSize : 1;
-        const unsigned nNewSize = nGrowSize > nPrevSize + n ? nGrowSize : nPrevSize + n;
-        cFaceCluster* const pNewData = nNewSize ? (cFaceCluster*)NEW_ARRAY_BYTES(nNewSize * sizeof(cFaceCluster)) : 0;
-        cFaceCluster* pNewEnd = UninitCopy3FC(mpBegin, position, pNewData);
-        UninitFillNFC(pNewEnd, n, value, position);
-        pNewEnd = UninitCopy3FC(position, mpEnd, pNewEnd + n);
-        if (mpBegin && ((int*)mpBegin)[-1] != 0)
-            operator_delete__(mpBegin);
-        mpBegin = pNewData;
-        mpEnd = pNewEnd;
-        mpCapacity = pNewData + nNewSize;
-    }
-}
-
 void VecFC::resize(unsigned n)
 {
     if (n > (unsigned)(mpEnd - mpBegin)) {
@@ -731,3 +692,88 @@ void CopyEntries(EntryCopy* first, EntryCopy* last, EntryCopy* src)
         }
     }
 }
+
+// ---------------------------------------------------------------------------
+// 0x0071ea40: the same code as 0x00b84e90, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_0071ea40 {
+void* __cdecl Allocate(unsigned size, const char* name, int flags, unsigned debugFlags, const char* file, int line);  // 0x00f473a0
+void __cdecl Deallocate(void* p);                                                                                  // 0x00f47380
+extern const char kAllocatorName[];
+extern const char kAllocatorFile[];
+struct Element { int mData[5]; };
+struct ElementIterator {
+    Element* mpCurrent;
+    ElementIterator() : mpCurrent(0) {}
+};
+struct NotTrivial {};
+ElementIterator UninitializedCopyImpl(const Element* first, const Element* last, Element* dest, NotTrivial);
+Element* UninitializedCopyPtrImpl(Element* first, Element* last, Element* dest);
+void UninitializedFillNImpl(Element* dest, unsigned n, const Element* value, NotTrivial);
+Element* CopyBackward(Element* first, Element* last, Element* destEnd);
+void Fill(Element* first, Element* last, const Element* value);
+static __forceinline Element* UninitializedCopy(Element* first, Element* last, Element* dest)
+{
+    NotTrivial tag;
+    const ElementIterator it(UninitializedCopyImpl(first, last, dest, tag));
+    return it.mpCurrent;
+}
+static __forceinline void UninitializedFillN(Element* dest, unsigned n, const Element* value)
+{
+    NotTrivial tag;
+    UninitializedFillNImpl(dest, n, value, tag);
+}
+static __forceinline Element* UninitializedCopyPtr(Element* first, Element* last, Element* dest)
+{
+    return UninitializedCopyPtrImpl(first, last, dest);
+}
+// eastl::vector<Element>
+struct ElementVector {
+    Element* mpBegin;       // +0x00
+    Element* mpEnd;         // +0x04
+    Element* mpCapacity;    // +0x08
+    void InsertValues(Element* position, unsigned n, const Element& value);
+};
+template <class V, class T>
+static __forceinline void DoInsertValues(V* self, T* position, unsigned n, const T& value)
+{
+    if (n <= (unsigned)(self->mpCapacity - self->mpEnd)) {
+        if (n > 0) {
+            const T temp = value;
+            const unsigned nExtra = (unsigned)(self->mpEnd - position);
+            T* const pEnd = self->mpEnd;
+            if (n < nExtra) {
+                UninitializedCopy(pEnd - n, pEnd, pEnd);
+                self->mpEnd += n;
+                CopyBackward(position, pEnd - n, pEnd);
+                Fill(position, position + n, &temp);
+            } else {
+                UninitializedFillN(pEnd, n - nExtra, &temp);
+                self->mpEnd += n - nExtra;
+                UninitializedCopy(position, pEnd, self->mpEnd);
+                self->mpEnd += nExtra;
+                Fill(position, pEnd, &temp);
+            }
+        }
+    } else {
+        const unsigned nPreviousSize = (unsigned)(self->mpEnd - self->mpBegin);
+        const unsigned nGrowSize = nPreviousSize > 0 ? nPreviousSize * 2 : 1;
+        const unsigned nNewSize = nGrowSize > nPreviousSize + n ? nGrowSize : nPreviousSize + n;
+        T* const pNewData = nNewSize ? (T*)Allocate(nNewSize * sizeof(T), kAllocatorName, 0, 0, kAllocatorFile, 0xd1) : 0;
+        T* pNewEnd = UninitializedCopyPtr(self->mpBegin, position, pNewData);
+        UninitializedFillN(pNewEnd, n, &value);
+        pNewEnd = UninitializedCopyPtr(position, self->mpEnd, pNewEnd + n);
+        if (self->mpBegin && ((int*)self->mpBegin)[-1] != 0)
+            Deallocate(self->mpBegin);
+        self->mpBegin = pNewData;
+        self->mpEnd = pNewEnd;
+        self->mpCapacity = pNewData + nNewSize;
+    }
+}
+
+// @ 0x0071ea40
+void ElementVector::InsertValues(Element* position, unsigned n, const Element& value)
+{
+    DoInsertValues(this, position, n, value);
+}
+}  // namespace port_0071ea40

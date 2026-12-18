@@ -297,49 +297,6 @@ void Vec8Vector::DoInsertValues(P8* pos, uint32_t n, const P8& value)
     }
 }
 
-// @ 0x00740cc0  Vec8Vector::DoInsertRange
-void Vec8Vector::DoInsertRange(P8* pos, P8* first, P8* last, int tag)
-{
-    (void)tag;
-    if (first == last) return;
-    uint32_t n = (uint32_t)(last - first);
-    if (n <= (uint32_t)(mpCapacity - mpEnd)) {
-        P8* oldEnd = mpEnd;
-        uint32_t after = (uint32_t)(oldEnd - pos);
-        if (n < after) {
-            P8* mid = oldEnd - n;
-            P8* t;
-            H_move8(&t, mid, oldEnd, oldEnd, first);
-            mpEnd += n;
-            H_copy_backward8(pos, mid, oldEnd);
-            H_copy8b(first, last, pos);
-        } else {
-            P8* mid = first + after;
-            P8* t;
-            H_move8(&t, mid, last, oldEnd, first);
-            mpEnd += n - after;
-            H_move8(&t, pos, oldEnd, mpEnd, first);
-            mpEnd += after;
-            H_copy_backward8(first, mid, pos + after);
-        }
-    } else {
-        uint32_t prev = (uint32_t)(mpEnd - mpBegin);
-        uint32_t newCap = prev * 2;
-        if (prev == 0) newCap = 1;
-        if (!(newCap > prev + n)) newCap = prev + n;
-        P8* nd = 0;
-        if (newCap) nd = (P8*)operator new(newCap * 8, "Graphics", 0, 0, kEastlFile, 0xd1);
-        P8* np = (P8*)H_copy8(mpBegin, pos, nd);
-        P8* t;
-        H_move8(&t, first, last, np, first);
-        P8* ne = (P8*)H_copy8(pos, mpEnd, np);
-        if (mpBegin != 0 && ((int*)mpBegin)[-1] != 0) operator delete[](mpBegin);
-        mpBegin = nd;
-        mpEnd = ne;
-        mpCapacity = nd + newCap;
-    }
-}
-
 // ---------------------------------------------------------------------------
 // 0x7407d0  cModelInstance: create a binding object and validate it
 // ---------------------------------------------------------------------------
@@ -580,3 +537,73 @@ void* cModelInstanceR::GetRegionMaterialInfo(int region)
         return it->value;
     return 0;
 }
+
+// ---------------------------------------------------------------------------
+// 0x00740cc0: the same code as 0x0089a1b0, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00740cc0 {
+void* __cdecl Allocate(unsigned size, const char* name, int flags, unsigned debugFlags, const char* file, int line);  // 0x00f473a0
+void __cdecl Deallocate(void* p);                        // 0x00f47380
+extern const char kAllocatorName[];
+extern const char kAllocatorFile[];
+struct Element { int mFirst, mSecond; };
+// eastl::uninitialized_copy returns its generic_iterator (a class with a constructor) through a hidden pointer and
+// takes the "is not trivial" tag by value.
+struct ElementIterator { Element* mIterator; ElementIterator() : mIterator(0) {} };
+struct FalseType {};
+ElementIterator UninitializedCopyImpl(const Element* first, const Element* last, Element* dest, FalseType);
+Element* UninitializedCopyPtr(Element* first, Element* last, Element* dest);
+Element* CopyBackward(const Element* first, const Element* last, Element* resultEnd);
+Element* Copy(const Element* first, const Element* last, Element* dest);
+static __forceinline Element* UninitializedCopy(const Element* first, const Element* last, Element* dest)
+{
+    FalseType tag;
+    const ElementIterator i(UninitializedCopyImpl(first, last, dest, tag));
+    return i.mIterator;
+}
+// eastl::vector<Element>
+struct ElementVector {
+    Element* mpBegin;       // +0x00
+    Element* mpEnd;         // +0x04
+    Element* mpCapacity;    // +0x08
+    void InsertRange(Element* position, const Element* first, const Element* last, FalseType);
+};
+
+// @ 0x00740cc0
+void ElementVector::InsertRange(Element* position, const Element* first, const Element* last, FalseType)
+{
+    if (first != last) {
+        const unsigned n = (unsigned)(last - first);
+        if (n <= (unsigned)(mpCapacity - mpEnd)) {
+            const unsigned nExtra = (unsigned)(mpEnd - position);
+            Element* const pEnd = mpEnd;
+            if (n < nExtra) {
+                UninitializedCopy(pEnd - n, pEnd, pEnd);
+                mpEnd += n;
+                CopyBackward(position, pEnd - n, pEnd);
+                Copy(first, last, position);
+            } else {
+                const Element* const iTemp = first + nExtra;
+                UninitializedCopy(iTemp, last, pEnd);
+                mpEnd += n - nExtra;
+                UninitializedCopy(position, pEnd, mpEnd);
+                mpEnd += nExtra;
+                CopyBackward(first, iTemp, position + nExtra);
+            }
+        } else {
+            const unsigned nPreviousSize = (unsigned)(mpEnd - mpBegin);
+            const unsigned nGrowSize = nPreviousSize > 0 ? 2 * nPreviousSize : 1;
+            const unsigned nNewSize = nGrowSize > nPreviousSize + n ? nGrowSize : nPreviousSize + n;
+            Element* const pNewData = nNewSize ? (Element*)Allocate(nNewSize * sizeof(Element), kAllocatorName, 0, 0, kAllocatorFile, 0xd1) : 0;
+            Element* pNewEnd = UninitializedCopyPtr(mpBegin, position, pNewData);
+            pNewEnd = UninitializedCopy(first, last, pNewEnd);
+            pNewEnd = UninitializedCopyPtr(position, mpEnd, pNewEnd);
+            if (mpBegin && ((int*)mpBegin)[-1])
+                Deallocate(mpBegin);
+            mpBegin = pNewData;
+            mpEnd = pNewEnd;
+            mpCapacity = pNewData + nNewSize;
+        }
+    }
+}
+}  // namespace port_00740cc0

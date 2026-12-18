@@ -1,3 +1,2 @@
 00a99350 86 Elem1C ctor_range; x87 copy/register allocation differ (mine 69 vs 94).
 00a993b0 86 Elem1C ctor_range (offset 0x14); x87 copy/register allocation differ (mine 69 vs 94).
-00a99410 469 Elem1C insert; x87 7-float rolling copy + register allocation differ (mine 488 vs 554).

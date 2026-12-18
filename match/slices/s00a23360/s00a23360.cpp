@@ -753,16 +753,36 @@ void* __thiscall RDD::FindAndCall4(void* id)
     return r;
 }
 
+// ---------------------------------------------------------------------------
+// 0x00a24d60: the same code as 0x00a24bf0, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00a24d60 {
+template<class R> static inline R vc(void* o, int off)
+{ return ((R (__thiscall*)(void*))(*(void***)o)[off / 4])(o); }
+template<class R, class A1> static inline R vc(void* o, int off, A1 a1)
+{ return ((R (__thiscall*)(void*, A1))(*(void***)o)[off / 4])(o, a1); }
+struct RDD {
+    void*   vftable;               // +0
+    u8      pad04[0x14 - 4];
+    void**  mpBegin;               // +0x14
+    void**  mpEnd;                 // +0x18
+    void**  mpCapacity;            // +0x1c
+    u8      pad20[0x28 - 0x20];
+    Mutex   mMutex;                // +0x28
+    u8      pad2c[0x58 - 0x2c];
+    float   mfAccum;               // +0x58
+    ProfileTimer mTimer;           // +0x5c
+
+    void*   FindById(void* id);
+    long long FindAndCall3(void* id); // 0x00a24d60
+};
+
 // @ 0x00a24d60
-long long __thiscall RDD::FindAndCall5(void* id)
+long long __thiscall RDD::FindAndCall3(void* id)
 {
     ScopedTimer timer((float*)((char*)this + 0x5c));
     void* p = FindById(id);
-    int r = 0;
-    if (p) {
-        void* q = vc<void*>(p, 0x18);
-        if (q)
-            r = vc<int>(q, 0x24, 0);
-    }
-    return (long long)r;
+    return (p != 0 && vc<void*>(p, 0x18) != 0)
+        ? vc<int>(vc<void*>(p, 0x18), 0x24, 0) : 0;
 }
+}  // namespace port_00a24d60
