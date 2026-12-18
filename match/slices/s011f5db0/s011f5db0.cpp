@@ -325,6 +325,21 @@ void FUN_011f6110(void)
 }
 
 // ===========================================================================
+// Acquires the two static buffers of one index format.
+static __forceinline bool AcquirePair(IBRec* recs, int format, unsigned size, int& result)
+{
+    for (unsigned i = 0; i < 2; ++i) {
+        IBRec& rec = recs[i];
+        if (FUN_011f5fa0(size, format, &rec.pResource, 0) < 0) {
+            result = 0;
+            return false;
+        }
+        rec.mSize  = size;
+        rec.mValid = 0;
+    }
+    return true;
+}
+
 // @ 0x011f6180
 // ===========================================================================
 int FUN_011f6180(void)
@@ -337,27 +352,15 @@ int FUN_011f6180(void)
     g_head[1] = 0;
     if (g_015d07cc == 0)
         return 1;
+    int result = 1;
     g_cur65 = 0;
-    int sz = g_015d07cc * 2;
-    IBRec* rec = &g_rec[0];
-    for (int i = 0; i < 0x18; i += 0xc) {
-        if (FUN_011f5fa0((unsigned)sz, 0x65, &rec->pResource, 0) < 0)
-            return 0;
-        rec->mSize  = (unsigned)sz;
-        rec->mValid = 0;
-        ++rec;
-    }
+    unsigned size = g_015d07cc * 2;
+    if (AcquirePair(&g_rec[0], 0x65, size, result)) {
     g_cur66 = 0;
-    sz = g_015d07cc << 2;
-    rec = &g_rec[2];
-    for (int i = 0; i < 0x18; i += 0xc) {
-        if (FUN_011f5fa0((unsigned)sz, 0x66, &rec->pResource, 0) < 0)
-            return 0;
-        rec->mSize  = (unsigned)sz;
-        rec->mValid = 0;
-        ++rec;
+    size = g_015d07cc * 4;
+        AcquirePair(&g_rec[2], 0x66, size, result);
     }
-    return 1;
+    return result;
 }
 
 // ===========================================================================
