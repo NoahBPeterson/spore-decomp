@@ -773,10 +773,9 @@ struct SpineBlockList {
   void* mBuffer[8];                   // +0x18
   SpineBlockList()
   {
-    mpBegin = (SpineBlock**)mBuffer;
-    mpEnd = (SpineBlock**)mBuffer;
-    mOverflow = 0;
+    mpBegin = mpEnd = (SpineBlock**)mBuffer;
     mpCapacity = mpBegin + 8;
+    mOverflow = 0;
   }
   SpineBlockList& CopyFrom(const void* source);   // 0x00453f20
 };
