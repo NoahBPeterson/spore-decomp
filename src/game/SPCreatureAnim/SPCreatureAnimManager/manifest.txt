@@ -131,3 +131,4 @@
 ../src/game/SPCreatureAnim/SPCreatureAnimManager.cpp  _LoadGoalChildren  009ffa00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/SPCreatureAnimManager.cpp  ?SetCallbackPair@CallbackPair@@SA_NPAU1@PAX@Z  00a057a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/SPCreatureAnimManager.cpp  ??4saKeyVector@@QAEAAU0@ABU0@@Z  00a0b110  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/SPCreatureAnimManager.cpp  ?GetOrInsert@EntryMap@@QAEPAUEntry@@PBI@Z  00a0e530  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

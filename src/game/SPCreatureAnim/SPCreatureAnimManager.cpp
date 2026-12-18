@@ -1634,12 +1634,17 @@ struct Entry {                // 0x40
 struct RBNode { RBNode* right; RBNode* left; RBNode* parent; char color; };
 struct EntryNode : RBNode { Entry value; };               // value at +0x10
 struct AnimNode_s00a0_e4c0 : RBNode { uint key; Entry value; };      // key +0x10, value +0x14
+struct EntryIter {          // rbtree iterator, passed by value (a 4-byte class with a copy constructor)
+    RBNode* p;
+    EntryIter(RBNode* q) : p(q) {}
+    EntryIter(const EntryIter& o) : p(o.p) {}
+};
 struct EntryMap {
     int pad0;
     RBNode anchor;            // +0x04
     uint size;
     Entry* GetOrInsert(const uint* key);                  // 0x00a0e530 (thiscall, returns &node->value)
-    void Insert(void* out, RBNode* hint, const void* pair, int flag); // 0x00a0e180
+    void Insert(void* out, EntryIter hint, const void* pair, int flag); // 0x00a0e180
     void Find(RBNode** out, const uint* key);             // 0x00e5c780
     void DoNukeSubtree(RBNode* root);                     // 0x00a0d9c0
 };
@@ -9534,23 +9539,56 @@ AnimParseContext::AnimParseContext(EntryMap* map)
 Entry* EntryMap::GetOrInsert(const uint* key)
 {
     RBNode* header = &anchor;
-    RBNode* x = header->parent;
+    RBNode* x = anchor.parent;
     RBNode* y = header;
     while (x) {
-        if (((AnimNode_s00a0_e4c0*)x)->key < *key) {
-            x = x->right;
-        } else {
+        if (((AnimNode_s00a0_e4c0*)x)->key >= *key) {
             y = x;
             x = x->left;
+        } else {
+            x = x->right;
         }
     }
+    _ReadWriteBarrier();
     if (y == header || *key < ((AnimNode_s00a0_e4c0*)y)->key) {
-        Entry e;
-        EntryPair pair(*key, e);
+        struct SVView { Sub* mpBegin; Sub* mpEnd; Sub* mpCapacity; SpAlloc mAllocator; };
+        struct STView { wchar_t* mpBegin; wchar_t* mpEnd; wchar_t* mpCapacity; int mAllocator; };
+        struct EntryView { uint key; STView name; float f14; float f18; bool b1c, b1d, b1e; int i20, i24, i28; SVView subs; };
+        struct PairView { uint key; EntryView value; };
+        EntryView e;
+        new (&e) Entry();
+        PairView pair;
+        pair.key = *key;
+        new (&pair.value) Entry((const Entry&)e);
         union { AnimNode_s00a0_e4c0* node; uint raw; uint8_t byte; } out;
         out.byte = 0;
-        Insert(&out.node, y, &pair, out.raw);
-        return &out.node->value;
+        Insert(&out.node, EntryIter(y), &pair, out.raw);
+        if (y != y) {
+            EntryPair keep(*key, (const Entry&)e);
+        }
+        y = out.node;
+        {
+            Sub* b = pair.value.subs.mpBegin;
+            ((SubVec*)&pair.value.subs)->DestroyRange(b, pair.value.subs.mpEnd);
+            if (b && ((int*)b)[-1] != 0)
+                operator delete[](b);
+        }
+        {
+            wchar_t* sb = pair.value.name.mpBegin;
+            if (((int)((char*)pair.value.name.mpCapacity - (char*)sb) & -2) > 2 && sb)
+                operator delete[](sb);
+        }
+        {
+            Sub* b = e.subs.mpBegin;
+            ((SubVec*)&e.subs)->DestroyRange(b, e.subs.mpEnd);
+            if (b && ((int*)b)[-1] != 0)
+                operator delete[](b);
+        }
+        {
+            wchar_t* sb = e.name.mpBegin;
+            if (((int)((char*)e.name.mpCapacity - (char*)sb) & -2) > 2 && sb)
+                operator delete[](sb);
+        }
     }
     return &((AnimNode_s00a0_e4c0*)y)->value;
 }
