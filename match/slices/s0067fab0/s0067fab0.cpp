@@ -544,31 +544,6 @@ struct CheatMgr {
   void AddCheat(const char* pName, ICheatCmd* pCmd, bool pFlag);   // 0x0067fc50, ret 0xc
 };
 
-// @ 0x0067fc50
-void CheatMgr::AddCheat(const char* pName, ICheatCmd* pCmd, bool pFlag) {
-  if (pParser) {
-    typedef void (__thiscall *RegFn)(void*, const char*, ICheatCmd*);
-    (*(RegFn*)((char*)*(void**)pParser + 0x14))(pParser, pName, pCmd);
-  }
-  {
-    CheatName key(pName);
-    ICheatCmd** pValue = ((CheatCmdMap*)mapA)->AddCheat(&key);
-    ICheatCmd* pOld = *pValue;
-    if (pCmd != pOld) {
-      if (pCmd) pCmd->AddRef();
-      *pValue = pCmd;
-      if (pOld) pOld->Release();
-    }
-  }
-  if (pFlag) {
-    CheatName key2(pName);
-    InsTag tag;
-    tag.c = 0;
-    InsResult res;
-    ((CheatCmdMap*)mapB)->InsertKey(&res, &key2, tag);
-  }
-}
-
 // ================================================================ colour conversion
 static inline float RoundHalf(float x) {
   int n;
@@ -649,3 +624,219 @@ void FUN_0067ff30(float r, float g, float b, float* ph, float* ps, float* pl) {
 // --- equivalence checker address annotations (dummy declarations) ---
 namespace __equiv_ann {
 }
+
+// ---------------------------------------------------------------------------
+// 0x0067fc50: the same code as 0x0067f9b0, for the type used here.
+// ---------------------------------------------------------------------------
+inline void* operator new(unsigned int, void* p) { return p; }
+namespace port_0067fc50 {
+void* __cdecl Allocate(unsigned size, const char* name, int flags, unsigned debugFlags, const char* file, int line);  // 0x00f473a0
+void __cdecl Deallocate(void* p) throw();                                                                            // 0x00f47380
+extern "C" void* __cdecl memcpy(void* dest, const void* src, unsigned n);
+extern "C" int __cdecl memcmp(const void* a, const void* b, unsigned n);
+extern "C" unsigned __cdecl strlen(const char* p);
+#pragma intrinsic(strlen)
+extern "C" __declspec(dllimport) int __cdecl _stricmp(const char* a, const char* b);
+extern const char kAllocatorName[];
+extern const char kAllocatorFile[];
+extern char gEmptyString[2];
+static __forceinline char* CharStringUninitializedCopy(const char* pSource, const char* pSourceEnd, char* pDestination)
+{
+    memcpy(pDestination, pSource, (unsigned)(pSourceEnd - pSource));
+    return pDestination + (pSourceEnd - pSource);
+}
+// eastl::string
+struct String {
+    char* mpBegin;
+    char* mpEnd;
+    char* mpCapacity;
+    int   mAllocator;
+    __forceinline String(const String& x) : mpBegin(0), mpEnd(0), mpCapacity(0) { RangeInitialize(x.mpBegin, x.mpEnd); }
+    __forceinline String(const char* p) : mpBegin(0), mpEnd(0), mpCapacity(0)
+    {
+        RangeInitialize(p, p + strlen(p));
+    }
+    __forceinline ~String()
+    {
+        if (mpCapacity - mpBegin > 1 && mpBegin)
+            Deallocate(mpBegin);
+    }
+    __forceinline void AllocateSelf(unsigned n)
+    {
+        if (n > 1) {
+            mpBegin = (char*)Allocate(n, kAllocatorName, 0, 0, kAllocatorFile, 0xd1);
+            mpCapacity = mpBegin + n;
+        } else {
+            mpBegin = gEmptyString;
+            mpCapacity = mpBegin + 1;
+        }
+    }
+    __forceinline void RangeInitialize(const char* pBegin, const char* pEnd)
+    {
+        const unsigned nLength = (unsigned)(pEnd - pBegin);
+        AllocateSelf(nLength + 1);
+        mpEnd = CharStringUninitializedCopy(pBegin, pEnd, mpBegin);
+        *mpEnd = 0;
+    }
+};
+struct Command {
+    virtual void Method0(); virtual void Method1(); virtual void Method2();
+    virtual void AddRef();
+    virtual void Release();
+};
+struct CommandPtr {
+    Command* mpObject;
+    CommandPtr() : mpObject(0) {}
+    CommandPtr(const CommandPtr& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~CommandPtr() { if (mpObject) mpObject->Release(); }
+    CommandPtr& operator=(Command* pNew)
+    {
+        Command* const pOld = mpObject;
+        if (pNew != pOld) {
+            if (pNew)
+                pNew->AddRef();
+            mpObject = pNew;
+            if (pOld)
+                pOld->Release();
+        }
+        return *this;
+    }
+};
+struct Node {
+    Node* mpNodeRight;      // +0x00
+    Node* mpNodeLeft;       // +0x04
+    Node* mpNodeParent;     // +0x08
+    char  mColor;           // +0x0c
+};
+Node* __cdecl RBTreeDecrement(const Node* pNode);                                         // 0x009215c0
+void __cdecl RBTreeInsert(Node* pNode, Node* pNodeParent, Node* pNodeAnchor, int side);   // 0x009216a0
+struct InsertTag { bool mbUnique; };
+struct Iterator {
+    Node* mpNode;
+    Iterator(const Node* pNode) : mpNode((Node*)pNode) {}
+};
+struct InsertResult {
+    Node* mpNode;
+    bool  mbInserted;
+    InsertResult(Node* pNode, bool bInserted) : mpNode(pNode), mbInserted(bInserted) {}
+};
+static __forceinline bool IsLess(const String& a, const String& b) { return _stricmp(a.mpBegin, b.mpBegin) < 0; }
+struct Pair {
+    String     mKey;        // +0x00
+    CommandPtr mValue;      // +0x10
+    Pair(const String& key, const CommandPtr& value) : mKey(key), mValue(value) {}
+};
+struct PairNode : Node {
+    Pair mPair;             // +0x10
+};
+struct KeyNode : Node {
+    String mKey;            // +0x10
+};
+// eastl::map<string, CommandPtr, ...>
+struct CommandMap {
+    int      mCompare;
+    Node     mAnchor;           // +0x04
+    unsigned mnSize;            // +0x14
+    int      mAllocator;
+    Iterator lower_bound(const String& key) const;                           // 0x0067e5c0
+    Iterator insert(Iterator position, const Pair& value, InsertTag tag);    // 0x0067f790
+    CommandPtr& operator[](const String& key);                               // 0x0067fb80
+};
+// eastl::set<string, ...>
+struct NameSet {
+    int      mCompare;
+    Node     mAnchor;           // +0x04
+    unsigned mnSize;            // +0x14
+    int      mAllocator;
+    Node* DoCreateNode(const String& key);                                   // 0x0067e890
+    InsertResult insert(const String& key, InsertTag tag);                   // 0x0067f0c0
+};
+// These bodies are here, as in the original templates: cl then knows that they do not change the key.
+__declspec(noinline) Iterator CommandMap::lower_bound(const String& key) const
+{
+    const Node* pCurrent = mAnchor.mpNodeParent;
+    const Node* pRangeEnd = &mAnchor;
+    while (pCurrent) {
+        if (!IsLess(((const PairNode*)pCurrent)->mPair.mKey, key)) {
+            pRangeEnd = pCurrent;
+            pCurrent = pCurrent->mpNodeLeft;
+        } else {
+            pCurrent = pCurrent->mpNodeRight;
+        }
+    }
+    return Iterator(pRangeEnd);
+}
+__declspec(noinline) CommandPtr& CommandMap::operator[](const String& key)
+{
+    Iterator it = lower_bound(key);
+    if (it.mpNode == &mAnchor || IsLess(key, ((PairNode*)it.mpNode)->mPair.mKey)) {
+        InsertTag tag;
+        tag.mbUnique = false;
+        it = insert(it, Pair(key, CommandPtr()), tag);
+    }
+    return ((PairNode*)it.mpNode)->mPair.mValue;
+}
+__declspec(noinline) Node* NameSet::DoCreateNode(const String& key)
+{
+    KeyNode* const pNode = (KeyNode*)Allocate(sizeof(KeyNode), kAllocatorName, 0, 0, kAllocatorFile, 0xd1);
+    if (pNode)
+        new (&pNode->mKey) String(key);
+    return pNode;
+}
+__declspec(noinline) InsertResult NameSet::insert(const String& key, InsertTag)
+{
+    Node* pCurrent = mAnchor.mpNodeParent;
+    Node* pLowerBound = &mAnchor;
+    bool  bLess = true;
+    while (pCurrent) {
+        bLess = IsLess(key, ((KeyNode*)pCurrent)->mKey);
+        pLowerBound = pCurrent;
+        pCurrent = bLess ? pCurrent->mpNodeLeft : pCurrent->mpNodeRight;
+    }
+    Node* const pParent = pLowerBound;
+    if (bLess) {
+        if (pLowerBound == mAnchor.mpNodeLeft) {
+            const int side = (pParent == &mAnchor || IsLess(key, ((KeyNode*)pParent)->mKey)) ? 0 : 1;
+            Node* const pNode = DoCreateNode(key);
+            RBTreeInsert(pNode, pParent, &mAnchor, side);
+            ++mnSize;
+            return InsertResult(pNode, true);
+        }
+        pLowerBound = RBTreeDecrement(pLowerBound);
+    }
+    if (IsLess(((KeyNode*)pLowerBound)->mKey, key)) {
+        const int side = (pParent == &mAnchor || IsLess(key, ((KeyNode*)pParent)->mKey)) ? 0 : 1;
+        Node* const pNode = DoCreateNode(key);
+        RBTreeInsert(pNode, pParent, &mAnchor, side);
+        ++mnSize;
+        return InsertResult(pNode, true);
+    }
+    return InsertResult(pLowerBound, false);
+}
+struct Parser {
+    virtual void Method0(); virtual void Method1(); virtual void Method2(); virtual void Method3(); virtual void Method4();
+    virtual void AddCommand(const char* pName, Command* pCommand);
+};
+struct CommandManager {
+    int        mData[3];
+    CommandMap mCommands;       // +0x0c
+    NameSet    mHiddenNames;    // +0x28
+    Parser*    mpParser;        // +0x44
+    void AddCommand(const char* pName, Command* pCommand, bool bHidden);
+};
+
+// @ 0x0067fc50
+void CommandManager::AddCommand(const char* pName, Command* pCommand, bool bHidden)
+{
+    Parser* const pParser = mpParser;
+    if (pParser)
+        pParser->AddCommand(pName, pCommand);
+    mCommands[String(pName)] = pCommand;
+    if (bHidden) {
+        const String name(pName);
+        InsertTag tag;
+        tag.mbUnique = false;
+        mHiddenNames.insert(name, tag);
+    }
+}
+}  // namespace port_0067fc50
