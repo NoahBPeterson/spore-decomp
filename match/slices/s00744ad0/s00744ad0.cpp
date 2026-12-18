@@ -618,60 +618,60 @@ void DequeInit(int* self, unsigned count) {
 
 // 0x007457a0
 // The deque of 0xe0-byte chunks: mpBlock holds mCapacity chunk slots, of which [mpFirst, mpLast] are live.
+#include <string.h>
+// eastl::deque<int, allocator, 56>
+struct ChunkIterator {
+    int*  mpCurrent;
+    int*  mpBegin;
+    int*  mpEnd;
+    int** mpCurrentArrayPtr;
+    void SetSubarray(int** pArrayPtr)
+    {
+        mpCurrentArrayPtr = pArrayPtr;
+        mpBegin = *pArrayPtr;
+        mpEnd = mpBegin + 56;
+    }
+};
 struct ChunkQueue {
-    int*     mpBlock;                  // +0x00  chunk-slot block
-    uint32_t mCapacity;                // +0x04  slots in mpBlock
-    char     pad08[4];                 // +0x08
-    int*     mpFrontBegin;             // +0x0c  first element of the front chunk
-    int*     mpFrontEnd;               // +0x10
-    char*    mpFirst;                  // +0x14  slot of the front chunk
-    char     pad18[4];                 // +0x18
-    int*     mpBackBegin;              // +0x1c
-    int*     mpBackEnd;                // +0x20
-    char*    mpLast;                   // +0x24  slot of the back chunk
-    char     pad28[0x28 - 0x28];
-
+    int**         mpPtrArray;       // +0x00
+    uint32_t      mnPtrArraySize;   // +0x04
+    ChunkIterator mItBegin;         // +0x08
+    ChunkIterator mItEnd;           // +0x18
     void DequeInsert(uint32_t count, int flag);
 };
+template <typename T> static inline const T& DequeMax(const T& a, const T& b) { return (a < b) ? b : a; }
 
 // @ 0x007457a0
+// eastl::DequeBase::DoReallocPtrArray(nAdditionalCapacity, allocationSide): side 0 is the front.
 void ChunkQueue::DequeInsert(uint32_t count, int flag)
 {
-    int*  begin = (int*)mpFirst;
-    int   bytes = (int)mpLast - (int)begin;
-    int   i6    = (bytes >> 2) + 1;
-    uint32_t total = i6 + count;
-    uint32_t cap = mCapacity;
-    int*  dst;
-
-    if (cap <= total * 2) {
-        uint32_t big    = cap >= count ? cap : count;
-        uint32_t newcap = cap + 2 + big;
-        int* p = (int*)EA_New2(newcap * 4, "Graphics", 0, 0,
+    const unsigned nUsedPtrCount = (unsigned)(mItEnd.mpCurrentArrayPtr - mItBegin.mpCurrentArrayPtr) + 1;
+    const unsigned nNeed = nUsedPtrCount + count;
+    int** pPtrArrayBegin;
+    if (mnPtrArraySize <= nNeed * 2) {
+        const unsigned nNewPtrArraySize = mnPtrArraySize + DequeMax(mnPtrArraySize, count) + 2;
+        int** const pNewPtrArray = (int**)EA_New2(nNewPtrArraySize * sizeof(void*), "Graphics", 0, 0,
                                "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
-        dst = (int*)((char*)p + ((int)((begin - mpBlock) + (flag ? count : 0))) * 4);
-        if (mpBlock)
-            MemCopy(dst, begin, (int)mpLast - (int)begin + 4);
-        if (mpBlock)
-            EA_Free(mpBlock);
-        mpBlock = p;
-        mCapacity = newcap;
+        int** pBegin = mItBegin.mpCurrentArrayPtr;
+        int** pOld = mpPtrArray;
+        int nFront = ((char*)pBegin - (char*)pOld) >> 2;
+        pPtrArrayBegin = pNewPtrArray + (nFront + (flag == 0 ? count : 0));
+        if (pOld)
+            memcpy(pPtrArrayBegin, pBegin, (unsigned)((char*)mItEnd.mpCurrentArrayPtr - (char*)pBegin) + sizeof(void*));
+        if (mpPtrArray)
+            EA_Free(mpPtrArray);
+        mpPtrArray = pNewPtrArray;
+        mnPtrArraySize = nNewPtrArraySize;
     } else {
-        dst = (int*)(mpBlock + (((cap - total) >> 1) + (flag ? count : 0)));
-        if (dst < begin)
-            MemCopy(dst, begin, bytes + 4);
+        pPtrArrayBegin = mpPtrArray + (((mnPtrArraySize - nNeed) >> 1) + (flag == 0 ? count : 0));
+        if (pPtrArrayBegin < mItBegin.mpCurrentArrayPtr)
+            memcpy(pPtrArrayBegin, mItBegin.mpCurrentArrayPtr, (unsigned)((char*)mItEnd.mpCurrentArrayPtr - (char*)mItBegin.mpCurrentArrayPtr) + sizeof(void*));
         else
-            MemMove(dst + (i6 - ((bytes + 4) >> 2)), begin, bytes + 4);
+            memmove(pPtrArrayBegin + (nUsedPtrCount - (((int)((char*)mItEnd.mpCurrentArrayPtr - (char*)mItBegin.mpCurrentArrayPtr) + (int)sizeof(void*)) >> 2)),
+                    mItBegin.mpCurrentArrayPtr, (unsigned)((char*)mItEnd.mpCurrentArrayPtr - (char*)mItBegin.mpCurrentArrayPtr) + sizeof(void*));
     }
-
-    mpFirst = (char*)dst;
-    int v = *dst;
-    mpFrontBegin = (int*)v;
-    mpFrontEnd = (int*)(v + 0xe0);
-    mpLast = (char*)(dst + i6 - 1);
-    v = dst[i6 - 1];
-    mpBackBegin = (int*)v;
-    mpBackEnd = (int*)(v + 0xe0);
+    mItBegin.SetSubarray(pPtrArrayBegin);
+    mItEnd.SetSubarray(pPtrArrayBegin + nUsedPtrCount - 1);
 }
 
 // 0x00745340
