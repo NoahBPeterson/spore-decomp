@@ -3,3 +3,4 @@ slices/s009c0f60/s009c0f60_lift.cpp  @FUN_009c0f60@16  009c0f60  /O2 /MD /Gy /TP
 slices/s009c0f60/s009c0f60.cpp  ?InsertValues@ElementVector@port_009c11e0@@QAEXPAUElement@2@IABU32@@Z  009c11e0  /O2 /MD /Gy /TP
 slices/s009c0f60/s009c0f60.cpp  ?InsertValues@ElementVector@port_009c13a0@@QAEXPAUElement@2@IABU32@@Z  009c13a0  /O2 /MD /Gy /TP
 slices/s009c0f60/s009c0f60.cpp  ?InsertValues@ElementVector@port_009c1980@@QAEXPAUElement@2@IABU32@@Z  009c1980  /O2 /MD /Gy /TP
+slices/s009c0f60/s009c0f60.cpp  ?InsertValues@ElementVector@port_009c1790@@QAEXPAUElement@2@IABU32@@Z  009c1790  /O2 /MD /Gy /TP
