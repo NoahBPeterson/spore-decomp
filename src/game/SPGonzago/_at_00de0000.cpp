@@ -1170,21 +1170,21 @@ void CGGEUserData::FUN_00de6650(float x, float y)
 int* __fastcall FUN_00de67b0(int param_1)
 {
     int zero = 0;
-    int* p = (int*)param_1;
+    volatile int* p = (int*)param_1;
     p[2] = zero;
     p[3] = zero;
     p[4] = zero;
     p[3] = zero;
-    *(char*)(param_1 + 0x10) = (char)zero;
+    *(volatile char*)(param_1 + 0x10) = (char)zero;
     p[5] = zero;
-    int* iVar1 = (int*)(param_1 + 4);
+    volatile int* iVar1 = (int*)(param_1 + 4);
     *iVar1 = (int)iVar1;
     p[2] = (int)iVar1;
     p[9] = zero;
     p[10] = zero;
     p[0xb] = zero;
     p[10] = zero;
-    *(char*)(param_1 + 0x2c) = (char)zero;
+    *(volatile char*)(param_1 + 0x2c) = (char)zero;
     p[0xc] = zero;
     iVar1 = (int*)(param_1 + 0x20);
     *iVar1 = (int)iVar1;
@@ -1193,7 +1193,7 @@ int* __fastcall FUN_00de67b0(int param_1)
     p[0x11] = zero;
     p[0x12] = zero;
     p[0x11] = zero;
-    *(char*)(param_1 + 0x48) = (char)zero;
+    *(volatile char*)(param_1 + 0x48) = (char)zero;
     p[0x13] = zero;
     iVar1 = (int*)(param_1 + 0x3c);
     *iVar1 = (int)iVar1;
@@ -1205,7 +1205,7 @@ int* __fastcall FUN_00de67b0(int param_1)
     *iVar1 = (int)iVar1;
     p[0x17] = (int)iVar1;
     p[0x18] = zero;
-    *(char*)(param_1 + 0x64) = (char)zero;
+    *(volatile char*)(param_1 + 0x64) = (char)zero;
     p[0x1a] = zero;
     iVar1 = (int*)(param_1 + 0x74);
     iVar1[1] = zero;
@@ -1214,9 +1214,9 @@ int* __fastcall FUN_00de67b0(int param_1)
     *iVar1 = (int)iVar1;
     p[0x1e] = (int)iVar1;
     p[0x1f] = zero;
-    *(char*)(param_1 + 0x80) = (char)zero;
+    *(volatile char*)(param_1 + 0x80) = (char)zero;
     p[0x21] = zero;
-    return p;
+    return (int*)param_1;
 }
 
 // @ 0x00de6840

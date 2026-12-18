@@ -1,5 +1,5 @@
 # va  diff-bytes  reason
-00e18bb0 88 -- constructor: set vtables, init fields, register message handler flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
+00e18bb0 88 schedule: Zeroing the handler before MessageServer and passing the hash by value to the virtual call gave 151 vs 153 bytes. Using existing vtable symbols fixed the relocation count but DDEC timed out. Earlier: -- constructor: set vtables, init fields, register message handler flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
 00e192a0 138 HandleMessage for feedback panel; large dispatch body, slots not fitted. difftest: WEAK (400 valid, 28.8% cov) flags: /O2 /MD /Gy /EHsc /TP
 00e193f0 128 cPanel destructor (MI 5 vtables + member teardown); vtable order/EH not reproduced. difftest: UNSUPPORTED (0/400 valid: fault read/write + VirtualFree) flags: /O2 /MD /Gy /EHsc /TP
 00e19850 500 game-mode setup switch (many heap objects + cUIFlashWindowManager); switch tail duplication not reproduced. difftest: UNSUPPORTED (0/400 valid: fault read + fake-arity) flags: /O2 /MD /Gy /EHsc /TP

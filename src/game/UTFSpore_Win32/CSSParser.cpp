@@ -1381,25 +1381,29 @@ bool CSSTokenReader::SkipUntilWide(const wchar_t* pred)
 // @ 0x008f36c0
 void CSSTokenReader::SkipLine()
 {
+    wchar_t* end = mpScanEnd;
     for (;;) {
+        _ReadWriteBarrier();
         wchar_t* p = mpScanPos;
-        if (mpScanEnd <= p) return;
-        if (*p == L'\r') {
-            mpScanPos = p + 1;
-            wchar_t* q = mpScanPos;
-            if (q < mpScanEnd && *q == L'\n') mpScanPos = q + 1;
-            mCurrentLine = mCurrentLine + 1;
-            mpLineBegin = mpScanPos;
+        if (p >= end)
             return;
+        if (*p == L'\r') {
+            _ReadWriteBarrier();
+            ++mpScanPos;
+            _ReadWriteBarrier();
+            if (mpScanPos < end && *mpScanPos == L'\n')
+                ++mpScanPos;
+            break;
         }
         if (*p == L'\n') {
-            mCurrentLine = mCurrentLine + 1;
-            mpScanPos = p + 1;
-            mpLineBegin = p + 1;
-            return;
+            _ReadWriteBarrier();
+            ++mpScanPos;
+            break;
         }
         mpScanPos = p + 1;
     }
+    ++mCurrentLine;
+    mpLineBegin = mpScanPos;
 }
 
 // @ 0x008f3710

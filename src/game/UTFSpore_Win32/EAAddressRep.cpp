@@ -89,7 +89,7 @@ struct cHashNode {
     cAddressRepEntry mValue;            // +0x04
     cHashNode* mpNext;                  // +0x48
     cHashNode(const void* const& pKey, const cAddressRepEntry& value);   // 0x0091a6d0
-    void CopyFrom(const cHashNode* pSource);                            // 0x0091a620
+    cHashNode* CopyFrom(const cHashNode* src);                            // 0x0091a620
 };
 struct cRehashPolicy {
     void DoRebuild(uint32_t* pOut, uint32_t nBucketCount, uint32_t nElements, int bFlag); // 0x00921440
@@ -191,9 +191,22 @@ VString* VString::AppendVSprintf(const char* fmt, void* args)
     return this;
 }
 
-// @ 0x0091a620
 inline void* __cdecl operator new(unsigned int, void* p)
 { return p; }
+
+// @ 0x0091a620
+cHashNode* cHashNode::CopyFrom(const cHashNode* src)
+{
+    mpKey = src->mpKey;
+    cAddressRepEntry* dst = &mValue;
+    const cAddressRepEntry* value = &src->mValue;
+    FUN_00406540((void*)dst->mBlocks, (void*)value->mBlocks, 0x10, 4,
+                 (void*)FUN_0057cb10);
+    dst->mFlags.mKind = value->mFlags.mKind;
+    dst->mFlags.mInfo = value->mFlags.mInfo;
+    dst->mFlags.mExtra = value->mFlags.mExtra;
+    return this;
+}
 
 // @ 0x0091a680
 void cAddressRepLookupSet::PushBack(void* pValue)
