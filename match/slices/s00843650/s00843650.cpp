@@ -612,30 +612,6 @@ void EA::ArgScript::cIncludeCommand_s0084_3650::ExecuteBody(cArguments_s0084_365
 }
 
 // ---------------------------------------------------------------------------------------------
-// 0x00843e50 include-if-exists command: as above, but only when stat() succeeds
-// ---------------------------------------------------------------------------------------------
-// @ 0x00843e50
-void EA::ArgScript::cIncludeIfExistsCommand_s0084_3650::ExecuteBody(cArguments_s0084_3650* pArgs)
-{
-    const char* const* pName = pArgs->MainArguments(1);
-    string8 fileName(*pName);
-
-    bool bRelative;
-    if (fileName.size() >= 2 && fileName.mpBegin[1] == ':' && isalpha(fileName.mpBegin[0]))
-        bRelative = false;
-    else
-        bRelative = fileName.find("\\", 0) != 0;
-
-    if (bRelative)
-        fileName.assign(mState->mCurrentDir.mpBegin, mState->mCurrentDir.mpEnd);
-
-    fileName.append(*pName, *pName + CharStrlen(*pName));
-    char statBuf[0x30];
-    if (_stat64i32(fileName.mpBegin, statBuf) == 0)
-        ((cIParser_s0084_3650*)mParser)->RunFile(fileName.mpBegin);
-}
-
-// ---------------------------------------------------------------------------------------------
 // 0x00843ff0 cIfCommand::Parse -- consume an else/elseif continuation line
 // ---------------------------------------------------------------------------------------------
 // @ 0x00843ff0
@@ -711,3 +687,170 @@ void EA::ArgScript::cParser_s0084_3650::ParseCommand(const char* pText)
         ThrowException(&rethrow, &gThrowInfo);
     }
 }
+
+// ---------------------------------------------------------------------------
+// 0x00843e50: the same code as 0x0083ca00, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00843e50 {
+void* __cdecl Allocate(unsigned size, const char* name, int flags, unsigned debugFlags, const char* file, int line);  // 0x00f473a0
+void __cdecl Deallocate(void* p) throw();                                                                            // 0x00f47380
+extern "C" void* __cdecl memcpy(void* dest, const void* src, unsigned n);
+extern "C" void* __cdecl memmove(void* dest, const void* src, unsigned n);
+extern "C" int __cdecl memcmp(const void* a, const void* b, unsigned n);
+extern "C" unsigned __cdecl strlen(const char* p);
+#pragma intrinsic(strlen)
+extern const char kAllocatorName[];
+extern const char kAllocatorFile[];
+extern char gEmptyString[2];
+const char* __cdecl StringSearch(const char* p1, const char* pEnd1, const char* p2, const char* pEnd2) throw();                  // 0x00609d90
+static __forceinline char* CharStringUninitializedCopy(const char* pSource, const char* pSourceEnd, char* pDestination)
+{
+    memcpy(pDestination, pSource, (unsigned)(pSourceEnd - pSource));
+    return pDestination + (pSourceEnd - pSource);
+}
+// eastl::string
+struct String {
+    char* mpBegin;
+    char* mpEnd;
+    char* mpCapacity;
+    int   mAllocator;
+    __forceinline String() { AllocateSelf(); }
+    __forceinline String(const char* p) : mpBegin(0), mpEnd(0), mpCapacity(0)
+    {
+        RangeInitialize(p, p + strlen(p));
+    }
+    __forceinline ~String()
+    {
+        if (mpCapacity - mpBegin > 1 && mpBegin)
+            Deallocate(mpBegin);
+    }
+    String& assign(const char* pBegin, const char* pEnd);       // 0x00454cb0
+    __forceinline String& operator=(const char* p) { return assign(p, p + strlen(p)); }
+    String& append(const char* pBegin, const char* pEnd);       // 0x00455d60
+    __forceinline String& append(const char* p) { return append(p, p + strlen(p)); }
+    unsigned find(const char* p, unsigned nPosition) const;     // 0x00841d00
+    unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
+    __forceinline String& operator=(const String& x)
+    {
+        if (&x != this)
+            assign(x.mpBegin, x.mpEnd);
+        return *this;
+    }
+    __forceinline void AllocateSelf()
+    {
+        mpBegin = gEmptyString;
+        mpEnd = mpBegin;
+        mpCapacity = mpBegin + 1;
+    }
+    __forceinline void AllocateSelf(unsigned n)
+    {
+        if (n > 1) {
+            mpBegin = (char*)Allocate(n, kAllocatorName, 0, 0, kAllocatorFile, 0xd1);
+            mpCapacity = mpBegin + n;
+        } else {
+            mpBegin = gEmptyString;
+            mpCapacity = mpBegin + 1;
+        }
+    }
+    __forceinline void RangeInitialize(const char* pBegin, const char* pEnd)
+    {
+        const unsigned nLength = (unsigned)(pEnd - pBegin);
+        AllocateSelf(nLength + 1);
+        mpEnd = CharStringUninitializedCopy(pBegin, pEnd, mpBegin);
+        *mpEnd = 0;
+    }
+};
+// Its body is here, as in the original template: cl then knows that the search does not change the string.
+__declspec(noinline) unsigned String::find(const char* p, unsigned nPosition) const
+{
+    const unsigned n = strlen(p);
+    if (n + nPosition <= size()) {
+        const char* const pFound = StringSearch(mpBegin + nPosition, mpEnd, p, p + n);
+        if (pFound != mpEnd || n == 0)
+            return (unsigned)(pFound - mpBegin);
+    }
+    return 0xffffffff;
+}
+extern "C" __declspec(dllimport) int __cdecl isalpha(int c);
+__declspec(noinline) String& String::append(const char* pBegin, const char* pEnd)
+{
+    if (pBegin != pEnd) {
+        const unsigned nOldSize = (unsigned)(mpEnd - mpBegin);
+        const unsigned n = (unsigned)(pEnd - pBegin);
+        const unsigned nCapacity = (unsigned)(mpCapacity - mpBegin) - 1;
+        const unsigned nNewSize = nOldSize + n;
+        if (nNewSize > nCapacity) {
+            const unsigned nDoubled = nCapacity > 8 ? 2 * nCapacity : 8;
+            const unsigned nLength = (nDoubled > nNewSize ? nDoubled : nNewSize) + 1;
+            char* const pNewBegin = (char*)Allocate(nLength, kAllocatorName, 0, 0, kAllocatorFile, 0xd1);
+            char* pNewEnd = CharStringUninitializedCopy(mpBegin, mpEnd, pNewBegin);
+            pNewEnd = CharStringUninitializedCopy(pBegin, pEnd, pNewEnd);
+            *pNewEnd = 0;
+            if (mpCapacity - mpBegin > 1 && mpBegin)
+                Deallocate(mpBegin);
+            mpBegin = pNewBegin;
+            mpEnd = pNewEnd;
+            mpCapacity = pNewBegin + nLength;
+        } else {
+            char* const pNewEnd = CharStringUninitializedCopy(pBegin, pEnd, mpEnd);
+            *pNewEnd = 0;
+            mpEnd = pNewEnd;
+        }
+    }
+    return *this;
+}
+__declspec(noinline) String& String::assign(const char* pBegin, const char* pEnd)
+{
+    const unsigned n = (unsigned)(pEnd - pBegin);
+    if (n <= size()) {
+        memmove(mpBegin, pBegin, n);
+        mpBegin[n] = 0;
+        mpEnd = mpBegin + n;
+    } else {
+        memmove(mpBegin, pBegin, size());
+        append(pBegin + size(), pEnd);
+    }
+    return *this;
+}
+struct FileStatus { int mData[12]; };
+extern "C" __declspec(dllimport) int __cdecl _stat64i32(const char* pPath, FileStatus* pStatus);
+struct Arguments {
+    const char* const* MainArguments(int nCount) const;         // 0x00838320
+};
+struct Loader {
+    virtual void Method0(); virtual void Method1(); virtual void Method2(); virtual void Method3(); virtual void Method4();
+    virtual void Method5(); virtual void Method6(); virtual void Method7(); virtual void Method8(); virtual void Method9();
+    virtual void Method10(); virtual void Method11(); virtual void Method12(); virtual void Method13();
+    virtual void Load(const char* pPath);
+};
+struct Parser {
+    int    mData[52];
+    String mDirectory;      // +0xd0
+};
+struct IncludeIfExistsCommand {
+    int     mData;
+    Loader* mpLoader;       // +0x04
+    int     mData08;
+    Parser* mpParser;       // +0x0c
+    void Execute(const Arguments* pArguments);
+};
+static __forceinline bool IsRelativePath(const String& path)
+{
+    if (path.size() >= 2 && path.mpBegin[1] == ':' && isalpha((unsigned char)path.mpBegin[0]))
+        return false;
+    return path.find("\\\\", 0) != 0;
+}
+
+// @ 0x00843e50
+void IncludeIfExistsCommand::Execute(const Arguments* pArguments)
+{
+    const char* const* const pNames = pArguments->MainArguments(1);
+    String path;
+    if (IsRelativePath(String(pNames[0])))
+        path = mpParser->mDirectory;
+    path.append(pNames[0]);
+    FileStatus status;
+    if (_stat64i32(path.mpBegin, &status) == 0)
+        mpLoader->Load(path.mpBegin);
+}
+}  // namespace port_00843e50
