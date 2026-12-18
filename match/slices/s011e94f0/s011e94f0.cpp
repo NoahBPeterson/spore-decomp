@@ -274,15 +274,15 @@ static char* __cdecl UIntToADigits(char* dst, u64 value)
 //   Returns dst.
 // ---------------------------------------------------------------------------
 // @ 0x011e9900
-char* __cdecl UInt64ToA(char* dst, u32 lo, u32 hi)
+char* UInt64ToA(char* dst, unsigned __int64 value)
 {
-    u64 value = ((u64)hi << 32) | lo;
-    if (value == 0) {
+    if (value == 0)
+    {
         dst[0] = '0';
         dst[1] = 0;
         return dst;
     }
-    char* end = UIntToADigits(dst, value);   // retail inlines the first level of the digit walk
+    char* const end = UIntToADigits(dst, value);
     *end = 0;
     return dst;
 }
@@ -466,7 +466,7 @@ int __cdecl VsnprintfCore(char* dst, const char* fmt, u32* fpargs)
             if (is64) {
                 u32 lo = slots[0];
                 u32 hi = slots[1];
-                numbuf = UInt64ToA(numbuf, lo, hi);
+                numbuf = UInt64ToA(numbuf, ((u64)hi << 32) | lo);
                 cslot += 8;
                 slots += 2;
             } else {
