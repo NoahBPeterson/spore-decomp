@@ -198,30 +198,33 @@ int Dac_CmdA(int arg)
     return 0xc;
 }
 
+// Takes the first supported rate that is at least the requested one, or the last one.
+static __forceinline void PickRate(Dac* self, const float& wanted)
+{
+    const unsigned char count = g_16e6306;
+    for (int i = 0; i < count; ++i)
+    {
+        if (g_16e6320[i] >= wanted)
+        {
+            *(float*)((char*)self + 0x30) = g_16e6320[i];
+            return;
+        }
+    }
+    *(float*)((char*)self + 0x30) = g_16e631c[count];
+}
 // @ 0x0113e200
 int Dac_CmdB(int arg)
 {
     Dac* self = *(Dac**)((char*)arg + 4);
-    if (g_16e6306 != 0) {
-        unsigned n = (unsigned char)g_16e6306;
-        float v = *(float*)((char*)arg + 8);
-        int u = 0;
-        int i = 0;
-        int found = 0;
-        if (n != 0) {
-            do {
-                if (g_16e6320[i] >= v) { u = *(int*)&g_16e6320[i]; found = 1; break; }
-                i++;
-            } while (i < (int)n);
-        }
-        if (!found) u = *(int*)&g_16e631c[n];
-        *(int*)((char*)self + 0x30) = u;
+    if (g_16e6306 != 0)
+    {
+        PickRate(self, *(float*)((char*)arg + 8));
         System* sys = *(System**)((char*)self + 4);
-        float f = *(float*)((char*)self + 0x30);
-        float r = 256.0f / f;
-        *(float*)((char*)sys + 0xc0) = f;
-        *(float*)((char*)sys + 0xbc) = r;
-        *(float*)((char*)sys + 0x98) = r;
+        const float rate = *(float*)((char*)self + 0x30);
+        const float period = 256.0f / rate;
+        *(float*)((char*)sys + 0xc0) = rate;
+        *(float*)((char*)sys + 0xbc) = period;
+        *(float*)((char*)sys + 0x98) = period;
         self->Func_db70();
     }
     return 0xc;
