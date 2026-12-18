@@ -5,3 +5,4 @@ slices/s010c3860/s010c3860.cpp  ?disableCollisionsBetween@hkGroupFilterBase@@QAE
 slices/s010c3860/s010c3860.cpp  ?initShape@hkTriangleShape@@QAEXPAX@Z  010c3fc0  /vc71 /O2 /MD /Gy /TP
 slices/s010c3860/s010c3860.cpp  ?getCollisionSpheres@hkSphereShape@@UBEPAVhkSphere@@PAV2@@Z  010c3860  /vc71 /O2 /MD /Gy /TP
 slices/s010c3860/s010c3860.cpp  ?testEnabled@hkGroupFilterBase@@QBEPAVhkBool@@PAV2@II@Z  010c3b80  /vc71 /O2 /MD /Gy /TP
+slices/s010c3860/s010c3860.cpp  ??0hkGroupFilter@@QAE@XZ  010c3cb0  /vc71 /O2 /MD /Gy /TP
