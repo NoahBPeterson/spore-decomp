@@ -15,3 +15,4 @@
 ../src/game/SPEditors/_at_00660000.cpp  ?FUN_0066b0c0@@YAXPAPAI@Z  0066b0c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPEditors/_at_00660000.cpp  ?FUN_0066b480@@YAXXZ  0066b480  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEditors/_at_00660000.cpp  ?FUN_0066afd0@@YGHPAUObjA@@PAUObjB@@@Z  0066afd0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPEditors/_at_00660000.cpp  ??RCmpA680@@QAEIHH@Z  0066a680  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
