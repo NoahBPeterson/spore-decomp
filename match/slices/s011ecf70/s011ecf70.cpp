@@ -284,12 +284,9 @@ char* rw::core::stdc::ConvertU32ToStr(uint value, char* buf, int asHex)
 ushort* rw::core::stdc::CopyAtoW(ushort* dst, const char* src)
 {
     ushort* start = dst;
-    byte c = (byte)*src;
-    for (; c != 0; c = (byte)*src) {
-        src++;
-        uint v = (uint)c & 0xff;
-        *dst = (ushort)v;
-        dst++;
+    while (*src) {
+        unsigned long v = (unsigned char)*src++;
+        *dst++ = (ushort)(v % 256);
     }
     *dst = 0;
     return start;
