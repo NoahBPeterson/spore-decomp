@@ -537,6 +537,11 @@ void __stdcall Simulator_PlaceEffect(float* pos, float radius, int a, int b)
 }
 
 // ---------------------------------------------------------------------------
+#include <math.h>
+// The noun manager calls used below, as the member functions they are.
+struct GameDataVector_s00f3_16d0 { int mField00; struct Range { unsigned* mpBegin; unsigned* mpEnd; } mData; };
+struct NounManager_s00f3_16d0 { GameDataVector_s00f3_16d0* GetGameDataVector(void* a, void* b, void* c, void* d, unsigned type); };   // 0x00b21340
+struct PlanetModel_s00f3_16d0 { bool IsAbove(void* pos); };   // 0x00b7e3e0
 // @ 0x00f316d0
 void __stdcall DebugDraw3DTerraformBullseye(float scale)
 {
@@ -548,23 +553,21 @@ void __stdcall DebugDraw3DTerraformBullseye(float scale)
     void* pm = SP_PlanetModel();
     float water = cPlanetModel_GetWaterHeight(pm);
     void* nm = SP_NounManager();
-    void* vec = cGameNounManager_GetGameDataVector(nm, 0, (void*)FUN_00cd7d10, (void*)FUN_00d3d420,
-                                                   (void*)FUN_00ace0f0, (void*)FUN_00b1e500,
-                                                   0x18eb45e);
-    unsigned* end = *(unsigned**)((char*)vec + 8);
-    for (unsigned* it = *(unsigned**)((char*)vec + 4); it != end; ++it) {
+    const GameDataVector_s00f3_16d0::Range& nouns = ((NounManager_s00f3_16d0*)nm)->GetGameDataVector((void*)FUN_00cd7d10, (void*)FUN_00d3d420,
+        (void*)FUN_00ace0f0, (void*)FUN_00b1e500, 0x18eb45e)->mData;
+    for (unsigned *it = nouns.mpBegin, *end = nouns.mpEnd; it != end; ++it) {
         void* o = (void*)*it;
         if ((*(char(__thiscall**)(void*))(*(char**)o + 0x2c))(o)) continue;
         void* res = (void*)((char*)o + 0x5a8);
         if (Resource_GetFileCount(res) == 2) continue;
         void* q = (void*)((char*)o + 0xc0);
-        if (!FUN_00b7e3e0(pm, 0, (void*)(*(void*(__thiscall**)(void*))(*(char**)q + 0x2c))(q))) continue;
+        if (!((PlanetModel_s00f3_16d0*)pm)->IsAbove((void*)(*(void*(__thiscall**)(void*))(*(char**)q + 0x2c))(q))) continue;
         float* op = (float*)(*(void*(__thiscall**)(void*))(*(char**)q + 0x2c))(q);
-        float len = SqrtFF(op[0] * op[0] + op[1] * op[1] + op[2] * op[2]) - water;
-        if (!(*(float*)&g_15b0124 < len)) continue;
+        float len = sqrtf(op[0] * op[0] + op[1] * op[1] + op[2] * op[2]) - water;
+        if (!(len < *(float*)&g_15b0124)) continue;
         void* vt = *(char**)res;
-        float f = (*(float(__thiscall**)(void*, int, int, void*, int))((char*)vt + 0x58))(res, -1, 0x12, &g_16c848c, 0);
-        (*(void(__thiscall**)(void*, float))((char*)vt + 0x18))(res, (f * scale) * *(float*)&g_1471064);
+        (*(void(__thiscall**)(void*, float, int, int, void*, int))((char*)vt + 0x18))(
+            res, ((*(float(__thiscall**)(void*))((char*)vt + 0x58))(res) * scale) * *(float*)&g_1471064, -1, 0x12, &g_16c848c, 0);
     }
 }
 
