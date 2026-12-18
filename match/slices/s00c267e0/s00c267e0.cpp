@@ -595,27 +595,6 @@ int32_t cCreatureCitizen::SelectSpeciesProfile(void* pSpeciesKey)
 }
 
 // ---------------------------------------------------------------------------
-// 0x00c277f0  cStarRecordVector::CopyFrom
-// ---------------------------------------------------------------------------
-// @ 0x00c277f0
-cStarRecordVector& cStarRecordVector::CopyFrom(cStarRecordVector* pOther)
-{
-    int32_t nCount = (int32_t)(((uint8_t*)pOther->mpEnd - (uint8_t*)pOther->mpBegin) / 0x18);
-    void* pBuffer;
-    if (nCount == 0)
-        pBuffer = nullptr;
-    else
-        pBuffer = operator_new(nCount * 0x18, "Simulator", 0, 0, gsAllocatorFile, 0xd1);
-
-    mpCapacity = (uint8_t*)pBuffer + nCount * 0x18;
-    mpBegin = pBuffer;
-    mpEnd = pBuffer;
-    CopyStarRecordRange(pOther, pOther->mpBegin, pOther->mpEnd, pBuffer, pOther);
-    mpEnd = pOther;
-    return *this;
-}
-
-// ---------------------------------------------------------------------------
 // 0x00c278a0  cCreatureCitizen::SetCreatureName
 // ---------------------------------------------------------------------------
 // @ 0x00c278a0
@@ -628,3 +607,45 @@ void cCreatureCitizen::SetCreatureName(const char* pName)
             operator_delete_array(temp.mpText);
     }
 }
+
+// ---------------------------------------------------------------------------
+// 0x00c277f0: the same code as 0x00b84b10, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00c277f0 {
+extern "C" void* __cdecl EAAllocate(unsigned int size, const char* name, int a, int b, const char* pAlloc, unsigned int line); // 0x00f473a0
+extern "C" char g_13ebb38[];   // 0x013ebb38 eastl allocator.h path
+extern "C" char g_13f09b4[];   // 0x013f09b4 "Simulator"
+struct Elem18 { char b[0x18]; };
+template <typename It> struct GenIter18 {
+    It mIterator;
+    GenIter18(const It& x) : mIterator(x) {}
+    It base() const { return mIterator; }
+};
+struct FalseTag18 { FalseTag18() {} };
+GenIter18<Elem18*> __cdecl UninitCopy18(GenIter18<const Elem18*> first, GenIter18<const Elem18*> last,
+                                       GenIter18<Elem18*> result, FalseTag18); // 0x00c266c0
+static __forceinline Elem18* UninitCopyPtr18(const Elem18* first, const Elem18* last, Elem18* result)
+{
+    const GenIter18<Elem18*> i(UninitCopy18(GenIter18<const Elem18*>(first), GenIter18<const Elem18*>(last),
+                                            GenIter18<Elem18*>(result), FalseTag18()));
+    return i.base();
+}
+struct Vec18Vec {
+    Elem18* mpBegin;    // +0x00
+    Elem18* mpEnd;      // +0x04
+    Elem18* mpCapacity; // +0x08
+    Vec18Vec* CopyCtor(const Vec18Vec& other);
+};
+
+// @ 0x00c277f0
+Vec18Vec* Vec18Vec::CopyCtor(const Vec18Vec& other)
+{
+    unsigned int n = (unsigned int)(other.mpEnd - other.mpBegin);
+    Elem18* p = n ? (Elem18*)EAAllocate(n * sizeof(Elem18), g_13f09b4, 0, 0, g_13ebb38, 0xd1) : 0;
+    mpCapacity = p + n;
+    mpBegin = p;
+    mpEnd = p;
+    mpEnd = UninitCopyPtr18(other.mpBegin, other.mpEnd, p);
+    return this;
+}
+}  // namespace port_00c277f0
