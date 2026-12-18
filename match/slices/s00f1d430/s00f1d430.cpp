@@ -227,6 +227,7 @@ void PB::FormatTime(WStr* pOut)
     text.Release();
 }
 
+struct PBElVec { PBEl* b; PBEl* e; int size() const { return (int)(e - b); } PBEl& operator[](int i) { return *(b + i); } };
 // @ 0x00f1dd90
 // Handles the type-3 event of the entry at the given index; returns true when the entry
 // produced something, in which case the produced object is added to the scenario.
@@ -234,8 +235,8 @@ bool PB::Handle(int nIndex)
 {
     bool bHandled = false;
     if (mState == 3) {
-        if (nIndex < mpEnd - mpBegin) {
-            PBEl* e = &mpBegin[nIndex];
+        if (nIndex < (*(PBElVec*)&mpBegin).size()) {
+            PBEl* e = &(*(PBElVec*)&mpBegin)[nIndex];
             if (!e->mbDisabled) {
                 bool bAdd = false;
                 void* pA = 0;
