@@ -365,70 +365,87 @@ cMixRamp::~cMixRamp()
 // @ 0x01163df0
 static void ScaleBlock(float* p, int n, float s)
 {
-    if (((int)p & 0xf) != 0) {
+    if ((int)p & 0xf) {
         p[0] *= s;
         p[1] *= s;
         n -= 2;
         p += 2;
     }
     if (n >= 16) {
-        int c = n >> 4;
-        n -= c * 16;
+        unsigned blocks = (unsigned)n >> 4;
+        n -= blocks * 16;
         do {
-            p[0] *= s;  p[1] *= s;  p[2] *= s;  p[3] *= s;
-            p[4] *= s;  p[5] *= s;  p[6] *= s;  p[7] *= s;
-            p[8] *= s;  p[9] *= s;  p[10] *= s; p[11] *= s;
+            p[0] *= s; p[1] *= s; p[2] *= s; p[3] *= s;
+            p[4] *= s; p[5] *= s; p[6] *= s; p[7] *= s;
+            p[8] *= s; p[9] *= s; p[10] *= s; p[11] *= s;
             p[12] *= s; p[13] *= s; p[14] *= s; p[15] *= s;
             p += 16;
-        } while (--c);
+        } while (--blocks);
     }
     if (n >= 2) {
-        n >>= 1;
+        unsigned pairs = (unsigned)n >> 1;
         do {
             p[0] *= s;
             p[1] *= s;
             p += 2;
-        } while (--n);
+        } while (--pairs);
     }
 }
 
+// Long and short band weights of one granule.
+struct cMixWeightRow {                   // 0x7c bytes
+    short mLong[23];                     // 0x00
+    short mShort[3][13];                 // 0x2e
+};
 // @ 0x01163f50
 void cMixRamp::ApplyWeights(int a, int b, float* scratch)
 {
-    unsigned char md = (unsigned char)mF3c;
-    cMixFilterRow* fi = (cMixFilterRow*)((char*)this + 0x58 + (b + a * 2) * 0x18);
-    short* wrow = (short*)((char*)this + 0xb8 + a * 0x7c);
-    unsigned char* mode = (unsigned char*)(g_014d6fd0 + md * 0x3c);
-    int n = (fi->mF07 == 0 || fi->mF08 != 2) ? 0x16
-          : (fi->mF09 == 0 ? 0 : (md < 3 ? 8 : 6));
-    for (int k = 0; k < n; ++k) {
-        int idx = ((short*)mode)[k];
-        int cnt = ((short*)mode)[k + 1] - idx;
-        int wi = wrow[k];
-        if (fi->mF13) wi += (int)g_014ceb78[k];
-        float w = ((float*)g_015c41ac)[(wi << fi->mShift) * 2];
-        if (w != 1.0f) ScaleBlock(scratch + idx, cnt, w);
-        (void)cnt;
-        (void)k;
+    const cMixFilterRow* fi = &((cMixFilterRow*)mFilter)[b + 2 * a];
+    const cMixWeightRow* row = &((cMixWeightRow*)mWeight)[a];
+    const short* bands = (const short*)&g_014d6fd0[*(const uint8_t*)&mF3c * 0x3c];
+
+    int n;
+    if (!fi->mF07 || fi->mF08 != 2)
+        n = 0x16;
+    else if (fi->mF09)
+        n = (*(const uint8_t*)&mF3c < 3) ? 8 : 6;
+    else
+        n = 0;
+
+    int i;
+    for (i = 0; i < n; i++) {
+        int width = bands[i + 1] - bands[i];
+        int gain = row->mLong[i];
+        if (fi->mF13)
+            gain += g_014ceb78[i];
+        float value = g_015c41ac[(gain << fi->mShift) * 2];
+        if (value != 1.0f)
+            ScaleBlock(scratch + bands[i], width, value);
     }
-    int m = (n == 0x16) ? 0xd : (n == 0 ? 0 : 3);
-    if (m < 0xd) {
-        unsigned char* p = mode + 0x2e + m;
-        short* q = (short*)((char*)wrow + 0x48 + m * 2);
-        int cnt = 0xd - m;
-        do {
-            int b0 = p[0];
-            int b1 = p[1];
-            int c = b1 - b0;
-            int base3 = b0 * 3;
-            float w0 = ((float*)g_015c41ac)[((q[-0xd] << fi->mShift) + fi->mF10 * 4) * 2];
-            if (w0 != 1.0f) ScaleBlock(scratch + base3, c, w0);
-            float w1 = ((float*)g_015c41ac)[((q[0] << fi->mShift) + fi->mF11 * 4) * 2];
-            if (w1 != 1.0f) ScaleBlock(scratch + base3 + c, c, w1);
-            float w2 = ((float*)g_015c41ac)[((q[0xd] << fi->mShift) + fi->mF12 * 4) * 2];
-            if (w2 != 1.0f) ScaleBlock(scratch + base3 + c * 2, c, w2);
-            ++p;
-            ++q;
-        } while (--cnt);
+
+    if (n == 0x16)
+        n = 0xd;
+    else if (n != 0)
+        n = 3;
+    int band = n;
+    for (; band < 0xd; band++) {
+        const uint8_t* sb = (const uint8_t*)bands + 0x2e + band;
+        int start = sb[0];
+        int off = start * 3;
+        int width = sb[1] - start;
+        float v;
+
+        v = g_015c41ac[((row->mShort[0][band] << fi->mShift) + fi->mF10 * 4) * 2];
+        if (v != 1.0f)
+            ScaleBlock(scratch + off, width, v);
+        off += width;
+
+        v = g_015c41ac[((row->mShort[1][band] << fi->mShift) + fi->mF11 * 4) * 2];
+        if (v != 1.0f)
+            ScaleBlock(scratch + off, width, v);
+
+        v = g_015c41ac[((row->mShort[2][band] << fi->mShift) + fi->mF12 * 4) * 2];
+        if (v != 1.0f)
+            ScaleBlock(scratch + (width + off), width, v);
     }
 }
