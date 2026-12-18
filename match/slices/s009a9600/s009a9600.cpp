@@ -491,27 +491,40 @@ S9aa4c0* S9aa4c0::f(int* p) {
 }
 
 // ---------------------------------------------------------------------------
+// eastl::map find() over a three-field key (first, second and fourth word).
+struct CacheKey3 { unsigned a, b, pad, d; };
+struct CacheKey3Less {
+  bool operator()(const CacheKey3& x, const CacheKey3& y) const {
+    if (x.a < y.a) return true;
+    if (x.a == y.a) {
+      if (x.b < y.b) return true;
+      if (x.b == y.b) return x.d < y.d;
+    }
+    return false;
+  }
+};
+struct CacheNode3 { CacheNode3* mpRight; CacheNode3* mpLeft; CacheNode3* mpParent; int mColor; CacheKey3 mKey; };
+struct CacheIter3 { CacheNode3* mpNode; explicit CacheIter3(CacheNode3* p) : mpNode(p) {} };
+struct CacheTree3 {
+  CacheKey3Less mCompare;       // +0x00
+  CacheNode3*   mAnchor[2];     // +0x04 (its address is end())
+  CacheNode3*   mpRoot;         // +0x0c
+  CacheIter3 find(const CacheKey3& key);
+};
 // @ 0x009aa500  rbtree three-field lower_bound
 // ---------------------------------------------------------------------------
-int* S9aa500::f(int* out, unsigned* key) {
-  char* head = (char*)this + 4;
-  char* parent = head;
-  char* node = *(char**)((char*)this + 0xc);
-  while (node) {
-    unsigned n0 = *(unsigned*)(node + 0x10);
-    unsigned n1 = *(unsigned*)(node + 0x14);
-    unsigned n3 = *(unsigned*)(node + 0x1c);
-    if (n0 < key[0] || (n0 == key[0] && (n1 < key[1] || (n1 == key[1] && n3 < key[3]))))
-      node = *(char**)node;
-    else { parent = node; node = *(char**)(node + 4); }
+CacheIter3 CacheTree3::find(const CacheKey3& key)
+{
+  CacheNode3* pCurrent = mpRoot;
+  CacheNode3* pRangeEnd = (CacheNode3*)&mAnchor;
+  while (pCurrent) {
+    if (!mCompare(pCurrent->mKey, key)) {
+      pRangeEnd = pCurrent;
+      pCurrent = pCurrent->mpLeft;
+    } else
+      pCurrent = pCurrent->mpRight;
   }
-  if (parent != head && *(unsigned*)(parent + 0x10) <= key[0] &&
-      (key[0] != *(unsigned*)(parent + 0x10) ||
-       (*(unsigned*)(parent + 0x14) <= key[1] &&
-        (key[1] != *(unsigned*)(parent + 0x14) || *(unsigned*)(parent + 0x1c) <= key[3])))) {
-    *out = (int)(size_t)parent;
-    return out;
-  }
-  *out = (int)(size_t)head;
-  return out;
+  if (pRangeEnd != (CacheNode3*)&mAnchor && !mCompare(key, pRangeEnd->mKey))
+    return CacheIter3(pRangeEnd);
+  return CacheIter3((CacheNode3*)&mAnchor);
 }
