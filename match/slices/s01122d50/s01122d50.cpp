@@ -6,7 +6,7 @@
 //   0x011231a0  find2ClosestMultiTriangles
 //   0x01123510  hkWingedEdge::addVertex
 //   0x01123580  hkWingedEdge::addTetrahedron
-//   0x01123680  hkWingedEdge::DoAssignValues
+//   0x01123680  hkWingedEdge::DoAssignValues (now in s01121e10.cpp, next to allocateTriangles)
 //   0x01123710  HkDepthHelper::computeDepth
 //
 // Compile flags: /vc71 /O2 /MD /Gy /TP   (Havok 3.1.0 shipped with the VC7.1 toolchain,
