@@ -177,9 +177,11 @@ struct StrIntIter {
   RBNodeBase* mpNode;
   explicit StrIntIter(RBNodeBase* p) : mpNode(p) {}
   StrIntIter(const StrIntIter& x) : mpNode(x.mpNode) {}
+  StrIntIter& operator++() { mpNode = RBTreeIncrement(mpNode); return *this; }
 };
 inline bool operator==(const StrIntIter& a, const StrIntIter& b) { return a.mpNode == b.mpNode; }
 struct StrIntTrueType {};
+struct StrIntResult { StrIntIter first; bool second; };
 struct StrIntMap {
   StrIntIter lower_bound(const string8& key);                                         // 0x00b19cb0
   StrIntIter DoInsertValue(StrIntIter position, const StrIntPair& value, StrIntTrueType);  // 0x00b1b980
@@ -189,12 +191,11 @@ struct StrIntMap {
   RBNodeBase mAnchor;  // +4
   unsigned mnSize;     // +0x14
   void LowerBound(RBNodeBase** out, const string8* key);                              // 0x00b19cb0
-  __declspec(noinline) Iter* insert(Iter* out, RBNodeBase* hint, const void* value,
-                                    bool forceLeft);                                  // 0x00b1b980
   __declspec(noinline) int* Index(const string8& key);                                // 0x00b1c220
   int* operator[](const string8& key) { return Index(key); }
-  void DoInsertValueImpl(Iter* out, RBNodeBase* parent, const void* value, bool forceLeft);  // 0x00b1a600
-  InsertResult insertSimple(const void* value, int unused);                       // 0x00b1aba0
+  StrIntIter DoInsertValueHint(StrIntIter position, const StrIntPair& value, StrIntTrueType);   // 0x00b1b980 (DoInsertValue)
+  StrIntIter DoInsertNode(RBNodeBase* pParent, const StrIntPair& value, bool bForceToLeft);   // 0x00b1a600 (DoInsertValueImpl)
+  StrIntResult DoInsertUnique(const StrIntPair& value, StrIntTrueType);                     // 0x00b1aba0 (DoInsertValue)
 };
 
 // ---- map<int, vector<Elem38>>
@@ -253,31 +254,31 @@ string8* IntStrMap::Index(const int& key) {
 }
 
 // @ 0x00b1b980
-Iter* StrIntMap::insert(Iter* out, RBNodeBase* hint, const void* value, bool forceLeft) {
-  RBNodeBase* pCurrent = mAnchor.mpNodeParent;
-  if (hint == pCurrent || hint == &mAnchor) {
-    if (mnSize != 0 && StringLess(&((StrIntNode*)pCurrent)->first, (const string8*)value)) {
-      DoInsertValueImpl(out, pCurrent, value, false);
-      return out;
-    }
-  } else {
-    RBNodeBase* pNext = RBTreeIncrement(hint);
-    if (StringLess(&((StrIntNode*)hint)->first, (const string8*)value) &&
-        StringLess((const string8*)value, &((StrIntNode*)pNext)->first)) {
-      if (hint->mpNodeRight == 0) {
-        DoInsertValueImpl(out, hint, value, false);
-      } else {
-        DoInsertValueImpl(out, pNext, value, true);
+// eastl::rbtree::DoInsertValue(position, value, true_type)
+StrIntIter StrIntMap::DoInsertValueHint(StrIntIter position, const StrIntPair& value, StrIntTrueType)
+{
+  RBNodeBase* const pAnchorRight = mAnchor.mpNodeRight;
+  if (position.mpNode != pAnchorRight && position.mpNode != &mAnchor) {
+    StrIntIter itNext(position);
+    ++itNext;
+    RBNodeBase* const pPos = position.mpNode;
+    const bool bPositionLessThanValue = StringLess(&((StrIntNode*)pPos)->first, &value.first);
+    if (bPositionLessThanValue) {
+      const bool bValueLessThanNext = StringLess(&value.first, &((StrIntNode*)itNext.mpNode)->first);
+      if (bValueLessThanNext) {
+        if (pPos->mpNodeRight)
+          return DoInsertNode(itNext.mpNode, value, true);
+        return DoInsertNode(pPos, value, false);
       }
-      return out;
     }
+    const StrIntResult itResult(DoInsertUnique(value, StrIntTrueType()));
+    return itResult.first;
+  } else {
+    if (mnSize && StringLess(&((StrIntNode*)pAnchorRight)->first, &value.first))
+      return DoInsertNode(pAnchorRight, value, false);
+    const StrIntResult itResult(DoInsertUnique(value, StrIntTrueType()));
+    return itResult.first;
   }
-  // the original clears the bool argument's stack slot and passes the whole dword on as insertSimple's
-  // (unused) third argument
-  forceLeft = false;
-  InsertResult res = insertSimple(value, *(int*)&forceLeft);
-  out->mpNode = res.first;
-  return out;
 }
 
 // @ 0x00b1c220
