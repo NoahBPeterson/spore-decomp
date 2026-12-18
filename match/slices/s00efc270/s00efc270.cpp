@@ -328,14 +328,26 @@ void  __cdecl FUN_0067c8c0();                      // 0x0067c8c0
 void  __cdecl FUN_0067c830();                      // 0x0067c830
 extern int* g_16c7d1c;                             // 0x016c7d1c
 
+// The tutorial message handler.  Its callees are members too, so no call writes edx.
+struct TutorialHandler {
+    bool HandleMessage(int tag, int arg);   // 0x00efc270
+    void Hint(int a, int b);                // 0x00efbbe0
+    void Hide();                            // 0x00ef8860
+    void Begin();                           // 0x00efbf60
+    bool Seen(int id);                      // 0x00ef8820
+    void Show(int a, int b);                // 0x00efbe40
+    bool Busy();                            // 0x00ef8440
+    void SetPaused(bool on);                // 0x00ef8ed0
+};
+struct ToolHolder { void* Current(); };     // 0x00985e40
+
 // @ 0x00efc270
-bool __fastcall FUN_00efc270(char* self, int pad, int tag, int arg)
+bool TutorialHandler::HandleMessage(int tag, int arg)
 {
+    char* const self = (char*)this;
     int sv;
-    (void)pad;
-    void* sim = FUN_00985e40(*(void**)((char*)gSimulator + 0x14));
-    unsigned utag = (unsigned)tag;
-    switch (utag) {
+    void* sim = (*(ToolHolder**)((char*)gSimulator + 0x14))->Current();
+    switch ((unsigned)tag) {
     case 0x539a4ce:
         if (*(int*)(self + 0x30) != -1) {
             *(char*)(self + 0x3d) = 1;
@@ -343,8 +355,7 @@ bool __fastcall FUN_00efc270(char* self, int pad, int tag, int arg)
         }
         break;
     case 0x4519b5f: {
-        bool b = (FUN_00ef7280() == 0);
-        ((TF_i)FUN_00ef8ed0)(self, b);
+        SetPaused(!FUN_00ef7280());
         return 0;
     }
     case 0x539a4cf:
@@ -358,31 +369,31 @@ bool __fastcall FUN_00efc270(char* self, int pad, int tag, int arg)
         }
         break;
     case 0x743b6fa:
-        ((TF_ii)FUN_00efbbe0)(self, 0x8c, 0x8d);
+        Hint(0x8c, 0x8d);
         return 0;
     case 0x74baf67: {
         sv = *(int*)((char*)arg + 8);
         if ((int)sim != sv && *(char*)((char*)sv + (int)self + 0x38) == 0)
-            ((TF_v)FUN_00ef8860)(self);
+            Hide();
         switch (sv) {
         case 0:
-            ((TF_v)FUN_00efbf60)(self);
-            if (((TF_bri)FUN_00ef8820)(self, 2) == 0 && g_16c7b50 == 0) {
-                ((TF_v)FUN_00ef8860)(self);
-                ((TF_ii)FUN_00efbe40)(self, 0, 0);
+            Begin();
+            if (Seen(2) == 0 && g_16c7b50 == 0) {
+                Hide();
+                Show(0, 0);
                 g_16c7b50 = 1;
             }
             return 0;
         case 1:
-            ((TF_ii)FUN_00efbbe0)(self, 9, 0xa);
-            ((TF_ii)FUN_00efbbe0)(self, 0x6f, 0x70);
-            ((TF_ii)FUN_00efbbe0)(self, 0x26, 0x27);
+            Hint(9, 0xa);
+            Hint(0x6f, 0x70);
+            Hint(0x26, 0x27);
             return 0;
         case 2:
-            ((TF_v)FUN_00efbf60)(self);
-            if (((TF_bri)FUN_00ef8820)(self, 0x87) == 0 && g_16c7b51 == 0) {
-                ((TF_v)FUN_00ef8860)(self);
-                ((TF_ii)FUN_00efbe40)(self, 0, 1);
+            Begin();
+            if (Seen(0x87) == 0 && g_16c7b51 == 0) {
+                Hide();
+                Show(0, 1);
                 g_16c7b51 = 1;
             }
             return 0;
@@ -391,26 +402,26 @@ bool __fastcall FUN_00efc270(char* self, int pad, int tag, int arg)
     }
     case 0x7956d8a:
         if (*(int*)((char*)arg + 8) == (int)0xd23c5170) {
-            ((TF_ii)FUN_00efbbe0)(self, 0xa8, 0xa9);
+            Hint(0xa8, 0xa9);
             *(char*)(self + 0x3c) = 1;
         } else {
             *(char*)(self + 0x3c) = 0;
         }
         return 0;
     case 0x7a12a49:
-        if (((TF_r)FUN_00ef8440)(self) == 0) {
-            ((TF_ii)FUN_00efbbe0)(self, 0x1d, 0x1e);
+        if (Busy() == 0) {
+            Hint(0x1d, 0x1e);
             return 0;
         }
         return 0;
     case 0x7bb7345:
-        ((TF_ii)FUN_00efbbe0)(self, 0xf, 0x10);
+        Hint(0xf, 0x10);
         return 0;
     case 0x7bb7346:
-        ((TF_ii)FUN_00efbbe0)(self, 0x11, 0x12);
+        Hint(0x11, 0x12);
         return 0;
     case 0x7bb7347:
-        ((TF_ii)FUN_00efbbe0)(self, 0x13, 0x14);
+        Hint(0x13, 0x14);
         return 0;
     }
     return 0;
