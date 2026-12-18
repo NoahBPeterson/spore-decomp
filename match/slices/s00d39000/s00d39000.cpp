@@ -30,20 +30,82 @@ void* FUN_00d39000()
     return sub->mpBuffer->GetBuffer();
 }
 
+// ---------------------------------------------------------------------------
+// 0x00d39010: the same code as 0x00d39000, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00d39010 {
+struct Target {
+    int           m00;
+    unsigned      mnFlags;         // +0x04
+    char          pad08[0x54];
+    unsigned char mnMode;          // +0x5c
+};
+struct Window {
+    virtual void Slot00();
+    virtual void Slot04();
+    virtual void Slot08();
+    virtual void Slot0c();
+    virtual void Slot10();
+    virtual void Slot14();
+    virtual void Slot18();
+    virtual void Slot1c();
+    virtual void Slot20();
+    virtual void Slot24();
+    virtual void SetEnabled(bool enabled);               // +0x28
+    virtual void Slot2c();
+    virtual void Slot30();
+    virtual void Slot34();
+    virtual void Slot38();
+    virtual void Slot3c();
+    virtual void Slot40();
+    virtual void Slot44();
+    virtual void Slot48();
+    virtual void Slot4c();
+    virtual void Slot50();
+    virtual void Slot54();
+    virtual void Slot58();
+    virtual void Slot5c();
+    virtual void Slot60();
+    virtual void Slot64();
+    virtual void Slot68();
+    virtual void Slot6c();
+    virtual void Slot70();
+    virtual void Slot74();
+    virtual void Slot78();
+    virtual void Slot7c();
+    virtual void Slot80();
+    virtual void Slot84();
+    virtual void Slot88();
+    virtual void Slot8c();
+    virtual void Slot90();
+    virtual void Slot94();
+    virtual void Slot98();
+    virtual void Slot9c();
+    virtual void Slota0();
+    virtual void Slota4();
+    virtual void Slota8();
+    virtual Target* GetTarget();                         // +0xac
+    virtual void Slotb0();
+    virtual void Slotb4();
+    virtual void* Query(unsigned type);                  // +0xb8
+};
+bool __cdecl IsAvailable(void* p);        // 0x00d317e0
+
 // @ 0x00d39010
-void FUN_00d39010(cWidget* w, int flag)
+void SetWindowEnabled(Window* window, bool enabled)
 {
-    if (w) {
-        w->SetFlag(flag);
-        u8 on = (u8)flag & FUN_00d317e0(w->Lookup(0x017f243b));
-        cWidgetState* st = w->GetState();
-        if (st) {
-            if (on) {
-                st->mFlags |= 8;
-                st->mMode = 2;
-            } else {
-                st->mFlags &= ~8u;
-            }
+    if (window) {
+        window->SetEnabled(enabled);
+        enabled &= IsAvailable(window->Query(0x17f243b));
+        Target* const target = window->GetTarget();
+        if (target) {
+            if (enabled)
+                target->mnFlags |= 8;
+            else
+                target->mnFlags &= ~8u;
+            if (enabled)
+                target->mnMode = 2;
         }
     }
 }
+}  // namespace port_00d39010
