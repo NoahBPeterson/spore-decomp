@@ -808,47 +808,74 @@ void MapB::Destroy(MapNodeB* n)
     }
 }
 
-// =========================================================================== 0x00a098d0
+// ---------------------------------------------------------------------------
+// 0x00a098d0: the same code as 0x0091af40, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00a098d0 {
+struct EmptyTag {};
+struct Node {
+    Node* mpNodeRight;      // +0x00
+    Node* mpNodeLeft;       // +0x04
+    Node* mpNodeParent;     // +0x08
+    char  mColor;           // +0x0c
+};
+Node* __cdecl RBTreeIncrement(const Node* pNode);                           // 0x00921580
+typedef unsigned __int64 MapKey;
+struct Less {
+    bool operator()(const MapKey& a, const MapKey& b) const { return a < b; }
+};
+struct ValueNode : Node {
+    MapKey mKey;            // +0x10
+};
+struct Iterator {
+    ValueNode* mpNode;
+    Iterator(ValueNode* pNode) : mpNode(pNode) {}
+    Iterator(const Iterator& x) : mpNode(x.mpNode) {}
+    Iterator& operator++()
+    {
+        mpNode = (ValueNode*)RBTreeIncrement(mpNode);
+        return *this;
+    }
+};
+struct InsertResult {
+    Iterator first;
+    bool     second;
+};
+// eastl::rbtree
+struct Tree {
+    Less     mCompare;
+    Node     mAnchor;       // +0x04
+    unsigned mnSize;        // +0x14
+    Iterator DoInsertValueImpl(Node* pNodeParent, const MapKey& value, bool bForceToLeft);      // 0x00a08b00
+    InsertResult DoInsertValue(const MapKey& value, EmptyTag);                                  // 0x00a09420
+    Iterator DoInsertValue(Iterator position, const MapKey& value, EmptyTag);
+};
+
 // @ 0x00a098d0
-Pair* Tree::insertOrFind(Pair* out, void* hint, uint* key, int unused)
+Iterator Tree::DoInsertValue(Iterator position, const MapKey& value, EmptyTag)
 {
-    void* root = *(void**)((char*)this + 4);
-    if (hint == root || hint == (void*)((char*)this + 4)) {
-        if (*(uint*)((char*)this + 0x14) != 0
-            && *(uint*)((char*)root + 0x14) <= key[1]
-            && (*(uint*)((char*)root + 0x14) < key[1]
-                || *(uint*)((char*)root + 0x10) < key[0])) {
-            insertAt((void**)out, root, key, 0);
-            return out;
+    if (position.mpNode != mAnchor.mpNodeRight && position.mpNode != &mAnchor) {
+        Iterator itNext(position);
+        ++itNext;
+        const bool bPositionLessThanValue = mCompare(position.mpNode->mKey, value);
+        if (bPositionLessThanValue) {
+            const bool bValueLessThanNext = mCompare(value, itNext.mpNode->mKey);
+            if (bValueLessThanNext) {
+                if (position.mpNode->mpNodeRight)
+                    return DoInsertValueImpl(itNext.mpNode, value, true);
+                return DoInsertValueImpl(position.mpNode, value, false);
+            }
         }
-        Pair local;
-        insertHint(&local, key, (void*)((uint)key & 0xffffff00u));
-        out->node = local.node;
-        return out;
-    }
-
-    void* inc = RBTreeIncrement(hint);
-    uint k0 = key[0];
-    uint k1 = key[1];
-    if (*(uint*)((char*)hint + 0x14) <= k1
-        && (*(uint*)((char*)hint + 0x14) < k1 || *(uint*)((char*)hint + 0x10) < k0)
-        && k1 <= *(uint*)((char*)inc + 0x14)
-        && (k1 < *(uint*)((char*)inc + 0x14) || k0 < *(uint*)((char*)inc + 0x10))) {
-        int side;
-        void* h;
-        if (*(int*)hint != 0) {
-            h = inc;
-            side = 1;
-        } else {
-            h = hint;
-            side = 0;
+        {
+            const InsertResult result = DoInsertValue(value, EmptyTag());
+            return result.first;
         }
-        insertAt((void**)out, h, key, side);
-        return out;
     }
-
-    Pair local;
-    insertHint(&local, key, (void*)((uint)key & 0xffffff00u));
-    out->node = local.node;
-    return out;
+    if (mnSize && mCompare(((const ValueNode*)mAnchor.mpNodeRight)->mKey, value))
+        return DoInsertValueImpl(mAnchor.mpNodeRight, value, false);
+    {
+        const InsertResult result = DoInsertValue(value, EmptyTag());
+        return result.first;
+    }
 }
+}  // namespace port_00a098d0
