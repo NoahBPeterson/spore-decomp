@@ -324,16 +324,16 @@ void* __fastcall DeviceDriver_ctor(void* self, int, const char* name)
 // ===========================================================================
 // 0x011e5da0 -- wait until the AsyncOp slot is non-null or the deadline passes.
 // ===========================================================================
+struct StreamSync { void WaitForOp(void* slot, u32* deadline); };
 // @ 0x011e5da0
-void StreamImpl_waitForOp(void* self, void* slot, u32* deadline)
+void StreamSync::WaitForOp(void* slot, u32* deadline)
 {
-    void* mtx = (char*)self + 0x9c;
+    void* mtx = (char*)this + 0x9c;
     ((EAMutex*)mtx)->Lock(&g_timeout_14f6518);
     while (ld32(slot, 4) == 0) {
-        u32 now = GetThreadTime();
-        if (now >= *deadline)
+        if (*deadline <= GetThreadTime())
             break;
-        ((EAWaitObj*)((char*)self + 0xc8))->Wait(mtx, (const int*)deadline);
+        ((EAWaitObj*)((char*)this + 0xc8))->Wait(mtx, (const int*)deadline);
     }
     ((EAMutex*)mtx)->Unlock();
 }
