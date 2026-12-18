@@ -33,7 +33,6 @@
 010d97a0 511 complete FAIL /vc71 /O2 /MD /Gy /EHsc /TP: box/box staticGetClosestPoints, same cd setup gap as 010d9470, block layout/scheduling differs; difftest 2/400 valid inputs mismatched (fault) flags: /vc71 /O2 /MD /Gy /EHsc /TP
 010d9b10 491 complete FAIL /vc71 /O2 /MD /Gy /EHsc /TP: box/box staticGetPenetrations, same cd setup gap, checkIntersection called from a smaller frame; difftest 5/30 valid inputs mismatched (fault) flags: /vc71 /O2 /MD /Gy /EHsc /TP
 010dce40 217 havok-equivalent flags: /vc71 /O2 /MD /Gy /TP
-010dd380 6 havok-equivalent flags: /vc71 /O2 /MD /Gy /TP
 010dd580 168 havok-equivalent flags: /vc71 /O2 /MD /Gy /TP
 010dd640 240 havok-equivalent flags: /vc71 /O2 /MD /Gy /TP
 010dd7b0 405 havok-equivalent flags: /vc71 /O2 /MD /Gy /TP

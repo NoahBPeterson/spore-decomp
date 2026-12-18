@@ -5065,7 +5065,7 @@ void hkConvexListConvexShape::convertVertexIdsToVertices(const uint16_t* ids, in
 void hkConvexListConvexShape::getCollisionSpheresInfo(hkCollisionSpheresInfo& infoOut) const
 {
     infoOut.m_numSpheres = 0;
-    infoOut.m_useBuffer = 1;
+    hkBool& b = infoOut.m_useBuffer; b = 1;
     for (int i = 0; i < m_subShapesSize; i++) {
         hkCollisionSpheresInfo info;
         m_subShapesData[i].m_shape->getCollisionSpheresInfo(info);
