@@ -7937,10 +7937,12 @@ bool WinGridView::SetCellExtraData(int col, int row, void* extra)
 {
     mExtraDataType = 1;
     if (VCALL2_s0097_7e50(bool, this, 0xd4, col, row)) {
-        CellData** pp;
-        if (mCells.GetCellPtr(col, row, &pp) && *pp) {
-            (*pp)->pExtraData = extra;
-            return true;
+        {
+            CellData** pp;
+            if (mCells.GetCellPtr(col, row, &pp) && *pp) {
+                (*pp)->pExtraData = extra;
+                return true;
+            }
         }
         if (extra != 0) {
             CellData* cd = NEW_G2(CellData, extra);
