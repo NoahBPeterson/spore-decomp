@@ -8,3 +8,4 @@ slices/s009dfc40/s009dfc40.cpp  ?Copy40@@YAPAUElem40@@PAU1@00@Z       009e0cd0  
 slices/s009dfc40/s009dfc40.cpp  ?CopyBack40@@YAPAUElem40@@PAU1@00@Z   009e0d30  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s009dfc40/s009dfc40.cpp  ??1AnimC@@QAE@XZ                      009dfd30  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s009dfc40/s009dfc40.cpp  ?DoInsertValue@Vec1C@@QAEXPAUElem1C@@ABU2@@Z  009e0330  /O2 /MD /Gy /TP /arch:SSE /fp:fast
+slices/s009dfc40/s009dfc40.cpp  ?erase@ItemVector@port_009e0480@@QAEPAUItem@2@PAU32@0@Z  009e0480  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
