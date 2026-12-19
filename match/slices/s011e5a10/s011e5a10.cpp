@@ -67,10 +67,49 @@ struct EAWaitObj {
 };
 // The intrusive request list at StreamImpl+8 and the StreamImpl request queue itself: both are
 // thiscall (this in ecx, the arguments on the stack).
+struct StreamChunk { u32 m_00; u32 m_04; u32 mId; };
+struct QueuedRequest {
+    QueuedRequest* mNext;         // +0x00
+    u32            m_04;
+    u8             m_08;
+    bool           mWindowed;     // +0x09
+    i32            mPriority;     // +0x0c
+    StreamChunk*   mChunk;        // +0x10
+    u32            m_14[3];
+    u64            mOffset;       // +0x20
+};
 struct RequestList {
+    QueuedRequest* mHead;
+    QueuedRequest* mTail;
+    u32            mCount;
+    __forceinline void PushFront(QueuedRequest* node)
+    {
+        node->mNext = mHead;
+        mHead = node;
+        ++mCount;
+        if (!node->mNext)
+            mTail = node;
+    }
+    __forceinline void InsertAfter(QueuedRequest* node, QueuedRequest* prev)
+    {
+        if (!prev->mNext)
+            mTail = node;
+        node->mNext = prev->mNext;
+        prev->mNext = node;
+        ++mCount;
+    }
     u8   unlink(void* node, void* hint);                     // 0x011e5e00
 };
+struct IResourceAllocator;
 struct StreamQueue {
+    u32                 m_00;
+    bool                mRunning;     // +0x04
+    RequestList         mActive;      // +0x08
+    char                mMutex[0x2c]; // +0x14
+    char                mEvent[0xe0]; // +0x40
+    IResourceAllocator* mAllocator;   // +0x120
+    u64                 mLimit;       // +0x128
+    __forceinline u64 KeyOf(const QueuedRequest* r) const;
     void* insertRequest(void* node);                         // 0x011e60b0
     void  startWorker();                                     // 0x011e62b0
     void  queueRequest(void* node);                          // 0x011e6340
@@ -507,41 +546,35 @@ void* filesys_resolvePath(const char* path, char relativeToCurrent)
 // 0x011e60b0 -- StreamImpl::insertRequest: place a request at its priority
 // position in the active list, updating the 64-bit window, then re-link.
 // ===========================================================================
+// Where a request starts in the asynchronous window.
+__forceinline u64 StreamQueue::KeyOf(const QueuedRequest* r) const
+{
+    return mAllocator->windowBase(r->mChunk->mId) + r->mOffset;
+}
+
 // @ 0x011e60b0
 void* StreamQueue::insertRequest(void* node)
 {
-    if (ld8(node, 9) == 0)
-        return node;
-    if (*(u32*)((char*)FUN_011e58f0() + 0x28) != 1)
+    if (!((QueuedRequest*)node)->mWindowed || *(u32*)((char*)FUN_011e58f0() + 0x28) != 1)
         return node;
 
-    void* alloc = (void*)ld32(this, 0x120);
-    u64 wndBase = ((IResourceAllocator*)alloc)->windowBase(ld32((void*)ld32(node, 0x10), 8));
-    u64 reqKey = wndBase + *(u64*)((char*)node + 0x20);
-
-    u64 limit = *(u64*)((char*)this + 0x128);
-    if ((limit != 0) && (reqKey < limit)) {
-        void* cur = (void*)ld32(this, 8);
-        void* prev = 0;
-        while (cur != 0) {
-            if (ld8(cur, 9) == 0 || ld32(cur, 0xc) != ld32(node, 0xc))
+    u64 key = KeyOf((QueuedRequest*)node);
+    if (mLimit != 0 && key < mLimit) {
+        QueuedRequest* prev = 0;
+        for (QueuedRequest* cur = mActive.mHead; cur; prev = cur, cur = cur->mNext) {
+            if (!cur->mWindowed || cur->mPriority != ((QueuedRequest*)node)->mPriority)
                 break;
-            u64 base2 = ((IResourceAllocator*)alloc)->windowBase(ld32((void*)ld32(cur, 0x10), 8));
-            u64 key2 = base2 + *(u64*)((char*)cur + 0x20);
-            if (key2 > *(u64*)((char*)this + 0x128))
+            const u64 other = KeyOf(cur);
+            if (mLimit < other) {
+                mActive.PushFront((QueuedRequest*)node);
+                node = cur;
+                key = other;
+                mActive.unlink(cur, prev);
                 break;
-            prev = cur;
-            cur = (void*)ld32(cur, 0);
+            }
         }
-        st32(node, 0, ld32(this, 8));
-        st32(this, 8, (u32)node);
-        st32(this, 0x10, ld32(this, 0x10) + 1);
-        if (ld32(node, 0) == 0)
-            st32(this, 0xc, (u32)node);
-        (void)wndBase; (void)limit;
-        return node;
     }
-    *(u64*)((char*)this + 0x128) = reqKey;
+    mLimit = key;
     return node;
 }
 
