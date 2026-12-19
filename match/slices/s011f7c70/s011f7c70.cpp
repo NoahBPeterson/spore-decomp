@@ -6,6 +6,7 @@
 // casts against the global interface pointer.
 #include "types.h"
 #include <xmmintrin.h>
+#include <string.h>
 
 typedef unsigned int   u32;
 typedef unsigned short u16;
@@ -556,31 +557,17 @@ void __cdecl FUN_011f7de0(void)
 
 // ---------------------------------------------------------------------------
 // @ 0x011f7c70  (D3D9VertexShaderDescriptor::DefaultLoadAndSelect)
-// ---------------------------------------------------------------------------
 void __cdecl FUN_011f7c70(void)
 {
-    char* a = g_1711ef8;
-    char* b = &DAT_0170ee48;
-    int r;
-    for (;;) {
-        char ca = *a, cb = *b;
-        if (ca != cb) { r = (ca < cb) ? -1 : 1; break; }
-        if (ca == 0) { r = 0; break; }
-        char ca2 = a[1], cb2 = b[1];
-        if (ca2 != cb2) { r = (ca2 < cb2) ? -1 : 1; break; }
-        a += 2; b += 2;
-        if (ca2 == 0) { r = 0; break; }
-    }
     void* sh;
-    if (r == 0) {
+    if (strcmp(g_1711ef8, &DAT_0170ee48) == 0) {
         *(int*)(g_1711ef8 + 0x24) = g_n16f8cf8;
         sh = *(void**)(g_1711ef8 + 0x20);
     } else {
         sh = (void*)FUN_011f7b20(&DAT_0170ee48);
     }
     if (g_16f6564 != sh) {
-        void* d = g_d3d9dev;
-        ((void(__stdcall*)(void*, void*))VTD(d)[0x170 / 4])(d, sh);
+        ((void(__stdcall*)(void*, void*))VTD(g_d3d9dev)[0x170 / 4])(g_d3d9dev, sh);
         g_16f6564 = sh;
     }
 }
