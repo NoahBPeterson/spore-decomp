@@ -452,49 +452,56 @@ void hkConvexPenetrationUtil::addPointToSimplex(const hkWingedEdgeVertex& v)
 // hkConvexPenetrationUtil::tryToExpandPolytope   (__thiscall, ret 0x10)
 // ===================================================================================================
 // Returns hkResult: 0 = expanded, 1 = keep going (status out), 3 = error status.
+struct __declspec(align(16)) AlignedVector4 : hkVector4 {};
+
+static __forceinline void SubVertex(hkVector4& out, const hkVector4& a, const hkVector4& b)
+{
+    out.x = a.x - b.x;
+    out.y = a.y - b.y;
+    out.z = a.z - b.z;
+    out.w = a.w - b.w;
+}
+
+// Bit 3 is x, bit 0 is w.
+static __forceinline int LessThanMask(const hkVector4& a, const hkVector4& b)
+{
+    const bool lessX = a.x < b.x;
+    const bool lessY = a.y < b.y;
+    const bool lessZ = a.z < b.z;
+    const bool lessW = a.w < b.w;
+    return ((lessX) * 8) | ((lessY) * 4) | ((lessZ) * 2) | ((lessW) * 1);
+}
+
 // @ 0x01120a80
 int hkConvexPenetrationUtil::tryToExpandPolytope(hkWingedEdge& we, hkWingedEdgeTriangle* tri,
                                                  hkWingedEdgeVertex* v, int& status)
 {
-    (void)0;
-    float d0[4], d1[4], d2[4];
-    const hkVector4* a0 = (const hkVector4*)tri->m_v0;
-    const hkVector4* a1 = (const hkVector4*)tri->m_v1;
-    const hkVector4* a2 = (const hkVector4*)tri->m_v2;
-    const hkVector4& base = v->m_w;
-    d0[0] = base.x - a0->x; d0[1] = base.y - a0->y; d0[2] = base.z - a0->z; d0[3] = base.w - a0->w;
-    d1[0] = base.x - a1->x; d1[1] = base.y - a1->y; d1[2] = base.z - a1->z; d1[3] = base.w - a1->w;
-    d2[0] = base.x - a2->x; d2[1] = base.y - a2->y; d2[2] = base.z - a2->z; d2[3] = base.w - a2->w;
+    AlignedVector4 edges[3];
+    SubVertex(edges[0], v->m_w, tri->m_v0->m_w);
+    SubVertex(edges[1], v->m_w, tri->m_v1->m_w);
+    SubVertex(edges[2], v->m_w, tri->m_v2->m_w);
 
-    hkVector4 local;
-    local.setRotatedInverseDir((const hkVector4*)d0, tri);
-
-    bool b0 = (local.x < this->m_bestDist);
-    bool b2 = (local.z < this->m_f48);
-    bool b3 = (local.w < this->m_f4c);
-    bool b1 = (local.y < this->m_f44);
-    (void)b2; (void)b3; (void)b1;
-    if ((b0 != 0) || (local.y < this->m_f44) || (local.z < this->m_f48) || (local.w < this->m_f4c))
+    AlignedVector4 distances;
+    distances.setRotatedInverseDir(edges, tri);
+    if (LessThanMask(distances, *(const hkVector4*)&m_bestDist) & 0xe)
     {
         status = 0;
         return 1;
     }
 
-    int local58 = 0;
-    void* local54 = 0;
-    int r = we.addVertex(tri, v, &local58, &local54);
-    if (r != 0)
+    int numRemoved = 0;
+    void* removed;
+    if (we.addVertex(tri, v, &numRemoved, &removed) != 0)
     {
         status = 3;
         return 1;
     }
-    if ((*(int*)((char*)&we + 0xc) - *(int*)((char*)&we + 0x10)) + 0x37 < local58)
+    if (we.m_i0c - we.m_numTriangles + 0x37 < numRemoved)
     {
         status = 2;
         return 1;
     }
-    r = we.DoAssignValues(local58, local54, v);
-    if (r != 0)
+    if (we.DoAssignValues(numRemoved, removed, v) != 0)
     {
         status = 3;
         return 1;
