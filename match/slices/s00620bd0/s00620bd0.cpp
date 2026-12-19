@@ -495,37 +495,106 @@ int cTOSDialog::DoMessage(void* param_2, int* pMsg) {
   return 0;
 }
 
-// @ 0x00621540
-void SanitizeURL(uint32_t key, char* url) {
-  if (url == 0) return;
-  size_t len = strlen(url);
-  String8 text;
-  if (len + 1 <= 1) {
-    text.mpBegin = gEmptyString16;
-    text.mpCapacity = gEmptyString16 + 1;
-  } else {
-    text.mpBegin = (char*)EA_Allocate((unsigned)(len + 1), "Editor", 0, 0,
-                                      "EASTL/allocator.h", 0xd1);
-    text.mpCapacity = text.mpBegin + len + 1;
-  }
-  text.mpEnd = text.mpBegin;
-  text.mpAllocator = 0;
-  memcpy(text.mpBegin, url, len);
-  text.mpEnd = text.mpBegin + len;
-  *text.mpEnd = 0;
-  char* first = eastl_find_first_not_of(text.mpBegin, text.mpEnd, gSchemeSeparators,
-                                        gSchemeSeparators + 3);
-  String8_Erase(&text, 0, first == text.mpEnd ? -1 : (int)(first - text.mpBegin));
-  while (text.mpBegin != text.mpEnd) {
-    if (isalnum((unsigned char)*(text.mpEnd - 1))) break;
-    String8_Erase(&text, (int)(text.mpEnd - text.mpBegin) - 1, 1);
-  }
-  if (text.mpBegin != text.mpEnd) {
-    String8* slot = ((URLMap*)&gMapB)->op_index(&key);
-    if (slot != &text) slot->assign(text.mpBegin, text.mpEnd);
-  }
-  if ((text.mpCapacity - text.mpBegin) > 1 && text.mpBegin) EA_Free(text.mpBegin);
-}
-
 // @ 0x006205f0 referenced by TOSDialog_DoMessage no-op path
 extern "C" void FUN_00620e50_placeholder() {}
+
+// ---------------------------------------------------------------------------
+// 0x00621540: the same code as 0x00621540, for the type used here.
+// ---------------------------------------------------------------------------
+#include <string.h>
+extern "C" __declspec(dllimport) int __cdecl isalnum(int c);
+void* __cdecl operator new[](unsigned nSize, const char* pName, int nFlags, unsigned nDebugFlags, const char* pFile, int nLine);           // 0x00f473a0
+void __cdecl operator delete[](void* p) throw();                    // 0x00f47380
+namespace port_00621540 {
+extern char gEmptyString[];                                         // 0x01667bac
+const char* __cdecl FindFirstNotOf(const char* pFirst, const char* pLast, const char* pSetFirst, const char* pSetLast);                    // 0x0061df60
+template <class T> inline const T& Min(const T& a, const T& b) { return b < a ? b : a; }
+// eastl::string
+struct String {
+    char* mpBegin;
+    char* mpEnd;
+    char* mpCapacity;
+    int   mnAllocator;
+    enum { npos = 0xffffffff };
+    __forceinline String(const char* p)
+        : mpBegin(0), mpEnd(0), mpCapacity(0)
+    {
+        RangeInitialize(p, p + strlen(p));
+    }
+    ~String() { if ((mpCapacity - mpBegin) > 1 && mpBegin) operator delete[](mpBegin); }
+    __forceinline void AllocateSelf(unsigned n)
+    {
+        if (n > 1) {
+            mpBegin = (char*)operator new[](n, "EASTL basic_string", 0, 0, "EASTL/allocator.h", 0xd1);
+            mpEnd = mpBegin;
+            mpCapacity = mpBegin + n;
+        }
+        else {
+            mpBegin = gEmptyString;
+            mpEnd = mpBegin;
+            mpCapacity = mpBegin + 1;
+        }
+    }
+    __forceinline void RangeInitialize(const char* pFirst, const char* pLast)
+    {
+        AllocateSelf((unsigned)(pLast - pFirst) + 1);
+        mpEnd = Copy(pFirst, pLast, mpBegin);
+        *mpEnd = 0;
+    }
+    static __forceinline char* Copy(const char* pFirst, const char* pLast, char* pDest)
+    {
+        memcpy(pDest, pFirst, (unsigned)(pLast - pFirst));
+        return pDest + (pLast - pFirst);
+    }
+    bool empty() const { return mpBegin == mpEnd; }
+    unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
+    const char& operator[](unsigned i) const { return mpBegin[i]; }
+    unsigned find_first_not_of(const char* pSet, unsigned nPosition, unsigned n) const
+    {
+        const char* const p = FindFirstNotOf(mpBegin + nPosition, mpEnd, pSet, pSet + n);
+        return p != mpEnd ? (unsigned)(p - mpBegin) : npos;
+    }
+    __forceinline char* erase(char* pFirst, char* pLast)
+    {
+        if (pFirst != pLast) {
+            memmove(pFirst, pLast, (unsigned)(mpEnd - pLast) + 1);
+            mpEnd -= (pLast - pFirst);
+        }
+        return pFirst;
+    }
+    __forceinline String& erase(unsigned nPosition, unsigned n = npos)
+    {
+        erase(mpBegin + nPosition, mpBegin + nPosition + Min(n, (unsigned)(mpEnd - mpBegin) - nPosition));
+        return *this;
+    }
+    // The body is here, as in the original template: cl then keeps the pointers in registers.
+    __declspec(noinline) String& EraseFront(unsigned nPosition, unsigned n)  // 0x0061e200
+    {
+        erase(mpBegin + nPosition, mpBegin + nPosition + Min(n, (unsigned)(mpEnd - mpBegin) - nPosition));
+        return *this;
+    }
+    String& assign(const char* pFirst, const char* pLast);          // 0x00454cb0
+    String& operator=(const String& x)
+    {
+        if (&x != this)
+            assign(x.mpBegin, x.mpEnd);
+        return *this;
+    }
+};
+// eastl::map<unsigned, string>
+struct URLMap { String& operator[](const unsigned& nKey); };        // 0x00546930
+extern URLMap gURLs;                                                // 0x015f5bbc
+
+// @ 0x00621540
+void __cdecl SetCleanURL(unsigned nKey, const char* pURL)
+{
+    if (pURL) {
+        String sURL(pURL);
+        sURL.EraseFront(0, sURL.find_first_not_of(":/\\", 0, 3));
+        while (!sURL.empty() && !isalnum((unsigned char)sURL[sURL.size() - 1]))
+            sURL.erase(sURL.size() - 1);
+        if (!sURL.empty())
+            gURLs[nKey] = sURL;
+    }
+}
+}  // namespace port_00621540
