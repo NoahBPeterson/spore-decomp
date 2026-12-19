@@ -292,34 +292,56 @@ int EALayer3Core::AdjustOffset(float* a2)
     return -iv;
 }
 
-// @ 0x0114a750  (best-effort)
+// The samples a channel has waiting: how many, and where they start.
+struct PendingSamples
+{
+    char m_pad00[0x14];
+    int  mCount;   // +0x14
+    int  mStart;   // +0x18
+};
+
+// @ 0x0114a750
 void EALayer3Core::AppendSamples(int a2, int a3, int a4, int a5, int a6)
 {
-    int N = i32(0x4c);
-    if (0 < *(int*)(a5 + 0x14)) {
-        memmove((void*)a4, (void*)((char*)a4 + *(int*)(a5 + 0x18) * 4), *(int*)(a5 + 0x14) * 4);
-        *(int*)(a5 + 0x18) = 0;
+    const float* const decoded = (const float*)a2;
+    const float* const previous = (const float*)a3;
+    float* const buffer = (float*)a4;
+    PendingSamples* const pending = (PendingSamples*)a5;
+
+    if (pending->mCount > 0)
+    {
+        memmove(buffer, buffer + pending->mStart, pending->mCount * sizeof(float));
+        pending->mStart = 0;
     }
-    if (f32(0x44) >= 1.0f) {
-        if (a6 == 0) {
-            memcpy((void*)((char*)a4 + *(int*)(a5 + 0x14) * 4), (void*)a2, N * 4);
-            *(int*)(a5 + 0x14) += N;
-            return;
+    if (f32(0x44) >= 1.0f)
+    {
+        if (a6 == 0)
+        {
+            memcpy(buffer + pending->mCount, decoded, i32(0x4c) * sizeof(float));
+            pending->mCount += i32(0x4c);
         }
-        memcpy((void*)((char*)a4 + *(int*)(a5 + 0x14) * 4), (void*)a2, a6 * 4);
-        Interpolate(a2, a3, (float*)((char*)a4 + (*(int*)(a5 + 0x14) + a6) * 4), a6);
-        *(int*)(a5 + 0x14) += N + a6;
-        return;
+        else
+        {
+            memcpy(buffer + pending->mCount, decoded, a6 * sizeof(float));
+            Interpolate(a2, a3, buffer + (pending->mCount + a6), a6);
+            pending->mCount += i32(0x4c) + a6;
+        }
     }
-    if (a6 == 0) {
-        memcpy((void*)((char*)a4 + *(int*)(a5 + 0x14) * 4), (void*)a2, N * 4);
-        memcpy((void*)((char*)a4 + (*(int*)(a5 + 0x14) + N) * 4), (void*)a3, N * 4);
-        *(int*)(a5 + 0x14) += N * 2;
-        return;
+    else
+    {
+        if (a6 == 0)
+        {
+            memcpy(buffer + pending->mCount, decoded, i32(0x4c) * sizeof(float));
+            memcpy(buffer + (pending->mCount + i32(0x4c)), previous, i32(0x4c) * sizeof(float));
+            pending->mCount += i32(0x4c) * 2;
+        }
+        else
+        {
+            Interpolate(a2, a3, buffer + pending->mCount, a6);
+            memcpy(buffer + (pending->mCount + i32(0x4c)), previous - a6, (i32(0x4c) + a6) * sizeof(float));
+            pending->mCount += i32(0x4c) * 2 + a6;
+        }
     }
-    Interpolate(a2, a3, (float*)((char*)a4 + *(int*)(a5 + 0x14) * 4), a6);
-    memcpy((void*)((char*)a4 + (*(int*)(a5 + 0x14) + N) * 4), (void*)(a3 + a6 * -4), (N + a6) * 4);
-    *(int*)(a5 + 0x14) += a6 + N * 2;
 }
 
 // @ 0x0114a8b0
