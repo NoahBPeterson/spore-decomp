@@ -1,3 +1,3 @@
 # va  diff-bytes  reason (compiled /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-)
 00cdab10  1009  FUN_00cdab10: IncrementGoalProgress reconstructed (timer stop, player tribe, 0x10-byte goal-history record, goal-id 1/2 branches, TP_AddSegment, achievements, trigger/action/string-context, history flag clear) but only 656 vs 1179 bytes; the combatant-list damage/state scan, the terrain-sphere property-array range check and several message/vtable blocks are omitted.
-00cdb4c0  388  FUN_00cdb4c0: ordered pair-map de-serialiser reconstructed (erase, reader vtbl walk, ReadInt32 key/value, binary lower_bound and in-place insert/grow) but 383 vs 339 bytes; the original uses eastl erase/insert helpers and a different key-compare/insert layout.
+00cdb4c0  388  schedule: 2026-12-19: rebuilt with the eastl vector_map; 2 differing lines left, the order of the two stores that append the pair.
