@@ -755,23 +755,6 @@ struct SubjectB {
     FourHashMaps mMaps;   // +0x28
 };
 
-// @ 0x006763E0
-SubjectB* __fastcall FUN_006763e0(SubjectB* pThis)
-{
-    pThis->mpVtbl = (void*)0x0140116C;
-    pThis->mp04   = 0;
-    pThis->mp08   = 0;
-    pThis->mp0c   = 0;
-    pThis->mu10   = 0;
-    pThis->mu14   = 0;
-    pThis->mb24   = 0;
-    pThis->mMaps.m0.init();
-    pThis->mMaps.m1.init();
-    pThis->mMaps.m2.init();
-    pThis->mMaps.m3.init();
-    return pThis;
-}
-
 // ---------------------------------------------------------------------------
 // 0x00676490 : deleting destructor for SubjectB.
 // ---------------------------------------------------------------------------
@@ -856,3 +839,58 @@ void __cdecl FUN_00676540(IPropWriter* pWriter, U32Vec* pVec)
 namespace ContainerWriter {
 template bool WriteContents<Set<TypedValue<Uint32Type> >, HashTable<Set<TypedValue<Uint32Type> >::Element> >(Writer*, const char*, const HashTable<Set<TypedValue<Uint32Type> >::Element>*);
 }  // namespace ContainerWriter
+
+// ---------------------------------------------------------------------------
+// 0x006763e0: the same code as 0x006763e0, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_006763e0 {
+extern void* gEmptyBucketArray[2];                                  // 0x0154df28
+struct RehashPolicy {
+    float    mfMaxLoadFactor;
+    float    mfGrowthFactor;
+    unsigned mnNextResize;
+    RehashPolicy() : mfMaxLoadFactor(1.0f), mfGrowthFactor(2.0f), mnNextResize(0) {}
+};
+// eastl::hash_map
+struct ItemMap {
+    int          mnHash;
+    void**       mpBucketArray;     // +0x04
+    unsigned     mnBucketCount;     // +0x08
+    unsigned     mnElementCount;    // +0x0c
+    RehashPolicy mRehashPolicy;     // +0x10
+    int          mnAllocator;
+    ItemMap() : mnBucketCount(0), mnElementCount(0), mRehashPolicy() { reset(); }
+    void reset()
+    {
+        mnBucketCount = 1;
+        mpBucketArray = gEmptyBucketArray;
+        mnElementCount = 0;
+        mRehashPolicy.mnNextResize = 0;
+    }
+};
+// eastl::vector
+struct ItemVector {
+    void* mpBegin;
+    void* mpEnd;
+    void* mpCapacity;
+    ItemVector() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+};
+struct SaveArea {
+    virtual ~SaveArea();
+    int        mnA, mnB;
+    ItemVector mItems;              // +0x0c
+    int        mnData18[3];
+    bool       mbOpen;              // +0x24
+    ItemMap    mMaps1;              // +0x28
+    ItemMap    mMaps2;
+    ItemMap    mMaps3;
+    ItemMap    mMaps4;
+    SaveArea();
+};
+
+// @ 0x006763e0
+SaveArea::SaveArea()
+    : mnA(0), mnB(0), mbOpen(false)
+{
+}
+}  // namespace port_006763e0
