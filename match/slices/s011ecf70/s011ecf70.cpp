@@ -34,13 +34,13 @@ extern "C" int __cdecl strncpy_s_dummy(void);
 namespace rw { namespace core { namespace stdc {
 
 char* ConvertU32ToA(char* buf, int value);                         // 0x011ecf70
-char* ConvertI64ToA_rec(char* buf, int lo, int hi);               // 0x011ecfa0
+char* ConvertI64ToA_rec(char* buf, long long value);               // 0x011ecfa0
 char* ConvertU32ToBase(char* buf, uint value, uint base);         // 0x011ecff0
 char* ConvertU64ToBase(char* buf, unsigned long long value, uint base, uint a5); // 0x011ed020
 char* ConvertU32ToHexUpper(char* buf, uint value);                // 0x011ed070
 char* ConvertU32ToHexLower(char* buf, uint value);                // 0x011ed0b0
 char* ConvertIToA(uint value, char* buf, int base);               // 0x011ed0f0
-char* ConvertI64ToA(int lo, int hi, char* buf, int base, int a5); // 0x011ed190
+char* ConvertI64ToA(long long value, char* buf, int base, int a5); // 0x011ed190
 char* ConvertU32ToStr(uint value, char* buf, int asHex);          // 0x011ed230
 ushort* CopyAtoW(ushort* dst, const char* src);                   // 0x011ed270
 uint*  Memset32(uint* dst, uint value, uint size);                // 0x011ed2a0
@@ -108,16 +108,14 @@ char* rw::core::stdc::ConvertU32ToA(char* buf, int value)
 // 0x011ecfa0: rw::core::stdc::ConvertI64ToA_rec
 // ---------------------------------------------------------------------------
 // 0x011ecfa0 (byte-exact lifted version: match/slices/s011ecfa0/s011ecfa0.cpp)
-char* rw::core::stdc::ConvertI64ToA_rec(char* buf, int lo, int hi)
+char* rw::core::stdc::ConvertI64ToA_rec(char* buf, long long value)
 {
-    if (hi < 0 || (hi == 0 && (uint)lo <= 0))
-        return buf;
-    long long v = ((long long)hi << 32) | (unsigned)lo;
-    long long q = v / 10;
-    int r = (int)(v % 10);
-    char* p = ConvertI64ToA_rec(buf, (int)q, (int)(q >> 32));
-    *p = (char)r + '0';
-    return p + 1;
+    if (value >= 10) {
+        buf = ConvertI64ToA_rec(buf, value / 10);
+        value %= 10;
+    }
+    *buf = (char)(value + '0');
+    return buf + 1;
 }
 
 // ---------------------------------------------------------------------------
@@ -228,31 +226,28 @@ char* rw::core::stdc::ConvertIToA(uint value, char* buf, int base)
 // 0x011ed190: rw::core::stdc::ConvertI64ToA
 // ---------------------------------------------------------------------------
 // @ 0x011ed190
-char* rw::core::stdc::ConvertI64ToA(int lo, int hi, char* buf, int base, int a5)
+char* rw::core::stdc::ConvertI64ToA(long long value, char* buf, int base, int a5)
 {
-    char* start = buf;
-    if (hi < 0 && base == 10 && a5 == 0) {
-        if (lo == 0 && hi == (int)0x80000000) {
+    char* const start = buf;
+    if (value < 0 && base == 10 && a5 == 0) {
+        if (value == (long long)0x8000000000000000) {
             StringCopyBounded(buf, "-9223372036854775808");
-            return buf;
+            return start;
         }
         *buf++ = '-';
-        long long v = -(((long long)hi << 32) | (unsigned)lo);
-        lo = (int)v;
-        hi = (int)(v >> 32);
+        value = -value;
     }
-    if ((lo | hi) == 0) {
+    if (value == 0) {
         *buf = '0';
-        buf[1] = 0;
+        ++buf;
+        *buf = 0;
         return start;
     }
-    if (base == 10 && a5 == 0) {
-        char* q = ConvertI64ToA_rec(buf, lo, hi);
-        *q = 0;
-        return start;
-    }
-    char* q = ConvertU64ToBase(buf, ((unsigned long long)(uint)hi << 32) | (uint)lo, (uint)base, (uint)a5);
-    *q = 0;
+    if (base == 10 && a5 == 0)
+        buf = ConvertI64ToA_rec(buf, value);
+    else
+        buf = ConvertU64ToBase(buf, value, base, a5);
+    *buf = 0;
     return start;
 }
 
@@ -262,19 +257,18 @@ char* rw::core::stdc::ConvertI64ToA(int lo, int hi, char* buf, int base, int a5)
 // @ 0x011ed230
 char* rw::core::stdc::ConvertU32ToStr(uint value, char* buf, int asHex)
 {
+    char* const start = buf;
     if (value == 0) {
         *buf = '0';
-        buf[1] = (char)value;
-        return buf;
+        buf[1] = 0;
+        return start;
     }
-    if (asHex == 0) {
-        char* q = ConvertU32ToHexUpper(buf, value);
-        *q = 0;
-        return buf;
-    }
-    char* q = ConvertU32ToHexLower(buf, value);
-    *q = 0;
-    return buf;
+    if (asHex == 0)
+        buf = ConvertU32ToHexUpper(buf, value);
+    else
+        buf = ConvertU32ToHexLower(buf, value);
+    *buf = 0;
+    return start;
 }
 
 // ---------------------------------------------------------------------------
@@ -627,10 +621,28 @@ void EmbeddedStateFixup(char* state, void* arena)
 // 0x011ed910: rw::graphics::EmbeddedState soft-state shader cleanup
 // ---------------------------------------------------------------------------
 // @ 0x011ed910
+// Header of one shader constant block in the state data. The values follow it.
+struct ShaderBlock
+{
+    ushort m_handle;      // +0x0  0 ends the list
+    ushort m_offset;      // +0x2  padding in front of the values
+    ushort m_size;        // +0x4  0: a pointer to the values follows instead
+    ushort m_pad6;
+};
+
+extern uint  g_softStateUpdated;        // 0x016f9110
+extern uint  g_shaderDataDirty[];       // 0x016f89f8  one bit per shader constant
+extern void* g_shaderData[];            // 0x016f65a8  current values of each shader constant
+
+__forceinline void SetDirtyBit(uint* words, uint index)
+{
+    words[index >> 5] |= 1 << (index & 0x1f);
+}
+
 void __fastcall EmbeddedStateCleanupShaders(char* state)
 {
-    uint flags = *(uint*)(state + 8);
-    char* p = (char*)(((uint)(state + 0x2b)) & 0xfffffff0u);
+    const uint flags = *(uint*)(state + 8);
+    char* p = (char*)((uint)(state + 0x2b) & 0xfffffff0u);
     if (flags & 1) {
         if (flags & 2)
             p += 4;
@@ -638,34 +650,26 @@ void __fastcall EmbeddedStateCleanupShaders(char* state)
             p += 0x40;
     }
     if (flags & 0x100000) {
-        char* old = p;
-        p = p + (*(ushort*)(p + 0xc) + 2) * 0xc;
-        EmbeddedState_DestroyShader(old);
+        char* const shaders = p;
+        p += (((ushort*)p)[6] + 2) * 12;
+        EmbeddedState_DestroyShader(shaders);
     }
-    if (*(byte*)(state + 8) & 8) {
-        char* e = p;
-        ushort h = *(ushort*)e;
-        p += 8;
-        if (h != 0) {
-            for (;;) {
-                if (*(ushort*)(e + 4) <= 0) {
-                    p += 4;
-                } else {
-                    p = p + *(ushort*)(e + 2);
-                    if (*(void**)((char*)0x16f65a8 + h * 4) == p) {
-                        *(void**)((char*)0x16f65a8 + h * 4) = 0;
-                        *(uint*)0x16f9110 |= 8;
-                        uint idx = h >> 5;
-                        *(uint*)((char*)0x16f89f8 + idx * 4) |= 1u << (h & 0x1f);
-                    }
-                    p = p + *(ushort*)(e + 4);
+    if (*(uint*)(state + 8) & 8) {
+        const ShaderBlock* block = (const ShaderBlock*)p;
+        p += sizeof(ShaderBlock);
+        while (block->m_handle != 0) {
+            if (block->m_size > 0) {
+                p += block->m_offset;
+                if (g_shaderData[block->m_handle] == p) {
+                    g_shaderData[block->m_handle] = 0;
+                    g_softStateUpdated |= 8;
+                    SetDirtyBit(g_shaderDataDirty, block->m_handle);
                 }
-                e = p;
-                h = *(ushort*)e;
-                p += 8;
-                if (h == 0)
-                    break;
-            }
+                p += block->m_size;
+            } else
+                p += 4;
+            block = (const ShaderBlock*)p;
+            p += sizeof(ShaderBlock);
         }
     }
 }
@@ -849,29 +853,34 @@ uint rw::graphics::EmbeddedState::SetVertexDescriptor()
 // @ 0x011edcf0
 int rw::graphics::EmbeddedState::D3D9GetShaderData(short key)
 {
-    uint flags = m_softStateDirty;
-    ushort* p = (ushort*)(((uint)this + 0x2b) & 0xfffffff0u);
+    int result = 0;
+    char* p = (char*)alignedBase();
+    const uint flags = m_softStateDirty;
     if (flags & 1) {
         if (flags & 2)
-            p = (ushort*)((char*)p + 4);
+            p += 4;
         else
-            p = (ushort*)((char*)p + 0x40);
+            p += 0x40;
     }
     if (flags & 0x100000)
-        p += (p[6] + 2) * 6;
-    short s = (short)*p;
-    int result = 0;
-    while (s != 0) {
-        if (key == s) {
-            if (p[2] != 0)
-                return (int)((char*)p + 8) + p[1];
-            return *(int*)((char*)p + 8);
+        p += (((ushort*)p)[6] + 2) * 12;
+    const ShaderBlock* block = (const ShaderBlock*)p;
+    p += sizeof(ShaderBlock);
+    while (block->m_handle != 0) {
+        if (key == (short)block->m_handle)
+            {
+            if (block->m_size > 0)
+                result = (int)(p + block->m_offset);
+            else
+                result = *(int*)p;
+            break;
         }
-        if (p[2] == 0)
-            p += 6;
+        if (block->m_size > 0)
+            p += block->m_size + block->m_offset;
         else
-            p = (ushort*)((char*)p + 8 + p[1] + p[2]);
-        s = (short)*p;
+            p += 4;
+        block = (const ShaderBlock*)p;
+        p += sizeof(ShaderBlock);
     }
     return result;
 }

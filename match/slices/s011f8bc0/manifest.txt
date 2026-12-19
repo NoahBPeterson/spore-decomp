@@ -7,3 +7,4 @@ slices/s011f8bc0/s011f8bc0.cpp  ?PrimCount@Mesh@graphics@rw@@QAEHH@Z  011f95c0  
 slices/s011f8bc0/s011f8bc0.cpp  ?SetVertexBuffer@Mesh@graphics@rw@@QAEIIPAUVertexBuffer@23@@Z  011f9670  /vc71 /O2 /MD /Gy /TP
 slices/s011f8bc0/s011f8bc0.cpp  ?SetIndexBuffer@Mesh@graphics@rw@@QAEXPAUIndexBuffer@23@@Z  011f96e0  /vc71 /O2 /MD /Gy /TP
 slices/s011f8bc0/s011f8bc0.cpp  ?f011f9a90@@YAPAHPAIH@Z  011f9a90  /vc71 /O2 /MD /Gy /TP
+slices/s011f8bc0/s011f8bc0.cpp  ?FUN_011f9250@@YAPAXPAHPAD@Z  011f9250  /vc71 /O2 /MD /Gy /TP
