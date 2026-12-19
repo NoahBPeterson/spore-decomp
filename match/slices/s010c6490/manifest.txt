@@ -9,3 +9,4 @@ slices/s010c6490/s010c6490.cpp  ??0hkSimpleMeshShape@@QAE@M@Z  010c6890  /O2 /MD
 slices/s010c6490/s010c6490_lift.cpp  @FUN_010c6490@8  010c6490  /vc71 /O2 /MD /Gy /TP
 slices/s010c6490/s010c6490.cpp  ?getChildShape@hkSimpleMeshShape@@QBEPAXIPAX@Z  010c6700  /O2 /MD /Gy /EHsc /TP /vc71
 slices/s010c6490/s010c6490.cpp  ?getAabb@hkSimpleMeshShape@@QBEXABUhkTransform@@MAAUhkAabb@@@Z  010c6570  /O2 /MD /Gy /EHsc /TP /vc71
+slices/s010c6490/s010c6490.cpp  ?collideSpheres@hkPlaneShape@@QBEXPBXPAVhkVector4@@@Z  010c6c20  /vc71 /O2 /MD /Gy /EHsc /TP
