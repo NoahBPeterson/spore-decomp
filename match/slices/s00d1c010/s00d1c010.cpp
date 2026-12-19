@@ -421,49 +421,6 @@ u8 SP::cGameEditModeStrategy::Shutdown()
 }
 
 // ===========================================================================
-// FUN_00d1c9e0  (cIGonzagoSubsystem slot +0x18 -- PostGameModeTransition)
-// this == object+0x08
-// ===========================================================================
-// @ 0x00d1c9e0
-void SP::cGameEditModeStrategyGz::FUN_00d1c9e0(int guard, void* mode)
-{
-    if (((VFnVp_r)mpVftable0[0x20 / 4])(this) == mode)
-        return;
-    ((VFnVp)mpVftable0[0x44 / 4])(this, mode);
-    if (guard == 0x1654c06) {
-        if (mode != (void*)0x1654c06)
-            goto after;
-    } else if (mode != (void*)0x1654c06) {
-        ((VFnV)mpVftable0[0x4c / 4])(this);
-        return;
-    }
-    {
-        void* eff = EffectsManagerPtr();
-        ((VFnVii)VFN(eff, 0x98))(eff, 8, 1);
-        ((cGameNounManager*)NounManager())->RemoveNounsOfType(0x36be27e);
-        if (g15826ac != g15826b0)
-            FUN_00d1c610((int)FNV1_String16(g15826ac, 0x811c9dc5, 1), 1);
-        void* cur = GetGameTerrainCursor();
-        ((VFnVp)VFN(cur, 0x58))(cur, &mMembers);
-        ((VFnV)mpVftable0[0x4c / 4])(this);
-        return;
-    }
-after:
-    if (mode == (void*)-1 || mode == (void*)0x2ccd1d2) {
-        ((cGameNounManager*)NounManager())->FUN_00b25fe0();
-    } else {
-        FUN_00b99670();
-        FUN_00b99530(0, 0, 0);
-        FUN_00ba1280();
-    }
-    if (mode != (void*)0x1654c01) {
-        void* eff = EffectsManagerPtr();
-        ((VFnVii)((void**)eff)[0x98 / 4])(eff, 8, 0);
-    }
-    ((VFnV)mpVftable0[0x4c / 4])(this);
-}
-
-// ===========================================================================
 // FUN_00d1c610  -- scenario-record loader (approx; PDB name unreliable)
 // ===========================================================================
 // @ 0x00d1c610
@@ -482,3 +439,151 @@ u32 SP::cGameEditModeStrategy::SaveScenario()
 {
     return 0;
 }
+
+// ---------------------------------------------------------------------------
+// 0x00d1c9e0: the same code as 0x00d1c9e0, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00d1c9e0 {
+struct App {
+    virtual void v00();
+    virtual void v04();
+    virtual void v08();
+    virtual void v0c();
+    virtual void v10();
+    virtual void v14();
+    virtual void v18();
+    virtual void v1c();
+    virtual void v20();
+    virtual void v24();
+    virtual void v28();
+    virtual void v2c();
+    virtual void v30();
+    virtual void v34();
+    virtual void v38();
+    virtual void v3c();
+    virtual void v40();
+    virtual void v44();
+    virtual void v48();
+    virtual void v4c();
+    virtual void v50();
+    virtual void v54();
+    virtual void v58();
+    virtual void v5c();
+    virtual void v60();
+    virtual void v64();
+    virtual void v68();
+    virtual void v6c();
+    virtual void v70();
+    virtual void v74();
+    virtual void v78();
+    virtual void v7c();
+    virtual void v80();
+    virtual void v84();
+    virtual void v88();
+    virtual void v8c();
+    virtual void v90();
+    virtual void v94();
+    virtual void SetFlag(int nFlag, int nValue);                    // +0x98
+};
+struct Space {
+    void SetMusic(unsigned nID);    // 0x00b22650
+    void StopMusic();               // 0x00b25fe0
+};
+struct EntryEditor {
+    virtual void v00();
+    virtual void v04();
+    virtual void v08();
+    virtual void v0c();
+    virtual void v10();
+    virtual void v14();
+    virtual void v18();
+    virtual void v1c();
+    virtual void v20();
+    virtual void v24();
+    virtual void v28();
+    virtual void v2c();
+    virtual void v30();
+    virtual void v34();
+    virtual void v38();
+    virtual void v3c();
+    virtual void v40();
+    virtual void v44();
+    virtual void v48();
+    virtual void v4c();
+    virtual void v50();
+    virtual void v54();
+    virtual void Enter(void* pEntry);                               // +0x58
+};
+struct NameList {
+    const char* mpBegin;
+    const char* mpEnd;
+    bool empty() const { return mpBegin == mpEnd; }
+};
+extern NameList    gNames;          // 0x015826ac
+extern const char* gpNamesBegin;    // 0x015826ac
+extern const char* gpNamesEnd;      // 0x015826b0
+App*         __cdecl GetApp();      // 0x0067ddd0
+Space*       __cdecl GetSpace();    // 0x00b3d300
+EntryEditor* __cdecl GetEditor();   // 0x00b30d70
+unsigned __cdecl HashString(const char* pText, unsigned nSeed, int nCase);                  // 0x00932f30
+void __cdecl PlayName(unsigned nID, int nFlags);                    // 0x00d1c610
+void __cdecl StopCamera();          // 0x00b99670
+void __cdecl SetCameraTarget(int nParam1, int nParam2, int nParam3);                        // 0x00b99530
+void __cdecl ResetCamera();         // 0x00ba1280
+struct EditMode {
+    virtual void v00();
+    virtual void v04();
+    virtual void v08();
+    virtual void v0c();
+    virtual void v10();
+    virtual void v14();
+    virtual void v18();
+    virtual void v1c();
+    virtual int  GetMode();         // +0x20
+    virtual void v24();
+    virtual void v28();
+    virtual void v2c();
+    virtual void v30();
+    virtual void v34();
+    virtual void v38();
+    virtual void v3c();
+    virtual void v40();
+    virtual void StoreMode(int nMode);                              // +0x44
+    virtual void v48();
+    virtual void OnModeChanged();   // +0x4c
+    char mData4[0x34];
+    int  mEntry;                    // +0x38
+    void SetMode(int nOldMode, int nMode);
+};
+
+// @ 0x00d1c9e0
+void EditMode::SetMode(int nOldMode, int nMode)
+{
+    if (GetMode() == nMode)
+        return;
+    StoreMode(nMode);
+    if (nOldMode != 0x1654c06 && nMode != 0x1654c06) {
+        OnModeChanged();
+        return;
+    }
+    if (nMode == 0x1654c06) {
+        GetApp()->SetFlag(8, 1);
+        GetSpace()->SetMusic(0x36be27e);
+        if (gpNamesBegin != gpNamesEnd)
+            PlayName(HashString(gpNamesBegin, 0x811c9dc5, 1), 1);
+        GetEditor()->Enter(&mEntry);
+    } else {
+        if (nMode != -1 && nMode != 0x2ccd1d2) {
+            StopCamera();
+            SetCameraTarget(0, 0, 0);
+            ResetCamera();
+        } else {
+
+            GetSpace()->StopMusic();
+        }
+        if (nMode != 0x1654c01)
+            GetApp()->SetFlag(8, 0);
+    }
+    OnModeChanged();
+}
+}  // namespace port_00d1c9e0
