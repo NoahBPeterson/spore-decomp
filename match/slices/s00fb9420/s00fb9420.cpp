@@ -1,6 +1,7 @@
 // Slice s00fb9420 -- SP::TextureManager / render-resource helpers
 // Region flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast  (SSE for float, x87 st(0) for double returns)
 #include <math.h>
+#include "sse_helpers.h"
 typedef unsigned int uint;
 
 // Animation keys and the vectors that hold them.
@@ -277,37 +278,34 @@ float* __fastcall FUN_00fb9610(int param_1, int junk, float* param_2, float para
 // @ 0x00fb9740 -- FUN_00fb9740
 // Wraps a time value into a normalized [0,1) fraction and samples the same
 // (x, value) ramp table as FUN_00fb9870, clamping outside the key range.
-double __fastcall FUN_00fb9740(int param_1, int junk, float param_2) {
-    float f = (param_2 * *(float*)0x13f1f0c) * *(float*)0x13f1f0c * *(float*)0x140ebc0;
-    float* p = *(float**)(param_1 + 0x1a8);
-    f = (f - (float)(int)f) * *(float*)0x13f1164;
-    int n = (*(int*)(param_1 + 0x1ac) - (int)p) >> 3;
-    float a = 1.0f;
-    float b = 1.0f;
+double __fastcall FUN_00fb9740(int param_1, int, float time)
+{
+    time *= 0.016666668f;
+    time *= 0.016666668f;
+    time *= 0.041666668f;
+    time = (time - (float)SseTruncToInt(time)) * 24.0f;
+    const CurveKeys& keys = *(const CurveKeys*)(param_1 + 0x1a8);
+    const int count = keys.size();
+    float from = 1.0f;
+    float to = 1.0f;
     float t = 0.0f;
-    if (n != 0) {
-        if (f < p[0] || p[n * 2 - 2] <= f) {
-            a = p[n * 2 - 1];
-            b = p[1];
-            t = (f - p[n * 2 - 2]) / (p[0] - p[n * 2 - 2]);
+    if (count != 0) {
+        if (time < keys[0].m_time || time >= keys[count - 1].m_time) {
+            from = keys[count - 1].m_value;
+            to = keys[0].m_value;
+            t = (time - keys[count - 1].m_time) / (keys[0].m_time - keys[count - 1].m_time);
         } else {
-            int i = 0;
-            float* q = p;
-            if (0 < n - 1) {
-                do {
-                    if (q[0] <= f && f < q[2]) {
-                        a = p[i * 2 + 1];
-                        b = p[i * 2 + 3];
-                        t = (f - p[i * 2]) / (p[i * 2 + 2] - p[i * 2]);
-                        break;
-                    }
-                    i++;
-                    q += 2;
-                } while (i < n - 1);
+            for (int i = 0; i < count - 1; ++i) {
+                if (time >= keys[i].m_time && time < keys[i + 1].m_time) {
+                    from = keys[i].m_value;
+                    to = keys[i + 1].m_value;
+                    t = (time - keys[i].m_time) / (keys[i + 1].m_time - keys[i].m_time);
+                    break;
+                }
             }
         }
     }
-    return (b - a) * t + a;
+    return from + (to - from) * t;
 }
 
 // @ 0x00fb9950 -- FUN_00fb9950
