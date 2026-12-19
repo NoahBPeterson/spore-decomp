@@ -122,12 +122,24 @@ struct KeyVec {                                   // eastl::vector<Key,sp_vector
         e -= (last - first);
     }
 };
+inline IdPair* CopyIds(IdPair* first, IdPair* last, IdPair* result)
+{
+    return (IdPair*)memcpy(result, first, (unsigned)((unsigned)last - (unsigned)first)) + (last - first);
+}
+inline void DestroyIds(IdPair* first, IdPair* last)
+{
+    for (; first != last; ++first)
+        first->~IdPair();
+}
 struct IdVec {                                    // eastl::vector<IdPair>
     IdPair* b; IdPair* e; IdPair* c;
     void DoInsertValue(IdPair* pos, const IdPair* v);                 // @ 0x4786e0
-    __forceinline void erase(IdPair* first, IdPair* last) {
-        memcpy(first, last, (unsigned)((char*)e - (char*)last));
+    __forceinline IdPair* erase(IdPair* first, IdPair* last)
+    {
+        IdPair* const position = CopyIds(last, e, first);
+        DestroyIds(position, e);
         e -= (last - first);
+        return first;
     }
 };
 struct IntVec {                                   // eastl::vector<int> kept sorted + unique
@@ -250,23 +262,22 @@ void AssetSet::FUN_00f2b690(IdVec* out, uint32_t flags)
     out->erase(out->b, out->e);
     PtrVec v;
     Collect(&v, flags, 0);
-    uint32_t n = (uint32_t)(v.e - v.b);
+    const uint32_t n = (uint32_t)(v.e - v.b);
     for (uint32_t i = 0; i < n; i++) {
-        Ref* r = v.b[i];
-        if ((r->idLo & r->idHi) != 0xffffffff) {
-            IdPair* p = out->e;
+        const unsigned __int64& id = v.b[i]->id;
+        if (id != (unsigned __int64)-1) {
+            IdPair* const p = out->e;
             if (p < out->c) {
                 out->e = p + 1;
-                if (p) { p->lo = r->idLo; p->hi = r->idHi; }
-            } else {
-                out->DoInsertValue(p, (IdPair*)&r->idLo);
-            }
+                if (p)
+                    *p = (const IdPair&)id;
+            } else
+                out->DoInsertValue(p, (const IdPair*)&id);
         }
     }
     SortIds(out->b, out->e);
-    IdPair* end = out->e;
-    IdPair* newEnd = UniqueIds(out->b, end);
-    out->erase(newEnd, end);
+    IdPair* const end = out->e;
+    out->erase(UniqueIds(out->b, end), end);
 }
 
 // @ 0x00f2b790  Mark references whose local key exists but whose companion resource does not.
