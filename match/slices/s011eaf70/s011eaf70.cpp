@@ -334,10 +334,70 @@ void RwArenaSubrefsData::releaseBlocks()
 }
 
 // ---------------------------------------------------------------------------------------------------------
-// 011eb1d0 / 011eb2f0: arena block grow helpers. Both clamp the requested count
-// against twice the current one (via the FP round), reallocate the backing store
-// through the object's vtable[1] and memcpy the old contents across.
+// 011eb1d0 / 011eb2f0: a growable table whose storage comes from an arena allocator. Growing takes the
+// requested capacity or twice the current one, whichever is larger, and copies the old items across.
 // ---------------------------------------------------------------------------------------------------------
+// A block of memory: the first part is the block, the other three stay unused here.
+struct MemoryResource
+{
+	void* mParts[4];
+};
+struct MemoryRequestPart
+{
+	unsigned int mSize;
+	unsigned int mAlign;
+	MemoryRequestPart(unsigned int size = 0, unsigned int align = 1) : mSize(size), mAlign(align) {}
+};
+struct MemoryRequest
+{
+	MemoryRequestPart mParts[4];
+	MemoryRequest(unsigned int size, unsigned int align) { mParts[0] = MemoryRequestPart(size, align); }
+};
+struct RwArenaAllocator
+{
+	virtual void slot0();
+	virtual void Allocate(MemoryResource* result, const MemoryRequest& request, int flags);
+	virtual void Free(const MemoryResource& resource);
+};
+
+template <typename T>
+struct RwArenaTable
+{
+	RwArenaAllocator* mAllocator;   // +0x00
+	MemoryResource    mResource;    // +0x04
+	T*                mItems;       // +0x14
+	unsigned int      mCapacity;    // +0x18
+	unsigned int      mCount;       // +0x1c
+
+	__forceinline void Grow(unsigned int requested)
+	{
+		if (requested < mCapacity)
+			return;
+
+		const float grown = mCapacity * 2.0f;
+		if (requested > grown)
+			mCapacity = requested;
+		else
+			mCapacity = (unsigned int)grown;
+
+		T* const oldItems = mItems;
+		const MemoryResource oldResource = mResource;
+		const MemoryRequest request(mCapacity * sizeof(T), 4);
+		MemoryResource result;
+		mAllocator->Allocate(&result, request, 0);
+		mResource = result;
+		mItems = (T*)mResource.mParts[0];
+		if (oldItems)
+		{
+			memcpy(mItems, oldItems, mCount * sizeof(T));
+			mAllocator->Free(oldResource);
+		}
+	}
+};
+
+struct SubrefRecord { unsigned int mWords[2]; };
+struct SubrefDictEntry { unsigned int mWords[6]; };
+
 // The grow helpers share one body; only the element size (in bytes) differs.
 static __forceinline void RwArenaGrow(int* self, unsigned int requested, unsigned int elemBytes)
 {
@@ -392,7 +452,7 @@ static __forceinline void RwArenaGrow(int* self, unsigned int requested, unsigne
 // @ 0x11eb1d0
 void RwArenaSubrefsData::growRec(unsigned int requested)
 {
-	RwArenaGrow((int*)this, requested, 8);
+	((RwArenaTable<SubrefRecord>*)this)->Grow(requested);
 }
 
 // @ 0x11eb2f0
