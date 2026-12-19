@@ -336,31 +336,27 @@ void Tree::m01204420(float p)
 void Tree::m012044e0()
 {
     char* t = (char*)this;
-    int d = *(int*)(t + 0xb0) - 1;
-    *(int*)(t + 0xb0) = d;
+    int d = --*(int*)(t + 0xb0);
     char* node = (char*)(*(int*)*(int*)t + *(int*)(t + d * 4 + 0x30) * 0x20);
     *(int*)(t + 0xb4) = 0;
-    int idx = *(int*)(node + 4);
-    __m128 v3 = *(const __m128*)(t + 0x20);
-    if (Get(v3, idx) >= *(float*)(node + 0x1c)) {
+    const __m128& hi = *(const __m128*)(t + 0x20);
+    if (Get(hi, *(int*)(node + 4)) >= *(float*)(node + 0x1c)) {
         if (*(int*)(node + 0x10) == -1) {
             *(int*)(t + d * 4 + 0x30) = *(int*)(node + 0x14);
-            *(int*)(t + 0xb0) = d + 1;
+            ++*(int*)(t + 0xb0);
         } else {
             *(int*)(t + 0xb4) = *(int*)(node + 0x10);
             *(int*)(t + 0xb8) = *(int*)(node + 0x14);
         }
     }
-    __m128 v1 = *(const __m128*)(t + 0x10);
-    if (*(float*)(node + 0x18) >= Get(v1, idx)) {
+    if (*(float*)(node + 0x18) >= Get(*(const __m128*)(t + 0x10), *(int*)(node + 4))) {
         if (*(int*)(node + 8) == -1) {
-            int c = *(int*)(t + 0xb0);
-            *(int*)(t + c * 4 + 0x30) = *(int*)(node + 0xc);
-            *(int*)(t + 0xb0) = c + 1;
-            return;
+            *(int*)(t + *(int*)(t + 0xb0) * 4 + 0x30) = *(int*)(node + 0xc);
+            ++*(int*)(t + 0xb0);
+        } else {
+            *(int*)(t + 0xb4) += *(int*)(node + 8);
+            *(int*)(t + 0xb8) = *(int*)(node + 0xc);
         }
-        *(int*)(t + 0xb4) = *(int*)(t + 0xb4) + *(int*)(node + 8);
-        *(int*)(t + 0xb8) = *(int*)(node + 0xc);
     }
 }
 
