@@ -731,40 +731,61 @@ void* W::CreateAction(int a, void* b, void* c, float d)
     return v;
 }
 
-// @ 0x00f445c0
-void* W::PickAction(int* a)
+// The calls that PickAction makes on the panel, its item list and its two maps.
+struct ActionRef;
+struct PanelActions
 {
-    if (*a == -2) {
-        if (mpActive == 0)
-            ((void(__thiscall*)(void*, void*, void*))FUN_00f43420)(this, a + 1, a + 4);
+    ActionRec* FUN_00f3e8a0(int key);                        // 0x00f3e8a0
+    void       FUN_00f43420(void* first, void* second);      // 0x00f43420
+    void       FUN_00f3da90(WorldItem* item, int mode);      // 0x00f3da90
+    void       FUN_00f40bb0(WorldItem* item, ActionRef* ref);   // 0x00f40bb0
+};
+struct PanelItems { int FUN_00f2ed20(const int* key); };     // 0x00f2ed20
+struct RefHolder { void FUN_00b5f950(ActionRef* ref); };     // 0x00b5f950
+struct IndexByRef { int& FUN_00b474c0(ActionRef* const& ref); };        // 0x00b474c0
+struct RefByIndex { RefHolder& FUN_00b6ff20(const int& index); };       // 0x00b6ff20
+struct IMessageServer
+{
+    virtual void v0();
+    virtual void v1();
+    virtual void v2();
+    virtual void v3();
+    virtual void v4();
+    virtual int  Post(int message, int argument, int unused);   // +0x14
+};
+ActionRef* FUN_00f3fa20(W* self, WorldItem* item, ActionRec* record, void* active);   // 0x00f3fa20
+
+// @ 0x00f445c0
+void* W::PickAction(int* key)
+{
+    PanelActions* const actions = (PanelActions*)this;
+    if (*key == -2)
+    {
+        if (!mpActive)
+            actions->FUN_00f43420(key + 1, key + 4);
         return mpActive;
     }
 
-    void* item = 0;
-    ActionRec* rec = (ActionRec*)((void*(__thiscall*)(void*, void*))FUN_00f3e8a0)(this, (void*)*a);
-    if (rec != 0) {
-        World* w = mpWorld;
-        void* base;
-        if (w->mItemsSize < 0x3fffffffu)
-            base = (char*)w->mItemsBegin + w->mItemsSize * 0x238;
-        else
-            base = w->mItemsEnd;
-        if (FUN_00ef1990(base, w->mItemsEnd, a) < 0x400) {
-            int index = ((int(__thiscall*)(void*, void*))FUN_00f2ed20)((char*)w + 0x2c10, a);
-            WorldItem* v = (WorldItem*)((char*)w->mItemsBegin + 4 + index * 0x238);
-            v->mIndex = (uint32_t)index;
-            item = v;
-            void* active = FUN_00efc520();
-            void* ref = FUN_00f3fa20(rec, active);
-            int* h = (int*)((void*(__thiscall*)(void*, void*))FUN_00b474c0)(mSet090, &ref);
-            *h = index;
-            void* slot = ((void*(__thiscall*)(void*, void*))FUN_00b6ff20)(mSet0B0, &ref);
-            ((void(__thiscall*)(void*, void*))FUN_00b5f950)(slot, ref);
-            ((void(__thiscall*)(void*, void*, int))FUN_00f3da90)(this, v, 0);
-            ((void(__thiscall*)(void*, void*, void*))FUN_00f40bb0)(this, v, ref);
-            void* srv = FUN_00883860();
-            ((int(__thiscall*)(void*, int, int, int))(*((void***)srv))[0x14 / 4])(
-                srv, 0x07311fe9, *a, 0);
+    WorldItem* item = 0;
+    ActionRec* const record = actions->FUN_00f3e8a0(*key);
+    if (record)
+    {
+        World* const world = mpWorld;
+        void* const end = world->mItemsEnd;
+        void* const last = world->mItemsSize < 0x3fffffffu ? (char*)world->mItemsBegin + world->mItemsSize * 0x238 : end;
+        if ((unsigned int)FUN_00ef1990(last, end, key) < 0x400)
+        {
+            int index = ((PanelItems*)&world->mItemsBegin)->FUN_00f2ed20(key);
+            item = (WorldItem*)((char*)mpWorld->mItemsBegin + index * 0x238 + 4);
+            const int indexKey = index;
+            *(int*)((char*)item + 0x228) = index;
+            ActionRef* const ref = FUN_00f3fa20(this, item, record, FUN_00efc520());
+            ActionRef* const refKey = ref;
+            ((IndexByRef*)mSet090)->FUN_00b474c0(refKey) = index;
+            ((RefByIndex*)mSet0B0)->FUN_00b6ff20(indexKey).FUN_00b5f950(ref);
+            actions->FUN_00f3da90(item, 0);
+            actions->FUN_00f40bb0(item, ref);
+            ((IMessageServer*)FUN_00883860())->Post(0x07311fe9, *(int*)item, 0);
         }
     }
     return item;
