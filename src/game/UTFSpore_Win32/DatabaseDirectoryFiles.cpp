@@ -1178,46 +1178,66 @@ RBNodeIter RBTree::EraseIterator(RBNodeIter it)
 }
 }}  // namespace EA::ResourceMan
 
+struct TreeNode_008d7220 {
+    TreeNode_008d7220* mpRight;   // +0x00
+    TreeNode_008d7220* mpLeft;   // +0x04
+    TreeNode_008d7220* mpParent;   // +0x08
+    int mnColor;   // +0x0c
+};
+struct RecordNode_008d7220 : TreeNode_008d7220 {
+    EA::ResourceMan::Key mKey;   // +0x10
+};
+struct RecordIterator_008d7220 {
+    TreeNode_008d7220* mpNode;
+    RecordIterator_008d7220() {}
+    explicit RecordIterator_008d7220(TreeNode_008d7220* node) : mpNode(node) {}
+    RecordIterator_008d7220(const RecordIterator_008d7220& other) : mpNode(other.mpNode) {}
+};
+struct InsertResult_008d7220 {
+    RecordIterator_008d7220 first;
+    bool second;
+    InsertResult_008d7220(const RecordIterator_008d7220& position, const bool& inserted) : first(position), second(inserted) {}
+};
+TreeNode_008d7220* TreeDecrement_008d7220(const TreeNode_008d7220* node);   // 0x009215c0
+struct UniqueTag_008d7220 {};
+struct RecordTree_008d7220 {
+    int mCompare;   // +0x00
+    TreeNode_008d7220 mAnchor;   // +0x04
+    static inline bool Less(const EA::ResourceMan::Key& a, const EA::ResourceMan::Key& b) { return KeyLess(a, b); }
+    RecordIterator_008d7220 DoInsertValueImpl(TreeNode_008d7220* parent, const EA::ResourceMan::Key& value, bool forceToLeft);   // 0x008d6e20
+    InsertResult_008d7220 DoInsertValue(const EA::ResourceMan::Key& value, UniqueTag_008d7220);
+};
 // @ 0x008d7220
-namespace EA { namespace ResourceMan {
-RBNode* DatabaseDirectoryFiles::RecordMapOps::DoInsertValue(RBTree* pTree, RBNode** ppOutNode, const Key* pKey)
+InsertResult_008d7220 RecordTree_008d7220::DoInsertValue(const EA::ResourceMan::Key& value, UniqueTag_008d7220)
 {
-    RBNode* pNode = &pTree->mAnchor;
-    RBNode* r     = pTree->mAnchor.mpParent;
-    bool    bLeft = true;
-
-    if (r != 0)
-    {
-        do
-        {
-            pNode = r;
-            bLeft = KeyLess(*pKey, static_cast<KeyRBNode*>(r)->mValue.mKey);
-            r = bLeft ? r->mpLeft : r->mpRight;
-        } while (r != 0);
+    TreeNode_008d7220* current = mAnchor.mpParent;
+    TreeNode_008d7220* lowerBound = &mAnchor;
+    bool valueLess = true;
+    while (current) {
+        valueLess = Less(value, static_cast<RecordNode_008d7220*>(current)->mKey);
+        lowerBound = current;
+        if (valueLess)
+            current = current->mpLeft;
+        else
+            current = current->mpRight;
     }
-
-    RBNode* pInsertAfter = pNode;
-    if (bLeft)
-    {
-        if (pNode == pTree->mAnchor.mpRight)
-        {
-            RBTreeDoInsertValueImpl(pTree, pNode, true, *pKey, 0);
-            *ppOutNode = pNode;
-            return pNode;
+    TreeNode_008d7220* const parent = lowerBound;
+    if (valueLess) {
+        if (lowerBound != mAnchor.mpLeft)
+            lowerBound = TreeDecrement_008d7220(lowerBound);
+        else {
+            const RecordIterator_008d7220 position(DoInsertValueImpl(lowerBound, value, false));
+            return InsertResult_008d7220(position, true);
         }
-        pInsertAfter = RBTreeDecrement(pNode);
     }
-
-    if (KeyLess(static_cast<KeyRBNode*>(pInsertAfter)->mValue.mKey, *pKey))
-    {
-        RBTreeDoInsertValueImpl(pTree, pNode, false, *pKey, 0);
-        *ppOutNode = pNode;
-        return pNode;
+    if (Less(static_cast<RecordNode_008d7220*>(lowerBound)->mKey, value)) {
+        const RecordIterator_008d7220 position(DoInsertValueImpl(parent, value, false));
+        return InsertResult_008d7220(position, true);
     }
-
-    *ppOutNode = pInsertAfter;
-    return pInsertAfter;
+    return InsertResult_008d7220(RecordIterator_008d7220(lowerBound), false);
 }
+
+namespace EA { namespace ResourceMan {
 }}  // namespace EA::ResourceMan
 
 // @ 0x008d72f0
