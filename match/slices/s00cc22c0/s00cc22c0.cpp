@@ -355,49 +355,6 @@ void cDefaultToolProjectile::Explode(int nKind, void* pHit)
 }
 
 // ---------------------------------------------------------------------------
-// 0x00cc26a0  FindNearestCreature
-// ---------------------------------------------------------------------------
-// @ 0x00cc26a0
-int FindNearestCreature(float fX, float fY, float fZ, bool bGround, bool bAir)
-{
-    cGameNounManager* pNouns = NounManager();
-    uint8_t* pVector = (uint8_t*)pNouns->GetGameDataVector(nullptr, nullptr, nullptr, nullptr,
-                                                          (const void*)&gGameModeTribe);
-    int nCount = (*(int*)(pVector + 8) - *(int*)(pVector + 4)) >> 2;
-
-    int pBest = 0;
-    float fBestDistance = 0.0f;
-    for (int i = 0; i < nCount; ++i) {
-        int pCreature = *(int*)(*(int*)(pVector + 4) + i * 4);
-        int nKind = *(int*)((uint8_t*)pCreature + 0x714);
-        if (IsCinematicMode(1))
-            continue;
-        void* pAnimated = *(void**)((uint8_t*)pCreature + 0x6c8);
-        if (pAnimated != nullptr && ((cSPCreatureBase*)((uint8_t*)pAnimated + 8))->PlayIdleAnimation(8, 0))
-            continue;
-
-        int pCandidate = 0;
-        if (bAir && (nKind == 2 || nKind == 4 || nKind == 5))
-            pCandidate = pCreature;
-        if (bGround && (nKind == 0 || nKind == 3))
-            pCandidate = pCreature;
-
-        if (pCandidate != 0) {
-            Vec3* pPosition = (Vec3*)(*(void* (__thiscall*)(void*))(**(uint32_t**)((uint8_t*)pCandidate + 0x34) + 0x2c))
-                                     ((uint8_t*)pCandidate + 0x34);
-            float fDistance = (fZ - pPosition->mZ) * (fZ - pPosition->mZ) +
-                              (fY - pPosition->mY) * (fY - pPosition->mY) +
-                              (fX - pPosition->mX) * (fX - pPosition->mX);
-            if (pBest == 0 || fDistance < fBestDistance) {
-                pBest = pCandidate;
-                fBestDistance = fDistance;
-            }
-        }
-    }
-    return pBest;
-}
-
-// ---------------------------------------------------------------------------
 // 0x00cc27f0  cProjectileView::UpdateState
 // ---------------------------------------------------------------------------
 // @ 0x00cc27f0
@@ -755,3 +712,103 @@ cSpatialObjectView* cCulturalProjectileView::MakeView(void* pObject)
     }
     return pView;
 }
+
+// ---------------------------------------------------------------------------
+// 0x00cc26a0: the same code as 0x00cc26a0, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00cc26a0 {
+struct Vector3 { float x, y, z; };
+static inline float SquaredDistance(const Vector3& a, const Vector3& b)
+{
+    const float dx = a.x - b.x;
+    const float dy = a.y - b.y;
+    const float dz = a.z - b.z;
+    return dx * dx + dy * dy + dz * dz;
+}
+struct Flags {
+    int Test(int nFlag, int nMode);                                 // 0x00bc96a0
+};
+struct State {
+    int   mnData00[2];
+    Flags mFlags;                       // +0x08
+};
+struct SpatialObject {
+    virtual void Slot00() = 0;
+    virtual void Slot04() = 0;
+    virtual void Slot08() = 0;
+    virtual void Slot0c() = 0;
+    virtual void Slot10() = 0;
+    virtual void Slot14() = 0;
+    virtual void Slot18() = 0;
+    virtual void Slot1c() = 0;
+    virtual void Slot20() = 0;
+    virtual void Slot24() = 0;
+    virtual void Slot28() = 0;
+    virtual const Vector3& GetPosition() = 0;                       // +0x2c
+};
+struct Creature {
+    char   mPad000[0x34];
+    char   mSpatial[0x694];             // +0x34
+    State* mpState;                     // +0x6c8
+    char   mPad6cc[0x48];
+    int    mnStage;                     // +0x714
+    SpatialObject& Spatial() { return *(SpatialObject*)mSpatial; }
+    bool IsHidden(int nMode);                                       // 0x00c38990
+};
+// eastl::vector<Creature*>
+struct CreatureVector {
+    Creature** mpBegin;
+    Creature** mpEnd;
+    Creature** mpCapacity;
+    unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
+    Creature* const& operator[](unsigned n) const { return mpBegin[n]; }
+};
+struct CreatureData {
+    int            mnData00;
+    CreatureVector mCreatures;          // +0x04
+};
+void CreateObject();                                                // 0x00cd7d10
+void DestroyObject();                                               // 0x00d3d420
+void ReadObject();                                                  // 0x00ad48b0
+void WriteObject();                                                 // 0x00b1e500
+extern int gCreatureType;                                           // 0x018ebadc
+struct GameData {
+    CreatureData* GetData(void (*pCreate)(), void (*pDestroy)(), void (*pRead)(), void (*pWrite)(), int* pType);  // 0x00b21340
+};
+GameData* GetGameData();                                            // 0x00b3d300
+static inline CreatureData* GetCreatures()
+{
+    GameData* const pData = GetGameData();
+    return pData->GetData(CreateObject, DestroyObject, ReadObject, WriteObject, &gCreatureType);
+}
+
+// @ 0x00cc26a0
+Creature* __cdecl FindNearestCreature(Vector3 vPosition, bool bBabies, bool bAdults)
+{
+    const CreatureVector& creatures = GetCreatures()->mCreatures;
+    Creature* pBest = 0;
+    float fBest = 0.0f;
+    const int n = (int)creatures.size();
+    for (int i = 0; i < n; ++i) {
+        Creature* const pCreature = creatures[i];
+        const int nStage = pCreature->mnStage;
+        Creature* pFound = 0;
+        if (pCreature->IsHidden(1))
+            continue;
+        if (pCreature->mpState && pCreature->mpState->mFlags.Test(8, 0))
+            continue;
+        if (bAdults && (nStage == 2 || nStage == 4 || nStage == 5))
+            pFound = pCreature;
+        if (bBabies && (nStage == 0 || nStage == 3))
+            pFound = pCreature;
+        if (pFound) {
+            const float f = SquaredDistance(vPosition, pFound->Spatial().GetPosition());
+            if (pBest == 0 || f < fBest) {
+                pBest = pFound;
+                fBest = f;
+            }
+        }
+    }
+    return pBest;
+}
+}  // namespace port_00cc26a0
