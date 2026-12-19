@@ -8,6 +8,7 @@
 ../src/game/SPBake/_at_00520000.cpp  ?DoPopFront@DequeElem48@@QAEXXZ  00527110  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/_at_00520000.cpp  ??0VectorElem40_s0052_66f0@@QAE@ABU0@@Z  00527150  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/_at_00520000.cpp  ??0Elem38_s0052_66f0@@QAE@ABU0@@Z  00527440  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/_at_00520000.cpp  ?FUN_00527570@D_00527570@@QAEXHHH@Z  00527570  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/_at_00520000.cpp  ?insert@?$vector_s0052_c230@U?$pair_s0052_c230@HM@eastl@@@eastl@@QAEPAU?$pair_s0052_c230@HM@2@PAU32@ABU32@@Z  0052c2e0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/_at_00520000.cpp  ?DoAssignValues@?$vector_s0052_c230@U?$pair_s0052_c230@HM@eastl@@@eastl@@QAEXIABU?$pair_s0052_c230@HM@2@@Z  0052c570  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/_at_00520000.cpp  ?quick_sort_impl_helper@eastl@@YAXPAU?$pair_s0052_c230@HM@1@0HUSecondGreater@1@@Z  0052c950  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

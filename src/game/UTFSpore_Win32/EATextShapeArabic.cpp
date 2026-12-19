@@ -60,6 +60,7 @@ struct CVectorEntry {
   uint8_t  mnGlyphClass;   // +0x05
   uint16_t mnPad06;        // +0x06
 };
+void FreeRawBlock(void* pBlock);   // 0x00f47380
 }
 namespace SP {
 class IVectorAllocator_s008a_1a10 {
@@ -431,10 +432,24 @@ enum {
 }
 namespace EA {
 namespace Text {
+class OTFLookup;
+struct LookupPtrVector {
+    OTFLookup** mpBegin;                    // +0x00
+    OTFLookup** mpEnd;                      // +0x04
+    OTFLookup** mpCapacity;                 // +0x08
+    void* mpAllocName;                      // +0x0c
+    OTFLookup** mpPoolBegin;                // +0x10
+    int mnPad14;                            // +0x14
+    OTFLookup* mpBuffer[16];                // +0x18 (inline pool, 0x40 bytes)
+};
+}
+}
+namespace EA {
+namespace Text {
 struct FeatureLookup {
     uint32_t mFeatureTag;                   // +0x00
     uint32_t mGlyphFlags;                   // +0x04
-    unsigned char mLookupPtrArray[0x58];    // +0x08 (retail OTFLookupPtrArray16)
+    LookupPtrVector mLookupPtrArray;        // +0x08 (retail OTFLookupPtrArray16)
 };
 }
 }
@@ -464,6 +479,28 @@ struct FeatureLookupArray {
 
     void resize(uint32_t n);                                    // 0x008a2950
     void DoDestroyValues(FeatureLookup* begin, FeatureLookup* end); // 0x008a1c20
+};
+}
+}
+// ---- s008a1a10 stand-ins: eastl::vector<EA::Text::FeatureLookup> primitives ----
+namespace EA {
+namespace Text {
+struct FeatureLookupVector {
+    FeatureLookup* mpBegin;      // +0x00
+    FeatureLookup* mpEnd;        // +0x04
+    FeatureLookup* mpCapacity;   // +0x08
+    void* mpAllocName;           // +0x0c
+    FeatureLookup* mpPoolBegin;  // +0x10
+    char mBuffer[0x60 * 10];     // +0x14 inline pool
+
+    void DoDestroyValues(FeatureLookup* pFirst, FeatureLookup* pLast);          // 0x008a1c20
+    FeatureLookup* erase(FeatureLookup* pFirst, FeatureLookup* pLast);          // 0x008a26d0
+    void insert(FeatureLookup* pPosition, uint32_t nCount, const FeatureLookup& value); // 0x008a2720
+    void resize(uint32_t nSize);                                                // 0x008a2950
+};
+struct FeatureLookupRange {
+    FeatureLookup* mpBegin;   // +0x00
+    FeatureLookup* mpEnd;     // +0x04
 };
 }
 }
@@ -521,6 +558,13 @@ namespace Text {
 void DoGlyphSubstitution(LineLayout_s008a_2a00& lineLayout, unsigned iGlyphBegin,
                          const FeatureLookupArray& featureLookupArray,
                          const OTF_s008a_2a00* pOTF);                          // 0x008a2120
+}
+}
+namespace EA {
+namespace Text {
+uint32_t DoGlyphSubstitution(LineLayout_s008a_1a10& lineLayout, uint32_t nPosition,
+                             const FeatureLookup& lookup, const OTFLookup& otfLookup,
+                             const OTF* pOTF);                                 // 0x008a1f60
 }
 }
 namespace EA {
@@ -677,6 +721,19 @@ void SubstituteGlyphs2(LineLayout_s008a_1a10* pLineLayout, uint32_t nPosition, u
 }
 }}  // namespace EA::Text
 
+// @ 0x008a1c20
+namespace EA { namespace Text {
+void FeatureLookupVector::DoDestroyValues(FeatureLookup* pFirst, FeatureLookup* pLast)
+{
+  while (pFirst < pLast) {
+    OTFLookup** const ppBegin = pFirst->mLookupPtrArray.mpBegin;
+    if (ppBegin != 0 && ppBegin != pFirst->mLookupPtrArray.mpPoolBegin)
+      SP::FreeRawBlock(ppBegin);
+    ++pFirst;
+  }
+}
+}}  // namespace EA::Text
+
 // @ 0x008a1c60
 namespace EA { namespace Text {
 void ArabicLayout::AppendArabicGlyphCluster(uint32_t nUnused1, uint32_t nForm, const uint16_t* pJointType, uint32_t nUnused2, const uint16_t* pCharCodes, uint32_t nCount, uint32_t nJointFlags, OTF* pOTF)
@@ -726,6 +783,63 @@ void ArabicLayout::AppendArabicGlyphCluster(uint32_t nUnused1, uint32_t nForm, c
     nFlags = ((uint32_t)(*pJointType != 0xfffc) << 4 ^ nFlags) & 0x10 ^ nFlags;
     pAttribute->mFlags = nFlags;
     pAttribute->mnGlyphClass = (uint8_t)pClassDef->GetGlyphClass(glyphCode);
+  }
+}
+}}  // namespace EA::Text
+
+// @ 0x008a2120
+namespace EA { namespace Text {
+void DoGlyphSubstitutionsInLine(LineLayout_s008a_1a10* pLineLayout, uint32_t nPosition,
+                                const FeatureLookupRange* pLookups, const OTF* pOTF)
+{
+  uint32_t nCount = (uint32_t)(pLookups->mpEnd - pLookups->mpBegin);
+
+  if (nCount != 0) {
+    FeatureLookup* pLookup = pLookups->mpBegin;
+
+    do {
+      if (pLookup->mLookupPtrArray.mpBegin != pLookup->mLookupPtrArray.mpEnd) {
+        const uint32_t nLookups =
+            (uint32_t)(pLookup->mLookupPtrArray.mpEnd - pLookup->mLookupPtrArray.mpBegin);
+
+        for (uint32_t i = 0; i < nLookups; ++i) {
+          const OTFLookup* const pOtfLookup = pLookup->mLookupPtrArray.mpBegin[i];
+          uint32_t nCurrent = nPosition;
+
+          if (nCurrent < (uint32_t)(pLineLayout->mpCodesEnd - pLineLayout->mpCodes)) {
+            do {
+              nCurrent = DoGlyphSubstitution(*pLineLayout, nCurrent, *pLookup, *pOtfLookup, pOTF);
+            } while (nCurrent < (uint32_t)(pLineLayout->mpCodesEnd - pLineLayout->mpCodes));
+          }
+        }
+      }
+
+      ++pLookup;
+    } while (--nCount != 0);
+  }
+}
+}}  // namespace EA::Text
+
+// @ 0x008a2950
+namespace EA { namespace Text {
+void FeatureLookupVector::resize(uint32_t nSize)
+{
+  const uint32_t nCurrent = (uint32_t)(mpEnd - mpBegin);
+
+  if (nSize > nCurrent) {
+    // FeatureLookup's inline default constructor, spelled out on a POD record.
+    FeatureLookup empty;
+    empty.mFeatureTag = 0;
+    empty.mLookupPtrArray.mpPoolBegin = empty.mLookupPtrArray.mpBuffer;
+    empty.mLookupPtrArray.mpEnd = empty.mLookupPtrArray.mpBuffer;
+    empty.mLookupPtrArray.mpBegin = empty.mLookupPtrArray.mpBuffer;
+    empty.mLookupPtrArray.mpCapacity = empty.mLookupPtrArray.mpBegin + 16;
+    insert(mpEnd, nSize - (uint32_t)(mpEnd - mpBegin), empty);
+    if (empty.mLookupPtrArray.mpBegin != 0 &&
+        empty.mLookupPtrArray.mpBegin != empty.mLookupPtrArray.mpPoolBegin)
+      SP::FreeRawBlock(empty.mLookupPtrArray.mpBegin);
+  } else {
+    erase(mpBegin + nSize, mpEnd);
   }
 }
 }}  // namespace EA::Text

@@ -1,4 +1,6 @@
 # va  diff-bytes  reason
+01130c50 275 complete; LTCG + register scheduling in the header parser; (flags /vc71 /O2 /MD /Gy /TP /arch:SSE); difftest WEAK (400 valid, 17.6% coverage, no mismatch)
+01130d90 162 complete; LTCG-free but cl 13.10 schedules the BE32 build and sync loop differently; (flags /vc71 /O2 /MD /Gy /TP /arch:SSE); difftest PASS (400/400, 100% coverage)
 01131b70 400 complete; LTCG + jump-table tag dispatch; (flags /vc71 /O2 /MD /Gy /TP /arch:SSE); difftest WEAK (400 valid, 28.2% coverage, no mismatch)
 01131e00 189 complete; LTCG; (flags /vc71 /O2 /MD /Gy /TP /arch:SSE); difftest PASS (383/400, 95.3% coverage)
 01132ad0 75 complete SNDSTRMI_parsedata: size<8 / optional cb(hdr,arg) / size<hdr[1] guards, *out=hdr[1], return (hdr[0]==g_key)+1; /GL keeps the header dword byte-decomposed into a stack slot and 2003 zeroes eax on the early returns, so a single-object /vc71 compile differs; flags /vc71 /O2 /MD /Gy /TP; equiv PASS 400/400 valid 100.0% cov.

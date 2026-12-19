@@ -30,6 +30,8 @@ struct RBNode;
 RBNode* RBTreeIncrement(RBNode*);  // 0x00921580
 namespace eastl { struct rbtree_node_base; }
 namespace eastl { eastl::rbtree_node_base* RBTreeDecrement(eastl::rbtree_node_base const*); }  // 0x009215c0
+extern "C" const uint32_t g_015f17f4[];  // 0x015f17f4 gSwatchCreatureTransform
+extern "C" const uint32_t g_0151bfb8[];  // 0x0151bfb8 gSwatchCreatureOptions
 
 // ---- items of slice s005f07e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 void* operator new(unsigned int n, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
@@ -481,8 +483,12 @@ class cISPCreatureAnimWorld_s005f_07e0 {
   virtual int Release();
   PV(2) PV(3) PV(4) PV(5) PV(6)
   virtual void Initialize(int renderer, bool a, bool b, int c, int d);  // +0x1c
-  virtual void Shutdown();                                              // +0x20
-  virtual void Update(float deltaTime, int flags);                     // +0x24
+  virtual void Shutdown();                                              // +0x20  (slot 8)
+  virtual void Update(float deltaTime, int flags);                     // +0x24  (slot 9)
+  PV(10) PV(11)
+  virtual void* LoadCreature(uint32_t a, uint32_t b, const void* p, const void* q, bool c);  // +0x30  (slot 12)
+  PV(13) PV(14) PV(15)
+  virtual void SetCreatureVisible(void* creature, uint32_t b, bool c);  // +0x40  (slot 16)
 };
 }
 namespace SP {
@@ -504,6 +510,7 @@ class cSPSwatchManager : public EA::RefCountTemplate_s005f_07e0<int> {
   void SetSwatchTimeout(cSPSwatch_s005f_07e0* swatch, float timeout);
   cSPSwatch_s005f_07e0* CreateSwatch(cSPSwatch_s005f_07e0* swatch);
   cSPPaletteItemRollover_s005f_07e0* GetSwatchRollover();  // 0x0113ae10
+  void* LoadCreature(uint32_t a, uint32_t b);
 
   SwatchIDMap mIDToSwatchMap;                              // +0x8
   SwatchFloatMap mSwatchTimeouts;                          // +0x24
@@ -521,6 +528,17 @@ inline const T& min_alt(const T& a, const T& b) { return (b < a) ? b : a; }
 // ---- items of slice s005f07e0 end
 
 // unnamed retail callees and globals that name local stubs (address in the comment)
+
+// @ 0x005f0330
+namespace SP {
+void* cSPSwatchManager::LoadCreature(uint32_t a, uint32_t b)
+{
+  void* creature = mpCreatureAnimWorld->LoadCreature(a, b, g_015f17f4, g_0151bfb8, true);
+  if (creature)
+    mpCreatureAnimWorld->SetCreatureVisible(creature, b, true);
+  return creature;
+}
+}  // namespace SP
 
 // @ 0x005f07e0
 namespace SP {

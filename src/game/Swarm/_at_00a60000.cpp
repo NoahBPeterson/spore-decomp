@@ -312,6 +312,35 @@ void __thiscall Vec12::FUN_00a6e7e0(char* dst, unsigned count, void* val)
 }
 }}  // namespace EA::Swarm
 
+// Rec84: the 0x84-byte description record whose out-of-line copy constructor is 0x00a6a2f0.
+// Only the constructor is declared here: uninitialized_copy_ptr calls it, it is not inlined.
+struct M33_s00a6a2f0 { float m[9]; M33_s00a6a2f0(const M33_s00a6a2f0& o); };   // 0x24
+struct Slot20_s00a6a2f0 {                                                       // 0x14
+    int* b; int* e; int* cap;
+    unsigned d10; unsigned d14;
+    Slot20_s00a6a2f0(const Slot20_s00a6a2f0& o);   // 0x00a3d5b0
+};
+struct Rec84 {                                                                  // 0x84
+    int i00, i04;
+    uint16_t w08; int16_t w0a;
+    float f0c, f10, f14, f18;
+    M33_s00a6a2f0 mMat;                 // +0x1c
+    uint8_t c40, c41;
+    Slot20_s00a6a2f0 mSlot;             // +0x44
+    float f58, f5c, f60, f64, f68, f6c;
+    int i70, i74;
+    int16_t w78; uint16_t w7a;
+    float f7c;
+    int i80;
+    Rec84(const Rec84& o);              // 0x00a6a2f0
+};
+
+inline void* operator new(unsigned int, void* p) { return p; }   // placement new, as <new> has it
+#include "eastl/memory.h"
+
+// @ 0x00a6e9a0
+template Rec84* eastl::uninitialized_copy_ptr<Rec84>(Rec84*, Rec84*, Rec84*);
+
 // eastl::hash_map<string, int> of effect names (node value at +0x10)
 struct EffectNameNode {
     uint8_t mKey[0x10];

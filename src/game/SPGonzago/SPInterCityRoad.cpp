@@ -11,6 +11,7 @@
 #include "SP/cSpatialObject.h"
 #include "SP/cVarListSerializer.h"
 #include "SP/cDataSerializerGeneric.h"
+#include "write_container.h"
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" unsigned int wcslen(const wchar_t* p);
@@ -67,6 +68,7 @@ struct SpVec3 {
     Vector3* mBegin;                                          // +0x00
     Vector3* mEnd;                                            // +0x04
     Vector3* mCap;                                            // +0x08
+    void Erase(Vector3* first, Vector3* last);                // 0x0050f740
     void Reserve(i32 count);                                  // 0x00473890
     void DoInsertValue(Vector3* pos, const Vector3* v);       // 0x004b5ad0
 };
@@ -210,6 +212,30 @@ struct SpVecSP3 {
     Vector3* mBegin;                                          // +0x00
     Vector3* mEnd;                                            // +0x04
     Vector3* mCap;                                            // +0x08
+};
+// SpVecCurve / cCurvePoint of slice s00c404c0 (a different cCurvePoint from the one BuildPath uses).
+extern "C" f32 g_168e690;            // 0x0168e690  (g_DefaultPosition.x)
+extern "C" f32 g_168e694;            // 0x0168e694  (g_DefaultPosition.y)
+extern "C" f32 g_168e698;            // 0x0168e698  (g_DefaultPosition.z)
+struct cCurvePoint_s00c410e0 {          // 0x3c bytes, the cCurvePoint of slice s00c404c0
+    f32 m0;                                                   // +0x00
+    f32 m4;                                                   // +0x04
+    f32 m8;                                                   // +0x08
+    f32 m12;                                                  // +0x0c
+    i32 m10;                                                  // +0x10
+    u8  pad_14[0x38 - 0x14];                                  // +0x14
+    u8  m38;                                                  // +0x38
+    cCurvePoint_s00c410e0()
+        : m0(g_168e690), m4(g_168e694), m8(g_168e698), m12(g_1485720), m10(0), m38(0) {}
+    void CopyFrom(const cCurvePoint_s00c410e0* src);          // 0x00ac1ff0
+};
+struct SpVecCurve {
+    cCurvePoint_s00c410e0* mBegin;                           // +0x00
+    cCurvePoint_s00c410e0* mEnd;                             // +0x04
+    cCurvePoint_s00c410e0* mCap;                             // +0x08
+    void push_back_default();                                // 0x00c410e0
+    cCurvePoint_s00c410e0* insert_00c41190(cCurvePoint_s00c410e0* pos, const cCurvePoint_s00c410e0& v);
+    void DoInsertValue(cCurvePoint_s00c410e0* pos, const cCurvePoint_s00c410e0& v);  // 0x00ac45e0
 };
 // ---- items of slice s00c404c0 end
 
@@ -485,6 +511,71 @@ cInterCityRoad::cInterCityRoad()
     s->Assign(L"IntercityRoadMesh", p + EA::Text::Strlen(p));
 }
 
+// @ 0x00c410e0
+void SpVecCurve::push_back_default()
+{
+    cCurvePoint_s00c410e0* e = mEnd;
+    if (e < mCap) {
+        mEnd = e + 1;
+        if (e != 0)
+            ::new((void*)e) cCurvePoint_s00c410e0();
+    } else {
+        DoInsertValue(e, cCurvePoint_s00c410e0());
+    }
+}
+
+// @ 0x00c41190
+cCurvePoint_s00c410e0* SpVecCurve::insert_00c41190(cCurvePoint_s00c410e0* pos, const cCurvePoint_s00c410e0& v)
+{
+    i32 index = (i32)((u8*)pos - (u8*)mBegin) / 0x3c;
+    cCurvePoint_s00c410e0* end = mEnd;
+    if (pos == end && end != mCap) {
+        mEnd = (cCurvePoint_s00c410e0*)((u8*)end + 0x3c);
+        if (end != 0)
+            end->CopyFrom(&v);
+    } else {
+        DoInsertValue(pos, v);
+    }
+    return (cCurvePoint_s00c410e0*)((u8*)mBegin + index * 0x3c);
+}
+
+// The 12-byte point type of slice s00c404c0's vector serialization helper.
+struct Vector3_s00c41210 {
+    f32 x, y, z;
+    Vector3_s00c41210() {}
+    Vector3_s00c41210(const Vector3_s00c41210& o) : x(o.x), y(o.y), z(o.z) {}
+    Vector3_s00c41210& operator=(const Vector3_s00c41210& o) { x = o.x; y = o.y; z = o.z; return *this; }
+};
+
+// @ 0x00c41210
+void __cdecl FUN_00c41210(void* stream, SpVec3* vec)
+{
+    vec->Erase(vec->mBegin, vec->mEnd);
+    typedef StreamSub* (__thiscall* GetSubMethod)(void*);
+    // Load the stream dispatch target before initializing the count, as in the original build.
+    GetSubMethod getSub = (*(GetSubMethod**)stream)[8];
+    i32 count = 0;
+    StreamSub* sub = getSub(stream);
+    void* io = sub->GetIO();
+    EA::IO::ReadInt32((EA::IO::IStream*)io, (int*)&count, 1, 0);
+    vec->Reserve(count);
+    for (u32 i = 0; i < (u32)count; i++) {
+        Vector3_s00c41210 v;
+        StreamSub* s2 = ((StreamObj*)stream)->GetSub();
+        void* io2 = s2->GetIO();
+        EA::IO::ReadInt32((EA::IO::IStream*)io2, (int*)&v, 3, 0);
+        Vector3_s00c41210* end = (Vector3_s00c41210*)vec->mEnd;
+        if (end < (Vector3_s00c41210*)vec->mCap) {
+            vec->mEnd = (Vector3*)(end + 1);
+            if (end != 0)
+                *end = v;
+        } else {
+            vec->DoInsertValue((Vector3*)end, (const Vector3*)&v);
+        }
+    }
+    ((StreamObj*)stream)->Slot1c();
+}
+
 // @ 0x00c412f0
 void cInterCityRoad::RemoveOwner_00c412f0()
 {
@@ -588,6 +679,11 @@ void cInterCityRoad_s00c4_1360::BuildPath()
             mPathData.push_back(curve[i].mPos);
     }
 }
+
+// @ 0x00c41b00
+namespace ContainerWriter {
+template bool WriteVector<List<TypedValue<Vector3Type> > >(Writer*, const char*, const List<TypedValue<Vector3Type> >::Vector*);
+}  // namespace ContainerWriter
 
 // @ 0x00c41c60
 void cInterCityRoad_s00c4_1360::SetupCities(void* city1, void* city2, int roadType)

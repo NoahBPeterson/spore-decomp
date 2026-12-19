@@ -38,3 +38,11 @@
 ../src/game/SPGonzago/SPPlanetModel.cpp  ?InitPool@PaintSystemPool@@QAEPAXPAX0@Z  00b85bc0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPPlanetModel.cpp  ?Assign@Vertex2DVec@@QAEAAU1@ABU1@@Z  00b855e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPPlanetModel.cpp  ?FUN_ecc0@cPlanetModel_s00b7_ea80@@QAEMPBUVec3@@@Z  00b7ecc0  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPPlanetModel.cpp  ?FUN_00473890@D_00473890@@QAEXH@Z  00473890  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
+../src/game/SPGonzago/SPPlanetModel.cpp  ?FloatToHeight16@SP@@YAGM@Z  00b7e680  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPPlanetModel.cpp  ?FUN_00b7e6c0@Misc6c0_s00b7e6c0@@QAEXXZ  00b7e6c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPPlanetModel.cpp  ?ProjectToSurface@cPlanetModel_s00b82470@@QAEPAUVec3_s00b82470@@PAU2@PBU2@DDDD@Z  00b82df0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPPlanetModel.cpp  ?insert@Vec18Vec@@QAEXPAUElem18@@IABU2@@Z  00b84e90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPPlanetModel.cpp  ?AddNode@cGraphEditor_s00b86500@@QAEHPBUGraphNodeValue_s00b86500@@_N@Z  00b86500  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPPlanetModel.cpp  ?AddEdgeA@cGraphEditor_s00b86500@@QAEXII@Z  00b86650  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPPlanetModel.cpp  ?AddEdgeB@cGraphEditor_s00b86500@@QAEXII@Z  00b866f0  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include

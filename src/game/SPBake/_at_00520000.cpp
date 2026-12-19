@@ -944,48 +944,137 @@ Elem38_s0052_66f0::Elem38_s0052_66f0(const Elem38_s0052_66f0& x)
 {
 }
 
-// 0x00527570: not byte-exact; the byte-exact version is the lifted one in match/slices/s00527570/s00527570.cpp
-void VectorElem38::DoInsertValues(Elem38_s0052_66f0* position, size_type n, const Elem38_s0052_66f0& value)
+// unnamed retail callees used by 0x00527570
+extern "C" int __cdecl FUN_0042dee0(...);                       // 0x0042dee0 (EASTL_Allocate)
+struct C_00527440 { void FUN_00527440(unsigned int); };         // 0x00527440 (Elem38 copy ctor)
+struct C_00526660 { int FUN_00526660(); };                       // 0x00526660 (Elem38 dtor)
+struct C_005218e0 { void FUN_005218e0(unsigned int); };         // 0x005218e0 (Elem38 assignment)
+extern "C" int __cdecl FUN_005279c0(...);                       // 0x005279c0 (UninitCopy38)
+extern "C" void __cdecl FUN_005287a0(...);                      // 0x005287a0
+extern "C" void __cdecl FUN_00528820(...);                      // 0x00528820
+extern "C" void __cdecl FUN_00f47380(...);                      // 0x00f47380 (operator delete[])
+
+struct D_00527570 { void FUN_00527570(int a4, int a8, int a12); };
+// @ 0x00527570
+void D_00527570::FUN_00527570(int a4, int a8, int a12)
 {
-    if (n == 0)
-        return;
-    Elem38_s0052_66f0 valueSaved(value);
-    size_type nAfter = (size_type)(mpEnd - position);
-    if ((size_type)(mpCapacity - mpEnd) >= n) {
-        if (nAfter > n) {
-            for (size_type i = 0; i < n; ++i)
-                ::new (mpEnd + i) Elem38_s0052_66f0(mpEnd[nAfter - n + i]);
-            for (Elem38_s0052_66f0* p = mpEnd - n - 1; p >= position; --p)
-                p[n] = *p;
-            for (size_type i = 0; i < n; ++i)
-                position[i] = valueSaved;
-            mpEnd += n;
-        } else {
-            for (size_type i = 0; i < n - nAfter; ++i)
-                ::new (mpEnd + i) Elem38_s0052_66f0(valueSaved);
-            for (Elem38_s0052_66f0* p = mpEnd - 1; p >= position; --p)
-                p[n] = *p;
-            for (size_type i = 0; i < nAfter; ++i)
-                position[i] = valueSaved;
-            mpEnd += n;
+    int v_l80_c;
+    int v_l76_q;
+    int v_l72_k;
+    int v_l68_t;
+    int v_l64_r[14];
+    int v_l8;
+    int v_l88_12;
+    int v_l84;
+    int v_l172;
+    int v_l168_17;
+    int v_l164_21;
+    unsigned char v_l158_24;
+    char dead_2_16;
+    int v_l156_a;
+    int v_l152_a;
+    int v_l148_13;
+    unsigned char v_l142_21;
+    char dead_1_32;
+    int v_l140_d;
+    int v_l136;
+    int v_l132_21;
+    unsigned char v_l127_d;
+    unsigned char v_l126_29;
+    unsigned char v_l125_c;
+    int v_l124_33;
+    int v_l120_c;
+    int v_l116_13;
+    int v_l112_d;
+    int v_l108_14;
+    int v_l104_a;
+    unsigned char v_l98_107;
+    char dead_0_11;
+    int v_l96[2];
+    char dead_4;
+    int dead_3_46[13];
+    int v_l188_b;
+    int v_l184_31;
+    int v_l180_20;
+    int v_l176;
+    unsigned char v_l242;
+    int v_l252_b;
+    int v_l248;
+    int dead_5[11];
+    int v_l300;
+    int v_l308_35;
+    int v_l304;
+    if ((unsigned int)a8 <= (unsigned int)(int)((int)((int)*(int*)((char*)(int)this + 8) - (int)*(int*)((char*)(int)this + 4)) / 56)) {
+        if ((unsigned int)a8 > (unsigned int)0) {
+            ((C_00527440*)(int)&v_l64_r)->FUN_00527440((unsigned int)a12);
+            v_l68_t = (int)(int)((int)((int)*(int*)((char*)(int)this + 4) - a4) / 56);
+            v_l8 = (int)(int)*(int*)((char*)(int)this + 4);
+            if ((unsigned int)a8 < (unsigned int)v_l68_t) {
+                v_l124_33 = (int)(int)*(int*)((char*)(int)this + 4);
+                v_l120_c = (int)(int)*(int*)((char*)(int)this + 4);
+                v_l116_13 = (int)(int)((int)*(int*)((char*)(int)this + 4) - a8 * 56);
+                v_l104_a = v_l124_33;
+                v_l108_14 = v_l120_c;
+                v_l112_d = v_l116_13;
+                FUN_005287a0((unsigned int)(int)&v_l96, (unsigned int)v_l112_d, (unsigned int)v_l108_14, (unsigned int)v_l104_a, (unsigned int)(int)v_l98_107);
+                *(int*)((char*)(int)this + 4) = (int)(int)(a8 * 56 + (int)*(int*)((char*)(int)this + 4));
+                v_l126_29 = (unsigned char)0;
+                v_l125_c = (unsigned char)0;
+                v_l127_d = (unsigned char)0;
+                v_l136 = v_l8;
+                v_l132_21 = v_l8 - a8 * 56;
+                while (v_l132_21 != a4) {
+                    v_l132_21 = v_l132_21 - 56;
+                    v_l136 = v_l136 - 56;
+                    ((C_005218e0*)v_l136)->FUN_005218e0((unsigned int)v_l132_21);
+                }
+                v_l140_d = a4;
+                for (; v_l140_d != a8 * 56 + a4; v_l140_d = v_l140_d + 56) {
+                    ((C_005218e0*)v_l140_d)->FUN_005218e0((unsigned int)(int)&v_l64_r);
+                }
+            } else {
+                v_l152_a = (int)(int)*(int*)((char*)(int)this + 4);
+                v_l148_13 = v_l152_a;
+                FUN_00528820((unsigned int)v_l148_13, (unsigned int)(a8 - v_l68_t), (unsigned int)(int)&v_l64_r, (unsigned int)(int)v_l142_21);
+                *(int*)((char*)(int)this + 4) = (int)(int)((a8 - v_l68_t) * 56 + (int)*(int*)((char*)(int)this + 4));
+                v_l184_31 = (int)(int)*(int*)((char*)(int)this + 4);
+                v_l180_20 = v_l8;
+                v_l176 = a4;
+                v_l164_21 = v_l184_31;
+                v_l168_17 = v_l180_20;
+                v_l172 = v_l176;
+                FUN_005287a0((unsigned int)(int)&v_l156_a, (unsigned int)v_l172, (unsigned int)v_l168_17, (unsigned int)v_l164_21, (unsigned int)(int)v_l158_24);
+                *(int*)((char*)(int)this + 4) = (int)(int)(v_l68_t * 56 + (int)*(int*)((char*)(int)this + 4));
+                v_l188_b = a4;
+                for (; v_l188_b != v_l8; v_l188_b = v_l188_b + 56) {
+                    ((C_005218e0*)v_l188_b)->FUN_005218e0((unsigned int)(int)&v_l64_r);
+                }
+            }
+            ((C_00526660*)(int)&v_l64_r)->FUN_00526660();
         }
     } else {
-        size_type nOldSize = (size_type)(mpEnd - mpBegin);
-        size_type nNewSize = nOldSize + n;
-        if (nOldSize > 0 && nNewSize < 2 * nOldSize)
-            nNewSize = 2 * nOldSize;
-        Elem38_s0052_66f0* pNewData = DoAllocate(nNewSize);
-        Elem38_s0052_66f0* pNewEnd = UninitCopy38(mpBegin, position, pNewData);
-        for (size_type i = 0; i < n; ++i)
-            ::new (pNewEnd + i) Elem38_s0052_66f0(valueSaved);
-        pNewEnd += n;
-        pNewEnd = UninitCopy38(position, mpEnd, pNewEnd);
-        destruct(mpBegin, mpEnd);
-        DoFree(mpBegin, (size_type)(mpCapacity - mpBegin));
-        mpBegin = pNewData;
-        mpEnd = pNewEnd;
-        mpCapacity = pNewData + nNewSize;
+        v_l80_c = (int)(int)((int)((int)*(int*)((char*)(int)this + 4) - (int)*(int*)(char*)(int)this) / 56);
+        v_l88_12 = (int)(int)((unsigned int)v_l80_c > (unsigned int)0 ? v_l80_c << 1 : 1);
+        v_l72_k = (int)(int)((unsigned int)v_l88_12 > (unsigned int)(v_l80_c + a8) ? v_l88_12 : v_l80_c + a8);
+        v_l84 = (int)(int)(v_l72_k != 0 ? (int)(int)FUN_0042dee0((unsigned int)((int)this + 12), (unsigned int)(v_l72_k * 56), (unsigned int)0, (unsigned int)0) : 0);
+        v_l76_q = (int)(int)FUN_005279c0((unsigned int)(int)*(int*)(char*)(int)this, (unsigned int)a4, (unsigned int)v_l84);
+        v_l252_b = v_l76_q;
+        v_l248 = v_l252_b;
+        FUN_00528820((unsigned int)v_l248, (unsigned int)a8, (unsigned int)a12, (unsigned int)(int)v_l242);
+        v_l76_q = (int)(int)FUN_005279c0((unsigned int)a4, (unsigned int)(int)*(int*)((char*)(int)this + 4), (unsigned int)(a8 * 56 + v_l76_q));
+        v_l308_35 = (int)(int)((int)((int)*(int*)((char*)(int)this + 8) - (int)*(int*)(char*)(int)this) / 56);
+        v_l304 = (int)(int)*(int*)(char*)(int)this;
+        if (v_l304 != 0) {
+            if ((int)*(int*)((char*)v_l304 - 4) != 0) {
+                v_l300 = v_l304;
+                FUN_00f47380((unsigned int)v_l300);
+            }
+        }
+        *(int*)(char*)(int)this = v_l84;
+        *(int*)((char*)(int)this + 4) = v_l76_q;
+        *(int*)((char*)(int)this + 8) = v_l72_k * 56 + v_l84;
     }
+    return;
 }
 
 namespace uninit_copy_od {

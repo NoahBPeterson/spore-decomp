@@ -111,6 +111,56 @@ struct QueuedBlender {
 };
 // ---- items of slice s009feb30 end
 
+// Ring-buffer index wrap that stays non-negative for negative inputs.
+static inline int WrapIndex(int x) {
+    if (x >= 0)
+        return x % 16;
+    int r = -x % 16;
+    if (r != 0)
+        r = 16 - r;
+    return r;
+}
+
+// @ 0x009ff040
+int QueuedBlender::QueuedToActive() {
+    int result = -1;
+    int i = 0;
+    uint32_t* slot = mActive;
+    for (; i < 16; ++i, ++slot) {
+        if (result != -1)
+            return result;
+        uint32_t v = *slot;
+        if (v <= 0x10) {
+            AnimGoal* a = (AnimGoal*)((char*)this + v * 0xf0 + 8);
+            if (a->field_00 != 0 || ((uint32_t)a->mChildCount < 8 && a->mChildren[a->mChildCount * 3] != 0))
+                continue;
+        }
+        for (int j = 0; j < 16; ++j) {
+            if (result != -1)
+                break;
+            if (field_fa0 == -1)
+                break;
+            uint32_t idx = mQueue[field_fa0];
+            AnimGoal* g = (AnimGoal*)((char*)this + idx * 0xf0 + 8);
+            if (g->field_00 != 0 ||
+                ((uint32_t)g->mChildCount < 8 && g->mChildren[g->mChildCount * 3] != 0)) {
+                *slot = idx;
+                mQueue[field_fa0] = 0xffffffff;
+                result = i;
+            }
+            if (field_fa0 == field_f9c) {
+                field_fa0 = -1;
+                field_f9c = -1;
+            } else {
+                field_fa0 = WrapIndex(field_fa0 + 1);
+            }
+        }
+    }
+    if (result == -1)
+        result = (int)mCurrent;
+    return result;
+}
+
 // @ 0x009fef70
 #pragma optimize("", on)
 int __cdecl packHandle(int base, uint8_t index)

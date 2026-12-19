@@ -50,3 +50,8 @@
 ../src/game/SPGonzago/SPVehicleBehaviorTree.cpp  ?QuickSortImpl_dc3040@@YAXPAUVehicleRef@@0HUVehicleCmp@@@Z  00dc3040  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPVehicleBehaviorTree.cpp  ?PartialSort_dc2ee0@@YAXPAUVehicleRef@@00UVehicleCmp@@@Z  00dc2ee0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPVehicleBehaviorTree.cpp  ?FUN_00dc2e40@@YAPAPAVcSpatialObject_s00dc_2720@SP@@PAPAV12@0UCursorRef@@UAgentDistanceCompare@eastl@@@Z  00dc2e40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPVehicleBehaviorTree.cpp  ?Cdc6530@Obj_s00dc6530@@QAEXXZ  00dc6530  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPVehicleBehaviorTree.cpp  ?FUN_00dc6640@@YA_NPAUPtrVec_s00dc6640@@PAPAUObj@@@Z  00dc6640  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPVehicleBehaviorTree.cpp  ?InsertValues@AgentPointerVector_s00dc8d10@@QAEXPAUAgentRef_s00dc8d10@@IABU2@@Z  00dc8d10  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/SPGonzago/SPVehicleBehaviorTree.cpp  ??4CultureHash_s00dc8ed0@@QAEAAU0@ABU0@@Z  00dc8ed0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPVehicleBehaviorTree.cpp  _FUN_00dcd720  00dcd720  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

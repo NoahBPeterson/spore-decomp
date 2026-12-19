@@ -2880,6 +2880,42 @@ bool ProfZone_Tick(Citizen* c, int a2, int a3, uint32_t flags)
 }
 }}  // namespace SP::CitizenTree
 
+// ---- items of slice s00d95020 begin (TODO(rewrite): local stubs, replace by canonical classes)
+struct IFace_s00d95020 {
+    virtual void v0();
+    virtual void Release(); // slot +0x04
+};
+struct Obj_s00d95020 {
+    char pad0[0xc];
+    IFace_s00d95020* mp0c;
+    IFace_s00d95020* mp10;
+    IFace_s00d95020* mp14;
+    IFace_s00d95020* mp18;
+    char pad1c[0x28 - 0x1c];
+    int* mp28;
+    char pad2c[0x3c - 0x2c];
+    int* mp3c;
+    void FUN_00d95020();
+};
+// ---- items of slice s00d95020 end
+
+// @ 0x00d95020
+void Obj_s00d95020::FUN_00d95020()
+{
+    if (mp3c && mp3c[-1] != 0)
+        operator delete[](mp3c);
+    if (mp28 && mp28[-1] != 0)
+        operator delete[](mp28);
+    IFace_s00d95020* a = mp18;
+    if (a) a->Release();
+    IFace_s00d95020* b = mp14;
+    if (b) b->Release();
+    IFace_s00d95020* c = mp10;
+    if (c) c->Release();
+    IFace_s00d95020* d = mp0c;
+    if (d) d->Release();
+}
+
 // @ 0x00d960b0
 bool __cdecl ExtinguishCitizen_Activate(cGateCitizen* pCitizen)
 {
@@ -3210,6 +3246,32 @@ void __cdecl CultureAttack_Deactivate(cSPCreatureCitizen_s00d9_7420* pCitizen, i
     cSPCreatureCitizen_s00d9_7420* pAgent = pCitizen;
     pRecord->mCircles[stage].RemoveAgent(pCitizen);
     spstl::remove_1st(&pRecord->mStageGroups[stage], &pAgent);
+}
+
+// ---- items of slice s00d990a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
+struct cStreamSub_s00d99420 {
+    uint8_t mOpaque[0x70];
+};
+struct cStreamSlot_s00d99420 {
+    int32_t mNodeIndex;                                               // +0x00 (table +0x10)
+    uint8_t mPad04[0x28];                                             // +0x04 .. +0x2b
+    cStreamSub_s00d99420 mSub;                                        // +0x2c
+    uint8_t mPadTail[0x10];                                           // +0x9c .. +0xab
+};
+struct cStreamTable_s00d99420 {
+    uint8_t mPad00[0x10];                                             // +0x00 .. +0x0f
+    cStreamSlot_s00d99420 mSlots[1];                                  // +0x10, stride 0xac
+};
+cStreamSub_s00d99420* GetSlotSub(cStreamTable_s00d99420* pTable, uint32_t nIndex);
+// ---- items of slice s00d990a0 end
+
+// @ 0x00d99420
+cStreamSub_s00d99420* GetSlotSub(cStreamTable_s00d99420* pTable, uint32_t nIndex)
+{
+    cStreamSlot_s00d99420* pSlot = &pTable->mSlots[nIndex];
+    if (pSlot->mNodeIndex != -1)
+        return &pSlot->mSub;
+    return 0;
 }
 
 // globals this file uses, with the values the game starts with

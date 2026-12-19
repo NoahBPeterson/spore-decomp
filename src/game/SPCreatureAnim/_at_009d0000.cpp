@@ -792,6 +792,7 @@ extern const float g_01550b24, g_01550b28, g_01550b2c, g_01550b30, g_01550b34, g
 extern const float g_01550b44, g_01550b48, g_01550b4c, g_01550b50, g_01550b54, g_01550b58, g_01550b5c;
 extern const float g_01550b60, g_01550b64, g_01550b68, DAT_01471064;  // 0x01471064
 extern const float g_0166c024, g_0166c028, g_0166c02c, g_0166c038, g_0166c03c, g_0166c040, g_0166c044;
+extern const float g_01485720;   // 0x01485720 = 1.0f  (used by FUN_009d75b0)
 void* __cdecl memcpy(void* d, const void* s, unsigned int n);   // 0x11e0744
 static inline void FreeArr(void* p)
 {
@@ -1276,7 +1277,11 @@ typedef int            i32;
 namespace {
 
 struct cArguments;                                        // EA::ArgScript::cArguments
-struct Curve760 { void CopyInto(char* dst); };            // 0x009dc760
+struct Curve760 {
+    unsigned mnCount;                                     // +0x00
+    const float* mpData;                                  // +0x04
+    void __thiscall CopyInto(char* dst);                   // 0x009dc760
+};
 void  FUN_009dc760(Curve760* c, char* dst);               // 0x009dc760  CopyInto
 
 // The ArgScript argument block.  MainArguments returns the raw 32-bit argument array.
@@ -3039,6 +3044,118 @@ void VecU32::DoInsertValue(u32* pos, const u32& v)
     }
 }
 
+// @ 0x009d75b0
+extern "C" int __fastcall FUN_009d75b0(char* self, int edx_unused)
+{
+    int t1001;
+    float t1003;
+    float t1004;
+    int t1005;
+    int t1006;
+    float t1007, t1008, t1009, t1010, t1011, t1012, t1013, t1014, t1015, t1016, t1017, t1018, t1019;
+    float t1020, t1021, t1022, t1023, t1024, t1025, t1026, t1027, t1028, t1029, t1030, t1031, t1032, t1033;
+    t1001 = (int)((int)(self));
+    int& t1001_r = t1001;
+    t1003 = (float)((float)0);
+    *(float*)((char*)(t1001_r) + 176) = (float)(t1003);
+    *(float*)((char*)(t1001_r) + 172) = (float)(t1003);
+    *(float*)((char*)(t1001_r) + 168) = (float)(t1003);
+    *(float*)((char*)(t1001_r) + 232) = (float)(t1003);
+    *(float*)((char*)(t1001_r) + 228) = (float)(t1003);
+    *(float*)((char*)(t1001_r) + 224) = (float)(t1003);
+    *(float*)((char*)(t1001_r) + 244) = (float)(t1003);
+    *(float*)((char*)(t1001_r) + 240) = (float)(t1003);
+    *(float*)((char*)(t1001_r) + 236) = (float)(t1003);
+    *(float*)((char*)(t1001_r) + 256) = (float)(t1003);
+    *(float*)((char*)(t1001_r) + 252) = (float)(t1003);
+    *(float*)((char*)(t1001_r) + 248) = (float)(t1003);
+    t1004 = (float)((float)(g_01485720));
+    t1005 = (int)((int)0);
+    *(int*)((char*)(t1001_r) + 76) = (int)(t1005);
+    *(int*)((char*)(t1001_r) + 80) = (int)(t1005);
+    *(int*)((char*)(t1001_r) + 84) = (int)(t1005);
+    *(int*)((char*)(t1001_r) + 188) = (int)(t1005);
+    *(int*)((char*)(t1001_r) + 192) = (int)(t1005);
+    *(int*)((char*)(t1001_r) + 196) = (int)(t1005);
+    *(float*)((char*)(t1001_r) + 208) = (float)(t1004);
+    *(float*)((char*)(t1001_r) + 156) = (float)(t1003);
+    t1006 = (int)(t1005 | (int)(-1));
+    *(int*)((char*)(t1001_r)) = (int)(t1006);
+    t1007 = (float)((float)(g_01550b24));
+    *(float*)((char*)(t1001_r) + 136) = (float)(t1007);
+    t1008 = (float)((float)(g_0166c024));
+    *(float*)((char*)(t1001_r) + 144) = (float)(t1008);
+    t1009 = (float)((float)(g_0166c024));
+    *(float*)((char*)(t1001_r) + 212) = (float)(t1009);
+    t1010 = (float)((float)(g_0166c028));
+    *(float*)((char*)(t1001_r) + 148) = (float)(t1010);
+    t1011 = (float)((float)(g_0166c028));
+    *(float*)((char*)(t1001_r) + 216) = (float)(t1011);
+    t1012 = (float)((float)(g_0166c02c));
+    *(float*)((char*)(t1001_r) + 152) = (float)(t1012);
+    *(float*)((char*)(t1001_r) + 96) = (float)(t1004);
+    t1013 = (float)((float)(g_01550b28));
+    *(float*)((char*)(t1001_r) + 100) = (float)(t1013);
+    t1014 = (float)((float)(g_01550b2c));
+    *(float*)((char*)(t1001_r) + 104) = (float)(t1014);
+    t1015 = (float)((float)(g_01550b30));
+    *(float*)((char*)(t1001_r) + 108) = (float)(t1015);
+    t1016 = (float)((float)(g_01550b34));
+    *(float*)((char*)(t1001_r) + 112) = (float)(t1016);
+    t1017 = (float)((float)(g_01550b38));
+    *(float*)((char*)(t1001_r) + 116) = (float)(t1017);
+    t1018 = (float)((float)(g_01550b3c));
+    *(float*)((char*)(t1001_r) + 120) = (float)(t1018);
+    t1019 = (float)((float)(DAT_01471064));
+    *(float*)((char*)(t1001_r) + 124) = (float)(t1003);
+    *(float*)((char*)(t1001_r) + 128) = (float)(t1019);
+    *(float*)((char*)(t1001_r) + 132) = (float)(t1004);
+    *(float*)((char*)(t1001_r) + 164) = (float)(t1004);
+    *(float*)((char*)(t1001_r) + 168) = (float)(t1003);
+    *(float*)((char*)(t1001_r) + 172) = (float)(t1003);
+    *(float*)((char*)(t1001_r) + 176) = (float)(t1003);
+    *(float*)((char*)(t1001_r) + 180) = (float)(t1003);
+    *(float*)((char*)(t1001_r) + 140) = (float)(t1004);
+    *(float*)((char*)(t1001_r) + 160) = (float)(t1003);
+    *(float*)((char*)(t1001_r) + 220) = (float)(t1003);
+    t1020 = (float)((float)(g_01550b44));
+    *(float*)((char*)(t1001_r) + 16) = (float)(t1020);
+    t1021 = (float)((float)(g_0166c038));
+    *(float*)((char*)(t1001_r) + 20) = (float)(t1021);
+    t1022 = (float)((float)(g_01550b48));
+    *(float*)((char*)(t1001_r) + 24) = (float)(t1022);
+    t1023 = (float)((float)(g_01550b4c));
+    *(float*)((char*)(t1001_r) + 28) = (float)(t1023);
+    t1024 = (float)((float)(g_0166c03c));
+    *(float*)((char*)(t1001_r) + 32) = (float)(t1024);
+    t1025 = (float)((float)(g_0166c040));
+    *(float*)((char*)(t1001_r) + 36) = (float)(t1025);
+    t1026 = (float)((float)(g_01550b50));
+    *(float*)((char*)(t1001_r) + 40) = (float)(t1026);
+    t1027 = (float)((float)(g_01550b54));
+    *(float*)((char*)(t1001_r) + 44) = (float)(t1027);
+    t1028 = (float)((float)(g_01550b58));
+    *(float*)((char*)(t1001_r) + 48) = (float)(t1028);
+    t1029 = (float)((float)(g_01550b5c));
+    *(float*)((char*)(t1001_r) + 52) = (float)(t1029);
+    t1030 = (float)((float)(g_0166c044));
+    *(float*)((char*)(t1001_r) + 56) = (float)(t1030);
+    t1031 = (float)((float)(g_01550b60));
+    *(float*)((char*)(t1001_r) + 60) = (float)(t1031);
+    t1032 = (float)((float)(g_01550b64));
+    *(float*)((char*)(t1001_r) + 64) = (float)(t1032);
+    t1033 = (float)((float)(g_01550b68));
+    *(float*)((char*)(t1001_r) + 68) = (float)(t1033);
+    *(float*)((char*)(t1001_r) + 248) = (float)(t1003);
+    *(float*)((char*)(t1001_r) + 252) = (float)(t1003);
+    *(float*)((char*)(t1001_r) + 256) = (float)(t1003);
+    *(int*)((char*)(t1001_r) + 12) = (int)(t1006);
+    *(int*)((char*)(t1001_r) + 4) = (int)(t1006);
+    *(int*)((char*)(t1001_r) + 8) = (int)(t1006);
+    *(int*)((char*)(t1001_r) + 184) = (int)(t1006);
+    return (int)(t1001_r);
+}
+
 // 0x009d75b0: not byte-exact; the byte-exact version is the lifted one in match/slices/s009d75b0/s009d75b0_lifted.cpp
 GaitElemInit* GaitElemInit::Init()
 {
@@ -4545,6 +4662,20 @@ void BlendQ::All(const BlendQ* a, float t, const BlendQ* b)
     }
 }
 
+// Animation curve helpers (slice s009dc760).  The find/eval members are defined in
+// other translation units; their names have no address claim, so targets.py leaves
+// the calls alone.
+struct Curve1c58 {
+    void __thiscall Find(float t, int* out);                     // 0x009dcc90
+    void __thiscall Eval(void* out, float t, int* range);        // 0x009dcd60
+    void* __thiscall Sample(void* out, float t);                 // 0x009dd0c0
+};
+struct Curve1c1c {
+    void __thiscall Find(float t, int* out);                     // 0x009dd100
+    void __thiscall Eval(void* out, float t, int* range);        // 0x009dd1d0
+    void* __thiscall Sample(void* out, float t);                 // 0x009dd440
+};
+
 // @ 0x009dc6a0
 int Track2::TotalItems()
 {
@@ -4558,6 +4689,33 @@ int Track2::TotalItems()
         sum += ((const Vec*)&paths[i].begin)->size() * 8;
     }
     return sum;
+}
+
+// @ 0x009dc760
+void __thiscall Curve760::CopyInto(char* dst) {
+    *(unsigned*)(dst + 0x10) = mnCount;
+    float* d = (float*)(dst + 0x18);
+    for (unsigned i = 0; i < mnCount; ++i) {
+        const float* s = mpData + i * 3;
+        d[i * 2] = s[0];
+        d[i * 2 + 1] = s[1];
+    }
+}
+
+// @ 0x009dd0c0
+void* __thiscall Curve1c58::Sample(void* out, float t) {
+    int key[2];
+    ((Curve1c58*)this)->Find(t, key);
+    ((Curve1c58*)this)->Eval(out, t, key);
+    return out;
+}
+
+// @ 0x009dd440
+void* __thiscall Curve1c1c::Sample(void* out, float t) {
+    int key[2];
+    ((Curve1c1c*)this)->Find(t, key);
+    ((Curve1c1c*)this)->Eval(out, t, key);
+    return out;
 }
 
 // @ 0x009dd6a0

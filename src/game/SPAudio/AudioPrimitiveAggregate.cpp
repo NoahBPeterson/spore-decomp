@@ -196,6 +196,39 @@ struct S106Obj : S106Base0, S106Base1, S106Base2 {
 };
 // ---- items of slice s00a35d20 end
 
+// ---- items of slice s00a36d60 begin (PAggX ctor)
+extern "C" char  g_014426a0;      // 0x014426a0 PA_Agg base vtable
+extern "C" float g_01553084;      // 0x01553084 PAggX default value
+struct IPrimVec_s00a36d60 {
+    void* mpBegin;    // +0x00
+    void* mpEnd;      // +0x04
+    void* mpCapacity; // +0x08
+    void* m0c;        // +0x0c
+    void* m10;        // +0x10
+    void* m14;        // +0x14
+    u8    mBuf[0x28]; // +0x18
+    void  erase(void* first, void* last); // 0x00e25bd0
+};
+struct PAggX_s00a36d60 {
+    void*    vtbl0;      // +0x00
+    void*    vtbl1;      // +0x04
+    void*    vtbl2;      // +0x08
+    int      mRefCount;  // +0x0c
+    IPrimVec_s00a36d60 mVec; // +0x10 (0x40 bytes -> +0x50)
+    bool  mbDirty;    // +0x50
+    u8    pad51[3];
+    u32   mMethod;    // +0x54
+    int   mModify;    // +0x58
+    u32   m5c;        // +0x5c
+    float mValue;     // +0x60
+    bool  mb64;       // +0x64
+    u8    pad65[3];
+    int   m68;        // +0x68
+
+    PAggX_s00a36d60(int arg);
+};
+// ---- items of slice s00a36d60 end
+
 // @ 0x00a16a40
 void PAgg::SetEnabled(bool b)
 {
@@ -490,6 +523,30 @@ bool S106::vecRemove(u32 key)
         }
     }
     return false;
+}
+
+// @ 0x00a36d60
+PAggX_s00a36d60::PAggX_s00a36d60(int arg)
+{
+    vtbl1 = &g_014426a0;
+    vtbl2 = &g_013ef094;
+    mRefCount = 0;
+    vtbl0 = &g_01453140;
+    vtbl1 = &g_01453124;
+    vtbl2 = &g_01453120;
+    void** buf = (void**)((char*)&mVec + 0x18);
+    mVec.m10 = buf;
+    mVec.mpEnd = buf;
+    mVec.mpBegin = buf;
+    mVec.mpCapacity = buf + 0xa;         // +0x28 bytes
+    mbDirty = true;
+    mMethod = 0xd256aaba;
+    mModify = 0;
+    m5c = 0;
+    mValue = g_01553084;
+    mb64 = false;
+    m68 = arg;
+    mVec.erase(mVec.mpBegin, mVec.mpEnd);
 }
 
 // globals this file uses, with the values the game starts with

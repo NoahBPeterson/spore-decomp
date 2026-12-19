@@ -466,25 +466,40 @@ cSPUIAnimator::cAnimationTimer SPUICreateAnimationTimerSmoothRamp(
     return timer;
 }
 
-// 0x007f6170: not byte-exact; the byte-exact version is the lifted one in match/slices/s007f6170/s007f6170.cpp
-AnimationTimerStorage* __cdecl SPUICreateAnimationTimerDampedPeriodic(
+// Stand-ins for the out-of-line DampedPeriodic time-function calls at 0x007fd610 / 0x007fd650.
+struct DampedCtor_s007f6170 { int FUN_007fd610(unsigned int); };
+struct DampedParams_s007f6170 { void FUN_007fd650(float, float, float, float, float, unsigned int); };
+extern "C" unsigned char g_01415404[];  // 0x01415404 (allocation debug name)
+
+// @ 0x007f6170
+extern "C" AnimationTimerStorage* __cdecl FUN_007f6170(
     AnimationTimerStorage* out, float duration, float freq, float amp,
-    float damping, float phase, float preDelay, float postDelay)
+    int damping, int phase, float preDelay, float postDelay)
 {
-    out->vptr = &g_cAnimationTimerVtable;
-    out->mpTimeFunction = 0;
+    int t1003 = (int)out;
+    *(int*)t1003 = (int)&g_cAnimationTimerVtable;
+    *(int*)(t1003 + 4) = 0;
     void* alloc = GetDefaultAllocator_009512c0();
-    void* mem = AllocAligned(0x50, 4, "cSPUIBehaviorTimeFunctionDampedPeriodic", (EA::Allocator::ICoreAllocator*)alloc);
-    DampedPeriodicTimeFunction* obj = mem ? static_cast<DampedPeriodicTimeFunction*>(mem)->Construct(damping) : 0;
-    cISPUIBehaviorTimeFunction* old = out->mpTimeFunction;
-    if (obj != old) {
-        if (obj)
-            obj->AddRef();
-        out->mpTimeFunction = obj;
-        if (old)
-            old->Release();
+    void* mem = AllocAligned(0x50u, 4u, (const char*)g_01415404, (EA::Allocator::ICoreAllocator*)alloc);
+    int t1010 = (int)mem;
+    int t1016;
+    if (t1010 != 0) {
+        int t1011 = damping;
+        int t1012 = t1010;
+        int t1015 = ((DampedCtor_s007f6170*)t1012)->FUN_007fd610((unsigned int)t1011);
+        t1016 = t1015;
+    } else {
+        t1016 = 0;
     }
-    obj->SetParams(duration, preDelay, postDelay, freq, amp, phase);
+    int t1017 = *(int*)(t1003 + 4);
+    if (t1016 != t1017) {
+        if (t1016 != 0)
+            ((EA::COM::IRefCount*)t1016)->AddRef();
+        *(int*)(t1003 + 4) = t1016;
+        if (t1017 != 0)
+            ((EA::COM::IRefCount*)t1017)->Release();
+    }
+    ((DampedParams_s007f6170*)t1016)->FUN_007fd650(duration, preDelay, postDelay, freq, amp, (unsigned int)phase);
     return out;
 }
 
@@ -920,6 +935,35 @@ AnimInfoStorage* AnimInfoStorage::CopyConstruct(const AnimInfoStorage* src)
     return this;
 }
 
+// Lifted-copy helper: the reference bind forces the first store's register form.
+template<class HsT> __forceinline HsT& hs_bind_mig(HsT& x) { HsT& r = x; return r; }
+
+// @ 0x007f6df0
+extern "C" int __fastcall FUN_007f6df0(char* self, int edx_unused, int a4)
+{
+    int t1002 = (int)self;
+    *(int*)((char*)hs_bind_mig(t1002)) = (int)&g_cAnimInfoVtable;
+    *(int*)((char*)t1002 + 4) = (int)&g_cAnimationVtable;
+    int t1004 = (int)a4;
+    int t1005 = *(int*)((char*)t1004 + 8);
+    *(int*)((char*)t1002 + 8) = t1005;
+    *(int*)((char*)t1002 + 12) = (int)&g_cAnimationTimerVtable;
+    int t1006 = *(int*)((char*)t1004 + 16);
+    *(int*)((char*)t1002 + 16) = t1006;
+    if (t1006 != 0)
+        ((EA::COM::IRefCount*)t1006)->AddRef();
+    int t1014 = t1004 + 20;
+    int t1015 = t1002 + 20;
+    memcpy((void*)t1015, (const void*)t1014, (unsigned int)112);
+    int t1020 = *(int*)((char*)t1004 + 132);
+    *(int*)((char*)t1002 + 132) = t1020;
+    if (t1020 != 0)
+        ((EA::COM::IRefCount*)t1020)->AddRef();
+    int t1028 = *(int*)((char*)t1004 + 136);
+    *(int*)((char*)t1002 + 136) = t1028;
+    return t1002;
+}
+
 // @ 0x007f6ee0
 void UninitializedCopyAnimationInfo(const AnimationInfoStorage* first,
                                     const AnimationInfoStorage* last,
@@ -1303,6 +1347,70 @@ AnimInfoStorage* CopyAnimInfoRange(AnimInfoStorage* first, AnimInfoStorage* last
         ++dst;
     }
     return dst;
+}
+
+// @ 0x007f7a60
+extern "C" int __cdecl FUN_007f7a60(int a4, int a8, int a12)
+{
+    int t1001, t1005, t1006, t1007, t1008, t1009, t1010, t1013, t1019;
+    int t1022, t1023, t1024, t1025, t1026, t1027, t1030, t1035, t1038, t1039, t1040, t1044;
+    unsigned char v_aedx;
+    t1001 = a4;
+    if (t1001 != a8) {
+        t1005 = a12;
+        t1006 = t1001 + 16;
+        t1007 = t1005 + 16;
+        do {
+            t1008 = *(int*)((char*)t1006 - 8);
+            *(int*)((char*)hs_bind_mig(t1007) - 8) = t1008;
+            t1009 = *(int*)t1006;
+            t1010 = *(int*)t1007;
+            if (t1009 != t1010) {
+                if (t1009 != 0) {
+                    t1013 = t1009;
+                    ((EA::COM::IRefCount*)t1013)->AddRef();
+                }
+                *(int*)t1007 = t1009;
+                if (t1010 != 0) {
+                    t1019 = t1010;
+                    ((EA::COM::IRefCount*)t1019)->Release();
+                }
+            }
+            t1022 = t1006;
+            t1023 = t1007 + 4;
+            t1024 = t1022 - t1007;
+            t1025 = 112;
+            do {
+                v_aedx = *(unsigned char*)((char*)t1024 + t1023);
+                *(unsigned char*)t1023 = v_aedx;
+                t1023 = t1023 + 1;
+                t1025 = t1025 - 1;
+            } while (t1025 != 0);
+            t1026 = *(int*)((char*)t1006 + 116);
+            t1027 = *(int*)((char*)t1007 + 116);
+            if (t1026 != t1027) {
+                if (t1026 != 0) {
+                    t1030 = t1026;
+                    ((EA::COM::IRefCount*)t1030)->AddRef();
+                }
+                *(int*)((char*)t1007 + 116) = t1026;
+                if (t1027 != 0) {
+                    t1035 = t1027;
+                    ((EA::COM::IRefCount*)t1035)->Release();
+                }
+            }
+            t1038 = *(int*)((char*)t1006 + 120);
+            *(int*)&a12 = a12 + 140;
+            *(int*)((char*)t1007 + 120) = t1038;
+            t1039 = a4;
+            t1040 = t1039 + 140;
+            t1007 = t1007 + 140;
+            t1006 = t1006 + 140;
+            *(int*)&a4 = t1040;
+        } while (t1040 != a8);
+    }
+    t1044 = a12;
+    return t1044;
 }
 
 // 0x007f7b30: not byte-exact; the byte-exact version is the lifted one in match/slices/s007f7b30/s007f7b30.cpp
@@ -1737,6 +1845,73 @@ void AnimInfoVector::Resize(uint32_t count)
     }
 }
 
+// Stand-ins mirroring the retail cSPUIAnimator layout used by its dtor and ClearAll.
+struct IRef_s007f8c20 {
+    virtual void AddRef();
+    virtual void Release();
+};
+typedef void (__cdecl *AnimActionFn_s007f8c20)(void* self, float a, float b, int c, int d);
+struct AInfo88_s007f8c20 {
+    IRef_s007f8c20* mpObject;              // +0
+    uint32_t mType;                        // +4
+    void* animVf;                          // +8
+    AnimActionFn_s007f8c20 animAction;     // +0xc
+    void* timerVf;                         // +0x10
+    IRef_s007f8c20* mpTimeFunction;        // +0x14
+    uint32_t mData[(0x88 - 0x18) / 4];     // +0x18
+};
+struct Vec88_s007f8c20 {
+    AInfo88_s007f8c20* mpBegin;
+    AInfo88_s007f8c20* mpEnd;
+    AInfo88_s007f8c20* mpCapacity;
+    void* mAlloc;
+    Vec88_s007f8c20() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    void DoDestroy(AInfo88_s007f8c20* first, AInfo88_s007f8c20* last);  // 0x007f78c0
+    int size() const { return (int)((char*)mpEnd - (char*)mpBegin) / 0x88; }
+};
+extern "C" AInfo88_s007f8c20* __cdecl copy_animinfo88_s007f8c20(
+    AInfo88_s007f8c20* first, AInfo88_s007f8c20* last, AInfo88_s007f8c20* dst);  // 0x007f7b30
+extern "C" void __cdecl eastl_free_s007f8c20(void* p);
+
+class cSPUIAnimator_s007f8c20 {
+  public:
+    Vec88_s007f8c20 mAnimationInfos;    // +4
+    float mLastUpdate;                  // +0x14
+    float mF18;                         // +0x18
+    bool mB1c;                          // +0x1c
+
+    cSPUIAnimator_s007f8c20() : mF18(0.0f), mB1c(false) {}
+    virtual ~cSPUIAnimator_s007f8c20();
+    void ClearAll();
+};
+
+// @ 0x007f8c20
+cSPUIAnimator_s007f8c20::~cSPUIAnimator_s007f8c20()
+{
+    Vec88_s007f8c20* v = &mAnimationInfos;
+    for (uint32_t i = 0; i < (uint32_t)v->size(); ++i) {
+        AInfo88_s007f8c20* e = v->mpBegin + i;
+        if (e->mpObject != 0) {
+            e->animAction((char*)e + 8, 0.0f, 0.0f, 1, 0);
+            if (e->mpObject != 0) {
+                IRef_s007f8c20* p = e->mpObject;
+                e->mpObject = 0;
+                p->Release();
+            }
+        }
+    }
+    AInfo88_s007f8c20* first = v->mpBegin;
+    AInfo88_s007f8c20* last = v->mpEnd;
+    AInfo88_s007f8c20* ne = copy_animinfo88_s007f8c20(last, last, first);
+    v->DoDestroy(ne, v->mpEnd);
+    v->mpEnd -= (last - first);
+    _ReadWriteBarrier();
+    AInfo88_s007f8c20* e2 = v->mpEnd;
+    v->DoDestroy(v->mpBegin, e2);
+    if (v->mpBegin != 0 && ((int*)v->mpBegin)[-1] != 0)
+        eastl_free_s007f8c20(v->mpBegin);
+}
+
 // @ 0x007f8d10
 void SPUIAnimatorImpl::AddAnimation(const AnimationStorage* anim, EA::COM::IRefCount* obj, uint32_t type)
 {
@@ -1781,6 +1956,27 @@ void SPUIAnimatorImpl::AddAnimation(const AnimationStorage* anim, EA::COM::IRefC
     entry->mAnimation.mActionFunc(
         &entry->mAnimation, 0.0f, 0.0f, cSPUIAnimator::cAnimation::kInit, 0);
     mbActive = true;
+}
+
+// @ 0x007f8f00
+void cSPUIAnimator_s007f8c20::ClearAll()
+{
+    Vec88_s007f8c20* v = &mAnimationInfos;
+    for (uint32_t i = 0; i < (uint32_t)v->size(); ++i) {
+        AInfo88_s007f8c20* e = v->mpBegin + i;
+        e->animAction((char*)e + 8, 0.0f, 0.0f, 1, 0);
+        if (e->mpObject != 0) {
+            IRef_s007f8c20* p = e->mpObject;
+            e->mpObject = 0;
+            p->Release();
+        }
+    }
+    AInfo88_s007f8c20* first = v->mpBegin;
+    AInfo88_s007f8c20* last = v->mpEnd;
+    AInfo88_s007f8c20* ne = copy_animinfo88_s007f8c20(last, last, first);
+    v->DoDestroy(ne, v->mpEnd);
+    v->mpEnd -= (last - first);
+    mB1c = false;
 }
 
 // @ 0x007f8fd0

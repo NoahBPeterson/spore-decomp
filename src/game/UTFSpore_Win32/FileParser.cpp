@@ -528,6 +528,7 @@ struct SpecString {
         mpEnd = UninitCopy(pBegin, pEnd, mpBegin);
         *mpEnd = 0;
     }
+    void RangeInitialize(unsigned n); // 0x00475ab0
     __forceinline SpecString(const SpecString& x) : mpBegin(0), mpEnd(0), mpCapacity(0)
     {
         RangeInitialize(x.mpBegin, x.mpEnd);
@@ -541,6 +542,43 @@ struct InputSpec {
 };
 inline void* operator new(unsigned int, InputSpec* p) { return p; }
 inline void operator delete(void*, InputSpec*) {}
+
+// @ 0x0083fa80
+void** __fastcall PairCtorRefPtr(void** self, int, void** src, int* val)
+{
+    self[0] = 0; self[1] = 0; self[2] = 0;
+    SpecString* d = (SpecString*)self;
+    SpecString* s = (SpecString*)src;
+    const char* last = s->mpEnd;
+    const char* first = s->mpBegin;
+    d->RangeInitialize((unsigned)(last - first) + 1);
+    char* dst = d->mpBegin;
+    memcpy(dst, first, (unsigned)(last - first));
+    d->mpEnd = dst + (last - first);
+    *d->mpEnd = 0;
+    int* o = *(int**)val;
+    self[4] = o;
+    if (o)
+        (*(int*)((char*)o + 0x240))++;
+    return self;
+}
+
+// @ 0x0083fae0
+void** __fastcall InputFileSpecCopy(void** self, int, void** src)
+{
+    SpecString* d = (SpecString*)self;
+    const SpecString* s = (const SpecString*)src;
+    self[0] = 0; self[1] = 0; self[2] = 0;
+    const char* last = s->mpEnd;
+    const char* first = s->mpBegin;
+    d->RangeInitialize((unsigned)(last - first) + 1);
+    char* dst = d->mpBegin;
+    memcpy(dst, first, (unsigned)(last - first));
+    d->mpEnd = dst + (last - first);
+    *d->mpEnd = 0;
+    *(uint16*)(self + 4) = *(uint16*)(src + 4);
+    return self;
+}
 
 // @ 0x0083fbc0
 int* __cdecl UninitCopySpecs(int* first, int* last, int* dst)

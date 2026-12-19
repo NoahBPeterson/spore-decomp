@@ -296,6 +296,7 @@ struct cBuilding {
 
     cBuilding();                        // 0x00bd1820
     void PushCoord(u32 value);          // 0x00bd1ab0
+    void Dtor();                        // 0x00bd0dd0
 };
 struct cBuildingCityHall : cBuilding {
     cBuildingCityHall();
@@ -704,6 +705,127 @@ class cGonzagoSubsystem_s00bd_5ea0 {
 };
 }
 // ---- items of slice s00bd5ea0 end
+
+// ---- items of slice s00bd0510 (functions 0x00bd0dd0 and 0x00bd16d0)
+extern "C" char cBuilding_vtable0[];               // 0x014670b8
+extern "C" char cBuilding_vtable1[];               // 0x014670a4
+extern "C" char cBuilding_vtable2[];               // 0x01466fe0
+extern "C" char cBuilding_vtable3[];               // 0x01466fc0
+extern "C" char cBuilding_vtable4[];               // 0x01466f58
+extern "C" char cBuilding_vtable5[];               // 0x01466f30
+extern "C" char cPlaceableStructure_baseVtable[];  // 0x01466c14
+extern "C" void __fastcall dtor_cGonzagoTimer(void* p);   // 0x00b638b0
+extern "C" void __fastcall dtor_cCombatant(void* p);      // 0x00bfcd00
+void __fastcall Func_004aa120(void* p);                   // 0x004aa120 (deque<T>::~deque)
+void __cdecl EA_IO_ReadInt32(void* pStream, void* pOut, int nCount, int a4);  // 0x0093a780
+static void FreeArray_bd0dd0(void* p)
+{
+    if (p != 0 && ((int*)p)[-1] != 0)
+        operator delete[](p);
+}
+
+// @ 0x00bd0dd0
+// Simulator::cBuilding::~cBuilding (blanket destructor body).
+void cBuilding::Dtor()
+{
+    cBuilding* self = this;
+    self->mpVtbl0 = (void*)&cBuilding_vtable0;
+    self->mpVtbl1 = (void*)&cBuilding_vtable1;
+    self->mpVtblSpatial = (void*)&cBuilding_vtable2;
+    self->mpVtblInteraction = (void*)&cBuilding_vtable3;
+    self->mpVtblCombatant = (void*)&cBuilding_vtable4;
+    self->mpVtblPlaceable = (void*)&cBuilding_vtable5;
+
+    dtor_cGonzagoTimer(&self->mTimer3);
+
+    FreeArray_bd0dd0((void*)self->mF308);
+    FreeArray_bd0dd0((void*)self->mF2f4);
+    FreeArray_bd0dd0((void*)self->mF2dc);
+    FreeArray_bd0dd0((void*)self->mF2c8);
+    FreeArray_bd0dd0((void*)self->mF2b4);
+    FreeArray_bd0dd0((void*)self->mF2a0);
+
+    {
+        wchar_t* pBegin = self->mName.mpBegin;
+        int nBytes = (int)((char*)self->mName.mpCapacity - (char*)pBegin);
+        if ((nBytes & ~1) > 2 && pBegin != 0)
+            operator delete[](pBegin);
+    }
+
+    dtor_cGonzagoTimer(&self->mTimer2);
+    dtor_cGonzagoTimer(&self->mTimer1);
+    Func_004aa120(&self->mCoords);
+
+    if (self->mF1f0 != 0) {
+        void* p = (void*)self->mF1f0;
+        (*(void (__thiscall**)(void*))(*(void***)p)[1])(p);
+    }
+    if (self->mF1ec != 0) {
+        void* p = (void*)self->mF1ec;
+        (*(void (__thiscall**)(void*))(*(void***)p)[1])(p);
+    }
+
+    self->mpVtblPlaceable = (void*)&cPlaceableStructure_baseVtable;
+    dtor_cCombatant(&self->mpVtblCombatant);
+    FUN_00ac0520(&self->mpVtblInteraction);
+    FUN_00c8a420(&self->mpVtblSpatial);
+    FUN_00b184c0(self);
+}
+
+// ---- stand-ins for the star-record deque save reader (0x00bd16d0)
+struct ByteReaderView_s00bd16d0 {
+    virtual void Slot0(); virtual void Slot1(); virtual void Slot2();
+    virtual void Slot3(); virtual void Slot4(); virtual void Slot5();
+    virtual void* GetStream(); // +0x18
+};
+struct SaveReaderView_s00bd16d0 {
+    virtual void Slot0(); virtual void Slot1(); virtual void Slot2();
+    virtual void Slot3(); virtual void Slot4(); virtual void Slot5();
+    virtual void Slot6();
+    virtual void Finish(); // +0x1c
+    virtual ByteReaderView_s00bd16d0* GetReader(); // +0x20
+};
+typedef unsigned int cStarRecordPtr_s00bd16d0;
+struct Deque64_s00bd16d0 {
+    void Clear(); // 0x00996460
+    void PushBack(cStarRecordPtr_s00bd16d0* value); // 0x00502dd0
+    cStarRecordPtr_s00bd16d0** mpMap;          // +0x00
+    unsigned int     mnMapSize;                // +0x04
+    cStarRecordPtr_s00bd16d0*  mBeginCurrent;  // +0x08
+    cStarRecordPtr_s00bd16d0*  mBeginFirst;    // +0x0c
+    cStarRecordPtr_s00bd16d0*  mBeginNodeEnd;  // +0x10
+    cStarRecordPtr_s00bd16d0** mBeginNode;     // +0x14
+    cStarRecordPtr_s00bd16d0*  mEndCurrent;    // +0x18
+    cStarRecordPtr_s00bd16d0*  mEndFirst;      // +0x1c
+    cStarRecordPtr_s00bd16d0*  mEndNodeEnd;    // +0x20
+    cStarRecordPtr_s00bd16d0** mEndNode;       // +0x24
+};
+
+// @ 0x00bd16d0
+void __cdecl ReadStarRecordDeque(SaveReaderView_s00bd16d0* reader, Deque64_s00bd16d0& deque)
+{
+    Deque64_s00bd16d0* target = &deque;
+    target->Clear();
+    SaveReaderView_s00bd16d0* owner = reader;
+    unsigned count = 0;
+    void* stream = owner->GetReader()->GetStream();
+    EA_IO_ReadInt32(stream, &count, 1, 0);
+    for (unsigned i = 0; i < count; ++i) {
+        cStarRecordPtr_s00bd16d0 value;
+        void* stream = owner->GetReader()->GetStream();
+        EA_IO_ReadInt32(stream, &value, 1, 0);
+        cStarRecordPtr_s00bd16d0* current = target->mEndCurrent;
+        cStarRecordPtr_s00bd16d0* next = current + 1;
+        if (next != target->mEndNodeEnd) {
+            target->mEndCurrent = next;
+            if (current != 0)
+                *current = value;
+        } else {
+            target->PushBack(&value);
+        }
+    }
+    owner->Finish();
+}
 
 // @ 0x00bd1ab0
 void cBuilding::PushCoord(u32 value)

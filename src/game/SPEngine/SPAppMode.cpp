@@ -560,6 +560,49 @@ SP::cAppModeInfo* cAppModeInfoDestroyMove(SP::cAppModeInfo* first, SP::cAppModeI
     return dest;
 }
 
+inline void ModeInfoAssignAddRef(void* obj) {
+    if (obj) ((void(__thiscall*)(void*))(*(void***)obj)[0])(obj);
+}
+inline void ModeInfoAssignRelease(void* obj) {
+    if (obj) ((void(__thiscall*)(void*))(*(void***)obj)[1])(obj);
+}
+
+// @ 0x007d8830
+SP::cAppModeInfo* SP::cAppModeInfo::operator=(const cAppModeInfo& x)
+{
+    void* s = x.mpMode;
+    void* d = mpMode;
+    if (s != d) {
+        ModeInfoAssignAddRef(s);
+        mpMode = (IAppMode*)s;
+        ModeInfoAssignRelease(d);
+    }
+    mID = x.mID;
+    const Str16& n = x.mName;
+    if (&n != &mName)
+        ((BasicString*)&mName)->assign(n.mpBegin, n.mpEnd);
+    return this;
+}
+
+// @ 0x007d8980
+SP::cAppModeInfo* cAppModeInfoAssignRange(SP::cAppModeInfo* first, SP::cAppModeInfo* last, SP::cAppModeInfo* dest)
+{
+    for (; first != last; ++first, ++dest)
+        dest->operator=(*first);
+    return dest;
+}
+
+// @ 0x007d8a10
+SP::cAppModeInfo* cAppModeInfoAssignBackward(SP::cAppModeInfo* first, SP::cAppModeInfo* last, SP::cAppModeInfo* dest)
+{
+    while (last != first) {
+        --last;
+        --dest;
+        dest->operator=(*last);
+    }
+    return dest;
+}
+
 static inline void* CheatParseArgs(void* args, void** argv, int a, int b)
 {
     return ((void*(__thiscall*)(void*, void**, int, int))0x838020)(args, argv, a, b);

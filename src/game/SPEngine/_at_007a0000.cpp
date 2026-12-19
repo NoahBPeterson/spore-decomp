@@ -395,6 +395,82 @@ struct B {  // builder / destination
   }
   ~B();                                               // 0x0079aeb0
 };
+struct Builder {
+  void Cb2(A* src, Prim* pr, Vec16* iv, C* ctx);   // 0x0079bfa0
+  void Cb3(A* src, Prim* pr, Vec16* iv, C* ctx);   // 0x0079c960
+  void Cb4(A* src, Prim* pr, Vec16* ivA, Vec16* ivB, C* ctxA, C* ctxB);  // 0x0079d190
+  void Cb5(A* src, Prim* pr, Vec16* ivA, Vec16* ivB, C* ctxA, C* ctxB);  // 0x0079dce0
+  void Cb6(A* src, Prim* pr, Vec16* ivA, Vec16* ivB, C* ctxA, C* ctxB);  // 0x0079e950
+  __declspec(noinline) void F1a80(A* src, B* dst);
+  __declspec(noinline) void F1bc0(A* src, B* dst);
+  __declspec(noinline) void F1d00(A* src, B* d1, B* d2);
+  __declspec(noinline) void F1f40(A* src, B* d1, B* d2);
+  __declspec(noinline) void F2180(A* src, B* d1, B* d2);
+};
+
+#define ONE_DST(NAME, CB)                                                  \
+  __declspec(noinline) void Builder::NAME(A* src, B* dst) {                \
+    dst->Resize(src->pe - src->pb, src->ve - src->vb);                     \
+    int n = src->pe - src->pb;                                             \
+    if (n != 0) {                                                          \
+      C* c = &dst->c;                                                      \
+      int off = 0;                                                         \
+      int k = n;                                                           \
+      do {                                                                 \
+        Prim* pr = (Prim*)((char*)src->pb + off);                          \
+        Prim p = *pr;                                                      \
+        Vec16* iv = &dst->idx[p.b];                                        \
+        dst->f64 = iv->e - iv->b;                                          \
+        c->f2c = p.a;                                                      \
+        c->f30 = p.b;                                                      \
+        c->f3c = p.e;                                                      \
+        Vec16* rv = &c->v18[p.b];                                          \
+        c->f34 = rv->e - rv->b;                                            \
+        CB(src, pr, &dst->idx[pr->b], c);                                  \
+        dst->Emit(*pr);                                                    \
+        off += 0x14;                                                       \
+      } while (--k != 0);                                                  \
+    }                                                                      \
+    dst->CopyFrom(src);                                                    \
+  }
+
+#define TWO_DST(NAME, CB)                                                  \
+  __declspec(noinline) void Builder::NAME(A* src, B* d1, B* d2) {          \
+    d1->Resize(src->pe - src->pb, src->ve - src->vb);                      \
+    d2->Resize(src->pe - src->pb, src->ve - src->vb);                      \
+    int n = src->pe - src->pb;                                             \
+    if (n != 0) {                                                          \
+      C* c2 = &d2->c;                                                      \
+      C* c1 = &d1->c;                                                      \
+      int off = 0;                                                         \
+      int k = n;                                                           \
+      do {                                                                 \
+        Prim* pr = (Prim*)((char*)src->pb + off);                          \
+        Prim p = *pr;                                                      \
+        Vec16* iv1 = &d1->idx[p.b];                                        \
+        d1->f64 = iv1->e - iv1->b;                                         \
+        c1->f30 = p.b;                                                     \
+        c1->f2c = p.a;                                                     \
+        c1->f3c = p.e;                                                     \
+        Vec16* rv1 = &c1->v18[p.b];                                        \
+        c1->f34 = rv1->e - rv1->b;                                         \
+        Prim q = *pr;                                                      \
+        Vec16* iv2 = &d2->idx[q.b];                                        \
+        d2->f64 = iv2->e - iv2->b;                                         \
+        c2->f30 = q.b;                                                     \
+        c2->f2c = q.a;                                                     \
+        c2->f3c = q.e;                                                     \
+        Vec16* rv2 = &c2->v18[q.b];                                        \
+        c2->f34 = rv2->e - rv2->b;                                         \
+        CB(src, pr, &d1->idx[pr->b], &d2->idx[pr->b], c1, c2);             \
+        d1->Emit(*pr);                                                     \
+        d2->Emit(*pr);                                                     \
+        off += 0x14;                                                       \
+      } while (--k != 0);                                                  \
+    }                                                                      \
+    d1->CopyFrom(src);                                                     \
+    d2->CopyFrom(src);                                                     \
+  }
 // ---- items of slice s007a1740 end
 
 // ---- items of slice s007a3260 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -801,6 +877,21 @@ void B::CopyFrom(A* src)
     if (old) old->Release();
   }
 }
+
+// @ 0x007a1a80
+ONE_DST(F1a80, Cb2)
+
+// @ 0x007a1bc0
+ONE_DST(F1bc0, Cb3)
+
+// @ 0x007a1d00
+TWO_DST(F1d00, Cb4)
+
+// @ 0x007a1f40
+TWO_DST(F1f40, Cb5)
+
+// @ 0x007a2180
+TWO_DST(F2180, Cb6)
 
 // @ 0x007a3de0
 void cStaticBufferDraw::sInstanceReset()

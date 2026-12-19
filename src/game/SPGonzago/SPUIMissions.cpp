@@ -2318,6 +2318,110 @@ public:
     void FUN_00e14690(IMission* m);    // 0x00e14690
     void FUN_00e16090(IMission* m);
 };
+class IWindow_s00e1_6800 {
+public:
+    virtual void v00();
+    virtual void v04();
+    virtual void v08();
+    virtual void* Cast(uint32_t typeID);
+    virtual void v10();
+    virtual void v14();
+    virtual void v18();
+    virtual void v1c();
+    virtual void v20();
+    virtual void v24();
+    virtual void v28(int v);
+    virtual void v2c(int v);
+    virtual void v30();
+    virtual void v34();
+    virtual const Rect_s00e1_5c00& GetRealArea();
+    virtual void v3c();
+    virtual void v40();
+    virtual void v44();
+    virtual void v48();
+    virtual void v4c();
+    virtual void v50();
+    virtual void v54();
+    virtual void v58();
+    virtual void v5c(int v);
+    virtual void v60();
+    virtual void v64();
+    virtual void v68();
+    virtual void v6c();
+    virtual void SetSize(float w, float h);
+    virtual void v74();
+    virtual void v78();
+    virtual void SetFlag(int a, int b);
+    virtual void SetCaption(const char16* caption);
+    virtual void v84();
+    virtual void v88();
+    virtual void v8c();
+    virtual void v90();
+    virtual void v94();
+    virtual void v98();
+    virtual void v9c();
+    virtual void vA0();
+    virtual void vA4();
+    virtual void vA8();
+    virtual void vAC();
+    virtual void vB0();
+    virtual void vB4();
+    virtual void vB8();
+    virtual void vBC();
+    virtual void vC0();
+    virtual void vC4();
+    virtual void vC8();
+    virtual void vCC();
+    virtual void vD0();
+    virtual void vD4();
+    virtual void vD8();
+    virtual void vDC();
+    virtual void vE0();
+    virtual void vE4();
+    virtual void vE8();
+    virtual void vEC();
+    virtual IWindow_s00e1_6800* FindWindowByID(uint32_t controlID, bool recursive);
+};
+class cUIBadgeCard {
+public:
+    virtual void b00();
+    virtual void b04();
+    virtual void b08();
+    virtual void b0c();
+    virtual void b10();
+    virtual void b14();
+    virtual void b18();
+    virtual void b1c();
+    virtual void b20();
+    virtual void b24();
+    virtual void b28(int v);
+    virtual void b2c(int v);
+
+    uint8_t          mPad04[0x24 - 0x04];       // 0x04 .. 0x23
+    IWindow_s00e1_6800* mpRoot;                  // +0x24
+    uint8_t          mPad28[(0x98 - 0x28)];      // 0x28 .. 0x97
+    uint32_t         mBadgeId;                   // +0x98
+
+    bool Init(bool p);                           // 0x00e15060
+    void RefreshBadgeName();                     // 0x00e16800
+    void InitBadgeCard(uint32_t badgeId, bool flag);  // 0x00e168d0
+};
+class cSPBadgeManager_s00e1_6800 {
+public:
+    void GetBadgeName(uint32_t badgeId, string16* out);      // 0x00fe4710
+    void FUN_00fe4900(uint32_t badgeId, string16* out);      // 0x00fe4900
+};
+class GameNounMgr_s00e1_6800 {
+public:
+    cSPBadgeManager_s00e1_6800* SetGameDataOwner2();         // 0x00bfc5f0
+};
+void* __cdecl FUN_00b3d400();                                 // 0x00b3d400
+class cUIMissionCardPanel_s00e1_6800 {
+public:
+    cSPUILayout_s00e1_5c00* GetPanelLayout();    // 0x00e14c70
+};
+GameNounMgr_s00e1_6800* SpaceGameGetNounMgr();               // 0x01002bd0
+char __cdecl FUN_00806a60_s00e1_6800(IWindow_s00e1_6800* w, cSPUILayout_s00e1_5c00* layout, int a, int b);  // 0x00806a60
 // ---- items of slice s00e15c00 end
 
 // ---- items of slice s00e16a70 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -4235,6 +4339,64 @@ void cMissionTracker::FUN_00e16090(IMission* m)
     ((CardLayout*)this)->UpdateButtonStateB((ISelectable*)m);
     mfProgress = m->GetProgress();
     m->OnDone();
+}
+
+// @ 0x00e16800
+void cUIBadgeCard::RefreshBadgeName()
+{
+    string16 name;
+    cSPBadgeManager_s00e1_6800* mgr = SpaceGameGetNounMgr()->SetGameDataOwner2();
+    mgr->GetBadgeName(mBadgeId, &name);
+
+    IWindow_s00e1_6800* w = mpRoot->FindWindowByID(0x5235140, true);
+    if (w)
+        w->SetCaption(name.mpBegin);
+
+    mgr->FUN_00fe4900(mBadgeId, &name);
+
+    IWindow_s00e1_6800* w2 = mpRoot->FindWindowByID(0x74cb0c14, true);
+    if (w2)
+        w2->SetCaption(name.mpBegin);
+}
+
+// @ 0x00e168d0
+void cUIBadgeCard::InitBadgeCard(uint32_t badgeId, bool flag)
+{
+    if (!Init(true))
+        return;
+
+    SP::cString_s00e1_d020 str(0x2db6dad3, 0x43af52b, 0);
+
+    IWindow_s00e1_6800* wStatus = mpRoot->FindWindowByID(0x52350c8, true);
+    if (wStatus)
+        wStatus->SetCaption(str.GetText());
+
+    IWindow_s00e1_6800* wIcon = mpRoot->FindWindowByID(0x55d3e68, true);
+    IWindow_s00e1_6800* wCount = mpRoot->FindWindowByID(0x740ea83e, true);
+    if (wIcon && wCount) {
+        wCount->SetFlag(1, 0);
+
+        Rect_s00e1_5c00 r;
+        const Rect_s00e1_5c00& ra = wIcon->GetRealArea();
+        r.x1 = ra.x1;
+        r.y1 = ra.y1;
+        r.x2 = ra.x2;
+
+        const Rect_s00e1_5c00& rb = wCount->GetRealArea();
+        wIcon->SetSize(rb.x2 - (r.x2 - r.x1), r.y1);
+        wIcon->v5c(0xffffff00);
+
+        FUN_00806a60_s00e1_6800(wIcon, ((cUIMissionCardPanel_s00e1_6800*)FUN_00b3d400())->GetPanelLayout(),
+                      0x678d000, -1);
+    }
+
+    mBadgeId = badgeId;
+    RefreshBadgeName();
+
+    if (flag)
+        b28(0);
+    else
+        b2c(0);
 }
 
 // @ 0x00e16a70

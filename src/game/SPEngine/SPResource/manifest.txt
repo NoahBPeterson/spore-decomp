@@ -1,4 +1,5 @@
 # source  symbol  va  flags
+../src/game/SPEngine/SPResource.cpp  _FUN_006ac440  006ac440  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEngine/SPResource.cpp  ?FUN_006abee0@@YI_NPAD@Z  006abee0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEngine/SPResource.cpp  ?FUN_006ac470@@YIXH@Z  006ac470  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEngine/SPResource.cpp  ??1RegList@@UAE@XZ  006ac6f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include

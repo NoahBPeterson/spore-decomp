@@ -35,3 +35,12 @@
 ../src/game/SPGonzago/SPSimulatorUniverse.cpp  ?FUN_0100efc0@@YAXPAURef_100efc0@@HHU1@UDistLess_100efc0@@@Z  0100efc0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSimulatorUniverse.cpp  ?GetRewardTier@cRewardTierOwner@@QAEHI@Z  010107b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPSimulatorUniverse.cpp  ?GetPartition_1011350@@YAPAURef_1011350@@PAU1@0U1@UCmp_1011350@@@Z  01011350  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPSimulatorUniverse.cpp  ?Start@CreateArtifact@@SGHPAU1@@Z  0100f7c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPSimulatorUniverse.cpp  ?FUN_0100fb00@cSimulatorUniverse@@QAEEPAX@Z  0100fb00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPSimulatorUniverse.cpp  ?FUN_0100fee0@@YAXPAPAXHHHUcAutoRef@@P6AHPAX2@Z@Z  0100fee0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPSimulatorUniverse.cpp  ?adjust_heap_grob@@YAXPAUGrob@@HHHU1@P6A_NABU1@2@Z@Z  01011900  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPSimulatorUniverse.cpp  ?Assign@VecAutoRef@@QAEPAU1@ABU1@@Z  01011cc0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPSimulatorUniverse.cpp  ?FUN_01011db0@@YADPAUcXmlWriter@@PB_WPAUcShockList@@@Z  01011db0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPSimulatorUniverse.cpp  ?GatherPlunderTargets@@YG_NPAUcEmpireVector_s0101_29c0@@@Z  010129c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPSimulatorUniverse.cpp  _FUN_01012aa0@8  01012aa0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SPSimulatorUniverse.cpp  ?UpdateEmpireAlliancesAndWars@cSimulatorUniverse@@QAEXPAUcEmpire@@M@Z  010134d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

@@ -636,6 +636,38 @@ struct cMultiBlender : Controller {
     static ResourceDescriptor GetResourceDescriptor(int n, B4 flags, int count, int addA, int addB);  // 0075b190
 };
 
+// ---- items of slice s0075a690 (byte-exact lifted version) ----
+struct C_011fe600 { int FUN_011fe600(float); };
+
+// @ 0x0075a690
+extern "C" void __fastcall FUN_0075a690(char* self, int edx_unused, float a4)
+{
+    int t1004;
+    int t1005;
+    int t1006;
+    int t1007;
+    int t1008;
+    int t1009;
+    int t1010;
+    t1004 = (int)((int)(self));
+    t1005 = (int)(*(int*)((char*)(t1004) + 64));
+    t1006 = (int)((int)0);
+    if (t1005 > (int)0) {
+        t1007 = (int)(t1004);
+        do {
+            t1008 = (int)(*(int*)((char*)(t1007) + 60));
+            t1009 = (int)(t1008 * t1006);
+            t1010 = (int)(t1009 + (int)*(int*)((char*)(t1007) + 48));
+            ((C_011fe600*)(t1010))->FUN_011fe600((float)((float)(a4)));
+            t1006 = (int)(t1006 + (int)1);
+        } while (t1006 < t1005);
+        *(int*)((char*)(t1007) + 24) = (int)((int)0);
+        return;
+    }
+    *(int*)((char*)(t1004) + 24) = (int)(t1006);
+    return;
+}
+
 // @ 0x0075a6e0
 bool cMultiBlender::AnyAnimating() {
     int n = mNumAnims;
@@ -652,4 +684,129 @@ void cMultiBlender::F690(float arg) {
         for (int i = 0; i < n; ++i) At(i)->Fb600(arg);
     }
     *(int*)((char*)this + 0x18) = 0;
+}
+
+// ---- items of slice s0075cf20 (PNG exporters + manager driver) ----
+extern char g_140dc54[];   // 0x0140dc54 "Graphics/PNGUtils"
+extern char g_140dc40[];   // 0x0140dc40 "Graphics/PNGTemp"
+extern "C" void* __cdecl EAAllocate(unsigned int size, const char* name, int a, int b, int c, int d);   // 0x00f473a0
+extern "C" void  __cdecl FUN_00f47380(void* p);                                                       // 0x00f47380 operator delete
+extern "C" void* __cdecl FUN_011e073e(void* dst, int c, unsigned int n);                              // 0x011e073e memset
+
+// Game's FileStream with virtual Open (0x4c) / Close (0x18); standalone stand-in so
+// the canonical EA::IO::FileStream header class is not redefined here.
+class FileStream_s75d4b0 {
+public:
+    virtual void v00();
+    virtual void v04();
+    virtual void v08();
+    virtual void v0c();
+    virtual void v10();
+    virtual void v14();
+    virtual bool Close();                                       // 0x18
+    virtual void v1c();
+    virtual void v20();
+    virtual void v24();
+    virtual void v28();
+    virtual void v2c();
+    virtual void v30();
+    virtual void v34();
+    virtual void v38();
+    virtual void v3c();
+    virtual void v40();
+    virtual void v44();
+    virtual void v48();
+    virtual bool Open(int access, int disposition, int share, int flags);   // 0x4c
+    unsigned int raw[(0x22c - 4) / 4];
+    FileStream_s75d4b0(const char* path);   // 0x00931da0
+    static void* operator new(unsigned int size, const char* name) { return EAAllocate(size, name, 0, 0, 0, 0); }
+    static void operator delete(void* p, const char*) { FUN_00f47380(p); }
+};
+
+// Stream: the PNG writer object (0x18 bytes) driven through a FileStream.
+struct Stream;
+Stream* __fastcall Stream_CtorB(Stream* self);   // 0x0087cf40
+struct Stream {
+    unsigned int raw[5];
+    Stream() { Stream_CtorB(this); }
+    ~Stream() { DestroyB(); }
+    char AttachB(void* fileStream);       // 0x0087cf60
+    char OpenByIdB(int id, int mode);     // 0x0087d2a0
+    bool ReadB(int info, int buf, int n); // 0x0087d030
+    bool CloseB();                        // 0x0087cff0
+    void DestroyB();                      // 0x0087d260
+};
+
+// Image header block handed to the writer (0x2a70 bytes).
+struct PngInfo {
+    unsigned int pad0[4];
+    unsigned int width;       // +0x10
+    unsigned int height;      // +0x14
+    unsigned int bpp;         // +0x18
+    unsigned int pad1c[0x107];
+    unsigned int colorType;   // +0x438
+    unsigned int rest[(0x2a70 - 0x43c) / 4];
+};
+
+struct PngSprite {
+    int            format;   // +0x00 (0x15 = 8-bit palette)
+    unsigned int   pad4[2];
+    unsigned short width;    // +0x0c
+    unsigned short height;   // +0x0e
+    unsigned char  bpp;      // +0x10
+    int GetHeight() const { return height; }
+    void FillTexture(void* buf, int size, int zero);   // 0x011f0440
+};
+
+// @ 0x0075d4b0
+bool BuildSceneCache(const char* path, PngSprite* sprite, bool paletted)
+{
+    if (sprite) {
+        FileStream_s75d4b0* fs = new (g_140dc54) FileStream_s75d4b0(path);
+
+        Stream st;
+        PngInfo info;
+        FUN_011e073e(&info, 0, sizeof(info));
+        info.width = sprite->width;
+        info.height = sprite->height;
+        info.bpp = sprite->bpp;
+        if (paletted) {
+            if (sprite->format == 0x15)
+                info.colorType = 8;
+        } else {
+            info.colorType = 0;
+        }
+
+        fs->Open(3, 2, 1, 0);
+        st.AttachB(fs);
+        if (st.OpenByIdB(4, 1)) {
+            int size = (int)(info.bpp * info.height * info.width) / 8;
+            unsigned char* buf = (unsigned char*)EAAllocate(size, g_140dc40, 0, 0, 0, 0);
+            FUN_011e073e(buf, 0, size);
+            sprite->FillTexture(buf, size, 0);
+            bool ok = st.ReadB((int)&info, (int)buf, (int)(info.bpp * info.width) / 8);
+            FUN_00f47380(buf);
+            st.CloseB();
+            fs->Close();
+            return ok;
+        }
+        return true;
+    }
+    return false;
+}
+
+// @ 0x0075d870
+extern bool DoManagerUpdate(void*, int, int, int, int, char);   // 0x0075d6a0
+bool UpdateViaManager(int param_1)
+{
+    int o = *(int*)(param_1 + 8);
+    int a = *(int*)(o + 0x110);
+    int b = *(int*)(o + 0x11c);
+    int d = *(int*)(o + 0x114);
+    int c = *(int*)(o + 0x118);
+    char* mgr = (char*)(o + 0xc);
+    char e = *(char*)(o + 0x120);
+    if (a != 0 && b != 0 && *mgr != 0)
+        return DoManagerUpdate(mgr, a, d, c, b, e);
+    return true;
 }

@@ -1,4 +1,8 @@
 # source  symbol  va  flags
+../src/game/SPGonzago/SPSolarSystemCameraController.cpp  ?FUN_01017010@@YAMH@Z  01017010  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPSolarSystemCameraController.cpp  ?FUN_010170e0@cSPCameraControllerSolarSystem@@QAEXXZ  010170e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPSolarSystemCameraController.cpp  ?FUN_01017220@@YAMXZ  01017220  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPSolarSystemCameraController.cpp  ?FUN_01017240@@YAMXZ  01017240  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPSolarSystemCameraController.cpp  ?FUN_01017150@@YAXXZ  01017150  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPSolarSystemCameraController.cpp  ?FUN_01017390@@YAXXZ  01017390  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPSolarSystemCameraController.cpp  ?FUN_010178e0@@YGPAUcSPVector3_s0101_75b0@@PAU1@@Z  010178e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

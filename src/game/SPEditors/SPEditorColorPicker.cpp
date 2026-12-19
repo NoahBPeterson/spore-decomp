@@ -1532,6 +1532,213 @@ void cSPEditorColorPicker::Clear()
     v.erase(v.mpBegin, v.mpEnd);
 }
 
+// ---- items used by 0x005a63d0 (slice s005a5ec0 spelling)
+struct cSPColorRGBA_s005a_63d0 { float r, g, b, a; cSPColorRGBA_s005a_63d0() {} };
+uint32_t __cdecl ColorRGBAToU32(const cSPColorRGBA_s005a_63d0* c);   // 0x004580c0
+void __cdecl FUN_004a88d0(uint32_t id);                              // 0x004a88d0
+struct BoundingBoxLite_s005a_63d0 { void Renderer(IWindow_s005a_5ec0* win, int a, unsigned char b); }; // 0x0080d710
+BoundingBoxLite_s005a_63d0* __cdecl AddBoundingBox_s005a_63d0();     // 0x0067cad0
+
+// Reads one typed property of the swatch's config list into `out` when present.
+#define SWATCH_PROP_INT(id, out) \
+    if (mColorPickerConfig) { \
+        EA::Variant* p; \
+        if (mColorPickerConfig->GetProperty(id, &p) && p->mTypeId == 9) out = *p->GetInt(); \
+    }
+#define SWATCH_PROP_FLOAT(id, out) \
+    if (mColorPickerConfig) { \
+        EA::Variant* p; \
+        if (mColorPickerConfig->GetProperty(id, &p) && p->mTypeId == 0xd) out = *p->GetFloat(); \
+    }
+
+// @ 0x005a63d0
+void cSPColorSwatch::Update(int deltaTime, bool selected)
+{
+    float mouseDownTime = 0.25f;
+    float rollOverTime = 0.25f;
+    float selectedTime = 0.25f;
+    float rollOverGrow = 12.0f;
+    float ownerFadeScale = 3.0f;
+    float expansionGap = 0.1f;
+    int expansionDim = 5;
+    int doubleClickTime = 400;
+    float fadeMax = 0.5f;
+
+    float dtMs = (float)(unsigned int)deltaTime;
+    float dt = dtMs * 0.001f;
+
+    SWATCH_PROP_INT(0x41c3428, doubleClickTime)
+    SWATCH_PROP_INT(0xd29675eb, expansionDim)
+    SWATCH_PROP_FLOAT(0xd29675e6, rollOverTime)
+    SWATCH_PROP_FLOAT(0xd29675e7, mouseDownTime)
+    SWATCH_PROP_FLOAT(0xd297bfc6, selectedTime)
+    SWATCH_PROP_FLOAT(0xd29675e8, rollOverGrow)
+    SWATCH_PROP_FLOAT(0xd29675ef, ownerFadeScale)
+    SWATCH_PROP_FLOAT(0x4120847, expansionGap)
+
+    mSelectedTimer += (selected ? 1.0f : -1.0f) * dt;
+    {
+        __m128 v = _mm_max_ss(_mm_set_ss(mSelectedTimer), _mm_setzero_ps());
+        v = _mm_min_ss(v, _mm_set_ss(selectedTime));
+        mSelectedTimer = _mm_cvtss_f32(v);
+    }
+    mRollOverTimer += (mRolledOver ? 1.0f : -1.0f) * dt;
+    {
+        __m128 v = _mm_max_ss(_mm_set_ss(mRollOverTimer), _mm_setzero_ps());
+        v = _mm_min_ss(v, _mm_set_ss(rollOverTime));
+        mRollOverTimer = _mm_cvtss_f32(v);
+    }
+    mMouseDownTimer += (mMouseDown ? 1.0f : -1.0f) * dt;
+    {
+        __m128 v = _mm_max_ss(_mm_set_ss(mMouseDownTimer), _mm_setzero_ps());
+        v = _mm_min_ss(v, _mm_set_ss(mouseDownTime));
+        mMouseDownTimer = _mm_cvtss_f32(v);
+    }
+    mFadeTimer += (mExpanded ? 1.0f : -1.0f) * dt;
+    {
+        __m128 v = _mm_max_ss(_mm_set_ss(mFadeTimer), _mm_setzero_ps());
+        v = _mm_min_ss(v, _mm_set_ss(fadeMax));
+        mFadeTimer = _mm_cvtss_f32(v);
+    }
+
+    if (mWinRoot && mRespondToInput) {
+        float grow = (rollOverGrow / rollOverTime) * mRollOverTimer;
+        EA::RectT_s005a_5ec0 r;
+        r.left = mOriginalArea.left - grow;
+        r.top = mOriginalArea.top - grow;
+        r.right = mOriginalArea.right + grow;
+        r.bottom = mOriginalArea.bottom + grow;
+        SetArea(r, 0);
+        cSPColorRGBA_s005a_63d0 c;
+        c.r = gWhiteColor.r;
+        c.g = gWhiteColor.g;
+        c.b = gWhiteColor.b;
+        c.a = 1.0f - mFadeTimer * 2.0f;
+        mWinRoot->SetFillColor(ColorRGBAToU32(&c));
+    }
+
+    if (mWinFrameGlow) {
+        cSPColorRGBA_s005a_63d0 c;
+        c.r = gWhiteColor.r;
+        c.g = gWhiteColor.g;
+        c.b = gWhiteColor.b;
+        if (mSelectedTimer > 0.0f)
+            c.a = mSelectedTimer / selectedTime;
+        else
+            c.a = mMouseDownTimer / mouseDownTime;
+        mWinFrameGlow->SetFillColor(ColorRGBAToU32(&c));
+    }
+
+    bool doubleClick = false;
+    if (mCurrMouseDownTime != 0 && mLastMouseDownTime != 0)
+        doubleClick = (mCurrMouseDownTime - mLastMouseDownTime) < (unsigned int)doubleClickTime;
+
+    if (!mIsDefaultColor && (mMouseDownTimer == mouseDownTime || (doubleClick && !mExpanded))) {
+        mMouseDownTimer = 0.0f;
+        mMouseDown = false;
+        mRolledOver = false;
+        mCurrMouseDownTime = 0;
+        mLastMouseDownTime = 0;
+        if (mWinExpansion) {
+            int count = (int)(mExpansionSwatches.mpEnd - mExpansionSwatches.mpBegin);
+            for (int k = 0; k < count; k++)
+                ((cSPColorSwatch_s005a_51c0*)mExpansionSwatches.mpBegin[k])->Cleanup();
+            mExpansionSwatches.erase(mExpansionSwatches.mpBegin, mExpansionSwatches.mpEnd);
+            SetExpansionArea(1);
+            FUN_004a88d0(0xa9e589e1);
+            mWinExpansion->SetFlag(1, 1);
+            mWinExpansion->SetFlag(1, 1);
+            mWinExpansion->GetParent()->AddWindow(mWinExpansion);
+
+            const EA::RectT_s005a_5ec0* area = mWinExpansion->GetArea();
+            float cell = (area->right - area->left) / (float)expansionDim;
+            float pad = cell * expansionGap;
+            float inner = (1.0f - expansionGap) * cell;
+
+            int base = 0;
+            for (int i = 0; i < expansionDim; i++) {
+                for (int j = 0; j < expansionDim; j++) {
+                    cSPColorSwatch* sw = new("UI", 0, 0, 0, 0) cSPColorSwatch();
+                    if (sw) {
+                        float x0 = (float)i * cell + pad * 0.5f;
+                        float y0 = (float)j * cell + pad * 0.5f;
+                        EA::RectT_s005a_5ec0 r;
+                        r.left = x0;
+                        r.top = y0;
+                        r.right = x0 + inner;
+                        r.bottom = y0 + inner;
+                        sw->Init(mColorPickerConfig, GetExpansionColor(mBaseColor, i, j), r,
+                                 mWinExpansion, this);
+                        sw->mExpansionIndex = base + j;
+                        sw->mSwatchIndex = mSwatchIndex;
+                        EA::AutoRefCount<cSPColorSwatch> ref(sw);
+                        cSPColorSwatch** pos = mExpansionSwatches.mpEnd;
+                        if (pos < mExpansionSwatches.mpCapacity) {
+                            mExpansionSwatches.mpEnd = pos + 1;
+                            if (pos) {
+                                *pos = sw;
+                                sw->AddRef();
+                            }
+                        } else {
+                            mExpansionSwatches.DoInsertSlow(pos, &ref);
+                        }
+                    }
+                }
+                base += expansionDim;
+            }
+
+            mExpanded = true;
+            if (mOwner) {
+                cSPEditorColorPicker* picker = (cSPEditorColorPicker*)mOwner->Cast(0xd0d22119);
+                if (picker && picker->mWinRoot) {
+                    if (picker->mWinRoot->GetParent())
+                        picker->mWinRoot->GetParent()->AddWindow(picker->mWinRoot);
+                }
+            }
+            mWinExpansion->AddWinProc(this);
+            AddBoundingBox_s005a_63d0()->Renderer(mWinExpansion, 2, 1);
+        }
+    }
+
+    int count2 = (int)(mExpansionSwatches.mpEnd - mExpansionSwatches.mpBegin);
+    for (int k = 0; k < count2; k++)
+        mExpansionSwatches.mpBegin[k]->Update(deltaTime, false);
+
+    if (mBecomingOwner) {
+        float t = dtMs * ownerFadeScale * 0.001f;
+        if (t > 1.0f)
+            t = 1.0f;
+        if (mOwner) {
+            cSPColorSwatch* other = (cSPColorSwatch*)mOwner->Cast(0x3b26ca5);
+            if (other) {
+                EA::RectT_s005a_5ec0 a = *other->mWinRoot->GetArea();
+                const EA::RectT_s005a_5ec0* b = mWinRoot->GetArea();
+                EA::RectT_s005a_5ec0 r;
+                r.left = (a.left - b->left) * t + b->left;
+                r.top = (a.top - b->top) * t + b->top;
+                r.right = (a.right - b->right) * t + b->right;
+                r.bottom = (a.bottom - b->bottom) * t + b->bottom;
+                SetArea(r, 0);
+                float dx = a.left - r.left;
+                float dy = a.top - r.top;
+                if ((float)sqrt((double)(dx * dx + dy * dy)) < 1.0f) {
+                    dx = a.right - r.right;
+                    dy = a.bottom - r.bottom;
+                    if ((float)sqrt((double)(dx * dx + dy * dy)) < 1.0f) {
+                        mBecomingOwner = false;
+                        mWinRoot->SetFlag(1, 0);
+                        other->mWinRoot->SetFlag(1, 1);
+                        other->mFadeTimer = 0.0f;
+                        return;
+                    }
+                }
+            }
+        }
+    }
+}
+#undef SWATCH_PROP_INT
+#undef SWATCH_PROP_FLOAT
+
 // @ 0x005a6db0
 void cSPEditorColorPicker::Update(int deltaTime)
 {

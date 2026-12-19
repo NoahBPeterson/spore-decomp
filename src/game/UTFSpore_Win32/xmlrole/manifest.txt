@@ -1,4 +1,7 @@
 # source  symbol  va  flags
+../src/game/UTFSpore_Win32/xmlrole.cpp  ?declClose@@YAHPAHH@Z  0090b160  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/xmlrole.cpp  ?entity6@@YAHPAHH@Z  0090b1c0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/xmlrole.cpp  ?notation3@@YAHPAHH@Z  0090b250  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/xmlrole.cpp  ?attlist8@@YAHPAHHHPAX0@Z  0090b310  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/xmlrole.cpp  ?element7@@YAHPAHH@Z  0090b460  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/xmlrole.cpp  ?entity5@@YAHPAHHPAX10@Z  0090b610  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
@@ -18,3 +21,4 @@
 ../src/game/UTFSpore_Win32/xmlrole.cpp  ?entity0@@YAHPAHH@Z  0090c0a0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/xmlrole.cpp  ?attlist1@@YAHPAHH@Z  0090c100  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/xmlrole.cpp  ?attlist0@@YAHPAHH@Z  0090c1f0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/xmlrole.cpp  _FUN_0090c240  0090c240  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

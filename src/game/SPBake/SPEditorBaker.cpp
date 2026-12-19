@@ -7908,6 +7908,7 @@ void Baker_s0040_5000::Shutdown()
     mBakedKeys.clear();}
 
 // @ 0x004063d0
+// @ 0x00406540  `vector copy constructor iterator' (compiler-generated, emitted alongside the copy ctor)
 EditorLoadRequest* CloneLoadRequest(const EditorLoadRequest& request)
 {
     return new EditorLoadRequest(request);
@@ -11605,9 +11606,77 @@ ToolState::ToolState()
 : mCountA(0), mCapacity(0x10), mFlagA(0), mFlagB(0), mMode(0)
 {}
 
-// 0x00417fe0: not byte-exact; the byte-exact version is the lifted one in match/slices/s00417fe0/s00417fe0.cpp
+// stand-ins for the callees of ToolState::~ToolState (see match/slices/s00417fe0)
+struct C_0040f360_s0041_7fe0 { void FUN_0040f360(); };
+struct C_00418240_s0041_7fe0 { void FUN_00418240(); };
+struct C_0041e090_s0041_7fe0 { void FUN_0041e090(); };
+struct C_0041e5d0_s0041_7fe0 { void FUN_0041e5d0(); };
+struct C_0041eb80_s0041_7fe0 { void FUN_0041eb80(); };
+struct C_0041f270_s0041_7fe0 { void FUN_0041f270(); };
+struct C_00421230_s0041_7fe0 { void FUN_00421230(); };
+struct C_004237d0_s0041_7fe0 { void FUN_004237d0(); };
+struct C_00426c70_s0041_7fe0 { void FUN_00426c70(); };
+struct C_00453540_s0041_7fe0 { void FUN_00453540(); };
+struct C_004748c0_s0041_7fe0 { void FUN_004748c0(); };
+struct C_00690120_s0041_7fe0 { int FUN_00690120(); };
+#pragma pack(push, 1)
+struct Fr0_00417fe0 {
+    int dead0[10];
+    int v_l60;
+    int v_l56;
+    int dead1[4];
+    int v_l36;
+    int v_l32;
+    int dead2[6];
+};
+struct Fr1_00417fe0 {
+    int v_l104;
+};
+#pragma pack(pop)
+
+// 0x00417fe0: not byte-exact; the byte-exact version uses the stand-in below
 ToolState::~ToolState()
 {
+}
+
+struct D_00417fe0 { void FUN_00417fe0(); };
+// @ 0x00417fe0
+void D_00417fe0::FUN_00417fe0()
+{
+    Fr0_00417fe0 fb;
+    Fr1_00417fe0 fa;
+    ((C_00418240_s0041_7fe0*)((int)this + 252))->FUN_00418240();
+    ((C_004748c0_s0041_7fe0*)((int)this + 224))->FUN_004748c0();
+    ((C_004237d0_s0041_7fe0*)((int)this + 208))->FUN_004237d0();
+    fb.v_l32 = (int)this + 196;
+    if ((int)*(int*)(char*)fb.v_l32 != 0) {
+        ((C_0040f360_s0041_7fe0*)(int)*(int*)(char*)fb.v_l32)->FUN_0040f360();
+    }
+    fb.v_l36 = (int)this + 192;
+    if ((int)*(int*)(char*)fb.v_l36 != 0) {
+        ((C_0040f360_s0041_7fe0*)(int)*(int*)(char*)fb.v_l36)->FUN_0040f360();
+    }
+    ((C_0041eb80_s0041_7fe0*)((int)this + 172))->FUN_0041eb80();
+    ((C_00421230_s0041_7fe0*)((int)this + 152))->FUN_00421230();
+    fb.v_l60 = (int)this + 128;
+    fb.v_l56 = (int)(int)*(int*)(char*)fb.v_l60;
+    for (; (unsigned int)fb.v_l56 < (unsigned int)*(int*)((char*)fb.v_l60 + 4); fb.v_l56 = fb.v_l56 + 8) {
+    }
+    ((C_00426c70_s0041_7fe0*)fb.v_l60)->FUN_00426c70();
+    ((C_0041eb80_s0041_7fe0*)((int)this + 108))->FUN_0041eb80();
+    ((C_0041f270_s0041_7fe0*)((int)this + 88))->FUN_0041f270();
+    ((C_0041e090_s0041_7fe0*)((int)this + 68))->FUN_0041e090();
+    ((C_0041e5d0_s0041_7fe0*)((int)this + 48))->FUN_0041e5d0();
+    ((C_0041eb80_s0041_7fe0*)((int)this + 28))->FUN_0041eb80();
+    ((C_0041eb80_s0041_7fe0*)((int)this + 8))->FUN_0041eb80();
+    fa.v_l104 = (int)this + 4;
+    if ((int)*(int*)(char*)fa.v_l104 != 0) {
+        ((C_00453540_s0041_7fe0*)(int)((int)*(int*)(char*)fa.v_l104 + 4))->FUN_00453540();
+    }
+    if ((int)*(int*)(char*)(int)this != 0) {
+        ((C_00690120_s0041_7fe0*)(int)*(int*)(char*)(int)this)->FUN_00690120();
+    }
+    return;
 }
 
 // @ 0x00418120
@@ -11617,9 +11686,96 @@ SubState::SubState()
 {
 }
 
-// 0x00418240: not byte-exact; the byte-exact version is the lifted one in match/slices/s00418240/s00418240.cpp
+// stand-ins for the callees of SubState::~SubState (see match/slices/s00418240)
+struct il2c_vc0_s0041_8240 {
+    virtual void s0();
+    virtual int s1();
+};
+struct C_00420920_s0041_8240 { void FUN_00420920(); };
+struct C_00420ab0_s0041_8240 { void FUN_00420ab0(); };
+struct C_00426220_s0041_8240 { void FUN_00426220(); };
+struct C_00427f70_s0041_8240 { void FUN_00427f70(); };
+struct C_004c0b80_s0041_8240 { void FUN_004c0b80(); };
+#pragma pack(push, 1)
+struct Fr0_00418240 {
+    int v_l156;
+    int v_l152;
+    int dead0[3];
+    int v_l136;
+    int v_l132;
+    int dead1[3];
+    int v_l116;
+    int v_l112;
+    int dead2[3];
+    int v_l96;
+    int v_l92;
+    int dead3[3];
+    int v_l76;
+    int v_l72;
+    int dead4[3];
+    int v_l56;
+    int v_l52;
+    int dead5[3];
+    int v_l36;
+    int dead6[2];
+    int v_l24;
+    int v_l20;
+    int dead7[3];
+};
+#pragma pack(pop)
+
+// 0x00418240: not byte-exact; the byte-exact version uses the stand-in below
 SubState::~SubState()
 {
+}
+
+struct D_00418240 { void FUN_00418240(); };
+// @ 0x00418240
+void D_00418240::FUN_00418240()
+{
+    Fr0_00418240 fb;
+    ((C_00420ab0_s0041_8240*)((int)this + 3240))->FUN_00420ab0();
+    fb.v_l24 = (int)this + 2960;
+    fb.v_l20 = (int)(int)*(int*)(char*)fb.v_l24;
+    for (; (unsigned int)fb.v_l20 < (unsigned int)*(int*)((char*)fb.v_l24 + 4); fb.v_l20 = fb.v_l20 + 4) {
+    }
+    ((C_004c0b80_s0041_8240*)fb.v_l24)->FUN_004c0b80();
+    ((C_00420920_s0041_8240*)((int)this + 2680))->FUN_00420920();
+    fb.v_l52 = (int)this + 2400;
+    fb.v_l36 = (int)(int)*(int*)(char*)fb.v_l52;
+    for (; (unsigned int)fb.v_l36 < (unsigned int)*(int*)((char*)fb.v_l52 + 4); fb.v_l36 = fb.v_l36 + 4) {
+    }
+    ((C_004c0b80_s0041_8240*)fb.v_l52)->FUN_004c0b80();
+    fb.v_l72 = (int)this + 2284;
+    fb.v_l56 = (int)(int)*(int*)(char*)fb.v_l72;
+    for (; (unsigned int)fb.v_l56 < (unsigned int)*(int*)((char*)fb.v_l72 + 4); fb.v_l56 = fb.v_l56 + 4) {
+    }
+    ((C_004c0b80_s0041_8240*)fb.v_l72)->FUN_004c0b80();
+    fb.v_l92 = (int)this + 1364;
+    fb.v_l76 = (int)(int)*(int*)(char*)fb.v_l92;
+    for (; (unsigned int)fb.v_l76 < (unsigned int)*(int*)((char*)fb.v_l92 + 4); fb.v_l76 = fb.v_l76 + 56) {
+    }
+    ((C_00426220_s0041_8240*)fb.v_l92)->FUN_00426220();
+    fb.v_l112 = (int)this + 1148;
+    fb.v_l96 = (int)(int)*(int*)(char*)fb.v_l112;
+    for (; (unsigned int)fb.v_l96 < (unsigned int)*(int*)((char*)fb.v_l112 + 4); fb.v_l96 = fb.v_l96 + 12) {
+    }
+    ((C_00427f70_s0041_8240*)fb.v_l112)->FUN_00427f70();
+    fb.v_l132 = (int)this + 228;
+    fb.v_l116 = (int)(int)*(int*)(char*)fb.v_l132;
+    for (; (unsigned int)fb.v_l116 < (unsigned int)*(int*)((char*)fb.v_l132 + 4); fb.v_l116 = fb.v_l116 + 56) {
+    }
+    ((C_00426220_s0041_8240*)fb.v_l132)->FUN_00426220();
+    fb.v_l152 = (int)this + 12;
+    fb.v_l136 = (int)(int)*(int*)(char*)fb.v_l152;
+    for (; (unsigned int)fb.v_l136 < (unsigned int)*(int*)((char*)fb.v_l152 + 4); fb.v_l136 = fb.v_l136 + 12) {
+    }
+    ((C_00427f70_s0041_8240*)fb.v_l152)->FUN_00427f70();
+    fb.v_l156 = (int)this + 8;
+    if ((int)*(int*)(char*)fb.v_l156 != 0) {
+        ((il2c_vc0_s0041_8240*)(int)*(int*)(char*)fb.v_l156)->s1();
+    }
+    return;
 }
 
 // @ 0x00418440

@@ -25,6 +25,8 @@ static const char hkMonitorTimerEndTag[] = "Et";           // 0x0149cc34 ("Et")
 extern const char hkTtMultiSphereTri[];             // 0x014a4570 ("TtMultiSphereTri")
 extern void* g_hkMemoryInstance;                 // 0x016e4178
 #include <intrin.h>
+extern "C" void _ReadWriteBarrier();
+#pragma intrinsic(_ReadWriteBarrier)
 #include <stddef.h>
 #include <string.h>
 #include <math.h>
@@ -956,7 +958,9 @@ class hkCdBody_s010d_cd40 { public:
 struct hkCollisionDispatcher_s010d_cd40;
 struct hkCollisionInput_s010d_cd40 {
     hkCollisionDispatcher_s010d_cd40* m_dispatcher;       // +0
-    uint32_t m_pad[3];
+    uint32_t m_pad[1];                                    // +4
+    hkReal m_tolerance;                                    // +8
+    uint32_t m_pad2[1];                                   // +0xc
 };
 struct hkProcessCollisionInput_s010d_cd40 : hkCollisionInput_s010d_cd40 {};
 struct hkLinearCastCollisionInput : hkCollisionInput_s010d_cd40 {
@@ -1029,7 +1033,9 @@ virtual void a6();
     virtual void createZombie(hkContactPointId_s010d_cd40 id);
 };
 struct hkHeightFieldAgent : hkCollisionAgent_s010d_cd40 {
-    uint32_t m_pad[3];                         // object size 0x18
+    hkContactPointId_s010d_cd40* m_contactPointId_field;   // +0xc (hkArray data)
+    int m_numContactPointIds_field;                        // +0x10 (hkArray size)
+    uint32_t m_pad14;                                      // +0x14, object size 0x18
     hkHeightFieldAgent(const hkCdBody_s010d_cd40& a, const hkCdBody_s010d_cd40& b, const hkCollisionInput_s010d_cd40& input, hkContactMgr* mgr);
     virtual void processCollision(const hkCdBody_s010d_cd40&, const hkCdBody_s010d_cd40&, const hkProcessCollisionInput_s010d_cd40&, hkProcessCollisionOutput_s010d_cd40&);
 };
@@ -2931,6 +2937,199 @@ struct hkMemoryAllocator {
 };
 extern hkMemoryAllocator* hkMemory_s_instance_s010d_9470;                                  // 0x016e4178
 // ---- items of slice s010d9470 end
+
+// ---- items of slices s010dac50 / s010dbbe0 / s010dcbe0 / s010de110 begin ------------------------
+// hkHeightFieldAgent static query (0x010db380) and processCollision (0x010dc300).
+class hkHeightFieldShape {
+public:
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
+    virtual void s4(); virtual void s5(); virtual void s6();
+    struct CollideSpheresInput { const hkSphere* m_spheres; int m_numSpheres; hkReal m_tolerance; };
+    virtual void collideSpheres(const CollideSpheresInput& input, hkVector4_s010d_cd40* outputArray) const;  // slot 7
+};
+extern unsigned long g_hkThreadMemoryTls;                                                  // 0x016e4174
+extern const float hkRealZero;                                                             // 0x01485378
+extern const char hkHeightFieldTimerEndTag[];                                              // 0x0143cd94 ("lt")
+
+struct hkHeightFieldAgentFns_hkMonitorCommand { const char* m_name; uint32_t m_time; uint32_t m_pad; };
+struct hkHeightFieldAgentFns_hkMonitorCommand2 { hkHeightFieldAgentFns_hkMonitorCommand m_first; const char* m_secondCommand; };
+
+class hkHeightFieldAgentThreadMemory {
+public:
+    virtual void hfSlot0(); virtual void hfSlot1(); virtual void hfSlot2();
+    virtual void* allocateStackSlow(int size);
+    virtual void deallocateStackSlow(void* p);
+    char m_pad[0x1c];
+    char* m_stackCurrent;
+    char* m_stackPrev;
+    char* m_stackBase;
+    char* m_stackEnd;
+};
+static __forceinline hkHeightFieldAgentThreadMemory* hkHeightFieldAgentThreadMemoryGet()
+{
+    return (hkHeightFieldAgentThreadMemory*)TlsGetValue(g_hkThreadMemoryTls);
+}
+static __forceinline hkVector4_s010d_cd40* hkHeightFieldAgentAllocateSpheres(int n)
+{
+    hkHeightFieldAgentThreadMemory* tm = hkHeightFieldAgentThreadMemoryGet();
+    int size = (n << 4) & ~0xf;
+    char* cur = tm->m_stackCurrent;
+    char* next = cur + size;
+    if ((uint32_t)next > (uint32_t)tm->m_stackEnd)
+        return (hkVector4_s010d_cd40*)tm->allocateStackSlow(size);
+    tm->m_stackCurrent = next;
+    return (hkVector4_s010d_cd40*)cur;
+}
+static __forceinline void hkHeightFieldAgentDeallocateSpheres(void* p)
+{
+    hkHeightFieldAgentThreadMemory* tm = hkHeightFieldAgentThreadMemoryGet();
+    tm->m_stackCurrent = (char*)p;
+    if (p == tm->m_stackBase)
+        tm->deallocateStackSlow(p);
+}
+
+// hkHeightFieldAgentFns: statics of the hkHeightFieldAgent in the s010dac50 slice.
+namespace hkHeightFieldAgentFns
+{
+    void __cdecl staticGetClosestPoints(const hkCdBody_s010d_cd40& bodyA, const hkCdBody_s010d_cd40& bodyB,
+                                        const hkCollisionInput_s010d_cd40& input,
+                                        hkCdPointCollector_s010d_cd40& collector);
+}
+extern void __cdecl hkHeightFieldAgentFns_staticGetClosestPoints(const hkCdBody_s010d_cd40&, const hkCdBody_s010d_cd40&,
+                                                                 const hkCollisionInput_s010d_cd40&, hkCdPointCollector_s010d_cd40&);
+
+// hkIdArray constructor (0x010dcbe0).
+extern "C" char g_14a4a2c[];                                                                // vtable of hkIdArray
+extern "C" void FUN_0107f4a0(void* array, int numElem, int sizeElem);                       // hkArrayUtil::_reserveExactly
+struct hkUint16Array_s010d_cbe0 {
+    unsigned short* m_data;
+    int m_size;
+    int m_capacityAndFlags;
+    __forceinline void init() { m_data = 0; m_size = 0; m_capacityAndFlags = 0x80000000; }
+    __forceinline void setSize(int n)
+    {
+        int oldSize = m_size;
+        if (n > oldSize) {
+            int cap = m_capacityAndFlags & 0x3fffffff;
+            if (cap < n) {
+                int want = n;
+                if (want < cap * 2) want = cap * 2;
+                FUN_0107f4a0(this, want, 2);
+            }
+            for (int i = oldSize; i < n; i++) m_data[i] = 0xffff;
+        }
+        m_size = n;
+    }
+};
+struct hkSizedSource_s010d_cbe0 {
+    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
+    virtual void v4(); virtual void v5(); virtual void v6();
+    virtual int getCount(int* out);                                                        // slot 7 (+0x1c)
+};
+struct hkIdArray_s010d_cbe0 {
+    void* m_vtable;
+    short m_memSizeAndFlags;
+    short m_referenceCount;
+    void* m_owner;
+    hkUint16Array_s010d_cbe0 m_ids;
+    hkIdArray_s010d_cbe0(hkSizedSource_s010d_cbe0** src, int, int, void* owner);
+};
+
+// hkListAgent (s010de110) -- linearCast (0x010debe0) and constructor (0x010dedf0).
+// The file already has hkListAgent from s010df100; name these stand-ins with an address suffix.
+extern "C" const char hkListAgent_TtListAgent[];           // "TtListAgent" timer tag (string literal at its retail address)
+static void* const hkListAgent_kfBodyPairCollectorVTable_s010d_e110[8] = { 0, 0, 0, 0, 0, 0, 0, 0 };
+static void* const hkListAgent_kfPointCollectorVTable_s010d_e110[8] = { 0, 0, 0, 0, 0, 0, 0, 0 };
+struct hkBool_s010d_e110 { char m_value; hkBool_s010d_e110() {} hkBool_s010d_e110(bool b) : m_value(b ? 1 : 0) {} operator bool() const { return m_value != 0; } };
+inline float hkFloatFromBits_s010d_e110(unsigned u) { union { unsigned u; float f; } v; v.u = u; return v.f; }
+class hkCdBody_s010d_e110 {
+public:
+    const hkShape_s010d_f100* m_shape;
+    uint32_t m_shapeKey;
+    const hkMotionState* m_motion;
+    const hkCdBody_s010d_e110* m_parent;
+};
+class hkCdBodyPairCollector_s010d_e110 {
+public:
+    hkCdBodyPairCollector_s010d_e110(void* pUserData)
+    {
+        m_pUserData = pUserData;
+        m_bHit = false;
+        m_vtable = (void*)hkListAgent_kfBodyPairCollectorVTable_s010d_e110;
+    }
+    void* m_vtable; bool m_bHit; void* m_pUserData;
+};
+class hkCdPointCollector_s010d_e110 {
+public:
+    hkCdPointCollector_s010d_e110(void* pUserData)
+    {
+        m_pUserData = pUserData;
+        m_earlyOutDistance = hkFloatFromBits_s010d_e110(0x7f7fffeeu);
+        m_vtable = (void*)hkListAgent_kfPointCollectorVTable_s010d_e110;
+    }
+    void* m_vtable; float m_earlyOutDistance; void* m_pUserData;
+};
+class hkCollisionAgentV_s010d_e110 {
+public:
+    virtual ~hkCollisionAgentV_s010d_e110() {}
+    virtual hkCollisionAgentV_s010d_e110* clone(const hkCdBody_s010d_e110&, const hkCdBody_s010d_e110&, const hkCollisionInput_s010d_f100&, hkContactMgr*) { return 0; }
+    virtual void getPenetrations(const hkCdBody_s010d_e110&, const hkCdBody_s010d_e110&, const hkCollisionInput_s010d_f100&, hkCdBodyPairCollector_s010d_e110&) {}
+    virtual void getClosestPoints(const hkCdBody_s010d_e110&, const hkCdBody_s010d_e110&, const hkCollisionInput_s010d_f100&, hkCdPointCollector_s010d_e110&) {}
+    virtual void linearCast(const hkCdBody_s010d_e110&, const hkCdBody_s010d_e110&, const hkLinearCastCollisionInput_s010d_f100&, hkCdPointCollector_s010d_e110&, hkCdPointCollector_s010d_e110*) {}
+    virtual void processCollision(const hkCdBody_s010d_e110&, const hkCdBody_s010d_e110&, const hkProcessCollisionInput_s010d_f100&, hkProcessCollisionOutput_s010d_f100&) {}
+    virtual void cleanup() {}
+    virtual void updateShapeCollectionFilter(const hkCdBody_s010d_e110&, const hkCdBody_s010d_e110&, const hkCollisionInput_s010d_f100&) {}
+    virtual void invalidateTim(hkCollisionInput_s010d_f100&) {}
+    virtual void warpTime(hkTime, hkTime, hkCollisionInput_s010d_f100&) {}
+    uint16_t m_memSizeAndFlags; int16_t m_referenceCount; hkContactMgr* m_contactMgr;
+};
+struct hkAgentArray_s010d_e110 {
+    hkCollisionAgentV_s010d_e110** m_data; int m_size; int m_capacityAndFlags;
+};
+struct hkArrayUtil_s010d_e110 {
+    static void _reserveExactly(hkAgentArray_s010d_e110* array, int newCapacity, int elementSize);  // 0x0107f4a0
+};
+struct hkNullAgent_s010d_e110 {
+    static hkCollisionAgentV_s010d_e110* getNullAgent();   // 0x010cd8d0
+};
+class hkShapeVirtual_s010d_e110 {
+public:
+    virtual void s0(); virtual void s1();
+    virtual int getShapeType() const;
+    virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6();
+    virtual int getNumChildShapes() const;
+};
+struct hkAgentFactoryEntry_s010d_e110 {
+    hkCollisionAgentV_s010d_e110* (*m_createFunc)(const hkCdBody_s010d_e110&, const hkCdBody_s010d_e110&, const hkCollisionInput_s010d_f100&, hkContactMgr*);
+    uint32_t m_pad[4];
+};
+class hkCollisionDispatcher_s010d_e110 {
+public:
+    uint32_t m_pad[0x190 / 4];
+    uint8_t m_filterTypes[0x400];
+    uint8_t m_gskFilterTypes[0x400];
+    hkAgentFactoryEntry_s010d_e110 m_factories[1];
+};
+struct hkCollisionInput_s010d_e110 {
+    hkCollisionDispatcher_s010d_e110* m_dispatcher;
+    class hkCollisionFilter_s010d_e110* m_filter;
+    hkReal m_tolerance;
+    bool m_createPredictiveAgents;
+};
+class hkCollisionFilter_s010d_e110 {
+public:
+    virtual hkBool_s010d_e110 collisionEnabled_e110(const hkCollisionInput_s010d_e110&, const hkCdBody_s010d_e110&,
+                                                    const hkCdBody_s010d_e110&, const hkShape_s010d_f100*, int) = 0;
+};
+struct hkListAgent_s010d_e110 : hkCollisionAgentV_s010d_e110 {
+    hkListAgent_s010d_e110(const hkCdBody_s010d_e110& bodyA, const hkCdBody_s010d_e110& bodyB, const hkCollisionInput_s010d_e110& input,
+                           hkContactMgr* mgr);
+    virtual void linearCast(const hkCdBody_s010d_e110&, const hkCdBody_s010d_e110&, const hkLinearCastCollisionInput_s010d_f100&,
+                            hkCdPointCollector_s010d_e110&, hkCdPointCollector_s010d_e110*);
+    hkAgentArray_s010d_e110 m_agents;              // +0xc
+    hkCollisionAgentV_s010d_e110* m_inlineAgents[4];  // +0x18
+};
+// ---- items of slices s010dac50 / s010dbbe0 / s010dcbe0 / s010de110 end
 
 // @ 0x010d0000
 void __fastcall FUN_010d0000(hkMultiSphereTriangleAgent* self)
@@ -4922,6 +5121,298 @@ void HK_CALL hkPredGskfAgent_s010d_9470::registerAgent(hkCollisionDispatcher_s01
 	dispatcher->registerCollisionAgent(funcs, 1, 1);
 }
 
+// @ 0x010db380
+void __cdecl hkHeightFieldAgentFns::staticGetClosestPoints(const hkCdBody_s010d_cd40& bodyA, const hkCdBody_s010d_cd40& bodyB,
+                                                           const hkCollisionInput_s010d_cd40& input,
+                                                           hkCdPointCollector_s010d_cd40& collector)
+{
+    typedef hkHeightFieldAgentFns_hkMonitorCommand hkMonitorCommand;
+    typedef hkHeightFieldAgentFns_hkMonitorCommand2 hkMonitorCommand2;
+    void* hkEnd_ = TlsGetValue(g_hkMonitorStreamEndTls);
+    if (TlsGetValue(g_hkMonitorStreamCurrentTls) < hkEnd_) {
+        hkMonitorCommand2* c_ = (hkMonitorCommand2*)TlsGetValue(g_hkMonitorStreamCurrentTls);
+        c_->m_first.m_name = "LtHeightField"; c_->m_secondCommand = "bTA";
+        c_->m_first.m_time = (uint32_t)__rdtsc();
+        TlsSetValue(g_hkMonitorStreamCurrentTls, c_ + 1);
+    }
+
+    const hkConvexShape_s010d_cd40* shapeA = (const hkConvexShape_s010d_cd40*)bodyA.m_shape;
+    const hkHeightFieldShape* shapeB = (const hkHeightFieldShape*)bodyB.m_shape;
+    hkTransform_s010d_cd40 aTb;
+    aTb.setMulInverseMul(*(const hkTransform_s010d_cd40*)bodyB.m_motion, *(const hkTransform_s010d_cd40*)bodyA.m_motion);
+
+    hkCollisionSpheresInfo info;
+    shapeA->getCollisionSpheresInfo(info);
+    const int numSpheres = info.m_numSpheres;
+    hkVector4_s010d_cd40* sphereBuffer = hkHeightFieldAgentAllocateSpheres(numSpheres + 1);
+
+    {
+        void* hkEnd_ = TlsGetValue(g_hkMonitorStreamEndTls);
+        if (TlsGetValue(g_hkMonitorStreamCurrentTls) < hkEnd_) {
+            hkMonitorCommand* c_ = (hkMonitorCommand*)TlsGetValue(g_hkMonitorStreamCurrentTls);
+            c_->m_name = "StgetSpheres"; c_->m_time = (uint32_t)__rdtsc();
+            TlsSetValue(g_hkMonitorStreamCurrentTls, c_ + 1);
+        }
+    }
+    const hkVector4_s010d_cd40* spheres = (const hkVector4_s010d_cd40*)shapeA->getCollisionSpheres((hkSphere*)sphereBuffer);
+
+    {
+        void* hkEnd_ = TlsGetValue(g_hkMonitorStreamEndTls);
+        if (TlsGetValue(g_hkMonitorStreamCurrentTls) < hkEnd_) {
+            hkMonitorCommand* c_ = (hkMonitorCommand*)TlsGetValue(g_hkMonitorStreamCurrentTls);
+            c_->m_name = "Sttransform"; c_->m_time = (uint32_t)__rdtsc();
+            TlsSetValue(g_hkMonitorStreamCurrentTls, c_ + 1);
+        }
+    }
+    {
+        const hkTransform_s010d_cd40& t = aTb;
+        const float m00 = t.m_rot[0].x, m01 = t.m_rot[0].y, m02 = t.m_rot[0].z;
+        const float m10 = t.m_rot[1].x, m11 = t.m_rot[1].y, m12 = t.m_rot[1].z;
+        const float m20 = t.m_rot[2].x, m21 = t.m_rot[2].y, m22 = t.m_rot[2].z;
+        const float tx = t.m_trans.x, ty = t.m_trans.y, tz = t.m_trans.z;
+        int i = 0;
+        if (numSpheres >= 4) {
+            int blocks = ((numSpheres - 4) >> 2) + 1;
+            i = blocks * 4;
+            const hkVector4_s010d_cd40* s = spheres;
+            hkVector4_s010d_cd40* d = sphereBuffer;
+            do {
+                #define HK_XFORM_B380(D, S) { \
+                    const float x = (S).x, y = (S).y, z = (S).z; \
+                    (D).x = ((m20 * z + m10 * y) + m00 * x) + tx; \
+                    (D).y = ((m21 * z + m11 * y) + m01 * x) + ty; \
+                    (D).z = ((m22 * z + m12 * y) + m02 * x) + tz; \
+                    (D).w = (S).w; }
+                HK_XFORM_B380(d[0], s[0]) HK_XFORM_B380(d[1], s[1]) HK_XFORM_B380(d[2], s[2]) HK_XFORM_B380(d[3], s[3])
+                s += 4; d += 4;
+            } while (--blocks);
+            #undef HK_XFORM_B380
+        }
+        for (; i < numSpheres; ++i) {
+            const float x = spheres[i].x, y = spheres[i].y, z = spheres[i].z;
+            sphereBuffer[i].x = ((m20 * z + m10 * y) + m00 * x) + tx;
+            sphereBuffer[i].y = ((m21 * z + m11 * y) + m01 * x) + ty;
+            sphereBuffer[i].z = ((m22 * z + m12 * y) + m02 * x) + tz;
+            sphereBuffer[i].w = spheres[i].w;
+        }
+    }
+
+    {
+        void* hkEnd_ = TlsGetValue(g_hkMonitorStreamEndTls);
+        if (TlsGetValue(g_hkMonitorStreamCurrentTls) < hkEnd_) {
+            hkMonitorCommand* c_ = (hkMonitorCommand*)TlsGetValue(g_hkMonitorStreamCurrentTls);
+            c_->m_name = "Stcollide"; c_->m_time = (uint32_t)__rdtsc();
+            TlsSetValue(g_hkMonitorStreamCurrentTls, c_ + 1);
+        }
+    }
+    hkVector4_s010d_cd40* results = hkHeightFieldAgentAllocateSpheres(numSpheres + 1);
+    hkHeightFieldShape::CollideSpheresInput csi;
+    csi.m_spheres = (const hkSphere*)sphereBuffer;
+    csi.m_numSpheres = numSpheres;
+    csi.m_tolerance = input.m_tolerance;
+    shapeB->collideSpheres(csi, results);
+
+    {
+        void* hkEnd_ = TlsGetValue(g_hkMonitorStreamEndTls);
+        if (TlsGetValue(g_hkMonitorStreamCurrentTls) < hkEnd_) {
+            hkMonitorCommand* c_ = (hkMonitorCommand*)TlsGetValue(g_hkMonitorStreamCurrentTls);
+            c_->m_name = "Stexamine"; c_->m_time = (uint32_t)__rdtsc();
+            TlsSetValue(g_hkMonitorStreamCurrentTls, c_ + 1);
+        }
+    }
+    const hkReal tolerance = input.m_tolerance;
+    const hkTransform_s010d_cd40* motionB = (const hkTransform_s010d_cd40*)bodyB.m_motion;
+    for (int i = 0; i < numSpheres; ++i) {
+        const hkVector4_s010d_cd40& sphere = sphereBuffer[i];
+        const hkVector4_s010d_cd40& res = results[i];
+        if (res.w <= tolerance) {
+            const float s = -sphere.w - res.w;
+            const float px = sphere.x + s * res.x;
+            const float py = sphere.y + s * res.y;
+            const float pz = sphere.z + s * res.z;
+            hkCdPoint_s010d_cd40 cp;
+            cp.m_cdBodyA = &bodyA;
+            cp.m_cdBodyB = &bodyB;
+            cp.m_contact.m_position.x = ((pz * motionB->m_rot[2].x + py * motionB->m_rot[1].x) + px * motionB->m_rot[0].x) + motionB->m_trans.x;
+            cp.m_contact.m_position.y = ((pz * motionB->m_rot[2].y + py * motionB->m_rot[1].y) + px * motionB->m_rot[0].y) + motionB->m_trans.y;
+            cp.m_contact.m_position.z = ((pz * motionB->m_rot[2].z + py * motionB->m_rot[1].z) + px * motionB->m_rot[0].z) + motionB->m_trans.z;
+            cp.m_contact.m_position.w = 0.0f;
+            cp.m_contact.m_separatingNormal.x = (res.z * motionB->m_rot[2].x + res.y * motionB->m_rot[1].x) + res.x * motionB->m_rot[0].x;
+            cp.m_contact.m_separatingNormal.y = (res.z * motionB->m_rot[2].y + res.y * motionB->m_rot[1].y) + res.x * motionB->m_rot[0].y;
+            cp.m_contact.m_separatingNormal.z = (res.z * motionB->m_rot[2].z + res.y * motionB->m_rot[1].z) + res.x * motionB->m_rot[0].z;
+            cp.m_contact.m_separatingNormal.w = res.w;
+            collector.addCdPoint(cp);
+        }
+    }
+
+    hkHeightFieldAgentDeallocateSpheres(results);
+    hkHeightFieldAgentDeallocateSpheres(sphereBuffer);
+    {
+        void* hkEnd_ = TlsGetValue(g_hkMonitorStreamEndTls);
+        if (TlsGetValue(g_hkMonitorStreamCurrentTls) < hkEnd_) {
+            hkMonitorCommand* c_ = (hkMonitorCommand*)TlsGetValue(g_hkMonitorStreamCurrentTls);
+            c_->m_name = hkHeightFieldTimerEndTag; c_->m_time = (uint32_t)__rdtsc();
+            TlsSetValue(g_hkMonitorStreamCurrentTls, c_ + 1);
+        }
+    }
+}
+
+// @ 0x010dc300
+void hkHeightFieldAgent::processCollision(const hkCdBody_s010d_cd40& bodyA, const hkCdBody_s010d_cd40& bodyB,
+                                          const hkProcessCollisionInput_s010d_cd40& input,
+                                          hkProcessCollisionOutput_s010d_cd40& result)
+{
+    typedef hkHeightFieldAgentFns_hkMonitorCommand hkMonitorCommand;
+    typedef hkHeightFieldAgentFns_hkMonitorCommand2 hkMonitorCommand2;
+    void* hkEnd_ = TlsGetValue(g_hkMonitorStreamEndTls);
+    if (TlsGetValue(g_hkMonitorStreamCurrentTls) < hkEnd_) {
+        hkMonitorCommand2* c_ = (hkMonitorCommand2*)TlsGetValue(g_hkMonitorStreamCurrentTls);
+        c_->m_first.m_name = "HeightField"; c_->m_secondCommand = "bTA";
+        c_->m_first.m_time = (uint32_t)__rdtsc();
+        TlsSetValue(g_hkMonitorStreamCurrentTls, c_ + 1);
+    }
+
+    const hkConvexShape_s010d_cd40* shapeA = (const hkConvexShape_s010d_cd40*)bodyA.m_shape;
+    const hkHeightFieldShape* shapeB = (const hkHeightFieldShape*)bodyB.m_shape;
+    hkTransform_s010d_cd40 aTb;
+    aTb.setMulInverseMul(*(const hkTransform_s010d_cd40*)bodyB.m_motion, *(const hkTransform_s010d_cd40*)bodyA.m_motion);
+
+    const int numSpheres = m_numContactPointIds_field;
+    hkVector4_s010d_cd40* sphereBuffer = hkHeightFieldAgentAllocateSpheres(numSpheres + 1);
+    hkContactPointId_s010d_cd40* ids = m_contactPointId_field;
+
+    {
+        void* hkEnd_ = TlsGetValue(g_hkMonitorStreamEndTls);
+        if (TlsGetValue(g_hkMonitorStreamCurrentTls) < hkEnd_) {
+            hkMonitorCommand* c_ = (hkMonitorCommand*)TlsGetValue(g_hkMonitorStreamCurrentTls);
+            c_->m_name = "StgetSpheres"; c_->m_time = (uint32_t)__rdtsc();
+            TlsSetValue(g_hkMonitorStreamCurrentTls, c_ + 1);
+        }
+    }
+    const hkVector4_s010d_cd40* spheres = (const hkVector4_s010d_cd40*)shapeA->getCollisionSpheres((hkSphere*)sphereBuffer);
+
+    {
+        const hkTransform_s010d_cd40& t = aTb;
+        const float m00 = t.m_rot[0].x, m01 = t.m_rot[0].y, m02 = t.m_rot[0].z;
+        const float m10 = t.m_rot[1].x, m11 = t.m_rot[1].y, m12 = t.m_rot[1].z;
+        const float m20 = t.m_rot[2].x, m21 = t.m_rot[2].y, m22 = t.m_rot[2].z;
+        const float tx = t.m_trans.x, ty = t.m_trans.y, tz = t.m_trans.z;
+        int i = 0;
+        if (numSpheres >= 4) {
+            int blocks = ((numSpheres - 4) >> 2) + 1;
+            i = blocks * 4;
+            const hkVector4_s010d_cd40* s = spheres;
+            hkVector4_s010d_cd40* d = sphereBuffer;
+            do {
+                #define HK_XFORM_C300(D, S) { \
+                    const hkVector4_s010d_cd40 v_ = (S); const float x = v_.x, y = v_.y, z = v_.z; \
+                    (D).x = ((m20 * z + m10 * y) + m00 * x) + tx; \
+                    (D).y = ((m21 * z + m11 * y) + m01 * x) + ty; \
+                    (D).z = ((m22 * z + m12 * y) + m02 * x) + tz; \
+                    (D).w = v_.w; }
+                HK_XFORM_C300(d[0], s[0]) HK_XFORM_C300(d[1], s[1]) HK_XFORM_C300(d[2], s[2]) HK_XFORM_C300(d[3], s[3])
+                s += 4; d += 4;
+            } while (--blocks);
+            #undef HK_XFORM_C300
+        }
+        for (; i < numSpheres; ++i) {
+            const hkVector4_s010d_cd40 v_ = spheres[i];
+            const float x = v_.x, y = v_.y, z = v_.z;
+            sphereBuffer[i].x = ((m20 * z + m10 * y) + m00 * x) + tx;
+            sphereBuffer[i].y = ((m21 * z + m11 * y) + m01 * x) + ty;
+            sphereBuffer[i].z = ((m22 * z + m12 * y) + m02 * x) + tz;
+            sphereBuffer[i].w = v_.w;
+        }
+    }
+
+    hkVector4_s010d_cd40* results = hkHeightFieldAgentAllocateSpheres(numSpheres + 1);
+    {
+        void* hkEnd_ = TlsGetValue(g_hkMonitorStreamEndTls);
+        if (TlsGetValue(g_hkMonitorStreamCurrentTls) < hkEnd_) {
+            hkMonitorCommand* c_ = (hkMonitorCommand*)TlsGetValue(g_hkMonitorStreamCurrentTls);
+            c_->m_name = "Stcollide"; c_->m_time = (uint32_t)__rdtsc();
+            TlsSetValue(g_hkMonitorStreamCurrentTls, c_ + 1);
+        }
+    }
+    hkHeightFieldShape::CollideSpheresInput csi;
+    csi.m_spheres = (const hkSphere*)sphereBuffer;
+    csi.m_numSpheres = numSpheres;
+    csi.m_tolerance = input.m_tolerance;
+    shapeB->collideSpheres(csi, results);
+
+    {
+        void* hkEnd_ = TlsGetValue(g_hkMonitorStreamEndTls);
+        if (TlsGetValue(g_hkMonitorStreamCurrentTls) < hkEnd_) {
+            hkMonitorCommand* c_ = (hkMonitorCommand*)TlsGetValue(g_hkMonitorStreamCurrentTls);
+            c_->m_name = "Stexamine"; c_->m_time = (uint32_t)__rdtsc();
+            TlsSetValue(g_hkMonitorStreamCurrentTls, c_ + 1);
+        }
+    }
+    const hkReal tolerance = input.m_tolerance;
+    for (int i = numSpheres - 1; i >= 0; --i, ++ids) {
+        const hkVector4_s010d_cd40& sphere = sphereBuffer[numSpheres - 1 - i];
+        const hkVector4_s010d_cd40& res = results[numSpheres - 1 - i];
+        if (res.w > tolerance) {
+            if (*ids != 0xffff) {
+                m_contactMgr->removeContactPoint(*ids);
+                *ids = 0xffff;
+            }
+        } else {
+            const float s = -sphere.w;
+            const float px = sphere.x + s * res.x;
+            const float py = sphere.y + s * res.y;
+            const float pz = sphere.z + s * res.z;
+            const hkTransform_s010d_cd40* motionB = (const hkTransform_s010d_cd40*)bodyB.m_motion;
+            hkProcessCdPoint_s010d_cd40* out = result.m_firstFreeContactPoint;
+            hkContactPoint_s010d_cd40& cp = out->m_contact;
+            cp.m_position.x = ((pz * motionB->m_rot[2].x + py * motionB->m_rot[1].x) + px * motionB->m_rot[0].x) + motionB->m_trans.x;
+            cp.m_position.y = ((pz * motionB->m_rot[2].y + py * motionB->m_rot[1].y) + px * motionB->m_rot[0].y) + motionB->m_trans.y;
+            cp.m_position.z = ((pz * motionB->m_rot[2].z + py * motionB->m_rot[1].z) + px * motionB->m_rot[0].z) + motionB->m_trans.z;
+            cp.m_position.w = 0.0f;
+            cp.m_separatingNormal.x = (res.z * motionB->m_rot[2].x + res.y * motionB->m_rot[1].x) + res.x * motionB->m_rot[0].x;
+            cp.m_separatingNormal.y = (res.z * motionB->m_rot[2].y + res.y * motionB->m_rot[1].y) + res.x * motionB->m_rot[0].y;
+            cp.m_separatingNormal.z = (res.z * motionB->m_rot[2].z + res.y * motionB->m_rot[1].z) + res.x * motionB->m_rot[0].z;
+            cp.m_separatingNormal.w = 0.0f;
+            cp.m_separatingNormal.w = res.w;
+            if (*ids == 0xffff) {
+                hkContactPointId_s010d_cd40 id = m_contactMgr->addContactPoint((const hkCdBody&)bodyA, (const hkCdBody&)bodyB,
+                                                                               *(const hkProcessCollisionInput_s010c_fcf0*)&input, *(hkProcessCdPoint*)&cp);
+                *ids = id;
+                if (id != 0xffff)
+                    result.m_firstFreeContactPoint += 1;
+            } else {
+                result.m_firstFreeContactPoint += 1;
+            }
+            out->m_extra[0] = *ids;
+        }
+    }
+
+    hkHeightFieldAgentDeallocateSpheres(results);
+    hkHeightFieldAgentDeallocateSpheres(sphereBuffer);
+    {
+        void* hkEnd_ = TlsGetValue(g_hkMonitorStreamEndTls);
+        if (TlsGetValue(g_hkMonitorStreamCurrentTls) < hkEnd_) {
+            hkMonitorCommand* c_ = (hkMonitorCommand*)TlsGetValue(g_hkMonitorStreamCurrentTls);
+            c_->m_name = hkHeightFieldTimerEndTag; c_->m_time = (uint32_t)__rdtsc();
+            TlsSetValue(g_hkMonitorStreamCurrentTls, c_ + 1);
+        }
+    }
+}
+
+// @ 0x010dcbe0
+hkIdArray_s010d_cbe0::hkIdArray_s010d_cbe0(hkSizedSource_s010d_cbe0** src, int, int, void* owner)
+{
+    m_referenceCount = 1;
+    m_owner = owner;
+    m_vtable = g_14a4a2c;
+    m_ids.init();
+    if (owner) {
+        int count[2];
+        (*src)->getCount(&count[0]);
+        m_ids.setSize(count[0]);
+    }
+}
+
 // @ 0x010dcd40
 void hkSymmetricAgentLinearCast_hkHeightFieldAgent::processCollision(const hkCdBody_s010d_cd40& bodyA, const hkCdBody_s010d_cd40& bodyB, const hkProcessCollisionInput_s010d_cd40& input, hkProcessCollisionOutput_s010d_cd40& result)
 {
@@ -5204,6 +5695,48 @@ hkCollisionAgent_s010d_cd40* hkConvexListAgent::createListConvexAgent(const hkCd
         return new hkSymmetricAgent_hkConvexListAgent(bodyA, bodyB, input, mgr);
     }
     return new hkGskBaseAgent(bodyA, bodyB, 0);
+}
+
+// @ 0x010dedf0
+hkListAgent_s010d_e110::hkListAgent_s010d_e110(const hkCdBody_s010d_e110& bodyA, const hkCdBody_s010d_e110& bodyB,
+                                                 const hkCollisionInput_s010d_e110& input,
+                                                 hkContactMgr* mgr)
+{
+    m_contactMgr = mgr;
+    m_referenceCount = 1;
+    m_agents.m_data = m_inlineAgents;
+    m_agents.m_size = 0;
+    m_agents.m_capacityAndFlags = (int)0x80000004;
+
+    const hkShapeVirtual_s010d_e110* shapeA = (const hkShapeVirtual_s010d_e110*)bodyA.m_shape;
+    const int numChildShapes = shapeA->getNumChildShapes();
+    if ((m_agents.m_capacityAndFlags & 0x3fffffff) < numChildShapes) {
+        int newCapacity = (m_agents.m_capacityAndFlags & 0x3fffffff) * 2;
+        if (newCapacity < numChildShapes)
+            newCapacity = numChildShapes;
+        hkArrayUtil_s010d_e110::_reserveExactly(&m_agents, newCapacity, 4);
+    }
+    m_agents.m_size = numChildShapes;
+
+    const hkConvexListShape* list = (const hkConvexListShape*)bodyA.m_shape;
+    hkCdBody_s010d_e110 childBody;
+    childBody.m_motion = bodyA.m_motion;
+    childBody.m_parent = &bodyA;
+    for (int i = 0; i < m_agents.m_size; ++i) {
+        childBody.m_shape = (const hkShape_s010d_f100*)list->m_subShapesData[i].m_shape;
+        childBody.m_shapeKey = i;
+        if (input.m_filter->collisionEnabled_e110(input, bodyB, bodyA, bodyA.m_shape, i).m_value) {
+            const int typeA = ((const hkShapeVirtual_s010d_e110*)childBody.m_shape)->getShapeType();
+            const int typeB = ((const hkShapeVirtual_s010d_e110*)bodyB.m_shape)->getShapeType();
+            const hkCollisionDispatcher_s010d_e110* dispatcher = input.m_dispatcher;
+            const int entry =
+                (input.m_createPredictiveAgents ? dispatcher->m_gskFilterTypes : dispatcher->m_filterTypes)
+                    [typeA * 0x20 + typeB];
+            m_agents.m_data[i] = dispatcher->m_factories[entry].m_createFunc(childBody, bodyB, *(const hkCollisionInput_s010d_f100*)&input, mgr);
+        } else {
+            m_agents.m_data[i] = hkNullAgent_s010d_e110::getNullAgent();
+        }
+    }
 }
 
 // @ 0x010df100

@@ -99,6 +99,389 @@ extern "C" void* gRenderDevice;             // 0x015b1600
 extern "C" void* MemCopyThunk(void* dst, const void* src, unsigned n);  // 0x011e0744
 void __cdecl operator delete[](void* p);  // 0x00f47380
 
+// ---------------------------------------------------------------------------
+// Declarations for the functions migrated from match/slices.  The stand-in
+// structs carry the retail layouts the slices used; the _s<address> suffix
+// keeps them distinct from any class a generated header already defines.
+// ---------------------------------------------------------------------------
+
+// SetPosition (0x00fbacb0): Matrix33T method shape and the cSPTransform-shaped POD.
+struct Matrix33T_s00fbacb0 {
+    void Assign(const void* src);                       // 0x0041cb40
+    void Build(const float* pos, const float* dir);     // 0x006bac90
+    void BuildBasis(float* out);                        // 0x006b9440
+};
+struct TransformP_s00fbacb0 {
+    uint16_t field00;                                   // +0x00
+    int16_t counter02;                                  // +0x02
+    float mx04, my08, mz0c, mOne10;                     // +0x04..+0x13
+    float mMat[9];                                      // +0x14..+0x37
+};
+struct TerrainMgr_s00fbacb0 {
+    char pad00[0x34];
+    Vec3 mPos34;                                        // +0x34
+    float mBasis40[9];                                  // +0x40
+    void SetPosition(const Vec3& p);                    // 0x00fbacb0
+};
+
+// The retail-offset stand-in shared by 0x00fbc130 / 0x00fbc770 / 0x00fbcc20 / 0x00fbcd80.
+struct Key_s00fbc130 { uint32_t mInstance, mType, mGroup; };
+extern "C" bool GetPropertyAsKey_00fbc130(SP::cPropertyList const*, unsigned int, Key_s00fbc130*) throw(...);  // 0x006a1250
+void __cdecl TextureManager_00fbc130(Key_s00fbc130* out, Key_s00fbc130 key);  // 0x00fba2f0
+void __cdecl RGBToHSL_00fbc770(Vec3 rgb, float* p0, float* p1, float* p2);  // 0x0067ff30
+void __cdecl HSLToRGB_00fbc770(Vec3 hsl, Vec3* out);  // 0x0067fe30
+int __cdecl GetTerraformPlanetType_00fbcc20(float t);  // 0x00fc1fd0
+void __cdecl operator_delete_00fbc130(void* p);        // 0x00f47380
+
+struct IRefObject_00fbc130 {
+    virtual void v00();
+    virtual void Release();                             // +0x04
+    virtual void v08();
+    virtual void v0c();
+};
+struct CloudImage_00fbc130 {
+    uint32_t pad00[7];
+    int mnWidth;                                        // +0x1c
+    int mnHeight;                                       // +0x20
+    uint32_t pad24;
+    uint8_t* mpData;                                    // +0x28
+};
+struct IEffect_00fbc130 {
+    virtual void v00();
+    virtual void Release();                             // +0x04
+    virtual bool Activate(unsigned int key, int arg, IEffect_00fbc130** out);  // +0x08
+    virtual void SetActive(int on);                     // +0x0c
+};
+struct IEffectsManager_00fbc130 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
+    virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c();
+    virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c();
+    virtual void v50();
+    virtual IEffect_00fbc130* GetEffect(unsigned int id);  // +0x54
+};
+namespace SP { IEffectsManager_00fbc130* __cdecl EffectsManager_00fbcc20(); }  // 0x0067ddd0
+struct Sub13c_00fbcd80 { void Cleanup(); };            // 0x00fb9f40
+struct IGameMode_00fbc770;
+struct IApp_00fbc770 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
+    virtual void v30(); virtual void v34();
+    virtual IGameMode_00fbc770* GetActiveMode();        // +0x38
+};
+namespace SP { IApp_00fbc770* __cdecl App_00fbc770(); }  // 0x0067dd10
+extern int gLightCountA_00fbc770;                       // 0x015b15c8
+extern float gLightBlend_00fbc770;                      // 0x015b15c4
+extern int gLightCountB_00fbc770;                       // 0x015b15cc
+extern char g_GameModeEditor_00fbc770;                  // 0x01654c10
+
+struct cTerrainStateMgr_00fbc130 {
+    void* mpTerrainSphere;                              // +0x000
+    char pad004[0x2c - 4];
+    float m02c;                                         // +0x02c
+    float m030;                                         // +0x030
+    char pad034[0x80 - 0x34];
+    uint32_t m080;                                      // +0x080
+    char pad084[0x120 - 0x84];
+    void* m120;                                         // +0x120
+    char pad124[0x13c - 0x124];
+    char m13c[8];                                       // +0x13c
+    char pad144[0x1ec - 0x144];
+    void* m1ec;                                         // +0x1ec
+    float m1f0;                                         // +0x1f0
+    char pad1f4[0x200 - 0x1f4];
+    float m200;                                         // +0x200
+    void* m204;                                         // +0x204
+    void* m208;                                         // +0x208
+    CloudImage_00fbc130* mpImageMain;                   // +0x20c
+    CloudImage_00fbc130* mpImageA;                      // +0x210
+    CloudImage_00fbc130* mpImageB;                      // +0x214
+    CloudImage_00fbc130* mpImageC;                      // +0x218
+    float m21c[18];                                     // +0x21c
+    bool m264;                                          // +0x264
+    char pad265[0x28c - 0x265];
+    float m28c;                                         // +0x28c
+    float m290;                                         // +0x290
+    float m294;                                         // +0x294
+    char pad298[0x2a4 - 0x298];
+    void* m2a4;                                         // +0x2a4
+    char pad2a8[0x300 - 0x2a8];
+    char mKeys[0x34];                                   // +0x300
+    char pad334[0x348 - 0x334];
+    void* m348;                                         // +0x348
+    char pad34c[0x3cc - 0x34c];
+    float mLightColor[3][4];                            // +0x3cc
+    float mLightScale[3][4];                            // +0x3fc
+    char pad42c[0x4f8 - 0x42c];
+    float m4f8;                                         // +0x4f8
+    char pad4fc[0x5fc - 0x4fc];
+    IEffect_00fbc130* m5fc;                             // +0x5fc
+    char pad600[0x620 - 0x600];
+    float m620;                                         // +0x620
+
+    void UpdateFromDefinition(SP::cPropertyList* def);  // 0x00fbc130
+    void UpdateLightColors(float t, bool flag);         // 0x00fbc770
+    void SetTemperature(float temp);                    // 0x00fbcc20
+    void DestroySubObjects();                           // 0x00fbcd80
+};
+typedef char sizeof_check_cTerrainStateMgr_00fbc130[(sizeof(cTerrainStateMgr_00fbc130) == 0x624) ? 1 : -1];
+
+// PlanetColor stand-in for the ramp/histogram functions (0x00fbb1a0 / 0x00fbbc00).
+void* __cdecl SpNew_00fbb1a0(unsigned int size, int align, int a3, const char* name,
+                             int a5, int a6, int a7, int a8);  // 0x00f473d0
+void __cdecl SpDelete_00fbb1a0(void* p);                        // 0x00f47380
+void* __cdecl GetGonzago_00fbb1a0();                            // 0x0067dd60
+void* __cdecl SP_App_00fbb1a0();                                // 0x0067dd10
+float* __cdecl ScaleHSL_00fbb1a0(float* out, Vec3 c, float sS, float sL);  // 0x00fb8fc0
+void __cdecl BuildPaintTexture_00fbbc00(void* p1, void* p2, void* p3, void* p4,
+                                        void* p5, void* p6, void* p7);   // 0x00fb8790
+struct TexVtbl_00fbb1a0 {
+    int Lock(int a, int b, void** out);                          // 0x0011ef750
+    void Unlock(void* h);                                        // 0x0011ef880
+};
+struct ColorRGB_00fbb1a0 {
+    float r, g, b;
+    ColorRGB_00fbb1a0() {}
+    ColorRGB_00fbb1a0(float rr, float gg, float bb) : r(rr), g(gg), b(bb) {}
+    ColorRGB_00fbb1a0(const ColorRGB_00fbb1a0& o) : r(o.r), g(o.g), b(o.b) {}
+};
+struct PlanetColor_s00fbb1a0 {
+    uint8_t pad00[8];
+    float f08;                                                  // +0x08
+    float f0c;                                                  // +0x0c
+    float f10;                                                  // +0x10
+    float f14;                                                  // +0x14
+    uint8_t pad18[0x264 - 0x18];
+    uint8_t b264;                                               // +0x264
+    uint8_t pad265[0x268 - 0x265];
+    ColorRGB_00fbb1a0 stop0;                                    // +0x268
+    ColorRGB_00fbb1a0 stop1;                                    // +0x274
+    uint8_t pad280[0x298 - 0x280];
+    float* mpTimes;                                             // +0x298
+    uint8_t pad29c[0x2ac - 0x29c];
+    void* mpVerts;                                              // +0x2ac
+    void* mpVertsEnd;                                           // +0x2b0
+    void* mpVertsCap;                                           // +0x2b4
+    uint8_t pad2b8[0x2c0 - 0x2b8];
+    float f2c0;                                                 // +0x2c0
+    uint8_t pad2c4[0x2d8 - 0x2c4];
+    float f2d8;                                                 // +0x2d8
+    uint8_t pad2dc[0x328 - 0x2dc];
+    void* mp328;                                                // +0x328
+    uint8_t pad32c[0x330 - 0x32c];
+    void* mp330;                                                // +0x330
+    void* mp334;                                                // +0x334
+    void* mp338;                                                // +0x338
+    void* mp33c;                                                // +0x33c
+    void* mp340;                                                // +0x340
+    uint8_t pad344[0x50c - 0x344];
+    float mRamp[10][4];                                         // +0x50c
+    float mPct[101];                                            // +0x628
+    uint8_t b7bc;                                               // +0x7bc
+    uint8_t pad7bd[0x940 - 0x7bd];
+    float mPrev[96];                                            // +0x940
+    float mGrid[96];                                            // +0xac0
+
+    void BuildHeightHistogram();                                // 0x00fbb1a0
+    bool ExportRampTexture();                                   // 0x00fbb8b0
+    bool ExportRampTextureEx();                                 // 0x00fbbc00
+    void InitHistogramBuf(void* buf);                           // 0x00fbafa0
+};
+
+
+// Stand-ins for 0x00fbf570 (cTerrainStateMgr shader/lighting Update).
+struct cPropertyList_s00fbf570 { int GetModificationCount(); };       // 0x006237a0
+struct cVersionedData_s00fbf570 {
+    uint32_t pad00[12];
+    cPropertyList_s00fbf570* mpPropList;                              // +0x30
+    int mnVersion;                                                   // +0x34
+    int GetVersion() { return mnVersion + (mpPropList ? mpPropList->GetModificationCount() : 0); }
+};
+struct cTerrainMapSet_s00fbf570 {
+    uint32_t pad00[13];
+    float mRadius;                                                   // +0x34
+    float mMaxHeight;                                                // +0x38
+    float mWaterHeight;                                              // +0x3c
+    float mWaterDelta;                                               // +0x40
+    float mBeachHeight;                                              // +0x44
+    void SetTime(float t);                                           // 0x00f924f0
+};
+struct cImage32_s00fbf570 {
+    uint32_t pad00[7];
+    unsigned int mWidth;                                             // +0x1c
+    uint32_t pad20[2];
+    uint8_t* mpData;                                                 // +0x28
+};
+struct cCamera_s00fbf570 { uint32_t pad00[12]; Vec3 mPosition; };    // +0x30
+struct cCurve_s00fbf570 { uint32_t data[5]; };
+float __cdecl EvalCurve_s00fbf570(const cCurve_s00fbf570* curve, float t);  // 0x00fb9870
+Vec3 __cdecl EvalColorCurve_s00fbf570(const cCurve_s00fbf570* curve, float t);  // 0x00fb9950
+float __cdecl GetAltitude_s00fbf570(const Vec3* p);                   // 0x00fc2ab0
+struct cTerrainEditor_s00fbf570 { bool IsActive(); };                 // 0x00f678a0
+namespace SP { cTerrainEditor_s00fbf570* __cdecl TerrainEditor_s00fbf570(); }  // 0x00f48a70
+bool __cdecl IsWorldFlagSet_s00fbf570(int flag);                      // 0x00685520
+struct IRenderer_s00fbf570 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
+    virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c();
+    virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c();
+    virtual void v50(); virtual void v54(); virtual void v58(); virtual void v5c();
+    virtual void v60(); virtual void v64(); virtual void v68(); virtual void v6c();
+    virtual void v70(); virtual void v74(); virtual void v78(); virtual void v7c();
+    virtual void v80(); virtual void v84(); virtual void v88(); virtual void v8c();
+    virtual void v90(); virtual void v94(); virtual void v98(); virtual void v9c();
+    virtual void va0(); virtual void va4(); virtual void va8(); virtual void vac();
+    virtual void vb0(); virtual void vb4(); virtual void vb8();
+    virtual void SetFogAmount(float f);                              // +0xbc
+    virtual void SetAtmosphereAmount(float f);                       // +0xc0
+};
+IRenderer_s00fbf570* __cdecl GetRenderer_s00fbf570();                 // 0x0067de00
+void __cdecl SetShaderConstant_s00fbf570(int id, const void* data, int count);  // 0x00777ae0
+struct cLightingParams_s00fbf570 {
+    float mSunIntensity;      // +0x00
+    float mShadowIntensity;   // +0x04
+    float mTimeOfDay;         // +0x08
+    float mAtmosphereTop;     // +0x0c
+    float mCameraHeight;      // +0x10
+    Vec4 mScatter;            // +0x14
+    Vec4 mSunDir;             // +0x24
+    Vec4 mColor0;             // +0x34
+    Vec4 mColor1;             // +0x44
+    Vec4 mColor2;             // +0x54
+    Vec4 mColorAlpha;         // +0x64
+    Vec4 mColorScale;         // +0x74
+    uint32_t pad84[4];
+    float mExposure;          // +0x94
+};
+struct cLightBuffer_s00fbf570 { uint32_t data[17]; };
+struct ILightingManager_s00fbf570 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void v20(); virtual void v24();
+    virtual void SetSunLights(const Vec4* sunDir, int count, cLightBuffer_s00fbf570* lights);  // +0x28
+    virtual void SetParams(const cLightingParams_s00fbf570* params);                            // +0x2c
+};
+namespace SP { ILightingManager_s00fbf570* __cdecl LightingManager_s00fbf570(); }  // 0x0067dd90
+struct cLightColor_s00fbf570 { float mAlpha; float mScaleA; float mScaleB; float pad; };
+struct cTerrainStateMgr_s00fbf570 {
+    uint32_t pad000;
+    cTerrainMapSet_s00fbf570* mpMapSet;     // +0x004
+    uint32_t pad008[4];
+    float m018;                             // +0x018
+    uint32_t pad01c[3];
+    float m028;                             // +0x028
+    float mTimeOfDay;                       // +0x02c
+    float mLatitude;                        // +0x030
+    Vec3 mSunDir;                           // +0x034
+    Matrix4 mSunMatrix;                     // +0x040
+    uint32_t pad080[13];
+    Vec4 m0b4;                              // +0x0b4
+    uint32_t pad0c4;
+    Vec3 mColorA0;                          // +0x0c8
+    Vec3 mColorB0;                          // +0x0d4
+    Vec3 mColorA1;                          // +0x0e0
+    Vec3 mColorB1;                          // +0x0ec
+    Vec3 mColorA2;                          // +0x0f8
+    Vec3 mColorB2;                          // +0x104
+    Vec4 m110;                              // +0x110
+    uint32_t pad120[2];
+    cCurve_s00fbf570 mHeightCurve;          // +0x128
+    float m13c, m140, m144, m148;           // +0x13c
+    float mShadowMin;                       // +0x14c
+    float mShadowMax;                       // +0x150
+    float mSunScale;                        // +0x154
+    uint32_t pad158[25];
+    cCurve_s00fbf570 mSkyColorCurve;        // +0x1bc
+    cCurve_s00fbf570 mSkyAmountCurve;       // +0x1d0
+    uint32_t pad1e4;
+    float m1e8;                             // +0x1e8
+    uint32_t pad1ec[2];
+    cImage32_s00fbf570* mpSkyRamp;          // +0x1f4
+    float mFogDistance;                     // +0x1f8
+    float mExposure;                        // +0x1fc
+    uint32_t pad200[25];
+    bool mUseFixedSky;                      // +0x264
+    uint8_t pad265[3];
+    uint32_t pad268[6];
+    float mSkyBrightness;                   // +0x280
+    float mSkyRadius;                       // +0x284
+    float mTerrainScaleDist;                // +0x288
+    uint32_t pad28c[48];
+    Vec4 mOut34c;                           // +0x34c
+    Vec4 mOutColorA0;                       // +0x35c
+    Vec4 mOutColorA1;                       // +0x36c
+    Vec4 mOutColorA2;                       // +0x37c
+    Vec4 mOutColorB0;                       // +0x38c
+    Vec4 mOutColorB1;                       // +0x39c
+    Vec4 mOutColorB2;                       // +0x3ac
+    Vec4 mOut3bc;                           // +0x3bc
+    Vec4 mLightColor[3];                    // +0x3cc
+    cLightColor_s00fbf570 mLightScale[3];   // +0x3fc
+    float mSky[4];                          // +0x42c (b, g, r, a)
+    float m43c, m440, m444, m448, m44c;     // +0x43c
+    uint32_t pad450[3];
+    Vec3 mCameraPos;                        // +0x45c
+    float mCameraPosW;                      // +0x468
+    Vec3 mOutSunDir;                        // +0x46c
+    float mOutSunDirW;                      // +0x478
+    Matrix4 mOutSunMatrix;                  // +0x47c
+    float mRadius;                          // +0x4bc
+    float mMaxHeight;                       // +0x4c0
+    float mAtmosphereHeight;                // +0x4c4
+    float mAtmosphereFade;                  // +0x4c8
+    float mCameraDistance;                  // +0x4cc
+    float mCameraAltitude;                  // +0x4d0
+    float m4d4, m4d8;                       // +0x4d4
+    float m4dc, m4e0, m4e4, m4e8;           // +0x4dc
+    float mShadowIntensity;                 // +0x4ec
+    float mExposureOut;                     // +0x4f0
+    float mSunIntensity;                    // +0x4f4
+    uint32_t pad4f8;
+    float mLatitudeOut;                     // +0x4fc
+    float mTimeOfDayInv;                    // +0x500
+    float m504;                             // +0x504
+    uint32_t pad508[41];
+    bool mbEnabled;                         // +0x5ac
+    uint8_t pad5ad[3];
+    cVersionedData_s00fbf570* mpPlanetData; // +0x5b0
+    int mPlanetDataVersion;                 // +0x5b4
+    cVersionedData_s00fbf570* mpTuning;     // +0x5b8
+    int mTuningVersion;                     // +0x5bc
+    uint32_t pad5c0[2];
+    Vec4 mLight[3];                         // +0x5c8
+    uint32_t pad5f8[8];
+    float m618;                             // +0x618
+    float mMapTime;                         // +0x61c
+    uint32_t pad620[103];
+    bool mbUpdateSeasons;                   // +0x7bc
+
+    void Initialize();                                               // 0x00fbe7d0
+    void ApplyTuning();                                              // 0x00fb8ae0
+    float UpdateSeasons(float v);                                    // 0x00fbd8b0
+    float ComputeAmbient();                                          // 0x00fb88d0
+    void SetCloudCover(float t, int flags);                          // 0x00fbc770
+    void ComputeSunLight(Vec2* out, float altitude, int a);          // 0x00fb9610
+    float GetSunAngleFactor(float altitude);                         // 0x00fb9740
+    void UpdateWater();                                              // 0x00fbdc60
+    void BuildSunLights(cLightBuffer_s00fbf570* out, int flags);     // 0x00fbc290
+
+    __forceinline void SetLight(int i)
+    {
+        float s = mLightScale[i].mScaleB * mLightScale[i].mScaleA;
+        mLight[i].x = s * mLightColor[i].x;
+        mLight[i].y = mLightColor[i].y * s;
+        mLight[i].z = mLightColor[i].z * s;
+        mLight[i].w = mLightColor[i].w * s;
+        mLight[i].w = mLightScale[i].mAlpha;
+    }
+
+    void Update(cCamera_s00fbf570* camera, int unused, int lightArg); // 0x00fbf570
+};
+
+
 struct Vec3Copy {
     float x, y, z;
     Vec3Copy() {}
@@ -749,6 +1132,8 @@ struct TerrainStateMgrLayout {
     void BuildHeightHistogram();                            // 0x00fbb1a0
     void ExportRampTexture();                               // 0x00fbbc00
     void UpdateLightColors(float phase, bool flag);         // 0x00fbc770
+    void SetPosition(const Vec3& p);                        // 0x00fbacb0
+    void UpdateFromDefinition(SP::cPropertyList* def);       // 0x00fbc130
     void ApplyTuning();                                     // 0x00fb8ae0
     float ComputeAmbient();                                 // 0x00fb88d0
     __declspec(noinline) Vec3* SampleTerrainRampColor(Vec3* out, float phase);   // 0x00fb8dd0
@@ -868,6 +1253,635 @@ void SP::cTerrainStateMgr::StaticInit()
     if (mgr->GetResource(&key, &r.p, 0, 0, 0, 0))
         g16d6acc = r.p;
     if (r.p) r.p->Release();
+}
+
+// @ 0x00fbacb0
+void TerrainMgr_s00fbacb0::SetPosition(const Vec3& p)
+{
+    mPos34 = p;
+
+    TransformP_s00fbacb0 t;
+    t.mx04 = kVector3Zero_16d6710;
+    t.field00 = 0;
+    t.my08 = kBaseSamplePointY;
+    t.counter02 = 0;
+    t.mz0c = kBaseSamplePointZ;
+    t.mOne10 = DAT_01485720;
+    ((Matrix33T_s00fbacb0*)&t.mMat)->Assign(&kMatrix3Identity_16d6db0);
+
+    float dir[3];
+    dir[0] = 0.0f; dir[1] = 0.0f; dir[2] = 1.0f;
+
+    ((Matrix33T_s00fbacb0*)&t)->Build((const float*)&mPos34, dir);
+    ((Matrix33T_s00fbacb0*)&t)->BuildBasis((float*)&mBasis40);
+}
+
+// @ 0x00fbb1a0
+void PlanetColor_s00fbb1a0::BuildHeightHistogram()
+{
+    unsigned int* buf = (unsigned int*)SpNew_00fbb1a0(0x40000, 0x10, 0, "Terrain/Histogram", 0, 0, 0, 0);
+    InitHistogramBuf(buf);
+
+    this->f10 = 0.0f;
+    this->f14 = 1.0f;
+
+    float* pfVar8 = &this->mPct[1];
+    float* pfVar7 = &this->mPct[0];
+    int local14 = 0;
+    int* pi = (int*)((char*)buf + 8);
+    int i = 2;
+    unsigned int uVar12 = 0;
+    do {
+        int idx;
+        float fv, h, fi, lo;
+        idx = i - 2;
+        local14 += pi[-2];
+        fv = (float)(unsigned int)local14;
+        if (local14 < 0) fv = fv + 4294967296.0f;
+        fv = fv * 6.357829e-07f;
+        if (pi[-2] == 0 && fv == 0.0f) {
+            h = (float)(unsigned int)idx;
+            if (idx < 0) h = h + 4294967296.0f;
+            this->f10 = h * 1.5259022e-05f;
+        } else if (pi[-2] == 0 && fv == 1.0f) {
+            h = (float)(unsigned int)idx;
+            if (idx < 0) h = h + 4294967296.0f;
+            lo = this->f14;
+            if (h * 1.5259022e-05f < lo) lo = h * 1.5259022e-05f;
+            this->f14 = lo;
+        }
+        if (100 < uVar12) break;
+        fi = (float)(int)uVar12;
+        if ((int)uVar12 < 0) fi = fi + 4294967296.0f;
+        if (fi < fv * 100.0f) {
+            uVar12 = uVar12 + 1;
+            *pfVar8 = *pfVar7;
+            pfVar7 = pfVar7 + 1;
+            pfVar8 = pfVar8 + 1;
+        } else {
+            h = (float)(unsigned int)idx;
+            if (idx < 0) h = h + 4294967296.0f;
+            *pfVar7 = h * 1.5259022e-05f;
+        }
+
+        idx = i - 1;
+        local14 += pi[-1];
+        fv = (float)(unsigned int)local14;
+        if (local14 < 0) fv = fv + 4294967296.0f;
+        fv = fv * 6.357829e-07f;
+        if (pi[-1] == 0 && fv == 0.0f) {
+            h = (float)(unsigned int)idx;
+            if (idx < 0) h = h + 4294967296.0f;
+            this->f10 = h * 1.5259022e-05f;
+        } else if (pi[-1] == 0 && fv == 1.0f) {
+            h = (float)(unsigned int)idx;
+            if (idx < 0) h = h + 4294967296.0f;
+            lo = this->f14;
+            if (h * 1.5259022e-05f < lo) lo = h * 1.5259022e-05f;
+            this->f14 = lo;
+        }
+        if (100 < uVar12) break;
+        fi = (float)(int)uVar12;
+        if ((int)uVar12 < 0) fi = fi + 4294967296.0f;
+        if (fi < fv * 100.0f) {
+            uVar12 = uVar12 + 1;
+            *pfVar8 = *pfVar7;
+            pfVar7 = pfVar7 + 1;
+            pfVar8 = pfVar8 + 1;
+        } else {
+            h = (float)(unsigned int)idx;
+            if (idx < 0) h = h + 4294967296.0f;
+            *pfVar7 = h * 1.5259022e-05f;
+        }
+
+        idx = i;
+        local14 += pi[0];
+        fv = (float)(unsigned int)local14;
+        if (local14 < 0) fv = fv + 4294967296.0f;
+        fv = fv * 6.357829e-07f;
+        if (pi[0] == 0 && fv == 0.0f) {
+            h = (float)(unsigned int)idx;
+            if (idx < 0) h = h + 4294967296.0f;
+            this->f10 = h * 1.5259022e-05f;
+        } else if (pi[0] == 0 && fv == 1.0f) {
+            h = (float)(unsigned int)idx;
+            if (idx < 0) h = h + 4294967296.0f;
+            lo = this->f14;
+            if (h * 1.5259022e-05f < lo) lo = h * 1.5259022e-05f;
+            this->f14 = lo;
+        }
+        if (100 < uVar12) break;
+        fi = (float)(int)uVar12;
+        if ((int)uVar12 < 0) fi = fi + 4294967296.0f;
+        if (fi < fv * 100.0f) {
+            uVar12 = uVar12 + 1;
+            *pfVar8 = *pfVar7;
+            pfVar7 = pfVar7 + 1;
+            pfVar8 = pfVar8 + 1;
+        } else {
+            h = (float)(unsigned int)idx;
+            if (idx < 0) h = h + 4294967296.0f;
+            *pfVar7 = h * 1.5259022e-05f;
+        }
+
+        idx = i + 1;
+        local14 += pi[1];
+        fv = (float)(unsigned int)local14;
+        if (local14 < 0) fv = fv + 4294967296.0f;
+        fv = fv * 6.357829e-07f;
+        if (pi[1] == 0 && fv == 0.0f) {
+            h = (float)(unsigned int)idx;
+            if (idx < 0) h = h + 4294967296.0f;
+            this->f10 = h * 1.5259022e-05f;
+        } else if (pi[1] == 0 && fv == 1.0f) {
+            h = (float)(unsigned int)idx;
+            if (idx < 0) h = h + 4294967296.0f;
+            lo = this->f14;
+            if (h * 1.5259022e-05f < lo) lo = h * 1.5259022e-05f;
+            this->f14 = lo;
+        }
+        if (100 < uVar12) break;
+        fi = (float)(int)uVar12;
+        if ((int)uVar12 < 0) fi = fi + 4294967296.0f;
+        if (fi < fv * 100.0f) {
+            uVar12 = uVar12 + 1;
+            *pfVar8 = *pfVar7;
+            pfVar7 = pfVar7 + 1;
+            pfVar8 = pfVar8 + 1;
+        } else {
+            h = (float)(unsigned int)idx;
+            if (idx < 0) h = h + 4294967296.0f;
+            *pfVar7 = h * 1.5259022e-05f;
+        }
+
+        i += 4;
+        pi += 4;
+    } while (i - 2 < 0x10000);
+
+    {
+        float thr = this->mPct[80];
+        int thrI = (int)(thr * 65535.0f);
+        void* r = ((void*(__thiscall*)(void*))*(void**)(*(char**)this + 0xc))(this);
+        unsigned short* local_10 = *(unsigned short**)((char*)(*(void**)((char*)r + 8)) + 0x10);
+        unsigned short thrU = (unsigned short)thrI;
+
+        float* pfDest = &this->mGrid[0];
+        int local_8 = 6;
+        do {
+            int iStack_c = 4;
+            do {
+                int local_14b = 4;
+                unsigned short* puVar13 = local_10;
+                do {
+                    local_10 = puVar13;
+                    *pfDest = 0.0f;
+                    if ((float)((int)(thr * 65535.0f) & 0xffff) < pfDest[-0x60]) {
+                        int iVar5 = 0x80;
+                        unsigned short* puRow = local_10;
+                        float acc = 0.0f;
+                        do {
+                            int cnt = 0x10;
+                            unsigned short* puCol = puRow;
+                            do {
+                                acc = (float)(thrU < puCol[0]) + acc;
+                                *pfDest = acc;
+                                acc = (float)(thrU < puCol[1]) + acc;
+                                *pfDest = acc;
+                                acc = (float)(thrU < puCol[2]) + acc;
+                                *pfDest = acc;
+                                acc = (float)(thrU < puCol[3]) + acc;
+                                *pfDest = acc;
+                                acc = (float)(thrU < puCol[4]) + acc;
+                                *pfDest = acc;
+                                acc = (float)(thrU < puCol[5]) + acc;
+                                *pfDest = acc;
+                                acc = (float)(thrU < puCol[6]) + acc;
+                                *pfDest = acc;
+                                unsigned short* puTail = puCol + 7;
+                                puCol = puCol + 8;
+                                acc = (float)(thrU < *puTail) + acc;
+                                *pfDest = acc;
+                                cnt = cnt - 1;
+                            } while (cnt != 0);
+                            puRow = puRow + 0x200;
+                            iVar5 = iVar5 - 1;
+                        } while (iVar5 != 0);
+                        *pfDest = acc * 6.1035156e-05f;
+                    }
+                    pfDest = pfDest + 1;
+                    local_14b = local_14b - 1;
+                    puVar13 = local_10 + 0x80;
+                } while (local_14b != 0);
+                local_10 = local_10 + 0xfe80;
+                iStack_c = iStack_c - 1;
+            } while (iStack_c != 0);
+            local_8 = local_8 - 1;
+        } while (local_8 != 0);
+        this->b7bc = 1;
+        SpDelete_00fbb1a0(buf);
+    }
+}
+
+// @ 0x00fbbc00
+bool PlanetColor_s00fbb1a0::ExportRampTextureEx()
+{
+    if (this->b264 != 0)
+        return this->ExportRampTexture();
+
+    void* dev = this->mp328;
+    if ((*(uint8_t*)((uint8_t*)dev + 4) & 1) == 0) {
+        void* g = GetGonzago_00fbb1a0();
+        ((void(__thiscall*)(void*, void*))*(void**)(*(char**)g + 0x34))(g, dev);
+    }
+
+    void* p338 = this->mp338;
+    void* p340 = this->mp340;
+    void* p330 = this->mp330;
+    void* p334 = this->mp334;
+    void* p33c = this->mp33c;
+
+    void* handle = 0;
+    if (((TexVtbl_00fbb1a0*)*(void**)dev)->Lock(3, 0, &handle) == 0)
+        return false;
+
+    unsigned int v33c = *(unsigned int*)((char*)p33c + 0x28);
+    unsigned int v330 = *(unsigned int*)((char*)p330 + 0x28);
+    float fa = this->f08 * 63.0f + 0.5f;
+    unsigned int v334 = *(unsigned int*)((char*)p334 + 0x28);
+    unsigned int v338 = *(unsigned int*)((char*)p338 + 0x28);
+    void* p340v = (void*)*(unsigned int*)((char*)p340 + 0x28);
+
+    int idxA = SseFloorToInt(fa);
+    void* app = SP_App_00fbb1a0();
+    void* kind = ((void*(__thiscall*)(void*))*(void**)(*(char**)app + 0x38))(app);
+    int idxB = idxA;
+    if (kind == (void*)0x1654c10) {
+        float fb = this->f0c * 63.0f + 0.5f;
+        idxB = SseFloorToInt(fb);
+    }
+
+    const uint8_t* tex = (const uint8_t*)p340v;
+    const float inv255 = 0.003921568859368563f;
+
+    for (int s = 0; s < 10; s++) {
+        int idx = (s == 0 || s == 4 || s == 9) ? idxB : idxA;
+        const uint8_t* p = tex + s * 0x100 + idx * 4;
+        this->mRamp[s][0] = (float)p[2] * inv255;
+        this->mRamp[s][1] = (float)p[1] * inv255;
+        this->mRamp[s][2] = (float)p[0] * inv255;
+        this->mRamp[s][3] = (float)p[3] * inv255;
+    }
+
+    BuildPaintTexture_00fbbc00(handle, (void*)v33c, (void*)v330, (void*)v334,
+                               (void*)v338, (void*)(size_t)idxA, (void*)(size_t)idxB);
+    ((TexVtbl_00fbb1a0*)*(void**)dev)->Unlock(&handle);
+    return true;
+}
+
+// @ 0x00fbc130
+void cTerrainStateMgr_00fbc130::UpdateFromDefinition(SP::cPropertyList* def)
+{
+    if (!def)
+        return;
+
+    Key_s00fbc130 key = { 0, 0, 0 };
+    if (GetPropertyAsKey_00fbc130(def, 0x3b4f7c6, &key))
+        TextureManager_00fbc130((Key_s00fbc130*)(mKeys + 0x20), key);
+    if (GetPropertyAsKey_00fbc130(def, 0x3b4f7c9, &key))
+        TextureManager_00fbc130((Key_s00fbc130*)(mKeys + 0x00), key);
+    if (GetPropertyAsKey_00fbc130(def, 0x3b4f7cb, &key))
+        TextureManager_00fbc130((Key_s00fbc130*)(mKeys + 0x04), key);
+    if (GetPropertyAsKey_00fbc130(def, 0x3b4f7cc, &key))
+        TextureManager_00fbc130((Key_s00fbc130*)(mKeys + 0x1c), key);
+
+    Key_s00fbc130 key2 = { 0, 0, 0 };
+    if (GetPropertyAsKey_00fbc130(def, 0x3b5ec4a, &key2))
+        m080 = key2.mInstance;
+}
+
+// @ 0x00fbc770
+void cTerrainStateMgr_00fbc130::UpdateLightColors(float t, bool flag)
+{
+    float v = (float)((double)(gLightCountB_00fbc770 - 1) * (double)t);
+    int blend = (int)v;
+    float frac = v - (float)(unsigned)blend;
+    CloudImage_00fbc130* img = mpImageMain;
+
+    int w = img->mnWidth;
+    int h1 = img->mnHeight - 1;
+    float fh1 = (float)h1;
+    if (h1 < 0)
+        fh1 = fh1 + 4294967296.0f;
+    float invT = 1.0f - t;
+    int col = SseFloorToInt(invT * fh1);
+
+    int w1 = w - 1;
+    float fw1 = (float)w1;
+    if (w1 < 0)
+        fw1 = fw1 + 4294967296.0f;
+    int row = SseFloorToInt(fw1 * m030);
+
+    float rgb0;
+    bool fromImage = false;
+    if (!m264) {
+        if (SP::App_00fbc770()->GetActiveMode() != (IGameMode_00fbc770*)&g_GameModeEditor_00fbc770 || flag) {
+            uint8_t* data = img->mpData + (col * w + row) * 4;
+            mLightColor[0][2] = (float)data[0] * 0.003921569f;
+            mLightColor[0][1] = (float)data[1] * 0.003921569f;
+            rgb0 = (float)data[2] * 0.003921569f;
+            fromImage = true;
+        }
+    }
+    if (!fromImage) {
+        float R = m28c;
+        float G = m290;
+        float B = m294;
+        float h, s, l;
+        RGBToHSL_00fbc770(Vec3Init(R, G, B), &h, &s, &l);
+        Vec3 rgb;
+        HSLToRGB_00fbc770(Vec3Init(h, s * 0.5f, l), &rgb);
+        mLightColor[0][1] = (rgb.y - G) * invT + G;
+        mLightColor[0][2] = (rgb.z - B) * invT + B;
+        rgb0 = (rgb.x - R) * invT + R;
+    }
+    mLightColor[0][0] = rgb0;
+    mLightColor[0][3] = 1.0f;
+
+    uint8_t* dataA = mpImageA->mpData;
+    int idx = (col * w + row) * 4;
+    mLightColor[1][2] = (float)dataA[idx + 0] * 0.003921569f;
+    mLightColor[1][1] = (float)dataA[idx + 1] * 0.003921569f;
+    mLightColor[1][0] = (float)dataA[idx + 2] * 0.003921569f;
+    mLightColor[1][3] = 1.0f;
+
+    uint8_t* dataB = mpImageB->mpData;
+    mLightColor[2][2] = (float)dataB[idx + 0] * 0.003921569f;
+    mLightColor[2][1] = (float)dataB[idx + 1] * 0.003921569f;
+    mLightColor[2][0] = (float)dataB[idx + 2] * 0.003921569f;
+    mLightColor[2][3] = 1.0f;
+
+    uint8_t* dataC = mpImageC->mpData;
+    int idxC = ((int)(fh1 * t) * w + (int)(fw1 * m02c)) * 4;
+    float scale = (float)dataC[idxC + 0] * 0.003921569f;
+
+    int i = blend;
+    mLightScale[0][0] = (m21c[i + 1] - m21c[i + 0]) * frac + m21c[i + 0];
+    mLightScale[1][0] = (m21c[i + 7] - m21c[i + 6]) * frac + m21c[i + 6];
+    mLightScale[2][0] = (m21c[i + 13] - m21c[i + 12]) * frac + m21c[i + 12];
+    mLightScale[0][2] = (m21c[i + 4] - m21c[i + 3]) * frac + m21c[i + 3];
+    mLightScale[1][2] = (m21c[i + 10] - m21c[i + 9]) * frac + m21c[i + 9];
+    mLightScale[2][2] = (m21c[i + 16] - m21c[i + 15]) * frac + m21c[i + 15];
+    mLightScale[0][1] = m200 * scale;
+    mLightScale[1][1] = *(float*)&m204 * scale;
+    mLightScale[2][1] = *(float*)&m208 * scale;
+    mLightScale[0][3] = 1.0f - m02c;
+    m4f8 = scale;
+}
+
+// @ 0x00fbcc20
+void cTerrainStateMgr_00fbc130::SetTemperature(float temp)
+{
+    float v = m620 + temp;
+    float old = m030;
+    if (fabsf(old - v) < 0.001f)
+        return;
+
+    int oldType = GetTerraformPlanetType_00fbcc20(old);
+    m030 = v;
+    if (v > 0.75f)
+        *(float*)((char*)m348 + 0x1c) = m1f0;
+    else
+        *(float*)((char*)m348 + 0x1c) = *(float*)&m1ec;
+
+    int newType = GetTerraformPlanetType_00fbcc20(v);
+    if (newType != oldType) {
+        unsigned int key;
+        bool hasKey = false;
+        if ((newType & 2) && (oldType & 2)) {
+            key = 0x9c1ed904u;
+            if (!(newType & 1))
+                key = 0xf3439d25u;
+            hasKey = true;
+        } else if ((newType & 4) && (oldType & 4)) {
+            key = 0xfaa5e99du;
+            if (!(newType & 1))
+                key = 0x71909b82u;
+            hasKey = true;
+        }
+        if (hasKey) {
+            if (m5fc) {
+                m5fc->SetActive(0);
+                if (m5fc) {
+                    IEffect_00fbc130* p = m5fc;
+                    m5fc = 0;
+                    p->Release();
+                }
+            }
+            IEffect_00fbc130* e = SP::EffectsManager_00fbcc20()->GetEffect(0x3fbae24);
+            if (m5fc) {
+                IEffect_00fbc130* p = m5fc;
+                m5fc = 0;
+                p->Release();
+            }
+            if (e->Activate(key, 0, &m5fc))
+                ((void(__thiscall*)(IEffect_00fbc130*, int))((void**)*(void**)m5fc)[2])(m5fc, 0);
+        }
+    }
+    ((void(__thiscall*)(void*, int))(*(void***)mpTerrainSphere)[0x48 / 4])(mpTerrainSphere, 2);
+}
+
+// @ 0x00fbcd80
+void cTerrainStateMgr_00fbc130::DestroySubObjects()
+{
+    if (m2a4 && ((int*)m2a4)[-1])
+        operator_delete_00fbc130(m2a4);
+    void* p290 = *(void**)&m290;
+    if (p290 && ((int*)p290)[-1])
+        operator_delete_00fbc130(p290);
+    {
+        IRefObject_00fbc130* p = (IRefObject_00fbc130*)mpImageA;
+        if (p) p->Release();
+    }
+    {
+        IRefObject_00fbc130* p = (IRefObject_00fbc130*)mpImageMain;
+        if (p) p->Release();
+    }
+    {
+        IRefObject_00fbc130* p = (IRefObject_00fbc130*)m208;
+        if (p) p->Release();
+    }
+    {
+        IRefObject_00fbc130* p = (IRefObject_00fbc130*)m204;
+        if (p) p->Release();
+    }
+    {
+        IRefObject_00fbc130* p = (IRefObject_00fbc130*)m1ec;
+        if (p) p->Release();
+    }
+    ((Sub13c_00fbcd80*)m13c)->Cleanup();
+    if (m120 && ((int*)m120)[-1])
+        operator_delete_00fbc130(m120);
+}
+
+// @ 0x00fbf570
+void cTerrainStateMgr_s00fbf570::Update(cCamera_s00fbf570* camera, int unused, int lightArg)
+{
+    if (!mbEnabled)
+        return;
+
+    if (mPlanetDataVersion != mpPlanetData->GetVersion()) {
+        Initialize();
+        mPlanetDataVersion = mpPlanetData->GetVersion();
+    }
+    if (IsWorldFlagSet_s00fbf570(2)) {
+        if (mTuningVersion != mpTuning->GetVersion()) {
+            ApplyTuning();
+            mTuningVersion = mpTuning->GetVersion();
+        }
+    }
+
+    mLatitudeOut = mLatitude;
+    mTimeOfDayInv = 1.0f - mTimeOfDay;
+    if (mbUpdateSeasons)
+        UpdateSeasons(m018);
+    m504 = m028;
+    m44c = ComputeAmbient();
+    m618 = 0.0f;
+    mpMapSet->SetTime(mMapTime);
+
+    Vec3 camPos;
+    camPos.x = 0.0f;
+    camPos.y = 500.0f;
+    camPos.z = 0.0f;
+    if (camera)
+        camPos = camera->mPosition;
+
+    cTerrainMapSet_s00fbf570* mapSet = mpMapSet;
+    float radius = mapSet->mRadius;
+    float maxHeight = mapSet->mMaxHeight;
+    float waterLevel = (mapSet->mWaterDelta + mapSet->mWaterHeight) * mapSet->mMaxHeight;
+    float beachLevel = (mapSet->mBeachHeight + mapSet->mWaterHeight) * mapSet->mMaxHeight;
+    float distance = sqrtf(camPos.y * camPos.y + (camPos.z * camPos.z + camPos.x * camPos.x));
+    if (SP::TerrainEditor_s00fbf570()->IsActive())
+        distance = 1000.0f;
+
+    if (!mUseFixedSky && SP::App_00fbc770()->GetActiveMode() != (IGameMode_00fbc770*)&g_GameModeEditor_00fbc770) {
+        cImage32_s00fbf570* ramp = mpSkyRamp;
+        int idx = SseFloorToInt((float)(ramp->mWidth - 1) * mLatitude);
+        const uint8_t* px = ramp->mpData + idx * 4;
+        mSky[2] = px[0] * (1.0f / 255.0f);
+        mSky[1] = px[1] * (1.0f / 255.0f);
+        mSky[0] = px[2] * (1.0f / 255.0f);
+        mSky[3] = px[3] * (1.0f / 255.0f);
+    } else {
+        mSky[0] = mSkyBrightness;
+        mSky[1] = mSkyRadius;
+        mSky[3] = 1.0f;
+        mSky[2] = mTerrainScaleDist;
+    }
+    m43c = 0.0f;
+    m440 = m1e8;
+    m444 = beachLevel;
+    m448 = waterLevel;
+
+    float altitude = distance - radius;
+    float fog = SseClamp(altitude / mFogDistance, 0.0f, 1.0f);
+    SetCloudCover(fog * 0.6f + 0.39f, 0);
+    float atmosphere = EvalCurve_s00fbf570(&mHeightCurve, 1.0f - mTimeOfDay) * mpMapSet->mMaxHeight;
+
+    mCameraPos = camPos;
+    mCameraPosW = 1.0f;
+    mOutSunDir = mSunDir;
+    mOutSunDirW = 0.0f;
+    mOutSunMatrix = mSunMatrix;
+    mAtmosphereHeight = atmosphere;
+    mRadius = radius;
+    mMaxHeight = maxHeight;
+    float fade = SseClamp01(altitude / (atmosphere + 1e-6f));
+    mAtmosphereFade = ((1.0f - fade) + 1.0f) * 0.5f;
+    mCameraDistance = distance;
+    mCameraAltitude = altitude;
+    m4d4 = 0.0f;
+    m4d8 = 0.0f;
+    m4dc = m13c;
+    m4e0 = m140;
+    m4e4 = m148;
+    m4e8 = m144;
+
+    mOutColorA0 = Vec4Init(mColorA0.x, mColorA0.y, mColorA0.z, 0.0f);
+    mOutColorA1 = Vec4Init(mColorA1.x, mColorA1.y, mColorA1.z, 0.0f);
+    mOutColorA2 = Vec4Init(mColorA2.x, mColorA2.y, mColorA2.z, 0.0f);
+    mOutColorB0 = Vec4Init(mColorB0.x, mColorB0.y, mColorB0.z, 0.0f);
+    mOutColorB1 = Vec4Init(mColorB1.x, mColorB1.y, mColorB1.z, 0.0f);
+    mOutColorB2 = Vec4Init(mColorB2.x, mColorB2.y, mColorB2.z, 0.0f);
+    mOut3bc = m110;
+    mOut34c = m0b4;
+
+    Vec2 sun;
+    ComputeSunLight(&sun, altitude, lightArg);
+    float angleFactor = GetSunAngleFactor(GetAltitude_s00fbf570(&camPos));
+    float dayFraction = 1.0f - mTimeOfDay;
+    Vec3 skyColor = EvalColorCurve_s00fbf570(&mSkyColorCurve, dayFraction);
+    float skyAmount = EvalCurve_s00fbf570(&mSkyAmountCurve, altitude);
+
+    mShadowIntensity = -((((mShadowMax - mShadowMin) * dayFraction + mShadowMin) * sun.y) * mAtmosphereFade * skyColor.y);
+    mExposureOut = mExposure;
+    mSunIntensity = mSunScale * sun.x + skyAmount * angleFactor + skyColor.x * skyAmount;
+    if (mSunIntensity < 0.0f)
+        mSunIntensity = 0.0f;
+
+    float invSun = 1.0f / sqrtf(mSunDir.x * mSunDir.x + mSunDir.y * mSunDir.y + mSunDir.z * mSunDir.z + 1e-8f);
+    float invCam = 1.0f / sqrtf(camPos.x * camPos.x + camPos.y * camPos.y + camPos.z * camPos.z + 1e-8f);
+    float sunDot = (invCam * camPos.x) * (invSun * mSunDir.x)
+                 + (invCam * camPos.z) * (invSun * mSunDir.z)
+                 + (invCam * camPos.y) * (invSun * mSunDir.y);
+
+    float daylight = SseClamp(altitude / atmosphere, 0.0f, 1.0f);
+    float fogAmount = daylight;
+    GetRenderer_s00fbf570()->SetAtmosphereAmount(daylight);
+    if (sunDot < 0.0f)
+        fogAmount = fabsf(sunDot) + daylight;
+    GetRenderer_s00fbf570()->SetFogAmount(SseClamp(fogAmount, 0.0f, 1.0f));
+
+    UpdateWater();
+
+    static Vec4 sSunDir;
+    sSunDir.x = mSunDir.x;
+    sSunDir.y = mSunDir.y;
+    sSunDir.z = mSunDir.z;
+    sSunDir.w = cosf(mOut3bc.z * 0.017453292f);
+    SetShaderConstant_s00fbf570(0x24b, &sSunDir, 1);
+    SetShaderConstant_s00fbf570(0x23d, &mLatitudeOut, 1);
+    SetShaderConstant_s00fbf570(0x252, &mSunMatrix, 1);
+
+    ILightingManager_s00fbf570* lm = SP::LightingManager_s00fbf570();
+    if (lm) {
+        SetLight(0);
+        SetLight(1);
+        SetLight(2);
+        cLightBuffer_s00fbf570 lights;
+        BuildSunLights(&lights, 0);
+        lm->SetSunLights(&sSunDir, 3, &lights);
+
+        cLightingParams_s00fbf570 params;
+        params.mExposure = mExposure;
+        params.mShadowIntensity = mShadowIntensity;
+        params.mSunIntensity = mSunIntensity;
+        params.mTimeOfDay = 1.0f - mTimeOfDay;
+        params.mAtmosphereTop = mAtmosphereHeight + mRadius;
+        params.mCameraHeight = distance - (atmosphere + radius);
+        params.mScatter = Vec4Init(0.43f, 0.49f, 1.0f, 1.0f);
+        params.mSunDir = sSunDir;
+        params.mColor0 = mLightColor[0];
+        params.mColor1 = mLightColor[1];
+        params.mColor2 = mLightColor[2];
+        params.mColorAlpha = Vec4Init(mLightScale[0].mAlpha, mLightScale[1].mAlpha, mLightScale[2].mAlpha, 0.0f);
+        params.mColorScale.x = mLightScale[0].mScaleB * mLightScale[0].mScaleA * 10.0f;
+        params.mColorScale.y = mLightScale[1].mScaleB * mLightScale[1].mScaleA * 10.0f;
+        params.mColorScale.z = mLightScale[2].mScaleB * mLightScale[2].mScaleA * 10.0f;
+        params.mColorScale.w = 0.0f;
+        lm->SetParams(&params);
+    }
 }
 
 // @ 0x00fbce30

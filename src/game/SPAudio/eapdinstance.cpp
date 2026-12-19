@@ -621,7 +621,7 @@ public:
     uint32_t          mCurId;          // +0xe4
     uint32_t          mCurId2;         // +0xe8
 
-    __declspec(noinline) uint32_t CreateCanvas(uint32_t a2, uint32_t a3, uint32_t a4, uint32_t a5); // 0x00a655f0
+    __declspec(noinline) uint32_t CreateCanvas(PgSymbol name, PgSymbol file);                      // 0x00a655f0
     bool     CanvasOrId(uint32_t a2, uint32_t a3, uint32_t* out);                                   // 0x00a657a0
     bool     RemoveInstance(uint32_t id);                                                     // 0x00a65cd0
     Instance* AddInstance(void* glist);                                                       // 0x00a66300
@@ -1356,6 +1356,42 @@ Instance* Instance::InstanceCtor(const StlAllocator* sys, void* canvas, uint32_t
 }
 }}}  // namespace EA::Audio::Eapd
 
+// @ 0x00a655f0
+namespace EA { namespace Audio { namespace Eapd {
+// The canvas interface reached through InstanceManager::mpField38.
+struct CanvasIface_s655f0 {
+    virtual void v00();
+    virtual void v04();
+    virtual void v08();
+    virtual bool Create(PgSymbol group, PgSymbol name, PgSymbol kind, uint32_t* outA, uint32_t* outB); // +0x0c
+    virtual void Destroy(uint32_t id);                                                                  // +0x10
+};
+
+extern PgSymbol gCanvasSym_1675864;   // 0x01675864
+extern PgSymbol gEmptySym_167589c;    // 0x0167589c
+void  FUN_00a4a410(PgSymbol s);       // 0x00a4a410 (canvas_setnewfile)
+void  FUN_00a4a3f0(uint32_t hash, uint32_t name); // 0x00a4a3f0 (canvas_setnewfile2)
+uint32_t FUN_00a47c00(PgSymbol id);   // 0x00a47c00 (glob_evaltext)
+
+uint32_t InstanceManager::CreateCanvas(PgSymbol name, PgSymbol file)
+{
+    uint32_t result = 0;
+    PgSymbol id;
+    PgSymbol group;
+    GetGroupSymbol(&group);
+    if (static_cast<CanvasIface_s655f0*>(mpField38)->Create(group, name, gCanvasSym_1675864,
+            &id.mHash, reinterpret_cast<uint32_t*>(&id.mpName))) {
+        FUN_00a4a410(name);
+        FUN_00a4a3f0(file.mHash, reinterpret_cast<uint32_t>(file.mpName));
+        result = FUN_00a47c00(id);
+        FUN_00a4a410(gEmptySym_167589c);
+        FUN_00a4a3f0(0, 0);
+        static_cast<CanvasIface_s655f0*>(mpField38)->Destroy(id.mHash);
+    }
+    return result;
+}
+}}}  // namespace EA::Audio::Eapd
+
 // @ 0x00a656b0
 namespace EA { namespace Audio { namespace Eapd {
 bool FixedHashtableAllocator::InitBucketsEx(uint32_t size, uint32_t a1, uint32_t a2)
@@ -1390,7 +1426,13 @@ namespace EA { namespace Audio { namespace Eapd {
 bool InstanceManager::CanvasOrId(uint32_t a2, uint32_t a3, uint32_t* out)
 {
     mCurId2 = 0xffffffff;
-    CreateCanvas(a2, a3, 0, 0);
+    PgSymbol name;
+    name.mHash = a2;
+    name.mpName = reinterpret_cast<const char*>(a3);
+    PgSymbol file;
+    file.mHash = 0;
+    file.mpName = 0;
+    CreateCanvas(name, file);
     *out = mCurId2;
     mCurId2 = 0xffffffff;
     return *out != 0xffffffff;
@@ -1615,7 +1657,13 @@ void InstanceManager::RemoveCurrentClass(CursorValue value)
         RemoveInstance(id);
         mCurId = id;
         mCurId2 = 0xffffffffu;
-        CreateCanvas(value.mKey, value.mValue, 0, 0);
+        PgSymbol name;
+        name.mHash = value.mKey;
+        name.mpName = reinterpret_cast<const char*>(value.mValue);
+        PgSymbol file;
+        file.mHash = 0;
+        file.mpName = 0;
+        CreateCanvas(name, file);
         mCurId2 = 0xffffffffu;   // the canvas may have changed it
     }
 

@@ -11,6 +11,12 @@
 ../src/game/SPGonzago/SPMission.cpp  ?GetTypeId_c44cb0@MissionGameObject@@QAEIXZ  00c44cb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPMission.cpp  ?GetFactor_c44d00@@YGMPAUMissionThing@@PB_N@Z  00c44d00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPMission.cpp  ?SetVisibleInStarmap@cSPMission_s00c4_6ab0@SP@@QAEX_N@Z  00c44ed0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPMission.cpp  ?GetPlanetClueType@cSPMission_s00c44f10@SP@@QBE?AW4ePlanetClueType@2@XZ  00c44f10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPMission.cpp  ?InitStringTable@@YAXXZ  00c44f50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPMission.cpp  ?ctor@C45140_s00c45140@@QAEXXZ  00c45140  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPMission.cpp  ?GetRewardProfit@cSPMission_s00c453b0@@QBEMXZ  00c453b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPMission.cpp  ?PickRewardTool@cSPMission_s00c45760@SP@@QBE?AUKey_s00c45760@ResourceMan@EA@@XZ  00c45760  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPMission.cpp  ?FUN_00c47b10@cSPMission_s00c4_7a10@@QAEXH@Z  00c47b10  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPMission.cpp  ?SetEmpire@cSPMission@@QAEXPAUcEmpire@@@Z  00c45250  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPMission.cpp  ?SetUITextValue@cSPMission@@QAEHH@Z  00c45310  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPMission.cpp  ?IsVisibleInUI@cSPMission@@QAE_NXZ  00c45340  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

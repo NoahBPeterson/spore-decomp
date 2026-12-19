@@ -328,6 +328,120 @@ int  SndStream_parseHeader(unsigned char* data, unsigned len, int a2, SndStreamS
 }
 // ---- items of slice s01131b70 end
 
+// ---- items of slice s01130c50 begin (complete; nonmatching, migrated from match/slices/s01130c50)
+namespace rw { namespace audio { namespace core {
+
+// Local stand-in for the MP3 player object. Only the fields read by the header parser are laid out;
+// the rest is not used. Not a copy of any generated header class.
+struct Mp3Player {
+    int          mPosition;      // 0x00
+    int          mBytes;         // 0x04
+    int          mState;         // 0x08
+    int          mField0c;       // 0x0c
+    int          mField10;       // 0x10
+    int          mField14;       // 0x14
+    int          mField18;       // 0x18
+    int          mField1c;       // 0x1c
+    void*        mpFormat;       // 0x20
+    uint8_t      pad24[0x98-0x24];
+    uint16_t     mSampleRate;    // 0x98
+    uint8_t      mChannels;      // 0x9a
+    uint8_t      mField9b;       // 0x9b
+    // remaining fields omitted: the header parser does not touch them
+};
+
+int AiffPlayer_checkChunkID(int id);   // 0x01130be0  TAG/ID3/RIFF/MPEG-sync classification
+
+} } }
+
+extern const uint16_t g_015ba5b8[];   // 0x015ba5b8  MPEG layer 2 bitrates
+extern const uint16_t g_015ba59a[];   // 0x015ba59a  MPEG layer 3 bitrates
+extern const uint16_t g_015ba57c[];   // 0x015ba57c  MPEG layer 1 bitrates
+// ---- items of slice s01130c50 end
+
+// @ 0x01130c50
+namespace rw { namespace audio { namespace core {
+int Mp3Player_parseHeader(unsigned char* data, void* vself)
+{
+    Mp3Player* self = (Mp3Player*)vself;
+    int id = AiffPlayer_checkChunkID(((unsigned)data[0] << 24) | ((unsigned)data[1] << 16) |
+                                     ((unsigned)data[2] << 8) | (unsigned)data[3]);
+    if (id >= -3 && id <= 0)
+        return id;
+
+    int uVar3 = (id >> 9) & 1;
+    int uVar4 = (id >> 0x13) & 3;
+    int uVar5 = (id >> 0xc) & 0xf;
+    int uVar6 = (id >> 0xa) & 3;
+
+    self->mField14 = uVar4;
+    if (((id >> 0x11) & 3) == 0 || uVar5 == 0xf || uVar4 == 1 || uVar6 == 3 || uVar5 == 0)
+        return 0;
+
+    self->mChannels = (uint8_t)(((id & 0xc0) != 0xc0) ? 2 : 1);
+    uint16_t rate = g_015ba5b8[uVar6];
+    self->mSampleRate = rate;
+
+    if (uVar4 == 0) {
+        rate >>= 2;
+        self->mSampleRate = rate;
+        int t = g_015ba57c[uVar5];
+        self->mField10 = t;
+        self->mField1c = 0x240;
+        self->mField18 = ((t * 0x23280) / (int)(unsigned)self->mSampleRate) >> 1;
+        self->mField18 += uVar3;
+        return self->mField18;
+    }
+    if (uVar4 == 2) {
+        rate >>= 1;
+        self->mSampleRate = rate;
+        int t = g_015ba57c[uVar5];
+        self->mField10 = t;
+        self->mField1c = 0x240;
+        self->mField18 = ((t * 0x23280) / (int)(unsigned)self->mSampleRate) >> 1;
+        self->mField18 += uVar3;
+        return self->mField18;
+    }
+    if (uVar4 == 3) {
+        int t = g_015ba59a[uVar5];
+        self->mField10 = t;
+        self->mField1c = 0x480;
+        self->mField18 = (t * 0x23280) / (int)(unsigned)self->mSampleRate;
+        self->mField18 += uVar3;
+        return self->mField18;
+    }
+    self->mField18 += uVar3;
+    return self->mField18;
+}
+}}}  // namespace rw::audio::core
+
+// @ 0x01130d90
+// Locate the next MPEG/RIFF/ID3 sync word in [data, data+len-4); returns 0 if none.
+namespace rw { namespace audio { namespace core {
+unsigned Mp3Player_findSync(unsigned char* data, int len)
+{
+    unsigned char* end = data + len - 4;
+    unsigned char found = 0;
+    if (data < end) {
+        unsigned h = ((unsigned)data[0] << 24) | ((unsigned)data[1] << 16) |
+                     ((unsigned)data[2] << 8) | (unsigned)data[3];
+        for (data = data + 4; data < end; ++data) {
+            if (((h & 0xffffff00) == 0x54414700) ||
+                ((h & 0xffffff00) == 0x49443300) ||
+                (h == 0x52494646) ||
+                (((h & 0xffe00000) == 0xffe00000) && ((h & 0xf000) != 0xf000) &&
+                 ((h & 0xc00) != 0xc00) && (h != 0))) {
+                data -= 4;
+                found = 1;
+                break;
+            }
+            h = (h << 8) | *data;
+        }
+    }
+    return (unsigned)(-(int)found) & (unsigned)data;
+}
+}}}  // namespace rw::audio::core
+
 // @ 0x01131b70
 namespace rw { namespace audio { namespace core {
 int SndStream_parseHeader(unsigned char* data, unsigned len, int a2, SndStreamState* self, unsigned* out)

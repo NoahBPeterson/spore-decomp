@@ -1656,6 +1656,35 @@ int FUN_00d9a190(void* ecxObj, float* eaxPt)
     return bi;
 }
 
+// @ 0x00d9a290
+void FUN_00d9a290(int a1, void* a2, void* a3, int* a4)
+{
+    int noun;
+    int off;
+    char* rec;
+    int v;
+    if (a2 == 0) return;
+    if (a1 == 0) return;
+    *a4 = a1;
+    noun = (int)((DB*)*(void**)((char*)DAT_016c7aa4 + 0x74))->FUN_00f3e8a0(*(int*)a2);
+    off = a1 * 0x4e0;
+    rec = (char*)(*(int*)(noun + 0x70) + off);
+    v = *(int*)(rec + 0x4b8);
+    if (!((v == 6) || (v == 4) || (rec[0x4c8] != 0))) return;
+    if (!FUN_00d9a110((void*)(*(int*)((char*)a2 + 0x28) + a1 * 0x34 - 0x18),
+                      (void*)(*(int*)((char*)a2 + 0x28) + a1 * 0x34 + 0x1c))) return;
+    a4[1] = FUN_00d9a190((char*)a2 + 0x28 + a1 * 0x34 + 0x1c, (float*)a3);
+    {
+        int noun2 = (int)((DB*)*(void**)((char*)DAT_016c7aa4 + 0x74))->FUN_00f3e8a0(*(int*)a2);
+        if (*(int*)(*(int*)(noun2 + 0x70) + off - 0x28) == 6 &&
+            *(int*)(rec + 0x4b8) == 4) {
+            a4[3] = *(int*)a3;
+            a4[4] = *(int*)((char*)a3 + 4);
+            a4[5] = *(int*)((char*)a3 + 8);
+        }
+    }
+}
+
 // @ 0x00d9a360
 bool FUN_00d9a360(Vec3* io, Vec3* out)
 {

@@ -1,4 +1,5 @@
 # va  diff-bytes  reason
+00ad12a0 2636 complete casting-manager tribe population update; same 86-entry ordered call/vcall sequence, size 0.89x; cTransform default-ctor copies (orig goes through per-row temps), frame 0xfc vs 0x104 from the eastl vector local layout
 00ac8a80 199 approximate; behavior-flag setup, cc/schedule differ (214 vs 210 bytes); difftest FAIL 5/5, fault at 300000c5 flags: /O2 /MD /Gy /EHsc /TP /arch:SSE
 00ac8b60 203 approximate; tribe order roulette, float-compare schedule differs (361 vs 367 bytes); difftest FAIL 5/7, fault at 00c24563 flags: /O2 /MD /Gy /EHsc /TP /arch:SSE
 00ac8d80 162 complete; SSE sphere-list point test, unrolled/hoist schedule differs (171 vs 111 bytes); flags /O2 /MD /Gy /EHsc /TP /arch:SSE; difftest PASS (100% cov)

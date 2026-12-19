@@ -28,6 +28,7 @@
 ../src/game/SPBake/SPEditorBaker.cpp  ?IsValid@ResourceKeyFilter@@UAE_NABUResourceKey_s0040_4660@@@Z  00404f10  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oi /Isrc/game/include
 ../src/game/SPBake/SPEditorBaker.cpp  ?Release@ThreadedObject_s0040_4660@Resource_s0040_4660@@UAEHXZ  00404f90  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oi /Isrc/game/include
 ../src/game/SPBake/SPEditorBaker.cpp  ??0EditorLoadRequest@@QAE@ABU0@@Z  004063d0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oi /Isrc/game/include
+../src/game/SPBake/SPEditorBaker.cpp  ??__G@YGXPAX0IHP6EPAX00@Z@Z  00406540  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oi /Isrc/game/include
 ../src/game/SPBake/SPEditorBaker.cpp  ??4EditorSnapshot@@QAEAAU0@ABU0@@Z  00406ac0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oi /Isrc/game/include
 ../src/game/SPBake/SPEditorBaker.cpp  ?TestAny@IPredicateTarget@@QAE_NPAX@Z  00406e90  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oi /Isrc/game/include
 ../src/game/SPBake/SPEditorBaker.cpp  ?IsFlagged@ResourceFlagQuery@@QAE_NABUResourceKey@@_N@Z  00406ef0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oi /Isrc/game/include
@@ -139,6 +140,8 @@
 ../src/game/SPBake/SPEditorBaker.cpp  ?UpdateModels@Updater@@QAE_NPAURequestState@@@Z  00419780  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPEditorBaker.cpp  ?Bake@Part_s0041_a0c0@@QAE_NH@Z  0041a0c0  /Od /Ob1 /MD /Gy /TP /GS- /Isrc/game/include
 ../src/game/SPBake/SPEditorBaker.cpp  ??0SubState@@QAE@XZ  00418120  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oi /Isrc/game/include
+../src/game/SPBake/SPEditorBaker.cpp  ?FUN_00417fe0@D_00417fe0@@QAEXXZ  00417fe0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oi /Isrc/game/include
+../src/game/SPBake/SPEditorBaker.cpp  ?FUN_00418240@D_00418240@@QAEXXZ  00418240  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oi /Isrc/game/include
 ../src/game/SPBake/SPEditorBaker.cpp  ?CommitAndReset@Panel_s0041_11e0@ResetSel@@QAEX_N@Z  00411890  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPBake/SPEditorBaker.cpp  ?PostSelectionMessages@Panel_s0041_11e0@SendSel@@QAEXPAUParams@2@MM@Z  004111e0  /Od /MD /Gy /TP /Ob1 /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPBake/SPEditorBaker.cpp  ??4Obj_s0041_1b90@A@@QAEAAU01@ABU01@@Z  00411b90  /Od /Ob1 /MD /Gy /TP /Isrc/game/include

@@ -1,4 +1,9 @@
 # source  symbol  va  flags
+../src/game/SPGonzago/SPCityVisualizer.cpp  @FUN_00ac8130_lift@8  00ac8130  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/SPCityVisualizer.cpp  ?Ad0510@CityVisualizer_s00ad0510@@QAEHPAXPBUVec3_s00ad0510@@@Z  00ad0510  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SPCityVisualizer.cpp  @FUN_00d596a0_lift@20  00d596a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCityVisualizer.cpp  ??$UninitializedCopy@UtSlot_s00d5_b0c0@@@@YAPAUtSlot_s00d5_b0c0@@PBU0@0PAU0@@Z  00d5bf00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCityVisualizer.cpp  ??$UninitializedCopyBackward@UtSlot_s00d5_b0c0@@@@YAPAUtSlot_s00d5_b0c0@@PBU0@0PAU0@@Z  00d5bf50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCityVisualizer.cpp  ?FUN_00ac84d0@cCastingManager@@QAEPAHH@Z  00ac84d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCityVisualizer.cpp  ?FUN_00ac84f0@cCastingManager@@QAEXPAUIObj_s00ac_7ab0@@@Z  00ac84f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCityVisualizer.cpp  ?FUN_00ac8660@@YAXXZ  00ac8660  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

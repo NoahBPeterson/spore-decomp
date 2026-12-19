@@ -2672,6 +2672,213 @@ bool CollectLayerGeometry(Sec* p, int idx, bool useParent, int maxCount, const c
     return false;
 }
 
+// @ 0x00b653d0
+struct M3_s00b653d0 { void FUN_0041cb40(void*); };                       // Matrix3::Assign (ecx=dest), 0x0041cb40
+struct HkConvexShapeOps_s00b653d0 { u32 FUN_010c1fe0(u32,u32,u32,float*,float); };  // hkConvexVerticesShape ctor, 0x010c1fe0
+struct Dtor_s00b653d0 { void FUN_00453460(); };                           // 0x00453460
+struct Matrix3f_s00b653d0 { float m[9]; };
+struct Obj103_s00b653d0 {
+    int* FUN_00496140(void*, int);                                        // 0x00496140
+    void FUN_00aef570(void*);                                             // 0x00aef570
+    void FUN_01088ae0();                                                  // 0x01088ae0
+};
+struct Obj103b_s00b653d0 { float* FUN_00aef400(); };                     // 0x00aef400
+void __cdecl FUN_010edf70(void*,void*,void*,u32);                         // 0x010edf70
+extern "C" char g_16872f8[];                                              // 0x016872f8
+extern float g_15ba104;                                                   // 0x015ba104
+
+u32 __cdecl FUN_00b653d0(u32 p1, u32 p2, u32 p3, float* p4, u32 p5)
+{
+    u32 local_74, local_70, local_6c, local_68, local_64, local_60;
+    u32 local_5c, local_58, local_54;
+    u32 local_50, local_4c, local_48, local_44, local_40, local_3c;
+    u16 local_38; short local_36;
+    u32 local_34, local_30, local_2c, local_28;
+    Matrix3f_s00b653d0 local_24;
+
+    local_36 = 0;
+    local_38 = 0;
+    ((M3_s00b653d0*)&local_24)->FUN_0041cb40((void*)g_16872f8);
+    local_38 |= 4;
+    local_58 = *(u32*)&p4[1] ^ 0x80000000u;
+    local_5c = *(u32*)&p4[0] ^ 0x80000000u;
+    local_36 = local_36 + 2;
+    local_54 = *(u32*)&p4[2] ^ 0x80000000u;
+    local_28 = p3;
+    local_74 = 0;
+    local_70 = 0;
+    local_6c = 0x80000000u;
+    local_34 = local_5c;
+    local_30 = local_58;
+    local_2c = local_54;
+
+    char c = ((char(__cdecl*)(u32,u32,u32,u32,void*,void*,u32))CollectLayerGeometry)(p1, p2, 0, 0, &local_38, &local_74, 0);
+    u32 u = local_6c;
+    if (c != 0) {
+        local_68 = local_74;
+        local_64 = local_70;
+        local_60 = 0x10;
+        local_50 = 0; local_4c = 0; local_48 = 0x80000000u;
+        local_44 = 0; local_40 = 0; local_3c = 0x80000000u;
+        local_5c = 0; local_58 = 0; local_54 = 0x80000000u;
+        FUN_010edf70(&local_68, &local_50, &local_5c, 1);
+
+        void* mem = g_hkMemoryInstance->alloc(0x50, 0x24);
+        *(u16*)((char*)mem + 4) = 0x50;
+
+        float ftmp = g_15ba104;
+        float vec[3];
+        vec[0] = *(float*)&local_64;
+        vec[1] = *(float*)((char*)&local_64 + 4);
+        vec[2] = *(float*)((char*)&local_64 + 8);
+        u32 shape = ((HkConvexShapeOps_s00b653d0*)mem)->FUN_010c1fe0(local_70, local_6c, local_68, vec, ftmp);
+        u32 eax = shape;
+        u = local_5c;
+
+        if ((local_5c & 0x80000000u) == 0) {
+            void* tls = TlsGetValue_s00b6_4470(g_hkThreadMemoryTls);
+            ((hkThreadMemory*)tls)->deallocateChunk((void*)local_64, (int)(u << 4), 0x14);
+        }
+        ((Dtor_s00b653d0*)&local_34)->FUN_00453460();
+        u = local_74;
+        if ((local_74 & 0x80000000u) == 0) {
+            void* tls = TlsGetValue_s00b6_4470(g_hkThreadMemoryTls);
+            ((hkThreadMemory*)tls)->deallocateChunk((void*)local_74, (int)(u << 4), 0x14);
+        }
+        return eax;
+    }
+    if ((local_6c & 0x80000000u) == 0) {
+        void* tls = TlsGetValue_s00b6_4470(g_hkThreadMemoryTls);
+        ((hkThreadMemory*)tls)->deallocateChunk((void*)local_74, (int)(u << 4), 0x14);
+    }
+    return 0;
+}
+
+// @ 0x00b655f0
+void C103::m655f0(C103* src)
+{
+    m_status = src->m_status;
+    m_pos[0] = src->m_pos[0];
+    m_pos[1] = src->m_pos[1];
+    m_pos[2] = src->m_pos[2];
+    m_pos[3] = src->m_pos[3];
+    _ReadWriteBarrier();
+    float* p = m_normalOut;
+    if (p != 0) {
+        float* q = src->m_normalOut;
+        if (q != 0) {
+            p[0] = q[0];
+            p[1] = q[1];
+            p[2] = q[2];
+            p[3] = q[3];
+        }
+    }
+    float* p2 = m_distOut;
+    if (p2 != 0) {
+        float* q2 = src->m_distOut;
+        if (q2 != 0)
+            p2[0] = q2[0];
+    }
+    m_userData = src->m_userData;
+    m_entity = src->m_entity;
+}
+
+// @ 0x00b65660
+void __cdecl FUN_00b65660_moved(C103* a, C103* b, C103* dst)
+{
+    if (a->m_status == 0) {
+        if (b->m_status != 0) {
+            dst->m655f0(b);
+            return;
+        }
+        dst->m_status = 0;
+        return;
+    }
+    if (b->m_status == 0) {
+        dst->m655f0(a);
+        return;
+    }
+    float ax = a->m_pos[0], ay = a->m_pos[1], az = a->m_pos[2];
+    float bx = b->m_pos[0], by = b->m_pos[1], bz = b->m_pos[2];
+    float ma = (ax * ax + ay * ay) + az * az;
+    float mb = (bx * bx + by * by) + bz * bz;
+    if (ma <= mb)
+        dst->m655f0(b);
+    else
+        dst->m655f0(a);
+}
+
+// @ 0x00b65710
+void __cdecl FUN_00b65710_moved(float* out, float* in)
+{
+    float x = in[0];
+    float y = in[1];
+    float z = in[2];
+    float w = in[3];
+    if (0.001f < (x * x + y * y) + z * z) {
+        float len2 = (x * x + y * y) + z * z;
+        float r = 0.0f;
+        if (len2 != 0.0f)
+            r = 1.0f / sqrtf(len2);   // x87 fld/fsqrt/fld1/fdivrp rewritten in C (no inline asm)
+        out[0] = r * x;
+        out[1] = r * y;
+        out[2] = r * z;
+        out[3] = r * w;
+    } else {
+        out[0] = *(float*)0x156ae70;
+        out[1] = *(float*)0x156ae74;
+        out[2] = *(float*)0x156ae78;
+        out[3] = *(float*)0x156ae7c;
+    }
+}
+
+// @ 0x00b658c0
+float* __cdecl FUN_00b658c0(float* out, int param_2)
+{
+    int local[2];
+    int* r0 = ((Obj103_s00b653d0*)param_2)->FUN_00496140(local, 0);
+    if (*r0 == 3) {
+        int* r1 = ((Obj103_s00b653d0*)param_2)->FUN_00496140(local, 4);
+        int obj = *r1;
+        if (obj != 0) {
+            float* p = ((Obj103b_s00b653d0*)obj)->FUN_00aef400();
+            out[0] = p[0];
+            out[1] = p[1];
+            out[2] = p[2];
+            out[3] = p[3];
+            return out;
+        }
+    }
+    float* p = *(float**)(param_2 + 0x58);
+    out[0] = p[0xd0 / 4];
+    out[1] = p[0xd0 / 4 + 1];
+    out[2] = p[0xd0 / 4 + 2];
+    out[3] = p[0xd0 / 4 + 3];
+    return out;
+}
+
+// @ 0x00b65950
+void __cdecl FUN_00b65950(float* out, int param_2)
+{
+    int local[2];
+    int* r0 = ((Obj103_s00b653d0*)param_2)->FUN_00496140(local, 0);
+    if (*r0 == 3) {
+        int* r1 = ((Obj103_s00b653d0*)param_2)->FUN_00496140(local, 4);
+        if (*r1 != 0) {
+            out[0] = *(float*)0x16e42d0;
+            out[1] = *(float*)0x16e42d4;
+            out[2] = *(float*)0x16e42d8;
+            out[3] = *(float*)0x16e42dc;
+            return;
+        }
+    }
+    int iVar1 = *(int*)(param_2 + 0x58);
+    out[0] = *(float*)(iVar1 + 0xe0);
+    out[1] = *(float*)(iVar1 + 0xe4);
+    out[2] = *(float*)(iVar1 + 0xe8);
+    out[3] = *(float*)(iVar1 + 0xec);
+}
+
 // @ 0x00b65b10
 extern "C" void __cdecl FUN_00b65b10(const RadialRay* r, hkWorld_s00b6_5b10* world, RayObj* obj, bool useWorld, uint32_t filterInfo, RayHitResult* out) throw(...)
 {
@@ -5620,6 +5827,422 @@ extern "C" void UpdateSimulatorUI(UICtx* pCtx, int a2, float* pOffset, int a4, f
     else
         RemoveUISlot(pCtx->mID);
 }
+
+// ---- items of slice s00b6ca10 begin (register-ABI callees modelled as cdecl stand-ins) ----
+#define CA10_P4(n) virtual void n##0(); virtual void n##1(); virtual void n##2(); virtual void n##3();
+
+struct IMode_s00b6ca10 { CA10_P4(a) CA10_P4(b) virtual int Mode(); };
+struct IQuery_s00b6ca10 {
+    virtual void a0(); virtual void a1(); virtual void a2();
+    virtual IMode_s00b6ca10* Query(uint32_t id);
+};
+struct IApply_s00b6ca10 {
+    CA10_P4(a) CA10_P4(b) CA10_P4(c) CA10_P4(d) CA10_P4(e) CA10_P4(f) CA10_P4(g)
+    virtual void h0(); virtual void h1(); virtual void h2();
+    virtual void Apply(int a, int b);
+};
+struct IObjB_s00b6ca10 {
+    virtual void a0(); virtual void a1(); virtual void a2();
+    virtual IApply_s00b6ca10* Query(uint32_t id);
+    virtual void a4();
+    virtual void Notify(int mode);
+};
+struct cCtx_s00b6ca10 {
+    virtual void v0();
+    IQuery_s00b6ca10* mpA;                     // +0x04
+    uint8_t pad08[0xb4 - 0x08];
+    IObjB_s00b6ca10* mpB;                      // +0xb4
+};
+struct TmpStr_s00b6ca10 {
+    wchar_t* mpBegin; wchar_t* mpEnd; wchar_t* mpCapacity;
+    uint32_t mAllocator; uint32_t mSentinel;
+};
+uint32_t* __cdecl FUN_00b6baf0_s00b6ca10(void*, void*);
+void      __cdecl FUN_00b677e0_s00b6ca10(float*, void*);
+float     __cdecl FUN_00b685e0_s00b6ca10(void*);
+int       __cdecl FUN_00b682a0_s00b6ca10(void*);
+int       __cdecl FUN_00b67b90_s00b6ca10(void*);
+char      __cdecl FUN_00b69010_s00b6ca10(float, float);
+void      __cdecl FUN_00b686a0_s00b6ca10();
+void      __cdecl FUN_00b6a720_s00b6ca10(int, uint32_t, float*, int, int);
+void      __cdecl operator_delete_array_s00b6ca10(void*);
+int       __cdecl FUN_00b5b800_s00b6ca10();
+void      __cdecl FUN_00b6b1a0_s00b6ca10(void*, void*);
+void*     __cdecl FUN_00b6c2d0_s00b6ca10(void*);
+void      __cdecl FUN_00b69460_s00b6ca10(void*, int);
+void*     __cdecl FUN_00401090_s00b6ca10();
+void*     __cdecl FUN_00d40b40_s00b6ca10(int);
+int       __cdecl FUN_00b67c70_s00b6ca10(void*);
+void*     __cdecl FUN_00b68aa0_s00b6ca10(void*, int, float);
+void*     __cdecl FUN_00b3d300_s00b6ca10();
+void*     __cdecl FUN_00b3d2a0_s00b6ca10();
+void      __cdecl FUN_00cd7d10_s00b6ca10();
+void      __cdecl FUN_00ae7230_s00b6ca10();
+void      __cdecl FUN_00ae7250_s00b6ca10();
+void      __cdecl FUN_00b1e520_s00b6ca10();
+extern void (*PTR_FUN_013f94d4_s00b6ca10)(void);
+extern "C" __declspec(dllimport) int __stdcall QueryPerformanceCounter_s00b6ca10(__int64*);
+
+struct IProfile_s00b6ca10 { uint8_t pad0[0xa4]; void* mpAvatarProfile; };
+struct ISpeciesMgr_s00b6ca10 { void* GetAvatarProfile(); };
+struct IEmpire_s00b6ca10 {
+    uint8_t pad0[0x50];
+    uint32_t mFlags;
+    int GetWeaponryLevel();
+};
+struct IStarMgr_s00b6ca10 { void* GetEmpireByID(int id); };
+struct IItem7c_s00b6ca10 {
+    CA10_P4(k0) CA10_P4(k1) CA10_P4(k2) CA10_P4(k3) CA10_P4(k4) CA10_P4(k5) CA10_P4(k6)
+    virtual void k70(); virtual void k74(); virtual void k78();
+    virtual void Apply(int a, int b);
+};
+struct IUIItem_s00b6ca10 {
+    CA10_P4(l0) CA10_P4(l1)
+    virtual void lA0(); virtual void lA4();
+    virtual int Slot28();
+    CA10_P4(l2) CA10_P4(l3) CA10_P4(l4) CA10_P4(l5) CA10_P4(l6)
+    virtual void Apply(int a, int b);
+};
+struct IObjA_s00b6ca10 {
+    virtual void a00(); virtual void a04(); virtual void a08();
+    virtual void* Query(uint32_t id);
+    virtual int a10();
+    virtual void a14(); virtual void a18(); virtual void a1c();
+    virtual int Mode();
+    CA10_P4(b0) CA10_P4(b1)
+    virtual void c44(); virtual void c48();
+    virtual int Slot4c();
+    CA10_P4(d0) CA10_P4(d1)
+    virtual void e70(); virtual void e74(); virtual void e78();
+    virtual void Apply(int a, int b);
+    virtual void f80();
+    virtual void* Slot84();
+    uint8_t pad88[0x128 - 0x88];
+    IProfile_s00b6ca10* mpProfile;
+};
+struct cTool_s00b6ca10 {
+    virtual void v0();
+    IObjA_s00b6ca10* mpA;
+    uint8_t pad08[0x8c - 0x08];
+    IItem7c_s00b6ca10* mp8c;
+    IObjA_s00b6ca10* mp90;
+    uint8_t pad94[0xb0 - 0x94];
+    IObjA_s00b6ca10* mpB0;
+};
+struct IObjB2_s00b6ca10 {
+    virtual void b00(); virtual void b04();
+    virtual void* Slot08();
+    virtual void* Slot0c();
+};
+struct IObjData_s00b6ca10 {
+    CA10_P4(c0) CA10_P4(c1) CA10_P4(c2) CA10_P4(c3)
+    virtual void c40(); virtual void c44();
+    virtual bool Slot48();
+    uint8_t pad4c[0x75 - 0x4c];
+    uint8_t f75;
+};
+struct IObjData2_s00b6ca10 {
+    CA10_P4(d0) CA10_P4(d1) CA10_P4(d2)
+    virtual void d30(); virtual void d34();
+    virtual void* Slot38();
+};
+struct ItEntry_s00b6ca10 { void* p0; IObjB2_s00b6ca10* p4; };
+struct DataVec_s00b6ca10 { uint32_t pad0; IObjB2_s00b6ca10** mpBegin; IObjB2_s00b6ca10** mpEnd; };
+struct cGameNounManager_s00b6ca10 {
+    void* GetGameDataVector(void (*)(), void (*)(), void (*)(), void (*)(), uint32_t);
+};
+struct CTimer_s00b6ca10 {
+    __int64 mStart;
+    __int64 mPad08;
+    int mMode;
+    float mRate;
+    __int64 GetElapsedTimeFloat();
+};
+struct TooltipMgr_s00b6ca10 {
+    uint8_t pad00[0x1c];
+    float f1c;
+    float f20;
+    uint8_t pad24[0x38 - 0x24];
+    CTimer_s00b6ca10 timer;
+    void F00b720e0();
+    int F00e31100();
+    void* F00b72230(int* p);
+};
+extern TooltipMgr_s00b6ca10* s_pTooltip_s00b6ca10;
+struct IUIElem_s00b6ca10 { uint8_t pad0[0x3c]; float f3c; float f40; };
+
+// @ 0x00b6ca10
+void __cdecl FUN_00b6ca10(cTool_s00b6ca10* P, char param2, int param3, float param4)
+{
+    FUN_00b5b800_s00b6ca10();
+
+    IObjA_s00b6ca10* a = P->mpA;
+    TmpStr_s00b6ca10 str;
+    float out3[3];
+    uint32_t v = *FUN_00b6baf0_s00b6ca10(&str, a);
+    FUN_00b677e0_s00b6ca10(out3, a);
+    float f = FUN_00b685e0_s00b6ca10(a);
+    int b1 = FUN_00b682a0_s00b6ca10(a);
+    int b2 = FUN_00b67b90_s00b6ca10(a);
+
+    bool ok;
+    if (FUN_00b69010_s00b6ca10(f, param4)) {
+        FUN_00b6a720_s00b6ca10(param2, v, out3, b1, b2);
+        ok = true;
+    } else {
+        FUN_00b686a0_s00b6ca10();
+        ok = false;
+    }
+    if ((((int)((uint32_t)str.mpCapacity - (uint32_t)str.mpBegin)) & ~1) > 2 &&
+        str.mpBegin && (uint32_t)str.mpBegin != str.mSentinel)
+        operator_delete_array_s00b6ca10(str.mpBegin);
+
+    if (!ok) return;
+    if (!param2) return;
+
+    IObjA_s00b6ca10* m = P->mpA;
+    bool show;
+    if (m && m->Mode() == 0x52aa6122 && m->mpProfile &&
+        m->mpProfile->mpAvatarProfile == ((ISpeciesMgr_s00b6ca10*)FUN_00401090_s00b6ca10())->GetAvatarProfile() &&
+        m->mpProfile == FUN_00d40b40_s00b6ca10(0)) {
+        show = true;
+    } else {
+        show = false;
+    }
+
+    P->mp8c->Apply(1, show);
+
+    IUIItem_s00b6ca10* item = P->mp90 ? (IUIItem_s00b6ca10*)P->mp90->Query(0xeeee8218) : 0;
+    bool vis = ((item->Slot28() & 1) != 0) && !show;
+    item->Apply(1, vis);
+}
+
+// @ 0x00b6cba0
+void __cdecl FUN_00b6cba0(cTool_s00b6ca10* P, uint32_t param2, int param3, float param4)
+{
+    float vec[3];
+    vec[0] = 0.28f;
+    vec[1] = 0.375f;
+    vec[2] = 0.41f;
+
+    TmpStr_s00b6ca10 str;
+    uint32_t v = *FUN_00b6baf0_s00b6ca10(&str, P->mpA);
+    if (FUN_00b69010_s00b6ca10(0.0f, param4)) {
+        FUN_00b6a720_s00b6ca10(param2, v, vec, 0, 0);
+    } else {
+        FUN_00b686a0_s00b6ca10();
+    }
+    if ((((int)((uint32_t)str.mpCapacity - (uint32_t)str.mpBegin)) & ~1) > 2 &&
+        str.mpBegin && (uint32_t)str.mpBegin != str.mSentinel)
+        operator_delete_array_s00b6ca10(str.mpBegin);
+}
+
+// @ 0x00b6cc50
+void __cdecl FUN_00b6cc50(cTool_s00b6ca10* P, uint32_t param2, int param3, float param4)
+{
+    IObjA_s00b6ca10* b = P->mpB0;
+    if (b) {
+        IUIItem_s00b6ca10* ap = (IUIItem_s00b6ca10*)b->Query(0xeeee8218);
+        if (ap) {
+            ap->Apply(1, 0);
+            if (FUN_00b5b800_s00b6ca10() == 0x1654c05) {
+                IObjA_s00b6ca10* m = P->mpA;
+                if (m) {
+                    IObjA_s00b6ca10* q = (IObjA_s00b6ca10*)m->Query(0xb033b403);
+                    if (q) {
+                        IEmpire_s00b6ca10* e = (IEmpire_s00b6ca10*)((IStarMgr_s00b6ca10*)FUN_00b3d2a0_s00b6ca10())->GetEmpireByID(q->Slot4c());
+                        if (e && !(e->mFlags & 0x40)) {
+                            int level = b->a10() - 1;
+                            int maxLevel = e->GetWeaponryLevel() + 1;
+                            int chosen = level < maxLevel ? level : maxLevel;
+                            FUN_00b69460_s00b6ca10(P, chosen);
+                            ap->Apply(1, 1);
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    IObjA_s00b6ca10* a = P->mpA;
+    TmpStr_s00b6ca10 str;
+    float out3[3];
+    uint32_t v = *FUN_00b6baf0_s00b6ca10(&str, a);
+    FUN_00b677e0_s00b6ca10(out3, a);
+    float f = FUN_00b685e0_s00b6ca10(a);
+    int b1 = FUN_00b682a0_s00b6ca10(a);
+    int b2 = FUN_00b67b90_s00b6ca10(a);
+    if (FUN_00b69010_s00b6ca10(f, param4)) {
+        FUN_00b6a720_s00b6ca10(param2, v, out3, b1, b2);
+    } else {
+        FUN_00b686a0_s00b6ca10();
+    }
+    if ((((int)((uint32_t)str.mpCapacity - (uint32_t)str.mpBegin)) & ~1) > 2 &&
+        str.mpBegin && (uint32_t)str.mpBegin != str.mSentinel)
+        operator_delete_array_s00b6ca10(str.mpBegin);
+}
+
+// @ 0x00b6cde0
+void __cdecl FUN_00b6cde0(cCtx_s00b6ca10* p, int param2, float* param3, float param4)
+{
+    IMode_s00b6ca10* m1 = p->mpA ? p->mpA->Query(0xe9cb8ba) : 0;
+    IMode_s00b6ca10* m2 = p->mpA ? p->mpA->Query(0x436f315) : 0;
+
+    if (m1 || m2) {
+        int mode = -1;
+        int r = m1 ? m1->Mode() : m2->Mode();
+        if (r > 0x1a56aba) {
+            if (r == 0x436f342) mode = 0;
+            else if (r == 0x70703b3) mode = 1;
+        } else {
+            if (r == 0x1a56aba) mode = 2;
+            else if (r == 0x18ea2cc) mode = 3;
+            else if (r == 0x18eb106) mode = 1;
+        }
+        IObjB_s00b6ca10* b = p->mpB;
+        IApply_s00b6ca10* ap = b ? b->Query(0xeeee8218) : 0;
+        if (mode == -1) {
+            ap->Apply(1, 0);
+        } else {
+            ap->Apply(1, 1);
+            b->Notify(mode);
+        }
+    }
+
+    TmpStr_s00b6ca10 str;
+    float out3[3];
+    uint32_t v = *FUN_00b6baf0_s00b6ca10(&str, p->mpA);
+    FUN_00b677e0_s00b6ca10(out3, p->mpA);
+    float f = FUN_00b685e0_s00b6ca10(p->mpA);
+    int b1 = FUN_00b682a0_s00b6ca10(p->mpA);
+    int b2 = FUN_00b67b90_s00b6ca10(p->mpA);
+    if (!FUN_00b69010_s00b6ca10(f, param4)) {
+        FUN_00b686a0_s00b6ca10();
+    } else {
+        FUN_00b6a720_s00b6ca10(param2, v, out3, b1, b2);
+    }
+    if ((((int)((uint32_t)str.mpCapacity - (uint32_t)str.mpBegin)) & ~1) > 2 &&
+        str.mpBegin && (uint32_t)str.mpBegin != str.mSentinel)
+        operator_delete_array_s00b6ca10(str.mpBegin);
+}
+
+// @ 0x00b6cf70
+void __cdecl FUN_00b6cf70(cTool_s00b6ca10* P, uint32_t param2, int param3, float param4)
+{
+    if (FUN_00b5b800_s00b6ca10() == 0x1654c05)
+        FUN_00b6b1a0_s00b6ca10(P, P->mpA ? P->mpA->Query(0xee9b2232) : 0);
+
+    IObjA_s00b6ca10* a = P->mpA;
+    TmpStr_s00b6ca10 str;
+    float out3[3];
+    uint32_t v = *FUN_00b6baf0_s00b6ca10(&str, a);
+    FUN_00b677e0_s00b6ca10(out3, a);
+    float f = FUN_00b685e0_s00b6ca10(a);
+    int b1 = FUN_00b682a0_s00b6ca10(a);
+    int b2 = FUN_00b67b90_s00b6ca10(a);
+    if (FUN_00b69010_s00b6ca10(f, param4)) {
+        FUN_00b6a720_s00b6ca10(param2, v, out3, b1, b2);
+    } else {
+        FUN_00b686a0_s00b6ca10();
+    }
+    if ((((int)((uint32_t)str.mpCapacity - (uint32_t)str.mpBegin)) & ~1) > 2 &&
+        str.mpBegin && (uint32_t)str.mpBegin != str.mSentinel)
+        operator_delete_array_s00b6ca10(str.mpBegin);
+}
+
+// @ 0x00b6d060
+void __cdecl FUN_00b6d060(cTool_s00b6ca10* P, uint32_t param2, int param3, float param4)
+{
+    if (FUN_00b5b800_s00b6ca10() == 0x1654c05) {
+        IObjA_s00b6ca10* m = P->mpA;
+        if (m) {
+            IObjA_s00b6ca10* q = (IObjA_s00b6ca10*)m->Query(0x1007ae63);
+            if (q) FUN_00b6b1a0_s00b6ca10(P, q->Slot84());
+        }
+    }
+
+    IObjA_s00b6ca10* a = P->mpA;
+    TmpStr_s00b6ca10 str;
+    float out3[3];
+    uint32_t v = *FUN_00b6baf0_s00b6ca10(&str, a);
+    FUN_00b677e0_s00b6ca10(out3, a);
+    float f = FUN_00b685e0_s00b6ca10(a);
+    int b1 = FUN_00b682a0_s00b6ca10(a);
+    int b2 = FUN_00b67b90_s00b6ca10(a);
+    if (FUN_00b69010_s00b6ca10(f, param4)) {
+        FUN_00b6a720_s00b6ca10(param2, v, out3, b1, b2);
+    } else {
+        FUN_00b686a0_s00b6ca10();
+    }
+    if ((((int)((uint32_t)str.mpCapacity - (uint32_t)str.mpBegin)) & ~1) > 2 &&
+        str.mpBegin && (uint32_t)str.mpBegin != str.mSentinel)
+        operator_delete_array_s00b6ca10(str.mpBegin);
+}
+
+// @ 0x00b6d1d0
+void __cdecl FUN_00b6d1d0(uint32_t param1)
+{
+    CTimer_s00b6ca10* timer = &s_pTooltip_s00b6ca10->timer;
+    __int64 elapsed = timer->GetElapsedTimeFloat();
+    if ((float)elapsed * timer->mRate <= 25.0f) {
+        int key = s_pTooltip_s00b6ca10->F00e31100();
+        for (void* it = s_pTooltip_s00b6ca10->F00b72230(&key); it;
+             it = s_pTooltip_s00b6ca10->F00b72230(&key)) {
+            ItEntry_s00b6ca10* entry = (ItEntry_s00b6ca10*)it;
+            IObjB2_s00b6ca10* b = entry->p4;
+            IObjData_s00b6ca10* o = b ? (IObjData_s00b6ca10*)b->Slot0c() : 0;
+            if (o->Slot48()) {
+                IObjData2_s00b6ca10* u = (IObjData2_s00b6ca10*)entry->p4;
+                int a = FUN_00b67c70_s00b6ca10(u);
+                IUIElem_s00b6ca10* ui = (IUIElem_s00b6ca10*)FUN_00b68aa0_s00b6ca10(u, a, 0.0f);
+                if (ui) {
+                    ui->f40 = s_pTooltip_s00b6ca10->f1c;
+                    ui->f3c = s_pTooltip_s00b6ca10->f20;
+                }
+            }
+        }
+        return;
+    }
+
+    void* nm = FUN_00b3d300_s00b6ca10();
+    DataVec_s00b6ca10* dv = (DataVec_s00b6ca10*)((cGameNounManager_s00b6ca10*)nm)->GetGameDataVector(
+        FUN_00cd7d10_s00b6ca10, FUN_00ae7230_s00b6ca10, FUN_00ae7250_s00b6ca10,
+        FUN_00b1e520_s00b6ca10, (uint32_t)&PTR_FUN_013f94d4_s00b6ca10);
+    IObjB2_s00b6ca10** begin = dv->mpBegin;
+    IObjB2_s00b6ca10** end = dv->mpEnd;
+    int count = 0;
+    while (begin != end) {
+        IObjB2_s00b6ca10* obj = *begin;
+        IObjData_s00b6ca10* a = (IObjData_s00b6ca10*)obj->Slot08();
+        IObjData2_s00b6ca10* b = (IObjData2_s00b6ca10*)obj->Slot0c();
+        if (a->f75 && a->Slot48()) {
+            int mask = FUN_00b67610((int)b->Slot38());
+            if (mask & param1) {
+                int x = FUN_00b67c70_s00b6ca10(b);
+                IUIElem_s00b6ca10* ui = (IUIElem_s00b6ca10*)FUN_00b68aa0_s00b6ca10(b, x, 0.0f);
+                if (ui) {
+                    ui->f40 = s_pTooltip_s00b6ca10->f1c;
+                    ui->f3c = s_pTooltip_s00b6ca10->f20;
+                }
+                count++;
+            }
+        }
+        begin++;
+        if (count >= 0x20) break;
+    }
+
+    if (timer->mMode == 1) {
+        __int64 cyc = (__int64)(unsigned __int64)__rdtsc();
+        timer->mStart = cyc;
+        timer->mPad08 = 0;
+    } else {
+        __int64 now;
+        QueryPerformanceCounter_s00b6ca10(&now);
+        timer->mStart = now;
+        timer->mPad08 = 0;
+    }
+}
+// ---- items of slice s00b6ca10 end ----
 
 // @ 0x00b6d160
 extern const float _HK_REAL_ONE;   // 0x01485720

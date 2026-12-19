@@ -137,6 +137,7 @@ struct ICreatureT {
 namespace SP {
 struct cCreatureManager {
     ICreatureT* GetCreature(unsigned id);              // 0x59ca70
+    IEventInfo* GetCreatureStructure(unsigned id);     // 0x59cac0
 };
 }
 namespace SP {
@@ -878,6 +879,25 @@ unsigned char cSPPlayMode_s0062_7d50::GetBabyPhotoMode(int id)
 }
 }  // namespace SP
 
+// @ 0x00628780
+namespace SP {
+float cSPPlayMode_s0062_7d50::SetMomCelebrationAnim(bool* pOut)
+{
+    *pOut = false;
+    unsigned anim = 0x4335859;
+    if (mLevel > 1) {
+        if (sMathRandomA.RandomUint32Uniform(100) < 40) {
+            anim = 0x4346928;
+            *pOut = true;
+        }
+    }
+    unsigned id = mpState->mCreatureId;
+    float r = mAnimation.PlayAnim(id, anim, 0, 1, 0);
+    mAnimation.PlayAnim(mpState->mCreatureId, 0x4330667, 1, 0, 0);
+    return r;
+}
+}  // namespace SP
+
 // @ 0x00628810
 namespace SP {
 void cSPPlayMode::ClearMomStates()
@@ -889,11 +909,29 @@ void cSPPlayMode::ClearMomStates()
 }
 }  // namespace SP
 
+// @ 0x00628830
+namespace SP {
+float cSPPlayMode_s0062_7d50::SetMomCrouchAnimation()
+{
+    unsigned id = mpState->mCreatureId;
+    return mAnimation.PlayAnim(id, 0x433585e, 0, 1, 0);
+}
+}  // namespace SP
+
 // @ 0x00628860
 namespace SP {
 float cSPPlayMode_s0062_7d50::SetBabyCrouchAnimation(unsigned creatureId)
 {
     return mAnimation.PlayAnim(creatureId, 0x43736cd, 0, 1, 0);
+}
+}  // namespace SP
+
+// @ 0x006288a0
+namespace SP {
+void cSPPlayMode_s0062_7d50::SetAllBabyPhotoModes(bool b)
+{
+    for (int i = 0; i < 3; ++i)
+        mBabyPhotoMode[i] = b;
 }
 }  // namespace SP
 
@@ -957,6 +995,47 @@ void cPreloadOwner::EnsurePreload()
         unsigned key[3] = { 0x7518573e, 0x510a95b, 0x40464100 };
         ((TexPreload*)mpPreload)->PreloadTextureList((PropKey*)key);
     }
+}
+}  // namespace SP
+
+struct cEditorCreatureStruct_s00628a40 {
+    char pad[0x74];
+    float mHeightOffset;           // +0x74
+};
+
+// @ 0x00628a40
+namespace SP {
+float cSPPlayMode_s0062_7d50::GetHeightOffset()
+{
+    tEditorState* st = mpState;
+    cCreatureManager* mgr = st->mpManager;
+    mgr->GetCreature(st->mCreatureId);
+    unsigned id = mpState->mCreatureId;
+    cEditorCreatureStruct_s00628a40* s = (cEditorCreatureStruct_s00628a40*)mgr->GetCreatureStructure(id);
+    if (s)
+        return s->mHeightOffset;
+    return 0.0f;
+}
+}  // namespace SP
+
+// @ 0x00628a80
+namespace SP {
+int cSPPlayMode_s0062_7d50::GetMouthPartIdx()
+{
+    struct PartQuery { int a; int tag; int b; int c; };
+    int outIndex = -1;
+    cCreatureManager* mgr = mpState->mpManager;
+    ICreatureT* creature = mgr->GetCreature(mpState->mCreatureId);
+    int* p = creature->mp17c;
+    PartQuery q;
+    q.a = 0;
+    q.tag = 0x74756f6d;
+    q.b = 0;
+    q.c = 0;
+    int buf[0xff];
+    if (creature->QueryPart((char*)buf, 0xff, *p, &q, 0))
+        outIndex = buf[0];
+    return outIndex;
 }
 }  // namespace SP
 
