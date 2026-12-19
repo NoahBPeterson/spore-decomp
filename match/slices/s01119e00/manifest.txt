@@ -4,3 +4,4 @@ slices/s01119e00/s01119e00.cpp  ??4?$hkArray@UhkGeomEdge@@@@QAEAAV0@ABV0@@Z  011
 slices/s01119e00/s01119e00.cpp  ?removeUnusedVertices@hkGeomConvexHullBuilder@@SAXAAVhkGeomHull@@AAV?$hkArray@UhkVector4@@@@@Z  0111a0f0  /vc71 /O2 /MD /Gy /TP
 slices/s01119e00/s01119e00.cpp  ?validateNeighbours@hkGeomConvexHullBuilder@@SAXABUhkGeomConvexHullTolerances@@PBUhkVector4@@ABU3@GPAUWeightedLine@1@11AAV?$hkArray@UWeightedNeighbour@hkGeomConvexHullBuilder@@@@4@Z  0111a8a0  /vc71 /O2 /MD /Gy /TP
 slices/s01119e00/s01119e00.cpp  ?isValidEdgeCheck@hkGeomConvexHullBuilder@@SA?AVhkBool@@AAVhkGeomHull@@PAUhkGeomEdge@@H@Z  0111a9e0  /vc71 /O2 /MD /Gy /TP
+slices/s01119e00/s01119e00.cpp  ?removeCoPlanarNeighbours@hkGeomConvexHullBuilder@@SAXABUhkGeomConvexHullTolerances@@AAVhkGeomHull@@ABUhkVector4@@PBUhkGeomEdge@@PBU4@4AAV?$hkArray@UWeightedNeighbour@hkGeomConvexHullBuilder@@@@@Z  0111a700  /vc71 /O2 /MD /Gy /TP

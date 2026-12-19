@@ -572,50 +572,6 @@ void hkGeomConvexHullBuilder::stitchHulls(hkGeomHull& hullA, hkGeomHull& hullB, 
 // ---------------------------------------------------------------------------
 // 0x0111A700 -- removeCoPlanarNeighbours
 // ---------------------------------------------------------------------------
-// @ 0x0111a700
-void hkGeomConvexHullBuilder::removeCoPlanarNeighbours(const hkGeomConvexHullTolerances& tolerances, hkGeomHull& hull,
-	const hkVector4& normal, const hkGeomEdge* edge, const hkVector4* a, const hkVector4* b,
-	hkArray<WeightedNeighbour>& neighbours)
-{
-	const float tolerance = tolerances.m_weldTolerance;
-
-	if (neighbours.m_size > 1 && ((*(const float*)&neighbours.m_data[0].m_data[1]) - normal.x) < tolerance)
-	{
-		const float baseY = *(const float*)&neighbours.m_data[0].m_data[1];
-
-		hkArray<WeightedNeighbour> candidates;
-		WeightedNeighbour stackBuf[128];
-		candidates.m_data = stackBuf;
-		candidates.m_size = 0;
-		candidates.m_capacityAndFlags = (int)0x80000040;
-
-		for (int i = 0; i < neighbours.m_size; i++)
-		{
-			const float y = *(const float*)&neighbours.m_data[i].m_data[1];
-			if (tolerance < y - baseY)
-				break;
-			candidates.pushBack(neighbours.m_data[i]);
-		}
-
-		calculateNewNeighbours(hull.m_vertices, tolerances, baseY, normal, edge, a, b, candidates);
-
-		neighbours.m_data[0].m_data[0] = candidates.m_data[0].m_data[0];
-		neighbours.m_data[0].m_data[1] = candidates.m_data[0].m_data[1];
-		*(float*)&neighbours.m_data[0].m_data[1] = baseY;
-
-		if (neighbours.getCapacity() < 1)
-			hkArrayUtil::_reserveExactly(&neighbours, 1, 8);
-		neighbours.m_size = 1;
-
-		if ((candidates.m_capacityAndFlags & 0x80000000) == 0)
-			hkThreadMemory::getInstance().deallocateChunk(candidates.m_data,
-				candidates.getCapacity() * 8, HK_MEMORY_CLASS_ARRAY);
-	}
-}
-
-// ---------------------------------------------------------------------------
-// 0x0111A8A0 -- validateNeighbours
-// ---------------------------------------------------------------------------
 template <class T, int N>
 class hkInplaceArray : public hkArray<T>
 {
@@ -625,6 +581,35 @@ public:
 	__forceinline ~hkInplaceArray() {}
 };
 
+// @ 0x0111a700
+void hkGeomConvexHullBuilder::removeCoPlanarNeighbours(const hkGeomConvexHullTolerances& tolerances, hkGeomHull& hull,
+	const hkVector4& normal, const hkGeomEdge* edge, const hkVector4* a, const hkVector4* b,
+	hkArray<WeightedNeighbour>& neighbours)
+{
+	const hkVector4* const vertices = hull.m_vertices;
+	const float tolerance = tolerances.m_weldTolerance;
+	if (neighbours.m_size > 1 && *(float*)&neighbours[1].m_data[1] - *(float*)&neighbours[0].m_data[1] < tolerance)
+	{
+		hkInplaceArray<WeightedNeighbour, 64> candidates;
+		const float weight = *(float*)&neighbours[0].m_data[1];
+		for (int i = 0; i < neighbours.m_size; i++)
+		{
+			const WeightedNeighbour& neighbour = neighbours[i];
+			if (*(const float*)&neighbour.m_data[1] - weight > tolerance)
+				break;
+			candidates.pushBack(neighbour);
+		}
+
+		calculateNewNeighbours(vertices, tolerances, weight, normal, edge, a, b, candidates);
+		neighbours[0] = candidates[0];
+		*(float*)&neighbours[0].m_data[1] = weight;
+		neighbours.setSize(1);
+	}
+}
+
+// ---------------------------------------------------------------------------
+// 0x0111A8A0 -- validateNeighbours
+// ---------------------------------------------------------------------------
 // @ 0x0111a8a0
 void hkGeomConvexHullBuilder::validateNeighbours(const hkGeomConvexHullTolerances& tolerances, const hkVector4* vertices,
 	const hkVector4& normal, unsigned short lastVertex, WeightedLine* line, const hkVector4* a,
