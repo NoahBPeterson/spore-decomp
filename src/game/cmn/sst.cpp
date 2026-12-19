@@ -473,42 +473,89 @@ int SndStream_isHeld(SndStreamState* self)
     return 0;
 }
 
+struct Line_01132660 {
+    Line_01132660* mpNext;
+    Line_01132660* mpPrevious;
+    int mnField08;
+    unsigned int mnId;               // +0x0c
+    volatile int mnFrameRate;        // +0x10
+    int mnPlayed;                    // +0x14
+    int mnLength;                    // +0x18
+    int mnRemaining;                 // +0x1c
+    volatile int mnHoldTime;         // +0x20
+    bool mbStarted;                  // +0x24
+    unsigned char mnByteSwapped;     // +0x25
+};
+struct Header_01132660 {
+    int mData[5];
+    void* mpChannels[12];            // +0x14
+    int mMarkers[4];                 // +0x44
+    int mMarkerData[4];              // +0x54
+};
+struct Stream_01132660 {
+    int mnField00;
+    Stream* mpStream;                // +0x04
+    volatile int mnVoice;            // +0x08
+    int mnStream;                    // +0x0c
+    int mnField10;
+    volatile unsigned char mnState;  // +0x14
+    volatile bool mbExternal;        // +0x15
+    bool mbFixedPan;                 // +0x16
+    unsigned char mnField17;
+    int mnFormat;                    // +0x18
+    short mnNextFormat;              // +0x1c
+    unsigned char mnNextChannels;    // +0x1e
+    Header_01132660 mHeader;                // +0x20
+    Header_01132660 mNextHeader;            // +0x84
+    char mPade8[0x2c];
+    Line_01132660* mpFirstLine;             // +0x114
+    Line_01132660* mpLastLine;              // +0x118
+    int mnLines;                     // +0x11c
+    int mFreeLines[2];               // +0x120
+    int mnField128;
+    Line_01132660* volatile mpLine;         // +0x12c
+};
+extern Stream_01132660* gStreams_01132660[];       // 0x016e61e0
+static inline bool ReturnLine_01132660(Stream_01132660* stream)
+{
+    const int line = SNDI_popLineNode((SndLineQueue*)&stream->mpFirstLine);
+    if (line == 0)
+        return false;
+    FUN_011411a0(stream->mFreeLines, line);
+    return true;
+}
 // @ 0x01132660
 extern "C" int SndStream_purge(int index) throw(...)
 {
-    if (g_streamInitialized == 0)
-        return 0xfffffff6;
+    if (!g_streamInitialized)
+        return -10;
     FUN_01133450();
-    if (index < static_cast<int>(static_cast<unsigned>(g_streamCount)) && index >= 0 &&
-        g_streamStates[index] != 0) {
-        SndStreamState* s = g_streamStates[index];
-        if (s->voiceHandle >= 0)
-            F_0113f9b0(s->streamHandle);
-        s->voiceHandle = -1;
-        if (s->isExternalStream == 0)
-            s->stream->Close();
-        if (s->channelMem[0] != 0 && s->numChannelBuffers != 0) {
-            unsigned char n = s->numChannelBuffers;
-            for (int i = 0; i < static_cast<int>(n); ++i)
-                g_pSystem->Free(s->channelMem[i], 0);
-        }
-        for (;;) {
-            int v = SNDI_popLineNode(&s->lineQueue);
-            if (v == 0)
-                break;
-            FUN_011411a0(s->freeLinePool, v);
-        }
-        s->currentLine = 0;
-        s->state = 0;
-        SNDMEMI_alloc(&s->formatWord, 4);
-        SNDMEMI_alloc(&s->headerFmtWord, 4);
-        SNDMEMI_alloc(s->activeHeader, 100);
-        SNDMEMI_alloc(s->pendingHeader, 100);
+    Stream_01132660* stream = 0;
+    if (index < g_streamCount && index >= 0)
+        stream = gStreams_01132660[index];
+    if (!stream) {
         FUN_01133460();
-        return 0;
+        return -8;
     }
+    if (stream->mnVoice >= 0)
+        F_0113f9b0(stream->mnStream);
+    stream->mnVoice = -1;
+    if (!stream->mbExternal)
+        stream->mpStream->Close();
+    if (stream->mNextHeader.mpChannels[0]) {
+        for (int i = 0; i < stream->mnNextChannels; ++i)
+            g_pSystem->Free(stream->mNextHeader.mpChannels[i], 0);
+    }
+    while (ReturnLine_01132660(stream)) {
+    }
+    stream->mpLine = 0;
+    stream->mnState = 0;
+    SNDMEMI_alloc(&stream->mnFormat, 4);
+    SNDMEMI_alloc(&stream->mnNextFormat, 4);
+    SNDMEMI_alloc(&stream->mHeader, sizeof(Header_01132660));
+    SNDMEMI_alloc(&stream->mNextHeader, sizeof(Header_01132660));
     FUN_01133460();
-    return 0xfffffff8;
+    return 0;
 }
 
 // @ 0x01132770
