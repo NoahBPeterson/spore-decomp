@@ -30,128 +30,128 @@ void FUN_0112e980(void*, int);                        // 0x112e980 -- System::Al
 typedef void* (*FUN_0112e980_Ret)(void*, int);
 // ---- items of slice s01140b70 end
 
+struct PatchFormat_011412b0 {
+    unsigned short mnRate;
+    unsigned char mnChannels;        // +0x02
+    unsigned char mnCodec;           // +0x03
+};
+struct PatchHeader_011412b0 {
+    unsigned char mBytes[8];
+    short mAngles[6];                // +0x08
+    void* mpStretch[6];              // +0x14
+    int mStretchSizes[6];            // +0x2c
+    const void* mpMarkers[4];        // +0x44
+    int mMarkerSizes[4];             // +0x54
+};
+struct PatchInfo_011412b0 {
+    int mnLength;
+    int mOffsets[6];                 // +0x04
+};
+struct PatchItem_011412b0 {
+    const char* mpNext;
+    int mnTag;                       // +0x04
+    int mnValue;                     // +0x08
+    const void* mpData;              // +0x0c
+    int mnSize;                      // +0x10
+};
+struct ChannelAngles_011412b0 { short mAngles[6]; };
+extern const ChannelAngles_011412b0 gAngles_011412b0[];        // 0x016e7c74
 // @ 0x011412b0
-extern "C" void SNDI_patchtohdr(int arg0, const char* hdr, void* p4, void* p100, void* p28, uint8_t* flag)
+extern "C" void SNDI_patchtohdr(int base, const char* data, void* formatData, void* headerData, void* infoData, uint8_t* swapped)
 {
-    SNDMEMI_alloc(p4, 4);
-    SNDMEMI_alloc(p100, 0x64);
-    SNDMEMI_alloc(p28, 0x1c);
-
-    if ((hdr[0] == 'P' && hdr[1] == 'T') ||
-        (hdr[0] == 'G' && hdr[1] == 'S' && hdr[2] == 'T' && hdr[3] == 'R')) {
-        FUN_01156c40(0, (void*)hdr, p4, p100, p28);
-        if (flag != 0)
-            *flag = 1;
+    PatchFormat_011412b0* const format = (PatchFormat_011412b0*)formatData;
+    PatchHeader_011412b0* const header = (PatchHeader_011412b0*)headerData;
+    PatchInfo_011412b0* const info = (PatchInfo_011412b0*)infoData;
+    SNDMEMI_alloc(format, sizeof(PatchFormat_011412b0));
+    SNDMEMI_alloc(header, sizeof(PatchHeader_011412b0));
+    SNDMEMI_alloc(info, sizeof(PatchInfo_011412b0));
+    if (!(data[0] == 'P' && data[1] == 'T') && data[0] == 'G' && data[1] == 'S' && data[2] == 'T' && data[3] == 'R') {
+        FUN_01156c40(0, (void*)data, format, header, info);
+        if (swapped)
+            *swapped = 1;
         return;
     }
-
-    if (flag != 0)
-        *flag = 0;
-
-    F_0113fca0(p100);
-
-    uint8_t* p4b = (uint8_t*)p4;
-    SndParser parser;
-    parser.data = (const uint8_t*)hdr + 4;
-    *(uint16_t*)p4b = 0x5622;
-    p4b[2] = 1;
-    p4b[3] = 10;
-    *(uint32_t*)p28 = 0;
-
-    uint32_t* pT = (uint32_t*)((char*)p100 + 0x54);
-
-    while (FUN_01156bb0(&parser)) {
-        int tag = parser.tag;
-        uint32_t val = parser.f08;
-        if (tag == 0xa0) {
-            p4b[3] = (uint8_t)val;
-        } else if (tag == 0x9c) {
-            *(uint16_t*)((char*)p100 + 8) = (uint16_t)val;
-        } else if (tag == 0x9d) {
-            *(uint16_t*)((char*)p100 + 0xa) = (uint16_t)val;
-        } else if (tag == 0x9e) {
-            *(uint16_t*)((char*)p100 + 0xc) = (uint16_t)val;
-        } else if (tag == 0x9f) {
-            *(uint16_t*)((char*)p100 + 0xe) = (uint16_t)val;
-        } else if (tag == 0xa6) {
-            *(uint16_t*)((char*)p100 + 0x10) = (uint16_t)val;
-        } else if (tag == 0xa7) {
-            *(uint16_t*)((char*)p100 + 0x12) = (uint16_t)val;
-        } else if (tag == 0x98) {
-            void* pv = ((FUN_0112e980_Ret)&rw::audio::core::FUN_0112e980)("Time Stretch Data Chan 0", parser.size);
-            *(void**)((char*)p100 + 0x14) = pv;
-            FUN_011e0744(pv, parser.value, parser.size);
-            *(uint32_t*)((char*)p100 + 0x2c) = parser.size;
-        } else if (tag == 0x99) {
-            void* pv = ((FUN_0112e980_Ret)&rw::audio::core::FUN_0112e980)("Time Stretch Data Chan 1", parser.size);
-            *(void**)((char*)p100 + 0x18) = pv;
-            FUN_011e0744(pv, parser.value, parser.size);
-            *(uint32_t*)((char*)p100 + 0x30) = parser.size;
-        } else if (tag == 0x9a) {
-            void* pv = ((FUN_0112e980_Ret)&rw::audio::core::FUN_0112e980)("Time Stretch Data Chan 2", parser.size);
-            *(void**)((char*)p100 + 0x1c) = pv;
-            FUN_011e0744(pv, parser.value, parser.size);
-            *(uint32_t*)((char*)p100 + 0x34) = parser.size;
-        } else if (tag == 0x9b) {
-            void* pv = ((FUN_0112e980_Ret)&rw::audio::core::FUN_0112e980)("Time Stretch Data Chan 3", parser.size);
-            *(void**)((char*)p100 + 0x20) = pv;
-            FUN_011e0744(pv, parser.value, parser.size);
-            *(uint32_t*)((char*)p100 + 0x38) = parser.size;
-        } else if (tag == 0xa4) {
-            void* pv = ((FUN_0112e980_Ret)&rw::audio::core::FUN_0112e980)("Time Stretch Data Chan 4", parser.size);
-            *(void**)((char*)p100 + 0x24) = pv;
-            FUN_011e0744(pv, parser.value, parser.size);
-            *(uint32_t*)((char*)p100 + 0x3c) = parser.size;
-        } else if (tag == 0xa5) {
-            void* pv = ((FUN_0112e980_Ret)&rw::audio::core::FUN_0112e980)("Time Stretch Data Chan 5", parser.size);
-            *(void**)((char*)p100 + 0x28) = pv;
-            FUN_011e0744(pv, parser.value, parser.size);
-            *(uint32_t*)((char*)p100 + 0x40) = parser.size;
-        } else if (tag == 0x80) {
-            ((uint8_t*)p100)[6] = (uint8_t)val;
-        } else if (tag == 0x82) {
-            p4b[2] = (uint8_t)val;
-        } else if (tag == 0x84) {
-            *(uint16_t*)p4b = (uint16_t)val;
-        } else if (tag == 0x85) {
-            *(uint32_t*)p28 = val;
-        } else if (tag == 0x13) {
-            ((uint8_t*)p100)[5] = (uint8_t)val;
-        } else if (tag == 0x06) {
-            ((uint8_t*)p100)[2] = (uint8_t)val;
-        } else if (tag == 0x88) {
-            ((uint32_t*)p28)[1] = val;
-        } else if (tag == 0x89) {
-            ((uint32_t*)p28)[2] = val;
-        } else if (tag == 0x94) {
-            ((uint32_t*)p28)[3] = val;
-        } else if (tag == 0x95) {
-            ((uint32_t*)p28)[4] = val;
-        } else if (tag == 0xa2) {
-            ((uint32_t*)p28)[5] = val;
-        } else if (tag == 0xa3) {
-            ((uint32_t*)p28)[6] = val;
-        } else if (tag == 0x14) {
-            pT[-4] = (uint32_t)(size_t)parser.value;
-            *pT = parser.size;
-            pT++;
+        if (swapped)
+            *swapped = 0;
+        F_0113fca0(header);
+        PatchItem_011412b0 item;
+        item.mpNext = data + 4;
+        format->mnRate = 22050;
+        format->mnChannels = 1;
+        format->mnCodec = 10;
+        info->mnLength = 0;
+        int markers = 0;
+        while (FUN_01156bb0((SndParser*)&item)) {
+            if (item.mnTag == 0xa0) {
+                format->mnCodec = (unsigned char)item.mnValue;
+        } else if (item.mnTag == 0x9c) {
+            header->mAngles[0] = (short)item.mnValue;
+        } else if (item.mnTag == 0x9d) {
+            header->mAngles[1] = (short)item.mnValue;
+        } else if (item.mnTag == 0x9e) {
+            header->mAngles[2] = (short)item.mnValue;
+        } else if (item.mnTag == 0x9f) {
+            header->mAngles[3] = (short)item.mnValue;
+        } else if (item.mnTag == 0xa6) {
+            header->mAngles[4] = (short)item.mnValue;
+        } else if (item.mnTag == 0xa7) {
+            header->mAngles[5] = (short)item.mnValue;
+        } else if (item.mnTag == 0x98) {
+            header->mpStretch[0] = ((FUN_0112e980_Ret)&rw::audio::core::FUN_0112e980)("Time Stretch Data Chan 0", item.mnSize);
+            FUN_011e0744(header->mpStretch[0], item.mpData, item.mnSize);
+            header->mStretchSizes[0] = item.mnSize;
+        } else if (item.mnTag == 0x99) {
+            header->mpStretch[1] = ((FUN_0112e980_Ret)&rw::audio::core::FUN_0112e980)("Time Stretch Data Chan 1", item.mnSize);
+            FUN_011e0744(header->mpStretch[1], item.mpData, item.mnSize);
+            header->mStretchSizes[1] = item.mnSize;
+        } else if (item.mnTag == 0x9a) {
+            header->mpStretch[2] = ((FUN_0112e980_Ret)&rw::audio::core::FUN_0112e980)("Time Stretch Data Chan 2", item.mnSize);
+            FUN_011e0744(header->mpStretch[2], item.mpData, item.mnSize);
+            header->mStretchSizes[2] = item.mnSize;
+        } else if (item.mnTag == 0x9b) {
+            header->mpStretch[3] = ((FUN_0112e980_Ret)&rw::audio::core::FUN_0112e980)("Time Stretch Data Chan 3", item.mnSize);
+            FUN_011e0744(header->mpStretch[3], item.mpData, item.mnSize);
+            header->mStretchSizes[3] = item.mnSize;
+        } else if (item.mnTag == 0xa4) {
+            header->mpStretch[4] = ((FUN_0112e980_Ret)&rw::audio::core::FUN_0112e980)("Time Stretch Data Chan 4", item.mnSize);
+            FUN_011e0744(header->mpStretch[4], item.mpData, item.mnSize);
+            header->mStretchSizes[4] = item.mnSize;
+        } else if (item.mnTag == 0xa5) {
+            header->mpStretch[5] = ((FUN_0112e980_Ret)&rw::audio::core::FUN_0112e980)("Time Stretch Data Chan 5", item.mnSize);
+            FUN_011e0744(header->mpStretch[5], item.mpData, item.mnSize);
+            header->mStretchSizes[5] = item.mnSize;
+        } else if (item.mnTag == 0x80) {
+            header->mBytes[6] = (unsigned char)item.mnValue;
+        } else if (item.mnTag == 0x82) {
+            format->mnChannels = (unsigned char)item.mnValue;
+        } else if (item.mnTag == 0x84) {
+            format->mnRate = (unsigned short)item.mnValue;
+        } else if (item.mnTag == 0x85) {
+            info->mnLength = (int)item.mnValue;
+        } else if (item.mnTag == 0x13) {
+            header->mBytes[5] = (unsigned char)item.mnValue;
+        } else if (item.mnTag == 0x6) {
+            header->mBytes[2] = (unsigned char)item.mnValue;
+        } else if (item.mnTag == 0x88) {
+            info->mOffsets[0] = (int)item.mnValue;
+        } else if (item.mnTag == 0x89) {
+            info->mOffsets[1] = (int)item.mnValue;
+        } else if (item.mnTag == 0x94) {
+            info->mOffsets[2] = (int)item.mnValue;
+        } else if (item.mnTag == 0x95) {
+            info->mOffsets[3] = (int)item.mnValue;
+        } else if (item.mnTag == 0xa2) {
+            info->mOffsets[4] = (int)item.mnValue;
+        } else if (item.mnTag == 0xa3) {
+            info->mOffsets[5] = (int)item.mnValue;
+        } else if (item.mnTag == 0x14) {
+            header->mpMarkers[markers] = item.mpData;
+            header->mMarkerSizes[markers] = item.mnSize;
+            ++markers;
         }
-    }
-
-    int i = (int)(uint8_t)p4b[2] - 1;
-    if (i >= 0) {
-        int* pi = (int*)((char*)p28 + 4 + i * 4);
-        int16_t* ps = (int16_t*)((char*)p100 + 8 + i * 2);
-        uint8_t numchan = p4b[2];
-        do {
-            uint8_t t = (uint8_t)p4b[2];
-            int idx = i + (int)numchan * 6;
-            int16_t delta = g_16e7c74[idx];
-            *ps = (int16_t)(*ps + delta);
-            *pi = *pi + arg0;
-            i--;
-            ps--;
-            pi--;
-        } while (i >= 0);
-    }
+        }
+        for (int i = format->mnChannels - 1; i >= 0; --i) {
+            header->mAngles[i] += gAngles_011412b0[format->mnChannels].mAngles[i];
+            info->mOffsets[i] += base;
+        }
 }
