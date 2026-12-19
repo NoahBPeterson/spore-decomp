@@ -12,3 +12,4 @@ slices/s0060d860/s0060d860.cpp  ??1JobHolder@@QAE@XZ  0060e5b0  /O2 /MD /Gy /TP 
 slices/s0060d860/s0060d860.cpp  ?UpdatePropertyInt@cPollinator@SP@@QAEXIPBVKey@ResourceMan@EA@@II@Z  0060e600  /O2 /MD /Gy /TP /arch:SSE /GS-
 slices/s0060d860/s0060d860.cpp  ??1?$deque@UQueuedPtr@@$0EA@@eastl@@QAE@XZ  0060e660  /O2 /MD /Gy /TP /arch:SSE /GS-
 slices/s0060d860/s0060d860.cpp  ?remove_if@port_0060e6e0@@YA?AUDequeIterator@1@U21@0UPredicate@1@@Z  0060e6e0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+slices/s0060d860/s0060d860.cpp  ?remove_if@port_0060e800@@YA?AUDequeIterator@1@U21@0UPredicate@1@@Z  0060e800  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
