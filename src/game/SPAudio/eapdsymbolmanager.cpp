@@ -334,7 +334,7 @@ public:
     void  GetPeakUsage(uint32_t* a, uint32_t* b, uint32_t* c);                           // 0xa66c90
     bool  ClearClasses();                                                                // 0xa66d60
     bool  FindSym(uint32_t key, EA::Audio::Eapd::t_symbol* out);                         // 0xa66de0
-    bool  Unbind(uint32_t key, const char*, void* value);                                          // 0xa66e30
+    bool  Unbind(void* value, EA::Audio::Eapd::t_symbol symbol);                                          // 0xa66e30
     void  VguiBind(uint32_t a, uint32_t b, uint32_t c);                                  // 0xa66e30 (3-arg wrapper)
     __declspec(noinline) void* BindX(EA::Audio::Eapd::t_symbol s);                       // 0xa66ec0
     __declspec(noinline) EA::Audio::Eapd::t_pd* FindByClass(uint32_t key, const char* name, EA::Audio::Eapd::t_class* cls); // 0xa66f10
@@ -1266,23 +1266,44 @@ bool SymbolManager::FindSym(uint32_t key, EA::Audio::Eapd::t_symbol* out)
     return found;
 }
 
-// @ 0x00a66e30
-bool SymbolManager::Unbind(uint32_t key, const char*, void* value)
-{
-    Hashtable& h = mBindings;
-    HashRange r;
-    r = ((EapdHashTable*)&h)->equal_range(key);
-    HashIter it = r.first;
-    while (it.mpNode != r.second.mpNode) {
-        if (it.mpNode->mValue == value) {
-            h.erase(it);
-            return true;
-        }
-        it.mpNode = it.mpNode->mpNext;
-        while (!it.mpNode)
-            it.mpNode = *++it.mpBucket;
+struct Iterator_00a66e30 {
+    HashNode* mpNode;
+    HashNode** mpBucket;
+    Iterator_00a66e30(const Iterator_00a66e30& other) : mpNode(other.mpNode), mpBucket(other.mpBucket) {}
+    Iterator_00a66e30& operator++()
+    {
+        mpNode = mpNode->mpNext;
+        while (!mpNode)
+            mpNode = *++mpBucket;
+        return *this;
     }
-    return false;
+    bool operator!=(const Iterator_00a66e30& other) const { return mpNode != other.mpNode; }
+};
+struct Range_00a66e30 {
+    Iterator_00a66e30 first;
+    Iterator_00a66e30 second;
+};
+struct Table_00a66e30 {
+    Range_00a66e30 equal_range(const uint32& key);   // 0x009a6dd0
+    Iterator_00a66e30 erase(Iterator_00a66e30 position);   // 0x00a66cc0
+};
+static inline uint32 GetHash_00a66e30(uint32 hash) { return hash; }
+static inline uint32 GetHashS_00a66e30(const EA::Audio::Eapd::t_symbol& symbol) { return symbol.mHash; }
+static inline uint32 GetHashV_00a66e30(EA::Audio::Eapd::t_symbol symbol) { return symbol.mHash; }
+// @ 0x00a66e30
+bool SymbolManager::Unbind(void* value, EA::Audio::Eapd::t_symbol symbol)
+{
+    Table_00a66e30& table = (Table_00a66e30&)mBindings;
+    bool found = false;
+    const Range_00a66e30 range = table.equal_range(GetHashS_00a66e30(symbol));
+    for (Iterator_00a66e30 it = range.first; it != range.second; ++it) {
+        if (it.mpNode->mValue == value) {
+            table.erase(it);
+            found = true;
+            break;
+        }
+    }
+    return found;
 }
 
 // @ 0x00a66ec0
