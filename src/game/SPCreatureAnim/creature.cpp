@@ -2330,7 +2330,7 @@ extern const float g_1485720;  // 1.0f               0x01485720
 void* __cdecl FUN_009b9250(void* q);                                     // 0x009b9250
 void* __cdecl FUN_009b9340(void* out, int inst, int b, float scale);     // 0x009b9340
 float __cdecl FUN_009b3110(void* p);                                     // 0x009b3110
-void  __cdecl FUN_009b39e0(float v);                                     // 0x009b39e0
+float FUN_009b39e0(float angle);                                          // 0x009b39e0
 void  __cdecl FUN_0099cae0(void* out, void* in, int mode);               // 0x0099cae0 quat normalize
 int   __cdecl FUN_009d0460(void* out, float a);                          // 0x009d0460
 void  __cdecl FUN_009d0a40(void* out, void* obj);                        // 0x009d0a40
@@ -3472,8 +3472,17 @@ float FUN_009b3970(float distance)
 }
 
 // @ 0x009b39e0
-void __fastcall FUN_009b39e0(void* self)
-{ (void)self; }
+float FUN_009b39e0(float angle)
+{
+    float t = fabsf(angle);
+    static float range = DegreesToRadians(180.0f);
+    t = ClampUnit(t / range);
+    static float limit = DegreesToRadians(13.0f);
+    float r = (1.0f - (float)pow(1.0f - t, gAngleLimitPower)) * limit;
+    if (angle > 0.0f)
+        r = -r;
+    return r;
+}
 
 // @ 0x009b3ab0
 namespace nSPCreatureAnim {
