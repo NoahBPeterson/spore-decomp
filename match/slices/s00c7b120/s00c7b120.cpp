@@ -162,14 +162,6 @@ void cPlayer::FUN_00c7ba90(int starRecord)
 }
 
 // ===========================================================================
-// 0x00c7b120
-// ===========================================================================
-// @ 0x00c7b120
-void FUN_00c7b120()
-{
-}
-
-// ===========================================================================
 // 0x00c7b390
 // ===========================================================================
 // @ 0x00c7b390
@@ -289,3 +281,85 @@ void E20Vec::FUN_00c7bea0(E20* position, int n, E20* value)
     InsertValues20((InsertVec20*)this, (InsertElem20*)position, (unsigned)n, *(const InsertElem20*)value);
 }
 }  // namespace port_00c7bea0
+
+// ---------------------------------------------------------------------------
+// 0x00c7b120: the same code as 0x00c7b120, for the type used here.
+// ---------------------------------------------------------------------------
+inline void* operator new(unsigned int, void* p) { return p; }
+namespace port_00c7b120 {
+struct IStream { virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14();  virtual void* GetRecord(); };                  // +0x18
+struct Stream {
+    virtual void v00();
+    virtual void v04();
+    virtual void v08();
+    virtual void v0c();
+    virtual void v10();
+    virtual void v14();
+    virtual void v18();
+    virtual int      GetState();    // +0x1c
+    virtual IStream* GetStream();   // +0x20
+};
+bool __cdecl ReadUint32(void* pRecord, unsigned* pValues, int nCount, int nEndian);                          // 0x0093a780
+struct __declspec(novtable) RefCounted {
+    int mnRefCount;
+    RefCounted() : mnRefCount(0) {}
+    RefCounted(const RefCounted&) : mnRefCount(0) {}
+    virtual void v00();
+};
+struct TimerBase : RefCounted {
+    __int64 mnStart;                // +0x08
+    int     mnLimit;                // +0x10
+    int     mnState;                // +0x14
+    bool    mbRunning;              // +0x18
+    int     mnScale;                // +0x1c
+    TimerBase();
+    TimerBase(const TimerBase& x) : RefCounted(x), mnStart(x.mnStart), mnLimit(x.mnLimit), mnState(x.mnState), mbRunning(x.mbRunning), mnScale(x.mnScale) {}
+    virtual void v00();
+};
+struct Timer : TimerBase {
+    Timer();                        // 0x00b63890
+    ~Timer();                       // 0x00b638b0
+    virtual void v00();
+    void Read(Stream* pStream);     // 0x00b63930
+};
+struct Entry {
+    unsigned mnID;
+    Timer    mTimer;                // +0x08
+    Entry() : mnID(0) {}
+};
+// eastl::vector<Entry>
+struct EntryVector {
+    Entry* mpBegin;
+    Entry* mpEnd;
+    Entry* mpCapacity;
+    void erase(Entry* first, Entry* last);                          // 0x00c798a0
+    void reserve(unsigned n);       // 0x00c79530
+    __declspec(noalias) void DoInsertValue(Entry* pPosition, const Entry& value);       // 0x00c7aa40
+    void clear() { erase(mpBegin, mpEnd); }
+    void push_back(const Entry& value)
+    {
+        if (mpEnd < mpCapacity)
+            ::new (mpEnd++) Entry(value);
+        else
+            DoInsertValue(mpEnd, value);
+    }
+};
+
+// @ 0x00c7b120
+void __cdecl ReadTimers(Stream* pStream, EntryVector& entries)
+{
+    entries.clear();
+    unsigned nCount = 0;
+    void* const pCountRecord = pStream->GetStream()->GetRecord();
+    ReadUint32(pCountRecord, &nCount, 1, 0);
+    entries.reserve(nCount);
+    for (unsigned i = 0; i < nCount; ++i) {
+        Entry entry;
+        void* const pRecord = pStream->GetStream()->GetRecord();
+        ReadUint32(pRecord, &entry.mnID, 1, 0);
+        entry.mTimer.Read(pStream);
+        entries.push_back(entry);
+    }
+    pStream->GetState();
+}
+}  // namespace port_00c7b120

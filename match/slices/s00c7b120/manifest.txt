@@ -7,3 +7,4 @@ slices/s00c7b120/s00c7b120.cpp  ?SetWarFlag10@cPlayer@SP@@QAEXHD@Z  00c7bbf0  /O
 slices/s00c7b120/s00c7b120.cpp  ?SetWarFlag20@cPlayer@SP@@QAEXHD@Z  00c7bc20  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s00c7b120/s00c7b120.cpp  ?ResetWarDataWithPlayer@cPlayer@SP@@QAEXH@Z  00c7be30  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s00c7b120/s00c7b120.cpp  ?FUN_00c7bea0@E20Vec@port_00c7bea0@@QAEXPAUE20@2@H0@Z  00c7bea0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
+slices/s00c7b120/s00c7b120.cpp  ?ReadTimers@port_00c7b120@@YAXPAUStream@1@AAUEntryVector@1@@Z  00c7b120  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
