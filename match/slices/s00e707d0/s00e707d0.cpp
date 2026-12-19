@@ -188,51 +188,76 @@ void FUN_00e70f20(cTimedHandles* self, void* rec, float p3, int p4, int p5, floa
 // ---------------------------------------------------------------- 0x00e707d0
 // Borrow the layer record, run the two short countdowns and, when the avatar is inside the
 // record's radius, hand the look-at to the 8-arg dispatcher.
+// The held reference to a layer record.
+struct LayerRecordRef
+{
+    void* mPtr;
+    LayerRecordRef();     // 0x00743b50
+    ~LayerRecordRef();    // 0x00e82130
+};
+// What the record says of the two waits, the reach and the look.
+struct LayerRecord
+{
+    int           m_00;
+    float         mReach;       // +0x04
+    char          m_pad08[0x10];
+    float         mLookSpeed;   // +0x18
+    char          m_pad1c[0x24];
+    float         mLookTime;    // +0x40
+    unsigned char mLookKind;    // +0x44
+    char          m_pad45[0x4f];
+    float         mRest;        // +0x94
+    float         mWait;        // +0x98
+};
+struct CellPoint
+{
+    float x, y, z;
+    __forceinline CellPoint(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
+    __forceinline float LengthSquared() const
+    {
+        float sum = z * z;
+        sum += x * x;
+        sum += y * y;
+        return sum;
+    }
+};
+__forceinline CellPoint operator-(const CellPoint& a, const CellPoint& b) { return CellPoint(a.x - b.x, a.y - b.y, a.z - b.z); }
+
+static __forceinline cObjectPool& CellStore() { return *(cObjectPool*)(GetCellGameAddr() + 0x1c); }
+static __forceinline cTimedHandles* CellFromId(uint32 id) { return (cTimedHandles*)CellStore().GetSafe(id); }
+
 // @ 0x00e707d0
 void __cdecl FUN_00e707d0(cTimedHandles* self, float dt)
 {
-    RefHandle ref;
-    ref.Clear();
-    int id = (int)FUN_00e4cc40(self->mLayerId, &ref);
+    LayerRecordRef ref;
+    const int id = (int)FUN_00e4cc40(self->mLayerId, (RefHandle*)&ref);
 
-    if (self->mTimerD > 0.0f) {
-        float v = self->mTimerD - dt;
-        self->mTimerD = v;
-        if (v < 0.0f) {
-            int* rec = (int*)FUN_00e52910(id);
-            self->mTimerE = *(float*)(rec + 0x25);
-        }
-        ref.Release();
+    if (self->mTimerD > 0.0f)
+    {
+        self->mTimerD -= dt;
+        if (self->mTimerD < 0.0f)
+            self->mTimerE = ((const LayerRecord*)FUN_00e52910(id))->mRest;
         return;
     }
-    if (self->mTimerE >= 0.0f) {
-        float v = self->mTimerE - dt;
-        self->mTimerE = v;
-        if (v < 0.0f) {
-            int* rec = (int*)FUN_00e52910(id);
-            self->mTimerD = *(float*)(rec + 0x26);
-            ref.Release();
+    if (self->mTimerE >= 0.0f)
+    {
+        self->mTimerE -= dt;
+        if (self->mTimerE < 0.0f)
+        {
+            self->mTimerD = ((const LayerRecord*)FUN_00e52910(id))->mWait;
             return;
         }
     }
 
-    cObjectPool* cells = (cObjectPool*)((char*)GetCellGameAddr() + 0x1c);
-    cTimedHandles* avatar = (cTimedHandles*)cells->GetSafe((uint32)g_keyDefaultFood);
-    if (avatar != 0) {
-        float dx = avatar->mPosX - self->mPosX;
-        float dy = avatar->mPosY - self->mPosY;
-        float dz = avatar->mPosZ - self->mPosZ;
-        int* rec = (int*)FUN_00e52910(id);
-        float radius = *(float*)(rec + 1);
-        if ((dz * dz + dx * dx) + dy * dy <= radius * radius) {
-            int extra = *((unsigned char*)FUN_00e52910(id) + 0x44);
-            int n = FUN_00e67c40(self, avatar);
-            float a = *(float*)((int*)FUN_00e52910(id) + 0x10);
-            float b = *(float*)((int*)FUN_00e52910(id) + 6);
-            FUN_00e6f800(self, avatar->mId, dt, b, a, n, 0, extra);
-        }
+    cTimedHandles* const avatar = CellFromId(*(uint32*)(GetCellGameAddr() + 0x411c));
+    if (avatar)
+    {
+        const CellPoint away = *(const CellPoint*)&avatar->mPosX - *(const CellPoint*)&self->mPosX;
+        const float reach = ((const LayerRecord*)FUN_00e52910(id))->mReach;
+        if (!(away.LengthSquared() > reach * reach))
+            FUN_00e6f800(self, avatar->mId, dt, ((const LayerRecord*)FUN_00e52910(id))->mLookSpeed, ((const LayerRecord*)FUN_00e52910(id))->mLookTime,
+                         FUN_00e67c40(self, (void*)id), 0, ((const LayerRecord*)FUN_00e52910(id))->mLookKind);
     }
-    ref.Release();
 }
 
 // ---------------------------------------------------------------- 0x00e70950
