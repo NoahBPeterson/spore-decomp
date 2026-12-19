@@ -99,18 +99,23 @@ void ShutdownOSGlobalSystem()
     }
 }
 
+static __forceinline OSGlobalNode* FindNode_00935ad0(OSGlobalNode* first, OSGlobalNode* last, OSGlobalNode* value)
+{
+    for (; first != last; first = first->mpNext)
+        if (first == value)
+            return first;
+    return last;
+}
 // @ 0x00935ad0
 bool EA_ReleaseOSGlobal(OSGlobalNode* p)
 {
     EnterCriticalSection((char*)gpOSGlobalManager + 0xc);
     bool bLast = _InterlockedDecrement(&gOSGlobalRefs) == 0;
-    long n = _InterlockedDecrement(&p->mnRefCount);
-    n = _InterlockedExchangeAdd(&p->mnRefCount, 0);
-    if (n == 0) {
+    _InterlockedDecrement(&p->mnRefCount);
+    bool bDone = _InterlockedExchangeAdd(&p->mnRefCount, 0) == 0;
+    if (bDone) {
         OSGlobalNode* anchor = (OSGlobalNode*)gpOSGlobalManager;
-        OSGlobalNode* it = anchor->mpNext;
-        while (it != anchor && it != p)
-            it = it->mpNext;
+        OSGlobalNode* it = FindNode_00935ad0(anchor->mpNext, anchor, p);
         OSGlobalNode* prev = it->mpPrev;
         OSGlobalNode* next = it->mpNext;
         prev->mpNext = next;
@@ -121,7 +126,7 @@ bool EA_ReleaseOSGlobal(OSGlobalNode* p)
     LeaveCriticalSection((char*)gpOSGlobalManager + 0xc);
     if (bLast)
         ShutdownOSGlobalSystem();
-    return n == 0;
+    return bDone;
 }
 
 // @ 0x00935b70

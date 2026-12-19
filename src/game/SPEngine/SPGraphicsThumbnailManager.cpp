@@ -4847,12 +4847,18 @@ void FrameJob::Fit()
     p->z = 0.0f;
 }
 
+struct TargetRef_007b63b0 {
+    TargetObj* p;
+    static __forceinline volatile long* Count(TargetObj* o) { return reinterpret_cast<volatile long*>(reinterpret_cast<char*>(o) + 8); }
+    TargetRef_007b63b0(TargetObj* o) : p(o) { if (o) _InterlockedIncrement(Count(o)); }
+    ~TargetRef_007b63b0() { _InterlockedExchangeAdd(Count(p), -1); if (_InterlockedExchangeAdd(Count(p), 0) < 1) _InterlockedExchangeAdd(Count(p), 1); else _InterlockedExchangeAdd(Count(p), 0); }
+};
 // @ 0x007b6010
 void RtJobA::Run()
 {
     TargetFactory* f = GetTargetFactory();
     TargetObj* obj = f->Create(p->f20, p->f24, p->f18, p->f1c, 1, 0x208, 0x15, 8);
-    AutoTarget ref(obj);
+    TargetRef_007b63b0 ref(obj);
     if (!(obj->flags & 1))
         GetTargetFactory()->Register(obj);
     UploadTargetA(obj);
@@ -4911,7 +4917,7 @@ void RtJobB::Run()
 {
     TargetFactory* f = GetTargetFactory();
     TargetObj* obj = f->Create(p->f10, p->f0c, p->f1c, p->f20, 1, 0x208, 0x15, 8);
-    AutoTarget ref(obj);
+    TargetRef_007b63b0 ref(obj);
     if (!(obj->flags & 1))
         GetTargetFactory()->Register(obj);
     UploadTargetB(obj);

@@ -532,7 +532,7 @@ struct cDecalBoxParams {                   // filter / gradient descriptor
 };
 struct cTerrainEditor_s00f4_aaf0 {
     float GetWaterLevel();                                // 0x00f678d0
-    float GetHeightAt(Vector3 p);                         // 0x00f67aa0
+    float GetHeightAt(cSPVector3 p);                      // 0x00f67aa0
     void  BuildDecalBox(int a2, int a3, int a4, void** outRef,
                         const cDecalFront* front, const cDecalBoxParams* params,
                         int zero, float offset, float rotVary, int zero2, int one);
@@ -1336,7 +1336,7 @@ void cTerrainBrushEffect::SetTransform(void* p, const cTransform* t)
                     float r = RandomInRange(1.0f, mDesc->mLevelVary);
                     float lv = mDesc->mLevelValue;
                     if (lv < -1.0f) {
-                        mLevelValue = TerrainEditor()->GetHeightAt(tmp.mTranslation) * r;
+                        mLevelValue = TerrainEditor()->GetHeightAt(*(const cSPVector3*)&tmp.mTranslation) * r;
                     } else {
                         mLevelValue = lv * r;
                     }

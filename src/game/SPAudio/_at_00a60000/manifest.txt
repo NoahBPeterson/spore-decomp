@@ -47,3 +47,4 @@
 ../src/game/SPAudio/_at_00a60000.cpp  ?FindEventSample@EapdMapBase@Eapd@Audio@EA@@QAE_NUSymKeyPair@234@UEventSampleKey_00a63900@234@PAI2@Z  00a63900  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/_at_00a60000.cpp  ?EraseEvent@EapdMapBase@Eapd@Audio@EA@@QAE_NIPAUPgSymbol@234@@Z  00a63860  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/_at_00a60000.cpp  ?ReleaseNodeAt34@EapdAssetManager_s00a6_3dd0@Eapd@Audio@EA@@QAE_NI@Z  00a642f0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/_at_00a60000.cpp  ?Init@EapdMapBase@Eapd@Audio@EA@@QAEPAXPAX000@Z  00a63c30  /O2 /MD /Gy /TP /Isrc/game/include

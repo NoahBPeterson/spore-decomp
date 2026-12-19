@@ -1,3 +1,5 @@
 # source  symbol  va  flags
 ../src/game/UTFSpore_Win32/t2ksbit.cpp  ?Delete_blocClass@@YAXPAH@Z  008c4000  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/t2ksbit.cpp  ?FintBestSubstitute@@YAHPAUblocClass@@GG@Z  008c4d50  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/t2ksbit.cpp  ?CopyRows@@YAXPAEH0HH@Z  008c6500  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/t2ksbit.cpp  ?MergeBits@@YAXPAUSbitGlyphInfo@@0EEE@Z  008c63a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

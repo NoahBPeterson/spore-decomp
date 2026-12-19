@@ -5,7 +5,6 @@
 006e5d50  523  ShaderState::Read complete (shader blob reader); EH frame and local slot layout differ
 006e6100  868  SP::cDirectShader::Write; complete, size 725 vs 996. 16-slot name-table serialization: per slot writes index byte, two length-prefixed name strings (via scratch char vector), then two 0
 0070e4e0 123 graphics resource rebuild; vector/call shape differs; equiv WEAK (712 valid, 18.2% cov)
-0070e5e0 88 regalloc: graphics resource release; fine register/order differences. Retail builds an 8-byte frame from `self` and `n` locals, `lea esi,[eax+0x88]`, and reloads `*(void***)g_device` in each branch (a local vt/dev does not reproduce it); no 8-byte npad. c2force: `slot _n$ -8` and `scratch t256 ecx` refused, 2 of 4 directives applied -> FAIL
 0070eea0 128 SP::cMaterialManager::WriteMaterials; stream/vtable shape differs; equiv UNSUPPORTED (0/1200 valid inputs, fault(read))
 0070efa0 146 SP::cMaterialManager::ReadShaders; io/vtable shape differs; equiv UNSUPPORTED (0/1200 valid inputs, fault(read))
 0070f8c0 176 SP::cMaterialManager::HasMaterial; map/mutex register shape differs
@@ -20,7 +19,6 @@
 00711de0 996 cMaterialManager::ReadMaterials1184 serialization entry (complete: resolves the stream reader via vtable+0x34, version check, type table and instance table rebuild with hashtable find/insert and AutoRefCount add-ref/release, ReadShaderCache, and the version>3 shader-cache blob memmove/resize path); per-object read call shape and EH frame differ [equiv: UNSUPPORTED]
 00712450 507 regalloc: MaterialManagerBig2::Update (complete: stopwatch elapsed * scale, frame counter, 3 shader-constant writes, viewport dims and reciprocal clamps, registered-material walk with SetRaster + vector compaction, property-driven count, tail vtable+0x1c call); register allocation and indirect-call literal loads differ; equiv faults in the synthetic null-vtable scenario [equiv: FAIL]; c2force: 5 directives applied, 2 slot directives refused, forced 541 vs 538 -> FAIL
 00712670 144 MaterialManagerBig2::Update2670 (complete: clamp mCount from the two property reads, optional RemoveAllRegisteredMaterials, package key lookup via manager vtable+0x58, three package checks, error log); register allocation and CSE shape differ [equiv: WEAK]
-00712cb0 122 cMaterialManager::GetMaterials; extra frame locals and loop register assignment differ
 00712e10 213 GetIDFromCompiledState: complete (find, id probe loop, insert); inlined hash lookup/EH shape differs; difftest WEAK after fixing the mutex-param argument (pass &gMutexParams, not its value), the fixed-vector layout (+8 bytes: allocator word and pad, mutex at +0x258), the find() iterator (two words; a one-word local let find overwrite the saved mutex pointer) and the not-found test (end() is mpBuckets[mnBuckets], not [mnNextResize])
 00712f50 228 RegisterMaterial: complete; eastl::copy and AutoRef push shape not byte-exact
 00713070 862 ReadExternalReferences: complete; EH/vec-ctor and inline AutoRef shapes differ; difftest WEAK after fixing the mutex-param argument (&gMutexParams) and the member layout (mutex at +0x258)

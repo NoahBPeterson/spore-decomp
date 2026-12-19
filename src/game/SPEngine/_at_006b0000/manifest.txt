@@ -19,3 +19,4 @@
 ../src/game/SPEngine/_at_006b0000.cpp  ?SetA@MatOwner@@QAEXHM@Z  006ba800  /O2 /MD /Gy /GS- /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/_at_006b0000.cpp  ?SetB@MatOwner@@QAEXHH@Z  006ba840  /O2 /MD /Gy /GS- /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/_at_006b0000.cpp  _FUN_006bae50  006bae50  /O2 /MD /Gy /GS- /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPEngine/_at_006b0000.cpp  ??0LogManager@@QAE@PAX@Z  006badd0  /O2 /MD /Gy /TP /EHsc /Isrc/game/include /GS-

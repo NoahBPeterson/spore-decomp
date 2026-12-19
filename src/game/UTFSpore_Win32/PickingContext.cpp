@@ -273,10 +273,12 @@ void EA::XHTML::Layout::PickingContext::SetContextRect(const float* rect)
 // @ 0x008edeb0
 void EA::XHTML::Layout::PickingContext::SetContextRectRelative(EA::XHTML::Layout::RectF r)
 {
-    r.x0 += mX544;
-    r.y0 += mY548;
-    r.x1 += mX544;
-    r.y1 += mY548;
+    float dx = mX544;
+    float dy = mY548;
+    r.x0 = dx + r.x0;
+    r.y0 = dy + r.y0;
+    r.x1 = dx + r.x1;
+    r.y1 = dy + r.y1;
     mX544 = r.x0;
     mY548 = r.y0;
     mW54c = r.x1;

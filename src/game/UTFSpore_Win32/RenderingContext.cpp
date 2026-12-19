@@ -3,6 +3,9 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+struct FloatBox_008eeb30 {
+    float l, t, r, b;
+};
 #include "EA/Text/AnalysisInfo.h"
 #include "EA/Text/GlyphLayoutInfo.h"
 #include "EA/Text/LineLayout.h"
@@ -297,7 +300,7 @@ class RenderingContext { public:
 
     void DrawTextLine(EA::Text::LineLayout_s008e_ebb0* pLine);   // 0x008eeee0
     void SetContextRect(const ContextRectF* r);      // 0x008eed80
-    void SetContextRectRelative(float l, float t, float r, float b);   // 0x008eedb0
+    void SetContextRectRelative(ContextRectF r);   // 0x008eedb0
     void PlaceFloat(InlineItem* item);               // 0x008eee30
     void DrawQuadSet2(const float* p1, void* v1, const float* p2, void* v2,
                       const float* p3, void* v3, const float* p4, void* v4);  // 0x008eebb0
@@ -454,7 +457,7 @@ struct F1_008eeac0 { float v; };
 struct F2_008eeac0 { float c, d; };
     int TestRect(F1_008eeac0 a, float b, F2_008eeac0 cd);
     void ScrollViewport(float x0, float y0, float x1, float y1);  // 0x008ee7b0 (EA::XHTML::Layout::RenderingContext::ScrollViewport)
-    void ScrollRect(float x0, float y0, float x1, float y1);
+    void ScrollRect(::FloatBox_008eeb30 box);
     void SubStyleSet(void* a, void* b);          // 0x008ee720 (uses this+4)
     void SubStyleSetValue(const Vec2* value);    // 0x008ee740 (uses this+4)
     void SubStyleGet(Vec2* out);                 // 0x008ee770 (uses this+4)
@@ -581,27 +584,32 @@ int EA::XHTML::Layout::RenderingContext_s008e_dc30::TestRect(F1_008eeac0 a, floa
 }
 
 // @ 0x008eeb30
-void EA::XHTML::Layout::RenderingContext_s008e_dc30::ScrollRect(float a, float b, float c, float d)
+void EA::XHTML::Layout::RenderingContext_s008e_dc30::ScrollRect(FloatBox_008eeb30 box)
 {
-    float bX = mY534;
-    float bY = mX538;
+    float dx = mY534;
+    float dy = mX538;
+    box.l = dx + box.l;
+    box.t = dy + box.t;
+    box.r = dx + box.r;
+    box.b = dy + box.b;
     EA::XHTML::Layout::ScrollInfo* s = mpScroll00;
-    (*(void(__thiscall**)(EA::XHTML::Layout::ScrollInfo*, float, float, float, float))(
-        *(int*)s + 0x38))(s, a + bX, b + bY, c + bX, d + bY);
+    (*(void(__thiscall**)(EA::XHTML::Layout::ScrollInfo*, float, float, float, float))(*(int*)s + 0x38))(s, box.l, box.t, box.r, box.b);
 }
 
 // @ 0x008eebb0
 void EA::XHTML::Layout::RenderingContext::DrawQuadSet2(const float* p1, void* v1, const float* p2, void* v2, const float* p3, void* v3, const float* p4, void* v4)
 {
+    float dx = mfOffsetX;
+    float dy = mfOffsetY;
     float r[8];
-    r[0] = p4[0] + mfOffsetX;
-    r[1] = p4[1] + mfOffsetY;
-    r[2] = p3[0] + mfOffsetX;
-    r[3] = p3[1] + mfOffsetY;
-    r[4] = p2[0] + mfOffsetX;
-    r[5] = p2[1] + mfOffsetY;
-    r[6] = p1[0] + mfOffsetX;
-    r[7] = p1[1] + mfOffsetY;
+    r[0] = dx + p4[0];
+    r[1] = dy + p4[1];
+    r[2] = dx + p3[0];
+    r[3] = dy + p3[1];
+    r[4] = dx + p2[0];
+    r[5] = dy + p2[1];
+    r[6] = dx + p1[0];
+    r[7] = dy + p1[1];
     mpDC->DrawQuadSet(&r[6], v1, &r[4], v2, &r[2], v3, &r[0], v4);
 }
 
@@ -657,17 +665,20 @@ void EA::XHTML::Layout::RenderingContext::SetContextRect(const EA::XHTML::Layout
 }
 
 // @ 0x008eedb0
-void EA::XHTML::Layout::RenderingContext::SetContextRectRelative(float l, float t, float r, float b)
+void EA::XHTML::Layout::RenderingContext::SetContextRectRelative(EA::XHTML::Layout::ContextRectF r)
 {
-    float v[4];
-    v[0] = l + mfOffsetX;
-    v[1] = t + mfOffsetY;
-    v[2] = r + mfOffsetX;
-    v[3] = b + mfOffsetY;
-    mfOffsetX = v[0];
-    mfOffsetY = v[1];
-    mfWidth = v[2];
-    mfHeight = v[3];
+    const float& ox = mfOffsetX;
+    const float& oy = mfOffsetY;
+    float dx = ox;
+    float dy = oy;
+    r.mfOffsetX = dx + r.mfOffsetX;
+    r.mfOffsetY = dy + r.mfOffsetY;
+    r.mfWidth = dx + r.mfWidth;
+    r.mfHeight = dy + r.mfHeight;
+    mfOffsetX = r.mfOffsetX;
+    mfOffsetY = r.mfOffsetY;
+    mfWidth = r.mfWidth;
+    mfHeight = r.mfHeight;
     ((EA::XHTML::Layout::RenderingContext_s008e_dc30*)this)->RefreshMargins();
 }
 

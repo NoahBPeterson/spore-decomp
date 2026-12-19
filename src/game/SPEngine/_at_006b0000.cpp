@@ -434,8 +434,26 @@ struct ILogReporterVtbl {
 struct ILogReporter {
     ILogReporterVtbl* mpVtbl;
 };
+struct LogStorage : LogVector {
+    LogStorage() { mpBegin = 0; mpEnd = 0; mpCap = 0; }
+    ~LogStorage() { if (mpBegin) operator delete[](mpBegin); }
+};
+struct LogReporterPtr {
+    ILogReporter* mpObject;
+    LogReporterPtr() : mpObject(0) {}
+    ~LogReporterPtr() { if (mpObject) mpObject->mpVtbl->mSlot1(mpObject); }
+    void Reset(ILogReporter* p)
+    {
+        if (p != mpObject) {
+            ILogReporter* old = mpObject;
+            mpObject = p;
+            if (old)
+                old->mpVtbl->mSlot1(old);
+        }
+    }
+};
 struct LogManager {
-    LogVector     mVector;      // 0x00
+    LogStorage    mVector;      // 0x00
     unsigned int  m0c;          // 0x0c
     unsigned int  m10;          // 0x10
     unsigned int  m14;          // 0x14
@@ -443,7 +461,7 @@ struct LogManager {
     void*         m1c;          // 0x1c
     uint8_t       m20;          // 0x20
     uint8_t       mPad21[3];    // 0x21
-    ILogReporter* m24;          // 0x24
+    LogReporterPtr m24;          // 0x24
     LogManager(void* p);
 };
 struct XFormMat {
@@ -1051,20 +1069,12 @@ void XForm2::SetB(int a, int b)
 // @ 0x006badd0
 LogManager::LogManager(void* p)
 {
-    mVector.mpBegin = 0;
-    mVector.mpEnd = 0;
-    mVector.mpCap = 0;
-    m24 = 0;
     m1c = p;
     m14 = 0;
     mVector.erase(mVector.mpBegin, mVector.mpEnd);
-    m18 = m18 + 1;
+    ++m18;
     m20 = 1;
-    if (m24 != 0) {
-        ILogReporter* r = m24;
-        m24 = 0;
-        r->mpVtbl->mSlot1(r);
-    }
+    m24.Reset(0);
     m18 = 0;
 }
 

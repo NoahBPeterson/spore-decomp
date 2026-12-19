@@ -1047,9 +1047,9 @@ float cTerrainEffectMapNormal::Blend(const float* dir)
 
     float t = control->SampleBilinear(&r);
     float k = mpMapSet->mMaxHeight;
-    float s = height->GetFloat(&r);
-
-    return mpBlend->Eval(s * k, t);
+    float h = height->GetFloat(&r);
+    h *= k;
+    return mpBlend->Eval(h, t);
 }
 
 // @ 0x00f6f390

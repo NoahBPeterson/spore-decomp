@@ -3370,11 +3370,12 @@ struct RowTreeCF {
     int   mnSize;
     PairRowCF** InsertValue(PairRowCF** out, EA::UTFWinControls::RBN* hint, const PairRowCF* value, bool bHint);  // 0x00976550, ret 0x10
 };
+struct InsertTag_00975ea0 {};
 struct CellSet {
     char  alloc[4];              // +0x00
     EA::UTFWinControls::RBN   anchor;                // +0x04
     int   mnSize;                // +0x14
-    void  DoInsertValue(void** out, const EA::UTFWinControls::CellData_s0097_5ea0* value, bool bTag);  // 0x009753f0, ret 0xc
+    void  DoInsertValue(void** out, const EA::UTFWinControls::CellData_s0097_5ea0* value, InsertTag_00975ea0 tag);  // 0x009753f0, ret 0xc
 };
 struct IWinGridIface {
     char     pad0[0x008];
@@ -6881,7 +6882,7 @@ void WinGrid_s0097_5ea0::DoWindowAddition(int col, int row, void* pWindow, int a
     cd.mFlags = 0;
 
     void* out[2];
-    mIface.mAddedCells.DoInsertValue(out, &cd, false);
+    mIface.mAddedCells.DoInsertValue(out, &cd, InsertTag_00975ea0());
     PlaceCellWindow(col, row, pWindow, a4, a5);
 }
 

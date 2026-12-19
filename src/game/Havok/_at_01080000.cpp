@@ -209,7 +209,17 @@ struct hkWorldOperationQueue {
     void queuePhantomOperation(const hkWorldOperationPrefix& op);       // 0x109afe0
     void executeAllPending();                                           // 0x109b490
 };
-struct hkNullContactMgr {
+struct hkNullContactMgrBase {
+virtual void s0() = 0;
+virtual void s1() = 0;
+    virtual uint16_t addContactPoint(int a, int b, int c, int d) = 0;
+    virtual uint32_t processRequest(int a, int b, int c, int d, int e, int f, int g) = 0;
+    uint16_t m_memSize;
+    uint16_t m_type;
+    hkNullContactMgrBase(int type) : m_type((uint16_t)type) {}
+};
+struct hkNullContactMgr : hkNullContactMgrBase {
+    hkNullContactMgr() : hkNullContactMgrBase(1) {}
 virtual void s0();
 virtual void s1();
     virtual uint16_t addContactPoint(int a, int b, int c, int d);       // 0x010829e0
@@ -226,7 +236,6 @@ class hkSimulationIsland_s0108_2350 { public:
 struct hkContactMgrFactory : hkReferencedObject_s0108_2350 { };
 struct hkNullContactMgrFactory : hkContactMgrFactory {
     hkNullContactMgr m_nullContactMgr;                      // embedded mgr (vptr) lives at +8
-    uint16_t m_pad0c, m_type;
     HK_CLASS_ALLOC(4)
     virtual hkNullContactMgr* createContactMgr(int a, int b, int c);   // 0x01082ce0 returns this+8
     virtual ~hkNullContactMgrFactory() {}
@@ -1278,8 +1287,6 @@ class hkPhantom_s0108_e080 : public hkReferencedObject_s0108_e080 { public:
     void overlapRemoveAtValue(void* value);
     // 0x0108e4a0  hkArray<void*>::pushBack, inlined against m_overlapListeners
     void overlapPushBack(void* value);
-    // 0x0108e2c0  hkArray<void*>::removeNulls, inlined against m_overlapListeners
-    void overlapRemoveNulls();
 };
 class hkAabbPhantom : public hkPhantom_s0108_e080 { public:
     hkAabb_s0108_e080 m_aabb;                              // +0x70
@@ -1372,7 +1379,6 @@ void hkWorld_registerContactMgrFactories(hkWorld_s0108_2350* world, hkCollisionD
     hkSimpleConstraintContactMgrFactory* simple = new hkSimpleConstraintContactMgrFactory(world);
     hkReactiveContactMgrFactory* reactive = new hkReactiveContactMgrFactory(world);
     hkNullContactMgrFactory* nullF = new hkNullContactMgrFactory();
-    nullF->m_type = 1;
     ((hkCollisionDispatcher*)d)->registerContactMgrFactoryWithAll((hkpContactMgrFactory*)simple, 1);
     ((hkCollisionDispatcher*)d)->registerContactMgrFactoryWithAll((hkpContactMgrFactory*)reactive, 2);
     ((hkCollisionDispatcher*)d)->registerContactMgrFactoryWithAll((hkpContactMgrFactory*)nullF, 3);
@@ -2587,13 +2593,13 @@ void* hkAabbPhantom::scalarDeletingDestructor(unsigned int flags)
 }
 
 // @ 0x0108e2c0
-void hkPhantom_s0108_e080::overlapRemoveNulls()
+void overlapRemoveNulls(hkArray_s0108_e080<void*>& listeners)
 {
-    for (int i = m_overlapListeners.m_size - 1; i >= 0; --i) {
-        if (m_overlapListeners.m_data[i] == 0) {
-            int n = --m_overlapListeners.m_size;
-            for (int j = i; j < n; ++j)
-                m_overlapListeners.m_data[j] = m_overlapListeners.m_data[j + 1];
+    for (int i = listeners.m_size - 1; i >= 0; --i) {
+        if (listeners.m_data[i] == 0) {
+            --listeners.m_size;
+            for (int j = i; j < listeners.m_size; ++j)
+                listeners.m_data[j] = listeners.m_data[j + 1];
         }
     }
 }

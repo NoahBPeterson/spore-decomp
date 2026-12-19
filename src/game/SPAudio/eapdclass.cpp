@@ -280,24 +280,23 @@ bool class_addmethod(t_class* c, void* fn, t_symbol name, const int* types)
 {
     bool ok = false;
 
-    if (!c)
-        return ok;
-    if (!fn)
-        return ok;
-    int size = c->c_nmethod * (int)sizeof(t_methodentry);
-    t_methodentry* p = (t_methodentry*)resizebytes(c->c_methods, size,
-                                                   size + (int)sizeof(t_methodentry),
-                                                   "EAPd/t_methodentry");
-    if (!p)
-        return ok;
-    c->c_methods = p;
-    t_methodentry* m = p + c->c_nmethod;
-    c->c_nmethod++;
-    m->me_name = name;
-    m->me_fun = fn;
-    for (int i = 0; i <= MAXPDARG; i++)
-        m->me_arg[i] = types[i];
-    return true;
+    if (c && fn) {
+        int size = c->c_nmethod * (int)sizeof(t_methodentry);
+        t_methodentry* p = (t_methodentry*)resizebytes(c->c_methods, size,
+                                                       size + (int)sizeof(t_methodentry),
+                                                       "EAPd/t_methodentry");
+        if (p) {
+            c->c_methods = p;
+            t_methodentry* m = p + c->c_nmethod;
+            c->c_nmethod++;
+            m->me_name = name;
+            m->me_fun = fn;
+            for (int i = 0; i <= MAXPDARG; i++)
+                m->me_arg[i] = types[i];
+            ok = true;
+        }
+    }
+    return ok;
 }
 }}}  // namespace EA::Audio::Eapd
 
@@ -534,21 +533,28 @@ void pd_vmess(t_pd* x, t_symbol s, const char* fmt, ...)
     int n = 0;
 
     va_start(ap, fmt);
+    const char* types = fmt;
     for (;;) {
-        int c = *fmt++;
-        if (c == 'f') {
+        bool done = false;
+        switch (*types++) {
+        case 'f':
             argv->a_w.w_float = (float)va_arg(ap, double);
             argv->a_type = A_FLOAT;
-        }
-        else if (c == 'i') {
+            break;
+        case 'i':
             argv->a_w.w_float = (float)va_arg(ap, int);
             argv->a_type = A_FLOAT;
-        }
-        else if (c == 's') {
-            argv->a_w.w_symbol = va_arg(ap, t_symbol);
+            break;
+        case 's': {
             argv->a_type = A_SYMBOL;
+            argv->a_w.w_symbol = va_arg(ap, t_symbol);
+            break;
         }
-        else
+        default:
+            done = true;
+            break;
+        }
+        if (done)
             break;
         n++;
         argv++;

@@ -561,28 +561,29 @@ extern "C" int SndStream_destroy(int index) throw(...)
     if (g_streamInitialized == 0)
         return 0xfffffff6;
     FUN_01133450();
-    if (index < static_cast<int>(static_cast<unsigned>(g_streamCount)) && index >= 0 &&
-        g_streamStates[index] != 0) {
-        SndStreamState* s = g_streamStates[index];
-        SndStream_purge(index);
-        SndStream_unlinkAll(s);
-        int live = 0;
-        for (int i = 0; i < static_cast<int>(static_cast<unsigned>(g_streamCount)); ++i)
-            if (g_streamStates[i] != 0)
-                ++live;
-        if (live == 1) {
-            SNDI_removeCallback(reinterpret_cast<void*>(&SndStream_parseChunk));
-            g_streamActive = 0;
-        }
-        F_0113f750(s->streamHandle);
-        g_streamStates[index] = 0;
+    SndStreamState* s = 0;
+    if (index < static_cast<int>(static_cast<unsigned>(g_streamCount)) && index >= 0)
+        s = g_streamStates[index];
+    if (s == 0) {
         FUN_01133460();
-        if (s->isExternalStream == 0)
-            s->stream->Destroy();
-        return 0;
+        return 0xfffffff8;
     }
+    SndStream_purge(index);
+    SndStream_unlinkAll(s);
+    int live = 0;
+    for (int i = 0; i < static_cast<int>(static_cast<unsigned>(g_streamCount)); ++i)
+        if (g_streamStates[i] != 0)
+            ++live;
+    if (live == 1) {
+        SNDI_removeCallback(reinterpret_cast<void*>(&SndStream_parseChunk));
+        g_streamActive = 0;
+    }
+    F_0113f750(s->streamHandle);
+    g_streamStates[index] = 0;
     FUN_01133460();
-    return 0xfffffff8;
+    if (*(volatile unsigned char*)&s->isExternalStream == 0)
+        s->stream->Destroy();
+    return 0;
 }
 
 } // namespace core

@@ -492,17 +492,15 @@ float cSPUIBehaviorTimeFunctionDampedPeriodic::v22(float t)
 {
     float f5 = 1.0f;
     float f1 = 0.0f;
-    float orig = t;
-    t = t - mWorkTimeFrom;
-    if (t > 0.0f) {
+    float local = t - mWorkTimeFrom;
+    if (local > 0.0f) {
         if (mParamDamping > 0.0f) {
-            f1 = mParamDamping;
-            f5 = expf(-(f1 * t));
-        } else if (mParamDamping < 0.0f && orig > mWorkTimeTo) {
-            t = mWorkTimeTo - mWorkTimeFrom;
+            f5 = expf(-(mParamDamping * local));
+        } else if (mParamDamping < 0.0f && t > mWorkTimeTo) {
+            local = mWorkTimeTo - mWorkTimeFrom;
         }
-        float v = v25(t);
-        return 1.0f - v * f5;
+        float v = v25(local);
+        f1 = 1.0f - v * f5;
     }
     return f1;
 }

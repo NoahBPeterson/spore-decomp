@@ -1196,11 +1196,10 @@ bool EA::UTFWinControls::WinTextEdit::OnMouseWheel(int, int, int, int delta)
     WindowIface* win = AsWindowIface();
     if (win->HasCapture(1))
         return false;
-    Point2 pt;
-    pt.x = mScroll.mScrollX;
-    pt.y = mScroll.mScrollY - static_cast<float>(delta / 4);
+    Point2 pt = reinterpret_cast<const Point2&>(mScroll.mScrollX);
+    pt.y -= static_cast<float>(delta / 4);
     pt.y = MinVal(pt.y, (mScroll.mTextExtentY - (mVisibleArea.mBottom - mVisibleArea.mTop)) + 3.0f);
-    pt.y = MaxVal(0.0f, pt.y);
+    pt.y = MaxVal(pt.y, 0.0f);
     if (pt.x != mScroll.mScrollX || pt.y != mScroll.mScrollY)
         AsScrollVtbl()->SetScrollPosition(&pt);
     return false;

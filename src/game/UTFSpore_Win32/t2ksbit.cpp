@@ -856,117 +856,87 @@ uint8* ExtractBitMap(tsiMemObject* mem, SbitGlyph* g, int w, int d, int rst, int
 }
 
 // @ 0x008c63a0
-static __declspec(noinline) void MergeBits(SbitGlyphInfo* dst, SbitGlyphInfo* src, uint8 bitPos, uint8 rowOffset, uint8 mode)
+void MergeBits(SbitGlyphInfo* dst, SbitGlyphInfo* src, uint8 bitPos, uint8 rowOffset, uint8 mode)
 {
-    uint8* dstBase = dst->baseAddr;
-    uint8* srcBase = src->baseAddr;
-    int dstRowBytes = dst->rowBytes;
-    int srcRowBytes = src->rowBytes;
+    uint8* dstRow = dst->baseAddr;
+    uint8* srcRow = src->baseAddr;
     int dstWidth = dst->bigM.width;
     int srcWidth = src->bigM.width;
-
-    if (dstBase == 0 || srcBase == 0)
+    int dstRowBytes = dst->rowBytes;
+    int srcRowBytes = src->rowBytes;
+    int rows;
+    if (dstRow == 0 || srcRow == 0)
         return;
-
-    uint8* dstEnd = dstBase + dst->bigM.height * dstRowBytes;
-    uint8* dstRow = dstBase + rowOffset * dstRowBytes;
-
-    if (mode == 0) {
-        int rows = src->bigM.height;
-        if (rows <= 0)
-            return;
-        int startBit = bitPos;
-        do {
-            int bit = startBit;
+    uint8* dstEnd = dstRow + dst->bigM.height * dstRowBytes;
+    dstRow += rowOffset * dstRowBytes;
+    if (mode > 0) {
+        for (rows = src->bigM.height; rows > 0; rows--) {
             int x = 0;
-            if (srcWidth > 0) {
-                int acc = 0;
-                do {
-                    if (bit >= dstWidth)
-                        break;
-                    if ((x & 7) == 0)
-                        acc = srcBase[x >> 3];
-                    acc += acc;
-                    if (acc & 0x100)
-                        dstRow[bit >> 3] |= (uint8)(0x80 >> (bit & 7));
-                    x++;
-                    bit++;
-                } while (x < srcWidth);
+            for (int p = bitPos; x < srcWidth; p++) {
+                if (p >= dstWidth)
+                    break;
+                uint8 v = srcRow[x];
+                if (v != 0 && v > dstRow[p])
+                    dstRow[p] = v;
+                x++;
             }
             dstRow += dstRowBytes;
-            srcBase += srcRowBytes;
+            srcRow += srcRowBytes;
             if (dstRow >= dstEnd)
-                return;
-            rows--;
-        } while (rows > 0);
+                break;
+        }
     } else {
-        int rows = src->bigM.height;
-        if (rows <= 0)
-            return;
-        int startBit = bitPos;
-        uint8* s = srcBase - startBit;
-        do {
+        int bits = 0;
+        for (rows = src->bigM.height; rows > 0; rows--) {
             int x = 0;
-            int p = startBit;
-            if (srcWidth > 0) {
-                do {
-                    if (p >= dstWidth)
-                        break;
-                    uint8 v = s[p];
-                    if (v != 0 && v > dstRow[p])
-                        dstRow[p] = v;
-                    x++;
-                    p++;
-                } while (x < srcWidth);
+            for (int p = bitPos; x < srcWidth; p++) {
+                if (p >= dstWidth)
+                    break;
+                if ((x & 7) == 0)
+                    bits = srcRow[x >> 3];
+                bits += bits;
+                if (bits & 0x100)
+                    dstRow[p >> 3] |= 0x80 >> (p & 7);
+                x++;
             }
-            srcBase += srcRowBytes;
-            s = srcBase - startBit;
             dstRow += dstRowBytes;
+            srcRow += srcRowBytes;
             if (dstRow >= dstEnd)
-                return;
-            rows--;
-        } while (rows > 0);
+                break;
+        }
     }
 }
 
 // @ 0x008c6500
-static __declspec(noinline) void CopyRows(uint8* src, int srcRowBytes, uint8* dst, int oldSize, int newSize)
+void CopyRows(uint8* src, int srcRowBytes, uint8* dst, int oldSize, int newSize)
 {
-    int n = oldSize * newSize;
+    uint8* from = src;
+    uint8* to = dst;
+    int end = oldSize * newSize;
     int pos = oldSize >> 1;
     int step = newSize;
-    uint8* s = src;
-    uint8* d = dst;
-
-    if (pos >= n)
-        return;
-
     if (newSize > oldSize) {
-        do {
-            while (step < pos) {
+        while (pos < end) {
+            if (step < pos) {
                 step += newSize;
-                s += srcRowBytes;
+                from += srcRowBytes;
             }
-            if (srcRowBytes > 0) {
-                for (int i = 0; i < srcRowBytes; i++)
-                    d[i] = s[i];
-            }
+            for (int i = 0; i < srcRowBytes; i++)
+                to[i] = from[i];
             pos += oldSize;
-            d += srcRowBytes;
-        } while (pos < n);
+            to += srcRowBytes;
+        }
     } else {
-        do {
+        while (pos < end) {
             while (step < pos) {
                 step += newSize;
-                s += srcRowBytes;
+                from += srcRowBytes;
             }
-            if (srcRowBytes > 0) {
-                for (int i = 0; i < srcRowBytes; i++)
-                    d[i] = s[i];
-            }
+            for (int i = 0; i < srcRowBytes; i++)
+                to[i] = from[i];
             pos += oldSize;
-            d += srcRowBytes;
-        } while (pos < n);
+            to += srcRowBytes;
+        }
     }
 }
 

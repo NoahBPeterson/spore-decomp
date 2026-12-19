@@ -1058,7 +1058,8 @@ namespace SP { namespace Pollen {
 bool HeaderHandler_s0061_e250::Invoke()
 {
   wchar_t path[0x104];
-  if (!CreateTempFileW(path, m70, PTR_DAT_01520730, PTR_u__evt_01520734)) return false;
+  const wchar_t* dir = m70;
+  if (!CreateTempFileW(path, dir, PTR_DAT_01520730, PTR_u__evt_01520734)) return false;
   void* const memStream = operator new(0x22c, "Pollinator", 0, 0, 0, 0);
   IPollenObject* stream = memStream ? ((IPollenObject*)memStream)->InitStream(path) : 0;
   IPollenObject* const oldStream = m3c;

@@ -349,14 +349,16 @@ void ConsoleWindow::LayoutLine(ConsoleLine* line)
     mbLayoutDirty = true;
     return;
   }
-  float width = (mArea.mRight - mArea.mLeft) - (mMargins.mRight - 3.0f);
-  float x = mMargins.mLeft;
-  float y = mMargins.mTop;
+  struct { float x, y, width; } box;
+  box.width = mArea.mRight - mArea.mLeft;
+  box.x = mMargins.mLeft;
+  box.y = mMargins.mTop;
+  box.width -= mMargins.mRight - 3.0f;
 
   if (mbHasScrollbar) {
     IWindowInterface* sbWin = static_cast<IWindowInterface*>(mScrollbar.mpObject->AsIWindow());
     const EA::RectT<float>& sbArea = sbWin->GetArea();
-    width = (sbArea.mRight - sbArea.mLeft) + width;
+    box.width = (sbArea.mRight - sbArea.mLeft) + box.width;
   }
 
   EA::Text::StyleManager* mgr = EA::Text::GetStyleManager(true);
@@ -366,7 +368,7 @@ void ConsoleWindow::LayoutLine(ConsoleLine* line)
 
   mLineLayout.Clear(true);
   mTypesetter.LayoutParagraph(line->mText, line->mnLength,
-                              x, y, width, g_MaxLayoutHeight, style,
+                              box.x, box.y, box.width, g_MaxLayoutHeight, style,
                               mLineLayout, 0);
   float totalHeight = (mLineLayout.mLineMetrics.mfBaseline - mLineLayout.mLineMetrics.mfDescent) *
                       static_cast<float>(mLineLayout.mLineCount);

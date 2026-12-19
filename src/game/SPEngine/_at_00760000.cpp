@@ -1416,24 +1416,29 @@ extern "C" void __cdecl ReleaseViaSlot8(IObj* p) throw(...)
     if (p) p->s2(1);
 }
 
+struct Init_00762f30 {
+    static __forceinline void* Copy(Obj762f30* p, const int* src)
+    {
+        p->a4 = src[0];
+        p->a8 = src[1];
+        ((LockMap*)((char*)p + 8))->store(0, 0);
+        return p;
+    }
+    static __forceinline void* Clear(Obj762f30* p)
+    {
+        ((LockMap*)((char*)p + 8))->store(0, 0);
+        return p;
+    }
+};
 // @ 0x00762f30
 void* __stdcall MakeObj762f30(const int* src)
 {
-    Obj762f30* p = (Obj762f30*)operator new[](0x10, "App", 0, 0, 0, 0);
     if (src != 0) {
-        if (p != 0) {
-            p->a4 = src[0];
-            p->a8 = src[1];
-            ((LockMap*)((char*)p + 8))->store(0, 0);
-            return p;
-        }
-    } else {
-        if (p != 0) {
-            ((LockMap*)((char*)p + 8))->store(0, 0);
-            return p;
-        }
+        Obj762f30* p = (Obj762f30*)operator new[](0x10, "App", 0, 0, 0, 0);
+        return p != 0 ? Init_00762f30::Copy(p, src) : 0;
     }
-    return 0;
+    Obj762f30* p = (Obj762f30*)operator new[](0x10, "App", 0, 0, 0, 0);
+    return p != 0 ? Init_00762f30::Clear(p) : 0;
 }
 
 // @ 0x00768540
