@@ -437,17 +437,16 @@ static int16 GetGlyphYMin(GlyphClass* g)
 // @ 0x008b6920
 extern "C" void FlipContourDirection(GlyphClass* d)
 {
-    uint8* flags = d->flags;
     int16* xPts = d->xPts;
     int16* yPts = d->yPts;
-    int c = 0;
-    while (c < d->compFlag) {
+    uint8* flags = d->flags;
+    for (int c = 0; c < d->compFlag; c++) {
         int16 start = d->starts[c];
         int16 end = d->ends[c];
-        int n = (int16)((end - start) / 2);
-        int i = 0;
-        while (i < n) {
-            int16 lo = (int16)(start + 1 + i);
+        int16 n = (int16)((end - start) / 2);
+        start++;
+        for (int i = 0; i < n; i++) {
+            int16 lo = (int16)(start + i);
             int16 hi = (int16)(end - i);
             int16 sx = xPts[lo];
             int16 sy = yPts[lo];
@@ -458,9 +457,7 @@ extern "C" void FlipContourDirection(GlyphClass* d)
             xPts[hi] = sx;
             yPts[hi] = sy;
             flags[hi] = sf;
-            ++i;
         }
-        ++c;
     }
 }
 
