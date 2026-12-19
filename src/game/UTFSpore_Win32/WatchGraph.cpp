@@ -31,6 +31,7 @@ extern void* g_vtbl_1445f58;   // 0x01445f58  WatchGraph::vftable (IWindow subob
 #pragma intrinsic(fabs)
 double __cdecl iat_floor(double x);                       // 0x011e0906
 void __cdecl FUN_011e0744(void* dst, void* src, unsigned int n);   // 0x011e0744 memset/memmove
+void* __cdecl FUN_011e073e(void* dst, int value, unsigned int n);   // 0x011e073e memset
 struct WindowLayout { WindowLayout(); };  // 0x00962a10 (EA::UTFWin::Window::Window); defined in UTFSpore_Win32/Window.cpp
 struct IWinSub { void SetFlag(unsigned int flag, unsigned char on); };  // 0x00961760  Window::SetFlag
 namespace eastl {
@@ -208,28 +209,29 @@ EA::UTFWinControls::WatchGraph::WatchGraph()
     ((IWinSub*)((char*)this + 4))->SetFlag(8, 1);
 }
 
+struct WatchChannelBase { int mField0; };
+struct WatchChannel : WatchChannelBase, eastl::intrusive_list_node_s0099_13d0 {
+    int mFieldC, mField10;
+    float* mpHistory;       // +0x14
+};
 // @ 0x00992080
 void EA::UTFWinControls::WatchGraph::SetHistorySize(unsigned int n)
 {
-    if (n == mHistorySize)
-        return;
-    mHistorySize = n;
-    eastl::intrusive_list_node_s0099_13d0* anchor = &mChannels;
-    eastl::intrusive_list_node_s0099_13d0* it = anchor->mpNext;
-    while (it != anchor) {
-        eastl::intrusive_list_node_s0099_13d0* cur = it;
-        it = it->mpNext;
-        if (*(void**)((char*)cur + 0x14) != 0)
-            operator delete[](*(void**)((char*)cur + 0x14));
-        if (n == 0) {
-            *(void**)((char*)cur + 0x14) = 0;
-        } else {
-            void* p = operator new[](n * 4, "WatchGraph/ChannelHistory", 0, 0, 0, 0);
-            *(void**)((char*)cur + 0x14) = p;
-            FUN_011e0744(p, 0, n * 4);
+    if (n != mHistorySize) {
+        mHistorySize = n;
+        eastl::intrusive_list_node_s0099_13d0& list = mChannels;
+        eastl::intrusive_list_node_s0099_13d0* const* head = &mChannels.mpNext;
+        for (WatchChannel* p = static_cast<WatchChannel*>(*head); p != static_cast<WatchChannel*>(&list); p = static_cast<WatchChannel*>(p->mpNext)) {
+            if (p->mpHistory) operator delete[](p->mpHistory);
+            if (n > 0) {
+                p->mpHistory = new ("WatchGraph/ChannelHistory", 0, 0, 0, 0) float[n];
+                FUN_011e073e(p->mpHistory, 0, n * 4);
+            } else {
+                p->mpHistory = 0;
+            }
         }
+        mHistoryCount = 0;
     }
-    mHistoryCount = 0;
 }
 
 // @ 0x00992140

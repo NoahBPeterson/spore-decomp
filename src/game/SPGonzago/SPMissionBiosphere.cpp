@@ -561,19 +561,19 @@ struct cBiosphereHandler_s00c4_cb90 {
 // @ 0x00c4b8f0
 int32_t __cdecl GetTerraformableLevel(void* pPlanet)
 {
+    int32_t nResult = 0;
     cTerraformingManager_s00c4_a850* pManager = TerraformingManager();
-    ResourceKey keyA;
-    ResourceKey keyB;
-    ResourceKey keyC;
+    
     for (int32_t nLevel = 3; nLevel > 0; --nLevel) {
-        if (!IsUndefinedKey(*pManager->GetKey(&keyA, nLevel, 0, pPlanet)))
-            return nLevel;
-        if (!IsUndefinedKey(*pManager->GetKey(&keyB, nLevel, 1, pPlanet)))
-            return nLevel;
-        if (!IsUndefinedKey(*pManager->GetKeyC(&keyC, nLevel, pPlanet)))
-            return nLevel;
+        ResourceKey keyA; ResourceKey keyB; ResourceKey keyC;
+        if (!IsUndefinedKey(*pManager->GetKey(&keyA, nLevel, 0, pPlanet)) ||
+            !IsUndefinedKey(*pManager->GetKey(&keyB, nLevel, 1, pPlanet)) ||
+            !IsUndefinedKey(*pManager->GetKeyC(&keyC, nLevel, pPlanet))) {
+            nResult = nLevel;
+            break;
+        }
     }
-    return 0;
+    return nResult;
 }
 
 // @ 0x00c4baa0

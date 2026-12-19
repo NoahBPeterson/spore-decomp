@@ -6,3 +6,4 @@ slices/s0111f260/s0111f260.cpp  ?ctor@MoppQuery@@QAEPAU1@XZ  0111fbd0  /vc71 /O2
 slices/s0111f260/s0111f260.cpp  ?newNode@MoppQuery@@QAEPAUMoppChainNode@@PAU2@PAUMoppPrimArray@@@Z  0111f9e0  /vc71 /O2 /MD /Gy /TP
 slices/s0111f260/s0111f260.cpp  ?bucketPass@MoppQuery@@QAEXHPAUMoppBucketState@@HPAH1PAPAUMoppPrimRec@@222@Z  0111f7e0  /vc71 /O2 /MD /Gy /TP
 slices/s0111f260/s0111f260.cpp  ?splitBuckets@MoppQuery@@QAEXPAPAUMoppPrimRec@@00000PAUMoppBucketState@@@Z  0111fc30  /vc71 /O2 /MD /Gy /TP
+slices/s0111f260/s0111f260.cpp  ?collectBounds@MoppQuery@@QAEXPAUMoppPrimArray@@PAUMoppChainNode@@@Z  0111f400  /vc71 /O2 /MD /Gy /TP

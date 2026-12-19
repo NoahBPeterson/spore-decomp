@@ -661,7 +661,7 @@ hkBool hkGeomConvexHullTester::FUN_01122580(hkArray<hkVector4>& verts, hkGeomHul
                                             hkGeomHull& hullB, hkGeomHull& hullC,
                                             hkArray<PlaneAndPoints>& planes, hkReal tolerance)
 {
-	bool result = checkPlaneEquations(verts, hullB, hullC, tolerance);
+	hkBool result((bool)checkPlaneEquations(verts, hullB, hullC, tolerance));
 
 	int i = 0;
 	if (planes.m_size > 0)
@@ -676,7 +676,7 @@ hkBool hkGeomConvexHullTester::FUN_01122580(hkArray<hkVector4>& verts, hkGeomHul
 					findSameEdges(planes.m_data[i], planes.m_data[j], e0, e1, e2);
 			}
 
-			result = result && e0.m_bool && e1.m_bool && e2.m_bool;
+			char all = (result && e0 && e1 && e2) ? 1 : 0; result.m_bool = all;
 			++i;
 		} while (i < planes.m_size);
 	}

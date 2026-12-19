@@ -4,3 +4,4 @@ slices/s00476dd0/s00476dd0_lift.cpp  ?FUN_00476dd0@D_00476dd0@@QAEHHHH@Z  00476d
 slices/s00476dd0/s00476dd0.cpp  ?DoInsertValue@VecIntBuf@@QAEXPAHABH@Z  00476fe0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s00476dd0/s00476dd0.cpp  ?InsertValue@VecBig8c@@QAEXPAUBig8c@@ABU2@@Z  00477460  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s00476dd0/s00476dd0.cpp  ?CopyDestruct4@@YAPAIPAI00@Z  00477200  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast
+slices/s00476dd0/s00476dd0.cpp  ?ExtractMatrix33@@YA?AURowMat33@@ABU1@M@Z  00477820  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast

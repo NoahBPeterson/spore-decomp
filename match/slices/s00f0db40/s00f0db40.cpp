@@ -477,43 +477,22 @@ char m00f0e250(IFlagObj* p)
 // @ 0x00f0e2a0
 int m00f0e2a0(float a, int b, char c)
 {
-    bool b1 = true;
-    bool b2 = false;
-    if (a > g_1582ff0) {
-        b1 = false;
-        if (!(a > g_1582ff4))
-            b2 = true;
-    }
-    if (c == 0) {
+    const bool b1 = a <= g_1582ff0;
+    const bool b2 = !b1 && a <= g_1582ff4;
+    if (c) {
         switch (b) {
-        case 1:
-            if (b1)
-                return 0xb69dc16a;
-            return (-(int)b2 & 0x879b0692) + 0xae79fece;
-        case 2:
-            break;
-        default:
-            if (b1)
-                return 0x4ccc8e63;
-            return (-(int)b2 & 0x60e181dc) + 0x8fbc1ed7;
+        case 1: if (b1) return 0xa231da2f; return b2 ? 0x56192017 : 0x7d2bf7a3;
+        case 2: break;
+        default: if (b1) return 0xb490e2ec; return b2 ? 0x829de64a : 0x59861ae4;
         }
     } else {
         switch (b) {
-        case 1:
-            if (b1)
-                return 0xa231da2f;
-            return (-(int)b2 & 0xd8ed2874) + 0x7d2bf7a3;
-        case 2:
-            break;
-        default:
-            if (b1)
-                return 0xb490e2ec;
-            return (-(int)b2 & 0x2917cb66) + 0x59861ae4;
+        case 1: if (b1) return 0xb69dc16a; return b2 ? 0x36150560 : 0xae79fece;
+        case 2: return b1 ? 0x3751ccea : (b2 ? 0x51831fe0 : 0x2f2e0a4e);
+        default: if (b1) return 0x4ccc8e63; return b2 ? 0xf09da0b3 : 0x8fbc1ed7;
         }
     }
-    if (b1)
-        return 0x3751ccea;
-    return (-(int)b2 & 0x22551592) + 0x2f2e0a4e;
+    if (b1) return 0x3751ccea; return b2 ? 0x51831fe0 : 0x2f2e0a4e;
 }
 
 // ===========================================================================

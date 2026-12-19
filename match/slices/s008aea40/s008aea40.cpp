@@ -153,50 +153,26 @@ static void fnt_Skip(fnt_Ctx* ctx);
 // @ 0x008aea40
 void fnt_UnaryOperand(fnt_Ctx* ctx)
 {
-    int32* sp  = ctx->stackTop;
-    uint32 arg = (uint32)sp[-1];
-    int32  op  = (int32)ctx->opcode;
-    int32* dst = sp - 1;
+    int32* sp = ctx->stackTop;
+    const int32 op = (int32)ctx->opcode; int32 arg = *--sp;
     switch (op) {
     case 0x56:
-    case 0x57: {
-        uint32 r = (uint32)fnt_RoundToGrid(ctx, (int32)arg, 0) >> 6;
-        if (op == 0x56) r = r + 1;
-        *dst = (int32)(~r & 1);
-        ctx->stackTop = sp;
-        return;
-    }
-    case 0x5c:
-        *dst = (int32)(arg == 0);
-        ctx->stackTop = sp;
-        return;
-    case 0x64:
-        if ((int32)arg < 1) {
-            *dst = (int32)-arg;
-            ctx->stackTop = sp;
-            return;
-        }
+    case 0x57:
+        arg = fnt_RoundToGrid(ctx, arg, 0);
+        arg >>= 6;
+        if (op == 0x56) arg++;
+        *sp++ = ~arg & 1;
         break;
+    case 0x5c:
+        *sp++ = !arg;
+        break;
+    case 0x64:
+        *sp++ = arg > 0 ? arg : -arg; break;
     case 0x65:
-        *dst = (int32)-arg;
-        ctx->stackTop = sp;
-        return;
-    case 0x67:
-        arg = arg + 0x3f;
-        arg = arg & 0xffffffc0;
-        *dst = (int32)arg;
-        ctx->stackTop = sp;
-        return;
-    case 0x66:
-        arg = arg & 0xffffffc0;
-        *dst = (int32)arg;
-        ctx->stackTop = sp;
-        return;
-    default:
-        ctx->stackTop = dst;
-        return;
+        *sp++ = -arg;
+        break;
+    case 0x67: arg += 0x3f; case 0x66: arg &= ~0x3f; *sp++ = arg; break;
     }
-    *dst = (int32)arg;
     ctx->stackTop = sp;
 }
 

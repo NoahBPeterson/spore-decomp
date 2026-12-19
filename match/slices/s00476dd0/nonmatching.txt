@@ -1,1 +1,0 @@
-00477820 - complete source; 3x3 matrix scale (three 0x41de40 calls; the third argument is a by-value float whose address is taken); equiv PASS 356 valid, 100% coverage; not byte-exact (/O2 folds the three row temporaries into direct stores)

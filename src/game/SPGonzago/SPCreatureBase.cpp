@@ -6207,35 +6207,59 @@ void* __cdecl FUN_00c066a0(char* c, P* value, float f, uint8_t b1, uint8_t b2)
     return r;
 }
 
+struct SightEntry {
+    float    mDistance;     // +0x00
+    uint8_t  mFlag4;        // +0x04
+    uint8_t  mFlag5;        // +0x05
+    P        mKey;          // +0x08
+    int      mFieldC;       // +0x0c
+    VObj*    mpObject;      // +0x10
+    SightEntry() : mFieldC(0), mpObject(0) {}
+    void SetObject(VObj* p)
+    {
+        VObj* const* slot = &mpObject; VObj* old = *slot; if (p != old) {
+            if (p) p->v0();
+            mpObject = p;
+            if (old) old->v1();
+        }
+    }
+};
+struct SightIter {
+    SightEntry* mpCurrent; SightEntry* mpBegin; SightEntry* mpEnd; SightEntry** mpCurrentArrayPtr;
+    struct Decrement {};
+    SightIter(const SightIter& x, Decrement) : mpCurrent(x.mpCurrent), mpBegin(x.mpBegin), mpEnd(x.mpEnd), mpCurrentArrayPtr(x.mpCurrentArrayPtr) { --*this; }
+    SightEntry& operator*() const { return *mpCurrent; }
+    SightIter& operator--()
+    {
+        if (mpCurrent == mpBegin) { mpBegin = *--mpCurrentArrayPtr; mpEnd = mpBegin + 8; mpCurrent = mpEnd; }
+        --mpCurrent;
+        return *this;
+    }
+};
+struct SightDeque {
+    SightEntry** mpPtrArray; unsigned mnPtrArraySize;
+    SightIter mItBegin;     // +0x08
+    SightIter mItEnd;       // +0x18
+    void push_back()
+    {
+        if ((mItEnd.mpCurrent + 1) != mItEnd.mpEnd) {
+            ::new ((void*)mItEnd.mpCurrent++) SightEntry();
+        } else {
+            SightEntry tmp;
+            ((NodePool*)this)->AllocChunk(&tmp);
+        }
+    }
+    SightEntry& back() { return *SightIter(mItEnd, SightIter::Decrement()); }
+};
 // @ 0x00c06750
 void* __cdecl FUN_00c06750(char* c, P value, float f, uint8_t b1, uint8_t b2)
 {
-    int tmpHead = 0, tmpTail = 0;
-    char allocTmp[12];
-    int slotAddr = *(int*)(c + 0x18);
-    if (slotAddr + 0x14 == *(int*)(c + 0x20)) {
-        tmpHead = 0; tmpTail = 0;
-        ((NodePool*)c)->AllocChunk(allocTmp);
-    } else {
-        *(int*)(c + 0x18) = slotAddr + 0x14;
-        if (slotAddr != 0) { *(int*)(slotAddr + 0xc) = 0; *(int*)(slotAddr + 0x10) = 0; }
-    }
-    int at = *(int*)(c + 0x18);
-    int end = *(int*)(c + 0x1c);
-    int base = *(int*)(c + 0x24);
-    if (at == end) at = *(int*)(base - 4) + 0xa0;
-    char* r = (char*)(at - 0x14);
-    *(void**)(r + 8) = value;
-    *(float*)r = f;
-    r[4] = b1;
-    r[5] = b2;
-    void* old = *(void**)(r + 0x10);
-    if (value != old) {
-        if (value) ((VObj*)value)->v0();
-        *(void**)(r + 0x10) = value;
-        if (old) ((VObj*)old)->v1();
-    }
-    return r;
+    SightDeque* list = (SightDeque*)c;
+    list->push_back();
+    SightEntry& r = list->back();
+    r.mKey = value;
+    r.mDistance = f;
+    r.mFlag4 = b1; r.mFlag5 = b2; r.SetObject((VObj*)value); return &r;
 }
 
 // @ 0x00c06800

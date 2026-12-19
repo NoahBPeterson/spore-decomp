@@ -423,13 +423,9 @@ void FUN_00f2f1b0(VObj* owner, V238* vec)
         ((TC0)H_f2aac0)(tmp);
         ((TC1)H_f2d7e0)(tmp, owner);
         vec->AssignAt(tmp);
-        char* rb = *(char**)(tmp + 0x30);
-        char* re = *(char**)(tmp + 0x34);
-        if (rb < re) {
-            int n = (int)(re - rb - 1) / 0x34 + 1;
-            for (char* p = rb + 0x1c; n--; p += 0x34) FreeBlock(*(void**)p);
-        }
-        FreeBlock(rb);
+        FreeBlock(*(void**)(tmp + 0x20c));
+        { char* first = *(char**)(tmp + 0x28); char* last = *(char**)(tmp + 0x2c); if (first < last) { char* p = first + 0x1c; unsigned n = (unsigned)(last - first - 1) / 0x34 + 1; do { FreeBlock(*(void**)p); p += 0x34; } while (--n); } }
+        FreeBlock(*(void**)(tmp + 0x28));
     }
     owner->V1c();
 }

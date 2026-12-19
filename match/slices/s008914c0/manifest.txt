@@ -1,0 +1,1 @@
+slices/s008914c0/s008914c0.cpp  ?GetKerning@FontKern_008914c0@@QAE_NGGPAUKernVec2@@HH@Z  008914c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast

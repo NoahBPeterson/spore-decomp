@@ -25,3 +25,4 @@ slices/s00ad6960/s00ad6960.cpp  ?FUN_00ad7400@@YAPAPAXPAX0PAPAX@Z  00ad7400  /O2
 slices/s00ad6960/s00ad6960.cpp  ??0CActionTarget@@QAE@XZ  00ad7940  /O2 /MD /Gy /EHsc /TP /arch:SSE
 slices/s00ad6960/s00ad6960.cpp  ?FUN_00ad7170@@YAHPAI@Z  00ad7170  /O2 /MD /Gy /EHsc /TP /arch:SSE
 slices/s00ad6960/s00ad6960.cpp  ?FUN_00ad6bc0@CArgCmd2@@QAEXPAX@Z  00ad6bc0  /O2 /MD /Gy /EHsc /TP /arch:SSE
+slices/s00ad6960/s00ad6960.cpp  ?FUN_00ad6960@CArgCmd2@@QAEXPAX@Z  00ad6960  /O2 /MD /Gy /EHsc /TP /arch:SSE

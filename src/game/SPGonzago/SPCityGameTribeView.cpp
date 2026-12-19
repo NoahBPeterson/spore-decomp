@@ -68,7 +68,7 @@ uint32_t kDamageScaleFlags = 0;                           // 0x016c5c84
 #define PV(n) virtual void pv##n();
 extern const Vector3     kDefaultOffset;                        // 0x016c5c70
 float* Matrix3FromQuaternion(float* out, const Quaternion* q);     // 0x0059c190
-void*  GonzagoModelWorld(void* model, const Vector3* color);    // 0x00b3d520
+void*  GonzagoModelWorld();                                     // 0x00b3d520
 namespace SP {
 class cSpatialObjectView;
 }
@@ -184,7 +184,7 @@ class cSpatialObjectView {
  public:
     PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8)
     virtual bool  Slot24();                                  // +0x24
-    virtual void  Slot28(void* a, void* model);              // +0x28
+    virtual void  Slot28(void* a, void* world, const void* modelKey, const Vector3* color);  // +0x28
     virtual cEffectsView* Slot2c();                          // +0x2c
     virtual void* Slot30();                                  // +0x30
     PV(13) PV(14) PV(15) PV(16) PV(17) PV(18) PV(19) PV(20) PV(21)
@@ -373,6 +373,7 @@ cTribeView_s00e9_2ca0::~cTribeView_s00e9_2ca0()
     ((Simulator::cSpatialObject*)mpObject)->DestroyEffect(0x05daac1a, 1);
 }
 
+static inline bool ModelKeyIsSet(const uint32_t* key) { return key[0] != 0 || key[1] != 0 || key[2] != 0; }
 // @ 0x00e93c60
 namespace SP {
 cTribeView* cSpatialObjectView::CreateTribeView(cTribe_s00e9_3c60* iface)
@@ -380,18 +381,10 @@ cTribeView* cSpatialObjectView::CreateTribeView(cTribe_s00e9_3c60* iface)
     void* mem = operator new[](0x68, "Simulator/cTribeView", 0, 0, 0, 0);
     cTribeView* view = mem ? new(mem) cTribeView() : 0;
     cTribe_s00e9_3c60* t = iface ? (cTribe_s00e9_3c60*)iface->AsInterface(0xee02c7) : 0;
-    cTribe_s00e9_3c60* tribe = t ? (cTribe_s00e9_3c60*)t->GetTribe() : 0;
+    cTribe_s00e9_3c60* tribe = (cTribe_s00e9_3c60*)t->GetTribe();
     if (tribe)
-    {
         mColor = SP::cSPIdentity::GetIDColor((unsigned int)tribe->mpObj_234);
-    }
-    Vector3* sp = t->mSpatial.GetVec3();
-    if (sp->x == 0.0f && sp->y == 0.0f && sp->z == 0.0f)
-    {
-        view->Slot28(iface, GonzagoModelWorld(&mModel_24, &mColor));
-        return view;
-    }
-    view->Slot28(iface, GonzagoModelWorld(t->mSpatial.GetVec3(), &mColor));
+    if (ModelKeyIsSet((const uint32_t*)t->mSpatial.GetVec3())) view->Slot28(iface, GonzagoModelWorld(), t->mSpatial.GetVec3(), &mColor); else view->Slot28(iface, GonzagoModelWorld(), &mModel_24, &mColor);
     return view;
 }
 }  // namespace SP

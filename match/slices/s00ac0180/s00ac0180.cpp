@@ -782,32 +782,47 @@ int* ThiscallStub::FUN_00ac1060(int arg2, int arg3)
 // ===========================================================================
 // 0x00ac10a0 -- create (or fetch) an object template from a setting key.
 // ===========================================================================
-// @ 0x00ac10a0
-void* ThiscallStub::FUN_00ac10a0(void* arg1)
+struct SpeciesKeys {                          // fixed vector of 255 pointers
+    void** mpBegin; void** mpEnd; void** mpCapacity; int m0c; int m10; int mOverflowTag; void* mBuffer[256];
+    void DoInsertValues(void** pos, unsigned n, void* const& value);   // 0x004cea40
+};
+struct SpeciesLookup { int GetMatchingCreatureKeys(SpeciesKeys& keys, unsigned key, int a, int b, int c); };   // 0x004dff50
+SpeciesLookup* __cdecl GetSpeciesManager();   // 0x00401090
+struct TemplateDB {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
+    virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c();
+    virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c();
+    virtual void v50(); virtual void v54();
+    virtual void Register(void* object, int flag);                 // +0x58
+};
+static inline void* TakeFirstTemplate(SpeciesKeys& keys)
 {
-    (void)arg1;
-    char local[0x400];
-    void* vbegin = local;
-    int   val = 0;
-    void* vend = vbegin;
-    FUN_004cea40(vbegin, 1, &val);
-    void* res = FUN_004dff50(&vbegin);
-    if (res == 0) {
-        res = FUN_004dff50(&vbegin);
-        if (res == 0) {
-            if (vbegin != 0 && *((int*)vbegin - 1) != 0)
-                operator_delete_array(vbegin);
-            return 0;
-        }
-    }
-    void* db = SP_ObjectTemplateDB();
-    ((void(__fastcall*)(void*, int, int))(*(void***)db)[0x58 / 4])(
-        db, *(int*)vbegin + 0x504, 1);
-    void* out = *(void**)vbegin;
-    if (*((int*)vbegin - 1) != 0)
-        operator_delete_array(vbegin);
-    (void)vend;
-    return out;
+    TemplateDB* db = (TemplateDB*)SP_ObjectTemplateDB();
+    db->Register((char*)*keys.mpBegin + 0x504, 1);
+    void* result = *keys.mpBegin;
+    if (((int*)keys.mpBegin)[-1] != 0)
+        operator_delete_array(keys.mpBegin);
+    return result;
+}
+// @ 0x00ac10a0
+void* ThiscallStub::FUN_00ac10a0(void* key)
+{
+    SpeciesLookup* species = GetSpeciesManager();
+    SpeciesKeys keys;
+    void* zero = 0;
+    keys.mpBegin = keys.mBuffer;
+    keys.mpEnd = keys.mBuffer;
+    keys.mOverflowTag = 0; keys.mpCapacity = keys.mBuffer + 256;
+    keys.DoInsertValues(keys.mBuffer, 1, zero);
+    if (species->GetMatchingCreatureKeys(keys, (unsigned)key, 1, 0, 0) != 0)
+        return TakeFirstTemplate(keys);
+    if (species->GetMatchingCreatureKeys(keys, 0xdada0591, 1, 0, 0) != 0)
+        return TakeFirstTemplate(keys);
+    if (keys.mpBegin != 0 && ((int*)keys.mpBegin)[-1] != 0)
+        operator_delete_array(keys.mpBegin);
+    return 0;
 }
 
 // ===========================================================================

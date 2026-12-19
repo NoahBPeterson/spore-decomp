@@ -22,3 +22,4 @@ slices/s00ecda80/s00ecda80.cpp  ?FUN_00ece870@SwatchItem_ece870@@QAEPAV1@PBUSwat
 slices/s00ecda80/s00ecda80.cpp  ?FUN_00ece990@@YIPAHPAH@Z  00ece990  /O2 /MD /Gy /EHsc /TP /arch:SSE
 slices/s00ecda80/s00ecda80_lift.cpp  _FUN_00ecda80  00ecda80  /O2 /MD /Gy /EHsc /TP
 slices/s00ecda80/s00ecda80.cpp  ?FUN_00ecde60_fn@@YIXH@Z  00ecde60  /O2 /MD /Gy /EHsc /TP
+slices/s00ecda80/s00ecda80.cpp  ?FUN_00ece410@@YA_NPAUCompareRecord@@0@Z  00ece410  /O2 /MD /Gy /EHsc /TP

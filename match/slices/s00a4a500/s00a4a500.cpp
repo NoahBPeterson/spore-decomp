@@ -11,6 +11,7 @@ extern "C" char g_13ec47c[];
 
 #include "types.h"
 #include <stddef.h>
+#include <string.h>
 
 typedef unsigned int uintptr_t;
 
@@ -154,7 +155,7 @@ void* binbuf_new();                                                             
 void  binbuf_free(void* b);                                                          // 0xa46c50
 void* getbytes(int n, const char* tag);                                              // 0xa49610
 void  freebytes(void* p, int n);                                                     // 0xa49650
-void  sys_gui_sym(void* sel_a, void* sel_b, unsigned obj);                           // 0xa671b0 (symbol-form sys_gui)
+void  sys_gui_sym(void* obj, void* sel_a, void* sel_b);                              // 0xa671b0 (symbol-form sys_gui)
 int   sys_gui(const char* fmt, ...);                                                // 0xc2e4e0 (printf-style)
 float atom_getfloat_at(int i, int n, t_atom* a);                                     // 0xa468f0
 int   atom_getint_at(int i, int n, t_atom* a);                                       // 0xa46920
@@ -566,31 +567,27 @@ int canvas_showtext(t_glist* g)
     return !isarray;
 }
 
+struct t_symval { void* s_name; const char* s_lib; t_symval() {}  };
+t_symval canvas_bindsym(t_symval name);                         // 0x00a4a810 (symbol passed and returned by value)
+void pd_unbind_sym(void* obj, t_symval s);                      // 0x00a671b0
+void pd_bind_sym(void* obj, t_symval s);                        // 0x00a67620
 // @ 0x00a4ae50
-void canvas_rename(t_glist* g, void* name_a, const char* name_b, void* a4, void* a5)
+void canvas_rename(t_glist* g, t_symval name, t_symbol dir)
 {
-    if (strcmp_i(*(const char**)((char*)g + 0x68), gNameDefault) != 0) {
-        t_symbol tmp;
-        t_symbol* s = (t_symbol*)canvas_makebindsym(&tmp, *(void**)((char*)g + 100), *(const char**)((char*)g + 0x68));
-        sys_gui("windows map .x%lx %s\n", (unsigned)g, s->s_name);
-    }
-    *(void**)((char*)g + 100) = name_a;
-    *(const char**)((char*)g + 0x68) = name_b;
-    if (strcmp_i(name_b, gNameDefault) != 0) {
-        t_symbol tmp;
-        t_symbol* s = (t_symbol*)canvas_makebindsym(&tmp, name_a, name_b);
-        pd_bind(g, s->s_name, s->s_thing);
-    }
+    t_symval& glName = *(t_symval*)((char*)g + 100);
+    if (strcmp(glName.s_lib, gNameDefault) != 0)
+        pd_unbind_sym(g, canvas_bindsym(glName));
+    glName = name;
+    if (strcmp(glName.s_lib, gNameDefault) != 0)
+        pd_bind_sym(g, canvas_bindsym(name));
     if ((*(unsigned char*)((char*)g + 0x78) & 8) == 0 &&
         (*(unsigned char*)((char*)glist_getcanvas(g) + 0x78) & 2) != 0)
         canvas_reflecttitle(g);
-    if (a4 != (void*)&gEmptySymbol) {
+    if (dir.s_name != gEmptySymbol.s_name) {
         t_glist* c = g;
         while (*(t_symbol**)((char*)c + 0x74) == 0)
             c = *(t_glist**)((char*)c + 0x2c);
-        t_symbol* nm = *(t_symbol**)((char*)c + 0x74);
-        nm->s_name = a4;
-        nm->s_thing = a5;
+        **(t_symbol**)((char*)c + 0x74) = dir;
     }
 }
 

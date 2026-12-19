@@ -266,17 +266,38 @@ void pop_heap_elem(Elem14* first, Elem14* last, ElemCmp compare)
 
 // ================================================================== @ 0x009fd3d0
 
+// The same copy as one range: AllocateSelf(n), copy [first, last), terminate.
+__forceinline void ElemInitRange(Elem14* d, const char* first, const char* last)
+{
+    const uint32 n = (uint32)(last - first) + 1;
+    if (n > 1) {
+        d->b = EAAllocate(n, "Anim/partscaps/untagged", 0, 0, ALLOC_FILE, 0xd1);
+        d->e = d->b;
+        d->c = (char*)d->b + n;
+    } else {
+        d->b = g_1667bac;
+        d->e = d->b;
+        d->c = (char*)d->b + 1;
+    }
+    char* const dest = (char*)d->b;
+    DoInsertValue(dest, (void*)first, (uint32)(last - first));
+    d->e = dest + (last - first);
+    *(char*)d->e = 0;
+}
+struct HeapElem14 : Elem14 {
+    __forceinline HeapElem14(const Elem14& o) { b = 0; e = 0; c = 0; ElemInitRange(this, (const char*)o.b, (const char*)o.e); val = o.val; }
+    ~HeapElem14() {}
+};
+void AdjustHeapValue(Elem14* first, int topPosition, int heapSize, int position, HeapElem14 value, ElemCmp compare);   // 0x009fd040
 // @ 0x009fd3d0
 void make_heap_elem(Elem14* first, Elem14* last, ElemCmp compare)
 {
-    int heapSize = (int)(last - first);
+    const int heapSize = (int)(last - first);
     if (heapSize >= 2) {
         int parentPosition = ((heapSize - 2) >> 1) + 1;
         do {
             --parentPosition;
-            Elem14 temp;
-            ElemInitCopy(&temp, first[parentPosition]);
-            adjust_heap_elem(first, parentPosition, heapSize, parentPosition, temp, compare);
+            AdjustHeapValue(first, parentPosition, heapSize, parentPosition, HeapElem14(first[parentPosition]), compare);
         } while (parentPosition != 0);
     }
 }

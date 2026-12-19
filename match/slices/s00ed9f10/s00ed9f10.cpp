@@ -456,31 +456,62 @@ int InputStrategy::FUN_00eda6f0(uint32_t msg, void* data)
 // ===========================================================================
 // 0x00eda9a0 -- close the naming window and drop the game-input capture.
 // ===========================================================================
+struct TreeAnchor { void* mpRight; void* mpLeft; void* mpParent; char mColor; };
+struct MessageKeyTree {
+    int mCompare;
+    TreeAnchor mAnchor;
+    int mnSize;
+    int mAllocator;
+    MessageKeyTree() : mAnchor(), mnSize(0) { reset(); }
+    void reset() { mAnchor.mpRight = &mAnchor; mAnchor.mpLeft = &mAnchor; mAnchor.mpParent = 0; mAnchor.mColor = 0; mnSize = 0; }
+};
+struct MessageTreeA : MessageKeyTree { void DoNukeSubtree(void* pNode); ~MessageTreeA() { DoNukeSubtree(mAnchor.mpParent); } };   // 0x00b1b830
+struct MessageTreeB : MessageKeyTree { void DoNukeSubtree(void* pNode); ~MessageTreeB() { DoNukeSubtree(mAnchor.mpParent); } };   // 0x00e4b990
+struct MessageFilter { MessageTreeA mInclude; MessageTreeB mExclude; };
+struct InputManagerIface {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void SetFilter(MessageFilter* pFilter, int a, int b);     // +0x20
+};
+struct NamingListener { int mWord; };
+struct ToolManagerIface {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
+    virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c();
+    virtual void RemoveListener(NamingListener* pListener);           // +0x40
+};
+struct StrategyBase { char pad00[0x3c]; };
+struct StrategyWithListener : StrategyBase, NamingListener {
+    void* GetListenerOwner() const { return 0; }
+    char pad40[0x14];
+    uint32_t mHandler;                                                // +0x54
+    void* mHandlerArgs[4];                                            // +0x58
+};
+struct MessageHandlerRef {
+    uint32_t mHandler;
+    void* mArgs[4];
+    void Clear()
+    {
+        uint32_t h = mHandler;
+        if (h) {
+            mHandler = 0;
+            RemoveHandler((void*)h, mArgs[0], mArgs[1], mArgs[2], mArgs[3]);
+        }
+    }
+};
+struct TutorialStrategy : StrategyBase, NamingListener {
+    char pad40[0x14];
+    MessageHandlerRef mMessages;                                      // +0x54
+};
 // @ 0x00eda9a0
 void InputStrategy::FUN_00eda9a0()
 {
-    char* self = (char*)this;
+    TutorialStrategy* self = (TutorialStrategy*)this;
     ScenarioTutorials_CloseWindow();
-    uint32_t h = *(uint32_t*)(self + 0x54);
-    if (h) {
-        *(uint32_t*)(self + 0x54) = 0;
-        RemoveHandler((void*)h, *(void**)(self + 0x58), *(void**)(self + 0x5c),
-                      *(void**)(self + 0x60), *(void**)(self + 0x64));
-    }
-    void** gim = (void**)GameInputManager();
-    uint8_t local[0x38];
-    void* l1 = local;
-    void* l2 = local + 0x1c;
-    *(void**)(local + 0x00) = l1;
-    *(void**)(local + 0x04) = l1;
-    *(void**)(local + 0x1c) = l2;
-    *(void**)(local + 0x20) = l2;
-    ((FnIII)(*(void***)gim)[0x20 / 4])(gim, (int)local, 0, 0);
-    ((VecNode*)(local + 0x1c))->FreeChild(*(void**)(local + 0x1c));
-    ((VecNode*)local)->FreeChild(*(void**)(local + 0x04));
-    char* si = (this != 0) ? (self + 0x3c) : (char*)0;
-    void** b = (void**)FUN_00b3d230();
-    ((FnI)(*(void***)b)[0x40 / 4])(b, (int)si);
+    self->mMessages.Clear();
+    ((InputManagerIface*)GameInputManager())->SetFilter(&MessageFilter(), 0, 0);
+    ((ToolManagerIface*)FUN_00b3d230())->RemoveListener(self);
 }
 
 // ===========================================================================

@@ -41,3 +41,4 @@
 ../src/game/SPGonzago/SPSpaceTrading.cpp  ?FUN_0103c2c0@@YAXPAUObjV20@@PAU?$vector_s0103_b3e0@M@@@Z  0103c2c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSpaceTrading.cpp  ?CollectSpicePile@cSPSpaceTrading_s0103_fe90@@QAEXPAXPAV1@@Z  0103fe90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSpaceTrading.cpp  ??$WriteVector@U?$List@U?$TypedValue@U?$ValueType@M@ContainerWriter@@@ContainerWriter@@@ContainerWriter@@@ContainerWriter@@YA_NPAUWriter@0@PBDPBU?$Range@$$CBM@0@@Z  0103c3a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPSpaceTrading.cpp  ?eastl_unguarded_insertion_sort@@YAXPAU?$intrusive_ptr@UcSpaceInventoryItem@@@@0P6AHPAUcSpaceInventoryItem@@1@Z@Z  0103a1b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

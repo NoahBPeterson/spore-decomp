@@ -11,6 +11,7 @@ extern "C" char g_14767d0[];
 // still supplies `struct tm` for cStarRecord::savedGameTimeStamp (same 9-int layout).
 #define _TM_DEFINED
 
+#include "sse_helpers.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "SP/cDefaultAoEArea.h"
@@ -923,39 +924,36 @@ cSpatialObjectView* __stdcall cCulturalProjectileView::MakeView(void* pObject)
     return (cSpatialObjectView*)pView;
 }
 
+struct CivTool { bool IsActive(); };                    // 0x00cf1540
+struct CivModeState { CivTool* GetTool(); };            // 0x00cf74f0
+CivModeState* __cdecl GetCivModeStrategy();             // 0x00cf74c0
+extern "C" const float gHealthFraction;               // 0x013f999c
+static __forceinline bool IsCivToolActive()
+{
+    return SP::GetCurrentGameMode() == SP::kCivMode && GetCivModeStrategy()->GetTool()->IsActive();
+}
+struct VisualEffect {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14();
+    virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
+    virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c(); virtual void v40();
+    virtual void SetParams(int id, const float* values, int count);          // +0x44
+    void SetParam(int id, float value) { SetParams(id, &value, 1); }
+};
 // @ 0x00cc3220
 void cSpatialObjectView_s00cc_3220::FUN_00cc3220(u32 fbits, u32 f2)
 {
     HandleSimulationUpdate(fbits, f2);
-
-    void* r = 0;
-    if (mpObject)
-        r = VT_B8_1(mpObject, 0x4f76f08);
-
-    u8 inGame = 0;
-    if (SP::GetCurrentGameMode() == SP::kCivMode) {
-        CivModeStrategy();
-        FUN_00cf74f0();
-        if (FUN_00cf1540())
-            inGame = 1;
+    cSpatialObject* building = (cSpatialObject*)(mpObject ? VT_B8_1(mpObject, 0x4f76f08) : 0);
+    bool inGame = IsCivToolActive();
+    if (inGame != (bool&)mInGameMode) {
+        (bool&)mInGameMode = inGame;
+        if (((cSpatialObject*)mpObject)->GetEffect(0))
+            VT_30_1(((cSpatialObject*)mpObject)->GetEffectObject(0), *(const int*)&inGame);
     }
-    if (inGame != mInGameMode) {
-        mInGameMode = inGame;
-        cSpatialObject* o = (cSpatialObject*)mpObject;
-        if (o->GetEffect(0))
-            VT_30_1(o->GetEffectObject(0), (int)inGame);
-    }
-
-    if (r && ((cSpatialObject*)r)->FUN_00cb41b0() != 0) {
+    if (building && building->FUN_00cb41b0() > 0) {
         void* e = ((cSpatialObject*)mpObject)->GetEffectObject(0);
         if (e) {
-            u64 v = ((cSpatialObject*)r)->FUN_00cb41b0();
-            float f = 1.0f - (float)v * *(float*)0x13f999c;
-            if (f < 0.0f)
-                f = 0.0f;
-            if (f > 1.0f)
-                f = 1.0f;
-            VT_44_3(e, 4, &f, 1);
+            float f = SseClamp(1.0f - (float)building->FUN_00cb41b0() * gHealthFraction, 0.0f, 1.0f); ((VisualEffect*)e)->SetParams(4, &f, 1);
         }
     }
 }

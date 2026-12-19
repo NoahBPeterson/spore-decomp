@@ -45,38 +45,27 @@ struct Font_008914c0 {
     bool GetKerningPair(int a, int b, float* outA, float* outB, int flags);
 };
 
+struct KernVec2 { float x, y; };
+int SfntKernPair_008cd810(void* sfnt, uint16 keyA, uint16 keyB, int16_t* outX, int16_t* outY);   // 0x008cd810
+extern "C" void __cdecl T2K_TransformXFunits_008bfdb0s(void* t, int16_t units, int* outX, int* outY);   // 0x008bfdb0
+struct FontKern_008914c0 : Font_008914c0 { bool GetKerning(uint16 a, uint16 b, KernVec2* out, int flags, int unused); };
 // @ 0x008914c0
-bool Font_008914c0::GetKerningPair(int a, int b, float* outA, float* outB, int flags)
+bool FontKern_008914c0::GetKerning(uint16 a, uint16 b, KernVec2* out, int flags, int unused)
 {
     EnterCriticalSection(mMutex);
-
-    cachedGlyph_008914c0* glyph = mpGlyph;
     bool ok = false;
-    if (*(int*)((char*)glyph->mpSfnt + 0x74) == 0 || mbMissingGlyph == 1) {
-        *outA = 0.0f;
-        *outB = 0.0f;
-    } else {
-        int keyA, keyB;
-        if (flags & 0x80000001) {
-            keyA = b;
-            keyB = a;
-        } else {
-            keyA = (unsigned short)a;
-            keyB = (unsigned short)b;
-        }
-        int out1 = 0;
-        int out2 = 0;
-        int kern = GetSfntClassKernValue_008cd810(glyph->mpSfnt, keyA, keyB, &out1, &out2);
-        if (kern != 0) {
-            int scaled = 0;
-            int rounded = 0;
-            T2K_TransformXFunits_008bfdb0(mpGlyph, kern, &scaled, &rounded);
-            *outA = (float)rounded * g_142ea58;
-            *outB = (float)out2 * g_142ea58;
+    if (*(int*)((char*)mpGlyph->mpSfnt + 0x74) != 0 && mbMissingGlyph != 1) {
+        int16_t kernX, kernY;
+        if (flags % 2) { uint16 t = a; a = b; b = t; } const uint16 first = a, second = b;
+        SfntKernPair_008cd810(mpGlyph->mpSfnt, first, second, &kernX, &kernY);
+        if (kernX != 0) {
+            int x, y;
+            T2K_TransformXFunits_008bfdb0s(mpGlyph, kernX, &x, &y);
+            const float scale = g_142ea58; out->x = x * scale; out->y = y * scale;
             ok = true;
         }
     }
-
+    if (!ok) { out->x = 0.0f; out->y = 0.0f; }
     LeaveCriticalSection(mMutex);
     return ok;
 }

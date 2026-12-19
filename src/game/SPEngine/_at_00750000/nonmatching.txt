@@ -3,4 +3,3 @@
 00756860 335 SP::BuildRegionToInfoMap; complete, not byte-exact (EH frame; virtual m42/vfunc dispatch)  [equiv: WEAK 339 valid, 52.3% cov, 0 mismatches] flags: /O2 /MD /Gy /EHsc /TP /GS-
 00756a20 174 CModelRegion::FUN_00756a20 lock/job-step; complete, not byte-exact (EH frame + mSlot in ebp vs local)  [equiv: PASS 269 valid, 67.0% cov] flags: /O2 /MD /Gy /EHsc /TP /GS-
 00756fc0 304 FUN_00756fc0 ref-vector merge (resize + per-element ref swap); complete, not byte-exact (EH frame + register allocation)  [equiv: WEAK 186 valid, 22.3% cov, 0 mismatches] flags: /O2 /MD /Gy /EHsc /TP /GS-
-0075d4b0 0 regalloc: with FileStream as a class with virtual Open (0x4c) / Close (0x18) instead of a cached vtable, PngStream renamed Stream (0x14 bytes, which matched the twin 0x0075d6a0) with ctor

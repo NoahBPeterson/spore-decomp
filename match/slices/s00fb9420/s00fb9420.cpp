@@ -2,6 +2,7 @@
 // Region flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast  (SSE for float, x87 st(0) for double returns)
 #include <math.h>
 #include "sse_helpers.h"
+#include "sse_helpers.h"
 typedef unsigned int uint;
 
 // Animation keys and the vectors that hold them.
@@ -157,14 +158,12 @@ double __fastcall FUN_00fb9e70(int param_1, float param_2) {
     }
     IFont* font = (IFont*)*(int*)o;
     float f = (float)FUN_00fb88d0(param_1);
-    int i = (int)f;
-    if (f < (float)i) i--;
-    int j = (int)(param_2 * 255.0f);
+    int i = SseFloorToInt(f);
+    int j = SseRoundToInt(param_2 * 255.0f);
     int buf[7];
     float result = 0.0f;
     if (font->Lock(1, 0, buf) != 0) {
-        result = (float)*(unsigned char*)((char*)buf[0] + (((j << 8) + i) << 2) + 3) *
-                 (f - (float)i) * 0.003921569f;
+        result = (float)*(unsigned char*)((char*)buf[0] + (((j << 8) + i) << 2) + 3) * (f - (float)i) * 0.003921569f;
         font->Unlock(buf);
     }
     return result;

@@ -2562,16 +2562,11 @@ void eastl_insertion_sort(cSpaceInventoryItemPtr* pBegin, cSpaceInventoryItemPtr
 // @ 0x0103a1b0
 void eastl_unguarded_insertion_sort(cSpaceInventoryItemPtr* pBegin, cSpaceInventoryItemPtr* pEnd, ItemPtrCompare pCompare)
 {
-    for (cSpaceInventoryItemPtr* i = pBegin; i != pEnd; ++i) {
-        cSpaceInventoryItemPtr value = *i;
-        if (pCompare(value.get(), (*(i - 1)).get())) {
-            cSpaceInventoryItemPtr* j = i;
-            do {
-                *j = *(j - 1);
-                --j;
-            } while (pCompare(value.get(), (*(j - 1)).get()));
-            *j = value;
-        }
+    for (cSpaceInventoryItemPtr* current = pBegin; current != pEnd; ++current) {
+        cSpaceInventoryItemPtr* end = current; cSpaceInventoryItemPtr* prev = current;
+        const cSpaceInventoryItemPtr value(*current);
+        for (--prev; pCompare(value.get(), (*prev).get()); --end, --prev) *end = *prev;
+        *end = value;
     }
 }
 

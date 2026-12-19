@@ -2,6 +2,7 @@
 // Object file: SPGonzago/SPCommunityEditor.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "sse_helpers.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include <intrin.h>
@@ -4412,25 +4413,25 @@ void FUN_00d08930()
 }
 
 // @ 0x00d089d0
-int FUN_00d089d0(u32 modelType, u32 subType)
+static __declspec(noinline) int FUN_00d089d0(u32 modelType, int subType)
 {
     u32 empire = SP_GetPlayerEmpireID();
     if (modelType == 0x81c74dbc) {
-        if (subType < 0x4e3f7778) {
-            if (subType == 0x4e3f7777)
-                return (int)FUN_00bcde70(empire);
-            if (subType == 0x99e92f05)
-                return 0;
-            if (subType == 0x47c10953)
-                return (int)FUN_00bcde40(empire);
-        } else if (subType == 0x72c49181) {
-            return (int)FUN_00bcdea0(empire);
+        switch ((int)subType) {
+        case 0x47c10953: return SseTruncToInt(FUN_00bcde40(empire));
+        case 0x4e3f7777: return SseTruncToInt(FUN_00bcde70(empire));
+        case 0x72c49181: return SseTruncToInt(FUN_00bcdea0(empire));
+        case 0x99e92f05: return 0;
         }
         return 0x19;
     }
     if (modelType == 0x142462a)
-        return (int)FUN_00bce400(empire);
+        return SseTruncToInt(FUN_00bce400(empire));
     return -1;
+}
+int FUN_00d089d0_caller(u32* item, int subType)
+{
+    return FUN_00d089d0(item[9], subType);
 }
 
 // @ 0x00d08a70

@@ -410,30 +410,31 @@ hkBool hkPairwiseCollisionFilter::isCollisionEnabled(const hkCollidable& a, cons
 }
 
 // ---------------------------------------------------------------- 011293c0
-struct hkPairwiseCollisionFilterListener {
-    char    pad00[0x4];
-    hkPair* m_pairs;  // +0x4 (filter pairs, base - 0x18)
-    int     m_n;      // +0x8
-    void entityRemovedCallback(hkEntity* e);
+template <class T> struct hkPairArrayView {
+    T* m_data; int m_size;
+    T& operator[](int i) { return m_data[i]; }
+    int getSize() const { return m_size; }
+    void removeAt(int i) { m_size--; m_data[i] = m_data[m_size]; }
 };
-
-
+struct hkCollisionFilterBase { virtual void deleteFilter(); char pad04[0x14]; };
+struct hkEntityRemovedListener { virtual void entityRemovedCallback(hkEntity* e) = 0; };
+struct hkPairwiseFilterObject : public hkCollisionFilterBase, public hkEntityRemovedListener {
+    hkPairArrayView<hkPair> m_disabledPairs;    // +0x1c
+    virtual void entityRemovedCallback(hkEntity* e);
+};
 // @ 0x011293c0
-void hkPairwiseCollisionFilterListener::entityRemovedCallback(hkEntity* e)
+void hkPairwiseFilterObject::entityRemovedCallback(hkEntity* e)
 {
-    int n = m_n;
-    for (int i = 0; i < n; ) {
-        if (m_pairs[i].first == (uint32_t)e || m_pairs[i].second == (uint32_t)e) {
-            --n;
-            m_pairs[i].first = m_pairs[n].first;
-            m_pairs[i].second = m_pairs[n].second;
-        } else {
+    for (int i = 0; i < m_disabledPairs.getSize(); ) {
+        if (m_disabledPairs[i].first == (uint32_t)e || m_disabledPairs[i].second == (uint32_t)e)
+            m_disabledPairs.removeAt(i);
+        else
             ++i;
-        }
     }
-    m_n = n;
-    e->removeEntityListener(this ? (void*)((char*)this - 0x18) : 0);
+    hkEntityRemovedListener* listener = this;
+    e->removeEntityListener(listener);
 }
+
 
 // ---------------------------------------------------------------- 01129420 / 011294e0 / 01129500
 // The six vtable pointers the ctor installs (base subobject vtables first, then the derived ones).
@@ -542,44 +543,39 @@ hkMotorAction::hkMotorAction(hkpRigidBody* body, const hkVector4& axis,
     m_axis.w = s * m_axis.w;
 }
 
+struct __declspec(align(16)) hkAlignedVector4 : public hkVector4 {
+    void setRotatedInverseDir(const hkRotation& r, const hkVector4& v);        // 0x01081440
+    void setRotatedDir(const hkRotation& r, const hkVector4& v);               // 0x010814A0
+    float dot4(const hkVector4& v) const { return x * v.x + (y * v.y + z * v.z); }
+    void setMul4(float s, const hkVector4& v) { x = s * v.x; y = s * v.y; z = s * v.z; w = s * v.w; }
+};
+struct __declspec(align(16)) hkAlignedRotation : public hkRotation {};
+class hkMotionInertia {
+public:
+    virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03();
+    virtual void v04(); virtual void v05(); virtual void v06(); virtual void v07();
+    virtual void v08(); virtual void v09(); virtual void v10();
+    virtual void getInertiaLocal(hkRotation& inertia);                         // +0x2c
+};
 // @ 0x01129720
 void hkMotorAction::applyAction(const void* stepInfo)
 {
-    if (m_enabled == 0)
-        return;
-
-    hkpRigidBody* body = (hkpRigidBody*)(void*)m_entity;
-    hkMotion* motion = body->m_motion;
-    const hkRotation& rot = *(const hkRotation*)&motion->m_transform;
-    const float* step = (const float*)stepInfo;
-
-    // Direction of the motor axis expressed in the body frame.
-    hkVector4 localDir;
-    hkVector4SetRotatedInverseDir(localDir, rot, m_axis);
-
-    // impulse = (maxVelocity - <localDir, axis>) * strength * axis
-    hkVector4 impulse;
-    float mag = (m_maxVelocity - (localDir.x * m_axis.x + localDir.y * m_axis.y +
-                                  localDir.z * m_axis.z + localDir.w * m_axis.w)) * m_strength;
-    impulse.x = mag * m_axis.x;
-    impulse.y = mag * m_axis.y;
-    impulse.z = mag * m_axis.z;
-    impulse.w = mag * m_axis.w;
-
-    hkTransform transform;
-    motion->vgetTransform(&transform);
-
-    hkVector4 worldImpulse;
-    hkVector4SetRotatedDir(worldImpulse, rot, impulse);
-
-    // Rotate the world impulse back into the body frame and store it over the transform.
-    hkVector4 bodyImpulse;
-    hkVector4SetRotatedDir(bodyImpulse, rot, worldImpulse);
-
-    float dt = step[2];
-
-    ((hkEntity*)(void*)body)->activate();
-    motion->vapplyAngularImpulseScaled(dt, &bodyImpulse);
+    if (m_enabled) {
+        hkEntity* body = (hkEntity*)(void*)m_entity;
+        const hkRotation& rot = *(const hkRotation*)&body->m_motion->m_transform;
+        hkAlignedVector4 impulse; hkAlignedVector4 spin;
+        spin.setRotatedInverseDir(rot, body->m_motion->m_linearVelocity);
+        float dot = m_axis.x * spin.x + (m_axis.y * spin.y + m_axis.z * spin.z);
+        float strength = (m_maxVelocity - dot) * m_strength;
+        impulse.setMul4(strength, m_axis);
+        hkAlignedRotation inertia;
+        ((hkMotionInertia*)(void*)body->m_motion)->getInertiaLocal(inertia);
+        impulse.setRotatedDir(inertia, impulse);
+        impulse.setRotatedDir(rot, impulse);
+        float dt = ((const float*)stepInfo)[2];
+        body->activate();
+        body->m_motion->vapplyAngularImpulseScaled(dt, &impulse);
+    }
 }
 
 // @ 0x011297f0

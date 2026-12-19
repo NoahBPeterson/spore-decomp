@@ -3,3 +3,4 @@ slices/s008b6400/s008b6400.cpp  ?IsCFF@@YAHPAUInputStream@@@Z  008b6780  /O2 /MD
 slices/s008b6400/s008b6400.cpp  ?ATOI@@YAFPBE@Z  008b6a20  /O2 /MD /Gy /EHsc /TP /GS-
 slices/s008b6400/s008b6400.cpp  _backwardsATOI  008b6b50  /O2 /MD /Gy /EHsc /TP /GS-
 slices/s008b6400/s008b6400.cpp  ?GetNthNameFromEncodingVector@@YAPADPAUT1Blob@@H@Z  008b7130  /O2 /MD /Gy /EHsc /TP /GS-
+slices/s008b6400/s008b6400.cpp  ?PSNameToCodeFromEncodingVector@@YAGPAUT1Blob@@PBDPAG@Z  008b7030  /O2 /MD /Gy /EHsc /TP /GS-

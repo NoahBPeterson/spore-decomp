@@ -454,42 +454,34 @@ void __cdecl InsertRun(Entry* pivot, int, int, int, Entry e, void* ctx);    // 0
 void __cdecl SmallSort(Entry* pivot, Entry* first, Entry* last, void* ctx);
 
 // @ 0x00b3c020
-void __cdecl QuickSort(Entry* first, Entry* last, int depth, void* ctx)
+struct SortEntry : Entry {
+    SortEntry(const Entry& e) { ref = e.ref; if (ref) ref->refCount++; f = e.f; }
+};
+struct EmptyEntryLess { bool operator()(const Entry& a, const Entry& b) const; };   // 0x00b385d0
+Entry* __cdecl PartitionSorted(Entry* first, Entry* last, SortEntry pivot, EmptyEntryLess less);   // 0x00b38b40
+void __cdecl SortTail(Entry* pivot, Entry* first, Entry* last, EmptyEntryLess less);                // 0x00b3bf60
+struct EntryMedian {
+    static const Entry& Of(const Entry& a, const Entry& b, const Entry& c, const EmptyEntryLess& less)
+    {
+        if (less(a, b)) {
+            if (less(b, c)) return b;
+            else if (less(a, c)) return c;
+            else return a;
+        }
+        else if (less(a, c)) return a;
+        else if (less(b, c)) return c;
+        return b;
+    }
+};
+void __cdecl QuickSort(Entry* first, Entry* last, int depth, EmptyEntryLess less)
 {
-    for (;;) {
-        int span = (int)last - (int)first;
-        if ((span & -8) <= 0xe0 || depth <= 0) {
-            if (depth == 0)
-                SmallSort(first, last, last, ctx);
-            return;
-        }
-        int count = span >> 3;
-        Entry* mid = first + count / 2;
-        Entry* final = last - 1;
-        Entry* pivot;
-        if (((EntryLess*)&depth)->Less(first, mid)) {
-            if (((EntryLess*)&depth)->Less(mid, final))
-                pivot = mid;
-            else if (((EntryLess*)&depth)->Less(first, final))
-                pivot = final;
-            else
-                pivot = first;
-        } else {
-            if (((EntryLess*)&depth)->Less(first, final))
-                pivot = first;
-            else if (((EntryLess*)&depth)->Less(mid, final))
-                pivot = final;
-            else
-                pivot = mid;
-        }
-        Entry copy = *pivot;
-        if (copy.ref)
-            copy.ref->refCount++;
-        Entry* cut = Partition(first, last, copy, ctx);
-        depth--;
-        QuickSort(cut, last, depth, ctx);
+    while (((last - first) > 28) && (depth > 0)) {
+        Entry* const cut = PartitionSorted(first, last, EntryMedian::Of(*first, *(first + (last - first) / 2), *(last - 1), *(const EmptyEntryLess*)&depth), less);
+        QuickSort(cut, last, --depth, less);
         last = cut;
     }
+    if (depth == 0)
+        SortTail(first, last, last, less);
 }
 
 // ---------------------------------------------------------------------------------------------------
