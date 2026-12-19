@@ -463,50 +463,77 @@ static inline bool AnyFlag(unsigned v) {
 }
 
 // ---------------------------------------------------------------------------
+// A slot of the sparse node table, with the node's state bits.
+struct NodeState {
+    int      m_00;
+    char     m_pad04[0x220];
+    unsigned m_flags;                       // +0x224
+    unsigned m_id;                          // +0x228
+    char     m_pad22c[8];
+    bool Test(int bit) const { return ((m_flags >> bit) & 1) != 0; }
+    bool IsShown() const { return Test(4) || Test(1) || Test(2); }
+};
+struct NodeSlot { unsigned m_bits; NodeState m_node; };     // 0x238 bytes
+struct NodeTable {
+    NodeSlot* m_begin;
+    NodeSlot* m_end;
+    int       m_08[3];
+    unsigned  m_first;
+    NodeSlot* begin() const { return m_first < 0x3fffffff ? m_begin + m_first : m_end; }
+    NodeSlot* end() const { return m_end; }
+};
+static __forceinline void* FindNodeObject(Hashtable& map, const unsigned& id)
+{
+    void* result = 0;
+    Iter8 it = map.find(id);
+    if (map.mpBucketArray[map.mnBucketCount] != it.node)
+        result = *(void**)(it.node + 4);
+    return result;
+}
+struct NodeHider { void SetHidden(void* object, bool hidden); };    // 0x00f3bbd0
+// Walks the used slots of the sparse table.
+struct NodeIterator
+{
+    NodeSlot* m_current;
+    NodeIterator(NodeSlot* current) : m_current(current) {}
+    static bool IsLast(const NodeSlot* slot) { return ((slot->m_bits >> 30) & 1) != 0; }
+    static bool IsEmpty(const NodeSlot* slot) { return ((slot->m_bits >> 31) & 1) != 0; }
+    __forceinline void Next()
+    {
+        do {
+            const NodeSlot* const current = m_current;
+            ++m_current;
+            if (IsLast(current))
+                break;
+        } while (IsEmpty(m_current));
+    }
+};
 // @ 0x00f3d900
 // ---------------------------------------------------------------------------
 
-void cSec3::FUN_00f3d900() {
-    if (F(0x8c) != 0) {
-        void* h = FUN_00f3d780(F(0x8c));
-        if (h) {
-            bool any = AnyFlag(I(F(0x8c), 0x224));
-            FUN_00f3bbd0(h, !any);
-        }
+void cSec3::FUN_00f3d900()
+{
+    if (PI(this, 0x8c)) {
+        void* const object = FUN_00f3d780(F(0x8c));
+        if (object)
+            ((NodeHider*)this)->SetHidden(object, !((NodeState*)PI(this, 0x8c))->IsShown());
     }
-    char* inner = (char*)F(0x10);
-    char* e;
-    if ((unsigned)I(inner, 0x2c24) < 0x3fffffff)
-        e = (char*)(I(inner, 0x2c24) * 0x238 + I(inner, 0x2c10));
-    else
-        e = (char*)I(inner, 0x2c14);
-    char* end = (char*)I(inner, 0x2c14);
-    while (end != e) {
-        void* h;
-        if (e + 4 == (char*)F(0x8c)) {
-            h = SP_NounManager()->GetAvatar();
-        } else {
-            h = FUN_00f3d780((int)(e + 4));
-        }
-        if (h) {
-            bool any = AnyFlag(I(e + 4, 0x224));
-            char* obj = (char*)FUN_00b18e00(h);
-            *(bool*)(obj + 0x6e) = any;
-            char* r = (char*)VFN(obj, 0xac, void*, (void*))(obj);
-            if (r) {
-                if (any) {
-                    I(r, 4) |= 8;
-                    *(char*)(r + 0x5c) = 1;
-                } else {
-                    I(r, 4) &= ~8;
-                }
+    NodeIterator it((*(NodeTable*)((char*)PI(this, 0x10) + 0x2c10)).begin());
+    for (NodeSlot* const end = (*(NodeTable*)((char*)PI(this, 0x10) + 0x2c10)).end(); end != it.m_current; it.Next()) {
+        NodeState* const node = &it.m_current->m_node;
+        void* const object = (node == (NodeState*)PI(this, 0x8c)) ? SP_NounManager()->GetAvatar() : FindNodeObject(*(Hashtable*)((char*)this + 0xb0), node->m_id);
+        if (object) {
+            const bool hidden = !node->IsShown();
+            char* const info = (char*)FUN_00b18e00(object);
+            *(bool*)(info + 0x6e) = !hidden;
+            char* const part = (char*)VFN(info, 0xac, void*, (void*))(info);
+            if (part) {
+                if (!hidden) {
+                    I(part, 4) |= 8;
+                    part[0x5c] = 1;
+                } else
+                    I(part, 4) &= ~8;
             }
-        }
-        for (;;) {
-            unsigned hdr = *(unsigned*)e;
-            e += 0x238;
-            if ((hdr >> 0x1e) & 1) break;
-            if (!((*(unsigned*)e >> 0x1f) & 1)) break;
         }
     }
 }
