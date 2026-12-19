@@ -5,5 +5,5 @@
 00ff1650
 00ff1840
 00ff19c0
-00ff1cb0
+00ff1cb0  128  schedule: the summary is a u16[14] filled by a loop (cl expands it to movzx/shl/or and seven stores); barriers after f3c, mAEnd and mBCap keep the stores in order. Left: the first xor eax,eax, push edi and movzx edx,ax sit one block away from retail
 00ff2060

@@ -5,3 +5,4 @@ slices/s00f2c470/s00f2c470.cpp  ?FUN_00f2d090@@YIDPADHPAUVObj@@@Z  00f2d090  /O2
 slices/s00f2c470/s00f2c470.cpp  ?FUN_00f2cfa0@@YAPADPAD00@Z  00f2cfa0  /O2 /MD /Gy /EHsc /TP
 slices/s00f2c470/s00f2c470.cpp  ?FUN_00f2d5e0@@YAPAUBig238@@PAU1@00@Z  00f2d5e0  /O2 /MD /Gy /EHsc /TP
 slices/s00f2c470/s00f2c470.cpp  ?DoInsertValues@Vec34@@QAEXPAUE34@@IABU2@@Z  00f2cb50  /O2 /MD /Gy /EHsc /TP
+slices/s00f2c470/s00f2c470.cpp  ?FUN_00f2ced0@@YAPAURec188@@PAU1@00@Z  00f2ced0  /O2 /MD /Gy /EHsc /TP

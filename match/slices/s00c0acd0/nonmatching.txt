@@ -1,3 +1,3 @@
 00c0acd0
 00c0bb20 [equiv REFUTED 2026-11-13 (angr, exact call pairing): the source computes something else, fix the logic before codegen levers; differs in ret#0 st-slot7]
-00c0bc20
+00c0bc20  6  other: one block left: retail zeroes the position with three registers (xor eax / xor ecx / xor edx, then three stores), ours stores three immediates. Returns Serialize's result; the vector is copied as words, and the word writers need the value as an inline parameter copied to a local

@@ -1,5 +1,6 @@
 // Slice s00ff1cb0: city data record initializer (SPGonzago cCityData).
 // Flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+#include <intrin.h>
 typedef unsigned int   u32;
 typedef unsigned short u16;
 typedef unsigned char  u8;
@@ -38,7 +39,7 @@ struct CityData {
     u16*  mBEnd;                   // 0x54
     u16*  mBCap;                   // 0x58
     u32   pad5c;
-    u32   mSummary[7];             // 0x60
+    u16   mSummary[14];            // 0x60
     OrnamentVector mBuildings;     // 0x7c
     u32   pad88, pad8c;
     u32   m90[3];                  // 0x90
@@ -64,14 +65,17 @@ CityData* CityData::Init()
     f1c = 0.0f;
     f30 = 0.0f;
     f3c = 0.0f;
+    _ReadWriteBarrier();
     i34 = -1;
     i38 = -1;
     mABegin = g_1667bac;
     mAEnd = g_1667bac;
+    _ReadWriteBarrier();
     mACap = g_1667bae;
     mBBegin = g_1667bac;
     mBEnd = g_1667bac;
     mBCap = g_1667bae;
+    _ReadWriteBarrier();
     mBuildings.mBegin = 0;
     mBuildings.mEnd = 0;
     mBuildings.mCap = 0;
@@ -79,8 +83,8 @@ CityData* CityData::Init()
     mHandles.mBegin = 0; mHandles.mEnd = 0; mHandles.mCap = 0;
     uBC = 0;
     uC0 = 0;
-    u16 zero = 0;
-    mSummary[0] = mSummary[1] = mSummary[2] = mSummary[3] = mSummary[4] = mSummary[5] = mSummary[6] = zero | (zero << 16);
+    for (int i = 0; i < 14; i++)
+        mSummary[i] = 0;
     mBuildings.reserve(10);
     mHandles.reserve(8);
     return this;

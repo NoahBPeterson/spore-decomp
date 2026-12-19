@@ -20,6 +20,7 @@ extern "C" ShaderStackEntry13 g_shaderStack[];      // 0x016312f0
 int g_1632bf0 = 0;                       // 0x01632bf0
 extern void* g_16f65a8[];                   // 0x016f65a8
 
+static __forceinline bool SameKey(const unsigned short& a, const unsigned short& b) { return a == b; }
 // @ 0x00777b50
 namespace SP {
 void SetShaderData(rw::graphics::EmbeddedState * a)
@@ -36,19 +37,18 @@ void SetShaderData(rw::graphics::EmbeddedState * a)
     if (flags & 0x100000)
         p += (*reinterpret_cast<unsigned short*>(p + 0xc) + 2) * 12;
     ShaderRecord13* rec = reinterpret_cast<ShaderRecord13*>(p);
-    unsigned short key = rec->mKey;
-    while (key != 0) {
-        unsigned char* next = reinterpret_cast<unsigned char*>(rec) + 8;
+    p += 8;
+    while (!SameKey(0, rec->mKey)) {
         if (rec->mSize > 0)
-            next += rec->mSize + rec->mOffset;
+            p += rec->mSize + rec->mOffset;
         else
-            next += 4;
-        g_shaderStack[top].mKey = key;
+            p += 4;
+        g_shaderStack[top].mKey = rec->mKey;
         g_shaderStack[top].mValue = g_16f65a8[rec->mKey];
         ++top;
-        rec = reinterpret_cast<ShaderRecord13*>(next);
         g_1632bf0 = top;
-        key = rec->mKey;
+        rec = reinterpret_cast<ShaderRecord13*>(p);
+        p += 8;
     }
 }
 }  // namespace SP

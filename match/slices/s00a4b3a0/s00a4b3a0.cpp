@@ -105,24 +105,14 @@ void gfxstub_deleteforkey(void* key)
 // 0x00a4b830  canvas_relocate: apply a new position from two "%dx%d+%d+%d" strings
 // ===========================================================================
 // @ 0x00a4b830
-void canvas_relocate(int flags, void* obj, const char* geom, int originY, const char* geom2)
+void canvas_relocate(t_glist* x, t_symbol canvasgeom, t_symbol topgeom)
 {
-    int w = 0, h = 0, x = 0, y = 0;
-    int w2 = 0, h2 = 0, x2 = 0, y2 = 0;
-    int n = sscanf(geom, "%dx%d+%d+%d", &w, &h, &x, &y);
-    if (n >= 4) {
-        sscanf(geom2, "%dx%d+%d+%d", &w2, &h2, &x2, &y2);
-    }
-    if (w > 5 && h > 5) {
-        canvas_setbounds((t_glist*)obj, x, h + x, w + y, y);
-    }
-    (void)flags;
-    (void)obj;
-    (void)originY;
-    (void)w2;
-    (void)h2;
-    (void)x2;
-    (void)y2;
+    int cxpix, cypix, cw, ch, txpix, typix, tw, th;
+    if (sscanf(canvasgeom.s_name, "%dx%d+%d+%d", &cw, &ch, &cxpix, &cypix) < 4 ||
+        sscanf(topgeom.s_name, "%dx%d+%d+%d", &tw, &th, &txpix, &typix) < 4)
+        ;
+    if (cw > 5 && ch > 5)
+        canvas_setbounds(x, txpix, typix, txpix + cw, typix + ch);
 }
 
 // ===========================================================================

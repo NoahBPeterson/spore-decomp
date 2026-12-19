@@ -2,6 +2,7 @@
 // fixed_hash_map rehash/node allocation, hashtable find/insert, list<uint64>, serializer helpers.
 #include "types.h"
 #include <string.h>
+#include <intrin.h>
 
 // EA allocator entry points (0x00F473A0 / 0x00F47380)
 void* operator new[](size_t size, const char* pName, int flags, unsigned debugFlags, const char* file, int line); // 0x00f473a0
@@ -965,7 +966,7 @@ struct CollectableItemsVtables {
 // The constructor's code shows two bases: the ref-counted content-object head (vptr, the
 // second vtable, the ref count and the "unknown items unlocked" flag) and the member block
 // below it, whose initialisers the constructor emits after the two hashtable constructions.
-class cCollectableItemsBase {
+class __declspec(novtable) cCollectableItemsBase {   // the vtables are stored by hand
 public:
     virtual void _v0();
     void* vtbl4;
@@ -981,7 +982,7 @@ inline cCollectableItemsBase::~cCollectableItemsBase()
 }
 
 
-class cCollectableItems : public cCollectableItemsBase {
+class __declspec(novtable) cCollectableItems : public cCollectableItemsBase {
 public:
     cItemSetRBTree mItemSets;             // +0x10
     char pad_tree[0x148c - 0x10 - sizeof(cItemSetRBTree)];
@@ -1192,26 +1193,38 @@ __forceinline void cCollectableItems::resetItemLevels()
 // @ 0x00597e00
 cCollectableItems::cCollectableItems()
 {
-    // Base-class construction: the +0x4 slot is first pointed at the
-    // construction-time vtable, then at the final ref-counted table.
     vtbl4 = CollectableItemsVtables::construction();
+    _ReadWriteBarrier();
     mRefCount = 0;
+    _ReadWriteBarrier();
     (*(void**)this) = CollectableItemsVtables::primary();
     vtbl4 = CollectableItemsVtables::refCounted();
     mbUnknownItemsAreUnlocked = true;
     FUN_00597ad0(&mItemSets);
-    uint8_t e = 0, h = 0;
-    ((StaticInfoCtor*)&mStaticItemInfos)->Construct(&h, &e);
-    ((ItemStatusCtor*)&mItemStatusInfos)->Construct(&h, &e);
+    uint8_t *hash, *equal;                  // empty function objects: only their address is passed
+    { uint8_t h; hash = &h; }
+    { uint8_t e; equal = &e; }
+    ((StaticInfoCtor*)&mStaticItemInfos)->Construct(hash, equal);
+    ((ItemStatusCtor*)&mItemStatusInfos)->Construct(hash, equal);
+    const float one = kRealOne;
     mNumUnlocksPerLevel.mpBegin = 0;
     mNumUnlocksPerLevel.mpEnd = 0;
     mNumUnlocksPerLevel.mpCapacity = 0;
     mUnlockPoints = 0;
     mDefaultItemGroupId = 0;
-    mFindPercentageLevelMultiplier = kRealOne;
-    mGlobalFindPercentageMultiplier = kRealOne;
-    nilNode(mNewItems);
-    resetItemLevels();
+    mFindPercentageLevelMultiplier = one;
+    mGlobalFindPercentageMultiplier = one;
+    _ReadWriteBarrier();
+    eastl::ListNodeBase* node = &mNewItems.mNode;
+    node->mpNext = node;
+    node->mpPrev = node;
+    mItemLevels.mRehashPolicy.mfMaxLoadFactor = one;
+    mItemLevels.mRehashPolicy.mfGrowthFactor = g_1470f1c;
+    _ReadWriteBarrier();
+    mItemLevels.mnElementCount = 0;
+    mItemLevels.mRehashPolicy.mnNextResize = 0;
+    mItemLevels.mnBucketCount = 1;
+    mItemLevels.mpBucketArray = (ItemCountMap::node_type**)gpEmptyBucketArray;
 }
 
 // fixed_hash_map<uint64_t, uint64_t, 64> local used by BuildSetSummary

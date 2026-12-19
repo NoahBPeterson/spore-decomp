@@ -2437,9 +2437,38 @@ int cSPUIAssetBrowser::FUN_00645d90()
 void cSPUIAssetBrowser::FUN_00645db0(Elem* other)
 { other->a = 0; }
 
+struct SelectedItem { virtual void s0(); virtual void s1(); virtual void s2(); virtual void* GetItem(); };
+struct PublishTarget { void FUN_005cd130(void* item); };     // 0x005cd130
+extern Key3 g152584c;                                        // 0x0152584c
 // @ 0x00645e20
 __declspec(noinline) void cSPUIAssetBrowser::ShowPublishDialog()
-{ gPartialCall3(); }
+{
+    mb24d = false;
+    VecEnt20& v = AT(VecEnt20, 0xcc);
+    Ent20* begin = v.mpBegin;
+    if (begin != v.mpEnd) {
+        _ReadWriteBarrier();
+        if (v.mpEnd - begin == 1) {
+            _ReadWriteBarrier();
+            Ent20* front = v.mpBegin;
+            SelectedItem* item = (SelectedItem*)front->e;
+            if (item) {
+                SelectedItem* only;
+                if (front == v.mpEnd) {
+                    only = 0;
+                } else {
+                    _ReadWriteBarrier();
+                    only = v.mpEnd - front == 1 ? item : 0;
+                }
+                PublishTarget* target = (PublishTarget*)g_15ee298;
+                target->FUN_005cd130(only->GetItem());
+            }
+        }
+    }
+    FUN_00809db0(&AT(char, 4), &g152584c);
+    mField230 = 2;
+    mb24e = true;
+}
 
 // @ 0x00645ff0
 void __stdcall FUN_00645ff0(Elem* first, Elem* last)

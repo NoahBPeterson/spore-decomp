@@ -466,33 +466,36 @@ hkConstraintMotor* hkSpringDamperConstraintMotorEx::clone() const
 // @ 0x1090910
 void hkSphereMotionEx::getInertiaWorld(hkMatrix3& out) const
 {
-	hkMatrix3 m;
-	m.m_col0.x = m.m_col0.y = m.m_col0.z = m.m_col0.w = 0.0f;
-	m.m_col1.x = m.m_col1.y = m.m_col1.z = m.m_col1.w = 0.0f;
-	m.m_col2.x = m.m_col2.y = m.m_col2.z = m.m_col2.w = 0.0f;
 	float v = g_hkOne_01485720 / m_particleMinInertiaDiagInv;
-	m.m_col0.x = v;
-	m.m_col1.y = v;
-	m.m_col2.z = v;
-	out = m;
-	// The original leaves &out in eax at exit (the source returned the matrix reference).
-	*(volatile hkMatrix3*)&out;
+	__declspec(align(16)) hkVector4 zero;
+	zero.x = 0.0f; zero.y = 0.0f; zero.z = 0.0f; zero.w = 0.0f;
+	unsigned int* q = (unsigned int*)&out;
+	q[0] = 0; q[1] = 0; q[2] = 0; q[3] = 0;
+	q[4] = 0; q[5] = 0; q[6] = 0; q[7] = 0;
+	q[8] = 0; q[9] = 0; q[10] = 0; q[11] = 0;
+	_ReadWriteBarrier();
+	out.m_col0.x = v;
+	out.m_col1.y = v;
+	out.m_col2.z = v;
 }
 
+static __forceinline void setDiagonal(hkMatrix3& m, float a, float b, float c)
+{
+	__declspec(align(16)) hkVector4 zero;
+	zero.x = 0.0f; zero.y = 0.0f; zero.z = 0.0f; zero.w = 0.0f;
+	unsigned int* q = (unsigned int*)&m;
+	q[0] = 0; q[1] = 0; q[2] = 0; q[3] = 0;
+	q[4] = 0; q[5] = 0; q[6] = 0; q[7] = 0;
+	q[8] = 0; q[9] = 0; q[10] = 0; q[11] = 0;
+	_ReadWriteBarrier();
+	m.m_col0.x = a;
+	m.m_col1.y = b;
+	m.m_col2.z = c;
+}
 // @ 0x1090a20
 void hkSphereMotionEx::getInertiaLocal(hkMatrix3& out) const
 {
-	hkMatrix3 m;
-	m.m_col0.x = m.m_col0.y = m.m_col0.z = m.m_col0.w = 0.0f;
-	m.m_col1.x = m.m_col1.y = m.m_col1.z = m.m_col1.w = 0.0f;
-	m.m_col2.x = m.m_col2.y = m.m_col2.z = m.m_col2.w = 0.0f;
-	float v = m_particleMinInertiaDiagInv;
-	m.m_col0.x = v;
-	m.m_col1.y = v;
-	m.m_col2.z = v;
-	out = m;
-	// The original leaves &out in eax at exit (the source returned the matrix reference).
-	*(volatile hkMatrix3*)&out;
+	setDiagonal(out, m_particleMinInertiaDiagInv, m_particleMinInertiaDiagInv, m_particleMinInertiaDiagInv);
 }
 
 // hkMath::max2 (by value)

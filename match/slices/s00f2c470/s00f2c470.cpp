@@ -456,26 +456,36 @@ void Vec34::DoInsertValues(E34* position, uint n, const E34& value)
 }
 
 // @ 0x00f2ced0
-char* FUN_00f2ced0(char* first, char* last, char* out)
-{
-    while (first != last) {
-        if (out) {
-            *(int*)(out + 0x00) = *(int*)(first + 0x00);
-            *(int*)(out + 0x04) = *(int*)(first + 0x04);
-            *(int*)(out + 0x08) = *(int*)(first + 0x08);
-            *(int*)(out + 0x0c) = *(int*)(first + 0x0c);
-            *(char*)(out + 0x10) = *(char*)(first + 0x10);
-            *(int*)(out + 0x14) = *(int*)(first + 0x14);
-            *(int*)(out + 0x2c) = 0;
-            *(void**)(out + 0x18) = out + 0x30;
-            *(void**)(out + 0x1c) = out + 0x30;
-            *(void**)(out + 0x20) = out + 0x184;
-            ((TC1)FUN_00dfcb00)(out + 0x18, first + 0x18);
-            *(int*)(out + 0x184) = *(int*)(first + 0x184);
-        }
-        first += 0x188;
-        out += 0x188;
+struct FixedVec44 {                    // eastl::fixed_vector<0x44-byte value, 5>
+    char* mpBegin;                     // +0x00
+    char* mpEnd;                       // +0x04
+    char* mpCapacity;                  // +0x08
+    int   pad0c[2];
+    void* mpOverflow;                  // +0x14
+    char  mBuffer[5][0x44];            // +0x18
+    FixedVec44& assign(const FixedVec44& o);           // 0x00dfcb00  operator=
+    FixedVec44(const FixedVec44& o)
+    {
+        mpOverflow = 0;
+        mpBegin = mBuffer[0];
+        mpEnd = mBuffer[0];
+        mpCapacity = mpBegin + sizeof(mBuffer);
+        assign(o);
     }
+};
+struct Rec188 {
+    int   a, b, c, d;                  // +0x00
+    char  e;                           // +0x10
+    int   f;                           // +0x14
+    FixedVec44 mItems;                 // +0x18
+    int   g;                           // +0x184
+};
+inline void* operator new(unsigned, Rec188* p) { return p; }
+// @ 0x00f2ced0
+Rec188* FUN_00f2ced0(Rec188* first, Rec188* last, Rec188* out)
+{
+    for (; first != last; ++first, ++out)
+        new (out) Rec188(*first);
     return out;
 }
 
