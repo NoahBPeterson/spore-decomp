@@ -240,7 +240,7 @@ struct Arena
     static unsigned int RefixStart(ArenaIterator* pIterator);       // 0x011e3780
     static unsigned int RefixNext(ArenaIterator* pIterator);        // 0x011e3940
     static unsigned int FixupNext(ArenaIterator* pIterator);                // 0x011e39e0
-    static void GetResourceDescriptor(SizeAndAlignment* pOut, unsigned int nCount,
+    static ResourceDescriptor GetResourceDescriptor(unsigned int nCount,
                                       unsigned int nFlags, void* pUnused,
                                       ArenaSectionList* pManifest,
                                       SizeAndAlignment* pExtra);    // 0x011e3190
@@ -346,16 +346,8 @@ struct SectionSlot
 struct DescriptorList
 {
     SizeAndAlignment m_descriptors[4];  // +0x00
-    SectionSlot mSectionA;              // +0x20
-    SectionSlot mSectionB;              // +0x40
-    SectionSlot mSectionC;              // +0x60
-    SectionSlot mSectionD;              // +0x80
 
-    DescriptorList()
-    {
-        m_descriptors[0].mnBase = 0x98;
-        m_descriptors[0].mnAlignment = 4;
-    }
+    DescriptorList() { m_descriptors[0] = SizeAndAlignment(0x98, 4); }
     void Add(const SizeAndAlignment* pDescriptor);                   // 0x011e23b0
 };
 
@@ -830,7 +822,7 @@ void RefixContextImpl::Serialize(ArenaDictEntry* pEntry)
 
 // --------------------------------------------------------------- arena::Arena::GetResourceDescriptor
 // @ 0x011e3190
-void Arena::GetResourceDescriptor(SizeAndAlignment* pOut, unsigned int nCount, unsigned int nFlags,
+ResourceDescriptor Arena::GetResourceDescriptor(unsigned int nCount, unsigned int nFlags,
                                   void* pUnused, ArenaSectionList* pManifest,
                                   SizeAndAlignment* pExtra)
 {
@@ -838,7 +830,12 @@ void Arena::GetResourceDescriptor(SizeAndAlignment* pOut, unsigned int nCount, u
 
     if (nFlags == 0)
     {
-        list.Add((SizeAndAlignment*)rw_section_init_descriptor(&list.mSectionA,
+        SectionSlot sectionA;
+        SectionSlot sectionB;
+        SectionSlot sectionC;
+        SectionSlot sectionD;
+
+        list.Add((SizeAndAlignment*)rw_section_init_descriptor(&sectionA,
                                                                pManifest->mnCount));
         for (unsigned int i = 0; i != pManifest->mnCount; ++i)
         {
@@ -847,23 +844,24 @@ void Arena::GetResourceDescriptor(SizeAndAlignment* pOut, unsigned int nCount, u
                 continue;
             unsigned int nTypeId = pSection->mpType->mnTypeId;
             if (nTypeId == 0x10005)
-                list.Add((SizeAndAlignment*)rw_section_init_descriptor(&list.mSectionA, pSection->mnValue));
+                list.Add((SizeAndAlignment*)rw_section_init_descriptor(&sectionA, pSection->mnValue));
             else if (nTypeId == 0x10006)
-                list.Add((SizeAndAlignment*)rw_section_init_table12(&list.mSectionB, pSection->mnValue));
+                list.Add((SizeAndAlignment*)rw_section_init_table12(&sectionB, pSection->mnValue));
             else if (nTypeId == 0x10007)
-                list.Add((SizeAndAlignment*)rw_section_init_table1c(&list.mSectionC));
+                list.Add((SizeAndAlignment*)rw_section_init_table1c(&sectionC));
             else if (nTypeId == 0x10008)
-                list.Add((SizeAndAlignment*)rw_section_init_table0c(&list.mSectionD));
+                list.Add((SizeAndAlignment*)rw_section_init_table0c(&sectionD));
         }
         list.Add(pExtra);
     }
 
-    SizeAndAlignment total[4];
-    total[0].mnBase = nCount * 0x18;
-    total[0].mnAlignment = 4;
-    list.Add(total);
+    {
+        ResourceDescriptor total;
+        total.m_slots[0] = SizeAndAlignment(nCount * 0x18, 4);
+        list.Add((SizeAndAlignment*)&total);
+    }
 
-    memcpy(pOut, list.m_descriptors, sizeof(list.m_descriptors));
+    return *(ResourceDescriptor*)list.m_descriptors;
 }
 
 // --------------------------------------------------------------- atom table singleton
