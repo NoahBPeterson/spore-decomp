@@ -700,30 +700,6 @@ cNpcTribeController::~cNpcTribeController()
 }
 
 // ===========================================================================
-// @ 0x00cc5700
-// ===========================================================================
-void __declspec(noinline) cNpcTribeController::PurgeTimersAndSerialize(void* pStream)
-{
-    cTimerMap* pMap = &mBabyGrowthTimers;
-    cTimerNode* pNode = pMap->begin();
-    while (pNode != pMap->end())
-    {
-        cFeedbackEvent* pEvent = pNode->mValue.Event();
-        if (pEvent && !pEvent->IsDone() && pEvent->mbField135)
-        {
-            pNode = (cTimerNode*)RBTreeIncrement(pNode);
-            continue;
-        }
-        cTimerNode* pNext;
-        pMap->Erase(&pNext, pNode);
-        pNode = pNext;
-    }
-
-    cVarListSerializer serializer(this, (void*)0x157ea38, (const char*)0x1a80d26);
-    serializer.Serialize(pStream);
-}
-
-// ===========================================================================
 // SP::ValidateHerdLocationsForTribe
 // ===========================================================================
 struct cVertexDesc
@@ -1112,3 +1088,104 @@ TribeController::TribeController() : mnDatafc(0)
 {
 }
 }  // namespace port_00cc5a70
+
+// ---------------------------------------------------------------------------
+// 0x00cc5700: the same code as 0x00cc5700, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00cc5700 {
+void __cdecl operator delete[](void* p) throw();                    // 0x00f47380
+struct Stream;
+struct TribeController;
+extern const int kTribeTable[];                                     // 0x0157ea38
+struct Serializer {
+    int mnData0[0x285];
+    Serializer(void* pObject, const int* pTable, unsigned nID);     // 0x00692f90
+    bool Write(Stream* pStream);                                    // 0x00692900
+};
+struct Timer {
+    __int64 mnData0[4];
+    ~Timer();                       // 0x00b638b0
+};
+struct Tribe {
+    virtual void AddRef();
+    virtual void Release();         // +0x04
+    virtual void v08();
+    virtual void v0c();
+    virtual void v10();
+    virtual void v14();
+    virtual void v18();
+    virtual void v1c();
+    virtual void v20();
+    virtual void v24();
+    virtual void v28();
+    virtual bool IsDestroyed();     // +0x2c
+    char mData4[0x131];
+    bool mbActive;                  // +0x135
+    bool IsEmpty();                 // 0x00c0b770
+};
+struct TribePtr {
+    Tribe* mpObject;
+    ~TribePtr() { if (mpObject) mpObject->Release(); }
+};
+struct Pair { TribePtr first; Timer second; };
+struct Node {
+    Node* mpNodeRight;
+    Node* mpNodeLeft;
+    Node* mpNodeParent;
+    char  mColor;
+};
+struct ValueNode : Node { Pair mValue; };                           // +0x10
+Node* __cdecl RBTreeIncrement(const Node* pNode);                   // 0x00921580
+void __cdecl RBTreeErase(Node* pNode, Node* pNodeAnchor);           // 0x00921880
+struct Iterator {
+    Node* mpNode;
+    Iterator(Node* p) : mpNode(p) {}
+    Pair* operator->() const { return &((ValueNode*)mpNode)->mValue; }
+    Iterator& operator++() { mpNode = RBTreeIncrement(mpNode); return *this; }
+    bool operator!=(const Iterator& x) const { return mpNode != x.mpNode; }
+};
+// eastl::map<TribePtr, Timer>
+struct TribeMap {
+    int      mCompare;
+    Node     mAnchor;               // +0x04
+    unsigned mnSize;                // +0x14
+    Iterator begin() { return Iterator(mAnchor.mpNodeLeft); }
+    Iterator end() { return Iterator(&mAnchor); }
+    Iterator erase(Iterator position)
+    {
+        Iterator itNext(position);
+        --mnSize;
+        ++itNext;
+        RBTreeErase(position.mpNode, &mAnchor);
+        ValueNode* const pNode = (ValueNode*)position.mpNode;
+        pNode->mValue.~Pair();
+        operator delete[](pNode);
+        return itNext;
+    }
+};
+struct TribeListener { virtual bool Write(Stream* pStream); int mnData4; };
+struct TribeBase { virtual void v00(); int mnData4; };
+struct TribeSaver : TribeBase, TribeListener {
+    char     mData10[0x50];
+    TribeMap mTribes;               // +0x60
+    virtual bool Write(Stream* pStream);
+    __forceinline void RemoveDestroyedTribes()
+    {
+        for (Iterator it = mTribes.begin(); it != mTribes.end();) {
+            Tribe* const pTribe = it->first.mpObject;
+            if (pTribe && !pTribe->IsDestroyed() && pTribe->mbActive && !pTribe->IsEmpty())
+                ++it;
+            else
+                it = mTribes.erase(it);
+        }
+    }
+};
+
+// @ 0x00cc5700
+bool TribeSaver::Write(Stream* pStream)
+{
+    RemoveDestroyedTribes();
+    Serializer serializer(this, kTribeTable, 0x1a80d26);
+    return serializer.Write(pStream);
+}
+}  // namespace port_00cc5700
