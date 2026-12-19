@@ -2065,16 +2065,52 @@ void MeshBuild::Build()
     mTotal = counter;
 }
 
-// @ 0x00723680
-IntVecObj::IntVecObj(int n)
+struct Object_00723680 {
+    virtual ~Object_00723680();
+};
+struct AtomicCount_00723680 {
+    volatile long mnValue;
+    AtomicCount_00723680(long value) { SetValue(value); }
+    long SetValue(long value) { return _InterlockedExchange(&mnValue, value); }
+};
+struct RefCounted_00723680 {
+    AtomicCount_00723680 mnRefCount;   // +0x04
+    RefCounted_00723680() : mnRefCount(0) {}
+    virtual ~RefCounted_00723680();
+};
+struct IntAllocator_00723680 {
+    IntAllocator_00723680() {}
+};
+static __forceinline void FillInts_00723680(int* first, unsigned int count, const int& value)
 {
-    mVec.Alloc(n, &n);
-    int* p = mVec.mpBegin;
-    if ((uint32_t)n > 0) {
-        for (int i = n; i != 0; --i) *p++ = 0;
+    for (; count > 0; --count, ++first)
+        *first = value;
+}
+struct IntVectorBase_00723680 {
+    int* mpBegin;   // +0x00
+    int* mpEnd;   // +0x04
+    int* mpCapacity;   // +0x08
+    int mAllocator[2];   // +0x0c
+    IntVectorBase_00723680(unsigned int count, const IntAllocator_00723680& allocator);   // 0x004aa350
+};
+struct IntVector_00723680 : IntVectorBase_00723680 {
+    __forceinline explicit IntVector_00723680(unsigned int count, const IntAllocator_00723680& allocator = IntAllocator_00723680()) : IntVectorBase_00723680(count, allocator)
+    {
+        FillInts_00723680(mpBegin, count, 0);
+        mpEnd = mpBegin + count;
     }
-    mVec.mpEnd = mVec.mpBegin + n;
-    mField20 = 0;
+    ~IntVector_00723680();
+};
+struct IntArray_00723680 : Object_00723680, RefCounted_00723680 {
+    IntVector_00723680 mValues;   // +0x0c
+    int mnReserved;   // +0x20
+    IntArray_00723680(int count);
+    virtual ~IntArray_00723680();
+};
+// @ 0x00723680
+IntArray_00723680::IntArray_00723680(int count)
+    : mValues(count), mnReserved(0)
+{
 }
 
 // @ 0x00723720
