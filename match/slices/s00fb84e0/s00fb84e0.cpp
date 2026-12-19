@@ -217,29 +217,28 @@ float PlanetColor::SampleRampScaled(float t, float scale)
     return 0.0f;
 }
 
+extern "C" float g_15b15c0, g_16d66f4, g_15b15bc, g_16d66f0, g_15b15b8, g_15b15b4, g_15b15b0, g_15b15ac, g_15b15a8, g_15b15a4, g_15b15a0, g_15b159c;
+static __forceinline float Remap_fb88d0(float v, float a, float b, float c, float d) { return (v - a) / (b - a) * (d - c) + c; }
 // @ 0x00fb88d0
 float PlanetColor::GetRampFraction()
 {
-    float v = this->f30;
-    float o;
+    const float v = f30;
     float lo;
-    if (v < *(float*)0x15b15c0) {
-        o = ((v - *(float*)0x16d66f4) / (*(float*)0x15b15c0 - *(float*)0x16d66f4))
-            * (*(float*)0x15b15bc - *(float*)0x16d66f0) + *(float*)0x16d66f0;
+    float o;
+    if (v < g_15b15c0) {
+        o = Remap_fb88d0(v, g_16d66f4, g_15b15c0, g_16d66f0, g_15b15bc);
         lo = 0.999f;
-    } else if (v < *(float*)0x15b15b8) {
-        o = ((v - *(float*)0x15b15c0) / (*(float*)0x15b15b4 - *(float*)0x15b15c0))
-            * (*(float*)0x15b15b0 - *(float*)0x15b15ac) + *(float*)0x15b15ac;
-        lo = (1.0f - fabsf(this->f2c + this->f2c - 1.0f)) * 0.999f;
-    } else if (v < *(float*)0x15b15a8) {
-        o = *(float*)0x15b15b0;
+    } else if (v >= g_15b15b8 && v < g_15b15b4) {
+        o = Remap_fb88d0(v, g_15b15b8, g_15b15b4, g_15b15ac, g_15b15b0);
+        lo = (1.0f - fabsf(f2c + f2c - 1.0f)) * 0.999f;
+    } else if (v >= g_15b15a8) {
+        o = Remap_fb88d0(v, g_15b15a8, g_15b15a4, g_15b15a0, g_15b159c);
         lo = 0.999f;
     } else {
-        o = ((v - *(float*)0x15b15a8) / (*(float*)0x15b15a4 - *(float*)0x15b15a8))
-            * (*(float*)0x15b159c - *(float*)0x15b15a0) + *(float*)0x15b15a0;
+        o = g_15b15b0;
         lo = 0.999f;
     }
-    return (float)(int)(o * *(float*)0x13f2100) + lo;
+    return (float)SseRoundToInt(o * 255.0f) + lo;
 }
 
 // @ 0x00fb8a10

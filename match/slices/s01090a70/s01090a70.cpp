@@ -12,6 +12,9 @@ extern "C" char g_149df10[];
 
 #include "s01090a70.h"
 #include <math.h>
+#include <xmmintrin.h>
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
 #include <new>
 
 // ---------------------------------------------------------------------------------------------------------
@@ -98,6 +101,7 @@ void hkSphereMotionEx::applyAngularImpulseScaled(float scale, const hkVector4& i
 // @ 0x01090bf0
 void* hkSphereMotionEx::applyForcesAndBuildAccumulator(const hkStepInfo& stepInfo, hkVelocityAccumulator* acc)
 {
+    __m128 sseScratch = _mm_setzero_ps();
     float dt = stepInfo.m_deltaTime;
     float linScale = hkFloorZero(g_hkOne_01485720 - dt * m_linearDamping);
     m_linearVelocity.x = linScale * m_linearVelocity.x;
@@ -115,6 +119,7 @@ void* hkSphereMotionEx::applyForcesAndBuildAccumulator(const hkStepInfo& stepInf
     acc->m_invMass.x = invI;
     acc->m_invMass.y = invI;
     acc->m_invMass.z = invI;
+    acc->m_invMass.w = invI;
     acc->m_invMass.w = m_massInv;
 
     // interpolate the swept centre of mass between the two stored samples
@@ -123,10 +128,14 @@ void* hkSphereMotionEx::applyForcesAndBuildAccumulator(const hkStepInfo& stepInf
     const hkVector4& com1 = swept.m_centerOfMass1;
     float t = (stepInfo.m_startTime - com0.w) * com1.w;
     float g = g_hkOne_01485720 - t;
-    acc->m_sweptCenterOfMass.x = g * com0.x + t * com1.x;
-    acc->m_sweptCenterOfMass.y = g * com0.y + t * com1.y;
-    acc->m_sweptCenterOfMass.z = g * com0.z + t * com1.z;
-    acc->m_sweptCenterOfMass.w = g * com0.w + t * com1.w;
+    float gx = g * com0.x;
+    acc->m_sweptCenterOfMass.x = gx + t * com1.x;
+    float gy = g * com0.y;
+    acc->m_sweptCenterOfMass.y = gy + t * com1.y;
+    float gz = g * com0.z;
+    acc->m_sweptCenterOfMass.z = gz + t * com1.z;
+    float gw = g * com0.w;
+    acc->m_sweptCenterOfMass.w = gw + t * com1.w;
 
     acc->m_angularVelocity.x = m_angularVelocity.x;
     acc->m_angularVelocity.y = m_angularVelocity.y;
@@ -149,6 +158,7 @@ void* hkSphereMotionEx::applyForcesAndBuildAccumulator(const hkStepInfo& stepInf
     acc->m_rotation.m_col2.y = 0.0f;
     acc->m_rotation.m_col2.z = 0.0f;
     acc->m_rotation.m_col2.w = 0.0f;
+    _ReadWriteBarrier();
     acc->m_rotation.m_col0.x = 1.0f;
     acc->m_rotation.m_col1.y = 1.0f;
     acc->m_rotation.m_col2.z = 1.0f;

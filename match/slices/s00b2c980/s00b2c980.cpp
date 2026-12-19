@@ -545,26 +545,30 @@ void S::FUN_00b2d7c0(unsigned a, unsigned b, void* param4) {
 }
 
 // ---------------------------------------------------------------------------
-// @ 0x00b2d870 — drop vector entries near a position within a radius
 // ---------------------------------------------------------------------------
+struct NounEntry_b2d870 { char pad_00[0x10]; char* mpNoun; int mField14; };
+struct NounSpatial_b2d870 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14();
+    virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28(); virtual const float* GetPosition();
+};
+struct NounVector_b2d870 { NounEntry_b2d870* mpBegin; NounEntry_b2d870* mpEnd; };
+struct NounHost_b2d870 { char pad_000[0x15c]; NounVector_b2d870 mNouns; };
+// @ 0x00b2d870
 void S::FUN_00b2d870(float* pos, float radius) {
-  char* base = (char*)this;
-  char* end = *(char**)(base + 0x160);
-  char* e = *(char**)(base + 0x15c);
-  while (e != end) {
-    void* sub = *(void**)(e + 0x10);
-    if (sub) {
-      void* inner = *(void**)((char*)sub + 0x34);
-      float* p = (float*)((void*(__fastcall*)(void*, int))VFn(inner, 0x2c))(inner, 0);
-      float dx = pos[0] - p[0];
-      float dy = pos[1] - p[1];
-      float dz = pos[2] - p[2];
-      if (!(radius < dx * dx + dy * dy + dz * dz)) {
+  NounHost_b2d870* host = (NounHost_b2d870*)this;
+  for (NounEntry_b2d870* e = host->mNouns.mpBegin; e != host->mNouns.mpEnd; ++e) {
+    if (char* noun = e->mpNoun) {
+      const float* p = ((NounSpatial_b2d870*)(noun + 0x34))->GetPosition();
+      const float dx = pos[0] - p[0];
+      const float dy = pos[1] - p[1];
+      const float dz = pos[2] - p[2];
+      float d2 = dx * dx; d2 += dy * dy; d2 += dz * dz;
+      if (radius >= d2) {
         ((E*)this)->a6f0(e);
-        e = (char*)((S*)(base + 0x15c))->FUN_00b2d160(e);
-      }
+        e = (NounEntry_b2d870*)((S*)&host->mNouns)->FUN_00b2d160(e);
+      } else
+        ++e;
     }
-    e += 0x18;
   }
 }
 

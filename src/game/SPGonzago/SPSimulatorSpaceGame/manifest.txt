@@ -39,3 +39,4 @@
 ../src/game/SPGonzago/SPSimulatorSpaceGame.cpp  _SpaceGameGet  01002bd0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSimulatorSpaceGame.cpp  ??$uninitialized_copy_ptr@UDrawable_01006630@@@eastl@@YAPAUDrawable_01006630@@PAU1@00@Z  010066a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSimulatorSpaceGame.cpp  ?erase@UFOArray@@QAEPAUUFOElem@@PAU2@0@Z  01008850  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPSimulatorSpaceGame.cpp  ?BlowUpPlanet@SP@@YAXXZ  01004e50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

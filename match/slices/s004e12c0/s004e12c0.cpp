@@ -244,51 +244,66 @@ void* __fastcall ContainerIteratorHelper(void* self)
     return FUN_006bb5d0();
 }
 
-// rbtree map<Key, vector<uint>>::operator[]-style helper (0x004e1a90): look the key up and, when the lower bound
-// is a real node with a larger key, insert an empty vector at that hint. Returns the value pair.
-struct MapKey { uint32_t a, b, c; };
+// map<MapKey, vector<uint>>::operator[] (0x004e1a90): find the lower bound of the key and insert an empty vector
+// there when the key is not in the map yet.
+struct MapKey {
+    uint32_t a, b, c;
+    inline bool operator<(const MapKey& o) const
+    {
+        if (a != o.a)
+            return a < o.a;
+        if (c != o.c)
+            return c < o.c;
+        return b < o.b;
+    }
+};
+struct MapAllocator { uint32_t mFlags; inline MapAllocator() {} };
+struct MapKeyLess {
+    inline bool operator()(const MapKey& x, const MapKey& y) const { return x < y; }
+};
+struct MapVectorBase {
+    uint32_t* mpBegin; uint32_t* mpEnd; uint32_t* mpCapacity; uint32_t mAllocator[2];
+    inline MapVectorBase(const MapAllocator&) : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    ~MapVectorBase();                            // 0x00425990
+};
+inline void DestroyRange(uint32_t* first, uint32_t* last)
+{
+    for (; first < last; ++first) {
+    }
+}
+struct MapVector : MapVectorBase {
+    inline explicit MapVector(const MapAllocator& allocator = MapAllocator()) : MapVectorBase(allocator) {}
+    MapVector(const MapVector& x);               // 0x0050d440
+    inline ~MapVector() { DestroyRange(mpBegin, mpEnd); fm_4e18e0::ScratchSlots<3>(); }
+};
+struct MapValue {
+    MapKey    first;
+    MapVector second;
+    inline MapValue(const MapKey& k, const MapVector& v) : first(k), second(v) {}
+};
 struct MapNode;
-struct MapIter { MapNode* node; void FUN_005673e0(const MapIter* other); void FUN_00566c50(MapNode* n); MapNode* FUN_00564f50(); };
-struct MapValue { MapKey key; IntVector mapped; };
-struct MapNode { char links[0xc]; MapValue value; };
+struct MapIter {
+    MapNode* node;
+    explicit MapIter(const MapNode* n);          // 0x00566c50
+    MapIter(const MapIter& x);                   // 0x005673e0
+    MapValue& operator*() const;                 // 0x00564f50
+};
+inline bool operator==(const MapIter& x, const MapIter& y) { return x.node == y.node; }
+struct MapNode { MapNode* links[3]; };
 struct MapTree {
-    uint32_t unk0;
-    MapNode mHeader;   // +4
-    MapIter* FUN_004e40b0(MapIter* out, const MapKey* key);                         // 0x004e40b0 lower_bound
-    MapIter* FUN_004e4070(MapIter* out, MapIter hint, const MapValue* value);       // 0x004e4070 insert(hint, value)
-    void* subscript(const MapKey* key);
+    MapKeyLess mCompare;
+    MapNode  mAnchor;                                                  // +4
+    inline MapIter end() { return MapIter(&mAnchor); }
+    MapIter lower_bound(const MapKey& key);                            // 0x004e40b0
+    MapIter insert(MapIter position, const MapValue& value);           // 0x004e4070
+    MapVector& subscript(const MapKey& key);                             // operator[]
 };
 
 // @ 0x004e1a90
-void* MapTree::subscript(const MapKey* key)
+MapVector& MapTree::subscript(const MapKey& key)
 {
-    MapIter it;
-    FUN_004e40b0(&it, key);
-    MapIter end;
-    end.FUN_00566c50(&mHeader);
-    if (it.node != end.node) {
-        MapNode* node = it.FUN_00564f50();
-        bool less;
-        if (key->a != node->value.key.a)
-            less = key->a < node->value.key.a;
-        else if (key->c != node->value.key.c)
-            less = key->c < node->value.key.c;
-        else
-            less = key->b < node->value.key.b;
-        if (less) {
-            IntVector empty;
-            empty.mpBegin = 0; empty.mpEnd = 0; empty.mpCapacity = 0;
-            MapValue value;
-            value.key = *key;
-            value.mapped.FUN_004e38d0(&empty);
-            MapIter result;
-            MapIter hint;
-            hint.FUN_005673e0(&it);
-            FUN_004e4070(&result, hint, &value);
-            it = result;
-            value.mapped.FUN_00425990();
-            empty.FUN_00425990();
-        }
-    }
-    return &it.FUN_00564f50()->value;
+    MapIter it(lower_bound(key));
+    if (it == end() || mCompare(key, (*it).first))
+        it = insert(it, MapValue(key, MapVector()));
+    return (*it).second;
 }

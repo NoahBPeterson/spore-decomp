@@ -208,40 +208,32 @@ void StarGridSiftListUp(const int* self, int slot, int index, char doCmp)
 // @ 0x00bbbc10
 // Grid pass: merge a freeing measure entry into the creating list.
 // ===========================================================================
+struct GridEntry_bbbc10 { short mKind; short mRecord; float mValue; };
+struct GridRecord_bbbc10 { int pad_00[2]; short mCreate[3]; short mFree[3]; };
+// @ 0x00bbbc10
 void StarGridFreePass(const int* self, int slot, int index, char doCmp)
 {
-    const int* s = self;
-    const short* list = (const short*)s[9 + slot];
-    const short* end = list + s[8] * 4;
-    const short* a = (const short*)(s[5] + index * 0x14);
-
-    const short* e = list + (int)a[4 + slot] * 4;   // +0x08 + slot*2
-
-    while (e + 4 < end && *(const float*)(e + 2) > *(const float*)(e + 6)) {
-        const short* p = e + 4;
-
-        if (*p != (short)-2) {
-            const short* other = (const short*)s[5] + p[1] * 10;
-
-            if (*p == 1) {
+    GridEntry_bbbc10* list = (GridEntry_bbbc10*)self[9 + slot];
+    GridEntry_bbbc10* end = list + self[8];
+    GridRecord_bbbc10* a = (GridRecord_bbbc10*)self[5] + index;
+    GridEntry_bbbc10* e = list + a->mCreate[slot];
+    GridEntry_bbbc10* p = e + 1;
+    while (p < end && e->mValue > p->mValue) {
+        if (p->mKind != -2) {
+            GridRecord_bbbc10* other = (GridRecord_bbbc10*)self[5] + p->mRecord;
+            if (p->mKind == 1) {
                 if (doCmp != 0 && StarGridSlotCmp1((void*)self, slot, (int*)a, (int*)other))
                     StarIndex_Remove((void*)self, (int*)a, (int*)other);
-                *(short*)((const char*)other + 0x0e + slot * 2) -= 1;
+                --other->mFree[slot];
             } else {
-                *(short*)((const char*)other + 0x08 + slot * 2) -= 1;
+                --other->mCreate[slot];
             }
         }
-
-        *(short*)((const char*)a + 0x08 + slot * 2) += 1;
-
-        int t0 = *(const int*)e;
-        int t1 = *(const int*)(e + 2);
-        *(int*)e = *(const int*)p;
-        *(int*)(e + 2) = *(const int*)(p + 2);
-        *(int*)p = t0;
-        *(int*)(p + 2) = t1;
-
-        e += 4;
+        ++a->mCreate[slot];
+        const GridEntry_bbbc10 t = *e;
+        *e = *p;
+        *p = t;
+        ++p; ++e;
     }
 }
 

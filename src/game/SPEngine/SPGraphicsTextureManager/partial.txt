@@ -1,6 +1,5 @@
 # va  diff-bytes  reason
 007ab2f0  341  PARTIAL ~cTextureManager: EH + refcount teardown skeleton only. flags: /O2 /MD /Gy /EHsc /TP
-007ab460  390  PARTIAL Shutdown: full teardown path skeleton only. flags: /O2 /MD /Gy /EHsc /TP
 007ab730  298  PARTIAL RegisterArenaContents: arena export iteration skeleton only. flags: /O2 /MD /Gy /EHsc /TP
 007ab860  480  PARTIAL cTextureAsyncInfo::Setup: async job setup skeleton only. flags: /O2 /MD /Gy /EHsc /TP
 007aba40  153  PARTIAL cLoadQueue::Update: drain-queue skeleton only. flags: /O2 /MD /Gy /EHsc /TP

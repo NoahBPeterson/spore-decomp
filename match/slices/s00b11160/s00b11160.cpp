@@ -273,6 +273,15 @@ void cTerrainCameraController::LoadZoomProgram(void* handle)
 
 // =============================================================================================
 // 0x00b118a0 -- reset a block of camera/spring state.
+struct SmoothFloat_b118a0 {
+    bool mActive, mDone; char pad_02[10];
+    float mStart, mCurrent, mPrevious, mTarget, mVelocity, mAcceleration;
+    __forceinline void Reset(const float& v) {
+        mStart = mCurrent = mPrevious = mTarget = v;
+        mActive = false; mDone = false;
+        mAcceleration = mVelocity = v * 0.0f;
+    }
+};
 // @ 0x00b118a0
 void cTerrainCameraController::ResetState()
 {
@@ -280,32 +289,10 @@ void cTerrainCameraController::ResetState()
     *(uint8*)(s + 0x168) = 0;
     ((Spring3f*)(s + 0x3c))->Set((float*)(s + 0x6c), 1);
     ((CamObj*)(s + 0x90))->Fn((void*)(s + 0xcc), 1);
-
-    float f0 = *(float*)(s + 0x30);
-    *(float*)(s + 0x24) = *(float*)(s + 0x28) = *(float*)(s + 0x2c) = *(float*)(s + 0x30) = f0;
-    *(uint8*)(s + 0x18) = 0;
-    *(uint8*)(s + 0x19) = 0;
-    *(float*)(s + 0x34) = f0 * 0.0f;
-    *(float*)(s + 0x38) = f0 * 0.0f;
-
-    float f1 = *(float*)(s + 0x114);
-    *(float*)(s + 0x108) = *(float*)(s + 0x10c) = *(float*)(s + 0x110) = *(float*)(s + 0x114) = f1;
-    *(uint8*)(s + 0xfc) = 0;
-    *(uint8*)(s + 0xfd) = 0;
-    *(float*)(s + 0x118) = f1 * 0.0f;
-    *(float*)(s + 0x11c) = f1 * 0.0f;
-
-    float f2 = *(float*)(s + 0x138);
-    *(float*)(s + 0x12c) = *(float*)(s + 0x130) = *(float*)(s + 0x134) = *(float*)(s + 0x138) = f2;
-    *(uint8*)(s + 0x120) = 0;
-    *(uint8*)(s + 0x121) = 0;
-    *(float*)(s + 0x13c) = f2 * 0.0f;
-    *(float*)(s + 0x140) = f2 * 0.0f;
-
-    float f3 = *(float*)(s + 0x15c);
-    *(float*)(s + 0x150) = *(float*)(s + 0x154) = *(float*)(s + 0x158) = *(float*)(s + 0x15c) = f3;
-    *(uint8*)(s + 0x144) = 0;
-    *(uint8*)(s + 0x145) = 0;
-    *(float*)(s + 0x160) = f3 * 0.0f;
-    *(float*)(s + 0x164) = f3 * 0.0f;
+    SmoothFloat_b118a0* zoom = (SmoothFloat_b118a0*)(s + 0x18);
+    zoom->Reset(zoom->mTarget);
+    SmoothFloat_b118a0* angles = (SmoothFloat_b118a0*)(s + 0xfc);
+    angles[0].Reset(angles[0].mTarget);
+    angles[1].Reset(angles[1].mTarget);
+    angles[2].Reset(angles[2].mTarget);
 }

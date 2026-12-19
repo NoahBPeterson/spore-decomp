@@ -2,6 +2,7 @@
 // Flags: /O2 /MD /Gy /EHsc /TP /GS- /arch/SSE /fp:fast   (matches the neighbour s00ec51a0,
 // same object: the state-machine driver FUN_00ec5e80 and its message helpers).
 #include "types.h"
+#include "sse_helpers.h"
 
 extern "C" char g_13eb844[];
 extern "C" char g_13eb90c[];
@@ -283,24 +284,17 @@ u8 __cdecl FUN_00ec68f0(const void* a, const void* b)
 // 0x00ec6940 - 183 bytes: nearest card slot under the cursor position
 // =======================================================================
 // @ 0x00ec6940
+extern "C" struct CardRoot_ec6d00* g_16c7584;   // 0x016c7584
+// @ 0x00ec6940
 int __cdecl FUN_00ec6940(float* v, float scale)
 {
-    int count = *(int*)(*(int*)(*(int*)0x16c7584) + 0x144);
-    float y = v[1];
-    float x = v[0];
-    if (-scale > y) return -1;
-    float limit = ((float)count - 2.0f + 0.5f) * scale;
-    if (y > limit) return -1;
-    if (-100.0f > x) return -1;
-    if (x > 100.0f) return -1;
-    int n = (int)(y / scale);
-    float fv = (float)n;
-    float lo = 0.0f;
-    float hi = (float)count - 2.0f;
-    float clamped = fv;
-    if (clamped < lo) clamped = lo;
-    if (clamped > hi) clamped = hi;
-    return (int)clamped;
+    const int count = *(int*)((char*)g_16c7584 + 0x144) - 2;
+    const float last = (float)count;
+    if (v[1] < -scale)
+        return -1;
+    if (v[1] > ((float)count + 0.5f) * scale ) return -1; if (v[0] < -100.0f) return -1; if (v[0] > 100.0f)
+        return -1;
+    return (int)SseClamp((float)SseRoundToInt(v[1] / scale), 0.0f, (float)count);
 }
 
 // =======================================================================

@@ -416,49 +416,30 @@ void hkSweptTransformUtil::warpTo(const hkTransform& t, hkMotionState& ms)
 
 // ================================================================== 0x0120aab0
 // void hkSweptTransformUtil::warpToPosition(const hkVector4&, hkMotionState&)
+static inline void CopyQuad_120aab0(hkVector4& d, const hkVector4& s) { d.f[0] = s.f[0]; d.f[1] = s.f[1]; d.f[2] = s.f[2]; d.f[3] = s.f[3]; }
 // @ 0x0120aab0
 void hkSweptTransformUtil::warpToPosition(const hkVector4& p, hkMotionState& ms)
 {
-    hkSweptTransform& s = ms.m_swept;
-
-    ms.m_linearVelocity.f[0] = 0.0f;
-    ms.m_linearVelocity.f[1] = 0.0f;
-    ms.m_linearVelocity.f[2] = 0.0f;
-    ms.m_linearVelocity.f[3] = 0.0f;
-
-    ms.m_transform.m_translation.f[0] = p.f[0];
-    ms.m_transform.m_translation.f[1] = p.f[1];
-    ms.m_transform.m_translation.f[2] = p.f[2];
-    ms.m_transform.m_translation.f[3] = p.f[3];
-
-    float px = s.m_translation.f[0];
-    float py = s.m_translation.f[1];
-    float pz = s.m_translation.f[2];
-    float time0 = s.m_centerOfMass0.f[3];
-
+    ms.m_linearVelocity.f[0] = ms.m_linearVelocity.f[1] = ms.m_linearVelocity.f[2] = ms.m_linearVelocity.f[3] = 0.0f;
+    CopyQuad_120aab0(ms.m_transform.m_translation, p);
+    const float x = ms.m_swept.m_translation.f[0];
+    const float y = ms.m_swept.m_translation.f[1];
+    const float z = ms.m_swept.m_translation.f[2];
+    const hkTransform& t = ms.m_transform;
     hkVector4 c;
-    c.f[0] = (px * ms.m_transform.m_rotation.f[0] +
-              (pz * ms.m_transform.m_rotation.f[8] + py * ms.m_transform.m_rotation.f[4])) + p.f[0];
-    c.f[1] = (px * ms.m_transform.m_rotation.f[1] +
-              (pz * ms.m_transform.m_rotation.f[9] + py * ms.m_transform.m_rotation.f[5])) + p.f[1];
-    c.f[2] = (px * ms.m_transform.m_rotation.f[2] +
-              (pz * ms.m_transform.m_rotation.f[10] + py * ms.m_transform.m_rotation.f[6])) + p.f[2];
-    c.f[3] = p.f[3];
-
-    s.m_centerOfMass0.f[0] = c.f[0];
-    s.m_centerOfMass0.f[1] = c.f[1];
-    s.m_centerOfMass0.f[2] = c.f[2];
-    s.m_centerOfMass0.f[3] = c.f[3];
-    s.m_centerOfMass1.f[0] = s.m_centerOfMass0.f[0];
-    s.m_centerOfMass1.f[1] = s.m_centerOfMass0.f[1];
-    s.m_centerOfMass1.f[2] = s.m_centerOfMass0.f[2];
-    s.m_centerOfMass1.f[3] = s.m_centerOfMass0.f[3];
-    s.m_rotation0.f[0] = s.m_rotation1.f[0];
-    s.m_rotation0.f[1] = s.m_rotation1.f[1];
-    s.m_rotation0.f[2] = s.m_rotation1.f[2];
-    s.m_rotation0.f[3] = s.m_rotation1.f[3];
-    s.m_centerOfMass0.f[3] = time0;
-    s.m_centerOfMass1.f[3] = 0.0f;
+    c.f[0] = x * t.m_rotation.f[0] + (y * t.m_rotation.f[4] + z * t.m_rotation.f[8]);
+    c.f[1] = x * t.m_rotation.f[1] + (y * t.m_rotation.f[5] + z * t.m_rotation.f[9]);
+    c.f[2] = x * t.m_rotation.f[2] + (y * t.m_rotation.f[6] + z * t.m_rotation.f[10]);
+    hkSweptTransform& s = ms.m_swept;
+    const float time0 = s.m_centerOfMass0.f[3];
+    s.m_centerOfMass0.f[0] = c.f[0] + p.f[0];
+    s.m_centerOfMass0.f[1] = c.f[1] + p.f[1];
+    s.m_centerOfMass0.f[2] = c.f[2] + p.f[2];
+    s.m_centerOfMass0.f[3] = p.f[3];
+    CopyQuad_120aab0(ms.m_swept.m_centerOfMass1, ms.m_swept.m_centerOfMass0);
+    CopyQuad_120aab0(*(hkVector4*)&ms.m_swept.m_rotation0, *(hkVector4*)&ms.m_swept.m_rotation1);
+    ms.m_swept.m_centerOfMass0.f[3] = time0;
+    ms.m_swept.m_centerOfMass1.f[3] = 0.0f;
 }
 
 // ================================================================== 0x0120aba0
