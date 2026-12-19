@@ -377,6 +377,65 @@ public:
     void executePendingOperations();                                      // 0x01082bf0
 };
 
+// Bounds of one object, as the broadphase takes them.
+struct hkAabb { float m_min[4]; float m_max[4]; };
+
+// Pending batch operation on phantoms: the head of a queued hkWorldOperationBase.
+struct hkPhantomBatchOperation { u8 m_type; hkPhantom* const* m_phantoms; u16 m_numPhantoms; };
+
+struct hkTypedBroadPhaseHandlePairStorage { void* m_a; void* m_b; };
+
+static __forceinline void* AllocateStack(hkThreadMemory& memory, int numBytes)
+{
+    const int size = (numBytes + 16) & ~15;
+    char* const start = (char*)memory.m_current;
+    char* const end = start + size;
+    if (end <= (char*)memory.m_end)
+    {
+        memory.m_current = end;
+        return start;
+    }
+    return memory.allocate(size);
+}
+
+static __forceinline void DeallocateStack(hkThreadMemory& memory, void* p)
+{
+    memory.m_current = p;
+    if (p == memory.m_preallocStart)
+        memory.releaseBlock(p);
+}
+
+// Empty array over a block of the thread's stack allocator.
+template <class T>
+struct hkLocalArray : public hkArray<T>
+{
+    T* m_localMemory;
+
+    __forceinline void pushBackUnchecked(const T& value) { this->m_data[this->m_size++] = value; }
+    __forceinline hkLocalArray(int size)
+    {
+        this->m_data = 0;
+        this->m_size = 0;
+        this->m_capacityAndFlags = HK_ARRAY_DONT_DEALLOCATE;
+        this->m_data = (T*)AllocateStack(*hkThreadMemoryInstance(), size * (int)sizeof(T));
+        this->m_capacityAndFlags = size | HK_ARRAY_DONT_DEALLOCATE;
+        m_localMemory = this->m_data;
+    }
+    __forceinline ~hkLocalArray()
+    {
+        T* const block = m_localMemory;
+        DeallocateStack(*hkThreadMemoryInstance(), block);
+        if ((this->m_capacityAndFlags & HK_ARRAY_DONT_DEALLOCATE) == 0)
+            hkThreadMemoryInstance()->deallocateChunk(this->m_data, (this->m_capacityAndFlags & 0x3fffffff) * (int)sizeof(T), 0x14);
+    }
+};
+
+static __forceinline void Unlock(hkWorld& world)
+{
+    if (--world.m_lockCount == 0 && world.m_pendingOperationsCount != 0 && !world.m_blockExecutingPendingOperations)
+        world.executePendingOperations();
+}
+
 // ===========================================================================
 // @ 0x01085a80  hkWorld::removeEntityBatch
 // ===========================================================================
@@ -595,127 +654,44 @@ void hkWorld::removeActionImmediately(hkAction* action)
 // ===========================================================================
 void hkWorld::addPhantomBatch(hkPhantom* const* phantoms, int numPhantoms)
 {
-    if (m_lockCountForPhantoms + m_lockCount != 0) {
-        hkWorldOperationBase op;
+    if (m_lockCountForPhantoms + m_lockCount != 0)
+    {
+        hkPhantomBatchOperation op;
         op.m_type = 0xf;
-        op.m_object = (void*)phantoms;
-        hkOpSetArg(op, numPhantoms);
-        m_pendingOperations->queueOperation(op);
+        op.m_phantoms = phantoms;
+        op.m_numPhantoms = (u16)numPhantoms;
+        m_pendingOperations->queueOperation((const hkWorldOperationBase&)op);
         return;
     }
 
-    m_lockCount = m_lockCount + 1;
+    m_lockCount++;
+    hkLocalArray<void*> handles(numPhantoms);
+    hkLocalArray<hkAabb> bounds(numPhantoms);
+    bounds.m_size = numPhantoms;
+    handles.m_size = numPhantoms;
 
-    // a1: broadphase handles, a2: swept transforms (0x20 bytes each).
-    hkStackArray a1;
-    a1.m_data = 0;
-    a1.m_size = 0;
-    a1.m_caps = HK_ARRAY_DONT_DEALLOCATE;
-    a1.reserve(numPhantoms * 4);
-    a1.m_caps = numPhantoms | HK_ARRAY_DONT_DEALLOCATE;
-
-    hkStackArray a2;
-    a2.m_data = 0;
-    a2.m_size = 0;
-    a2.m_caps = HK_ARRAY_DONT_DEALLOCATE;
-    a2.reserve(numPhantoms * 0x20);
-    a2.m_caps = numPhantoms | HK_ARRAY_DONT_DEALLOCATE;
-
-    for (int i = 0; i < numPhantoms; ++i) {
-        hkPhantom* p = phantoms[i];
-        if (p->m_collidable.m_motion == 0)
-            p->m_collidable.m_motion = p->getMotionState();
-        p->m_world = this;
-        ((void**)a1.m_data)[i] = &p->m_collidable.m_broadPhaseHandle;
-        p->slot5((char*)a2.m_data + i * 0x20);
-        p->addReference();
-        m_phantoms.pushBack(p);
-        hkWorldCallbackUtil::firePhantomAdded(this, p);
-        p->firePhantomAdded();
+    for (int i = 0; i < numPhantoms; i++)
+    {
+        hkPhantom* const phantom = phantoms[i];
+        if (phantom->m_collidable.m_motion == 0)
+            phantom->m_collidable.m_motion = phantom->getMotionState();
+        phantom->m_world = this;
+        handles.m_data[i] = &phantom->m_collidable.m_broadPhaseHandle;
+        phantom->slot5(&bounds.m_data[i]);
+        phantom->addReference();
+        m_phantoms.pushBack(phantom);
+        hkWorldCallbackUtil::firePhantomAdded(this, phantom);
+        phantom->firePhantomAdded();
     }
-    a2.m_size = numPhantoms;
-    a1.m_size = numPhantoms;
 
-    hkStackArray a3;
-    int querySize = m_broadPhaseQuerySize;
-    a3.m_data = 0;
-    a3.m_size = 0;
-    a3.m_caps = HK_ARRAY_DONT_DEALLOCATE;
-    a3.reserve(querySize * 8);
-    a3.m_caps = querySize | HK_ARRAY_DONT_DEALLOCATE;
-
-    m_broadPhase->addBatch(&a1, &a2, &a3);
-
-    const hkCollidableCollidableFilter* filter =
-        m_collisionFilter ? (const hkCollidableCollidableFilter*)((char*)m_collisionFilter + 8) : 0;
-    m_broadPhaseDispatcher->addPairs((hkTypedBroadPhaseHandlePair*)a3.m_data, a3.m_size, filter);
-
-    m_lockCount = m_lockCount - 1;
-    if (m_lockCount == 0 && m_pendingOperationsCount != 0 && m_blockExecutingPendingOperations == 0)
-        executePendingOperations();
-
-    hkStackFree(a3.m_data, a3.m_caps, 8);
-    hkStackFree(a2.m_data, a2.m_caps, 0x20);
-    hkStackFree(a1.m_data, a1.m_caps, 4);
+    hkLocalArray<hkTypedBroadPhaseHandlePairStorage> pairs(m_broadPhaseQuerySize);
+    m_broadPhase->addBatch(&handles, &bounds, &pairs);
+    m_broadPhaseDispatcher->addPairs((hkTypedBroadPhaseHandlePair*)pairs.m_data, pairs.m_size, 
+        m_collisionFilter ? (const hkCollidableCollidableFilter*)((char*)m_collisionFilter + 8) : 0);
+    Unlock(*this);
 }
 
 // ===========================================================================
-// Pending batch operation on phantoms: the head of a queued hkWorldOperationBase.
-struct hkPhantomBatchOperation { u8 m_type; hkPhantom* const* m_phantoms; u16 m_numPhantoms; };
-
-struct hkTypedBroadPhaseHandlePairStorage { void* m_a; void* m_b; };
-
-static __forceinline void* AllocateStack(hkThreadMemory& memory, int numBytes)
-{
-    const int size = (numBytes + 16) & ~15;
-    char* const start = (char*)memory.m_current;
-    char* const end = start + size;
-    if (end <= (char*)memory.m_end)
-    {
-        memory.m_current = end;
-        return start;
-    }
-    return memory.allocate(size);
-}
-
-static __forceinline void DeallocateStack(hkThreadMemory& memory, void* p)
-{
-    memory.m_current = p;
-    if (p == memory.m_preallocStart)
-        memory.releaseBlock(p);
-}
-
-// Empty array over a block of the thread's stack allocator.
-template <class T>
-struct hkLocalArray : public hkArray<T>
-{
-    T* m_localMemory;
-
-    __forceinline void pushBackUnchecked(const T& value) { this->m_data[this->m_size++] = value; }
-    __forceinline hkLocalArray(int size)
-    {
-        this->m_data = 0;
-        this->m_size = 0;
-        this->m_capacityAndFlags = HK_ARRAY_DONT_DEALLOCATE;
-        this->m_data = (T*)AllocateStack(*hkThreadMemoryInstance(), size * (int)sizeof(T));
-        this->m_capacityAndFlags = size | HK_ARRAY_DONT_DEALLOCATE;
-        m_localMemory = this->m_data;
-    }
-    __forceinline ~hkLocalArray()
-    {
-        T* const block = m_localMemory;
-        DeallocateStack(*hkThreadMemoryInstance(), block);
-        if ((this->m_capacityAndFlags & HK_ARRAY_DONT_DEALLOCATE) == 0)
-            hkThreadMemoryInstance()->deallocateChunk(this->m_data, (this->m_capacityAndFlags & 0x3fffffff) * (int)sizeof(T), 0x14);
-    }
-};
-
-static __forceinline void Unlock(hkWorld& world)
-{
-    if (--world.m_lockCount == 0 && world.m_pendingOperationsCount != 0 && !world.m_blockExecutingPendingOperations)
-        world.executePendingOperations();
-}
-
 // @ 0x01086500  hkWorld::removePhantomBatch (unnamed in the symbol DB)
 // ===========================================================================
 void hkWorld::removePhantomBatch(hkPhantom* const* phantoms, int numPhantoms)
