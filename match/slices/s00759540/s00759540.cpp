@@ -419,40 +419,6 @@ void MeshCacheEntry::Dispatch(int* param_2, int param_3) {
 }
 
 // ---------------------------------------------------------------------------
-// @ 0x00759ff0   gather shader values into out
-// ---------------------------------------------------------------------------
-bool C59e80::F59ff0(RCArray* out) {
-    void* mgr = FUN_0067dd70();
-    int n = (int)((char*)v0c.mEnd - (char*)v0c.mBegin) / 4;
-    for (int i = 0; i < n; ++i) {
-        Node58* node = (Node58*)v0c.mBegin[i];
-        int idx = FUN_0071ddc0(node, 0x15, 0, 6, 0xe);
-        if (idx < 0) continue;
-        unsigned char* d = (unsigned char*)node->s[0].begin + idx * 0x20;
-        int count = *(int*)(d + 0x10);
-        void* data = *(void**)(d + 0x14);
-        unsigned short stride = *(unsigned short*)(d + 0x1a);
-        void* ref = *(void**)(d + 0x1c);
-        if (ref) ((void (__thiscall*)(void*))(*(void***)ref)[0])(ref);
-        if (count > 0) {
-            for (int k = 0; k < count; ++k) {
-                int value = ((int (__thiscall*)(void*, void*))(*(void***)mgr)[10])(mgr, *(void**)data);
-                if (out->mEnd < out->mCap) {
-                    RCObj** slot = out->mEnd;
-                    out->mEnd = slot + 1;
-                    if (slot) *(int*)slot = value;
-                } else {
-                    out->DoInsertValue(out->mEnd, (RCObj**)&value);
-                }
-                data = (char*)data + stride;
-            }
-        }
-        if (ref) ((void (__thiscall*)(void*))(*(void***)ref)[1])(ref);
-    }
-    return true;
-}
-
-// ---------------------------------------------------------------------------
 // @ 0x0075a140   rebuild v0/v1/v2/v3 of a mesh-cache node
 // ---------------------------------------------------------------------------
 void __fastcall FUN_0075a140(Elem50* self, int, void* arg) {
@@ -577,3 +543,93 @@ bool C59e80::CopyTo(RCArray* out) {
     }
     return true;
 }
+
+// ---------------------------------------------------------------------------
+// 0x00759ff0: the same code as 0x00759ff0, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00759ff0 {
+struct Object {
+    virtual void AddRef();
+    virtual void Release();
+};
+struct Stream {
+    int            mnCount;
+    char*          mpData;
+    unsigned short mnType;
+    unsigned short mnStride;
+    Object*        mpBlock;         // +0x0c
+    Stream(const Stream& x) : mnCount(x.mnCount), mpData(x.mpData), mnType(x.mnType), mnStride(x.mnStride), mpBlock(x.mpBlock)
+    {
+        if (mpBlock)
+            mpBlock->AddRef();
+    }
+    ~Stream() { if (mpBlock) mpBlock->Release(); }
+};
+struct Element {
+    int    mData0[4];
+    Stream mStream;                 // +0x10
+};
+struct Mesh {
+    int      mData0[2];
+    Element* mpElements;            // +0x08
+};
+int __cdecl FindElement(Mesh* pMesh, int nType, int nIndex, int nUsage, int nFlags);        // 0x0071ddc0
+struct Material;
+inline void* __cdecl operator new(unsigned, void* p) { return p; }
+struct MaterialVector {
+    Material** mpBegin;
+    Material** mpEnd;
+    Material** mpCapacity;
+    void DoInsertValue(Material** pPosition, Material* const& value);                       // 0x006ec4a0
+    void push_back(Material* const& value)
+    {
+        if (mpEnd < mpCapacity)
+            new (mpEnd++) (Material*)(value);
+        else
+            DoInsertValue(mpEnd, value);
+    }
+};
+struct MaterialManager {
+    virtual void v00();
+    virtual void v04();
+    virtual void v08();
+    virtual void v0c();
+    virtual void v10();
+    virtual void v14();
+    virtual void v18();
+    virtual void v1c();
+    virtual void v20();
+    virtual void v24();
+    virtual Material* GetMaterial(int nID);                         // +0x28
+};
+MaterialManager* __cdecl GetMaterialManager();                      // 0x0067dd70
+struct MeshVector {
+    Mesh** mpBegin;
+    Mesh** mpEnd;
+    int size() const { return (int)(mpEnd - mpBegin); }
+    Mesh* operator[](int i) const { return mpBegin[i]; }
+};
+struct MorphModel {
+    char       mData0[0xc];
+    MeshVector mMeshes;             // +0x0c
+    bool GetMaterials(MaterialVector& materials);
+};
+
+// @ 0x00759ff0
+bool MorphModel::GetMaterials(MaterialVector& materials)
+{
+    MaterialManager* pManager = GetMaterialManager();
+    int i = 0;
+    const int nCount = mMeshes.size();
+    for (; i < nCount; ++i) {
+        Mesh* const pMesh = mMeshes[i];
+        const int nElement = FindElement(pMesh, 0x15, 0, 6, 0xe);
+        if (nElement >= 0) {
+            const Stream stream(pMesh->mpElements[nElement].mStream);
+            for (int j = 0; j < stream.mnCount; ++j)
+                materials.push_back(pManager->GetMaterial(*(const int*)(stream.mpData + j * stream.mnStride)));
+        }
+    }
+    return true;
+}
+}  // namespace port_00759ff0
