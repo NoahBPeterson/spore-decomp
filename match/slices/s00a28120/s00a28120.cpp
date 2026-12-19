@@ -708,32 +708,231 @@ bool Sys::TrackPlayingKey(Snd* obj)
         obj->Release();
     return true;
 }
-// ===========================================================================
-// 00a29000: forget a playing sound's key.
-// ===========================================================================
-// @ 0x00a29000
-bool Sys::UntrackPlayingKey(Snd* obj)
+
+// ---------------------------------------------------------------------------
+// 0x00a29000: the same code as 0x00a29000, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00a29000 {
+struct Link {
+    Link* mpNext;
+    Link* mpPrev;
+};
+struct Base {
+    virtual void AddRef() = 0;
+    virtual void Release() = 0;                                     // +0x04
+};
+struct Handle {
+    int mnData04[3];
+};
+struct SoundBase {
+    virtual void Slot00() = 0;
+    virtual int Release() = 0;                                      // +0x04
+    virtual void Slot02() = 0;
+    virtual void Slot03() = 0;
+    virtual void Slot04() = 0;
+    virtual void Slot05() = 0;
+    virtual void Slot06() = 0;
+    virtual void Slot07() = 0;
+    virtual void Slot08() = 0;
+    virtual void Slot09() = 0;
+    virtual void Slot0a() = 0;
+    virtual void Slot0b() = 0;
+    virtual void Slot0c() = 0;
+    virtual void Slot0d() = 0;
+    virtual void Slot0e() = 0;
+    virtual void Slot0f() = 0;
+    virtual void Slot10() = 0;
+    virtual void Slot11() = 0;
+    virtual void Slot12() = 0;
+    virtual void Slot13() = 0;
+    virtual void Slot14() = 0;
+    virtual unsigned GetKey() = 0;                                  // +0x54
+};
+struct Sound : SoundBase, Handle {
+    Link mLink;                     // +0x10
+};
+struct Node {
+    unsigned  first;
+    Sound*  second;                    // +0x04
+    Node* mpNext;
+};
+struct Iterator {
+    Node*  mpNode;
+    Node** mpBucket;
+    Iterator() {}
+    explicit Iterator(Node** pBucket) : mpNode(*pBucket), mpBucket(pBucket) {}
+    Iterator(Node* pNode, Node** pBucket) : mpNode(pNode), mpBucket(pBucket) {}
+    Iterator(const Iterator& x) : mpNode(x.mpNode), mpBucket(x.mpBucket) {}
+    Node* operator->() const { return mpNode; }
+};
+static inline bool operator==(const Iterator& a, const Iterator& b) { return a.mpNode == b.mpNode; }
+static inline bool operator!=(const Iterator& a, const Iterator& b) { return a.mpNode != b.mpNode; }
+// eastl::hash_map
+struct HashMap {
+    int    mnHash;
+    Node** mpBucketArray;           // +0x04
+    int    mnBucketCount;           // +0x08
+    int    mnElementCount;          // +0x0c
+    __declspec(noinline) Iterator find(const unsigned& key)                 // 0x00645ed0
+    {
+        const unsigned n = (unsigned)key % (unsigned)mnBucketCount;
+        Node* pNode = mpBucketArray[n];
+        while (pNode && !(pNode->first == key))
+            pNode = pNode->mpNext;
+        return pNode ? Iterator(pNode, mpBucketArray + n) : Iterator(mpBucketArray[mnBucketCount], mpBucketArray + mnBucketCount);
+    }
+    Iterator end() { return Iterator(mpBucketArray + mnBucketCount); }
+    // The body is here, as in the original template: cl then knows what the call leaves alone.
+    __declspec(noinline) Iterator erase(Iterator position)          // 0x00d2c9f0
+    {
+        Iterator itNext(position);
+        itNext.mpNode = itNext.mpNode->mpNext;
+        while (itNext.mpNode == 0)
+            itNext.mpNode = *++itNext.mpBucket;
+        Node* pNode = *position.mpBucket;
+        if (pNode == position.mpNode) {
+            *position.mpBucket = pNode->mpNext;
+        }
+        else {
+            Node* pNext = pNode->mpNext;
+            while (pNext != position.mpNode) {
+                pNode = pNext;
+                pNext = pNode->mpNext;
+            }
+            pNode->mpNext = pNext->mpNext;
+        }
+        FreeNode(position.mpNode);
+        --mnElementCount;
+        return itNext;
+    }
+    static void FreeNode(Node* pNode);
+};
+struct System {
+    virtual void Slot00() = 0;
+    virtual void Slot01() = 0;
+    virtual void Slot02() = 0;
+    virtual void Slot03() = 0;
+    virtual void Slot04() = 0;
+    virtual void Slot05() = 0;
+    virtual void Slot06() = 0;
+    virtual void Slot07() = 0;
+    virtual void Slot08() = 0;
+    virtual void Slot09() = 0;
+    virtual void Slot0a() = 0;
+    virtual void Slot0b() = 0;
+    virtual void Slot0c() = 0;
+    virtual void Slot0d() = 0;
+    virtual void Slot0e() = 0;
+    virtual void Slot0f() = 0;
+    virtual void Slot10() = 0;
+    virtual void Slot11() = 0;
+    virtual void Slot12() = 0;
+    virtual void Slot13() = 0;
+    virtual void Slot14() = 0;
+    virtual void Slot15() = 0;
+    virtual void Slot16() = 0;
+    virtual void Slot17() = 0;
+    virtual void Slot18() = 0;
+    virtual void Slot19() = 0;
+    virtual void Slot1a() = 0;
+    virtual void Slot1b() = 0;
+    virtual void Slot1c() = 0;
+    virtual void Slot1d() = 0;
+    virtual void Slot1e() = 0;
+    virtual void Slot1f() = 0;
+    virtual void Slot20() = 0;
+    virtual void Slot21() = 0;
+    virtual void Slot22() = 0;
+    virtual void Slot23() = 0;
+    virtual void Slot24() = 0;
+    virtual void Slot25() = 0;
+    virtual void Slot26() = 0;
+    virtual void Slot27() = 0;
+    virtual void Slot28() = 0;
+    virtual void Slot29() = 0;
+    virtual void Slot2a() = 0;
+    virtual void Slot2b() = 0;
+    virtual void Slot2c() = 0;
+    virtual void Slot2d() = 0;
+    virtual void Slot2e() = 0;
+    virtual void Slot2f() = 0;
+    virtual void Slot30() = 0;
+    virtual void Slot31() = 0;
+    virtual void Slot32() = 0;
+    virtual void Slot33() = 0;
+    virtual void Slot34() = 0;
+    virtual void Slot35() = 0;
+    virtual void Slot36() = 0;
+    virtual void Slot37() = 0;
+    virtual void Slot38() = 0;
+    virtual void Slot39() = 0;
+    virtual void Slot3a() = 0;
+    virtual void Slot3b() = 0;
+    virtual void Slot3c() = 0;
+    virtual void Slot3d() = 0;
+    virtual void Slot3e() = 0;
+    virtual void Slot3f() = 0;
+    virtual void Slot40() = 0;
+    virtual void Slot41() = 0;
+    virtual void Slot42() = 0;
+    virtual void Slot43() = 0;
+    virtual void Slot44() = 0;
+    virtual void Slot45() = 0;
+    virtual void Slot46() = 0;
+    virtual void Slot47() = 0;
+    virtual void Slot48() = 0;
+    virtual void Slot49() = 0;
+    virtual void Slot4a() = 0;
+    virtual void Slot4b() = 0;
+    virtual void Slot4c() = 0;
+    virtual void Slot4d() = 0;
+    virtual void Slot4e() = 0;
+    virtual void Slot4f() = 0;
+    virtual void Slot50() = 0;
+    virtual void Slot51() = 0;
+    virtual void Slot52() = 0;
+    virtual void Slot53() = 0;
+    virtual void Slot54() = 0;
+    virtual void Slot55() = 0;
+    virtual void Slot56() = 0;
+    virtual void Slot57() = 0;
+    virtual void Slot58() = 0;
+    virtual void Slot59() = 0;
+    virtual void Slot5a() = 0;
+    virtual void Slot5b() = 0;
+    virtual void Unregister(Handle* pHandle) = 0;                      // +0x170
+    char    mnData04[0x15743c];
+    HashMap mPlaying;               // +0x157440
+    bool UntrackSound(Sound* pSound);
+};
+static inline void Unlink(Link& link)
 {
-    if (!obj)
-        return false;
-    unsigned k = obj->GetKey();
-    U32Table* map = &mKeyMap;
-    HIter it;
-    map->find(&it, &k);
-    if (it.node == map->mpBuckets[map->mnBuckets])
-        return false;
-    UnregisterKey((char*)obj + 4);
-    map->erase(it, &it);
-    if (obj->listNext) {
-        if (obj->listPrev) {
-            obj->listPrev->listNext = obj->listNext;
-            obj->listNext->listPrev = obj->listPrev;
-            obj->listNext = 0;
-            obj->listPrev = 0;
+    Link* const pNext = link.mpNext;
+    if (pNext) {
+        Link* const pPrev = link.mpPrev;
+        if (pPrev) {
+            pPrev->mpNext = pNext;
+            pNext->mpPrev = pPrev;
+            link.mpNext = 0;
+            link.mpPrev = 0;
         }
     }
-    obj->listNext = 0;
-    obj->listPrev = 0;
-    obj->Release();
+}
+
+// @ 0x00a29000
+bool System::UntrackSound(Sound* pSound)
+{
+    if (!pSound)
+        return false;
+    const Iterator it = mPlaying.find(pSound->GetKey());
+    if (it == mPlaying.end())
+        return false;
+    Unregister(pSound);
+    mPlaying.erase(it);
+    Unlink(pSound->mLink);
+    pSound->mLink.mpNext = 0;
+    pSound->mLink.mpPrev = 0;
+    pSound->Release();
     return true;
 }
+}  // namespace port_00a29000
