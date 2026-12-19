@@ -3383,7 +3383,8 @@ void* __fastcall FUN_010066e0(void* thisPtr, void* /*edx*/)
 {
   cSPSimulatorSpaceGame* self = (cSPSimulatorSpaceGame*)thisPtr;
   TC_b5b6c0(self);                        // cGonzagoSimulator base ctor
-  self->mpVtable10 = g_13eb384;           // ??_7cListenerBase@@6B@
+  // Retail installs the listener base vtable before the derived one.
+  static_cast<volatile cSPSimulatorSpaceGame*>(self)->mpVtable10 = g_13eb384;
   self->mpVtable00 = g_149544c;
   self->mpVtable08 = g_1495428;
   self->mpVtable10 = g_1495418;

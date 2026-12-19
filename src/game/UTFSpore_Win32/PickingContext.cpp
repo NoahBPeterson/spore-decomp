@@ -413,11 +413,12 @@ EA::XHTML::Layout::PickingContext::PickingContext(const EA::XHTML::Layout::Vec2*
 EA::XHTML::Layout::PickingContext::PickingContext(const EA::XHTML::Layout::PickingContext& src)
 {
     ((EA::XHTML::Layout::ScrollBaseInit*)this)->Construct(0);
+    const int value = src.mVal540;
     mX530 = src.mX530;
     mY534 = src.mY534;
     mX538 = src.mX530;
     mY53c = src.mY534;
-    mVal540 = src.mVal540;
+    mVal540 = value;
     mX544 = src.mX544;
     mY548 = src.mY548;
     mW54c = src.mW54c;

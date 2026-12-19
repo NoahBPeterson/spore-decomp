@@ -747,9 +747,7 @@ void Self::FUN_00ad9860(CArgs* ca)
         if (cam || actors[0] != 0) {
             msg->kind = (int)types;
             *(float*)&msg->pad_to_id[1] = radius;
-            _ReadWriteBarrier();
             *(u32*)&msg->pad_to_id[3] = (unsigned char)cam;
-            _ReadWriteBarrier();
             *(u32*)&msg->pad_to_id[5] = actors[0];
             *(u32*)&msg->pad_to_id[7] = actors[1];
             ((AppState*)*(void**)((char*)this + 0xc))->AddMessage(ca, msg, 0);

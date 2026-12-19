@@ -1,0 +1,2 @@
+# source  symbol  va  flags   (proved equivalent, not byte-exact: tools/contrib/prove.py)
+slices/s00926410/s00926410.cpp  ?AllocSegment@FreePool@Allocator@EA@@QAEPAXI@Z  00926f10  /O2 /MD /Gy /EHsc /TP

@@ -300,6 +300,7 @@ struct Heap5
 // ---- items of slice s00a84ca0 end
 
 // ---- items of slice s00a86b30 begin (TODO(rewrite): local stubs, replace by canonical classes)
+extern void* g_1458270[];   // simulator vtable
 extern float gf_one;        // 0x01485720
 float gfa = 0.0f;           // 0x016780dc
 float gfb = 0.0f;           // 0x016780e0
@@ -1817,7 +1818,7 @@ void* __fastcall SimCtor(Sim_s00a8_6b30* self)
     unsigned short zlo = 0;
     unsigned short zhi = 0;
     Fld<unsigned>(self, 0x004) = 0;
-    Fld<unsigned>(self, 0x000) = 0x01458270;
+    Fld<void**>(self, 0x000) = g_1458270;
     Fld<unsigned>(self, 0x008) = 0;
     Fld<unsigned>(self, 0x00c) = 1;
     Fld<unsigned char>(self, 0x014) = 0;
@@ -1825,8 +1826,8 @@ void* __fastcall SimCtor(Sim_s00a8_6b30* self)
     Fld<unsigned char>(self, 0x01c) = 0;
     Fld<float>(self, 0x020) = one;
     Fld<unsigned>(self, 0x010) = 0xffffffff;
-    Fld<unsigned short>(self, 0x026) = zhi;
     Fld<unsigned short>(self, 0x024) = zlo;
+    Fld<unsigned short>(self, 0x026) = zhi;
     Fld<float>(self, 0x028) = gfa;
     Fld<float>(self, 0x02c) = gfb;
     Fld<float>(self, 0x030) = gfc;
@@ -1858,6 +1859,7 @@ void* __fastcall SimCtor(Sim_s00a8_6b30* self)
     Fld<float>(self, 0x0e0) = gfa;
     Fld<float>(self, 0x0e4) = gfb;
     Fld<float>(self, 0x0e8) = gfc;
+    const float lowerBound = g1418f90;
     Fld<unsigned>(self, 0x0ec) = 0;
     Fld<unsigned>(self, 0x0f0) = 0;
     Fld<unsigned>(self, 0x0f4) = 0;
@@ -1871,7 +1873,7 @@ void* __fastcall SimCtor(Sim_s00a8_6b30* self)
     Fld<unsigned>(self, 0x124) = 0xffffffff;
     Fld<unsigned>(self, 0x128) = 0xffffffff;
     Fld<unsigned>(self, 0x12c) = 0xffffffff;
-    Fld<float>(self, 0x130) = g1418f90;
+    Fld<float>(self, 0x130) = lowerBound;
     Fld<float>(self, 0x134) = gf_pos_10000;
     Fld<unsigned>(self, 0x138) = 0xffffffff;
     Fld<unsigned>(self, 0x13c) = 0xffffffff;

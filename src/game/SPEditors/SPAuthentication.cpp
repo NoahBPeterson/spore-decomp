@@ -1595,6 +1595,11 @@ namespace SP {
 namespace Pollen {
 struct Property {
   Property() : mnFlags(0), mnType(0) {}
+  explicit Property(const string8_s0060_87b0& value) {
+    mnType = 0;
+    mnFlags = 0;
+    Set(0x12, 9, &value, 0x10, 1);
+  }
   ~Property() {
     if (mnFlags & 4) ((EA::Variant*)this)->Destruct(false);
   }
@@ -2384,8 +2389,7 @@ void cAuthManager_s0060_87b0::SavePrefs()
   }
   if (!mbPlayOffline) {
     {
-      Property prop;
-      prop.Set(0x12, 9, &mUser, 0x10, 1);
+      Property prop(mUser);
       pList->SetProperty(0x40512ef, &prop);
     }
     string8_s0060_87b0 encrypted;
