@@ -1716,25 +1716,27 @@ void* EapdMapBase::FindOrInsert28(void** out, uint32_t* key)
 }
 }}}  // namespace EA::Audio::Eapd
 
+extern "C" extern char g_vtbl_1454fac[];         // 0x01454fac
 // @ 0x00a63c30
 namespace EA { namespace Audio { namespace Eapd {
 void* EapdMapBase::Init(void* allocator, void* a3, void* a4, void* a5)
 {
+    *(void**)this = 0;
     mpAllocVtbl = a3;
     mpAllocator = a4;
     mpRoot = a5;
     void* vtbl = *(void**)((char*)allocator + 4);
-    *(void**)((char*)this) = 0;
-    *(uint8_t*)((char*)this + 0x10) = 0;
-    *(void**)((char*)this + 0x18) = 0;
-    *(void**)((char*)this + 0x1c) = 0;
-    void* sentinel = (char*)this + 0x14;
-    *(void**)((char*)this + 0x20) = 0;
+    mbFlag10 = 0;
+    *(void* volatile*)&mNodeAllocator = 0;
+    ((void* volatile*)&mNodeAllocator)[1] = 0;
+    void** list = &mpSentinel18;
+    _ReadWriteBarrier();
+    list[3] = 0;
     mpOwner2c = vtbl;
-    mpVtbl28 = (void*)0x1454fac;
+    mpVtbl28 = (void*)g_vtbl_1454fac;
     mpKind30 = "EAPd/map";
-    *(void**)((char*)this + 0x14) = sentinel;
-    *(void**)((char*)this + 0x18) = sentinel;
+    *(void**)((char*)this + 0x14) = list;
+    *(void**)((char*)this + 0x18) = list;
     *(void**)((char*)this + 0x1c) = 0;
     *(uint8_t*)((char*)this + 0x20) = 0;
     *(void**)((char*)this + 0x24) = 0;
