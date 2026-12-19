@@ -340,20 +340,7 @@ void cAnimatedData::SetTargetPosition(const float* pos, bool updatePosition, boo
         p->FUN_00a047d0(1);
     }
 }
-
-// @ 0x0059aed0
-// Rotate vector v by quaternion q: out = R(q) * v.
-void FUN_0059aed0(float* out, const float* v, const float* q)
-{
-    float qx = q[0], qy = q[1], qz = q[2], qw = q[3];
-    float vx = v[0], vy = v[1], vz = v[2];
-    out[0] = ((qw * qy + qz * qx) * vz + (qy * qx - qw * qz) * vy) * 2.0f
-             + (1.0f - (qz * qz + qy * qy) * 2.0f) * vx;
-    out[1] = ((qw * qz + qy * qx) * vx + (qz * qy - qw * qx) * vz) * 2.0f
-             + (1.0f - (qz * qz + qx * qx) * 2.0f) * vy;
-    out[2] = ((qz * qx - qw * qy) * vx + (qw * qx + qz * qy) * vy) * 2.0f
-             + (1.0f - (qy * qy + qx * qx) * 2.0f) * vz;
-}
+void FUN_0059aed0(float* out, const float* v, const float* q);
 
 // @ 0x0059b060
 // Axis/angle -> quaternion (free function).
@@ -371,3 +358,32 @@ void SetQuaternionFromAxisAngle(float* out, const float* axis, float angle)
     out[2] = v.z;
     out[3] = c;
 }
+
+// ---------------------------------------------------------------------------
+// 0x0059aed0: the same code as 0x0059aed0, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_0059aed0 {
+struct Vector3 {
+    float x, y, z;
+    Vector3() {}
+    Vector3(float fX, float fY, float fZ) : x(fX), y(fY), z(fZ) {}
+};
+struct Quaternion { float x, y, z, w; };
+
+// @ 0x0059aed0
+Vector3 __cdecl Rotate(const Vector3& v, const Quaternion& q)
+{
+    const float xx = q.x * q.x;
+    const float yy = q.y * q.y;
+    const float zz = q.z * q.z;
+    const float xy = q.y * q.x;
+    const float xz = q.z * q.x;
+    const float yz = q.z * q.y;
+    const float wx = q.w * q.x;
+    const float wy = q.w * q.y;
+    const float wz = q.w * q.z;
+    return Vector3(2.0f * ((wy + xz) * v.z + (xy - wz) * v.y) + (1.0f - 2.0f * (yy + zz)) * v.x,
+                   2.0f * ((wz + xy) * v.x + (yz - wx) * v.z) + (1.0f - 2.0f * (xx + zz)) * v.y,
+                   2.0f * ((xz - wy) * v.x + (wx + yz) * v.y) + (1.0f - 2.0f * (xx + yy)) * v.z);
+}
+}  // namespace port_0059aed0
