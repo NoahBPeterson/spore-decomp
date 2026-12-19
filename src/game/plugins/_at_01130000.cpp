@@ -351,23 +351,37 @@ void AudioObj::F_000(int cmd, int* param)
 
 // @ 0x011390b0
 namespace rw { namespace audio { namespace core {
+struct Mixer_011390b0 {
+    char mPad00[0x20];
+    u8 mnOutputs;                    // +0x20
+    char mPad21[0x0f];
+    char mOutput[0x10];              // +0x30
+    u8 mnChannels;                   // +0x40
+    char mPad41[3];
+    float mLevels[6];                // +0x44
+};
 void AudioObj::F_0b0()
 {
-    void* self = this;
-    SubMix_s0113_88f0* mix = (SubMix_s0113_88f0*)((char*)self + 0x30);
-    if (A<char>(self, 0x40) == 0) { mix->FUN_01137450(0); return; }
-    // The original keeps dst[] immediately below the six output floats, so an out-of-range
-    // channel read (count > 6) aliases dst[6] onto out[0]; mirror that with one block.
-    struct { void* dst[6]; float out[6]; } b;
-    b.dst[0] = &b.out[0]; b.dst[1] = &b.out[1]; b.dst[2] = &b.out[2];
-    b.dst[3] = &b.out[3]; b.dst[4] = &b.out[4]; b.dst[5] = &b.out[5];
-    void* src[6];
-    src[0] = (char*)self + 0x44; src[1] = (char*)self + 0x48; src[2] = (char*)self + 0x4c;
-    src[3] = (char*)self + 0x50; src[4] = (char*)self + 0x54; src[5] = (char*)self + 0x58;
-    FUN_0112d590(b.dst, src, 1.0f, (int)A<u8>(self, 0x40), (int)A<u8>(self, 0x20), 1);
-    mix->FUN_01137450(b.dst[0]);
-    A<float>(self, 0x44) = 0.0f; A<float>(self, 0x4c) = 0.0f; A<float>(self, 0x48) = 0.0f;
-    A<float>(self, 0x50) = 0.0f; A<float>(self, 0x54) = 0.0f; A<float>(self, 0x58) = 0.0f;
+    Mixer_011390b0* const mixer = (Mixer_011390b0*)this;
+    if (mixer->mnChannels) {
+        float mixed[6];
+        float* outputs[6];
+        float* inputs[6];
+        for (int i = 0; i < 6; ++i) {
+            inputs[i] = &mixer->mLevels[i];
+            outputs[i] = &mixed[i];
+        }
+        FUN_0112d590((void**)outputs, (void**)inputs, 1.0f, mixer->mnChannels, mixer->mnOutputs, 1);
+        ((SubMix_s0113_88f0*)mixer->mOutput)->FUN_01137450(mixed);
+        mixer->mLevels[0] = 0.0f;
+        mixer->mLevels[2] = 0.0f;
+        mixer->mLevels[1] = 0.0f;
+        mixer->mLevels[3] = 0.0f;
+        mixer->mLevels[4] = 0.0f;
+        mixer->mLevels[5] = 0.0f;
+    } else {
+        ((SubMix_s0113_88f0*)mixer->mOutput)->FUN_01137450(0);
+    }
 }
 }}}  // namespace rw::audio::core
 
