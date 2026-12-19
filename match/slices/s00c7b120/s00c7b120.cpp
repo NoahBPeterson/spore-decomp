@@ -170,14 +170,6 @@ void FUN_00c7b390()
 }
 
 // ===========================================================================
-// 0x00c7b510
-// ===========================================================================
-// @ 0x00c7b510
-void FUN_00c7b510()
-{
-}
-
-// ===========================================================================
 // 0x00c7b670
 // ===========================================================================
 // @ 0x00c7b670
@@ -363,3 +355,101 @@ void __cdecl ReadTimers(Stream* pStream, EntryVector& entries)
     pStream->GetState();
 }
 }  // namespace port_00c7b120
+
+// ---------------------------------------------------------------------------
+// 0x00c7b510: the same code as 0x00c7b510, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00c7b510 {
+struct IStream { virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14();  virtual void* GetRecord(); };                  // +0x18
+struct Stream {
+    virtual void v00();
+    virtual void v04();
+    virtual void v08();
+    virtual void v0c();
+    virtual void v10();
+    virtual void v14();
+    virtual void v18();
+    virtual int      GetState();    // +0x1c
+    virtual IStream* GetStream();   // +0x20
+};
+bool __cdecl ReadUint32(void* pRecord, unsigned* pValues, int nCount, int nEndian);                          // 0x0093a780
+bool __cdecl ReadBool(void* pRecord, bool* pValue);                 // 0x0093ac80
+struct Value {
+    unsigned first;
+    bool     second;
+    Value(const unsigned& key, const bool& x) : first(key), second(x) {}
+};
+static inline Value* LowerBound(Value* first, Value* last, const unsigned& key)
+{
+    int d = (int)(last - first);
+    while (d > 0) {
+        Value* i = first;
+        int    d2 = d >> 1;
+        i += d2;
+        if (i->first < key) {
+            first = ++i;
+            d -= d2 + 1;
+        }
+        else
+            d = d2;
+    }
+    return first;
+}
+struct InsertResult {
+    Value* first;
+    bool   second;
+    InsertResult(Value* p, bool b) : first(p), second(b) {}
+};
+// eastl::vector_map<unsigned, bool>
+struct FlagMap {
+    Value* mpBegin;
+    Value* mpEnd;
+    Value* mpCapacity;
+    Value* end() { return mpEnd; }
+    void erase(Value* first, Value* last);                          // 0x00d018d0
+    __declspec(noalias) void DoInsertValue(Value* pPosition, const Value& value);       // 0x00c72a70
+    void clear() { erase(mpBegin, mpEnd); }
+    void insert(Value* pPosition, const Value& value)
+    {
+        if (pPosition != mpEnd || mpEnd == mpCapacity)
+            DoInsertValue(pPosition, value);
+        else
+        {
+            Value* const pEnd = mpEnd++;
+            ::new (pEnd) Value(value);
+        }
+    }
+    __forceinline InsertResult Insert(const Value& value)
+    {
+        Value* const it = LowerBound(mpBegin, mpEnd, value.first);
+        if (it == mpEnd || value.first < it->first) {
+            insert(it, value);
+            return InsertResult(it, true);
+        }
+        return InsertResult(it, false);
+    }
+};
+
+// @ 0x00c7b510
+void __cdecl ReadFlagMap(Stream* pStream, FlagMap& map)
+{
+    map.clear();
+    unsigned nCount = 0;
+    void* const pCountRecord = pStream->GetStream()->GetRecord();
+    ReadUint32(pCountRecord, &nCount, 1, 0);
+    for (unsigned i = 0; i < nCount; ++i) {
+        unsigned nKey;
+        void* const pRecord = pStream->GetStream()->GetRecord();
+        ReadUint32(pRecord, &nKey, 1, 0);
+        pStream->GetState();
+        bool bValue;
+        ReadBool(pStream->GetStream()->GetRecord(), &bValue);
+        pStream->GetState();
+        const Value value(nKey, bValue);
+        const InsertResult result = map.Insert(value);
+        if (!result.second)
+            result.first->second = bValue;
+    }
+    pStream->GetState();
+}
+}  // namespace port_00c7b510
