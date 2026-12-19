@@ -154,38 +154,6 @@ void S::FUN_00b2ca30(unsigned n) {
 }
 
 // ---------------------------------------------------------------------------
-// @ 0x00b2ca80 — rbtree::erase(first,last), iterator stored in *out
-// ---------------------------------------------------------------------------
-void** S::FUN_00b2ca80(void** out, void* first, void* last) {
-  char* base = (char*)this;
-  RBNode* anchor = (RBNode*)(base + 4);
-  if (first == (void*)anchor->pxLeft && last == (void*)anchor) {
-    ((E*)(base + 0x1c8))->c260((void*)anchor->pxParent);
-    anchor->pxParent = 0;
-    *(char*)(base + 0x10) = 0;
-    *(int*)(base + 0x14) = 0;
-    anchor->pxLeft = anchor;
-    anchor->pxRight = anchor;
-    *out = anchor;
-    return out;
-  }
-  void* cur = first;
-  if (first != last) {
-    do {
-      *(int*)(base + 0x14) -= 1;
-      void* nxt = RBTreeIncrement(cur);
-      RBTreeErase(cur, anchor);
-      void* v = *(void**)((char*)cur + 0x18);
-      if (v) Release(v);
-      EastlDelete(cur);
-      cur = nxt;
-    } while (cur != last);
-  }
-  *out = cur;
-  return out;
-}
-
-// ---------------------------------------------------------------------------
 extern char g_13eb394[];   // vtable
 extern char g_145fda0[];   // vtable
 extern char g_145fda8[];   // vtable
@@ -646,3 +614,89 @@ void S::FUN_00b2da50() {
   }
   ((S*)handler)->FUN_00b2d660();
 }
+
+// ---------------------------------------------------------------------------
+// 0x00b2ca80: the same code as 0x00b2ca80, for the type used here.
+// ---------------------------------------------------------------------------
+void __cdecl operator delete[](void* p) throw();                    // 0x00f47380
+namespace port_00b2ca80 {
+struct Object {
+    virtual void AddRef() = 0;
+    virtual void Release() = 0;
+};
+struct NodeBase {
+    NodeBase* mpNodeRight;
+    NodeBase* mpNodeLeft;
+    NodeBase* mpNodeParent;
+    char      mColor;
+};
+struct ItemRef {
+    Object* mpObject;
+    ~ItemRef() { if (mpObject) mpObject->Release(); }
+};
+struct Node : NodeBase {
+    int     mnKey10[2];
+    ItemRef mItem;                  // +0x18
+};
+NodeBase* __cdecl RBTreeIncrement(const NodeBase* pNode);           // 0x00921580
+void __cdecl RBTreeErase(NodeBase* pNode, NodeBase* pNodeAnchor);   // 0x00921880
+struct Iterator {
+    Node* mpNode;
+    Iterator() {}
+    explicit Iterator(const Node* pNode) : mpNode((Node*)pNode) {}
+    Iterator& operator++()
+    {
+        mpNode = (Node*)RBTreeIncrement(mpNode);
+        return *this;
+    }
+};
+static inline bool operator==(const Iterator& a, const Iterator& b) { return a.mpNode == b.mpNode; }
+static inline bool operator!=(const Iterator& a, const Iterator& b) { return a.mpNode != b.mpNode; }
+// eastl::rbtree
+struct ItemTree {
+    int      mnCompare;
+    NodeBase mAnchor;               // +0x04
+    unsigned mnSize;                // +0x14
+    void DoNukeSubtree(Node* pNode);                                // 0x00b2c260
+    void DoFreeNode(Node* pNode)
+    {
+        pNode->~Node();
+        operator delete[](pNode);
+    }
+    void reset()
+    {
+        mAnchor.mpNodeRight = &mAnchor;
+        mAnchor.mpNodeLeft = &mAnchor;
+        mAnchor.mpNodeParent = 0;
+        mAnchor.mColor = 0;
+        mnSize = 0;
+    }
+    void clear()
+    {
+        DoNukeSubtree((Node*)mAnchor.mpNodeParent);
+        reset();
+    }
+    Iterator erase(Iterator position)
+    {
+        const Iterator itErase(position);
+        --mnSize;
+        ++position;
+        RBTreeErase(itErase.mpNode, &mAnchor);
+        DoFreeNode(itErase.mpNode);
+        return position;
+    }
+    Iterator erase(Iterator first, Iterator last);
+};
+
+// @ 0x00b2ca80
+Iterator ItemTree::erase(Iterator first, Iterator last)
+{
+    if (first.mpNode != mAnchor.mpNodeLeft || last.mpNode != &mAnchor) {
+        while (first != last)
+            first = erase(first);
+        return first;
+    }
+    clear();
+    return Iterator((Node*)&mAnchor);
+}
+}  // namespace port_00b2ca80
