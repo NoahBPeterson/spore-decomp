@@ -1332,44 +1332,88 @@ bool cEffectsManager::UseCollision(int a, int b, unsigned c)
 }
 }}  // namespace EA::Swarm
 
-// @ 0x00a6db40
 namespace EA { namespace Swarm {
-cEffectsManager::~cEffectsManager()
-{
-    *(void**)this = (void*)kVtEffMgr;
-    mpRefVtbl = (void*)kVtRefCnt;
-
-    if ((mName.mpCapacity - mName.mpBegin) > 1 && mName.mpBegin != 0)
-        operator delete[](mName.mpBegin);
-
-    if (mWorld != 0)
-        mWorld->Release();
-
-    ((HashOps*)&mHash)->DoFreeNodes((void**)mHash.mpBucketArray, mHash.mnBucketCount);
-    mHash.mnElementCount = 0;
-    if (mHash.mnBucketCount > 1)
-        operator delete[](mHash.mpBucketArray);
-
-    for (int i = 11; i >= 0; --i) {
-        IComponent* c = m1f4[i];
-        if (c != 0)
-            c->Release2();
+struct IEffectsManager_00a6db40 {
+    virtual void Slot0();
+};
+struct CountedBase_00a6db40 {
+    int mnRefCount;   // +0x08
+    virtual ~CountedBase_00a6db40() {}
+};
+struct Name_00a6db40 {
+    char* mpBegin;
+    char* mpEnd;
+    char* mpCapacity;
+    int mAllocator;
+    ~Name_00a6db40()
+    {
+        if ((mpCapacity - mpBegin) > 1 && mpBegin)
+            operator delete[](mpBegin);
     }
-    if (m1f0 != 0)
-        m1f0->Release2();
-
-    if ((mStatsStr.mpCapacity - mStatsStr.mpBegin) > 1 && mStatsStr.mpBegin != 0)
-        operator delete[](mStatsStr.mpBegin);
-
-    if (m48 != 0)
-        m48->r04();
-    if (m44 != 0)
-        m44->r04();
-    if (mRenderer != 0)
-        mRenderer->Release();
-
-    ((C_00ae6970*)&mCollectionsBegin)->Run();
-    mpRefVtbl = (void*)kVtGme;
+};
+struct Counted_00a6db40 {
+    virtual int AddRef();
+    virtual int Release();
+};
+struct Component_00a6db40 {
+    virtual void Slot0();
+    virtual void Slot1();
+    virtual int AddRef();
+    virtual int Release();
+};
+template <class T>
+struct Ref_00a6db40 {
+    T* mpObject;
+    ~Ref_00a6db40()
+    {
+        if (mpObject)
+            mpObject->Release();
+    }
+};
+struct Table_00a6db40 : HashOps {
+    int mPad;
+    void** mpBucketArray;       // +0x04
+    unsigned mnBucketCount;     // +0x08
+    unsigned mnElementCount;    // +0x0c
+    int mPolicy[4];
+    void clear()
+    {
+        DoFreeNodes(mpBucketArray, mnBucketCount);
+        mnElementCount = 0;
+    }
+    ~Table_00a6db40()
+    {
+        clear();
+        if (mnBucketCount > 1)
+            operator delete[](mpBucketArray);
+    }
+};
+struct Collections_00a6db40 : C_00ae6970 {
+    void* mpBegin;
+    void* mpEnd;
+    void* mpCapacity;
+    void* mAllocator[2];
+    ~Collections_00a6db40() { Run(); }
+};
+struct cEffectsManager_00a6db40 : IEffectsManager_00a6db40, CountedBase_00a6db40 {
+    char pad0c[0x20];                              // +0x0c
+    Collections_00a6db40 mCollections;             // +0x2c
+    Ref_00a6db40<Counted_00a6db40> mRenderer;      // +0x40
+    Ref_00a6db40<Counted_00a6db40> m44;            // +0x44
+    Ref_00a6db40<Counted_00a6db40> m48;            // +0x48
+    char pad4c[0x74];                              // +0x4c
+    Name_00a6db40 mStatsStr;                       // +0xc0
+    char padd0[0x120];                             // +0xd0
+    Ref_00a6db40<Component_00a6db40> m1f0;         // +0x1f0
+    Ref_00a6db40<Component_00a6db40> m1f4[12];     // +0x1f4
+    Table_00a6db40 mHash;                          // +0x224
+    Ref_00a6db40<Counted_00a6db40> mWorld;         // +0x244
+    Name_00a6db40 mName;                           // +0x248
+    virtual ~cEffectsManager_00a6db40();
+};
+// @ 0x00a6db40
+cEffectsManager_00a6db40::~cEffectsManager_00a6db40()
+{
 }
 }}  // namespace EA::Swarm
 
