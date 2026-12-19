@@ -1,4 +1,3 @@
 00ba3860 365 callback-driven scenegoal sync loop transcribed structurally; scheduler/register allocation diverges heavily
-00ba39f0 114 hashtable find-or-insert (Ht at Goal+0x20); compiles and equivalence-WEAK, codegen register allocation differs
 00ba3ca0 410 PlayerPlanetData copy ctor; five vector-block copies inlined vs out-of-line, field order differs
 00ba3f90 776 goal-state resolver; large multi-branch fn, register pressure and branch layout diverge
