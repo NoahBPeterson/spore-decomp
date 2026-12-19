@@ -3132,20 +3132,15 @@ uint8_t* MaterialManagerLookup::GetMaterial(uint32_t key)
 void MaterialManagerLookup::GetMaterials(int32_t n, const uint32_t* keys, void** out)
 {
     MutexLock lock(mMutex, &g_mutexParams);
-    if (n > 0) {
-        intptr_t delta = (intptr_t)((char*)out - (char*)keys);
-        do {
-            uint8_t* p = &mMap[*keys];
-            if (*p == 0) {
-                *(uint32_t*)(p + 0x18) = *keys;
-                void* invalid = mpInvalidState;
-                if (*(void**)(p + 4) != invalid)
-                    *(void**)(p + 4) = invalid;
-            }
-            *(void**)((char*)keys + delta) = p;
-            ++keys;
-            --n;
-        } while (n != 0);
+    for (int32_t i = 0; i < n; ++i) {
+        uint8_t* p = &mMap[keys[i]];
+        if (*p == 0) {
+            *(uint32_t*)(p + 0x18) = keys[i];
+            void* invalid = mpInvalidState;
+            if (*(void**)(p + 4) != invalid)
+                *(void**)(p + 4) = invalid;
+        }
+        out[i] = p;
     }
 }
 
