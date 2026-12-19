@@ -5,3 +5,4 @@ slices/s00718640/s00718640.cpp  ?copyEraseRange@MeshVec50@@QAEPAEPAE0@Z  0071939
 slices/s00718640/s00718640.cpp  ?InsertValues@ElementVector@port_007193e0@@QAEXPAUElement@2@IABU32@@Z  007193e0  /O2 /MD /Gy /EHsc /TP /GS-
 slices/s00718640/s00718640.cpp  ?AddIndices@Mesh@port_00718680@@QAEXHPBHH@Z  00718680  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 slices/s00718640/s00718640.cpp  ?AddIndices@Mesh@port_007186e0@@QAEXHPBHH@Z  007186e0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+slices/s00718640/s00718640.cpp  ?AddSlotIndices@Mesh@port_00718740@@QAEXHPBHHH@Z  00718740  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

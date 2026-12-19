@@ -66,20 +66,6 @@ void fill28(Elem28* first, Elem28* last, const Elem28* value)
     }
 }
 
-// @ 0x00718740
-void MeshBuilder8::addIndicesSlot(int count, const int* values, int index, int delta)
-{
-    VecN& v = v188[2 + index].v;
-    v.insert(v.mpEnd, values, values + count, count);
-    if (delta != 0) {
-        int* p = (int*)v.mpEnd - count;
-        while (p != (int*)v.mpEnd) {
-            *p += delta;
-            ++p;
-        }
-    }
-}
-
 // @ 0x007187b0
 void MeshBuilder8::addIndicesSlot6(int count, const int* values, int index, int delta)
 {
@@ -602,3 +588,38 @@ void Mesh::AddIndices(int nCount, const int* pIndices, int nOffset)
     }
 }
 }  // namespace port_007186e0
+
+// ---------------------------------------------------------------------------
+// 0x00718740: the same code as 0x00718740, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00718740 {
+struct Tag { Tag() {} };
+// eastl::vector
+struct IndexVector {
+    int* mpBegin;
+    int* mpEnd;
+    int* mpCapacity;
+    int  mnAllocator[2];
+    int* begin() { return mpBegin; }
+    int* end() { return mpEnd; }
+    void DoInsertFromIterator(int* position, const int* first, const int* last, Tag); // 0x00715ec0
+    template <typename It>
+    void DoInsert(int* position, It first, It last, Tag) { DoInsertFromIterator(position, first, last, Tag()); }
+    void insert(int* position, const int* first, const int* last) { DoInsert(position, first, last, Tag()); }
+};
+struct Mesh {
+    int         mnData00[108];
+    IndexVector mIndices[4];        // +0x1b0
+    void AddSlotIndices(int nCount, const int* pIndices, int nSlot, int nOffset);
+};
+
+// @ 0x00718740
+void Mesh::AddSlotIndices(int nCount, const int* pIndices, int nSlot, int nOffset)
+{
+    mIndices[nSlot].insert(mIndices[nSlot].end(), pIndices, pIndices + nCount);
+    if (nOffset != 0) {
+        for (int* it = mIndices[nSlot].end() - nCount; it != mIndices[nSlot].end(); ++it)
+            *it += nOffset;
+    }
+}
+}  // namespace port_00718740
