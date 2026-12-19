@@ -1575,33 +1575,54 @@ bool InstanceManager::RemoveInstance(uint32_t id)
 }
 }}}  // namespace EA::Audio::Eapd
 
+struct InstanceAllocator_00a66300 {
+    virtual ~InstanceAllocator_00a66300();
+    virtual void Slot1();
+    virtual void* Alloc(size_t size);   // +0x08
+    virtual void Free(void* memory);
+};
+struct ManagedInstance_00a66300 {
+    char mData[0x78];
+    ManagedInstance_00a66300(const void* source, void* canvas, unsigned int id);   // 0x00a65560
+    static void* operator new(size_t size, InstanceAllocator_00a66300* allocator) { return allocator->Alloc(size); }
+    static void operator delete(void* memory, InstanceAllocator_00a66300* allocator);
+    static void* operator new(size_t size, InstanceAllocator_00a66300& allocator) { return allocator.Alloc(size); }
+    static void operator delete(void* memory, InstanceAllocator_00a66300& allocator);
+};
+struct InstanceLink_00a66300 {
+    InstanceLink_00a66300* mpNext;
+    InstanceLink_00a66300* mpPrev;
+};
+struct InstanceRecord_00a66300 : InstanceLink_00a66300 {
+    unsigned int mnId;   // +0x08
+    ManagedInstance_00a66300* mpInstance;   // +0x0c
+};
+static inline void InsertLink_00a66300(InstanceLink_00a66300* position, InstanceLink_00a66300* link)
+{
+    link->mpPrev = position->mpPrev;
+    link->mpNext = position;
+    position->mpPrev = link;
+    link->mpPrev->mpNext = link;
+}
 // @ 0x00a66300
 namespace EA { namespace Audio { namespace Eapd {
 Instance* InstanceManager::AddInstance(void* glist)
 {
-    uint32_t id = mCurId;
-    mCurId2 = id;
-    ++mCurId;
-    Instance* inst = 0;
-    void* mem = reinterpret_cast<StlAllocator*>(&mpInstanceVtbl)->Alloc(0x78);
-    if (mem)
-        inst = static_cast<Instance*>(mem)->InstanceCtor(static_cast<const StlAllocator*>(mpObj), glist, mCurId2);
-    if (!inst) {
+    mCurId2 = mCurId++;
+    InstanceAllocator_00a66300* const allocator = (InstanceAllocator_00a66300*)&mpInstanceVtbl;
+    ManagedInstance_00a66300* const instance = new (*allocator) ManagedInstance_00a66300(mpObj, glist, mCurId2);
+    if (!instance) {
         --mCurId;
         mCurId2 = 0xffffffffu;
-        return 0;
+    } else {
+        InstanceRecord_00a66300* const record = (InstanceRecord_00a66300*)((Hashtable*)&mBindings)->InsertParam(&mCurId2);
+        record->mnId = mCurId2;
+        record->mpInstance = instance;
+        CursorValue symbol;
+        glist_getname(reinterpret_cast<PgSymbol*>(&symbol), glist);
+        InsertLink_00a66300((InstanceLink_00a66300*)mSymbols.InsertIfAbsent(&symbol), record);
     }
-    InstanceValue* v = ((InstanceValue*)((Hashtable*)&mBindings)->InsertParam(&mCurId2));
-    v->mId = mCurId2;
-    v->mpInstance = inst;
-    CursorValue sym;
-    glist_getname(reinterpret_cast<PgSymbol*>(&sym), glist);
-    CursorLink* head = mSymbols.InsertIfAbsent(&sym);
-    v->mLink.mpPrev = head->mpPrev;
-    v->mLink.mpNext = head;
-    head->mpPrev = &v->mLink;
-    v->mLink.mpPrev->mpNext = &v->mLink;
-    return inst;
+    return (Instance*)instance;
 }
 }}}  // namespace EA::Audio::Eapd
 
