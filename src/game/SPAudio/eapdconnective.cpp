@@ -1418,6 +1418,22 @@ byte spigot_setup()
 
 // @ 0x00a5b850
 namespace EA { namespace Audio { namespace Eapd {
+static __forceinline Gate* InitGate_00a5b850(Gate* g, float n, float init)
+{
+    int nn = static_cast<int>(n);
+    g->mOutCount = nn;
+    g->mInit = init;
+    t_outlet** p = static_cast<t_outlet**>(getbytes(nn * sizeof(t_outlet*), "EAPd/t_outlet*"));
+    g->mOutlets = p;
+    if (p == 0) {
+        EA::Audio::Eapd::pd_free((EA::Audio::Eapd::t_gobj*)g);
+        return g;
+    }
+    EA::Audio::Eapd::floatinlet_new(g, &g->mInit);
+    for (int i = 0; i < g->mOutCount; ++i)
+        g->mOutlets[i] = outlet_new(g, gEmptySymbol);
+    return g;
+}
 Gate* gate_new(float n, float init)
 {
     static const float fOne = 1.0f;
@@ -1429,21 +1445,8 @@ Gate* gate_new(float n, float init)
         init = n;
 
     Gate* g = static_cast<Gate*>(pd_new(spGateClass));
-    if (g != 0) {
-        int nn = static_cast<int>(n);
-        float& rf = g->mInit;
-        rf = init;
-        g->mOutCount = nn;
-        t_outlet** p = static_cast<t_outlet**>(getbytes(nn * sizeof(t_outlet*), "EAPd/t_outlet*"));
-        g->mOutlets = p;
-        if (p == 0) {
-            EA::Audio::Eapd::pd_free((EA::Audio::Eapd::t_gobj*)g);
-            return g;
-        }
-        EA::Audio::Eapd::floatinlet_new(g, &rf);
-        for (int i = 0; i < g->mOutCount; ++i)
-            g->mOutlets[i] = outlet_new(g, gEmptySymbol);
-    }
+    if (g != 0)
+        g = InitGate_00a5b850(g, n, init);
     return g;
 }
 }}}  // namespace EA::Audio::Eapd

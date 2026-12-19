@@ -88,3 +88,4 @@
 ../src/game/SPAudio/eapdconnective.cpp  ?trigger_list@Eapd@Audio@EA@@YAXPAUTriggerObj@123@Ut_symbol@123@HPAUAtom@123@@Z  00a5b330  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/eapdconnective.cpp  ?select_setup@Eapd@Audio@EA@@YAEXZ  00a5a590  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/eapdconnective.cpp  ?x_connective_setup@Eapd@Audio@EA@@YAEXZ  00a5c7c0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/eapdconnective.cpp  ?gate_new@Eapd@Audio@EA@@YAPAUGate@123@MM@Z  00a5b850  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
