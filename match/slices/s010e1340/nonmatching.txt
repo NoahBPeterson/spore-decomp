@@ -1,2 +1,1 @@
 010e17e0 0 havok-equivalent
-010e1090  n/a  other: canonical constructor moved beside implicit owning-array destructor; fresh /vc71 /O2 /MD /Gy /TP build is400B like retail but vptr relocation positions and instruction/register allocation differ; unconditional first-key query retained; not byte-exact.
