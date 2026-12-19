@@ -389,64 +389,61 @@ bool VertexDescriptor_CreateWrapper(VertexDescriptor* pDesc)
 // Finds or inserts this descriptor in the cache list, then creates the D3D
 // vertex declaration (or AddRefs the cached one).
 // ===========================================================================
+// D3DVERTEXELEMENT9
+struct DeclElement
+{
+    u16 mStream;       // +0x0
+    u16 mOffset;       // +0x2
+    u8  mType;         // +0x4
+    u8  mMethod;       // +0x5
+    u8  mUsage;        // +0x6
+    u8  mUsageIndex;   // +0x7
+};
+
 // @ 0x011f2c00
 int VertexDescriptor::Create(VertexDescriptor* pDesc)
 {
-    VertexDescriptor* pFound = g_vertexDescriptorHead;
-    while (pFound != 0) {
-        if (pFound->mu16Count == pDesc->mu16Count && pFound->mHash == pDesc->mHash) {
-            u32 n = (u32)pFound->mu16Count * 0xc;
-            if (memcmp(&pDesc->mElements[0], &pFound->mElements[0], n) == 0)
+    VertexDescriptor* p;
+    for (p = g_vertexDescriptorHead; p != 0; p = p->mpNext) {
+        if (pDesc->mu16Count == p->mu16Count && pDesc->mHash == p->mHash) {
+            const int order = memcmp(pDesc->mElements, p->mElements, p->mu16Count * sizeof(VDElement));
+            if (order == 0)
                 break;
         }
-        pFound = pFound->mpNext;
     }
-
-    if (pFound != 0) {
-        VertexDescriptor* pTail = pFound;
-        VertexDescriptor* pWalk = pFound->mpPrev;
-        while (pWalk != 0) {
-            pTail = pWalk;
-            pWalk = pWalk->mpPrev;
+    if (p != 0) {
+        VertexDescriptor* const found = p;
+        VertexDescriptor* last = 0;
+        while (p != 0) {
+            last = p;
+            p = p->mpPrev;
         }
-        pTail->mpPrev = pDesc;
+        last->mpPrev = pDesc;
+        p = found;
+    } else {
+        if (g_vertexDescriptorHead != 0)
+            pDesc->mpNext = g_vertexDescriptorHead;
+        g_vertexDescriptorHead = pDesc;
     }
-    if (g_vertexDescriptorHead != 0)
-        pDesc->mpNext = g_vertexDescriptorHead;
-    g_vertexDescriptorHead = pDesc;
-
-    if (pFound != 0) {
-        pDesc->mpD3DDecl = pFound->mpD3DDecl;
-        void* pDecl = pFound->mpD3DDecl;
-        (*(void(__stdcall**)(void*))((char*)*(void**)pDecl + 4))(pDecl);
-        return 1;
+    if (p != 0) {
+        pDesc->mpD3DDecl = p->mpD3DDecl;
+        (*(u32(__stdcall**)(void*))(*(char**)p->mpD3DDecl + 4))(p->mpD3DDecl);
+    } else {
+        DeclElement elements[17];
+        DeclElement* element = elements;
+        for (u32 i = 0; i < pDesc->mu16Count; ++i) {
+            element->mStream = ((const DeclElement*)&pDesc->mElements[i])->mStream;
+            element->mOffset = ((const DeclElement*)&pDesc->mElements[i])->mOffset;
+            element->mType = ((const DeclElement*)&pDesc->mElements[i])->mType;
+            element->mMethod = ((const DeclElement*)&pDesc->mElements[i])->mMethod;
+            element->mUsage = ((const DeclElement*)&pDesc->mElements[i])->mUsage;
+            element->mUsageIndex = ((const DeclElement*)&pDesc->mElements[i])->mUsageIndex;
+            ++element;
+        }
+        *element = *(const DeclElement*)g_declEnd;
+        if ((*(i32(__stdcall**)(void*, void*, void*))(*(char**)g_d3d9Device + 0x158))(g_d3d9Device, elements, &pDesc->mpD3DDecl) < 0)
+            return 0;
     }
-
-    // Build the D3DVERTEXELEMENT9 array on the stack.
-    u8 decl[0x88];
-    u8* pd = decl;
-    u16 nCount = pDesc->mu16Count;
-    if (nCount != 0) {
-        const u8* pe = (const u8*)&pDesc->mElements[0];
-        u32 n = nCount;
-        do {
-            *(u16*)(pd + 0x00) = *(const u16*)(pe + 0x00);
-            *(u16*)(pd + 0x02) = *(const u16*)(pe + 0x02);
-            *(u8*)(pd + 0x04)  = *(const u8*)(pe + 0x04);
-            *(u8*)(pd + 0x05)  = *(const u8*)(pe + 0x05);
-            *(u8*)(pd + 0x06)  = *(const u8*)(pe + 0x06);
-            *(u8*)(pd + 0x07)  = *(const u8*)(pe + 0x07);
-            pd += 8;
-            pe += 0xc;
-        } while (--n != 0);
-    }
-    *(u32*)(pd + 0x00) = g_declEnd[0];
-    *(u32*)(pd + 0x04) = g_declEnd[1];
-
-    void* pDevice = g_d3d9Device;
-    if ((*(i32(__stdcall**)(void*, void*, void*))((char*)*(void**)pDevice + 0x158))(
-            pDevice, decl, &pDesc->mpD3DDecl) < 0)
-        return 0;
     return 1;
 }
 
