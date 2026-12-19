@@ -13,3 +13,4 @@
 ../src/game/SPTerrain/_at_00fa0000.cpp  _CopyBoxElemsChecked  00fad040  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/_at_00fa0000.cpp  _CopyBoxElemsBackward  00fad0f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/_at_00fa0000.cpp  ?Create@cTerrainMeshListHolder@SP@@QAEXPAXH@Z  00faeda0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPTerrain/_at_00fa0000.cpp  ?Uninit@cTerrainSphereDecal@@QAEXXZ  00fadac0  /O2 /MD /Gy /TP /GS- /Isrc/game/include
