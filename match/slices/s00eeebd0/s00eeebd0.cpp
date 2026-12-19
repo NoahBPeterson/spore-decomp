@@ -538,33 +538,66 @@ void FUN_00eef330(void* param_1, Key_* key) {
 }
 
 // ---------------------------------------------------------------------------
+// The editor's sparse model table, read as begin and end of its used slots.
+struct ModelTable {
+    ModelRec238* m_begin; ModelRec238* m_end; int m_08[3]; unsigned m_first;
+    ModelRec238* begin() const { return m_first < 0x3fffffff ? m_begin + m_first : m_end; }
+    ModelRec238* end() const { return m_end; }
+};
+struct SelectionOwner { ModelSelection* FUN_00ff3f00(); };    // 0x00ff3f00
+// Walks the used slots of the sparse table.
+struct ModelIterator
+{
+    ModelRec238* m_current;
+    ModelIterator(ModelRec238* current) : m_current(current) {}
+    static bool IsLast(const ModelRec238* slot) { return ((slot->mFlags0 >> 30) & 1) != 0; }
+    static bool IsEmpty(const ModelRec238* slot) { return ((slot->mFlags0 >> 31) & 1) != 0; }
+    __forceinline void Next()
+    {
+        do {
+            const ModelRec238* const current = m_current;
+            ++m_current;
+            if (IsLast(current))
+                break;
+        } while (IsEmpty(m_current));
+    }
+};
+struct EntryPod { int m_words[8]; };
+static __forceinline EntryPod* CopyRange(EntryPod* first, EntryPod* last, EntryPod* out)
+{
+    while (first != last) {
+        *out = *first;
+        ++first;
+        ++out;
+    }
+    return out;
+}
+struct EntryList {
+    EntryPod* mpBegin; EntryPod* mpEnd;
+    __forceinline EntryPod* Erase(EntryPod* first, EntryPod* last)
+    {
+        EntryPod* const end = mpEnd;
+        EntryPod* const kept = CopyRange(last, end, first);
+        for (EntryPod* old = kept; old != end; ++old)
+            old->~EntryPod();
+        mpEnd -= last - first;
+        return first;
+    }
+    __forceinline void Clear() { Erase(mpBegin, mpEnd); }
+};
 // @ 0x00eef4b0
 // Walk the active model set's record array (stride 0x238) clearing the per
 // record flag, then clear the selection flag and empty the output vector.
-void FUN_00eef4b0(EntryVector* vec) {
-    ModelMgr* mgr = (ModelMgr*)g_16c7aa4;
-    ModelSet* set = mgr->mpSet;
-    ModelSetColl* coll = set->mpColl;
-
-    ModelRec238* begin = RecordBegin(coll);
-    ModelRec238* end = coll->mpEnd;
-    if (begin != end) {
-        ModelRec238* r = begin;
-        for (;;) {
-            r->mbFlag20c = 0;
-            r = NextRecord(r);
-            if (r == end)
-                break;
-        }
-    }
-
-    if (((GetSelectionFn)0x00ff3f00)(set))
-        ((ModelSelection*)((GetSelectionFn)0x00ff3f00)(set))->mbFlag208 = 0;
-
-    // Collapse the output vector by whole 32-byte entries (the original
-    // computes a byte count, truncates to elements and subtracts it).
-    int bytes = int((char*)vec->mpEnd - (char*)vec->mpBegin);
-    vec->mpEnd = (Entry32*)((char*)vec->mpEnd - ((bytes >> 5) << 5));
+void FUN_00eef4b0(EntryVector* vec)
+{
+    ModelSet* const set = ((ModelMgr*)g_16c7aa4)->mpSet;
+    const ModelTable& table = *(const ModelTable*)&set->mpColl->mpBegin;
+    ModelIterator it(table.begin());
+    for (ModelRec238* const end = table.end(); end != it.m_current; it.Next())
+        it.m_current->mbFlag20c = 0;
+    if (((SelectionOwner*)set)->FUN_00ff3f00())
+        ((SelectionOwner*)set)->FUN_00ff3f00()->mbFlag208 = 0;
+    ((EntryList*)vec)->Clear();
 }
 
 // ---------------------------------------------------------------------------
