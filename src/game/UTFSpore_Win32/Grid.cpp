@@ -6444,46 +6444,62 @@ int __cdecl Comparator(CellData_s0097_3dd0* a, CellData_s0097_3dd0* b)
     return 0;
 }
 
+struct GridString_00974c60 {
+    const unsigned short* mpBegin;   // +0x00
+    const unsigned short* mpEnd;   // +0x04
+    unsigned int size() const { return (unsigned int)(mpEnd - mpBegin); }
+    unsigned int find(const unsigned short* text, unsigned int position, unsigned int length) const;   // 0x005e9170
+};
+struct GridCell_00974c60 {
+    int mnType;   // +0x00
+    int mnColumn;   // +0x04
+    int mnRow;   // +0x08
+    GridString_00974c60* mpText;   // +0x0c
+};
+struct GridCellNode_00974c60 {
+    char mPad00[0x18];
+    GridCell_00974c60* mpCell;   // +0x18
+};
+struct GridIterator_00974c60 {
+    void* mpMatrix;   // +0x00
+    void* mpRow;   // +0x04
+    GridCellNode_00974c60* mpNode;   // +0x08
+    GridIterator_00974c60() {}
+    GridIterator_00974c60(void* row, GridCellNode_00974c60* node) : mpRow(row), mpNode(node) {}
+    bool operator!=(const GridIterator_00974c60& other) const { return mpRow != other.mpRow || mpNode != other.mpNode; }
+    GridIterator_00974c60& operator++();   // 0x009736c0
+};
+struct GridMatrix_00974c60 {
+    void* mpCompare;   // +0x00
+    void* mAnchor[4];   // +0x04
+    GridIterator_00974c60 begin();   // 0x00973cc0
+    GridIterator_00974c60 end() { return GridIterator_00974c60(mAnchor, 0); }
+};
+struct GridOwner_00974c60 {
+    char mPad00[0x114];
+    GridMatrix_00974c60 mCells;   // +0x114
+};
 // @ 0x00974c60
 bool EA::UTFWinControls::WinGrid_s0097_4c60::SearchCellsForText(const unsigned short* pText, int textLen, int colStart, int colSpan, int rowStart, int rowSpan, int* pOutCol, int* pOutRow, bool bExactLength)
 {
-    if (pText == 0)
-        return false;
-
-    if (textLen == -1 || textLen == 0) {
-        const unsigned short* p = pText;
-        do { ++p; } while (p[-1] != 0);
-        textLen = (int)(p - (pText + 1));
-    }
-
-    EA::UTFWinControls::SparseMatrixIter it;
-    it.mpNode = 0;
-    it.mpOwner = 0;
-    EA::UTFWinControls::CellMatrix(this)->FirstUsed(&it);
-
-    while (it.mpNode != (char*)this + 0x118 || it.mpOwner != 0) {
-        EA::UTFWinControls::CellData_s0097_4c60* pData = *(EA::UTFWinControls::CellData_s0097_4c60**)((char*)it.mpOwner + 0x18);
-        if (pData != 0) {
-            int c = *(int*)((char*)pData + 4);
-            int r = *(int*)((char*)pData + 8);
-            if (c >= colStart &&
-                (colSpan == 0x7fffffff || c < colStart + colSpan) &&
-                r >= rowStart &&
-                (rowSpan == 0x7fffffff || r < rowStart + rowSpan) &&
-                pData->mType == 2) {
-                void* pStr = pData->mpText;
-                if (pStr != 0 &&
-                    (!bExactLength || ((*(int*)((char*)pStr + 4) - *(int*)pStr) >> 1) == textLen)) {
-                    unsigned len = EA::UTFWinControls::StringLength(pText, 0, textLen);
-                    if (len < (unsigned)((*(int*)((char*)pStr + 4) - *(int*)pStr) >> 1)) {
-                        *pOutCol = c;
-                        *pOutRow = r;
+    if (pText) {
+        if (textLen == -1 || textLen == 0)
+            textLen = (int)wcslen((const wchar_t*)pText);
+        for (GridIterator_00974c60 it(((GridOwner_00974c60*)this)->mCells.begin()); it != ((GridOwner_00974c60*)this)->mCells.end(); ++it) {
+            GridCell_00974c60* const cell = it.mpNode->mpCell;
+            if (cell && cell->mnColumn >= colStart && (colSpan == 0x7fffffff || cell->mnColumn < colStart + colSpan)
+                && cell->mnRow >= rowStart && (rowSpan == 0x7fffffff || cell->mnRow < rowStart + rowSpan) && cell->mnType == 2) {
+                const GridString_00974c60* const text = cell->mpText;
+                if (text && (!bExactLength || (int)text->size() == textLen)) {
+                    const unsigned int index = text->find(pText, 0, textLen);
+                    if (index < text->size()) {
+                        *pOutCol = cell->mnColumn;
+                        *pOutRow = cell->mnRow;
                         return true;
                     }
                 }
             }
         }
-        ++it;
     }
     return false;
 }
