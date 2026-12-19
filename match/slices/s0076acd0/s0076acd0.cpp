@@ -320,7 +320,6 @@ D350Obj::~D350Obj() {
 void DeleteD350(D350* p) { delete p; }
 
 // ===========================================================================
-// @ 0x0076b460  ctor with a 0x2c-byte argument block + refcounted member set
 // ===========================================================================
 // Editor resource viewer (the class whose ctor/dtor/render helpers follow).
 struct Viewer76 {
@@ -575,3 +574,75 @@ void __fastcall CaptureCubeMap76ba(RTTCapture* self, int unused, int faceSize, V
     ((void(__thiscall**)(void*, int))*(void***)self->mRenderCtx)[0x44 / 4](self->mRenderCtx, 1);
     CaptureCubeMap(self->mPhysA, &w, &from, faceSize, 0.1f, 10000.0f, dir, a12);
 }
+
+// ---------------------------------------------------------------------------
+// 0x0076b460: the same code as 0x0076b460, for the type used here.
+// ---------------------------------------------------------------------------
+inline void* operator new(unsigned int, void* p) { return p; }
+namespace port_0076b460 {
+extern "C" char* __cdecl strcpy(char*, const char*);
+struct RefCounted {
+    virtual int AddRef() = 0;
+    virtual int Release() = 0;
+};
+struct RefPtr {
+    RefCounted* mpObject;
+    RefPtr& operator=(RefCounted* p)
+    {
+        if (p != mpObject) {
+            RefCounted* const pOld = mpObject;
+            if (p)
+                p->AddRef();
+            mpObject = p;
+            if (pOld)
+                pOld->Release();
+        }
+        return *this;
+    }
+};
+struct PhysicsWorld {
+    char mData[0x174];
+    static void* operator new(unsigned nSize, const char* pName, int nFlags, unsigned nDebugFlags, const char* pFile, int nLine);  // 0x00f473a0
+    static void operator delete(void* p, const char* pName, int nFlags, unsigned nDebugFlags, const char* pFile, int nLine);
+    PhysicsWorld();                                                 // 0x007c3f70
+    void Init(int nMode);                                           // 0x007c4dd0
+};
+struct Size { int mnWidth, mnHeight; };
+struct Viewer {
+    int           mnData00[3];
+    RefPtr        mpScene;              // +0x0c
+    RefPtr        mpCamera;             // +0x10
+    RefPtr        mpLighting;           // +0x14
+    PhysicsWorld* mpWorld;              // +0x18
+    Size          mSize;                // +0x1c
+    bool          mbData24;             // +0x24
+    int           mnData28;             // +0x28
+    int           mnData2c;             // +0x2c
+    int           mnData30;             // +0x30
+    char          mName[0x104];         // +0x34
+    bool          mbData138;            // +0x138
+    bool          mbData139;            // +0x139
+    void Init(const Size& size, RefCounted* pScene, RefCounted* pCamera, RefCounted* pLighting, int nD, int nB, const char* pName, int nE, bool bA, int nC, bool bF);
+};
+
+// @ 0x0076b460
+void Viewer::Init(const Size& size, RefCounted* pScene, RefCounted* pCamera, RefCounted* pLighting, int nD, int nB, const char* pName, int nE, bool bA, int nC, bool bF)
+{
+    mpWorld = new ("Graphics", 0, 0, 0, 0) PhysicsWorld;
+    mpWorld->Init(0);
+    mSize = size;
+    mpScene = pScene;
+    mpCamera = pCamera;
+    mpLighting = pLighting;
+    mbData24 = bA;
+    mnData28 = nC;
+    mnData2c = nD;
+    mnData30 = nB;
+    mbData138 = nE != 0;
+    mbData139 = bF;
+    if (pName)
+        strcpy(mName, pName);
+    else
+        mName[0] = 0;
+}
+}  // namespace port_0076b460

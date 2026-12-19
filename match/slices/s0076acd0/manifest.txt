@@ -4,3 +4,4 @@ slices/s0076acd0/s0076acd0.cpp  ??1D350Obj@@QAE@XZ  0076b3c0  /O2 /MD /Gy /EHsc 
 slices/s0076acd0/s0076acd0.cpp  ??1D660Obj@@QAE@XZ  0076b6c0  /O2 /MD /Gy /EHsc /TP /GS-
 slices/s0076acd0/s0076acd0.cpp  ??0Daf@@QAE@XZ  0076af50  /O2 /MD /Gy /EHsc /TP /GS-
 slices/s0076acd0/s0076acd0.cpp  ?RenderViewer76b8@@YIXPAXH0000@Z  0076b890  /O2 /MD /Gy /EHsc /TP /GS-
+slices/s0076acd0/s0076acd0.cpp  ?Init@Viewer@port_0076b460@@QAEXABUSize@2@PAURefCounted@2@11HHPBDH_NH3@Z  0076b460  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
