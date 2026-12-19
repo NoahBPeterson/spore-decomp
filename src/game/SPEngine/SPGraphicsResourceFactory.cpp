@@ -663,8 +663,8 @@ static __forceinline void W32(void* s, uint32_t x) { WriteUint32(s, &x, 1, 0); }
 
 struct AtomicL {
     volatile long v;
-    __forceinline long Increment() { return _InterlockedExchangeAdd(&v, 1) + 1; }
-    __forceinline long Decrement() { return _InterlockedExchangeAdd(&v, -1) - 1; }
+    __forceinline long Increment() { return _InterlockedIncrement(&v); }
+    __forceinline long Decrement() { return _InterlockedDecrement(&v); }
     __forceinline long GetValue() { return _InterlockedExchangeAdd(&v, 0); }
 };
 struct RcObj { uint32_t p0, p4; AtomicL rc; };
