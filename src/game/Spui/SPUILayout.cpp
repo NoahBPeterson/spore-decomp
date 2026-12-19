@@ -455,17 +455,49 @@ cSPUILayout::cSPUILayout() : EA::RefCountVTemplate<int>(0)
 {
 }
 
+struct Dialog_00810020 {
+    int f4;   // +0x04
+    Dialog_00810020() : f4(0) {}
+    virtual ~Dialog_00810020() {}
+};
+struct Layout_00810020 {
+    virtual void Slot0();
+    virtual void AddRef();
+    virtual void Release();
+};
+struct LayoutRef_00810020 {
+    Layout_00810020* mpObject;
+    LayoutRef_00810020() : mpObject(0) {}
+    ~LayoutRef_00810020()
+    {
+        if (mpObject)
+            mpObject->Release();
+    }
+    void reset()
+    {
+        Layout_00810020* const old = mpObject;
+        if (old) {
+            mpObject = 0;
+            old->Release();
+        }
+    }
+};
+struct List_00810020 {
+    void* mpBegin;
+    void* mpEnd;
+    void* mpCapacity;
+    List_00810020() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+};
+struct cConnectionDialog_00810020 : Dialog_00810020 {
+    List_00810020 f8;
+    LayoutRef_00810020 f14;   // +0x14
+    cConnectionDialog_00810020(void* arg);
+    virtual ~cConnectionDialog_00810020();
+};
 // @ 0x00810020
-void *__thiscall cConnectionDialog::ctor2(void *arg)
+cConnectionDialog_00810020::cConnectionDialog_00810020(void*)
 {
-    f4 = 0;
-    vtbl = &vtbl_cConnectionDialog;
-    f8 = 0;
-    fc = 0;
-    f10 = 0;
-    f14 = 0;
-    (void)arg;
-    return this;
+    f14.reset();
 }
 
 // @ 0x00810050
