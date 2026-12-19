@@ -131,7 +131,6 @@ void CE::StartVehicleAttractorEffects(void* param_2)
 //               base-class vtable stores are inlined then overwritten by the
 //               real cCommunityEditor vtables, plus 4 eastl container inits;
 //               partial, no source.
-// @ 0x00d0d570  FUN_00d0d570 - drop the manipulated noun, retarget the editor to
 //               a picked object and push an effect handle into mSpan; partial,
 //               no source.
 // @ 0x00d0d6b0  SP::CreatedInterpolatedVectorList - SSE/x87 interpolation that
@@ -195,3 +194,123 @@ PairIter PairTree::DoInsertValue(PairIter position, const PairKey& value, PairTa
         return r.first;
     }
 }
+
+// ---------------------------------------------------------------------------
+// 0x00d0d570: the same code as 0x00d0d570, for the type used here.
+// ---------------------------------------------------------------------------
+inline void* operator new(unsigned int, void* p) { return p; }
+namespace port_00d0d570 {
+struct Vector3 {
+    float x, y, z;
+    Vector3() {}
+    Vector3(const Vector3& v) : x(v.x), y(v.y), z(v.z) {}
+};
+inline void* __cdecl operator new(unsigned, void* p) { return p; }
+struct Object {
+    virtual void AddRef();
+    virtual void Release();
+};
+struct ObjectPtr {
+    Object* mpObject;
+    ObjectPtr() : mpObject(0) {}
+    ObjectPtr(const ObjectPtr& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~ObjectPtr() throw() { if (mpObject) mpObject->Release(); }
+};
+struct ObjectVector {
+    ObjectPtr* mpBegin;
+    ObjectPtr* mpEnd;
+    ObjectPtr* mpCapacity;
+    void DoInsertValue(ObjectPtr* pPosition, const ObjectPtr& value);                       // 0x00a0a360
+    __forceinline void push_back(const ObjectPtr& value)
+    {
+        if (mpEnd < mpCapacity)
+            new (mpEnd++) ObjectPtr(value);
+        else
+            DoInsertValue(mpEnd, value);
+    }
+};
+struct Spatial {
+    virtual void v00();
+    virtual void v04();
+    virtual void v08();
+    virtual void v0c();
+    virtual void v10();
+    virtual void v14();
+    virtual void v18();
+    virtual void v1c();
+    virtual void v20();
+    virtual void v24();
+    virtual void v28();
+    virtual const Vector3& GetPosition();                           // +0x2c
+    virtual void v30();
+    virtual void v34();
+    virtual void v38();
+    virtual void v3c();
+    virtual void v40();
+    virtual void v44();
+    virtual void v48();
+    virtual void v4c();
+    virtual void v50();
+    virtual void v54();
+    virtual bool IsSelectable();    // +0x58
+};
+struct TargetBase {
+    virtual void t00();
+    int mData4[12];
+};
+struct Target : TargetBase, Spatial {};
+struct Unknown {
+    virtual void v00();
+    virtual void v04();
+    virtual void v08();
+    virtual void* AsInterface(const void* pID);                     // +0x0c
+};
+extern const int gTargetInterface;  // 0x0137e8e0
+struct Space { void StopEffect(void* pEffect); };                   // 0x00b225d0
+Space* __cdecl GetSpace();          // 0x00b3d300
+struct Tool {
+    char         mData0[0xbc];
+    void*        mpEffect;          // +0xbc
+    int          mnDatac0;
+    int          mnState;           // +0xc4
+    char         mDatac8[0x40];
+    Vector3      mvTarget;          // +0x108
+    char         mData114[0x14c];
+    ObjectVector mObjects;          // +0x260
+    char         mData26c[0x10];
+    unsigned     mnEffectID;        // +0x27c
+    int  SetTarget(Unknown* pObject);
+    void Select(Spatial* pTarget);  // 0x00d09f60
+    void CreateObject(Vector3 vPosition, ObjectPtr& pObject);       // 0x00d0bbd0
+    void Update();                  // 0x00d0a540
+};
+
+// @ 0x00d0d570
+int Tool::SetTarget(Unknown* pObject)
+{
+    if (pObject) {
+    Target* const pTarget = (Target*)pObject->AsInterface(&gTargetInterface);
+    if (pTarget) {
+    Spatial& spatial = *pTarget;
+    if (spatial.IsSelectable()) {
+    mnState = 0;
+    if (mpEffect) {
+        GetSpace()->StopEffect(mpEffect);
+        mpEffect = 0;
+    }
+    Select(&spatial);
+    mvTarget = spatial.GetPosition();
+    mnEffectID = 0x9fdf8751;
+    {
+        ObjectPtr pNew;
+        CreateObject(mvTarget, pNew);
+        mObjects.push_back(pNew);
+        Update();
+    }
+    return 0;
+    }
+    }
+    }
+    return 2;
+}
+}  // namespace port_00d0d570
