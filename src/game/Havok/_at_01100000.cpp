@@ -1802,7 +1802,7 @@ void hkAgent3Input_setAtTime(hkAgent3Input* out, const hkAgent3Source* src, hkAg
 }
 
 // @ 0x01103aa0
-void hkAgent3ProcessInput_setFlipped(hkAgent3ProcessInput* dst, const hkAgent3ProcessInput* src)
+void hkAgent3ProcessInput_setFlipped(const hkAgent3ProcessInput* src, hkAgent3ProcessInput* dst)
 {
     dst->m_bodyA = src->m_bodyB;
     dst->m_bodyB = src->m_bodyA;
