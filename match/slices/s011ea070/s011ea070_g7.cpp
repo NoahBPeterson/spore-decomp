@@ -136,7 +136,7 @@ struct MapHeader {
 struct StringMap {
   MapHeader* mData;      // +0x00
 
-  void Init(void* buffer, int offset, int count);         // 0x011eabe0
+  void Init(void* buffer, int size, uint16_t count);      // 0x011eabe0
   void Insert(const char* str, uint16_t index);          // 0x011eaca0
   bool Find(const char* str, uint16_t* out);             // 0x011eadb0
   uint16_t FindOrInsert(const char* str);                // 0x011eae90
@@ -440,24 +440,19 @@ void ArrayOwner::Clear() {
 // 0x011eabe0 -- build a string map inside a caller-provided buffer
 // ---------------------------------------------------------------------------
 // @ 0x011eabe0
-void StringMap::Init(void* buffer, int offset, int count) {
-  char* base = (char*)buffer;
-  MapHeader* d = (MapHeader*)base;
-  uint16_t n = (uint16_t)count;
-  mData = d;
-  d->mSize = n;
-  d->mFree = n;
-  d->mNext = 0;
-  d->mBase = base + 0x18;
-  d->mCursor = d->mBase;
-  uint32_t* offsets = (uint32_t*)(base + offset - 4 * (int)n);
-  d->mOffsets = offsets;
-  for (uint32_t i = 0; i < (uint32_t)n; ++i)
-    offsets[i] = 0xffffffff;
-  uint16_t* slots = (uint16_t*)(base + offset - 6 * (int)n);
-  d->mSlots = slots;
-  for (uint32_t i = 0; i < (uint32_t)n; ++i)
-    slots[i] = 0xffff;
+void StringMap::Init(void* buffer, int size, uint16_t count) {
+  mData = (MapHeader*)buffer;
+  mData->mSize = count;
+  mData->mFree = count;
+  mData->mNext = 0;
+  mData->mBase = (char*)buffer + sizeof(MapHeader);
+  mData->mCursor = mData->mBase;
+  const int offsetsSize = count * sizeof(uint32_t);
+  mData->mOffsets = (uint32_t*)((char*)buffer - offsetsSize + size);
+  memset(mData->mOffsets, 0xff, offsetsSize);
+  const int slotsSize = count * sizeof(uint16_t);
+  mData->mSlots = (uint16_t*)((char*)buffer - slotsSize - offsetsSize + size);
+  memset(mData->mSlots, 0xff, slotsSize);
 }
 
 // ---------------------------------------------------------------------------

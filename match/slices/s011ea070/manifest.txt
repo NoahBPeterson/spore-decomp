@@ -14,3 +14,4 @@ slices/s011ea070/s011ea070_g7.cpp  ?FileSizePair@@YA_KPBD@Z  011ea850  /vc71 /O2
 slices/s011ea070/s011ea070_g7.cpp  ?Clear@ArrayOwner@@QAEXXZ  011eab70  /vc71 /O2 /MD /Gy /TP
 slices/s011ea070/s011ea070_g7.cpp  ?Find@StringMap@@QAE_NPBDPAG@Z  011eadb0  /vc71 /O2 /MD /Gy /EHsc /TP /GS-
 slices/s011ea070/s011ea070_g7.cpp  ?Insert@StringMap@@QAEXPBDG@Z  011eaca0  /vc71 /O2 /MD /Gy /EHsc /TP /GS-
+slices/s011ea070/s011ea070_g7.cpp  ?Init@StringMap@@QAEXPAXHG@Z  011eabe0  /vc71 /O2 /MD /Gy /EHsc /TP /GS-
