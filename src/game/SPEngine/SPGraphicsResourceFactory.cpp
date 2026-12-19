@@ -2156,42 +2156,91 @@ bool SP::cGraphicsResourceFactory_s0076_3cb0::BuildArena(Stm7* s, Registry* reg,
     return false;
 }
 
-// @ 0x00764df0
 struct FactoryRasterHelper {
     bool CreateRasterFromArena(CreateRasterIn* in, void* z, CreateRasterOut* out);
     bool ReadResourceRasterFromArena(void* a, void* b, void* c);
 };
-
+struct SizeAlign_00764df0 {
+    unsigned int mnSize;
+    unsigned int mnAlign;
+    SizeAlign_00764df0(unsigned int size, unsigned int align) : mnSize(size), mnAlign(align) {}
+};
+struct Descriptor_00764df0 {
+    unsigned int mnSize;
+    unsigned int mnAlign;
+    Descriptor_00764df0();    // 0x006c0fa0
+    ~Descriptor_00764df0();   // 0x00c2e4e0
+};
+struct DescriptorArray_00764df0 {
+    Descriptor_00764df0 mDescriptors[4];
+};
+struct ArenaDescriptor_00764df0 : DescriptorArray_00764df0 {
+    ArenaDescriptor_00764df0()
+    {
+        (SizeAlign_00764df0&)mDescriptors[0] = SizeAlign_00764df0(0, 1);
+    }
+};
+struct TargetResource_00764df0 {
+    void* mMemory[4];
+    TargetResource_00764df0()
+    {
+        memset(mMemory, 0, sizeof(mMemory));
+        mMemory[0] = 0;
+    }
+};
+struct ExportedObject_00764df0 {
+    unsigned int mnType;
+    void* mpObject;
+    TargetResource_00764df0 mResource;
+    ArenaDescriptor_00764df0 mDescriptor;
+    ExportedObject_00764df0() : mnType(0), mpObject(0) {}
+};
+struct Arena_00764df0 {
+    int GetNumExportedObjects();   // 0x011e23a0
+    void GetExportedObjectByIndex(int index, ExportedObject_00764df0* object);   // 0x011e28e0
+};
+static inline void SetReference_00764df0(RefIface*& reference, RefIface* value)
+{
+    RefIface* const previous = reference;
+    if (value != previous) {
+        value->AddRef();
+        reference = value;
+        if (previous)
+            previous->Release();
+    }
+}
+// @ 0x00764df0
 bool FactoryRasterHelper::CreateRasterFromArena(CreateRasterIn* in, void* z, CreateRasterOut* out)
 {
     (void)z;
-    ArenaSrc* ld = in->loader;
-    if (ld) {
-        ArenaHolder* old = in->res;
-        if (old) { in->res = 0; old->Release(); }
-        ld->Get((RefIface**)&in->res);
+    ArenaSrc* const loader = in->loader;
+    if (loader) {
+        ArenaHolder** const slot = &in->res;
+        ArenaHolder* const previous = *slot;
+        if (previous) {
+            *slot = 0;
+            previous->Release();
+        }
+        loader->Get((RefIface**)slot);
     }
-    ArenaHolder* res = in->res;
-    if (res) {
-        ArenaExpView* arena = (ArenaExpView*)res->arenaPtr;
-        SetCachingType(2, res);
-        uint32_t n = arena->GetNumExportedObjects();
-        for (uint32_t i = 0; i < n; i++) {
+    ArenaHolder* const resource = in->res;
+    if (resource) {
+        Arena_00764df0* const arena = (Arena_00764df0*)resource->arenaPtr;
+        SetCachingType(2, resource);
+        const unsigned int count = arena->GetNumExportedObjects();
+        for (unsigned int i = 0; i < count; ++i) {
             void* cell;
             {
-                ExpObj e;
-                arena->GetExportedObjectByIndex(i, &e);
-                if (e.type != 0x20003) continue;
-                cell = e.obj;
+                ExportedObject_00764df0 object;
+                arena->GetExportedObjectByIndex(i, &object);
+                if (object.mnType != 0x20003)
+                    continue;
+                cell = object.mpObject;
             }
-            if (!cell) break;
+            if (!cell)
+                break;
             out->cell = cell;
-            RefIface* old = out->ref;
-            if ((RefIface*)res != old) {
-                res->AddRef();
-                out->ref = res;
-                if (old) old->Release();
-            }
+            SetReference_00764df0(out->ref, resource);
             return true;
         }
     }
