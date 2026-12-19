@@ -3,3 +3,4 @@ slices/s00bc4730/s00bc4730.cpp  ?resetAll@Reg@@QAEXXZ  00bc4d60  /O2 /MD /Gy /TP
 slices/s00bc4730/s00bc4730.cpp  ?destroy@PropVecA@@QAEXXZ  00bc5210  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s00bc4730/s00bc4730.cpp  ?destroy@PropVecB@@QAEXXZ  00bc5300  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s00bc4730/s00bc4730.cpp  ?InsertValues@ElementVector@port_00bc4df0@@QAEXPAUElement@2@IABU32@@Z  00bc4df0  /O2 /MD /Gy /TP
+slices/s00bc4730/s00bc4730.cpp  ?Enable@GroupList@port_00bc52a0@@QAEXHPAUCreature@2@@Z  00bc52a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
