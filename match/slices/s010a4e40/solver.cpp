@@ -72,20 +72,6 @@ struct hkConstraintInstance
 	hkInstanceAux*     m_aux24;                   // +0x24
 };
 
-// The iface object's vtable, as called by both setup routines.
-struct hkIfaceVtbl
-{
-	void* slot00;
-	void* slot04;
-	void* slot08;
-	void* slot0c;
-	void* slot10;
-	void* slot14;
-	void* slot18;
-	void (*slot1c)(int* out3, void* rec);
-	void (*slot20)(int* out);
-};
-
 // The solver resources block.  Absolute offsets matter (comments).
 struct hkConstraintSolverResources
 {
@@ -135,65 +121,12 @@ struct hkConstraintSolverSetup
 	                                                       int count);
 };
 
-// @ 0x010a4e40
-void hkConstraintSolverSetup::internalAddJacobianElements(
-	hkConstraintSolverResources& res,
-	hkConstraintInstance** instances,
-	int count,
-	hkArray<hkConstraintSchemaInfo>& schemas)
+struct hkConstraintInfo { int m_maxSizeOfSchema; int m_sizeOfSchemas; int m_sizeOfJacobians; int m_numSolverResults; };
+struct hkConstraintRuntimeCursor { int m_runtime; int m_jacobians; };
+
+class hkConstraintInfoSource
 {
-	int saved48 = res.m_run48;
-	hkConstraintInstance** end = instances + count;
-	hkJacobianElementRecord* rec = (hkJacobianElementRecord*)res.m_rec08;
-
-	if (instances < end) {
-		do {
-			hkConstraintInstance* inst = *instances;
-			unsigned char prio = inst->m_priority18;
-			hkInstanceAux* aux = inst->m_aux24;
-			hkSolverBuffer* b4 = aux->m_buf04;
-			hkSolverBuffer* b8 = aux->m_buf08;
-			hkSolverBuffer* s4 = *(hkSolverBuffer**)((char*)b4 + 0x58);
-			hkSolverBuffer* s8 = *(hkSolverBuffer**)((char*)b8 + 0x58);
-
-			rec->m_w28 = *(int*)((char*)s4 + 8) + res.m_base0c;
-			rec->m_w2c = *(int*)((char*)s8 + 8) + res.m_base0c;
-			rec->m_p30 = (int)((char*)s4 + 0x10);
-			rec->m_p34 = (int)((char*)s8 + 0x10);
-			rec->m_instance40 = (int)inst;
-			rec->m_w44 = *(int*)((char*)aux + 0x18);
-
-			if (schemas.m_size == (schemas.m_capacityAndFlags & 0x3fffffff))
-				hkArrayUtil_reserveMore(&schemas, 0xc);
-
-			hkConstraintSchemaInfo* e = &schemas.m_data[schemas.m_size];
-			++schemas.m_size;
-			e->m_instance = (int)inst;
-			int* offsrc = (int*)((char*)&res + (prio == 4 ? 0x10 : 0) + 0x2c);
-			e->m_offset = *offsrc;
-			float f4 = *(float*)((char*)s4 + 0x3c);
-			float f8 = *(float*)((char*)s8 + 0x3c);
-			e->m_value = (f8 <= f4) ? f8 : f4;
-
-			int local_18 = *offsrc;
-			int local_10[3];
-			hkIfaceVtbl* vt = *(hkIfaceVtbl**)inst->m_iface0c;
-			vt->slot1c((int*)rec, &local_18);
-			res.m_run48 = local_10[0];
-			*(int*)rec = local_10[1];
-			vt->slot20(&local_18);
-			res.m_run4c += local_10[2] * 4;
-			++instances;
-		} while (instances < end);
-	}
-
-	*res.m_p2c = 0x400;
-	*res.m_p38 = 0x400;
-	(void)saved48;
-}
-
-struct hkConstraintInfoSource
-{
+public:
 	virtual void v00();
 	virtual void v04();
 	virtual void v08();
@@ -201,9 +134,68 @@ struct hkConstraintInfoSource
 	virtual void v10();
 	virtual void v14();
 	virtual void v18();
-	virtual void v1c();
-	virtual void getConstraintInfo(int* out);     // +0x20
+	virtual void buildJacobian(hkJacobianElementRecord& query, hkConstraintRuntimeCursor& cursor);   // +0x1c
+	virtual void getConstraintInfo(hkConstraintInfo& info);                                          // +0x20
 };
+
+struct hkSolverMotion { char m_pad00[8]; int m_solverData; int m_pad0c; char m_transform[0x40]; };
+struct hkSolverEntity { char m_pad00[0x3c]; float m_allowedError; char m_pad40[0x18]; hkSolverMotion* m_motion; };
+struct hkSolverAtom { int m_pad00; hkSolverEntity* m_entities[2]; char m_pad0c[0xc]; int m_userData; };
+struct hkSolverStream { char m_pad00[0x2c]; int* m_cursor; char m_pad30[0x10 - 4]; };
+
+
+
+static __forceinline hkConstraintSchemaInfo& ExpandOne(hkArray<hkConstraintSchemaInfo>& list)
+{
+	if (list.m_size == (list.m_capacityAndFlags & 0x3fffffff))
+		hkArrayUtil_reserveMore(&list, sizeof(hkConstraintSchemaInfo));
+	return list.m_data[list.m_size++];
+}
+
+// @ 0x010a4e40
+void hkConstraintSolverSetup::internalAddJacobianElements(
+	hkConstraintSolverResources& res,
+	hkConstraintInstance** instances,
+	int count,
+	hkArray<hkConstraintSchemaInfo>& schemas)
+{
+	hkConstraintRuntimeCursor cursor;
+	cursor.m_runtime = res.m_run48;
+	hkConstraintInstance** const end = instances + count;
+	hkJacobianElementRecord* const query = (hkJacobianElementRecord*)res.m_rec08;
+	for (; instances < end; instances++)
+	{
+		const int group = (*instances)->m_priority18 == 4;
+		hkSolverEntity** const entities = ((hkSolverAtom*)(*instances)->m_aux24)->m_entities;
+		char* const transformA = entities[0]->m_motion->m_transform;
+		char* const transformB = entities[1]->m_motion->m_transform;
+		query->m_w28 = *(int*)(transformA - 8) + res.m_base0c;
+		query->m_w2c = *(int*)(transformB - 8) + res.m_base0c;
+		query->m_p30 = (int)transformA;
+		query->m_p34 = (int)transformB;
+		query->m_instance40 = (int)*instances;
+		query->m_w44 = ((hkSolverAtom*)(*instances)->m_aux24)->m_userData;
+
+		hkConstraintSchemaInfo& schema = ExpandOne(schemas);
+		schema.m_instance = (int)*instances;
+		int** const slot = &((hkSolverStream*)((char*)&res + group * 0x10))->m_cursor;
+		schema.m_offset = (int)*slot;
+		const float errorA = entities[0]->m_allowedError;
+		const float errorB = entities[1]->m_allowedError;
+		schema.m_value = errorA < errorB ? errorA : errorB;
+
+		cursor.m_jacobians = (int)*slot;
+		((hkConstraintInfoSource*)(*instances)->m_iface0c)->buildJacobian(*query, cursor);
+		res.m_run48 = cursor.m_runtime;
+		*slot = (int*)cursor.m_jacobians;
+
+		hkConstraintInfo info;
+		((hkConstraintInfoSource*)(*instances)->m_iface0c)->getConstraintInfo(info);
+		res.m_run4c += info.m_numSolverResults * 4;
+	}
+	*res.m_p2c = 0x400;
+	*res.m_p38 = 0x400;
+}
 
 // @ 0x010a4fb0
 hkBool hkConstraintSolverSetup::internalIsMemoryOkForNewJacobianElements(
@@ -219,11 +211,11 @@ hkBool hkConstraintSolverSetup::internalIsMemoryOkForNewJacobianElements(
 	hkConstraintInstance** const end = instances + count;
 	for (; instances < end; instances++)
 	{
-		int out[4];
-		((hkConstraintInfoSource*)(*instances)->m_iface0c)->getConstraintInfo(out);
-		run48 += (unsigned)out[1];
-		run4c += (unsigned)out[3] * 4;
-		used[(unsigned char)(*instances)->m_priority18 < 4 ? 0 : 1] += out[2];
+		hkConstraintInfo info;
+		((hkConstraintInfoSource*)(*instances)->m_iface0c)->getConstraintInfo(info);
+		run48 += (unsigned)info.m_sizeOfSchemas;
+		run4c += (unsigned)info.m_numSolverResults * 4;
+		used[(unsigned char)(*instances)->m_priority18 < 4 ? 0 : 1] += info.m_sizeOfJacobians;
 	}
 	if (run48 <= (unsigned)res.m_limit18 && run4c <= (unsigned)res.m_limit20 && (unsigned)(used[0] + 4) <= (unsigned)res.m_limit28 && (unsigned)(used[1] + 4) <= (unsigned)res.m_limit38)
 		return hkBool(true);
