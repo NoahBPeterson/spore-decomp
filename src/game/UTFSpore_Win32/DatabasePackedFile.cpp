@@ -2819,38 +2819,71 @@ void* HT::GetFileInfoRef(const void* key)
     return (char*)out[0] + 0xc;
 }
 
+struct FileKey_008dbcf0 {
+    unsigned mInstance, mType, mGroup;
+};
+struct FileIter_008dbcf0 {
+    HTNode* mpNode;
+    HTNode** mpBucket;
+    FileIter_008dbcf0(HTNode* node, HTNode** bucket) : mpNode(node), mpBucket(bucket) {}
+    explicit FileIter_008dbcf0(HTNode** bucket) : mpNode(*bucket), mpBucket(bucket) {}
+    void increment_bucket()
+    {
+        ++mpBucket;
+        while (*mpBucket == 0)
+            ++mpBucket;
+        mpNode = *mpBucket;
+    }
+    FileIter_008dbcf0& operator++()
+    {
+        mpNode = mpNode->mpNext;
+        while (mpNode == 0)
+            mpNode = *++mpBucket;
+        return *this;
+    }
+    bool operator!=(const FileIter_008dbcf0& other) const { return mpNode != other.mpNode; }
+};
+struct FileTable_008dbcf0 : HT {
+    FileIter_008dbcf0 begin()
+    {
+        FileIter_008dbcf0 it(mpBucketArray);
+        if (!it.mpNode)
+            it.increment_bucket();
+        return it;
+    }
+    FileIter_008dbcf0 end() { return FileIter_008dbcf0(mpBucketArray + mnBucketCount); }
+};
+struct FileKeys_008dbcf0 {
+    FileKey_008dbcf0* mpBegin;
+    FileKey_008dbcf0* mpEnd;
+    FileKey_008dbcf0* mpCapacity;
+    void DoInsertValue(FileKey_008dbcf0* position, const FileKey_008dbcf0& value);   // 0x004e3e10
+    void push_back(const FileKey_008dbcf0& value)
+    {
+        if (mpEnd < mpCapacity) {
+            FileKey_008dbcf0* p = mpEnd++;
+            if (p)
+                *p = value;
+        } else {
+            DoInsertValue(mpEnd, value);
+        }
+    }
+};
+struct FileFilter_008dbcf0 {
+    virtual ~FileFilter_008dbcf0();
+    virtual bool Accept(const FileKey_008dbcf0& key);
+};
 // @ 0x008dbcf0
 int PFIndexModifiable_s008d_aff0::GetFiles(void* vec, void* filter)
 {
-    HTNode** pb = mItemsMap.mpBucketArray;
-    HTNode* p = *pb;
     int n = 0;
-    if (p == 0) {
-        ++pb;
-        while (*pb == 0) ++pb;
-        p = *pb;
-    }
-    HTNode* end = mItemsMap.mpBucketArray[mItemsMap.mnBucketCount];
-    while (p != end) {
-        if (filter == 0 ||
-            ((bool (__thiscall*)(void*, void*))(((void**)(*(void**)filter))[4 / 4]))(filter, p)) {
-            if (vec != 0) {
-                char* w = *(char**)((char*)vec + 4);
-                if (w < *(char**)((char*)vec + 8)) {
-                    *(char**)((char*)vec + 4) = w + 0xc;
-                    if (w != 0) {
-                        *(unsigned*)(w + 0) = *(unsigned*)((char*)p + 0x00);
-                        *(unsigned*)(w + 4) = *(unsigned*)((char*)p + 0x04);
-                        *(unsigned*)(w + 8) = *(unsigned*)((char*)p + 0x08);
-                    }
-                } else {
-                    Vector_DoInsertValue(vec, 0, w, p);
-                }
-            }
+    for (FileIter_008dbcf0 it = static_cast<FileTable_008dbcf0&>(mItemsMap).begin(), end = static_cast<FileTable_008dbcf0&>(mItemsMap).end(); it != end; ++it) {
+        const FileKey_008dbcf0& key = *reinterpret_cast<const FileKey_008dbcf0*>(it.mpNode);
+        if (!static_cast<FileFilter_008dbcf0*>(filter) || static_cast<FileFilter_008dbcf0*>(filter)->Accept(key)) {
+            if (vec)
+                static_cast<FileKeys_008dbcf0*>(vec)->push_back(key);
             ++n;
         }
-        p = p->mpNext;
-        while (p == 0) { ++pb; p = *pb; }
     }
     return n;
 }
