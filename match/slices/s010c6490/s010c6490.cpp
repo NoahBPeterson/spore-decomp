@@ -422,32 +422,15 @@ void hkPlaneShape::castRayWithCollector(const hkShapeRayCastInput& in, const hkC
     }
 }
 
-// @ 0x010c6a40
-void hkPlaneShape::castSphere(const void* input, const hkCdBody& body, hkRayHitCollector& col) const
+// Swept sphere: the path, the sphere radius and how deep it may already be.
+struct hkSphereCastInput
 {
-    const float* p = (const float*)input;   // hkSphereCastInput: from, to, radius, ...
-    float fVar1 = (m_plane.x * p[0] + (m_plane.y * p[1] + m_plane.z * p[2])) + m_plane.w - p[0xc];
-    float fVar2 = (m_plane.x * p[4] + (m_plane.y * p[5] + m_plane.z * p[6])) + m_plane.w - p[0xc];
-    if (fVar1 >= 0.0f || fVar2 > fVar1)
-        return;
-    fVar2 = fVar1 - fVar2;
-    if (p[0xd] > fVar2)
-        return;
-    if (fVar1 < 0.0f == (fVar1 == 0.0f))
-        fVar1 = fVar1 / fVar2;
-    else
-        fVar1 = 0.0f;
-    fVar2 = 1.0f - fVar1;
-    float ax = (fVar2 * p[0] + fVar1 * p[4]) - m_aabbMin.x; if (ax < 0) ax = -ax;
-    float ay = (fVar2 * p[1] + fVar1 * p[5]) - m_aabbMin.y; if (ay < 0) ay = -ay;
-    float az = (fVar2 * p[2] + fVar1 * p[6]) - m_aabbMin.z; if (az < 0) az = -az;
-    if ((((az < m_aabbExt.z) << 1) | ((ay < m_aabbExt.y) << 2) | ((ax < m_aabbExt.x) * -8) & 0xe) == 0xe) {
-        float hit[5];
-        hit[0] = m_plane.x; hit[1] = m_plane.y; hit[2] = m_plane.z; hit[3] = m_plane.w;
-        *(int*)&hit[4] = -1;
-        col.addHit(body, hit);
-    }
-}
+    hkVector4 m_from;              // +0x0
+    hkVector4 m_to;                // +0x10
+    hkUint32 m_pad20[4];           // +0x20
+    float m_radius;                // +0x30
+    float m_maxExtraPenetration;   // +0x34
+};
 
 static __forceinline void SetSub(hkVector4& out, const hkVector4& a, const hkVector4& b)
 {
@@ -508,6 +491,51 @@ static __forceinline bool IsInside(const hkPlaneShape& shape, const hkVector4& p
 static __forceinline float PlaneDistanceOf(const hkVector4& p, const hkVector4& plane)
 {
     return p.x * plane.x + p.y * plane.y + p.z * plane.z + plane.w;
+}
+
+static __forceinline float StartDistance(const hkVector4& p, const hkVector4& plane)
+{
+    return p.x * plane.x + (plane.y * p.y + plane.z * p.z) + plane.w;
+}
+
+static __forceinline bool IsPathPointInside(const hkPlaneShape& shape, const hkSphereCastInput& in, float t)
+{
+    hkVector4 position;
+    const hkVector4& from = in.m_from;
+    const hkVector4& to = in.m_to;
+    SetInterpolate(position, from, to, t);
+    SetSub(position, position, shape.m_aabbMin);
+    SetAbs(position, position);
+    return (LessEqualMask(position, shape.m_aabbExt) & 0xe) == 0xe;
+}
+
+// @ 0x010c6a40
+void hkPlaneShape::castSphere(const void* input, const hkCdBody& body, hkRayHitCollector& col) const
+{
+    const hkSphereCastInput& in = *(const hkSphereCastInput*)input;
+    const float radius = in.m_radius;
+    const float start = StartDistance(in.m_from, m_plane) - radius;
+    const float end = PlaneDistanceOf(in.m_to, m_plane) - radius;
+    if (!(end >= 0.0f))
+    {
+        const float distance = start - end;
+        if (!(distance < in.m_maxExtraPenetration))
+        {
+            float fraction;
+            if (start <= 0.0f)
+                fraction = 0.0f;
+            else
+                fraction = start / distance;
+            if (IsPathPointInside(*this, in, fraction))
+            {
+                hkShapeRayCastOutput output;
+                CopyVector(output.m_normal, m_plane);
+                output.m_hitFraction = fraction;
+                output.m_shapeKey = 0xffffffff;
+                col.addHit(body, &output.m_normal.x);
+            }
+        }
+    }
 }
 
 // @ 0x010c6c20

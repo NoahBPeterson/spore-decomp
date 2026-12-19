@@ -1,2 +1,1 @@
-010c6a40  417  hkPlaneShape::castSphere: complete sphere-cast math + collector; x87 order differs. Eq PASS.
 010c6d90  479  hkPlaneShape::castRay: complete monitor markers + plane test + hit fill; schedule differs. Eq UNSUPPORTED (unresolved __rdtsc).
