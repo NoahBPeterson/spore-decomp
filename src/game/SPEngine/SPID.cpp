@@ -279,6 +279,10 @@ namespace eastl {
 template struct pair_s005f_7da0<string16, Key_s005f_7da0>;
 }
 namespace eastl {
+// @ 0x005f8390  pair<Key,string16>::pair(const pair&) -- emitted by this instantiation
+template struct pair_s005f_7da0<Key_s005f_7da0, string16>;
+}
+namespace eastl {
 typedef kv_pair<Key_s005f_7da0, Key_s005f_7da0> KeyKeyPair;
 }
 namespace eastl {
@@ -653,6 +657,13 @@ bool cKeyMappingTable::GetMappedKey(const Key_s005f_7da0& key, Key_s005f_7da0* p
   return false;
 }
 
+// @ 0x0068c6d0
+void SetKeyKind(ResKey* key, uint8 hi, uint8 lo)
+{
+    uint32 v = ((uint32)hi << 8) | (uint32)lo;
+    key->mGroup = v | (key->mGroup & 0xffff0000u);
+}
+
 // @ 0x0068c700
 ResKey* InvalidEditorModelKey(ResKey* key, uint32 v)
 {
@@ -821,14 +832,29 @@ void PackStr::Insert(char* pos, const char* first, const char* last)
     mpCapacity = dst + newCap;
 }
 
-// 0x0068cd40: not byte-exact; the byte-exact version is the lifted one in match/slices/s0068cd40/s0068cd40.cpp
-PackStr* PackStr::InsertCStr(uint32 id, const char* s)
+// @ 0x0068cd40  byte-exact lift of PackStr::InsertCStr (calls PackStr::Insert at 0x0068c9e0)
+extern "C" int __fastcall FUN_0068cd40(char* self, int edx_unused, int a4, int a8)
 {
-    const char* e = s;
-    while (*e++)
-        ;
-    Insert(mpBegin + id, s, e - 1);
-    return this;
+    int t1000;
+    int t1002;
+    int t1005;
+    int t1008;
+    int t1009;
+    int t1010;
+    int t1011;
+    int t1012;
+    int t1017;
+    t1000 = (int)((int)(a8));
+    t1002 = (int)(t1000);
+    t1005 = (int)((int)(self));
+    t1008 = (int)strlen((const char*)(t1002));
+    t1009 = (int)(t1008 + t1000);
+    t1010 = (int)(*(int*)((char*)(t1005)));
+    t1011 = (int)(t1010 + (int)(a4));
+    t1012 = (int)(t1005);
+    ((PackStr*)(t1012))->Insert((char*)t1011, (const char*)t1000, (const char*)t1009);
+    t1017 = (int)(t1005);
+    return (int)(t1017);
 }
 
 static inline unsigned WLenNonEmpty(const wchar_t* s)
@@ -1035,5 +1061,109 @@ bool SPKeyFromName(ResKey* key, const char* name, uint32 type, uint32 defGroup)
         key->mType = (uint32)id;
     }
     (void)end;
+    return true;
+}
+
+// ---- wide SPKeyFromName (slice s0068d840) ----
+// wcschr comes from <wchar.h> (pulled in by an included header).
+extern "C" __declspec(dllimport) unsigned long __cdecl wcstoul(const wchar_t* s, wchar_t** e, int base);
+extern "C" uint32 HashName(const wchar_t* s, int n);                        // 0x008dd7d0
+struct NameWString { void Assign(const wchar_t* b, const wchar_t* e); };    // 0x00423650
+struct NameStrMap { NameWString* Index(uint32* key); };                     // 0x0068d340
+extern NameStrMap gNameStrMap;                                              // 0x0152c864
+
+// @ 0x0068d840
+bool SPKeyFromNameW(uint32* key, const wchar_t* name, uint32 type, uint32 defGroup)
+{
+    const wchar_t* pwVar4 = name;
+    if (name == 0 || *name == 0)
+        return false;
+    key[1] = type;
+    const wchar_t* local_4 = 0;
+    const wchar_t* pwVar2 = wcschr(name, L'.');
+    if (pwVar2 == 0) {
+        pwVar2 = name;
+        while (*pwVar2)
+            ++pwVar2;
+    } else {
+        local_4 = pwVar2 + 1;
+    }
+
+    // Scan the instance part for an explicit group marker ('!').
+    const wchar_t* instStart = name;
+    const wchar_t* pwVar3 = name;
+    const wchar_t* pwVar8 = name;
+    int remaining = (int)(pwVar2 - name);
+    bool foundBang = false;
+    while (remaining > 0) {
+        if (*pwVar8 == L'!') {
+            pwVar3 = pwVar8 + 1;
+            instStart = pwVar3;
+            key[2] = 0xffffffff;
+            foundBang = true;
+            break;
+        }
+        ++pwVar8;
+        --remaining;
+    }
+    if (!foundBang) {
+        key[2] = defGroup;
+        pwVar3 = name;
+        pwVar8 = name;
+    }
+
+    // Instance name [pwVar3, pwVar2).
+    uint32* puVar9 = key + 2;
+    if (pwVar3 == pwVar2) {
+        key[0] = 0xffffffff;
+    } else {
+        const wchar_t* hex = GetExplicitIdStartW((wchar_t*)pwVar3, (wchar_t*)pwVar2, 1, 1);
+        if (hex == 0)
+            key[0] = HashName(instStart, (int)(pwVar2 - instStart));
+        else
+            key[0] = (uint32)wcstoul(hex, 0, 16);
+    }
+
+    // Group name between the name start and pwVar8.
+    if (pwVar4 != pwVar8) {
+        wchar_t atChar = L'@';
+        const wchar_t* at = FindLastCharW((wchar_t*)pwVar4, (wchar_t*)pwVar8, &atChar);
+        if (at == 0) {
+            wchar_t usChar = L'_';
+            const wchar_t* us = FindLastCharW((wchar_t*)pwVar4, (wchar_t*)pwVar8, &usChar);
+            const wchar_t* s2 = pwVar4;
+            if (us != 0)
+                s2 = us + 1;
+            const wchar_t* hex = GetExplicitIdStartW((wchar_t*)s2, (wchar_t*)pwVar8, 0, 0);
+            if (hex == 0) {
+                *puVar9 = HashName(pwVar4, (int)(pwVar8 - pwVar4));
+                gNameStrMap.Index(puVar9)->Assign(pwVar4, pwVar8);
+            } else {
+                *puVar9 = (uint32)wcstoul(hex, 0, 16);
+            }
+        } else {
+            *puVar9 = 0;
+        }
+    }
+
+    // Extension (after the dot).
+    if (local_4 != 0) {
+        key[1] = 0xffffffff;
+        if (*local_4 != 0) {
+            const wchar_t* p = local_4;
+            while (*p)
+                ++p;
+            const wchar_t* hex = GetExplicitIdStartW((wchar_t*)local_4, (wchar_t*)p, 0, 0);
+            if (hex != 0) {
+                key[1] = (uint32)wcstoul(hex, 0, 16);
+                return true;
+            }
+            void* mgr = SP::ResourceManager();
+            int id = ((int(__thiscall*)(void*, const wchar_t*))(*(void***)mgr)[0x88 / 4])(mgr, local_4);
+            if (id == -1)
+                id = (int)HashName(local_4, (int)(p - local_4));
+            key[1] = (uint32)id;
+        }
+    }
     return true;
 }

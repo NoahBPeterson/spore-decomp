@@ -14,6 +14,7 @@ extern "C" char g_145ef78[];
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "SP/cGameNounManager.h"
+#include "SP/cCreatureCameraDepends.h"
 #include "SP/cHerd.h"
 #include "SP/GameNounManagerHelpers.h"
 #include "EA/Audio/IPrimitive.h"
@@ -277,6 +278,10 @@ struct NounMgr {
     ARCData  mAvatar;                      // +0x54
     void SetAvatar(cGameData* p);          // 0x00b1fd50
 };
+static inline const unsigned& MaxStringSize(const unsigned& first, const unsigned& second)
+{
+    return first < second ? second : first;
+}
 struct ByteString {
     char* mpBegin;      // +0x00
     char* mpEnd;        // +0x04
@@ -286,6 +291,11 @@ struct ByteString {
 
     void  __thiscall allocate(unsigned n);            // 0xb1ffd0
     void  __thiscall changeCapacity(unsigned n);      // 0xb230b0
+    void reserve(unsigned n) {
+        n = MaxStringSize(n, (unsigned)(mpEnd - mpBegin));
+        if (n + 1 > (unsigned)(mpCapacity - mpBegin))
+            changeCapacity(n + 1);
+    }
     ByteString& __thiscall append(unsigned n, unsigned char c);     // 0xb1ff30
     void  __thiscall resize(unsigned n);              // 0xb20610
     void  Assign(const char* s);                      // 0x006a4380
@@ -2150,6 +2160,70 @@ public:
 };
 // ---- items of slice s00b25c30 end
 
+// ---- items for 0x00628340 (cCreatureCameraDepends::OnKeyDown_SendMessage) ----
+struct IMessageServer_628340 {
+    virtual void pv0(); virtual void pv1(); virtual void pv2(); virtual void pv3(); virtual void pv4();
+    virtual void PostMessage(unsigned id, void* pMsg, int c);   // +0x14
+};
+IMessageServer_628340* __cdecl MessageServer_628340();
+
+struct BehaviorMessageData_628340 {   // non-polymorphic base, laid out after the vptr
+    int mnRefCount;      // +4
+    int mField8;         // +8
+    char padM[0x2c - 8];
+    int mId;             // +0x30
+    char padM2[4];
+    BehaviorMessageData_628340() : mId(0) {}
+};
+struct BehaviorMessageBase_628340 : BehaviorMessageData_628340 {
+    virtual void bm0();
+    virtual void AddRef();
+    virtual void Release();
+    BehaviorMessageBase_628340() { _InterlockedExchange((volatile long*)&mnRefCount, 0); }
+};
+struct BehaviorMessage_628340 : BehaviorMessageBase_628340 {
+    int mField38;
+    char padM3[0x40 - 0x3c];
+    BehaviorMessage_628340() : mField38(0) {}
+    virtual void AddRef();
+    virtual void Release();
+};
+
+__forceinline void SendKeyMessage_628340(int key, int down)
+{
+    BehaviorMessage_628340* msg = 0;
+    BehaviorMessage_628340* p = new ("App", 0, 0, 0, 0) BehaviorMessage_628340();
+    if (p) {
+        p->AddRef();
+        msg = p;
+    }
+    msg->mField8 = down;
+    switch (key) {
+    case 0xbc:
+        msg->mId = 0x3d72520;
+        break;
+    case 0xbe:
+        msg->mId = 0x3d7252c;
+        break;
+    case 0x6d:
+    case 0xbd:
+        msg->mId = 0x3d72548;
+        break;
+    case 0x6b:
+    case 0xbb:
+        msg->mId = 0x3d7253e;
+        break;
+    }
+    MessageServer_628340()->PostMessage(msg->mId, msg, 0);
+    msg->Release();
+}
+
+// @ 0x00628340
+void SP::cCreatureCameraDepends::OnKeyDown_SendMessage(unsigned int key, unsigned int)
+{
+    SendKeyMessage_628340(key, 1);
+}
+
 // @ 0x00b1f9d0
 unsigned int SP::cGameNounManager::GetPlayerPoliticalID()
 {
@@ -2254,6 +2328,22 @@ int __stdcall ClassifyB(IRefObject* p)
     int b = p->Match(0x1b92b27);
     if (a || b) return 1;
     return 0;
+}
+
+// @ 0x00b1ff30
+ByteString& __thiscall ByteString::append(unsigned n, unsigned char c)
+{
+    const unsigned size = (unsigned)(mpEnd - mpBegin);
+    const unsigned capacity = (unsigned)((mpCapacity - mpBegin) - 1);
+    if (size + n > capacity)
+        reserve(MaxStringSize(capacity > 8 ? 2 * capacity : 8, size + n));
+    if (n > 0) {
+        memset(mpEnd + 1, c, n - 1);
+        *mpEnd = c;
+        mpEnd += n;
+        *mpEnd = 0;
+    }
+    return *this;
 }
 
 // @ 0x00b1ffd0
@@ -2520,6 +2610,41 @@ int __thiscall FeedbackMgr::ClassifyById(unsigned id)
     unsigned r = (unsigned)((StarMgrObj*)SP::StarManager())->GetEmpireByID(id);
     return r ? 5 : 0;}
 
+// eastl::hashtable iterator: the node and its bucket
+struct HashTableIter_s00b2_07f0 {
+    void* mpNode;
+    void** mpBucket;
+    HashTableIter_s00b2_07f0(void* pNode, void** pBucket) : mpNode(pNode), mpBucket(pBucket) {}
+    HashTableIter_s00b2_07f0(void** pBucket) : mpNode(*pBucket), mpBucket(pBucket) {}
+    HashTableIter_s00b2_07f0(const HashTableIter_s00b2_07f0& x) : mpNode(x.mpNode), mpBucket(x.mpBucket) {}
+};
+struct HashTable_s00b2_07f0 {
+    char pad0[4];
+    void** mBuckets;   // +0x04
+    uint   mCount;     // +0x08
+    struct Key { uint a, b; };
+    static void* DoFindNode(void* pNode, const Key& key) {
+        if (pNode) {
+            const Key k = key;
+            do {
+                if (k.a == *(uint*)pNode && k.b == *(uint*)((char*)pNode + 4))
+                    return pNode;
+                pNode = *(void**)((char*)pNode + 0x18);
+            } while (pNode);
+        }
+        return 0;
+    }
+    HashTableIter_s00b2_07f0 Find(const uint* key);  // 0xb207f0
+};
+
+// @ 0x00b207f0
+HashTableIter_s00b2_07f0 HashTable_s00b2_07f0::Find(const uint* key)
+{
+    const uint n = key[0] % mCount;
+    void* const pNode = DoFindNode(mBuckets[n], *(const Key*)key);
+    return pNode ? HashTableIter_s00b2_07f0(pNode, mBuckets + n) : HashTableIter_s00b2_07f0(mBuckets + mCount);
+}
+
 // @ 0x00b20930
 void __thiscall MapStrFind::Find(void** out, void* key)
 {
@@ -2718,6 +2843,12 @@ char* FUN_00b21490(int clsid)
   return (char*)g_clsidNameSlot;
 }
 
+// @ 0x00b215a0
+// Non-matching tool lift (vs2005-cpp il2c_lift). Its machine-shaped body and the
+// il2c_vc*/C_* stand-ins it needs remain in match/slices/s00b215a0/s00b215a0.cpp:
+// the AGENTS.md Rules (real names, no machine variable names) do not permit moving
+// that body into src/game as-is. See nonmatching.txt here.
+
 // @ 0x00b21da0
 void ListSeg::FUN_00b21da0(ListSeg* other)
 {
@@ -2872,6 +3003,35 @@ void __thiscall cVGOImpl::DtorBody()
     stars.~StarVec();
     tree.~TreeNuke();
     this->cVGOData::~cVGOData();
+}
+
+// ---- function-static singleton returned by 0x00b22210 ----
+struct StaticBase_22210 { StaticBase_22210(int); };
+struct StaticObj_22210 : StaticBase_22210 {
+    virtual ~StaticObj_22210();
+    void* pData;       // +0x14
+    int one;           // +0x18
+    int zero1c;
+    float fA;          // +0x20
+    float fB;          // +0x24
+    int zero28;
+    StaticObj_22210();
+};
+StaticObj_22210::StaticObj_22210() : StaticBase_22210(0)
+{
+    fA = kFloat1;
+    fB = kFloat2;
+    one = 1;
+    pData = &g_listenerNameTable;
+    zero1c = 0;
+    zero28 = 0;
+}
+
+// @ 0x00b22210
+cGameNounManager_s00b2_5c30* GetStaticObj()
+{
+    static StaticObj_22210 inst;
+    return (cGameNounManager_s00b2_5c30*)&inst;
 }
 
 // @ 0x00b222a0
@@ -3458,6 +3618,119 @@ cNoun_s00b2_30b0* cGameNounManager_s00b2_30b0::FUN_00b23940(float* pPosition, ui
         FUN_00c6ace0(pNoun, 0);
 
     return pNoun;
+}
+
+// ---- byte-exact lifted source for 0x00b23940 (match/slices/s00b23940/s00b23940.cpp) ----
+struct il2c_vc0_b23940 { virtual void s0(); };
+struct il2c_vc1_b23940 { virtual void s0(); virtual void s1(); };
+struct il2c_vc2_b23940 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21();
+};
+struct il2c_vc3_b23940 { virtual void s0(); };
+struct il2c_vc4_b23940 { virtual void s0(); virtual void s1(); };
+extern "C" unsigned char g_01654c01[];
+extern "C" unsigned char g_01654c02[];
+struct C_00b20c60_b23940 { int FUN_00b20c60(unsigned int); };
+struct C_00b20e40_b23940 { int FUN_00b20e40(unsigned int, unsigned int); };
+struct C_00b23510_b23940 { void FUN_00b23510(); };
+extern "C" int __cdecl FUN_00b5b800(...);
+struct C_00c6ace0_b23940 { void FUN_00c6ace0(unsigned int); };
+
+// @ 0x00b23940
+extern "C" int __fastcall FUN_00b23940(char* self, int edx_unused, int a4, int a8, int a12, int a16, int a20, int a24)
+{
+    int t1001;
+    int t1002;
+    int t1005;
+    int t1007;
+    int t1010;
+    int t1011;
+    int t1012;
+    int t1013;
+    int t1014;
+    int t1015;
+    int t1016;
+    unsigned char t1017;
+    int t1019;
+    int t1020;
+    int t1023;
+    int t1024;
+    int t1027;
+    int t1033;
+    int t1040;
+    int t1044;
+    int t1048;
+    int t1051;
+    int t1057;
+    int t1061;
+    int t1064;
+    t1001 = (int)((int)(a8));
+    t1002 = (int)((int)0);
+    t1005 = (int)((int)(self));
+    if (t1001 != (int)0) {
+        t1007 = (int)((C_00b20c60_b23940*)((int)(self)))->FUN_00b20c60((unsigned int)((int)29245838));
+        t1010 = (int)((int)(a20));
+        t1011 = (int)(t1007);
+        t1012 = (int)((int)(a12));
+        *(int*)((char*)(t1011) + 244) = (int)(t1012);
+        t1013 = (int)((int)(a4));
+        *(int*)((char*)(t1011) + 348) = (int)(t1010);
+        *(int*)((char*)(t1011) + 164) = (int)(t1001);
+        t1014 = (int)(*(int*)((char*)(t1013)));
+        *(int*)((char*)(t1011) + 52) = (int)(t1014);
+        t1015 = (int)(*(int*)((char*)(t1013) + 4));
+        *(int*)((char*)(t1011) + 56) = (int)(t1015);
+        t1016 = (int)(*(int*)((char*)(t1013) + 8));
+        t1017 = (unsigned char)((unsigned char)(a16));
+        *(int*)((char*)(t1011) + 60) = (int)(t1016);
+        *(unsigned char*)((char*)(t1011) + 132) = (unsigned char)(t1017);
+        if ((unsigned char)(a24) != (unsigned char)0) {
+            t1019 = (int)(t1005);
+            t1020 = (int)((C_00b20e40_b23940*)(t1019))->FUN_00b20e40((unsigned int)(t1013), (unsigned int)(t1011));
+            t1023 = (int)(*(int*)((char*)(t1011) + 352));
+            t1024 = (int)(t1020);
+            if (t1024 != t1023) {
+                if (t1024 != (int)0) {
+                    t1027 = (int)(t1024);
+                    ((il2c_vc0_b23940*)(t1027))->s0();
+                }
+                *(int*)((char*)(t1011) + 352) = (int)(t1024);
+                if (t1023 != (int)0) {
+                    t1033 = (int)(t1023);
+                    ((il2c_vc1_b23940*)(t1033))->s1();
+                }
+            }
+        }
+        t1040 = (int)(t1011);
+        ((il2c_vc2_b23940*)(t1040))->s21();
+        if ((unsigned char)(a16) != (unsigned char)0) {
+            if ((int)*(int*)((char*)(t1005) + 88) != (int)0) {
+                t1044 = (int)(t1005);
+                ((C_00b23510_b23940*)(t1044))->FUN_00b23510();
+            }
+            t1048 = (int)(*(int*)((char*)(t1005) + 88));
+            if (t1011 != t1048) {
+                t1051 = (int)(t1011);
+                ((il2c_vc3_b23940*)(t1051))->s0();
+                *(int*)((char*)(t1005) + 88) = (int)(t1011);
+                if (t1048 != (int)0) {
+                    t1057 = (int)(t1048);
+                    ((il2c_vc4_b23940*)(t1057))->s1();
+                }
+            }
+        }
+        t1061 = (int)FUN_00b5b800();
+        if (t1061 == (int)g_01654c01 || t1061 == (int)g_01654c02) {
+            t1064 = (int)(t1011);
+            ((C_00c6ace0_b23940*)(t1064))->FUN_00c6ace0((unsigned int)((int)0));
+        }
+        t1002 = (int)(t1011);
+    }
+    return (int)(t1002);
 }
 
 // @ 0x00b23a40

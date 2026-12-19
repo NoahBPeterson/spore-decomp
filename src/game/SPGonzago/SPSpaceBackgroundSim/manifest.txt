@@ -1,4 +1,8 @@
 # source  symbol  va  flags
+../src/game/SPGonzago/SPSpaceBackgroundSim.cpp  ?FUN_01021260@@YAPAXXZ  01021260  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/SPSpaceBackgroundSim.cpp  ?FUN_010212a0@@YAPAXXZ  010212a0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/SPSpaceBackgroundSim.cpp  ?FUN_010219b0@@YAXHPAUBioElemSort_010219b0@@@Z  010219b0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/SPSpaceBackgroundSim.cpp  ?DeletingDtor@BgSimMgr@@QAEPAU1@E@Z  01021da0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/SPSpaceBackgroundSim.cpp  _FUN_01021240  01021240  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPSpaceBackgroundSim.cpp  ?Read@cSPBackgroundSimManager@@QAEXPAVcVarListSerializer@@@Z  010220e0  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPSpaceBackgroundSim.cpp  _SortPlanetsByDistance  01022510  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

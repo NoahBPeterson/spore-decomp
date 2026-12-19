@@ -775,6 +775,274 @@ struct cLocomotiveObject_s00c4_4610 {
 extern Vec3  kZeroGoalPosition;        // 0x0168e7e4 / 0x0168e7e8 / 0x0168e7ec
 // ---- items of slice s00c44610 end
 
+// ---- items of slice s00c423d0 begin (locomotive-object goal/force helpers)
+struct SVec : Vec3 {       // cSPVector3 passed by value: user copy ctor, inline math
+    SVec() {}
+    SVec(const SVec& o) { x = o.x; y = o.y; z = o.z; }
+    SVec(float a, float b, float c) { x = a; y = b; z = c; }
+};
+inline SVec Sub3(SVec a, SVec b) { return SVec(a.x - b.x, a.y - b.y, a.z - b.z); }
+inline float Length3(SVec v) { return sqrtf(v.z * v.z + v.y * v.y + v.x * v.x); }
+struct OutVec : Vec3 {      // cSPVector3: user copy semantics (movss copies)
+    OutVec& operator=(const Vec3& o) { x = o.x; y = o.y; z = o.z; return *this; }
+};
+
+inline float Clamp(float value, float minValue, float maxValue)
+{
+    float t = value < minValue ? minValue : value;
+    return t > maxValue ? maxValue : t;
+}
+
+struct ForceData {          // SP::tForceData, 0x2c bytes
+    uint32_t type;
+    uint32_t priority;
+    union {
+        struct { Vec3 center; float magnitude; float innerRadius; float outerRadius; } sphere;
+        struct { Vec3 dir; } constant;
+        struct { Vec3 a; Vec3 b; float magnitude; float innerRadius; float outerRadius; } line;
+    };
+};
+struct SteeringData {       // SP::tSteeringData
+    Vec3 curPosition;
+    char pad0[0x84 - 0xc];
+    ForceData* forcesBegin;
+    ForceData* forcesEnd;
+};
+
+extern float kEpsilon;      // 0x013ec4b8 (1e-8)
+Vec3* __cdecl normalized_safe(Vec3* out, const Vec3* in);                     // 0x00449c20
+float __cdecl PointSegmentDistance(const Vec3* p, const Vec3* a, const Vec3* b, int* region); // 0x00698ca0
+float __cdecl Dot3(const Vec3* a, const Vec3* b);                             // 0x00455cc0
+
+inline float SmoothFalloff(float dist, float lo, float hi)
+{
+    float c = Clamp(dist, lo, hi);
+    float t = (c - lo) / (hi - lo);
+    return (3.0f - t * 2.0f) * t * t;
+}
+inline Vec3 SubVec(const Vec3& a, const Vec3& b)
+{
+    Vec3 r;
+    r.x = a.x - b.x;
+    r.y = a.y - b.y;
+    r.z = a.z - b.z;
+    return r;
+}
+inline float DotVec(const Vec3& a, const Vec3& b)
+{
+    return a.x * b.x + a.y * b.y + a.z * b.z;
+}
+inline Vec3 Normalized(const Vec3& v)
+{
+    Vec3 o;
+    normalized_safe(&o, &v);
+    return o;
+}
+
+struct SteerParam {         // context block handed to the locomotion update
+    Vec3 mPosition;         // +0x00
+    float mfDistance;       // +0x0c
+    float mfDeltaTime;      // +0x10
+    void* mpOwner;          // +0x14
+};
+struct ILocomotion {
+    virtual void S0();
+    virtual void S1();
+    virtual void S2();
+    virtual void ApplyMotion(SteerParam* param);        // vtable +0x0c
+};
+struct CSpatialObject {
+    virtual void S00(); virtual void S01(); virtual void S02(); virtual void S03();
+    virtual void S04(); virtual void S05(); virtual void S06(); virtual void S07();
+    virtual void S08(); virtual void S09(); virtual void S10(); virtual void S11();
+    virtual void S12(); virtual void S13(); virtual void S14(); virtual void S15();
+    virtual void S16(); virtual void S17(); virtual void S18(); virtual void S19();
+    virtual void S20(); virtual void S21(); virtual void S22(); virtual void S23();
+    virtual void S24(); virtual void S25(); virtual void S26(); virtual void S27();
+    virtual void S28(); virtual void S29(); virtual void S30(); virtual void S31();
+    virtual void S32(); virtual void S33(); virtual void S34(); virtual void S35();
+    virtual void S36(); virtual void S37(); virtual void S38(); virtual void S39();
+    virtual void S40(); virtual void S41(); virtual void S42(); virtual void S43();
+    virtual void S44(); virtual void S45(); virtual void S46();
+    virtual void AddRef();                              // vtable +0xbc
+    virtual void Release();                             // vtable +0xc0
+};
+template <typename T>
+class AutoRefCount {
+public:
+    T* mpObject;
+    AutoRefCount& operator=(const AutoRefCount& o)
+    {
+        T* pNew = o.mpObject;
+        T* pOld = mpObject;
+        if (pNew != pOld) {
+            if (pNew)
+                pNew->AddRef();
+            mpObject = pNew;
+            if (pOld)
+                pOld->Release();
+        }
+        return *this;
+    }
+    operator T*() const { return mpObject; }
+};
+
+struct GoalZone {           // 0x3c-byte navigation goal record
+    Vec3 mPosition;         // +0x00
+    float mfRadius;         // +0x0c
+    uint32_t mType;         // +0x10
+    Vec3 mAxis0;            // +0x14
+    Vec3 mAxis1;            // +0x20
+    Vec3 mAxis2;            // +0x2c
+    float mfExtra;          // +0x38
+};
+struct CLocoObject {
+    virtual void S00(); virtual void S01(); virtual void S02(); virtual void S03();
+    virtual void S04(); virtual void S05(); virtual void S06(); virtual void S07();
+    virtual void S08(); virtual void S09(); virtual void S10();
+    virtual Vec3* GetPosition();                                    // vtable +0x2c
+    virtual void S12(); virtual void S13(); virtual void S14(); virtual void S15();
+    virtual void S16(); virtual void S17(); virtual void S18(); virtual void S19();
+    virtual void S20(); virtual void S21(); virtual void S22();
+    virtual Vec3* ComputeDirection(Vec3* out, const Vec3* v);        // vtable +0x5c
+    virtual void S24(); virtual void S25(); virtual void S26(); virtual void S27();
+    virtual void S28(); virtual void S29(); virtual void S30(); virtual void S31();
+    virtual void S32(); virtual void S33(); virtual void S34(); virtual void S35();
+    virtual void S36(); virtual void S37(); virtual void S38(); virtual void S39();
+    virtual void S40(); virtual void S41(); virtual void S42(); virtual void S43();
+    virtual void S44(); virtual void S45(); virtual void S46(); virtual void S47();
+    virtual void S48(); virtual void S49();
+    virtual float GetDistance();                                    // vtable +0xc8
+    virtual void S51(); virtual void S52(); virtual void S53(); virtual void S54();
+    virtual void S55(); virtual void S56(); virtual void S57(); virtual void S58();
+    virtual void S59(); virtual void S60(); virtual void S61();
+    virtual bool HasLineOfSight();                                  // vtable +0xf8
+
+    char mPad0[0x190 - 4];
+    Vec3 mNavGoalPos;               // +0x190
+    unsigned char mbHasNavGoal;     // +0x19c
+    char mPad1[0x1a0 - 0x19d];
+    float mfGoalTime;               // +0x1a0
+    char mPad2[0x1c8 - 0x1a4];
+    Vec3 mSteeredPos;               // +0x1c8
+    char mPad3[0x1f4 - 0x1d4];
+    GoalZone* mpZoneBegin;          // +0x1f4
+    GoalZone* mpZoneEnd;            // +0x1f8
+    char mPad4[0x208 - 0x1fc];
+    GoalZone mDefaultZone;          // +0x208
+    Vec3 mForward;                  // +0x244
+    int mGoalMode;                  // +0x250
+    float mfInnerRadius;            // +0x254
+    float mfGoalThreshold;          // +0x258
+    char mPad5[0x260 - 0x25c];
+    float mfOuterRadius;            // +0x260
+    char mPad6[0x270 - 0x264];
+    unsigned char mbStatusFlags;    // +0x270
+    char mPad7[0x490 - 0x271];
+    uint32_t* mpIdBegin;            // +0x490
+    uint32_t* mpIdEnd;              // +0x494
+    char mPad8[0x4cc - 0x498];
+    ILocomotion* mpLocomotion;      // +0x4cc
+
+    bool HasId(unsigned int id);
+    Vec3* GetGoalPosition();
+    bool IsNearGoal();
+    void UpdateGoalProgress(unsigned int deltaMs);
+    bool InRange(float dist2, float radius);    // 0x00c41ed0 (other slice)
+};
+// ---- items of slice s00c423d0 end
+
+// ---- items of slice s00c43860 begin (locomotive-object constructor)
+extern "C" char  g_146cf40[];                // vtable
+extern "C" char  g_146cf34[];                // sub-object vtable
+extern "C" float g_168e7e4;
+extern "C" float g_168e7e8;
+extern "C" float g_168e7ec;
+extern "C" float g_157424c;
+extern "C" float g_1485720;                  // 1.0f
+extern "C" float g_1470f1c;                  // 2.0f
+extern "C" float g_13ec4b4;
+extern "C" float g_146cf2c;
+extern "C" float g_146cf24;
+extern "C" float g_140e87c;
+extern "C" float g_13ec480;
+extern "C" float g_1486374;
+extern "C" float g_13eb8c8;
+extern "C" float g_1485ac0;
+struct RandomLCG { double RandomDoubleUniform(); };   // 0x009360d0
+extern "C" RandomLCG g_167ec50;
+struct C_00c89630 { void FUN_00c89630(); };
+struct C_00ac14d0 { void FUN_00ac14d0(); };
+struct BigObj {
+    void*  mVtbl;                 // +0x00
+    char   pad04[0x6c];
+    char   m70;
+    char   m71;
+    char   pad72[0x34];
+    char   mA6;
+    char   padA7[0xd4 - 0xa7];
+    void*  mSubVtbl;              // +0xd4
+    char   padD8[4];
+    int    mDC, mE0, mE4;
+    char   padE8[8];
+    char*  mF0; char* mF4; char* mF8; char padFC[4]; char* m100;
+    char   pad104[4];
+    char   buf108[0x80];
+    float  m188, m18c, m190, m194, m198;
+    char   m19c; char pad19d[3];
+    float  m1a0; int m1a4;
+    float  m1a8, m1ac, m1b0, m1b4, m1b8, m1bc, m1c0, m1c4, m1c8, m1cc, m1d0, m1d4, m1d8, m1dc;
+    float  m1e0, m1e4, m1e8, m1ec;
+    int    m1f0, m1f4, m1f8, m1fc;
+    char   pad200[8];
+    float  m208, m20c, m210, m214;
+    int    m218;
+    char   pad21c[0x240 - 0x21c];
+    char   m240; char pad241[3];
+    float  m244, m248, m24c;
+    int    m250;
+    float  m254, m258, m25c, m260;
+    int    m264;
+    char   m268; char pad269[3];
+    float  m26c;
+    int    m270;
+    char   m274; char pad275[3];
+    char*  m278; char* m27c; char* m280;
+    char   pad284[8];
+    int    m28c;
+    char   buf290[0x200];
+    char*  m490; char* m494; char* m498;
+    char   pad49c[8];
+    int    m4a4;
+    char   buf4a8[0x10];
+    int    m4b8, m4bc, m4c0;
+    char   pad4c4[8];
+    int    m4cc;
+
+    BigObj* ctor();
+};
+// ---- items of slice s00c43860 end
+
+// ---- items of slice s00c448a0 begin (archive writer, machine-shaped lifted form)
+extern "C" void __cdecl FUN_0093aa70(void* io, const void* value, unsigned int count, int flags);
+extern "C" void __cdecl FUN_0116dd1b();
+extern "C" unsigned char g_01574258[];  // 0x01574258 serializer table
+struct il2c_vc0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
+    virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7();
+    virtual int s8();
+};
+struct il2c_vc1 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
+    virtual void s4(); virtual void s5(); virtual int s6();
+};
+struct C_00692900 { int FUN_00692900(unsigned int); };
+struct C_00692f90 { void FUN_00692f90(unsigned int, unsigned int, unsigned int); };
+struct C_00b48e40 { void FUN_00b48e40(unsigned int, unsigned int); };
+struct C_00c88a90 { void FUN_00c88a90(unsigned int); };
+typedef int (__cdecl* Fun00c42310)(IdLookupSource*);
+// ---- items of slice s00c448a0 end
+
 // @ 0x00c41dc0
 void ChoosePair(const Vec3* v, Vec3 p, Vec3* out0, Vec3* out1)
 {
@@ -978,6 +1246,220 @@ SP::cSPVector3 const* SP::cMoveRequest::GetDestination() { return (SP::cSPVector
 namespace SP { struct cSpatialObject_s00d3_2330 { Vector3 const* GetPosition(); }; }
 SP::Vector3 const* SP::cSpatialObject_s00d3_2330::GetPosition() { return (SP::Vector3 const*)FUN_00c423c0((cRoadTail*)this); }
 
+// @ 0x00c426e0
+bool CLocoObject::HasId(unsigned int id)
+{
+    uint32_t* end = mpIdEnd;
+    uint32_t* it = mpIdBegin;
+    while (it != end && *it != id)
+        ++it;
+    return it != end;
+}
+
+// @ 0x00c42710
+OutVec* __stdcall EvaluateForces(OutVec* out, SteeringData* sd)
+{
+    int count = (int)(sd->forcesEnd - sd->forcesBegin);
+    *out = kZeroGoalPosition;
+    if (count != 0) {
+        int off = 0;
+        do {
+            ForceData* f = (ForceData*)((char*)sd->forcesBegin + off);
+            Vec3 r;
+            switch (f->type) {
+            case 0: {
+                SVec d = Sub3(*(SVec*)&sd->curPosition, *(SVec*)&f->sphere.center);
+                float dx = d.x, dy = d.y, dz = d.z;
+                float lo = f->sphere.innerRadius, hi = f->sphere.outerRadius;
+                float len = Length3(d);
+                float s = SmoothFalloff(len, lo, hi);
+                if (s != 0.0f) {
+                    float inv = 1.0f / (len + kEpsilon);
+                    float m = f->sphere.magnitude;
+                    r.y = dy * inv * s * m;
+                    r.z = dz * inv * s * m;
+                    r.x = m * (inv * dx * s);
+                } else {
+                    r = kZeroGoalPosition;
+                }
+                break;
+            }
+            case 1: {
+                SVec d = Sub3(*(SVec*)&sd->curPosition, *(SVec*)&f->sphere.center);
+                float dx = d.x, dy = d.y, dz = d.z;
+                float lo = f->sphere.innerRadius, hi = f->sphere.outerRadius;
+                float len = Length3(d);
+                float s = 1.0f - SmoothFalloff(len, lo, hi);
+                if (s != 0.0f) {
+                    float inv = 1.0f / (len + kEpsilon);
+                    float m = f->sphere.magnitude;
+                    r.y = dy * inv * s * m;
+                    r.z = dz * inv * s * m;
+                    r.x = m * (inv * dx * s);
+                } else {
+                    r = kZeroGoalPosition;
+                }
+                break;
+            }
+            case 2:
+                r.y = f->constant.dir.y;
+                r.z = f->constant.dir.z;
+                r.x = f->constant.dir.x;
+                break;
+            case 3: {
+                SVec a = *(SVec*)&f->line.a;
+                SVec b = *(SVec*)&f->line.b;
+                int region;
+                float dist = PointSegmentDistance(&sd->curPosition, &a, &b, &region);
+                float s = 1.0f - SmoothFalloff(dist, f->line.innerRadius, f->line.outerRadius);
+                if (s != 0.0f) {
+                    Vec3 v;
+                    if (region == 0) {
+                        SVec ab = Sub3(b, a);
+                        Vec3 n1, n2;
+                        Vec3* p1 = normalized_safe(&n1, &a);
+                        Vec3* p2 = normalized_safe(&n2, &ab);
+                        v.x = (p2->y * p1->z - p2->z * p1->y) * dist;
+                        v.y = (p1->x * p2->z - p2->x * p1->z) * dist;
+                        v.z = (p2->x * p1->y - p1->x * p2->y) * dist;
+                    } else if (region == 1) {
+                        v.x = sd->curPosition.x - a.x;
+                        v.y = sd->curPosition.y - a.y;
+                        v.z = sd->curPosition.z - a.z;
+                    } else {
+                        v.x = sd->curPosition.x - b.x;
+                        v.y = sd->curPosition.y - b.y;
+                        v.z = sd->curPosition.z - b.z;
+                    }
+                    float inv = 1.0f / (dist + kEpsilon);
+                    float m = f->line.magnitude;
+                    r.y = v.y * inv * s * m;
+                    r.z = v.z * inv * s * m;
+                    r.x = m * (inv * v.x * s);
+                } else {
+                    r = kZeroGoalPosition;
+                }
+                break;
+            }
+            case 4: {
+                SVec d = Sub3(*(SVec*)&sd->curPosition, *(SVec*)&f->sphere.center);
+                float dx = d.x, dy = d.y, dz = d.z;
+                float inv = 1.0f / sqrtf((dx * dx + (dy * dy + dz * dz)) + kEpsilon);
+                float m = f->sphere.magnitude;
+                r.y = dy * inv * m;
+                r.z = dz * inv * m;
+                r.x = inv * dx * m;
+                break;
+            }
+            default:
+                r = kZeroGoalPosition;
+                break;
+            }
+            off += 0x2c;
+            --count;
+            out->y = r.y + out->y;
+            out->x = out->x + r.x;
+            out->z = out->z + r.z;
+        } while (count != 0);
+    }
+    return out;
+}
+
+// @ 0x00c42de0
+Vec3* CLocoObject::GetGoalPosition()
+{
+    uint32_t* end = mpIdEnd;
+    uint32_t* it = mpIdBegin;
+    while (it != end && *it != (uint32_t)FUN_00b49a50)
+        ++it;
+    if (it != mpIdEnd && mbHasNavGoal)
+        return &mNavGoalPos;
+    return &mDefaultZone.mPosition;
+}
+
+// @ 0x00c42e20
+bool CLocoObject::IsNearGoal()
+{
+    if (mbStatusFlags & 6)
+        return false;
+    if (mGoalMode == 0)
+        return true;
+
+    GoalZone* zone = (mpZoneBegin != mpZoneEnd) ? mpZoneEnd - 1 : &mDefaultZone;
+
+    switch (zone->mType) {
+    case 1: {
+        Vec3 v0 = zone->mAxis0;
+        Vec3 v1 = zone->mAxis1;
+        Vec3 v2 = zone->mAxis2;
+        Vec3 p = *GetPosition();
+        Vec3 n0 = Normalized(SubVec(v0, p));
+        Vec3 n1 = Normalized(SubVec(v1, p));
+        Vec3 n2 = Normalized(SubVec(v2, p));
+        float a0 = (float)acos(DotVec(n2, n1));
+        float a1 = (float)acos(DotVec(n1, n0));
+        float a2 = (float)acos(DotVec(n2, n0));
+        float sum = a0 + a1 + a2;
+        return fabs(sum - *(const float*)0x0168e818) < 0.01f;
+    }
+    case 0: {
+        Vec3 p = *GetPosition();
+        float dz = zone->mPosition.z - p.z;
+        float dx = zone->mPosition.x - p.x;
+        float dy = zone->mPosition.y - p.y;
+        float dist2 = dz * dz + dy * dy + dx * dx;
+        switch (mGoalMode - 1) {
+        case 0:
+            return InRange(dist2, zone->mfRadius);
+        case 1:
+        case 2:
+        case 3: {
+            if (!InRange(dist2, zone->mfRadius))
+                return false;
+            Vec3 v;
+            Vec3* d = ComputeDirection(&v, &mForward);
+            return Dot3(d, &v) > mfGoalThreshold;
+        }
+        default:
+            return true;
+        }
+    }
+    default:
+        return true;
+    }
+}
+
+// @ 0x00c431a0
+void CLocoObject::UpdateGoalProgress(unsigned int deltaMs)
+{
+    if (mpLocomotion == 0)
+        return;
+    SteerParam param;
+    param.mfDeltaTime = (float)deltaMs * 0.001f;
+    if (HasLineOfSight())
+        param.mfDistance = GetDistance();
+    else
+        param.mfDistance = 0.0f;
+    param.mPosition = mSteeredPos;
+    param.mpOwner = this;
+    mpLocomotion->ApplyMotion(&param);
+    if (mGoalMode != 0)
+        mfGoalTime += param.mfDeltaTime;
+    mSteeredPos = param.mPosition;
+}
+
+// @ 0x00c43270
+AutoRefCount<CSpatialObject>* __cdecl RemoveCopyIfNeighbors(AutoRefCount<CSpatialObject>* first, AutoRefCount<CSpatialObject>* last, AutoRefCount<CSpatialObject>* result, bool (__cdecl* pred)(CSpatialObject*))
+{
+    for (; first != last; ++first) {
+        if (!pred(*first)) {
+            *result = *first;
+            ++result;
+        }
+    }
+    return result;
+}
+
 // @ 0x00c436a0
 namespace SP {
 void cLocomotiveObject::ClearGoalAndStop()
@@ -1051,6 +1533,71 @@ void** FUN_00c43810(void** first, void** last, Pred pred)
         return remove_copy_if(++next, last, first, pred);
     }
     return first;
+}
+
+// @ 0x00c43860
+BigObj* BigObj::ctor()
+{
+    ((C_00c89630*)this)->FUN_00c89630();
+    ((C_00ac14d0*)&mSubVtbl)->FUN_00ac14d0();
+    mVtbl = g_146cf40;
+    mSubVtbl = g_146cf34;
+    mDC = 0; mE0 = 0; mE4 = 0;
+    m100 = buf108;
+    mF4 = buf108;
+    mF0 = buf108;
+    mF8 = buf108 + 0x80;
+    m188 = 0.0f;
+    m18c = 0.0f;
+    m190 = g_168e7e4; m194 = g_168e7e8; m198 = g_168e7ec;
+    m19c = 0;
+    m1a0 = 0.0f;
+    m1a4 = 0;
+    m1a8 = g_168e7e4; m1ac = g_168e7e8; m1b0 = g_168e7ec;
+    m1b4 = g_168e7e4; m1b8 = g_168e7e8; m1bc = g_168e7ec;
+    m1c0 = 0.0f; m1c4 = 0.0f;
+    m1c8 = g_168e7e4; m1cc = g_168e7e8; m1d0 = g_168e7ec;
+    m1d4 = g_168e7e4; m1d8 = g_168e7e8; m1dc = g_168e7ec;
+    m1e0 = 0.0f;
+    m1e4 = g_1485720;
+    m1e8 = g_157424c;
+    m1ec = 0.0f;
+    m1f0 = 1;
+    m1f4 = 0; m1f8 = 0; m1fc = 0;
+    m208 = g_168e7e4; m20c = g_168e7e8; m210 = g_168e7ec;
+    m214 = g_1485720;
+    m218 = 0;
+    m240 = 0;
+    m244 = 0.0f; m248 = 0.0f; m24c = 0.0f;
+    m254 = g_1470f1c;
+    m258 = g_13ec4b4;
+    m260 = 0.0f;
+    m250 = 0;
+    m25c = g_146cf2c;
+    m264 = 0;
+    m268 = 1;
+    m26c = g_146cf24;
+    m270 = 0;
+    m274 = 0;
+    m278 = buf290;
+    m27c = buf290;
+    m28c = 0;
+    m280 = buf290 + 0x200;
+    m490 = buf4a8;
+    m494 = buf4a8;
+    m4a4 = 0;
+    m498 = buf4a8 + 0x10;
+    m4b8 = 0; m4bc = 0; m4c0 = 0;
+    m4cc = 0;
+    float a = (float)g_167ec50.RandomDoubleUniform();
+    float b = (float)g_167ec50.RandomDoubleUniform();
+    m188 = ((float)g_167ec50.RandomDoubleUniform() + b + a) * g_140e87c * g_13ec480 + g_1486374;
+    float d = (float)g_167ec50.RandomDoubleUniform();
+    float e = (float)g_167ec50.RandomDoubleUniform();
+    mA6 = 0;
+    m71 = 0;
+    m18c = ((float)g_167ec50.RandomDoubleUniform() + e + d) * g_140e87c * g_13eb8c8 + g_1485ac0;
+    return this;
 }
 
 // @ 0x00c43c10
@@ -1426,6 +1973,52 @@ void cMarkerOwner::AddMarker(const float* pos, bool front)
     } else {
         v.DoInsertValue(v.mpEnd, marker);
     }
+}
+
+// @ 0x00c448a0
+extern "C" void __fastcall FUN_00c448a0(char* self, int edx_unused, int a4)
+{
+    int t1003;
+    int t1004;
+    int t1005;
+    int t1006;
+    int t1007;
+    int t1010;
+    int t1011;
+    int t1018;
+    int t1019;
+    int t1023;
+    int v_l2584;
+    int t1025;
+    int t1028;
+    int t1032;
+    int t1036;
+    int t1040;
+    int v_l2580[645];
+    t1003 = (int)((int)(self));
+    t1004 = (int)(*(int*)((char*)(t1003) + 636));
+    t1005 = (int)(*(int*)((char*)(t1003) + 632));
+    t1006 = (int)(t1003 + (int)632);
+    t1007 = (int)FUN_00c43810((void**)t1005, (void**)t1004,
+                              (Pred)(Fun00c42310)&FUN_00c42310);
+    t1010 = (int)(*(int*)((char*)(t1003) + 636));
+    t1011 = (int)(t1006);
+    ((C_00b48e40*)(t1011))->FUN_00b48e40((unsigned int)(t1007), (unsigned int)(t1010));
+    t1018 = (int)((int)(a4));
+    t1019 = (int)((il2c_vc0*)(t1018))->s8();
+    t1023 = (int)(t1019);
+    il2c_vc1* __restrict rq1 = (il2c_vc1*)(t1019);
+    v_l2584 = (int)((int)&FUN_0116dd1b);
+    t1025 = (int)rq1->s6();
+    t1028 = (int)((int)&v_l2584);
+    FUN_0093aa70((void*)(t1025), (const void*)(t1028), (unsigned int)1, (int)0);
+    t1032 = (int)((int)(t1003));
+    ((C_00c88a90*)(t1032))->FUN_00c88a90((unsigned int)((int)(a4)));
+    t1036 = (int)((int)&v_l2580);
+    ((C_00692f90*)(t1036))->FUN_00692f90((unsigned int)(t1003), (unsigned int)((int)g_01574258), (unsigned int)27790630);
+    t1040 = (int)((int)&v_l2580);
+    ((C_00692900*)(t1040))->FUN_00692900((unsigned int)((int)(a4)));
+    return;
 }
 
 // globals this file uses, with the values the game starts with

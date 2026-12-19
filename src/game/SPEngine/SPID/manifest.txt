@@ -1,4 +1,6 @@
 # source  symbol  va  flags
+../src/game/SPEngine/SPID.cpp  @FUN_0068cd40@16  0068cd40  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/SPID.cpp  ??0?$pair_s005f_7da0@VKey_s005f_7da0@ResourceMan@EA@@V?$basic_string_s005f_7da0@_W@eastl@@@eastl@@QAE@ABU01@@Z  005f8390  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEngine/SPID.cpp  ?insert@?$basic_string_s005f_7da0@_W@eastl@@QAEXPA_WPB_W1@Z  005f7da0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEngine/SPID.cpp  ?equal_range@?$hashtable_s005f_7da0@UKeyRecord@eastl@@UKeyMixHash@2@@eastl@@QAE?AU?$pair_s005f_7da0@U?$hashtable_iterator@UKeyRecord@eastl@@U?$hash_node_s005f_7da0@UKeyRecord@eastl@@@2@@eastl@@U12@@2@ABVKey_s005f_7da0@ResourceMan@EA@@@Z  005f7fa0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEngine/SPID.cpp  ?find@?$hashtable_s005f_7da0@U?$kv_pair@VKey_s005f_7da0@ResourceMan@EA@@V123@@eastl@@UKeyGroupHash@2@@eastl@@QAE?AU?$hashtable_iterator@U?$kv_pair@VKey_s005f_7da0@ResourceMan@EA@@V123@@eastl@@U?$hash_node_s005f_7da0@U?$kv_pair@VKey_s005f_7da0@ResourceMan@EA@@V123@@eastl@@@2@@2@ABVKey_s005f_7da0@ResourceMan@EA@@@Z  005f8050  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

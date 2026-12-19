@@ -763,7 +763,7 @@ void __cdecl FUN_00676540(IPropWriter* pWriter, U32Vec* pVec)
     pWriter->NextEntry();
 }
 
-// @ 0x00676e90
+// ---- items of slice s00676660 begin (TODO(rewrite): local stubs, replace by canonical classes)
 namespace SP {
 struct cAchievementsRec_00676e90 {
     unsigned f0 : 1;
@@ -773,19 +773,127 @@ struct cAchievementsRec_00676e90 {
     unsigned frest : 21;
     int value;
     int threshold;
+    cAchievementsRec_00676e90() : f0(0), f1(0), fpad(0), f8(0), value(0), threshold(0) {}
 };
+struct AchEntry {
+    unsigned key;
+    cAchievementsRec_00676e90 rec;
+    AchEntry() {}
+    AchEntry(unsigned k, const cAchievementsRec_00676e90& r) : key(k), rec(r) {}
+};  // 0x10 bytes
+struct AchVMap {
+    AchEntry* mBegin; AchEntry* mEnd; AchEntry* mCap;
+    int a1, a2;
+    char cmp; char pad[3];
+};  // 0x18 bytes
+struct AchVMapIns { AchEntry* insert(AchEntry* pos, const AchEntry* v); };  // 0x00676370
+AchEntry* __cdecl AchLowerBoundEntry(AchEntry* b, AchEntry* e, const AchEntry* k, char c);  // 0x00e23ee0
+struct AchUSetIns { unsigned* it; char ok; };
+struct AchUSet {
+    unsigned* mBegin; unsigned* mEnd; unsigned* mCap;
+    int a1, a2;
+    char cmp; char pad[3];
+    AchUSetIns insert(const unsigned& v);  // 0x00554020
+};
+unsigned* __cdecl AchLowerBoundU32(unsigned* b, unsigned* e, const unsigned& v, char c);  // 0x00555a20
+struct AchVariant {
+    unsigned data; unsigned pad[3];
+    unsigned short flags; unsigned short typeId;
+    void SetInt(const unsigned* v);  // 0x00427fd0
+    void Destruct(int a);            // 0x0093db80
+};
+struct AchSerObj {
+    virtual void AddRef();
+    virtual void Release();
+    char pad[0x20];
+    AchUSet set;  // +0x24
+};
+struct AchMsgServer {
+    virtual void m0(); virtual void m1(); virtual void m2(); virtual void m3(); virtual void m4();
+    virtual void Send(unsigned id, void* data, int z);  // +0x14
+    virtual void m6(); virtual void m7(); virtual void m8();
+    virtual void Register(void* handler, unsigned id);  // +0x24
+};
+AchMsgServer* AchGetServer();  // 0x00883860
+struct AchVarSink { void FUN_0061FDB0(unsigned id, AchVariant* v); };  // 0x0061fdb0
+AchVarSink* AchFUN_0061DF20();  // 0x0061df20
 struct cAchievementsController {
     void* vptr;
     void* mpNotifier;
-    void* mpSer;
-    char mMap[0x18];
-    char mFlag24;
-    cAchievementsRec_00676e90* FUN_00676660(unsigned id);  // 0x00676660
-    char AwardAchievement(unsigned id);  // 0x00676710
-    char FUN_006751C0(cAchievementsRec_00676e90* r);  // 0x006751c0
-    void AutoTest(unsigned id, int n);
+    AchSerObj* mpSer;
+    AchVMap mMap;   // +0x0c
+    char mFlag24;   // +0x24
+    cAchievementsRec_00676e90* FUN_00676660(unsigned id);   // 0x00676660
+    int FUN_006766E0(unsigned id);                          // 0x006766e0
+    char AwardAchievement(unsigned id);                     // 0x00676710
+    char FUN_006751C0(cAchievementsRec_00676e90* r);        // 0x006751c0
+    void AutoTest(unsigned id, int n);                      // 0x00676e90
+    void FUN_00676ED0(unsigned id, unsigned bits, char on); // 0x00676ed0
+    void DecrementAccumulatorValue();                       // 0x00676f20
+    char FUN_00675700(unsigned id);                         // 0x00675700
+    char FUN_006754D0();                                    // 0x006754d0
 };
-void cAchievementsController::AutoTest(unsigned id, int n)
+}
+// ---- items of slice s00676660 end
+
+// @ 0x00676660
+SP::cAchievementsRec_00676e90* SP::cAchievementsController::FUN_00676660(unsigned id)
+{
+    AchEntry key(id, SP::cAchievementsRec_00676e90());
+    SP::cAchievementsController* t = this;
+    if (!FUN_00675700(id))
+        t = (SP::cAchievementsController*)mpSer;
+    AchVMap* v = &t->mMap;
+    AchEntry* end = v->mEnd;
+    AchEntry* e = AchLowerBoundEntry(v->mBegin, end, &key, v->cmp);
+    if (e == end || id < e->key)
+        e = ((AchVMapIns*)v)->insert(e, &key);
+    return &e->rec;
+}
+
+// @ 0x006766e0
+int SP::cAchievementsController::FUN_006766E0(unsigned id)
+{
+    return FUN_00676660(id)->threshold;
+}
+
+// @ 0x00676710
+char SP::cAchievementsController::AwardAchievement(unsigned id)
+{
+    AchSerObj* d = mpSer;
+    unsigned key = id;
+    unsigned* begin = d->set.mBegin;
+    unsigned* end = d->set.mEnd;
+    unsigned* found = AchLowerBoundU32(begin, end, key, d->set.cmp);
+    if (found == end || id < *found)
+        found = end;
+    if (!mFlag24) {
+        char ok = d->set.insert(id).ok;
+        if (ok) {
+            if (found == end) {
+                AchMsgServer* srv = AchGetServer();
+                if (srv)
+                    srv->Send(0x5c6930e, &id, 0);
+            }
+            AchVarSink* v = AchFUN_0061DF20();
+            if (v) {
+                AchVariant var;
+                var.flags = 0;
+                var.typeId = 0;
+                var.SetInt(&id);
+                v->FUN_0061FDB0(0x1edc82b0, &var);
+                if (var.flags & 4)
+                    var.Destruct(0);
+            }
+            FUN_006754D0();
+            return ok;
+        }
+    }
+    return 0;
+}
+
+// @ 0x00676e90
+void SP::cAchievementsController::AutoTest(unsigned id, int n)
 {
     if (!mFlag24) {
         cAchievementsRec_00676e90* r = FUN_00676660(id);
@@ -794,6 +902,31 @@ void cAchievementsController::AutoTest(unsigned id, int n)
             AwardAchievement(id);
     }
 }
+
+// @ 0x00676ed0
+void SP::cAchievementsController::FUN_00676ED0(unsigned id, unsigned bits, char on)
+{
+    if (!mFlag24) {
+        cAchievementsRec_00676e90* r = FUN_00676660(id);
+        if (on)
+            r->value |= bits;
+        else
+            r->value &= ~bits;
+        if (r->f0 && FUN_006751C0(r))
+            AwardAchievement(id);
+    }
+}
+
+// @ 0x00676f20
+void SP::cAchievementsController::DecrementAccumulatorValue()
+{
+    if (!mFlag24) {
+        cAchievementsRec_00676e90* r = FUN_00676660(0xa3434a32);
+        r->value++;
+        if (r->f0 && FUN_006751C0(r))
+            AwardAchievement(0xa3434a32);
+        mFlag24 = 1;
+    }
 }
 
 // @ 0x00678f70

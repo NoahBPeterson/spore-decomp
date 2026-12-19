@@ -1,5 +1,7 @@
 #include "EA/Allocator/GlobalOperators.h"
 #include <intrin.h>
+#include <new>
+#include <string.h>
 #include "sse_helpers.h"
 // src/game/SPGonzago/SPUIEventLog.cpp -- migrated from slice(s) s00dd4b20, s00dd7970, s00dd6a70, s00dd5a30 by tools/migrate/rewrite.py
 // Object file: SPGonzago/SPUIEventLog.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
@@ -16,7 +18,8 @@
 using eastl::rbtree_node_base;
 #include "EA/COM/IRefCount.h"
 #include "rw/math/fpu/VectorTemplates.h"
-#include "SP/cSPUIEventLog.h"
+// The header's EventMap_s00dd_85c0 cannot carry GetOrInsert (the header is generated and not editable here), so this
+// translation unit carries the local definition of EventMap_s00dd_85c0 and its insert path instead (matching the slice).
 struct Node00d0c930;
 struct Tree00d0c930 {  // defined in SPGonzago/SPLinkMissingB.cpp
     void Erase(Node00d0c930*);  // 0x00d0c930
@@ -55,6 +58,149 @@ float g_01477fbc = 200.0f;         // 100.0f
 extern wchar_t g_01667bac[];     // eastl empty string storage
 extern "C" const char g_defaultBool;  // 0x015d9c70
 #pragma pack(push, 4)
+
+// ---- local EventMap_s00dd_85c0 (retail layout, with the insert path GetOrInsert needs), from slice s00dd85c0
+void* operator new(size_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line); // 0x00f473a0
+struct RefCountedSlotObject {
+    virtual int AddRef();
+    virtual int Release();
+};
+struct EventSlot {                // AutoRefCount<cFeedbackEvent> stored in the map
+    RefCountedSlotObject* mpObject;
+    EventSlot() : mpObject(0) {}
+    EventSlot(const EventSlot& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    void Assign(RefCountedSlotObject* p)
+    {
+        RefCountedSlotObject* old = mpObject;
+        if (p != old) {
+            p->AddRef();
+            mpObject = p;
+            if (old)
+                old->Release();
+        }
+    }
+};
+rbtree_node_base* RBTreeIncrement_00921580(const rbtree_node_base* pNode);  // 0x00921580
+rbtree_node_base* RBTreeDecrement_009215c0(const rbtree_node_base* pNode);  // 0x009215c0
+void RBTreeInsert_009216a0(rbtree_node_base* pNode, rbtree_node_base* pNodeParent,
+                           rbtree_node_base* pNodeAnchor, int side);        // 0x009216a0
+struct EventNode_s00dd_85c0 : rbtree_node_base {
+    uint32_t mKey;          // +0x10
+    EventSlot mValue;       // +0x14
+};
+struct EventPair {                // pair<const uint32_t, AutoRefCount<cFeedbackEvent>>
+    uint32_t first;
+    EventSlot second;
+    EventPair() {}
+    EventPair(const uint32_t& k, const EventSlot& v) : first(k), second(v) {}
+};
+struct EventPairNode : rbtree_node_base {
+    EventPair mValue;       // +0x10
+};
+struct EventIter_s00dd_85c0 {                // rbtree_iterator, passed and returned by value
+    EventPairNode* mpNode;
+    explicit EventIter_s00dd_85c0(EventPairNode* p) : mpNode(p) {}
+    EventIter_s00dd_85c0(const EventIter_s00dd_85c0& x) : mpNode(x.mpNode) {}
+    bool operator==(const EventIter_s00dd_85c0& x) const { return mpNode == x.mpNode; }
+};
+struct EventTag {};               // eastl::true_type
+struct EventMap_s00dd_85c0 {
+    uint32_t mCompare;            // +0x00
+    rbtree_node_base mAnchor;     // +0x04
+    uint32_t mnSize;              // +0x14
+    uint32_t mAllocator;          // +0x18
+
+    rbtree_node_base** find(rbtree_node_base** pResult, const uint32_t* key);   // 0x00e5c780
+    EventSlot& GetOrInsert(const uint32_t& key);                                // 0x00dd85c0
+    // insert with hint: writes the new (or existing) node to *pOut and returns pOut (ret 0x10)
+    EventNode_s00dd_85c0** FUN_00dd6f50(EventNode_s00dd_85c0** pOut, rbtree_node_base* pHint,
+                                        const EventPair* pValue, bool bFlag);   // 0x00dd6f50
+    struct InsertResult {
+        EventIter_s00dd_85c0 first;
+        bool second;
+        InsertResult(const EventIter_s00dd_85c0& a, bool b) : first(a), second(b) {}
+    };
+    EventPairNode* DoCreateNode(const EventPair& value)
+    {
+        EventPairNode* const pNode = static_cast<EventPairNode*>(operator new(sizeof(EventPairNode), "Simulator", 0, 0,
+            "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
+            0xd1));
+        ::new (&pNode->mValue) EventPair(value);
+        return pNode;
+    }
+    __declspec(noinline) EventIter_s00dd_85c0 DoInsertValueImpl(rbtree_node_base* pNodeParent, const EventPair& value,
+                                                     bool bForceToLeft)  // 0x00d4b4f0
+    {
+        int side;
+        if (bForceToLeft || pNodeParent == &mAnchor || value.first < static_cast<EventPairNode*>(pNodeParent)->mValue.first)
+            side = 0;
+        else
+            side = 1;
+        EventPairNode* const pNodeNew = DoCreateNode(value);
+        RBTreeInsert_009216a0(pNodeNew, pNodeParent, &mAnchor, side);
+        ++mnSize;
+        return EventIter_s00dd_85c0(pNodeNew);
+    }
+    __declspec(noinline) InsertResult DoInsertValue(const EventPair& value, EventTag)  // 0x00dd6740
+    {
+        EventPairNode* pCurrent = (EventPairNode*)mAnchor.mpNodeParent;
+        EventPairNode* pLowerBound = (EventPairNode*)&mAnchor;
+        EventPairNode* pParent;
+        bool bValueLessThanNode = true;
+        while (pCurrent) {
+            bValueLessThanNode = value.first < pCurrent->mValue.first;
+            pLowerBound = pCurrent;
+            if (bValueLessThanNode)
+                pCurrent = (EventPairNode*)pCurrent->mpNodeLeft;
+            else
+                pCurrent = (EventPairNode*)pCurrent->mpNodeRight;
+        }
+        pParent = pLowerBound;
+        if (bValueLessThanNode) {
+            if (pLowerBound != (EventPairNode*)mAnchor.mpNodeLeft)
+                pLowerBound = (EventPairNode*)RBTreeDecrement_009215c0(pLowerBound);
+            else
+                return InsertResult(DoInsertValueImpl(pLowerBound, value, false), true);
+        }
+        if (pLowerBound->mValue.first < value.first)
+            return InsertResult(DoInsertValueImpl(pParent, value, false), true);
+        return InsertResult(EventIter_s00dd_85c0(pLowerBound), false);
+    }
+    __declspec(noinline) EventIter_s00dd_85c0 DoInsertValue(EventIter_s00dd_85c0 position, const EventPair& value, EventTag)  // 0x00dd6f50
+    {
+        if ((position.mpNode != mAnchor.mpNodeRight) && (position.mpNode != &mAnchor)) {
+            EventIter_s00dd_85c0 itNext(position);
+            itNext.mpNode = (EventPairNode*)RBTreeIncrement_00921580(itNext.mpNode);
+            if (position.mpNode->mValue.first < value.first && value.first < itNext.mpNode->mValue.first) {
+                if (position.mpNode->mpNodeRight)
+                    return DoInsertValueImpl(itNext.mpNode, value, true);
+                return DoInsertValueImpl(position.mpNode, value, false);
+            }
+            return DoInsertValue(value, EventTag()).first;
+        }
+        if (mnSize && ((EventPairNode*)mAnchor.mpNodeRight)->mValue.first < value.first)
+            return DoInsertValueImpl(mAnchor.mpNodeRight, value, false);
+        return DoInsertValue(value, EventTag()).first;
+    }
+    EventIter_s00dd_85c0 insert(EventIter_s00dd_85c0 position, const EventPair& value)
+    {
+        return DoInsertValue(position, value, EventTag());
+    }
+    EventIter_s00dd_85c0 end() { return EventIter_s00dd_85c0((EventPairNode*)&mAnchor); }
+    EventIter_s00dd_85c0 lower_bound(const uint32_t& key)
+    {
+        EventPairNode* pCurrent = (EventPairNode*)mAnchor.mpNodeParent;
+        rbtree_node_base* pRangeEnd = &mAnchor;
+        while (pCurrent) {
+            if (!(pCurrent->mValue.first < key)) {
+                pRangeEnd = pCurrent;
+                pCurrent = (EventPairNode*)pCurrent->mpNodeLeft;
+            } else
+                pCurrent = (EventPairNode*)pCurrent->mpNodeRight;
+        }
+        return EventIter_s00dd_85c0((EventPairNode*)pRangeEnd);
+    }
+};
 
 // ---- items of slice s00dd5a30 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern uint32_t g_016a095c;      // iconic-mode image layout id
@@ -250,7 +396,7 @@ class cSPUIEventLog {
     uint32_t mGlobalAlpha;        // +0x20
     bool mbVisible;               // +0x24
     char pad25[3];
-    EventMap mEvents;             // +0x28
+    EventMap_s00dd_85c0 mEvents;             // +0x28
     uint32_t mLastEventEntered;   // +0x44
     float mLastUpdateTime;        // +0x48
     float mLogPosition[2];        // +0x4c
@@ -1195,3 +1341,831 @@ Manager_s00dd_7160::~Manager_s00dd_7160()
 // globals this file uses, with the values the game starts with
 float g_01486110 = 5.0f;  // 0x01486110
 cSPUILayout_s00dd_6da0* DAT_016a095c = 0;  // 0x016a095c
+
+// @ 0x00dd85c0
+EventSlot& EventMap_s00dd_85c0::GetOrInsert(const uint32_t& key)
+{
+    EventIter_s00dd_85c0 itLower(lower_bound(key));
+    if ((itLower == end()) || key < itLower.mpNode->mValue.first)
+        itLower = insert(itLower, EventPair(key, EventSlot()));
+    return itLower.mpNode->mValue.second;
+}
+
+// ---- items of slice s00dd7620 begin (stand-ins kept in the file's _s00dd_<addr> style)
+#pragma pack(push, 4)
+struct Entry_s00dd_7620 {
+    char pad0[0x0c];
+    uint32_t mFlags;              // +0x0c
+    char pad1[0x34 - 0x10];
+    float mWeight;                // +0x34
+    char pad2[0x48 - 0x38];
+    uint32_t mKey;                // +0x48
+    uint32_t mOwner;              // +0x4c
+    uint32_t pad3;
+    uint32_t mTag;                // +0x54
+};
+struct MapNode_s00dd_7620 {
+    MapNode_s00dd_7620* mpRight;  // +0x00
+    MapNode_s00dd_7620* mpLeft;   // +0x04
+    MapNode_s00dd_7620* mpParent; // +0x08
+    uint32_t mColor;              // +0x0c
+    uint32_t mKey;                // +0x10
+    Entry_s00dd_7620* mpValue;    // +0x14
+};
+extern "C" MapNode_s00dd_7620* __cdecl FUN_00921580(MapNode_s00dd_7620* node);  // 0x00921580
+extern "C" void __cdecl FUN_00f47380(void* p);                                   // 0x00f47380
+extern "C" void FUN_00cd0550();                                                  // 0x00cd0550
+extern "C" void FUN_00dd6bc0();                                                  // 0x00dd6bc0
+struct KeyVec_s00dd_7620 {
+    uint32_t* mpBegin;
+    uint32_t* mpEnd;
+    uint32_t* mpCap;
+    uint32_t mAllocator;
+    uint32_t* mpFixed;
+    uint32_t mPad;
+    uint32_t mBuf[32];
+    void push_back(const uint32_t& v) {
+        if (mpEnd < mpCap) {
+            uint32_t* p = mpEnd++;
+            if (p) *p = v;
+        } else {
+            ((void(__thiscall*)(KeyVec_s00dd_7620*, uint32_t*, const uint32_t*))FUN_00cd0550)(this, mpEnd, &v);
+        }
+    }
+};
+struct EventLog_s00dd_7620 {
+    char pad[0x2c];
+    MapNode_s00dd_7620 mHeader;            // +0x2c sentinel (mpLeft = first node, mpParent = root)
+    void RemoveEvent(uint32_t key) { ((void(__thiscall*)(EventLog_s00dd_7620*, uint32_t))FUN_00dd6bc0)(this, key); }
+    bool Fn(uint32_t ownerId, bool bRemove, uint32_t tag);
+};
+#pragma pack(pop)
+
+// @ 0x00dd7620
+bool EventLog_s00dd_7620::Fn(uint32_t ownerId, bool bRemove, uint32_t tag)
+{
+    KeyVec_s00dd_7620 keys;
+    keys.mpBegin = keys.mpEnd = keys.mBuf;
+    keys.mpCap = keys.mBuf + 32;
+    keys.mpFixed = keys.mBuf;
+    bool found = false;
+
+    for (MapNode_s00dd_7620* n = mHeader.mpLeft; n != &mHeader; n = FUN_00921580(n)) {
+        Entry_s00dd_7620* e = n->mpValue;
+        if (e->mOwner == ownerId && (tag == 0 || tag == e->mTag))
+            keys.push_back(e->mKey);
+    }
+    if (keys.mpBegin != keys.mpEnd) {
+        found = true;
+        do {
+            uint32_t key = keys.mpEnd[-1];
+            if (!bRemove) {
+                RemoveEvent(key);
+            } else {
+                MapNode_s00dd_7620* best = &mHeader;
+                for (MapNode_s00dd_7620* c = mHeader.mpParent; c; ) {
+                    if (key > c->mKey) c = c->mpRight;
+                    else { best = c; c = c->mpLeft; }
+                }
+                if (best == &mHeader || key < best->mKey) best = &mHeader;
+                if (best != &mHeader && best->mpValue) {
+                    Entry_s00dd_7620* e = best->mpValue;
+                    e->mFlags &= ~4u;
+                    e->mWeight = 0.0f;
+                }
+            }
+            --keys.mpEnd;
+        } while (keys.mpBegin != keys.mpEnd);
+    }
+    if (keys.mpBegin && keys.mpBegin != keys.mBuf)
+        FUN_00f47380(keys.mpBegin);
+    return found;
+}
+
+// ---- items of slice s00dd7970 begin (stand-ins kept in the file's _s00dd_<addr> style)
+#include <new>
+#pragma pack(push, 4)
+struct Point_s00dd_7970 {
+    float x, y;
+    Point_s00dd_7970() {}
+    Point_s00dd_7970(float a, float b) : x(a), y(b) {}
+};
+struct Rect_s00dd_7970 { float x1, y1, x2, y2; };
+struct Object_s00dd_7970 {
+    virtual int AddRef();
+    virtual int Release();
+};
+#define PVs00dd7970 virtual void PVCAT(pv7970_, __COUNTER__)();
+#define PV2s00dd7970 PVs00dd7970 PVs00dd7970
+#define PV4s00dd7970 PV2s00dd7970 PV2s00dd7970
+#define PV8s00dd7970 PV4s00dd7970 PV4s00dd7970
+struct IWindow_s00dd_7970 : Object_s00dd_7970 {
+    virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14();
+    virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24();
+    virtual uint32_t GetFlags();                                 // +0x28
+    virtual void v2c(); virtual void v30(); virtual void v34();
+    virtual const Rect_s00dd_7970& GetRealArea();                // +0x38
+    virtual void v3c(); virtual void v40(); virtual void v44(); virtual void v48();
+    virtual void v4c(); virtual void v50(); virtual void v54(); virtual void v58();
+    virtual void SetShadeColor(uint32_t color);                  // +0x5c
+    virtual void v60();
+    virtual void SetLocation(float x, float y);                  // +0x64
+    virtual void v68(); virtual void v6c(); virtual void v70(); virtual void v74();
+    virtual void v78(); virtual void v7c(); virtual void v80(); virtual void v84();
+    virtual void v88(); virtual void v8c(); virtual void v90(); virtual void v94();
+    virtual void v98(); virtual void v9c(); virtual void va0(); virtual void va4();
+    virtual void va8(); virtual void vac(); virtual void vb0(); virtual void vb4();
+    virtual void vb8(); virtual void vbc();
+    virtual Point_s00dd_7970 ToGlobalCoordinates(Point_s00dd_7970 p);  // +0xc0
+    virtual void vc4(); virtual void vc8(); virtual void vcc(); virtual void vd0();
+    virtual void vd4(); virtual void vd8(); virtual void vdc(); virtual void ve0();
+    virtual void ve4(); virtual void ve8(); virtual void vec();
+    virtual IWindow_s00dd_7970* FindWindowByID(uint32_t id, bool recursive); // +0xf0
+};
+enum { kWinFlagVisible_s00dd_7970 = 1 };
+struct cSPUILayout_s00dd_7970 { public:
+    IWindow_s00dd_7970* FindWindowByID(uint32_t id, bool recursive);   // 0x008105b0
+};
+struct cSPUIAnimBase0_s00dd_7970 { virtual void f0(); uint32_t field_4; };
+struct cSPUIAnimBase1_s00dd_7970 { virtual void f1(); };
+struct cSPUIWindowAnimation_s00dd_7970 : cSPUIAnimBase0_s00dd_7970, cSPUIAnimBase1_s00dd_7970 {
+    Object_s00dd_7970* mpTarget;                                 // +0x0c
+    virtual void f0();
+    virtual void f1();
+    ~cSPUIWindowAnimation_s00dd_7970() { if (mpTarget) mpTarget->Release(); }
+};
+cSPUIWindowAnimation_s00dd_7970 SPUICreateWindowAnimationTargetShadeAlpha_s00dd_7970(
+    IWindow_s00dd_7970* window, uint32_t alpha, float startTime, float duration, int interpolation);  // 0x007f8290
+cSPUIWindowAnimation_s00dd_7970 SPUICreateWindowAnimationTargetPosition_s00dd_7970(
+    IWindow_s00dd_7970* window, Point_s00dd_7970 target, float startTime, float duration, int interpolation);  // 0x007f80d0
+struct cSPUIAnimator_s00dd_7970 { public:
+    void AddAnimation(const cSPUIWindowAnimation_s00dd_7970& anim, Object_s00dd_7970* owner, uint32_t id);  // 0x007f8d10
+};
+bool FUN_00809970();                                             // event log enabled check
+void* GetUniverseContext_01021080();                             // SP::cSPLivingUniverse::GetUniverseContext
+extern float g_016a099c;     // vertical spacing between events
+extern uint32_t g_016a0a6c;  // event alpha while the log is active
+extern bool g_016a0a1c;      // animate layout changes
+extern float g_016a09ac_;    // animation duration
+extern float g_016a0a3c;     // gap after the permanent events
+extern float g_016a0a4c;     // gap after the normal events
+extern float g_016a0a5c;     // iconic-mode lead time
+extern float g_016a0aec;     // fade-out delay
+extern float g_1485378;      // 0x01485378: 0.0f
+struct cFeedbackEvent_s00dd_7970 : Object_s00dd_7970 {
+    uint32_t pad04[2];
+    uint32_t mFlags;                    // +0x0c eastl::bitset<12>
+    uint32_t mCategory;                 // +0x10
+    uint32_t pad14[6];
+    float mTimeAnimStarted;             // +0x2c
+    float mTimeCreated;                 // +0x30
+    float mTimeToLive;                  // +0x34 (-1: until replaced)
+    float mRemoveTime;                  // +0x38 (-1: never)
+    uint32_t pad3c;
+    bool mbUniverseBound;               // +0x40
+    void* mpUniverseContext;            // +0x44
+    uint32_t mInstanceID;               // +0x48
+    uint32_t pad4c[11];
+    cSPUILayout_s00dd_7970* mpItemLayout;  // +0x78
+    uint32_t mBackGroundId;             // +0x7c
+    Point_s00dd_7970 mTargetBackPos;    // +0x80
+    Point_s00dd_7970 mTargetIconPos;    // +0x88
+
+    bool test(int n) const { return ((mFlags >> n) & 1) != 0; }
+    void set(int n) { mFlags |= 1u << n; }
+};
+template <class T> struct AutoRefCount_s00dd_7970 {
+    T* mpObject;
+    AutoRefCount_s00dd_7970(T& object) : mpObject(&object) { if (mpObject) mpObject->AddRef(); }
+    AutoRefCount_s00dd_7970(const AutoRefCount_s00dd_7970& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~AutoRefCount_s00dd_7970() { if (mpObject) mpObject->Release(); }
+    T* operator->() const { return mpObject; }
+    T& operator*() const { return *mpObject; }
+};
+typedef AutoRefCount_s00dd_7970<cFeedbackEvent_s00dd_7970> EventPtr_s00dd_7970;
+EventPtr_s00dd_7970* copy_006782c0(EventPtr_s00dd_7970* first, EventPtr_s00dd_7970* last, EventPtr_s00dd_7970* dest);
+struct EventVector_s00dd_7970 {
+    EventPtr_s00dd_7970* mpBegin;
+    EventPtr_s00dd_7970* mpEnd;
+    EventPtr_s00dd_7970* mpCapacity;
+    uint32_t mOverflowAllocator;
+    void* mpPoolBegin;
+    uint32_t mPad;
+    uint32_t mBuffer[64];
+    EventVector_s00dd_7970() {
+        mpBegin = mpEnd = (EventPtr_s00dd_7970*)mBuffer;
+        mpCapacity = (EventPtr_s00dd_7970*)mBuffer + 64;
+        mpPoolBegin = mBuffer;
+    }
+    ~EventVector_s00dd_7970() {
+        for (EventPtr_s00dd_7970* p = mpBegin; p < mpEnd; ++p)
+            p->~EventPtr_s00dd_7970();
+        if (mpBegin && mpBegin != mpPoolBegin)
+            operator delete[](mpBegin);
+    }
+    bool empty() const { return mpBegin == mpEnd; }
+    EventPtr_s00dd_7970& back() { return mpEnd[-1]; }
+    void DoInsertValue(EventPtr_s00dd_7970* position, const EventPtr_s00dd_7970& value);  // 0x00edafd0
+    void push_back(const EventPtr_s00dd_7970& value) {
+        if (mpEnd < mpCapacity)
+            ::new (mpEnd++) EventPtr_s00dd_7970(value);
+        else
+            DoInsertValue(mpEnd, value);
+    }
+    void pop_back() {
+        --mpEnd;
+        mpEnd->~EventPtr_s00dd_7970();
+    }
+    EventPtr_s00dd_7970* erase(EventPtr_s00dd_7970* first, EventPtr_s00dd_7970* last) {
+        EventPtr_s00dd_7970* const position = copy_006782c0(last, mpEnd, first);
+        for (EventPtr_s00dd_7970* p = position; p < mpEnd; ++p)
+            p->~EventPtr_s00dd_7970();
+        mpEnd -= (last - first);
+        return first;
+    }
+    void clear() { erase(mpBegin, mpEnd); }
+};
+struct EventNode_s00dd_7970 : rbtree_node_base {
+    uint32_t mKey;                 // +0x10
+    EventPtr_s00dd_7970 mValue;    // +0x14
+};
+struct EventMap_s00dd_7970 {
+    uint32_t mCompare;
+    rbtree_node_base mAnchor;   // +0x04
+    uint32_t mnSize;
+    uint32_t mAllocator;
+    EventNode_s00dd_7970* find(uint32_t key) {
+        EventNode_s00dd_7970* pCurrent = (EventNode_s00dd_7970*)mAnchor.mpNodeParent;
+        rbtree_node_base* pRangeEnd = &mAnchor;
+        while (pCurrent) {
+            if (!(pCurrent->mKey < key)) {
+                pRangeEnd = pCurrent;
+                pCurrent = (EventNode_s00dd_7970*)pCurrent->mpNodeLeft;
+            } else
+                pCurrent = (EventNode_s00dd_7970*)pCurrent->mpNodeRight;
+        }
+        if (pRangeEnd != &mAnchor && !(key < ((EventNode_s00dd_7970*)pRangeEnd)->mKey))
+            return (EventNode_s00dd_7970*)pRangeEnd;
+        return (EventNode_s00dd_7970*)&mAnchor;
+    }
+};
+struct cSPUIEventLog_s00dd_7970 {
+    uint32_t pad00[8];
+    uint32_t mGlobalAlpha;          // +0x20
+    bool mbVisible;                 // +0x24
+    EventMap_s00dd_7970 mEvents;    // +0x28
+    uint32_t mLastEventEntered;     // +0x44
+    float mLastUpdateTime;          // +0x48
+    Point_s00dd_7970 mLogPosition;  // +0x4c
+    Point_s00dd_7970 mLogOffset;    // +0x54
+    float mLogTop;                  // +0x5c
+    float mLogTopCurrent;           // +0x60
+    int mHistorySize;               // +0x64
+    cSPUIAnimator_s00dd_7970* mpAnimator;  // +0x68
+
+    void FUN_00dd5a30(cFeedbackEvent_s00dd_7970* ev, bool b);
+    void FUN_00dd5bb0(cFeedbackEvent_s00dd_7970* ev, bool b);
+    void update_event_ui_state(cFeedbackEvent_s00dd_7970* ev);     // 0x00dd60c0
+    void FUN_00dd6570(cFeedbackEvent_s00dd_7970* ev, bool b);
+    void remove_event(uint32_t instanceID);                        // 0x00dd6bc0
+    void FUN_00dd6ec0(cFeedbackEvent_s00dd_7970* ev);
+    void Update(bool bForceLayout);
+};
+#pragma pack(pop)
+
+// @ 0x00dd7970
+void cSPUIEventLog_s00dd_7970::Update(bool bForceLayout)
+{
+    float spacing = g_016a099c;
+    float now = SPUIHelpers::GetElapsedSeconds();
+    mLastUpdateTime = now;
+
+    uint32_t alpha;
+    if (FUN_00809970())
+        alpha = g_016a0a6c;
+    else
+        alpha = 0xff;
+    bool bAnimate = g_016a0a1c && mbVisible;
+
+    Point_s00dd_7970 pos(mLogOffset.x + mLogPosition.x, mLogOffset.y + mLogPosition.y);
+    Point_s00dd_7970 top = pos;
+
+    EventVector_s00dd_7970 removeList;
+    EventVector_s00dd_7970 history;
+    EventVector_s00dd_7970 normal;
+    EventVector_s00dd_7970 permanent;
+
+    for (rbtree_node_base* it = mEvents.mAnchor.mpNodeLeft; it != &mEvents.mAnchor;
+         it = (rbtree_node_base*)RBTreeIncrement((RBNode*)it)) {
+        cFeedbackEvent_s00dd_7970* pEvent = ((EventNode_s00dd_7970*)it)->mValue.mpObject;
+        if (pEvent->test(kfHistory)) {
+            EventPtr_s00dd_7970 ev(*pEvent);
+            history.push_back(ev);
+        } else if (pEvent->test(kfPermanent)) {
+            EventPtr_s00dd_7970 ev(*pEvent);
+            permanent.push_back(ev);
+        } else {
+            EventPtr_s00dd_7970 ev(*pEvent);
+            normal.push_back(ev);
+        }
+    }
+
+    // Layout, bottom-up: permanent events, then normal ones, then the history.
+    EventVector_s00dd_7970* bins[4] = { &permanent, &normal, &history, 0 };
+    for (EventVector_s00dd_7970** pBin = bins; *pBin; ++pBin) {
+        EventVector_s00dd_7970* bin = *pBin;
+        for (EventPtr_s00dd_7970* it = bin->mpEnd; it != bin->mpBegin; --it) {
+            cFeedbackEvent_s00dd_7970* ev = it[-1].mpObject;
+            IWindow_s00dd_7970* window = ev->mpItemLayout->FindWindowByID(0x035ee914, true);
+
+            if (alpha != mGlobalAlpha && !ev->test(kfIconicMode)) {
+                IWindow_s00dd_7970* shade = window->FindWindowByID(0x02b7a911, false);
+                if (shade->GetFlags() & kWinFlagVisible_s00dd_7970) {
+                    if (mbVisible) {
+                        uint32_t id = ((uint32_t)shade << 8) ^ 0x02b7a911;
+                        mpAnimator->AddAnimation(
+                            SPUICreateWindowAnimationTargetShadeAlpha_s00dd_7970(
+                                shade, alpha, SPUIHelpers::GetElapsedSeconds(), g_016a09ac_, 0),
+                            ev, id);
+                    } else {
+                        shade->SetShadeColor((alpha << 24) + 0x00ffffff);
+                    }
+                }
+            }
+
+            if (ev->mRemoveTime != g_013eb1bc && now > ev->mTimeCreated + ev->mRemoveTime)
+                ev->set(kfRemove);
+            if (ev->mbUniverseBound && ev->mpUniverseContext != GetUniverseContext_01021080())
+                ev->set(kfRemove);
+
+            if (!ev->test(kfInvalid) && !ev->test(kfRemove)) {
+                if (ev->test(kfNew)) {
+                    window->SetLocation(pos.x, pos.y);
+                    FUN_00dd5bb0(ev, true);
+                    FUN_00dd5a30(ev, false);
+                }
+                if (bForceLayout || ev->mTargetIconPos.x != top.x || ev->mTargetIconPos.y != top.y ||
+                    ev->mTargetBackPos.x != pos.x || ev->mTargetBackPos.y != pos.y) {
+                    if (!bAnimate) {
+                        window->SetLocation(pos.x, pos.y);
+                    } else {
+                        uint32_t id = ((uint32_t)window << 8) ^ 0x035eef1c;
+                        mpAnimator->AddAnimation(
+                            SPUICreateWindowAnimationTargetPosition_s00dd_7970(
+                                window, Point_s00dd_7970(pos.x, pos.y),
+                                SPUIHelpers::GetElapsedSeconds(), g_016a09ac_, 0),
+                            ev, id);
+                        ev->mTargetBackPos.x = pos.x;
+                        ev->mTargetBackPos.y = pos.y;
+                        ev->mTargetIconPos.x = top.x;
+                        ev->mTargetIconPos.y = top.y;
+                    }
+                }
+
+                // Measure the event at its target position, then put it back.
+                const Rect_s00dd_7970& area = window->GetRealArea();
+                Point_s00dd_7970 oldLocation(area.x1, area.y1);
+                window->SetLocation(pos.x, pos.y);
+                IWindow_s00dd_7970* back = window->FindWindowByID(ev->mBackGroundId, true);
+                Point_s00dd_7970 backTop = back->ToGlobalCoordinates(Point_s00dd_7970(0.0f, 0.0f));
+                pos.y = backTop.y - spacing;
+                IWindow_s00dd_7970* text = ev->mpItemLayout->FindWindowByID(ev->mCategory + 0x03ffb8f0, true);
+                if (!(text->GetFlags() & kWinFlagVisible_s00dd_7970))
+                    ev->mpItemLayout->FindWindowByID(ev->mCategory + 0x03fe9970, true);
+                text->GetRealArea();
+                text->ToGlobalCoordinates(Point_s00dd_7970(0.0f, 0.0f));
+                top.y = pos.y - spacing;
+                window->SetLocation(oldLocation.x, oldLocation.y);
+            } else {
+                EventPtr_s00dd_7970 ref(*ev);
+                removeList.push_back(ref);
+            }
+        }
+
+        if (!bin->empty()) {
+            if (bin == &permanent && !permanent.empty()) {
+                pos.y -= g_016a0a3c;
+                top.y -= g_016a0a3c;
+            } else if (bin == &normal && !normal.empty()) {
+                pos.y -= g_016a0a4c;
+                top.y -= g_016a0a4c;
+            }
+        }
+    }
+
+    mGlobalAlpha = alpha;
+    mLogTopCurrent = top.y;
+
+    // Timers.
+    for (EventVector_s00dd_7970** pBin = bins; *pBin; ++pBin) {
+        EventVector_s00dd_7970* bin = *pBin;
+        for (EventPtr_s00dd_7970* it = bin->mpEnd; it != bin->mpBegin; --it) {
+            cFeedbackEvent_s00dd_7970* ev = it[-1].mpObject;
+            if (!ev->test(kfExpired)) {
+                if (ev->test(kfNew) || ev->test(kfTextDirty)) {
+                    ev->mFlags &= ~((1u << kfNew) | (1u << kfTextDirty));
+                    update_event_ui_state(ev);
+                }
+                float timeToLive = ev->mTimeToLive;
+                if (timeToLive != g_013eb1bc) {
+                    float endTime = ev->mTimeCreated + timeToLive;
+                    if (now > endTime) {
+                        ev->set(kfExpired);
+                    } else if (!ev->test(kfIconicMode) && now > endTime + g_016a0a5c) {
+                        ev->set(kfIconicMode);
+                        update_event_ui_state(ev);
+                        FUN_00dd6570(ev, false);
+                    }
+                } else if (ev->test(kfHistory)) {
+                    if (!ev->test(kfIconicMode) && now > ev->mTimeCreated + timeToLive + g_016a0a5c) {
+                        ev->set(kfIconicMode);
+                        update_event_ui_state(ev);
+                        FUN_00dd6570(ev, false);
+                    }
+                    IWindow_s00dd_7970* window = ev->mpItemLayout->FindWindowByID(0x035ee914, true);
+                    if (mLogTop > window->ToGlobalCoordinates(Point_s00dd_7970(0.0f, 0.0f)).y) {
+                        EventNode_s00dd_7970* node = mEvents.find(ev->mInstanceID);
+                        if (node != (EventNode_s00dd_7970*)&mEvents.mAnchor) {
+                            cFeedbackEvent_s00dd_7970* other = node->mValue.mpObject;
+                            if (other) {
+                                other->mFlags &= ~(1u << kfTextDirty);
+                                other->mTimeToLive = 0.0f;
+                            }
+                        }
+                    }
+                }
+            } else if (!ev->test(kfHistory) && !ev->test(kfDoNotAddToHistory)) {
+                FUN_00dd6ec0(ev);
+            } else {
+                ev->set(kfRemove);
+            }
+
+            if (ev->mTimeAnimStarted > g_1485378 && now > ev->mTimeAnimStarted + g_016a0aec)
+                FUN_00dd5bb0(ev, false);
+        }
+    }
+
+    while (!removeList.empty()) {
+        remove_event(removeList.back()->mInstanceID);
+        removeList.pop_back();
+    }
+    removeList.clear();
+    history.clear();
+    normal.clear();
+    permanent.clear();
+}
+
+// ---- items of slice s00dd85c0 / 0x00dd8640 begin (stand-ins kept in the file's _s00dd_<addr> style)
+#pragma pack(push, 4)
+struct Object_s00dd_85c0 {
+    virtual int AddRef();
+    virtual int Release();
+};
+struct Point_s00dd_85c0 { float x, y; };
+#define PV85c0 virtual void PVCAT(pv85c0_, __COUNTER__)();
+#define PV2_85c0 PV85c0 PV85c0
+#define PV4_85c0 PV2_85c0 PV2_85c0
+#define PV8_85c0 PV4_85c0 PV4_85c0
+struct IWindow_s00dd_85c0 : Object_s00dd_85c0 {
+    PV8_85c0 PV8_85c0 PV2_85c0 PV85c0                       // slots 2..20 (+0x08..+0x50)
+    virtual void SetCommandID(uint32_t id);                  // +0x54
+    PV85c0                                                   // +0x58
+    virtual void SetShadeColor(uint32_t color);              // +0x5c
+    PV4_85c0 PV2_85c0 PV85c0                                 // +0x60..+0x78
+    virtual void SetFlag(uint32_t flag, bool value);         // +0x7c
+    PV8_85c0 PV8_85c0 PV8_85c0 PV4_85c0                      // +0x80..+0xec
+    virtual IWindow_s00dd_85c0* FindWindowByID(uint32_t id, bool recursive); // +0xf0
+    PV4_85c0                                                 // +0xf4..+0x100
+    virtual void AddWinProc(void* pWinProc);                 // +0x104
+};
+class cSPUILayout_s00dd_85c0 { public:
+    IWindow_s00dd_85c0* FindWindowByID(uint32_t id, bool recursive);   // 0x008105b0
+};
+struct cSPUIAnimBase0_s00dd_85c0 { virtual void f0(); uint32_t field_4; };
+struct cSPUIAnimBase1_s00dd_85c0 { virtual void f1(); };
+struct cSPUIWindowAnimation_s00dd_85c0 : cSPUIAnimBase0_s00dd_85c0, cSPUIAnimBase1_s00dd_85c0 {
+    Object_s00dd_85c0* mpTarget;                                       // +0x0c
+    virtual void f0();
+    virtual void f1();
+    ~cSPUIWindowAnimation_s00dd_85c0() { if (mpTarget) mpTarget->Release(); }
+};
+cSPUIWindowAnimation_s00dd_85c0 SPUICreateWindowAnimationTargetShadeAlpha_s00dd_85c0(
+    IWindow_s00dd_85c0* window, uint32_t alpha, float startTime, float duration, int interpolation);  // 0x007f8290
+struct cSPUIAnimator_s00dd_85c0 { public:
+    void AddAnimation(const cSPUIWindowAnimation_s00dd_85c0& anim, Object_s00dd_85c0* owner, uint32_t id);  // 0x007f8d10
+};
+extern float g_016a09ac_;       // animation duration (already declared for s00dd7970)
+extern uint32_t g_016a0a7c;    // sound ids per category
+extern uint32_t g_016a0a8c;
+extern uint32_t g_016a0a9c;
+extern uint32_t g_016a0aac;
+extern uint32_t g_016a0abc;
+extern uint32_t g_015a2b3c[7];  // category property keys
+extern uint32_t g_015a2b5c[];   // scale property keys
+extern int g_015a2b88;          // number of scale keys
+extern const char g_013ec47c[]; // string compared with the "close callback" property
+struct Property_s00dd_85c0 {
+    uint32_t pad0[4];
+    uint16_t mnFlags;     // +0x10 (low byte holds the 0x30 "indirect" bits)
+    uint16_t mnType;      // +0x12
+    bool* GetBool();      // 0x0041e920
+};
+struct Key_s00dd_85c0 { uint32_t mInstance, mType, mGroup; };
+struct cPropertyList_s00dd_85c0 {
+    virtual int AddRef();
+    virtual int Release();
+    virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5();
+    virtual void v6();
+    virtual bool HasProperty(uint32_t id);                         // +0x1c
+    virtual void v8();
+    virtual bool GetProperty(uint32_t id, Property_s00dd_85c0** out); // +0x24
+};
+struct cPropertyManager_s00dd_85c0 {
+    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
+    virtual void v4(); virtual void v5(); virtual void v6(); virtual void v7();
+    virtual void v8(); virtual void v9(); virtual void v10();
+    virtual bool GetPropertyList(uint32_t a, uint32_t b, cPropertyList_s00dd_85c0** out);  // +0x2c
+};
+cPropertyManager_s00dd_85c0* PropertyManager_s00dd_85c0();                  // 0x0067de30
+void GetBoolProperty_s00dd_85c0(cPropertyList_s00dd_85c0* p, uint32_t id, bool* out);  // 0x00407190
+bool GetPropertyAsKey_s00dd_85c0(cPropertyList_s00dd_85c0* p, uint32_t id, Key_s00dd_85c0* out);  // 0x006a1250
+struct cString_s00dd_85c0 {
+    cString_s00dd_85c0();                                     // 0x006b5060
+    ~cString_s00dd_85c0();                                    // 0x006b5240
+    const wchar_t* GetText();                                 // 0x006b55c0
+    char data[16];
+};
+void GetPropertyAsText_s00dd_85c0(cPropertyList_s00dd_85c0* p, uint32_t id, cString_s00dd_85c0* out);  // 0x006a1360
+struct String8_s00dd_85c0 { char* mpBegin; char* mpEnd; char* mpCapacity; };
+bool GetPropertyAsString8_s00dd_85c0(cPropertyList_s00dd_85c0* p, uint32_t id, String8_s00dd_85c0* out);  // 0x006a13b0
+inline Property_s00dd_85c0* GetPropertyOfType_s00dd_85c0(cPropertyList_s00dd_85c0* list, uint32_t id, uint32_t type)
+{
+    Property_s00dd_85c0* prop;
+    if (list && list->GetProperty(id, &prop) && prop->mnType == type)
+        return prop;
+    return 0;
+}
+inline void* PropertyData_s00dd_85c0(Property_s00dd_85c0* prop)
+{
+    void* p = prop;
+    if (prop->mnFlags & 0x30)
+        p = *(void**)prop;
+    return p;
+}
+struct WString_s00dd_85c0 {
+    wchar_t* mpBegin; wchar_t* mpEnd; wchar_t* mpCapacity; uint32_t mAllocator;
+    void assign(const wchar_t* first, const wchar_t* last);    // 0x00423650
+};
+typedef void (*EventCallback_s00dd_85c0)(uint32_t instanceID, void* arg);
+void FUN_00ae0b80(uint32_t instanceID, void* arg);
+enum { kfInvalid_s00dd_85c0 = 8, kfHistory_s00dd_85c0 = 9, kfPermanent_s00dd_85c0 = 11 };
+struct cFeedbackEvent_s00dd_85c0 : Object_s00dd_85c0 {
+    uint32_t pad04[2];
+    uint32_t mFlags;                 // +0x0c eastl::bitset<12>
+    uint32_t mCategory;              // +0x10
+    uint32_t mScaleIndex;            // +0x14
+    uint32_t pad18[2];
+    float mPosition[3];              // +0x20
+    float mTimeAnimStarted;          // +0x2c
+    float mTimeCreated;              // +0x30
+    float mTimeToLive;               // +0x34
+    float mRemoveTime;               // +0x38
+    uint32_t pad3c;
+    bool mbUniverseBound;            // +0x40
+    void* mpUniverseContext;         // +0x44
+    uint32_t mInstanceID;            // +0x48
+    uint32_t mTypeID;                // +0x4c
+    uint32_t mGroupID;               // +0x50
+    uint32_t mData;                  // +0x54
+    uint32_t pad58;
+    void* mpCallbackArg;             // +0x5c
+    EventCallback_s00dd_85c0 mpCallback;      // +0x60
+    EventCallback_s00dd_85c0 mpCloseCallback; // +0x64
+    WString_s00dd_85c0 mEventString;          // +0x68
+    cSPUILayout_s00dd_85c0* mpItemLayout;     // +0x78
+    uint32_t pad7c[6];
+
+    cFeedbackEvent_s00dd_85c0();               // 0x00dd5e90
+    bool test(int n) const { return ((mFlags >> n) & 1) != 0; }
+    void set(int n) { mFlags |= 1u << n; }
+};
+struct EventRef_s00dd_85c0 {
+    cFeedbackEvent_s00dd_85c0* mpObject;
+    EventRef_s00dd_85c0() : mpObject(0) {}
+    ~EventRef_s00dd_85c0() { if (mpObject) mpObject->Release(); }
+    EventRef_s00dd_85c0& operator=(cFeedbackEvent_s00dd_85c0* p);   // 0x00b5f950
+};
+struct ListRef_s00dd_85c0 {
+    cPropertyList_s00dd_85c0* mpObject;
+    ListRef_s00dd_85c0() : mpObject(0) {}
+    ~ListRef_s00dd_85c0() { if (mpObject) mpObject->Release(); }
+    cPropertyList_s00dd_85c0** Reset()
+    {
+        cPropertyList_s00dd_85c0* old = mpObject;
+        if (old) {
+            mpObject = 0;
+            old->Release();
+        }
+        return &mpObject;
+    }
+};
+struct EASystemAT_s00dd_85c0 {
+    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
+    virtual void v4(); virtual void v5(); virtual void v6(); virtual void v7();
+    virtual int GetHandle();                                        // +0x20
+    virtual void v9(); virtual void v10(); virtual void v11(); virtual void v12();
+    virtual void v13();                                             // +0x24 .. +0x34
+    virtual void PlaySoundEvent(uint32_t eventID);                   // +0x38
+    virtual void v15();                                             // +0x3c
+    virtual void SetSoundParam(uint32_t paramID, uint32_t value);    // +0x40
+};
+EASystemAT_s00dd_85c0* GetSystemAT_s00dd_85c0();                     // 0x00a206f0
+void PlayEventSound_s00dd_85c0(uint32_t soundId, int system);        // 0x00435ed0
+struct EventNode_s00dd_8640 : rbtree_node_base {
+    uint32_t mKey;          // +0x10
+    EventSlot mValue;       // +0x14
+};
+struct cSPUIEventLog_s00dd_85c0 {
+    uint32_t pad00[8];
+    uint32_t mGlobalAlpha;          // +0x20
+    bool mbVisible;                 // +0x24
+    EventMap_s00dd_85c0 mEvents;               // +0x28
+    uint32_t mLastEventEntered;     // +0x44
+    float mLastUpdateTime;          // +0x48
+    char pad4c[0x68 - 0x4c];
+    cSPUIAnimator_s00dd_85c0* mpAnimator;  // +0x68
+
+    void ModifyEventText(uint32_t instanceID, const wchar_t* text);   // 0x00dd6df0
+    cFeedbackEvent_s00dd_85c0* find_in_history(cFeedbackEvent_s00dd_85c0* ev);  // 0x00dd5dd0
+    void remove_event(uint32_t instanceID);                           // 0x00dd6bc0
+    void update_event_ui_state(cFeedbackEvent_s00dd_85c0* ev);        // 0x00dd60c0
+    uint32_t PostFeedbackEvent(uint32_t instanceID, uint32_t groupID, const float* pPosition,
+                               bool bAlways, int unused, void* userData);
+};
+#pragma pack(pop)
+
+// @ 0x00dd8640
+uint32_t cSPUIEventLog_s00dd_85c0::PostFeedbackEvent(uint32_t instanceID, uint32_t groupID,
+                                                     const float* pPosition, bool bAlways, int unused,
+                                                     void* userData)
+{
+    (void)unused;
+    ListRef_s00dd_85c0 list;
+    PropertyManager_s00dd_85c0()->GetPropertyList(instanceID, groupID, list.Reset());
+    if (!list.mpObject)
+        return 0;
+
+    Property_s00dd_85c0* prop;
+    if (!list.mpObject->GetProperty(0x2c08dc2, &prop) || prop->mnType != 1 || !*prop->GetBool())
+        return 0;
+
+    EventRef_s00dd_85c0 ev;
+    bool flag = !bAlways;
+    if (list.mpObject->HasProperty(0x46a6e76))
+        GetBoolProperty_s00dd_85c0(list.mpObject, 0x46a6e76, &flag);
+
+    bool reuse = false;
+    if (!flag) {
+        for (rbtree_node_base* it = mEvents.mAnchor.mpNodeLeft; it != &mEvents.mAnchor;
+             it = (rbtree_node_base*)RBTreeIncrement((RBNode*)it)) {
+            cFeedbackEvent_s00dd_85c0* e = (cFeedbackEvent_s00dd_85c0*)((EventNode_s00dd_8640*)it)->mValue.mpObject;
+            if (e->mTypeID == instanceID && !e->test(kfHistory_s00dd_85c0)) {
+                ModifyEventText(e->mInstanceID, e->mEventString.mpBegin);
+                ev = e;
+                if (ev.mpObject) {
+                    if (ev.mpObject->mpCloseCallback)
+                        ev.mpObject->mpCloseCallback(ev.mpObject->mInstanceID, ev.mpObject->mpCallbackArg);
+                    ev.mpObject->mpCallbackArg = 0;
+                    ev.mpObject->mpCallback = 0;
+                    ev.mpObject->mpCloseCallback = 0;
+                    reuse = true;
+                }
+                break;
+            }
+        }
+    }
+    if (!reuse) {
+        cFeedbackEvent_s00dd_85c0* pNew = new ("Simulator/cFeedbackEvent", 0, 0, 0, 0) cFeedbackEvent_s00dd_85c0;
+        if (pNew) {
+            pNew->AddRef();
+            ev.mpObject = pNew;
+        }
+    }
+
+    IWindow_s00dd_85c0* window;
+    if (ev.mpObject->test(kfInvalid_s00dd_85c0) ||
+        !(window = ev.mpObject->mpItemLayout->FindWindowByID(0x035ee914, true)))
+        return 0;
+
+    window->AddWinProc(this);
+    window->FindWindowByID(0x035eef1c, true)->SetCommandID(ev.mpObject->mInstanceID);
+    window->SetFlag(1, mbVisible);
+    window->FindWindowByID(0x03fffadc, true)->AddWinProc(this);
+    IWindow_s00dd_85c0* shade = window->FindWindowByID(0x02b7a911, true);
+    shade->SetShadeColor(0xffffff);
+    mpAnimator->AddAnimation(
+        SPUICreateWindowAnimationTargetShadeAlpha_s00dd_85c0(
+            shade, mGlobalAlpha, SPUIHelpers::GetElapsedSeconds(), g_016a09ac_, 0),
+        ev.mpObject, ((uint32_t)shade << 8) ^ 0x02b7a911);
+    ev.mpObject->mTimeCreated = SPUIHelpers::GetElapsedSeconds();
+    ev.mpObject->mTypeID = instanceID;
+    ev.mpObject->mGroupID = groupID;
+    ev.mpObject->mData = (uint32_t)userData;
+
+    cString_s00dd_85c0 text;
+    GetPropertyAsText_s00dd_85c0(list.mpObject, 0x2bb8697, &text);
+    const wchar_t* begin = text.GetText();
+    const wchar_t* end = begin;
+    while (*end)
+        ++end;
+    ev.mpObject->mEventString.assign(begin, begin + (end - begin));
+
+    Key_s00dd_85c0 key;
+    key.mInstance = key.mType = key.mGroup = 0;
+    if (GetPropertyAsKey_s00dd_85c0(list.mpObject, 0x402cc7d, &key)) {
+        for (uint32_t i = 0; i < 7; ++i)
+            if (g_015a2b3c[i] == key.mInstance)
+                ev.mpObject->mCategory = i;
+    }
+    if (ev.mpObject->mCategory == 6) {
+        Key_s00dd_85c0 key2;
+        key2.mInstance = key2.mType = key2.mGroup = 0;
+        if (GetPropertyAsKey_s00dd_85c0(list.mpObject, 0x65fded2, &key2)) {
+            for (int i = 0; i < g_015a2b88; ++i)
+                if (g_015a2b5c[i] == key2.mInstance)
+                    ev.mpObject->mScaleIndex = i;
+        }
+    }
+
+    if (Property_s00dd_85c0* p = GetPropertyOfType_s00dd_85c0(list.mpObject, 0x2bb870e, 0xd))
+        ev.mpObject->mTimeToLive = *(float*)PropertyData_s00dd_85c0(p);
+    if (ev.mpObject->mTimeToLive < 0.0f || ev.mpObject->mCategory == 3) {
+        ev.mpObject->mTimeToLive = -1.0f;
+        ev.mpObject->mFlags |= 0x800;
+    }
+    if (Property_s00dd_85c0* p = GetPropertyOfType_s00dd_85c0(list.mpObject, 0x4b2df7c, 0xd))
+        ev.mpObject->mRemoveTime = *(float*)PropertyData_s00dd_85c0(p);
+
+    ev.mpObject->mbUniverseBound = false;
+    if (Property_s00dd_85c0* p = GetPropertyOfType_s00dd_85c0(list.mpObject, 0x680959a, 1))
+        ev.mpObject->mbUniverseBound = *(bool*)PropertyData_s00dd_85c0(p);
+    if (ev.mpObject->mbUniverseBound)
+        ev.mpObject->mpUniverseContext = GetUniverseContext_01021080();
+
+    window->FindWindowByID(ev.mpObject->mCategory + 0x3ffb8f0, true)->AddWinProc(this);
+    window->FindWindowByID(ev.mpObject->mCategory + 0x3fe9970, true)->AddWinProc(this);
+    if (pPosition) {
+        ev.mpObject->mPosition[0] = pPosition[0];
+        ev.mpObject->mPosition[1] = pPosition[1];
+        ev.mpObject->mPosition[2] = pPosition[2];
+    }
+
+    String8_s00dd_85c0 str;
+    str.mpBegin = (char*)g_01667bac;
+    str.mpEnd = (char*)g_01667bac;
+    str.mpCapacity = (char*)(g_01667bac + 1);
+    if (GetPropertyAsString8_s00dd_85c0(list.mpObject, 0x4498e8a, &str) &&
+        strcmp(str.mpBegin, g_013ec47c) != 0) {
+        flag = true;
+        ev.mpObject->mpCallback = FUN_00ae0b80;
+    } else {
+        flag = false;
+    }
+
+    if (list.mpObject->HasProperty(0x3a788a6)) {
+        Key_s00dd_85c0 snd;
+        snd.mInstance = snd.mType = snd.mGroup = 0;
+        GetPropertyAsKey_s00dd_85c0(list.mpObject, 0x3a788a6, &snd);
+        EASystemAT_s00dd_85c0* at = GetSystemAT_s00dd_85c0();
+        PlayEventSound_s00dd_85c0(snd.mInstance, at ? at->GetHandle() : 0);
+    } else {
+        uint32_t sound;
+        switch (ev.mpObject->mCategory) {
+            case 0: case 5: sound = g_016a0a9c; break;
+            case 1: sound = g_016a0a7c; break;
+            case 4: sound = g_016a0a8c; break;
+            case 2: sound = g_016a0aac; break;
+            case 3: sound = g_016a0abc; break;
+            default: sound = 0; break;
+        }
+        if (sound) {
+            EASystemAT_s00dd_85c0* at = GetSystemAT_s00dd_85c0();
+            PlayEventSound_s00dd_85c0(sound, at ? at->GetHandle() : 0);
+        }
+    }
+
+    mLastEventEntered = ev.mpObject->mInstanceID;
+    mEvents.GetOrInsert(mLastEventEntered).Assign((RefCountedSlotObject*)ev.mpObject);
+    if (cFeedbackEvent_s00dd_85c0* old = (cFeedbackEvent_s00dd_85c0*)find_in_history(ev.mpObject))
+        remove_event(old->mInstanceID);
+    update_event_ui_state(ev.mpObject);
+    if (flag) {
+        Property_s00dd_85c0* p = GetPropertyOfType_s00dd_85c0(list.mpObject, 0x4d7f317, 1);
+        if (p && *p->GetBool())
+            ev.mpObject->mpCallback(ev.mpObject->mInstanceID, ev.mpObject->mpCallbackArg);
+    }
+    uint32_t result = mLastEventEntered;
+    if (str.mpCapacity - str.mpBegin > 1 && str.mpBegin)
+        operator delete[](str.mpBegin);
+    return result;
+}

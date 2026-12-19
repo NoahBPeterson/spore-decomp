@@ -86,6 +86,26 @@ void Stopwatch::SetElapsedCycles(int64_t cycles)
     mnTotalElapsedTime = (int64_t)(cycles / mfStopwatchCyclesToUnitsCoefficient + kfStopwatchRoundConstant);
 }
 
+// @ 0x0093a3a0
+__int64 EA::Stopwatch::GetElapsedTimeCycles() const
+{
+    int64_t elapsed = mnTotalElapsedTime;
+    if (mnStartTime != 0) {
+        int64_t now;
+        if (mnUnits == 1) {
+            now = __rdtsc();
+        } else {
+            QueryPerformanceCounter(&now);
+        }
+        uint64_t cycles = (uint64_t)(now - mnStartTime);
+        if (cycles > mnStopwatchCycleReadingOverhead)
+            elapsed += (int64_t)(cycles - mnStopwatchCycleReadingOverhead);
+        else
+            elapsed += 1;
+    }
+    return elapsed;
+}
+
 // @ 0x0093a420
 float GetCyclesToUnitsCoefficient(int units)
 {
