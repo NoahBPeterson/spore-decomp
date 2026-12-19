@@ -43,7 +43,7 @@
 #                copy and insert-unique.  Complete reconstruction; the deeply inlined property/variant
 #                accessors and the jump table are scheduled differently (708 vs 728 bytes).  equiv
 #                WEAK: 400/400 inputs valid, 4.5% coverage.
-00d4e350  299  Shutdown(): ConsumeAllDramaEvents, then walk the map deactivating and destroying each
+00d4e350  299  regalloc: 2026-12-19: with the eastl map walk 71 differing lines are left: retail keeps this in esi and the event in edi, ours the other way round. Earlier: Shutdown(): ConsumeAllDramaEvents, then walk the map deactivating and destroying each
 #                event while recomputing the active mask, then tear the tree down and release the
 #                manager's handles/timers.  Complete reconstruction (344 vs 327 bytes); the two
 #                inlined tree walks diverge in scheduling.  equiv UNSUPPORTED: 0/400 inputs valid.
