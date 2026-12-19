@@ -32,3 +32,4 @@
 ../src/game/SPEngine/SPPropertyList.cpp  ?GetFloatProperty@cDirectPropertyList@SP@@QBEMI@Z  006a2710  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEngine/SPPropertyList.cpp  ?GetFloat@cPropertyBag@@QAE_NIPAM@Z  006135d0  /O2 /MD /Gy /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPPropertyList.cpp  ?GetInt32@cPropertyBag@@QAE_NIPAH@Z  00613660  /O2 /MD /Gy /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPPropertyList.cpp  ?Write@cPropertyList@SP@@UBE_NPAVIStream@IO@EA@@@Z  006a1540  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
