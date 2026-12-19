@@ -457,7 +457,6 @@ void* PFIndexModifiable::PutFileInfo(const Key* key, const void* info)
 }
 
 // ---------------------------------------------------------------------------
-// @ 0x006bfa00  PFIndexModifiable::GetKeyList (header spelling: GetFiles)
 // ---------------------------------------------------------------------------
 struct VecOfKey {
     Key* mpBegin;   // +0x00
@@ -818,3 +817,85 @@ InsertResult HashTable::DoInsertValue(const HashValue& value, TrueType)
     return InsertResult(node, mpBucketArray + n, false);
 }
 }  // namespace port_006bf030
+
+// ---------------------------------------------------------------------------
+// 0x006bfa00: the same code as 0x006bfa00, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_006bfa00 {
+struct Key { unsigned mnInstance, mnType, mnGroup; };
+inline void* operator new(unsigned, void* p) { return p; }
+struct Node {
+    Key   mKey;
+    char  mData0c[0x1c];
+    Node* mpNext;                   // +0x28
+};
+struct Iterator {
+    Node*  mpNode;
+    Node** mpBucket;
+    Iterator(Node** pBucket) : mpNode(*pBucket), mpBucket(pBucket) {}
+    void IncrementBucket()
+    {
+        ++mpBucket;
+        while (*mpBucket == 0)
+            ++mpBucket;
+        mpNode = *mpBucket;
+    }
+    void Increment()
+    {
+        mpNode = mpNode->mpNext;
+        while (mpNode == 0)
+            mpNode = *++mpBucket;
+    }
+    Iterator& operator++() { Increment(); return *this; }
+    bool operator!=(const Iterator& x) const { return mpNode != x.mpNode; }
+};
+struct KeyVector {
+    Key* mpBegin;
+    Key* mpEnd;
+    Key* mpCapacity;
+    void DoInsertValue(Key* pPosition, const Key& key);             // 0x004e3e10
+    void push_back(const Key& key)
+    {
+        if (mpEnd < mpCapacity)
+            ::new(mpEnd++) Key(key);
+        else
+            DoInsertValue(mpEnd, key);
+    }
+};
+struct KeyFilter {
+    virtual void v00();
+    virtual bool IsValid(const Key& key);                           // +0x04
+};
+struct ItemMap {
+    int      mnData0;
+    Node**   mpBucketArray;         // +0x04
+    unsigned mnBucketCount;         // +0x08
+    Iterator begin()
+    {
+        Iterator it(mpBucketArray);
+        if (!it.mpNode)
+            it.IncrementBucket();
+        return it;
+    }
+    Iterator end() { return Iterator(mpBucketArray + mnBucketCount); }
+};
+struct PackedFileIndex {
+    char     mData0[0x28];
+    ItemMap  mItems;                // +0x28
+    unsigned GetKeyList(KeyVector* pKeys, KeyFilter* pFilter);
+};
+
+// @ 0x006bfa00
+unsigned PackedFileIndex::GetKeyList(KeyVector* pKeys, KeyFilter* pFilter)
+{
+    unsigned nCount = 0;
+    for (Iterator it = mItems.begin(), itEnd = mItems.end(); it != itEnd; ++it) {
+        if (!pFilter || pFilter->IsValid(it.mpNode->mKey)) {
+            if (pKeys)
+                pKeys->push_back(it.mpNode->mKey);
+            ++nCount;
+        }
+    }
+    return nCount;
+}
+}  // namespace port_006bfa00
