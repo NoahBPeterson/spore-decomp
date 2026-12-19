@@ -9052,8 +9052,8 @@ void cAppModeEditorBase_s0057_3520::CreateEffects(uint32_t type, int param, floa
         mEffectsBegin[i].mBaseSize = size;
         if (count >= 3)
             mEffectsBegin[i].mSize = bigSize;
-        float& sizeRef = mEffectsBegin[i].mSize;
-        sizeRef += RandomRangeClamped(1.0f, 4.0f);
+        float* __restrict sizePtr = &mEffectsBegin[i].mSize;
+        *sizePtr += RandomRangeClamped(1.0f, 4.0f);
         mEffectsBegin[i].mbActive = true;
         if (msg)
             msg->Release();

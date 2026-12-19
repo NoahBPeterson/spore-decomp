@@ -3570,7 +3570,7 @@ void cCreatureModeInputStrategy::FUN_00f11ca0()
 {
     InputManager* im = FUN_00b3d250();
     mActive = 1;
-    void* sub = (void*)&mpVt3c;
+    void* sub = this ? (void*)&mpVt3c : 0;
 
     DevMgr* dm = FUN_00b3d230();
     dm->AddSub(sub, 1);

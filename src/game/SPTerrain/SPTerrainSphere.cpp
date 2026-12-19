@@ -8012,7 +8012,7 @@ void cTerrainSphere_s00fa_3860::DrawLayerRTT(void* viewer, void* a3)
         g_rasterStageDirty |= 0x200;
         gCurrentRaster = 0;
         unsigned bit = 1;
-        for (void** p = g_rasterTable16f9650; p < g_rasterTable16f9650 + 17; p++) {
+        for (void** p = g_rasterTable16f9650; (int)p < (int)(g_rasterTable16f9650 + 17); p++) {
             if (*p == raster) {
                 g_rasterStageDirty |= bit;
                 *p = 0;
@@ -8025,9 +8025,9 @@ void cTerrainSphere_s00fa_3860::DrawLayerRTT(void* viewer, void* a3)
         float g = c[1];
         float bch = c[2];
         cSPColorRGBA_s00fa_3860 col;
-        col.r = r;
-        col.g = g;
         col.b = bch;
+        col.g = g;
+        col.r = r;
         col.a = 0.0f;
         g_viewer16c9f60.SetClearColor(col);
         for (int i = 0; i < 6; i++) {
@@ -8057,9 +8057,9 @@ void cTerrainSphere_s00fa_3860::DrawLayerRTT(void* viewer, void* a3)
     float g2 = c2[1];
     float b2 = c2[2];
     cSPColorRGBA_s00fa_3860 col2;
-    col2.r = r2;
-    col2.g = g2;
     col2.b = b2;
+    col2.g = g2;
+    col2.r = r2;
     col2.a = 0.0f;
     gLayerRTTViewer.SetClearColor(col2);
     gLayerRTTViewer.Clear(7);
