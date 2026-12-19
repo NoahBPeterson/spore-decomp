@@ -2117,7 +2117,7 @@ void  __fastcall FUN_0099c4a0(int this_, int dummy, int a, int b, float c, float
 void  __fastcall Bone_IntegrateVelocity(int this_, int dummy, float f, float* a, float* b); // 0x009b5ab0
 float __stdcall ComputeBendRatio(float x);                         // 0x009ce700 (def: float __stdcall ComputeBendRatio(float))
 void  __fastcall FUN_009d00a0(int this_, int dummy, void* out, void* param); // 0x009d00a0
-void  __fastcall FUN_009b3970(void* p);                            // 0x009b3970
+float FUN_009b3970(float distance);                              // 0x009b3970
 namespace nSPCreatureAnim {
 struct vector_3 { float x, y, z; };
 }
@@ -3452,9 +3452,24 @@ void TargetFrame::Set(const float* a, const float* b)
 }
 }  // namespace nSPCreatureAnim
 
+extern float gFalloffPower;     // 0x01550d4c  2.3f
+extern float gFalloffRange;     // 0x01550d50  10.0f
+extern float gAngleLimitPower;  // 0x01550d54
+
+static inline float DegreesToRadians(float degrees) { return degrees * 0.01745329252f; }
+static inline float ClampUnit(float v)
+{
+    float low = v > 0.0f ? v : 0.0f;
+    return low > 1.0f ? 1.0f : low;
+}
+
 // @ 0x009b3970
-void __fastcall FUN_009b3970(void* self)
-{ (void)self; }
+float FUN_009b3970(float distance)
+{
+    float t = ClampUnit(distance / gFalloffRange);
+    static float limit = DegreesToRadians(10.0f);
+    return (1.0f - (float)pow(1.0f - t, gFalloffPower)) * limit;
+}
 
 // @ 0x009b39e0
 void __fastcall FUN_009b39e0(void* self)
@@ -5385,9 +5400,9 @@ float* nSPCreatureAnim::creature_instance_data_s009b_8720::FUN_009b9250(float* p
         param_2[2] = 0.0f;
         return param_2;
     }
-    FUN_009b3970(&len);
-    float s = (float)sin(len);
-    float c = (float)cos(len);
+    float bend = FUN_009b3970(len);
+    float s = (float)sin(bend);
+    float c = (float)cos(bend);
     float k = gAniDynGains.lateralGain;
     if (param_3[1] < 0.0f)
         k = *(float*)&DAT_01485720;
