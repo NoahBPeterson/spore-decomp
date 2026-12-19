@@ -10,3 +10,4 @@
 ../src/game/UTFSpore_Win32/t1.cpp  _tsi_T1GetArray_2  008b84d0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/t1.cpp  _tsi_T1GetFixedArray  008b85e0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/t1.cpp  _GetT1FontMatrix  008b8680  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/t1.cpp  _READ_REAL  008ba680  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include

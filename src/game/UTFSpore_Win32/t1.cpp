@@ -275,22 +275,23 @@ struct CFFClass {
 
 static uint8* FindString(uint8* hay, const char* needle, int n, int start); // 0x008b9390
 
-static uint8 ts_readByte(TsiStream* s)
+static __forceinline uint8 ts_readByte(TsiStream* s)
 {
-    if (s->ptr == 0) {
-        int pos = s->curpos;
-        s->curpos = pos + 1;
-        if (s->fn(s->arg, &s->byte, pos, 1) < 0) {
-            tsi_Error(s->errctx, 0x2728);
-            return 0;
+    uint8* p;
+    if (s->ptr != 0) {
+        if (s->fn != 0) {
+            if ((uint32)(s->curpos - s->primeBase + 1) > s->size)
+                PrimeT2KInputStream(s);
+            return s->ptr[s->curpos++ - s->primeBase];
         }
-        return s->byte;
-    }
-    if (s->fn == 0)
         return s->ptr[s->curpos++];
-    if ((uint32)(s->curpos - s->primeBase + 1) > s->size)
-        PrimeT2KInputStream(s);
-    return s->ptr[s->curpos++ - s->primeBase];
+    }
+    p = &s->byte;
+    if (s->fn(s->arg, p, s->curpos++, 1) < 0) {
+        tsi_Error(s->errctx, 0x2728);
+        return 0;
+    }
+    return *p;
 }
 
 static int ATOI(const uint8* p);                                    // 0x008b6a20
@@ -1855,29 +1856,38 @@ extern "C" int32 ReadOfffset4(TsiStream* s)
 // @ 0x008ba680
 extern "C" int READ_REAL(TsiStream* s)
 {
-    uint8 nib[4];
-    char  out[68];
-    int   n = 0;
-
+    char out[68];
+    uint8 nib[2];
+    int n = 0;
     for (;;) {
         uint8 b = ts_readByte(s);
-        nib[1] = b & 0xf;
-        nib[0] = b >> 4;
-        for (int k = 0; k < 2; ++k) {
-            switch (nib[k]) {
-            case 10: out[n] = '.';  break;
-            case 11: out[n] = 'E';  break;
-            case 12: out[n] = 'E';  out[++n] = '-'; break;
-            case 14: out[n] = '-';  break;
-            case 13: continue;
+        nib[1] = (uint8)(b & 0xf);
+        nib[0] = (uint8)(b >> 4);
+        for (int k = 0; k < 2; k++) {
+            uint8 c = nib[k];
+            switch (c) {
+            case 10:
+                out[n++] = '.';
+                break;
+            case 11:
+                out[n++] = 'E';
+                break;
+            case 12:
+                out[n++] = 'E';
+                out[n++] = '-';
+                break;
+            case 13:
+                break;
+            case 14:
+                out[n++] = '-';
+                break;
             case 15:
                 out[n] = 0;
                 return ATOFixed(reinterpret_cast<const uint8*>(out), 0);
             default:
-                out[n] = (char)(nib[k] + 0x30);
+                out[n++] = (char)(c + '0');
                 break;
             }
-            ++n;
         }
     }
 }
