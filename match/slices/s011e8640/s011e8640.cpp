@@ -125,8 +125,8 @@ Device* __cdecl DeviceGetInstance(const char* name, int shared);   // 0x011e5ff0
 struct ListNodeS { ListNodeS* next; };
 
 struct AsyncOp : ListNodeS {                         // size 0x48
-    int mStatus;                                     // 0x004
-    bool mCancelled;                                 // 0x008
+    volatile int mStatus;                                  // 0x004
+    volatile bool mCancelled;                               // 0x008
     bool mIsRead;                                    // 0x009
     int mPriority;                                   // 0x00c
     IoStream* mFileHandle;                           // 0x010
@@ -368,6 +368,19 @@ void AsyncOp::Close(IoStream* stream, CompletionCallback cb, void* context, int 
     mDevice->InsertOp(this);
 }
 
+// What the filesystem allocator is asked for: four pairs of size and alignment, of which the first is used here.
+struct AllocPair
+{
+    unsigned int mSize;
+    unsigned int mAlign;
+    AllocPair(unsigned int size = 0, unsigned int align = 1) : mSize(size), mAlign(align) {}
+};
+struct AllocSize
+{
+    AllocPair mParts[4];
+    AllocSize(unsigned int size, unsigned int align) { mParts[0] = AllocPair(size, align); }
+};
+
 // @ 0x011e8a40
 void AsyncOp::Open(const char* name, unsigned int flags, CompletionCallback cb, void* context, int prio)
 {
@@ -380,21 +393,21 @@ void AsyncOp::Open(const char* name, unsigned int flags, CompletionCallback cb, 
     mValue = flags;
     mAmount = 0;
     mTotalBytes = 0;
-    Device* dev = DeviceGetInstance(name, 0);
-    mDevice = dev;
+    mDevice = DeviceGetInstance(name, 0);
     int len = StringLength(name) + 1;
-    AllocReq req = { (unsigned int)len, 4, { 0, 1, 0, 1, 0, 1 } };
+    const AllocSize req((unsigned int)len, 4);
     AllocMem mem;
-    ((Allocator*)g_rwFsAllocator)->Alloc(&mem, &req, 0);
+    ((Allocator*)g_rwFsAllocator)->Alloc(&mem, (const AllocReq*)&req, 0);
     mData = mem.mpNode;
     MemoryCopy(mData, name, len);
     if (cb == 0)
         cb = NoOpCallback;
     mCallbackFunc = cb;
     mExecFunc = AsyncOpDoOpen;
-    if (dev->mIsVirtual)
-        dev = GetFsManager()->mpDefaultDevice;
-    dev->InsertOp(this);
+    if (mDevice->mIsVirtual)
+        GetFsManager()->mpDefaultDevice->InsertOp(this);
+    else
+        mDevice->InsertOp(this);
 }
 
 // ---------------------------------------------------------------------------
