@@ -1,1 +1,2 @@
 # va  diff-bytes  reason
+0083cb70 50 frame: hash_map<string, AutoRefCount<cICommand>>::operator[] complete (find 0x007e2ea0, else insert 0x0083c900 of a (key, null) pair built by 0x0067ee60 and destroyed by 0x0067e830). Retail reuses the find result slot for the insert result (frame 0x20, ours 0x2c), keeps 0 in ebx and has two EH states (null-value temporary, then the pair) with no destructor call for the null temporary; tried a named pair, a ref-pointer temporary, a raw pointer local and the full-expression form. flags /O2 /MD /Gy /EHsc /TP /GS-
