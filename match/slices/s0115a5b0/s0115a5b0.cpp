@@ -595,31 +595,53 @@ int EALayer3Header::GetFrameLength()
     }
 }
 
+// Big-endian values are assembled byte by byte in memory.
+union SwappedHalf
+{
+    int16_t value;
+    uint8_t bytes[2];
+};
+union SwappedWord
+{
+    int32_t value;
+    uint8_t bytes[4];
+};
+
 // @ 0x0115b470
 uint32_t EALayer3Header::Parse(const uint8_t* data)
 {
-    int16_t word = (int16_t)((data[0] << 8) | data[1]);
-    mChannels = (uint32_t)(((word >> 14) & 1) + 1);
-    uint32_t value = (uint32_t)word & 0xfff;
-    if (data[0] & 0x80) {
-        int32_t d = (int32_t)(((uint32_t)data[2] << 24) | ((uint32_t)data[3] << 16) |
-                              ((uint32_t)data[4] << 8) | (uint32_t)data[5]);
-        mMode = (uint32_t)((d >> 30) & 3);
-        mSamples = (uint32_t)((d >> 20) & 0x3ff);
-        mFrameSize = (uint32_t)((d >> 10) & 0x3ff);
-        uint32_t bits = (uint32_t)d & 0x3ff;
-        mBitrate = bits;
-        mFlags = bits ? 6 : 0;
-        mBitrate2 = bits + 6;
-        return value;
+    SwappedHalf first;
+    first.bytes[0] = data[1];
+    first.bytes[1] = data[0];
+    mChannels = ((first.value >> 14) & 1) + 1;
+    const int size = first.value & 0xfff;
+    if (first.value & 0x8000)
+    {
+        SwappedWord second;
+        second.bytes[0] = data[5];
+        second.bytes[1] = data[4];
+        second.bytes[2] = data[3];
+        second.bytes[3] = data[2];
+        mMode = (second.value >> 30) & 3;
+        mSamples = (second.value >> 20) & 0x3ff;
+        mFrameSize = (second.value >> 10) & 0x3ff;
+        const int bytes = second.value & 0x3ff;
+        mBitrate = bytes;
+        mFlags = 0;
+        if (bytes > 0)
+            mFlags = 6;
+        mBitrate2 = bytes + 6;
     }
-    mBitrate2 = 0;
-    mFrameSize = 0;
-    mSamples = 0;
-    mMode = 0;
-    mBitrate = value - 2;
-    mFlags = 2;
-    return value;
+    else
+    {
+        mBitrate2 = 0;
+        mFrameSize = 0;
+        mSamples = 0;
+        mMode = 0;
+        mBitrate = size - 2;
+        mFlags = 2;
+    }
+    return size;
 }
 
 }}}
