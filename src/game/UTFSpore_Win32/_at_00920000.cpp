@@ -678,6 +678,7 @@ wchar_t* SkipComponent(wchar_t* first, wchar_t* last)
     return first;
 }
 
+static __forceinline bool IsSlash_00920d00(wchar_t c) { return c == L'\\' || c == L'/'; }
 // @ 0x00920d00
 wchar_t* SkipComponentBack(wchar_t* first, wchar_t* last)
 {
@@ -687,18 +688,18 @@ wchar_t* SkipComponentBack(wchar_t* first, wchar_t* last)
             ++p;
         last = p;
     }
-    if (first < last) {
-        if (last[-1] == L'\\' || last[-1] == L'/')
+    if (last > first) {
+        if (IsSlash_00920d00(last[-1]))
             --last;
-        if (first < last) {
+        if (last > first) {
             if (last[-1] == L':')
                 --last;
-            while (first < last && last[-1] != L'\\' && last[-1] != L'/' && last[-1] != L':')
+            while (last > first && !IsSlash_00920d00(last[-1]) && last[-1] != L':')
                 --last;
         }
     }
-    if (last == first + 2 && (first[0] == L'\\' || first[0] == L'/') &&
-        (first[1] == L'\\' || first[1] == L'/'))
+    if (last == first + 2 && IsSlash_00920d00(first[0]) &&
+        IsSlash_00920d00(first[1]))
         last = first;
     return last;
 }
