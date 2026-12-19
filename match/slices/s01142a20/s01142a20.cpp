@@ -70,7 +70,7 @@ void* FUN_01156bb0(void);                         // (unused placeholder)
 int   FUN_01141150(uint32_t);                     // 0x1141150
 int   FUN_01156660(int, void*);                   // 0x1156660
 void  SNDPLATFORM_stop(int);                      // 0x1140ab0
-extern "C" int   iSNDdetunetolinear(uint32_t);     // 0x1143310
+extern "C" int   iSNDdetunetolinear(int);     // 0x1143310
 extern "C" void  __stdcall FUN_01143460(int, void*);  // 0x1143460
 void  FUN_01142c90(void*, int);                   // 0x1142c90
 void  FUN_01158d00(void);                         // 0x1158d00
@@ -339,31 +339,23 @@ extern "C" int FUN_011432a0(uint32_t handle)
 //  iSNDdetunetolinear  0x01143310
 // ===========================================================================
 // @ 0x01143310
-extern "C" int iSNDdetunetolinear(uint32_t param)
+extern "C" int iSNDdetunetolinear(int cents)
 {
-    int shift = 0x1000;
-    if ((int)param > 0x4af) {
-        uint32_t q = param / 0x4b0;
-        param = param % 0x4b0;
-        do {
-            shift *= 2;
-            q--;
-        } while (q != 0);
+    int scale = 0x1000;
+    while (cents >= 1200) {
+        cents -= 1200;
+        scale <<= 1;
     }
-    if ((int)param < -0x4af) {
-        int n = (-(int)param - 0x4b0) / 0x4b0 + 1;
-        param = param + n * 0x4b0;
-        do {
-            shift >>= 1;
-            n--;
-        } while (n != 0);
+    while (cents <= -1200) {
+        cents += 1200;
+        scale >>= 1;
     }
-    int r = (int)(param * 0x369d) >> 0x10;
+    int r = (cents * 0x369d) >> 0x10;
     if (r < -0xff)
         r = -0xff;
-    if (r >= 0)
-        return (int)((uint32_t)(g_15bfee0[r] + 0x100) * (uint32_t)shift) >> 8;
-    return (int)((uint32_t)(g_15bffe0[r] + 0x100) * (uint32_t)shift) >> 9;
+    if (r < 0)
+        return ((g_15bffe0[r] + 0x100) * scale) >> 9;
+    return ((g_15bfee0[r] + 0x100) * scale) >> 8;
 }
 
 // ===========================================================================
