@@ -1,1 +1,2 @@
 # source (relative to match/)   symbol   original VA   [cl flags override]
+slices/s00a2bfa0/s00a2bfa0.cpp  ?AddGroup@System@port_00a2c590@@QAE_NI@Z  00a2c590  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
