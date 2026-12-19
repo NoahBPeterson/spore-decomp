@@ -1,0 +1,9 @@
+# 0x00b80630: c2's choices that make cl 15.00 build retail's bytes from SPPlanetModel.cpp (tools/c2force/c2force.py)
+# c2force-format 1
+scratch ?Init@Layer@@QAEPAU1@XZ t352 edi
+scratch ?Init@Layer@@QAEPAU1@XZ t346 edi
+scratch ?Init@Layer@@QAEPAU1@XZ t340 edi
+order ?Init@Layer@@QAEPAU1@XZ 0 5 < 3 < 10 < 11 < 13 < 24 < 14 < 15 < 16 < 17 < 25 < 18 < 26 < 19 < 20 < 27 < 21 < 28 < 22 < 29
+order ?Init@Layer@@QAEPAU1@XZ 3 2 < 1
+order ?Init@Layer@@QAEPAU1@XZ 10 2 < 1
+order ?Init@Layer@@QAEPAU1@XZ 17 2 < 1

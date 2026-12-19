@@ -5,6 +5,10 @@
 // addresses retail relocates here, named so the build relocates them too
 extern "C" char g_13ebb38[];
 extern "C" char g_13ef094[];
+extern "C" char g_13f1ab0[];
+extern "C" char g_146545c[];
+extern "C" char g_1465470[];
+extern "C" char g_1465474[];
 extern "C" char g_13eb384[];    // 0x013eb384  cListenerBase vtable (GB1)
 extern "C" char g_1465488[];    // 0x01465488
 extern "C" char g_1667bae[];    // 0x01667bae  empty wstring terminator
@@ -223,7 +227,7 @@ FORCEINLINE Mode *NewModifier()
     if (p != 0) {
         p->m_vtbl = (void **)&g_13ef094;
         _InterlockedExchange(&p->m_ref, 0);
-        p->m_vtbl = (void **)0x146545c;
+        p->m_vtbl = (void **)g_146545c;
         ((RefObj *)p)->m_data = 0;
     } else {
         p = 0;
@@ -2478,11 +2482,11 @@ void cArcRibbon::DrawArc(const Vector3& a, const Vector3& b, uint32_t color)
 Layer *Layer::Init()
 {
     volatile int probe;
-    m_vtbl = (void **)0x13f1ab0;
-    m_vtbl2 = (void **)0x13ef094;
+    m_vtbl = (void **)g_13f1ab0;
+    m_vtbl2 = (void **)g_13ef094;
     _InterlockedExchange(&m_lock8, 0);
-    m_vtbl = (void **)0x1465474;
-    m_vtbl2 = (void **)0x1465470;
+    m_vtbl = (void **)g_1465474;
+    m_vtbl2 = (void **)g_1465470;
     m_flag0c = 0;
     m_p10 = 0;
     m_p14 = 0;
