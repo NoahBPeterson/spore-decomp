@@ -1948,35 +1948,28 @@ extern "C" uint32 READ_INTEGER(TsiStream* s, int tag)
 // @ 0x008bad10
 extern "C" CFFIndex* tsi_NewCFFIndexClass(tsiMemObject* mem, TsiStream* s)
 {
-    CFFIndex* ix = static_cast<CFFIndex*>(tsi_AllocMem(mem, 0x14));
+    int i;
+    CFFIndex* ix = static_cast<CFFIndex*>(tsi_AllocMem(mem, sizeof(CFFIndex)));
     ix->mem = mem;
-    ix->f04 = 0;
-
-    int16 count = ReadInt16(s);
-    ix->count = count;
-    if (count != 0) {
-        ix->offSize = ts_readByte(s);
-        ix->offsets = static_cast<int*>(tsi_AllocMem(mem, (uint32)(uint16)count * 4 + 4));
-
+    ix->offsets = 0;
+    ix->count = ReadInt16(s);
+    if (ix->count != 0) {
         uint32 (*read)(TsiStream*);
+        ix->offSize = ts_readInt8(s);
+        ix->offsets = static_cast<int*>(tsi_AllocMem(mem, ((uint16)ix->count + 1) * sizeof(int)));
         if (ix->offSize == 1)
-            read = reinterpret_cast<uint32 (*)(TsiStream*)>(ReadOfffset1);
+            read = ReadOfffset1;
         else if (ix->offSize == 2)
-            read = reinterpret_cast<uint32 (*)(TsiStream*)>(ReadOfffset2);
+            read = ReadOfffset2;
         else if (ix->offSize == 3)
             read = ReadOfffset3;
         else
             read = reinterpret_cast<uint32 (*)(TsiStream*)>(ReadOfffset4);
-
-        int i = 0;
-        do {
+        int count = (uint16)ix->count;
+        for (i = 0; i <= count; i++)
             ix->offsets[i] = (int)read(s);
-            ++i;
-        } while (i <= (int)(uint16)count);
-
-        int t = Tell_InputStream(s);
-        ix->f04 = t - 1;
-        Seek_InputStream(s, ix->offsets[(uint16)count] + (t - 1));
+        ix->f04 = Tell_InputStream(s) - 1;
+        Seek_InputStream(s, ix->f04 + ix->offsets[(uint16)ix->count]);
     }
     return ix;
 }
