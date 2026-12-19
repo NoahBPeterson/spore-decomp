@@ -58,8 +58,8 @@ struct Panel {
 // @ 0x00892030
 bool Panel::Attach(Doc* src, int mode)
 {
-    bool ok = false;
     EnterCriticalSection(mCs);
+    bool ok = false;
 
     if (mDoc == 0 && src != 0 && src->f10() != 0) {
         mRes150 = FUN_008d11f0(mName160);
