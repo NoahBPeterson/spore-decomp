@@ -1,4 +1,4 @@
 # va  diff-bytes  reason
 00eef170  373  Editor-model record refresh: colour/type lookup, point-list erase, transformed-point append through the real 0x4b5ad0 DoInsertValue path, planet-surface BuildPoint/BuildFrame; struct layout and field offsets matched; equiv WEAK (43 valid, 96.8% coverage) flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
-00eef330  320  Key-vector rebuild: gather range, find/erase dedup (cap 0x80), insert or DoInsertValue, hand list to collector; complete; equiv UNSUPPORTED (uninitialized_move<Key_> unresolved)
+00eef330  320  regalloc: (2026-12-19) 63 diff lines left with the typed entry list. Earlier: Key-vector rebuild: gather range, find/erase dedup (cap 0x80), insert or DoInsertValue, hand list to collector; complete; equiv UNSUPPORTED (uninitialized_move<Key_> unresolved)
 00eef570  584  Apply the current gadget to every model record and the selection, append Entry32 via Build/Select/0x00eee530; thiscall 0x006c0200 and selection base-pointer argument matched; equiv WEAK (205 valid, 36.6% coverage) flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
