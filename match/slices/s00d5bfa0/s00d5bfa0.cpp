@@ -277,29 +277,6 @@ char cCityVisualizer::FUN_00d5c470(void* a, void* b) {
 }
 
 // ==============================================================================================
-// @ 0x00d5c580
-void cCityVisualizer::FUN_00d5c580(void* citizen) {
-    ((Entity*)citizen)->SetCurrentToolEffect(0, -1);
-    int n = (int)(mElemEnd - mElemBegin);
-    if (n <= 0) return;
-    int off = 0;
-    do {
-        Elem28* e = (Elem28*)((char*)mElemBegin + off);
-        void** it = e->mVec.mBegin;
-        void** end = e->mVec.mEnd;
-        while (it != end) {
-            if (*it == citizen) break;
-            ++it;
-        }
-        if (it != end) {
-            FUN_00b3d4e0()->FUN_00bc52a0(e->mId, citizen);
-            FUN_00d5aae0(&e->mVec, &citizen, citizen);
-        }
-        off += 0x1c;
-    } while (--n != 0);
-}
-
-// ==============================================================================================
 // @ 0x00d5c620
 void cCityVisualizer::FUN_00d5c620(void* vec, int count) {
     VecBuilder tmp((int)(mCitizenEnd - mCitizenBegin), &mAllocA70);
@@ -551,3 +528,101 @@ void cCityVisualizer::FUN_00d5bfa0(char enable) {
         ((Entity*)mCitizenBegin[i])->mB62 = (i < k);
     }
 }
+
+// ---------------------------------------------------------------------------
+// 0x00d5c580: the same code as 0x00d5c580, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00d5c580 {
+struct Unit {
+    virtual int AddRef() = 0;
+    virtual int Release() = 0;
+    void SetOwner(int nOwner, int nSlot);                           // 0x00c24f40
+};
+struct UnitPtr {
+    Unit* mpUnit;
+    UnitPtr& operator=(const UnitPtr& x)
+    {
+        if (x.mpUnit != mpUnit) {
+            Unit* const pOld = mpUnit;
+            if (x.mpUnit)
+                x.mpUnit->AddRef();
+            mpUnit = x.mpUnit;
+            if (pOld)
+                pOld->Release();
+        }
+        return *this;
+    }
+};
+static inline UnitPtr* find(UnitPtr* first, UnitPtr* last, Unit* value)
+{
+    while (first != last && first->mpUnit != value)
+        ++first;
+    return first;
+}
+// eastl::vector
+struct UnitVector {
+    UnitPtr* mpBegin;
+    UnitPtr* mpEnd;
+    UnitPtr* mpCapacity;
+    int    mnAllocator[2];
+    UnitPtr* begin() { return mpBegin; }
+    UnitPtr* end() { return mpEnd; }
+    void erase(UnitPtr* first, UnitPtr* last);                      // 0x00e25bd0
+};
+struct Squad {
+    int        mnKey;
+    int        mnData04;
+    UnitVector mUnits;              // +0x08
+};
+struct SquadVector {
+    Squad* mpBegin;
+    Squad* mpEnd;
+    Squad* mpCapacity;
+    int size() const { return (int)(mpEnd - mpBegin); }
+    Squad& operator[](int n) { return mpBegin[n]; }
+};
+struct GroupList { void Enable(int nKey, Unit* pUnit); };           // 0x00bc52a0
+GroupList* __cdecl GetGroupList();                                  // 0x00b3d4e0
+struct Tag { Tag() {} };
+static inline UnitPtr* remove(UnitPtr* first, UnitPtr* last, Unit* const& value)
+{
+    while (first != last && first->mpUnit != value)
+        ++first;
+    UnitPtr* result = first;
+    for (; first != last; ++first) {
+        if (first->mpUnit != value)
+            *result++ = *first;
+    }
+    return result;
+}
+// 0x00d5aae0
+__declspec(noinline) int __cdecl erase_value(UnitVector& units, Unit* const& value, Tag)
+{
+    UnitPtr* const last = units.mpEnd;
+    UnitPtr* const first = remove(units.mpBegin, last, value);
+    if (first == last)
+        return 0;
+    units.erase(first, last);
+    return (int)(last - first);
+}
+struct Army {
+    int         mnData000[751];
+    SquadVector mSquads;            // +0xbbc
+    void RemoveUnit(Unit* pUnit);
+};
+
+// @ 0x00d5c580
+void Army::RemoveUnit(Unit* pUnit)
+{
+    pUnit->SetOwner(0, -1);
+    const int nSquads = mSquads.size();
+    for (int i = 0; i < nSquads; ++i) {
+        Squad&      squad = mSquads[i];
+        UnitVector& units = squad.mUnits;
+        if (find(units.begin(), units.end(), pUnit) != units.end()) {
+            GetGroupList()->Enable(squad.mnKey, pUnit);
+            erase_value(units, pUnit, Tag());
+        }
+    }
+}
+}  // namespace port_00d5c580
