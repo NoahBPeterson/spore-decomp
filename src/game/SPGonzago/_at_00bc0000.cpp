@@ -4665,7 +4665,7 @@ void** WE::FUN_00bc7a70(void** pNext, Rec_s00bc_74d0* at)
 // @ 0x00bc7ac0
 void WERef::FUN_00bc7ac0(unsigned delta)
 {
-    if (delta != 0) {
+    if (delta > 0) {
         float step = (float)delta * 0.001f;
         Rec_s00bc_74d0* at;
         if ((unsigned)mEvents->freeI < 0x3fffffff)
@@ -4673,20 +4673,20 @@ void WERef::FUN_00bc7ac0(unsigned delta)
         else
             at = mEvents->end;
         Rec_s00bc_74d0* last = mEvents->end;
-        while (at != last) {
-            if (0.0f <= at->f10) {
+        while (last != at) {
+            if (at->f10 < 0.0f) {
+                mEvents->grid.Remove(at->f08);
+                Rec_s00bc_74d0* next;
+                at = *(Rec_s00bc_74d0**)mEvents->FUN_00bc7a70((void**)&next, at);
+            }
+            else {
                 at->f10 -= step;
                 unsigned flags;
                 do {
-                    flags = at->flags;
-                    at = at + 1;
-                } while (!((flags >> 0x1e) & 1) && (int)at->flags < 0);
-            }
-            else {
-                mEvents->grid.Remove(at->f08);
-                Rec_s00bc_74d0* next;
-                mEvents->FUN_00bc7a70((void**)&next, at);
-                at = next;
+                    Rec_s00bc_74d0* cur = at;
+                    flags = cur->flags;
+                    at = cur + 1;
+                } while (!(bool)((flags >> 0x1e) & 1) && (bool)((at->flags >> 0x1f) & 1));
             }
         }
     }

@@ -220,33 +220,33 @@ int cSPSpaceEconomyTuning::CalcAttackRequestCost(int placeBits)
     return base * 0x19 + (int)add;
 }
 
+static inline const float& MaxRef(const float& a, const float& b) { return a < b ? b : a; }
 // @ 0x010307a0
 extern "C" float f010307a0(void* props, uint idA, uint idB) throw(...)
 {
     float value = DAT_01485720;
-    if (props == 0)
-        return value;
-    int tribe = ((SP::cSPBadgeManager*)((cGameData*)SpaceGameGet())->GetPlayerTribe())->FUN_00fe42a0();
-    int   countA = 0; float* dataA = 0;
-    int   countB = 0; float* dataB = 0;
-    float a = 0.0f, b = 0.0f;
-    SP::GetPropertyAsFloatArray((SP::cPropertyList const*)props, idA, &countA, &dataA);
-    if (countA == 0xb)
-        a = dataA[tribe];
-    SP::GetPropertyAsFloatArray((SP::cPropertyList const*)props, idB, &countB, &dataB);
-    if (countB == 0xb)
-        b = dataB[tribe];
-    float* sel1 = &a;
-    if (a <= g_0)
-        sel1 = &g_0;
-    float hi = *sel1;
-    float* sel2 = &b;
-    if (b <= hi)
-        sel2 = &hi;
-    float lo = *sel2;
-    if (hi < lo)
-        return RandomRange(hi, lo);
-    return hi;
+    if (props) {
+        int tribe = ((SP::cSPBadgeManager*)((cGameData*)SpaceGameGet())->GetPlayerTribe())->FUN_00fe42a0();
+        float a = 0.0f;
+        float b = 0.0f;
+        float* dataA = 0;
+        int   countA = 0;
+        SP::GetPropertyAsFloatArray((SP::cPropertyList const*)props, idA, &countA, &dataA);
+        if (countA == 0xb)
+            a = dataA[tribe];
+        float* dataB = 0;
+        int   countB = 0;
+        SP::GetPropertyAsFloatArray((SP::cPropertyList const*)props, idB, &countB, &dataB);
+        if (countB == 0xb)
+            b = dataB[tribe];
+        a = MaxRef(0.0f, a);
+        b = MaxRef(a, b);
+        if (b > a)
+            value = RandomRange(a, b);
+        else
+            value = a;
+    }
+    return value;
 }
 
 // @ 0x010308d0

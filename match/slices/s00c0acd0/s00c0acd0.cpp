@@ -742,7 +742,6 @@ char* __fastcall FUN_00c0bc00(CB* self)
   return (char*)self + 0xb28;
 }
 
-// @ 0x00c0bc20
 namespace SP {
 class cSPCreatureBase {
  public:
@@ -750,47 +749,51 @@ class cSPCreatureBase {
 };
 }
 
+struct StreamInner { virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5(); virtual void* GetStream(); };
+struct ObjectStream { virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5(); virtual void v6(); virtual void v7(); virtual StreamInner* GetInner(); };
+static inline void PutWord(StreamInner* inner, unsigned int word)
+{
+  unsigned int value = word;
+  void* out = inner->GetStream();
+  WriteUint32(out, &value, 1, 0);
+}
+static inline void PutFlag(StreamInner* inner, bool flag)
+{
+  unsigned int value = flag ? 1 : 0;
+  void* out = inner->GetStream();
+  WriteUint32(out, &value, 1, 0);
+}
+struct Word3 {                             // a float triple moved as words
+  int x, y, z;
+  Word3& operator=(const Word3& o) { x = o.x; y = o.y; z = o.z; return *this; }
+};
+static inline Word3 ZeroWords() { Word3 w; w.x = 0; w.y = 0; w.z = 0; return w; }
+
+// @ 0x00c0bc20
 bool SP::cSPCreatureBase::Write(void* stream) const
 {
   CB* self = (CB*)this;
-  void* inner = (*(void* (__thiscall**)(void*))(*(void***)stream)[0x20 / 4])(stream);
-  void* s = (*(void* (__thiscall**)(void*))(*(void***)inner)[0x18 / 4])(inner);
-  unsigned int sig = 0xce9f6639;
-  WriteUint32(s, &sig, 1, 0);
+  PutWord(((ObjectStream*)stream)->GetInner(), 0xce9f6639);
 
-  bool ok = ((F_b18590*)self)->f(stream);
-  if (ok)
-    ok = ((F_cee3d0*)((char*)self + 0x34))->f(stream);
-  if (ok)
-    ok = ((F_c448a0*)((char*)self + 0xc0))->f(stream);
-  if (ok)
+  if (((F_b18590*)self)->f(stream) &&
+      ((F_cee3d0*)((char*)self + 0x34))->f(stream) &&
+      ((F_c448a0*)((char*)self + 0xc0))->f(stream))
     ((F_bfc4a0*)((char*)self + 0x5a8))->f(stream);
 
-  inner = (*(void* (__thiscall**)(void*))(*(void***)stream)[0x20 / 4])(stream);
-  s = (*(void* (__thiscall**)(void*))(*(void***)inner)[0x18 / 4])(inner);
-  unsigned int b = self->mb_bd ? 1 : 0;
-  WriteUint32(s, &b, 1, 0);
-
-  if (self->mpSpecies == 0) {
-    self->mPosX = 0.0f;
-    self->mPosY = 0.0f;
-    self->mPosZ = 0.0f;
-  } else {
-    if (!self->mb_135 &&
-        !(*(bool (__thiscall**)(void*))(*(void***)((char*)self + 0xc0))[0x58 / 4])((char*)self + 0xc0)) {
-      self->mPosX = 0.0f;
-      self->mPosY = 0.0f;
-      self->mPosZ = 0.0f;
-    } else {
-      self->mPosX = *(float*)((char*)self->mpSpecies + 0x504);
-      self->mPosY = *(float*)((char*)self->mpSpecies + 0x508);
-      self->mPosZ = *(float*)((char*)self->mpSpecies + 0x50c);
-    }
+  {
+    bool flag = self->mb_bd;
+    PutFlag(((ObjectStream*)stream)->GetInner(), flag);
   }
+
+  if (self->mpSpecies != 0 &&
+      (self->mb_135 ||
+       (*(bool (__thiscall**)(void*))(*(char**)((char*)self + 0xc0) + 0x58))((char*)self + 0xc0)))
+    *(Word3*)&self->mPosX = *(const Word3*)((char*)self->mpSpecies + 0x504);
+  else
+    *(Word3*)&self->mPosX = ZeroWords();
 
   ((F_bc9a80*)*(void**)((char*)self + 0xb4c))->f(stream);
 
   SP::cVarListSerializer serializer(self, (SP::cDataSerializerGeneric*)g_1571798, 0x1a80d26);
-  serializer.Serialize(*(SP::cIObjectDatabaseOStream*)stream);
-  return true;
+  return serializer.Serialize(*(SP::cIObjectDatabaseOStream*)stream);
 }

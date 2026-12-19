@@ -48,6 +48,8 @@ extern "C" char  FUN_00693e10(void*, void*);
 struct LaunchModeOps {
     int FUN_00574570();                   // 0x00574570 cAppModeEditorBase::GetLaunchSelectedIndex
 };
+struct ModeState { char pad0[0xd0]; int mState; };
+extern ModeState* g_016c7aa4;             // 0x016c7aa4
 extern LaunchModeOps* g_015e4ef0;         // 0x015e4ef0 active UI root object
 extern "C" char  FUN_00dd18d0(int);
 extern "C" void* FUN_00b3d220();
@@ -799,24 +801,47 @@ int FUN_00b5c9d0(void* p)
     return (int)p;
 }
 
+// shared by 0x00b5ca70: the mode test and the step to the mode it runs under
+static inline bool IsSpaceMode(int mode)
+{
+    switch (mode)
+    {
+    case 0x1654c00:
+    case 0x1654c01:
+    case 0x1654c02:
+    case 0x1654c04:
+    case 0x1654c05:
+        return true;
+    case 0x1654c10:
+        return g_016c7aa4->mState == 2;
+    }
+    return false;
+}
+
+static inline int ParentMode(int mode)
+{
+    switch (mode)
+    {
+    case 0xdbdba1:
+        return g_015e4ef0->FUN_00574570();
+    case 0x1654c10:
+        if (g_016c7aa4->mState == 2) return 0x1654c05;
+        break;
+    }
+    return -1;
+}
+
 // @ 0x00b5ca70
 bool FUN_00b5ca70()
 {
+    bool result = false;
     int m = FUN_00b5b800();
-    if (m == -1) return false;
-    for (;;)
+    while (m != -1)
     {
-        if (m == 0x1654c00 || m == 0x1654c01 || m == 0x1654c02 ||
-            m == 0x1654c04 || m == 0x1654c05) return true;
-        if (m == 0x1654c10 && *(int*)(0x16c7aa4 + 0xd0) == 2) return true;
-        if (m == 0xdbdba1)
-        {
-            m = g_015e4ef0->FUN_00574570();
-            if (m == -1) return false;
-            continue;
-        }
-        return false;
+        if (IsSpaceMode(m)) { result = true; break; }
+        m = ParentMode(m);
     }
+    return result;
 }
 
 // @ 0x00b5cb20

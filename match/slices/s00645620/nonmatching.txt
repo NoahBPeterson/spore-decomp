@@ -1,1 +1,1 @@
-00645e20  174/108  ShowPublishDialog: complete; original recomputes the sibling-count mask for the model object before the vtable call, mine lets the compiler use the already-known count==1; equiv WEAK (187/400 valid, 44.6% cov)
+00645e20  2  regalloc: body written from retail (the single-selection test is inlined twice); retail reads the second begin into edx and copies it to eax, ours keeps it in eax, which rotates the scratch registers after it

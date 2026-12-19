@@ -113,7 +113,7 @@ void* pd_findbyclass(...);                                      // 0x00A671F0
 void  canvas_rename(t_glist* c, void* x, const char* name,
                     t_symbol* s1, t_symbol* s2);                // 0x00A4AE50
 void  canvas_setbounds(t_glist* c, int x1, int y1, int x2, int y2); // 0x00A4B750 (c arrives in esi)
-void  canvas_relocate(int flags, void* obj, const char* geom, int originY, const char* geom2); // 0x00A4B830
+void  canvas_relocate(t_glist* x, t_symbol canvasgeom, t_symbol topgeom); // 0x00A4B830
 void  canvas_map(t_glist* c, float flag);                       // 0x00A4B630
 void  canvas_drawlines(t_glist* c);                             // 0x00A4B140
 void  gobj_displace(t_gobj* x, ...);                            // 0x00A4C650
@@ -176,7 +176,7 @@ extern "C" char g_1454548[];                // 0x01454548 "Pd"
 extern "C" char g_1454610[];                // 0x01454610 "Untitled"
 extern "C" char g_1454630[];                // 0x01454630 "EAPd/t_canvasenvironment"
 extern "C" char g_145461c[];                // 0x0145461C "EAPd/t_canvas_atoms"
-extern "C" int sscanf(const char*, const char*, ...);
+extern "C" __declspec(dllimport) int sscanf(const char*, const char*, ...);
 void  gfxstub_anything(void* x, t_symbol* s, int argc, t_atom* argv, void* extra); // 0x00A4C200
 void  stub_gfxstub(void* x);                                    // 0x00A4C230
 void  stub_vgui(void* x);                                       // 0x00A4C2E0

@@ -1,0 +1,2 @@
+# source  symbol  va  flags   (proved equivalent, not byte-exact: tools/contrib/prove.py)
+slices/s00ff1cb0/s00ff1cb0.cpp  ?Init@CityData@@QAEPAU1@XZ  00ff1cb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast

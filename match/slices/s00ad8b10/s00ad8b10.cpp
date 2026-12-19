@@ -710,6 +710,8 @@ void Self::FUN_00ad97c0(CArgs* ca)
     msg->Release();
 }
 
+static inline u32 HashName(const char* name) { return FUN_00932e80(name, 0x811c9dc5, 1); }
+static inline const int& MinRef(const int& a, const int& b) { return b < a ? b : a; }
 // @ 0x00ad9860  behavior message builder with positional/radius/type/actor args
 void Self::FUN_00ad9860(CArgs* ca)
 {
@@ -718,41 +720,40 @@ void Self::FUN_00ad9860(CArgs* ca)
     if (msg) msg->AddRef();
     msg->id = 0x636bf2d;
 
-    int   n = 0;
+    int   n;
     char** av = ca->MainArguments(&n, 0, 1000);
-    if (n < 1) {
-        msg->Release();
-        return;
-    }
-    void* parser = *(void**)((char*)this + 4);
-    (*(void(__thiscall**)(void*, void*))((char*)*(void**)parser + 0x94))(parser, av[0]);
+    if (n >= 1) {
+        void** parser = (void**)((char*)this + 4);
+        (*(void(__thiscall**)(void*, void*))((char*)*(void**)*parser + 0x94))(*parser, av[0]);
 
-    bool  cam = ca->HasFlag(DAT_0141249c) != 0;
-    float radius = 0.0f;
-    char** rv = ca->OptionArguments(DAT_01412cec, 1);
-    if (rv != 0) {
-        radius = (*(float(__thiscall**)(void*, void*))((char*)*(void**)parser + 0x98))(parser, rv[0]);
-    }
-    u32 types = 0;
-    char** tv = ca->OptionArgumentsN(DAT_0145b6a0, &n, 1, 10);
-    if (tv != 0) {
-        for (int i = 0; i < n; ++i)
-            types |= FUN_00ad7200(tv[i]);
-    }
-    u32 actors[2] = { 0, 0 };
-    char** av2 = ca->OptionArgumentsN(DAT_0145b698, &n, 1, 2);
-    if (av2 != 0) {
-        int cnt = n < 2 ? n : 2;
-        for (int i = 0; i < cnt; ++i)
-            actors[i] = FUN_00932e80(av2[i], 0x811c9dc5, 1);
-    }
-    if (cam || actors[0] != 0) {
-        msg->kind = (int)types;
-        *(float*)&msg->pad_to_id[1] = radius;      // +0x10
-        *(u32*)&msg->pad_to_id[3] = cam ? 1 : 0;   // +0x18
-        *(u32*)&msg->pad_to_id[5] = actors[0];     // +0x20
-        *(u32*)&msg->pad_to_id[7] = actors[1];     // +0x28
-        ((AppState*)*(void**)((char*)this + 0xc))->AddMessage(ca, msg, 0);
+        char  cam = ca->HasFlag(DAT_0141249c);
+        float radius = 0.0f;
+        char** rv = ca->OptionArguments(DAT_01412cec, 1);
+        if (rv != 0)
+            radius = (*(float(__thiscall**)(void*, void*))((char*)*(void**)*parser + 0x98))(*parser, rv[0]);
+
+        u32 types = 0;
+        char** tv = ca->OptionArgumentsN(DAT_0145b6a0, &n, 1, 10);
+        if (tv != 0) {
+            for (int i = 0; i < n; ++i)
+                types |= FUN_00ad7200(tv[i]);
+        }
+        u32 actors[2] = { 0, 0 };
+        char** names = ca->OptionArgumentsN(DAT_0145b698, &n, 1, 2);
+        if (names != 0) {
+            for (int i = 0; i < MinRef(2, n); ++i)
+                actors[i] = HashName(names[i]);
+        }
+        if (cam || actors[0] != 0) {
+            msg->kind = (int)types;
+            *(float*)&msg->pad_to_id[1] = radius;
+            _ReadWriteBarrier();
+            *(u32*)&msg->pad_to_id[3] = (unsigned char)cam;
+            _ReadWriteBarrier();
+            *(u32*)&msg->pad_to_id[5] = actors[0];
+            *(u32*)&msg->pad_to_id[7] = actors[1];
+            ((AppState*)*(void**)((char*)this + 0xc))->AddMessage(ca, msg, 0);
+        }
     }
     msg->Release();
 }
