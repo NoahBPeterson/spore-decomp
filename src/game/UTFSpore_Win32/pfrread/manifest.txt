@@ -7,3 +7,4 @@
 ../src/game/UTFSpore_Win32/pfrread.cpp  ?ProcessExtraEdgesHints@@YAXPAUPFROutline@@PAUPFRClass@@PAE@Z  008b3040  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/pfrread.cpp  ?TransformPoint@@YAXPAUPFRClass@@HHPAH1@Z  008b1e60  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/pfrread.cpp  ?ProcessExtraHints@@YAXPAUPFROutline@@PAUPFRClass@@PAPAE@Z  008b3390  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/pfrread.cpp  ?SkipExtraStreamItems@@YAXPAUInputStream@@@Z  008b1160  /O2 /MD /Gy /TP /Isrc/game/include
