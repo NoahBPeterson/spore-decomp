@@ -186,39 +186,75 @@ char FUN_00ec2250(void* c, int a2, int a3, int a4, int a5, PickupTimer* t, float
 }
 
 // ---------------------------------------------------------------- 0x00ec28f0
+struct Loco_00ec28f0 {   // the locomotion object at creature +0xc0
+    virtual void s00();
+    virtual void s04();
+    virtual void s08();
+    virtual void s0c();
+    virtual void s10();
+    virtual void s14();
+    virtual void s18();
+    virtual void s1c();
+    virtual void s20();
+    virtual void s24();
+    virtual void s28();
+    virtual void s2c();
+    virtual void s30();
+    virtual void s34();
+    virtual void s38();
+    virtual void s3c();
+    virtual void s40();
+    virtual void s44();
+    virtual void s48();
+    virtual void s4c();
+    virtual void s50();
+    virtual void s54();
+    virtual void s58();
+    virtual void s5c();
+    virtual void s60();
+    virtual void s64();
+    virtual void s68();
+    virtual void s6c();
+    virtual void s70();
+    virtual float GetRadius();   // +0x74
+};
+
 // @ 0x00ec28f0
-char FUN_00ec28f0(void* c, int a2, int a3, int a4, int a5, JumpState* t, float f7, float dt)
+char FUN_00ec28f0(void* c, int a2, int a3, int a4, int a5, JumpState* s, float f7, float dt)
 {
-    t->time += dt;
-    if (t->active == 0) {
-        float r = LocoRadius((char*)c + 0xc0);
-        if (FUN_00c42210((char*)c + 0xc0, r + r) == 0 &&
-            (*(unsigned char*)((char*)c + 0x330) & 1) == 0 &&
-            t->time <= k120) {
-            FUN_00ec2130(c, (PickupTimer*)((char*)t + 0x24), dt);
+    JumpState* t = s;
+    void* self = c;
+    t->time = t->time + dt;
+    if (t->active != 0) {
+        if (t->anim == 0) {
+            t->active = 0;
+            const Vec3& q = t->begin[*(int*)((char*)self + 0x164c)];
+            Vec3 p;
+            p.x = q.x; p.y = q.y; p.z = q.z;
+            MoveToPointAtSpeed(self, 2, &p, ((Loco_00ec28f0*)((char*)self + 0xc0))->GetRadius(), 2.0f);
+            FUN_00c14750(self, 1);
+            t->time = 0.0f;
             return 1;
         }
+    }
+    else {
+        if (FUN_00c42210((char*)self + 0xc0, LocoRadius((char*)self + 0xc0) * 2.0f) == 0 &&
+            (*(unsigned char*)((char*)self + 0x330) & 1) == 0 &&
+            !(t->time > 120.0f)) {
+            FUN_00ec2130(self, &t->timer, dt);
+            return 1;
+        }
+        int out;
         int n = (int)(t->end - t->begin);
-        Vec3 out;
-        char ok = FUN_00d99630((char*)c + 0x164c, (char*)c + 0x1650, &out, n, t->f14);
+        char ok = FUN_00d99630((char*)self + 0x164c, (char*)self + 0x1650, (Vec3*)&out, n, t->f14);
         if (ok == 0) {
-            ++*(int*)((char*)c + 0x1648);
-            *(int*)((char*)c + 0x1650) = 1;
-            *(int*)((char*)c + 0x164c) = 0;
+            ++*(int*)((char*)self + 0x1648);
+            *(int*)((char*)self + 0x1650) = 1;
+            *(int*)((char*)self + 0x164c) = 0;
             return ok;
         }
         t->active = 1;
         t->anim = 0;
-    }
-    else if (t->anim == 0) {
-        t->active = 0;
-        int idx = *(int*)((char*)c + 0x164c);
-        Vec3 p = t->begin[idx];
-        float r = LocoRadius((char*)c + 0xc0);
-        MoveToPointAtSpeed(c, 2, &p, r, k2);
-        FUN_00c14750(c, 1);
-        t->time = kZero;
-        return 1;
     }
     return 1;
 }

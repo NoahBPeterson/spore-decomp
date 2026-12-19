@@ -227,21 +227,33 @@ void __fastcall FUN_00ada620(void* self, int /*edx*/, cArguments* args)
 void __fastcall FUN_00ada6d0(void* self, int /*edx*/, cArguments* args)
 {
     Msg* m = new ("Simulator", 0, 0, 0, 0) Msg();
-    if (m) m->AddRef();
-    m->tag = 0x0473eb8d;
+    Msg*& mRef = m;
+    if (mRef) mRef->AddRef();
+    mRef->tag = 0x0473eb8d;
     int n = 0;
     const char** av = args->MainArguments(&n, 1, 2);
-    if (n == 1 || n == 2) {
-        m->f08 = (int)FNV1_String8(av[0], 0x811c9dc5, 1);
-        const char* s = (n == 1) ? av[0] : av[1];
-        m->f10 = (int)FNV1_String8(s, 0x811c9dc5, 1);
-        STATE(self)->AddMessage(args, m, 0);
+    const char* s;
+    switch (n) {
+    case 1:
+        s = av[0];
+        mRef->f08 = (int)FNV1_String8(s, 0x811c9dc5, 1);
+        s = av[0];
+        mRef->f10 = (int)FNV1_String8(s, 0x811c9dc5, 1);
+        STATE(self)->AddMessage(args, mRef, 0);
+        break;
+    case 2:
+        s = av[0];
+        mRef->f08 = (int)FNV1_String8(s, 0x811c9dc5, 1);
+        s = av[1];
+        mRef->f10 = (int)FNV1_String8(s, 0x811c9dc5, 1);
+        STATE(self)->AddMessage(args, mRef, 0);
+        break;
     }
     int f = 0;
     if (args->HasFlag(g_1566448)) f = 1;
     if (args->HasFlag(g_156644c)) f = 2;
-    m->f18 = f;
-    m->Release();
+    mRef->f18 = f;
+    mRef->Release();
 }
 
 // @ 0x00ada7e0

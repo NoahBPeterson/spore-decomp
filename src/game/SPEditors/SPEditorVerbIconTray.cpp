@@ -1229,12 +1229,12 @@ void cSPEditorVerbIconTray_s005e_7830::SetLevelText(float level)
     return;
   if (mShowPercent) {
     cString_s005e_7030 text;
-    *(int*)(g_15ee298 + 0x58) = (int)level;
+    *(unsigned*)(g_15ee298 + 0x58) = (unsigned)level;
     text.Load(0x7153bbb1, 0x642c770, 0);
     mWinLevel->SetCaption(text.GetText());
   } else if (mVerbTrayProperties->HasProperty(0x64927c9)) {
     cString_s005e_7030 text;
-    *(int*)(g_15ee298 + 0x58) = (int)level;
+    *(unsigned*)(g_15ee298 + 0x58) = (unsigned)level;
     GetPropertyAsText(mVerbTrayProperties, 0x64927c9, &text);
     mWinLevel->SetCaption(text.GetText());
   } else {
@@ -1243,7 +1243,8 @@ void cSPEditorVerbIconTray_s005e_7830::SetLevelText(float level)
     mWinLevel->SetCaption(text.mpBegin);
   }
   mDisplayedLevel = level;
-  mWinLevel->SetFlag(1, mShowLevel);
+  const bool& show = *(const unsigned char*)&mShowLevel != 0;
+  mWinLevel->SetFlag(1, show);
 }
 }  // namespace SP
 

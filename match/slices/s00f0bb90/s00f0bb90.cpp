@@ -18,6 +18,8 @@
 typedef unsigned int uint32_t;
 typedef unsigned short uint16_t;
 typedef unsigned char uint8_t;
+extern "C" void _ReadWriteBarrier();
+#pragma intrinsic(_ReadWriteBarrier)
 
 #include <math.h>
 
@@ -239,6 +241,7 @@ void FUN_00f0bc80(int* param) {
         FUN_00f0bb90();
     }
     cMarkerTextDialog* d = g_pDialog2;
+    _ReadWriteBarrier();
     g_pActive = d;
     d->mpSelectedWindow = 0;      // +0x74
     d->mpCurrentSlot = 0;         // +0x80
@@ -248,8 +251,9 @@ void FUN_00f0bc80(int* param) {
     layout2->SetVisibility(1);
 
     // The dialog keeps the caller's record and the id read from it.
+    cSomeManager* m = g_pGlobalUIManager->mpManager74;
+    int v = m->GetValue(param[1]);
     cMarkerTextDialog* dialog = g_pActive;
-    int v = g_pGlobalUIManager->mpManager74->GetValue(param[1]);
     dialog->mpOwner = param;
     dialog->mId = v;
     dialog->mMode = 3;
@@ -266,14 +270,12 @@ void FUN_00f0bc80(int* param) {
     cMarkerTextDialog* d2 = g_pActive;
     d2->mMode = 3;
     IWindow* slotWin = 0;
-    int i = 0;
-    do {
-        i++;
-        if (d2->mSlots[i - 1].mIndex == 0) {
-            slotWin = d2->mSlots[i - 1].mpWindow;
+    for (int i = 0; i < 5; i++) {
+        if (d2->mSlots[i].mIndex == 0) {
+            slotWin = d2->mSlots[i].mpWindow;
             break;
         }
-    } while (i < 5);
+    }
     IWindow* w4 = slotWin->FindWindowByID(0xcefa1100, true);
     IWindowManager* wm = SP_WindowManager();
     wm->v4C(0, w4);

@@ -13,3 +13,5 @@
 ../src/game/Spui/_at_007f0000.cpp  ?PredCheck@@YA_NPAXPAD@Z  007ff8f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/_at_007f0000.cpp  ?v25@Damped@@QAEMM@Z  007fd840  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/_at_007f0000.cpp  ?Emplace@Vec8@@QAEPAXPAX0@Z  007fcf40  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/_at_007f0000.cpp  ?FindInsert@VecMap8@@QAE?AUInsertResult@1@PAI@Z  007fd090  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/_at_007f0000.cpp  ?Refresh@PredState@@QAEHXZ  007ffa50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

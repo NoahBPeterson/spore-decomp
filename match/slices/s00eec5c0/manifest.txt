@@ -11,3 +11,4 @@ slices/s00eec5c0/s00eec5c0.cpp  ?f_00eed090@@YAXXZ  00eed090  /O2 /MD /Gy /TP /a
 slices/s00eec5c0/s00eec5c0.cpp  ?f_00eed280@@YAMPAH@Z  00eed280  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s00eec5c0/s00eec5c0.cpp  ?f_00eec760@@YAXPAXPAH@Z  00eec760  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s00eec5c0/s00eec5c0.cpp  ?f_00eecba0@@YAHPAX@Z  00eecba0  /O2 /MD /Gy /TP /arch:SSE /fp:fast
+slices/s00eec5c0/s00eec5c0.cpp  ?FUN_00eeca60@@YAPAXPAX0@Z  00eeca60  /O2 /MD /Gy /TP /arch:SSE /fp:fast

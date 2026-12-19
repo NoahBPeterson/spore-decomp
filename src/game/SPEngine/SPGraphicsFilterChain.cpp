@@ -812,12 +812,49 @@ float cFilterChain::GetCameraMotion() {
     return result;
 }
 
+// cSPTransform as this function inlines it: the constructor initializes the members, then makes the identity.
+struct CameraTransform {
+    unsigned short mFlags;                             // +0x00
+    unsigned short mModificationCount;                 // +0x02
+    struct Vec { float x, y, z; Vec() {} Vec(const Vec& o) : x(o.x), y(o.y), z(o.z) {} Vec& operator=(const Vec& o) { x = o.x; y = o.y; z = o.z; return *this; } } mTranslation;  // +0x04
+    float mScale;                                      // +0x10
+    struct Rot { float m[9]; } mRotation;              // +0x14
+    typedef rw::math::fpu::Matrix33Template<float,0> Mat;
+    struct Pod { int x, y, z; };
+    __forceinline CameraTransform() : mFlags(0), mModificationCount(0), mTranslation(*(const Vec*)&g_CameraPosX), mScale(1.0f)
+    {
+        ((Mat*)&mRotation)->Assign(*(const Mat*)g_CameraMat3);
+        MakeIdentity();
+    }
+    void MakeIdentity()
+    {
+        mRotation = *(const Rot*)g_CameraMat3;
+        mScale = 1.0f;
+        *(Pod*)&mTranslation = *(const Pod*)&g_CameraPosX;
+        mFlags = 0;
+        mModificationCount = 0;
+    }
+};
+
+struct CameraViewerSource {  // what SP::App()'s +0x50 slot returns
+    virtual void s00(); virtual void s04(); virtual void s08(); virtual void s0c(); virtual void s10(); virtual void s14();
+    virtual void s18();
+    virtual SP::cViewer* GetViewer();                  // +0x1c
+};
+struct CameraApp {
+    virtual void s00(); virtual void s04(); virtual void s08(); virtual void s0c(); virtual void s10(); virtual void s14();
+    virtual void s18(); virtual void s1c(); virtual void s20(); virtual void s24(); virtual void s28(); virtual void s2c();
+    virtual void s30(); virtual void s34(); virtual void s38(); virtual void s3c(); virtual void s40(); virtual void s44();
+    virtual void s48(); virtual void s4c();
+    virtual CameraViewerSource* GetViewerSource();     // +0x50
+};
+
 // @ 0x006f4930
 float cFilterChain::GetCameraHeight() {
-    CamVec pos;
-    float light[3];
-    Camera_FetchPositions(&pos, light);
-    return sqrtf(pos.x * pos.x + pos.y * pos.y + pos.z * pos.z);
+    CameraTransform transform;
+    ((CameraApp*)SP::App())->GetViewerSource()->GetViewer()->GetTransform((cSPTransform*)&transform);
+    const CameraTransform::Vec& p = transform.mTranslation;
+    return sqrtf(p.x * p.x + p.y * p.y + p.z * p.z);
 }
 
 // @ 0x006f54a0
