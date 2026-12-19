@@ -185,7 +185,6 @@ int IniFile::ReadBinary(void* a, void* b, void* p, int n) {
 }
 
 // ---------------------------------------------------------------------------------------------
-// @ 0x00933640  EA::IO::IniFile::WriteBinary
 // ---------------------------------------------------------------------------------------------
 extern "C" int EA_Text_ConvertBinaryDataToASCIIArray(const void*, unsigned,
                                                      wchar_t*);  // 0x0093d210
@@ -602,3 +601,58 @@ bool IniFile::SectionExists(wchar_t* name) {
     return r;
 }
 
+// ---------------------------------------------------------------------------
+// 0x00933640: the same code as 0x00933640, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00933640 {
+void __cdecl operator delete(void* p);                              // 0x00f47380
+void __cdecl EncodeBinary(const void* pData, unsigned nSize, wchar_t* pText); // 0x0093d210
+struct TextBuffer {
+    wchar_t  mBuffer[256];
+    wchar_t* mpData;                // +0x200
+    wchar_t* mpUserData;            // +0x204
+    unsigned mnCapacity;            // +0x208
+    TextBuffer() : mpData(mBuffer), mpUserData(0), mnCapacity(256)
+    {
+    }
+    void Reserve(unsigned n)
+    {
+        if (n > mnCapacity)
+            Resize(n);
+    }
+    ~TextBuffer()
+    {
+        if (mpData != mBuffer && mpUserData != mpData)
+            operator delete(mpData);
+    }
+    void Resize(unsigned n);                                        // 0x00933320
+    wchar_t* data() { return mpData; }
+};
+struct IniFile {
+    virtual void Slot00() = 0;
+    virtual void Slot04() = 0;
+    virtual void Slot08() = 0;
+    virtual void Slot0c() = 0;
+    virtual void Slot10() = 0;
+    virtual void Slot14() = 0;
+    virtual void Slot18() = 0;
+    virtual void Slot1c() = 0;
+    virtual void Slot20() = 0;
+    virtual void Slot24() = 0;
+    virtual void Slot28() = 0;
+    virtual bool WriteEntry(const wchar_t* pSection, const wchar_t* pKey, const wchar_t* pValue) = 0; // +0x2c
+    bool WriteBinary(const wchar_t* pSection, const wchar_t* pKey, const void* pData, unsigned nSize);
+};
+
+// @ 0x00933640
+bool IniFile::WriteBinary(const wchar_t* pSection, const wchar_t* pKey, const void* pData, unsigned nSize)
+{
+    bool bResult = false;
+    TextBuffer text;
+    text.Reserve(nSize * 2 + 1);
+    EncodeBinary(pData, nSize, text.data());
+    if (WriteEntry(pSection, pKey, text.data()))
+        bResult = true;
+    return bResult;
+}
+}  // namespace port_00933640
