@@ -4612,9 +4612,37 @@ ThumbnailOutputJob::~ThumbnailOutputJob()
 {
 }
 
+// an image job that owns a copy of 32-bit pixels
+struct AtomicCount_007b4e10 { volatile long mValue; AtomicCount_007b4e10() { _InterlockedExchange(&mValue, 0); } };
+struct JobBase_007b4e10 {                // vtable 0x013ebcdc
+    AtomicCount_007b4e10 mRefCount;      // +0x04
+    void* mWords[4];                     // +0x08
+    JobBase_007b4e10() { mWords[0] = 0; mWords[1] = 0; mWords[2] = 0; mWords[3] = 0; }
+    virtual void v0();
+};
+struct ImageSource_007b4e10 {            // vtable 0x01453eac
+    int mWidth; int mHeight; int mFormat; void* mpPixels;   // +0x1c
+    ImageSource_007b4e10(int width, int height) : mWidth(width), mHeight(height), mFormat(-1), mpPixels(0) {}
+    virtual ~ImageSource_007b4e10();
+    virtual void* GetPixels();
+};
+struct PixelJob_007b4e10 : JobBase_007b4e10, ImageSource_007b4e10 {   // vtables 0x0140fef4, 0x013ebcb8
+    int mA; int mB; bool mbOwned;           // +0x2c
+    PixelJob_007b4e10(int width, int height, const void* pixels, int a, int b);
+    virtual void v0();
+    virtual void* GetPixels();
+};
+
 // @ 0x007b4e10
-void partial_007b4e10(void)
-{}
+PixelJob_007b4e10::PixelJob_007b4e10(int width, int height, const void* pixels, int a, int b) : ImageSource_007b4e10(width, height)
+{
+    const unsigned int size = width * height * 4;
+    mpPixels = operator new[](size, "Graphics", 0, 0, 0, 0);
+    memcpy(mpPixels, pixels, size);
+    mA = a;
+    mB = b;
+    mbOwned = true;
+}
 
 // @ 0x007b4ee0
 void partial_007b4ee0(void)

@@ -371,39 +371,69 @@ MessageDequeIter& MessageDequeIter::advanceBy(int n)
     return *this;
 }
 
+// the same iterator over the element's words (six to an element, 0x30 to a block)
+struct DequeWordIter_00883b80 {
+    unsigned int* mpCurrent; unsigned int* mpBegin; unsigned int* mpEnd; unsigned int** mpCurrentArrayPtr;
+};
+
 // @ 0x00883b80
 MessageDequeIter* DequeCopyForward(MessageDequeIter* out, MessageDequeIter first, MessageDequeIter last, MessageDequeIter result)
 {
     while (first.mpCurrent != last.mpCurrent) {
-        *result.mpCurrent = *first.mpCurrent;
-        result.inc();
-        first.inc();
+        const unsigned int* const from = ((DequeWordIter_00883b80&)first).mpCurrent;
+        ((DequeWordIter_00883b80&)result).mpCurrent[0] = from[0];
+        ((DequeWordIter_00883b80&)result).mpCurrent[1] = from[1];
+        ((DequeWordIter_00883b80&)result).mpCurrent[2] = from[2];
+        ((DequeWordIter_00883b80&)result).mpCurrent[3] = from[3];
+        ((DequeWordIter_00883b80&)result).mpCurrent[4] = from[4];
+        ((DequeWordIter_00883b80&)result).mpCurrent[5] = from[5];
+        ((DequeWordIter_00883b80&)result).mpCurrent += 6;
+        if (((DequeWordIter_00883b80&)result).mpCurrent == ((DequeWordIter_00883b80&)result).mpEnd) {
+            ((DequeWordIter_00883b80&)result).mpCurrentArrayPtr += 1;
+            ((DequeWordIter_00883b80&)result).mpBegin = *((DequeWordIter_00883b80&)result).mpCurrentArrayPtr;
+            ((DequeWordIter_00883b80&)result).mpEnd = ((DequeWordIter_00883b80&)result).mpBegin + 0x30;
+            ((DequeWordIter_00883b80&)result).mpCurrent = ((DequeWordIter_00883b80&)result).mpBegin;
+        }
+        ((DequeWordIter_00883b80&)first).mpCurrent += 6;
+        if (((DequeWordIter_00883b80&)first).mpCurrent == ((DequeWordIter_00883b80&)first).mpEnd) {
+            ((DequeWordIter_00883b80&)first).mpCurrentArrayPtr += 1;
+            ((DequeWordIter_00883b80&)first).mpBegin = *((DequeWordIter_00883b80&)first).mpCurrentArrayPtr;
+            ((DequeWordIter_00883b80&)first).mpEnd = ((DequeWordIter_00883b80&)first).mpBegin + 0x30;
+            ((DequeWordIter_00883b80&)first).mpCurrent = ((DequeWordIter_00883b80&)first).mpBegin;
+        }
     }
     *out = result;
     return out;
 }
 
 // @ 0x00883c60
-void DequeCopyBackward(MessageDequeIter* out, MessageDequeIter first, MessageDequeIter last, MessageDequeIter result)
+MessageDequeIter* DequeCopyBackward(MessageDequeIter* out, MessageDequeIter first, MessageDequeIter last, MessageDequeIter result)
 {
-    while (first.mpCurrent != last.mpCurrent) {
-        if (first.mpCurrent == first.mpBegin) {
-            --first.mpCurrentArrayPtr;
-            first.mpBegin = *first.mpCurrentArrayPtr;
-            first.mpEnd = first.mpBegin + 8;
-            first.mpCurrent = first.mpEnd;
+    DequeWordIter_00883b80& from = (DequeWordIter_00883b80&)last;
+    DequeWordIter_00883b80& to = (DequeWordIter_00883b80&)result;
+    while (last.mpCurrent != first.mpCurrent) {
+        if (from.mpCurrent == from.mpBegin) {
+            from.mpBegin = *--from.mpCurrentArrayPtr;
+            from.mpEnd = from.mpBegin + 0x30;
+            from.mpCurrent = from.mpEnd;
         }
-        --first.mpCurrent;
-        if (result.mpCurrent == result.mpBegin) {
-            --result.mpCurrentArrayPtr;
-            result.mpBegin = *result.mpCurrentArrayPtr;
-            result.mpEnd = result.mpBegin + 8;
-            result.mpCurrent = result.mpEnd;
+        from.mpCurrent -= 6;
+        if (to.mpCurrent == to.mpBegin) {
+            to.mpBegin = *--to.mpCurrentArrayPtr;
+            to.mpEnd = to.mpBegin + 0x30;
+            to.mpCurrent = to.mpEnd;
         }
-        --result.mpCurrent;
-        *result.mpCurrent = *first.mpCurrent;
+        to.mpCurrent -= 6;
+        const unsigned int* const source = from.mpCurrent;
+        to.mpCurrent[0] = source[0];
+        to.mpCurrent[1] = source[1];
+        to.mpCurrent[2] = source[2];
+        to.mpCurrent[3] = source[3];
+        to.mpCurrent[4] = source[4];
+        to.mpCurrent[5] = source[5];
     }
     *out = result;
+    return out;
 }
 
 // @ 0x00883d30
@@ -425,45 +455,48 @@ MessageDequeIter MessageDequeIter::add(int n) const
     return tmp.advanceBy(n);
 }
 
+template <typename T>
+static __forceinline const T& MaxOf_00883de0(const T& a, const T& b)
+{
+    return (a < b) ? b : a;
+}
+// DequeIterator::SetSubarray: the block pointer, then that block's begin and end
+static __forceinline void SetSubarray_00883de0(MessageDequeIterBase& it, Message** block)
+{
+    it.mpCurrentArrayPtr = block;
+    it.mpBegin = *block;
+    it.mpEnd = it.mpBegin + 8;
+}
+
 // @ 0x00883de0
 void MessageDeque::grow(unsigned int n, int side)
 {
-    int oldCount = (int)(this->mItEnd.mpCurrentArrayPtr - this->mItBegin.mpCurrentArrayPtr) + 1;
-    unsigned int newCount = (unsigned int)oldCount + n;
+    const unsigned int usedCount = (unsigned int)(mItEnd.mpCurrentArrayPtr - mItBegin.mpCurrentArrayPtr) + 1;
+    const unsigned int needed = usedCount + n;
     Message** dest;
-
-    if (!(this->mnPtrArraySize > newCount * 2)) {
-        const unsigned int& maxv = (this->mnPtrArraySize < n) ? n : this->mnPtrArraySize;
-        unsigned int newCap = maxv + this->mnPtrArraySize + 2;
-        Message** arr = static_cast<Message**>(operator new[]((int)(newCap * 4), "EASTL", 0, 0, kAllocFile, 0xd1));
-        Message** first = this->mItBegin.mpCurrentArrayPtr;
-        unsigned int extra = (side == 0) ? n : 0;
-        dest = arr + ((int)(first - this->mpPtrArray) + extra);
-        if (this->mpPtrArray != 0)
-            CopyPtrArray(dest, first, (unsigned int)((char*)this->mItEnd.mpCurrentArrayPtr - (char*)first) + 4);
-        if (this->mpPtrArray != 0)
-            operator delete[](this->mpPtrArray);
-        this->mpPtrArray = arr;
-        this->mnPtrArraySize = newCap;
+    if (mnPtrArraySize <= needed * 2) {
+        const unsigned int newSize = mnPtrArraySize + MaxOf_00883de0(mnPtrArraySize, n) + 2;
+        Message** const newArray = static_cast<Message**>(operator new[](newSize * sizeof(Message*), "EASTL", 0, 0, kAllocFile, 0xd1));
+        Message** const first = mItBegin.mpCurrentArrayPtr;
+        Message** const oldArray = mpPtrArray;
+        const int front = ((char*)first - (char*)oldArray) >> 2;
+        dest = newArray + (front + (side == 0 ? n : 0));
+        if (oldArray)
+            CopyPtrArray(dest, first, (unsigned int)((char*)mItEnd.mpCurrentArrayPtr - (char*)first) + sizeof(Message*));
+        if (mpPtrArray)
+            operator delete[](mpPtrArray);
+        mpPtrArray = newArray;
+        mnPtrArraySize = newSize;
     } else {
-        Message** first = this->mItBegin.mpCurrentArrayPtr;
-        int bytes = (int)((char*)this->mItEnd.mpCurrentArrayPtr - (char*)first);
-        unsigned int extra = (side == 0) ? n : 0;
-        dest = this->mpPtrArray + (((this->mnPtrArraySize - newCount) >> 1) + extra);
-        if (dest < first)
-            CopyPtrArray(dest, first, bytes + 4);
+        dest = mpPtrArray + (((mnPtrArraySize - needed) >> 1) + (side == 0 ? n : 0));
+        if (dest < mItBegin.mpCurrentArrayPtr)
+            CopyPtrArray(dest, mItBegin.mpCurrentArrayPtr, (unsigned int)((char*)mItEnd.mpCurrentArrayPtr - (char*)mItBegin.mpCurrentArrayPtr) + sizeof(Message*));
         else
-            memmove(dest + (oldCount - ((bytes + 4) >> 2)), first, bytes + 4);
+            memmove(dest + (usedCount - (((int)((char*)mItEnd.mpCurrentArrayPtr - (char*)mItBegin.mpCurrentArrayPtr) + (int)sizeof(Message*)) >> 2)),
+                    mItBegin.mpCurrentArrayPtr, (unsigned int)((char*)mItEnd.mpCurrentArrayPtr - (char*)mItBegin.mpCurrentArrayPtr) + sizeof(Message*));
     }
-
-    this->mItBegin.mpCurrentArrayPtr = dest;
-    Message* bbase = dest[0];
-    this->mItBegin.mpBegin = bbase;
-    this->mItBegin.mpEnd = bbase + 8;
-    this->mItEnd.mpCurrentArrayPtr = dest + (oldCount - 1);
-    Message* ebase = this->mItEnd.mpCurrentArrayPtr[0];
-    this->mItEnd.mpBegin = ebase;
-    this->mItEnd.mpEnd = ebase + 8;
+    SetSubarray_00883de0(mItBegin, dest);
+    SetSubarray_00883de0(mItEnd, dest + usedCount - 1);
 }
 
 // @ 0x00883f10

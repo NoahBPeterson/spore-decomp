@@ -49,33 +49,27 @@ template <typename T>
 struct cvec : public eastl::vector<T, EA::Allocator::EASTLCoreAllocator> {
     T* DoAllocateAndCopy(unsigned n, const T* first, const T* last);
     cvec& operator=(const cvec& x) { return DoAssign(x); }
+    static __forceinline T* CopyRange(const T* first, const T* last, T* dest)
+    {
+        return (T*)memcpy(dest, first, (char*)last - (char*)first) + (last - first);
+    }
     __forceinline cvec& DoAssign(const cvec& x)
     {
         if (&x != this) {
-            const T* pBegin = x.mpBegin;
-            T* pDst = this->mpBegin;
-            T* pCap = this->mpCapacity;
-            const T* pEnd = x.mpEnd;
-            unsigned n = pEnd - pBegin;
-            if ((unsigned)(pCap - pDst) < n) {
-                T* p = DoAllocateAndCopy(n, pBegin, pEnd);
+            const unsigned n = (unsigned)(x.mpEnd - x.mpBegin);
+            if (n > (unsigned)(this->mpCapacity - this->mpBegin)) {
+                T* const pNew = DoAllocateAndCopy(n, x.mpBegin, x.mpEnd);
                 if (this->mpBegin)
                     this->mAllocatorSlot.mAllocator.mpCoreAllocator->Free(
                         this->mpBegin, (this->mpCapacity - this->mpBegin) * sizeof(T));
-                this->mpCapacity = p + n;
-                this->mpBegin = p;
-                this->mpEnd = p + n;
-                return *this;
+                this->mpBegin = pNew;
+                this->mpCapacity = this->mpBegin + n;
+            } else if (n > (unsigned)(this->mpEnd - this->mpBegin)) {
+                CopyRange(x.mpBegin, x.mpBegin + (this->mpEnd - this->mpBegin), this->mpBegin);
+                CopyRange(x.mpBegin + (this->mpEnd - this->mpBegin), x.mpEnd, this->mpEnd);
+            } else {
+                CopyRange(x.mpBegin, x.mpEnd, this->mpBegin);
             }
-            unsigned nCur = this->mpEnd - pDst;
-            if (nCur < n) {
-                memcpy(pDst, pBegin, nCur * sizeof(T));
-                const T* pMid = x.mpBegin + (this->mpEnd - this->mpBegin);
-                memcpy(this->mpEnd, pMid, (char*)x.mpEnd - (char*)pMid);
-                this->mpEnd = this->mpBegin + n;
-                return *this;
-            }
-            memcpy(pDst, pBegin, (char*)pEnd - (char*)pBegin);
             this->mpEnd = this->mpBegin + n;
         }
         return *this;
@@ -400,6 +394,7 @@ EA::Text::cvec<uint32_t>& __fastcall UIntVec_assign(
     return self->DoAssign(x);
 }
 
+// the same assignment for 16-bit elements
 // @ 0x0089bc80
 EA::Text::cvec<uint16_t>& __fastcall UShortVec_assign(
     EA::Text::cvec<uint16_t>* self, int, const EA::Text::cvec<uint16_t>& x)

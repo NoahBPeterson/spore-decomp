@@ -597,11 +597,49 @@ void Ability::q0c(void* p, char flag)
     if (c) c->q0c(p, 0);
 }
 
+// a mixer group: two virtual bases and three hash tables that take their memory from fixed pools
+struct PoolLink_00a14380 { PoolLink_00a14380* mpNext; };
+struct NodePool_00a14380 {
+    PoolLink_00a14380* mpHead;
+    __forceinline void deallocate(void* p) { ((PoolLink_00a14380*)p)->mpNext = mpHead; mpHead = (PoolLink_00a14380*)p; }
+};
+template <int kSize> struct GroupTable_00a14380 {
+    unsigned int mFunctors; void** mpBucketArray; unsigned int mnBucketCount; unsigned int mnElementCount;
+    char mPad10[0xc];
+    NodePool_00a14380 mPool;        // +0x1c
+    void* mpNext; void* mpPoolBegin; void* mpPoolEnd; unsigned int mnNodeSize;
+    void* mpBucketBuffer;           // +0x30
+    char mBuffer[kSize - 0x34];
+    void DoFreeNodes(void** buckets, unsigned int count);   // 0x00a24480
+    __forceinline void DoFreeBuckets(void** buckets, unsigned int count)
+    {
+        if (count > 1 && buckets != mpBucketBuffer) {
+            if (buckets >= mpPoolBegin && buckets < mpPoolEnd)
+                mPool.deallocate(buckets);
+            else
+                operator delete[](buckets);
+        }
+    }
+    __forceinline ~GroupTable_00a14380()
+    {
+        DoFreeNodes(mpBucketArray, mnBucketCount);
+        mnElementCount = 0;
+        DoFreeBuckets(mpBucketArray, mnBucketCount);
+    }
+};
+struct GroupMixable_00a14380 { virtual void v0(); };
+struct GroupRefCount_00a14380 { virtual ~GroupRefCount_00a14380() {} };   // vtable 0x013ef094
+struct Group_00a14380 : GroupMixable_00a14380, GroupRefCount_00a14380 {   // vtables 0x01449454, 0x01449450
+    char mPad08[0xc];
+    GroupTable_00a14380<0xff0> mTableA;   // +0x0014
+    GroupTable_00a14380<0x438> mTableB;   // +0x1004
+    GroupTable_00a14380<0x438> mTableC;   // +0x143c
+    virtual ~Group_00a14380();
+};
+
 // @ 0x00a14380
-Group::~Group()
+Group_00a14380::~Group_00a14380()
 {
-    mVtbl = (void*)0x1449454;
-    mRefVtbl = (void*)0x1449450;
 }
 
 // @ 0x00a144c0 ??0?$FixedHashMap@$0DC@$0M@$0DD@U?$HashTable@$0DC@$0M@$03@FixedHash@@@FixedHash@@QAE@ABUKeyHash@1@ABUKeyEqual@1@@Z

@@ -964,10 +964,29 @@ int RenderStageStep(int a)
     return a; // partial placeholder
 }
 
-// @ 0x0075e750
-void* MakeRenderSubObject(int a)
+// a list node of 0x40 bytes; its value starts with a counted reference and is copy-constructed in place
+struct IRenderRef_0075e750 { virtual void AddRef(); virtual void Release(); };
+struct RenderRef_0075e750 {
+    IRenderRef_0075e750* mpObject;
+    RenderRef_0075e750(const RenderRef_0075e750& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~RenderRef_0075e750();
+};
+struct RenderWords_0075e750 { int w[11]; };
+struct RenderValue_0075e750 {
+    RenderRef_0075e750 mRef; int mA; int mB; RenderWords_0075e750 mRest;
+    RenderValue_0075e750(const RenderValue_0075e750& x) : mRef(x.mRef), mA(x.mA), mB(x.mB), mRest(x.mRest) {}
+    static void* operator new(unsigned int, void* p) throw() { return p; }
+    static void operator delete(void*, void*) throw() {}
+};
+struct RenderNode_0075e750 { void* mpNext; void* mpPrev; char mValue[0x38]; };   // value at +0x08
+
+// @ 0x0075e750 ?CreateRenderNode_0075e750@@YGPAURenderNode_0075e750@@ABURenderValue_0075e750@@@Z
+RenderNode_0075e750* __stdcall CreateRenderNode_0075e750(const RenderValue_0075e750& value)
 {
-    return (void*)a; // partial placeholder
+    RenderNode_0075e750* const node = (RenderNode_0075e750*)operator new[](0x40, "Graphics", 0, 0,
+        "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
+    new ((void*)&node->mValue) RenderValue_0075e750(value);
+    return node;
 }
 
 // @ 0x0075e830
@@ -1079,13 +1098,37 @@ void* CopyElemRange(void* dst, void* first, void* last)
     (void)first; (void)last; return dst; // partial placeholder
 }
 
-// @ 0x0075ef80
-__declspec(noinline) void ConstructElemArray(void* a, void* b, void* c, void* d, unsigned n)
+// uninitialized_copy over 20-byte elements that start with a counted reference
+struct RefElement_0075ef80 {
+    void* mObj; int mA; int mB; int mC; float mD;
+    __forceinline RefElement_0075ef80(const RefElement_0075ef80& o)
+    {
+        mObj = o.mObj;
+        if (mObj != 0)
+            (**(void(__thiscall***)(void*))mObj)(mObj);
+        mA = o.mA;
+        mB = o.mB;
+        mC = o.mC;
+        mD = o.mD;
+    }
+    static void* operator new(unsigned, void* p) { return p; }
+    static void operator delete(void*, void*) {}
+};
+template <class T> struct RefElementIter_0075ef80 {
+    T* mIterator;
+    __forceinline RefElementIter_0075ef80(const RefElementIter_0075ef80& x) : mIterator(x.mIterator) {}
+    __forceinline RefElementIter_0075ef80& operator++() { ++mIterator; return *this; }
+    __forceinline bool operator!=(const RefElementIter_0075ef80& x) const { return mIterator != x.mIterator; }
+    __forceinline T& operator*() const { return *mIterator; }
+};
+
+// @ 0x0075ef80 ?UninitCopyRefs_0075ef80@@YA?AU?$RefElementIter_0075ef80@URefElement_0075ef80@@@@U?$RefElementIter_0075ef80@$$CBURefElement_0075ef80@@@@0U1@@Z
+RefElementIter_0075ef80<RefElement_0075ef80> __cdecl UninitCopyRefs_0075ef80(RefElementIter_0075ef80<const RefElement_0075ef80> first, RefElementIter_0075ef80<const RefElement_0075ef80> last, RefElementIter_0075ef80<RefElement_0075ef80> dest)
 {
-    volatile unsigned sink0 = (unsigned)(unsigned long)a + (unsigned)(unsigned long)b;
-    volatile unsigned sink1 = (unsigned)(unsigned long)c + (unsigned)(unsigned long)d;
-    volatile unsigned sink2 = n + sink0 + sink1;
-    (void)sink0; (void)sink1; (void)sink2; // placeholder: forces the caller to pass every argument
+    RefElementIter_0075ef80<RefElement_0075ef80> current(dest);
+    for (; first != last; ++first, ++current)
+        new ((void*)&*current) RefElement_0075ef80(*first);
+    return current;
 }
 
 // @ 0x0075f030

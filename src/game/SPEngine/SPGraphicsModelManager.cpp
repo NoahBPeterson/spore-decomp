@@ -4166,23 +4166,25 @@ void SlotCell::Assign(int* src)
     *dst = *src;
 }
 
+struct ModelEvent_00745710 { int mWords[7]; };   // eight to a block
+struct ModelEventIter_00745710 { ModelEvent_00745710* mpCurrent; ModelEvent_00745710* mpBegin; ModelEvent_00745710* mpEnd; ModelEvent_00745710** mpCurrentArrayPtr; };
+
 // @ 0x00745710
 int* DequeIter::Advance(int n)
 {
-    int* self = (int*)this;
-    int d = (self[0] - self[1]) / 0x1c + n;
-    if (d < 8) {
-        self[0] = self[0] + n * 0x1c;
-        return self;
+    ModelEventIter_00745710& it = *(ModelEventIter_00745710*)this;
+    const int position = (int)(it.mpCurrent - it.mpBegin) + n;
+    if ((unsigned int)position < 8)
+        it.mpCurrent += n;
+    else {
+        const int block = (0x1000000 + position) / 8 - 0x1000000 / 8;
+        ModelEvent_00745710** const array = it.mpCurrentArrayPtr + block;
+        it.mpCurrentArrayPtr = array;
+        it.mpBegin = *array;
+        it.mpEnd = it.mpBegin + 8;
+        it.mpCurrent = it.mpBegin + (position - block * 8);
     }
-    int i = ((d + 0x1000000 + ((d + 0x1000000) >> 31 & 7)) >> 3) - 0x200000;
-    int* p = (int*)(self[3] + i * 4);
-    self[3] = (int)p;
-    int v = *p;
-    self[1] = v;
-    self[2] = v + 0xe0;
-    self[0] = self[1] + (d - i * 8) * 0x1c;
-    return self;
+    return (int*)this;
 }
 
 // @ 0x007457a0
@@ -7962,10 +7964,39 @@ void FUN_00751de0(void* self)
 { (void)self; }
 }  // namespace SP
 
-// @ 0x00751ed0
 namespace SP {
-void FUN_00751ed0(void* self)
-{ (void)self; }
+// vector<cSPTransform>::resize
+struct TransformVec3_00751ed0 { float x, y, z; TransformVec3_00751ed0(const TransformVec3_00751ed0& v) : x(v.x), y(v.y), z(v.z) {} };
+extern const TransformVec3_00751ed0 gZeroVector_00751ed0;                         // 0x0162eb0c
+struct TransformMatrix_00751ed0 { float m[9]; TransformMatrix_00751ed0(const TransformMatrix_00751ed0& x); };   // 0x0041cb40
+extern const TransformMatrix_00751ed0 gDefaultRotation_00751ed0;                    // 0x0162ec4c
+struct Transform_00751ed0 {
+    int mPad00; unsigned short mFlags; unsigned short mModificationCount;   // +0x04
+    TransformVec3_00751ed0 mTranslation; float mScale; TransformMatrix_00751ed0 mRotation;
+    Transform_00751ed0() : mFlags(0), mModificationCount(0), mTranslation(gZeroVector_00751ed0), mScale(1.0f), mRotation(gDefaultRotation_00751ed0) {}
+};
+Transform_00751ed0* __cdecl CopyTransforms_00751ed0(Transform_00751ed0* first, Transform_00751ed0* last, Transform_00751ed0* dest);   // 0x005ae5d0
+struct TransformVector_00751ed0 {
+    Transform_00751ed0* mpBegin; Transform_00751ed0* mpEnd; Transform_00751ed0* mpCapacity;
+    __forceinline unsigned int size() const { return (unsigned int)(mpEnd - mpBegin); }
+    void DoInsertValues(Transform_00751ed0* position, unsigned int n, const Transform_00751ed0& value);   // 0x0074f5d0
+    __forceinline Transform_00751ed0* erase(Transform_00751ed0* first, Transform_00751ed0* last)
+    {
+        CopyTransforms_00751ed0(last, mpEnd, first);
+        mpEnd -= (last - first);
+        return first;
+    }
+    void resize(unsigned int n);
+};
+
+// @ 0x00751ed0
+void TransformVector_00751ed0::resize(unsigned int n)
+{
+    if (n > size())
+        DoInsertValues(mpEnd, n - size(), Transform_00751ed0());
+    else
+        erase(mpBegin + n, mpEnd);
+}
 }  // namespace SP
 
 // @ 0x00751ff0

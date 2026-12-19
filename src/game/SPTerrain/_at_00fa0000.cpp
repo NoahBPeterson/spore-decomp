@@ -955,35 +955,28 @@ SP::cTerrainMeshListHolder::cTerrainMeshListHolder()
 // @ 0x00faeda0
 void SP::cTerrainMeshListHolder::Create(void* device, int res)
 {
-    int numVertices = (res + 3) * (res + 3);
-    int numIndices = (res + 2) * (res + 2) * 6;
-    int numPrimitives = numIndices / 3;
+    const int numIndices = (res + 2) * (res + 2) * 6;
+    const int numVertices = (res + 3) * (res + 3);
+    const int numPrimitives = numIndices / 3;
 
     mpHeadA = &SP::gTerrainMeshSlots[0];
     SP::gTerrainMeshSlots[0].mpPrev = 0;
-    SP::gTerrainMeshSlots[0].mpNext = &SP::gTerrainMeshSlots[1];
-    SP::gTerrainMeshSlots[0].mpVertexBuffer =
-        FUN_00762b70(device, numVertices, 0, 0);
-    SP::gTerrainMeshSlots[0].mpIndexBuffer =
-        FUN_00762c60(&SP::gIndexBufferDesc, numPrimitives, numIndices, 8, 4, 0);
+    mpHeadA->mpNext = &SP::gTerrainMeshSlots[1];
+    SP::gTerrainMeshSlots[0].mpVertexBuffer = FUN_00762b70(device, numVertices, 0, 0);
+    SP::gTerrainMeshSlots[0].mpIndexBuffer = FUN_00762c60(&SP::gIndexBufferDesc, numPrimitives, numIndices, 8, 4, 0);
 
-    mpHeadB = &SP::gTerrainMeshSlots[0xBFF];
-    SP::gTerrainMeshSlots[0xBFF].mpPrev = &SP::gTerrainMeshSlots[0xBFE];
-    SP::gTerrainMeshSlots[0xBFF].mpNext = 0;
-    SP::gTerrainMeshSlots[0xBFF].mpVertexBuffer =
-        FUN_00762b70(device, numVertices, 0, 0);
-    SP::gTerrainMeshSlots[0xBFF].mpIndexBuffer =
-        FUN_00762c60(&SP::gIndexBufferDesc, numPrimitives, numIndices, 8, 4, 0);
+    mpHeadB = &SP::gTerrainMeshSlots[0xbff];
+    SP::gTerrainMeshSlots[0xbff].mpPrev = &SP::gTerrainMeshSlots[0xbfe];
+    mpHeadB->mpNext = 0;
+    SP::gTerrainMeshSlots[0xbff].mpVertexBuffer = FUN_00762b70(device, numVertices, 0, 0);
+    SP::gTerrainMeshSlots[0xbff].mpIndexBuffer = FUN_00762c60(&SP::gIndexBufferDesc, numPrimitives, numIndices, 8, 4, 0);
 
-    TerrainMeshSlot* slot = &SP::gTerrainMeshSlots[1];
-    do {
-        slot->mpVertexBuffer = FUN_00762b70(device, numVertices, 0, 0);
-        slot->mpIndexBuffer =
-            FUN_00762c60(&SP::gIndexBufferDesc, numPrimitives, numIndices, 8, 4, 0);
-        slot->mpPrev = slot - 1;
-        slot->mpNext = slot + 1;
-        ++slot;
-    } while (slot < &SP::gTerrainMeshSlots[0xBFF]);
+    for (int i = 1; i < 0xbff; ++i) {
+        SP::gTerrainMeshSlots[i].mpVertexBuffer = FUN_00762b70(device, numVertices, 0, 0);
+        SP::gTerrainMeshSlots[i].mpIndexBuffer = FUN_00762c60(&SP::gIndexBufferDesc, numPrimitives, numIndices, 8, 4, 0);
+        SP::gTerrainMeshSlots[i].mpPrev = &SP::gTerrainMeshSlots[i - 1];
+        SP::gTerrainMeshSlots[i].mpNext = &SP::gTerrainMeshSlots[i + 1];
+    }
 
     mField8 = 0;
     mFieldC = 0;

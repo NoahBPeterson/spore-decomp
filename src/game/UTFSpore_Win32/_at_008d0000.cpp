@@ -1815,56 +1815,64 @@ const wchar_t* DatabaseDirectoryFiles::GetExtensionByType(unsigned int nType)
 
 // @ 0x008d62f0
 namespace EA { namespace ResourceMan {
+struct ManagerLink_008d62f0 {
+    virtual void v00();
+    virtual void v04();
+    virtual void v08();
+    virtual void v0c();
+    virtual void v10();
+    virtual void v14();
+    virtual void v18();
+    virtual void v1c();
+    virtual void v20();
+    virtual void v24();
+    virtual void v28();
+    virtual void v2c();
+    virtual void v30();
+    virtual void v34();
+    virtual void v38();
+    virtual void v3c();
+    virtual void v40();
+    virtual bool SetManager(bool attach, void* manager, bool notify);                          // +0x44
+    virtual void v48(); virtual void v4c();
+    virtual bool SetDatabase(bool attach, DatabaseDirectoryFiles_s008d_62f0* database, bool notify);   // +0x50
+    virtual void v54();
+    virtual void v58();
+    virtual void v5c();
+    virtual void v60();
+    virtual void v64();
+    virtual void v68();
+    virtual void v6c();
+    virtual void v70();
+    virtual void v74();
+    virtual void v78();
+    virtual void v7c();
+    virtual void AddRecord(const Key_s008d_62f0* key, const wchar_t* name);                        // +0x80
+};
 bool DatabaseDirectoryFiles_s008d_62f0::SetManager(bool bAttach, Manager_s008d_62f0* pManager, bool bNotify)
 {
-    typedef bool (__thiscall *ManagerSetManagerFn)(Manager_s008d_62f0*, int, DatabaseDirectoryFiles_s008d_62f0*, bool);
-    typedef bool (__thiscall *SelfSetManagerFn)(DatabaseDirectoryFiles_s008d_62f0*, bool, Manager_s008d_62f0*, bool);
     bool bResult = false;
-    if (bAttach)
-    {
-        Manager_s008d_62f0* pOld = mpManager;
-        if (pOld != 0 && pManager != pOld)
-        {
-            SelfSetManagerFn pfnSelf = *reinterpret_cast<SelfSetManagerFn*>(*reinterpret_cast<uint8_t**>(this) + 0x44);
-            pfnSelf(this, false, pOld, bNotify);
-        }
-
-        if (pManager != 0)
-        {
-            if (!bNotify)
-            {
-                ManagerSetManagerFn pfn = *reinterpret_cast<ManagerSetManagerFn*>(*reinterpret_cast<uint8_t**>(pManager) + 0x50);
-                bResult = pfn(pManager, 1, this, false);
-            }
-            else
-            {
+    if (bAttach) {
+        if (mpManager != 0 && pManager != mpManager)
+            ((ManagerLink_008d62f0*)this)->SetManager(false, mpManager, bNotify);
+        if (pManager != 0) {
+            if (bNotify) {
                 mpManager = pManager;
                 bResult = true;
-
-                RBNode_s008d_62f0* pEnd = Anchor(&mRecordDataMap);
+                RBNode_s008d_62f0* const pEnd = Anchor(&mRecordDataMap);
                 for (RBNode_s008d_62f0* pNode = mRecordDataMap.mpBegin; pNode != pEnd; pNode = reinterpret_cast<RBNode_s008d_62f0*>(RBTreeIncrement(pNode)))
-                {
-                    typedef void (__thiscall *AddRecursiveFn)(Manager_s008d_62f0*, const Key_s008d_62f0*, const wchar_t*);
-                    AddRecursiveFn pfn = *reinterpret_cast<AddRecursiveFn*>(*reinterpret_cast<uint8_t**>(mpManager) + 0x80);
-                    pfn(mpManager, NodeKey(pNode), NodeValue(pNode)->mName.mpBegin);
-                }
-            }
+                    ((ManagerLink_008d62f0*)mpManager)->AddRecord(NodeKey(pNode), NodeValue(pNode)->mName.mpBegin);
+            } else
+                bResult = ((ManagerLink_008d62f0*)pManager)->SetDatabase(true, this, false);
         }
-        return bResult;
-    }
-
-    if (pManager != 0 && pManager != mpManager)
-        return false;
-
-    if (bNotify)
-    {
-        mpManager = 0;
-        bResult = true;
-    }
-    else
-    {
-        ManagerSetManagerFn pfn = *reinterpret_cast<ManagerSetManagerFn*>(*reinterpret_cast<uint8_t**>(mpManager) + 0x50);
-        bResult = pfn(mpManager, 0, this, false);
+    } else {
+        if (pManager != 0 && pManager != mpManager)
+            return false;
+        if (bNotify) {
+            mpManager = 0;
+            bResult = true;
+        } else
+            bResult = ((ManagerLink_008d62f0*)mpManager)->SetDatabase(false, this, false);
     }
     return bResult;
 }

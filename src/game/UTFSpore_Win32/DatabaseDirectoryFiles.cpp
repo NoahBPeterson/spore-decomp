@@ -577,30 +577,40 @@ ExtPair* ExtPair::Construct(const eastl::string16& key, const uint32_t& value)
 }
 }}  // namespace EA::ResourceMan
 
-// @ 0x008d65e0
 namespace EA { namespace ResourceMan {
-void __stdcall ListRefAppend(ListAnchor* pList, ListRefNode* pFirst, ListRefNode* pLast, bool bUnused)
+// list<AutoRefCount<T>>::insert(end, first, last); the iterators are classes passed by value
+struct IListObject_008d65e0 { virtual void v0(); virtual void AddRef(); };
+struct ListValue_008d65e0 {
+    IListObject_008d65e0* mpObject;
+    ListValue_008d65e0(const ListValue_008d65e0& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    static void* operator new(unsigned int, void* p) { return p; }
+    static void operator delete(void*, void*) {}
+};
+struct ListNodeBase_008d65e0 { ListNodeBase_008d65e0* mpNext; ListNodeBase_008d65e0* mpPrev; };
+struct ListNode_008d65e0 : ListNodeBase_008d65e0 { ListValue_008d65e0 mValue; };
+struct ListIter_008d65e0 {
+    ListNodeBase_008d65e0* mpNode;
+    ListIter_008d65e0(const ListIter_008d65e0& x) : mpNode(x.mpNode) {}
+    ListIter_008d65e0& operator++() { mpNode = mpNode->mpNext; return *this; }
+    bool operator!=(const ListIter_008d65e0& x) const { return mpNode != x.mpNode; }
+    const ListValue_008d65e0& operator*() const { return ((ListNode_008d65e0*)mpNode)->mValue; }
+};
+static __forceinline void InsertBefore_008d65e0(ListNodeBase_008d65e0* position, const ListValue_008d65e0& value)
 {
-    (void)bUnused;
-    for (ListRefNode* p = pFirst; p != pLast; p = static_cast<ListRefNode*>(p->mpNext))
-    {
-        ListRefNode* pNew = static_cast<ListRefNode*>(
-            operator new[](0xc, "EASTL", 0, 0,
-                       "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
-                       0xd1));
+    ListNode_008d65e0* const node = (ListNode_008d65e0*)operator new[](sizeof(ListNode_008d65e0), "EASTL", 0, 0,
+        "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
+    new ((void*)&node->mValue) ListValue_008d65e0(value);
+    node->mpNext = position;
+    node->mpPrev = position->mpPrev;
+    position->mpPrev->mpNext = node;
+    position->mpPrev = node;
+}
 
-        if (pNew != 0)
-        {
-            pNew->mpRef = p->mpRef;
-            if (pNew->mpRef != 0)
-                pNew->mpRef->AddRef();
-        }
-
-        pNew->mpNext = pList;
-        pNew->mpPrev = pList->mpPrev;
-        pList->mpPrev->mpNext = pNew;
-        pList->mpPrev = pNew;
-    }
+// @ 0x008d65e0 ?ListInsertRange_008d65e0@ResourceMan@EA@@YGXPAUListNodeBase_008d65e0@12@UListIter_008d65e0@12@1_N@Z
+void __stdcall ListInsertRange_008d65e0(ListNodeBase_008d65e0* position, ListIter_008d65e0 first, ListIter_008d65e0 last, bool)
+{
+    for (; first != last; ++first)
+        InsertBefore_008d65e0(position, *first);
 }
 }}  // namespace EA::ResourceMan
 

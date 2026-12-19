@@ -32,3 +32,4 @@
 ../src/game/SPEditors/SPPollinator.cpp  ??0PollinatorRaw_s0061_1580@@QAE@XZ  00611580  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEditors/SPPollinator.cpp  ?DoReallocPtrArray@DequeBase@StreamDeque@@QAEXIW4Side@2@@Z  0060d3c0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEditors/SPPollinator.cpp  ?erase@?$deque@UTransactionPtr@@$0EA@@@QAE?AU?$DequeIterator_s0060_ea40@UTransactionPtr@@$0EA@@@U2@@Z  0060f700  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPEditors/SPPollinator.cpp  ?UpdateMyFeed@cPollinator_s0060_f910@SP@@QAEXPAX000@Z  006105d0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include

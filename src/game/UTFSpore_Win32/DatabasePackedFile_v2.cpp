@@ -785,25 +785,32 @@ bool DatabasePackedFile::CloseAllRecords()
     return result;
 }
 
+// the lock's pointer is read back from the stack when it is released
+struct RecordLock_006bcd70 {
+    EA::Thread::Mutex* mpMutex;
+    RecordLock_006bcd70(EA::Thread::Mutex& mutex, const unsigned int& timeout) : mpMutex(&mutex) { mutex.Lock(timeout); }
+    ~RecordLock_006bcd70() { (*(EA::Thread::Mutex* volatile*)&mpMutex)->Unlock(); }
+};
+
+// the record's position is 64-bit, so the structure is 0x18 bytes
+struct RecordInfo_006bcd70 { uint64 mPosition; uint32 mSize; uint32 mMemorySize; uint16 mFlags; uint8 mCompressed; };
+
 // @ 0x006bcd70
 bool DatabasePackedFile::RemoveRecord(const Key* key)
 {
-    EA::Thread::AutoLock lock(mIndexMutex, kMutexTimeout);
+    RecordLock_006bcd70 lock(mIndexMutex, kMutexTimeout);
     bool result = false;
-    if ((mnAccessFlags & 2) != 0) {
-        if (mnAccessFlags == 0) {
-            if (!AutoOpen())
-                return false;
-        }
+    if ((mnAccessFlags & 2) != 0 && (mnAccessFlags != 0 || AutoOpen())) {
         if (mpIndex->FindRecord(key) != 0) {
             RecNode* out;
+            RecNode* const anchor = mOpenRecords.Anchor();
             RecNode** it = ((RecNode**)((::RbTree_00a21dc0*)&mOpenRecords)->Find((void**)(&out), (void*)(key)));
-            if (*it == mOpenRecords.Anchor()) {
+            if (*it == anchor) {
                 MakeIndexModifiableV();
-                PFRecordInfoV2 ri;
-                ri.posLo = 0; ri.posHi = 0; ri.size = 0; ri.usize = 0; ri.flags = 0; ri.compressed = 0;
-                if (mpIndex->DeleteRecord(key, &ri)) {
-                    FreeSpace(ri.posLo, ri.posHi, ri.size, 0, ri.compressed == 0);
+                RecordInfo_006bcd70 ri;
+                ri.mPosition = 0; ri.mSize = 0; ri.mMemorySize = 0; ri.mFlags = 0; ri.mCompressed = 0;
+                if (mpIndex->DeleteRecord(key, (PFRecordInfoV2*)&ri)) {
+                    FreeSpace((uint32)ri.mPosition, (uint32)(ri.mPosition >> 32), ri.mSize, 0, ri.mCompressed == 0);
                     mbIndexDirty = true;
                     result = true;
                 }

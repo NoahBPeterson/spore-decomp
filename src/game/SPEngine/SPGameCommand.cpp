@@ -196,6 +196,21 @@ struct WStr {
         return *this;
     }
     WStr& operator=(const wchar_t* s);
+    // the plain copy: reserve, copy the characters, terminate
+    struct RangeCopy {};
+    __forceinline WStr(RangeCopy, const WStr& x) : mpBegin(0), mpEnd(0), mpEndCap(0) { RangeInitialize_00689ee0(x.mpBegin, x.mpEnd); }
+    static wch* UninitializedCopy_00689ee0(const wch* first, const wch* last, wch* dest)
+    {
+        CrtMemcpy(dest, first, (unsigned)(last - first) * sizeof(wch));
+        return dest + (last - first);
+    }
+    void RangeInitialize_00689ee0(const wch* first, const wch* last)
+    {
+        const unsigned n = (unsigned)(last - first);
+        ((::WStr_s0042_92a0*)this)->AllocateSelf(n + 1);
+        mpEnd = UninitializedCopy_00689ee0(first, last, mpBegin);
+        *mpEnd = 0;
+    }
     // a copy with the allocation written out (what retail inlines when it copies a string held in a variant)
     struct InlineCopy {};
     __forceinline WStr(InlineCopy, const WStr& x) {
@@ -907,7 +922,7 @@ bool ParamWalker::Walk(char* node, uint32 flags, void* sink)
 
 // @ 0x00689ee0
 CommandInfo::CommandInfo(const CommandInfo& o)
-: mnID(o.mnID), msName(o.msName), msParam(o.msParam) {}
+: mnID(o.mnID), msName(WStr::RangeCopy(), o.msName), msParam(WStr::RangeCopy(), o.msParam) {}
 
 // @ 0x00689fc0
 u32 CommandParamSet::GetNextParameterID(u32 id)

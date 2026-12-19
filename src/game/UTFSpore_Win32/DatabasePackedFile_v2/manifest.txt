@@ -21,3 +21,4 @@
 ../src/game/UTFSpore_Win32/DatabasePackedFile_v2.cpp  ?CompressData@DatabasePackedFile@@QAE_NPAXIPAPAXPAIPAG@Z  006bd150  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/DatabasePackedFile_v2.cpp  ??1DatabasePackedFile@@UAE@XZ  006bd300  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/DatabasePackedFile_v2.cpp  ?RebuildHoleTable@DatabasePackedFile@@QAEXXZ  006bd070  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/DatabasePackedFile_v2.cpp  ?RemoveRecord@DatabasePackedFile@@QAE_NPBVKey@ResourceMan@EA@@@Z  006bcd70  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

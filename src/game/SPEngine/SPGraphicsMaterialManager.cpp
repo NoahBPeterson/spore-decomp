@@ -1092,56 +1092,99 @@ void __thiscall Float3Vec::FillInsert(Vector3* pos, unsigned int n, const Vector
     }
 }
 
-// @ 0x006e5a30
-void __thiscall ByteVec::FillInsert(unsigned char* pos, unsigned int n, const unsigned char* val)
+namespace port_006e5a30 {
+typedef unsigned int   u32;
+typedef unsigned char  u8;
+extern "C" void *operator_new(u32 n, const char *pFile, int a, int b,
+                              const char *pAlloc, int line);            // 0x00f473a0
+extern "C" void *memcpy(void *d, const void *s, u32 n);                 // 0x011e0744
+extern "C" void *memset(void *d, int c, u32 n);                         // 0x011e073e
+namespace port_00b860d0 {
+extern "C" void  operator_delete__(void* p);                                  // 0xf47380
+#define ALLOC_FILE \
+    "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h"
+template<class T>
+static __forceinline T* CopyWords(const T* first, const T* last, T* dest)
 {
-    if ((unsigned int)(c - e) >= n) {
-        if (n) {
-            unsigned char v = *val;
-            unsigned char* oldEnd = e;
-            unsigned int after = oldEnd - pos;
-            if (n < after) {
-                unsigned char* mid = oldEnd - n;
-                memcpy(oldEnd, mid, oldEnd - mid);
-                e += n;
-                memmove(pos + n, pos, mid - pos);
-                memset(pos, v, n);
+    return (T*)memcpy(dest, first, (int)((const char*)last - (const char*)first)) + (last - first);
+}
+template<class T>
+static __forceinline T* UninitCopyWords(const T* first, const T* last, T* dest)
+{
+    T* const result = CopyWords(first, last, dest);
+    return result;
+}
+extern "C" __declspec(dllimport) void* __cdecl ImportedMemmove(void* dest, const void* src, unsigned int n);   // memmove
+template<class T>
+static __forceinline T* CopyWordsBackward(const T* first, const T* last, T* destEnd)
+{
+    return (T*)ImportedMemmove(destEnd - (last - first), first, (int)((const char*)last - (const char*)first));
+}
+template<class T>
+static __forceinline void FillWordsN(T* first, unsigned n, const T& value)
+{
+    const T temp = value;
+    for (; n > 0; --n, ++first)
+        *first = temp;
+}
+static __forceinline void FillWords(u8* first, u8* last, const u8& value)
+{
+    memset(first, (u8)value, (unsigned)(last - first));
+}
+template<class Vec, class T>
+static __forceinline void InsertWords(Vec* self, T* position, unsigned n, const T& value)
+{
+    if (n <= (unsigned)(self->mpCap - self->mpEnd)) {
+        if (n > 0) {
+            const T temp = value;
+            const unsigned nExtra = (unsigned)(self->mpEnd - position);
+            T* const pEnd = self->mpEnd;
+            if (n < nExtra) {
+                CopyWords(pEnd - n, pEnd, pEnd);
+                self->mpEnd += n;
+                CopyWordsBackward(position, pEnd - n, pEnd);
+                FillWords(position, position + n, temp);
             } else {
-                unsigned int extra = n - after;
-                if (extra) memset(oldEnd, v, extra);
-                e += extra;
-                memcpy(e, pos, after);
-                e += after;
-                memset(pos, v, after);
+                FillWordsN(pEnd, n - nExtra, temp);
+                self->mpEnd += n - nExtra;
+                CopyWords(position, pEnd, self->mpEnd);
+                self->mpEnd += nExtra;
+                FillWords(position, pEnd, temp);
             }
         }
     } else {
-        unsigned int size = e - b;
-        unsigned int cap = size * 2;
-        if (size == 0) cap = 1;
-        unsigned int need = size + n;
-        if (need < cap) need = cap;
-        unsigned char* nb = 0;
-        if (need) {
-            nb = (unsigned char*)AllocatorAllocate(need, "Graphics", 0, 0, kAllocFile, 0xd1);
-        }
-        unsigned int before = pos - b;
-        memcpy(nb, b, before);
-        unsigned char* p = nb + before;
-        unsigned char v = *val;
-        if (n) memset(p, v, n);
-        p += n;
-        unsigned int after = e - pos;
-        memcpy(p, pos, after);
-        p += after;
-        if (b && b != buf) {
-            operator delete[](b);
-        }
-        b = nb;
-        e = p;
-        c = nb + need;
+        const unsigned nPrevSize = (unsigned)(self->mpEnd - self->mpBegin);
+        const unsigned nGrowSize = nPrevSize > 0 ? nPrevSize * 2 : 1;
+        const unsigned nNewSize = nGrowSize > nPrevSize + n ? nGrowSize : nPrevSize + n;
+        T* const pNewData = nNewSize ? (T*)operator_new((int)(nNewSize * sizeof(T)), "Graphics", 0, 0, ALLOC_FILE, 0xd1) : 0;
+        T* pNewEnd = UninitCopyWords(self->mpBegin, position, pNewData);
+        FillWordsN(pNewEnd, n, value);
+        pNewEnd += n;
+        pNewEnd = UninitCopyWords(position, self->mpEnd, pNewEnd);
+        if (self->mpBegin && self->mpBegin != self->mpBuffer)
+            operator_delete__(self->mpBegin);
+        self->mpBegin = pNewData;
+        self->mpEnd = pNewEnd;
+        self->mpCap = pNewData + nNewSize;
     }
 }
+// eastl::vector<u8>::insert(pos, n, value)
+struct Vec1 {
+    void insert(u8* pos, unsigned n, const u8& value);   // 0x006e5a30
+    u8* mpBegin;    // +0x00
+    u8* mpEnd;      // +0x04
+    u8* mpCap;      // +0x08
+    int mAlloc;
+    u8* mpBuffer;   // +0x10
+};
+
+// @ 0x006e5a30
+void Vec1::insert(u8* pos, unsigned n, const u8& value)
+{
+    InsertWords(this, pos, n, value);
+}
+}
+}  // namespace port_006e5a30
 
 // @ 0x006e5bd0
 void ShaderState::Reset()

@@ -10,3 +10,5 @@
 ../src/game/UTFSpore_Win32/EAIME.cpp  ??0IMECompositionStringDataEx@@QAE@XZ  0084a700  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/EAIME.cpp  ?UninitializedCopyWStrings@@YAPAUWString@@PBU1@0PAU1@@Z  0084a9a0  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/EAIME.cpp  ?Reset@IMECompositionStringDataEx@@QAEXXZ  0084ac50  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/EAIME.cpp  ?UninitCopyStrings_0084a830@@YA?AU?$WStrIter_0084a830@UWStrV_0084a830@@@@U?$WStrIter_0084a830@$$CBUWStrV_0084a830@@@@0U1@@Z  0084a830  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/EAIME.cpp  ?ConstructWStringsN@@YAXPAUWString@@IPBU1@@Z  0084a8f0  /O2 /MD /Gy /TP /Isrc/game/include

@@ -2498,22 +2498,66 @@ void cPollinator_s0060_f910::CreateMyFeed(void* a, void* b, int c)
 }
 }  // namespace SP
 
+extern "C" const char kTitleFormat_006105d0[];         // 0x013f5b98
+extern "C" const char kDescriptionFormat_006105d0[];   // 0x013ef064
+// a hash set appended to another: insert(begin(), end())
+struct FeedIter_006105d0 { void* mpNode; void** mpBucket; FeedIter_006105d0(void* node, void** bucket) : mpNode(node), mpBucket(bucket) {}
+    __forceinline void increment_bucket()
+    {
+        ++mpBucket;
+        while (*mpBucket == 0)
+            ++mpBucket;
+        mpNode = *mpBucket;
+    }
+};
+struct FeedTable_006105d0 {
+    unsigned int mFunctors; void** mpBucketArray; unsigned int mnBucketCount;
+    __forceinline FeedIter_006105d0 begin() const
+    {
+        FeedIter_006105d0 first(*mpBucketArray, mpBucketArray);
+        if (first.mpNode == 0)
+            first.increment_bucket();
+        return first;
+    }
+    __forceinline FeedIter_006105d0 end() const { return FeedIter_006105d0(mpBucketArray[mnBucketCount], mpBucketArray + mnBucketCount); }
+    void insert(FeedIter_006105d0 first, FeedIter_006105d0 last);   // 0x0060f0d0
+};
+// the transaction queue's front end, and the post of one new transaction
+struct Transaction_006105d0 { virtual void v0(); virtual void AddRef(); virtual void Release(); };
+struct TransactionDeque_006105d0 {
+    void* mPad[2];
+    Transaction_006105d0** mpCurrent;   // +0x08
+    Transaction_006105d0** mpBegin;     // +0x0c
+    void PushFrontSlow(Transaction_006105d0* const& transaction);   // 0x0060db40
+    __forceinline void Post(Transaction_006105d0* transaction)
+    {
+        if (transaction) {
+            Transaction_006105d0* const reference = transaction;
+            transaction->AddRef();
+            if (mpCurrent != mpBegin) {
+                if (--mpCurrent) {
+                    *mpCurrent = transaction;
+                    transaction->AddRef();
+                }
+            } else
+                PushFrontSlow(reference);
+            transaction->Release();
+        }
+    }
+};
+
 // @ 0x006105d0
 namespace SP {
 void cPollinator_s0060_f910::UpdateMyFeed(void* a, void* b, void* c, void* d)
 {
     if (mEnabled == 0) return;
-    cITransaction* t = 0;
     void* const mem = Alloc0x70(0x70);
-    if (mem) t = ((TxnMem*)mem)->EditFeed(1);
-    StringFormat((char*)t + 0x10, (const char*)0x13f5b98, a);
-    StringFormat((char*)t + 0x20, (const char*)0x13ef064, b);
-    FeedAppendEntry((char*)t + 0x30, c);
-    FeedAppendEntry((char*)t + 0x50, d);
-    if (t) {
-        AutoRefCount<cITransaction> ref(t);
-        mTransactionQueue.push_front(ref);
-    }
+    void* const transaction = mem ? ((TxnMem*)mem)->EditFeed(1) : 0;
+    StringFormat((char*)transaction + 0x10, kTitleFormat_006105d0, a);
+    StringFormat((char*)transaction + 0x20, kDescriptionFormat_006105d0, b);
+    ((FeedTable_006105d0*)((char*)transaction + 0x30))->insert(((const FeedTable_006105d0*)c)->begin(), ((const FeedTable_006105d0*)c)->end());
+    ((FeedTable_006105d0*)((char*)transaction + 0x50))->insert(((const FeedTable_006105d0*)d)->begin(), ((const FeedTable_006105d0*)d)->end());
+    ((TransactionDeque_006105d0*)&mTransactionQueue)->Post((Transaction_006105d0*)transaction);
     ProcessTransactionQueue();
 }
 }  // namespace SP

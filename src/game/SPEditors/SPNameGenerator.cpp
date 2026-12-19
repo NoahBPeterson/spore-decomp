@@ -1198,11 +1198,32 @@ struct cEditorRigblockDB { void Shutdown(); ~cEditorRigblockDB(); };
 SP::cEditorRigblockDB::~cEditorRigblockDB()
 {}
 
-// @ 0x005ea8f0
-__declspec(noinline) ChainRow::ChainRow(const ChainRow& o)
+// two vectors copied member by member
+struct VectorAllocator_005ea8f0 { const char* mpName; unsigned int mFlags; };
+template <class T> struct VectorBase_005ea8f0 {
+    T* mpBegin; T* mpEnd; T* mpCapacity; VectorAllocator_005ea8f0 mAllocator;
+    VectorBase_005ea8f0(unsigned int n, const VectorAllocator_005ea8f0& allocator);   // 0x005e92c0, 0x004aa350
+};
+template <class T> static __forceinline T* UninitializedCopy_005ea8f0(const T* first, const T* last, T* dest)
 {
-  chars.CopyFrom(o.chars);
-  weights.CopyFrom(o.weights);
+    return (T*)memcpy(dest, first, (size_t)((const char*)last - (const char*)first)) + (last - first);
+}
+template <class T> struct Vector_005ea8f0 : VectorBase_005ea8f0<T> {
+    __forceinline Vector_005ea8f0(const Vector_005ea8f0& x) : VectorBase_005ea8f0<T>((unsigned int)(x.mpEnd - x.mpBegin), x.mAllocator)
+    {
+        T* const end = UninitializedCopy_005ea8f0((const T*)x.mpBegin, (const T*)x.mpEnd, this->mpBegin);
+        this->mpEnd = end;
+    }
+};
+struct ChainRowCopy_005ea8f0 {
+    Vector_005ea8f0<wchar_t> mChars;      // +0x00
+    Vector_005ea8f0<float>   mWeights;    // +0x14
+    ChainRowCopy_005ea8f0(const ChainRowCopy_005ea8f0& x);
+};
+
+// @ 0x005ea8f0
+ChainRowCopy_005ea8f0::ChainRowCopy_005ea8f0(const ChainRowCopy_005ea8f0& x) : mChars(x.mChars), mWeights(x.mWeights)
+{
 }
 
 // @ 0x005ea970

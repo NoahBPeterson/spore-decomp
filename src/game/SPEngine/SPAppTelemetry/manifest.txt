@@ -35,3 +35,4 @@
 ../src/game/SPEngine/SPAppTelemetry.cpp  ?Read@cTelemetry@SP@@UAE_NAAVcIObjectDatabaseIStream@2@@Z  007ec220  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2 /Isrc/game/include
 ../src/game/SPEngine/SPAppTelemetry.cpp  ?Flush@cTelemetry@SP@@QAEXI@Z  007ebce0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2 /Isrc/game/include
 ../src/game/SPEngine/SPAppTelemetry.cpp  ?SetDataSize@cTelemetryItem@SP@@QAEXH@Z  007eb820  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2 /Isrc/game/include
+../src/game/SPEngine/SPAppTelemetry.cpp  ?DoInsertValues@IntVecBase@SP@@QAEXPAHIABH@Z  007eb430  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

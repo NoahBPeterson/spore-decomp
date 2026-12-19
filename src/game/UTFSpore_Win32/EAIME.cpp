@@ -449,70 +449,75 @@ IMECompositionStringDataEx::IMECompositionStringDataEx()
     }
 }
 
-// @ 0x0084a830
-void ConstructWStrings(WString** ppDst, const WString* first, const WString* last, WString* pos)
-{
-    *ppDst = pos;
-    for (; first != last; first = (const WString*)((const char*)first + 0x10)) {
-        WString* d = *ppDst;
-        if (d) {
-            d->mpBegin = 0;
-            d->mpEnd = 0;
-            d->mpCapacity = 0;
-            unsigned n = (unsigned)(first->mpEnd - first->mpBegin);
-            if (n + 1 < 2) {
-                d->mpBegin = (wchar_t*)0x1667bac;
-                d->mpEnd = (wchar_t*)0x1667bac;
-                d->mpCapacity = (wchar_t*)0x1667bae;
-            } else {
-                unsigned bytes = (n + 1) * 2;
-                uint8_t* p = (uint8_t*)operator new[](bytes, "EASTL", 0, 0,
-                    "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
-                d->mpBegin = (wchar_t*)p;
-                d->mpEnd = (wchar_t*)p;
-                d->mpCapacity = (wchar_t*)(p + bytes);
-            }
-            wchar_t* dst = d->mpBegin;
-            DoInsertValue(dst, first->mpBegin, n * 2);
-            d->mpEnd = dst + n;
-            *d->mpEnd = 0;
-        }
-        *ppDst = (WString*)((char*)*ppDst + 0x10);
+// eastl::basic_string<wchar_t> as uninitialized_copy copy-constructs it
+struct WStrAlloc_0084a830 { int a; WStrAlloc_0084a830(const WStrAlloc_0084a830&) {} };
+struct WStrV_0084a830 {
+    wchar_t* mpBegin;
+    wchar_t* mpEnd;
+    wchar_t* mpCapacity;
+    WStrAlloc_0084a830 mAllocator;
+    static wchar_t* DoAllocate(unsigned n)
+    {
+        return (wchar_t*)operator new[](n * sizeof(wchar_t), "EASTL", 0, 0,
+            "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
     }
+    static wchar_t* CharStringUninitializedCopy(const wchar_t* pSource, const wchar_t* pSourceEnd, wchar_t* pDestination)
+    {
+        const unsigned n = (unsigned)(pSourceEnd - pSource);
+        DoInsertValue(pDestination, pSource, n * sizeof(wchar_t));
+        return pDestination + n;
+    }
+    void AllocateSelf()
+    {
+        mpBegin = gEmptyString16;
+        mpEnd = gEmptyString16;
+        mpCapacity = gEmptyString16 + 1;
+    }
+    void AllocateSelf(unsigned n)
+    {
+        if (n > 1) {
+            mpBegin = DoAllocate(n);
+            mpEnd = mpBegin;
+            mpCapacity = mpBegin + n;
+        } else
+            AllocateSelf();
+    }
+    void RangeInitialize(const wchar_t* pBegin, const wchar_t* pEnd)
+    {
+        const unsigned n = (unsigned)(pEnd - pBegin);
+        AllocateSelf(n + 1);
+        mpEnd = CharStringUninitializedCopy(pBegin, pEnd, mpBegin);
+        *mpEnd = 0;
+    }
+    WStrV_0084a830(const WStrV_0084a830& x) : mpBegin(0), mpEnd(0), mpCapacity(0), mAllocator(x.mAllocator)
+    {
+        RangeInitialize(x.mpBegin, x.mpEnd);
+    }
+};
+
+template <class T> struct WStrIter_0084a830 {
+    T* mIterator;
+    __forceinline WStrIter_0084a830(const WStrIter_0084a830& x) : mIterator(x.mIterator) {}
+    __forceinline WStrIter_0084a830& operator++() { ++mIterator; return *this; }
+    __forceinline bool operator!=(const WStrIter_0084a830& x) const { return mIterator != x.mIterator; }
+    __forceinline T& operator*() const { return *mIterator; }
+};
+
+// @ 0x0084a830 ?UninitCopyStrings_0084a830@@YA?AU?$WStrIter_0084a830@UWStrV_0084a830@@@@U?$WStrIter_0084a830@$$CBUWStrV_0084a830@@@@0U1@@Z
+WStrIter_0084a830<WStrV_0084a830> __cdecl UninitCopyStrings_0084a830(WStrIter_0084a830<const WStrV_0084a830> first, WStrIter_0084a830<const WStrV_0084a830> last, WStrIter_0084a830<WStrV_0084a830> dest)
+{
+    WStrIter_0084a830<WStrV_0084a830> current(dest);
+    for (; first != last; ++first, ++current)
+        ::new ((void*)&*current) WStrV_0084a830(*first);
+    return current;
 }
 
 // @ 0x0084a8f0
 void ConstructWStringsN(WString* dst, unsigned count, const WString* src)
 {
-    if (count == 0)
-        return;
-    WString* p = dst;
-    do {
-        if (p) {
-            p->mpBegin = 0;
-            p->mpEnd = 0;
-            p->mpCapacity = 0;
-            unsigned n = (unsigned)(src->mpEnd - src->mpBegin);
-            if (n + 1 < 2) {
-                p->mpBegin = (wchar_t*)0x1667bac;
-                p->mpEnd = (wchar_t*)0x1667bac;
-                p->mpCapacity = (wchar_t*)0x1667bae;
-            } else {
-                unsigned bytes = (n + 1) * 2;
-                uint8_t* q = (uint8_t*)operator new[](bytes, "EASTL", 0, 0,
-                    "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
-                p->mpBegin = (wchar_t*)q;
-                p->mpEnd = (wchar_t*)q;
-                p->mpCapacity = (wchar_t*)(q + bytes);
-            }
-            wchar_t* d = p->mpBegin;
-            DoInsertValue(d, src->mpBegin, n * 2);
-            p->mpEnd = d + n;
-            *p->mpEnd = 0;
-        }
-        p = (WString*)((char*)p + 0x10);
-        --count;
-    } while (count != 0);
+    WStrV_0084a830* current = (WStrV_0084a830*)dst;
+    for (; count > 0; --count, ++current)
+        ::new ((void*)current) WStrV_0084a830(*(const WStrV_0084a830*)src);
 }
 
 // eastl::basic_string<wchar_t> as uninitialized_copy_ptr copy-constructs it.

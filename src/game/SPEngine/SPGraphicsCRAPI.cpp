@@ -199,25 +199,26 @@ int PlaneMoments(const WuBox* box, char axis, const int* array)
 // @ 0x006e1650
 int PlaneMoments2(const WuBox* box, char axis, int coord, const int* array)
 {
-    if (axis == 0) {
-        return array[WuIndex(box->r1, box->g1, coord)]
-             - array[WuIndex(box->r1, box->g0, coord)]
-             - array[WuIndex(box->r0, box->g1, coord)]
-             + array[WuIndex(box->r0, box->g0, coord)];
+    const int (*mmt)[65][65] = (const int (*)[65][65])array;
+    switch ((unsigned char)axis) {
+    case 2:
+        return mmt[coord][box->g1][box->b1]
+             - mmt[coord][box->g1][box->b0]
+             - mmt[coord][box->g0][box->b1]
+             + mmt[coord][box->g0][box->b0];
+    case 1:
+        return mmt[box->r1][coord][box->b1]
+             - mmt[box->r1][coord][box->b0]
+             - mmt[box->r0][coord][box->b1]
+             + mmt[box->r0][coord][box->b0];
+    case 0:
+        return mmt[box->r1][box->g1][coord]
+             - mmt[box->r1][box->g0][coord]
+             - mmt[box->r0][box->g1][coord]
+             + mmt[box->r0][box->g0][coord];
+    default:
+        return 0;
     }
-    if (axis == 1) {
-        return array[WuIndex(box->r1, coord, box->b1)]
-             - array[WuIndex(box->r1, coord, box->b0)]
-             - array[WuIndex(box->r0, coord, box->b1)]
-             + array[WuIndex(box->r0, coord, box->b0)];
-    }
-    if (axis == 2) {
-        return array[WuIndex(coord, box->g1, box->b1)]
-             - array[WuIndex(coord, box->g1, box->b0)]
-             - array[WuIndex(coord, box->g0, box->b1)]
-             + array[WuIndex(coord, box->g0, box->b0)];
-    }
-    return 0;
 }
 
 // @ 0x006e1780

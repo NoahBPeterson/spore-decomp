@@ -2389,15 +2389,17 @@ void* UIRes::Dtor(unsigned char flags)
 // @ 0x00fb32b0
 E40* Vec40::erase(E40* first, E40* last)
 {
-    E40* i = first;
-    E40* j = last;
-    while (j != end) {
-        *i = *j;
-        ++i;
-        ++j;
+    E40* const oldEnd = end;
+    E40* dst = first;
+    E40* from = last;
+    while (from != oldEnd) {
+        *dst = *from;
+        ++dst;
+        ++from;
     }
-    int n = (int)(last - first);
-    end = end + n;
+    for (; dst != oldEnd; ++dst)   // destroying an element does nothing
+        ;
+    end -= last - first;
     return first;
 }
 

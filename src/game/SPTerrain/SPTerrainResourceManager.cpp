@@ -404,58 +404,69 @@ void* __fastcall cTerrainResourceManager_ctor()
     return 0;
 }
 
+struct Elem12_00f93a20 { unsigned int w[3]; };
+struct Vec12_00f93a20 {
+    Elem12_00f93a20* mpBegin;
+    Elem12_00f93a20* mpEnd;
+    Elem12_00f93a20* mpCapacity;
+    unsigned int mAllocator;
+    Elem12_00f93a20* mpPool;         // +0x10 the inline buffer
+};
+struct E12It_00f93a20 { Elem12_00f93a20* mpCurrent; E12It_00f93a20() : mpCurrent(0) {} };
+struct E12NotTrivial_00f93a20 {};
+E12It_00f93a20   E12UninitCopyImpl_00f93a20(const Elem12_00f93a20* first, const Elem12_00f93a20* last, Elem12_00f93a20* dest, E12NotTrivial_00f93a20);  // 0x00512050
+Elem12_00f93a20* E12UninitCopyPtrImpl_00f93a20(Elem12_00f93a20* first, Elem12_00f93a20* last, Elem12_00f93a20* dest);                          // 0x00a11310
+Elem12_00f93a20* E12CopyBackward_00f93a20(Elem12_00f93a20* first, Elem12_00f93a20* last, Elem12_00f93a20* dest);                               // 0x00abced0
+Elem12_00f93a20* E12Copy_00f93a20(Elem12_00f93a20* first, Elem12_00f93a20* last, Elem12_00f93a20* dest);                                       // 0x00b84c80
+static __forceinline Elem12_00f93a20* E12UninitCopy_00f93a20(Elem12_00f93a20* first, Elem12_00f93a20* last, Elem12_00f93a20* dest)
+{
+    E12NotTrivial_00f93a20 tag;
+    const E12It_00f93a20 i(E12UninitCopyImpl_00f93a20(first, last, dest, tag));
+    return i.mpCurrent;
+}
+static __forceinline Elem12_00f93a20* E12UninitCopyPtr_00f93a20(Elem12_00f93a20* first, Elem12_00f93a20* last, Elem12_00f93a20* dest) { return E12UninitCopyPtrImpl_00f93a20(first, last, dest); }
+template <class V, class T>
+static __forceinline void E12DoInsertFromIterator_00f93a20(V* self, T* position, T* first, T* last)
+{
+    if (first != last) {
+        const unsigned int n = (unsigned int)(last - first);
+        if (n <= (unsigned int)(self->mpCapacity - self->mpEnd)) {
+            const unsigned int nExtra = (unsigned int)(self->mpEnd - position);
+            T* const pEnd = self->mpEnd;
+            if (n < nExtra) {
+                E12UninitCopy_00f93a20(pEnd - n, pEnd, pEnd);
+                self->mpEnd += n;
+                E12CopyBackward_00f93a20(position, pEnd - n, pEnd);
+                E12Copy_00f93a20(first, last, position);
+            } else {
+                T* const iTemp = first + nExtra;
+                E12UninitCopy_00f93a20(iTemp, last, pEnd);
+                self->mpEnd += n - nExtra;
+                E12UninitCopy_00f93a20(position, pEnd, self->mpEnd);
+                self->mpEnd += nExtra;
+                E12CopyBackward_00f93a20(first, iTemp, position + nExtra);
+            }
+        } else {
+            const unsigned int nPrevSize = (unsigned int)(self->mpEnd - self->mpBegin);
+            const unsigned int nGrowSize = nPrevSize > 0 ? nPrevSize * 2 : 1;
+            const unsigned int nNewSize = nGrowSize > nPrevSize + n ? nGrowSize : nPrevSize + n;
+            T* const pNewData = nNewSize ? (T*)operator new[](nNewSize * sizeof(T), "Simulator", 0, 0, "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1) : 0;
+            T* pNewEnd = E12UninitCopyPtr_00f93a20(self->mpBegin, position, pNewData);
+            pNewEnd = E12UninitCopy_00f93a20(first, last, pNewEnd);
+            pNewEnd = E12UninitCopyPtr_00f93a20(position, self->mpEnd, pNewEnd);
+            if (self->mpBegin && self->mpBegin != self->mpPool)
+                operator delete[](self->mpBegin);
+            self->mpBegin = pNewData;
+            self->mpEnd = pNewEnd;
+            self->mpCapacity = pNewData + nNewSize;
+        }
+    }
+}
+
 // @ 0x00f93a20
 extern "C" void __fastcall SpVector12_Insert(void* self, int, int position, int first, int last, int)
 {
-    if (first == last)
-        return;
-    unsigned int* v = (unsigned int*)self;
-    unsigned int n = (unsigned int)(last - first) / 0xc;
-    if (n <= ((v[2] - v[1]) / 0xc)) {
-        int mpEnd = (int)v[1];
-        unsigned int nMove = (unsigned int)(mpEnd - position) / 0xc;
-        if (n < nMove) {
-            int tail = mpEnd - (int)n * 0xc;
-            unsigned int local = 0;
-            RangeConstruct12(&local, (void*)tail, (void*)mpEnd, (void*)mpEnd);
-            v[1] = (unsigned int)mpEnd + n * 0xc;
-            CopyBackward12((void*)position, (void*)tail, (void*)mpEnd);
-            CopyRange12((void*)first, (void*)last, (void*)position);
-            return;
-        }
-        int fplus = first + (int)nMove * 0xc;
-        unsigned int outA = 0;
-        RangeConstruct12(&outA, (void*)fplus, (void*)last, (void*)mpEnd);
-        v[1] = (unsigned int)mpEnd + (n - nMove) * 0xc;
-        int mpEnd2 = (int)v[1];
-        unsigned int outB = 0;
-        RangeConstruct12(&outB, (void*)position, (void*)mpEnd, (void*)mpEnd2);
-        v[1] = (unsigned int)mpEnd2 + nMove * 0xc;
-        CopyBackward12((void*)first, (void*)fplus, (void*)(position + (int)nMove * 0xc));
-        return;
-    }
-    unsigned int size = (v[1] - v[0]) / 0xc;
-    unsigned int newCap = size * 2;
-    if (size == 0)
-        newCap = 1;
-    if (newCap <= n + size)
-        newCap = n + size;
-    void* buf = 0;
-    if (newCap != 0)
-        buf = operator new[](newCap * 0xc, (const char*)0x13f09b4, 0, 0, (char const*)0x13ebb38, 0xd1);
-    CopyPlugInConfigs((rw::audio::core::PlugInConfig const*)v[0], (rw::audio::core::PlugInConfig const*)position, (rw::audio::core::PlugInConfig*)buf);
-    void* mid = (char*)buf + (unsigned int)(position - v[0]);
-    unsigned int outC = 0;
-    RangeConstruct12(&outC, (void*)first, (void*)last, mid);
-    void* newEnd = (void*)outC;
-    CopyPlugInConfigs((rw::audio::core::PlugInConfig const*)position, (rw::audio::core::PlugInConfig const*)v[1], (rw::audio::core::PlugInConfig*)newEnd);
-    void* finalEnd = (char*)newEnd + (unsigned int)(v[1] - position);
-    unsigned int oldBegin = v[0];
-    if (oldBegin && oldBegin != v[4])
-        operator delete[]((void*)oldBegin);
-    v[0] = (unsigned int)buf;
-    v[1] = (unsigned int)finalEnd;
-    v[2] = (unsigned int)buf + newCap * 0xc;
+    E12DoInsertFromIterator_00f93a20((Vec12_00f93a20*)self, (Elem12_00f93a20*)position, (Elem12_00f93a20*)first, (Elem12_00f93a20*)last);
 }
 
 // @ 0x00f93c00

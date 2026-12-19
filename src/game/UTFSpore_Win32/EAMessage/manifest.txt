@@ -23,3 +23,6 @@
 ../src/game/UTFSpore_Win32/EAMessage.cpp  ?DoInsertValue@MessageDeque@@QAE?AUMessageDequeIter@@U2@PBUMessage@MessageQueue@Messaging@EA@@@Z  00885010  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2 /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/EAMessage.cpp  ?insert@MessageDeque@@QAE?AUMessageDequeIter@@U2@PBUMessage@MessageQueue@Messaging@EA@@@Z  00885610  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2 /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/EAMessage.cpp  ?GetServer@Messaging@EA@@YAPAVServer@12@XZ  00883860  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2 /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/EAMessage.cpp  ?grow@MessageDeque@@QAEXIH@Z  00883de0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2 /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/EAMessage.cpp  ?DequeCopyForward@@YAPAUMessageDequeIter@@PAU1@U1@11@Z  00883b80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/EAMessage.cpp  ?DequeCopyBackward@@YAPAUMessageDequeIter@@PAU1@U1@11@Z  00883c60  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2 /fp:fast /Isrc/game/include
