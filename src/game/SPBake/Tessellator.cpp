@@ -186,35 +186,29 @@ PosDst InterpRamp(u32 pos, s32 step, u32 end, const f32* src, f32* dst)
 }
 }}}  // namespace rw::audio::core
 
+#include "sse_helpers.h"
 // @ 0x0114e860
 namespace rw { namespace audio { namespace core {
+struct VoiceLatency_0114e860 {
+    char mPad00[0x28];
+    f32 mfLatency;                   // +0x28
+};
+static inline f32 Smaller_0114e860(f32 a, f32 b) { return a < b ? a : b; }
 void Resample::SetResampleIncrement(f32 ratio)
 {
     mfRequestedRatio = ratio;
-
-    s32 inc;
-    if (ratio < 4.0f) {
-        if (0.0f < ratio)
-            inc = _mm_cvtss_si32(_mm_set_ss(ratio * 65536.0f)); // cvtss2si: round-nearest
-        else
-            inc = 0;
-    } else {
-        inc = 0x40000;
-    }
-    miIncr16_16 = inc;
-
-    const f32 actual = (f32)inc * (1.0f / 65536.0f);
-    mfActualRatio = actual;
-
-    f32 latency = 1.0f / actual;
-    if (!(10000.0f > latency))
-        latency = 10000.0f;
-
-    f32* pVoice = (f32*)mpVoice;
-    pVoice[0x28 / 4] += latency - mfLatency;
+    if (ratio >= 4.0f)
+        miIncr16_16 = 0x40000;
+    else if (ratio <= 0.0f)
+        miIncr16_16 = 0;
+    else
+        miIncr16_16 = SseRoundToInt(ratio * 65536.0f);
+    mfActualRatio = (f32)miIncr16_16 * (1.0f / 65536.0f);
+    const f32 latency = Smaller_0114e860(1.0f / mfActualRatio, 10000.0f);
+    VoiceLatency_0114e860* const voice = (VoiceLatency_0114e860*)mpVoice;
+    voice->mfLatency += latency - mfLatency;
     mfLatency = latency;
-}
-}}}  // namespace rw::audio::core
+}}}}  // namespace rw::audio::core
 
 // @ 0x0114e8f0
 namespace rw { namespace audio { namespace core {
