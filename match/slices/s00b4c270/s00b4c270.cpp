@@ -869,3 +869,76 @@ void Command::Dispatch(int a, int b, float fValue)
     }
 }
 }  // namespace port_00b4c600
+
+// ---------------------------------------------------------------------------
+// 0x00b4c9a0: the same code as 0x00b4c9a0, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00b4c9a0 {
+struct Value {
+    unsigned first;
+    int      mnData04[9];
+};
+struct Node {
+    Value mValue;
+    Node* mpNext;                   // +0x28
+};
+struct Iterator {
+    Node*  mpNode;
+    Node** mpBucket;
+    Iterator(Node* pNode, Node** pBucket) : mpNode(pNode), mpBucket(pBucket) {}
+};
+struct Result {
+    Iterator first;
+    bool     second;
+    Result(Node* pNode, Node** pBucket, bool b) : first(pNode, pBucket), second(b) {}
+};
+struct Rehash {
+    bool     first;
+    unsigned second;
+};
+struct RehashPolicy {
+    Rehash GetRehashRequired(unsigned nBucketCount, unsigned nElementCount, unsigned nElementAdd) const; // 0x00921440
+};
+struct KeyHash { unsigned operator()(unsigned k) const { return k; } };
+struct Tag {};
+// eastl::hashtable
+struct IndexTable {
+    KeyHash      mHash;
+    Node**       mpBucketArray;     // +0x04
+    unsigned     mnBucketCount;     // +0x08
+    unsigned     mnElementCount;    // +0x0c
+    RehashPolicy mRehashPolicy;     // +0x10
+    Node* DoFindNode(Node* pNode, const unsigned& k) const
+    {
+        for (; pNode; pNode = pNode->mpNext) {
+            if (k == pNode->mValue.first)
+                return pNode;
+        }
+        return 0;
+    }
+    Node* DoAllocateNode(const Value& value);                       // 0x00b4c6d0
+    void   DoRehash(unsigned nBucketCount);                         // 0x00b3f100
+    Result DoInsertValue(const Value& value, Tag);
+};
+
+// @ 0x00b4c9a0
+Result IndexTable::DoInsertValue(const Value& value, Tag)
+{
+    const unsigned c = mHash(value.first);
+    unsigned       n = c % mnBucketCount;
+    Node* const    pNode = DoFindNode(mpBucketArray[n], value.first);
+    if (pNode == 0) {
+        const Rehash bRehash = mRehashPolicy.GetRehashRequired(mnBucketCount, mnElementCount, 1);
+        Node* const  pNodeNew = DoAllocateNode(value);
+        if (bRehash.first) {
+            n = c % bRehash.second;
+            DoRehash(bRehash.second);
+        }
+        pNodeNew->mpNext = mpBucketArray[n];
+        mpBucketArray[n] = pNodeNew;
+        ++mnElementCount;
+        return Result(pNodeNew, mpBucketArray + n, true);
+    }
+    return Result(pNode, mpBucketArray + n, false);
+}
+}  // namespace port_00b4c9a0
