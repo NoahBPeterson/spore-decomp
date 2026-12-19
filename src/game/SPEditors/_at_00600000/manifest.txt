@@ -42,3 +42,4 @@
 ../src/game/SPEditors/_at_00600000.cpp  ?HandleUIMessage@cInsertDiscDialog_s0060_b730@UI@@QAE_NPAX0@Z  0060b910  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEditors/_at_00600000.cpp  ??1InsertDisc@UI@@QAE@XZ  0060b9e0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEditors/_at_00600000.cpp  ?HandleMessage@InsertDisc@UI@@UAE_NIPAX@Z  0060ba40  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPEditors/_at_00600000.cpp  ?Show@InsertDisc@UI@@UAEXXZ  0060bae0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
