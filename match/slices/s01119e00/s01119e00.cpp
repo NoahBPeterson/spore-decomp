@@ -659,78 +659,40 @@ void hkGeomConvexHullBuilder::validateNeighbours(const hkGeomConvexHullTolerance
 // @ 0x0111a9e0
 hkBool hkGeomConvexHullBuilder::isValidEdgeCheck(hkGeomHull& hull, hkGeomEdge* edge, int flag)
 {
-	const hkGeomEdge* base = hull.m_edges.m_data;
-
-	hkGeomEdge* stackBuf[128];
-	hkArray<hkGeomEdge*> stack;
-	stack.m_data = stackBuf;
-	stack.m_size = 1;
-	stack.m_capacityAndFlags = (int)0x80000080;
-	stack.m_data[0] = edge;
-
-	hkBool result;
-	for (;;)
+	hkGeomEdge* const edges = hull.m_edges.m_data;
+	hkInplaceArray<hkGeomEdge*, 128> pending;
+	pending.pushBack(edge);
+	do
 	{
-		hkGeomEdge* e = stack.m_data[--stack.m_size];
-		hkGeomEdge* cur = e;
-		for (;;)
+		hkGeomEdge* const start = pending[pending.m_size - 1];
+		pending.m_size--;
+		hkGeomEdge* current = start;
+		do
 		{
-			cur = (hkGeomEdge*)((const char*)base + (int)cur->m_next * 8);
-			switch (cur->m_flag)
+			current = &edges[current->m_next];
+			switch (current->m_flag)
 			{
 			case 1:
 			case 3:
-				if ((int)cur->m_flag != flag)
-				{
-					result.m_bool = 0;
-					goto done;
-				}
+				if (current->m_flag != flag)
+					return false;
 				break;
 			case 2:
 				if (flag == 3)
-				{
-					if (cur->m_flag != 3)
-					{
-						result.m_bool = 0;
-						goto done;
-					}
-					break;
-				}
-				break;
-			default:
+					continue;
 				break;
 			}
-			cur->m_flag = (uint16_t)flag;
-			if (cur == e)
-				break;
-		}
-		/* twin walk */
-		hkGeomEdge* t = (hkGeomEdge*)((const char*)base + (int)e->m_next * 8);
-		hkGeomEdge* tEnd = t;
+			current->m_flag = (uint16_t)flag;
+		} while (current != start);
+
+		hkGeomEdge* walk = start;
 		do
 		{
-			hkGeomEdge* twin = (hkGeomEdge*)((const char*)base + (int)t->m_twin * 8);
-			t = (hkGeomEdge*)((const char*)base + (int)t->m_next * 8);
+			walk = &edges[walk->m_next];
+			hkGeomEdge* const twin = &edges[walk->m_twin];
 			if (twin->m_flag == 0)
-			{
-				if (stack.m_size == stack.getCapacity())
-					hkArrayUtil::_reserveMore(&stack, 4);
-				((hkGeomEdge**)stack.m_data)[stack.m_size] = twin;
-				stack.m_size++;
-			}
-		} while (t != tEnd);
-
-		if (stack.m_size == 0)
-		{
-			result.m_bool = 1;
-			if ((stack.m_capacityAndFlags & 0x80000000) == 0)
-				hkThreadMemory::getInstance().deallocateChunk(stack.m_data, stack.getCapacity() * 4, HK_MEMORY_CLASS_ARRAY);
-			return result;
-		}
-	}
-
-done:
-	if ((stack.m_capacityAndFlags & 0x80000000) == 0)
-		hkThreadMemory::getInstance().deallocateChunk(stack.m_data, stack.getCapacity() * 4, HK_MEMORY_CLASS_ARRAY);
-	return result;
+				pending.pushBack(twin);
+		} while (walk != start);
+	} while (pending.m_size != 0);
+	return true;
 }
