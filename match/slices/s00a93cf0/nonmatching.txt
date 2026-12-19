@@ -12,4 +12,4 @@
 00a943a0 135 FUN_00a943a0: complete; the scale/speed recompute from the owner matches, difference is the x87 staging and the field store order, 196 vs 201 B.
 00a94470 566 FUN_00a94470: complete; the constructor seeds the same fields and registers the same vtable, difference is the inline base-ctor expansion and store ordering, 787 vs 820 B.
 00a94800 290 FUN_00a94800: complete; Init binds the owner, seeds the fields and registers, difference is the call ordering around the manager registration, 310 vs 318 B.
-00a94940 469 FUN_00a94940: complete; UpdateTransform assigns the transforms and derives the world position, difference is the matrix copy scheduling, 505 vs 558 B.
+00a94940 469 regalloc: 2026-12-19: 47 differing lines left. Earlier: FUN_00a94940: complete; UpdateTransform assigns the transforms and derives the world position, difference is the matrix copy scheduling, 505 vs 558 B.
