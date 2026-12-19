@@ -1767,10 +1767,68 @@ extern "C" void TextureManagerDtorStub(void)
     // PARTIAL: ~cTextureManager with EH frame and refcount releases.
 }
 
+void    __cdecl DestroyRaster_7ab460(void* p);                                  // 0x00761110
+struct TextureListNode_7ab460 {
+    TextureListNode_7ab460* mpNext; TextureListNode_7ab460* mpPrev;
+    char pad_08[0x1c];
+    TexMgrIfaceRef mRaster;      // +0x24
+    int pad_28;
+    TexMgrJobRef mJob;           // +0x2c
+    static __forceinline void operator delete(void* p) { *(void**)p = g_TextureNodeFreeList; g_TextureNodeFreeList = p; }
+    __forceinline void Remove() { TextureListNode_7ab460* const prev = mpPrev; TextureListNode_7ab460* const next = mpNext; prev->mpNext = next; next->mpPrev = prev; mpPrev = mpNext = 0; }
+};
+static __forceinline void ReleaseTexture_7ab460(char*& ref)
+{
+    char* p = ref;
+    if (p != 0) {
+        ref = 0;
+        volatile long* rc = (volatile long*)(p + 8);
+        _InterlockedDecrement(rc);
+        if (_InterlockedExchangeAdd(rc, 0) < 1)
+            _InterlockedIncrement(rc);
+        else
+            _InterlockedExchangeAdd(rc, 0);
+    }
+}
 // @ 0x007ab460
 bool SP::cTextureManager::Shutdown()
 {
-    // PARTIAL: full teardown path.
+    TextureManagerImpl* const self = (TextureManagerImpl*)this;
+    if (self->mIsInitialized) {
+    ReleaseTexture_7ab460(*(char**)&self->mPlaceholderSpecGlossMap);
+    ReleaseTexture_7ab460(*(char**)&self->mPlaceholderNormalMap);
+    self->mLoadQueue.ClearEntries();
+    self->mIsInitialized = false;
+    TextureListNode_7ab460* it = (TextureListNode_7ab460*)self->mTextureInstances.mpNext;
+    TextureListNode_7ab460* const head = (TextureListNode_7ab460*)&self->mTextureInstances;
+    while (it != head) {
+        struct Step { static __forceinline TextureListNode_7ab460* Next(TextureListNode_7ab460*& p) { TextureListNode_7ab460* const old = p; p = p->mpNext; return old; } };
+        TextureListNode_7ab460* const node = Step::Next(it);
+        node->Remove();
+        node->~TextureListNode_7ab460(); TextureListNode_7ab460::operator delete(node);
+    }
+    TextureInstanceMap& map = self->mTextureInstanceMap;
+    map.DoFreeNodes(map.mpBucketArray, map.mnBucketCount);
+    map.mnElementCount = 0;
+    for (TextureListNode_7ab460* p = head->mpNext; p != head; ) {
+        TextureListNode_7ab460* const next = p->mpNext;
+        p->mpPrev = 0;
+        p->mpNext = 0;
+        p = next;
+    }
+    head->mpPrev = head;
+    head->mpNext = head;
+    self->mUpdateCursor = 0;
+    if (self->mInvalidRaster != 0) {
+        DestroyRaster_7ab460(self->mInvalidRaster);
+        self->mInvalidRaster = 0;
+    }
+    if (self->mLoadingRaster != 0) {
+        DestroyRaster_7ab460(self->mLoadingRaster);
+        self->mLoadingRaster = 0;
+    }
+    return true;
+    }
     return false;
 }
 

@@ -1058,20 +1058,25 @@ bool cCollectableItems::AreAllSetsLocked(int maxLevel)
     return allLocked;
 }
 
-// NM 0x005970d0: aligned frame (and esp,-8) and inlined operator[] differ
+struct Helper_5970d0 {
+    static __forceinline uint8_t& StatusOf(ItemStatusMap& map, const uint64_t& key)
+    {
+        const ItemStatusMap::iterator it = map.find(key);
+        if (it != map.end())
+            return (*it.operator->()).second;
+        const ItemStatusMap::insert_return_type r = map.DoInsertValue(ItemStatusMap::value_type(key, uint8_t()), eastl::true_type());
+        return (*r.first.operator->()).second;
+    }
+};
 // @ 0x005970d0
 void cCollectableItems::LockItemsBeyond(int count)
 {
     if (count > 0) {
         for (cItemSetEntry* node = mItemSets.begin(); node != mItemSets.end(); node = RBTreeIncrement(node)) {
             const int n = (int)(node->mpEnd - node->mpBegin);
-            int kept = 0;
-            for (int i = 0; i < n; ++i) {
-                const uint64_t& item = node->mpBegin[i];
-                ItemStatusMap::iterator it = mItemStatusInfos.find(item);
-                if (it == mItemStatusInfos.end())
-                    it = mItemStatusInfos.DoInsertValue(ItemStatusMap::value_type(item, 0), eastl::true_type()).first;
-                uint8_t& flags = it->second;
+            int i = 0; int kept = 0;
+            for (; i < n; ++i) {
+                uint8_t& flags = Helper_5970d0::StatusOf(mItemStatusInfos, node->mpBegin[i]);
                 if (!(flags & 1)) {
                     if (kept < count) {
                         ++kept;

@@ -21,7 +21,7 @@ struct SASystem;       // SP::Audio::cSystem
 AudioSystem* GetSystemAT();                 // 0x00a206f0
 EapdSystem*  EapdGetSingletonPtr();         // 0x00a67c60
 SASystem*    SPGetSystem();                 // 0x00a421f0
-void __cdecl operator_delete(void*);        // 0x00f47380
+__declspec(nothrow) void __cdecl operator_delete(void*);        // 0x00f47380
 void* __cdecl operator_new_swarm(u32, const char*, int, int, int, int); // 0x00f473a0
 void FUN_00572020(void*, int);              // 0x00572020
 void FUN_009fbc50(void* p, float x, float y, float z); // 0x009fbc50
@@ -126,12 +126,33 @@ struct AggSub {
     void  PushBack(IPrimitive* p);  // 0xa36e80
 };
 
-struct PRespX {
-    void*         vtbl0;      // +0x00
-    void*         vtbl1;      // +0x04
-    int           mRefCount;  // +0x08
-    ResponseCurve mCurve;     // +0x0c
-    IPrimitive*   mpPrimitive;// +0x370
+// The two bases, the curve member and the owned primitive of PRespX.
+struct PRespIface {
+    void* vtbl0;              // +0x00
+    ~PRespIface() { vtbl0 = &g_gme_editor; }
+};
+struct PRespCounted {
+    void* vtbl1;              // +0x00
+    int   mRefCount;          // +0x04
+    PRespCounted() { vtbl1 = &g_gme_refcount; mRefCount = 0; }
+    ~PRespCounted() { vtbl1 = &g_gme_refcount; }
+};
+struct PRespCurve : ResponseCurve {
+    PRespCurve(int) { Ctor(); }
+    ~PRespCurve() { void* buf = *(void**)this; if (buf && buf != *(void**)((char*)this + 0x10)) operator_delete(buf); }
+};
+struct PRespPrimitive {
+    IPrimitive* mpObject;
+    PRespPrimitive() : mpObject(0) {}
+    ~PRespPrimitive() { if (mpObject) mpObject->v04(); }
+    void operator=(IPrimitive* p) { mpObject = p; }
+    operator IPrimitive*() const { return mpObject; }
+    IPrimitive* operator->() const { return mpObject; }
+};
+
+struct PRespX : PRespIface, PRespCounted {
+    PRespCurve     mCurve;     // +0x0c
+    PRespPrimitive mpPrimitive;// +0x370
     bool          mbDirty;    // +0x374
     u8            pad375[3];
     int           mModify;    // +0x378
@@ -207,7 +228,7 @@ void AggSub::PushBack(IPrimitive* p)
 bool PRespX::Reconfigure()
 {
     if (mpPrimitive) {
-        int a = ((int (__thiscall*)(void*))((*(void***)mpPrimitive)[0x30 / 4]))(mpPrimitive);
+        int a = ((int (__thiscall*)(void*))((*(void***)(IPrimitive*)mpPrimitive)[0x30 / 4]))(mpPrimitive);
         int b = ((int (__thiscall*)(void*))((*(void***)this)[0x30 / 4]))(this);
         if (a == b)
             mpPrimitive->v14();
@@ -267,30 +288,16 @@ PRespX::~PRespX()
 {
     vtbl0 = &g_prX_base0;
     vtbl1 = &g_prX_base1;
-    if (mpPrimitive)
-        mpPrimitive->v04();
-    void* buf = *(void**)((char*)this + 0xc);
-    if (buf && buf != *(void**)((char*)this + 0x1c))
-        operator_delete(buf);
-    vtbl1 = &g_gme_refcount;
-    vtbl0 = &g_gme_editor;
 }
 
 // @ 0x00a37160
 // ---- PRespX::PRespX @ 0x00a37160 -----------------------------------------
 PRespX::PRespX(int arg)
-{
-    vtbl1 = &g_gme_refcount;
-    mRefCount = 0;
-    mCurve.Ctor();
-    vtbl0 = &g_prX_base0;
-    vtbl1 = &g_prX_base1;
-    mpPrimitive = 0;
-    mbDirty = true;
-    mModify = 0;
-    mValue = g_prX_default;
+    : mCurve((vtbl0 = &g_prX_base0, vtbl1 = &g_prX_base1, 0)){
+    const int a = *(volatile int*)&arg; const float def = g_prX_default;
+    mbDirty = true; mModify = 0; mValue = def;
     mb384 = false;
-    m388 = arg;
+    m388 = a;
     mCurve.SetResponseCurveData(g_prX_data, 2);
 }
 

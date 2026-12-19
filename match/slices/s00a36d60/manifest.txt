@@ -19,3 +19,5 @@ slices/s00a36d60/s00a36d60.cpp  ??0cEmitterEAPD@@QAE@XZ  00a37b10  /O2 /MD /Gy /
 slices/s00a36d60/s00a36d60.cpp  ?ComputeGainAttenuation@cEmitterModelSound@@QAEMPAX000@Z  00a37b70  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 slices/s00a36d60/s00a36d60.cpp  ?Release@Sound@@QAEHXZ  00a37c10  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 slices/s00a36d60/s00a36d60.cpp  ?ApplyEffect@SoundEffect@@QAEXMHPAX@Z  00a37480  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
+slices/s00a36d60/s00a36d60.cpp  ??0PRespX@@QAE@H@Z  00a37160  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-
+slices/s00a36d60/s00a36d60.cpp  ??1PRespX@@QAE@XZ  00a370d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-

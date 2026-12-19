@@ -11,3 +11,4 @@ slices/s005962e0/s005962e0.cpp  ?DoInsertValues@fixed_vector_u64@SP@@QAEXPA_KIAB
 slices/s005962e0/s005962e0.cpp  ?AreAllSetsLocked@cCollectableItems@SP@@QAE_NH@Z  00597060  /O2 /MD /Gy /TP /GS-
 slices/s005962e0/s005962e0.cpp  ??0?$FixedHashMap@$03$0BI@$04U?$HashTable@$03$0BI@$07@FixedHash@@@FixedHash@@QAE@ABU01@@Z  005965e0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast
 slices/s005962e0/s005962e0.cpp  ??$WriteContents@U?$Map@_KU?$TypedValue@U?$ValueType@E@ContainerWriter@@@ContainerWriter@@@ContainerWriter@@U?$HashTable@U?$Pair@_KE@ContainerWriter@@@2@@ContainerWriter@@YA_NPAUWriter@0@PBDPBU?$HashTable@U?$Pair@_KE@ContainerWriter@@@0@@Z  005962e0  /O2 /MD /Gy /TP /GS-
+slices/s005962e0/s005962e0.cpp  ?LockItemsBeyond@cCollectableItems@SP@@QAEXH@Z  005970d0  /O2 /MD /Gy /TP /GS-

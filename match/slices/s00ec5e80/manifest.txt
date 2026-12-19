@@ -8,3 +8,4 @@ slices/s00ec5e80/s00ec5e80.cpp  ?FUN_00ec6d00@@YAPAXXZ  00ec6d00  /O2 /MD /Gy /E
 slices/s00ec5e80/s00ec5e80.cpp  ?FUN_00ec67d0@@YIEPAUTickCtx@@PAXH1@Z  00ec67d0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast
 slices/s00ec5e80/s00ec5e80.cpp  ?OnCard@cTestScript@@QAEEH@Z  00ec6820  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast
 slices/s00ec5e80/s00ec5e80.cpp  ?KillMessage@cTestScript@@QAEXHH@Z  00ec64b0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast
+slices/s00ec5e80/s00ec5e80.cpp  ?FUN_00ec6940@@YAHPAMM@Z  00ec6940  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast

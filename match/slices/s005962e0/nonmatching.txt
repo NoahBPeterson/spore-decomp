@@ -2,4 +2,3 @@
 00596a30  265  visibility test and counter pointer handling differ
 00596be0  320  push_back/unique-erase register allocation differs
 00596e60  97  counting-map iteration register allocation differs
-005970d0  210  aligned frame (and esp,-8) and inlined operator[] differ

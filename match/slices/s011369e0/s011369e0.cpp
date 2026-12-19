@@ -4,6 +4,7 @@
 // Flags: /vc71 /O2 /MD /Gy /TP /arch:SSE
 
 // addresses retail relocates here, named so the build relocates them too
+extern "C" char g_14a7f54[];  // 0x014a7f54 VuMeter vtable
 extern "C" char g_14bc0fc[];
 extern "C" char g_15bae10[];
 extern "C" char g_15bae30[];
@@ -350,32 +351,32 @@ int __cdecl FUN_01136f80(int param_1)
 }
 
 // ---------------------------------------------------------------------------
-// @ 0x01136fa0
 // ---------------------------------------------------------------------------
+struct MixerHost_1136fa0 { char pad_00[0x60]; TimerMgr mTimers; char pad_61[0xc0 - 0x61]; float mSampleRate; };
+struct VuMeter_1136fa0 { void* mVtable; MixerHost_1136fa0* mHost; int mField8; float* mLevels; int pad_10[5]; char mTimer[0x1c]; struct { float mLevel; int mPad; } mSlots[18]; };
+// @ 0x01136fa0
 bool __cdecl FUN_01136fa0(int* param_1)
 {
+	VuMeter_1136fa0* const self = (VuMeter_1136fa0*)param_1;
 	if (param_1 != 0)
 	{
-		*param_1 = 0x014a7f54;
-		((PlugIn*)((char*)param_1 + 0x24))->Initialize();
+		self->mVtable = g_14a7f54;
+		((PlugIn*)self->mTimer)->Initialize();
 	}
 	param_1[3] = (int)(param_1 + 0x10);
 	*(uint8_t*)((char*)param_1 + 0x14d) = 0;
-	*(int16_t*)((char*)param_1 + 0x148) =
-		(int16_t)Cvtss2si(*(float*)(param_1[1] + 0xc0) * 0.01f);
-	for (int off = 0; off < 0x90; off += 8)
-		*(float*)((char*)param_1 + 0x40 + off) = 0.0f;
+	*(int16_t*)((char*)param_1 + 0x148) = (int16_t)SseRoundToInt(self->mHost->mSampleRate * 0.01f);
+	for (int i = 0; i < 18; i++)
+		self->mSlots[i].mLevel = 0.0f;
 	*(uint8_t*)((char*)param_1 + 0x14c) = 0;
 	FUN_01136e10((int)param_1);
 	*(int16_t*)((char*)param_1 + 0x14a) = 0;
-	for (int i = 0; i < 6; i++)
+	for (unsigned i = 0; i < 6; i++)
 		((EALayer3CoreH*)param_1)->FUN_0114a4a0(i);
-	char ok = ((TimerMgr*)(param_1[1] + 0x60))->AddTimer((void*)((char*)param_1 + 0x24),
-	                                                      (void*)&FUN_01136ee0, param_1, "VuMeter", 1, 1);
-	if (ok != 0)
-		return 0;
+	MixerHost_1136fa0* host = self->mHost; if (host->mTimers.AddTimer(self->mTimer, (void*)&FUN_01136ee0, param_1, "VuMeter", 1, 1))
+		return false;
 	*(uint8_t*)((char*)param_1 + 0x14d) = 1;
-	return 1;
+	return true;
 }
 
 // ---------------------------------------------------------------------------

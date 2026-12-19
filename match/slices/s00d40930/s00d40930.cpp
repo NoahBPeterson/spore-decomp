@@ -219,3 +219,133 @@ void __stdcall FUN_00d414e0(uint32_t tuningId)
     case 2: return;
     }
 }
+
+// ---------------------------------------------------------------------------
+// 0x00d40930  the tribe game's step to the next level: once enough of the level's collectables are unlocked, the
+// tribes and the tools of that level are removed (a tribe with a live presence is only marked) and the counter moves on
+// ---------------------------------------------------------------------------
+struct cTribe_d40930;
+struct TribeVector_d40930 { cTribe_d40930** mpBegin; cTribe_d40930** mpEnd; };
+
+struct TribePresence_d40930 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
+    virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c();
+    virtual void v40(); virtual void v44();
+    virtual bool IsActive();                        // +0x48
+};
+
+struct cTribe_d40930 {
+    char                 pad_00[0x28];
+    uint32_t             mArchetype;                // +0x28
+    char                 pad_2c[8];
+    TribePresence_d40930 mPresence;                 // +0x34
+    char                 pad_38[0xa3 - 0x38];
+    bool                 mFlagA3;                   // +0xa3
+    char                 pad_a4[0x110 - 0xa4];
+    int                  mState;                    // +0x110
+
+    void FUN_00c40200();                            // 0x00c40200
+    void FUN_00c40830(float time, int mode);        // 0x00c40830
+};
+
+struct ITool_d40930 {
+    virtual void AddRef();
+    virtual void Release();                         // +0x04
+    char     pad_04[0x10c - 4];
+    uint32_t mType;                                 // +0x10c
+    uint32_t mArchetype;                            // +0x110
+    char     pad_114[0x1a4 - 0x114];
+    void*    mpOwner;                               // +0x1a4
+};
+
+void __cdecl FreeBlock(void* p);                    // 0x00f47380
+
+// vector<intrusive_ptr<T>> with the sp_vector_allocator, whose blocks carry a header word
+struct ToolVector_d40930 {
+    ITool_d40930** mpBegin;
+    ITool_d40930** mpEnd;
+    ITool_d40930** mpCapacity;
+    int            mAllocator[2];
+
+    ToolVector_d40930(const ToolVector_d40930& other);    // 0x00ba95a0
+
+    static __forceinline void Release(ITool_d40930** first, ITool_d40930** last)
+    {
+        for (ITool_d40930** p = first; p < last; ++p) {
+            if (*p != 0)
+                (*p)->Release();
+        }
+        if (first != 0 && ((int*)first)[-1] != 0)
+            FreeBlock(first);
+    }
+};
+struct ToolData_d40930 { int mField0; ToolVector_d40930 mTools; };
+
+struct cCollectables_d40930 { bool FUN_00597060(int level); };                         // 0x00597060
+struct cTerrainSphere_d40930 { char pad_0000[0x10e8]; cCollectables_d40930* mpCollectables; };
+struct cNounManager_d40930 {
+    cTerrainSphere_d40930* GetCurrentTerrainSphere();                                  // 0x00f67d90
+    TribeVector_d40930*    GetTribes();                                                // 0x00d3f9b0
+    ToolData_d40930*       GetGameDataVector(void (*a)(), void (*b)(), void (*c)(), void (*d)(), uint32_t type);   // 0x00b21340
+    void                   RemoveNoun(void* noun);                                     // 0x00b225d0
+};
+cNounManager_d40930* __cdecl NounManager_d40930();   // 0x00b3d300
+void FUN_00cd7d10();                                // 0x00cd7d10
+void FUN_00d3d420();                                // 0x00d3d420
+void FUN_00ace070();                                // 0x00ace070
+void FUN_00b1e500();                                // 0x00b1e500
+
+struct cTribeGame_d40930 { char pad_00[0xe0]; int mLevel; };
+extern cTribeGame_d40930* g_169e294;                // 0x0169e294
+
+// @ 0x00d40930
+void FUN_00d40930()
+{
+    cTerrainSphere_d40930* sphere = NounManager_d40930()->GetCurrentTerrainSphere();
+    if (sphere == 0 || sphere->mpCollectables == 0)
+        return;
+    int& level = g_169e294->mLevel;
+    if (level > 4 || !sphere->mpCollectables->FUN_00597060(level))
+        return;
+
+    uint32_t archetype = 0;
+    switch (level) {
+    case 1: archetype = 0x57f31d0e; break;
+    case 2: archetype = 0x57f31d0d; break;
+    case 3: archetype = 0x57f31d0c; break;
+    case 4: archetype = 0x57f31d0b; break;
+    }
+
+    cNounManager_d40930* nouns = NounManager_d40930();
+    const TribeVector_d40930& tribes = *nouns->GetTribes();
+    const uint32_t count = tribes.mpEnd - tribes.mpBegin;
+    for (uint32_t i = 0; i < count; ++i) {
+        cTribe_d40930* tribe = tribes.mpBegin[i];
+        if (tribe != 0 && tribe->mState == 2 && tribe->mArchetype == archetype) {
+            if (tribe->mPresence.IsActive()) {
+                tribe->FUN_00c40200();
+                tribe->mFlagA3 = false;
+                tribe->FUN_00c40830(0.5f, 1);
+            } else {
+                nouns->RemoveNoun(tribe);
+            }
+        }
+    }
+
+    {
+        ToolVector_d40930 tools(nouns->GetGameDataVector(&FUN_00cd7d10, &FUN_00d3d420, &FUN_00ace070, &FUN_00b1e500, 0x36be27e)->mTools);
+        ITool_d40930** const& firstRef = tools.mpBegin; ITool_d40930** const first = *(ITool_d40930** volatile*)&tools.mpBegin; ITool_d40930** const last = *(ITool_d40930** volatile*)&tools.mpEnd; (void)firstRef;
+        for (ITool_d40930** it = first; it != last; ++it) {
+            ITool_d40930* tool = *it;
+            if (tool != 0 && tool->mType == 0x3a2511e && tool->mArchetype == archetype) {
+                if (tool->mpOwner != 0)
+                    nouns->RemoveNoun(tool->mpOwner);
+                nouns->RemoveNoun(tool);
+            }
+        }
+        ToolVector_d40930::Release(first, last);
+    }
+    ++level;
+}

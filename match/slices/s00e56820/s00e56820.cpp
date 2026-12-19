@@ -490,7 +490,8 @@ int FUN_00e573e0(char* a, char* b) {
 // @ 0x00e57460
 bool FUN_00e57460(char* a, char* b) {
   if (*(int*)(a + 0x108) == *(int*)(b + 0x108)) return true;
-  if (*(char*)(a + 0x112) == 1 || *(char*)(b + 0x112) == 1) return false;
+  if (*(char*)(a + 0x112) == 1) return false;
+  if (*(char*)(b + 0x112) == 1) return false;
   Ref t; t.Init();
   char* oa = (char*)thunk_FUN_00e823a0(*(int*)(a + 0x108), &t);
   if (*(char*)(oa + 0x301) == 1 && *(int*)b == *(int*)(G + 0x411c)) {
@@ -523,15 +524,11 @@ static inline int* SelectedEater19(char* def)
   int* candidate;
   switch (which) {
     case 0: candidate = (int*)(def + 0x248); break;
-    case 1: goto fallback;
+    case 1: return (int*)(def + 0xe0);
     case 2: candidate = (int*)(def + 0x194); break;
     default: return (int*)(def + 0xe0);
   }
-  if (*candidate == -1) {
-fallback:
-    return (int*)(def + 0xe0);
-  }
-  return candidate;
+  return *candidate == -1 ? (int*)(def + 0xe0) : candidate;
 }
 
 // @ 0x00e57560

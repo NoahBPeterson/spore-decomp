@@ -2692,35 +2692,42 @@ void SimGame::f4c80(float* dir)
     esi->mbD4 = 1;
 }
 
+struct PlanetList_1004e50 { char pad_00[0x10]; ::cPlanet** mpBegin; ::cPlanet** mpEnd; };
+struct CivRecord_1004e50 { void FUN_00b8d950(int); H00b8de30* pad; };
+struct AchievementsController_1004e50 { void FUN_00676e90(u32 id, int count); };     // 0x00676e90
+extern "C" AchievementsController_1004e50* __cdecl FUN_00675250();                    // 0x00675250
+struct StarManager_1004e50 { void* FUN_00ba70a0(); };                                  // 0x00ba70a0
+struct SolarTransition_1004e50 { void FUN_00fde3e0(int); };                            // 0x00fde3e0
 // @ 0x01004e50
 namespace SP {
 void BlowUpPlanet()
 {
-    if (FUN_01021080() != 0) return;
-    void* rec = FUN_010212a0();
+    struct Key3 { int x, y, z; Key3() : x(0), y(0), z(0) {} };
+    if (FUN_01021080() != 0)
+        return;
+    void* record = FUN_010212a0();
     void* planet = FUN_01021260();
-    int sortv = (int)(intptr_t)((::cBioElemSort*)E(rec))->SortBanners();
-    E(rec)->FUN_00b8d950(1);
-    FUN_00c706d0(rec, 0);
-    void* ach = SP::Achievements::GetController(0x5c54d48f, 1);
-    ((void(__thiscall*)(void*, u32, int))VTP(ach)[0])(ach, 0x5c54d48f, 1);
-    void* sm = FUN_00b3d2a0();
-    int m = (int)(intptr_t)FUN_00ba70a0();
-    if (sortv == m) {
-        if (E((void*)sortv)->FUN_00bbaa60(0) == (int)(intptr_t)rec) {
-            void* ach2 = SP::Achievements::GetController(0xc280a311, 1);
-            ((void(__thiscall*)(void*, u32, int))VTP(ach2)[0])(ach2, 0xc280a311, 1);
+    void* star = (void*)((::cBioElemSort*)record)->SortBanners();
+    E(record)->FUN_00b8d950(1);
+    FUN_00c706d0(record, 0);
+    FUN_00675250()->FUN_00676e90(0x5c54d48f, 1);
+    if (star == ((StarManager_1004e50*)FUN_00b3d2a0())->FUN_00ba70a0() && record == (void*)E(star)->FUN_00bbaa60(0))
+        FUN_00675250()->FUN_00676e90(0xc280a311, 1);
+    PlanetList_1004e50* solar = (PlanetList_1004e50*)((::S_00c8b770*)::FUN_01021230())->Get();
+    if (solar != 0) {
+        const int count = solar->mpEnd - solar->mpBegin;
+        for (int i = 0; i < count; ++i) {
+            ::cPlanet* other = solar->mpBegin[i];
+            if (E(other)->FUN_00c71530() == planet) {
+                void* moon = other->mpCiv13c;
+                E(moon)->FUN_00b8d950(1);
+                FUN_00c706d0(moon, 0);
+            }
         }
     }
-    void* star = (void*)FUN_01021230(0);
-    void* ss = (void*)((::S_00c8b770*)E(star))->Get();
-    (void)ss;
-    E(rec)->FUN_00bb9c40(1);
-    u32 locals[16] = {0};
-    FUN_00e39ab0(0x57779cbb, 0, 0, 0, 0);
-    void* t = FUN_00fd9c60(0);
-    FUN_00fde3e0(t);
-    (void)sm; (void)planet; (void)locals;
+    E(star)->FUN_00bb9c40(1);
+    Key3 a, b, c, d; FUN_00e39ab0(0x57779cbb, 0, &d, &c, (u32)((::cStarRecordRef_s00ce_6950*)record)->GetCommContext(), 0, &b, &a);
+    ((SolarTransition_1004e50*)FUN_00fd9c60())->FUN_00fde3e0(0);
 }
 }  // namespace SP
 

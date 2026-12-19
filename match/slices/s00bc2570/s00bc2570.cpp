@@ -185,18 +185,18 @@ void cTimeOfDay::FUN_00bc28c0(float len)
 // @ 0x00bc2900 — build the (inverse-transformed) rotation matrix of a planet.
 void* FUN_00bc2900(void* out, cPlanet* p)
 {
+    struct V3 { float x, y, z; };
     cSPTransform xf;
-    xf.mModCount = 0;
     xf.mFlags = 0;
+    xf.mModCount = 0;
     xf.mScale = 1.0f;
     xf.mRotation.Assign(g_identity.m);
 
-    float* pos = (float*)(*(void* (__thiscall**)(cPlanet*))((char*)*(void**)p + 0x2c))(p);
+    V3* pos = (V3*)(*(void* (__thiscall**)(cPlanet*))((char*)*(void**)p + 0x2c))(p);
+    V3 v = *pos;
     xf.mFlags |= 4;
     xf.mModCount++;
-    xf.mTranslation[0] = pos[0];
-    xf.mTranslation[1] = pos[1];
-    xf.mTranslation[2] = pos[2];
+    *(V3*)xf.mTranslation = v;
 
     void* q = (*(void* (__thiscall**)(cPlanet*))((char*)*(void**)p + 0x30))(p);
     Matrix3 tmp;
