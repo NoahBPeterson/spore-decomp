@@ -195,24 +195,76 @@ void __fastcall FUN_00f41820(int self, int dummy, int* node) {
 // ===========================================================================
 // 0x00f41a10 -- destroy every surface-node record for a noun
 // ===========================================================================
-// @ 0x00f41a10
-void __fastcall FUN_00f41a10(int self, int dummy, int id) {
-    (void)dummy;
-    if (!FUN_00f3e8a0(self, 0, id)) return;
-    int* pBegin = *(int**)(self + 0xb4);
-    int* piVar3 = (int*)*pBegin;
-    if (!piVar3) {
-        pBegin++;
-        while (*pBegin == 0) pBegin++;
-        piVar3 = (int*)*pBegin;
+// The hash map of record indices that belong to the nouns, and its iterator.
+struct RecordNode
+{
+    int         mIndex;
+    int         mValue;
+    RecordNode* mpNext;
+};
+struct RecordIterator
+{
+    RecordNode*  mpNode;
+    RecordNode** mpBucket;
+    __forceinline void increment_bucket()
+    {
+        ++mpBucket;
+        while (*mpBucket == 0)
+            ++mpBucket;
+        mpNode = *mpBucket;
     }
-    int* piVar1 = *(int**)(*(int**)(self + 0xb4) + *(int*)(self + 0xb8) * 4);
-    while (piVar3 != piVar1) {
-        int base = *(int*)(*(int*)(self + 0x10) + 0x2c10);
-        int* rec = (int*)(base + (*piVar3 * 0x238 + 4));
-        if (*rec == id) FUN_00f41890(self, 0, rec);
-        piVar3 = (int*)piVar3[2];
-        while (!piVar3) { pBegin++; piVar3 = (int*)*pBegin; }
+    __forceinline void increment()
+    {
+        mpNode = mpNode->mpNext;
+        while (mpNode == 0)
+            mpNode = *++mpBucket;
+    }
+};
+struct RecordMap
+{
+    int          m_00;
+    RecordNode** mpBucketArray;
+    unsigned     mnBucketCount;
+    __forceinline RecordIterator begin() const
+    {
+        RecordIterator i;
+        i.mpNode = *mpBucketArray;
+        i.mpBucket = mpBucketArray;
+        if (!i.mpNode)
+            i.increment_bucket();
+        return i;
+    }
+    __forceinline RecordIterator end() const
+    {
+        RecordIterator i;
+        i.mpNode = mpBucketArray[mnBucketCount];
+        i.mpBucket = mpBucketArray + mnBucketCount;
+        return i;
+    }
+};
+struct SurfaceRecord { int m_00; int mNounId; char m_pad[0x230]; };
+struct SurfaceRecords { char m_pad[0x2c10]; SurfaceRecord* mpRecords; };
+struct NounRecordOwner
+{
+    char            m_pad00[0x10];
+    SurfaceRecords* mpScenario;     // +0x10
+    char            m_pad14[0x9c];
+    RecordMap       mRecords;       // +0xb0
+};
+
+// @ 0x00f41a10
+void __fastcall FUN_00f41a10(int self, int dummy, int id)
+{
+    (void)dummy;
+    if (!((int(__thiscall*)(int, int))FUN_00f3e8a0)(self, id))
+        return;
+
+    NounRecordOwner* const owner = (NounRecordOwner*)self;
+    for (RecordIterator it = owner->mRecords.begin(), end = owner->mRecords.end(); it.mpNode != end.mpNode; it.increment())
+    {
+        int* const noun = &owner->mpScenario->mpRecords[it.mpNode->mIndex].mNounId;
+        if (*noun == id)
+            ((void(__thiscall*)(int, int*))FUN_00f41890)(self, noun);
     }
 }
 
