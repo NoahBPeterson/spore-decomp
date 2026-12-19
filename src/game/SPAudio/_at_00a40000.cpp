@@ -842,25 +842,119 @@ char FactoryObj::Run(int key, int* out, int a, int b)
     return result;
 }
 
-// @ 0x00a418b0
-unsigned char __stdcall FUN_00a418b0(int a, int self, int c, int d)
-{
-    int saved = *(int*)(self + 0x14);
-    unsigned char result = 0;
-    *(int*)(self + 0x14) = 0;
-    volatile int va = a;
-    char ok = FUN_008dde50(va, self, c, d);
-    if (ok) {
-        int* s = EA::Audio::GetSystemAT();
-        if (s) ((void(__thiscall*)(int*))(*((int**)s))[0xC0 / 4])((int*)s);
-        int* e = EA::Audio::Eapd::ISystem::EapdGetSingletonPtr();
-        result = 0;
-        if (e)
-            result = (unsigned char)((int(__thiscall*)(int*, int, int, int))(*((int**)e))[0x4C / 4])((int*)e, *(int*)(self + 0x14), *(int*)(self + 0x18), self + 0x1c);
-        s = EA::Audio::GetSystemAT();
-        if (s) ((void(__thiscall*)(int*))(*((int**)s))[0xC4 / 4])((int*)s);
+struct AudioSystem_00a418b0 {
+    virtual void Slot00();
+    virtual void Slot04();
+    virtual void Slot08();
+    virtual void Slot0c();
+    virtual void Slot10();
+    virtual void Slot14();
+    virtual void Slot18();
+    virtual void Slot1c();
+    virtual void Slot20();
+    virtual void Slot24();
+    virtual void Slot28();
+    virtual void Slot2c();
+    virtual void Slot30();
+    virtual void Slot34();
+    virtual void Slot38();
+    virtual void Slot3c();
+    virtual void Slot40();
+    virtual void Slot44();
+    virtual void Slot48();
+    virtual void Slot4c();
+    virtual void Slot50();
+    virtual void Slot54();
+    virtual void Slot58();
+    virtual void Slot5c();
+    virtual void Slot60();
+    virtual void Slot64();
+    virtual void Slot68();
+    virtual void Slot6c();
+    virtual void Slot70();
+    virtual void Slot74();
+    virtual void Slot78();
+    virtual void Slot7c();
+    virtual void Slot80();
+    virtual void Slot84();
+    virtual void Slot88();
+    virtual void Slot8c();
+    virtual void Slot90();
+    virtual void Slot94();
+    virtual void Slot98();
+    virtual void Slot9c();
+    virtual void Slota0();
+    virtual void Slota4();
+    virtual void Slota8();
+    virtual void Slotac();
+    virtual void Slotb0();
+    virtual void Slotb4();
+    virtual void Slotb8();
+    virtual void Slotbc();
+    virtual void Lock();      // +0xc0
+    virtual void Unlock();    // +0xc4
+};
+struct EapdSystem_00a418b0 {
+    virtual void Slot00();
+    virtual void Slot04();
+    virtual void Slot08();
+    virtual void Slot0c();
+    virtual void Slot10();
+    virtual void Slot14();
+    virtual void Slot18();
+    virtual void Slot1c();
+    virtual void Slot20();
+    virtual void Slot24();
+    virtual void Slot28();
+    virtual void Slot2c();
+    virtual void Slot30();
+    virtual void Slot34();
+    virtual void Slot38();
+    virtual void Slot3c();
+    virtual void Slot40();
+    virtual void Slot44();
+    virtual void Slot48();
+    virtual bool Read(int first, int second, void* out);   // +0x4c
+};
+struct AudioLock_00a418b0 {
+    AudioLock_00a418b0()
+    {
+        AudioSystem_00a418b0* const system = (AudioSystem_00a418b0*)EA::Audio::GetSystemAT();
+        if (system)
+            system->Lock();
     }
-    if (saved != 0) ((SP::cLocalLightInfo_s00a4_0cd0*)SP::DAT_016c8b44)->Dtor(saved);
+    ~AudioLock_00a418b0()
+    {
+        AudioSystem_00a418b0* const system = (AudioSystem_00a418b0*)EA::Audio::GetSystemAT();
+        if (system)
+            system->Unlock();
+    }
+};
+struct AudioReader_00a418b0 {
+    char BeginLoadBase(int a, int self, int c, int d);      // 0x008dde50
+    unsigned char BeginLoad(int a, int self, int c, int d);
+};
+struct Reader_00a418b0 {
+    char mPad00[0x14];
+    int mFirst;     // +0x14
+    int mSecond;    // +0x18
+    int mOut;       // +0x1c
+};
+// @ 0x00a418b0
+unsigned char AudioReader_00a418b0::BeginLoad(int a, int self, int c, int d)
+{
+    Reader_00a418b0* const reader = (Reader_00a418b0*)self;
+    const int saved = reader->mFirst;
+    bool result = false;
+    reader->mFirst = 0;
+    if (BeginLoadBase(a, self, c, d)) {
+        AudioLock_00a418b0 lock;
+        EapdSystem_00a418b0* const eapd = (EapdSystem_00a418b0*)EA::Audio::Eapd::ISystem::EapdGetSingletonPtr();
+        if (eapd)
+            result = eapd->Read(reader->mFirst, reader->mSecond, &reader->mOut);
+    }
+    if (saved != 0)
+        ((SP::cLocalLightInfo_s00a4_0cd0*)SP::DAT_016c8b44)->Dtor(saved);
     return result;
 }
 
