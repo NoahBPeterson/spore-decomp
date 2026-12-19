@@ -55,9 +55,10 @@ struct HTab {
 };
 
 struct Entry38 {
-    char pad[0x38];
-    void* ctor();                           // FUN_00f257b0
+    uint32_t m00, m04, m08, m0c, m10, m14, m18, m1c, m20, m24, m28, m2c, m30, m34;
+    Entry38();                              // 0x00f257b0
 };
+inline void* operator new(unsigned int, void* place) { return place; }
 
 // entry payload: 0x00 noun id, 0x70/0x74 element vector, 0x224 flags, 0x22c state.
 struct Noun {
@@ -118,6 +119,23 @@ struct World {
     uint32_t n2c24;                  // +0x2c24
 };
 
+struct EntryKey { uint32_t m_type, m_group, m_instance; };
+// eastl::vector<Entry38>
+struct Entry38List
+{
+    Entry38* mpBegin;
+    Entry38* mpEnd;
+    Entry38* mpCapacity;
+    int size() const { return (int)(mpEnd - mpBegin); }
+    Entry38& back() { return *(mpEnd - 1); }
+    void push_back()
+    {
+        if (mpEnd < mpCapacity)
+            new (mpEnd++) Entry38();
+        else
+            ((Vec3p*)this)->grow(mpEnd, &Entry38());
+    }
+};
 struct C {
     char    pad000[0x10];
     World*  world;                   // +0x010
@@ -629,31 +647,16 @@ float __cdecl FUN_00f409a0(int* p, int a, float value, int b, float* out)
 // ---------------------------------------------------------------------------
 int C::FUN_00f40ae0(void* e)
 {
-    World* w = world;
-    int idx = (int)((char*)w->v38.end - (char*)w->v38.begin) / 0x38;
-    if (idx >= w->n238)
-        return -1;
-    if ((uint32_t)w->v38.end < (uint32_t)w->v38.cap) {
-        Entry38* slot = (Entry38*)w->v38.end;
-        w->v38.end = (char*)w->v38.end + 0x38;
-        if (slot)
-            slot->ctor();
-    } else {
-        // grow-path temp: the original's frame (sub esp,0x38) holds the temp at [esp+0x10]
-        // and FUN_00f257b0 writes the full 0x38-byte Entry38, so the buffer is sizeof(Entry38).
-        // A shorter buffer overflowed the cookie, the return address and the argument slot.
-        Entry38 tmp;
-        void* v = tmp.ctor();
-        w->v38.grow(w->v38.end, v);
+    int result = -1;
+    const int index = (*(Entry38List*)&world->v38).size();
+    if (index < world->n238) {
+        (*(Entry38List*)&world->v38).push_back();
+        *(EntryKey*)&(*(Entry38List*)&world->v38).back() = *(const EntryKey*)e;
+        if (m8c != 0)
+            FUN_00f3b5e0((char*)m8c + 4, m8c->f20);
+        result = index;
     }
-    World* w2 = world;
-    char* dst = (char*)w2->v38.end - 0x38;
-    ((uint32_t*)dst)[0] = ((uint32_t*)e)[0];
-    ((uint32_t*)dst)[1] = ((uint32_t*)e)[1];
-    ((uint32_t*)dst)[2] = ((uint32_t*)e)[2];
-    if (m8c != 0)
-        FUN_00f3b5e0((char*)m8c + 4, m8c->f20);
-    return idx;
+    return result;
 }
 
 struct Node4e0_00f40bb0 {
