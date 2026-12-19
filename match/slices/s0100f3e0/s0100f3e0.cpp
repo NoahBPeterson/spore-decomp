@@ -198,7 +198,7 @@ struct HappinessDisasterEvent {
 struct BiosphereCollapseEvent {
     virtual void vf0();
     float mTimeSinceLastEvent;                                // +0x04
-    double GetEventFrequency(uint64 deltaMs);                 // 0x0100f930
+    float  GetEventFrequency(uint64 deltaMs);                 // 0x0100f930
 };
 
 } // namespace SP
@@ -514,41 +514,29 @@ double SP::HappinessDisasterEvent::GetEventFrequency(uint64 deltaMs)
 
 // ===========================================================================================
 // @ 0x0100f930
-double SP::BiosphereCollapseEvent::GetEventFrequency(uint64 deltaMs)
+float SP::BiosphereCollapseEvent::GetEventFrequency(uint64 deltaMs)
 {
-    // The original converts the (unsigned) 64-bit millisecond delta with the x87 sign-split
-    // idiom, multiplies by 0.001f, keeps the unrounded value for the elapsed-time accumulator
-    // and spills the rounded float for the exp tail.
-    double dSeconds = (double)deltaMs * 0.001f;
-    float fSeconds = (float)dSeconds;
-    mTimeSinceLastEvent = (float)(dSeconds + (double)mTimeSinceLastEvent);
-
-    Property* p = 0;
-    float fGate = 0.0f;
-    if (gSimUniverse->mpTuning && gSimUniverse->mpTuning->GetProperty(0x4488192, &p) && p->mType == 13)
-        fGate = *p->GetFloat();
-    if (mTimeSinceLastEvent <= fGate)
-        return 0.0f;
-
-    // planets in the current space game, less the reserve count at +0x100
-    SpaceGameData* pData = ((SpaceGame*)SpaceGameGet())->mpData;
-    int nPlanets = (pData->mPlanets.mpEnd - pData->mPlanets.mpBegin) - pData->m100;
-
-    p = 0;
-    float fRate = 0.0f;
-    if (gSimUniverse->mpTuning && gSimUniverse->mpTuning->GetProperty(0x44881a3, &p) && p->mType == 13)
-        fRate = *p->GetFloat();
-    if (((SpaceGame*)SpaceGameGet())->mFlags.Test(11))
-        fRate = ((SpaceGame*)SpaceGameGet())->GetRaidSpeedFactor(0xb) * fRate;
-    fRate = ((cTerrainEditor*)NounManager())->GetCurrentTerrainSphere()->GetRadius(0xc42edf05) * fRate;
-
-    if (nPlanets <= 0)
-        return 0.0f;
-    fRate = fRate / (float)nPlanets;
-    if (fRate <= 0.0f)
-        return 0.0f;
-    float fResult = (float)(1.0 - exp((double)fSeconds / (double)fRate * -0.30103f));
-    return fResult;
+    const float seconds = deltaMs * 0.001f;
+    mTimeSinceLastEvent += seconds;
+    if (GetTuning(0x4488192) < mTimeSinceLastEvent) {
+        // planets in the current space game, less the reserve count at +0x100
+        const SpaceGameData* const data = ((SpaceGame*)SpaceGameGet())->mpData;
+        const int planetCount = (data->mPlanets.mpEnd - data->mPlanets.mpBegin) - data->m100;
+        float rate = 0.0f;
+        ReadTuning(0x44881a3, rate);
+        if (((SpaceGame*)SpaceGameGet())->mFlags.Test(11))
+            rate *= ((SpaceGame*)SpaceGameGet())->GetRaidSpeedFactor(11);
+        rate = (float)(((cTerrainEditor*)NounManager())->GetCurrentTerrainSphere()->GetRadius(0xc42edf05) * rate);
+        float chance;
+        if (planetCount > 0) {
+            rate /= planetCount;
+            chance = ChanceFromRatio(seconds, rate);
+        } else {
+            chance = 0.0f;
+        }
+        return chance;
+    }
+    return 0.0f;
 }
 
 // ===========================================================================================
