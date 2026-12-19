@@ -1,1 +1,2 @@
 # source  symbol  va  flags   (proved equivalent, not byte-exact: tools/contrib/prove.py)
+../src/game/SPGonzago/SPUIMinimapWin.cpp  ?GetInverseOffset@@YAXPAMPAUIXfObj@@@Z  00e0e0e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

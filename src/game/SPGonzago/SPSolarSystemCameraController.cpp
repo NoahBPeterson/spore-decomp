@@ -2819,16 +2819,15 @@ void UFO::ba10(char param)
     if (param != 0) {
         void* model = FUN_00b3d350();
         float f = ((SP::cPlanetModel*)E_s0101_aea0(model))->GetMinAltitude();
-        ((::UFO*)E_s0101_aea0(inv))->func3daa0((f + gPlanetApproachNearOffset) * 2.0f);
+        ((::UFO*)E_s0101_aea0(inv))->func3daa0((float)(((double)f + gPlanetApproachNearOffset) * 2.0));
         *(u8*)(s + 0x194) = 1;
         return;
     }
     char* p = (char*)inv + 0x750;
-    void* model = FUN_00b3d350();
-    float f = ((::cPlanetModel_s00b7_ea80*)E_s0101_aea0(model))->GetRadiusAt((unsigned int)(p));
+    float f = ((::cPlanetModel_s00b7_ea80*)FUN_00b3d350())->GetRadiusAt((unsigned int)p);
     void* pm = SP::GetUFOKinestheticsTuning();
     float f2 = ((::cBiomeSub_s00fb_7ba0*)E_s0101_aea0(pm))->GetA();
-    float v = f2 + f2 + f;
+    float v = (float)((double)f2 + f2 + f);
     float h = ((::cSpaceShip_s00c3_7120*)E_s0101_aea0(inv))->GetReach();
     if (v < h) {
         ((::UFO*)E_s0101_aea0(inv))->func3daa0(v);

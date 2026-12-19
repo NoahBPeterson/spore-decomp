@@ -334,6 +334,8 @@ bool CreatureBase::funcACh(float f)
   return false;
 }
 
+extern const float g_13f9428; // seconds per millisecond
+
 // @ 0x00c03ec0
 void CreatureBase::func3EC0(float f)
 {
@@ -343,10 +345,11 @@ void CreatureBase::func3EC0(float f)
   unsigned fl = (((a & 0x100) != 0x100) ? 0xffffe000u : 0u) + 0x2000u;
   fl |= *(unsigned*)(bt + 0x5fc);
   fl |= 0x100000u;
-  int ebx = FUN_00bc9980(bt + 8, f);
+  int result = FUN_00bc9980(bt + 8, f);
   uint64_t t = ((cGameTimeMgr*)SP_GameTimeManager())->Ticks();
-  double d = (double)t * 0.001f;
-  FUN_00d995f0(f, d, *(int*)bt, this, bt + 0x1d0, *(int*)(bt + 0x5e8), fl, ebx);
+  double d = (double)t;
+  bt = *(char**)((char*)this + 0xb4c);
+  FUN_00d995f0(f, d * g_13f9428, *(int*)bt, this, bt + 0x1d0, *(int*)(bt + 0x5e8), fl, result);
 }
 
 // @ 0x00c04140
