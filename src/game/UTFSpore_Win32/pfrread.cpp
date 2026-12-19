@@ -597,28 +597,44 @@ static int FindCoordIndex(T2KPointSet* pts, int16 dirHint, int16 useY)
     return acc;
 }
 
-// @ 0x008b1160
-static __forceinline uint8 ReadByteRaw(InputStream* in)
+extern "C" uint32 Tell_InputStream(InputStream* in);   // 0x008cc5b0
+
+// The stream byte reader as SkipExtraStreamItems (0x008b1160) has it inlined.
+static __forceinline int ReadByteSlow_008b1160(InputStream* in)
 {
-    if (in->privateBase == 0) {
-        uint32 pos = in->pos;
-        in->pos = pos + 1;
-        if (in->readToRam(in->nonRamID, &in->tmp_ch, pos, 1) < 0) {
-            tsi_Error(in->mem, 0x2728);
-            return 0;
+    int error = in->readToRam(in->nonRamID, &in->tmp_ch, in->pos++, 1);
+    if (error < 0) {
+        tsi_Error(in->mem, 10024);
+        return 0;
+    }
+    return in->tmp_ch;
+}
+static __forceinline uint8 ReadByte_008b1160(InputStream* in)
+{
+    int b;
+    if (in->privateBase != 0) {
+        if (in->readToRam != 0) {
+            if (in->pos - in->posZero + 1 > in->cacheCount)
+                PrimeT2KInputStream(in);
+            b = in->privateBase[in->pos++ - in->posZero];
+        } else {
+            b = in->privateBase[in->pos++];
         }
-        return in->tmp_ch;
+    } else {
+        b = ReadByteSlow_008b1160(in);
     }
-    if (in->readToRam == 0) {
-        uint8 b = in->privateBase[in->pos];
-        in->pos = in->pos + 1;
-        return b;
-    }
-    if (in->cacheCount < (in->pos - in->posZero) + 1)
-        PrimeT2KInputStream(in);
-    uint8 b = in->privateBase[in->pos - in->posZero];
-    in->pos = in->pos + 1;
     return b;
+}
+
+// @ 0x008b1160
+// Reads a count byte, then skips that many items, each a length byte and one more byte than its length.
+void SkipExtraStreamItems(InputStream* in)
+{
+    int16 count = ReadByte_008b1160(in);
+    for (int16 i = 0; i < count; i++) {
+        uint8 length = ReadByte_008b1160(in);
+        Seek_InputStream(in, Tell_InputStream(in) + length + 1);
+    }
 }
 
 // @ 0x008b12e0
