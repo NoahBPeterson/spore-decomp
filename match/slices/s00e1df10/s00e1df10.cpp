@@ -194,44 +194,6 @@ Pair* __cdecl pairAssignBackward(Pair* first, Pair* last, Pair* out)     // 0x00
     return out;
 }
 
-// swap two elements
-// @ 0x00e1e450
-void __cdecl pairSwap(Pair* a, Pair* b)                                  // 0x00e1e450
-{
-    Pair tmp;
-    tmp.mKey = a->mKey;
-    tmp.mFlag = a->mFlag;
-    tmp.mpObj = a->mpObj;
-    if (tmp.mpObj)
-        tmp.mpObj->AddRef();
-
-    RefObj* oldA = a->mpObj;
-    RefObj* newA = b->mpObj;
-    a->mKey = b->mKey;
-    a->mFlag = b->mFlag;
-    if (newA != oldA) {
-        if (newA)
-            newA->AddRef();
-        a->mpObj = newA;
-        if (oldA)
-            oldA->Release();
-    }
-
-    RefObj* oldB = b->mpObj;
-    b->mKey = tmp.mKey;
-    b->mFlag = tmp.mFlag;
-    if (tmp.mpObj != oldB) {
-        if (tmp.mpObj)
-            tmp.mpObj->AddRef();
-        b->mpObj = tmp.mpObj;
-        if (oldB)
-            oldB->Release();
-    }
-
-    if (tmp.mpObj)
-        tmp.mpObj->Release();
-}
-
 // sift a hole up the heap
 // @ 0x00e1e2d0
 void __cdecl pairSiftUp(Pair* base, int top, int hole, uint32_t key, uint8_t flag, RefObj* obj) // 0x00e1e2d0
@@ -506,6 +468,48 @@ void SearchDlg::setThing(void* p)
             mpFeed->SetThing(p);
     }
 }
+
+// ---------------------------------------------------------------------------
+// 0x00e1e450: the same code as 0x00e1e450, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00e1e450 {
+struct Object {
+    virtual void Slot00() = 0;
+    virtual int AddRef() = 0;                                       // +0x04
+    virtual int Release() = 0;                                      // +0x08
+};
+struct ObjectRef {
+    Object* mpObject;
+    ObjectRef(const ObjectRef& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~ObjectRef() { if (mpObject) mpObject->Release(); }
+    ObjectRef& operator=(const ObjectRef& x)
+    {
+        Object* const pNew = x.mpObject;
+        Object* const pOld = mpObject;
+        if (pNew != pOld) {
+            if (pNew)
+                pNew->AddRef();
+            mpObject = pNew;
+            if (pOld)
+                pOld->Release();
+        }
+        return *this;
+    }
+};
+struct Entry {
+    int       mnKey;
+    bool      mbFlag;
+    ObjectRef mObject;              // +0x08
+};
+
+// @ 0x00e1e450
+void __cdecl swap(Entry& a, Entry& b)
+{
+    const Entry temp(a);
+    a = b;
+    b = temp;
+}
+}  // namespace port_00e1e450
 
 // @ 0x00e1e500
 void SearchDlg::setupPalette(void* key, uint32_t a, uint32_t b, uint32_t c, uint32_t d)
