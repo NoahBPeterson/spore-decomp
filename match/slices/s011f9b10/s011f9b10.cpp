@@ -501,25 +501,44 @@ void __fastcall MemBlockFree(void* self)
 }
 
 // 011fa170 -- validate every block of a compiled-state memory block list.
+__forceinline u8* Align16(u8* p)
+{
+    return (u8*)(((u32)p + 15) & ~15u);
+}
+
+// Size and alignment of a block in an arena.
+struct BlockSize
+{
+    u32 m_size;
+    u32 m_alignment;
+    BlockSize() : m_size(0), m_alignment(1) {}
+    BlockSize(const u32& size, const u32& alignment) : m_size(size), m_alignment(alignment) {}
+};
+struct BlockDescriptor
+{
+    BlockSize m_slots[4];
+};
+
 // @ 0x011fa170
 i32 __cdecl MemBlockValidate(u8* base, void* arg)
 {
-    if (base != *(u8**)((u8*)arg + 0x7c))
-        *(u32*)(base + 0xb4) += (u32)(base - *(u32*)((u8*)arg + 0x7c));
-
-    u8* end = *(u8**)(base + 0xb4);
-    u8* p = (u8*)(((u32)base + 0xc7) & ~0xfu);
-    do
-    {
-        u8* blk = (u8*)(((u32)p + 0xf) & ~0xfu);
-        if (FUN_011ed690(blk, arg) == 0)
+    u8* const oldBase = *(u8**)((u8*)arg + 0x7c);
+    if (base != oldBase)
+        *(u32*)(base + 0xb4) += base - oldBase;
+    u8* p = Align16(base + 0xb8);
+    u8* const end = *(u8**)(base + 0xb4);
+    do {
+        p = Align16(p);
+        const u8* const block = p;
+        if (FUN_011ed690(p, arg) == 0)
             return 0;
-        p = blk + *(u32*)blk;
-        if (*(u32*)(blk + 8) & 0x200000)
-        {
+        BlockDescriptor d;
+        d.m_slots[0] = BlockSize(*(const u32*)p, 16);
+        p += d.m_slots[0].m_size;
+        if ((*(const u32*)(block + 8) & 0x200000) != 0) {
             if (FUN_011f94f0(p, arg) == 0)
                 return 0;
-            p += *(u32*)p;
+            p += *(const u32*)p;
         }
     } while (p < end);
     return 1;

@@ -19,7 +19,6 @@
                zero-fill/descriptor stores).  Equiv PASS (348 valid inputs, 100% coverage).
                rarely produces a hash chain that walks), no behavioural mismatch.
                are reachable with generated inputs), no behavioural mismatch.
-011fa170  116  MemBlockValidate: complete; equiv WEAK (158/200 valid, 88.5% coverage), no
                behavioural mismatch reported.
 011fa2d0  n/a  MeshCompiledStateLinkCreate: complete (ours 28 B vs 59 B; the original inlines
                the 0x40-byte zero fill).  Equiv PASS (100% coverage, return value identical).
