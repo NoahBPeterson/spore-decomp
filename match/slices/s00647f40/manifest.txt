@@ -4,3 +4,4 @@ slices/s00647f40/s00647f40.cpp  ?Insert@GridVec@@QAEPAUEntry14@@PAU2@ABU2@@Z  00
 slices/s00647f40/s00647f40.cpp  ?GrowTo@GridVec@@QAEXI@Z  00648bb0  /O2 /MD /Gy /TP
 slices/s00647f40/s00647f40.cpp  ?InsertSorted@GridVec@@QAEPAUEntry14@@PAU2@ABU2@@Z  00648c60  /O2 /MD /Gy /TP
 slices/s00647f40/s00647f40_lift.cpp  @FUN_00647f40@8  00647f40  /O2 /MD /Gy /TP /GS-
+slices/s00647f40/s00647f40.cpp  ??AGridMap@port_00648ce0@@QAEAAUGrid@1@ABUResourceKey@1@@Z  00648ce0  /O2 /MD /Gy /TP /Isrc/game/include

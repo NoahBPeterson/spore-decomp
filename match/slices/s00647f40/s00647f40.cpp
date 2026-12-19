@@ -93,33 +93,6 @@ Entry14* GridVec::Insert(Entry14* pos, const Entry14& v) {
     return mpBegin + idx;
 }
 
-// @ 0x00648ce0
-Entry14* GridVec::FindOrInsert(const Key12& k) {
-    Entry14* const end = mpEnd;
-    Entry14* p = f646030(mpBegin, end, &k, mField14);
-    if (p != end) {
-        bool less;
-        if (k.a == p->f00) {
-            if (k.c == p->f08)
-                less = k.b < p->f04;
-            else
-                less = k.c < p->f08;
-        } else {
-            less = k.a < p->f00;
-        }
-        if (!less)
-            return (Entry14*)((char*)p + 0xc);
-    }
-    Entry14 value;
-    value.f00 = k.a;
-    value.f04 = k.b;
-    value.f08 = k.c;
-    value.h0c.p = 0;
-    value.h10.p = 0;
-    Entry14* r = InsertSorted(p, value);
-    return (Entry14*)((char*)r + 0xc);
-}
-
 // ---------------------------------------------------------------------------
 // Grid-vector algorithm helpers (EASTL instances and the vector's own
 // insert/fill machinery).  Each is reconstructed from its own body.
@@ -545,3 +518,67 @@ void* cSPUIAssetGrid::Ctor()
     AT(uint8_t, 0x24f) = 0;
     return this;
 }
+
+// ---------------------------------------------------------------------------
+// 0x00648ce0: the same code as 0x00648ce0, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00648ce0 {
+struct ResourceKey {
+    unsigned mnInstance;
+    unsigned mnType;
+    unsigned mnGroup;
+};
+static inline bool operator<(const ResourceKey& a, const ResourceKey& b)
+{
+    if (a.mnInstance != b.mnInstance)
+        return a.mnInstance < b.mnInstance;
+    if (a.mnGroup != b.mnGroup)
+        return a.mnGroup < b.mnGroup;
+    return a.mnType < b.mnType;
+}
+struct Object { virtual int AddRef(); virtual int Release(); };
+struct ModelBase { virtual void v00(); int mnData04[3]; };
+struct RefCounted { virtual int AddRef(); virtual int Release(); };
+struct Model : ModelBase, RefCounted {};                            // RefCounted is at +0x10
+template <class T> struct Ptr {
+    T* mpObject;
+    Ptr() : mpObject(0) {}
+    Ptr(const Ptr& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~Ptr() { if (mpObject) mpObject->Release(); }
+};
+struct Grid {
+    Ptr<Object>  mpObject;
+    Ptr<Model > mpModel;
+};
+struct Entry {
+    ResourceKey first;
+    Grid        second;             // +0x0c
+    Entry(const ResourceKey& key, const Grid& grid) : first(key), second(grid) {}
+    Entry(const ResourceKey& key) : first(key) {}
+};
+struct Compare { bool mbLess; };
+Entry* __cdecl LowerBound(Entry* pFirst, Entry* pLast, const ResourceKey& key, unsigned char compare);              // 0x00646030
+// eastl::vector_map<ResourceKey, Grid>
+struct GridMap {
+    Entry*        mpBegin;
+    Entry*        mpEnd;
+    Entry*        mpCapacity;
+    int           mnAllocator[2];
+    unsigned char mCompare;                  // +0x14
+    Entry* insert(Entry* position, const Entry& value);             // 0x00648c60
+    Grid& operator[](const ResourceKey& key);
+};
+
+// @ 0x00648ce0
+Grid& GridMap::operator[](const ResourceKey& key)
+{
+    Entry* const pEnd = mpEnd;
+    Entry* it = LowerBound(mpBegin, pEnd, key, mCompare);
+    if (it == pEnd || key < it->first)
+    {
+        const Entry value(key);
+        it = insert(it, value);
+    }
+    return it->second;
+}
+}  // namespace port_00648ce0
