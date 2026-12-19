@@ -727,18 +727,54 @@ Elem14* Elem14::OpAssign(Elem14* o)
     return &VectorCopy::assignTrivial(*this, *o, &Elem14::begin, &Elem14::end, &Elem14::cap);
 }
 
-// @ 0x00758b60
-Elem50* Elem50::Ctor(int* src)
+struct VectorAllocator_00758b60 {
+    int mData[2];
+};
+static __forceinline int* CopyInts_00758b60(const int* first, const int* last, int* destination)
 {
-  a.Init((src[1] - src[0]) >> 2, src + 3);
-  a.end = (int*)memcpy(a.begin, (void*)src[0], src[1] - src[0]) + ((src[1] - src[0]) >> 2);
-  b.Init((src[6] - src[5]) >> 2, src + 8);
-  b.end = (int*)memcpy(b.begin, (void*)src[5], src[6] - src[5]) + ((src[6] - src[5]) >> 2);
-  c.Init((src[0xb] - src[10]) >> 2, src + 0xd);
-  c.end = (int*)memcpy(c.begin, (void*)src[10], src[0xb] - src[10]) + ((src[0xb] - src[10]) >> 2);
-  d.Init((src[0x10] - src[0xf]) >> 2, src + 0x12);
-  d.end = (int*)memcpy(d.begin, (void*)src[0xf], src[0x10] - src[0xf]) + ((src[0x10] - src[0xf]) >> 2);
-  return this;
+    return (int*)memcpy(destination, first, (size_t)((const char*)last - (const char*)first)) + (last - first);
+}
+struct IndexVector_00758b60 {
+    int* mpBegin;   // +0x00
+    int* mpEnd;   // +0x04
+    int* mpCapacity;   // +0x08
+    VectorAllocator_00758b60 mAllocator;   // +0x0c
+    void Create(unsigned int count, const VectorAllocator_00758b60& allocator);   // 0x00733070
+    __forceinline IndexVector_00758b60(const IndexVector_00758b60& other)
+    {
+        const int count = (int)(other.mpEnd - other.mpBegin);
+        Create(count, other.mAllocator);
+        int* const end = CopyInts_00758b60(other.mpBegin, other.mpEnd, mpBegin);
+        mpEnd = end;
+    }
+    ~IndexVector_00758b60();
+};
+struct WeightVector_00758b60 {
+    int* mpBegin;   // +0x00
+    int* mpEnd;   // +0x04
+    int* mpCapacity;   // +0x08
+    VectorAllocator_00758b60 mAllocator;   // +0x0c
+    void Create(unsigned int count, const VectorAllocator_00758b60& allocator);   // 0x004aa350
+    __forceinline WeightVector_00758b60(const WeightVector_00758b60& other)
+    {
+        const int count = (int)(other.mpEnd - other.mpBegin);
+        Create(count, other.mAllocator);
+        int* const end = CopyInts_00758b60(other.mpBegin, other.mpEnd, mpBegin);
+        mpEnd = end;
+    }
+    ~WeightVector_00758b60();
+};
+struct MorphRecord_00758b60 {
+    IndexVector_00758b60 mFirst;   // +0x00
+    IndexVector_00758b60 mSecond;   // +0x14
+    IndexVector_00758b60 mThird;   // +0x28
+    WeightVector_00758b60 mWeights;   // +0x3c
+    MorphRecord_00758b60(const MorphRecord_00758b60& other);
+};
+// @ 0x00758b60
+MorphRecord_00758b60::MorphRecord_00758b60(const MorphRecord_00758b60& other)
+    : mFirst(other.mFirst), mSecond(other.mSecond), mThird(other.mThird), mWeights(other.mWeights)
+{
 }
 
 // @ 0x00758e20
