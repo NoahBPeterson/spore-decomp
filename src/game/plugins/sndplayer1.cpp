@@ -1750,39 +1750,37 @@ unsigned int __cdecl FUN_01137de0(void* recv)
 }
 }}}  // namespace rw::audio::core
 
+namespace rw { namespace audio { namespace core {
+static inline int ReadBigEndian_01138050(const char* data)
+{
+    int value;
+    ((char*)&value)[0] = data[3];
+    ((char*)&value)[1] = data[2];
+    ((char*)&value)[2] = data[1];
+    ((char*)&value)[3] = data[0];
+    return value;
+}
+}}}
 // @ 0x01138050
 namespace rw { namespace audio { namespace core {
-char* SndPlayer1::FeedChunk(char* data, int index, char flag2, char flag3)
+char* SndPlayer1::FeedChunk(char* data, int index, char isNewFeed, char skip)
 {
-    RequestInternal* ri = internal(index);
-    RequestExternal* re = &mpRequestExternal[index];
-    unsigned int size  = ((unsigned int)(unsigned char)data[0] << 24) |
-                         ((unsigned int)(unsigned char)data[1] << 16) |
-                         ((unsigned int)(unsigned char)data[2] << 8) |
-                         (unsigned int)(unsigned char)data[3];
-    unsigned int size2 = ((unsigned int)(unsigned char)data[4] << 24) |
-                         ((unsigned int)(unsigned char)data[5] << 16) |
-                         ((unsigned int)(unsigned char)data[6] << 8) |
-                         (unsigned int)(unsigned char)data[7];
-    unsigned char slot = re->feedSlotLatest;
-    FeedDesc* fd = &mFeedDesc[slot];
-    fd->feedState = 1;
-    fd->chunkSamplesPlayed = 0;
-    fd->requestIndex = (unsigned char)index;
-    fd->pRwCoreStream = re->pRwCoreStream;
-    int a3v, a4v, a5v;
-    if (flag3 == 0) {
-        a3v = a4v = a5v = 0;
+    RequestInternal* const request = internal(index);
+    RequestExternal* const external = &mpRequestExternal[index];
+    const int size = ReadBigEndian_01138050(data);
+    const int samples = ReadBigEndian_01138050(data + 4);
+    FeedDesc* const feed = &mFeedDesc[external->feedSlotLatest];
+    feed->feedState = 1;
+    feed->chunkSamplesPlayed = 0;
+    feed->requestIndex = (unsigned char)index;
+    feed->pRwCoreStream = external->pRwCoreStream;
+    if (!skip) {
+        feed->decoderRequestHandle = request->pDecoder->FUN_0114c8c0(data + 8, samples, isNewFeed == 0, 0, 0, 0);
     } else {
-        fd->chunkSamplesPlayed = ri->f20;
-        a5v = re->seekDataVersion;
-        a4v = (int)re->pSeekData;
-        a3v = ri->f20;
+        feed->chunkSamplesPlayed = request->f20;
+        feed->decoderRequestHandle = request->pDecoder->FUN_0114c8c0(data + 8, samples, isNewFeed == 0, request->f20, external->pSeekData, external->seekDataVersion);
     }
-    char r = ri->pDecoder->FUN_0114c8c0(data + 8, size2, (flag2 == 0) ? 1 : 0,
-                                        a3v, (void*)a4v, a5v);
-    fd->decoderRequestHandle = (unsigned char)r;
-    re->numSamplesFed += (int)size2;
+    external->numSamplesFed += samples;
     return data + size;
 }
 }}}  // namespace rw::audio::core
