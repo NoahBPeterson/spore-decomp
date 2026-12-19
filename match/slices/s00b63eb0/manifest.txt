@@ -1,0 +1,1 @@
+slices/s00b63eb0/s00b63eb0.cpp  ?BuildMoppTreeShape@@YAHPAUShapeOwner@@MPAUIShapeSource@@@Z  00b63eb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
