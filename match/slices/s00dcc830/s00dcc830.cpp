@@ -93,12 +93,6 @@ void __fastcall FUN_00dcd220(void* this_, int unused)
     (void)this_;
 }
 
-// @ 0xdcd430 SP::cVehicleTicker::GetGroupOrder
-void* __thiscall cVehicleTicker::GetGroupOrder()
-{
-    return 0;
-}
-
 // @ 0xdcd530 SP::cCulturalConvertCityOrder::~cCulturalConvertCityOrder
 cCulturalConvertCityOrder::~cCulturalConvertCityOrder()
 {
@@ -122,3 +116,147 @@ void __fastcall FUN_00dcd590(void* this_, int unused)
 }
 
 } // namespace SP
+
+// ---------------------------------------------------------------------------
+// 0x00dcd430: the same code as 0x00dcd430, for the type used here.
+// ---------------------------------------------------------------------------
+inline void* operator new(unsigned int, void* p) { return p; }
+namespace port_00dcd430 {
+struct Target { char mData0[0x10]; int mnType; };
+struct TargetSet { bool Contains(Target* pTarget); };               // 0x00c9fb10
+struct Object {
+    virtual void AddRef();
+    virtual void Release();
+    virtual void v08();
+    virtual void* Cast(unsigned nID);                               // +0x0c
+};
+struct Group {
+    virtual void AddRef();
+    virtual void Release();
+    virtual void v08();
+    virtual void v0c();
+    virtual void v10();
+    virtual void v14();
+    virtual void v18();
+    virtual void v1c();
+    virtual void v20();
+    virtual void v24();
+    virtual void v28();
+    virtual void v2c();
+    virtual void v30();
+    virtual void v34();
+    virtual void v38();
+    virtual void v3c();
+    virtual void v40();
+    virtual void v44();
+    virtual void v48();
+    virtual void v4c();
+    virtual void v50();
+    virtual void v54();
+    virtual void SetTarget(Target* pTarget);                        // +0x58
+    char      mData4[0x60];
+    TargetSet mTargets;             // +0x64
+};
+struct GroupPtr {
+    Group* mpObject;
+    GroupPtr(Group* p) : mpObject(p) { if (mpObject) mpObject->AddRef(); }
+    GroupPtr(const GroupPtr& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~GroupPtr() { if (mpObject) mpObject->Release(); }
+    Group* operator->() const { return mpObject; }
+    operator Group*() const { return mpObject; }
+    GroupPtr& operator=(const GroupPtr& x)
+    {
+        if (x.mpObject != mpObject) {
+            Group* const pOld = mpObject;
+            if (x.mpObject)
+                x.mpObject->AddRef();
+            mpObject = x.mpObject;
+            if (pOld)
+                pOld->Release();
+        }
+        return *this;
+    }
+};
+struct GroupVector {
+    GroupPtr* mpBegin;
+    GroupPtr* mpEnd;
+    GroupPtr* mpCapacity;
+    GroupPtr* DoAllocate(unsigned n);
+    void DoFree(GroupPtr* p);
+    __declspec(noinline) void DoInsertValue(GroupPtr* pPosition, const GroupPtr& value)                                // 0x00aea5d0
+    {
+        if (mpEnd != mpCapacity) {
+            const GroupPtr* pValue = &value;
+            if (pValue >= pPosition && pValue < mpEnd)
+                ++pValue;
+            ::new (mpEnd) GroupPtr(*(mpEnd - 1));
+            for (GroupPtr* p = mpEnd - 1; p != pPosition; --p)
+                *p = *(p - 1);
+            *pPosition = *pValue;
+            ++mpEnd;
+        }
+        else {
+            const unsigned nPrevSize = (unsigned)(mpEnd - mpBegin);
+            const unsigned nNewSize = nPrevSize > 0 ? 2 * nPrevSize : 1;
+            GroupPtr* const pNewData = DoAllocate(nNewSize);
+            GroupPtr* pNewEnd = pNewData;
+            for (GroupPtr* p = mpBegin; p != pPosition; ++p, ++pNewEnd)
+                ::new (pNewEnd) GroupPtr(*p);
+            ::new (pNewEnd) GroupPtr(value);
+            ++pNewEnd;
+            for (GroupPtr* p = pPosition; p != mpEnd; ++p, ++pNewEnd)
+                ::new (pNewEnd) GroupPtr(*p);
+            for (GroupPtr* p = mpBegin; p != mpEnd; ++p)
+                p->~GroupPtr();
+            DoFree(mpBegin);
+            mpBegin = pNewData;
+            mpEnd = pNewEnd;
+            mpCapacity = pNewData + nNewSize;
+        }
+    }
+    void push_back(const GroupPtr& value)
+    {
+        if (mpEnd < mpCapacity)
+            ::new (mpEnd++) GroupPtr(value);
+        else
+            DoInsertValue(mpEnd, value);
+    }
+};
+struct ObjectManager { Object* CreateInstance(unsigned nID); };     // 0x00b20c60
+ObjectManager* __cdecl GetObjectManager();                          // 0x00b3d300
+static inline Group* CreateGroup(unsigned nID, unsigned nCastID)
+{
+    ObjectManager* const pManager = GetObjectManager();
+    Object* const pObject = pManager->CreateInstance(nID);
+    return pObject ? (Group*)pObject->Cast(nCastID) : 0;
+}
+struct Groups {
+    char        mData0[0x10];
+    GroupVector mGroups;            // +0x10
+    Group* GetGroup(Target* pTarget);
+};
+
+// @ 0x00dcd430
+Group* Groups::GetGroup(Target* pTarget)
+{
+    for (GroupPtr *it = mGroups.mpBegin, *itEnd = mGroups.mpEnd; it != itEnd; ++it) {
+        Group* const pGroup = *it;
+        if (pGroup->mTargets.Contains(pTarget))
+            return pGroup;
+    }
+    Group* pGroup = 0;
+    switch (pTarget->mnType) {
+    case 2:
+        pGroup = CreateGroup(0x2e9ae6c, 0x2e9ae69);
+        break;
+    case 3:
+        pGroup = CreateGroup(0x3df2cc5, 0x3df2cb9);
+        break;
+    }
+    if (pGroup) {
+        pGroup->SetTarget(pTarget);
+        mGroups.push_back(pGroup);
+    }
+    return pGroup;
+}
+}  // namespace port_00dcd430
