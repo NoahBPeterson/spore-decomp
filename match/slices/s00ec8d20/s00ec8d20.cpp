@@ -279,27 +279,38 @@ void FUN_00ec8f40(QueueOwner* self)
 }
 
 // ------------------------------------------------------------------ 0x00ec90c0
+// An empty vector followed by four empty red-black trees.
+struct TreeAnchor { TreeAnchor* m_right; TreeAnchor* m_left; TreeAnchor* m_parent; char m_color; };
+struct EmptyTree {
+    int        m_compare;
+    TreeAnchor m_anchor;
+    int        m_size;
+    int        m_allocator;
+    __forceinline EmptyTree() : m_anchor(), m_size(0)
+    {
+        m_anchor.m_right = &m_anchor;
+        m_anchor.m_left = &m_anchor;
+        m_anchor.m_parent = 0;
+        m_anchor.m_color = 0;
+        m_size = 0;
+    }
+};
+struct TreeSet {
+    int       m_00;
+    int       m_begin;
+    int       m_end;
+    int       m_capacity;
+    int       m_10[2];
+    EmptyTree m_first;
+    EmptyTree m_second;
+    EmptyTree m_third;
+    EmptyTree m_fourth;
+    TreeSet();
+};
+
 // @ 0x00ec90c0
-void* __fastcall FUN_00ec90c0(char* p)
+TreeSet::TreeSet() : m_begin(0), m_end(0), m_capacity(0)
 {
-    *(int*)(p + 4) = 0; *(int*)(p + 8) = 0; *(int*)(p + 0xc) = 0;
-    *(int*)(p + 0x20) = 0; *(int*)(p + 0x24) = 0; *(int*)(p + 0x28) = 0;
-    *(int*)(p + 0x24) = 0; *(char*)(p + 0x28) = 0; *(int*)(p + 0x2c) = 0;
-    *(int*)(p + 0x1c) = (int)(p + 0x1c);
-    *(int*)(p + 0x20) = (int)(p + 0x1c);
-    *(int*)(p + 0x3c) = 0; *(int*)(p + 0x40) = 0; *(int*)(p + 0x44) = 0;
-    *(int*)(p + 0x40) = 0; *(char*)(p + 0x44) = 0; *(int*)(p + 0x48) = 0;
-    *(int*)(p + 0x38) = (int)(p + 0x38);
-    *(int*)(p + 0x3c) = (int)(p + 0x38);
-    *(int*)(p + 0x58) = 0; *(int*)(p + 0x5c) = 0; *(int*)(p + 0x60) = 0;
-    *(int*)(p + 0x54) = (int)(p + 0x54);
-    *(int*)(p + 0x58) = (int)(p + 0x54);
-    *(int*)(p + 0x5c) = 0; *(char*)(p + 0x60) = 0; *(int*)(p + 0x64) = 0;
-    *(int*)(p + 0x70) = (int)(p + 0x70);
-    *(int*)(p + 0x74) = 0; *(int*)(p + 0x78) = 0; *(int*)(p + 0x7c) = 0;
-    *(int*)(p + 0x74) = (int)(p + 0x70);
-    *(int*)(p + 0x78) = 0; *(char*)(p + 0x7c) = 0; *(int*)(p + 0x80) = 0;
-    return p;
 }
 
 // ------------------------------------------------------------------ 0x00ec9140
