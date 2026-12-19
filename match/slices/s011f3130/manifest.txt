@@ -10,3 +10,9 @@ slices/s011f3130/s011f3130.cpp  ?FUN_011f3990@@YAXXZ                            
 slices/s011f3130/s011f3130.cpp  ?FUN_011f3900@@YAXXZ  011f3900  /vc71 /O2 /MD /Gy /EHsc /TP
 slices/s011f3130/s011f3130.cpp  ?FUN_011f3580@@YIXH@Z  011f3580  /vc71 /O2 /MD /Gy /EHsc /TP
 slices/s011f3130/s011f3130.cpp  ?FUN_011f3160@VD@@QAEPAXPAX@Z  011f3160  /vc71 /O2 /MD /Gy /EHsc /TP
+slices/s011f3130/s011f3130.cpp  ?FUN_011f37e0@@YAIPAIPAE@Z  011f37e0  /vc71 /O2 /MD /Gy /EHsc /TP
+slices/s011f3130/s011f3130.cpp  ?FUN_011f34a0@@YAPAIPAIHH@Z  011f34a0  /vc71 /O2 /MD /Gy /EHsc /TP
+slices/s011f3130/s011f3130.cpp  ?FUN_011f39b0@@YIXH@Z  011f39b0  /vc71 /O2 /MD /Gy /EHsc /TP
+slices/s011f3130/s011f3130.cpp  ?FUN_011f36d0@@YAPAHPAHHHI@Z  011f36d0  /vc71 /O2 /MD /Gy /EHsc /TP
+slices/s011f3130/s011f3130.cpp  ?FUN_011f3540@@YAHI@Z  011f3540  /vc71 /O2 /MD /Gy /EHsc /TP
+slices/s011f3130/s011f3130.cpp  ?FUN_011f3620@VBi@@QAEIIII@Z  011f3620  /vc71 /O2 /MD /Gy /EHsc /TP

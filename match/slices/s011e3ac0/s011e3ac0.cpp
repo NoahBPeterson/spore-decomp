@@ -39,47 +39,47 @@ struct UnfixContextImpl {
     int  FindNewSubObject(Arena* pArena, unsigned int id,
                           unsigned int* pOut, unsigned int* pExtra);              // 0x011e2560
     unsigned int AddSubref(unsigned int id, unsigned int subref, unsigned int extra);  // 0x011e2c60
-    // the original calls out to 0x011e3ac0; keep it out of line (the body here is only a skeleton)
+    // the original calls out to 0x011e3ac0; keep it out of line
     __declspec(noinline) void Serialize(int* value);   // 0x011e3ac0
 };
 
 // ---------------------------------------------------------------- 011e3ac0
-// @ 0x011e3ac0 -- UnfixContextImpl::Serialize; large, approximated.
+// @ 0x011e3ac0
+// UnfixContextImpl::Serialize: turns an object pointer into an id, looking in the arena, its sub-objects and the
+// external arenas in that order.
 void UnfixContextImpl::Serialize(int* value)
 {
-    // skeleton (the original walks a large context object); the self-assignment keeps the
-    // definition from being folded to nothing, so ObjectToId keeps its out-of-line call
     unsigned int subref = 0;
     unsigned int extra = 0;
-    Arena* pArena = m_arena;
-    unsigned int id = (unsigned int)*value;
-    if (FindBaseObject(pArena, id, &subref)) {
-        *value = (int)subref;
+    const unsigned int id = *value;
+    Arena* const arena = m_arena;
+    if (FindBaseObject(arena, id, &subref)) {
+        *value = subref;
         return;
     }
     if (FindExistingSubObject(id, &subref)) {
-        *value = (int)(subref | 0x800000);
+        *value = subref | 0x800000;
         return;
     }
-    if (FindNewSubObject(pArena, id, &subref, &extra)) {
-        *value = (int)AddSubref((unsigned int)*value, subref, extra);
+    if (FindNewSubObject(arena, id, &subref, &extra)) {
+        *value = AddSubref(*value, subref, extra);
         return;
     }
-    ArenaSectionExternalArenas* pExt = m_externalArenas;
-    for (unsigned int i = 0; i < pExt->m_count; ++i) {
-        if (i == 0 || i == 2)
-            continue;
-        if (FindBaseObject((Arena*)pExt->m_arenas[i], (unsigned int)*value, &subref)) {
-            *value = (int)((i << 22) | subref);
+    const ArenaSectionExternalArenas* const externals = m_externalArenas;
+    const unsigned int count = externals->m_count;
+    for (unsigned int i = 0; i < count; ++i) {
+        if (i != 0 && i != 2 && FindBaseObject((Arena*)externals->m_arenas[i], *value, &subref)) {
+            *value = (i << 22) | subref;
             return;
         }
     }
-    for (unsigned int i = 0; i < pExt->m_count; ++i) {
-        if (i == 3 || i == 5)
-            continue;
-        if (FindNewSubObject(pArena, (unsigned int)*value, &subref, &extra)) {
-            *value = (int)AddSubref((unsigned int)*value, (i << 22) | subref, extra);
-            return;
+    for (unsigned int j = 0; j < count; ++j) {
+        if (j != 0 && j != 2) {
+            Arena* const external = (Arena*)m_externalArenas->m_arenas[j];
+            if (FindNewSubObject(external, *value, &subref, &extra)) {
+                *value = AddSubref(*value, (j << 22) | subref, extra);
+                return;
+            }
         }
     }
 }
@@ -117,12 +117,27 @@ struct ArenaDictEntry {
 };
 
 // The id -> arena dictionary the group keeps.
+// What a lookup in the id map returns: the entry it found, or the end of the table.
+struct ArenaIdIterator {
+    ArenaDictEntry* m_entry;   // +0x00
+    unsigned int    m_04;      // +0x04
+};
+
+// A slot of the id map, passed by value.
+struct ArenaIdSlot {
+    unsigned int m_index;   // +0x00
+    unsigned int m_count;   // +0x04  slot count of the table
+    ArenaIdSlot(unsigned int index, unsigned int count) : m_index(index), m_count(count) {}
+};
+
 struct ArenaIdMap {
     ArenaDictEntry* m_base;   // +0x00
     int             m_count;  // +0x04
     unsigned int    m_used;   // +0x08
 
-    void Find(void* pEntry, const void* pKey);   // 0x011e3a60
+    ArenaIdIterator Find(const int* pKey);       // 0x011e3a60
+    void EraseAt(ArenaIdSlot slot);              // 0x011e2b90
+    ArenaDictEntry* End() const { return m_base + m_count; }
 };
 
 // The arena dictionary the manager stores in its registration slot.
@@ -217,11 +232,9 @@ int ArenaOwner::FUN_011e3e10(int param_2)
 // @ 0x011e3ed0
 void ArenaOwner::FUN_011e3ed0(int param_2)
 {
-    ArenaField* p = f;
-    int local_8;
-    ((EcxCtx*)p)->FUN_011e3a60(&local_8, (char*)param_2 + 0x1c);
-    p = f;
-    FUN_011e2b90((local_8 - *p->base) >> 3, p->count);
+    const ArenaIdIterator it = ((ArenaIdMap*)f)->Find((const int*)(param_2 + 0x1c));
+    ArenaIdMap* const map = (ArenaIdMap*)f;
+    map->EraseAt(ArenaIdSlot(it.m_entry - map->m_base, map->m_count));
     *(int*)(param_2 + 0x94) = 0;
 }
 
@@ -681,26 +694,33 @@ struct ArenaStream {
     unsigned int m_minAlign; // +0xc4
 };
 
+struct ArenaSizeAlign { unsigned int m_size; unsigned int m_align; };
+__forceinline void ArenaAddAligned(ArenaSizeAlign& total, const ArenaSizeAlign& part)
+{
+    total.m_size = (total.m_size + part.m_align - 1u) & ~(part.m_align - 1u);
+    total.m_align = total.m_align > part.m_align ? total.m_align : part.m_align;
+    total.m_size += part.m_size;
+}
+
+__forceinline void ArenaAlign(ArenaSizeAlign& total, unsigned int align)
+{
+    total.m_size = (total.m_size + align - 1u) & ~(align - 1u);
+    total.m_align = total.m_align > align ? total.m_align : align;
+}
+
 __forceinline void ArenaStreamAlign4(ArenaStream* s)
 {
     s->m_pos = (s->m_pos + 3u) & ~3u;
-    s->m_cursor = (s->m_cursor + 3u) & ~3u;
-    unsigned int align = s->m_minAlign;
-    if (align <= 4u)
-        align = 4u;
-    s->m_minAlign = align;
+    ArenaAlign(*(ArenaSizeAlign*)&s->m_cursor, 4u);
 }
 
 __forceinline void ArenaStreamAdvance(ArenaStream* s, unsigned int n)
 {
     s->m_pos += n;
-    unsigned int cur = s->m_cursor;
-    s->m_cursor = cur;
-    unsigned int align = s->m_minAlign;
-    if (align <= 1u)
-        align = 1u;
-    s->m_minAlign = align;
-    s->m_cursor = cur + n;
+    ArenaSizeAlign part;
+    part.m_size = n;
+    part.m_align = 1u;
+    ArenaAddAligned(*(ArenaSizeAlign*)&s->m_cursor, part);
 }
 
 __forceinline void ArenaStreamWrite(ArenaStream* s, const void* data, unsigned int size, unsigned int pad)
@@ -741,8 +761,8 @@ void FUN_011e4680(const ArenaChunkSrc* src, int unused, ArenaStream* stream)
     ArenaChunkHdr hdr = *(const ArenaChunkHdr*)src;
     hdr.m_type = *src->m_type;
     hdr.m_kind = src->m_08;
-    hdr.m_src  = (void*)src;
     hdr.m_size = src->m_0c;
+    hdr.m_src  = (void*)hdr.m_18;
     hdr.m_08 = 0;
     hdr.m_0c = 0;
     ArenaStreamWrite(stream, &hdr, 0x1c, 0);

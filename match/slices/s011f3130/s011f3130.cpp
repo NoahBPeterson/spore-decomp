@@ -80,7 +80,7 @@ using namespace rw::graphics;
 
 // reconstructed classes carrying the __thiscall member functions
 struct VD  { void* FUN_011f3160(void* dst); };
-struct VBi { u32  FUN_011f3620(u8, u32, u32); void FUN_011f38f0(int, u32); };
+struct VBi { u32  FUN_011f3620(u32, u32, u32); void FUN_011f38f0(int, u32); };
 struct VPi { bool FUN_011f3d40(u32, u32); };
 
 namespace rw { namespace graphics {
@@ -237,43 +237,66 @@ int __fastcall FUN_011f3220(int desc)
 }
 
 
+// A vertex element in its packed form.
+struct PackedVertexElement
+{
+  u16 mStream;       // +0x0
+  u16 mOffset;       // +0x2
+  u8  mType;         // +0x4
+  u8  mMethod;       // +0x5
+  u8  mUsage;        // +0x6
+  u8  mUsageIndex;   // +0x7
+  u32 mElementType;  // +0x8
+};
+
+struct VertexDescriptorData
+{
+  u32 mDeclaration;               // +0x00
+  u32 mTypesHash;                 // +0x04
+  u32 mElementFlags;              // +0x08
+  u16 mNumElements;               // +0x0c
+  u8  mLockFlags;                 // +0x0e
+  u8  mStride0;                   // +0x0f
+  u32 mField10;                   // +0x10
+  u32 mField14;                   // +0x14
+  PackedVertexElement mElements[1];   // +0x18
+};
+
 // ===================================================================================
 //  FUN_011f34a0 @ 0x011f34a0 -- build a VertexDescriptor; 0=default array, else from src
 // @ 0x011f34a0
 // ===================================================================================
 u32* FUN_011f34a0(u32* param_1, int n, int src)
 {
-  u32* p = (u32*)*param_1;
-
-  p[0] = 0;
-  p[1] = 0;
-  p[2] = 0;
-  *(u16*)(p + 3) = (u16)n;
-  *(u8*)((char*)p + 0xe) = 0;
-  *(u8*)((char*)p + 0xf) = 0;
-  p[4] = 0;
-  p[5] = 0;
-
-  if (src == 0) {
-    for (int k = 0; k < n; ++k) {
-      u8* e = (u8*)p + 0x18 + 12 * k;
-      *(u16*)(e + 0) = 0;
-      *(u16*)(e + 2) = 0xffff;
-      e[4] = 0xff;
-      e[5] = 0x00;
-      e[6] = 0xff;
-      e[7] = 0xff;
-      *(u32*)(e + 8) = 0xffffffff;
+  VertexDescriptorData* const p = (VertexDescriptorData*)*param_1;
+  p->mDeclaration = 0;
+  p->mTypesHash = 0;
+  p->mElementFlags = 0;
+  p->mNumElements = (u16)n;
+  p->mLockFlags = 0;
+  p->mStride0 = 0;
+  p->mField10 = 0;
+  p->mField14 = 0;
+  if (src != 0) {
+    p->mLockFlags = 2;
+    while (n != 0) {
+      --n;
+      ((VD2*)p)->FUN_011f2f10(n, (PackedVertexElement*)src + n);
     }
-    return p;
+    FUN_011f3220((int)p);
+  } else {
+    while (n != 0) {
+      --n;
+      p->mElements[n].mStream = 0;
+      p->mElements[n].mOffset = 0xffff;
+      p->mElements[n].mType = 0xff;
+      p->mElements[n].mMethod = 0;
+      p->mElements[n].mUsage = 0xff;
+      p->mElements[n].mUsageIndex = 0xff;
+      p->mElements[n].mElementType = 0xffffffff;
+    }
   }
-
-  *(u8*)((char*)p + 0xe) = 2;
-  for (int k = n - 1; k >= 0; --k)
-    ((VD2*)p)->FUN_011f2f10(k, (void*)((char*)src + 12 * k));
-
-  FUN_011f3220((int)p);
-  return p;
+  return (u32*)p;
 }
 
 
@@ -290,12 +313,12 @@ static int CannotUseVertexBuffer_011f3540(u32 flags)
   {
     if ((flags & 0x400000) == 0)
       return 0;
-    if ((DevCapsManager::GetD3DCAPS9()[0xd4 / 4] & 1) != 0)
+    if (0 != (DevCapsManager::GetD3DCAPS9()[0xd4 / 4] & 1))
       return 0;
   }
   return 1;
 }
-int FUN_011f3540(u32 flags)
+__declspec(noinline) int FUN_011f3540(u32 flags)
 {
   return !CannotUseVertexBuffer_011f3540(flags);
 }
@@ -334,32 +357,39 @@ void __fastcall FUN_011f3580(int par)
 }
 
 
+// A vertex buffer in an arena: its declaration, the device buffer and how it was made.
+struct VertexBufferData
+{
+  u32            mDescriptor;    // +0x00
+  int            mBuffer;        // +0x04
+  int            mBase;          // +0x08
+  u32            mCount;         // +0x0c
+  u32            mFlags;         // +0x10
+  u8             mStride;        // +0x14
+  u8             mLockType;      // +0x15
+  u16            mLockCount;     // +0x16
+  u32            mSource;        // +0x18
+};
+
 // ===================================================================================
 //  FUN_011f3620 @ 0x011f3620 -- rw::graphics::VertexBuffer::Lock (ECX = vb)
 // @ 0x011f3620
 // ===================================================================================
-u32 VBi::FUN_011f3620(u8 param_2, u32 param_3, u32 param_4)
+u32 VBi::FUN_011f3620(u32 lockFlags, u32 offset, u32 size)
 {
+  VertexBufferData* const p = (VertexBufferData*)this;
   u32 flags = 0;
-  u32 local_4 = 0;
-
-  if ((param_2 & 2) == 0 && (*(u32*)((char*)this + 0x10) & 8) == 0)
+  u32 data = 0;
+  if (0 == (lockFlags & 2) && 0 == (p->mFlags & 8))
     flags = 0x10;
-  if ((param_2 & 4) == 0) {
-    if ((param_2 & 8) != 0)
-      flags |= 0x1000;
-  } else {
+  if ((lockFlags & 4) != 0)
     flags |= 0x2000;
-  }
-
-  void* vb = *(void**)((char*)this + 4);
-  int hr = (*(int(__stdcall**)(void*, u32, u32, u32*, u32))(*(u32*)vb + 0x2c))
-               (vb, param_3, param_4, &local_4, flags);
-  if (hr < 0)
+  else if ((lockFlags & 8) != 0)
+    flags |= 0x1000;
+  if ((*(int(__stdcall**)(void*, u32, u32, u32*, u32))(*(u32*)p->mBuffer + 0x2c))((void*)p->mBuffer, offset, size, &data, flags) < 0)
     return 0;
-
-  *(u8*)((char*)this + 0x15) |= param_2 & 3;
-  return local_4;
+  p->mLockType |= lockFlags & 3;
+  return data;
 }
 
 
@@ -380,108 +410,101 @@ VertexBuffer* VertexBuffer::Unlock()
 
 // ===================================================================================
 //  FUN_011f36d0 @ 0x011f36d0 -- create a dynamic/static D3D vertex buffer wrapper
+// 1 when the flags rule out device memory, or ask for stream offsets the device does not have.
+__forceinline int NeedsSystemMemory(u32 flags)
+{
+  if ((flags & 0x800000) != 0 || ((flags & 0x400000) != 0 && 0 == (DevCapsManager::GetD3DCAPS9()[0xd4 / 4] & 1)))
+    return 1;
+  return 0;
+}
+
 // @ 0x011f36d0
 // ===================================================================================
-int* FUN_011f36d0(int* param_1, int param_2, int param_3, u32 param_4)
+int* FUN_011f36d0(int* param_1, int descriptor, int count, u32 flags)
 {
-  int* p = (int*)*param_1;
-
+  VertexBufferData* p = (VertexBufferData*)*param_1;
   u32 createFlags;
-  u32 kind = param_4 & 3;
-  if (kind == 0)
+  switch (flags & 3) {
+  case 0:
     createFlags = 8;
-  else if (kind == 1)
+    break;
+  case 1:
     createFlags = 0x208;
-  else if (kind == 2)
+    break;
+  case 2:
     createFlags = 0;
-  else
+    break;
+  default:
     return 0;
-
-  if ((param_4 & 4) != 0)
+  }
+  if ((flags & 4) != 0)
     createFlags |= 0x400000;
-  if ((param_4 & 8) != 0)
+  if ((flags & 8) != 0)
     createFlags |= 0x800000;
 
-  p[0] = param_2;
-  p[1] = 0;
-  p[2] = 0;
-  p[3] = param_3;
-  p[4] = createFlags;
-  *(u8*)(p + 5) = *(u8*)(param_2 + 0xf);
-  *(u8*)((char*)p + 0x15) = 0;
-  *(u16*)((char*)p + 0x16) = 0;
-  p[6] = 0;
+  p->mDescriptor = descriptor;
+  p->mBuffer = 0;
+  p->mBase = 0;
+  p->mCount = count;
+  p->mFlags = createFlags;
+  p->mStride = *(u8*)(descriptor + 0xf);
+  p->mLockType = 0;
+  p->mLockCount = 0;
+  p->mSource = 0;
 
-  int size = (u32)*(u8*)(param_2 + 0xf) * param_3;
-
-  if ((createFlags & 0x200) != 0) {
-    int r = FUN_011f56b0(size, &param_2, p);
-    if (r < 0)
+  const int size = *(u8*)(descriptor + 0xf) * count;
+  int buffer;
+  if ((createFlags & 0x200) == 0) {
+    if (FUN_011f5330(p->mStride, createFlags & 0xff3fffff, size, NeedsSystemMemory(createFlags) == 0, &buffer, &p->mBase) < 0)
       return 0;
-    p[1] = param_2;
-    return p;
+  } else {
+    if (FUN_011f56b0(size, &buffer, (int*)p) < 0)
+      return 0;
   }
-
-  int bVar2 = 0;
-  if ((createFlags & 0x800000) != 0) {
-    bVar2 = 1;
-  } else if ((createFlags & 0x400000) != 0) {
-    const u32* caps = DevCapsManager::GetD3DCAPS9();
-    if ((caps[0xd4 / 4] & 1) == 0)
-      bVar2 = 1;
-  }
-  int r = FUN_011f5330(*(u8*)(p + 5), createFlags & 0xff3fffff, size, !bVar2, &param_2, p + 2);
-  if (r < 0)
-    return 0;
-  p[1] = param_2;
-  return p;
+  p->mBuffer = buffer;
+  return (int*)p;
 }
 
 
 // ===================================================================================
 //  FUN_011f37e0 @ 0x011f37e0 -- VertexBuffer arena fixup (re-lock + copy + unlock)
+extern "C" void* __cdecl memcpy(void*, const void*, unsigned int);
+#pragma intrinsic(memcpy)
+
+__forceinline void FixupId(u32& id, Arena* arena)
+{
+  const u32 old = id;
+  id = (u32)arena->IdToObject(old);
+}
+
 // @ 0x011f37e0
 // ===================================================================================
 u32 FUN_011f37e0(u32* obj, u8* ctx)
 {
-  void* arena = *(void**)(ctx + 0x78);
-  int* vb = 0;
-
-  obj[0] = (u32)((Arena*)arena)->IdToObject(obj[0]);
-  obj[6] = (u32)((Arena*)arena)->IdToObject(obj[6]);
-
-  u32 size = (u32)((u8*)obj)[0x14] * obj[3];
-
-  if ((obj[4] & 0x200) == 0) {
-    void* src = (void*)obj[6];
-    if (src != 0) {
-      int keep = FUN_011f3540(obj[4]);
-      int hr = FUN_011f5330(((u8*)obj)[0x14], obj[4] & 0xff3fffff, (int)size, keep,
-                            (int*)&vb, (int*)(obj + 2));
-      if (hr >= 0) {
-        obj[1] = (u32)vb;
-        void* locked = 0;
-        int hr2 = (*(int(__stdcall**)(void*, u32, u32, void**, u32))(*(u32*)vb + 0x2c))
-                      (vb, (u32)((u8*)obj)[0x14] * obj[2], size, &locked, 0);
-        if (hr2 >= 0) {
-          u8* d = (u8*)locked;
-          u8* s = (u8*)src;
-          for (u32 k = 0; k < size; ++k)
-            d[k] = s[k];
-          int hr3 = (*(int(__stdcall**)(void*))(*(u32*)vb + 0x30))(vb);
-          if (hr3 >= 0)
-            return 1;
-        }
-      }
-    }
+  VertexBufferData* const p = (VertexBufferData*)obj;
+  FixupId(p->mDescriptor, *(Arena**)(ctx + 0x78));
+  FixupId(p->mSource, *(Arena**)(ctx + 0x78));
+  const u32 size = p->mStride * p->mCount;
+  int buffer;
+  if ((p->mFlags & 0x200) == 0) {
+    const void* source = (const void*)p->mSource;
+    if (source == 0)
+      return 0;
+    if (FUN_011f5330(p->mStride, p->mFlags & 0xff3fffff, size, FUN_011f3540(p->mFlags), &buffer, &p->mBase) < 0)
+      return 0;
+    p->mBuffer = buffer;
+    void* locked;
+    if ((*(int(__stdcall***)(int, u32, u32, void**, u32))buffer)[0x2c / 4](buffer, p->mStride * p->mBase, size, &locked, 0) < 0)
+      return 0;
+    memcpy(locked, source, size);
+    if ((*(int(__stdcall***)(int))buffer)[0x30 / 4](buffer) < 0)
+      return 0;
   } else {
-    int hr = FUN_011f56b0((int)size, (int*)&vb, (int*)obj);
-    if (hr >= 0) {
-      obj[1] = (u32)vb;
-      return 1;
-    }
+    if (FUN_011f56b0(size, &buffer, (int*)p) < 0)
+      return 0;
+    p->mBuffer = buffer;
   }
-  return 0;
+  return 1;
 }
 
 
@@ -548,63 +571,92 @@ void FUN_011f3990(void)
 }
 
 
+// The D3D surfaces and textures a render target is made of.
+struct DeviceResource
+{
+  virtual long __stdcall QueryInterface(const void*, void**) = 0;
+  virtual u32 __stdcall AddRef() = 0;
+  virtual u32 __stdcall Release() = 0;
+};
+struct DeviceTexture
+{
+#define V1(n) virtual long __stdcall n() = 0;
+  V1(m00) V1(m01) V1(m02) V1(m03) V1(m04) V1(m05) V1(m06) V1(m07) V1(m08)
+  V1(m09) V1(m10) V1(m11) V1(m12) V1(m13) V1(m14) V1(m15) V1(m16) V1(m17)
+#undef V1
+  virtual long __stdcall GetSurfaceLevel(u32 level, DeviceResource** surface) = 0;   // +0x48
+};
+struct DeviceCubeTexture
+{
+#define V1(n) virtual long __stdcall n() = 0;
+  V1(m00) V1(m01) V1(m02) V1(m03) V1(m04) V1(m05) V1(m06) V1(m07) V1(m08)
+  V1(m09) V1(m10) V1(m11) V1(m12) V1(m13) V1(m14) V1(m15) V1(m16) V1(m17)
+#undef V1
+  virtual long __stdcall GetCubeMapSurface(u32 face, u32 level, DeviceResource** surface) = 0;   // +0x48
+};
+struct RenderRaster
+{
+  u32   mDescriptor;   // +0x00
+  u32   mFlags;        // +0x04
+  void* mResource;     // +0x08
+  u8    mPad[6];
+  u8    mFace;         // +0x12
+};
+struct RenderCamera
+{
+  u8            mPad[0x40];
+  RenderRaster* mTargets[4];    // +0x40
+  RenderRaster* mDepthStencil;  // +0x50
+};
+
+// Level 0 of a texture, or of one face of a cube texture.
+__forceinline DeviceResource* TextureSurface(void* texture, const RenderRaster* raster, u32 flags)
+{
+  DeviceResource* surface;
+  if ((flags & 0x1000) != 0)
+    ((DeviceCubeTexture*)texture)->GetCubeMapSurface(raster->mFace, 0, &surface);
+  else
+    ((DeviceTexture*)texture)->GetSurfaceLevel(0, &surface);
+  return surface;
+}
+
 // ===================================================================================
 //  FUN_011f39b0 @ 0x011f39b0 -- push render targets + depth-stencil (ECX = this)
 // @ 0x011f39b0
 // ===================================================================================
 void __fastcall FUN_011f39b0(int par)
 {
-  u8* p = (u8*)par;
-  int* slot = (int*)(p + 0x40);
-
+  RenderCamera* const camera = (RenderCamera*)par;
   for (u32 i = 0; i < 4; ++i) {
-    int rtObj = *slot;
+    RenderRaster* const raster = camera->mTargets[i];
+    DeviceResource* surface = 0;
     u32 flags = 1;
-    void* raster = 0;
-    if (rtObj != 0) {
-      flags = *(u32*)(rtObj + 4);
+    if (raster != 0) {
+      flags = raster->mFlags;
       if ((flags & 9) == 9) {
-        int* inner = *(int**)(rtObj + 8);
-        if (inner != 0) {
-          void* out;
-          if ((flags & 0x1000) != 0) {
-            (*(void(__stdcall**)(void*, u32, u32, void**))(*(u32*)inner + 0x48))
-                (inner, *(u8*)(rtObj + 0x12), 0, &out);
-            raster = out;
-          } else {
-            (*(void(__stdcall**)(void*, u32, void**))(*(u32*)inner + 0x48))(inner, 0, &out);
-            raster = out;
-          }
-        }
-      } else {
-        raster = *(void**)(rtObj + 8);
-      }
+        if (raster->mResource != 0)
+          surface = TextureSurface(raster->mResource, raster, flags);
+      } else
+        surface = (DeviceResource*)raster->mResource;
     }
-
-    void* cur = ActiveState::m_renderTarget[i].raster;
-    if (cur == raster) {
-      if ((flags & 9) == 9) {
-        (*(void(__stdcall**)(void*))(*(u32*)raster + 8))(raster);
-      }
-    } else {
-      if ((ActiveState::m_renderTarget[i].flags & 9) == 9) {
-        (*(void(__stdcall**)(void*))(*(u32*)cur + 8))(cur);
-      }
-      void* dev = ActiveState::m_d3d9Device;
-      (*(void(__stdcall**)(void*, u32, void*))(*(u32*)dev + 0x94))(dev, i, raster);
+    void* const current = ActiveState::m_renderTarget[i].raster;
+    if (current != surface) {
+      if ((ActiveState::m_renderTarget[i].flags & 9) == 9)
+        ((DeviceResource*)current)->Release();
+      (*(void(__stdcall**)(void*, u32, void*))(*(u32*)ActiveState::m_d3d9Device + 0x94))(ActiveState::m_d3d9Device, i, surface);
       ActiveState::m_renderTarget[i].flags = flags;
-      ActiveState::m_renderTarget[i].raster = raster;
+      ActiveState::m_renderTarget[i].raster = surface;
+    } else {
+      if ((flags & 9) == 9)
+        surface->Release();
     }
-    ++slot;
   }
-
-  int zbuf = 0;
-  if (*(int*)(p + 0x50) != 0)
-    zbuf = *(int*)(*(int*)(p + 0x50) + 8);
-  if (ActiveState::m_zBufferShadow != (void*)zbuf) {
-    void* dev = ActiveState::m_d3d9Device;
-    (*(void(__stdcall**)(void*, u32))(*(u32*)dev + 0x9c))(dev, (u32)zbuf);
-    ActiveState::m_zBufferShadow = (void*)zbuf;
+  DeviceResource* depth = 0;
+  if (camera->mDepthStencil != 0)
+    depth = (DeviceResource*)camera->mDepthStencil->mResource;
+  if (ActiveState::m_zBufferShadow != depth) {
+    (*(void(__stdcall**)(void*, void*))(*(u32*)ActiveState::m_d3d9Device + 0x9c))(ActiveState::m_d3d9Device, depth);
+    ActiveState::m_zBufferShadow = depth;
   }
 }
 

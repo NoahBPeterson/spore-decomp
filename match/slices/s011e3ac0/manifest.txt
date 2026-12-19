@@ -9,3 +9,6 @@ slices/s011e3ac0/s011e3ac0.cpp  ?Arena_FUN_011e49d0@@YA?AUDesc_011e49d0@@H@Z  01
 slices/s011e3ac0/s011e3ac0.cpp  ?ArenaSectionManifest_Initialize@@YAPAXPAXH@Z  011e4910  /vc71 /O2 /MD /Gy /TP
 slices/s011e3ac0/s011e3ac0.cpp  ?Arena_FUN_011e4970@@YAHHH@Z  011e4970  /vc71 /O2 /MD /Gy /TP
 slices/s011e3ac0/s011e3ac0.cpp  ?rw_HashUInt@@YAIII@Z  011e4540  /vc71 /O2 /MD /Gy /TP
+slices/s011e3ac0/s011e3ac0.cpp  ?FUN_011e4680@@YAXPBUArenaChunkSrc@@HPAUArenaStream@@@Z  011e4680  /vc71 /O2 /MD /Gy /TP
+slices/s011e3ac0/s011e3ac0.cpp  ?UnfixData@ArenaSectionSubreferences@@QAEXPAUArenaStream@@@Z  011e4720  /vc71 /O2 /MD /Gy /TP
+slices/s011e3ac0/s011e3ac0.cpp  ?Serialize@UnfixContextImpl@@QAEXPAH@Z  011e3ac0  /vc71 /O2 /MD /Gy /TP

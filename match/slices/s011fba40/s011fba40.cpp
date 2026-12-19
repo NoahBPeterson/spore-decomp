@@ -45,7 +45,7 @@ struct __declspec(align(16)) Mat4 { float m[16]; };
 void  __cdecl FUN_011fb230(float* out);                        // 0x011fb230  CalcLightRange
 void  __cdecl FUN_011fb950(float* out, const float* in);       // 0x011fb950  TransformPoint
 void* __cdecl FUN_011fb310(void* out, const void* in);         // 0x011fb310  Matrix44Invert
-void  __cdecl rw_Matrix4_invert(void* out, const void* in, int type);  // 0x00778060
+const void* __cdecl rw_Matrix4_invert(void* out, const void* in, int type);  // 0x00778060
 void  __stdcall D3DXMatrixTranspose(void* out, const void* in);// 0x011e1fec
 
 // ---- D3D9 device vtable (raw slots 0x178 / 0x1b4; __stdcall with `this` on the stack) --------
@@ -84,21 +84,6 @@ static __forceinline void RwDevBind(u32 a, void* data, u32 count, int flag)
         dev->lpVtbl->m_fn178(dev, a, data, count);
     else
         dev->lpVtbl->m_fn1b4(dev, a, data, count);
-}
-
-// Lazily build the inverse of the active transform into g_1718a60 and publish it in g_16f9120.
-static __forceinline void* RwEnsureInverse()
-{
-    void* inv = g_16f9120;
-    if (inv == 0) {
-        Mat4 tmp;
-        g_1718a60 = *(const Mat4*)g_16f85ac;
-        rw_Matrix4_invert(tmp.m, &g_1718a60, g_16f8b50);
-        g_1718a60 = tmp;
-        inv = &g_1718a60;
-        g_16f9120 = inv;
-    }
-    return inv;
 }
 
 // First non-null entry of the light array (g_16f656c), or null when all eight are empty.
@@ -168,31 +153,6 @@ void FUN_011fba40(float* out, float s)
 }
 
 // ---------------------------------------------------------------------------
-// 0x011fbce0  bind the (lazily inverted) active transform
-// ---------------------------------------------------------------------------
-// @ 0x011fbce0
-void FUN_011fbce0(u32 a, u32 b, int flag)
-{
-    RwDevBind(a, RwEnsureInverse(), b, flag);
-}
-
-// ---------------------------------------------------------------------------
-// 0x011fbda0  bind the transpose of the inverse active transform
-// ---------------------------------------------------------------------------
-// @ 0x011fbda0
-void FUN_011fbda0(u32 a, u32 b, int flag)
-{
-    void* inv = RwEnsureInverse();
-    float m[16];
-    D3DXMatrixTranspose(m, inv);
-    m[12] = 0.0f;
-    m[13] = 0.0f;
-    m[14] = 0.0f;
-    m[15] = 1.0f;
-    RwDevBind(a, m, b, flag);
-}
-
-// ---------------------------------------------------------------------------
 // 0x011fbea0  bind TransformPoint of the first light's position (light + 0x30)
 // ---------------------------------------------------------------------------
 // ---- IDirect3DDevice9: only the two constant setters are named -----------------------------------
@@ -249,6 +209,33 @@ static const ActiveLight* FirstLight(u32& i0)
         if (i >= 8) return 0;
     }
     return (const ActiveLight*)g_16f656c[i];
+}
+
+// The inverse of the active transform, built on first use.
+__forceinline const ShaderMat4* InverseTransform()
+{
+    if (g_16f9120 == 0) {
+        ShaderMat4 tmp;
+        ((ShaderMat4*)&g_1718a60)->CopyRows(*(const ShaderMat4*)g_16f85ac);
+        ((ShaderMat4*)&g_1718a60)->CopyRows(*(const ShaderMat4*)rw_Matrix4_invert(&tmp, &g_1718a60, g_16f8b50));
+        g_16f9120 = &g_1718a60;
+    }
+    return (const ShaderMat4*)g_16f9120;
+}
+
+// @ 0x011fbce0
+void FUN_011fbce0(u32 a, u32 b, int flag)
+{
+    SetShaderConstant(a, InverseTransform(), b, flag);
+}
+
+// @ 0x011fbda0
+void FUN_011fbda0(u32 a, u32 b, int flag)
+{
+    ShaderMat4 m;
+    D3DXMatrixTranspose(&m, InverseTransform());
+    m.r[3].m = _mm_set_ps(1.0f, 0.0f, 0.0f, 0.0f);
+    SetShaderConstant(a, &m, b, flag);
 }
 
 // @ 0x011fbea0

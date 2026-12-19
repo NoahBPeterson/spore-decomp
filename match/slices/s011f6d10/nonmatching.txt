@@ -1,7 +1,6 @@
 # va  diff-bytes  reason  (complete behaviorally-equivalent source, not byte-exact)
 # RenderWare 4 core: the retail object was built with /GL + /LTCG (whole-program), so a
 # single-object compile cannot reproduce the cross-call register allocation / scheduling.
-011f6d10  180  rwg_D3D9GetGeneratedPixelShader (binary-find the pixel-shader def, else
                generate + insert/evict): complete; the BinaryFind call uses the LTCG
                register ABI and the count/memmove schedule differs. difftest UNSUPPORTED
                (image pointer reads fault + D3DXCompileShader/sprintf imports, 0/400 valid).
@@ -13,7 +12,7 @@
                wrapper needs). Residual: cl keeps the walker q in ecx/out in esi (retail
                out=ecx/q=esi) and shapes the first branch as je+jmp vs retail jne.
                Was 37 diff as a __fastcall(int,byte*). difftest PASS (400/400 valid).
-011f7650  266  rwg_D3D9BinaryFindVertexShader (stride-0x30 table, inlined strcmp):
+011f7650  266  regalloc: (2026-12-19) needs a link-time stub (count in eax, table in ecx, key on the stack). The second arm of the loop handles a count of 1 and the search returns -1 - index or -2 - index. With real strcmp calls the closest has 83 diff lines: retail keeps the table in ebx and the low index in memory with a copy in ebp; ours gives the register to the key. Earlier: rwg_D3D9BinaryFindVertexShader (stride-0x30 table, inlined strcmp):
                complete; the function takes the entry count in EAX and the table in ECX
                (custom LTCG ABI), which a C declaration cannot express. difftest
                UNSUPPORTED (original reads eax at entry; register ABI).
@@ -36,7 +35,7 @@
                install the shader): complete; the effect-def table walk and 10-arg compile
                call schedule differ. difftest UNSUPPORTED (image pointer reads fault +
                D3DXCompileShader import, 0/400 valid).
-011f7b20  175  rwg_D3D9GetGeneratedVertexShader (binary-find the vertex-shader def, else
+011f7b20  175  regalloc: (2026-12-19) body exact, 7 diff lines left, all in the call to 0x011f7650: link /LTCG passes the table in ecx in retail and on the stack here, because the argument registers follow from the body of 0x011f7650. Expected to match once that one does (needs a stub, and the address of 0x016f8cf8 taken in it). The pixel shader twin 0x011f6d10 matches. Earlier: rwg_D3D9GetGeneratedVertexShader (binary-find the vertex-shader def, else
                generate + insert/evict): complete; the BinaryFind call uses the LTCG
                register ABI and the count/memmove schedule differs. difftest UNSUPPORTED
                (D3DXCompileShader import reachable on every path, 0/400 valid).

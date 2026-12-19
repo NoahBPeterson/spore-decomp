@@ -19,6 +19,7 @@ typedef unsigned int uint32_t;
 // in ecx instead of framing it in a callee-saved register (which breaks the
 // byte-match of every caller).
 struct ExtC3   { void* f(int a1, int a2, int a3); };           // 0x012040b0
+struct ExtC1   { void g(); };                                  // 0x012041a0
 struct ExtC0b  { void h(); };                                  // 0x012044e0
 struct ExtCtor { void* ctor(int a2, uint32_t a3, int a6, int a7); }; // 0x01204680
 
@@ -95,7 +96,6 @@ struct Tree {
 };
 
 // free functions of the same module (no `this`)
-void  m01204110(int* p, int a2, int a3);                                                         // 0x01204110
 void* m01204180(int* p, int a2, int a3);                                                         // 0x01204180
 void* m012046f0(Tree** p, int a2, uint32_t a3, uint32_t a4, const void* a5, int a6, int a7);     // 0x012046f0
 
@@ -211,19 +211,27 @@ void* Tree::m012040b0(int a1, int a2, int a3)
     return this;
 }
 
-// @ 0x01204110
-void m01204110(int* p, int a2, int a3)
+struct MemorySize
 {
-    p[1] = 1;
-    p[3] = 1;
-    p[0] = 0;
-    p[2] = 0;
-    p[5] = 1;
-    p[4] = 0;
-    p[7] = 1;
-    p[6] = 0;
-    p[0] = ((a2 + a3 + 2) << 7) + ((a3 * 3) << 5) + 0x27e0;
-    p[1] = 0x10;
+    unsigned int size;        // +0x00
+    unsigned int alignment;   // +0x04
+    MemorySize() : size(0), alignment(1) {}
+    MemorySize(const unsigned int& nSize, const unsigned int& nAlign) : size(nSize), alignment(nAlign) {}
+};
+
+// Four size/alignment pairs, one per kind of memory.
+struct MemoryDescriptor
+{
+    MemorySize slots[4];
+    MemoryDescriptor() {}
+    MemoryDescriptor(unsigned int size, unsigned int alignment) { size += 0x27e0; slots[0] = MemorySize(size, alignment); }
+    MemoryDescriptor(const MemorySize& first) { slots[0] = first; }
+};
+
+// @ 0x01204110
+MemoryDescriptor m01204110(int a2, int a3)
+{
+    return MemoryDescriptor(((a2 + a3 + 2) << 7) + ((a3 * 3) << 5), 0x10);
 }
 
 // @ 0x01204180
@@ -284,14 +292,17 @@ int Tree::m01204380(unsigned* out)
 {
     char* t = (char*)this;
     while (*(int*)(t + 0x254) == 0) {
-        if (*(int*)(t + 0x250) == 0)
-            return 0;
-        while (*(int*)(t + (*(int*)(t + 0x250) + 4) * 0x10) == -1)
-            m012041a0();
-        int m = *(int*)(t + 0x250) - 1;
-        *(int*)(t + 0x250) = m;
-        *(int*)(t + 0x254) = *(int*)(t + (m + 5) * 0x10);
-        *(int*)(t + 0x258) = *(int*)(t + m * 0x10 + 0x54);
+        for (;;) {
+            if (*(int*)(t + 0x250) == 0)
+                return 0;
+            if (*(int*)(t + (*(int*)(t + 0x250) + 4) * 0x10) != -1)
+                break;
+            ((ExtC1*)this)->g();
+        }
+            int m = *(int*)(t + 0x250) - 1;
+            *(int*)(t + 0x250) = m;
+            *(int*)(t + 0x254) = *(int*)(t + (m + 5) * 0x10);
+            *(int*)(t + 0x258) = *(int*)(t + m * 0x10 + 0x54);
     }
     *out = *(unsigned*)(t + 0x258);
     *(int*)(t + 0x258) = *(int*)(t + 0x258) + 1;
@@ -332,31 +343,27 @@ void Tree::m01204420(float p)
 void Tree::m012044e0()
 {
     char* t = (char*)this;
-    int d = *(int*)(t + 0xb0) - 1;
-    *(int*)(t + 0xb0) = d;
+    int d = --*(int*)(t + 0xb0);
     char* node = (char*)(*(int*)*(int*)t + *(int*)(t + d * 4 + 0x30) * 0x20);
     *(int*)(t + 0xb4) = 0;
-    int idx = *(int*)(node + 4);
-    __m128 v3 = *(const __m128*)(t + 0x20);
-    if (Get(v3, idx) >= *(float*)(node + 0x1c)) {
+    const __m128& hi = *(const __m128*)(t + 0x20);
+    if (Get(hi, *(int*)(node + 4)) >= *(float*)(node + 0x1c)) {
         if (*(int*)(node + 0x10) == -1) {
             *(int*)(t + d * 4 + 0x30) = *(int*)(node + 0x14);
-            *(int*)(t + 0xb0) = d + 1;
+            ++*(int*)(t + 0xb0);
         } else {
             *(int*)(t + 0xb4) = *(int*)(node + 0x10);
             *(int*)(t + 0xb8) = *(int*)(node + 0x14);
         }
     }
-    __m128 v1 = *(const __m128*)(t + 0x10);
-    if (*(float*)(node + 0x18) >= Get(v1, idx)) {
+    if (*(float*)(node + 0x18) >= Get(*(const __m128*)(t + 0x10), *(int*)(node + 4))) {
         if (*(int*)(node + 8) == -1) {
-            int c = *(int*)(t + 0xb0);
-            *(int*)(t + c * 4 + 0x30) = *(int*)(node + 0xc);
-            *(int*)(t + 0xb0) = c + 1;
-            return;
+            *(int*)(t + *(int*)(t + 0xb0) * 4 + 0x30) = *(int*)(node + 0xc);
+            ++*(int*)(t + 0xb0);
+        } else {
+            *(int*)(t + 0xb4) += *(int*)(node + 8);
+            *(int*)(t + 0xb8) = *(int*)(node + 0xc);
         }
-        *(int*)(t + 0xb4) = *(int*)(t + 0xb4) + *(int*)(node + 8);
-        *(int*)(t + 0xb8) = *(int*)(node + 0xc);
     }
 }
 

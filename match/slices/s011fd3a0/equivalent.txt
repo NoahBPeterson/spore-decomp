@@ -1,1 +1,3 @@
 # source  symbol  va  flags   (proved equivalent, not byte-exact: tools/contrib/prove.py)
+slices/s011fd3a0/s011fd3a0.cpp  ?InitSimple@Ctl@@QAEHIUKeyShape@@I@Z  011fe050  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE
+slices/s011fd3a0/s011fd3a0.cpp  ?ControllerLayout@@YA?AUMemoryDescriptor@@IUKeyShape@@I@Z  011fdf00  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE

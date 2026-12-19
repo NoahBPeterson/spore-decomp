@@ -26,3 +26,4 @@ slices/s011fd3a0/s011fd3a0.cpp  ?ControllerShiftBlock@@YAXPAX0@Z  011fd8b0  /vc7
 slices/s011fd3a0/s011fd3a0.cpp  ?ControllerRebind@@YAHPAX0@Z  011fd900  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE
 slices/s011fd3a0/s011fd3a0.cpp  ?ControllerSize@@YIIPAX@Z  011fdfc0  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE
 slices/s011fd3a0/s011fd3a0.cpp  ?Init@MemBlock@@QAEHII@Z  011fd530  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE
+slices/s011fd3a0/s011fd3a0.cpp  ?Init@Ctl@@QAEHIUKeyShape@@I@Z  011fdc70  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE

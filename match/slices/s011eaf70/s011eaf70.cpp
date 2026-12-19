@@ -192,37 +192,37 @@ struct Win32FindDataA { unsigned int m_raw[0x50]; };
 // 011eaf70: arena accumulate-all -- sizes the table, asks the singleton for a block
 // (vtable[1]), initialises it and fixes up every resource of the table.
 // ---------------------------------------------------------------------------------------------------------
+struct ArenaSizeAlign
+{
+	unsigned int mnSize;         // +0x00
+	unsigned int mnAlign;        // +0x04
+	ArenaSizeAlign() : mnSize(0), mnAlign(1) {}
+	ArenaSizeAlign(unsigned int nSize, unsigned int nAlign) : mnSize(nSize), mnAlign(nAlign) {}
+};
+
+// Four size/alignment pairs, one per kind of memory.
+struct ArenaDescriptor
+{
+	ArenaSizeAlign mSlots[4];
+	ArenaDescriptor() {}
+	ArenaDescriptor(const ArenaSizeAlign& first) { mSlots[0] = first; }
+};
+
 // @ 0x11eaf70
-void FUN_011eaf70(void* out, RwArenaTableRef* table, RwArenaSingleton* singleton, unsigned int* requests)
+ArenaAllocResult FUN_011eaf70(RwArenaTableRef* table, RwArenaSingleton* singleton, ArenaDescriptor* requests)
 {
 	unsigned int  count = (unsigned int)table->SumCount();
-	int           base  = table->SumBytes();
-
-	unsigned int  desc[8];
-	desc[0] = (unsigned int)(base + 0x1c + (count & 0xffff) * 6);
-	desc[1] = 1;
-	desc[2] = 0;
-	desc[3] = 1;
-	desc[4] = 0;
-	desc[5] = 1;
-	desc[6] = 0;
-	desc[7] = 1;
-	for (int i = 0; i < 8; ++i)
-		requests[i] = desc[i];
+	unsigned int  size  = table->SumBytes() + 0x1c + (unsigned short)count * 6;
+	*requests = ArenaDescriptor(ArenaSizeAlign(size, 1));
 
 	ArenaAllocResult header;
-	singleton->Allocate(&header, requests, 0);
+	singleton->Allocate(&header, (unsigned int*)requests, 0);
 
-	header.mpBlock->Init((char*)header.mpBlock + 4, (int)desc[0] - 4, (int)count);
-
+	ArenaBlock* block = header.mpBlock;
+	block->Init((char*)block + 4, (int)size - 4, (int)count);
 	for (unsigned int i = 0; i < table->mCount; ++i)
-		table->mpItems[i]->Fixup(header.mpBlock);
-
-	unsigned int* dst = (unsigned int*)out;
-	dst[0] = (unsigned int)header.mpBlock;
-	dst[1] = header.m1;
-	dst[2] = header.m2;
-	dst[3] = header.m3;
+		table->mpItems[i]->Fixup(block);
+	return header;
 }
 
 // ---------------------------------------------------------------------------------------------------------
@@ -491,31 +491,43 @@ void rw_RegisterBaseResourceTypes(void)
 // ---------------------------------------------------------------------------------------------------------
 // 011eb530: rw::core::arena::ArenaAccumulateNextResource
 // ---------------------------------------------------------------------------------------------------------
+// One 0x18-byte entry of an arena's dictionary.
+struct ArenaResourceEntry
+{
+	void*        mpBase;       // +0x00
+	void*        mpReloc;      // +0x04
+	unsigned int mnSize;       // +0x08
+	unsigned int mnAlign;      // +0x0c
+	unsigned int mnIndex;      // +0x10
+	unsigned int mnTypeId;     // +0x14
+};
+
+// Ids 0x10030..0x1003f name blocks that go to a separate base resource instead of the main stream.
+__forceinline bool IsBaseResourceType(unsigned int nTypeId)
+{
+	return nTypeId >= 0x10030 && nTypeId <= 0x1003f;
+}
+
+__forceinline unsigned int BaseResourceIndex(unsigned int nTypeId)
+{
+	return !IsBaseResourceType(nTypeId) ? 0 : nTypeId - 0x1002f;
+}
+
 // @ 0x11eb530
 int ArenaAccumulateNextResource(int index, int base, int end, unsigned int* out, int** pOut, int* pIndex)
 {
-	int cur = base + index * 0x18;
-	if (cur == end)
-		return 0;
-
-	unsigned int type = *(unsigned int*)(cur + 0x14);
-	if (type < 0x10030 || type > 0x1003f)
+	ArenaResourceEntry* const entry = (ArenaResourceEntry*)base + index;
+	if (entry != (ArenaResourceEntry*)end)
 	{
-		*out = *(unsigned int*)(cur + 8);
-	}
-	else
-	{
-		int slot;
-		if (type < 0x10030 || type > 0x1003f)
-			slot = 0;
+		if (!IsBaseResourceType(entry->mnTypeId))
+			out[0] = entry->mnSize;
 		else
-			slot = (int)type - 0x1002f;
-		out[slot] = *(unsigned int*)(cur + 8);
+			out[BaseResourceIndex(entry->mnTypeId)] = entry->mnSize;
+		*pOut = (int*)entry;
+		*pIndex = index + 1;
+		return 1;
 	}
-
-	*pOut   = (int*)cur;
-	*pIndex = index + 1;
-	return 1;
+	return 0;
 }
 
 // ---------------------------------------------------------------------------------------------------------
@@ -549,62 +561,57 @@ Totals_s011eb5a0 FUN_011eb5a0(const Section_s011eb5a0* cur, const Section_s011eb
 // ---------------------------------------------------------------------------------------------------------
 // 011eb630: arena accumulate pass over a 4-slot field table.
 // ---------------------------------------------------------------------------------------------------------
-// @ 0x11eb630
-void FUN_011eb630(unsigned int* out, int param)
+// Slots 2 and 3 are not part of the main block.
+__forceinline bool IsMainSlot(unsigned int nSlot)
 {
-	unsigned int local[16];
-	unsigned int* p1 = (unsigned int*)(param + 0xc0);
-	for (int i = 0; i < 8; ++i)
-		local[i] = p1[i];
-	unsigned int* p2 = (unsigned int*)(param + 0x0c);
-	for (int i = 0; i < 8; ++i)
-		local[8 + i] = p2[i];
+	return nSlot != 2 && nSlot != 3;
+}
 
-	unsigned int uVar9 = 0;
-	unsigned int uVar6 = 0;
-	for (;;)
+__forceinline unsigned int Larger(unsigned int a, unsigned int b)
+{
+	return a > b ? a : b;
+}
+
+// @ 0x11eb630
+ArenaDescriptor FUN_011eb630(int param)
+{
+	ArenaDescriptor total = *(const ArenaDescriptor*)(param + 0xc0);
+	ArenaDescriptor other = *(const ArenaDescriptor*)(param + 0x0c);
+	unsigned int nUsed = 0;
+	for (unsigned int i = 0; i < 4; ++i)
 	{
-		unsigned int uVar1 = uVar6 + 1;
-		unsigned int uVar4 = 1;
-		for (unsigned int k = uVar1; k < 4; ++k)
+		unsigned int nAlign = 1;
+		for (unsigned int k = i + 1; k < 4; ++k)
 		{
-			if (k != 2 && k != 3 && local[k * 2] != 0)
+			if (IsMainSlot(k) && total.mSlots[k].mnSize > 0)
 			{
-				uVar4 = local[k * 2 + 9];
-				if (uVar4 < local[k * 2 + 1])
-					uVar4 = local[k * 2 + 1];
+				nAlign = Larger(total.mSlots[k].mnAlign, other.mSlots[k].mnAlign);
 				break;
 			}
 		}
 
-		unsigned int uVar2 = local[uVar6 * 2];
-		if (uVar2 != 0)
+		const unsigned int nSize = total.mSlots[i].mnSize;
+		if (nSize > 0)
 		{
-			if (uVar6 != 2 && uVar6 != 3)
-				uVar9 += uVar2;
-
-			unsigned int uVar3 = uVar9;
-			if (uVar4 > 1)
-				uVar3 = ((uVar4 - 1) + uVar9) & ~(uVar4 - 1);
-			int iVar5 = (int)uVar3 - (int)uVar9;
-			if (uVar6 != 2 && uVar6 != 3)
-				uVar9 += (unsigned int)iVar5;
-
-			unsigned int hi = local[uVar6 * 2 + 9];
-			local[uVar6 * 2] = (unsigned int)iVar5 + uVar2;
-			unsigned int lo = local[uVar6 * 2 + 1];
-			if (hi < lo)
-				hi = lo;
-			local[uVar6 * 2 + 1] = hi;
+			if (IsMainSlot(i))
+				nUsed += nSize;
+			unsigned int nAligned;
+			if (nAlign <= 1)
+				nAligned = nUsed;
+			else
+			{
+				--nAlign;
+				nAligned = (nAlign + nUsed) & ~nAlign;
+			}
+			const unsigned int nPad = nAligned - nUsed;
+			const unsigned int nTotal = nPad + nSize;
+			if (IsMainSlot(i))
+				nUsed += nPad;
+			total.mSlots[i].mnSize = nTotal;
+			total.mSlots[i].mnAlign = Larger(total.mSlots[i].mnAlign, other.mSlots[i].mnAlign);
 		}
-
-		uVar6 = uVar1;
-		if (uVar1 >= 4)
-			break;
 	}
-
-	for (int i = 0; i < 8; ++i)
-		out[i] = local[i];
+	return total;
 }
 
 // ---------------------------------------------------------------------------------------------------------
@@ -831,32 +838,46 @@ void __stdcall FUN_011ebaa0(FileStream* stream, const void* buf, unsigned long c
 // ---------------------------------------------------------------------------------------------------------
 // 011ebae0: seek, keeping the cached 64-bit position in sync.
 // ---------------------------------------------------------------------------------------------------------
+// A 64-bit file position and its two halves.
+union FilePosition
+{
+	struct { unsigned long mnLow; long mnHigh; } parts;
+	unsigned long long mnValue;
+};
+
 // @ 0x11ebae0
-unsigned long long __stdcall FUN_011ebae0(FileStream* stream, long posLo, long posHi, unsigned long origin,
+unsigned long long __stdcall FUN_011ebae0(FileStream* stream, unsigned long long position, unsigned long origin,
                             unsigned int unused5, unsigned int unused6)
 {
 	(void)unused5; (void)unused6;
-	unsigned long long* pos = &stream->m_pos;
-	if (origin == 0 && posLo == *((long*)pos) && posHi == ((long*)pos)[1])
-		return stream->m_pos;
+	FilePosition pos;
+	pos.mnValue = position;
+	if (origin == 0 && position == stream->m_pos)
+		return pos.mnValue;
 
 	unsigned long method;
-	if (origin == 1)
-		method = 1;
-	else if (origin == 2)
-		method = 2;
-	else
-		method = 0;
-
-	int high = posHi;
-	unsigned long r = SetFilePointer(stream->m_handle, posLo, &high, method);
-	if (r == 0xffffffff && GetLastError() != 0)
+	switch (origin)
 	{
-		stream->m_pos = 0xffffffffffffffffull;
-		return stream->m_pos;
+	case 0:
+		method = 0;
+		break;
+	case 1:
+		method = 1;
+		break;
+	case 2:
+		method = 2;
+		break;
+	default:
+		method = 0;
+		break;
 	}
-	stream->m_pos = ((unsigned long long)(unsigned int)high << 32) | r;
-	return stream->m_pos;
+
+	void* const handle = stream->m_handle;
+	pos.parts.mnLow = SetFilePointer(handle, pos.parts.mnLow, (int*)&pos.parts.mnHigh, method);
+	if (pos.parts.mnLow == 0xffffffff && GetLastError() != 0)
+		pos.mnValue = -1;
+	stream->m_pos = pos.mnValue;
+	return pos.mnValue;
 }
 
 // ---------------------------------------------------------------------------------------------------------

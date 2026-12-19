@@ -1,7 +1,6 @@
 # va  diff-bytes  reason  (complete behaviorally-equivalent source, not byte-exact)
 # RenderWare 4 core: the retail object was built with /GL + /LTCG (whole-program), so a
 # single-object compile cannot reproduce the cross-call register allocation / scheduling.
-011f5db0  214  indexed-triangle tree/range merge (RangeItem alloc via pool): complete;
                cl13 schedules the find/merge linked-list walk differently. difftest WEAK
                (400/400 valid, no mismatch, 5.3% coverage - most paths need the pool).
                CreateIndexBuffer at device vtbl+0x6c): complete; register schedule differs.

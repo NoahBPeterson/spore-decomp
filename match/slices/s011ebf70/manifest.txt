@@ -23,3 +23,5 @@ slices/s011ebf70/s011ebf70.cpp  ?condWait@ThreadObj@@QAEHPAUMutex@@PAI@Z  011ec4
 slices/s011ebf70/s011ebf70.cpp  ?Lock@Mutex@@QAEHPAI@Z  011ec170  /vc71 /O2 /MD /Gy /EHsc /TP
 slices/s011ebf70/s011ebf70.cpp  ?f_011ebf70@@YGPAUFindHandle@@PBDPAI@Z  011ebf70  /vc71 /O2 /MD /Gy /EHsc /TP
 slices/s011ebf70/s011ebf70.cpp  ?f_011ec750@@YAXPAXD@Z  011ec750  /vc71 /O2 /MD /Gy /EHsc /TP
+slices/s011ebf70/s011ebf70.cpp  ?createThread@ThreadObj@@QAEPAXHHPAUThreadDesc@@H@Z  011ecc20  /vc71 /O2 /MD /Gy /EHsc /TP
+slices/s011ebf70/s011ebf70.cpp  ?condSignal@ThreadObj@@QAEDD@Z  011ec4e0  /vc71 /O2 /MD /Gy /EHsc /TP
