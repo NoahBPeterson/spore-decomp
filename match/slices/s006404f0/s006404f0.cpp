@@ -600,37 +600,6 @@ struct IMessageServerPhoto {
 };
 IMessageServerPhoto* MessageServerPhoto();   // 0x0067DCC0
 
-// @ 0x00640EE0
-// A write job finished: flush the pending photo comment, drop the job's sub-job,
-// then post a message carrying the finished job to the message server.
-bool cSPPlayModeSubModePhoto::FUN_00640ee0(void* arg)
-{
-    cWriteJobInfo* info = ((cPhotoWriteParams*)arg)->mpJobInfo;
-    cJob* job = info->mpJob;
-    if (job) {
-        WritePhotoWithComment(info, 0x417b3bc, 2);
-        cJob* sub = job->mpSubJob;
-        if (sub) {
-            job->mpSubJob = 0;
-            sub->Release();
-        }
-    }
-    IMessageServerPhoto* server = MessageServerPhoto();
-    if (server && info->mpMsgParam) {
-        cPhotoWriteMsg* msg = new (kEditorAllocName, 0, 0, 0, 0) cPhotoWriteMsg;
-        if (msg) {
-            msg->mpF10 = 0;
-            msg->mRefCount = 0;
-            msg->mpF18 = 0;
-            msg->mpJob = job;
-            msg->r1();
-        }
-        server->PostPhotoWrite(info->mpMsgParam, msg, 0, 0);
-        msg->r2();
-    }
-    return true;
-}
-
 // ---------------------------------------------------------------------------
 // The sprite-layer object allocated by the post-capture job.
 struct cILayer { virtual void l0(); virtual void Release(); };
@@ -786,3 +755,88 @@ void cSPPlayModeSubModePhoto::CaptureImageDone()
 }
 
 } // namespace SP
+
+// ---------------------------------------------------------------------------
+// 0x00640ee0: the same code as 0x00640ee0, for the type used here.
+// ---------------------------------------------------------------------------
+inline void* operator new(unsigned int, void* p) { return p; }
+namespace port_00640ee0 {
+extern "C" long _InterlockedExchange(long volatile* pTarget, long nValue);
+#pragma intrinsic(_InterlockedExchange)
+struct MessageData {
+    void*    mpParameter;           // +0x08
+    int      mnParameter;
+    unsigned mnType;                // +0x10
+    int      mnData14;
+    MessageData(unsigned nType) : mnType(nType) {}
+};
+struct MessageRefCount {
+    long     mnRefCount;            // +0x04
+    virtual ~MessageRefCount() {}
+    virtual void AddRef();          // +0x04
+    virtual void Release();         // +0x08
+    MessageRefCount() { _InterlockedExchange(&mnRefCount, 0); }
+};
+// The data comes first in the list of bases, but the base with the virtual functions is stored first.
+struct Message : MessageData, MessageRefCount {
+    void*    mpSender;              // +0x18
+    int      mnData1c;
+    Message() : MessageData(0), mpSender(0) {}
+    virtual ~Message();
+    void* operator new(unsigned nSize, const char* pName, int nFlags, unsigned nDebugFlags, const char* pFile, int nLine);       // 0x00f473a0
+};
+struct MessageManager {
+    virtual void v00();
+    virtual void v04();
+    virtual void v08();
+    virtual void v0c();
+    virtual void v10();
+    virtual void v14();
+    virtual void Send(unsigned nType, Message* pMessage, int nFirst, int nSecond);                            // +0x18
+};
+MessageManager* __cdecl GetMessageManager();                        // 0x0067dcc0
+struct Job { void Release(); };                                     // 0x00690120
+struct JobPtr {
+    Job* mpObject;
+    void Reset() { Job* const p = mpObject; if (p) { mpObject = 0; p->Release(); } }
+};
+struct Asset { char mData0[0x30]; JobPtr mpJob; };                  // +0x30
+struct Request {
+    char     mData0[0x0c];
+    Asset*   mpAsset;               // +0x0c
+    unsigned mnMessage;             // +0x10
+};
+struct Event { int mnData0[2]; Request* mpRequest; };
+static __forceinline Message* CreateMessage()
+{
+    Message* const pMessage = new ("Editors", 0, 0, 0, 0) Message;
+    if (pMessage)
+        pMessage->AddRef();
+    return pMessage;
+}
+struct AssetLoader {
+    void SetState(Request* pRequest, unsigned nID, int nState);     // 0x0063f740
+    bool OnAssetReady(Event* pEvent);
+};
+
+// @ 0x00640ee0
+bool AssetLoader::OnAssetReady(Event* pEvent)
+{
+    Request* const pRequest = pEvent->mpRequest;
+    Asset* const   pAsset = pRequest->mpAsset;
+    if (!pAsset)
+        return true;
+    {
+        SetState(pRequest, 0x417b3bc, 2);
+        pAsset->mpJob.Reset();
+        MessageManager* const pManager = GetMessageManager();
+        if (pManager && pRequest->mnMessage) {
+            Message* const pMessage = CreateMessage();
+            pMessage->mpParameter = pAsset;
+            pManager->Send(pRequest->mnMessage, pMessage, 0, 0);
+            pMessage->Release();
+        }
+    }
+    return true;
+}
+}  // namespace port_00640ee0

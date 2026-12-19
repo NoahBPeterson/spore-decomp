@@ -481,7 +481,6 @@ bool __stdcall CloneModelAsset(Key key, Key* pOutKey, int size, bool bKeepParent
 }
 
 // ---------------------------------------------------------------------------
-// @ 0x00646ae0  swatch owner: widen the template constraint set
 // ---------------------------------------------------------------------------
 #define PV(n) virtual void _pv##n();
 
@@ -528,25 +527,70 @@ struct SwatchOwner {
     ConstraintSource* mpConstraintSource;  // +0xb8
 };
 
-// @ 0x00646ae0
-void __fastcall sub_646ae0(void* pSelf) {
-    SwatchOwner* const pOwner = (SwatchOwner*)pSelf;
-    if (pOwner->mpConstraintSource == 0) return;
-
-    SpanVec scratch;
-    scratch.mpBegin = 0;
-    scratch.mpEnd = 0;
-    scratch.mpCapacity = 0;
-
-    ObjectTemplateDB* const pTemplateDB = SP_ObjectTemplateDB();
-    Constraint wildcard((void*)0);
-    Constraint specific(0x2dc9d1e, 0, -2147483647 - 1, 2147483647);
-    ConstraintVec combined;
-    pTemplateDB->Combine(&combined, specific, wildcard);
-    for (Constraint* p = combined.mpBegin; p < combined.mpEnd; ++p)
-        p->~Constraint();
-    FreeChecked(combined.mpBegin);
-
-    pOwner->mpConstraintSource->CollectConstraints(&scratch);
-    FreeChecked(scratch.mpBegin);
+// ---------------------------------------------------------------------------
+// 0x00646ae0: the same code as 0x00646ae0, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00646ae0 {
+void __cdecl operator delete[](void* p) throw();                    // 0x00f47380
+template <typename T>
+inline void DestroyRange(T* first, T* last)
+{
+    for (; first < last; ++first)
+        first->~T();
 }
+template <typename T>
+struct Vector {
+    T*  mpBegin;
+    T*  mpEnd;
+    T*  mpCapacity;
+    int mnAllocator[2];
+    Vector() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    ~Vector()
+    {
+        DestroyRange(mpBegin, mpEnd);
+        if (mpBegin && ((int*)mpBegin)[-1])
+            operator delete[](mpBegin);
+    }
+};
+struct AssetID { int mnID; };
+struct Filter {
+    int            mnData0[4];
+    Vector<Filter> mChildren;       // +0x10
+    Filter(int nMode);                                              // 0x00558830
+    Filter(unsigned nProperty, int nMode, int nMin, int nMax);      // 0x005589c0
+    ~Filter() {}                      // 0x006066f0
+};
+struct AssetManager {
+    virtual void v00();
+    virtual void v04();
+    virtual void v08();
+    virtual void v0c();
+    virtual void v10();
+    virtual void v14();
+    virtual void v18();
+    virtual void v1c();
+    virtual void v20();
+    virtual void v24();
+    virtual void v28();
+    virtual void v2c();
+    virtual void v30();
+    virtual void GetAssets(Vector<AssetID>* pAssets, ...);          // +0x34
+};
+AssetManager* __cdecl GetAssetManager();                            // 0x0067cb40
+struct AssetView { void SetAssets(const Vector<AssetID>& assets); };                                         // 0x006445c0
+struct AssetBrowser {
+    char       mData0[0xb8];
+    AssetView* mpView;              // +0xb8
+    void RefreshAssets();
+};
+
+// @ 0x00646ae0
+void AssetBrowser::RefreshAssets()
+{
+    if (mpView) {
+        Vector<AssetID> assets;
+        GetAssetManager()->GetAssets(&assets, Filter(0x2dc9d1e, 0, 0x80000000, 0x7fffffff), Filter(0));
+        mpView->SetAssets(assets);
+    }
+}
+}  // namespace port_00646ae0

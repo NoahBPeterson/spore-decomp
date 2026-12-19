@@ -493,45 +493,6 @@ bool cCityTerritory::WriteSerializableObjectCheck(void* stream)
     return false;
 }
 
-// @ 0x00bebf50
-bool cCityTerritory::PostDataLoad(void* stream)
-{
-    union { char c[0xa20]; double d; } frame;
-    uint8_t* ok = (uint8_t*)&frame;
-    uint8_t* self = (uint8_t*)this;
-    uint8_t* loop = (uint8_t*)this + 0x274;
-    int tmp;
-    void* s = (*(void* (__thiscall*)(void*))*(void**)(*(uint32_t*)stream + 0x20))(stream);
-    void* in = (*(void* (__thiscall*)(void*))*(void**)(*(uint32_t*)s + 0x18))(s);
-    EAIO_ReadInt32(in, &tmp, 1, 0);
-    if (((GameDataBase*)self)->Read(stream)) {
-        *ok = 1;
-        if (!((SpatialBase*)(self + 0x34))->Read(stream)) *ok = 0;
-    } else {
-        *ok = 0;
-    }
-    int rows = 0xe;
-    do {
-        unsigned i = 0;
-        do {
-            void* s2 = (*(void* (__thiscall*)(void*))*(void**)(*(uint32_t*)stream + 0x20))(stream);
-            void* in2 = (*(void* (__thiscall*)(void*))*(void**)(*(uint32_t*)s2 + 0x18))(s2);
-            ReadBool(in2, loop + i);
-            i++;
-        } while (i < 0xe);
-        loop += 0xe;
-        rows--;
-    } while (rows != 0);
-    ((VarListSerializer*)(frame.c + 0x14))->Ctor(self, (void*)0x0156f588, 0x1a80d26);
-    if (*ok) {
-        if (!((VarListSerializer*)(frame.c + 0x14))->SerializeIn(stream)) *ok = 0;
-    }
-    uint32_t old = *(uint32_t*)(self + 0x344);
-    *(uint32_t*)(self + 0x344) = 0;
-    (*(void (__thiscall*)(void*, uint32_t))*(void**)(*(uint32_t*)self + 0x60))(self, old);
-    return *ok != 0;
-}
-
 // ===========================================================================
 // cCityWalls -- layout from s00bed920 (verified against retail)
 // ===========================================================================
@@ -789,3 +750,95 @@ bool cCityWalls::GetIsWallBuilt()
     }
     return false;
 }
+
+// ---------------------------------------------------------------------------
+// 0x00bebf50: the same code as 0x00bebf50, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00bebf50 {
+struct IOStream;
+struct Record {
+    virtual void v00();
+    virtual void v04();
+    virtual void v08();
+    virtual void v0c();
+    virtual void v10();
+    virtual void v14();
+    virtual IOStream* GetStream();  // +0x18
+};
+struct SerializerStream {
+    virtual void v00();
+    virtual void v04();
+    virtual void v08();
+    virtual void v0c();
+    virtual void v10();
+    virtual void v14();
+    virtual void v18();
+    virtual void v1c();
+    virtual Record* GetRecord();    // +0x20
+};
+bool __cdecl ReadInt32(IOStream* pStream, int* pValues, int nEndian, int nCount);          // 0x0093a780
+bool __cdecl ReadBool8(IOStream* pStream, bool* pValue);            // 0x0093ac80
+extern int kTerritoryAttributes[];  // 0x0156f588
+struct Attributes {
+    int mnData0[0x285];
+    Attributes(void* pObject, void* pAttributes, unsigned nID);     // 0x00692f90
+    bool Read(SerializerStream* pStream);                           // 0x00693e10
+};
+struct Spatial { bool Read(SerializerStream* pStream); };           // 0x00c88b00
+struct GameData {
+    virtual void v00();
+    virtual void v04();
+    virtual void v08();
+    virtual void v0c();
+    virtual void v10();
+    virtual void v14();
+    virtual void v18();
+    virtual void v1c();
+    virtual void v20();
+    virtual void v24();
+    virtual void v28();
+    virtual void v2c();
+    virtual void v30();
+    virtual void v34();
+    virtual void v38();
+    virtual void v3c();
+    virtual void v40();
+    virtual void v44();
+    virtual void v48();
+    virtual void v4c();
+    virtual void v50();
+    virtual void v54();
+    virtual void v58();
+    virtual void v5c();
+    virtual void SetOwner(int nOwner);                              // +0x60
+    bool Read(SerializerStream* pStream);                           // 0x00b18600
+};
+struct Territory : GameData {
+    char    mData4[0x30];
+    Spatial mSpatial;               // +0x34
+    char    mData35[0x23f];
+    bool    mbLinks[14][14];        // +0x274
+    char    mData338[0xc];
+    int     mnOwner;                // +0x344
+    bool Read(SerializerStream* pStream);
+};
+
+// @ 0x00bebf50
+bool Territory::Read(SerializerStream* pStream)
+{
+    IOStream* const pVersionStream = pStream->GetRecord()->GetStream();
+    int nVersion;
+    ReadInt32(pVersionStream, &nVersion, 1, 0);
+    bool bResult = GameData::Read(pStream) && mSpatial.Read(pStream);
+    for (unsigned i = 0; i < 14; ++i) {
+        for (unsigned j = 0; j < 14; ++j)
+            ReadBool8(pStream->GetRecord()->GetStream(), &mbLinks[i][j]);
+    }
+    Attributes attributes(this, kTerritoryAttributes, 0x1a80d26);
+    bResult = bResult && attributes.Read(pStream);
+    const int nOwner = mnOwner;
+    mnOwner = 0;
+    SetOwner(nOwner);
+    return bResult;
+}
+}  // namespace port_00bebf50

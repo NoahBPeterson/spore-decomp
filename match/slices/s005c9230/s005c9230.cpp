@@ -550,8 +550,6 @@ void cSPPaletteSubCategoryUI::Update(unsigned int deltaMs) {
     SetWindowImage(mVec44.mpBegin[i], image, -1);
   }
 }
-
-// @ 0x005C9DD0
 // Message 0x287259f6 carries the feed index to select. Everything else is a no-op.
 void* __cdecl MessageServer();                                       // 0x0067dcc0
 
@@ -614,3 +612,99 @@ bool cUIMissionCard::DoMessage(int messageType, void* message) {
 
   return false;
 }
+
+// ---------------------------------------------------------------------------
+// 0x005c9dd0: the same code as 0x005c9dd0, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_005c9dd0 {
+extern "C" long _InterlockedExchange(long volatile* pTarget, long nValue);
+#pragma intrinsic(_InterlockedExchange)
+struct MessageData {
+    int      mnParameters[10];      // +0x08
+    unsigned mnType;                // +0x30
+    int      mnData34;
+    MessageData(unsigned nType) : mnType(nType) {}
+};
+struct MessageRefCount {
+    long     mnRefCount;            // +0x04
+    virtual ~MessageRefCount() {}
+    MessageRefCount() { _InterlockedExchange(&mnRefCount, 0); }
+};
+// The data comes first in the list of bases, but the base with the virtual functions is stored first.
+struct Message : MessageData, MessageRefCount {
+    void*    mpSender;              // +0x38
+    int      mnData3c;
+    Message(unsigned nType) : MessageData(nType), mpSender(0) {}
+    ~Message();                     // 0x00421cf0
+};
+struct MessageManager {
+    virtual void v00();
+    virtual void v04();
+    virtual void v08();
+    virtual void v0c();
+    virtual void v10();
+    virtual void Post(unsigned nType, Message* pMessage, int nFlags);                                         // +0x14
+};
+MessageManager* __cdecl GetMessageManager();                        // 0x0067dcc0
+void __cdecl PlaySound(unsigned nID);                               // 0x004a88d0
+void __cdecl SendTelemetry(unsigned nGroup, unsigned nEvent, float fValue, int nFlags);                       // 0x00435f40
+struct Button {
+    virtual void v00();
+    virtual void v04();
+    virtual void v08();
+    virtual void v0c();
+    virtual void v10();
+    virtual void v14();
+    virtual void v18();
+    virtual void v1c();
+    virtual void v20();
+    virtual void v24();
+    virtual void SetFlag(int nFlag, bool bValue);                   // +0x28
+};
+struct Mission { char mData0[0x74]; int mnID; };
+struct Card { char mData0[0x6c]; Mission* mpMission; };
+struct UIMessage { int mnData0[2]; unsigned mnType; int mnCommand; };
+struct CardVector {
+    Card** mpBegin;
+    Card** mpEnd;
+    unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
+    Card* const& operator[](unsigned n) const { return mpBegin[n]; }
+};
+struct MissionCard {
+    char     mData0[0x14];
+    int      mnSelected;            // +0x14
+    char     mData18[0x18];
+    Button** mpButtonsBegin;        // +0x30
+    Button** mpButtonsEnd;          // +0x34
+    char     mData38[0x34];
+    CardVector mCards;              // +0x6c
+    char     mData74[0xc];
+    float*   mpValues;              // +0x80
+    int GetButtonCount() const { return (int)(mpButtonsEnd - mpButtonsBegin); }
+    Card* GetCard(int nIndex) const { return nIndex >= 0 && nIndex < (int)mCards.size() ? mCards[nIndex] : 0; }
+    bool DoMessage(int nUnused, UIMessage* pMessage);
+};
+
+// @ 0x005c9dd0
+bool MissionCard::DoMessage(int nUnused, UIMessage* pMessage)
+{
+    if (pMessage->mnType == 0x287259f6) {
+        const int nIndex = pMessage->mnCommand;
+        if (nIndex >= 0 && nIndex < GetButtonCount()) {
+            const int nOld = mnSelected;
+            mnSelected = nIndex;
+            mpValues[nOld] = 0.0f;
+            mpValues[mnSelected] = 1.0f;
+            PlaySound(0x38eb66f8);
+            SendTelemetry(0x1d6253c0, 0x3597e2da, (float)(nIndex + 100), 0);
+            const int nCount = GetButtonCount();
+            for (int i = 0; i < nCount; ++i)
+                mpButtonsBegin[i]->SetFlag(4, mnSelected == i);
+            Message message(0x7956d8a);
+            message.mnParameters[0] = GetCard(mnSelected)->mpMission->mnID;
+            GetMessageManager()->Post(0x7956d8a, &message, 0);
+        }
+    }
+    return false;
+}
+}  // namespace port_005c9dd0

@@ -4,3 +4,4 @@ slices/s005f8fe0/s005f8fe0.cpp  ??0?$DequeBase@UDequeItem@eastl@@Ucore_allocator
 slices/s005f8fe0/s005f8fe0.cpp  ?FUN_005f9760@@YGXPAPAUNodeW@@I@Z  005f9760  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast
 slices/s005f8fe0/s005f8fe0.cpp  ?DoInsertValue@SetWStr@@QAE?AU?$pair@UIterW@@_N@eastl@@ABUWStr@3@Utrue_type@3@@Z  005f9100  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s005f8fe0/s005f8fe0.cpp  ?DoInsertValue@HashTable@port_005f9470@@QAE?AUInsertResult@2@ABUHashValue@2@UTrueType@2@@Z  005f9470  /O2 /MD /Gy /EHsc /TP /GS-
+slices/s005f8fe0/s005f8fe0.cpp  ??1EntryDeque@port_005f96c0@@QAE@XZ  005f96c0  /O2 /MD /Gy /TP

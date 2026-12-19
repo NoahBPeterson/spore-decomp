@@ -280,32 +280,6 @@ static void InitCont(Cont* c) {
   c->mp08 = (void*)&c->mp04;
 }
 
-// @ 0x0082C810
-extern "C" SerHelperB* __fastcall SerializeHelperWrite4(SerHelperB* self, int /*dummy*/,
-                                                        void* a1, int a2) {
-  self->mpVtbl00 = a1;
-  if (a1)
-    ((void (__thiscall*)(void*))((*(void***)a1)[1]))(a1);
-  self->m04 = a2;
-  self->m08 = a2;
-  self->mpVtbl0c = DATA_14613b8;
-  FUN_00928cd0(self->m10, 0, 0, -1, 0, 0, 0);
-  self->mpVtbl0c = DATA_141a320;
-  InitCont(&self->c34);
-  self->mp50 = 0;
-  self->m54 = 0;
-  self->m58 = 0;
-  self->mp64 = 0;
-  self->m68 = 0;
-  self->m6c = 0;
-  InitCont(&self->c78);
-  InitCont(&self->c94);
-  InitCont(&self->cb0);
-  InitCont(&self->ccc);
-  InitCont(&self->ce8);
-  return self;
-}
-
 // @ 0x0082C5A0
 extern "C" void __fastcall SerializeHelperNuke2(SerHelperB* self, int /*dummy*/) {
   FUN_009a9600(&self->ce8, 0, self->ce8.mp0c);
@@ -324,3 +298,71 @@ extern "C" void __fastcall SerializeHelperNuke2(SerHelperB* self, int /*dummy*/)
   if (p)
     ((void (__thiscall*)(void*))((*(void***)p)[2]))(p);
 }
+
+// ---------------------------------------------------------------------------
+// 0x0082c810: the same code as 0x0082c810, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_0082c810 {
+struct Stream { virtual void v00(); virtual void AddRef(); };
+struct StreamPtr {
+    Stream* mpObject;
+    StreamPtr(Stream* p) : mpObject(p) { if (p) p->AddRef(); }
+};
+struct TreeNodeBase {
+    TreeNodeBase* mpNodeRight;
+    TreeNodeBase* mpNodeLeft;
+    TreeNodeBase* mpNodeParent;
+    char          mColor;
+};
+// eastl::rbtree
+struct Tree {
+    int          mCompare;
+    TreeNodeBase mAnchor;           // +0x04
+    unsigned     mnSize;            // +0x14
+    int          mnAllocator;
+    Tree() : mAnchor()
+    {
+        mAnchor.mpNodeRight = &mAnchor;
+        mAnchor.mpNodeLeft = &mAnchor;
+        mAnchor.mpNodeParent = 0;
+        mAnchor.mColor = 0;
+        mnSize = 0;
+    }
+};
+struct Vector {
+    void* mpBegin;
+    void* mpEnd;
+    void* mpCapacity;
+    int   mnAllocator[2];
+    Vector() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+};
+struct TextBuffer {
+    int mnData0[9];
+    TextBuffer(void* pBuffer, int nSize, int nFirst, int nSecond, int nThird);                                // 0x00928cd0
+};
+struct WriterBase {
+    TextBuffer mBuffer;             // +0x04
+    WriterBase() : mBuffer(0, -1, 0, 0, 0) {}
+    virtual void v00();
+};
+struct Writer : WriterBase {
+    Writer() {}
+    virtual void v00();
+};
+struct SerializeHelper {
+    StreamPtr mpStream;
+    int       mnFirst;
+    int       mnSecond;
+    Writer    mWriter;              // +0x0c
+    Tree      mTree34;
+    Vector    mVector50;
+    Vector    mVector64;
+    Tree      mTree78, mTree94, mTreeB0, mTreeCC, mTreeE8;
+    SerializeHelper(Stream* pStream, int nValue);
+};
+
+// @ 0x0082c810
+SerializeHelper::SerializeHelper(Stream* pStream, int nValue) : mpStream(pStream), mnFirst(nValue), mnSecond(nValue)
+{
+}
+}  // namespace port_0082c810

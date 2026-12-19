@@ -1,0 +1,2 @@
+
+slices/s00cb7310/s00cb7310.cpp  ?Read@WeaponOwner@port_00cb7ce0@@QAE_NPAUStream@2@@Z  00cb7ce0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast

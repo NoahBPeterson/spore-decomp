@@ -5,3 +5,4 @@ slices/s0080a700/s0080a700.cpp  ?dtorRange  0080ae70
 slices/s0080a700/s0080a700.cpp  ?Ctor@RecA  0080af20
 slices/s0080a700/s0080a700.cpp  ?Ctor@Rec@@  0080af90
 slices/s0080a700/s0080a700.cpp  ??4RecC  0080b240
+slices/s0080a700/s0080a700.cpp  ?LayoutRows@Layout@port_0080b000@@QAEXXZ  0080b000  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast

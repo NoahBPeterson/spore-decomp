@@ -221,24 +221,7 @@ int cVec15b::f(void* pos, unsigned n, void* src) {
   (void)src;
   return 0;
 }
-
-// @ 0x00e25df0  partition over 4-byte AutoRefCount elements
-void __cdecl FUN_00e25df0(void* first, void* last, void* end, void* pred) {
-  unsigned char (*fn)(void*, void*) = (unsigned char (*)(void*, void*))pred;
-  char* f = (char*)first; char* l = (char*)last;
-  FUN_00bbf1a0(first, last, pred);
-  for (; l < (char*)end; l += 4) {
-    if (fn(*(void**)f, *(void**)l)) {
-      char* a = *(char**)l;
-      if (a) { void* o = *(void**)a; ((void(__thiscall*)(void*))o)(a); }
-      char* fa = *(char**)f;
-      RefRelease(*(void**)l);
-      *(void**)l = fa;
-      FUN_00bbea40(first, 0, (int)((char*)last - (char*)first) >> 2, 0);
-      RefRelease(a);
-    }
-  }
-}
+void __cdecl FUN_00e25df0(void* first, void* last, void* end, void* pred);
 
 // @ 0x00e25f40  make_heap / sift helper over 8-byte AutoRefCount pairs
 void __cdecl FUN_00e25f40(char* begin, char* end, void* ctx) {
@@ -270,32 +253,6 @@ struct cPosseItem15 {
   void update_control_values(char force);
   bool OnTick(void* msg);
 };
-
-// @ 0x00e25fa0  cSPUIPosseItem::update_control_value(unsigned)
-void cPosseItem15::update_control_value(unsigned key) {
-  char* s = (char*)this;
-  char* end = mControlValuesEnd;
-  char* found = (char*)FUN_00e23ee0(mControlValuesBegin, end, &key, f138);
-  char* match = end;
-  if (found != end && *(unsigned*)found <= key && found != found + 0x10) match = found;
-  if (match == end) return;
-  if (key == 0x3d99184) {
-    bool (*vf)(void*) = (bool (*)(void*))(*(void***)s)[0xb4 / 4];
-    if (!vf(this)) return;
-  }
-  char* blinker = *(char**)(s + 0xd4);
-  void* w = (*(void*(__thiscall**)(void*, unsigned, int))(**(void***)(blinker + 0x10)))(*(void**)(blinker + 0x10), key, 1);
-  if (w) FUN_00e213f0(w, *(float*)(match + 4), *(unsigned char*)(match + 8));
-  if (*(unsigned char*)(match + 8) && *(unsigned char*)(match + 9)) {
-    float v = *(float*)(match + 4);
-    unsigned lvl = 0;
-    if (v >= 30.0f) { if (v < 60.0f) lvl = 1; } else lvl = 2;
-    void* fn = (*(void***)s)[0x84 / 4];
-    if (key == 0x3d99184) ((void(__thiscall*)(void*, int, unsigned))fn)(this, 1, lvl);
-    else if (key == 0x3d99162) ((void(__thiscall*)(void*, int, unsigned))fn)(this, 0, lvl);
-  }
-  *(int*)(match + 0xc) = 0;
-}
 
 // 0x00e260a0: not byte-exact; the byte-exact version is the lifted one in match/slices/s00e260a0/s00e260a0.cpp  cSPUIPosseItem::update_control_values(char)
 void cPosseItem15::update_control_values(char force) {
@@ -470,3 +427,256 @@ void StarVec::FUN_00e25c30(void* pPos, u32 n, const void* pValue)
     ((StarVector*)this)->Insert((StarRef*)pPos, n, *(const StarRef*)pValue);
 }
 }  // namespace port_00e25c30
+
+// ---------------------------------------------------------------------------
+// 0x00e25fa0: the same code as 0x00e25fa0, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00e25fa0 {
+struct IWindow {
+    virtual void v00();
+    virtual void v04();
+    virtual void v08();
+    virtual void v0c();
+    virtual void v10();
+    virtual void v14();
+    virtual void v18();
+    virtual void v1c();
+    virtual void v20();
+    virtual void v24();
+    virtual void v28();
+    virtual void v2c();
+    virtual void v30();
+    virtual void v34();
+    virtual void v38();
+    virtual void v3c();
+    virtual void v40();
+    virtual void v44();
+    virtual void v48();
+    virtual void v4c();
+    virtual void v50();
+    virtual void v54();
+    virtual void v58();
+    virtual void v5c();
+    virtual void v60();
+    virtual void v64();
+    virtual void v68();
+    virtual void v6c();
+    virtual void v70();
+    virtual void v74();
+    virtual void v78();
+    virtual void v7c();
+    virtual void v80();
+    virtual void v84();
+    virtual void v88();
+    virtual void v8c();
+    virtual void v90();
+    virtual void v94();
+    virtual void v98();
+    virtual void v9c();
+    virtual void va0();
+    virtual void va4();
+    virtual void va8();
+    virtual void vac();
+    virtual void vb0();
+    virtual void vb4();
+    virtual void vb8();
+    virtual void vbc();
+    virtual void vc0();
+    virtual void vc4();
+    virtual void vc8();
+    virtual void vcc();
+    virtual void vd0();
+    virtual void vd4();
+    virtual void vd8();
+    virtual void vdc();
+    virtual void ve0();
+    virtual void ve4();
+    virtual void ve8();
+    virtual void vec();
+    virtual IWindow* FindWindowByID(unsigned nID, bool bRecursive); // +0xf0
+};
+struct Layout { int mnData0[4]; IWindow* mpWindow; };               // +0x10
+struct Control {
+    unsigned mnID;
+    float    mfValue;               // +0x04
+    bool     mbActive;              // +0x08
+    bool     mbBlink;               // +0x09
+    int      mnDatac;               // +0x0c
+};
+struct Compare { char mData; };
+Control* __cdecl LowerBound(Control* pFirst, Control* pLast, const unsigned& nKey, Compare compare);         // 0x00e23ee0
+void __cdecl SetWindowValue(IWindow* pWindow, float fValue, bool bActive);                                   // 0x00e213f0
+struct Range {
+    Control* first;
+    Control* second;
+    Range(Control* a, Control* b) : first(a), second(b) {}
+};
+// eastl::vector_map<unsigned, ...>
+struct ControlMap {
+    Control* mpBegin;
+    Control* mpEnd;
+    Control* mpCapacity;
+    int      mnAllocatorA;
+    int      mnAllocatorB;
+    Compare  mCompare;              // +0x14
+    Control* end() { return mpEnd; }
+    Range equal_range(const unsigned& nKey)
+    {
+        Control* const itLower = LowerBound(mpBegin, mpEnd, nKey, mCompare);
+        if (itLower == mpEnd || nKey < itLower->mnID)
+            return Range(itLower, itLower);
+        Control* itUpper = itLower;
+        return Range(itLower, ++itUpper);
+    }
+    Control* find(const unsigned& nKey)
+    {
+        const Range range(equal_range(nKey));
+        return range.first != range.second ? range.first : mpEnd;
+    }
+};
+struct PosseItem {
+    virtual void v00();
+    virtual void v04();
+    virtual void v08();
+    virtual void v0c();
+    virtual void v10();
+    virtual void v14();
+    virtual void v18();
+    virtual void v1c();
+    virtual void v20();
+    virtual void v24();
+    virtual void v28();
+    virtual void v2c();
+    virtual void v30();
+    virtual void v34();
+    virtual void v38();
+    virtual void v3c();
+    virtual void v40();
+    virtual void v44();
+    virtual void v48();
+    virtual void v4c();
+    virtual void v50();
+    virtual void v54();
+    virtual void v58();
+    virtual void v5c();
+    virtual void v60();
+    virtual void v64();
+    virtual void v68();
+    virtual void v6c();
+    virtual void v70();
+    virtual void v74();
+    virtual void v78();
+    virtual void v7c();
+    virtual void v80();
+    virtual void SetBlink(bool bFirst, int nSpeed);                 // +0x84
+    virtual void v88();
+    virtual void v8c();
+    virtual void v90();
+    virtual void v94();
+    virtual void v98();
+    virtual void v9c();
+    virtual void va0();
+    virtual void va4();
+    virtual void va8();
+    virtual void vac();
+    virtual void vb0();
+    virtual bool IsEnabled();                                        // +0xb4
+    char       mData4[0xd0];
+    Layout*    mpLayout;            // +0xd4
+    char       mDatad8[0x4c];
+    ControlMap mControls;           // +0x124
+    void UpdateControlValue(unsigned nID);
+};
+
+// The body is here, as in the original template: cl then knows that the key doesn't change.
+__declspec(noinline) Control* __cdecl LowerBound(Control* pFirst, Control* pLast, const unsigned& nKey, Compare compare)
+{
+    int nCount = (int)(pLast - pFirst);
+    while (nCount > 0) {
+        Control* p = pFirst;
+        const int nHalf = nCount >> 1;
+        p += nHalf;
+        if (p->mnID < nKey) {
+            pFirst = ++p;
+            nCount -= nHalf + 1;
+        }
+        else {
+            nCount = nHalf;
+        }
+    }
+    return pFirst;
+}
+
+// @ 0x00e25fa0
+void PosseItem::UpdateControlValue(unsigned nID)
+{
+    Control* const it = mControls.find(nID);
+    if (it != mControls.end() && !(nID == 0x3d99184 && !IsEnabled())) {
+        IWindow* const pWindow = mpLayout->mpWindow->FindWindowByID(nID, true);
+        if (pWindow)
+            SetWindowValue(pWindow, it->mfValue, it->mbActive);
+        if (it->mbActive && it->mbBlink) {
+            int nSpeed = 0;
+            if (it->mfValue < 30.0f)
+                nSpeed = 2;
+            else if (it->mfValue < 60.0f)
+                nSpeed = 1;
+            if (nID == 0x3d99184)
+                SetBlink(true, nSpeed);
+            else if (nID == 0x3d99162)
+                SetBlink(false, nSpeed);
+        }
+        it->mnDatac = 0;
+    }
+}
+}  // namespace port_00e25fa0
+
+// ---------------------------------------------------------------------------
+// 0x00e25df0: the same code as 0x00e25df0, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00e25df0 {
+struct Object { virtual int AddRef(); virtual int Release(); };
+// eastl::intrusive_ptr
+struct RefPtr {
+    Object* mpObject;
+    RefPtr(const RefPtr& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~RefPtr() { if (mpObject) mpObject->Release(); }
+    RefPtr& operator=(const RefPtr& x) { return operator=(x.mpObject); }
+    RefPtr& operator=(Object* pObject)
+    {
+        if (pObject != mpObject) {
+            Object* const pOld = mpObject;
+            if (pObject)
+                pObject->AddRef();
+            mpObject = pObject;
+            if (pOld)
+                pOld->Release();
+        }
+        return *this;
+    }
+    operator Object*() const { return mpObject; }
+};
+typedef bool (__cdecl *Compare)(Object* a, Object* b);
+void __cdecl MakeHeap(RefPtr* pFirst, RefPtr* pLast, Compare compare);                                       // 0x00bbf1a0
+void __cdecl AdjustHeap(RefPtr* pFirst, int nTop, int nSize, int nPosition, RefPtr value, Compare compare);  // 0x00bbea40
+void __cdecl PopHeap(RefPtr* pFirst, RefPtr* pLast, Compare compare);                                        // 0x00e24530
+static inline void SortHeap(RefPtr* pFirst, RefPtr* pLast, Compare compare)
+{
+    for (; (pLast - pFirst) > 1; --pLast)
+        PopHeap(pFirst, pLast, compare);
+}
+
+// @ 0x00e25df0
+void __cdecl PartialSort(RefPtr* pFirst, RefPtr* pMiddle, RefPtr* pLast, Compare compare)
+{
+    MakeHeap(pFirst, pMiddle, compare);
+    for (RefPtr* p = pMiddle; p < pLast; ++p) {
+        if (compare(*p, *pFirst)) {
+            RefPtr temp(*p);
+            *p = *pFirst;
+            AdjustHeap(pFirst, 0, (int)(pMiddle - pFirst), 0, temp, compare);
+        }
+    }
+    SortHeap(pFirst, pMiddle, compare);
+}
+}  // namespace port_00e25df0

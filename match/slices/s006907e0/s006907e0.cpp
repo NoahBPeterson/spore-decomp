@@ -802,24 +802,6 @@ ProfHashTable::ProfHashTable(uint32_t hashFunction, uint32_t predicate) {
 }
 
 // ===========================================================================
-// @ 0x00691500  cJobManager::InsertWaitingThread
-// Raises every worker thread to at least `priority`, remembering the old values.
-// ===========================================================================
-void cJobManager::InsertWaitingThread(int priority) {
-    ++mActiveJobCount;
-    for (IntrusiveList* it = mThreads.mpNext; it != &mThreads; it = it->mpNext) {
-        cJobThread* pThread = (cJobThread*)it;
-        EA::Thread::Thread* pEAThread = &pThread->mThread;
-        int oldPriority = pEAThread->GetPriority();
-        if (oldPriority != (int)0x80000000 && oldPriority < priority) {
-            pEAThread->SetPriority(priority);
-            mWaitingPriorities.push_back((unsigned int)oldPriority);
-            mWaitingThreads.push_back(pEAThread);
-        }
-    }
-}
-
-// ===========================================================================
 // @ 0x006915c0  cJobManager::FlushWaitingLists
 // Restores the thread priorities recorded by InsertWaitingThread once the last
 // waiting job has been let through.
@@ -862,3 +844,68 @@ unsigned __stdcall JobThreadProc(void* p) {
     (void)p;
     return 0;
 }
+
+// ---------------------------------------------------------------------------
+// 0x00691500: the same code as 0x00691500, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00691500 {
+inline void* operator new(unsigned, void* p) { return p; }
+struct Thread {
+    int  GetPriority();             // 0x00922a90
+    bool SetPriority(int nPriority);                                // 0x00922ab0
+};
+struct Worker { Worker* mpNext; Worker* mpPrev; char mData8[0x18]; Thread mThread; };
+struct IntVector {
+    int* mpBegin;
+    int* mpEnd;
+    int* mpCapacity;
+    int  mnData0c[2];
+    __declspec(noalias) void DoInsertValue(int* pPosition, const int& value);           // 0x004558a0
+    void push_back(const int& value)
+    {
+        if (mpEnd < mpCapacity)
+            ::new(mpEnd++) int(value);
+        else
+            DoInsertValue(mpEnd, value);
+    }
+};
+struct ThreadVector {
+    Thread** mpBegin;
+    Thread** mpEnd;
+    Thread** mpCapacity;
+    int      mnData0c[2];
+    __declspec(noalias) void DoInsertValue(Thread** pPosition, Thread* const& value);   // 0x00690b80
+    void push_back(Thread* const& value)
+    {
+        if (mpEnd < mpCapacity)
+            ::new(mpEnd++) (Thread*)(value);
+        else
+            DoInsertValue(mpEnd, value);
+    }
+};
+struct WorkerList { Worker* mpNext; Worker* mpPrev; Worker* begin() { return mpNext; } Worker* end() { return (Worker*)this; } };
+struct JobManager {
+    char         mData0[0x198];
+    WorkerList   mWorkers;          // +0x198
+    int          mnRaiseCount;      // +0x1a0
+    IntVector    mOldPriorities;    // +0x1a4
+    ThreadVector mRaisedThreads;    // +0x1b8
+    void RaisePriorities(int nPriority);
+};
+
+// @ 0x00691500
+void JobManager::RaisePriorities(int nPriority)
+{
+    ++mnRaiseCount;
+    for (Worker* it = mWorkers.begin(); it != mWorkers.end(); it = it->mpNext) {
+        Thread* pThread = &it->mThread;
+        const int nOldPriority = pThread->GetPriority();
+        if (nOldPriority != (int)0x80000000 && nOldPriority < nPriority) {
+            pThread->SetPriority(nPriority);
+            mOldPriorities.push_back(nOldPriority);
+            Thread* const pRaised = pThread;
+            mRaisedThreads.push_back(pRaised);
+        }
+    }
+}
+}  // namespace port_00691500

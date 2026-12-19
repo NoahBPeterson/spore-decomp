@@ -664,42 +664,6 @@ void cAbilityFeedback::Stop(int arg) {
   }
 }
 
-// @ 0x00abe5c0
-void cAbilityFeedback::Update(float dt, void* unused, int* counter) {
-  mAccum = dt + mAccum;
-  MessageServer* server = EA_Messaging_GetServer();
-  if (0.0f < mpConfig->mField1c && mThreshold < mAccum) {
-    mThreshold = mpConfig->mField1c + mAccum;
-    cFeedbackMessage msg;
-    msg.mField58 = 0;
-    msg.mpVtbl = (void*)&g_vtbl_13eb90c;
-    msg.mpVtbl2 = 0;
-    msg.mpVtbl = (void*)&g_vtbl_1452a38;
-    msg.mId = mField10;
-    msg.mpOwner = mpOwner;
-    msg.mField20 = mField14;
-    msg.mField24 = mField18;
-    ((SendMsgFn)server->mSlots[5])(server, 0xff0f31, &msg, 0);
-  }
-  if (mReported != mCurrent) {
-    mReported = mCurrent;
-    cFeedbackMessage msg;
-    msg.mField58 = 0;
-    msg.mpVtbl = (void*)&g_vtbl_13eb90c;
-    msg.mpVtbl2 = 0;
-    msg.mpVtbl = (void*)&g_vtbl_1452a38;
-    msg.mId = (int)mpOwner;
-    msg.mField20 = (int)mCurrent;
-    ((SendMsgFn)server->mSlots[5])(server, 0xff0f2c, &msg, 0);
-  }
-  ++counter[0xb];
-  if (0.0f < mpConfig->mField20 && mpConfig->mField20 < mAccum) {
-    void** vtp = (void**)mpVtbl;
-    ((void(__thiscall*)(cAbilityFeedback*, int))vtp[3])(this, 1);
-  }
-  (void)unused;
-}
-
 // @ 0x00abe700
 cAbilityEventModifier* cAbilityEventModifier::create(void* owner) {
   cAbilityEventModifier* p = (cAbilityEventModifier*)operator_new(0x34, "Swarm", 0, 0, 0, 0);
@@ -1016,3 +980,85 @@ AgentFilterRange::AgentFilterRange(SlotVector* v, IsAgentActive* pred) {
     if (!mPred.evaluate(agent)) advance();
   }
 }
+
+// ---------------------------------------------------------------------------
+// 0x00abe5c0: the same code as 0x00abe5c0, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00abe5c0 {
+extern "C" long _InterlockedExchange(long volatile* pTarget, long nValue);
+#pragma intrinsic(_InterlockedExchange)
+union Parameter { int mnValue; float mfValue; __int64 mnValue64; };
+struct MessageData {
+    Parameter mParameters[10];      // +0x08
+    unsigned  mnType;               // +0x58
+    int       mnData5c;
+    MessageData(unsigned nType) : mnType(nType) {}
+};
+struct MessageRefCount {
+    long mnRefCount;                // +0x04
+    virtual void Delete();
+    virtual void AddRef();
+    virtual void Release();
+    MessageRefCount() { _InterlockedExchange(&mnRefCount, 0); }
+};
+// The data comes first in the list of bases, but the base with the virtual functions is stored first.
+struct Message : MessageData, MessageRefCount {
+    Message() : MessageData(0) {}
+    virtual void Release();
+    void SetInt(int n, int nValue) { mParameters[n].mnValue = nValue; }
+    void SetFloat(int n, float fValue) { mParameters[n].mfValue = fValue; }
+};
+struct MessageServer {
+    virtual void v00();
+    virtual void v04();
+    virtual void v08();
+    virtual void v0c();
+    virtual void v10();
+    virtual void Post(unsigned nType, Message* pMessage, int nFlags);                                        // +0x14
+};
+MessageServer* __cdecl GetMessageServer();                          // 0x00883860
+struct Settings { char mData0[0x1c]; float mfInterval; float mfDuration; };
+struct Statistics { char mData0[0x2c]; int mnUpdates; };
+struct Effect {
+    virtual void v00();
+    virtual void v04();
+    virtual void v08();
+    virtual void Stop(bool bNow);   // +0x0c
+    int       mnData4[2];
+    Settings* mpSettings;           // +0x0c
+    float     mfX, mfY, mfZ;        // +0x10
+    int       mnData1c;
+    int       mnID;                 // +0x20
+    float     mfTime;               // +0x24
+    float     mfNextTime;           // +0x28
+    float     mfVolume;             // +0x2c
+    float     mfLastVolume;         // +0x30
+    void Update(float fDelta, int nUnused, Statistics* pStatistics);
+};
+
+// @ 0x00abe5c0
+void Effect::Update(float fDelta, int nUnused, Statistics* pStatistics)
+{
+    mfTime += fDelta;
+    MessageServer* const pServer = GetMessageServer();
+    if (mpSettings->mfInterval > 0.0f && mfTime > mfNextTime) {
+        mfNextTime = mfTime + mpSettings->mfInterval;
+        Message message;
+        message.SetInt(0, mnID);
+        message.SetFloat(1, mfX);
+        message.SetFloat(2, mfY);
+        message.SetFloat(3, mfZ);
+        pServer->Post(0xff0f31, &message, 0);
+    }
+    if (mfLastVolume != mfVolume) {
+        mfLastVolume = mfVolume;
+        Message message;
+        message.SetInt(0, mnID);
+        message.SetFloat(1, mfVolume);
+        pServer->Post(0xff0f2c, &message, 0);
+    }
+    ++pStatistics->mnUpdates;
+    if (mpSettings->mfDuration > 0.0f && mfTime > mpSettings->mfDuration)
+        Stop(true);
+}
+}  // namespace port_00abe5c0

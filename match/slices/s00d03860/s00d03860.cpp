@@ -275,12 +275,7 @@ void __cdecl GetPropertyListForPersonality(uint32_t personalityId, void* pOut)
     (void)personalityId;
     (void)pOut;
 }
-
-// @ 0xd03c40 FUN_00d03c40
-void __fastcall FUN_00d03c40(cRelationshipManager* this_, int unused)
-{
-    (void)this_;
-}
+void __fastcall FUN_00d03c40(cRelationshipManager* this_, int unused);
 
 // @ 0xd03d70 cRelationshipManager::CalculateRelationshipEvent
 void __thiscall cRelationshipManager::CalculateRelationshipEvent(uint32_t a1, uint32_t a2)
@@ -486,3 +481,85 @@ void __fastcall FUN_00d04670(cRelationshipManager* this_, int unused, uint32_t a
 
 } // namespace SP
 
+// ---------------------------------------------------------------------------
+// 0x00d03c40: the same code as 0x00d03c40, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00d03c40 {
+void __cdecl operator delete[](void* p) throw();                    // 0x00f47380
+struct PropertyList;
+struct IntVector {
+    unsigned* mpBegin;
+    unsigned* mpEnd;
+    unsigned* mpCapacity;
+    int       mnAllocator[2];
+    IntVector() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    ~IntVector() { if (mpBegin && mpBegin[-1]) operator delete[](mpBegin); }
+    unsigned* begin() const { return mpBegin; }
+    unsigned* end() const { return mpEnd; }
+};
+struct PropertyManager {
+    virtual void v00();
+    virtual void v04();
+    virtual void v08();
+    virtual void v0c();
+    virtual void v10();
+    virtual void v14();
+    virtual void v18();
+    virtual void v1c();
+    virtual void v20();
+    virtual void v24();
+    virtual void v28();
+    virtual void v2c();
+    virtual void v30();
+    virtual void v34();
+    virtual void v38();
+    virtual void v3c();
+    virtual void v40();
+    virtual void v44();
+    virtual void GetListIDs(unsigned nGroup, IntVector& ids);       // +0x48
+};
+PropertyManager* __cdecl GetPropertyManager();                      // 0x0067de30
+const IntVector& __cdecl GetEventIDs();                             // 0x00d026d0
+PropertyList* __cdecl GetPropertyList(unsigned nID);                // 0x00d03b80
+bool __cdecl GetFloats(PropertyList* pList, unsigned nProperty, int* pCount, float** ppValues);              // 0x006a08b0
+struct EventKey { unsigned mnList; unsigned mnEvent; };
+struct EventInfo { float mfValue, mfFirst, mfSecond, mfThird, mfFourth, mfFifth; };
+struct EventMap { EventInfo& operator[](const EventKey& key); };    // 0x00d039a0
+struct RelationshipManager {
+    char     mData0[0xe4];
+    EventMap mEvents;               // +0xe4
+    void Clear();                   // 0x00d00db0
+    void Recalculate();
+};
+
+// @ 0x00d03c40
+void RelationshipManager::Recalculate()
+{
+    Clear();
+    PropertyManager* const pManager = GetPropertyManager();
+    IntVector ids;
+    pManager->GetListIDs(0x568de14, ids);
+    const IntVector& events = GetEventIDs();
+    for (unsigned* it = ids.begin(); it != ids.end(); ++it) {
+        const unsigned nList = *it;
+        PropertyList* const pList = GetPropertyList(nList);
+        for (unsigned* itEvent = events.begin(); itEvent != events.end(); ++itEvent) {
+            const unsigned nEvent = *itEvent;
+            int nCount = 0;
+            float* pValues = 0;
+            if (GetFloats(pList, nEvent, &nCount, &pValues)) {
+                EventKey key;
+                key.mnList = nList;
+                key.mnEvent = nEvent;
+                EventInfo& info = mEvents[key];
+                info.mfValue = pValues[0];
+                info.mfFirst = pValues[1];
+                info.mfSecond = pValues[2];
+                info.mfThird = pValues[3];
+                info.mfFourth = pValues[4];
+                info.mfFifth = pValues[5];
+            }
+        }
+    }
+}
+}  // namespace port_00d03c40
