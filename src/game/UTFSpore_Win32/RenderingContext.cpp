@@ -3,6 +3,9 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+struct FloatBox_008eeb30 {
+    float l, t, r, b;
+};
 #include "EA/Text/AnalysisInfo.h"
 #include "EA/Text/GlyphLayoutInfo.h"
 #include "EA/Text/LineLayout.h"
@@ -454,7 +457,7 @@ struct F1_008eeac0 { float v; };
 struct F2_008eeac0 { float c, d; };
     int TestRect(F1_008eeac0 a, float b, F2_008eeac0 cd);
     void ScrollViewport(float x0, float y0, float x1, float y1);  // 0x008ee7b0 (EA::XHTML::Layout::RenderingContext::ScrollViewport)
-    void ScrollRect(float x0, float y0, float x1, float y1);
+    void ScrollRect(::FloatBox_008eeb30 box);
     void SubStyleSet(void* a, void* b);          // 0x008ee720 (uses this+4)
     void SubStyleSetValue(const Vec2* value);    // 0x008ee740 (uses this+4)
     void SubStyleGet(Vec2* out);                 // 0x008ee770 (uses this+4)
@@ -581,13 +584,16 @@ int EA::XHTML::Layout::RenderingContext_s008e_dc30::TestRect(F1_008eeac0 a, floa
 }
 
 // @ 0x008eeb30
-void EA::XHTML::Layout::RenderingContext_s008e_dc30::ScrollRect(float a, float b, float c, float d)
+void EA::XHTML::Layout::RenderingContext_s008e_dc30::ScrollRect(FloatBox_008eeb30 box)
 {
-    float bX = mY534;
-    float bY = mX538;
+    float dx = mY534;
+    float dy = mX538;
+    box.l = dx + box.l;
+    box.t = dy + box.t;
+    box.r = dx + box.r;
+    box.b = dy + box.b;
     EA::XHTML::Layout::ScrollInfo* s = mpScroll00;
-    (*(void(__thiscall**)(EA::XHTML::Layout::ScrollInfo*, float, float, float, float))(
-        *(int*)s + 0x38))(s, a + bX, b + bY, c + bX, d + bY);
+    (*(void(__thiscall**)(EA::XHTML::Layout::ScrollInfo*, float, float, float, float))(*(int*)s + 0x38))(s, box.l, box.t, box.r, box.b);
 }
 
 // @ 0x008eebb0
