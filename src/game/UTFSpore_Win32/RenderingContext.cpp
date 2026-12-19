@@ -599,15 +599,17 @@ void EA::XHTML::Layout::RenderingContext_s008e_dc30::ScrollRect(FloatBox_008eeb3
 // @ 0x008eebb0
 void EA::XHTML::Layout::RenderingContext::DrawQuadSet2(const float* p1, void* v1, const float* p2, void* v2, const float* p3, void* v3, const float* p4, void* v4)
 {
+    float dx = mfOffsetX;
+    float dy = mfOffsetY;
     float r[8];
-    r[0] = p4[0] + mfOffsetX;
-    r[1] = p4[1] + mfOffsetY;
-    r[2] = p3[0] + mfOffsetX;
-    r[3] = p3[1] + mfOffsetY;
-    r[4] = p2[0] + mfOffsetX;
-    r[5] = p2[1] + mfOffsetY;
-    r[6] = p1[0] + mfOffsetX;
-    r[7] = p1[1] + mfOffsetY;
+    r[0] = dx + p4[0];
+    r[1] = dy + p4[1];
+    r[2] = dx + p3[0];
+    r[3] = dy + p3[1];
+    r[4] = dx + p2[0];
+    r[5] = dy + p2[1];
+    r[6] = dx + p1[0];
+    r[7] = dy + p1[1];
     mpDC->DrawQuadSet(&r[6], v1, &r[4], v2, &r[2], v3, &r[0], v4);
 }
 
