@@ -177,12 +177,16 @@ namespace SP {
 IResMan* __cdecl GetResourceManager();   // 0x0067dcd0
 }
 namespace SP {
+struct FactoryCount {
+    long mValue;
+    FactoryCount() { _InterlockedExchange(&mValue, 0); }
+};
 struct FactoryBase {
     virtual void s0();
     virtual void AddRef();
     virtual void Release();
-    int mnRefCount;
-    FactoryBase() { _InterlockedExchange((volatile long*)&mnRefCount, 0); }
+    FactoryCount mnRefCount;
+    FactoryBase() {}
 };
 }
 namespace SP {
@@ -220,24 +224,26 @@ struct StringSetNode { cString_s006b_6920* value; StringSetNode* next; };
 void __cdecl operator delete[](void*) throw();
 extern SP::StringSetNode* gEmptyBucketArray[];   // 0x0154df28
 namespace SP {
+struct StringSetPolicy {
+    float mfMaxLoadFactor;          // +0x00
+    float mfGrowthFactor;           // +0x04
+    uint32_t mnNextResize;          // +0x08
+    StringSetPolicy(float maxLoadFactor = 1.0f) : mfMaxLoadFactor(maxLoadFactor), mfGrowthFactor(2.0f), mnNextResize(0) {}
+};
 struct StringSet {
     uint32_t mAlloc;                // +0x00
     StringSetNode** mpBucketArray;  // +0x04
     uint32_t mnBucketCount;         // +0x08
     uint32_t mnElementCount;        // +0x0c
-    float mfMaxLoadFactor;          // +0x10
-    float mfGrowthFactor;           // +0x14
-    uint32_t mnNextResize;          // +0x18
+    StringSetPolicy mRehashPolicy;  // +0x10
     uint32_t mPad;                  // +0x1c
 
     StringSet()
     {
-        mfMaxLoadFactor = 1.0f;
-        mfGrowthFactor = 2.0f;
         mnBucketCount = 1;
         mpBucketArray = gEmptyBucketArray;
         mnElementCount = 0;
-        mnNextResize = 0;
+        mRehashPolicy.mnNextResize = 0;
     }
     int erase(cString_s006b_6920** key);       // 0x006b6740
     void insert(char* out, cString_s006b_6920** key, InsertTag tag);

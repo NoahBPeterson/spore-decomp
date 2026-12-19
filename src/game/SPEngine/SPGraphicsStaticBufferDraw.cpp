@@ -223,17 +223,25 @@ cStaticBuffer::cStaticBuffer(u32 param_1, u32 param_2)
   ((cStaticBufferDraw*)this)->SetVertexFormat((int)param_2);
 }
 
+struct StaticBuffer_007a4420 {
+    int mData[0x12];   // +0x04
+    StaticBuffer_007a4420(u32 format, u32 size);   // 0x007a4380
+    virtual void Slot0();
+    virtual void AddRef();   // +0x04
+    static void* operator new(size_t size, const char* name) { return ::operator new[](size, name, 0, 0, 0, 0); }
+    static void operator delete(void* memory, const char* name);
+};
+struct StaticBufferDraw_007a4420 {
+    StaticBuffer_007a4420* mpBuffer;   // +0x00
+    u32 mnCount;   // +0x04
+};
 // @ 0x007a4420
 void cStaticBufferDraw_s007a_41c0::Ctor(u32 param_1, u32 param_2, u32 param_3, u32 count)
 {
-  buffer.mUnk04 = (u32)(((int)count < 1) ? 0 : count);
-  cStaticBuffer* p =
-      (cStaticBuffer*)operator new[](0x4c, "Graphics/StaticBufferDraw", 0, 0, 0, 0);
-  if (p != 0) {
-    new (p) cStaticBuffer(param_2, param_3);
-  }
-  buffer.mDrawVector.mpCapacity = (MeshElement*)p;
-  p->sb01();
+    StaticBufferDraw_007a4420* const self = (StaticBufferDraw_007a4420*)this;
+    self->mnCount = (int)count > 0 ? count : 0;
+    self->mpBuffer = new ("Graphics/StaticBufferDraw") StaticBuffer_007a4420(param_2, param_3);
+    self->mpBuffer->AddRef();
 }
 
 // @ 0x007a44b0

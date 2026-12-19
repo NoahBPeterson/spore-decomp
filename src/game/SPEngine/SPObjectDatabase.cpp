@@ -1417,24 +1417,92 @@ ClassInfo& ClassMap::Subscript(const uint32_t& key)
     return ((ClassNode*)pRangeEnd)->mValue.second;
 }
 
+struct DatabaseInterface_0069fa60 {
+    virtual void Slot0();
+    ~DatabaseInterface_0069fa60();
+};
+struct UnknownInterface_0069fa60 {
+    virtual void Slot0();
+};
+struct RefCounted_0069fa60 {
+    virtual void AddRef();   // +0x00
+    virtual void Release();   // +0x04
+    ~RefCounted_0069fa60();
+};
+struct AtomicInt_0069fa60 {
+    volatile long mnValue;
+    AtomicInt_0069fa60(long value) { SetValue(value); }
+    long SetValue(long value) { return _InterlockedExchange(&mnValue, value); }
+};
+struct AtomicRefCounted_0069fa60 : UnknownInterface_0069fa60, RefCounted_0069fa60 {
+    AtomicInt_0069fa60 mnRefCount;   // +0x08
+    virtual void Slot0();
+    virtual void AddRef();
+    AtomicRefCounted_0069fa60() : mnRefCount(0) {}
+    ~AtomicRefCounted_0069fa60();
+};
+struct SimpleRefCounted_0069fa60 {
+    virtual void Slot0();
+    int mnRefCount;   // +0x04
+    SimpleRefCounted_0069fa60() : mnRefCount(0) {}
+    ~SimpleRefCounted_0069fa60();
+};
+struct SourceDatabase_0069fa60 {
+    void* mpVtable;
+    RefCounted_0069fa60 mReference;   // +0x04
+    void AddRef() { ((IUnk*)&mReference)->AddRef(); }
+    void Release() { ((IUnk*)&mReference)->Release(); }
+};
+struct SerializerBase_0069fa60 {
+    virtual void Slot0();
+    int mnRefCount;
+};
+struct SerializerInterface_0069fa60 {
+    virtual void AddRef();
+    virtual void Release();
+};
+struct ObjectDatabase_0069fa60;
+struct Serializer_0069fa60 : SerializerBase_0069fa60, SerializerInterface_0069fa60 {
+    int mData[23];
+    Serializer_0069fa60(ObjectDatabase_0069fa60* owner);   // 0x0069f840
+    static void* operator new(size_t size, const char* name) { return ::operator new(size, name, 0, 0, 0, 0); }
+    static void operator delete(void* memory, const char* name);
+};
+template <typename T> struct Ref_0069fa60 {
+    T* mpObject;
+    Ref_0069fa60() : mpObject(0) {}
+    ~Ref_0069fa60()
+    {
+        if (mpObject)
+            mpObject->Release();
+    }
+    Ref_0069fa60& operator=(T* object)
+    {
+        T* const old = mpObject;
+        if (object != old) {
+            if (object)
+                object->AddRef();
+            mpObject = object;
+            if (old)
+                old->Release();
+        }
+        return *this;
+    }
+};
+struct ObjectDatabase_0069fa60 : DatabaseInterface_0069fa60, AtomicRefCounted_0069fa60, SimpleRefCounted_0069fa60 {
+    Ref_0069fa60<SourceDatabase_0069fa60> mpDatabase;   // +0x18
+    Ref_0069fa60<SerializerInterface_0069fa60> mpCOMSerializer;   // +0x1c
+    float mfPercentageCompletion0To100;   // +0x20
+    virtual void Slot0();
+    virtual void AddRef();
+    ObjectDatabase_0069fa60(SourceDatabase_0069fa60* database);
+};
 // @ 0x0069fa60
-ObjectDatabaseImpl::ObjectDatabaseImpl(Database* database)
+ObjectDatabase_0069fa60::ObjectDatabase_0069fa60(SourceDatabase_0069fa60* database)
+    : mfPercentageCompletion0To100(0.0f)
 {
-    vt0 = g_vtbl_14085f0;
-    vt8 = g_vtbl_13f1ab0;
-    vt4 = g_vtbl_1408500;
-    vt8 = g_vtbl_14084f0;
-    _InterlockedExchange(&mDbRefCount, 0);
-    vt10 = g_vtbl_13ec458;
-    mRefCount = 0;
-    vt0 = g_vtbl_14086e8;
-    vt4 = g_vtbl_1408698;
-    vt8 = g_vtbl_1408688;
-    vt10 = g_vtbl_1408678;
-    mfPercentageCompletion0To100 = 0.0f;
-    SerCOMSerializer* ser = new("App", 0, 0, 0, 0) SerCOMSerializer(this);
-    mpCOMSerializer.Assign(ser ? (IUnk*)&ser->mI : 0);
-    mpDatabase.Assign((char*)database);
+    mpCOMSerializer = new ("App") Serializer_0069fa60(this);
+    mpDatabase = database;
 }
 
 // @ 0x0069fb90

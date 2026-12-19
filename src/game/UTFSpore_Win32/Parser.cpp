@@ -1834,130 +1834,169 @@ cICommand* cParser::Command(const char* pName) const
     return 0;
 }
 
+extern "C++" __declspec(nothrow) void __cdecl FreeText_00842c60(void* memory);   // 0x00f47380
+struct SavedText_00842c60 {
+    char* mpBegin;
+    char* mpEnd;
+    char* mpCapacity;
+    int mAllocator;
+    __declspec(noalias) SavedText_00842c60(const eastl::cString8& other);   // 0x0057cb10
+    __forceinline ~SavedText_00842c60()
+    {
+        if (mpCapacity - mpBegin > 1 && mpBegin)
+            FreeText_00842c60(mpBegin);
+    }
+};
+static __forceinline void AssignText_00842c60(eastl::cString8& target, const eastl::cString8& text)
+{
+    if (&text != &target)
+        target.assign(text.mpBegin, text.mpEnd);
+}
+static __forceinline bool GetFlag_00842c60(const unsigned int& flags, unsigned int flag) { return (flags & flag) != 0; }
+static __forceinline bool IsOdd_00842c60(unsigned int flags) { return (flags & 1) != 0; }
+struct ParserFlags_00842c60 {
+    unsigned int mbNoThrow : 1;
+    unsigned int mRest : 31;
+};
+static __forceinline void LogError_00842c60(EA::IO::IStream* stream, const char* text)
+{
+    LogAppend(LogAppend(LogAppend(stream, gNewline), text), gNewline);
+}
 // @ 0x00842c60
 void cParser::ParseFile(const char* pPath)
 {
-    void* f = fopen(pPath, "r");
-    if (!f) {
+    void* const file = fopen(pPath, "r");
+    if (file == 0) {
         Sprintf(&mLastErrorString, "File not found: '%s'", pPath);
-        char buf[16];
-        ConstructError(buf, mLastErrorString.mpBegin);
-        ThrowException(buf, &g_TI_cError);
+        throw cError(mLastErrorString.mpBegin);
     }
-    eastl::cCopyString8 savedBaseDir(mIncludeBaseDir);
+    const SavedText_00842c60 savedBaseDir(mIncludeBaseDir);
     FindParentDir(pPath, &mIncludeBaseDir);
-    const int blockCount = static_cast<int>(mBlockCommandStack.mpEnd - mBlockCommandStack.mpBegin);
-    const int metaCount  = static_cast<int>(mMetaCommandStack.mpEnd - mMetaCommandStack.mpBegin);
+    const int blockCount = (int)(mBlockCommandStack.mpEnd - mBlockCommandStack.mpBegin);
+    const int metaCount = (int)(mMetaCommandStack.mpEnd - mMetaCommandStack.mpBegin);
     int line = 1;
-    for (;;) {
-        if (feof(f))
-            break;
-        char buf[0x800];
-        buf[0] = 0;
-        fgets(buf, 0x800, f);
+    while (!feof(file)) {
+        char buffer[0x800];
+        buffer[0] = 0;
+        fgets(buffer, sizeof(buffer), file);
         try {
-            mCurrentPath.assign(pPath, pPath + CharStrlenBase(pPath));
+            mCurrentPath.assign(pPath, pPath + strlen(pPath));
             mCurrentLine = line;
-            ParseCommand(buf);
-        } catch (...) {
+            ParseCommand(buffer);
+        } catch (const cError&) {
             if (!mErrorStringHasFileQualification) {
-                cString8 msg;
-                Sprintf(&msg, "%s(%d): error: ", pPath, line);
-                mLastErrorString.insert(0, msg);
+                cString8 location;
+                Sprintf(&location, "%s(%d): error: ", pPath, line);
+                mLastErrorString.insert(0, location);
             }
-            if (!(mFlags & 1)) {
+            const unsigned int flags = mFlags;
+                const bool noThrow = (flags & 1) != 0;
+                if (!noThrow) {
                 mErrorStringHasFileQualification = 1;
-                fclose(f);
-                char buf2[16];
-                ConstructError(buf2, mLastErrorString.mpBegin);
-                ThrowException(buf2, &g_TI_cError);
+                fclose(file);
+                throw cError(mLastErrorString.mpBegin);
             }
-            if (mOutStream.mpObject) {
-                LogAppend(LogAppend(LogAppend(mOutStream.mpObject, gNewline),
-                                    mLastErrorString.mpBegin), gNewline);
-            }
+            if (mOutStream.mpObject)
+                LogError_00842c60(mOutStream.mpObject, mLastErrorString.mpBegin);
         }
-        line++;
+        ++line;
     }
-    fclose(f);
-    if (static_cast<int>(mBlockCommandStack.mpEnd - mBlockCommandStack.mpBegin) != blockCount) {
-        char buf[16];
-        ConstructError(buf, "Unbalanced block command in '%s': too many or two few 'end's.\n", pPath);
-        ThrowException(buf, &g_TI_cError);
-    }
-    if (static_cast<int>(mMetaCommandStack.mpEnd - mMetaCommandStack.mpBegin) != metaCount) {
-        char buf[16];
-        ConstructError(buf, "Unbalanced meta command in '%s': look for missing close tag "
-                            "(e.g. endif/enddef)\n", pPath);
-        ThrowException(buf, &g_TI_cError);
-    }
-    mIncludeBaseDir.assign(savedBaseDir.mpBegin, savedBaseDir.mpEnd);
+    fclose(file);
+    if ((int)(mBlockCommandStack.mpEnd - mBlockCommandStack.mpBegin) != blockCount)
+        throw cError("Unbalanced block command in '%s': too many or two few 'end's.\n", pPath);
+    if ((int)(mMetaCommandStack.mpEnd - mMetaCommandStack.mpBegin) != metaCount)
+        throw cError("Unbalanced meta command in '%s': look for missing close tag (e.g. endif/enddef)\n", pPath);
+    AssignText_00842c60(mIncludeBaseDir, (const eastl::cString8&)savedBaseDir);
 }
 
+extern "C++" __declspec(nothrow) void __cdecl FreeText_00842f50(void* memory);   // 0x00f47380
+struct Text_00842f50 {
+    char* mpBegin;
+    char* mpEnd;
+    char* mpCapacity;
+    int mAllocator;
+    __forceinline Text_00842f50(const char* text) { RangeInitialize(text, text + strlen(text)); }
+    __forceinline ~Text_00842f50()
+    {
+        if (mpCapacity - mpBegin > 1 && mpBegin)
+            FreeText_00842f50(mpBegin);
+    }
+    __forceinline void AllocateSelf(unsigned int size)
+    {
+        if (size > 1) {
+            mpBegin = (char*)operator new[](size, "ArgScript", 0, 0, kAllocFile, 0xd1);
+            mpEnd = mpBegin;
+            mpCapacity = mpBegin + size;
+        } else {
+            mpBegin = gEmptyStr;
+            mpEnd = mpBegin;
+            mpCapacity = mpBegin + 1;
+        }
+    }
+    __forceinline void RangeInitialize(const char* first, const char* last)
+    {
+        const unsigned int size = (unsigned int)(last - first);
+        AllocateSelf(size + 1);
+        memcpy(mpBegin, first, size);
+        mpEnd = mpBegin + size;
+        *mpEnd = 0;
+    }
+};
+static __forceinline void AssignText_00842f50(eastl::cString8& target, const eastl::cString8& text)
+{
+    if (&text != &target)
+        target.assign(text.mpBegin, text.mpEnd);
+}
+static __forceinline bool GetFlag_00842f50(const unsigned int& flags, unsigned int flag) { return (flags & flag) != 0; }
+static __forceinline bool IsOdd_00842f50(unsigned int flags) { return (flags & 1) != 0; }
+struct ParserFlags_00842f50 {
+    unsigned int mbNoThrow : 1;
+    unsigned int mRest : 31;
+};
+static __forceinline void LogError_00842f50(EA::IO::IStream* stream, const char* text)
+{
+    LogAppend(LogAppend(LogAppend(stream, gNewline), text), gNewline);
+}
 // @ 0x00842f50
 void cParser::ParseStream(EA::IO::IStream* pStream)
 {
-    if (!pStream || !pStream->GetAccessFlags()) {
-        mLastErrorString.assign("Bad input stream", "Bad input stream" + 16);
-        char buf[16];
-        ConstructError(buf, mLastErrorString.mpBegin);
-        ThrowException(buf, &g_TI_cError);
-    }
-    cString8 streamName;
-    {
-        char* pBuf = static_cast<char*>(EAAllocate(7, "ArgScript", 0, 0, kAllocFile, 0xd1));
-        streamName.mpBegin = pBuf;
-        streamName.mpCapacity = pBuf + 7;
-        pBuf[0] = 's'; pBuf[1] = 't'; pBuf[2] = 'r';
-        pBuf[3] = 'e'; pBuf[4] = 'a'; pBuf[5] = 'm';
-        pBuf[6] = 0;
-        streamName.mpEnd = pBuf + 6;
-    }
-    const int blockCount = static_cast<int>(mBlockCommandStack.mpEnd - mBlockCommandStack.mpBegin);
-    const int metaCount  = static_cast<int>(mMetaCommandStack.mpEnd - mMetaCommandStack.mpBegin);
-    int line = 1;
-    for (;;) {
-        if (pStream->GetState())
-            break;
-        if (!pStream->GetAvailable())
-            break;
-        char buf[0x800];
-        buf[0] = 0;
-        EA::IO::ReadLine(pStream, buf, 0x800);
-        try {
-            mCurrentPath.assign(streamName.mpBegin, streamName.mpEnd);
-            mCurrentLine = line;
-            ParseCommand(buf);
-        } catch (...) {
-            if (!mErrorStringHasFileQualification) {
-                cString8 msg;
-                Sprintf(&msg, "%s(%d): error: ", streamName.mpBegin, line);
-                mLastErrorString.insert(0, msg);
+    if (pStream && (pStream->GetAccessFlags() & 1)) {
+        const Text_00842f50 streamName("stream");
+        const int blockCount = (int)(mBlockCommandStack.mpEnd - mBlockCommandStack.mpBegin);
+        const int metaCount = (int)(mMetaCommandStack.mpEnd - mMetaCommandStack.mpBegin);
+        int line = 1;
+        while (pStream->GetState() == 0 && pStream->GetAvailable()) {
+            char buffer[0x800];
+            buffer[0] = 0;
+            EA::IO::ReadLine(pStream, buffer, sizeof(buffer));
+            try {
+                AssignText_00842f50(mCurrentPath, (const eastl::cString8&)streamName);
+                mCurrentLine = line;
+                ParseCommand(buffer);
+            } catch (const cError&) {
+                if (!mErrorStringHasFileQualification) {
+                    cString8 location;
+                    Sprintf(&location, "%s(%d): error: ", streamName.mpBegin, line);
+                    mLastErrorString.insert(0, location);
+                }
+                const unsigned int flags = mFlags;
+                const bool noThrow = (flags & 1) != 0;
+                if (!noThrow) {
+                    mErrorStringHasFileQualification = 1;
+                    throw cError(mLastErrorString.mpBegin);
+                }
+                if (mOutStream.mpObject)
+                    LogError_00842f50(mOutStream.mpObject, mLastErrorString.mpBegin);
             }
-            if (!(mFlags & 1)) {
-                mErrorStringHasFileQualification = 1;
-                char buf2[16];
-                ConstructError(buf2, mLastErrorString.mpBegin);
-                ThrowException(buf2, &g_TI_cError);
-            }
-            if (mOutStream.mpObject) {
-                LogAppend(LogAppend(LogAppend(mOutStream.mpObject, gNewline),
-                                    mLastErrorString.mpBegin), gNewline);
-            }
+            ++line;
         }
-        line++;
-    }
-    if (static_cast<int>(mBlockCommandStack.mpEnd - mBlockCommandStack.mpBegin) != blockCount) {
-        char buf[16];
-        ConstructError(buf, "Unbalanced block command in '%s': too many or two few 'end's.\n",
-                       streamName.mpBegin);
-        ThrowException(buf, &g_TI_cError);
-    }
-    if (static_cast<int>(mMetaCommandStack.mpEnd - mMetaCommandStack.mpBegin) != metaCount) {
-        char buf[16];
-        ConstructError(buf, "Unbalanced meta command in '%s': look for missing close tag "
-                            "(e.g. endif/enddef)\n", streamName.mpBegin);
-        ThrowException(buf, &g_TI_cError);
+        if ((int)(mBlockCommandStack.mpEnd - mBlockCommandStack.mpBegin) != blockCount)
+            throw cError("Unbalanced block command in '%s': too many or two few 'end's.\n", streamName.mpBegin);
+        if ((int)(mMetaCommandStack.mpEnd - mMetaCommandStack.mpBegin) != metaCount)
+            throw cError("Unbalanced meta command in '%s': look for missing close tag (e.g. endif/enddef)\n", streamName.mpBegin);
+    } else {
+        mLastErrorString.assign("Bad input stream", "Bad input stream" + 16);
+        throw cError(mLastErrorString.mpBegin);
     }
 }
 

@@ -454,27 +454,56 @@ void SP::cApp::SetMainViewer(void* v)
     mViewer->SetMainViewer(v);
 }
 
+struct MessageValues_007d8470 {
+    union Value {
+        unsigned int mUint32;
+        unsigned __int64 mUint64;
+    };
+    Value mData[5];   // +0x08
+    unsigned int mnId;   // +0x30
+};
+struct BasicMessage_007d8470 : MessageValues_007d8470 {
+    BasicMessage_007d8470() { mnId = 0; }
+};
+struct MessageInterface_007d8470 {
+    virtual void Slot0();
+    virtual void Slot1();
+};
+struct CountedMessage_007d8470 : MessageInterface_007d8470 {
+    volatile long mnRefCount;   // +0x04
+    CountedMessage_007d8470() { _InterlockedExchange(&mnRefCount, 0); }
+    virtual void Slot0();
+};
+struct Message_007d8470 : BasicMessage_007d8470, CountedMessage_007d8470 {
+    unsigned int mnFlags;   // +0x38
+    virtual void Slot0();
+    Message_007d8470() : mnFlags(0) {}
+    ~Message_007d8470();   // 0x00421cf0
+};
+template <typename T> struct ModeVector_007d8470 {
+    T* mpBegin;
+    T* mpEnd;
+    unsigned int size() const { return (unsigned int)(mpEnd - mpBegin); }
+    int count() const { return (int)(mpEnd - mpBegin); }
+    T& operator[](unsigned int index) { return *(mpBegin + index); }
+    const T& operator[](unsigned int index) const { return *(mpBegin + index); }
+    T* begin() { return mpBegin; }
+};
 // @ 0x007d8470
 bool SP::cApp::SwitchMode()
 {
-    int index = mModeIndex;
-    if (index < 0 || index >= AppModeCount())
+    const int index = mModeIndex;
+    if (index < 0 || index >= ((ModeVector_007d8470<cAppModeInfo>&)mAppModesBegin).count())
         return false;
-    SP::cAppModeInfo* info = mAppModesBegin + index;
-    info->mpMode->OnExit();
-    IMessageServer* server = GetModeMessageServer();
-    if (server != 0) {
-        ModeChangeMsg msg;
-        msg.mField30 = 0;
-        msg.mVtbl = g_13eb90c;
-        msg.mRefCount = 0;
-        msg.mVtbl = vtbl_SlotMessage;
-        msg.mField38 = 0;
-        msg.mField08 = 0;
-        msg.mField18 = info->mID;
-        server->PostMessage(0x212d3e7, &msg, 0);
-        server->PostMessage(0x22d1adc, &msg, 0);
-        ((SlotMessage*)&msg)->Destruct();
+    IAppMode* const mode = ((ModeVector_007d8470<cAppModeInfo>&)mAppModesBegin)[index].mpMode;
+    mode->OnExit();
+    IMessageServer* const server = GetModeMessageServer();
+    if (server) {
+        Message_007d8470 message;
+        message.mData[0].mUint32 = 0;
+        message.mData[1].mUint32 = ((ModeVector_007d8470<cAppModeInfo>&)mAppModesBegin)[mModeIndex].mID;
+        server->PostMessage(0x212d3e7, (CountedMessage_007d8470*)&message, 0);
+        server->PostMessage(0x22d1adc, (CountedMessage_007d8470*)&message, 0);
     }
     mModeIndex = -1;
     return true;

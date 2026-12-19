@@ -1642,36 +1642,70 @@ bool cFilterChain2::Resolve(ResKey key)
     return true;
 }
 
-// @ 0x006f8710
-extern "C" FilterElem28** __cdecl CopyFilterRange(FilterElem28** dst, const FilterElem28* first, const FilterElem28* last, FilterElem28* result)
-{
-  *dst = result;
-  if (first != last) {
-    for (; first != last; first = (const FilterElem28*)((const char*)first + 0x28)) {
-      FilterElem28* p = *dst;
-      if (p != 0) {
-        p->mFlags = first->mFlags;
-        p->mDest = first->mDest;
-        p->mSourceLo = first->mSourceLo;
-        p->mSourceHi = first->mSourceHi;
-        uint32_t n = (uint32_t)((const char*)first->mBufEnd - (const char*)first->mBufBegin);
-        uint8_t* buf = 0;
-        if (n != 0) {
-          buf = (uint8_t*)EASTL_allocator_allocate(
-              n, "Graphics", 0, 0,
-              "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
-              0xd1);
-        }
-        p->mBufBegin = buf;
-        p->mBufEnd = buf;
-        p->mBufCap = buf + n;
-        memcpy(buf, first->mBufBegin, n);
-        p->mBufEnd = buf + n;
-      }
-      *dst = (FilterElem28*)((char*)*dst + 0x28);
+struct ByteVector_006f8710 {
+    uint8_t* mpBegin;   // +0x00
+    uint8_t* mpEnd;   // +0x04
+    uint8_t* mpCapacity;   // +0x08
+    int mAllocator[2];   // +0x0c
+    static __forceinline uint8_t* CopyBytes(const uint8_t* first, const uint8_t* last, uint8_t* destination)
+    {
+        return (uint8_t*)memcpy(destination, first, (size_t)(last - first)) + (last - first);
     }
-  }
-  return dst;
+    static __forceinline uint8_t* Allocate(size_t count)
+    {
+        uint8_t* result = 0;
+        if (count != 0)
+            result = (uint8_t*)EASTL_allocator_allocate(count, "Graphics", 0, 0,
+                "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
+        return result;
+    }
+    __forceinline ByteVector_006f8710(const ByteVector_006f8710& other)
+    {
+        const size_t count = (size_t)(other.mpEnd - other.mpBegin);
+        mpBegin = Allocate(count);
+        mpEnd = mpBegin;
+        mpCapacity = mpBegin + count;
+        mpEnd = CopyBytes(other.mpBegin, other.mpEnd, mpBegin);
+    }
+    ~ByteVector_006f8710();
+};
+struct Filter_006f8710 {
+    uint8_t mFlags;   // +0x00
+    uint8_t mDest;   // +0x01
+    unsigned __int64 mSource;   // +0x08
+    ByteVector_006f8710 mBuffer;   // +0x10
+    __forceinline Filter_006f8710(const Filter_006f8710& other) : mFlags(other.mFlags), mDest(other.mDest), mSource(other.mSource), mBuffer(other.mBuffer) {}
+    static void* operator new(size_t, void* memory) { return memory; }
+    static void operator delete(void* memory, void* place);
+};
+struct ConstFilterIterator_006f8710 {
+    const Filter_006f8710* mpItem;
+    const Filter_006f8710& operator*() const { return *mpItem; }
+    ConstFilterIterator_006f8710& operator++()
+    {
+        ++mpItem;
+        return *this;
+    }
+    bool operator!=(const ConstFilterIterator_006f8710& other) const { return mpItem != other.mpItem; }
+};
+struct FilterIterator_006f8710 {
+    Filter_006f8710* mpItem;
+    explicit FilterIterator_006f8710(Filter_006f8710* item) : mpItem(item) {}
+    FilterIterator_006f8710(const FilterIterator_006f8710& other) : mpItem(other.mpItem) {}
+    Filter_006f8710& operator*() const { return *mpItem; }
+    FilterIterator_006f8710& operator++()
+    {
+        ++mpItem;
+        return *this;
+    }
+};
+// @ 0x006f8710
+FilterIterator_006f8710 __cdecl CopyFilters_006f8710(ConstFilterIterator_006f8710 first, ConstFilterIterator_006f8710 last, FilterIterator_006f8710 destination)
+{
+    FilterIterator_006f8710 current(destination);
+    for (; first != last; ++first, ++current)
+        new (&*current) Filter_006f8710(*first);
+    return current;
 }
 
 struct Target_006f8d40 {

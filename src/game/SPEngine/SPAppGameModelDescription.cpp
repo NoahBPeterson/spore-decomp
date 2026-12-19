@@ -1268,45 +1268,105 @@ extern "C" void* ReadIntVector(void* stream, void* vec) throw(...)
     return stream;
 }
 
-// @ 0x007d2830
-cGameModelDescription::cGameModelDescription(const cGameModelDescription* src)
+template <typename T> struct VectorBase_007d2830 {
+    T* mpBegin;   // +0x00
+    T* mpEnd;   // +0x04
+    T* mpCapacity;   // +0x08
+    int mAllocator[2];   // +0x0c
+};
+struct EmptyTag_007d2830 {};
+struct Splitter_007d2830 {
+    int mData[2];
+};
+template <typename T> struct Iterator_007d2830 {
+    T* mpItem;
+    explicit Iterator_007d2830(T* const& item) : mpItem(item) {}
+    T* base() const { return mpItem; }
+};
+Iterator_007d2830<Splitter_007d2830> CopySplitters_007d2830(Iterator_007d2830<Splitter_007d2830> first, Iterator_007d2830<Splitter_007d2830> last, Iterator_007d2830<Splitter_007d2830> destination, EmptyTag_007d2830 tag);   // 0x0076ffd0
+static __forceinline Splitter_007d2830* CopyRange_007d2830(Splitter_007d2830* first, Splitter_007d2830* last, Splitter_007d2830* destination)
 {
-    vftable = SP::g_vtblDescBase;
-    mRefCount = 0;
-    mStateID = src ? src->mStateID : 0;
-    vftable = SP::g_vtblDescDerived;
-    mFlags = src->mFlags;
-    mSize = src->mSize;
-    mCX = src->mCX;
-    mCY = src->mCY;
-    mCZ = src->mCZ;
-    mAlpha = src->mAlpha;
-    mInstanceID = src->mInstanceID;
-    mGroupID = src->mGroupID;
-    mWorldID = src->mWorldID;
-    ((Vec20*)&mAnimationCurves)->CopyAnimationCurveVector((const Vec20*)&src->mAnimationCurves);
-    ((::V_006a40a0*)&mModelSplitters)->init(
-        (unsigned)((SplitModelRef*)src->mModelSplitters.mpEnd - (SplitModelRef*)src->mModelSplitters.mpBegin),
-        (int)((void*)&src->mModelSplitters.mAlloc1));
+    EmptyTag_007d2830 tag;
+    const Iterator_007d2830<Splitter_007d2830> end(CopySplitters_007d2830(Iterator_007d2830<Splitter_007d2830>(first), Iterator_007d2830<Splitter_007d2830>(last), Iterator_007d2830<Splitter_007d2830>(destination), tag));
+    return end.base();
+}
+static __forceinline uint32_t* CopyGroups_007d2830(const uint32_t* first, const uint32_t* last, uint32_t* destination)
+{
+    return (uint32_t*)memcpy(destination, first, (size_t)((char*)last - (char*)first)) + (last - first);
+}
+struct SplitterVector_007d2830 : VectorBase_007d2830<Splitter_007d2830> {
+    SplitterVector_007d2830(const SplitterVector_007d2830& other)
     {
-        void* tmp = 0;
-        copy8(&tmp, src->mModelSplitters.mpBegin, src->mModelSplitters.mpEnd,
-                          mModelSplitters.mpBegin, (void*)src);
-        mModelSplitters.mpEnd = (SplitCtrl*)tmp;
+        const int count = other.mpEnd - other.mpBegin;
+        ((::V_006a40a0*)this)->init(count, (int)other.mAllocator);
+        mpEnd = CopyRange_007d2830(other.mpBegin, other.mpEnd, mpBegin);
     }
-    ((Vec20*)&mSplitControllers)->CopySplitControllerVector((const Vec20*)&src->mSplitControllers);
-    ((VecOps*)&mGroups)->InitGroup(
-        (unsigned)((uint32_t*)src->mGroups.mpEnd - (uint32_t*)src->mGroups.mpBegin),
-        (void*)&src->mGroups.mAlloc1);
+    ~SplitterVector_007d2830();
+};
+struct GroupVector_007d2830 : VectorBase_007d2830<uint32_t> {
+    GroupVector_007d2830(const GroupVector_007d2830& other)
     {
-        unsigned bytes = (unsigned)((char*)src->mGroups.mpEnd - (char*)src->mGroups.mpBegin);
-        uint32_t* end = (uint32_t*)VecInsertGroup(mGroups.mpBegin, src->mGroups.mpBegin, bytes);
-        mGroups.mpEnd = end + (bytes >> 2);
+        const int count = other.mpEnd - other.mpBegin;
+        ((VecOps*)this)->InitGroup(count, (void*)other.mAllocator);
+        uint32_t* const end = CopyGroups_007d2830(other.mpBegin, other.mpEnd, mpBegin);
+        mpEnd = end;
     }
-    mFlagsToSet = src->mFlagsToSet;
-    mPickLevel = src->mPickLevel;
-    mOverrideSet = src->mOverrideSet;
-    field88 = src->field88;
+    ~GroupVector_007d2830();
+};
+struct CurveVector_007d2830 : VectorBase_007d2830<int> {
+    CurveVector_007d2830(const CurveVector_007d2830& other);   // 0x007d2740
+    ~CurveVector_007d2830();
+};
+struct ControllerVector_007d2830 : VectorBase_007d2830<int> {
+    ControllerVector_007d2830(const ControllerVector_007d2830& other);   // 0x007d2580
+    ~ControllerVector_007d2830();
+};
+struct Counted_007d2830 {
+    int mnRefCount;   // +0x04
+    Counted_007d2830() : mnRefCount(0) {}
+    virtual void Slot0();
+};
+struct RefCounted_007d2830 : Counted_007d2830 {
+    RefCounted_007d2830() {}
+    RefCounted_007d2830(const RefCounted_007d2830&) {}
+    virtual void Slot0();
+    ~RefCounted_007d2830();
+};
+struct State_007d2830 {
+    int mStateID;   // +0x08
+};
+struct ModelDescription_007d2830 : RefCounted_007d2830, State_007d2830 {
+    uint32_t mFlags;   // +0x0c
+    float mSize;   // +0x10
+    float mCX;   // +0x14
+    float mCY;   // +0x18
+    float mCZ;   // +0x1c
+    float mAlpha;   // +0x20
+    uint32_t mInstanceID;   // +0x24
+    uint32_t mGroupID;   // +0x28
+    uint32_t mWorldID;   // +0x2c
+    CurveVector_007d2830 mAnimationCurves;   // +0x30
+    SplitterVector_007d2830 mModelSplitters;   // +0x44
+    ControllerVector_007d2830 mSplitControllers;   // +0x58
+    GroupVector_007d2830 mGroups;   // +0x6c
+    uint32_t mFlagsToSet;   // +0x80
+    uint8_t mPickLevel;   // +0x84
+    uint8_t mOverrideSet;   // +0x85
+    uint32_t mField88;   // +0x88
+    ModelDescription_007d2830(const ModelDescription_007d2830* source);
+    virtual void Slot0();
+    ~ModelDescription_007d2830();
+};
+// @ 0x007d2830
+ModelDescription_007d2830::ModelDescription_007d2830(const ModelDescription_007d2830* source)
+    : RefCounted_007d2830(*source), State_007d2830(*static_cast<const State_007d2830*>(source)), mFlags(source->mFlags),
+      mSize(source->mSize), mCX(source->mCX), mCY(source->mCY), mCZ(source->mCZ), mAlpha(source->mAlpha),
+      mInstanceID(source->mInstanceID), mGroupID(source->mGroupID), mWorldID(source->mWorldID),
+      mAnimationCurves(source->mAnimationCurves), mModelSplitters(source->mModelSplitters),
+      mSplitControllers(source->mSplitControllers), mGroups(source->mGroups),
+      mFlagsToSet(source->mFlagsToSet), mPickLevel(source->mPickLevel), mOverrideSet(source->mOverrideSet),
+      mField88(source->mField88)
+{
 }
 
 // the sp_vector_allocator's block: its word before the first element is nonzero while the block is live

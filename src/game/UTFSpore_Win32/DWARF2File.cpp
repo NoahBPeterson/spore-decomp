@@ -908,6 +908,13 @@ DWARF2File::DWARF2File()
 {
 }
 
+struct UnitStream_00919620 : MemStream3 {
+    int mnLast;   // +0x30
+};
+static __forceinline bool ReadOffset_00919620(MemStream2& stream, uint64_t& offset)
+{
+    return stream.Pos(0) < stream.Size() && stream.F918200(&offset);
+}
 // @ 0x00919620
 bool Holder::F919620(void* a1, Info_s0091_9620* info)
 {
@@ -916,26 +923,22 @@ bool Holder::F919620(void* a1, Info_s0091_9620* info)
     MemStream2 s1;
     if (!s1.F918620(this))
         return false;
-    MemStream3 s2;
+    UnitStream_00919620 s2;
     if (!s2.F918c70(this, &s1))
         return false;
-    bool ok = false;
-    for (;;) {
-        if (!(s1.Pos(0) < s1.Size()))
-            break;
-        uint64_t v;
-        if (!s1.F918200(&v))
-            break;
-        if (v == 0)
+    bool found = false;
+    uint64_t offset;
+    while (ReadOffset_00919620(s1, offset)) {
+        if (offset == 0)
             continue;
-        if (!s2.F918cf0((uint32_t)v, (uint32_t)(v >> 32), info))
+        if (!s2.F918cf0((uint32_t)offset, (uint32_t)(offset >> 32), info))
             break;
         if (info->F918c50(a1)) {
-            ok = true;
+            found = true;
             break;
         }
     }
-    return ok;
+    return found;
 }
 
 // @ 0x00919750

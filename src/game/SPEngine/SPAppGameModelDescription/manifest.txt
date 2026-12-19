@@ -34,3 +34,4 @@
 ../src/game/SPEngine/SPAppGameModelDescription.cpp  ?AssignCopy@?$ModelVec@UcSplitTxf@@@@QAEAAU1@ABU1@@Z  007d30d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPAppGameModelDescription.cpp  ?DoInsert@?$ModelVec@UAnimCurve@@@@QAEXPAUAnimCurve@@ABU2@@Z  007d3210  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPAppGameModelDescription.cpp  ?DoInsert@?$ModelVec@UcSplitTxf@@@@QAEXPAUcSplitTxf@@ABU2@@Z  007d33e0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPAppGameModelDescription.cpp  ??0ModelDescription_007d2830@@QAE@PBU0@@Z  007d2830  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
