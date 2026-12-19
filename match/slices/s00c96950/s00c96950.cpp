@@ -347,65 +347,6 @@ void CRes::FUN_00c96e80(u32 a)
     SELF(this)->FUN_00c95d70((void*)(size_t)a, 1);
 }
 
-// @ 0x00c96e90
-void CRes::FUN_00c96e90(void* pArg)
-{
-    void* g = VRet0(pArg, 0x58);
-    u8* arr = (u8*)this;
-
-    {
-        int n = (int)(((u8*)mVec404.pEnd - (u8*)mVec404.pBeg) / 0x18);
-        for (int i = 0; i < n; ++i) {
-            u8* rec = (u8*)mVec404.pBeg + i * 0x18;
-            if (SELF(rec)->FUN_00fcc210() == pArg)
-                SELF(rec)->FUN_00afa0a0();
-        }
-    }
-
-    {
-        u8* p = (u8*)mVec380.pBeg;
-        u8* e = (u8*)mVec380.pEnd;
-        while (p != e && *(void**)p != pArg)
-            p += 4;
-        if (p != e) {
-            u8 tmpKey[4];
-            p = (u8*)FUN_00b6f4f0(p + 4, e, p, tmpKey);
-        }
-        SELF(arr + 0x380)->FUN_00e25bd0(p, mVec380.pEnd);
-    }
-
-    {
-        int cnt = (int)(((u8*)mVec36c.pEnd - (u8*)mVec36c.pBeg) >> 2);
-        int i;
-        for (i = 0; i < cnt; ++i)
-            if (*(void**)((u8*)mVec36c.pBeg + i * 4) == pArg)
-                break;
-        if (i < cnt) {
-            void* victim = *(void**)((u8*)mVec36c.pBeg + i * 4);
-            void* keep = *(void**)((u8*)mVec36c.pBeg + (cnt - 1) * 4);
-            if (keep != victim) {
-                if (keep)
-                    VCall0(keep, 0x00);
-                *(void**)((u8*)mVec36c.pBeg + i * 4) = keep;
-                if (victim)
-                    VCall0(victim, 0x04);
-            }
-            mVec36c.pEnd = (u8*)mVec36c.pEnd - 4;
-            void* e2 = *(void**)mVec36c.pEnd;
-            if (e2)
-                VCall0(e2, 0x04);
-            VCall0(pArg, 0x44);
-            SELF(FUN_00b3d300())->FUN_00b225d0(victim);
-        }
-    }
-
-    {
-        u8 tmpKey[4];
-        *(void**)tmpKey = g;
-        SELF(&mHash4e4)->FUN_00c96a00(tmpKey);
-    }
-}
-
 // @ 0x00c97020
 void* CRes::FUN_00c97020()
 {
@@ -473,3 +414,136 @@ void* CRes::FUN_00c97020()
     }
     return me + 0x314;
 }
+
+// ---------------------------------------------------------------------------
+// 0x00c96e90: the same code as 0x00c96e90, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00c96e90 {
+struct Vector;
+struct Model;
+struct Position { void Remove(unsigned nID); };
+// The object's second base class is the intrusive one; both tables are the object's own.
+struct Object {
+    virtual int AddRef();
+    virtual int Release();          // +0x04
+    virtual void v08();
+    virtual void v0c();
+    virtual void v10();
+    virtual void v14();
+    virtual void v18();
+    virtual void v1c();
+    virtual void v20();
+    virtual void v24();
+    virtual void v28();
+    virtual void v2c();
+    virtual void v30();
+    virtual void v34();
+    virtual void v38();
+    virtual void v3c();
+    virtual void v40();
+    virtual int GetID();            // +0x44
+    virtual void v48();
+    virtual void v4c();
+    virtual void v50();
+    virtual void v54();
+    virtual int GetKey();           // +0x58
+};
+struct ObjectPtr {
+    Object* mpObject;
+    ~ObjectPtr() { if (mpObject) mpObject->Release(); }
+    ObjectPtr& operator=(const ObjectPtr& x)
+    {
+        Object* const pObject = x.mpObject;
+        Object* const pOld = mpObject;
+        if (pObject != pOld) {
+            if (pObject)
+                pObject->AddRef();
+            mpObject = pObject;
+            if (pOld)
+                pOld->Release();
+        }
+        return *this;
+    }
+};
+struct Slot {
+    int mnData0[6];
+    Object* GetObject();            // 0x00fcc210
+    void Clear();                   // 0x00afa0a0
+};
+template <typename T>
+struct Vector_ {
+    T*  mpBegin;
+    T*  mpEnd;
+    T*  mpCapacity;
+    int mnAllocator[2];
+    int size() const { return (int)(mpEnd - mpBegin); }
+    T* begin() { return mpBegin; }
+    T* end() { return mpEnd; }
+    T& back() { return mpBegin[size() - 1]; }
+};
+struct ObjectList : Vector_<ObjectPtr> {
+    void pop_back() { --mpEnd; mpEnd->~ObjectPtr(); }
+};
+struct RawList : Vector_<Object*> {
+    void erase(Object** first, Object** last);                      // 0x00e25bd0
+};
+// The body is here, as in the original template: cl then knows that the value doesn't change.
+__declspec(noinline) Object** __cdecl RemoveCopy(Object** first, Object** last, Object** result, Object* const& value)  // 0x00b6f4f0
+{
+    for (; first != last; ++first) {
+        if (!(*first == value)) {
+            *result = *first;
+            ++result;
+        }
+    }
+    return result;
+}
+static inline Object** Remove(Object** first, Object** last, Object* const& value)
+{
+    while (first != last && *first != value)
+        ++first;
+    if (first != last) {
+        Object** const next = first + 1;
+        return RemoveCopy(next, last, first, value);
+    }
+    return first;
+}
+struct KeySet { void erase(const unsigned& nKey); };                // 0x00c96a00
+struct Registry { void Remove(Object* p); };                         // 0x00b225d0
+Registry* __cdecl GetRegistry();                                    // 0x00b3d300
+struct World {
+    char          mData0[0x36c];
+    ObjectList    mObjects;         // +0x36c
+    RawList       mSelected;        // +0x380
+    char          mData394[0x70];
+    Vector_<Slot> mSlots;           // +0x404
+    char          mData418[0xcc];
+    KeySet        mKeys;            // +0x4e4
+    void RemoveObject(Object* pObject);
+};
+
+// @ 0x00c96e90
+void World::RemoveObject(Object* pObject)
+{
+    const int nKey = pObject->GetKey();
+    const int nSlots = mSlots.size();
+    for (int i = 0; i < nSlots; ++i) {
+        Slot& slot = mSlots.mpBegin[i];
+        if (pObject == slot.GetObject())
+            slot.Clear();
+    }
+    Object** const it = Remove(mSelected.begin(), mSelected.end(), pObject);
+    mSelected.erase(it, mSelected.end());
+    for (unsigned i = 0; i < (unsigned)mObjects.size(); ++i) {
+        Object* const pEntry = mObjects.mpBegin[i].mpObject;
+        if (pEntry == pObject) {
+            mObjects.mpBegin[i] = mObjects.mpBegin[mObjects.size() - 1];
+            mObjects.pop_back();
+            pObject->GetID();
+            GetRegistry()->Remove(pEntry);
+            break;
+        }
+    }
+    mKeys.erase(nKey);
+}
+}  // namespace port_00c96e90
