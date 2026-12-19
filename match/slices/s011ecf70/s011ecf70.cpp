@@ -813,22 +813,42 @@ void rw::graphics::EmbeddedState::GetDeviceState(uint key, uint value)
 // ---------------------------------------------------------------------------
 // 0x011edc10: rw::graphics::EmbeddedState::D3D9SetTransform
 // ---------------------------------------------------------------------------
+#include <xmmintrin.h>
+
+// A matrix as four rows, and the replacement of a row's last lane.
+union MatrixRow
+{
+    __m128 v;
+    float  f[4];
+};
+struct AlignedMatrix { MatrixRow mRows[4]; };
+
+static __forceinline void SetW(MatrixRow& row, float w)
+{
+    MatrixRow copy;
+    copy.v = row.v;
+    copy.f[3] = w;
+    row.v = copy.v;
+}
+
 // @ 0x011edc10
 void rw::graphics::EmbeddedState::D3D9SetTransform(const float* m, int slot, int unused)
 {
-    uint flags = m_softStateDirty;
-    Mat4* p = (Mat4*)alignedBase();
-    m_softStateDirty = (flags & 0x8fffffffu) | ((uint)slot << 28);
-    if (flags & 2) {
-        *(void**)p = (void*)m;
+    m_softStateDirty = (m_softStateDirty & 0x8fffffffu) | ((uint)slot << 28);
+    AlignedMatrix* const own = (AlignedMatrix*)alignedBase();
+    if (m_softStateDirty & 2) {
+        *(const void**)own = m;
         return;
     }
-    *p = *(const Mat4*)m;
-    for (int i = 0; i < 4; i++) {
-        Vec4 v = p->r[i];
-        v.w = (i == 3) ? 1.0f : 0.0f;
-        p->r[i] = v;
-    }
+    const AlignedMatrix* const given = (const AlignedMatrix*)m;
+    own->mRows[0].v = given->mRows[0].v;
+    own->mRows[1].v = given->mRows[1].v;
+    own->mRows[2].v = given->mRows[2].v;
+    own->mRows[3].v = given->mRows[3].v;
+    SetW(own->mRows[0], 0.0f);
+    SetW(own->mRows[1], 0.0f);
+    SetW(own->mRows[2], 0.0f);
+    SetW(own->mRows[3], 1.0f);
 }
 
 // ---------------------------------------------------------------------------
