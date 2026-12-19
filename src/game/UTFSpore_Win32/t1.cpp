@@ -2014,8 +2014,10 @@ extern "C" void tsi_ParsePrivateDictData(CFFClass* cff)
 // @ 0x008bb0d0
 extern "C" void tsi_ParseCFFTopDict(TsiStream* s, CFFIndex* ix, CFFTopDict* d, int index)
 {
+    TsiStream* in = s;
     int st[64];
     int n = 0;
+    int k;
 
     int start = Tell_InputStream(s);
 
@@ -2037,34 +2039,28 @@ extern "C" void tsi_ParseCFFTopDict(TsiStream* s, CFFIndex* ix, CFFTopDict* d, i
     int end = ix->offsets[index + 1] + ix->f04;
 
     while ((uint32)Tell_InputStream(s) < (uint32)end) {
-        uint8 b = ts_readByte(s);
-        int   v0 = st[0];
-
+        uint8 b = ts_readByte(in);
         if (b <= 0x1b || b == 0x1f) {
             if (b == 0x0c) {
-                uint8 op2 = ts_readByte(s);
+                uint8 op2 = ts_readByte(in);
                 switch (op2) {
-                case 1:  d->f20 = v0; break;
-                case 2:  d->f24 = v0; break;
-                case 3:  d->f28 = v0; break;
-                case 4:  d->f2c = v0; break;
-                case 6:  d->f30 = (uint8)v0; break;
-                case 7:
-                    d->f15c = util_FixMul(v0, 0x3e80000);
-                    d->f164 = util_FixMul(st[1], 0x3e80000);
-                    d->f160 = util_FixMul(st[2], 0x3e80000);
-                    d->f168 = util_FixMul(st[3], 0x3e80000);
-                    break;
-                case 0x1c:
+                case 1:  d->f20 = st[0]; break;
+                case 2:  d->f24 = st[0]; break;
+                case 3:  d->f28 = st[0]; break;
+                case 4:  d->f2c = st[0]; break;
+                case 6:  d->f30 = (uint8)st[0]; break;
+                case 0x18:
                     d->f48 = n - 4;
-                    d->f4c = v0;
-                    for (int k = 0; k < n - 4; ++k)
+                    d->f4c = st[0];
+                    for (k = 0; k < d->f48; k++)
                         d->bbox.copy[k] = st[k + 1];
                     d->f50 = st[d->f48 + 1];
-                    d->f54 = reinterpret_cast<int>(tsi_AllocMem(ix->mem, (uint32)d->f50 * 4));
+                    d->f54 = reinterpret_cast<int>(tsi_AllocMem(ix->mem, d->f50 * 4));
                     d->bbox.v.lo = (int16)st[d->f48 + 2];
                     d->bbox.v.hi = (int16)st[d->f48 + 3];
-                    d->f15c = util_FixMul(v0, 0x3e80000);
+                    // the font matrix follows
+                case 7:
+                    d->f15c = util_FixMul(st[0], 0x3e80000);
                     d->f164 = util_FixMul(st[1], 0x3e80000);
                     d->f160 = util_FixMul(st[2], 0x3e80000);
                     d->f168 = util_FixMul(st[3], 0x3e80000);
@@ -2077,25 +2073,23 @@ extern "C" void tsi_ParseCFFTopDict(TsiStream* s, CFFIndex* ix, CFFTopDict* d, i
                 }
             } else {
                 switch (b) {
-                case 0:  d->f00 = (int16)v0; break;
-                case 1:  d->f02 = (int16)v0; break;
-                case 2:  d->f04 = (int16)v0; break;
-                case 3:  d->f06 = (int16)v0; break;
-                case 4:  d->f08 = (int16)v0; break;
-                case 5:  d->f10 = v0; d->f14 = st[1]; d->f18 = st[2]; d->f1c = st[3]; break;
-                case 13: d->f0c = v0; break;
-                case 15: d->f34 = v0; break;
-                case 16: d->f38 = v0; break;
-                case 17: d->f3c = v0; break;
-                case 18: d->f40 = v0; d->f44 = st[1]; break;
+                case 0:  d->f00 = (int16)st[0]; break;
+                case 1:  d->f02 = (int16)st[0]; break;
+                case 2:  d->f04 = (int16)st[0]; break;
+                case 3:  d->f06 = (int16)st[0]; break;
+                case 4:  d->f08 = (int16)st[0]; break;
+                case 5:  d->f10 = st[0]; d->f14 = st[1]; d->f18 = st[2]; d->f1c = st[3]; break;
+                case 13: d->f0c = st[0]; break;
+                case 15: d->f34 = st[0]; break;
+                case 16: d->f38 = st[0]; break;
+                case 17: d->f3c = st[0]; break;
+                case 18: d->f40 = st[0]; d->f44 = st[1]; break;
                 default: break;
                 }
             }
             n = 0;
-        } else if (b == 0x1e) {
-            st[n++] = READ_REAL(s);
         } else {
-            st[n++] = (int)READ_INTEGER(s, b);
+            st[n++] = b == 0x1e ? READ_REAL(s) : (int)READ_INTEGER(s, b);
         }
     }
 
