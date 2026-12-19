@@ -7297,17 +7297,36 @@ void StyleMgr::RemoveAll()
     }
 }
 
+struct TexBase_00a27460 {
+    virtual void Slot0();
+};
+struct TexCount_00a27460 {
+    virtual void AddRef();
+    virtual void Release();
+};
+struct Tex_00a27460 : TexBase_00a27460, TexCount_00a27460 {
+};
+struct TexRef_00a27460 {
+    Tex_00a27460* mpObject;
+    TexRef_00a27460() : mpObject(0) {}
+    ~TexRef_00a27460()
+    {
+        if (mpObject)
+            mpObject->Release();
+    }
+};
+struct TexEntry_00a27460 {
+    unsigned key[3];
+    TexRef_00a27460 texture;
+};
 // @ 0x00a27460
 void* TexMgr::Find(const void* key)
 {
-    TexMgr* self = this;
+    TexTable& table = mTex;
     HIter_s00a2_6e10 it;
-    it.node = 0;
-    self->mTex.find(&it, key);
-    if (it.node != self->mTex.mpBuckets[self->mTex.mnBuckets]) {
-        return ((TexNode*)it.node)->value;
-    }
-    return 0;
+    table.find(&it, key);
+    return ((it.node == table.mpBuckets[table.mnBuckets]) ? static_cast<const TexRef_00a27460&>(TexRef_00a27460())
+                                                        : ((TexEntry_00a27460*)it.node)->texture).mpObject;
 }
 
 // @ 0x00a27530
