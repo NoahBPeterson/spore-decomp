@@ -548,109 +548,17 @@ void EmbeddedState::SetRaster(int wantedStage, int raster)
 // @ 0x011ee870  rw::graphics::EmbeddedState::D3D9GetTextureStageState
 // ===========================================================================
 // @ 0x011ee870
-int EmbeddedState::D3D9GetTextureStageState(int param_2)
+int EmbeddedState::D3D9GetTextureStageState(int wantedStage)
 {
-    u32 uVar2 = softStateDirty;
-    int* p = (int*)(((u32)(void*)this + 0x2b) & 0xfffffff0);
-    if (uVar2 != 0) {
-        if ((uVar2 & 1) != 0) {
-            if ((uVar2 & 2) != 0)
-                p += 1;
-            else
-                p += 0x10;
-        }
-        if ((uVar2 & 0x100000) != 0)
-            p += (*(u16*)(p + 3) + 2) * 3;
-        if ((uVar2 & 8) != 0) {
-            short sVar1 = (short)*p;
-            int* r = p;
-            for (;;) {
-                p = r + 2;
-                if (sVar1 == 0)
-                    break;
-                if (*(u16*)(r + 1) == 0)
-                    p = p + 1;
-                else
-                    p = (int*)((int)p + *(u16*)((int)r + 2) + *(u16*)(r + 1));
-                r = p;
-                sVar1 = (short)*r;
-            }
-        }
-        if ((uVar2 & 0x10) != 0)
-            p += 4;
-        if ((uVar2 & 0x20) != 0)
-            p += 3;
-        if ((uVar2 & 0x3fc0) != 0) {
-            int i = 6;
-            do {
-                u32 b = 1u << i;
-                if ((uVar2 & 0x3fc0) < b)
-                    break;
-                if ((uVar2 & b) != 0)
-                    p += 1;
-                i++;
-            } while ((u32)(i - 6) < 8);
-        }
-        if ((uVar2 & 0x8000) != 0)
-            p = (int*)((char*)p + 0x11);
-        if ((uVar2 & 0xf0000) != 0) {
-            if ((uVar2 & 0x10000) != 0)
-                p += 1;
-            if ((uVar2 & 0xe0000) != 0) {
-                if ((uVar2 & 0x20000) != 0)
-                    p += 3;
-                if ((uVar2 & 0x40000) != 0)
-                    p += 1;
-                if ((uVar2 & 0x80000) != 0)
-                    p += 1;
-            }
-        }
-    }
-    uVar2 = hardStateDelta;
-    if (uVar2 != 0) {
-        if ((uVar2 & 0x20000) != 0)
-            p += 7;
-        if ((uVar2 & 0x40000) != 0)
-            p += 0x11;
-        if ((uVar2 & 0x80000) != 0)
-            p += 0x11;
-    }
-    if ((hardStateDirty & 0x20000) != 0) {
-        int* r;
-        p += 1;
-        do {
-            p += 1;
-            do {
-                r = p;
-                p = r + 2;
-            } while (r[1] != -1);
-            p = r + 3;
-        } while (r[2] != -1);
-    }
-    int iVar5 = p[1];
-    p += 2;
+    u32* p = FindRasters(this) + 1;
+    int stage = *p++;
     do {
-        if (*p != -1 && iVar5 == param_2)
+        if (*p != 0xffffffff && stage == wantedStage)
             return *p;
-        int* r = p + 2;
-        if (p[1] != 0) {
-            r = p + 3;
-            do {
-                p = r + 1;
-                r += 2;
-            } while (*p != -1);
-        }
-        p = r + 1;
-        if (*r != 0) {
-            p = r + 2;
-            do {
-                r = p + 1;
-                p += 2;
-            } while (*r != -1);
-        }
-        iVar5 = *p;
-        p += 1;
-    } while (iVar5 != -1);
+        p = SkipStates(p + 1);
+        p = SkipStates(p);
+        stage = *p++;
+    } while (stage != -1);
     return 0;
 }
 
