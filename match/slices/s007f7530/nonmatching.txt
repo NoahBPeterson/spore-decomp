@@ -1,3 +1,2 @@
 007f7c00 162  complete copy_backward of cAnimationInfo; register schedule differs
 007f7ce0 143  complete fill/copy of cAnimInfo from one source; register schedule differs
-007f8350 71  complete vector copy-ctor; allocator is 0x00f473a0, the copy loop (0x7f6e60) writes an out cursor (not src->mpBegin), 5th arg is src; remaining diff is /O2 scheduling [equiv: PASS 305 valid, 78.0% cov; n!=0 alloc path needs a coherent vector]

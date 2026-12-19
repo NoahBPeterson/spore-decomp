@@ -9,3 +9,4 @@ slices/s007f7530/s007f7530.cpp  ?SPUICreateWindowAnimationTargetShadeW@@YAPAUAni
 slices/s007f7530/s007f7530.cpp  ??0MissionCardAnimator@@QAE@XZ  007f83e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s007f7530/s007f7530.cpp  ??4AnimInfo88B@@QAEPAU0@PAU0@@Z  007f7920  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s007f7530/s007f7530.cpp  ??4AInfo8c@@QAEPAU0@PAU0@@Z  007f7970  /O2 /MD /Gy /TP /arch:SSE /fp:fast
+slices/s007f7530/s007f7530.cpp  ??0ItemVector@port_007f8350@@QAE@ABU01@@Z  007f8350  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
