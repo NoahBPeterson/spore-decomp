@@ -6,7 +6,6 @@
 011f3540  33  other: proven equivalent (prove.py angr, L1, /GL + link /LTCG with ltcg/011f3540.cpp, 2026-12-16). Built the RW4 way, the flags arrive in eax as in retail, and computing "cannot use" then returning its negation gives retail's duplicated `xor ecx,ecx; test eax,eax; sete cl` tails. One residual: the DevCaps2 bit test is `test byte ptr [eax+0xd4],1` here, `test dword ptr` in retail; unchanged by a DevCaps2 struct field, a volatile read, a local, signed, `== 1`, a bitfield, /G5 /G6 /G7 /GB, /Ox (/O1 worse).
 011f3620  100  other: VertexBuffer::Lock (ECX, returns locked pointer): complete; difftest PASS (390, 89.4%). 12-18: retail tests the flag words at full width (test dword [mem],8); every spelling tried is narrowed to a byte test.
 011f36d0  203  VertexBuffer::Create/Alloc (ECX): complete; difftest WEAK (244, 16.7%).
-011f37e0  195  VertexBuffer::Fixup (Arena read callback): complete; difftest WEAK (238, 33.3%).
 011f3ab0  139  VertexDescriptor element transform (dst EAX, src ECX): complete; difftest UNSUPPORTED (the /LTCG custom register ABI passes both operands in registers).
 011f3c40  182  VertexDescriptor init to defaults: complete; flags /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE (retail uses SSE here: xorps/movss/movaps + aligned frame). Float fields are now written as float, so cl materialises 1.0f/10.0f in xmm and leaves edx untouched (callerdeps DEPENDS edx satisfied). difftest PASS (100% cov).
 011f3d40  283  Predicated SetViewport/Clear (ECX): complete; difftest PASS (80.8%).

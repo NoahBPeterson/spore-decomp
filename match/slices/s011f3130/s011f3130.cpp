@@ -295,7 +295,7 @@ static int CannotUseVertexBuffer_011f3540(u32 flags)
   }
   return 1;
 }
-int FUN_011f3540(u32 flags)
+__declspec(noinline) int FUN_011f3540(u32 flags)
 {
   return !CannotUseVertexBuffer_011f3540(flags);
 }
@@ -440,48 +440,65 @@ int* FUN_011f36d0(int* param_1, int param_2, int param_3, u32 param_4)
 
 // ===================================================================================
 //  FUN_011f37e0 @ 0x011f37e0 -- VertexBuffer arena fixup (re-lock + copy + unlock)
+// A vertex buffer in an arena: its declaration, the device buffer and how it was made.
+struct VertexBufferData
+{
+  u32            mDescriptor;    // +0x00
+  int            mBuffer;        // +0x04
+  int            mBase;          // +0x08
+  u32            mCount;         // +0x0c
+  u32            mFlags;         // +0x10
+  u8             mStride;        // +0x14
+  u8             mLockType;      // +0x15
+  u16            mLockCount;     // +0x16
+  u32            mSource;        // +0x18
+};
+
+// 1 when the flags rule out device memory, or ask for stream offsets the device does not have.
+__forceinline int NeedsSystemMemory(u32 flags)
+{
+  if ((flags & 0x800000) != 0 || ((flags & 0x400000) != 0 && (DevCapsManager::GetD3DCAPS9()[0xd4 / 4] & 1) == 0))
+    return 1;
+  return 0;
+}
+
+extern "C" void* __cdecl memcpy(void*, const void*, unsigned int);
+#pragma intrinsic(memcpy)
+
+__forceinline void FixupId(u32& id, Arena* arena)
+{
+  const u32 old = id;
+  id = (u32)arena->IdToObject(old);
+}
+
 // @ 0x011f37e0
 // ===================================================================================
 u32 FUN_011f37e0(u32* obj, u8* ctx)
 {
-  void* arena = *(void**)(ctx + 0x78);
-  int* vb = 0;
-
-  obj[0] = (u32)((Arena*)arena)->IdToObject(obj[0]);
-  obj[6] = (u32)((Arena*)arena)->IdToObject(obj[6]);
-
-  u32 size = (u32)((u8*)obj)[0x14] * obj[3];
-
-  if ((obj[4] & 0x200) == 0) {
-    void* src = (void*)obj[6];
-    if (src != 0) {
-      int keep = FUN_011f3540(obj[4]);
-      int hr = FUN_011f5330(((u8*)obj)[0x14], obj[4] & 0xff3fffff, (int)size, keep,
-                            (int*)&vb, (int*)(obj + 2));
-      if (hr >= 0) {
-        obj[1] = (u32)vb;
-        void* locked = 0;
-        int hr2 = (*(int(__stdcall**)(void*, u32, u32, void**, u32))(*(u32*)vb + 0x2c))
-                      (vb, (u32)((u8*)obj)[0x14] * obj[2], size, &locked, 0);
-        if (hr2 >= 0) {
-          u8* d = (u8*)locked;
-          u8* s = (u8*)src;
-          for (u32 k = 0; k < size; ++k)
-            d[k] = s[k];
-          int hr3 = (*(int(__stdcall**)(void*))(*(u32*)vb + 0x30))(vb);
-          if (hr3 >= 0)
-            return 1;
-        }
-      }
-    }
+  VertexBufferData* const p = (VertexBufferData*)obj;
+  FixupId(p->mDescriptor, *(Arena**)(ctx + 0x78));
+  FixupId(p->mSource, *(Arena**)(ctx + 0x78));
+  const u32 size = p->mStride * p->mCount;
+  int buffer;
+  if ((p->mFlags & 0x200) == 0) {
+    const void* source = (const void*)p->mSource;
+    if (source == 0)
+      return 0;
+    if (FUN_011f5330(p->mStride, p->mFlags & 0xff3fffff, size, FUN_011f3540(p->mFlags), &buffer, &p->mBase) < 0)
+      return 0;
+    p->mBuffer = buffer;
+    void* locked;
+    if ((*(int(__stdcall***)(int, u32, u32, void**, u32))buffer)[0x2c / 4](buffer, p->mStride * p->mBase, size, &locked, 0) < 0)
+      return 0;
+    memcpy(locked, source, size);
+    if ((*(int(__stdcall***)(int))buffer)[0x30 / 4](buffer) < 0)
+      return 0;
   } else {
-    int hr = FUN_011f56b0((int)size, (int*)&vb, (int*)obj);
-    if (hr >= 0) {
-      obj[1] = (u32)vb;
-      return 1;
-    }
+    if (FUN_011f56b0(size, &buffer, (int*)p) < 0)
+      return 0;
+    p->mBuffer = buffer;
   }
-  return 0;
+  return 1;
 }
 
 
