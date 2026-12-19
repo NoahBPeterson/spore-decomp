@@ -52,7 +52,7 @@ struct SndDecoder {
     int  DecodeS16(int srcs, int n);    // 0x11402f0
     void DecodeRaw(int srcs, int n);    // 0x11403b0
     void DecodeSwap(int srcs, int n);   // 0x1140460
-    void DecodeMul(int srcs, int n);    // 0x1140560
+    int  DecodeMul(int srcs, int n);    // 0x1140560
     int  Setup(void* buf, int a, int n);// 0x1140530
     void* Dtor(unsigned char flags);    // 0x11404f0
 };
@@ -783,28 +783,21 @@ int SndDecoder::Setup(void* buf, int a, int n)
 }
 
 // @ 0x01140560
-void SndDecoder::DecodeMul(int srcs, int n)
+int SndDecoder::DecodeMul(int srcs, int n)
 {
-    int c = count;
-    if (c == 0) return;
-    if (n < c) c = n;
-    int i = 0;
-    if (c > 0) {
-        do {
-            short s = 0;
-            if (chans > 0) {
-                do {
-                    short* d = (short*)(*(int*)(srcs + s * 4) + i * 2);
-                    dst = d;
-                    *d = (short)((unsigned short)*src * 0x100);
-                    src = src + 1;
-                    s++;
-                } while (s < chans);
-            }
-            i++;
-        } while (i < c);
+    if (count == 0)
+        return 0;
+    const int samples = n < count ? n : count;
+    short** const outputs = (short**)srcs;
+    for (int i = 0; i < samples; ++i) {
+        for (short s = 0; s < chans; ++s) {
+            dst = outputs[s] + i;
+            *dst = (short)((unsigned short)*src * 0x100);
+            ++src;
+        }
     }
-    count = count - c;
+    count -= samples;
+    return samples;
 }
 
 // @ 0x011405e0
