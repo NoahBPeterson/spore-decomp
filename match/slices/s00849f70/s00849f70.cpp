@@ -276,37 +276,6 @@ WString::WString(wchar_t c) {
     e[0] = 0;
 }
 
-// @ 0x0084a830  construct a run of WStrings at *ppDst from [first,last)
-void ConstructWStrings(WString** ppDst, const WString* first, const WString* last, WString* pos) {
-    *ppDst = pos;
-    for (; first != last; first = (const WString*)((const char*)first + 0x10)) {
-        WString* d = *ppDst;
-        if (d) {
-            d->mpBegin = 0;
-            d->mpEnd = 0;
-            d->mpCapacity = 0;
-            unsigned n = (unsigned)(first->mpEnd - first->mpBegin);
-            if (n + 1 < 2) {
-                d->mpBegin = (wchar_t*)0x1667bac;
-                d->mpEnd = (wchar_t*)0x1667bac;
-                d->mpCapacity = (wchar_t*)0x1667bae;
-            } else {
-                unsigned bytes = (n + 1) * 2;
-                uint8_t* p = (uint8_t*)EASTL_allocator_allocate(bytes, "EASTL", 0, 0,
-                    "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
-                d->mpBegin = (wchar_t*)p;
-                d->mpEnd = (wchar_t*)p;
-                d->mpCapacity = (wchar_t*)(p + bytes);
-            }
-            wchar_t* dst = d->mpBegin;
-            DoInsertValue(dst, first->mpBegin, n * 2);
-            d->mpEnd = dst + n;
-            *d->mpEnd = 0;
-        }
-        *ppDst = (WString*)((char*)*ppDst + 0x10);
-    }
-}
-
 // @ 0x0084a9a0  eastl::uninitialized_copy(first,last,dst) for WString
 WString* UninitializedCopyWStrings(const WString* first, const WString* last, WString* dst) {
     if (first == last)
@@ -856,3 +825,76 @@ void __cdecl uninitialized_fill_n(String16* first, unsigned n, const String16& v
         new ((void*)current) String16(value);
 }
 }  // namespace port_0084a8f0
+
+// ---------------------------------------------------------------------------
+// 0x0084a830: the same code as 0x0084a830, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_0084a830 {
+extern "C" void* __cdecl memmove(void* pDest, const void* pSource, unsigned n);
+void* __cdecl Allocate(unsigned nSize, const char* pName, int nFlags, unsigned nDebugFlags, const char* pFile, int nLine); // 0x00f473a0
+extern const char kAllocatorName[];                                 // 0x013f2150
+extern const char kAllocatorFile[];                                 // 0x013ebb38
+extern wchar_t gEmptyString[1];                                     // 0x01667bac
+static inline wchar_t* CopyString(const wchar_t* pSource, const wchar_t* pSourceEnd, wchar_t* pDest)
+{
+    memmove(pDest, pSource, (unsigned)(pSourceEnd - pSource) * sizeof(wchar_t));
+    return pDest + (pSourceEnd - pSource);
+}
+// eastl::basic_string<wchar_t>
+struct String16 {
+    wchar_t* mpBegin;
+    wchar_t* mpEnd;
+    wchar_t* mpCapacity;
+    int      mnAllocator;
+    static wchar_t* DoAllocate(unsigned n) { return (wchar_t*)Allocate(n * sizeof(wchar_t), kAllocatorName, 0, 0, kAllocatorFile, 0xd1); }
+    void AllocateSelf()
+    {
+        mpBegin = gEmptyString;
+        mpEnd = mpBegin;
+        mpCapacity = mpBegin + 1;
+    }
+    void AllocateSelf(unsigned n)
+    {
+        if (n > 1) {
+            mpBegin = DoAllocate(n);
+            mpEnd = mpBegin;
+            mpCapacity = mpBegin + n;
+        }
+        else
+            AllocateSelf();
+    }
+    void RangeInitialize(const wchar_t* pBegin, const wchar_t* pEnd)
+    {
+        const unsigned n = (unsigned)(pEnd - pBegin);
+        AllocateSelf(n + 1);
+        mpEnd = CopyString(pBegin, pEnd, mpBegin);
+        *mpEnd = 0;
+    }
+    String16(const String16& x) : mpBegin(0), mpEnd(0), mpCapacity(0)
+    {
+        RangeInitialize(x.mpBegin, x.mpEnd);
+    }
+};
+template <typename T>
+struct GenericIterator {
+    T* mIterator;
+    explicit GenericIterator(T* const& p) : mIterator(p) {}
+    T& operator*() const { return *mIterator; }
+    GenericIterator& operator++()
+    {
+        ++mIterator;
+        return *this;
+    }
+};
+template <typename T>
+inline bool operator!=(const GenericIterator<T>& a, const GenericIterator<T>& b) { return a.mIterator != b.mIterator; }
+
+// @ 0x0084a830
+GenericIterator<String16> __cdecl uninitialized_copy_impl(GenericIterator<String16> first, GenericIterator<String16> last, GenericIterator<String16> result)
+{
+    GenericIterator<String16> currentDest(result);
+    for (; first != last; ++first, ++currentDest)
+        new ((void*)&*currentDest) String16(*first);
+    return currentDest;
+}
+}  // namespace port_0084a830
