@@ -102,6 +102,34 @@ struct LocaleData {
 
 extern LocView g_unk15490e4;  // 0x015490e4
 
+// ---------------------------------------------------------------------------
+// 0x0087d9a0: the same code as 0x0087d9a0, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_0087d9a0 {
+extern "C" int __cdecl memcmp(const void* pA, const void* pB, unsigned n);
+#pragma intrinsic(memcmp)
+// eastl::basic_string<wchar_t>
+struct String16 {
+    wchar_t* mpBegin;
+    wchar_t* mpEnd;
+    wchar_t* mpCapacity;
+    const wchar_t* data() const { return mpBegin; }
+    unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
+};
+static __forceinline bool StringsEqual(const String16& a, const String16& b)
+{
+    return (a.size() == b.size()) && (memcmp(a.data(), b.data(), (unsigned)a.size() * sizeof(wchar_t)) == 0);
+}
+
+// @ 0x0087d9a0
+bool __cdecl IsEqual(const String16& a, const String16& b)
+{
+    return StringsEqual(a, b);
+}
+}  // namespace port_0087d9a0
+
+int Locale_MakeLocaleAvailable(const LocView* a, const LocView* b);
+
 // @ 0x0087d6d0
 // The status is a one-byte flag (retail keeps it in a byte local, `mov $0x1,%dl` / `movb $0x0,...`,
 // and hands it back with `mov %dl,%al` at 0x87d841), so the declaration is bool: only al is part of
@@ -190,33 +218,6 @@ bool Locale_ParseFormat(wchar_t* s, LocField* fields, int* pCount, wchar_t** pOu
     }
     return ret;
 }
-
-// @ 0x0087d9a0  EA::Locale::MakeLocaleAvailable
-int Locale_MakeLocaleAvailable(const LocView* a, const LocView* b)
-{
-    const int* pa = (const int*)a->mpBegin;
-    const int* pb = (const int*)b->mpBegin;
-    int n = (int)(a->mpEnd - a->mpBegin);
-    if (n != (int)(b->mpEnd - b->mpBegin))
-        return 0;
-    unsigned m = (unsigned)n * 2;
-    while (m > 3) {
-        if (*pa != *pb) return 0;
-        m -= 4;
-        ++pa;
-        ++pb;
-    }
-    if (m == 0) return 1;
-    const char* ca = (const char*)pa;
-    const char* cb = (const char*)pb;
-    if (ca[0] != cb[0]) return 0;
-    if (m <= 1) return 1;
-    if (ca[1] != cb[1]) return 0;
-    if (m <= 2) return 1;
-    if (ca[2] != cb[2]) return 0;
-    return 1;
-}
-
 // @ 0x0087da10
 int Locale_MakeLocaleAvailableStr(const wchar_t* a, const LocView* b)
 {
