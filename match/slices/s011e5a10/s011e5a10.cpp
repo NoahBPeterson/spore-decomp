@@ -391,25 +391,33 @@ u8 RequestList::unlink(void* node, void* hint)
 // ===========================================================================
 // 0x011e5e90 -- StreamImpl sub-object constructor (mutex + condvar + lists).
 // ===========================================================================
+struct MutexObject { MutexObject(const void* parameters, int useDefaults); int m[11]; };        // 0x011ec260
+struct WaitObject { WaitObject(const void* parameters, int useDefaults); int m[22]; };         // 0x011ec390
+struct SubObject { SubObject(); int m; };                                                     // 0x011ec830
+struct RequestChain { void* m_head; void* m_tail; int m_count; RequestChain() : m_head(0), m_tail(0), m_count(0) {} };
+struct StreamSubObject {
+    int         m_00;                 // +0x00
+    bool        m_04;                 // +0x04
+    bool        m_05;                 // +0x05
+    bool        m_06;                 // +0x06
+    RequestChain m_08;                // +0x08
+    MutexObject m_14;                 // +0x14
+    WaitObject  m_40;                 // +0x40
+    SubObject   m_98;                 // +0x98
+    MutexObject m_9c;                 // +0x9c
+    WaitObject  m_c8;                 // +0xc8
+    void*       m_120;                // +0x120
+    int         m_124;
+    int         m_128;                // +0x128
+    int         m_12c;                // +0x12c
+    StreamSubObject(void* context, unsigned int flags);
+};
 // @ 0x011e5e90
-void* __fastcall StreamImpl_ctorSub(void* self, int, void* ctx, u32 flag)
+StreamSubObject::StreamSubObject(void* context, unsigned int flags)
+    : m_00(0), m_04(0), m_05(0), m_06((flags & 1) == 1),
+      m_14(0, 1), m_40(0, 1), m_9c(0, 1), m_c8(0, 1), m_128(0), m_12c(0)
 {
-    st8(self, 4, 0);
-    st32(self, 0, 0);
-    st8(self, 5, 0);
-    st8(self, 6, (u8)(1 - (flag & 1)));
-    st32(self, 8, 0);
-    st32(self, 0xc, 0);
-    st32(self, 0x10, 0);
-    Mutex_ctor0((char*)self + 0x14, 1, 0);
-    ThreadObj_ctor((char*)self + 0x40, 1, 0);
-    SubObject_ctor((char*)self + 0x98);
-    Mutex_ctor0((char*)self + 0x9c, 1, 0);
-    ThreadObj_ctor((char*)self + 0xc8, 1, 0);
-    st32(self, 0x128, 0);
-    st32(self, 0x12c, 0);
-    st32(self, 0x120, (u32)ctx);
-    return self;
+    m_120 = context;
 }
 
 // ===========================================================================
