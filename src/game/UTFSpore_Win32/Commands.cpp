@@ -367,11 +367,39 @@ void CmdHashTable::DoFreeNodes(void* bucketArray, int bucketCount)
     }
 }
 
+// hash_map<string, AutoRefCount<cICommand>> as operator[] sees it: find, else insert a
+// (key, null command) pair built and destroyed out of line.
+struct CommandMapIterator {
+    CommandMapNode*  mpNode;
+    CommandMapNode** mpBucket;
+    CommandMapIterator() {}
+};
+struct CommandRefPtr {
+    CmdRefObj_83cad0* mpObject;
+    CommandRefPtr() : mpObject(0) {}
+    ~CommandRefPtr() { if (mpObject) mpObject->Release(); }
+};
+struct CommandMapValue {
+    CommandMapKey first;                                                    // +0x00
+    CommandRefPtr second;                                                   // +0x10
+    CommandMapValue(const CommandMapKey& key, CmdRefObj_83cad0* const& value);  // 0x0067ee60
+    ~CommandMapValue();                                                     // 0x0067e830
+};
+struct CommandMap : CommandMapTable {
+    CommandMapIterator find(const CommandMapKey& key);  // 0x007e2ea0
+    CmdRefObj_83cad0*& Lookup(const CommandMapKey& key);  // operator[]
+};
+
 // @ 0x0083cb70
-void* HashmapCommandLookup(void* self, const void* key)
+CmdRefObj_83cad0*& CommandMap::Lookup(const CommandMapKey& key)
 {
-    (void)self; (void)key; return 0;
+    CommandMapIterator it = find(key);
+    if (it.mpNode != mpBucketArray[mnBucketCount])
+        return *(CmdRefObj_83cad0**)&it.mpNode->mSecond;
+    return *(CmdRefObj_83cad0**)&insert(*(const CommandMapKey*)&CommandMapValue(key, 0), CommandMapTag()).mpNode->mSecond;
 }
+
+void* HashmapCommandLookup(void* self, const void* key);  // 0x0083cb70 (CommandMap::Lookup above)
 
 // @ 0x0083cc30
 void HashmapSetCommand(void* self, const char* name, int* cmd)
