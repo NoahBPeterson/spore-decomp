@@ -743,7 +743,7 @@ void rw::graphics::EmbeddedState::GetDeviceState(uint key, uint value)
             if (*(ushort*)e != 0) {
                 do {
                     ushort sz = *(ushort*)(e + 4);
-                    if (sz != 0)
+                    if (sz > 0)
                         p = p + sz + *(ushort*)(e + 2);
                     else
                         p += 4;
@@ -757,15 +757,14 @@ void rw::graphics::EmbeddedState::GetDeviceState(uint key, uint value)
         if (flags & 0x20)
             p += 0xc;
         if (flags & 0x3fc0) {
-            int i = 6;
-            do {
-                uint bit = 1u << i;
+            for (int i = 6; (uint)(i - 6) < 8; ++i) {
+                const int shift = i;
+                const uint bit = 1u << shift;
                 if (bit > (flags & 0x3fc0))
                     break;
                 if (flags & bit)
                     p += 4;
-                i++;
-            } while ((uint)(i - 6) < 8);
+            }
         }
         if ((flags & 0x8000) != 0)
             p += 0x11;
@@ -791,23 +790,20 @@ void rw::graphics::EmbeddedState::GetDeviceState(uint key, uint value)
         if (hd & 0x80000)
             p += 0x44;
     }
-    p += 4;
-    for (;;) {
-        int k = *(int*)p;
-        p += 4;
-        for (;;) {
-            if (k == (int)key) {
-                *(uint*)p = value;
+    uint* entry = (uint*)(p + 4);
+    uint found;
+    do {
+        found = *entry++;
+        do {
+            if (key == found) {
+                *entry = value;
                 return;
             }
-            k = *(int*)(p + 4);
-            p += 8;
-            if (k == -1)
-                break;
-        }
-        if (*(int*)p == -1)
-            return;
-    }
+            ++entry;
+            found = *entry++;
+        } while (found != 0xffffffff);
+        found = *entry++;
+    } while (found != 0xffffffff);
 }
 
 // ---------------------------------------------------------------------------

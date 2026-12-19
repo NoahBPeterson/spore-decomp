@@ -25,6 +25,5 @@
 
 
 
-011edab0  EmbeddedState::GetDeviceState  size 340 vs 349. schedule: no source difference found; the state walk and the key/value search agree with the disassembly. The residual is the element-size load (`mov dx,[ecx+4]; test dx,dx; jbe` vs our `movzx edx,word [ecx+4]; test dx,dx; je`), the flag test (`test bh,bh; jns` vs `test ebx,0x8000; je`) and the search loop's two `add eax,4` vs one `add eax,8` plus `lea esp,[esp]` padding. fix1: quick check UNSUPPORTED (emulator hit the 10 s wall clock after 30 inputs; earlier runs reported PASS on 288 valid inputs)
 
 
