@@ -18,3 +18,4 @@
 ../src/game/SPEngine/SPGraphicsMultiBlender.cpp  ?GetBlendState@cMultiBlender@SP@@QAEHXZ  0075b520  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsMultiBlender.cpp  ?SetOutputNamesAll@cMultiBlender@SP@@QAEHPAX@Z  0075a900  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsMultiBlender.cpp  ?StartAnim@cMultiBlender@SP@@QAEXPAVInterpolator@oldanimation@rw@@PAVKeyframeAnimation@45@@Z  0075b540  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsMultiBlender.cpp  ?GetResourceDescriptor@cMultiBlender@SP@@SA?AVResourceDescriptor@rw@@HUControllerFormat@oldanimation@4@HHH@Z  0075b190  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
