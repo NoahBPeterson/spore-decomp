@@ -585,7 +585,6 @@ void __fastcall FUN_00bc8040(WE** param_1)
 extern "C" void* __cdecl memcpy(void* dst, const void* src, unsigned n);   // 0x011e0744
 
 // ===========================================================================
-// @ 0x00bc8080 — sphere query against the embedded hier grid, filtered.
 // ===========================================================================
 struct IntVector {
     int* begin;   // +0x00
@@ -611,48 +610,6 @@ struct WEHolder {
     WE* mEvents;     // +0x00
     void FUN_00bc8080(const float* pos, float radius, IntVector* out, int filter);
 };
-
-// @ 0x00bc8080
-void __thiscall WEHolder::FUN_00bc8080(const float* pos, float radius, IntVector* out, int filter)
-{
-    int zero = 0;
-    int buf[0x100];
-    IntVector tmp;
-    tmp.begin = buf;
-    tmp.end = buf;
-    tmp.cap = buf + 0x100;
-    tmp.insert(buf, 0x100, &zero);
-
-    int n = ((cHierGrid*)((char*)mEvents + 0x1c))->QuerySphereResult(radius, (float*)pos, 0x100, (void**)tmp.begin);
-    tmp.resize(n);
-
-    char* blank_end = (char*)out->end;
-    memcpy(out->begin, out->end, 0);
-    int q = (int)(blank_end - (char*)out->begin) >> 2;
-    out->end = (int*)(blank_end - q * 4);
-    out->reserve(n);
-
-    for (int i = 0; i < n; ++i) {
-        GridItem* item = (GridItem*)buf[i];
-        if ((filter == -1 || filter == item->mType)) {
-            float dz = pos[2] - item->mZ;
-            float dx = pos[0] - item->mX;
-            float dy = pos[1] - item->mY;
-            float rr = item->mRadius + radius;
-            float d2 = dz * dz;
-            d2 = d2 + dx * dx;
-            d2 = d2 + dy * dy;
-            if (rr * rr > d2) {
-                if (out->end < out->cap) {
-                    *out->end = (int)item;
-                    out->end = out->end + 1;
-                } else {
-                    out->DoInsertKey4(out->end, (const int*)&item);
-                }
-            }
-        }
-    }
-}
 
 // ===========================================================================
 // @ 0x00bc8200 — clear the events and re-initialise the embedded hier grid.
@@ -758,3 +715,115 @@ Optional& Optional::operator=(const Optional& x)
     return *this;
 }
 }  // namespace port_00bc7920
+
+// ---------------------------------------------------------------------------
+// 0x00bc8080: the same code as 0x00bc8080, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00bc8080 {
+void __cdecl operator delete[](void*);
+extern "C" void* __cdecl memmove(void*, const void*, unsigned);
+struct Vector3 { float x, y, z; };
+static inline float SquaredDistance(const Vector3& a, const Vector3& b)
+{
+    const float dx = a.x - b.x;
+    const float dy = a.y - b.y;
+    const float dz = a.z - b.z;
+    return dy * dy + (dx * dx + dz * dz);
+}
+struct Object {
+    int     mnData00[2];
+    int     mnKind;                     // +0x08
+    int     mnData0c;
+    float   mfRadius;                   // +0x10
+    Vector3 mvPosition;                 // +0x14
+};
+// eastl::fixed_vector<Object*, 256>
+struct FixedVector {
+    Object** mpBegin;
+    Object** mpEnd;
+    Object** mpCapacity;
+    int      mnData0c[2];
+    int      mnHeader;
+    Object*  mBuffer[256];
+    FixedVector()
+    {
+        mnHeader = 0;
+        mpBegin = mBuffer;
+        mpEnd = mpBegin;
+        mpCapacity = mpBegin + 256;
+    }
+    ~FixedVector()
+    {
+        if (mpBegin && ((int*)mpBegin)[-1])
+            operator delete[](mpBegin);
+    }
+    unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
+    Object*& operator[](unsigned n) { return mpBegin[n]; }
+    void DoInsertValues(Object** position, unsigned n, Object* const& value);  // 0x00b97280
+    void Truncate(unsigned n);                                      // 0x00b98ea0
+    Object** erase(Object** first, Object** last)
+    {
+        memmove(first, last, (char*)mpEnd - (char*)last);
+        mpEnd -= (last - first);
+        return first;
+    }
+    void resize(unsigned n, Object* const& value) { DoInsertValues(mpEnd, n, value); }
+};
+// eastl::vector<Object*>
+struct ObjectVector {
+    Object** mpBegin;
+    Object** mpEnd;
+    Object** mpCapacity;
+    void reserve(unsigned n);                                       // 0x00d01790
+    void DoInsertValue(Object** position, Object* const& x);        // 0x00b96600
+    Object** erase(Object** first, Object** last)
+    {
+        memmove(first, last, (char*)mpEnd - (char*)last);
+        mpEnd -= (last - first);
+        return first;
+    }
+    void clear() { erase(mpBegin, mpEnd); }
+    void push_back(Object* const& x)
+    {
+        if (mpEnd < mpCapacity) {
+            Object** const p = mpEnd;
+            mpEnd = p + 1;
+            if (p)
+                *p = x;
+        } else
+            DoInsertValue(mpEnd, x);
+    }
+};
+struct ObjectTree {
+    int Find(float fRadius, const Vector3& vPosition, int nMax, Object** ppResult);  // 0x00702760
+};
+struct TreeHolder {
+    int        mnData00[7];
+    ObjectTree mTree;                   // +0x1c
+};
+struct ObjectFinder {
+    TreeHolder* mpHolder;
+    void FindObjects(const Vector3& vPosition, float fRadius, ObjectVector& result, int nKind);
+};
+
+// @ 0x00bc8080
+void ObjectFinder::FindObjects(const Vector3& vPosition, float fRadius, ObjectVector& result, int nKind)
+{
+    Object* pObject = 0;
+    FixedVector objects;
+    objects.resize(256, pObject);
+    const int n = mpHolder->mTree.Find(fRadius, vPosition, 256, objects.mpBegin);
+    objects.Truncate(n);
+    result.clear();
+    result.reserve(n);
+    for (int i = 0; i < n; ++i) {
+        pObject = objects[i];
+        if (nKind == -1 || nKind == pObject->mnKind) {
+            const float fDistance = SquaredDistance(vPosition, pObject->mvPosition);
+            const float f = pObject->mfRadius + fRadius;
+            if (fDistance < f * f)
+                result.push_back(pObject);
+        }
+    }
+}
+}  // namespace port_00bc8080
