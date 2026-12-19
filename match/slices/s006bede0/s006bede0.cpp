@@ -224,25 +224,6 @@ struct PFItemsMap {
 
 extern void __cdecl HT_find(const void* key, void* outIter);   // 0x6befb0
 
-// @ 0x006bf7d0  find-or-insert a typed record, returning node+0x10
-void* PFItemsMap::FindOrInsert(const Key* key)
-{
-    void* it[4];
-    HT_find(key, it);
-    if (it[0] == mpBucketArray[mnBucketCount]) {
-        HashValue hv;
-        hv.mKey          = *key;
-        hv.mPad          = 0;
-        hv.mInfo.mOffset = 0;
-        hv.mInfo.mSize   = 0;
-        hv.mInfo.mA      = 0;
-        hv.mInfo.mB      = 0;
-        InsertRet r = DoInsertValue(hv, true_type());
-        it[0] = r.first.mpNode;
-    }
-    return (char*)it[0] + 0x10;
-}
-
 // ---------------------------------------------------------------------------
 // View of EA::ResourceMan::PFIndexModifiable (identical layout, arity-correct
 // member signatures for the range/interference validators).
@@ -899,3 +880,55 @@ unsigned PackedFileIndex::GetKeyList(KeyVector* pKeys, KeyFilter* pFilter)
     return nCount;
 }
 }  // namespace port_006bfa00
+
+// ---------------------------------------------------------------------------
+// 0x006bf7d0: the same code as 0x006bf7d0, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_006bf7d0 {
+struct Key { unsigned mnInstance, mnType, mnGroup; };
+typedef unsigned __int64 uint64;
+struct Item {
+    uint64         mnOffset;
+    unsigned       mnCompressedSize;
+    unsigned       mnSize;
+    unsigned short mnFlags;
+    bool           mbSaved;
+    Item() : mnOffset(0), mnCompressedSize(0), mnSize(0), mnFlags(0), mbSaved(false) {}
+};
+struct Value {
+    Key  first;
+    Item second;
+    Value(const Key& key, const Item& item) : first(key), second(item) {}
+};
+struct Node { Value mValue; Node* mpNext; };
+struct Iterator {
+    Node*  mpNode;
+    Node** mpBucket;
+    Iterator(Node* pNode, Node** pBucket) : mpNode(pNode), mpBucket(pBucket) {}
+    Iterator(Node** pBucket) : mpNode(*pBucket), mpBucket(pBucket) {}
+    Iterator(const Iterator& x) : mpNode(x.mpNode), mpBucket(x.mpBucket) {}
+};
+struct InsertResult { Iterator first; bool second; };
+struct TrueType {};
+struct ItemMap {
+    int      mnData0;
+    Node**   mpBucketArray;         // +0x04
+    unsigned mnBucketCount;         // +0x08
+    Iterator find(const Key& key);                                  // 0x006befb0
+    InsertResult DoInsertValue(const Value& value, TrueType);       // 0x006bf030
+    Iterator end() { return Iterator(mpBucketArray + mnBucketCount); }
+    InsertResult insert(const Value& value) { return DoInsertValue(value, TrueType()); }
+    Item& operator[](const Key& key);
+};
+
+// @ 0x006bf7d0
+Item& ItemMap::operator[](const Key& key)
+{
+    {
+        Iterator it = find(key);
+        if (it.mpNode != end().mpNode)
+            return it.mpNode->mValue.second;
+    }
+    return insert(Value(key, Item())).first.mpNode->mValue.second;
+}
+}  // namespace port_006bf7d0
