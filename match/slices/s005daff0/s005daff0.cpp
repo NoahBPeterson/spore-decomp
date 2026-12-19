@@ -153,16 +153,16 @@ void Animator::AnimateChannel(HandlerPtr pWindow, int nType, float fTo, float fD
     Interpolator* const pEntry = p;
     float fValue;
     switch (nType) {
-    case 1:
+    case 4:
         fValue = (float)(pWindow.mpObject->GetColor() >> 24);
         break;
-    case 2:
+    case 1:
         fValue = (float)((pWindow.mpObject->GetColor() >> 16) & 0xff);
         break;
-    case 3:
+    case 2:
         fValue = (float)((pWindow.mpObject->GetColor() >> 8) & 0xff);
         break;
-    case 4:
+    case 3:
         fValue = (float)(pWindow.mpObject->GetColor() & 0xff);
         break;
     }
