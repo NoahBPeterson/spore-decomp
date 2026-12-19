@@ -1787,162 +1787,176 @@ char* SndPlayer1::FeedChunk(char* data, int index, char flag2, char flag3)
 }
 }}}  // namespace rw::audio::core
 
+namespace rw { namespace audio { namespace core {
+struct PlayerSystem_01138130 {
+    char mPad00[0x20];
+    char* mpCommands;                // +0x20
+    char mPad24[0x90];
+    int mnCommandOffset;             // +0xb4
+    char mPadb8[8];
+    float mfSampleRate;              // +0xc0
+};
+struct PlayCommand_01138130 {
+    double mdOffset;
+    double mdStreamOffset;           // +0x08
+    double mdStart;                  // +0x10
+    const char* mpName;              // +0x18
+    int mnField1c;
+    int mnField20;
+    int mnField24;
+    float mfExpelMode;               // +0x28
+    float mfHandle;                  // +0x2c
+};
+struct OldPlayCommand_01138130 {
+    double mdOffset;
+    double mdStreamOffset;
+    const char* mpName;              // +0x10
+    int mnField14;
+    int mnField18;
+    float mfExpelMode;               // +0x1c
+    float mfHandle;                  // +0x20
+};
+struct Record_01138130 {
+    void* mpCode;
+    SndPlayer1* mpPlayer;
+};
+struct PlayRecord_01138130 : Record_01138130 {
+    double mdOffset;                 // +0x08
+    double mdStreamOffset;           // +0x10
+    double mdStart;                  // +0x18
+    int mnField20;
+    int mnField24;
+    int mnField28;
+    unsigned short mnSize;           // +0x2c
+    unsigned char mnExpelMode;       // +0x2e
+    float mfHandle;                  // +0x30
+    char mPad34[4];
+    char mName[8];                   // +0x38
+};
+struct SeekRecord_01138130 : Record_01138130 {
+    double mdOffset;                 // +0x08
+    float mfHandle;                  // +0x10
+};
+struct SeekCommand_01138130 {
+    double mdOffset;
+    float mfHandle;                  // +0x08
+};
+struct StatusQuery_01138130 {
+    float mfHandle;
+    float mfBuffered;                // +0x04
+    float mfDone;                    // +0x08
+};
+template <class T> static inline T* GetCommand_01138130(PlayerSystem_01138130* system, int size)
+{
+    T* const record = (T*)(system->mpCommands + system->mnCommandOffset);
+    system->mnCommandOffset += size;
+    return record;
+}
+}}}
+#include "sse_helpers.h"
 // @ 0x01138130
 namespace rw { namespace audio { namespace core {
-void SndPlayer1::SendCommand(int cmd, void* param)
+void SndPlayer1::SendCommand(int command, void* param)
 {
-    System_s0113_7aa0* sys = mpSystem;
-    CmdParam* pp = (CmdParam*)param;
-    CmdPayload payload;
-    CmdPayload* pl = 0;
-    int edx = cmd;
-
-    if (cmd == 0) {
-        payload.f00 = pp->f00;
-        payload.f08 = pp->f08;
-        payload.f10 = 0.0;
-        payload.i18 = pp->i10;
-        payload.i1c = pp->i14;
-        payload.i20 = 0;
-        payload.i24 = pp->i18;
-        payload.f28 = pp->f1c;
-        payload.f2c = pp->f20;
-        pl = &payload;
-    } else if (cmd == 5) {
-        pl = (CmdPayload*)param;
-    }
-    if (pl) {
-        float* rh = mpRequestHandle;
-        *rh = *rh + g_one;
-        rh = mpRequestHandle;
-        if (*rh > g_reqHandleMax)
-            *rh = g_one;
-        rh = mpRequestHandle;
-        float cur = *rh;
-        pl->f2c = cur;
-        if (edx == 0)
-            *(float*)((char*)param + 0x20) = cur;
-
-        char* name = (char*)pl->i18;
-        unsigned int size;
-        if (name == 0) {
-            size = 1;
+    PlayerSystem_01138130* const system = (PlayerSystem_01138130*)mpSystem;
+    if (command == 0 || command == 5) {
+        PlayCommand_01138130 copy;
+        PlayCommand_01138130* play;
+        if (command == 0) {
+            play = &copy;
+            const OldPlayCommand_01138130* const old = (const OldPlayCommand_01138130*)param;
+            copy.mdOffset = old->mdOffset;
+            copy.mdStreamOffset = old->mdStreamOffset;
+            copy.mdStart = 0.0;
+            copy.mpName = old->mpName;
+            copy.mnField1c = old->mnField14;
+            copy.mnField20 = 0;
+            copy.mnField24 = old->mnField18;
+            copy.mfExpelMode = old->mfExpelMode;
+            copy.mfHandle = old->mfHandle;
         } else {
-            char* e = name;
-            while (*e)
-                e++;
-            size = (unsigned int)(e - name) + 1;
+            play = (PlayCommand_01138130*)param;
         }
-        char* ring = sys->mpCommandBuffer + sys->mCommandIndex;
-        unsigned int recSize = (size + 0x3b) & ~3u;
-        sys->mCommandIndex += recSize;
-        PlayRec* rec = (PlayRec*)ring;
-        rec->self = this;
-        rec->code = (void*)&FUN_01137de0;
-        rec->f30 = *mpRequestHandle;
-        rec->f08 = pl->f00;
-        rec->f10 = pl->f08;
-        rec->f18 = pl->f10;
-        rec->f24 = pl->i1c;
-        rec->f28 = pl->i20;
-        rec->f20 = pl->i24;
-        rec->f2e = (unsigned char)_mm_cvtss_si32(_mm_load_ss(&pl->f28));
-        rec->recSize = (unsigned short)recSize;
-        if (size != 1) {
-            char* dst = rec->name;
-            for (unsigned int k = 0; k < size; k++)
-                dst[k] = name[k];
-        } else {
-            rec->name[0] = 0;
-        }
-        return;
-    }
-    if (cmd == 1) {
-        int* rec = (int*)(sys->mpCommandBuffer + sys->mCommandIndex);
-        sys->mCommandIndex += 8;
-        rec[1] = (int)this;
-        rec[0] = (int)&ResetCommand;
-        return;
-    }
-    if (cmd == 2) {
-        float f = *(float*)param;
-        float r = 0.0f;
-        if (f < mAttribute[0].f32 ||
-            ((f == mAttribute[0].f32 ||
-              (f <= mLastRequestHandleProcessed &&
-               mLastRequestHandleSuccessfullyProcessed <= f &&
-               f != mLastRequestHandleSuccessfullyProcessed)) &&
-             mAttribute[2].f64 == 0.0))
-            r = g_one;
-        *(float*)((char*)param + 4) = r;
-        return;
-    }
-    if (cmd == 3) {
-        int i = 0;
-        if (mMaxRequests == 0)
-            return;
-        float f = *(float*)param;
-        int extOff = 0;
-        int intOff = 0;
-        for (;;) {
-            RequestInternal* ri = (RequestInternal*)((char*)this + mRequestInternalOffset + intOff);
-            if (ri->handle == f) {
-                unsigned char st = ri->state;
-                if (st != 4 && st != 0) {
-                    RequestExternal* re = (RequestExternal*)((char*)mpRequestExternal + extOff);
-                    unsigned char pt = re->playType;
-                    if (pt == 1 || pt == 2) {
-                        *(float*)((char*)param + 4) = (float)re->numBytesFed;
-                        *(float*)((char*)param + 8) = 0.0f;
-                        if (re->pRwCoreStream == 0) {
-                            *(float*)((char*)param + 8) = g_one;
-                            return;
+        *mpRequestHandle += 1.0f;
+        if (*mpRequestHandle > 4194304.0f)
+            *mpRequestHandle = 1.0f;
+        play->mfHandle = *mpRequestHandle;
+        if (command == 0)
+            ((OldPlayCommand_01138130*)param)->mfHandle = play->mfHandle;
+        int length;
+        if (play->mpName)
+            length = strlen(play->mpName) + 1;
+        else
+            length = 1;
+        const int size = (length + 0x3b) & ~3;
+        PlayRecord_01138130* const record = GetCommand_01138130<PlayRecord_01138130>(system, size);
+        record->mpCode = (void*)&FUN_01137de0;
+        record->mpPlayer = this;
+        record->mfHandle = *mpRequestHandle;
+        record->mdOffset = play->mdOffset;
+        record->mdStreamOffset = play->mdStreamOffset;
+        record->mdStart = play->mdStart;
+        record->mnField24 = play->mnField1c;
+        record->mnField28 = play->mnField20;
+        record->mnField20 = play->mnField24;
+        record->mnExpelMode = (unsigned char)SseRoundToInt(play->mfExpelMode);
+        record->mnSize = (unsigned short)size;
+        if (length == 1)
+            record->mName[0] = 0;
+        else
+            strcpy(record->mName, play->mpName);
+    } else if (command == 1) {
+        Record_01138130* const record = GetCommand_01138130<Record_01138130>(system, sizeof(Record_01138130));
+        record->mpCode = (void*)&ResetCommand;
+        record->mpPlayer = this;
+    } else if (command == 2) {
+        float* const query = (float*)param;
+        const float handle = query[0];
+        float done = 0.0f;
+        if (handle < mAttribute[0].f32 || ((handle == mAttribute[0].f32 || (mLastRequestHandleProcessed >= handle && handle > mLastRequestHandleSuccessfullyProcessed)) && mAttribute[2].f64 == 0.0))
+            done = 1.0f;
+        query[1] = done;
+    } else if (command == 3) {
+        for (unsigned int i = 0; i < mMaxRequests; ++i) {
+            StatusQuery_01138130* const query = (StatusQuery_01138130*)param;
+            RequestInternal* const request = internal(i);
+            if (request->handle == query->mfHandle) {
+                const int state = request->state;
+                if (state != 4 && state != 0) {
+                    RequestExternal* const external = &mpRequestExternal[i];
+                    if (external->playType == 1 || external->playType == 2) {
+                        query->mfBuffered = (float)external->numBytesFed;
+                        query->mfDone = 0.0f;
+                        if (external->pRwCoreStream) {
+                            int bytes;
+                            if (request->f18 >= 0 && i == mAttribute[0].f32)
+                                bytes = external->pRwCoreStream->FUN_011e6bf0();
+                            else
+                                bytes = external->pRwCoreStream->FUN_011e6c00(external->streamerRequestId);
+                            query->mfBuffered += bytes;
+                            if (external->pRwCoreStream->FUN_011e6c80(external->streamerRequestId) != 3 && external->pRwCoreStream->FUN_011e6c40() != 2)
+                                return;
                         }
-                        int x;
-                        if (ri->f18 < 0) {
-                            x = re->pRwCoreStream->FUN_011e6c00(re->streamerRequestId);
-                        } else if ((float)(unsigned int)i == mAttribute[0].f32) {
-                            x = re->pRwCoreStream->FUN_011e6bf0();
-                        } else {
-                            x = re->pRwCoreStream->FUN_011e6c00(re->streamerRequestId);
-                        }
-                        *(float*)((char*)param + 4) += (float)x;
-                        if (re->pRwCoreStream->FUN_011e6c80(re->streamerRequestId) == 3) {
-                            *(float*)((char*)param + 8) = g_one;
-                            return;
-                        }
-                        if (re->pRwCoreStream->FUN_011e6c40() != 2)
-                            return;
-                        *(float*)((char*)param + 8) = g_one;
+                        query->mfDone = 1.0f;
                         return;
                     }
-                    if (pt == 0) {
-                        *(float*)((char*)param + 4) = 0.0f;
-                        *(float*)((char*)param + 8) = g_one;
+                    if (external->playType == 0) {
+                        query->mfDone = 1.0f;
+                        query->mfBuffered = 0.0f;
                         return;
                     }
                 }
             }
-            intOff += 0x30;
-            *(float*)((char*)param + 4) = 0.0f;
-            *(float*)((char*)param + 8) = 0.0f;
-            i++;
-            extOff += 0x50;
-            if ((unsigned char)i >= mMaxRequests)
-                return;
+            query->mfBuffered = 0.0f;
+            query->mfDone = 0.0f;
         }
+    } else if (command == 4) {
+        SeekRecord_01138130* const record = GetCommand_01138130<SeekRecord_01138130>(system, sizeof(SeekRecord_01138130));
+        record->mpCode = (void*)&FUN_01137a30;
+        record->mpPlayer = this;
+        record->mdOffset = ((SeekCommand_01138130*)param)->mdOffset;
+        record->mfHandle = ((SeekCommand_01138130*)param)->mfHandle;
     }
-    if (cmd != 4)
-        return;
-    {
-        char* rec = sys->mpCommandBuffer + sys->mCommandIndex;
-        sys->mCommandIndex += 0x18;
-        ((int*)rec)[1] = (int)this;
-        ((int*)rec)[0] = (int)&FUN_01137a30;
-        *(double*)(rec + 8) = *(double*)param;
-        *(float*)(rec + 0x10) = *(float*)((char*)param + 8);
-    }
-    return;
 }
 }}}  // namespace rw::audio::core
 
