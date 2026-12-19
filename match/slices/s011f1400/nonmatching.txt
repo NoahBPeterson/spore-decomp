@@ -22,7 +22,6 @@
                anisotropic-filter fixup when DAT_016fa3bd is set, and SetSamplerState on
                differences): complete; difftest WEAK (200/200 valid, no mismatch, 28.8% coverage).
                Bit-scan loop / schedule differs.
-011f1c20   99  Dispatch (flush soft state, raster, palette, render state, texture-stage state and
                sampler state, then clear the dirty flags): complete; difftest PASS (200/200 valid,
                no mismatch, 86.2% coverage).  Register/spill schedule differs.
 011f1d70  280  D3D9Reset (FUN_011f2bf0 + FUN_011f9560, snapshot the dirty masks, mark the whole
