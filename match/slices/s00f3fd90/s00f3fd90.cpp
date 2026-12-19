@@ -141,7 +141,7 @@ struct C {
     char    FUN_00f3ff70(Noun* n);
     char    FUN_00f40090(Noun* n);
     bool    FUN_00f401a0();
-    uint8_t FUN_00f40240(Noun* n, uint32_t* pstart);
+    bool    FUN_00f40240(Noun* n, uint32_t* pstart);
     uint8_t FUN_00f40370();
     uint8_t FUN_00f40500(int idx, int* p, char flag);
     int     FUN_00f40ae0(void* e);
@@ -322,7 +322,7 @@ bool C::FUN_00f401a0()
 // ---------------------------------------------------------------------------
 // @ 0x00f40240
 // ---------------------------------------------------------------------------
-uint8_t C::FUN_00f40240(Noun* n, uint32_t* pstart)
+bool C::FUN_00f40240(Noun* n, uint32_t* pstart)
 {
     Noun* ent = (Noun*)m3d780(n);
     Noun* o = (Noun*)FUN_00b18e00(ent);
@@ -365,56 +365,62 @@ uint8_t C::FUN_00f40240(Noun* n, uint32_t* pstart)
     return b;
 }
 
+// Walks the used slots of the sparse table.
+struct EntryIterator
+{
+    Entry* m_current;
+    EntryIterator(Entry* current) : m_current(current) {}
+    static bool IsLast(const Entry* slot) { return slot->hdr.b30 != 0; }
+    static bool IsEmpty(const Entry* slot) { return slot->hdr.b31 != 0; }
+    __forceinline void Next()
+    {
+        do {
+            const Entry* const current = m_current;
+            ++m_current;
+            if (IsLast(current))
+                break;
+        } while (IsEmpty(m_current));
+    }
+};
+// The table of surface nodes in World: the used slots run from begin() to end().
+struct EntryTable
+{
+    Entry*   m_begin;
+    Entry*   m_end;
+    uint32_t m_pad[3];
+    uint32_t m_first;                    // +0x14
+    Entry* begin() const { return m_first < 0x3fffffff ? m_begin + m_first : m_end; }
+    Entry* end() const { return m_end; }
+};
+inline EntryTable& GetEntries(World* world) { return *(EntryTable*)&world->v238; }
+
 // ---------------------------------------------------------------------------
 // @ 0x00f40370
 // ---------------------------------------------------------------------------
 uint8_t C::FUN_00f40370()
 {
-    uint8_t b = 1;
-    if (m8c != 0)
-        m8c->flags &= ~4u;
-
-    World* w = world;
-    Entry* e = (w->n2c24 < 0x3fffffff)
-             ? (Entry*)(w->n2c24 * 0x238 + (int)w->v238.begin)
-             : (Entry*)w->v238.end;
-    Entry* end = (Entry*)w->v238.end;
-    while (end != e) {
-        e->node.flags &= ~4u;
-        for (;;) {
-            uint32_t f = e->hdr.b30;
-            e = (Entry*)((char*)e + 0x238);
-            if (f) break;
-            if (!e->hdr.b31) break;
-        }
+    bool result = true;
+    if (Noun* const current = m8c)
+        current->flags &= ~4u;
+    {
+        EntryIterator it(GetEntries(world).begin());
+        for (Entry* const end = GetEntries(world).end(); end != it.m_current; it.Next())
+            it.m_current->node.flags &= ~4u;
     }
-
     if (m8c != 0) {
-        Entry* st = (world->n2c24 < 0x3fffffff)
-                  ? (Entry*)(world->n2c24 * 0x238 + (int)world->v238.begin)
-                  : (Entry*)world->v238.end;
-        b = FUN_00f40240(m8c, (uint32_t*)&st) & 1;
+        EntryIterator first(GetEntries(world).begin());
+        result &= FUN_00f40240(m8c, (uint32_t*)&first);
     }
-
-    w = world;
-    Entry* e2 = (w->n2c24 < 0x3fffffff)
-              ? (Entry*)(w->n2c24 * 0x238 + (int)w->v238.begin)
-              : (Entry*)w->v238.end;
-    Entry* end2 = (Entry*)w->v238.end;
-    while (end2 != e2) {
-        Entry* cur = e2;
-        for (;;) {
-            uint32_t f = e2->hdr.b30;
-            e2 = (Entry*)((char*)e2 + 0x238);
-            if (f) break;
-            if (!e2->hdr.b31) break;
-        }
-        b &= FUN_00f40240(&cur->node, (uint32_t*)&e2);
+    EntryIterator it(GetEntries(world).begin());
+    for (Entry* const end = GetEntries(world).end(); end != it.m_current; it.Next()) {
+        Noun* const node = &it.m_current->node;
+        EntryIterator next(it);
+        next.Next();
+        result &= FUN_00f40240(node, (uint32_t*)&next);
     }
-
     if (*(int*)((char*)DAT_016c7aa4 + 0xcc) != 2)
         m3d900();
-    return b;
+    return result;
 }
 
 // ---------------------------------------------------------------------------
