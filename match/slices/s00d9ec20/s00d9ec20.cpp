@@ -423,30 +423,6 @@ int* Fd9f530(unsigned int id)
     return 0;
 }
 
-// @ 0x00d9f580
-void Fd9f580(int* first, int* mid, int* last, CompareFn cmp)
-{
-    Fd9edf0(first, mid, cmp);
-    if (mid < last) {
-        int count = (int)(((char*)last - (char*)mid - 1) >> 5) + 1;
-        int* e = mid + 3;
-        do {
-            int* prev = e - 3;
-            if (cmp(prev, first)) {
-                int v0 = prev[0], v1 = e[-2], v2 = e[-1], v3 = e[0];
-                int v4 = e[1], v5 = e[2], v6 = e[3], v7 = e[4];
-                for (int i = 0; i < 8; ++i)
-                    prev[i] = first[i];
-                Fd9d9a0(first, 0, (int)((char*)mid - (char*)first) >> 5, 0,
-                         v0, v1, v2, v3, v4, v5, v6, v7, cmp);
-            }
-            e += 8;
-            --count;
-        } while (count != 0);
-    }
-    Fd9ee70(first, mid, cmp);
-}
-
 // @ 0x00d9f660
 int* Fd9f660(int* first, int* last, void* pivot, Vector3 key)
 {
@@ -597,3 +573,36 @@ void ElementVector::InsertValues(Element* position, unsigned n, const Element& v
     DoInsertValues(this, position, n, value);
 }
 }  // namespace port_00d9f990
+
+// ---------------------------------------------------------------------------
+// 0x00d9f580: the same code as 0x00d9f580, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00d9f580 {
+struct Vector3 { float x, y, z; Vector3(const Vector3& v) : x(v.x), y(v.y), z(v.z) {} };
+struct Object;
+struct Entry {
+    Object* mpObject;
+    Vector3 mField0;
+    Vector3 mField1;
+    float   mField2;
+    Entry(const Entry& x) : mpObject(x.mpObject), mField0(x.mField0), mField1(x.mField1), mField2(x.mField2) {}
+};
+typedef bool (__cdecl *Compare)(const Entry& a, const Entry& b);
+void __cdecl MakeHeap(Entry* pFirst, Entry* pLast, Compare compare);                                         // 0x00d9edf0
+void __cdecl AdjustHeap(Entry* pFirst, int nTop, int nSize, int nPosition, Entry value, Compare compare);    // 0x00d9d9a0
+void __cdecl SortHeap(Entry* pFirst, Entry* pLast, Compare compare);                                         // 0x00d9ee70
+
+// @ 0x00d9f580
+void __cdecl PartialSort(Entry* pFirst, Entry* pMiddle, Entry* pLast, Compare compare)
+{
+    MakeHeap(pFirst, pMiddle, compare);
+    for (Entry* p = pMiddle; p < pLast; ++p) {
+        if (compare(*p, *pFirst)) {
+            Entry temp(*p);
+            *p = *pFirst;
+            AdjustHeap(pFirst, 0, (int)(pMiddle - pFirst), 0, temp, compare);
+        }
+    }
+    SortHeap(pFirst, pMiddle, compare);
+}
+}  // namespace port_00d9f580
