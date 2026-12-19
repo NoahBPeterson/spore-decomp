@@ -355,42 +355,6 @@ struct LayerDrawArg {
     int m34;
 };
 
-// @ 0x0075e3f0
-void cRenderer::LayerInfoAt_Draw(LayerDrawArg* arg, int param_3)
-{
-    cRenderer* const self = this;
-    DrawSink* sink;
-    if (arg->m18 != 0 && (sink = *(DrawSink**)((char*)self + 0x58)) != 0) {
-        if (arg->m14 != 0)
-            sink->Pick18(arg->m18, arg->m1c, 0);
-        else
-            sink->Pick14(arg->m18, arg->m1c, 0);
-        ((RefCnt*)arg->m1c)->Ref();
-    }
-    int a = arg->m28;
-    if (a == 0) a = *(int*)((char*)self + 0x33c);
-    int b = arg->m2c;
-    if (b == 0) b = *(int*)((char*)self + 0x340);
-    int c = arg->m30;
-    if (c == 0) c = *(int*)((char*)self + 0x344);
-    int d = arg->m34;
-    if (d == 0) d = *(int*)((char*)self + 0x348);
-    int rect[4];
-    rect[0] = a;
-    rect[1] = b;
-    rect[2] = c;
-    rect[3] = d;
-    arg->m0->Draw(arg->m10, 0x80000000u, rect, param_3);
-    if (arg->m20 != 0 && (sink = *(DrawSink**)((char*)self + 0x58)) != 0) {
-        if (arg->m14 != 0)
-            sink->Pick18(arg->m20, arg->m24, 0);
-        else
-            sink->Pick14(arg->m20, arg->m24, 0);
-        ((RefCnt*)arg->m24)->Ref();
-    }
-    *(int*)((char*)param_3 + 0x18) += 1;
-}
-
 // ---------------------------------------------------------------- stage/property caches
 extern "C" int __fastcall FUN_006237a0(int x);   // 0x006237a0  (arg in ecx) -> ticks
 extern "C" float* __fastcall FUN_004e4230(int x); // 0x004e4230 (arg in ecx) -> float*
@@ -666,6 +630,77 @@ void cRenderer::InitShaderGlobals(int arg)
     g_016fa38c |= 0x80000;
     g_016f9248 = 0;
 }
+
+// ---------------------------------------------------------------------------
+// 0x0075e3f0: the same code as 0x0075e3f0, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_0075e3f0 {
+struct Texture;
+struct Target {
+    virtual void v00(); virtual void v04();
+    virtual void Flush();           // +0x08
+};
+struct Device {
+    virtual void v00();
+    virtual void v04();
+    virtual void v08();
+    virtual void v0c();
+    virtual void v10();
+    virtual void SetTarget(void* pSurface, Target* pTarget, int nFlags);                                      // +0x14
+    virtual void SetTargetAA(void* pSurface, Target* pTarget, int nFlags, int nSamples);                      // +0x18
+};
+struct Statistics { int mnData0[6]; int mnDrawCount; };
+struct Effect {
+    virtual void v00();
+    virtual void v04();
+    virtual void v08();
+    virtual void Draw(int nPass, unsigned nFlags, Texture** ppTextures, Statistics* pStatistics);             // +0x0c
+};
+struct DrawCall {
+    Effect*  mpEffect;
+    int      mnData4[3];
+    int      mnPass;                // +0x10
+    bool     mbAntialias;           // +0x14
+    void*    mpBeginSurface;        // +0x18
+    Target*  mpBeginTarget;         // +0x1c
+    void*    mpEndSurface;          // +0x20
+    Target*  mpEndTarget;           // +0x24
+    Texture* mpTextures[4];         // +0x28
+};
+struct Renderer {
+    char     mData0[0x58];
+    Device*  mpDevice;              // +0x58
+    char     mData5c[0x2e0];
+    Texture* mpDefaults[4];         // +0x33c
+    void Draw(DrawCall* pCall, Statistics* pStatistics);
+};
+
+// @ 0x0075e3f0
+void Renderer::Draw(DrawCall* pCall, Statistics* pStatistics)
+{
+    if (pCall->mpBeginSurface && mpDevice) {
+        if (pCall->mbAntialias)
+            mpDevice->SetTargetAA(pCall->mpBeginSurface, pCall->mpBeginTarget, 0, 0);
+        else
+            mpDevice->SetTarget(pCall->mpBeginSurface, pCall->mpBeginTarget, 0);
+        pCall->mpBeginTarget->Flush();
+    }
+    Texture* pTextures[4];
+    pTextures[0] = pCall->mpTextures[0] ? pCall->mpTextures[0] : mpDefaults[0];
+    pTextures[1] = pCall->mpTextures[1] ? pCall->mpTextures[1] : mpDefaults[1];
+    pTextures[2] = pCall->mpTextures[2] ? pCall->mpTextures[2] : mpDefaults[2];
+    pTextures[3] = pCall->mpTextures[3] ? pCall->mpTextures[3] : mpDefaults[3];
+    pCall->mpEffect->Draw(pCall->mnPass, 0x80000000, pTextures, pStatistics);
+    if (pCall->mpEndSurface && mpDevice) {
+        if (pCall->mbAntialias)
+            mpDevice->SetTargetAA(pCall->mpEndSurface, pCall->mpEndTarget, 0, 0);
+        else
+            mpDevice->SetTarget(pCall->mpEndSurface, pCall->mpEndTarget, 0);
+        pCall->mpEndTarget->Flush();
+    }
+    ++pStatistics->mnDrawCount;
+}
+}  // namespace port_0075e3f0
 
 // @ 0x0075ee10 — cPropertyInfo<float> constructor (thiscall, 3 stack args, SEH prolog).
 struct PropertyRef {
