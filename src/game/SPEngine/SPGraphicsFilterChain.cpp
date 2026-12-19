@@ -1077,15 +1077,73 @@ bool cScreenFilter::AddCameraTexture(unsigned short w, unsigned short h, int* pI
     return false;
 }
 
-// @ 0x006f6910
-void cScreenFilter::RemoveCameraTextures() {
-    if (mRects.mpBegin != mRects.mpEnd) {
-        unsigned short n = (unsigned short)(mRects.mpEnd - mRects.mpBegin);
-        for (unsigned short i = 0; i < n; ++i) {
-            ((cRttMgr*)GraphicsSystem_0067dda0())->Free(mRects.mpBegin[i].a, mRects.mpBegin[i].b);
+template <typename T> struct ElementVector_006f6910 {
+    T* mpBegin;
+    T* mpEnd;
+    T* mpCapacity;
+    static T* CopyElements(T* first, T* last, T* result)
+    {
+        for (; first != last; ++result, ++first)
+            *result = *first;
+        return result;
+    }
+    static void DestroyElements(T* first, T* last)
+    {
+        for (; first < last; ++first) {
         }
-        mRects.erase(mRects.mpBegin, mRects.mpEnd);
-        mFlags.erase(mFlags.mpBegin, mFlags.mpEnd);
+    }
+    unsigned int size() const { return (unsigned int)(mpEnd - mpBegin); }
+    T& operator[](unsigned int index) { return *(mpBegin + index); }
+    __forceinline T* erase(T* first, T* last)
+    {
+        T* const position = CopyElements(last, mpEnd, first);
+        DestroyElements(position, mpEnd);
+        mpEnd -= (last - first);
+        return first;
+    }
+    void clear() { erase(mpBegin, mpEnd); }
+};
+struct ByteVector_006f6910 {
+    unsigned char* mpBegin;
+    unsigned char* mpEnd;
+    unsigned char* mpCapacity;
+    unsigned char* erase(unsigned char* first, unsigned char* last)
+    {
+        memcpy(first, last, (size_t)(mpEnd - last));
+        mpEnd -= (last - first);
+        return first;
+    }
+    void clear() { erase(mpBegin, mpEnd); }
+};
+struct PairManager_006f6910 {
+    virtual void Slot0();
+    virtual void Slot1();
+    virtual void Slot2();
+    virtual void Slot3();
+    virtual void Slot4();
+    virtual void Free(PairInt rectangle);   // +0x14
+};
+struct Manager64_006f6910 {
+    virtual void Slot0();
+    virtual void Slot1();
+    virtual void Slot2();
+    virtual void Slot3();
+    virtual void Slot4();
+    virtual void Free(__int64 rectangle);   // +0x14
+};
+static __forceinline void FreeRectangle_006f6910(cRttMgr* manager, const PairInt& rectangle) { manager->Free(rectangle.a, rectangle.b); }
+static __forceinline void FreeValue_006f6910(cRttMgr* manager, PairInt rectangle) { manager->Free(rectangle.a, rectangle.b); }
+// @ 0x006f6910
+void cScreenFilter::RemoveCameraTextures()
+{
+    if (mRects.mpBegin != mRects.mpEnd) {
+        for (unsigned short i = 0, count = (unsigned short)mRects.size(); i < count; ++i) {
+            cRttMgr* const manager = (cRttMgr*)GraphicsSystem_0067dda0();
+            const PairInt* const rects = mRects.mpBegin;
+            manager->Free(rects[i].a, rects[i].b);
+        }
+        ((ElementVector_006f6910<PairInt>&)mRects).clear();
+        ((ByteVector_006f6910&)mFlags).clear();
     }
 }
 
