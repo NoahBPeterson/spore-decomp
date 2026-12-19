@@ -51,57 +51,56 @@ struct hkSampledHeightFieldShape {
 };
 
 // hkAabbUtil::calcAabb -- packs (transform, centre, extents, tolerance) into out.
-extern "C" void FUN_010c16b0(const hkTransform& localToWorld, const hkVector4& center,
-                             const hkVector4& extents, float tolerance, hkAabb& out);
+extern "C" void FUN_010c16b0(const hkTransform& localToWorld, const hkVector4& halfExtents,
+                             const hkVector4& center, float tolerance, hkAabb& out);
 
 // ---------------------------------------------------------------------------
 // @ 0x010e86c0
 // ---------------------------------------------------------------------------
+static __forceinline float Minimum(float a, float b)
+{
+    return a < b ? a : b;
+}
+static __forceinline float Maximum(float a, float b)
+{
+    return a > b ? a : b;
+}
 void hkSampledHeightFieldShape::getAabb(const hkTransform& localToWorld, float tolerance,
                                         hkAabb& out) const
 {
-    float lo;
-    float hi;
-    hkVector4 center;
-    hkVector4 extents;
+    float low = getHeight(0, 0);
+    float high = low;
 
-    lo = getHeight(0, 0);
-    hi = lo;
-
-    if (0.0f > m_ext1) {
-        int i = 0;
-        if (0 < m_xRes) {
-            do {
-                int j = 0;
-                if (0 < m_zRes) {
-                    do {
-                        float h = getHeight(i, j);
-                        if (h < lo) lo = h;
-                        if (h > hi) hi = h;
-                        j++;
-                    } while (j < m_zRes);
-                }
-                i++;
-            } while (i < m_xRes);
+    if (m_ext1 < 0.0f)
+    {
+        for (int row = 0; row < m_xRes; row++)
+        {
+            for (int column = 0; column < m_zRes; column++)
+            {
+                const float height = getHeight(row, column);
+                low = Minimum(low, height);
+                high = Maximum(high, height);
+            }
         }
 
-        float a = lo * m_scale;
-        hi = hi * m_scale;
-        lo = a;
-        if (a >= hi) lo = hi;
-        if (a > hi) hi = a;
-        m_heightCenter = (lo + hi) * 0.5f;
-        m_ext1 = hi - lo;
+        low *= m_scale;
+        high *= m_scale;
+        const float first = low;
+        low = Minimum(low, high);
+        high = Maximum(first, high);
+        m_heightCenter = (low + high) * 0.5f;
+        m_ext1 = high - low;
     }
 
+    hkVector4 center;
     center.x = m_ext0 * 0.5f;
     center.y = m_ext1 * 0.5f;
     center.z = m_ext2 * 0.5f;
     center.w = m_ext3 * 0.5f;
-    extents = center;
+    hkVector4 halfExtents = center;
     center.y = m_heightCenter;
 
-    FUN_010c16b0(localToWorld, center, extents, tolerance, out);
+    FUN_010c16b0(localToWorld, halfExtents, center, tolerance, out);
 }
 
 // ---------------------------------------------------------------------------
