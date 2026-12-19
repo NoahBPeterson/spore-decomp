@@ -624,65 +624,53 @@ int FUN_00ec9ae0(int param_1, int param_2)
 }
 
 // ------------------------------------------------------------------ 0x00ec9b30
-// @ 0x00ec9b30
-int* FUN_00ec9b30(int* param_1, int* param_2)
+struct IdPair_ec9c70 { int a; int b; };
+extern IdPair_ec9c70 g_1489284;  // 0x01489284 invalid pair {-1,-1}
+// The parts of a behaviour reference, looked up from their indices; a missing part is the invalid pair.
+struct PairRef { int a; int b; };
+struct PairRefs { PairRef* m_begin; PairRef* m_end; bool empty() const { return m_begin == m_end; } };
+struct RefIndices { int m_id; int m_first; int m_second; int m_row; int m_column; };
+struct RefParts { int m_row; PairRef m_cell; int m_key; PairRef m_first; PairRef m_second; };
+struct RefMaps { int m_00; int* m_keys; };
+static __forceinline PairRef PairFrom(int map, int id, int index)
 {
-    int* out = param_1;
-    int id0 = *param_2;
-    int* node = *(int**)(*(int*)((char*)g_16c757c + 4) + id0 * 4);
-    out[3] = (int)node;
-    int iVar1 = param_2[1];
-    int u4, u7;
-    if (iVar1 == -1) {
-        u7 = -1; u4 = -1;
-    } else {
-        int x = (int)node;
-        int* p = ((TreeFind*)((char*)g_16c757c + 0x18))->FUN_00ec9530(&x);
-        int base = *p;
-        if (base == p[1]) { u4 = -1; u7 = -1; }
-        else { u4 = *(int*)(base + iVar1 * 8); u7 = *(int*)(base + 4 + iVar1 * 8); }
-    }
-    out[5] = u7;
-    iVar1 = param_2[2];
-    out[4] = u4;
-    if (iVar1 == -1) { u4 = -1; u7 = -1; }
-    else {
-        int x = *(int*)(*(int*)((char*)g_16c757c + 4) + id0 * 4);
-        int* p = ((TreeFind*)((char*)g_16c757c + 0x34))->FUN_00ec9530(&x);
-        int base = *p;
-        if (base == p[1]) { u4 = -1; u7 = -1; }
-        else { u4 = *(int*)(base + iVar1 * 8); u7 = *(int*)(base + 4 + iVar1 * 8); }
-    }
-    out[6] = u4;
-    iVar1 = *param_2;
-    out[7] = u7;
-    int iVar2 = param_2[3];
-    if (iVar1 == -1 || iVar2 == -1) {
-        u4 = -1;
-    } else {
-        int x = *(int*)(*(int*)((char*)g_16c757c + 4) + iVar1 * 4);
-        int* p = ((TreeFind2*)((char*)g_16c757c + 0x50))->FUN_00ec9820(&x);
-        u4 = *(int*)(*p + iVar2 * 4);
-    }
-    int iVar3 = param_2[4];
-    *out = u4;
-    if (iVar3 != -1) {
-        int* p = FUN_00ec9a80(param_2[0], param_2[3]);
-        int base = *p;
-        if (base != p[1]) {
-            out[1] = *(int*)(base + iVar3 * 8);
-            out[2] = *(int*)(base + 4 + iVar3 * 8);
-            return out;
-        }
-    }
-    out[1] = -1;
-    out[2] = -1;
-    return out;
+    if (index == -1)
+        return (*(const PairRef*)&g_1489284);
+    int key = ((RefMaps*)g_16c757c)->m_keys[id];
+    const PairRefs& pairs = *(const PairRefs*)((TreeFind*)((char*)g_16c757c + map))->FUN_00ec9530(&key);
+    if (pairs.empty())
+        return (*(const PairRef*)&g_1489284);
+    return pairs.m_begin[index];
+}
+static __forceinline int RowFrom(int id, int index)
+{
+    if (id == -1 || index == -1)
+        return -1;
+    int key = ((RefMaps*)g_16c757c)->m_keys[id];
+    return (*(int**)((TreeFind2*)((char*)g_16c757c + 0x50))->FUN_00ec9820(&key))[index];
+}
+static __forceinline PairRef CellFrom(int id, int row, int index)
+{
+    if (index == -1)
+        return (*(const PairRef*)&g_1489284);
+    const PairRefs& cells = *(const PairRefs*)FUN_00ec9a80(id, row);
+    if (cells.empty())
+        return (*(const PairRef*)&g_1489284);
+    return cells.m_begin[index];
+}
+// @ 0x00ec9b30
+RefParts FUN_00ec9b30(const RefIndices& ref)
+{
+    RefParts parts;
+    parts.m_key = ((RefMaps*)g_16c757c)->m_keys[ref.m_id];
+    parts.m_first = PairFrom(0x18, ref.m_id, ref.m_first);
+    parts.m_second = PairFrom(0x34, ref.m_id, ref.m_second);
+    parts.m_row = RowFrom(ref.m_id, ref.m_row);
+    parts.m_cell = CellFrom(ref.m_id, ref.m_row, ref.m_column);
+    return parts;
 }
 
 // ------------------------------------------------------------------ 0x00ec9c70
-struct IdPair_ec9c70 { int a; int b; };
-extern IdPair_ec9c70 g_1489284;  // 0x01489284 invalid pair {-1,-1}
 static inline int* FindKey_ec9c70(int off, int key) { return ((TreeFind*)((char*)g_16c757c + off))->FUN_00ec9530(&key); }
 static inline int* FindKey2_ec9c70(int off, int key) { return ((TreeFind2*)((char*)g_16c757c + off))->FUN_00ec9820(&key); }
 static inline int IdOf_ec9c70(int i) { return *(int*)(*(int*)((char*)g_16c757c + 4) + i * 4); }
