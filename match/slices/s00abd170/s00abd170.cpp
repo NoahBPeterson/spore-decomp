@@ -278,30 +278,6 @@ void* Eff::FUN_00abd540(char del) {
     return this;
 }
 
-// ---------------------------------------------------------------- 0x00abd590
-// @ 0x00ABD590
-void Eff::FUN_00abd590(void* p) {
-    if (D(this, 0xa8) != 0) {
-        VCV(D(this, 0xa8), 0xc, p);
-        void* q = (void*)D(this, 0xa8);
-        if (q != 0) {
-            D(this, 0xa8) = 0;
-            VC0V(q, 4);
-        }
-    }
-    if (p != 0) {
-        Vector* v = (Vector*)((char*)this + 0xac);
-        if (v->mpBegin != v->mpEnd) {
-            for (unsigned i = 0; i < (unsigned)(v->mpEnd - v->mpBegin); ++i) {
-                if (VCB0((void*)v->mpBegin[i], 0x10))
-                    VCV((void*)v->mpBegin[i], 0xc, p);
-            }
-            v->Erase((void*)v->mpBegin, (void*)v->mpEnd);
-        }
-    }
-    B(this, 0x1c) = 0;
-}
-
 // ---------------------------------------------------------------- 0x00abd640
 // @ 0x00ABD640
 void Eff::FUN_00abd640() {
@@ -667,3 +643,65 @@ void Eff::FUN_00abe090(CTrans* by, CTrans* src) {
     D(this, 0x20) = *(int*)&t.y;
     D(this, 0x24) = *(int*)&t.z;
 }
+
+// ---------------------------------------------------------------------------
+// 0x00abd590: the same code as 0x00abd590, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00abd590 {
+struct Target {
+    virtual void Slot00() = 0;
+    virtual int Release() = 0;                                      // +0x04
+    virtual void Slot08() = 0;
+    virtual void Notify(void* pSource) = 0;                         // +0x0c
+    virtual bool IsActive() = 0;                                    // +0x10
+};
+struct TargetRef {
+    Target* mpObject;
+    TargetRef& operator=(Target* p)
+    {
+        Target* const pOld = mpObject;
+        if (pOld != p) {
+            mpObject = p;
+            if (pOld)
+                pOld->Release();
+        }
+        return *this;
+    }
+};
+// eastl::vector
+struct TargetVector {
+    Target** mpBegin;
+    Target** mpEnd;
+    Target** mpCapacity;
+    unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
+    bool empty() const { return mpBegin == mpEnd; }
+    Target*& operator[](unsigned n) { return mpBegin[n]; }
+    Target** erase(Target** first, Target** last);                  // 0x00533500
+    void clear() { erase(mpBegin, mpEnd); }
+};
+struct Interaction {
+    int          mnData00[7];
+    bool         mbBusy;            // +0x1c
+    int          mnData20[34];
+    TargetRef    mTarget;           // +0xa8
+    TargetVector mTargets;          // +0xac
+    void SetTarget(void* pSource);
+};
+
+// @ 0x00abd590
+void Interaction::SetTarget(void* pSource)
+{
+    if (mTarget.mpObject) {
+        mTarget.mpObject->Notify(pSource);
+        mTarget = 0;
+    }
+    if (pSource && !mTargets.empty()) {
+        for (unsigned i = 0; i < mTargets.size(); ++i) {
+            if (mTargets[i]->IsActive())
+                mTargets[i]->Notify(pSource);
+        }
+        mTargets.clear();
+    }
+    mbBusy = false;
+}
+}  // namespace port_00abd590
