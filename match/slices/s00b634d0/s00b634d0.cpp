@@ -2,6 +2,7 @@
 // the simulator boot bool, an options handler switch, and Havok shape builders.
 // Flags: /O2 /MD /Gy /EHsc /TP /arch:SSE
 #include "types.h"
+#include "sse_helpers.h"
 
 typedef unsigned int  uint;
 typedef unsigned char uchar;
@@ -247,8 +248,6 @@ void Obj63B60::F()
 struct Obj63A20 { uchar F(void* p); };                      // 0x00b63a20
 struct Obj63C70 { void F(void* menu, int x, int y, int w, int h, void* text); };  // 0x00b63c70
 struct Obj63D50 { void F(void* menu, int x, int y, int w, int h, void* text); };  // 0x00b63d50
-// @ 0x00b63a20
-uchar __thiscall Obj63A20::F(void* p) { (void)p; return 0; }
 // @ 0x00b63c70
 void __thiscall Obj63C70::F(void* menu, int x, int y, int w, int h, void* text)
 { (void)menu; (void)x; (void)y; (void)w; (void)h; (void)text; }
@@ -263,3 +262,99 @@ int __cdecl FUN_00b63fb0(void* a) { (void)a; return 0; }
 void __cdecl FUN_00b64040() {}
 // @ 0x00b64390
 void __cdecl FUN_00b64390(void* a, int* b, int* c) { (void)a; *b = 0; *c = 0; }
+
+// ---------------------------------------------------------------------------
+// 0x00b63a20: the same code as 0x00b63a20, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00b63a20 {
+struct Rect {
+    float l, t, r, b;
+    Rect(const Rect& x) : l(x.l), t(x.t), r(x.r), b(x.b) {}
+};
+struct IntRect { int l, t, r, b; };
+struct Property { const Rect& GetRect() const; };                   // 0x006a0fa0
+struct PropertyList {
+    virtual void AddRef();
+    virtual void Release();
+    virtual void v08();
+    virtual void v0c();
+    virtual void v10();
+    virtual void v14();
+    virtual void v18();
+    virtual void v1c();
+    virtual void v20();
+    virtual void v24();
+    virtual const Property* GetProperty(unsigned nID);              // +0x28
+};
+struct PropertyListPtr {
+    PropertyList* mpObject;
+    PropertyListPtr() : mpObject(0) {}
+    ~PropertyListPtr() { if (mpObject) mpObject->Release(); }
+    PropertyList** GetAddress()
+    {
+        if (mpObject) {
+            PropertyList* const pOld = mpObject;
+            mpObject = 0;
+            pOld->Release();
+        }
+        return &mpObject;
+    }
+};
+struct PropertyManager {
+    virtual void v00();
+    virtual void v04();
+    virtual void v08();
+    virtual void v0c();
+    virtual void v10();
+    virtual void v14();
+    virtual void v18();
+    virtual void v1c();
+    virtual void v20();
+    virtual void v24();
+    virtual void v28();
+    virtual bool GetPropertyList(unsigned nInstance, unsigned nGroup, PropertyList** ppList);       // +0x2c
+};
+PropertyManager* __cdecl GetPropertyManager();                      // 0x0067de30
+unsigned __cdecl HashString(const char* pText, unsigned nSeed, int nCase);                  // 0x00932f30
+extern "C" __declspec(dllimport) int __stdcall MoveWindow(void* hWnd, int nX, int nY, int nWidth, int nHeight, int bRepaint);
+struct Window {
+    int     mnData0;
+    void*   mhWnd;                  // +0x04
+    char    mData8[0x10fc];
+    IntRect mrArea;                 // +0x1104
+    bool LoadArea(const char* pName);
+};
+
+// @ 0x00b63a20
+bool Window::LoadArea(const char* pName)
+{
+    PropertyManager* const pManager = GetPropertyManager();
+    if (pManager && pName) {
+        PropertyListPtr pList;
+        const unsigned nName = HashString(pName, 0x811c9dc5, 1);
+        if (pManager->GetPropertyList(nName, 0x11ac192, pList.GetAddress())) {
+            const Rect rArea = pList.mpObject->GetProperty(0x2e6fbe5)->GetRect();
+            {
+                const float f = rArea.l;
+                mrArea.l = SseRoundToInt(f);
+            }
+            {
+                const float f = rArea.t;
+                mrArea.t = SseRoundToInt(f);
+            }
+            {
+                const float f = rArea.r;
+                mrArea.r = SseRoundToInt(f);
+            }
+            {
+                const float f = rArea.b;
+                mrArea.b = SseRoundToInt(f);
+            }
+            if (mhWnd)
+                MoveWindow(mhWnd, mrArea.l, mrArea.t, mrArea.r - mrArea.l, mrArea.b - mrArea.t, 1);
+            return true;
+        }
+    }
+    return false;
+}
+}  // namespace port_00b63a20
