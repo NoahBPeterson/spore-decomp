@@ -1691,75 +1691,141 @@ cMetaParticlesEffect::~cMetaParticlesEffect()
     mpVtbl = (void*)g_13ef094;
 }
 
+struct EffectFlag_00a93980 {
+    bool mValue;
+    EffectFlag_00a93980(bool value) : mValue(value) {}
+};
+struct Point_00a93980 {
+    float x, y, z;
+    Point_00a93980(const Point_00a93980& o) : x(o.x), y(o.y), z(o.z) {}
+};
+extern "C" const Point_00a93980 g_16786dc;   // 0x016786dc
+struct EffectBase_00a93980 {
+    int mnRefCount;   // +0x04
+    EffectBase_00a93980() : mnRefCount(0) {}
+    virtual void Slot0();
+};
+struct EffectKey_00a93980 {
+    int mInstanceId;
+    int mGroupId;
+    EffectKey_00a93980(int instance, int group) : mInstanceId(instance), mGroupId(group) {}
+};
+struct EffectAngles_00a93980 {
+    float x, y, z;
+    EffectAngles_00a93980(float a, float b, float c) : x(a), y(b), z(c) {}
+};
+struct EffectPair_00a93980 {
+    float x, y;
+    EffectPair_00a93980(float a, float b) : x(a), y(b) {}
+};
+struct EffectRange_00a93980 {
+    float x, y, z, w;
+    EffectRange_00a93980(float a, float b, float c, float d) : x(a), y(b), z(c), w(d) {}
+};
+struct EffectShort_00a93980 {
+    unsigned short mValue;
+    EffectShort_00a93980(unsigned short value) : mValue(value) {}
+};
+struct EffectColour_00a93980 {
+    float x, y, z;
+    EffectColour_00a93980(float value) : x(value), y(value), z(value) {}
+    EffectColour_00a93980(const EffectColour_00a93980& o) { Set(o.x, o.y, o.z); }
+    void Set(float a, float b, float c)
+    {
+        x = a;
+        y = b;
+        z = c;
+    }
+};
+template <class T>
+struct EffectVector_00a93980 {
+    T* mpBegin;
+    T* mpEnd;
+    T* mpCapacity;
+    int mAllocator[2];
+    EffectVector_00a93980() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    void DoInsertValue(T* where, const T& value);   // 0x00455660 (float), 0x007ed1b0 (colour)
+    void push_back(const T& value)
+    {
+        if (mpEnd < mpCapacity)
+            new (mpEnd++) T(value);
+        else
+            DoInsertValue(mpEnd, value);
+    }
+};
+struct MetaParticles_00a93980 : EffectBase_00a93980 {
+    int m08;   // +0x08
+    EffectPair_00a93980 mGroup0c;   // +0x0c
+    float m14;   // +0x14
+    EffectRange_00a93980 mGroup18;   // +0x18
+    EffectPair_00a93980 mGroup28;   // +0x28
+    float m30;   // +0x30
+    EffectPair_00a93980 mGroup34;   // +0x34
+    float m3c;   // +0x3c
+    EffectAngles_00a93980 mGroup40;   // +0x40
+    EffectPair_00a93980 mGroup4c;   // +0x4c
+    EffectAngles_00a93980 mGroup54;   // +0x54
+    EffectVector_00a93980<float> mLife;   // +0x60
+    float m74;   // +0x74
+    unsigned short m78;   // +0x78
+    float m7c;   // +0x7c
+    EffectVector_00a93980<float> mSize;   // +0x80
+    EffectVector_00a93980<EffectColour_00a93980> mColour;   // +0x94
+    EffectVector_00a93980<float> mAlpha;   // +0xa8
+    unsigned __int64 mKeyC0;   // +0xc0
+    bool mc8;   // +0xc8
+    bool mc9;   // +0xc9
+    bool mca;   // +0xca
+    bool mcb;   // +0xcb
+    unsigned short mcc;   // +0xcc
+    float md0;   // +0xd0
+    unsigned __int64 mKeyD8;   // +0xd8
+    EffectFlag_00a93980 me0;   // +0xe0
+    Point_00a93980 mPointE4;   // +0xe4
+    float mf0;   // +0xf0
+    float mf4;   // +0xf4
+    float mf8;   // +0xf8
+    Point_00a93980 mPointFc;   // +0xfc
+    float m108;   // +0x108
+    MetaParticles_00a93980();
+    virtual void Slot0();
+};
 // @ 0x00a93980
-cMetaParticlesEffect::cMetaParticlesEffect()
+MetaParticles_00a93980::MetaParticles_00a93980()
+    : m08(0),
+      mGroup0c(2.0f, 2.0f),
+      m14(0.0f),
+      mGroup18(-1.0f, -1.0f, -1.0f, -1.0f),
+      mGroup28(0.0f, 0.0f),
+      m30(1.0f),
+      mGroup34(0.0f, 0.0f),
+      m3c(1.0f),
+      mGroup40(0.0f, 0.0f, 0.0f),
+      mGroup4c(0.0f, 0.0f),
+      mGroup54(0.0f, 0.0f, 0.0f),
+      m74(1.0f),
+      m78(0),
+      m7c(0.0f),
+      mKeyC0(0xffffffffffffffff),
+      mc8(false),
+      mc9(false),
+      mca(false),
+      mcb(false),
+      mcc(0),
+      md0(0.0f),
+      mKeyD8(0xffffffffffffffff),
+      me0(false),
+      mPointE4(g_16786dc),
+      mf0(0.0f),
+      mf4(0.0f),
+      mf8(0.0f),
+      mPointFc(g_16786dc),
+      m108(0.0f)
 {
-    mField04 = 0;
-    mpVtbl = (void*)0x01458474;
-    mField08 = 0;
-    mField0c = 2.0f;
-    mField10 = 2.0f;
-    mField14 = 0.0f;
-    mScales18[0] = -1.0f;
-    mScales18[1] = -1.0f;
-    mScales18[2] = -1.0f;
-    mScales18[3] = -1.0f;
-    mField28 = 0.0f;
-    mField2c = 0.0f;
-    mField30 = 1.0f;
-    mField34 = 0.0f;
-    mField38 = 0.0f;
-    mField3c = 1.0f;
-    mField40 = 0.0f;
-    mField44 = 0.0f;
-    mField48 = 0.0f;
-    mField4c = 0.0f;
-    mField50 = 0.0f;
-    mVec60.mpBegin = 0;
-    mVec60.mpEnd = 0;
-    mVec60.mpCapacity = 0;
-    mField54 = 0.0f;
-    mField58 = 0.0f;
-    mField5c = 0.0f;
-    mField74 = 1.0f;
-    mField7c = 0.0f;
-    mField78 = 0;
-    mVec80.mpBegin = 0;
-    mVec80.mpEnd = 0;
-    mVec80.mpCapacity = 0;
-    mVec94.mpBegin = 0;
-    mVec94.mpEnd = 0;
-    mVec94.mpCapacity = 0;
-    mVecA8.mpBegin = 0;
-    mVecA8.mpEnd = 0;
-    mVecA8.mpCapacity = 0;
-    mFieldC8 = 0;
-    mFieldC9 = 0;
-    mFieldCa = 0;
-    mFieldCb = 0;
-    mFieldD0 = 0.0f;
-    mFieldC0 = -1;
-    mFieldC4 = -1;
-    mFieldD8 = -1;
-    mFieldDc = -1;
-    mFieldCc = 0;
-    mFieldE0 = 0;
-    mFieldE4 = g16786dc;
-    mFieldE8 = g16786e0;
-    mFieldEc = g16786e4;
-    mFieldF0 = 0.0f;
-    mFieldF4 = 0.0f;
-    mFieldF8 = 0.0f;
-    mFieldFc = g16786dc;
-    mField100 = g16786e0;
-    mField104 = g16786e4;
-    mField108 = 0.0f;
-
-    PushBackFloat(mVec60, 30.0f);
-    Vector3 one = { 1.0f, 1.0f, 1.0f };
-    PushBackVec3(mVec94, one);
-    PushBackFloat(mVecA8, 1.0f);
-    PushBackFloat(mVec80, 1.0f);
+    mLife.push_back(30.0f);
+    mColour.push_back(EffectColour_00a93980(1.0f));
+    mAlpha.push_back(1.0f);
+    mSize.push_back(1.0f);
 }
 
 // @ 0x00a93c60
