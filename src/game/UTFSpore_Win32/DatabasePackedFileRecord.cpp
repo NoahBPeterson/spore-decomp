@@ -326,30 +326,62 @@ void* PFRecordReadImpl::Destroy(unsigned flags)
     return this;
 }
 
+struct RecordCount_008dcdc0 {
+    long mValue;
+    RecordCount_008dcdc0(long value = 0) { _InterlockedExchange(&mValue, value); }
+};
+struct RecordObject_008dcdc0 {
+    RecordCount_008dcdc0 mRefCount;   // +0x04
+    virtual void Slot0();
+};
+struct Record_008dcdc0 : RecordObject_008dcdc0 {
+    uint32_t mType;                  // +0x08
+    Key mKey;                        // +0x0c
+    DatabasePackedFile* mpParent;    // +0x18
+    int mnAccessFlags;               // +0x1c
+    Record_008dcdc0(uint32_t type, const Key& key, DatabasePackedFile* parent, int flags) : mType(type), mKey(key), mpParent(parent), mnAccessFlags(flags) {}
+    virtual void Slot0();
+};
+struct RecordStream_008dcdc0 {
+    RecordStream_008dcdc0() {}
+    virtual void Slot0();
+};
+struct RecordMemory_008dcdc0 {
+    char mData[sizeof(MemoryStreamOps)];
+    RecordMemory_008dcdc0(const char* name) { Stream().Construct(name); }
+    MemoryStreamOps& Stream() { return *(MemoryStreamOps*)this; }
+};
+struct PFRecordRead_008dcdc0 : Record_008dcdc0, RecordStream_008dcdc0 {
+    void* mpBuffer;   // +0x24
+    uint32_t mnBufferSize;   // +0x28
+    RecordMemory_008dcdc0 mStreamMemory;   // +0x2c
+    EA::ResourceMan::PFRecordInfo mRecordInfo;   // +0x50
+    uint32_t mnPosition;   // +0x60
+    uint32_t mnSize;   // +0x64
+    volatile uint8_t mStreamFlags;   // +0x68
+    RecordCount_008dcdc0 mnStreamRefCount;   // +0x6c
+    PFRecordRead_008dcdc0(const EA::ResourceMan::PFRecordInfo& info, const Key& key, DatabasePackedFile* parent);
+    virtual void Slot0();
+};
 // @ 0x008dcdc0
-PFRecordReadImpl* PFRecordReadImpl::InitFromInfo(const EA::ResourceMan::PFRecordInfo& info, const Key& key, DatabasePackedFile* parent)
+PFRecordRead_008dcdc0::PFRecordRead_008dcdc0(const EA::ResourceMan::PFRecordInfo& info, const Key& key, DatabasePackedFile* parent)
+    : Record_008dcdc0(0x12e4a891, key, parent, 1),
+      mpBuffer(0),
+      mnBufferSize(0xffffffff),
+      mStreamMemory("ResourceMan/PFRecordRead"),
+      mRecordInfo(info),
+      mnPosition(0),
+      mnSize(0),
+      mStreamFlags(0),
+      mnStreamRefCount(1)
 {
-    this->mVtblRecord = vtbl_ZoneObject_PFRecordRead;
-    _InterlockedExchange(&this->mRefCount, 0);
-    this->mVtblRecord = vtbl_PFRecordRead_base;
-    this->mPFRecordType = 0x12e4a891;
-    this->mKey = key;
-    this->mpParent = parent;
-    this->mnAccessFlags = 1;
-    this->mVtblIStream = vtbl_IStream_default;
-    InitReadStream(this);
-    this->mRecordInfo = info;
-    this->mnPosition = 0;
-    this->mnSize = 0;
-    this->mStreamFlags = 0;
-    _InterlockedExchange(&this->mnStreamRefCount, 1);
-    if (this->mRecordInfo.mnCompressionType != 0) {
-        this->mnSize = this->mRecordInfo.mnSizeDecompressed;
-        this->mStreamFlags = 1;
-        return this;
+    mStreamMemory.Stream().AddRef();
+    if (mRecordInfo.mnCompressionType != 0) {
+        mnSize = mRecordInfo.mnSizeDecompressed;
+        mStreamFlags = 1;
+        return;
     }
-    this->mnSize = this->mRecordInfo.mnSize;
-    if (this->mnSize <= 0x200)
-        this->mStreamFlags = 1;
-    return this;
+    mnSize = mRecordInfo.mnSize;
+    if (mnSize <= 0x200)
+        mStreamFlags = 1;
 }
