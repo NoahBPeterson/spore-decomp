@@ -574,52 +574,6 @@ extern "C" double __cdecl fabs(double);
 #pragma intrinsic(_InterlockedExchangeAdd, _InterlockedExchange)
 // ---- items of slice s0071e390 end
 
-// @ 0x00715980
-cMeshBuilder::cMeshBuilder()
-{
-    mVtbl = (void*)0x140cd40;
-    mp04 = 0; mp08 = 0; mp0c = 0; mp10 = 0;
-    mp1c = 0; mp20 = 0; mp24 = 0;
-
-    // Two EH-constructed arrays of 0x14-byte elements.
-    eh_vector_ctor(arr30, 0x14, 4, (void*)ZeroTriple, (void*)elem_dtor_4cddd0);
-    eh_vector_ctor(arr80, 0x14, 2, (void*)ZeroTriple, (void*)FreeArrayBlock);
-
-    mpa8 = 0; mpac = 0; mpb0 = 0;
-    mpbc = 0; mpc0 = 0; mpc4 = 0;
-    mpd0 = 0; mpd4 = 0; mpd8 = 0;
-    mpe4 = 0; mpe8 = 0; mpec = 0;
-    mpf8 = 0; mpfc = 0; mp100 = 0;
-    mp10c = 0; mp110 = 0; mp114 = 0;
-    mp120 = 0; mp124 = 0; mp128 = 0;
-    mp134 = 0; mp138 = 0; mp13c = 0;
-    mp148 = 0;
-
-    m14c = 0x9f84a565u;
-    m150 = 0;
-    mp154 = 0;
-    m158 = -1;
-    mp15c = 0;
-    m160 = -1;
-    mp164 = 0; mp168 = 0; mp16c = 0;
-
-    for (int i = 0; i < 0x18 / 4; ++i)
-        mp170[i] = 0;
-    mp188[0] = 0; mp188[1] = 0; mp188[2] = 0; mp188[3] = 0;
-    mp19c = 0; mp1a0 = 0; mp1a4 = 0;
-
-    // Second pair of EH-constructed arrays.
-    eh_vector_ctor(arr1b0, 0x14, 4, (void*)ZeroTriple, (void*)elem_dtor_4e1bf0);
-    eh_vector_ctor(arr200, 0x14, 2, (void*)ZeroTriple, (void*)elem_dtor_4e1bf0);
-
-    // Zero the two trailing run arrays at +0x170..+0x180 and +0x180..+0x188.
-    for (void** p = mp170; p != (void**)((char*)this + 0x180); ++p)
-        *p = 0;
-    for (void** p = (void**)((char*)this + 0x180); p != (void**)((char*)this + 0x188); ++p)
-        *p = 0;
-}
-
-#pragma intrinsic(_InterlockedDecrement)
 struct BuilderBase_00715bb0 {
     virtual ~BuilderBase_00715bb0() {}
 };
@@ -628,22 +582,30 @@ struct BuilderVector_00715bb0 {
     void* mpEnd;
     void* mpCapacity;
     int mAllocator[2];
+    BuilderVector_00715bb0() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
     ~BuilderVector_00715bb0() { ea_del(mpBegin); }
 };
 struct BuilderIndices_00715bb0 {
     void* mData[5];
+    BuilderIndices_00715bb0();    // 0x006e5790
     ~BuilderIndices_00715bb0();   // 0x004cddd0
 };
 struct BuilderBlocks_00715bb0 {
     void* mData[5];
+    BuilderBlocks_00715bb0();    // 0x006e5790
     ~BuilderBlocks_00715bb0();   // 0x007a41a0
 };
 struct BuilderStreams_00715bb0 {
     void* mData[5];
+    BuilderStreams_00715bb0();    // 0x006e5790
     ~BuilderStreams_00715bb0();   // 0x004e1bf0
 };
 struct BuilderParts_00715bb0 {
-    void* mData[5];
+    void* mpBegin;
+    void* mpEnd;
+    void* mpCapacity;
+    int mAllocator[2];
+    BuilderParts_00715bb0() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
     ~BuilderParts_00715bb0();   // 0x00714d70
 };
 struct BuilderGroups_00715bb0 {
@@ -652,6 +614,7 @@ struct BuilderGroups_00715bb0 {
     void* mpCapacity;
     int mAllocator[2];
     void DestroyValues(void* first, void* last) throw();   // 0x00714f20
+    BuilderGroups_00715bb0() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
     ~BuilderGroups_00715bb0()
     {
         DestroyValues(mpBegin, mpEnd);
@@ -664,6 +627,7 @@ struct BuilderResources_00715bb0 {
     void* mpCapacity;
     int mAllocator[2];
     void DestroyValues(void* first, void* last) throw();   // 0x00714b40
+    BuilderResources_00715bb0() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
     ~BuilderResources_00715bb0()
     {
         DestroyValues(mpBegin, mpEnd);
@@ -685,6 +649,7 @@ struct BuilderTarget_00715bb0 {
 };
 struct BuilderRef_00715bb0 {
     BuilderTarget_00715bb0* mpObject;
+    BuilderRef_00715bb0() : mpObject(0) {}
     ~BuilderRef_00715bb0()
     {
         if (mpObject)
@@ -706,13 +671,47 @@ struct MeshBuilder_00715bb0 : BuilderBase_00715bb0 {
     BuilderGroups_00715bb0 mGroups;   // +0x120
     BuilderResources_00715bb0 mResources;   // +0x134
     BuilderRef_00715bb0 mpTarget;   // +0x148
-    char mState[0x3c];   // +0x14c
+    u32 mnMagic;   // +0x14c
+    bool m150;   // +0x150
+    void* m154;   // +0x154
+    int m158;   // +0x158
+    void* m15c;   // +0x15c
+    int m160;   // +0x160
+    void* m164;   // +0x164
+    void* m168;   // +0x168
+    void* m16c;   // +0x16c
+    void* m170[4];   // +0x170
+    void* m180[2];   // +0x180
     BuilderVector_00715bb0 mVector188;   // +0x188
     BuilderVector_00715bb0 mVector19c;   // +0x19c
     BuilderStreams_00715bb0 mStreams[4];   // +0x1b0
     BuilderStreams_00715bb0 mStreams2[2];   // +0x200
+    MeshBuilder_00715bb0();
     virtual ~MeshBuilder_00715bb0();
 };
+static inline void FillPointers_00715980(void** first, void** last)
+{
+    for (; first != last; ++first)
+        *first = 0;
+}
+// @ 0x00715980
+MeshBuilder_00715bb0::MeshBuilder_00715bb0()
+    : m04(0),
+      mnMagic(0x9f84a565),
+      m150(false),
+      m154(0),
+      m158(-1),
+      m15c(0),
+      m160(-1),
+      m164(0),
+      m168(0),
+      m16c(0)
+{
+    FillPointers_00715980(m170, m170 + 4);
+    FillPointers_00715980(m180, m180 + 2);
+}
+
+#pragma intrinsic(_InterlockedDecrement)
 // @ 0x00715bb0
 MeshBuilder_00715bb0::~MeshBuilder_00715bb0()
 {

@@ -1,4 +1,3 @@
 # va  diff-bytes  reason
-00715980 319 frame: cMeshBuilder ctor, body checked against retail (struct padding fixed, vtable/callees named by address, +0x188 clears 3 words); no SEH frame (EH states 2,3,0xf,0x10) and element-array order differs
 00719e10 1691 regalloc: EndPrimitive checked instruction by instruction against retail (same branches, same index pushes); Vec140::resize and batch DoInsertValue now named by address; register allocation/spill layout differs
 0071ac50 4815 inline: CreateMeshData checked against retail (semantics, types, classes, order); callees named by address (0x41f7d0 first six sites, 0x424cf0, 0x477460, 0x428900, 0x6d9660, 0x476fe0); retail copies cMDElementArray temporaries without the null AddRef test; no SEH frame. flags /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast
