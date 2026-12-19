@@ -76,3 +76,4 @@
 ../src/game/SPEngine/SPGraphicsEffectsRenderer.cpp  ?FUN_006ec5b0@@YAXPAUEntry_6ec5b0@@0HULess_6ec5b0@@@Z  006ec5b0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsEffectsRenderer.cpp  ?DoInsertValue@ElementVector@port_006ec8a0@@QAEXPAUElement@2@ABU32@@Z  006ec8a0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsEffectsRenderer.cpp  ?ResourceInfoInit@cEffectsResources@@QAE_NXZ  006f1860  /O2 /MD /Gy /TP /EHsc /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsEffectsRenderer.cpp  ?CreateResource@cEffectsResources@@QAE_NIIPAPAUModel98@@@Z  006f1c40  /O2 /MD /Gy /TP /EHsc /GS- /Isrc/game/include

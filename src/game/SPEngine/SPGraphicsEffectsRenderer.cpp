@@ -7140,16 +7140,22 @@ bool cEffectsResources::LookupAndUse(unsigned a, unsigned b, ResSub** out, unsig
     return true;
 }
 
+struct EffectModel_006f1c40 {
+    int mData[0x26];
+    EffectModel_006f1c40();   // 0x006ebf50
+    static void* operator new(size_t size, const char* name) { return ::operator new[](size, name, 0, 0, 0, 0); }
+    static void operator delete(void* memory, const char* name);
+};
 // @ 0x006f1c40
 bool cEffectsResources::CreateResource(unsigned a, unsigned b, Model98** out)
 {
+    RefGuard refA;
+    RefGuard refB;
     ResKey3 key;
     key.instance = a;
     key.type = 0xe6bce5;
     key.group = b;
 
-    RefGuard refA;
-    RefGuard refB;
     if (!mpManager->Lookup2(&key, refB.addr(), refA.addr(), 0, 0, 0, 0, 0))
     {
         key.type = 0x2f4e681b;
@@ -7159,12 +7165,11 @@ bool cEffectsResources::CreateResource(unsigned a, unsigned b, Model98** out)
             return false;
     }
 
-    Model98* raw = (Model98*)operator new[](0x98, "Graphics", 0, 0, 0, 0);
-    *out = raw ? raw->Init() : 0;
+    *out = (Model98*)new ("Graphics") EffectModel_006f1c40();
     if (refA.get())
     {
         FUN_006ac0a0(4, (CacheHolder*)(refA.get()));
-        (*out)->UpdateFromResource(refB.get());
+        (*out)->UpdateFromResource(refA.get());
     }
     else
     {
