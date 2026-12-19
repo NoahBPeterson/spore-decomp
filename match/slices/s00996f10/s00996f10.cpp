@@ -269,22 +269,6 @@ struct FrameMapPair { unsigned hash; void* win; };
 struct FrameMapVM {                      // vector_map<hash, WinXHTML*> part of cXHTMLFrameSet
     bool insert(void* win, const wchar_t* name);
 };
-// @ 0x00997350
-bool FrameMapVM::insert(void* win, const wchar_t* name)
-{
-    char* self = (char*)this;
-    FrameMapPair v;
-    v.hash = (unsigned)FUN_00932f30(name, 0x811c9dc5, 0);
-    v.win = win;
-    char* end = *(char**)(self + 0x10);
-    char* low = (char*)FUN_00d01260(*(void**)(self + 0xc), end, &v.hash, (void*)(unsigned)*(unsigned char*)(self + 0x20));
-    if (low != end && *(unsigned*)low <= v.hash)
-        return false;
-    ((void(__thiscall*)(char*, void*, void*))FUN_009970e0)(self + 0xc, low, &v);
-    char* iface = (char*)win + 4;
-    (*(void(__thiscall**)(char*, char*))((char*)*(void**)iface + 0x104))(iface, self);
-    return true;
-}
 
 // ---------------------------------------------------------------- 00996f10 deque::erase
 // @ 0x00996f10
@@ -766,3 +750,144 @@ bool FrameSet::Bind(int** a1, int id, int* a3)
     }
     return false;
 }
+
+// ---------------------------------------------------------------------------
+// 0x00997350: the same code as 0x00997350, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00997350 {
+struct FrameOwner;
+unsigned __cdecl HashString(const wchar_t* pText, unsigned nSeed, int nCase);                                // 0x00932f30
+struct IWindow {
+    virtual void v00();
+    virtual void v04();
+    virtual void v08();
+    virtual void v0c();
+    virtual void v10();
+    virtual void v14();
+    virtual void v18();
+    virtual void v1c();
+    virtual void v20();
+    virtual void v24();
+    virtual void v28();
+    virtual void v2c();
+    virtual void v30();
+    virtual void v34();
+    virtual void v38();
+    virtual void v3c();
+    virtual void v40();
+    virtual void v44();
+    virtual void v48();
+    virtual void v4c();
+    virtual void v50();
+    virtual void v54();
+    virtual void v58();
+    virtual void v5c();
+    virtual void v60();
+    virtual void v64();
+    virtual void v68();
+    virtual void v6c();
+    virtual void v70();
+    virtual void v74();
+    virtual void v78();
+    virtual void v7c();
+    virtual void v80();
+    virtual void v84();
+    virtual void v88();
+    virtual void v8c();
+    virtual void v90();
+    virtual void v94();
+    virtual void v98();
+    virtual void v9c();
+    virtual void va0();
+    virtual void va4();
+    virtual void va8();
+    virtual void vac();
+    virtual void vb0();
+    virtual void vb4();
+    virtual void vb8();
+    virtual void vbc();
+    virtual void vc0();
+    virtual void vc4();
+    virtual void vc8();
+    virtual void vcc();
+    virtual void vd0();
+    virtual void vd4();
+    virtual void vd8();
+    virtual void vdc();
+    virtual void ve0();
+    virtual void ve4();
+    virtual void ve8();
+    virtual void vec();
+    virtual void vf0();
+    virtual void vf4();
+    virtual void vf8();
+    virtual void vfc();
+    virtual void v100();
+    virtual void AddListener(FrameOwner* pOwner);                   // +0x104
+};
+struct Object { virtual int AddRef(); };
+struct Frame : Object, IWindow {};                                  // IWindow is at +0x04
+struct Pair {
+    unsigned first;
+    Frame*   second;
+    Pair(unsigned a, Frame* b) : first(a), second(b) {}
+};
+struct Compare { char mData; };
+Pair* __cdecl LowerBound(Pair* pFirst, Pair* pLast, const unsigned& key, Compare compare);                   // 0x00d01260
+struct InsertResult {
+    Pair* first;
+    bool  second;
+    InsertResult(Pair* a, bool b) : first(a), second(b) {}
+};
+// eastl::vector_map<unsigned, Frame*>
+struct FrameMap {
+    Pair*   mpBegin;
+    Pair*   mpEnd;
+    Pair*   mpCapacity;
+    int     mnAllocator[2];
+    Compare mCompare;               // +0x14
+    Pair* insert_at(Pair* position, const Pair& value);             // 0x009970e0
+    __forceinline InsertResult insert(const Pair& value)
+    {
+        Pair* const it = LowerBound(mpBegin, mpEnd, value.first, mCompare);
+        if (it != mpEnd && !(value.first < it->first))
+            return InsertResult(it, false);
+        return InsertResult(insert_at(it, value), true);
+    }
+};
+struct FrameOwner {
+    int      mnData0[3];
+    FrameMap mFrames;               // +0x0c
+    bool AddFrame(Frame* pFrame, const wchar_t* pName);
+};
+
+// The body is here, as in the original template: cl then knows what the call doesn't change.
+__declspec(noinline) Pair* __cdecl LowerBound(Pair* pFirst, Pair* pLast, const unsigned& key, Compare compare)  // 0x00d01260
+{
+    int nCount = (int)(pLast - pFirst);
+    while (nCount > 0) {
+        Pair* p = pFirst;
+        const int nHalf = nCount >> 1;
+        p += nHalf;
+        if (p->first < key) {
+            pFirst = ++p;
+            nCount -= nHalf + 1;
+        }
+        else {
+            nCount = nHalf;
+        }
+    }
+    return pFirst;
+}
+
+// @ 0x00997350
+bool FrameOwner::AddFrame(Frame* pFrame, const wchar_t* pName)
+{
+    const Pair value(HashString(pName, 0x811c9dc5, 0), pFrame);
+    if (mFrames.insert(value).second) {
+        pFrame->AddListener(this);
+        return true;
+    }
+    return false;
+}
+}  // namespace port_00997350
