@@ -66,3 +66,4 @@
 ../src/game/SPEngine/_at_00680000.cpp  ??0Vec_682740@@QAE@ABU0@@Z  00682740  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/_at_00680000.cpp  ??0Obj2A10@@QAE@ABU0@@Z  00682a10  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEngine/_at_00680000.cpp  ?Begin@Coder_s0068_e670@@QAEDD@Z  0068eef0  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/SPEngine/_at_00680000.cpp  ??0cPropertyList_00683e90@@QAE@XZ  00683e90  /O2 /MD /Gy /TP /Isrc/game/include
