@@ -283,16 +283,11 @@ void FUN_00ec8270(evec<Pair>* v)
 {
     v->push_back(Pair(0, -1));
     v->push_back(Pair(8, -1));
-    WorldMgr* w = GetWorld();
-    char* it = w->begin;
-    if (it == w->end)
-        return;
-    do {
-        int id = *(int*)it;
-        if (((ObjPool*)*(char**)(g_pMagic + 0x74))->GetObj(id)->FUN_00f25330() == 1)
-            v->push_back(Pair(2, id));
-        it += 0x27e8;
-    } while (it != GetWorld()->end);
+    for (char* it = GetWorld()->begin; it != GetWorld()->end; it += 0x27e8) {
+        const Pair entry(2, *(int*)it);
+        if (GetPool()->GetObj(entry.second)->FUN_00f25330() == 1)
+            v->push_back(entry);
+    }
 }
 
 // ---------------------------------------------------------------------------
