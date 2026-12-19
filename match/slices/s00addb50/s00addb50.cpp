@@ -441,51 +441,6 @@ unsigned int __fastcall FUN_00addfa0(void* self, int /*edx*/, unsigned int* para
 }
 
 // ================================================================================
-// 0x00ade060 -- map find-or-insert (camera info payload)
-// ================================================================================
-// @ 0x00ade060
-unsigned int __fastcall FUN_00ade060(void* self, int /*edx*/, unsigned int* param_2)
-{
-    HTbl* h = (HTbl*)self;
-    unsigned int out;
-    h->findKey(&out, param_2);
-    if (out != (unsigned int)h->arr[h->count])
-        return out + 4;
-
-    unsigned char tmp[0x78];
-    CamInfo* src = (CamInfo*)(tmp + 0x18);
-    src->f00 = *(unsigned int*)&g_167a548;
-    src->f04 = *(unsigned int*)&g_167a54c;
-    src->f08 = *(unsigned int*)&g_167a550;
-    src->f0c = 0;
-    src->f10 = 0;
-    src->f14 = 0;
-    src->f18 = 0;
-    src->f1c = *(unsigned int*)&g_1485720;
-    src->f20 = *(unsigned int*)&g_1485720;
-    src->f24 = *(unsigned int*)&g_1485720;
-    src->f28 = *(unsigned int*)&g_1485720;
-    src->f2c = 0;
-
-    *(unsigned int*)(tmp + 0x44) = 0;
-    *(unsigned int*)(tmp + 0x48) = *param_2;
-
-    CamInfo* dest = (CamInfo*)(tmp + 0x4c);
-    dest->assign(src);
-
-    bool flag = false;
-    unsigned int res;
-    ((NameTbl*)self)->MapInsertB(&res, (void*)(tmp + 0x48), flag);
-    void* r1 = *(void**)(tmp + 0x78);
-    if (r1 != 0)
-        VFN(r1, 0xc0, TC_v0)(r1);
-    void* r2 = *(void**)(tmp + 0x44);
-    if (r2 != 0)
-        VFN(r2, 0xc0, TC_v0)(r2);
-    return res + 4;
-}
-
-// ================================================================================
 // 0x00ade190 -- eastl vector<AutoRefCount>::push_back
 // ================================================================================
 // @ 0x00ade190
@@ -720,3 +675,129 @@ void __fastcall FUN_00ade680(void* self, int /*edx*/)
     if (p[0x19] > 1)
         operator_delete((void*)p[0x18]);
 }
+
+// ---------------------------------------------------------------------------
+// 0x00ade060: the same code as 0x00ade060, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00ade060 {
+struct Vector3 { float x, y, z; Vector3(const Vector3& v) : x(v.x), y(v.y), z(v.z) {} };
+struct Quaternion {
+    float x, y, z, w;
+    Quaternion() {}
+    Quaternion(float a, float b, float c, float d) : x(a), y(b), z(c), w(d) {}
+};
+struct ColorRGBA {
+    float r, g, b, a;
+    ColorRGBA(float x, float y, float z, float w) : r(x), g(y), b(z), a(w) {}
+};
+extern const Vector3 gvZero;                                        // 0x0167a548
+struct Object {
+    virtual void v00();
+    virtual void v04();
+    virtual void v08();
+    virtual void v0c();
+    virtual void v10();
+    virtual void v14();
+    virtual void v18();
+    virtual void v1c();
+    virtual void v20();
+    virtual void v24();
+    virtual void v28();
+    virtual void v2c();
+    virtual void v30();
+    virtual void v34();
+    virtual void v38();
+    virtual void v3c();
+    virtual void v40();
+    virtual void v44();
+    virtual void v48();
+    virtual void v4c();
+    virtual void v50();
+    virtual void v54();
+    virtual void v58();
+    virtual void v5c();
+    virtual void v60();
+    virtual void v64();
+    virtual void v68();
+    virtual void v6c();
+    virtual void v70();
+    virtual void v74();
+    virtual void v78();
+    virtual void v7c();
+    virtual void v80();
+    virtual void v84();
+    virtual void v88();
+    virtual void v8c();
+    virtual void v90();
+    virtual void v94();
+    virtual void v98();
+    virtual void v9c();
+    virtual void va0();
+    virtual void va4();
+    virtual void va8();
+    virtual void vac();
+    virtual void vb0();
+    virtual void vb4();
+    virtual void vb8();
+    virtual void vbc();
+    virtual void Release();                                         // +0xc0
+};
+struct ObjectPtr {
+    Object* mpObject;
+    ObjectPtr() : mpObject(0) {}
+    ~ObjectPtr() { if (mpObject) mpObject->Release(); }
+};
+struct CameraInfo {
+    Vector3    mvPosition;
+    Quaternion mRotation;           // +0x0c
+    ColorRGBA  mColor;              // +0x1c
+    ObjectPtr  mpObject;            // +0x2c
+    __forceinline CameraInfo() : mvPosition(gvZero), mRotation(), mColor(1.0f, 1.0f, 1.0f, 1.0f) { mRotation = Quaternion(0.0f, 0.0f, 0.0f, 0.0f); }
+    CameraInfo(const CameraInfo& x);                                // 0x00ad7f00
+};
+struct Pair {
+    int        first;
+    CameraInfo second;
+    Pair(const int& a, const CameraInfo& b) : first(a), second(b) {}
+};
+struct HashNode { Pair mValue; HashNode* mpNext; };
+struct InsertTag { bool mbUnique; InsertTag(bool b) : mbUnique(b) {} };
+struct Iterator {
+    HashNode*  mpNode;
+    HashNode** mpBucket;
+    Iterator() {}
+    Iterator(HashNode* pNode, HashNode** pBucket) : mpNode(pNode), mpBucket(pBucket) {}
+    Pair* operator->() const { return &mpNode->mValue; }
+    bool operator!=(const Iterator& x) const { return mpNode != x.mpNode; }
+};
+struct InsertResult { Iterator first; bool second; };
+// eastl::hash_map<int, CameraInfo>
+struct CameraMap {
+    int        mnHash;
+    HashNode** mpBucketArray;       // +0x04
+    unsigned   mnBucketCount;       // +0x08
+    Iterator end() { return Iterator(mpBucketArray[mnBucketCount], mpBucketArray + mnBucketCount); }
+    Iterator find(const int& key);                                  // 0x00ad9310
+    InsertResult insert(const Pair& value, InsertTag tag);          // 0x00adb590
+    inline HashNode* FindNode(const int& key)
+    {
+        const Iterator it(find(key));
+        return it.mpNode;
+    }
+    inline HashNode* Insert(const Pair& value)
+    {
+        const InsertResult result(insert(value, InsertTag(false)));
+        return result.first.mpNode;
+    }
+    CameraInfo& operator[](const int& key);
+};
+
+// @ 0x00ade060
+CameraInfo& CameraMap::operator[](const int& key)
+{
+    HashNode* const pNode = FindNode(key);
+    if (pNode != mpBucketArray[mnBucketCount])
+        return pNode->mValue.second;
+    return Insert(Pair(key, CameraInfo()))->mValue.second;
+}
+}  // namespace port_00ade060
