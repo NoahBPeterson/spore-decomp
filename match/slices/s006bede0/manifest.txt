@@ -9,3 +9,4 @@ slices/s006bede0/s006bede0.cpp  ?DoInsertValue@HoleTree@@QAE?AUHolePairIB@@ABUHo
 slices/s006bede0/s006bede0.cpp  ?DoInsertValue@HashTable@port_006bf030@@QAE?AUInsertResult@2@ABUHashValue@2@UTrueType@2@@Z  006bf030  /O2 /MD /Gy /EHsc /TP /GS-
 slices/s006bede0/s006bede0.cpp  ?GetKeyList@PackedFileIndex@port_006bfa00@@QAEIPAUKeyVector@2@PAUKeyFilter@2@@Z  006bfa00  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 slices/s006bede0/s006bede0.cpp  ??AItemMap@port_006bf7d0@@QAEAAUItem@1@ABUKey@1@@Z  006bf7d0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+slices/s006bede0/s006bede0.cpp  ?GetSortedKeys@PackedFileIndex@port_006bfac0@@QAEIAAUKeyVector@2@@Z  006bfac0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

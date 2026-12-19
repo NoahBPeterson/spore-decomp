@@ -483,51 +483,6 @@ void* PFIndexModifiable::GetFiles(void* dst, void* filter)
 }
 
 // ---------------------------------------------------------------------------
-// @ 0x006bfac0  PFIndexModifiable::GetKeysSortedByPosition (header: GetAllFiles)
-// ---------------------------------------------------------------------------
-void* PFIndexModifiable::GetAllFiles(void* dst)
-{
-    PFItemsMap& map = itemsMapOf(this);
-    const uint32 n = map.mnElementCount;
-
-    ICoreAllocator* alloc = mpAllocator;
-    void* const pBase = ((void* (__thiscall*)(ICoreAllocator*, uint32, const char*, uint32))
-                             VT(alloc)[8 / 4])(alloc, n * 4, "Resource/PFIndex", 0);
-
-    HashNode** pBucket = map.mpBucketArray;
-    HashNode*  pNode   = *pBucket;
-    if (!pNode) {
-        do { ++pBucket; } while (!*pBucket);
-        pNode = *pBucket;
-    }
-    HashNode* const pEnd = (HashNode*)map.mpBucketArray[map.mnBucketCount];
-
-    void** pOut = (void**)pBase;
-    while (pNode != pEnd) {
-        *pOut++ = pNode;
-        pNode = pNode->mpNext;
-        while (!pNode) pNode = *++pBucket;
-    }
-
-    QuickSortPairs(pBase, pOut, 0);
-
-    VecOfKey* vec = (VecOfKey*)dst;
-    for (void** i = (void**)pBase; i < pOut; ++i) {
-        HashNode* node = (HashNode*)*i;
-        Key* slot = vec->mpEnd;
-        if (slot < vec->mpCap) {
-            vec->mpEnd = slot + 1;
-            if (slot) slot[0] = node->mValue.mKey;
-        } else {
-            VecOfKey_DoInsertKey(vec, slot, &node->mValue.mKey);
-        }
-    }
-
-    ((void (__thiscall*)(ICoreAllocator*, void*, uint32))VT(alloc)[0xc / 4])(alloc, pBase, 0);
-    return (void*)n;
-}
-
-// ---------------------------------------------------------------------------
 // @ 0x006bf660  PFIndexModifiable::ReadFromMemory (header spelling: Read)
 // ---------------------------------------------------------------------------
 bool PFIndexModifiable::Read(void* data, uint32 a, uint32 count, int b)
@@ -932,3 +887,94 @@ Item& ItemMap::operator[](const Key& key)
     return insert(Value(key, Item())).first.mpNode->mValue.second;
 }
 }  // namespace port_006bf7d0
+
+// ---------------------------------------------------------------------------
+// 0x006bfac0: the same code as 0x006bfac0, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_006bfac0 {
+struct Key { unsigned mnInstance, mnType, mnGroup; };
+struct Node {
+    Key   mKey;
+    char  mData0c[0x1c];
+    Node* mpNext;                   // +0x28
+};
+struct Iterator {
+    Node*  mpNode;
+    Node** mpBucket;
+    Iterator(Node** pBucket) : mpNode(*pBucket), mpBucket(pBucket) {}
+    Iterator(const Iterator& x) : mpNode(x.mpNode), mpBucket(x.mpBucket) {}
+    void IncrementBucket()
+    {
+        ++mpBucket;
+        while (*mpBucket == 0)
+            ++mpBucket;
+        mpNode = *mpBucket;
+    }
+    void Increment()
+    {
+        mpNode = mpNode->mpNext;
+        while (mpNode == 0)
+            mpNode = *++mpBucket;
+    }
+    Iterator& operator++() { Increment(); return *this; }
+    bool operator!=(const Iterator& x) const { return mpNode != x.mpNode; }
+};
+struct KeyVector {
+    Key* mpBegin;
+    Key* mpEnd;
+    Key* mpCapacity;
+    void DoInsertValue(Key* pPosition, const Key& key);             // 0x004e3e10
+    void push_back(const Key& key)
+    {
+        if (mpEnd < mpCapacity)
+            ::new (mpEnd++) Key(key);
+        else
+            DoInsertValue(mpEnd, key);
+    }
+};
+struct Allocator {
+    virtual void v00(); virtual void v04();
+    virtual void* Alloc(unsigned nSize, const char* pName, unsigned nFlags);                                  // +0x08
+    virtual void Free(void* p, unsigned nSize);                     // +0x0c
+};
+struct ItemMap {
+    int      mnData0;
+    Node**   mpBucketArray;         // +0x04
+    unsigned mnBucketCount;         // +0x08
+    unsigned mnElementCount;        // +0x0c
+    Iterator begin()
+    {
+        Iterator it(mpBucketArray);
+        if (!it.mpNode)
+            it.IncrementBucket();
+        return it;
+    }
+    Iterator end() { return Iterator(mpBucketArray + mnBucketCount); }
+    unsigned size() const { return mnElementCount; }
+};
+struct CompareOffset {};
+void __cdecl sort(Node** pFirst, Node** pLast, CompareOffset compare);                                          // 0x006bf870
+extern const char kAllocName[];     // 0x0140a248
+struct PackedFileIndex {
+    virtual void v00();
+    Allocator* mpAllocator;         // +0x04
+    char       mData8[0x20];
+    ItemMap    mItems;              // +0x28
+    unsigned GetSortedKeys(KeyVector& keys);
+};
+
+// @ 0x006bfac0
+unsigned PackedFileIndex::GetSortedKeys(KeyVector& keys)
+{
+    const unsigned nCount = mItems.size();
+    Node** const pSorted = (Node**)mpAllocator->Alloc(nCount * sizeof(Node*), kAllocName, 0);
+    Node** pSortedEnd = pSorted;
+    for (Iterator it = mItems.begin(), itEnd = mItems.end(); it != itEnd; ++it)
+        *pSortedEnd++ = it.mpNode;
+    sort(pSorted, pSorted + nCount, CompareOffset());
+    for (Node** p = pSorted; p < pSortedEnd; ++p)
+        keys.push_back((*p)->mKey);
+    mpAllocator->Free(pSorted, 0);
+    return nCount;
+}
+}  // namespace port_006bfac0
