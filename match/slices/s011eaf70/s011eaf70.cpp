@@ -393,10 +393,34 @@ struct RwArenaTable
 			mAllocator->Free(oldResource);
 		}
 	}
+
+	void Reserve(unsigned int capacity);
+	__forceinline void Resize(unsigned int count)
+	{
+		Reserve(count);
+		mCount = count;
+	}
+	__forceinline unsigned int Append(const T& value)
+	{
+		const unsigned int index = mCount;
+		Resize(index + 1);
+		mItems[index] = value;
+		return index;
+	}
 };
 
-struct SubrefRecord { unsigned int mWords[2]; };
-struct SubrefDictEntry { unsigned int mWords[6]; };
+struct SubrefRecord
+{
+	unsigned int mA, mB;
+	SubrefRecord() { memset(this, 0, sizeof(*this)); }
+};
+struct SubrefDictEntry
+{
+	unsigned int mA, mB, mC, mD, mE, mF;
+	SubrefDictEntry() { memset(this, 0, sizeof(*this)); }
+};
+template <> __forceinline void RwArenaTable<SubrefRecord>::Reserve(unsigned int capacity) { ((RwArenaSubrefsData*)this)->growRec(capacity); }
+template <> __forceinline void RwArenaTable<SubrefDictEntry>::Reserve(unsigned int capacity) { ((RwArenaSubrefsData*)this)->growDict(capacity); }
 
 // @ 0x11eb1d0
 void RwArenaSubrefsData::growRec(unsigned int requested)
@@ -454,29 +478,18 @@ int* RwArenaSubrefsData::ctor(int arg)
 // record index used.
 // ---------------------------------------------------------------------------------------------------------
 // @ 0x11eb490
+struct ArenaSubreferences
+{
+	RwArenaTable<SubrefRecord>    mRecords;      // +0x00
+	RwArenaTable<SubrefDictEntry> mDictionary;   // +0x20
+};
+
 unsigned int RwArenaSubrefsData::addNew()
 {
-	int* self = (int*)this;
-	unsigned int old = (unsigned int)self[7];
-	unsigned int idx = old + 1;
-	unsigned int zero = 0;
-	((RwArenaSubrefsData*)self)->growRec(idx);
-
-	unsigned int* rec = (unsigned int*)self[5];
-	self[7] = (int)idx;
-	rec[old * 2]     = zero;
-	rec[old * 2 + 1] = zero;
-
-	int* dict = self + 8;
-	unsigned int old2 = (unsigned int)dict[7];
-	unsigned int idx2 = old2 + 1;
-	((RwArenaSubrefsData*)dict)->growDict(idx2);
-
-	unsigned int* d = (unsigned int*)dict[5];
-	dict[7] = (int)idx2;
-	unsigned int* e = (unsigned int*)((char*)d + (old2 * 3) * 8);
-	e[0] = zero; e[1] = zero; e[2] = zero; e[3] = zero; e[4] = zero; e[5] = zero;
-	return old;
+	ArenaSubreferences& self = *(ArenaSubreferences*)this;
+	const unsigned int index = self.mRecords.Append(SubrefRecord());
+	self.mDictionary.Append(SubrefDictEntry());
+	return index;
 }
 
 // ---------------------------------------------------------------------------------------------------------
