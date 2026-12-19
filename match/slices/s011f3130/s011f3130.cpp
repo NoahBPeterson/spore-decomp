@@ -237,43 +237,66 @@ int __fastcall FUN_011f3220(int desc)
 }
 
 
+// A vertex element in its packed form.
+struct PackedVertexElement
+{
+  u16 mStream;       // +0x0
+  u16 mOffset;       // +0x2
+  u8  mType;         // +0x4
+  u8  mMethod;       // +0x5
+  u8  mUsage;        // +0x6
+  u8  mUsageIndex;   // +0x7
+  u32 mElementType;  // +0x8
+};
+
+struct VertexDescriptorData
+{
+  u32 mDeclaration;               // +0x00
+  u32 mTypesHash;                 // +0x04
+  u32 mElementFlags;              // +0x08
+  u16 mNumElements;               // +0x0c
+  u8  mLockFlags;                 // +0x0e
+  u8  mStride0;                   // +0x0f
+  u32 mField10;                   // +0x10
+  u32 mField14;                   // +0x14
+  PackedVertexElement mElements[1];   // +0x18
+};
+
 // ===================================================================================
 //  FUN_011f34a0 @ 0x011f34a0 -- build a VertexDescriptor; 0=default array, else from src
 // @ 0x011f34a0
 // ===================================================================================
 u32* FUN_011f34a0(u32* param_1, int n, int src)
 {
-  u32* p = (u32*)*param_1;
-
-  p[0] = 0;
-  p[1] = 0;
-  p[2] = 0;
-  *(u16*)(p + 3) = (u16)n;
-  *(u8*)((char*)p + 0xe) = 0;
-  *(u8*)((char*)p + 0xf) = 0;
-  p[4] = 0;
-  p[5] = 0;
-
-  if (src == 0) {
-    for (int k = 0; k < n; ++k) {
-      u8* e = (u8*)p + 0x18 + 12 * k;
-      *(u16*)(e + 0) = 0;
-      *(u16*)(e + 2) = 0xffff;
-      e[4] = 0xff;
-      e[5] = 0x00;
-      e[6] = 0xff;
-      e[7] = 0xff;
-      *(u32*)(e + 8) = 0xffffffff;
+  VertexDescriptorData* const p = (VertexDescriptorData*)*param_1;
+  p->mDeclaration = 0;
+  p->mTypesHash = 0;
+  p->mElementFlags = 0;
+  p->mNumElements = (u16)n;
+  p->mLockFlags = 0;
+  p->mStride0 = 0;
+  p->mField10 = 0;
+  p->mField14 = 0;
+  if (src != 0) {
+    p->mLockFlags = 2;
+    while (n != 0) {
+      --n;
+      ((VD2*)p)->FUN_011f2f10(n, (PackedVertexElement*)src + n);
     }
-    return p;
+    FUN_011f3220((int)p);
+  } else {
+    while (n != 0) {
+      --n;
+      p->mElements[n].mStream = 0;
+      p->mElements[n].mOffset = 0xffff;
+      p->mElements[n].mType = 0xff;
+      p->mElements[n].mMethod = 0;
+      p->mElements[n].mUsage = 0xff;
+      p->mElements[n].mUsageIndex = 0xff;
+      p->mElements[n].mElementType = 0xffffffff;
+    }
   }
-
-  *(u8*)((char*)p + 0xe) = 2;
-  for (int k = n - 1; k >= 0; --k)
-    ((VD2*)p)->FUN_011f2f10(k, (void*)((char*)src + 12 * k));
-
-  FUN_011f3220((int)p);
-  return p;
+  return (u32*)p;
 }
 
 
