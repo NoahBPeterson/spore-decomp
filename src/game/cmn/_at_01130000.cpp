@@ -815,99 +815,111 @@ void __cdecl FUN_01133290(void)
 	}
 }
 
+struct Segment_011332c0 {
+    int mnLength;
+    int mnTarget;
+};
+struct Track_011332c0 {
+    int mnVoice;            // +0x00
+    char mPad04[0x2c];
+    float mfStep;           // +0x30
+    float mfTarget;                  // +0x34
+    float mfVolume;         // +0x38
+    int mnPitchStep;        // +0x3c
+    int mnPitch;            // +0x40
+    int mnLeft;             // +0x44
+    char mPad48[6];
+    unsigned char mnPeriodA;         // +0x4e
+    unsigned char mnPeriodB;         // +0x4f
+    unsigned char mnCountA; // +0x50
+    char mPad51[0xf];
+    signed char mnSegments;          // +0x60
+    signed char mnSegment;  // +0x61
+    char mPad62[6];
+    unsigned char mnCountB; // +0x68
+    unsigned char mnState;           // +0x69
+    char mPad6a[2];
+    Segment_011332c0* mpSegments;           // +0x6c
+    int mnField70;
+    int mnEffectA;                   // +0x74
+    int mnEffectB;                   // +0x78
+    short mnField7c;
+    short mnField7e;                 // +0x7e
+    int mnField80;
+};
+extern Track_011332c0* gTracks_011332c0;           // 0x016e7c78
+extern volatile int gFrame_011332c0;        // 0x016e7c24
 // @ 0x011332c0
 void __cdecl FUN_011332c0(void)
 {
-	// Keep the increment in memory: the original uses `add [g_frame], ebx` and therefore does not
-	// clobber ecx on the early-out path (the /GL caller keeps a live value in ecx across the call).
-	++*(volatile int*)&g_frame;
-	for (int i = 0; i < (int)g_numTimers; i++)
-		g_timers[i]();
-
-	if (g_numTracks <= 0)
-		return;
-
-	int off = 0;
-	for (int i = 0; i < (int)g_numTracks; i++)
-	{
-		SndTrack* t = (SndTrack*)((char*)g_tracks + off);
-		if (t->m_69 == 1)
-		{
-			if (t->m_index >= 0 && t->m_78 != 0)
-			{
-				t->m_68++;
-				if (t->m_4f <= (uint8_t)t->m_68)
-					t->m_68 = 0;
-				t->m_7e = 0;
-				FUN_011433b0(i);
-				FUN_01140890(i);
-			}
-
-			bool changed = false;
-			if (t->m_74 != 0)
-			{
-				t->m_50++;
-				changed = true;
-				if (t->m_4e <= (uint8_t)t->m_50)
-					t->m_50 = 0;
-			}
-
-			float fv = t->m_volStart;
-			if (fv != 0.0f)
-			{
-				float acc = t->m_volAcc + fv;
-				float maxv = t->m_volMax;
-				changed = true;
-				t->m_volAcc = acc;
-				bool done;
-				if (fv >= 0.0f)
-					done = !(acc < maxv);
-				else
-					done = !(maxv < acc);
-				if (done)
-				{
-					t->m_volStart = 0.0f;
-					t->m_volAcc = maxv;
-				}
-				if (t->m_volAcc < 0.0f)
-				{
-					FUN_011432a0(t->m_index);
-					off += 0x84;
-					continue;
-				}
-			}
-
-			t->m_countdown--;
-			if (t->m_step != 0)
-			{
-				t->m_stepBase += t->m_step;
-				changed = true;
-			}
-			if (t->m_countdown == 0)
-			{
-				t->m_61++;
-				if ((int8_t)t->m_60 <= (int8_t)t->m_61)
-				{
-					FUN_011432a0(t->m_index);
-					off += 0x84;
-					continue;
-				}
-				int cv = *(int*)((char*)t->m_table + t->m_61 * 8);
-				t->m_countdown = cv;
-				if (cv < 0)
-					t->m_countdown = 0x7fffffff;
-				t->m_step = (*(int*)((char*)t->m_table + t->m_61 * 8 + 4) * 0x10000 - t->m_stepBase)
-				            / t->m_countdown;
-			}
-
-			if (changed)
-			{
-				FUN_01143210(i);
-				FUN_0113fec0(i);
-			}
-		}
-		off += 0x84;
-	}
+    ++gFrame_011332c0;
+    for (int i = 0; i < g_numTimers; ++i)
+        g_timers[i]();
+    for (int i = 0; i < g_numTracks; ++i) {
+        Track_011332c0* const track = &gTracks_011332c0[i];
+        if (track->mnState == 1) {
+            if (track->mnVoice >= 0 && track->mnEffectB != 0) {
+                ++track->mnCountB;
+                if (track->mnCountB >= track->mnPeriodB)
+                    track->mnCountB = 0;
+                track->mnField7e = 0;
+                FUN_011433b0(i);
+                FUN_01140890(i);
+            }
+            int changed = 0;
+            if (track->mnEffectA != 0) {
+                ++track->mnCountA;
+                changed = 1;
+                if (track->mnCountA >= track->mnPeriodA)
+                    track->mnCountA = 0;
+            }
+            const float step = track->mfStep;
+            if (step != 0.0f) {
+                changed = 1;
+                track->mfVolume += step;
+                if (step < 0.0f) {
+                    if (track->mfVolume <= track->mfTarget) {
+                        track->mfVolume = track->mfTarget;
+                        track->mfStep = 0.0f;
+                    }
+                } else {
+                    if (track->mfVolume >= track->mfTarget) {
+                        track->mfVolume = track->mfTarget;
+                        track->mfStep = 0.0f;
+                    }
+                }
+                if (track->mfVolume < 0.0f) {
+                    FUN_011432a0(track->mnVoice);
+                    continue;
+                }
+            }
+            --track->mnLeft;
+            const int pitchStep = track->mnPitchStep;
+            const int left = track->mnLeft;
+            if (pitchStep != 0) {
+                track->mnPitch += pitchStep;
+                changed = 1;
+            }
+            if (left == 0) {
+                ++track->mnSegment;
+                const signed char index = track->mnSegment;
+                if (index >= track->mnSegments) {
+                    FUN_011432a0(track->mnVoice);
+                    continue;
+                }
+                const Segment_011332c0* const segment = &track->mpSegments[index];
+                const int length = segment->mnLength;
+                track->mnLeft = length;
+                if (length < 0)
+                    track->mnLeft = 0x7fffffff;
+                track->mnPitchStep = ((segment->mnTarget << 16) - track->mnPitch) / track->mnLeft;
+            }
+            if (changed) {
+                FUN_01143210(i);
+                FUN_0113fec0(i);
+            }
+        }
+    }
 }
 
 // @ 0x01133470
