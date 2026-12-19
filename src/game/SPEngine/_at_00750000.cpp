@@ -415,26 +415,96 @@ bool X_7565a0::FUN_007564b0(cJobRef* out)
   return true;
 }
 
+struct Job_00756650;
+typedef bool (*JobFunction_00756650)(cJob& job, void* data);
+struct JobManager_00756650 {
+    virtual void Slot0();
+    virtual void Slot1();
+    virtual void Slot2();
+    virtual void Slot3();
+    virtual bool CreateJob(Job_00756650** job);   // +0x10
+    virtual void Slot5();
+    virtual void Slot6();
+    virtual void Slot7();
+    virtual void Lock();   // +0x20
+    virtual void Unlock();   // +0x24
+};
+struct Job_00756650 {
+    void (*mpCallback)();   // +0x00
+    void* mpCallbackData;   // +0x04
+    int mData08[4];
+    unsigned int mnThreadAffinity;   // +0x18
+    int mnSlot;   // +0x1c
+    void AddRef();   // 0x0068f950
+    void Release();   // 0x00690120
+    void Resume();   // 0x006909b0
+    void AddWeakDependency(Job_00756650* job);   // 0x006913c0
+    bool Continuation(JobFunction_00756650 function, void* data);   // 0x0068f9f0
+    void SetOwner(void* owner);   // 0x0068f9b0
+    void SetCallback(void (*callback)(), void* data)
+    {
+        mpCallback = callback;
+        mpCallbackData = data;
+    }
+};
+struct JobRef_00756650 {
+    Job_00756650* mpObject;
+    JobRef_00756650() : mpObject(0) {}
+    JobRef_00756650(const JobRef_00756650& other) : mpObject(other.mpObject)
+    {
+        if (mpObject)
+            mpObject->AddRef();
+    }
+    ~JobRef_00756650()
+    {
+        if (mpObject)
+            mpObject->Release();
+    }
+    JobRef_00756650& operator=(const JobRef_00756650& other)
+    {
+        Job_00756650* const object = other.mpObject;
+        if (object != mpObject) {
+            Job_00756650* const old = mpObject;
+            if (object)
+                object->AddRef();
+            mpObject = object;
+            if (old)
+                old->Release();
+        }
+        return *this;
+    }
+    Job_00756650** AsPointer()
+    {
+        if (mpObject) {
+            Job_00756650* const old = mpObject;
+            mpObject = 0;
+            old->Release();
+        }
+        return &mpObject;
+    }
+    Job_00756650* operator->() const { return mpObject; }
+    operator Job_00756650*() const { return mpObject; }
+};
+struct JobKey_00756650 {
+    void* mInstance;
+    unsigned int mType;
+    int mGroup;
+    JobKey_00756650(void* instance, unsigned int type, int group) : mInstance(instance), mType(type), mGroup(group) {}
+};
 // @ 0x00756650
 bool CB24::FUN_00756650(cJobRef* out, void* b, int c, void* d)
 {
-  m0c = b;
-  m10 = 0xe6bce5;
-  m14 = c;
-  m18 = d;
-  cJobRef job;
-  IJobManager* mgr = SP::GetJobManager();
-  if (!mgr->CreateJob((void**)job.Out())) {
-    return false;
-  }
-  job.p->mpCallback = &FUN_00755d30;
-  job.p->mpCallbackData = this;
-  job.p->mThreadAffinity = 0x80000000u;
-  ((Ext*)job.p)->FUN_0068f9b0(this);
-  job.p->Resume();
-  cJobRef tmp(job);
-  *out = tmp;
-  return true;
+    (JobKey_00756650&)m0c = JobKey_00756650(b, 0xe6bce5, c);
+    m18 = d;
+    JobRef_00756650 job;
+    if (!((JobManager_00756650*)SP::GetJobManager())->CreateJob(job.AsPointer()))
+        return false;
+    job->SetCallback(&FUN_00755d30, this);
+    job->mnThreadAffinity = 0x80000000u;
+    job->SetOwner(this);
+    job->Resume();
+    *(JobRef_00756650*)out = JobRef_00756650(job);
+    return true;
 }
 
 // @ 0x00756790
