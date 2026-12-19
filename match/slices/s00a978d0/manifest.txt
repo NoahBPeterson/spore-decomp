@@ -9,3 +9,4 @@ slices/s00a978d0/s00a978d0.cpp  ?SetTransform@cGameEffect@Swarm@EA@@QAEXPAXPBUcS
 slices/s00a978d0/s00a978d0.cpp  ?FUN_00a984f0@@YAXXZ  00a984f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s00a978d0/s00a978d0.cpp  ?Destroy@EffectObjB@@QAEXXZ  00a98520  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s00a978d0/s00a978d0.cpp  ?FUN_00a985c0@@YAXPAXPAUEffectObjB2@@@Z  00a985c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast
+slices/s00a978d0/s00a978d0.cpp  ??0Effect@port_00a98340@@QAE@H@Z  00a98340  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
