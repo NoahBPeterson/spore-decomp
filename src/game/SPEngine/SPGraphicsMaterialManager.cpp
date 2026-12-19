@@ -1534,30 +1534,23 @@ void SP::cMaterialManager::RecreateShaders()
     }
 }
 
+static __forceinline void Delete_0070e5e0(void** slot, int method)
+{
+    void* a = *slot;
+    if (a != 0) {
+        ((void(__stdcall**)(void*, void*, void*))*(void**)g_device)[method](g_device, a, slot);
+        operator delete[](a);
+    }
+}
 // @ 0x0070e5e0
-void RebuildResources2(int self)
+void __fastcall RebuildResources2(int self)
 {
     int n = (*(int*)(self + 0x9c) - *(int*)(self + 0x98)) >> 2;
-    for (int i = 0; i < n; i++)
-    {
-        char* p = (char*)(*(int*)(*(int*)(self + 0x98) + i * 4) + 0x88);
-        for (int j = 0; j < 0x10; j++)
-        {
-            void* a = *(void**)(p - 0x40);
-            if (a != 0)
-            {
-                void** vt = *(void***)g_device;
-                ((void(__thiscall*)(void*, void*, void*))vt[0x16c / 4])(g_device, a, p - 0x40);
-                operator delete[](a);
-            }
-            void* b = *(void**)p;
-            if (b != 0)
-            {
-                void** vt = *(void***)g_device;
-                ((void(__thiscall*)(void*, void*, void*))vt[0x1a8 / 4])(g_device, b, p);
-                operator delete[](b);
-            }
-            p += 4;
+    for (int i = 0; i < n; i++) {
+        char* material = (*(char***)(self + 0x98))[i];
+        for (int j = 0; j < 0x10; j++) {
+            Delete_0070e5e0((void**)(material + 0x48) + j, 0x16c / 4);
+            Delete_0070e5e0((void**)(material + 0x88) + j, 0x1a8 / 4);
         }
     }
 }
