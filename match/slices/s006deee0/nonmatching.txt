@@ -1,3 +1,2 @@
 # va  diff-bytes  reason (complete, not byte-exact)
-006df170  77  eastl::make_heap<cClusterRect*>; identical make_heap/adjust_heap call shape, register assignment inside the parent loop differs
 006dfb00  183  eastl::quick_sort_impl<cClusterRect*,int,cRectAreaSort>; median/partition/recursion reproduced, value partition schedule differs
