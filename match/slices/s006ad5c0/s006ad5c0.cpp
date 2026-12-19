@@ -746,27 +746,7 @@ void cLRUCache::Do(unsigned n)
 // 006adb40  KRMap singleton ctor
 // ---------------------------------------------------------------------------
 struct BufObj { void Fn(); };             // 0x9265b0
-
-// @ 0x006adb40
-void* __fastcall FUN_006adb40(void* self)
-{
-    char* s = (char*)self;
-    *(void**)s = &vtbl_14093bc;
-    _InterlockedExchange((volatile long*)(s + 4), 0);
-    *(void**)s = &vtbl_14093cc;
-    *(unsigned char*)(s + 8) = 0;
-
-    char tmp[32];
-    ((Sub140*)tmp)->Init((void*)"App/cCache/KRMap");
-    FUN_006ad890(s + 0xc, 0, tmp);
-    ((BufObj*)tmp)->Fn();
-
-    _InterlockedExchange((volatile long*)(s + 0x48), 0);
-    _InterlockedExchange((volatile long*)(s + 0x4c), 0);
-    _InterlockedExchange((volatile long*)(s + 0x50), 0);
-    *(int*)(s + 0x54) = (*(volatile char*)0x154c478 != 0) ? 100 : 0;
-    return self;
-}
+void* __fastcall FUN_006adb40(void* self);
 
 // ---------------------------------------------------------------------------
 // 006adee0  hash_map::operator[] (find or insert)
@@ -932,3 +912,55 @@ Value& Map::operator[](const unsigned& key)
     return insert(Pair(key, Value())).first->second;
 }
 }  // namespace port_006adee0
+
+// ---------------------------------------------------------------------------
+// 0x006adb40: the same code as 0x006adb40, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_006adb40 {
+extern "C" long __cdecl _InterlockedExchange(long volatile* pTarget, long nValue);
+#pragma intrinsic(_InterlockedExchange)
+struct AtomicInt {
+    volatile long mnValue;
+    AtomicInt() { _InterlockedExchange(&mnValue, 0); }
+    AtomicInt(long n) { _InterlockedExchange(&mnValue, n); }
+};
+struct RefCounted {
+    AtomicInt mnRefCount;           // +0x04
+    RefCounted() : mnRefCount(0) {}
+    virtual ~RefCounted();
+};
+struct TextBase {
+    int mnData[8];
+    TextBase(const char* pText);                                    // 0x006ac140
+    ~TextBase();                                                    // 0x00926640
+};
+struct Text : TextBase {
+    Text(const char* pText) : TextBase(pText) {}
+};
+struct Cache {
+    int mnData[0xf];
+    Cache(const Text& name);                                        // 0x006ad890
+    ~Cache();
+};
+extern  bool gbUseLimit;                                        // 0x0154c478
+struct CacheStats {
+    AtomicInt mnHits;
+    AtomicInt mnMisses;
+    AtomicInt mnCount;
+    int       mnLimit;
+    CacheStats() : mnHits(0), mnMisses(0), mnCount(0), mnLimit(gbUseLimit ? 100 : 0) {}
+};
+struct ResourceCache : RefCounted {
+    bool       mbReady;             // +0x08
+    Cache      mCache;              // +0x0c
+    CacheStats mStats;              // +0x48
+    ResourceCache();
+    virtual ~ResourceCache();
+};
+
+// @ 0x006adb40
+ResourceCache::ResourceCache()
+    : mbReady(false), mCache(Text("App/cCache/KRMap"))
+{
+}
+}  // namespace port_006adb40
