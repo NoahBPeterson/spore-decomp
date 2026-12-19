@@ -1225,27 +1225,48 @@ HashIter Hashtable::erase(HashIter it)
     return out;
 }
 
+struct SymbolStore_00a66d60 {
+    virtual void Slot0();
+    virtual void Slot1();
+    virtual void Slot2();
+    virtual void FreeName(void* name);   // +0x0c
+};
+struct Position_00a66d60 {
+    HashNode* mpNode;
+    HashNode** mpBucket;
+    Position_00a66d60(HashNode** bucket) : mpNode(*bucket), mpBucket(bucket) {}
+    Position_00a66d60(const Position_00a66d60& other) : mpNode(other.mpNode), mpBucket(other.mpBucket) {}
+    void IncrementBucket()
+    {
+        ++mpBucket;
+        while (*mpBucket == 0)
+            ++mpBucket;
+        mpNode = *mpBucket;
+    }
+};
+static inline bool operator!=(const Position_00a66d60& a, const Position_00a66d60& b) { return a.mpNode != b.mpNode; }
+struct Symbols_00a66d60 {
+    uint32_t mFunctors;   // +0x00
+    HashNode** mpBucketArray;   // +0x04
+    uint32_t mnBucketCount;   // +0x08
+    Position_00a66d60 begin()
+    {
+        Position_00a66d60 it(mpBucketArray);
+        if (it.mpNode == 0)
+            it.IncrementBucket();
+        return it;
+    }
+    Position_00a66d60 end() { return Position_00a66d60(mpBucketArray + mnBucketCount); }
+    Position_00a66d60 erase(Position_00a66d60 position);   // 0x00a66cc0
+};
 // @ 0x00a66d60
 bool SymbolManager::ClearClasses()
 {
-    Hashtable& h = mSymbols;
-    HashNode* node = *h.mpBucketArray;
-    HashNode** bucket = h.mpBucketArray;
-    if (!node) {
-        bucket = h.mpBucketArray + 1;
-        while (!*bucket)
-            ++bucket;
-        node = *bucket;
-    }
-    HashNode* end = h.mpBucketArray[h.mnBucketCount];
-    for (; node != end; ) {
-        mHashFunction(static_cast<const char*>(node->mValue));
-        HashIter it;
-        it.mpNode = node;
-        it.mpBucket = bucket;
-        HashIter r = h.erase(it);
-        node = r.mpNode;
-        bucket = r.mpBucket;
+    Position_00a66d60 it = ((Symbols_00a66d60&)mSymbols).begin();
+    const Position_00a66d60 last = ((Symbols_00a66d60&)mSymbols).end();
+    while (last != it) {
+        ((SymbolStore_00a66d60*)this)->FreeName(it.mpNode->mValue);
+        it = ((Symbols_00a66d60&)mSymbols).erase(it);
     }
     return true;
 }
