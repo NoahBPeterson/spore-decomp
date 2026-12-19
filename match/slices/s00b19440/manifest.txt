@@ -16,3 +16,7 @@ slices/s00b19440/s00b19440.cpp  ??0Elem38Vector@@QAE@ABU0@@Z  00b1a350  /O2 /MD 
 slices/s00b19440/s00b19440.cpp  ?F197b0@cInput@@QAE_NHHHH@Z  00b197b0  /O2 /MD /Gy /EHsc /TP /arch:SSE
 slices/s00b19440/s00b19440.cpp  ?OnButton@InputHandler@port_00b19810@@QAE_NHUButtonState@2@@Z  00b19810  /O2 /MD /Gy /EHsc /TP /arch:SSE
 slices/s00b19440/s00b19440.cpp  ?FindByName@port_00b1a290@@YAHABUString@1@@Z  00b1a290  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+slices/s00b19440/s00b19440.cpp  ?OnKeyUp@InputHandler@port_00b19440@@QAE_NHH@Z  00b19440  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+slices/s00b19440/s00b19440.cpp  ?OnMouseUp@InputHandler@port_00b195f0@@QAE_NHMMH@Z  00b195f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+slices/s00b19440/s00b19440.cpp  ?OnMouseDown@InputHandler@port_00b194d0@@QAE_NHMMH@Z  00b194d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+slices/s00b19440/s00b19440.cpp  ?OnMouseMove@InputHandler@port_00b196a0@@QAE_NMMH@Z  00b196a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

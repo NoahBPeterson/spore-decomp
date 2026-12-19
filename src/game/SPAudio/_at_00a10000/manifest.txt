@@ -31,3 +31,4 @@
 ../src/game/SPAudio/_at_00a10000.cpp  ??0?$FixedHashMap@$0DC@$0M@$0DD@U?$HashTable@$0DC@$0M@$03@FixedHash@@@FixedHash@@QAE@ABUKeyHash@1@ABUKeyEqual@1@@Z  00a144c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPAudio/_at_00a10000.cpp  ??1Group_00a14380@@UAE@XZ  00a14380  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/_at_00a10000.cpp  ??0Ability_00a107a0@@QAE@XZ  00a107a0  /O2 /MD /Gy /TP /EHsc /GS- /Isrc/game/include
+../src/game/SPAudio/_at_00a10000.cpp  ??0Group_00a145c0@@QAE@I@Z  00a145c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /EHsc /GS- /Isrc/game/include

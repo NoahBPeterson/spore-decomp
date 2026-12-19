@@ -873,53 +873,98 @@ bool HTTPFormURLEncodedPostBodyStream_s0094_5ed0::Write(const char* name, const 
 }
 }}  // namespace EA::Internet
 
-// @ 0x00946dc0
-HTTPMultipartFormDataPostBodyStream::HTTPMultipartFormDataPostBodyStream()
-{
-    mpVtbl = (void*)0x13fb5c8;
-    mpVtbl2 = (void*)0x13ef094;
-    _InterlockedExchange(&mnRefCount, 0);
-    mpVtbl = (void*)0x143f3e0;
-    mpVtbl2 = (void*)0x143f3d8;
-    mListAnchor.mpNext = &mListAnchor;
-    mListAnchor.mpPrev = &mListAnchor;
-    msBoundary.mpBegin = 0;
-    msBoundary.mpEnd = 0;
-    msBoundary.mpCapacity = 0;
-    msBoundary.RangeInitialize(0x20);
+struct AtomicInt_00946dc0 {
+    volatile long mnValue;
+    AtomicInt_00946dc0(long value) { _InterlockedExchange(&mnValue, value); }
+};
+struct BodyStreamBase_00946dc0 {
+    virtual void Slot0();
+};
+struct RefCounted_00946dc0 {
+    virtual void Slot0();
+    AtomicInt_00946dc0 mnRefCount;   // +0x04
+    RefCounted_00946dc0() : mnRefCount(0) {}
+};
+struct PartLink_00946dc0 {
+    PartLink_00946dc0* mpNext;
+    PartLink_00946dc0* mpPrev;
+};
+struct PartList_00946dc0 {
+    PartLink_00946dc0 mNode;   // +0x00
+    unsigned int mAllocator;   // +0x08
+    PartList_00946dc0() : mNode()
     {
-        char* p = msBoundary.mpBegin;
-        memcpy(p, S_(0x13fb554), 0x1f);
-        msBoundary.mpEnd = p + 0x1f;
-        *msBoundary.mpEnd = 0;
+        mNode.mpNext = &mNode;
+        mNode.mpPrev = &mNode;
     }
-    mnPosition = -1;
-    mnSize = 0;
-    mnState = 0;
-    mbFinal = false;
-    mLastDataType = 1;
-    mnTextStart = 0;
-    mpMemStream = 0;
-    mReadItr = &mListAnchor;
+    PartLink_00946dc0* begin() { return mNode.mpNext; }
+    PartLink_00946dc0* end() { return &mNode; }
+};
+struct String_00946dc0 {
+    char* mpBegin;   // +0x00
+    char* mpEnd;   // +0x04
+    char* mpCapacity;   // +0x08
+    unsigned int mAllocator;   // +0x0c
+    void AllocateSelf(unsigned int size);   // 0x00475ab0
+    String_00946dc0(const char* text, unsigned int length) : mpBegin(0), mpEnd(0), mpCapacity(0)
     {
-        void* mem = operator new(0x24, S_(0x143f3bc), 0, 0, 0, 0);
-        void* stream = 0;
-        if (mem) {
-            ((MemoryStream*)mem)->Construct(S_(0x143f3bc));
-            stream = mem;
-        }
-        void* old = mpMemStream;
-        if (stream != old) {
-            if (stream)
-                VCALL0(stream, 4);
-            mpMemStream = stream;
+        AllocateSelf(length + 1);
+        char* const begin = mpBegin;
+        memcpy(begin, text, length);
+        mpEnd = begin + length;
+        *mpEnd = 0;
+    }
+};
+struct MemoryStream_00946dc0 {
+    virtual void Slot0();
+    virtual int AddRef();
+    virtual int Release();
+    char mData[0x20];
+    MemoryStream_00946dc0(const char* name);   // 0x0093bd50
+    void SetOption(int option, float value);   // 0x0093bb40
+};
+struct MemoryStreamRef_00946dc0 {
+    MemoryStream_00946dc0* mpObject;
+    MemoryStreamRef_00946dc0() : mpObject(0) {}
+    MemoryStreamRef_00946dc0& operator=(MemoryStream_00946dc0* object)
+    {
+        MemoryStream_00946dc0* const old = mpObject;
+        if (object != old) {
+            if (object)
+                object->AddRef();
+            mpObject = object;
             if (old)
-                VCALL0(old, 8);
+                old->Release();
         }
-        ((EA::IO::GraphicsFactoryAsyncRequest*)mpMemStream)->SetProperty(1, 1.0f);
-        ((EA::IO::GraphicsFactoryAsyncRequest*)mpMemStream)->SetProperty(2, 0.0f);
-        ((EA::IO::GraphicsFactoryAsyncRequest*)mpMemStream)->SetProperty(3, *(const float*)0x13ef574);
+        return *this;
     }
+    MemoryStream_00946dc0* operator->() const { return mpObject; }
+};
+struct FormDataStream_00946dc0 : BodyStreamBase_00946dc0, RefCounted_00946dc0 {
+    PartList_00946dc0 mParts;   // +0x0c
+    String_00946dc0 mBoundary;   // +0x18
+    PartLink_00946dc0* mpReadPart;   // +0x28
+    int mnPosition;   // +0x2c
+    unsigned int mnSize;   // +0x30
+    int mnState;   // +0x34
+    bool mbFinal;   // +0x38
+    int mLastDataType;   // +0x3c
+    unsigned int mnTextStart;   // +0x40
+    MemoryStreamRef_00946dc0 mStream;   // +0x44
+    virtual void Slot0();
+    FormDataStream_00946dc0();
+};
+inline void* operator new(size_t, MemoryStream_00946dc0* where) { return where; }
+// @ 0x00946dc0
+FormDataStream_00946dc0::FormDataStream_00946dc0()
+    : mBoundary("EA_HTTP_REQUEST_SIMPLE_BOUNDARY", 0x1f), mnPosition(-1), mnSize(0), mnState(0), mbFinal(false), mLastDataType(1), mnTextStart(0)
+{
+    mpReadPart = &mParts.mNode;
+    void* const memory = operator new(sizeof(MemoryStream_00946dc0), "UTFInternet/MemoryStream", 0, 0, 0, 0);
+    mStream = memory ? new ((MemoryStream_00946dc0*)memory) MemoryStream_00946dc0("UTFInternet/MemoryStream") : 0;
+    mStream->SetOption(1, 1.0f);
+    mStream->SetOption(2, 0.0f);
+    mStream->SetOption(3, 1024.0f);
 }
 
 // @ 0x00946f10

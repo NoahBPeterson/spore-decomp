@@ -58,3 +58,4 @@
 ../src/game/SPGonzago/SPEmpire.cpp  ?PromoteHeap@@YAXPAUEmpireRef@@HHU1@UEmpireCmp@@@Z  00c32160  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPEmpire.cpp  ?AdjustHeap@@YAXPAUEmpireRef@@HHHU1@UEmpireCmp@@@Z  00c32a60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPEmpire.cpp  ?GetPartition@@YAPAUEmpireRef@@PAU1@0U1@UEmpireCmp@@@Z  00c338f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPEmpire.cpp  @FUN_00c326b0@8  00c326b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

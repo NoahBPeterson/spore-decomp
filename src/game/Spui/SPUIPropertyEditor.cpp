@@ -1052,38 +1052,36 @@ struct PUI81 : SP::cPropertyUI {
   void ProcessToggleButton81(EA::UTFWin::IWindow* w);
 };
 
+struct Rect_0081e070 {
+    float mLeft, mTop, mRight, mBottom;
+    Rect_0081e070(const Rect_0081e070& other) : mLeft(other.mLeft), mTop(other.mTop), mRight(other.mRight), mBottom(other.mBottom) {}
+    V2_81 Center() const { return V2_81((mRight + mLeft) * 0.5f, (mBottom + mTop) * 0.5f); }
+    float HalfHeight() const { return (mBottom - mTop) * 0.5f; }
+};
 // @ 0x0081e070
 void PUI81::UpdateVisible81()
 {
-  float half, lo;
-  V2_81 ctr(0, 0);
-  void* tmp;
-  IW81* par = (IW81*)VC081(void*, mScrollbar.mpObject, 0x10);
-  float* r = VC081(float*, par, 0x34);
-  float a = r[1], b = r[3];
-  ctr.y = (b + a) * 0.5f;
-  ctr.x = (r[0] + r[2]) * 0.5f;
-  half = (b - a) * 0.5f;
-  IW81* holder = reinterpret_cast<IW81*>(mHolderWindow.mpObject);
-  char* it = *holder->Begin(&tmp);
-  if (it != *holder->End(&tmp)) {
-    do {
-      lo = ctr.y - half + 80.0f;
-      float* rr = VC081(float*, NODE_ELEM81(it), 0x34);
-      float rect[4] = {rr[0], rr[1], rr[2], rr[3]};
-      void* p = VC081(void*, NODE_ELEM81(it), 0x10);
-      float out[2];
-      ((void(__thiscall*)(void*, float*, V2_81))VT81(p, 0xc0))(p, out, V2_81((rect[2] + rect[0]) * 0.5f, (rect[3] + rect[1]) * 0.5f));
-      float hh = (rect[3] - rect[1]) * 0.5f;
-      if (lo > out[1] + hh)
-        ((IW81*)NODE_ELEM81(it))->S7c(1, 0);
-      else if (out[1] - hh > ctr.y + half - 45.0f)
-        ((IW81*)NODE_ELEM81(it))->S7c(1, 0);
-      else
-        ((IW81*)NODE_ELEM81(it))->S7c(1, 1);
-      it = *(char**)it;
-    } while (it != *holder->End(&tmp));
-  }
+    IW81* const parent = (IW81*)VC081(void*, mEditorDialog.mpObject, 0x10);
+    const Rect_0081e070 area(*(const Rect_0081e070*)VC081(float*, parent, 0x34));
+    const V2_81 center = area.Center();
+    const float half = area.HalfHeight();
+    void* scratch;
+    char* it = *((IW81*)mHolderWindow.mpObject)->Begin(&scratch);
+    while (it != *((IW81*)mHolderWindow.mpObject)->End(&scratch)) {
+        const float lower = center.y - half + 80.0f;
+        const Rect_0081e070 rect(*(const Rect_0081e070*)VC081(float*, NODE_ELEM81(it), 0x34));
+        void* const owner = VC081(void*, NODE_ELEM81(it), 0x10);
+        float position[2];
+        ((void(__thiscall*)(void*, float*, V2_81))VT81(owner, 0xc0))(owner, position, rect.Center());
+        const float extent = rect.HalfHeight();
+        if (lower > position[1] + extent)
+            ((IW81*)NODE_ELEM81(it))->S7c(1, 0);
+        else if (position[1] - extent > center.y + half - 45.0f)
+            ((IW81*)NODE_ELEM81(it))->S7c(1, 0);
+        else
+            ((IW81*)NODE_ELEM81(it))->S7c(1, 1);
+        it = *(char**)it;
+    }
 }
 
 // @ 0x0081e230

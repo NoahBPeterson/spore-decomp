@@ -240,3 +240,168 @@ void SiftUp(u32* arr, int start, int pos, u32 value, cStrCmp comp)
     arr[pos] = value;
     cStrCmp_FreeStrings(comp);
 }
+
+// ---------------------------------------------------------------------------
+// 0x00d164d0: the same code as 0x00d164d0, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00d164d0 {
+struct Creature;
+struct Object {
+    virtual void Slot00() = 0;
+    virtual void Slot04() = 0;
+    virtual void Slot08() = 0;
+    virtual void Slot0c() = 0;
+    virtual void Slot10() = 0;
+    virtual void Slot14() = 0;
+    virtual void Slot18() = 0;
+    virtual void Slot1c() = 0;
+    virtual unsigned GetType() = 0;                                 // +0x20
+    virtual void Slot24() = 0;
+    virtual void Slot28() = 0;
+    virtual void Slot2c() = 0;
+    virtual void Slot30() = 0;
+    virtual void Slot34() = 0;
+    virtual void Slot38() = 0;
+    virtual void Slot3c() = 0;
+    virtual void Slot40() = 0;
+    virtual void Slot44() = 0;
+    virtual void Slot48() = 0;
+    virtual void Slot4c() = 0;
+    virtual void Slot50() = 0;
+    virtual void Slot54() = 0;
+    virtual void Slot58() = 0;
+    virtual void Slot5c() = 0;
+    virtual void Slot60() = 0;
+    virtual void Slot64() = 0;
+    virtual void Slot68() = 0;
+    virtual void Slot6c() = 0;
+    virtual void Slot70() = 0;
+    virtual void Slot74() = 0;
+    virtual void Slot78() = 0;
+    virtual void Slot7c() = 0;
+    virtual void Slot80() = 0;
+    virtual void Slot84() = 0;
+    virtual void Slot88() = 0;
+    virtual void Slot8c() = 0;
+    virtual void Slot90() = 0;
+    virtual void Slot94() = 0;
+    virtual void Slot98() = 0;
+    virtual void Slot9c() = 0;
+    virtual void Slota0() = 0;
+    virtual void Slota4() = 0;
+    virtual void Slota8() = 0;
+    virtual void Slotac() = 0;
+    virtual void Slotb0() = 0;
+    virtual void Slotb4() = 0;
+    virtual Creature* Cast(unsigned nType) = 0;                     // +0xb8
+    virtual int AddRef() = 0;                                       // +0xbc
+    virtual int Release() = 0;                                      // +0xc0
+};
+struct SpatialObject {
+    virtual void Slot00() = 0;
+    virtual void Slot04() = 0;
+    virtual void Slot08() = 0;
+    virtual void Slot0c() = 0;
+    virtual void Slot10() = 0;
+    virtual void Slot14() = 0;
+    virtual void Slot18() = 0;
+    virtual void Slot1c() = 0;
+    virtual void Slot20() = 0;
+    virtual void Slot24() = 0;
+    virtual void Slot28() = 0;
+    virtual void Slot2c() = 0;
+    virtual void Slot30() = 0;
+    virtual void Slot34() = 0;
+    virtual void Slot38() = 0;
+    virtual void Slot3c() = 0;
+    virtual void Slot40() = 0;
+    virtual void Slot44() = 0;
+    virtual void Slot48() = 0;
+    virtual void Slot4c() = 0;
+    virtual bool IsDead() = 0;                                      // +0x50
+};
+struct Creature {
+    char    mPad00[0x34];
+    char    mSpatial[0x170];            // +0x34
+    Object* mpAction;                   // +0x1a4
+    SpatialObject& Spatial() { return *(SpatialObject*)mSpatial; }
+};
+struct ObjectPtr {
+    Object* mpObject;
+    ~ObjectPtr()
+    {
+        if (mpObject)
+            mpObject->Release();
+    }
+    ObjectPtr& operator=(const ObjectPtr& x) { return operator=(x.mpObject); }
+    ObjectPtr& operator=(Object* p)
+    {
+        if (p != mpObject) {
+            Object* const pOld = mpObject;
+            if (p)
+                p->AddRef();
+            mpObject = p;
+            if (pOld)
+                pOld->Release();
+        }
+        return *this;
+    }
+};
+static inline Creature* ToCreature(const ObjectPtr& p) { return p.mpObject ? p.mpObject->Cast(0x36be278) : 0; }
+struct ObjectVector {
+    ObjectPtr* mpBegin;
+    ObjectPtr* mpEnd;
+    ObjectPtr* mpCapacity;
+    unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
+    ObjectPtr& operator[](unsigned n) { return mpBegin[n]; }
+    ObjectPtr& back() { return *(mpEnd - 1); }
+    void pop_back()
+    {
+        --mpEnd;
+        mpEnd->~ObjectPtr();
+    }
+};
+struct World {
+    int          mnData00[16];
+    ObjectVector mObjects;              // +0x40
+    ObjectVector* GetObjects() { return &mObjects; }
+};
+World* GetWorld();                                                  // 0x00d1bf00
+struct Catalog {
+    void Remove(void* p);                                           // 0x00b225d0
+};
+Catalog* GetCatalog();                                              // 0x00b3d300
+void RefreshSelection();                                            // 0x00ba1280
+extern bool gbRefresh;                                              // 0x0169dc20
+struct Selection {
+    int       mnData00[19];
+    ObjectPtr mSelected;                // +0x4c
+    void RemoveDead();
+};
+
+// @ 0x00d164d0
+void Selection::RemoveDead()
+{
+    ObjectVector& objects = GetWorld()->mObjects;
+    for (unsigned i = 0; i < objects.size();) {
+        if (objects[i].mpObject == mSelected.mpObject)
+            mSelected = 0;
+        {
+            Creature* const pCreature = ToCreature(objects[i]);
+            if (pCreature && pCreature->Spatial().IsDead()) {
+                objects[i] = objects.back();
+                objects.pop_back();
+                Object* const pAction = pCreature->mpAction;
+                if (pAction) {
+                    gbRefresh |= pAction->GetType() == 0x1be418e;
+                    GetCatalog()->Remove(pAction);
+                }
+                GetCatalog()->Remove(pCreature);
+                continue;
+            }
+        }
+        ++i;
+    }
+    RefreshSelection();
+}
+}  // namespace port_00d164d0

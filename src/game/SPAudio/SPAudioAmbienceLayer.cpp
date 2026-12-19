@@ -1,6 +1,7 @@
 // src/game/SPAudio/SPAudioAmbienceLayer.cpp -- migrated from slice(s) s00a35d20, s00a34e80 by tools/migrate/rewrite.py
 // Object file: SPAudio/SPAudioAmbienceLayer.obj.  Each function keeps its '// @ 0xVA' marker.
 
+#include "fixed_hash_map.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "EA/Allocator/FixedAllocatorBase.h"
@@ -739,53 +740,99 @@ void AmbRefPairVec::DoInsertValue(AmbRefPair* pos, AmbRefPair* value)
     mpCapacity = dst + newCap;
 }
 
+extern char gEmptyString_00a35aa0[];      // 0x01667bac
+struct Vector3_00a35aa0 {
+    float x, y, z;
+    Vector3_00a35aa0(const Vector3_00a35aa0& other) : x(other.x), y(other.y), z(other.z) {}
+    Vector3_00a35aa0(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
+    Vector3_00a35aa0() {}
+    Vector3_00a35aa0& operator=(const Vector3_00a35aa0& other)
+    {
+        x = other.x;
+        y = other.y;
+        z = other.z;
+        return *this;
+    }
+};
+extern const Vector3_00a35aa0 gZeroVector_00a35aa0;   // 0x0166e110
+struct Counted_00a35aa0 {
+    int mnRefCount;                // +0x08
+    Counted_00a35aa0() : mnRefCount(0) {}
+    virtual ~Counted_00a35aa0() {}
+};
+struct Handler_00a35aa0 {
+    virtual ~Handler_00a35aa0() {}
+    virtual bool HandleMessage(unsigned int id, void* message);
+};
+struct Config_00a35aa0 {
+    virtual int AddRef();
+    virtual int Release();
+};
+struct ConfigRef_00a35aa0 {
+    Config_00a35aa0* mpObject;
+    ConfigRef_00a35aa0() : mpObject(0) {}
+    ~ConfigRef_00a35aa0()
+    {
+        if (mpObject)
+            mpObject->Release();
+    }
+};
+struct String_00a35aa0 {
+    char* mpBegin;
+    char* mpEnd;
+    char* mpCapacity;
+    unsigned int mAllocator;
+    String_00a35aa0() : mpBegin(gEmptyString_00a35aa0), mpEnd(gEmptyString_00a35aa0), mpCapacity(gEmptyString_00a35aa0 + 1) {}
+    ~String_00a35aa0();
+};
+struct Vector_00a35aa0 {
+    void* mpBegin;
+    void* mpEnd;
+    void* mpCapacity;
+    unsigned int mAllocator[2];
+    Vector_00a35aa0() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    ~Vector_00a35aa0();
+};
+struct SmoothedVector_00a35aa0 {
+    Vector3_00a35aa0 mTarget;
+    Vector3_00a35aa0 mCurrent;
+    float mSpeed;
+    SmoothedVector_00a35aa0(Vector3_00a35aa0 value, Vector3_00a35aa0 current) : mTarget(value), mCurrent(current), mSpeed(0.0f) {}
+};
+typedef FixedHash::FixedHashMap<20, 12> PropertyMap_00a35aa0;   // constructor 0x00a1e320
+struct AmbienceLayer_00a35aa0 : Handler_00a35aa0, Counted_00a35aa0 {
+    ConfigRef_00a35aa0 mpConfig;          // +0x0c
+    String_00a35aa0 mName;                // +0x10
+    unsigned int mConfigId;        // +0x20
+    Vector_00a35aa0 mTags;                // +0x24
+    unsigned int mTagId;           // +0x38
+    SmoothedVector_00a35aa0 mPosition;    // +0x3c
+    float mThreshold;              // +0x58
+    unsigned int mSoundNameId;     // +0x5c
+    bool mbPlaying;                // +0x60
+    unsigned int mVoiceHandle;     // +0x64
+    float mLerpDuration;           // +0x68
+    float mRadius;                 // +0x6c
+    bool mbEmpty;                  // +0x70
+    Vector_00a35aa0 mPrimitives;          // +0x74
+    bool mbEnabled;                // +0x88
+    bool mbMuted;                  // +0x89
+    PropertyMap_00a35aa0 mProperties;     // +0x8c
+    String_00a35aa0 mLayerKey;            // +0x26c
+    bool mbInitialized;            // +0x27c
+    unsigned int mPropertyIds[4];  // +0x280
+    float mTotalTagWeight;         // +0x290
+    float mDensity;                // +0x294
+    AmbienceLayer_00a35aa0();
+    virtual ~AmbienceLayer_00a35aa0();
+    virtual bool HandleMessage(unsigned int id, void* message);
+};
 // @ 0x00a35aa0
-cAmbienceLayer* cAmbienceLayer::Construct()
+AmbienceLayer_00a35aa0::AmbienceLayer_00a35aa0()
+    : mConfigId(0), mTagId(0), mPosition(gZeroVector_00a35aa0, gZeroVector_00a35aa0), mThreshold(1e-12f), mSoundNameId(0), mbPlaying(false), mVoiceHandle(0),
+      mLerpDuration(0.0f), mRadius(0.0f), mbEmpty(true), mbEnabled(true), mbMuted(false), mbInitialized(false),
+      mTotalTagWeight(0.0f), mDensity(0.0f)
 {
-    static char* const kEmptyString = (char*)0x01667bac;
-    mRefCountVptr = 0x013ef094;
-    mRefCount = 0;
-    mHandlerVptr = 0x014530ac;
-    mRefCountVptr = 0x014530a8;
-    mpConfig = 0;
-    mName.mpBegin = kEmptyString;
-    mName.mpEnd = kEmptyString;
-    mName.mpCapacity = kEmptyString + 1;
-    mConfigId = 0;
-    mTags.mpBegin = 0;
-    mTags.mpEnd = 0;
-    mTags.mpCapacity = 0;
-    mTagId = 0;
-
-    mPositionLerp.mTarget.x = kZeroX;
-    mPositionLerp.mTarget.y = kZeroY;
-    mPositionLerp.mTarget.z = kZeroZ;
-    mPositionLerp.mCurrent.x = kZeroX;
-    mPositionLerp.mCurrent.y = kZeroY;
-    mPositionLerp.mCurrent.z = kZeroZ;
-    mPositionLerp.mSpeed = 0.0f;
-    mThreshold = 1e-12f;
-    mSoundNameId = 0;
-    mbPlaying = false;
-    mVoiceHandle = 0;
-    mLerpDuration = 0.0f;
-    mRadius = 0.0f;
-    mbEmpty = true;
-    mPrimitives.mpBegin = 0;
-    mPrimitives.mpEnd = 0;
-    mPrimitives.mpCapacity = 0;
-    mbEnabled = true;
-    mbMuted = false;
-    char hashA, hashB;
-    mProperties.ctor(&hashA, &hashB);
-    mLayerKey.mpBegin = kEmptyString;
-    mLayerKey.mpEnd = kEmptyString;
-    mLayerKey.mpCapacity = kEmptyString + 1;
-    mbInitialized = false;
-    mTotalTagWeight = 0.0f;
-    mDensity = 0.0f;
-    mStateFlags = 0;
-    return this;
 }
 
 // @ 0x00a35c00

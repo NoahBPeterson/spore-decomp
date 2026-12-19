@@ -2957,64 +2957,136 @@ void cAudioSystem::SendUDPMessage(char* hostPort, char* msg)
     }
 }
 
-// @ 0x00a459d0
-cAudioSystem::cAudioSystem()
-{
-    Base_System_ctor(this);
-    mSystem.mpVtblISystem = g_vtblSystemBase0;
-    mSystem.mpVtblMWHandler = g_vtblSystemBase1;
-    *(void**)this = g_vtblSystemPrimary;
-    *(void**)&mHandler = g_vtblSystemHandler;
-    mSystem.mpVtblISystem = g_vtblcSystemISystem;
-    mSystem.mpVtblMWHandler = g_vtblcSystemMWHandler;
-    mSystem.mpMsgServer = 0;
-    mSystem.mpMsgHandler = 0;
-    mSystem.mpMsgIDs = 0;
-    mSystem.mnMsgIDCount = 0;
-    mSystem.mnMsgPriority = 0;
-    mSystem.mpEAPDAllocator = g_vtblEAPDAllocator;
-    mSystem.mpCurrentContext = 0;
-    mSystem.mnCurrentContextAT = 0;
-    mSystem.mbShowPrimitives = 1;
-    mSystem.mbShowMic = 1;
-    mSystem.mbShowEffectiveGain = false;
-    cSPVector3 zero(g_vecZeroX, g_vecZeroY, g_vecZeroZ);
-    mSystem.mCameraPos = zero;
-    mSystem.mCameraLook = zero;
-    mSystem.mCameraUp = zero;
-    mSystem.mCameraRight = zero;
-    mSystem.mpMixModeManager.mpObject = 0;
-    mSystem.mpEventModifier.mpObject = 0;
-    mSystem.mpFactoryBinaryEAPD = 0;
-    mSystem.mpVoiceManager = 0;
-    mSystem.mTuneA = 0.0f;
-    mSystem.mnPolyphonyMP3 = 0;
-    mSystem.mnPolyphonyXAS = 0;
-    mSystem.mnPolyphonyVox = 0;
-    mSystem.mnPolyphonyFootsteps = 0;
-    mSystem.mnMaxMP3 = -1;
-    mSystem.mnMaxXAS = -1;
-    mSystem.mnMaxVox = -1;
-    mSystem.mnMaxFootsteps = -1;
-    mSystem.mTuneB = g_fDefaultTuneB;
-    mSystem.mpSocket = 0;
-    mSystem.mpCache = 0;
-    mSystem.mpPreferences = 0;
-    mSystem.mpGroupHandle = 0;
+struct Zero_00a459d0 {
+    float x, y, z;
+    Zero_00a459d0(const Zero_00a459d0& other) : x(other.x), y(other.y), z(other.z) {}
+};
+extern const Zero_00a459d0 gZeroVector_00a459d0;            // 0x0166f130
+extern wchar_t gEmptyString_00a459d0[];              // 0x01667bac
+struct Object_00a459d0 {
+    virtual int AddRef();
+    virtual int Release();
+};
+struct ObjectRef_00a459d0 {
+    Object_00a459d0* mpObject;
+    ObjectRef_00a459d0() : mpObject(0) {}
+    ~ObjectRef_00a459d0()
     {
-        char tmpA, tmpB;
-        ((FixedHashtable*)mSystem.mModelSoundIds)->ctor((int)&tmpA, (int)&tmpB);
+        if (mpObject)
+            mpObject->Release();
     }
-    mSystem.mn30c = 0;
-    mSystem.mAppDir.mpBegin = (wchar_t*)gEmptyString16;
-    mSystem.mAppDir.mpEnd = (wchar_t*)gEmptyString16;
-    mSystem.mAppDir.mpCapacity = (wchar_t*)g_1667bae;
-    mSystem.mPlaying.mRehashPolicy.mfMaxLoadFactor = g_fOne;
-    mSystem.mPlaying.mRehashPolicy.mfGrowthFactor = g_fTwo;
-    mSystem.mPlaying.mnElementCount = 0;
-    mSystem.mPlaying.mRehashPolicy.mnNextResize = 0;
-    mSystem.mPlaying.mnBucketCount = 1;
-    mSystem.mPlaying.mpBucketArray = (void**)gEmptyBucketArray;
+};
+struct System_00a459d0 {
+    virtual void SystemSlot();
+};
+struct Handler_00a459d0 {
+    virtual void HandlerSlot();
+};
+struct AudioSystemBase_00a459d0 : System_00a459d0, Handler_00a459d0 {
+    char mData[0x15bc10];
+    AudioSystemBase_00a459d0();                      // 0x00a33600
+    virtual ~AudioSystemBase_00a459d0();
+};
+struct EapdInterface_00a459d0 {
+    virtual void EapdSlot();
+};
+struct WindowHandler_00a459d0 {
+    virtual void WindowSlot();
+};
+struct MessageRegistration_00a459d0 {
+    void* mpServer;
+    void* mpHandler;
+    const unsigned int* mpIds;
+    unsigned int mnIdCount;
+    int mnPriority;
+    MessageRegistration_00a459d0() : mpServer(0), mpHandler(0), mpIds(0), mnIdCount(0), mnPriority(0) {}
+    ~MessageRegistration_00a459d0();
+};
+struct EapdAllocator_00a459d0 {
+    virtual void* Alloc(unsigned int size);
+};
+struct String_00a459d0 {
+    wchar_t* mpBegin;
+    wchar_t* mpEnd;
+    wchar_t* mpCapacity;
+    unsigned int mAllocator;
+    String_00a459d0() : mpBegin(gEmptyString_00a459d0), mpEnd(gEmptyString_00a459d0), mpCapacity(gEmptyString_00a459d0 + 1)
+    {
+        _ReadWriteBarrier();
+    }
+    ~String_00a459d0();
+};
+struct RehashPolicy_00a459d0 {
+    float mfMaxLoadFactor;
+    float mfGrowthFactor;
+    unsigned int mnNextResize;
+    RehashPolicy_00a459d0(float load = 1.0f) : mfMaxLoadFactor(load), mfGrowthFactor(2.0f), mnNextResize(0) {}
+};
+struct PlayingMap_00a459d0 {
+    unsigned int mFunctors;                   // +0x00
+    void** mpBucketArray;                     // +0x04
+    unsigned int mnBucketCount;               // +0x08
+    unsigned int mnElementCount;              // +0x0c
+    RehashPolicy_00a459d0 mRehashPolicy;             // +0x10
+    unsigned int mAllocator;                  // +0x1c
+    PlayingMap_00a459d0() : mpBucketArray(0), mnBucketCount(0), mnElementCount(0) { Reset(); }
+    void Reset()
+    {
+        mnBucketCount = 1;
+        mpBucketArray = (void**)gEmptyBucketArray;
+        mnElementCount = 0;
+        mRehashPolicy.mnNextResize = 0;
+    }
+    ~PlayingMap_00a459d0();
+};
+struct AudioSystem_00a459d0 : AudioSystemBase_00a459d0, EapdInterface_00a459d0, WindowHandler_00a459d0 {
+    MessageRegistration_00a459d0 mMessages;          // +0x15bc20
+    EapdAllocator_00a459d0 mEapdAllocator;           // +0x15bc34
+    ObjectRef_00a459d0 mpCurrentContext;             // +0x15bc38
+    int mnCurrentContext;                     // +0x15bc3c
+    bool mbShowPrimitives;                    // +0x15bc40
+    bool mbShowMicrophone;                    // +0x15bc41
+    bool mbShowEffectiveGain;                 // +0x15bc42
+    Zero_00a459d0 mCameraPosition;                   // +0x15bc44
+    Zero_00a459d0 mCameraLook;                       // +0x15bc50
+    Zero_00a459d0 mCameraUp;                         // +0x15bc5c
+    Zero_00a459d0 mCameraRight;                      // +0x15bc68
+    ObjectRef_00a459d0 mpMixModeManager;             // +0x15bc74
+    ObjectRef_00a459d0 mpEventModifier;              // +0x15bc78
+    ObjectRef_00a459d0 mpFactory;                    // +0x15bc7c
+    ObjectRef_00a459d0 mpVoiceManager;               // +0x15bc80
+    int mnPolyphony0;
+    int mnPolyphony1;
+    int mnPolyphony2;
+    int mnPolyphony3;
+    int mnMaximum0;
+    int mnMaximum1;
+    int mnMaximum2;
+    int mnMaximum3;
+    char mPadA4[0x34];
+    float mfTuneA;                            // +0x15bcd8
+    float mfTuneB;                            // +0x15bcdc
+    ObjectRef_00a459d0 mpSocket;                     // +0x15bce0
+    ObjectRef_00a459d0 mpCache;                      // +0x15bce4
+    ObjectRef_00a459d0 mpPreferences;                // +0x15bce8
+    ObjectRef_00a459d0 mpGroupHandle;                // +0x15bcec
+    FixedHash::FixedHashMap<20, 16> mModelSounds;   // +0x15bcf0
+    int mField30c;                            // +0x15bf24
+    String_00a459d0 mAppDirectory;                   // +0x15bf28
+    PlayingMap_00a459d0 mPlaying;                    // +0x15bf38
+    AudioSystem_00a459d0();
+    virtual ~AudioSystem_00a459d0();
+    virtual void EapdSlot();
+    virtual void WindowSlot();
+};
+// @ 0x00a459d0
+AudioSystem_00a459d0::AudioSystem_00a459d0()
+    : mnCurrentContext(0), mbShowPrimitives(true), mbShowMicrophone(true), mbShowEffectiveGain(false),
+      mCameraPosition(gZeroVector_00a459d0), mCameraLook(gZeroVector_00a459d0), mCameraUp(gZeroVector_00a459d0), mCameraRight(gZeroVector_00a459d0),
+      mnPolyphony0(0), mnPolyphony1(0), mnPolyphony2(0), mnPolyphony3(0),
+      mnMaximum0(-1), mnMaximum1(-1), mnMaximum2(-1), mnMaximum3(-1),
+      mfTuneA(0.0f), mfTuneB(0.00999999978f), mField30c(0)
+{
 }
 
 // @ 0x00a45cb0

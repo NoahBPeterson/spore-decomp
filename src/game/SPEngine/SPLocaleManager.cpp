@@ -604,42 +604,94 @@ extern "C" void __fastcall ClearLocaleDeque(LocaleDeque* dq)
     dq->mpLastBlock = dq->mpFirstBlock;
 }
 
+struct ListNodeBase_006960f0 {
+    ListNodeBase_006960f0* mpNext;
+    ListNodeBase_006960f0* mpPrev;
+};
+struct ListNode_006960f0 : ListNodeBase_006960f0 {
+    unsigned int mValue;   // +0x08
+};
+struct CoreAllocator_006960f0 {
+    virtual void Slot0();
+    virtual void Slot1();
+    virtual void* Alloc(unsigned int size, const char* name, unsigned int flags);   // +0x08
+    virtual void Free(void* block, unsigned int size);   // +0x0c
+};
+struct ListAllocator_006960f0 {
+    CoreAllocator_006960f0* mpCoreAllocator;
+    unsigned int mnFlags;
+    ListAllocator_006960f0(CoreAllocator_006960f0* allocator) : mpCoreAllocator(allocator), mnFlags(0) {}
+};
+inline void* operator new(size_t, unsigned int* where) { return where; }
+struct LocaleList_006960f0 {
+    ListNodeBase_006960f0 mNode;   // +0x00
+    ListAllocator_006960f0 mAllocator;   // +0x08
+    __forceinline LocaleList_006960f0(CoreAllocator_006960f0* allocator) : mNode(), mAllocator(allocator)
+    {
+        mNode.mpNext = &mNode;
+        mNode.mpPrev = &mNode;
+    }
+    __forceinline void Assign(const LocaleList_006960f0& other)
+    {
+        for (const ListNodeBase_006960f0* node = other.mNode.mpNext; node != &other.mNode; node = node->mpNext)
+            PushBack(static_cast<const ListNode_006960f0*>(node)->mValue);
+    }
+    __forceinline ~LocaleList_006960f0()
+    {
+        ListNodeBase_006960f0* node = mNode.mpNext;
+        while (node != &mNode) {
+            ListNodeBase_006960f0* const old = node;
+            node = node->mpNext;
+            mAllocator.mpCoreAllocator->Free(old, sizeof(ListNode_006960f0));
+        }
+    }
+    __forceinline void PushBack(const unsigned int value)
+    {
+        ListNode_006960f0* const node = (ListNode_006960f0*)mAllocator.mpCoreAllocator->Alloc(sizeof(ListNode_006960f0), 0, mAllocator.mnFlags);
+        new (&node->mValue) unsigned int(value);
+        node->mpNext = &mNode;
+        node->mpPrev = mNode.mpPrev;
+        mNode.mpPrev->mpNext = node;
+        mNode.mpPrev = node;
+    }
+};
+
+struct MessageBase_006960f0 {
+    virtual void Slot0();   // 0x013eb394
+    ~MessageBase_006960f0() {}
+};
+struct LocaleMessage_006960f0 : MessageBase_006960f0 {
+    const LocaleList_006960f0* mpList;   // +0x04
+    LocaleMessage_006960f0(const LocaleList_006960f0* list) : mpList(list) {}
+    virtual void Slot0();   // 0x01403d2c
+};
+struct MessageTarget_006960f0 {
+    virtual void Slot0();
+    virtual void Slot1();
+    virtual void Slot2();
+    virtual void Slot3();
+    virtual void Slot4();
+    virtual void Slot5();
+    virtual void Slot6();
+    virtual void Slot7();
+    virtual void Slot8();
+    virtual void Slot9();
+    virtual void Slot10();
+    virtual void Slot11();
+    virtual void Slot12();
+    virtual int Dispatch(const void* name, const LocaleMessage_006960f0& message);   // +0x34
+};
 // @ 0x006960f0
 namespace SP {
 int __stdcall BroadcastLocaleChange(const wchar_t* name, List16* list)
 {
     (void)name;
-    if (GetManager() == 0) return 0;
-
-    List16 head;
-    head.mAlloc = EA::Allocator::ICoreAllocator::GetDefaultAllocator();
-    head.mZero = 0;
-    head.mNext = &head;
-    head.mPrev = &head;
-    for (LocaleNode* n = static_cast<LocaleNode*>(list->mNext);
-         n != reinterpret_cast<LocaleNode*>(list);
-         n = n->mNext) {
-        LocaleNode* node = static_cast<LocaleNode*>(head.mAlloc->Alloc(0xc, 0, reinterpret_cast<unsigned>(head.mZero)));
-        node->mValue = n->mValue;
-        node->mNext = reinterpret_cast<LocaleNode*>(&head);
-        node->mPrev = static_cast<LocaleNode*>(head.mPrev);
-        static_cast<LocaleNode*>(head.mPrev)->mNext = node;
-        head.mPrev = node;
+    if (GetManager() != 0) {
+        LocaleList_006960f0 copy((CoreAllocator_006960f0*)EA::Allocator::ICoreAllocator::GetDefaultAllocator());
+        copy.Assign(*(const LocaleList_006960f0*)list);
+        return ((MessageTarget_006960f0*)GetManager())->Dispatch(name, LocaleMessage_006960f0(&copy));
     }
-
-    int result;
-    {
-        LocaleBroadcastMessage msg;
-        msg.mList = &head;
-        result = static_cast<ILocaleBroadcastTarget*>(GetManager())->Dispatch(list, &msg);
-    }
-    for (LocaleNode* n = static_cast<LocaleNode*>(head.mNext);
-         n != reinterpret_cast<LocaleNode*>(&head); ) {
-        LocaleNode* next = n->mNext;
-        head.mAlloc->Free(n, 0xc);
-        n = next;
-    }
-    return result;
+    return 0;
 }
 }  // namespace SP
 

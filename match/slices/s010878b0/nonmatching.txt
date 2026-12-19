@@ -1,7 +1,5 @@
 # va  diff-bytes  reason
 010878b0 472 havok-equivalent; equiv WEAK (185 valid, 92% cov, no mismatch)
-01087b00 364 havok-equivalent; equiv PASS (356 valid, 100% cov)
-01087ed0 291 havok-equivalent; equiv PASS (400 valid, 100% cov)
 010880e0 157 havok-equivalent; equiv PASS (400 valid, 100% cov)
 01088500 37 havok-equivalent; equiv PASS (400 valid, 100% cov)
 01088570 750 havok-equivalent; equiv PASS (400 valid, 100% cov)

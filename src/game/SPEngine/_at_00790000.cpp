@@ -4134,33 +4134,87 @@ void Slicer::Run(Mesh* mesh, Job_s0079_e950* job, UShortVec_s0079_e950* vecAllOu
     }
 }
 
+struct Resource_0079f7b0;
+struct ResourceSlot_0079f7b0 {
+    Resource_0079f7b0* mpResource;
+    explicit ResourceSlot_0079f7b0(Resource_0079f7b0* resource) : mpResource(resource) {}
+};
+inline void* operator new(size_t, ResourceSlot_0079f7b0* where) throw() { return where; }
+struct ResourceStorage_0079f7b0 {
+    void DoInsertValue(Resource_0079f7b0** position, Resource_0079f7b0* const& value);   // 0x006c1570
+};
+template <int kCount>
+struct ResourceArray_0079f7b0 {
+    Resource_0079f7b0** mpBegin;   // +0x00
+    Resource_0079f7b0** mpEnd;   // +0x04
+    Resource_0079f7b0** mpCapacity;   // +0x08
+    unsigned int mnAllocator;   // +0x0c
+    Resource_0079f7b0** mpPoolBegin;   // +0x10
+    unsigned int mnPad14;
+    Resource_0079f7b0* mBuffer[kCount];   // +0x18
+    ResourceArray_0079f7b0() : mpPoolBegin(mBuffer)
+    {
+        mpBegin = mpEnd = mBuffer;
+        mpCapacity = mpBegin + kCount;
+    }
+    ~ResourceArray_0079f7b0()
+    {
+        if (mpBegin && mpBegin != mpPoolBegin)
+            operator delete[](mpBegin);
+    }
+    void push_back(Resource_0079f7b0* const& value)
+    {
+        if (mpEnd < mpCapacity)
+            ::new ((ResourceSlot_0079f7b0*)mpEnd++) ResourceSlot_0079f7b0(value);
+        else
+            ((ResourceStorage_0079f7b0*)this)->DoInsertValue(mpEnd, value);
+    }
+    int size() const { return (int)(mpEnd - mpBegin); }
+};
+struct Entry_0079f7b0 {
+    Resource_0079f7b0* mpResource;
+    int mnValue;
+};
+struct EntryVector_0079f7b0 {
+    Entry_0079f7b0* mpBegin;
+    Entry_0079f7b0* mpEnd;
+    Entry_0079f7b0* mpCapacity;
+    int size() const { return (int)(mpEnd - mpBegin); }
+    Entry_0079f7b0& operator[](int index) { return mpBegin[index]; }
+    static Entry_0079f7b0* CopyElements(Entry_0079f7b0* first, Entry_0079f7b0* last, Entry_0079f7b0* result)
+    {
+        for (; first != last; ++result, ++first)
+            *result = *first;
+        return result;
+    }
+    static void DestroyElements(Entry_0079f7b0* first, Entry_0079f7b0* last)
+    {
+        for (; first < last; ++first)
+            first->~Entry_0079f7b0();
+    }
+    __forceinline Entry_0079f7b0* erase(Entry_0079f7b0* first, Entry_0079f7b0* last)
+    {
+        Entry_0079f7b0* const position = CopyElements(last, mpEnd, first);
+        DestroyElements(position, mpEnd);
+        mpEnd -= (last - first);
+        return first;
+    }
+    void clear() { erase(mpBegin, mpEnd); }
+};
 // @ 0x0079f7b0
 void ReleaseAndClear(RefVec* v)
 {
-    PtrFixedVec64 held;
-    int n = v->mpEnd - v->mpBegin;
-    for (int i = 0; i < n; i++) {
-        if (v->mpBegin[i].p != 0) {
-            if (held.mpEnd < held.mpCap) {
-                void** s = held.mpEnd++;
-                if (s)
-                    *s = (void*)v->mpBegin[i].p;
-            } else {
-                ((::FixedVec4*)&held)->DoInsertValue((unsigned int*)(held.mpEnd), (*(unsigned int const*)((void* const*)&v->mpBegin[i].p)));
-            }
-            v->mpBegin[i].p = 0;
+    EntryVector_0079f7b0& entries = *(EntryVector_0079f7b0*)v;
+    ResourceArray_0079f7b0<64> resources;
+    const int count = entries.size();
+    for (int i = 0; i < count; ++i) {
+        if (entries[i].mpResource) {
+            resources.push_back(entries[i].mpResource);
+            entries[i].mpResource = 0;
         }
     }
-    TeardownLightArrays(held.mpEnd - held.mpBegin, held.mpBegin);
-    // inlined vector::erase(begin(), end()): copy [end, end) down, then end -= count
-    RefElem* first = v->mpBegin;
-    RefElem* last = v->mpEnd;
-    RefElem* d = first;
-    for (RefElem* s = last; s != last; ++s, ++d) {
-        d->p = s->p;
-        d->x = s->x;
-    }
-    v->mpEnd -= (last - first);
+    TeardownLightArrays(resources.size(), (void**)resources.mpBegin);
+    entries.clear();
 }
 
 // globals this file uses, with the values the game starts with

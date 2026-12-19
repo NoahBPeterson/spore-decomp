@@ -285,46 +285,6 @@ AsyncNode** __fastcall FUN_006aec60(void* self, int, AsyncNode** out, AsyncNode*
                                     AsyncKey* key, int flag);
 void**      __fastcall FUN_006af080(void* self, int, AsyncKey* key);
 char        __fastcall FUN_006af150(void* self, int, AsyncKey* key, void** out, void* ctorArg);
-
-// ---------------------------------------------------------------------------
-// 006ae940  drain async requests whose jobs have finished
-// ---------------------------------------------------------------------------
-// @ 0x006ae940
-void __fastcall FUN_006ae940(void* self)
-{
-    Mutex2*    mutex = (Mutex2*)((char*)self + 0x10);
-    AsyncTree* tree  = (AsyncTree*)((char*)self + 0x40);
-    bool empty;
-    do {
-        void* job = 0;
-        mutex->Lock((void*)0x1409448);
-        empty = (tree->mCount == 0);
-        if (!empty) {
-            void* value = tree->mpCurrent->mpValue;
-            void* j = *(void**)((char*)value + 0x0c);      // AsyncRequest::mpAsync
-            if (j) {
-                F_68f950(j, 0);
-                job = j;
-            }
-            AsyncNode* node = tree->mpCurrent;
-            tree->mCount = tree->mCount - 1;
-            F_921580(node);
-            F_921880(node, &tree->mpRoot);
-            void* v = node->mpValue;
-            if (v)
-                ((void(__fastcall*)(void*, int))(*(void***)v)[1])(v, 0);
-            if (node < (AsyncNode*)tree->mpPoolBegin || node >= (AsyncNode*)tree->mpPoolEnd)
-                F_f47380(node);
-            else {
-                node->pLeft = tree->mpFree;
-                tree->mpFree = node;
-            }
-        }
-        mutex->Unlock();
-        if (job) F_692400(job, 0, 1);          // Cancel(true)
-        if (job) F_690120(job, 0);             // Release()
-    } while (!empty);
-}
 AsyncNode** __fastcall FUN_006aec60(void* self, int, AsyncNode** out, AsyncNode* hint,
                                     AsyncKey* key, int flag);
 
@@ -916,3 +876,122 @@ ObjectPtr& Map::operator[](const ResourceKey& key)
     return it->second;
 }
 }  // namespace port_006af080
+
+// ---------------------------------------------------------------------------
+// 0x006ae940: the same code as 0x006ae940, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_006ae940 {
+void __cdecl operator delete[](void*);
+struct Job {
+    void AddRef();                                                  // 0x0068f950
+    void Release();                                                 // 0x00690120
+    void Run(bool bWait);                                           // 0x00692400
+};
+struct JobPtr {
+    Job* mpObject;
+    JobPtr() : mpObject(0) {}
+    ~JobPtr() { if (mpObject) mpObject->Release(); }
+    JobPtr& operator=(Job* p)
+    {
+        if (p != mpObject) {
+            if (p)
+                p->AddRef();
+            Job* const pOld = mpObject;
+            mpObject = p;
+            if (pOld)
+                pOld->Release();
+        }
+        return *this;
+    }
+};
+struct Entry {
+    virtual int AddRef() = 0;
+    virtual int Release() = 0;
+    int  mnData04[2];
+    Job* mpJob;                         // +0x0c
+};
+struct EntryPtr {
+    Entry* mpObject;
+    ~EntryPtr() { if (mpObject) mpObject->Release(); }
+};
+struct NodeBase {
+    NodeBase* mpNodeRight;
+    NodeBase* mpNodeLeft;
+    NodeBase* mpNodeParent;
+    char      mnColor;
+};
+NodeBase* __cdecl RBTreeIncrement(const NodeBase* pNode);           // 0x00921580
+void __cdecl RBTreeErase(NodeBase* pNode, NodeBase* pAnchor);       // 0x00921880
+struct Node : NodeBase {
+    int      mKey[3];                   // +0x10
+    EntryPtr mpEntry;                   // +0x1c
+};
+// eastl::fixed_node_allocator
+struct NodePool {
+    struct Link { Link* mpNext; };
+    Link* mpHead;
+    void* mpNext;
+    void* mpPoolBegin;
+    void* mpPoolEnd;
+    void deallocate(void* p)
+    {
+        if (p >= mpPoolBegin && p < mpPoolEnd) {
+            ((Link*)p)->mpNext = mpHead;
+            mpHead = (Link*)p;
+        } else
+            operator delete[](p);
+    }
+};
+// eastl::fixed_map<Key, EntryPtr>
+struct JobMap {
+    int      mnCompare;
+    NodeBase mAnchor;                   // +0x04
+    unsigned mnSize;                    // +0x14
+    NodePool mAllocator;                // +0x18
+    bool empty() const { return mnSize == 0; }
+    Node* begin() { return static_cast<Node*>(mAnchor.mpNodeLeft); }
+    void DoFreeNode(Node* pNode)
+    {
+        pNode->~Node();
+        mAllocator.deallocate(pNode);
+    }
+    void erase(Node* pNode)
+    {
+        --mnSize;
+        RBTreeIncrement(pNode);
+        NodeBase* const pAnchor = &mAnchor;
+        RBTreeErase(pNode, pAnchor);
+        DoFreeNode(pNode);
+    }
+};
+struct Mutex {
+    int mnData[12];
+    void Lock(const int& nTimeout);                                 // 0x009221b0
+    void Unlock();                                                  // 0x00922270
+};
+extern const int gnTimeoutNone;                                     // 0x01409448
+struct JobQueue {
+    int    mnData00[4];
+    Mutex  mMutex;                      // +0x10
+    JobMap mJobs;                       // +0x40
+    void ProcessJobs();
+};
+
+// @ 0x006ae940
+void JobQueue::ProcessJobs()
+{
+    bool bDone;
+    do {
+        JobPtr pJob;
+        mMutex.Lock(gnTimeoutNone);
+        bDone = mJobs.mnSize == 0;
+        if (!bDone) {
+            pJob = mJobs.begin()->mpEntry.mpObject->mpJob;
+            mJobs.erase(mJobs.begin());
+        }
+        mMutex.Unlock();
+        if (pJob.mpObject)
+            pJob.mpObject->Run(true);
+    } while (!bDone);
+}
+}  // namespace port_006ae940

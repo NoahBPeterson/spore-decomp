@@ -20,3 +20,4 @@
 ../src/game/SPGonzago/_at_00e20000.cpp  ?FUN_00e28be0@@YAXPAXPAUVariant_s00e2_82d0@@1@Z  00e28be0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00e20000.cpp  ?FUN_00e28c40@@YAXPAXPAUVariant_s00e2_82d0@@11M@Z  00e28c40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00e20000.cpp  ?FUN_00e28d60@@YAXPAXPAUVariant_s00e2_82d0@@1@Z  00e28d60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00e20000.cpp  ?Destroy@PatchElem@@QAEPAXI@Z  00e206b0  /O2 /MD /Gy /TP /GS- /Isrc/game/include

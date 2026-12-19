@@ -606,30 +606,35 @@ bool cCityMusicLoadSave::LoadKey(int a, int b, int nKey)
 // @ 0x00ea28f0
 bool LoadSaveMsgProc::HandleMessage(u32 type, LoadSaveMsg* msg)
 {
-    if (type == 0x50b4709) {
-        if (msg->mpSender_08 == (cCityMusicLoadSave_s00ea_28f0*)((char*)this - 0x10)) {
+    bool handled = true;
+    switch (type) {
+    case 0x50b4709:
+        if ((char*)this - 0x10 == msg->mpSender_08) {
             if (mFlag_16) {
                 mFlag_16 = 0;
                 ((cSPUILayout*)mpLayout_0c)->SetVisibility(false);
                 ((cCityMusicLoadSave*)((char*)this - 0x10))->SaveThumbnail();
-                return true;
+                break;
             }
             void* pm = GraphicsSystem_0067dda0();
             ((void (__thiscall*)(void*, void*, void*))VTP(pm)[0x14 / 4])(pm, mpA_1c, mpB_20);
         }
-    } else if (type == 0x5132389) {
+        break;
+    case 0x5132389: {
         LoadSaveKey* it = msg->mpKeys_00->mpBegin_00;
         LoadSaveKey* end = msg->mpKeys_00->mpEnd_04;
         while (it != end) {
             if (((cCityMusicLoadSave_s00ea_28f0*)((char*)this - 0x10))->LoadKey(*it))
-                return true;
+                break;
             ++it;
         }
-        return true;
-    } else {
-        return false;
+        break;
     }
-    return true;
+    default:
+        handled = false;
+        break;
+    }
+    return handled;
 }
 
 // @ 0x00ea29b0

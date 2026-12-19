@@ -1043,7 +1043,7 @@ void PropertyListCommand::ParseLine(Arguments* pArguments)
     ParseResourceKey(key, ppValues[0], 0xb1b104, 0);
     mpPropertyList->mKey = key;
     mpParser->mDescription.clear();
-    mpFormatParser->StartBlock(this, "end");
+    mpFormatParser->StartBlock(this, "endList");
 }
 }  // namespace port_006a3ac0
 

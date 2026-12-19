@@ -491,6 +491,14 @@ template <typename T>
 inline const T& min_alt(const T& a, const T& b) { return b < a ? b : a; }
 }
 namespace eastl {
+template <typename T>
+inline unsigned int CharStrlen(const T* p) {
+  const T* pCurrent = p;
+  while (*pCurrent) ++pCurrent;
+  return (unsigned int)(pCurrent - p);
+}
+}
+namespace eastl {
 }
 namespace eastl {
 template <typename I1, typename I2>
@@ -2207,6 +2215,12 @@ template <> string8 eastl::basic_string_s0060_7800<char>::left(size_type n) cons
   return *this;
 }
 
+// @ 0x00608340
+template <> string16::size_type eastl::basic_string_s0060_7800<wchar_t>::find(const wchar_t* p, size_type position) const
+{
+  return find(p, position, CharStrlen(p));
+}
+
 // @ 0x006083b0
 string8& GetEmptyString8()
 {
@@ -2434,6 +2448,18 @@ void cAuthManager_s0060_87b0::Login()
   gpConnectingDialog_s0060_87b0 = new (4, "UI/cConnectionDialog", GetDefaultAllocator_009512c0()) cConnectingDialog_s0060_87b0();
   if (gpConnectingDialog_s0060_87b0->Init()) gpConnectingDialog_s0060_87b0->Show(mUser.c_str());
   ((SP::cPollinator_s0060_87b0*)Pollinator_0067cb30())->Login(mUser.c_str(), mPassword.c_str(), 0);
+}
+}}  // namespace SP::Pollen
+
+// @ 0x006090e0
+namespace SP { namespace Pollen {
+void cAuthManager_s0060_87b0::ReadLoginLayout()
+{
+  ShowLoginDialog(false);
+  string8_s0060_87b0 user(string8_s0060_87b0::CtorSprintf(), "%ls", mpLoginLayout->FindWindowByID(0x40cf1f8, true)->GetCaption());
+  string8_s0060_87b0 password(string8_s0060_87b0::CtorSprintf(), "%ls", mpLoginLayout->FindWindowByID(0x40cf200, true)->GetCaption());
+  SetUserPassword(user, password);
+  SetRememberPassword(!((mpLoginLayout->FindWindowByID(0x40cf210, true)->GetFlags() >> 2) & 1));
 }
 }}  // namespace SP::Pollen
 

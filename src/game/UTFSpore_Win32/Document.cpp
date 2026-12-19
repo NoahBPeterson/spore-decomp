@@ -1151,32 +1151,54 @@ void Element::ReleaseChildren2()
     }
 }
 
-// @ 0x008e4940
-Element* Element::Ctor1(void* doc, const uint16_t* tag)
+struct Node_008e4940 {
+    virtual void Slot0();
+    char mData[0x14];
+    Node_008e4940(void* document, int type);   // 0x008e52b0
+};
+struct Link_008e4940 {
+    Link_008e4940* mpNext;
+    Link_008e4940* mpPrev;
+    Link_008e4940()
+    {
+        mpPrev = this;
+        mpNext = this;
+    }
+};
+struct TagEntry_008e4940 {
+    const uint16_t* mpKey;
+    const uint16_t* mpName;
+};
+struct TagRange_008e4940 {
+    const TagEntry_008e4940* mpFirst;
+    const TagEntry_008e4940* mpLast;
+};
+static inline const uint16_t* const& FindTag_008e4940(const uint16_t* key, const uint16_t* const& missing)
 {
-    Element* self = this;
-    ((void (__thiscall*)(void*, void*, int))NodeInitCall)(self, doc, 1);
-    self->vftable = (void*)g_vtbl_element;
-    self->mChildNodes.link1 = &self->mChildNodes;
-    self->mChildNodes.link0 = &self->mChildNodes;
-    self->mAttributes.link1 = &self->mAttributes;
-    self->mAttributes.link0 = &self->mAttributes;
-    self->mpName = tag;
-    self->mnAttrId = -1;
-    self->mElementState = 0;
-    self->mpIdValue = 0;
-    self->mpNameValue = 0;
-    self->mpLink = 0;
-    // retail's out parameter is two words (an iterator and a bound); a one-word local was overrun
-    struct { char* mpNode; char* mpEnd; } r;
-    const uint16_t* noTag = 0;
-    const uint16_t* key = tag;
-    EA::XHTML::Style::EqualRange((EA::XHTML::Style::SymbolEntry const**)&r, (EA::XHTML::Style::SymbolEntry const*)g_defs_b, (EA::XHTML::Style::SymbolEntry const*)g_defs_c, (wchar_t const* const const*)&key);
-    if (r.mpNode + 8 == r.mpEnd)
-        self->mpTagName = *(const uint16_t**)(r.mpNode + 4);
-    else
-        self->mpTagName = noTag;
-    return self;
+    TagRange_008e4940 range;
+    EA::XHTML::Style::EqualRange((EA::XHTML::Style::SymbolEntry const**)&range, (EA::XHTML::Style::SymbolEntry const*)g_defs_b, (EA::XHTML::Style::SymbolEntry const*)g_defs_c, (wchar_t const* const const*)&key);
+    if (range.mpFirst + 1 == range.mpLast)
+        return range.mpFirst->mpName;
+    return missing;
+}
+struct Element_008e4940 : Node_008e4940 {
+    Link_008e4940 mChildren;   // +0x18
+    Link_008e4940 mAttributes;   // +0x20
+    const uint16_t* mpTagName;   // +0x28
+    int mnAttributeId;   // +0x2c
+    int mnState;   // +0x30
+    const uint16_t* mpName;   // +0x34
+    void* mpIdValue;   // +0x38
+    void* mpNameValue;   // +0x3c
+    void* mpLink;   // +0x40
+    virtual void Slot0();
+    Element_008e4940(void* document, const uint16_t* tag);
+};
+// @ 0x008e4940
+Element_008e4940::Element_008e4940(void* document, const uint16_t* tag)
+    : Node_008e4940(document, 1), mnAttributeId(-1), mnState(0), mpName(tag), mpIdValue(0), mpNameValue(0), mpLink(0)
+{
+    mpTagName = FindTag_008e4940(tag, 0);
 }
 
 // @ 0x008e5210

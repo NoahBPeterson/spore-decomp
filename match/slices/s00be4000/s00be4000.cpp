@@ -99,38 +99,6 @@ void S::FUN_00be4b30(void* civ)
 }
 
 // ===========================================================================
-// @ 0x00be4400
-void S::FUN_00be4400()
-{
-  char* self = (char*)this;
-  int u = ((int (__thiscall*)(void*))VFn(this, 0x4c))(this);
-  void* nm = FUN_00b3d300();
-  int* v = (int*)((void* (__thiscall*)(void*, int, int, int, int, int))FUN_00b21340)(
-      nm, 0xcd7d10, 0xd3d420, 0xacdff0, 0xb1e500, 0x18c43e8);
-  int n = (*(int*)((char*)v + 8) - *(int*)((char*)v + 4)) >> 2;
-  for (int i = 0; i < n; ++i) {
-    int* elem = ((int**)((char*)v + 4))[i];
-    if (((int (__thiscall*)(void*))VFn(elem, 0x4c))(elem) != u) {
-      int* tool = (int*)((void* (__thiscall*)(void*, int))FUN_00bf1780)(*(void**)(self + 0x590), 8);
-      char* sub = (char*)elem + 0x120;
-      float* p = (float*)((void* (__thiscall*)(void*))VFn(sub, 0x2c))(sub);
-      float x = p[0], y = p[1], z = p[2];
-      float inv = 1.0f / sqrtf(x * x + y * y + z * z + 1e-08f);
-      float* q = (float*)((void* (__thiscall*)(void*))VFn(sub, 0x2c))(sub);
-      float vec[3];
-      vec[0] = q[0] + x * inv * 60.0f;
-      vec[1] = q[1] + y * inv * 60.0f;
-      vec[2] = q[2] + z * inv * 60.0f;
-      char* t = *(char**)(self + 0x320);
-      if (t) t += 0x34;
-      void* r = FUN_00b3d390(tool, t, vec, -1, 0, 0, 1);
-      ((void (__thiscall*)(void*))FUN_01050070)(r);
-      ((char*)elem)[0x762] = 1;
-    }
-  }
-}
-
-// ===========================================================================
 // @ 0x00be41b0
 void S::FUN_00be41b0()
 {
@@ -371,3 +339,129 @@ void FUN_00be45b0(int param_1, int param_2)
   if (vec.begin && ((int*)vec.begin)[-1] != 0)
     FUN_00f47380(vec.begin);
 }
+
+// ---------------------------------------------------------------------------
+// 0x00be4400: the same code as 0x00be4400, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00be4400 {
+extern "C" double __cdecl sqrt(double);
+struct Vector3 {
+    float x, y, z;
+    Vector3(float fX, float fY, float fZ) : x(fX), y(fY), z(fZ) {}
+    Vector3() {}
+    Vector3 operator+(const Vector3& v) const { return Vector3(x + v.x, y + v.y, z + v.z); }
+    Vector3 operator*(float f) const { return Vector3(x * f, y * f, z * f); }
+};
+static inline Vector3 Normalize(const Vector3& v)
+{
+    const float f = 1.0f / (float)sqrt(v.x * v.x + v.y * v.y + v.z * v.z + 1.0e-8f);
+    return Vector3(v.x * f, v.y * f, v.z * f);
+}
+struct SpatialObject {
+    virtual void Slot00() = 0;
+    virtual void Slot04() = 0;
+    virtual void Slot08() = 0;
+    virtual void Slot0c() = 0;
+    virtual void Slot10() = 0;
+    virtual void Slot14() = 0;
+    virtual void Slot18() = 0;
+    virtual void Slot1c() = 0;
+    virtual void Slot20() = 0;
+    virtual void Slot24() = 0;
+    virtual void Slot28() = 0;
+    virtual const Vector3& GetPosition() = 0;                       // +0x2c
+};
+struct Tool;
+struct ToolList {
+    Tool* GetTool(int nTool);                                       // 0x00bf1780
+};
+struct Creature;
+struct TargetBase {
+    virtual int GetId() = 0;
+    int mnData04[12];
+};
+struct Target : TargetBase, SpatialObject {
+};
+struct Creature {
+    virtual void Slot00() = 0;
+    virtual void Slot04() = 0;
+    virtual void Slot08() = 0;
+    virtual void Slot0c() = 0;
+    virtual void Slot10() = 0;
+    virtual void Slot14() = 0;
+    virtual void Slot18() = 0;
+    virtual void Slot1c() = 0;
+    virtual void Slot20() = 0;
+    virtual void Slot24() = 0;
+    virtual void Slot28() = 0;
+    virtual void Slot2c() = 0;
+    virtual void Slot30() = 0;
+    virtual void Slot34() = 0;
+    virtual void Slot38() = 0;
+    virtual void Slot3c() = 0;
+    virtual void Slot40() = 0;
+    virtual void Slot44() = 0;
+    virtual void Slot48() = 0;
+    virtual int GetKind() = 0;                                      // +0x4c
+    char      mPad004[0x11c];
+    char      mModel[0x200];            // +0x120
+    Target*   mpTarget;                 // +0x320
+    char      mPad324[0x26c];
+    ToolList* mpTools;                  // +0x590
+    char      mPad594[0x1ce];
+    bool      mbCalled;                 // +0x762
+    SpatialObject& Model() { return *(SpatialObject*)mModel; }
+    void CallOthers();
+};
+struct ToolManager {
+    void UseTool(Tool* pTool, SpatialObject* pTarget, const Vector3& vTarget, int nA, int nB, int nC, int nD);  // 0x01050070
+};
+ToolManager* GetToolManager();                                      // 0x00b3d390
+// eastl::vector<Creature*>
+struct CreatureVector {
+    Creature** mpBegin;
+    Creature** mpEnd;
+    Creature** mpCapacity;
+    unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
+    Creature* const& operator[](unsigned n) const { return mpBegin[n]; }
+};
+struct CreatureData {
+    int            mnData00;
+    CreatureVector mCreatures;          // +0x04
+};
+void CreateObject();                                                // 0x00cd7d10
+void DestroyObject();                                               // 0x00d3d420
+void ReadObject();                                                  // 0x00acdff0
+void WriteObject();                                                 // 0x00b1e500
+extern int gCreatureType;                                           // 0x018c43e8
+struct GameData {
+    CreatureData* GetData(void (*pCreate)(), void (*pDestroy)(), void (*pRead)(), void (*pWrite)(), int* pType);  // 0x00b21340
+};
+GameData* GetGameData();                                            // 0x00b3d300
+static inline CreatureData* GetCreatures()
+{
+    GameData* const pData = GetGameData();
+    return pData->GetData(CreateObject, DestroyObject, ReadObject, WriteObject, &gCreatureType);
+}
+
+// @ 0x00be4400
+void Creature::CallOthers()
+{
+    const int nKind = GetKind();
+    const CreatureVector& creatures = GetCreatures()->mCreatures;
+    const int n = (int)creatures.size();
+    for (int i = 0; i < n; ++i) {
+        Creature* const pOther = creatures[i];
+        if (pOther->GetKind() != nKind) {
+            Tool* const pTool = mpTools->GetTool(8);
+            const Vector3 v = Normalize(pOther->Model().GetPosition()) * 60.0f + pOther->Model().GetPosition();
+            Vector3 vTarget;
+            vTarget.x = v.x;
+            vTarget.y = v.y;
+            vTarget.z = v.z;
+            GetToolManager()->UseTool(pTool, mpTarget, vTarget, -1, 0, 0, 1);
+            pOther->mbCalled = true;
+        }
+    }
+}
+}  // namespace port_00be4400

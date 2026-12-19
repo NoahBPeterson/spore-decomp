@@ -2124,6 +2124,125 @@ struct HkObj {
 };
 // ---- items of slice s00b4d220 end
 
+// ---- items moved from slices begin (byte-exact lifted helpers)
+struct C_00921440 { void FUN_00921440(unsigned int, unsigned int, unsigned int, unsigned int); }; // 0x00921440
+struct C_00b41dc0 { int  FUN_00b41dc0(unsigned int); };       // 0x00b41dc0
+struct C_00ef7c00 { void FUN_00ef7c00(unsigned int); };       // 0x00ef7c00
+struct C_00b4d3f0 { void FUN_00b4d3f0(unsigned int); };       // 0x00b4d3f0
+extern char* g_hkMemory_s_instance;                           // 0x016e4178
+extern char* g_mgr_listeners;                                 // 0x01569cdc
+struct RigidBody_s00b4d880 {
+    void* ctor(const void* cinfo);                            // 0x010878b0
+    void  addEntityListener(const void* l);                   // 0x01088c20
+};
+
+// support for 0x00b43d50 swept-sphere contact (stand-ins named _s00b43d50)
+struct Vector3_s00b43d50 { float x, y, z; Vector3_s00b43d50() {} Vector3_s00b43d50(float a, float b, float c) : x(a), y(b), z(c) {} };
+struct BoundingBox_s00b43d50 { Vector3_s00b43d50 lower, upper; BoundingBox_s00b43d50(); }; // 0x00576b40
+struct ContactManifold_s00b43d50 {
+    Vector3_s00b43d50 mPoints[16];   // +0x000
+    Vector3_s00b43d50 mPointsB[16];  // +0x0c0
+    int mCount;                      // +0x180
+    Vector3_s00b43d50 mNormal;       // +0x184
+    float mf190;                     // +0x190
+    Vector3_s00b43d50 mPenetration;  // +0x194
+};
+struct cSPTransform_s00b43d50 {
+    unsigned short mFlags;
+    unsigned short mModificationCount;
+    Vector3_s00b43d50 mTranslation;  // +0x04
+    float mScale;                    // +0x10
+    float mRotation[9];              // +0x14
+    cSPTransform_s00b43d50();                                  // 0x00409930
+    void BackTransformPoint(Vector3_s00b43d50* p);             // 0x004ff6d0
+    void TransformVector(Vector3_s00b43d50* v);                // 0x0049d640
+};
+struct Polyline_s00b43d50 { unsigned char pad[0x4c]; Vector3_s00b43d50* mpBegin; Vector3_s00b43d50* mpEnd; };
+struct ColliderImpl_s00b43d50 { unsigned char pad[0x71]; unsigned char mbHasHull; };
+struct Collider_s00b43d50 {
+    unsigned int pad0;
+    int mType;                                // +0x04
+    unsigned char pad1[0x08];
+    float mScale;                             // +0x10
+    unsigned char pad2[0x2c];
+    ColliderImpl_s00b43d50* mpImpl;           // +0x40
+    unsigned char pad3[0xf0];
+    float mRadius;                            // +0x134
+    void GetSegment(Vector3_s00b43d50* a, Vector3_s00b43d50* b); // 0x00b42370
+    void GetCenter(Vector3_s00b43d50* out);                      // 0x00b3d9c0
+    float GetRadius();                                           // 0x00b3d630
+    Polyline_s00b43d50* GetHull();                               // 0x00b3d6a0
+    void GetTransform(cSPTransform_s00b43d50* out);              // 0x00b3f6c0
+    void AddToBoundingBox(BoundingBox_s00b43d50* box);            // 0x00b3f420
+};
+
+// support for 0x00b45ca0 cThing::Update (stand-ins named _s00b45ca0)
+void* __cdecl PlanetModel_s00b45ca0();                                  // 0x00b3d350
+void* __cdecl Vector3Normalize_s00b45ca0(void* pOut, const void* pIn);   // 0x00436ce0
+void* __cdecl Matrix3FromQuaternion_s00b45ca0(void* pOut, const void* pQuat); // 0x0059c190
+void* __cdecl FUN_00b81630_s00b45ca0(void* pOut, const void* pIn);       // 0x00b81630
+void* __cdecl BuildSurfaceOrientation2_s00b45ca0(void* pDst, void* pA, void* pB); // 0x00b7f1f0
+void  __cdecl ApplyPlanetCorrection_s00b45ca0(void* pOut, void* pPhysics); // 0x00b444c0
+extern float g_fVecC_s00b45ca0, g_fVecD_s00b45ca0, g_fVecE_s00b45ca0;   // 0x0167eb8c/90/94
+extern float g_fSmall54_s00b45ca0;    // 0x01461154
+class cPlanetModel_s00b45ca0 {
+public:
+    float FUN_00b7e490();                                 // 0x00b7e490
+    void* GetNormalAt(void* pOut, const void* pIn);       // 0x00b7e3b0
+    float GetWaterHeight();                               // 0x00b7e390
+    float GetRadiusAt(const void* pIn);                   // 0x00b7ef70
+};
+class cPhysicsProxy_s00b45ca0 {
+public:
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void v20(); virtual void v24(); virtual void v28(); virtual void* v2c(void* pOut); // +0x2c
+    virtual void v30(); virtual void v34(); virtual void v38(const void* pIn); // +0x38
+    virtual void v3c(const void* pIn); // +0x3c
+    virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c();
+    virtual void v50(); virtual void v54(); virtual void v58(); virtual void v5c();
+    virtual void v60(); virtual void v64(); virtual void v68(); virtual void v6c();
+    virtual void v70(); virtual void v74(); virtual void v78(); virtual void v7c();
+    virtual void v80(); virtual void v84(); virtual void v88(); virtual void v8c();
+    virtual void v90(); virtual void v94(); virtual void v98(); virtual void v9c();
+    virtual void va0(); virtual void va4(); virtual void va8(); virtual void vac();
+    virtual void vb0(); virtual void vb4(); virtual void vb8(); virtual void vbc();
+    virtual void vc0(); virtual void vc4(); virtual float vc8(); // +0xc8
+    void FUN_00c41d60(const void* pIn);  // 0x00c41d60
+    void FUN_00c41d90(const void* pIn);  // 0x00c41d90
+};
+class cThing_s00b45ca0 {
+public:
+    unsigned char mPad00[0x04]; int mnMode; unsigned char mPad08[0x14];
+    float mfPosX, mfPosY, mfPosZ, mfVelX, mfVelY, mfVelZ;
+    unsigned char mbFlag34, mPad35, mbFlag36, mPad37[0x40 - 0x37];
+    cPhysicsProxy_s00b45ca0* mpPhys;                  // +0x40
+    unsigned char mPad44[0xa4 - 0x44];
+    float mfRotXX, mfRotXY, mfRotXZ, mfRotYX, mfRotYY, mfRotYZ, mfRotZX, mfRotZY, mfRotZZ;
+    float mfAccX, mfAccY, mfAccZ, mfGravX, mfGravY, mfGravZ;
+    float mfPrevAccX, mfPrevAccY, mfPrevAccZ, mfOldX, mfOldY, mfOldZ;
+    float FUN_00b3dcd0();                             // 0x00b3dcd0
+    void FUN_00b3d9c0(void* pOut);                    // 0x00b3d9c0
+    void FUN_00b3dda0(const void* pA, const void* pB); // 0x00b3dda0
+    void FUN_00b3f940();                              // 0x00b3f940
+    void FUN_00b3f300(void* pOut);                    // 0x00b3f300
+    void FUN_00b3f420(void* pOut);                    // 0x00b3f420
+    void FUN_00b43290();                              // 0x00b43290
+    void Update(float fDelta);                        // 0x00b45ca0
+};
+
+// support for 0x00b4d5d0
+struct Rec74_s00b4d5d0 { Rec74_s00b4d5d0* FUN_00b4d5d0(char* a, u32 b, float c, u32 d, u32 e, u32 f); };
+
+// support for 0x00b4dee0 / 0x00b4dfe0 / 0x00b4e0c0 (vtable-slot interface views)
+typedef float* (HkObj::*PMemGetVec_s00b4)();
+typedef float* (HkObj::*PMemGetMatrix_s00b4)();
+static inline PMemGetVec_s00b4 slotGetVec_s00b4(u32 a) { PMemGetVec_s00b4 p; *(u32*)&p = a; return p; }
+static inline PMemGetMatrix_s00b4 slotGetMatrix_s00b4(u32 a) { PMemGetMatrix_s00b4 p; *(u32*)&p = a; return p; }
+float* __cdecl Obj_59aed0(float* out, const float* v, const char* mtx); // 0x0059aed0
+extern float g_halfF;                             // 0x01471064 (0.5f)
+// ---- items moved from slices end
+
 // ---- items of slice s00b4e1d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern float g_pi;        // 0x01569b18  (3.14159f)
 extern float g_third;     // 0x013f26dc  (0.33333334f)
@@ -3676,6 +3795,147 @@ void __cdecl FUN_00b43bc0(void* pShapeA, void* pShapeB, void* pContact, float)
     }
 }
 
+// @ 0x00b43d50
+void SweptSphereContact_s00b43d50(Collider_s00b43d50* a, Collider_s00b43d50* b, ContactManifold_s00b43d50* out)
+{
+    Vector3_s00b43d50 segA, segB;
+    a->GetSegment(&segA, &segB);
+    float radiusA = a->mRadius * a->mScale;
+    Vector3_s00b43d50 center;
+    b->GetCenter(&center);
+    float sumR = b->GetRadius() + radiusA;
+    float dist = SegmentDistance_00698b30((const Vec3*)&center, (const Vec3*)&segA, (const Vec3*)&segB);
+    if (!(sumR >= dist))
+        return;
+
+    bool tryHull = true;
+    if (b->mType == 0 || b->mType == 1) {
+        if (!b->mpImpl->mbHasHull)
+            tryHull = false;
+    }
+    if (tryHull) {
+        Polyline_s00b43d50* hull = b->GetHull();
+        if (hull && (unsigned)(hull->mpEnd - hull->mpBegin) >= 3) {
+            cSPTransform_s00b43d50 xform;
+            b->GetTransform(&xform);
+            xform.mScale = 1.0f;
+            Vector3_s00b43d50 pa = segA;
+            Vector3_s00b43d50 pb = segB;
+            xform.mModificationCount++;
+            xform.BackTransformPoint(&pa);
+            xform.BackTransformPoint(&pb);
+            const float* pz = &pb.z;
+            if (pa.z <= pb.z)
+                pz = &pa.z;
+            {
+                float lowBound = *pz - radiusA;
+                if (lowBound < 0.0f) lowBound = 0.0f;   // MaxZero
+                BoundingBox_s00b43d50 box;
+                b->AddToBoundingBox(&box);
+                if (lowBound > box.upper.z - box.lower.z)
+                    return;
+            }
+
+            pa.z = 0.0f;
+            pb.z = 0.0f;
+            Vector3_s00b43d50 prev = hull->mpBegin[0];
+            int count = hull->mpEnd - hull->mpBegin;
+            int bestIndex = 0;
+            int bestEnd = 0;
+            float bestDist = FLT_MAX;
+            for (int i = 1; i < count; i++) {
+                const Vector3_s00b43d50* cur = &hull->mpBegin[i];
+                float da = SegmentDistance_00698b30((const Vec3*)&pa, (const Vec3*)&prev, (const Vec3*)cur);
+                float db = SegmentDistance_00698b30((const Vec3*)&pb, (const Vec3*)&prev, (const Vec3*)cur);
+                if (bestDist > da) {
+                    bestEnd = 0;
+                    bestDist = da;
+                    bestIndex = i;
+                } else if (db < bestDist) {
+                    bestEnd = 1;
+                    bestDist = db;
+                    bestIndex = i;
+                }
+                prev = *cur;
+            }
+            if (bestIndex == 0)
+                return;
+
+            const Vector3_s00b43d50* seg = &hull->mpBegin[bestIndex];
+            Vector3_s00b43d50 tmp;
+            Vector3_s00b43d50 dir;
+            const Vector3_s00b43d50* ep;
+            if (bestEnd == 0) {
+                ClosestPointOnSegment_00698e00((Vec3*)&tmp, (const Vec3*)&pa, (const Vec3*)(seg-1), (const Vec3*)seg);
+                dir.x = tmp.x - pa.x;
+                dir.y = tmp.y - pa.y;
+                dir.z = tmp.z - pa.z;
+                NormalizedSafe_00449c20((Vec3*)&tmp, (const Vec3*)&dir);
+                dir.x = tmp.x; dir.y = tmp.y; dir.z = tmp.z;
+                ep = &pa;
+            } else {
+                ClosestPointOnSegment_00698e00((Vec3*)&tmp, (const Vec3*)&pb, (const Vec3*)(seg-1), (const Vec3*)seg);
+                dir.x = tmp.x - pb.x;
+                dir.y = tmp.y - pb.y;
+                dir.z = tmp.z - pb.z;
+                NormalizedSafe_00449c20((Vec3*)&tmp, (const Vec3*)&dir);
+                dir.x = tmp.x; dir.y = tmp.y; dir.z = tmp.z;
+                ep = &pb;
+            }
+            bool inside = PointInPolygon_0069a050((const Vec3*)hull->mpBegin, (int)(hull->mpEnd - hull->mpBegin), (const Vec3*)ep) != 0;
+            float depth;
+            if (inside) {
+                dir.x = dir.x * -1.0f;
+                dir.y = dir.y * -1.0f;
+                dir.z = dir.z * -1.0f;
+                depth = bestDist;
+            } else {
+                depth = radiusA - bestDist;
+            }
+            if (0.0f > depth)
+                return;
+            xform.TransformVector(&dir);
+            float push = radiusA - depth;
+            const Vector3_s00b43d50* base = bestEnd ? &segB : &segA;
+            out->mPoints[0].x = base->x + dir.x * push;
+            out->mPoints[0].y = base->y + dir.y * push;
+            out->mPoints[0].z = base->z + dir.z * push;
+            out->mPointsB[0] = out->mPoints[0];
+            out->mNormal = dir;
+            out->mCount = 1;
+            out->mPenetration.x = out->mNormal.x * depth;
+            out->mPenetration.y = out->mNormal.y * depth;
+            out->mPenetration.z = out->mNormal.z * depth;
+            out->mf190 = 0.0f;
+            return;
+        }
+    }
+
+    Vector3_s00b43d50 q;
+    ClosestPointOnSegment_00698e00((Vec3*)&q, (const Vec3*)&center, (const Vec3*)&segA, (const Vec3*)&segB);
+    float vx = center.x - q.x;
+    float vy = center.y - q.y;
+    float vz = center.z - q.z;
+    out->mCount = 1;
+    float inv = (float)(1.0 / sqrt((double)(vx * vx + (vy * vy + vz * vz)) + 1e-8f));
+    float pen = sumR - dist;
+    float t = radiusA - pen;
+    float nx = vx * inv;
+    float ny = vy * inv;
+    float nz = vz * inv;
+    out->mPoints[0].z = nz * t + center.z;
+    out->mPoints[0].x = nx * t + center.x;
+    out->mPoints[0].y = ny * t + center.y;
+    out->mPointsB[0] = out->mPoints[0];
+    out->mNormal.x = nx;
+    out->mNormal.y = ny;
+    out->mNormal.z = nz;
+    out->mPenetration.x = out->mNormal.x * pen;
+    out->mPenetration.y = out->mNormal.y * pen;
+    out->mPenetration.z = out->mNormal.z * pen;
+    out->mf190 = 0.0f;
+}
+
 // @ 0x00b45170
 void cObj45170::Destroy()
 {
@@ -4002,48 +4262,93 @@ int cHash30::Remove(void* keyPtr)
     return before - mNodeCount;
 }
 
-// 0x00b45b50: not byte-exact; the byte-exact version is the lifted one in match/slices/s00b45b50/s00b45b50.cpp
-cIter cHash30::Insert(void* keyPtr, void* arg2)
+// @ 0x00b45b50
+extern "C" int __fastcall FUN_00b45b50(char* self, int edx_unused, int a4, int a8, int a12)
 {
-    cIter out;
-
-    void* key = *(void**)keyPtr;
-
-    unsigned idx  = (unsigned)key % (unsigned)mBucketCount;
-    cHtNode* node = (cHtNode*)mBuckets[idx];
-
-    while (node != 0)
-    {
-        if (node->mKey == key)
-        {
-            out.mNode     = node;
-            out.mBucket   = &mBuckets[idx];
-            out.mInserted = 0;
-            return out;
-        }
-        node = (cHtNode*)node->mNext;
+    int t1000;
+    int t1002;
+    int t1006;
+    int t1009;
+    int t1010;
+    unsigned int t1012;
+    int t1013;
+    int t1014;
+    int t1;
+    int t1015;
+    int t1016;
+    int t1017;
+    int t1018;
+    int v_l8[2];
+    int t1019;
+    int t1024;
+    int t1025;
+    int t1028;
+    int t1029;
+    int t1031;
+    unsigned int t1033;
+    int t1034;
+    int t1038;
+    int t15;
+    int t1039;
+    int t1040;
+    int t1041;
+    int t1042;
+    int t1043;
+    int t1044;
+    int t1049;
+    t1000 = (int)((int)(a8));
+    t1002 = (int)(*(int*)((char*)(t1000)));
+    t1006 = (int)((int)(self));
+    t1009 = (int)(*(int*)((char*)(t1006) + 8));
+    t1010 = (int)(t1002);
+    t1012 = (unsigned int)((unsigned int)(t1010) % (unsigned int)(t1009));
+    t1013 = (int)(*(int*)((char*)(t1006) + 4));
+    t1014 = (int)((int)(t1012));
+    t1 = (int)(t1014 << (int)2);
+    t1015 = (int)(t1013 + t1);
+    t1016 = (int)(*(int*)((char*)(t1015)));
+    if (t1016 != (int)0) {
+        do {
+            if (t1002 == (int)*(int*)((char*)(t1016))) {
+                t1049 = (int)((int)(a4));
+                *(int*)((char*)(t1049)) = (int)(t1016);
+                *(int*)((char*)(t1049) + 4) = (int)(t1015);
+                *(unsigned char*)((char*)(t1049) + 8) = (unsigned char)((int)0);
+                return (int)(t1049);
+            }
+            t1016 = (int)(*(int*)((char*)(t1016) + 4));
+        } while (t1016 != (int)0);
     }
-
-    cRehashResult r;
-    mRehash.Make(&r, mBucketCount, mNodeCount, 1);
-
-    cHtNode* nn  = (cHtNode*)NewNode(keyPtr);
-    unsigned idx2 = idx;
-
-    if (r.mFlag != 0)
-    {
-        idx2 = (unsigned)key % (unsigned)r.mNewCount;
-        Resize(r.mNewCount);
+    t1017 = (int)(*(int*)((char*)(t1006) + 12));
+    t1018 = (int)((int)&v_l8);
+    t1019 = (int)(t1006 + (int)16);
+    ((C_00921440*)(t1019))->FUN_00921440((unsigned int)(t1018), (unsigned int)(t1009), (unsigned int)(t1017), (unsigned int)((int)1));
+    t1024 = (int)(t1006);
+    t1025 = (int)((C_00b41dc0*)(t1024))->FUN_00b41dc0((unsigned int)(a8));
+    t1028 = (int)(t1025);
+    if ((unsigned char)((*(int*)&v_l8[0])) != (unsigned char)0) {
+        t1029 = (int)((*(int*)&v_l8[1]));
+        t1031 = (int)(t1002);
+        t1033 = (unsigned int)((unsigned int)(t1031) % (unsigned int)(t1029));
+        t1034 = (int)(t1006);
+        t1014 = (int)((int)(t1033));
+        ((C_00ef7c00*)(t1034))->FUN_00ef7c00((unsigned int)(t1029));
     }
-
-    nn->mNext      = mBuckets[idx2];
-    mBuckets[idx2] = nn;
-    mNodeCount++;
-
-    out.mNode     = nn;
-    out.mBucket   = &mBuckets[idx2];
-    out.mInserted = 1;
-    return out;
+    t1038 = (int)(*(int*)((char*)(t1006) + 4));
+    t15 = (int)(t1014 << (int)2);
+    t1039 = (int)(t15);
+    t1040 = (int)(*(int*)((char*)(t1039) + t1038));
+    *(int*)((char*)(t1028) + 4) = (int)(t1040);
+    t1041 = (int)(*(int*)((char*)(t1006) + 4));
+    *(int*)((char*)(t1039) + t1041) = (int)(t1028);
+    *(int*)((char*)(t1006) + 12) += (int)1;
+    t1042 = (int)(*(int*)((char*)(t1006) + 4));
+    t1043 = (int)(t1042 + t1039);
+    t1044 = (int)((int)(a4));
+    *(int*)((char*)(t1044)) = (int)(t1028);
+    *(int*)((char*)(t1044) + 4) = (int)(t1043);
+    *(unsigned char*)((char*)(t1044) + 8) = (unsigned char)((int)1);
+    return (int)(t1044);
 }
 
 // eastl::generic_iterator / false_type views for the uninitialized_copy_impl call below
@@ -4067,6 +4372,158 @@ void* cVec3c::InitCopy(const cVec3c* src)
     mEnd = r.p;
 
     return this;
+}
+
+// @ 0x00b45ca0
+void cThing_s00b45ca0::Update(float fDelta)
+{
+    float fStep = FUN_00b3dcd0();
+    if (fStep <= 0.0f)
+        return;
+
+    cPlanetModel_s00b45ca0* pPlanet = (cPlanetModel_s00b45ca0*)PlanetModel_s00b45ca0();
+    float fScale = pPlanet->FUN_00b7e490();
+
+    float afPos[3];
+    FUN_00b3d9c0(afPos);
+
+    float afDir[3];
+    if (mnMode == 1) {
+        bool skipDirection = false;
+        if (mbFlag34 == 0) {
+            float fLen = (float)sqrt((double)(afPos[0] * afPos[0] + afPos[1] * afPos[1] + afPos[2] * afPos[2]));
+            if (fLen <= g_fSmall54_s00b45ca0) {
+                skipDirection = true;
+            } else {
+                float fInv = g_oneF / fLen;
+                afDir[0] = fInv * afPos[0] * fScale;
+                afDir[1] = fInv * afPos[1] * fScale;
+                afDir[2] = fInv * afPos[2] * fScale;
+            }
+        } else {
+            if (mfPosX == g_fVecC_s00b45ca0 && mfPosY == g_fVecD_s00b45ca0 && mfPosZ == g_fVecE_s00b45ca0) {
+                skipDirection = true;
+            } else {
+                float afN[3];
+                pPlanet->GetNormalAt(afN, afPos);
+                Vector3Normalize_s00b45ca0(afDir, afN);
+                const float* pN2 = (const float*)Vector3Normalize_s00b45ca0(afN, afPos);
+                float fD = (-afDir[0] * (pN2[0] * fScale) - afDir[2] * (pN2[2] * fScale))
+                         - afDir[1] * (pN2[1] * fScale);
+                const float* pN3 = (const float*)Vector3Normalize_s00b45ca0(afN, &mfPosX);
+                afDir[0] = -pN3[0] * fD;
+                afDir[1] = -pN3[1] * fD;
+                afDir[2] = -pN3[2] * fD;
+            }
+        }
+        if (!skipDirection)
+            FUN_00b3dda0(afPos, afDir);
+    }
+
+    FUN_00b3f940();
+
+    mfAccX = mfPrevAccX * fStep;
+    mfAccY = mfPrevAccY * fStep;
+    mfAccZ = mfPrevAccZ * fStep;
+
+    mfGravX = (mfRotYX * mfOldY + mfRotZX * mfOldZ) + mfOldX * mfRotXX;
+    mfGravY = (mfRotXY * mfOldX + mfRotYY * mfOldY) + mfRotZY * mfOldZ;
+    mfGravZ = (mfRotXZ * mfOldX + mfRotYZ * mfOldY) + mfRotZZ * mfOldZ;
+
+    float fHalf = (fDelta * fDelta) * 0.5f;
+    afPos[0] = mfPosX * fDelta + mfAccX * fHalf + afPos[0];
+    afPos[1] = mfPosY * fDelta + mfAccY * fHalf + afPos[1];
+    afPos[2] = mfPosZ * fDelta + mfAccZ * fHalf + afPos[2];
+
+    float afQ[4];
+    FUN_00b3f300(afQ);
+
+    float fVX = mfVelX, fVY = mfVelY, fVZ = mfVelZ;
+    float qx = afQ[0], qy = afQ[1], qz = afQ[2], qw = afQ[3];
+
+    float n0 = ((qw * 0.0f - ((qy * fVZ + qx * fVY) + qz * fVX)) * 0.5f) * fDelta + qw;
+    float n1 = ((qx * 0.0f + qw * fVZ) + (qy * fVY - fVX * qz)) * 0.5f * fDelta + qx;
+    float n2 = ((qy * 0.0f + qw * fVX) + (fVZ * qz - qy * fVY)) * 0.5f * fDelta + qy;
+    float n3 = ((qz * 0.0f + qw * fVY) + (qx * fVZ - qy * fVZ)) * 0.5f * fDelta + qz;
+    float fInv = 1.0f / (float)sqrt((double)(n3 * n3 + (n2 * n2 + (n1 * n1 + n0 * n0))));
+    afQ[0] = n3 * fInv;
+    afQ[1] = n1 * fInv;
+    afQ[2] = n0 * fInv;
+
+    mfPosX = mfGravX * fDelta + mfPosX;
+    mfPosY = mfGravY * fDelta + mfPosY;
+    mfPosZ = mfGravZ * fDelta + mfPosZ;
+
+    afQ[3] = fInv * n3;
+
+    float afBounds[9];
+    afBounds[0] = 3.402823466e38f; afBounds[1] = -3.402823466e38f; afBounds[2] = -3.402823466e38f;
+    afBounds[3] = 3.402823466e38f; afBounds[4] = 3.402823466e38f;  afBounds[5] = -3.402823466e38f;
+    afBounds[6] = -3.402823466e38f; afBounds[7] = -3.402823466e38f; afBounds[8] = -3.402823466e38f;
+
+    mfPosX = mfAccZ * fDelta + mfPosX;
+    mfPosY = mfAccY * fDelta + mfPosY;
+    mfPosZ = mfAccZ * fDelta + mfPosZ;
+
+    FUN_00b3f420(afBounds);
+
+    float afCenter[3];
+    afCenter[0] = (afBounds[2] + afBounds[0]) * 0.5f;
+    afCenter[1] = (afBounds[5] + afBounds[3]) * 0.5f;
+    afCenter[2] = (afBounds[6] + afBounds[4]) * 0.5f;
+
+    const float* pMat = (const float*)Matrix3FromQuaternion_s00b45ca0(afBounds, afQ);
+    afPos[0] = afPos[0] - ((pMat[6] * afCenter[2] + pMat[3] * afCenter[1]) + afCenter[0] * pMat[0]);
+    afPos[1] = afPos[1] - ((pMat[7] * afCenter[2] + pMat[4] * afCenter[1]) + afCenter[0] * pMat[1]);
+    afPos[2] = afPos[2] - ((pMat[8] * afCenter[2] + pMat[5] * afCenter[1]) + afCenter[0] * pMat[2]);
+
+    if (mnMode == 0) {
+        mpPhys->FUN_00c41d60(&mfPosX);
+        mpPhys->FUN_00c41d90(&mfVelX);
+        float fH = mpPhys->vc8();
+        if (fH == 0.0f)
+            mpPhys->v3c(afQ);
+        ApplyPlanetCorrection_s00b45ca0(afPos, mpPhys);
+    } else if (mnMode == 1) {
+        mpPhys->v38(afPos);
+        mpPhys->v3c(afQ);
+        bool early = false;
+        if (mbFlag34 == 0) {
+            float fWater = pPlanet->GetWaterHeight();
+            float fRadius = pPlanet->GetRadiusAt(afPos);
+            float fRef = (fWater <= fRadius) ? fWater : fRadius;
+            mbFlag34 = (fRef - (float)sqrt((double)(afPos[0] * afPos[0] + afPos[1] * afPos[1] + afPos[2] * afPos[2])))
+                       < g_fSmall54_s00b45ca0;
+            if (!mbFlag34)
+                early = true;
+        }
+        if (!early) {
+            void* pOutA = FUN_00b81630_s00b45ca0(afQ, afPos);
+            mpPhys->v38(pOutA);
+            void* pOutB = mpPhys->v2c(afQ);
+            pOutB = BuildSurfaceOrientation2_s00b45ca0(afBounds, pOutB, afQ);
+            mpPhys->v3c(pOutB);
+            if (g_fSmall54_s00b45ca0 < (mfVelX * mfVelX + mfVelY * mfVelY) + mfVelZ * mfVelZ
+                || g_fSmall54_s00b45ca0 < (mfPosX * mfPosX + mfPosY * mfPosY) + mfPosZ * mfPosZ)
+                mbFlag36 = 1;
+            else
+                mbFlag36 = 0;
+        }
+    }
+
+    mfAccX = g_fVecC_s00b45ca0;
+    mfAccY = g_fVecD_s00b45ca0;
+    mfAccZ = g_fVecE_s00b45ca0;
+    mfGravX = g_fVecC_s00b45ca0;
+    mfGravY = g_fVecD_s00b45ca0;
+    mfGravZ = g_fVecE_s00b45ca0;
+    mfPrevAccX = g_fVecC_s00b45ca0;
+    mfPrevAccY = g_fVecD_s00b45ca0;
+    mfPrevAccZ = g_fVecE_s00b45ca0;
+    mfOldX = g_fVecC_s00b45ca0;
+    mfOldY = g_fVecD_s00b45ca0;
+    mfOldZ = g_fVecE_s00b45ca0;
+    FUN_00b43290();
 }
 
 // @ 0x00b46660
@@ -6741,6 +7198,39 @@ void* __fastcall FUN_00b4d540(char* self)
     return selfRef;
 }
 
+// @ 0x00b4d5d0
+Rec74_s00b4d5d0* Rec74_s00b4d5d0::FUN_00b4d5d0(char* a, u32 b, float c, u32 d, u32 e, u32 f)
+{
+    char* self = (char*)this;
+    st32(self, 0x0, ld32(a, 0));
+    st32(self, 0x4, ld32(a, 4));
+    st32(self, 0x8, ld32(a, 8));
+    st32(self, 0xc, b);
+    stf(self, 0x10, c);
+    st32(self, 0x14, d);
+    st32(self, 0x18, f);
+    stf(self, 0x20, 0.0f);
+    stf(self, 0x24, 0.0f);
+    stf(self, 0x3c, 0.0f);
+    stf(self, 0x38, 0.0f);
+    stf(self, 0x34, 0.0f);
+    stf(self, 0x30, 0.0f);
+    stf(self, 0x40, 0.0f);
+    stf(self, 0x44, 0.0f);
+    stf(self, 0x48, 0.0f);
+    stf(self, 0x4c, 0.0f);
+    stf(self, 0x50, 0.0f);
+    stf(self, 0x54, 0.0f);
+    stf(self, 0x58, 0.0f);
+    stf(self, 0x5c, 0.0f);
+    stf(self, 0x60, 0.0f);
+    stf(self, 0x64, 0.0f);
+    stf(self, 0x68, 0.0f);
+    stf(self, 0x6c, 0.0f);
+    st32(self, 0x70, e);
+    return this;
+}
+
 // @ 0x00b4d670
 float __cdecl FUN_00b4d670(float* n, float t, float* d, float s, float* out)
 {
@@ -6772,6 +7262,18 @@ void __fastcall FUN_00b4d850(char* self, int, char* c)
     ((HkObj*)self)->hkAddOverlapping(c);
 }
 
+// @ 0x00b4d880
+void* __cdecl CreateRigidBody(const void* cinfo)
+{
+    typedef void* (__thiscall *AllocFn)(void* self, int size, u32 tag);
+    void* mem = g_hkMemory_s_instance;
+    void* p = ((AllocFn)(*(void***)mem)[0x10 / 4])(mem, 0xd0, 0x2a);
+    *(u16*)((char*)p + 4) = 0xd0;
+    void* body = ((RigidBody_s00b4d880*)p)->ctor(cinfo);
+    ((RigidBody_s00b4d880*)body)->addEntityListener(&g_mgr_listeners);
+    return body;
+}
+
 // @ 0x00b4d8c0
 void __cdecl FUN_00b4d8c0(void)
 {
@@ -6785,22 +7287,131 @@ void __fastcall FUN_00b4d930(char* self)
     stf(self, 0x14ec, g_oneF);
 }
 
-// 0x00b4d980: not byte-exact; the byte-exact version is the lifted one in match/slices/s00b4d980/s00b4d980.cpp
-void* __fastcall FUN_00b4d980(char* self, int, char* src)
+// @ 0x00b4d980
+extern "C" int __fastcall FUN_00b4d980(char* self, int edx_unused, int a4)
 {
-    st32(self, 0x0, ld32(src, 0x0));
-    st32(self, 0x4, ld32(src, 0x4));
-    st32(self, 0x8, ld32(src, 0x8));
-    st32(self, 0x10, ld32(src, 0x10));
-    st32(self, 0x14, ld32(src, 0x14));
-    st32(self, 0x18, ld32(src, 0x18));
-    st32(self, 0x1c, ld32(src, 0x1c));
-    stf(self, 0x20, ldf(src, 0x20));
-    st32(self, 0x24, ld32(src, 0x24));
-    st32(self, 0x28, ld32(src, 0x28));
-    ((Blk50*)(self + 0x30))->copyFrom(src + 0x30);
-    st32(self, 0x80, ld32(src, 0x80));
-    return self;
+    int t1002;
+    int t1004;
+    int t1005;
+    int t1006;
+    int t1007;
+    int t1008;
+    int t1009;
+    int t1010;
+    int t1011;
+    int t1012;
+    int t1013;
+    int t1014;
+    int t1015;
+    int t1019;
+    int t1021;
+    t1002 = (int)((int)(self));
+    t1004 = (int)((int)(a4));
+    t1005 = (int)(*(int*)((char*)(t1004)));
+    *(int*)((char*)(t1002)) = (int)(t1005);
+    t1006 = (int)(*(int*)((char*)(t1004) + 4));
+    *(int*)((char*)(t1002) + 4) = (int)(t1006);
+    t1007 = (int)(*(int*)((char*)(t1004) + 8));
+    *(int*)((char*)(t1002) + 8) = (int)(t1007);
+    t1008 = (int)(*(int*)((char*)(t1004) + 16));
+    *(int*)((char*)(t1002) + 16) = (int)(t1008);
+    t1009 = (int)(*(int*)((char*)(t1004) + 20));
+    *(int*)((char*)(t1002) + 20) = (int)(t1009);
+    t1010 = (int)(*(int*)((char*)(t1004) + 24));
+    *(int*)((char*)(t1002) + 24) = (int)(t1010);
+    t1011 = (int)(*(int*)((char*)(t1004) + 28));
+    *(int*)((char*)(t1002) + 28) = (int)(t1011);
+    *(float*)((char*)(t1002) + 32) = (float)(*(float*)((char*)(t1004) + 32));
+    t1012 = (int)(*(int*)((char*)(t1004) + 36));
+    *(int*)((char*)(t1002) + 36) = (int)(t1012);
+    t1013 = (int)(*(int*)((char*)(t1004) + 40));
+    t1014 = (int)(t1004 + (int)48);
+    t1015 = (int)(t1002 + (int)48);
+    *(int*)((char*)(t1002) + 40) = (int)(t1013);
+    ((C_00b4d3f0*)(t1015))->FUN_00b4d3f0((unsigned int)(t1014));
+    t1019 = (int)(*(int*)((char*)(t1004) + 128));
+    *(int*)((char*)(t1002) + 128) = (int)(t1019);
+    t1021 = (int)(t1002);
+    return (int)(t1021);
+}
+
+// @ 0x00b4dee0
+void __cdecl FUN_00b4dee0(char* self, u8 flag, float* out)
+{
+    float x, y, z;
+    if (flag) {
+        float* p = (((HkObj*)self)->*(PMemGetVec_s00b4)slotGetVec_s00b4(*(u32*)self + 0x2c))();
+        x = p[0]; y = p[1]; z = p[2];
+    } else {
+        float* b = (((HkObj*)self)->*(PMemGetVec_s00b4)slotGetVec_s00b4(*(u32*)self + 0x68))();
+        x = (b[0] + b[3]) * g_halfF;
+        y = (b[4] + b[1]) * g_halfF;
+        z = (b[5] + b[2]) * g_halfF;
+        char* m = (char*)(((HkObj*)self)->*(PMemGetMatrix_s00b4)slotGetMatrix_s00b4(*(u32*)self + 0x30))();
+        float tmp[3];
+        tmp[0] = x; tmp[1] = y; tmp[2] = z;
+        float dst[4];
+        Obj_59aed0(dst, tmp, m);
+        x = dst[0]; y = dst[1]; z = dst[2];
+        float* p = (((HkObj*)self)->*(PMemGetVec_s00b4)slotGetVec_s00b4(*(u32*)self + 0x2c))();
+        x += p[0]; y += p[1]; z += p[2];
+    }
+    out[0] = x;
+    out[3] = 0.0f;
+    out[2] = z;
+    out[1] = y;
+}
+
+// @ 0x00b4dfe0
+void __cdecl FUN_00b4dfe0(char* self, char* obj, float* pos)
+{
+    char* src = (char*)ld32(obj, 0x58);
+    pos[0] = ldf(src, 0x40);
+    pos[1] = ldf(src, 0x44);
+    pos[2] = ldf(src, 0x48);
+
+    i32 key;
+    if (((HkObj*)obj)->find961(&key, 6)[0] == 0) {
+        float* b = (((HkObj*)self)->*(PMemGetVec_s00b4)slotGetVec_s00b4(*(u32*)self + 0x68))();
+        float c[3];
+        c[0] = (b[3] + b[0]) * g_halfF;
+        c[1] = (b[4] + b[1]) * g_halfF;
+        c[2] = (b[5] + b[2]) * g_halfF;
+        char* m = (char*)(((HkObj*)self)->*(PMemGetMatrix_s00b4)slotGetMatrix_s00b4(*(u32*)self + 0x30))();
+        float dst[4];
+        Obj_59aed0(dst, c, m);
+        pos[0] -= dst[0];
+        pos[1] -= dst[1];
+        pos[2] -= dst[2];
+    }
+}
+
+// @ 0x00b4e0c0
+void __cdecl FUN_00b4e0c0(char* self, char* obj, float* out)
+{
+    i32 key;
+    float x, y, z;
+    if (((HkObj*)obj)->find961(&key, 6)[0] != 0) {
+        float* p = (((HkObj*)self)->*(PMemGetVec_s00b4)slotGetVec_s00b4(*(u32*)self + 0x2c))();
+        x = p[0]; y = p[1]; z = p[2];
+    } else {
+        float* b = (((HkObj*)self)->*(PMemGetVec_s00b4)slotGetVec_s00b4(*(u32*)self + 0x68))();
+        x = (b[0] + b[3]) * g_halfF;
+        y = (b[4] + b[1]) * g_halfF;
+        z = (b[5] + b[2]) * g_halfF;
+        char* m = (char*)(((HkObj*)self)->*(PMemGetMatrix_s00b4)slotGetMatrix_s00b4(*(u32*)self + 0x30))();
+        float tmp[3];
+        tmp[0] = x; tmp[1] = y; tmp[2] = z;
+        float dst[4];
+        Obj_59aed0(dst, tmp, m);
+        x = dst[0]; y = dst[1]; z = dst[2];
+        float* p = (((HkObj*)self)->*(PMemGetVec_s00b4)slotGetVec_s00b4(*(u32*)self + 0x2c))();
+        x += p[0]; y += p[1]; z += p[2];
+    }
+    out[0] = x;
+    out[3] = 0.0f;
+    out[2] = z;
+    out[1] = y;
 }
 
 // @ 0x00b4e1d0

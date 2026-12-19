@@ -1680,30 +1680,70 @@ bool cSPEditorManipulationStacking::DoOnMouseMove(float x, float y, int flags)
 }
 }  // namespace SP
 
+struct ManipulationBase_005bdca0 {
+    virtual void Slot0();
+    bool mField4;   // +0x04
+    int mPad[3];   // +0x08
+    ManipulationBase_005bdca0();    // 0x005b0f80
+};
+struct Counted_005bdca0 {
+    virtual void Slot0();
+    int mnRefCount;   // +0x04
+    Counted_005bdca0() : mnRefCount(0) {}
+};
+struct Vector3_005bdca0 {
+    float x, y, z;
+    Vector3_005bdca0() {}
+    Vector3_005bdca0(float a, float b, float c) : x(a), y(b), z(c) {}
+};
+struct Bounds_005bdca0 {
+    Vector3_005bdca0 mMin;
+    Vector3_005bdca0 mMax;
+    Bounds_005bdca0()
+    {
+        mMin = Vector3_005bdca0(3.4028234663852886e+38f, 3.4028234663852886e+38f, 3.4028234663852886e+38f);
+        mMax = Vector3_005bdca0(-3.4028234663852886e+38f, -3.4028234663852886e+38f, -3.4028234663852886e+38f);
+    }
+};
+struct TreeNode_005bdca0 {
+    TreeNode_005bdca0* mpNodeRight;
+    TreeNode_005bdca0* mpNodeLeft;
+    TreeNode_005bdca0* mpNodeParent;
+    char mColor;
+};
+struct Tree_005bdca0 {
+    int mCompare;
+    TreeNode_005bdca0 mAnchor;
+    unsigned int mnSize;
+    int mAllocator;
+    Tree_005bdca0() : mAnchor(), mnSize(0)
+    {
+        mAnchor.mpNodeRight = &mAnchor;
+        mAnchor.mpNodeLeft = &mAnchor;
+        mAnchor.mpNodeParent = 0;
+        mAnchor.mColor = 0;
+        mnSize = 0;
+    }
+};
+struct Manipulation_005bdca0 : ManipulationBase_005bdca0, Counted_005bdca0 {
+    void* mpField1C;   // +0x1c
+    void* mpField20;   // +0x20
+    void* mpField24;   // +0x24
+    void* mpField28;   // +0x28
+    void* mpField2C;   // +0x2c
+    int mField30[2];   // +0x30
+    bool mField38;   // +0x38
+    Vector3_005bdca0 mField3C;   // +0x3c
+    Tree_005bdca0 mTree;   // +0x48
+    Bounds_005bdca0 mBounds;   // +0x64
+    virtual void Slot0();
+    Manipulation_005bdca0();
+};
 // @ 0x005bdca0
-CSpEditorManip* CSpEditorManip::init()
+Manipulation_005bdca0::Manipulation_005bdca0()
+    : mpField1C(0), mpField20(0), mpField24(0), mpField28(0), mpField2C(0), mField38(false), mField3C(0.0f, 0.0f, 0.0f)
 {
-  ((ManipBaseCtor*)this)->Ctor();           // SP::cSPEditorManipulationObject::ctor
-  vt14 = (void*)0x013ec458;                 // vtbl_cContentValidationSummarizer
-  f18 = 0;
-  vt00 = (void*)0x013f796c;
-  vt14 = (void*)0x013f795c;
-  f1c = 0; f20 = 0; f24 = 0; f28 = 0; f2c = 0;
-  f38 = 0;
-  f3c = 0.0f; f40 = 0.0f; f44 = 0.0f;
-  float c0 = F_013f7944;
-  f50 = 0; f54 = 0; f58 = 0;
-  int head = (int)this + 0x4c;
-  f50 = head;
-  f4c = head;
-  f54 = 0;
-  *(char*)&f58 = 0;
-  f5c = 0;
-  f64 = c0; f68 = c0; f6c = c0;
-  float c1 = F_013f51ac;
-  f70 = c1; f74 = c1; f78 = c1;
-  f04 = 0;
-  return this;
+    mField4 = false;
 }
 
 // globals this file uses, with the values the game starts with

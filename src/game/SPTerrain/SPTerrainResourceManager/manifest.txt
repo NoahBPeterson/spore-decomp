@@ -4,3 +4,4 @@
 ../src/game/SPTerrain/SPTerrainResourceManager.cpp  ?cTerrainResourceManager_ctor@@YIPAXXZ  00f939b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainResourceManager.cpp  ?cTerrainResourceManager_ClearVectors@@YI_NPAUcTerrainResourceManager@@@Z  00f93c00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainResourceManager.cpp  @SpVector12_Insert@24  00f93a20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPTerrain/SPTerrainResourceManager.cpp  _SP_RemovePlanetProperties@4  00f93790  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

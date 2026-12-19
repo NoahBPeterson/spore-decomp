@@ -439,64 +439,80 @@ hkStructureLayout::hkStructureLayout()
 // =====================================================================================
 // 0112bfa0  hkStructureLayout::getMemberSize(member, data, type)
 // =====================================================================================
+// Havok's hkBool, as it is passed by value.
+class hkBool
+{ public:
+    hkBool(bool b) : m_bool(b) {}
+    char m_bool;
+};
+
+// The stream with its constructor and destructor declared, so it can live on the stack.
+class hkLocalOstream : public hkOstream
+{ public:
+    hkLocalOstream(void* buffer, int size, hkBool isString);   // @ 0x107ef80
+    ~hkLocalOstream();                                        // @ 0x107efd0
+    u32 m_pad[3];
+};
+
+static __forceinline u32 TimesArraySize(hkClassMember* m, u32 size)
+{
+    const u32 count = m->getCstyleArraySize() ? m->getCstyleArraySize() : 1;
+    return count * size;
+}
+
 // @ 0x112bfa0
 u32 hkStructureLayout_getMemberSize(hkClassMember* m, const u8* data, u32 type)
 {
+    u32 size = 0;
     switch (type)
     {
     case 1: case 2: case 3: case 4: case 5: case 6:
     case 7: case 8: case 9: case 10: case 11: case 12:
     case 13: case 14: case 15: case 16: case 17: case 18:
     case 24:
-        return m->getSizeInBytes();
-
-    case 19:
-        return hkStructureLayout_getMemberSize(m, data, m->m_subtype);
+        size = m->getSizeInBytes();
+        break;
 
     case 20:
     case 21:
-        {
-            u32 n = data[0];
-            if (m->getCstyleArraySize())
-                return m->getCstyleArraySize() * n;
-            return n;
-        }
-
-    case 22:
-        return (u32)data[0] + 8;
-
-    case 23:
-        return 0;
-
-    case 25:
-        {
-            u32 len = m->getClass()->getStringLength();
-            if (m->getCstyleArraySize())
-                return m->getCstyleArraySize() * len;
-            return len;
-        }
-
-    case 26:
-        return (u32)data[0] + 4;
-
-    case 27:
-        return (u32)data[0] * 2 + 4;
+        size = TimesArraySize(m, data[0]);
+        break;
 
     case 28:
-        return (u32)data[0] * 2;
+        size = data[0] * 2;
+        break;
+
+    case 22:
+        size = 4;
+    case 26:
+        size += data[0] + 4;
+        break;
+
+    case 25:
+        size = TimesArraySize(m, m->getClass()->getStringLength());
+        break;
+
+    case 19:
+        size = hkStructureLayout_getMemberSize(m, data, m->m_subtype);
+        break;
+
+    case 23:
+        break;
+
+    case 27:
+        size = data[0] * 2 + 4;
+        break;
 
     default:
         {
             char buffer[0x200];
-            hkOstream out;
-            out.ctor(buffer, 0x200, 1);
+            hkLocalOstream out(buffer, sizeof(buffer), true);
             out << "Unknown class member type in structureLayout::getMemberSize().";
-            g_hkErrorHandler->report(3, 0x50a18b58, &out,
-                                     ".\\util\\hkStructureLayout.cpp", 0xb9);
-            out.dtor();
-            return 0;
+            g_hkErrorHandler->report(3, 0x50a18b58, buffer, ".\\util\\hkStructureLayout.cpp", 0xb9);
         }
+        break;
     }
+    return size;
 }
 
 // =====================================================================================

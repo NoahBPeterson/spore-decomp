@@ -30,3 +30,5 @@
 ../src/game/UTFSpore_Win32/Manager.cpp  ?DoErase1c@HashTable@@QAE?AUEraseIter1c@@U2@@Z  008e0f50  /O2 /MD /Gy /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/UTFSpore_Win32/Manager.cpp  ?DoErase20@HashTable@@QAE?AUEraseIter20@@U2@@Z  008e0fe0  /O2 /MD /Gy /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/UTFSpore_Win32/Manager.cpp  ??0DatabaseListImpl@ResourceMan@EA@@QAE@PAVICoreAllocator@Allocator@2@@Z  008de8e0  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/Manager.cpp  ?insertNode20@HashTable@@QAE?AUHashInsert18Result@@PAX0@Z  008e0390  /O2 /MD /Gy /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/UTFSpore_Win32/Manager.cpp  ?pushBack@AutoRefVec@@QAEPAUAutoRefObj@@PAU2@PBU2@@Z  008e1690  /O2 /MD /Gy /TP /GS- /arch:SSE /Isrc/game/include

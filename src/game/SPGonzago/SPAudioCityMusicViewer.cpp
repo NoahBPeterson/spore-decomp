@@ -347,7 +347,6 @@ struct Object_s00ea_4bd0 : BaseA_s00ea_4bd0, BaseB_s00ea_4bd0 {
 };
 // ---- items of slice s00ea4bd0 end
 
-
 // @ 0x00ea4330
 namespace SP { namespace Audio {
 void cCityMusicViewer::SetNoteSounds(bool on)
@@ -473,6 +472,112 @@ void cCityMusicEditor::UpdatePulseWindows()
     }
 }
 
+// ---- items moved from slice s00ea4a10 (cCityMusicViewer constructor) ----
+struct IHandler_s00ea_4a10 {
+    virtual void HandleMessage(int nMessage, void* pMessage);
+};
+
+// EA::RefCountVTemplate<int>: secondary vfptr at +4, refcount at +8.
+struct RefCountVTemplateInt_s00ea_4a10 {
+    RefCountVTemplateInt_s00ea_4a10() : mRefCount(0) {}
+    virtual void AddRef();
+    virtual void Release();
+    int mRefCount;
+};
+
+// A 4-byte refcounted-pointer member: its inlined constructor is one of the
+// scheduling boundaries the retail build shows.
+template <class T>
+struct AutoRefCount_s00ea_4a10 {
+    T* mpObject;
+    AutoRefCount_s00ea_4a10() : mpObject(0) {}
+    AutoRefCount_s00ea_4a10(T* p) : mpObject(p) {}
+    operator T*() const { return mpObject; }
+    AutoRefCount_s00ea_4a10& operator=(T* p) { mpObject = p; return *this; }
+};
+
+// cPlayerCityMusicConfig (0x00eb19e0), 0xc8 bytes in retail.
+struct PlayerCityMusicConfig_s00ea_4a10 {
+    PlayerCityMusicConfig_s00ea_4a10();
+    unsigned char mData[0xc8];
+};
+
+// cCityMusicNoteEditor (0x00ea3c20), a 0xc8-byte refcounted object.
+struct CityMusicNoteEditor_s00ea_4a10 : IFace {
+    CityMusicNoteEditor_s00ea_4a10(PlayerCityMusicConfig_s00ea_4a10* pConfig);
+};
+
+void* operator_new(unsigned nSize, const char* pName, int a, int b, int c, int d);
+
+// The viewer's mutable state, 0x0d8..0x10c.
+struct MusicTrackRefs_s00ea_4a10 {                  // +0x0d8
+    IFace*                        mpMusic;           // +0x0d8
+    CityMusicNoteEditor_s00ea_4a10* mpNoteEditor;    // +0x0dc
+    MusicTrackRefs_s00ea_4a10() : mpMusic(0), mpNoteEditor(0) {}
+};
+
+struct MusicCounters_s00ea_4a10 {                   // +0x0e0
+    unsigned                      mUnkE0;            // +0x0e0
+    unsigned                      mUnkE4;            // +0x0e4
+    unsigned                      mUnkE8;            // +0x0e8
+    MusicCounters_s00ea_4a10() : mUnkE0(0), mUnkE4(0), mUnkE8(0) {}
+};
+
+struct UnknownBlock_s00ea_4a10 {                    // +0x0ec
+    unsigned char                 mUnkEC[0x08];      // +0x0ec (not touched by the ctor)
+    unsigned char                 mbNoteSoundsOn;    // +0x0f4
+    unsigned char                 mPadF5[0x03];      // +0x0f5
+    UnknownBlock_s00ea_4a10() : mbNoteSoundsOn(0) {}
+};
+
+// The message-server registration (see SetMusic at 0x00ea4f00).
+struct ListenerRegistration_s00ea_4a10 {            // +0x0f8
+    void*                         mpServer;          // +0x0f8
+    void*                         mpOwner;           // +0x0fc
+    unsigned                      mnIds;             // +0x100
+    unsigned                      mnCount;           // +0x104
+    unsigned                      mnIndex;           // +0x108
+    ListenerRegistration_s00ea_4a10() : mpServer(0), mpOwner(0), mnIds(0), mnCount(0), mnIndex(0) {}
+};
+
+class cCityMusicViewer : public IHandler_s00ea_4a10, public RefCountVTemplateInt_s00ea_4a10 {
+public:
+    cCityMusicViewer();
+
+    PlayerCityMusicConfig_s00ea_4a10 mConfig;        // +0x00c (0xc8 bytes)
+    AutoRefCount_s00ea_4a10<IFace>   mpUnkD4;        // +0x0d4
+    MusicTrackRefs_s00ea_4a10        mMusic;         // +0x0d8
+    MusicCounters_s00ea_4a10         mCounters;      // +0x0e0
+    UnknownBlock_s00ea_4a10          mUnknown;       // +0x0ec
+    ListenerRegistration_s00ea_4a10  mListener;      // +0x0f8
+};
+// ---- items moved from slice s00ea4a10 end
+
+// @ 0x00ea4a10
+cCityMusicViewer::cCityMusicViewer()
+    : mpUnkD4(0)
+    , mMusic()
+    , mCounters()
+    , mUnknown()
+    , mListener()
+{
+    CityMusicNoteEditor_s00ea_4a10* pEditor;
+    void* pMemory = operator_new(0xc8, "Audio", 0, 0, 0, 0);
+    if (pMemory != 0)
+        pEditor = new (pMemory) CityMusicNoteEditor_s00ea_4a10(&mConfig);
+    else
+        pEditor = 0;
+
+    CityMusicNoteEditor_s00ea_4a10* pOldEditor = mMusic.mpNoteEditor;
+    if (pEditor != pOldEditor) {
+        if (pEditor != 0)
+            pEditor->AddRef();
+        mMusic.mpNoteEditor = pEditor;
+        if (pOldEditor != 0)
+            pOldEditor->Release();
+    }
+}
+
 // @ 0x00ea4af0
 void Viewer::SetMusic(IFace* p)
 {
@@ -514,5 +619,85 @@ void Obj::FUN_00ea4b40()
 Object_s00ea_4bd0::~Object_s00ea_4bd0()
 {
     ((Obj*)this)->FUN_00ea4b40();
+}
+
+// ---- items moved from slice s00ea4f00 (viewer SetMusic) ----
+// addresses retail relocates here, named so the build relocates them too
+extern "C" char g_148730c[];
+
+struct IRefCounted_s00ea_4f00 {
+    virtual void v00();                 // +0x00
+    virtual void AddRef();              // +0x04
+    virtual void Release();             // +0x08
+    bool IsActive();                    // 0x00810070 (plain member: retail calls it directly)
+};
+
+struct NoteEditor_s00ea_4f00 {
+    char mPad00[0x14];
+    IRefCounted_s00ea_4f00* mpMusic;    // +0x14
+    char mPad18[0x54 - 0x18];
+    bool mbFlag;                        // +0x54
+    bool SetMusic(IRefCounted_s00ea_4f00* pMusic, bool bFlag);   // 0x00ea4250
+};
+
+struct MessageServer_s00ea_4f00 {
+    virtual void v00();                 // +0x00
+    virtual void v04();                 // +0x04
+    virtual void v08();                 // +0x08
+    virtual void v0c();                 // +0x0c
+    virtual void v10();                 // +0x10
+    virtual void v14();                 // +0x14
+    virtual void v18();                 // +0x18
+    virtual void v1c();                 // +0x1c
+    virtual void v20();                 // +0x20
+    virtual void AddListener(void* pHandler, unsigned nMessage); // +0x24
+};
+
+void* MessageServerInstance();          // 0x0067dcc0
+
+struct Viewer_s00ea_4f00 {
+    char mPad00[0xd8];
+    IRefCounted_s00ea_4f00* mpMusic;    // +0xd8
+    NoteEditor_s00ea_4f00*  mpNoteEditor; // +0xdc
+    char mPadE0[0xf8 - 0xe0];
+    void*        mpListenerServer;      // +0xf8
+    void*        mpListenerOwner;       // +0xfc
+    unsigned     mnListenerIds;         // +0x100
+    unsigned     mnListenerCount;       // +0x104
+    unsigned     mnListenerIndex;       // +0x108
+    void Follow();                      // 0x00ea4cb0
+    void SetActive(bool bActive);       // 0x00ea4330
+    bool SetMusic(IRefCounted_s00ea_4f00* pMusic);
+};
+// ---- items moved from slice s00ea4f00 end
+
+// @ 0x00ea4f00
+bool Viewer_s00ea_4f00::SetMusic(IRefCounted_s00ea_4f00* pMusic)
+{
+    bool bResult = false;
+    IRefCounted_s00ea_4f00* pOld = mpMusic;
+    if (pMusic != pOld) {
+        if (pMusic)
+            pMusic->AddRef();
+        mpMusic = pMusic;
+        if (pOld)
+            pOld->Release();
+    }
+    if (mpNoteEditor->SetMusic(pMusic, false)) {
+        MessageServer_s00ea_4f00* pServer = (MessageServer_s00ea_4f00*)MessageServerInstance();
+        mpListenerServer = pServer;
+        mpListenerOwner = this;
+        mnListenerIds = (int)g_148730c;
+        mnListenerCount = 2;
+        mnListenerIndex = 0;
+        if (pServer) {
+            for (unsigned i = 0; i < 8; i += 4)
+                pServer->AddListener(this, *(const unsigned*)((int)g_148730c + i));
+        }
+        Follow();
+        SetActive(mpMusic->IsActive());
+        bResult = true;
+    }
+    return bResult;
 }
 

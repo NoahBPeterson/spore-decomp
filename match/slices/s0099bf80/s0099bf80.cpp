@@ -102,20 +102,6 @@ float* FUN_0099c0b0(float* out, const float* a, const float* b) {
 }
 
 // ===========================================================================
-// @ 0x0099c1a0  rotate vector by quaternion (variant A)
-// ===========================================================================
-void FUN_0099c1a0(float* out, const float* q, const float* v) {
-  float qx = q[0], qy = q[1], qz = q[2], qw = q[3];
-  float vx = v[0], vy = v[1], vz = v[2];
-  out[0] = (((-(qz * qz) + -(qy * qy)) * vx + (qz * qx + qy * qw) * vz) +
-            (qy * qx - qz * qw) * vy) * g_two + vx;
-  out[1] = (((qy * qx + qz * qw) * vx + (qz * qy - qx * qw) * vz) +
-            (-(qz * qz) + -(qx * qx)) * vy) * g_two + vy;
-  out[2] = (((qz * qx - qy * qw) * vx + (-(qy * qy) + -(qx * qx)) * vz) +
-            (qz * qy + qx * qw) * vy) * g_two + vz;
-}
-
-// ===========================================================================
 // @ 0x0099c310  rotate vector by quaternion (variant B)
 // ===========================================================================
 void FUN_0099c310(float* out, const float* q, const float* v) {
@@ -563,3 +549,32 @@ void __fastcall FUN_0099ce40(float* p) {
   p[6] = 0.0f;
   p[7] = 1.0f;
 }
+
+// ---------------------------------------------------------------------------
+// 0x0099c1a0: the same code as 0x0099c1a0, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_0099c1a0 {
+struct Vector3 {
+    float x, y, z;
+    Vector3() {}
+    Vector3(float fX, float fY, float fZ) : x(fX), y(fY), z(fZ) {}
+};
+struct Quaternion { float x, y, z, w; };
+
+// @ 0x0099c1a0
+Vector3 __cdecl Rotate(const Quaternion& q, const Vector3& v)
+{
+    const float wx = q.w * q.x;
+    const float wy = q.w * q.y;
+    const float wz = q.w * q.z;
+    const float xx = -q.x * q.x;
+    const float xy = q.x * q.y;
+    const float xz = q.x * q.z;
+    const float yy = -q.y * q.y;
+    const float yz = q.y * q.z;
+    const float zz = -q.z * q.z;
+    return Vector3(2.0f * ((yy + zz) * v.x + (xy - wz) * v.y + (wy + xz) * v.z) + v.x,
+                   2.0f * ((wz + xy) * v.x + (xx + zz) * v.y + (yz - wx) * v.z) + v.y,
+                   2.0f * ((xz - wy) * v.x + (wx + yz) * v.y + (xx + yy) * v.z) + v.z);
+}
+}  // namespace port_0099c1a0

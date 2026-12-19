@@ -3,6 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include <intrin.h>
+#include "sse_helpers.h"
 #include "game/types.h"
 #include "nSPBehaviorTree/behavior_stimuli.h"
 #include "SP/cBehaviorTreeData.h"
@@ -1256,20 +1257,36 @@ void FUN_00da8e20(int self)
     (void)self;
 }
 
+extern float g_1581224, g_1581220;
+struct ChiefTarget {
+    int pad[2];
+    void* chief;
+    int pad0c[3];
+    int value;
+    void FUN_00d997e0();
+};
+
 // @ 0x00da8f20
-float10 f00da8f20(int creature)
+float __cdecl f00da8f20(char* creature, int, int, int, ChiefTarget* output, bool* active)
 {
-    void* chief = GetChieftain(GetTribe((void*)creature));
+    char* chief = (char*)GetChieftain(GetTribe(creature));
     if (!chief)
-        return (float10)-1;
-    Vector3* a = (Vector3*)(*(void*(**)(int))(*(int*)(creature + 0xc0) + 0x2c))(creature + 0xc0);
-    Vector3* b = (Vector3*)(*(void*(**)(int))(*(int*)((char*)chief + 0xc0) + 0x2c))((int)chief + 0xc0);
+        return 0.0f;
+    typedef Vector3* (__thiscall* GetPosition)(void*);
+    Vector3* a = ((GetPosition)(*(void***)(creature + 0xc0))[0x2c / 4])(creature + 0xc0);
+    Vector3* b = ((GetPosition)(*(void***)(chief + 0xc0))[0x2c / 4])(chief + 0xc0);
     float dx = b->x - a->x;
     float dy = b->y - a->y;
     float dz = b->z - a->z;
-    float d = dx * dx + dy * dy + dz * dz;
-    float f = *(float*)((char*)chief + 0xcc) - *(float*)(creature + 0xcc);
-    return (float10)(d * f);
+    if (dy*dy + (dx*dx + dz*dz) > g_1581224 * g_1581224) {
+        if (output)
+            output->FUN_00d997e0();
+        output->chief = chief;
+        output->value = SseRoundToInt(g_1581220);
+        *active = true;
+        return 1.0f;
+    }
+    return 0.0f;
 }
 
 // @ 0x00da8fe0

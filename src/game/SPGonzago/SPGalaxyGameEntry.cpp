@@ -10983,12 +10983,20 @@ void __thiscall cGalaxyGameEntryImpl::FUN_00de4a70()
 {
     cDownloadDialog_s00de_41b0* pObj = (cDownloadDialog_s00de_41b0*)FUN_009512d0(0x28, 4, "UI/cDownloadDialog", FUN_009512c0());
     cDownloadDialog_s00de_41b0* pDlg = pObj ? pObj->ctor5c80() : 0;
-    if (pDlg == g_pDownloadDialogA)
-        g_pDownloadDialogA->FUN_00df58f0();
-    AssignRef_s00de_41b0((void**)&g_pDownloadDialogA, pDlg, 0, 4);
-    bool bHit = g_pDownloadDialogA->FUN_00df5830(&mf0->mObj44);
-    g_pDownloadDialogA->FUN_00df5540();
-    (void)bHit;
+    cDownloadDialog_s00de_41b0* current = g_pDownloadDialogA;
+    if (pDlg != current) {
+        cDownloadDialog_s00de_41b0* old = current;
+        if (pDlg)
+            ((void(__thiscall*)(void*))VFN(pDlg, 0))(pDlg);
+        current = pDlg;
+        g_pDownloadDialogA = current;
+        if (old) {
+            ((void(__thiscall*)(void*))VFN(old, 4))(old);
+            current = g_pDownloadDialogA;
+        }
+    }
+    if (current->FUN_00df5830(&mf0->mObj44))
+        g_pDownloadDialogA->FUN_00df5540();
 }
 
 // @ 0x00de4b00

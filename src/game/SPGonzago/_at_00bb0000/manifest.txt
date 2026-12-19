@@ -29,3 +29,4 @@
 ../src/game/SPGonzago/_at_00bb0000.cpp  ?FUN_00bbe740@SimSelf@@QAEHPAUPlanetRecord@@@Z  00bbe740  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00bb0000.cpp  ?FUN_00bbea40@@YAXPAUHeapRef_00bbea40@@HHHU1@P6A_NPAX2@Z@Z  00bbea40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00bb0000.cpp  ?insertion_sort_simple@@YAXPAUElem12@@0UKeyIntern@@PAUAllocNode@@@Z  00bbfb10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00bb0000.cpp  _FUN_00bbfce0  00bbfce0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

@@ -1,1 +1,2 @@
 # va  diff-bytes  reason
+005c6010  0  other: moved from slices/s005c53c0/s005c53c0.cpp (equivalent in slice, not byte-exact here)

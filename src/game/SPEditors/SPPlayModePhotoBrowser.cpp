@@ -2666,6 +2666,122 @@ void cSPPlayModePhotoBrowser_s0063_2780::ShowImageThumbnail()
     }
 }
 
+// ---- helpers for the ported viewer/refresh functions (0x00633ea0 .. 0x006343f0) ----
+extern "C" char __cdecl FUN_00807bb0(void* win, void* p, int a);   // 0x00807bb0 SPUIHelpers::SetWindowImage
+extern "C" void* __cdecl FUN_0067dcc0();                           // 0x0067dcc0 message server
+typedef void (__thiscall *TF2_s0063_40c0)(void*, void*, int);
+
+// @ 0x00633ea0
+void PhotoBrowser::FUN_00633ea0()
+{
+    cSPPlayModePhotoBrowser_s0063_2780* b = (cSPPlayModePhotoBrowser_s0063_2780*)this;
+    void* win = ((cSPPlayModeUI_s0063_4490*)b->mUI)->FindEditorUIWindow(0x3ffb8cc);
+    if (win == 0)
+        return;
+    uint32_t idx = b->mCurrentSelectedPhotoIndex;
+    uint32_t zeros[3] = { 0, 0, 0 };
+    if (idx >= b->mPhotos.size()) {
+        FUN_00807bb0(win, zeros, 0);
+        return;
+    }
+    cPlayModePhoto_s0063_2780* ph = b->mPhotos.mpBegin[idx].mpObject;
+    if (ph == 0) {
+        FUN_00807bb0(win, zeros, 0);
+        return;
+    }
+    if (ph->bIsLoaded == 0) {
+        b->ShowThumbnailAsync((const ResourceKey*)&ph->raster10, ph->photo_guid, 5, win, 1);
+        return;
+    }
+    void* ras = (void*)FUN_0067dd60_s0063_2780()->Lookup(ph->keyC, ph->key8, 0);
+    FUN_0067dd60_s0063_2780()->AddRasterRef(ras);
+    void* img = ::cSPPlayModePhotoBrowser::GetImageFromRaster(ras);
+    if (img != 0)
+        ((IImageRef*)img)->AddRef();
+    FUN_008068d0(win, (int)img, -1);
+    if (img != 0)
+        ((IImageRef*)img)->Release();
+}
+
+// @ 0x00634030
+void __fastcall FUN_00634030(void* self)
+{
+    char* s = (char*)self;
+    cSPPlayModePhotoBrowser_s0063_2780* b = (cSPPlayModePhotoBrowser_s0063_2780*)self;
+    PhotoTypeMap* map = &b->mPhotoTypeMap;
+    ((WorldMapStorage*)map)->DoNukeSubtree((eastl::rbtree_node_base*)map->mAnchor.mpNodeParent);
+    RBNode* anchor = (RBNode*)&map->mAnchor;
+    map->mAnchor.mpNodeLeft = anchor;
+    map->mAnchor.mpNodeParent = 0;
+    map->mAnchor.mColor = 0;
+    map->mnSize = 0;
+    map->mAnchor.mpNodeRight = anchor;
+    for (int i = (int)b->mPhotos.size() - 1; i >= 0; --i)
+        ((SP::cSPPlayModePhotoBrowser*)b)->RemovePhoto((unsigned)i, false);
+    FUN_006338a0(s);
+    b->mCurrentFirstPhotoIndex = 0;
+    b->ShowImageThumbnail();
+    ((PhotoBrowser*)b)->UpdatePhotoCountText();
+    if (b->mPhotos.size() > 0)
+        ((SP::cSPPlayModeUI*)b->mUI)->SetUIGroupVisible(0x4463e78, true);
+    else
+        ((SP::cSPPlayModeUI*)b->mUI)->SetUIGroupVisible(0x4463e78, false);
+}
+
+// @ 0x006340c0
+bool __fastcall FUN_006340c0(void* self)
+{
+    char* s = (char*)self;
+    void* m = FUN_0067dcc0();
+    if (m != 0) {
+        ((TF2_s0063_40c0)(*(void**)(*(char**)m + 0x24)))(m, self, 0x4235e47);
+        ((TF2_s0063_40c0)(*(void**)(*(char**)m + 0x24)))(m, self, 0x476e786);
+        ((TF2_s0063_40c0)(*(void**)(*(char**)m + 0x24)))(m, self, 0x41a218d);
+        ((TF2_s0063_40c0)(*(void**)(*(char**)m + 0x24)))(m, self, 0x4755bcf);
+    }
+    int c = ((cSPPlayModePhotoBrowser_s0063_2780*)s)->PhotoCountChanged();
+    ((cSPPlayModePhotoBrowser_s0063_2780*)s)->mPhotoCount = c;
+    ((PhotoBrowser*)s)->UpdatePhotoCountText();
+    *(int*)(s + 0x18) = 0;
+    ((cSPPlayModePhotoBrowser_s0063_2780*)s)->ShowImageThumbnail();
+    ((PhotoBrowser*)s)->UpdatePhotoCountText();
+    return true;
+}
+
+// @ 0x006343f0
+void __fastcall FUN_006343f0(void* self)
+{
+    cSPPlayModePhotoBrowser_s0063_2780* b = (cSPPlayModePhotoBrowser_s0063_2780*)self;
+    cJob* job = b->IsPhotosWriting();
+    if (job != 0) {
+        while (job->GetStatus() == 4) {
+        }
+    }
+    PhotoTypeMap* map = &b->mPhotoTypeMap;
+    ((WorldMapStorage*)map)->DoNukeSubtree((eastl::rbtree_node_base*)map->mAnchor.mpNodeParent);
+    RBNode* anchor = (RBNode*)&map->mAnchor;
+    map->mAnchor.mpNodeRight = anchor;
+    map->mAnchor.mpNodeLeft = anchor;
+    map->mAnchor.mpNodeParent = 0;
+    map->mAnchor.mColor = 0;
+    map->mnSize = 0;
+    uint32_t c = b->PhotoCountChanged();
+    if (c != b->mPhotoCount) {
+        b->mPhotoCount = c;
+        FUN_00634030(self);
+    }
+    uint32_t cnt = b->mPhotos.size();
+    uint32_t idx = b->mCurrentFirstPhotoIndex;
+    uint32_t nidx = idx + 5;
+    b->mCurrentFirstPhotoIndex = nidx;
+    if (nidx >= cnt)
+        b->mCurrentFirstPhotoIndex = idx;
+    else
+        b->ClearLoadedPhotos();
+    b->ShowImageThumbnail();
+    ((PhotoBrowser*)b)->UpdatePhotoCountText();
+}
+
 // @ 0x00634490
 void PhotoBrowser::RefreshAfterDelete()
 {

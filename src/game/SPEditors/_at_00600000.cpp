@@ -1533,23 +1533,45 @@ bool InsertDisc::HandleMessage(uint32_t messageID, void* pData)
 }
 }  // namespace UI
 
+struct MessageData_0060bae0 {
+    unsigned int mData[12];
+    MessageData_0060bae0() { mData[10] = 0; }
+};
+struct AtomicInt_0060bae0 {
+    volatile long mnValue;
+    AtomicInt_0060bae0(long value) { _InterlockedExchange(&mnValue, value); }
+};
+struct MessageInterface_0060bae0 {
+    virtual void Slot0();
+    virtual void AddRef();
+    virtual void Release();
+    AtomicInt_0060bae0 mnRefCount;   // +0x04
+    MessageInterface_0060bae0() : mnRefCount(0) {}
+};
+struct SlotMessage_0060bae0 : MessageData_0060bae0, MessageInterface_0060bae0 {
+    unsigned int mField38;   // +0x38
+    unsigned int mField3C;   // +0x3c
+    SlotMessage_0060bae0() : mField38(0) { mData[0] = 1; }
+    ~SlotMessage_0060bae0();   // 0x00421cf0
+    virtual void Slot0();
+};
 // @ 0x0060bae0
 namespace UI {
 void InsertDisc::Show()
 {
   IMessageServer_s0060_b730* const pServer = SP::MessageServer_s0060_b730();
-  SlotMessage msg;
+  SlotMessage_0060bae0 msg;
   int nResult = 3;
   const int nState = GetDiscState(0);
   switch (nState) {
   case 0:
-    msg.mFlags = 1;
+    msg.mData[0] = 1;
     nResult = 6;
     pServer->MessageSend(0x67c75bd6, &msg, 0);
     if (mpDialog.mpObject) mpDialog.reset();
     break;
   case 1:
-    msg.mFlags = 1;
+    msg.mData[0] = 1;
     pServer->MessageSend(0x275a9c8c, &msg, 0);
     if (!mpDialog.mpObject) {
       void* const pMem = AllocUIObject(0x24, 4, "UI/cInsertDiscDialog", GetDefaultAllocator_009512c0());
@@ -1561,7 +1583,7 @@ void InsertDisc::Show()
   case 2:
     nResult = 0;
     {
-      msg.mFlags = 1;
+      msg.mData[0] = 1;
       pServer->MessageSend(0x634297ad, &msg, 0);
       if (!mpDialog.mpObject) {
         void* const pMem = AllocUIObject(0x24, 4, "UI/cInsertDiscDialog", GetDefaultAllocator_009512c0());
@@ -1575,7 +1597,7 @@ void InsertDisc::Show()
     nResult = 0;
     break;
   }
-  msg.mFlags = nResult * 7;
+  msg.mData[0] = nResult * 7;
   SP::MessageServer_s0060_b730()->MessageSend(0xeda117de, &msg, 0);
 }
 }  // namespace UI

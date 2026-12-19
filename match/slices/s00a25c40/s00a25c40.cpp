@@ -462,23 +462,6 @@ uint AudioSystem::Lookup_26360(uint key) {
     return *(uint*)((uchar*)(size_t)it[0] + 4);
 }
 
-// ---------------------------------------------------------------- 0xa263a0
-// @ 0x00a263a0
-bool AudioSystem::Map_263a0(uint key, void** out) {
-    uint it[2];
-    mMap_118a78.find(it, &key);
-    uint node = it[0];
-    if (mMap_118a78.End() == (void*)(size_t)node) return false;
-    void* fp = *(void**)((uchar*)(size_t)node + 4);
-    RefObj* obj = (RefObj*)((void* (__fastcall*)(void*))fp)(fp);
-    if (obj) {
-        AutoRefCount<RefObj> ref(obj);
-        obj->AddRef();
-        *out = obj;
-    }
-    return true;
-}
-
 // ---------------------------------------------------------------- 0xa26450
 // @ 0x00a26450
 void AudioSystem::UpdateSoundStates() {
@@ -720,3 +703,59 @@ void AudioSystem::VecDtor_26da0() {
     if (begin && begin != *(uchar**)(v + 0x10))
         operator_delete(begin);
 }
+
+// ---------------------------------------------------------------------------
+// 0x00a263a0: the same code as 0x00a263a0, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00a263a0 {
+struct Object {
+    virtual int AddRef() = 0;
+    virtual int Release() = 0;
+};
+struct RefPtr {
+    Object* mpObject;
+    RefPtr(Object* p) : mpObject(p) { if (mpObject) mpObject->AddRef(); }
+    ~RefPtr() { if (mpObject) mpObject->Release(); }
+    operator Object*() const { return mpObject; }
+    Object* operator->() const { return mpObject; }
+};
+typedef Object* (*CreateFunction)();
+struct Node {
+    unsigned       mnKey;
+    CreateFunction mpCreate;
+    Node*          mpNext;
+};
+struct Iterator {
+    Node*  mpNode;
+    Node** mpBucket;
+    Iterator(Node** p) : mpNode(*p), mpBucket(p) {}
+    Node* operator->() const { return mpNode; }
+    bool operator==(const Iterator& x) const { return mpNode == x.mpNode; }
+    bool operator!=(const Iterator& x) const { return mpNode != x.mpNode; }
+};
+// eastl::hash_map<unsigned, CreateFunction>
+struct FactoryMap {
+    int      mnHash;
+    Node**   mpBucketArray;
+    unsigned mnBucketCount;
+    __declspec(noalias) Iterator find(const unsigned& key);                             // 0x00645ed0
+    Iterator end() { return Iterator(mpBucketArray + mnBucketCount); }
+};
+struct AudioFactories {
+    char       mPad000000[0x118a78];
+    FactoryMap mFactories;              // +0x118a78
+    bool Create(unsigned nKey, Object** ppObject);
+};
+
+// @ 0x00a263a0
+bool AudioFactories::Create(unsigned nKey, Object** ppObject)
+{
+    const Iterator i = mFactories.find(nKey);
+    if (i == mFactories.end())
+        return false;
+    RefPtr object(i->mpCreate());
+    object->AddRef();
+    *ppObject = object;
+    return true;
+}
+}  // namespace port_00a263a0

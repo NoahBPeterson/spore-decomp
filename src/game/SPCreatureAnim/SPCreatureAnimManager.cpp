@@ -8478,11 +8478,94 @@ void __stdcall saDestroyClipRange(saClip* pFirst, saClip* pLast)
     }
 }
 
-// @ 0x00a0ade0
-void __cdecl saFillClips(saClip* pDest, uint32_t count, const saClip* pValue)
+static __forceinline uint16_t* CopyText_00a0ade0(const uint16_t* first, const uint16_t* last, uint16_t* destination)
 {
-    for (uint32_t i = 0; i < count; ++i, ++pDest)
-        saCopyClip(pDest, pValue);
+    memcpy(destination, first, (size_t)(last - first) * 2);
+    return destination + (last - first);
+}
+struct Text_00a0ade0 {
+    uint16_t* mpBegin;   // +0x00
+    uint16_t* mpEnd;   // +0x04
+    uint16_t* mpCapacity;   // +0x08
+    int mAllocator;   // +0x0c
+    __forceinline void AllocateSelf(uint32_t count)
+    {
+        if (count > 1) {
+            mpBegin = (uint16_t*)operator new[](count * 2, g_eastlName_13f2150, 0, 0, (char const*)((int)g_allocFile_13ebb38), 0xd1);
+            mpEnd = mpBegin;
+            mpCapacity = mpBegin + count;
+        } else {
+            mpBegin = g_saEmptyText16;
+            mpEnd = mpBegin;
+            mpCapacity = mpBegin + 1;
+        }
+    }
+    __forceinline void RangeInitialize(const uint16_t* first, const uint16_t* last)
+    {
+        const uint32_t count = (uint32_t)(last - first);
+        AllocateSelf(count + 1);
+        mpEnd = CopyText_00a0ade0(first, last, mpBegin);
+        *mpEnd = 0;
+    }
+    __forceinline Text_00a0ade0(const Text_00a0ade0& other) : mpBegin(0), mpEnd(0), mpCapacity(0) { RangeInitialize(other.mpBegin, other.mpEnd); }
+};
+struct Key_00a0ade0 {
+    float mTime;   // +0x00
+    float mValue;   // +0x04
+    uint32_t mFlags;   // +0x08
+    Text_00a0ade0 mName;   // +0x0c
+    __forceinline Key_00a0ade0(const Key_00a0ade0& other) : mTime(other.mTime), mValue(other.mValue), mFlags(other.mFlags), mName(other.mName) {}
+};
+static __forceinline Key_00a0ade0* CopyKeys_00a0ade0(const Key_00a0ade0* first, const Key_00a0ade0* last, Key_00a0ade0* destination)
+{
+    Key_00a0ade0* current(destination);
+    const Key_00a0ade0* const end = last;
+    for (; first != end; ++first, ++current)
+        new (current) Key_00a0ade0(*first);
+    return current;
+}
+struct KeyVector_00a0ade0 {
+    Key_00a0ade0* mpBegin;   // +0x00
+    Key_00a0ade0* mpEnd;   // +0x04
+    Key_00a0ade0* mpCapacity;   // +0x08
+    int mAllocator[2];   // +0x0c
+    static __forceinline Key_00a0ade0* Allocate(uint32_t count)
+    {
+        if (count != 0)
+            return (Key_00a0ade0*)operator new[](count * sizeof(Key_00a0ade0), g_eastlName_13f2150, 0, 0, (char const*)((int)g_allocFile_13ebb38), 0xd1);
+        return 0;
+    }
+    __forceinline KeyVector_00a0ade0(const KeyVector_00a0ade0& other)
+    {
+        const int count = (int)(other.mpEnd - other.mpBegin);
+        mpBegin = Allocate(count);
+        mpEnd = mpBegin;
+        mpCapacity = mpBegin + count;
+        mpEnd = CopyKeys_00a0ade0(other.mpBegin, other.mpEnd, mpBegin);
+    }
+};
+struct Clip_00a0ade0 {
+    KeyVector_00a0ade0 mKeys;   // +0x00
+    float mWeight;   // +0x14
+    __forceinline Clip_00a0ade0(const Clip_00a0ade0& other) : mKeys(other.mKeys), mWeight(other.mWeight) {}
+};
+struct ClipIterator_00a0ade0 {
+    Clip_00a0ade0* mpItem;
+    explicit ClipIterator_00a0ade0(Clip_00a0ade0* item) : mpItem(item) {}
+    ClipIterator_00a0ade0(const ClipIterator_00a0ade0& other) : mpItem(other.mpItem) {}
+    Clip_00a0ade0& operator*() const { return *mpItem; }
+    ClipIterator_00a0ade0& operator++()
+    {
+        ++mpItem;
+        return *this;
+    }
+};
+// @ 0x00a0ade0
+void __cdecl saFillClips(ClipIterator_00a0ade0 first, uint32_t count, const saClip* pValue)
+{
+    ClipIterator_00a0ade0 destination(first);
+    for (; count > 0; --count, ++destination)
+        new (&*destination) Clip_00a0ade0(*(const Clip_00a0ade0*)pValue);
 }
 
 static __forceinline uint16_t* CopyText_00a0af70(const uint16_t* first, const uint16_t* last, uint16_t* destination)

@@ -3,6 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "EA/Allocator/GlobalOperators.h"
+#include "EA/CommandLine.h"
 #include "game/types.h"
 #include "EA/Allocator/ICoreAllocator.h"
 #include "EA/AutoRefCount.h"
@@ -53,6 +54,10 @@ namespace eastl { struct rbtree_node_base; }
 namespace eastl { eastl::rbtree_node_base* RBTreeDecrement(eastl::rbtree_node_base const*); }  // 0x009215c0
 namespace EA { namespace Trace { int DisplayTraceDialog(char const*, char const*); } }  // 0x00925100
 void* AppendSprintf(void*, char const*, ...);  // 0x00923dc0
+extern EA::CommandLine* g_15fd920;             // 0x15fd920 CommandLine singleton
+extern const unsigned int g_mutexInfiniteWait; // 0x1408228 (holds 0xffffffff)
+void* operator new(size_t n, const char* name, int flags, unsigned debugFlags, const char* file, int line);  // 0x00f473a0
+void operator delete(void* p, const char* name, int flags, unsigned debugFlags, const char* file, int line);  // 0x00f47380
 
 using EA::Allocator::ICoreAllocator;
 using EA::COM::IUnknown32;
@@ -109,6 +114,7 @@ extern "C" void* GetDefaultAllocatorX() throw(...);       // 0x00925cb0
 void* GetServer();
 void  UpdateLogFilters();
 void  ServerRefreshAsserts(void* self);  // 0x697bb0
+void  SetTraceDialogEnabled(bool b);    // 0x009250c0
 
 extern char g_vtbl_LogFilterGroupLevels[];  // 0x0143dd9c
 extern char g_vtbl_ReporterDebugger[];
@@ -449,6 +455,24 @@ int LogServerState::ShouldLog(unsigned int category)
 }
 }}  // namespace EA::Trace
 
+// @ 0x00697bb0
+namespace EA { namespace Trace {
+void LogManager::RefreshAsserts()
+{
+    struct AssertLock {
+        EA::Thread::Mutex* m_;
+        AssertLock(EA::Trace::Server* s) : m_(&s->mMutex) { m_->Lock(g_mutexInfiniteWait); }
+        ~AssertLock() { m_->Unlock(); }
+    };
+    AssertLock lock((EA::Trace::Server*)this);
+    if (g_15fd920 != 0) {
+        if (g_15fd920->FindSwitch(L"noAsserts", 0, 0, 0) != -1)
+            SetTraceDialogEnabled(false);
+    }
+    ((EA::Trace::Server*)this)->UpdateLogFilters();
+}
+}}  // namespace EA::Trace
+
 // @ 0x00697e00
 namespace EA { namespace Trace {
 LogManager::LogManager()
@@ -463,6 +487,16 @@ namespace EA { namespace Trace {
 LogManager::~LogManager()
 {
     ((EA::Trace::TempTraceHelperMap_s0092_5770*)&mHelperMap)->Destroy();
+}
+}}  // namespace EA::Trace
+
+// @ 0x00697fa0
+namespace EA { namespace Trace {
+ILogManager* GetLogManager()
+{
+    LogManager* p = new ("Debug/EATrace/LogManager", 0, 0, 0, 0) LogManager;
+    p->Init();
+    return (ILogManager*)p->AsTracer();
 }
 }}  // namespace EA::Trace
 

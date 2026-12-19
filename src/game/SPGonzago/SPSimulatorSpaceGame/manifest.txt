@@ -5,7 +5,9 @@
 ../src/game/SPGonzago/SPSimulatorSpaceGame.cpp  ?Read@SimSpace@@QAE_NPAX@Z  01002cc0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSimulatorSpaceGame.cpp  ?FUN_01002ea0@@YAPAUPRec5@@PAU1@00@Z  01002ea0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSimulatorSpaceGame.cpp  ?FUN_01002ee0@@YAXXZ  01002ee0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPSimulatorSpaceGame.cpp  @FUN_010030c0@8  010030c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSimulatorSpaceGame.cpp  ?FUN_01003230@cSPSimulatorSpaceGame@SP@@QAEXXZ  01003230  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPSimulatorSpaceGame.cpp  ?UpdateSound@@YAXXZ  010033a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSimulatorSpaceGame.cpp  ?GalaxyContextActivate@cSPSimulatorSpaceGame@SP@@QAEXXZ  01003490  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSimulatorSpaceGame.cpp  ?FUN_01003620@cSPSimulatorSpaceGame@SP@@QAEXXZ  01003620  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSimulatorSpaceGame.cpp  ?FUN_010039c0@cSPSimulatorSpaceGame@SP@@QAEXPAUcStar@@@Z  010039c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

@@ -850,40 +850,64 @@ bool cSPUILayoutManager::GetWorldVisibility(unsigned int id)
     return false;
 }
 
+struct AtomicInt_008107d0 {
+    volatile long mnValue;
+    AtomicInt_008107d0(long value) { _InterlockedExchange(&mnValue, value); }
+};
+struct ResourceKey_008107d0 {
+    unsigned int mnInstance;
+    unsigned int mnType;
+    unsigned int mnGroup;
+    ResourceKey_008107d0() : mnInstance(0), mnType(0), mnGroup(0) {}
+    ResourceKey_008107d0(unsigned int instance, unsigned int type, unsigned int group) : mnInstance(instance), mnType(type), mnGroup(group) {}
+};
+struct ResourceBase_008107d0 {
+    virtual int AddRef();
+    virtual int Release();
+    AtomicInt_008107d0 mnRefCount;   // +0x04
+    ResourceKey_008107d0 mKey;   // +0x08
+    void* mpFactory;   // +0x14
+    ResourceBase_008107d0() : mnRefCount(0), mpFactory(0) {}
+};
+struct ObjectRef_008107d0 {
+    void* mpObject;
+    ObjectRef_008107d0() : mpObject(0) {}
+};
+struct LayoutResource_008107d0 : ResourceBase_008107d0 {
+    ObjectRef_008107d0 mpBinaryStream;   // +0x18
+    ObjectRef_008107d0 mpTokenList;   // +0x1c
+    ObjectRef_008107d0 mpTokenContext;   // +0x20
+    virtual int AddRef();
+};
+inline void* operator new(size_t, LayoutResource_008107d0* where) { return where; }
+struct LayoutResourceRef_008107d0 {
+    LayoutResource_008107d0* mpObject;
+    LayoutResourceRef_008107d0(LayoutResource_008107d0* object) : mpObject(object)
+    {
+        if (mpObject)
+            mpObject->AddRef();
+    }
+    ~LayoutResourceRef_008107d0()
+    {
+        if (mpObject)
+            mpObject->Release();
+    }
+    LayoutResource_008107d0* operator->() const { return mpObject; }
+};
 // @ 0x008107d0
 bool cSPUILayoutResourceFactory::CreateResource(Record *rec, Resource **outRes, void *ctx, unsigned int type)
 {
-    if (type != 0x0510a95b)
-        return false;
-    LayoutResourceRaw *obj = static_cast<LayoutResourceRaw *>(
-        operator new[](sizeof(LayoutResourceRaw), "App/SPUILayoutResource", 0, 0, 0, 0));
-    cSPUILayoutResource *res = 0;
-    if (obj) {
-        obj->vtbl = &vtbl_PropBaseA22;
-        _InterlockedExchange(reinterpret_cast<long *>(&obj->mRefCount), 0);
-        obj->mKey.mInstance = 0;
-        obj->mKey.mType = 0;
-        obj->mKey.mGroup = 0;
-        obj->mReleaseCb = 0;
-        *reinterpret_cast<void *volatile *>(&obj->vtbl) = &vtbl_cSPUILayoutResource;
-        obj->mpBinaryStream = 0;
-        obj->mpTokenList = 0;
-        obj->mpTokenIOContext = 0;
-        res = reinterpret_cast<cSPUILayoutResource *>(obj);
-        static_cast<EA::ResourceMan::Resource *>(static_cast<void *>(res))->AddRef();
+    if (type == 0x0510a95b) {
+        void* const memory = operator new[](sizeof(LayoutResource_008107d0), "App/SPUILayoutResource", 0, 0, 0, 0);
+        LayoutResourceRef_008107d0 resource(memory ? new ((LayoutResource_008107d0*)memory) LayoutResource_008107d0() : 0);
+        const Key source = rec->GetKey();
+        resource->mKey = ResourceKey_008107d0(source.mInstance, 0x0510a95b, source.mGroup);
+        if (ReadResource(rec, reinterpret_cast<cSPUILayoutResource *>(resource.mpObject), ctx, 0x0510a95b)) {
+            *outRes = reinterpret_cast<cSPUILayoutResource *>(resource.mpObject);
+            resource->AddRef();
+            return true;
+        }
     }
-    const Key srcKey = rec->GetKey();
-    res->mKey.mInstance = srcKey.mInstance;
-    res->mKey.mType = 0x0510a95b;
-    res->mKey.mGroup = srcKey.mGroup;
-    bool ok = ReadResource(rec, res, ctx, 0x0510a95b);
-    if (ok) {
-        *outRes = res;
-        res->AddRef();
-        res->Release();
-        return true;
-    }
-    res->Release();
     return false;
 }
 
@@ -1017,33 +1041,58 @@ void __thiscall RBTree::insertNode(WorldRBNode **out, WorldRBNode *hint, u32 *ke
         *out = n;
 }
 
+struct MessageData_00810d30 {
+    unsigned int mData[12];
+    MessageData_00810d30() { mData[10] = 0; }
+};
+struct AtomicInt_00810d30 {
+    volatile long mnValue;
+    AtomicInt_00810d30(long value) { _InterlockedExchange(&mnValue, value); }
+};
+struct MessageInterface_00810d30 {
+    virtual void Slot0();
+    virtual void AddRef();
+    virtual void Release();
+    AtomicInt_00810d30 mnRefCount;   // +0x04
+    MessageInterface_00810d30() : mnRefCount(0) {}
+};
+struct SlotMessage_00810d30 : MessageData_00810d30, MessageInterface_00810d30 {
+    unsigned int mField38;   // +0x38
+    unsigned int mField3C;   // +0x3c
+    SlotMessage_00810d30() : mField38(0) {}
+    virtual void Slot0();
+};
+struct MessageRef_00810d30 {
+    SlotMessage_00810d30* mpObject;
+    MessageRef_00810d30(SlotMessage_00810d30* object) : mpObject(object)
+    {
+        if (mpObject)
+            mpObject->AddRef();
+    }
+    ~MessageRef_00810d30() { mpObject->Release(); }
+    SlotMessage_00810d30* operator->() const { return mpObject; }
+};
+inline void* operator new(size_t, SlotMessage_00810d30* where) { return where; }
 // @ 0x00810d30
 bool __stdcall HandleLayoutResourceChangedMsg(u32 msg, const LayoutMsgPayload *p)
 {
     if (msg != 0xf62ade)
         return true;
-    u32 t = p->mData[0];
+    const MessageData_00810d30& data = *(const MessageData_00810d30*)p->mData;
+    const u32 t = data.mData[0];
     if (t == 0x050f4731 || t == 0x250fe9a2 || t == 0xefbda3ff) {
         SP::FlushCache(6);
-        LayoutMsgPayload *m = static_cast<LayoutMsgPayload *>(
-            operator new[](sizeof(LayoutMsgPayload), "UI/tSPMessage", 0, 0, 0, 0));
-        LayoutMsgPayload *node = 0;
-        if (m) {
-            m->mData[10] = 0;
-            m->vtbl = &vtbl_RefBaseA22;
-            _InterlockedExchange(&m->mRef, 0);
-            m->mFlags38 = 0;
-            *reinterpret_cast<void *volatile *>(&m->vtbl) = &vtbl_SlotMessage;
-            reinterpret_cast<RefCountedObj *>(m)->AddRef();
-            node = m;
+        void* const memory = operator new[](sizeof(SlotMessage_00810d30), "UI/tSPMessage", 0, 0, 0, 0);
+        SlotMessage_00810d30* node = 0;
+        if (memory) {
+            node = new ((SlotMessage_00810d30*)memory) SlotMessage_00810d30();
+            node->AddRef();
         }
-        for (int i = 0; i < 12; ++i)
-            node->mData[i] = p->mData[i];
-        node->mSender = p->mSender;
-        node->mFlags38 = p->mFlags38;
-        EA::Messaging::Server *sv = EA::Messaging::GetServer();
-        sv->MessagePost(0x065ff54a, reinterpret_cast<IMessageRC *>(node), 0, 0);
-        reinterpret_cast<RefCountedObj *>(node)->Release();
+        *(MessageData_00810d30*)node->mData = data;
+        *(u32*)&node->mnRefCount = p->mSender;
+        node->mField38 = p->mFlags38;
+        EA::Messaging::GetServer()->MessagePost(0x065ff54a, reinterpret_cast<IMessageRC *>(node), 0, 0);
+        node->Release();
     }
     return true;
 }

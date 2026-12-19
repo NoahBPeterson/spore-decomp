@@ -1,3 +1,2 @@
 # va  diff-bytes  reason
 00da5d60 626 rotate-toward decider: COMPLETE (RotateByQuat/RotateTowards/QuaternionFromFacingAndUp/GetUniverseContext all reproduced); size 760 vs 815 - SSE scheduling and inline trig temp slots differ. flags /O2 /MD /Gy /TP /arch:SSE /fp:fast  [equiv UNSUPPORTED: 0/400 valid (fault read), globals 0169f394..3ac resolved via source annotations]
-00da8f20 153 flags: /O2 /MD /Gy /TP /arch:SSE

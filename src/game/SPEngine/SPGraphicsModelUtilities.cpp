@@ -163,6 +163,7 @@ int  GetMeshSlotCount(void* self, int a);                                       
 void AllocMeshSlotBuffer(int n, int sz, void* out);                                  // 0x00720190
 char LoadModelTextureSlot(int a, int b, char c);                                     // 0x007559a0
 void JobContinuationStep();                                                          // 0x007553b0
+extern "C" void FUN_00754c10();                                                       // 0x00754c10
 void JobFinishStep();                                                                // 0x00755560
 int  GetDOMNodeType(void* n);                                                        // 0x00fc7e50
 bool AddJobContinuation(cJob* job, void* fn, void* arg);                             // 0x0068f9f0
@@ -801,6 +802,7 @@ struct CreateModelInstanceJob {
     void* mLoaded;   // +0x20
     bool CreateJob(void* out);
     bool AttemptToCreateJob(cJob* job);
+    void LoadAsArenaJob(cJob* job);
 };
 
 struct ModelTextureBatch {
@@ -1259,6 +1261,58 @@ struct MeshJobData {
     MeshJobData();          // 0x00755070
 };
 
+// ---- Sprite / property-list constructors (moved from match/slices/s00432830) ----
+void* __cdecl EASTL_allocator_allocate(unsigned size, const char* name, int flags, int align, const char* file, int line); // 0x00f473a0
+
+struct EditorResource_s004328d0 {
+    virtual void v0();
+    virtual void v1();
+    virtual ~EditorResource_s004328d0() {}
+    void operator delete(void* p) { EASTL_allocator_deallocate(p); }
+};
+struct BakeSprites_s004328d0 : EditorResource_s004328d0 {
+    virtual void v0();
+    virtual void v1();
+};
+struct AtomicInt_s004328d0 {
+    volatile long v;
+    AtomicInt_s004328d0() { _InterlockedExchange(&v, 0); }
+};
+struct Triple_s004328d0 { int a, b, c; Triple_s004328d0() { a = 0; b = 0; c = 0; } };
+struct PropertyList_s004328d0 : BakeSprites_s004328d0 {
+    AtomicInt_s004328d0 mRefCount;
+    Triple_s004328d0 mList;
+    PropertyList_s004328d0();
+    virtual void v0();
+    virtual void v1();
+    virtual ~PropertyList_s004328d0() {}
+};
+struct Listener_s004328d0 { virtual void Notify(void* src); };
+struct RefIface_s004328d0 {
+    virtual void r0();
+    virtual void r1();
+};
+struct ResourceList_s004328d0 : PropertyList_s004328d0 {
+    Listener_s004328d0* mListener;
+    ResourceList_s004328d0() { mListener = 0; }
+    virtual void v0();
+    virtual void v1();
+};
+struct SpriteGrid_s004328d0 : ResourceList_s004328d0, RefIface_s004328d0 {
+    int mWidth;
+    int mHeight;
+    int mState;
+    int* mData;
+    SpriteGrid_s004328d0(int w, int h);
+};
+struct SpriteBuffer_s004328d0 : SpriteGrid_s004328d0 {
+    SpriteBuffer_s004328d0(int w, int h);
+};
+inline int* DoAllocateSprites(uint32_t n)
+{
+    return (int*)EASTL_allocator_allocate(n * 4, "Graphics", 0, 0, 0, 0);
+}
+
 // ---- Functions ----
 
 // Local names were permuted by a search to reproduce the /Od stack-slot order (cl orders a scope's locals by name);
@@ -1663,6 +1717,30 @@ void BakeSpriteTextureMips(void* out, int level, int arg, BakeTarget* target)
     } else {
         ResolveSprites(out, target, 0, 0);
     }
+}
+
+// @ 0x004328d0
+SpriteBuffer_s004328d0::SpriteBuffer_s004328d0(int w, int h) : SpriteGrid_s004328d0(w, h)
+{
+    int pad1, pad2, pad3;
+    int* p = DoAllocateSprites(w * h);
+    mData = p;
+    mState = 2;
+}
+
+// @ 0x00432960
+SpriteGrid_s004328d0::SpriteGrid_s004328d0(int w, int h)
+{
+    int pad1, pad2;
+    mWidth = w;
+    mHeight = h;
+    mState = -1;
+    mData = 0;
+}
+
+// @ 0x004329e0
+PropertyList_s004328d0::PropertyList_s004328d0()
+{
 }
 
 // @ 0x00753dc0
@@ -2145,6 +2223,26 @@ bool ModelPropUpdateJob::UpdateProps(int)
     return true;
 }
 
+// @ 0x00755240
+void CreateModelInstanceJob::LoadAsArenaJob(cJob* job)
+{
+    mKey.mType = 0x2f4e681b;
+    void* mgr = SP::ResourceManager();
+    if (mLoaded) { void* p = mLoaded; mLoaded = 0; Release0(p); }
+    if (mProvider) { void* p = mProvider; mProvider = 0; Release0(p); }
+    ((void(__thiscall*)(void*, void*, void*, void*, void*, void*, void*, void*, void*))VSLOT(mgr, 0x10))
+        (mgr, &mKey, &mProvider, &mLoaded, 0, 0, 0, 0, 0);
+    void* r = mProvider;
+    if (r) {
+        void* n = ((void*(__thiscall*)(void*, void*))VSLOT(r, 0xc))(r, (void*)0x3a212ac);
+        if (n) {
+            ((ModelJobExt*)job)->AddWeakDep((void*)((ModelJobExt*)n)->GetNodeType());
+        }
+    }
+    *(int*)((char*)job + 0x18) = 1;
+    ((ModelJobExt*)job)->AddContinuation((void*)FUN_00754c10, this);
+}
+
 // @ 0x007552e0
 GlyphVec& GlyphVec::Assign(const GlyphVec& x)
 {
@@ -2289,6 +2387,69 @@ char BuildAndRegisterGameModel(int a1, uint32_t id, uint32_t instance, void* ref
     if (elem7cSrc) ((ModelJobExt*)&obj->mAnimSources)->AssignElem7c((void*)elem7cSrc);
     if (glyphSrc) ((GlyphVec*)&obj->mBoneRanges)->Assign(*(const GlyphVec*)glyphSrc);
     return RegisterModelResource(obj, id, instance);
+}
+
+// temporary pointer list used while collecting textures (0x007559a0)
+struct PtrList_s007559a0 {
+    void* mItems[256];
+    int   mCount;
+    void init() { mCount = 0; }
+    bool contains(void* p) const {
+        for (int i = 0; i < mCount; i++) if (mItems[i] == p) return true;
+        return false;
+    }
+    void push(void* p) { if (mCount < 256) mItems[mCount++] = p; }
+};
+char FUN_006b2090(int, char);                    // 0x006b2090
+void FUN_007140e0(void*, void*, int);            // 0x007140e0
+
+// @ 0x007559a0
+char LoadModelTextureSlot(int param_1, int param_2, char param_3)
+{
+    char bOK = 1;
+    SP::ResourceManager();
+    if (*(int*)(param_1 + 0x13c) != 0) {
+        bOK = FUN_006b2090(*(int*)(param_1 + 0x13c), param_3) != 0;
+    }
+    PtrList_s007559a0 collected;
+    collected.init();
+    int n = (int)((*(int*)(param_1 + 0xf8) - *(int*)(param_1 + 0xf4)) >> 2);
+    for (int i = 0; i < n; i++) {
+        void* node = *(void**)(*(int*)(param_1 + 0xf4) + i * 4);
+        if (!node) continue;
+        PtrList_s007559a0 tmp;
+        tmp.init();
+        FUN_007140e0(node, &tmp, 0);
+        for (int j = 0; j < tmp.mCount; j++) {
+            if (!collected.contains(tmp.mItems[j])) collected.push(tmp.mItems[j]);
+        }
+    }
+    if (collected.mCount != 0) {
+        void* m = GetTextureManager();
+        if (m && param_2 != 0) {
+            for (int i = 0; i < collected.mCount; i++) {
+                if (bOK) {
+                    char c = ((char(__thiscall*)(void*, void*, void*, void*))VSLOT(m, 0x44))
+                                 (m, collected.mItems[i], (void*)param_2, (void*)param_3);
+                    if (c == 0) bOK = 0;
+                } else {
+                    bOK = 0;
+                }
+            }
+        }
+    }
+    char res = 0;
+    if (param_3 == 0) {
+        if (bOK) {
+            void* mgr = SP::ResourceManager();
+            res = ((char(__thiscall*)(void*, void*, void*, void*, void*, void*))VSLOT(mgr, 0x20))
+                      (mgr, (void*)param_1, 0, (void*)param_2, 0, 0);
+            if (!res) res = 0;
+        }
+    } else {
+        if (bOK) res = FUN_006b4b60((void*)param_1, (void*)param_2, 0, 0);
+    }
+    return res;
 }
 
 // @ 0x00755c80

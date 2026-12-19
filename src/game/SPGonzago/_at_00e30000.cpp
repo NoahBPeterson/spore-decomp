@@ -1435,13 +1435,18 @@ void MgrVec::update(int dt)
 // @ 0x00e30a60
 void VecHolder::remove_head(uint32_t key)
 {
-    if (begin == end) return;
     Elem1c* cur = begin;
     while (cur != end) {
-        if (cur->f0 == key || cur->f8 == key) {
+        if (cur->f0 == key || (uint32_t)cur->fc == key) {
             ((TC*)this)->f_e2f480(cur);
-            for (Elem1c* q = cur; q + 1 != end; ++q)
-                q[0] = q[1];
+            Elem1c* last = end;
+            if (cur + 1 < last) {
+                Elem1c* first = cur + 1;
+                Elem1c* dest = cur;
+                do {
+                    *dest++ = *first++;
+                } while (first != last);
+            }
             end = (Elem1c*)((char*)end - 0x1c);
         } else {
             cur += 1;

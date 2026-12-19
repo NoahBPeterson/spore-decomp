@@ -737,29 +737,86 @@ bool Pixie::Read()
     return false;
 }
 
+namespace EA_00a3ec00 {
+struct String16 {
+    wchar_t* mpBegin;
+    wchar_t* mpEnd;
+    wchar_t* mpCapacity;
+    unsigned int mnAllocator;
+    ~String16()
+    {
+        if ((mpCapacity - mpBegin) > 1 && mpBegin)
+            operator delete[](mpBegin);
+    }
+    const wchar_t* c_str() const { return mpBegin; }
+};
+String16 ConvertToString16(const char* text, int length);   // 0x0093c5a0
+struct ResourceKey {
+    unsigned int mnInstance;
+    unsigned int mnType;
+    unsigned int mnGroup;
+    ResourceKey() : mnInstance(0), mnType(0), mnGroup(0) {}
+};
+struct ResourceManager {
+    virtual void Slot00();
+    virtual void Slot04();
+    virtual void Slot08();
+    virtual void Slot0c();
+    virtual void Slot10();
+    virtual void Slot14();
+    virtual void Slot18();
+    virtual void Slot1c();
+    virtual void Slot20();
+    virtual void Slot24();
+    virtual void Slot28();
+    virtual void Slot2c();
+    virtual void Slot30();
+    virtual void Slot34();
+    virtual void Slot38();
+    virtual void Slot3c();
+    virtual void Slot40();
+    virtual void Slot44();
+    virtual void Slot48();
+    virtual void Slot4c();
+    virtual void Slot50();
+    virtual void Slot54();
+    virtual void Slot58();
+    virtual void Slot5c();
+    virtual void Slot60();
+    virtual void Slot64();
+    virtual void Slot68();
+    virtual void Slot6c();
+    virtual void Slot70();
+    virtual void Slot74();
+    virtual bool GetKeyForName(ResourceKey& key, const wchar_t* name, int first, int second);   // +0x78
+    static ResourceManager* Get();   // 0x008de1a0
+};
+struct Pixie {
+    ResourceKey mKey;
+    bool Read();   // 0x00a3e930
+};
+struct PixieObject {
+    unsigned int mHeader[10];
+    Pixie* mpPixie;   // +0x28
+};
+}
+static inline bool IsUnset_00a3ec00(unsigned int value) { return value == 0 || value == 0xffffffff; }
 // @ 0x00a3ec00
-void pixie_use(t_pixie* self, void* sym, const char* name)
+void pixie_use(t_pixie* self, void*, const char* name)
 {
-    (void)sym;
-    PdSys* obj = reinterpret_cast<PdSys*>(EA::Audio::Eapd::Debug::ObjectError());
-    if (!obj) return;
-    int key[3];
-    key[0] = 0; key[1] = 0; key[2] = 0;
-    WString16 s16;
-    s16.mpBegin = 0; s16.mpEnd = 0; s16.mpCapacity = 0;
-    void** conv = static_cast<void**>(EA::ConvertToString16Impl(&s16, name, 0xffffffff));
-    char ok = obj->Slot78(key, *conv, 0, 0);
-    if (((static_cast<int>(reinterpret_cast<char*>(s16.mpEnd) - reinterpret_cast<char*>(s16.mpBegin))) & ~1) > 2 &&
-        s16.mpBegin != 0)
-        operator delete(s16.mpBegin);
-    if (!ok) return;
-    if (key[2] == 0 || key[2] == -1) key[2] = 0x21407ee;
-    if (key[1] == 0 || key[1] == -1) key[1] = 0x330a65e;
-    Pixie* px = self->mpPixie;
-    px->mKey0 = key[0];
-    px->mKey1 = key[1];
-    px->mKey2 = key[2];
-    px->Read();
+    EA_00a3ec00::PixieObject* const object = (EA_00a3ec00::PixieObject*)self;
+    EA_00a3ec00::ResourceManager* const manager = EA_00a3ec00::ResourceManager::Get();
+    if (!manager)
+        return;
+    EA_00a3ec00::ResourceKey key;
+    if (!manager->GetKeyForName(key, EA_00a3ec00::ConvertToString16(name, -1).c_str(), 0, 0))
+        return;
+    if (IsUnset_00a3ec00(key.mnGroup))
+        key.mnGroup = 0x021407ee;
+    if (IsUnset_00a3ec00(key.mnType))
+        key.mnType = 0x0330a65e;
+    object->mpPixie->mKey = key;
+    object->mpPixie->Read();
 }
 
 // @ 0x00a3ed00

@@ -1,5 +1,6 @@
 # source  symbol  va  flags
 ../src/game/SPEditors/SPUIAssetWebBrowser.cpp  ?CharTypeStringFindEnd@eastl@@YAPBDPBD0D@Z  0065b180  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/SPEditors/SPUIAssetWebBrowser.cpp  @FUN_0065b1b0@8  0065b1b0  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPEditors/SPUIAssetWebBrowser.cpp  ?SetActive@cSPUIAssetWebBrowser@@QAEX_N@Z  0065b2a0  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPEditors/SPUIAssetWebBrowser.cpp  ?FUN_0065b410@@YAXPAVcSPUIAssetWebBrowser@@H_N@Z  0065b410  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPEditors/SPUIAssetWebBrowser.cpp  ?FUN_0065b510@cSPUIAssetWebBrowser@@QAEXXZ  0065b510  /O2 /MD /Gy /TP /Isrc/game/include

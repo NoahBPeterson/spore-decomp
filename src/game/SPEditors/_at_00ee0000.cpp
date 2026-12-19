@@ -5360,24 +5360,65 @@ SpuEd* __thiscall SpuEd::Ctor()
     return this;
 }
 
+struct Window_00ee7e50 {
+    virtual void Slot0();
+    virtual void Slot1();
+    virtual void Slot2();
+};
+struct Counted_00ee7e50 {
+    virtual void AddRef();
+    virtual void Release();
+};
+struct Panel_00ee7e50 {
+    char mData[0x70];
+    ~Panel_00ee7e50();    // 0x00e0a400
+};
+struct PanelRef_00ee7e50 {
+    Counted_00ee7e50* mpObject;
+    ~PanelRef_00ee7e50()
+    {
+        if (mpObject)
+            mpObject->Release();
+    }
+};
+struct WindowRef_00ee7e50 {
+    Window_00ee7e50* mpObject;
+    ~WindowRef_00ee7e50()
+    {
+        if (mpObject)
+            mpObject->Slot2();
+    }
+};
+struct Interface_00ee7e50 {
+    virtual void Slot0();
+    ~Interface_00ee7e50() {}
+    int mField4;   // +0x04
+};
+struct Shared_00ee7e50 {
+    virtual void Slot0();
+    ~Shared_00ee7e50() {}
+};
+struct Handler_00ee7e50 {
+    virtual void Slot0();
+    ~Handler_00ee7e50() {}
+};
+struct __declspec(novtable) Extra_00ee7e50 {
+    virtual void Slot0();
+};
+struct Editor_00ee7e50 : Interface_00ee7e50, Shared_00ee7e50, Handler_00ee7e50, Extra_00ee7e50 {
+    int mField14;   // +0x14
+    Panel_00ee7e50 mPanels[3];   // +0x18
+    WindowRef_00ee7e50 mWindow;   // +0x168
+    PanelRef_00ee7e50 mFirst;   // +0x16c
+    PanelRef_00ee7e50 mSecond;   // +0x170
+    virtual void Slot0();
+    ~Editor_00ee7e50();
+};
 // @ 0x00ee7e50
-void __thiscall SpuEd::Dtor3()
+Editor_00ee7e50::~Editor_00ee7e50()
 {
-    o000 = 0x148ac18;
-    o008 = 0x148abfc;
-    o00c = 0x148abf4;
-    o010 = 0x148abf0;
     if (MessageServer())
-        ((XMsgSrv*)MessageServer())->m11((void*)((char*)this + 0xc), 0x65ff54a, 0xffffd8f1);
-    if (o170) ((VI*)o170)->v01();
-    if (o16c) ((VI*)o16c)->v01();
-    if (o168) ((VI*)o168)->v02();
-    char* p = (char*)this + 0x168;
-    int n = 2;
-    do { p -= 0x70; ((XSub*)p)->Dtor(); } while (--n >= 0);
-    o008 = 0x13eb938;
-    o000 = 0x13ec458;
-    o00c = 0x13eb394;
+        ((XMsgSrv*)MessageServer())->m11((void*)static_cast<Handler_00ee7e50*>(this), 0x65ff54a, 0xffffd8f1);
 }
 
 // @ 0x00ee7f00

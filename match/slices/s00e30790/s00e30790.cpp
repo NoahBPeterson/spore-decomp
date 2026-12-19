@@ -683,65 +683,6 @@ CardView* __fastcall CardView_ctor(CardView* self)
     return self;
 }
 
-// ---------------------------------------------------------------- 0x00e313c0
-// @ 0x00e313c0
-void CardView::update(float dt)
-{
-    if (b7c) {
-        float v = f68 - dt * 0.4f;
-        f68 = v;
-        if (v <= 0.0f) {
-            b7c = 0;
-            f68 = 0.0f;
-        }
-        if (f68 <= 0.0f) {
-            void* p = a94;
-            ((void(__thiscall*)(void*, int, int))(*(void***)p)[0x7c / 4])(p, 1, 0);
-            return;
-        }
-    } else {
-        if (f68 >= 1.0f) {
-            void* p = a88; ((void(__thiscall*)(void*, int, int))(*(void***)p)[0x7c / 4])(p, 1, 1);
-            p = a90;       ((void(__thiscall*)(void*, int, int))(*(void***)p)[0x7c / 4])(p, 1, 1);
-            p = a98;       ((void(__thiscall*)(void*, int, int))(*(void***)p)[0x7c / 4])(p, 1, 1);
-            return;
-        }
-        float* e = (float*)vecEnd;
-        float* p = (float*)vecBegin;
-        for (; p != e; p += 2) {
-            float* q = p + 2;
-            float t = p[1] * dt;
-            float* src = &t;
-            if (*p <= t) src = p;
-            float val = *src;
-            f68 = val + f68;
-            float d = *p - val;
-            *p = d;
-            if (d <= 0.0f) {
-                uint32_t* endv = (uint32_t*)vecEnd;
-                uint32_t* s = (uint32_t*)q;
-                if (s < endv) {
-                    uint32_t* dst = (uint32_t*)p;
-                    do {
-                        dst[0] = s[0];
-                        dst[1] = s[1];
-                        s += 2;
-                        dst += 2;
-                    } while (s != endv);
-                }
-                vecEnd = (char*)vecEnd - 8;
-            }
-        }
-        if (f68 <= 0.0f)
-            return;
-    }
-    void* p = a94;
-    ((void(__thiscall*)(void*, int, int))(*(void***)p)[0x7c / 4])(p, 1, 1);
-    ((void(__thiscall*)(void*, float, float))(*(void***)p)[0x68 / 4])(
-        p, (*(float*)((char*)this + 0x74) - *(float*)((char*)this + 0x6c)) * f68,
-        *(float*)((char*)this + 0x78) - *(float*)((char*)this + 0x70));
-}
-
 // ---------------------------------------------------------------- 0x00e31550
 // @ 0x00e31550
 void CardView::hide()
@@ -962,3 +903,123 @@ Value& Map::operator[](const unsigned& key)
     return insert(Pair(key, Value())).first->second;
 }
 }  // namespace port_00e30b60
+
+// ---------------------------------------------------------------------------
+// 0x00e313c0: the same code as 0x00e313c0, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00e313c0 {
+static inline const float& min_(const float& a, const float& b) { return b < a ? b : a; }
+struct Step {
+    float mfLeft;
+    float mfRate;
+};
+// eastl::vector<Step>
+struct StepVector {
+    Step* mpBegin;
+    Step* mpEnd;
+    Step* mpCapacity;
+    Step* begin() { return mpBegin; }
+    Step* end() { return mpEnd; }
+    static Step* copy(Step* first, Step* last, Step* result)
+    {
+        for (; first != last; ++result, ++first)
+            *result = *first;
+        return result;
+    }
+    Step* erase(Step* position)
+    {
+        if (position + 1 < mpEnd)
+            copy(position + 1, mpEnd, position);
+        --mpEnd;
+        return position;
+    }
+};
+struct Window {
+    virtual void Slot00() = 0;
+    virtual void Slot04() = 0;
+    virtual void Slot08() = 0;
+    virtual void Slot0c() = 0;
+    virtual void Slot10() = 0;
+    virtual void Slot14() = 0;
+    virtual void Slot18() = 0;
+    virtual void Slot1c() = 0;
+    virtual void Slot20() = 0;
+    virtual void Slot24() = 0;
+    virtual void Slot28() = 0;
+    virtual void Slot2c() = 0;
+    virtual void Slot30() = 0;
+    virtual void Slot34() = 0;
+    virtual void Slot38() = 0;
+    virtual void Slot3c() = 0;
+    virtual void Slot40() = 0;
+    virtual void Slot44() = 0;
+    virtual void Slot48() = 0;
+    virtual void Slot4c() = 0;
+    virtual void Slot50() = 0;
+    virtual void Slot54() = 0;
+    virtual void Slot58() = 0;
+    virtual void Slot5c() = 0;
+    virtual void Slot60() = 0;
+    virtual void Slot64() = 0;
+    virtual void SetLocation(float fX, float fY) = 0;               // +0x68
+    virtual void Slot6c() = 0;
+    virtual void Slot70() = 0;
+    virtual void Slot74() = 0;
+    virtual void Slot78() = 0;
+    virtual void SetFlag(int nFlag, int bValue) = 0;                // +0x7c
+};
+struct Card {
+    int        mnData00[4];
+    StepVector mSteps;                  // +0x10
+    int        mnData1c[19];
+    float      mfProgress;              // +0x68
+    float      mfStartX;
+    float      mfStartY;
+    float      mfEndX;
+    float      mfEndY;                  // +0x78
+    bool       mbClosing;               // +0x7c
+    int        mnData80[2];
+    Window*    mpWindow88;              // +0x88
+    int        mnData8c;
+    Window*    mpWindow90;              // +0x90
+    Window*    mpWindow94;              // +0x94
+    Window*    mpWindow98;              // +0x98
+    void Update(float fTime);
+};
+
+// @ 0x00e313c0
+void Card::Update(float fTime)
+{
+    if (mbClosing) {
+        mfProgress -= fTime * 0.4f;
+        if (mfProgress <= 0.0f) {
+            mbClosing = false;
+            mfProgress = 0.0f;
+        }
+        if (mfProgress <= 0.0f) {
+            mpWindow94->SetFlag(1, 0);
+            return;
+        }
+        mpWindow94->SetFlag(1, 1);
+    }
+    else {
+        if (mfProgress >= 1.0f) {
+            mpWindow88->SetFlag(1, 1);
+            mpWindow90->SetFlag(1, 1);
+            mpWindow98->SetFlag(1, 1);
+            return;
+        }
+        for (Step* i = mSteps.begin(), *iEnd = mSteps.end(); i != iEnd; ++i) {
+            const float f = min_(i->mfLeft, i->mfRate * fTime);
+            mfProgress += f;
+            i->mfLeft -= f;
+            if (i->mfLeft <= 0.0f)
+                mSteps.erase(i);
+        }
+        if (!(mfProgress > 0.0f))
+            return;
+        mpWindow94->SetFlag(1, 1);
+    }
+    mpWindow94->SetLocation((mfEndX - mfStartX) * mfProgress, mfEndY - mfStartY);
+}
+}  // namespace port_00e313c0

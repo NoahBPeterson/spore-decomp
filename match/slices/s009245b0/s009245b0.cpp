@@ -750,6 +750,7 @@ void HeapString::push_back(char c) {
 // 0x009255f0: the same code as 0x009255f0, for the type used here.
 // ---------------------------------------------------------------------------
 namespace port_009255f0 {
+static const int kTimeoutNone = -1;                                 // wait without a limit
 void __cdecl operator delete(void* p);                              // 0x00f47380
 struct Helper;
 struct HelperAllocator {
@@ -828,7 +829,7 @@ struct HelperMap {
     HelperTable mHelpers;           // +0x30
     int         mnData40[4];
     bool        mbDirty;            // +0x50
-    void Lock(const char* pName);                                   // 0x009221b0
+    void Lock(const int& timeout);                                 // 0x009221b0
     void Unlock();                                                  // 0x00922270
     void ReleaseHelpers();
 };
@@ -836,7 +837,7 @@ struct HelperMap {
 // @ 0x009255f0
 void HelperMap::ReleaseHelpers()
 {
-    Lock("TempTraceHelperMap");
+    Lock(kTimeoutNone);
     for (Iterator it = mHelpers.begin(), itEnd = mHelpers.end(); it != itEnd; ++it)
         delete it->mpHelper;
     mHelpers.clear();

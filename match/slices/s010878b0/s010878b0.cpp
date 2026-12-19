@@ -258,29 +258,38 @@ hkRigidBody::hkRigidBody(const hkRigidBodyCinfo& info)
         m_isFixedOrKeyframed = false;
 }
 
+template <typename T>
+static __forceinline void CopyLanes(T& out, const T& in)
+{
+    out.x = in.x;
+    out.y = in.y;
+    out.z = in.z;
+    out.w = in.w;
+}
+
 // @ 0x01087b00
 void hkRigidBody::getCinfo(hkRigidBodyCinfo& info) const
 {
     info.m_autoRemoveLevel = m_autoRemoveLevel;
     info.m_processContactCallbackDelay = m_processContactCallbackDelay;
-    info.m_rigidBodyDeactivatorType = (m_deactivator != 0) ? (int8_t)m_deactivator->getDeactivatorType() : (int8_t)1;
+    hkEntityDeactivator* const deactivator = m_deactivator;
+    info.m_rigidBodyDeactivatorType = (int8_t)(deactivator ? deactivator->getDeactivatorType() : 1);
     info.m_friction = m_material.m_friction;
     info.m_collisionResponse = m_material.m_responseType;
     info.m_restitution = m_material.m_restitution;
-    const hkRigidMotion* motion = m_motion;
-    info.m_linearDamping = motion->m_linearDamping;
-    info.m_angularDamping = motion->m_angularDamping;
-    memcpy(&info.m_linearVelocity, &motion->m_linearVelocity, sizeof(hkVector4));      // dword copies
-    memcpy(&info.m_angularVelocity, &motion->m_angularVelocity, sizeof(hkVector4));
+    info.m_linearDamping = m_motion->m_linearDamping;
+    info.m_angularDamping = m_motion->m_angularDamping;
+    CopyLanes(info.m_linearVelocity, m_motion->m_linearVelocity);
+    CopyLanes(info.m_angularVelocity, m_motion->m_angularVelocity);
     info.m_mass = m_motion->getMass();
     m_motion->getInertiaLocal(info.m_inertiaTensor);
     info.m_motionType = (int8_t)m_motion->getType();
     info.m_solverDeactivation = (int8_t)m_motion->m_motionState.m_deactivationClass;
     info.m_maxLinearVelocity = m_motion->m_motionState.m_maxLinearVelocity;
     info.m_maxAngularVelocity = m_motion->m_motionState.m_maxAngularVelocity;
-    memcpy(&info.m_position, &m_motion->m_motionState.m_transform.m[12], sizeof(hkVector4));   // translation (motion + 0x40)
-    memcpy(&info.m_rotation, &m_motion->m_motionState.m_sweptTransform.m_rotation1, sizeof(hkQuaternion));   // motion + 0x80
-    memcpy(&info.m_centerOfMass, &m_motion->m_motionState.m_sweptTransform.m_centerOfMassLocal, sizeof(hkVector4));   // motion + 0x90
+    CopyLanes(info.m_position, *(const hkVector4*)&m_motion->m_motionState.m_transform.m[12]);
+    CopyLanes(info.m_rotation, m_motion->m_motionState.m_sweptTransform.m_rotation1);
+    CopyLanes(info.m_centerOfMass, m_motion->m_motionState.m_sweptTransform.m_centerOfMassLocal);
     info.m_shape = m_collidable.m_shape;
     info.m_collisionFilterInfo = m_collidable.m_collisionFilterInfo;
     info.m_allowedPenetrationDepth = m_collidable.m_allowedPenetrationDepth;
@@ -341,34 +350,50 @@ hkEntity* hkRigidBody::clone() const
     return c;
 }
 
+static __forceinline void SetZero(hkVector4& v)
+{
+    v.x = v.y = v.z = v.w = 0.0f;
+}
+
+static __forceinline void SetIdentity(hkMatrix3& m)
+{
+    for (int i = 0; i < 3; i++)
+    {
+        m.m_col[i].x = 0.0f;
+        m.m_col[i].y = 0.0f;
+        m.m_col[i].z = 0.0f;
+        m.m_col[i].w = 0.0f;
+    }
+    m.m_col[0].x = 1.0f;
+    m.m_col[1].y = 1.0f;
+    m.m_col[2].z = 1.0f;
+}
+
 // @ 0x01087ed0
 hkRigidBodyCinfo::hkRigidBodyCinfo()
 {
-    m_position.x = 0.0f; m_position.y = 0.0f; m_position.z = 0.0f; m_position.w = 0.0f;
-    m_rotation.x = 0.0f; m_rotation.y = 0.0f; m_rotation.z = 0.0f; m_rotation.w = 1.0f;
-    m_linearVelocity.x = 0.0f; m_linearVelocity.y = 0.0f; m_linearVelocity.z = 0.0f; m_linearVelocity.w = 0.0f;
-    m_angularVelocity.x = 0.0f; m_angularVelocity.y = 0.0f; m_angularVelocity.z = 0.0f; m_angularVelocity.w = 0.0f;
-    for (int i = 0; i < 3; ++i)                  // identity inertia tensor (columns)
-    {
-        m_inertiaTensor.m_col[i].x = (i == 0) ? 1.0f : 0.0f;
-        m_inertiaTensor.m_col[i].y = (i == 1) ? 1.0f : 0.0f;
-        m_inertiaTensor.m_col[i].z = (i == 2) ? 1.0f : 0.0f;
-        m_inertiaTensor.m_col[i].w = 0.0f;
-    }
-    m_centerOfMass.x = 0.0f; m_centerOfMass.y = 0.0f; m_centerOfMass.z = 0.0f; m_centerOfMass.w = 0.0f;
+    SetZero(m_position);
+    m_rotation.x = 0.0f;
+    m_rotation.y = 0.0f;
+    m_rotation.z = 0.0f;
+    m_rotation.w = 1.0f;
+    SetZero(m_linearVelocity);
+    SetZero(m_angularVelocity);
+    SetIdentity(m_inertiaTensor);
+    SetZero(m_centerOfMass);
     m_mass = 1.0f;
-    m_maxLinearVelocity = 200.0f;                // 0x43480000
+    m_maxLinearVelocity = 200.0f;
     m_maxAngularVelocity = 200.0f;
     m_linearDamping = 0.0f;
-    m_angularDamping = 0.05000000074505806f;     // 0x3d4ccccd
+    m_angularDamping = 0.05f;
     m_friction = 0.5f;
-    m_restitution = 0.4000000059604645f;         // 0x3ecccccd
+    m_restitution = 0.4f;
     m_allowedPenetrationDepth = -1.0f;
-    m_motionType = 1;                            // MOTION_DYNAMIC
+    m_motionType = 1;
     m_rigidBodyDeactivatorType = 2;
     m_solverDeactivation = 2;
     m_qualityType = 0;
-    m_collisionResponse = 1;                     // RESPONSE_SIMPLE_CONTACT
+    m_collisionResponse = 1;
     m_processContactCallbackDelay = 0xffff;
     m_collisionFilterInfo = 0;
     m_shape = 0;
@@ -481,7 +506,7 @@ void hkRigidMotion::setMass(float m)
 }
 
 // @ 0x01088270
-float hkRigidMotion::getMass() const
+__declspec(noinline) float hkRigidMotion::getMass() const
 {
     // X87-PRECISION: the asm returns the quotient in ST(0) without rounding to float.
     float inv = m_massInv;

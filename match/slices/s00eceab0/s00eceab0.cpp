@@ -229,6 +229,7 @@ int* __fastcall FUN_00ecf150(int* param_1)
 
 extern float g_1489588;                                   // 0x01489588
 void* __cdecl FUN_00957f30();                             // 0x00957f30 GetManager
+struct ResourceKey3 { unsigned int mInstance; unsigned int mType; unsigned int mGroup; };
 struct TextZoomName {                                     // UI::TextZoomName
     virtual void v0();
     virtual void AddRef();                                // +0x04
@@ -236,7 +237,7 @@ struct TextZoomName {                                     // UI::TextZoomName
     char pad04[0x70];
     TextZoomName();                                       // 0x008345c0
     void Deactivate(unsigned a);                          // 0x00834c60
-    void SetTargetWindow(int win, int a, int b, int c, int d, int e, int f);   // 0x00834fa0
+    void SetTargetWindow(int win, int a, int b, int c, ResourceKey3 key);   // 0x00834fa0
 };
 struct SwatchMsgHandler {
     bool FUN_00ecf6d0(int msg, int arg2, int arg3);
@@ -274,10 +275,9 @@ void SwatchMsgHandler::FUN_00ecf320(int a, int b, int c, int d)
             cur->Release();
     }
     int* w = (int*)((LayoutQuery*)*(void**)(self + 0x2c))->FindWindowByID(0x79591e0, true);
-    int u = 0;
-    if (w)
-        u = K1(w, 0xc, 0xf15f4bd);
-    (*(TextZoomName**)(self + 0x58))->SetTargetWindow(u, 0, 0, 0, 0, 0, 0);
+    ResourceKey3 key = { 0, 0, 0 };
+    const int u = w ? K1(w, 0xc, 0xf15f4bd) : 0;
+    (*(TextZoomName**)(self + 0x58))->SetTargetWindow(u, 0, 0, 0, key);
 }
 
 // ============================================================ 0x00ecf400

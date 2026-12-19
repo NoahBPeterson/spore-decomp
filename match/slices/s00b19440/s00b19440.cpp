@@ -958,3 +958,442 @@ int __cdecl FindByName(const String& name)
     return FindIndex(path.c_str());
 }
 }  // namespace port_00b1a290
+
+// ---------------------------------------------------------------------------
+// 0x00b19440: the same code as 0x00b19440, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00b19440 {
+struct Vector3 {
+    float x, y, z;
+    Vector3() {}
+    Vector3(float fX, float fY, float fZ) : x(fX), y(fY), z(fZ) {}
+};
+struct InputEvent {
+    int   mnData00;
+    int   mnData04;
+    int   mnData08;
+    int   mnKey;                        // +0x0c
+    int   mnData10;
+    bool  mbData14;
+    bool  mbData15;
+    short mnFlags;                      // +0x16
+    int   mnData18;
+    InputEvent(int nKey, int nFlags)
+    {
+        mnKey = nKey;
+        mnFlags = (short)nFlags;
+        mbData15 = false;
+        mbData14 = false;
+        mnData00 = 0;
+        mnData04 = 0;
+    }
+};
+struct InputRecorder {
+    void Record(const InputEvent& event, int nMode);                // 0x008d3e30
+};
+extern InputRecorder gInputRecorder;                                // 0x0167bef0
+struct Component {
+    virtual void Slot00() = 0;
+    virtual void Slot04() = 0;
+    virtual void Slot08() = 0;
+    virtual void Slot0c() = 0;
+    virtual void Slot10() = 0;
+    virtual void Slot14() = 0;
+    virtual void Slot18() = 0;
+    virtual void Slot1c() = 0;
+    virtual void Slot20() = 0;
+    virtual void Slot24() = 0;
+    virtual void Slot28() = 0;
+    virtual bool IsPassive() = 0;                                   // +0x2c
+};
+struct Object {
+    virtual void Slot00() = 0;
+    virtual void Slot04() = 0;
+    virtual void Slot08() = 0;
+    virtual Component* Cast(unsigned nType) = 0;                    // +0x0c
+    int GetModifiers();                                             // 0x00b18e70
+};
+struct GameView {
+    virtual void Slot00() = 0;
+    virtual void Slot04() = 0;
+    virtual void Slot08() = 0;
+    virtual void Slot0c() = 0;
+    virtual void Slot10() = 0;
+    virtual void Slot14() = 0;
+    virtual void Slot18() = 0;
+    virtual void Slot1c() = 0;
+    virtual void Slot20() = 0;
+    virtual void Slot24() = 0;
+    virtual void Slot28() = 0;
+    virtual void Slot2c() = 0;
+    virtual void Slot30() = 0;
+    virtual Object* GetHoveredObject() = 0;                         // +0x34
+    virtual void Slot38() = 0;
+    virtual Vector3 GetHoveredPosition(int n) = 0;                  // +0x3c
+};
+GameView* GetGameView();                                            // 0x00b3d240
+struct InputHandler {
+    virtual void Slot00() = 0;
+    virtual void Slot04() = 0;
+    virtual void Slot08() = 0;
+    virtual void Slot0c() = 0;
+    virtual void Slot10() = 0;
+    virtual void Slot14() = 0;
+    virtual void Slot18() = 0;
+    virtual void Slot1c() = 0;
+    virtual void Slot20() = 0;
+    virtual void Slot24() = 0;
+    virtual void Slot28() = 0;
+    virtual void Slot2c() = 0;
+    virtual void HandleInput(int nType, int nKey, Object* pObject, const Vector3& vPosition, int nModifiers, int nFlags) = 0;  // +0x30
+    bool OnKeyUp(int nKey, int nFlags);
+};
+void __cdecl UpdateInputManager();                                  // 0x00b3d230
+
+// @ 0x00b19440
+bool InputHandler::OnKeyUp(int nKey, int nFlags)
+{
+    UpdateInputManager();
+    Object* const pObject = GetGameView()->GetHoveredObject();
+    const Vector3 vPosition = GetGameView()->GetHoveredPosition(0);
+    HandleInput(5, nKey, pObject, vPosition, pObject->GetModifiers(), nFlags);
+    const InputEvent event(nKey, nFlags);
+    gInputRecorder.Record(event, 0);
+    return false;
+}
+}  // namespace port_00b19440
+
+// ---------------------------------------------------------------------------
+// 0x00b195f0: the same code as 0x00b195f0, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00b195f0 {
+struct Vector3 {
+    float x, y, z;
+    Vector3() {}
+    Vector3(float fX, float fY, float fZ) : x(fX), y(fY), z(fZ) {}
+};
+struct InputEvent {
+    int   mnData00;
+    int   mnData04;
+    int   mnData08;
+    int   mnKey;                        // +0x0c
+    int   mnData10;
+    bool  mbData14;
+    bool  mbData15;
+    short mnFlags;                      // +0x16
+    int   mnData18;
+    InputEvent(int nKey, int nFlags)
+    {
+        mnKey = nKey;
+        mnFlags = (short)nFlags;
+        mbData15 = false;
+        mbData14 = false;
+        mnData00 = 0;
+        mnData04 = 0;
+    }
+};
+struct InputRecorder {
+    void Record(const InputEvent& event, int nMode);                // 0x008d3e30
+};
+extern InputRecorder gInputRecorder;                                // 0x0167bef0
+struct Component {
+    virtual void Slot00() = 0;
+    virtual void Slot04() = 0;
+    virtual void Slot08() = 0;
+    virtual void Slot0c() = 0;
+    virtual void Slot10() = 0;
+    virtual void Slot14() = 0;
+    virtual void Slot18() = 0;
+    virtual void Slot1c() = 0;
+    virtual void Slot20() = 0;
+    virtual void Slot24() = 0;
+    virtual void Slot28() = 0;
+    virtual bool IsPassive() = 0;                                   // +0x2c
+};
+struct Object {
+    virtual void Slot00() = 0;
+    virtual void Slot04() = 0;
+    virtual void Slot08() = 0;
+    virtual Component* Cast(unsigned nType) = 0;                    // +0x0c
+    int GetModifiers();                                             // 0x00b18e70
+};
+struct GameView {
+    virtual void Slot00() = 0;
+    virtual void Slot04() = 0;
+    virtual void Slot08() = 0;
+    virtual void Slot0c() = 0;
+    virtual void Slot10() = 0;
+    virtual void Slot14() = 0;
+    virtual void Slot18() = 0;
+    virtual void Slot1c() = 0;
+    virtual void Slot20() = 0;
+    virtual void Slot24() = 0;
+    virtual void Slot28() = 0;
+    virtual void Slot2c() = 0;
+    virtual void Slot30() = 0;
+    virtual Object* GetHoveredObject() = 0;                         // +0x34
+    virtual void Slot38() = 0;
+    virtual Vector3 GetHoveredPosition(int n) = 0;                  // +0x3c
+};
+GameView* GetGameView();                                            // 0x00b3d240
+struct InputHandler {
+    virtual void Slot00() = 0;
+    virtual void Slot04() = 0;
+    virtual void Slot08() = 0;
+    virtual void Slot0c() = 0;
+    virtual void Slot10() = 0;
+    virtual void Slot14() = 0;
+    virtual void Slot18() = 0;
+    virtual void Slot1c() = 0;
+    virtual void Slot20() = 0;
+    virtual void Slot24() = 0;
+    virtual void Slot28() = 0;
+    virtual void Slot2c() = 0;
+    virtual void HandleInput(int nType, int nKey, Object* pObject, const Vector3& vPosition, int nModifiers, int nFlags) = 0;  // +0x30
+    bool OnMouseUp(int nKey, float fX, float fY, int nFlags);
+};
+
+// @ 0x00b195f0
+bool InputHandler::OnMouseUp(int nKey, float fX, float fY, int nFlags)
+{
+    Object* pObject = GetGameView()->GetHoveredObject();
+    if (pObject) {
+        Component* const pComponent = pObject->Cast(0x17f243b);
+        if (pComponent && pComponent->IsPassive())
+            pObject = 0;
+    }
+    const Vector3 vPosition = GetGameView()->GetHoveredPosition(0);
+    HandleInput(3, nKey, pObject, vPosition, pObject->GetModifiers(), nFlags);
+    const InputEvent event(nKey, nFlags);
+    gInputRecorder.Record(event, 0);
+    return false;
+}
+}  // namespace port_00b195f0
+
+// ---------------------------------------------------------------------------
+// 0x00b194d0: the same code as 0x00b194d0, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00b194d0 {
+struct Vector3 {
+    float x, y, z;
+    Vector3() {}
+    Vector3(float fX, float fY, float fZ) : x(fX), y(fY), z(fZ) {}
+};
+extern "C" unsigned __int64 __rdtsc();
+#pragma intrinsic(__rdtsc)
+extern "C" __declspec(dllimport) int __stdcall QueryPerformanceCounter(__int64* pCount);
+// EA::Stopwatch
+struct Stopwatch {
+    unsigned __int64 mnStartTime;
+    unsigned __int64 mnTotalElapsedTime;  // +0x08
+    int              mnUnits;           // +0x10
+    float            mfCoefficient;     // +0x14
+    unsigned __int64 GetElapsedTime() const;                        // 0x0093a3a0
+    float GetElapsedTimeFloat() const { return (float)(__int64)GetElapsedTime() * mfCoefficient; }
+    static unsigned __int64 GetPerformanceCounter()
+    {
+        __int64 n;
+        QueryPerformanceCounter(&n);
+        return (unsigned __int64)n;
+    }
+    void Start() { mnStartTime = mnUnits == 1 ? __rdtsc() : GetPerformanceCounter(); }
+    void Restart()
+    {
+        Start();
+        mnTotalElapsedTime = 0;
+    }
+};
+extern Stopwatch gClickStopwatch;                                   // 0x0167c280
+extern int gnLastKey;                                               // 0x0167be88
+extern const float gfDoubleClickTime;                               // 0x013eb8a0
+struct InputEvent {
+    int   mnData00;
+    int   mnData04;
+    int   mnData08;
+    int   mnKey;                        // +0x0c
+    int   mnData10;
+    bool  mbData14;
+    bool  mbData15;
+    short mnFlags;                      // +0x16
+    int   mnData18;
+    InputEvent(int nKey, int nFlags)
+    {
+        mnKey = nKey;
+        mnFlags = (short)nFlags;
+        mbData15 = false;
+        mbData14 = false;
+        mnData00 = 0;
+        mnData04 = 0;
+    }
+};
+struct InputRecorder {
+    void Record(const InputEvent& event, int nMode);                // 0x008d3e30
+};
+extern InputRecorder gInputRecorder;                                // 0x0167bef0
+struct Component {
+    virtual void Slot00() = 0;
+    virtual void Slot04() = 0;
+    virtual void Slot08() = 0;
+    virtual void Slot0c() = 0;
+    virtual void Slot10() = 0;
+    virtual void Slot14() = 0;
+    virtual void Slot18() = 0;
+    virtual void Slot1c() = 0;
+    virtual void Slot20() = 0;
+    virtual void Slot24() = 0;
+    virtual void Slot28() = 0;
+    virtual bool IsPassive() = 0;                                   // +0x2c
+};
+struct Object {
+    virtual void Slot00() = 0;
+    virtual void Slot04() = 0;
+    virtual void Slot08() = 0;
+    virtual Component* Cast(unsigned nType) = 0;                    // +0x0c
+    int GetModifiers();                                             // 0x00b18e70
+};
+struct GameView {
+    virtual void Slot00() = 0;
+    virtual void Slot04() = 0;
+    virtual void Slot08() = 0;
+    virtual void Slot0c() = 0;
+    virtual void Slot10() = 0;
+    virtual void Slot14() = 0;
+    virtual void Slot18() = 0;
+    virtual void Slot1c() = 0;
+    virtual void Slot20() = 0;
+    virtual void Slot24() = 0;
+    virtual void Slot28() = 0;
+    virtual void Slot2c() = 0;
+    virtual void Slot30() = 0;
+    virtual Object* GetHoveredObject() = 0;                         // +0x34
+    virtual void Slot38() = 0;
+    virtual Vector3 GetHoveredPosition(int n) = 0;                  // +0x3c
+};
+GameView* GetGameView();                                            // 0x00b3d240
+struct InputHandler {
+    virtual void Slot00() = 0;
+    virtual void Slot04() = 0;
+    virtual void Slot08() = 0;
+    virtual void Slot0c() = 0;
+    virtual void Slot10() = 0;
+    virtual void Slot14() = 0;
+    virtual void Slot18() = 0;
+    virtual void Slot1c() = 0;
+    virtual void Slot20() = 0;
+    virtual void Slot24() = 0;
+    virtual void Slot28() = 0;
+    virtual void Slot2c() = 0;
+    virtual void HandleInput(int nType, int nKey, Object* pObject, const Vector3& vPosition, int nModifiers, int nFlags) = 0;  // +0x30
+    bool OnMouseDown(int nKey, float fX, float fY, int nFlags);
+};
+
+// @ 0x00b194d0
+bool InputHandler::OnMouseDown(int nKey, float fX, float fY, int nFlags)
+{
+    int nType = 1;
+    if (nKey == gnLastKey && gClickStopwatch.GetElapsedTimeFloat() < gfDoubleClickTime)
+        nType = 2;
+    gnLastKey = nKey;
+    gClickStopwatch.Restart();
+    Object* const pObject = GetGameView()->GetHoveredObject();
+    const Vector3 vPosition = GetGameView()->GetHoveredPosition(0);
+    const InputEvent event(nKey, nFlags);
+    gInputRecorder.Record(event, 1);
+    HandleInput(nType, nKey, pObject, vPosition, pObject->GetModifiers(), nFlags);
+    return false;
+}
+}  // namespace port_00b194d0
+
+// ---------------------------------------------------------------------------
+// 0x00b196a0: the same code as 0x00b196a0, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00b196a0 {
+struct Vector3 {
+    float x, y, z;
+    Vector3() {}
+    Vector3(float fX, float fY, float fZ) : x(fX), y(fY), z(fZ) {}
+};
+struct Component {
+    virtual void Slot00() = 0;
+    virtual void Slot04() = 0;
+    virtual void Slot08() = 0;
+    virtual void Slot0c() = 0;
+    virtual void Slot10() = 0;
+    virtual void Slot14() = 0;
+    virtual void Slot18() = 0;
+    virtual void Slot1c() = 0;
+    virtual void Slot20() = 0;
+    virtual void Slot24() = 0;
+    virtual void Slot28() = 0;
+    virtual bool IsPassive() = 0;                                   // +0x2c
+};
+struct Object {
+    virtual void Slot00() = 0;
+    virtual void Slot04() = 0;
+    virtual void Slot08() = 0;
+    virtual Component* Cast(unsigned nType) = 0;                    // +0x0c
+    int GetModifiers();                                             // 0x00b18e70
+};
+struct GameView {
+    virtual void Slot00() = 0;
+    virtual void Slot04() = 0;
+    virtual void Slot08() = 0;
+    virtual void Slot0c() = 0;
+    virtual void Slot10() = 0;
+    virtual void Slot14() = 0;
+    virtual void Slot18() = 0;
+    virtual void Slot1c() = 0;
+    virtual void Slot20() = 0;
+    virtual void Slot24() = 0;
+    virtual void Slot28() = 0;
+    virtual void Slot2c() = 0;
+    virtual void Slot30() = 0;
+    virtual Object* GetHoveredObject() = 0;                         // +0x34
+    virtual void Slot38() = 0;
+    virtual Vector3 GetHoveredPosition(int n) = 0;                  // +0x3c
+};
+GameView* GetGameView();                                            // 0x00b3d240
+struct InputHandler {
+    virtual void Slot00() = 0;
+    virtual void Slot04() = 0;
+    virtual void Slot08() = 0;
+    virtual void Slot0c() = 0;
+    virtual void Slot10() = 0;
+    virtual void Slot14() = 0;
+    virtual void Slot18() = 0;
+    virtual void Slot1c() = 0;
+    virtual void Slot20() = 0;
+    virtual void Slot24() = 0;
+    virtual void Slot28() = 0;
+    virtual void Slot2c() = 0;
+    virtual void HandleInput(int nType, int nKey, Object* pObject, const Vector3& vPosition, int nModifiers, int nFlags) = 0;  // +0x30
+    int   mnData04[25];
+    float mfStartX;                     // +0x68
+    float mfStartY;                     // +0x6c
+    float mfThreshold;                  // +0x70
+    bool OnMouseMove(float fX, float fY, int nFlags);
+};
+extern Component* gpHoveredComponent;                               // 0x0169dda0
+extern const float gfZero;                                          // 0x01485378
+
+// @ 0x00b196a0
+bool InputHandler::OnMouseMove(float fX, float fY, int nFlags)
+{
+    Object* const pObject = GetGameView()->GetHoveredObject();
+    const Vector3 vPosition = GetGameView()->GetHoveredPosition(0);
+    gpHoveredComponent = pObject ? pObject->Cast(0x2ee8eeb) : 0;
+    HandleInput(6, 0, pObject, vPosition, pObject->GetModifiers(), nFlags);
+    if (mfThreshold == gfZero) {
+        mfStartX = fX;
+        mfStartY = fY;
+    } else {
+        const float fDeltaX = fX - mfStartX;
+        const float fDeltaY = fY - mfStartY;
+        if (fDeltaX * fDeltaX + fDeltaY * fDeltaY > mfThreshold * mfThreshold) {
+            HandleInput(7, 0, pObject, vPosition, pObject->GetModifiers(), nFlags);
+            mfThreshold = 0.0f;
+        }
+    }
+    return false;
+}
+}  // namespace port_00b196a0

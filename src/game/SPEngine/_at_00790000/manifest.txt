@@ -21,3 +21,4 @@
 ../src/game/SPEngine/_at_00790000.cpp  ?FUN_0079ae60@@YGHHPAXH@Z  0079ae60  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEngine/_at_00790000.cpp  ??1SplitRecord@@QAE@XZ  0079aeb0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEngine/_at_00790000.cpp  ?reserve@SplitElem8Vector@@QAEPAXI@Z  0079af80  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPEngine/_at_00790000.cpp  ?ReleaseAndClear@@YAXPAURefVec@@@Z  0079f7b0  /O2 /MD /Gy /EHsc /TP /EHsc /GS- /Isrc/game/include

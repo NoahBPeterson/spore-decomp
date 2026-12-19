@@ -181,7 +181,7 @@ struct cInteraction_s00ab_e110 {
   void RemoveAgent(AgentFilterRange range);  // 0x00abedb0 (cInteraction::RemoveAgent)
   bool HasAgent(cInteractionAgent* agent);  // 0x00abee20 (cInteraction::HasAgent)
   bool HasTarget(cInteractionTarget* target);  // 0x00abeeb0 (cInteraction::HasTarget)
-  SlotIter* RemoveTarget(SlotIter* out, SlotVector* vec, u32 index);  // 0x00abef40 (cInteraction::RemoveTarget)
+  SlotIter* RemoveTarget(SlotIter* out, SlotIter pos);  // 0x00abef40 (cInteraction::RemoveTarget)
 };
 struct cInteraction {
   cInteractionVtbl* mpVtbl;   // +0x00
@@ -801,21 +801,17 @@ bool cInteraction_s00ab_e110::HasTarget(cInteractionTarget* target)
 }
 
 // @ 0x00abef40
-SlotIter* cInteraction_s00ab_e110::RemoveTarget(SlotIter* out, SlotVector* vec, u32 index)
+SlotIter* cInteraction_s00ab_e110::RemoveTarget(SlotIter* out, SlotIter pos)
 {
-  cInteractionTarget* p = (cInteractionTarget*)vec->entry(index)->mpData;
+  cInteractionTarget* p = (cInteractionTarget*)pos.mpOwner->entry(pos.mIndex)->mpData;
   if (p) {
     p->t18();
-    SlotIter it = { vec, index };
-    mTargetList.freeTarget(index);
-    it.increment();
+    SlotIter it = pos;
+    mTargetList.freeTarget(pos.mIndex);
+    pos = it.increment();
     p->t08(this);
-    out->mpOwner = it.mpOwner;
-    out->mIndex = it.mIndex;
-  } else {
-    out->mpOwner = vec;
-    out->mIndex = index;
   }
+  *out = pos;
   if (p) p->t14();
   return out;
 }

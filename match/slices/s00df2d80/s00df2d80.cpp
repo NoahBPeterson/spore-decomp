@@ -339,42 +339,86 @@ void StateMachine::SetLevel(int level)
     this->ResetAssetButtons(1, 1, 1);
 }
 
+// ---------------------------------------------------------------------------
+// 0x00df32d0: the same code as 0x00df32d0, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00df32d0 {
+struct Slot { int mnData[7]; };
+struct Entry {
+    int mnData00[19];
+    int mnData4c[22];                   // +0x4c
+    int mnMode;                         // +0xa4
+    int mnId;                           // +0xa8
+};
+struct Settings {
+    int   mnData000[109];
+    int   mValues[3][3];                   // +0x1b4
+};
+extern Settings* gpSettings;                                        // 0x016a1344
+struct StateMachine {
+    char   mPad000[0x81];
+    bool   mbSplit;                     // +0x81
+    char   mPad082[0x4ba];
+    Slot   mFirst[3];                   // +0x53c
+    Slot   mSecond[3];                  // +0x590
+    int    mnData5e4;
+    int    mnAction;                    // +0x5e8
+    int    mnData5ec[15];
+    Entry* mpEntry;                     // +0x628
+    void PickNext();                                                // 0x00df2bb0
+    int  GetKind(int* pKey);                                        // 0x00dee890
+    void Start();                                                   // 0x00df2550
+    void Play(int nId, Slot* pSlot, int nValue);                    // 0x00deef20
+    void SetState(unsigned nState);
+};
+
 // @ 0x00df32d0
-void StateMachine::Init(int flowId)
+void StateMachine::SetState(unsigned nState)
 {
-    int mode = this->mEntry->mA4;
-    if (mode == 0) {
-        int want = (flowId == 0x6775e23 || flowId == 0x6775e20) ? 1 : 0;
+    const int nMode = mpEntry->mnMode;
+    if (nMode == 0) {
+        int nWanted = 0;
+        if (nState == 0x06775e23 || nState == 0x06775e20)
+            nWanted = 1;
         do {
-            this->PickRandomCreature();
-        } while (this->FnEE890(&this->mEntry->m4c) != want);
-        this->SelectNextState();
+            PickNext();
+        } while (GetKind(mpEntry->mnData4c) != nWanted);
+        Start();
         return;
     }
-
-    bool herbivore = (this->m81 != 0) && (mode == 1);
-
-    int sel = 0;
-    Hashtable* table = 0;
-    switch (flowId) {
-    case 0x6775e1f:
-    case 0x6775e22:
-        sel = 1;
-        table = herbivore ? &this->mHash[4] : &this->mHash[1];
-        break;
-    case 0x6775e20:
-    case 0x6775e23:
-        sel = 0;
-        table = herbivore ? &this->mHash[5] : &this->mHash[2];
-        break;
-    case 0x6775e21:
-        sel = 2;
-        table = herbivore ? &this->mHash[6] : &this->mHash[3];
-        break;
+    Slot* pSlot = 0;
+    int nRow = 0;
+    int nColumn = 0;
+    const bool bSecond = mbSplit && nMode == 1;
+    switch (nState) {
+    case 0x06775e1f:
+    case 0x06775e22:
+            nRow = 1;
+            pSlot = &mFirst[0];
+            if (bSecond)
+                pSlot = &mSecond[0];
+            break;
+    case 0x06775e20:
+    case 0x06775e23:
+            nRow = 0;
+            pSlot = &mFirst[1];
+            if (bSecond)
+                pSlot = &mSecond[1];
+            break;
+    case 0x06775e21:
+            nRow = 2;
+            pSlot = &mFirst[2];
+            if (bSecond)
+                pSlot = &mSecond[2];
+            break;
     }
-
-    int row = (mode == 1) ? 1 : (mode == 2) ? 2 : 0;
-    unsigned panelId = kGUI_PanelIDs->mPanelIds[sel + 3 * row];
-    this->m5e8 = 0x54045ce;
-    this->FnEF20(this->mEntry->mA8, table, panelId);
+    switch (nMode) {
+    case 0: nColumn = 0; break;
+    case 1: nColumn = 1; break;
+    case 2: nColumn = 2; break;
+    }
+    const int nValue = gpSettings->mValues[nColumn][nRow];
+    mnAction = 0x054045ce;
+    Play(mpEntry->mnId, pSlot, nValue);
 }
+}  // namespace port_00df32d0

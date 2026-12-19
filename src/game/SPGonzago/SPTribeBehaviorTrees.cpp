@@ -5075,7 +5075,7 @@ public:
     cFreeListNode* mpInlineBuckets;                                  // +0x30
     void FUN_005941f0(cInfoNode** buckets, uint32_t bucketCount);  // 0x005941f0
     cMovementIterator find(cLocomotiveObject_s00db_6e60* const& key);       // 0x00db4780 (ret 8)
-    cMovementIterator erase(cMovementIterator it);               // 0x00db3da0 (ret 0xc)
+    cMovementIterator* erase(cMovementIterator* out, cMovementIterator it);               // 0x00db3da0 (ret 0xc)
     cEntityInfo* FindOrAdd(cLocomotiveObject_s00db_6e60* const& key);       // 0x00db5cf0 (ret 4)
 };
 namespace SP {
@@ -9668,6 +9668,62 @@ int SlotTable::FUN_00daed20(int idx)
     }
 }
 
+// ---- items of slice s00dae980 (sparse hash-table rehash helper) ----
+struct HNode_s00dae980 {
+    uint32_t mKey;                           // +0x00
+    char     pad04[0x10 - 0x04];
+    HNode_s00dae980* mpNext;                 // +0x10
+};
+struct HTable2_s00dae980 {
+    char      pad000[4];
+    HNode_s00dae980** mpBuckets;             // +0x04
+    uint32_t  mnBuckets;                     // +0x08
+    char      pad00c[0x1c - 0x0c];
+    HNode_s00dae980** mp1c;                  // +0x1c (free list head)
+    char      pad020[0x24 - 0x20];
+    HNode_s00dae980** mp24;                  // +0x24 (pool begin)
+    HNode_s00dae980** mp28;                  // +0x28 (pool end)
+    char      pad02c[0x30 - 0x2c];
+    HNode_s00dae980** mp30;                  // +0x30 (static/inline buckets)
+
+    HNode_s00dae980** FUN_00daed90(uint32_t n);  // 0x00daed90 (thiscall)
+    void FUN_00daee00(uint32_t n);               // 0x00daee00 (thiscall, rehash)
+};
+void operator_delete_s00dae980(void*);           // 0x00f47380 (cdecl)
+
+// @ 0x00daee00
+void HTable2_s00dae980::FUN_00daee00(uint32_t n)
+{
+    HNode_s00dae980** newbuckets = FUN_00daed90(n);
+    uint32_t i = 0;
+    if (mnBuckets != 0) {
+        do {
+            HNode_s00dae980* node = mpBuckets[i];
+            while (node != 0) {
+                uint32_t h = node->mKey % n;
+                mpBuckets[i] = node->mpNext;
+                node->mpNext = newbuckets[h];
+                newbuckets[h] = node;
+                node = mpBuckets[i];
+            }
+            ++i;
+        } while (i < mnBuckets);
+    }
+    HNode_s00dae980** old = mpBuckets;
+    if (mnBuckets > 1 && old != mp30) {
+        if (old >= mp24 && old < mp28) {
+            *(void**)old = mp1c;
+            mp1c = old;
+            mpBuckets = newbuckets;
+            mnBuckets = n;
+            return;
+        }
+        operator_delete_s00dae980(old);
+    }
+    mpBuckets = newbuckets;
+    mnBuckets = n;
+}
+
 // @ 0x00daeea0
 void __stdcall FUN_00daeea0(Slot250* a, Slot250* b)
 {
@@ -12111,6 +12167,172 @@ void cSocialActionHost::PlaceTargets(cSocialData* pData, bool bSnap)
     }
 }
 
+// ---- items of slice s00db4f60 (eastl vector / hashtable copy helpers) ----
+namespace VectorCopy_s00db4f60 {
+    struct Tag { Tag() {} };
+    template<class T> struct Iterator {
+        T* current;
+        Iterator();
+    };
+    inline bool ownsStorage(const void* data) {
+        return data && static_cast<const int*>(data)[-1] != 0;
+    }
+}
+
+namespace SP {
+
+struct RefVec_s00db5b30 {
+    cSpatialObject** mpBegin;      // +0x00
+    cSpatialObject** mpEnd;        // +0x04
+    cSpatialObject** mpCapacity;   // +0x08
+    cSpatialObject** FUN_00db48a0(unsigned n, cSpatialObject** first, cSpatialObject** last); // 0xdb48a0
+    void FUN_00ad80d0(cSpatialObject** first, cSpatialObject** last);                         // 0xad80d0
+    RefVec_s00db5b30* FUN_00db5b30(RefVec_s00db5b30* other);                                  // 0xdb5b30
+};
+
+extern "C" cSpatialObject** FUN_00c83c90(cSpatialObject** first, cSpatialObject** last,
+                                         cSpatialObject** dst);                       // 0xc83c90
+extern "C" void operator_delete_s00db5b30(void* p);                                   // 0xf47380
+
+// @ 0x00db5b30
+RefVec_s00db5b30* RefVec_s00db5b30::FUN_00db5b30(RefVec_s00db5b30* other)
+{
+    typedef VectorCopy_s00db4f60::Iterator<cSpatialObject*> CopyResult;
+    extern CopyResult __cdecl UninitializedCopy_00bdaa40(cSpatialObject**, cSpatialObject**, cSpatialObject**, VectorCopy_s00db4f60::Tag); // 0x00bdaa40
+
+    if (other != this) {
+        const unsigned n = other->mpEnd - other->mpBegin;
+        if (n > unsigned(mpCapacity - mpBegin)) {
+            cSpatialObject** data = FUN_00db48a0(n, other->mpBegin, other->mpEnd);
+            FUN_00ad80d0(mpBegin, mpEnd);
+            if (VectorCopy_s00db4f60::ownsStorage(mpBegin))
+                operator_delete_s00db5b30(mpBegin);
+            mpBegin = data;
+            mpCapacity = data + n;
+        } else if (n > unsigned(mpEnd - mpBegin)) {
+            FUN_00c83c90(other->mpBegin, other->mpBegin + (mpEnd - mpBegin), mpBegin);
+            cSpatialObject** dest = mpEnd;
+            cSpatialObject** last = other->mpEnd;
+            cSpatialObject** first = other->mpBegin + (mpEnd - mpBegin);
+            _ReadWriteBarrier();
+            UninitializedCopy_00bdaa40(first, last, dest, VectorCopy_s00db4f60::Tag());
+        } else {
+            cSpatialObject** tail = FUN_00c83c90(other->mpBegin, other->mpEnd, mpBegin);
+            FUN_00ad80d0(tail, mpEnd);
+        }
+        mpEnd = mpBegin + n;
+    }
+    return this;
+}
+
+// ---- 0x00db5c20 / 0x00db5e20: eastl fixed hashtable copy ----
+struct ImageCursor_s00db5c20 {
+    float mField00;                // +0x00
+    float mField04;                // +0x04
+    int   mField08;                // +0x08
+    ImageCursor_s00db5c20() : mField00(0.0f), mField04(0.0f), mField08(-1) {}
+};
+
+struct HashNode_s00db5c20 {
+    unsigned    mKey;              // +0x00
+    ImageCursor_s00db5c20 mValue;  // +0x04
+    HashNode_s00db5c20* mpNext;    // +0x10
+};
+
+struct FixedPoolBase_s00db5c20 {
+    void* mpHead;                  // +0x00  free-list head
+    void init(void* arena, unsigned size, unsigned count, unsigned align, unsigned a5);   // 0x921260
+};
+
+struct PrimeRehashPolicy_s00db5c20 {
+    float    mLoadFactor;          // +0x00
+    float    mGrowthFactor;        // +0x04
+    unsigned mnNextResize;         // +0x08
+    unsigned get_next_bucket_count(unsigned n);                                            // 0x9213c0
+};
+
+struct TempAlloc_s00db5c20 {
+    FixedPoolBase_s00db5c20 mPool; // +0x00
+    void*         mUnk04;          // +0x04
+    void*         mBegin;          // +0x08
+    void*         mEnd;            // +0x0c
+    unsigned      mCount;          // +0x10
+    void*         mExtra;          // +0x14
+};
+
+struct HashTable_s00db5c20 {
+    void* mUnk00;                  // +0x00
+    HashNode_s00db5c20** mpBucketArray;  // +0x04
+    unsigned mnBucketCount;        // +0x08
+    unsigned mnElementCount;       // +0x0c
+    PrimeRehashPolicy_s00db5c20 mRehashPolicy; // +0x10
+    FixedPoolBase_s00db5c20 mPool; // +0x1c
+    char     mPoolPad[0x14];       // +0x20..+0x34
+    void*    mPoolControl;         // +0x34
+    char     mPad38[0x24];         // +0x38..+0x5c
+    char     mTempArena[0xa0];     // +0x5c..+0xfc
+    void FUN_005941f0(HashNode_s00db5c20** buckets, unsigned count);                                   // 0x5941f0
+    void FUN_00db5d70(HashNode_s00db5c20* node, HashNode_s00db5c20** bucket, HashNode_s00db5c20* endNode, HashNode_s00db5c20** endBucket); // 0xdb5d70
+    HashTable_s00db5c20* FUN_00db5e20(HashTable_s00db5c20* other);                                     // 0xdb5e20
+    void FUN_00db3cf0(unsigned bucketCount, void* p2, void* r3, void* r4, void* v5, void* r6, void* temp); // 0xdb3cf0
+    void FUN_00daee00(unsigned n);                                                                     // 0xdaee00
+    HashTable_s00db5c20* FUN_00db5c20(void* p2, void* p3);                                             // 0xdb5c20
+};
+
+extern "C" unsigned FUN_00921340(unsigned n);                                                // 0x921340
+
+// @ 0x00db5c20
+HashTable_s00db5c20* HashTable_s00db5c20::FUN_00db5c20(void* p2, void* p3)
+{
+    {
+        TempAlloc_s00db5c20 temp;
+        temp.mPool.mpHead = 0;
+        uint8_t* nodes = (uint8_t*)mTempArena;
+        temp.mPool.init(nodes, 0xa0, 0x14, 4, 0);
+        temp.mBegin = nodes;
+        nodes += 0xa0;
+        temp.mEnd = nodes;
+        temp.mCount = 0x14;
+        temp.mExtra = &mPoolControl;
+        unsigned buckets = FUN_00921340(9);
+        FUN_00db3cf0(buckets, p2, (void*)&p3, (void*)&(&p2)[1], p3, (void*)&p3, &temp);
+    }
+    {
+        PrimeRehashPolicy_s00db5c20 scratch;
+        scratch.mLoadFactor = 10000.0f;
+        scratch.mGrowthFactor = 2.0f;
+        scratch.mnNextResize = 0;
+        mRehashPolicy = scratch;
+        unsigned n = scratch.get_next_bucket_count(mnElementCount);
+        if (n > mnBucketCount)
+            FUN_00daee00(n);
+    }
+    return this;
+}
+
+// @ 0x00db5e20
+HashTable_s00db5c20* HashTable_s00db5c20::FUN_00db5e20(HashTable_s00db5c20* other)
+{
+    if (this != other) {
+        FUN_005941f0(mpBucketArray, mnBucketCount);
+        mnElementCount = 0;
+        HashNode_s00db5c20** bucket = other->mpBucketArray;
+        HashNode_s00db5c20** endBucket = bucket + other->mnBucketCount;
+        HashNode_s00db5c20* node = *bucket;
+        HashNode_s00db5c20* endNode = *endBucket;
+        if (node == 0) {
+            ++bucket;
+            while (*bucket == 0)
+                ++bucket;
+            node = *bucket;
+        }
+        FUN_00db5d70(node, bucket, endNode, endBucket);
+    }
+    return this;
+}
+
+} // namespace SP
+
 void* __cdecl FUN_00cd40b0_s00db_5e80(void*);                       // 0x00cd40b0  cTribeModeStrategy::Instance
 
 // @ 0x00db5e80
@@ -12750,9 +12972,10 @@ void cGroupMovement_s00db_6e60::FUN_00db6ef0(cLocomotiveObject_s00db_6e60* loco)
 // @ 0x00db6fa0
 void cGroupMovement_s00db_6e60::FUN_00db6fa0(cLocomotiveObject_s00db_6e60* loco)
 {
-    cMovementIterator it = mInfoMap.find(loco);
+    cEntityInfoMap* map = &mInfoMap;
+    cMovementIterator it = map->find(loco);
     cInfoNode* pNode = it.mpNode;
-    cInfoNode** ppBucket = mInfoMap.mppBucketArray + mInfoMap.mnBucket;
+    cInfoNode** ppBucket = map->mppBucketArray + map->mnBucket;
     if (pNode != *ppBucket) {
         int32_t slotIdx = pNode->mInfo.mSlotIdx;
         if (slotIdx != -1) {
@@ -12760,7 +12983,8 @@ void cGroupMovement_s00db_6e60::FUN_00db6fa0(cLocomotiveObject_s00db_6e60* loco)
             if (slot != 0 && slot->mOccupied && slot->mReservingId == 0)
                 slot->Clear();
         }
-        mInfoMap.erase(it);
+        cMovementIterator current = { pNode, it.mpBucket };
+        map->erase(&it, current);
     }
     RemoveEntity(&mEntities, &loco);
     mbFlag1d0 = true;
@@ -13730,6 +13954,139 @@ extern void cSPCreatureBase_PlayIdleAnimation(void* self);
 extern uint32_t FUN_00bc2240(uint32_t id, void* a, void* b, void* c);
 extern void     FUN_00bc23d0(void* p, void* a, void* b, void* c);
 extern uint32_t FUN_00da6270_s00db_ab60(void* a, int b);
+
+// ---- items of slice s00dba630 (tribe destination-point selection) ----
+struct Vec3_s00dba630 {
+    float x, y, z;
+    Vec3_s00dba630() {}
+    Vec3_s00dba630(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
+    Vec3_s00dba630 operator-(const Vec3_s00dba630& o) const { return Vec3_s00dba630(x - o.x, y - o.y, z - o.z); }
+    Vec3_s00dba630 operator*(float f) const { return Vec3_s00dba630(x * f, y * f, z * f); }
+};
+struct Goal_s00dba630 { char pad[0x5c]; int mFlag5c; };
+struct Circle_s00dba630 {
+    char pad0[0xc];
+    float mRadius;
+    char pad1[4];
+    Vec3_s00dba630 mCenter;
+};
+struct Citizen_s00dba630 {
+    char pad0[0xc0];
+    char mLocoStorage[0x270];
+    unsigned mFlags330;
+};
+struct Loco_s00dba630 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void v20(); virtual void v24(); virtual void v28();
+    virtual const Vec3_s00dba630* GetPosition();                 // +0x2c
+    virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c();
+    virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c();
+    virtual void v50(); virtual void v54(); virtual void v58(); virtual void v5c();
+    virtual void v60(); virtual void v64(); virtual void v68(); virtual void v6c();
+    virtual void v70();
+    virtual float GetRadius();                                   // +0x74
+};
+#define TCS_a630(ret, params, name) ((ret(__thiscall*)params) name)
+extern "C" float g_1572070_s00dba630;   // 0x01572070
+extern "C" float g_157206c_s00dba630;   // 0x0157206c
+extern "C" float g_13eb95c_s00dba630;   // 0x013eb95c
+extern "C" float g_14853e0_s00dba630;   // 0x014853e0
+extern "C" float g_14774d0_s00dba630;   // 0x014774d0
+extern "C" float g_1485720_s00dba630;   // 0x01485720
+extern "C" float g_1488874_s00dba630;   // 0x0148874
+extern "C" void* FUN_00c41ec0_s00dba630();   // Loco::GetGoal
+extern "C" void* FUN_00c22f50_s00dba630();   // Citizen::GetTribe
+extern "C" int   FUN_00c97c40_s00dba630();   // Tribe::FindRegionIndex
+extern "C" Vec3_s00dba630* FUN_00c979e0_s00dba630();  // Tribe::RandomRegionPoint
+extern "C" void  FUN_00c97ca0_s00dba630();   // Tribe::InsertRegionValue
+extern "C" Vec3_s00dba630* FUN_00c97b10_s00dba630();  // Tribe::RandomRegionPointAt
+extern "C" const Vec3_s00dba630* FUN_00c423c0_s00dba630();  // Goal::GetPosition
+extern "C" bool  FUN_00c42e20_s00dba630();   // Loco::IsNearGoal
+extern "C" Vec3_s00dba630* FUN_00c986d0_s00dba630();  // Tribe::ReserveToolSlot
+extern "C" void  FUN_00c97d40_s00dba630();   // Tribe::UpdateRegionSlot
+extern "C" Circle_s00dba630* FUN_00c27d20_s00dba630();  // ActionCircleMap::FindOrAdd
+extern "C" Vec3_s00dba630* FUN_00449c20_s00dba630(Vec3_s00dba630* out, const Vec3_s00dba630* in);
+extern "C" void  FUN_00c1c1d0_s00dba630();   // Citizen::MoveToPointAtSpeed
+extern "C" void  FUN_00c1c5c0_s00dba630();   // Citizen::MoveAroundPoint
+
+// @ 0x00dba630
+int FUN_00dba630(Citizen_s00dba630* c, int a)
+{
+    if (c->mFlags330 & 4)
+        return -1;
+
+    Loco_s00dba630* loco = (Loco_s00dba630*)c->mLocoStorage;
+    int slot = -1;
+    Goal_s00dba630* goal = TCS_a630(Goal_s00dba630*, (void*), FUN_00c41ec0_s00dba630)(loco);
+    void* tribe = TCS_a630(void*, (void*), FUN_00c22f50_s00dba630)(c);
+    int idx = TCS_a630(int, (void*, int, Citizen_s00dba630*), FUN_00c97c40_s00dba630)(tribe, a, c);
+
+    Vec3_s00dba630 pos;
+    const Vec3_s00dba630* lp = loco->GetPosition();
+    pos.x = lp->x; pos.y = lp->y; pos.z = lp->z;
+    float speed = g_1572070_s00dba630;
+    float radius = loco->GetRadius();
+    Vec3_s00dba630 tmp;
+
+    if (idx == -1) {
+        pos = *TCS_a630(Vec3_s00dba630*, (void*, Vec3_s00dba630*, int, Citizen_s00dba630*), FUN_00c979e0_s00dba630)(tribe, &tmp, a, c);
+        float r = loco->GetRadius();
+        const Vec3_s00dba630* p = loco->GetPosition();
+        float dx = pos.x - p->x, dy = pos.y - p->y, dz = pos.z - p->z;
+        float t = r * g_13eb95c_s00dba630;
+        if (t * t > dz * dz + dy * dy + dx * dx) {
+            TCS_a630(void, (void*, int, Citizen_s00dba630*), FUN_00c97ca0_s00dba630)(tribe, a, c);
+            pos = *TCS_a630(Vec3_s00dba630*, (void*, Vec3_s00dba630*, int, Citizen_s00dba630*), FUN_00c97b10_s00dba630)(tribe, &tmp, a, c);
+        } else {
+            speed = t;
+            radius = r * g_14853e0_s00dba630;
+        }
+    } else {
+        pos = *TCS_a630(Vec3_s00dba630*, (void*, Vec3_s00dba630*, int, Citizen_s00dba630*), FUN_00c97b10_s00dba630)(tribe, &tmp, a, c);
+    }
+
+    float d2;
+    if (goal->mFlag5c != 0) {
+        const Vec3_s00dba630* p = loco->GetPosition();
+        float dx = p->x - pos.x, dy = p->y - pos.y, dz = p->z - pos.z;
+        d2 = dz * dz + dy * dy + dx * dx;
+        if (g_14774d0_s00dba630 > d2) {
+            const Vec3_s00dba630* gp = TCS_a630(const Vec3_s00dba630*, (Goal_s00dba630*), FUN_00c423c0_s00dba630)(goal);
+            float ez = pos.z - gp->z, ey = pos.y - gp->y, ex = pos.x - gp->x;
+            d2 = ez * ez + ey * ey + ex * ex;
+        }
+    } else {
+        const Vec3_s00dba630* p = loco->GetPosition();
+        float dx = p->x - pos.x, dz = p->z - pos.z, dy = p->y - pos.y;
+        d2 = dx * dx + dz * dz + dy * dy;
+    }
+    if (d2 > g_1485720_s00dba630)
+        TCS_a630(void, (Citizen_s00dba630*, int, Vec3_s00dba630*, float, float), FUN_00c1c1d0_s00dba630)(c, 2, &pos, speed, radius);
+
+    if (idx == 0 && TCS_a630(bool, (void*), FUN_00c42e20_s00dba630)(loco)) {
+        pos = *TCS_a630(Vec3_s00dba630*, (void*, int, int*, Citizen_s00dba630*), FUN_00c986d0_s00dba630)(tribe, a, &slot, c);
+        if (slot != -1) {
+            TCS_a630(void, (void*, int, Citizen_s00dba630*), FUN_00c97d40_s00dba630)(tribe, a, c);
+            int key = a;
+            Circle_s00dba630* circ = TCS_a630(Circle_s00dba630*, (void*, int*), FUN_00c27d20_s00dba630)((char*)tribe + 0x394, &key);
+            float cr = circ->mRadius;
+            Vec3_s00dba630 v;
+            v.x = circ->mCenter.x; v.y = circ->mCenter.y; v.z = circ->mCenter.z;
+            float r = loco->GetRadius() + cr + g_1488874_s00dba630;
+            Vec3_s00dba630& dir = tmp;
+            float ex = v.x - pos.x, ey = v.y - pos.y, ez = v.z - pos.z;
+            dir.x = ex; dir.y = ey; dir.z = ez;
+            Vec3_s00dba630 n;
+            FUN_00449c20_s00dba630(&n, &dir);
+            float px = v.x - n.x * r, py = v.y - n.y * r, pz = v.z - n.z * r;
+            pos.x = px; pos.y = py; pos.z = pz;
+            TCS_a630(void, (Citizen_s00dba630*, int, Vec3_s00dba630*, Vec3_s00dba630*, float, float), FUN_00c1c5c0_s00dba630)(c, 2, &pos, &n, g_1572070_s00dba630, g_157206c_s00dba630);
+        }
+    }
+    return slot;
+}
+#undef TCS_a630
 
 // @ 0x00dbaa40
 Action* PickAction(PickContext* ctx)

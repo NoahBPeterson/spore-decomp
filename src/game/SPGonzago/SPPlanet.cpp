@@ -5486,23 +5486,23 @@ void __cdecl FUN_00b02a40(void** first, void* last, int n, int holeIndex, void* 
 // @ 0x00b02b90
 void cFruitGroupSlots::GetFruitPos(float* out, int idx)
 {
-    void* r1 = SP::PlantSpeciesManager();
-    void* r2 = ((Op_s00b0_2830*)r1)->M90410(&this->p5c);        // GetSpeciesFromID
+    void* r2 = ((Op_s00b0_2830*)SP::PlantSpeciesManager())->M90410(&this->p5c);        // GetSpeciesFromID
     cModelWorld* mw = (cModelWorld*)((Op_s00b0_2830*)r2)->M2830();  // GetModelWorld
-    TmpXform tmp;                          // local transform snapshot
-    float x = f10;
-    float y = f14;
-    float z = f18;
+    void* dst = (char*)mw->mpPieces + idx * 0x38;
+    struct Position { float x, y, z; };
+    struct FruitTransform {
+        uint16 a, b;
+        Position pos;
+        float scale;
+        float matrix[9];
+    } tmp;
     tmp.a = mW0;
     tmp.b = mW1;
-    tmp.x = x;
-    tmp.y = y;
-    tmp.z = z;
-    tmp.w = f1c;
-    ((Op_s00b0_2830*)&tmp.m00)->M1cb40(this->mTransform);
-    void* dst = (void*)((char*)mw->mpPieces + idx * 0x38);
+    tmp.pos = *(Position*)&f10;
+    tmp.scale = f1c;
+    ((Op_s00b0_2830*)tmp.matrix)->M1cb40(this->mTransform);
     ((Op_s00b0_2830*)&tmp)->M0ccb0(dst);
-    out[0] = tmp.x; out[1] = tmp.y; out[2] = tmp.z;
+    *(Position*)out = tmp.pos;
 }
 
 // @ 0x00b02c40

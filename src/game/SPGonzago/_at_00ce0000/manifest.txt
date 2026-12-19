@@ -5,3 +5,17 @@
 ../src/game/SPGonzago/_at_00ce0000.cpp  ?FUN_00ce6a90@Obj@@QAEXXZ  00ce6a90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00ce0000.cpp  ??1cBuildingTuning@SP@@QAE@XZ  00cecd50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00ce0000.cpp  ??0cBuildingTuning@SP@@QAE@XZ  00cece70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00ce0000.cpp  ?ComputeScale@SpeedLimits_s00ce6960@@QAEMPBUMover_s00ce6960@@@Z  00ce6960  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00ce0000.cpp  ?FUN_00cee2c0@@YIXPAUBundleObj_s00cee2c0@@PAX1IMMI@Z  00cee2c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00ce0000.cpp  ?GetBundle@cGameBundleContainer_s00cee330@SP@@QBEPAUcGameBundle_s00cee330@2@XZ  00cee330  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00ce0000.cpp  ?GetTotalAmount@cGameBundleContainer_s00cee380@SP@@QBEMXZ  00cee380  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00ce0000.cpp  ?FUN_00cee630@@YIPAXPAUVecObj18_s00cee630@@PAX@Z  00cee630  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00ce0000.cpp  ??1cGameBundleContainer_s00cee7a0@SP@@UAE@XZ  00cee7a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /GR- /Isrc/game/include
+../src/game/SPGonzago/_at_00ce0000.cpp  ?FUN_00cee7e0@@YIXPAUVecObj18_s00cee7e0@@PAX@Z  00cee7e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00ce0000.cpp  ?FUN_00cee8e0@@YGXMHPAM@Z  00cee8e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00ce0000.cpp  ?FUN_00cee920@@YGXPAX0M0PAM@Z  00cee920  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00ce0000.cpp  ?FUN_00cee9c0@@YGXMMPAM@Z  00cee9c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00ce0000.cpp  ?FUN_00ceea20@@YGXMPAM0@Z  00ceea20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00ce0000.cpp  ?FUN_00ceea90@@YGXMPAM@Z  00ceea90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00ce0000.cpp  ?FUN_00ceed50@@YIXPAX00PAH@Z  00ceed50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00ce0000.cpp  ?FUN_00ceefd0@@YGXMPAM0@Z  00ceefd0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

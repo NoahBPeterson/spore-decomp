@@ -809,7 +809,7 @@ struct Request {
 struct Event { int mnData0[2]; Request* mpRequest; };
 static __forceinline Message* CreateMessage()
 {
-    Message* const pMessage = new ("Editors", 0, 0, 0, 0) Message;
+    Message* const pMessage = new ("Editor", 0, 0, 0, 0) Message;
     if (pMessage)
         pMessage->AddRef();
     return pMessage;

@@ -286,6 +286,18 @@ extern "C" hkAgentNnEntry* hkAgentNnTrack_appendCopy(hkAgentNnTrack* track, cons
 // ==========================================================================================================
 // _hkAgentNnMachine_CreateAgent (0x010FBDB0)
 // ==========================================================================================================
+static __forceinline hkAgentEntryPair& ExpandPairs(hkArray<hkAgentEntryPair>& pairs)
+{
+    if (pairs.m_size == pairs.getCapacity())
+        hkArrayUtil_reserveMore(&pairs, sizeof(hkAgentEntryPair));
+    return pairs.m_data[pairs.m_size++];
+}
+
+static __forceinline void ClearNormal(hkVector4& v)
+{
+    v.x = v.y = v.z = v.w = 0.0f;
+}
+
 // @ 0x010fbdb0 _hkAgentNnMachine_CreateAgent
 extern "C" hkAgentNnEntry* _hkAgentNnMachine_CreateAgent(hkAgentNnTrack* track, hkCollidable* collA,
                                                          hkCollidable* collB, int agentType,
@@ -315,31 +327,27 @@ extern "C" hkAgentNnEntry* _hkAgentNnMachine_CreateAgent(hkAgentNnTrack* track, 
     entry->m_agentIndexOnCollidable[0] = (hkUint16)collA->m_agents.m_size;
     entry->m_agentIndexOnCollidable[1] = (hkUint16)collB->m_agents.m_size;
 
-    if (collA->m_agents.m_size == collA->m_agents.getCapacity())
-        hkArrayUtil_reserveMore(&collA->m_agents, 8);
-    hkAgentEntryPair* pa = &collA->m_agents.m_data[collA->m_agents.m_size++];
-    if (collB->m_agents.m_size == collB->m_agents.getCapacity())
-        hkArrayUtil_reserveMore(&collB->m_agents, 8);
-    hkAgentEntryPair* pb = &collB->m_agents.m_data[collB->m_agents.m_size++];
+    hkAgentEntryPair* const pa = &ExpandPairs(collA->m_agents);
+    hkAgentEntryPair* const pb = &ExpandPairs(collB->m_agents);
     pa->m_entry = entry;
     pb->m_entry = entry;
     pa->m_other = collB;
     pb->m_other = collA;
 
     hkAgent3ProcessInput in;
+    in.m_contactMgr = entry->m_contactMgr;
+    in.m_input = input;
     in.m_bodyA = collA;
     in.m_bodyB = collB;
-    in.m_input = input;
-    in.m_contactMgr = entry->m_contactMgr;
     in.m_aTb.setMulInverseMul(((const hkMotionState*)collA->m_motion)->m_transform,
                               ((const hkMotionState*)collB->m_motion)->m_transform);
 
     // The agent type of this pair comes from the dispatcher's collidable-type table; its
     // hkCollisionQualityInfo is published back on the input for the process step.
     const char qualityIndex =
-        *(char*)((char*)dispatcher + 0x19d4 + collA->m_collidableType * 8 + collB->m_collidableType);
+        *(char*)((char*)input->m_dispatcher + 0x19d4 + collA->m_collidableType * 8 + collB->m_collidableType);
     entry->m_collisionQualityIndex = qualityIndex;
-    input->m_collisionQualityInfo = (hkCollisionQualityInfo*)((char*)dispatcher + 0x1a14 + qualityIndex * 0x3c);
+    input->m_collisionQualityInfo = (hkCollisionQualityInfo*)((char*)input->m_dispatcher + 0x1a14 + qualityIndex * 0x3c);
 
     entry->m_agentType = (hkUchar)agentType;
     void* agentData;
@@ -347,10 +355,7 @@ extern "C" hkAgentNnEntry* _hkAgentNnMachine_CreateAgent(hkAgentNnTrack* track, 
     {
         entry->m_streamCommand = 4;                              // agent3: TIM-cached separating normal
         entry->m_sepNormalTime = -1.0f;
-        ((hkUint32*)&entry->m_sepNormal)[0] = 0;
-        ((hkUint32*)&entry->m_sepNormal)[1] = 0;
-        ((hkUint32*)&entry->m_sepNormal)[2] = 0;
-        ((hkUint32*)&entry->m_sepNormal)[3] = 0;
+        ClearNormal(entry->m_sepNormal);
         agentData = (char*)entry + 0x30;
     }
     else
@@ -358,7 +363,7 @@ extern "C" hkAgentNnEntry* _hkAgentNnMachine_CreateAgent(hkAgentNnTrack* track, 
         entry->m_streamCommand = 2;                              // agent2: no persistent separating normal
         agentData = (char*)entry + 0x20;
     }
-    dispatcher->m_agent3Func[agentType].m_create(&in, entry, agentData);
+    dispatcher->m_agent3Func[entry->m_agentType].m_create(&in, entry, agentData);
 
     entry->m_size = (hkUchar)track->m_agentSize;
     return entry;

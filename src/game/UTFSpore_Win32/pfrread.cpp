@@ -494,6 +494,309 @@ static inline uint8* SkipItems(uint8* cur)
     return cur;
 }
 
+// @ 0x008b0920
+// Decode one glyph descriptor into the x/y coordinate sets of T2KPointSet.
+extern "C" void ReadPFRPointSet(PFRClass* pfr, uint8 flags, uint8** cur, T2KPointSet* pts)
+{
+    GlyphClass* g = reinterpret_cast<GlyphClass*>(pfr);
+    uint8* c = *cur;
+    if (g->pointCountMax == 0) {
+        // Header of a composite sub-glyph.
+        uint32 nx, ny;
+        switch (flags & 3) {
+        case 0:
+            nx = 0;
+            ny = 0;
+            break;
+        case 1: {
+            uint8 b = *c;
+            nx = b & 0xf;
+            ny = b >> 4;
+            c++;
+            break;
+        }
+        case 2: {
+            uint8 b = *c++;
+            nx = b;
+            ny = *c++;
+            break;
+        }
+        default: {
+            uint8 b = *c++;
+            nx = b;
+            ny = *c++;
+            break;
+        }
+        }
+
+        int16 nX = (int16)nx;
+        int16 nY = (int16)ny;
+        int iX = 0;
+        int iY = 0;
+        int32 acc = 0;
+        uint8 pairByte = 0;
+        int left = 0;
+        int16 lastIn = 0;
+        int tableFlag = flags & 1;
+        do {
+            bool refill = false;
+            if (iX < nX) {
+                lastIn = (int16)iX;
+                iX++;
+                if (lastIn == 0) {
+                    pairByte = (uint8)g->ymin;
+                    acc = 0;
+                    tableFlag = flags & 1;
+                } else {
+                    refill = true;
+                }
+            } else {
+                if (iY >= nY)
+                    break;
+                lastIn = (int16)iY;
+                iY++;
+                if (lastIn == 0) {
+                    pairByte = (uint8)g->xmin;
+                    acc = 0;
+                    tableFlag = flags & 1;
+                } else {
+                    refill = true;
+                }
+            }
+            if (refill) {
+                if ((flags & 0x40) == 0) {
+                    pairByte = 0;
+                } else if (left != 0) {
+                    pairByte >>= 1;
+                    left--;
+                } else if (tableFlag != 0) {
+                    pairByte = *c >> 4;
+                    left = 3;
+                    tableFlag = 1;
+                } else {
+                    pairByte = *c++ & 0xf;
+                    left = 3;
+                    tableFlag = 0;
+                }
+            }
+            // The pair byte can yield up to four 2-bit fields; each field selects
+            // the encoding of one coordinate delta.
+            for (int k = 0; k < 4; k++) {
+                if (k != 0)
+                    pairByte >>= 1;
+                int16 v;
+                if (k == 0) {
+                    if ((pairByte & 1) == 0) {
+                        if (left & 1) {
+                            if (tableFlag) {
+                                uint8 b0 = *c++;
+                                v = (int16)((int16)(int8)b0 * 0x100 + *c);
+                                c++;
+                            } else {
+                                uint8 b0 = *c;
+                                uint8 b1 = c[1];
+                                c += 2;
+                                v = (int16)((int16)(int8)(b0 << 4) * 0x10 + (b1 >> 4));
+                                tableFlag = 0;
+                            }
+                        } else {
+                            int8 b0 = (int8)*c++;
+                            v = (int16)((int16)b0 * 0x10 + (*c >> 4));
+                        }
+                    } else if (left & 2) {
+                        if (tableFlag) {
+                            uint8 b0 = *c;
+                            c++;
+                            uint8 b1 = *c++;
+                            v = (int16)((int16)(int8)(b0 << 4) * 0x100 + (b1 << 4) + (*c >> 4));
+                        } else {
+                            int8 b0 = (int8)*c++;
+                            v = (int16)((int16)b0 * 0x100 + *c++);
+                        }
+                    } else if (tableFlag) {
+                        uint8 b0 = *c++;
+                        v = (int16)((int16)(int8)b0 * 0x100 + *c++);
+                    } else {
+                        uint8 b0 = *c++;
+                        v = (int16)((int16)(int8)(b0 << 4) * 0x10 + (*c >> 4));
+                        tableFlag = 1;
+                    }
+                } else {
+                    // Succeeding fields always accumulate into the same coordinate.
+                    if (iX < nX) {
+                        if (pairByte & 1) {
+                            v = (int16)(*c * 0x100 + c[1]);
+                            c += 2;
+                        } else {
+                            v = (int16)((int16)(int8)*c + acc);
+                            c++;
+                        }
+                        acc += v;
+                        pts->xs[iX] = (int16)acc;
+                        iX++;
+                    } else {
+                        if (pairByte & 1) {
+                            v = (int16)(*c * 0x100 + c[1]);
+                            c += 2;
+                        } else {
+                            v = (int16)((int16)(int8)*c + acc);
+                            c++;
+                        }
+                        acc += v;
+                        pts->ys[iY] = (int16)acc;
+                        iY++;
+                    }
+                }
+                if (iX >= nX && iY >= nY)
+                    break;
+            }
+        } while (iX + iY < nX + nY);
+
+        pts->out1 = (uint16)nx;
+        pts->out0 = (uint16)ny;
+        pts->outCursor = c;
+        return;
+    }
+
+    // Header of a real glyph.
+    uint16 nX = 0;
+    uint16 nY = 0;
+    uint8 extended = 0;
+    switch (flags & 3) {
+    case 0:
+        break;
+    case 1: {
+        uint8 b = *c;
+        nX = b & 0xf;
+        nY = b >> 4;
+        c++;
+        break;
+    }
+    case 2: {
+        uint8 b = *c++;
+        nX = b;
+        nY = *c++;
+        break;
+    }
+    default: {
+        extended = 1;
+        uint8 b = *c++;
+        nX = b;
+        nY = *c++;
+        break;
+    }
+    }
+
+    int iX = 0;
+    int iY = 0;
+    int16* dst = pts->xs;
+    uint32 acc = 0;
+    int left = 0;
+    uint8 pairByte = 0;
+    for (;;) {
+        int sel;
+        if (iX < (int16)nX) {
+            sel = iX;
+            iX++;
+            if (sel != 0) {
+                if (flags & 0x40) {
+                    if (left != 0) {
+                        pairByte >>= 1;
+                        left--;
+                    } else if (extended != 0) {
+                        pairByte = *c++ & 0xf;
+                        left = 3;
+                        extended = 0;
+                    } else {
+                        pairByte = *c >> 4;
+                        left = 3;
+                        extended = 1;
+                    }
+                } else {
+                    pairByte = 0;
+                }
+            } else {
+                dst = pts->xs;
+                pairByte = (flags >> 4) & 1;
+            }
+        } else if (iY < (int16)nY) {
+            sel = iY;
+            iY++;
+            if (sel != 0) {
+                if (flags & 0x40) {
+                    if (left != 0) {
+                        pairByte >>= 1;
+                        left--;
+                    } else if (extended != 0) {
+                        pairByte = *c++ & 0xf;
+                        left = 3;
+                        extended = 0;
+                    } else {
+                        pairByte = *c >> 4;
+                        left = 3;
+                        extended = 1;
+                    }
+                } else {
+                    pairByte = 0;
+                }
+            } else {
+                dst = pts->ys;
+                pairByte = (flags >> 5) & 1;
+            }
+        } else {
+            break;
+        }
+        int16 v;
+        if ((pairByte & 1) == 0) {
+            if (extended) {
+                uint8 b0 = *c++;
+                v = (int16)((int16)(int8)(b0 << 4) * 0x10 + (*c >> 4));
+            } else {
+                v = (int16)*c++;
+            }
+        } else if (nY & 2) {
+            if (extended) {
+                uint8 b0 = *c;
+                uint8 b1 = c[1];
+                c += 2;
+                v = (int16)((int16)(int8)(b0 << 4) * 0x100 + b1 * 0x10 + (*c >> 4));
+            } else {
+                int8 b0 = (int8)*c++;
+                v = (int16)((int16)b0 * 0x100 + *c++);
+            }
+        } else if (extended) {
+            uint8 b0 = *c;
+            uint8 b1 = c[1];
+            c += 2;
+            v = (int16)((int16)(int8)(b0 << 4) * 0x10 + b1);
+            extended = 0;
+        } else {
+            uint8 b0 = *c;
+            uint8 b1 = c[1];
+            c += 1;
+            v = (int16)((int16)(int8)(b0 << 4) * 0x10 + (b1 >> 4));
+            extended = 1;
+        }
+        acc += (uint16)v;
+        dst[sel] = (int16)acc;
+    }
+
+    if (flags & 4) {
+        int i = (int16)(nY - 1);
+        for (; i >= 0; i--)
+            pts->ys[i + 1] = pts->ys[i];
+        nY++;
+    }
+    if (nY & 1) {
+        int i = (int16)nY;
+        nY++;
+        pts->ys[i + 1] = pts->ys[i];
+    }
+    pts->out1 = nX;
+    pts->out0 = nY;
+    pts->outCursor = c;
+}
+
 // @ 0x008b0f10
 extern "C" void tsi_ReadGlyphCoord(uint8** cursor, uint8 sel, T2KPointSet* pts, int16* outA, int16* outB)
 {
@@ -684,6 +987,198 @@ extern "C" PFRKernSubTable* New_pfrkernSubTable0Data(uint8* data, tsiMemObject* 
         p += 2;
     } while (next == 4);
     return kt;
+}
+
+// @ 0x008b19e0
+// Scan the auxiliary key records for `key`.  The original receives the cursor
+// and two of the output pointers in registers; they are passed explicitly here.
+static int ReadKerningEntry(const uint8* p, int count, int16 key,
+                            int16* o1, int16* o2, int16* o3, int16* oeax, int* oedi)
+{
+    int found = 1;
+    if (count <= 0)
+        return found;
+    for (;;) {
+        uint16 len = (uint16)((p[0] << 8) + p[1]);
+        if (len == 0)
+            return found;
+        uint16 kind = (uint16)((p[2] << 8) + p[3]);
+        int eq = (kind == (uint16)key);
+        if (kind == 2) {
+            if (eq) {
+                *o1 = (int16)((p[0xe] << 8) + p[0xf]);
+                *o2 = (int16)((p[0x10] << 8) + p[0x11]);
+                *oeax = (int16)((p[0x16] << 8) + p[0x17]);
+                *o3 = (int16)((p[0x1a] << 8) + p[0x1b]);
+                *oedi = (~(int)(int8)p[0x20]) & 1;
+                found = 0;
+                return found;
+            }
+        } else if (kind == 7) {
+            if (eq) {
+                *o1 = (int16)((p[4] << 8) + p[5]);
+                *o2 = (int16)((p[0xc] << 8) + p[0xd]);
+                *oeax = (int16)((p[0xe] << 8) + p[0xf]);
+                *o3 = (int16)((p[6] << 8) + p[7]);
+                *oedi = p[0x15];
+                found = 0;
+                return found;
+            }
+        }
+        if (eq)
+            break;
+        p += len;
+    }
+    return found;
+}
+
+struct CMapEntry_008b3400 { uint16 w0; uint16 w1; int rest; };
+
+// @ 0x008b1c70
+// Binary search over the character-map table.
+extern "C" int BSearchCTbl(PFRClass* p, int16 key16, int16* out)
+{
+    uint16 key = (uint16)key16;
+    int lo = 0;
+    int hi = (int)(int16)p->NumCharStrings - 1;
+    if (hi < 0)
+        return 0;
+    CMapEntry_008b3400* map = (CMapEntry_008b3400*)p->charMap;
+    for (;;) {
+        int mid = (hi + lo) / 2;
+        uint16 v = map[mid].w0;
+        if (key == v) {
+            *out = (int16)mid;
+            return 1;
+        }
+        if (key < v)
+            hi = mid - 1;
+        else
+            lo = mid + 1;
+        if (lo > hi)
+            return 0;
+    }
+}
+
+struct DecState_s008b1ed0 {
+    uint8 reserved_00[0xc];
+    int   f0c;
+    int   f10;
+    void  (*cb)(DecState_s008b1ed0*);
+    uint16 f18;
+    uint16 f1a;
+    uint16 f1c;
+    uint16 f1e;
+    uint16 f20;
+    uint16 f22;
+};
+
+// @ 0x008b1ed0
+static int FUN_008b1ed0(DecState_s008b1ed0* p)
+{
+    if (p->f10 == 0)
+        p->cb(p);
+
+    int acc = (int)(int16)p->f1e + p->f0c;
+    int step = (int)(int16)p->f18;
+    p->f0c = 0;
+    if (acc >= step) {
+        uint32 sum = p->f20;
+        uint32 inc = p->f22;
+        do {
+            acc -= step;
+            sum += inc;
+        } while (acc >= step);
+        p->f20 = (uint16)sum;
+    }
+    int avail = p->f10;
+    p->f1c = (uint16)acc;
+    if (avail + acc >= step) {
+        p->f1e = p->f18;
+        p->f10 = avail - step + acc;
+        return 1;
+    }
+    if (avail > 0) {
+        p->f1e = (uint16)(avail + acc);
+        p->f10 = 0;
+        return 1;
+    }
+    return 0;
+}
+
+struct KernItem_s008b20b0 {
+    uint16 w0;
+    uint16 w1;
+    int    count;
+    void*  data;
+};
+
+struct KernSub_s008b20b0 {
+    uint16 w0;
+    uint16 w1;
+    uint16 w2;
+    uint16 w3;
+    int    rest;
+};
+
+struct KernOut_s008b20b0 {
+    uint16 w0;
+    uint8  b2;
+    char   pad3;
+    uint16 w4;
+    uint16 w6;
+    char   pad8[0x30 - 0x08];
+    int    f30;
+    uint16 f34;
+    char   pad36[0x38 - 0x36];
+    int    f38;
+};
+
+// @ 0x008b20b0
+// Two-pass kerning-list search; the output record arrives in ecx in the original.
+static int KernMatch(KernOut_s008b20b0* out, PFRClass* p, int16 key, char flag, int16 a, int16 b)
+{
+    int found = 0;
+    if (flag != 0)
+        return 0;
+
+    KernItem_s008b20b0* match = 0;
+    int idx = 0;
+    int i = 0;
+    int ok;
+    do {
+        if (i >= (int)(uint16)p->nBmapStrikes) {
+            if (!found)
+                return 0;
+            break;
+        }
+        KernItem_s008b20b0* e = (KernItem_s008b20b0*)p->bmapStrikes + idx;
+        ok = 0;
+        if (e->w0 == (uint16)a && e->w1 == (uint16)b) {
+            ok = 1;
+            match = e;
+        }
+        i++;
+        idx++;
+    } while (!ok);
+
+    KernSub_s008b20b0* sub = (KernSub_s008b20b0*)match->data;
+    for (int j = 0;; j++) {
+        if (j >= match->count)
+            return found;
+        if (sub[j].w0 == (uint16)key) {
+            out->w4 = a;
+            out->w0 = key;
+            out->b2 = 0;
+            out->w6 = b;
+            out->f34 = sub[j].w2;
+            out->f38 = sub[j].rest;
+            out->f30 = 0;
+            found = 1;
+            break;
+        }
+    }
+    return found;
 }
 
 // @ 0x008b2250
@@ -1129,8 +1624,6 @@ void ProcessExtraHints(PFROutline* self, PFRClass* pfr, uint8** cursor)
     }
     *cursor = p;
 }
-
-struct CMapEntry_008b3400 { uint16 w0; uint16 w1; int rest; };
 
 static __declspec(noinline) uint8 FUN_008b1c70(PFRClass* p, uint key, int* out) // 0x008b1c70
 {
@@ -1709,6 +2202,96 @@ extern "C" void PFRBuildChar(PFRClass* pfr, uint8* data, int offsetHint, uint16 
             glyph_CloseContour(g);
             pfr->contourOpen = 0;
         }
+    }
+}
+
+struct PFRCharEntry_s008b4cc0 {
+    uint16 code;
+    uint16 size;
+    int    offset;
+};
+
+struct PFRHmtx_s008b4cc0 {
+    uint8 reserved_00[0x10];
+    int16* widths;
+};
+
+extern "C" GlyphClass* FUN_008b0480(tsiMemObject* mem, int, int, int, int); // 0x008b0480
+extern "C" int         FUN_008b1b80(GlyphClass* g);                        // 0x008b1b80
+
+// @ 0x008b4cc0
+// Build the glyph for a character index and return it, writing the advance
+// width and height through the two output pointers.
+extern "C" int tsi_PFRGetGlyphByIndex(PFRClass* o, uint16 idx, int16* outW, uint16* outH, int reserved)
+{
+    int16 count = o->NumCharStrings;
+    uint16 uWidth;
+    int16* psx;
+    int16 maxx;
+    int i, n, y0, y1, adv;
+    void* buf;
+    uint16 size;
+
+    if (o->boldThickness != 0 && o->rendering != 0 && o->pluggedIn == 0)
+        o->pluggedIn = 1;
+
+    buf = FUN_008b0480(o->mem, 0, 0, 0, 0);
+    o->glyph = static_cast<GlyphClass*>(buf);
+    o->glyph->curveType = 3;
+
+    if ((int)idx < (int)count) {
+        PFRCharEntry_s008b4cc0* e = (PFRCharEntry_s008b4cc0*)((char*)o->charMap + idx * 8);
+        size = e->size;
+        Seek_InputStream(o->in, e->offset + o->firstGpsOffset);
+        buf = tsi_AllocMem(o->mem, size);
+        if (buf != 0) {
+            PeekInt16(o->in, buf, size);
+            PFRBuildChar(o, (uint8*)buf, e->offset, size,
+                         0x10000, 0x10000, 0, 0, reinterpret_cast<PFROutline*>(reserved));
+            if (o->verticalEscapement == 0) {
+                o->awx = ((PFRHmtx_s008b4cc0*)o->noDelete_hmtx)->widths[idx];
+                o->awy = 0;
+            } else {
+                o->awx = 0;
+                o->awy = ((PFRHmtx_s008b4cc0*)o->noDelete_hmtx)->widths[idx];
+            }
+            if (o->glyph->contourCount == 0 || o->contourOpen != 0) {
+                glyph_CloseContour(o->glyph);
+                o->contourOpen = 0;
+            }
+            tsi_DeAllocMem(o->mem, buf);
+        }
+    }
+
+    {
+        GlyphClass* g = o->glyph;
+        n = g->pointCount;
+        g->ooy[n] = 0;
+        g->oox[n] = 0;
+        g->ooy[n + 1] = (int16)o->awy;
+        g->oox[n + 1] = (int16)o->awx;
+        *outW = (int16)o->awx;
+
+        y0 = g->oox[n];
+        y1 = g->oox[n + 1];
+        psx = g->ooy;
+        maxx = psx[0];
+        i = 1;
+        while (i < n) {
+            if (maxx < psx[i])
+                maxx = psx[i];
+            i++;
+        }
+        uWidth = (uint16)o->upem;
+        psx[n + 2] = (int16)((int)uWidth / 10 + maxx);
+        adv = (int16)((y1 + y0) >> 1);
+        g->oox[n + 2] = adv;
+        psx[n + 3] = (int16)(psx[n + 2] - uWidth);
+        g->oox[n + 3] = adv;
+        *outH = uWidth;
+        o->glyph = 0;
+        FUN_008b1b80(g);
+        return (int)g;
     }
 }
 

@@ -1,2 +1,4 @@
 # source  symbol  va  flags
 slices/s005daff0/s005daff0.cpp  @FUN_005daff0@12  005daff0  /O2 /MD /Gy /EHsc /TP
+slices/s005daff0/s005daff0.cpp  ?AnimateChannel@Animator@port_005db9e0@@QAEXUHandlerPtr@2@HMMH@Z  005db9e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+slices/s005daff0/s005daff0.cpp  ?Animate@Animator@port_005db8a0@@QAEXU?$IntrusivePtr@UWindow@port_005db8a0@@@2@U?$IntrusivePtr@UHandler@port_005db8a0@@@2@HMMH@Z  005db8a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

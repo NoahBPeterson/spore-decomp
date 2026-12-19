@@ -123,37 +123,48 @@ void hkBvTreeAgent::warpTime(float oldTime, float newTime, hkCollisionInput& inp
 	}
 }
 
+typedef hkCollisionAgent* (*hkAgentCreateFunc)(const hkCdBody&, const hkCdBody&, const hkCollisionInput&, hkContactMgr*);
+
+static __forceinline hkAgentCreateFunc GetCreateFunc(const hkCdBody& bodyA, const hkCdBody& bodyB, const hkCollisionInput& input)
+{
+	const hkCollisionDispatcher* const dispatcher = (const hkCollisionDispatcher*)input.m_dispatcher;
+	const int typeA = bodyA.m_shape->getType();
+	const int typeB = bodyB.m_shape->getType();
+	const uint8_t (*const table)[32] = input.m_createPredictiveAgents ? dispatcher->m_agent2TypesPred : dispatcher->m_agent2Types;
+	return (hkAgentCreateFunc)dispatcher->m_agent2Func[table[typeA][typeB]].m_createFunc;
+}
+
+// The collection filter is the first base of the filter object, so its test is virtual slot 0.
+class hkShapeCollectionFilterView
+{
+public:
+	virtual hkBool isCollisionEnabled(const hkCollisionInput& input, const hkCdBody& bodyA, const hkCdBody& bodyB, const hkShapeCollection& container, unsigned int key) const = 0;
+};
+
 // @ 0x010e1e00
 void hkBvTreeAgent::updateShapeCollectionFilter(const hkCdBody& bodyA, const hkCdBody& bodyB, const hkCollisionInput& input)
 {
-	const hkShapeCollection* container = static_cast<const hkBvTreeShape*>(bodyB.m_shape)->m_shapeCollection;
-	for (int i = 0; i < m_collisionPartners.m_size; ++i)
+	const hkShapeCollection* const container = static_cast<const hkBvTreeShape*>(bodyB.m_shape)->m_shapeCollection;
+	for (int i = 0; i < m_collisionPartners.m_size; i++)
 	{
-		hkShapeBuffer shapeBuffer;
-		unsigned int key = m_collisionPartners.m_data[i].m_key;
-		const hkShape* childShape = container->getChildShape(key, &shapeBuffer);
-
+		__declspec(align(16)) hkShapeBuffer shapeBuffer;
 		hkCdBody childBody;
+		const hkShape* const childShape = container->getChildShape(m_collisionPartners.m_data[i].m_key, &shapeBuffer);
 		childBody.m_parent = &bodyB;
 		childBody.m_motion = bodyB.m_motion;
 		childBody.m_shapeKey = m_collisionPartners.m_data[i].m_key;
 		childBody.m_shape = childShape;
 
-		hkBool enabled = input.m_filter->isCollisionEnabled(input, bodyA, bodyB, *container, m_collisionPartners.m_data[i].m_key);
-		hkCollisionAgent* nullAgent;
-		if (enabled)
+		hkCollisionAgent* agent;
+		if (((const hkShapeCollectionFilterView*)input.m_filter)->isCollisionEnabled(input, bodyA, bodyB, *container, m_collisionPartners.m_data[i].m_key))
 		{
-			hkCollisionAgent* agent = m_collisionPartners.m_data[i].m_collisionAgent;
-			nullAgent = hkNullAgent_getNullAgent();
-			if (agent == nullAgent)
+			agent = m_collisionPartners.m_data[i].m_collisionAgent;
+			if (agent == hkNullAgent_getNullAgent())
 			{
-				hkContactMgr* mgr = m_contactMgr;
-				hkCollisionDispatcher* dispatcher = (hkCollisionDispatcher*)input.m_dispatcher;
-				int typeA = bodyA.m_shape->getType();
-				int typeB = childBody.m_shape->getType();
-				const uint8_t (*table)[32] = input.m_createPredictiveAgents ? dispatcher->m_agent2TypesPred : dispatcher->m_agent2Types;
-				hkCollisionAgent* created = dispatcher->m_agent2Func[table[typeA][typeB]].m_createFunc(bodyA, childBody, input, mgr);
-				m_collisionPartners.m_data[i].m_collisionAgent = created;
+				hkContactMgr* const mgr = m_contactMgr;
+				const hkAgentCreateFunc create = GetCreateFunc(bodyA, childBody, input);
+				hkBvAgentEntryInfo* const entry = &m_collisionPartners.m_data[i];
+				entry->m_collisionAgent = create(bodyA, childBody, input, mgr);
 			}
 			else
 			{
@@ -162,12 +173,11 @@ void hkBvTreeAgent::updateShapeCollectionFilter(const hkCdBody& bodyA, const hkC
 		}
 		else
 		{
-			hkCollisionAgent* agent = m_collisionPartners.m_data[i].m_collisionAgent;
-			nullAgent = hkNullAgent_getNullAgent();
-			if (agent != nullAgent)
+			agent = m_collisionPartners.m_data[i].m_collisionAgent;
+			if (agent != hkNullAgent_getNullAgent())
 			{
 				agent->cleanup();
-				hkBvAgentEntryInfo* entry = &m_collisionPartners.m_data[i];
+				hkBvAgentEntryInfo* const entry = &m_collisionPartners.m_data[i];
 				entry->m_collisionAgent = hkNullAgent_getNullAgent();
 			}
 		}
@@ -382,42 +392,55 @@ HK_LAYOUT_CHECK(funcs, sizeof(hkAgentFuncs) == 0x14 && offsetof(hkCollisionDispa
 namespace __equiv_ann {
 }
 
+static __forceinline void InitAgents(hkShapeCollectionAgentArray& agents)
+{
+	agents.m_data = agents.m_storage;
+	agents.m_size = 0;
+	agents.m_capacityAndFlags = 0x80000004;
+}
+
+static __forceinline void ReserveAgents(hkShapeCollectionAgentArray& agents, int count)
+{
+	const int capacity = agents.getCapacity();
+	if (capacity < count)
+		hkArrayUtil::_reserveExactly(&agents, count < 2 * capacity ? 2 * capacity : count, sizeof(hkShapeCollectionKeyAgentPair));
+}
+
+static __forceinline hkShapeCollectionKeyAgentPair& ExpandAgents(hkShapeCollectionAgentArray& agents)
+{
+	hkShapeCollectionKeyAgentPair* const data = agents.m_data;
+	const int index = agents.m_size;
+	agents.m_size = index + 1;
+	return data[index];
+}
+
 // @ 0x010e1090
 // Co-located with its owning-member cleanup and implicit deleting destructor.
 hkShapeCollectionAgent::hkShapeCollectionAgent(const hkCdBody& bodyA, const hkCdBody& bodyB, const hkCollisionInput& input, hkContactMgr* mgr)
     : hkCollisionAgent(mgr)
 {
-    m_agents.m_data = m_agents.m_storage;
-    m_agents.m_size = 0;
-    m_agents.m_capacityAndFlags = 0x80000004;
-    const hkShapeCollection* collection = (const hkShapeCollection*)bodyA.m_shape;
-    int numChild = collection->getNumChildShapes();
-    if (m_agents.getCapacity() < numChild) {
-        int newCap = m_agents.getCapacity() * 2;
-        if (newCap <= numChild) newCap = numChild;
-        hkArrayUtil::_reserveExactly(&m_agents, newCap, 8);
-    }
+    InitAgents(m_agents);
+
+    hkCdBody childBody;
+    childBody.m_parent = &bodyA;
+    childBody.m_motion = bodyA.m_motion;
+    const hkShapeCollection* const collection = (const hkShapeCollection*)bodyA.m_shape;
+    const int numChildren = collection->getNumChildShapes();
+    ReserveAgents(m_agents, numChildren);
+
     unsigned int key = collection->getFirstKey();
-    if (numChild > 0) {
+    for (int i = 0; i < numChildren; i++)
+    {
         __declspec(align(16)) hkShapeBuffer buffer;
-        int remaining = numChild;
-        do {
-            const hkShape* child = collection->getChildShape(key, &buffer);
-            if (input.m_filter->isCollisionEnabled(input, bodyB, bodyA, *collection, key)) {
-                hkShapeCollectionKeyAgentPair& entry = m_agents.m_data[m_agents.m_size];
-                m_agents.m_size = m_agents.m_size + 1;
-                hkCollisionDispatcher* dispatcher = (hkCollisionDispatcher*)input.m_dispatcher;
-                const uint8_t (*table)[32] = input.m_createPredictiveAgents ? dispatcher->m_agent2TypesPred : dispatcher->m_agent2Types;
-                uint8_t agentType = table[child->getType()][bodyB.m_shape->getType()];
-                hkCdBody childBody;
-                childBody.m_shape = child;
-                childBody.m_shapeKey = key;
-                childBody.m_motion = bodyA.m_motion;
-                childBody.m_parent = &bodyA;
-                entry.m_agent = dispatcher->m_agent2Func[agentType].m_createFunc(childBody, bodyB, input, mgr);
-                entry.m_key = key;
-            }
-            key = collection->getNextKey(key);
-        } while (--remaining != 0);
+        childBody.m_shape = collection->getChildShape(key, &buffer);
+        childBody.m_shapeKey = key;
+        if (((const hkShapeCollectionFilterView*)input.m_filter)->isCollisionEnabled(input, bodyB, bodyA, *collection, key))
+        {
+            hkShapeCollectionKeyAgentPair& entry = ExpandAgents(m_agents);
+            const hkAgentCreateFunc create = GetCreateFunc(childBody, bodyB, input);
+            entry.m_agent = create(childBody, bodyB, input, mgr);
+            entry.m_key = key;
+        }
+        key = collection->getNextKey(key);
     }
 }

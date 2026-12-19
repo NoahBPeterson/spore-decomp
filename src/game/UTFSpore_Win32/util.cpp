@@ -332,38 +332,43 @@ int get_using_uint16_hashClass(int param_1, unsigned short param_2, unsigned sho
     *out = 0xffff;
     return 0;}
 
+struct HashEntry_008d1b30 {
+    unsigned short mnKey;
+    unsigned short mnValue;
+};
+static __forceinline int HashName_008d1b30(const char* text, int bucketCount)
+{
+    int hash = 0;
+    while (*text) {
+        hash = ((hash << 8) + (signed char)*text) % bucketCount;
+        ++text;
+    }
+    return hash;
+}
 // @ 0x008d1b30
 int get_using_str_hashClass(TsiHashClass* h, const char* str, unsigned short* outValue)
 {
-    const char* p = str;
-    int key = 0;
-    while (*p) {
-        key = (key * 0x100 + (signed char)*p) % h->mnBuckets;
-        p++;
-    }
-    for (;;) {
-        unsigned short* e = &h->mpTable[key * 2];
-        if (e[0] == 0xffff && e[1] == 0xffff)
-            break;
-        int (__cdecl* cmp)(void*, const char*, unsigned short);
-        cmp = (int (__cdecl*)(void*, const char*, unsigned short))h->mpfnCompare;
-        if (cmp(h->mpCompareArg, str, e[0]) != 0) {
+    const int bucketCount = h->mnBuckets;
+    HashEntry_008d1b30* const table = (HashEntry_008d1b30*)h->mpTable;
+    int key = HashName_008d1b30(str, bucketCount);
+    while (!(table[key].mnKey == 0xffff && table[key].mnValue == 0xffff)) {
+        if (((int (__cdecl*)(void*, const char*, unsigned short))h->mpfnCompare)(h->mpCompareArg, str, table[key].mnKey)) {
             h->mnFreeSlot = key;
-            *outValue = h->mpTable[key * 2 + 1];
+            *outValue = table[key].mnValue;
             return 1;
         }
-        key = (key + 1) % h->mnBuckets;
+        key = (key + 1) % bucketCount;
     }
-    h->mnFreeSlot = key;
-    TsiHashExtra* ex = h->mpExtra;
-    if (ex) {
-        for (int i = 0; i < h->mnExtraCount; ++i) {
-            if (strcmp(ex[i].mpName, str) == 0) {
-                *outValue = ex[i].mValue;
+    TsiHashExtra* const extra = h->mpExtra;
+    if (extra) {
+        for (unsigned short i = 0; i < h->mnExtraCount; ++i) {
+            if (strcmp(extra[i].mpName, str) == 0) {
+                *outValue = extra[i].mValue;
                 return 1;
             }
         }
     }
+    h->mnFreeSlot = key;
     *outValue = 0xffff;
     return 0;
 }

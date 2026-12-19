@@ -10,6 +10,7 @@
 #include <intrin.h>
 #include <math.h>
 #include "SP/Accessor.h"
+#include "eastl/hash_map.h"   // eastl::pair, eastl::hash_node (used by the hashtable_iterator below)
 namespace SP { struct cTerrainSphereConfig; }
 namespace SP {
 struct cTerrainSphere {  // defined in SPGonzago/SPClassGetters.cpp
@@ -1060,6 +1061,28 @@ bool ComputeEventLocationState(char randomize, int evData, uint32_t flags, int s
     return true;
 }
 }  // namespace nSPCreatureAnim
+
+// @ 0x009a69d0 ??E?$hashtable_iterator@U?$pair@$$CBGTPolygonGlyphPtr@Text@EA@@@eastl@@$0A@$0A@@eastl@@QAEAAU01@XZ
+namespace EA { namespace Text { union PolygonGlyphPtr { void* mp; }; } }
+namespace eastl {
+template <class V, bool bC, bool bCache> struct hashtable_iterator {
+    typedef hash_node<V> node_type;
+    node_type* mpNode;
+    node_type** mpBucket;
+    hashtable_iterator& operator++();
+};
+template <class V, bool bC, bool bCache>
+hashtable_iterator<V, bC, bCache>& hashtable_iterator<V, bC, bCache>::operator++()
+{
+    mpNode = mpNode->mpNext;
+    while (mpNode == 0) {
+        mpNode = *++mpBucket;
+    }
+    return *this;
+}
+}
+typedef eastl::hashtable_iterator<eastl::pair<const unsigned short, EA::Text::PolygonGlyphPtr>, false, false> GlyphIter;
+template eastl::hashtable_iterator<eastl::pair<const unsigned short, EA::Text::PolygonGlyphPtr>, false, false>& GlyphIter::operator++();
 
 // @ 0x009a6a00
 void PlayFootstep(void* manager, nSPCreatureAnim::RetailCreatureInstanceData* creature, nSPCreatureAnim::RetailBodyInstanceData* body, float volume)

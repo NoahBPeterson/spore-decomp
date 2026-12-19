@@ -212,36 +212,39 @@ extern "C" char* FUN_008d4ad0(char* a, char* b, char** key)
     return a;
 }
 
+static inline bool KeyLess_008d4b90(const char* a, const char* b)
+{
+    while (*a && *a == *b) {
+        ++a;
+        ++b;
+    }
+    return *a < *b;
+}
+struct TriggerEntry_008d4b90 {
+    const char* mKey;    // +0x00
+    void* mValue;        // +0x04
+};
+struct TriggerRange_008d4b90 {
+    char* mFirst;
+    char* mLast;
+    TriggerRange_008d4b90(char* first, char* last) : mFirst(first), mLast(last) {}
+};
 // @ 0x008d4b90
 extern "C" char** FUN_008d4b90(char** out, char* a, char* b, char** key)
 {
-    int n = (int)(b - a) >> 3;
-    while (n > 0) {
-        int half = n >> 1;
-        char** slot = (char**)(a + half * 8);
-        char* s = *slot;
-        char* t = *key;
-        char  c = *s;
-        while (c != 0 && c == *t) {
-            c = s[1]; s++; t++;
-        }
-        if (*s < *t) {
-            a = (char*)slot + 8;
-            n = n + (-1 - half);
+    int count = (int)((TriggerEntry_008d4b90*)b - (TriggerEntry_008d4b90*)a);
+    while (count > 0) {
+        const int half = count >> 1;
+        TriggerEntry_008d4b90* const middle = (TriggerEntry_008d4b90*)a + half;
+        if (KeyLess_008d4b90(middle->mKey, *key)) {
+            a = (char*)(middle + 1);
+            count = count - (half + 1);
+        } else if (KeyLess_008d4b90(*key, middle->mKey)) {
+            count = half;
+            b = (char*)middle;
         } else {
-            char* s2 = *slot;
-            char* t2 = *key;
-            c = *t2;
-            while (c != 0 && c == *s2) {
-                c = t2[1]; t2++; s2++;
-            }
-            if (*s2 <= *t2) {
-                out[1] = FUN_008d4b30((char*)slot + 8, b, key);
-                out[0] = FUN_008d4ad0(a, (char*)slot, key);
-                return out;
-            }
-            b = (char*)slot;
-            n = half;
+            *(TriggerRange_008d4b90*)out = TriggerRange_008d4b90(FUN_008d4ad0(a, (char*)middle, key), FUN_008d4b30((char*)(middle + 1), b, key));
+            return out;
         }
     }
     out[0] = a;

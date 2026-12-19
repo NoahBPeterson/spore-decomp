@@ -6,3 +6,4 @@
 006312f0  -  complete draft carried over from s00630750 on 2026-11-13 (it was completed there after this module was migrated; the module had kept an older unfinished version); check.py: size 1076, retail 1307
 00631b30 - inline: complete; same calls, stores and branches (key list, per-key path parse, FileStream open count); FileStream SetPath16/Open are virtual calls here (retail direct), string copy via copy ctor (retail inline); size differs
 006338a0 - schedule: complete; same shape (cPlayModePhoto per map node, AddRef, inline vector push or 0x5c8480); frame/pop differences
+00633ea0  235  SP::cSPPlayModePhotoBrowser::UpdateViewerImage: complete; AutoRef temp + tail-jmp release shape, size 254 vs 230; difftest WEAK (205/400 valid, 17.7% cov)

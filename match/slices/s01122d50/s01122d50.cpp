@@ -286,66 +286,79 @@ void hkWingedEdge::Triangle::calculateTriangleData()
 }
 
 // =================================================================================================
+// Havok's hkBool.
+class hkBool
+{
+public:
+	hkBool(bool b) : m_bool(b) {}
+	operator bool() const { return m_bool != 0; }
+private:
+	char m_bool;
+};
+
+static __forceinline void SetSub3(hkVector4& out, const hkVector4& a, const hkVector4& b)
+{
+	out.x = a.x - b.x;
+	out.y = a.y - b.y;
+	out.z = a.z - b.z;
+}
+
+static __forceinline void SetCross(hkVector4& out, const hkVector4& a, const hkVector4& b)
+{
+	const hkReal x = a.y * b.z - a.z * b.y;
+	const hkReal y = a.z * b.x - a.x * b.z;
+	const hkReal z = a.x * b.y - a.y * b.x;
+	out.x = x;
+	out.y = y;
+	out.z = z;
+}
+
+static __forceinline hkReal Dot3(const hkVector4& a, const hkVector4& b)
+{
+	return a.x * b.x + (a.y * b.y + a.z * b.z);
+}
+
 // @ 0x01123070 hkWingedEdge::findTriangleNearestOrigin
 hkWingedEdge::Triangle* hkWingedEdge::findTriangleNearestOrigin(Triangle* startTri)
 {
 	resetVertexEdgesAndStates();
 
-	Triangle* cur        = startTri;
-	Edge*     skipEdge   = 0;
-	bool      done       = false;
-
-	for (;;)
+	Triangle* triangle = startTri;
+	const Edge* visited = 0;
+	hkBool done = false;
+	int i;
+	do
 	{
 		if (done)
-			return cur;
-
-		cur->m_state = TRI_VISITED;
-
-		int i = 0;
-		TriVertex* tv = &cur->m_vertices[0];
-		do
+			break;
+		triangle->m_state = TRI_VISITED;
+		for (i = 0; i < 3; i++)
 		{
-			if (tv != skipEdge)
+			TriVertex* const edge = &triangle->m_vertices[i];
+			if (edge == visited)
+				continue;
+			const hkVector4& from = edge->m_vertex->m_pos;
+			const hkVector4& to = edge->m_next->m_vertex->m_pos;
+			hkVector4 d;
+			SetSub3(d, to, from);
+			hkVector4 cross;
+			SetCross(cross, d, triangle->m_normal);
+			const hkReal side = Dot3(cross, from);
+			if (fabs(side) * side < (d.y * d.y + d.x * d.x + d.z * d.z) * -9.9999994e-11f)
 			{
-				Vertex* v0 = tv->m_vertex;
-				Vertex* v1 = tv->m_next->m_vertex;
-
-				hkVector4 diff;
-				diff.x = v1->m_pos.x - v0->m_pos.x;
-				diff.y = v1->m_pos.y - v0->m_pos.y;
-				diff.z = v1->m_pos.z - v0->m_pos.z;
-
-				hkReal dx = diff.x;
-				hkReal dy = diff.y;
-				hkReal dz = diff.z;
-
-				hkReal cx = dy * cur->m_normal.z - dz * cur->m_normal.y;
-				hkReal cy = dz * cur->m_normal.x - dx * cur->m_normal.z;
-				hkReal cz = dx * cur->m_normal.y - dy * cur->m_normal.x;
-
-				hkReal cross = cx * v0->m_pos.x + (cz * v0->m_pos.z + cy * v0->m_pos.y);
-
-				hkReal len2 = dy * dy + (dx * dx + dz * dz);
-				if (hkFabs(cross) * cross < len2 * -9.9999994e-11f)
+				Triangle* const other = edge->m_edge->m_triangle;
+				if (!(startTri->m_dist > 0.0f && startTri->m_dist * 0.9f > other->m_dist))
 				{
-					Triangle* other = tv->m_edge->m_triangle;
-					if (startTri->m_dist <= 0.0f || startTri->m_dist * 0.9f <= other->m_dist)
-					{
-						skipEdge = cur->m_vertices[i].m_edge;
-						done     = (other->m_state == TRI_VISITED);
-						cur      = other;
-						break;
-					}
+					const int state = other->m_state;
+					visited = triangle->m_vertices[i].m_edge;
+					triangle = other;
+					done = state == TRI_VISITED;
+					break;
 				}
 			}
-			++i;
-			++tv;
-		} while (i < 3);
-
-		if (i == 3)
-			return cur;
-	}
+		}
+	} while (i != 3);
+	return triangle;
 }
 
 // =================================================================================================

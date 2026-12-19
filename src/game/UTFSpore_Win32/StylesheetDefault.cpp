@@ -3,6 +3,8 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include <intrin.h>
+#include <new>
+#include <stddef.h>
 #include "game/types.h"
 #include "EA/Allocator/StackAllocator.h"
 #include "EA/XHTML/Style/Stylesheet.h"
@@ -222,6 +224,216 @@ NameListProp* CreateNameListPropertyFunc(EA::Allocator::StackAllocator_s008f_922
 }
 // ---- items of slice s008f9220 end
 
+// ---- items of slice s008fa050 begin (stand-ins carry the _s008fa050 suffix)
+void* FUN_00f473a0(unsigned int size, const char* name, int flags, int debugFlags, int file, int line);  // 0x00f473a0 EAAllocate
+
+namespace EA {
+namespace Allocator {
+
+class StackAllocator_s008fa050 {  // size 0x24 (PDB)
+public:
+    bool AllocateNewBlock(unsigned int nSize);  // 0x00928ba0
+
+    void* Malloc(unsigned int nSize) {
+        if ((mpCurrentBlockEnd - mpCurrentObjectBegin) - (int)nSize < 0) {
+            if (!AllocateNewBlock(nSize))
+                return 0;
+        }
+        char* p = mpCurrentObjectBegin;
+        mpCurrentObjectBegin = p + nSize;
+        mpCurrentObjectEnd = p + nSize;
+        return p;
+    }
+
+    unsigned int mnDefaultBlockSize;  // +0x00
+    void* mpCurrentBlock;             // +0x04
+    char* mpCurrentBlockEnd;          // +0x08
+    char* mpCurrentObjectBegin;       // +0x0c
+    char* mpCurrentObjectEnd;         // +0x10
+    void* mpCoreAllocationFunction;   // +0x14
+    void* mpCoreFreeFunction;         // +0x18
+    void* mpCoreFunctionContext;      // +0x1c
+    void* mpTopBookmark;              // +0x20
+};
+
+}  // namespace Allocator
+}  // namespace EA
+
+inline void* operator new(unsigned int nSize, EA::Allocator::StackAllocator_s008fa050& allocator) throw() {
+    return allocator.Malloc(nSize);
+}
+inline void operator delete(void*, EA::Allocator::StackAllocator_s008fa050&) throw() {}
+
+namespace EA {
+namespace XHTML {
+namespace Style {
+
+using EA::Allocator::StackAllocator_s008fa050;
+
+enum Units_s008fa050 {
+    Unit_Number = 0, Unit_Pixels = 1, Unit_Points = 2, Unit_Picas = 3, Unit_Millimeters = 4,
+    Unit_Centimeters = 5, Unit_Inches = 6, Unit_Ems = 7, Unit_Exs = 8, Unit_Percentage = 9,
+    Unit_Auto = 10, Unit_Inherit = 11, Unit_BorderSize = 12, Unit_Unset = 13
+};
+
+enum EdgeIndex_s008fa050 { Edge_Top = 0, Edge_Right = 1, Edge_Bottom = 2, Edge_Left = 3, Edge_All = 4 };
+
+struct Length_s008fa050 {  // size 0x8
+    Length_s008fa050(float value, Units_s008fa050 units) : mValue(value), mUnits(units) {}
+    float mValue;  // +0x0
+    Units_s008fa050 mUnits;  // +0x4
+};
+
+// The property setters are pointers to StyleState members, formed while StyleState is still
+// incomplete, so they use MSVC's 16-byte general (unknown-inheritance) representation.
+class StyleState_s008fa050;
+
+class Property_s008fa050 {  // size 0x8
+public:
+    virtual void Apply(StyleState_s008fa050* pState) const;
+    Property_s008fa050* mpNext;  // +0x4
+};
+
+class PropertyList_s008fa050 {  // size 0x4
+public:
+    PropertyList_s008fa050() : mpFirst(0) {}
+    void Add(Property_s008fa050* p) {
+        p->mpNext = mpFirst;
+        mpFirst = p;
+    }
+    Property_s008fa050* mpFirst;  // +0x0
+};
+
+extern "C" void* __cdecl memset(void*, int, size_t);
+#pragma intrinsic(memset)
+class PropertyCollection_s008fa050 {  // size 0x8
+public:
+    PropertyCollection_s008fa050() { memset(this, 0, sizeof(*this)); }
+    PropertyList_s008fa050 mpProperties[2];  // +0x0
+};
+
+// font-family property (vtable 0x01439a6c). Its setter member is what fixes
+// StyleState_s008fa050's member-pointer representation while the class is incomplete.
+class PropertyFuncNameList_s008fa050 : public Property_s008fa050 {  // size 0x40
+public:
+    void (StyleState_s008fa050::*mSetter)(const wchar_t** pNames, int nCount);  // +0x08
+    const wchar_t* mNames[8];                                                   // +0x18
+    int mNameCount;                                                             // +0x38
+};
+
+Property_s008fa050* CreateNameListPropertyFunc_s008fa050(StackAllocator_s008fa050* pAllocator,
+                                      void (StyleState_s008fa050::*pSetter)(const wchar_t** pNames, int nCount),
+                                      const wchar_t* pName);  // 0x008f9fd0
+
+class StyleState_s008fa050 {
+public:
+    void SetFontFamilies(const wchar_t** pNames, int nCount);       // 0x008f26b0
+    void SetFontStyle(unsigned int style);                          // 0x008f2700
+    void SetFontWeight(unsigned int weight);                        // 0x008f2760
+    void SetColor(unsigned int color);                              // 0x008f27e0
+    void SetBackgroundColor(unsigned int color);                    // 0x008f27f0
+    void SetTextDecoration(uint16_t flags, uint16_t mask);          // 0x008f28c0
+    void SetLineHeight(Length_s008fa050 len);                       // 0x008f2990
+    void SetMargin(Length_s008fa050 len, EdgeIndex_s008fa050 edge); // 0x008f29b0
+    void SetPadding(Length_s008fa050 len, EdgeIndex_s008fa050 edge);// 0x008f2a20
+    void SetBorderWidth(Length_s008fa050 len, EdgeIndex_s008fa050 edge); // 0x008f2a90
+    void SetBorderStyle(unsigned int style, EdgeIndex_s008fa050 edge);   // 0x008f2b40
+    void SetBorderSpacing(Length_s008fa050 len);                    // 0x008f2bc0
+    void SetDisplay(unsigned int display);                          // 0x008f2c90
+    void SetWhitespace(unsigned int mode);                          // 0x008f2ca0
+    void SetListStyleType(unsigned int type);                       // 0x008f2cb0
+    void SetFontSizeKeyword(unsigned int size);                     // 0x008fb8a0
+    void SetCounterIncrement(const wchar_t* pName, int nIncrement); // 0x008fca70
+};
+
+Property_s008fa050* FUN_008f33a0(StackAllocator_s008fa050* a, void (StyleState_s008fa050::*f)(unsigned int), unsigned int v);                    // 0x008f33a0
+Property_s008fa050* FUN_008f3170(StackAllocator_s008fa050* a, void (StyleState_s008fa050::*f)(Length_s008fa050, EdgeIndex_s008fa050), Length_s008fa050 v, EdgeIndex_s008fa050 e);        // 0x008f3170
+Property_s008fa050* FUN_008f3090(StackAllocator_s008fa050* a, void (StyleState_s008fa050::*f)(Length_s008fa050), Length_s008fa050 v);                                // 0x008f3090
+Property_s008fa050* FUN_008f3100(StackAllocator_s008fa050* a, void (StyleState_s008fa050::*f)(uint16_t, uint16_t), uint16_t v, uint16_t m);      // 0x008f3100
+Property_s008fa050* FUN_008f3410(StackAllocator_s008fa050* a, void (StyleState_s008fa050::*f)(unsigned int, EdgeIndex_s008fa050), unsigned int v, EdgeIndex_s008fa050 e);  // 0x008f3410
+Property_s008fa050* FUN_008f3410(StackAllocator_s008fa050* a, void (StyleState_s008fa050::*f)(const wchar_t*, int), const wchar_t* v, int n);    // 0x008f3410
+inline Property_s008fa050* CreatePropertyFunc_s008fa050(StackAllocator_s008fa050* a, void (StyleState_s008fa050::*f)(unsigned int), unsigned int v) { return FUN_008f33a0(a, f, v); }
+inline Property_s008fa050* CreatePropertyFunc_s008fa050(StackAllocator_s008fa050* a, void (StyleState_s008fa050::*f)(Length_s008fa050, EdgeIndex_s008fa050), Length_s008fa050 v, EdgeIndex_s008fa050 e) { return FUN_008f3170(a, f, v, e); }
+inline Property_s008fa050* CreatePropertyFunc_s008fa050(StackAllocator_s008fa050* a, void (StyleState_s008fa050::*f)(Length_s008fa050), Length_s008fa050 v) { return FUN_008f3090(a, f, v); }
+inline Property_s008fa050* CreatePropertyFunc_s008fa050(StackAllocator_s008fa050* a, void (StyleState_s008fa050::*f)(uint16_t, uint16_t), uint16_t v, uint16_t m) { return FUN_008f3100(a, f, v, m); }
+inline Property_s008fa050* CreatePropertyFunc_s008fa050(StackAllocator_s008fa050* a, void (StyleState_s008fa050::*f)(unsigned int, EdgeIndex_s008fa050), unsigned int v, EdgeIndex_s008fa050 e) { return FUN_008f3410(a, f, v, e); }
+inline Property_s008fa050* CreatePropertyFunc_s008fa050(StackAllocator_s008fa050* a, void (StyleState_s008fa050::*f)(const wchar_t*, int), const wchar_t* v, int n) { return FUN_008f3410(a, f, v, n); }
+
+// Selectors are plain data: the first word is the retail vtable (data at the named address).
+extern "C" char g_14399dc[];  // TypeSelector vtable
+extern "C" char g_1439a0c[];  // ParentSelector vtable
+extern "C" char g_1439a00[];  // PseudoClassSelector vtable
+
+class Selector_s008fa050 {  // size 0x8
+public:
+    void Append(Selector_s008fa050* pSelector);  // 0x008f9fa0
+    void AppendInline(Selector_s008fa050* pSelector) {
+        if (!mpNext)
+            mpNext = pSelector;
+        else
+            mpNext->Append(pSelector);
+    }
+
+    const void* mpVTable;  // +0x0
+    Selector_s008fa050* mpNext;  // +0x4
+};
+
+class TypeSelector_s008fa050 : public Selector_s008fa050 {  // size 0x10
+public:
+    TypeSelector_s008fa050(const wchar_t* pName) { mpNext = 0; mpVTable = g_14399dc; mpName = pName; }
+    const wchar_t* mpName;  // +0x8
+    uint32_t mUnknownC;     // +0xc
+};
+
+class ParentSelector_s008fa050 : public Selector_s008fa050 {  // size 0x10
+public:
+    ParentSelector_s008fa050(Selector_s008fa050* pParent) { mpNext = 0; mpVTable = g_1439a0c; mpParentSelectors = pParent; }
+    Selector_s008fa050* mpParentSelectors;  // +0x8
+    uint32_t mUnknownC;                     // +0xc
+};
+
+class PseudoClassSelector_s008fa050 : public Selector_s008fa050 {  // size 0x10
+public:
+    PseudoClassSelector_s008fa050(int pseudoClass) { mpNext = 0; mpVTable = g_1439a00; mPseudoClass = pseudoClass; }
+    int mPseudoClass;    // +0x8
+    uint32_t mUnknownC;  // +0xc
+};
+
+class Rule_s008fa050 {  // size 0x10
+public:
+    void AddProperty(Property_s008fa050* p) { mpProperties->mpProperties[0].Add(p); }
+    void AppendSelector(Selector_s008fa050* p) { mpSelectors->AppendInline(p); }
+
+    Rule_s008fa050* mpNext;                       // +0x0
+    Selector_s008fa050* mpSelectors;              // +0x4
+    PropertyCollection_s008fa050* mpProperties;   // +0x8
+    unsigned int mSpecificity;                    // +0xc
+};
+
+class Stylesheet_s008fa050 {  // size 0x70 in retail
+public:
+    Stylesheet_s008fa050(const wchar_t* pBaseURI);  // 0x008f9db0
+    virtual int AddRef();
+    virtual int Release();
+
+    Rule_s008fa050* AddRule(const wchar_t* pElementName, PropertyCollection_s008fa050* pProperties);  // 0x008f9cd0
+
+    int mnRefCount;                       // +0x04
+    StackAllocator_s008fa050 mAllocator;  // +0x08
+    Rule_s008fa050* mpFirst;              // +0x2c
+    Rule_s008fa050* mpLast;               // +0x30
+    uint32_t mImportURLs[13];             // +0x34
+    wchar_t* mpBaseURI;                   // +0x68
+    uint32_t mUnknown6C;                  // +0x6c
+};
+
+typedef char PmfSizeCheck_s008fa050[sizeof(void (StyleState_s008fa050::*)(unsigned int)) == 16 ? 1 : -1];
+
+}  // namespace Style
+}  // namespace XHTML
+}  // namespace EA
+// ---- items of slice s008fa050 end
+
 // @ 0x008f9c20
 namespace EA { namespace XHTML { namespace Style {
 void Stylesheet_s008f_9220::AddRule2(Selector* pSel, void* pDecl)
@@ -287,5 +499,221 @@ NameListProp* CreateNameListPropertyFunc(EA::Allocator::StackAllocator_s008f_922
         p->mCount++;
     }
     return p;
+}
+}}}  // namespace EA::XHTML::Style
+
+// @ 0x008fa050
+namespace EA { namespace XHTML { namespace Style {
+Stylesheet_s008fa050* CreateDefaultStylesheet() {
+    void* pMem = FUN_00f473a0(0x70, "XHTML/Style/CreateDefaultStylesheet", 0, 0, 0, 0);
+    Stylesheet_s008fa050* pSS = pMem ? new (pMem) Stylesheet_s008fa050(0) : 0;
+    StackAllocator_s008fa050* pAlloc = &pSS->mAllocator;
+    pSS->AddRef();
+    Rule_s008fa050* pRule;
+    PropertyCollection_s008fa050* pPC;
+
+    pRule = pSS->AddRule(L"body", NULL);
+    pRule->AddProperty(CreateNameListPropertyFunc_s008fa050(pAlloc, &StyleState_s008fa050::SetFontFamilies, L"web-default"));
+    pRule->AddProperty(CreatePropertyFunc_s008fa050(pAlloc, &StyleState_s008fa050::SetMargin, Length_s008fa050(1.0f, Unit_Ems), Edge_All));
+    pRule->AddProperty(CreatePropertyFunc_s008fa050(pAlloc, &StyleState_s008fa050::SetLineHeight, Length_s008fa050(1.1f, Unit_Number)));
+    pRule->AddProperty(CreatePropertyFunc_s008fa050(pAlloc, &StyleState_s008fa050::SetBackgroundColor, 0xffffffffu));
+    pRule->AddProperty(CreatePropertyFunc_s008fa050(pAlloc, &StyleState_s008fa050::SetColor, 0xff000000u));
+
+    pPC = new (*pAlloc) PropertyCollection_s008fa050;
+    pPC->mpProperties[0].Add(CreatePropertyFunc_s008fa050(pAlloc, &StyleState_s008fa050::SetDisplay, 2u));
+    pSS->AddRule(L"h1", pPC);
+    pSS->AddRule(L"h2", pPC);
+    pSS->AddRule(L"h3", pPC);
+    pSS->AddRule(L"h4", pPC);
+    pSS->AddRule(L"h5", pPC);
+    pSS->AddRule(L"h6", pPC);
+    pSS->AddRule(L"p", pPC);
+    pSS->AddRule(L"ol", pPC);
+    pSS->AddRule(L"dir", pPC);
+    pSS->AddRule(L"menu", pPC);
+    pSS->AddRule(L"div", pPC);
+    pSS->AddRule(L"dt", pPC);
+    pSS->AddRule(L"dd", pPC);
+    pSS->AddRule(L"address", pPC);
+    pSS->AddRule(L"blockquote", pPC);
+    pSS->AddRule(L"pre", pPC);
+    pSS->AddRule(L"form", pPC);
+    pSS->AddRule(L"dl", pPC);
+
+    pPC = new (*pAlloc) PropertyCollection_s008fa050;
+    pPC->mpProperties[0].Add(CreatePropertyFunc_s008fa050(pAlloc, &StyleState_s008fa050::SetDisplay, 3u));
+    pSS->AddRule(L"b", pPC);
+    pSS->AddRule(L"strong", pPC);
+    pSS->AddRule(L"i", pPC);
+    pSS->AddRule(L"em", pPC);
+    pSS->AddRule(L"cite", pPC);
+    pSS->AddRule(L"var", pPC);
+    pSS->AddRule(L"tt", pPC);
+    pSS->AddRule(L"code", pPC);
+    pSS->AddRule(L"kbd", pPC);
+    pSS->AddRule(L"samp", pPC);
+    pSS->AddRule(L"img", pPC);
+    pSS->AddRule(L"span", pPC);
+    pSS->AddRule(L"a", pPC);
+    pSS->AddRule(L"input", pPC);
+    pSS->AddRule(L"button", pPC);
+    pSS->AddRule(L"select", pPC);
+    pSS->AddRule(L"nowrap", pPC);
+
+    pRule = pSS->AddRule(L"h1", NULL);
+    pRule->AddProperty(CreatePropertyFunc_s008fa050(pAlloc, &StyleState_s008fa050::SetMargin, Length_s008fa050(1.0f, Unit_Ems), Edge_Top));
+    pRule->AddProperty(CreatePropertyFunc_s008fa050(pAlloc, &StyleState_s008fa050::SetMargin, Length_s008fa050(1.0f, Unit_Ems), Edge_Bottom));
+    pRule->AddProperty(CreatePropertyFunc_s008fa050(pAlloc, &StyleState_s008fa050::SetFontSizeKeyword, 6u));
+    pRule->AddProperty(CreatePropertyFunc_s008fa050(pAlloc, &StyleState_s008fa050::SetFontWeight, 700u));
+
+    pRule = pSS->AddRule(L"h2", NULL);
+    pRule->AddProperty(CreatePropertyFunc_s008fa050(pAlloc, &StyleState_s008fa050::SetMargin, Length_s008fa050(1.0f, Unit_Ems), Edge_Top));
+    pRule->AddProperty(CreatePropertyFunc_s008fa050(pAlloc, &StyleState_s008fa050::SetMargin, Length_s008fa050(1.0f, Unit_Ems), Edge_Bottom));
+    pRule->AddProperty(CreatePropertyFunc_s008fa050(pAlloc, &StyleState_s008fa050::SetFontSizeKeyword, 5u));
+    pRule->AddProperty(CreatePropertyFunc_s008fa050(pAlloc, &StyleState_s008fa050::SetFontWeight, 700u));
+
+    pRule = pSS->AddRule(L"h3", NULL);
+    pRule->AddProperty(CreatePropertyFunc_s008fa050(pAlloc, &StyleState_s008fa050::SetMargin, Length_s008fa050(1.0f, Unit_Ems), Edge_Top));
+    pRule->AddProperty(CreatePropertyFunc_s008fa050(pAlloc, &StyleState_s008fa050::SetMargin, Length_s008fa050(1.0f, Unit_Ems), Edge_Bottom));
+    pRule->AddProperty(CreatePropertyFunc_s008fa050(pAlloc, &StyleState_s008fa050::SetFontSizeKeyword, 4u));
+    pRule->AddProperty(CreatePropertyFunc_s008fa050(pAlloc, &StyleState_s008fa050::SetFontWeight, 700u));
+    pRule->AddProperty(CreatePropertyFunc_s008fa050(pAlloc, &StyleState_s008fa050::SetFontStyle, 2u));
+
+    pRule = pSS->AddRule(L"h4", NULL);
+    pRule->AddProperty(CreatePropertyFunc_s008fa050(pAlloc, &StyleState_s008fa050::SetMargin, Length_s008fa050(1.0f, Unit_Ems), Edge_Top));
+    pRule->AddProperty(CreatePropertyFunc_s008fa050(pAlloc, &StyleState_s008fa050::SetMargin, Length_s008fa050(1.0f, Unit_Ems), Edge_Bottom));
+    pRule->AddProperty(CreatePropertyFunc_s008fa050(pAlloc, &StyleState_s008fa050::SetFontWeight, 700u));
+
+    pRule = pSS->AddRule(L"h5", NULL);
+    pRule->AddProperty(CreatePropertyFunc_s008fa050(pAlloc, &StyleState_s008fa050::SetMargin, Length_s008fa050(1.0f, Unit_Ems), Edge_Top));
+    pRule->AddProperty(CreatePropertyFunc_s008fa050(pAlloc, &StyleState_s008fa050::SetFontStyle, 2u));
+
+    pRule = pSS->AddRule(L"h6", NULL);
+    pRule->AddProperty(CreatePropertyFunc_s008fa050(pAlloc, &StyleState_s008fa050::SetMargin, Length_s008fa050(1.0f, Unit_Ems), Edge_Top));
+    pRule->AddProperty(CreatePropertyFunc_s008fa050(pAlloc, &StyleState_s008fa050::SetFontWeight, 700u));
+
+    pRule = pSS->AddRule(L"p", NULL);
+    pRule->AddProperty(CreatePropertyFunc_s008fa050(pAlloc, &StyleState_s008fa050::SetMargin, Length_s008fa050(1.0f, Unit_Ems), Edge_Top));
+    pRule->AddProperty(CreatePropertyFunc_s008fa050(pAlloc, &StyleState_s008fa050::SetMargin, Length_s008fa050(1.0f, Unit_Ems), Edge_Bottom));
+
+    pPC = new (*pAlloc) PropertyCollection_s008fa050;
+    pPC->mpProperties[0].Add(CreatePropertyFunc_s008fa050(pAlloc, &StyleState_s008fa050::SetFontWeight, 700u));
+    pSS->AddRule(L"b", pPC);
+    pSS->AddRule(L"strong", pPC);
+
+    pPC = new (*pAlloc) PropertyCollection_s008fa050;
+    pPC->mpProperties[0].Add(CreatePropertyFunc_s008fa050(pAlloc, &StyleState_s008fa050::SetFontStyle, 2u));
+    pSS->AddRule(L"i", pPC);
+    pSS->AddRule(L"cite", pPC);
+    pSS->AddRule(L"em", pPC);
+    pSS->AddRule(L"var", pPC);
+    pSS->AddRule(L"address", pPC);
+    pSS->AddRule(L"blockquote", pPC);
+
+    pPC = new (*pAlloc) PropertyCollection_s008fa050;
+    pPC->mpProperties[0].Add(CreateNameListPropertyFunc_s008fa050(pAlloc, &StyleState_s008fa050::SetFontFamilies, L"monospace"));
+    pSS->AddRule(L"pre", pPC);
+    pSS->AddRule(L"tt", pPC);
+    pSS->AddRule(L"code", pPC);
+    pSS->AddRule(L"kbd", pPC);
+    pSS->AddRule(L"samp", pPC);
+
+    pRule = pSS->AddRule(L"u", NULL);
+    pRule->AddProperty(CreatePropertyFunc_s008fa050(pAlloc, &StyleState_s008fa050::SetTextDecoration, (uint16_t)1, (uint16_t)0));
+
+    pRule = pSS->AddRule(L"strike", NULL);
+    pRule->AddProperty(CreatePropertyFunc_s008fa050(pAlloc, &StyleState_s008fa050::SetTextDecoration, (uint16_t)2, (uint16_t)0));
+
+    pRule = pSS->AddRule(L"nowrap", NULL);
+    pRule->AddProperty(CreatePropertyFunc_s008fa050(pAlloc, &StyleState_s008fa050::SetWhitespace, 3u));
+
+    pRule = pSS->AddRule(L"pre", NULL);
+    pRule->AddProperty(CreatePropertyFunc_s008fa050(pAlloc, &StyleState_s008fa050::SetWhitespace, 1u));
+
+    pRule = pSS->AddRule(L"blockquote", NULL);
+    pRule->AddProperty(CreatePropertyFunc_s008fa050(pAlloc, &StyleState_s008fa050::SetMargin, Length_s008fa050(3.0f, Unit_Ems), Edge_Left));
+    pRule->AddProperty(CreatePropertyFunc_s008fa050(pAlloc, &StyleState_s008fa050::SetMargin, Length_s008fa050(3.0f, Unit_Ems), Edge_Right));
+
+    pRule = pSS->AddRule(L"ul", NULL);
+    pRule->AddProperty(CreatePropertyFunc_s008fa050(pAlloc, &StyleState_s008fa050::SetListStyleType, 1u));
+
+    pRule = pSS->AddRule(L"ul", NULL);
+    pRule->AppendSelector(new (*pAlloc) ParentSelector_s008fa050(new (*pAlloc) TypeSelector_s008fa050(L"ul")));
+    pRule->AddProperty(CreatePropertyFunc_s008fa050(pAlloc, &StyleState_s008fa050::SetListStyleType, 3u));
+
+    pRule = pSS->AddRule(L"ol", NULL);
+    pRule->AddProperty(CreatePropertyFunc_s008fa050(pAlloc, &StyleState_s008fa050::SetListStyleType, 4u));
+
+    pRule = pSS->AddRule(L"dir", NULL);
+    pRule->AddProperty(CreatePropertyFunc_s008fa050(pAlloc, &StyleState_s008fa050::SetListStyleType, 1u));
+
+    pRule = pSS->AddRule(L"li", NULL);
+    pRule->AddProperty(CreatePropertyFunc_s008fa050(pAlloc, &StyleState_s008fa050::SetDisplay, 5u));
+    pRule->AddProperty(CreatePropertyFunc_s008fa050(pAlloc, &StyleState_s008fa050::SetMargin, Length_s008fa050(5.0f, Unit_Ems), Edge_Left));
+    pRule->AddProperty(CreatePropertyFunc_s008fa050(pAlloc, &StyleState_s008fa050::SetMargin, Length_s008fa050(0.6f, Unit_Ems), Edge_Top));
+    pRule->AddProperty(CreatePropertyFunc_s008fa050(pAlloc, &StyleState_s008fa050::SetMargin, Length_s008fa050(0.6f, Unit_Ems), Edge_Bottom));
+    pRule->AddProperty(CreatePropertyFunc_s008fa050(pAlloc, &StyleState_s008fa050::SetCounterIncrement, L"list", 1));
+
+    pRule = pSS->AddRule(L"a", NULL);
+    pRule->AppendSelector(new (*pAlloc) PseudoClassSelector_s008fa050(3));
+    pRule->AddProperty(CreatePropertyFunc_s008fa050(pAlloc, &StyleState_s008fa050::SetColor, 0xff0000ffu));
+    pRule->AddProperty(CreatePropertyFunc_s008fa050(pAlloc, &StyleState_s008fa050::SetTextDecoration, (uint16_t)1, (uint16_t)0));
+
+    pRule = pSS->AddRule(L"a", NULL);
+    pRule->AppendSelector(new (*pAlloc) PseudoClassSelector_s008fa050(4));
+    pRule->AddProperty(CreatePropertyFunc_s008fa050(pAlloc, &StyleState_s008fa050::SetColor, 0xffff0000u));
+    pRule->AddProperty(CreatePropertyFunc_s008fa050(pAlloc, &StyleState_s008fa050::SetTextDecoration, (uint16_t)1, (uint16_t)0));
+
+    pRule = pSS->AddRule(L"a", NULL);
+    pRule->AppendSelector(new (*pAlloc) PseudoClassSelector_s008fa050(6));
+    pRule->AddProperty(CreatePropertyFunc_s008fa050(pAlloc, &StyleState_s008fa050::SetColor, 0xff00ff00u));
+    pRule->AddProperty(CreatePropertyFunc_s008fa050(pAlloc, &StyleState_s008fa050::SetTextDecoration, (uint16_t)1, (uint16_t)0));
+
+    pRule = pSS->AddRule(L"a", NULL);
+    pRule->AppendSelector(new (*pAlloc) PseudoClassSelector_s008fa050(5));
+    pRule->AddProperty(CreatePropertyFunc_s008fa050(pAlloc, &StyleState_s008fa050::SetColor, 0xffffff00u));
+    pRule->AddProperty(CreatePropertyFunc_s008fa050(pAlloc, &StyleState_s008fa050::SetTextDecoration, (uint16_t)1, (uint16_t)0));
+
+    pRule = pSS->AddRule(L"table", NULL);
+    pRule->AddProperty(CreatePropertyFunc_s008fa050(pAlloc, &StyleState_s008fa050::SetDisplay, 6u));
+    pRule->AddProperty(CreatePropertyFunc_s008fa050(pAlloc, &StyleState_s008fa050::SetBorderSpacing, Length_s008fa050(1.0f, Unit_Pixels)));
+    pRule->AddProperty(CreatePropertyFunc_s008fa050(pAlloc, &StyleState_s008fa050::SetBorderWidth, Length_s008fa050(0.0f, Unit_Pixels), Edge_All));
+    pRule->AddProperty(CreatePropertyFunc_s008fa050(pAlloc, &StyleState_s008fa050::SetBorderStyle, 8u, Edge_All));
+    pRule->AddProperty(CreatePropertyFunc_s008fa050(pAlloc, &StyleState_s008fa050::SetMargin, Length_s008fa050(1.0f, Unit_Ems), Edge_Top));
+    pRule->AddProperty(CreatePropertyFunc_s008fa050(pAlloc, &StyleState_s008fa050::SetMargin, Length_s008fa050(1.0f, Unit_Ems), Edge_Bottom));
+
+    pRule = pSS->AddRule(L"tr", NULL);
+    pRule->AddProperty(CreatePropertyFunc_s008fa050(pAlloc, &StyleState_s008fa050::SetDisplay, 8u));
+
+    pRule = pSS->AddRule(L"thead", NULL);
+    pRule->AddProperty(CreatePropertyFunc_s008fa050(pAlloc, &StyleState_s008fa050::SetDisplay, 10u));
+
+    pRule = pSS->AddRule(L"tbody", NULL);
+    pRule->AddProperty(CreatePropertyFunc_s008fa050(pAlloc, &StyleState_s008fa050::SetDisplay, 9u));
+
+    pRule = pSS->AddRule(L"tfoot", NULL);
+    pRule->AddProperty(CreatePropertyFunc_s008fa050(pAlloc, &StyleState_s008fa050::SetDisplay, 11u));
+
+    pRule = pSS->AddRule(L"col", NULL);
+    pRule->AddProperty(CreatePropertyFunc_s008fa050(pAlloc, &StyleState_s008fa050::SetDisplay, 12u));
+
+    pRule = pSS->AddRule(L"colgroup", NULL);
+    pRule->AddProperty(CreatePropertyFunc_s008fa050(pAlloc, &StyleState_s008fa050::SetDisplay, 13u));
+
+    pRule = pSS->AddRule(L"td", NULL);
+    pRule->AddProperty(CreatePropertyFunc_s008fa050(pAlloc, &StyleState_s008fa050::SetDisplay, 14u));
+    pRule->AddProperty(CreatePropertyFunc_s008fa050(pAlloc, &StyleState_s008fa050::SetPadding, Length_s008fa050(1.0f, Unit_Pixels), Edge_All));
+    pRule->AddProperty(CreatePropertyFunc_s008fa050(pAlloc, &StyleState_s008fa050::SetBorderStyle, 7u, Edge_All));
+
+    pRule = pSS->AddRule(L"th", NULL);
+    pRule->AddProperty(CreatePropertyFunc_s008fa050(pAlloc, &StyleState_s008fa050::SetDisplay, 14u));
+    pRule->AddProperty(CreatePropertyFunc_s008fa050(pAlloc, &StyleState_s008fa050::SetPadding, Length_s008fa050(1.0f, Unit_Pixels), Edge_All));
+    pRule->AddProperty(CreatePropertyFunc_s008fa050(pAlloc, &StyleState_s008fa050::SetBorderStyle, 7u, Edge_All));
+    pRule->AddProperty(CreatePropertyFunc_s008fa050(pAlloc, &StyleState_s008fa050::SetFontWeight, 700u));
+
+    pRule = pSS->AddRule(L"caption", NULL);
+    pRule->AddProperty(CreatePropertyFunc_s008fa050(pAlloc, &StyleState_s008fa050::SetDisplay, 15u));
+
+    return pSS;
 }
 }}}  // namespace EA::XHTML::Style

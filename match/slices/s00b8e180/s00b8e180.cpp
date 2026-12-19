@@ -492,62 +492,6 @@ PtrVec* PtrVec::assignSlow(const PtrVec& o)
 }
 
 // ---------------------------------------------------------------------------
-// @ 0x00b8f030
-// ---------------------------------------------------------------------------
-cPropertyList& cPropertyList::AssignCopy(const cPropertyList& o)
-{
-    int* a = (int*)this;
-    const int* b = (const int*)&o;
-    if ((void*)((int)b + 0x18) != (void*)(a + 6))
-        WString_Assign((const void*)b[0x18 / 4], (const void*)b[0x1c / 4]);
-    a[0x28 / 4] = b[0x28 / 4];
-    a[0x2c / 4] = b[0x2c / 4];
-    {
-        const int* s = b + 0x30 / 4;
-        int* d = a + 0x30 / 4;
-        for (int i = 0x1a; i != 0; i--)
-            *d++ = *s++;
-    }
-    *(uint8_t*)((int)a + 0x98) = *(const uint8_t*)((int)b + 0x98);
-    a[0x9c / 4] = b[0x9c / 4];
-    a[0xa0 / 4] = b[0xa0 / 4];
-    a[0xa4 / 4] = b[0xa4 / 4];
-    a[0xa8 / 4] = b[0xa8 / 4];
-    *(uint8_t*)((int)a + 0xac) = *(const uint8_t*)((int)b + 0xac);
-    *(uint8_t*)((int)a + 0xad) = *(const uint8_t*)((int)b + 0xad);
-    a[0xb0 / 4] = b[0xb0 / 4];
-    a[0xb4 / 4] = b[0xb4 / 4];
-    a[0xb8 / 4] = b[0xb8 / 4];
-    KeyVecAssign((int)a + 0xbc, (int)b + 0xbc);
-    KeyVecAssign((int)a + 0xd0, (int)b + 0xd0);
-    PtrVecAssign((int)a + 0xe4, (int)b + 0xe4);
-    FloatVecAssign((int)a + 0xf8, (int)b + 0xf8);
-    a[0x10c / 4] = b[0x10c / 4];
-    FloatVecAssign((int)a + 0x110, (int)b + 0x110);
-    a[0x124 / 4] = b[0x124 / 4];
-    a[0x128 / 4] = b[0x128 / 4];
-    a[0x12c / 4] = b[0x12c / 4];
-    *(uint8_t*)((int)a + 0x130) = *(const uint8_t*)((int)b + 0x130);
-    RuleVecAssign((int)a + 0x134, (int)b + 0x134);
-    FloatVecAssign((int)a + 0x148, (int)b + 0x148);
-    PtrVecAssign((int)a + 0x15c, (int)b + 0x15c);
-    PtrVecAssign((int)a + 0x170, (int)b + 0x170);
-    a[0x184 / 4] = b[0x184 / 4];
-    a[0x194 / 4] = b[0x194 / 4];
-    a[0x198 / 4] = b[0x198 / 4];
-    a[0x19c / 4] = b[0x19c / 4];
-    a[0x1a0 / 4] = b[0x1a0 / 4];
-    {
-        const int* s = b + 0x1a4 / 4;
-        int* d = a + 0x1a4 / 4;
-        d[0] = s[0];
-        d[1] = s[1];
-        d[2] = s[2];
-    }
-    return *this;
-}
-
-// ---------------------------------------------------------------------------
 // @ 0x00b8eaa0
 // ---------------------------------------------------------------------------
 struct ISerialStream {
@@ -678,3 +622,114 @@ bool cPropertyList::Serialize(void* stream)
         return ok != 0;
     }
 }
+
+// ---------------------------------------------------------------------------
+// 0x00b8f030: the same code as 0x00b8f030, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00b8f030 {
+// eastl::wstring
+struct String {
+    wchar_t* mpBegin;
+    wchar_t* mpEnd;
+    wchar_t* mpCapacity;
+    int      mnAllocator;
+    void operator=(const String& x) { if (&x != this) assign(x.mpBegin, x.mpEnd); }
+    void assign(const wchar_t* first, const wchar_t* last);         // 0x00423650
+};
+struct Transform { int mnData[26]; };
+struct Color3 { int mnData[3]; };
+struct IntVector {
+    int mnData[5];
+    void operator=(const IntVector& x);        // 0x006609a0
+};
+struct RuleVector {
+    int mnData[5];
+    void operator=(const RuleVector& x);        // 0x00b8ef40
+};
+struct FloatVector {
+    int mnData[5];
+    void operator=(const FloatVector& x);        // 0x0050d4e0
+};
+struct KeyVector {
+    int mnData[5];
+    void operator=(const KeyVector& x);        // 0x00b8e420
+};
+struct PropertyList {
+    int mnData00[6];
+    String mName;
+    int mnData28;
+    int mnData2c;
+    Transform mTransform;
+    bool mbData98;
+    int mnData9c;
+    int mnDataA0;
+    int mnDataA4;
+    float mfDataA8;
+    char mnDataAC;
+    char mnDataAD;
+    float mfDataB0;
+    float mfDataB4;
+    float mfDataB8;
+    IntVector mDataBC;
+    IntVector mDataD0;
+    RuleVector mDataE4;
+    FloatVector mDataF8;
+    float mfData10C;
+    FloatVector mData110;
+    int mnData124;
+    float mfData128;
+    float mfData12C;
+    bool mbData130;
+    KeyVector mData134;
+    FloatVector mData148;
+    RuleVector mData15C;
+    RuleVector mData170;
+    int mnData184;
+    int mnData188[3];
+    int mnData194;
+    int mnData198;
+    int mnData19C;
+    int mnData1A0;
+    Color3 mData1A4;
+    void AssignCopy(const PropertyList& x);
+};
+
+// @ 0x00b8f030
+void PropertyList::AssignCopy(const PropertyList& x)
+{
+    mName = x.mName;
+    mnData28 = x.mnData28;
+    mnData2c = x.mnData2c;
+    mTransform = x.mTransform;
+    mbData98 = x.mbData98;
+    mnData9c = x.mnData9c;
+    mnDataA0 = x.mnDataA0;
+    mnDataA4 = x.mnDataA4;
+    mfDataA8 = x.mfDataA8;
+    mnDataAC = x.mnDataAC;
+    mnDataAD = x.mnDataAD;
+    mfDataB0 = x.mfDataB0;
+    mfDataB4 = x.mfDataB4;
+    mfDataB8 = x.mfDataB8;
+    mDataBC = x.mDataBC;
+    mDataD0 = x.mDataD0;
+    mDataE4 = x.mDataE4;
+    mDataF8 = x.mDataF8;
+    mfData10C = x.mfData10C;
+    mData110 = x.mData110;
+    mnData124 = x.mnData124;
+    mfData128 = x.mfData128;
+    mfData12C = x.mfData12C;
+    mbData130 = x.mbData130;
+    mData134 = x.mData134;
+    mData148 = x.mData148;
+    mData15C = x.mData15C;
+    mData170 = x.mData170;
+    mnData184 = x.mnData184;
+    mnData194 = x.mnData194;
+    mnData198 = x.mnData198;
+    mnData19C = x.mnData19C;
+    mnData1A0 = x.mnData1A0;
+    mData1A4 = x.mData1A4;
+}
+}  // namespace port_00b8f030

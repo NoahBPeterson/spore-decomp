@@ -10160,15 +10160,16 @@ bool CreatureBase::funcC0h(CreatureBase* other, float angle, float range)
     if (other->mbStealthed)
         return false;
     const Vector3Ops& otherPos = other->mSpatial.GetPosition();
-    float rs;
-    if (gF_146a330 <= range) {
-        rs = range;
-    } else {
+    struct RadiusView : cSpatialObject_s00c1_1410 { virtual float GetRadius() = 0; };
+    double rs;
+    if (gF_146a330 > range) {
         Vector3Ops delta = otherPos - mSpatial.GetPosition();
-        float dist = sqrtf(delta.x * delta.x + delta.y * delta.y + delta.z * delta.z);
-        rs = dist - (mSpatial.GetFootprintRadius() + other->mSpatial.GetFootprintRadius());
+        double dist = sqrtf(delta.x * delta.x + delta.y * delta.y + delta.z * delta.z);
+        rs = dist - (((RadiusView*)&mSpatial)->GetRadius() + ((RadiusView*)&other->mSpatial)->GetRadius());
+    } else {
+        rs = range;
     }
-    return IsWithinSight(otherPos, angle, rs);
+    return IsWithinSight(otherPos, rs, angle);
 }
 
 // @ 0x00c11690

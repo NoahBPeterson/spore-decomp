@@ -166,71 +166,68 @@ static __forceinline __int64 Div64(__int64 a, int b)
 // @ 0x005cd340
 bool GetTimeStringStub(__int64 time, cEAWString16* out)
 {
-  if (time <= 0)
-    return false;
+  if (time > 0) {
+    cShoppingDateTime now;
+    now.Set(2);
+    cShoppingDateTime then;
+    then.mnSeconds = GetLocalTimeBias() + time;
+    const __int64 elapsed = now.mnSeconds - then.mnSeconds;
+    const __int64 weekNow = now.mnSeconds / 604800;
+    const __int64 weekThen = then.mnSeconds / 604800;
 
-  cShoppingDateTime now;
-  now.Set(2);
-  __int64 local = GetLocalTimeBias() + time;
-  __int64 elapsed = now.mnSeconds - local;
-  __int64 weekNow = Div64(now.mnSeconds, 604800);
-  __int64 weekThen = Div64(local, 604800);
+    if (out->mpBegin != out->mpEnd) {
+      *(wchar_t*)out->mpBegin = 0;
+      out->mpEnd = out->mpBegin;
+    }
 
-  if (out->mpBegin != out->mpEnd) {
-    *(wchar_t*)out->mpBegin = 0;
-    out->mpEnd = out->mpBegin;
-  }
-
-  if (elapsed < 0)
+    if (elapsed < 0)
+      return true;
+    if (elapsed < 60) {
+        g_15ee298->mSeconds = (unsigned int)elapsed;
+        SP::cString text;
+        text.Load(0x7c6511a1, 0x5b175f0, L"*Seconds Ago*");
+        out->Append(text.c_str());
+    } else if (elapsed < 3600) {
+        const __int64 count = elapsed / 60;
+        g_15ee298->mMinutes = (unsigned int)count;
+        SP::cString text;
+        text.Load(0x7c6511a1, 0x5b175f1, L"*Minutes Ago*");
+        out->Append(text.c_str());
+    } else if (elapsed < 86400) {
+        const __int64 count = elapsed / 3600;
+        g_15ee298->mHours = (unsigned int)count;
+        SP::cString text;
+        text.Load(0x7c6511a1, 0x5b175f2, L"*Hours Ago*");
+        out->Append(text.c_str());
+    } else if (weekNow == weekThen) {
+        cEAWString16 day;
+        day.InitializeEmpty();
+        GetDayOfWeekStringStub(then.GetParameter(7), &day, false);
+        WStr_Format(out, L"%s", (wchar_t*)day.mpBegin);
+        ((WideStr*)&day)->DeallocateSelf();
+    } else if (weekNow - 1 == weekThen) {
+        cEAWString16 day;
+        day.InitializeEmpty();
+        GetDayOfWeekStringStub(then.GetParameter(7), &day, true);
+        g_15ee298->mpDayOfWeek = (const wchar_t*)day.mpBegin;
+        {
+          SP::cString text;
+          text.Load(0x7c6511a1, 0x5b175ef, L"*Last DayOfWeek*");
+          out->Append(text.c_str());
+        }
+        ((WideStr*)&day)->DeallocateSelf();
+    } else {
+        const int month = then.GetParameter(2);
+        const int year = then.GetParameter(6);
+        const int dayOfMonth = then.GetParameter(1);
+        wchar_t date[0x80];
+        if (SetDateString(year, month, dayOfMonth, date, 0x80, 0) != -1) {
+          out->Append(date);
+        } else {
+          return false;
+        }
+    }
     return true;
-  if (elapsed < 60) {
-    g_15ee298->mSeconds = (unsigned int)elapsed;
-    SP::cString text;
-    text.Load(0x7c6511a1, 0x5b175f0, L"*Seconds Ago*");
-    out->Append(text.c_str());
-    return true;
   }
-  if (elapsed < 3600) {
-    g_15ee298->mMinutes = (unsigned int)Div64(elapsed, 60);
-    SP::cString text;
-    text.Load(0x7c6511a1, 0x5b175f1, L"*Minutes Ago*");
-    out->Append(text.c_str());
-    return true;
-  }
-  if (elapsed < 86400) {
-    g_15ee298->mHours = (unsigned int)Div64(elapsed, 3600);
-    SP::cString text;
-    text.Load(0x7c6511a1, 0x5b175f2, L"*Hours Ago*");
-    out->Append(text.c_str());
-    return true;
-  }
-
-  if (weekNow == weekThen) {
-    cEAWString16 day;
-    day.InitializeEmpty();
-    GetDayOfWeekStringStub(now.GetParameter(7), &day, false);
-    WStr_Format(out, L"%s", (wchar_t*)day.mpBegin);
-    ((WideStr*)&day)->DeallocateSelf();
-    return true;
-  }
-  if (weekNow - 1 == weekThen) {
-    cEAWString16 day;
-    day.InitializeEmpty();
-    GetDayOfWeekStringStub(now.GetParameter(7), &day, true);
-    g_15ee298->mpDayOfWeek = (const wchar_t*)day.mpBegin;
-    SP::cString text;
-    text.Load(0x7c6511a1, 0x5b175ef, L"*Last DayOfWeek*");
-    out->Append(text.c_str());
-    ((WideStr*)&day)->DeallocateSelf();
-    return true;
-  }
-
-  int month = now.GetParameter(2);
-  int year = now.GetParameter(6);
-  int dayOfMonth = now.GetParameter(1);
-  wchar_t date[0x80];
-  if (SetDateString(year, month, dayOfMonth, date, 0x80, 0) == -1)
-    return false;
-  out->Append(date);
-  return true;
+  return false;
 }

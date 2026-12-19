@@ -26,7 +26,7 @@ void* operator new(size_t_ n, const char* name, int flags, unsigned debugFlags,
                    const char* file, int line);            // 0x00f473a0
 void  operator delete[](void* p);                          // 0x00f47380
 #define ALLOC(n) operator new((n), "Graphics", 0, 0, \
-    "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL\\allocator.h", 0xd1)
+    "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1)
 
 // ---------------------------------------------------------------------------
 // Ref counted buffer (EA::RefCountTemplate<EA::Thread::AtomicInt<int>>)

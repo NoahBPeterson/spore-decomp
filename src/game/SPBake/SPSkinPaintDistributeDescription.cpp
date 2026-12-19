@@ -78,6 +78,7 @@ template <int N> inline void ScratchSlots() { uint32_t slots[N]; }
 template <> inline void ScratchSlots<0>() {}
 
 inline void operator delete(void*, void*) {}
+inline void* operator new(unsigned int, void* p) { return p; }
 void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);                          // 0x00f473a0
 void operator delete(void* p, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 void operator delete(void* p);                                           // 0x00f47380
@@ -392,10 +393,27 @@ struct cSPSkinPaintDistributeInlineCommand : EA::ArgScript::cCommandT<EA::Swarm:
 // forward declarations: helpers defined later in VA order (rewrite.py forward_protos)
 extern "C" IStream* ReadString_005302b0(IStream* stream, EffectString* str) throw(...);    // defined at 0x005302b0
 IStream* WriteString(IStream* stream, EffectString* str);   // defined at 0x005305c0
+void ReadDistributeDescription(IStream* stream, int version, cSPSkinPaintDistributeDescription* d); // defined at 0x005300d0
+void WriteDistributeDescription(IStream* stream, cSPSkinPaintDistributeDescription* d);            // defined at 0x00530310
+
+// @ 0x0052e9d0
+cSPSkinPaintDistributeDescription* ReadDistributeDescriptionCommand(IStream* stream, int version)
+{
+    cSPSkinPaintDistributeDescription* const p =
+        new ("Swarm", 0, 0, 0, 0) cSPSkinPaintDistributeDescription();
+    ReadDistributeDescription(stream, version, p);
+    return p;
+}
 
 // @ 0x0052ea60
 cSPSkinPaintDistributeDescription::cSPSkinPaintDistributeDescription()
 {
+}
+
+// @ 0x0052ec20
+void WriteDistributeDescriptionCommand(cSPSkinPaintDistributeDescription* d, IStream* stream)
+{
+    WriteDistributeDescription(stream, d);
 }
 
 // @ 0x0052ec40
@@ -773,6 +791,79 @@ ParticleSelectVector::ParticleSelectVector(const ParticleSelectVector& x)
     mpEnd = W::outer(x.mpBegin, x.mpEnd, mpBegin);
 }
 
+// ---- eastl::vector<pair<int,int>> helpers for the byte-exact operator= at 0x00530870
+struct IntPair { int first; int second; };
+struct FalseType { FalseType() {} };
+struct PairIterator {
+    IntPair* mIterator;
+    explicit PairIterator(IntPair* p) : mIterator(p) {}
+};
+PairIterator UninitializedCopyImpl(PairIterator first, PairIterator last, PairIterator result, FalseType);   // 0x005311a0
+inline IntPair* UninitializedCopyPtr(IntPair* first, IntPair* last, IntPair* result)
+{
+    const FalseType isTrivial;
+    ScratchSlots<4>();
+    const PairIterator i(UninitializedCopyImpl(PairIterator(first), PairIterator(last), PairIterator(result), FalseType()));
+    return i.mIterator;
+}
+inline IntPair* PairCopyImpl(IntPair* first, IntPair* last, IntPair* dest)
+{
+    for (; first != last; ++dest, ++first)
+        *dest = *first;
+    return dest;
+}
+inline IntPair* PairCopy(IntPair* first, IntPair* last, IntPair* result)
+{
+    const bool bOutputIsPointer = false;
+    const bool bInputIsPointer = false;
+    const bool bHasTrivialCopy = false;
+    return PairCopyImpl(first, last, result);
+}
+inline void PairDestruct(IntPair* first, IntPair* last)
+{
+    for (; first < last; ++first)
+        first->~IntPair();
+}
+inline void PairFree(IntPair* p, uint32_t n)
+{
+    if (p && ((uint32_t*)p)[-1]) {
+        void* q = p;
+        EASTL_allocator_deallocate(q);
+    }
+}
+struct IntPairVector {
+    IntPair* mpBegin;
+    IntPair* mpEnd;
+    IntPair* mpCapacity;
+    uint32_t mAllocator[2];
+    IntPair* DoAllocateAndCopy(uint32_t n, const IntPair* first, const IntPair* last);   // 0x00530d20
+    IntPairVector& operator=(const IntPairVector& x);
+};
+
+// @ 0x00530870
+IntPairVector& IntPairVector::operator=(const IntPairVector& x)
+{
+    if (&x != this) {
+        uint32_t n = (uint32_t)(x.mpEnd - x.mpBegin);
+        if (n > (uint32_t)(mpCapacity - mpBegin)) {
+            IntPair* const pNewData = DoAllocateAndCopy(n, x.mpBegin, x.mpEnd);
+            ScratchSlots<9>();
+            PairDestruct(mpBegin, mpEnd);
+            PairFree(mpBegin, (uint32_t)(mpCapacity - mpBegin));
+            mpBegin = pNewData;
+            mpCapacity = mpBegin + n;
+        } else if (n > (uint32_t)(mpEnd - mpBegin)) {
+            PairCopy(x.mpBegin, x.mpBegin + (mpEnd - mpBegin), mpBegin);
+            UninitializedCopyPtr(x.mpBegin + (mpEnd - mpBegin), x.mpEnd, mpEnd);
+        } else {
+            IntPair* const position = PairCopy(x.mpBegin, x.mpEnd, mpBegin);
+            PairDestruct(position, mpEnd);
+        }
+        mpEnd = mpBegin + n;
+    }
+    return *this;
+}
+
 // @ 0x00530b70
 void ParticleSelectVector::resize(uint32_t n)
 {
@@ -822,4 +913,114 @@ ParticleSelectEntry* ParticleSelectVector::erase(ParticleSelectEntry* first, Par
     }
     mpEnd = mpEnd - (last - first);
     return first;
+}
+
+// eastl's generic_iterator wrapper: a non-POD iterator returned through a hidden pointer.
+struct PairIter {
+    ParticleSelectEntry* mIterator;
+    PairIter(ParticleSelectEntry* p) : mIterator(p) {}
+    ParticleSelectEntry& operator*() const { return *mIterator; }
+    PairIter& operator++() { ++mIterator; return *this; }
+};
+inline bool operator!=(const PairIter& a, const PairIter& b) { return a.mIterator != b.mIterator; }
+
+extern "C" void __cdecl FUN_0052c8f0(ParticleSelectEntry* dst, uint32_t n, const ParticleSelectEntry* value, uint8_t tag);  // 0x0052c8f0 fill_n
+extern "C" ParticleSelectEntry* __cdecl FUN_004554f0(const ParticleSelectEntry* first, const ParticleSelectEntry* last, ParticleSelectEntry* dest);  // 0x004554f0 copy
+
+namespace if_00530db0 {
+struct false_type_ { false_type_() {} };
+struct has_trivial_relocate_ : false_type_ { has_trivial_relocate_() {} };
+struct GenericIterator {
+    ParticleSelectEntry* mIterator;
+    explicit GenericIterator(ParticleSelectEntry* const& x) : mIterator(x) {}
+};
+GenericIterator UninitCopyImpl(GenericIterator first, GenericIterator last, GenericIterator result, false_type_);  // 0x005311a0
+void UninitFillNImpl(GenericIterator first, uint32_t n, const ParticleSelectEntry& value, false_type_);             // 0x0052c8f0
+inline void uninitialized_copy(ParticleSelectEntry* first, ParticleSelectEntry* last, ParticleSelectEntry* result)
+{
+    const GenericIterator i(UninitCopyImpl(GenericIterator(first), GenericIterator(last), GenericIterator(result), has_trivial_relocate_()));
+}
+inline void uninitialized_fill_n_ptr(ParticleSelectEntry* first, uint32_t n, const ParticleSelectEntry& value)
+{
+    UninitFillNImpl(GenericIterator(first), n, value, has_trivial_relocate_());
+}
+struct copy_backward_impl_s00530db0 {
+    static ParticleSelectEntry* do_copy(ParticleSelectEntry* first, ParticleSelectEntry* last, ParticleSelectEntry* dest)
+    {
+        while (last != first)
+            *--dest = *--last;
+        return dest;
+    }
+};
+inline void CopyBackward(ParticleSelectEntry* first, ParticleSelectEntry* last, ParticleSelectEntry* dest)
+{
+    const bool bHasTrivialAssign = false;
+    const bool bIsPointer = false;
+    const bool bIsTrivial = false;
+    copy_backward_impl_s00530db0::do_copy(first, last, dest);
+}
+inline void fill(ParticleSelectEntry* first, ParticleSelectEntry* last, const ParticleSelectEntry& value)
+{
+    for (; first != last; ++first)
+        *first = value;
+}
+inline void FreeBlock(void* p, uint32_t)
+{
+    void* pBlock = p;
+    EASTL_allocator_deallocate(pBlock);
+}
+inline void DoFree(ParticleSelectEntry* p, uint32_t n)
+{
+    if (p && ((uint32_t*)p)[-1])
+        FreeBlock(p, n * sizeof(ParticleSelectEntry));
+}
+}  // namespace if_00530db0
+
+// @ 0x00530db0
+void ParticleSelectVector::DoInsertValues(ParticleSelectEntry* position, uint32_t n, const ParticleSelectEntry& value)
+{
+    if (n <= (uint32_t)(mpCapacity - mpEnd)) {
+        if (n > 0) {
+            const ParticleSelectEntry temp = value;
+            const uint32_t nExtra = (uint32_t)(mpEnd - position);
+            ParticleSelectEntry* const pEnd = mpEnd;
+            if (n < nExtra) {
+                if_00530db0::uninitialized_copy(mpEnd - n, mpEnd, mpEnd);
+                mpEnd += n;
+                if_00530db0::CopyBackward(position, pEnd - n, pEnd);
+                if_00530db0::fill(position, position + n, temp);
+            } else {
+                if_00530db0::uninitialized_fill_n_ptr(mpEnd, n - nExtra, temp);
+                mpEnd += n - nExtra;
+                if_00530db0::uninitialized_copy(position, pEnd, mpEnd);
+                mpEnd += nExtra;
+                if_00530db0::fill(position, pEnd, temp);
+            }
+        }
+    } else {
+        const uint32_t nPrevSize = (uint32_t)(mpEnd - mpBegin);
+        const uint32_t nGrowSize = (nPrevSize > 0) ? (2 * nPrevSize) : 1;
+        const uint32_t nNewSize = (nGrowSize > (nPrevSize + n)) ? nGrowSize : (nPrevSize + n);
+        ParticleSelectEntry* const pNewData = nNewSize ? static_cast<ParticleSelectEntry*>(EASTL_Allocate(&mAllocatorSlot, nNewSize * sizeof(ParticleSelectEntry), 4, 0)) : 0;
+        ParticleSelectEntry* pNewEnd = FUN_004554f0(mpBegin, position, pNewData);
+        ScratchSlots<8>();
+        if_00530db0::uninitialized_fill_n_ptr(pNewEnd, n, value);
+        pNewEnd = FUN_004554f0(position, mpEnd, pNewEnd + n);
+        ScratchSlots<8>();
+        if_00530db0::DoFree(mpBegin, (uint32_t)(mpCapacity - mpBegin));
+        mpBegin = pNewData;
+        mpEnd = pNewEnd;
+        mpCapacity = pNewData + nNewSize;
+    }
+}
+
+// @ 0x005311a0
+PairIter uninitialized_copy(PairIter first, PairIter last, PairIter dest)
+{
+    PairIter currentDest(dest);
+    for (; first != last; ++first, ++currentDest) {
+        // the new-expression's value lands in a local: retail reserves that frame slot
+        ParticleSelectEntry* q = ::new(&*currentDest) ParticleSelectEntry(*first);
+    }
+    return currentDest;
 }

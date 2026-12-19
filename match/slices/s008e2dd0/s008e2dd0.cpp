@@ -920,7 +920,7 @@ static __forceinline void CIDoInsertFromIterator(V* self, T* position, T* first,
             const unsigned nPrevSize = (unsigned)(self->mpEnd - self->mpBegin);
             const unsigned nGrowSize = nPrevSize > 0 ? nPrevSize * 2 : 1;
             const unsigned nNewSize = nGrowSize > nPrevSize + n ? nGrowSize : nPrevSize + n;
-            T* const pNewData = nNewSize ? (T*)operator_new(nNewSize * sizeof(T), "Simulator", 0, 0, g_13ebb38, 0xd1) : 0;
+            T* const pNewData = nNewSize ? (T*)operator_new(nNewSize * sizeof(T), "EASTL", 0, 0, g_13ebb38, 0xd1) : 0;
             T* pNewEnd = CIMovePtr(self->mpBegin, position, pNewData);
             pNewEnd = CIUninitCopy(first, last, pNewEnd);
             pNewEnd = CIMovePtr(position, self->mpEnd, pNewEnd);

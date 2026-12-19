@@ -439,6 +439,31 @@ template <typename T> EA::AutoRefCount_s005c_1d70<T>* sp_ref_vector<T>::erase(va
 template EA::AutoRefCount_s005c_1d70<SP::cSPPalettePage_s005c_1d70>* sp_ref_vector<SP::cSPPalettePage_s005c_1d70>::erase(EA::AutoRefCount_s005c_1d70<SP::cSPPalettePage_s005c_1d70>*, EA::AutoRefCount_s005c_1d70<SP::cSPPalettePage_s005c_1d70>*);
 }  // namespace eastl
 
+namespace SP {
+// The retail category's vector members are the slice's sp_vector/sp_ref_vector (the canonical
+// eastl::vector header has no clear() and an out-of-line erase); this stand-in reproduces their layout.
+class cSPPaletteCategory_s005c2230 : public EA::RefCountVTemplate<int>, public EA::COM::IUnknown32 {
+ public:
+  int AddRef() { return EA::RefCountVTemplate<int>::AddRef(); }
+  int Release() { return EA::RefCountVTemplate<int>::Release(); }
+  eastl::sp_ref_vector<cSPPalettePage_s005c_1d70> mPages;             // +0xc
+  eastl::sp_vector<unsigned int> mPacks;                              // +0x20
+  eastl::sp_ref_vector<cSPPaletteCategory_s005c2230> mSubCategories;  // +0x34
+};
+}
+
+// @ 0x005c2230
+void SP::cSPPaletteCategory::Shutdown()
+{
+  cSPPaletteCategory_s005c2230* self = (cSPPaletteCategory_s005c2230*)this;
+  int numPages = (int)self->mPages.size();
+  for (int i = 0; i < numPages; i++)
+    self->mPages[i]->Shutdown();
+  self->mPages.clear();
+  self->mPacks.clear();
+  self->mSubCategories.clear();
+}
+
 // @ 0x005c7ed0
 namespace SP {
 void cSPPalettePage_s005c_7500::Shutdown()
@@ -487,6 +512,14 @@ EA::SharedLibrary::VersionInfo const * EA::SharedLibrary::GetVersionInfo() const
     if (IsLoaded() && ExecuteCommand("GetSharedLibraryVersion", &p, 0, 0, 0) && p != 0)
         return (EA::SharedLibrary::VersionInfo const *)p;
     return (EA::SharedLibrary::VersionInfo const *)kDefaultSharedLibraryVersionInfo;
+}
+
+// @ 0x00936420
+int EA::SharedLibrary_s0093_6090::IsLoaded()
+{
+    if (mHandle == 0 && mHandlerBegin == mHandlerEnd)
+        return 0;
+    return 1;
 }
 
 // @ 0x00936440

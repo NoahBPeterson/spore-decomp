@@ -1373,37 +1373,97 @@ int Hash262b00::findInsert(unsigned int* key)
     return (int)(char*)it.node + 4;
 }
 
+struct ItemPool_00762d70 {
+    __declspec(noalias) void Release(void* block);   // 0x009276c0
+};
+struct ItemStorage_00762d70 {
+    __declspec(noalias) void DoInsertValue(unsigned int* position, const unsigned int& value);   // 0x006c1570
+};
+struct ItemMap_00762d70 {
+    __declspec(noalias) void erase(const unsigned int* key);   // 0x00762890
+};
+extern "C" __declspec(noalias) void __fastcall DestroyData_00762d70(void* data);   // 0x011f3130
+extern "C" __declspec(noalias) void __fastcall DestroyItem_00762d70(void** item);   // 0x011f3580
+extern "C" __declspec(noalias) void __fastcall DestroyDeclaration_00762d70(void* declaration);   // 0x011f4e90
+struct ItemSlot_00762d70 {
+    void* mpItem;
+    explicit ItemSlot_00762d70(void* item) : mpItem(item) {}
+};
+inline void* operator new(size_t, ItemSlot_00762d70* where) throw() { return where; }
+template <typename T, int kCount>
+struct FixedVector_00762d70 {
+    T* mpBegin;   // +0x00
+    T* mpEnd;   // +0x04
+    T* mpCapacity;   // +0x08
+    unsigned int mnAllocator;   // +0x0c
+    T* mpPoolBegin;   // +0x10
+    unsigned int mnPad14;
+    T mBuffer[kCount];   // +0x18
+    FixedVector_00762d70() : mpPoolBegin(mBuffer)
+    {
+        mpBegin = mpEnd = mBuffer;
+        mpCapacity = mpBegin + kCount;
+    }
+    static void DestroyRange(T* first, T* last)
+    {
+        for (; first < last; ++first)
+            first->~T();
+    }
+    ~FixedVector_00762d70()
+    {
+        DestroyRange(mpBegin, mpEnd);
+        if (mpBegin && mpBegin != mpPoolBegin)
+            operator delete[](mpBegin);
+    }
+    void push_back(const T& value)
+    {
+        if (mpEnd < mpCapacity)
+            ::new ((ItemSlot_00762d70*)mpEnd++) ItemSlot_00762d70(value);
+        else
+            ((ItemStorage_00762d70*)this)->DoInsertValue((unsigned int*)mpEnd, (const unsigned int&)value);
+    }
+};
+static inline void** FindItem_00762d70(void** first, void** last, void* const& value)
+{
+    while (first != last && *first != value)
+        ++first;
+    return first;
+}
+// @ 0x00762d70
+struct LightArray_00762d70 {
+    char mPad00[8];
+    void* mpDeclaration;   // +0x08
+    char mPad0C[4];
+    int mnItems;   // +0x10
+    char mPad14[0x10];
+    void** mItems[1];   // +0x24
+};
 // @ 0x00762d70
 void __cdecl TeardownLightArrays(int count, void** arrays)
 {
-    FixedPtrVec seen;   // set of items already torn down
-    for (int i = 0; i < count; i++) {
-        int* arr = (int*)arrays[i];
-        int  n   = arr[4];
-        for (int j = 0; j < n; j++) {
-            void* item = *(void**)((char*)arr + 0x24 + j * 4);
-            bool found = false;
-            for (void** it = seen.mpBegin; it != seen.mpEnd; ++it)
-                if (*it == item) { found = true; break; }
-            if (found)
-                continue;
-            F_11f3130(*(void**)item);                     // add-ref
-            ((::MemPool*)g_alloc_s0076_1dc0)->Release((int)(*(void**)item));
-            ((GraphicsHandleMap*)&g_1538ff0)->erase((unsigned int*)&item);
-            F_11f3580(item);                              // release
-            ((::MemPool*)g_alloc_s0076_1dc0)->Release((int)(item));
-            if (seen.mpEnd == seen.mpCap) {
-                ((::FixedVec4*)&seen)->DoInsertValue((unsigned int*)(seen.mpEnd), (*(unsigned int const*)&(item)));
-            } else {
-                *seen.mpEnd = item;
-                ++seen.mpEnd;
+    FixedVector_00762d70<void*, 32> seen;   // items already torn down
+    for (int i = 0; i < count; ++i) {
+        const int itemCount = ((LightArray_00762d70*)arrays[i])->mnItems;
+        for (int j = 0; j < itemCount; ++j) {
+            void** item = ((LightArray_00762d70*)arrays[i])->mItems[j];
+            void* const& entry = item;
+            if (FindItem_00762d70(seen.mpBegin, seen.mpEnd, entry) == seen.mpEnd) {
+                void* const data = *item;
+                DestroyData_00762d70(data);
+                ((ItemPool_00762d70*)g_alloc_s0076_1dc0)->Release(data);
+                const unsigned int key = (unsigned int)item;
+                ((ItemMap_00762d70*)&g_1538ff0)->erase((const unsigned int*)&key);
+                DestroyItem_00762d70(item);
+                ((ItemPool_00762d70*)g_alloc_s0076_1dc0)->Release(item);
+                seen.push_back(entry);
             }
         }
-        void* obj8 = *(void**)((char*)arr + 8);
-        ((GraphicsHandleMap*)&g_1539010)->erase((unsigned int*)&obj8);
-        F_11f4e90(obj8);
-        ((::MemPool*)g_alloc_s0076_1dc0)->Release((int)(obj8));
-        ((::MemPool*)g_alloc_s0076_1dc0)->Release((int)(arr));
+        void* const declaration = ((LightArray_00762d70*)arrays[i])->mpDeclaration;
+        const unsigned int declarationKey = (unsigned int)declaration;
+        ((ItemMap_00762d70*)&g_1539010)->erase(&declarationKey);
+        DestroyDeclaration_00762d70(declaration);
+        ((ItemPool_00762d70*)g_alloc_s0076_1dc0)->Release(declaration);
+        ((ItemPool_00762d70*)g_alloc_s0076_1dc0)->Release(arrays[i]);
     }
 }
 

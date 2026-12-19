@@ -628,29 +628,6 @@ bool __cdecl StripCommentsAndWhiteSpace(const char* text, eastl::string8* out, i
 // 0x00841000  EA::ArgScript::Output
 // ===========================================================================
 extern char gOutputBuf[];  // 0x0164ff80
-// @ 0x00841000
-void __cdecl Output(int* expr, const char* fmt, ...) {
-    if (!expr)
-        return;
-
-    void* sink = ((void*(__thiscall*)(int*))(*(void***)expr)[0xc4 / 4])(expr);
-    if (!sink)
-        return;
-
-    char* args = (char*)&fmt + 4;
-    int written = Vsnprintf8(gOutputBuf, 0x400, fmt, args);
-
-    if ((unsigned)written < 0x400u) {
-        unsigned len = (unsigned)strlen(gOutputBuf);
-        ((void(__thiscall*)(void*, const char*, unsigned))(*(void***)sink)[0x38 / 4])(
-            sink, gOutputBuf, len);
-    } else {
-        eastl::string8 message;
-        message.append_sprintf_va_list(fmt, args);
-        ((void(__thiscall*)(void*, const char*, unsigned))(*(void***)sink)[0x38 / 4])(
-            sink, message.mpBegin, (unsigned)(message.mpEnd - message.mpBegin));
-    }
-}
 
 // ---------------------------------------------------------------------------
 // 0x00840cc0: the same code as 0x00840cc0, for the type used here.
@@ -701,3 +678,134 @@ void __cdecl ToLower(const char* pSource, String8& s)
         s[i] = (char)tolower(*pSource++);
 }
 }  // namespace port_00840cc0
+
+// ---------------------------------------------------------------------------
+// 0x00841000: the same code as 0x00841000, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00841000 {
+typedef char* va_list;
+#define va_start(list, last) ((list) = (va_list)(&(last) + 1))
+#define va_end(list) ((list) = 0)
+extern "C" unsigned __cdecl strlen(const char*);
+__declspec(nothrow) void __cdecl Deallocate(void* p);               // 0x00f47380
+extern char gEmptyString[2];                                        // 0x01667bac
+extern char gBuffer[1024];                                          // 0x0164ff80
+int __cdecl Vsnprintf(char* pBuffer, unsigned nSize, const char* pFormat, va_list arguments);  // 0x00938400
+// eastl::string
+struct String {
+    char* mpBegin;
+    char* mpEnd;
+    char* mpCapacity;
+    int   mnAllocator;
+    String() : mpBegin(0), mpEnd(0), mpCapacity(0) { AllocateSelf(); }
+    void AllocateSelf()
+    {
+        mpBegin = gEmptyString;
+        mpEnd = mpBegin;
+        mpCapacity = mpBegin + 1;
+    }
+    ~String()
+    {
+        if (((mpCapacity - mpBegin) > 1) && mpBegin)
+            Deallocate(mpBegin);
+    }
+    const char* data() const { return mpBegin; }
+    unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
+    String& sprintf_va_list(const char* pFormat, va_list arguments)
+    {
+        mpEnd = mpBegin;
+        return append_sprintf_va_list(pFormat, arguments);
+    }
+    String& append_sprintf_va_list(const char* pFormat, va_list arguments);  // 0x00475930
+};
+struct Stream {
+    virtual void Slot00() = 0;
+    virtual void Slot04() = 0;
+    virtual void Slot08() = 0;
+    virtual void Slot0c() = 0;
+    virtual void Slot10() = 0;
+    virtual void Slot14() = 0;
+    virtual void Slot18() = 0;
+    virtual void Slot1c() = 0;
+    virtual void Slot20() = 0;
+    virtual void Slot24() = 0;
+    virtual void Slot28() = 0;
+    virtual void Slot2c() = 0;
+    virtual void Slot30() = 0;
+    virtual void Slot34() = 0;
+    virtual bool Write(const char* pText, unsigned nLength) = 0;     // +0x38
+};
+struct Console {
+    virtual void Slot00() = 0;
+    virtual void Slot04() = 0;
+    virtual void Slot08() = 0;
+    virtual void Slot0c() = 0;
+    virtual void Slot10() = 0;
+    virtual void Slot14() = 0;
+    virtual void Slot18() = 0;
+    virtual void Slot1c() = 0;
+    virtual void Slot20() = 0;
+    virtual void Slot24() = 0;
+    virtual void Slot28() = 0;
+    virtual void Slot2c() = 0;
+    virtual void Slot30() = 0;
+    virtual void Slot34() = 0;
+    virtual void Slot38() = 0;
+    virtual void Slot3c() = 0;
+    virtual void Slot40() = 0;
+    virtual void Slot44() = 0;
+    virtual void Slot48() = 0;
+    virtual void Slot4c() = 0;
+    virtual void Slot50() = 0;
+    virtual void Slot54() = 0;
+    virtual void Slot58() = 0;
+    virtual void Slot5c() = 0;
+    virtual void Slot60() = 0;
+    virtual void Slot64() = 0;
+    virtual void Slot68() = 0;
+    virtual void Slot6c() = 0;
+    virtual void Slot70() = 0;
+    virtual void Slot74() = 0;
+    virtual void Slot78() = 0;
+    virtual void Slot7c() = 0;
+    virtual void Slot80() = 0;
+    virtual void Slot84() = 0;
+    virtual void Slot88() = 0;
+    virtual void Slot8c() = 0;
+    virtual void Slot90() = 0;
+    virtual void Slot94() = 0;
+    virtual void Slot98() = 0;
+    virtual void Slot9c() = 0;
+    virtual void Slota0() = 0;
+    virtual void Slota4() = 0;
+    virtual void Slota8() = 0;
+    virtual void Slotac() = 0;
+    virtual void Slotb0() = 0;
+    virtual void Slotb4() = 0;
+    virtual void Slotb8() = 0;
+    virtual void Slotbc() = 0;
+    virtual void Slotc0() = 0;
+    virtual Stream* GetStream() = 0;                                // +0xc4
+};
+
+// @ 0x00841000
+void __cdecl Printf(Console* pConsole, const char* pFormat, ...)
+{
+    if (pConsole) {
+        Stream* const pStream = pConsole->GetStream();
+        if (pStream) {
+            va_list arguments;
+            va_start(arguments, pFormat);
+            const int n = Vsnprintf(gBuffer, 1024, pFormat, arguments);
+            if ((unsigned)n < 1024) {
+                pStream->Write(gBuffer, strlen(gBuffer));
+            }
+            else {
+                String s;
+                s.sprintf_va_list(pFormat, arguments);
+                pStream->Write(s.data(), s.size());
+            }
+        }
+    }
+}
+}  // namespace port_00841000

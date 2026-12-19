@@ -5,6 +5,7 @@
 // and were confirmed against the disassembly.
 
 // addresses retail relocates here, named so the build relocates them too
+extern "C" char g_14a2804[];
 extern "C" char g_14a2888[];
 
 #include "types.h"
@@ -181,14 +182,19 @@ class hkAllCdPointCollector
     void sortPoints();
 };
 
-struct hkRootCdPoint { hkUint32 m[12]; };
+struct __declspec(align(16)) hkRootCdPoint
+{
+    float m_position[4];      // +0x00
+    float m_normal[4];        // +0x10 (w = distance)
+    hkUint32 m_ids[4];        // +0x20 two collidables and their shape keys
+};
 struct hkAlgorithm
 {
     struct lessRootCdPoint
     {
         char pad;
         bool operator()(const hkRootCdPoint& a, const hkRootCdPoint& b) const
-        { return *(const float*)((const char*)&a + 0x1c) < *(const float*)((const char*)&b + 0x1c); }
+        { return a.m_normal[3] < b.m_normal[3]; }
     };
     template <typename T, typename L>
     static void quickSortRecursive(T* base, int lo, int hi, L less);
@@ -240,56 +246,71 @@ struct hkCollisionDispatcherOps
 };
 
 // ===========================================================================
+template <typename Index>
+static __forceinline void SetLane(FourVectors*& vectors, Index i, const float* vertex)
+{
+    (&vectors[i >> 2].m_x.x)[i & 3] = vertex[0];
+    (&vectors[i >> 2].m_y.x)[i & 3] = vertex[1];
+    (&vectors[i >> 2].m_z.x)[i & 3] = vertex[2];
+}
+
+static __forceinline void SetSum(hkVector4& out, const hkVector4& a, const hkVector4& b)
+{
+    out.x = a.x + b.x;
+    out.y = a.y + b.y;
+    out.z = a.z + b.z;
+    out.w = a.w + b.w;
+}
+
+static __forceinline void SetDifference(hkVector4& out, const hkVector4& a, const hkVector4& b)
+{
+    out.x = a.x - b.x;
+    out.y = a.y - b.y;
+    out.z = a.z - b.z;
+    out.w = a.w - b.w;
+}
+
+static __forceinline void Scale(hkVector4& out, float scale)
+{
+    out.x *= scale;
+    out.y *= scale;
+    out.z *= scale;
+    out.w *= scale;
+}
+
+static __forceinline void SetSize(hkArray<FourVectors>& vectors, int size)
+{
+    const int capacity = vectors.getCapacity();
+    if (capacity < size)
+        hkArrayUtil::_reserveExactly(&vectors, size < 2 * capacity ? 2 * capacity : size, sizeof(FourVectors));
+    vectors.m_size = size;
+}
+
 // @ 0x010c19a0  hkConvexVerticesShape::copyVertexData
 void hkConvexVerticesShape::copyVertexData(const float* data, int stride, int numVertices)
 {
     m_numVertices = numVertices;
-    int n4 = (numVertices + 3) & ~3;
-    int blocks = n4 / 4;               // signed division truncates toward zero, like the original
-    if (m_rotatedVertices.getCapacity() < blocks)
-    {
-        int c = m_rotatedVertices.getCapacity() * 2;
-        if (c <= blocks) c = blocks;
-        hkArrayUtil::_reserveExactly(&m_rotatedVertices, c, 0x30);
-    }
-    FourVectors* fv = m_rotatedVertices.m_data;
-    const char* p = (const char*)data;
-    m_rotatedVertices.m_size = blocks;
+    const int numPadded = (numVertices + 3) & ~3;
+    const int numBlocks = numPadded / 4;
+    SetSize(m_rotatedVertices, numBlocks);
+
+    const float* vertex = data;
     int i = 0;
-    for (; i < numVertices; ++i)
+    for (; i < numVertices; i++)
     {
-        int b = i >> 2;
-        int l = i & 3;
-        float* base = (float*)&fv[b];
-        base[0 + l] = *(const float*)(p + 0);
-        base[4 + l] = *(const float*)(p + 4);
-        base[8 + l] = *(const float*)(p + 8);
-        p += stride;
+        SetLane(m_rotatedVertices.m_data, (unsigned int)i, vertex);
+        vertex = (const float*)((const char*)vertex + stride);
     }
-    const char* last = p - stride;
-    for (; i < n4; ++i)
-    {
-        int b = i >> 2;
-        int l = i & 3;
-        float* base = (float*)&fv[b];
-        base[0 + l] = *(const float*)(last + 0);
-        base[4 + l] = *(const float*)(last + 4);
-        base[8 + l] = *(const float*)(last + 8);
-    }
+    vertex = (const float*)((const char*)vertex - stride);
+    for (; i < numPadded; i++)
+        SetLane(m_rotatedVertices.m_data, i, vertex);
 
     hkAabb aabb;
     hkAabbUtil::calcAabb(data, numVertices, stride, aabb);
-    // the original rounds each sum/difference to float (a member store) before scaling by 0.5f;
-    // cl71 keeps x87 intermediates otherwise, so the temp is volatile to force the float store
-    volatile float s;
-    s = aabb.m_min.x + aabb.m_max.x;  m_aabbCenter.x = s * 0.5f;
-    s = aabb.m_min.y + aabb.m_max.y;  m_aabbCenter.y = s * 0.5f;
-    s = aabb.m_min.z + aabb.m_max.z;  m_aabbCenter.z = s * 0.5f;
-    s = aabb.m_min.w + aabb.m_max.w;  m_aabbCenter.w = s * 0.5f;
-    s = aabb.m_max.x - aabb.m_min.x;  m_aabbHalfExtents.x = s * 0.5f;
-    s = aabb.m_max.y - aabb.m_min.y;  m_aabbHalfExtents.y = s * 0.5f;
-    s = aabb.m_max.z - aabb.m_min.z;  m_aabbHalfExtents.z = s * 0.5f;
-    s = aabb.m_max.w - aabb.m_min.w;  m_aabbHalfExtents.w = s * 0.5f;
+    SetSum(m_aabbCenter, aabb.m_min, aabb.m_max);
+    Scale(m_aabbCenter, 0.5f);
+    SetDifference(m_aabbHalfExtents, aabb.m_max, aabb.m_min);
+    Scale(m_aabbHalfExtents, 0.5f);
 }
 
 // @ 0x010c1c60  hkConvexVerticesShape::getAabb
@@ -402,44 +423,47 @@ void hkConvexVerticesShape::calcStatistics(hkStatisticsCollector* c) const
     c->endObject();
 }
 
+template <typename T>
+static __forceinline void InitArray(hkArray<T>& a)
+{
+    a.m_data = 0;
+    a.m_size = 0;
+    a.m_capacityAndFlags = (int)0x80000000;
+}
+
+template <typename T>
+static __forceinline void AssignArray(hkArray<T>& out, const hkArray<T>& in)
+{
+    if (out.getCapacity() < in.m_size)
+    {
+        if ((out.m_capacityAndFlags & 0x80000000) == 0)
+        {
+            hkThreadMemory* const memory = (hkThreadMemory*)TlsGetValue(g_hkThreadMemoryTls);
+            memory->deallocateChunk(out.m_data, out.getCapacity() * (int)sizeof(T), 0x14);
+        }
+        hkThreadMemory* const memory = (hkThreadMemory*)TlsGetValue(g_hkThreadMemoryTls);
+        out.m_data = (T*)memory->allocateChunk(in.m_size * (int)sizeof(T), 0x14);
+        out.m_capacityAndFlags = (out.m_capacityAndFlags & 0x40000000) | in.m_size;
+    }
+    out.m_size = in.m_size;
+    const int size = out.m_size;
+    const T* const from = in.m_data;
+    T* const to = out.m_data;
+    for (int i = 0; i < size; i++)
+        to[i].set(from[i]);
+}
+
 // @ 0x010c1fe0  hkConvexVerticesShape constructor from a vertex array and a plane array
 hkConvexVerticesShape* hkConvexVerticesShape::f1fe0(const void* a, int numVertices, int stride,
                                                     const hkArray<hkVector4>* src, float radius)
 {
-    m_radius = radius;                       // +0xc: the last argument is stored verbatim
+    m_radius = radius;
     m_referenceCount = 1;
     m_userData = 0;
-    *(void**)this = (void*)0x14a2804;
-    m_rotatedVertices.m_data = 0; m_rotatedVertices.m_size = 0;
-    m_rotatedVertices.m_capacityAndFlags = (int)0x80000000;
-    m_planeEquations.m_data = 0; m_planeEquations.m_size = 0;
-    m_planeEquations.m_capacityAndFlags = (int)0x80000000;
-    // hkArrayUtil::_reserveExactly inlined: the freshly cleared array owns nothing yet
-    if (m_planeEquations.getCapacity() < src->m_size)
-    {
-        if (m_planeEquations.m_capacityAndFlags >= 0)
-        {
-            hkThreadMemory* mem = (hkThreadMemory*)TlsGetValue(g_hkThreadMemoryTls);
-            mem->deallocateChunk(m_planeEquations.m_data, m_planeEquations.getCapacity() << 4, 0x14);
-        }
-        hkThreadMemory* mem2 = (hkThreadMemory*)TlsGetValue(g_hkThreadMemoryTls);
-        m_planeEquations.m_data = (hkVector4*)mem2->allocateChunk(src->m_size << 4, 0x14);
-        m_planeEquations.m_capacityAndFlags =
-            (m_planeEquations.m_capacityAndFlags & 0x40000000) | src->m_size;
-    }
-    m_planeEquations.m_size = src->m_size;
-    {
-        const int n = src->m_size;
-        hkVector4* dst = m_planeEquations.m_data;
-        const hkVector4* s = src->m_data;
-        int i = 0;
-        for (; i < n - 3; i += 4)
-        {
-            dst[i] = s[i]; dst[i + 1] = s[i + 1];
-            dst[i + 2] = s[i + 2]; dst[i + 3] = s[i + 3];
-        }
-        for (; i < n; ++i) dst[i] = s[i];
-    }
+    *(void**)this = (void*)g_14a2804;
+    InitArray(m_rotatedVertices);
+    InitArray(m_planeEquations);
+    AssignArray(m_planeEquations, *src);
     copyVertexData((const float*)a, stride, numVertices);
     return this;
 }
@@ -507,30 +531,55 @@ void hkAllCdPointCollector::addCdPoint(const hkCdPoint& p)
     out.m[11] = *(hkUint32*)(p.m[9] + 4);             // m_shapeKeyB
 }
 
+static __forceinline void CopyLanes(float (&out)[4], const float (&in)[4])
+{
+    out[0] = in[0];
+    out[1] = in[1];
+    out[2] = in[2];
+    out[3] = in[3];
+}
+
+static __forceinline void CopyPoint(hkRootCdPoint& out, const hkRootCdPoint& in)
+{
+    CopyLanes(out.m_position, in.m_position);
+    CopyLanes(out.m_normal, in.m_normal);
+    out.m_ids[0] = in.m_ids[0];
+    out.m_ids[1] = in.m_ids[1];
+    out.m_ids[2] = in.m_ids[2];
+    out.m_ids[3] = in.m_ids[3];
+}
+
 // @ 0x010c23c0  hkAlgorithm::quickSortRecursive<hkRootCdPoint, less>
 template <typename T, typename L>
 void hkAlgorithm::quickSortRecursive(T* base, int lo, int hi, L less)
 {
-    while (lo < hi)
+    int i = lo;
+    int j = hi;
+    T pivot;
+    CopyPoint(pivot, base[(lo + hi) >> 1]);
+    do
     {
-        const float pivot = *(const float*)((const char*)&base[(lo + hi) >> 1] + 0x1c);
-        int i = lo, j = hi;
-        do
+        while (less(base[i], pivot))
+            i++;
+        while (less(pivot, base[j]))
+            j--;
+        if (j >= i)
         {
-            while (*(const float*)((const char*)&base[i] + 0x1c) < pivot) ++i;
-            while (pivot < *(const float*)((const char*)&base[j] + 0x1c)) --j;
-            if (j < i) break;
-            if (i != j)
+            if (j != i)
             {
-                T tmp = base[i];
-                base[i] = base[j];
-                base[j] = tmp;
+                T swapped;
+                CopyPoint(swapped, base[j]);
+                CopyPoint(base[j], base[i]);
+                CopyPoint(base[i], swapped);
             }
-            ++i; --j;
-        } while (i <= j);
-        if (lo < j) quickSortRecursive(base, lo, j, less);
-        lo = i;
-    }
+            j--;
+            i++;
+        }
+    } while (i <= j);
+    if (lo < j)
+        quickSortRecursive(base, lo, j, less);
+    if (i < hi)
+        quickSortRecursive(base, i, hi, less);
 }
 template void hkAlgorithm::quickSortRecursive<hkRootCdPoint, hkAlgorithm::lessRootCdPoint>(
     hkRootCdPoint*, int, int, hkAlgorithm::lessRootCdPoint);

@@ -242,33 +242,6 @@ void* __cdecl FUN_00c9f0a0(void** src, void** end, void** dst)
 }
 
 // ===========================================================================
-// @ 0x00c9f130  (free function)
-// ===========================================================================
-void __cdecl FUN_00c9f130(void* pv)
-{
-    int* p = (int*)pv;
-    PlanetStub* pm = (PlanetStub*)SP_PlanetModel0();
-    float tmp[3];
-    int* r = (int*)pm->FUN_00b81630(tmp, (float*)((char*)p + 0x14));
-    *(int*)((char*)p + 0x14) = r[0];
-    *(int*)((char*)p + 0x18) = r[1];
-    *(int*)((char*)p + 0x1c) = r[2];
-    int n = (p[1] - p[0]) / 0x3c;
-    if (n > 0) {
-        int off = 0;
-        do {
-            int* q = (int*)(p[0] + off);
-            int* r2 = (int*)pm->FUN_00b81630(tmp, (float*)q);
-            q[0] = r2[0];
-            q[1] = r2[1];
-            q[2] = r2[2];
-            off += 0x3c;
-            --n;
-        } while (n != 0);
-    }
-}
-
-// ===========================================================================
 // @ 0x00c9ef20
 // ===========================================================================
 u8 CStub::FUN_00c9ef20()
@@ -740,31 +713,6 @@ void CStub::FUN_00c9fd40(void* p)
 }
 
 // ===========================================================================
-// @ 0x00c9fdc0
-// ===========================================================================
-float* CStub::FUN_00c9fdc0(Vec3& out)
-{
-    if (*(int*)((char*)this + 0x284) == 0) {
-        char* sub = (char*)this + 0x34;
-        Vec3* p = (Vec3*)(**(void*(__thiscall***)(char*))(vpt(sub) + 0x2c))(sub);
-        out = *p;
-        return (float*)&out;
-    }
-    bool empty = *(unsigned int*)((char*)this + 0x228) == *(unsigned int*)((char*)this + 0x22c);
-    if (empty) {
-        out.x = *(float*)((char*)this + 0x23c);
-        out.y = *(float*)((char*)this + 0x240);
-        out.z = *(float*)((char*)this + 0x244);
-        return (float*)&out;
-    }
-    int p = *(int*)((char*)this + 0x22c);
-    out.x = *(float*)(p - 0x3c);
-    out.y = *(float*)(p - 0x38);
-    out.z = *(float*)(p - 0x34);
-    return (float*)&out;
-}
-
-// ===========================================================================
 // @ 0x00c9fe40
 // ===========================================================================
 u8 CStub::FUN_00c9fe40(void* p)
@@ -832,3 +780,101 @@ void CStub::FUN_00c9ff40(int a, float* out1, float* out2)
     }
     *out2 = *out1 - f;
 }
+
+// ---------------------------------------------------------------------------
+// 0x00c9fdc0: the same code as 0x00c9fdc0, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00c9fdc0 {
+struct Vector3 {
+    float x, y, z;
+    Vector3() {}
+    Vector3(const Vector3& v) : x(v.x), y(v.y), z(v.z) {}
+};
+struct Target {
+    Vector3 mPosition;
+    int     mnData0c[12];
+};
+// eastl::vector<Target>
+struct TargetVector {
+    typedef Target* iterator;
+    Target* mpBegin;
+    Target* mpEnd;
+    Target* mpCapacity;
+    int     mnAllocator;
+    Target* begin() { return mpBegin; }
+    Target* end() { return mpEnd; }
+    bool empty() const { return mpBegin == mpEnd; }
+    unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
+    Target& back()
+    {
+        return *(mpEnd - 1);
+    }
+};
+struct SpatialObject {
+    virtual void Slot00() = 0; virtual void Slot04() = 0; virtual void Slot08() = 0; virtual void Slot0c() = 0;
+    virtual void Slot10() = 0; virtual void Slot14() = 0; virtual void Slot18() = 0; virtual void Slot1c() = 0;
+    virtual void Slot20() = 0; virtual void Slot24() = 0; virtual void Slot28() = 0;
+    virtual const Vector3& GetPosition() = 0;                       // +0x2c
+};
+struct Vehicle {
+    char          mPad000[0x34];
+    SpatialObject& Object() { return *(SpatialObject*)(mObjectData); }
+    char          mObjectData[0x1f4];
+    TargetVector  mTargets;             // +0x228
+    int           mnData238;
+    Vector3       mvPosition;           // +0x23c
+    char          mPad248[0x3c];
+    int           mnState;              // +0x284
+    Vector3 GetTargetPosition();
+};
+
+// @ 0x00c9fdc0
+Vector3 Vehicle::GetTargetPosition()
+{
+    if (mnState == 0)
+        return Object().GetPosition();
+    if (mTargets.empty())
+        return mvPosition;
+    return mTargets.back().mPosition;
+}
+}  // namespace port_00c9fdc0
+
+// ---------------------------------------------------------------------------
+// 0x00c9f130: the same code as 0x00c9f130, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00c9f130 {
+struct Vector3 { float x, y, z; };
+struct PlanetModel {
+    Vector3 ClampToSurface(const Vector3& v);                       // 0x00b81630
+};
+PlanetModel* GetPlanetModel();                                      // 0x00b3d350
+struct RoutePoint {
+    Vector3 mPosition;
+    int     mnData0c[12];
+};
+// eastl::vector<RoutePoint>
+struct RoutePointVector {
+    RoutePoint* mpBegin;
+    RoutePoint* mpEnd;
+    RoutePoint* mpCapacity;
+    int         mnAllocator;
+    unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
+    RoutePoint& operator[](unsigned n) { return mpBegin[n]; }
+};
+struct Route {
+    RoutePointVector mPoints;
+    int              mnData10;
+    Vector3          mvStart;           // +0x14
+};
+
+// @ 0x00c9f130
+void __cdecl SnapToSurface(Route* pRoute)
+{
+    PlanetModel* const pModel = GetPlanetModel();
+    pRoute->mvStart = pModel->ClampToSurface(pRoute->mvStart);
+    const int n = (int)pRoute->mPoints.size();
+    for (int i = 0; i < n; ++i) {
+        pRoute->mPoints[i].mPosition = pModel->ClampToSurface(pRoute->mPoints[i].mPosition);
+    }
+}
+}  // namespace port_00c9f130

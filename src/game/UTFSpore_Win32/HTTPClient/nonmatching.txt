@@ -1,6 +1,5 @@
 # va  diff-bytes  reason
 00943f60   76  schedule: HTTPClient ctor; complete and same size (361 bytes), but the scheduler hoists the agent-length lea/vtbl constant loads and groups the 0xf8/0xfa stores differently. PROVEN EQUIVALENT (equivalent.txt) at the current source; the recorded proof lives in equivalent/00943f60.json (it was produced with the angr layer, which is unbuildable here, so `prove.py --recheck` reports UNKNOWN from the rename layer only). Re-run prove.py before touching the HTTPClientCtor source.
-00942290 334 regalloc: HTTPClient::ReadRawBody: complete; register/loop schedule differs (c2force derives no directives: the code shape itself differs); difftest FAIL (3/363 valid inputs, 70.4% coverage)
 009423d0 358 HTTPClient::ReadResponseLine: complete; line-scan register schedule differs; difftest PASS (237 valid inputs, 60.3% coverage)
 00942530 212 schedule: HTTPClient::DoJobUpdate: complete; timeout/notify branch layout differs (c2force derives no directives: the code shape itself differs); difftest FAIL (5/22 valid inputs, 20.9% coverage)
 00942690 479 HTTPClient::ReadResponseData: complete; 64-bit accumulation + buffer growth call sequence differs; difftest FAIL (1/325 valid, 38.0% coverage)

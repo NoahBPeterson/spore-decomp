@@ -1,0 +1,1 @@
+00d9f840  323  regalloc: 2026-12-19: 81 differing lines left: retail keeps the address of the grab data at +0x1a4 in esi and tests it for null, ours folds it into the action pointer

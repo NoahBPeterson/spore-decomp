@@ -2,3 +2,4 @@
 slices/s01122d50/s01122d50.cpp  ?addVertex@hkWingedEdge@@QAE?AW4WingedEdgeStatus@1@PAVTriangle@1@ABVhkVector4@@AAHAAPAUTriVertex@1@@Z  01123510  /vc71 /O2 /MD /Gy /TP
 slices/s01122d50/s01122d50.cpp  ?calculateTriangleData@Triangle@hkWingedEdge@@QAEXXZ  01122f70  /vc71 /O2 /MD /Gy /TP
 slices/s01122d50/s01122d50.cpp  ?addTetrahedron@hkWingedEdge@@QAEXXZ  01123580  /vc71 /O2 /MD /Gy /TP
+slices/s01122d50/s01122d50.cpp  ?findTriangleNearestOrigin@hkWingedEdge@@QAEPAVTriangle@1@PAV21@@Z  01123070  /vc71 /O2 /MD /Gy /TP

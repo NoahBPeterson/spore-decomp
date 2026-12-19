@@ -9,3 +9,4 @@ slices/s00bda190/s00bda190.cpp  ?AssignRefPairRange@@YAPAUcAutoRef12@@PAU1@00@Z 
 slices/s00bda190/s00bda190.cpp  ??0cCulturalTarget@Simulator@@QAE@XZ  00bdab60  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s00bda190/s00bda190.cpp  ?SerializeTradePartners@@YAXPAUcObjectStream@@PBUcPtrVec@@@Z  00bda470  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s00bda190/s00bda190.cpp  ?CountBuildings@cCity@@QAEHHH@Z  00bda190  /O2 /MD /Gy /TP /arch:SSE /fp:fast
+slices/s00bda190/s00bda190.cpp  ?FindNearest@Herd@port_00bdb280@@QAEPAUCreature@2@H@Z  00bdb280  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

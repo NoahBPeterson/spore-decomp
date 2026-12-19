@@ -126,12 +126,18 @@ public:
 };
 
 // hkSimulation's data members (the shared header only spells out its vtable).
+struct __declspec(align(16)) EntryPoint { uint32_t x, y, z, w; __forceinline void operator=(const EntryPoint& o) { x = o.x; y = o.y; z = o.z; w = o.w; } };
+struct EntryPair { uint32_t m_type; hkEntity* m_entityA; hkEntity* m_entityB; };
+struct EntryMaterial { uint32_t m_a, m_b; };
+struct EntryContact { EntryPoint m_position; EntryPoint m_normal; };
 struct hkSimulationEntityEntry
 {
-	uint32_t m_type;            // +0
-	hkEntity* m_entityA;        // +4
-	hkEntity* m_entityB;        // +8
-	uint32_t m_f3, m_f4, m_f5, m_f6, m_f7, m_f8, m_f9, m_f10, m_f11, m_f12, m_f13, m_f14, m_f15;   // +0xc..+0x3f
+	float m_time;               // +0
+	hkEntity* m_entities[2];    // +4
+	float m_separatingVelocity; // +0xc
+	uint32_t m_useSimpleHandling;  // +0x10
+	EntryMaterial m_material;   // +0x14
+	EntryContact m_contact;     // +0x20
 };
 struct hkSimulationArrays { hkSimulationEntityEntry* m_entries; int m_numEntries; };
 
@@ -239,9 +245,9 @@ void hkSimulation_removeEntity(hkSimulation* sim, hkEntity* entity)
 	hkSimulationArrays& arr = *(hkSimulationArrays*)((char*)sim + 0x18);
 	for (int i = 0; i < arr.m_numEntries; i++)
 	{
-		if (arr.m_entries[i].m_entityA == entity || arr.m_entries[i].m_entityB == entity)
+		if (arr.m_entries[i].m_entities[0] == entity || arr.m_entries[i].m_entities[1] == entity)
 		{
-			arr.m_numEntries = arr.m_numEntries - 1;
+			arr.m_numEntries--;
 			arr.m_entries[i] = arr.m_entries[arr.m_numEntries];
 			i--;
 		}

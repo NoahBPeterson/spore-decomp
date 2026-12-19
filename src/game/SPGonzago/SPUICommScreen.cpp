@@ -170,7 +170,7 @@ struct cPlayerEmpire {
 };
 }
 namespace SP {
-void* __stdcall RelationshipManager(cPlayerEmpire* pA, cPlayerEmpire* pB, int c);   // 0x00b3d2c0
+void* __stdcall RelationshipManager(uint32_t id, uint32_t playerId, int c);   // 0x00b3d2c0
 }
 namespace SP {
 float __fastcall FUN_00d00a10(void* pRelationship);     // 0x00d00a10
@@ -1489,17 +1489,17 @@ bool cBanRelationText::GetRelationText(cPlayerEmpire* pEmpire, const wchar_t** p
     cPlayerEmpire* pPlayerEmpire = (cPlayerEmpire*)GetPlayerEmpire();
     if (!FUN_00c313c0(pEmpire)) {
         *pOut = mNeutralText.GetText();
-        return result;
-    }
-    if (pEmpire != pPlayerEmpire) {
-        void* pRelationship = RelationshipManager(pEmpire, pPlayerEmpire, 0);
-        float strength = FUN_00d00a10(pRelationship);
-        if (0.0f < strength) {
+    } else if (pEmpire != pPlayerEmpire) {
+        uint32_t playerId = pPlayerEmpire->mEmpireId;
+        uint32_t id = pEmpire->mEmpireId;
+        if (FUN_00d00a10(RelationshipManager(id, playerId, 0)) < 0.0f)
             *pOut = mHostileText.GetText();
-            return result;
-        }
+        else
+            result = true;
+    } else {
+        result = true;
     }
-    return true;
+    return result;
 }
 }  // namespace SP
 

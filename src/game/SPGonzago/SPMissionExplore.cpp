@@ -3,6 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "EA/Allocator/GlobalOperators.h"
+#include "write_container.h"   // 0x00c51440: explicit ContainerWriter::WriteVector instantiation
 #include "game/types.h"
 #include "SP/cEmpire.h"
 #include "SP/cPlanet.h"
@@ -18,6 +19,18 @@ struct H_00c4c2b0 {  // defined in SPGonzago/MoreSmallFunctions.cpp
 };
 void operator delete[](void*);  // 0x00f47380
 void* FUN_010666a0();  // 0x010666a0
+
+// visited-city record used by the 0x00c51440 ContainerWriter::WriteVector instantiation (0x14 bytes).
+namespace SP {
+struct Vec3_s00c51440 { float x, y, z; };
+struct tCityVisitInfo {
+    Vec3_s00c51440 mPosition;   // +0x00
+    bool           mbVisited;   // +0x0c
+    uint8_t        pad0d;
+    uint16_t       pad0e;
+    float          mEffectHeight;  // +0x10
+};  // 0x14 bytes
+}
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" void  __cdecl GetPropertyAsKey_006a1250(void* a, int key, void* out) throw(...);           // 0x006a1250 SP::GetPropertyAsKey
@@ -364,6 +377,12 @@ int Mob::FUN_00c50eb0()
     }
     return ((::H_00c4c2b0*)this)->f();
 }
+
+// ---- moved from slice s00c50f00: visited-city vector writer (0x00c51440) ----
+// @ 0x00c51440
+namespace ContainerWriter {
+template bool WriteVector<List<Object<SP::tCityVisitInfo> > >(Writer*, const char*, const List<Object<SP::tCityVisitInfo> >::Vector*);
+}  // namespace ContainerWriter
 
 // @ 0x00c5bd00
 void* __fastcall FUN_00c5bd00(cRaidPlunderEvent* self, void* dummy, u32 flags)

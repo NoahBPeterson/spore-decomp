@@ -79,3 +79,4 @@
 ../src/game/SPTerrain/SPTerrainSphere.cpp  ?FUN_00f98800@@YIXPAUTerrainSphere@@PAXPAUVec3@@2@Z  00f98800  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainSphere.cpp  ?FUN_00f9ada0@@YAPAMPAMPBM@Z  00f9ada0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainSphere.cpp  ?FUN_00fa3b30@cTerrainSphere_s00fa_3860@@QAEXXZ  00fa3b30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPTerrain/SPTerrainSphere.cpp  ?ResetQuadsCaller@cTerrainSphere_s00fa_9300@@QAEXXZ  00fa9b50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

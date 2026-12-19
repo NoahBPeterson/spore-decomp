@@ -1015,3 +1015,70 @@ void ScrollbarDrawable::Paint(RenderContext_s0098_2780* rc, const float* r, cons
     }
 }
 }}  // namespace EA::UTFWinControls
+
+// ---- items of slice s00983790 begin (stand-ins mirror the slice's class layout byte-for-byte; base-class names
+//       carry the _s009838a0 suffix because the canonical versions live in headers under src/game/include)
+namespace EA { namespace UTFWinControls { namespace ScrollbarConstruction {
+class Image_s009838a0;
+class RenderContext_s009838a0;
+struct DrawParams_s009838a0;
+struct SerInfo_s009838a0;
+struct RectF_s009838a0;
+struct PointI_s009838a0;
+struct PointF_s009838a0;
+
+class IRefCount_s009838a0 { public:
+    virtual int AddRef() = 0;
+    virtual int Release() = 0;
+    IRefCount_s009838a0() {}
+};
+class IUnknown32_s009838a0 : public IRefCount_s009838a0 { public:
+    virtual ~IUnknown32_s009838a0();
+    virtual void* AsInterface(unsigned int id) = 0;
+};
+class IDrawable_s009838a0 : public IUnknown32_s009838a0 { public:
+    virtual void CreateRenderables(RenderContext_s009838a0&, const RectF_s009838a0&, const DrawParams_s009838a0&) = 0;
+    virtual bool HitTest(const RectF_s009838a0&, const PointI_s009838a0&, const DrawParams_s009838a0&) const = 0;
+    virtual bool GetNaturalSize(PointF_s009838a0&, unsigned int, unsigned int) const = 0;
+    virtual bool QueryAttribute(unsigned int, unsigned int&) const = 0;
+};
+class ISerializable_s009838a0 : public IUnknown32_s009838a0 { public:
+    virtual void GetSerializationInfo(SerInfo_s009838a0&) = 0;
+    virtual unsigned int GetClassId() const = 0;
+};
+class MultiHeapObject_s009838a0 { public:
+    static void operator delete(void*); // 0x00951330
+};
+class CustomDrawable_s009838a0 : public IDrawable_s009838a0, public ISerializable_s009838a0, public MultiHeapObject_s009838a0 { public:
+    int mRefCount;
+    CustomDrawable_s009838a0() : mRefCount(0) {}
+};
+class IScrollbarDrawable_s009838a0 : public IUnknown32_s009838a0 { public:
+    virtual IDrawable_s009838a0* AsIDrawable() = 0;
+    virtual void SetComponentImage(unsigned int, const Image_s009838a0*) = 0;
+};
+class ScrollbarDrawableView : public CustomDrawable_s009838a0, public IScrollbarDrawable_s009838a0 { public:
+    virtual int AddRef(); // 0x00980320
+    virtual int Release(); // 0x009800e0
+    virtual ~ScrollbarDrawableView(); // 0x00982710
+    virtual void* AsInterface(unsigned int); // 0x009817c0
+    virtual void CreateRenderables(RenderContext_s009838a0&, const RectF_s009838a0&, const DrawParams_s009838a0&); // 0x00982780
+    virtual bool HitTest(const RectF_s009838a0&, const PointI_s009838a0&, const DrawParams_s009838a0&) const; // 0x005ac970
+    virtual bool GetNaturalSize(PointF_s009838a0&, unsigned int, unsigned int) const; // 0x00981800
+    virtual bool QueryAttribute(unsigned int, unsigned int&) const; // 0x00950ea0
+    virtual void GetSerializationInfo(SerInfo_s009838a0&); // 0x009826e0
+    virtual unsigned int GetClassId() const; // 0x009817b0
+    virtual IDrawable_s009838a0* AsIDrawable(); // 0x0096ff50
+    virtual void SetComponentImage(unsigned int, const Image_s009838a0*); // 0x00981860
+    Image_s009838a0* mpImages[7];
+    ScrollbarDrawableView();
+};
+typedef char ScrollbarDrawableViewSize_s009838a0[(sizeof(ScrollbarDrawableView) == 0x2c) ? 1 : -1];
+
+// @ 0x009838a0
+ScrollbarDrawableView::ScrollbarDrawableView() {
+    mpImages[0] = 0; mpImages[1] = 0; mpImages[2] = 0; mpImages[3] = 0;
+    mpImages[4] = 0; mpImages[5] = 0; mpImages[6] = 0;
+}
+}}}  // namespace EA::UTFWinControls::ScrollbarConstruction
+// ---- items of slice s00983790 end

@@ -16,3 +16,4 @@
 ../src/game/SPAudio/_at_00a40000.cpp  _FUN_00a4a220  00a4a220  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/_at_00a40000.cpp  ?pd_defaultsymbol@Eapd@Audio@EA@@YAXPAPAUt_class@123@Ut_symbol@123@@Z  00a47d00  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/_at_00a40000.cpp  ?Run@FactoryObj@@QAEDHPAHHH@Z  00a417b0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPAudio/_at_00a40000.cpp  ?BeginLoad@AudioReader_00a418b0@@QAEEHHHH@Z  00a418b0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /EHsc /GS- /Isrc/game/include

@@ -1,3 +1,4 @@
 # source (relative to match/)   symbol   original VA   [cl flags override]
 slices/s010fbd10/s010fbd10.cpp  _hkAgentNnTrack_appendCopy  010fbd10  /O2 /MD /Gy /TP /vc71
 slices/s010fbd10/s010fbd10.cpp  __hkAgentNnMachine_DestroyAgent  010fbf80  /O2 /MD /Gy /TP /vc71
+slices/s010fbd10/s010fbd10.cpp  __hkAgentNnMachine_CreateAgent  010fbdb0  /O2 /MD /Gy /TP /vc71

@@ -888,14 +888,15 @@ struct JobList : ListNode {
         mpPrev = pNode;
     }
 };
+static const int kTimeoutNone = -1;                                 // wait without a limit
 struct Mutex {
     int mData[1];
-    void Lock(const char* pName);   // 0x009221b0
+    void Lock(const int& timeout);  // 0x009221b0
     void Unlock();                  // 0x00922270
 };
 struct ScopedLock {
     Mutex* mpMutex;
-    ScopedLock(Mutex& mutex, const char* pName) : mpMutex(&mutex) { mpMutex->Lock(pName); }
+    ScopedLock(Mutex& mutex, const int& timeout) : mpMutex(&mutex) { mpMutex->Lock(timeout); }
     ~ScopedLock() { mpMutex->Unlock(); }
 };
 extern int gnNextJob;               // 0x0162fc64
@@ -920,7 +921,7 @@ int Renderer::AddFirstJob(Object* pObject, int nParam, const JobState& state)
         job.mState.mpFirst->AddRef();
     if (job.mState.mpSecond)
         job.mState.mpSecond->AddRef();
-    ScopedLock lock(mMutex, "Renderer");
+    ScopedLock lock(mMutex, kTimeoutNone);
     mJobs.push_back(job);
     return job.mnID;
 }
@@ -993,14 +994,15 @@ struct JobList : ListNode {
         mpPrev = pNode;
     }
 };
+static const int kTimeoutNone = -1;                                 // wait without a limit
 struct Mutex {
     int mData[1];
-    void Lock(const char* pName);   // 0x009221b0
+    void Lock(const int& timeout);  // 0x009221b0
     void Unlock();                  // 0x00922270
 };
 struct ScopedLock {
     Mutex* mpMutex;
-    ScopedLock(Mutex& mutex, const char* pName) : mpMutex(&mutex) { mpMutex->Lock(pName); }
+    ScopedLock(Mutex& mutex, const int& timeout) : mpMutex(&mutex) { mpMutex->Lock(timeout); }
     ~ScopedLock() { mpMutex->Unlock(); }
 };
 extern int gnNextJob;               // 0x0162fc64
@@ -1025,7 +1027,7 @@ int Renderer::AddSecondJob(Object* pObject, int nParam, const JobState& state)
         job.mState.mpFirst->AddRef();
     if (job.mState.mpSecond)
         job.mState.mpSecond->AddRef();
-    ScopedLock lock(mMutex, "Renderer");
+    ScopedLock lock(mMutex, kTimeoutNone);
     mJobs.push_back(job);
     return job.mnID;
 }

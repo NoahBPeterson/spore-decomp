@@ -7,3 +7,4 @@ slices/s010c2890/s010c2890.cpp  ?getSupportingVertex@hkSphereShape@@UBEXABUhkVec
 slices/s010c2890/s010c2890.cpp  ?convertVertexIdsToVertices@hkSphereShape@@UBEXPBGHPAUhkVector4@@@Z  010c37b0  /vc71 /O2 /MD /Gy /TP
 slices/s010c2890/s010c2890.cpp  ?getFirstVertex@hkSphereShape@@UBEXAAUhkVector4@@@Z  010c37e0  /vc71 /O2 /MD /Gy /TP
 slices/s010c2890/s010c2890.cpp  ?getAabb@hkSphereShape@@UBEXABUhkTransform@@MAAUhkAabb@@@Z  010c3800  /vc71 /O2 /MD /Gy /TP
+slices/s010c2890/s010c2890.cpp  ?getMaximumProjection@hkShape@@UBEMABUhkVector4@@@Z  010c3510  /vc71 /O2 /MD /Gy /TP

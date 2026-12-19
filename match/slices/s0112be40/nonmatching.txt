@@ -5,12 +5,11 @@
 # difftest verdicts are at the end of the file.
                the original; ours emits an equivalent compare chain.  Semantics identical.
                flags /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE
-0112bfa0 334  getMemberSize: 28-way type dispatch rebuilt from the original jump table; the
                original tail-merges the 19 scalar cases into one getSizeInBytes block, ours
                duplicates the call per case (correct, much larger).
                flags /O2 /MD /Gy /EHsc /TP
                a different register assignment.  flags /O2 /MD /Gy /EHsc /TP
-0112c220 454  computeMemberOffsets: the per-member offset/alignment walk is complete and
+0112c220 454  regalloc: (2026-12-19) 57 diff lines left: the main loop and the rounding at the end match; the class map and the index swap ebp and ebx, and retail keeps a zero in esi. Earlier: computeMemberOffsets: the per-member offset/alignment walk is complete and
                passes difftest, but the original folds several helper calls (/GL) that a
                single-object rebuild keeps out of line.
                flags /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE

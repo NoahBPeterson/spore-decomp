@@ -5,3 +5,4 @@
 ../src/game/UTFSpore_Win32/Scrollbar.cpp  ?RenderComponent@WinScrollbar@@QAEXPAXI@Z  00981d50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/Scrollbar.cpp  ?PickComponent@WinScrollbar@@QAEHMM@Z  00981e10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/Scrollbar.cpp  ?OnMouseMove@WinScrollbar@@QAE_NMMM@Z  00981b70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/Scrollbar.cpp  ??0ScrollbarDrawableView@ScrollbarConstruction@UTFWinControls@EA@@QAE@XZ  009838a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

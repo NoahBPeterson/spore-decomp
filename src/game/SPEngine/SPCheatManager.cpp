@@ -1323,3 +1323,84 @@ void CheatMgr::RemoveCommand(const char* name)
         operator delete(it);
     }
 }
+
+// ---- items of slice s0067fab0 begin
+// Multi-base App::CheatManager constructor: install the ref-count base vtable
+// at +4, zero the refcount, install the two primary vtables, then set up the
+// three self-linked list heads (at +0x10, +0x2c and +0x4c) and trailing fields.
+// There is no header for this class under src/game/include, so a stand-in view
+// with the exact field offsets the retail constructor writes is used here.
+extern "C" char g_13ef094[];   // 0x013ef094 ??_7GmeRefCount@@6B@
+extern "C" char g_1401b78[];   // 0x01401b78 vtbl App::CheatManager
+extern "C" char g_1401b74[];   // 0x01401b74 vtbl App::CheatManager (second base)
+#pragma intrinsic(_ReadWriteBarrier)
+struct CheatManager_s0067fab0 {
+  void* vt0;        // +0x00
+  void* vt4;        // +0x04
+  unsigned f8;      // +0x08
+  unsigned char fc; // +0x0c
+  void* f10;        // +0x10
+  void* f14;        // +0x14
+  unsigned f18;     // +0x18
+  union { unsigned char f1c; unsigned f1cWord; }; // +0x1c (dword, then a byte)
+  unsigned f20;     // +0x20
+  unsigned pad24;   // +0x24 (unwritten gap)
+  unsigned char f28; // +0x28
+  void* f2c;        // +0x2c
+  void* f30;        // +0x30
+  unsigned f34;     // +0x34
+  union { unsigned f38; unsigned char f38Byte; }; // +0x38 (dword, then a byte)
+  unsigned f3c;     // +0x3c
+  unsigned pad40;   // +0x40 (unwritten gap)
+  unsigned f44;     // +0x44
+  unsigned pad48;   // +0x48 (unwritten gap)
+  void* f4c;        // +0x4c
+  void* f50;        // +0x50
+  unsigned f54;     // +0x54
+  unsigned char f58; // +0x58
+  unsigned f5c;     // +0x5c
+  unsigned pad60;   // +0x60 (unwritten gap)
+  unsigned char f64; // +0x64
+};
+
+// @ 0x0067fab0
+CheatManager_s0067fab0* __fastcall CheatManager_s0067fab0_ctor(CheatManager_s0067fab0* p) {
+  p->vt4 = g_13ef094;
+  _ReadWriteBarrier();
+  p->f8 = 0;
+  p->vt0 = g_1401b78;
+  p->vt4 = g_1401b74;
+  p->fc = 0;
+  p->f14 = 0; _ReadWriteBarrier();
+  p->f18 = 0; _ReadWriteBarrier();
+  p->f1cWord = 0; _ReadWriteBarrier();
+  p->f18 = 0; _ReadWriteBarrier();
+  p->f1c = 0; _ReadWriteBarrier();
+  p->f20 = 0;
+  _ReadWriteBarrier();
+  p->f10 = (char*)p + 0x10;
+  p->f14 = (char*)p + 0x10;
+  p->f28 = 0;
+  p->f30 = 0; p->f34 = 0; p->f38 = 0;
+  _ReadWriteBarrier();
+  p->f2c = (char*)p + 0x2c;
+  p->f30 = (char*)p + 0x2c;
+  p->f34 = 0;
+  p->f38Byte = 0;
+  p->f3c = 0;
+  p->f44 = 0;
+  p->f50 = 0;
+  _ReadWriteBarrier();
+  char* const n4c = (char*)p + 0x4c;
+  *(unsigned*)(n4c + 8) = 0;
+  *(unsigned*)(n4c + 0xc) = 0;
+  _ReadWriteBarrier();
+  p->f4c = n4c;
+  p->f50 = n4c;
+  p->f54 = 0;
+  p->f58 = 0;
+  p->f5c = 0;
+  p->f64 = 1;
+  return p;
+}
+// ---- items of slice s0067fab0 end

@@ -17,3 +17,4 @@ slices/s0112be40/s0112be40.cpp  ?freeSelf@AllocNode@@QAEXXZ  0112cdf0  /O2 /MD /
 slices/s0112be40/s0112be40.cpp  ?getOrCreate@VoiceList@@QAEPAXXZ  0112ce00  /O2 /MD /Gy /EHsc /TP /arch:SSE
 slices/s0112be40/s0112be40.cpp  ?convertClassVersion1Inplace@hkPackfileReader@@SAXPAVhkClass@@@Z  0112be40  /O2 /MD /Gy /EHsc /TP /arch:SSE
 slices/s0112be40/s0112be40.cpp  ?hkStructureLayout_getMemberAlignment@@YAHPAVhkClassMember@@IH@Z  0112c150  /vc71 /O2 /MD /Gy /TP
+slices/s0112be40/s0112be40.cpp  ?hkStructureLayout_getMemberSize@@YAIPAVhkClassMember@@PBEI@Z  0112bfa0  /vc71 /O2 /MD /Gy /TP
