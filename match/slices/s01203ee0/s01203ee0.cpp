@@ -19,6 +19,7 @@ typedef unsigned int uint32_t;
 // in ecx instead of framing it in a callee-saved register (which breaks the
 // byte-match of every caller).
 struct ExtC3   { void* f(int a1, int a2, int a3); };           // 0x012040b0
+struct ExtC1   { void g(); };                                  // 0x012041a0
 struct ExtC0b  { void h(); };                                  // 0x012044e0
 struct ExtCtor { void* ctor(int a2, uint32_t a3, int a6, int a7); }; // 0x01204680
 
@@ -284,14 +285,17 @@ int Tree::m01204380(unsigned* out)
 {
     char* t = (char*)this;
     while (*(int*)(t + 0x254) == 0) {
-        if (*(int*)(t + 0x250) == 0)
-            return 0;
-        while (*(int*)(t + (*(int*)(t + 0x250) + 4) * 0x10) == -1)
-            m012041a0();
-        int m = *(int*)(t + 0x250) - 1;
-        *(int*)(t + 0x250) = m;
-        *(int*)(t + 0x254) = *(int*)(t + (m + 5) * 0x10);
-        *(int*)(t + 0x258) = *(int*)(t + m * 0x10 + 0x54);
+        for (;;) {
+            if (*(int*)(t + 0x250) == 0)
+                return 0;
+            if (*(int*)(t + (*(int*)(t + 0x250) + 4) * 0x10) != -1)
+                break;
+            ((ExtC1*)this)->g();
+        }
+            int m = *(int*)(t + 0x250) - 1;
+            *(int*)(t + 0x250) = m;
+            *(int*)(t + 0x254) = *(int*)(t + (m + 5) * 0x10);
+            *(int*)(t + 0x258) = *(int*)(t + m * 0x10 + 0x54);
     }
     *out = *(unsigned*)(t + 0x258);
     *(int*)(t + 0x258) = *(int*)(t + 0x258) + 1;
