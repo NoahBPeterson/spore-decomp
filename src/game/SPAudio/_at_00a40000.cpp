@@ -796,37 +796,47 @@ AddRefObjView_a41710::~AddRefObjView_a41710()
     }
 }
 
-// @ 0x00a417b0
-struct AddRefObjHold
-{
-    AddRefObj* mp;
-    explicit AddRefObjHold(AddRefObj* p) : mp(p) { if (mp != 0) mp->AddRef(); }
-    ~AddRefObjHold() { if (mp != 0) mp->Release(); }
+struct AudioObjectBase_00a417b0 {
+    virtual void AddRef();   // +0x00
+    virtual void Release();   // +0x04
+    int mData[7];
+    AudioObjectBase_00a417b0();   // 0x008ddff0
 };
-
+struct AudioObject_00a417b0 : AudioObjectBase_00a417b0 {
+    AudioObject_00a417b0() {}
+    virtual void AddRef();
+    static void* operator new(size_t size, const char* name) { return ::operator new(size, name, 0, 0, 0, 0); }
+    static void operator delete(void* memory, const char* name);
+};
+struct AudioObjectRef_00a417b0 {
+    AudioObject_00a417b0* mpObject;
+    AudioObjectRef_00a417b0(AudioObject_00a417b0* object) : mpObject(object)
+    {
+        if (mpObject)
+            mpObject->AddRef();
+    }
+    ~AudioObjectRef_00a417b0()
+    {
+        if (mpObject)
+            mpObject->Release();
+    }
+    operator AudioObject_00a417b0*() const { return mpObject; }
+};
+// @ 0x00a417b0
 char FactoryObj::Run(int key, int* out, int a, int b)
 {
     char result = 0;
-    if (out == 0) return 0;
-    AddRefObj* raw = (AddRefObj*)operator new(0x20, "Audio", 0, 0, 0, 0);
-    if (raw != 0) {
-        raw->CTor();
-        *(int*)raw = (int)PTR_AddRef_01453c30;
-    }
-    AddRefObjHold obj(raw);
-    if (obj.mp != 0) {
-        bool store = false;
-        if (key == 0) {
-            result = 1;
-            store = true;
-        } else {
-            result = Create(key, (int*)obj.mp, a, b);
-            if (result != 0)
-                store = true;
-        }
-        if (store) {
-            *out = (int)obj.mp;
-            obj.mp->AddRef();
+    if (out) {
+        AudioObjectRef_00a417b0 object(new ("Audio") AudioObject_00a417b0());
+        if (object) {
+            if (key)
+                result = Create(key, (int*)(AudioObject_00a417b0*)object, a, b);
+            else
+                result = 1;
+            if (result) {
+                *out = (int)(AudioObject_00a417b0*)object;
+                object.mpObject->AddRef();
+            }
         }
     }
     return result;
