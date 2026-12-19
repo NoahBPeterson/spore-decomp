@@ -36,3 +36,84 @@ extern "C" int __fastcall FUN_0089a620(char* self, int edx_unused, int a4)
     }
     return (int)(t1001);
 }
+
+// ---------------------------------------------------------------------------
+// 0x0089a7d0: the same code as 0x0089a7d0, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_0089a7d0 {
+struct Value {
+    int mnData[4];
+};
+bool __cdecl IsLess(const Value& a, const Value& b);                // 0x008859f0
+struct Compare {
+    bool operator()(const Value& a, const Value& b) const { return IsLess(a, b); }
+};
+struct NodeBase {
+    NodeBase* mpNodeRight;
+    NodeBase* mpNodeLeft;
+    NodeBase* mpNodeParent;
+    char      mColor;
+};
+struct Node : NodeBase {
+    Value mValue;                       // +0x10
+};
+enum Side { kSideLeft, kSideRight };
+NodeBase* __cdecl RBTreeDecrement(const NodeBase* pNode);          // 0x009215c0
+void __cdecl RBTreeInsert(NodeBase* pNode, NodeBase* pParent, NodeBase* pAnchor, Side side);  // 0x009216a0
+struct Iterator {
+    Node* mpNode;
+    Iterator(Node* p) : mpNode(p) {}
+};
+struct Result {
+    Iterator first;
+    bool     second;
+    Result(const Iterator& a, bool b) : first(a), second(b) {}
+};
+// eastl::set<Value, Compare>
+struct Tree {
+    Compare  compare;
+    NodeBase mAnchor;                   // +0x04
+    int      mnSize;                    // +0x14
+    Node* DoCreateNode(const Value& value);                         // 0x00898f30
+    __forceinline Node* DoInsertValueImpl(Node* pParent, const Value& value)
+    {
+        Side side;
+        if (pParent == &mAnchor || compare(value, pParent->mValue))
+            side = kSideLeft;
+        else
+            side = kSideRight;
+        Node* const pNode = DoCreateNode(value);
+        RBTreeInsert(pNode, pParent, &mAnchor, side);
+        ++mnSize;
+        return pNode;
+    }
+    Result DoInsertValue(const Value& value, int);
+};
+
+// @ 0x0089a7d0
+Result Tree::DoInsertValue(const Value& value, int)
+{
+    Node* pCurrent = (Node*)mAnchor.mpNodeParent;
+    Node* pLowerBound = (Node*)&mAnchor;
+    bool bLess = true;
+    while (pCurrent) {
+        bLess = compare(value, pCurrent->mValue);
+        pLowerBound = pCurrent;
+        if (bLess)
+            pCurrent = (Node*)pCurrent->mpNodeLeft;
+        else
+            pCurrent = (Node*)pCurrent->mpNodeRight;
+    }
+    Node* const pParent = pLowerBound;
+    if (bLess) {
+        if (pLowerBound != (Node*)mAnchor.mpNodeLeft) {
+            pLowerBound = (Node*)RBTreeDecrement(pLowerBound);
+        } else {
+            return Result(DoInsertValueImpl(pLowerBound, value), true);
+        }
+    }
+    if (compare(pLowerBound->mValue, value))
+        return Result(DoInsertValueImpl(pParent, value), true);
+    return Result(Iterator(pLowerBound), false);
+}
+}  // namespace port_0089a7d0
