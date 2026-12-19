@@ -457,49 +457,43 @@ int VertexDescriptor::Create(VertexDescriptor* pDesc)
 // @ 0x011f2d20
 void VertexDescriptor::Destroy(VertexDescriptor* pDesc)
 {
-    VertexDescriptor* pPrev = 0;
-    VertexDescriptor* p = g_vertexDescriptorHead;
-    while (p != 0) {
-        if (p->mu16Count == pDesc->mu16Count && p->mHash == pDesc->mHash) {
-            u32 n = (u32)p->mu16Count * 0xc;
-            if (memcmp(&p->mElements[0], &pDesc->mElements[0], n) == 0)
+    VertexDescriptor* previous = 0;
+    VertexDescriptor* p;
+    for (p = g_vertexDescriptorHead; p != 0; p = p->mpNext) {
+        if (pDesc->mu16Count == p->mu16Count && pDesc->mHash == p->mHash) {
+            const int order = memcmp(pDesc->mElements, p->mElements, p->mu16Count * sizeof(VDElement));
+            if (order == 0)
                 break;
         }
-        pPrev = p;
-        p = p->mpNext;
+        previous = p;
     }
-
     if (p == pDesc) {
-        VertexDescriptor* pNext = p->mpPrev;
         if (p == g_vertexDescriptorHead) {
-            if (pNext == 0) {
-                g_vertexDescriptorHead = p->mpNext;
-            } else {
-                g_vertexDescriptorHead = pNext;
+            if (p->mpPrev != 0) {
+                g_vertexDescriptorHead = p->mpPrev;
                 p->mpPrev->mpNext = p->mpNext;
-            }
-        } else if (pNext == 0) {
-            pPrev->mpNext = p->mpNext;
+            } else
+                g_vertexDescriptorHead = p->mpNext;
         } else {
-            pPrev->mpNext = p->mpPrev;
-            p->mpPrev->mpNext = p->mpNext;
+            if (p->mpPrev != 0) {
+                previous->mpNext = p->mpPrev;
+                p->mpPrev->mpNext = p->mpNext;
+            } else
+                previous->mpNext = p->mpNext;
         }
     } else {
-        pPrev = 0;
-        while (p != 0) {
+        VertexDescriptor* last = 0;
+        for (; p != 0; p = p->mpPrev) {
             if (p == pDesc) {
-                if (pPrev != 0)
-                    pPrev->mpPrev = p->mpPrev;
+                if (last != 0)
+                    last->mpPrev = p->mpPrev;
                 break;
             }
-            pPrev = p;
-            p = p->mpPrev;
+            last = p;
         }
     }
-
-    void* pDecl = pDesc->mpD3DDecl;
-    if (pDecl != 0) {
-        (*(void(__stdcall**)(void*))((char*)*(void**)pDecl + 8))(pDecl);
+    if (pDesc->mpD3DDecl != 0) {
+        (*(u32(__stdcall**)(void*))(*(char**)pDesc->mpD3DDecl + 8))(pDesc->mpD3DDecl);
         if (g_vertexDescriptorActive == pDesc->mpD3DDecl)
             g_vertexDescriptorActive = 0;
         pDesc->mpD3DDecl = 0;
