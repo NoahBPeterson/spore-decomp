@@ -1925,24 +1925,28 @@ extern "C" int READ_REAL(TsiStream* s)
 // @ 0x008ba7c0
 extern "C" uint32 READ_INTEGER(TsiStream* s, int tag)
 {
-    uint32 v = 0;
+    int v = 0;
 
     if (tag == 0x1c) {
-        v = ts_readByte(s);
+        v = ts_readInt8(s);
+        v <<= 8;
+        v |= ts_readInt8(s);
     } else if (tag == 0x1d) {
-        v = ts_readByte(s);
-        v = (v << 8) | ts_readByte(s);
-        v = (v << 8) | ts_readByte(s);
+        v = ts_readInt8(s);
+        v <<= 8;
+        v |= ts_readInt8(s);
+        v <<= 8;
+        v |= ts_readInt8(s);
+        v <<= 8;
+        v |= ts_readInt8(s);
     } else if (tag <= 0xf6) {
-        return (uint32)(tag - 0x8b);
+        v = tag - 0x8b;
     } else if (tag <= 0xfa) {
-        return (uint32)(tag * 0x100 - 0xf694 + ts_readByte(s));
+        v = (tag - 0xf7) * 0x100 + ts_readInt8(s) + 0x6c;
     } else if (tag <= 0xfe) {
-        return (uint32)(0xfa94 - tag * 0x100 - ts_readByte(s));
-    } else {
-        return 0;
+        v = -(tag - 0xfb) * 0x100 - ts_readInt8(s) - 0x6c;
     }
-    return (v << 8) | ts_readByte(s);
+    return v;
 }
 
 // @ 0x008bad10
