@@ -275,16 +275,6 @@ typedef cIParser_s0084_1370 cIParser;
 // string8 helpers that live in this slice -------------------------------------------------------
 namespace eastl {
 
-// @ 0x008417c0
-int string8_s0084_1370::compare(unsigned pos, unsigned n, const char* p) const
-{
-    const int n1 = (int)(mpEnd - mpBegin) - (int)pos;
-    const int n2 = (int)CharStrlen(p);
-    const int nMin = (int)min_alt((unsigned)n1, n);
-    const int r = CompareBytes(mpBegin + pos, p, (unsigned)min_alt(n2, nMin));
-    return (r != 0) ? r : (nMin < n2 ? -1 : (nMin > n2 ? 1 : 0));
-}
-
 // @ 0x00841d00
 int string8_s0084_1370::find(const char* p, unsigned pos) const
 {
@@ -760,3 +750,37 @@ int cEqFunction_s0084_1370::EvalInt(const char** p, EA::ArgScript::cExpression_s
     pExpr->EvalExpectCharThrow(*p, ')');
     return String8Equals(&a, &b) != 0;
 }
+
+// ---------------------------------------------------------------------------
+// 0x008417c0: the same code as 0x008417c0, for the type used here.
+// ---------------------------------------------------------------------------
+extern "C" unsigned __cdecl strlen(const char* p);
+#pragma intrinsic(strlen)
+namespace port_008417c0 {
+int __cdecl Compare(const char* p1, const char* p2, unsigned n);       // 0x005f7870
+template <class T> static inline const T& MinAlt(const T& a, const T& b) { return b < a ? b : a; }
+template <class T> static inline const T& MaxAlt(const T& a, const T& b) { return a < b ? b : a; }
+static inline unsigned CharStrlen(const char* p) { return (unsigned)strlen(p); }
+// eastl::basic_string<char>
+struct String {
+    char* mpBegin;
+    char* mpEnd;
+    char* mpCapacity;
+    int   mnAllocator;
+    static int compare(const char* pBegin1, const char* pEnd1, const char* pBegin2, const char* pEnd2)
+    {
+        const int n1 = (int)(pEnd1 - pBegin1);
+        const int n2 = (int)(pEnd2 - pBegin2);
+        const int nMin = MinAlt(n1, n2);
+        const int nResult = Compare(pBegin1, pBegin2, (unsigned)nMin);
+        return nResult ? nResult : (n1 < n2 ? -1 : (n1 > n2 ? 1 : 0));
+    }
+    int compare(unsigned nPosition, unsigned n, const char* p) const;
+};
+
+// @ 0x008417c0
+int String::compare(unsigned nPosition, unsigned n, const char* p) const
+{
+    return compare(mpBegin + nPosition, mpBegin + nPosition + MinAlt(n, (unsigned)(mpEnd - mpBegin) - nPosition), p, p + CharStrlen(p));
+}
+}  // namespace port_008417c0
