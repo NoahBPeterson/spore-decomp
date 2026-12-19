@@ -261,29 +261,6 @@ AInfo8c* Vec8c::insert(AInfo8c* pos, const AInfo8c* value) {
     return (AInfo8c*)mid;
 }
 
-// @ 0x007f8b50
-// resize: __thiscall ret 4 (this = vector)
-void Vec8c::resize(uint32_t n) {
-    Vec8c* v = this;
-    AInfo8c* first = v->mpBegin;
-    AInfo8c* end   = v->mpEnd;
-    uint32_t have  = (uint32_t)(((char*)end - (char*)first) / 0x8c);
-    if (have < n) {
-        AInfo8cBuf tmp;
-        InfoDefault((AInfo8c*)&tmp);
-        v->insert(end, n - have, (const AInfo8c*)&tmp);
-        IRef* b = *(IRef**)((char*)&tmp + 0x84);
-        IRef* a = *(IRef**)((char*)&tmp + 0x10);
-        if (b != 0) b->Release();
-        if (a != 0) {
-            a->Release();
-            return;
-        }
-    } else {
-        v->erase((AInfo8c*)((char*)first + n * 0x8c), end);
-    }
-}
-
 // @ 0x007f90f0
 // reserve: __thiscall ret 4 (this = vector)
 void Vec8c::reserve(uint32_t n) {
@@ -526,3 +503,55 @@ void* FUN_007f9340(void** p, void** out) {
     p[1] = (void*)0x7f9230;
     return p;
 }
+
+// ---------------------------------------------------------------------------
+// 0x007f8b50: the same code as 0x007f8b50, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_007f8b50 {
+struct Object {
+    virtual int AddRef() = 0;
+    virtual int Release() = 0;
+};
+struct ObjectRef {
+    Object* mpObject;
+    ObjectRef() : mpObject(0) {}
+    ~ObjectRef() { if (mpObject) mpObject->Release(); }
+};
+struct IAnim { virtual void Update(); };
+struct IWindowProc { virtual void Handle(); };
+struct IListener { virtual void Notify(); };
+struct RefCounted : IWindowProc {
+    int mnRefCount;
+    RefCounted() {}
+};
+struct AnimInfo : IAnim, RefCounted, IListener {
+    ObjectRef mpWindow;             // +0x10
+    int       mnData14[28];
+    ObjectRef mpTarget;             // +0x84
+    int       mnData88;
+    AnimInfo() {}
+    virtual void Update();
+    virtual void Handle();
+    virtual void Notify();
+};
+// eastl::vector
+struct AnimInfoVector {
+    AnimInfo* mpBegin;
+    AnimInfo* mpEnd;
+    AnimInfo* mpCapacity;
+    unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
+    void DoInsertValues(AnimInfo* position, unsigned n, const AnimInfo& value); // 0x007f85b0
+    AnimInfo* erase(AnimInfo* first, AnimInfo* last);               // 0x007f8540
+    void insert(AnimInfo* position, unsigned n, const AnimInfo& value) { DoInsertValues(position, n, value); }
+    void resize(unsigned n);
+};
+
+// @ 0x007f8b50
+void AnimInfoVector::resize(unsigned n)
+{
+    if (n > (unsigned)(mpEnd - mpBegin))
+        insert(mpEnd, n - (unsigned)(mpEnd - mpBegin), AnimInfo());
+    else
+        erase(mpBegin + n, mpEnd);
+}
+}  // namespace port_007f8b50

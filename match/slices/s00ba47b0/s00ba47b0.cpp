@@ -391,28 +391,6 @@ int* GoalVec::Emplace(char* pos, char* src) {
     return (int*)(self->begin + idx * 0xb0);
 }
 
-// ---------------------------------------------------------------- 0x00ba4e60
-// @ 0x00BA4E60
-char* GoalVec::FindOrAdd(uint* key) {
-    GoalVec* self = this;
-    MapNode* end = (MapNode*)self->end;
-    MapNode* found = (MapNode*)FUN_00c72540(self->begin, end, key, self->flags14);
-    if (found == end || *key < *(uint*)found) {
-        char* tmp = (char*)FUN_00ba2f90();
-        uint k = *key;
-        FUN_00ba3ca0(tmp);
-        end = (MapNode*)self->end;
-        MapNode* lo = (found == end || *(uint*)found <= k) ? found : (MapNode*)self->begin;
-        MapNode* hi = (found == end || *(uint*)found <= k) ? end : found;
-        found = (MapNode*)FUN_00c72540(lo, hi, &k, self->flags14);
-        if (found == end || k < *(uint*)found)
-            found = (MapNode*)self->Emplace((char*)found, (char*)&k);
-        FUN_00ba2f20(tmp);
-        FUN_00ba2f20(tmp + 0xc0);
-    }
-    return (char*)found + 8;
-}
-
 // ---------------------------------------------------------------- 0x00ba4f30
 // @ 0x00BA4F30
 int __cdecl FUN_00ba4f30(int* obj) {
@@ -679,3 +657,73 @@ void CursorProvider::UpdateEntry(uint key, int a, int b, int c,
         }
     }
 }
+
+// ---------------------------------------------------------------------------
+// 0x00ba4e60: the same code as 0x00ba4e60, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00ba4e60 {
+struct Goal {
+    __int64 mnData00[21];
+    Goal();                                                         // 0x00ba2f90
+    Goal(const Goal& x);                                            // 0x00ba3ca0
+    ~Goal();                                                        // 0x00ba2f20
+};
+struct Value {
+    unsigned first;
+    Goal     second;                // +0x08
+    Value(const unsigned& k, const Goal& v) : first(k), second(v) {}
+};
+struct Compare {
+    bool operator()(unsigned a, unsigned b) const { return a < b; }
+};
+// The body is here, as in the original template: cl then knows that the search changes nothing.
+__declspec(noinline) Value* __cdecl lower_bound(Value* first, Value* last, const unsigned& key, Compare compare) // 0x00c72540
+{
+    int d = (int)(last - first);
+    while (d > 0) {
+        Value* i = first;
+        const int d2 = d >> 1;
+        i += d2;
+        if (compare(i->first, key)) {
+            first = ++i;
+            d -= d2 + 1;
+        }
+        else
+            d = d2;
+    }
+    return first;
+}
+// eastl::vector_map
+struct GoalMap {
+    Value*  mpBegin;
+    Value*  mpEnd;
+    Value*  mpCapacity;
+    int     mnAllocator[2];
+    Compare mCompare;               // +0x14
+    Value* begin() { return mpBegin; }
+    Value* end() { return mpEnd; }
+    Value* lower_bound(const unsigned& key) { return port_00ba4e60::lower_bound(begin(), end(), key, mCompare); }
+    Value* DoInsert(Value* position, const Value& value);           // 0x00ba4de0
+    Value* insert(Value* position, const Value& value)
+    {
+        Value* it;
+        if (position != end() && value.first < position->first)
+            it = port_00ba4e60::lower_bound(begin(), position, value.first, mCompare);
+        else
+            it = port_00ba4e60::lower_bound(position, end(), value.first, mCompare);
+        if (it == end() || value.first < it->first)
+            it = DoInsert(it, value);
+        return it;
+    }
+    Goal& operator[](const unsigned& key);
+};
+
+// @ 0x00ba4e60
+Goal& GoalMap::operator[](const unsigned& key)
+{
+    Value* it = lower_bound(key);
+    if (it == end() || key < it->first)
+        it = insert(it, Value(key, Goal()));
+    return it->second;
+}
+}  // namespace port_00ba4e60

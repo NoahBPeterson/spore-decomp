@@ -331,20 +331,6 @@ struct deque {
     iterator erase(iterator first, iterator last);       // 0x0060f4a0
 };
 
-// @ 0x60eaf0
-template <class T, int kSubarraySize>
-bool deque<T, kSubarraySize>::Add(cITransaction* pTransaction, bool bFront) {
-    if (!pTransaction) return false;
-    if (!bFront) {
-        AutoRefCount<cITransaction> refTransaction(pTransaction);
-        push_back(refTransaction);
-    } else {
-        AutoRefCount<cITransaction> refTransaction(pTransaction);
-        push_front(refTransaction);
-    }
-    return true;
-}
-
 // @ 0x60f700
 template <class T, int kSubarraySize>
 typename deque<T, kSubarraySize>::iterator deque<T, kSubarraySize>::erase(iterator position) {
@@ -662,3 +648,95 @@ struct RbTree {
 // out-of-line instantiations the slice targets alive.
 void (RbTree::*gRbTreeNukeSubtree)(RbNode*) = &RbTree::DoNukeSubtree;
 RbIter (RbTree::*gRbTreeErase)(RbIter) = &RbTree::erase;
+
+// ---------------------------------------------------------------------------
+// 0x0060eaf0: the same code as 0x0060eaf0, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_0060eaf0 {
+struct Object {
+    virtual void Slot00() = 0;
+    virtual int AddRef() = 0;                                       // +0x04
+    virtual int Release() = 0;                                      // +0x08
+};
+inline void* operator new(unsigned, void* p) { return p; }
+struct ObjectRef {
+    Object* mpObject;
+    ObjectRef(Object* p) : mpObject(p) { if (mpObject)
+            mpObject->AddRef(); }
+    ObjectRef(const ObjectRef& x) : mpObject(x.mpObject) { if (mpObject)
+            mpObject->AddRef(); }
+    ~ObjectRef() { if (mpObject)
+            mpObject->Release(); }
+};
+struct Iterator {
+    ObjectRef*  mpCurrent;
+    ObjectRef*  mpBegin;
+    ObjectRef*  mpEnd;
+    ObjectRef** mpCurrentArrayPtr;
+};
+// eastl::deque<ObjectRef, 64>
+struct RequestDeque {
+    ObjectRef** mpPtrArray;
+    unsigned    mnPtrArraySize;
+    Iterator    mItBegin;           // +0x08
+    Iterator    mItEnd;             // +0x18
+    // The bodies of the slow paths are here, as in the original template: cl then knows that they leave the value alone.
+    ObjectRef* DoAllocateSubarray();                                // 0x0060d9c0
+    void DoReallocPtrArray(unsigned nCount, int nSide);             // 0x0060d8f0
+    __declspec(noinline) void DoPushBack(const ObjectRef& value)    // 0x0060dbd0
+    {
+        const ObjectRef valueSaved(value);
+        if (((mItEnd.mpCurrentArrayPtr - mpPtrArray) + 1) >= (int)mnPtrArraySize)
+            DoReallocPtrArray(1, 1);
+        mItEnd.mpCurrentArrayPtr[1] = DoAllocateSubarray();
+        new ((void*)mItEnd.mpCurrent) ObjectRef(valueSaved);
+        ++mItEnd.mpCurrentArrayPtr;
+        mItEnd.mpBegin = *mItEnd.mpCurrentArrayPtr;
+        mItEnd.mpEnd = mItEnd.mpBegin + 64;
+        mItEnd.mpCurrent = mItEnd.mpBegin;
+    }
+    __declspec(noinline) void DoPushFront(const ObjectRef& value)   // 0x0060db40
+    {
+        const ObjectRef valueSaved(value);
+        if (mItBegin.mpCurrentArrayPtr == mpPtrArray)
+            DoReallocPtrArray(1, 0);
+        mItBegin.mpCurrentArrayPtr[-1] = DoAllocateSubarray();
+        --mItBegin.mpCurrentArrayPtr;
+        mItBegin.mpBegin = *mItBegin.mpCurrentArrayPtr;
+        mItBegin.mpEnd = mItBegin.mpBegin + 64;
+        mItBegin.mpCurrent = mItBegin.mpEnd - 1;
+        new ((void*)mItBegin.mpCurrent) ObjectRef(valueSaved);
+    }
+    void push_back(const ObjectRef& value)
+    {
+        if ((mItEnd.mpCurrent + 1) != mItEnd.mpEnd)
+            new ((void*)mItEnd.mpCurrent++) ObjectRef(value);
+        else
+            DoPushBack(value);
+    }
+    void push_front(const ObjectRef& value)
+    {
+        if (mItBegin.mpCurrent != mItBegin.mpBegin)
+            new ((void*)--mItBegin.mpCurrent) ObjectRef(value);
+        else
+            DoPushFront(value);
+    }
+};
+struct RequestQueue {
+    RequestDeque mRequests;
+    bool Add(Object* pRequest, bool bFront);
+};
+
+// @ 0x0060eaf0
+bool RequestQueue::Add(Object* pRequest, bool bFront)
+{
+    if (pRequest) {
+        if (!bFront)
+            mRequests.push_back(ObjectRef(pRequest));
+        else
+            mRequests.push_front(ObjectRef(pRequest));
+        return true;
+    }
+    return false;
+}
+}  // namespace port_0060eaf0

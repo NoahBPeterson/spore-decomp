@@ -1,3 +1,2 @@
 00c72e10 791 rebuild vehicle/city data: size 534 vs 910, eastl inlines collapsed differently
-00c731a0 220 build 0x2c vector entry: size 211 vs 174, aggregate copy schedule differs
 00c73520 98 collect civ cities: correct now, stack slots and out-in-edi vs esi differ

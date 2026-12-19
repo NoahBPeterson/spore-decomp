@@ -486,7 +486,6 @@ AnimRaw* SPUICreateWindowAnimationTargetShadeW(AnimRaw* p, void* win, uint32_t t
 }
 
 // ===========================================================================
-// @ 0x007f8350  eastl::vector<cAnimInfo,sp_vector_allocator>::vector(const vector&)
 // ===========================================================================
 extern "C" void* __cdecl FUN_00f473a0(int n, void* a, int b, int c, const char* file, int line);
 extern "C" void* __cdecl FUN_007f6e60(AInfo8c** out, AInfo8c* first, AInfo8c* last, AInfo8c* dst, AInfo8c* src);
@@ -565,3 +564,51 @@ Vec8c* Vec8c::assign(Vec8c* src) {
     }
     return this_;
 }
+
+// ---------------------------------------------------------------------------
+// 0x007f8350: the same code as 0x007f8350, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_007f8350 {
+void* __cdecl Allocate(unsigned nSize, const char* pName, int nFlags, unsigned nDebugFlags, const char* pFile, int nLine); // 0x00f473a0
+extern const char kAllocatorName[];
+extern const char kAllocatorFile[];                                 // 0x013ebb38
+struct Item { int mnData[35]; };
+template <typename T>
+struct GenericIterator {
+    T mIterator;
+    explicit GenericIterator(T p) : mIterator(p) {}
+};
+struct Tag { Tag() {} };
+GenericIterator<Item*> __cdecl uninitialized_copy_impl(GenericIterator<const Item*> first, GenericIterator<const Item*> last, GenericIterator<Item*> result, Tag); // 0x007f6e60
+static inline Item* uninitialized_copy(const Item* first, const Item* last, Item* result)
+{
+    const GenericIterator<Item*> i(uninitialized_copy_impl(GenericIterator<const Item*>(first), GenericIterator<const Item*>(last), GenericIterator<Item*>(result), Tag()));
+    return i.mIterator;
+}
+struct Allocator { int mnData[2]; };
+struct ItemVectorBase {
+    Item*     mpBegin;
+    Item*     mpEnd;
+    Item*     mpCapacity;
+    Allocator mAllocator;
+    ItemVectorBase(unsigned n, const Allocator&)
+    {
+        mpBegin = DoAllocate(n);
+        mpEnd = mpBegin;
+        mpCapacity = mpBegin + n;
+    }
+    static Item* DoAllocate(unsigned n) { return n ? (Item*)Allocate(n * sizeof(Item), kAllocatorName, 0, 0, kAllocatorFile, 0xd1) : 0; }
+};
+// eastl::vector
+struct ItemVector : ItemVectorBase {
+    unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
+    ItemVector(const ItemVector& x);
+};
+
+// @ 0x007f8350
+ItemVector::ItemVector(const ItemVector& x)
+    : ItemVectorBase(x.size(), x.mAllocator)
+{
+    mpEnd = uninitialized_copy(x.mpBegin, x.mpEnd, mpBegin);
+}
+}  // namespace port_007f8350

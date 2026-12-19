@@ -410,28 +410,6 @@ void SimObj::fillSlot(SimEnt* ent)
 }
 
 // ===========================================================================
-// @ 0x00b04ba0  thiscall: find the slot for a species id, 2 stack args
-// ===========================================================================
-void* SimObj::findSlot(uint id, int species)
-{
-    uint8_t flag = this->mbFlag_1b8e08;
-    void*   root = this->mpTreeRoot_1e5f0;
-    void*   head = this->mpTreeHead_1e5f4;
-    uint* n = (uint*)rbtree_find(root, head, &id, flag);
-    if (n == (uint*)head || id < *n || n == n + 0x66a)
-        n = (uint*)head;
-    if (n == (uint*)head)
-        return 0;
-    if (species == 0x29c388a)
-        return n + 0x29;
-    if (species == 0x3a8be428)
-        return n + 0x13;
-    if (species == 0x6d60a1cc)
-        return n + 0x3f;
-    return 0;
-}
-
-// ===========================================================================
 // @ 0x00b04c20  thiscall: look up a slot then index into its vector
 // ===========================================================================
 void* SimObj::slotAt(uint id, int species, uint idx)
@@ -983,3 +961,84 @@ Iterator ItemTree::erase(Iterator first, Iterator last)
     return Iterator((Node*)&mAnchor);
 }
 }  // namespace port_00b04ed0
+
+// ---------------------------------------------------------------------------
+// 0x00b04ba0: the same code as 0x00b04ba0, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00b04ba0 {
+struct Compare { bool mbLess; };
+struct Slots {
+    int mnData00[19];
+    int mnFirst[22];                // +0x4c
+    int mnSecond[22];               // +0xa4
+    int mnThird[1579];              // +0xfc
+};
+struct Entry {
+    unsigned first;
+    int      mnData04[1641];
+};
+// The body is here, as in the original template: cl then knows that the search leaves the map alone.
+__declspec(noinline) Entry* __cdecl LowerBound(Entry* pFirst, Entry* pLast, const unsigned& key, Compare compare)        // 0x00b02750
+{
+    int nCount = (int)(pLast - pFirst);
+    while (nCount > 0) {
+        Entry* p = pFirst;
+        const int nHalf = nCount >> 1;
+        p += nHalf;
+        if (p->first < key) {
+            pFirst = ++p;
+            nCount -= nHalf + 1;
+        }
+        else {
+            nCount = nHalf;
+        }
+    }
+    return pFirst;
+}
+struct Range {
+    Entry* first;
+    Entry* second;
+    Range(Entry* a, Entry* b) : first(a), second(b) {}
+};
+// eastl::fixed_vector_map<unsigned, Slots, 256>
+struct EntryMap {
+    Entry*  mpBegin;
+    Entry*  mpEnd;
+    Entry*  mpCapacity;
+    int     mnAllocator[3];
+    char    mBuffer[0x19a800];
+    Compare mCompare;               // +0x19a818
+    Entry* end() { return mpEnd; }
+    Range equal_range(const unsigned& key)
+    {
+        Entry* const itLower = LowerBound(mpBegin, mpEnd, key, mCompare);
+        if (itLower == mpEnd || key < itLower->first)
+            return Range(itLower, itLower);
+        return Range(itLower, itLower + 1);
+    }
+    Entry* find(const unsigned& key)
+    {
+        const Range range(equal_range(key));
+        return range.first != range.second ? range.first : end();
+    }
+};
+struct SimObject {
+    char     mnData00[0x1e5f0];
+    EntryMap mEntries;              // +0x1e5f0
+    void* FindSlot(unsigned nSpecies, unsigned nType);
+};
+
+// @ 0x00b04ba0
+void* SimObject::FindSlot(unsigned nSpecies, unsigned nType)
+{
+    Entry* const it = mEntries.find(nSpecies);
+    if (it != mEntries.end()) {
+        switch (nType) {
+        case 0x029c388a: return (char*)it + 0xa4;
+        case 0x3a8be428: return (char*)it + 0x4c;
+        case 0x6d60a1cc: return (char*)it + 0xfc;
+        }
+    }
+    return 0;
+}
+}  // namespace port_00b04ba0

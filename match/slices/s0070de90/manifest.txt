@@ -10,3 +10,4 @@ slices/s0070de90/s0070de90.cpp  ?RangeWeakRelease@@YGXPAPAURC14@@0@Z  0070e890  
 slices/s0070de90/s0070de90.cpp  ?FillA@@YAXPAPAX00@Z  0070e950  /O2 /MD /Gy /EHsc /TP /arch:SSE
 slices/s0070de90/s0070de90.cpp  ?FillB@@YAXPAPAX00@Z  0070ea20  /O2 /MD /Gy /EHsc /TP /arch:SSE
 slices/s0070de90/s0070de90.cpp  ?FillWeak14@@YAXPAPAX00@Z  0070ebb0  /O2 /MD /Gy /EHsc /TP /arch:SSE
+slices/s0070de90/s0070de90.cpp  ?ReleaseResources@InstanceList@port_0070e5e0@@QAEXXZ  0070e5e0  /O2 /MD /Gy /TP /Isrc/game/include

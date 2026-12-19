@@ -327,45 +327,6 @@ void cSPPlanetNoun::PushVec308(void* r)
 }
 
 // ================================================================================
-// @ 0x00be1ef0
-void cSPPlanetNoun::PushVec340(void* r, int flag)
-{
-    void* tmp = r;
-    if (r != 0)
-        addref(r);
-    void** end = mVec340.mpEnd;
-    if (end < mVec340.mpCapacity) {
-        mVec340.mpEnd = end + 1;
-        if (end != 0) {
-            *end = r;
-            if (r == 0)
-                goto done;
-            addref(r);
-        }
-    } else {
-        mVec340.DoInsertPtr(end, tmp);
-        tmp = r;
-    }
-    relref(tmp);
-done:
-    mFlag6c = 1;
-    if (r != 0) {
-        HolderObj* holder = (HolderObj*)(void*)vt1p(r, 3, (void*)0x135b1e8);
-        if (holder != 0) {
-            void* old = holder->mpOwner;
-            if (old != this) {
-                addref(this);
-                holder->mpOwner = this;
-                if (old != 0)
-                    relref(old);
-            }
-        }
-    }
-    if (flag == 0)
-        FUN_00bdbbb0(this);
-}
-
-// ================================================================================
 // @ 0x00be1fb0
 void* cSPPlanetNoun::MakeNoun()
 {
@@ -538,3 +499,75 @@ int cSPPlanetNoun::Activate(cSPPlanetNoun* other, int flag)
     (void)k1; (void)k2; (void)obj;
     return flag;
 }
+
+// ---------------------------------------------------------------------------
+// 0x00be1ef0: the same code as 0x00be1ef0, for the type used here.
+// ---------------------------------------------------------------------------
+inline void* operator new(unsigned int, void* p) { return p; }
+namespace port_00be1ef0 {
+struct Object {
+    virtual int AddRef() = 0;
+    virtual int Release() = 0;
+    virtual void Slot08() = 0;
+    virtual void* Cast(unsigned nType) = 0;                         // +0x0c
+};
+struct ObjectRef {
+    Object* mpObject;
+    ObjectRef(Object* p) : mpObject(p) { if (p) p->AddRef(); }
+    ObjectRef(const ObjectRef& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~ObjectRef() { if (mpObject) mpObject->Release(); }
+    ObjectRef& operator=(Object* p)
+    {
+        if (p != mpObject) {
+            Object* const pOld = mpObject;
+            p->AddRef();
+            mpObject = p;
+            if (pOld)
+                pOld->Release();
+        }
+        return *this;
+    }
+};
+inline void* operator new(unsigned, void* p) { return p; }
+// eastl::vector
+struct CityVector {
+    ObjectRef* mpBegin;             // +0x340
+    ObjectRef* mpEnd;
+    ObjectRef* mpCapacity;
+    __declspec(noalias) void DoInsertValue(ObjectRef* position, const ObjectRef& value); // 0x00aea5d0
+    void push_back(const ObjectRef& value)
+    {
+        if (mpEnd < mpCapacity)
+            new ((void*)mpEnd++) ObjectRef(value);
+        else
+            DoInsertValue(mpEnd, value);
+    }
+};
+struct City {
+    int       mnData00[6];
+    ObjectRef mpPlanet;             // +0x18
+    enum { TYPE = 0x0135b1e8 };
+};
+struct PlanetNoun : Object {
+    int        mnData04[26];
+    bool       mbChanged;           // +0x6c
+    int        mnData70[180];
+    CityVector mCities;             // +0x340
+    void UpdateCities();                                            // 0x00bdbbb0
+    void AddCity(Object* pObject, int nLoading);
+};
+
+// @ 0x00be1ef0
+void PlanetNoun::AddCity(Object* pObject, int nLoading)
+{
+    mCities.push_back(pObject);
+    mbChanged = true;
+    if (pObject) {
+        City* const pCity = (City*)pObject->Cast(City::TYPE);
+        if (pCity)
+            pCity->mpPlanet = this;
+    }
+    if (!nLoading)
+        UpdateCities();
+}
+}  // namespace port_00be1ef0

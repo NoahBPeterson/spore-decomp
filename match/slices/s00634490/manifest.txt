@@ -28,3 +28,4 @@ slices/s00634490/s00634490.cpp  ?ShowEditor@cSPPlayModeUI@@QAEXXZ  00635380  /O2
 slices/s00634490/s00634490.cpp  ?ToggleNameAndDescribe@cSPPlayModeUI@@QAEX_N@Z  00635390  /O2 /MD /Gy /TP /GS-
 slices/s00634490/s00634490.cpp  ?SetTagField@cSPPlayModeUI@@QAEXI@Z  006353e0  /O2 /MD /Gy /TP /GS-
 slices/s00634490/s00634490.cpp  ?SetSendEmailDialogVisibility@cSPPlayModeUI@@QAEX_N@Z  00635400  /O2 /MD /Gy /TP /GS-
+slices/s00634490/s00634490.cpp  ?NextPhoto@PhotoViewer@port_00634520@@QAEXXZ  00634520  /O2 /MD /Gy /TP /GS- /Isrc/game/include

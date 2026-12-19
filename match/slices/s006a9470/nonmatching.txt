@@ -2,4 +2,4 @@
 006a9790  708  cPropCheat::Execute complete; EH-state/message-temp layout and register choices differ
 006a9b60  999  cPropertyManager::Init complete; all calls/stores present, register allocation and EH-frame layout differ; difftest WEAK (313 valid, 3.5% coverage, no mismatch)
 006aa130  551  cPropertyManager Factory::WriteResource complete; register allocation / string-slot layout differ
-006aa0d0  43  bool-vector append: all calls present; 3rd DoInsertValue arg emitted as mov/sub of end-end and the setne result register is edx vs ecx
+006aa0d0  43  regalloc: 2026-12-19: with the eastl erase over memmove 6 differing lines are left: the length of the empty tail is computed in eax in retail and in edx in ours. Earlier: bool-vector append: all calls present; 3rd DoInsertValue arg emitted as mov/sub of end-end and the setne result register is edx vs ecx

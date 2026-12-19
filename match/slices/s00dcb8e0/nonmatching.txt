@@ -1,4 +1,3 @@
 00dcb8e0 1240 combat steering loop abbreviated (target/mode/position logic); 537 vs 1305 bytes
 00dcc0a0 514 vehicle movement/wander state machine abbreviated; 245 vs 543 bytes
-00dcc300 58 vector base not hoisted into ecx (no add ecx,0x24); loop adds nop/jmp; 69 vs 71 bytes
 00dcc350 218 feedback-event set/vector logic abbreviated; 113 vs 225 bytes

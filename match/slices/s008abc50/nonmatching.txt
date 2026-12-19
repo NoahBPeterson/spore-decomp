@@ -7,7 +7,6 @@
 008ac7a0  13  complete; difftest UNSUPPORTED (original static register ABI: arg in eax). fnt_ComputeAndCheck_PF_Proj short-matrix projection + projection-scale snap; extra `mov ecx,edx` before the movzx.
 008ac800  39  complete; difftest PASS (400/400, 100% cov). identity vector state (0x10cca50 projection, 0x8ac2d0 point op); store ordering differs.
 008ac840  25  complete; difftest PASS (400/400, 100% cov). identity vector state (0x8ac360, 0x8ac2a0); register differences.
-008ac880  19  complete; difftest PASS (400/400, 100% cov). fnt_SPVTCA (SetProjectionVectorToCoordinateAxis); extra `mov ecx,edx` before the scale store.
 008ac900  10  complete; difftest PASS (400/400, 100% cov). fnt_SFVTCA; single extra `mov ecx,edx` before the scale store.
 008ac970  123  complete; difftest PASS (222 valid, 100% cov). fnt_SPVTL (pop two stack indices, distance*0x400, FixDiv, >>2, negate on opcode bit0); register differences.
 008aca20  271  complete; difftest FAIL (ecx untouched by the original). fnt_SDPVTL (both projection and dual-projection axes).

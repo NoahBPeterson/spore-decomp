@@ -310,8 +310,6 @@ void* CspVec_753810::Init(void* p0, int count, void** arr) {
   }
   return this;
 }
-
-// @ 0x00753880  (127 bytes) cLoadQueue constructor: EH-vector-construct 8 cLoadingModel entries, init deque
 struct CLoadingModel_73880 { uint8_t m[0x50]; CLoadingModel_73880(); ~CLoadingModel_73880(); };
 struct Deque_7458d0 { uint32_t m[10]; void Init(int n); };   // 0x007458d0
 struct cLoadQueue_00753880 {
@@ -834,3 +832,49 @@ bool FUN_007542b0(int param_1, int param_2) {
   }
   return true;
 }
+
+// ---------------------------------------------------------------------------
+// 0x00753880: the same code as 0x00753880, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00753880 {
+struct LoadingModel {
+    int mnData[20];
+    LoadingModel();                                                 // 0x007471f0
+    ~LoadingModel();                                                // 0x00747270
+};
+struct DequeIterator {
+    int* mpCurrent;
+    int* mpBegin;
+    int* mpEnd;
+    int** mpCurrentArrayPtr;
+    DequeIterator() : mpCurrent(0), mpBegin(0), mpEnd(0), mpCurrentArrayPtr(0) {}
+};
+// eastl::deque
+struct Deque {
+    int**         mpPtrArray;
+    unsigned      mnPtrArraySize;
+    DequeIterator mItBegin;
+    DequeIterator mItEnd;
+    int           mnAllocator;
+    Deque()
+        : mpPtrArray(0), mnPtrArraySize(0), mItBegin(), mItEnd()
+    {
+        DoInit(0);
+    }
+    
+    void DoInit(unsigned n);                                        // 0x007458d0
+};
+struct LoadQueue {
+    int          mnState;
+    LoadingModel mModels[8];        // +0x04
+    Deque        mQueue;            // +0x284
+    int          mnCount;           // +0x2b0
+    LoadQueue();
+};
+
+// @ 0x00753880
+LoadQueue::LoadQueue()
+    : mnState(0), mnCount(0)
+{
+}
+}  // namespace port_00753880

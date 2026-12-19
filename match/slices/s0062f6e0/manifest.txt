@@ -19,3 +19,4 @@ slices/s0062f6e0/s0062f6e0.cpp  ??4JobRef@@QAEAAU0@ABU0@@Z  00630540  /O2 /MD /G
 slices/s0062f6e0/s0062f6e0.cpp  ?UpdatePageButtons@cSPPlayModePhotoBrowser@@QAEXH@Z  00630580  /O2 /MD /Gy /TP /GS-
 slices/s0062f6e0/s0062f6e0.cpp  ?find_first_of@wstring16@@QBEIPB_WI@Z  00630630  /O2 /MD /Gy /TP /GS-
 slices/s0062f6e0/s0062f6e0.cpp  ?compare@wstring16@@QBEHIIPB_W@Z  00630690  /O2 /MD /Gy /TP /GS-
+slices/s0062f6e0/s0062f6e0.cpp  ?Shutdown@EffectList@port_0062f920@@QAEXXZ  0062f920  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include

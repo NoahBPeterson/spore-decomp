@@ -458,6 +458,89 @@ void ItemVector::resize(unsigned n)
 }
 }  // namespace port_0089bdb0
 
+// ---------------------------------------------------------------------------
+// 0x0089bea0: the same code as 0x0089bea0, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_0089bea0 {
+struct NodeBase;
+NodeBase* __cdecl RBTreeIncrement(const NodeBase* pNode);           // 0x00921580
+void __cdecl RBTreeErase(NodeBase* pNode, NodeBase* pAnchor);       // 0x00921880
+void __cdecl operator delete(void* p);                              // 0x00f47380
+struct Rect {
+    float mLeft;
+    float mTop;
+    float mRight;
+    float mBottom;
+};
+struct Node {
+    int  mnBase[4];
+    Rect mValue;                    // +0x10
+};
+struct Iterator {
+    Node* mpNode;
+    Iterator() {}
+    explicit Iterator(Node* p) : mpNode(p) {}
+    Rect* operator->() const { return &mpNode->mValue; }
+    Iterator& operator++()
+    {
+        mpNode = (Node*)RBTreeIncrement((const NodeBase*)mpNode);
+        return *this;
+    }
+    bool operator!=(const Iterator& x) const { return mpNode != x.mpNode; }
+};
+struct InsertResult {
+    Iterator first;
+    bool     second;
+};
+struct InsertTag {
+    bool mbValue;
+    InsertTag() : mbValue(false) {}
+};
+// eastl::set
+struct RectSet {
+    int   mnCompare;
+    Node* mpRight;                  // +0x04
+    Node* mpLeft;
+    int   mnData0c[2];
+    int   mnSize;                   // +0x14
+    Iterator begin() { return Iterator(mpLeft); }
+    Iterator end() { return Iterator((Node*)&mpRight); }
+    // The body is here, as in the original template: cl then knows what the call leaves alone.
+    __declspec(noinline) Iterator erase(Iterator position)          // 0x00898b20
+    {
+        const Iterator itErase(position);
+        --mnSize;
+        ++position;
+        RBTreeErase((NodeBase*)itErase.mpNode, (NodeBase*)&mpRight);
+        operator delete(itErase.mpNode);
+        return position;
+    }
+    InsertResult DoInsertValue(const Rect& value, InsertTag tag);   // 0x0089a7d0
+    InsertResult insert(const Rect& value) { return DoInsertValue(value, InsertTag()); }
+};
+void __cdecl AddRectangle(const Rect& rect, RectSet& rects);
+
+// @ 0x0089bea0
+void __cdecl AddRectangle(const Rect& rect, RectSet& rects)
+{
+    Rect r(rect);
+    Iterator it = rects.begin();
+    while (it != rects.end()) {
+        if (it->mTop == r.mTop && it->mBottom == r.mBottom && it->mLeft <= r.mRight && it->mRight >= r.mLeft) {
+            if (r.mLeft > it->mLeft)
+                r.mLeft = it->mLeft;
+            if (it->mRight > r.mRight)
+                r.mRight = it->mRight;
+            const Iterator itNext = rects.erase(it);
+            it = itNext;
+        }
+        else
+            ++it;
+    }
+    rects.insert(r);
+}
+}  // namespace port_0089bea0
+
 // @ 0x0089be20: fixed_vector<RunInfo,4>::resize
 void FixedRunVec::resize(unsigned n)
 {

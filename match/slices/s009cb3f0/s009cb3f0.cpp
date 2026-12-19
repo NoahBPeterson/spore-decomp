@@ -214,14 +214,6 @@ struct creature_instance_data {
                       unsigned long bidx, hashtable_iterator* pOut);            // 0x009cb5a0
 };
 
-// @ 0x009cb3f0
-hashtable_iterator creature_instance_data::EraseEffect(hashtable_iterator pos)
-{
-    g_EffectFreeList->push_back(pos.mpNode->value);
-    pos.mpNode->value->Clear(false);
-    return effects.erase(pos);
-}
-
 // @ 0x009cb460
 void creature_instance_data::RemoveEffect(creature_effect* p)
 {
@@ -613,3 +605,58 @@ void cNumBlocksCommand::Execute(cArguments& args)
 }
 
 }  // namespace
+
+// ---------------------------------------------------------------------------
+// 0x009cb3f0: the same code as 0x009cb3f0, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_009cb3f0 {
+inline void* operator new(unsigned, void* p) { return p; }
+struct Effect { void Stop(int nFlags); };                          // 0x009c96b0
+typedef Effect* Pointer;
+// eastl::vector
+struct EffectPool {
+    int      mnData00;
+    Effect** mpEnd;                 // +0x04
+    Effect** mpCapacity;
+    void DoInsertValue(Effect** position, Effect* const& value);    // 0x00a80dd0
+    void push_back(Effect* const& value)
+    {
+        if (mpEnd < mpCapacity)
+            new ((void*)mpEnd++) Pointer(value);
+        else
+            DoInsertValue(mpEnd, value);
+    }
+};
+extern EffectPool* gpEffectPool;                                    // 0x0166c068
+struct Node {
+    unsigned first;
+    Effect*  second;                // +0x04
+};
+struct Iterator {
+    Node*  mpNode;
+    Node** mpBucket;
+    Iterator(const Iterator& x) : mpNode(x.mpNode), mpBucket(x.mpBucket) {}
+    Iterator() {}
+    Iterator(Node* pNode, Node** pBucket) : mpNode(pNode), mpBucket(pBucket) {}
+    Node* operator->() const { return mpNode; }
+};
+// eastl::hash_map
+struct EffectMap {
+    int mnHash;
+    Iterator erase(Iterator position);                              // 0x00b51640
+};
+struct CreatureData {
+    int       mnData00[0x5e8];
+    EffectMap mEffects;             // +0x17a0
+    Iterator DoErase(Node* pNode, Node** pBucket) { return mEffects.erase(Iterator(pNode, pBucket)); }
+    Iterator EraseEffect(Iterator position);
+};
+
+// @ 0x009cb3f0
+Iterator CreatureData::EraseEffect(Iterator position)
+{
+    gpEffectPool->push_back(position->second);
+    position->second->Stop(0);
+    return DoErase(position.mpNode, position.mpBucket);
+}
+}  // namespace port_009cb3f0

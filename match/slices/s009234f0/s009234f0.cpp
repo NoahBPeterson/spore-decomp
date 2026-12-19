@@ -810,38 +810,6 @@ RBNode** RBTreeMap::erase(RBNode** outNext, RBNode* pos)
     return outNext;
 }
 
-// @ 0x00923BC0
-bool LogFilterGroupLevels::RemoveGroupLevel(const char* name)
-{
-    if (name == 0 || *name == 0) {
-        RBNodeBase* end = &mGroupLevelMap.mAnchor;
-        for (RBNode* n = (RBNode*)end->mpLeft; n != (RBNode*)end; n = (RBNode*)eastl_RBTreeIncrement(n))
-            EA_operator_delete((void*)n->mpKey);
-        RBNodeBase* root = (RBNodeBase*)end->mpParent;
-        while (root) {
-            mGroupLevelMap.DoNukeSubtree((RBNode*)((RBNode*)root)->mpRight);
-            RBNodeBase* next = root->mpLeft;
-            ((void(__thiscall*)(void*, RBNodeBase*, int))(*(void***)mGroupLevelMap.mpAllocator)[3])(mGroupLevelMap.mpAllocator, root, 0x18);
-            root = next;
-        }
-        end->mpLeft = end;
-        end->mpRight = end;
-        end->mpParent = 0;
-        end->mColor = 0;
-        mGroupLevelMap.mnSize = 0;
-        return false;
-    }
-    RBNode* found = 0;
-    mGroupLevelMap.find(&found, &name);
-    if (found != (RBNode*)&mGroupLevelMap.mAnchor) {
-        EA_operator_delete((void*)found->mpKey);
-        RBNode* next = 0;
-        mGroupLevelMap.erase(&next, found);
-        return true;
-    }
-    return false;
-}
-
 // @ 0x00923C90
 bool LogFilterGroupLevels::IsFiltered2(void* rec)
 {
@@ -1037,3 +1005,98 @@ Iterator StringTree::find(const char* const& key)
     return Iterator(&mAnchor);
 }
 }  // namespace port_00923ac0
+
+// ---------------------------------------------------------------------------
+// 0x00923bc0: the same code as 0x00923bc0, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00923bc0 {
+void __cdecl operator delete(void* p);                              // 0x00f47380
+struct NodeBase {
+    NodeBase* mpNodeRight;
+    NodeBase* mpNodeLeft;
+    NodeBase* mpNodeParent;
+    char      mnColor;
+};
+struct Node : NodeBase {
+    const char* first;              // +0x10
+    int         second;
+};
+NodeBase* __cdecl RBTreeIncrement(const NodeBase* pNode);           // 0x00921580
+struct Allocator {
+    virtual void Slot00() = 0;
+    virtual void Slot04() = 0;
+    virtual void Slot08() = 0;
+    virtual void Free(void* p, unsigned n) = 0;                     // +0x0c
+};
+struct Iterator {
+    Node* mpNode;
+    Iterator() {}
+    explicit Iterator(Node* p) : mpNode(p) {}
+    Iterator(const Iterator& x) : mpNode(x.mpNode) {}
+    Node* operator->() const { return mpNode; }
+    Iterator& operator++()
+    {
+        mpNode = (Node*)RBTreeIncrement(mpNode);
+        return *this;
+    }
+    bool operator!=(const Iterator& x) const { return mpNode != x.mpNode; }
+};
+// eastl::map
+struct LevelMap {
+    int        mnCompare;
+    NodeBase   mAnchor;             // +0x04
+    int        mnSize;              // +0x14
+    Allocator* mpAllocator;         // +0x18
+    Iterator begin() { return Iterator((Node*)mAnchor.mpNodeLeft); }
+    Iterator end() { return Iterator((Node*)&mAnchor); }
+    __declspec(noalias) Iterator find(const char* const& key);                          // 0x00923ac0
+    Iterator erase(Iterator position);                              // 0x00923b80
+    void DoFreeNode(Node* pNode) { mpAllocator->Free(pNode, sizeof(Node)); }
+    void DoNukeSubtree(Node* pNode)                                 // 0x00923b40
+    {
+        while (pNode) {
+            DoNukeSubtree((Node*)pNode->mpNodeRight);
+            Node* const pNodeLeft = (Node*)pNode->mpNodeLeft;
+            DoFreeNode(pNode);
+            pNode = pNodeLeft;
+        }
+    }
+    void reset()
+    {
+        mAnchor.mpNodeRight = &mAnchor;
+        mAnchor.mpNodeLeft = &mAnchor;
+        mAnchor.mpNodeParent = 0;
+        mAnchor.mnColor = 0;
+        mnSize = 0;
+    }
+    void clear()
+    {
+        DoNukeSubtree((Node*)mAnchor.mpNodeParent);
+        reset();
+    }
+};
+struct LevelFilter {
+    int      mnData00[7];
+    LevelMap mLevels;               // +0x1c
+    bool RemoveLevel(const char* pName);
+};
+
+// @ 0x00923bc0
+bool LevelFilter::RemoveLevel(const char* pName)
+{
+    if (pName && *pName) {
+        Iterator it = mLevels.find(pName);
+        if (it != mLevels.end()) {
+            operator delete((void*)it->first);
+            mLevels.erase(it);
+            return true;
+        }
+    }
+    else {
+        for (Iterator it = mLevels.begin(), itEnd = mLevels.end(); it != itEnd; ++it)
+            operator delete((void*)it->first);
+        mLevels.clear();
+    }
+    return false;
+}
+}  // namespace port_00923bc0

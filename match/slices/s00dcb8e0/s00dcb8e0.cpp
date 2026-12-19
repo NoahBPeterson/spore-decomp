@@ -330,38 +330,6 @@ void BehaviorObj::RemoveNouns()
 }
 
 // ===========================================================================
-// 0x00dcc300 -- append a value to a uint vector unless it is already present
-// ===========================================================================
-// @ 0x00dcc300
-void Vector24::PushUnique(uint32_t value)
-{
-  uint32_t** v = &mpBegin;
-  uint32_t* end = v[1];
-  uint32_t* p = v[0];
-
-  if (p != end) {
-    do {
-      if (*p == value)
-        break;
-      ++p;
-    } while (p != end);
-  }
-  if (p != end)
-    return;
-
-  if (end < v[2]) {
-    uint32_t* slot = end;
-    v[1] = slot + 1;
-    if (slot != 0) {
-      *slot = value;
-      return;
-    }
-  } else {
-    VectorInsertU32(end, &value);
-  }
-}
-
-// ===========================================================================
 // 0x00dcc350 -- register a feedback event once
 // ===========================================================================
 // @ 0x00dcc350
@@ -543,3 +511,50 @@ uint32_t TradeWithCityOrder_Activate(BehaviorObj* self, int a2, int a3,
   FUN_00dc5050(self, city);
   return 1;
 }
+
+// ---------------------------------------------------------------------------
+// 0x00dcc300: the same code as 0x00dcc300, for the type used here.
+// ---------------------------------------------------------------------------
+inline void* operator new(unsigned int, void* p) { return p; }
+namespace port_00dcc300 {
+inline void* operator new(unsigned, void* p) { return p; }
+struct Item;
+typedef Item* ItemPtr;
+static inline ItemPtr* find(ItemPtr* first, ItemPtr* last, const ItemPtr& value)
+{
+    while (first != last && !(*first == value))
+        ++first;
+    return first;
+}
+// eastl::vector
+struct ItemVector {
+    ItemPtr* mpBegin;
+    ItemPtr* mpEnd;
+    ItemPtr* mpCapacity;
+    ItemPtr* begin() { return mpBegin; }
+    ItemPtr* end() { return mpEnd; }
+    void DoInsertValue(ItemPtr* position, const ItemPtr& value);    // 0x004558a0
+    bool contains(const ItemPtr& value) { return find(begin(), end(), value) != end(); }
+    void push_back(const ItemPtr& value)
+    {
+        if (mpEnd < mpCapacity)
+            new ((void*)mpEnd++) ItemPtr(value);
+        else
+            DoInsertValue(mpEnd, value);
+    }
+    
+};
+struct ItemOwner {
+    int        mnData00[9];
+    ItemVector mItems;              // +0x24
+    void AddItem(Item* pItem);
+};
+
+// @ 0x00dcc300
+void ItemOwner::AddItem(Item* pItem)
+{
+    if (mItems.contains(pItem))
+        return;
+    mItems.push_back(pItem);
+}
+}  // namespace port_00dcc300

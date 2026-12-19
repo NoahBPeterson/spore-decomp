@@ -18,3 +18,4 @@ slices/s009234f0/s009234f0.cpp  ?IsFiltered@ServerTracer@Trace@EA@@QAE_NPAX@Z  0
 slices/s009234f0/s009234f0.cpp  ?FUN_00923dc0@@YAPAXPAXPBDZZ  00923dc0  /O2 /MD /Gy /TP
 slices/s009234f0/s009234f0.cpp  ?SetName@LogReporter@Trace@EA@@QAEXPBD@Z  00924010  /O2 /MD /Gy /TP
 slices/s009234f0/s009234f0.cpp  ?find@StringTree@port_00923ac0@@QAE?AUIterator@2@ABQBD@Z  00923ac0  /O2 /MD /Gy /TP /Isrc/game/include
+slices/s009234f0/s009234f0.cpp  ?RemoveLevel@LevelFilter@port_00923bc0@@QAE_NPBD@Z  00923bc0  /O2 /MD /Gy /TP /Isrc/game/include

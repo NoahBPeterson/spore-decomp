@@ -639,27 +639,6 @@ void FUN_008ac840(void* s)
     *(short*)((char*)s + 0x40) = 0x4000;
 }
 
-// @ 0x008ac880  (fnt_SPVTCA)
-void fnt_SPVTCA(void* s)
-{
-    if (*(unsigned char*)((char*)s + 4) & 1) {
-        *(short*)((char*)s + 0x14) = 0x4000;
-        *(short*)((char*)s + 0x16) = 0;
-        *(int*)((char*)s + 0x48) = 0x8ac360;
-        *(short*)((char*)s + 0x40) = *(short*)((char*)s + 0x18);
-    } else {
-        *(short*)((char*)s + 0x14) = 0;
-        *(short*)((char*)s + 0x16) = 0x4000;
-        *(int*)((char*)s + 0x48) = 0x10cca50;
-        *(short*)((char*)s + 0x40) = *(short*)((char*)s + 0x1a);
-    }
-    unsigned short c = *(unsigned short*)((char*)s + 0x40);
-    if ((unsigned short)(c + 0x3ff) <= 0x7fe)
-        *(short*)((char*)s + 0x40) = (short)SnapProjScale(c);
-    *(int*)((char*)s + 0x44) = 0x8ac1a0;
-    *(int*)((char*)s + 0x4c) = *(int*)((char*)s + 0x48);
-}
-
 // @ 0x008ac900  (fnt_SFVTCA)
 void fnt_SFVTCA(void* s)
 {
@@ -950,3 +929,52 @@ int fnt_Execute(void* ctx, uint32 ip, uint32 end, char* env, void* interp)
     }
     return rc;
 }
+
+// ---------------------------------------------------------------------------
+// 0x008ac880: the same code as 0x008ac880, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_008ac880 {
+typedef short F2Dot14;
+typedef int (__cdecl* ProjectFunc)(void);
+int __cdecl ProjectX();                                             // 0x008ac360
+int __cdecl ProjectY();                                             // 0x010cca50
+int __cdecl MovePoint();                                            // 0x008ac1a0
+struct UnitVector {
+    F2Dot14 x;
+    F2Dot14 y;
+};
+struct Interpreter {
+    int            mnData00;
+    unsigned char  mcOpcode;        // +0x04
+    int            mnData08[3];
+    UnitVector     mProjection;     // +0x14
+    UnitVector     mFreedom;        // +0x18
+    int            mnData1c[9];
+    F2Dot14        mnDot;           // +0x40
+    ProjectFunc    mpMove;          // +0x44
+    ProjectFunc    mpProject;       // +0x48
+    ProjectFunc    mpDualProject;   // +0x4c
+};
+
+// @ 0x008ac880
+void __cdecl SetVectorToAxis(Interpreter* p)
+{
+    if (p->mcOpcode & 1) {
+        p->mProjection.x = 0x4000;
+        p->mProjection.y = 0;
+        p->mpProject = ProjectX;
+        p->mnDot = p->mFreedom.x;
+    }
+    else {
+        p->mProjection.x = 0;
+        p->mProjection.y = 0x4000;
+        p->mpProject = ProjectY;
+        p->mnDot = p->mFreedom.y;
+    }
+    const F2Dot14 nDot = p->mnDot;
+    if (nDot > -0x400 && nDot < 0x400)
+        p->mnDot = nDot < 0 ? -0x4000 : 0x4000;
+    p->mpMove = MovePoint;
+    p->mpDualProject = p->mpProject;
+}
+}  // namespace port_008ac880

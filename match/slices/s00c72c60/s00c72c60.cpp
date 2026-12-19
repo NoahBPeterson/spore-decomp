@@ -247,41 +247,6 @@ void PlanetCls::FUN_00c72e10(char* pd)
 }
 
 // ===========================================================================
-// @ 0x00c731a0
-// Build a 0x2c-byte entry in the vector at self+0x134, then construct it.
-// ===========================================================================
-void FUN_00c731a0(void* self, char b2, void* p3, uint16_t w4, char b5,
-                  int d6, int d7, int d8, char b9)
-{
-    char* s = (char*)self;
-    char local[0x2c];
-    local[0x00] = *(int*)p3;
-    local[0x04] = d6;
-    local[0x08] = d7;
-    local[0x0c] = d8;
-    local[0x10] = w4;
-    local[0x12] = b2;
-    local[0x14] = 0;
-    local[0x18] = 0;
-    local[0x1c] = 0;
-    local[0x20] = 0;
-    local[0x24] = 0;
-    local[0x28] = (char)((1 << ((b9 != 0) + 3)) | (-(b5 != 0) & 2) | 0x20);
-
-    int* vec = (int*)(s + 0x134);
-    if (vec[1] < vec[2]) {
-        vec[1] += 0x2c;
-        if (vec[1] != 0) {
-            DoInsertValue_00ac9200(local);
-            return;
-        }
-    } else {
-        char* cur = (char*)vec[1];
-        FUN_00acb810(cur, local);
-    }
-}
-
-// ===========================================================================
 // @ 0x00c73250
 // ===========================================================================
 bool PlanetCls::FUN_00c73250()
@@ -605,3 +570,64 @@ void PlanetCls::FUN_00c73b60()
         FUN_00b8ef00(*(void**)(s + 0x13c), td);
     }
 }
+
+// ---------------------------------------------------------------------------
+// 0x00c731a0: the same code as 0x00c731a0, for the type used here.
+// ---------------------------------------------------------------------------
+inline void* operator new(unsigned int, void* p) { return p; }
+namespace port_00c731a0 {
+struct Ids {
+    int mnFirst;
+    int mnSecond;
+    int mnThird;
+    Ids() : mnFirst(0), mnSecond(0), mnThird(0) {}
+};
+struct Entry {
+    int            mnId;
+    int            mnData04;
+    int            mnData08;
+    int            mnData0c;
+    unsigned short mnKind;          // +0x10
+    unsigned char  mnPlayer;        // +0x12
+    float          mfTime;          // +0x14
+    int            mnData18;
+    Ids            mIds;            // +0x1c
+    unsigned char  mnFlags;         // +0x28
+    Entry() {}
+    Entry(int nZero) { mfTime = 0.0f; mnData18 = 0; }
+    Entry(const Entry& x);                                          // 0x00ac9200
+};
+inline void* operator new(unsigned, void* p) { return p; }
+// eastl::vector
+struct EntryVector {
+    Entry* mpBegin;
+    Entry* mpEnd;
+    Entry* mpCapacity;
+    void DoInsertValue(Entry* position, const Entry& value);        // 0x00acb810
+    void push_back(const Entry& value)
+    {
+        if (mpEnd < mpCapacity)
+            new ((void*)mpEnd++) Entry(value);
+        else
+            DoInsertValue(mpEnd, value);
+    }
+};
+struct Message {
+    int         mnData00[77];
+    EntryVector mEntries;           // +0x134
+};
+
+// @ 0x00c731a0
+void __cdecl AddEntry(Message* pMessage, unsigned char nPlayer, const int& id, unsigned short nKind, bool bSecond, int nA, int nB, int nC, bool bFirst)
+{
+    Entry entry(0);
+    entry.mnFlags = (unsigned char)((1 << (bFirst ? 4 : 3)) | (bSecond ? 2 : 0) | 0x20);
+    entry.mnId = id;
+    entry.mnData04 = nA;
+    entry.mnData08 = nB;
+    entry.mnData0c = nC;
+    entry.mnKind = nKind;
+    entry.mnPlayer = nPlayer;
+    pMessage->mEntries.push_back(entry);
+}
+}  // namespace port_00c731a0
