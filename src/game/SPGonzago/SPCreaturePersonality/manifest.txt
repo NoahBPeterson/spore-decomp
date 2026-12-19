@@ -1,4 +1,5 @@
 # source  symbol  va  flags
+../src/game/SPGonzago/SPCreaturePersonality.cpp  ?FUN_00d6dcf0@@YA_NPAUcNode_s00d6_dcf0@@PAUCreature@@@Z  00d6dcf0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreaturePersonality.cpp  ?FUN_00d6ddd0@@YAXPAVICombatant@@@Z  00d6ddd0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreaturePersonality.cpp  ?FUN_00d6de00@@YA_NPAVcSPCreatureBase@@@Z  00d6de00  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreaturePersonality.cpp  ?FUN_00d6de50@@YA_NPAUCreature_s00d6_de50@@@Z  00d6de50  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

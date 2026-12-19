@@ -82,6 +82,7 @@ struct T5d20 {  // defined in SPGonzago/SPUISpace.cpp
 void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
 struct RBNode;
 RBNode* RBTreeIncrement(RBNode*);  // 0x00921580
+RBNode* RBTreeDecrement(RBNode*);  // 0x009215c0
 namespace EA { namespace UTFWin { class IWindow; } }
 namespace SPUIHelpers { bool EndModal(EA::UTFWin::IWindow*, int, bool); }  // 0x00809c50
 namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned int, int); } }  // 0x00932e80
@@ -1099,6 +1100,34 @@ void cPanel::FUN_00e190c0(void* p)
         if (((T5d20*)FUN_010666a0())->isStateSpecial()) return;
     }
     FUN_00e18dd0(p, 0);
+}
+
+// @ 0x00e191a0
+void* cFeedbackTree::FUN_00e191a0(void* out, void* key, void* flag)
+{
+    (void)flag;
+    void* y = &mAnchor;
+    char less = 1;
+    if (m00) {
+        void* x = m00;
+        do {
+            y = x;
+            less = *(unsigned*)key < *(unsigned*)((char*)y + 0x10);
+            x = less ? *(void**)((char*)y + 4) : *(void**)y;
+        } while (x);
+    }
+    bool atRoot = less && y == mRoot;
+    void* j = y;
+    if (less && !atRoot)
+        j = RBTreeDecrement((RBNode*)y);
+    if (!atRoot && *(unsigned*)key <= *(unsigned*)((char*)j + 0x10)) {
+        *(void**)out = j;
+        *((char*)out + 4) = 0;
+        return out;
+    }
+    *(void**)out = FUN_00e18d40(y, (int*)key, 0).mpNode;
+    *((char*)out + 4) = 1;
+    return out;
 }
 
 // @ 0x00e19230

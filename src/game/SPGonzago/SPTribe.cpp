@@ -4587,6 +4587,187 @@ void cTribe_FUN_00c8efc0(cTribe* pThis)
     }
 }
 
+// ---- helpers for FUN_00c8efc0 ----
+struct il2c_vc0 {
+    virtual void s0();
+    virtual void s1();
+};
+struct il2c_vc1 {
+    virtual void s0();
+    virtual int s1();
+};
+struct il2c_vc2 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual int s3(int);
+};
+struct il2c_vc3 {
+    virtual void s0();
+    virtual int s1();
+};
+struct C_00b225d0 { int FUN_00b225d0(); };
+struct C_00b3d300 { int FUN_00b3d300(unsigned int); };
+extern "C" int __stdcall FUN_00b3d300_stdcall(unsigned int);
+
+// @ 0x00c8efc0
+extern "C" int __fastcall FUN_00c8efc0(char* self, int edx_unused)
+{
+    int t1002;
+    int t1003;
+    int t1006;
+    int t1007;
+    int t1011;
+    int t1017;
+    int t1020;
+    int t1021;
+    int t1024;
+    int t1029;
+    int t1034;
+    int t17;
+    t1002 = (int)((int)(self));
+    t1003 = (int)(*(int*)((char*)(t1002) + 36));
+    if (t1003 != (int)0) {
+        t1006 = (int)((C_00b3d300*)((int)(self)))->FUN_00b3d300((unsigned int)(t1003));
+        t1007 = (int)(t1006);
+        ((C_00b225d0*)(t1007))->FUN_00b225d0();
+        t1011 = (int)(*(int*)((char*)(t1002) + 36));
+        if (t1011 != (int)0) {
+            *(int*)((char*)(t1002) + 36) = (int)((int)0);
+            ((il2c_vc0*)(t1011))->s1();
+        }
+    }
+    t1017 = (int)(*(int*)((char*)(t1002) + 40));
+    if (t1017 != (int)0) {
+        t1020 = (int)FUN_00b3d300_stdcall((unsigned int)(t1017));
+        t1021 = (int)(t1020);
+        t1017 = (int)((C_00b225d0*)(t1021))->FUN_00b225d0();
+        t1024 = (int)(*(int*)((char*)(t1002) + 40));
+        if (t1024 != (int)0) {
+            *(int*)((char*)(t1002) + 40) = (int)((int)0);
+            t1017 = (int)((il2c_vc1*)(t1024))->s1();
+        }
+    }
+    t1029 = (int)(*(int*)((char*)(t1002) + 60));
+    if (t1029 != (int)0) {
+        t1017 = (int)((il2c_vc2*)(t1029))->s3((int)((int)1));
+        t1034 = (int)(*(int*)((char*)(t1002) + 60));
+        if (t1034 != (int)0) {
+            *(int*)((char*)(t1002) + 60) = (int)((int)0);
+            t17 = (int)((il2c_vc3*)(t1034))->s1();
+            return (int)(t17);
+        }
+    }
+    return (int)(t1017);
+}
+
+// ---- HotSpotGetClosest (0x00c8f040): self-contained slice types ----
+namespace mig_c8f040 {
+void* SP_CoordToIndex(void* pOut, int32_t nSize, float* pCoords);  // 0x00684bf0
+struct cHotSpot {
+    uint8_t mPad000[0x08];
+    cSPVector3_s00c8_ec60 mPosition;
+    float mfField14;
+    uint8_t mPad018[0x08];
+    uint32_t mnField20;
+    uint32_t mnField24;
+    uint32_t mnField28;
+    uint8_t mPad02C[0x14];
+    uint8_t mbField40;
+    uint8_t mPad041[0x1f];
+};
+static cHotSpot* g_pHotSpotBegin = nullptr;
+static cHotSpot* g_pHotSpotEnd = nullptr;
+static float g_fOne = 1.0f;
+
+// @ 0x00c8f040
+int32_t HotSpotGetClosest(cSPVector3_s00c8_ec60* pPosition, float fRadius)
+{
+    float fX = pPosition->mx;
+    float fY = pPosition->my;
+    float fZ = pPosition->mz;
+    float fAbsX = fabs(fX);
+    float fAbsY = fabs(fY);
+    float fAbsZ = fabs(fZ);
+
+    float fU;
+    float fV;
+    uint32_t nFace;
+
+    if (fAbsZ < fAbsX || fAbsZ < fAbsY) {
+        if (fAbsY < fAbsX) {
+            fU = (fY / fX + 1.0f) * 0.5f;
+            fV = (fZ / fAbsX + 1.0f) * 0.5f;
+            nFace = 2;
+            if (fX < 0.0f)
+                nFace = 3;
+        }
+        else {
+            fU = (fZ / fY + 1.0f) * 0.5f;
+            fV = (fX / fAbsY + 1.0f) * 0.5f;
+            if (fY < 0.0f)
+                nFace = 5;
+            else
+                nFace = 4;
+        }
+    }
+    else {
+        fU = (fX / fZ + 1.0f) * 0.5f;
+        fV = (fY / fAbsZ + 1.0f) * 0.5f;
+        if (fZ < 0.0f)
+            nFace = 1;
+        else
+            nFace = 0;
+    }
+
+    uint8_t aCoords[12];
+    uint32_t anIndices[3];
+    float aFace[3];
+    aFace[0] = fU;
+    aFace[1] = fV;
+    aFace[2] = (float)nFace;
+    SP_CoordToIndex(aCoords, 0x80, aFace);
+    (void)anIndices;
+
+    int32_t nBest = -1;
+    bool bFound = false;
+    float fBestSq = fRadius * fRadius;
+
+    for (cHotSpot* pSpot = g_pHotSpotBegin; pSpot != g_pHotSpotEnd; ++pSpot) {
+        if (pSpot->mbField40 == 0)
+            continue;
+
+        float fDx = pSpot->mPosition.mx - pPosition->mx;
+        float fDy = pSpot->mPosition.my - pPosition->my;
+        float fDz = pSpot->mPosition.mz - pPosition->mz;
+        float fDistSq = fDz * fDz + fDy * fDy + fDx * fDx;
+
+        if (!(fDistSq < fBestSq))
+            continue;
+
+        if (!bFound) {
+            if (g_fOne < pSpot->mfField14) {
+                nBest = ((pSpot->mnField20 & 0xffff8fff) + (pSpot->mnField28 << 13)) * 0x10000 +
+                        pSpot->mnField24;
+                bFound = true;
+            }
+            else {
+                nBest = ((pSpot->mnField20 & 0xffff8fff) + (pSpot->mnField28 << 13)) * 0x10000 +
+                        pSpot->mnField24;
+            }
+            fBestSq = fDistSq;
+        }
+        else if (g_fOne < pSpot->mfField14) {
+            nBest = ((pSpot->mnField20 & 0xffff8fff) + (pSpot->mnField28 << 13)) * 0x10000 +
+                    pSpot->mnField24;
+            fBestSq = fDistSq;
+        }
+    }
+
+    return nBest;
+}
+}
+
 // @ 0x00c8f2b0
 void cCommunity::func58h(int32_t nA)
 {
@@ -5503,6 +5684,23 @@ void cTribe_s00c9_0b40::CheckFoodTutorialComplete()
   }
 }
 
+extern "C" char g_1486110[];
+extern "C" char g_158128c[];
+typedef unsigned int SIZE_T;
+void* __cdecl FUN_00ac8fa0(u32 tbl, u32 key, s32 idx);
+
+// @ 0x00c919e0
+// Upgrade the tribe hut: place the upgraded hut model at the current position.
+void cTribe_s00c9_0b40::UpgradeHut()
+{
+  if (mSpatial_120.IsValid() == 0)
+    return;
+
+  FUN_00c8f3d0(0, (void*)1, *(float*)g_1486110, 0x2cc62c6,
+               mSpatial_120.GetPosition(),
+               (u32)(SIZE_T)FUN_00ac8fa0(*(u32*)g_158128c, 0x93c8ee8, 5));
+}
+
 // @ 0x00c91b60
 void *SP::cTribeToolView::ChooseNewHutModel(void)
 {
@@ -5924,6 +6122,76 @@ char* __cdecl FUN_00c92f80(char* first, char* last, char* out)
     return out;
 }
 
+// ---- helpers for FUN_00c93160 ----
+extern "C" void* __cdecl FUN_00401090();                                  // 0x00401090
+extern "C" void* __fastcall FUN_004df420(void* self);                     // 0x004df420 -> self + 0xa4
+extern "C" int   __cdecl FUN_00b6e050();                                  // 0x00b6e050
+extern "C" void* __cdecl FUN_00b3d430();                                  // 0x00b3d430 -> [0x0167eb30]
+extern "C" void  __fastcall FUN_00bbc3f0(void* self);                     // 0x00bbc3f0 byte [self+0x3c] = 1
+extern "C" void* __cdecl FUN_00d51660();                                  // 0x00d51660 lazy singleton
+extern "C" void  __cdecl FUN_00f47380(void* p);                           // 0x00f47380 operator delete[]
+struct CRegistry { void* Find(uint32_t id); };                      // 0x00b20c60
+struct COwner    { void  Store(const void* tmp); };                 // 0x004da330
+struct CSub230   { void  Store(const void* tmp); };                 // 0x00b6f380
+struct CSub238   { void* Lookup(void* out, void* tmp); };           // 0x00e5c780
+struct CObj      { void  Notify(int flag); };                       // 0x00c8fd50
+struct CDrama    { void  Attach(void* arg); };                      // 0x00d51700
+extern "C" char DAT_01667bac[];
+typedef void* (__thiscall* PFN_V0C)(void* self, uint32_t id);
+typedef void  (__thiscall* PFN_V8C)(void* self, void* a, void* b, void* c, void* d);
+typedef void  (__thiscall* PFN_V00)(void* self, void* arg);
+#define VFN(p, off) (*(void**)(*(char**)(p) + (off)))
+struct Tmp3 {
+    const char* a; // @0x00  begin
+    const char* b; // @0x04  end
+    const char* c; // @0x08  capacity (tagged capacity word)
+    const char* d; // @0x0c  never written by this function
+};
+
+// @ 0x00c93160
+extern "C" void* __cdecl FUN_00c93160(void* p1, int index, void* p3, void* p4,
+                                       void* p5, void* owner)
+{
+    if (!owner)
+        owner = FUN_004df420(FUN_00401090());
+
+    CRegistry* reg = (CRegistry*)FUN_00b3d300();
+    void* found = reg->Find(0x18c6d19u);
+    if (found) {
+        void* obj = ((PFN_V0C)VFN(found, 0x0c))(found, 0x4f396a66u);
+        if (obj) {
+            *(void**)((char*)obj + 0x18cc) = owner;
+            *(int*)((char*)obj + 0x234) = FUN_00b6e050();
+            if ((uint32_t)index < 0x20)
+                *(int*)((char*)obj + 0x550) = index;
+
+            ((PFN_V8C)VFN(obj, 0x8c))(obj, p1, p3, p4, p5);
+
+            Tmp3 t;
+            t.a = DAT_01667bac;
+            t.b = DAT_01667bac;
+            t.c = DAT_01667bac + 2;
+            ((COwner*)owner)->Store(&t);
+            ((CSub230*)((char*)obj + 0x230))->Store(&t);
+
+            int zero = 0;
+            void* key;
+            void** res = (void**)((CSub238*)((char*)obj + 0x238))->Lookup(&key, &zero);
+            void* value = *(void**)((char*)*res + 0x14);
+            ((PFN_V00)VFN((char*)obj + 0x34, 0))((char*)obj + 0x34, value);
+
+            FUN_00bbc3f0(FUN_00b3d430());
+            ((CObj*)obj)->Notify(0);
+            ((CDrama*)FUN_00d51660())->Attach(obj);
+
+            if ((((int)(t.c - t.a)) & ~1) > 2 && t.a)
+                FUN_00f47380((void*)t.a);
+        }
+        return obj;
+    }
+    return 0;
+}
+
 // @ 0x00c93640
 int** __cdecl FUN_00c93640(int** first, int** last, int** blockptr)
 {
@@ -6193,6 +6461,81 @@ cFishingHotSpot::cFishingHotSpot(const cFishingHotSpot& src)
     mpOrnament->AddRef();
 
   mPointers.CopyFrom(&src.mPointers);
+}
+
+// ---- helpers for ElemVec14::insert (0x00c93e60) ----
+struct InsertElem14 {
+    float mX, mY, mZ, mW;
+    u8 mTag;
+    InsertElem14(const InsertElem14& o) : mX(o.mX), mY(o.mY), mZ(o.mZ), mW(o.mW), mTag(o.mTag) {}
+};
+struct InsertVec14 { InsertElem14* mpBegin; InsertElem14* mpEnd; InsertElem14* mpCapacity; };
+struct InsertIter14 { InsertElem14* mpCurrent; InsertIter14() : mpCurrent(0) {} };
+struct InsertTag14 {};
+InsertIter14 InsertUninitCopy(const InsertElem14* first, const InsertElem14* last, InsertElem14* dest, InsertTag14);   // 0x00c90da0
+void InsertUninitFillN(InsertElem14* dest, unsigned n, const InsertElem14* value, InsertTag14);   // 0x00c90df0
+void InsertCopyBackward(InsertElem14* first, InsertElem14* last, InsertElem14* destEnd);   // 0x00c50ad0
+void InsertFill(InsertElem14* first, InsertElem14* last, const InsertElem14* value);   // 0x00f96e70
+InsertElem14* InsertUninitMove(InsertElem14* first, InsertElem14* last, InsertElem14* dest);   // 0x00c90e40
+static __forceinline InsertElem14* UninitCopyTail(InsertElem14* first, InsertElem14* last, InsertElem14* dest)
+{
+    InsertTag14 tag;
+    const InsertIter14 i(InsertUninitCopy(first, last, dest, tag));
+    return i.mpCurrent;
+}
+static __forceinline void UninitFillTail(InsertElem14* dest, unsigned n, const InsertElem14* value)
+{
+    InsertTag14 tag;
+    InsertUninitFillN(dest, n, value, tag);
+}
+static __forceinline InsertElem14* UninitMoveTail(InsertElem14* first, InsertElem14* last, InsertElem14* dest) { return InsertUninitMove(first, last, dest); }
+static __forceinline void InsertValues14(InsertVec14* v, InsertElem14* position, unsigned n, const InsertElem14& value)
+{
+    if (n <= (unsigned)(v->mpCapacity - v->mpEnd)) {
+        if (n > 0) {
+            const InsertElem14 temp = value;
+            const unsigned nExtra = (unsigned)(v->mpEnd - position);
+            InsertElem14* const pEnd = v->mpEnd;
+            if (n < nExtra) {
+                UninitCopyTail(pEnd - n, pEnd, pEnd);
+                v->mpEnd += n;
+                InsertCopyBackward(position, pEnd - n, pEnd);
+                InsertFill(position, position + n, &temp);
+            } else {
+                UninitFillTail(pEnd, n - nExtra, &temp);
+                v->mpEnd += n - nExtra;
+                UninitCopyTail(position, pEnd, v->mpEnd);
+                v->mpEnd += nExtra;
+                InsertFill(position, pEnd, &temp);
+            }
+        }
+    } else {
+        const unsigned nPrevSize = (unsigned)(v->mpEnd - v->mpBegin);
+        const unsigned nGrowSize = nPrevSize > 0 ? nPrevSize * 2 : 1;
+        const unsigned nNewSize = nGrowSize > nPrevSize + n ? nGrowSize : nPrevSize + n;
+        InsertElem14* const pNewData = nNewSize ? (InsertElem14*)operator_new(nNewSize * sizeof(InsertElem14), g_SimulatorName, 0, 0, g_EastlAllocator, 0xd1) : 0;
+        InsertElem14* pNewEnd = UninitMoveTail(v->mpBegin, position, pNewData);
+        UninitFillTail(pNewEnd, n, &value);
+        pNewEnd = UninitMoveTail(position, v->mpEnd, pNewEnd + n);
+        if (v->mpBegin && ((const int*)v->mpBegin)[-1] != 0)
+            operator_delete__(v->mpBegin);
+        v->mpBegin = pNewData;
+        v->mpEnd = pNewEnd;
+        v->mpCapacity = pNewData + nNewSize;
+    }
+}
+struct ElemVec14 {
+  Elem14* mpBegin;
+  Elem14* mpEnd;
+  Elem14* mpCapacity;
+
+  void insert(Elem14* pos, u32 count, const Elem14* value);
+};
+
+// @ 0x00c93e60
+void ElemVec14::insert(Elem14* pos, u32 count, const Elem14* value)
+{
+    InsertValues14((InsertVec14*)this, (InsertElem14*)pos, count, *(const InsertElem14*)value);
 }
 
 // @ 0x00c940d0
@@ -7068,6 +7411,109 @@ void CRes::FUN_00c96e80(u32 a)
     SELF(this)->FUN_00c95d70((void*)(size_t)a, 1);
 }
 
+// ---- FUN_00c97020: self-contained slice types ----
+namespace mig_c97020 {
+void  FUN_00f47380(void* p);                                   // 0x00f47380 operator delete[]
+void* FUN_00b3d350();                                          // 0x00b3d350
+void* FUN_00b3d440();                                          // 0x00b3d440
+struct Vec3 { float x, y, z; };
+struct Vec2 { void* pBeg; void* pEnd; void* pCap; };
+struct VecInsT { void FUN_004b5ad0(void* pos, void* val); };   // 0x004b5ad0
+void  FUN_00c95980(void* a, void* b, Vec3 v);                   // 0x00c95980
+
+struct CalleeSet {
+    float FUN_00b7e390();                             // 0x00b7e390
+    void  FUN_00b09340(void* p, float radius, void* out, bool full, void* filter); // 0x00b09340
+};
+#define SELF(o) ((CalleeSet*)(o))
+
+struct VtblObj {
+    void* R0();
+    float FR0();
+};
+typedef void*  (VtblObj::*PMR0)();
+typedef float  (VtblObj::*PMFR0)();
+inline void*  VRet0(void* p, u32 o)  { return (((VtblObj*)p)->*(*(PMR0*)((u8*)*(void**)p + o)))(); }
+inline float VFRet0(void* p, u32 o)  { return (((VtblObj*)p)->*(*(PMFR0*)((u8*)*(void**)p + o)))(); }
+
+struct CRes {
+    u8   mGap000[0x301];   // +0x000 .. 0x301
+    u8   mB301;            // +0x301
+    u8   mGap302[0x12];    // +0x302 .. 0x314
+    Vec2 mVec314;          // +0x314
+
+    void* FUN_00c97020();
+};
+
+// @ 0x00c97020
+void* CRes::FUN_00c97020()
+{
+    u8* me = (u8*)this;
+    if (mB301 != 0)
+        return me + 0x314;
+
+    u32 g1 = *(u32*)0x158128c;
+    float k0 = *(float*)0x13f1cac;
+    (void)g1; (void)k0;
+
+    float d0 = SELF(FUN_00b3d350())->FUN_00b7e390();
+    d0 = d0 * d0;
+    (void)d0;
+
+    void* sub = me + 0x120;
+    void* probe = VRet0(sub, 0x2c);
+    mB301 = 1;
+    float k1 = *(float*)0x1581260;
+    (void)k1;
+
+    Vec2 found = { 0, 0, 0 };
+    SELF(FUN_00b3d440())->FUN_00b09340(probe, k1, &found, false, 0);
+
+    {
+        u8* p = (u8*)found.pBeg;
+        u8* end = (u8*)found.pEnd;
+        for (; p != end; p += 4) {
+            Vec3* v = *(Vec3**)p;
+            float d2 = v->x * v->x + v->y * v->y + v->z * v->z;
+            if (!(d2 > 0.0f))
+                continue;
+            Vec3* t = (Vec3*)probe;
+            float dx = v->x - t->x;
+            float dy = v->y - t->y;
+            float dz = v->z - t->z;
+            float dd = dx * dx + dy * dy + dz * dz;
+            if (!(dd > 0.0f))
+                continue;
+            u8* w = (u8*)mVec314.pEnd;
+            if (w < (u8*)mVec314.pCap) {
+                mVec314.pEnd = w + 0xc;
+                if (w) {
+                    *(float*)(w + 0x0) = v->x;
+                    *(float*)(w + 0x4) = v->y;
+                    *(float*)(w + 0x8) = v->z;
+                }
+            } else {
+                ((VecInsT*)&mVec314)->FUN_004b5ad0(w, v);
+            }
+        }
+    }
+
+    {
+        Vec3 pos;
+        pos.x = VFRet0(me, 0x2c);
+        pos.y = pos.x;
+        pos.z = pos.x;
+        u8 tmp[0x10];
+        FUN_00c95980(mVec314.pBeg, mVec314.pEnd, pos);
+        if (*(void**)&tmp[0x4]) {
+            if (*(u32*)((u8*)(*(void**)&tmp[0x4]) - 4) != 0)
+                FUN_00f47380(*(void**)&tmp[0x4]);
+        }
+    }
+    return me + 0x314;
+}
+}
+
 // @ 0x00c97220
 bool LoadTribeArchetypeData()
 {
@@ -7464,6 +7910,410 @@ void* SP::cTribe_s00c9_82a0::ReserveToolSlot(int weight, int* outIndex, cGameDat
         }
     }
     return circle->mPosition;
+}
+
+// ---- UpdateToolPosition (0x00c987b0): self-contained slice helpers ----
+extern "C" cReserveParams gReserveParams;                          // 0x01581208
+struct cPropertyValue_s00c987b0 {
+    char     pad0[0x12];
+    uint16_t mType;                     // +0x12
+    float*   GetFloat();                // 0x0041ea70
+};
+struct cPropertyHolder_s00c987b0 {
+    virtual void AddRef(); virtual void Release();          // +0x00 / +0x04
+    virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void v20();
+    virtual char GetProperty(unsigned key, void** out);     // +0x24
+};
+struct cPropertyManager_s00c987b0 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void v20(); virtual void v24(); virtual void v28();
+    virtual char GetPropertyObject(unsigned keyA, unsigned keyB, void** out);  // +0x2c
+};
+struct cToolDef_s00c987b0 {
+    char pad0[0x3c];
+    int  mLayout;                       // +0x3c
+};
+extern "C" cToolDef_s00c987b0* __cdecl GetToolDef(int type);       // 0x00c9cec0
+struct cSlotRefNode_s00c987b0 {
+    int                    mIndex;     // +0x00
+    void*                  mpObject;   // +0x04
+    cSlotRefNode_s00c987b0* mpNext;    // +0x08
+};
+struct cSlotRefMap_s00c987b0 {
+    void*    mpPad00;                   // +0x00
+    void**   mpBuckets;                 // +0x04
+    unsigned mBucketCount;              // +0x08
+    char     mPad0C[0x1c - 0x0c];
+    void*    mpFreeList;                // +0x1c
+    char     mPad20[0x24 - 0x20];
+    void*    mpPoolBegin;               // +0x24
+    void*    mpPoolEnd;                 // +0x28
+    char     mPad2C[0x30 - 0x2c];
+    void*    mpPoolCap;                 // +0x30
+    char     mState[0x180 - 0x34];
+    void  Construct(const void* a, const void* b);   // 0x00d2d5c0
+    void** Find(int* key);                           // 0x00b76460
+    void  DestroyBuckets(void** buckets, unsigned count);  // 0x00a24480
+};
+
+// @ 0x00c987b0
+// Rebuild the action circle for `toolType` and refresh its entry in the reservation grid.
+void SP::cTribe_s00c9_82a0::UpdateToolPosition(int toolType)
+{
+    SP::cSpatialObject_s00c9_82a0* tool = GetToolOfType(toolType);
+    if (toolType == 0xd && mpHut260 == 0)
+        return;
+    if (tool == 0 && toolType != 0xd && toolType != 0xc)
+        return;
+
+    int key = toolType;
+    SP::cActionCircle_s00c9_82a0* circle = mActionCircleMap.FindOrAdd(&key);
+
+    // Snapshot every object the circle's slots currently hold so the rebuilt circle can
+    // get them back. The retail code keeps this in a scratch hash map; the observable
+    // effect is the AddRef/Release pairing plus the re-reserve below.
+    cSlotRefMap_s00c987b0 refs;
+    refs.Construct(&key, &key);
+
+    int slotCount = (int)(circle->mpSlotsEnd - circle->mpSlotsBegin);
+    for (int index = 0; index < slotCount; ++index) {
+        void* object = (circle->mpSlotsBegin + index)->GetObject();
+        if (object) {
+            void** value = refs.Find(&index);
+            void* old = *value;
+            if (object != old) {
+                static_cast<SP::cRefCounted*>(object)->AddRef();
+                *value = object;
+                if (old)
+                    static_cast<SP::cRefCounted*>(old)->Release();
+            }
+        }
+    }
+
+    switch (toolType) {
+    case 0xa: {
+        // The tool simply faces the hut: anchor it a fixed five units along the line.
+        const SP::Vec3* hut = mpHut368->mSpatial.GetPosition();
+        const SP::Vec3* toolPos = tool->mSpatial.GetPosition();
+        const void* id = (const void*)0xa;
+        mReservationGrid558.RemoveReservedByID(mReservationGrid558.GetReservedList(), id);
+        mReservationGrid558.AddReserved(mReservationGrid558.GetReservedList(), toolPos, 5.0f, id);
+        float dx = hut->x - toolPos->x;
+        float dy = hut->y - toolPos->y;
+        float dz = hut->z - toolPos->z;
+        float dist = sqrtf(dx * dx + dy * dy + dz * dz + 1e-8f);
+        float scale = 1.0f / dist;
+        mToolAnchor.x = toolPos->x + dx * scale * 5.0f;
+        mToolAnchor.y = toolPos->y + dy * scale * 5.0f;
+        mToolAnchor.z = toolPos->z + dz * scale * 5.0f;
+        break;
+    }
+    case 0xc: {
+        float radius = gReserveParams.GetRadius(mpProfile18CC);
+        float height = mpHut368->mSpatial.GetHeight();
+        SP::Vec3 scratch;
+        circle->SetAtCenter(mpHut368->mSpatial.GetPosition(), height + radius,
+                            mpHut368->mSpatial.GetFacing(&scratch), 0.0f);
+        circle->ConfigureSlots(radius, height,
+                               GetTutorialToolPrice((u32)g_pTribeTuning, 0x570b5bab, 8));
+        if (mpTool19C4) {
+            float toolHeight = mpTool19C4->mSpatial.GetHeight();
+            const SP::Vec3* toolPos = mpTool19C4->mSpatial.GetPosition();
+            float span = (toolHeight + radius) * (toolHeight + radius);
+            for (int index = 0; ; ++index) {
+                SP::cActionSlot* slot = circle->At(index);
+                if (!slot)
+                    break;
+                if (!slot->mbOccupied) {
+                    float dx = slot->mPlacement.x - toolPos->x;
+                    float dz = slot->mPlacement.z - toolPos->z;
+                    float dy = slot->mPlacement.y - toolPos->y;
+                    float dist2 = dx * dx + dz * dz + dy * dy;
+                    if (dist2 < span)
+                        slot->Reserve(mpTool19C4);
+                }
+            }
+        }
+        const void* id = (const void*)0xe;
+        mReservationGrid558.RemoveReservedByID(mReservationGrid558.GetReservedList(), id);
+        mReservationGrid558.AddReserved(mReservationGrid558.GetReservedList(),
+                                        mpHut368->mSpatial.GetPosition(),
+                                        height + 2.0f * radius, id);
+        break;
+    }
+    case 0xd: {
+        float radius = gReserveParams.GetRadius(mpProfile18CC);
+        float height = mpHut260->mSpatial.GetHeight() + 0.4f;
+        if (mpTotem19D0) {
+            height = mpTotem19D0->mSpatial.GetHeight() + 0.4f;
+            cPropertyHolder_s00c987b0* holder = 0;
+            cPropertyManager_s00c987b0* manager = (cPropertyManager_s00c987b0*)PropertyManager();
+            if (holder) {
+                holder = 0;
+                holder->Release();
+            }
+            if (manager->GetPropertyObject(0x93256b8, 0xf37c24e6, (void**)&holder)) {
+                if (holder) {
+                    void* property = 0;
+                    if (holder->GetProperty(0x579ef6c, &property)) {
+                        cPropertyValue_s00c987b0* value = static_cast<cPropertyValue_s00c987b0*>(property);
+                        if (value->mType == 0xd)
+                            height = 0.4f + *value->GetFloat();
+                    }
+                }
+            }
+            if (holder)
+                holder->Release();
+        }
+        const SP::Vec3* hutPos = mpHut260->mSpatial.GetPosition();
+        float slotSpan = 2.0f * radius;
+        float reservedSpan = slotSpan + height;
+        const SP::Vec3* center = mpTotem19D0 ? mpTotem19D0->mSpatial.GetPosition() : hutPos;
+        SP::Vec3 scratch;
+        const SP::Vec3* hutFacing = mpHut260->mSpatial.GetFacing(&scratch);
+        SP::Vec3 negFacing;
+        negFacing.x = -hutFacing->x;
+        negFacing.y = -hutFacing->y;
+        negFacing.z = -hutFacing->z;
+        circle->SetAtCenter(center, height + radius, &negFacing, 0.0f);
+        circle->ConfigureSlots(radius, height, 0);
+        if (mpTotem19D0) {
+            for (int index = 0; ; ++index) {
+                SP::cActionSlot* slot = circle->At(index);
+                if (!slot)
+                    break;
+                if (slot->GetObject() == mpHut260)
+                    slot->Clear();
+                if (!slot->mbOccupied) {
+                    float dx = slot->mPlacement.x - hutPos->x;
+                    float dz = slot->mPlacement.z - hutPos->z;
+                    float dy = slot->mPlacement.y - hutPos->y;
+                    float dot = dx * negFacing.x + dz * negFacing.z + dy * negFacing.y;
+                    if (!(dot > 0.0f)) {
+                        float dist2 = dx * dx + dz * dz + dy * dy;
+                        if (dist2 < slotSpan)
+                            slot->Reserve(mpHut260);
+                    }
+                }
+            }
+        }
+        const void* id = (const void*)0xd;
+        mReservationGrid558.RemoveReservedByID(mReservationGrid558.GetReservedList(), id);
+        mReservationGrid558.AddReserved(mReservationGrid558.GetReservedList(), hutPos,
+                                        reservedSpan, id);
+        SP::Vec3 toolPos;
+        SP::Vec3 toolFacing;
+        GetToolPositionAndFacing(0xd, &toolPos, &toolFacing);
+        const SP::Vec3* anchor = mpHut260->mSpatial.GetPosition();
+        float dx = toolPos.x - anchor->x;
+        float dy = toolPos.y - anchor->y;
+        float dz = toolPos.z - anchor->z;
+        float dist = sqrtf(dx * dx + dy * dy + dz * dz);
+        float span = slotSpan + dist * 0.5f;
+        float scale = 1.0f / (dist + 1.52587890625e-05f);
+        SP::Vec3 anchorPos;
+        anchorPos.x = anchor->x + dx * scale * span;
+        anchorPos.y = anchor->y + dy * scale * span;
+        anchorPos.z = anchor->z + dz * scale * span;
+        mReservationGrid558.AddReserved(mReservationGrid558.GetReservedList(), &anchorPos,
+                                        span, id);
+        break;
+    }
+    default: {
+        cToolDef_s00c987b0* def = GetToolDef(toolType);
+        float radius = gReserveParams.GetRadius(mpProfile18CC);
+        float height = tool->mSpatial.GetHeight();
+        SP::Vec3 scratch;
+        circle->SetAtCenter(tool->mSpatial.GetPosition(), radius + height,
+                            tool->mSpatial.GetFacing(&scratch), 0.0f);
+        circle->ConfigureSlots(radius, height, def->mLayout);
+        const void* id = (const void*)toolType;
+        mReservationGrid558.RemoveReservedByID(mReservationGrid558.GetReservedList(), id);
+        mReservationGrid558.AddReserved(mReservationGrid558.GetReservedList(),
+                                        tool->mSpatial.GetPosition(),
+                                        2.0f * radius + height, id);
+        break;
+    }
+    }
+
+    // Walk the scratch map (bucket chains, then next non-empty bucket) and give each held
+    // object back to the rebuilt circle before the map itself drops its references.
+    void** buckets = refs.mpBuckets;
+    cSlotRefNode_s00c987b0* node = reinterpret_cast<cSlotRefNode_s00c987b0*>(buckets[0]);
+    void** bucket = buckets;
+    if (!node) {
+        bucket = buckets + 1;
+        while (*bucket == 0)
+            ++bucket;
+        node = reinterpret_cast<cSlotRefNode_s00c987b0*>(*bucket);
+    }
+    cSlotRefNode_s00c987b0* end = reinterpret_cast<cSlotRefNode_s00c987b0*>(buckets[refs.mBucketCount]);
+    while (node != end) {
+        SP::cActionSlot* slot = circle->At(node->mIndex);
+        if (slot)
+            slot->Reserve(node->mpObject);
+        node = node->mpNext;
+        if (!node) {
+            do {
+                node = reinterpret_cast<cSlotRefNode_s00c987b0*>(bucket[1]);
+                ++bucket;
+            } while (!node);
+        }
+    }
+    refs.DestroyBuckets(buckets, refs.mBucketCount);
+    unsigned bucketCount = refs.mBucketCount;
+    refs.mBucketCount = 0;
+    if (bucketCount > 1) {
+        void* block = buckets;
+        if (block != refs.mpPoolCap) {
+            if ((uintptr_t)block < (uintptr_t)refs.mpPoolBegin ||
+                (uintptr_t)block >= (uintptr_t)refs.mpPoolEnd) {
+                FUN_00f47380(block);
+            } else {
+                *reinterpret_cast<void**>(block) = refs.mpFreeList;
+            }
+        }
+    }
+}
+
+extern "C" TribeToolRef* __cdecl FUN_00c943f0(TribeToolRef* a, TribeToolRef* b, TribeToolRef* c);  // 0x00c943f0
+extern "C" void __cdecl FUN_00c95ab0(TribeToolRef* a, TribeToolRef* b, TribeToolRef* c);           // 0x00c95ab0
+extern "C" void* __cdecl FUN_00f473a0(int size, const char* file, int a, int b,
+                                      const void* alloc, int line);                                // 0x00f473a0
+
+// @ 0x00c99140
+bool __thiscall cTribe_s00c9_9140::SetupTotemPole()
+{
+    if (this->mpTool2d4 == 0 || this->mpTotem19D0 != 0)
+        return false;
+
+    Vec3 pos;
+    if (GetPropertyAsVector3(this->mpTool2d4, 0x55cea88, &pos)) {
+        VtblObj* queue = &this->mQueue120;
+        void* handle = ((TFnP)VSLOT(queue, 0x30))(queue);
+        Vec3 dir;
+        float* d = (float*)FUN_0059aed0(&dir, &pos, (const Quaternion*)handle);
+        dir.x = d[0];
+        dir.y = d[1];
+        dir.z = d[2];
+        float* base = (float*)((TFnP)VSLOT(queue, 0x2c))(queue);
+        pos.x = base[0] + dir.x;
+        pos.y = base[1] + dir.y;
+        pos.z = base[2] + dir.z;
+    } else {
+        VtblObj* spatial = &this->mpHut368->mSpatial;
+        Vec3 scratch;
+        float* d = (float*)((TFnPP)VSLOT(spatial, 0x5c))(spatial, &scratch);
+        Vec3 off;
+        off.x = d[0] * 20.0f;
+        off.y = d[1] * 20.0f;
+        off.z = d[2] * 20.0f;
+        float* base = (float*)((TFnP)VSLOT(spatial, 0x2c))(spatial);
+        pos.x = base[0] + off.x;
+        pos.y = base[1] + off.y;
+        pos.z = base[2] + off.z;
+    }
+
+    void* noun = NounManager_s00c9_9140()->CreateNoun(0x55cf865);
+    if (noun != this->mpTotem19D0) {
+        if (noun != 0)
+            ((TFnV)VSLOT(noun, 0))(noun);
+        TribeTool* old = this->mpTotem19D0;
+        this->mpTotem19D0 = (TribeTool*)noun;
+        if (old != 0)
+            ((TFnV)VSLOT(old, 4))(old);
+    }
+    TribeTool* totem = this->mpTotem19D0;
+    ((TFnVP)VSLOT(totem, 0x28))(totem, this);
+
+    Vec3 surface;
+    cPlanetModel_s00c9_9140* pm = PlanetModel_s00c9_9140();
+    float* s = (float*)pm->DirectionToSurfacePosition(&surface, &pos);
+    pos.x = s[0];
+    pos.y = s[1];
+    pos.z = s[2];
+    ((TFnVP)VSLOT(&totem->mSpatial, 0x38))(&totem->mSpatial, &pos);
+
+    VtblObj* hutSpatial = &this->mpHut368->mSpatial;
+    Vec3 hutScratch;
+    float* hd = (float*)((TFnPP)VSLOT(hutSpatial, 0x5c))(hutSpatial, &hutScratch);
+    Vec3 neg;
+    neg.x = -hd[0];
+    neg.y = -hd[1];
+    neg.z = -hd[2];
+    Vec3 orient;
+    Vec3 basis;
+    pm = PlanetModel_s00c9_9140();
+    pm->BuildSurfaceOrientation(&orient, &neg, &surface);
+    ((TFnVP)VSLOT(&totem->mSpatial, 0x3c))(&totem->mSpatial, &orient);
+    totem->mbA5 = 1;
+
+    ReservationGrid* grid = &this->mRGrid558;
+    grid->RemoveReservedByID(grid->GetReservedList(), (const void*)0x55cee70);
+    grid->AddReserved(grid->GetReservedList(), &pos, *(float*)0x01470f1c,
+                      (const void*)0x55cee70);
+
+    this->FinishTask(0xd);
+    return true;
+}
+
+// @ 0x00c993f0
+void __thiscall ToolVec::InsertAt(TribeToolRef* pos, const TribeToolRef* val)
+{
+    if (this->mpEnd != this->mpCap) {
+        if (pos <= val && val < this->mpEnd)
+            val = (const TribeToolRef*)((char*)val + 0x60);
+
+        TribeToolRef* end = this->mpEnd;
+        if (end != 0) {
+            TribeToolRef* prev = (TribeToolRef*)((char*)end - 0x60);
+            end->mpVtbl = prev->mpVtbl;
+            end->mBody.CopyFrom(prev->mBody);
+        }
+        FUN_00c95ab0(pos, (TribeToolRef*)((char*)this->mpEnd - 0x60), this->mpEnd);
+
+        pos->mpVtbl = val->mpVtbl;
+        pos->mBody = val->mBody;
+        this->mpEnd = (TribeToolRef*)((char*)this->mpEnd + 0x60);
+        return;
+    }
+
+    int count = (int)(this->mpEnd - this->mpBegin);
+    int cap;
+    TribeToolRef* buf;
+    if (count == 0) {
+        cap = 1;
+        buf = (TribeToolRef*)FUN_00f473a0(cap * 0x60, "Simulator", 0, 0,
+                                          (void*)0x13ebb38, 0xd1);
+    } else {
+        cap = count * 2;
+        if (cap == 0)
+            buf = 0;
+        else
+            buf = (TribeToolRef*)FUN_00f473a0(cap * 0x60, "Simulator", 0, 0,
+                                              (void*)0x13ebb38, 0xd1);
+    }
+
+    TribeToolRef* begin = this->mpBegin;
+    TribeToolRef* mid = FUN_00c943f0(begin, pos, buf);
+    FUN_00c92f80((char*)begin, (char*)pos, (char*)buf);
+    if (mid != 0) {
+        mid->mpVtbl = val->mpVtbl;
+        mid->mBody.CopyFrom(val->mBody);
+    }
+
+    TribeToolRef* oldEnd = this->mpEnd;
+    TribeToolRef* newEnd = FUN_00c943f0(pos, oldEnd, mid + 1);
+    FUN_00c92f80((char*)pos, (char*)oldEnd, (char*)(mid + 1));
+
+    if (this->mpBegin != 0 && this->mpBegin != (TribeToolRef*)this->mpAllocator)
+        FUN_00f47380(this->mpBegin);
+    this->mpBegin = buf;
+    this->mpEnd = newEnd;
+    this->mpCap = (TribeToolRef*)((char*)buf + cap * 0x60);
 }
 
 // @ 0x00c99550
@@ -7992,6 +8842,327 @@ bool cTribe_s00c9_a080::CheckToolsTimeout()
         }
     }
     return false;
+}
+
+// ---- HotSpotMap::at (0x00c9aa10): self-contained slice types ----
+namespace mig_c9aa10 {
+extern const float kHotSpotFood;                 // 0x014853bc
+struct IRef {
+    virtual void AddRef();
+    virtual void Release();
+};
+struct Vector3 {
+    float x, y, z;
+};
+struct PtrVector {
+    void*    mpBegin;        // +0x00
+    void*    mpEnd;          // +0x04
+    void*    mpCapacity;     // +0x08
+    uint32_t mAllocator[3];  // +0x0c
+};
+struct HotSpot {
+    Vector3      mPos;          // +0x00
+    float        mFood;         // +0x0c
+    float        mMaxFood;      // +0x10
+    float        mResupply;     // +0x14
+    int          mCubeIndex[3]; // +0x18
+    IRef*        mpEffect;      // +0x24
+    IRef*        mpHitSphere;   // +0x28
+    uint32_t     mUnused2c;     // +0x2c
+    unsigned long long mStartTime; // +0x30
+    bool         mbActive;      // +0x38
+    bool         mbRemove;      // +0x39
+    uint8_t      mPad3a[2];     // +0x3a
+    IRef*        mpOrnament;    // +0x3c
+    PtrVector    mPointers;     // +0x40
+
+    HotSpot()
+        : mFood(kHotSpotFood), mMaxFood(kHotSpotFood), mResupply(0.0f),
+          mpEffect(0), mpHitSphere(0), mStartTime(0), mbActive(false),
+          mbRemove(false), mpOrnament(0)
+    {
+        mPointers.mpBegin = 0;
+        mPointers.mpEnd = 0;
+        mPointers.mpCapacity = 0;
+    }
+    HotSpot(const HotSpot& src);
+    ~HotSpot()
+    {
+        if (mPointers.mpBegin && ((int*)mPointers.mpBegin)[-1] != 0)
+            operator_delete__(mPointers.mpBegin);
+        if (mpOrnament)
+            mpOrnament->Release();
+        if (mpHitSphere)
+            mpHitSphere->Release();
+        if (mpEffect)
+            mpEffect->Release();
+    }
+};
+struct HotSpotElem {
+    uint32_t mKey;    // +0x00
+    uint32_t mPad;    // +0x04
+    HotSpot  mValue;  // +0x08
+
+    HotSpotElem(uint32_t key, const HotSpot& value) : mKey(key), mValue(value) {}
+};
+extern "C" HotSpotElem* __cdecl HotSpotLowerBound_c9aa10(HotSpotElem* first, HotSpotElem* last,
+                                                         const uint32_t* key, uint8_t lessFlag);
+struct HotSpotMap {
+    HotSpotElem* mpBegin;                // +0x00
+    HotSpotElem* mpEnd;                  // +0x04
+    uint8_t      mPad08[0xc18 - 0x08];   // +0x08
+    uint8_t      mField0c18;             // +0xc18
+
+    HotSpot* at(const uint32_t* key);   // 0x00c9aa10 (declared operator[] in the game)
+    HotSpotElem* Insert(HotSpotElem* pos, const HotSpotElem* row);
+};
+struct SpotScratch {
+    __declspec(align(4)) char mRaw[sizeof(HotSpot)];
+
+    SpotScratch() {}
+};
+
+// @ 0x00c9aa10  SP::HotSpotMap::at (operator[])
+HotSpot* HotSpotMap::at(const uint32_t* key)
+{
+    HotSpotElem* end = mpEnd;
+    HotSpotElem* pos = HotSpotLowerBound_c9aa10(mpBegin, end, key, mField0c18);
+
+    if (pos == end || *key < pos->mKey)
+    {
+        SpotScratch scratch;
+        new (scratch.mRaw) HotSpot;
+        HotSpotElem row(*key, *reinterpret_cast<HotSpot*>(scratch.mRaw));
+        pos = Insert(pos, &row);
+    }
+    return &pos->mValue;
+}
+}
+
+// ---- HotSpotMap_Read (0x00c9ab30): self-contained slice types ----
+namespace mig_c9ab30 {
+struct IRef {
+    virtual void AddRef();
+    virtual void Release();
+};
+void operator_delete__(void* p);
+struct Vector3 { float x, y, z; };
+struct PtrVector {
+    void* mpBegin;
+    void* mpEnd;
+    void* mpCapacity;
+    u32   mAllocator[3];
+};
+struct cFishingHotSpot {
+    Vector3  mPos;
+    float    mFood;
+    float    mMaxFood;
+    float    mResupply;
+    int      mCubeIndex[3];
+    IRef*    mpEffect;
+    IRef*    mpHitSphere;
+    u32      mPad2c;
+    unsigned long long mStartTime;
+    bool     mbActive;
+    bool     mbRemove;
+    u8       mPad3a[2];
+    IRef*    mpOrnament;
+    PtrVector mPointers;
+
+    cFishingHotSpot()
+        : mFood(30.0f), mMaxFood(30.0f), mResupply(0.0f),
+          mpEffect(0), mpHitSphere(0), mStartTime(0),
+          mbActive(false), mbRemove(false), mpOrnament(0)
+    {
+        mPointers.mpBegin = 0;
+        mPointers.mpEnd = 0;
+        mPointers.mpCapacity = 0;
+    }
+    cFishingHotSpot(const cFishingHotSpot& src);
+    cFishingHotSpot& operator=(const cFishingHotSpot& x);
+    ~cFishingHotSpot()
+    {
+        if (mPointers.mpBegin && ((int*)mPointers.mpBegin)[-1] != 0)
+            operator_delete__(mPointers.mpBegin);
+        if (mpOrnament)
+            mpOrnament->Release();
+        if (mpHitSphere)
+            mpHitSphere->Release();
+        if (mpEffect)
+            mpEffect->Release();
+    }
+};
+struct HotSpotElem {
+    u32              mKey;
+    u32              mPad;
+    cFishingHotSpot  mValue;
+
+    HotSpotElem(u32 key, const cFishingHotSpot& value)
+        : mKey(key), mValue(value) {}
+};
+extern "C" HotSpotElem* __cdecl
+HotSpotLowerBound_c9ab30(HotSpotElem* first, HotSpotElem* last, u32* key, u8 less);
+extern "C" HotSpotElem* __cdecl
+HotSpotRowCopy(HotSpotElem* first, HotSpotElem* last, HotSpotElem* dest);
+struct HotSpotInsertResult {
+    HotSpotElem* first;
+    bool         second;
+};
+struct HotSpotMap {
+    HotSpotElem* mpBegin;
+    HotSpotElem* mpEnd;
+    HotSpotElem* mpCapacity;
+    u8           mPad0c[0xc18 - 0x0c];
+    u8           mField0c18;
+
+    void FreeRange(HotSpotElem* first, HotSpotElem* last);
+    HotSpotElem* Insert(HotSpotElem* pos, const HotSpotElem* row);
+};
+struct IOStream;
+extern "C" bool __cdecl
+ReadUint32(IOStream* pStream, void* pDst, int count, int flags);
+struct ReadSerializer {
+    virtual void v0(); virtual void v1(); virtual void v2();
+    virtual void v3(); virtual void v4(); virtual void v5();
+    virtual IOStream* GetStream();
+};
+struct ISerializerReadStream {
+    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
+    virtual void v4(); virtual void v5(); virtual void v6();
+    virtual bool BeginObject();
+    virtual ReadSerializer* GetSerializer();
+};
+struct cVarListSerializer_s00c9ab30 {
+    u8 mStorage[0xa14];
+    cVarListSerializer_s00c9ab30(void* pObject, void* pType, u32 id);
+    char Serialize(ISerializerReadStream* pStream);
+};
+extern char g_hotSpotListType;
+
+// @ 0x00c9ab30
+bool HotSpotMap_Read(ISerializerReadStream* pStream, HotSpotMap* pMap)
+{
+    {
+        HotSpotElem* first = pMap->mpBegin;
+        HotSpotElem* last = pMap->mpEnd;
+        HotSpotElem* newFirst = HotSpotRowCopy(last, last, first);
+        pMap->FreeRange(newFirst, pMap->mpEnd);
+        pMap->mpEnd -= last - first;
+    }
+
+    u32 count = 0;
+    IOStream* pIn = pStream->GetSerializer()->GetStream();
+    ReadUint32(pIn, &count, 1, 0);
+
+    for (u32 i = 0; i < count; ++i) {
+        cFishingHotSpot spot;
+
+        u32 key;
+        pIn = pStream->GetSerializer()->GetStream();
+        ReadUint32(pIn, &key, 1, 0);
+
+        pStream->BeginObject();
+
+        cVarListSerializer_s00c9ab30 serializer(&spot, &g_hotSpotListType, 0x1a80d26);
+        serializer.Serialize(pStream);
+
+        pStream->BeginObject();
+
+        HotSpotInsertResult res;
+        {
+            HotSpotElem row(key, spot);
+            HotSpotElem* end = pMap->mpEnd;
+            HotSpotElem* pos = HotSpotLowerBound_c9ab30(pMap->mpBegin, end, &row.mKey,
+                                                        pMap->mField0c18);
+            if (pos != end && row.mKey >= pos->mKey) {
+                res.second = false;
+                res.first = pos;
+            } else {
+                res.first = pMap->Insert(pos, &row);
+                res.second = true;
+            }
+        }
+        if (!res.second)
+            res.first->mValue = spot;
+    }
+
+    return pStream->BeginObject();
+}
+}
+
+// ---- HotSpotWeight (0x00c9ae30): self-contained slice types ----
+namespace mig_c9ae30 {
+#define VPAD(n) virtual void vpad##n()
+struct Vector3 {
+    float x, y, z;
+};
+struct IRefCounted { virtual void AddRef(); virtual void Release(); };
+struct Property {
+    uint32_t pad0[4];
+    uint16_t mFlags;                    // +0x10 (0x30 = data behind a pointer)
+    uint16_t mType;                     // +0x12 (0xd float, 0x10 void)
+    float* GetValueFloat();
+};
+extern float kDefaultFloat;             // 0x015d9c6c
+inline float* Property::GetValueFloat()
+{
+    if (mType == 0xd || mType == 0x10) {
+        if (mFlags & 0x30)
+            return *(float**)this;
+        return mType ? (float*)this : 0;
+    }
+    return &kDefaultFloat;
+}
+struct PropertyList : IRefCounted {
+    VPAD(0); VPAD(1); VPAD(2); VPAD(3); VPAD(4); VPAD(5); VPAD(6);   // +0x08 .. +0x20
+    virtual bool GetProperty(uint32_t id, Property*& out);                     // +0x24
+};
+extern PropertyList* g_pTribeTuning;    // 0x0158128c
+struct cHotSpotNode {
+    Vector3 mPosition;                                             // +0x00
+    float   mField0c;                                              // +0x0c
+    float   mField10;                                              // +0x10
+    uint8_t pad14[0x39 - 0x14];
+    uint8_t mField39;                                              // +0x39
+    uint8_t pad3a[0x60 - 0x3a];
+};
+struct HotSpotMap {
+    cHotSpotNode* mpBegin;                                         // +0x00
+    union {
+        cHotSpotNode* mpEnd;                                       // +0x04
+        uint32_t      mpEndRaw;
+    };
+    uint8_t pad08[0xc18 - 0x08];
+    uint8_t mField0c18;                                            // +0xc18
+    cHotSpotNode* operator[](const Vector3** key);                 // 0x00c9aa10 (ret 4)
+};
+extern HotSpotMap g_hotSpots;               // 0x0157abb0
+template <class T> inline const T& Max(const T& a, const T& b) { return (a > b) ? a : b; }
+template <class T> inline const T& Min(const T& a, const T& b) { return (b < a) ? b : a; }
+
+// @ 0x00c9ae30
+void HotSpotWeight(const Vector3* pos, float height)
+{
+    cHotSpotNode* node = g_hotSpots[&pos];
+    height += node->mField0c;
+    height = Max(height, 0.0f);
+
+    float limit;
+    {
+        Property* prop;
+        if (g_pTribeTuning && g_pTribeTuning->GetProperty(0x200ad1cd, prop))
+            limit = *prop->GetValueFloat();
+        else
+            limit = 50.0f;
+    }
+
+    if (height < 1.0f)
+        node->mField39 = 1;
+    else if (height >= limit)
+        node->mField39 = 0;
+
+    node->mField0c = Min(node->mField10, height);
+}
 }
 
 // @ 0x00c9af30

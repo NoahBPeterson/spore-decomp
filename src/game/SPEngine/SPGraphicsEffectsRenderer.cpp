@@ -2620,6 +2620,28 @@ void SortPairsB(uint32_t* begin, uint32_t* end)
     }
 }
 
+// Scaled-matrix writer: the 13 leading floats are a cSPTransform passed by value and the
+// last argument is the output matrix pointer (at +0x48 from the entry stack in retail).
+// @ 0x006e7020
+void WriteScaledMatrix(float f0, float f1, float f2, float f3, float f4, float f5,
+                       float f6, float f7, float f8, float f9, float f10, float f11,
+                       float f12, float f13, float* out)
+{
+    (void)f0;
+    out[0]  = f5 * f4;
+    out[1]  = f6 * f4;
+    out[2]  = f7 * f4;
+    out[4]  = f8 * f4;
+    out[5]  = f9 * f4;
+    out[6]  = f10 * f4;
+    out[8]  = f11 * f4;
+    out[9]  = f12 * f4;
+    out[10] = f13 * f4;
+    out[12] = f1;
+    out[13] = f2;
+    out[14] = f3;
+}
+
 // @ 0x006e7110
 void Host3::Method7110(int arg)
 {
@@ -5976,6 +5998,131 @@ void cEffectsRendererMain::AddActive(unsigned int id)
     } else {
         mVec238.DoInsertValue(mVec238.mpEnd, id);
     }
+}
+
+// ---- 0x006eed00 (migrated from slice s006eed00): build a 2x2x2 test cube model ----
+namespace s006eed00 {
+struct VertexDesc_s006eed00 {
+    void* mpNextParent; void* mpNextSibling; void* mpVertexDeclaration;
+    unsigned short mNumElements; unsigned char mLockFlags; unsigned char mStride;  // +0xf
+};
+struct LockedVB_s006eed00;
+struct VertexBuffer_s006eed00 {
+    VertexDesc_s006eed00* mpDesc; void* mpD3DVB; unsigned mBase; unsigned mNumVertices;
+    void* D3D9Lock(unsigned flags, unsigned offset, unsigned size);             // 0x011f3620
+    VertexBuffer_s006eed00* Lock(unsigned flags, LockedVB_s006eed00& out, unsigned first = 0, unsigned count = 0);  // inline wrapper
+    void Unlock();                                                              // 0x011f36a0
+};
+struct ElemIter_s006eed00 { char* mpData; unsigned mStride; };
+struct LockedVB_s006eed00 {
+    void* mpData; VertexBuffer_s006eed00* mpVB;
+    void GetElementIterator(ElemIter_s006eed00& out, int element);              // 0x011f9ae0
+};
+struct LockedIB_s006eed00 { unsigned short* mpData; unsigned mFormat; unsigned mFlags; };
+struct IndexBuffer_s006eed00 {
+    void* mpD3DIB; unsigned mBase; unsigned mNumIndices;                        // +0x8
+    int Lock(unsigned flags, LockedIB_s006eed00* out);                          // 0x011f4f20
+    int Unlock(LockedIB_s006eed00* lock);                                       // 0x011f4fd0
+};
+struct IndexBufferDesc_s006eed00 { char mReserved[0x20]; };
+struct Mesh_s006eed00 {
+    void SetIndexBuffer(IndexBuffer_s006eed00* ib);                             // 0x011f96e0
+    void SetIndexCount(unsigned n);                                             // 0x011f96b0
+    void SetVertexBuffer(int stream, VertexBuffer_s006eed00* vb);               // 0x011f9670
+};
+struct Material_s006eed00 { void** mpVtable; };
+struct MaterialMgr_s006eed00 {
+    Material_s006eed00* GetMaterial(unsigned id);                              // vtable +0x28 (slot 10)
+};
+extern IndexBufferDesc_s006eed00 g_15d07b0;                 // 0x015d07b0
+extern Vector3 g_1618db4, g_1618e3c, g_1618e48;             // 0x01618db4, 0x01618e3c, 0x01618e48
+VertexDesc_s006eed00* GetVertexDescriptor(const char* name);                    // 0x007625d0
+VertexBuffer_s006eed00* CreateVertexBuffer(VertexDesc_s006eed00* d, int n, int a, int b);  // 0x00762b70
+IndexBuffer_s006eed00* CreateIndexBuffer(IndexBufferDesc_s006eed00* d, int a, int n, int b, int c, int e);  // 0x00762c60
+MaterialMgr_s006eed00* MaterialManager();                                       // 0x0067dd70
+void* ModelCtor(void* place, int count, void** meshes, void** materials, const float* box);  // 0x006ed8d0
+} // namespace s006eed00
+
+// @ 0x006eed00
+cEffectsModel* CreateTestCubeModel()
+{
+    using namespace s006eed00;
+    VertexDesc_s006eed00* pDesc = GetVertexDescriptor("V3FN3F");
+    VertexBuffer_s006eed00* pVB = CreateVertexBuffer(pDesc, 24, 0, 0);
+
+    LockedVB_s006eed00 lock;
+    pVB = pVB->Lock(2, lock);
+
+    ElemIter_s006eed00 pos;
+    pos.mpData = (char*)lock.mpData;
+    pos.mStride = lock.mpVB->mpDesc->mStride;
+    ElemIter_s006eed00 nrm;
+    lock.GetElementIterator(nrm, 1);
+
+    const Vector3 c[8] = {
+        Vector3(-1.0f, -1.0f, -1.0f), Vector3( 1.0f, -1.0f, -1.0f),
+        Vector3(-1.0f,  1.0f, -1.0f), Vector3( 1.0f,  1.0f, -1.0f),
+        Vector3(-1.0f, -1.0f,  1.0f), Vector3( 1.0f, -1.0f,  1.0f),
+        Vector3(-1.0f,  1.0f,  1.0f), Vector3( 1.0f,  1.0f,  1.0f),
+    };
+
+    // -Z face
+    *(Vector3*)pos.mpData = c[1]; pos.mpData += pos.mStride; *(Vector3*)nrm.mpData = -g_1618db4; nrm.mpData += nrm.mStride;
+    *(Vector3*)pos.mpData = c[0]; pos.mpData += pos.mStride; *(Vector3*)nrm.mpData = -g_1618db4; nrm.mpData += nrm.mStride;
+    *(Vector3*)pos.mpData = c[3]; pos.mpData += pos.mStride; *(Vector3*)nrm.mpData = -g_1618db4; nrm.mpData += nrm.mStride;
+    *(Vector3*)pos.mpData = c[2]; pos.mpData += pos.mStride; *(Vector3*)nrm.mpData = -g_1618db4; nrm.mpData += nrm.mStride;
+    // +Z face
+    *(Vector3*)pos.mpData = c[4]; pos.mpData += pos.mStride; *(Vector3*)nrm.mpData = g_1618db4; nrm.mpData += nrm.mStride;
+    *(Vector3*)pos.mpData = c[5]; pos.mpData += pos.mStride; *(Vector3*)nrm.mpData = g_1618db4; nrm.mpData += nrm.mStride;
+    *(Vector3*)pos.mpData = c[6]; pos.mpData += pos.mStride; *(Vector3*)nrm.mpData = g_1618db4; nrm.mpData += nrm.mStride;
+    *(Vector3*)pos.mpData = c[7]; pos.mpData += pos.mStride; *(Vector3*)nrm.mpData = g_1618db4; nrm.mpData += nrm.mStride;
+    // -X face
+    *(Vector3*)pos.mpData = c[0]; pos.mpData += pos.mStride; *(Vector3*)nrm.mpData = -g_1618e3c; nrm.mpData += nrm.mStride;
+    *(Vector3*)pos.mpData = c[4]; pos.mpData += pos.mStride; *(Vector3*)nrm.mpData = -g_1618e3c; nrm.mpData += nrm.mStride;
+    *(Vector3*)pos.mpData = c[2]; pos.mpData += pos.mStride; *(Vector3*)nrm.mpData = -g_1618e3c; nrm.mpData += nrm.mStride;
+    *(Vector3*)pos.mpData = c[6]; pos.mpData += pos.mStride; *(Vector3*)nrm.mpData = -g_1618e3c; nrm.mpData += nrm.mStride;
+    // +X face
+    *(Vector3*)pos.mpData = c[5]; pos.mpData += pos.mStride; *(Vector3*)nrm.mpData = g_1618e3c; nrm.mpData += nrm.mStride;
+    *(Vector3*)pos.mpData = c[1]; pos.mpData += pos.mStride; *(Vector3*)nrm.mpData = g_1618e3c; nrm.mpData += nrm.mStride;
+    *(Vector3*)pos.mpData = c[7]; pos.mpData += pos.mStride; *(Vector3*)nrm.mpData = g_1618e3c; nrm.mpData += nrm.mStride;
+    *(Vector3*)pos.mpData = c[3]; pos.mpData += pos.mStride; *(Vector3*)nrm.mpData = g_1618e3c; nrm.mpData += nrm.mStride;
+    // -Y face
+    *(Vector3*)pos.mpData = c[0]; pos.mpData += pos.mStride; *(Vector3*)nrm.mpData = -g_1618e48; nrm.mpData += nrm.mStride;
+    *(Vector3*)pos.mpData = c[1]; pos.mpData += pos.mStride; *(Vector3*)nrm.mpData = -g_1618e48; nrm.mpData += nrm.mStride;
+    *(Vector3*)pos.mpData = c[4]; pos.mpData += pos.mStride; *(Vector3*)nrm.mpData = -g_1618e48; nrm.mpData += nrm.mStride;
+    *(Vector3*)pos.mpData = c[5]; pos.mpData += pos.mStride; *(Vector3*)nrm.mpData = -g_1618e48; nrm.mpData += nrm.mStride;
+    // +Y face
+    *(Vector3*)pos.mpData = c[3]; pos.mpData += pos.mStride; *(Vector3*)nrm.mpData = g_1618e48; nrm.mpData += nrm.mStride;
+    *(Vector3*)pos.mpData = c[2]; pos.mpData += pos.mStride; *(Vector3*)nrm.mpData = g_1618e48; nrm.mpData += nrm.mStride;
+    *(Vector3*)pos.mpData = c[7]; pos.mpData += pos.mStride; *(Vector3*)nrm.mpData = g_1618e48; nrm.mpData += nrm.mStride;
+    *(Vector3*)pos.mpData = c[6]; pos.mpData += pos.mStride; *(Vector3*)nrm.mpData = g_1618e48; nrm.mpData += nrm.mStride;
+
+    pVB->Unlock();
+
+    IndexBuffer_s006eed00* pIB = CreateIndexBuffer(&g_15d07b0, 2, 36, 8, 4, 0);
+    LockedIB_s006eed00 ilock;
+    pIB->Lock(2, &ilock);
+    unsigned short* idx = ilock.mpData;
+    idx[0]  = 0;  idx[1]  = 1;  idx[2]  = 2;  idx[3]  = 2;  idx[4]  = 1;  idx[5]  = 3;
+    idx[6]  = 4;  idx[7]  = 5;  idx[8]  = 6;  idx[9]  = 6;  idx[10] = 5;  idx[11] = 7;
+    idx[12] = 8;  idx[13] = 9;  idx[14] = 10; idx[15] = 10; idx[16] = 9;  idx[17] = 11;
+    idx[18] = 12; idx[19] = 13; idx[20] = 14; idx[21] = 14; idx[22] = 13; idx[23] = 15;
+    idx[24] = 16; idx[25] = 17; idx[26] = 18; idx[27] = 18; idx[28] = 17; idx[29] = 19;
+    idx[30] = 20; idx[31] = 21; idx[32] = 22; idx[33] = 22; idx[34] = 21; idx[35] = 23;
+    pIB->Unlock(&ilock);
+
+    Mesh_s006eed00* pMesh = (Mesh_s006eed00*)CreateMesh(1);
+    pMesh->SetIndexBuffer(pIB);
+    pMesh->SetIndexCount(pIB->mNumIndices);
+    pMesh->SetVertexBuffer(0, pVB);
+
+    Material_s006eed00* pMaterial = MaterialManager()->GetMaterial(0x9473a597);
+
+    float box[6] = { -1.0f, -1.0f, -1.0f, 1.0f, 1.0f, 1.0f };
+    void* mem = operator new[](sizeof(cEffectsModel), "Graphics", 0, 0, 0, 0);
+    cEffectsModel* pModel = (cEffectsModel*)ModelCtor(mem, 1, (void**)&pMesh, (void**)&pMaterial, box);
+    pModel->mField4++;
+    return pModel;
 }
 
 // retail calls these two out of line; the definitions above are not bound to their addresses, so the call goes through a declaration that is

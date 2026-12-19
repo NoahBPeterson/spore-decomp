@@ -17,6 +17,7 @@
 #include <math.h>
 #include <float.h>
 #include <intrin.h>
+#include "sse_helpers.h"
 #include "SP/cJob.h"
 #include "EA/Allocator/FixedAllocatorBase.h"
 #include "EA/ArgScript/cIParser.h"
@@ -4366,6 +4367,60 @@ void PromoteOccluder(cOccluder6* first, int topPosition, int heapSize, int posit
     PromoteCocc(first, topPosition, position, value, compare);
 }
 
+// @ 0x00745e00
+extern "C" int __cdecl FUN_00743f00(...);
+extern "C" void __cdecl FUN_00745e00(int a4, int a8, int a12, int a16, int a20, int a24, int a28)
+{
+    int t1000;
+    int t1001;
+    int t1003;
+    int t1;
+    int t1004;
+    float t1006;
+    int t1007;
+    int t1008;
+    int t4;
+    int t1010;
+    int t1011;
+    int t1012;
+    int t1013;
+    int t1014;
+    int t1015;
+    t1000 = (int)((int)(a16));
+    t1001 = (int)((int)(a4));
+    t1003 = (int)((int)(a12));
+    t1 = (int)(t1000 + t1000);
+    t1004 = (int)(t1 + (int)2);
+    if (t1004 < t1003) {
+        do {
+            t1006 = (float)(*(float*)((char*)(t1001) + (t1004)*8 + 4));
+            if (t1006 > (float)*(float*)((char*)(t1001) + (t1004)*8 - 4)) {
+                t1004 = (int)(t1004 - (int)1);
+            }
+            t1007 = (int)(*(int*)((char*)(t1001) + (t1004)*8));
+            *(int*)((char*)(t1001) + (t1000)*8) = (int)(t1007);
+            t1008 = (int)(*(int*)((char*)(t1001) + (t1004)*8 + 4));
+            *(int*)((char*)(t1001) + (t1000)*8 + 4) = (int)(t1008);
+            t1000 = (int)(t1004);
+            t4 = (int)(t1004 + t1004);
+            t1004 = (int)(t4 + (int)2);
+        } while (t1004 < t1003);
+    }
+    if (t1004 == t1003) {
+        t1010 = (int)(*(int*)((char*)(t1001) + (t1004)*8 - 8));
+        *(int*)((char*)(t1001) + (t1000)*8) = (int)(t1010);
+        t1011 = (int)(*(int*)((char*)(t1001) + (t1004)*8 - 4));
+        *(int*)((char*)(t1001) + (t1000)*8 + 4) = (int)(t1011);
+        t1000 = (int)(t1004 + (int)(-1));
+    }
+    t1012 = (int)((int)(a28));
+    t1013 = (int)((int)(a24));
+    t1014 = (int)((int)(a20));
+    t1015 = (int)((int)(a8));
+    FUN_00743f00((unsigned int)(t1001), (unsigned int)(t1015), (unsigned int)(t1000), (unsigned int)(t1014), (unsigned int)(t1013), (unsigned int)(t1012));
+    return;
+}
+
 // 0x00745e00: not byte-exact; the byte-exact version is the lifted one in match/slices/s00745e00/s00745e00.cpp
 // adjust_heap for the 8-byte pair with the greater comparator.
 void PromotePairGt(Pair8* first, int topPosition, int heapSize, int position,
@@ -6462,10 +6517,67 @@ void SP::cModelWorld::cLoadingModel::Cleanup()
 SP::cLoadQueue::~cLoadQueue()
 {}
 
+// @ 0x0074b310
+void Vec1c::DoInsert(const T1c* val)
+{
+    if (end + 1 != cap) {
+        T1c* e = end++;
+        new (e) T1c(*val);
+    } else {
+        Grow(val);
+    }
+}
+
 // @ 0x0074b390
 void partial_sort_b390(void* a, void* b, void* c, void* cmp)
 {
     (void)a; (void)b; (void)c; (void)cmp;
+}
+
+// @ 0x0074b490
+struct Cmp4b90 { uint32_t v; };
+extern "C" void __cdecl FUN_00748010(void*, void*, Cmp4b90);
+extern "C" void __cdecl FUN_00748060(void*, void*, Cmp4b90);
+void heap_loop_b490(void* a, void* b, void* c, Cmp4b90 d)
+{
+    FKP* first = (FKP*)a;
+    FKP* middle = (FKP*)b;
+    FKP* last = (FKP*)c;
+    FUN_00748010(first, middle, d);
+    uint32_t compare = d.v;
+    Cmp4b90 cc;
+    cc.v = compare;
+    for (FKP* i = middle; i < last; ++i) {
+        if (i->y > first->y) {
+            FKP temp = *i;
+            *i = *first;
+            FUN_00745e00(first, 0, (int)(middle - first), 0, temp, cc.v);
+        }
+    }
+    FUN_00748060(first, middle, cc);
+}
+
+// @ 0x0074b510
+struct Cmp4b510 { uint32_t v; };
+extern "C" void __cdecl FUN_007480c0(void*, void*, Cmp4b510);
+extern "C" void __cdecl FUN_00748110(void*, void*, Cmp4b510);
+void heap_loop_b510(void* a, void* b, void* c, Cmp4b510 d)
+{
+    FKP* first = (FKP*)a;
+    FKP* middle = (FKP*)b;
+    FKP* last = (FKP*)c;
+    FUN_007480c0(first, middle, d);
+    uint32_t compare = d.v;
+    Cmp4b510 cc;
+    cc.v = compare;
+    for (FKP* i = middle; i < last; ++i) {
+        if (first->y > i->y) {
+            FKP temp = *i;
+            *i = *first;
+            FUN_00745e80(first, 0, (int)(middle - first), 0, temp, cc.v);
+        }
+    }
+    FUN_00748110(first, middle, cc);
 }
 
 // @ 0x0074b690
@@ -8010,6 +8122,487 @@ namespace SP {
 void cModelWorld_Shutdown(void* self)
 { (void)self; }
 }  // namespace SP
+
+// @ 0x00752620
+// Stand-in reconstruction of SP::cModelWorld::Update.  The retail layout of the
+// world/model/group records is local to this function; the real SP::cModelWorld
+// header does not expose all of these fields, so the retail shapes are kept as
+// address-suffixed stand-ins.  This function is not yet byte-exact.
+namespace {
+struct Vector3_s00752620 {
+    float x, y, z;
+    Vector3_s00752620() {}
+    Vector3_s00752620(float a, float b, float c) : x(a), y(b), z(c) {}
+    Vector3_s00752620(const Vector3_s00752620& o) : x(o.x), y(o.y), z(o.z) {}
+};
+inline Vector3_s00752620 operator+(const Vector3_s00752620& a, const Vector3_s00752620& b) { return Vector3_s00752620(a.x + b.x, a.y + b.y, a.z + b.z); }
+inline Vector3_s00752620 operator*(const Vector3_s00752620& a, float s) { return Vector3_s00752620(a.x * s, a.y * s, a.z * s); }
+struct Matrix3_s00752620 {
+    Vector3_s00752620 r[3];
+    Vector3_s00752620 Row(int i) const { return r[i]; }
+    Matrix3_s00752620(const Matrix3_s00752620& m) { r[0] = m.Row(0); r[1] = m.Row(1); r[2] = m.Row(2); }
+};
+struct cSPTransform_s00752620 {
+    uint16_t mFlags;
+    uint16_t mModificationCount;
+    Vector3_s00752620 mOffset;
+    float mScale;
+    Matrix3_s00752620 mRotation;
+    cSPTransform_s00752620(const cSPTransform_s00752620& o)
+        : mFlags(o.mFlags), mModificationCount(o.mModificationCount), mOffset(o.mOffset),
+          mScale(o.mScale), mRotation(o.mRotation) {}
+    cSPTransform_s00752620& operator=(const cSPTransform_s00752620& o);    // 0x537dc0
+    void Accumulate(const cSPTransform_s00752620& child);                  // 0x40ccb0
+};
+inline Vector3_s00752620 operator*(const Vector3_s00752620& v, const Matrix3_s00752620& m)
+{
+    return Vector3_s00752620((m.r[2].x * v.z + m.r[1].x * v.y) + v.x * m.r[0].x,
+                             (m.r[0].y * v.x + m.r[2].y * v.z) + m.r[1].y * v.y,
+                             (m.r[0].z * v.x + m.r[2].z * v.z) + m.r[1].z * v.y);
+}
+struct ColorRGBA_s00752620 {
+    float r, g, b, a;
+    ColorRGBA_s00752620() {}
+    ColorRGBA_s00752620(float x, float y, float z, float w) : r(x), g(y), b(z), a(w) {}
+};
+struct bitset32_s00752620 {
+    uint32_t mWord;
+    bool test(uint32_t n) const { return (mWord >> n) & 1; }
+    void set(uint32_t n, bool v) { if (v) mWord |= (1u << n); else mWord &= ~(1u << n); }
+    bitset32_s00752620& operator^=(const bitset32_s00752620& o) { mWord ^= o.mWord; return *this; }
+};
+inline bitset32_s00752620 operator^(const bitset32_s00752620& a, const bitset32_s00752620& b) { bitset32_s00752620 r(a); r ^= b; return r; }
+struct IEffect_s00752620 {
+    virtual void v00(); virtual void v04();
+    virtual void Start(int);                  // +8
+    virtual void Stop(int);                   // +0xc
+    virtual void v10(); virtual void v14();
+    virtual void SetTransform(const cSPTransform_s00752620& t); // +0x18
+    virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
+    virtual void SetHidden(int hidden);       // +0x30
+};
+struct cEffectEntry_s00752620 {                         // 0x48 bytes
+    IEffect_s00752620* mpEffect;
+    cSPTransform_s00752620 mTransform;                  // +4
+    bool mbActive;                            // +0x3c
+    char pad[0x48 - 0x3d];
+};
+struct cEffectInfo_s00752620 {
+    char pad[8];
+    cEffectEntry_s00752620 mEntries[1];                 // +8, terminated by a null effect
+};
+struct cMWLightInfo_s00752620 {
+    int mCount;                               // +0
+    float* mIntensities;                      // +4
+    Vector3_s00752620* mColors;                         // +8
+    float* mRadii;                            // +0xc
+    Vector3_s00752620* mOffsets;                        // +0x10
+    int mIDs[1];                              // +0x14
+};
+struct ILightManager_s00752620 {
+    virtual void v00(); virtual void v04(); virtual void v08();
+    virtual int AddLight(const Vector3_s00752620* pos, const Vector3_s00752620* color, float intensity, float radius); // +0xc
+    virtual void MoveLight(int id, const Vector3_s00752620* pos);   // +0x10
+    virtual void v14();
+    virtual void* AddSphere(float radius, const Vector3_s00752620* pos);           // +0x18
+    virtual void UpdateSphere(float radius, const Vector3_s00752620* pos, void* s); // +0x1c
+};
+struct cModelInstance_s00752620 { void Animate(float dt); };    // 0x73afb0
+struct cMWModel_s00752620;
+struct IModelListener_s00752620 {
+    virtual void v00(); virtual void v04();
+    virtual void OnTransformChanged(cMWModel_s00752620* m);         // +8
+    virtual void OnVisibilityChanged(cMWModel_s00752620* m, bool v); // +0xc
+};
+struct ListenerVector_s00752620 {
+    IModelListener_s00752620** mpBegin;
+    IModelListener_s00752620** mpEnd;
+    bool empty() const { return mpBegin == mpEnd; }
+};
+struct cModelManager_s00752620 {
+    char pad[0x4c];
+    ListenerVector_s00752620 mListeners;                // +0x4c
+};
+struct cMWModel_s00752620 {                             // base subobject at internal+8
+    void* mpVT;
+    bitset32_s00752620 mFlags;                          // +4
+    cSPTransform_s00752620 mTransform;                  // +8
+};
+struct cMWModelInternal_s00752620 {
+    cMWModelInternal_s00752620* mpNext;                 // +0
+    cMWModelInternal_s00752620* mpPrev;                 // +4
+    cMWModel_s00752620 mModel;                          // +8 (flags +0xc, transform +0x10)
+    char pad48[0x74 - 0x48];
+    float mBoundingRadius;                    // +0x74
+    char pad78[0x90 - 0x78];
+    float mLODDistance;                       // +0x90
+    float mFade;                              // +0x94
+    char pad98[0xb4 - 0x98];
+    cModelInstance_s00752620* mModelInstance[4];        // +0xb4
+    char padc4[0xdc - 0xc4];
+    cEffectInfo_s00752620* mEffects;                    // +0xdc
+    cMWLightInfo_s00752620* mLights;                    // +0xe0
+    char pade4[0x11c - 0xe4];
+    float mTimeScale;                         // +0x11c
+    int mGridID;                              // +0x120
+    float mEffectRange;                       // +0x124
+    uint16_t pad128;
+    uint16_t mLastModificationCount;            // +0x12a
+    bitset32_s00752620 mLastFlags;                      // +0x12c
+    uint32_t mLastRenderFrame;                  // +0x130
+    void* mLightingInfo;                      // +0x134
+    uint32_t mCreateFlags;                    // +0x138
+};
+struct cGroupElement_s00752620 {                        // 0x3c bytes
+    cMWModel_s00752620* mpModel;
+    cSPTransform_s00752620 mTransform;                  // +4
+};
+struct cMWGroupInternal_s00752620 {
+    cMWGroupInternal_s00752620* mpNext;
+    cMWGroupInternal_s00752620* mpPrev;
+    char pad08[8];
+    cSPTransform_s00752620 mTransform;                  // +0x10
+    char pad48[4];
+    cGroupElement_s00752620* mElemsBegin;               // +0x4c
+    cGroupElement_s00752620* mElemsEnd;                 // +0x50
+};
+struct cHierGrid_s00752620 {
+    int Insert(float radius, const Vector3_s00752620& pos, cMWModelInternal_s00752620* m);   // 0x703d50
+    void Update(int id, float radius, const Vector3_s00752620& pos);              // 0x703b60
+};
+struct cPreloadModel_s00752620;
+struct IModelOwner_s00752620;
+struct cPreloadModel_s00752620 {
+    IModelOwner_s00752620* mpOwner;                     // +0
+    bitset32_s00752620 mFlags;                          // +4
+    char pad08[0x40 - 8];
+    int mnRefCount;                           // +0x40
+    void AddRef() { ++mnRefCount; }
+    void Release();
+};
+struct IModelOwner_s00752620 {
+    virtual void v000(); virtual void v004(); virtual void v008(); virtual void v00c();
+    virtual void v010(); virtual void v014(); virtual void v018(); virtual void v01c();
+    virtual void v020(); virtual void v024(); virtual void v028(); virtual void v02c();
+    virtual void v030(); virtual void v034(); virtual void v038(); virtual void v03c();
+    virtual void v040(); virtual void v044(); virtual void v048(); virtual void v04c();
+    virtual void v050(); virtual void v054(); virtual void v058(); virtual void v05c();
+    virtual void v060(); virtual void v064(); virtual void v068(); virtual void v06c();
+    virtual void v070(); virtual void v074(); virtual void v078(); virtual void v07c();
+    virtual void v080(); virtual void v084(); virtual void v088(); virtual void v08c();
+    virtual void v090(); virtual void v094(); virtual void v098(); virtual void v09c();
+    virtual void v0a0(); virtual void v0a4(); virtual void v0a8(); virtual void v0ac();
+    virtual void v0b0(); virtual void v0b4(); virtual void v0b8(); virtual void v0bc();
+    virtual void v0c0(); virtual void v0c4(); virtual void v0c8(); virtual void v0cc();
+    virtual void v0d0(); virtual void v0d4(); virtual void v0d8(); virtual void v0dc();
+    virtual void v0e0(); virtual void v0e4(); virtual void v0e8(); virtual void v0ec();
+    virtual void v0f0(); virtual void v0f4(); virtual void v0f8(); virtual void v0fc();
+    virtual void v100(); virtual void v104(); virtual void v108(); virtual void v10c();
+    virtual void v110(); virtual void v114(); virtual void v118(); virtual void v11c();
+    virtual void v120(); virtual void v124(); virtual void v128(); virtual void v12c();
+    virtual void v130(); virtual void v134(); virtual void v138(); virtual void v13c();
+    virtual void v140(); virtual void v144(); virtual void v148(); virtual void v14c();
+    virtual void v150(); virtual void v154(); virtual void v158(); virtual void v15c();
+    virtual void v160(); virtual void v164(); virtual void v168(); virtual void v16c();
+    virtual void DestroyModel(cPreloadModel_s00752620* m, int flag); // +0x170
+};
+inline void cPreloadModel_s00752620::Release()
+{
+    if (mnRefCount > 1)
+        --mnRefCount;
+    else
+        mpOwner->DestroyModel(this, mFlags.test(31));
+}
+struct ModelPtr_s00752620 {
+    cPreloadModel_s00752620* mpObject;
+    ModelPtr_s00752620& operator=(const ModelPtr_s00752620& o)
+    {
+        cPreloadModel_s00752620* p = o.mpObject;
+        cPreloadModel_s00752620* old = mpObject;
+        if (p != old) {
+            if (p)
+                p->AddRef();
+            mpObject = p;
+            if (old)
+                old->Release();
+        }
+        return *this;
+    }
+};
+struct ModelPtrVector_s00752620 {                       // eastl::vector<AutoRefCount<cMWModel>, sp_vector_allocator>
+    ModelPtr_s00752620* mpBegin;
+    ModelPtr_s00752620* mpEnd;
+    ModelPtr_s00752620* mpCapacity;
+    int mAllocator[2];
+    void DoInsertValue(ModelPtr_s00752620* position, const ModelPtr_s00752620& value); // 0x423c40
+    void resize(int n);                                            // 0x473270
+    void push_back(const ModelPtr_s00752620& value)
+    {
+        if (mpEnd < mpCapacity) {
+            ModelPtr_s00752620* p = mpEnd++;
+            if (p) {
+                p->mpObject = value.mpObject;
+                if (p->mpObject)
+                    p->mpObject->AddRef();
+            }
+        } else
+            DoInsertValue(mpEnd, value);
+    }
+};
+struct cLoadQueue_SP_s00752620 {
+    void Update();  // 0x751de0
+};
+struct cDirectPropertyList_s00752620 { char pad[0x3c]; char* mpData; };
+extern cDirectPropertyList_s00752620* sAppProperties_s00752620;  // 0x15fd918
+extern uint32_t g_FrameCounter_s00752620;                // 0x16f8cf8
+extern const Vector3_s00752620 kDefaultLightColor_s00752620;     // 0x1537ab0
+struct cModelWorldInternal_s00752620 {
+    void Update(float dt, float highlightDt);
+    char pad00[0x18];
+    cModelManager_s00752620* mManager;                  // +0x18
+    char pad1c;
+    bool mActive;                             // +0x1d
+    char pad1e[0x118 - 0x1e];
+    cHierGrid_s00752620 mHierGrid;                      // +0x118
+    char pad119[0x13c - 0x119];
+    void* mGridBegin;                         // +0x13c
+    void* mGridEnd;                           // +0x140
+    char pad144[0x19c - 0x144];
+    cMWModelInternal_s00752620* mModelListFirst;        // +0x19c
+    cMWModelInternal_s00752620* mModelListLast;         // +0x1a0
+    char pad1a4[0x1ac - 0x1a4];
+    cMWGroupInternal_s00752620* mGroupListFirst;        // +0x1ac
+    cMWGroupInternal_s00752620* mGroupListLast;         // +0x1b0
+    char pad1b4[0x1cc - 0x1b4];
+    ILightManager_s00752620* mpLightManager;            // +0x1cc
+    char pad1d0[0x2b8 - 0x1d0];
+    float mLODScale;                          // +0x2b8
+    char pad2bc[0x314 - 0x2bc];
+    cLoadQueue_SP_s00752620 mLoadQueue;                 // +0x314
+    char pad315[0x5cc - 0x315];
+    bool mPreloadsDirty;                      // +0x5cc
+    ModelPtrVector_s00752620 mPreloadModels[16];        // +0x5d0
+    ModelPtrVector_s00752620 mLoadedPreloadModels[16];  // +0x710
+    ColorRGBA_s00752620 mHighlightColor;                // +0x850
+    float mHighlightTime;                     // +0x860
+    float* mHighlightCurveBegin;              // +0x864
+    float* mHighlightCurveEnd;                // +0x868
+    char pad86c[0x878 - 0x86c];
+    float mHighlightLife;                     // +0x878
+    float mHighlightAmplitude;                // +0x87c
+    char pad880[4];
+    uint32_t mHighlightLengthMS;              // +0x884
+    float mHighlightFreq;                     // +0x888
+    float mHoldAmplitude;                     // +0x88c
+    char pad890[0x89c - 0x890];
+    int mNumModels;                           // +0x89c
+};
+} // anonymous namespace
+
+void SP::cModelWorld::Update(float dt, float highlightDt)
+{
+    cModelWorldInternal_s00752620* self = (cModelWorldInternal_s00752620*)this;
+    self->mLoadQueue.Update();
+    if (!self->mActive)
+        return;
+
+    for (cMWGroupInternal_s00752620* group = self->mGroupListFirst; group != (cMWGroupInternal_s00752620*)&self->mGroupListFirst; group = group->mpNext) {
+        int count = (int)(group->mElemsEnd - group->mElemsBegin);
+        for (int i = 0; i < count; i++) {
+            cGroupElement_s00752620& e = group->mElemsBegin[i];
+            if (e.mpModel) {
+                cSPTransform_s00752620 t(group->mTransform);
+                t.Accumulate(e.mTransform);
+                group->mElemsBegin[i].mpModel->mTransform = t;
+            }
+        }
+    }
+
+    ILightManager_s00752620* lightManager = self->mpLightManager;
+    uint32_t frame = g_FrameCounter_s00752620;
+    float lodDistance = *(float*)(sAppProperties_s00752620->mpData + 0x9c) * self->mLODScale;
+    self->mNumModels = 0;
+    bool hasListeners = !self->mManager->mListeners.empty();
+
+    for (cMWModelInternal_s00752620* model = self->mModelListFirst; model != (cMWModelInternal_s00752620*)&self->mModelListFirst; model = model->mpNext) {
+        self->mNumModels++;
+        bool changed = model->mLastModificationCount != model->mModel.mTransform.mModificationCount;
+        float radius = model->mBoundingRadius * model->mModel.mTransform.mScale;
+        Vector3_s00752620 pos(model->mModel.mTransform.mOffset);
+        bitset32_s00752620 changedFlags = model->mLastFlags ^ model->mModel.mFlags;
+
+        if (self->mGridBegin != self->mGridEnd) {
+            if (model->mGridID < 0)
+                model->mGridID = self->mHierGrid.Insert(radius, pos, model);
+            else if (changed)
+                self->mHierGrid.Update(model->mGridID, radius, pos);
+        }
+
+        if (lightManager) {
+            if (!model->mLightingInfo)
+                model->mLightingInfo = lightManager->AddSphere(radius, &pos);
+            else if (changed)
+                lightManager->UpdateSphere(radius, &pos, model->mLightingInfo);
+        }
+
+        if (model->mCreateFlags & 0x40000000) {
+            float animDt = model->mTimeScale * dt;
+            for (int i = 0; i < 4; i++) {
+                if (!model->mModelInstance[i])
+                    break;
+                model->mModelInstance[i]->Animate(animDt);
+            }
+        }
+
+        bool visible;
+        if (model->mEffectRange == 0.0f || model->mEffectRange > model->mLODDistance * lodDistance)
+            visible = true;
+        else
+            visible = false;
+
+        if (model->mEffects) {
+            if (changed) {
+                cEffectEntry_s00752620* e = model->mEffects->mEntries;
+                for (IEffect_s00752620* effect = e->mpEffect; effect; effect = (++e)->mpEffect) {
+                    cSPTransform_s00752620 t(model->mModel.mTransform);
+                    t.Accumulate(e->mTransform);
+                    effect->SetTransform(t);
+                }
+            }
+            if (visible != model->mModel.mFlags.test(19)) {
+                cEffectEntry_s00752620* e = model->mEffects->mEntries;
+                if (visible) {
+                    for (; e->mpEffect; e++)
+                        if (e->mbActive)
+                            e->mpEffect->Start(1);
+                } else {
+                    for (; e->mpEffect; e++)
+                        if (e->mbActive)
+                            e->mpEffect->Stop(1);
+                }
+            }
+            if (changedFlags.test(0)) {
+                for (cEffectEntry_s00752620* e = model->mEffects->mEntries; e->mpEffect; e++)
+                    e->mpEffect->SetHidden(!model->mModel.mFlags.test(0));
+            }
+        }
+        model->mModel.mFlags.set(19, visible);
+
+        cMWLightInfo_s00752620* lights = model->mLights;
+        if (lights) {
+            if (lights->mIDs[0] == -1) {
+                Vector3_s00752620 lightPos(model->mModel.mTransform.mOffset);
+                float lightRadius = model->mModel.mTransform.mScale;
+                for (int i = 0; i < model->mLights->mCount; i++) {
+                    cMWLightInfo_s00752620* li = model->mLights;
+                    if (li->mOffsets) {
+                        lightPos = li->mOffsets[i];
+                        const cSPTransform_s00752620& xf = model->mModel.mTransform;
+                        float x, y, z;
+                        if (xf.mFlags & 2) {
+                            float vz = lightPos.z, vy = lightPos.y, vx = lightPos.x;
+                            const Matrix3_s00752620& m = xf.mRotation;
+                            x = (m.r[2].x * vz + m.r[1].x * vy) + vx * m.r[0].x;
+                            y = (m.r[0].y * vx + m.r[2].y * vz) + m.r[1].y * vy;
+                            z = (m.r[0].z * vx + m.r[2].z * vz) + m.r[1].z * vy;
+                        } else {
+                            z = lightPos.z;
+                            y = lightPos.y;
+                            x = lightPos.x;
+                        }
+                        float s = xf.mScale;
+                        x *= s;
+                        y *= s;
+                        z *= s;
+                        lightPos.x = xf.mOffset.x + x;
+                        lightPos.y = xf.mOffset.y + y;
+                        lightPos.z = xf.mOffset.z + z;
+                    }
+                    if (li->mRadii)
+                        lightRadius = li->mRadii[i] * model->mModel.mTransform.mScale;
+                    float intensity = li->mIntensities ? li->mIntensities[i] : 1.0f;
+                    const Vector3_s00752620* color = li->mColors ? &li->mColors[i] : &kDefaultLightColor_s00752620;
+                    model->mLights->mIDs[i] = lightManager->AddLight(&lightPos, color, intensity, lightRadius);
+                }
+            } else if (changed) {
+                for (int i = 0; i < model->mLights->mCount; i++) {
+                    Vector3_s00752620* offsets = model->mLights->mOffsets;
+                    const Vector3_s00752620& p = offsets
+                        ? offsets[i] + model->mModel.mTransform.mOffset
+                        : Vector3_s00752620(model->mModel.mTransform.mOffset);
+                    Vector3_s00752620 q(p);
+                    lightManager->MoveLight(model->mLights->mIDs[i], &q);
+                }
+            }
+        }
+
+        if (hasListeners) {
+            if (changed) {
+                for (IModelListener_s00752620** it = self->mManager->mListeners.mpBegin, **end = self->mManager->mListeners.mpEnd; it != end; ++it)
+                    (*it)->OnTransformChanged(&model->mModel);
+            }
+            if (changedFlags.test(0)) {
+                bool shown = model->mModel.mFlags.test(0);
+                for (IModelListener_s00752620** it = self->mManager->mListeners.mpBegin, **end = self->mManager->mListeners.mpEnd; it != end; ++it)
+                    (*it)->OnVisibilityChanged(&model->mModel, shown);
+            }
+        }
+
+        if (changedFlags.test(15))
+            model->mLastRenderFrame = frame;
+        model->mFade = SseSaturate(((float)(uint32_t)(frame - model->mLastRenderFrame) - 4.0f) * (1.0f / 30.0f), 1.0f);
+        model->mLastFlags = model->mModel.mFlags;
+        model->mLastModificationCount = model->mModel.mTransform.mModificationCount;
+    }
+
+    float t = self->mHighlightTime + highlightDt;
+    self->mHighlightTime = t;
+    if (t > (float)self->mHighlightLengthMS)
+        self->mHighlightAmplitude = self->mHoldAmplitude;
+    float scale = fabsf((sinf(t * self->mHighlightFreq) + 1.0f) * 0.5f) * self->mHighlightAmplitude + 1.0f;
+    if (self->mHighlightCurveBegin != self->mHighlightCurveEnd) {
+        float life = self->mHighlightLife;
+        if (t >= life) {
+            float step = life / (float)(uint32_t)((self->mHighlightCurveEnd - self->mHighlightCurveBegin) - 1);
+            self->mHighlightTime = life - (step + step);
+        }
+        int last = (int)(self->mHighlightCurveEnd - self->mHighlightCurveBegin) - 1;
+        float u = self->mHighlightTime / life;
+        if (last == 0)
+            scale = self->mHighlightCurveBegin[0] + 1.0f;
+        else {
+            float f = (float)(uint32_t)last * u;
+            int idx = (int)f;
+            float frac = f - (float)idx;
+            if (frac > 0.0f)
+                scale = (self->mHighlightCurveBegin[idx + 1] - self->mHighlightCurveBegin[idx]) * frac + self->mHighlightCurveBegin[idx] + 1.0f;
+            else
+                scale = self->mHighlightCurveBegin[idx] + 1.0f;
+        }
+    }
+    self->mHighlightColor = ColorRGBA_s00752620(scale, scale, scale, 1.0f);
+
+    if (self->mPreloadsDirty) {
+        ModelPtrVector_s00752620* vec = self->mPreloadModels;
+        for (int n = 16; n != 0; n--, vec++) {
+            ModelPtr_s00752620* models = vec->mpBegin;
+            if (models == vec->mpEnd)
+                continue;
+            int size = (int)(vec->mpEnd - models);
+            int keep = 0;
+            for (int i = 0; i < size; i++) {
+                if (!models[i].mpObject->mFlags.test(14)) {
+                    if (keep < i)
+                        models[keep] = models[i];
+                    keep++;
+                } else
+                    vec[16].push_back(models[i]);
+            }
+            vec->resize(keep);
+        }
+        self->mPreloadsDirty = false;
+    }
+}
 
 // @ 0x007523a0
 namespace SP {

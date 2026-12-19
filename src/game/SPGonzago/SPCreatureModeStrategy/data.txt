@@ -9,6 +9,7 @@
 01582e9c kForageRadiusScaleMode6
 01582ea0 kForageRadiusScaleMode7
 01582ea4 kForageRadiusScaleMode8
+01582ea8 g_fTuningA8_s00d39a10
 01582eac kForageRadiusMode9
 01582f38 gCollisionRadiusSq
 01582f68 kSearchRadius0
@@ -22,6 +23,11 @@
 0169e140 gLastAvatarPosY
 0169e144 gLastAvatarPosZ
 0169e370 gCreatureModeState
+0169e2d4 g_pLocatingEffect_s00d39f70
+0169e2e4 g_locMatrix_s00d39800
+0169e308 g_fLocX_s00d39800
+0169e30c g_fLocY_s00d39800
+0169e310 g_fLocZ_s00d39800
 0169e294 gStrategy
 0169e3e4 g_minimap
 01583344 gMinimapIconState

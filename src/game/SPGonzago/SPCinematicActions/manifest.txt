@@ -1,4 +1,6 @@
 # source  symbol  va  flags
+../src/game/SPGonzago/SPCinematicActions.cpp  ?FUN_00405050@D_s00405050@@QAEXXZ  00405050  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCinematicActions.cpp  ?InitToward@tNavigationGoal_s00ad2a50@@QAEPAU1@PAM0MM@Z  00ad2a50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCinematicActions.cpp  ?Destruct@SlotMessage@@QAEXXZ  00421cf0  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCinematicActions.cpp  ??1Elem32Vec@@QAE@XZ  00421d70  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCinematicActions.cpp  ??1Elem56Vec@@QAE@XZ  00421dd0  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

@@ -1160,6 +1160,32 @@ void __thiscall StarDeque::clear()
     mItEnd  = mItBegin;
 }
 
+// @ 0x01044a10
+namespace SP {
+struct cHudBanner_s0104_4a10 {
+    void* mpVtable;                                        // +0x00
+    void Show(const void* text, int id, int arg) {
+        ((void (__thiscall*)(cHudBanner_s0104_4a10*, const void*, int, int))
+            ((void**)mpVtable)[0x4c / 4])(this, text, id, arg);
+    }
+    void Hide(int id) {
+        ((void (__thiscall*)(cHudBanner_s0104_4a10*, int))((void**)mpVtable)[0x50 / 4])(this, id);
+    }
+};
+void cStarMap_s0104_4360::Notify(int id, char flag)
+{
+    if (flag && cSPLivingUniverse_GetUniverseContext() == 2) {
+        cHudBanner_s0104_4a10* banner = (cHudBanner_s0104_4a10*)Renderer();
+        banner->Show(&gBannerName, 0x17, 0);
+        return;
+    }
+    if (mSlots[0] != 1 && mSlots[1] != 1) {
+        cHudBanner_s0104_4a10* banner = (cHudBanner_s0104_4a10*)Renderer();
+        banner->Hide(0x17);
+    }
+}
+}  // namespace SP
+
 // @ 0x01044a70
 namespace SP {
 void cStarMap_s0104_4360::SerializeSlots(cIOStream* stream)

@@ -17,6 +17,7 @@
 #include "SP/cSPPlanetaryArtifact.h"
 #include "SP/cSPTimer.h"
 #include <math.h>
+#include <string.h>
 #include "SP/cEmpire.h"
 #include "SP/cSPGameDataUFO.h"
 #include "SP/cStarManager.h"
@@ -41,6 +42,7 @@
 #include "SP/cVehicle.h"
 #include "SP/cVehicleData.h"
 #include "SP/cITerrainSphere.h"
+#include "sse_helpers.h"   // reviewed VETTED float helpers (SseRoundToInt/SseClamp/SseFloorToInt)
 using SP::cDataSerializationInfo;
 using SP::cGonzagoTimer;
 using SP::cSPTimer;
@@ -2968,6 +2970,297 @@ void cSPSimPlanetHighLOD_s00ff_6a50::Func_00ff74f0()
     ((SP::cSPUISpace_s0106_6a40*)FUN_010666a0())->FUN_01066d60();
 }
 
+// ---- stand-ins for the simulator feedback pool (slice s00ff7530), byte-exact ----
+struct RefObj_s00ff80b0 {
+    virtual void v00();      // +0x00 AddRef
+    virtual void v04();      // +0x04 Release
+    virtual void v08();      // +0x08
+    virtual void* v0c(int);  // +0x0c
+};
+struct AutoRef_s00ff80b0 {
+    RefObj_s00ff80b0* mpObj;                                   // +0x00
+    AutoRef_s00ff80b0() : mpObj(0) {}
+    AutoRef_s00ff80b0(const AutoRef_s00ff80b0& other) : mpObj(other.mpObj) { if (mpObj) mpObj->v00(); }
+    ~AutoRef_s00ff80b0() { if (mpObj) mpObj->v04(); }
+    void Release() { if (mpObj) mpObj->v04(); }
+};
+struct SimListNode_s00ff80b0 {
+    SimListNode_s00ff80b0* mpNext;                             // +0x00
+    SimListNode_s00ff80b0* mpPrev;                             // +0x04
+};
+struct SimPoolPayload_s00ff80b0 {
+    AutoRef_s00ff80b0 mEvent;                                  // +0x00
+    float   mF04;                                              // +0x04
+    float   mF08;                                              // +0x08
+    float   mF0c;                                              // +0x0c
+};
+struct SimPoolNode_s00ff80b0 : SimListNode_s00ff80b0 {
+    SimPoolPayload_s00ff80b0 mData;                            // +0x08
+};
+struct FixedPoolBase_s00ff80b0 {
+    void* mpHead;                                              // +0x00
+    void* mpUnk04;                                             // +0x04
+};
+struct SimPool34_s00ff80b0 {
+    SimListNode_s00ff80b0       mHead;                         // +0x00
+    FixedPoolBase_s00ff80b0     mPool;                         // +0x08
+    SimPoolNode_s00ff80b0*      mpPoolBegin;                   // +0x10
+    SimPoolNode_s00ff80b0*      mpPoolEnd;                     // +0x14
+    unsigned                    mNodeSize;                     // +0x18
+    void Destroy();                                            // 0x00ff80b0
+    void PopFront();                                           // 0x00ff8210
+};
+void __cdecl SimDeallocate_s00ff80b0(void* p);                 // 0x00f47380
+
+// @ 0x00ff80b0
+void SimPool34_s00ff80b0::Destroy()
+{
+    SimPoolNode_s00ff80b0* node = static_cast<SimPoolNode_s00ff80b0*>(mHead.mpNext);
+    while (node != &mHead) {
+        SimPoolNode_s00ff80b0* current = node;
+        node = static_cast<SimPoolNode_s00ff80b0*>(node->mpNext);
+        if (current->mData.mEvent.mpObj != 0)
+            current->mData.mEvent.mpObj->v04();
+        if (current >= mpPoolBegin && current < mpPoolEnd) {
+            current->mpNext = (SimPoolNode_s00ff80b0*)mPool.mpHead;
+            mPool.mpHead = current;
+        } else {
+            SimDeallocate_s00ff80b0(current);
+        }
+    }
+}
+
+// @ 0x00ff8100  (lifted from retail by vs2005-cpp lift2il; byte-exact)
+struct il2c_vc0_s00ff8100 { virtual void s0(); };
+extern "C" unsigned char g_013ebb38[];                         // 0x013ebb38
+extern "C" unsigned char g_013f09b4[];                         // 0x013f09b4 ("Simulator")
+extern "C" int __cdecl FUN_00f473a0(...);                      // 0x00f473a0
+extern "C" int __fastcall FUN_00ff8100(char* self, int edx_unused, int a4)
+{
+    int t1001;
+    int t1004;
+    int t1005;
+    int t1006;
+    int t1009;
+    int t1010;
+    int t1012;
+    int t1013;
+    int t1021;
+    t1001 = (int)(*(int*)((char*)((int)(self)) + 8));
+    if (t1001 != (int)0) {
+        t1004 = (int)(t1001);
+        t1005 = (int)(*(int*)((char*)(t1001)));
+        *(int*)((char*)((int)(self)) + 8) = (int)(t1005);
+    } else {
+        t1006 = (int)(*(int*)((char*)((int)(self)) + 24));
+        t1009 = (int)FUN_00f473a0((unsigned int)(t1006), (unsigned int)((int)g_013f09b4), (unsigned int)((int)0), (unsigned int)((int)0), (unsigned int)((int)g_013ebb38), (unsigned int)((int)209));
+        t1004 = (int)(t1009);
+    }
+    t1010 = (int)(t1004 + (int)8);
+    if (t1010 != (int)0) {
+        t1012 = (int)((int)(a4));
+        t1013 = (int)(*(int*)((char*)(t1012)));
+        *(int*)((char*)(t1010)) = (int)(t1013);
+        if (t1013 != (int)0) {
+            ((il2c_vc0_s00ff8100*)(t1013))->s0();
+        }
+        *(float*)((char*)(t1010) + 4) = (float)(*(float*)((char*)(t1012) + 4));
+        *(float*)((char*)(t1010) + 8) = (float)(*(float*)((char*)(t1012) + 8));
+        *(float*)((char*)(t1010) + 12) = (float)(*(float*)((char*)(t1012) + 12));
+    }
+    t1021 = (int)(t1004);
+    return (int)(t1021);
+}
+
+// @ 0x00ff8210
+void SimPool34_s00ff80b0::PopFront()
+{
+    SimPoolNode_s00ff80b0* node = static_cast<SimPoolNode_s00ff80b0*>(mHead.mpNext);
+    node->mpPrev->mpNext = node->mpNext;
+    node->mpNext->mpPrev = node->mpPrev;
+    if (node->mData.mEvent.mpObj != 0)
+        node->mData.mEvent.mpObj->v04();
+    if (node >= mpPoolBegin && node < mpPoolEnd) {
+        node->mpNext = (SimPoolNode_s00ff80b0*)mPool.mpHead;
+        mPool.mpHead = node;
+    } else {
+        SimDeallocate_s00ff80b0(node);
+    }
+}
+
+// ---- stand-ins for the introsort helpers (slice s00ff7530), byte-exact ----
+void __cdecl SimAdjustHeap_s00ff8260(int* first, int top, int len, int hole, int value);  // 0x00ff6570
+void __cdecl SimMakeHeap_s00ff8260(int* first, int* last);                               // 0x00ff69c0
+void __cdecl SimSortHeap_s00ff8260(int* first, int* last);                               // 0x00ff6a00
+int* SimPartition_s00ff8260(int* first, int* last, int pivot);                            // 0x00ff8170
+void SimPartialSort_s00ff8260(int* first, int* middle, int* last);                        // 0x00ff81b0
+
+int* SimPartition_s00ff8260(int* first, int* last, int pivot)
+{
+    for (;;) {
+        const int value = *first;
+        if (value < pivot) {
+            ++first;
+            continue;
+        }
+        --last;
+        while (pivot < *last)
+            --last;
+        if (first >= last)
+            return first;
+        *first = *last;
+        *last = value;
+        ++first;
+    }
+}
+
+void SimPartialSort_s00ff8260(int* first, int* middle, int* last)
+{
+    SimMakeHeap_s00ff8260(first, middle);
+    for (int* it = middle; it < last; ++it) {
+        const int value = *it;
+        if (value < *first) {
+            *it = *first;
+            SimAdjustHeap_s00ff8260(first, 0, (int)(middle - first), 0, value);
+        }
+    }
+    SimSortHeap_s00ff8260(first, middle);
+}
+
+// Median of three iterators (inlined in the original).
+__forceinline int* SimMedian_s00ff8260(int* a, int* b, int* c)
+{
+    if (*a < *b) {
+        if (*b < *c)
+            return b;
+        else if (*a < *c)
+            return c;
+        else
+            return a;
+    } else if (*a < *c) {
+        return a;
+    } else if (*b < *c) {
+        return c;
+    } else {
+        return b;
+    }
+}
+
+// @ 0x00ff8260
+void SimQuickSortImpl_s00ff8260(int* first, int* last, int depth)
+{
+    while ((((int)last - (int)first) & ~3) > 0x70 && depth > 0) {
+        int* pivot = SimMedian_s00ff8260(first, first + (last - first) / 2, last - 1);
+        int* cut = SimPartition_s00ff8260(first, last, *pivot);
+        --depth;
+        SimQuickSortImpl_s00ff8260(cut, last, depth);
+        last = cut;
+    }
+    if (depth == 0)
+        SimPartialSort_s00ff8260(first, last, last);
+}
+
+// ---- stand-ins for RemovePortalEffect (slice s00ff7530) ----
+struct RefObj_s00ff8300 {
+    virtual void v00();
+    virtual void v04();
+    virtual void v08(int);
+    virtual void* v0c(int);
+    virtual void v10();
+    virtual void v14();
+    virtual void v18(const void*);
+    virtual void v1c();
+    virtual void v20(const void*);
+};
+struct AutoRef_s00ff8300 {
+    RefObj_s00ff8300* mpObj;                                   // +0x00
+    AutoRef_s00ff8300() : mpObj(0) {}
+    ~AutoRef_s00ff8300() { if (mpObj) mpObj->v04(); }
+    void Release() { if (mpObj) mpObj->v04(); }
+};
+struct SimRBNodeBase_s00ff8300 {
+    SimRBNodeBase_s00ff8300* mpNodeRight;                      // +0x00
+    SimRBNodeBase_s00ff8300* mpNodeLeft;                       // +0x04
+    SimRBNodeBase_s00ff8300* mpNodeParent;                     // +0x08
+    unsigned char  mColor;                                     // +0x0c
+    unsigned char  mPad0d[3];
+};
+struct SimFBValue_s00ff8300 {
+    unsigned mKey;                                             // node +0x10
+    AutoRef_s00ff8300 mValue;                                  // node +0x14
+};
+struct SimFBNode_s00ff8300 : SimRBNodeBase_s00ff8300 {
+    SimFBValue_s00ff8300 mValue;
+};
+struct SimFBTree_s00ff8300 {
+    unsigned char  mCompare;                                   // +0x00
+    unsigned char  mPad01[3];
+    SimRBNodeBase_s00ff8300 mAnchor;                           // +0x04
+    unsigned mnSize;                                           // +0x14
+    SimFBNode_s00ff8300* end() { return (SimFBNode_s00ff8300*)&mAnchor; }
+    void find(SimFBNode_s00ff8300** pOut, const unsigned* pKey);              // 0x00e5c780
+};
+SimRBNodeBase_s00ff8300* __cdecl RBTreeIncrement_s00ff8300(SimRBNodeBase_s00ff8300* pNode);        // 0x00921580
+void __cdecl RBTreeErase_s00ff8300(SimRBNodeBase_s00ff8300* pNode, SimRBNodeBase_s00ff8300* pAnchor); // 0x00921880
+void __cdecl SimDeallocate_s00ff8300(void* p);                 // 0x00f47380
+uint32_t __cdecl FNVHash_s00ff8300(const char* s, uint32_t seed, int lowerCase);  // 0x00932e80
+struct Vector3_s00ff8300 { float x, y, z; };
+struct Matrix3_s00ff8300 { float m[9]; void Assign(const float* src); };         // 0x0041cb40
+struct XformMsg_s00ff8300 {
+    uint16_t mFlags;                                           // +0x00
+    uint16_t mCount;                                           // +0x02
+    Vector3_s00ff8300 mPos;                                    // +0x04
+    float    mScale;                                           // +0x10
+    Matrix3_s00ff8300 mRot;                                    // +0x14
+};
+extern const Matrix3_s00ff8300 g_IdentityMatrix_s00ff8300;     // 0x016db9d8
+extern const Vector3_s00ff8300 g_DefaultPos_s00ff8300;         // 0x016db9fc
+extern const float kOne_s00ff8300;                             // 0x01485720
+struct EffectManager_s00ff8300 {
+    virtual void e00(); virtual void e04(); virtual void e08(); virtual void e0c();
+    virtual void e10(); virtual void e14(); virtual void e18(); virtual void e1c();
+    virtual void e20(); virtual void e24(); virtual void e28();
+    virtual bool CreateEffect(uint32_t hash, int flags, AutoRef_s00ff8300* out);  // +0x2c
+};
+EffectManager_s00ff8300* EffectsManager_s00ff8300();          // 0x0067ddd0
+struct cSPSimPlanetHighLOD_s00ff8300 {
+    uint32_t mPad000[0x1c0 / 4];
+    SimFBTree_s00ff8300 mFeedbackEvents;                       // +0x1c0
+    void RemovePortalEffect(uint32_t key);                     // 0x00ff8300
+};
+
+// Removes the feedback event and, when it owns the rally-portal effect, clears that effect
+// through the effects manager before unlinking the tree node.
+// @ 0x00ff8300
+void cSPSimPlanetHighLOD_s00ff8300::RemovePortalEffect(uint32_t key)
+{
+    SimFBNode_s00ff8300* it;
+    mFeedbackEvents.find(&it, &key);
+    if (it != mFeedbackEvents.end()) {
+        RefObj_s00ff8300* pEvent = it->mValue.mValue.mpObj;
+        pEvent->v0c(0);
+        AutoRef_s00ff8300 fx;
+        if (EffectsManager_s00ff8300()->CreateEffect(FNVHash_s00ff8300("SG_ufo_raider_rally_portal", 0x811c9dc5, 1), 0, &fx)) {
+            XformMsg_s00ff8300 xform;
+            xform.mFlags = 0;
+            xform.mCount = 0;
+            xform.mPos = g_DefaultPos_s00ff8300;
+            xform.mScale = kOne_s00ff8300;
+            xform.mRot.Assign(g_IdentityMatrix_s00ff8300.m);
+            pEvent->v20(&xform);
+            fx.mpObj->v18(&xform);
+            fx.mpObj->v08(0);
+        }
+        SimFBNode_s00ff8300* pErase = it;
+        --mFeedbackEvents.mnSize;
+        RBTreeIncrement_s00ff8300(pErase);
+        RBTreeErase_s00ff8300(pErase, &mFeedbackEvents.mAnchor);
+        if (pErase->mValue.mValue.mpObj)
+            pErase->mValue.mValue.mpObj->v04();
+        SimDeallocate_s00ff8300(pErase);
+    }
+}
+
 // @ 0x00ff8460
 PooledRegion* PooledRegion::FUN_00ff8460()
 {
@@ -3370,6 +3663,561 @@ void* __stdcall FUN_00ff9100(void* pPosition, void* pParams)
     FUN_00ffbe50()->mbFlag18 = 0;
     return pCity;
 }
+
+// ---- stand-ins for the category refresh (slice s00ff9390) ----
+template <typename T>
+struct PtrVector_s00ff9390 {
+    T* mpBegin;
+    T* mpEnd;
+    T* mpCapacity;
+    int size() const { return (int)(mpEnd - mpBegin); }
+    T& operator[](int i) { return mpBegin[i]; }
+};
+struct cGameNoun_s00ff9390 {
+    virtual void v0();
+    virtual void v1();
+    virtual int GetPoliticalID();                                   // +0x4c
+    void* GetCityTarget();                                          // 0x00c8e7e0
+    void* GetTribe();                                               // 0x00bef8e0
+};
+struct cGameDataVector_s00ff9390 {
+    uint32_t mPad;
+    PtrVector_s00ff9390<cGameNoun_s00ff9390*> mData;              // +0x04
+};
+typedef void (*GameDataFn_s00ff9390)();
+void GameData_cd7d10();                                           // 0x00cd7d10
+void GameData_d3d420();                                           // 0x00d3d420
+void GameData_acdff0();                                           // 0x00acdff0
+void GameData_accbb0();                                           // 0x00accbb0
+void GameData_b1e500();                                           // 0x00b1e500
+void GameData_b21080();                                           // 0x00b21080
+void GameData_b236c0();                                           // 0x00b236c0
+struct cGameNounManager_s00ff9390 {
+    int GetPlayerEmpireOrMinus1();                                  // 0x00b1f9d0
+    cGameDataVector_s00ff9390* GetGameDataVector(GameDataFn_s00ff9390 a, GameDataFn_s00ff9390 b,
+                                                  GameDataFn_s00ff9390 c, GameDataFn_s00ff9390 d,
+                                                  uint32_t type);  // 0x00b21340
+    void* CreateNoun(uint32_t type);                                // 0x00b20c60
+};
+cGameNounManager_s00ff9390* NounManager_s00ff9390();              // 0x00b3d300
+struct CategoryCtx_s00ff9390 { void* FUN_01067e60(); };           // 0x01067e60
+CategoryCtx_s00ff9390* FUN_010666a0_s00ff9390();                  // 0x010666a0
+void FUN_01041d50_s00ff9390(cGameNoun_s00ff9390*, void*);         // 0x01041d50
+void FUN_01041f00_s00ff9390(cGameNoun_s00ff9390*, void*);         // 0x01041f00
+void FUN_00ce8f70_s00ff9390(cGameNoun_s00ff9390*, void*);         // 0x00ce8f70
+
+// @ 0x00ff9390
+void FUN_00ff9390()
+{
+    cGameNounManager_s00ff9390* nouns = NounManager_s00ff9390();
+    PtrVector_s00ff9390<cGameNoun_s00ff9390*>* cities = &nouns->GetGameDataVector(GameData_cd7d10, GameData_d3d420,
+                                                               GameData_acdff0, GameData_b1e500,
+                                                               0x18c43e8)->mData;
+    void* ctx = FUN_010666a0_s00ff9390()->FUN_01067e60();
+
+    uint32_t cityCount = (uint32_t)(cities->mpEnd - cities->mpBegin);
+    for (uint32_t i = 0; i < cityCount; i++)
+        FUN_01041d50_s00ff9390((*cities)[i], ctx);
+
+    PtrVector_s00ff9390<cGameNoun_s00ff9390*>* tribes = &nouns->GetGameDataVector(GameData_cd7d10, GameData_d3d420,
+                                                               GameData_accbb0, GameData_b1e500,
+                                                               0x18c6d19)->mData;
+    uint32_t tribeCount = (uint32_t)(tribes->mpEnd - tribes->mpBegin);
+    for (uint32_t i = 0; i < tribeCount; i++)
+        FUN_01041f00_s00ff9390((*tribes)[i], ctx);
+
+    PtrVector_s00ff9390<cGameNoun_s00ff9390*>* others = &nouns->GetGameDataVector(GameData_b21080, GameData_d3d420,
+                                                               GameData_b236c0, GameData_b1e500,
+                                                               0x18c816a)->mData;
+    uint32_t count = (uint32_t)(others->mpEnd - others->mpBegin);
+    cGameNoun_s00ff9390** temp;
+    if (count != 0) {
+        temp = (cGameNoun_s00ff9390**)operator new(count * 4, "Simulator", 0, 0,
+                                          (const char*)g_013ebb38, 0xd1);
+    } else {
+        temp = 0;
+    }
+
+    cGameNoun_s00ff9390** end = others->mpEnd;
+    cGameNoun_s00ff9390** dst = temp;
+    cGameNoun_s00ff9390** src = others->mpBegin;
+    while (src != end) {
+        if (dst != 0) {
+            cGameNoun_s00ff9390* noun = *src;
+            *dst = noun;
+            if (noun != 0)
+                noun->v0();
+        }
+        ++src;
+        ++dst;
+    }
+    for (cGameNoun_s00ff9390** p = temp; p != dst; ++p)
+        FUN_00ce8f70_s00ff9390(*p, ctx);
+    for (cGameNoun_s00ff9390** p = temp; p < dst; ++p) {
+        if (*p != 0)
+            (*p)->v1();
+    }
+    if (temp != 0 && ((int*)temp)[-1] != 0)
+        operator delete[](temp);
+}
+
+// ---- stand-ins for planet activation (slice s00ff9390) ----
+#define PCAT2_s00ff9800(a, b) a##b
+#define PCAT_s00ff9800(a, b) PCAT2_s00ff9800(a, b)
+#define PV_s00ff9800 virtual void PCAT_s00ff9800(pv_, __COUNTER__)();
+#define PV2_s00ff9800 PV_s00ff9800 PV_s00ff9800
+#define PV4_s00ff9800 PV2_s00ff9800 PV2_s00ff9800
+#define PV8_s00ff9800 PV4_s00ff9800 PV4_s00ff9800
+#define PV16_s00ff9800 PV8_s00ff9800 PV8_s00ff9800
+
+struct Quaternion_s00ff9800 { float x, y, z, w; };
+struct ResourceKey_s00ff9800 { uint32_t instanceID, typeID, groupID; };
+inline bool operator==(const ResourceKey_s00ff9800& a, const ResourceKey_s00ff9800& b)
+{
+    return a.instanceID == b.instanceID && a.typeID == b.typeID && a.groupID == b.groupID;
+}
+template <typename T> inline T* find_s00ff9800(T* first, T* last, const T& value)
+{
+    while ((first != last) && !(*first == value)) ++first;
+    return first;
+}
+template <typename T>
+struct PtrVector_s00ff9800 {
+    T* mpBegin; T* mpEnd; T* mpCapacity;
+    int size() const { return (int)(mpEnd - mpBegin); }
+    T& operator[](int i) { return mpBegin[i]; }
+    T* erase(T* first, T* last)
+    {
+        memcpy(first, last, (char*)mpEnd - (char*)last);
+        mpEnd -= (last - first);
+        return first;
+    }
+    T* erase(T* position)
+    {
+        if ((position + 1) < mpEnd) {
+            T* d = position;
+            for (T* s = position + 1; s != mpEnd; ++s, ++d)
+                *d = *s;
+        }
+        --mpEnd;
+        return position;
+    }
+    void clear() { erase(mpBegin, mpEnd); }
+};
+struct Property_s00ff9800 {
+    uint32_t mData[4]; uint8_t mFlags; uint8_t mPad11; uint16_t mType;
+    float* GetValueFloat() { return (mFlags & 0x30) ? *(float**)this : (float*)this; }
+};
+struct PropertyList_s00ff9800 {
+    PV8_s00ff9800 PV_s00ff9800
+    virtual bool GetProperty(uint32_t id, Property_s00ff9800*& result);      // +0x24
+};
+struct PropertyListPtr_s00ff9800 {
+    PropertyList_s00ff9800* mpObject;
+    PropertyList_s00ff9800* get() const { return mpObject; }
+};
+inline bool GetFloat_s00ff9800(const PropertyListPtr_s00ff9800& listPtr, uint32_t id, float& value)
+{
+    PropertyList_s00ff9800* list = listPtr.get();
+    Property_s00ff9800* prop;
+    if (list && list->GetProperty(id, prop) && prop->mType == 0xd) {
+        value = *prop->GetValueFloat();
+        return true;
+    }
+    return false;
+}
+struct cSpaceCombatTuning_s00ff9800 {
+    uint32_t mPad[2]; PropertyListPtr_s00ff9800 mpPropList;                   // +0x08
+};
+cSpaceCombatTuning_s00ff9800* GetSpaceCombatTuning_s00ff9800();              // 0x01029940
+struct cPlanetModelHelper_s00ff9800 {
+    PV16_s00ff9800 PV4_s00ff9800 PV2_s00ff9800
+    virtual void Release(uint32_t id, int flag);                             // +0x58
+};
+struct cPlanetModel_s00ff9800 {
+    uint32_t mPad[9];
+    cPlanetModelHelper_s00ff9800* mpHelper;                                  // +0x24
+    cPlanetModelHelper_s00ff9800* GetHelper() { return mpHelper; }
+    void GetRandomPosition(Vector3* out);                                    // 0x00b84730
+    Quaternion_s00ff9800 BuildSurfaceOrientation(const Vector3& pos);        // 0x00b7f190
+    void AddResourceNodes();                                                 // 0x00b8bba0
+};
+cPlanetModel_s00ff9800* PlanetModel_s00ff9800();                             // 0x00b3d350
+struct cPlanetUpdater_s00ff9800 { void RefreshUpdater(int flags); };         // 0x00b2bf10
+cPlanetUpdater_s00ff9800* PlanetUpdater_s00ff9800();                         // 0x00b3d3b0
+struct cBackgroundSim_s00ff9800 { bool IsBusy(); };                          // 0x00c8b560
+cBackgroundSim_s00ff9800* GetBackgroundSim_s00ff9800();                      // 0x01021230
+struct cGameTimeManager_s00ff9800 { uint64_t GetGameTime(); };                // 0x00b316c0
+cGameTimeManager_s00ff9800* GameTimeManager_s00ff9800();                     // 0x00b3d380
+struct cRelationshipManager_s00ff9800 { float ApplyRelationship(int a, int b, int flag); };  // 0x00d00a10
+cRelationshipManager_s00ff9800* RelationshipManager_s00ff9800();            // 0x00b3d2c0
+struct cMarkerManager_s00ff9800 {
+    void RefreshMarkers(uint32_t id);                                        // 0x00ad2560
+    void RefreshAll() { RefreshMarkers(0x1654c05); }
+    void AddMarker(const void* key, const void* data);                       // 0x00acf3e0
+};
+cMarkerManager_s00ff9800* MarkerManager_s00ff9800();                         // 0x00b3d480
+struct cGameNoun_s00ff9800 {
+    virtual void v0(); virtual void v1();
+    PV16_s00ff9800 PV_s00ff9800
+    virtual int GetPoliticalID();                                            // +0x4c
+    void* GetCityTarget();                                                   // 0x00c8e7e0
+    void* GetTribe();                                                        // 0x00bef8e0
+};
+inline void* CityOf_s00ff9800(cGameNoun_s00ff9800* p) { return p ? p->GetCityTarget() : 0; }
+struct cRelationshipTarget_s00ff9800 { void UpdateTarget(int flag); };       // 0x01062e60
+struct rbtree_node_base_s00ff9800 { rbtree_node_base_s00ff9800* mpNodeRight; rbtree_node_base_s00ff9800* mpNodeLeft; rbtree_node_base_s00ff9800* mpNodeParent; char mColor; };
+struct rbtree_iterator_s00ff9800 {
+    rbtree_node_base_s00ff9800* mpNode;
+    rbtree_iterator_s00ff9800() {}
+    rbtree_iterator_s00ff9800(rbtree_node_base_s00ff9800* p) : mpNode(p) {}
+    rbtree_iterator_s00ff9800(const rbtree_iterator_s00ff9800& x) : mpNode(x.mpNode) {}
+    bool operator==(const rbtree_iterator_s00ff9800& x) const { return mpNode == x.mpNode; }
+};
+struct IDNameMap_s00ff9800 {
+    uint32_t mCompare; rbtree_node_base_s00ff9800 mAnchor;                   // +0x04
+    rbtree_iterator_s00ff9800 find(const uint32_t& key);                     // 0x00e5c780
+    rbtree_iterator_s00ff9800 end() { return rbtree_iterator_s00ff9800(&mAnchor); }
+};
+struct cIdentity_s00ff9800 {
+    uint32_t mPad[2]; IDNameMap_s00ff9800 mIDNameMap;                        // +0x08
+    void SetName(const string16& name);                                      // 0x00b6f380
+};
+struct cEmpire_s00ff9800 {
+    uint32_t mPad[3]; cIdentity_s00ff9800 mIdentity;                         // +0x0c
+    uint32_t mPad2[(0x84 - 0x0c - 0x8 - 0x14) / 4];
+    uint32_t mHomeStar;                                                      // +0x84
+    uint32_t GetUFOKey();                                                    // 0x00c326b0
+    void OnForeignPlanetVisited(cEmpire_s00ff9800* owner);                   // 0x010829f0
+};
+cEmpire_s00ff9800* GetPlayerEmpire_s00ff9800();                              // 0x01021300
+void CreateUFO_s00ff9800(int kind, uint32_t* star, uint32_t key);            // 0x0102acb0
+struct cSpeciesProfile_s00ff9800 { void GetUiName(string16& out); };         // 0x004da330
+struct cToolData_s00ff9800 {
+    Vector3 mPos;                                                            // +0x00
+    uint8_t mPad0c[2]; uint8_t mKind; uint8_t mPad0f;
+    float mScale;                                                            // +0x10
+    uint32_t mTime;                                                          // +0x14
+    ResourceKey_s00ff9800 mKey;                                              // +0x18
+    uint8_t mFlags; uint8_t mPad25[3];                                       // +0x24
+};
+struct cToolEntry_s00ff9800 { uint32_t mType; cToolData_s00ff9800 mData; };  // 0x2c bytes
+struct cPlanetRecordData_s00ff9800 {
+    uint32_t mPad[0xd0 / 4];
+    PtrVector_s00ff9800<ResourceKey_s00ff9800> mSavedKeys;                   // +0xd0
+    uint32_t mPadDC[(0x124 - 0xdc) / 4];
+    int mUFOCount;                                                           // +0x124
+    float mUFOTime;                                                          // +0x128
+    float mInterceptTime;                                                    // +0x12c
+    uint32_t mPad130;
+    PtrVector_s00ff9800<cToolEntry_s00ff9800> mToolEntries;                  // +0x134
+    uint32_t mPad140[2];
+    PtrVector_s00ff9800<uint32_t> mPendingIDs;                               // +0x148
+};
+struct cPlanet_s00ff9800 {
+    uint32_t mPad[0x130 / 4];
+    int mPopulation;                                                         // +0x130
+    uint32_t mPad134[2];
+    cPlanetRecordData_s00ff9800* mpRecord;                                   // +0x13c
+    bool IsInitialized();                                                    // 0x00c73250
+    int GetPendingCount();                                                   // 0x00c70fb0
+    void Initialize();                                                       // 0x00c74650
+    cEmpire_s00ff9800* GetOwner();                                           // 0x00c71e30
+    void* GetSimPlanetLowLOD();                                              // 0x008414c0
+    bool IsSimActive();                                                      // 0x00c70c00
+    void* PlanetSimActivate();                                               // 0x00c71e70
+    void SetDirty(int flag);                                                 // 0x00c70bf0
+    bool IsDirty();                                                          // 0x00c70be0
+    cSpeciesProfile_s00ff9800* GetSpecies();                                 // 0x00c70860
+    bool HasCivilization();                                                  // 0x00c6ffb0
+    void SetEmpty(int flag);                                                 // 0x00c6ffc0
+    int GetCityCount();                                                      // 0x00c710c0
+    void* GetCity(int i);                                                    // 0x00c71030
+    int GetTechLevel();                                                      // 0x00c70e00
+    PtrVector_s00ff9800<void*>* GetTribes();                                 // 0x00c71010
+    int GetUFOCount();                                                       // 0x00c70ba0
+};
+void RefreshPlanet_s00ff9800(cPlanet_s00ff9800* planet);                     // 0x00ba1ce0
+void SetupTribe_s00ff9800(void* tribe, cSpeciesProfile_s00ff9800* species);   // 0x00c932a0
+int CountPlanetUFOs_s00ff9800(cPlanetRecordData_s00ff9800* rec);             // 0x00ff5930
+void CreateToolObject_s00ff9800(uint32_t type, cToolData_s00ff9800* data, float scale);  // 0x00ff8560
+void CreateUberTurret_s00ff9800(uint32_t type, cToolData_s00ff9800* data);   // 0x0102b780
+void SetZooMarker_s00ff9800(cPlanetRecordData_s00ff9800* rec, ResourceKey_s00ff9800* key, cToolData_s00ff9800* data, int flag);  // 0x01043fd0
+struct ILocatable_s00ff9800 {
+    PV8_s00ff9800 PV4_s00ff9800 PV2_s00ff9800
+    virtual void SetPosition(const void* pos);                               // +0x38
+    virtual void SetOrientation(const Quaternion_s00ff9800& q);              // +0x3c
+};
+struct cSpatialNoun_s00ff9800 {
+    uint32_t mPad[0x70 / 4]; ILocatable_s00ff9800 mLocatable;                // +0x70
+    void SetModel(uint32_t instance, int group, uint32_t type);              // 0x00c6f770
+};
+struct RandomLCG_s00ff9800 {
+    double RandomDoubleUniform();                                            // 0x009360d0
+    uint32_t RandomUint32Uniform(uint32_t n);                                // 0x00a68fb0
+};
+extern RandomLCG_s00ff9800 gRandom_s00ff9800;                                // 0x01601760
+extern uint32_t k_placeuberturret_s00ff9800;                                 // 0x016db6f0
+struct IMessageManager_s00ff9800 {
+    PV4_s00ff9800 PV2_s00ff9800
+    virtual bool PostMSG(uint32_t id, void* data, void* p2, void* p3);        // +0x18
+};
+IMessageManager_s00ff9800* MessageServer_s00ff9800();                        // 0x0067dcc0
+struct cEffectRegistry_s00ff9800 { void RefreshEffects(); };                 // 0x01041bc0
+cEffectRegistry_s00ff9800* EffectRegistry_s00ff9800();                       // 0x010408b0
+struct cPlanetHelper68_s00ff9800 {
+    virtual void Dispose(); virtual int AddRef(); virtual int Release();
+    uint32_t mData[0x64 / 4];
+    cPlanetHelper68_s00ff9800();                                             // 0x00ebc120
+    void UpdateHelper();                                                     // 0x00ebd220
+};
+struct cSimSingleton_s00ff9800 {
+    uint32_t mData[0x58 / 4];
+    cSimSingleton_s00ff9800();                                               // 0x00dc7d70
+    void ResetSim();                                                         // 0x00dced90
+    static cSimSingleton_s00ff9800* sInstance;                                // 0x01699ab8
+    static cSimSingleton_s00ff9800* Get()
+    {
+        if (!sInstance)
+            sInstance = new ("Simulator/SimSingleton", 0, 0, 0, 0) cSimSingleton_s00ff9800();
+        return sInstance;
+    }
+};
+struct cSimTicker_s00ff9800 {
+    PV16_s00ff9800 PV4_s00ff9800
+    virtual void SetSingleton(cSimSingleton_s00ff9800* s);                    // +0x50
+};
+cSimTicker_s00ff9800* SimTicker_s00ff9800();                                 // 0x00b3d330
+struct cCommandBase_s00ff9800 { cCommandBase_s00ff9800(); virtual void ParseLine(void* line); uint32_t mField4; uint32_t mField8; };
+struct cCommandTerraform_s00ff9800 : cCommandBase_s00ff9800 { uint32_t mFieldC; cCommandTerraform_s00ff9800() {} virtual void ParseLine(void* line); };
+void CheatManager_s00ff9800();                                                // 0x0067de20
+struct cSPSimPlanetHighLOD_s00ff9800 {
+    uint32_t mPad00[0x20 / 4];
+    uint32_t mSimulationStepTime;                                            // +0x20
+    uint32_t mPad24[(0x1b0 - 0x24) / 4];
+    cPlanetHelper68_s00ff9800* mpHelper;                                     // +0x1b0
+    bool mbInitialized;                                                      // +0x1b4
+    int mUFOCount;                                                           // +0x1b8
+    void SetupCity(void* city, cSpeciesProfile_s00ff9800* species);          // 0x00ff6a50
+    static void SetupResourceNodes();                                        // 0x00ff95a0
+    void UpdateInterceptorUFO();                                             // 0x00ff8ad0
+    void SpawnUFOs();                                                        // 0x00ff9070
+    void SpawnArtifact(cToolEntry_s00ff9800* entry);                         // 0x00ff5d20
+    void UpdatePopulation();                                                 // 0x00ff9390
+    void ActivatePlanet(cPlanet_s00ff9800* planet);                          // 0x00ff9800
+};
+
+// @ 0x00ff9800
+void cSPSimPlanetHighLOD_s00ff9800::ActivatePlanet(cPlanet_s00ff9800* planet)
+{
+    PtrVector_s00ff9800<uint32_t>& pending = planet->mpRecord->mPendingIDs;
+    for (int i = 0; i < pending.size(); i++)
+        PlanetModel_s00ff9800()->GetHelper()->Release(pending[i], 1);
+    pending.clear();
+
+    if (!planet->IsInitialized() && planet->GetPendingCount() > 0)
+        PlanetUpdater_s00ff9800()->RefreshUpdater(0);
+
+    bool firstVisit = false;
+    if (!planet->IsInitialized()) {
+        firstVisit = true;
+        mbInitialized = true;
+        planet->Initialize();
+    }
+
+    cEmpire_s00ff9800* owner = planet->GetOwner();
+    if (owner && owner != GetPlayerEmpire_s00ff9800())
+        GetPlayerEmpire_s00ff9800()->OnForeignPlanetVisited(owner);
+
+    mSimulationStepTime = 2000;
+    void* lowLOD = planet->GetSimPlanetLowLOD();
+    if (!planet->IsSimActive())
+        lowLOD = planet->PlanetSimActivate();
+    if (!lowLOD)
+        return;
+
+    cBackgroundSim_s00ff9800* bg = GetBackgroundSim_s00ff9800();
+    if (bg && bg->IsBusy())
+        planet->SetDirty(0);
+    if (planet->IsDirty()) {
+        RefreshPlanet_s00ff9800(planet);
+        planet->SetDirty(0);
+    }
+
+    cGameNounManager_s00ff9390* nouns = NounManager_s00ff9390();
+    nouns->GetPlayerEmpireOrMinus1();
+    cSpeciesProfile_s00ff9800* species = planet->GetSpecies();
+
+    if (owner) {
+        cIdentity_s00ff9800& identity = owner->mIdentity;
+        if (identity.mIDNameMap.find(0) == identity.mIDNameMap.end()) {
+            string16 name;
+            species->GetUiName(name);
+            identity.SetName(name);
+        }
+    }
+
+    if (planet->HasCivilization()) {
+        for (int i = 0, cityCount = planet->GetCityCount(); i < cityCount; i++)
+            SetupCity(planet->GetCity(i), species);
+        if (planet->GetTechLevel() == 4)
+            SetupResourceNodes();
+        PtrVector_s00ff9800<void*>* tribes = planet->GetTribes();
+        int tribeCount = tribes->size();
+        for (int i = 0; i < tribeCount; i++)
+            SetupTribe_s00ff9800((*tribes)[i], species);
+
+        cPlanetRecordData_s00ff9800* rec = planet->mpRecord;
+        mUFOCount = CountPlanetUFOs_s00ff9800(rec);
+        if (owner && owner != GetPlayerEmpire_s00ff9800()) {
+            int missing = mUFOCount - planet->GetUFOCount();
+            if (missing > 0) {
+                float now = (float)GameTimeManager_s00ff9800()->GetGameTime() * 0.001f;
+                if (rec->mUFOTime == 0.0f) {
+                    rec->mUFOTime = now;
+                    rec->mUFOCount = mUFOCount;
+                } else {
+                    float interval = 30.0f;
+                    GetFloat_s00ff9800(GetSpaceCombatTuning_s00ff9800()->mpPropList, 0x5c2cbc5, interval);
+                    float elapsed = now - rec->mUFOTime;
+                    if (elapsed > (float)missing * interval) {
+                        rec->mUFOTime = now;
+                        rec->mUFOCount = mUFOCount;
+                    } else {
+                        int n = SseFloorToInt(elapsed / interval);
+                        rec->mUFOCount += n;
+                        rec->mUFOTime = (float)n * interval + rec->mUFOTime;
+                    }
+                }
+                if (rec->mInterceptTime > 0.0f) {
+                    float delay = 30.0f;
+                    GetFloat_s00ff9800(GetSpaceCombatTuning_s00ff9800()->mpPropList, 0x5c2cbd6, delay);
+                    if (now - rec->mInterceptTime > delay) {
+                        rec->mInterceptTime = -rec->mInterceptTime;
+                        UpdateInterceptorUFO();
+                    }
+                }
+            }
+            uint32_t key = owner->GetUFOKey();
+            for (int i = 0; i < planet->GetUFOCount(); i++) {
+                uint32_t star = owner->mHomeStar;
+                CreateUFO_s00ff9800(6, &star, key);
+            }
+        }
+        SpawnUFOs();
+    } else {
+        planet->SetEmpty(1);
+    }
+
+    MarkerManager_s00ff9800()->RefreshAll();
+
+    cPlanetRecordData_s00ff9800* rec = planet->mpRecord;
+    for (cToolEntry_s00ff9800* it = rec->mToolEntries.mpBegin; it != rec->mToolEntries.mpEnd;) {
+        cToolData_s00ff9800* data = &it->mData;
+        if (data->mFlags & 1) {
+            if (it->mType == k_placeuberturret_s00ff9800)
+                CreateUberTurret_s00ff9800(it->mType, data);
+            else
+                CreateToolObject_s00ff9800(it->mType, data, data->mScale);
+        } else if (data->mFlags & 4) {
+            ResourceKey_s00ff9800* last = rec->mSavedKeys.mpEnd;
+            if (find_s00ff9800(rec->mSavedKeys.mpBegin, last, data->mKey) != last)
+                MarkerManager_s00ff9800()->AddMarker(&data->mKey, data);
+        } else if (data->mFlags & 0x40) {
+            SetZooMarker_s00ff9800(rec, &data->mKey, data, 0);
+        } else if (data->mFlags & 0x80) {
+            cSpatialNoun_s00ff9800* noun = (cSpatialNoun_s00ff9800*)NounManager_s00ff9390()->CreateNoun(0x18c88e4);
+            if (noun) {
+                noun->SetModel(0x345bd5d, -1, 0x1a4f418e);
+                ILocatable_s00ff9800* loc = &noun->mLocatable;
+                loc->SetPosition(data);
+                loc->SetOrientation(PlanetModel_s00ff9800()->BuildSurfaceOrientation(data->mPos));
+            }
+        } else {
+            uint32_t seconds = (uint32_t)(GameTimeManager_s00ff9800()->GetGameTime() / 1000);
+            if ((data->mFlags & 8) && data->mKind == 7 && data->mTime < seconds && seconds - data->mTime > 300) {
+                it = rec->mToolEntries.erase(it);
+                continue;
+            }
+            SpawnArtifact(it);
+        }
+        ++it;
+    }
+
+    if (gRandom_s00ff9800.RandomDoubleUniform() < 0.02f && rec->mSavedKeys.mpBegin != rec->mSavedKeys.mpEnd) {
+        uint32_t index = gRandom_s00ff9800.RandomUint32Uniform(rec->mSavedKeys.size());
+        Vector3 pos;
+        PlanetModel_s00ff9800()->GetRandomPosition(&pos);
+        if (pos != kZeroVector)
+            MarkerManager_s00ff9800()->AddMarker(&rec->mSavedKeys[index], &pos);
+    }
+
+    cRelationshipManager_s00ff9800* relations = RelationshipManager_s00ff9800();
+    PtrVector_s00ff9390<cGameNoun_s00ff9390*>& cities = nouns->GetGameDataVector(GameData_cd7d10, GameData_d3d420, GameData_acdff0,
+                                                                GameData_b1e500, 0x18c43e8)->mData;
+    PtrVector_s00ff9390<cGameNoun_s00ff9390*>& tribes = nouns->GetGameDataVector(GameData_cd7d10, GameData_d3d420, GameData_accbb0,
+                                                                GameData_b1e500, 0x18c6d19)->mData;
+    int tribeCount = tribes.size();
+    for (int i = 0; i < tribeCount; i++) {
+        cGameNoun_s00ff9390* tribe = tribes[i];
+        relations->ApplyRelationship(tribe->GetPoliticalID(), nouns->GetPlayerEmpireOrMinus1(), 0);
+        cRelationshipTarget_s00ff9800* target = (cRelationshipTarget_s00ff9800*)CityOf_s00ff9800((cGameNoun_s00ff9800*)tribe);
+        if (target)
+            target->UpdateTarget(0);
+    }
+    PtrVector_s00ff9390<cGameNoun_s00ff9390*>& others = nouns->GetGameDataVector(GameData_b21080, GameData_d3d420, GameData_b236c0,
+                                                                GameData_b1e500, 0x18c816a)->mData;
+    int otherCount = others.size();
+    for (int i = 0; i < otherCount; i++) {
+        cGameNoun_s00ff9390* noun = others[i];
+        relations->ApplyRelationship(noun->GetPoliticalID(), nouns->GetPlayerEmpireOrMinus1(), 0);
+        cRelationshipTarget_s00ff9800* target = (cRelationshipTarget_s00ff9800*)noun->GetTribe();
+        if (target)
+            target->UpdateTarget(0);
+    }
+
+    UpdatePopulation();
+    if (firstVisit) {
+        planet->mPopulation = 0;
+        int cityCount = cities.size();
+        for (int i = 0; i < cityCount; i++) {
+            uint32_t* c = (uint32_t*)cities[i];
+            PtrVector_s00ff9800<void*>& a = *(PtrVector_s00ff9800<void*>*)(c + 0x340 / 4);
+            PtrVector_s00ff9800<void*>& b = *(PtrVector_s00ff9800<void*>*)(c + 0x354 / 4);
+            planet->mPopulation += a.size() + b.size();
+        }
+    }
+
+    cSimSingleton_s00ff9800::Get()->ResetSim();
+    SimTicker_s00ff9800()->SetSingleton(cSimSingleton_s00ff9800::Get());
+    new ("App/cCommandTerraform", 0, 0, 0, 0) cCommandTerraform_s00ff9800();
+    CheatManager_s00ff9800();
+    MessageServer_s00ff9800()->PostMSG(0x490d429, 0, 0, 0);
+    if (planet->GetTechLevel() == 4)
+        PlanetModel_s00ff9800()->AddResourceNodes();
+
+    if (!mpHelper) {
+        EffectRegistry_s00ff9800()->RefreshEffects();
+        cPlanetHelper68_s00ff9800* p = new ("Simulator", 0, 0, 0, 0) cPlanetHelper68_s00ff9800();
+        if (p != mpHelper) {
+            cPlanetHelper68_s00ff9800* old = mpHelper;
+            if (p)
+                p->AddRef();
+            mpHelper = p;
+            if (old)
+                old->Release();
+        }
+    }
+    mpHelper->UpdateHelper();
+}
+
+#undef PV16_s00ff9800
+#undef PV8_s00ff9800
+#undef PV4_s00ff9800
+#undef PV2_s00ff9800
+#undef PV_s00ff9800
+#undef PCAT_s00ff9800
+#undef PCAT2_s00ff9800
 
 // @ 0x00ffa2c0
 namespace SP {

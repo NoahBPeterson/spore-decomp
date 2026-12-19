@@ -30,6 +30,12 @@
 ../src/game/SPGonzago/SPCreatureModeStrategy.cpp  ?FUN_00d392f0@CLocatingOwner@@QAEXXZ  00d392f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureModeStrategy.cpp  ?OnCreatureEvent@cCreatureModeStrategy_s00d3_9360@@QAEXIPAUcKillInfo@@@Z  00d39360  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureModeStrategy.cpp  ?AddStat@cCreatureModeStrategy_s00d3_9670@SP@@QAEPAUcTelemetryItem_s00d3_9670@2@II@Z  00d39670  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCreatureModeStrategy.cpp  ?RunCinematicIfNotOccurred@cCreatureModeStrategy_s00d399b0@@QAEHHH_N@Z  00d399b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCreatureModeStrategy.cpp  ?LoadPrivateTuningVariables@@YAXPAVcTuningSource_s00d39a10@@@Z  00d39a10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCreatureModeStrategy.cpp  ?Rehash@cModeHash_s00d39c30@@QAEXI@Z  00d39c30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCreatureModeStrategy.cpp  ?SiftDown@@YAXPAHHHHHHH@Z  00d39d50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCreatureModeStrategy.cpp  ?ResolveCreatureModeStrategy@@YGHHH@Z  00d3a710  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCreatureModeStrategy.cpp  _FUN_00d46730@4  00d46730  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureModeStrategy.cpp  ?FUN_00d397c0@@YA_NHPAUCPtrRange@@@Z  00d397c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureModeStrategy.cpp  ?ScenarioDestroy@@YGXPAURefPair@@0@Z  00d3b320  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureModeStrategy.cpp  ?DoNukeSubtree@RbtreeMap@@QAEXPAVRbtNode@@@Z  00d3b370  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

@@ -2620,21 +2620,50 @@ void cSPToolManager::ShutdownGonzagoSubsystem()
     }
 }
 
-// 0x0104f250: not byte-exact; the byte-exact version is the lifted one in match/slices/s0104f250/s0104f250.cpp
-void cSPToolManager::ClearToolEffects()
+// @ 0x0104f250
+struct il2c_vc0_s0104_f250 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3(int);
+};
+extern "C" int __cdecl FUN_00921580(unsigned int);
+struct C_0104ef30_s0104_f250 { void FUN_0104ef30(unsigned int); };
+extern "C" int __fastcall FUN_0104f250(char* self, int edx_unused)
 {
-    cEffectNode* pNode = (cEffectNode*)mpEffectTreeRoot;
-    while (pNode != (cEffectNode*)this) {
-        if (pNode->mpEffect != nullptr)
-            ((cIVisualEffect*)pNode->mpEffect)->SetEnabled(1);
-        pNode = (cEffectNode*)pNode->mpRight;
+    int t1003;
+    int t1004;
+    int t1006;
+    int t1007;
+    int t1015;
+    int t1016;
+    int t1017;
+    int t1018;
+    int t1022;
+    int t1023;
+    t1003 = (int)((int)(self));
+    t1004 = (int)(*(int*)((char*)(t1003) + 96));
+    t1006 = (int)(t1003 + (int)92);
+    if (t1004 != t1006) {
+        do {
+            t1007 = (int)(*(int*)((char*)(t1004) + 16));
+            ((il2c_vc0_s0104_f250*)(t1007))->s3((int)((int)1));
+            t1015 = (int)FUN_00921580((unsigned int)(t1004));
+            t1004 = (int)(t1015);
+        } while (t1004 != t1006);
     }
-
-    ((cEffectTree*)((char*)this + 0x110))->Erase((cEffectNode*)mpEffectTreeRoot);   // the map at +0x110
-    mpEffectTreeRoot = (void*)this;
-    pNode = (cEffectNode*)mpEffectTreeRoot;
-    pNode->mpRight = (void*)pNode;
-    mpEffectTreeRoot = nullptr;
+    t1016 = (int)(*(int*)((char*)(t1003) + 100));
+    t1017 = (int)(t1003 + (int)88);
+    t1018 = (int)(t1017);
+    ((C_0104ef30_s0104_f250*)(t1018))->FUN_0104ef30((unsigned int)(t1016));
+    t1022 = (int)(t1017 + (int)4);
+    *(int*)((char*)(t1017) + 8) = (int)(t1022);
+    *(int*)((char*)(t1022)) = (int)(t1022);
+    t1023 = (int)((int)0);
+    *(int*)((char*)(t1017) + 12) = (int)(t1023);
+    *(unsigned char*)((char*)(t1017) + 16) = (unsigned char)((unsigned char)(t1023));
+    *(int*)((char*)(t1017) + 20) = (int)(t1023);
+    return (int)(t1023);
 }
 
 // @ 0x0104f2a0
@@ -2836,61 +2865,147 @@ CToolManager* __fastcall FUN_0104f960(CToolManager* pThis)
     return pThis;
 }
 
-// 0x0104fa90: not byte-exact; the byte-exact version is the lifted one in match/slices/s0104fa90/s0104fa90.cpp
-bool __fastcall FUN_0104fa90(CToolManager* pThis, int, CToolObject* pTool)
+// @ 0x0104fa90
+struct il2c_vc0_s0104_fa90 { virtual void s0(); };
+struct il2c_vc1_s0104_fa90 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
+    virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7();
+    virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11();
+    virtual void s12(); virtual void s13(); virtual void s14(int);
+};
+struct il2c_vc2_s0104_fa90 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(int);
+};
+struct il2c_vc3_s0104_fa90 { virtual void s0(); virtual void s1(); };
+struct il2c_vc4_s0104_fa90 { virtual void s0(); virtual int s1(); };
+extern "C" unsigned char g_01654c05[];
+struct C_00a1ad60_s0104_fa90 { int FUN_00a1ad60(); };
+extern "C" int __stdcall FUN_00b3d390(unsigned int);
+extern "C" int __cdecl FUN_00b5b800(...);
+struct C_00bc3170_s0104_fa90 { void FUN_00bc3170(); };
+struct C_00ff4540_s0104_fa90 { void FUN_00ff4540(unsigned int); };
+extern "C" int __cdecl FUN_00ffbe50_s0104_fa90(...);
+extern "C" int __cdecl FUN_01002bd0_s0104_fa90(...);
+struct C_0104cc40_s0104_fa90 { int FUN_0104cc40(); };
+struct C_0104f850_s0104_fa90 { int FUN_0104f850(); };
+struct C_01065ed0_s0104_fa90 { void FUN_01065ed0(); };
+extern "C" int __cdecl FUN_010666a0_s0104_fa90(...);
+extern "C" bool __stdcall FUN_0104fa90(int a4)
 {
-    if (pTool == 0)
-        return false;
-
-    CPropertyList* pList = 0;
-    if (pTool->mPropertyID_178 != 0)
-        pList = ((CStrategyMap*)SP::ToolManager())->Find(pTool->mPropertyID_178);
-    if (pList == 0)
-        pList = ((CStrategyMap*)SP::ToolManager())->Find(kDefaultPropertyID);
-    if (pList != 0)
-        pList->vfn00();
-    pList->vfn38(pTool);
-
-    if (((SP::cSPSpaceToolData*)pTool)->IsDeselectedAfterUse())
-    {
-        void* pGame = ((void*(__cdecl*)())FUN_01002bd0)();
-        void* pInv = ((SP::cSPSimulatorSpaceGame*)pGame)->GetPlayerInventory();
-        if (pInv != 0)
-            ((void(__thiscall*)(void*, CToolObject*))FUN_00ff4540)(pInv, pTool);
-    }
-
-    pTool->mByte_080 = 0;
-    pTool->mChargeTimer.Reset();
-
-    if (SP::GetCurrentGameMode() == SP::kSpaceMode)
-    {
-        void* pSim = GetUFOSimulator();
-        void* pInv = ((SP::cSPSimulatorSpaceGame*)pSim)->GetPlayerInventory();
-        void* pCompare = (pInv != 0) ? (void*)((char*)pInv + 0x34) : 0;
-        if (pTool->mPtr_114 == pCompare)
-        {
-            void* pUI = FUN_010666a0();
-            ((void(__thiscall*)(void*))FUN_01065ed0)(pUI);
+    int t1001;
+    int t1002;
+    int t1006;
+    int t1009;
+    int t1010;
+    int t1013;
+    int t1014;
+    int t1017;
+    int t1018;
+    int t1023;
+    int t1029;
+    int t1033;
+    int t1034;
+    int t1037;
+    int t1040;
+    int t1041;
+    int t1044;
+    int t1048;
+    int t1052;
+    int t1055;
+    int t1058;
+    int t1059;
+    int t1062;
+    int t1063;
+    int t1066;
+    int t1070;
+    int t1071;
+    int t1072;
+    int t1078;
+    int t1086;
+    bool t1092;
+    bool t1095;
+    int il2c_f1;
+    t1001 = (int)((int)(a4));
+    if (t1001 != (int)0) {
+        t1002 = (int)(*(int*)((char*)(t1001) + 376));
+        il2c_f1 = 0;
+        do {
+            if (t1002 != (int)0) {
+                t1006 = (int)FUN_00b3d390((unsigned int)(t1002));
+                t1009 = (int)(t1006);
+                t1010 = (int)((C_0104f850_s0104_fa90*)(t1009))->FUN_0104f850();
+                t1013 = (int)(t1010);
+                if (t1013 != (int)0) {
+                    break;
+                }
+            }
+            t1014 = (int)FUN_00b3d390((unsigned int)((int)(-1327871527)));
+            t1017 = (int)(t1014);
+            t1018 = (int)((C_0104f850_s0104_fa90*)(t1017))->FUN_0104f850();
+            t1013 = (int)(t1018);
+            if (t1013 == (int)0) {
+                il2c_f1 = 1;
+                break;
+            }
+        } while (0);
+        if (il2c_f1 == 0) {
+            t1023 = (int)(t1013);
+            ((il2c_vc0_s0104_fa90*)(t1023))->s0();
         }
-    }
-
-    for (int i = 0; i < 3; ++i)
-    {
-        void* p = pTool->mPtr_108[i];
-        if (p != 0)
-        {
-            ((void(__thiscall*)(void*, int))(*(void***)p)[0xc / 4])(p, 0);
-            p = pTool->mPtr_108[i];
-            if (p != 0)
-            {
-                pTool->mPtr_108[i] = 0;
-                ((void(__thiscall*)(void*))(*(void***)p)[1])(p);
+        t1029 = (int)(t1013);
+        ((il2c_vc1_s0104_fa90*)(t1029))->s14((int)(t1001));
+        t1033 = (int)(t1001);
+        t1034 = (int)((C_0104cc40_s0104_fa90*)(t1033))->FUN_0104cc40();
+        if ((unsigned char)(t1034) != (unsigned char)0) {
+            t1037 = (int)FUN_01002bd0_s0104_fa90();
+            t1040 = (int)(t1037);
+            t1041 = (int)((C_00a1ad60_s0104_fa90*)(t1040))->FUN_00a1ad60();
+            if (t1041 != (int)0) {
+                t1044 = (int)(t1041);
+                ((C_00ff4540_s0104_fa90*)(t1044))->FUN_00ff4540((unsigned int)(t1001));
             }
         }
+        t1048 = (int)(t1001 + (int)200);
+        *(unsigned char*)((char*)(t1001) + 128) = (unsigned char)((int)0);
+        ((C_00bc3170_s0104_fa90*)(t1048))->FUN_00bc3170();
+        t1052 = (int)FUN_00b5b800();
+        if (t1052 == (int)g_01654c05) {
+            t1055 = (int)FUN_00ffbe50_s0104_fa90();
+            t1058 = (int)(t1055);
+            t1059 = (int)((C_00a1ad60_s0104_fa90*)(t1058))->FUN_00a1ad60();
+            if (t1059 != (int)0) {
+                t1062 = (int)(t1059 + (int)52);
+            } else {
+                t1062 = (int)((int)0);
+            }
+            if ((int)*(int*)((char*)(t1001) + 276) == t1062) {
+                t1063 = (int)FUN_010666a0_s0104_fa90();
+                t1066 = (int)(t1063);
+                ((C_01065ed0_s0104_fa90*)(t1066))->FUN_01065ed0();
+            }
+        }
+        t1070 = (int)(t1001 + (int)264);
+        t1071 = (int)((int)3);
+        do {
+            t1072 = (int)(*(int*)((char*)(t1070)));
+            if (t1072 != (int)0) {
+                ((il2c_vc2_s0104_fa90*)(t1072))->s3((int)((int)0));
+                t1078 = (int)(*(int*)((char*)(t1070)));
+                if (t1078 != (int)0) {
+                    *(int*)((char*)(t1070)) = (int)((int)0);
+                    ((il2c_vc3_s0104_fa90*)(t1078))->s1();
+                }
+            }
+            t1070 = (int)(t1070 + (int)4);
+            t1071 = (int)(t1071 - (int)1);
+        } while (t1071 != (int)0);
+        t1086 = (int)(t1013);
+        ((il2c_vc4_s0104_fa90*)(t1086))->s1();
+        t1092 = true;
+        return (bool)(t1092);
     }
-
-    pList->vfn04();
-    return true;
+    t1095 = false;
+    return (bool)(t1095);
 }
 
 // @ 0x0104fbb0

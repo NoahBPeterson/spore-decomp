@@ -74,6 +74,10 @@ struct CreatureBase {
   bool  funcC0h(void* other, float fA, float fB);
   bool  funcACh(float f);
   int   func3C20(int param);
+  int   FUN_00c029b0();
+  void  FUN_00c02c20(int arg);
+  bool  FUN_00c02eb0(CreatureBase* other);
+  uint32_t FUN_00c03190(int a, int b, float c, int d, int e, int f, int g);
   void  SetCreatureTarget(void* p, bool flag, int val);
   void  func70h(int unused);
   void  func3EC0(float f);
@@ -260,6 +264,151 @@ static void ReleaseRef(void* p)
 }
 // ---- items of slice s00c053b0 end
 
+// ---- items of slice s00c02600 / s00c035f0 begin (helpers moved from match/slices) ----
+#include "sse_helpers.h"
+
+extern int   g_0169e370;                              // 0x0169e370  current brain level
+extern char  g_01654c10, g_01654c05, g_01654c01;
+extern int   g_1582f4c;                               // 0x1582f4c
+extern float g_1583338, g_158333c, g_1583340;         // 0x1583338 / 0x158333c / 0x1583340
+extern "C" float g_1469e30;                           // 0x1469e30 == FLT_MAX
+extern "C" char g_1571370[];                          // 0x1571370
+
+struct CreatureBase_s00c02600;
+struct ObjA_s00c02600 {
+    virtual void a00(); virtual void a04(); virtual void a08();
+    virtual CreatureBase_s00c02600* a0c();            // +0xc
+    virtual void a10(); virtual void a14(); virtual void a18(); virtual void a1c();
+    virtual int a20();                               // +0x20
+};
+struct FruitRec { char pad[0x10]; void* field_10; };
+struct ObjB     { char pad[0x10]; void* field_10; };
+struct Property_s00c02600 {
+    uint32_t mData[4];
+    uint8_t  mFlags;
+    uint8_t  pad11;
+    uint16_t mType;
+    float* GetFloat_0041ea70();
+};
+struct PropList_s00c02600 {
+    virtual void p00(); virtual void p04(); virtual void p08(); virtual void p0c();
+    virtual void p10(); virtual void p14(); virtual void p18(); virtual void p1c();
+    virtual void p20();
+    virtual bool GetProperty_00c033d0(uint32_t id, Property_s00c02600*& prop); // +0x24
+};
+struct NounManager_s00c02600 {
+    CreatureBase_s00c02600* GetAvatar_00b1fdb0();
+};
+struct SpeciesManager_s00c02600 {
+    void* GetAvatarProfile_004df420();
+};
+struct TriggerMgr_s00c02600 {
+    int f_00ba3f90(uint32_t* key, CreatureBase_s00c02600* a, CreatureBase_s00c02600* b);
+};
+struct RandomLCG_s00c02600 { uint32_t RandomUint32Uniform_00a68fb0(int); };
+extern RandomLCG_s00c02600 g_rng_01601760;           // 0x01601760
+struct PosseSim_s00c035f0 { void FUN_00d52e90(int, int); };
+
+SpeciesManager_s00c02600* GetSetting9_00401090();     // 0x401090
+NounManager_s00c02600*    NounManager_00b3d300();     // 0xb3d300
+void*  f_00b3d320();                                 // 0xb3d320
+TriggerMgr_s00c02600* f_00b3d4c0();                   // 0xb3d4c0
+PosseSim_s00c035f0*  FUN_00d539d0();                  // 0xd539d0
+void*  cCreatureModeStrategy_Instance_00d38840();     // 0xd38840
+char __cdecl SP_GetPropertyAsFloatArray_006a08b0(void*, uint32_t, int*, float**); // 0x6a08b0
+void* __cdecl SP_GetCurrentGameMode();                // 0xb5b800
+void* __fastcall FUN_00b1fdb0(void*);                 // 0xb1fdb0
+void* __fastcall FUN_004df420_fc(void*);              // 0x4df420
+void __cdecl RGBToHSL(float, float, float, float*, float*, float*); // 0x67ff30
+float* __cdecl HSLToRGB(float*, float, float, float); // 0x67fe30
+float __cdecl Clamp01(float);                        // 0x5a6e00
+void __fastcall FUN_00bc30f0(void*);                 // 0xbc30f0
+void __fastcall FUN_00cee2c0(void*, void*, int, float, float, int); // 0xcee2c0
+int  __fastcall FUN_008e7f80(void*);                 // 0x8e7f80
+void __fastcall FUN_00bfcae0(void*);                 // 0xbfcae0
+void __fastcall FUN_00bfd2b0(void*);                 // 0xbfd2b0
+void __fastcall FUN_00bcb660(void*, char*);          // 0xbcb660
+
+typedef void (__thiscall **FnVoid_s)(void*);
+typedef void (__thiscall **FnVoidI_s)(void*, int);
+typedef void (__thiscall **FnVoidIII_s)(void*, int, int, int);
+typedef void (__thiscall **FnVoidP_s)(void*, void*);
+typedef float (__thiscall **FnFloat_s)(void*);
+typedef float (__thiscall **FnFloatI_s)(void*, int);
+typedef void (__thiscall **FnFloatArg_s)(void*, float);
+typedef int (__thiscall **FnInt_s)(void*);
+typedef int (__thiscall **FnIntI_s)(void*, int);
+typedef unsigned (__thiscall **FnUInt_s)(void*);
+typedef void* (__thiscall **FnPtr_s)(void*);
+typedef void* (__thiscall **FnPtrP_s)(void*, void*);
+typedef bool (__thiscall **FnBool_s)(void*);
+
+struct CreatureBase_s00c02600 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual int  v20(); virtual void v24(); virtual void v28();
+    virtual bool v2c();
+    virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c();
+    virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c();
+    virtual void v50(); virtual void v54(); virtual void v58(); virtual void v5c();
+    virtual void v60(); virtual void v64(); virtual void v68(); virtual void v6c();
+    virtual void v70(); virtual void v74(); virtual void v78(); virtual void v7c();
+    virtual void v80(); virtual void v84(); virtual void v88(); virtual void v8c();
+    virtual void v90(); virtual void v94(); virtual void v98(); virtual void v9c();
+    virtual void va0(); virtual void va4(); virtual void va8(); virtual void vac();
+    virtual void vb0(); virtual void vb4(); virtual void vb8(); virtual void vbc();
+    virtual void vc0(); virtual void vc4(); virtual void vc8(int); virtual void vcc(int);
+    virtual bool vd0();
+
+    char pad_04[0x84 - 4];
+    uint8_t mFlags84;             // +0x84
+    char pad_85[0xa9 - 0x85];
+    uint8_t mFieldA9;             // +0xa9
+    char pad_aa[0x110 - 0xaa];
+    uint8_t mFlags110;            // +0x110
+    char pad_111[0x135 - 0x111];
+    uint8_t mField135;            // +0x135
+    char pad_136[0xa98 - 0x136];
+    uint32_t mFlagsA98;           // +0xa98
+    char pad_a9c[0xb20 - 0xa9c];
+    void* mpSpeciesProfile;       // +0xb20
+    char pad_b24[0xb28 - 0xb24];
+    uint32_t mKey0B28[3];         // +0xb28
+    char pad_b34[0xb4c - 0xb34];
+    void* mpFieldB4C;             // +0xb4c
+    char pad_b50[0xb58 - 0xb50];
+    uint32_t mGeneralFlags;       // +0xb58
+    char pad_b5c[0xb5e - 0xb5c];
+    uint8_t mFieldB5E;            // +0xb5e
+    char pad_b5f[0xe84 - 0xb5f];
+    void* mpFieldE84;             // +0xe84
+    char pad_e88[0xfb8 - 0xe88];
+    uint8_t mFieldFB8;            // +0xfb8
+    char pad_fb9[0x1624 - 0xfb9];
+    void* mpField1624;            // +0x1624
+    char pad_1628[0x1678 - 0x1628];
+    int mField1678;               // +0x1678
+    char pad_167c[0x1684 - 0x167c];
+    int mField1684;               // +0x1684
+
+    CreatureBase_s00c02600* Cast_00c027d0(int type);
+    int  GetCurrentBrainLevel_00c02900();
+    int  FUN_00c029b0();
+    void FUN_00c02c20(int arg);
+    bool FUN_00c02eb0(CreatureBase_s00c02600* other);
+    uint32_t FUN_00c03190(int a, int b, float c, int d, int e, int f, int g);
+    void f_00c0d0c0(int a, int b);
+    void f_00c12190(uint32_t id, int a, int b);
+    bool f_00c0b780();
+    bool f_00c0bb90();
+    CreatureBase_s00c02600* f_00c0ee90();
+    void* GetSpeciesProfile_00c0bbd0();
+    uint32_t f_00c0bf10(int, int, int, int, float, int, int, int, int, int, int);
+    void f_00d539d0_dummy();
+};
+struct cPred { int Test_00c034d0(FruitRec* r); };
+// ---- items of slice s00c02600 / s00c035f0 end ----
+
 // ---- items of slice s00c0ddb0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct F_64     { int   __thiscall f(); };            // 0x00c887e0 cCommunity::func64h
 struct F_a02bd0 { int   __thiscall f(); };            // 0x00a02bd0
@@ -315,6 +464,289 @@ void __fastcall FUN_00c00510(void* ecx_this, void* edx, int idx)
     ((uint64_t*)((char*)ecx_this + 0x98))[idx] = 0;
 }
 
+// @ 0x00c02600
+int __stdcall SP_IsValidNeighbourEntry(void* entry)
+{
+    CreatureBase_s00c02600* c = *(CreatureBase_s00c02600**)((char*)entry + 8);
+    if (c->v2c() || (((unsigned char)(c->mGeneralFlags >> 9)) & 1) || c->mField135 == 0 || (c->mFlags110 & 0x10))
+        return 0;
+    return 1;
+}
+
+// @ 0x00c02650
+int __stdcall FUN_00c02650(void* entry)
+{
+    CreatureBase_s00c02600* c = *(CreatureBase_s00c02600**)((char*)entry + 8);
+    if (c->v2c() || c->mFieldA9 == 0 || (c->mFlags84 & 0x10))
+        return 0;
+    return 1;
+}
+
+// @ 0x00c02690
+float __cdecl FUN_00c02690(float* v)
+{
+    float len = sqrtf(v[0] * v[0] + v[1] * v[1] + v[2] * v[2] + 1e-8f);
+    float inv = 1.0f / len;
+    v[0] *= inv;
+    v[1] *= inv;
+    v[2] *= inv;
+    return len;
+}
+
+// @ 0x00c02710
+int __cdecl FUN_00c02710(float f)
+{
+    float local = f * 0.1f;
+    SpeciesManager_s00c02600* m = GetSetting9_00401090();
+    void* p = m->GetAvatarProfile_004df420();
+    if (p != 0) {
+        local = (f - (*(float*)((char*)p + 0x5b0) + *(float*)((char*)p + 0x56c)) * 0.1f) * 0.1f + 5.0f;
+    }
+    int r = SseRoundToInt(local);
+    if (r < 0) return 0;
+    if (r > 10) r = 10;
+    return r;
+}
+
+// @ 0x00c02790
+int __cdecl FUN_00c02790(void* entry)
+{
+    CreatureBase_s00c02600* c = *(CreatureBase_s00c02600**)((char*)entry + 8);
+    if (c->v2c() || (((unsigned char)(c->mGeneralFlags >> 9)) & 1) || c->mField135 == 0 || (c->mFlags110 & 0x10))
+        return 1;
+    return 0;
+}
+
+// @ 0x00c028b0
+__declspec(noinline) int __cdecl FUN_00c028b0(int* profile, char b)
+{
+    int v = *(int*)((char*)profile + 0x57c);
+    switch (v) {
+    case 0x372e2c04: return 5;
+    case 0x9ea3031a: return 3;
+    case (int)0xccc35c46:
+    case 0x4178b8e8:
+    case 0x65672ade:
+        return (b != 0) + 5;
+    default: return 0;
+    }
+}
+
+// @ 0x00c029b0
+int CreatureBase::FUN_00c029b0()
+{
+    CreatureBase_s00c02600& s = *(CreatureBase_s00c02600*)this;
+    if (s.mField1684 == 0)
+        s.mField1684 = g_rng_01601760.RandomUint32Uniform_00a68fb0(3) + 1;
+    return s.mField1684;
+}
+
+// @ 0x00c02c20
+void CreatureBase::FUN_00c02c20(int arg)
+{
+    CreatureBase_s00c02600& s = *(CreatureBase_s00c02600*)this;
+    if ((((unsigned char)(s.mGeneralFlags >> 9)) & 1) != 0) {
+        if (arg > 0) s.f_00c0d0c0(3, 1);
+        else         s.f_00c0d0c0(3, 0);
+        s.mField1678 = arg;
+    } else {
+        s.mField1678 = arg;
+    }
+}
+
+// @ 0x00c02eb0
+bool CreatureBase::FUN_00c02eb0(CreatureBase* other)
+{
+    CreatureBase_s00c02600& s = *(CreatureBase_s00c02600*)this;
+    CreatureBase_s00c02600& o = *(CreatureBase_s00c02600*)other;
+    bool b = s.f_00c0b780();
+    if (!b) return b;
+    if (s.vd0() || (((unsigned char)(s.mGeneralFlags >> 8)) & 1)) {
+        CreatureBase_s00c02600* a = NounManager_00b3d300()->GetAvatar_00b1fdb0();
+        if (a != 0 && *(int*)(*(char**)((char*)a + 0xb4c) + 0x1d8) == (int)0x941bd4bf) {
+            CreatureBase_s00c02600* t = a->f_00c0ee90();
+            if (t != 0 && a->f_00c0ee90()->GetSpeciesProfile_00c0bbd0() == o.GetSpeciesProfile_00c0bbd0())
+                return false;
+        }
+    }
+    TriggerMgr_s00c02600* m = f_00b3d4c0();
+    if (m != 0)
+        return m->f_00ba3f90(s.mKey0B28, &o, &s) == 1;
+    return s.mpSpeciesProfile != o.mpSpeciesProfile;
+}
+
+// @ 0x00c03190
+uint32_t CreatureBase::FUN_00c03190(int a, int b, float c, int d, int e, int f, int g)
+{
+    CreatureBase_s00c02600& s = *(CreatureBase_s00c02600*)this;
+    uint32_t r = s.f_00c0bf10(a, b, 0x2788b9, 0x40049000, c, 0x100000, 0, d, e, f, g);
+    if ((a & 0x70411) | (b & 0x40010)) {
+        FUN_00d539d0()->FUN_00d52e90(a, b);
+    }
+    return r;
+}
+
+// @ 0x00c032c0
+int* __cdecl FUN_00c032c0(int* first, int* last, int* out, char (__cdecl* pred)(int))
+{
+    while (first != last) {
+        if (!pred(*first)) { *out = *first; ++out; }
+        ++first;
+    }
+    return out;
+}
+
+// @ 0x00c033d0
+float __cdecl FUN_00c033d0(char* obj)
+{
+    float result = 0.1f;
+    if (obj != 0) {
+        PropList_s00c02600* list = (PropList_s00c02600*)*(void**)(obj + 0x43c);
+        if (list != 0) {
+            Property_s00c02600* prop;
+            if (list->GetProperty_00c033d0(0xe6f2fce8, prop) && prop->mType == 0xd) {
+                float v = *prop->GetFloat_0041ea70();
+                result = v;
+                if (v < 0.0f) result = 0.1f;
+            }
+        }
+    }
+    return result;
+}
+
+// @ 0x00c03440
+float __cdecl FUN_00c03440(int param)
+{
+    int n = g_0169e370 * 2 - param;
+    float result = 1.0f;
+    if (n >= 0) {
+        int& count = (int&)param;
+        count = 0;
+        float* arr = 0;
+        char* base = (char*)cCreatureModeStrategy_Instance_00d38840() + 0xb4;
+        void* list = *(void**)base;
+        if (SP_GetPropertyAsFloatArray_006a08b0(list, 0x3819a4d3, &count, &arr)) {
+            if (count > 0) {
+                int* idx = (n < count) ? &n : &count;
+                result = arr[*idx];
+            }
+        }
+    }
+    return result;
+}
+
+// @ 0x00c034d0
+int cPred::Test_00c034d0(FruitRec* r)
+{
+    CreatureBase_s00c02600* c = (CreatureBase_s00c02600*)r->field_10;
+    if (!c || c->v20() != 0x2c9cc91) c = 0;
+    if (c->v2c() || c->mFieldA9 == 0 || (c->mFlags84 & 0x10)) return 0;
+    return 1;
+}
+
+// @ 0x00c03520
+int __stdcall FUN_00c03520(ObjB* obj)
+{
+    void* p = obj->field_10;
+    void* t;
+    if (p != 0)
+        t = ((void* (__thiscall*)(void*, int)) (*(void***)p)[0x0c / 4])(p, 0x1186577);
+    else
+        t = 0;
+    if (((bool (__thiscall*)(void*)) (*(void***)obj->field_10)[0x2c / 4])(obj->field_10)
+        || ((char*)t)[0x75] == 0
+        || (((uint8_t*)t)[0x50] & 0x10))
+        return 0;
+    return 1;
+}
+
+// @ 0x00c035f0
+void __cdecl FUN_00c035f0(void* pv)
+{
+  char* p = (char*)pv;
+  if (p == 0)
+    return;
+  if (*(int*)(p + 0xb54) == 0)
+    return;
+  unsigned f = *(unsigned*)(p + 0xb58);
+  if (((f >> 9) & 1) != 0 || *(int*)(p + 0xb34) != 1 || (f & 1) == 0) {
+    (*(FnVoidP_s)(*(char**)p + 0xe4))(p, (void*)0x157126c);
+    ((CreatureBase*)p)->SetB65(0);
+    return;
+  }
+  int idx = g_1582f4c * 3 + 0x138;
+  char* prof = *(char**)(p + 0xb20);
+  float r = *(float*)(prof + idx * 4);
+  char* base = prof + idx * 4;
+  float g = *(float*)(base + 4);
+  float b = *(float*)(base + 8);
+  float h, s, l;
+  RGBToHSL(r, g, b, &h, &s, &l);
+  float hue = g_1583338 * 360.0f + h;
+  if (hue > 360.0f)
+    hue -= 360.0f;
+  if (hue < 0.0f)
+    hue += 360.0f;
+  s = Clamp01(g_158333c * s);
+  l = Clamp01(g_1583340 * l);
+  float rgb[3];
+  float* rp = HSLToRGB(rgb, hue, s, l);
+  float res[3];
+  res[0] = rp[0];
+  res[1] = rp[1];
+  res[2] = rp[2];
+  (*(FnVoidP_s)(*(char**)p + 0xe4))(p, res);
+  ((CreatureBase*)p)->SetB65(1);
+  float v = (*(FnFloatI_s)(*(char**)p + 0x80))(p, 0);
+  char* loco = p + 0xc0;
+  (*(FnFloatArg_s)(*(char**)loco + 0x40))(loco, v);
+}
+
+// @ 0x00c037c0
+bool CreatureBase::func37C0(void* p, int unused, int flag)
+{
+  char b = (char)flag;
+  if (b == 0)
+    *(char*)((char*)this + 0xb5e) = 0;
+  FUN_00c222f0(p);
+  char* prof = *(char**)((char*)this + 0xb20);
+  if (b == 0 || prof == 0) {
+    FUN_00c21090();
+  } else {
+    int n = (*(int*)((char*)this + 0xe44) - *(int*)((char*)this + 0xe40)) / 0x24;
+    float fn = (float)n;
+    if (n < 0)
+      fn = fn + 4294967296.0f;
+    bool match = (*(float*)(prof + 0x590) == fn);
+    if (!match) {
+      int n2 = (*(int*)((char*)this + 0xe44) - *(int*)((char*)this + 0xe40)) / 0x24;
+      float fn2 = (float)n2;
+      if (n2 < 0)
+        fn2 = fn2 + 4294967296.0f;
+      match = (*(float*)(prof + 0x594) == fn2);
+    }
+    if (match)
+      FUN_00c13eb0();
+    else
+      FUN_00c21090();
+  }
+  FUN_00cee2c0((char*)this + 0x34, 0, 1, g_1469e30, 0.0f, 1);
+  if (b == 0) {
+    *(unsigned*)((char*)this + 0xb58) &= 0xfffeff7f;
+    float v = (*(FnFloatI_s)(*(char**)this + 0x80))(this, 0);
+    char* loco = (char*)this + 0xc0;
+    (*(FnFloatArg_s)(*(char**)loco + 0x40))(loco, v);
+  }
+  (*(FnVoidI_s)(*(char**)this + 0xac))(this, b == 0);
+  (*(FnVoidI_s)(*(char**)this + 0xcc))(this, flag);
+  if (!FUN_00c0b770() && ((*(unsigned*)((char*)this + 0xb58) >> 9) & 1) == 0) {
+    void* gm = SP_GetCurrentGameMode();
+    if (gm == (void*)0x1654c01 || SP_GetCurrentGameMode() == (void*)0x1654c02)
+      FUN_00bc30f0((char*)this + 0x1628);
+  }
+  return *(int*)((char*)this + 0xb20) != 0;
+}
+
 // @ 0x00c03b70
 bool CreatureBase::funcACh(float f)
 {
@@ -335,6 +767,19 @@ bool CreatureBase::funcACh(float f)
 }
 
 extern const float g_13f9428; // seconds per millisecond
+
+// @ 0x00c03c20
+int CreatureBase::func3C20(int param)
+{
+  void* c = FUN_00c0ee60();
+  if (c != 0) {
+    unsigned u = (*(FnUInt_s)(*(char**)c + 0xc))(c);
+    FUN_00c0bf10(0x10, 0, 0x2788b9, 0x40049000, g_1469e30, 0x100000, 0,
+                 param, 0, u, 0);
+    ((PosseSim_s00c035f0*)FUN_00d539d0())->FUN_00d52e90(0x10, 0);
+  }
+  return param;
+}
 
 // @ 0x00c03ec0
 void CreatureBase::func3EC0(float f)
@@ -375,6 +820,70 @@ float CreatureBase_s00c0_45a0::func4140(int boolFlag)
   float r = x * local;
   float one = 1.0f;
   return (r > one) ? r : one;
+}
+
+// @ 0x00c042e0
+void CreatureBase::func42E0()
+{
+  char* sub = (char*)this + 0x58;
+  (*(FnVoidI_s)(*(char**)sub + 0x14))(sub, 1);
+
+  unsigned f = *(unsigned*)((char*)this + 0xb58);
+  char* str = 0;
+  bool skip = false;
+  if (((f >> 9) & 1) != 0) {
+    *(int*)((char*)this + 0xeac) = 2;
+    str = (char*)0x1590800;
+  } else if (((f >> 8) & 1) != 0) {
+    str = (char*)0x1590888;
+  } else {
+    char* herd = *(char**)((char*)this + 0x1674);
+    if (herd != 0 && *(int*)(herd + 0x15c) == 9) {
+      str = (char*)0x1590aa8;
+    } else if ((f & 0x4000) != 0) {
+      FUN_00bcb660(*(void**)((char*)this + 0xb4c), (char*)0x1590b30);
+      FUN_00c0b370(0x609ea52);
+      skip = true;
+    } else {
+      int st = (herd != 0) ? *(int*)(herd + 0x15c) : 0;
+      if (st == 1)
+        str = (char*)0x1590910;
+      else if (st == 7)
+        str = FUN_00c0b770() ? (char*)0x1590998 : (char*)0x1590a20;
+      else if (st == 0xb)
+        str = (char*)0x15aa9e8;
+      else
+        str = FUN_00c0b770() ? (char*)0x15906f0 : (char*)0x1590778;
+    }
+  }
+  if (!skip)
+    FUN_00bcb660(*(void**)((char*)this + 0xb4c), str);
+  if (*(int*)((char*)this + 0xb20) != 0) {
+    void* gm = SP_GetCurrentGameMode();
+    *(int*)(*(char**)((char*)this + 0xb4c) + 0x5fc) = 0;
+    if (FUN_00c0b780())
+      *(unsigned*)(*(char**)((char*)this + 0xb4c) + 0x5fc) |= 2;
+    if (FUN_00c0b7a0())
+      *(unsigned*)(*(char**)((char*)this + 0xb4c) + 0x5fc) |= 4;
+    if (Flag388())
+      *(unsigned*)(*(char**)((char*)this + 0xb4c) + 0x5fc) |= 0x80;
+    if (gm == (void*)0x1654c01)
+      *(unsigned*)(*(char**)((char*)this + 0xb4c) + 0x5fc) |= 8;
+    if (gm == (void*)0x1654c02)
+      *(unsigned*)(*(char**)((char*)this + 0xb4c) + 0x5fc) |= 0x8000000;
+    if (gm == (void*)0x1654c05)
+      *(unsigned*)(*(char**)((char*)this + 0xb4c) + 0x5fc) |= 0x400;
+    if (gm == (void*)0x1654c04)
+      *(unsigned*)(*(char**)((char*)this + 0xb4c) + 0x5fc) |= 0x8000;
+    if (*(int*)(*(char**)((char*)this + 0xb20) + 0x588) == 1)
+      *(unsigned*)(*(char**)((char*)this + 0xb4c) + 0x5fc) |= 0x40;
+    if (*(float*)(*(char**)((char*)this + 0xb20) + 0x590) > 0.0f)
+      *(unsigned*)(*(char**)((char*)this + 0xb4c) + 0x5fc) |= 0x800;
+    if (*(char**)((char*)this + 0xb20) == (char*)FUN_004df420_fc(FUN_00401090()))
+      *(unsigned*)(*(char**)((char*)this + 0xb4c) + 0x5fc) |= 0x1000;
+  }
+  if ((*(FnInt_s)(*(char**)this + 0xd8))(this) > 4)
+    *(unsigned*)(*(char**)((char*)this + 0xb4c) + 0x5fc) |= 0x200;
 }
 
 // @ 0x00c045a0

@@ -2975,6 +2975,32 @@ void __stdcall SetTransformHeight(cTerrainHeightSource* src, const void* unused,
         xf->mHeight = *p;
 }
 
+// ---- items of slice s00f74180 begin (TODO(rewrite): local stubs, replace by canonical classes)
+namespace EA { namespace Swarm {
+class cCommandManager;                                       // +0x14 AddDescription, +0x18 AddEffect
+void* CreateParticlesDescriptionCommand(void* flags);        // 0x00aa6bf0
+void* CreateParticlesEffectCommand(int flags);               // 0x00aa32b0
+}}  // namespace EA::Swarm
+// ---- items of slice s00f74180 end
+
+// @ 0x00f74480
+namespace EA { namespace Swarm {
+void GroundCoverAddCommands(void* unused, cCommandManager* mgr)
+{
+    struct cNarrowCommandManager {
+        virtual void m00() {}
+        virtual void m04() {}
+        virtual void m08() {}
+        virtual void m0c() {}
+        virtual void m10() {}
+        virtual void AddDescription(const char* name, void* cmd) {}
+        virtual void AddEffect(const char* name, void* cmd) {}
+    };
+    ((cNarrowCommandManager*)mgr)->AddDescription("groundCover", CreateParticlesDescriptionCommand((void*)0x2c));
+    ((cNarrowCommandManager*)unused)->AddEffect("groundCover", CreateParticlesEffectCommand(0x2c));
+}
+}}  // namespace EA::Swarm
+
 // @ 0x00f74fe0
 bool UpdateParticle(cParticle* particle, float dt, const cParticlesDescription* desc, cParticlesEffectOld* effect)
 {

@@ -1,5 +1,7 @@
 # source  symbol  va  flags
 ../src/game/SporeApp/SporeApp.cpp  ?Shutdown@cSporeApp@@QAE_NXZ  00f47700  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SporeApp/SporeApp.cpp  ?f_47550@@YAXXZ  00f47550  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SporeApp/SporeApp.cpp  ?Run@CanvasProc@@QAEXXZ  00f47580  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SporeApp/SporeApp.cpp  ?Elapsed@Timer@@QAEHXZ  00f475b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SporeApp/SporeApp.cpp  ??1cSporeApp@@UAE@XZ  00f47680  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SporeApp/SporeApp.cpp  ?UpdateCheck@cSporeApp@@QAEDPAX0@Z  00f47c20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

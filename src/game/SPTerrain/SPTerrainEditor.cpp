@@ -29,6 +29,7 @@ extern "C" char g_148f598[];
 #include "EA/Swarm/cEffectParams.h"
 #include "SP/cTerrainDistributeInfo.h"
 #include "SP/cTerrainMapSet.h"
+#include "sse_helpers.h"
 #define __PLACEMENT_NEW_INLINE   // the slices' own placement new/delete win over <new>'s (rewrite.py)
 #include <new>
 #include "rw/math/fpu/VectorTemplates.h"
@@ -1031,6 +1032,7 @@ typedef unsigned short u16;
 typedef unsigned int   u32;
 namespace SP {
 class cViewer_s00f6_7e70 { public:
+    cViewer_s00f6_7e70* FUN_007c3f70();                       // 0x007c3f70
     bool     Init(bool flag);                                 // 0x007c4dd0
     void     SetA(float v);                                   // 0x007c4ba0
     void     SetB(float v);                                   // 0x007c4bc0
@@ -1089,6 +1091,24 @@ class cTerrainEditor_s00f6_7e70 { public:
                                           int strips, int limit, int unused); // 0x00f687f0
     void DrawRaster(int idx, u32 a, int* handle, u32 b);            // 0x00f68c80
 };
+}
+namespace SP {
+// Constants and helpers used by Init (0x00f67e70) and Enable (0x00f67ff0).
+extern const float C_13f9428;   // 0x013f9428
+extern const float C_13f6d90;   // 0x013f6d90  (= 100000.0f)
+extern const float C_1473c70;   // 0x01473c70  (= 10.0f)
+#define DUMMY_V(n) virtual void v##n();
+struct GlobalObj {
+    DUMMY_V(0)  DUMMY_V(1)  DUMMY_V(2)  DUMMY_V(3)  DUMMY_V(4)  DUMMY_V(5)
+    DUMMY_V(6)  DUMMY_V(7)  DUMMY_V(8)  DUMMY_V(9)  DUMMY_V(10) DUMMY_V(11)
+    DUMMY_V(12) DUMMY_V(13) DUMMY_V(14) DUMMY_V(15) DUMMY_V(16) DUMMY_V(17)
+    DUMMY_V(18) DUMMY_V(19) DUMMY_V(20) DUMMY_V(21) DUMMY_V(22) DUMMY_V(23)
+    DUMMY_V(24) DUMMY_V(25) DUMMY_V(26) DUMMY_V(27) DUMMY_V(28) DUMMY_V(29)
+    virtual void Send(void* a, int b, void* c);               // +0x78 (slot 30)
+};
+#undef DUMMY_V
+GlobalObj* __cdecl FUN_0067dd50();                            // 0x0067dd50
+struct MsgBlk { u32 a; u32 b; u8 c; u8 pad[3]; u32 d[8]; };   // 0x2c
 }
 // ---- items of slice s00f67e70 end
 
@@ -2013,6 +2033,51 @@ void TerrainFace::ClearSprites()
     }
 }
 
+// @ 0x00f67e70
+namespace SP {
+void cTerrainEditor_s00f6_7e70::Init()
+{
+    if (mRaster0 == 0)
+        return;
+
+    cViewer_s00f6_7e70* v = (cViewer_s00f6_7e70*)EAAllocate(0x174, "Terrain/TerrainEditor/cViewer", 0, 0, 0, 0);
+    mViewer = (v != 0) ? v->FUN_007c3f70() : 0;
+    mViewer->Init(true);
+    rw::graphics::Raster* r = mRaster0;
+    mViewer->SetA(C_13f9428);
+    mViewer->SetB(C_13f6d90);
+    mViewer->ViewportRectArgs(0, 0, r->m_width, r->m_height);
+    mViewer->SetC(0.5f, 0.5f);
+    mViewer->SetRasterDirect(r);
+    mViewer->Clear(0);
+    Refresh();
+
+    const float zero = 0.0f;
+    for (int i = 0; i < 24; ++i)
+        mDirty[i] = zero;
+}
+}
+
+// @ 0x00f67ff0
+namespace SP {
+void cTerrainEditor_s00f6_7e70::Enable(int unused)
+{
+    (void)unused;
+    if (TE::g_gate == (void*)&TE::g_gate)
+        return;
+    mF164 = C_1473c70;
+    void* self = (char*)this + 4;
+    GlobalObj* o = FUN_0067dd50();
+    MsgBlk blk;
+    blk.a = 1;
+    blk.b = 0;
+    blk.c = 1;
+    for (int i = 0; i < 8; ++i)
+        blk.d[i] = 0;
+    o->Send(self, 0, &blk);
+}
+}
+
 // @ 0x00f68070
 namespace SP {
 bool cTerrainEditor_s00f6_7e70::BuildBrush(FaceVec* faces, u32 flipIdx, u32 a3, u32 a4)
@@ -2373,6 +2438,154 @@ void cTerrainEditor_s00f6_7e70::DrawRaster(int idx, u32 a, int* handle, u32 b)
     b0.Done();
 }
 }  // namespace SP
+
+// ---- items moved from slice s00f68d50 (SynthesizeAboveTextureDecal / QuadQueueEmpty) ----
+namespace TE {
+extern unsigned int g_softStateDirty;      // 0x016f9528
+extern unsigned int g_transformType;       // 0x016f96a0
+extern void* g_transform;                  // 0x016fa380
+__declspec(align(16)) struct Matrix44Affine_s00f691d0 { __m128 r[4]; };
+extern __m128 g_transformLocal[4];         // 0x016fa4f0
+extern const unsigned char g_faceAxes[][4];// 0x0148f608 (gCubeFaceAxes)
+
+struct Viewer_s00f691d0 {
+    void SetRaster(const void* r, int flag);   // 0x007c4be0
+    bool Update();                             // 0x007c4fd0
+    void Finish();                             // 0x007c3c10
+};
+struct ILayer_s00f691d0 { virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void Begin(); }; // +0x10
+struct DecalInfo_s00f691d0 {
+    char  pad00[0x40];
+    Vec4  color;        // +0x40 (r, g, b, a in 0..2)
+    char  pad50[0xec - 0x50];
+    Vec3  vA;           // +0xec
+    Vec4  vB;           // +0xf8
+    Vec4  vC;           // +0x108
+    Vec4  vD;           // +0x118
+    Handle* tex;        // +0x128
+};
+struct Vertex_s00f691d0 {         // 0x70 bytes
+    Vec4 pos;           // +0x00
+    Vec3 axis;          // +0x10
+    uint32_t color;     // +0x1c
+    Vec4 a;             // +0x20
+    Vec4 b;             // +0x30
+    Vec4 c;             // +0x40
+    Vec4 d;             // +0x50
+    uint32_t tail[4];   // +0x60
+};
+static inline int ToByte_s00f691d0(float v)
+{
+    if (0.0f > v)
+        v = 0.0f;
+    else if (v > 2.0f)
+        v = 2.0f;
+    return SseFloorToInt(v * 127.5f);
+}
+struct TerrainEditorStub_s00f691d0 {
+    char pad00[0x1c];
+    Viewer_s00f691d0* mViewer;            // +0x1c
+    char pad20[0x78 - 0x20];
+    char pad78[0x204 - 0x78];
+    IBatch* mBatch;                       // +0x204
+    bool SynthesizeAboveTextureDecal(ILayer_s00f691d0* layer, DecalInfo_s00f691d0* info, const uint32_t* raster,
+                                     int face, float u0, float v0, float u1, float v1, void* arg);
+};
+struct TerrainEditorStub_s00f699a0 { bool QuadQueueEmpty(); };
+}
+
+// @ 0x00f691d0
+bool TE::TerrainEditorStub_s00f691d0::SynthesizeAboveTextureDecal(ILayer_s00f691d0* layer, DecalInfo_s00f691d0* info, const uint32_t* raster,
+                                         int face, float u0, float v0, float u1, float v1, void* arg)
+{
+    layer->Begin();
+
+    g_softStateDirty |= 1;
+    Matrix44Affine_s00f691d0 ident;
+    ident.r[0] = _mm_set_ps(0.0f, 0.0f, 0.0f, 1.0f);
+    ident.r[1] = _mm_set_ps(0.0f, 0.0f, 1.0f, 0.0f);
+    ident.r[2] = _mm_set_ps(0.0f, 1.0f, 0.0f, 0.0f);
+    ident.r[3] = _mm_set_ps(0.0f, 0.0f, 0.0f, 0.0f);
+    g_transformType = 2;
+    g_transform = g_transformLocal;
+    g_transformLocal[0] = ident.r[0];
+    g_transformLocal[1] = ident.r[1];
+    g_transformLocal[2] = ident.r[2];
+    g_transformLocal[3] = ident.r[3];
+
+    Vec4 vq(0.0f, 0.0f, 1.0f, 0.0f);
+    int vx, vy, vw, vh;
+    ((IViewportInfo*)GraphicsSystem_0067dda0())->Query(raster[0], raster[1], &vx, &vy, &vw, &vh);
+    uint32_t shader = CubemapState()->table[13]->id;
+
+    Vertex_s00f691d0* verts;
+    if (!mBatch->Alloc((void**)&verts, 0x70, 4, 0))
+        return false;
+    memset(verts, 0, 0x1c0);
+    verts[0].pos = Vec4(u0, 1.0f - v1, 1.0f, 1.0f);
+    verts[1].pos = Vec4(u1, 1.0f - v1, 1.0f, 1.0f);
+    verts[2].pos = Vec4(u0, 1.0f - v0, 1.0f, 1.0f);
+    verts[3].pos = Vec4(u1, 1.0f - v0, 1.0f, 1.0f);
+
+    float a[3];
+    float sign = (face & 1) ? -1.0f : 1.0f;
+    a[0] = sign;
+    a[1] = 1.0f;
+    a[2] = sign;
+    const unsigned char* axes = g_faceAxes[face >> 1];
+    unsigned char ia = axes[0];
+    unsigned char ib = axes[1];
+    unsigned char ic = axes[2];
+    float f0 = a[ia];
+    float f1 = a[ib];
+    float f2 = a[ic];
+    a[2] = 1.0f;
+
+    for (int i = 0; i < 4; ++i) {
+        Vertex_s00f691d0* v = &verts[i];
+        a[0] = v->pos.x;
+        a[1] = 1.0f - v->pos.y;
+        v->axis.x = (a[ia] * 2.0f - 1.0f) * f0;
+        v->axis.y = (a[ib] * 2.0f - 1.0f) * f1;
+        v->axis.z = (a[ic] * 2.0f - 1.0f) * f2;
+        v->b = info->vB;
+        v->a = Vec4(info->vA.x, info->vA.y, info->vA.z, 0.0f);
+        v->c = info->vC;
+        v->d = info->vD;
+        float c0 = info->color.x;
+        float c1 = info->color.y;
+        float c2 = info->color.z;
+        float c3 = info->color.w;
+        int b = ToByte_s00f691d0(c2);
+        int g = ToByte_s00f691d0(c1);
+        int r = ToByte_s00f691d0(c0);
+        int al = ToByte_s00f691d0(c3);
+        v->color = (((al << 8 | r) << 8 | g) << 8 | b);
+    }
+
+    static Vec4 cb[4];
+    cb[2] = vq;
+    cb[2].w = 0.5f / (float)vw;
+    cb[3] = Vec4(0.0f, -1.0f, 1.0f, 1.0f);
+    SetShaderConst(0x242, cb, 0);
+
+    mViewer->SetRaster(raster, 1);
+    if (mViewer->Update()) {
+        Binding b0(shader, 0, ResolveHandle(info->tex));
+        if (!mBatch->Apply(shader, arg))
+            return false;
+        mBatch->Flush();
+        mViewer->Finish();
+    }
+    SetShaderConst(0x242, 0, 0);
+    return true;
+}
+
+// @ 0x00f699a0
+bool TE::TerrainEditorStub_s00f699a0::QuadQueueEmpty()
+{
+    return gQuadNodeList.mpNext == &gQuadNodeList;
+}
 
 // @ 0x00f69a30
 void cTerrainEditor_s00f6_9a30::Init()
@@ -3038,6 +3251,61 @@ QuadSource& QuadSource::CopyFrom(const QuadSource& o)
     TexVector* pt = new (&mTex1d4) TexVector(o.mTex1d4);
     __assume(pt != 0);
     return *this;
+}
+
+// ---- helpers for the lifted QuadSource copy ctor (0x00f6b670) ----
+extern "C" unsigned char g_004098a0[];
+struct C_00406540_s00f6b670 { void FUN_00406540(unsigned int, unsigned int, unsigned int, unsigned int, unsigned int); };
+struct C_00f6b000_s00f6b670 { void FUN_00f6b000(unsigned int); };
+struct C_00f6b4b0_s00f6b670 { void FUN_00f6b4b0(unsigned int); };
+
+// @ 0x00f6b670
+extern "C" int __fastcall FUN_00f6b670(char* self, int edx_unused, int a4)
+{
+    int t1002;
+    int t1004;
+    int t1008;
+    int t1009;
+    int t1013;
+    int t1014;
+    int t1015;
+    int t1019;
+    int t1020;
+    int t1021;
+    int t1022;
+
+    int t1026;
+    int t1027;
+    int t1028;
+    int t1035;
+    t1002 = (int)((int)(a4));
+    t1004 = (int)((int)(self));
+    t1008 = (int)(t1002);
+    t1009 = (int)(t1004);
+    memcpy((void*)(t1009), (const void*)(t1008), (unsigned int)((int)124));
+    t1013 = (int)(*(int*)((char*)(t1002) + 124));
+    t1014 = (int)(t1002 + (int)128);
+    t1015 = (int)(t1004 + (int)128);
+    *(int*)((char*)(t1004) + 124) = (int)(t1013);
+    ((C_00f6b000_s00f6b670*)(t1015))->FUN_00f6b000((unsigned int)(t1014));
+    t1019 = (int)(*(int*)((char*)(t1002) + 248));
+    *(int*)((char*)(t1004) + 248) = (int)(t1019);
+    *(float*)((char*)(t1004) + 252) = (float)(*(float*)((char*)(t1002) + 252));
+    *(float*)((char*)(t1004) + 256) = (float)(*(float*)((char*)(t1002) + 256));
+    t1020 = (int)(t1002 + (int)272);
+    *(float*)((char*)(t1004) + 260) = (float)(*(float*)((char*)(t1002) + 260));
+    t1021 = (int)(t1004 + (int)272);
+    *(float*)((char*)(t1004) + 264) = (float)(*(float*)((char*)(t1002) + 264));
+    t1022 = (int)(*(int*)((char*)(t1002) + 268));
+    *(int*)((char*)(t1004) + 268) = (int)(t1022);
+    ((C_00406540_s00f6b670*)(t1020))->FUN_00406540((unsigned int)(t1021), (unsigned int)(t1020), (unsigned int)((int)12), (unsigned int)((int)16), (unsigned int)((int)g_004098a0));
+    t1026 = (int)(*(int*)((char*)(t1002) + 464));
+    t1027 = (int)(t1002 + (int)468);
+    t1028 = (int)(t1004 + (int)468);
+    *(int*)((char*)(t1004) + 464) = (int)(t1026);
+    ((C_00f6b4b0_s00f6b670*)(t1028))->FUN_00f6b4b0((unsigned int)(t1027));
+    t1035 = (int)(t1004);
+    return (int)(t1035);
 }
 
 // @ 0x00f6b7c0

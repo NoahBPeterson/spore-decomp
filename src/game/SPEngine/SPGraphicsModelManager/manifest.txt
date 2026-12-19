@@ -119,3 +119,7 @@
 ../src/game/SPEngine/SPGraphicsModelManager.cpp  ?GetModelResourceIDs@cModelWorld@@QAEXPAUModel@@PAI1@Z  007446e0  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelManager.cpp  ?resize@TransformVector_00751ed0@SP@@QAEXI@Z  00751ed0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelManager.cpp  ?Advance@DequeIter@@QAEPAHH@Z  00745710  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsModelManager.cpp  _FUN_00745e00  00745e00  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsModelManager.cpp  ?DoInsert@Vec1c@@QAEXPBUT1c@@@Z  0074b310  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsModelManager.cpp  ?heap_loop_b490@@YAXPAX00UCmp4b90@@@Z  0074b490  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsModelManager.cpp  ?heap_loop_b510@@YAXPAX00UCmp4b510@@@Z  0074b510  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

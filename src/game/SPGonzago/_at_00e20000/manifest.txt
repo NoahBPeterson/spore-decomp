@@ -15,3 +15,8 @@
 ../src/game/SPGonzago/_at_00e20000.cpp  ?FUN_00e20e00@@YIXPAUSwModelPair@@@Z  00e20e00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00e20000.cpp  ?FUN_00e20e80@@YIXPAUSwModelPair@@@Z  00e20e80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00e20000.cpp  ?ApplyFrame@cSPUIAssetDiscoveryCard@@QAEXPAUCardFrame_e2fcb0@@@Z  00e2fcb0  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00e20000.cpp  ?DtorBody@cPropertyDoc_s00e2_82d0@@QAEXXZ  00e28a80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00e20000.cpp  ?FUN_00e28b20@@YAXPAXPAUVariant_s00e2_82d0@@11M@Z  00e28b20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00e20000.cpp  ?FUN_00e28be0@@YAXPAXPAUVariant_s00e2_82d0@@1@Z  00e28be0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00e20000.cpp  ?FUN_00e28c40@@YAXPAXPAUVariant_s00e2_82d0@@11M@Z  00e28c40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00e20000.cpp  ?FUN_00e28d60@@YAXPAXPAUVariant_s00e2_82d0@@1@Z  00e28d60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

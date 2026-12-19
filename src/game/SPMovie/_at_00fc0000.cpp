@@ -203,6 +203,121 @@ void FUN_00fcf770(int p, short* out, int gr);
 void FUN_00fcf9a0(int p, int pos, int ch, byte sel, int* out);
 // ---- items of slice s00fcfe60 end
 
+// ---- items of slice s00fc9310 begin (local stand-ins for the movie decoder's classes)
+namespace rw { namespace movie {
+struct ICoreAllocator_s00fc94f0 {
+    virtual void  v0();
+    virtual void* Alloc(unsigned int size, const char* name, int a, int b, int c);
+    virtual void* AllocBlock(unsigned int size, const char* name, int flag);
+    virtual void  Free(void* p, int a);
+};
+struct IVideoDecoder_s00fc94f0 {
+    virtual void v0();
+    virtual bool Init(void* allocator, void* a, void* b);
+    virtual void Shutdown();
+    virtual int  GetFrameType();
+    virtual void SetStreamTap(void* handle);
+};
+struct IAudioDecoder_s00fc94f0 {
+    virtual void v0();
+    virtual bool Init(void* allocator, void* a, void* b, void* c);
+    virtual void Shutdown();
+    virtual void SetStreamTap(void* handle, int requestId);
+};
+struct ISubtitleDecoder_s00fc94f0 {
+    virtual void v0();
+    virtual bool Init(void* allocator);
+    virtual void v2();
+    virtual void SetStreamTap(void* handle);
+    virtual void SetCurrentTime(int time, void* a);
+};
+struct IVideoRenderableOperations_s00fc94f0 {
+    virtual void v0();
+    virtual void v1(void* r, void* a, void* b, int c, int d);
+    virtual void v2(void* allocator);
+    virtual void v3();
+    virtual void v4(void* r);
+    virtual void v5();
+    virtual void v6(void* r);
+};
+struct VideoRenderable_s00fc94f0 {
+    unsigned char mPad00[0x34];
+    int  mFrameNumber;
+    unsigned int mPad38;
+    int  mState;
+    unsigned char mDecodedFlag;
+    unsigned char mPad41[0x0f];
+    unsigned char mFilledFlag;
+    unsigned char mPad51[0x03];
+
+    VideoRenderable_s00fc94f0* Ctor();
+    void OnDecoded();
+    void Release();
+    void Reset();
+};
+struct VideoRenderableManager_s00fc94f0 {
+    void* mAllocator;
+    void* mEmptyList;
+    void* mFilledList;
+    void* mSentToDecoderList;
+    void* mSentToRendererList;
+    unsigned int mPad14;
+    unsigned char mListMutex[0x30];
+    void* mComparator;
+
+    void ShutdownAll();
+    void AddToEmptyList(void* renderable);
+    unsigned int GetEmptyListSize();
+    void AddToFilledList(void* renderable);
+    VideoRenderable_s00fc94f0* PeekFilledListIndex(unsigned int i);
+    unsigned int GetFilledListSize();
+    void AddToRendererList(void* renderable);
+    unsigned int GetRendererListSize();
+    void AddToDecoderList(void* renderable);
+    unsigned int GetDecoderListSize();
+    VideoRenderable_s00fc94f0* PopFromEmptyList();
+    VideoRenderable_s00fc94f0* PeekFilledList();
+    VideoRenderable_s00fc94f0* PopFromFilledList();
+    VideoRenderable_s00fc94f0* PopFromRendererList();
+    VideoRenderable_s00fc94f0* GetFromDecoderList(unsigned int i);
+    VideoRenderable_s00fc94f0* RemoveFromDecoderList(unsigned int i);
+};
+struct Semaphore_s00fc94f0 { int Post(int count); };
+struct Thread_s00fc94f0 {
+    int GetStatus(int* pStatus) const;
+};
+struct MovieDecoder_s00fc94f0 {
+    ICoreAllocator_s00fc94f0* mAllocator;                    // +0x00
+    IVideoDecoder_s00fc94f0* mVideoDecoder;                  // +0x04
+    IAudioDecoder_s00fc94f0* mAudioDecoder;                  // +0x08
+    ISubtitleDecoder_s00fc94f0* mSubtitleDecoder;            // +0x0c
+    IVideoRenderableOperations_s00fc94f0* mVideoRenderableOperations; // +0x10
+    void* mVideoStreamTapHandle;                   // +0x14
+    void* mAudioStreamTapHandle;                   // +0x18
+    int  mAudioStreamRequestId;                 // +0x1c
+    void* mSubtitleStreamTapHandle;                // +0x20
+    Thread_s00fc94f0* mVideoDecodeThread;                    // +0x24
+    void* mVideoThreadData;                        // +0x28
+    Semaphore_s00fc94f0* mEmptyVideoRenderablesSemaphore;     // +0x2c
+    void* mField30;                                // +0x30
+    VideoRenderableManager_s00fc94f0* mRenderableQueue;      // +0x34
+    unsigned int mNumVideoRenderables;                 // +0x38
+    unsigned int mPad3c;                               // +0x3c
+    unsigned int mTotalFrames;                         // +0x40
+    unsigned int mPad44;                               // +0x44
+    unsigned int mState;                               // +0x48
+
+    void UpdateRenderables(int frame, int* outFrame, void* a3);
+    void Teardown();
+    void Release();
+};
+void DecodeVideoFrame(VideoRenderable_s00fc94f0* r, MovieDecoder_s00fc94f0* dec);
+}}  // namespace rw::movie
+void ThreadRelease(rw::movie::Thread_s00fc94f0* t);
+void DestructSemaphore(rw::movie::Semaphore_s00fc94f0* s);
+void ThreadSleep(const int* pTime);
+// ---- items of slice s00fc9310 end
+
 // @ 0x00fc85b0
 namespace rw { namespace movie {
 int ValidateChunk(const int* header, unsigned int size, unsigned int type, ChunkTracker* tracker, bool (*callback)(const int*, void*), void* context, unsigned int* outLength)
@@ -233,6 +348,174 @@ bool IsSCChunk(const char* data)
     if (data[0] == 'S' && data[1] == 'C')
         return true;
     return false;
+}
+}}  // namespace rw::movie
+
+// @ 0x00fc94f0
+namespace rw { namespace movie {
+void MovieDecoder_s00fc94f0::UpdateRenderables(int frame, int* outFrame, void* a3)
+{
+    if ((unsigned int)(mState - 1) > 1)
+        return;
+
+    VideoRenderable_s00fc94f0* renderable;
+    if (mVideoDecoder == 0) {
+        *outFrame = 0;
+    } else {
+        renderable = 0;
+        unsigned int used = mRenderableQueue->GetDecoderListSize();
+        unsigned int i = 0;
+        while (i < used) {
+            renderable = mRenderableQueue->GetFromDecoderList(i);
+            if (renderable->mDecodedFlag != 0) {
+                renderable = mRenderableQueue->RemoveFromDecoderList(i);
+                mVideoRenderableOperations->v6(renderable);
+                mRenderableQueue->AddToFilledList(renderable);
+                --used;
+            } else {
+                ++i;
+            }
+        }
+
+        unsigned int filled = mRenderableQueue->GetFilledListSize();
+        unsigned int count = 0;
+        int prev = 0;
+        bool havePrev = false;
+        for (unsigned int k = filled; k > 0; --k) {
+            renderable = mRenderableQueue->PeekFilledListIndex(k - 1);
+            if (havePrev) {
+                int frameNumber = prev;
+                renderable->mFrameNumber = frameNumber;
+            }
+            if (renderable->mFilledFlag != 0) {
+                prev = renderable->mFrameNumber;
+                havePrev = true;
+            } else {
+                havePrev = false;
+            }
+        }
+
+        if (filled > 0) {
+            while ((renderable = mRenderableQueue->PeekFilledList())->mFrameNumber < frame
+                   && ++count < filled) {
+                renderable = mRenderableQueue->PopFromFilledList();
+                if (renderable->mState == 0) {
+                    mRenderableQueue->AddToEmptyList(renderable);
+                    mEmptyVideoRenderablesSemaphore->Post(1);
+                } else {
+                    mRenderableQueue->AddToRendererList(renderable);
+                }
+            }
+            renderable->Reset();
+        }
+        *outFrame = (int)renderable;
+    }
+
+    if (mSubtitleDecoder != 0)
+        mSubtitleDecoder->SetCurrentTime((*(VideoRenderable_s00fc94f0**)outFrame)->mFrameNumber, a3);
+}
+}}  // namespace rw::movie
+
+// @ 0x00fc9670
+namespace rw { namespace movie {
+void DecodeVideoFrame(VideoRenderable_s00fc94f0* r, MovieDecoder_s00fc94f0* dec)
+{
+    r->OnDecoded();
+    if (r->mState > 0)
+        return;
+
+    unsigned int n = dec->mRenderableQueue->GetRendererListSize();
+    for (unsigned int i = 0; i < n; ++i) {
+        VideoRenderable_s00fc94f0* x = dec->mRenderableQueue->PopFromRendererList();
+        if (x->mState > 0) {
+            dec->mRenderableQueue->AddToRendererList(x);
+        } else {
+            dec->mRenderableQueue->AddToEmptyList(x);
+            dec->mEmptyVideoRenderablesSemaphore->Post(1);
+            break;
+        }
+    }
+}
+}}  // namespace rw::movie
+
+// @ 0x00fc96d0
+namespace rw { namespace movie {
+void MovieDecoder_s00fc94f0::Teardown()
+{
+    bool posted = false;
+    mState = 4;
+    int status = mVideoDecodeThread->GetStatus(0);
+    while (status == 1) {
+        if (!posted) {
+            if (mRenderableQueue->GetFilledListSize() != 0) {
+                VideoRenderable_s00fc94f0* r = mRenderableQueue->PopFromFilledList();
+                mRenderableQueue->AddToEmptyList(r);
+                mEmptyVideoRenderablesSemaphore->Post(1);
+                posted = true;
+            } else if (mRenderableQueue->GetRendererListSize() != 0) {
+                VideoRenderable_s00fc94f0* r = mRenderableQueue->PopFromRendererList();
+                mRenderableQueue->AddToEmptyList(r);
+                mEmptyVideoRenderablesSemaphore->Post(1);
+                posted = true;
+            } else if (mRenderableQueue->GetDecoderListSize() != 0) {
+                VideoRenderable_s00fc94f0* r = mRenderableQueue->RemoveFromDecoderList(0);
+                mRenderableQueue->AddToEmptyList(r);
+                mEmptyVideoRenderablesSemaphore->Post(1);
+                posted = true;
+            }
+        }
+        int pause = 0;
+        ThreadSleep(&pause);
+        status = mVideoDecodeThread->GetStatus(0);
+    }
+
+    if (mVideoDecoder != 0)
+        mVideoDecoder->Shutdown();
+    if (mAudioDecoder != 0)
+        mAudioDecoder->Shutdown();
+    if (mVideoRenderableOperations != 0)
+        mVideoRenderableOperations->v3();
+}
+}}  // namespace rw::movie
+
+// @ 0x00fc97a0
+namespace rw { namespace movie {
+void MovieDecoder_s00fc94f0::Release()
+{
+    ThreadRelease(mVideoDecodeThread);
+    mAllocator->Free(mVideoThreadData, 0);
+    DestructSemaphore(mEmptyVideoRenderablesSemaphore);
+    mAllocator->Free(mField30, 0);
+
+    while (mRenderableQueue->GetEmptyListSize() > 0) {
+        VideoRenderable_s00fc94f0* r = mRenderableQueue->PopFromEmptyList();
+        mVideoRenderableOperations->v4(r);
+        r->Release();
+        mAllocator->Free(r, 0);
+    }
+    while (mRenderableQueue->GetFilledListSize() > 0) {
+        VideoRenderable_s00fc94f0* r = mRenderableQueue->PopFromFilledList();
+        mVideoRenderableOperations->v4(r);
+        r->Release();
+        mAllocator->Free(r, 0);
+    }
+    while (mRenderableQueue->GetDecoderListSize() > 0) {
+        VideoRenderable_s00fc94f0* r = mRenderableQueue->RemoveFromDecoderList(0);
+        mVideoRenderableOperations->v4(r);
+        r->Release();
+        mAllocator->Free(r, 0);
+    }
+    while (mRenderableQueue->GetRendererListSize() > 0) {
+        VideoRenderable_s00fc94f0* r = mRenderableQueue->PopFromRendererList();
+        mVideoRenderableOperations->v4(r);
+        r->Release();
+        mAllocator->Free(r, 0);
+    }
+    if (mRenderableQueue != 0) {
+        mRenderableQueue->ShutdownAll();
+        mAllocator->Free(mRenderableQueue, 0);
+        mRenderableQueue = 0;
+    }
 }
 }}  // namespace rw::movie
 

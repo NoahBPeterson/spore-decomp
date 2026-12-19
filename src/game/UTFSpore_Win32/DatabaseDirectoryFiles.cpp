@@ -230,6 +230,14 @@ struct RBTree {
     RBNodeIter DoInsertValueImpl(RBNode* pPosition, const void* pKey, bool bLeft); // 0x008d6e20
     RBNodeIter Erase(RBNodeIter it);                                       // 0x008d6d20
     RBNodeIter EraseIterator(RBNodeIter it);                               // 0x008d7200
+
+    struct InsertResult {
+        RBNode* mpNode;
+        bool    mbInserted;
+        InsertResult(RBNode* pNode, bool bInserted) : mpNode(pNode), mbInserted(bInserted) {}
+    };
+    struct TrueType {};
+    InsertResult DoInsertValue(const eastl::string16* pKey, TrueType bUnique); // 0x008d69f0
 };
 
 inline bool KeyLess(const Key& a, const Key& b)
@@ -803,6 +811,78 @@ DDFRecordListData* DDFRecordListData::Construct(const DDFRecordListData* pSrc)
                   false);
 
     return this;
+}
+}}  // namespace EA::ResourceMan
+
+// @ 0x008d69f0
+namespace EA { namespace ResourceMan {
+// The byte-exact insert helper at 0x008d6830 returns the new node through a hidden out-pointer.
+// Declared as a member function so `this` goes in ecx and the four args on the stack, as in retail.
+struct ExtTreeInserter_008d69f0 {
+    void DoInsertValueImpl(RBNode** ppOut, RBNode* pParent, const eastl::string16& key, bool bForceToLeft); // 0x008d6830
+};
+
+namespace {
+inline const ptrdiff_t& MinDiff_008d69f0(const ptrdiff_t& a, const ptrdiff_t& b) { return (b < a) ? b : a; }
+inline int CompareChars_008d69f0(const wchar_t* p1, const wchar_t* p2, size_t n)
+{
+    for (; n > 0; ++p1, ++p2, --n) {
+        if (*p1 != *p2)
+            return (*p1 < *p2) ? -1 : 1;
+    }
+    return 0;
+}
+inline int StringCompare_008d69f0(const wchar_t* pBegin1, const wchar_t* pEnd1,
+                                  const wchar_t* pBegin2, const wchar_t* pEnd2)
+{
+    const ptrdiff_t n1 = pEnd1 - pBegin1;
+    const ptrdiff_t n2 = pEnd2 - pBegin2;
+    const ptrdiff_t nMin = MinDiff_008d69f0(n1, n2);
+    const int cmp = CompareChars_008d69f0(pBegin1, pBegin2, static_cast<size_t>(nMin));
+    return (cmp != 0) ? cmp : (n1 < n2 ? -1 : (n1 > n2 ? 1 : 0));
+}
+inline bool StringLess_008d69f0(const eastl::string16& a, const eastl::string16& b)
+{
+    return StringCompare_008d69f0(a.mpBegin, a.mpEnd, b.mpBegin, b.mpEnd) < 0;
+}
+}  // namespace
+
+RBTree::InsertResult RBTree::DoInsertValue(const eastl::string16* pKey, TrueType)
+{
+    RBNode* pCurrent = mAnchor.mpParent;
+    RBNode* pLowerBound = &mAnchor;
+    bool bValueLessThanNode = true;
+
+    while (pCurrent != 0)
+    {
+        bValueLessThanNode = StringLess_008d69f0(*pKey, static_cast<ExtRBNode*>(pCurrent)->mValue.mKey);
+        pLowerBound = pCurrent;
+        if (bValueLessThanNode)
+            pCurrent = pCurrent->mpRight;
+        else
+            pCurrent = pCurrent->mpLeft;
+    }
+
+    RBNode* pParent = pLowerBound;
+    if (bValueLessThanNode)
+    {
+        if (pLowerBound != mAnchor.mpRight)
+            pLowerBound = RBTreeDecrement(pLowerBound);
+        else
+        {
+            RBNode* pResult;
+            reinterpret_cast<ExtTreeInserter_008d69f0*>(this)->DoInsertValueImpl(&pResult, pLowerBound, *pKey, false);
+            return InsertResult(pResult, true);
+        }
+    }
+
+    if (StringLess_008d69f0(static_cast<ExtRBNode*>(pLowerBound)->mValue.mKey, *pKey))
+    {
+        RBNode* pResult;
+        reinterpret_cast<ExtTreeInserter_008d69f0*>(this)->DoInsertValueImpl(&pResult, pParent, *pKey, false);
+        return InsertResult(pResult, true);
+    }
+    return InsertResult(pLowerBound, false);
 }
 }}  // namespace EA::ResourceMan
 

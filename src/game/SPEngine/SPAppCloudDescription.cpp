@@ -46,6 +46,19 @@ typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 typedef unsigned int  u32;
 typedef unsigned char u8;
 
+extern "C" uint32_t DAT_015b0bfc;         // 0x015b0bfc (effect state bit mask)
+
+// 32-bit flag set with eastl::bitset's operators (used by cCloudEffect::Update)
+struct FlagSet32
+{
+    uint32_t w;
+    FlagSet32& operator|=(const FlagSet32& x) { w |= x.w; return *this; }
+    FlagSet32& operator&=(const FlagSet32& x) { w &= x.w; return *this; }
+    bool any() const { return w != 0; }
+    FlagSet32& set(unsigned i) { w |= 1u << (i & 31); return *this; }
+};
+inline FlagSet32 operator&(const FlagSet32& a, const FlagSet32& b) { FlagSet32 t(a); t &= b; return t; }
+
 extern "C" void* memcpy(void* d, const void* s, unsigned int n);
 extern "C" __declspec(dllimport) char* __cdecl StrStr(const char* s, const char* sub); // IAT strstr
 static const float kInv255 = 0.003921569f;            // 0x013eecd4  0.003921569f
@@ -299,6 +312,7 @@ public:
     long long LookupRes(int idx, const char* s);                                        // 0x00a6ec40
     long long ParseDrawInfoRes(int n, const char* value);                               // 0x00a6ec40
     void      ParseDrawInfoOptions(EA::ArgScript::cArguments* args, void* obj, void* t);// 0x00a6ed80
+    void      Set(const char* name, int a, void* obj);                                  // 0x00a6f9c0
 };
 }
 }
@@ -1598,6 +1612,34 @@ void cCloudAlphaCommand::Execute(const cArguments_s00f5_4af0& args)
         ScaleVec3Vec(kCloudAlphaScale, &mEffect->mCurve);
 }
 }} // namespace EA::ArgScript
+
+// The copy-constructor retail calls when cloning a cloud effect command into the effect
+// owned by cCloudEffect::Update; the real ctor body lives at 0x00f56cc0.
+struct cCloudEffectCommand_s00f57410 {
+    cCloudEffectCommand_s00f57410(const cCloudDescription& src); // 0x00f56cc0
+};
+
+// @ 0x00f57410
+void cCloudEffect::Update(char flag)
+{
+    if (flag == 0) {
+        if (mFlag2c0 != 0)
+            ((FlagSet32*)&mCmd.m08)->set(31);
+        if (mCmd.b128 == 0) {
+            if (mFlag2c0 != 0)
+                mCmd.b128 = 2;
+            else if ((*(FlagSet32*)&mCmd.m08 & *(FlagSet32*)&DAT_015b0bfc).any())
+                mCmd.b128 = 1;
+        }
+        cCloudEffectCommand_s00f57410* p = (cCloudEffectCommand_s00f57410*)operator new[](0x268, "Swarm", 0, 0, 0, 0);
+        p = new (p) cCloudEffectCommand_s00f57410(mCmd);
+        mOwner->Set(mStr.mpBegin, 0x2b, p);
+    }
+    if (mStr.mpBegin != mStr.mpEnd) {
+        *mStr.mpBegin = 0;
+        mStr.mpEnd = mStr.mpBegin;
+    }
+}
 
 // @ 0x00f574c0
 void SWARM_CloudAddCommands(Registrar* p1, Registrar* p2)

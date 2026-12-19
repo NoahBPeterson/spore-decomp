@@ -1,2 +1,4 @@
 # va  diff-bytes  reason
 00a627d0 535 fx_decal_update: early-out count guard plus recursion-guard element walk not laid out as in the original (orig 93 bytes vs 566 emitted) ; equiv UNSUPPORTED 0/400 valid (fault read) flags: /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast
+00a62410 315 fx_register_sequence: reflected-class registration (EapdRegisterClass/EapdIntern/EapdAddMethod) prologue and return-code folding differ ; equiv UNSUPPORTED 1 unresolved ref FUN_00a62050
+00a62cc0 322 fx_register_core: longest registration chain; EapdAddMethodBig argument marshalling and globals differ ; equiv UNSUPPORTED 1 unresolved ref FUN_00a62050

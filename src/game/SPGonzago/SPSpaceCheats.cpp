@@ -1640,6 +1640,7 @@ struct LayoutNode {
     uint32_t mPad0[3];        // +0x00
     void*    mpSubtree;       // +0x0c
     uint32_t mPad1[3];        // +0x10
+    void DoNukeSubtree(void* key);                              // 0x009A9600
 };
 }
 }
@@ -1965,6 +1966,117 @@ int32_t CompareCityDistance(cCivData* pLhs, cCivData* pRhs)
     float fLhsLength = vLhs.mfZ * vLhs.mfZ + vLhs.mfY * vLhs.mfY + vLhs.mfX * vLhs.mfX;
     return fRhsLength > fLhsLength;
 }
+
+// ---- items of slice s01022fd0 begin
+namespace SP { namespace nSpaceCheats {
+void FUN_00b2af00(void* a, void* b);                            // 0x00B2AF00
+void FUN_01010c20(int** a, int** b, LayoutRefCmp cmp);          // 0x01010C20
+void FUN_0100fee0(int** a, int b, int c, int d);                // 0x0100FEE0
+void FUN_01023070(int** a, int** b, LayoutRefCmp cmp);          // 0x01023070
+struct RbNode_s01023180 {
+    void* mpKey;                                                // 0x000
+    RbNode_s01023180* mpNext;                                   // 0x004
+};
+struct IntVectorElem_s01023030 {
+    int* mpBegin;                                               // 0x000
+    int* mpEnd;                                                 // 0x004
+    int* mpCapacity;                                            // 0x008
+    void* mpAllocator;                                          // 0x00c
+    uint32_t mPad10;                                            // 0x010
+};
+struct RefObj_s01023270 {
+    virtual void AddRef();
+    virtual void Release();
+};
+}}
+
+// @ 0x01023030
+namespace SP { namespace nSpaceCheats {
+void __stdcall vector_dtor_IntVector(IntVectorElem_s01023030* begin, IntVectorElem_s01023030* end)
+{
+    for (; begin < end; ++begin) {
+        int* p = begin->mpBegin;
+        if (p != 0 && *(int*)((char*)p - 4) != 0)
+            operator delete[](p);
+    }
+}
+}}
+
+// @ 0x01023180
+namespace SP { namespace nSpaceCheats {
+LayoutNode* FUN_01023180(LayoutNode* begin, LayoutNode* end, LayoutNode* out)
+{
+    for (; begin != end; ++begin, ++out) {
+        RbNode_s01023180* node = (RbNode_s01023180*)begin->mpSubtree;
+        while (node != 0) {
+            begin->DoNukeSubtree(node->mpKey);
+            RbNode_s01023180* next = node->mpNext;
+            operator delete[](node);
+            node = next;
+        }
+    }
+    return out;
+}
+}}
+
+// @ 0x01023270
+namespace SP { namespace nSpaceCheats {
+int** FUN_01023270(int** begin, int** end, LayoutRef obj, LayoutRefCmp cmp)
+{
+    int* volatile& pivot = *(int* volatile*)&obj;
+    while (true) {
+        if (cmp((int)*begin, (int)pivot) != 0) {
+            ++begin;
+            continue;
+        }
+        --end;
+        while (cmp((int)pivot, (int)*end) != 0)
+            --end;
+        if (!(begin < end))
+            break;
+        FUN_00b2af00(begin, end);
+        ++begin;
+    }
+    RefObj_s01023270* p = (RefObj_s01023270*)pivot;
+    if (p != 0)
+        p->Release();
+    return begin;
+}
+}}
+
+// @ 0x010232f0
+namespace SP { namespace nSpaceCheats {
+void __cdecl FUN_010232f0(int** begin, int** end, int** src, LayoutRefCmp cmp)
+{
+    (void)src;
+    FUN_01010c20(begin, end, cmp);
+    for (int** p = end; p < (int**)src; ++p) {
+        if (cmp((int)*p, (int)*begin) != 0) {
+            int* old = *p;
+            if (old != 0)
+                (*(void(**)(void*))old)(old);
+            int* a = *begin;
+            if (old != a) {
+                if (a != 0)
+                    (*(void(**)(void*))a)(a);
+                *p = a;
+                if (old != 0)
+                    (*(void(**)(void*, void*))((char*)*old + 4))(old, cmp);
+            }
+            if (old != 0)
+                (*(void(**)(void*))old)(old);
+            FUN_0100fee0(begin, 0, (int)((char*)end - (char*)begin) >> 2, 0);
+            if (old != 0)
+                (*(void(**)(void*))((char*)*old + 4))(old);
+        }
+    }
+    unsigned n = (unsigned)((char*)end - (char*)begin) - 4;
+    for (; 4 < (int)(n & 0xfffffffc); n -= 4) {
+        FUN_01023070(begin, end, cmp);
+        --end;
+    }
+}
+}}
 
 // @ 0x01024630
 namespace SP { namespace nSpaceCheats {

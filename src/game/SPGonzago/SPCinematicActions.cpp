@@ -104,12 +104,83 @@ Elem24Vec2::~Elem24Vec2()
     Free();
 }
 
-// 0x00405050: not byte-exact; the byte-exact version is the lifted one in match/slices/s00405050/s00405050.cpp
-namespace EA { namespace ArgScript {
-cArgumentSpec::~cArgumentSpec()
+// 0x00405050: Byte-exact port of the /Od lifted body in match/slices/s00405050/s00405050.cpp.
+// The stand-in owner keeps the /Od frame EH-free (the real cArgumentSpec has members whose
+// destructors would make /EHsc emit unwind funclets). The machine-shaped local frame keeps
+// the original's stack slot layout (lift2il il2c_od).
+extern "C" int __cdecl FUN_00f47380(...);
+
+struct D_s00405050 { void FUN_00405050(); };
+struct C_00421d70_s00405050 { void FUN_00421d70(); };
+struct C_00421dd0_s00405050 { void FUN_00421dd0(); };
+struct C_00421e30_s00405050 { void FUN_00421e30(); };
+struct C_00837fa0_s00405050 { void FUN_00837fa0(); };
+#pragma pack(push, 1)
+struct Fr0_s00405050 {
+    int v_l140;
+    int v_l136;
+    int v_l132;
+    int v_l128;
+    int v_l124;
+    int v_l120;
+    int v_l116;
+    int v_l112;
+    int v_l108;
+    int v_l104;
+    int v_l100;
+    int dead0[19];
+    int v_l20;
+    int v_l16;
+    int v_l12;
+    int v_l8;
+};
+#pragma pack(pop)
+
+// @ 0x00405050
+void D_s00405050::FUN_00405050()
 {
+    Fr0_s00405050 fb;
+    fb.v_l20 = (int)this + 184;
+    if ((int)((int)*(int*)((char*)fb.v_l20 + 8) - (int)*(int*)(char*)fb.v_l20) > 1) {
+        fb.v_l16 = (int)(int)((int)*(int*)((char*)fb.v_l20 + 8) - (int)*(int*)(char*)fb.v_l20);
+        fb.v_l12 = (int)(int)*(int*)(char*)fb.v_l20;
+        if (fb.v_l12 != 0) {
+            fb.v_l8 = fb.v_l12;
+            FUN_00f47380((unsigned int)fb.v_l8);
+        }
+    }
+    ((C_00837fa0_s00405050*)((int)this + 116))->FUN_00837fa0();
+    ((C_00421e30_s00405050*)((int)this + 88))->FUN_00421e30();
+    ((C_00421dd0_s00405050*)((int)this + 68))->FUN_00421dd0();
+    ((C_00421d70_s00405050*)((int)this + 48))->FUN_00421d70();
+    fb.v_l112 = (int)this + 32;
+    if ((int)((int)*(int*)((char*)fb.v_l112 + 8) - (int)*(int*)(char*)fb.v_l112) > 1) {
+        fb.v_l108 = (int)(int)((int)*(int*)((char*)fb.v_l112 + 8) - (int)*(int*)(char*)fb.v_l112);
+        fb.v_l104 = (int)(int)*(int*)(char*)fb.v_l112;
+        if (fb.v_l104 != 0) {
+            fb.v_l100 = fb.v_l104;
+            FUN_00f47380((unsigned int)fb.v_l100);
+        }
+    }
+    fb.v_l128 = (int)this + 16;
+    if ((int)((int)*(int*)((char*)fb.v_l128 + 8) - (int)*(int*)(char*)fb.v_l128) > 1) {
+        fb.v_l124 = (int)(int)((int)*(int*)((char*)fb.v_l128 + 8) - (int)*(int*)(char*)fb.v_l128);
+        fb.v_l120 = (int)(int)*(int*)(char*)fb.v_l128;
+        if (fb.v_l120 != 0) {
+            fb.v_l116 = fb.v_l120;
+            FUN_00f47380((unsigned int)fb.v_l116);
+        }
+    }
+    if ((int)((int)*(int*)((char*)(int)this + 8) - (int)*(int*)(char*)(int)this) > 1) {
+        fb.v_l140 = (int)(int)((int)*(int*)((char*)(int)this + 8) - (int)*(int*)(char*)(int)this);
+        fb.v_l136 = (int)(int)*(int*)(char*)(int)this;
+        if (fb.v_l136 != 0) {
+            fb.v_l132 = fb.v_l136;
+            FUN_00f47380((unsigned int)fb.v_l132);
+        }
+    }
+    return;
 }
-}}
 
 // @ 0x005726e0
 namespace SP {
@@ -124,3 +195,50 @@ template <int N> void MessageBasicRC_s0057_2580<N>::SetIRefCount(int i, IRefCoun
     mRCFlags |= mask;
 }
 }  // namespace SP
+
+// 0x00ad2a50: byte-exact port of the /O2 InitToward in match/slices/s00ad20e0/s00ad20e0.cpp.
+// Stand-ins carry the slice's field offsets so the member stores match retail; the real
+// SP::tNavigationGoal header has no InitToward method to bind to.
+struct Vec3_s00ad2a50 {
+    float x, y, z;
+    void Set(const float* v) { x = v[0]; y = v[1]; z = v[2]; }
+};
+struct tNavigationGoal_s00ad2a50 {
+    float* pathBegin;      // +0x00
+    float* pathEnd;        // +0x04
+    float* pathCap;        // +0x08
+    char   pad0c[0x14 - 0x0c];
+    float  destX, destY, destZ;  // +0x14
+    float  f20;            // +0x20
+    int    i24;            // +0x24
+    char   pad28[0x4c - 0x28];
+    uint8_t b4c;           // +0x4c
+    char   pad4d[0x50 - 0x4d];
+    Vec3_s00ad2a50 v50;    // +0x50
+    int    i5c;            // +0x5c
+    float  f60, f64, f68, f6c;  // +0x60
+    int    i70;            // +0x70
+    tNavigationGoal_s00ad2a50* InitToward(float* p, float* q, float a, float b); // 0x00ad2a50
+};
+
+// @ 0x00ad2a50
+tNavigationGoal_s00ad2a50* tNavigationGoal_s00ad2a50::InitToward(float* p, float* q, float a, float b)
+{
+    pathBegin = 0;
+    pathEnd = 0;
+    pathCap = 0;
+    destX = p[0];
+    destY = p[1];
+    destZ = p[2];
+    f20 = a;
+    i24 = 0;
+    b4c = 0;
+    v50.Set(q);
+    i5c = 3;
+    f60 = b;
+    f64 = 0.9f;
+    f68 = 3.402823466e+38f;
+    f6c = 0.0f;
+    i70 = 0;
+    return this;
+}

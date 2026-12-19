@@ -1,4 +1,7 @@
 # source  symbol  va  flags
+../src/game/SPMovie/_at_00fc0000.cpp  ?DecodeVideoFrame@movie@rw@@YAXPAUVideoRenderable_s00fc94f0@12@PAUMovieDecoder_s00fc94f0@12@@Z  00fc9670  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/SPMovie/_at_00fc0000.cpp  ?Teardown@MovieDecoder_s00fc94f0@movie@rw@@QAEXXZ  00fc96d0  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/SPMovie/_at_00fc0000.cpp  ?Release@MovieDecoder_s00fc94f0@movie@rw@@QAEXXZ  00fc97a0  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPMovie/_at_00fc0000.cpp  ?ValidateChunk@movie@rw@@YAHPBHIIPAUChunkTracker@12@P6A_N0PAX@Z2PAI@Z  00fc85b0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPMovie/_at_00fc0000.cpp  ?IsSCChunk@movie@rw@@YA_NPBD@Z  00fc8640  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPMovie/_at_00fc0000.cpp  ?Ctor3E0@Vp6Ext@@QAEXHHH@Z  00fcd3e0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

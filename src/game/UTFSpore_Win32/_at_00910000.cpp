@@ -274,6 +274,23 @@ struct SYSTEMTIME {
 struct FILETIME { DWORD dwLowDateTime, dwHighDateTime; };
 // ---- items of slice s0091f520 end
 
+// ---- items of moved functions (s00919620 / s0091b580) begin
+extern "C" __declspec(dllimport) void* __stdcall GetModuleHandleA(const char*);
+extern "C" __declspec(dllimport) void* __stdcall GetCurrentProcess();
+extern "C" int __stdcall GetModuleInformation(void*, void*, void*, unsigned);  // PSAPI thunk
+struct MEMORY_BASIC_INFORMATION_s0091b580 {
+    void* BaseAddress;
+    void* AllocationBase;
+    unsigned long AllocationProtect;
+    unsigned long RegionSize;
+    unsigned long State;
+    unsigned long Protect;
+    unsigned long Type;
+};
+extern "C" __declspec(dllimport) unsigned long __stdcall VirtualQuery(const void* addr, MEMORY_BASIC_INFORMATION_s0091b580* mbi, unsigned long len);
+extern "C" __declspec(dllimport) unsigned long __stdcall GetModuleFileNameA(void* module, char* name, unsigned long size);
+// ---- items of moved functions end
+
 // @ 0x00917600
 unsigned int LerpColor(unsigned int a, unsigned int b, float t)
 {
@@ -312,6 +329,14 @@ void SpriteList::Push(const unsigned int *item)
   mUsed += 1;
 }
 
+// @ 0x0091a1d0
+int64_t GetModuleSizeInfo()
+{
+    struct { void* base; unsigned size; void* entry; } mi;
+    GetModuleInformation(GetCurrentProcess(), GetModuleHandleA(0), &mi, 12);
+    return (int)mi.base;
+}
+
 // @ 0x0091b2f0
 cAddressRepCache::cAddressRepCache()
 : mfMaxLoadFactor(DAT_01485720)
@@ -329,6 +354,17 @@ cAddressRepCache::cAddressRepCache()
     mLookupSet.mSourceDirList.mpListPrev = (cStrNode*)&mLookupSet.mSourceDirList;
     mLookupSet.mnSourceCodeFailureCount = 0;
     mLookupSet.mnSourceContextLineCount = 8;
+}
+
+// @ 0x0091b580
+extern "C" unsigned int __cdecl FUN_0091b580(const void* address, char* pModuleName, unsigned int moduleNameCapacity)
+{
+    MEMORY_BASIC_INFORMATION_s0091b580 mbi;
+    if (VirtualQuery(address, &mbi, sizeof(mbi)) && mbi.AllocationBase) {
+        return GetModuleFileNameA(mbi.AllocationBase, pModuleName, moduleNameCapacity);
+    }
+    pModuleName[0] = 0;
+    return 0;
 }
 
 // @ 0x0091b840

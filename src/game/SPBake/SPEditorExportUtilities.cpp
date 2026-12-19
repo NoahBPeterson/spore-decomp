@@ -1860,16 +1860,95 @@ void ScaleBoneSubtree(cRetailCreatureBlock* bones, int count, int root, float t)
     }
 }
 
-// 0x00460d40: not byte-exact; the byte-exact version is the lifted one in match/slices/s00460d40/s00460d40.cpp
-void LoadPropertyListJobImpl(SP::cJob** outJob, SP::cPropertyList* parentProps, cMeshGroupList* meshes,
-                             uint32_t instanceID, uint32_t groupID, uint32_t modelFlag, SP::cJob* after)
+// ---- Byte-exact lift for 0x00460d40 (from match/slices/s00460d40/s00460d40.cpp) ----
+struct il2c_vc0_s00460d40 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
+    virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7();
+    virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11();
+    virtual void s12(); virtual void s13(int, int, int);
+};
+
+extern "C" unsigned char g_013eb8a4_s00460d40[];
+extern "C" unsigned char g_01486114_s00460d40[];
+extern "C" unsigned char g_015d3e8c_s00460d40[];
+extern "C" unsigned char g_015d3e90_s00460d40[];
+extern "C" unsigned char g_015d3e94_s00460d40[];
+extern "C" void __cdecl FUN_0040cf10_s00460d40(...);
+struct C_0041eb80_s00460d40 { void FUN_0041eb80(); };
+struct C_0041ef20_s00460d40 { void FUN_0041ef20(unsigned int); };
+struct C_00429360_s00460d40 { void FUN_00429360(unsigned int); };
+struct C_00432de0_s00460d40 { int FUN_00432de0(); };
+struct C_00453540_s00460d40 { int FUN_00453540(); };
+struct C_00526430_s00460d40 { int FUN_00526430(); };
+extern "C" int __cdecl FUN_0067de30_s00460d40(...);
+struct C_006a1710_s00460d40 { void FUN_006a1710(unsigned int); };
+struct C_006a1c40_s00460d40 { int FUN_006a1c40(); };
+extern "C" void __cdecl FUN_007573a0_s00460d40(...);
+extern "C" int __cdecl FUN_0079ab90_s00460d40(...);
+struct C_007a0ee0_s00460d40 { void FUN_007a0ee0(unsigned int, unsigned int); };
+extern "C" int __cdecl FUN_00f473a0_s00460d40(...);
+#pragma pack(push, 1)
+struct Fr0_00460d40 {
+    int dead0[42];
+};
+#pragma pack(pop)
+
+// @ 0x00460d40
+void __cdecl LoadPropertyListJob(SP::cJob** a4, IObject* a8, cMeshGroupList* a12,
+                                 uint32_t a16, uint32_t a20, uint32_t a24, SP::cJob* a28)
 {
-    float threshold = kDefaultLodThreshold;
-    GetFloatProperty(parentProps, 0x67ef6b0, &threshold);
-    cPropListInit* propList = new ("Graphics", 0, 0, 0, 0) cPropListInit();
-    propList->SetParentList(parentProps);
-    GetPropertyManagerRetail()->RegisterPropertyList(propList, instanceID, groupID);
-    GetModelAsGameMeshes(outJob, meshes, instanceID, groupID, modelFlag, 0, 0, propList, 0, 0, 0, after);
+    Fr0_00460d40 fb;
+    (*((int*)((char*)&fb + 128))) = *(int*)g_015d3e8c_s00460d40;
+    (*((int*)((char*)&fb + 132))) = *(int*)g_015d3e90_s00460d40;
+    (*((int*)((char*)&fb + 136))) = *(int*)g_015d3e94_s00460d40;
+    (*((float*)((char*)&fb + 140))) = (float)*(float*)g_01486114_s00460d40;
+    FUN_0040cf10_s00460d40((unsigned int)a8, (unsigned int)108983984, (unsigned int)(int)(int)((float*)((char*)&fb + 140)));
+    (*((int*)((char*)&fb + 60))) = (int)(int)FUN_0079ab90_s00460d40((unsigned int)1, (unsigned int)0, (unsigned int)(int)((int*)((char*)&fb + 128)), (unsigned int)4);
+    (*((int*)((char*)&fb + 144))) = (*((int*)((char*)&fb + 60)));
+    if ((*((int*)((char*)&fb + 144))) != 0) {
+        (*((int*)((char*)&fb + 64))) = (*((int*)((char*)&fb + 144)));
+        (*((int*)((char*)&fb + 8))) = (int)(int)((int)*(int*)((char*)(*((int*)((char*)&fb + 64))) + 4) + 1);
+        *(int*)((char*)(*((int*)((char*)&fb + 64))) + 4) = (int)(int)((int)*(int*)((char*)(*((int*)((char*)&fb + 64))) + 4) + 1);
+    }
+    (*((int*)((char*)&fb + 148))) = 0;
+    (*((int*)((char*)&fb + 152))) = 0;
+    (*((int*)((char*)&fb + 156))) = 0;
+    ((C_00429360_s00460d40*)(int)((int*)((char*)&fb + 160)))->FUN_00429360((unsigned int)(int)((int*)((char*)&fb + 87)));
+    ((C_007a0ee0_s00460d40*)(*((int*)((char*)&fb + 144))))->FUN_007a0ee0((unsigned int)a12, (unsigned int)(int)((int*)((char*)&fb + 148)));
+    (*((int*)((char*)&fb + 104))) = 0;
+    (*((int*)((char*)&fb + 108))) = 0;
+    (*((int*)((char*)&fb + 112))) = 0;
+    ((C_00429360_s00460d40*)(int)((int*)((char*)&fb + 116)))->FUN_00429360((unsigned int)(int)((int*)((char*)&fb + 86)));
+    (*((int*)((char*)&fb + 96))) = 0;
+    (*((int*)((char*)&fb + 100))) = ((*((int*)((char*)&fb + 152))) - (*((int*)((char*)&fb + 148)))) / 20;
+    for (; (unsigned int)(*((int*)((char*)&fb + 96))) < (unsigned int)(*((int*)((char*)&fb + 100))); (*((int*)((char*)&fb + 96))) = (*((int*)((char*)&fb + 96))) + 1) {
+        (*((int*)((char*)&fb + 88))) = 0;
+        (*((int*)((char*)&fb + 56))) = (*((int*)((char*)&fb + 96))) * 20 + (*((int*)((char*)&fb + 148)));
+        (*((int*)((char*)&fb + 92))) = (int)(int)((int)((int)*(int*)((char*)(*((int*)((char*)&fb + 56))) + 4) - (int)*(int*)(char*)(*((int*)((char*)&fb + 56)))) >> 3);
+        for (; (unsigned int)(*((int*)((char*)&fb + 88))) < (unsigned int)(*((int*)((char*)&fb + 92))); (*((int*)((char*)&fb + 88))) = (*((int*)((char*)&fb + 88))) + 1) {
+            (*((int*)((char*)&fb + 52))) = (*((int*)((char*)&fb + 96))) * 20 + (*((int*)((char*)&fb + 148)));
+            ((C_0041ef20_s00460d40*)(int)((int*)((char*)&fb + 104)))->FUN_0041ef20((unsigned int)(int)((int)*(int*)(char*)(*((int*)((char*)&fb + 52))) + ((*((int*)((char*)&fb + 88))) << 3)));
+        }
+    }
+    (*((int*)((char*)&fb + 80))) = (int)(int)FUN_00f473a0_s00460d40((unsigned int)56, (unsigned int)(int)g_013eb8a4_s00460d40, (unsigned int)0, (unsigned int)0, (unsigned int)0, (unsigned int)0);
+    if ((*((int*)((char*)&fb + 80))) != 0) {
+        (*((int*)((char*)&fb + 4))) = ((C_006a1c40_s00460d40*)(*((int*)((char*)&fb + 80))))->FUN_006a1c40();
+    } else {
+        (*((int*)((char*)&fb + 4))) = 0;
+    }
+    (*((int*)((char*)&fb + 124))) = (*((int*)((char*)&fb + 4)));
+    ((C_006a1710_s00460d40*)(*((int*)((char*)&fb + 124))))->FUN_006a1710((unsigned int)a8);
+    (*((int*)((char*)&fb + 0))) = (int)FUN_0067de30_s00460d40();
+    ((il2c_vc0_s00460d40*)(*((int*)((char*)&fb + 0))))->s13((*((int*)((char*)&fb + 124))), a16, a20);
+    if ((int)(unsigned char)((C_00526430_s00460d40*)(int)((int*)((char*)&fb + 104)))->FUN_00526430() == 0) {
+        FUN_007573a0_s00460d40((unsigned int)a4, (unsigned int)(int)((int*)((char*)&fb + 104)), (unsigned int)a16, (unsigned int)a20, (unsigned int)a24, (unsigned int)0, (unsigned int)(*((int*)((char*)&fb + 124))), (unsigned int)0, (unsigned int)0, (unsigned int)0, (unsigned int)0, (unsigned int)a28);
+    }
+    ((C_0041eb80_s00460d40*)(int)((int*)((char*)&fb + 104)))->FUN_0041eb80();
+    ((C_00432de0_s00460d40*)(int)((int*)((char*)&fb + 148)))->FUN_00432de0();
+    if ((*((int*)((char*)&fb + 144))) != 0) {
+        ((C_00453540_s00460d40*)(*((int*)((char*)&fb + 144))))->FUN_00453540();
+    }
+    return;
 }
 
 // @ 0x00460f80
