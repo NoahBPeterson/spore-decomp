@@ -390,12 +390,44 @@ struct String8Assign {
     void* mAllocator;
     String8Assign& operator=(const String8Assign& o) { if (&o != this) ((BasicString*)this)->assign(o.mpBegin, o.mpEnd); return *this; }
 };
+// cActions destructor (0x007e2680): member types with the retail destructors, so the empty
+// destructor body below makes the compiler emit their destruction exactly as the slice did.
+struct AMVecDtor_s007e2680 {
+    void* mpBegin; void* mpEnd; void* mpCapacity; void* a10; void* a14;
+    ~AMVecDtor_s007e2680();   // 0x007e24b0
+    AMVecDtor_s007e2680& operator=(const AMVecDtor_s007e2680& o) {
+        ((ActionVecView*)this)->operator=((const ActionVecView&)o);
+        return *this;
+    }
+};
+struct PodVecDtor_s007e2680 {
+    void* mpBegin; void* mpEnd; void* mpCapacity; void* a10; void* a14;
+    ~PodVecDtor_s007e2680() throw() {
+        if (mpBegin && ((int*)mpBegin)[-1])
+            operator delete[](mpBegin);
+    }
+    PodVecDtor_s007e2680& operator=(const PodVecDtor_s007e2680& o) {
+        ((ActionVecView*)this)->operator=((const ActionVecView&)o);
+        return *this;
+    }
+};
+struct StringDtor_s007e2680 {
+    char* mpBegin; char* mpEnd; char* mpCapacity; void* mAllocator;
+    ~StringDtor_s007e2680() throw() {
+        if (mpCapacity - mpBegin > 1 && mpBegin)
+            operator delete[](mpBegin);
+    }
+    StringDtor_s007e2680& operator=(const StringDtor_s007e2680& o) {
+        ((String8Assign*)this)->operator=((const String8Assign&)o);
+        return *this;
+    }
+};
 struct cActionsLocal {
-    ActionVecView  mEntryMessages;    // +0x00
-    ActionVecView  mExitMessages;     // +0x14
-    ActionVecView  mHandler;          // +0x28
-    String8Assign  mName;             // +0x3c
-    int            mNextState;        // +0x4c
+    AMVecDtor_s007e2680  mEntryMessages;    // +0x00
+    AMVecDtor_s007e2680  mExitMessages;     // +0x14
+    PodVecDtor_s007e2680 mHandler;          // +0x28
+    StringDtor_s007e2680 mName;             // +0x3c
+    int                   mNextState;       // +0x4c
     cActionsLocal();                  // 0x007e2600
     ~cActionsLocal();                 // 0x007e2680
     cActionsLocal* CopyConstruct(const cActionsLocal& o);   // 0x007e2ae0: the copy constructor, run on raw memory
@@ -787,12 +819,43 @@ char const * SP::cAppStateManager::CurrentStateName() const
     return "";
 }
 
+// eastl::vector of 8-byte elements, copy constructor (0x007e2520). The allocation and the
+// uninitialized-copy helper are out of line; the base destructor is the unwind funclet.
+struct Pair8_s007e2520 { unsigned int a, b; };
+struct PairVecBase_s007e2520 {
+    Pair8_s007e2520* mpBegin;
+    Pair8_s007e2520* mpEnd;
+    Pair8_s007e2520* mpCapacity;
+    void*  mAllocator;
+    PairVecBase_s007e2520(unsigned n, void* const& allocator);   // 0x006a40a0
+    unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
+    ~PairVecBase_s007e2520() { if (mpBegin) operator delete[](mpBegin); }
+};
+struct VecCopy2 : PairVecBase_s007e2520 {
+    VecCopy2(const VecCopy2& x);   // 0x007e2520
+};
+inline Pair8_s007e2520* UninitializedCopyPtr_s007e2520(Pair8_s007e2520* first, Pair8_s007e2520* last, Pair8_s007e2520* result)
+{
+    const RefEntryIt i(RefEntryUninitCopy(RefEntryIt((RefEntry*)first), RefEntryIt((RefEntry*)last), RefEntryIt((RefEntry*)result), VectorCopy::Tag()));
+    return (Pair8_s007e2520*)i.p;
+}
+
+// @ 0x007e2520
+VecCopy2::VecCopy2(const VecCopy2& x)
+    : PairVecBase_s007e2520(x.size(), x.mAllocator)
+{
+    mpEnd = UninitializedCopyPtr_s007e2520(x.mpBegin, x.mpEnd, mpBegin);
+}
+
 // @ 0x007e2640
 void cDescriptionCommand::Execute(cArguments* args)
 {
     const char* description = args->MainArguments(1)[0];
     mpManager->mCurrentActions.mDescription.assign(description, description + strlen(description));
 }
+
+// @ 0x007e2680
+__declspec(noinline) cActionsLocal::~cActionsLocal() {}
 
 // @ 0x007e29d0
 void* HashTable3::insert(void* pOut, const HKey* key, void* hint)
@@ -835,10 +898,6 @@ void* HashTable3::insert(void* pOut, const HKey* key, void* hint)
     return pOut;
 }
 
-// @ 0x007e2ae0
-struct VecCopy2 {
-    void copyCtorFrom(const void* src); // 0x007e2520
-};
 struct RawVec {
     char* mpBegin; char* mpEnd; char* mpCap; void* mpAlloc;
 };
@@ -846,10 +905,11 @@ struct RawStr {
     char* mpBegin; char* mpEnd; char* mpCap;
     void RangeInitialize(unsigned n); // 0x00475ab0
 };
+// @ 0x007e2ae0
 cAppStateManagerOps* cAppStateManagerOps::CopyCtor(char* src)
 {
-    ((VecCopy2*)this)->copyCtorFrom(src);
-    ((VecCopy2*)((char*)this + 0x14))->copyCtorFrom(src + 0x14);
+    new (this) VecCopy2(*(const VecCopy2*)src);
+    new ((char*)this + 0x14) VecCopy2(*(const VecCopy2*)(src + 0x14));
     RawVec* dstVec = (RawVec*)((char*)this + 0x28);
     int n = (*(int*)(src + 0x2c) - *(int*)(src + 0x28)) >> 3;
     ((::V_006a40a0*)dstVec)->init(n, (int)(src + 0x34));

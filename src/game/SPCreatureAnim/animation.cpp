@@ -1963,6 +1963,48 @@ bool EvaluateTrack(float time, int upper, Track* trk, u32* out, int* outIndex)
     return true;
 }
 
+// ---- items of slice s009a0d60 begin (byte-exact; stand-ins kept verbatim)
+extern "C" char* FUN_0099f110(void* a, void* b);
+extern "C" void operator_delete(void*);
+struct IBlobSink {
+  virtual void v0();
+  virtual void v1();
+  virtual void v2();
+  virtual int  Write(void* p, int n);               // vtable slot 3
+};
+// @ 0x009a0d60
+bool FUN_009a0d60(void* a, void* b, IBlobSink* sink) {
+  char* blob = FUN_0099f110(a, b);
+  bool ok = false;
+  if (blob != 0 && *(int*)(blob + 4) != 0) {
+    uint count = *(uint*)(blob + 0x14c);
+    if (count != 0) {
+      int* table = (int*)(blob + *(int*)(blob + 0x150));
+      int neg = -(int)blob;
+      uint i = 0;
+      for (;;) {
+        if (i == count) {
+          int r = sink->Write(blob, *(int*)(blob + 4));
+          if (r == *(int*)(blob + 4)) {
+            ok = true;
+            break;
+          }
+          break;
+        }
+        int* slot = (int*)(table[i] + (int)blob);
+        int v = *slot;
+        if (v <= neg)
+          break;
+        *slot = v + neg;
+        ++i;
+      }
+    }
+  }
+  if (blob != 0) operator_delete(blob);
+  return ok;
+}
+// ---- items of slice s009a0d60 end
+
 // @ 0x009a1ee0
 namespace nSPCreatureAnim {
 bool CreateAnimationBindRecords(animation_static_data* animation, creature_static_data_s009a_1ee0* creature, animation_bind_data_s009a_1ee0* bind)
@@ -2438,6 +2480,147 @@ __declspec(noinline) void nSPCreatureAnim::SAnim::Reset(char clearInstances)
   ((S9a1770*)self->helper)->f(0);
 }
 
+// ---- items of slice s009a2c90 (009a3220) begin; stand-ins kept verbatim
+struct SAnimSrcEntry {
+  unsigned char pad00[0xd4];
+  unsigned      count;      // +0xd4
+};
+struct SAnimSrc {
+  unsigned char pad00[0x114];
+  int           refs;       // +0x114
+  unsigned      flags;      // +0x118
+  float         f11c;       // +0x11c
+  float         f120;       // +0x120
+  unsigned char pad124[0x144 - 0x124];
+  unsigned      count;      // +0x144
+  int*          items;      // +0x148
+};
+struct SAnimElem2 {
+  int           f00, f04, f08, f0c, f10;
+  int           pad14[0x6a];// +0x14..+0x1bb
+  int           f1bc;       // +0x1bc
+  int           pad1c0[7];  // +0x1c0..+0x1db
+  int*          vBegin;     // +0x1dc
+  int*          vEnd;       // +0x1e0
+  int*          vCap;       // +0x1e4
+  int           pad1e8[2];  // +0x1e8..+0x1ef
+};
+struct SBindRec {
+  int f00, f04, f08, f0c, f10, f14, f18, f1c;
+  int f20, f24, f28, f2c, f30, f34;
+};
+struct SBindObj {
+  SAnimSrc* src;              // +0x00
+  void*     data;             // +0x04
+  SBindRec* rec;              // +0x08
+  int       pad0c;
+  int       pad10;
+  int       f14;
+  int*      vBegin;           // +0x18
+  int*      vEnd;             // +0x1c
+  int*      vCap;             // +0x20
+  unsigned char pad24[0xad - 0x24];
+  unsigned char bAd;          // +0xad
+  unsigned char padAe[0xb8 - 0xae];
+  double    dB8;              // +0xb8
+};
+struct S999dd0_s009a3220 { void resize(int*, int, int*); };  // 0x999dd0
+struct SAddRef_s009a3220 { void f(); };                      // 0xa17060
+struct S9c26a0_s009a3220 { void f(); };                      // 0x9c26a0
+struct S9a2fd0_s009a3220 { void f(unsigned); };              // 0x9a2fd0
+extern "C" void* __cdecl operator_new_s009a3220(unsigned size, const char* name,
+                                                int a, int b, const char* file, int line); // 0xf473a0
+extern void FUN_009a1ee0(void*, int, void*);            // 0x9a1ee0
+struct S9a3220 { bool f(void*, void*, int); };
+
+// @ 0x009a3220
+__declspec(noinline) bool S9a3220::f(void* p1, void* p2, int p3) {
+  SBindObj* self = (SBindObj*)this;
+  SAnimSrc* old = self->src;
+  if ((SAnimSrc*)p1 != old) {
+    if (p1) ((SAnimSrc*)p1)->refs += 1;
+    self->src = (SAnimSrc*)p1;
+    if (old) ((S99d060*)old)->f();
+  }
+  void* oldData = self->data;
+  if (p2 != oldData) {
+    if (p2) ((SAddRef_s009a3220*)p2)->f();
+    self->data = p2;
+    if (oldData) ((S9c4cc0*)oldData)->f();
+  }
+  SAnimSrc* src = self->src;
+  float f = 0.0f;
+  if (src) f = (src->f120 - 1.0f) * src->f11c;
+  self->dB8 = (double)f;
+  if ((unsigned)((self->vEnd - self->vBegin) / 0x1f0) < src->count) {
+    int** vec = &self->vBegin;
+    ((S9a2fd0_s009a3220*)vec)->f(src->count);
+  }
+  self->f14 = (int)(size_t)self->vBegin;
+  unsigned n = src->count;
+  if (n != 0) {
+    unsigned i = 0;
+    int off = 0;
+    do {
+      SAnimElem2* elem = (SAnimElem2*)((char*)(size_t)self->f14 + off);
+      int item = src->items[i];
+      elem->f00 = item;
+      unsigned cnt = ((SAnimSrcEntry*)(size_t)item)->count;
+      int* vEnd = elem->vEnd;
+      int* vBegin = elem->vBegin;
+      unsigned have = (unsigned)((vEnd - vBegin) >> 2);
+      if (cnt > have) {
+        int zero = 0;
+        ((S999dd0_s009a3220*)&elem->vBegin)->resize(vEnd, (int)(cnt - have), &zero);
+      } else {
+        int* dest = vBegin + cnt;
+        elem->vEnd = dest;
+      }
+      int* p = elem->vBegin;
+      int* e = elem->vEnd;
+      while (p != e) { *p = 0; p++; }
+      off += 0x1f0;
+      elem->f1bc = elem->f10;
+      i++;
+    } while (i < n);
+  }
+  self->bAd = (unsigned char)((src->flags >> 3) & 1);
+  if (p3 == 0) {
+    if (self->rec == 0) {
+      SBindRec* nrec = (SBindRec*)operator_new_s009a3220(
+          0x38, "Anim/abd/struct", 0, 0, 0, 0);
+      if (nrec) {
+        nrec->f00 = 0; nrec->f04 = 0; nrec->f08 = 0; nrec->f0c = 0;
+        nrec->f14 = 0; nrec->f1c = 0; nrec->f20 = 0; nrec->f24 = 0;
+        nrec->f30 = 0;
+      } else {
+        nrec = 0;
+      }
+      SBindRec* oldRec = self->rec;
+      if (nrec != oldRec) {
+        if (nrec) nrec->f30 += 1;
+        self->rec = nrec;
+        if (oldRec) ((S99f0b0*)oldRec)->f();
+      }
+    }
+    int* p = (int*)self->data;
+    int zero = 0;
+    bool temp = false;
+    if (p == 0) { temp = true; p = &zero; }
+    FUN_009a1ee0(self->src, *p, self->rec);
+    if (temp && *p) ((S9c26a0_s009a3220*)(size_t)*p)->f();
+  } else {
+    SBindRec* oldRec = self->rec;
+    if ((SBindRec*)p3 != oldRec) {
+      ((SBindRec*)p3)->f30 += 1;
+      self->rec = (SBindRec*)p3;
+      if (oldRec) ((S99f0b0*)oldRec)->f();
+    }
+  }
+  return true;
+}
+// ---- items of slice s009a2c90 (009a3220) end
+
 // @ 0x009a35b0
 __declspec(noinline) void S9a35b0::f()
 {
@@ -2467,6 +2650,277 @@ __declspec(noinline) void S9a3c40::f(void* node_)
     node = next;
   }
 }
+
+// ---- items of slice s009a3c80 (009a3f50..009a4550) begin; stand-ins kept verbatim
+namespace nSPCreatureAnim {
+struct AnimNode_s009a3c80 {
+  AnimNode_s009a3c80* mpNodeRight;
+  AnimNode_s009a3c80* mpNodeLeft;
+  AnimNode_s009a3c80* mpNodeParent;
+  char mColor;
+  char mPad0[3];
+};
+struct AnimNodeA_s009a3c80 : AnimNode_s009a3c80 {
+  unsigned mKey;
+  void*    mpValue;
+};
+struct AnimNodeB_s009a3c80 : AnimNode_s009a3c80 {
+  void*    mpOwner;
+  unsigned mId;
+  void*    mpValue;
+};
+struct AnimTree_s009a3c80 {
+  int        mCompare;
+  AnimNode_s009a3c80 mAnchor;
+  unsigned   mnSize;
+  const char* mpAllocator;
+  void   FUN_009a4190(int);
+  void** FUN_009a4310(unsigned*);
+  void** FUN_009a4390(void*);
+};
+struct AnimKeyB_s009a3c80 { void* mpOwner; unsigned mId; };
+struct CreatureStatic_s009a3c80 {
+  char mPad00[4];
+  int  mByteSize;        // +0x04
+  char mPad08[0x108];
+  unsigned mAnimId;      // +0x110
+  void AddRef();         // 0x9b3450
+  void Release();        // 0x9c26a0
+};
+struct AnimRecord_s009a3c80 {
+  char mPad00[0x110];
+  unsigned mAnimId;      // +0x110
+};
+struct AnimStatic_s009a3c80 {
+  char mPad00[4];
+  int  mByteSize;        // +0x04
+  char mPad08[4];
+  char mFilename[0x120]; // +0x0c..+0x12c
+  int  mSerial;          // +0x12c
+  void AddRef();         // 0x99c660
+  void Release();        // 0x99d060
+};
+struct AnimBindRec_s009a3c80 {
+  void AddRef();         // 0x99c980
+  void Release();        // 0x99f0b0
+};
+struct AnimCacheMgr_s009a3c80 {
+  unsigned FUN_009aba80(void*, unsigned);   // 0x9aba80
+  unsigned FUN_009ab540(void*, unsigned);   // 0x9ab540
+};
+struct TreeAFinder_s009a3c80 { void Find(void**, unsigned*); };
+struct BindRecordCtor_s009a3c80 { void* Construct(); };
+extern AnimTree_s009a3c80* g_animTreeA;         // 0x166c058
+extern AnimTree_s009a3c80* g_animTreeB;         // 0x166c05c
+extern AnimCacheMgr_s009a3c80* g_animCacheMgr;  // 0x166c084
+extern unsigned g_animByteCount;                // 0x166c060
+extern "C" AnimNode_s009a3c80* __cdecl FUN_00921580(AnimNode_s009a3c80*);
+extern "C" void __cdecl FUN_00921880(AnimNode_s009a3c80*, AnimNode_s009a3c80*);
+extern "C" bool __cdecl FUN_009a38f0(void*, unsigned, void**);
+extern "C" void* __cdecl FUN_0099efd0(const char*, int);
+extern "C" unsigned __cdecl FUN_00932e80(const char*, unsigned, int);
+extern "C" void __cdecl FUN_009a9b70(void*, unsigned, char*, int);
+extern "C" bool __cdecl FUN_009a1ee0(AnimRecord_s009a3c80*, CreatureStatic_s009a3c80*, void*);  // 0x9a1ee0
+
+// Erase up to `limit` entries whose key owner equals `key`.
+// @ 0x009a3f50
+unsigned FUN_009a3f50(int key, unsigned limit)
+{
+    unsigned count = 0;
+    if (key != 0) {
+        if (g_animCacheMgr != 0)
+            count = g_animCacheMgr->FUN_009aba80((void*)key, limit);
+        if ((g_animTreeB != 0) && (count < limit)) {
+            AnimNodeB_s009a3c80* const head = (AnimNodeB_s009a3c80*)&g_animTreeB->mAnchor;
+            AnimNodeB_s009a3c80* node = (AnimNodeB_s009a3c80*)head->mpNodeLeft;
+            while (node != head) {
+                if (node->mpOwner == (void*)key) {
+                    g_animTreeB->mnSize -= 1;
+                    AnimNodeB_s009a3c80* next = (AnimNodeB_s009a3c80*)FUN_00921580(node);
+                    FUN_00921880(node, (AnimNode_s009a3c80*)head);
+                    if (node->mpValue != 0)
+                        ((AnimBindRec_s009a3c80*)node->mpValue)->Release();
+                    if (node->mpOwner != 0)
+                        ((CreatureStatic_s009a3c80*)node->mpOwner)->Release();
+                    operator_delete(node);
+                    count += 1;
+                    if (count == limit)
+                        break;
+                    node = next;
+                } else {
+                    node = (AnimNodeB_s009a3c80*)FUN_00921580(node);
+                }
+            }
+        }
+    }
+    return count;
+}
+
+// Erase up to `limit` cached entries belonging to `data`.
+// @ 0x009a4020
+unsigned FUN_009a4020(int data, unsigned limit)
+{
+    unsigned count = 0;
+    if (data == 0)
+        return 0;
+    if (g_animCacheMgr != 0)
+        count = g_animCacheMgr->FUN_009ab540((void*)data, limit);
+
+    if ((g_animTreeB != 0) && (count < limit)) {
+        AnimNodeB_s009a3c80* const head = (AnimNodeB_s009a3c80*)&g_animTreeB->mAnchor;
+        AnimNodeB_s009a3c80* node = (AnimNodeB_s009a3c80*)head->mpNodeLeft;
+        while (node != head) {
+            if ((node->mId == ((CreatureStatic_s009a3c80*)data)->mAnimId) && (node->mpValue != 0)) {
+                g_animTreeB->mnSize -= 1;
+                AnimNodeB_s009a3c80* next = (AnimNodeB_s009a3c80*)FUN_00921580(node);
+                FUN_00921880(node, (AnimNode_s009a3c80*)head);
+                if (node->mpValue != 0)
+                    ((AnimBindRec_s009a3c80*)node->mpValue)->Release();
+                if (node->mpOwner != 0)
+                    ((CreatureStatic_s009a3c80*)node->mpOwner)->Release();
+                operator_delete(node);
+                count += 1;
+                if (count == limit)
+                    break;
+                node = next;
+            } else {
+                node = (AnimNodeB_s009a3c80*)FUN_00921580(node);
+            }
+        }
+    }
+
+    if ((g_animTreeA != 0) && (count < limit)) {
+        AnimNodeA_s009a3c80* const head = (AnimNodeA_s009a3c80*)&g_animTreeA->mAnchor;
+        AnimNodeA_s009a3c80* node = (AnimNodeA_s009a3c80*)head->mpNodeLeft;
+        while (node != head) {
+            if (node->mpValue == (void*)data) {
+                g_animByteCount -= ((CreatureStatic_s009a3c80*)data)->mByteSize;
+                g_animTreeA->mnSize -= 1;
+                AnimNodeA_s009a3c80* next = (AnimNodeA_s009a3c80*)FUN_00921580((AnimNode_s009a3c80*)node);
+                FUN_00921880((AnimNode_s009a3c80*)node, (AnimNode_s009a3c80*)head);
+                if (node->mpValue != 0)
+                    ((AnimStatic_s009a3c80*)node->mpValue)->Release();
+                operator_delete(node);
+                count += 1;
+                if (count == limit)
+                    break;
+                node = next;
+            } else {
+                node = (AnimNodeA_s009a3c80*)FUN_00921580((AnimNode_s009a3c80*)node);
+            }
+        }
+    }
+    return count;
+}
+
+// Load-and-cache animation static data.
+// @ 0x009a4430
+int FUN_009a4430(char* filename, int hash, char* name)
+{
+    char buffer[0x200];
+    if (hash == 0) {
+        if (filename == 0)
+            return 0;
+        FUN_009a9b70(filename, 0x200, buffer, 0);
+        hash = (int)FUN_00932e80(buffer, 0x811c9dc5, 1);
+    }
+
+    unsigned key = (unsigned)hash;
+    AnimNodeA_s009a3c80* it;
+    ((TreeAFinder_s009a3c80*)g_animTreeA)->Find((void**)&it, &key);
+    AnimNodeA_s009a3c80* const head = (AnimNodeA_s009a3c80*)&g_animTreeA->mAnchor;
+    AnimStatic_s009a3c80* data;
+    bool stamp = true;
+    if ((it == head) || ((data = (AnimStatic_s009a3c80*)it->mpValue) == 0)) {
+        data = (AnimStatic_s009a3c80*)FUN_0099efd0(filename, hash);
+        void** slot = g_animTreeA->FUN_009a4310(&key);
+        void* old = *slot;
+        if ((void*)data != old) {
+            if (data != 0)
+                data->AddRef();
+            *slot = data;
+            if (old != 0)
+                ((AnimStatic_s009a3c80*)old)->Release();
+        }
+        if (data == 0) {
+            stamp = false;
+        } else {
+            if (name != 0) {
+                char* dst = data->mFilename;
+                for (;;) {
+                    char c = *name++;
+                    *dst++ = c;
+                    if (c == 0)
+                        break;
+                }
+            }
+            g_animByteCount += (unsigned)data->mByteSize;
+        }
+    }
+
+    if (stamp) {
+        data->mSerial = g_animSerial;
+        g_animSerial += 1;
+    }
+
+    g_animTreeA->FUN_009a4190((int)data);
+    return (int)data;
+}
+
+// Find-or-create the animation bind record for (static data, animation record).
+// @ 0x009a4550
+int FUN_009a4550(CreatureStatic_s009a3c80* data, AnimRecord_s009a3c80* record)
+{
+    void* found = 0;
+    bool bFound = FUN_009a38f0(data, record->mAnimId, &found);
+    AnimBindRec_s009a3c80* result = (AnimBindRec_s009a3c80*)found;
+
+    if (!bFound) {
+        AnimBindRec_s009a3c80* created =
+            (AnimBindRec_s009a3c80*)operator_new_s009a3220(0x38, "Anim/abd/struct", 0, 0, 0, 0);
+        if (created != 0)
+            created = (AnimBindRec_s009a3c80*)((BindRecordCtor_s009a3c80*)created)->Construct();
+
+        AnimBindRec_s009a3c80* value = (AnimBindRec_s009a3c80*)found;
+        if (created != found) {
+            if (created != 0)
+                created->AddRef();
+            value = created;
+            if (found != 0)
+                ((AnimBindRec_s009a3c80*)found)->Release();
+        }
+
+        bool ok = FUN_009a1ee0(record, data, value);
+        result = value;
+        if (!ok && (value != 0)) {
+            result = 0;
+            value->Release();
+        }
+
+        AnimKeyB_s009a3c80 key;
+        key.mpOwner = data;
+        key.mId = record->mAnimId;
+        if (data != 0)
+            data->AddRef();
+        void** slot = g_animTreeB->FUN_009a4390(&key);
+        void* old = *slot;
+        if ((void*)result != old) {
+            if (result != 0)
+                result->AddRef();
+            *slot = result;
+            if (old != 0)
+                ((AnimBindRec_s009a3c80*)old)->Release();
+        }
+        if (data != 0)
+            data->Release();
+    }
+
+    if (result != 0)
+        result->Release();
+    return (int)result;
+}
+}  // namespace nSPCreatureAnim
+// ---- items of slice s009a3c80 (009a3f50..009a4550) end
 
 // globals this file uses, with the values the game starts with
 int g_adjustFrames = 1;  // 0x01550a74

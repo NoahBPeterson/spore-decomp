@@ -148,6 +148,7 @@ bool FUN_00e4a960(int type);                                                 // 
 extern "C" int FUN_00e82420(int handle, int flags) throw(...);                                     // 0x00e82420
 int64_t FUN_00932130(const wchar_t* pPath, int type);                        // 0x00932130
 wchar_t* wcsncpy(wchar_t* pDst, const wchar_t* pSrc, uint32_t n);
+int wcsncmp(const wchar_t* pA, const wchar_t* pB, uint32_t n);
 using EA::IO::FileStream;
 void* DirectoryFindFirst(const wchar_t* pPath, const wchar_t* pMask, int a, int b); // 0x0092e730
 struct string16 {
@@ -462,7 +463,7 @@ struct cMyMagicCommand {
 // ---- items of slice s00e4aa60 end
 
 // callees this slice defines outside this object (rewrite.py held_callee_protos)
-void SP_sFileChange(const wchar_t* pPath, uint32_t p2, uint32_t p3, uint32_t p4, uint32_t p5);  // 0x00e4b5f0 (stays in the slice: not this object's)
+void SP_sFileChange(const wchar_t* pPath, uint32_t p2, uint32_t p3, uint32_t p4, uint32_t p5);  // 0x00e4b5f0
 
 // ---- items of slice s00e4ba40 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern char g_allocName[];   // 0x013ebb38  allocation category string
@@ -1184,6 +1185,40 @@ void __fastcall SP_sFormatCatalogLine(const wchar_t* pDir, int32_t version)
     fs.Close();
 }
 
+struct cFileChangeMessage_s00e4_b5f0 {
+    virtual void v00();
+    virtual void v04();
+    int32_t mRefCount;        // +0x04
+    sFileInfoData mInfo;      // +0x08
+    uint32_t mFlags;          // +0x60c
+};
+
+struct IMessageServer_s00e4_b5f0 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14();
+    virtual void Send(uint32_t id, void* pMessage, uint32_t a, uint32_t b);   // +0x18
+};
+
+// @ 0x00e4b5f0
+void SP_sFileChange(const wchar_t* pPath, uint32_t p2, uint32_t p3, uint32_t p4, uint32_t p5)
+{
+    FilePath filePath(pPath);
+    if (wcsncmp(((EA::IO::FilePath_s0093_0180*)&filePath)->GetExtension(), L".cel", 4) != 0)
+        return;
+    cFileChangeMessage_s00e4_b5f0* pMsg = 0;
+    void* pMem = operator new[](0x610, szNameSimulator, 0, 0, 0, 0);
+    if (pMem) {
+        pMsg = new (pMem) cFileChangeMessage_s00e4_b5f0;
+    }
+    (void)p2;
+    (void)p3;
+    (void)p4;
+    SP_sFileInfo(&pMsg->mInfo, pPath, pPath);
+    pMsg->mFlags = p5;
+    IMessageServer_s00e4_b5f0* pServer = (IMessageServer_s00e4_b5f0*)SP::MessageServer();
+    pServer->Send(0x4a4e97f, pMsg, 0, 0);
+}
+
 // @ 0x00e4b6c0
 cResManager* FUN_00e4b6c0(void* p1, void* p2)
 {
@@ -1200,6 +1235,60 @@ cResManager* FUN_00e4b6c0(void* p1, void* p2)
     ((FileWatcher*)pManager)->SetPath((unsigned short const*)p1);
     ((FileWatcher*)pManager)->Start();
     return pManager;
+}
+
+struct AssetKey_s00e4_b730 {
+    uint32_t mHash;           // +0x00
+    uint32_t mType;           // +0x04
+    uint32_t mGroup;          // +0x08
+    uint32_t mSize;           // +0x0c
+};
+
+struct cAsset_s00e4_b730 {
+    uint32_t mpVtbl;          // +0x00
+    uint32_t mUnk04;          // +0x04
+    uint32_t mUnk08;          // +0x08
+    uint32_t mUnk0c;          // +0x0c
+    uint32_t mUnk10;          // +0x10
+    void* mpData;             // +0x14
+    uint32_t mSize;           // +0x18
+    AssetKey_s00e4_b730* mpKey; // +0x1c
+};
+
+struct cAssetArray_s00e4_b730 {
+    uint32_t mUnk[0x80];
+    uint32_t mCount;          // +0x80
+};
+
+// @ 0x00e4b730
+void* SP_sAssetCreate(const wchar_t* pName, uint32_t p2, uint32_t p3, uint32_t p4, AssetKey_s00e4_b730* pKey, cAssetArray_s00e4_b730* pArray)
+{
+    uint32_t hash = EA::Hash::FNV1_String8((const char*)pName, 0x811c9dc5, 1);
+    (void)p2;
+    (void)p3;
+    (void)p4;
+    AssetKey_s00e4_b730 key;
+    key.mHash = 0;
+    key.mType = hash;
+    key.mGroup = pKey->mHash;
+    string16 name;
+    name.sprintf(L"%S.%S", pName, (const wchar_t*)pKey->mGroup);
+    void* pManager = SP::ResourceManager();
+    ((void(__thiscall*)(void*, AssetKey_s00e4_b730*, const wchar_t*))((*(void***)pManager)[0x80 / 4]))(pManager, &key, name.c_str());
+    cAsset_s00e4_b730* pAsset = 0;
+    void* pMem = operator new[](0x20, szNameSimulator, 0, 0, 0, 0);
+    if (pMem) {
+        pAsset = new (pMem) cAsset_s00e4_b730;
+    }
+    pAsset->mUnk08 = key.mType;
+    pAsset->mUnk0c = key.mGroup;
+    pAsset->mUnk10 = key.mHash;
+    pAsset->mSize = pKey->mSize;
+    pAsset->mpData = ((cLightCtx*)g_lightCtx)->LockedAlloc((int)pKey->mSize, 0, 0, 0, 0, 0);
+    pAsset->mpKey = pKey;
+    pArray->mUnk[pArray->mCount] = (uint32_t)(uintptr_t)pAsset;
+    ++pArray->mCount;
+    return pAsset->mpData;
 }
 
 // @ 0x00e4b870
@@ -1819,4 +1908,39 @@ void FUN_00e4c9e0()
         pGlobals->mMap_04.SetSerializer();
         operator delete[](g3);
     }
+}
+
+void FUN_00e4c130(void* p);                 // 0x00e4c130
+void FUN_00e4c440(void* s, void* p);        // 0x00e4c440
+void FUN_00e4b470(void* s, void* p);        // 0x00e4b470
+unsigned WStr_Format(wchar_t* out, const wchar_t* fmt, ...);  // 0x0041e050
+
+// @ 0x00e4cad0
+void* FUN_00e4cad0(const wchar_t* name, int line)
+{
+    (void)line;
+    char* base = (char*)0x015a758c - 8;   // object at 0x15a7584
+    void* a = (*(void*(__thiscall**)(void*))0x00b72160)(base);
+    void* obj = (*(void*(__thiscall**)(void*, void*))0x00b72210)(base, a);
+    unsigned h = EA::Hash::FNV1_String16(name, 0x811c9dc5, 1);
+    *(unsigned*)((char*)obj + 4) = h;
+    wchar_t buf1[6];
+    buf1[0] = 0x67bac & 0xffff; buf1[1] = 0x67bac & 0xffff; buf1[2] = 0x67bae & 0xffff;
+    void* dd = GetDataDir((void*)name);
+    WStr_Format(buf1, L"%s%s", dd);
+    wchar_t buf2[6];
+    buf2[0] = 0x67bac & 0xffff; buf2[1] = 0x67bac & 0xffff; buf2[2] = 0x67bae & 0xffff;
+    void* dd2 = GetDataDir((void*)name);
+    WStr_Format(buf2, L"%s%sBinary/", dd2);
+    if (FUN_00e4b870()) {
+        void* v = FUN_00e4a9f0(buf2);
+        *(void**)((char*)obj + 0xc) = v;
+        FUN_00e4c130((void*)0);
+        FUN_00e4c440(buf1, v);
+        FUN_00e4b470(buf1, (void*)0);
+    } else {
+        *(void**)((char*)obj + 0xc) = 0;
+    }
+    *(void**)((char*)obj + 8) = FUN_00e4b6c0(buf1, *(void**)obj);
+    return obj;
 }

@@ -510,6 +510,129 @@ void cSPPalette_s005c_53c0::AddCategory(cSPPaletteCategory_s005c_53c0* cat)
 }
 }  // namespace SP
 
+// ---- declarations for 0x005c6010 (moved from slices/s005c53c0/s005c53c0.cpp) ----
+void* operator new(unsigned int size, const char* name, int, int, int, int);
+namespace SP {
+struct IProp_s005c_6010 {
+  virtual void v0();
+  virtual int Release();
+};
+class IPropertyManager_s005c_6010 {
+ public:
+  virtual void pv0(); virtual void pv1(); virtual void pv2(); virtual void pv3(); virtual void pv4();
+  virtual void pv5(); virtual void pv6(); virtual void pv7(); virtual void pv8(); virtual void pv9(); virtual void pv10();
+  virtual bool GetProperty(uint32_t inst, uint32_t group, IProp_s005c_6010** out);  // +0x2c
+};
+IPropertyManager_s005c_6010* PropertyManager_s005c_6010();                                            // 0x0067de30
+bool GetPropertyArray_s005c_6010(IProp_s005c_6010* prop, uint32_t id, int* count, Key** data);         // 0x006a0ae0
+void GetPropertyAsKey_s005c_6010(IProp_s005c_6010* prop, uint32_t id, Key* out);                       // 0x006a1250
+struct AppGlobals3_s005c_6010 { char pad[0x118]; int mFlag; };
+struct AppGlobals_s005c_6010 { char pad[0x3c]; AppGlobals3_s005c_6010* mSub; };
+extern AppGlobals_s005c_6010* gApp_s005c_6010;  // 0x015fd918
+}
+
+// @ 0x005c6010
+namespace SP {
+void cSPPalette_s005c_53c0::LoadDefinitionPart(Key* defKey)
+{
+  IProp_s005c_6010* prop = 0;
+  IPropertyManager_s005c_6010* pm = PropertyManager_s005c_6010();
+  if (prop) {
+    IProp_s005c_6010* t = prop;
+    prop = 0;
+    t->Release();
+  }
+  pm->GetProperty(defKey->mInstance, defKey->mGroup, &prop);
+  if (!prop)
+    return;
+
+  int count = 0;
+  Key* data;
+  GetPropertyArray_s005c_6010(prop, 0xf21e733c, &count, &data);
+  for (int i = 0; i < count; i++) {
+    Key* k = data + i;
+    cSPPalettePage_s005c_53c0* page;
+    page = new ("Editor", 0, 0, 0, 0) cSPPalettePage_s005c_53c0();
+    if (page)
+      page->AddRef();
+    if (!page->Init(k, m30, m34, m28, m2c)) {
+      if (page)
+        page->Release();
+      continue;
+    }
+    Key catKey = page->mCategoryKey;
+    Key parentKey = {0, 0, 0};
+    IProp_s005c_6010* p2 = 0;
+    pm = PropertyManager_s005c_6010();
+    if (p2) {
+      IProp_s005c_6010* t = p2;
+      p2 = 0;
+      t->Release();
+    }
+    if (pm->GetProperty(catKey.mInstance, catKey.mGroup, &p2))
+      GetPropertyAsKey_s005c_6010(p2, 0xb35d7835, &parentKey);
+
+    cSPPaletteCategory_s005c_53c0* parent = 0;
+    cSPPaletteCategory_s005c_53c0* cat = 0;
+    cSPPaletteCategory_s005c_53c0* f = FindCategory(catKey.mInstance);
+    if (f) {
+      f->AddRef();
+      cat = f;
+    }
+    if (parentKey.mInstance) {
+      cSPPaletteCategory_s005c_53c0* pf = FindCategory(parentKey.mInstance);
+      if (pf) {
+        pf->AddRef();
+        parent = pf;
+      } else {
+        cSPPaletteCategory_s005c_53c0* n = new ("Editor", 0, 0, 0, 0) cSPPaletteCategory_s005c_53c0();
+        if (n) {
+          n->AddRef();
+          parent = n;
+          n->Init(&parentKey, m24);
+          AddCategory(n);
+        }
+      }
+    }
+    if (!cat) {
+      cSPPaletteCategory_s005c_53c0* n = new ("Editor", 0, 0, 0, 0) cSPPaletteCategory_s005c_53c0();
+      if (n) {
+        n->AddRef();
+        cat = n;
+        n->Init(&catKey, m24);
+        if (!parent)
+          AddCategory(n);
+      }
+    }
+    if (parent) {
+      if (!parent->HasSubCategory(cat))
+        parent->AddSubCategory(cat);
+    }
+    if (cat) {
+      bool skip = false;
+      if (gApp_s005c_6010->mSub->mFlag != 0 && (((char*)cat->mPagesEnd - (char*)cat->mPagesBegin) & ~3) != 0 &&
+          AllItemsListed(page, cat)) {
+        int n;
+        int c = CountItems(page, &n);
+        if (c == n)
+          skip = true;
+      }
+      if (!skip)
+        cat->AddPage(page);
+    }
+    if (parent)
+      parent->Release();
+    if (cat)
+      cat->Release();
+    if (p2)
+      p2->Release();
+    page->Release();
+  }
+  if (prop)
+    prop->Release();
+}
+}  // namespace SP
+
 // @ 0x005c6340
 namespace SP {
 bool cSPPalette_s005c_6340::Init(const EA::ResourceMan::Key& key, unsigned int param3c, unsigned int param34, unsigned int imageGroupID, unsigned int optionalImageGroupID, int startupCategory, eModelType_s005c_6340 modelType)

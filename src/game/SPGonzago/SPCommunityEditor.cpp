@@ -4155,6 +4155,29 @@ struct cCommunityEditor_s00d1_1730 {
 };
 // ---- items of slice s00d11730 end
 
+// ---- support for cCommunityEditor_s00d1_1730::RefreshOrCreateBuildingLinkEffect (0x00d11950)
+struct IEffectsManager_s00d1_1950 {
+    virtual void m00(); virtual void m04(); virtual void m08(); virtual void m0c();
+    virtual void m10(); virtual void m14(); virtual void m18(); virtual void m1c();
+    virtual void m20(); virtual void m24(); virtual void m28();
+    virtual bool CreateVisualEffect(uint32_t id, uint32_t group, Ref<IVisualEffect>& dst);  // +0x2c
+};
+IEffectsManager_s00d1_1950* EffectsManager_s00d1_1950();                     // 0x0067ddd0
+struct XformMsg_s00d1_1950 {
+    uint16_t flags, count;
+    SVec3 pos;
+    float scale;
+    float rot[9];
+    XformMsg_s00d1_1950();                                                   // 0x00434040
+};
+struct PtVec_s00d1_1950 { Vec3c* b; Vec3c* e; Vec3c* c; };
+extern SVec3 kLinkColorA;     // 0x01582370
+extern SVec3 kLinkColorB;     // 0x0158237c
+extern SVec3 kLinkColorC;     // 0x01582388
+extern SVec3 kLinkColorD;     // 0x01582394
+SVec3* Vector3_Normalize_s00d1_1950(SVec3* out, const SVec3* v);             // 0x00436ce0
+void CreatedInterpolatedVectorList(Vec3c a, Vec3c b, PtVec_s00d1_1950* out); // 0x00d0d6b0 (cdecl)
+
 // @ 0x00421eb0
 void* __cdecl QueryA(Unknown** ref)
 {
@@ -7112,6 +7135,142 @@ int cCommunityEditor_s00d1_1730::EndVehiclePlacement(int nArg0, int nArg1)
         mpSellBackRollover->Hide();
     UpdatePlacementOverlay();
     return 0;
+}
+
+// @ 0x00d11950
+void cCommunityEditor_s00d1_1730::RefreshOrCreateBuildingLinkEffect(LinkMap* map, int a, int b, SVec3 p1, SVec3 p2, int type)
+{
+    Key key;
+    key.mInstance = (b < a) ? b : a;
+    key.mType = (a < b) ? b : a;
+
+    SVec3 color;
+    color.x = kLinkColorA.x;
+    color.y = kLinkColorA.y;
+    color.z = kLinkColorA.z;
+    uint32_t effectId = 0;
+    uint32_t iconId = 0;
+    switch (type) {
+    case 0:
+        effectId = 0x5eb915b0;
+        iconId = 0;
+        color = kLinkColorA;
+        break;
+    case 1:
+        effectId = 0xba8a69d1;
+        iconId = 0;
+        color = kLinkColorA;
+        break;
+    case 4:
+        color = kLinkColorD;
+        effectId = 0xba8a69d1;
+        iconId = (SP::GetCurrentGameMode() == SP::kSpaceMode) ? 0xe256dd92 : 0xb5c829c8;
+        break;
+    case 2:
+        effectId = 0xba8a69d1;
+        iconId = 0xb18452da;
+        color = kLinkColorC;
+        break;
+    case 3:
+        effectId = 0xba8a69d1;
+        iconId = 0xa62cbc30;
+        color = kLinkColorB;
+        break;
+    default:
+        break;
+    }
+
+    Iter it = map->find(key);
+    float f = 0.0f;
+    tBuildingLinkEffect* v;
+    if (it.node == map->End()) {
+        v = &(*map)[key];
+        IEffectsManager_s00d1_1950* em = EffectsManager_s00d1_1950();
+        v->mLinkEffect = 0;
+        em->CreateVisualEffect(effectId, 0, v->mLinkEffect);
+        if (v->mLinkEffect.p != 0) {
+            const SVec3* c = GetCommunityCenter();
+            float dx1 = c->x - p1.x;
+            float dy1 = c->y - p1.y;
+            float dz1 = c->z - p1.z;
+            c = GetCommunityCenter();
+            float dx2 = c->x - p2.x;
+            float dy2 = c->y - p2.y;
+            float dz2 = c->z - p2.z;
+            if ((dx2 * dx2 + dy2 * dy2) + dz2 * dz2 > (dx1 * dx1 + dy1 * dy1) + dz1 * dz1) {
+                v->mPos1 = p1;
+                v->mPos2 = p2;
+            } else {
+                v->mPos1 = p2;
+                v->mPos2 = p1;
+            }
+            PtVec_s00d1_1950 vec = { 0, 0, 0 };
+            CreatedInterpolatedVectorList(Vec3c(v->mPos1), Vec3c(v->mPos1), &vec);
+            Vec3c* data = vec.b;
+            int n = (int)(vec.e - data);
+            v->mLinkEffect->SetVectorParams(0xd, data, n);
+            v->mLinkEffect->SetFloatParams(4, &f, 1);
+            v->mLinkEffect->Start(0);
+            v->mState = 0;
+            v->mTimer = 0;
+            v->mTicked = true;
+            if (data != 0 && ((int*)data)[-1] != 0)
+                operator_delete__(data);
+        }
+    } else {
+        v = &it.node->value;
+        v->mLinkEffect->SetFloatParams(5, &color.x, 3);
+        int st = v->mState;
+        v->mTicked = true;
+        if (st == 1) {
+            f = 1.0f;
+        } else if (st == 2 || st == 3) {
+            v->mState = 0;
+            int n = 1;
+            const float* fp = v->mLinkEffect->GetFloatParams(4, &n);
+            if (n >= 1)
+                f = fp[0];
+        }
+    }
+
+    Ref<IVisualEffect>* icon = &v->mIconEffect;
+    if (icon->p != 0) {
+        if (iconId == icon->p->GetEffectID())
+            return;
+        (*icon)->Stop(0);
+        *icon = 0;
+    }
+    if (iconId == 0)
+        return;
+
+    IEffectsManager_s00d1_1950* em2 = EffectsManager_s00d1_1950();
+    *icon = 0;
+    em2->CreateVisualEffect(iconId, 0, *icon);
+    if (icon->p != 0) {
+        uint32_t hName = id("BuildingLinkIconEffectOffsetFromPlanet");
+        uint32_t hGroup = id("CommunityEditor");
+        float off = FUN_00bcea30(hGroup, 0, hName, 5.0f);
+        SVec3 t1, t2;
+        SVec3 pt1, pt2, mid;
+        SVec3* n1 = Vector3_Normalize_s00d1_1950(&t1, &p2);
+        pt1.x = n1->x * off + p2.x;
+        pt1.y = n1->y * off + p2.y;
+        pt1.z = n1->z * off + p2.z;
+        SVec3* n2 = Vector3_Normalize_s00d1_1950(&t2, &p1);
+        pt2.x = n2->x * off + p1.x;
+        pt2.y = n2->y * off + p1.y;
+        pt2.z = n2->z * off + p1.z;
+        mid.x = (pt1.x - pt2.x) * 0.5f + pt2.x;
+        mid.y = (pt1.y - pt2.y) * 0.5f + pt2.y;
+        mid.z = (pt1.z - pt2.z) * 0.5f + pt2.z;
+        XformMsg_s00d1_1950 msg;
+        msg.flags |= 4;
+        ++msg.count;
+        msg.pos = mid;
+        (*icon)->SetSourceTransform(&msg);
+        (*icon)->SetFloatParams(4, &f, 1);
+        (*icon)->Start(0);
+    }
 }
 
 // @ 0x00d11f80

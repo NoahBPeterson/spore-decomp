@@ -1761,6 +1761,21 @@ void MaterialDescription::Clear()
     mParams.erase(mParams.mpBegin, mParams.mpEnd);
 }
 
+// @ 0x00a78b30
+struct A_00a78b30;
+struct V_00a78b30 { char* p; void __thiscall R(unsigned n); };
+void Q_00a78b30(A_00a78b30* a, unsigned* n, int x, int y);
+void C_00a78b30(A_00a78b30* a, char* e);
+A_00a78b30* FUN_00a78b30(A_00a78b30* a, V_00a78b30* v)
+{
+    unsigned n;
+    Q_00a78b30(a, &n, 1, 0);
+    v->R(n);
+    for (unsigned i = 0; i < n; ++i)
+        C_00a78b30(a, v->p + i * 24);
+    return a;
+}
+
 // @ 0x00a78b90
 MaterialDescription* ReadMaterialDescription(IStream* s)
 {

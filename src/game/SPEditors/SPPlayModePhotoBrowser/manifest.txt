@@ -45,3 +45,6 @@
 ../src/game/SPEditors/SPPlayModePhotoBrowser.cpp  ?CopyPixelsToRaster@cSPPlayModePhotoBrowser_s0063_2780@@QAE_NHII@Z  006329b0  /O2 /MD /Gy /TP /GS- /Isrc/game/include
 ../src/game/SPEditors/SPPlayModePhotoBrowser.cpp  ?CapturePixels@cSPPlayModePhotoBrowser_s0063_2780@@QAEXPAXHI@Z  00633440  /O2 /MD /Gy /TP /GS- /Isrc/game/include
 ../src/game/SPEditors/SPPlayModePhotoBrowser.cpp  ?ShowImageThumbnail@cSPPlayModePhotoBrowser_s0063_2780@@QAEXXZ  00633cc0  /O2 /MD /Gy /TP /GS- /Isrc/game/include
+../src/game/SPEditors/SPPlayModePhotoBrowser.cpp  ?FUN_00634030@@YIXPAX@Z  00634030  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPPlayModePhotoBrowser.cpp  ?FUN_006340c0@@YI_NPAX@Z  006340c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPPlayModePhotoBrowser.cpp  ?FUN_006343f0@@YIXPAX@Z  006343f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

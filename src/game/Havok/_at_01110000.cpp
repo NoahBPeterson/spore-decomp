@@ -103,6 +103,87 @@ extern const hkReal gGskPositiveScale;
 extern const hkReal gGskNegativeScale;
 // ---- items of slice s01111330 end
 
+// ---- byte-exact migration of 0x01111330 (hkSimplexTable_FindRow) ----
+// The packed simplex-row table that sits in front of Simplex5::SelectVertexToDrop.  hkSimplexKey
+// is declared above (items of slice s01111330); these two are the table and its 8-byte rows.
+struct hkSimplexRow
+{
+    uint8_t m_ids[4];       // +0x00 vertex ids of the row
+    uint8_t m_values[4];    // +0x04 packed value indices
+};
+struct hkSimplexTable
+{
+    uint16_t m_flags;       // +0x00
+    uint8_t  m_count;       // +0x02 number of rows
+    uint8_t  m_pad03;       // +0x03
+
+    const hkSimplexRow* rows() const { return (const hkSimplexRow*)((const uint8_t*)this + 4); }
+    hkSimplexRow* rows() { return (hkSimplexRow*)((uint8_t*)this + 4); }
+
+    uint16_t value(uint8_t packedIndex) const
+    {
+        const uint8_t* pValues = (const uint8_t*)this + 4;
+        return *(const uint16_t*)(pValues + m_count * 8u + (packedIndex >> 3));
+    }
+};
+
+// @ 0x01111330
+// Looks the key up in the table.  On a hit the row is moved to the front (rows are kept in
+// most-recently-used order) and the call reports true.  On a miss, a single-vertex key that
+// names a row which was reduced away has that row's ids cleared.
+bool hkSimplexTable_FindRow(hkSimplexTable* pTable, const hkSimplexKey& key)
+{
+    int idx;
+    int numVertices;
+
+    for (idx = 0; idx < (pTable->m_count); ++idx)
+    {
+        const hkSimplexRow* pRow = &pTable->rows()[idx];
+        if (key.m_ids[0] != pRow->m_ids[0] || key.m_ids[1] != pRow->m_ids[1])
+            continue;
+        numVertices = key.m_ids[0] + key.m_ids[1];
+        if (key.m_values[0] != pTable->value(pRow->m_values[0]))
+            continue;
+        if (key.m_values[1] != pTable->value(pRow->m_values[1]))
+            continue;
+        if (numVertices > 2 && key.m_values[2] != pTable->value(pRow->m_values[2]))
+            continue;
+        if (numVertices > 3 && key.m_values[3] != pTable->value(pRow->m_values[3]))
+            continue;
+        if (idx > 0)
+        {
+            hkSimplexRow* pRows = pTable->rows();
+            hkSimplexRow moved = pRows[idx];
+            pRows[idx] = pRows[0];
+            pRows[0] = moved;
+        }
+        return true;
+    }
+
+    if (key.m_ids[0] == 1 || key.m_ids[1] == 1)
+    {
+        for (idx = 0; idx < (pTable->m_count); ++idx)
+        {
+            uint8_t* pRow = (uint8_t*)&pTable->rows()[idx];
+            if (key.m_ids[0] == 1 && pRow[0] == 1 &&
+                pTable->value(pRow[4]) == key.m_values[0])
+            {
+                pRow[0] = 0;
+                pRow[1] = 0;
+                return false;
+            }
+            if (key.m_ids[1] == 1 && pRow[1] == 1 &&
+                pTable->value(pRow[4 + pRow[0]]) == key.m_values[key.m_ids[0]])
+            {
+                pRow[0] = 0;
+                pRow[1] = 0;
+                return false;
+            }
+        }
+    }
+    return false;
+}
+
 // unnamed retail callees and globals that name local stubs (address in the comment)
 extern const hkReal gGskPositiveScale;
 extern const hkReal gGskNegativeScale;
@@ -142,6 +223,10 @@ public:
     hkReal m_0x08;              // 0x08  inverse delta time
     hkReal m_0x0c;              // 0x0c
 };
+namespace hkSweptTransformUtil {
+// overload used by 0x01112230 (the _2230 transform layout)
+void lerp2Ha(const hkSweptTransform& from, hkReal t0, hkReal t1, hkTransform_s0111_2230& to);   // 0x01209f50
+}
 struct hk4dGskVertexCollidePointsInput
 {
     const void*  m_p0;          // 0x00  first swept shape (its transform is at +0x40)
@@ -700,7 +785,8 @@ public:
 };
 struct hkArrayUtil
 {
-	static void _reserveMore(void* array, int sizeElem);   // 0x0107F530
+	static void _reserveMore(void* array, int sizeElem);                   // 0x0107F530
+	static void _reserveExactly(void* array, int numElem, int sizeElem);   // 0x0107F4A0
 };
 template <class T>
 class hkArray
@@ -1200,6 +1286,9 @@ class hkGeomHull_s0111_b170
 public:
 	const hkVector4_s0111_b170* m_vertices;      // +0
 	hkArray_s0111_b170<hkGeomEdge_s0111_b170> m_edges;      // +4
+
+	// 0x0111c740 (name guessed): rebuild this hull as a single line between two vertices.
+	void initializeWithLine(unsigned short a, unsigned short b);   // 0x0111c740
 };
 struct hkGeomConvexHullTolerances_s0111_b170
 {
@@ -1238,6 +1327,7 @@ public:
 		hkGeomHull_s0111_b170& mergedHull);
 
 	static hkBool_s0111_b170 isSingleLine(float tolerance, hkGeomHull_s0111_b170& hullA, hkGeomHull_s0111_b170& hullB, hkGeomHull_s0111_b170& mergedHull);   // 0x011161B0
+	static void getPlaneEquationZaxis(const hkVector4_s0111_b170& p0, const hkVector4_s0111_b170& p1, hkVector4_s0111_b170& plane);   // 0x01116620
 	static void getCommonTangent(hkGeomHull_s0111_b170& hullA, hkGeomHull_s0111_b170& hullB, WeightedLine& line, hkVector4_s0111_b170& normal);   // 0x01116880
 	static void findWeightedNeighbours(const hkGeomConvexHullTolerances_s0111_b170& tolerances, hkGeomHull_s0111_b170& hull,
 		const hkVector4_s0111_b170& normal, unsigned short lastVertex, const hkGeomEdge_s0111_b170* edge, const hkVector4_s0111_b170* a,
@@ -1583,6 +1673,58 @@ static hkReal __forceinline GskContactOffset(const hkGskSolveBody* pBody, hkReal
     else
         v *= gGskNegativeScale;
     return v;
+}
+
+// @ 0x01112230
+// Build the collision frame of the two swept vertices at time t.  Mirrors the slice source exactly;
+// the _2230 stand-ins above have the same layouts as the slice's hkVector4/hkRotation/hkTransform.
+void __cdecl hk4dGskCollideInitMatrices(const hk4dGskVertexCollidePointsInput& in,
+                                        hkReal t,
+                                        hk4dGskCollideMatrices& out)
+{
+    const hkSweptTransform* swept = in.m_swept;
+
+    hkSweptTransformUtil::lerp2Ha(*(const hkSweptTransform*)((const char*)in.m_p0 + 0x40),
+                                  swept->m_0x00, t * swept->m_0x08, out.m_0x00);
+    hkSweptTransformUtil::lerp2Ha(*(const hkSweptTransform*)((const char*)in.m_p1 + 0x40),
+                                  swept->m_0x00, t * swept->m_0x08, out.m_0x40);
+
+    out.m_0x80.setMulInverseMul(out.m_0x00, out.m_0x40);
+    out.m_0xc0.setRotatedDir(out.m_0x80.m_rotation, in.m_0x20);
+    out.m_0xd0.setTransformedPos(out.m_0x80.m_rotation, in.m_0x30);
+    out.m_0xc0.w = -in.m_0x14;
+
+    const hkRotation_s0111_2230& rotA = out.m_0x00.m_rotation;
+    const hkRotation_s0111_2230& rotI = in.m_0x50.m_rotation;
+
+    const hkReal r1x = rotI.m_col1.x;
+    const hkReal r1y = rotI.m_col1.y;
+    const hkReal r1z = rotI.m_col1.z;
+    const hkReal r2x = rotI.m_col2.x;
+    const hkReal r2y = rotI.m_col2.y;
+    const hkReal r2z = rotI.m_col2.z;
+
+    const hkReal d0 = r1y * rotA.m_col0.y + (rotA.m_col0.x * r1x + rotA.m_col0.z * r1z);
+    const hkReal d1 = rotA.m_col1.x * r1x + (rotA.m_col1.y * r1y + rotA.m_col1.z * r1z);
+    const hkReal d2 = rotA.m_col2.x * r1x + (rotA.m_col2.y * r1y + rotA.m_col2.z * r1z);
+
+    out.m_0xf0.w = 0.0f;
+    out.m_0xf0.x = (r2y * rotA.m_col0.y + (rotA.m_col0.x * r2x + rotA.m_col0.z * r2z)) - d0;
+    out.m_0xf0.y = (rotA.m_col1.x * r2x + (rotA.m_col1.y * r2y + rotA.m_col1.z * r2z)) - d1;
+    out.m_0xf0.z = (rotA.m_col2.x * r2x + (rotA.m_col2.y * r2y + rotA.m_col2.z * r2z)) - d2;
+
+    out.m_0x100.setTransformedPos(out.m_0x80.m_rotation,
+                                  *(const hkVector4_s0111_2230*)((const char*)in.m_p1 + 0x80));
+
+    const hkReal dx = out.m_0x100.x - *(const hkReal*)((const char*)in.m_p0 + 0x80);
+    const hkReal dy = out.m_0x100.y - *(const hkReal*)((const char*)in.m_p0 + 0x84);
+    const hkReal dz = out.m_0x100.z - *(const hkReal*)((const char*)in.m_p0 + 0x88);
+
+    out.m_0xe0.setRotatedInverseDir(out.m_0x00.m_rotation, in.m_0x50.m_rotation.m_col0);
+    out.m_0xe0.w = out.m_0xe0.w;    // the original re-reads and re-stores this slot here
+    out.m_0xe0.x = out.m_0xe0.x - (dy * d2 - dz * d1);
+    out.m_0xe0.y = out.m_0xe0.y - (dz * d0 - d2 * dx);
+    out.m_0xe0.z = out.m_0xe0.z - (d1 * dx - dy * d0);
 }
 
 // @ 0x01112600
@@ -2897,6 +3039,260 @@ void hkGeomConvexHullBuilder::convertFromUnitCube(hkArrayVector4& verts, hkVecto
         v.z = translation.z + v.z;
         v.w = translation.w + v.w;
     }
+}
+
+// @ 0x011161b0
+hkBool_s0111_b170 hkGeomConvexHullBuilder_s0111_b170::isSingleLine(float tolerance, hkGeomHull_s0111_b170& hullA, hkGeomHull_s0111_b170& hullB, hkGeomHull_s0111_b170& mergedHull)
+{
+	const hkVector4_s0111_b170* vertices = hullA.m_vertices;
+	if (hullA.m_edges.getSize() >= 3 || hullB.m_edges.getSize() >= 3)
+		return hkBool_s0111_b170(false);
+
+	int idxA, idxB;
+	int idxC = 0, idxD = 0;
+	int mode = 3;
+
+	if (hullA.m_edges.getSize() == 2)
+	{
+		int v0 = hullA.m_edges[0].m_vertex;
+		int v1 = hullA.m_edges[hullA.m_edges[0].m_twin].m_vertex;
+		idxA = v0;
+		idxB = v1;
+		if (v1 < v0)
+		{
+			idxA = v1;
+			idxB = v0;
+		}
+		idxC = hullB.m_edges[0].m_vertex;
+		if (hullB.m_edges.getSize() == 2)
+		{
+			idxD = hullB.m_edges[hullB.m_edges[0].m_twin].m_vertex;
+			if (idxD < idxC)
+			{
+				int t = idxC;
+				idxC = idxD;
+				idxD = t;
+			}
+			mode = 4;
+		}
+	}
+	else
+	{
+		if (hullB.m_edges.getSize() != 2)
+		{
+			mergedHull.initializeWithLine(hullA.m_edges[0].m_vertex, hullB.m_edges[0].m_vertex);
+			return hkBool_s0111_b170(true);
+		}
+		idxA = hullA.m_edges[0].m_vertex;
+		int v1 = hullB.m_edges[hullB.m_edges[0].m_twin].m_vertex;
+		idxC = hullB.m_edges[0].m_vertex;
+		idxB = v1;
+		if (v1 < idxA)
+		{
+			idxB = idxA;
+			idxA = v1;
+		}
+	}
+
+	const hkVector4_s0111_b170& A = vertices[idxA];
+	const hkVector4_s0111_b170& B = vertices[idxB];
+	const hkVector4_s0111_b170& C = vertices[idxC];
+
+	const float bx = B.x - A.x;
+	const float by = B.y - A.y;
+	const float bz = B.z - A.z;
+	const float fVar7 = bz * bz + by * by + bx * bx;
+
+	const float cx = C.x - B.x;
+	const float cy = C.y - B.y;
+	const float cz = C.z - B.z;
+	const float fVar13 = cz * cz + cy * cy + cx * cx;
+
+	const float ax = A.x - C.x;
+	const float ay = A.y - C.y;
+	const float az = A.z - C.z;
+	float local_54 = az * az + ay * ay + ax * ax;
+
+	const float invBA = hkVector4_s0111_b170::invSqrtOrZero(fVar7);
+	const float invCB = hkVector4_s0111_b170::invSqrtOrZero(fVar13);
+	const float invAC = hkVector4_s0111_b170::invSqrtOrZero(local_54);
+
+	float nx = cx * invCB - bx * invBA;
+	float ny = cy * invCB - by * invBA;
+	float nz = cz * invCB - bz * invBA;
+
+	if (nz * nz + ny * ny + nx * nx < tolerance)
+	{
+		if (mode == 4)
+		{
+			const hkVector4_s0111_b170& D = vertices[idxD];
+			const float ddx = D.x - B.x;
+			const float ddy = D.y - B.y;
+			const float ddz = D.z - B.z;
+			const float lenDB = ddz * ddz + ddy * ddy + ddx * ddx;
+			const float invDB = hkVector4_s0111_b170::invSqrtOrZero(lenDB);
+			const float mx = cx * invCB - ddx * invDB;
+			const float my = cy * invCB - ddy * invDB;
+			const float mz = cz * invCB - ddz * invDB;
+			if (!(mx * mx + my * my + mz * mz < tolerance))
+				return hkBool_s0111_b170(false);
+
+			if (fVar13 < lenDB)
+			{
+				idxC = idxD;
+				const float ex = A.x - D.x;
+				const float ey = A.y - D.y;
+				const float ez = A.z - D.z;
+				local_54 = ey * ey + (ez * ez + ex * ex);
+			}
+		}
+
+		float best = local_54;
+		if (best < fVar13)
+			best = fVar13;
+		if (best < fVar7)
+			best = fVar7;
+
+		if (fVar7 == best)
+		{
+			mergedHull.initializeWithLine(idxA, idxB);
+			return hkBool_s0111_b170(true);
+		}
+		if (fVar13 == best)
+		{
+			mergedHull.initializeWithLine(idxB, idxC);
+			return hkBool_s0111_b170(true);
+		}
+		if (local_54 == best)
+		{
+			mergedHull.initializeWithLine(idxC, idxA);
+			return hkBool_s0111_b170(true);
+		}
+		return hkBool_s0111_b170(true);
+	}
+
+	return hkBool_s0111_b170(false);
+}
+
+// @ 0x01116880
+void hkGeomConvexHullBuilder_s0111_b170::getCommonTangent(hkGeomHull_s0111_b170& hullA, hkGeomHull_s0111_b170& hullB, WeightedLine& line, hkVector4_s0111_b170& normal)
+{
+	line.m_edgeA = hullA.m_edges.m_data;
+	line.m_edgeB = hullB.m_edges.m_data;
+	line.m_lastLine = 0;
+	line.m_weight = kZero;
+	line.m_lastVertex = -1;
+
+	const hkVector4_s0111_b170* vertices = hullA.m_vertices;
+	const hkVector4_s0111_b170* a = &vertices[line.m_edgeA->m_vertex];
+	const hkVector4_s0111_b170* b = &vertices[line.m_edgeB->m_vertex];
+	getPlaneEquationZaxis(*a, *b, normal);
+
+	const int maxIter = (hullA.m_edges.getSize() + hullB.m_edges.getSize()) * 2;
+	for (int iter = 0; iter < maxIter; iter++)
+	{
+		bool changed = false;
+
+		for (int i = hullA.m_edges.getSize() - 1; i >= 0; i--)
+		{
+			const hkVector4_s0111_b170* p = &vertices[hullA.m_edges[i].m_vertex];
+			if (1e-7f < normal.z * (p->z - a->z) + normal.x * (p->x - a->x) + normal.y * (p->y - a->y))
+			{
+				line.m_edgeA = &hullA.m_edges[i];
+				getPlaneEquationZaxis(*p, *b, normal);
+				changed = true;
+				a = p;
+			}
+		}
+
+		for (int i = hullB.m_edges.getSize() - 1; i >= 0; i--)
+		{
+			const hkVector4_s0111_b170* p = &vertices[hullB.m_edges[i].m_vertex];
+			if (1e-7f < normal.z * (p->z - b->z) + normal.x * (p->x - b->x) + normal.y * (p->y - b->y))
+			{
+				line.m_edgeB = &hullB.m_edges[i];
+				getPlaneEquationZaxis(*a, *p, normal);
+				changed = true;
+				b = p;
+			}
+		}
+
+		if (!changed)
+			return;
+		getPlaneEquationZaxis(*a, *b, normal);
+	}
+}
+
+// @ 0x01116d50
+void hkGeomConvexHullBuilder_s0111_8f50::weldXsortedVertices(float tolerance, hkArray_s0111_8f50<hkVector4_s0111_8f50>& verts, int& numWelded)
+{
+	hkVector4_s0111_8f50* base = verts.m_data;
+	hkVector4_s0111_8f50* out = base;
+	hkVector4_s0111_8f50* last = base - 1;
+	const int size = verts.m_size;
+
+	for (int i = 0; i < size; i++)
+	{
+		hkVector4_s0111_8f50* v = base + i;
+		bool merged = false;
+		for (hkVector4_s0111_8f50* p = last; p >= base; p--)
+		{
+			if (p->x < v->x - 0.01f)
+				break;
+			const float ddx = p->x - v->x;
+			const float ddy = p->y - v->y;
+			const float ddz = p->z - v->z;
+			if (ddz * ddz + ddy * ddy + ddx * ddx < tolerance)
+			{
+				int j = i + 1;
+				while (j < size)
+				{
+					const float ex = p->x - base[j].x;
+					const float ey = p->y - base[j].y;
+					const float ez = p->z - base[j].z;
+					if (!(ez * ez + ey * ey + ex * ex < tolerance))
+						break;
+					j++;
+				}
+				i = j - 1;
+				merged = true;
+				break;
+			}
+		}
+		if (!merged)
+		{
+			*out = *v;
+			out++;
+			last = out - 1;
+		}
+	}
+
+	const int count = (int)(out - base);
+	numWelded = count;
+	verts.reserveFor(count);
+	verts.m_size = count;
+}
+
+// @ 0x01117140
+void hkGeomConvexHullBuilder_s0111_7840::removeFlaggedVertices(hkArray<hkVector4_s0111_7840>& vertices)
+{
+	const int num = vertices.m_size;
+	hkVector4_s0111_7840* src = vertices.m_data;
+	hkVector4_s0111_7840* dst = src;
+	for (int i = num - 1; i >= 0; i--)
+	{
+		if (src->w == kZero) { hkVector4_s0111_7840* p = dst++; p->x = src->x; p->y = src->y; p->z = src->z; p->w = src->w; }
+		src++;
+	}
+
+	int count = (int)(dst - vertices.m_data);
+	if ((int)(vertices.m_capacityAndFlags & 0x3FFFFFFF) < count)
+	{
+		int cap = (vertices.m_capacityAndFlags & 0x3FFFFFFF) * 2;
+		cap = (count < cap) ? cap : count;
+		hkArrayUtil::_reserveExactly(&vertices, cap, (int)sizeof(hkVector4_s0111_7840));
+	}
+	vertices.m_size = count;
 }
 
 // @ 0x01117840

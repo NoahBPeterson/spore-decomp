@@ -5,3 +5,4 @@
 0067f470 182 complete: reconstructed with full paths/calls; not byte-exact (register allocation/EH layout differences)  ; difftest PASS flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /GS-
 0067f790 248 complete: reconstructed with full paths/calls; not byte-exact (register allocation/EH layout differences) flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /GS-
 0067f9b0 190 complete: reconstructed with full paths/calls; not byte-exact (register allocation/EH layout differences); difftest PASS flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /GS-
+0067fab0  103  App::CheatManager::CheatManager; complete multi-base/list-head initialiser, vtable-store scheduling and register choice differ; equiv PASS (400 valid, 100% cov)

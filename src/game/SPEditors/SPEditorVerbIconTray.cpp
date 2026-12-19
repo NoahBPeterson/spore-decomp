@@ -1683,3 +1683,239 @@ cSPEditorVerbIcon_s005e_7830* cSPEditorVerbIconTray_s005e_7830::FUN_005e8130(int
   return icon;
 }
 }  // namespace SP
+
+// ---- items of slice s005e8470 begin -- SetVerbIconList (0x005e8470)
+// Stand-ins for the tray and the types SetVerbIconList reaches.  The generated headers do not
+// declare these members, so they stay here with the file's <address> suffix.
+extern "C" void* __cdecl memset(void* dst, int value, unsigned int n);
+
+namespace eastl {
+class BoolVector_s005e_8470 {
+ public:
+  BoolVector_s005e_8470(unsigned int n, bool value) : mnSize(n), mpData(n ? new bool[n] : 0) {
+    for (unsigned int i = 0; i < n; i++) mpData[i] = value;
+  }
+  ~BoolVector_s005e_8470() { delete[] mpData; }
+  unsigned int size() const { return mnSize; }
+  bool& operator[](unsigned int i) { return mpData[i]; }
+ private:
+  bool* mpData;
+  unsigned int mnSize;
+};
+class WString_s005e_8470 {
+ public:
+  const wchar_t* c_str() const;
+  wchar_t* mpBegin;
+  wchar_t* mpEnd;
+  wchar_t* mpCapacity;
+};
+}
+
+struct cLevelScale_s005e_8470 { char pad[0x110]; float mScale; };              // +0x110
+struct cVerbIconProps_s005e_8470 { char pad[0xc4]; cLevelScale_s005e_8470* mpScale; };  // +0xc4
+struct cCaptionStyle_s005e_8470 {
+  virtual void pv00(); virtual void pv04(); virtual void pv08(); virtual void pv0c();
+  virtual void pv10(); virtual void pv14(); virtual void pv18();
+  virtual void Refresh(int);  // +0x1c
+};
+struct cCaptionWindow_s005e_8470 {
+  virtual void pv00(); virtual void pv04(); virtual void pv08();
+  virtual void* Cast(uint32_t type);  // +0xc
+  virtual void pv10(); virtual void pv14(); virtual void pv18(); virtual void pv1c();
+  virtual void pv20(); virtual void pv24(); virtual void pv28(); virtual void pv2c();
+  virtual void pv30(); virtual void pv34(); virtual void pv38(); virtual void pv3c();
+  virtual void pv40(); virtual void pv44(); virtual void pv48(); virtual void pv4c();
+  virtual void pv50(); virtual void pv54(); virtual void pv58(); virtual void pv5c();
+  virtual void pv60(); virtual void pv64(); virtual void pv68(); virtual void pv6c();
+  virtual void pv70(); virtual void pv74(); virtual void pv78(); virtual void pv7c();
+  virtual void SetCaption(const wchar_t* text);  // +0x80
+};
+
+namespace SP {
+class cSPEditorVerbIconData_s005e_8470 {
+ public:
+  virtual int AddRef();
+  virtual int Release();
+  virtual void pv08();
+  virtual void* Cast(uint32_t type);  // +0xc
+  virtual void pv10(); virtual void pv14(); virtual void pv18(); virtual void pv1c();
+  virtual eastl::WString_s005e_8470 GetName(int which);  // +0x20
+  char pad04[0xd];
+  bool mShowZeroLevel;  // +0x11
+  char pad12[6];
+  float mLevel;  // +0x18
+  char pad1c[4];
+  float mMaxLevel;  // +0x20
+  uint32_t mType;  // +0x24
+  char pad28[0x58];
+  int mPreSpecifiedArrayIndex;  // +0x80
+};
+inline cVerbIconProps_s005e_8470* GetProps_s005e_8470(cSPEditorVerbIconData_s005e_8470* p) {
+  return p ? (cVerbIconProps_s005e_8470*)p->Cast(0x4ac90b5) : 0;
+}
+class cSPEditorVerbIcon_s005e_8470 {
+ public:
+  virtual void pv00(); virtual void pv04(); virtual void pv08(); virtual void pv0c();
+  virtual void pv10(); virtual void pv14(); virtual void pv18(); virtual void pv1c();
+  virtual void pv20(); virtual void pv24(); virtual void pv28(); virtual void pv2c();
+  virtual void pv30(); virtual void pv34(); virtual void pv38();
+  virtual bool HasLevel();  // +0x3c
+  cSPEditorVerbIconData_s005e_8470* GetData();  // 0x005e2d00
+  float GetLevel(bool bDisplayed);  // 0x005e2860
+};
+struct cIconImageData_s005e_8470 {
+  char pad[0x94];
+  uint32_t mImage;        // +0x94
+  uint32_t mChargeImage;  // +0x98
+};
+class cSPEditorVerbIconTray_s005e_8470 {
+ public:
+  virtual int AddRef(); virtual int Release(); virtual void pv08(); virtual void pv0c();
+  virtual void pv10(); virtual void pv14(); virtual void pv18(); virtual void pv1c();
+  virtual void pv20(); virtual void pv24(); virtual void pv28(); virtual void pv2c();
+  virtual void pv30();
+  virtual void SetLevel(float level);  // +0x34
+  virtual bool UsesFullSize();         // +0x38
+  virtual void Layout();               // +0x3c
+
+  void SetVerbIconList(const eastl::vector<cSPEditorVerbIconData_s005e_8470*>& iconList);
+  cSPEditorVerbIcon_s005e_8470* AddVerbIcon(int slot, cSPEditorVerbIconData_s005e_8470* data);  // 0x005e8130
+  void RemoveVerbIconInternal(int index);  // 0x005e60d0
+  void SetLevelText(float level);          // 0x005e7030
+  int GetAbilityIndex(uint32_t type) const {
+    for (int i = 0; i < mAbilityCount; i++)
+      if (mAbilityArray[i] == type) return i;
+    return -1;
+  }
+
+  char pad04[8];
+  eastl::vector<EA::AutoRefCount_s005e_7830<cSPEditorVerbIcon_s005e_8470> > mVerbIcons;  // +0x0c
+  char pad1c[4];
+  EA::AutoRefCount_s005e_7830<cSPEditorVerbIconData_s005e_8470> mOverrideData;  // +0x20
+  cSPEditorVerbIcon_s005e_8470* mpRepresentativeIcon;  // +0x24
+  cSPUILayout* mpIconPanel;  // +0x28
+  char pad2c[0xc];
+  void* mImageGroup;  // +0x38
+  cCaptionWindow_s005e_8470* mpCaptionWindow;  // +0x3c
+  char pad40[0x30];
+  bool mbCollapsed;       // +0x70
+  bool mbHideLevelText;   // +0x71
+  char pad72[0x16];
+  float mLevelTotal;      // +0x88
+  char pad8c[6];
+  bool mbUseMaxLevel;     // +0x92
+  char pad93[5];
+  bool mShowVerbIconWhenCollapsed;  // +0x98
+  char pad99[0x2f];
+  int mAbilityCount;      // +0xc8
+  char padcc[0xc];
+  bool mDoIconLevelsExist;  // +0xd8
+  bool mOverrideAggregate;  // +0xd9
+  char padda[6];
+  uint32_t mAlertID;      // +0xe0
+  bool mSetHaveChargeDials; // +0xe4
+  char pade5[7];
+  uint32_t mOverrideType; // +0xec
+  char padf0[0x24];
+  uint32_t* mAbilityArray; // +0x114
+};
+}
+void* GetImageKey(uint32_t image);               // 0x00458de0
+int SetImage(void* group, void* key, int index); // 0x008068d0
+
+// @ 0x005e8470
+namespace SP {
+void cSPEditorVerbIconTray_s005e_8470::SetVerbIconList(const eastl::vector<cSPEditorVerbIconData_s005e_8470*>& iconList) {
+  eastl::BoolVector_s005e_8470 used(mVerbIcons.size(), false);
+  const int numUsed = (int)used.size();
+  if (numUsed > 0) memset(&used[0], 0, numUsed);
+
+  mLevelTotal = 0.0f;
+  mDoIconLevelsExist = false;
+  const int count = (int)iconList.size();
+  bool bFoundOverride = false;
+  for (int i = 0; i < count; i++) {
+    cSPEditorVerbIconData_s005e_8470* pData = iconList[i];
+    if (!pData) continue;
+    const uint32_t type = pData->mType;
+    if (type) {
+      int slot = GetAbilityIndex(type);
+      if (slot != -1 && pData->mPreSpecifiedArrayIndex != -1) slot = pData->mPreSpecifiedArrayIndex;
+      if (slot >= 0 && (pData->mLevel > 0.0f || (pData->mLevel == 0.0f && pData->mShowZeroLevel))) {
+        cSPEditorVerbIcon_s005e_8470* pIcon = AddVerbIcon(slot, pData);
+        const bool bHasLevel = pIcon->HasLevel();
+        mDoIconLevelsExist = mDoIconLevelsExist || bHasLevel;
+        if (!mOverrideAggregate) {
+          cVerbIconProps_s005e_8470* pProps = GetProps_s005e_8470(pIcon->GetData());
+          if (pProps && pProps->mpScale)
+            mLevelTotal += pIcon->GetLevel(false) * pProps->mpScale->mScale;
+          else
+            mLevelTotal += pIcon->GetLevel(false);
+        }
+        if (slot < numUsed) used[slot] = true;
+      }
+    }
+    if (mOverrideAggregate && type == mOverrideType) {
+      bFoundOverride = true;
+      mOverrideData = pData;
+      if (mbUseMaxLevel)
+        mLevelTotal = mOverrideData->mMaxLevel;
+      else {
+        cVerbIconProps_s005e_8470* pProps = GetProps_s005e_8470(mOverrideData);
+        if (pProps && pProps->mpScale)
+          mLevelTotal = pProps->mpScale->mScale * mOverrideData->mLevel;
+        else
+          mLevelTotal = mOverrideData->mLevel;
+      }
+      SetLevel(mLevelTotal);
+    }
+  }
+
+  for (int i = 0; i < numUsed; i++)
+    if (!used[i] && mVerbIcons[i]) RemoveVerbIconInternal(i);
+
+  if (mOverrideAggregate && !bFoundOverride) {
+    mLevelTotal = 0.0f;
+    SetLevel(0.0f);
+  }
+
+  mpRepresentativeIcon = 0;
+  if (!mbCollapsed && mShowVerbIconWhenCollapsed && mImageGroup) {
+    const int numIcons = (int)mVerbIcons.size();
+    for (int i = 0; i < numIcons; i++) {
+      cSPEditorVerbIcon_s005e_8470* pIcon = mVerbIcons[i];
+      if (pIcon && pIcon->GetData()) {
+        uint32_t image;
+        if (mSetHaveChargeDials)
+          image = ((cIconImageData_s005e_8470*)pIcon->GetData())->mChargeImage;
+        else
+          image = ((cIconImageData_s005e_8470*)pIcon->GetData())->mImage;
+        if (image) {
+          mpRepresentativeIcon = pIcon;
+          SetImage(mImageGroup, GetImageKey(image), -1);
+          EA::UTFWin::IWindow_s005e_7830* pWindow = mpIconPanel->FindWindowByID(0x5b6b561, true);
+          if (pWindow) pWindow->SetFlag(1, mVerbIcons[i]->GetData()->mType == mAlertID);
+          break;
+        }
+      }
+    }
+  }
+
+  if (mpCaptionWindow) {
+    cSPEditorVerbIconData_s005e_8470* pSource = 0;
+    if (mpRepresentativeIcon)
+      pSource = mpRepresentativeIcon->GetData();
+    else if (mOverrideAggregate && bFoundOverride)
+      pSource = mOverrideData;
+    if (pSource) {
+      mpCaptionWindow->SetCaption(pSource->GetName(0).c_str());
+      cCaptionStyle_s005e_8470* pStyle = mpCaptionWindow ? (cCaptionStyle_s005e_8470*)mpCaptionWindow->Cast(0xf15f4bd) : 0;
+      pStyle->Refresh(0);
+    }
+  }
+
+  if (!mbHideLevelText) SetLevelText(mLevelTotal);
+  Layout();
+}
+}  // namespace SP
+// ---- items of slice s005e8470 end

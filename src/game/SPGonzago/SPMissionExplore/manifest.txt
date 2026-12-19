@@ -9,3 +9,4 @@
 ../src/game/SPGonzago/SPMissionExplore.cpp  _FUN_00c50ad0  00c50ad0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SPMissionExplore.cpp  ?FUN_00c50e70@@YAPAURec20f@@PAU1@00@Z  00c50e70  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SPMissionExplore.cpp  ?FUN_00c50e00@@YAXPAVcIObjectDatabaseOStream@SP@@PAURec20fVec@@@Z  00c50e00  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SPMissionExplore.cpp  ??$WriteVector@U?$List@U?$Object@UtCityVisitInfo@SP@@@ContainerWriter@@@ContainerWriter@@@ContainerWriter@@YA_NPAUWriter@0@PBDPBU?$Range@$$CBUtCityVisitInfo@SP@@@0@@Z  00c51440  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

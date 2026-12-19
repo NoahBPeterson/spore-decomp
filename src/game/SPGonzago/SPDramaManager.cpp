@@ -880,7 +880,7 @@ struct cPlanetCls_s00d5_0380 {
 };
 struct cDramaEventHandle_s00d5_0380 {
 };
-extern "C" void  FUN_00d502f0(void* self);                                  // 0x00d502f0
+extern "C" void  __fastcall FUN_00d502f0(void* self);                        // 0x00d502f0
       // SP::cSPVector2 (struct, 8 bytes)
 struct VecMapU32_s00d5_0380 {
     u32* mpBegin;   // +0x00
@@ -1823,6 +1823,60 @@ void RBTree::equal_range(RBNode **out, u32 *key)
     *out = lo;
 }
 
+// ---- from slice s00d4b4f0: eastl::map insert for the drama-event multimap ----
+#include <new>
+#include "EA/COM/IRefCount.h"
+#include "eastl/map.h"
+
+extern const char g_13f09b4[];
+extern const char g_13ebb38[];
+extern "C" void* FUN_00f473a0(unsigned size, const char* name, int flags,
+                              unsigned debugFlags, const char* file, int line);
+extern "C" void FUN_009216a0(eastl::rbtree_node_base* node,
+                              eastl::rbtree_node_base* parent,
+                              eastl::rbtree_node_base* anchor, int side);
+
+namespace SP {
+struct DramaEventRef {
+  EA::COM::IRefCount* mpObject;
+
+  DramaEventRef(const DramaEventRef& other) : mpObject(other.mpObject) {
+    if (mpObject)
+      mpObject->AddRef();
+  }
+};
+
+class DramaEventTree : public eastl::map<unsigned, DramaEventRef> {
+  node_type* DoCreateNode(const value_type& value);
+
+ public:
+  iterator DoInsertValueImpl(eastl::rbtree_node_base* parent,
+                             const value_type& value, bool forceLeft);
+};
+
+DramaEventTree::node_type* DramaEventTree::DoCreateNode(const value_type& value) {
+  node_type* const node = static_cast<node_type*>(
+      FUN_00f473a0(sizeof(node_type), g_13f09b4, 0, 0, g_13ebb38, 0xd1));
+  ::new (&node->mValue) value_type(value);
+  return node;
+}
+
+// @ 0x00d4b4f0
+DramaEventTree::iterator DramaEventTree::DoInsertValueImpl(
+    eastl::rbtree_node_base* parent, const value_type& value, bool forceLeft) {
+  int side;
+  if (forceLeft || parent == &mAnchor ||
+      value.first < static_cast<node_type*>(parent)->mValue.first)
+    side = 0;
+  else
+    side = 1;
+  node_type* const node = DoCreateNode(value);
+  FUN_009216a0(node, parent, &mAnchor, side);
+  ++mnSize;
+  return iterator(node);
+}
+}  // namespace SP
+
 // @ 0x00d4b4b0
 void cDramaEventInstanceData::DestroyMembers()
 {
@@ -1837,6 +1891,127 @@ void cDramaEventInstanceData::DestroyMembers()
     if (m_pBegin != 0) {
         operator delete[](m_pBegin);
     }
+}
+
+// ---- from slice s00d4b5a0: lazily built singletons ----
+// IsReady()/Initialize() are declared only: they live outside this file, so the
+// compiler cannot assume the this-pointer in ecx survives the IsReady() call and
+// must reload it for Initialize().  The constructor and destructor are visible
+// and non-throwing, which keeps the static-guard code free of an exception frame.
+class cLazyBase_00d4b5a0 {
+public:
+    __declspec(noinline) cLazyBase_00d4b5a0(int flags);
+    __declspec(noinline) virtual ~cLazyBase_00d4b5a0();
+
+    bool IsReady() const;
+    void Initialize();
+
+protected:
+    int mFlags;
+    bool mReady;
+};
+
+cLazyBase_00d4b5a0::cLazyBase_00d4b5a0(int flags)
+    : mFlags(flags), mReady(false)
+{
+}
+
+cLazyBase_00d4b5a0::~cLazyBase_00d4b5a0()
+{
+}
+
+class cLazyThing1_00d4b5a0 : public cLazyBase_00d4b5a0 {
+public:
+    cLazyThing1_00d4b5a0() : cLazyBase_00d4b5a0(0) {}
+    virtual void Reset() {}
+};
+
+class cLazyThing2_00d4b5a0 : public cLazyBase_00d4b5a0 {
+public:
+    cLazyThing2_00d4b5a0() : cLazyBase_00d4b5a0(0) {}
+    virtual void Reset() {}
+};
+
+class cLazyThing3_00d4b5a0 : public cLazyBase_00d4b5a0 {
+public:
+    cLazyThing3_00d4b5a0() : cLazyBase_00d4b5a0(0) {}
+    virtual void Reset() {}
+};
+
+class cLazyThing4_00d4b5a0 : public cLazyBase_00d4b5a0 {
+public:
+    cLazyThing4_00d4b5a0() : cLazyBase_00d4b5a0(0) {}
+    virtual void Reset() {}
+};
+
+class cLazyThing5_00d4b5a0 : public cLazyBase_00d4b5a0 {
+public:
+    cLazyThing5_00d4b5a0() : cLazyBase_00d4b5a0(0) {}
+    virtual void Reset() {}
+};
+
+class cLazyThing6_00d4b5a0 : public cLazyBase_00d4b5a0 {
+public:
+    cLazyThing6_00d4b5a0() : cLazyBase_00d4b5a0(0) {}
+    virtual void Reset() {}
+};
+
+class cLazyThing7_00d4b5a0 : public cLazyBase_00d4b5a0 {
+public:
+    cLazyThing7_00d4b5a0() : cLazyBase_00d4b5a0(0) {}
+    virtual void Reset() {}
+};
+
+class cLazyThing8_00d4b5a0 : public cLazyBase_00d4b5a0 {
+public:
+    cLazyThing8_00d4b5a0() : cLazyBase_00d4b5a0(0) {}
+    virtual void Reset() {}
+};
+
+class cLazyThing9_00d4b5a0 : public cLazyBase_00d4b5a0 {
+public:
+    cLazyThing9_00d4b5a0() : cLazyBase_00d4b5a0(0) {}
+    virtual void Reset() {}
+};
+
+// @ 0x00d4b5a0
+void EnsureLazyThings_00d4b5a0()
+{
+    static cLazyThing1_00d4b5a0 sThing1;
+    if (!sThing1.IsReady())
+        sThing1.Initialize();
+
+    static cLazyThing2_00d4b5a0 sThing2;
+    if (!sThing2.IsReady())
+        sThing2.Initialize();
+
+    static cLazyThing3_00d4b5a0 sThing3;
+    if (!sThing3.IsReady())
+        sThing3.Initialize();
+
+    static cLazyThing4_00d4b5a0 sThing4;
+    if (!sThing4.IsReady())
+        sThing4.Initialize();
+
+    static cLazyThing5_00d4b5a0 sThing5;
+    if (!sThing5.IsReady())
+        sThing5.Initialize();
+
+    static cLazyThing6_00d4b5a0 sThing6;
+    if (!sThing6.IsReady())
+        sThing6.Initialize();
+
+    static cLazyThing7_00d4b5a0 sThing7;
+    if (!sThing7.IsReady())
+        sThing7.Initialize();
+
+    static cLazyThing8_00d4b5a0 sThing8;
+    if (!sThing8.IsReady())
+        sThing8.Initialize();
+
+    static cLazyThing9_00d4b5a0 sThing9;
+    if (!sThing9.IsReady())
+        sThing9.Initialize();
 }
 
 // @ 0x00d4ba40
@@ -3196,6 +3371,50 @@ bool SP::cMeteorStrikeEvent_s00d4_f2e0::Write(void* stream)
     return false;
 }
 
+// ---- from slice s00d4f2e0: drop the finished meteors from both streams ----
+struct EffectObj_s00d502f0 {
+    virtual void AddRef();                                        // +0x00
+    virtual void Release();                                       // +0x04
+    virtual void e08();
+    virtual void e0c();
+    virtual bool IsFinished();                                    // +0x10
+};
+
+// @ 0x00d502f0
+void __fastcall FUN_00d502f0(void* self)
+{
+    u8* esi = (u8*)self + 0xcc;
+    int n = 2;
+    do {
+        u8* edi = *(u8**)(esi - 4);
+        u8* end = *(u8**)esi;
+        if (edi != end) {
+            u8* ebp = edi + 4;
+            do {
+                EffectObj_s00d502f0* obj = *(EffectObj_s00d502f0**)edi;
+                if (obj != 0) {
+                    obj->AddRef();
+                }
+                if (!obj->IsFinished()) {
+                    if (ebp < *(u8**)esi) {
+                        CopyPtrs_0042f530((IRefCounted**)ebp, (IRefCounted**)*(void**)esi, (IRefCounted**)edi);
+                    }
+                    *(u32*)esi -= 4;
+                    EffectObj_s00d502f0* t = *(EffectObj_s00d502f0**)(*(u8**)esi);
+                    if (t != 0) {
+                        t->Release();
+                    }
+                } else {
+                    edi += 4;
+                    ebp += 4;
+                }
+                obj->Release();
+            } while (edi != *(u8**)esi);
+        }
+        esi += 0x218;
+    } while (--n != 0);
+}
+
 // 0x00d50380: not byte-exact; the byte-exact version is the lifted one in match/slices/s00d50380/s00d50380_lifted.cpp
 void SP::cMeteorStrikeEvent_s00d5_0380::LoadAndInitMeteorStrikeData(cPropertyList_s00d5_0380* pList)
 {
@@ -3606,6 +3825,30 @@ void RT::Task::Method1540()
     ((SP::cGameNounManager*)GetNounManager())->RemoveNoun((SP::cGameData*)((SP::cGameData*)h));
     mSlots.Remove(0x609f2f8);
 }
+
+// ---- from slice s00d512f0: drama-manager value accessor ----
+namespace G7 {
+typedef unsigned int u32;
+
+struct EventInstance {
+    char          pad00[0x44];
+    RT::ValueMap  mCounters;                        // +0x44
+};
+
+struct DramaManager {
+    EventInstance* GetActiveEvent(int a, char b);   // 0x00d4cad0
+    u32            GetVal();                        // 0x00d516a0
+};
+
+// @ 0x00d516a0
+u32 DramaManager::GetVal()
+{
+    EventInstance* e = GetActiveEvent(2, 1);
+    if (e != 0)
+        return e->mCounters[0];
+    return 0;
+}
+}  // namespace G7
 
 // @ 0x00d51c30
 int RT::Task::Activate()

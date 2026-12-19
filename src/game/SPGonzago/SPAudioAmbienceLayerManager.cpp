@@ -817,6 +817,114 @@ public:
 };
 // ---- items of slice s00e9e750 end
 
+// ---- items moved from slice s00e9d300 begin (ambience layer manager cube-map/tag helpers)
+extern "C" double __cdecl fabs(double);
+#pragma intrinsic(fabs)
+extern const float kHalfF_s00e9_db10;    // 0x01471064 (0.5f)
+extern const float kOneF_s00e9_db10;     // 0x01485720 (1.0f)
+extern const float kZeroF_s00e9_db10;    // 0x01485378 (0.0f)
+struct cAmbienceTag_s00e9_dd80 { uint32_t mFlags; };         // +0x00
+struct cAmbienceLayer_s00e9_dd20                             // element of the +0xb0 layer array
+{
+    virtual void v00();
+    virtual void v01();
+    virtual void Deactivate();                    // +0x08
+    virtual void Release();                       // +0x0c
+    virtual void v04();
+    virtual void v05();
+    int  GetGameMode();                           // 0x00a42730
+    void Stop();                                  // 0x00a34eb0
+    bool Shutdown();                              // 0x00a35f70
+};
+struct cAmbienceObject_s00e9_dcc0                 // per-cube-face entry (direction at +0x08)
+{
+    void*     mpVtbl;                             // +0x00
+    uint32_t  mId;                                // +0x04
+    Vector3   mDirection;                         // +0x08
+};
+struct cObjectVector_s00e9_dcc0 { cAmbienceObject_s00e9_dcc0** mpBegin; cAmbienceObject_s00e9_dcc0** mpEnd; };
+struct cLayerVector_s00e9_ddc0
+{
+    cAmbienceLayer_s00e9_dd20** mpBegin;          // +0x00
+    cAmbienceLayer_s00e9_dd20** mpEnd;            // +0x04
+    void ClearAndFree();                          // 0x00e9ddc0
+};
+class cAmbienceLayerManager_s00e9_db10
+{
+public:
+    uint8_t pad00[0x28];                          // +0x00..+0x27
+    int              mNumSamplePoints;            // +0x28
+    cObjectVector_s00e9_dcc0** mpFaceLists;       // +0x2c
+    uint8_t pad30[0x68 - 0x30];                   // +0x30..+0x67
+    cAmbienceTag_s00e9_dd80** mTagArrayBegin;     // +0x68
+    cAmbienceTag_s00e9_dd80** mTagArrayEnd;       // +0x6c
+    uint8_t pad70[0x7c - 0x70];                   // +0x70..+0x7b
+    cAmbienceTag_s00e9_dd80** mTagIterator;       // +0x7c
+    uint8_t pad80[0xb0 - 0x80];                   // +0x80..+0xaf
+    cAmbienceLayer_s00e9_dd20** mLayersBegin;     // +0xb0
+    cAmbienceLayer_s00e9_dd20** mLayersEnd;       // +0xb4
+    uint8_t padB8[0xc4 - 0xb8];                   // +0xb8..+0xc3
+    cAmbienceTag_s00e9_dd80** mActiveTagsBegin;   // +0xc4
+    cAmbienceTag_s00e9_dd80** mActiveTagsEnd;     // +0xc8
+    uint8_t padCC[0x7d4 - 0xcc];                 // +0xcc..+0x7d3
+    cAmbienceTag_s00e9_dd80** mTagRangeBegin;     // +0x7d4
+    cAmbienceTag_s00e9_dd80** mTagRangeEnd;       // +0x7d8
+
+    int   GetCubeFace(const Vector3* dir);        // 0x00e9db10
+    bool  RemoveObject(cAmbienceObject_s00e9_dcc0* obj);  // 0x00e9dcc0
+    cAmbienceLayer_s00e9_dd20* FindLayerForMode(int mode); // 0x00e9dd20
+    void  GenerateDynamicAmbienceTagsBegin();      // 0x00e9dd80
+    void  DestroyLayers();                         // 0x00e9e220
+};
+// ---- items moved from slice s00e9d300 end
+
+// ---- items moved from slice s00e9e8f0 begin (eastl AutoRefCount vector insert)
+struct IUnknown32_s00e9_e8f0 {
+    virtual void v00();
+    virtual void v04();
+    virtual void AddRef();      // +0x08
+    virtual void Release();     // +0x0c
+};
+template <typename T>
+class AutoRefCount_s00e9_e8f0 {
+public:
+    AutoRefCount_s00e9_e8f0(const AutoRefCount_s00e9_e8f0& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    AutoRefCount_s00e9_e8f0& operator=(const AutoRefCount_s00e9_e8f0& x) { return operator=(x.mpObject); }
+    AutoRefCount_s00e9_e8f0& operator=(T* pObject)
+    {
+        if (pObject != mpObject) {
+            T* const pTemp = mpObject;
+            if (pObject)
+                pObject->AddRef();
+            mpObject = pObject;
+            if (pTemp)
+                pTemp->Release();
+        }
+        return *this;
+    }
+    T* mpObject;
+};
+typedef AutoRefCount_s00e9_e8f0<IUnknown32_s00e9_e8f0> value_type_s00e9_e8f0;
+extern "C" value_type_s00e9_e8f0* copy_backward_ref(value_type_s00e9_e8f0* first, value_type_s00e9_e8f0* last, value_type_s00e9_e8f0* destEnd);  // 0x00662870
+void __cdecl EAFree(void* p);                       // 0x00f47380
+inline value_type_s00e9_e8f0* MoveElements_s00e9_e8f0(value_type_s00e9_e8f0* first, value_type_s00e9_e8f0* last, value_type_s00e9_e8f0* dest)
+{
+    return (value_type_s00e9_e8f0*)memcpy(dest, first, (size_t)((uintptr_t)last - (uintptr_t)first)) + (last - first);
+}
+struct RefVector_s00e9_e8f0 {
+    value_type_s00e9_e8f0* mpBegin;
+    value_type_s00e9_e8f0* mpEnd;
+    value_type_s00e9_e8f0* mpCapacity;
+
+    size_t GetNewCapacity(size_t n) { return (n > 0) ? (2 * n) : 1; }
+    value_type_s00e9_e8f0* DoAllocate(size_t n)
+    {
+        return n ? (value_type_s00e9_e8f0*)operator new[](n * sizeof(value_type_s00e9_e8f0), "EASTL", 0, 0, "EASTL/allocator.h", 0xd1) : 0;
+    }
+    void DoInsertValue(value_type_s00e9_e8f0* position, const value_type_s00e9_e8f0& value);
+};
+// ---- items moved from slice s00e9e8f0 end
+
 // @ 0x005439d0
 void Ctx40::FUN_005439d0(int* attrs)
 {
@@ -846,6 +954,125 @@ void Ctx40::FUN_005439d0(int* attrs)
         default:
             break;
         }
+    }
+}
+
+// @ 0x00e9db10
+int cAmbienceLayerManager_s00e9_db10::GetCubeFace(const Vector3* dir)
+{
+    int n = mNumSamplePoints;
+    float half = (float)n * kHalfF_s00e9_db10;
+    float ax = (float)fabs(dir->x);
+    float ay = (float)fabs(dir->y);
+    float az = (float)fabs(dir->z);
+    int i;
+    int j;
+    int face;
+
+    if (az < ax || az < ay)
+    {
+        if (ay < ax)
+        {
+            i = (int)((dir->y / ax + kOneF_s00e9_db10) * half);
+            j = (int)((dir->z / ax + kOneF_s00e9_db10) * half);
+            face = (dir->x < kZeroF_s00e9_db10) ? 3 : 2;
+        }
+        else
+        {
+            i = (int)((dir->z / ay + kOneF_s00e9_db10) * half);
+            j = (int)((dir->x / ay + kOneF_s00e9_db10) * half);
+            face = (dir->y < kZeroF_s00e9_db10) ? 5 : 4;
+        }
+    }
+    else
+    {
+        i = (int)((dir->x / az + kOneF_s00e9_db10) * half);
+        j = (int)((dir->y / az + kOneF_s00e9_db10) * half);
+        face = (dir->z < kZeroF_s00e9_db10) ? 1 : 0;
+    }
+
+    if (i == n)
+        i = n - 1;
+    if (j == n)
+        j = n - 1;
+    return (mNumSamplePoints * face + j) * mNumSamplePoints + i;
+}
+
+// @ 0x00e9dcc0
+bool cAmbienceLayerManager_s00e9_db10::RemoveObject(cAmbienceObject_s00e9_dcc0* obj)
+{
+    if (obj == 0)
+        return false;
+
+    cObjectVector_s00e9_dcc0* list = mpFaceLists[GetCubeFace(&obj->mDirection)];
+    int count = (int)(list->mpEnd - list->mpBegin);
+    for (int i = 0; i < count; i++)
+    {
+        if (list->mpBegin[i] == obj)
+        {
+            list->mpBegin[i] = 0;
+            return true;
+        }
+    }
+    return false;
+}
+
+// @ 0x00e9dd20
+cAmbienceLayer_s00e9_dd20* cAmbienceLayerManager_s00e9_db10::FindLayerForMode(int mode)
+{
+    cAmbienceLayer_s00e9_dd20** end = mLayersEnd;
+    for (cAmbienceLayer_s00e9_dd20** it = mLayersBegin; it != end; ++it)
+    {
+        cAmbienceLayer_s00e9_dd20* layer = *it;
+        if (layer->GetGameMode() == mode)
+            return layer;
+    }
+    return 0;
+}
+
+// @ 0x00e9dd80
+void cAmbienceLayerManager_s00e9_db10::GenerateDynamicAmbienceTagsBegin()
+{
+    cAmbienceTag_s00e9_dd80** it = mTagArrayBegin;
+    cAmbienceTag_s00e9_dd80** end = mTagArrayEnd;
+    mTagIterator = it;
+    while (it != end)
+    {
+        (*it)->mFlags &= ~1u;
+        ++it;
+    }
+    mTagRangeBegin = mActiveTagsBegin;
+    mTagRangeEnd = mActiveTagsEnd;
+}
+
+// @ 0x00e9ddc0
+void cLayerVector_s00e9_ddc0::ClearAndFree()
+{
+    cAmbienceLayer_s00e9_dd20** end = mpEnd;
+    for (cAmbienceLayer_s00e9_dd20** it = mpBegin; it < end; ++it)
+    {
+        if (*it != 0)
+            (*it)->Release();
+    }
+    if (mpBegin != 0)
+        operator delete[](mpBegin);
+}
+
+// @ 0x00e9e220
+void cAmbienceLayerManager_s00e9_db10::DestroyLayers()
+{
+    while (mLayersBegin != mLayersEnd)
+    {
+        cAmbienceLayer_s00e9_dd20* layer = mLayersEnd[-1];
+        if (layer != 0)
+            layer->Deactivate();
+        --mLayersEnd;
+        cAmbienceLayer_s00e9_dd20* prev = *mLayersEnd;
+        if (prev != 0)
+            prev->Release();
+        layer->Shutdown();
+        if (layer != 0)
+            layer->Release();
     }
 }
 
@@ -1069,6 +1296,35 @@ cAmbienceLayerManager_s00e9_e750::cAmbienceLayerManager_s00e9_e750()
       mStr(),
       mFlags(0),
       m7d0(0) {}
+
+// @ 0x00e9e8f0
+void RefVector_s00e9_e8f0::DoInsertValue(value_type_s00e9_e8f0* position, const value_type_s00e9_e8f0& value)
+{
+    if (mpEnd != mpCapacity) {
+        const value_type_s00e9_e8f0* pValue = &value;
+        if (pValue >= position && pValue < mpEnd)
+            ++pValue;
+
+        ::new (mpEnd) value_type_s00e9_e8f0(*(mpEnd - 1));
+        copy_backward_ref(position, mpEnd - 1, mpEnd);
+        *position = *pValue;
+        ++mpEnd;
+    } else {
+        const size_t nPrevSize = (size_t)(mpEnd - mpBegin);
+        const size_t nNewSize = GetNewCapacity(nPrevSize);
+        value_type_s00e9_e8f0* const pNewData = DoAllocate(nNewSize);
+
+        value_type_s00e9_e8f0* pNewEnd = MoveElements_s00e9_e8f0(mpBegin, position, pNewData);
+        ::new (pNewEnd) value_type_s00e9_e8f0(value);
+        pNewEnd = MoveElements_s00e9_e8f0(position, mpEnd, ++pNewEnd);
+        if (mpBegin)
+            EAFree(mpBegin);
+
+        mpBegin = pNewData;
+        mpEnd = pNewEnd;
+        mpCapacity = pNewData + nNewSize;
+    }
+}
 
 // @ 0x00e9ed00
 bool cAmbLayer::FUN_00e9ed00(cAmbienceTag* p)

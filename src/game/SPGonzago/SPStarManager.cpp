@@ -337,8 +337,8 @@ template <typename Iterator> class generic_iterator { public:
 namespace eastl {
 template <typename T> struct generic_iterator<T*> {
     T* mIterator;
-    generic_iterator(T* x) : mIterator(x) {}
-    T* base() const { return mIterator; }
+    generic_iterator(T* const& x) : mIterator(x) {}
+    T* const& base() const { return mIterator; }
     T& operator*() const { return *mIterator; }
     generic_iterator& operator++() { ++mIterator; return *this; }
 };
@@ -899,6 +899,314 @@ namespace Simulator {
 }
 // ---- items of slice s013249a0 end
 
+// ---- items moved from slices s004e3e10, s00511670, s00513930 begin
+// Forward declarations of the EASTL heap helpers whose // @ 0x... definitions follow below; the
+// partial_sort instantiations call them before their bodies appear in this file.
+namespace eastl {
+template <typename RandomAccessIterator, typename Compare> void make_heap(RandomAccessIterator first, RandomAccessIterator last, Compare compare);
+template <typename RandomAccessIterator, typename Distance, typename T, typename Compare> void adjust_heap(RandomAccessIterator first, Distance topPosition, Distance heapSize, Distance position, T value, Compare compare);
+template <typename RandomAccessIterator, typename Compare> void sort_heap(RandomAccessIterator first, RandomAccessIterator last, Compare compare);
+template <typename RandomAccessIterator, typename Distance, typename T, typename Compare> void promote_heap(RandomAccessIterator first, Distance topPosition, Distance position, T value, Compare compare);
+template <typename RandomAccessIterator> void make_heap(RandomAccessIterator first, RandomAccessIterator last);
+template <typename RandomAccessIterator, typename Distance, typename T> void adjust_heap(RandomAccessIterator first, Distance topPosition, Distance heapSize, Distance position, T value);
+template <typename RandomAccessIterator> void sort_heap(RandomAccessIterator first, RandomAccessIterator last);
+}
+
+// ---- s004e3e10: vector<EA::ResourceMan::Key, sp_vector_allocator>::DoInsertValue ----
+using EA::ResourceMan::Key;
+extern "C" void* __cdecl memcpy(void*, const void*, unsigned int);   // 0x011e0744
+void operator delete(void* p);   // 0x00f47380
+extern "C" void __cdecl EASTL_allocator_deallocate(void* p);   // 0x00f47380
+Key* __cdecl uninitialized_copy_Key(Key* first, Key* last, Key* dest);   // 0x0050f8b0
+inline Key* copy_backward_KeyImpl(Key* first, Key* last, Key* resultEnd)
+{
+    while (last != first)
+        *--resultEnd = *--last;
+    return resultEnd;
+}
+inline Key* copy_backward_Key(Key* first, Key* last, Key* resultEnd)
+{
+    const bool bOutputIsPointer = false;
+    const bool bInputIsPointer = false;
+    const bool bHasTrivialCopy = false;
+    return copy_backward_KeyImpl(first, last, resultEnd);
+}
+struct KeyVector {
+    Key* mpBegin;
+    Key* mpEnd;
+    Key* mpCapacity;
+    eastl::sp_vector_allocator mAllocator;
+
+    inline Key* DoAllocate(unsigned int n) {
+        unsigned int reserved[16];
+        return n ? (Key*)EASTL_Allocate(&mAllocator, n * sizeof(Key), 4, 0) : 0;
+    }
+    inline void deallocate(void* p, unsigned int n) {
+        if (((unsigned int*)p)[-1]) {
+            void* q = p;
+            EASTL_allocator_deallocate(q);
+        }
+    }
+    inline void DoFree(Key* p, unsigned int n) {
+        if (p)
+            deallocate(p, n * sizeof(Key));
+    }
+    void DoInsertValue(Key* position, const Key& value);
+};
+
+// ---- s00511670: EASTL algorithms over the 100-byte element and Obj* ----
+struct Elem;
+namespace eastl {
+template <typename T, T v> struct integral_constant { static const T value = v; };
+typedef integral_constant<bool, true> true_type;
+typedef integral_constant<bool, false> false_type;
+template <typename T> struct has_trivial_relocate : false_type {};
+template <> struct has_trivial_relocate<unsigned int> : true_type {};
+template <typename T> struct has_trivial_assign : false_type {};
+template <typename I> struct is_generic_iterator : false_type {};
+template <typename I> struct is_generic_iterator<generic_iterator<I> > : true_type {};
+
+struct VectorBaseU32 {
+    unsigned int* mpBegin;
+    unsigned int* mpEnd;
+    unsigned int* mpCapacity;
+    unsigned int mAllocator[3];
+    ~VectorBaseU32();                                  // 0x004c0b80
+};
+struct fixed_vector_u32_16 : VectorBaseU32 {
+    unsigned int mBuffer[16];
+    fixed_vector_u32_16(const fixed_vector_u32_16& x);  // 0x0050e5f0
+    ~fixed_vector_u32_16()
+    {
+        for (unsigned int* p = mpBegin; p < mpEnd; ++p)
+            ;
+    }
+};
+
+template <typename ForwardIterator, typename T>
+inline void fill_impl(ForwardIterator first, ForwardIterator last, const T& value)
+{
+    for (; first != last; ++first)
+        *first = value;
+}
+template <typename ForwardIterator, typename T>
+void fill(ForwardIterator first, ForwardIterator last, const T& value)
+{
+    ScratchSlots_s0051_1670<7>();
+    fill_impl(first, last, value);
+}
+
+template <typename T>
+inline T* uninitialized_relocate_commit_impl(T* first, T* last, T* dest, const false_type&)
+{
+    for (; first != last; ++first, ++dest) {
+        first->~T();
+        ScratchSlots_s0051_1670<3>();
+    }
+    return dest;
+}
+template <typename T>
+T* uninitialized_relocate_commit(T* first, T* last, T* dest)
+{
+    const bool bHasTrivialRelocate = has_trivial_relocate<T>::value;
+    return uninitialized_relocate_commit_impl(first, last, dest, has_trivial_relocate<T>());
+}
+
+template <typename T>
+generic_iterator<T*> uninitialized_copy_impl(generic_iterator<const T*> first, generic_iterator<const T*> last, generic_iterator<T*> dest, const false_type&)
+{
+    generic_iterator<T*> currentDest(dest);
+    for (; first != last; ++first, ++currentDest) {
+        ::new (&*currentDest) T(*first);
+        ScratchSlots_s0051_1670<6>();
+    }
+    return currentDest;
+}
+template <typename T>
+generic_iterator<T*> uninitialized_copy_impl_v(generic_iterator<const T*> first, generic_iterator<const T*> last, generic_iterator<T*> dest, const false_type&)
+{
+    generic_iterator<T*> currentDest(dest);
+    for (; first != last; ++first, ++currentDest)
+        ::new (&*currentDest) T(*first);
+    return currentDest;
+}
+
+template <typename ForwardIterator, typename Count, typename T>
+void uninitialized_fill_n_impl(ForwardIterator first, Count n, const T& value, const false_type&)
+{
+    ForwardIterator currentDest(first);
+    for (; n > 0; --n, ++currentDest) {
+        ::new (&*currentDest) T(value);
+        ScratchSlots_s0051_1670<6>();
+    }
+}
+
+template <typename BidirectionalIterator1, typename BidirectionalIterator2>
+inline BidirectionalIterator2 copy_backward_impl(BidirectionalIterator1 first, BidirectionalIterator1 last, BidirectionalIterator2 resultEnd, const false_type&)
+{
+    while (last != first) {
+        *--resultEnd = *--last;
+        ScratchSlots_s0051_1670<7>();
+    }
+    return resultEnd;
+}
+template <typename BidirectionalIterator1, typename BidirectionalIterator2>
+BidirectionalIterator2 copy_backward(BidirectionalIterator1 first, BidirectionalIterator1 last, BidirectionalIterator2 resultEnd)
+{
+    const bool bHasTrivialAssign = has_trivial_assign<Elem>::value;
+    return copy_backward_impl(first, last, resultEnd, has_trivial_assign<Elem>());
+}
+
+template <typename InputIterator, typename ForwardIterator>
+ForwardIterator uninitialized_relocate_start(InputIterator first, InputIterator last, ForwardIterator dest, const false_type&)
+{
+    for (; first != last; ++first, ++dest) {
+        ScratchSlots_s0051_1670<6>();
+        ::new (&*dest) Elem(*first);
+    }
+    return dest;
+}
+
+template <bool bHasTrivialCopy> struct copy_impl_chooser;
+template <> struct copy_impl_chooser<true> {
+    template <typename T>
+    static T* do_copy(const T* first, const T* last, T* result)
+    {
+        return (T*)memcpy(result, first, (unsigned int)((unsigned int)last - (unsigned int)first)) + (last - first);
+    }
+};
+template <typename InputIterator, typename OutputIterator>
+inline OutputIterator copy_impl(InputIterator first, InputIterator last, OutputIterator result)
+{
+    const bool canBeMemmoved = true;
+    return copy_impl_chooser<canBeMemmoved>::do_copy(first, last, result);
+}
+template <bool bInputIsGenericIterator, bool bOutputIsGenericIterator> struct copy_generic_iterator;
+template <> struct copy_generic_iterator<true, true> {
+    template <typename InputIterator, typename OutputIterator>
+    static OutputIterator do_copy(InputIterator first, InputIterator last, OutputIterator result)
+    {
+        return OutputIterator(eastl::copy_impl(first.base(), last.base(), result.base()));
+    }
+};
+template <typename InputIterator, typename OutputIterator>
+inline OutputIterator copy(InputIterator first, InputIterator last, OutputIterator result)
+{
+    const bool bInputIsGenericIterator = is_generic_iterator<InputIterator>::value;
+    const bool bOutputIsGenericIterator = is_generic_iterator<OutputIterator>::value;
+    return copy_generic_iterator<bInputIsGenericIterator, bOutputIsGenericIterator>::do_copy(first, last, result);
+}
+template <typename InputIterator, typename ForwardIterator>
+inline ForwardIterator uninitialized_copy_impl(InputIterator first, InputIterator last, ForwardIterator dest, true_type)
+{
+    return eastl::copy(first, last, dest);
+}
+template <typename First, typename Last, typename Result>
+Result uninitialized_copy_ptr(First first, Last last, Result result)
+{
+    const generic_iterator<Result> i(uninitialized_copy_impl(generic_iterator<First>(first),
+                                                              generic_iterator<Last>(last),
+                                                              generic_iterator<Result>(result),
+                                                              has_trivial_relocate<unsigned int>()));
+    return i.base();
+}
+}
+struct Elem {
+    eastl::fixed_vector_u32_16 mList;   // +0x00
+    float mA;                           // +0x58
+    float mB;                           // +0x5c
+    float mC;                           // +0x60
+    Elem& operator=(const Elem& x);     // 0x0050f210
+};
+struct Vec3i_s00512050 { unsigned int x, y, z; };
+struct ExtentCompare {
+    bool mbAscending;
+    __forceinline bool operator()(const Obj* a, const Obj* b) const
+    {
+        float extentA = a->mMax - a->mMin;
+        float extentB = b->mMax - b->mMin;
+        if (mbAscending)
+            return extentA < extentB;
+        else
+            return extentA > extentB;
+    }
+};
+
+// ---- s00513930: eastl::vector<T>::erase ----
+namespace eastl {
+template <typename T>
+class vector_s00513930 { public:
+    T* mpBegin;
+    T* mpEnd;
+    T* mpCapacity;
+    unsigned int mAllocator[2];   // +0x0c
+
+    T* erase(T* first, T* last);
+};
+template <typename T>
+inline void destruct_s00513930(T* first, T* last)
+{
+    for (; first < last; ++first)
+        first->~T();
+}
+template <bool bHasTrivialCopy> struct copy_impl_chooser_s00513930;
+template <> struct copy_impl_chooser_s00513930<true> {
+    template <typename T>
+    static T* do_copy(const T* first, const T* last, T* result)
+    {
+        return (T*)memcpy(result, first, (unsigned int)((unsigned int)last - (unsigned int)first)) + (last - first);
+    }
+};
+template <typename InputIterator, typename OutputIterator>
+inline OutputIterator copy_impl_s00513930(InputIterator first, InputIterator last, OutputIterator result)
+{
+    const bool canBeMemmoved = true;
+    return copy_impl_chooser_s00513930<canBeMemmoved>::do_copy(first, last, result);
+}
+template <bool bInputIsGenericIterator, bool bOutputIsGenericIterator> struct copy_generic_iterator_s00513930;
+template <> struct copy_generic_iterator_s00513930<false, false> {
+    template <typename InputIterator, typename OutputIterator>
+    static OutputIterator do_copy(InputIterator first, InputIterator last, OutputIterator result)
+    {
+        return eastl::copy_impl_s00513930(first, last, result);
+    }
+};
+template <typename InputIterator, typename OutputIterator>
+inline OutputIterator copy_s00513930(InputIterator first, InputIterator last, OutputIterator result)
+{
+    const bool bInputIsGenericIterator = false;
+    const bool bOutputIsGenericIterator = false;
+    return copy_generic_iterator_s00513930<bInputIsGenericIterator, bOutputIsGenericIterator>::do_copy(first, last, result);
+}
+}
+// ---- items moved from slices end
+
+// @ 0x004e3e10
+void KeyVector::DoInsertValue(Key* position, const Key& value)
+{
+    if (mpEnd != mpCapacity) {
+        const Key* pValue = &value;
+        if ((pValue >= position) && (pValue < mpEnd))
+            ++pValue;
+        ::new(mpEnd) Key(*(mpEnd - 1));
+        copy_backward_Key(position, mpEnd - 1, mpEnd);
+        *position = *pValue;
+        ++mpEnd;
+    } else {
+        const unsigned int nPrevSize = (unsigned int)(mpEnd - mpBegin);
+        const unsigned int nNewSize = (nPrevSize > 0) ? (2 * nPrevSize) : 1;
+        Key* const pNewData = DoAllocate(nNewSize);
+        Key* pNewEnd = uninitialized_copy_Key(mpBegin, position, pNewData);
+        ::new(pNewEnd) Key(value);
+        ++pNewEnd;
+        pNewEnd = uninitialized_copy_Key(position, mpEnd, pNewEnd);
+        DoFree(mpBegin, (unsigned int)(mpCapacity - mpBegin));
+        mpBegin = pNewData;
+        mpEnd = pNewEnd;
+        mpCapacity = pNewData + nNewSize;
+    }
+}
+
 // 0x0050f210: not byte-exact; the byte-exact version is the lifted one in match/slices/s0050f210/s0050f210.cpp
 Elem100& Elem100::operator=(const Elem100& x)
 {
@@ -1350,6 +1658,74 @@ Keyed** GetPartitionCmp(Keyed** first, Keyed** last, Keyed* pivot, uint8_t desc)
     }
 }
 
+// @ 0x00511670
+namespace eastl {
+template <typename RandomAccessIterator, typename Compare>
+void partial_sort(RandomAccessIterator first, RandomAccessIterator middle, RandomAccessIterator last, Compare compare)
+{
+    eastl::make_heap<RandomAccessIterator, Compare>(first, middle, compare);
+    for (RandomAccessIterator i = middle; i < last; ++i) {
+        if (compare(*i, *first)) {
+            ScratchSlots_s0051_1670<1>();
+            const Obj* temp(*i);
+            *i = *first;
+            eastl::adjust_heap<RandomAccessIterator, int, const Obj*, Compare>(first, int(0), int(middle - first), int(0), temp, compare);
+        }
+    }
+    eastl::sort_heap<RandomAccessIterator, Compare>(first, middle, compare);
+}
+template void partial_sort<const Obj**, ExtentCompare>(const Obj**, const Obj**, const Obj**, ExtentCompare);
+}  // namespace eastl
+
+// @ 0x005117d0
+namespace eastl {
+template void fill<Elem*, Elem>(Elem*, Elem*, const Elem&);
+}  // namespace eastl
+
+// @ 0x00511810
+#pragma optimize("y", off)
+extern "C" unsigned char g_013ebb38[];    // allocator
+extern "C" unsigned char g_013f116c[];    // "Skinner"
+extern "C" int __cdecl FUN_00f473a0(...);
+extern "C" int __cdecl FUN_00f473d0(...);
+
+extern "C" int __cdecl FUN_00511810(int a4, int a8, int a12, int a16)
+{
+    int v_l8;
+    int v_l12;
+    if ((unsigned int)a12 <= (unsigned int)8) {
+        v_l8 = (int)(int)FUN_00f473a0((unsigned int)a8, (unsigned int)(int)g_013f116c, (unsigned int)0, (unsigned int)0, (unsigned int)(int)g_013ebb38, (unsigned int)209);
+        return v_l8;
+    }
+        v_l12 = (int)(int)FUN_00f473d0((unsigned int)a8, (unsigned int)a12, (unsigned int)a16, (unsigned int)(int)g_013f116c, (unsigned int)0, (unsigned int)0, (unsigned int)(int)g_013ebb38, (unsigned int)229);
+        return v_l12;
+}
+#pragma optimize("y", on)
+
+// @ 0x00511880
+namespace eastl {
+template Elem* uninitialized_relocate_commit<Elem>(Elem*, Elem*, Elem*);
+}  // namespace eastl
+
+// @ 0x00511900
+namespace eastl {
+template <typename RandomAccessIterator>
+void partial_sort(RandomAccessIterator first, RandomAccessIterator middle, RandomAccessIterator last)
+{
+    eastl::make_heap<RandomAccessIterator>(first, middle);
+    for (RandomAccessIterator i = middle; i < last; ++i) {
+        if (*i < *first) {
+            ScratchSlots_s0051_1670<1>();
+            const unsigned int temp(*i);
+            *i = *first;
+            eastl::adjust_heap<RandomAccessIterator, int, unsigned int>(first, int(0), int(middle - first), int(0), temp);
+        }
+    }
+    eastl::sort_heap<RandomAccessIterator>(first, middle);
+}
+template void partial_sort<unsigned int*>(unsigned int*, unsigned int*, unsigned int*);
+}  // namespace eastl
+
 // @ 0x005119f0
 namespace eastl {
 template <typename RandomAccessIterator, typename Compare> void make_heap(RandomAccessIterator first, RandomAccessIterator last, Compare compare)
@@ -1397,6 +1773,26 @@ template <typename RandomAccessIterator, typename Compare> void sort_heap(Random
 }
 }  // namespace eastl
 
+// @ 0x00511be0
+namespace eastl {
+template generic_iterator<Elem*> uninitialized_copy_impl<Elem>(generic_iterator<const Elem*>, generic_iterator<const Elem*>, generic_iterator<Elem*>, const false_type&);
+}  // namespace eastl
+
+// @ 0x00511c80
+namespace eastl {
+template void uninitialized_fill_n_impl<generic_iterator<Elem*>, unsigned int, Elem>(generic_iterator<Elem*>, unsigned int, const Elem&, const false_type&);
+}  // namespace eastl
+
+// @ 0x00511d00
+namespace eastl {
+template Elem* copy_backward<Elem*, Elem*>(Elem*, Elem*, Elem*);
+}  // namespace eastl
+
+// @ 0x00511d50
+namespace eastl {
+template Elem* uninitialized_relocate_start<Elem*, Elem*>(Elem*, Elem*, Elem*, const false_type&);
+}  // namespace eastl
+
 // @ 0x00511dd0
 namespace eastl {
 template <typename RandomAccessIterator> void make_heap(RandomAccessIterator first, RandomAccessIterator last)
@@ -1441,6 +1837,16 @@ template <typename RandomAccessIterator> void sort_heap(RandomAccessIterator fir
         eastl::adjust_heap<RandomAccessIterator, int, uint32_t>(first, 0, (int)(last - first - 1), 0, tempBottom);
     }
 }
+}  // namespace eastl
+
+// @ 0x00511f70
+namespace eastl {
+template unsigned int* uninitialized_copy_ptr<unsigned int*, unsigned int*, unsigned int*>(unsigned int*, unsigned int*, unsigned int*);
+}  // namespace eastl
+
+// @ 0x00512050
+namespace eastl {
+template generic_iterator<Vec3i_s00512050*> uninitialized_copy_impl_v<Vec3i_s00512050>(generic_iterator<const Vec3i_s00512050*>, generic_iterator<const Vec3i_s00512050*>, generic_iterator<Vec3i_s00512050*>, const false_type&);
 }  // namespace eastl
 
 // @ 0x005120d0
@@ -1708,6 +2114,24 @@ void cDecalBuilder::Project(const Mesh& mesh, const DecalParams& params)
     else
         mBatches.back().mCount = remaining;
 }
+
+namespace eastl {
+template <typename T>
+T* vector_s00513930<T>::erase(T* first, T* last)
+{
+    T* const position = eastl::copy_s00513930(last, mpEnd, first);
+    eastl::destruct_s00513930(position, mpEnd);
+    mpEnd -= (last - first);
+    return first;
+}
+}
+
+// @ 0x00514110
+template Elem1C* eastl::vector_s00513930<Elem1C>::erase(Elem1C*, Elem1C*);
+// @ 0x00514210
+template Elem18* eastl::vector_s00513930<Elem18>::erase(Elem18*, Elem18*);
+// @ 0x00514750
+template unsigned char* eastl::vector_s00513930<unsigned char>::erase(unsigned char*, unsigned char*);
 
 // @ 0x00686320
 cPropertyListObj::~cPropertyListObj()

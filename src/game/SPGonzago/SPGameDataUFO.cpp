@@ -2457,6 +2457,406 @@ void __fastcall FUN_00c37a30(Ufo* self, void* dummy, s32 effectId)
   p->SetEffectId(effectId, r * m);
 }
 
+// ---- migrated from slice s00c37a90 (and the byte-exact lift s00c38270) ----
+namespace mig_s00c37a90 {
+
+typedef unsigned int   U32m;
+typedef unsigned char  U8m;
+typedef unsigned short U16m;
+typedef unsigned __int64 U64m;
+
+struct Vector3_s00c37a90 {
+    Vector3_s00c37a90() {}
+    Vector3_s00c37a90(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
+    Vector3_s00c37a90 operator+(const Vector3_s00c37a90& o) const { return Vector3_s00c37a90(x + o.x, y + o.y, z + o.z); }
+    Vector3_s00c37a90 Add_00c37e60(const Vector3_s00c37a90& o, const void* tag) const {
+        float rx = x + o.x; float ry = y + o.y; float rz = z + o.z;
+        Vector3_s00c37a90 r;
+        if (((U32m)tag) & 0x100) { r.x = rx; r.y = ry; r.z = rz; }
+        else if (((U32m)tag) & 0x200) { r.x = rx; r.y = ry; r.z = rz; }
+        else { r.x = rx; r.y = ry; r.z = rz; }
+        return r;
+    }
+    Vector3_s00c37a90 operator-(const Vector3_s00c37a90& o) const { return Vector3_s00c37a90(x - o.x, y - o.y, z - o.z); }
+    Vector3_s00c37a90 operator*(float s) const { return Vector3_s00c37a90(x * s, y * s, z * s); }
+    float x, y, z;
+};
+struct Quaternion_s00c37a90 { float x, y, z, w; };
+
+struct IGameData {
+    virtual void g00(); virtual void g01(); virtual void g02(); virtual void g03();
+    virtual void g04(); virtual void g05(); virtual void g06(); virtual void g07();
+    virtual void g08(); virtual void g09(); virtual void g10(); virtual void g11();
+    virtual void g12(); virtual void g13(); virtual void g14(); virtual void g15();
+    virtual void g16(); virtual void g17(); virtual void g18();
+    virtual U32m GetOwnerId();
+};
+struct cKey;
+struct ILocomotive {
+    virtual void l00(); virtual void l01(); virtual void l02(); virtual void l03();
+    virtual void l04(); virtual void l05(); virtual void l06(); virtual void l07();
+    virtual void l08(); virtual void l09(); virtual void l10(); virtual void l11();
+    virtual void l12(); virtual void l13();
+    virtual void SetPosition(const Vector3_s00c37a90&);
+    virtual void SetOrientation(const Quaternion_s00c37a90&);
+    virtual void l16(); virtual void l17(); virtual void l18(); virtual void l19();
+    virtual void l20(); virtual void l21(); virtual void l22(); virtual void l23();
+    virtual void l24(); virtual void l25(); virtual void l26(); virtual void l27();
+    virtual void l28(); virtual void l29(); virtual void l30(); virtual void l31();
+    virtual void l32(); virtual void l33(); virtual void l34(); virtual void l35();
+    virtual void l36();
+    virtual void SetModelKey(const cKey&);
+};
+struct ICombatant {
+    virtual void c00(); virtual void c01(); virtual void c02(); virtual void c03();
+    virtual void c04(); virtual void c05(); virtual void c06(); virtual void c07();
+    virtual void c08(); virtual void c09(); virtual void c10(); virtual void c11();
+    virtual void c12(); virtual void c13(); virtual void c14(); virtual void c15();
+    virtual void c16(); virtual void c17(); virtual void c18(); virtual void c19();
+    virtual void c20(); virtual void c21();
+    virtual float GetWeaponPositionF();
+};
+struct cAppModeSpace {
+    void __thiscall TransitionFromPlanetToSolar(U32m id, U32m b);
+    void __thiscall TransitionFromGalaxyToSolar();
+    void __thiscall TransitionFromCivToSpace(U32m id, U32m b);
+    void __thiscall FUN_00fde3e0(U32m a);
+    void __thiscall FUN_00fe0e10();
+};
+struct cBehaviorTreeData_s00c37a90 {
+    U32m mInt000;
+    U32m pad004[0x1cc / 4];
+    U32m mMotion1d0[0x78 / 4];
+    U32m pad248[0x3a0 / 4];
+    U32m mInt5e8;
+    U32m pad5ec[0x10 / 4];
+    U32m mFlags5fc;
+    void SetDataSet(void* pDataSet);
+};
+struct cSPTimer_s00c37a90 {
+    U32m md000[0x20 / 4];
+    void __thiscall Restart();
+    void __thiscall Stop();
+    bool __thiscall IsRunning();
+};
+struct cKey { U32m mId; U32m mType; U32m mInstance; };
+struct cListNode { cListNode* mpNext; cListNode* mpPrev; };
+struct cStarRecord;
+struct cPlanet;
+struct cEmpire;
+struct cPlanetTuning {
+    U32m pad000[0x10 / 4];
+    float mf010; U32m pad014[0x14 / 4];
+    float mf028; float mf02c; U32m pad030[0x38 / 4];
+    float mf068; float mf06c; float mf070; float mf074; float mf078; U32m pad07c[0x10 / 4];
+    float mf08c; float mf090; U32m pad094[0x20 / 4];
+    float mf0b4; float mf0b8; U32m pad0bc[8 / 4];
+    float mf0c4; U32m pad0c8[0x20 / 4];
+    float mf0e8;
+};
+struct cSPGameDataUFO_s00c37a90 {
+    void SetOffset(const Vector3_s00c37a90& offset);
+    void DeactivateBehaviorTree();
+    void SetupAI();
+    bool TickUFOBehaviorTree(float dt, double time);
+    float GetStandardSpeedForAltitude();
+    float GetMaxSpeedForAltitude();
+    void ExitToSpace();
+    U32m mpVftbl00; U32m pad004[0x30 / 4]; U32m mpVftbl34; U32m pad038[0x1ec / 4];
+    U32m mInt224; U32m pad228[0x2e0 / 4]; U32m mpVftbl508; U32m pad50c[0x30 / 4];
+    U32m mInt53c; float mf540; U32m pad544[0xa8 / 4];
+    float mf5ec; U32m pad5f0[0x1c / 4];
+    float mf60c; float mf610; float mf614; float mf618; float mf61c; float mf620;
+    U8m mb624; U8m pad625[3]; U32m pad628[0x20 / 4];
+    cSPTimer_s00c37a90 mMovementTimer; U32m pad668[0x4c / 4];
+    float mf6b4; float mf6b8; U32m pad6bc[0xc / 4];
+    cBehaviorTreeData_s00c37a90* mpBehaviorTreeData; U32m pad6cc[0x48 / 4];
+    U32m mUFOType; Vector3_s00c37a90 mNextPosition; Vector3_s00c37a90 mNextVelocity;
+    Quaternion_s00c37a90 mNextOrientation; Vector3_s00c37a90 mOffsetFromPosition;
+    U8m mbWarping; U8m pad74d[3]; Vector3_s00c37a90 mDestination;
+    U32m pad75c[2]; U32m mInt764; float mf768; U32m pad76c; cListNode mCollisions;
+    U32m pad778[8 / 4]; cKey mDesiredModelKey; U8m pad78c[0x24]; U32m mInt7b0;
+    U32m pad7b4[0x28 / 4]; U32m mFlags7dc; U32m pad7e0[0x10 / 4];
+    U32m mp7f0; float mf7f4; float mf7f8; U32m pad7fc[2];
+    U32m mp804; U32m mp808; U32m mp80c; U32m mp810; U32m mp814;
+};
+struct cMotionFrame { U32m pad000[0x54 / 4]; Vector3_s00c37a90 mFrom; Vector3_s00c37a90 mTo; };
+
+extern cPlanetTuning* g_pPlanetTuning;
+extern U32m g_pBannerListA;
+extern U32m g_pBannerListB;
+extern Vector3_s00c37a90 g_vZero;
+extern float g_f13f9428;
+extern U32m g_aui146bb58[2];
+extern U8m g_b168e564;
+extern U32m g_159fd50;
+extern U8m g_1573290;
+extern const char g_szSimulator[];
+extern const char g_szBehaviorTree[];
+void __fastcall FUN_00bcb660(cBehaviorTreeData_s00c37a90* p, void* pArg);
+void* __cdecl operator_new(U32m size, const char* pName, int a, int b, void* pAlloc, U32m line);
+void  __cdecl operator_delete(void* p);
+struct cIOStream;
+void __cdecl EA_ReadInt32(cIOStream* pStream, void* pDst, int nCount, int a);
+void __cdecl EA_ReadBool(cIOStream* pStream, bool* pDst);
+struct IObjGetStream { virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual cIOStream* GetStream(); };
+struct IStreamSource { virtual void t0(); virtual void t1(); virtual void t2(); virtual void t3(); virtual void t4(); virtual void t5(); virtual void t6(); virtual void t7(); virtual IObjGetStream* GetSource(); };
+struct IObjectStream : IStreamSource {};
+struct cVarListSerializer_s00c37a90 {
+    U32m md000[0xa14 / 4];
+    cVarListSerializer_s00c37a90(cSPGameDataUFO_s00c37a90* pOwner, void* pContext, U32m hash);
+    bool Read(IObjectStream* pStream);
+};
+struct cStarManager { U32m __thiscall GetBannerId(U32m list); cPlanet* __thiscall GetEmpireByID(U32m id); };
+struct cNounManagerForUFO { void* __thiscall GetCurrentTerrainSphere(); };
+cStarManager* __cdecl GetStarManager();
+U32m __cdecl MessageServerRaw();
+cNounManagerForUFO* __cdecl NounManager();
+U32m __cdecl GameTimeManager();
+U32m __cdecl FUN_00b3d230();
+U64m __fastcall FUN_00b316c0(void* pTime);
+U32m __cdecl ResourceMan_GetManager();
+U32m __cdecl FUN_00bc8fa0(void* p);
+void* __fastcall FUN_0105d1d0(void* pThis);
+void* __fastcall FUN_00c75770(void* pSphere);
+void* __fastcall FUN_00c30bd0(void* pEmpire);
+U32m __cdecl FUN_00ba5df0(cKey* pKey, cKey* pOut);
+U32m __cdecl GetUniverseContext();
+U32m __cdecl FUN_01021240();
+U32m __cdecl FUN_01021260();
+U32m __cdecl FUN_010212a0();
+void* __cdecl FUN_01021300();
+U32m __fastcall FUN_00c70880(void* p);
+bool __fastcall FUN_00b8d970(void* p);
+U32m __fastcall FUN_00c71e30(void* p);
+bool __cdecl IsMissionActiveAtPlanet(void* p);
+void* __fastcall FUN_00c308d0(void* pThis);
+U32m __fastcall FUN_00c30c60(void* pThis);
+void* __fastcall GetCities(void* pThis);
+U32m __cdecl FUN_00fd9c60();
+U32m __fastcall FUN_00fdd200(void* pMode);
+U32m __cdecl FUN_010666a0();
+void __fastcall FUN_01066dd0(void* pThis);
+U32m __cdecl FUN_01046fc0();
+void* __cdecl PlanetModel();
+float __fastcall FUN_00b7e4d0(void* pThis);
+U32m __cdecl FUN_00b3d360(void* p);
+void __fastcall FUN_00b7d580(void* pThis);
+U32m __fastcall FUN_00bc9980(char* pObj, float dt);
+bool __cdecl FUN_00bc8ff0(float dt, double time, U32m vtbl, void* p, void* pMotion, U32m a, U32m b, U32m c);
+void __fastcall FUN_00f924e0(void* pThis, float f);
+void __fastcall FUN_00c421b0(void* pLoco, void* pArg);
+void __fastcall FUN_00bcb3d0(cBehaviorTreeData_s00c37a90* p);
+void __fastcall FUN_00bc9ac0(cBehaviorTreeData_s00c37a90* p, IObjectStream* pStream);
+U32m __fastcall FUN_00bfc540(void* pCombatant, IObjectStream* pStream);
+U32m __fastcall FUN_00c43c10(void* pLoco, IObjectStream* pStream);
+void __fastcall FUN_00c37180(cSPGameDataUFO_s00c37a90* p, cKey* pKey, bool b);
+U32m __fastcall FUN_00b18600(cSPGameDataUFO_s00c37a90* p, IObjectStream* pStream);
+cBehaviorTreeData_s00c37a90* __fastcall FUN_00bcb2a0(cBehaviorTreeData_s00c37a90* pThis);
+U32m __cdecl FUN_00bc86e0(double t, U32m vtbl, cSPGameDataUFO_s00c37a90* p, void* pMotion, U32m a, U32m b);
+void __fastcall FUN_01045c10(void* pThis);
+struct cPlanetImpostorManager { void FUN_00b7d580(void* pPlanet); };
+cPlanetImpostorManager* PlanetImpostorManager();
+
+static __forceinline double _LenSqD(float x, float y, float z)
+{ double dz = z; double dy = y; double dx = x; return dz * dz + dy * dy + dx * dx; }
+static __forceinline float DistSq(const Vector3_s00c37a90* pa, const Vector3_s00c37a90* pb)
+{ float dx = pa->x - pb->x; float dy = pa->y - pb->y; float dz = pa->z - pb->z; return dz * dz + dy * dy + dx * dx; }
+struct cActivePlanet { U32m pad000[0x13c / 4]; U32m mp13c; };
+struct PtrVector { U32m* mpBegin; U32m* mpEnd; };
+struct Vector3Val_00c38900 { float x, y, z; Vector3Val_00c38900(const Vector3_s00c37a90& o) : x(o.x), y(o.y), z(o.z) {} Vector3Val_00c38900(const Vector3Val_00c38900& o) : x(o.x), y(o.y), z(o.z) {} };
+float PlanetDistanceScale(Vector3_s00c37a90 v);
+float PlanetDistanceScale(Vector3Val_00c38900 v);
+
+struct C_00b8d970 { int FUN_00b8d970(); };
+struct C_00c70880 { int FUN_00c70880(); };
+struct C_00c71e30 { int FUN_00c71e30(); };
+struct C_01021260 { int FUN_01021260(); };
+extern "C" int __cdecl FUN_0102adf0(...);
+
+// @ 0x00c381e0
+void cSPGameDataUFO_s00c37a90::SetOffset(const Vector3_s00c37a90& offset)
+{
+    mOffsetFromPosition = offset;
+    ((ILocomotive*)&mpVftbl34)->SetPosition(mNextPosition + mOffsetFromPosition);
+}
+
+// @ 0x00c38270
+extern "C" bool __fastcall FUN_00c38270(char* self, int edx_unused)
+{
+    (void)edx_unused;
+    int t1003; int t1004; int t1007; int t1008; int t1011; int t1016; int t1017; int t1020;
+    float t1015;
+    t1003 = (int)((int)(self));
+    t1004 = (int)((C_01021260*)((int)(self)))->FUN_01021260();
+    t1007 = (int)(t1004);
+    if (t1007 != (int)0) {
+        t1008 = (int)(t1007);
+        t1004 = (int)((C_00c70880*)(t1008))->FUN_00c70880();
+        if (t1004 != (int)1) {
+            t1011 = (int)(*(int*)((char*)(t1007) + 316));
+            if (t1011 == (int)0 || (t1004 = (int)((C_00b8d970*)(t1011))->FUN_00b8d970(), (unsigned char)(t1004) == (unsigned char)0)) {
+                if ((unsigned char)*(unsigned char*)((char*)(t1003) + 1868) != (unsigned char)0) {
+                    t1015 = (float)((float)0);
+                    if (t1015 >= (float)*(float*)((char*)(t1003) + 1344)) {
+                        t1016 = (int)(t1007);
+                        t1017 = (int)((C_00c71e30*)(t1016))->FUN_00c71e30();
+                        t1020 = (int)(t1017);
+                        t1004 = (int)FUN_01021300();
+                        if (t1020 != t1004) { return false; }
+                        t1004 = (int)FUN_0102adf0((unsigned int)(t1007));
+                        if ((unsigned char)(t1004) != (unsigned char)0) { return false; }
+                    }
+                    return true;
+                }
+            }
+        }
+    }
+    return false;
+}
+
+// @ 0x00c382e0
+void cSPGameDataUFO_s00c37a90::ExitToSpace()
+{
+    U32m planet = FUN_01021240();
+    PtrVector* pStars = (PtrVector*)FUN_00c308d0(FUN_01021300());
+    U32m bestEmpire = FUN_00c30c60(FUN_01021300());
+    float fBest = DistSq((const Vector3_s00c37a90*)GetCities((void*)bestEmpire),
+                         (const Vector3_s00c37a90*)GetCities((void*)planet));
+    for (U32m* pIter = pStars->mpBegin; pIter != pStars->mpEnd; ++pIter) {
+        U32m star = *pIter;
+        float d = DistSq((const Vector3_s00c37a90*)GetCities((void*)star),
+                         (const Vector3_s00c37a90*)GetCities((void*)planet));
+        if (fBest > d) { fBest = d; bestEmpire = star; }
+    }
+    U32m ctx = GetUniverseContext();
+    switch (ctx) {
+    case 0:
+        if (FUN_01021240() == bestEmpire && FUN_00fdd200((void*)FUN_00fd9c60()) == FUN_010212a0()) break;
+        PlanetImpostorManager()->FUN_00b7d580((void*)FUN_01021260());
+        ((cAppModeSpace*)FUN_00fd9c60())->FUN_00fde3e0(0);
+        ((cAppModeSpace*)FUN_00fd9c60())->TransitionFromPlanetToSolar(bestEmpire, 0);
+        ((cAppModeSpace*)FUN_00fd9c60())->FUN_00fe0e10();
+        break;
+    case 1:
+        ((cAppModeSpace*)FUN_00fd9c60())->TransitionFromPlanetToSolar(bestEmpire, 0);
+        ((cAppModeSpace*)FUN_00fd9c60())->FUN_00fe0e10();
+        break;
+    case 2:
+        ((cAppModeSpace*)FUN_00fd9c60())->TransitionFromGalaxyToSolar();
+        ((cAppModeSpace*)FUN_00fd9c60())->TransitionFromPlanetToSolar(bestEmpire, 0);
+        ((cAppModeSpace*)FUN_00fd9c60())->FUN_00fe0e10();
+        break;
+    }
+    FUN_01066dd0((void*)FUN_010666a0());
+    U32m ms = MessageServerRaw();
+    ((void(__thiscall*)(U32m, U32m, U32m, U32m))((void**)(*(void***)ms)[5]))(ms, 0x6174b67, 0, 0);
+    ((cAppModeSpace*)FUN_00fd9c60())->TransitionFromCivToSpace(0x64e8373, 0);
+    if (mp7f0 != 0) {
+        U32m pOld = mp7f0; mp7f0 = 0;
+        ((void(__thiscall*)(U32m))((void**)(*(void***)pOld)[1]))(pOld);
+    }
+    FUN_01045c10((void*)FUN_01046fc0());
+    mInt53c = 0;
+    float f = ((ICombatant*)&mpVftbl508)->GetWeaponPositionF();
+    FUN_00f924e0(&mpVftbl508, f);
+    mf7f4 = mf7f8;
+}
+
+void cSPGameDataUFO_s00c37a90::DeactivateBehaviorTree()
+{
+    if (mpBehaviorTreeData == 0 || mpBehaviorTreeData->mInt000 == 0) return;
+    if (FUN_00b3d230() == 0) return;
+    if (GameTimeManager() == 0) return;
+    double t = (double)(U64m)FUN_00b316c0((void*)GameTimeManager()) * g_f13f9428;
+    FUN_00bc86e0(t, mpBehaviorTreeData->mInt000, this, &mpBehaviorTreeData->mMotion1d0,
+                 mpBehaviorTreeData->mInt5e8, mpBehaviorTreeData->mFlags5fc);
+    FUN_00bcb3d0(mpBehaviorTreeData);
+}
+
+// @ 0x00c385d0
+void cSPGameDataUFO_s00c37a90::SetupAI()
+{
+    if (g_b168e564 == 0) { g_b168e564 = 1; FUN_00bc8fa0(&g_159fd50); }
+    DeactivateBehaviorTree();
+    if (mpBehaviorTreeData == 0) {
+        cBehaviorTreeData_s00c37a90* pTree = (cBehaviorTreeData_s00c37a90*)operator_new(0x670, g_szBehaviorTree, 0, 0, 0, 0);
+        if (pTree != 0) pTree = FUN_00bcb2a0(pTree);
+        else pTree = 0;
+        mpBehaviorTreeData = pTree;
+    }
+    cBehaviorTreeData_s00c37a90* pTreeData;
+    pTreeData = mpBehaviorTreeData;
+    pTreeData->SetDataSet(&g_159fd50);
+    switch (mUFOType) {
+    case 1:  mpBehaviorTreeData->mFlags5fc |= 4; return;
+    case 2:  mpBehaviorTreeData->mFlags5fc |= 8; return;
+    case 3:  mpBehaviorTreeData->mFlags5fc |= 0x10; return;
+    case 4:  mpBehaviorTreeData->mFlags5fc |= 0x20; return;
+    case 5:  mpBehaviorTreeData->mFlags5fc |= 0x80; return;
+    case 6:  mpBehaviorTreeData->mFlags5fc |= 0x100; return;
+    case 7:  mpBehaviorTreeData->mFlags5fc |= 2; return;
+    case 8:  mpBehaviorTreeData->mFlags5fc |= 0x200; return;
+    case 9:  mpBehaviorTreeData->mFlags5fc |= 0x400; return;
+    case 10: mpBehaviorTreeData->mFlags5fc |= 0x800; return;
+    case 11: mpBehaviorTreeData->mFlags5fc |= 0x10000; return;
+    }
+}
+
+// @ 0x00c38740
+bool cSPGameDataUFO_s00c37a90::TickUFOBehaviorTree(float dt, double time)
+{
+    if (mpBehaviorTreeData == 0 || mpBehaviorTreeData->mInt000 == 0) return false;
+    U32m nFlags = mpBehaviorTreeData->mFlags5fc;
+    U32m nResult = FUN_00bc9980((char*)mpBehaviorTreeData + 8, dt);
+    cBehaviorTreeData_s00c37a90* tree = mpBehaviorTreeData;
+    U32m treeValue = tree->mInt5e8;
+    void* motion = &tree->mMotion1d0;
+    return FUN_00bc8ff0(dt, time, tree->mInt000, this, motion, treeValue, nFlags, nResult);
+}
+
+float PlanetDistanceScale(Vector3_s00c37a90 v)
+{
+    float fDist = (float)sqrt((double)v.x * v.x + (double)v.y * v.y + (double)v.z * v.z);
+    float fRaw = fDist - FUN_00b7e4d0(PlanetModel());
+    fRaw /= g_pPlanetTuning->mf010;
+    float fMin = 0.0f;
+    float fMax = 1.0f;
+    float fT = SseClamp(fRaw, fMin, fMax);
+    return (float)((g_pPlanetTuning->mf090 - 1.0) * fT + 1.0);
+}
+
+// @ 0x00c38840
+float cSPGameDataUFO_s00c37a90::GetStandardSpeedForAltitude()
+{
+    float fBase;
+    switch (mUFOType) {
+    case 0: fBase = g_pPlanetTuning->mf068; break;
+    case 3: fBase = g_pPlanetTuning->mf078; break;
+    case 2: fBase = g_pPlanetTuning->mf070; break;
+    case 4: fBase = g_pPlanetTuning->mf08c; break;
+    case 1: fBase = g_pPlanetTuning->mf074; break;
+    default: fBase = g_pPlanetTuning->mf06c; break;
+    }
+    fBase *= PlanetDistanceScale(*(const Vector3Val_00c38900*)&mNextPosition);
+    return fBase * mf6b4;
+}
+
+// @ 0x00c38900
+float cSPGameDataUFO_s00c37a90::GetMaxSpeedForAltitude()
+{
+    cPlanetTuning* pTuning = g_pPlanetTuning;
+    float fBase;
+    if (mUFOType == 0) fBase = pTuning->mf0b4;
+    else fBase = pTuning->mf0b8;
+    if (GetUniverseContext() == 0)
+        fBase = (float)((fabs(mf5ec) / pTuning->mf0e8) * (pTuning->mf0c4 - 1.0) + 1.0) * fBase;
+    fBase *= PlanetDistanceScale(*(const Vector3Val_00c38900*)&mNextPosition);
+    return fBase * mf6b8;
+}
+
+} // namespace mig_s00c37a90
+
 // @ 0x00c389f0
 namespace SP { struct cSpaceshipUFO {
     uint8_t    vft[4];                     // +0x000
@@ -2745,6 +3145,284 @@ extern "C" void enableWeapon(int toolID, int weaponLevel, IRefObject_s00c3_a180*
     ((Fn0104e340*)SP::ToolManager())->f(pEntry, ppSlot);
 }
 
+// ---- migrated from slice s00c3a180 ----
+namespace mig_s00c3a180 {
+
+typedef unsigned int U32a;
+typedef unsigned char U8a;
+typedef int S32a;
+
+struct Vector3_s00c3a180 { float x, y, z; Vector3_s00c3a180() {} Vector3_s00c3a180(float ax, float ay, float az) : x(ax), y(ay), z(az) {} };
+struct IRefObject_s00c3a180 { virtual void q00(); virtual int AddRef(); virtual int Release(); };
+extern float gF_146bb70;
+extern float* gTuningPtr_0168df68;
+int   __cdecl GetUniverseContext();
+void* __cdecl IsArchivedState();
+struct cEmpireRef;
+struct cStarManager { cEmpireRef* __thiscall GetEmpireByID(unsigned int id); };
+cStarManager* __cdecl StarManager();
+void* __cdecl GetSpaceCombatTuning();
+int   __cdecl GetPropertyAsFloatArray(void*, int, int*, float**);
+struct cSPToolManager { void __thiscall UseToolStop(void* pTool); };
+cSPToolManager* __cdecl ToolManager();
+struct cGameNounManager_s00c3a180 { void __thiscall RemoveNoun(void* pNoun); };
+cGameNounManager_s00c3a180* __cdecl NounManager();
+void  __cdecl RemoveHandler(void*, void*, void*, void*, void*);
+void  __cdecl FUN_0059aed0(void*, void*, void*);
+float* __cdecl FUN_006985b0(Vector3_s00c3a180*, const Vector3_s00c3a180*);
+void* __cdecl FUN_0069b440(void*, const void*, const void*);
+void* __cdecl FUN_00472b80(void*, void*, int);
+struct cSPSpaceCombatTuning { int __thiscall GetWeaponLevel(float x, float y, float z); };
+int   __fastcall cEmpire_GetWeaponryLevel(void* pEmpire);
+float* __cdecl cCivData_GetCities(void* pCiv);
+void  __cdecl FUN_006a0ae0(void* pVector, int id, int* pCount, int* pBase);
+struct Fn00bc3110 { void __thiscall f(); };
+struct Fn0104bd50 { char __thiscall f(); };
+struct Fn0104e340 { char __thiscall f(unsigned int toolId); };
+struct FnB183F0 { char __thiscall f(int arg); };
+static const int kPropWeaponSet01 = 0x578ec62;
+static const int kPropWeaponSet02 = 0x578ec6c;
+static const int kPropWeaponSet03 = 0x6170f29;
+static const int kPropWeaponSet04 = 0x6170f3a;
+static const int kPropWeaponSet05 = 0x6170f38;
+static const int kPropWeaponSet06 = 0x587348d;
+static const int kPropWeaponSet07 = 0x580b099;
+static const int kPropWeaponSet08 = 0x58734a1;
+static const int kPropWeaponSet09 = 0x578ec76;
+
+static inline void vcall_release8(IRefObject_s00c3a180* p)
+{ (*(void (__thiscall**)(void*))((U8a*)*(void**)p + 0x8))(p); }
+static inline void vcall_addref4(IRefObject_s00c3a180* p)
+{ (*(void (__thiscall**)(void*))((U8a*)*(void**)p + 0x4))(p); }
+static void HolderAssign(IRefObject_s00c3a180** ppDst, IRefObject_s00c3a180* pSrc)
+{
+    IRefObject_s00c3a180* pOld = *ppDst;
+    if (pSrc == pOld) return;
+    if (pSrc != 0) vcall_addref4(pSrc);
+    *ppDst = pSrc;
+    if (pOld != 0) vcall_release8(pOld);
+}
+
+struct cSPGameDataUFO_s00c3a180 {
+    void* mpVftbl0;
+    U8a pad004[48];
+    void* mpVftbl34;
+    U8a pad038[0x288 - 0x38];
+    IRefObject_s00c3a180* mp288;
+    U8a pad28c[0x508 - 0x28c];
+    void* mpVftbl508;
+    U8a pad50c[0x5f4 - 0x50c];
+    float mDestZ;
+    float mDestX;
+    float mDestY;
+    U8a pad600[0x648 - 0x600];
+    U8a mTimer648[0x20];
+    U8a pad668[0x68c - 0x668];
+    IRefObject_s00c3a180* mp68c;
+    U8a pad690[0x710 - 0x690];
+    IRefObject_s00c3a180* mp710;
+    int   mUFOType;
+    float mCurX;
+    float mCurY;
+    float mCurZ;
+    U8a pad724[0x74c - 0x724];
+    U8a mb74c;
+    U8a pad74d[3];
+    Vector3_s00c3a180 mDestination;
+    IRefObject_s00c3a180* mp75c;
+    IRefObject_s00c3a180* mp760;
+    U8a pad764[0x790 - 0x764];
+    IRefObject_s00c3a180* mp790;
+    IRefObject_s00c3a180* mp794;
+    IRefObject_s00c3a180* mp798;
+    IRefObject_s00c3a180* mp79c;
+    IRefObject_s00c3a180* mp7a0;
+    IRefObject_s00c3a180* mp7a4;
+    IRefObject_s00c3a180* mp7a8;
+    IRefObject_s00c3a180* mp7ac;
+    void* mp7b0;
+    U8a pad7b4[0x7bc - 0x7b4];
+    int   mInt7bc;
+    U8a pad7c0[0x7d8 - 0x7c0];
+    IRefObject_s00c3a180* mp7d8;
+    U8a pad7dc[0x7f0 - 0x7dc];
+    IRefObject_s00c3a180* mp7f0;
+    U8a pad7f4[0x800 - 0x7f4];
+    void* mp800;
+    void* mp804;
+    void* mp808;
+    void* mp80c;
+    int   md810;
+    int   md814;
+    void OnContextChange(int context);
+    void SetFacing(const Vector3_s00c3a180* pFacing, const Vector3_s00c3a180* pUp);
+    float GetContextScale();
+};
+
+void enableWeapon(int toolID, int weaponLevel, IRefObject_s00c3a180** ppSlot)
+{
+    int base  = 0;
+    int count = 0;
+    void* pTuning = GetSpaceCombatTuning();
+    FUN_006a0ae0(*(void**)((U8a*)pTuning + 8), toolID, &count, &base);
+    if (count <= weaponLevel)
+    {
+        if (count > 0) weaponLevel = count - 1;
+        if (count <= weaponLevel) return;
+    }
+    void* pEntry = (void*)(base + weaponLevel * 0xc);
+    IRefObject_s00c3a180* pOld = *ppSlot;
+    if (pOld != 0) { *ppSlot = 0; vcall_release8(pOld); }
+    void* pEntryResult = (void*)ToolManager();
+    ((Fn0104e340*)pEntryResult)->f((unsigned int)(U32a)pEntry);
+}
+
+// @ 0x00c3a2b0
+void cSPGameDataUFO_s00c3a180::OnContextChange(int context)
+{
+    void* pCiv = IsArchivedState();
+    int objID = (*(int (__thiscall**)(cSPGameDataUFO_s00c3a180*))((U8a*)this->mpVftbl0 + 0x4c))(this);
+    cEmpireRef* pEmpire = StarManager()->GetEmpireByID((unsigned int)objID);
+    int weaponLevel;
+    if (pEmpire != 0) {
+        weaponLevel = cEmpire_GetWeaponryLevel(pEmpire);
+    } else if (this->mp7b0 != 0) {
+        float* pPos = cCivData_GetCities(this->mp7b0);
+        void* pTuning = GetSpaceCombatTuning();
+        weaponLevel = ((cSPSpaceCombatTuning*)pTuning)->GetWeaponLevel(pPos[0], pPos[1], pPos[2]);
+    } else if (pCiv != 0) {
+        float* pPos = cCivData_GetCities(pCiv);
+        void* pTuning = GetSpaceCombatTuning();
+        weaponLevel = ((cSPSpaceCombatTuning*)pTuning)->GetWeaponLevel(pPos[0], pPos[1], pPos[2]);
+    } else {
+        weaponLevel = 0;
+    }
+    if (this->mp790 != 0 && ((Fn0104bd50*)this->mp790)->f()) {
+        IRefObject_s00c3a180* pTool = this->mp790;
+        ToolManager()->UseToolStop(pTool);
+    }
+    HolderAssign(&this->mp7a0, this->mp7a0);
+    HolderAssign(&this->mp79c, this->mp7a0);
+    HolderAssign(&this->mp798, this->mp79c);
+    HolderAssign(&this->mp794, this->mp798);
+    HolderAssign(&this->mp790, this->mp794);
+    if (context == 0) {
+        if (this->mUFOType == 3) {
+            enableWeapon(kPropWeaponSet01, weaponLevel, &this->mp7a0);
+            enableWeapon(kPropWeaponSet02, weaponLevel, &this->mp798);
+        } else if (this->mUFOType == 8) {
+            enableWeapon(kPropWeaponSet03, weaponLevel, &this->mp7a0);
+            enableWeapon(kPropWeaponSet04, weaponLevel, &this->mp798);
+            enableWeapon(kPropWeaponSet05, weaponLevel, &this->mp79c);
+        }
+    } else if (context == 1) {
+        if (this->mUFOType == 3) enableWeapon(kPropWeaponSet06, weaponLevel, &this->mp7a0);
+        else if (this->mUFOType == 8) enableWeapon(kPropWeaponSet07, weaponLevel, &this->mp7a0);
+    } else if (context == 2) {
+        if (this->mUFOType == 3) enableWeapon(kPropWeaponSet08, weaponLevel, &this->mp7a0);
+        else if (this->mUFOType == 8) enableWeapon(kPropWeaponSet09, weaponLevel, &this->mp7a0);
+    }
+}
+
+// @ 0x00c3aa40
+void cSPGameDataUFO_s00c3a180::SetFacing(const Vector3_s00c3a180* pFacing, const Vector3_s00c3a180* pUp)
+{
+    Vector3_s00c3a180 basis;
+    FUN_0059aed0(&basis, (void*)0x015731b0, (void*)pUp);
+
+    float invLen = 1.0f / sqrtf(pFacing->x * pFacing->x +
+                                 pFacing->y * pFacing->y +
+                                 pFacing->z * pFacing->z);
+
+    Vector3_s00c3a180 unit;
+    unit.x = pFacing->x * invLen;
+    unit.y = pFacing->y * invLen;
+    unit.z = pFacing->z * invLen;
+
+    this->mb74c = 0;
+    ((Fn00bc3110*)this->mTimer648)->f();        // cSPTimer::Stop
+
+    this->mDestination = unit;
+
+    (*(void (__thiscall**)(void*, const Vector3_s00c3a180*))
+        ((U8a*)*(void**)this->mpVftbl34 + 0x38))(this->mpVftbl34, pFacing);
+
+    this->mCurX = pFacing->x;
+    this->mCurY = pFacing->y;
+    this->mCurZ = pFacing->z;
+
+    float dot = unit.x * basis.x + unit.y * basis.y + unit.z * basis.z;
+    float oy  = basis.y - unit.y * dot;         // -> +0x5fc
+    float oz  = basis.z - unit.z * dot;         // -> +0x5f4
+    float ox  = basis.x - unit.x * dot;         // -> +0x5f8
+
+    this->mDestZ = oz;
+    this->mDestX = ox;
+    this->mDestY = oy;
+
+    if (ox * ox + oy * oy + oz * oz < gF_146bb70)
+    {
+        Vector3_s00c3a180 ortho;
+        FUN_006985b0(&ortho, &basis);
+        float l2 = 1.0f / sqrtf(ortho.x * ortho.x + ortho.y * ortho.y + ortho.z * ortho.z);
+        ox = ortho.x * l2;
+        oy = ortho.y * l2;
+        oz = ortho.z * l2;
+        this->mDestZ = oz;
+        this->mDestX = ox;
+        this->mDestY = oy;
+    }
+
+    float mtx[9];
+    FUN_0069b440(mtx, &basis, &unit);
+    float quat[4];
+    FUN_00472b80(quat, mtx, 0);
+    (*(float*)((U8a*)this + 0x730)) = quat[0];
+    (*(float*)((U8a*)this + 0x734)) = quat[1];
+    (*(float*)((U8a*)this + 0x738)) = quat[2];
+    (*(float*)((U8a*)this + 0x73c)) = quat[3];
+}
+
+// @ 0x00c3ad40
+float cSPGameDataUFO_s00c3a180::GetContextScale()
+{
+    float* pTuning = gTuningPtr_0168df68;
+    switch (this->mUFOType)
+    {
+    case 1:
+        return pTuning[0x38 / 4];
+    case 2:
+        if (GetUniverseContext() == 2)
+            return pTuning[0x48 / 4];
+        return pTuning[0x34 / 4];
+    case 3:
+        return pTuning[0x3c / 4];
+    case 4:
+        if (GetUniverseContext() == 2)
+            return pTuning[0x44 / 4];
+        return pTuning[0x30 / 4];
+    case 5:
+        break;
+    case 6:
+        if (GetUniverseContext() == 2)
+            return pTuning[0x50 / 4];
+        return pTuning[0x40 / 4];
+    case 7:
+        break;
+    case 8:
+        break;
+    case 9:
+        if (GetUniverseContext() == 2)
+            return pTuning[0x4c / 4];
+        break;
+    default:
+        break;
+    }
+    return pTuning[0x64 / 4];
+}
+
+} // namespace mig_s00c3a180
+
 // @ 0x00c3a9f0
 char cSPGameDataUFO_s00c3_a180::Initialize()
 {
@@ -3027,6 +3705,166 @@ int cSPGameDataUFO::GetNextCollision(Vector3* pOut)
     }
     return 0;
 }
+
+// ---- migrated from slice s00c3bfe0 (partial reconstruction) ----
+namespace mig_s00c3bfe0 {
+
+typedef unsigned int   U32p;
+typedef unsigned char  U8p;
+typedef unsigned short U16p;
+
+struct IRefObject_s00c3bfe0 {};
+struct RefHolder_s00c3bfe0 { IRefObject_s00c3bfe0* mpObject; };
+struct GlobalInvOwner { U32p md00[0xc]; void* mp30; };
+
+void* __cdecl FUN_00b3d300();        // NounManager
+void* __cdecl FUN_00ffbe50();        // GetUFOSimulator
+void* __cdecl FUN_00b3d4d0();        // GetTriggerMgr
+int   __cdecl FUN_01021080();        // GetUniverseContext
+void* __cdecl FUN_0067ddd0();        // EffectsManager
+void* __cdecl FUN_01002bd0();        // SpaceGameGet
+void* __cdecl FUN_010666a0();
+void* __cdecl FUN_004a9b40(void*, void*);
+void* __cdecl FUN_00b3d390();        // ToolManager
+extern GlobalInvOwner* g_pInvOwner16e0d08;
+extern float gF_168e534;
+
+struct Fn00f67d90 { void* __thiscall f(); };
+struct Fn00a1ad60 { void* __thiscall f(); };
+struct Fn0108db30 { void* __thiscall f(); };
+struct Fn00ff3f00 { void* __thiscall f(); };
+static inline void* FUN_00f67d90(void* self) { return ((Fn00f67d90*)self)->f(); }
+static inline void* FUN_00a1ad60(void* self) { return ((Fn00a1ad60*)self)->f(); }
+static inline void* FUN_0108db30(void* self) { return ((Fn0108db30*)self)->f(); }
+static inline void* FUN_00ff3f00(void* self) { return ((Fn00ff3f00*)self)->f(); }
+
+struct FnAD79D0  { void __thiscall f(void*, void*); };
+struct FnAD7AD0  { void __thiscall f(); };
+struct FnAE09B0  { void __thiscall f(int, void*, int); };
+struct FnAE0930  { void __thiscall f(const char*, int, int, int, int, int); };
+struct Fn1066D60 { void __thiscall f(); };
+struct Fn41CB40  { void __thiscall f(void*); };
+struct Fn104BD50p { int __thiscall f(); };
+struct FnToolMgr { void __thiscall f(void*); };
+
+struct cSPGameDataUFO_s00c3bfe0 {
+    RefHolder_s00c3bfe0 mRef7f0;
+    U8p mb77c;
+    U8p mb77d;
+    void* mp780;
+    void* mp788;
+    void StartPlayerDeathSequence();
+};
+
+// @ 0x00c3c520
+void cSPGameDataUFO_s00c3bfe0::StartPlayerDeathSequence()
+{
+    U32p camBlock[0x18];
+
+    void* nm = FUN_00b3d300();
+    FUN_00f67d90(nm);
+    void* inv = FUN_00a1ad60(FUN_00ffbe50());
+    g_pInvOwner16e0d08->mp30 = inv;
+
+    void* invA = FUN_00a1ad60(FUN_00ffbe50());
+    void* invB = FUN_00a1ad60(FUN_00ffbe50());
+    void* subA = (char*)invA + 0x34;
+    void* subB = (char*)invB + 0x34;
+    typedef void* (__thiscall* VGet)(void*);
+    void* argA = ((VGet)(*(void**)(*(char**)subA + 0x30)))(subA);
+    void* argB = ((VGet)(*(void**)(*(char**)subB + 0x2c)))(subB);
+    ((FnAD79D0*)camBlock)->f(argA, argB);
+
+    void* invF = FUN_00a1ad60(FUN_00ffbe50());
+    void* subF = (char*)invF + 0x34;
+    float fA = ((float (__thiscall*)(void*))(*(void**)(*(char**)subF + 0x74)))(subF);
+    void* invG = FUN_00a1ad60(FUN_00ffbe50());
+    void* subG = (char*)invG + 0x34;
+    float fB = ((float (__thiscall*)(void*))(*(void**)(*(char**)subG + 0x70)))(subG);
+    *(float*)&camBlock[7] = fA;
+    *(float*)&camBlock[8] = fB;
+
+    ((FnAE09B0*)FUN_00b3d4d0())->f(0x14a4c5f5, camBlock, 0);
+
+    void* cnt = FUN_0108db30(FUN_00ffbe50());
+    const char* trig;
+    if (*(int*)cnt == (int)cnt) {
+        int ctx = FUN_01021080();
+        trig = (ctx == 2) ? "SPG_PlayerDestroyed_PrePosse_Galaxy"
+                          : "SPG_PlayerDestroyed_PrePosse_NotGalaxy";
+    } else {
+        trig = "SPG_PlayerDestroyed_PostPosse";
+    }
+    ((FnAE0930*)FUN_00b3d4d0())->f(trig, 1, 0, 0, 0, 0);
+
+    void* effects = FUN_0067ddd0();
+    if (mRef7f0.mpObject != 0) {
+        IRefObject_s00c3bfe0* pOld = mRef7f0.mpObject;
+        mRef7f0.mpObject = 0;
+        ((void (__thiscall*)(void*))(*(void**)(*(char**)pOld + 4)))(pOld);
+    }
+    ((void (__thiscall*)(void*, int, int, RefHolder_s00c3bfe0*))(*(void**)(*(char**)effects + 0x2c)))
+        (effects, 0x4d42643, 0, &mRef7f0);
+
+    void* p66a0 = FUN_010666a0();
+    ((Fn1066D60*)p66a0)->f();
+
+    if (mb77c) {
+        mb77c = 0;
+        mb77d = 1;
+    }
+
+    void* tool = FUN_00ff3f00(FUN_00a1ad60(FUN_01002bd0()));
+    if (tool != 0) {
+        ((void (__thiscall*)(void*))(*(void**)(*(char**)tool + 4)))(tool);
+        if (((Fn104BD50p*)tool)->f()) {
+            ((FnToolMgr*)FUN_00b3d390())->f(tool);
+        }
+    }
+
+    if (mRef7f0.mpObject != 0) {
+        IRefObject_s00c3bfe0* p = mRef7f0.mpObject;
+        U32p pair[2];
+        pair[0] = (U32p)mp780;
+        pair[1] = (U32p)mp788;
+        ((void (__thiscall*)(void*, int, void*, int))(*(void**)(*(char**)p + 0x48)))
+            (p, 6, pair, 2);
+
+        void* loco = (char*)this + 0x34;
+        float trans;
+        trans = ((float (__thiscall*)(void*))(*(void**)(*(char**)((char*)this + 0x34) + 0x34)))(loco);
+        ((void (__thiscall*)(void*, int, void*, int))(*(void**)(*(char**)p + 0x44)))
+            (p, 1, &trans, 1);
+
+        U32p mat[9];
+        ((Fn41CB40*)mat)->f(&gF_168e534);
+        void* q = ((void* (__thiscall*)(void*))(*(void**)(*(char**)((char*)this + 0x34) + 0x30)))(loco);
+        U32p qt[9];
+        void* pm = FUN_004a9b40(qt, q);
+        memcpy(mat, pm, 36);
+
+        void* v = ((void* (__thiscall*)(void*))(*(void**)(*(char**)((char*)this + 0x34) + 0x2c)))(loco);
+        struct ActionArg {
+            U16p flags; U16p count; U32p v0; U32p v1; U32p v2; float f;
+        };
+        ActionArg aa;
+        aa.flags = 4;
+        aa.count = 2;
+        aa.v0 = ((U32p*)v)[0];
+        aa.v1 = ((U32p*)v)[1];
+        aa.v2 = ((U32p*)v)[2];
+        aa.f = trans;
+        ((void (__thiscall*)(void*, ActionArg*))(*(void**)(*(char**)p + 0x18)))(p, &aa);
+        ((void (__thiscall*)(void*, int))(*(void**)(*(char**)p + 8)))(p, 0);
+    }
+
+    if (tool != 0)
+        ((void (__thiscall*)(void*))(*(void**)(*(char**)tool + 8)))(tool);
+
+    ((FnAD7AD0*)camBlock)->f();
+}
+
+} // namespace mig_s00c3bfe0
 
 // @ 0x00c3c810
 void __stdcall FUN_00c3c810(ListNodeBase* pHead, const CollisionInfo* pValue)

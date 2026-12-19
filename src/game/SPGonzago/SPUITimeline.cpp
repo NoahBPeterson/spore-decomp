@@ -4306,6 +4306,138 @@ IVec* FUN_00e398e0(u32 id, Vector3* p2, Vector3* p3, Vector3* p4, u32 v1, u32 v2
   return first;
 }
 
+// ---- items of slice s00e39ab0 (editor data record construction) ----
+struct IntVector_s00e3_9ab0 {
+    uint8_t   mPad00[0x0c];
+    uint32_t* mpData;                                    // +0x0c
+    void resize(uint32_t count);                         // 0x007eb820
+};
+struct cVectorAllocator_s00e3_9ab0 {
+    IntVector_s00e3_9ab0* AllocVector(int kind, int flags);   // 0x007ec160
+};
+struct cGalaxyOriginProvider_s00e3_9ab0 {
+    void* GetGalaxyOrigin();                             // 0x00c30c80
+};
+struct cLivingUniverse_s00e3_9ab0 {
+    uint8_t  mPad000[0x84];
+    uint32_t mEmpireID;                                  // +0x84
+};
+struct cGameTimeManager_s00e3_9ab0 {
+    uint64_t GetTime();                                  // 0x00b316c0
+};
+struct cStarManager_s00e3_9ab0 {
+    void* GetEmpireByID(uint32_t empireID);              // 0x00ba9370 (thiscall, ret 4)
+};
+struct cHomePlanet_s00e3_9ab0 {
+    uint32_t GetPlanetID();                              // 0x00ce6950
+};
+uint32_t GetCurrentGameMode_s00e3_9ab0();                // 0x00b5b800
+cLivingUniverse_s00e3_9ab0* GetLivingUniverse_s00e3_9ab0();  // 0x01021300
+cLivingUniverse_s00e3_9ab0* GetHomeUniverse_s00e3_9ab0();    // 0x01021370
+cVectorAllocator_s00e3_9ab0* GetVectorAllocator_s00e3_9ab0();  // 0x0067de90
+cGameTimeManager_s00e3_9ab0* GameTimeManager_s00e3_9ab0();   // 0x00b3d380
+cStarManager_s00e3_9ab0* StarManagerForEmpire_s00e3_9ab0();  // 0x00b3d2a0
+float RandomFloatRange_s00e3_9ab0(float lo, float hi);     // 0x00572a10
+
+// @ 0x00e39ab0
+IntVector_s00e3_9ab0* FUN_00e39ab0(uint32_t objectID, void* pOwner, int* pPosition, uint32_t* pRotation,
+                                   int planetID, uint32_t terrainKey, uint32_t* pRotation2,
+                                   int* pPosition2)
+{
+    IntVector_s00e3_9ab0* pResult = 0;
+
+    bool bHomeMode = false;
+    if (GetCurrentGameMode_s00e3_9ab0() == 0x1654c05 || GetCurrentGameMode_s00e3_9ab0() == 0xdbdba1)
+        bHomeMode = true;
+
+    uint32_t* pPlayerOrigin = (uint32_t*)((char*)((cGalaxyOriginProvider_s00e3_9ab0*)GetLivingUniverse_s00e3_9ab0())
+                                               ->GetGalaxyOrigin() + 0x504);
+    uint32_t playerEmpireID = GetLivingUniverse_s00e3_9ab0()->mEmpireID;
+    uint32_t ownerEmpireID = 0;
+    if (pOwner != 0)
+        ownerEmpireID = *(uint32_t*)((char*)pOwner + 0x84);
+
+    int pos[3];
+    pos[0] = pPosition[0];
+    pos[1] = pPosition[1];
+    pos[2] = pPosition[2];
+    if (pPosition[0] == 0 && pPosition[1] == 0 && pos[2] == 0 && pOwner != 0) {
+        uint32_t* pOwnerOrigin = (uint32_t*)((char*)((cGalaxyOriginProvider_s00e3_9ab0*)pOwner)
+                                                  ->GetGalaxyOrigin() + 0x504);
+        pos[0] = (int)pOwnerOrigin[0];
+        pos[1] = (int)pOwnerOrigin[1];
+        pos[2] = (int)pOwnerOrigin[2];
+    }
+
+    if (planetID == 0)
+        planetID = (int)((cHomePlanet_s00e3_9ab0*)GetHomeUniverse_s00e3_9ab0())->GetPlanetID();
+
+    cVectorAllocator_s00e3_9ab0* pAlloc = GetVectorAllocator_s00e3_9ab0();
+    if (pAlloc != 0) {
+        pResult = pAlloc->AllocVector(0xc, 0);
+        pResult->resize(0x1b);
+        pResult->mpData[0] = objectID;
+        pResult->mpData[1] = 0;
+        pResult->mpData[2] = (uint32_t)(GameTimeManager_s00e3_9ab0()->GetTime() / 1000);
+        if (pPosition2[0] == 0 && pPosition2[1] == 0 && pPosition2[2] == 0) {
+            pResult->mpData[3] = pPlayerOrigin[1];
+            pResult->mpData[4] = pPlayerOrigin[0];
+            pResult->mpData[5] = pPlayerOrigin[2];
+        } else {
+            pResult->mpData[3] = (uint32_t)pPosition2[1];
+            pResult->mpData[4] = (uint32_t)pPosition2[0];
+            pResult->mpData[5] = (uint32_t)pPosition2[2];
+        }
+        pResult->mpData[6]  = (uint32_t)pos[1];
+        pResult->mpData[7]  = (uint32_t)pos[0];
+        pResult->mpData[8]  = (uint32_t)pos[2];
+        pResult->mpData[0x16] = pRotation[1];
+        pResult->mpData[0x17] = pRotation[0];
+        pResult->mpData[0x18] = pRotation[2];
+        pResult->mpData[9]  = playerEmpireID;
+        pResult->mpData[0x0a] = ownerEmpireID;
+        pResult->mpData[0x19] = (uint32_t)planetID;
+        pResult->mpData[0x1a] = terrainKey;
+
+        void* pEmpire1 = StarManagerForEmpire_s00e3_9ab0()->GetEmpireByID(playerEmpireID);
+        if (pEmpire1 != 0)
+            pResult->mpData[0x0b] = *(uint32_t*)((char*)pEmpire1 + 0x10);
+        void* pEmpire2 = StarManagerForEmpire_s00e3_9ab0()->GetEmpireByID(ownerEmpireID);
+        uint32_t empire2ID = 0x53dbcf2;
+        if (pEmpire2 != 0)
+            empire2ID = *(uint32_t*)((char*)pEmpire2 + 0x10);
+        pResult->mpData[0x0c] = empire2ID;
+        pResult->mpData[0x0d] = pRotation2[1];
+        pResult->mpData[0x0e] = pRotation2[0];
+        pResult->mpData[0x0f] = pRotation2[2];
+
+        IntVector_s00e3_9ab0* pRec2 = pAlloc->AllocVector(6, 0);
+        pRec2->resize(0x18);
+        pRec2->mpData[0] = objectID;
+        float angle;
+        if (bHomeMode)
+            angle = 0.0f;
+        else
+            angle = RandomFloatRange_s00e3_9ab0(-0.15f, 0.15f);
+        *(float*)&pRec2->mpData[1] = angle;
+        pRec2->mpData[2] = (uint32_t)(GameTimeManager_s00e3_9ab0()->GetTime() / 1000);
+        FUN_00e39450(pRec2, pPlayerOrigin, pos);
+        pRec2->mpData[0x14] = pRotation[1];
+        pRec2->mpData[0x15] = pRotation[0];
+        pRec2->mpData[0x16] = pRotation[2];
+        pRec2->mpData[7]  = playerEmpireID;
+        pRec2->mpData[8]  = ownerEmpireID;
+        pRec2->mpData[0x17] = terrainKey;
+        if (pEmpire1 != 0)
+            pRec2->mpData[9] = *(uint32_t*)((char*)pEmpire1 + 0x10);
+        pRec2->mpData[0x0a] = empire2ID;
+        pResult->mpData[0x0d] = pRotation2[1];
+        pResult->mpData[0x0e] = pRotation2[0];
+        pResult->mpData[0x0f] = pRotation2[2];
+    }
+    return pResult;
+}
+
 // @ 0x00e39de0
 void KeyValue::ApplyTo(ChangeMessage* msg)
 {
@@ -5120,6 +5252,90 @@ void FUN_00e3c760(void)
     }
 }
 
+// ---- items of slice s00e3c7c0 (telemetry UI hint event recorder) ----
+struct Rec_s00e3_c7c0 { char pad[0xc]; int* mpData; };        // record: data block at +0xc
+struct Rec7eb820_s00e3_c7c0 { void Resize(int n); };          // 0x007eb820
+struct Telemetry_s00e3_c7c0 { Rec_s00e3_c7c0* Make(int type, int flag); };  // 0x007ec160
+struct GameClock_s00e3_c7c0 { uint64_t Ticks(); };            // 0x00b316c0
+struct UIMgr_s00e3_c7c0 { float FUN_00e3c100(float x); };     // 0x00e3c100
+uint32_t SP_GetCurrentGameMode_s00e3_c7c0();                  // 0x00b5b800
+float FUN_00cf6e70_s00e3_c7c0();                              // 0x00cf6e70
+float FUN_00cf7090_s00e3_c7c0();                              // 0x00cf7090
+uint64_t __stdcall FUN_011e0970_s00e3_c7c0(uint32_t lo, uint32_t hi, uint32_t d, uint32_t pad);  // 0x011e0970
+Telemetry_s00e3_c7c0* FUN_0067de90_s00e3_c7c0();              // 0x0067de90
+GameClock_s00e3_c7c0* GameTimeManager_s00e3_c7c0();           // 0x00b3d380
+extern "C" const float g_140d0cc;                             // 0x0140d0cc lower threshold
+extern "C" const float g_1481ca0;                             // 0x01481ca0 upper threshold
+
+// @ 0x00e3c7c0
+Rec_s00e3_c7c0* FUN_00e3c7c0(uint32_t id, Vector3* p1, Vector3* p2, Vector3* p3, int a4, int a5, int a6)
+{
+    uint32_t sel = 0;
+    Rec_s00e3_c7c0* rec = 0;
+    if (SP_GetCurrentGameMode_s00e3_c7c0() != 0x1654c04 && SP_GetCurrentGameMode_s00e3_c7c0() != 0xdbdba1)
+        return 0;
+    Telemetry_s00e3_c7c0* tel = FUN_0067de90_s00e3_c7c0();
+    if (tel && FUN_00b3d410()) {
+        float t = FUN_00cf6e70_s00e3_c7c0();
+        float u = FUN_00cf7090_s00e3_c7c0();
+
+        bool again;
+        if (id == 0x3b38f92a) {
+            if (g_140d0cc > t)
+                sel = 0xa7a9e952;
+            else if (t > g_1481ca0)
+                sel = 0x2500e82c;
+            else
+                sel = 0xeca9947e;
+            again = true;
+        } else {
+            switch (id) {
+            case 0xad067a5e: sel = 0x2481b02c; break;
+            case 0x8b3fcdf4: sel = 0xf88b5bc6; break;
+            case 0xe7454134: sel = 0xd916de62; break;
+            case 0xf5195d53: sel = 0xd651ebf5; break;
+            case 0x01ca7441: sel = 0x81219d63; break;
+            case 0x1181713f: sel = 0x45062b99; break;
+            case 0x10d02b2a: sel = 0xa3d8f61c; break;
+            case 0x300602f6: sel = 0x6a728d00; break;
+            case 0x703af052: sel = 0xe8e45eb8; break;
+            }
+            again = sel && !IsPaletteIdPresent(id);
+        }
+        if (again)
+            FUN_00e3c7c0(sel, p1, p2, p3, a4, a5, a6);
+
+        rec = tel->Make(0xc, 0);
+        ((Rec7eb820_s00e3_c7c0*)rec)->Resize(0x1b);
+        int* d = rec->mpData;
+        d[0] = id;
+        t = ((UIMgr_s00e3_c7c0*)FUN_00b3d410())->FUN_00e3c100(t);
+        ((float*)d)[1] = t;
+        ((float*)rec->mpData)[0x64 / 4] = u;
+        rec->mpData[0x68 / 4] = a6;
+        uint64_t ticks = GameTimeManager_s00e3_c7c0()->Ticks();
+        rec->mpData[2] = (int)FUN_011e0970_s00e3_c7c0((uint32_t)ticks, (uint32_t)(ticks >> 32), 1000, 0);
+        FUN_00e393e0(rec, 3, p1);
+        FUN_00e393e0(rec, 6, p2);
+        FUN_00e393e0(rec, 0x13, p3);
+        rec->mpData[0x2c / 4] = a4;
+        rec->mpData[0x30 / 4] = a5;
+
+        Rec_s00e3_c7c0* r2 = tel->Make(6, 0);
+        ((Rec7eb820_s00e3_c7c0*)r2)->Resize(0x18);
+        r2->mpData[0] = id;
+        ((float*)r2->mpData)[1] = t;
+        r2->mpData[0x5c / 4] = a6;
+        ticks = GameTimeManager_s00e3_c7c0()->Ticks();
+        r2->mpData[2] = (int)FUN_011e0970_s00e3_c7c0((uint32_t)ticks, (uint32_t)(ticks >> 32), 1000, 0);
+        FUN_00e39450(r2, p1, p2);
+        FUN_00e393e0(r2, 0x11, p3);
+        r2->mpData[0x24 / 4] = a4;
+        r2->mpData[0x28 / 4] = a5;
+    }
+    return rec;
+}
+
 // @ 0x00e3d9e0
 namespace ImageCursorProvider {
 void CursorProvider::RemapCursorKeys(uint32_t key, CursorKeys keys)
@@ -5724,6 +5940,503 @@ float __fastcall FUN_00e3f7a0(cSPUILayoutManager_s00e3_eca0* pThis, int, uint32_
     }
     *pMap->get(&iKey) = 0.0f;
     return 0.0f;
+}
+
+// ---- items of slice s00e3f970 (entry panel / animation helpers) ----
+struct IRef_s00e3_f970 {
+    virtual void AddRef();
+    virtual void Release();
+};
+template <class T> struct Ref_s00e3_f970 {
+    T* mpObject;
+    Ref_s00e3_f970() : mpObject(0) {}
+    Ref_s00e3_f970(T* p) : mpObject(p) { if (p) p->AddRef(); }
+    Ref_s00e3_f970(const Ref_s00e3_f970& o) : mpObject(o.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~Ref_s00e3_f970() { if (mpObject) mpObject->Release(); }
+    Ref_s00e3_f970& operator=(T* pObject)
+    {
+        if (pObject != mpObject) {
+            T* const pTemp = mpObject;
+            if (pObject) pObject->AddRef();
+            mpObject = pObject;
+            if (pTemp) pTemp->Release();
+        }
+        return *this;
+    }
+};
+struct Property_s00e3_f970 {
+    void*    mpValue;                                               // +0 (when flags & 0x30: pointer to value)
+    char     pad4[0xc];
+    uint8_t  mFlags;                                                // +0x10
+    uint8_t  pad11;
+    uint16_t mType;                                                 // +0x12
+    char* GetBytes() { return (mFlags & 0x30) ? *(char**)this : (char*)this; }
+};
+struct PropertyList_s00e3_f970 : IRef_s00e3_f970 {
+    virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6();
+    virtual void s7(); virtual void s8();
+    virtual bool GetProperty(uint32_t id, Property_s00e3_f970** out);   // +0x24
+};
+struct IPropManager_s00e3_f970 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void v20(); virtual void v24(); virtual void v28();
+    virtual bool GetPropertyList(uint32_t instanceID, uint32_t groupID, PropertyList_s00e3_f970** dst);  // +0x2c
+};
+IPropManager_s00e3_f970* PropertyManager_s00e3_f970();                // 0x0067de30
+struct IObj_s00e3_f970 : IRef_s00e3_f970 {
+    virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6();
+    virtual void s7(); virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11();
+    virtual void s12(); virtual void s13();
+    virtual float* GetVec4();                                       // +0x38
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18();
+    virtual void s19(); virtual void s20(); virtual void s21(); virtual void s22();
+    virtual void SetDepth(int d);                                   // +0x5c
+    virtual void s24(); virtual void s25(); virtual void s26();
+    virtual void SetVec4(float* v);                                 // +0x6c
+    virtual void s28(); virtual void s29(); virtual void s30();
+    virtual void SetFlags(int a, int b);                            // +0x7c
+
+    char     pad04[0x18 - 4];
+    uint32_t mField18;                                              // +0x18 (key of the animation maps)
+};
+struct MapIntObj_s00e3_f970 {                                        // map<int, IObj*> at this+0xc8
+    IObj_s00e3_f970*& operator[](const int& key);                    // 0x00e3ec20
+};
+struct MapRefObj_s00e3_f970 {                                        // map<Ref<IObj>, IObj*> at this+0xe4
+    IObj_s00e3_f970*& operator[](const Ref_s00e3_f970<IObj_s00e3_f970>& key);  // 0x00ceb2b0
+};
+struct Vec2_s00e3_f970 {
+    float x, y;
+    Vec2_s00e3_f970() {}
+    Vec2_s00e3_f970(const Vec2_s00e3_f970& o) : x(o.x), y(o.y) {}
+};
+struct Vec4_s00e3_f970 { float x, y, z, w; };
+struct MapU32Vec2_s00e3_f970 {                                       // eastl::map<uint32_t, Vec2> at +0x138
+    void*  mpRoot;                                                  // +0x00
+    void*  mpAnchor;                                                // +0x04
+    void** find(void** outIt, const uint32_t& key);                  // 0x00e5c780 (ret 8)
+    Vec2_s00e3_f970* Get(const uint32_t& key);                       // 0x00e3eca0 (ret 4)
+};
+struct MapU32Vec4_s00e3_f970 {                                       // eastl::map<uint32_t, Vec4> at +0x154
+    void*  mpRoot;                                                  // +0x00
+    void*  mpAnchor;                                                // +0x04
+    Vec4_s00e3_f970* Get(const uint32_t& key);                       // 0x00e3ed30 (ret 4)
+};
+struct MapRefIObj_s00e3_f970 {                                       // map<Ref<IObj>, IObj*> at +0x100
+    void*  mpRoot;                                                  // +0x00
+    void*  mpAnchor;                                                // +0x04
+    void** find(void** outIt, const Ref_s00e3_f970<IObj_s00e3_f970>& key);  // 0x00e5c780 (ret 8)
+    IObj_s00e3_f970*& operator[](const Ref_s00e3_f970<IObj_s00e3_f970>& key);  // 0x00ceb2b0 (ret 4)
+};
+struct Entry_s00e3_f970 : IRef_s00e3_f970 {                          // 0x10c bytes
+    char   pad4[0x1c - 4];
+    IObj_s00e3_f970*  mpChild;                                      // +0x1c
+    char   pad20[0x68 - 0x20];
+    int    mKey;                                                    // +0x68
+    char   pad6c[4];
+    float  mWidth;                                                  // +0x70
+    float  mHeight;                                                 // +0x74
+    char   pad78[0xa8 - 0x78];
+    int    mA8;                                                     // +0xa8
+    char   padac[0xe4 - 0xac];
+    int    mKeyE4;                                                  // +0xe4
+    char   pade8[0xf8 - 0xe8];
+    float  mFloatF8;                                                // +0xf8
+    char   padfc[0x108 - 0xfc];
+    uint8_t mFlag108;                                               // +0x108
+    uint8_t mFlag109;                                               // +0x109
+    char   pad10a[0x10c - 0x10a];
+
+    Entry_s00e3_f970();                                             // 0x00e471e0
+    void Init(MapIntObj_s00e3_f970* objs, void* item, int a, int b);  // 0x00e48f30
+    void SetPosition(Vec2_s00e3_f970 pos, int a, Vec2_s00e3_f970 size, int b);  // 0x00e46d80
+    void Fe47100(void* p);                                          // 0x00e47100
+    int  GetA8();                                                   // 0x0098f940
+};
+struct HNode_s00e3_f970;
+struct HIter_s00e3_f970 {
+    HNode_s00e3_f970*  mpNode;
+    HNode_s00e3_f970** mpBucket;
+    HIter_s00e3_f970(HNode_s00e3_f970* n, HNode_s00e3_f970** b) : mpNode(n), mpBucket(b) {}
+    HIter_s00e3_f970(const HIter_s00e3_f970& o) : mpNode(o.mpNode), mpBucket(o.mpBucket) {}
+    bool operator==(const HIter_s00e3_f970& o) const { return mpNode == o.mpNode; }
+};
+struct SeenTable_s00e3_f970 {
+    char     pad0[4];
+    HNode_s00e3_f970** mpBucketArray;                               // +4
+    uint32_t mnBucketCount;                                         // +8
+    uint32_t mnElementCount;                                        // +0xc
+    void DoFreeNodes(HNode_s00e3_f970** pNodeArray, uint32_t n);    // 0x00693230
+    HIter_s00e3_f970 find(const uint32_t& key);                     // 0x00645ed0
+    HIter_s00e3_f970 end() { return HIter_s00e3_f970(mpBucketArray[mnBucketCount], mpBucketArray + mnBucketCount); }
+    void clear() { DoFreeNodes(mpBucketArray, mnBucketCount); mnElementCount = 0; }
+};
+struct ItemData_s00e3_f970 {
+    char      pad0[0xc];
+    uint32_t* mpID;                                                 // +0xc
+};
+struct ListNode_s00e3_f970 {
+    ListNode_s00e3_f970* mpFirst;                                   // +0
+    ListNode_s00e3_f970* mpNext;                                    // +4
+    ItemData_s00e3_f970  mData;                                     // +8
+};
+struct ListIter_s00e3_f970 {
+    ListNode_s00e3_f970* mpNode;
+    ListIter_s00e3_f970(ListNode_s00e3_f970* n) : mpNode(n) {}
+    ListIter_s00e3_f970(const ListIter_s00e3_f970& o) : mpNode(o.mpNode) {}
+};
+struct ItemService_s00e3_f970 {
+    ListNode_s00e3_f970* GetItems(int kind);                        // 0x007eb100
+};
+ItemService_s00e3_f970* GetItemService_s00e3_f970();                // 0x0067de90
+struct EntryVec_s00e3_f970 {
+    Ref_s00e3_f970<Entry_s00e3_f970>* mpBegin;
+    Ref_s00e3_f970<Entry_s00e3_f970>* mpEnd;
+    Ref_s00e3_f970<Entry_s00e3_f970>* mpCapacity;
+    EntryVec_s00e3_f970() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    ~EntryVec_s00e3_f970()
+    {
+        for (Ref_s00e3_f970<Entry_s00e3_f970>* p = mpBegin; p < mpEnd; ++p)
+            p->~Ref_s00e3_f970();
+        if (mpBegin && ((int*)mpBegin)[-1])
+            ::operator delete[]((void*)mpBegin);
+    }
+    void push_back(const Ref_s00e3_f970<Entry_s00e3_f970>& r);      // 0x00e1c7f0
+};
+struct PanelVec_s00e3_f970 {
+    Ref_s00e3_f970<Entry_s00e3_f970>* mpBegin;
+    Ref_s00e3_f970<Entry_s00e3_f970>* mpEnd;
+    Ref_s00e3_f970<Entry_s00e3_f970>* mpCapacity;
+    void erase(Ref_s00e3_f970<Entry_s00e3_f970>* first, Ref_s00e3_f970<Entry_s00e3_f970>* last);  // 0x00e25bd0
+    void DoInsertValue(Ref_s00e3_f970<Entry_s00e3_f970>* pos, const Ref_s00e3_f970<Entry_s00e3_f970>& r);  // 0x00aea5d0
+    void push_back(const Ref_s00e3_f970<Entry_s00e3_f970>& r)
+    {
+        if (mpEnd < mpCapacity)
+            ::new((void*)mpEnd++) Ref_s00e3_f970<Entry_s00e3_f970>(r);
+        else
+            DoInsertValue(mpEnd, r);
+    }
+    unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
+};
+extern float g_Vec2X_s00e3_f970;                                   // 0x016acc90
+extern float g_Vec2Y_s00e3_f970;                                   // 0x016acc94
+struct EntryPanel_s00e3_f970 {
+    char       pad0[0x98];
+    float      mF98;
+    float      mF9c;
+    float      mFa0;
+    float      mFa4;
+    Ref_s00e3_f970<Entry_s00e3_f970> mpCurrent;                     // +0xa8
+    char       padac[0xc8 - 0xac];
+    MapIntObj_s00e3_f970  mObjs;                                    // +0xc8
+    char       padc9[0xe4 - 0xc9];
+    MapRefObj_s00e3_f970  mObjRefs;                                 // +0xe4
+    char       pade5[0x100 - 0xe5];
+    MapRefIObj_s00e3_f970 mRefs100;                                 // +0x100
+    char       pad108[0x138 - 0x108];
+    MapU32Vec2_s00e3_f970 mMap138;                                  // +0x138
+    char       pad140[0x154 - 0x140];
+    MapU32Vec4_s00e3_f970 mMap154;                                  // +0x154
+    char       pad15c[0x184 - 0x15c];
+    PanelVec_s00e3_f970   mEntries;                                 // +0x184
+    char       pad190[0x1dc - 0x190];
+    char       mField1dc;                                           // +0x1dc
+    char       pad1dd[0x28c - 0x1dd];
+    float      mF28c;                                               // +0x28c
+    char       pad290[4];
+    int        mSelectedKey;                                        // +0x294
+    char       pad298[0x560 - 0x298];
+    SeenTable_s00e3_f970  mSeen;                                    // +0x560
+
+    float Run(float acc, int key, int end);                         // 0x00e3ee30
+    void  Fe3f2a0(ListIter_s00e3_f970 it, Entry_s00e3_f970* e);      // 0x00e3f2a0
+    void  Fe3a270(int a, int b);                                    // 0x00e3a270
+    void  Fe3a8f0();                                                // 0x00e3a8f0
+    void  Fe3c000();                                                // 0x00e3c000
+    void  Fe3caa0();                                                // 0x00e3caa0
+
+    void Refresh();                                                 // 0x00e3f970
+
+    Vec2_s00e3_f970* GetAnimVec2(Vec2_s00e3_f970* out, IObj_s00e3_f970* obj);  // 0x00e40010
+    Vec4_s00e3_f970* GetAnimVec4(Vec4_s00e3_f970* out, IObj_s00e3_f970* obj);  // 0x00e40080
+    IObj_s00e3_f970* GetMappedObject(IObj_s00e3_f970* src);         // 0x00e40670
+};
+
+// @ 0x00e3f970
+void EntryPanel_s00e3_f970::Refresh()
+{
+    EntryVec_s00e3_f970 collected;
+    PropertyList_s00e3_f970* propList = 0;
+    char hasFlag;
+    ListNode_s00e3_f970* head = GetItemService_s00e3_f970()->GetItems(0xc);
+    mSeen.clear();
+    if (head) {
+        ListNode_s00e3_f970* node = head;
+        ListNode_s00e3_f970* end = head->mpFirst;
+        if (node != end) {
+            do {
+                ItemData_s00e3_f970* data = &node->mpNext->mData;
+                uint32_t key = (uint32_t)data;
+                if (mSeen.find(key) == mSeen.end()) {
+                    uint32_t id = *data->mpID;
+                    IPropManager_s00e3_f970* pm = PropertyManager_s00e3_f970();
+                    if (propList) {
+                        PropertyList_s00e3_f970* old = propList;
+                        propList = 0;
+                        old->Release();
+                    }
+                    pm->GetPropertyList(id, 0xe1d7164f, &propList);
+                    if (propList) {
+                        Property_s00e3_f970* prop;
+                        if (propList->GetProperty(0x94f79745, &prop) && prop->mType == 1)
+                            hasFlag = *prop->GetBytes();
+                    }
+                    if (id != 0xa7a9e952 && id != 0xeca9947e && id != 0x2500e82c) {
+                        Entry_s00e3_f970* e = new("SPUIEntry", 0, 0, 0, 0) Entry_s00e3_f970();
+                        Ref_s00e3_f970<Entry_s00e3_f970> ref(e);
+                        if (hasFlag)
+                            Fe3f2a0(ListIter_s00e3_f970(node), e);
+                        else
+                            e->Init(&mObjs, data, 1, 0);
+                        collected.push_back(ref);
+                    }
+                }
+                node = node->mpNext;
+            } while (node != end);
+        }
+    }
+
+    float cursor = 5.0f;
+    int prevEnd = 0;
+    int entryKey = 0;
+    int prevEntryKey = 0;
+    IObj_s00e3_f970* obj = 0;
+    mEntries.erase(mEntries.mpBegin, mEntries.mpEnd);
+    for (int i = (int)(collected.mpEnd - collected.mpBegin) - 1; i >= 0; --i) {
+        Entry_s00e3_f970* e = collected.mpBegin[i].mpObject;
+        entryKey = e->mKey;
+        int nextKey = e->mKeyE4;
+        if (prevEnd == 0)
+            prevEnd = nextKey;
+        IObj_s00e3_f970* o = mObjs[nextKey];
+        o->SetFlags(1, 1);
+        {
+            Ref_s00e3_f970<IObj_s00e3_f970> tmp(o);
+            mObjRefs[tmp]->SetDepth(-1);
+        }
+        if (prevEntryKey == mSelectedKey) {
+            float v = obj ? obj->GetVec4()[0] : 0.0f;
+            mF28c = v + cursor;
+        }
+        prevEntryKey = entryKey;
+        obj = o;
+        cursor = Run(cursor, prevEnd, nextKey);
+        prevEnd = nextKey;
+        Fe3a270(entryKey, e->GetA8());
+        float w = e->mWidth;
+        float h = e->mHeight;
+        if (e->mpChild) {
+            float* p = e->mpChild->GetVec4();
+            Vec2_s00e3_f970 pos; pos.x = cursor; pos.y = ((p[3] - p[1]) - w) * 0.5f;
+            Vec2_s00e3_f970 size; size.x = g_Vec2X_s00e3_f970; size.y = g_Vec2Y_s00e3_f970;
+            e->SetPosition(pos, 0, size, 0);
+        }
+        cursor = (h + cursor) + 5.0f;
+        mEntries.push_back(Ref_s00e3_f970<Entry_s00e3_f970>(e));
+        e->Fe47100(&mField1dc);
+        if (nextKey == 0x2db6dad3) {
+            float* p = o->GetVec4();
+            float v[4];
+            v[0] = p[0]; v[1] = p[1]; v[2] = p[2]; v[3] = p[3];
+            v[2] = p[0] + cursor;
+            o->SetVec4(v);
+        }
+        if (entryKey == mSelectedKey)
+            mF28c = o->GetVec4()[0] + cursor;
+    }
+
+    mpCurrent = mEntries.mpEnd[-1].mpObject;
+    if (mSelectedKey == 0 || mSelectedKey == entryKey) {
+        float v = obj ? obj->GetVec4()[0] : 0.0f;
+        mF28c = v + cursor;
+    }
+
+    int nextEnd = 0;
+    switch (prevEnd) {
+    case (int)0xa426730b: nextEnd = 0xad56080c; break;
+    case (int)0xad56080c: nextEnd = 0xf71fa311; break;
+    case (int)0xbeb528cb: nextEnd = 0x2db6dad3; break;
+    case (int)0xf71fa311: nextEnd = 0xbeb528cb; break;
+    case 0x2db6dad3:      nextEnd = 0x2db6dad3; break;
+    }
+    Run(cursor, prevEnd, nextEnd);
+    Fe3a8f0();
+    Fe3c000();
+    Fe3caa0();
+
+    int count = mEntries.size();
+    int limit = count;
+    for (int j = 0; j < count; ++j) {
+        Entry_s00e3_f970* e = mEntries.mpBegin[j].mpObject;
+        if (e && e->mKey == (int)0xdbd1b537) {
+            limit = j;
+            break;
+        }
+    }
+    for (int k = 0; k < limit; ++k) {
+        Entry_s00e3_f970* e = mEntries.mpBegin[k].mpObject;
+        if (e && e->mFlag109)
+            e->mFlag108 = 1;
+    }
+
+    Entry_s00e3_f970* cur = mpCurrent.mpObject;
+    if (cur && cur->mpChild) {
+        float h = cur->mHeight;
+        float r = h * 0.5f + cur->mFloatF8 + cur->mpChild->GetVec4()[0];
+        const float* m = &mF98;
+        if (r < mF98)
+            m = &r;
+        mFa0 = *m;
+        mFa4 = mF9c;
+    }
+    if (propList)
+        propList->Release();
+}
+
+// @ 0x00e40010
+Vec2_s00e3_f970* EntryPanel_s00e3_f970::GetAnimVec2(Vec2_s00e3_f970* out, IObj_s00e3_f970* obj)
+{
+    out->x = 0.0f;
+    out->y = 0.0f;
+    if (obj)
+    {
+        uint32_t key = obj->mField18;
+        void* it;
+        if (*mMap138.find(&it, key) != &mMap138.mpAnchor)
+        {
+            Vec2_s00e3_f970* v = mMap138.Get(key);
+            out->x = v->x;
+            out->y = v->y;
+        }
+    }
+    return out;
+}
+
+// @ 0x00e40080
+Vec4_s00e3_f970* EntryPanel_s00e3_f970::GetAnimVec4(Vec4_s00e3_f970* out, IObj_s00e3_f970* obj)
+{
+    if (obj)
+    {
+        uint32_t key = obj->mField18;
+        void* it;
+        if (*mMap138.find(&it, key) != &mMap138.mpAnchor)
+        {
+            Vec4_s00e3_f970* v = mMap154.Get(key);
+            out->x = v->x;
+            out->y = v->y;
+            out->z = v->z;
+            out->w = v->w;
+        }
+    }
+    return out;
+}
+
+// ---- items of slice s00e400f0 (entry panel scroll/range helpers) ----
+struct IRef_s00e4_00f0 {
+    virtual void AddRef();
+    virtual void Release();
+};
+template <class T> struct Ref_s00e4_00f0 {
+    T* mpObject;
+    Ref_s00e4_00f0(T* p) : mpObject(p) { if (p) p->AddRef(); }
+    ~Ref_s00e4_00f0() { if (mpObject) mpObject->Release(); }
+};
+struct Vec4_s00e4_00f0 { float x, y, z, w; };
+struct IObj_s00e4_00f0 : IRef_s00e4_00f0 {
+    virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6();
+    virtual void s7(); virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11();
+    virtual void s12(); virtual void s13();
+    virtual float* GetVec4();  // +0x38
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18();
+    virtual void s19(); virtual void s20(); virtual void s21(); virtual void s22();
+    virtual void s23(); virtual void s24(); virtual void s25(); virtual void s26();
+    virtual void SetVec4(float* v);  // +0x6c
+};
+struct cTimelineTrack_s00e4_00f0 : IRef_s00e4_00f0 {};
+struct MapRefObj_s00e4_00f0 {
+    IObj_s00e4_00f0*& operator[](const Ref_s00e4_00f0<IObj_s00e4_00f0>& key);  // 0x00ceb2b0
+};
+extern "C" const float kHalf_s00e4_00f0;        // 0x01471064
+extern "C" const float kSpeedScale_s00e4_00f0;  // 0x013ebc5c
+extern "C" const float g_13f6b68_s00e4_00f0;    // 0x013f6b68
+struct EntryPanel_s00e4_00f0 {
+    char pad0[0x3c];
+    IObj_s00e4_00f0* mpA;  // +0x3c
+    IObj_s00e4_00f0* mpB;  // +0x40
+    char pad44[0x4c - 0x44];
+    IObj_s00e4_00f0* mpC;  // +0x4c
+    IObj_s00e4_00f0* mpD;  // +0x50
+    char pad54[0xe4 - 0x54];
+    MapRefObj_s00e4_00f0 mMapE4;  // +0xe4
+    char pade8[0x11c - 0xe4 - sizeof(MapRefObj_s00e4_00f0)];
+    MapRefObj_s00e4_00f0 mMap11c;  // +0x11c
+    char pad120[0x270 - 0x11c - sizeof(MapRefObj_s00e4_00f0)];
+    float mScroll;  // +0x270
+
+    cTimelineTrack_s00e4_00f0* FindNextTrack(float t, float* weight);      // 0x00e3a990
+    cTimelineTrack_s00e4_00f0* FindPreviousTrack(float t, float* weight);  // 0x00e3aac0
+    void UpdateScroll(float t);                                            // 0x00e400f0
+    void UpdateRange();                                                    // 0x00e40250
+};
+
+// @ 0x00e400f0
+void EntryPanel_s00e4_00f0::UpdateScroll(float t) {
+    if (!mpC || !mpA || !mpB)
+        return;
+    float w = 0.0f;
+    cTimelineTrack_s00e4_00f0* track = FindPreviousTrack(t, &w);
+    if (!track)
+        return;
+    IObj_s00e4_00f0* key;
+    {
+        Ref_s00e4_00f0<IObj_s00e4_00f0> ref((IObj_s00e4_00f0*)track);
+        key = mMap11c[ref];
+    }
+    if (!key)
+        return;
+    float* v0 = key->GetVec4();
+    float x0 = v0[0];
+    float z0 = v0[2];
+    float* v1 = mpA->GetVec4();
+    float x1 = v1[0];
+    float z1 = v1[2];
+    float* v2 = mpB->GetVec4();
+    float x2 = v2[0];
+    float z2 = v2[2];
+    float pos = ((z0 - x0) * w + x0) - (z1 + x1) * kHalf_s00e4_00f0;
+    mScroll = pos;
+    float span = (z2 - x2) - (z1 - x1);
+    mScroll = SseClamp(mScroll, 0.0f, span);
+}
+
+// @ 0x00e40670
+IObj_s00e3_f970* EntryPanel_s00e3_f970::GetMappedObject(IObj_s00e3_f970* src)
+{
+    bool found;
+    {
+        Ref_s00e3_f970<IObj_s00e3_f970> key(src);
+        void* it;
+        found = *mRefs100.find(&it, key) != &mRefs100.mpAnchor;
+    }
+    if (!found)
+        return 0;
+    IObj_s00e3_f970* result;
+    {
+        Ref_s00e3_f970<IObj_s00e3_f970> key(src);
+        result = mRefs100[key];
+    }
+    return result;
 }
 
 // @ 0x00e40700

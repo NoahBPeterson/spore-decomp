@@ -1143,18 +1143,30 @@ void CustomRenderer::ScalarDtor()
     mVtbl0 = sVtblRendererBase;
 }
 
-// 0x0080ed50 (byte-exact lifted version: match/slices/s0080ed50/s0080ed50.cpp)
-cSPUIModelsAndEffectsRenderer* __cdecl CreateModelsAndEffectsRenderer()
+// @ 0x0080ed50
+template<class HsT> __forceinline HsT& hs_bind(HsT& x) { HsT& r = x; return r; }
+extern "C" int __cdecl FUN_0080ed50(void)
 {
-    CustomRenderer* p = (CustomRenderer*)operator new[](0x264, (char const*)0x13f6b3c, 0, 0, 0, 0);
-    if (!p) return 0;
-    p->ctor();
-    p->mVtbl0Raw = 0x1417e18;
-    p->mVtbl1Raw = 0x1417e14;
-    p->mpLightingWorld = 0;
-    p->mpEffectsWorld = 0;
-    p->mpModelWorld = 0;
-    return static_cast<cSPUIModelsAndEffectsRenderer*>(p);
+    int t1002;
+    int t1005;
+    int t1006;
+    int t1010;
+    int t1012;
+    t1002 = (int)operator new[]((unsigned int)((int)612), (const char*)g_allocName_13f6b3c, (int)0, (unsigned int)0, (const char*)0, (int)0);
+    t1005 = (int)(t1002);
+    if (t1005 != (int)0) {
+        t1006 = (int)(hs_bind(t1005));
+        ((CustomRenderer*)(t1006))->ctor();
+        *(int*)((char*)(t1005)) = (int)((int)sVtblModelsRenderer0);
+        *(int*)((char*)(t1005) + 4) = (int)((int)sVtblModelsRenderer1);
+        t1010 = (int)(t1005 + (int)592);
+        *(int*)((char*)(t1010)) = (int)((int)0);
+        *(int*)((char*)(t1005) + 596) = (int)((int)0);
+        *(int*)((char*)(t1005) + 600) = (int)((int)0);
+        return (int)(t1010);
+    }
+    t1012 = (int)((int)0);
+    return (int)(t1012);
 }
 
 // @ 0x0080edb0

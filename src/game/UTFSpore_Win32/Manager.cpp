@@ -45,6 +45,41 @@ extern void* gEmptyBuckets[];                                            // 0x15
 typedef unsigned int uint32;
 typedef unsigned char uint8;
 extern "C" char (*g_154c464)(void*, void*, void*, void*, void*, int);    // 0x0154c464
+extern "C" char g_13ebb38[];                                            // 0x013ebb38
+extern "C" char g_13f2150[];                                            // 0x013f2150
+extern "C" void* __cdecl EAAllocate(uint32 nSize, const char* pName, int a, int b,
+                                    const char* pFile, int nLine);       // 0x00f473a0
+
+// 3-dword-key node of the fixed-capacity map inserted at 0x008dfcd0.
+struct HashNode12_s008dfcd0 {
+    uint32 mKey0;   // +0x00
+    uint32 mKey1;   // +0x04
+    uint32 mKey2;   // +0x08
+    void*  mpNext;  // +0x0c
+};
+
+// sret result of HashTable::insertNode20 (0x008e0390).
+struct HashInsert18Result {
+    void*   node;     // +0x00
+    void**  bucket;   // +0x04
+    uint8   inserted; // +0x08
+};
+
+// 8-byte rehash-policy result written by Fn921440 (0x00921440) at 0x008e0390.
+struct RehashResult_s008e0390 {
+    uint8  mbGrew;         // +0x00
+    char   _pad01[3];
+    uint32 mnBucketCount;  // +0x04
+};
+
+// thiscall node-pair constructor used by insertNode20.
+struct NodeCtorProxy_s008e0390 { void ctor20(void* pKey); };  // 0x005f8390
+
+// Intrusive-refcount payload whose +0x04 field is bumped by AutoRefVec::pushBack.
+struct AtomicRefCountedObject_s008e1690 {
+    void*         mpVTable;    // +0x00
+    volatile long mnRefCount;  // +0x04
+};
 
 #define CORE_ALLOC_RAW(alloc, size, name) \
     (alloc)->Alloc(static_cast<unsigned int>(size), 0, reinterpret_cast<unsigned int>(name))
@@ -116,6 +151,8 @@ struct AutoRefVec {
     void  Destroy();                                        // 0x008decb0
     __declspec(noinline) void* AllocateStorage(int n, void* pAllocPair); // 0x008def20
     void* allocateStorage(int n, void* pAllocPair);         // 0x008def20 (external decl for proved 0x008e0250)
+    void  insertAt(AutoRefObj* pPos, const AutoRefObj* pSrc); // 0x008e12c0
+    AutoRefObj* pushBack(AutoRefObj* pPos, const AutoRefObj* pSrc); // 0x008e1690
     void  ClearRange(HashNode** ppBuckets, uint32 nBuckets); // 0x008e1200
 };
 
@@ -178,8 +215,11 @@ struct HashTable {
     }
 
     void** findKey(void** ppOut, const void* pKey);         // 0x008DB3D0
-    void*  insertNode20(void* pOut, void* pKey, void* p3);  // 0x008E0390
+    void*  insertNode20(void* pOut, void* pKey, void* p3);  // 0x008E0390 (out-param spelling)
+    HashInsert18Result insertNode20(void* pKey, void* p3);  // 0x008E0390 (sret spelling)
+    void*  insertNode3(void* pOut, void* pKey, void* p3);   // 0x008DFCD0
     void** endIterator() { return mpBucketArray + mnBucketCount; }
+    void   DoRehash(uint32 n);                              // 0x008DE740
 
     void DoRehash1(uint32 n);                               // 0x008de530
     void DoRehash2(uint32 n);                               // 0x008de5e0
@@ -1166,6 +1206,47 @@ extern "C" AutoRefObj* AutoRefMoveBackward(AutoRefObj* first, AutoRefObj* last, 
     return dest;
 }
 
+// @ 0x008dfcd0
+void* HashTable::insertNode3(void* pOut, void* pKey, void* p3)
+{
+    (void)p3;
+    HashNode12_s008dfcd0* pK = static_cast<HashNode12_s008dfcd0*>(pKey);
+    uint32 hash = pK->mKey0 ^ pK->mKey2;
+    uint32 idx = hash % mnBucketCount;
+    void** pSlot = &mpBucketArray[idx];
+    HashNode12_s008dfcd0* pNode = static_cast<HashNode12_s008dfcd0*>(*pSlot);
+    while (pNode) {
+        if (pK->mKey0 == pNode->mKey0 && pK->mKey1 == pNode->mKey1 && pK->mKey2 == pNode->mKey2) {
+            *static_cast<void**>(pOut) = pNode;
+            *(reinterpret_cast<void**>(pOut) + 1) = pSlot;
+            *reinterpret_cast<uint8*>(reinterpret_cast<char*>(pOut) + 8) = 0;
+            return pOut;
+        }
+        pNode = static_cast<HashNode12_s008dfcd0*>(pNode->mpNext);
+    }
+    RehashResult pol;
+    mRehash.GetRehashRequired(&pol, mnBucketCount, mnElementCount, 1);
+    HashNode12_s008dfcd0* pNew = static_cast<HashNode12_s008dfcd0*>(
+        EAAllocate(0x10, g_13f2150, 0, 0, g_13ebb38, 0xd1));
+    if (pNew) {
+        pNew->mKey0 = pK->mKey0;
+        pNew->mKey1 = pK->mKey1;
+        pNew->mKey2 = pK->mKey2;
+    }
+    pNew->mpNext = 0;
+    if (pol.mRequired) {
+        idx = hash % pol.mnNewCount;
+        DoRehash(pol.mnNewCount);
+    }
+    pNew->mpNext = mpBucketArray[idx];
+    mpBucketArray[idx] = pNew;
+    ++mnElementCount;
+    *static_cast<void**>(pOut) = pNew;
+    *(reinterpret_cast<void**>(pOut) + 1) = &mpBucketArray[idx];
+    *reinterpret_cast<uint8*>(reinterpret_cast<char*>(pOut) + 8) = 1;
+    return pOut;
+}
+
 // @ 0x008dfed0
 AutoRefVecOwner* AutoRefVecOwner::AssignRange(AutoRefVecOwner* volatile pSrc)
 {
@@ -1194,6 +1275,45 @@ AutoRefVecOwner* AutoRefVecOwner::CopyFrom(void* p1, AutoRefVec* pSrc)
     Fn8de840(&p1, pSrc->mpBegin, pSrc->mpEnd, vec.mpBegin, p1);
     vec.mpEnd = static_cast<AutoRefObj*>(p1);
     return this;
+}
+
+// @ 0x008e0390
+HashInsert18Result HashTable::insertNode20(void* pKey, void* p3)
+{
+    HashInsert18Result result;
+    (void)p3;
+    uint32* pK = static_cast<uint32*>(pKey);
+    uint32 hash = pK[0] ^ pK[2];
+    uint32 idx = hash % mnBucketCount;
+    void** pSlot = &mpBucketArray[idx];
+    uint32* pNode = static_cast<uint32*>(*pSlot);
+    for (; pNode; pNode = reinterpret_cast<uint32*>(pNode[7])) {
+        if (pK[0] == pNode[0] && pK[1] == pNode[1] && pK[2] == pNode[2])
+            break;
+    }
+    if (pNode == 0) {
+        RehashResult_s008e0390 pol;
+        mRehash.GetRehashRequired(reinterpret_cast<RehashResult*>(&pol), mnBucketCount, mnElementCount, 1);
+        void* pNew = CORE_ALLOC_RAW(mpAllocator, 0x20, mpName);
+        if (pNew)
+            reinterpret_cast<NodeCtorProxy_s008e0390*>(pNew)->ctor20(pKey);
+        *reinterpret_cast<void**>(reinterpret_cast<char*>(pNew) + 0x1c) = 0;
+        if (pol.mbGrew) {
+            idx = hash % pol.mnBucketCount;
+            DoRehash3(pol.mnBucketCount);
+        }
+        *reinterpret_cast<void**>(reinterpret_cast<char*>(pNew) + 0x1c) = mpBucketArray[idx];
+        mpBucketArray[idx] = pNew;
+        ++mnElementCount;
+        result.node = pNew;
+        result.bucket = &mpBucketArray[idx];
+        result.inserted = 1;
+        return result;
+    }
+    result.node = (void*)pNode;
+    result.bucket = pSlot;
+    result.inserted = 0;
+    return result;
 }
 
 // @ 0x008e07b0
@@ -1379,6 +1499,28 @@ bool ManagerImpl::SetKeyName(EA::ResourceMan::Key* pKey, const wchar_t* pName)
     ((eastl::basic_string<wchar_t, eastl::allocator>*)pStr)->assign((wchar_t const*)pName, (wchar_t const*)(pBegin + ((pScan - pBegin) >> 1) * 2));
     mNameMutex.Unlock();
     return true;
+}
+
+// @ 0x008e1690
+AutoRefObj* AutoRefVec::pushBack(AutoRefObj* pPos, const AutoRefObj* pSrc)
+{
+    int index = pPos - mpBegin;
+    if (pPos == mpEnd && mpEnd != mpCapacity) {
+        AutoRefObj* slot = mpEnd++;
+        if (slot) {
+            slot->mpObject = pSrc->mpObject;
+            if (slot->mpObject) {
+                volatile long* count =
+                    &reinterpret_cast<AtomicRefCountedObject_s008e1690*>(slot->mpObject)->mnRefCount;
+                _ReadWriteBarrier();
+                _InterlockedExchangeAdd(count, 1);
+            }
+            slot->mField = pSrc->mField;
+        }
+    } else {
+        insertAt(pPos, pSrc);
+    }
+    return mpBegin + index;
 }
 
 // @ 0x008e1d50

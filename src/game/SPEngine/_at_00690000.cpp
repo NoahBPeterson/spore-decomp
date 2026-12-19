@@ -17,6 +17,8 @@ extern "C" void* memcpy(void*, const void*, unsigned int);
 void FUN_0067e070(unsigned int x);                              // 0x0067e070
 extern "C" void FUN_00883780();                                 // 0x00883780
 __declspec(noinline) void* FUN_00920090();
+extern "C" double __cdecl sqrt(double);
+#pragma intrinsic(sqrt)
 
 // Vtable slot lookup: VFN(obj, byteOffset) yields the function pointer at that slot.
 #define VFN(o, off) (*(void***)(o))[(off) / 4]
@@ -46,6 +48,18 @@ struct cSerializerLazy {
     bool mbDone;            // +0x0c
     bool Resolve();
 };
+
+// Stand-in for the 2D vector used by SegmentClosestPoint2D (nonmatching; see nonmatching.txt).
+struct Vec2f_s0069b650 {
+    float x, y;
+    Vec2f_s0069b650() {}
+    Vec2f_s0069b650(float ax, float ay) : x(ax), y(ay) {}
+    float Length() const { return (float)sqrt(x * x + y * y); }
+};
+
+static __forceinline Vec2f_s0069b650 operator-(const Vec2f_s0069b650& a, const Vec2f_s0069b650& b) { return Vec2f_s0069b650(a.x - b.x, a.y - b.y); }
+static __forceinline Vec2f_s0069b650 operator*(const Vec2f_s0069b650& a, float k) { return Vec2f_s0069b650(a.x * k, a.y * k); }
+static __forceinline float Dot(const Vec2f_s0069b650& a, const Vec2f_s0069b650& b) { return a.y * b.y + a.x * b.x; }
 
 // OBB helpers for FUN_0069b910 (nonmatching; see nonmatching.txt).
 struct Shape {
@@ -189,6 +203,26 @@ extern "C" void* __fastcall ZeroLocalInputState(void* p) throw(...)
     enum { kLocalInputStateSize = 0x48 };
     memset(p, 0, kLocalInputStateSize);
     return p;
+}
+
+// @ 0x0069b650
+void SegmentClosestPoint2D(Vec2f_s0069b650* out, const Vec2f_s0069b650* p, const Vec2f_s0069b650* a, const Vec2f_s0069b650* b)
+{
+    Vec2f_s0069b650 d = *b - *a;
+    float len = d.Length();
+    Vec2f_s0069b650 r = *a;
+    if (len > 1e-6f) {
+        Vec2f_s0069b650 n = d * (1.0f / len);
+        float proj = Dot(*p - *a, n);
+        if (0.0f <= proj) {
+            if (len < proj) {
+                *out = *b;
+                return;
+            }
+            r = Vec2f_s0069b650(a->x + n.x * proj, a->y + n.y * proj);
+        }
+    }
+    *out = r;
 }
 
 // @ 0x0069b910
