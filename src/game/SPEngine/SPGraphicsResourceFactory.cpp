@@ -2505,21 +2505,41 @@ void ArenaResourceImpl::MoveOut(void* out)
     mine = Quad();
 }
 
+struct SizeAlign_00766140 {
+    uint32_t mSize;
+    uint32_t mAlign;
+    SizeAlign_00766140(uint32_t size, uint32_t align) : mSize(size), mAlign(align) {}
+};
+struct ArenaDescriptor_00766140 : BaseResDescArray {
+    ArenaDescriptor_00766140(const SizeAlign_00766140& first)
+    {
+        (SizeAlign_00766140&)d[0] = first;
+    }
+};
+struct ArenaHandle_00766140 {
+    void Release();   // 0x011e40a0
+};
+struct ResourceObject_00766140 {
+    char mHead[0x14];            // +0x04
+    ArenaHandle_00766140* mpArena;   // +0x18
+    virtual ~ResourceObject_00766140() {}
+};
+struct ResourceOwner_00766140 {
+    virtual ~ResourceOwner_00766140() {}
+};
+struct ResourceArena_00766140 : ResourceObject_00766140, ResourceOwner_00766140 {
+    void* mpMemory[4];   // +0x20
+    virtual ~ResourceArena_00766140();
+};
 // @ 0x00766140
-ArenaAllocatorImpl::ArenaAllocatorImpl()
+ResourceArena_00766140::~ResourceArena_00766140()
 {
-    *(void**)this = (void*)0x140e118;
-    *(void**)((char*)this + 0x1c) = (void*)0x140e0f8;
-    AllocDesc desc[4];
-    desc[0].size = 0;
-    desc[0].type = 1;
-    if (mArena)
-        ((Arena*)mArena)->Release();
-    mArena = 0;
-    FreePtrs4((char*)this + 0x20);
-    AllocFromDesc((char*)this + 0x20, desc, 0);
-    *(void**)((char*)this + 0x1c) = (void*)0x13eb938;
-    *(void**)this = (void*)0x13eb938;
+    ArenaDescriptor_00766140 descriptor(SizeAlign_00766140(0, 1));
+    if (mpArena)
+        mpArena->Release();
+    mpArena = 0;
+    FreePtrs4(mpMemory);
+    AllocFromDesc(mpMemory, &descriptor, 0);
 }
 
 // @ 0x00766220
