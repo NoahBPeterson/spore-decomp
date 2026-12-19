@@ -1,4 +1,4 @@
 # va  diff-bytes  reason (complete behaviourally-equivalent source, not byte-exact)
-01155e10  256  Voice sample-format convert/fold (FUN_01155e10) complete. flags /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE; equiv WEAK (333 valid, 56.7% coverage)
+01155e10  256  frame: 2026-12-19: 16 diff lines left. Compiler: cl15 with the fast float model gets closer than vc71. Earlier: Voice sample-format convert/fold (FUN_01155e10) complete. flags /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE; equiv WEAK (333 valid, 56.7% coverage)
 01155f40  655  SNDI_precalcaztospkrvol (azimuth->speaker volume table builder) complete. flags /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE; equiv WEAK (196 valid, 57.1% coverage)
 01156530  287  FUN_01156530 (CPU feature probe, uint64) complete. flags /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE; equiv UNSUPPORTED (callee imports GetVersionExA, no handler)
