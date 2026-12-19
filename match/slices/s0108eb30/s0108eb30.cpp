@@ -653,37 +653,59 @@ hkBool hkStiffSpringConstraintData::isValid() const
 	return result;
 }
 
+static __forceinline void Copy4(hkVector4& out, const hkVector4& in)
+{
+	out.x = in.x;
+	out.y = in.y;
+	out.z = in.z;
+	out.w = in.w;
+}
+
+static __forceinline void Sub4(hkVector4& out, const hkVector4& a, const hkVector4& b)
+{
+	out.x = a.x - b.x;
+	out.y = a.y - b.y;
+	out.z = a.z - b.z;
+	out.w = a.w - b.w;
+}
+
+static __forceinline float NormalizeWithLength(hkVector4& v)
+{
+	float lengthSquared = v.z * v.z;
+	lengthSquared += v.y * v.y;
+	lengthSquared += v.x * v.x;
+	const float length = sqrtf(lengthSquared);
+	const float inverse = 1.0f / length;
+	v.x = v.x * inverse;
+	v.y = v.y * inverse;
+	v.z = v.z * inverse;
+	v.w = v.w * inverse;
+	return length;
+}
+
 // @ 0x0108f950
 void hkStiffSpringConstraintData::buildJacobian(const hkConstraintQueryIn& in, hkConstraintQueryOut& out)
 {
 	hkBeginConstraints(in, out, (hkSolverResults*)in.m_constraintRuntime, 8);
 
-	hkVector4 direction;
 	hk1dLinearBilateralConstraintInfo lin;
 	lin.m_pivotA.setTransformedPos(*in.m_transformA, m_pivotInA);
 	lin.m_pivotB.setTransformedPos(*in.m_transformB, m_pivotInB);
 
-	float dx = lin.m_pivotA.x - lin.m_pivotB.x;
-	float dy = lin.m_pivotA.y - lin.m_pivotB.y;
-	float dz = lin.m_pivotA.z - lin.m_pivotB.z;
-	float dw = lin.m_pivotA.w - lin.m_pivotB.w;
-	float length = sqrtf(dz * dz + dy * dy + dx * dx);
-	float invLength = 1.0f / length;
-
-	direction.x = dx * invLength;
-	direction.y = dy * invLength;
-	direction.z = dz * invLength;
-	direction.w = dw * invLength;
-
-	if (length > 0.0f) {
-		lin.m_constrainedDofW = direction;
-	} else {
-		lin.m_constrainedDofW = g_identityBasis_015b9b20;
+	hkVector4 direction;
+	Sub4(direction, lin.m_pivotA, lin.m_pivotB);
+	float length = NormalizeWithLength(direction);
+	if (length > 0.0f)
+	{
+		Copy4(lin.m_constrainedDofW, direction);
+	}
+	else
+	{
+		Copy4(lin.m_constrainedDofW, (const hkVector4&)g_identityBasis_015b9b20);
 		length = 0.0f;
 	}
 
 	hk1dLinearBilateralConstraintBuildJacobian(lin, in, out);
-
 	_hkReplacePreviousRhs(m_springLength - length, in, out, 1);
 }
 
