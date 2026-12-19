@@ -407,8 +407,6 @@ MacroPair* __fastcall MacroPair_ctor_copy(MacroPair* mem, int, const MacroPair& 
 {
     return new (mem) MacroPair(o);
 }
-
-// @ 0x00844ac0: basic_string::insert(pos, first, last) (range)
 namespace eastl {
 struct false_type_ { false_type_() {} };
 struct string_insert {
@@ -592,3 +590,78 @@ void cParser::PushMeta(cICommand* c, int line)
 {
     mMetaCommandStack.push_back(cMetaEntry(c, line));
 }
+
+// ---------------------------------------------------------------------------
+// 0x00844ac0: the same code as 0x00844ac0, for the type used here.
+// ---------------------------------------------------------------------------
+void __cdecl operator delete[](void* p) throw();                    // 0x00f47380
+void* __cdecl operator new[](unsigned nSize, const char* pName, int nFlags, unsigned nDebugFlags, const char* pFile, int nLine);   // 0x00f473a0
+extern "C" void* __cdecl memcpy(void* pDest, const void* pSource, unsigned n);
+extern const char kVectorFile[];                                     // 0x013ebb38
+extern const char kVectorName[];                                     // 0x0141b18c
+extern "C" __declspec(dllimport) void* __cdecl MoveMemoryImport(void* pDest, const void* pSource, unsigned n);                     // memmove
+namespace port_00844ac0 {
+static inline char* UninitializedCopy(const char* pFirst, const char* pLast, char* pDest)
+{
+    return (char*)memcpy(pDest, pFirst, (unsigned)((const char*)pLast - (const char*)pFirst)) + (pLast - pFirst);
+}
+static inline char* CopyBackward(const char* pFirst, const char* pLast, char* pDestEnd)
+{
+    return (char*)MoveMemoryImport(pDestEnd - (pLast - pFirst), pFirst, (unsigned)((const char*)pLast - (const char*)pFirst));
+}
+static inline char* Copy(const char* pFirst, const char* pLast, char* pDest)
+{
+    return (char*)memcpy(pDest, pFirst, (unsigned)((const char*)pLast - (const char*)pFirst)) + (pLast - pFirst);
+}
+struct ForwardTag {};
+// eastl::vector<char>
+struct ItemVector {
+    char* mpBegin;
+    char* mpEnd;
+    char* mpCapacity;
+    static char* DoAllocate(unsigned n) { return n ? (char*)operator new[](n * sizeof(char), kVectorName, 0, 0, kVectorFile, 0xd1) : 0; }
+    void DoFree(char* p) { if (p && ((int*)p)[-1]) operator delete[](p); }
+    static unsigned GetNewCapacity(unsigned n) { return n > 0 ? 2 * n : 1; }
+    void DoInsertFromIterator(char* position, const char* first, const char* last, ForwardTag tag);
+};
+
+// @ 0x00844ac0
+void ItemVector::DoInsertFromIterator(char* position, const char* first, const char* last, ForwardTag)
+{
+    if (first != last) {
+        const unsigned n = (unsigned)(last - first);
+        if (n <= (unsigned)(mpCapacity - mpEnd)) {
+            const unsigned nExtra = (unsigned)(mpEnd - position);
+            char* const pEnd = mpEnd;
+            if (n < nExtra) {
+                UninitializedCopy(mpEnd - n, mpEnd, mpEnd);
+                mpEnd += n;
+                CopyBackward(position, pEnd - n, pEnd);
+                Copy(first, last, position);
+            }
+            else {
+                const char* middle = first;
+                middle += nExtra;
+                UninitializedCopy(middle, last, mpEnd);
+                mpEnd += n - nExtra;
+                UninitializedCopy(position, pEnd, mpEnd);
+                mpEnd += nExtra;
+                CopyBackward(first, middle, position + nExtra);
+            }
+        }
+        else {
+            const unsigned nOldSize = (unsigned)(mpEnd - mpBegin);
+            const unsigned nGrowSize = GetNewCapacity(nOldSize);
+            const unsigned nNewSize = nGrowSize > (nOldSize + n) ? nGrowSize : (nOldSize + n);
+            char* const pNewData = DoAllocate(nNewSize);
+            char* pNewEnd = UninitializedCopy(mpBegin, position, pNewData);
+            pNewEnd = UninitializedCopy(first, last, pNewEnd);
+            pNewEnd = UninitializedCopy(position, mpEnd, pNewEnd);
+            DoFree(mpBegin);
+            mpBegin = pNewData;
+            mpEnd = pNewEnd;
+            mpCapacity = pNewData + nNewSize;
+        }
+    }
+}
+}  // namespace port_00844ac0

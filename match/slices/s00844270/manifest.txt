@@ -2,3 +2,4 @@
 slices/s00844270/s00844270.cpp  ??1MacroPair@@QAE@XZ  00844680  /O2 /MD /Gy /EHsc /TP /GS-
 slices/s00844270/s00844270.cpp  ?DoFreeNodes@StrHashtable@@QAEXPAPAUStrNode@@I@Z  00844700  /O2 /MD /Gy /EHsc /TP /GS-
 slices/s00844270/s00844270.cpp  ??1cDefineCommand@  00844e50  /O2 /MD /Gy /EHsc /TP /GS-
+slices/s00844270/s00844270.cpp  ?DoInsertFromIterator@ItemVector@port_00844ac0@@QAEXPADPBD1UForwardTag@2@@Z  00844ac0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
