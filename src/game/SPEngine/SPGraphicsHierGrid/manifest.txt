@@ -26,3 +26,4 @@
 ../src/game/SPEngine/SPGraphicsHierGrid.cpp  ??0ObjList@?A0x9b3f68d3@@QAE@ABU01@@Z  00701170  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsHierGrid.cpp  ?GridAssignBackward@@YAPAUcGrid@SP@@PAU12@00@Z  00703690  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsHierGrid.cpp  ?Resize@GridVector@?A0x9b3f68d3@@QAEXI@Z  00704140  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsHierGrid.cpp  ??0CellTable_00702a10@@QAE@ABU0@@Z  00702a10  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
