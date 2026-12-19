@@ -5,3 +5,4 @@ slices/s007c8940/s007c8940.cpp  ?Execute@cBoolPropertyCommand@@QAEXPAUcArguments
 slices/s007c8940/s007c8940.cpp  ?Execute@cIntPropertyCommand@@QAEXPAUcArguments@@@Z  007c8c80
 slices/s007c8940/s007c8940.cpp  ?Execute@cFloatPropertyCommand@@QAEXPAUcArguments@@@Z  007c8cd0
 slices/s007c8940/s007c8940.cpp  ?Execute@cSetOptionCommand@@QAEXPAUcArguments@@@Z  007c8de0
+slices/s007c8940/s007c8940.cpp  ?Execute@SetKeyCommand@port_007c8d20@@QAEXAAUArguments@2@@Z  007c8d20  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast
