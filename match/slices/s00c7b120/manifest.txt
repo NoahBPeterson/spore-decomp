@@ -10,3 +10,4 @@ slices/s00c7b120/s00c7b120.cpp  ?FUN_00c7bea0@E20Vec@port_00c7bea0@@QAEXPAUE20@2
 slices/s00c7b120/s00c7b120.cpp  ?ReadTimers@port_00c7b120@@YAXPAUStream@1@AAUEntryVector@1@@Z  00c7b120  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
 slices/s00c7b120/s00c7b120.cpp  ?ReadFlagMap@port_00c7b510@@YAXPAUStream@1@AAUFlagMap@1@@Z  00c7b510  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
 slices/s00c7b120/s00c7b120.cpp  ?ReadKeyMap@port_00c7b390@@YAXPAUStream@1@AAUKeyMap@1@@Z  00c7b390  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
+slices/s00c7b120/s00c7b120.cpp  ??AMap@port_00c7bc50@@QAEAAUValue@1@ABI@Z  00c7bc50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
