@@ -11,6 +11,7 @@ struct hkBool
 {
 	unsigned char m_value;                        // +0x00
 	hkBool() : m_value(0) {}
+	hkBool(bool value) : m_value(value) {}
 	hkBool(const hkBool& o) : m_value(o.m_value) {}
 	hkBool& operator=(const hkBool& o) { m_value = o.m_value; return *this; }
 	~hkBool() {}
@@ -191,40 +192,40 @@ void hkConstraintSolverSetup::internalAddJacobianElements(
 	(void)saved48;
 }
 
+struct hkConstraintInfoSource
+{
+	virtual void v00();
+	virtual void v04();
+	virtual void v08();
+	virtual void v0c();
+	virtual void v10();
+	virtual void v14();
+	virtual void v18();
+	virtual void v1c();
+	virtual void getConstraintInfo(int* out);     // +0x20
+};
+
 // @ 0x010a4fb0
 hkBool hkConstraintSolverSetup::internalIsMemoryOkForNewJacobianElements(
 	hkConstraintSolverResources& res,
 	hkConstraintInstance** instances,
 	int count)
 {
-	int local_18[2];
-	local_18[0] = (int)res.m_p2c;                 // +0x2c
-	local_18[1] = (int)res.m_p38;                 // +0x3c
-	unsigned run4c = (unsigned)res.m_run4c;       // +0x4c
-	unsigned run48 = (unsigned)res.m_run48;       // +0x48
-
-	hkConstraintInstance** end = instances + count;
-	if (instances < end) {
-		do {
-			int out[4];
-			hkConstraintInstance* inst = *instances;
-			hkIfaceVtbl* vt = *(hkIfaceVtbl**)inst->m_iface0c;
-			vt->slot20(out);
-			run48 += (unsigned)out[0];
-			run4c += (unsigned)out[2] * 4;
-			int sel = (inst->m_priority18 > 3) ? 1 : 0;
-			local_18[sel] += out[1];
-			++instances;
-		} while (instances < end);
+	int used[2];
+	used[0] = (int)res.m_p2c;
+	used[1] = (int)res.m_p38;
+	unsigned run48 = (unsigned)res.m_run48;
+	unsigned run4c = (unsigned)res.m_run4c;
+	hkConstraintInstance** const end = instances + count;
+	for (; instances < end; instances++)
+	{
+		int out[4];
+		((hkConstraintInfoSource*)(*instances)->m_iface0c)->getConstraintInfo(out);
+		run48 += (unsigned)out[1];
+		run4c += (unsigned)out[3] * 4;
+		used[(unsigned char)(*instances)->m_priority18 < 4 ? 0 : 1] += out[2];
 	}
-
-	hkBool r;
-	if (run48 <= (unsigned)res.m_limit18 &&
-	    run4c <= (unsigned)res.m_limit20 &&
-	    (unsigned)(local_18[0] + 4) <= (unsigned)res.m_limit28 &&
-	    (unsigned)(local_18[1] + 4) <= (unsigned)res.m_limit38)
-		r.m_value = 1;
-	else
-		r.m_value = 0;
-	return r;
+	if (run48 <= (unsigned)res.m_limit18 && run4c <= (unsigned)res.m_limit20 && (unsigned)(used[0] + 4) <= (unsigned)res.m_limit28 && (unsigned)(used[1] + 4) <= (unsigned)res.m_limit38)
+		return hkBool(true);
+	return hkBool(false);
 }
