@@ -502,7 +502,6 @@ void ModelWorldCheatExecute(char* self)
 }
 
 // ===========================================================================
-// @ 0x00ba8010  property lookup helper (thumbnail id lookup).
 // ===========================================================================
 void* FUN_0041ea00(void* p);                 // 0x0041ea00  Property::GetUInt
 void* FUN_00f48a80();                        // 0x00f48a80
@@ -742,3 +741,101 @@ float* RandomConeDirection(float* out, float spread)
     out[2] = rr[2];
     return out;
 }
+
+// ---------------------------------------------------------------------------
+// 0x00ba8010: the same code as 0x00ba8010, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00ba8010 {
+struct ResourceKey {
+    unsigned mnInstance;
+    unsigned mnType;
+    unsigned mnGroup;
+    ResourceKey() : mnInstance(0), mnType(0), mnGroup(0) {}
+};
+struct Property {
+    char           mData0[0x12];
+    unsigned short mnType;          // +0x12
+    const unsigned& GetKey() const; // 0x0041ea00
+};
+struct PropertyList {
+    virtual void AddRef();
+    virtual void Release();
+    virtual void v08();
+    virtual void v0c();
+    virtual void v10();
+    virtual void v14();
+    virtual void v18();
+    virtual void v1c();
+    virtual void v20();
+    virtual bool GetProperty(unsigned nID, Property*& pProperty);   // +0x24
+};
+struct PropertyListPtr {
+    PropertyList* mpObject;
+    PropertyListPtr() : mpObject(0) {}
+    ~PropertyListPtr() { if (mpObject) mpObject->Release(); }
+    PropertyList** GetAddress()
+    {
+        if (mpObject) {
+            PropertyList* const pOld = mpObject;
+            mpObject = 0;
+            pOld->Release();
+        }
+        return &mpObject;
+    }
+};
+struct PropertyManager {
+    virtual void v00();
+    virtual void v04();
+    virtual void v08();
+    virtual void v0c();
+    virtual void v10();
+    virtual void v14();
+    virtual void v18();
+    virtual void v1c();
+    virtual void v20();
+    virtual void v24();
+    virtual void v28();
+    virtual bool GetPropertyList(unsigned nInstance, unsigned nGroup, PropertyList** ppList);       // +0x2c
+};
+struct KeyBuilder {
+    virtual void v00();
+    virtual void v04();
+    virtual void SetType(ResourceKey* pKey, unsigned nType, unsigned nGroup);               // +0x08
+    virtual void v0c();
+    virtual void SetName(ResourceKey* pKey, unsigned nInstance, unsigned nGroup);           // +0x10
+};
+PropertyManager* __cdecl GetPropertyManager();                      // 0x0067de30
+KeyBuilder* __cdecl GetKeyBuilder();                                // 0x0067de60
+KeyBuilder* __cdecl GetModelManager();                              // 0x00f48a80
+static __forceinline bool GetKeyProperty(PropertyList* pList, unsigned nID, unsigned& nValue)
+{
+    Property* pProperty;
+    if (pList && pList->GetProperty(nID, pProperty) && pProperty->mnType == 10) {
+        nValue = pProperty->GetKey();
+        return true;
+    }
+    return false;
+}
+struct ModelLibrary {
+    ResourceKey GetModelKey(unsigned nID);
+};
+
+// @ 0x00ba8010
+ResourceKey ModelLibrary::GetModelKey(unsigned nID)
+{
+    PropertyListPtr pList;
+    ResourceKey key;
+    if (!GetPropertyManager()->GetPropertyList(nID, 0xe38475d9, pList.GetAddress()))
+        return key;
+    unsigned nName = 0;
+    GetKeyProperty(pList.mpObject, 0x66603a49, nName);
+    GetKeyBuilder()->SetType(&key, 0x11989b7, 0x4084a100);
+    PropertyManager* const pManager = GetPropertyManager();
+    PropertyListPtr pModel;
+    unsigned nGroup = 0x4184a100;
+    if (!pManager->GetPropertyList(nName, nGroup, &pModel.mpObject))
+        nGroup = 0x4184ac00;
+    GetModelManager()->SetName(&key, nName, nGroup);
+    return key;
+}
+}  // namespace port_00ba8010

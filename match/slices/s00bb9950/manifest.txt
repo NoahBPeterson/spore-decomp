@@ -23,3 +23,4 @@ slices/s00bb9950/s00bb9950.cpp  ?HasVisitableObject@cStarRecord@@QAE_NXZ  00bba9
 slices/s00bb9950/s00bb9950.cpp  ?GetCitizenSpecies@cStarRecord@@QAEPAXXZ  00bba500  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 slices/s00bb9950/s00bb9950.cpp  ?GetStarSystemPurchaseValue@cStarRecord@@QAEHXZ  00bba990  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 slices/s00bb9950/s00bb9950.cpp  ?StarRecord_GetTerrainScript@@YAII@Z  00bb9e00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+slices/s00bb9950/s00bb9950.cpp  ?LoadModels@ModelSet@port_00bba640@@QAEXXZ  00bba640  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

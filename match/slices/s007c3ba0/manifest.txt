@@ -15,3 +15,4 @@ slices/s007c3ba0/s007c3ba0.cpp  ?FUN_007c4ba0@cViewer@@QAEXM@Z  007c4ba0  /O2 /M
 slices/s007c3ba0/s007c3ba0.cpp  ?FUN_007c4bc0@cViewer@@QAEXM@Z  007c4bc0  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast
 slices/s007c3ba0/s007c3ba0.cpp  ?FUN_007c46f0@cViewer@@QAEXPAX0@Z  007c46f0  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast
 slices/s007c3ba0/s007c3ba0.cpp  ?FUN_007c4900@cViewer@@QAEXPAX0@Z  007c4900  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast
+slices/s007c3ba0/s007c3ba0.cpp  ?Project@Viewer@port_007c4180@@QBE?AUVector3@2@ABU32@@Z  007c4180  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast

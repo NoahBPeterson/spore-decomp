@@ -1,3 +1,4 @@
 slices/s00d3a830/s00d3a830.cpp  ?ScenarioDestroy@@YGXPAURefPair@@0@Z  00d3b320  /O2 /Ob1 /MD /Gy /EHsc /TP /arch:SSE
 slices/s00d3a830/s00d3a830.cpp  ?DoNukeSubtree@RbtreeMap@@QAEXPAVRbtNode@@@Z  00d3b370  /O2 /Ob1 /MD /Gy /EHsc /TP /arch:SSE
 slices/s00d3a830/s00d3a830.cpp  ?HeapMake@@YAXPAUSortEntry@@0H@Z  00d3b430  /O2 /Ob1 /MD /Gy /EHsc /TP /arch:SSE
+slices/s00d3a830/s00d3a830.cpp  ?QuickSort@port_00d3b7c0@@YAXPAUValue@1@0HULess@1@@Z  00d3b7c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast

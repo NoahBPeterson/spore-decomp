@@ -931,55 +931,6 @@ bool cStarRecord::Read(void* inStream)
 }
 
 // ===========================================================================
-// @ 0x00bba640
-// ===========================================================================
-void cStarRecord::CachePlanetRecords()
-{
-    int count = (int)((char*)mPlanets.mpEnd - (char*)mPlanets.mpBegin) >> 2;
-    if (count == mPlanetCount)
-        return;
-
-    mPlanets.Erase(mPlanets.mpBegin, mPlanets.mpEnd);
-    if (mPlanetCount == 0)
-        return;
-
-    uint32_t offset = 0;
-    for (int i = 0; i < mPlanetCount; ++i) {
-        uint32_t starKey = mKey + offset;
-
-        RefObj* held = 0;
-        {
-            IResourceManager* rm = (IResourceManager*)GetManager();
-            uint32_t key[3];
-            key[0] = starKey;
-            key[1] = 0x5220cb8;
-            key[2] = 1;
-            rm->Create(key, (void**)&held, 0, 0, 0, 0);
-        }
-        RefObj* pr = 0;
-        if (held != 0)
-            pr = (RefObj*)held->AsInterface(0x3e434e1);
-        if (pr != 0)
-            pr->AddRef();
-
-        if (mPlanets.mpEnd < mPlanets.mpCapacity) {
-            *(void**)mPlanets.mpEnd = pr;
-            mPlanets.mpEnd = (char*)mPlanets.mpEnd + 4;
-            if (pr != 0)
-                pr->AddRef();
-        } else {
-            mPlanets.PushBackGrow(mPlanets.mpEnd, &pr);
-        }
-
-        if (pr != 0)
-            pr->Release();
-        if (held != 0)
-            held->Release();
-        offset += 0x1000000;
-    }
-}
-
-// ===========================================================================
 // 0x00bba790: not byte-exact; the byte-exact version is the lifted one in match/slices/s00bba790/s00bba790.cpp
 // ===========================================================================
 Vec* cStarRecord::GetPlanetRecords()
@@ -1107,3 +1058,96 @@ void* cStarRecord::GetPlanetRecord(int index)
     CachePlanetRecords();
     return ((void**)mPlanets.mpBegin)[index];
 }
+
+// ---------------------------------------------------------------------------
+// 0x00bba640: the same code as 0x00bba640, for the type used here.
+// ---------------------------------------------------------------------------
+inline void* operator new(unsigned int, void* p) { return p; }
+namespace port_00bba640 {
+inline void* __cdecl operator new(unsigned, void* p) { return p; }
+struct ResourceKey {
+    unsigned mnInstance;
+    unsigned mnType;
+    unsigned mnGroup;
+    ResourceKey(unsigned nInstance, unsigned nType, unsigned nGroup) : mnInstance(nInstance), mnType(nType), mnGroup(nGroup) {}
+};
+struct Model {
+    virtual void AddRef();
+    virtual void Release();
+};
+struct Resource {
+    virtual void AddRef();
+    virtual void Release();
+    virtual void v08();
+    virtual Model* AsInterface(unsigned nID);                       // +0x0c
+};
+struct ModelPtr {
+    Model* mpObject;
+    ModelPtr(Model* p) : mpObject(p) { if (mpObject) mpObject->AddRef(); }
+    ModelPtr(const ModelPtr& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~ModelPtr() { if (mpObject) mpObject->Release(); }
+};
+struct ResourcePtr {
+    Resource* mpObject;
+    ResourcePtr() : mpObject(0) {}
+    ~ResourcePtr() { if (mpObject) mpObject->Release(); }
+    Resource** GetAddress()
+    {
+        if (mpObject) {
+            Resource* const pOld = mpObject;
+            mpObject = 0;
+            pOld->Release();
+        }
+        return &mpObject;
+    }
+};
+struct ModelPtrVector {
+    ModelPtr* mpBegin;
+    ModelPtr* mpEnd;
+    ModelPtr* mpCapacity;
+    int size() const { return (int)(mpEnd - mpBegin); }
+    ModelPtr* erase(ModelPtr* first, ModelPtr* last);               // 0x00e25bd0
+    void clear() { erase(mpBegin, mpEnd); }
+    __declspec(noalias) void DoInsertValue(ModelPtr* pPosition, const ModelPtr& value); // 0x00aea5d0
+    void push_back(const ModelPtr& value)
+    {
+        if (mpEnd < mpCapacity)
+            new (mpEnd++) ModelPtr(value);
+        else
+            DoInsertValue(mpEnd, value);
+    }
+};
+struct ResourceManager {
+    virtual void v00(); virtual void v04(); virtual void v08();
+    virtual bool GetResource(const ResourceKey& key, Resource** ppResource, int, int, int, int);    // +0x0c
+};
+ResourceManager* __cdecl GetResourceManager();                      // 0x0067dcd0
+struct ModelSet {
+    char           mData0[0x70];
+    unsigned       mnBaseID;        // +0x70
+    char           mData74[0x10];
+    ModelPtrVector mModels;         // +0x84
+    char           mData90[0x1c];
+    unsigned char  mnCount;         // +0xac
+    void LoadModels();
+};
+
+// @ 0x00bba640
+void ModelSet::LoadModels()
+{
+    if (mModels.size() != mnCount) {
+        mModels.clear();
+        for (int i = 0; i < mnCount; ++i) {
+            const unsigned nInstance = mnBaseID + (i << 24);
+            ResourcePtr pResource;
+            GetResourceManager()->GetResource(ResourceKey(nInstance, 0x5220cb8, 1), pResource.GetAddress(), 0, 0, 0, 0);
+            Model* pModel;
+            if (pResource.mpObject)
+                pModel = pResource.mpObject->AsInterface(0x3e434e1);
+            else
+                pModel = 0;
+            mModels.push_back(ModelPtr(pModel));
+        }
+    }
+}
+}  // namespace port_00bba640

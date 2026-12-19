@@ -7,3 +7,4 @@ slices/s00b634d0/s00b634d0.cpp  ?AddElapsed@cGonzagoTimer@@QAEXH@Z  00b638c0  /O
 slices/s00b634d0/s00b634d0.cpp  ?FSet@WndObj@@QAEXHD@Z  00b639b0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS-
 slices/s00b634d0/s00b634d0.cpp  ?FGet@WndObj@@QAEXHPAE@Z  00b639f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS-
 slices/s00b634d0/s00b634d0.cpp  ?FUN_00b63f70@@YAHHH@Z  00b63f70  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS-
+slices/s00b634d0/s00b634d0.cpp  ?LoadArea@Window@port_00b63a20@@QAE_NPBD@Z  00b63a20  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast

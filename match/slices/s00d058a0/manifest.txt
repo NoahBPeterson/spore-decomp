@@ -1,0 +1,2 @@
+
+slices/s00d058a0/s00d058a0.cpp  ?MakeAllies@RelationshipManager@port_00d065a0@@QAEXPAUEmpire@2@0@Z  00d065a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast

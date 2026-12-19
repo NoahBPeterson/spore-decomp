@@ -3,3 +3,4 @@ slices/s00735350/s00735350.cpp  ?findLower@Vec@@QAEPAHPAH@Z  00735ec0  /O2 /MD /
 slices/s00735350/s00735350.cpp  ?resize24@Vec@@QAEXIH@Z  00735f30  /O2 /MD /Gy /EHsc /TP
 slices/s00735350/s00735350.cpp  ??4KeyVector@@QAEAAU0@ABU0@@Z  00735dd0  /O2 /MD /Gy /EHsc /TP
 slices/s00735350/s00735350.cpp  ?FUN_00735fa0@@YAXUElem24Iter_735fa0@@IABUElem24_735fa0@@UElem24False_735fa0@@@Z  00735fa0  /O2 /MD /Gy /EHsc /TP /GS-
+slices/s00735350/s00735350.cpp  ?CompactStream@port_00735960@@YAXABUIntVector@1@PAUStream@1@@Z  00735960  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast

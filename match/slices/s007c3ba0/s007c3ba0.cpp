@@ -386,22 +386,6 @@ void FUN_007c3de0(float* d, const float* s)
 }
 
 // ---------------------------------------------------------------------------
-// @ 0x007c4180  transform a point by mWorldToClipTransform, divide through by w
-// ---------------------------------------------------------------------------
-void cViewer::FUN_007c4180(float* out, const float* v)
-{
-    const Matrix44* m = &mWorldToClipTransform;
-    float x = ((m->zAxis.x * v[2] + m->yAxis.x * v[1]) + m->xAxis.x * v[0]) + m->wAxis.x;
-    float y = ((m->zAxis.y * v[2] + m->yAxis.y * v[1]) + m->xAxis.y * v[0]) + m->wAxis.y;
-    float z = ((m->zAxis.z * v[2] + m->yAxis.z * v[1]) + m->xAxis.z * v[0]) + m->wAxis.z;
-    float w = ((m->zAxis.w * v[2] + m->yAxis.w * v[1]) + m->xAxis.w * v[0]) + m->wAxis.w;
-    float inv = 1.0f / w;
-    out[0] = inv * x;
-    out[1] = inv * y;
-    out[2] = inv * z;
-}
-
-// ---------------------------------------------------------------------------
 // @ 0x007c42a0  build the camera -> clip projection matrix
 // ---------------------------------------------------------------------------
 void cViewer::FUN_007c42a0(float* dst)
@@ -588,3 +572,42 @@ void cViewer::FUN_007c4940()
 // ---------------------------------------------------------------------------
 // skeletons (not reconstructed)
 // ---------------------------------------------------------------------------
+
+// ---------------------------------------------------------------------------
+// 0x007c4180: the same code as 0x007c4180, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_007c4180 {
+struct Vector3 {
+    float x, y, z;
+    Vector3() {}
+    Vector3(float fX, float fY, float fZ) : x(fX), y(fY), z(fZ) {}
+};
+static __forceinline Vector3 operator*(const Vector3& v, float f) { return Vector3(v.x * f, v.y * f, v.z * f); }
+static __forceinline Vector3 operator/(const Vector3& v, float f) { const float fScale = 1.0f / f; return Vector3(v.x * fScale, v.y * fScale, v.z * fScale); }
+struct Vector4 {
+    float x, y, z, w;
+    Vector4() {}
+    Vector4(float fX, float fY, float fZ, float fW) : x(fX), y(fY), z(fZ), w(fW) {}
+};
+struct Viewer {
+    char  mData0[0xc0];
+    float mViewProjection[4][4];    // +0xc0
+    Vector3 Project(const Vector3& v) const;
+};
+
+// @ 0x007c4180
+Vector3 Viewer::Project(const Vector3& v) const
+{
+    const float (&m)[4][4] = mViewProjection;
+    const float fX = v.x;
+    const float fY = v.y;
+    const float fZ = v.z;
+    Vector4 p;
+    p.x = fX * m[0][0] + fY * m[1][0] + fZ * m[2][0] + m[3][0];
+    p.y = fX * m[0][1] + fY * m[1][1] + fZ * m[2][1] + m[3][1];
+    p.z = fX * m[0][2] + fY * m[1][2] + fZ * m[2][2] + m[3][2];
+    p.w = fX * m[0][3] + fY * m[1][3] + fZ * m[2][3] + m[3][3];
+    const float fScale = 1.0f / p.w;
+    return Vector3(p.x * fScale, p.y * fScale, p.z * fScale);
+}
+}  // namespace port_007c4180

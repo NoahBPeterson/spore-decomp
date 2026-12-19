@@ -833,18 +833,6 @@ void cTransform::SetPosition(const cVector3* pPosition)
     ++mnVersion;
 }
 
-// @ 0x00affe10
-uint32_t CountItemBits(const cPtrVector* pVector)
-{
-    if (pVector == 0)
-        return 0;
-    uint32_t nCount = (uint32_t)(pVector->mpEnd - pVector->mpBegin);
-    uint32_t nSum = 0;
-    for (uint32_t i = 0; i < nCount; ++i)
-        nSum += CountBits(pVector->mpBegin[i]->mnField48);
-    return nSum;
-}
-
 // @ 0x00afff30
 void* VectorAt(const cPtrVector* pVector, uint32_t nIndex)
 {
@@ -1040,3 +1028,37 @@ bool ReadTreeItems(cSerializeMgr* pMgr, const cRBTree* pTree)
     }
     return true;
 }
+
+// ---------------------------------------------------------------------------
+// 0x00affe10: the same code as 0x00affe10, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00affe10 {
+struct Region {
+    int      mData0[18];
+    unsigned mnItems;               // +0x48
+};
+struct RegionVector {
+    Region** mpBegin;
+    Region** mpEnd;
+    unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
+    Region* operator[](unsigned i) const { return mpBegin[i]; }
+};
+static __forceinline int CountBits(unsigned n)
+{
+    n = n - ((n >> 1) & 0x55555555);
+    n = (n & 0x33333333) + ((n >> 2) & 0x33333333);
+    return (((n + (n >> 4)) & 0x0f0f0f0f) * 0x01010101) >> 24;
+}
+
+// @ 0x00affe10
+int __cdecl CountItems(const RegionVector* pRegions)
+{
+    int nResult = 0;
+    if (pRegions) {
+        const unsigned nCount = pRegions->size();
+        for (unsigned i = 0; i < pRegions->size(); ++i)
+            nResult += CountBits((*pRegions)[i]->mnItems);
+    }
+    return nResult;
+}
+}  // namespace port_00affe10

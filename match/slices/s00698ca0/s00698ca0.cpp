@@ -18,39 +18,6 @@ inline const T& min_ref(const T& a, const T& b) { return (a > b) ? b : a; }
 template <typename T>
 inline const T& max_ref(const T& a, const T& b) { return (a < b) ? b : a; }
 
-// @ 0x00698ca0  classifies the projection of (a - b) onto (c - b) and returns the
-// distance from a to the point that survives the test.  *outKind: 1 = behind b,
-// 2 = past c, 0 = between (returns |a - proj|).
-float SegmentTriangleIntersect(const Vector3* a, const Vector3* b, const Vector3* c,
-                               int* outKind) {
-  float lx = a->x - b->x;
-  float ly = a->y - b->y;
-  float lz = a->z - b->z;
-  float cxb = c->x - b->x;
-  float cyb = c->y - b->y;
-  float czb = c->z - b->z;
-
-  float sum = (lz * czb + ly * cyb) + lx * cxb;
-  if (sum <= 0.0f) {
-    *outKind = 1;
-  } else {
-    float len2 = (czb * czb + cyb * cyb) + cxb * cxb;
-    if (sum >= len2) {
-      *outKind = 2;
-      double dx = (double)a->x - (double)c->x;
-      double dy = (double)a->y - (double)c->y;
-      double dz = (double)a->z - (double)c->z;
-      return (float)sqrt(dx * dx + (dy * dy + dz * dz));
-    }
-    float t = sum / len2;
-    lx = a->x - (b->x + cxb * t);
-    ly = a->y - (cyb * t + b->y);
-    lz = a->z - (b->z + czb * t);
-    *outKind = 0;
-  }
-  return (float)sqrt((double)lx * lx + ((double)ly * ly + (double)lz * lz));
-}
-
 // @ 0x00698e00  projects p onto the segment [seg0, seg1] and returns the clamped point.
 void DistancePointSegment(Vector3* out, const Vector3* p, const Vector3* seg0,
                           const Vector3* seg1) {
@@ -270,3 +237,43 @@ Vector3 CircleTangentPoint(const Vector3& center, float radius, const Vector3& f
   p.z = DAT_01601628;
   return p;
 }
+
+// ---------------------------------------------------------------------------
+// 0x00698ca0: the same code as 0x00698ca0, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00698ca0 {
+extern "C" double __cdecl sqrt(double f);
+#pragma intrinsic(sqrt)
+struct Vector3 {
+    float x, y, z;
+    Vector3() {}
+    float LengthSquared() const { return x * x + y * y + z * z; }
+    Vector3(float fX, float fY, float fZ) : x(fX), y(fY), z(fZ) {}
+};
+static __forceinline Vector3 operator-(const Vector3& a, const Vector3& b) { return Vector3(a.x - b.x, a.y - b.y, a.z - b.z); }
+static __forceinline Vector3 operator+(const Vector3& a, const Vector3& b) { return Vector3(a.x + b.x, a.y + b.y, a.z + b.z); }
+static __forceinline Vector3 operator*(const Vector3& v, float f) { return Vector3(v.x * f, v.y * f, v.z * f); }
+static __forceinline float Dot(const Vector3& a, const Vector3& b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
+static __forceinline float LengthSquared(const Vector3 v) { return Dot(v, v); }
+static __forceinline float Length(const Vector3& v) { return (float)sqrt(Dot(v, v)); }
+
+// @ 0x00698ca0
+float __cdecl DistanceToSegment(const Vector3& vPoint, const Vector3& vStart, const Vector3& vEnd, int* pnRegion)
+{
+    const Vector3 vLine = vEnd - vStart;
+    const Vector3 vOffset = vPoint - vStart;
+    const float fDot = Dot(vOffset, vLine);
+    if (fDot <= 0.0f) {
+        *pnRegion = 1;
+        return Length(vOffset);
+    }
+    const float fLength = LengthSquared(vLine);
+    if (fLength <= fDot) {
+        *pnRegion = 2;
+        return Length(vPoint - vEnd);
+    }
+    *pnRegion = 0;
+    const Vector3 vNearest = vStart + vLine * (fDot / fLength);
+    return Length(vPoint - vNearest);
+}
+}  // namespace port_00698ca0

@@ -451,30 +451,6 @@ void cCivilization::FUN_00bf1cf0(IntVec* timers)
     (*(void(__fastcall**)(void*))((char*)*(int*)this + 0x1c))((void*)this);
 }
 
-// @ 0x00bf1e20
-int cCivilization::FUN_00bf1e20()
-{
-    if (mField89)
-        return 0;
-
-    int count = 0;
-    IntVec* list = (IntVec*)cGameNounManager_GetCivilizationList(SP_NounManager());
-    for (Noun** p = (Noun**)list->begin; p != (Noun**)list->end; ++p)
-    {
-        Noun* other = *p;
-        if (other->mField8a != mField8a)
-            continue;
-        int specOther = CitySpecialty(other);
-        int specThis = CitySpecialty(this);
-        if (specOther != specThis)
-            continue;
-        if (other == (Noun*)this)
-            return count;
-        ++count;
-    }
-    return 0;
-}
-
 // @ 0x00bf1f40
 void cCivilization::FUN_00bf1f40(void* music)
 {
@@ -942,3 +918,70 @@ void** StarTreeOps::MapInsertPtrFloat(void** outIt, void* anchor, int* value, ch
     *outIt = node;
     return outIt;
 }
+
+// ---------------------------------------------------------------------------
+// 0x00bf1e20: the same code as 0x00bf1e20, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00bf1e20 {
+struct Member { int GetRole(); };    // 0x00bd81d0
+struct MemberVector {
+    Member** mpBegin;
+    Member** mpEnd;
+    unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
+    Member* operator[](unsigned i) const { return mpBegin[i]; }
+};
+static __forceinline int ConvertRole(int nRole)
+{
+    switch (nRole) {
+    case 0: return 0;
+    case 1: return 2;
+    case 2: return 1;
+    }
+    return -1;
+}
+struct City {
+    char          mData0[0x89];
+    bool          mbHidden;         // +0x89
+    char          mcOwner;          // +0x8a
+    char          mData8b[0x11];
+    MemberVector  mMembers;         // +0x9c
+    Member* GetLeader() const
+    {
+        return mMembers.size() ? mMembers[0] : 0;
+    }
+    int GetKind() const
+    {
+        if (mMembers.size() == 0)
+            return 0;
+        Member* const pLeader = mMembers[0];
+        if (!pLeader)
+            return 0;
+        return ConvertRole(pLeader->GetRole());
+    }
+    int GetRank() const;
+};
+struct CityVector {
+    City** mpBegin;
+    City** mpEnd;
+};
+struct Planet { const CityVector& GetCities(); };                   // 0x00b25ca0
+Planet* __cdecl GetPlanet();        // 0x00b3d300
+
+// @ 0x00bf1e20
+int City::GetRank() const
+{
+    if (mbHidden)
+        return 0;
+    int nRank = 0;
+    const CityVector& cities = GetPlanet()->GetCities();
+    for (City** it = cities.mpBegin, **itEnd = cities.mpEnd; it != itEnd; ++it) {
+        City* const pCity = *it;
+        if (pCity->mcOwner == mcOwner && pCity->GetKind() == GetKind()) {
+            if (pCity == this)
+                return nRank;
+            ++nRank;
+        }
+    }
+    return 0;
+}
+}  // namespace port_00bf1e20

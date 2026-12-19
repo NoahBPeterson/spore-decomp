@@ -854,24 +854,6 @@ void __cdecl AssignByKey(unsigned key, ResSub* value)
     }
 }
 
-// ---- 0x006f2510 -------------------------------------------------------------
-// @ 0x006f2510
-unsigned* HtTable::FindOrInsert2(const unsigned* key)
-{
-    {
-        HtIter it = find_00685f30(*key);
-        HtNode** pe = mBuckets + mBucketCount;
-        HtNode* en = *pe;
-        if (it.node != en)
-            return (unsigned*)it.node + 1;
-    }
-    HtMapped m;
-    HtValue v(*key, m);
-    EaBoolTag tag; tag.b = false;
-    HInsertResult r = insert(v, tag);
-    return (unsigned*)r.node + 1;
-}
-
 // ---- 0x006f2620 -------------------------------------------------------------
 // @ 0x006f2620
 bool EffectsRenderer::ClearAll()
@@ -920,3 +902,135 @@ bool EffectsRenderer::ClearAll()
     mpMaterial = 0;
     return true;
 }
+
+// ---------------------------------------------------------------------------
+// 0x006f2510: the same code as 0x0091af40, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_006f2510 {
+void* __cdecl Allocate(unsigned size, const char* name, int flags, unsigned debugFlags, const char* file, int line);  // 0x00f473a0
+void __cdecl Deallocate(void* p) throw();                                                                            // 0x00f47380
+extern const char kAllocatorName[];
+extern const char kAllocatorFile[];
+extern "C" long __cdecl _InterlockedDecrement(volatile long* p);
+extern "C" long __cdecl _InterlockedIncrement(volatile long* p);
+extern "C" long __cdecl _InterlockedExchange(volatile long* p, long n);
+#pragma intrinsic(_InterlockedDecrement, _InterlockedIncrement, _InterlockedExchange)
+struct Counted {
+    virtual void* Destroy(unsigned nFlags);
+    volatile long mnRefCount;       // +0x04
+    void AddRef() { _InterlockedIncrement(&mnRefCount); }
+    void Release()
+    {
+        const long n = _InterlockedDecrement(&mnRefCount);
+        if (n == 0) {
+            _InterlockedExchange(&mnRefCount, 1);
+            Destroy(1);
+        }
+    }
+};
+struct CountedPtr {
+    Counted* mpObject;
+    CountedPtr(Counted* p = 0) : mpObject(p) { if (mpObject) mpObject->AddRef(); }
+    CountedPtr(const CountedPtr& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~CountedPtr() { if (mpObject) mpObject->Release(); }
+};
+struct Value {
+    int        mnData0;
+    CountedPtr mpObject;            // +0x04
+    Value() : mnData0(0) {}
+};
+static __forceinline unsigned GetHash(unsigned n) { return n; }
+static __forceinline bool IsEqual(unsigned a, unsigned b) { return a == b; }
+struct Pair {
+    unsigned first;
+    Value second;
+    Pair(const unsigned& a, const Value& b) : first(a), second(b) {}
+};
+struct Node {
+    Pair  mValue;
+    Node* mpNext;
+};
+struct Iterator {
+    Node*  mpNode;
+    Node** mpBucket;
+    Iterator(Node* pNode, Node** pBucket) : mpNode(pNode), mpBucket(pBucket) {}
+    Iterator(Node** pBucket) : mpNode(*pBucket), mpBucket(pBucket) {}
+    Pair* operator->() const { return &mpNode->mValue; }
+};
+struct InsertTag { bool mbValue; InsertTag(bool b) : mbValue(b) {} };
+struct InsertResult {
+    Iterator first;
+    bool     second;
+    InsertResult(const Iterator& it, bool b) : first(it), second(b) {}
+};
+struct RehashPolicy {
+    float    mfMaxLoadFactor;
+    float    mfGrowthFactor;
+    unsigned mnNextResize;
+    bool GetRehashRequired(unsigned nBucketCount, unsigned nElementCount, unsigned nElementAdd, unsigned* pNewCount) const;
+};
+// eastl::hash_map<unsigned, Value>
+struct Map {
+    int          mHash;
+    Node**       mpBucketArray;     // +0x04
+    unsigned     mnBucketCount;     // +0x08
+    unsigned     mnElementCount;    // +0x0c
+    RehashPolicy mRehashPolicy;     // +0x10
+    Iterator end() { return Iterator(mpBucketArray + mnBucketCount); }
+    Node* DoFindNode(Node* pNode, const unsigned& key) const
+    {
+        for (; pNode; pNode = pNode->mpNext) {
+            if (IsEqual(pNode->mValue.first, key))
+                return pNode;
+        }
+        return 0;
+    }
+    Iterator find(const unsigned& key);                                           // 0x00685f30
+    InsertResult DoInsertValue(const Pair& value, InsertTag tag);            // 0x006f21b0
+    __forceinline InsertResult insert(const Pair& value)
+    {
+        return DoInsertValue(value, InsertTag(false));
+    }
+    void DoRehash(unsigned nNewCount);
+    Value& operator[](const unsigned& key);
+};
+__declspec(noinline) Iterator Map::find(const unsigned& key)
+{
+    Node** const pBucket = mpBucketArray + GetHash(key) % mnBucketCount;
+    Node* const  pNode = DoFindNode(*pBucket, key);
+    return pNode ? Iterator(pNode, pBucket) : Iterator(mpBucketArray + mnBucketCount);
+}
+// The body of the insert is here, as in the original template: cl then knows what it does with the new value.
+__declspec(noinline) InsertResult Map::DoInsertValue(const Pair& value, InsertTag)
+{
+    const unsigned nHash = GetHash(value.first);
+    unsigned       nBucket = nHash % mnBucketCount;
+    Node* const    pNode = DoFindNode(mpBucketArray[nBucket], value.first);
+    if (!pNode) {
+        unsigned   nNewCount;
+        const bool bRehash = mRehashPolicy.GetRehashRequired(mnBucketCount, mnElementCount, 1, &nNewCount);
+        Node* const pNodeNew = (Node*)Allocate(sizeof(Node), kAllocatorName, 0, 0, kAllocatorFile, 0xd1);
+        if (&pNodeNew->mValue)
+            new (&pNodeNew->mValue) Pair(value);
+        pNodeNew->mpNext = 0;
+        if (bRehash) {
+            nBucket = nHash % nNewCount;
+            DoRehash(nNewCount);
+        }
+        pNodeNew->mpNext = mpBucketArray[nBucket];
+        mpBucketArray[nBucket] = pNodeNew;
+        ++mnElementCount;
+        return InsertResult(Iterator(pNodeNew, mpBucketArray + nBucket), true);
+    }
+    return InsertResult(Iterator(pNode, mpBucketArray + nBucket), false);
+}
+
+// @ 0x006f2510
+Value& Map::operator[](const unsigned& key)
+{
+    const Iterator it = find(key);
+    if (it.mpNode != end().mpNode)
+        return it->second;
+    return insert(Pair(key, Value())).first->second;
+}
+}  // namespace port_006f2510

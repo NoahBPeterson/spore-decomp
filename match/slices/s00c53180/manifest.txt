@@ -2,3 +2,4 @@
 slices/s00c53180/s00c53180.cpp  ?push_back@cFetchSampleVector@@QAEXABUcFetchSample@@@Z  00c53a50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
 slices/s00c53180/s00c53180.cpp  ?clear@cFetchSampleVector@@QAEXXZ  00c53a90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
 slices/s00c53180/s00c53180.cpp  ?ReadFetchSamples@@YAXPAVcSerializer@@AAVcFetchSampleVector@@@Z  00c53ac0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
+slices/s00c53180/s00c53180.cpp  ?Update@Mission@port_00c53180@@QAEHH@Z  00c53180  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-

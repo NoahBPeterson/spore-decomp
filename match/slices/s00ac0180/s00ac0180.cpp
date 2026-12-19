@@ -281,38 +281,6 @@ void __fastcall FUN_00ac0270(int self, void* str)
 }
 
 // ===========================================================================
-// 0x00ac0340 -- Object::_virtual_dtor: erase a vtable-slot entry.
-// ===========================================================================
-// @ 0x00ac0340
-void __fastcall Object_virtual_dtor(RefObj* self, int* entry)
-{
-    int n = (int)(((char*)self->mpVftable2 - (char*)self->mpVftable) >> 2);
-    if (n <= 0)
-        return;
-    RefObj** slots = (RefObj**)self->mpVftable;
-    int i = 0;
-    while ((int*)slots[i] != entry) {
-        if (++i >= n)
-            return;
-    }
-    RefObj** begin = (RefObj**)self->mpVftable;
-    int  cnt   = (int)(((char*)self->mpVftable2 - (char*)self->mpVftable) >> 2);
-    RefObj* lastv = begin[cnt - 1];
-    RefObj* oldv  = begin[i];
-    if (lastv != oldv) {
-        if (lastv != 0)
-            ((void(__fastcall*)(void*))(*(void***)lastv)[0])(lastv);
-        begin[i] = lastv;
-        if (oldv != 0)
-            ((void(__fastcall*)(void*))(*(void***)oldv)[1])(oldv);
-    }
-    self->mpVftable2 = (void*)((char*)self->mpVftable2 - 4);
-    RefObj* tail = *(RefObj**)self->mpVftable2;
-    if (tail != 0)
-        ((void(__fastcall*)(void*))(*(void***)tail)[1])(tail);
-}
-
-// ===========================================================================
 // 0x00ac03d0 -- cInteractionTarget::cInteractionTarget
 // ===========================================================================
 // @ 0x00ac03d0
@@ -925,3 +893,57 @@ void* CategoryTemplateLookup::FUN_00ac1190(u32 category)
         operator_delete_array(keys.mpBegin);
     return result;
 }
+
+// ---------------------------------------------------------------------------
+// 0x00ac0340: the same code as 0x00ac0340, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00ac0340 {
+struct RefObject {
+    virtual void AddRef();
+    virtual void Release();
+};
+struct RefPtr {
+    RefObject* mpObject;
+    RefPtr& operator=(const RefPtr& x) { return operator=(x.mpObject); }
+    RefPtr& operator=(RefObject* p)
+    {
+        if (p != mpObject) {
+            RefObject* const pOld = mpObject;
+            if (p)
+                p->AddRef();
+            mpObject = p;
+            if (pOld)
+                pOld->Release();
+        }
+        return *this;
+    }
+    ~RefPtr() throw() { if (mpObject) mpObject->Release(); }
+};
+struct RefVector {
+    RefPtr* mpBegin;
+    RefPtr* mpEnd;
+    RefPtr* mpCapacity;
+    unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
+    RefPtr& operator[](unsigned i) { return *(mpBegin + i); }
+    RefPtr& back() { return *(mpEnd - 1); }
+    void pop_back() { --mpEnd; mpEnd->~RefPtr(); }
+};
+struct ObjectList {
+    int       mnData0;
+    RefVector mItems;               // +0x04
+    void Remove(RefObject* pObject);
+};
+
+// @ 0x00ac0340
+void ObjectList::Remove(RefObject* pObject)
+{
+    const int n = (int)mItems.size();
+    for (int i = 0; i < n; ++i) {
+        if (mItems[i].mpObject == pObject) {
+            mItems[i] = mItems[mItems.size() - 1];
+            mItems.pop_back();
+            return;
+        }
+    }
+}
+}  // namespace port_00ac0340

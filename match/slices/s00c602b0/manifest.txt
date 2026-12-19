@@ -9,3 +9,4 @@ slices/s00c602b0/s00c602b0.cpp  ?GetTargetTerraformScore@cSPMissionTerraform@@QA
 slices/s00c602b0/s00c602b0.cpp  ?IsStageOneComplete@cSPMissionTerraform@@QAE_NXZ  00c60af0  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s00c602b0/s00c602b0.cpp  ?Init@cSPMissionTerraform@@QAE_NXZ  00c60e90  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s00c602b0/s00c602b0.cpp  ?GetTagString@cSPMissionTerraform@@QAE_NIPAUwstring@@@Z  00c61300  /O2 /MD /Gy /TP /arch:SSE /fp:fast
+slices/s00c602b0/s00c602b0.cpp  ?GetScore@Terraform@port_00c60fa0@@QAEMPAUTarget@2@H@Z  00c60fa0  /O2 /MD /Gy /TP /arch:SSE /fp:fast

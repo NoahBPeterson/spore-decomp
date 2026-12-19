@@ -136,30 +136,6 @@ void cConfigManagerS::Initialize()
     else                      VTCALL0(self, 0x40)(self);
 }
 
-// @ 0x007cd7a0
-bool cConfigManagerS::SetupParser(void* cmd, bool param3)
-{
-    int* self = (int*)this;
-    void* newProps = _sAppProperties;
-    void* oldProps = (void*)self[0xb0 / 4];
-    if (newProps != oldProps) {
-        if (newProps) VTCALL0(newProps, 0x00)(newProps);
-        self[0xb0 / 4] = (int)newProps;
-        if (oldProps) VTCALL0(oldProps, 0x04)(oldProps);
-    }
-    if (((EA::CommandLine::cCommandLine*)cmd)->FindSwitch( L"safe", 0, 0, 0) != -1)
-        ((char*)self)[0xac] = 1;
-    if (((EA::CommandLine::cCommandLine*)cmd)->FindSwitch( L"showConfigAlerts", 0, 0, 0) != -1)
-        ((char*)self)[0xad] = 1;
-    ((char*)self)[0x60] = (char)param3;
-    cOptionCheat* p = new ("App", 0, 0u, (const char*)0, 0) cOptionCheat(self);
-    void* cm = CheatManager();
-    ((ExtCheatManager*)cm)->Register("option", p, 0);
-    ((ExtConfig*)self)->AddResolutionOption();
-    ((ExtConfig*)self)->LoadResolutionOptions();
-    return true;
-}
-
 // @ 0x007cd8b0
 void cConfigManagerS::TryConfigure()
 {
@@ -597,3 +573,83 @@ bool __cdecl UpdateFloatAnim(cFloatAnim* self, float dt, cAnimInput* in, cAnimGr
     }
     return true;
 }
+
+// ---------------------------------------------------------------------------
+// 0x007cd7a0: the same code as 0x007cd7a0, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_007cd7a0 {
+struct Object {
+    virtual void AddRef();
+    virtual void Release();
+};
+struct ObjectPtr {
+    Object* mpObject;
+    ObjectPtr& operator=(Object* p)
+    {
+        if (p != mpObject) {
+            Object* const pOld = mpObject;
+            if (p)
+                p->AddRef();
+            mpObject = p;
+            if (pOld)
+                pOld->Release();
+        }
+        return *this;
+    }
+};
+struct CommandLine {
+    int FindOption(const wchar_t* pName, int nParam1, int nParam2, int nParam3);               // 0x0092b300
+};
+struct ConfigManager;
+struct HandlerBase {
+    int mData4[3];
+    HandlerBase();                  // 0x0083c800
+    virtual bool HandleMessage(unsigned nID, void* pMessage);
+};
+struct ConfigHandler : HandlerBase {
+    ConfigManager* mpManager;       // +0x10
+    ConfigHandler(ConfigManager* pManager) : mpManager(pManager) {}
+    virtual bool HandleMessage(unsigned nID, void* pMessage);
+    static void* __cdecl operator new(unsigned nSize, const char* pName, int nFlags, unsigned nDebugFlags, const char* pFile, int nLine);
+    static void __cdecl operator delete(void* p, const char* pName, int nFlags, unsigned nDebugFlags, const char* pFile, int nLine);
+};
+struct MessageServer {
+    virtual void v00();
+    virtual void v04();
+    virtual void v08();
+    virtual void v0c();
+    virtual void v10();
+    virtual void v14();
+    virtual void AddHandler(const char* pName, HandlerBase* pHandler, int nFlags);          // +0x18
+};
+MessageServer* __cdecl GetMessageServer();                          // 0x0067de20
+extern Object* gpProperties;        // 0x015fd918
+struct ConfigManager {
+    char      mData0[0x60];
+    bool      mbSafeMode;           // +0x60
+    char      mData61[0x4b];
+    bool      mbOptionA;            // +0xac
+    bool      mbOptionB;            // +0xad
+    char      mDataae[2];
+    ObjectPtr mpProperties;         // +0xb0
+    bool Initialize(CommandLine* pCommandLine, bool bSafeMode);
+    void LoadDefaults();            // 0x007cccc0
+    void Apply();                   // 0x007cce50
+};
+
+// @ 0x007cd7a0
+bool ConfigManager::Initialize(CommandLine* pCommandLine, bool bSafeMode)
+{
+    mpProperties = gpProperties;
+    if (pCommandLine->FindOption(L"safe", 0, 0, 0) != -1)
+        mbOptionA = true;
+    if (pCommandLine->FindOption(L"showConfigAlerts", 0, 0, 0) != -1)
+        mbOptionB = true;
+    mbSafeMode = bSafeMode;
+    ConfigHandler* const pHandler = new ("App", 0, 0, 0, 0) ConfigHandler(this);
+    GetMessageServer()->AddHandler("option", pHandler, 0);
+    LoadDefaults();
+    Apply();
+    return true;
+}
+}  // namespace port_007cd7a0

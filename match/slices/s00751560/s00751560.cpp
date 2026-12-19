@@ -505,40 +505,6 @@ void VecModelInfo::resize(uint32_t n) {
 }
 
 // ---------------------------------------------------------------------------
-// 00751de0  cLoadQueue::Update
-// ---------------------------------------------------------------------------
-// @ 0x00751de0
-void cLoadQueue::Update() {
-  for (int i = 0; i < 8; i++) {
-    cLoadEntry* e = &mEntries[i];
-    if (e->mActive) {
-      int r = e->mpJobMgr->ContinueJob();
-      if ((uint32_t)(r - 7) <= 1u) mBase->FinishBackgroundLoad(e);
-      if (e->mActive) continue;
-    }
-    for (;;) {
-      if (mpCur == mpEnd) break;
-      e->Start(mpCur);
-      cQueueElem* v = mpCur;
-      if (v + 1 == mpCurBufEnd) {
-        if (v->mpRef) reinterpret_cast<void(__thiscall*)(cRefCounted*)>(
-            v->mpRef->mpVtbl[1])(v->mpRef);
-        if (mpBuf) Fun_00f47380(mpBuf);
-        mpBufCursor += 1;
-        mpBuf = *mpBufCursor;
-        mpCurBufEnd = mpBuf + 8;
-        mpCur = mpBuf;
-      } else {
-        mpCur = v + 1;
-        if (v->mpRef) reinterpret_cast<void(__thiscall*)(cRefCounted*)>(
-            v->mpRef->mpVtbl[1])(v->mpRef);
-      }
-      if (e->mActive) break;
-    }
-  }
-}
-
-// ---------------------------------------------------------------------------
 // 00751b30  cModelWorld::UpdateHighlightProps
 // ---------------------------------------------------------------------------
 // @ 0x00751b30
@@ -899,3 +865,90 @@ cMWGroupInternal::~cMWGroupInternal() {
   mObjects.erase(mObjects.mpBegin, mObjects.mpEnd);
 }
 }  // namespace SP
+
+// ---------------------------------------------------------------------------
+// 0x00751de0: the same code as 0x00751de0, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00751de0 {
+void __cdecl operator delete[](void* p);                          // 0x00f47380
+struct Object {
+    virtual void AddRef();
+    virtual void Release();
+};
+struct Request { int GetState(); }; // 0x0068f970
+struct Item {
+    int     mnData0;
+    Object* mpObject;               // +0x04
+    int     mData8[5];
+    ~Item() { Object* const p = mpObject; if (p) p->Release(); }
+};
+struct DequeIterator {
+    Item*  mpCurrent;
+    Item*  mpBegin;
+    Item*  mpEnd;
+    Item** mpArray;
+    void SetSubarray(Item** ppArray)
+    {
+        mpArray = ppArray;
+        mpBegin = *ppArray;
+        mpEnd = mpBegin + 8;
+    }
+};
+// eastl::deque<Item>
+struct ItemDeque {
+    Item**        mpPtrArray;
+    unsigned      mnPtrArraySize;
+    DequeIterator mBegin;           // +0x08
+    DequeIterator mEnd;             // +0x18
+    bool empty() const { return mBegin.mpCurrent == mEnd.mpCurrent; }
+    Item& front() { return *mBegin.mpCurrent; }
+    void pop_front()
+    {
+        if ((mBegin.mpCurrent + 1) != mBegin.mpEnd)
+            (mBegin.mpCurrent++)->~Item();
+        else {
+            mBegin.mpCurrent->~Item();
+            if (mBegin.mpBegin)
+                operator delete[](mBegin.mpBegin);
+            mBegin.SetSubarray(mBegin.mpArray + 1);
+            mBegin.mpCurrent = mBegin.mpBegin;
+        }
+    }
+};
+struct Context {
+    char     mData0[0x1c];
+    bool     mbBusy;                // +0x1c
+    char     mData1d[7];
+    Request* mpRequest;             // +0x24
+    char     mData28[0x28];
+    void Start(const Item& item);   // 0x0074fea0
+};
+struct Owner { void Finish(Context* pContext); };                   // 0x00751560
+struct ContextPool {
+    Owner*    mpOwner;
+    Context   mContexts[8];         // +0x04
+    ItemDeque mQueue;               // +0x284
+    void StartQueued();
+};
+
+// @ 0x00751de0
+void ContextPool::StartQueued()
+{
+    for (int i = 0; i < 8; ++i) {
+        Context& context = mContexts[i];
+        if (context.mbBusy) {
+            const int nState = context.mpRequest->GetState();
+            switch (nState) {
+            case 7:
+            case 8:
+                mpOwner->Finish(&context);
+                break;
+            }
+        }
+        while (!context.mbBusy && !mQueue.empty()) {
+            context.Start(mQueue.front());
+            mQueue.pop_front();
+        }
+    }
+}
+}  // namespace port_00751de0

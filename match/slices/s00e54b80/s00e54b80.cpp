@@ -204,23 +204,6 @@ float* FUN_00e54d30(float* out, void* key, float t)
 }
 
 // =====================================================================
-// @ 0x00e55080
-// =====================================================================
-void FUN_00e55080()
-{
-    char local[0x1c];
-    FUN_00743b50(local);
-    int* v = (int*)FUN_00e4ce40(local);
-    float p[3];
-    FUN_00e54d30(p, *(void**)((char*)v + 0x40), *(float*)((char*)g_16b3c04 + 0x514c));
-    void* o = *(void**)((char*)g_16b3c08 + 0x15c);
-    (*(void(__thiscall**)(void*, int, float*, int))((char*)Vt(o) + 0x44))(o, 5, p, 3);
-    void* d = FUN_0067de00();
-    (*(void(__thiscall**)(void*, float*))((char*)Vt(d) + 0xc4))(d, p);
-    FUN_00e82130(local);
-}
-
-// =====================================================================
 // @ 0x00e55770
 // =====================================================================
 float FUN_00e55770(float* a, char flag)
@@ -242,3 +225,119 @@ float FUN_00e55770(float* a, char flag)
 }
 
 // small forwarder (defined in slice 27 in a real build)
+
+// ---------------------------------------------------------------------------
+// 0x00e55080: the same code as 0x00e55080, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00e55080 {
+struct Vector3 {
+    float x, y, z;
+    Vector3() {}
+    Vector3(const Vector3& v) : x(v.x), y(v.y), z(v.z) {}
+};
+struct Handle {
+    void* mpObject;
+    Handle();                       // 0x00743b50
+    ~Handle();                      // 0x00e82130
+};
+struct Camera {
+    char mData0[0x40];
+    int  mnData40;                  // +0x40
+};
+struct Device {
+    virtual void v00();
+    virtual void v04();
+    virtual void v08();
+    virtual void v0c();
+    virtual void v10();
+    virtual void v14();
+    virtual void v18();
+    virtual void v1c();
+    virtual void v20();
+    virtual void v24();
+    virtual void v28();
+    virtual void v2c();
+    virtual void v30();
+    virtual void v34();
+    virtual void v38();
+    virtual void v3c();
+    virtual void v40();
+    virtual void SetConstant(int nRegister, const Vector3* pData, int nCount);       // +0x44
+};
+struct World {
+    char    mData0[0x15c];
+    Device* mpDevice;               // +0x15c
+};
+struct Settings {
+    char  mData0[0x514c];
+    float mfDistance;               // +0x514c
+};
+struct Renderer {
+    virtual void v00();
+    virtual void v04();
+    virtual void v08();
+    virtual void v0c();
+    virtual void v10();
+    virtual void v14();
+    virtual void v18();
+    virtual void v1c();
+    virtual void v20();
+    virtual void v24();
+    virtual void v28();
+    virtual void v2c();
+    virtual void v30();
+    virtual void v34();
+    virtual void v38();
+    virtual void v3c();
+    virtual void v40();
+    virtual void v44();
+    virtual void v48();
+    virtual void v4c();
+    virtual void v50();
+    virtual void v54();
+    virtual void v58();
+    virtual void v5c();
+    virtual void v60();
+    virtual void v64();
+    virtual void v68();
+    virtual void v6c();
+    virtual void v70();
+    virtual void v74();
+    virtual void v78();
+    virtual void v7c();
+    virtual void v80();
+    virtual void v84();
+    virtual void v88();
+    virtual void v8c();
+    virtual void v90();
+    virtual void v94();
+    virtual void v98();
+    virtual void v9c();
+    virtual void va0();
+    virtual void va4();
+    virtual void va8();
+    virtual void vac();
+    virtual void vb0();
+    virtual void vb4();
+    virtual void vb8();
+    virtual void vbc();
+    virtual void vc0();
+    virtual void SetPosition(const Vector3& v);                     // +0xc4
+};
+extern Settings* gpSettings;        // 0x016b3c04
+extern World*    gpWorld;           // 0x016b3c08
+Camera*   __cdecl GetCamera(Handle* pHandle);                       // 0x00e4ce40
+Vector3   __cdecl GetPosition(int nCamera, float fDistance);        // 0x00e54d30
+Renderer* __cdecl GetRenderer();                                    // 0x0067de00
+
+// @ 0x00e55080
+void __cdecl UpdateShaderPosition()
+{
+    Handle handle;
+    Camera* const pCamera = GetCamera(&handle);
+    const Vector3 vPosition = GetPosition(pCamera->mnData40, gpSettings->mfDistance);
+    gpWorld->mpDevice->SetConstant(5, &vPosition, 3);
+    Vector3 vCopy = vPosition;
+    GetRenderer()->SetPosition(vCopy);
+}
+}  // namespace port_00e55080

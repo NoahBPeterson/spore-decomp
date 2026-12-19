@@ -354,16 +354,6 @@ static void SpaceUniverseTransition() {
 }
 
 // ===========================================================================
-//  0x00e01750  message dispatch (switch on sub-command)
-// ===========================================================================
-// @ 0x00e01750
-char Dispatch(void* self, void* win, void* msg) {
-    // Large switch; see nonmatching.txt.
-    (void)self; (void)win; (void)msg;
-    return 0;
-}
-
-// ===========================================================================
 //  0x00e018c0  activate/deactivate (modal begin/end)
 // ===========================================================================
 // @ 0x00e018c0
@@ -685,3 +675,174 @@ cleanup:
 // ===========================================================================
 // @ 0x00e02430
 void CreateOptionsDialog(void* self) { (void)self; }
+
+// ---------------------------------------------------------------------------
+// 0x00e01750: the same code as 0x00e01750, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00e01750 {
+struct Window {
+    virtual void AddRef();
+    virtual void Release();
+    virtual void v08();
+    virtual void v0c();
+    virtual void v10();
+    virtual void v14();
+    virtual void v18();
+    virtual void v1c();
+    virtual void v20();
+    virtual void v24();
+    virtual void v28();
+    virtual void v2c();
+    virtual void v30();
+    virtual void v34();
+    virtual void v38();
+    virtual void v3c();
+    virtual void v40();
+    virtual void v44();
+    virtual void v48();
+    virtual void v4c();
+    virtual void v50();
+    virtual void v54();
+    virtual void v58();
+    virtual void v5c();
+    virtual void v60();
+    virtual void v64();
+    virtual void v68();
+    virtual void v6c();
+    virtual void v70();
+    virtual void v74();
+    virtual void v78();
+    virtual void v7c();
+    virtual void v80();
+    virtual void v84();
+    virtual void v88();
+    virtual void v8c();
+    virtual void v90();
+    virtual void v94();
+    virtual void v98();
+    virtual void v9c();
+    virtual void va0();
+    virtual void va4();
+    virtual void va8();
+    virtual void vac();
+    virtual void vb0();
+    virtual void vb4();
+    virtual void vb8();
+    virtual void vbc();
+    virtual void vc0();
+    virtual void vc4();
+    virtual void vc8();
+    virtual void vcc();
+    virtual void vd0();
+    virtual void vd4();
+    virtual void vd8();
+    virtual void vdc();
+    virtual void ve0();
+    virtual void ve4();
+    virtual void ve8();
+    virtual void vec();
+    virtual Window* FindChild(unsigned nID, int nFlags);            // +0xf0
+};
+struct WindowPtr {
+    Window* mpObject;
+    WindowPtr& operator=(Window* pObject);                          // 0x00b5f950
+    __forceinline void Assign(Window* pObject)
+    {
+        if (pObject != mpObject) {
+            Window* const pOld = mpObject;
+            if (pObject)
+                pObject->AddRef();
+            mpObject = pObject;
+            if (pOld)
+                pOld->Release();
+        }
+    }
+    __forceinline void Reset()
+    {
+        Window* const pOld = mpObject;
+        if (pOld) {
+            mpObject = 0;
+            pOld->Release();
+        }
+    }
+};
+struct Layout {
+    virtual void v00();
+    virtual void v04();
+    virtual void v08();
+    virtual void v0c();
+    virtual void v10();
+    virtual void v14();
+    virtual void v18();
+    virtual void v1c();
+    virtual int  GetFlags();        // +0x20
+    virtual void SetFlags(int n);   // +0x24
+    virtual void v28();
+    virtual int  GetArea();         // +0x2c
+    virtual void SetArea(int n);    // +0x30
+};
+Layout* __cdecl GetLayout(Window* pWindow);                         // 0x005ca960
+Layout* __cdecl GetChildLayout(WindowPtr& pWindow);                 // 0x005c2570
+struct Message {
+    int mData0[2];
+    int mnType;                     // +0x08
+};
+struct UIHandler {
+    virtual void v00();
+    int mData4[2];
+};
+struct MessageHandler {
+    virtual void h00();
+};
+struct MessageServer {
+    virtual void v00();
+    virtual void v04();
+    virtual void v08();
+    virtual void v0c();
+    virtual void v10();
+    virtual void v14();
+    virtual void v18();
+    virtual void v1c();
+    virtual bool AddHandler(MessageHandler* pHandler, unsigned nMessage);                   // +0x20
+    virtual void v24();
+    virtual void v28();
+    virtual bool RemoveHandler(MessageHandler* pHandler, unsigned nMessage, int nPriority); // +0x2c
+};
+MessageServer* __cdecl GetMessageServer();                          // 0x0067dcc0
+struct Panel : UIHandler, MessageHandler {
+    char      mData10[0x1c];
+    WindowPtr mpWindow;             // +0x2c
+    WindowPtr mpChild;              // +0x30
+    void SetProgress(float f);      // 0x00e00db0
+    bool HandleUIMessage(Window* pWindow, const Message& message);
+};
+
+// @ 0x00e01750
+bool Panel::HandleUIMessage(Window* pWindow, const Message& message)
+{
+    switch (message.mnType) {
+    case 17:
+        mpWindow = pWindow;
+        mpChild = pWindow->FindChild(0x5ac5f58, 1);
+        GetMessageServer()->AddHandler(this, 0x656435b);
+        break;
+    case 18:
+        GetMessageServer()->RemoveHandler(this, 0x656435b, -9999);
+        mpWindow.Assign(0);
+        mpChild.Assign(0);
+        break;
+    case 12:
+        SetProgress(0.0f);
+        break;
+    case 19:
+        if (pWindow == mpWindow.mpObject && mpChild.mpObject) {
+            Layout* const pSource = GetLayout(pWindow);
+            Layout* const pTarget = GetChildLayout(mpChild);
+            pTarget->SetArea(pSource->GetArea());
+            pTarget->SetFlags(pSource->GetFlags());
+        }
+        break;
+    }
+    return false;
+}
+}  // namespace port_00e01750

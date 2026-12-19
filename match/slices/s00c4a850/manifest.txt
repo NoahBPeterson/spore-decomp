@@ -8,3 +8,4 @@ slices/s00c4a850/s00c4a850.cpp  ?InitWrapper@cSPMissionMultiDelivery@@QAE_NXZ  0
 slices/s00c4a850/s00c4a850.cpp  ?IsAtDeliveryTarget@cSPMissionMultiDelivery@@QAE_NPAXPAUResourceKey@@@Z  00c4bb60  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s00c4a850/s00c4a850.cpp  ?GetCountA@cSPMissionMultiDelivery@@QAEHXZ  00c4bba0  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s00c4a850/s00c4a850.cpp  ?GetCountB@cSPMissionMultiDelivery@@QAEHXZ  00c4bbc0  /O2 /MD /Gy /TP /arch:SSE /fp:fast
+slices/s00c4a850/s00c4a850.cpp  ?GetScore@Balance@port_00c4b6c0@@QAEMPAUTarget@2@H@Z  00c4b6c0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast

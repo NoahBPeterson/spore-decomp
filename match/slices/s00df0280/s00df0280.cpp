@@ -36,11 +36,6 @@ void __thiscall cGalaxyGameEntryUIStateMachine::SetCurrentState(int32_t state)
 {
 }
 
-// @ 0xdf0830 FUN_00df0830
-void __cdecl FUN_00df0830()
-{
-}
-
 // @ 0xdf0980 SP::cGalaxyGameEntryUIStateMachine::FUN_00df0980
 void __thiscall cGalaxyGameEntryUIStateMachine::FUN_00df0980()
 {
@@ -172,3 +167,76 @@ InsertResult HashTable::DoInsertValue(const HashValue& value, TrueType)
     return InsertResult(node, bucket, false);
 }
 }  // namespace port_00df0ad0
+
+// ---------------------------------------------------------------------------
+// 0x00df0830: the same code as 0x00df0830, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00df0830 {
+struct ResourceKey {
+    unsigned mnInstance;
+    unsigned mnType;
+    unsigned mnGroup;
+    ResourceKey() : mnInstance(0), mnType(0), mnGroup(0) {}
+    ResourceKey(unsigned nInstance, unsigned nType, unsigned nGroup) : mnInstance(nInstance), mnType(nType), mnGroup(nGroup) {}
+    void Clear() { mnInstance = 0; mnType = 0; mnGroup = 0; }
+    bool operator==(const ResourceKey& x) const { return mnInstance == x.mnInstance && mnType == x.mnType && mnGroup == x.mnGroup; }
+};
+bool __cdecl IsSameKey(const ResourceKey& key1, const ResourceKey& key2);                   // 0x004eb930
+struct Selection {
+    char        mData0[0x4c];
+    ResourceKey mFirstKey;          // +0x4c
+    char        mData58[0xc];
+    ResourceKey mSecondKey;         // +0x64
+    ResourceKey mThirdKey;          // +0x70
+    char        mData7c[0x28];
+    int         mnSlot;             // +0xa4
+};
+struct Slot {
+    char mData0[0xc0];
+    bool IsReady(int nPage);        // 0x00deed00
+};
+struct ItemPanel {
+    char       mData0[0x74];
+    int        mnActive;            // +0x74
+    char       mData78[0xc];
+    Slot       mSlots[7];           // +0x84
+    char       mData5c4[0x64];
+    Selection* mpSelected;          // +0x628
+    void UpdateSlots(int nThird, int nFirst, int nSecond);          // 0x00ded140
+    void ShowPage(int nPage);       // 0x00df0670
+    void Refresh();                 // 0x00def8c0
+    void OnItemRemoved(const ResourceKey& key);
+};
+
+// @ 0x00df0830
+void ItemPanel::OnItemRemoved(const ResourceKey& key)
+{
+    Selection* pSelected;
+    if (mnActive && (pSelected = mpSelected) != 0) {
+        Slot& slot = mSlots[mpSelected->mnSlot];
+        if (mpSelected->mFirstKey == key) {
+            pSelected->mFirstKey = ResourceKey(0, 0, 0);
+            UpdateSlots(0, 1, 0);
+            if (slot.IsReady(2))
+                ShowPage(2);
+            else if (slot.IsReady(3))
+                ShowPage(3);
+        } else if (pSelected->mSecondKey == key) {
+            pSelected->mSecondKey = ResourceKey(0, 0, 0);
+            UpdateSlots(0, 0, 1);
+            if (slot.IsReady(8))
+                ShowPage(8);
+            else if (slot.IsReady(9))
+                ShowPage(9);
+        } else if (IsSameKey(pSelected->mThirdKey, key)) {
+            pSelected->mThirdKey = ResourceKey(0, 0, 0);
+            UpdateSlots(1, 0, 0);
+            if (slot.IsReady(8))
+                ShowPage(8);
+            else if (slot.IsReady(9))
+                ShowPage(9);
+        }
+        Refresh();
+    }
+}
+}  // namespace port_00df0830

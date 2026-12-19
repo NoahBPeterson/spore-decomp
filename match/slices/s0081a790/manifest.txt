@@ -7,3 +7,4 @@ slices/s0081a790/s0081a790.cpp  ?OnFocusAcquired@cSPUIPopupMenuScrollButton@@QAE
 slices/s0081a790/s0081a790.cpp  ?FindChild@cSPUIPopupMenuWin@@QAEPAXH@Z  0081b750  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 slices/s0081a790/s0081a790.cpp  ?RemoveChild@cSPUIPopupMenuWin@@QAEXH@Z  0081b7d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 slices/s0081a790/s0081a790.cpp  ?HideMenuItems@cSPUIPopupMenuWin@@QAEX_N0@Z  0081b8b0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
+slices/s0081a790/s0081a790.cpp  ?ShowMenu@PieMenu@port_0081a940@@QAE_NHHHH@Z  0081a940  /O2 /MD /Gy /TP /arch:SSE /fp:fast

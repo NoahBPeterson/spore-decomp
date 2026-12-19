@@ -278,17 +278,6 @@ void cTribe::RemoveCreature(void* pCreature, uchar bRemove) {
 }
 
 // ===========================================================================
-// 0x00c95fe0  cTribe::SpawnHut_5fe0
-// ===========================================================================
-// @ 0x00c95fe0
-void* cTribe::SpawnHut_5fe0(void* pArg) {
-    (void)pArg;
-    void* nounMgr = (void*)FUN_00b3d300();
-    void* noun = (void*)FUN_00b20c60(nounMgr, 0x18c8f0c);
-    return noun;
-}
-
-// ===========================================================================
 // 0x00c96150  cTribe::AddTool_6150
 // ===========================================================================
 // @ 0x00c96150
@@ -597,3 +586,179 @@ void ObjectOwner::AddObject(SharedObject* object)
         counted->Release();
 }
 }  // namespace port_00c95cc0
+
+// ---------------------------------------------------------------------------
+// 0x00c95fe0: the same code as 0x00c95fe0, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00c95fe0 {
+inline void* __cdecl operator new(unsigned, void* p) { return p; }
+struct Vector3 { float x, y, z; };
+struct ToolInfo {
+    char    mData0[0x14];
+    Vector3 mvScale;                // +0x14
+    char    mData20[0x20];
+    float   mfHealth;               // +0x40
+};
+ToolInfo* __cdecl GetToolInfo(int nToolType);                       // 0x00c9cec0
+struct Spatial {
+    virtual void v00();
+    virtual void v04();
+    virtual void v08();
+    virtual void v0c();
+    virtual void v10();
+    virtual void v14();
+    virtual void v18();
+    virtual void v1c();
+    virtual void v20();
+    virtual void v24();
+    virtual void v28();
+    virtual void v2c();
+    virtual void v30();
+    virtual void v34();
+    virtual void v38();
+    virtual void v3c();
+    virtual void v40();
+    virtual void v44();
+    virtual void v48();
+    virtual void v4c();
+    virtual void v50();
+    virtual void v54();
+    virtual void v58();
+    virtual void v5c();
+    virtual void v60();
+    virtual void v64();
+    virtual void v68();
+    virtual void v6c();
+    virtual void v70();
+    virtual void v74();
+    virtual void v78();
+    virtual void v7c();
+    virtual void v80();
+    virtual void v84();
+    virtual void v88();
+    virtual void v8c();
+    virtual void v90();
+    virtual void SetScale(const Vector3& vScale);                   // +0x94
+};
+struct Combatant {
+    virtual void v00();
+    virtual void v04();
+    virtual void v08();
+    virtual void v0c();
+    virtual void v10();
+    virtual void v14();
+    virtual void v18();
+    virtual void v1c();
+    virtual void v20();
+    virtual void v24();
+    virtual void v28();
+    virtual void v2c();
+    virtual void v30();
+    virtual void v34();
+    virtual void v38();
+    virtual void v3c();
+    virtual void v40();
+    virtual void v44();
+    virtual void v48();
+    virtual void v4c();
+    virtual void v50();
+    virtual void v54();
+    virtual float GetMaxHealth();   // +0x58
+    void SetHealth(float fHealth);  // 0x00f924e0
+    char mData4[0x28];
+};
+struct Tool {
+    virtual void AddRef();
+    virtual void Release();
+    virtual void v08();
+    virtual void v0c();
+    virtual void v10();
+    virtual void v14();
+    virtual void v18();
+    virtual void v1c();
+    virtual void v20();
+    virtual void v24();
+    virtual void v28();
+    virtual void v2c();
+    virtual void v30();
+    virtual void v34();
+    virtual void v38();
+    virtual void v3c();
+    virtual void v40();
+    virtual void v44();
+    virtual void SetOwner(int nEmpireID);                           // +0x48
+    virtual void v4c(); virtual void v50(); virtual void v54();
+    virtual int  GetToolType();     // +0x58
+    virtual void v5c();
+    virtual void SetToolType(int nToolType);                        // +0x60
+    char      mData4[0x30];
+    Spatial   mSpatial;             // +0x34
+    char      mData38[0xe8];
+    Combatant mCombatant;           // +0x120
+    float     mfHealth;             // +0x14c
+};
+struct ToolPtr {
+    Tool* mpObject;
+    ToolPtr(Tool* p) : mpObject(p) { if (mpObject) mpObject->AddRef(); }
+    ToolPtr(const ToolPtr& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~ToolPtr() { if (mpObject) mpObject->Release(); }
+};
+struct ToolVector {
+    ToolPtr* mpBegin;
+    ToolPtr* mpEnd;
+    ToolPtr* mpCapacity;
+    __declspec(noalias) void DoInsertValue(ToolPtr* pPosition, const ToolPtr& value);   // 0x00aea5d0
+    void push_back(const ToolPtr& value)
+    {
+        if (mpEnd < mpCapacity)
+            new (mpEnd++) ToolPtr(value);
+        else
+            DoInsertValue(mpEnd, value);
+    }
+};
+extern int gToolType;               // 0x018c8f0c
+struct ObjectManager { void* CreateObject(int* pType); };           // 0x00b20c60
+ObjectManager* __cdecl GetObjectManager();                          // 0x00b3d300
+struct Tribe {
+    virtual void v00();
+    virtual void v04();
+    virtual void v08();
+    virtual void v0c();
+    virtual void v10();
+    virtual void v14();
+    virtual void v18();
+    virtual void v1c();
+    virtual void v20();
+    virtual void v24();
+    virtual void v28();
+    virtual void v2c();
+    virtual void v30();
+    virtual void v34();
+    virtual void v38();
+    virtual void v3c();
+    virtual void v40();
+    virtual void v44();
+    virtual void v48();
+    virtual int GetEmpireID();      // +0x4c
+    char       mData4[0x368];
+    ToolVector mTools;              // +0x36c
+    char       mData378[8];
+    ToolVector mWeapons;            // +0x380
+    Tool* CreateTool(int nToolType);
+};
+
+// @ 0x00c95fe0
+Tool* Tribe::CreateTool(int nToolType)
+{
+    Tool* const pTool = (Tool*)GetObjectManager()->CreateObject(&gToolType);
+    pTool->SetOwner(GetEmpireID());
+    pTool->SetToolType(nToolType);
+    pTool->mSpatial.SetScale(GetToolInfo(nToolType)->mvScale);
+    pTool->mfHealth = GetToolInfo(nToolType)->mfHealth;
+    pTool->mCombatant.SetHealth(pTool->mCombatant.GetMaxHealth());
+    mTools.push_back(pTool);
+    if (pTool->GetToolType() == 5 || pTool->GetToolType() == 4 || pTool->GetToolType() == 6)
+        mWeapons.push_back(pTool);
+    return pTool;
+}
+}  // namespace port_00c95fe0

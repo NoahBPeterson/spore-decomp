@@ -78,16 +78,6 @@ struct cVehicle {
     void  FUN_00ca2e80(void);               // 0x00ca2e80
 };
 
-// ---------------------------------------------------------------- 0x00ca2210
-
-// @ 0x00ca2210
-bool cVehicle::FUN_00ca2210(void* p)
-{
-    /* terrain-occupancy scan; not reconstructed */
-    (void)p;
-    return false;
-}
-
 // ---------------------------------------------------------------- 0x00ca2370
 
 // @ 0x00ca2370
@@ -184,3 +174,98 @@ void cVehicle::FUN_00ca2e80(void)
         mToolMgr.FUN_00c421b0((void*)0);
     }
 }
+
+// ---------------------------------------------------------------------------
+// 0x00ca2210: the same code as 0x00ca2210, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00ca2210 {
+struct Vector3 { float x, y, z; };
+struct Spatial {
+    virtual void v00();
+    virtual void v04();
+    virtual void v08();
+    virtual void v0c();
+    virtual void v10();
+    virtual void v14();
+    virtual void v18();
+    virtual void v1c();
+    virtual void v20();
+    virtual void v24();
+    virtual void v28();
+    virtual const Vector3& GetPosition();                           // +0x2c
+};
+static __forceinline bool GetBit(unsigned n, int nBit) { return (n >> nBit & 1) != 0; }
+struct Planet {
+    unsigned GetTerrainFlags(const Vector3& vPosition);             // 0x00b7e840
+    int      GetRegion(const Vector3& vPosition);                   // 0x00b88590
+    bool IsLand(const Vector3& v) { return (GetTerrainFlags(v) & 0x98000000) == 0; }
+    bool IsWater(const Vector3& v) { return (GetTerrainFlags(v) & 0x58000000) == 0; }
+    bool IsFlyable(const Vector3& v) { return !GetBit(GetTerrainFlags(v), 29); }
+    bool IsSameRegion(const Vector3& v1, const Vector3& v2) { return GetRegion(v1) == GetRegion(v2); }
+};
+Planet* __cdecl GetPlanet();        // 0x00b3d350
+struct Path {
+    Vector3 mvStart;
+    Vector3 mvEnd;                  // +0x0c
+    char    mData18[0x54];
+    float   mfLength;               // +0x6c
+};
+struct Vehicle {
+    char    mData0[0x34];
+    Spatial mSpatial;               // +0x34
+    char    mData38[0xae4];
+    int     mnTerrain;              // +0xb1c
+    bool IsBlocked(const Vector3& vPosition);                       // 0x00c9e960
+    bool IsSameRegion(const Vector3& vPosition)
+    {
+        Planet* const pPlanet = GetPlanet();
+        return pPlanet->GetRegion(mSpatial.GetPosition()) == pPlanet->GetRegion(vPosition);
+    }
+    __forceinline bool CanPass(const Vector3& vPosition)
+    {
+        bool bClear = true;
+        const int nTerrain = mnTerrain;
+        Planet* const pPlanet = GetPlanet();
+        switch (nTerrain) {
+        case 0:
+            bClear = pPlanet->IsLand(vPosition);
+            break;
+        case 1:
+            bClear = pPlanet->IsWater(vPosition);
+            break;
+        case 2:
+            bClear = pPlanet->IsFlyable(vPosition);
+            break;
+        }
+        if (!bClear)
+            return false;
+        bool bSame = true;
+        if (mnTerrain != 2)
+            bSame = IsSameRegion(vPosition);
+        return bSame;
+    }
+};
+struct Navigator {
+    char     mData0[0x10];
+    Vehicle* mpVehicle;             // +0x10
+    void GetPathPoint(const Path& path, float fDistance, Vector3* pPosition, Vector3* pDirection);      // 0x00ca1dc0
+    bool IsPathClear(const Path& path);
+};
+
+// @ 0x00ca2210
+bool Navigator::IsPathClear(const Path& path)
+{
+    if (path.mfLength > 5000.0f)
+        return false;
+    if (!mpVehicle->IsBlocked(path.mvStart) && mpVehicle->IsBlocked(path.mvEnd))
+        return true;
+    for (float fDistance = 2.0f; path.mfLength > fDistance; fDistance += 2.0f) {
+        Vector3 vPosition;
+        Vector3 vDirection;
+        GetPathPoint(path, fDistance, &vPosition, &vDirection);
+        if (!mpVehicle->CanPass(vPosition))
+            return false;
+    }
+    return true;
+}
+}  // namespace port_00ca2210
