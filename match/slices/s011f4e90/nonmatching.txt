@@ -3,4 +3,3 @@
 # object, so a single-object /vc71 compile cannot reproduce the cross-call register allocation
 # and scheduling.  difftest = tools/difftest/equiv.py verdict (default inputs).
 011f4f20  113  other: IndexBuffer::Lock (ECX + 2 stack args, ret 8): complete; difftest PASS (399 valid, 100% cov). Lock flags / offset-size derivation identical; register schedule differs. 12-18: retail tests the flag words at full width (test ecx,2); every spelling tried is narrowed to a byte test.
-011f50d0  318  IndexBuffer::Fixup (Arena read callback): complete; difftest WEAK (204 valid, 34.7%; replay first difference None). The arena-id fixup, D3D Lock/Unlock and the byte/word copy loop all match. A volatile self-assignment forces the original's 4-byte `push ecx` frame slot without an entry store, so early error returns restore the caller's ecx instead of zeroing it (size 282 vs 223; register/spill layout differs).

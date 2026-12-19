@@ -9,6 +9,7 @@
 // Flags: /vc71 /O2 /MD /Gy /EHsc /TP
 
 typedef unsigned int   u32;
+#include <string.h>
 typedef unsigned short u16;
 typedef unsigned char  u8;
 typedef signed   int   i32;
@@ -189,50 +190,60 @@ u32* FUN_011f5010(u32* param_1, int* param_2, u32 param_3, int param_4, u32 para
 }
 
 
+// An index buffer in an arena.
+struct IndexBufferData
+{
+  u32 mBuffer;   // +0x00
+  u32 mBase;     // +0x04
+  u32 mCount;    // +0x08
+  u32 mFlags;    // +0x0c
+  u32 mFormat;   // +0x10
+  u32 mLock;     // +0x14
+  u32 mSource;   // +0x18
+};
+
+// Turns an arena id stored in a field into the object's address.
+__forceinline void FixupId(u32& id, Arena* arena)
+{
+  const u32 old = id;
+  id = (u32)arena->IdToObject(old);
+}
+
+__forceinline u32 IndexSize(u32 format)
+{
+  return format == 0x65 ? 2 : 4;
+}
+
 // ===================================================================================
 //  rw::graphics::IndexBuffer::Fixup @ 0x011f50d0  (arena read callback)
 // @ 0x011f50d0
 // ===================================================================================
-u32 FUN_011f50d0(u32* param_1, void* param_2)
+u32 FUN_011f50d0(u32* param_1, u8* ctx)
 {
-  // The original's 4-byte `push ecx` frame is never written on its early
-  // error paths, so the epilogue restores the caller's ecx.  A volatile
-  // (uninitialised) frame slot reproduces that without an entry store.
-  volatile u32 frame;
-  frame = frame;
-  Arena* arena = (Arena*)*(void**)((char*)param_2 + 0x78);
-  param_1[6] = (u32)arena->IdToObject(param_1[6]);
-
-  u32 uVar4 = param_1[3];
-  u32 esize = (u32)(param_1[4] != 0x65) * 2 + 2;
-  u32 uVar5 = param_1[2] * esize;
-
-  if ((uVar4 & 0x200) == 0) {
-    if (param_1[6] != 0) {
-      if (FUN_011f5bd0(esize, uVar4 & 0xff3fffff, uVar5, (int)(~(uVar4 >> 0x17) & 1),
-                       (u32*)&param_2, param_1 + 1) >= 0) {
-        param_1[0] = (u32)param_2;
-        frame = 0;
-        void* dst = 0;
-        if ((*(int(__stdcall**)(void*, u32, u32, void**, u32))(*(u32*)param_2 + 0x2c))
-              ((void*)param_2, param_1[1] * esize, uVar5, &dst, 0) >= 0) {
-          u32 n = uVar5;
-          u32* d = (u32*)dst;
-          const u32* s = (const u32*)param_1[6];
-          for (u32 k = n >> 2; k != 0; --k) *d++ = *s++;
-          for (u32 k = n & 3; k != 0; --k) *(u8*)d++ = *(u8*)s++;
-          if ((*(int(__stdcall**)(void*))(*(u32*)param_2 + 0x30))((void*)param_2) >= 0)
-            return 1;
-        }
-      }
-    }
+  IndexBufferData* const p = (IndexBufferData*)param_1;
+  FixupId(p->mSource, *(Arena**)(ctx + 0x78));
+  const u32 indexSize = IndexSize(p->mFormat);
+  const u32 size = p->mCount * indexSize;
+  u32 buffer;
+  if ((p->mFlags & 0x200) == 0) {
+    const void* const source = (const void*)p->mSource;
+    if (source == 0)
+      return 0;
+    if (FUN_011f5bd0(indexSize, p->mFlags & 0xff3fffff, size, (p->mFlags & 0x800000) == 0, &buffer, &p->mBase) < 0)
+      return 0;
+    p->mBuffer = buffer;
+    void* data;
+    if ((*(int(__stdcall**)(void*, u32, u32, void**, u32))(*(u32*)buffer + 0x2c))((void*)buffer, p->mBase * indexSize, size, &data, 0) < 0)
+      return 0;
+    memcpy(data, source, size);
+    if ((*(int(__stdcall**)(void*))(*(u32*)buffer + 0x30))((void*)buffer) < 0)
+      return 0;
   } else {
-    if (FUN_011f5fa0(uVar5, param_1[4], (void**)&param_2, param_1) >= 0) {
-      param_1[0] = (u32)param_2;
-      return 1;
-    }
+    if (FUN_011f5fa0(size, p->mFormat, (void**)&buffer, p) < 0)
+      return 0;
+    p->mBuffer = buffer;
   }
-  return 0;
+  return 1;
 }
 
 
