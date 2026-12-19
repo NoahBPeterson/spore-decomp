@@ -571,44 +571,89 @@ int FUN_00e72060(void* cell)
     return 1;
 }
 
+// ---------------------------------------------------------------- 0x00e72200 types
+struct cCellVector { float x, y, z; };
+struct cCellRotation { float x, y, z, w; };
+extern cCellVector   gCellForward;   // 0x016b3c28
+extern cCellRotation gCellRotation;  // 0x015a7c4c
+
+// A command in the command pool.
+struct cCellCommand
+{
+    int           m_00;
+    int           mNext;             // +0x04
+    char          mDone;             // +0x08
+    char          pad09[0x13];
+    float         mTime;             // +0x1c
+    float         mDuration;         // +0x20
+    int           mKind;             // +0x24
+    int           mSource;           // +0x28
+    int           mTarget;           // +0x2c
+    int           m_30;
+    int           m_34;
+    int           m_38;
+    int           m_3c;
+    float         m_40;
+    float         m_44;
+    cCellVector   mFrom;             // +0x48
+    cCellVector   mTo;               // +0x54
+    cCellRotation mRotation;         // +0x60
+    int           m_70;
+    char          m_74;
+    int           m_78;
+};
+
+static __forceinline int AvatarId() { return *(int*)(gCellGame + 0x411c); }
+static __forceinline cObjectPool& CommandPool() { return *(cObjectPool*)(gCellGame + 0x54); }
+
+// Fills in a command that has no target; returns its handle.
+static __forceinline int QueueCommand(float duration, int kind, int source)
+{
+    const int handle = CommandPool().Alloc();
+    cCellCommand* const command = (cCellCommand*)CommandPool().Get(handle);
+    command->mTime = duration;
+    command->mDuration = duration;
+    command->mKind = kind;
+    command->mSource = source;
+    command->mTarget = 0;
+    command->m_30 = -1;
+    command->m_34 = -1;
+    command->m_38 = 0;
+    command->m_3c = 0;
+    command->m_40 = 0.0f;
+    command->m_44 = 0.0f;
+    command->mFrom = gCellForward;
+    command->mTo = gCellForward;
+    command->mRotation = gCellRotation;
+    command->m_70 = 0;
+    command->m_74 = 0;
+    command->m_78 = 0;
+    command->mNext = 0;
+    command->mDone = 0;
+    return handle;
+}
+
 // ---------------------------------------------------------------- 0x00e72200
 // Toggle the gather cancel flag, or (when clearing) emit the 0x07 "cancel" command for the
 // avatar, hide the modal and release the gather (0x00e59500).
 // @ 0x00e72200
 void FUN_00e72200(char flag)
 {
-    if (flag != 0) {
+    if (flag != 0)
+    {
         *(char*)(gCellGame + 0x51d8) = 1;
         *(char*)(gCellGame + 0x51d9) = flag;
         return;
     }
 
-    int avatar = *(int*)(gCellGame + 0x411c);
-    void* c = ((cObjectPool*)(gCellGame + 0x1c))->Get(avatar);
-    float f = FUN_00e6d200(c, 0, 9, *(int*)((char*)c + 0x1b0));
-
-    cObjectPool* cmdp = (cObjectPool*)(gCellGame + 0x54);
-    int slot = ((cObjectPool*)(gCellGame + 0x54))->Alloc();
-    cCellCmd* cmd = (cCellCmd*)cmdp->Get(slot);
-    cmd->t1c = f; cmd->t20 = f;
-    cmd->kind24 = 7;
-    cmd->src28 = avatar;
-    cmd->arg2c = 0;
-    cmd->arg30 = -1;
-    cmd->arg34 = -1;
-    cmd->arg38 = 0; cmd->arg3c = 0;
-    cmd->f40 = 0.0f; cmd->f44 = 0.0f;
-    cmd->from48 = gFwd_16b3c28; cmd->from4c = gFwd_16b3c2c; cmd->from50 = gFwd_16b3c30;
-    cmd->to54   = gFwd_16b3c28; cmd->to58   = gFwd_16b3c2c; cmd->to5c   = gFwd_16b3c30;
-    cmd->dir60 = gBasis_15a7c4c; cmd->dir64 = gBasis_15a7c50;
-    cmd->dir68 = gBasis_15a7c54; cmd->dir6c = gBasis_15a7c58;
-    cmd->flag70 = 0; cmd->flag74 = 0; cmd->flag78 = 0;
-    cmd->x04 = 0; cmd->x08 = 0;
+    void* const avatar = CellPool().Get(AvatarId());
+    const float duration = FUN_00e6d200(avatar, 0, 9, *(int*)((char*)avatar + 0x1b0));
+    const int handle = QueueCommand(duration, 7, AvatarId());
 
     GetTriggerMgr()->SetModal(1);
     *(char*)(gCellUI + 0x936) = 1;
-    *(int*)(gCellGame + 0x5194) = slot;
-    FUN_00e59500(avatar);
+    *(int*)(gCellGame + 0x5194) = handle;
+    FUN_00e59500(AvatarId());
 }
 
 // ---------------------------------------------------------------- 0x00e72360
