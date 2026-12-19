@@ -549,62 +549,57 @@ Totals_s011eb5a0 FUN_011eb5a0(const Section_s011eb5a0* cur, const Section_s011eb
 // ---------------------------------------------------------------------------------------------------------
 // 011eb630: arena accumulate pass over a 4-slot field table.
 // ---------------------------------------------------------------------------------------------------------
-// @ 0x11eb630
-void FUN_011eb630(unsigned int* out, int param)
+// Slots 2 and 3 are not part of the main block.
+__forceinline bool IsMainSlot(unsigned int nSlot)
 {
-	unsigned int local[16];
-	unsigned int* p1 = (unsigned int*)(param + 0xc0);
-	for (int i = 0; i < 8; ++i)
-		local[i] = p1[i];
-	unsigned int* p2 = (unsigned int*)(param + 0x0c);
-	for (int i = 0; i < 8; ++i)
-		local[8 + i] = p2[i];
+	return nSlot != 2 && nSlot != 3;
+}
 
-	unsigned int uVar9 = 0;
-	unsigned int uVar6 = 0;
-	for (;;)
+__forceinline unsigned int Larger(unsigned int a, unsigned int b)
+{
+	return a > b ? a : b;
+}
+
+// @ 0x11eb630
+ArenaDescriptor FUN_011eb630(int param)
+{
+	ArenaDescriptor total = *(const ArenaDescriptor*)(param + 0xc0);
+	ArenaDescriptor other = *(const ArenaDescriptor*)(param + 0x0c);
+	unsigned int nUsed = 0;
+	for (unsigned int i = 0; i < 4; ++i)
 	{
-		unsigned int uVar1 = uVar6 + 1;
-		unsigned int uVar4 = 1;
-		for (unsigned int k = uVar1; k < 4; ++k)
+		unsigned int nAlign = 1;
+		for (unsigned int k = i + 1; k < 4; ++k)
 		{
-			if (k != 2 && k != 3 && local[k * 2] != 0)
+			if (IsMainSlot(k) && total.mSlots[k].mnSize > 0)
 			{
-				uVar4 = local[k * 2 + 9];
-				if (uVar4 < local[k * 2 + 1])
-					uVar4 = local[k * 2 + 1];
+				nAlign = Larger(total.mSlots[k].mnAlign, other.mSlots[k].mnAlign);
 				break;
 			}
 		}
 
-		unsigned int uVar2 = local[uVar6 * 2];
-		if (uVar2 != 0)
+		const unsigned int nSize = total.mSlots[i].mnSize;
+		if (nSize > 0)
 		{
-			if (uVar6 != 2 && uVar6 != 3)
-				uVar9 += uVar2;
-
-			unsigned int uVar3 = uVar9;
-			if (uVar4 > 1)
-				uVar3 = ((uVar4 - 1) + uVar9) & ~(uVar4 - 1);
-			int iVar5 = (int)uVar3 - (int)uVar9;
-			if (uVar6 != 2 && uVar6 != 3)
-				uVar9 += (unsigned int)iVar5;
-
-			unsigned int hi = local[uVar6 * 2 + 9];
-			local[uVar6 * 2] = (unsigned int)iVar5 + uVar2;
-			unsigned int lo = local[uVar6 * 2 + 1];
-			if (hi < lo)
-				hi = lo;
-			local[uVar6 * 2 + 1] = hi;
+			if (IsMainSlot(i))
+				nUsed += nSize;
+			unsigned int nAligned;
+			if (nAlign <= 1)
+				nAligned = nUsed;
+			else
+			{
+				--nAlign;
+				nAligned = (nAlign + nUsed) & ~nAlign;
+			}
+			const unsigned int nPad = nAligned - nUsed;
+			const unsigned int nTotal = nPad + nSize;
+			if (IsMainSlot(i))
+				nUsed += nPad;
+			total.mSlots[i].mnSize = nTotal;
+			total.mSlots[i].mnAlign = Larger(total.mSlots[i].mnAlign, other.mSlots[i].mnAlign);
 		}
-
-		uVar6 = uVar1;
-		if (uVar1 >= 4)
-			break;
 	}
-
-	for (int i = 0; i < 8; ++i)
-		out[i] = local[i];
+	return total;
 }
 
 // ---------------------------------------------------------------------------------------------------------
