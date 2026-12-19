@@ -2746,146 +2746,300 @@ void Host3::DispatchList(unsigned char* list, int arg)
     }
 }
 
-// @ 0x006e7450
-char Host3::Method7450(unsigned char flags)
+template <typename T>
+struct Ref_006e7450 {
+    T* mpObject;
+    Ref_006e7450(T* object = 0) : mpObject(object)
+    {
+        if (object)
+            object->AddRef();
+    }
+    ~Ref_006e7450()
+    {
+        if (mpObject)
+            mpObject->Release();
+    }
+    Ref_006e7450& operator=(T* object)
+    {
+        if (object != mpObject) {
+            T* const old = mpObject;
+            if (object)
+                object->AddRef();
+            mpObject = object;
+            if (old)
+                old->Release();
+        }
+        return *this;
+    }
+    T* operator->() const { return mpObject; }
+};
+struct PreviewItem_006e7450 {
+    virtual void AddRef();
+    virtual void Release();
+};
+struct PreviewObject_006e7450 {
+    virtual void Slot0();
+    virtual void AddRef();
+    virtual void Release();
+    virtual void Slot3();
+    virtual void Initialise();   // +0x10
+    static void* operator new(size_t size, const char* name) { return ::operator new[](size, name, 0, 0, 0, 0); }
+    static void operator delete(void* memory, const char* name);
+};
+struct ShaderPreviewA_006e7450 : PreviewObject_006e7450 {
+    int mData[0x71];
+    ShaderPreviewA_006e7450();   // 0x00776730
+};
+struct ShaderPreviewB_006e7450 : PreviewObject_006e7450 {
+    int mData[0x5f];
+    ShaderPreviewB_006e7450();   // 0x00776920
+};
+struct CaptureOwner_006e7450 {
+    virtual void OwnerSlot0();
+    int m04;
+};
+struct CaptureCount_006e7450 {
+    virtual void Slot0();
+    virtual void Slot1();
+    virtual void AddRef();   // +0x08
+    virtual void Release();   // +0x0c
+};
+struct RttCapture_006e7450 : CaptureOwner_006e7450, CaptureCount_006e7450 {
+    int mData[0x2a];
+    RttCapture_006e7450();   // 0x0076c660
+    void Register();   // 0x0076acd0
+    static void* operator new(size_t size, const char* name) { return ::operator new[](size, name, 0, 0, 0, 0); }
+    static void operator delete(void* memory, const char* name);
+};
+struct PreviewViewer_006e7450 {
+    int mData[0x5d];
+    PreviewViewer_006e7450();   // 0x007c3f70
+    void Initialise(int mode);   // 0x007c4dd0
+    void Clear(int mode);   // 0x007c3cc0
+    static void* operator new(size_t size, const char* name) { return ::operator new[](size, name, 0, 0, 0, 0); }
+    static void operator delete(void* memory, const char* name);
+};
+struct PreviewText_006e7450 {
+    int mData[0x12];
+    void Initialise();   // 0x007a84d0
+};
+struct PreviewProperty_006e7450 {
+    int mData[4];
+    short m10;
+    unsigned short mnType;   // +0x12
+    const unsigned int* GetUInt32() const;   // 0x0041ea00
+    const int* GetInt32() const;   // 0x0041e990
+};
+struct PreviewProperties_006e7450 {
+    virtual void Slot0();
+    virtual void Slot1();
+    virtual void Slot2();
+    virtual void Slot3();
+    virtual void Slot4();
+    virtual void Slot5();
+    virtual void Slot6();
+    virtual void Slot7();
+    virtual void Slot8();
+    virtual bool GetProperty(unsigned int id, PreviewProperty_006e7450** result);   // +0x24
+    bool GetBool(unsigned int id);   // 0x006a25a0
+};
+struct PreviewRenderer_006e7450 {
+    virtual void Slot0();
+    virtual void Slot1();
+    virtual void Slot2();
+    virtual void Slot3();
+    virtual void Slot4();
+    virtual void Slot5();
+    virtual void Slot6();
+    virtual void Slot7();
+    virtual void Slot8();
+    virtual void Slot9();
+    virtual void Slot10();
+    virtual void Slot11();
+    virtual void Slot12();
+    virtual void Slot13();
+    virtual void Slot14();
+    virtual void Slot15();
+    virtual void Slot16();
+    virtual void Slot17();
+    virtual void Slot18();
+    virtual void SetListener(void* listener, int id, int flags);   // +0x4c
+};
+struct PreviewMaterials_006e7450 {
+    virtual void Slot0();
+    virtual void Slot1();
+    virtual void Slot2();
+    virtual void Slot3();
+    virtual void Slot4();
+    virtual void Slot5();
+    virtual void Slot6();
+    virtual void Slot7();
+    virtual void Slot8();
+    virtual void Slot9();
+    virtual void Slot10();
+    virtual void Load(int count, const void* source, void* result);   // +0x2c
+};
+struct PreviewSystem_006e7450 {
+    virtual void Slot0();
+    virtual void Slot1();
+    virtual void Slot2();
+    virtual void Slot3();
+    virtual void Slot4();
+    virtual void Slot5();
+    virtual void Slot6();
+    virtual void Slot7();
+    virtual void Slot8();
+    virtual void Slot9();
+    virtual void Slot10();
+    virtual void Slot11();
+    virtual void Slot12();
+    virtual void Slot13();
+    virtual void Slot14();
+    virtual void Slot15();
+    virtual void Slot16();
+    virtual void Slot17();
+    virtual void Slot18();
+    virtual void Slot19();
+    virtual void Slot20();
+    virtual void Slot21();
+    virtual void Slot22();
+    virtual void Slot23();
+    virtual void Slot24();
+    virtual void Slot25();
+    virtual void Slot26();
+    virtual void Slot27();
+    virtual void Slot28();
+    virtual void Slot29();
+    virtual void Slot30();
+    virtual void Slot31();
+    virtual void Slot32();
+    virtual void Slot33();
+    virtual void Slot34();
+    virtual void Slot35();
+    virtual void Slot36();
+    virtual void Slot37();
+    virtual void Slot38();
+    virtual void Slot39();
+    virtual int GetCount();   // +0xa0
+};
+struct PreviewHandler_006e7450 {
+    int mHandler;   // +0x14
+};
+struct PreviewMessages_006e7450 {
+    virtual void Slot0();
+    virtual void Slot1();
+    virtual void Slot2();
+    virtual void Slot3();
+    virtual void Slot4();
+    virtual void Slot5();
+    virtual void Slot6();
+    virtual void Slot7();
+    virtual void AddHandler(PreviewHandler_006e7450* handler, unsigned int id);   // +0x20
+};
+extern "C" const int g_1618f88[16];   // 0x01618f88
+extern "C" const int g_1618fc8[16];   // 0x01618fc8
+struct PreviewOwner_006e7450 {
+    int mData[5];
+};
+struct PreviewHost_006e7450 : PreviewOwner_006e7450, PreviewHandler_006e7450 {
+    int mListener[3];   // +0x18
+    Ref_006e7450<RttCapture_006e7450> mpCapture;   // +0x24
+    int m28[6];
+    Ref_006e7450<PreviewItem_006e7450> mpItem;   // +0x40
+    int m44[0x10];
+    int mMatrixA[16];   // +0x84
+    int mMatrixB[16];   // +0xc4
+    int m104[0x15];
+    bool mbFirst;   // +0x158
+    bool mbSecond;   // +0x159
+    unsigned int mnVertexCount;   // +0x15c
+    int mnLimit;   // +0x160
+    int m164[0x28];
+    PreviewText_006e7450 mText;   // +0x204
+    PreviewViewer_006e7450* mpViewerA;   // +0x24c
+    PreviewViewer_006e7450* mpViewerB;   // +0x250
+    PreviewViewer_006e7450* mpViewerC;   // +0x254
+    void* mpGraphics;   // +0x258
+    PreviewSystem_006e7450* mpSystem;   // +0x25c
+    int m260[0x3e];
+    int m358;   // +0x358
+    int mnCount;   // +0x35c
+    Ref_006e7450<ShaderPreviewA_006e7450> mpPreviewA;   // +0x360
+    Ref_006e7450<ShaderPreviewB_006e7450> mpPreviewB;   // +0x364
+    char m368;
+    bool mbListening;   // +0x369
+    bool Initialise(unsigned char flags);
+};
+static inline bool GetUIntProperty_006e7450(PreviewProperties_006e7450* properties, unsigned int id, unsigned int& value, unsigned int scale)
 {
-    // +0x40 ref-counted handle: AddRef the new value, Release the old one.
-    void* fresh = FUN_0067ddf0();
-    if (fresh != m40) {
-        if (fresh != 0) {
-            VFn0 addRef = (VFn0)((void**)*(void**)fresh)[0];
-            addRef(fresh);
-        }
-        void* old = m40;
-        m40 = fresh;
-        if (old != 0) {
-            VFn0 release = (VFn0)((void**)*(void**)old)[1];
-            release(old);
-        }
+    PreviewProperty_006e7450* property;
+    if (properties && properties->GetProperty(id, &property) && property->mnType == 0xa) {
+        value = *property->GetUInt32() * scale;
+        return true;
     }
+    return false;
+}
+static inline bool GetIntProperty_006e7450(PreviewProperties_006e7450* properties, unsigned int id, int& value)
+{
+    PreviewProperty_006e7450* property;
+    if (properties && properties->GetProperty(id, &property) && property->mnType == 9) {
+        value = *property->GetInt32();
+        return true;
+    }
+    return false;
+}
+// @ 0x006e7450
+bool PreviewHost_006e7450::Initialise(unsigned char flags)
+{
+    mpItem = (PreviewItem_006e7450*)FUN_0067ddf0();
 
-    void* props = g_15fd918;
-    m158 = (uint8_t)SP_PropertyList_GetDescription(props, 0, 0xdcd55da1);
-    m159 = (uint8_t)SP_PropertyList_GetDescription(props, 0, 0xe83cedc7);
-
-    if (props != 0) {
-        void* prop = 0;
-        VFnB getProp = (VFnB)((void**)*(void**)props)[9];
-        if (getProp(props, 0x4780d12, &prop) && *(uint16_t*)((uint8_t*)prop + 0x12) == 0xa)
-            m15c = (uint32_t)(*SP_Property_GetUInt(prop, 0) * 3);
-    }
-    if (props != 0) {
-        void* prop = 0;
-        VFnB getProp = (VFnB)((void**)*(void**)props)[9];
-        if (getProp(props, 0x4780d18, &prop) && *(uint16_t*)((uint8_t*)prop + 0x12) == 9)
-            m160 = (uint32_t)*SP_Property_GetInt(prop, 0);
-    }
+    mbFirst = ((PreviewProperties_006e7450*)g_15fd918)->GetBool(0xdcd55da1);
+    mbSecond = ((PreviewProperties_006e7450*)g_15fd918)->GetBool(0xe83cedc7);
+    GetUIntProperty_006e7450((PreviewProperties_006e7450*)g_15fd918, 0x4780d12, mnVertexCount, 3);
+    GetIntProperty_006e7450((PreviewProperties_006e7450*)g_15fd918, 0x4780d18, mnLimit);
 
     if (flags & 0x10) {
-        void* vf = Renderer_0067dd50();
-        VFnS setup = (VFnS)((void**)*(void**)vf)[19];
-        setup(vf, &m18, 0x12, 0);
-        setup(vf, &m18, 3, 0);
-        setup(vf, &m18, 0x20, 0);
-        setup(vf, &m18, 0x16, 0);
-        m369 = 1;
+        PreviewRenderer_006e7450* const renderer = (PreviewRenderer_006e7450*)Renderer_0067dd50();
+        renderer->SetListener(mListener, 0x12, 0);
+        renderer->SetListener(mListener, 3, 0);
+        renderer->SetListener(mListener, 0x20, 0);
+        renderer->SetListener(mListener, 0x16, 0);
+        mbListening = true;
     }
 
-    TextRenderer_Init(m204);
-    m258 = GraphicsSystem_0067dda0();
-    m25c = SP_GraphicsSystem();
+    mText.Initialise();
+    mpGraphics = GraphicsSystem_0067dda0();
+    mpSystem = (PreviewSystem_006e7450*)SP_GraphicsSystem();
+    ((PreviewMaterials_006e7450*)SP::MaterialManager())->Load(0x10, g_1618f88, mMatrixA);
+    ((PreviewMaterials_006e7450*)SP::MaterialManager())->Load(0x10, g_1618fc8, mMatrixB);
 
-    void* mm = (IMatMgr*)SP::MaterialManager();
-    VFnM makeMat = (VFnM)((void**)*(void**)mm)[11];
-    makeMat(mm, 0x10, 0x1618f88, &m84);
-    mm = (IMatMgr*)SP::MaterialManager();
-    makeMat = (VFnM)((void**)*(void**)mm)[11];
-    makeMat(mm, 0x10, 0x1618fc8, &mc4);
-
-    if (flags & 4) {
-        void* o = m25c;
-        VFnR f = (VFnR)((void**)*(void**)o)[40];
-        m35c = f(o);
-    }
-
+    if (flags & 4)
+        mnCount = mpSystem->GetCount();
     if (flags & 2) {
-        void* p = operator new[](0x1c8, (char const*)g_13eb8a4, 0, 0, 0, 0);
-        void* obj = 0;
-        if (p != 0)
-            obj = cShaderPreviewA_Ctor(p);
-        if (obj != m360) {
-            if (obj != 0) { VFn0 a = (VFn0)((void**)*(void**)obj)[1]; a(obj); }
-            void* old = m360;
-            m360 = obj;
-            if (old != 0) { VFn0 r = (VFn0)((void**)*(void**)old)[2]; r(old); }
-        }
-        VFn0 f = (VFn0)((void**)*(void**)m360)[4];
-        f(m360);
+        mpPreviewA = new ("Graphics") ShaderPreviewA_006e7450();
+        mpPreviewA->Initialise();
     }
-
     if (flags & 1) {
-        void* p = operator new[](0x180, (char const*)g_13eb8a4, 0, 0, 0, 0);
-        void* obj = 0;
-        if (p != 0)
-            obj = cShaderPreviewB_Ctor(p);
-        if (obj != m364) {
-            if (obj != 0) { VFn0 a = (VFn0)((void**)*(void**)obj)[1]; a(obj); }
-            void* old = m364;
-            m364 = obj;
-            if (old != 0) { VFn0 r = (VFn0)((void**)*(void**)old)[2]; r(old); }
-        }
-        VFn0 f = (VFn0)((void**)*(void**)m364)[4];
-        f(m364);
+        mpPreviewB = new ("Graphics") ShaderPreviewB_006e7450();
+        mpPreviewB->Initialise();
     }
-
     if (flags & 8) {
-        void* p = operator new[](0xb4, (char const*)g_13eb8a4, 0, 0, 0, 0);
-        void* obj = 0;
-        if (p != 0)
-            obj = cRTTCapture_Ctor(p);
-        if (obj != m24) {
-            if (obj != 0) {
-                VFn0 a = (VFn0)((void**)*(void**)((uint8_t*)obj + 8))[2];
-                a((uint8_t*)obj + 8);
-            }
-            void* old = m24;
-            m24 = obj;
-            if (old != 0) {
-                VFn0 r = (VFn0)((void**)*(void**)((uint8_t*)old + 8))[3];
-                r((uint8_t*)old + 8);
-            }
-        }
-        SP_RegisterListener(m24, 0);
+        mpCapture = new ("Graphics") RttCapture_006e7450();
+        mpCapture->Register();
     }
 
-    {
-        void* p = operator new[](0x174, (char const*)g_13eb8a4, 0, 0, 0, 0);
-        void* v = (p != 0) ? cViewer_Ctor(p, 0) : 0;
-        m24c = v;
-        cViewer_Init(v, 0, 0);
-        cViewer_Clear(m24c, 0, 0);
-    }
-    {
-        void* p = operator new[](0x174, (char const*)g_13eb8a4, 0, 0, 0, 0);
-        void* v = (p != 0) ? cViewer_Ctor(p, 0) : 0;
-        m250 = v;
-        cViewer_Init(v, 0, 0);
-    }
-    {
-        void* p = operator new[](0x174, (char const*)g_13eb8a4, 0, 0, 0, 0);
-        void* v = (p != 0) ? cViewer_Ctor(p, 0) : 0;
-        m254 = v;
-        cViewer_Init(v, 0, 0);
-    }
+    mpViewerA = new ("Graphics") PreviewViewer_006e7450();
+    mpViewerA->Initialise(0);
+    mpViewerA->Clear(0);
+    mpViewerB = new ("Graphics") PreviewViewer_006e7450();
+    mpViewerB->Initialise(0);
+    mpViewerC = new ("Graphics") PreviewViewer_006e7450();
+    mpViewerC->Initialise(0);
 
-    {
-        void* ms = (IMessageServer*)SP::MessageServer();
-        VFnP reg = (VFnP)((void**)*(void**)ms)[8];
-        reg(ms, &m14, 0x6694879);
-    }
-
+    PreviewMessages_006e7450* const server = (PreviewMessages_006e7450*)SP::MessageServer();
+    server->AddHandler(this, 0x6694879);
     m358 = 0;
-    return 1;
+    return true;
 }
 
 // @ 0x006e7880
