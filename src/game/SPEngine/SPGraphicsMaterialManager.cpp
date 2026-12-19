@@ -3455,41 +3455,135 @@ ScriptStateView::ScriptStateView()
     mMap13C.InitEmpty();
 }
 
+struct MaterialScripts_00713a80 {
+    int mData[0x59];
+    MaterialScripts_00713a80();    // 0x007138f0
+    ~MaterialScripts_00713a80();
+};
+struct Object_00713a80 {
+    virtual ~Object_00713a80();
+};
+struct Counted_00713a80 {
+    int mnRefCount;   // +0x08
+    Counted_00713a80() : mnRefCount(0) {}
+    virtual ~Counted_00713a80() {}
+};
+struct Target_00713a80 {
+    virtual int AddRef();
+    virtual int Release();
+};
+struct Ref_00713a80 {
+    Target_00713a80* mpObject;
+    Ref_00713a80(Target_00713a80* p = 0) : mpObject(p)
+    {
+        if (p)
+            p->AddRef();
+    }
+    ~Ref_00713a80()
+    {
+        if (mpObject)
+            mpObject->Release();
+    }
+};
+struct Policy_00713a80 {
+    float mMaxLoad;
+    float mGrowth;
+    int mNextResize;
+    Policy_00713a80(float load = 1.0f) : mMaxLoad(load), mGrowth(2.0f), mNextResize(0) {}
+};
+struct Table_00713a80 {
+    int mPad;
+    void** mBuckets;        // +0x04
+    int mBucketCount;       // +0x08
+    int mElementCount;      // +0x0c
+    Policy_00713a80 mPolicy;   // +0x10
+    int mAllocator;         // +0x1c
+    Table_00713a80() : mBucketCount(0), mElementCount(0), mPolicy() { Reset(); }
+    ~Table_00713a80();
+    void Reset()
+    {
+        mBucketCount = 1;
+        mBuckets = (void**)&gEmptyBucketArray;
+        mElementCount = 0;
+        mPolicy.mNextResize = 0;
+    }
+};
+struct Vector_00713a80 {
+    void* mpBegin;
+    void* mpEnd;
+    void* mpCapacity;
+    Vector_00713a80() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    ~Vector_00713a80();
+};
+struct Watch_00713a80 {
+    int mData[6];
+    Watch_00713a80(int units, bool start);   // 0x0093a560
+};
+struct Lock_00713a80 : MutexView {
+    Lock_00713a80() { Construct(0, 1); }
+    ~Lock_00713a80();
+};
+struct Counters_00713a80 {
+    uint32_t mValue[6];
+};
+struct Passes_00713a80 {
+    void* mpBegin;
+    void* mpEnd;
+    void* mpCapacity;
+    void* m0c;
+    void* mpLocal;   // +0x10
+    void* m14;
+    char mBuffer[0x10];
+    Passes_00713a80()
+    {
+        mpLocal = mBuffer;
+        mpEnd = mpLocal;
+        mpBegin = mpLocal;
+        mpCapacity = (char*)mpLocal + sizeof(mBuffer);
+    }
+    ~Passes_00713a80();
+};
+struct Current_00713a80 {
+    bool mbActive;       // +0x00
+    char mPad[0x13];
+    uint32_t mnCount;    // +0x14
+    int32_t mnId;        // +0x18
+    uint32_t mnFlags;    // +0x1c
+    Passes_00713a80 mPasses;   // +0x20
+    Current_00713a80() : mnId(-1), mnFlags(0)
+    {
+        mbActive = false;
+        mnCount = 1;
+    }
+};
+struct MaterialManager_00713a80 : Object_00713a80, Counted_00713a80 {
+    Ref_00713a80 mpListener;   // +0x0c
+    MaterialScripts_00713a80 mScriptState;   // +0x10
+    Table_00713a80 mMaterials;   // +0x174
+    Table_00713a80 mStateToId;   // +0x194
+    uint32_t m1b4;   // +0x1b4
+    Current_00713a80 mCurrent;   // +0x1b8
+    uint32_t m200;   // +0x200
+    Ref_00713a80 mpResource;   // +0x204
+    Watch_00713a80 mStopwatch;   // +0x208
+    uint32_t m220;   // +0x220
+    Counters_00713a80 mCounters;   // +0x224
+    bool m23c;   // +0x23c
+    uint32_t mnNextMaterialId;   // +0x240
+    Vector_00713a80 mRegistered;   // +0x244
+    uint32_t pad250[2];   // +0x250
+    Lock_00713a80 mMutex;   // +0x258
+    MaterialManager_00713a80();
+    virtual ~MaterialManager_00713a80();
+};
 // @ 0x00713a80
-MaterialManagerImpl::MaterialManagerImpl()
+MaterialManager_00713a80::MaterialManager_00713a80()
+    : m1b4(0),
+      m200(0),
+      mStopwatch(5, false),
+      m220(0),
+      mCounters(),
+      m23c(false),
+      mnNextMaterialId(0x200)
 {
-    mpVtblA = 0;
-    mpVtblB = vtblMaterialManagerBaseB;
-    mReserved8 = 0;
-    mpVtblA = vtblMaterialManagerA;
-    mpVtblB = vtblMaterialManagerB;
-    mpListener = 0;
-    // mScriptState constructed here
-    mMaterialsMap.InitEmpty();
-    mCompiledStateToIDMap.InitEmpty();
-    mReserved1B4 = 0;
-    mn1D0 = -1;
-    mn1D4 = 0;
-    mPtrVec.mpLocal = &mLocalBuf[0];
-    mPtrVec.mpBegin = &mLocalBuf[0];
-    mPtrVec.mpEnd = &mLocalBuf[0];
-    mPtrVec.mpCapacity = &mLocalBuf[4];
-    mb1B8 = 0;
-    mn1CC = 1;
-    mn200 = 0;
-    mpResource = 0;
-    mStopwatch.Construct(5, 0);
-    mn220 = 0;
-    mn224 = 0;
-    mn228 = 0;
-    mn22C = 0;
-    mn230 = 0;
-    mn234 = 0;
-    mn238 = 0;
-    mb23C = 0;
-    mnNextMaterialId = 0x200;
-    mRegistered.mpBegin = 0;
-    mRegistered.mpEnd = 0;
-    mRegistered.mpCapacity = 0;
-    mMutex.Construct(0, 1);
 }

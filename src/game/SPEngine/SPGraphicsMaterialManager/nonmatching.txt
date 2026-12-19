@@ -24,4 +24,3 @@
 00713070 862 ReadExternalReferences: complete; EH/vec-ctor and inline AutoRef shapes differ; difftest WEAK after fixing the mutex-param argument (&gMutexParams) and the member layout (mutex at +0x258)
 00713560 361 cMaterialScriptState dtor: complete; member table frees in order, inlined helper shapes differ
 007138f0 235 cMaterialScriptState ctor: complete; store order/scheduling differs
-00713a80 258 cMaterialManager ctor: complete; store order differs; difftest PASS (fixed wrong Mutex::Mutex and Stopwatch::Stopwatch address annotations: 0x9222a0, 0x93a560)
