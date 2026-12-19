@@ -198,30 +198,33 @@ int Dac_CmdA(int arg)
     return 0xc;
 }
 
+// Takes the first supported rate that is at least the requested one, or the last one.
+static __forceinline void PickRate(Dac* self, const float& wanted)
+{
+    const unsigned char count = g_16e6306;
+    for (int i = 0; i < count; ++i)
+    {
+        if (g_16e6320[i] >= wanted)
+        {
+            *(float*)((char*)self + 0x30) = g_16e6320[i];
+            return;
+        }
+    }
+    *(float*)((char*)self + 0x30) = g_16e631c[count];
+}
 // @ 0x0113e200
 int Dac_CmdB(int arg)
 {
     Dac* self = *(Dac**)((char*)arg + 4);
-    if (g_16e6306 != 0) {
-        unsigned n = (unsigned char)g_16e6306;
-        float v = *(float*)((char*)arg + 8);
-        int u = 0;
-        int i = 0;
-        int found = 0;
-        if (n != 0) {
-            do {
-                if (g_16e6320[i] >= v) { u = *(int*)&g_16e6320[i]; found = 1; break; }
-                i++;
-            } while (i < (int)n);
-        }
-        if (!found) u = *(int*)&g_16e631c[n];
-        *(int*)((char*)self + 0x30) = u;
+    if (g_16e6306 != 0)
+    {
+        PickRate(self, *(float*)((char*)arg + 8));
         System* sys = *(System**)((char*)self + 4);
-        float f = *(float*)((char*)self + 0x30);
-        float r = 256.0f / f;
-        *(float*)((char*)sys + 0xc0) = f;
-        *(float*)((char*)sys + 0xbc) = r;
-        *(float*)((char*)sys + 0x98) = r;
+        const float rate = *(float*)((char*)self + 0x30);
+        const float period = 256.0f / rate;
+        *(float*)((char*)sys + 0xc0) = rate;
+        *(float*)((char*)sys + 0xbc) = period;
+        *(float*)((char*)sys + 0x98) = period;
         self->Func_db70();
     }
     return 0xc;
@@ -259,65 +262,62 @@ int Dac_CmdStop(int arg)
     return 0xc;
 }
 
+int FUN_0113d770(unsigned int* record);   // 0x0113d770
+
 // @ 0x0113e340
 void Dac::PostCmd(int cmd, void* val)
 {
-    Dac* self = this;
-    // The case-5 path must be a real tail call (the original ends the frame with `jmp 0xa16170`).
-    // Computing `sys` only where it is needed keeps it out of a callee-saved register across the
-    // large case-0 body, which is what lets cl turn `return sys->Queue2(...)` into a `jmp`.
-    if (cmd == 5) {
-        System* sys = *(System**)((char*)self + 4);
-        return sys->Queue2((void*)0x113d770, self);
-    }
-    if (cmd == 6) {
-        self->Func_cea0();
-        return;
-    }
-    if (cmd == 0) {
-        float x = *(float*)val;
-        int idx = SseRoundToInt(x);
-        *(int*)((char*)val + 8) = g_15bf51c[idx];
-        *(float*)((char*)val + 4) = 0.0f;
-        unsigned cnt = g_16e633c;
-        for (int i = 0; i < (int)cnt; i++) {
-            if (x == (float)g_16e6308[i]) {
-                *(float*)((char*)val + 4) = 1.0f;
-                break;
+    System* const sys = *(System**)((char*)this + 4);
+    if (cmd == 0)
+    {
+        float* const query = (float*)val;
+        ((int*)query)[2] = g_15bf51c[SseRoundToInt(query[0])];
+        query[1] = 0.0f;
+        const int count = g_16e633c;
+        for (int i = 0; i < count; i++)
+        {
+            if (query[0] == (float)g_16e6308[i])
+            {
+                query[1] = 1.0f;
+                return;
             }
         }
-        return;
     }
-    if (cmd >= 1 && cmd <= 4) {
-        System* sys = *(System**)((char*)self + 4);
-        unsigned index = sys->mCommandIndex;
-        char* base = sys->mpCommandBuffer;
-        if (cmd == 1) {
-            Cmd* c = (Cmd*)(base + index);
-            sys->mCommandIndex = index + 0xc;
-            c->fn = (void*)0x113e110;
-            c->obj = self;
-            c->val = *(int*)val;
-        } else if (cmd == 2) {
-            Cmd* c = (Cmd*)(base + index);
-            sys->mCommandIndex = index + 0xc;
-            c->fn = (void*)0x113e200;
-            c->obj = self;
-            c->val = *(int*)val;
-        } else if (cmd == 3) {
-            Cmd* c = (Cmd*)(base + index);
-            sys->mCommandIndex = index + 8;
-            c->fn = (void*)0x113e280;
-            c->obj = self;
-        } else {
-            Cmd* c = (Cmd*)(base + index);
-            sys->mCommandIndex = index + 0xc;
-            c->fn = (void*)0x113e300;
-            c->obj = self;
-            c->val = (int)*(float*)val;
-        }
-        return;
+    else if (cmd == 1)
+    {
+        Cmd* const entry = (Cmd*)(sys->mpCommandBuffer + sys->mCommandIndex);
+        sys->mCommandIndex += 0xc;
+        entry->obj = this;
+        entry->fn = (void*)&Dac_CmdA;
+        entry->val = *(int*)val;
     }
+    else if (cmd == 2)
+    {
+        Cmd* const entry = (Cmd*)(sys->mpCommandBuffer + sys->mCommandIndex);
+        sys->mCommandIndex += 0xc;
+        entry->obj = this;
+        entry->fn = (void*)&Dac_CmdB;
+        entry->val = *(int*)val;
+    }
+    else if (cmd == 3)
+    {
+        Cmd* const entry = (Cmd*)(sys->mpCommandBuffer + sys->mCommandIndex);
+        sys->mCommandIndex += 0x8;
+        entry->fn = (void*)&Dac_CmdStart;
+        entry->obj = this;
+    }
+    else if (cmd == 4)
+    {
+        Cmd* const entry = (Cmd*)(sys->mpCommandBuffer + sys->mCommandIndex);
+        sys->mCommandIndex += 0xc;
+        entry->obj = this;
+        entry->fn = (void*)&Dac_CmdStop;
+        entry->val = (int)*(float*)val;
+    }
+    else if (cmd == 5)
+        sys->Queue2((void*)&FUN_0113d770, this);
+    else if (cmd == 6)
+        Func_cea0();
 }
 
 // ---------------------------------------------------------------------------

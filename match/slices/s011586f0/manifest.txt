@@ -5,3 +5,4 @@ slices/s011586f0/s011586f0.cpp  ?FindStream@@YAHH@Z  01158b90  /O2 /MD /Gy /EHsc
 slices/s011586f0/s011586f0.cpp  ?FUN_011594e0@@YAXPAVCSubbandDecoder@@H@Z  011594e0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-
 slices/s011586f0/s011586f0.cpp  ?FUN_011595f0@@YAXPAVCSubbandDecoder@@@Z  011595f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-
 slices/s011586f0/s011586f0.cpp  ?GrowScratch@@YAXPAPAXPAHHH@Z  01158b10  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-
+slices/s011586f0/s011586f0.cpp  ?FUN_011586f0@CSubbandDecoder@@QAEIH@Z  011586f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-

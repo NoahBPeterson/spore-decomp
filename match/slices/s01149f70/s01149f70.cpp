@@ -422,66 +422,67 @@ void EALayer3Core::AddToOutput(int a2, int a3, int a4, int a5, int a6, int a7, c
 // @ 0x0114ad10
 void EALayer3Core::ResetSlots()
 {
-    char* p = (char*)this + 0x7e;
-    unsigned short off = *(unsigned short*)p;
+    char* const slots = (char*)this + *(unsigned short*)((char*)this + 0x7e);
     i32(0x5c) = 0;
     u8(0x7c) = 0;
-    unsigned int n = i32(0x58);
-    for (unsigned int i = 0; i < n; ++i) {
-        char* q = (char*)this + off + 0x18 + i * 0x1c;
-        *(float*)(q - 0x18) = 0.0f;
-        *(int*)(q - 4) = 0;
-        *(int*)q = 0;
+    for (unsigned int i = 0; i < (unsigned int)i32(0x58); i++)
+    {
+        *(float*)(slots + i * 0x1c) = 0.0f;
+        *(int*)(slots + i * 0x1c + 0x14) = 0;
+        *(int*)(slots + i * 0x1c + 0x18) = 0;
     }
 }
 
 // @ 0x0114ad50
 int EALayer3Core::SelectPath(EALayer3Core* self, int param_2, int param_3, int param_4)
 {
-    int N = self->i32(0x4c);
-    char* base = (char*)self + *(unsigned short*)((char*)self + 0x7e);
-    if (self->f32(0x38) != self->f32(0x44)) {
-        if (self->f32(0x38) == 1.0f) {
+    const char* const entries = (const char*)self + *(unsigned short*)((char*)self + 0x7e);
+    const float wanted = self->f32(0x38);
+    const float current = self->f32(0x44);
+    if (wanted != current)
+    {
+        if (wanted == 1.0f)
             self->i32(0x6c) = 2;
-        } else if (self->f32(0x44) == 1.0f) {
+        else if (current == 1.0f)
+        {
             self->ResetSlots();
             self->i32(0x6c) = 1;
         }
-        if (1 < (unsigned)self->i32(0x58) && self->i32(0x40) == 0) {
-            if (1.5f < self->f32(0x38) || self->f32(0x38) < 0.75f)
-                self->f32(0x38) = (1.5f < self->f32(0x38)) ? g_float1_5 : g_float0_75;
+        if ((unsigned)self->i32(0x58) > 1 && self->i32(0x40) == 0)
+        {
+            if (self->f32(0x38) > g_float1_5)
+                self->f32(0x38) = g_float1_5;
+            else if (self->f32(0x38) < g_float0_75)
+                self->f32(0x38) = g_float0_75;
         }
         self->f32(0x44) = self->f32(0x38);
     }
-    if (self->i32(0x6c) == 0)
+
+    const int mode = self->i32(0x6c);
+    if (mode == 0)
         return param_4;
-    unsigned int i = 0;
-    int mn = 0;
-    unsigned int cnt = self->i32(0x58);
-    while (i < cnt) {
-        if (i == 0) mn = *(int*)(base + 0x14);
-        else {
-            int v = *(int*)(base + 0x14 + i * 0x1c);
-            if (v < mn) mn = v;
-        }
-        ++i;
+
+    int lowest = 0;
+    for (unsigned i = 0; i < (unsigned)self->i32(0x58); i++)
+    {
+        if (i == 0)
+            lowest = *(const int*)(entries + 0x14);
+        else if (*(const int*)(entries + i * 0x1c + 0x14) < lowest)
+            lowest = *(const int*)(entries + i * 0x1c + 0x14);
     }
-    self->i32(0x68) = mn;
-    if (self->i32(0x6c) != 1) {
-        int k = self->i32(0x5c) + mn;
-        if (k < param_4) {
-            self->i32(0x60) = param_4;
-            self->i32(0x64) = param_4 - k;
-            return param_4 - k;
-        }
-        self->i32(0x60) = param_4;
-        self->i32(0x64) = 0;
-        return 0;
+    self->i32(0x68) = lowest;
+
+    int skipped;
+    if (mode == 1)
+        skipped = self->i32(0x4c) * 2 - self->i32(0x5c);
+    else
+    {
+        const int ready = self->i32(0x5c) + lowest;
+        skipped = ready < param_4 ? param_4 - ready : 0;
     }
-    int r = N * 2 - self->i32(0x5c);
     self->i32(0x60) = param_4;
-    self->i32(0x64) = r;
-    return r;
+    self->i32(0x64) = skipped;
+    return skipped;
 }
 
 }}} // namespace rw::audio::core

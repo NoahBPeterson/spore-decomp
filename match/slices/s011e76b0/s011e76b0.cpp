@@ -311,6 +311,14 @@ struct StreamImpl {
     StreamImpl* Init(u32 a1, u32 a2, u32 a3, u32 a4, u32 a5, u32 a6);   // 0x011e7410
     void FreeRequest(void* rec);                                        // 0x011e6730
 };
+struct Stream {
+    u32         mTag;                   // 0x00
+    StreamImpl* mImpl;                  // 0x04
+
+    void CancelRequest(u32 requestId);  // 0x011e7a40
+    void Kill();                        // 0x011e7b70
+};
+void  DecBufferUsage(void* impl, u32 n);                                              // 0x011e6600, impl in esi
 void  DecBufferUsage(u32 n);                                                          // 0x011e6600
 void  RestartStream(void* impl, u32 arg);                                             // 0x011e7100
 void* GetFsManager();                                                                 // 0x011e58f0
@@ -591,101 +599,111 @@ void* __fastcall Stream_ListAppend(void* self, int)
 // rw::core::filesys::Stream::CancelRequest
 // ---------------------------------------------------------------------------
 // @ 0x011e7a40
-void __fastcall Stream_CancelRequest(void* self, int, u32 requestId)
+void Stream::CancelRequest(u32 requestId)
 {
-    char* impl = *(char**)((char*)self + 4);
-    ((Mutex*)(impl + 4))->Lock(g_fsWaitName);
-    u32 idx = requestId & 0xff;
-    if ((int)idx < *(int*)(impl + 0x34))
+    char* const impl = (char*)mImpl;
+    Mutex* const mutex = (Mutex*)(impl + 4);
+    mutex->Lock(g_fsWaitName);
+    const int index = requestId & 0xff;
+    if (index < *(int*)(impl + 0x34))
     {
-        char* rec = *(char**)(impl + 0x30) + idx * 0x138;
+        char* const rec = *(char**)(impl + 0x30) + index * 0x138;
         if (requestId == *(u32*)rec)
         {
-            u32 st = *(u32*)(rec + 4);
-            if (st != 0 && st != 4)
+            const u32 state = *(u32*)(rec + 4);
+            if (state != 0 && state != 4)
             {
-                if (st == 1)
-                {
+                if (state == 1)
                     ((StreamImpl*)impl)->FreeRequest(rec);
-                    ((Mutex*)(impl + 4))->Unlock();
-                    return;
-                }
-                *(u32*)(rec + 4) = 4;
-                char* node = *(char**)(impl + 0x50);
-                bool any = false;
-                if (node != 0)
+                else
                 {
-                    do
+                    *(u32*)(rec + 4) = 4;
+                    bool any = false;
+                    for (char* node = *(char**)(impl + 0x50); node != 0; node = *(char**)node)
                     {
                         if (*(u32*)(node + 4) == *(u32*)rec && *(u32*)(node + 0x10) == 0)
                         {
-                            u32 n = *(u32*)(node + 0x14);
-                            char* w = *(char**)(impl + 0x44);
-                            while (--n != 0) w = *(char**)w;
+                            int n = *(int*)(node + 0x14);
+                            char* window = *(char**)(impl + 0x44);
                             any = true;
-                            *(u32*)(w + 0xc) -= *(u32*)(node + 8);
-                            DecBufferUsage(*(u32*)(node + 8));
+                            while (--n)
+                                window = *(char**)window;
+                            *(u32*)(window + 0xc) -= *(u32*)(node + 8);
+                            DecBufferUsage(impl, *(u32*)(node + 8));
                             *(u32*)(node + 0x10) = 2;
                         }
-                        node = *(char**)node;
-                    } while (node != 0);
-
+                    }
                     if (any)
                     {
-                        for (char* w = *(char**)(impl + 0x44); w != 0; w = *(char**)w)
+                        for (char* window = *(char**)(impl + 0x44); window != 0; window = *(char**)window)
                         {
-                            if (*(int*)(w + 0xc) < 1)
-                                *(u32*)(w + 0x10) = 0;
-                            else if (*(int*)(*(char**)(w + 0x10) + 0x10) != 0)
+                            if (*(int*)(window + 0xc) > 0)
                             {
-                                char* p = *(char**)(impl + 0x50);
-                                while (*(u32*)(p + 0x14) != *(u32*)(w + 8) || *(u32*)(p + 0x10) != 0)
-                                    p = *(char**)p;
-                                *(u32*)(w + 0x10) = (u32)(size_t)p;
+                                if (*(u32*)(*(char**)(window + 0x10) + 0x10) != 0)
+                                {
+                                    const u32 index = *(u32*)(window + 8);
+                                    char* chunk = *(char**)(impl + 0x50);
+                                    while (*(u32*)(chunk + 0x14) != index || *(u32*)(chunk + 0x10) != 0)
+                                        chunk = *(char**)chunk;
+                                    *(char**)(window + 0x10) = chunk;
+                                }
                             }
+                            else
+                                *(char**)(window + 0x10) = 0;
                         }
                     }
                 }
             }
         }
     }
-    ((Mutex*)(impl + 4))->Unlock();
+    mutex->Unlock();
 }
 
 // ---------------------------------------------------------------------------
 // rw::core::filesys::Stream::Kill
 // ---------------------------------------------------------------------------
-// @ 0x011e7b70
-void __fastcall Stream_Kill(void* self, int)
+static __forceinline void ReduceBufferUsage(char* impl, u32 amount)
 {
-    char* impl = *(char**)((char*)self + 4);
+    ((Mutex*)(impl + 4))->Lock(g_fsWaitName);
+    const int old = *(int*)(impl + 0x7c);
+    const int now = old - amount;
+    *(int*)(impl + 0x7c) = now;
+    ((Mutex*)(impl + 4))->Unlock();
+    const int limit = *(int*)(impl + 0x74);
+    if (old >= limit && now < limit)
+    {
+        *(u8*)(impl + 0x78) = 1;
+        if (*(u32*)(impl + 0x68) == 1)
+            ((AsyncOp*)(impl + 0x1b0))->SetPriority(*(int*)(impl + 0x70));
+    }
+}
+struct RequestNode;
+struct RequestQueue
+{
+    char pad00[0x8c];
+    RequestNode* mFirst;           // +0x8c
+    RequestNode* volatile mLast;   // +0x90  also moved by the worker thread; retail loads it before mFirst
+};
+// @ 0x011e7b70
+void Stream::Kill()
+{
+    char* impl = (char*)mImpl;
     char* node = *(char**)(impl + 0x94);
     if (node != 0)
     {
         while (*(u32*)(node + 4) == 1 || *(u32*)(node + 4) == 2)
         {
-            Stream_CancelRequest(self, 0, *(u32*)node);
+            CancelRequest(*(u32*)node);
             node = *(char**)(impl + 0x94);
         }
-        while (*(char**)(impl + 0x8c) != *(char**)(impl + 0x90))
-            ((StreamImpl*)impl)->FreeRequest(*(char**)(impl + 0x8c));
+        RequestQueue* const queue = (RequestQueue*)impl;
+        while (queue->mFirst != queue->mLast)
+            ((StreamImpl*)impl)->FreeRequest(queue->mFirst);
         *(u32*)(*(char**)(impl + 0x90) + 4) = 4;
         for (char* w = *(char**)(impl + 0x44); w != 0; w = *(char**)w)
             *(u32*)(w + 0xc) = 0;
 
-        u32 old = *(u32*)(impl + 0x7c);
-        ((Mutex*)(impl + 4))->Lock(g_fsWaitName);
-        u32 cur = *(u32*)(impl + 0x7c);
-        *(u32*)(impl + 0x7c) = cur - old;
-        ((Mutex*)(impl + 4))->Unlock();
-
-        u32 thr = *(u32*)(impl + 0x74);
-        if ((int)cur >= (int)thr && (int)(cur - old) < (int)thr)
-        {
-            *(u8*)(impl + 0x78) = 1;
-            if (*(u32*)(impl + 0x68) == 1)
-                ((AsyncOp*)(impl + 0x1b0))->SetPriority(*(int*)(impl + 0x70));
-        }
+        ReduceBufferUsage(impl, *(u32*)(impl + 0x7c));
         for (char* w = *(char**)(impl + 0x50); w != 0; w = *(char**)w)
             *(u32*)(w + 0x10) = 2;
         if (*(u32*)(impl + 0x68) == 2)
@@ -780,27 +798,31 @@ void AsyncOp::Reset()
 // ---------------------------------------------------------------------------
 // AsyncOp read exec callback
 // ---------------------------------------------------------------------------
+struct FsManager
+{
+    char pad00[0xc];
+    u32 mMaxReadSize;   // +0x0c
+    __forceinline u32 GetMaxReadSize() const { return mMaxReadSize; }
+};
 // @ 0x011e8550
 int AsyncOpDoRead(AsyncOp* op)
 {
-    IoStream* stream = (IoStream*)op->mFileHandle;
-    stream->mpContext->mLeadPos = stream->mpIo->s1c(stream->mDriverKey, op->mValue, 0,
-                                                    stream->mpContext->mpDevice->mDriver,
-                                                    stream->mpContext->mDriverKey);
-    u32 want = stream->mpIo->s2c();
-    char* fs = (char*)GetFsManager();
-    if ((u32)op->mAmount < want)
-        want = (u32)op->mAmount;
-    if (*(u32*)(fs + 0xc) <= want)
-        want = *(u32*)(fs + 0xc);
-    u32 got = (u32)stream->mpIo->s14(stream->mDriverKey, op->mData, want,
-                                     stream->mpContext->mpDevice->mDriver,
-                                     stream->mpContext->mDriverKey);
+    void* const seekDriver = ((IoStream*)op->mFileHandle)->mpContext->mpDevice->mDriver;
+    ((IoStream*)op->mFileHandle)->mpContext->mLeadPos = ((IoStream*)op->mFileHandle)->mpIo->s1c(((IoStream*)op->mFileHandle)->mDriverKey, op->mValue, 0, seekDriver, ((IoStream*)op->mFileHandle)->mpContext->mDriverKey);
+    u32 size = ((IoStream*)op->mFileHandle)->mpIo->s2c();
+    const u32 limit = ((FsManager*)GetFsManager())->GetMaxReadSize();
+    const u32 amount = *(const u32*)&op->mAmount;
+    if (amount < size)
+        size = amount;
+    if (size >= limit)
+        size = limit;
+    void* const readDriver = ((IoStream*)op->mFileHandle)->mpContext->mpDevice->mDriver;
+    const u32 got = (u32)((IoStream*)op->mFileHandle)->mpIo->s14(((IoStream*)op->mFileHandle)->mDriverKey, op->mData, size, readDriver, ((IoStream*)op->mFileHandle)->mpContext->mDriverKey);
     op->mAmount -= got;
     op->mValue += got;
     op->mTotalBytes += got;
     op->mData = (char*)op->mData + got;
-    if (op->mAmount != 0 && got == want)
+    if (op->mAmount > 0 && got == size)
     {
         ((Device*)op->mDevice)->InsertOp(op);
         return 0;

@@ -6,3 +6,5 @@ slices/s01142a20/s01142a20.cpp  _FUN_01143430  01143430  /O2 /MD /Gy /TP /arch:S
 slices/s01142a20/s01142a20.cpp  _FUN_011433b0  011433b0  /O2 /MD /Gy /TP /arch:SSE
 slices/s01142a20/s01142a20_lift.cpp  _FUN_01142a20  01142a20  /O2 /MD /Gy /TP /arch:SSE /GS-
 slices/s01142a20/s01142a20.cpp  _FUN_01143210  01143210  /O2 /MD /Gy /TP /arch:SSE /fp:fast
+slices/s01142a20/s01142a20.cpp  _FUN_01143600  01143600  /O2 /MD /Gy /TP /arch:SSE /fp:fast
+slices/s01142a20/s01142a20.cpp  _MIX_create  01142a80  /O2 /MD /Gy /TP /arch:SSE /fp:fast

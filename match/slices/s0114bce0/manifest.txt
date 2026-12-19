@@ -3,3 +3,4 @@ slices/s0114bce0/s0114bce0.cpp  ?Reset@SampleRegions@core@audio@rw@@QAEXPBEI@Z  
 slices/s0114bce0/s0114bce0.cpp  ?RenderLfo@core@audio@rw@@YAHPAULfoVoice@123@PAUMixTarget@123@@Z  0114ca30  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 slices/s0114bce0/s0114bce0.cpp  ?CopyVibratoBuffers@core@audio@rw@@YAHPAUVibratoBuffers@123@PAUMixTarget@123@@Z  0114c950  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 slices/s0114bce0/s0114bce0.cpp  ?Init@SampleRegions@core@audio@rw@@QAE_NPBEI@Z  0114c7e0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
+slices/s0114bce0/s0114bce0.cpp  ?AddSlot@SlotPool@core@audio@rw@@QAEEPAXHEHHE@Z  0114c8c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast

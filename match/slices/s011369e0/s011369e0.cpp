@@ -111,46 +111,44 @@ static int Cvtss2si(float f)
 }
 
 // ---------------------------------------------------------------------------
+// The current sample block, or 0 when the queue is empty; steps on to the next one.
+static __forceinline int* NextBlock(int player)
+{
+	int* const block = (int*)(*(int*)(player + 0x24) + *(uint8_t*)(player + 0x30) * 0x14 + player);
+	if (block[3] == 0)
+		return 0;
+	if (++*(volatile uint8_t*)(player + 0x30) >= *(uint8_t*)(player + 0x32))
+		*(uint8_t*)(player + 0x30) = 0;
+	return block;
+}
 // @ 0x011369e0  rw::audio::core::EaLayer3DecBase::DecodeGranule
 // ---------------------------------------------------------------------------
 uint32_t __cdecl FUN_011369e0(int param_1, int param_2)
 {
-	if (*(int*)(param_1 + 0x2f24) < 1)
+	if (*(int*)(param_1 + 0x2f24) <= 0)
 	{
-		int* blk = (int*)(*(int*)(param_1 + 0x24) + (uint32_t)*(uint8_t*)(param_1 + 0x30) * 0x14 + param_1);
-		if (blk[3] == 0)
-			blk = 0;
-		else
-		{
-			(*(uint8_t*)(param_1 + 0x30))++;
-			if (*(uint8_t*)(param_1 + 0x32) <= *(uint8_t*)(param_1 + 0x30))
-				*(uint8_t*)(param_1 + 0x30) = 0;
-		}
-		if (*(char*)((char*)blk + 0x10) == 0)
+		const int* const block = NextBlock(param_1);
+		if (*(char*)(block + 4) == 0)
 			((Layer3F*)(param_1 + 0x34))->FUN_01148cb0();
-		int v = blk[0];
-		*(int*)(param_1 + 0x2f20) = v;
-		*(int*)(param_1 + 0x2f24) = blk[3];
-		((GranuleCtx*)param_1)->FUN_01136980(v, 0);
+		*(int*)(param_1 + 0x2f20) = block[0];
+		*(int*)(param_1 + 0x2f24) = block[3];
+		((GranuleCtx*)param_1)->FUN_01136980(*(int*)(param_1 + 0x2f20), 0);
 	}
 	else
-	{
 		((Layer3F*)(param_1 + 0x34))->FUN_01148a00(*(int*)(param_1 + 0x2f20));
-	}
-	int r = ((GranuleCtx*)param_1)->FUN_01136460((void*)(param_1 + 0x310));
-	if (r < 0)
+
+	if (((GranuleCtx*)param_1)->FUN_01136460((void*)(param_1 + 0x310)) < 0)
 		return 0;
-	uint32_t nch = *(uint8_t*)(param_1 + 0x2e);
-	for (uint32_t ch = 0; ch < nch; ch++)
+
+	for (uint32_t channel = 0; channel < *(uint8_t*)(param_1 + 0x2e); ++channel)
 	{
-		void* dst = (void*)(*(int*)(param_2 + 4) + *(uint16_t*)(param_2 + 0xe) * ch * 4);
-		memcpy_thunk(dst, (void*)(param_1 + 0x310 + *(uint16_t*)(param_1 + 0x48) * ch * 4),
-		             (uint32_t)*(uint16_t*)(param_1 + 0x48) * 4);
-		FUN_01148da0((float*)dst, 0.000030517578125f, *(uint16_t*)(param_1 + 0x48));
+		float* const samples = *(float**)(param_2 + 4) + *(uint16_t*)(param_2 + 0xe) * channel;
+		memcpy_thunk(samples, (float*)(param_1 + 0x310) + *(uint16_t*)(param_1 + 0x48) * channel, *(uint16_t*)(param_1 + 0x48) * sizeof(float));
+		FUN_01148da0(samples, 0.000030517578125f, *(uint16_t*)(param_1 + 0x48));
 	}
-	*(int*)(param_1 + 0x2f24) -= (uint32_t)*(uint16_t*)(param_1 + 0x48);
 	*(int*)(param_1 + 0x2f20) += *(int*)(param_1 + 0x44) + 4;
-	return (uint32_t)*(uint16_t*)(param_1 + 0x48);
+	*(int*)(param_1 + 0x2f24) -= *(uint16_t*)(param_1 + 0x48);
+	return *(uint16_t*)(param_1 + 0x48);
 }
 
 // ---------------------------------------------------------------------------
@@ -182,41 +180,29 @@ void __cdecl FUN_01136b40(int param_1)
 // ---------------------------------------------------------------------------
 void __cdecl FUN_01136b50(int param_1, int param_2)
 {
-	if (*(int*)(param_1 + 0x3c) < 1)
+	if (*(int*)(param_1 + 0x3c) <= 0)
 	{
-		int* blk = (int*)(*(int*)(param_1 + 0x24) + (uint32_t)*(uint8_t*)(param_1 + 0x30) * 0x14 + param_1);
-		if (blk[3] == 0)
-			blk = 0;
-		else
-		{
-			(*(uint8_t*)(param_1 + 0x30))++;
-			if (*(uint8_t*)(param_1 + 0x32) <= *(uint8_t*)(param_1 + 0x30))
-				*(uint8_t*)(param_1 + 0x30) = 0;
-		}
-		if (*(char*)((char*)blk + 0x10) == 0)
+		const int* const block = NextBlock(param_1);
+		if (*(char*)(block + 4) == 0)
 		{
 			*(int*)(param_1 + 0x3c) = 0;
 			*(int*)(param_1 + 0x38) = 0;
 			((Layer3F*)*(int*)(param_1 + 0x34))->FUN_01148e30();
 		}
-		int v = blk[0];
-		*(int*)(param_1 + 0x38) = v;
-		int len = blk[3];
-		*(int*)(param_1 + 0x3c) = len;
-		((Layer3F*)*(int*)(param_1 + 0x34))->FUN_01148eb0(v, len, *(uint8_t*)(param_1 + 0x2e));
+		*(int*)(param_1 + 0x38) = block[0];
+		*(int*)(param_1 + 0x3c) = block[3];
+		((Layer3F*)*(int*)(param_1 + 0x34))->FUN_01148eb0(*(int*)(param_1 + 0x38), *(int*)(param_1 + 0x3c), *(uint8_t*)(param_1 + 0x2e));
 	}
-	int consumed;
-	int n;
+	Layer3F* const decoder = (Layer3F*)*(int*)(param_1 + 0x34);
+	int decoded = 0;
 	do
 	{
-		consumed = ((Layer3F*)*(int*)(param_1 + 0x34))->FUN_01149490(param_2, &n);
-		uint32_t nch = *(uint8_t*)(param_1 + 0x2e);
-		for (uint32_t ch = 0; ch < nch; ch++)
-			FUN_01148da0((float*)(*(int*)(param_2 + 4) + *(uint16_t*)(param_2 + 0xe) * ch * 4),
-			             0.000030517578125f, n);
+		const int consumed = decoder->FUN_01149490(param_2, &decoded);
+		for (uint32_t channel = 0; channel < *(uint8_t*)(param_1 + 0x2e); ++channel)
+			FUN_01148da0(*(float**)(param_2 + 4) + *(uint16_t*)(param_2 + 0xe) * channel, 0.000030517578125f, decoded);
 		*(int*)(param_1 + 0x38) += consumed;
-	} while (n < 1);
-	*(int*)(param_1 + 0x3c) -= n;
+	} while (decoded <= 0);
+	*(int*)(param_1 + 0x3c) -= decoded;
 }
 
 // ---------------------------------------------------------------------------
@@ -814,40 +800,56 @@ int __cdecl FUN_01137910(int* param_1)
 }
 
 // ---------------------------------------------------------------------------
+struct PlayerRequest
+{
+	char pad0[0x18];
+	int mBuffered;
+	char pad1c[0x34];
+};
+// One entry of the player's chunk table.
+struct PlayedChunk
+{
+	int* mChunk;
+	MixSlotFree* mStream;
+	int f8;
+	uint8_t mEntry;
+	uint8_t mState;
+	uint8_t mChannel;
+	uint8_t pad;
+};
 // @ 0x01137950
 // ---------------------------------------------------------------------------
 void __fastcall FUN_01137950(int param_1)
 {
-	uint8_t* pc = (uint8_t*)(param_1 + 0x69);
-	for (int count = 0x14; count != 0; count--)
+	for (int i = 0; i < 0x14; ++i)
 	{
-		if (*pc == 2)
+		PlayedChunk& slot = ((PlayedChunk*)(param_1 + 0x5c))[i];
+		if (slot.mState == 2)
 		{
-			int iVar3 = *(int*)((uint32_t)pc[1] * 0x30 + 8 +
-			                    (uint32_t)*(uint16_t*)(param_1 + 0x1c4) + param_1);
-			int iVar2 = *(int*)(iVar3 + 0x24) + (uint32_t)pc[-1] * 0x14;
-			int iVar4 = *(int*)(iVar2 + 0xc + iVar3);
-			if (iVar4 != 0)
+			const uint8_t index = slot.mEntry;
+			const int player = *(int*)(param_1 + *(uint16_t*)(param_1 + 0x1c4) + slot.mChannel * 0x30 + 8);
+			const int entry = player + *(int*)(player + 0x24) + index * 0x14;
+			int remaining = *(int*)(entry + 0xc);
+			if (remaining != 0)
 			{
-				if (pc[-1] == *(uint8_t*)(iVar3 + 0x31))
-					iVar4 -= *(int*)(iVar3 + 0x1c);
+				if (index == *(uint8_t*)(player + 0x31))
+					remaining -= *(int*)(player + 0x1c);
 				else
-					iVar4 -= *(int*)(iVar2 + iVar3 + 8);
+					remaining -= *(int*)(entry + 8);
 			}
-			if (iVar4 == 0)
+			if (remaining == 0)
 			{
-				*pc = 0;
-				if (*(int*)(pc - 0xd) != 0)
+				slot.mState = 0;
+				if (slot.mChunk != 0)
 				{
-					int* pi = (int*)((uint32_t)pc[1] * 0x50 + *(int*)(param_1 + 0x58) + 0x18);
-					*pi -= *(int*)(*(int*)(pc - 0xd) + 4);
-					if (*(int*)(pc - 9) != 0)
-						((MixSlotFree*)*(int*)(pc - 9))->FUN_011e7c70(*(int*)(pc - 0xd));
-					*(int*)(pc - 0xd) = 0;
+					PlayerRequest& request = (*(PlayerRequest**)(param_1 + 0x58))[slot.mChannel];
+					request.mBuffered -= slot.mChunk[1];
+					if (slot.mStream != 0)
+						slot.mStream->FUN_011e7c70((int)slot.mChunk);
+					slot.mChunk = 0;
 				}
 			}
 		}
-		pc += 0x10;
 	}
 }
 

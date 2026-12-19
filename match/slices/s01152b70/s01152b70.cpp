@@ -362,17 +362,18 @@ uint32_t __cdecl FUN_011532b0(int self, int ctx)
 // ---------------------------------------------------------------------------
 void Pan3D::FUN_01153460(float ang)
 {
-    float c = X87Cos(ang);
-    float s = X87Sin(ang) * 0.5f;
-    float d = 1.0f + s;
-    float inv = 1.0f / d;
-    *(float*)((char*)this + 0x90) = (c * -2.0f) * inv;
-    float e = 1.0f - c;
-    float f = e / (d * 2.0f);
-    *(float*)((char*)this + 0x94) = (1.0f - s) * inv;
-    *(float*)((char*)this + 0x98) = f;
-    *(float*)((char*)this + 0x9c) = e * inv;
-    *(float*)((char*)this + 0xa0) = f;
+    const float cosine = (float)cos((double)ang);
+    const float sine = (float)sin((double)ang) * 0.5f;
+    const float sum = sine + 1.0f;
+    const float scale = 1.0f / sum;
+    const float first = cosine * -2.0f;
+    *(float*)((char*)this + 0x90) = first * scale;
+    *(float*)((char*)this + 0x94) = (1.0f - sine) * scale;
+    const float gap = 1.0f - cosine;
+    const float half = gap / (sum * 2.0f);
+    *(float*)((char*)this + 0x98) = half;
+    *(float*)((char*)this + 0x9c) = gap * scale;
+    *(float*)((char*)this + 0xa0) = half;
 }
 
 // ---------------------------------------------------------------------------
@@ -494,16 +495,16 @@ rw::audio::core::Fir64* rw::audio::core::Fir64::CreateInstance(int unused, int n
 // ---------------------------------------------------------------------------
 uint32_t __cdecl FUN_011537e0(int self, int ctx)
 {
+    ButterworthObj* const filter = (ButterworthObj*)(self + *(uint16_t*)(self + 0x48));
     float sr = *(float*)(*(int*)(ctx + 0x30018) + 0xc);
     float nyq = sr * 0.5f;
     float margin = nyq * 0.01f;
     float hi = nyq - margin;
-    int bw = self + *(uint16_t*)(self + 0x48);
 
     if (*(float*)(self + 0x28) > hi)
     {
         if (*(float*)(self + 0x38) <= hi)
-            ((ButterworthObj*)bw)->FUN_01160dc0();
+            filter->FUN_01160dc0();
         *(float*)(self + 0x38) = *(float*)(self + 0x28);
         return 1;
     }
@@ -513,12 +514,12 @@ uint32_t __cdecl FUN_011537e0(int self, int ctx)
     if (*(float*)(self + 0x28) != *(float*)(self + 0x38) ||
         *(float*)(self + 0x30) != *(float*)(self + 0x40))
     {
-        int order = (int)*(float*)(self + 0x30);
-        ((ButterworthObj*)bw)->FUN_01160910(*(float*)(self + 0x28), order, sr, 0);
+        const float* const current = (const float*)(self + 0x28);
+        filter->FUN_01160910(current[0], (uint32_t)current[2], sr, 0);
         *(float*)(self + 0x38) = *(float*)(self + 0x28);
         *(float*)(self + 0x40) = *(float*)(self + 0x30);
     }
-    ((ButterworthObj*)bw)->FUN_01160e00((void*)ctx);
+    filter->FUN_01160e00((void*)ctx);
     return 1;
 }
 

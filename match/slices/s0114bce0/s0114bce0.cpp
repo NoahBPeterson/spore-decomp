@@ -362,10 +362,16 @@ struct PlaybackSlot
     /* 0x12 */ uint16_t mPad12;
 };
 
+// Slot number, passed by value as a one-byte object.
+struct SlotIndex
+{
+    unsigned char value;
+};
+
 class SlotPool
 {
 public:
-    virtual void OnSlotAdded(unsigned int index) = 0;
+    virtual void OnSlotAdded(SlotIndex index) = 0;
 
     unsigned char AddSlot(void* pData, int state, uint8_t channel, int length, int offset,
                           uint8_t flags);
@@ -386,25 +392,24 @@ public:
 unsigned char SlotPool::AddSlot(void* pData, int state, uint8_t channel, int length, int offset,
                                 uint8_t flags)
 {
-    unsigned char index = mNextSlot;
-    unsigned char count = mNextSlot;
-    PlaybackSlot* pSlot =
-        (PlaybackSlot*)((unsigned char*)this + mArrayOffset + (unsigned int)index * 0x14);
+    PlaybackSlot* const pSlot = (PlaybackSlot*)((unsigned char*)this + mArrayOffset) + mNextSlot;
     if (pSlot->mState != 0)
         return 0;
 
+    const unsigned char index = mNextSlot;
     pSlot->mpData = pData;
     pSlot->mOffset = offset;
     pSlot->mLength = length;
     pSlot->mState = state;
-    pSlot->mChannel = channel;
     pSlot->mFlags = flags;
+    pSlot->mChannel = channel;
 
-    unsigned int slot = ((unsigned int)(uintptr_t)this & 0xffffff00u) | (unsigned int)index;
-    OnSlotAdded(slot);
+    SlotIndex added;
+    added.value = index;
+    OnSlotAdded(added);
     if (mNextSlot == mFlushSlot)
         mLastLength = pSlot->mLength;
-    if (++mNextSlot >= mWrapSlot)
+    if (++*(volatile unsigned char*)&mNextSlot >= mWrapSlot)
         mNextSlot = 0;
     return index;
 }
