@@ -127,61 +127,46 @@ extern "C" void* FFT_Free(void** handle) throw(...); // 0x0115e3c0
 }
 // ---- items of slice s0114da70 end
 
+static inline float Cost_0114e400(float work, int size, float rate) { return work / ((float)(size - 1) * rate); }
 // @ 0x0114e400
 namespace rw { namespace audio { namespace core {
 void FastFirEngine::LoadDistributionCalc(s32 param_2, s32 param_3)
 {
-    f32 fVar10 = (f32)miOutputChannels;
-    f32 fVar8 = (f32)(param_2 - 1) * 18.09f;
-    s32 iVar2 = miNumPasses;
-    f32 fVar7 = (((1.0f - mfField60 * 0.01f) * (f32)param_3) * fVar10) * 22.65f / fVar8;
-    f32 fVar11 = fVar7 / (f32)param_3;
-    s32 iVar5 = 0, iVar4 = 0, iVar6 = 0, local_4 = 0;
-    fVar7 = ((fVar10 * 10.97f) / fVar8 + (f32)miInputChannels) + fVar10 + fVar7;
-    f32 fVar8b = 1.0f;
-    s32 pass = 0;
-    if (0 < iVar2) {
-        s32 iVar3 = 0;
-        do {
-            f32 fVar9 = fVar7 / (f32)(iVar2 - pass);
-            f32 fVar10b = fVar9;
-            if (fVar8b * 0.5f <= fVar9) {
-                do {
-                    if (iVar4 < miInputChannels) {
-                        int* p = (int*)((char*)mpDist + 4 + iVar3);
-                        *p = *p + 1;
-                        iVar4++;
-                        fVar10b -= 1.0f;
-                        if (miInputChannels <= iVar4)
-                            fVar8b = fVar11;
-                    } else if (iVar6 < param_3) {
-                        int* p = (int*)((char*)mpDist + iVar3);
-                        *p = *p + 1;
-                        iVar6++;
-                        fVar10b -= fVar11;
-                        if (param_3 <= iVar6)
-                            fVar8b = 1.0f;
-                    } else if (iVar5 < miOutputChannels) {
-                        int* p = (int*)((char*)mpDist + 8 + iVar3);
-                        *p = *p + 1;
-                        iVar5++;
-                        fVar10b -= 1.0f;
-                    } else {
-                        fVar10b = 0.0f;
-                    }
-                    local_4 = iVar5;
-                } while (fVar8b * 0.5f <= fVar10b);
+    struct Counts { int mnFirst; int mnInputs; int mnOutputs; };
+    const float blockCost = Cost_0114e400((1.0f - mfField60 * 0.01f) * (float)param_3 * (float)miOutputChannels * 22.65f, param_2, 18.09f);
+    const float unit = blockCost / (float)param_3;
+    int inputs = 0;
+    int blocks = 0;
+    int outputs = 0;
+    float remaining = Cost_0114e400((float)miOutputChannels * 10.97f, param_2, 18.09f) + (float)miInputChannels + (float)miOutputChannels + blockCost;
+    float step = 1.0f;
+    for (int pass = 0; pass < miNumPasses; ++pass) {
+        const float share = remaining / (float)(miNumPasses - pass);
+        float left = share;
+        while (left >= step * 0.5f) {
+            if (inputs < miInputChannels) {
+                ++((Counts*)mpDist)[pass].mnInputs;
+                ++inputs;
+                left -= 1.0f;
+                if (inputs >= miInputChannels)
+                    step = unit;
+            } else if (blocks < param_3) {
+                ++((Counts*)mpDist)[pass].mnFirst;
+                ++blocks;
+                left -= unit;
+                if (blocks >= param_3)
+                    step = 1.0f;
+            } else if (outputs < miOutputChannels) {
+                ++((Counts*)mpDist)[pass].mnOutputs;
+                ++outputs;
+                left -= 1.0f;
+            } else {
+                left = 0.0f;
             }
-            fVar7 = fVar7 - (fVar9 - fVar10b);
-            if (pass == miNumPasses - 1 && iVar5 < miOutputChannels) {
-                int* p = (int*)((char*)mpDist + -4 + miNumPasses * 0xC);
-                *p = *p + (miOutputChannels - local_4);
-                iVar5 = local_4;
-            }
-            iVar2 = miNumPasses;
-            pass++;
-            iVar3 += 0xC;
-        } while (pass < iVar2);
+        }
+        remaining -= share - left;
+        if (pass == miNumPasses - 1 && outputs < miOutputChannels)
+            ((Counts*)mpDist)[miNumPasses - 1].mnOutputs += miOutputChannels - outputs;
     }
 }
 }}}  // namespace rw::audio::core
