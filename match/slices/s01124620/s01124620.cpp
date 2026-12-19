@@ -316,79 +316,96 @@ void InternalInertiaTensorComputer::init()
     m_O[0] = 0.0f;
 }
 
+static __forceinline void SetZero4(hkVector4& v)
+{
+    v.x = v.y = v.z = v.w = 0.0f;
+}
+
+static __forceinline void AddMul4(hkVector4& out, hkReal scale, const hkVector4& v)
+{
+    out.x += scale * v.x;
+    out.y += scale * v.y;
+    out.z += scale * v.z;
+    out.w += scale * v.w;
+}
+
+static __forceinline void Mul4(hkVector4& v, hkReal scale)
+{
+    v.x *= scale;
+    v.y *= scale;
+    v.z *= scale;
+    v.w *= scale;
+}
+
+static __forceinline void Sub4(hkVector4& v, const hkVector4& other)
+{
+    v.x -= other.x;
+    v.y -= other.y;
+    v.z -= other.z;
+    v.w -= other.w;
+}
+
+static __forceinline void Copy4(hkVector4& out, const hkVector4& in)
+{
+    out.x = in.x;
+    out.y = in.y;
+    out.z = in.z;
+    out.w = in.w;
+}
+
+static __forceinline void SetZero(hkMatrix3& m)
+{
+    m.m_col0.x = 0.0f;
+    m.m_col0.y = 0.0f;
+    m.m_col0.z = 0.0f;
+    m.m_col0.w = 0.0f;
+    m.m_col1.x = 0.0f;
+    m.m_col1.y = 0.0f;
+    m.m_col1.z = 0.0f;
+    m.m_col1.w = 0.0f;
+    m.m_col2.x = 0.0f;
+    m.m_col2.y = 0.0f;
+    m.m_col2.z = 0.0f;
+    m.m_col2.w = 0.0f;
+}
+
 // @ 0x011249c0 hkInertiaTensorComputer::combineMassProperties
 hkResult hkInertiaTensorComputer::combineMassProperties(const hkArray<hkMassElement>& elements, hkMassProperties& result)
 {
-    hkVector4 comSum;
-    hkReal totalMass = 0.0f;
-    hkReal totalVolume = 0.0f;
-
-    comSum.x = 0.0f;
-    comSum.y = 0.0f;
-    comSum.z = 0.0f;
-    comSum.w = 0.0f;
-
+    hkVector4 center;
+    SetZero4(center);
+    hkReal mass = 0.0f;
+    hkReal volume = 0.0f;
     for (int i = 0; i < elements.getSize(); i++)
     {
-        const hkMassElement& e = elements[i];
-        hkVector4 transformed;
-        transformed.setTransformedPos(e.m_transform, e.m_properties.m_centerOfMass);
-
-        hkReal mass = e.m_properties.m_mass;
-        comSum.x += transformed.x * mass;
-        comSum.y += transformed.y * mass;
-        comSum.z += transformed.z * mass;
-        comSum.w += transformed.w * mass;
-        totalMass += e.m_properties.m_mass;
-        totalVolume += e.m_properties.m_volume;
+        hkVector4 position;
+        position.setTransformedPos(elements[i].m_transform, elements[i].m_properties.m_centerOfMass);
+        AddMul4(center, elements[i].m_properties.m_mass, position);
+        mass += elements[i].m_properties.m_mass;
+        volume += elements[i].m_properties.m_volume;
     }
 
-    if (totalMass <= 0.0f)
-    {
+    if (mass <= 0.0f)
         return HK_FAILURE;
-    }
 
-    hkReal invMass = 1.0f / totalMass;
+    Mul4(center, 1.0f / mass);
+    Copy4(result.m_centerOfMass, center);
+    result.m_mass = mass;
+    result.m_volume = volume;
 
-    result.m_centerOfMass.x = comSum.x * invMass;
-    result.m_centerOfMass.y = comSum.y * invMass;
-    result.m_centerOfMass.z = comSum.z * invMass;
-    result.m_centerOfMass.w = comSum.w * invMass;
-    result.m_mass = totalMass;
-    result.m_volume = totalVolume;
-
-    result.m_inertiaTensor.m_col0.x = 0.0f;
-    result.m_inertiaTensor.m_col0.y = 0.0f;
-    result.m_inertiaTensor.m_col0.z = 0.0f;
-    result.m_inertiaTensor.m_col0.w = 0.0f;
-    result.m_inertiaTensor.m_col1.x = 0.0f;
-    result.m_inertiaTensor.m_col1.y = 0.0f;
-    result.m_inertiaTensor.m_col1.z = 0.0f;
-    result.m_inertiaTensor.m_col1.w = 0.0f;
-    result.m_inertiaTensor.m_col2.x = 0.0f;
-    result.m_inertiaTensor.m_col2.y = 0.0f;
-    result.m_inertiaTensor.m_col2.z = 0.0f;
-    result.m_inertiaTensor.m_col2.w = 0.0f;
-
+    SetZero(result.m_inertiaTensor);
     for (int i = 0; i < elements.getSize(); i++)
     {
-        const hkMassElement& e = elements[i];
+        hkMatrix3 inertia(elements[i].m_properties.m_inertiaTensor);
+        inertia.changeBasis(elements[i].m_transform.m_rotation);
 
-        hkMatrix3 mat = e.m_properties.m_inertiaTensor;
-        mat.changeBasis(e.m_transform.m_rotation);
+        hkVector4 position;
+        position.setTransformedPos(elements[i].m_transform, elements[i].m_properties.m_centerOfMass);
+        Sub4(position, center);
 
-        hkVector4 transformed;
-        transformed.setTransformedPos(e.m_transform, e.m_properties.m_centerOfMass);
-
-        transformed.x -= result.m_centerOfMass.x;
-        transformed.y -= result.m_centerOfMass.y;
-        transformed.z -= result.m_centerOfMass.z;
-        transformed.w -= result.m_centerOfMass.w;
-
-        shiftInertiaFromCom(transformed, e.m_properties.m_mass, mat);
-        result.m_inertiaTensor.add(mat);
+        shiftInertiaFromCom(position, elements[i].m_properties.m_mass, inertia);
+        result.m_inertiaTensor.add(inertia);
     }
-
     return HK_SUCCESS;
 }
 

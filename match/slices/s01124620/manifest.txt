@@ -2,3 +2,4 @@
 slices/s01124620/s01124620.cpp  ?computeInertialTensorInternal@InternalInertiaTensorComputer@@QAEXMMAAVhkVector4@@AAVhkMatrix3@@@Z  01124820  /vc71 /O2 /MD /Gy /TP
 slices/s01124620/s01124620.cpp  ?computeVertexHullVolumeMassProperties@hkInertiaTensorComputer@@SA?AW4hkResult@@PBMHHMAAUhkMassProperties@@@Z  011252d0  /vc71 /O2 /MD /Gy /TP
 slices/s01124620/s01124620.cpp  ?compShift@InternalInertiaTensorComputer@@SA?AVhkVector4@@PBUhkGeometry@@@Z  01125000  /vc71 /O2 /MD /Gy /TP
+slices/s01124620/s01124620.cpp  ?combineMassProperties@hkInertiaTensorComputer@@SA?AW4hkResult@@ABV?$hkArray@UhkMassElement@@@@AAUhkMassProperties@@@Z  011249c0  /vc71 /O2 /MD /Gy /TP
