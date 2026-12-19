@@ -1300,13 +1300,13 @@ void PlugInDescFixup(PlugInDescRunTime_s0112_ce20* desc, char* pDefaults, char* 
 {
     unsigned index = 0;
 
-    for (unsigned i = 0; i < desc->numConstructorParameters; ++i, ++index)
+    for (int i = 0; i < desc->numConstructorParameters; ++i, ++index)
         desc->pParameterDescRunTime[index].pParameterDescToolSide = pDefaults + index * 0x30;
 
-    for (unsigned i = 0; i < desc->numAttributes; ++i, ++index)
+    for (int i = 0; i < desc->numAttributes; ++i, ++index)
         desc->pParameterDescRunTime[index].pParameterDescToolSide = pDefaults + index * 0x30;
 
-    for (unsigned i = 0; i < desc->numEvents; ++i)
+    for (int i = 0; i < desc->numEvents; ++i)
     {
         desc->pEventDescRunTime[i].pEventDescToolSide = pEventDefaults + i * 0x10;
         for (int j = 0; j < desc->pEventDescRunTime[i].numParameters; ++j, ++index)
