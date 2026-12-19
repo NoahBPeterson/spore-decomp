@@ -234,15 +234,6 @@ static __declspec(noinline) char* UInt64ToStrImpl(int lo, int hi, char* buf, int
     return buf;
 }
 
-// @ 0x0092cf60  (static in the original: the base argument arrives in eax, not on the stack)
-char* UInt64ToStr(int lo, int hi, char* buf, int sign, int base)
-{
-    int inBase;
-    __asm { mov inBase, eax }           // the original's caller puts the base in eax
-    (void)base;                         // the fifth cdecl slot is never read
-    return UInt64ToStrImpl(lo, hi, buf, sign, inBase);
-}
-
 // @ 0x0092cff0
 char* UInt64ToStrAuto(int lo, int hi, char* buf, int base)
 {
@@ -601,3 +592,44 @@ unsigned long long ParseInt64(uint8_t* s, uint8_t** end, unsigned base, char cla
         number = (unsigned long long)(-(long long)number);
     return number;
 }
+
+// ---------------------------------------------------------------------------
+// 0x0092cf60: the same code as 0x0092cf60, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_0092cf60 {
+// @ 0x0092cf60
+static __declspec(noinline) char* FormatUint64(unsigned __int64 nValue, char* pText, int bNegative, int nBase)
+{
+    char* p = pText;
+    if (bNegative) {
+        *p++ = '-';
+        nValue = (unsigned __int64)(-(__int64)nValue);
+    }
+    char* pFirst = p;
+    do {
+        const unsigned nDigit = (unsigned)(nValue % nBase);
+        nValue /= nBase;
+        if (nDigit > 9)
+            *p++ = (char)(nDigit - 10 + 'a');
+        else
+            *p++ = (char)(nDigit + '0');
+    } while (nValue > 0);
+    *p-- = '\0';
+    do {
+        const char c = *p;
+        *p = *pFirst;
+        *pFirst = c;
+        --p;
+        ++pFirst;
+    } while (pFirst < p);
+    return pText;
+}
+
+// The caller (0x0092cff0). cl passes the static function's nBase in eax because it sees every call.
+char* FormatInt64(__int64 nValue, char* pText, int nBase)
+{
+    if (nBase == 10 && nValue < 0)
+        return FormatUint64(nValue, pText, 1, nBase);
+    return FormatUint64(nValue, pText, 0, nBase);
+}
+}  // namespace port_0092cf60
