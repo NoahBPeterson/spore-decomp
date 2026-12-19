@@ -43,156 +43,116 @@ extern "C" uint32_t g_orderFlag = 0;    // 0x16e805c
 extern "C" uint32_t g_tick;         // 0x16e7c24
 extern "C" uint8_t g_voiceMode = 0;     // 0x16e7bfb
 
+struct AllocTrack_01140cb0 {
+    int mnHandle;                    // +0x00
+    short mEntries[15];              // +0x04
+    char mPad22[6];
+    short mnParent;                  // +0x28
+    unsigned char mnPriority;        // +0x2a
+    char mPad2b;
+    unsigned int mnFrame;            // +0x2c
+    char mPad30[0x39];
+    unsigned char mnState;           // +0x69
+    char mPad6a[0x1a];
+};
+extern AllocTrack_01140cb0* gTracks_01140cb0;      // 0x016e7c78
+extern short gOrder_01140cb0[];             // 0x016e8050
+extern int gSerial_01140cb0;                // 0x016e805c
+extern int gFrame_01140cb0;                 // 0x016e7c24
+extern unsigned char gSteal_01140cb0;       // 0x016e7bfb
+static inline bool IsListed_01140cb0(int track, int count)
+{
+    for (int i = 0; i < count; ++i) {
+        if (gOrder_01140cb0[i] == track)
+            return true;
+    }
+    return false;
+}
 // @ 0x01140cb0
 namespace  {
-int SNDVOICEI_alloc(int count, int param_2, int * param_3, int lo, int hi)
+int SNDVOICEI_alloc(int count, int priority, int* handle, int first, int last)
 {
-    uint32_t local_c = 0;
-
-    if ((int)count > 0) {
-        for (uint32_t k = 0; k < count; k++)
-            g_order[k] = (int16_t)-1;
-    }
-
-    g_orderFlag += 0x100;
-    if ((int)g_orderFlag < 0)
-        g_orderFlag = 0;
-
-    if ((int)count > 0) {
-        int16_t* dst = g_order;
-        uint32_t rem = count;
-        do {
-            int best = -1;
-            uint32_t bestv = 0xffffffff;
-            if (lo < hi) {
-                SndVoice* v = &g_voices[lo];
-                int j = lo;
-                for (; j < hi; j++, v++) {
-                    if (v->flag69 == 0) {
-                        bool taken = false;
-                        int i = 0;
-                        if (dst > g_order) {
-                            do {
-                                if (g_order[i] == j) {
-                                    taken = true;
-                                    break;
-                                }
-                                i++;
-                            } while (i < (int)local_c);
-                        }
-                        if (!taken && v->counter < bestv) {
-                            bestv = v->counter;
-                            best = j;
-                        }
-                    }
-                }
+    int found = 0;
+    for (int i = 0; i < count; ++i)
+        gOrder_01140cb0[i] = -1;
+    gSerial_01140cb0 += 0x100;
+    if (gSerial_01140cb0 < 0)
+        gSerial_01140cb0 = 0;
+    for (int i = 0; i < count; ++i) {
+        int best = -1;
+        unsigned int oldest = 0xffffffff;
+        for (int j = first; j < last; ++j) {
+            const AllocTrack_01140cb0* const track = &gTracks_01140cb0[j];
+            if (track->mnState == 0 && !IsListed_01140cb0(j, found) && track->mnFrame < oldest) {
+                oldest = track->mnFrame;
+                best = j;
             }
-            if (best >= 0) {
-                local_c++;
-                *dst++ = (int16_t)best;
-            }
-            rem--;
-        } while (rem != 0);
-    }
-
-    if ((int)local_c < (int)count) {
-        int16_t* dst = &g_order[local_c];
-        uint32_t rem = local_c;
-        do {
-            uint32_t p2 = param_2;
-            if (g_voiceMode == 0)
-                p2 = param_2 - 1;
-            int best = -1;
-            uint32_t bestv = 0xffffffff;
-            if (lo < hi) {
-                uint8_t* pb = (uint8_t*)&g_voices[lo] + 0x2a;
-                int j = lo;
-                for (; j < hi; j++, pb += 0x84) {
-                    bool taken = false;
-                    int i = 0;
-                    if (dst > g_order) {
-                        do {
-                            if (g_order[i] == j) {
-                                taken = true;
-                                break;
-                            }
-                            i++;
-                        } while (i < (int)local_c);
-                    }
-                    if (!taken && *pb < 0x65) {
-                        uint32_t u = *pb;
-                        uint32_t cand = *(uint32_t*)(pb + 2);
-                        if ((int)u < (int)p2) {
-                            p2 = u;
-                            bestv = cand;
-                            best = j;
-                        } else if (u == p2 && bestv > cand) {
-                            bestv = cand;
-                            best = j;
-                        }
-                    }
-                }
-                if (best >= 0) {
-                    local_c++;
-                    *dst++ = (int16_t)best;
-                    if ((int)count <= (int)local_c)
-                        break;
-                }
-            }
-            rem++;
-        } while ((int)rem < (int)count);
-    }
-
-    if (local_c != count)
-        return -9;
-
-    for (;;) {
-        int sorted = 1;
-        int i = 0;
-        if ((int)(count - 1) < 1)
-            break;
-        do {
-            int16_t a = g_order[i];
-            int16_t b = g_order[i + 1];
-            if (b < a) {
-                g_order[i] = b;
-                g_order[i + 1] = a;
-                sorted = 0;
-            }
-            i++;
-        } while (i < (int)(count - 1));
-        if (sorted)
-            break;
-    }
-
-    *param_3 = (uint32_t)g_order[0] | g_orderFlag;
-    int ret = (int)g_order[0];
-
-    for (int i = 0; i < (int)local_c; i++) {
-        SndVoice* v = &g_voices[g_order[i]];
-        int h = v->handle;
-        if (v->flag69 != 0) {
-            if (h < 0)
-                h = g_voices[v->w28].handle;
-            FUN_011432a0(h);
         }
-        v->flag69 = 1;
-        v->counter = g_tick;
-        v->b2a = (uint8_t)param_2;
+        if (best >= 0)
+            gOrder_01140cb0[found++] = (short)best;
     }
-
-    g_voices[g_order[0]].handle = (int32_t)*param_3;
-    g_voices[g_order[0]].sub[0] = g_order[0];
-    g_voices[g_order[0]].w28 = (int16_t)-1;
-
-    for (int i = 1; i < (int)local_c; i++) {
-        int idx = g_order[i];
-        g_voices[g_order[0]].sub[i] = (int16_t)idx;
-        g_voices[idx].handle = -1;
-        g_voices[idx].w28 = g_order[0];
+    for (int i = found; i < count; ++i) {
+        int lowest = priority;
+        if (!gSteal_01140cb0)
+            --lowest;
+        int best = -1;
+        unsigned int oldest = 0xffffffff;
+        for (int j = first; j < last; ++j) {
+            if (!IsListed_01140cb0(j, found) && gTracks_01140cb0[j].mnPriority < 101) {
+                if (gTracks_01140cb0[j].mnPriority < lowest) {
+                    oldest = gTracks_01140cb0[j].mnFrame;
+                    lowest = gTracks_01140cb0[j].mnPriority;
+                    best = j;
+                } else if (gTracks_01140cb0[j].mnPriority == lowest && gTracks_01140cb0[j].mnFrame < oldest) {
+                    oldest = gTracks_01140cb0[j].mnFrame;
+                    best = j;
+                }
+            }
+        }
+        if (best >= 0) {
+            gOrder_01140cb0[found++] = (short)best;
+            if (found >= count)
+                break;
+        }
     }
-
-    return ret;
+    if (found == count) {
+        int sorted;
+        do {
+            sorted = 1;
+            for (int i = 0; i < count - 1; ++i) {
+                if (gOrder_01140cb0[i] > gOrder_01140cb0[i + 1]) {
+                    const int current = gOrder_01140cb0[i];
+                    gOrder_01140cb0[i] = gOrder_01140cb0[i + 1];
+                    gOrder_01140cb0[i + 1] = (short)current;
+                    sorted = 0;
+                }
+            }
+        } while (!sorted);
+        *handle = gOrder_01140cb0[0] | gSerial_01140cb0;
+        const int result = gOrder_01140cb0[0];
+        for (int i = 0; i < found; ++i) {
+            AllocTrack_01140cb0* const track = &gTracks_01140cb0[gOrder_01140cb0[i]];
+            int old = track->mnHandle;
+            if (track->mnState != 0) {
+                if (old < 0)
+                    old = gTracks_01140cb0[track->mnParent].mnHandle;
+                FUN_011432a0(old);
+            }
+            track->mnState = 1;
+            track->mnFrame = gFrame_01140cb0;
+            track->mnPriority = (unsigned char)priority;
+        }
+        gTracks_01140cb0[gOrder_01140cb0[0]].mnHandle = *handle;
+        gTracks_01140cb0[gOrder_01140cb0[0]].mEntries[0] = gOrder_01140cb0[0];
+        gTracks_01140cb0[gOrder_01140cb0[0]].mnParent = -1;
+        for (int i = 1; i < found; ++i) {
+            gTracks_01140cb0[gOrder_01140cb0[0]].mEntries[i] = gOrder_01140cb0[i];
+            gTracks_01140cb0[gOrder_01140cb0[i]].mnHandle = -1;
+            gTracks_01140cb0[gOrder_01140cb0[i]].mnParent = gOrder_01140cb0[0];
+        }
+        return result;
+    }
+    return -9;
 }
 }  // namespace 
 
