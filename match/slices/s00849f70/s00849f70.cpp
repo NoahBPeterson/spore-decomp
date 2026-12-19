@@ -307,39 +307,6 @@ void ConstructWStrings(WString** ppDst, const WString* first, const WString* las
     }
 }
 
-// @ 0x0084a8f0  construct count WStrings at dst from the same source
-void ConstructWStringsN(WString* dst, unsigned count, const WString* src) {
-    if (count == 0)
-        return;
-    WString* p = dst;
-    do {
-        if (p) {
-            p->mpBegin = 0;
-            p->mpEnd = 0;
-            p->mpCapacity = 0;
-            unsigned n = (unsigned)(src->mpEnd - src->mpBegin);
-            if (n + 1 < 2) {
-                p->mpBegin = (wchar_t*)0x1667bac;
-                p->mpEnd = (wchar_t*)0x1667bac;
-                p->mpCapacity = (wchar_t*)0x1667bae;
-            } else {
-                unsigned bytes = (n + 1) * 2;
-                uint8_t* q = (uint8_t*)EASTL_allocator_allocate(bytes, "EASTL", 0, 0,
-                    "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
-                p->mpBegin = (wchar_t*)q;
-                p->mpEnd = (wchar_t*)q;
-                p->mpCapacity = (wchar_t*)(q + bytes);
-            }
-            wchar_t* d = p->mpBegin;
-            DoInsertValue(d, src->mpBegin, n * 2);
-            p->mpEnd = d + n;
-            *p->mpEnd = 0;
-        }
-        p = (WString*)((char*)p + 0x10);
-        --count;
-    } while (count != 0);
-}
-
 // @ 0x0084a9a0  eastl::uninitialized_copy(first,last,dst) for WString
 WString* UninitializedCopyWStrings(const WString* first, const WString* last, WString* dst) {
     if (first == last)
@@ -829,3 +796,63 @@ int Canvas_FlushInput() {
         EASTL_allocator_deallocate(msgs.mpBegin);
     return removed;
 }
+
+// ---------------------------------------------------------------------------
+// 0x0084a8f0: the same code as 0x0084a8f0, for the type used here.
+// ---------------------------------------------------------------------------
+inline void* operator new(unsigned int, void* p) { return p; }
+namespace port_0084a8f0 {
+extern "C" void* __cdecl memmove(void* pDest, const void* pSource, unsigned n);
+void* __cdecl Allocate(unsigned nSize, const char* pName, int nFlags, unsigned nDebugFlags, const char* pFile, int nLine); // 0x00f473a0
+extern const char kAllocatorName[];                                 // 0x013f2150
+extern const char kAllocatorFile[];                                 // 0x013ebb38
+extern wchar_t gEmptyString[1];                                     // 0x01667bac
+static inline wchar_t* CopyString(const wchar_t* pSource, const wchar_t* pSourceEnd, wchar_t* pDest)
+{
+    memmove(pDest, pSource, (unsigned)(pSourceEnd - pSource) * sizeof(wchar_t));
+    return pDest + (pSourceEnd - pSource);
+}
+// eastl::basic_string<wchar_t>
+struct String16 {
+    wchar_t* mpBegin;
+    wchar_t* mpEnd;
+    wchar_t* mpCapacity;
+    int      mnAllocator;
+    static wchar_t* DoAllocate(unsigned n) { return (wchar_t*)Allocate(n * sizeof(wchar_t), kAllocatorName, 0, 0, kAllocatorFile, 0xd1); }
+    void AllocateSelf()
+    {
+        mpBegin = gEmptyString;
+        mpEnd = mpBegin;
+        mpCapacity = mpBegin + 1;
+    }
+    void AllocateSelf(unsigned n)
+    {
+        if (n > 1) {
+            mpBegin = DoAllocate(n);
+            mpEnd = mpBegin;
+            mpCapacity = mpBegin + n;
+        }
+        else
+            AllocateSelf();
+    }
+    void RangeInitialize(const wchar_t* pBegin, const wchar_t* pEnd)
+    {
+        const unsigned n = (unsigned)(pEnd - pBegin);
+        AllocateSelf(n + 1);
+        mpEnd = CopyString(pBegin, pEnd, mpBegin);
+        *mpEnd = 0;
+    }
+    String16(const String16& x) : mpBegin(0), mpEnd(0), mpCapacity(0)
+    {
+        RangeInitialize(x.mpBegin, x.mpEnd);
+    }
+};
+
+// @ 0x0084a8f0
+void __cdecl uninitialized_fill_n(String16* first, unsigned n, const String16& value, int)
+{
+    String16* current = first;
+    for (; n > 0; --n, ++current)
+        new ((void*)current) String16(value);
+}
+}  // namespace port_0084a8f0
