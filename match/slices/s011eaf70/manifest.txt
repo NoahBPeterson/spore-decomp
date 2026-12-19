@@ -23,3 +23,4 @@ slices/s011eaf70/s011eaf70.cpp  ?FUN_011eb630@@YA?AUArenaDescriptor@@H@Z  011eb6
 slices/s011eaf70/s011eaf70.cpp  ?ArenaAccumulateNextResource@@YAHHHHPAIPAPAHPAH@Z  011eb530  /O2 /MD /Gy /EHsc /TP /vc71
 slices/s011eaf70/s011eaf70.cpp  ?FUN_011ebae0@@YG_KPAUFileStream@@_KKII@Z  011ebae0  /vc71 /O2 /MD /Gy /EHsc /TP
 slices/s011eaf70/s011eaf70.cpp  ?growRec@RwArenaSubrefsData@@QAEXI@Z  011eb1d0  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE
+slices/s011eaf70/s011eaf70.cpp  ?growDict@RwArenaSubrefsData@@QAEXI@Z  011eb2f0  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE

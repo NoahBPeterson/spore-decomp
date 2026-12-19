@@ -398,57 +398,6 @@ struct RwArenaTable
 struct SubrefRecord { unsigned int mWords[2]; };
 struct SubrefDictEntry { unsigned int mWords[6]; };
 
-// The grow helpers share one body; only the element size (in bytes) differs.
-static __forceinline void RwArenaGrow(int* self, unsigned int requested, unsigned int elemBytes)
-{
-	unsigned int cur = (unsigned int)self[6];
-	if (requested < cur)
-		return;
-
-	double dCur = (double)cur;
-	double dReq = (double)requested;
-	double dTwice = dCur + dCur;
-	if (dReq <= dTwice)
-		self[6] = (int)dTwice;
-	else
-		self[6] = (int)requested;
-
-	void* oldBuf = (void*)self[5];
-
-	unsigned int hdr[4];
-	hdr[0] = (unsigned int)self[1];
-	hdr[1] = (unsigned int)self[2];
-	hdr[2] = (unsigned int)self[3];
-	hdr[3] = (unsigned int)self[4];
-
-	unsigned int desc[8];
-	desc[0] = (unsigned int)self[6] * elemBytes;
-	desc[1] = 4;
-	desc[2] = 0;
-	desc[3] = 1;
-	desc[4] = 0;
-	desc[5] = 1;
-	desc[6] = 0;
-	desc[7] = 1;
-
-	unsigned int out[4];
-	RwArenaBlockAllocator* alloc = (RwArenaBlockAllocator*)self[0];
-	alloc->alloc(out, desc, 0);
-
-	self[1] = (int)out[0];
-	self[2] = (int)out[1];
-	self[3] = (int)out[2];
-	self[4] = (int)out[3];
-	self[5] = (int)out[0];
-
-	if (oldBuf != 0)
-	{
-		unsigned int bytes = (unsigned int)self[7] * elemBytes;
-		memcpy((void*)self[5], (const void*)oldBuf, bytes);
-		((RwArenaBlockAllocator*)self[0])->release(hdr);
-	}
-}
-
 // @ 0x11eb1d0
 void RwArenaSubrefsData::growRec(unsigned int requested)
 {
@@ -458,7 +407,7 @@ void RwArenaSubrefsData::growRec(unsigned int requested)
 // @ 0x11eb2f0
 void RwArenaSubrefsData::growDict(unsigned int requested)
 {
-	RwArenaGrow((int*)this, requested, 0x18);
+	((RwArenaTable<SubrefDictEntry>*)this)->Grow(requested);
 }
 
 // ---------------------------------------------------------------------------------------------------------
