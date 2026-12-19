@@ -34,7 +34,7 @@ struct LightMgr {
     u32 Create(u32 a, u32 b, int c, int d, int e, int f, int g, int h);
 };
 extern void  sub_11fb220(u32);                                // free
-extern u32   sub_6c24b0(void*, void*, void*, int, int, int, const char*);
+extern void  sub_6c24b0(void*, void*, void*, int, int, int, const char*);
 // editor resources: a base with a virtual interface (vtable 0x13eb938) and a reference to an object released through
 // vtable slot 1; the destructors unwind through the reference member and the base, so they build EH frames
 struct EditorResourceBase {
@@ -120,7 +120,7 @@ struct BakedFrameRec {
 // unnamed retail callees and globals that name local stubs (address in the comment)
 extern u32   sub_928a30(u32, u32, int,int,int,int,int,int);   // create render object
 extern void  sub_11fb220(u32);                                // free
-extern u32   sub_6c24b0(void*, void*, void*, int, int, int, const char*);
+extern void  sub_6c24b0(void*, void*, void*, int, int, int, const char*);
 extern void* arenaGetResourceDescriptor(void* out, int size, int a, u32 magic,
                                         void* sections, void* desc, void* mgr);         // 0x011e3190
 extern void* arenaInitialize(void* arr, int size, int a, u32 magic,
@@ -225,69 +225,89 @@ BakedArenaResource* BakedArenaResource::Construct(void* owner, int count, void* 
     return this;
 }
 
-// @ 0x006c24b0
-u32 sub_6c24b0(void* a, void* b, void* c, int count, int d, int e, const char* name)
+extern "C++" __declspec(nothrow) void __cdecl FreeFrames_006c24b0(void* memory);   // 0x00f47380
+struct FrameList_006c24b0 {
+    int* mpBegin;
+    int* mpEnd;
+    int* mpCapacity;
+    int mAllocator;
+    int* mpPool;   // +0x10
+    int mPad;
+    int mBuffer[16];   // +0x18
+    FrameList_006c24b0()
+    {
+        mpPool = mBuffer;
+        mpEnd = mBuffer;
+        mpBegin = mBuffer;
+        mpCapacity = mBuffer + 16;
+    }
+    ~FrameList_006c24b0()
+    {
+        if (mpBegin && mpBegin != mpPool)
+            FreeFrames_006c24b0(mpBegin);
+    }
+    void DoInsertValue(int* position, const int& value);   // 0x0060a600
+    void push_back(const int& value)
+    {
+        if (mpEnd < mpCapacity)
+            new (mpEnd++) int(value);
+        else
+            DoInsertValue(mpEnd, value);
+    }
+};
+struct ArenaSlot_006c24b0 {
+    int mData[2];
+    ~ArenaSlot_006c24b0();   // 0x00c2e4e0
+};
+struct ArenaRecord_006c24b0 {
+    unsigned int mnFrame;   // +0x00
+    int m04;
+    int mObject[4];   // +0x08
+    ArenaSlot_006c24b0 mSlots[4];   // +0x18
+};
+struct Arena_006c24b0 {
+    void AddObject(const void* object, unsigned int frame, const void* slots);   // 0x011e3300
+};
+struct ArenaResource_006c24b0 {
+    virtual void AddRef();
+    int mData[5];
+    Arena_006c24b0* mpArena;   // +0x18
+    int mRest[10];
+    ArenaResource_006c24b0(void* source, int count, const int* frames, int frameCount, const char* name);   // 0x006c22b0
+    static void* operator new(size_t size, const char* name) { return ::operator new[](size, name, 0, 0, 0, 0); }
+    static void operator delete(void* memory, const char* name);
+};
+static inline const int* FindFrame_006c24b0(const int* first, const int* last, const int& value)
 {
-    BakedFrameRec* recs = (BakedFrameRec*)c;
-
-    struct BakedVec {
-        int* begin;
-        int* end;
-        int* capEnd;
-        int  buffer[18];
-    } frames;
-    frames.begin = frames.buffer;
-    frames.end = frames.buffer;
-    frames.capEnd = frames.buffer + 18;
-
-    void* frameArg = (void*)d;
-    int unique = e;
-
+    while (first != last && !(*first == value))
+        ++first;
+    return first;
+}
+// @ 0x006c24b0
+void sub_6c24b0(void* a, void* b, void* c, int count, int d, int e, const char* name)
+{
+    const ArenaRecord_006c24b0* const records = (const ArenaRecord_006c24b0*)c;
+    FrameList_006c24b0 frames;
+    const int* list;
     if (e < 0) {
         for (int i = 0; i < count; ++i) {
-            int value = (int)recs[i].d[0];
-            bool found = false;
-            for (int* it = frames.begin; it != frames.end; ++it) {
-                if (*it == value) {
-                    found = true;
-                    break;
-                }
-            }
-            if (!found) {
-                if (frames.end < frames.capEnd) {
-                    if (frames.end != 0)
-                        *frames.end = value;
-                    ++frames.end;
-                } else {
-                    ((FixedVectorInsertFn)0x0060a600)(&frames, frames.end, &value);
-                }
-            }
+            const int frame = (int)records[i].mnFrame;
+            if (FindFrame_006c24b0(frames.mpBegin, frames.mpEnd, frame) == frames.mpEnd)
+                frames.push_back(frame);
         }
-        unique = (int)(frames.end - frames.begin);
-        frameArg = frames.begin;
+        e = (int)(frames.mpEnd - frames.mpBegin);
+        list = frames.mpBegin;
+    } else {
+        list = (const int*)d;
     }
-
-    BakedArenaResource* res = 0;
-    void* mem = operator new[](0x44, "Graphics", 0, 0, 0, 0);
-    if (mem != 0)
-        res = ((BakedArenaResource*)mem)->Construct(b, count, frameArg, unique, name);
-
-    void* arena = (void*)res->f18;
-
+    ArenaResource_006c24b0* const resource = new ("Graphics") ArenaResource_006c24b0(b, count, list, e, name);
+    Arena_006c24b0* const arena = resource->mpArena;
     for (int i = 0; i < count; ++i) {
-        u8 buf[0x38];
-        memcpy(buf, &recs[i], 0x38);
-        ((ArenaAddObjectFn)0x011e3300)(arena, buf + 8, *(u32*)buf, buf + 0x18);
-        ehVectorDtor(buf + 0x18, 8, 4, (void*)&NoOp);
+        ArenaRecord_006c24b0 record = records[i];
+        arena->AddObject(record.mObject, record.mnFrame, record.mSlots);
     }
-
-    *(BakedArenaResource**)a = res;
-    ((void(__thiscall*)(void*))(*(void***)res)[0])(res);
-
-    if (frames.begin != 0 && frames.begin != frames.buffer)
-        operator delete[](frames.begin);
-
-    return 0;
+    *(ArenaResource_006c24b0**)a = resource;
+    resource->AddRef();
 }
 
 // @ 0x00e043c0
