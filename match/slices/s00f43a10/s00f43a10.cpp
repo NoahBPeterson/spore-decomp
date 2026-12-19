@@ -402,6 +402,26 @@ void W::SetAction(int a, void* b)
     ((void(__thiscall*)(void*))FUN_00dfbba0)(&local);
 }
 
+// A three-word resource key, and typed views of the two action tables and of the object that updates them.
+struct ActionKey { uint32_t m_instance, m_type, m_group; };
+struct ActionListRow                        // 0x27e8 bytes
+{
+    uint32_t  m_id;
+    uint32_t  m_04;
+    ActionKey m_key;                        // +0x08
+    char      m_pad14[0x1c];
+    ActionKey m_second;                     // +0x30
+    char      m_pad3c[0x1c];
+    ActionKey m_third;                      // +0x58
+    char      m_pad64[0x27e8 - 0x64];
+};
+struct ActionEntryRow { ActionKey m_key; char m_pad0c[0x2c]; };     // 0x38 bytes
+struct ActionKeyUser
+{
+    bool Resolve(ActionKey* key);           // 0x00f3c330
+    bool Apply(ActionKey key);              // 0x00f43bf0
+};
+
 // @ 0x00f43bf0
 bool W::ApplyAction(int a, int b, int c)
 {
@@ -496,26 +516,6 @@ commit:
     }
     return found;
 }
-
-// A three-word resource key, and typed views of the two action tables and of the object that updates them.
-struct ActionKey { uint32_t m_instance, m_type, m_group; };
-struct ActionListRow                        // 0x27e8 bytes
-{
-    uint32_t  m_id;
-    uint32_t  m_04;
-    ActionKey m_key;                        // +0x08
-    char      m_pad14[0x1c];
-    ActionKey m_second;                     // +0x30
-    char      m_pad3c[0x1c];
-    ActionKey m_third;                      // +0x58
-    char      m_pad64[0x27e8 - 0x64];
-};
-struct ActionEntryRow { ActionKey m_key; char m_pad0c[0x2c]; };     // 0x38 bytes
-struct ActionKeyUser
-{
-    bool Resolve(ActionKey* key);           // 0x00f3c330
-    bool Apply(ActionKey key);              // 0x00f43bf0
-};
 
 // @ 0x00f43f20
 bool W::RefreshActions()
