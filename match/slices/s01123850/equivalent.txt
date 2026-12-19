@@ -1,0 +1,2 @@
+# source  symbol  va  flags   (proved equivalent, not byte-exact: tools/contrib/prove.py)
+slices/s01123850/inertia.cpp  ?computeBoxVolumeMassProperties@hkInertiaTensorComputer@@SA?AW4hkResult@@ABUhkVector4@@MAAUhkMassProperties@@@Z  01124110  /vc71 /O2 /MD /Gy /TP

@@ -134,20 +134,23 @@ struct hkProjectionHelper {
 // returns the overall min / max.  The two binary copies differ only in the write back of min/max into the entries.
 // The container is loaded only after the n>0 test: the original checks n first, so an empty/hostile `this`
 // (n <= 0) must not be dereferenced.
+struct __declspec(align(16)) hkAlignedVector4 : hkVector4 {};
+struct hkProjectionEntry { uint32_t m_key; uint32_t m_unused; float m_min; float m_max; };
 static __forceinline void hkCalcMinMaxProjections(const hkProjectionHelper* self, const hkVector4& dir, uint32_t* entries, int n, float* minOut, float* maxOut, bool writeBack)
 {
     *minOut = 3.40282e+38f;      // 0x7f7fffee
     *maxOut = -3.40282e+38f;     // 0xff7fffee
-    if (n <= 0) return;
-    const hkShapeContainer* container = self->m_container;
     for (int i = 0; i < n; i++) {
-        uint8_t buffer[512];
-        const hkProjShape* child = container->getChildShape(entries[0], buffer);
+        hkProjectionEntry& entry = ((hkProjectionEntry*)entries)[i];
+        __declspec(align(16)) uint8_t buffer[512];
+        const uint32_t key = entry.m_key;
+        const hkShapeContainer* container = self->m_container;
+        const hkProjShape* child = container->getChildShape(key, buffer);
         float maxProj;
         float minProj;           // X87-PRECISION: the callee's return value stays on the FPU stack (unrounded) until stored/compared
         if (child) {
             maxProj = child->getMaximumProjection(dir);
-            hkVector4 neg;
+            hkAlignedVector4 neg;
             neg.x = -dir.x; neg.y = -dir.y; neg.z = -dir.z; neg.w = -dir.w;
             minProj = -child->getMaximumProjection(neg);
         } else {
@@ -155,12 +158,11 @@ static __forceinline void hkCalcMinMaxProjections(const hkProjectionHelper* self
             maxProj = 0.0f;
         }
         if (writeBack) {
-            ((float*)entries)[2] = minProj;
-            ((float*)entries)[3] = maxProj;
+            entry.m_min = minProj;
+            entry.m_max = maxProj;
         }
         if (minProj < *minOut) *minOut = minProj;     // fcomp + test ah,5 / jp: store when strictly less (NaN: no)
-        if (*maxOut < maxProj) *maxOut = maxProj;     // fcomp + test ah,0x41 / jne: store when strictly greater
-        entries += 4;
+        if (maxProj > *maxOut) *maxOut = maxProj;     // fcomp + test ah,0x41 / jne: store when strictly greater
     }
 }
 // @ 0x01103370  (variant that stores min/max back into each entry)

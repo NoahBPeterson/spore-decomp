@@ -274,11 +274,13 @@ void hkConvexTranslateShape::getSupportingVertex(const hkVector4& direction, hkC
 void hkConvexTranslateShape::convertVertexIdsToVertices(const hkUint16* ids, int numIds, hkCdVertex* verticesOut) const
 {
     m_childShape->convertVertexIdsToVertices(ids, numIds, verticesOut);
-    for (int i = 0; i < numIds; ++i)            // the binary unrolls by four; same order
+    for (int i = 0; i < numIds; i++)
     {
-        verticesOut[i].x = m_translation.x + verticesOut[i].x;
-        verticesOut[i].y = verticesOut[i].y + m_translation.y;
-        verticesOut[i].z = verticesOut[i].z + m_translation.z;
+        hkVector4& vertex = verticesOut[i];
+        const hkVector4& translation = m_translation;
+        vertex.x = vertex.x + translation.x;
+        vertex.y = vertex.y + translation.y;
+        vertex.z = vertex.z + translation.z;
     }
 }
 
@@ -378,75 +380,76 @@ void hkBoxShape::calcStatistics(hkStatisticsCollector* c) const
     c->endObject();
 }
 
+static __forceinline void ScaleInto(hkVector4& out, float s, const hkVector4& v)
+{
+	out.x = s * v.x;
+	out.y = s * v.y;
+	out.z = s * v.z;
+	out.w = s * v.w;
+}
+static __forceinline void AbsInPlace(hkVector4& v)
+{
+	v.x = fabsf(v.x);
+	v.y = fabsf(v.y);
+	v.z = fabsf(v.z);
+	v.w = fabsf(v.w);
+}
+static __forceinline void AddInto(hkVector4& out, const hkVector4& a, const hkVector4& b)
+{
+	out.x = a.x + b.x;
+	out.y = a.y + b.y;
+	out.z = a.z + b.z;
+	out.w = a.w + b.w;
+}
+static __forceinline void CopyVector(hkVector4& out, const hkVector4& v)
+{
+	out.x = v.x;
+	out.y = v.y;
+	out.z = v.z;
+	out.w = v.w;
+}
+static __forceinline void AddRadius(hkVector4& v, float radius)
+{
+	v.x = v.x + radius;
+	v.y = v.y + radius;
+	v.z = v.z + radius;
+	v.w = v.w + radius;
+}
+static __forceinline void NegateInto(hkVector4& out, const hkVector4& v)
+{
+	out.x = -v.x;
+	out.y = -v.y;
+	out.z = -v.z;
+	out.w = -v.w;
+}
 // @ 0x010c03a0
 void hkAabbUtil::calcAabb(const hkTransform& t, const hkVector4& halfExtents, float extraRadius, hkAabb& out)
 {
-    const float* m = t.m;
-    float hx = halfExtents.x;
-    float hy = halfExtents.y;
-    float hz = halfExtents.z;
-    float r = extraRadius;
+	const float extentX = halfExtents.x;
+	const float extentY = halfExtents.y;
+	const float extentZ = halfExtents.z;
+	const hkVector4* const rotation = (const hkVector4*)t.m;
+	const hkVector4& translation = rotation[3];
+	__declspec(align(16)) hkVector4 alongX;
+	__declspec(align(16)) hkVector4 alongY;
+	__declspec(align(16)) hkVector4 alongZ;
+	ScaleInto(alongX, extentX, rotation[0]);
+	ScaleInto(alongY, extentY, rotation[1]);
+	ScaleInto(alongZ, extentZ, rotation[2]);
+	AbsInPlace(alongX);
+	AbsInPlace(alongY);
+	AbsInPlace(alongZ);
+	AddRadius(alongZ, extraRadius);
 
-    // column products (stored to float slots, except those the asm leaves in registers)
-    float a0 = hx * m[0];
-    float a1 = hx * m[1];
-    float a2 = hx * m[2];
-    float a3 = hx * m[3];
-    float b0 = hy * m[4];
-    float b1 = hy * m[5];
-    float b2 = hy * m[6];
-    hkX87Real b3reg = (hkX87Real)hy * m[7];             // X87-PRECISION: register until its fabs is stored
-    hkX87Real c0reg = (hkX87Real)hz * m[8];             // X87-PRECISION
-    float c1 = hz * m[9];
-    float c2 = hz * m[10];
-    float c3 = hz * m[11];
-
-    a0 = fabsf(a0); a1 = fabsf(a1); a2 = fabsf(a2); a3 = fabsf(a3);
-    b0 = fabsf(b0); b1 = fabsf(b1); b2 = fabsf(b2);
-    float b3 = (float)fabs(b3reg);
-    hkX87Real ac0 = fabs(c0reg);
-    c2 = fabsf(c2);
-    c3 = fabsf(c3);
-
-    float e0 = (float)(ac0 + r);                         // stored
-    hkX87Real e1 = (hkX87Real)fabsf(c1) + r;             // X87-PRECISION: not stored
-    hkX87Real e2 = (hkX87Real)c2 + r;                    // X87-PRECISION: not stored
-    float e3 = (float)((hkX87Real)c3 + r);               // stored
-
-    // half-size of the box in world space: (|b| + |a|) + (|c| + radius)
-    float x0 = (float)(((hkX87Real)b0 + a0) + e0);
-    float x1 = (float)(((hkX87Real)b1 + a1) + e1);
-    float s2 = (float)((hkX87Real)b2 + a2);
-    hkX87Real x2 = (hkX87Real)s2 + e2;                   // X87-PRECISION: stays on the x87 stack
-    float s3 = (float)((hkX87Real)b3 + a3);
-    float x3 = (float)((hkX87Real)s3 + e3);
-
-    volatile float n0 = -x0;              // the binary rounds every negated extent to a float slot
-    volatile float n1 = -x1;
-    volatile float n2 = (float)(-x2);     // the binary rounds the negated z extent to a float slot
-    volatile float n3 = -x3;
-
-    float t0 = m[12];
-    float t1 = m[13];
-    float t2 = m[14];
-    float t3 = m[15];
-    float maxZ = (float)(x2 + t2);
-    float maxW = x3 + t3;
-    float minX = n0 + t0;
-    float minY = n1 + t1;
-    float minZ = n2 + t2;
-    float minW = n3 + t3;
-    float maxX = x0 + t0;
-    float maxY = x1 + t1;
-
-    out.m_max.z = maxZ;
-    out.m_max.w = maxW;
-    out.m_min.x = minX;
-    out.m_min.y = minY;
-    out.m_min.z = minZ;
-    out.m_min.w = minW;
-    out.m_max.x = maxX;
-    out.m_max.y = maxY;
+	__declspec(align(16)) hkVector4 maximum;
+	AddInto(maximum, alongY, alongX);
+	AddInto(maximum, maximum, alongZ);
+	__declspec(align(16)) hkVector4 minimum;
+	NegateInto(minimum, maximum);
+	AddInto(maximum, maximum, translation);
+	AddInto(minimum, minimum, translation);
+	CopyVector(out.m_max, maximum);
+	CopyVector(out.m_min, minimum);
 }
 
 // @ 0x010c05d0
@@ -504,20 +507,21 @@ void hkBoxShape::getSupportingVertex(const hkVector4& direction, hkCdVertex& sup
 
 // sign table of the eight box corners in the image (0x014A2680); the binary indexes it by
 // vertex id * 8 bytes (four floats per entry), so ids outside 0..15 read neighbouring image data
-static const float* const s_boxCorner = (const float*)0x014a2680;
+extern const float hkBoxShape_cornerTable[];   // 0x014a2680
 
 // @ 0x010c0780
 void hkBoxShape::convertVertexIdsToVertices(const hkUint16* ids, int numIds, hkCdVertex* verticesOut) const
 {
-    for (int i = 0; i < numIds; ++i)         // the binary unrolls by four; same order
+    for (int i = numIds - 1; i >= 0; i--)
     {
-        const float* corner = s_boxCorner + (hkUint32)ids[i] * 2;
-        verticesOut[i].x = corner[0] * m_halfExtents.x;
-        verticesOut[i].y = corner[1] * m_halfExtents.y;
-        verticesOut[i].z = corner[2] * m_halfExtents.z;
-        verticesOut[i].w = corner[3] * m_halfExtents.w;       // dead store: overwritten below
-        hkUint32 wBits = (hkUint32)ids[i] | 0x3f000000u;
-        memcpy(&verticesOut[i].w, &wBits, 4);
+        const hkVector4& corner = *(const hkVector4*)(hkBoxShape_cornerTable + ids[0] * 2);
+        verticesOut->x = corner.x * m_halfExtents.x;
+        verticesOut->y = corner.y * m_halfExtents.y;
+        verticesOut->z = corner.z * m_halfExtents.z;
+        verticesOut->w = corner.w * m_halfExtents.w;
+        *(hkUint32*)&verticesOut->w = ids[0] | 0x3f000000;   // the w lane carries the vertex id
+        ids++;
+        verticesOut++;
     }
 }
 

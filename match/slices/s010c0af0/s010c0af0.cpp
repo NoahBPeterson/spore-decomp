@@ -408,58 +408,77 @@ void hkConvexVerticesShape::getFirstVertex(hkVector4& out) const
 	out.w = 0.0f;
 }
 
+static __forceinline void SetSphere(hkVector4& out, const FourVectors& four, int lane, float radius)
+{
+	out.x = four.m_x[lane];
+	out.y = four.m_y[lane];
+	out.z = four.m_z[lane];
+	out.w = radius;
+}
+
+static __forceinline void CopySphere(hkVector4& out, const hkVector4& v)
+{
+	out.x = v.x;
+	out.y = v.y;
+	out.z = v.z;
+	out.w = v.w;
+}
+
 // @ 0x010c10c0
 const hkSphere* hkConvexVerticesShape::getCollisionSpheres(hkSphere* buffer) const
 {
-	hkSphere* spheres = buffer;
-	const FourVectors* src = m_rotatedVertices.m_data;
-	const int last = m_numVertices - 1;
-	int remainder = last;
-
-	if (last >= 3)
+	const FourVectors* four = m_rotatedVertices.m_data;
+	hkSphere* out = buffer;
+	int remaining = m_numVertices - 1;
+	hkVector4 sphere;
+	for (; remaining >= 3; remaining -= 4)
 	{
-		int groups = (unsigned int)(last + 1) >> 2;
-		remainder = last + groups * -4;
-
-		do
+		SetSphere(sphere, *four, 0, m_radius);
 		{
-			for (int lane = 0; lane < 4; lane++)
-			{
-				spheres->m_pos.x = src->m_x[lane];
-				spheres->m_pos.y = src->m_y[lane];
-				spheres->m_pos.z = src->m_z[lane];
-				spheres->m_pos.w = m_radius;
-				spheres++;
-			}
-			src++;
-			groups--;
-		} while (groups != 0);
+			hkSphere* const slot = out++;
+			CopySphere(slot->m_pos, sphere);
+		}
+		SetSphere(sphere, *four, 1, m_radius);
+		{
+			hkSphere* const slot = out++;
+			CopySphere(slot->m_pos, sphere);
+		}
+		SetSphere(sphere, *four, 2, m_radius);
+		{
+			hkSphere* const slot = out++;
+			CopySphere(slot->m_pos, sphere);
+		}
+		SetSphere(sphere, *four, 3, m_radius);
+		{
+			hkSphere* const slot = out++;
+			CopySphere(slot->m_pos, sphere);
+		}
+		four++;
 	}
-
-	if (remainder >= 0)
+	if (remaining >= 0)
 	{
-		spheres->m_pos.x = src->m_x.x;
-		spheres->m_pos.y = src->m_y.x;
-		spheres->m_pos.z = src->m_z.x;
-		spheres->m_pos.w = m_radius;
-		spheres++;
+		SetSphere(sphere, *four, 0, m_radius);
+		{
+			hkSphere* const slot = out++;
+			CopySphere(slot->m_pos, sphere);
+		}
 	}
-	if (remainder >= 1)
+	if (remaining >= 1)
 	{
-		spheres->m_pos.x = src->m_x.y;
-		spheres->m_pos.y = src->m_y.y;
-		spheres->m_pos.z = src->m_z.y;
-		spheres->m_pos.w = m_radius;
-		spheres++;
+		SetSphere(sphere, *four, 1, m_radius);
+		{
+			hkSphere* const slot = out++;
+			CopySphere(slot->m_pos, sphere);
+		}
 	}
-	if (remainder >= 2)
+	if (remaining >= 2)
 	{
-		spheres->m_pos.x = src->m_x.z;
-		spheres->m_pos.y = src->m_y.z;
-		spheres->m_pos.z = src->m_z.z;
-		spheres->m_pos.w = m_radius;
+		SetSphere(sphere, *four, 2, m_radius);
+		{
+			hkSphere* const slot = out++;
+			CopySphere(slot->m_pos, sphere);
+		}
 	}
-
 	return buffer;
 }
 

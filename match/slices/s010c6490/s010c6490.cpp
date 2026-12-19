@@ -271,28 +271,51 @@ hkStorageMeshShape::~hkStorageMeshShape()
     *(void**)this = (void*)0x013ef094;
 }
 
+static __forceinline void SetMinimum(hkVector4& out, const hkVector4& v)
+{
+    out.x = out.x < v.x ? out.x : v.x;
+    out.y = out.y < v.y ? out.y : v.y;
+    out.z = out.z < v.z ? out.z : v.z;
+    out.w = out.w < v.w ? out.w : v.w;
+}
+
+static __forceinline void SetMaximum(hkVector4& out, const hkVector4& v)
+{
+    out.x = out.x > v.x ? out.x : v.x;
+    out.y = out.y > v.y ? out.y : v.y;
+    out.z = out.z > v.z ? out.z : v.z;
+    out.w = out.w > v.w ? out.w : v.w;
+}
+
+static __forceinline void SetLanes(hkVector4& out, float x, float y, float z, float w)
+{
+    out.x = x;
+    out.y = y;
+    out.z = z;
+    out.w = w;
+}
+
 // @ 0x010c6570
 void hkSimpleMeshShape::getAabb(const hkTransform& t, float tolerance, hkAabb& out) const
 {
-    out.m_min.x = out.m_min.y = out.m_min.z = 3.402820018375656e+38f;
-    out.m_min.w = 0.0f;
-    out.m_max.x = out.m_max.y = out.m_max.z = -3.402820018375656e+38f;
-    out.m_max.w = 0.0f;
-    hkVector4 v;
-    for (int i = 0; i < m_vertices.m_size; ++i) {
-        v.setTransformedPos(t, *(const hkVector4*)((const char*)m_vertices.m_data + i * 16));
-        if (out.m_min.x > v.x) out.m_min.x = v.x;
-        if (out.m_min.y > v.y) out.m_min.y = v.y;
-        if (out.m_min.z > v.z) out.m_min.z = v.z;
-        if (out.m_min.w > v.w) out.m_min.w = v.w;
-        if (v.x > out.m_max.x) out.m_max.x = v.x;
-        if (v.y > out.m_max.y) out.m_max.y = v.y;
-        if (v.z > out.m_max.z) out.m_max.z = v.z;
-        if (v.w > out.m_max.w) out.m_max.w = v.w;
+    SetLanes(out.m_min, 3.40282e+38f, 3.40282e+38f, 3.40282e+38f, 0.0f);
+    SetLanes(out.m_max, -3.40282e+38f, -3.40282e+38f, -3.40282e+38f, 0.0f);
+    for (int i = 0; i < m_vertices.m_size; i++)
+    {
+        hkVector4 vertex;
+        vertex.setTransformedPos(t, ((const hkVector4*)m_vertices.m_data)[i]);
+        SetMinimum(out.m_min, vertex);
+        SetMaximum(out.m_max, vertex);
     }
-    float r = tolerance + m_radius;
-    out.m_min.x -= r; out.m_min.y -= r; out.m_min.z -= r; out.m_min.w -= r;
-    out.m_max.x += r; out.m_max.y += r; out.m_max.z += r; out.m_max.w += r;
+    const float radius = tolerance + m_radius;
+    out.m_min.x -= radius;
+    out.m_min.y -= radius;
+    out.m_min.z -= radius;
+    out.m_min.w -= radius;
+    out.m_max.x += radius;
+    out.m_max.y += radius;
+    out.m_max.z += radius;
+    out.m_max.w += radius;
 }
 
 // hkTriangleShape's inline constructor, placement-new'd into the caller's buffer

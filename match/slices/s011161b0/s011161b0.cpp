@@ -203,81 +203,88 @@ void hkGeomConvexHullBuilder::PlaneAndPoints::sort()
 		hkSwap(m_edge0, m_edge1);
 }
 
+static __forceinline float InvSqrtOrZero(float lengthSquared)
+{
+	float result;
+	if (lengthSquared != 0.0f)
+		result = 1.0f / sqrtf(lengthSquared);
+	else
+		result = 0.0f;
+	return result;
+}
+static __forceinline void Normalize(hkVector4& v)
+{
+	const float inverse = InvSqrtOrZero(v.lengthSquared3());
+	v.mul4(inverse);
+}
+static __forceinline void Cross(hkVector4& out, const hkVector4& a, const hkVector4& b)
+{
+	out.setCross3(a, b);
+	out.w = 0.0f;
+}
 // @ 0x01116620
 void hkGeomConvexHullBuilder::getPlaneEquationZaxis(const hkVector4& p0, const hkVector4& p1, hkVector4& plane)
 {
-	// The differences are kept in extended precision for the tolerance test (the original
-	// compares the x87 values) but rounded to float32 for every product below.
-	const double dxe = (double)p0.x - p1.x;
-	const double dye = (double)p0.y - p1.y;
-	const double dze = (double)p0.z - p1.z;
-	const float dx = (float)dxe;
-	const float dy = (float)dye;
-	const float dz = (float)dze;
-
-	if (fabs(dxe) < 1e-6 && fabs(dye) < 1e-6)
+	hkVector4 direction;
+	direction.setSub4(p0, p1);
+	if (fabsf(p0.x - p1.x) < 1e-6f && fabsf(p0.y - p1.y) < 1e-6f)
 	{
-		plane.w = kZero;
-		const float px = dy * kZero - dz * kZero;
-		plane.x = px;
-		const float py = dz - dx * kZero;
-		plane.y = py;
-		const float pz = dx * kZero - dy;
-		plane.z = pz;
-		const float inv = hkVector4::invSqrtOrZero(px * px + py * py + pz * pz);
-		plane.x = px * inv;
-		plane.y = py * inv;
-		plane.z = pz * inv;
-		plane.w = inv * kZero;
+		// The edge is parallel to the z axis: any perpendicular plane will do.
+		hkVector4 axisX;
+		axisX.x = 1.0f;
+		axisX.y = 0.0f;
+		axisX.z = 0.0f;
+		Cross(plane, direction, axisX);
+		Normalize(plane);
 		return;
 	}
 
-	const double dz2 = (double)dz * dz;
-	const double dy2 = (double)dy * dy;
-	const double dx2 = (double)dx * dx;
-	const double len2 = (dz2 + dy2) + dx2;
-	const double inv = hkVector4::invSqrtOrZeroExt(len2);
-	// The original never rounds ndx/ndz out of the x87 register, but does round ndy to a
-	// float32 slot and reload it (0x01116667 `fstp [esp+0x24]`).  Keeping ndx extended is
-	// what makes the sub-branch's `ndz*0 - ndx` collapse to the reference's signed zero when
-	// ndx is below the float32 denormal range (dx tiny * inv tiny).
-	const double ndx = (double)dx * inv;
-	const float ndy = (float)((double)dy * inv);
-	const double ndz = (double)dz * inv;
-
-	plane.w = kZero;
-	plane.x = (float)((double)ndy * kZero - ndz);       // cross(n, (0,1,0))
-	plane.y = (float)(ndz * kZero - ndx * kZero);
-	const double pz = ndx - (double)ndy * kZero;        // held unrounded for the length test
-	plane.z = (float)pz;
-
-	if ((double)plane.x * plane.x + (double)plane.y * plane.y + pz * pz < 1.1920929e-7f)
 	{
-		// plane.w is already kZero from the store above; the original reloads a zero into
-		// edx here (not eax), so re-storing it would clobber eax that the caller sees.
-		plane.x = (float)((double)ndy - ndz * kZero);   // cross(n, (0,0,1))
-		plane.y = (float)(ndz * kZero - ndx);
-		plane.z = (float)(ndx * kZero - (double)ndy * kZero);
+		const float inverse = InvSqrtOrZero(direction.lengthSquared3());
+		direction.x = direction.x * inverse;
+		direction.y = direction.y * inverse;
+		direction.z = *(const volatile float*)&direction.z * inverse;   // volatile: loaded before it is scaled
 	}
-
-	const double plen = ((double)plane.x * plane.x + (double)plane.y * plane.y) + (double)plane.z * plane.z;
-	const double inv2 = (plen == 0.0) ? 0.0 : (double)kOne / sqrt(plen);
-	plane.x = (float)((double)plane.x * inv2);
-	plane.y = (float)((double)plane.y * inv2);
-	plane.z = (float)((double)plane.z * inv2);
-	plane.w = (float)(inv2 * kZero);
+	hkVector4 axisY;
+	axisY.x = 0.0f;
+	axisY.y = 1.0f;
+	axisY.z = 0.0f;
+	Cross(plane, direction, axisY);
+	if (plane.lengthSquared3() < 1.1920929e-7f)
+	{
+		hkVector4 axisZ;
+		axisZ.x = 0.0f;
+		axisZ.y = 0.0f;
+		axisZ.z = 1.0f;
+		Cross(plane, direction, axisZ);
+	}
+	Normalize(plane);
 }
 
+static __forceinline void Subtract(hkVector4& out, const hkVector4& a, const hkVector4& b)
+{
+	const float x = a.x - b.x, y = a.y - b.y, z = a.z - b.z;
+	out.x = x;
+	out.y = y;
+	out.z = z;
+}
+static __forceinline float Dot(const hkVector4& a, const hkVector4& b)
+{
+	float t = a.z * b.z;
+	t += a.x * b.x;
+	t += a.y * b.y;
+	return t;
+}
 // @ 0x01116880
 void hkGeomConvexHullBuilder::getCommonTangent(hkGeomHull& hullA, hkGeomHull& hullB, WeightedLine& line, hkVector4& normal)
 {
+	const hkVector4* vertices = hullA.m_vertices;
 	line.m_edgeA = hullA.m_edges.m_data;
 	line.m_edgeB = hullB.m_edges.m_data;
 	line.m_lastLine = 0;
-	line.m_weight = kZero;
+	line.m_weight = 0.0f;
 	line.m_lastVertex = -1;
 
-	const hkVector4* vertices = hullA.m_vertices;
 	const hkVector4* a = &vertices[line.m_edgeA->m_vertex];
 	const hkVector4* b = &vertices[line.m_edgeB->m_vertex];
 	getPlaneEquationZaxis(*a, *b, normal);
@@ -285,29 +292,35 @@ void hkGeomConvexHullBuilder::getCommonTangent(hkGeomHull& hullA, hkGeomHull& hu
 	const int maxIter = (hullA.m_edges.getSize() + hullB.m_edges.getSize()) * 2;
 	for (int iter = 0; iter < maxIter; iter++)
 	{
-		bool changed = false;
+		hkBool changed = false;
 
 		for (int i = hullA.m_edges.getSize() - 1; i >= 0; i--)
 		{
-			const hkVector4* p = &vertices[hullA.m_edges[i].m_vertex];
-			if (1e-7f < normal.z * (p->z - a->z) + normal.x * (p->x - a->x) + normal.y * (p->y - a->y))
+			hkGeomEdge* edge = &hullA.m_edges[i];
+			const hkVector4* p = &vertices[edge->m_vertex];
+			hkVector4 difference;
+			Subtract(difference, *p, *a);
+			if (Dot(normal, difference) > 1e-7f)
 			{
-				line.m_edgeA = &hullA.m_edges[i];
-				getPlaneEquationZaxis(*p, *b, normal);
-				changed = true;
+				line.m_edgeA = edge;
 				a = p;
+				getPlaneEquationZaxis(*a, *b, normal);
+				changed = true;
 			}
 		}
 
 		for (int i = hullB.m_edges.getSize() - 1; i >= 0; i--)
 		{
-			const hkVector4* p = &vertices[hullB.m_edges[i].m_vertex];
-			if (1e-7f < normal.z * (p->z - b->z) + normal.x * (p->x - b->x) + normal.y * (p->y - b->y))
+			hkGeomEdge* edge = &hullB.m_edges[i];
+			const hkVector4* p = &vertices[edge->m_vertex];
+			hkVector4 difference;
+			Subtract(difference, *p, *b);
+			if (Dot(normal, difference) > 1e-7f)
 			{
-				line.m_edgeB = &hullB.m_edges[i];
-				getPlaneEquationZaxis(*a, *p, normal);
-				changed = true;
+				line.m_edgeB = edge;
 				b = p;
+				getPlaneEquationZaxis(*a, *b, normal);
+				changed = true;
 			}
 		}
 
@@ -385,54 +398,53 @@ float hkGeomConvexHullBuilder::getAngleBetweenVertexAndPlane(const hkGeomConvexH
 	return v;
 }
 
+static __forceinline void CopyVector(hkVector4& out, const hkVector4& v)
+{
+	out.x = v.x;
+	out.y = v.y;
+	out.z = v.z;
+	out.w = v.w;
+}
 // @ 0x01116d50
 void hkGeomConvexHullBuilder::weldXsortedVertices(float tolerance, hkArray<hkVector4>& verts, int& numWelded)
 {
-	hkVector4* base = verts.m_data;
-	hkVector4* out = base;
-	hkVector4* last = base - 1;
-	const int size = verts.m_size;
-
-	for (int i = 0; i < size; i++)
+	const hkVector4* v = verts.begin();
+	hkVector4* out = verts.begin();
+	for (int i = verts.getSize() - 1; i >= 0; i--)
 	{
-		hkVector4* v = base + i;
 		bool merged = false;
-		for (hkVector4* p = last; p >= base; p--)
+		for (hkVector4* p = out - 1; p >= verts.begin(); p--)
 		{
-			if (p->x < v->x - 0.01f)
+			const float minimumX = v->x - 0.01f;
+			if (p->x < minimumX)
 				break;
-			const float ddx = p->x - v->x;
-			const float ddy = p->y - v->y;
-			const float ddz = p->z - v->z;
-			if (ddz * ddz + ddy * ddy + ddx * ddx < tolerance)
+			hkVector4 difference;
+			Subtract(difference, *p, *v);
+			if (difference.lengthSquared3() < tolerance)
 			{
-				int j = i + 1;
-				while (j < size)
+				for (int j = i - 1; j >= 0; j--)
 				{
-					const float ex = p->x - base[j].x;
-					const float ey = p->y - base[j].y;
-					const float ez = p->z - base[j].z;
-					if (!(ez * ez + ey * ey + ex * ex < tolerance))
+					hkVector4 next;
+					Subtract(next, *p, v[1]);
+					if (!(next.lengthSquared3() < tolerance))
 						break;
-					j++;
+					v++;
+					i--;
 				}
-				i = j - 1;
 				merged = true;
 				break;
 			}
 		}
 		if (!merged)
 		{
-			*out = *v;
-			out++;
-			last = out - 1;
+			hkVector4* const slot = out++;
+			CopyVector(*slot, *v);
 		}
+		v++;
 	}
 
-	const int count = (int)(out - base);
-	numWelded = count;
-	verts.reserveFor(count);
-	verts.m_size = count;
+	numWelded = out - verts.begin();
+	verts.setSize(numWelded);
 }
 
 // @ 0x01116f90  (name guessed)

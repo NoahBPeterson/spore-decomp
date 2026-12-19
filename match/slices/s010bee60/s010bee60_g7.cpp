@@ -92,6 +92,40 @@ struct hkSimpleConstraintWork
 	hkReal m_friction;      // +0x20
 };
 
+static __forceinline void RotateVector(hkVector4& out, const hkMatrix3& m, const hkVector4& v)
+{
+	const float x = v.x, y = v.y, z = v.z;
+	float t;
+	t = z * m.c[2].x;
+	t += y * m.c[1].x;
+	t += x * m.c[0].x;
+	out.x = t;
+	t = z * m.c[2].y;
+	t += y * m.c[1].y;
+	t += x * m.c[0].y;
+	out.y = t;
+	t = z * m.c[2].z;
+	t += y * m.c[1].z;
+	t += x * m.c[0].z;
+	out.z = t;
+}
+static __forceinline void RotateInverseVector(hkVector4& out, const hkMatrix3& m, const hkVector4& v)
+{
+	const float x = v.x, y = v.y, z = v.z;
+	float t;
+	t = z * m.c[0].z;
+	t += y * m.c[0].y;
+	t += x * m.c[0].x;
+	out.x = t;
+	t = z * m.c[1].z;
+	t += y * m.c[1].y;
+	t += x * m.c[1].x;
+	out.y = t;
+	t = z * m.c[2].z;
+	t += y * m.c[2].y;
+	t += x * m.c[2].x;
+	out.z = t;
+}
 // @ 0x010bf620  hkSimpleConstraintUtil_applyImpulse
 // The relative velocity stored in relVel is first rotated by the direction frame (body[0] m_IinvRxR
 // rows, offsets 0x30/0x40/0x50 etc.), scaled by each body's invMass, and folded into the linear
@@ -148,36 +182,41 @@ void hkSimpleConstraintUtil_applyImpulse(const void* infoRaw,
 // out = R * (vA - vB) + ((wA * m_rxR[0]) - (wB * m_rxR[1])) where R is the column block at
 // +0xe0/+0xf0/+0x100, m_rxR[0] is the 3x3 at +0x00 (rows +0x00/+0x10/+0x20) and m_rxR[1] the 3x3 at
 // +0x70 (rows +0x70/+0x80/+0x90); the w vector of each body is at +0x10/+0x14/+0x18.
-float* hkSimpleConstraintUtil_getPointVelocity(const float* m,
-                                               const float* bodyA,
-                                               const float* bodyB,
-                                               float* out)
+void hkSimpleConstraintUtil_getPointVelocity(const hkSimpleConstraintInfo& info, const hkVector4* velocityA,
+                                             const hkVector4* velocityB, hkVector4& out)
 {
-	const float wax = bodyA[4], way = bodyA[5], waz = bodyA[6];
-	const float wbx = bodyB[4], wby = bodyB[5], wbz = bodyB[6];
-
-	// column-major: component j of m_rxR[i] * w
-	const float p0 = waz * m[0x20 / 4] + way * m[0x10 / 4] + wax * m[0x00 / 4];
-	const float p1 = waz * m[0x24 / 4] + way * m[0x14 / 4] + wax * m[0x04 / 4];
-	const float p2 = waz * m[0x28 / 4] + way * m[0x18 / 4] + wax * m[0x08 / 4];
-
-	const float q0 = wbz * m[0x90 / 4] + wby * m[0x80 / 4] + wbx * m[0x70 / 4];
-	const float q1 = wbz * m[0x94 / 4] + wby * m[0x84 / 4] + wbx * m[0x74 / 4];
-	const float q2 = wbz * m[0x98 / 4] + wby * m[0x88 / 4] + wbx * m[0x78 / 4];
-
-	const float dx = p0 - q0;
-	const float dy = p1 - q1;
-	const float dz = p2 - q2;
-
-	const float c0 = bodyA[0] - bodyB[0];
-	const float c1 = bodyA[1] - bodyB[1];
-	const float c2 = bodyA[2] - bodyB[2];
-
-	out[0] = (c0 * m[0xe0 / 4] + c1 * m[0xe4 / 4] + c2 * m[0xe8 / 4]) + dx;
-	out[1] = (c0 * m[0xf0 / 4] + c1 * m[0xf4 / 4] + c2 * m[0xf8 / 4]) + dy;
-	out[2] = (c0 * m[0x100 / 4] + c1 * m[0x104 / 4] + c2 * m[0x108 / 4]) + dz;
-	out[3] = 0.0f;
-	return out;
+	hkVector4 angularA;
+	RotateVector(angularA, info.m_body[0].m_rxR, velocityA[1]);
+	hkVector4 angularB;
+	{
+		const hkMatrix3& m = info.m_body[1].m_rxR;
+		const float x = velocityB[1].x, y = velocityB[1].y, z = velocityB[1].z;
+		float t;
+		t = z * m.c[2].x;
+		t += y * m.c[1].x;
+		t += x * m.c[0].x;
+		angularB.x = t;
+		t = z * m.c[2].y;
+		t += x * m.c[0].y;
+		t += y * m.c[1].y;
+		angularB.y = t;
+		t = z * m.c[2].z;
+		t += x * m.c[0].z;
+		t += y * m.c[1].z;
+		angularB.z = t;
+	}
+	hkVector4 linear;
+	linear.x = velocityA[0].x - velocityB[0].x;
+	linear.y = velocityA[0].y - velocityB[0].y;
+	linear.z = velocityA[0].z - velocityB[0].z;
+	angularA.x = angularA.x - angularB.x;
+	angularA.y = angularA.y - angularB.y;
+	angularA.z = angularA.z - angularB.z;
+	RotateInverseVector(linear, info.m_directions, linear);
+	out.x = *(const volatile float*)&linear.x + angularA.x;   // volatile: the original loads linear.x first
+	out.y = linear.y + angularA.y;
+	out.z = linear.z + angularA.z;
+	out.w = 0.0f;
 }
 
 // @ 0x010bf980  hkSimpleConstraintUtil_Collide
@@ -187,7 +226,7 @@ float hkSimpleConstraintUtil_Collide(const float* m,
                                      float* sb)
 {
 	__declspec(align(16)) hkVector4 rel4;
-	hkSimpleConstraintUtil_getPointVelocity(m, sa, sb, &rel4.x);
+	hkSimpleConstraintUtil_getPointVelocity(*(const hkSimpleConstraintInfo*)m, (const hkVector4*)sa, (const hkVector4*)sb, *(hkVector4*)&rel4.x);
 	float* rel = &rel4.x;
 
 	if (rel[0] > work.m_separation)

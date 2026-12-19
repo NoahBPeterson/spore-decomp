@@ -131,6 +131,7 @@ struct StepNode {               // 0x28-byte scheduling node
     int      mField1C;          // +0x1c
     int      mField20;          // +0x20
     int      mField24;          // +0x24
+    StepNode(int type) : mType(type) {}
 };
 
 struct StepHeader {             // head written into the caller's buffer
@@ -139,41 +140,43 @@ struct StepHeader {             // head written into the caller's buffer
     StepNode mNode;             // +0x08
 };
 
+inline void* operator new(size_t, void* where) { return where; }
 // @ 0x0109c4f0  expands the record popped by FUN_0109c3b0 into up to two scheduling
-// nodes; returns 1 while the entry is still busy and 0 once nodes were produced.
 int FUN_0109c4f0(StepIn* a, StepHeader* b, StepPool** pool) {
-    if (a->mType <= 0)
-        return 1;
-    if (a->mType <= 2) {
-        StepEntry* p = (StepEntry*)((int*)a->mpEntry)[1];
-        if (--p->mField18 != 0)
+    switch (a->mType) {
+    case 1:
+    case 2: {
+        StepEntry* entry = (StepEntry*)a->mpEntry;
+        if (--entry->mField18 != 0)
             return 1;
         b->mField04 = 0;
         b->mType = 1;
-        b->mNode.mType = 3;
-        b->mNode.mIndex = a->mIndex;
-        b->mNode.mField08 = p->mField1C;
-        p->mField18 = 1;
+        StepNode* node = new (&b->mNode) StepNode(3);
+        node->mIndex = a->mIndex;
+        node->mField08 = entry->mField1C;
+        entry->mField18 = 1;
         return 0;
     }
-    if (a->mType != 3)
-        return 1;
-    StepEntry* p = (StepEntry*)((int*)a->mpEntry)[1];
-    if (--p->mField18 != 0)
-        return 1;
-    b->mField04 = 0;
-    b->mType = 2;
-    b->mNode.mType = 4;
-    b->mNode.mIndex = a->mIndex;
-    b->mNode.mField08 = p->mField00;
-    b->mNode.mField10 = p->mField08 - b->mNode.mField08;
-    b->mNode.mField14 = p->mField0C - b->mNode.mField08;
-    b->mNode.mField18 = p->mField10 - b->mNode.mField08;
-    b->mNode.mField1C = p->mField14 - b->mNode.mField08;
-    b->mNode.mField0C = p->mField04;
-    b->mNode.mField24 = (int)p;
-    b->mNode.mField20 = (*pool)->mpTable[a->mIndex]->mField18;
-    return 0;
+    case 3: {
+        StepEntry* entry = (StepEntry*)((int*)a->mpEntry)[1];
+        if (--entry->mField18 != 0)
+            return 1;
+        b->mField04 = 0;
+        b->mType = 2;
+        StepNode* node = new (&b->mNode) StepNode(4);
+        node->mIndex = a->mIndex;
+        node->mField08 = entry->mField00;
+        node->mField10 = entry->mField08 - node->mField08;
+        node->mField14 = entry->mField0C - node->mField08;
+        node->mField18 = entry->mField10 - node->mField08;
+        node->mField1C = entry->mField14 - node->mField08;
+        node->mField0C = entry->mField04;
+        node->mField24 = (int)entry;
+        node->mField20 = (*pool)->mpTable[a->mIndex]->mField18;
+        return 0;
+    }
+    }
+    return 1;
 }
 
 // hkMemory singleton (g_hkMemory): capacity/usage counters and the out-of-memory flag

@@ -669,43 +669,42 @@ int BigObj::collect(int vec, int key, int arg4)
 // ---------------------------------------------------------------------------
 // 0x00f2b270  does anything match?
 // ---------------------------------------------------------------------------
+// Three sets of keys an object can be matched by: its own, a list, and three per action row.
+struct MatchKey { char m_pad00[0x28]; };
+struct MatchEntry { MatchKey m_key; char m_pad28[0x10]; };                         // 0x38 bytes
+struct MatchRow { char m_pad00[8]; MatchKey m_keys[3]; char m_pad80[0x27e8 - 0x80]; };
 struct MatchObj {
-    char pad0[0x130];
-    char pad1[0x48];
-    char* begin178;   // +0x178
-    char* end17c;     // +0x17c
-    char pad2[0x2a74];
-    char* begin2bf4;  // +0x2bf4
-    char* end2bf8;    // +0x2bf8
+    char        pad0[0x130];
+    MatchKey    m_own;                                       // +0x130
+    char        pad158[0x178 - 0x158];
+    MatchEntry* m_entries;                                   // +0x178
+    MatchEntry* m_entriesEnd;                                // +0x17c
+    char        pad180[0x2bf4 - 0x180];
+    MatchRow*   m_rows;                                      // +0x2bf4
+    MatchRow*   m_rowsEnd;                                   // +0x2bf8
     bool any(void* key);
 };
 
 // @ 0x00f2b270
 bool MatchObj::any(void* key)
 {
-    char r = FUN_00f27990((int)this + 0x130, (int)key) ? 1 : 0;
-    char* p = begin178;
-    while (p != end17c) {
-        if (r < 1 && FUN_00f27990((int)p, (int)key))
-            ++r;
-        p += 0x38;
+    int matches = 0;
+    if (FUN_00f27990((int)&m_own, (int)key))
+        ++matches;
+    for (MatchEntry* entry = m_entries; entry != m_entriesEnd; ++entry) {
+        if (matches <= 0 && FUN_00f27990((int)entry, (int)key))
+            ++matches;
     }
-    char* q = begin2bf4;
-    if (q != end2bf8) {
-        char* e = q + 0x58;
-        do {
-            if (r < 1) {
-                if (FUN_00f27990((int)(e - 0x50), (int)key)) ++r;
-                if (r < 1) {
-                    if (FUN_00f27990((int)(e - 0x28), (int)key)) ++r;
-                    if (r < 1 && FUN_00f27990((int)e, (int)key)) ++r;
-                }
-            }
-            q += 0x27e8;
-            e += 0x27e8;
-        } while (q != end2bf8);
+    for (MatchRow* row = m_rows; row != m_rowsEnd; ++row) {
+        const MatchKey* const keys = row->m_keys;
+        if (matches <= 0 && FUN_00f27990((int)keys, (int)key))
+            ++matches;
+        if (matches <= 0 && FUN_00f27990((int)(keys + 1), (int)key))
+            ++matches;
+        if (matches <= 0 && FUN_00f27990((int)(keys + 2), (int)key))
+            ++matches;
     }
-    return r != 0;
+    return matches != 0;
 }
 
 // ---------------------------------------------------------------------------

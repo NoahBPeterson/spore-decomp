@@ -1,2 +1,0 @@
-# source  symbol  va  flags   (proved equivalent, not byte-exact: tools/contrib/prove.py)
-slices/s010bfbe0/s010bfbe0.cpp  ??0hkConvexTranslateShape@@QAE@PBVhkConvexShape@@ABVhkVector4@@@Z  010bfeb0  /vc71 /O2 /MD /Gy /TP

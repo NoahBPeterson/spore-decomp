@@ -391,25 +391,33 @@ u8 RequestList::unlink(void* node, void* hint)
 // ===========================================================================
 // 0x011e5e90 -- StreamImpl sub-object constructor (mutex + condvar + lists).
 // ===========================================================================
+struct MutexObject { MutexObject(const void* parameters, int useDefaults); int m[11]; };        // 0x011ec260
+struct WaitObject { WaitObject(const void* parameters, int useDefaults); int m[22]; };         // 0x011ec390
+struct SubObject { SubObject(); int m; };                                                     // 0x011ec830
+struct RequestChain { void* m_head; void* m_tail; int m_count; RequestChain() : m_head(0), m_tail(0), m_count(0) {} };
+struct StreamSubObject {
+    int         m_00;                 // +0x00
+    bool        m_04;                 // +0x04
+    bool        m_05;                 // +0x05
+    bool        m_06;                 // +0x06
+    RequestChain m_08;                // +0x08
+    MutexObject m_14;                 // +0x14
+    WaitObject  m_40;                 // +0x40
+    SubObject   m_98;                 // +0x98
+    MutexObject m_9c;                 // +0x9c
+    WaitObject  m_c8;                 // +0xc8
+    void*       m_120;                // +0x120
+    int         m_124;
+    int         m_128;                // +0x128
+    int         m_12c;                // +0x12c
+    StreamSubObject(void* context, unsigned int flags);
+};
 // @ 0x011e5e90
-void* __fastcall StreamImpl_ctorSub(void* self, int, void* ctx, u32 flag)
+StreamSubObject::StreamSubObject(void* context, unsigned int flags)
+    : m_00(0), m_04(0), m_05(0), m_06((flags & 1) == 1),
+      m_14(0, 1), m_40(0, 1), m_9c(0, 1), m_c8(0, 1), m_128(0), m_12c(0)
 {
-    st8(self, 4, 0);
-    st32(self, 0, 0);
-    st8(self, 5, 0);
-    st8(self, 6, (u8)(1 - (flag & 1)));
-    st32(self, 8, 0);
-    st32(self, 0xc, 0);
-    st32(self, 0x10, 0);
-    Mutex_ctor0((char*)self + 0x14, 1, 0);
-    ThreadObj_ctor((char*)self + 0x40, 1, 0);
-    SubObject_ctor((char*)self + 0x98);
-    Mutex_ctor0((char*)self + 0x9c, 1, 0);
-    ThreadObj_ctor((char*)self + 0xc8, 1, 0);
-    st32(self, 0x128, 0);
-    st32(self, 0x12c, 0);
-    st32(self, 0x120, (u32)ctx);
-    return self;
+    m_120 = context;
 }
 
 // ===========================================================================
@@ -713,45 +721,40 @@ void __fastcall StreamImpl_resetLock(void* self)
 // 0x011e64f0 -- StreamImpl::StreamImpl(name, count, flags): base init + the
 // fixed 16-slot request table.
 // ===========================================================================
+struct LockState { u32 m_state; u32 m_04[8]; LockState() : m_state(0) {} };
+struct LockFlags { u8 m_00, m_01, m_02, m_03, m_04, m_05; LockFlags() : m_00(0), m_01(0), m_02(0), m_03(0), m_04(0), m_05(0) {} };
+struct FileSystemState {
+    u32  m_count;            // +0x00
+    u32  m_04;               // +0x04
+    u8   m_08;               // +0x08
+    u8   m_09;               // +0x09
+    char m_name[0x22];       // +0x0a
+    u32  m_devices[16];      // +0x2c
+    u32  m_6c;               // +0x6c
+    u32  m_70;               // +0x70
+    LockState m_lock;        // +0x74
+    LockFlags m_98;          // +0x98
+    FileSystemState(const char* name, void* extra, u8 flags);
+};
 // @ 0x011e64f0
-void* __fastcall StreamImpl_ctorFull(void* self, int, const char* name, void* extra, u8 flags)
+FileSystemState::FileSystemState(const char* name, void* extra, u8 flags) : m_count(0), m_04(0), m_08(1), m_09(0), m_6c(0), m_70(0)
 {
-    st32(self, 0, 0);
-    st32(self, 4, 0);
-    st8(self, 8, 1);
-    st8(self, 9, 0);
-    st32(self, 0x6c, 0);
-    st32(self, 0x70, 0);
-    st32(self, 0x74, 0);
-    strncpy((char*)self + 0xa, name, 0x20);
-    st8(self, 0x98, 0);
-    st8(self, 0x99, 0);
-    st8(self, 0x9a, 0);
-    st8(self, 0x9b, 0);
-    st8(self, 0x9c, 0);
-    st8(self, 0x9d, 0);
+    strncpy(m_name, name, 0x20);
     if (flags & 1)
-        CriticalSection_ctor((char*)self + 0x74);
-
-    u32* table = (u32*)((char*)self + 0x2c);
-    for (int i = 0; i < 16; i++)
-        table[i] = 0;
-
+        CriticalSection_ctor(&m_lock);
+    for (u32 i = 0; i < 16; ++i)
+        m_devices[i] = 0;
     if (extra != 0) {
-        CriticalSection_ctorD((char*)self + 0x74);
-        u32 n = 0;
-        while (table[n] != 0) {
-            n++;
-            if (n > 0xf) {
-                CriticalSection_dele((char*)self + 0x74);
-                return self;
+        CriticalSection_ctorD(&m_lock);
+        for (u32 n = 0; n < 16; ++n) {
+            if (m_devices[n] == 0) {
+                m_devices[n] = (u32)extra;
+                ++m_count;
+                break;
             }
         }
-        table[n] = (u32)extra;
-        st32(self, 0, ld32(self, 0) + 1);
-        CriticalSection_dele((char*)self + 0x74);
+        CriticalSection_dele(&m_lock);
     }
-    return self;
 }
 
 // ===========================================================================

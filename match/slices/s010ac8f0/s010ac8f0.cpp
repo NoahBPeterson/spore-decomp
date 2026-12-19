@@ -55,7 +55,7 @@ struct hkMassAndVelocity {
     hkReal   m_invMassScalar;      // +0x10
     hkReal   m_linearVelocity[3];  // +0x14  (unused here)
     hkReal   m_gravity[3];         // +0x20  (unused here)
-    hkUint8  m_pad2[0x08];
+    hkUint8  m_pad2[0x04];
     hkReal   m_diag;               // +0x30 .. 0x38 inertia diagonal (x,y,z)
     hkReal   m_diagY;
     hkReal   m_diagZ;
@@ -69,7 +69,6 @@ struct hkMassAndVelocity {
 struct hkConstraintCore {
     hkUint8 m_pad0[0x14];
     hkReal  m_tau;                 // +0x14
-    hkUint8 m_pad1[0x0c];
     hkReal  m_stabilizationFactor; // +0x18 (?)  -- read as [param_4+0x18]
     hkUint8 m_pad2[0x0c];
     hkMassAndVelocity* m_bodyA;    // +0x28
@@ -109,75 +108,117 @@ extern hkReal HK_REAL_ZERO;      // 0x01485378 (0.0f)
 // =========================================================================================================
 // 010ac8f0 -- hk1dLinearVelocityMotor::buildJacobian
 // =========================================================================================================
+struct __declspec(align(16)) JacobianVector
+{
+    float x, y, z, w;
+};
+static __forceinline void SubtractInto(JacobianVector& out, const JacobianVector& a, const JacobianVector& b)
+{
+    out.x = a.x - b.x;
+    out.y = a.y - b.y;
+    out.z = a.z - b.z;
+}
+static __forceinline void CrossInto(JacobianVector& out, const JacobianVector& a, const JacobianVector& b)
+{
+    const float x = a.y * b.z - a.z * b.y;
+    const float y = a.z * b.x - a.x * b.z;
+    const float z = a.x * b.y - a.y * b.x;
+    out.x = x;
+    out.y = y;
+    out.z = z;
+}
+static __forceinline void RotateInto(JacobianVector& out, const JacobianVector* columns, const JacobianVector& v)
+{
+    float sum;
+    sum = v.z * columns[2].x;
+    sum += v.y * columns[1].x;
+    sum += v.x * columns[0].x;
+    out.x = sum;
+    sum = v.z * columns[2].y;
+    sum += v.y * columns[1].y;
+    sum += v.x * columns[0].y;
+    out.y = sum;
+    sum = v.z * columns[2].z;
+    sum += v.y * columns[1].z;
+    sum += v.x * columns[0].z;
+    out.z = sum;
+    out.w = 0.0f;
+}
+static __forceinline void MultiplyInto(JacobianVector& out, const JacobianVector& a, const JacobianVector& b)
+{
+    out.x = a.x * b.x;
+    out.y = a.y * b.y;
+    out.z = a.z * b.z;
+}
+static __forceinline void AddInto(JacobianVector& out, const JacobianVector& a, const JacobianVector& b)
+{
+    out.x = a.x + b.x;
+    out.y = a.y + b.y;
+    out.z = a.z + b.z;
+}
+static __forceinline void CopyInto(JacobianVector& out, const JacobianVector& v)
+{
+    out.x = v.x;
+    out.y = v.y;
+    out.z = v.z;
+    out.w = 0.0f;
+}
+static __forceinline float SumOf(const JacobianVector& v)
+{
+    return v.z + v.y + v.x;
+}
 // @ 0x010ac8f0
 extern "C" void hk1dLinearVelocityMotorBuildJacobian(const hkReal* dir, const hkReal* pivot,
                                                      hkConstraintCore* constraint,
                                                      hkReal* jacobianRow, hkReal* outInvMass)
 {
-    hkMassAndVelocity* bodyA = constraint->m_bodyA;
-    hkMassAndVelocity* bodyB = constraint->m_bodyB;
+    const hkMassAndVelocity* const bodyA = constraint->m_bodyA;
+    const hkMassAndVelocity* const bodyB = constraint->m_bodyB;
+    const JacobianVector& direction = *(const JacobianVector*)dir;
+    const JacobianVector& position = *(const JacobianVector*)pivot;
+    JacobianVector* const row = (JacobianVector*)jacobianRow;
 
-    jacobianRow[0] = dir[0];
-    jacobianRow[1] = dir[1];
-    jacobianRow[2] = dir[2];
-    jacobianRow[3] = dir[3];
+    row[0].x = direction.x;
+    row[0].y = direction.y;
+    row[0].z = direction.z;
+    row[0].w = direction.w;
 
-    hkReal rA0 = pivot[0] - bodyA->m_centerOfMass[0];
-    hkReal rA1 = pivot[1] - bodyA->m_centerOfMass[1];
-    hkReal rA2 = pivot[2] - bodyA->m_centerOfMass[2];
-    hkReal rB0 = pivot[0] - bodyB->m_centerOfMass[0];
-    hkReal rB1 = pivot[1] - bodyB->m_centerOfMass[1];
-    hkReal rB2 = pivot[2] - bodyB->m_centerOfMass[2];
-
-    hkReal cA0 = rA1 * dir[2] - rA2 * dir[1];
-    hkReal cA1 = rA2 * dir[0] - rA0 * dir[2];
-    hkReal cA2 = rA0 * dir[1] - rA1 * dir[0];
-
-    if (bodyA->m_useInvInertia == 0) {
-        jacobianRow[4] = cA0 * bodyA->m_invInertia[0] +
-                         (cA1 * bodyA->m_invInertia[4] + cA2 * bodyA->m_invInertia[8]);
-        jacobianRow[5] = cA0 * bodyA->m_invInertia[1] +
-                         (cA1 * bodyA->m_invInertia[5] + cA2 * bodyA->m_invInertia[9]);
-        jacobianRow[6] = cA0 * bodyA->m_invInertia[2] +
-                         (cA1 * bodyA->m_invInertia[6] + cA2 * bodyA->m_invInertia[10]);
-    } else {
-        jacobianRow[4] = cA0;
-        jacobianRow[5] = cA1;
-        jacobianRow[6] = cA2;
+    JacobianVector armA;
+    JacobianVector armB;
+    SubtractInto(armA, position, *(const JacobianVector*)bodyA->m_centerOfMass);
+    SubtractInto(armB, position, *(const JacobianVector*)bodyB->m_centerOfMass);
+    {
+        JacobianVector arm;
+        CrossInto(arm, armA, direction);
+        if (bodyA->m_useInvInertia)
+            CopyInto(row[1], arm);
+        else
+            RotateInto(row[1], (const JacobianVector*)bodyA->m_invInertia, arm);
     }
-    jacobianRow[7] = 0.0f;
-
-    hkReal cB0 = rB1 * dir[2] - rB2 * dir[1];
-    hkReal cB1 = rB2 * dir[0] - rB0 * dir[2];
-    hkReal cB2 = rB0 * dir[1] - rB1 * dir[0];
-
-    if (bodyB->m_useInvInertia == 0) {
-        jacobianRow[8]  = cB0 * bodyB->m_invInertia[0] +
-                          (cB1 * bodyB->m_invInertia[4] + cB2 * bodyB->m_invInertia[8]);
-        jacobianRow[9]  = cB0 * bodyB->m_invInertia[1] +
-                          (cB1 * bodyB->m_invInertia[5] + cB2 * bodyB->m_invInertia[9]);
-        jacobianRow[10] = cB0 * bodyB->m_invInertia[2] +
-                          (cB1 * bodyB->m_invInertia[6] + cB2 * bodyB->m_invInertia[10]);
-    } else {
-        jacobianRow[8]  = cB0;
-        jacobianRow[9]  = cB1;
-        jacobianRow[10] = cB2;
+    {
+        JacobianVector arm;
+        CrossInto(arm, direction, armB);
+        if (bodyB->m_useInvInertia)
+            CopyInto(row[2], arm);
+        else
+            RotateInto(row[2], (const JacobianVector*)bodyB->m_invInertia, arm);
     }
-    jacobianRow[11] = 0.0f;
 
-    hkReal invMass =
-        ((((jacobianRow[10] * jacobianRow[10]) * bodyB->m_invInertia[2] +
-           (jacobianRow[6]  * jacobianRow[6])  * bodyA->m_invInertia[2]) +
-          ((jacobianRow[9]  * jacobianRow[9])  * bodyB->m_invInertia[1] +
-           (jacobianRow[5]  * jacobianRow[5])  * bodyA->m_invInertia[1])) +
-         ((jacobianRow[8]  * jacobianRow[8])  * bodyB->m_invInertia[0] +
-          (jacobianRow[4]  * jacobianRow[4])  * bodyA->m_invInertia[0])) +
-        ((bodyB->m_cfmScalar + bodyA->m_cfmScalar) + HK_REAL_EPSILON);
+    JacobianVector squaresA;
+    MultiplyInto(squaresA, row[1], row[1]);
+    JacobianVector squaresB;
+    MultiplyInto(squaresB, row[2], row[2]);
+    MultiplyInto(squaresA, squaresA, *(const JacobianVector*)&bodyA->m_diag);
+    MultiplyInto(squaresB, squaresB, *(const JacobianVector*)&bodyB->m_diag);
+    AddInto(squaresA, squaresB, squaresA);
 
-    jacobianRow[11] = invMass;
-    hkReal inv = HK_REAL_ONE / invMass;
-    jacobianRow[7] = inv;
-    *outInvMass = inv;
+    const float angular = SumOf(squaresA);
+    const float mass = bodyB->m_cfmScalar + bodyA->m_cfmScalar + HK_REAL_EPSILON;
+    const float diagonal = angular + mass;
+    row[2].w = diagonal;
+    const float inverse = HK_REAL_ONE / diagonal;
+    row[1].w = inverse;
+    *outInvMass = inverse;
 }
 
 // =========================================================================================================

@@ -5,3 +5,4 @@ slices/s00f2a490/s00f2a490.cpp  ?FUN_00f2af60@@YAXHHPAHHD@Z  00f2af60  /O2 /MD /
 slices/s00f2a490/s00f2a490.cpp  ?insert@TreeLike@@QAEXPAI0@Z  00f2afc0  /O2 /MD /Gy /TP
 slices/s00f2a490/s00f2a490.cpp  ?resize@Vec38@@QAEXI@Z  00f2ada0  /O2 /MD /Gy /TP
 slices/s00f2a490/s00f2a490.cpp  ?FUN_00f2a490@@YAPAUElem34@@PAU1@00@Z  00f2a490  /O2 /MD /Gy /TP
+slices/s00f2a490/s00f2a490.cpp  ?any@MatchObj@@QAE_NPAX@Z  00f2b270  /O2 /MD /Gy /TP

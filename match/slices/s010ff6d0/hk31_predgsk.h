@@ -27,7 +27,7 @@ struct hkAgent3Input
 // (vftable, memSizeAndFlags+referenceCount, m_userData).
 struct hkPredGskShapeView
 {
-	uint32_t m_vtblAndRefs[3];  // +0x0
+	uint32_t m_refsAndUserData[2];  // +0x4 (the vftable pointer comes first)
 	float    m_radius;          // +0xc
 	virtual void s0(); virtual void s1();
 	virtual int  getType() const;                                              // +0x8
@@ -87,13 +87,23 @@ struct hkGskCache
 struct hkGsk
 {
 	int            m_numA;           // +0x00
-	int            m_pad04;
-	int            m_numB;           // +0x08
-	int            m_pad0c;
+	int            m_numB;           // +0x04
+	int            m_dimA;           // +0x08
+	int            m_dimB;           // +0x0c
 	unsigned char  m_flag;           // +0x10
 	int            m_hasFeature;     // +0x14, nonzero once a closest feature was found
 	int            m_pad18[2];
-	hkGsk() : m_numA(0), m_numB(0), m_flag(0), m_hasFeature(0) {}
+	hkVector4      m_verticesA[12];  // +0x20
+	hkVector4      m_verticesB[10];  // +0xe0
+	hkGsk(const signed char* counts)
+	{
+		m_flag = 0;
+		m_numA = counts[0];
+		m_numB = counts[1];
+		m_dimA = counts[2];
+		m_dimB = counts[3];
+		m_hasFeature = 0;
+	}
 	int  getClosestFeature(const void* shapeA, const void* shapeB, const hkTransform* aTb, float* outDir);   // 0x0110e510 (thiscall)
 	void sortFeatureIndices(const void* featureIds);                                                       // 0x0110cd00 (thiscall)
 };
