@@ -491,31 +491,43 @@ void rw_RegisterBaseResourceTypes(void)
 // ---------------------------------------------------------------------------------------------------------
 // 011eb530: rw::core::arena::ArenaAccumulateNextResource
 // ---------------------------------------------------------------------------------------------------------
+// One 0x18-byte entry of an arena's dictionary.
+struct ArenaResourceEntry
+{
+	void*        mpBase;       // +0x00
+	void*        mpReloc;      // +0x04
+	unsigned int mnSize;       // +0x08
+	unsigned int mnAlign;      // +0x0c
+	unsigned int mnIndex;      // +0x10
+	unsigned int mnTypeId;     // +0x14
+};
+
+// Ids 0x10030..0x1003f name blocks that go to a separate base resource instead of the main stream.
+__forceinline bool IsBaseResourceType(unsigned int nTypeId)
+{
+	return nTypeId >= 0x10030 && nTypeId <= 0x1003f;
+}
+
+__forceinline unsigned int BaseResourceIndex(unsigned int nTypeId)
+{
+	return !IsBaseResourceType(nTypeId) ? 0 : nTypeId - 0x1002f;
+}
+
 // @ 0x11eb530
 int ArenaAccumulateNextResource(int index, int base, int end, unsigned int* out, int** pOut, int* pIndex)
 {
-	int cur = base + index * 0x18;
-	if (cur == end)
-		return 0;
-
-	unsigned int type = *(unsigned int*)(cur + 0x14);
-	if (type < 0x10030 || type > 0x1003f)
+	ArenaResourceEntry* const entry = (ArenaResourceEntry*)base + index;
+	if (entry != (ArenaResourceEntry*)end)
 	{
-		*out = *(unsigned int*)(cur + 8);
-	}
-	else
-	{
-		int slot;
-		if (type < 0x10030 || type > 0x1003f)
-			slot = 0;
+		if (!IsBaseResourceType(entry->mnTypeId))
+			out[0] = entry->mnSize;
 		else
-			slot = (int)type - 0x1002f;
-		out[slot] = *(unsigned int*)(cur + 8);
+			out[BaseResourceIndex(entry->mnTypeId)] = entry->mnSize;
+		*pOut = (int*)entry;
+		*pIndex = index + 1;
+		return 1;
 	}
-
-	*pOut   = (int*)cur;
-	*pIndex = index + 1;
-	return 1;
+	return 0;
 }
 
 // ---------------------------------------------------------------------------------------------------------
