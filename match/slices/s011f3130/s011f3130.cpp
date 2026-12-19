@@ -588,63 +588,92 @@ void FUN_011f3990(void)
 }
 
 
+// The D3D surfaces and textures a render target is made of.
+struct DeviceResource
+{
+  virtual long __stdcall QueryInterface(const void*, void**) = 0;
+  virtual u32 __stdcall AddRef() = 0;
+  virtual u32 __stdcall Release() = 0;
+};
+struct DeviceTexture
+{
+#define V1(n) virtual long __stdcall n() = 0;
+  V1(m00) V1(m01) V1(m02) V1(m03) V1(m04) V1(m05) V1(m06) V1(m07) V1(m08)
+  V1(m09) V1(m10) V1(m11) V1(m12) V1(m13) V1(m14) V1(m15) V1(m16) V1(m17)
+#undef V1
+  virtual long __stdcall GetSurfaceLevel(u32 level, DeviceResource** surface) = 0;   // +0x48
+};
+struct DeviceCubeTexture
+{
+#define V1(n) virtual long __stdcall n() = 0;
+  V1(m00) V1(m01) V1(m02) V1(m03) V1(m04) V1(m05) V1(m06) V1(m07) V1(m08)
+  V1(m09) V1(m10) V1(m11) V1(m12) V1(m13) V1(m14) V1(m15) V1(m16) V1(m17)
+#undef V1
+  virtual long __stdcall GetCubeMapSurface(u32 face, u32 level, DeviceResource** surface) = 0;   // +0x48
+};
+struct RenderRaster
+{
+  u32   mDescriptor;   // +0x00
+  u32   mFlags;        // +0x04
+  void* mResource;     // +0x08
+  u8    mPad[6];
+  u8    mFace;         // +0x12
+};
+struct RenderCamera
+{
+  u8            mPad[0x40];
+  RenderRaster* mTargets[4];    // +0x40
+  RenderRaster* mDepthStencil;  // +0x50
+};
+
+// Level 0 of a texture, or of one face of a cube texture.
+__forceinline DeviceResource* TextureSurface(void* texture, const RenderRaster* raster, u32 flags)
+{
+  DeviceResource* surface;
+  if ((flags & 0x1000) != 0)
+    ((DeviceCubeTexture*)texture)->GetCubeMapSurface(raster->mFace, 0, &surface);
+  else
+    ((DeviceTexture*)texture)->GetSurfaceLevel(0, &surface);
+  return surface;
+}
+
 // ===================================================================================
 //  FUN_011f39b0 @ 0x011f39b0 -- push render targets + depth-stencil (ECX = this)
 // @ 0x011f39b0
 // ===================================================================================
 void __fastcall FUN_011f39b0(int par)
 {
-  u8* p = (u8*)par;
-  int* slot = (int*)(p + 0x40);
-
+  RenderCamera* const camera = (RenderCamera*)par;
   for (u32 i = 0; i < 4; ++i) {
-    int rtObj = *slot;
+    RenderRaster* const raster = camera->mTargets[i];
+    DeviceResource* surface = 0;
     u32 flags = 1;
-    void* raster = 0;
-    if (rtObj != 0) {
-      flags = *(u32*)(rtObj + 4);
+    if (raster != 0) {
+      flags = raster->mFlags;
       if ((flags & 9) == 9) {
-        int* inner = *(int**)(rtObj + 8);
-        if (inner != 0) {
-          void* out;
-          if ((flags & 0x1000) != 0) {
-            (*(void(__stdcall**)(void*, u32, u32, void**))(*(u32*)inner + 0x48))
-                (inner, *(u8*)(rtObj + 0x12), 0, &out);
-            raster = out;
-          } else {
-            (*(void(__stdcall**)(void*, u32, void**))(*(u32*)inner + 0x48))(inner, 0, &out);
-            raster = out;
-          }
-        }
-      } else {
-        raster = *(void**)(rtObj + 8);
-      }
+        if (raster->mResource != 0)
+          surface = TextureSurface(raster->mResource, raster, flags);
+      } else
+        surface = (DeviceResource*)raster->mResource;
     }
-
-    void* cur = ActiveState::m_renderTarget[i].raster;
-    if (cur == raster) {
-      if ((flags & 9) == 9) {
-        (*(void(__stdcall**)(void*))(*(u32*)raster + 8))(raster);
-      }
-    } else {
-      if ((ActiveState::m_renderTarget[i].flags & 9) == 9) {
-        (*(void(__stdcall**)(void*))(*(u32*)cur + 8))(cur);
-      }
-      void* dev = ActiveState::m_d3d9Device;
-      (*(void(__stdcall**)(void*, u32, void*))(*(u32*)dev + 0x94))(dev, i, raster);
+    void* const current = ActiveState::m_renderTarget[i].raster;
+    if (current != surface) {
+      if ((ActiveState::m_renderTarget[i].flags & 9) == 9)
+        ((DeviceResource*)current)->Release();
+      (*(void(__stdcall**)(void*, u32, void*))(*(u32*)ActiveState::m_d3d9Device + 0x94))(ActiveState::m_d3d9Device, i, surface);
       ActiveState::m_renderTarget[i].flags = flags;
-      ActiveState::m_renderTarget[i].raster = raster;
+      ActiveState::m_renderTarget[i].raster = surface;
+    } else {
+      if ((flags & 9) == 9)
+        surface->Release();
     }
-    ++slot;
   }
-
-  int zbuf = 0;
-  if (*(int*)(p + 0x50) != 0)
-    zbuf = *(int*)(*(int*)(p + 0x50) + 8);
-  if (ActiveState::m_zBufferShadow != (void*)zbuf) {
-    void* dev = ActiveState::m_d3d9Device;
-    (*(void(__stdcall**)(void*, u32))(*(u32*)dev + 0x9c))(dev, (u32)zbuf);
-    ActiveState::m_zBufferShadow = (void*)zbuf;
+  DeviceResource* depth = 0;
+  if (camera->mDepthStencil != 0)
+    depth = (DeviceResource*)camera->mDepthStencil->mResource;
+  if (ActiveState::m_zBufferShadow != depth) {
+    (*(void(__stdcall**)(void*, void*))(*(u32*)ActiveState::m_d3d9Device + 0x9c))(ActiveState::m_d3d9Device, depth);
+    ActiveState::m_zBufferShadow = depth;
   }
 }
 
