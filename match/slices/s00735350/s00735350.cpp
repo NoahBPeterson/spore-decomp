@@ -530,51 +530,7 @@ bool FUN_00735470(void* param_1, bool param_2)
 
     return result;
 }
-
-// @ 0x00735960
-void FUN_00735960(int* param_1, EltSrc* param_2)
-{
-    IntVecObj* tmp = (IntVecObj*)EAAllocate(0x24, "Graphics", 0, 0, 0, 0);
-    int count = (int)((param_1[1] - param_1[0]) >> 2);
-    IntVecObj* cur;
-    if (tmp != 0)
-        cur = tmp->ctor(count);
-    else
-        cur = 0;
-
-    int n = (int)((param_1[1] - param_1[0]) >> 2);
-    if (n > 0) {
-        uint32_t* srcIdx = (uint32_t*)param_1[0];
-        for (int i = 0; i < n; ++i) {
-            uint32_t off = param_2->mStride * (uint32_t)(srcIdx[i]);
-            uint32_t v = *(uint32_t*)((char*)param_2->mSrcBase + off);
-            uint32_t* out = *(uint32_t**)((char*)param_2 + 0xc);
-            out[i] = v & g_masks[param_2->mMaskIdx];
-            cur = (IntVecObj*)param_2;
-        }
-    }
-
-    EltArray local;
-    ((ContV*)cur)->Make4(&local);
-
-    param_2->mNumElts = local.mNumElts;
-    param_2->mSrcBase = local.mData;
-    param_2->mMaskIdx = local.mEltSize;
-    param_2->mStride  = local.mEltStride;
-
-    RefCounted* nw  = (RefCounted*)local.mRC;
-    RefCounted* old = *(RefCounted**)((char*)param_2 + 0xc);
-    if (nw != old) {
-        if (nw != 0)
-            ((int(__thiscall*)(void*))(*(void***)nw)[0])(nw);   // AddRef
-        *(RefCounted**)((char*)param_2 + 0xc) = nw;
-        if (old != 0)
-            ((int(__thiscall*)(void*))(*(void***)old)[1])(old); // Release
-    }
-
-    if (tmp != 0)
-        ((int(__thiscall*)(void*))(*(void***)tmp)[1])(tmp);     // Release
-}
+void FUN_00735960(int* param_1, EltSrc* param_2);
 
 // @ 0x00735a90
 void FUN_00735a90(void* param_1)
@@ -722,3 +678,72 @@ void Vec::fill(uint32_t param_2, int* param_3)
     int tail = (int)((char*)mEnd - (char*)newEnd) >> 2;
     mEnd = mEnd - tail;
 }
+
+// ---------------------------------------------------------------------------
+// 0x00735960: the same code as 0x00735960, for the type used here.
+// ---------------------------------------------------------------------------
+inline void* operator new(unsigned int, void* p) { return p; }
+namespace port_00735960 {
+struct Object {
+    virtual void AddRef();
+    virtual void Release();
+};
+struct ObjectPtr {
+    Object* mpObject;
+    ~ObjectPtr() { if (mpObject) mpObject->Release(); }
+    ObjectPtr& operator=(const ObjectPtr& x)
+    {
+        Object* const p = x.mpObject;
+        Object* const pOld = mpObject;
+        if (p != pOld) {
+            if (p)
+                p->AddRef();
+            mpObject = p;
+            if (pOld)
+                pOld->Release();
+        }
+        return *this;
+    }
+};
+struct IntVector {
+    int* mpBegin;
+    int* mpEnd;
+    int size() const { return (int)(mpEnd - mpBegin); }
+    const int& operator[](int i) const { return mpBegin[i]; }
+};
+extern const unsigned gnElementMask[];                              // 0x0140d4e0
+struct Stream {
+    int            mnCount;
+    char*          mpData;
+    unsigned short mnType;
+    unsigned short mnStride;
+    ObjectPtr      mpBlock;         // +0x0c
+    const char* GetElement(const int& i) const { return mpData + mnStride * i; }
+    unsigned GetIndex(const int& i) const { return *(const unsigned*)(mpData + mnStride * i) & gnElementMask[mnType]; }
+    unsigned GetIndex2(int i) const { return *(const unsigned*)(mpData + i * mnStride) & gnElementMask[mnType]; }
+    unsigned GetIndex3(int i) const
+    {
+        const unsigned n = *(const unsigned*)&mpData[mnStride * i];
+        return n & gnElementMask[mnType];
+    }
+};
+struct DataBlock {
+    int       mData0[3];
+    unsigned* mpData;               // +0x0c
+    int       mData10[5];
+    DataBlock(int nCount);          // 0x00723680
+    Stream GetStream() const;       // 0x00732ff0
+    static void* __cdecl operator new(unsigned nSize, const char* pName, int nFlags, unsigned nDebugFlags, const char* pFile, int nLine);
+    static void __cdecl operator delete(void* p, const char* pName, int nFlags, unsigned nDebugFlags, const char* pFile, int nLine);
+};
+
+// @ 0x00735960
+void __cdecl CompactStream(const IntVector& indices, Stream* pStream)
+{
+    DataBlock* const pBlock = new ("Graphics", 0, 0, 0, 0) DataBlock(indices.size());
+    const int nCount = indices.size();
+    for (int i = 0; i < nCount; ++i)
+        pBlock->mpData[i] = gnElementMask[pStream->mnType] & *(const unsigned*)(pStream->mpData + pStream->mnStride * indices[i]);
+    *pStream = pBlock->GetStream();
+}
+}  // namespace port_00735960
