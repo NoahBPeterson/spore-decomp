@@ -137,32 +137,7 @@ struct Rec1c {
     float   f14;        // @0x14
     float   f18;        // @0x18
 };
-
-// @ 0x00c92ce0 - eastl range copy over 0x1c-byte elements.
-// (out, first, last, dst, extra): *out = result iterator, returns out.
-void* __cdecl FUN_00c92ce0(void* out, void* first, void* last, void* dst, void* extra) {
-    Rec1c* d = (Rec1c*)dst;
-    Rec1c* f = (Rec1c*)first;
-    Rec1c* l = (Rec1c*)last;
-    *(void**)out = dst;
-    if (f != l) {
-        do {
-            if (d != 0) {
-                d->b0  = f->b0;
-                d->f4  = f->f4;
-                d->f8  = f->f8;
-                d->fc  = f->fc;
-                d->f10 = f->f10;
-                d->f14 = f->f14;
-                d->f18 = f->f18;
-            }
-            f = (Rec1c*)((char*)f + 0x1c);
-            d = (Rec1c*)((char*)d + 0x1c);
-        } while (f != l);
-        *(void**)out = d;
-    }
-    return out;
-}
+void* __cdecl FUN_00c92ce0(void* out, void* first, void* last, void* dst, void* extra);
 
 // @ 0x00c92f80 - destroy a range of 0x60-byte records; returns the out cursor.
 char* __cdecl FUN_00c92f80(char* first, char* last, char* out) {
@@ -393,3 +368,42 @@ void __cdecl FUN_00c92e20(Vec3* first, int top, int heapSize, int pos, Vec3 valu
     }
     FUN_00c90f50(first, top, pos, value, cmp);
 }
+
+// ---------------------------------------------------------------------------
+// 0x00c92ce0: the same code as 0x00c92ce0, for the type used here.
+// ---------------------------------------------------------------------------
+inline void* operator new(unsigned int, void* p) { return p; }
+namespace port_00c92ce0 {
+inline void* operator new(unsigned, void* p) { return p; }
+struct Vector3 {
+    float x, y, z;
+    Vector3(const Vector3& v) : x(v.x), y(v.y), z(v.z) {}
+};
+struct Segment {
+    bool    mbFlag;
+    Vector3 mStart;                 // +0x04
+    Vector3 mEnd;                   // +0x10
+};
+template <typename T>
+struct GenericIterator {
+    T* mIterator;
+    explicit GenericIterator(T* const& p) : mIterator(p) {}
+    T& operator*() const { return *mIterator; }
+    GenericIterator& operator++()
+    {
+        ++mIterator;
+        return *this;
+    }
+};
+template <typename T>
+inline bool operator!=(const GenericIterator<T>& a, const GenericIterator<T>& b) { return a.mIterator != b.mIterator; }
+
+// @ 0x00c92ce0
+GenericIterator<Segment> __cdecl uninitialized_copy_impl(GenericIterator<Segment> first, GenericIterator<Segment> last, GenericIterator<Segment> result)
+{
+    GenericIterator<Segment> currentDest(result);
+    for (; first != last; ++first, ++currentDest)
+        new ((void*)&*currentDest) Segment(*first);
+    return currentDest;
+}
+}  // namespace port_00c92ce0
