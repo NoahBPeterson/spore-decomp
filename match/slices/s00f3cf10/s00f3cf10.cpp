@@ -124,7 +124,8 @@ struct NounMgr {
     void* GetAvatar();   // 0x00b1fdb0
 };
 NounMgr* SP_NounManager();   // 0x00b3d300
-unsigned FUN_00ef1990(char* a, char* b, float avg);
+struct SlotIteratorTag {};
+unsigned FUN_00ef1990(char* a, char* b, SlotIteratorTag tag);     // the number of used slots between two
 void FUN_00eeccb0(void* b);
 void FUN_00eed720(void* p, void* o, void* o2);
 void FUN_00eabf30x(void* p);
@@ -628,24 +629,17 @@ void* cSec3::FUN_00f3dc70(int p) {
 }
 
 // ---------------------------------------------------------------------------
+static __forceinline const float& MaxOf(const float& a, const float& b) { return a < b ? b : a; }
+
 // @ 0x00f3dce0  (weighted average of 12 ints, clamped against an element count scaled by 1/1024)
 // ---------------------------------------------------------------------------
-float cSec3::FUN_00f3dce0(int* v) {
-    float avg = (((((float)v[11] * g_016c8934 + (float)v[10] * g_016c8924) + (float)v[9] * g_016c8914)
-                  + (float)v[8] * g_016c8904 + (float)v[7] * g_016c88f4 + (float)v[6] * g_016c88e4)
-                 + ((((((float)v[5] * g_016c88d4 + (float)v[4] * g_016c88c4) + (float)v[3] * g_016c88b4)
-                      + (float)v[2] * g_016c88a4) + (float)v[1] * g_016c8894) + (float)v[0] * g_016c8884))
-                / g_016c8944;
-    char* inner = (char*)F(0x10);
-    char* end = (char*)I(inner, 0x2c14);
-    char* beg;
-    if ((unsigned)I(inner, 0x2c24) < 0x3fffffff)
-        beg = (char*)(I(inner, 0x2c24) * 0x238 + I(inner, 0x2c10));
-    else
-        beg = end;
-    unsigned cnt = FUN_00ef1990(beg, end, avg) + 1;
-    float x = (float)cnt * 0.0009765625f;
-    return x > avg ? x : avg;
+float cSec3::FUN_00f3dce0(int* v)
+{
+    const float average = (((float)v[0] * g_016c8884 + (float)v[1] * g_016c8894 + (float)v[2] * g_016c88a4 + (float)v[3] * g_016c88b4 + (float)v[4] * g_016c88c4 + (float)v[5] * g_016c88d4) + ((float)v[6] * g_016c88e4 + (float)v[7] * g_016c88f4 + (float)v[8] * g_016c8904 + (float)v[9] * g_016c8914 + (float)v[10] * g_016c8924 + (float)v[11] * g_016c8934)) / g_016c8944;
+    const NodeTable& table = *(NodeTable*)((char*)PI(this, 0x10) + 0x2c10);
+    SlotIteratorTag tag;
+    const float used = (float)(FUN_00ef1990((char*)table.begin(), (char*)table.end(), tag) + 1) * 0.0009765625f;
+    return MaxOf(average, used);
 }
 // --- equivalence checker address annotations
     void* operator new(unsigned int, char*, int, int, int, int); // 0x00f473a0
