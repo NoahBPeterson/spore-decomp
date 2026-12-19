@@ -153,39 +153,33 @@ void* HK_CALL hkGsk_cacheInit(const hkAgent3Input& input, hkAgentEntry* entry, v
 // @ 0x010ff8c0
 void HK_CALL hkPredGskAgent3_sepNormal(const hkAgent3Input& input, void* agentData, hkVector4& normal)
 {
-	hkConvexShapeView* shapeA = (hkConvexShapeView*)input.m_bodyA->m_shape;
-	hkConvexShapeView* shapeB = (hkConvexShapeView*)input.m_bodyB->m_shape;
+	hkConvexShapeView* const shapeA = (hkConvexShapeView*)input.m_bodyA->m_shape;
+	hkConvexShapeView* const shapeB = (hkConvexShapeView*)input.m_bodyB->m_shape;
 
-	const unsigned char* features = (const unsigned char*)agentData;
-	const int numA   = (signed char)features[8];
-	const int numB   = (signed char)features[10];
-	const int idOfsA = (signed char)features[9];
-	const int idOfsB = (signed char)features[11];
-	(void)idOfsB;
+	const unsigned short* const ids = (const unsigned short*)agentData;
+	hkGsk gsk((const signed char*)agentData + 8);
+	shapeA->getSupportingVertices(ids, gsk.m_numA, gsk.m_verticesA);
+	shapeB->getSupportingVertices(ids + gsk.m_numA, gsk.m_numB, gsk.m_verticesB);
 
-	hkVector4 featureA[12];
-	char      featureB_raw[164];
-	hkVector4* featureB = (hkVector4*)featureB_raw;
-	(void)featureB;
-	hkGsk gsk;
-	hkVector4 featureDir;
-
-	gsk.m_numA = numA;
-	gsk.m_numB = numB;
-
-	shapeA->getSupportingVertices((const unsigned short*)agentData, numA, featureA);
-	shapeB->getSupportingVertices((const unsigned short*)((const char*)agentData + idOfsA * 2), numB,
-	                              featureB);
-
-	gsk.getClosestFeature(shapeA, shapeB, &input.m_aTb, (float*)&featureDir);
-
+	hkVector4 direction;
+	gsk.getClosestFeature(shapeA, shapeB, &input.m_aTb, (float*)&direction);
 	if (gsk.m_hasFeature)
 		gsk.sortFeatureIndices(agentData);
 
-	const hkTransform* transA = (const hkTransform*)input.m_bodyA->m_motion;
-	normal.x = featureDir.x * transA->m_rot[0].x + featureDir.y * transA->m_rot[1].x + featureDir.z * transA->m_rot[2].x;
-	normal.y = featureDir.x * transA->m_rot[0].y + featureDir.y * transA->m_rot[1].y + featureDir.z * transA->m_rot[2].y;
-	normal.z = featureDir.x * transA->m_rot[0].z + featureDir.y * transA->m_rot[1].z + featureDir.z * transA->m_rot[2].z;
-	normal.w = 0.0f;
-	normal.w = (featureDir.w - shapeA->m_radius) - shapeB->m_radius;
+	const hkTransform* const transform = (const hkTransform*)input.m_bodyA->m_motion;
+	float t;
+	t = direction.z * transform->m_rot[2].x;
+	t += direction.y * transform->m_rot[1].x;
+	t += direction.x * transform->m_rot[0].x;
+	normal.x = t;
+	t = direction.z * transform->m_rot[2].y;
+	t += direction.y * transform->m_rot[1].y;
+	t += direction.x * transform->m_rot[0].y;
+	normal.y = t;
+	t = direction.z * transform->m_rot[2].z;
+	t += direction.y * transform->m_rot[1].z;
+	t += direction.x * transform->m_rot[0].z;
+	*(volatile float*)&normal.z = t;   // volatile: z is stored before the zero in w
+	*(volatile float*)&normal.w = 0.0f;
+	normal.w = (direction.w - shapeA->m_radius) - shapeB->m_radius;
 }
