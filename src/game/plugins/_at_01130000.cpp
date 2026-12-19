@@ -934,56 +934,66 @@ void Ctx::FUN_0113b330()
     F(this, 0xa8) = i4 * s3b;
 }
 
+struct PlugPlace_0113b5b0 {};
+inline void* operator new(size_t, PlugPlace_0113b5b0* where) throw() { return where; }
+#pragma pack(push, 4)
+union Attribute_0113b5b0 {
+    float mfValue;
+    double mdValue;
+};
+struct Pan3D_0113b5b0 {
+    virtual void Process();
+    int mnField04;
+    int mnField08;
+    Attribute_0113b5b0* mpAttributes;       // +0x0c
+    int mPad10[4];
+    unsigned char mnOutputs;         // +0x20
+    unsigned char mnInputs;          // +0x21
+    int mnField24;
+    Attribute_0113b5b0 mAttributes[7];      // +0x28
+    float mfCurrent[7];              // +0x60
+    float mfAngleX;                  // +0x7c
+    float mfAngleY;                  // +0x80
+    float mfGain;                    // +0x84
+    char mPad88[0x44];
+    int mnOutputCount;               // +0xcc
+    int mnInputCount;                // +0xd0
+    Pan3D_0113b5b0() {}
+};
+#pragma pack(pop)
+static inline int ChannelCount_0113b5b0(unsigned char channels) { return channels == 6 ? 5 : channels; }
+static inline float InverseRoot_0113b5b0(int count) { return (float)(1.0 / sqrt((double)count)); }
 // @ 0x0113b5b0
 bool FUN_0113b5b0(uint8_t* p, float* params)
 {
-    if (p != 0)
-        P(p, 0) = g_vtbl_014bc0fc;
-    uint8_t al = B(p, 0x20);
-    uint8_t* esi = p + 0x28;
-    W(p, 0xc) = (uint32_t)esi;
-    int edx = 5;
-    if (al != 6)
-        edx = al;
-    W(p, 0xcc) = edx;
-    uint8_t al2 = B(p, 0x21);
-    uint32_t eax = 5;
-    if (al2 != 6)
-        eax = al2;
-    W(p, 0xd0) = eax;
-
-    const float K = 0.017453292f;
-    float z;
-    if (params != 0) {
-        F(p, 0x7c) = params[0] * K;
-        F(p, 0x80) = params[1] * K;
-        z = params[2];
+    Pan3D_0113b5b0* const pan = (Pan3D_0113b5b0*)p;
+    new ((PlugPlace_0113b5b0*)p) Pan3D_0113b5b0;
+    pan->mpAttributes = pan->mAttributes;
+    pan->mnOutputCount = ChannelCount_0113b5b0(pan->mnOutputs);
+    pan->mnInputCount = ChannelCount_0113b5b0(pan->mnInputs);
+    float mode;
+    if (params) {
+        pan->mfAngleX = params[0] * 0.017453292f;
+        pan->mfAngleY = params[1] * 0.017453292f;
+        mode = params[2];
     } else {
-        F(p, 0x7c) = g_015bc9e4 * K;
-        F(p, 0x80) = g_015bc9e8 * K;
-        z = g_015bc9ec;
+        pan->mfAngleX = g_015bc9e4 * 0.017453292f;
+        pan->mfAngleY = g_015bc9e8 * 0.017453292f;
+        mode = g_015bc9ec;
     }
-    if (z == 0.0f)
-        F(p, 0x84) = 1.0f;
-    else if (z == 1.0f)
-        F(p, 0x84) = 1.0f / (float)edx;
-    else if (z == 2.0f)
-        F(p, 0x84) = 1.0f / sqrtf((float)edx);
-
-    F(p, 0x60) = 0.0f;
-    F(esi, 0) = 0.0f;
-    F(p, 0x64) = 1.0f;
-    F(p, 0x30) = 1.0f;
-    F(p, 0x68) = 1.0f;
-    F(p, 0x38) = 1.0f;
-    F(p, 0x6c) = 0.0f;
-    F(p, 0x40) = 0.0f;
-    F(p, 0x70) = 1.0f;
-    F(p, 0x48) = 1.0f;
-    F(p, 0x74) = 1.0f;
-    F(p, 0x50) = 1.0f;
-    F(p, 0x78) = 0.0f;
-    F(p, 0x58) = 0.0f;
+    if (mode == 0.0f)
+        pan->mfGain = 1.0f;
+    else if (mode == 1.0f)
+        pan->mfGain = 1.0f / pan->mnOutputCount;
+    else if (mode == 2.0f)
+        pan->mfGain = InverseRoot_0113b5b0(pan->mnOutputCount);
+    pan->mAttributes[0].mfValue = pan->mfCurrent[0] = 0.0f;
+    pan->mAttributes[1].mfValue = pan->mfCurrent[1] = 1.0f;
+    pan->mAttributes[2].mfValue = pan->mfCurrent[2] = 1.0f;
+    pan->mAttributes[3].mfValue = pan->mfCurrent[3] = 0.0f;
+    pan->mAttributes[4].mfValue = pan->mfCurrent[4] = 1.0f;
+    pan->mAttributes[5].mfValue = pan->mfCurrent[5] = 1.0f;
+    pan->mAttributes[6].mfValue = pan->mfCurrent[6] = 0.0f;
     ((Ctx*)p)->FUN_0113b330();
     return true;
 }
