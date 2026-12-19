@@ -6,3 +6,4 @@ slices/s007f1220/s007f1220.cpp  ?Create@VFactory@@QAE_NPAX000@Z  007f1ed0  /O2 /
 slices/s007f1220/s007f1220.cpp  ??0cArithmeticaProgram@@QAE@XZ  007f1e60  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 slices/s007f1220/s007f1220.cpp  ?Copy@cArithmeticaProgram@@QAEXABU1@@Z  007f21d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 slices/s007f1220/s007f1220.cpp  ?DoInsertValues@cAgentOrderManager@port_007f1bf0@@QAEXPADIPAX@Z  007f1bf0  /O2 /MD /Gy /EHsc /TP
+slices/s007f1220/s007f1220.cpp  ?LoadModel@port_007f2240@@YA_NIIPAUModel@1@@Z  007f2240  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-
