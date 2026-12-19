@@ -383,58 +383,87 @@ void hkGeometryUtility::createConvexGeometry(const hkStridedVertices& verts, hkG
 // ===========================================================================
 // 0x010EE1B0  hkRagdollLimitsData::buildLimits
 // ===========================================================================
+static __forceinline void ScaleAxis(hkVector4& v, float s)
+{
+	v.x = v.x * s;
+	v.y = v.y * s;
+	v.z = v.z * s;
+	v.w = v.w * s;
+}
+static __forceinline void CopyVector(hkVector4& out, const hkVector4& v)
+{
+	out.x = v.x;
+	out.y = v.y;
+	out.z = v.z;
+	out.w = v.w;
+}
+// The volatile reads make each lane load before it is scaled, as in the original.
+static __forceinline void ScaleLoadedAxis(hkVector4& v, float s)
+{
+	v.x = v.x * s;
+	v.y = *(const volatile float*)&v.y * s;
+	v.z = *(const volatile float*)&v.z * s;
+	v.w = v.w * s;
+}
 // @ 0x010EE1B0
 void hkRagdollLimitsData::buildLimits(const hkVector4& twistA, const hkVector4& twistB,
 	const hkVector4& planeB, const hkConstraintQueryIn& in, hkConstraintQueryOut& out)
 {
-	// ---- twist limit: axis = normalize(twistA x twistB), min = -coneMinAngle ----
+	// The twist limit turns about normalize(twistA x twistB).
 	{
-		const float cx = twistA.y * twistB.z - twistA.z * twistB.y;
-		const float cy = twistB.x * twistA.z - twistA.x * twistB.z;
-		const float cz = twistA.x * twistB.y - twistA.y * twistB.x;
-		const float len2 = (cx * cx + cy * cy) + cz * cz;
-		if (!(len2 < 1.1920929e-07f))
+		const float minimum = -m_coneMinAngle;
+		const float tauFactor = m_angularLimitsTauFactor;
+		hkVector4 axis;
+		axis.x = twistA.y * twistB.z - *(const volatile float*)&twistA.z * twistB.y;
+		axis.y = twistB.x * twistA.z - twistA.x * twistB.z;
+		axis.z = *(const volatile float*)&twistA.x * twistB.y - twistA.y * twistB.x;
+		axis.w = 0.0f;
+		float lengthSquared = axis.x * axis.x;
+		lengthSquared += axis.y * axis.y;
+		lengthSquared += axis.z * axis.z;
+		if (!(lengthSquared < 1.1920929e-07f))
 		{
-			const float len = (float)sqrt((double)len2);
-			const float angle = hkMath::atan2fApproximation(len, hkDot3(twistA, twistB));
-
+			const float dot = twistA.z * twistB.z + twistA.y * twistB.y + twistA.x * twistB.x;
+			const float length = sqrtf(lengthSquared);
 			hk1dAngularLimitInfo info;
-			const float inv = kOne / len;
-			info.m_constrainedDofW.x = cx * inv;
-			info.m_constrainedDofW.y = inv * cy;
-			info.m_constrainedDofW.z = inv * cz;
-			info.m_constrainedDofW.w = inv * kZero;
-			info.m_min = -m_coneMinAngle;
+			const float angle = -hkMath::atan2fApproximation(length, dot);
+			info.m_tau = tauFactor * in.m_tau;
+			ScaleAxis(axis, 1.0f / length);
+			CopyVector(info.m_constrainedDofW, axis);
+			info.m_min = minimum;
 			info.m_max = 100.0f;
-			info.m_computedAngle = -angle;
-			info.m_tau = m_angularLimitsTauFactor * in.m_tau;
+			info.m_computedAngle = angle;
 			hk1dAngularLimitBuildJacobian(info, in, out);
 		}
 	}
 
-	// ---- plane limit: axis = normalize(twistA x planeB) ----
+	// The plane limit turns about normalize(twistA x planeB).
 	{
-		const float cx = twistA.y * planeB.z - twistA.z * planeB.y;
-		const float cy = twistA.z * planeB.x - planeB.z * twistA.x;
-		const float cz = twistA.x * planeB.y - twistA.y * planeB.x;
-		const float len2 = (cz * cz + cy * cy) + cx * cx;
-		if (len2 < 1.1920929e-07f)
-			return;
-
-		const float len = (float)sqrt((double)len2);
-		const float angle = hkMath::atan2fApproximation(twistA.y * planeB.y + (twistA.x * planeB.x + twistA.z * planeB.z), len);
-
-		hk1dAngularLimitInfo info;
-		const float inv = kOne / len;
-		info.m_constrainedDofW.x = cx * inv;
-		info.m_constrainedDofW.y = cy * inv;
-		info.m_constrainedDofW.z = cz * inv;
-		info.m_constrainedDofW.w = inv * kZero;
-		info.m_min = m_planeMinAngle;
-		info.m_max = m_planeMaxAngle;
-		info.m_computedAngle = angle;
-		info.m_tau = m_angularLimitsTauFactor * in.m_tau;
-		hk1dAngularLimitBuildJacobian(info, in, out);
+		const float tauFactor = m_angularLimitsTauFactor;
+		const float maximum = m_planeMaxAngle;
+		const float minimum = m_planeMinAngle;
+		hkVector4 axis;
+		axis.x = twistA.y * planeB.z - *(const volatile float*)&twistA.z * planeB.y;
+		axis.y = twistA.z * planeB.x - *(const volatile float*)&planeB.z * twistA.x;
+		axis.z = *(const volatile float*)&twistA.x * planeB.y - twistA.y * planeB.x;
+		axis.w = 0.0f;
+		float lengthSquared = axis.z * axis.z;
+		lengthSquared += axis.y * axis.y;
+		lengthSquared += axis.x * axis.x;
+		if (!(lengthSquared < 1.1920929e-07f))
+		{
+			const float dot = *(const volatile float*)&planeB.z * twistA.z + twistA.x * planeB.x + twistA.y * planeB.y;
+			const float length = sqrtf(lengthSquared);
+			hk1dAngularLimitInfo info;
+			const float angle = hkMath::atan2fApproximation(dot, length);
+			info.m_tau = tauFactor * in.m_tau;
+			ScaleLoadedAxis(axis, 1.0f / length);
+			CopyVector(info.m_constrainedDofW, axis);
+			info.m_min = minimum;
+			info.m_max = maximum;
+			info.m_computedAngle = angle;
+			hk1dAngularLimitBuildJacobian(info, in, out);
+		}
 	}
 }
 

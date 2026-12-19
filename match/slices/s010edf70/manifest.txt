@@ -3,3 +3,4 @@ slices/s010edf70/s010edf70.cpp  ?createConvexGeometry@hkGeometryUtility@@SAXABUh
 slices/s010edf70/s010edf70.cpp  ?isValid@hkRagdollLimitsData@@UBE?AVhkBool@@XZ  010ee410  /vc71 /O2 /MD /Gy /TP
 slices/s010edf70/s010edf70.cpp  ?isValid@hkRagdollConstraintData@@UBE?AVhkBool@@XZ  010eecb0  /vc71 /O2 /MD /Gy /TP
 slices/s010edf70/s010edf70.cpp  ??0hkRagdollConstraintData@@QAE@H@Z  010eedd0  /vc71 /O2 /MD /Gy /TP
+slices/s010edf70/s010edf70.cpp  ?buildLimits@hkRagdollLimitsData@@QAEXABVhkVector4@@00ABVhkConstraintQueryIn@@AAVhkConstraintQueryOut@@@Z  010ee1b0  /vc71 /O2 /MD /Gy /TP
