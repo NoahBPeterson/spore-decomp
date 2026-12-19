@@ -1297,59 +1297,30 @@ extern "C" short FF_GetAW_T1Class(T1Class* t, int16 idx)
 // @ 0x008b8cc0
 extern "C" void BuildSubrs(T1Class* t)
 {
+    int i;
+    int limit = t->len;
     t->numSubrs = 0;
     t->subrs = 0;
-    char* p = tsi_T1Find(t, "/Subrs ", t->off, t->len);
-    if (p == 0)
-        return;
-
-    int16 n = ATOI(reinterpret_cast<const uint8*>(p));
-    t->numSubrs = n;
-    t->subrs = static_cast<uint8**>(tsi_AllocMem(t->mem, (uint32)((int)n * 4)));
-
-    int i = 0;
-    if (n > 0) {
-        do {
+    char* s = tsi_T1Find(t, "/Subrs ", t->off, limit);
+    if (s != 0) {
+        t->numSubrs = (int16)ATOI(reinterpret_cast<const uint8*>(s));
+        t->subrs = static_cast<uint8**>(tsi_AllocMem(t->mem, t->numSubrs * sizeof(uint8*)));
+        for (i = 0; i < t->numSubrs; i++)
             t->subrs[i] = 0;
-            ++i;
-        } while (i < t->numSubrs);
+        char* p = s;
+        for (i = 0; i < t->numSubrs; i++) {
+            char* base = reinterpret_cast<char*>(t->base);
+            char* q = tsi_T1Find(t, "dup ", (int)(p - base), limit);
+            int index = (int16)ATOI(reinterpret_cast<const uint8*>(q));
+            
+            char* r = tsi_T1Find(t, "RD ", (int)(q - base), (int)(q - base) + 16);
+            if (r == 0)
+                r = tsi_T1Find(t, "-| ", (int)(q - base), (int)(q - base) + 16);
+            int length = (int16)backwardsATOI(reinterpret_cast<const uint8*>(r) - 5);
+            t->subrs[index] = reinterpret_cast<uint8*>(r);
+            p = r + length;
+        }
     }
-    if (t->numSubrs <= 0)
-        return;
-
-    int count = 0;
-    char* cur = p;
-    do {
-        char* base = reinterpret_cast<char*>(t->base);
-        char* q = tsi_T1Find(t, "dup ", (int)(cur - base), t->len);
-        uint16 v = 0;
-        char b = *q;
-        while (b < '0' || b > '9') {
-            if (b == '-')
-                break;
-            ++q;
-            b = *q;
-        }
-        if (b == '-')
-            ++q;
-        char c = *q;
-        while (c >= '0' && c <= '9') {
-            v = (uint16)(v * 10 + c - '0');
-            c = *++q;
-        }
-        int16 idx = (int16)v;
-        if (b == '-')
-            idx = (int16)-idx;
-
-        int off = (int)(cur - base);
-        char* r = tsi_T1Find(t, "RD ", off, off + 0x10);
-        if (r == 0)
-            r = tsi_T1Find(t, "-| ", off, off + 0x10);
-        int16 len = (int16)backwardsATOI(reinterpret_cast<const uint8*>(r) - 5);
-        t->subrs[idx] = reinterpret_cast<uint8*>(r);
-        ++count;
-        cur = r + len;
-    } while (count < t->numSubrs);
 }
 
 static char* GetNthNameFromEncodingVector(T1Class* ctx, int n);     // 0x008b7130

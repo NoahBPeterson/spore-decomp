@@ -19,3 +19,4 @@
 ../src/game/UTFSpore_Win32/t1.cpp  _READ_INTEGER  008ba7c0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/t1.cpp  _tsi_ParsePrivateDictData  008baf10  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/t1.cpp  _FlipContourDirection  008b6920  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/t1.cpp  _BuildSubrs  008b8cc0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
