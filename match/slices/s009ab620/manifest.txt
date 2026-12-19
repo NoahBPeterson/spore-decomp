@@ -6,3 +6,4 @@ slices/s009ab620/s009ab620.cpp  ?DestroyBakedAnimManager@@YIXPAUbaked_anim_manag
 slices/s009ab620/s009ab620.cpp  ?UnpackColor@@YAXIPAM@Z  009ac300  /O2 /MD /Gy /EHsc /TP /fp:fast
 slices/s009ab620/s009ab620.cpp  ?FUN_009abbb0@@YIPAXPAX0PAPAX@Z  009abbb0  /O2 /MD /Gy /EHsc /TP /fp:fast
 slices/s009ab620/s009ab620.cpp  ?InsertBakedCacheEntry@@YIPAXPAX0PBX@Z  009ab7c0  /O2 /MD /Gy /TP /arch:SSE2
+slices/s009ab620/s009ab620.cpp  ?Clear@BakedManager@port_009ab620@@QAEXXZ  009ab620  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

@@ -281,57 +281,7 @@ static inline void BakedValueDestroy(nSPCreatureAnim::baked_anim_cache_value& v)
   if (v.mpAnimation)
     FUN_009a3630(v.mpAnimation);
 }
-
-// @ 0x009AB620
-void __fastcall ClearBakedAnimManager(nSPCreatureAnim::baked_anim_manager* self) {
-  using namespace nSPCreatureAnim;
-  if (self->mLastUpdatedKey.mSpecies) {
-    void* p = self->mLastUpdatedKey.mSpecies;
-    self->mLastUpdatedKey.mSpecies = 0;
-    FUN_009c26a0(p);
-  }
-  self->mLastUpdatedKey.mAnimKey = 0;
-  self->mLastUpdatedKey.mPad = 0;
-  self->mLastUpdatedKey.mAnimID = 0;
-
-  baked_cache_node* anchor = (baked_cache_node*)&self->mBakedAnimCache.mAnchor;
-  baked_cache_node* node = (baked_cache_node*)self->mBakedAnimCache.mAnchor.mpNodeLeft;
-  if (node != anchor) {
-    do {
-      baked_cache_node* cur = node;
-      ((MgrHelper*)self)->RemoveNode((void**)&cur);
-      self->mBakedAnimCache.mnSize--;
-      baked_cache_node* next = (baked_cache_node*)RBTreeIncrement(&cur->base);
-      RBTreeErase(&cur->base, &self->mBakedAnimCache.mAnchor);
-      if (cur->val.mpBaked)
-        FUN_009ae1c0(cur->val.mpBaked);
-      if (cur->val.mpAnimation)
-        FUN_009a3630(cur->val.mpAnimation);
-      if (cur->key.mSpecies)
-        FUN_009c26a0(cur->key.mSpecies);
-      EASTL_allocator_deallocate(cur);
-      node = next;
-    } while (node != anchor);
-  }
-
-  species_node* anchor2 = (species_node*)&self->mSpeciesInstances.mAnchor;
-  species_node* node2 = (species_node*)self->mSpeciesInstances.mAnchor.mpNodeLeft;
-  if (node2 != anchor2) {
-    do {
-      species_node* cur = node2;
-      FUN_009c4d10(cur->mInstance);
-      self->mSpeciesInstances.mnSize--;
-      species_node* next = (species_node*)RBTreeIncrement(&cur->base);
-      RBTreeErase(&cur->base, &self->mSpeciesInstances.mAnchor);
-      if (cur->mInstance)
-        FUN_009c4cc0(cur->mInstance);
-      if (cur->mSpecies)
-        FUN_009c26a0(cur->mSpecies);
-      EASTL_allocator_deallocate(cur);
-      node2 = next;
-    } while (node2 != anchor2);
-  }
-}
+void __fastcall ClearBakedAnimManager(nSPCreatureAnim::baked_anim_manager* self);
 
 // @ 0x009ABCE0  (destructor: Clear + member destructors, reverse declaration order)
 void __fastcall DestroyBakedAnimManager(nSPCreatureAnim::baked_anim_manager* self) {
@@ -847,3 +797,213 @@ bool __fastcall RestartTimer(void* self, void* edxUnused, float seconds) {
     ((void(__thiscall*)(void*, const void*))FUN_009aa770)(&mgr->mLastUpdatedKey, (char*)it + 0x10);
   return flag != 0;
 }
+
+// ---------------------------------------------------------------------------
+// 0x009ab620: the same code as 0x009ab620, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_009ab620 {
+struct NodeBase;
+struct Object {
+    void AddRef();                                                  // 0x009b3450
+    void Release();                                                 // 0x009c26a0
+};
+struct Anim {
+    void Stop();                                                    // 0x009c4d10
+    void Release();                                                 // 0x009c4cc0
+};
+struct Track {
+    void AddRef();                                                  // 0x0099c970
+    void Release();                                                 // 0x009a3630
+    void Stop(int n);                                               // 0x009a3080
+};
+struct DataInfo {
+    int mnData00;
+    int mnSize;                     // +0x04
+};
+struct Data {
+    DataInfo* mpInfo;
+    void Release();                                                 // 0x009ae1c0
+};
+NodeBase* __cdecl RBTreeIncrement(const NodeBase* pNode);           // 0x00921580
+void __cdecl RBTreeErase(NodeBase* pNode, NodeBase* pAnchor);       // 0x00921880
+void __cdecl operator delete(void* p);                              // 0x00f47380
+template <typename T>
+struct Ref {
+    T* mpObject;
+    Ref() : mpObject(0) {}
+    Ref(T* p) : mpObject(p) { if (p) p->AddRef(); }
+    ~Ref() { if (mpObject) mpObject->Release(); }
+    void Clear()
+    {
+        T* const p = mpObject;
+        if (p) {
+            mpObject = 0;
+            p->Release();
+        }
+    }
+};
+struct TrackPool {
+    int     mnData00;
+    Track** mpEnd;                  // +0x04
+    Track** mpCapacity;
+    void DoInsertValue(Track** position, const Ref<Track>& value);  // 0x009ab170
+    void push_back(const Ref<Track>& value)
+    {
+        if (mpEnd < mpCapacity) {
+            Track** const p = mpEnd++;
+            if (p) {
+                *p = value.mpObject;
+                if (*p)
+                    (*p)->AddRef();
+            }
+        }
+        else
+            DoInsertValue(mpEnd, value);
+    }
+};
+extern TrackPool* gpTrackPool;                                      // 0x0166c064
+struct Key {
+    Ref<Object> mObject;
+    int         mnId;               // +0x04
+    int         mnData08[2];
+};
+struct Value {
+    Key        first;
+    Ref<Track> mTrack;              // +0x10
+    Ref<Data>  mData;               // +0x14
+    __forceinline ~Value() {}
+};
+struct Node {
+    int   mnBase[4];
+    Value mValue;                   // +0x10
+};
+struct Iterator {
+    Node* mpNode;
+    explicit Iterator(Node* p) : mpNode(p) {}
+    Value* operator->() const { return &mpNode->mValue; }
+    Iterator& operator++()
+    {
+        mpNode = (Node*)RBTreeIncrement((const NodeBase*)mpNode);
+        return *this;
+    }
+    bool operator!=(const Iterator& x) const { return mpNode != x.mpNode; }
+};
+// eastl::map
+struct EntryMap {
+    int   mnCompare;
+    Node* mpRight;                  // +0x04
+    Node* mpLeft;
+    int   mnData0c[2];
+    int   mnSize;                   // +0x14
+    Iterator begin() { return Iterator(mpLeft); }
+    Iterator end() { return Iterator((Node*)&mpRight); }
+    void DoFreeNode(Node* pNode)
+    {
+        pNode->mValue.~Value();
+        operator delete(pNode);
+    }
+    Iterator erase(Iterator position)
+    {
+        const Iterator itErase(position);
+        --mnSize;
+        ++position;
+        RBTreeErase((NodeBase*)itErase.mpNode, (NodeBase*)&mpRight);
+        DoFreeNode(itErase.mpNode);
+        return position;
+    }
+};
+struct AnimValue {
+    Ref<Object> first;
+    Ref<Anim>   second;             // +0x04
+    __forceinline ~AnimValue() {}
+};
+struct AnimNode {
+    int       mnBase[4];
+    AnimValue mValue;               // +0x10
+};
+struct AnimIterator {
+    AnimNode* mpNode;
+    explicit AnimIterator(AnimNode* p) : mpNode(p) {}
+    AnimValue* operator->() const { return &mpNode->mValue; }
+    AnimIterator& operator++()
+    {
+        mpNode = (AnimNode*)RBTreeIncrement((const NodeBase*)mpNode);
+        return *this;
+    }
+    bool operator!=(const AnimIterator& x) const { return mpNode != x.mpNode; }
+};
+// eastl::map
+struct AnimMap {
+    int       mnCompare;
+    AnimNode* mpRight;              // +0x04
+    AnimNode* mpLeft;
+    int       mnData0c[2];
+    int       mnSize;               // +0x14
+    AnimIterator begin() { return AnimIterator(mpLeft); }
+    AnimIterator end() { return AnimIterator((AnimNode*)&mpRight); }
+    AnimIterator find(const Ref<Object>& key);                      // 0x00e5c780
+    void DoFreeNode(AnimNode* pNode)
+    {
+        pNode->mValue.~AnimValue();
+        operator delete(pNode);
+    }
+    AnimIterator erase(AnimIterator position)
+    {
+        const AnimIterator itErase(position);
+        --mnSize;
+        ++position;
+        RBTreeErase((NodeBase*)itErase.mpNode, (NodeBase*)&mpRight);
+        DoFreeNode(itErase.mpNode);
+        return position;
+    }
+};
+struct Current {
+    Ref<Object> mObject;
+    int         mnData[3];
+    Current() { mnData[0] = mnData[1] = mnData[2] = 0; }
+    void Set(const Current& x);                                     // 0x009aa770
+};
+struct BakedManager {
+    int      mnTotal;
+    EntryMap mEntries;              // +0x04
+    int      mnData1c;
+    AnimMap  mAnims;                // +0x20
+    int      mnData38;
+    Current  mCurrent;              // +0x3c
+    // The body is here, as in the original file: cl then knows that the call leaves the iterator alone.
+    __declspec(noinline) void OnRemove(const Iterator& it)          // 0x009ab4a0
+    {
+        if (it->mTrack.mpObject) {
+            it->mTrack.mpObject->Stop(0);
+            if (gpTrackPool)
+                gpTrackPool->push_back(it->mTrack);
+            it->mTrack.Clear();
+        }
+        if (it->mData.mpObject) {
+            if (it->mData.mpObject->mpInfo)
+                mnTotal -= it->mData.mpObject->mpInfo->mnSize;
+            it->mData.Clear();
+        }
+    }
+    void Clear();
+};
+
+// @ 0x009ab620
+void BakedManager::Clear()
+{
+    mCurrent.mObject.Clear();
+    mCurrent.mnData[0] = 0;
+    mCurrent.mnData[1] = 0;
+    mCurrent.mnData[2] = 0;
+    Iterator it = mEntries.begin();
+    while (it != mEntries.end()) {
+        OnRemove(it);
+        it = mEntries.erase(it);
+    }
+    AnimIterator itAnim = mAnims.begin();
+    while (itAnim != mAnims.end()) {
+        itAnim->second.mpObject->Stop();
+        itAnim = mAnims.erase(itAnim);
+    }
+}
+}  // namespace port_009ab620
