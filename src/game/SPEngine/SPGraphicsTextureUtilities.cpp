@@ -2261,19 +2261,75 @@ void C20::clear()
     p->e -= (e2 - b2);
 }
 
+struct PreloadTexture_007b19c0 {
+    void* mpVtable;   // +0x00
+    unsigned int mnFlags;   // +0x04
+    volatile long mnRefCount;   // +0x08
+    void AddRef() { _InterlockedIncrement(&mnRefCount); }
+    void Release()
+    {
+        _InterlockedDecrement(&mnRefCount);
+        if (_InterlockedExchangeAdd(&mnRefCount, 0) < 1)
+            _InterlockedIncrement(&mnRefCount);
+        else
+            _InterlockedExchangeAdd(&mnRefCount, 0);
+    }
+};
+struct PreloadTexturePtr_007b19c0 {
+    PreloadTexture_007b19c0* mpObject;
+    explicit PreloadTexturePtr_007b19c0(PreloadTexture_007b19c0* object) : mpObject(object)
+    {
+        if (mpObject)
+            mpObject->AddRef();
+    }
+    PreloadTexturePtr_007b19c0(const PreloadTexturePtr_007b19c0& other) : mpObject(other.mpObject)
+    {
+        if (mpObject)
+            mpObject->AddRef();
+    }
+    ~PreloadTexturePtr_007b19c0()
+    {
+        if (mpObject)
+            mpObject->Release();
+    }
+};
+inline void* operator new(size_t, PreloadTexturePtr_007b19c0* where) throw() { return where; }
+struct PreloadVector_007b19c0 {
+    PreloadTexturePtr_007b19c0* mpBegin;   // +0x00
+    PreloadTexturePtr_007b19c0* mpEnd;   // +0x04
+    PreloadTexturePtr_007b19c0* mpCapacity;   // +0x08
+    unsigned int mAllocator[2];   // +0x0c
+    __declspec(noalias) void DoInsertValue(PreloadTexturePtr_007b19c0* position, const PreloadTexturePtr_007b19c0& value);   // 0x00425a80
+    bool empty() const { return mpBegin == mpEnd; }
+    PreloadTexturePtr_007b19c0& back() { return *(mpEnd - 1); }
+    void push_back(const PreloadTexturePtr_007b19c0& value)
+    {
+        if (mpEnd < mpCapacity)
+            ::new (mpEnd++) PreloadTexturePtr_007b19c0(value);
+        else
+            DoInsertValue(mpEnd, value);
+    }
+    void pop_back()
+    {
+        --mpEnd;
+        mpEnd->~PreloadTexturePtr_007b19c0();
+    }
+};
+struct Preloader_007b19c0 {
+    char mPad00[0xc];
+    PreloadVector_007b19c0 mQueue;   // +0x0c
+    PreloadVector_007b19c0 mReady;   // +0x20
+};
 // @ 0x007b19c0
 bool TexPreload::MoveReady()
 {
-    while (mQueue.mpBegin != mQueue.mpEnd) {
-        SP::cTextureInstance* raw = mQueue.mpEnd[-1].mpObject;
-        if (!(raw->mFlags & 1))
+    Preloader_007b19c0* const self = (Preloader_007b19c0*)this;
+    while (!self->mQueue.empty()) {
+        PreloadTexture_007b19c0* const object = self->mQueue.back().mpObject;
+        if (!(object->mnFlags & 1))
             return false;
-        {
-            RefPtr<SP::cTextureInstance> t(raw);
-            mReady.push_back(raw, t);
-        }
-        --mQueue.mpEnd;
-        mQueue.mpEnd->~RefPtr();
+        self->mReady.push_back(PreloadTexturePtr_007b19c0(object));
+        self->mQueue.pop_back();
     }
     return true;
 }
