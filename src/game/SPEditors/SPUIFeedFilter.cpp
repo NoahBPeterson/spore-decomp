@@ -1573,42 +1573,122 @@ void cSPUIFeedFilter::dtor()
     *(void**)(p + 0) = (void*)0x13eb938;
 }
 
+struct Reference_00661020 {
+    void* mpObject;
+    Reference_00661020() : mpObject(0) {}
+};
+struct WindowProcedure_00661020 {
+    virtual void Slot00();
+};
+struct Handler_00661020 {
+    virtual ~Handler_00661020() {}
+    virtual bool HandleMessage(unsigned int id, void* message);
+};
+struct Counted_00661020 {
+    int mnRefCount;                        // +0x0c
+    Counted_00661020() : mnRefCount(0) {}
+    virtual ~Counted_00661020() {}
+};
+struct Vector_00661020 {
+    void* mpBegin;
+    void* mpEnd;
+    void* mpCapacity;
+    unsigned int mAllocator[2];
+    Vector_00661020() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+};
+extern unsigned int gDefaultFilterKey_00661020;   // 0x0140042c
+struct FilterSet_00661020 {
+    unsigned int mData[8];
+    FilterSet_00661020(bool enabled, unsigned int key);   // 0x0066a5e0
+};
+struct TreeNode_00661020 {
+    TreeNode_00661020* mpRight;
+    TreeNode_00661020* mpLeft;
+    TreeNode_00661020* mpParent;
+    char mColor;
+};
+struct FilterMap_00661020 {
+    unsigned int mCompare;                 // +0x9c
+    TreeNode_00661020 mAnchor;                    // +0xa0
+    unsigned int mnSize;                   // +0xb0
+    unsigned int mAllocator;
+    FilterMap_00661020() : mAnchor(), mnSize(0) { Reset(); }
+    void Reset()
+    {
+        mAnchor.mpRight = &mAnchor;
+        mAnchor.mpLeft = &mAnchor;
+        mAnchor.mpParent = 0;
+        mAnchor.mColor = 0;
+        mnSize = 0;
+    }
+};
+extern void* gEmptyBuckets_00661020[2];           // 0x0154df28
+struct RehashPolicy_00661020 {
+    float mfMaxLoadFactor;
+    float mfGrowthFactor;
+    unsigned int mnNextResize;
+    RehashPolicy_00661020(float load = 1.0f) : mfMaxLoadFactor(load), mfGrowthFactor(2.0f), mnNextResize(0) {}
+};
+struct FilterTable_00661020 {
+    unsigned int mFunctors;                // +0xb8
+    void** mpBucketArray;                  // +0xbc
+    unsigned int mnBucketCount;            // +0xc0
+    unsigned int mnElementCount;           // +0xc4
+    RehashPolicy_00661020 mRehashPolicy;          // +0xc8
+    unsigned int mAllocator[3];
+    FilterTable_00661020() : mpBucketArray(0), mnBucketCount(0), mnElementCount(0) { Reset(); }
+    void Reset()
+    {
+        mnBucketCount = 1;
+        mpBucketArray = gEmptyBuckets_00661020;
+        mnElementCount = 0;
+        mRehashPolicy.mnNextResize = 0;
+    }
+};
+struct FeedFilter_00661020 : WindowProcedure_00661020, Handler_00661020, Counted_00661020 {
+    bool mbField10;
+    int mField14;
+    int mField18;
+    Vector_00661020 mFilters;                     // +0x1c
+    Vector_00661020 mCallbacks;                   // +0x30
+    FilterSet_00661020 mFilterSet;                // +0x44
+    Reference_00661020 mField64;
+    Reference_00661020 mField68;
+    Reference_00661020 mField6c;
+    Reference_00661020 mField70;
+    int mField74;
+    Reference_00661020 mField78;
+    Reference_00661020 mField7c;
+    Reference_00661020 mField80;
+    Reference_00661020 mField84;
+    Reference_00661020 mField88;
+    Reference_00661020 mField8c;
+    float mField90;
+    float mField94;
+    float mField98;
+    FilterMap_00661020 mMap;                      // +0x9c
+    FilterTable_00661020 mTable;                  // +0xb8
+    int mFielde0;
+    int mFielde4;
+    int mFielde8;
+    int mFieldec;
+    int mFieldf0;
+    int mFieldf4;
+    int mFieldf8;
+    int mFieldfc;
+    int mPad100[3];
+    bool mField10c;
+    FeedFilter_00661020();
+    virtual ~FeedFilter_00661020();
+    virtual void Slot00();
+    virtual bool HandleMessage(unsigned int id, void* message);
+};
 // @ 0x00661020
-void* cSPUIFeedFilter::ctor()
+FeedFilter_00661020::FeedFilter_00661020()
+    : mbField10(false), mFilterSet(true, gDefaultFilterKey_00661020), mField74(0),
+      mField90(0.0f), mField94(0.0f), mField98(0.0f),
+      mFielde0(0), mFielde4(0), mFielde8(0), mFieldec(0), mFieldf0(0), mFieldf4(0), mFieldf8(0), mFieldfc(0), mField10c(false)
 {
-    char* p = (char*)this;
-    *(void**)(p + 4) = (void*)0x13eb384;
-    *(void**)(p + 8) = (void*)0x13ec458;
-    *(void**)(p + 0xc) = 0;
-    *(void**)(p + 0) = (void*)0x14000e0;
-    *(void**)(p + 4) = (void*)0x14000d0;
-    *(void**)(p + 8) = (void*)0x14000c0;
-    *(char*)(p + 0x10) = 0;
-    *(void**)(p + 0x1c) = 0; *(void**)(p + 0x20) = 0; *(void**)(p + 0x24) = 0;
-    *(void**)(p + 0x30) = 0; *(void**)(p + 0x34) = 0; *(void**)(p + 0x38) = 0;
-    ((FillBuf*)(p + 0x44))->Set(1, *(int*)0x140042c);
-    *(void**)(p + 0x64) = 0; *(void**)(p + 0x68) = 0; *(void**)(p + 0x6c) = 0;
-    *(void**)(p + 0x70) = 0; *(void**)(p + 0x74) = 0; *(void**)(p + 0x78) = 0;
-    *(void**)(p + 0x7c) = 0; *(void**)(p + 0x80) = 0; *(void**)(p + 0x84) = 0;
-    *(void**)(p + 0x88) = 0; *(void**)(p + 0x8c) = 0;
-    *(float*)(p + 0x90) = 0.0f; *(float*)(p + 0x94) = 0.0f; *(float*)(p + 0x98) = 0.0f;
-    *(void**)(p + 0xa0 + 4) = 0; *(void**)(p + 0xa0 + 8) = 0; *(void**)(p + 0xa0 + 0xc) = 0;
-    *(void**)(p + 0xa4) = p + 0xa0;
-    *(void**)(p + 0xa8) = 0;
-    *(char*)(p + 0xac) = 0;
-    *(void**)(p + 0xb0) = 0;
-    *(void**)(p + 0xa0) = p + 0xa0;
-    *(float*)(p + 0xc8) = 1.0f;
-    *(float*)(p + 0xcc) = *(float*)0x1470f1c;
-    *(void**)(p + 0xc4) = 0;
-    *(void**)(p + 0xd0) = 0;
-    *(void**)(p + 0xc0) = (void*)1;
-    *(void**)(p + 0xbc) = (void*)0x154df28;
-    *(void**)(p + 0xe0) = 0; *(void**)(p + 0xe4) = 0; *(void**)(p + 0xe8) = 0;
-    *(void**)(p + 0xec) = 0; *(void**)(p + 0xf0) = 0; *(void**)(p + 0xf4) = 0;
-    *(void**)(p + 0xf8) = 0; *(void**)(p + 0xfc) = 0;
-    *(char*)(p + 0x10c) = 0;
-    return this;
 }
 
 // @ 0x00661180

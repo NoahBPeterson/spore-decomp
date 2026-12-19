@@ -1185,33 +1185,75 @@ void S99b5e0::f()
   *(int*)self = (int)g_14613b8;
 }
 
+struct StackAllocator_0099b660 {
+    char mData[0x24];
+    StackAllocator_0099b660(void* buffer, int size, void* allocate, void* release, void* context);   // 0x00928cd0
+    void Init(void* buffer, int size, void* allocate, void* release, void* context);   // 0x00928b00
+};
+struct ListNode_0099b660 {
+    ListNode_0099b660* mpNext;
+    ListNode_0099b660* mpPrev;
+    ListNode_0099b660() 
+    {
+        mpPrev = this;
+        mpNext = this;
+    }
+};
+struct RehashPolicy_0099b660 {
+    float mfMaxLoadFactor;
+    float mfGrowthFactor;
+    unsigned int mnNextResize;
+    RehashPolicy_0099b660(float maxLoadFactor) : mfMaxLoadFactor(maxLoadFactor), mfGrowthFactor(2.0f), mnNextResize(0) {}
+};
+extern "C" char gEmptyBuckets_0099b660[];   // 0x0154df28
+struct HashTable_0099b660 {
+    int mFunctors;
+    void** mpBucketArray;
+    unsigned int mnBucketCount;
+    unsigned int mnElementCount;
+    RehashPolicy_0099b660 mRehashPolicy;
+    int mAllocator;
+    HashTable_0099b660() : mRehashPolicy(1.0f)
+    {
+        mnBucketCount = 1;
+        mpBucketArray = (void**)gEmptyBuckets_0099b660;
+        mnElementCount = 0;
+        mRehashPolicy.mnNextResize = 0;
+    }
+};
+struct XmlReaderState_0099b660 {
+    virtual void Slot0();
+    StackAllocator_0099b660 mNodes;   // +0x04
+    StackAllocator_0099b660 mText;   // +0x28
+    int mField4C;   // +0x4c
+    int mField50;   // +0x50
+    unsigned int mField54;   // +0x54
+    int mField58;   // +0x58
+    ListNode_0099b660 mList;   // +0x5c
+    HashTable_0099b660 mTable;   // +0x64
+    int mField84;   // +0x84
+    int mField88;   // +0x88
+    int mField8C;   // +0x8c
+    int mField90;   // +0x90
+    int mField94;   // +0x94
+    XmlReaderState_0099b660(int a, int b, int c, int d, int e);
+};
 // @ 0x0099b660
-S99b660* S99b660::f(int a, int b, int c, int d, int e)
+XmlReaderState_0099b660::XmlReaderState_0099b660(int a, int b, int c, int d, int e)
+    : mNodes(0, -1, 0, 0, 0),
+      mText(0, -1, 0, 0, 0),
+      mField4C(d),
+      mField50(e),
+      mField54(0xef54054c),
+      mField58(0)
 {
-  char* self = (char*)this;
-  *(int*)self = (int)0x1446c44;
-  ((S928cd0*)(self + 4))->init(0, -1, 0, 0, 0);
-  ((S928cd0*)(self + 0x28))->init(0, -1, 0, 0, 0);
-  *(int*)(self + 0x4c) = d;
-  *(int*)(self + 0x50) = e;
-  *(int*)(self + 0x54) = (int)0xef54054c;
-  *(int*)(self + 0x58) = 0;
-  *(int*)(self + 0x60) = (int)(self + 0x5c);
-  *(int*)(self + 0x5c) = (int)(self + 0x5c);
-  *(int*)(self + 0x74) = 0x3f800000;
-  *(int*)(self + 0x78) = 0x40000000;
-  *(int*)(self + 0x6c) = 1;
-  *(int*)(self + 0x68) = (int)0x154df28;
-  *(int*)(self + 0x70) = 0;
-  *(int*)(self + 0x7c) = 0;
-  *(int*)(self + 0x94) = a;
-  *(int*)(self + 0x84) = b;
-  *(int*)(self + 0x88) = c;
-  *(int*)(self + 0x8c) = 0;
-  *(int*)(self + 0x90) = 0;
-  ((S928b00*)(self + 0x28))->init(0, 0, 0, 0, 0);
-  ((S928b00*)(self + 4))->init(0, 0, 0, 0, 0);
-  return this;
+    mField84 = b;
+    mField88 = c;
+    mField8C = 0;
+    mField90 = 0;
+    mField94 = a;
+    mText.Init(0, 0, 0, 0, 0);
+    mNodes.Init(0, 0, 0, 0, 0);
 }
 
 // @ 0x0099b730

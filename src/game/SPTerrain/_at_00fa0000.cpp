@@ -824,38 +824,88 @@ void DecalEntryVector::push_back(const DecalEntry& value)
     }
 }
 
+struct DecalBox_00fadac0 {
+    float mMinX, mMinY, mMaxX, mMaxY;
+    DecalBox_00fadac0(const DecalBox_00fadac0& other) : mMinX(other.mMinX), mMinY(other.mMinY), mMaxX(other.mMaxX), mMaxY(other.mMaxY) {}
+};
+struct DecalFace_00fadac0 {
+    int mnFace;   // +0x00
+    DecalBox_00fadac0 mBox;   // +0x04
+};
+DecalFace_00fadac0* CopyFaces_00fadac0(DecalFace_00fadac0* first, DecalFace_00fadac0* last, DecalFace_00fadac0* result);   // 0x00fad0a0
+struct DecalFaceVector_00fadac0 {
+    DecalFace_00fadac0* mpBegin;   // +0x00
+    DecalFace_00fadac0* mpEnd;   // +0x04
+    unsigned int size() const { return (unsigned int)(mpEnd - mpBegin); }
+    DecalFace_00fadac0* erase(DecalFace_00fadac0* first, DecalFace_00fadac0* last)
+    {
+        CopyFaces_00fadac0(last, mpEnd, first);
+        mpEnd -= (last - first);
+        return first;
+    }
+    DecalFace_00fadac0& operator[](unsigned int index) { return *(mpBegin + index); }
+    void clear() { erase(mpBegin, mpEnd); }
+};
+struct DecalSurface_00fadac0 {
+    virtual void Slot0();
+    virtual void Slot1();
+    virtual void Slot2();
+    virtual void* GetTarget();   // +0x0c
+    void MergeFaceBox(int face, DecalBox_00fadac0 box);   // 0x00f98620
+};
+struct DecalTexture_00fadac0 {
+    void* mpVtable;   // +0x00
+    unsigned int mnFlags;   // +0x04
+    volatile long mnRefCount;   // +0x08
+    void Release()
+    {
+        volatile long* const count = &mnRefCount;
+        _InterlockedDecrement(count);
+        if (_InterlockedExchangeAdd(count, 0) < 1)
+            _InterlockedIncrement(count);
+        else
+            _InterlockedExchangeAdd(count, 0);
+    }
+};
+struct DecalTexturePtr_00fadac0 {
+    DecalTexture_00fadac0* mpObject;
+    void Reset()
+    {
+        DecalTexture_00fadac0* const old = mpObject;
+        if (old) {
+            mpObject = 0;
+            old->Release();
+        }
+    }
+};
+struct SphereDecal_00fadac0 {
+    char mPad00[0x74];
+    int mnIndex;   // +0x74
+    DecalSurface_00fadac0* mpSurface;   // +0x78
+    void* mpOwner;   // +0x7c
+    DecalFaceVector_00fadac0 mFaces;   // +0x80
+    char mPad88[0x30];
+    unsigned int mnFlags;   // +0xb8
+    char mPadBC[0x6c];
+    DecalTexturePtr_00fadac0 mTexture;   // +0x128
+};
+static inline bool TestFlag_00fadac0(unsigned int flags, int bit) { return ((flags >> bit) & 1) != 0; }
 // @ 0x00fadac0
 void cTerrainSphereDecal::Uninit()
 {
-    if ((m_b8 >> 3 & 1) == 0) {
-        if ((m_b8 >> 4 & 1) != 0)
-            ((DecalHost*)this)->DetachDecal();
-    } else {
-        if ((u32)(((char*)m_84 - (char*)m_80) / 0x14) != 0) {
-            u32 i = 0;
-            do {
-                cDecalHost* host = (cDecalHost*)m_78;
-                if (host->GetTarget())
-                    host->MergeFaceBox(m_80[i].m_box, m_80[i].m_index);
-                host = (cDecalHost*)m_78;
-                ++i;
-            } while (i < (u32)(((char*)m_84 - (char*)m_80) / 0x14));
+    SphereDecal_00fadac0* const self = (SphereDecal_00fadac0*)this;
+    if (TestFlag_00fadac0(self->mnFlags, 3)) {
+        for (unsigned int i = 0; i < self->mFaces.size(); ++i) {
+            if (self->mpSurface->GetTarget())
+                self->mpSurface->MergeFaceBox(self->mFaces[i].mnFace, self->mFaces[i].mBox);
         }
-    }
-    CopyBoxElems((BoxElem const*)m_84, (BoxElem const*)m_84, (BoxElem*)m_80);
-    m_84 -= (int)((char*)m_84 - (char*)m_80) / 0x14;
-    m_78 = 0;
-    m_7c = 0;
-    if (m_128) {
-        volatile long* p = (volatile long*)((char*)m_128 + 8);
-        m_128 = 0;
-        _InterlockedDecrement(p);
-        if (_InterlockedExchangeAdd(p, 0) >= 1)
-            _InterlockedExchangeAdd(p, 0);
-        else
-            _InterlockedExchangeAdd(p, 1);
-    }
-    m_74 = -1;
+    } else if (TestFlag_00fadac0(self->mnFlags, 4))
+        ((DecalHost*)this)->DetachDecal();
+    self->mFaces.clear();
+    self->mpSurface = 0;
+    self->mpOwner = 0;
+    self->mTexture.Reset();
+    self->mnIndex = -1;
 }
 
 // @ 0x00fadc20

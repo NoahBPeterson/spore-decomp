@@ -24,50 +24,93 @@ extern wchar16* gEmptyString16;                 // 0x01667bac  eastl::gEmptyStri
 extern "C" void* FUN_0068d840(void*, const wchar16*, int, int); // 0x0068d840  SPKeyFromName
 extern wchar16* gEmptyString16;                 // 0x01667bac  eastl::gEmptyString16
 
-// @ 0x00f94df0
-extern "C" void __fastcall FUN_00f94df0(void* self, int, EA::ArgScript::cArguments* args)
-{
-    char const* const* mainArgs = args->MainArguments(1);
-
-    char* d = (char*)operator new[](0x18, "Swarm", 0, 0, 0, 0);
-    char* desc = 0;
-    if (d) {
-        *(uint32_t*)(d + 4) = 0;
-        *(void**)(d + 0) = (void*)0x1453948;
-        *(uint32_t*)(d + 8) = 0;
-        *(uint32_t*)(d + 0xc) = 0;
-        *(uint32_t*)(d + 0x10) = 0;
-        *(uint32_t*)(d + 0x14) = 0;
-        ++*(uint32_t*)(d + 4);
-        desc = d;
-    }
-
-    void* str[3];
-    str[0] = gEmptyString16; str[1] = gEmptyString16; str[2] = (void*)0x1667bae;
-    ((eastl::string16*)str)->sprintf((const wchar_t*)0x13f3da0, mainArgs[0]);
-    FUN_0068d840(desc + 0xc, (const wchar16*)str[0], 0, 0);
-
-    if (args->HasFlag("loop"))
-        *(uint32_t*)(desc + 8) |= 1;
-    if (args->HasFlag("noOverlap"))
-        *(uint32_t*)(desc + 8) |= 4;
-    if (args->HasFlag("hardStop"))
-        *(uint32_t*)(desc + 8) |= 4;
-    if (args->HasFlag("hardStart"))
-        *(uint32_t*)(desc + 8) |= 2;
-    if (args->HasFlag("noStop"))
-        *(uint32_t*)(desc + 8) |= 8;
-    if (args->HasFlag("overlap"))
-        *(uint32_t*)(desc + 8) |= 8;
-
-    static_cast<cEffectsParserAnon*>(*(void**)((char*)self + 0xc))->AddAnonDescription(args, 0x21, desc, false);
-
-    if (str[0] && str[0] != (void*)0x1667bac)
-        operator delete[](str[0]);
-    if (desc) {
-        if (--*(uint32_t*)(desc + 4) == 0) {
-            *(uint32_t*)(desc + 4) = 1;
-            ((FnVI)(*(void***)desc)[0 / 4])(desc, 1);
+inline void* operator new(unsigned int, void* place) { return place; }
+extern wchar_t gEmptyString_00f94df0[];          // 0x01667bac
+struct Counted_00f94df0 {
+    int mnRefCount;                       // +0x04
+    Counted_00f94df0() : mnRefCount(0) {}
+    virtual ~Counted_00f94df0() {}
+    void AddRef() { ++mnRefCount; }
+    void Release()
+    {
+        const int count = mnRefCount-- - 1;
+        if (count == 0) {
+            mnRefCount = 1;
+            delete this;
         }
     }
+};
+struct Flags_00f94df0 {
+    unsigned int mnValue;
+    Flags_00f94df0() : mnValue(0) {}
+    Flags_00f94df0& operator|=(unsigned int bits)
+    {
+        mnValue |= bits;
+        return *this;
+    }
+};
+struct ResourceKey_00f94df0 {
+    unsigned int mInstance;
+    unsigned int mType;
+    unsigned int mGroup;
+    ResourceKey_00f94df0() : mInstance(0), mType(0), mGroup(0) {}
+};
+struct Sequence_00f94df0 : Counted_00f94df0 {
+    Flags_00f94df0 mFlags;                 // +0x08
+    ResourceKey_00f94df0 mKey;             // +0x0c
+    virtual ~Sequence_00f94df0();
+};
+struct SequencePtr_00f94df0 {
+    Sequence_00f94df0* mpObject;
+    SequencePtr_00f94df0(Sequence_00f94df0* object) : mpObject(object)
+    {
+        if (mpObject)
+            mpObject->AddRef();
+    }
+    ~SequencePtr_00f94df0()
+    {
+        if (mpObject)
+            mpObject->Release();
+    }
+    Sequence_00f94df0* operator->() const { return mpObject; }
+};
+struct String_00f94df0 {
+    wchar_t* mpBegin;
+    wchar_t* mpEnd;
+    wchar_t* mpCapacity;
+    unsigned int mAllocator;
+    String_00f94df0() : mpBegin(gEmptyString_00f94df0), mpEnd(gEmptyString_00f94df0), mpCapacity(gEmptyString_00f94df0 + 1) {}
+    ~String_00f94df0()
+    {
+        if ((mpCapacity - mpBegin) > 1 && mpBegin)
+            operator delete[](mpBegin);
+    }
+    String_00f94df0& sprintf(const wchar_t* format, ...);   // 0x0041e050
+};
+struct SequenceCommand_00f94df0 {
+    virtual void Execute(EA::ArgScript::cArguments* arguments);
+    char mPad04[8];
+    cEffectsParserAnon* mpParser;         // +0x0c
+};
+// @ 0x00f94df0
+void SequenceCommand_00f94df0::Execute(EA::ArgScript::cArguments* arguments)
+{
+    const char* const* names = arguments->MainArguments(1);
+    SequencePtr_00f94df0 sequence(new (operator new[](0x18, "Swarm", 0, 0, 0, 0)) Sequence_00f94df0);
+    String_00f94df0 name;
+        name.sprintf(L"%hs", names[0]);
+        FUN_0068d840(&sequence->mKey, (const wchar16*)name.mpBegin, 0, 0);
+        if (arguments->HasFlag("loop"))
+            sequence->mFlags |= 1;
+        if (arguments->HasFlag("noOverlap"))
+            sequence->mFlags |= 4;
+        if (arguments->HasFlag("hardStop"))
+            sequence->mFlags |= 4;
+        if (arguments->HasFlag("hardStart"))
+            sequence->mFlags |= 2;
+        if (arguments->HasFlag("noStop"))
+            sequence->mFlags |= 8;
+        if (arguments->HasFlag("overlap"))
+            sequence->mFlags |= 8;
+        mpParser->AddAnonDescription(arguments, 0x21, sequence.mpObject, false);
 }

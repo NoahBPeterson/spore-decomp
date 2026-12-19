@@ -1578,49 +1578,57 @@ void VecCore::grow(void* p, void* value)
     begin = (void*)cap2;
 }
 
-// @ 0x008d4520
-void Rect20Vec::push_back(int* out, int* value)
-{
-    int* e = end;
-    if (e != cap) {
-        if (out <= value && value < e)
-            value += 5;
-        if (e != 0) {
-            e[0] = e[-5]; e[1] = e[-4]; e[2] = e[-3]; e[3] = e[-2]; e[4] = e[-1];
-        }
-        FUN_00c50ad0(out, end - 5, end);
-        out[0] = value[0]; out[1] = value[1]; out[2] = value[2];
-        out[3] = value[3]; out[4] = value[4];
-        end += 5;
-        return;
-    }
-
-    int n = (int)(((char*)e - (char*)begin) / 0x14);
-    int capacity = n;
-    int* p;
-    if (capacity == 0) {
-        capacity = 1;
-    } else {
-        capacity = capacity * 2;
-    }
-    if (capacity == 0)
-        p = 0;
-    else
-        p = (int*)alloc->allocate((unsigned)(capacity * 0x14), 0, name);
-
+struct Record_008d4520 {
+    int mValues[5];
+};
+struct CoreAllocator_008d4520 {
+    virtual void Slot0();
+    virtual void Slot1();
+    virtual void* Alloc(unsigned int size, const char* name, unsigned int flags);   // +0x08
+    virtual void Free(void* block, unsigned int size);   // +0x0c
+};
+Record_008d4520* CopyBackward_008d4520(Record_008d4520* first, Record_008d4520* last, Record_008d4520* resultEnd);   // 0x00c50ad0
+Record_008d4520* ImplUninitializedCopy_008d4520(Record_008d4520* first, Record_008d4520* last, Record_008d4520* result);   // 0x00951bb0
+inline Record_008d4520* UninitializedCopy_008d4520(Record_008d4520* first, Record_008d4520* last, Record_008d4520* result) { return ImplUninitializedCopy_008d4520(first, last, result); }
+inline void* operator new(size_t, Record_008d4520* where) { return where; }
+struct RecordVector_008d4520 {
+    Record_008d4520* mpBegin;   // +0x00
+    Record_008d4520* mpEnd;   // +0x04
+    Record_008d4520* mpCapacity;   // +0x08
+    CoreAllocator_008d4520* mpAllocator;   // +0x0c
+    unsigned int mnAllocatorFlags;   // +0x10
+    Record_008d4520* Allocate(unsigned int n) { return n ? (Record_008d4520*)mpAllocator->Alloc(n * sizeof(Record_008d4520), 0, mnAllocatorFlags) : 0; }
+    void Free(Record_008d4520* block, unsigned int n)
     {
-        int* r = uninitialized_copy_Rec20(begin, out, p);
-        if (r != 0) {
-            r[0] = value[0]; r[1] = value[1]; r[2] = value[2];
-            r[3] = value[3]; r[4] = value[4];
-        }
-        int* ne = uninitialized_copy_Rec20(out, end, r + 5);
-        int* b = begin;
-        if (b != 0)
-            alloc->deallocate(b, (unsigned)(((char*)cap - (char*)b) / 0x14 * 0x14));
-        begin = p;
-        end = ne;
-        cap = (int*)((char*)p + capacity * 0x14);
+        if (block)
+            mpAllocator->Free(block, n * sizeof(Record_008d4520));
+    }
+    static unsigned int GetNewCapacity(unsigned int n) { return (n > 0) ? (2 * n) : 1; }
+    void DoInsertValue(Record_008d4520* position, const Record_008d4520& value);
+};
+// @ 0x008d4520
+void RecordVector_008d4520::DoInsertValue(Record_008d4520* position, const Record_008d4520& value)
+{
+    if (mpEnd != mpCapacity) {
+        const Record_008d4520* source = &value;
+        if (source >= position && source < mpEnd)
+            ++source;
+        new (mpEnd) Record_008d4520(*(mpEnd - 1));
+        CopyBackward_008d4520(position, mpEnd - 1, mpEnd);
+        *position = *source;
+        ++mpEnd;
+    } else {
+        const unsigned int oldSize = (unsigned int)(mpEnd - mpBegin);
+        const unsigned int newSize = GetNewCapacity(oldSize);
+        Record_008d4520* const newBegin = Allocate(newSize);
+        Record_008d4520* newEnd = UninitializedCopy_008d4520(mpBegin, position, newBegin);
+        new (newEnd) Record_008d4520(value);
+        ++newEnd;
+        newEnd = UninitializedCopy_008d4520(position, mpEnd, newEnd);
+        Free(mpBegin, (unsigned int)(mpCapacity - mpBegin));
+        mpBegin = newBegin;
+        mpEnd = newEnd;
+        mpCapacity = newBegin + newSize;
     }
 }
 

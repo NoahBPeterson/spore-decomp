@@ -21,3 +21,4 @@
 ../src/game/SPEngine/_at_00760000.cpp  ??0Resource_0076b660@@QAE@XZ  0076b660  /O2 /MD /Gy /TP /EHsc /GS- /Isrc/game/include
 ../src/game/SPEngine/_at_00760000.cpp  ??0Resource_0076b350@@QAE@XZ  0076b350  /O2 /MD /Gy /TP /EHsc /GS- /Isrc/game/include
 ../src/game/SPEngine/_at_00760000.cpp  ?MakeObj762f30@@YGPAXPBH@Z  00762f30  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/SPEngine/_at_00760000.cpp  ?TeardownLightArrays@@YAXHPAPAX@Z  00762d70  /O2 /MD /Gy /EHsc /TP /GS- /EHsc /GS- /Isrc/game/include

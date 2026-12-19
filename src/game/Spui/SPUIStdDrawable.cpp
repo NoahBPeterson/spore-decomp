@@ -304,43 +304,78 @@ void StdDrawableImageInfo::GetSerializationInfo(SerInfo &info)
 }
 #pragma optimize("", on)
 
-// @ 0x00830950
-SPUIStdDrawable *SPUIStdDrawable::Construct()
-{
-    StdDrawableImageInfo *def = &mDefaultImageInfo;
-    ConstructBase();
-    DrawableVptrs *vptrs = reinterpret_cast<DrawableVptrs *>(this);
-    vptrs->vptr0 = &g_vtblDrawable;
-    vptrs->vptr4 = &g_vtblDrawableSec;
-    vptrs->vptrC = &g_vtblDrawableThr;
-    def->Construct();
-
-    for (int i = 0; i < 8; ++i)
-        mImageInfos[i].mpObject = 0;
-    mbHasUserDefaults = 0;
-    mDrawParams[0] = 0;
-    mDrawParams[1] = 0;
-    mDrawParams[2] = 0;
-    mDrawParams[3] = 0xffffffff;
-    mDrawArea.mLeft = 0.0f;
-    mDrawArea.mTop = 0.0f;
-    mDrawArea.mRight = 0.0f;
-    mDrawArea.mBottom = 0.0f;
-    mOODrawAreaSize.x = 1.0f;
-    mOODrawAreaSize.y = 1.0f;
-
-    def->AddRef();
-    for (int i = 0; i < 8; ++i) {
-        StdDrawableImageInfo *old = mImageInfos[i].mpObject;
-        if (def != old) {
-            if (def)
-                def->AddRef();
-            mImageInfos[i].mpObject = def;
+struct DrawableFirst_00830950 {
+    virtual void Slot0();
+};
+struct DrawableSecond_00830950 {
+    virtual void Slot0();
+    int mField8;   // +0x08
+};
+struct DrawableThird_00830950 {
+    virtual void Slot0();
+};
+struct Drawable_00830950 : DrawableFirst_00830950, DrawableSecond_00830950, DrawableThird_00830950 {
+    char mData[0x6c];
+    Drawable_00830950();   // 0x00988420
+};
+struct ImageInfo_00830950 {
+    virtual void AddRef();
+    virtual void Release();
+    char mData[0x94];
+    ImageInfo_00830950();   // 0x00830810
+};
+struct ImageRef_00830950 {
+    ImageInfo_00830950* mpObject;
+    ImageRef_00830950() : mpObject(0) {}
+    ImageRef_00830950& operator=(ImageInfo_00830950* object)
+    {
+        ImageInfo_00830950* const old = mpObject;
+        if (object != old) {
+            if (object)
+                object->AddRef();
+            mpObject = object;
             if (old)
                 old->Release();
         }
+        return *this;
     }
-    return this;
+};
+struct Area_00830950 {
+    float mLeft, mTop, mRight, mBottom;
+    Area_00830950(float left, float top, float right, float bottom) : mLeft(left), mTop(top), mRight(right), mBottom(bottom) {}
+};
+struct Size_00830950 {
+    float x, y;
+    Size_00830950(float a, float b) : x(a), y(b) {}
+};
+struct Params_00830950 {
+    int mValues[3];
+    unsigned int mColor;
+    Params_00830950()
+    {
+        mValues[0] = 0;
+        mValues[1] = 0;
+        mValues[2] = 0;
+        mColor = 0xffffffff;
+    }
+};
+struct StdDrawable_00830950 : Drawable_00830950 {
+    ImageInfo_00830950 mDefaultImage;   // +0x7c
+    ImageRef_00830950 mImages[8];   // +0x114
+    bool mbHasUserDefaults;   // +0x134
+    Params_00830950 mDrawParams;   // +0x138
+    Area_00830950 mDrawArea;   // +0x148
+    Size_00830950 mDrawSize;   // +0x158
+    virtual void Slot0();
+    StdDrawable_00830950();
+};
+// @ 0x00830950
+StdDrawable_00830950::StdDrawable_00830950()
+    : mbHasUserDefaults(false), mDrawArea(0.0f, 0.0f, 0.0f, 0.0f), mDrawSize(1.0f, 1.0f)
+{
+    mDefaultImage.AddRef();
+    for (int i = 0; i < 8; ++i)
+        mImages[i] = &mDefaultImage;
 }
 
 // @ 0x00830af0

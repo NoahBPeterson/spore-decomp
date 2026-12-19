@@ -669,18 +669,30 @@ Group_00a14380::~Group_00a14380()
 // @ 0x00a144c0 ??0?$FixedHashMap@$0DC@$0M@$0DD@U?$HashTable@$0DC@$0M@$03@FixedHash@@@FixedHash@@QAE@ABUKeyHash@1@ABUKeyEqual@1@@Z
 template FixedHash::FixedHashMap<50, 12>::FixedHashMap(const FixedHash::KeyHash&, const FixedHash::KeyEqual&);
 
+struct Mixable_00a145c0 {
+    virtual void Slot0();
+};
+struct Counted_00a145c0 {
+    int mnRefCount;   // +0x04
+    Counted_00a145c0() : mnRefCount(0) {}
+    virtual ~Counted_00a145c0() {}
+};
+typedef FixedHash::FixedHashMap<200, 12> MixeeTable_00a145c0;     // 0x00a2f210
+typedef FixedHash::FixedHashMap<50, 12> RegisterTable_00a145c0;   // 0x00a144c0
+struct Group_00a145c0 : Mixable_00a145c0, Counted_00a145c0 {
+    u32 mId;   // +0x0c
+    u32 mPauseCount;   // +0x10
+    MixeeTable_00a145c0 mMixees;   // +0x14
+    RegisterTable_00a145c0 mRegisters;   // +0x1004
+    RegisterTable_00a145c0 mAggregates;   // +0x143c
+    virtual void Slot0();
+    Group_00a145c0(u32 id);
+    virtual ~Group_00a145c0();
+};
 // @ 0x00a145c0
-Group::Group(u32 id)
+Group_00a145c0::Group_00a145c0(u32 id)
+    : mId(id), mPauseCount(0)
 {
-    mRefVtbl = (void*)0x13ef094;
-    mRefCount = 0;
-    mId = id;
-    mPauseCount = 0;
-    mVtbl = (void*)0x1449454;
-    mRefVtbl = (void*)0x1449450;
-    new (&mMixees) FHT1(id, id);
-    new (&mRegisters) HTable28(id, id);
-    new (&mAggregates) HTable28(id, id);
 }
 
 // @ 0x00a14680

@@ -415,18 +415,31 @@ unsigned int StreamDecompressionZLib::GetPosition(int positionType) const
 }
 }}  // namespace EA::IO
 
+static __forceinline void AssignStream_0067d550(EA::IO::IStream_s0067_d550*& reference, EA::IO::IStream_s0067_d550* stream)
+{
+  EA::IO::IStream_s0067_d550* const old = reference;
+  if (stream != old) {
+    if (stream)
+      stream->AddRef();
+    reference = stream;
+    if (old)
+      old->Release();
+  }
+}
+
 // @ 0x0067d550
 bool EA::IO::StreamCompressionZLib_s0067_d550::Open(IStream_s0067_d550* pStream, int nHint)
 {
   bool result = false;
   if (pStream) {
     if (nHint != -1) mHint = nHint;
-    mOutputStream = pStream;
-    bool wasInited = mbInited;
+    AssignStream_0067d550(mOutputStream.mpObject, pStream);
+    const bool wasInited = mbInited;
     if (((EA::IO::StreamCompressionZLib*)this)->InitPointers()) {
-      if (!wasInited) {
-        if (mFormat == kCompressedFormatGZip) {
-          deflateInit2_(mpZLibStream, mHint, 8, -15, 8, 1, "1.2.3", sizeof(z_stream_s));
+      if (wasInited)
+        result = (deflateReset(mpZLibStream) == 0);
+      else if (mFormat == kCompressedFormatGZip) {
+          result = (deflateInit2_(mpZLibStream, mHint, 8, -15, 8, 1, "1.2.3", sizeof(z_stream_s)) == 0);
           uint8_t hdr[10];
           hdr[0] = 0x1f;
           hdr[1] = 0x8b;
@@ -441,14 +454,8 @@ bool EA::IO::StreamCompressionZLib_s0067_d550::Open(IStream_s0067_d550* pStream,
           mOutputStream.mpObject->Write(hdr, 10);
           mInputSize = 0;
           mInputCRC = crc32(0, 0, 0);
-          result = (mFormat == kCompressedFormatGZip);
-        } else {
-          result = (deflateInit2_(mpZLibStream, mHint, 8, 15, 8, 1, "1.2.3",
-                                  sizeof(z_stream_s)) == 0);
-        }
-      } else {
-        result = (deflateReset(mpZLibStream) == 0);
-      }
+      } else
+        result = (deflateInit2_(mpZLibStream, mHint, 8, 15, 8, 1, "1.2.3", sizeof(z_stream_s)) == 0);
     }
   }
   mbOpen = result;

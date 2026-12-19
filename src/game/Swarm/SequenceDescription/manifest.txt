@@ -1,1 +1,2 @@
 # source  symbol  va  flags
+../src/game/Swarm/SequenceDescription.cpp  ?Execute@SequenceCommand_00f94df0@@UAEXPAVcArguments@ArgScript@EA@@@Z  00f94df0  /O2 /GS- /MD /Gy /TP /arch:SSE /Isrc/game/include

@@ -71,19 +71,17 @@ void   UpdateCancelCount(EASemaphoreData* d, int n); // fwd
 void EASemaphoreData::UpdateCancelCount(int n)
 {
     if (n > 0) {
-        int cmp = mnCount;
-        while (cmp < 0) {
-            int ex = cmp + n;
-            if (ex > 0)
-                ex = 0;
-            LONG old = InterlockedCompareExchange((volatile LONG*)&mnCount, ex, cmp);
-            if (old == cmp) {
-                n = n + (old - ex);
+        int count = mnCount;
+        while (count < 0) {
+            int next = count + n;
+            if (next > 0)
+                next = 0;
+            const int previous = count;
+            count = InterlockedCompareExchange((volatile LONG*)&mnCount, next, count);
+            if (count == previous) {
+                n += count - next;
                 break;
             }
-            cmp = old;
-            if (old >= 0)
-                break;
         }
         if (n > 0)
             InterlockedExchangeAdd((volatile LONG*)&mnCancelCount, n);

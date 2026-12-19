@@ -53,52 +53,50 @@ struct DropShadowText {
 };
 // ---- items of slice s0096e3a0 end
 
+static inline void RaiseTo_0096e3a0(float& value, float minimum)
+{
+    if (minimum > value)
+        value = minimum;
+}
 // @ 0x0096e3a0
 void __cdecl CopyWithQualityAdjustment(ShadowDesc* dst, ShadowDesc* src, int quality)
 {
     *dst = *src;
-    int q = g_sQuality[quality];
-    bool halve = false;
-    if (q >= 2) {
-        if (q != 2)
-            return;
-        halve = true;
-    } else if (q == 1) {
-        dst->f04 += 1;
-        if (dst->f04 > 9) dst->f04 = 9;
-        dst->SetMode2((int)dst->f04);
-        dst->f00 = 0;
-        dst->f14 = 0.0f;
-        dst->f18 = 0.0f;
-        if (0.0f < src->f14)
-            dst->f0c = 1.0f;
-        if (src->f18 <= 0.0f)
-            return;
-        dst->f10 = 1.0f;
-        return;
-    } else if (q == (int)0xcfffffff) {
-        halve = true;
-    } else if (q != 0) {
-        return;
-    } else {
+    switch (g_sQuality[quality]) {
+    case 0:
         dst->f00 = 0;
         dst->f14 = 0.0f;
         dst->f0c = 0.0f;
         dst->f10 = 0.0f;
         dst->f18 = 0.0f;
         return;
-    }
-    if (halve) {
-        dst->f04 += 2;
-        if (dst->f04 > 9) dst->f04 = 9;
+    case 1:
+        ++dst->f04;
+        if (dst->f04 > 9)
+            dst->f04 = 9;
         dst->SetMode2((int)dst->f04);
         dst->f00 = 0;
-        dst->f14 = (float)iat_floor((double)(src->f14 * 0.5f));
-        dst->f18 = (float)iat_floor((double)(src->f18 * 0.5f));
-        if (0.0f < src->f14 && 1.0f > dst->f14)
-            dst->f14 = 1.0f;
-        if (0.0f < src->f18 && 1.0f > dst->f18)
-            dst->f18 = 1.0f;
+        dst->f14 = 0.0f;
+        dst->f18 = 0.0f;
+        if (src->f14 > 0.0f)
+            dst->f0c = 1.0f;
+        if (src->f18 > 0.0f)
+            dst->f10 = 1.0f;
+        break;
+    case 2:
+    case (int)0xcfffffff:
+        dst->f04 += 2;
+        if (dst->f04 > 9)
+            dst->f04 = 9;
+        dst->SetMode2((int)dst->f04);
+        dst->f00 = 0;
+        dst->f14 = (float)iat_floor(src->f14 * 0.5f);
+        dst->f18 = (float)iat_floor(src->f18 * 0.5f);
+        if (src->f14 > 0.0f)
+            RaiseTo_0096e3a0(dst->f14, 1.0f);
+        if (src->f18 > 0.0f)
+            RaiseTo_0096e3a0(dst->f18, 1.0f);
+        break;
     }
 }
 

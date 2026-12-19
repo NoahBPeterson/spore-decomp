@@ -50,3 +50,4 @@
 ../src/game/SPEditors/SPSwatchStrategies.cpp  ?DoMessage@cSPSwatch_s005f_2780@SP@@UAE_NPAVIWindow_s005f_2780@UTFWin@EA@@ABUMessage_s005f_2780@45@@Z  005f27c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPSwatchStrategies.cpp  ??1cSPSwatch_s005f_6df0@SP_s005f_6df0@mig005f_6df0@@UAE@XZ  005f6df0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPSwatchStrategies.cpp  ??0cSPAnimatedSwatch_s005f_6df0@SP_s005f_6df0@mig005f_6df0@@QAE@XZ  005f7380  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPSwatchStrategies.cpp  ?GetThumbnailCameraID@SP@@YAIII@Z  005f36d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

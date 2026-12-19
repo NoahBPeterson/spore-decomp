@@ -4344,38 +4344,70 @@ template <typename T> void vector_s005f_2780<T>::DoDestroyValues(T* first, T* la
 }
 }  // namespace eastl
 
+struct PropertyList_005f36d0 {
+    virtual void AddRef();
+    virtual void Release();
+};
+struct PropertyListPtr_005f36d0 {
+    PropertyList_005f36d0* mpObject;
+    PropertyListPtr_005f36d0() : mpObject(0) {}
+    ~PropertyListPtr_005f36d0()
+    {
+        if (mpObject)
+            mpObject->Release();
+    }
+    PropertyList_005f36d0** GetForWrite()
+    {
+        if (mpObject) {
+            PropertyList_005f36d0* const old = mpObject;
+            mpObject = 0;
+            old->Release();
+        }
+        return &mpObject;
+    }
+};
+struct PropertyManager_005f36d0 {
+    virtual void Slot0();
+    virtual void Slot1();
+    virtual void Slot2();
+    virtual void Slot3();
+    virtual void Slot4();
+    virtual void Slot5();
+    virtual void Slot6();
+    virtual void Slot7();
+    virtual void Slot8();
+    virtual void Slot9();
+    virtual void Slot10();
+    virtual bool GetPropertyList(int config, unsigned int group, PropertyList_005f36d0** result);   // +0x2c
+};
 // @ 0x005f36d0
 namespace SP {
-uint32_t GetThumbnailCameraID(uint32_t modelType, uint32_t unused)
+uint32_t GetThumbnailCameraID(uint32_t modelType, uint32_t alternate)
 {
+  uint32_t cameraID = 0xff4641e7;
   if (modelType == 0)
-    return 0xff4641e7;
+    return cameraID;
   uint32_t id = 0xffffffff;
   switch (modelType) {
     case 0x2399be55: id = 0x99e92f05; break;
     case 0x24682294: id = 0x7d433fad; break;
     case 0x2b978c46: id = 0x9ea3031a; break;
-    case 0x2f4e681b: return 0xff4641e7;
+    case 0x2f4e681b: return cameraID;
     case 0x3d97a8e4: id = 0xdfad9f51; break;
     case 0x438f6347: id = 0xbcd73e89; break;
     case 0x476a98c7: id = 0x98e03c0d; break;
-    case 0xb1b104: return 0xff4641e7;
-    case 0xe6bce5: return 0xff4641e7;
+    case 0xb1b104: return cameraID;
+    case 0xe6bce5: return cameraID;
   }
-  uint32_t cameraID = 0xff4641e7;
-  int config = SP::Editor::GetConfigFromModelType(id);
+  const int config = SP::Editor::GetConfigFromModelType(id);
   if (config != -1) {
-    cPropertyManager_s005f_36d0* pm = PropertyManager();
-    void* prop = 0;
-    bool flag = false;
-    pm->GetConfigProperty(config, DAT_0151c614, &prop, &flag);
-    if (prop) {
-      Key_s005f_36d0 k;
-      k.mInstance = 0;
-      k.mType = 0;
-      k.mGroup = 0;
-      if (SP::GetPropertyAsKey_006a1250((SP::cPropertyList const*)prop, flag ? 0xffedb73d : 0xb02d871c, (EA::ResourceMan::Key*)&k))
-        cameraID = k.mInstance;
+    PropertyListPtr_005f36d0 properties;
+    ((PropertyManager_005f36d0*)PropertyManager())->GetPropertyList(config, DAT_0151c614, properties.GetForWrite());
+    if (properties.mpObject) {
+      Key_s005f_36d0 key;
+      SP::GetPropertyAsKey_006a1250((SP::cPropertyList const*)properties.mpObject, (bool&)alternate ? 0x300db745 : 0xb02d871c, (EA::ResourceMan::Key*)&key);
+      if (key.mInstance)
+        cameraID = key.mInstance;
     }
   }
   return cameraID;

@@ -5,6 +5,7 @@
 // addresses retail relocates here, named so the build relocates them too
 extern "C" char g_1453948[];
 
+#include "fixed_hash_map.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include <intrin.h>
 #include "game/types.h"
@@ -1276,26 +1277,35 @@ void EA::Audio::Mixer::Release()
     }
 }
 
+typedef FixedHash::FixedHashMap<50, 12> VoiceTable_00a3d2a0;   // constructor 0x00a144c0
+struct VoiceManager_00a3d2a0 {
+    virtual void Slot00();
+    virtual void Slot04();
+    virtual void Slot08();
+    virtual void Slot0c();
+    virtual void Slot10();
+    virtual void Register(int first, int second, void* out);   // +0x14
+};
+struct Mixer_00a3d2a0 {
+    int mOwner;                             // +0x00
+    int mVoice;                             // +0x04
+    VoiceManager_00a3d2a0* mpVoiceManager;  // +0x08
+    VoiceTable_00a3d2a0 mTable;                                      // +0x0c
+    Mixer_00a3d2a0(int owner) : mOwner(owner), mVoice(0), mpVoiceManager((VoiceManager_00a3d2a0*)GetVoiceManager()) {}
+};
+struct MixerObject_00a3d2a0 {
+    char mPad00[0x28];
+    Mixer_00a3d2a0* mpMixer;                // +0x28
+};
 // @ 0x00a3d2a0
 int FUN_00a3d2a0(int a, int b, int c, int d)
 {
-    int r = EA::Audio::Eapd::pd_new((void*)spMixerClass);
-    int* m = (int*)EA::Audio::Eapd::getbytes(0x444, "EAPd/Mixer");
-    *(int**)(r + 0x28) = m;
-    if (m) {
-        *m = r;
-        m[1] = 0;
-        m[2] = GetVoiceManager();
-        ((HTable28Ctor*)(m + 3))->ctor(&c, &c);
-    } else {
-        m = 0;
-    }
-    *(int**)(r + 0x28) = m;
-    if (c == 1) {
-        int obj = m[2];
-        (*(void(__thiscall**)(int, int, int, int*))(VT(obj) + 0x14))(obj, *(int*)(d + 4), *(int*)(d + 8), m + 1);
-    }
-    return r;
+    MixerObject_00a3d2a0* const object = (MixerObject_00a3d2a0*)EA::Audio::Eapd::pd_new((void*)spMixerClass);
+    object->mpMixer = (Mixer_00a3d2a0*)EA::Audio::Eapd::getbytes(0x444, "EAPd/Mixer");
+    object->mpMixer = new (object->mpMixer) Mixer_00a3d2a0((int)object);
+    if (c == 1)
+        object->mpMixer->mpVoiceManager->Register(*(int*)(d + 4), *(int*)(d + 8), &object->mpMixer->mVoice);
+    return (int)object;
 }
 
 // @ 0x00a3d360
