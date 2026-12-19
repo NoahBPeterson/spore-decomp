@@ -313,7 +313,7 @@ static int CannotUseVertexBuffer_011f3540(u32 flags)
   {
     if ((flags & 0x400000) == 0)
       return 0;
-    if ((DevCapsManager::GetD3DCAPS9()[0xd4 / 4] & 1) != 0)
+    if (0 != (DevCapsManager::GetD3DCAPS9()[0xd4 / 4] & 1))
       return 0;
   }
   return 1;
