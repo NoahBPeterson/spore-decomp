@@ -1,1 +1,2 @@
 # source  symbol  va  flags
+../src/game/plugins/samplecapture.cpp  ?FUN_01139500@core@audio@rw@@YAHPAX@Z  01139500  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

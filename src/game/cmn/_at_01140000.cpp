@@ -49,10 +49,10 @@ struct SndDecoder {
     short        chans;    // +0x14
 
     void SetState(short* p);            // 0x1140380
-    void DecodeS16(int srcs, int n);    // 0x11402f0
-    void DecodeRaw(int srcs, int n);    // 0x11403b0
-    void DecodeSwap(int srcs, int n);   // 0x1140460
-    void DecodeMul(int srcs, int n);    // 0x1140560
+    int  DecodeS16(int srcs, int n);    // 0x11402f0
+    int  DecodeRaw(int srcs, int n);    // 0x11403b0
+    int  DecodeSwap(int srcs, int n);   // 0x1140460
+    int  DecodeMul(int srcs, int n);    // 0x1140560
     int  Setup(void* buf, int a, int n);// 0x1140530
     void* Dtor(unsigned char flags);    // 0x11404f0
 };
@@ -694,28 +694,21 @@ float F_01140290(void* p)
 }
 
 // @ 0x011402f0
-void SndDecoder::DecodeS16(int srcs, int n)
+int SndDecoder::DecodeS16(int srcs, int n)
 {
-    int c = count;
-    if (c == 0) return;
-    if (n < c) c = n;
-    int i = 0;
-    if (c > 0) {
-        do {
-            short s = 0;
-            if (chans > 0) {
-                do {
-                    short* d = (short*)(*(int*)(srcs + s * 4) + i * 2);
-                    dst = d;
-                    *d = (short)((*src - 0x80) * 0x100);
-                    src = src + 1;
-                    s++;
-                } while (s < chans);
-            }
-            i++;
-        } while (i < c);
+    if (count == 0)
+        return 0;
+    const int samples = n < count ? n : count;
+    short** const outputs = (short**)srcs;
+    for (int i = 0; i < samples; ++i) {
+        for (short s = 0; s < chans; ++s) {
+            dst = outputs[s] + i;
+            *dst = (short)((short)(*src - 0x80) * 0x100);
+            ++src;
+        }
     }
-    count = count - c;
+    count -= samples;
+    return samples;
 }
 
 // @ 0x01140380
@@ -725,46 +718,40 @@ void SndDecoder::SetState(short* p)
 }
 
 // @ 0x011403b0
-void SndDecoder::DecodeRaw(int srcs, int n)
+int SndDecoder::DecodeRaw(int srcs, int n)
 {
-    if (count == 0) return;
-    if (n > count) n = count;
-    count = count - n;
-    int i = 0;
-    while (n > 0) {
-        for (short s = 0; s < chans; s++) {
-            unsigned short* d = (unsigned short*)(*(int*)(srcs + s * 4) + i * 2);
-            dst = (short*)d;
-            *d = (unsigned short)((src[0] << 8) | src[1]);
-            src = src + 3;
+    if (count == 0)
+        return 0;
+    const int samples = n < count ? n : count;
+    short** const outputs = (short**)srcs;
+    for (int i = 0; i < samples; ++i) {
+        for (short s = 0; s < chans; ++s) {
+            dst = outputs[s] + i;
+            *dst = (short)(((unsigned short)src[0] << 8) | (unsigned short)src[1]);
+            src += 3;
         }
-        i++;
-        n--;
     }
-    volatile SndDecoder* keep = this;
-    if (keep == this) return;
+    count -= samples;
+    return samples;
 }
 
 // @ 0x01140460
-void SndDecoder::DecodeSwap(int srcs, int n)
+int SndDecoder::DecodeSwap(int srcs, int n)
 {
-    if (count == 0) return;
-    if (n > count) n = count;
-    count = count - n;
-    int i = 0;
-    while (n > 0) {
-        for (short s = 0; s < chans; s++) {
-            unsigned short* d = (unsigned short*)(*(int*)(srcs + s * 4) + i * 2);
-            dst = (short*)d;
-            unsigned short v = *(unsigned short*)src;
-            *d = (unsigned short)((v >> 8) | (v << 8));
-            src = src + 2;
+    if (count == 0)
+        return 0;
+    const int samples = n < count ? n : count;
+    short** const outputs = (short**)srcs;
+    for (int i = 0; i < samples; ++i) {
+        for (short s = 0; s < chans; ++s) {
+            dst = outputs[s] + i;
+            const unsigned short sample = *(unsigned short*)src;
+            *dst = (short)((unsigned short)(sample >> 8) | (unsigned short)(sample << 8));
+            src += 2;
         }
-        i++;
-        n--;
     }
-    volatile SndDecoder* keep = this;
-    if (keep == this) return;
+    count -= samples;
+    return samples;
 }
 
 // @ 0x011404f0
@@ -790,28 +777,21 @@ int SndDecoder::Setup(void* buf, int a, int n)
 }
 
 // @ 0x01140560
-void SndDecoder::DecodeMul(int srcs, int n)
+int SndDecoder::DecodeMul(int srcs, int n)
 {
-    int c = count;
-    if (c == 0) return;
-    if (n < c) c = n;
-    int i = 0;
-    if (c > 0) {
-        do {
-            short s = 0;
-            if (chans > 0) {
-                do {
-                    short* d = (short*)(*(int*)(srcs + s * 4) + i * 2);
-                    dst = d;
-                    *d = (short)((unsigned short)*src * 0x100);
-                    src = src + 1;
-                    s++;
-                } while (s < chans);
-            }
-            i++;
-        } while (i < c);
+    if (count == 0)
+        return 0;
+    const int samples = n < count ? n : count;
+    short** const outputs = (short**)srcs;
+    for (int i = 0; i < samples; ++i) {
+        for (short s = 0; s < chans; ++s) {
+            dst = outputs[s] + i;
+            *dst = (short)((unsigned short)*src * 0x100);
+            ++src;
+        }
     }
-    count = count - c;
+    count -= samples;
+    return samples;
 }
 
 // @ 0x011405e0
@@ -830,40 +810,74 @@ extern "C" int F_011405e0(int a, int val) throw(...)
     return handle;
 }
 
+struct Voice_01140650 {
+    short mnField00;
+    short mnField02;
+    short mLinks[8];                 // +0x04
+    char mPad14[8];
+    unsigned short mnSpeaker;        // +0x1c
+    char mPad1e;
+    bool mbDirect;                   // +0x1f
+    char mPad20[3];
+    unsigned char mnLinkCount;       // +0x23
+    char mPad24[0x24];
+    float mfVolume;                  // +0x48
+    char mPad4c[0x17];
+    signed char mnLevel;             // +0x63
+    float* mpSends;                  // +0x64
+    char mPad68[0x1c];
+};
+struct Mix_01140650 {
+    float mLevels[6];
+};
+extern Voice_01140650* gVoices_01140650;                // 0x016e7c78
+extern Mix_01140650* gMixes_01140650;                   // 0x016e804c
+extern unsigned char gChannelCount_01140650;     // 0x016e7be4
 // @ 0x01140650
 extern "C" void FUN_01140650(int a) throw(...)
 {
-    int o = a * 0x84 + D;
-    int tbl = A32(0x16e804c) + a * 0x18;
-    char c = *(char*)(o + 99);
-    float f = *(float*)(o + 0x48);
-    int i = 0;
-    if (A8(0x16e7be4) != 0) {
-        do {
-            Sub_1142a20(a, i, *(float*)(tbl + i * 4) * (((float)(int)c * f) * 0.007874016f));
-            i++;
-        } while (i < (int)A8(0x16e7be4));
-    }
+    const Voice_01140650& voice = gVoices_01140650[a];
+    const Mix_01140650& mix = gMixes_01140650[a];
+    const float level = (float)voice.mnLevel * voice.mfVolume * 0.007874016f;
+    for (int i = 0; i < gChannelCount_01140650; ++i)
+        Sub_1142a20(a, i, mix.mLevels[i] * level);
 }
 
+struct Voice_011406e0 {
+    short mnField00;
+    short mnField02;
+    short mLinks[8];                 // +0x04
+    char mPad14[8];
+    unsigned short mnSpeaker;        // +0x1c
+    char mPad1e;
+    bool mbDirect;                   // +0x1f
+    char mPad20[3];
+    unsigned char mnLinkCount;       // +0x23
+    char mPad24[0x24];
+    float mfVolume;                  // +0x48
+    char mPad4c[0x17];
+    signed char mnLevel;             // +0x63
+    float* mpSends;                  // +0x64
+    char mPad68[0x1c];
+};
+struct Mix_011406e0 {
+    float mLevels[6];
+};
+extern Voice_011406e0* gVoices_011406e0;                // 0x016e7c78
+extern Mix_011406e0* gMixes_011406e0;                   // 0x016e804c
+extern unsigned char gChannelCount_011406e0;     // 0x016e7be4
 // @ 0x011406e0
 void FUN_011406e0(int a)
 {
-    int o = a * 0x84 + D;
-    int v = A32(0x16e804c) + a * 0x18;
-    if (*(char*)(o + 0x1f) == 0) {
-        Sub_1156310(*(unsigned short*)(o + 0x1c), v);
-        F_0113fec0(a);
-        return;
+    const Voice_011406e0& voice = gVoices_011406e0[a];
+    Mix_011406e0& mix = gMixes_011406e0[a];
+    if (voice.mbDirect) {
+        for (int i = 0; i < gChannelCount_011406e0; ++i)
+            mix.mLevels[i] = 0.0f;
+        mix.mLevels[5] = 1.0f;
+    } else {
+        Sub_1156310(voice.mnSpeaker, (int)&mix);
     }
-    int i = 0;
-    if (A8(0x16e7be4) != 0) {
-        do {
-            *(unsigned*)(v + i * 4) = 0;
-            i++;
-        } while (i < (int)A8(0x16e7be4));
-    }
-    *(unsigned*)(v + 0x14) = 0x3f800000;
     F_0113fec0(a);
 }
 
@@ -951,11 +965,12 @@ f32 CombFilterFunc(s32 count, f32 g1, f32 g2, f32 g3, f32 g4, f32 state, f32* ba
 namespace rw { namespace audio { namespace core {
 void* CombFilterApply(CombFilter* self, s32 count, s32 src, s32 /*channel*/, TapContext* ctx)
 {
-    if (ctx->mpTap2)
-        return memset(ctx->mpOut, 0, (size_t)count * 4);
+    if (!ctx->mpTap2)
     self->mfState = CombFilterFunc(count, self->mfGain1, self->mfGain2, self->mfGain3, self->mfGain4,
                                    self->mfState, ctx->mpBase, ctx->mpTap, ctx->mpLoadedEnd,
                                    ctx->mpOut, src);
+    else
+        return memset(ctx->mpOut, 0, (size_t)count * 4);
 }
 }}}  // namespace rw::audio::core
 

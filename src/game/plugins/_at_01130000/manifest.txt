@@ -24,3 +24,6 @@
 ../src/game/plugins/_at_01130000.cpp  ?FUN_0113abd0@@YAIPAE@Z  0113abd0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/plugins/_at_01130000.cpp  ?F_7a0@RevObj@core@audio@rw@@QAEXH@Z  0113a7a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/plugins/_at_01130000.cpp  ?FUN_011391a0@core@audio@rw@@YAHPAX@Z  011391a0  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/plugins/_at_01130000.cpp  ?FUN_0113b5b0@@YA_NPAEPAM@Z  0113b5b0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include /fp:fast
+../src/game/plugins/_at_01130000.cpp  ?FUN_0113a8b0@@YAIPAI@Z  0113a8b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/plugins/_at_01130000.cpp  ?F_0b0@AudioObj@core@audio@rw@@QAEXXZ  011390b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

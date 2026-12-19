@@ -1,1 +1,2 @@
 # source  symbol  va  flags
+../src/game/SPBake/Tessellator.cpp  ?SetResampleIncrement@Resample@core@audio@rw@@QAEXM@Z  0114e860  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

@@ -190,32 +190,53 @@ int __stdcall ConvertSamples(int* param_1, unsigned char* param_2, int param_3, 
 }
 }}}  // namespace rw::audio::core
 
+namespace rw { namespace audio { namespace core {
+static inline int ReadBigEndian_01149a00(const unsigned char* data)
+{
+    int value;
+    ((unsigned char*)&value)[0] = data[3];
+    ((unsigned char*)&value)[1] = data[2];
+    ((unsigned char*)&value)[2] = data[1];
+    ((unsigned char*)&value)[3] = data[0];
+    return value;
+}
+static inline short ReadBigEndianShort_01149a00(const unsigned char* data)
+{
+    union {
+        short mnValue;
+        int mWide[2];
+    } value;
+    ((unsigned char*)&value)[0] = data[1];
+    ((unsigned char*)&value)[1] = data[0];
+    return value.mnValue;
+}
+struct DecodeInfo_01149a00 {
+    char mPad00[0x18];
+    unsigned char mnChannels;        // +0x18
+};
+}}}
 // @ 0x01149a00
 namespace rw { namespace audio { namespace core {
 int __stdcall DecodeRawSamples(unsigned char* param_1, int param_2, int param_3)
 {
-    unsigned char* p = param_1;
-    unsigned int count = ((unsigned int)p[0] << 24) | ((unsigned int)p[1] << 16) |
-                         ((unsigned int)p[2] << 8) | p[3];
-    unsigned int offset = ((unsigned int)p[4] << 24) | ((unsigned int)p[5] << 16) |
-                          ((unsigned int)p[6] << 8) | p[7];
-    p += 8;
-    int iVar7 = 0;
-    if (*(unsigned char*)(param_3 + 0x18) != 0) {
-        do {
-            if (0 < (int)count) {
-                float* pf = (float*)(*(int*)(param_2 + iVar7 * 4) + offset * 4);
-                int n = (int)count;
-                do {
-                    unsigned short w = *(unsigned short*)p;
-                    pf[0] = (float)(short)((w << 8) | (w >> 8));
-                    p += 2; ++pf; --n;
-                } while (n != 0);
-            }
-            ++iVar7;
-        } while (iVar7 < (int)(unsigned int)*(unsigned char*)(param_3 + 0x18));
+    const unsigned char* data = param_1;
+    float* const* const buffers = (float* const*)param_2;
+    const DecodeInfo_01149a00* const info = (const DecodeInfo_01149a00*)param_3;
+    const int samples = ReadBigEndian_01149a00(data);
+    const int offset = ReadBigEndian_01149a00(data + 4);
+    data += 8;
+    for (int channel = 0; channel < info->mnChannels; ++channel) {
+        if (samples > 0) {
+            float* output = buffers[channel] + offset;
+            int left = samples;
+            do {
+                *output = (float)ReadBigEndianShort_01149a00(data);
+                data += 2;
+                ++output;
+            } while (--left);
+        }
     }
-    return (unsigned int)*(unsigned char*)(param_3 + 0x18) * (int)count * 2 + 8;
+    return info->mnChannels * samples * 2 + 8;
 }
 }}}  // namespace rw::audio::core
 

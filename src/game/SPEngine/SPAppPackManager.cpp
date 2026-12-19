@@ -145,49 +145,111 @@ void* PtrVec::At(int index)
     return 0;
 }
 
+void operator delete(void*, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
+struct MessageFilter_007db650 {
+    virtual bool Accept(const void* key);
+    inline MessageFilter_007db650() {}
+    inline ~MessageFilter_007db650() {}
+};
+struct TypeFilter_007db650 : MessageFilter_007db650 {
+    unsigned int mnType;
+    int mnArgument;
+    TypeFilter_007db650(unsigned int type, int argument) : mnType(type), mnArgument(argument) {}
+    virtual bool Accept(const void* key);
+};
+struct Key_007db650 {
+    unsigned int mnInstance;
+    unsigned int mnType;
+    unsigned int mnGroup;
+    Key_007db650(const Key_007db650& other)
+    {
+        *(volatile unsigned int*)&mnType = other.mnType;
+        mnInstance = other.mnInstance;
+        mnGroup = other.mnGroup;
+    }
+};
+void operator delete[](void*) throw();
+struct KeyVector_007db650 {
+    Key_007db650* mpBegin;
+    Key_007db650* mpEnd;
+    Key_007db650* mpCapacity;
+    unsigned int mAllocator[2];
+    KeyVector_007db650() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    ~KeyVector_007db650()
+    {
+        if (mpBegin && ((int*)mpBegin)[-1])
+            operator delete[](mpBegin);
+    }
+};
+struct PackPointer_007db650 {
+    PackInfo* mpInfo;
+    explicit PackPointer_007db650(PackInfo* info) : mpInfo(info) {}
+};
+inline void* operator new(size_t, PackInfo** where) throw() { return where; }
+struct PackVector_007db650 {
+    PackInfo** mpBegin;
+    PackInfo** mpEnd;
+    PackInfo** mpCapacity;
+    __declspec(noalias) void DoInsertValue(PackInfo** position, PackInfo* const& value);   // 0x00690b80
+    void push_back(PackInfo* const& value)
+    {
+        if (mpEnd < mpCapacity)
+            ::new (mpEnd++) PackPointer_007db650(value);
+        else
+            DoInsertValue(mpEnd, value);
+    }
+    void insert(PackInfo** position, PackInfo* const& value)
+    {
+        if (position == mpEnd && mpEnd != mpCapacity)
+            ::new (mpEnd++) PackPointer_007db650(value);
+        else
+            DoInsertValue(position, value);
+    }
+    __forceinline void Add(PackInfo* const& info)
+    {
+        PackInfo** const end = mpEnd;
+        const int sequence = info->mSequenceNumber;
+        for (PackInfo** it = mpBegin; it != end; ++it) {
+            if (sequence < (*it)->mSequenceNumber) {
+                insert(it, info);
+                return;
+            }
+        }
+        push_back(info);
+    }
+};
+static inline bool GetIntProperty_007db650(IPackProps* list, unsigned int id, int& value)
+{
+    PackVariant* variant;
+    if (list && list->GetProperty(id, &variant) && variant->typeId == 9) {
+        const int* data = (const int*)variant;
+        if (variant->flags & 0x30)
+            data = *(const int**)variant;
+        value = *data;
+        return true;
+    }
+    return false;
+}
 // @ 0x007db650
 bool cPackManager::Init()
 {
-    PackKeyVec keys;
-    keys.b = 0; keys.e = 0; keys.c = 0;
-    PackFilter filt;
-    filt.vt = vtPropFilter;
-    filt.id = 0xb1b104;
-    filt.arg = g_153ed8c;
-    PackGetManager()->GetRecordKeyList(&keys, &filt, 0);
-    PackKey3* end = keys.e;
-    for (PackKey3* it = keys.b; it != end; ++it) {
-        PackKey3 key;
-        key.a = it->a; key.b = it->b; key.c = it->c;
+    KeyVector_007db650 keys;
+    TypeFilter_007db650 filter(0x00b1b104, g_153ed8c);
+    PackGetManager()->GetRecordKeyList(&keys, &filter, 0);
+    for (Key_007db650 *it = keys.mpBegin, *end = keys.mpEnd; it != end; ++it) {
+        const Key_007db650 key = *it;
         PackAutoRef list;
-        IPackPropMgr* pm = (IPackPropMgr*)SP::PropertyManager();
-        pm->GetPropList(key.a, key.c, list.Out());
+        IPackPropMgr* const manager = (IPackPropMgr*)SP::PropertyManager();
+        manager->GetPropList(key.mnInstance, key.mnGroup, list.Out());
         if (list.p) {
-            PackInfo* info = new ("App", 0, 0, 0, 0) PackInfo();
-            info->mPackId = key.a;
+            PackInfo* info = new ("App", 0, 0, 0, 0) PackInfo;
+            info->mPackId = key.mnInstance;
             GetPropertyAsText(list.p, 0xfe1e2bc2, &info->mName.mPlaceholderId);
-            PackVariant* v;
-            if (list.p && list.p->GetProperty(0x5d1a718, &v) && v->typeId == 9) {
-                int* val = (int*)v;
-                if (v->flags & 0x30)
-                    val = *(int**)v;
-                info->mSequenceNumber = *val;
-            }
-            GetPropertyAsKeyInstance(list.p, 0x5dfef47, &info->mLayoutID);
-            SP::GetPropertyAsKey_006a1250((SP::cPropertyList const*)list.p, 0x5e4de4e, (EA::ResourceMan::Key*)&info->mButtonIconKey);
-            SP::GetPropertyAsKey_006a1250((SP::cPropertyList const*)list.p, 0x5dfef48, (EA::ResourceMan::Key*)&info->mName);
-            PackInfo** e2 = mAvailablePacks.mpEnd;
-            PackInfo** pos;
-            for (pos = mAvailablePacks.mpBegin; pos != e2; ++pos) {
-                if (info->mSequenceNumber < (*pos)->mSequenceNumber)
-                    break;
-            }
-            if (pos == e2 && e2 < mAvailablePacks.mpCapacity) {
-                mAvailablePacks.mpEnd = e2 + 1;
-                if (e2) *e2 = info;
-            } else {
-                WaitingList1_Insert(&mAvailablePacks, pos, info);
-            }
+            GetIntProperty_007db650(list.p, 0x05d1a718, info->mSequenceNumber);
+            GetPropertyAsKeyInstance(list.p, 0x05dfef47, &info->mLayoutID);
+            SP::GetPropertyAsKey_006a1250((const SP::cPropertyList*)list.p, 0x05e4de4e, (EA::ResourceMan::Key*)&info->mButtonIconKey);
+            SP::GetPropertyAsKey_006a1250((const SP::cPropertyList*)list.p, 0x05dfef48, (EA::ResourceMan::Key*)&info->mName);
+            ((PackVector_007db650&)mAvailablePacks).Add(info);
         }
     }
     return true;

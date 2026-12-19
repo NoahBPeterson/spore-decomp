@@ -68,33 +68,75 @@ struct Ctx {
 // callees this slice defines outside this object (rewrite.py held_callee_protos)
 void FUN_0113cb50(uint8_t* p);  // 0x0113cb50 (stays in the slice: not this object's)
 
+struct TimerHandle_0113cbf0 {
+    int mData[6];
+    TimerHandle_0113cbf0();   // 0x0112dbb0
+};
+struct Scheduler_0113cbf0 {
+    int mnField00;
+    bool AddTimer(TimerHandle_0113cbf0* handle, void* callback, void* user, const char* name, int first, int second);   // 0x0112d8e0
+};
+struct System_0113cbf0 {
+    char mPad00[0x60];
+    Scheduler_0113cbf0 mScheduler;   // +0x60
+};
+union Attribute_0113cbf0 {
+    float mfValue;
+    double mdValue;
+};
+struct DelayState_0113cbf0 {
+    int mData[6];
+    DelayState_0113cbf0();   // 0x011546f0
+};
+struct DelayBuffer_0113cbf0 {
+    int mData[15];
+    DelayBuffer_0113cbf0();   // 0x0114d730
+    bool Init(int channels, int samples, int size);   // 0x0114d7b0
+};
+struct PlugPlace_0113cbf0 {};
+inline void* operator new(size_t, PlugPlace_0113cbf0* where) throw() { return where; }
+#pragma pack(push, 4)
+struct Delay_0113cbf0 {
+    virtual void Process();
+    System_0113cbf0* mpSystem;       // +0x04
+    int mnField08;
+    Attribute_0113cbf0* mpAttributes;       // +0x0c
+    int mPad10[4];
+    unsigned char mnChannels;        // +0x20
+    int mnField24;
+    Attribute_0113cbf0 mAttributes[2];      // +0x28
+    int mnPosition;                  // +0x38
+    float mfRate;                    // +0x3c
+    float mfDelay;                   // +0x40
+    DelayState_0113cbf0 mState;             // +0x44
+    DelayBuffer_0113cbf0 mBuffer;           // +0x5c
+    TimerHandle_0113cbf0 mTimer;            // +0x98
+    bool mbActive;                   // +0xb0
+    Delay_0113cbf0() {}
+    int GetDelaySamples() const { return (int)(mfDelay * mfRate); }
+};
+#pragma pack(pop)
 // @ 0x0113cbf0
 bool FUN_0113cbf0(uint8_t* p, float* params)
 {
-    if (p != 0) {
-        P(p, 0) = g_vtbl_014c258c;
-        ((Ctx*)(p + 0x44))->Ctor11546f0();
-        ((Ctx*)(p + 0x5c))->D730();
-        ((rw::audio::core::PlugIn_s0112_ce20*)(p + 0x98))->Initialize_SndPlayer1();
+    Delay_0113cbf0* const delay = (Delay_0113cbf0*)p;
+    new ((PlugPlace_0113cbf0*)p) Delay_0113cbf0;
+    delay->mpAttributes = delay->mAttributes;
+    delay->mAttributes[0].mfValue = 0.0f;
+    delay->mbActive = false;
+    delay->mAttributes[1].mfValue = 0.0f;
+    delay->mfRate = F(g_sys, 0xc0);
+    delay->mnPosition = 0;
+    delay->mfDelay = 0.0f;
+    if (params)
+        delay->mfDelay = *params;
+    bool failed = true;
+    if (delay->mBuffer.Init(delay->mnChannels, delay->GetDelaySamples(), delay->mState.mData[2])) {
+        System_0113cbf0* const system = delay->mpSystem;
+        failed = system->mScheduler.AddTimer(&delay->mTimer, (void*)&FUN_0113cb50, delay, "Delay", 1, 1);
     }
-    F(p, 0x28) = 0.0f;
-    W(p, 0xc) = (uint32_t)(p + 0x28);
-    B(p, 0xb0) = 0;
-    F(p, 0x30) = 0.0f;
-    F(p, 0x3c) = F(g_sys, 0xc0);
-    W(p, 0x38) = 0;
-    F(p, 0x40) = 0.0f;
-    if (params != 0)
-        F(p, 0x40) = F(params, 0);
-    uint32_t delaySamples = (uint32_t)_mm_cvtt_ss2si(_mm_set_ss(F(p, 0x40) * F(p, 0x3c)));
-    bool ok = ((rw::audio::core::DelayLine*)(p + 0x5c))->Init(B(p, 0x20), (int)delaySamples, W(p, 0x4c));
-    if (ok) {
-        bool r = ((Ctx*)((char*)P(p, 4) + 0x60))->AddTimer((void*)(p + 0x98), (void*)&FUN_0113cb50,
-                                                            p, "Delay", 1, 1);
-        if (!r) {
-            B(p, 0xb0) = 1;
-            return true;
-        }
-    }
-    return false;
+    if (failed)
+        return false;
+    delay->mbActive = true;
+    return true;
 }

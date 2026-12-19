@@ -86,33 +86,40 @@ int F_0113eda0(unsigned* out)
     return (int)r;
 }
 
+struct Counts_0113ee40 {
+    int mnField00;
+    unsigned short mnField04;
+    unsigned char mnTracks;          // +0x06
+    unsigned char mnField07;
+    unsigned short mnField08;
+    unsigned char mnStreams;         // +0x0a
+    unsigned char mnField0b;
+    int mnField0c;
+};
+struct Options_0113ee40 {
+    Counts_0113ee40 mCounts;
+    int mnField10;
+    int mnField14;
+};
+extern Options_0113ee40 gOptions_0113ee40;         // 0x016e7bf4
+extern Counts_0113ee40 gActiveCounts_0113ee40;     // 0x016e7c0c
+extern unsigned char gMaxTracks_0113ee40;   // 0x016e7bf0
+extern short gTracks_0113ee40;              // 0x016e7c20
+extern float gVolumeScale_0113ee40;         // 0x016e6264
 // @ 0x0113ee40
 int F_0113ee40(unsigned* p)
 {
-    A32(0x16e7bf4) = p[1];
-    A32(0x16e7bf8) = p[2];
-    A32(0x16e7bfc) = p[3];
-    A32(0x16e7c00) = p[4];
-    A32(0x16e7c04) = p[5];
-    A32(0x16e7c08) = p[6];
-    unsigned ecx = p[3];
-    if ((unsigned char)(ecx >> 16) > 0x20) {
-        A8(0x16e7bfe) = 0x20;
-    }
-    unsigned edx = p[2];
-    unsigned char al = A8(0x16e7bf0);
-    if ((unsigned char)(edx >> 16) > al) {
-        A8(0x16e7bfa) = al;
-    }
-    unsigned short ax = A8(0x16e7bfa);
-    A16(0x16e7c20) = ax;
-    if (ax > 0xff) A16(0x16e7c20) = 0xff;
+    gOptions_0113ee40 = *(const Options_0113ee40*)(p + 1);
+    if (gOptions_0113ee40.mCounts.mnStreams > 0x20)
+        gOptions_0113ee40.mCounts.mnStreams = 0x20;
+    if (gOptions_0113ee40.mCounts.mnTracks > gMaxTracks_0113ee40)
+        gOptions_0113ee40.mCounts.mnTracks = gMaxTracks_0113ee40;
+    gTracks_0113ee40 = gOptions_0113ee40.mCounts.mnTracks;
+    if (gTracks_0113ee40 > 0xff)
+        gTracks_0113ee40 = 0xff;
     F_01140780();
-    A32(0x16e7c0c) = A32(0x16e7bf4);
-    A32(0x16e7c18) = A32(0x16e7c00);
-    Af(0x16e6264) = 10.0f;
-    A32(0x16e7c10) = A32(0x16e7bf8);
-    A32(0x16e7c14) = A32(0x16e7bfc);
+    gVolumeScale_0113ee40 = 10.0f;
+    gActiveCounts_0113ee40 = gOptions_0113ee40.mCounts;
     return 0;
 }
 
@@ -171,49 +178,82 @@ int SNDSYSI_chanpubinit()
 }
 }  // namespace 
 
+#include "sse_helpers.h"
+struct SystemConfig_0113f060 {
+    int mnField00;
+    int mnSampleRate;                // +0x04
+    unsigned short mnBanks;          // +0x08
+    unsigned char mnVoices;          // +0x0a
+    char mPad0b[4];
+    unsigned char mnStereoChannels;  // +0x0f
+    unsigned char mnMonoChannels;    // +0x10
+};
+struct MixParams_0113f060 {
+    int mnSampleRate;
+    void* mpCallback;                // +0x04
+    unsigned char mnVoices;          // +0x08
+    unsigned char mnChannels;        // +0x09
+    unsigned char mnFlags;           // +0x0a
+};
+struct System_0113f060 {
+    void* Allocate(unsigned int size, const char* name, unsigned int alignment, void* allocator);   // 0x0112c820
+};
+struct SystemRate_0113f060 {
+    char mPad00[0xc0];
+    float mfSampleRate;              // +0xc0
+};
+extern SystemConfig_0113f060 gConfig_0113f060;     // 0x016e7bf0
+extern SystemRate_0113f060* gSystem_0113f060;      // 0x016e61a8
+extern unsigned short g_16e7c20;     // 0x016e7c20
+extern unsigned char g_16e7c22;      // 0x016e7c22
+extern unsigned char g_16e7c1d;      // 0x016e7c1d
+extern unsigned char g_16e7c1e;      // 0x016e7c1e
+extern unsigned char g_16e7be4;      // 0x016e7be4
+extern int g_16e7c24;                // 0x016e7c24
+extern void* g_16e7c7c;              // 0x016e7c7c
+extern float g_15bfe34;              // 0x015bfe34
+extern "C" void FUN_01141020();      // 0x01141020
 // @ 0x0113f060
 namespace  {
 int SNDSYSI_init()
 {
-    if (g_16e7c1c != 0) return 0;
-    if (A16(0x16e7c20) == 0) {
-        int r = F_0113eda0((unsigned*)0x16e7bf0);
-        if (r < 0) return r;
-        F_0113ee40((unsigned*)0x16e7bf0);
+    if (g_16e7c1c != 0)
+        return 0;
+    if (g_16e7c20 == 0) {
+        const int result = F_0113eda0((unsigned*)&gConfig_0113f060);
+        if (result < 0)
+            return result;
+        F_0113ee40((unsigned*)&gConfig_0113f060);
     }
-    Sub_1156480((int)A32(0x16e7bf4));
+    Sub_1156480(gConfig_0113f060.mnSampleRate);
     g_16e7c1c = 1;
     Sub_1133450();
     SNDSYSI_chanpubinit();
-    unsigned sz = (unsigned)A16(0x16e7bf8) * 8;
-    void* sys = Ap(0x16e61a8);
-    void* p = Sys16_Alloc(sys, 0, sz, "Bank List Array", 0x10, 0);
-    A32(0x16e7c7c) = (unsigned)p;
-    SNDMEMI_alloc((char *)p, (int)sz);
+    const unsigned int size = gConfig_0113f060.mnBanks * 8;
+    void* const banks = ((System_0113f060*)gSystem_0113f060)->Allocate(size, "Bank List Array", 0x10, 0);
+    g_16e7c7c = banks;
+    SNDMEMI_alloc(banks, gConfig_0113f060.mnBanks * 8);
     Sub_1133460();
-    A32(0x16e7c24) = 0;
-    Af(0x15bfe34) = 1.0f;
-    A8(0x16e7c22) = 0;
-    A8(0x16e7c1d) = 0;
-    A8(0x16e7c1e) = 0;
-    int r = SNDPLATFORM_init();
-    if (r < 0) {
+    g_16e7c24 = 0;
+    g_15bfe34 = 1.0f;
+    g_16e7c22 = 0;
+    g_16e7c1d = 0;
+    g_16e7c1e = 0;
+    const int result = SNDPLATFORM_init();
+    if (result < 0) {
         SNDPLATFORM_restore();
         g_16e7c1c = 0;
-        return r;
+        return result;
     }
-    unsigned char body[0x14];
-    *(unsigned char*)&body[0] = A8(0x16e7bfa);
-    *(unsigned char*)&body[1] = (unsigned char)(A8(0x16e7c00) + A8(0x16e7bff));
-    float sr = Af((unsigned)Ap(0x16e61a8) + 0xc0);
-    *(int*)&body[2] = (int)sr;
-    void* fp = (void*)0x1141020;
-    *(void**)&body[6] = fp;
-    body[0x0a] = 0;
-    MIX_create(body);
-    A8(0x16e7be4) = (unsigned char)(A8(0x16e7c00) + A8(0x16e7bff));
+    MixParams_0113f060 params;
+    params.mnVoices = gConfig_0113f060.mnVoices;
+    params.mnChannels = (unsigned char)(gConfig_0113f060.mnStereoChannels + gConfig_0113f060.mnMonoChannels);
+    params.mnSampleRate = SseRoundToInt(gSystem_0113f060->mfSampleRate);
+    params.mpCallback = (void*)&FUN_01141020;
+    params.mnFlags = 0;
+    MIX_create(&params);
+    g_16e7be4 = (unsigned char)(gConfig_0113f060.mnStereoChannels + gConfig_0113f060.mnMonoChannels);
     Sub_11563b0();
     SNDI_precalcaztospkrvol();
     return 0;
-}
-}  // namespace 
+}}  // namespace 

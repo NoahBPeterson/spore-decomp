@@ -129,43 +129,64 @@ void __stdcall FUN_01138d40(float rate)
 }
 }}}  // namespace rw::audio::core
 
+struct AudioSystem_01138d90 {
+    char mPad00[0xc0];
+    float mfRate;                    // +0xc0
+};
+struct MixBuffers_01138d90 {
+    int* mpBuffers[6];
+    void Advance(int samples)
+    {
+        for (int i = 0; i < 6; ++i)
+            mpBuffers[i] += samples;
+    }
+};
+struct Snd9_01138d90 {
+    int mnField00;
+    AudioSystem_01138d90* mpSystem;         // +0x04
+    char mPad08[0x38];
+    MixBuffers_01138d90 mBuffers;           // +0x40
+    float mfRate;                    // +0x58
+    int mnTicks;                     // +0x5c
+    int mnPosition;                  // +0x60
+    int mnSamplesLeft;               // +0x64
+    void SetRate(float rate);        // 0x01138d40
+};
 // @ 0x01138d90
 namespace rw { namespace audio { namespace core {
 void __cdecl FUN_01138d90(void* self)
 {
-    int local[6];
-    local[0] = A<int>(self, 0x40); local[1] = A<int>(self, 0x44); local[2] = A<int>(self, 0x48);
-    local[3] = A<int>(self, 0x4c); local[4] = A<int>(self, 0x50); local[5] = A<int>(self, 0x54);
-    float sr = A<float>(A<void*>(self, 4), 0xc0);
-    if (sr != A<float>(self, 0x58)) {
-        FUN_01138d40(sr);
-        A<float>(self, 0x58) = sr;
-        A<int>(self, 0x5c) = 0; A<int>(self, 0x60) = 0; A<int>(self, 0x64) = 0;
+    Snd9_01138d90* const player = (Snd9_01138d90*)self;
+    MixBuffers_01138d90 buffers = player->mBuffers;
+    const float rate = player->mpSystem->mfRate;
+    if (rate != player->mfRate) {
+        player->SetRate(rate);
+        player->mfRate = rate;
+        player->mnTicks = 0;
+        player->mnPosition = 0;
+        player->mnSamplesLeft = 0;
     }
     FUN_01141710();
-    int budget = 0x100;
-    for (;;) {
-        if (A<int>(self, 0x64) < 1) {
-            A<int>(self, 0x5c) = A<int>(self, 0x5c) + 1;
-            FUN_011332c0(); FUN_01133290();
-            int v = (A<int>(self, 0x5c) * _mm_cvtss_si32(_mm_load_ss(&sr))) / 100;
-            unsigned rem = (unsigned)((v - A<int>(self, 0x60)) & 0xffffff0);
-            A<int>(self, 0x64) = (int)rem;
-            A<int>(self, 0x60) = (int)(rem + A<int>(self, 0x60));
-            if (A<int>(self, 0x5c) > 30000) { A<int>(self, 0x5c) = 0; A<int>(self, 0x60) = 0; }
+    int budget = 256;
+    do {
+        if (player->mnSamplesLeft <= 0) {
+            ++player->mnTicks;
+            FUN_011332c0();
+            FUN_01133290();
+            player->mnSamplesLeft = (player->mnTicks * SseRoundToInt(rate) / 100 - player->mnPosition) & 0xffffff0;
+            player->mnPosition += player->mnSamplesLeft;
+            if (player->mnTicks > 30000) {
+                player->mnTicks = 0;
+                player->mnPosition = 0;
+            }
         }
-        int take = A<int>(self, 0x64);
-        int use = take;
-        if (budget <= take) use = budget;
-        budget -= use;
-        A<int>(self, 0x64) = take - use;
-        FUN_011431a0(local, use);
+        const int samples = player->mnSamplesLeft < budget ? player->mnSamplesLeft : budget;
+        budget -= samples;
+        player->mnSamplesLeft -= samples;
+        FUN_011431a0(&buffers, samples);
         FUN_0113f940();
-        int adv = use * 4;
-        local[0] += adv; local[1] += adv; local[2] += adv;
-        local[3] += adv; local[4] += adv; local[5] += adv;
-        if (budget <= 0) break;
-    }
+        buffers.Advance(samples);
+    } while (budget > 0);
 }
 }}}  // namespace rw::audio::core
 

@@ -1,0 +1,2 @@
+# source  symbol  va  flags   (equivalent, not byte-exact: proved by tools/contrib/prove.py, or reproduced with forced choices by tools/c2force/c2force.py)
+../src/game/plugins/packetplayer.cpp  ?FUN_0113be10@@YA_NPAE@Z  0113be10  /O2 /MD /Gy /TP /Isrc/game/include

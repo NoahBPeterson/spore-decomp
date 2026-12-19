@@ -1537,7 +1537,7 @@ void SndPlayer1::FreeRequest(int index)
             if (ci) {
                 re->numBytesFed -= ci->size;
                 if (re->streamHandle)
-                    re->pRwCoreStream->FUN_011e7c70(ci);
+                    re->pRwCoreStream->FUN_011e7c70(fd->pChunkInfo);
                 fd->pChunkInfo = 0;
             }
         }
@@ -1750,323 +1750,389 @@ unsigned int __cdecl FUN_01137de0(void* recv)
 }
 }}}  // namespace rw::audio::core
 
+namespace rw { namespace audio { namespace core {
+static inline int ReadBigEndian_01138050(const char* data)
+{
+    int value;
+    ((char*)&value)[0] = data[3];
+    ((char*)&value)[1] = data[2];
+    ((char*)&value)[2] = data[1];
+    ((char*)&value)[3] = data[0];
+    return value;
+}
+}}}
 // @ 0x01138050
 namespace rw { namespace audio { namespace core {
-char* SndPlayer1::FeedChunk(char* data, int index, char flag2, char flag3)
+char* SndPlayer1::FeedChunk(char* data, int index, char isNewFeed, char skip)
 {
-    RequestInternal* ri = internal(index);
-    RequestExternal* re = &mpRequestExternal[index];
-    unsigned int size  = ((unsigned int)(unsigned char)data[0] << 24) |
-                         ((unsigned int)(unsigned char)data[1] << 16) |
-                         ((unsigned int)(unsigned char)data[2] << 8) |
-                         (unsigned int)(unsigned char)data[3];
-    unsigned int size2 = ((unsigned int)(unsigned char)data[4] << 24) |
-                         ((unsigned int)(unsigned char)data[5] << 16) |
-                         ((unsigned int)(unsigned char)data[6] << 8) |
-                         (unsigned int)(unsigned char)data[7];
-    unsigned char slot = re->feedSlotLatest;
-    FeedDesc* fd = &mFeedDesc[slot];
-    fd->feedState = 1;
-    fd->chunkSamplesPlayed = 0;
-    fd->requestIndex = (unsigned char)index;
-    fd->pRwCoreStream = re->pRwCoreStream;
-    int a3v, a4v, a5v;
-    if (flag3 == 0) {
-        a3v = a4v = a5v = 0;
+    RequestInternal* const request = internal(index);
+    RequestExternal* const external = &mpRequestExternal[index];
+    const int size = ReadBigEndian_01138050(data);
+    const int samples = ReadBigEndian_01138050(data + 4);
+    FeedDesc* const feed = &mFeedDesc[external->feedSlotLatest];
+    feed->feedState = 1;
+    feed->chunkSamplesPlayed = 0;
+    feed->requestIndex = (unsigned char)index;
+    feed->pRwCoreStream = external->pRwCoreStream;
+    if (!skip) {
+        feed->decoderRequestHandle = request->pDecoder->FUN_0114c8c0(data + 8, samples, isNewFeed == 0, 0, 0, 0);
     } else {
-        fd->chunkSamplesPlayed = ri->f20;
-        a5v = re->seekDataVersion;
-        a4v = (int)re->pSeekData;
-        a3v = ri->f20;
+        feed->chunkSamplesPlayed = request->f20;
+        feed->decoderRequestHandle = request->pDecoder->FUN_0114c8c0(data + 8, samples, isNewFeed == 0, request->f20, external->pSeekData, external->seekDataVersion);
     }
-    char r = ri->pDecoder->FUN_0114c8c0(data + 8, size2, (flag2 == 0) ? 1 : 0,
-                                        a3v, (void*)a4v, a5v);
-    fd->decoderRequestHandle = (unsigned char)r;
-    re->numSamplesFed += (int)size2;
+    external->numSamplesFed += samples;
     return data + size;
 }
 }}}  // namespace rw::audio::core
 
+namespace rw { namespace audio { namespace core {
+struct PlayerSystem_01138130 {
+    char mPad00[0x20];
+    char* mpCommands;                // +0x20
+    char mPad24[0x90];
+    int mnCommandOffset;             // +0xb4
+    char mPadb8[8];
+    float mfSampleRate;              // +0xc0
+};
+struct PlayCommand_01138130 {
+    double mdOffset;
+    double mdStreamOffset;           // +0x08
+    double mdStart;                  // +0x10
+    const char* mpName;              // +0x18
+    int mnField1c;
+    int mnField20;
+    int mnField24;
+    float mfExpelMode;               // +0x28
+    float mfHandle;                  // +0x2c
+};
+struct OldPlayCommand_01138130 {
+    double mdOffset;
+    double mdStreamOffset;
+    const char* mpName;              // +0x10
+    int mnField14;
+    int mnField18;
+    float mfExpelMode;               // +0x1c
+    float mfHandle;                  // +0x20
+};
+struct Record_01138130 {
+    void* mpCode;
+    SndPlayer1* mpPlayer;
+};
+struct PlayRecord_01138130 : Record_01138130 {
+    double mdOffset;                 // +0x08
+    double mdStreamOffset;           // +0x10
+    double mdStart;                  // +0x18
+    int mnField20;
+    int mnField24;
+    int mnField28;
+    unsigned short mnSize;           // +0x2c
+    unsigned char mnExpelMode;       // +0x2e
+    float mfHandle;                  // +0x30
+    char mPad34[4];
+    char mName[8];                   // +0x38
+};
+struct SeekRecord_01138130 : Record_01138130 {
+    double mdOffset;                 // +0x08
+    float mfHandle;                  // +0x10
+};
+struct SeekCommand_01138130 {
+    double mdOffset;
+    float mfHandle;                  // +0x08
+};
+struct StatusQuery_01138130 {
+    float mfHandle;
+    float mfBuffered;                // +0x04
+    float mfDone;                    // +0x08
+};
+template <class T> static inline T* GetCommand_01138130(PlayerSystem_01138130* system, int size)
+{
+    T* const record = (T*)(system->mpCommands + system->mnCommandOffset);
+    system->mnCommandOffset += size;
+    return record;
+}
+}}}
+#include "sse_helpers.h"
 // @ 0x01138130
 namespace rw { namespace audio { namespace core {
-void SndPlayer1::SendCommand(int cmd, void* param)
+void SndPlayer1::SendCommand(int command, void* param)
 {
-    System_s0113_7aa0* sys = mpSystem;
-    CmdParam* pp = (CmdParam*)param;
-    CmdPayload payload;
-    CmdPayload* pl = 0;
-    int edx = cmd;
-
-    if (cmd == 0) {
-        payload.f00 = pp->f00;
-        payload.f08 = pp->f08;
-        payload.f10 = 0.0;
-        payload.i18 = pp->i10;
-        payload.i1c = pp->i14;
-        payload.i20 = 0;
-        payload.i24 = pp->i18;
-        payload.f28 = pp->f1c;
-        payload.f2c = pp->f20;
-        pl = &payload;
-    } else if (cmd == 5) {
-        pl = (CmdPayload*)param;
-    }
-    if (pl) {
-        float* rh = mpRequestHandle;
-        *rh = *rh + g_one;
-        rh = mpRequestHandle;
-        if (*rh > g_reqHandleMax)
-            *rh = g_one;
-        rh = mpRequestHandle;
-        float cur = *rh;
-        pl->f2c = cur;
-        if (edx == 0)
-            *(float*)((char*)param + 0x20) = cur;
-
-        char* name = (char*)pl->i18;
-        unsigned int size;
-        if (name == 0) {
-            size = 1;
+    PlayerSystem_01138130* const system = (PlayerSystem_01138130*)mpSystem;
+    if (command == 0 || command == 5) {
+        PlayCommand_01138130 copy;
+        PlayCommand_01138130* play;
+        if (command == 0) {
+            play = &copy;
+            const OldPlayCommand_01138130* const old = (const OldPlayCommand_01138130*)param;
+            copy.mdOffset = old->mdOffset;
+            copy.mdStreamOffset = old->mdStreamOffset;
+            copy.mdStart = 0.0;
+            copy.mpName = old->mpName;
+            copy.mnField1c = old->mnField14;
+            copy.mnField20 = 0;
+            copy.mnField24 = old->mnField18;
+            copy.mfExpelMode = old->mfExpelMode;
+            copy.mfHandle = old->mfHandle;
         } else {
-            char* e = name;
-            while (*e)
-                e++;
-            size = (unsigned int)(e - name) + 1;
+            play = (PlayCommand_01138130*)param;
         }
-        char* ring = sys->mpCommandBuffer + sys->mCommandIndex;
-        unsigned int recSize = (size + 0x3b) & ~3u;
-        sys->mCommandIndex += recSize;
-        PlayRec* rec = (PlayRec*)ring;
-        rec->self = this;
-        rec->code = (void*)&FUN_01137de0;
-        rec->f30 = *mpRequestHandle;
-        rec->f08 = pl->f00;
-        rec->f10 = pl->f08;
-        rec->f18 = pl->f10;
-        rec->f24 = pl->i1c;
-        rec->f28 = pl->i20;
-        rec->f20 = pl->i24;
-        rec->f2e = (unsigned char)_mm_cvtss_si32(_mm_load_ss(&pl->f28));
-        rec->recSize = (unsigned short)recSize;
-        if (size != 1) {
-            char* dst = rec->name;
-            for (unsigned int k = 0; k < size; k++)
-                dst[k] = name[k];
-        } else {
-            rec->name[0] = 0;
-        }
-        return;
-    }
-    if (cmd == 1) {
-        int* rec = (int*)(sys->mpCommandBuffer + sys->mCommandIndex);
-        sys->mCommandIndex += 8;
-        rec[1] = (int)this;
-        rec[0] = (int)&ResetCommand;
-        return;
-    }
-    if (cmd == 2) {
-        float f = *(float*)param;
-        float r = 0.0f;
-        if (f < mAttribute[0].f32 ||
-            ((f == mAttribute[0].f32 ||
-              (f <= mLastRequestHandleProcessed &&
-               mLastRequestHandleSuccessfullyProcessed <= f &&
-               f != mLastRequestHandleSuccessfullyProcessed)) &&
-             mAttribute[2].f64 == 0.0))
-            r = g_one;
-        *(float*)((char*)param + 4) = r;
-        return;
-    }
-    if (cmd == 3) {
-        int i = 0;
-        if (mMaxRequests == 0)
-            return;
-        float f = *(float*)param;
-        int extOff = 0;
-        int intOff = 0;
-        for (;;) {
-            RequestInternal* ri = (RequestInternal*)((char*)this + mRequestInternalOffset + intOff);
-            if (ri->handle == f) {
-                unsigned char st = ri->state;
-                if (st != 4 && st != 0) {
-                    RequestExternal* re = (RequestExternal*)((char*)mpRequestExternal + extOff);
-                    unsigned char pt = re->playType;
-                    if (pt == 1 || pt == 2) {
-                        *(float*)((char*)param + 4) = (float)re->numBytesFed;
-                        *(float*)((char*)param + 8) = 0.0f;
-                        if (re->pRwCoreStream == 0) {
-                            *(float*)((char*)param + 8) = g_one;
-                            return;
+        *mpRequestHandle += 1.0f;
+        if (*mpRequestHandle > 4194304.0f)
+            *mpRequestHandle = 1.0f;
+        play->mfHandle = *mpRequestHandle;
+        if (command == 0)
+            ((OldPlayCommand_01138130*)param)->mfHandle = play->mfHandle;
+        int length;
+        if (play->mpName)
+            length = strlen(play->mpName) + 1;
+        else
+            length = 1;
+        const int size = (length + 0x3b) & ~3;
+        PlayRecord_01138130* const record = GetCommand_01138130<PlayRecord_01138130>(system, size);
+        record->mpCode = (void*)&FUN_01137de0;
+        record->mpPlayer = this;
+        record->mfHandle = *mpRequestHandle;
+        record->mdOffset = play->mdOffset;
+        record->mdStreamOffset = play->mdStreamOffset;
+        record->mdStart = play->mdStart;
+        record->mnField24 = play->mnField1c;
+        record->mnField28 = play->mnField20;
+        record->mnField20 = play->mnField24;
+        record->mnExpelMode = (unsigned char)SseRoundToInt(play->mfExpelMode);
+        record->mnSize = (unsigned short)size;
+        if (length == 1)
+            record->mName[0] = 0;
+        else
+            strcpy(record->mName, play->mpName);
+    } else if (command == 1) {
+        Record_01138130* const record = GetCommand_01138130<Record_01138130>(system, sizeof(Record_01138130));
+        record->mpCode = (void*)&ResetCommand;
+        record->mpPlayer = this;
+    } else if (command == 2) {
+        float* const query = (float*)param;
+        const float handle = query[0];
+        float done = 0.0f;
+        if (handle < mAttribute[0].f32 || ((handle == mAttribute[0].f32 || (mLastRequestHandleProcessed >= handle && handle > mLastRequestHandleSuccessfullyProcessed)) && mAttribute[2].f64 == 0.0))
+            done = 1.0f;
+        query[1] = done;
+    } else if (command == 3) {
+        for (unsigned int i = 0; i < mMaxRequests; ++i) {
+            StatusQuery_01138130* const query = (StatusQuery_01138130*)param;
+            RequestInternal* const request = internal(i);
+            if (request->handle == query->mfHandle) {
+                const int state = request->state;
+                if (state != 4 && state != 0) {
+                    RequestExternal* const external = &mpRequestExternal[i];
+                    if (external->playType == 1 || external->playType == 2) {
+                        query->mfBuffered = (float)external->numBytesFed;
+                        query->mfDone = 0.0f;
+                        if (external->pRwCoreStream) {
+                            int bytes;
+                            if (request->f18 >= 0 && i == mAttribute[0].f32)
+                                bytes = external->pRwCoreStream->FUN_011e6bf0();
+                            else
+                                bytes = external->pRwCoreStream->FUN_011e6c00(external->streamerRequestId);
+                            query->mfBuffered += bytes;
+                            if (external->pRwCoreStream->FUN_011e6c80(external->streamerRequestId) != 3 && external->pRwCoreStream->FUN_011e6c40() != 2)
+                                return;
                         }
-                        int x;
-                        if (ri->f18 < 0) {
-                            x = re->pRwCoreStream->FUN_011e6c00(re->streamerRequestId);
-                        } else if ((float)(unsigned int)i == mAttribute[0].f32) {
-                            x = re->pRwCoreStream->FUN_011e6bf0();
-                        } else {
-                            x = re->pRwCoreStream->FUN_011e6c00(re->streamerRequestId);
-                        }
-                        *(float*)((char*)param + 4) += (float)x;
-                        if (re->pRwCoreStream->FUN_011e6c80(re->streamerRequestId) == 3) {
-                            *(float*)((char*)param + 8) = g_one;
-                            return;
-                        }
-                        if (re->pRwCoreStream->FUN_011e6c40() != 2)
-                            return;
-                        *(float*)((char*)param + 8) = g_one;
+                        query->mfDone = 1.0f;
                         return;
                     }
-                    if (pt == 0) {
-                        *(float*)((char*)param + 4) = 0.0f;
-                        *(float*)((char*)param + 8) = g_one;
+                    if (external->playType == 0) {
+                        query->mfDone = 1.0f;
+                        query->mfBuffered = 0.0f;
                         return;
                     }
                 }
             }
-            intOff += 0x30;
-            *(float*)((char*)param + 4) = 0.0f;
-            *(float*)((char*)param + 8) = 0.0f;
-            i++;
-            extOff += 0x50;
-            if ((unsigned char)i >= mMaxRequests)
-                return;
+            query->mfBuffered = 0.0f;
+            query->mfDone = 0.0f;
         }
+    } else if (command == 4) {
+        SeekRecord_01138130* const record = GetCommand_01138130<SeekRecord_01138130>(system, sizeof(SeekRecord_01138130));
+        record->mpCode = (void*)&FUN_01137a30;
+        record->mpPlayer = this;
+        record->mdOffset = ((SeekCommand_01138130*)param)->mdOffset;
+        record->mfHandle = ((SeekCommand_01138130*)param)->mfHandle;
     }
-    if (cmd != 4)
-        return;
-    {
-        char* rec = sys->mpCommandBuffer + sys->mCommandIndex;
-        sys->mCommandIndex += 0x18;
-        ((int*)rec)[1] = (int)this;
-        ((int*)rec)[0] = (int)&FUN_01137a30;
-        *(double*)(rec + 8) = *(double*)param;
-        *(float*)(rec + 0x10) = *(float*)((char*)param + 8);
-    }
-    return;
 }
 }}}  // namespace rw::audio::core
 
+namespace rw { namespace audio { namespace core {
+struct StreamPlayer_011384b0 : SndPlayer1 {
+    bool StreamNextChunk(int index, bool isNewFeed, bool skip);   // 0x011384b0
+    char* FeedChunk(char* data, int index, int isNewFeed, int skip);   // 0x01138050
+};
+static inline bool TakeFeedSlot_011384b0(FeedDesc* slots, unsigned char& next, int* result)
+{
+    const int slot = next;
+    if (slots[slot].feedState != 0)
+        return false;
+    *result = slot;
+    const unsigned char following = (unsigned char)(next + 1);
+    next = (unsigned char)(following & ((following == 20) - 1));
+    return true;
+}
+}}}
 // @ 0x011384b0
 namespace rw { namespace audio { namespace core {
-bool SndPlayer1::StreamNextChunk(int index, int a3, int a4)
+bool SndPlayer1::StreamNextChunk(int index, int isNewFeed, int skip)
 {
-    RequestInternal* ri = internal(index);
-    RequestExternal* re = &mpRequestExternal[index];
-    if (ri->state == 1 && re->streamerRequestId != 0 &&
-        re->pRwCoreStream->FUN_011e6c80(re->streamerRequestId) == 0) {
-        ri->samplesFed = 0;
-        return 0;
+    RequestInternal* const request = internal(index);
+    RequestExternal* const external = &mpRequestExternal[index];
+    if (request->state == 1 && external->streamerRequestId != 0 && external->pRwCoreStream->FUN_011e6c80(external->streamerRequestId) == 0) {
+        request->samplesFed = 0;
+        return false;
     }
-    ChunkInfo* ci = re->pRwCoreStream->GetChunk();
-    if (!ci)
-        return 0;
-    unsigned char fslot = mNextFeedSlotToFill;
-    unsigned char useSlot;
-    bool fresh;
-    if (mFeedDesc[fslot].feedState == 0) {
-        unsigned char nx = (unsigned char)(fslot + 1);
-        mNextFeedSlotToFill = (unsigned char)(nx & ((nx == 0x14) - 1));
-        fresh = true;
-        useSlot = fslot;
+    ChunkInfo* const chunk = external->pRwCoreStream->GetChunk();
+    if (!chunk)
+        return false;
+    int slot;
+    bool taken;
+    if (TakeFeedSlot_011384b0(mFeedDesc, mNextFeedSlotToFill, &slot)) {
+        taken = true;
     } else {
-        useSlot = (unsigned char)index;
-        fresh = false;
+        taken = false;
     }
-    re->numBytesFed += ci->size;
-    if (!fresh)
-        return 0;
-    re->feedSlotLatest = useSlot;
-    mFeedDesc[useSlot].pChunkInfo = ci;
-    FeedChunk(ci->pData, index, (char)a3, (char)a4);
-    return 1;
+    external->numBytesFed += chunk->size;
+    if (!taken)
+        return false;
+    external->feedSlotLatest = (unsigned char)slot;
+    mFeedDesc[slot].pChunkInfo = chunk;
+    ((StreamPlayer_011384b0*)this)->FeedChunk((char*)chunk->pData, index, isNewFeed, skip);
+    return true;
 }
 }}}  // namespace rw::audio::core
 
+namespace rw { namespace audio { namespace core {
+struct StreamPlayer_01138570 : SndPlayer1 {
+    bool StreamNextChunk(int index, bool isNewFeed, bool skip);   // 0x011384b0
+    char* FeedChunk(char* data, int index, bool isNewFeed, bool skip);   // 0x01138050
+    bool GetNextFeedSlot(int* result);   // 0x011379f0
+};
+bool StreamPlayer_01138570::GetNextFeedSlot(int* result)
+{
+    const int slot = mNextFeedSlotToFill;
+    if (mFeedDesc[slot].feedState != 0)
+        return false;
+    *result = slot;
+    const unsigned char following = (unsigned char)(mNextFeedSlotToFill + 1);
+    mNextFeedSlotToFill = (unsigned char)(following & ((following == 20) - 1));
+    return true;
+}
+static inline bool TakeFeedSlot_01138570(FeedDesc* slots, unsigned char& next, int* result)
+{
+    const int slot = next;
+    if (slots[slot].feedState != 0)
+        return false;
+    *result = slot;
+    const unsigned char following = (unsigned char)(next + 1);
+    next = (unsigned char)(following & ((following == 20) - 1));
+    return true;
+}
+}}}
 // @ 0x01138570
 namespace rw { namespace audio { namespace core {
 bool SndPlayer1::HandleLoopStart(int index)
 {
-    RequestInternal* ri = internal(index);
-    RequestExternal* re = &mpRequestExternal[index];
-    if (re->playType == 0) {
-        re->pLoopStartChunk = re->pNextChunk;
-        unsigned char slot = mNextFeedSlotToFill;
-        if (mFeedDesc[slot].feedState == 0)
-            mNextFeedSlotToFill = (unsigned char)((slot + 1 == 0x14) ? 0 : slot + 1);
-        else
-            slot = (unsigned char)index;
-        re->feedSlotLatest = slot;
-        re->pNextChunk = FeedChunk(re->pNextChunk, index, 1, 0);
-        return 1;
-    }
-    if (re->playType == 1 || ri->f18 >= re->gigaSamplesInRam) {
-        if (StreamNextChunk(index, 1, 0) == 0)
-            return 0;
-    } else {
-        re->pLoopStartChunk = re->pNextChunk;
+    RequestInternal* const request = internal(index);
+    RequestExternal* const external = &mpRequestExternal[index];
+    if (external->playType == 0) {
         int slot;
-        FUN_011379f0(&slot);
-        re->feedSlotLatest = (unsigned char)slot;
-        re->pNextChunk = FeedChunk(re->pNextChunk, index, 1, 0);
+        external->pLoopStartChunk = external->pNextChunk;
+        TakeFeedSlot_01138570(mFeedDesc, mNextFeedSlotToFill, &slot);
+        external->feedSlotLatest = (unsigned char)slot;
+        external->pNextChunk = ((StreamPlayer_01138570*)this)->FeedChunk(external->pNextChunk, index, true, false);
+    } else if (external->playType == 1) {
+        if (!((StreamPlayer_01138570*)this)->StreamNextChunk(index, true, false))
+            return false;
+    } else if (request->f18 < external->gigaSamplesInRam) {
+        int slot;
+        external->pLoopStartChunk = external->pNextChunk;
+        ((StreamPlayer_01138570*)this)->GetNextFeedSlot(&slot);
+        external->feedSlotLatest = (unsigned char)slot;
+        external->pNextChunk = ((StreamPlayer_01138570*)this)->FeedChunk(external->pNextChunk, index, true, false);
+    } else {
+        if (!((StreamPlayer_01138570*)this)->StreamNextChunk(index, true, false))
+            return false;
     }
-    return 1;
+    return true;
 }
 }}}  // namespace rw::audio::core
 
+namespace rw { namespace audio { namespace core {
+static inline bool TakeFeedSlot_01138640(FeedDesc* slots, unsigned char& next, int* result)
+{
+    const int slot = next;
+    if (slots[slot].feedState != 0)
+        return false;
+    *result = slot;
+    const unsigned char following = (unsigned char)(next + 1);
+    next = (unsigned char)(following & ((following == 20) - 1));
+    return true;
+}
+struct RwStream_01138640 {
+    int QueueFile(const char* name, __int64 offset, void* callback, void* user);   // 0x011e69d0
+};
+struct StreamPlayer_01138640 : SndPlayer1 {
+    bool StreamNextChunk(int index, bool isNewFeed, bool skip);   // 0x011384b0
+    char* FeedChunk(char* data, int index, bool isNewFeed, bool skip);   // 0x01138050
+    bool GetNextFeedSlot(int* result);   // 0x011379f0
+};
+bool StreamPlayer_01138640::GetNextFeedSlot(int* result)
+{
+    const int slot = mNextFeedSlotToFill;
+    if (mFeedDesc[slot].feedState != 0)
+        return false;
+    *result = slot;
+    const unsigned char following = (unsigned char)(mNextFeedSlotToFill + 1);
+    mNextFeedSlotToFill = (unsigned char)(following & ((following == 20) - 1));
+    return true;
+}
+}}}
 // @ 0x01138640
 namespace rw { namespace audio { namespace core {
 bool SndPlayer1::HandleSampleEnd(int index, unsigned char* out)
 {
-    RequestInternal* ri = internal(index);
-    RequestExternal* re = &mpRequestExternal[index];
-    if (ri->f18 < 0) {
-        *out = 1;
-        return 1;
-    }
-    *out = 0;
-    if (re->playType == 0) {
-        if (ri->f18 == 0)
-            re->pLoopStartChunk = re->pSampleData;
-        unsigned char slot = mNextFeedSlotToFill;
-        if (mFeedDesc[slot].feedState == 0)
-            mNextFeedSlotToFill = (unsigned char)((slot + 1 == 0x14) ? 0 : slot + 1);
-        else
-            slot = (unsigned char)(uint32_t)out;   // original loads the low byte of out at [esp+0x18]
-        re->feedSlotLatest = slot;
-        re->numSamplesFed = ri->f18;
-        re->pNextChunk = FeedChunk(re->pLoopStartChunk, index, 1, 0);
-        return 1;
-    }
-    if (re->playType == 1) {
-        __int64 off = (__int64)((double)re->loopStartStreamOffset + re->streamFileOffset);
-        re->pRwCoreStream->QueueFile((int)re->pStreamLoopFileName, (int)(unsigned int)off,
-                                     (int)((unsigned __int64)off >> 32),
-                                     (void*)&FUN_01137d60, (int)this);
-        re->numSamplesFed = ri->f18;
-        if (StreamNextChunk(index, 1, 0) == 0)
-            return 0;
-    } else {
-        re->numSamplesFed = ri->f18;
-        if (ri->f18 < re->gigaSamplesInRam) {
-            if (ri->f18 == 0)
-                re->pLoopStartChunk = re->pSampleData;
+    RequestInternal* const request = internal(index);
+    RequestExternal* const external = &mpRequestExternal[index];
+    if (request->f18 >= 0) {
+        *out = 0;
+        if (external->playType == 0) {
+            if (request->f18 == 0)
+                external->pLoopStartChunk = external->pSampleData;
             int slot;
-            FUN_011379f0(&slot);
-            re->feedSlotLatest = (unsigned char)slot;
-            re->pNextChunk = FeedChunk(re->pLoopStartChunk, index, 1, 0);
-        }
-        if (re->gigaSamplesInRam < ri->samplesFed) {
-            __int64 off = (__int64)((double)re->loopStartStreamOffset + re->streamFileOffset);
-            re->pRwCoreStream->QueueFile((int)re->pStreamLoopFileName, (int)(unsigned int)off,
-                                         (int)((unsigned __int64)off >> 32),
-                                         (void*)&FUN_01137d60, (int)this);
-            if (re->gigaSamplesInRam <= ri->f18) {
-                if (StreamNextChunk(index, 1, 0) == 0)
-                    return 0;
+            TakeFeedSlot_01138640(mFeedDesc, mNextFeedSlotToFill, &slot);
+            external->feedSlotLatest = (unsigned char)slot;
+            external->numSamplesFed = request->f18;
+            external->pNextChunk = ((StreamPlayer_01138640*)this)->FeedChunk(external->pLoopStartChunk, index, true, false);
+        } else if (external->playType == 1) {
+            ((RwStream_01138640*)external->pRwCoreStream)->QueueFile(external->pStreamLoopFileName, (__int64)(external->streamFileOffset + external->loopStartStreamOffset), (void*)&FUN_01137d60, this);
+            external->numSamplesFed = request->f18;
+            if (!((StreamPlayer_01138640*)this)->StreamNextChunk(index, true, false))
+                return false;
+        } else {
+            external->numSamplesFed = request->f18;
+            if (request->f18 < external->gigaSamplesInRam) {
+                if (request->f18 == 0)
+                    external->pLoopStartChunk = external->pSampleData;
+                int slot;
+                ((StreamPlayer_01138640*)this)->GetNextFeedSlot(&slot);
+                external->feedSlotLatest = (unsigned char)slot;
+                external->pNextChunk = ((StreamPlayer_01138640*)this)->FeedChunk(external->pLoopStartChunk, index, true, false);
+            }
+            if (external->gigaSamplesInRam < request->samplesFed) {
+                ((RwStream_01138640*)external->pRwCoreStream)->QueueFile(external->pStreamLoopFileName, (__int64)(external->streamFileOffset + external->loopStartStreamOffset), (void*)&FUN_01137d60, this);
+                if (request->f18 >= external->gigaSamplesInRam) {
+                    if (!((StreamPlayer_01138640*)this)->StreamNextChunk(index, true, false))
+                        return false;
+                }
             }
         }
+    } else {
+        *out = 1;
     }
-    return 1;
+    return true;
 }
 }}}  // namespace rw::audio::core
 
@@ -2116,56 +2182,91 @@ bool SndPlayer1::StartRequest(int index)
 }
 }}}  // namespace rw::audio::core
 
+namespace rw { namespace audio { namespace core {
+struct PlayerVoice_011388f0 {
+    char mPad00[0x38];
+    float mfPriority;                // +0x38
+    char mPad3c[0xb];
+    char mnState;                    // +0x47
+};
+struct StreamHandle_011388f0 {
+    char mPad00[8];
+    float mfPriority;                // +0x08
+};
+}}}
 // @ 0x011388f0
 namespace rw { namespace audio { namespace core {
-void __cdecl FUN_011388f0(SndPlayer1_s0113_88f0* self)
+static inline unsigned char NextRequest_011388f0(SndPlayer1_s0113_88f0* player, unsigned char index)
 {
-    if (A<char>(A<void*>(self, 8), 0x47) == 2)
+    const unsigned char next = (unsigned char)(index + 1);
+    return (unsigned char)(next & ((next == player->mMaxRequests) - 1));
+}
+static inline bool IsIdle_011388f0(const RequestInternal_s0113_88f0* request)
+{
+    const int state = request->state;
+    return state == 4 || state == 0;
+}
+static inline double GetSeconds_011388f0(int samples, float rate)
+{
+    return (double)samples / (double)rate;
+}
+void __cdecl FUN_011388f0(SndPlayer1_s0113_88f0* player)
+{
+    if (((PlayerVoice_011388f0*)player->mpVoice)->mnState == 2)
         return;
-    self->FUN_01137950();
-    self->FreeFinishedRequests();
-    u8 b = self->mCurrentRequest;
-    u16 off = self->mRequestInternalOffset;
-    RequestInternal_s0113_88f0* ri = (RequestInternal_s0113_88f0*)((char*)self + off + b * 0x30);
-    char st = ri->state;
-    if (st == 4 || st == 0) {
-        self->mAttribute[0].f32 = self->mCurrentRequestHandle;
-        self->mAttribute[2].f64 = 0.0; self->mAttribute[1].f64 = 0.0;
+    player->FUN_01137950();
+    player->FreeFinishedRequests();
+    unsigned char index = player->mCurrentRequest;
+    RequestInternal_s0113_88f0* request = player->internal(index);
+    if (IsIdle_011388f0(request)) {
+        player->mAttribute[0].f32 = player->mCurrentRequestHandle;
+        player->mAttribute[2].f64 = 0.0;
+        player->mAttribute[1].f64 = 0.0;
         return;
     }
-    self->mAttribute[0].f32 = self->mCurrentRequestHandle;
-    self->mAttribute[2].f64 = (double)self->mCurrentRequestNumSamples / (double)self->mCurrentRequestSampleRate;
-    self->mAttribute[1].f64 = (double)self->mCurrentRequestSamplesPlayed / (double)self->mCurrentRequestSampleRate;
-    while (ri->samplesFed == 0) {
-        b = (u8)(b + 1); b = (b == self->mMaxRequests) ? 0 : b;
-        ri = (RequestInternal_s0113_88f0*)((char*)self + off + b * 0x30);
-        st = ri->state;
-        if (st == 4 || st == 0) return;
+    player->mAttribute[0].f32 = player->mCurrentRequestHandle;
+    player->mAttribute[2].f64 = GetSeconds_011388f0(player->mCurrentRequestNumSamples, player->mCurrentRequestSampleRate);
+    player->mAttribute[1].f64 = GetSeconds_011388f0(player->mCurrentRequestSamplesPlayed, player->mCurrentRequestSampleRate);
+    while (request->samplesFed == 0) {
+        index = NextRequest_011388f0(player, index);
+        request = player->internal(index);
+        if (IsIdle_011388f0(request))
+            return;
     }
-    for (;;) {
-        for (;;) {
-            if (ri->state == 4 || ri->state == 0) return;
-            if (self->mFeedDesc[self->mNextFeedSlotToFill].feedState != 0) return;
-            void* h = self->mpRequestExternal[b].streamHandle;
-            if (h) A<float>(h, 8) = A<float>(A<void*>(self, 8), 0x38);
-            if (ri->state == 1) { if (!self->StartRequest(b)) return; ri->state = 2; }
-            if (ri->state == 2 && self->mFeedDesc[self->mNextFeedSlotToFill].feedState == 0) break;
-            b = (u8)(b + 1); b = (b == self->mMaxRequests) ? 0 : b;
-            if (b == self->mCurrentRequest) return;
-            ri = (RequestInternal_s0113_88f0*)((char*)self + off + b * 0x30);
+    while (!IsIdle_011388f0(request) && player->mFeedDesc[player->mNextFeedSlotToFill].feedState == 0) {
+        RequestExternal_s0113_88f0* const external = &player->mpRequestExternal[index];
+        if (external->streamHandle)
+            ((StreamHandle_011388f0*)external->streamHandle)->mfPriority = ((PlayerVoice_011388f0*)player->mpVoice)->mfPriority;
+        if (request->state == 1) {
+            if (!player->StartRequest(index))
+                return;
+            request->state = 2;
         }
-        int sf = self->mpRequestExternal[b].numSamplesFed;
-        if (sf == ri->f18) { if (!self->HandleLoopStart(b)) return; }
-        else if (sf == ri->samplesFed) {
-            u8 out = 0;
-            if (!self->HandleSampleEnd(b, &out)) return;
-            if (out) {
-                ri->state = 3;
-                b = (u8)(b + 1); b = (b == self->mMaxRequests) ? 0 : b;
-                if (b == self->mCurrentRequest) return;
-                ri = (RequestInternal_s0113_88f0*)((char*)self + off + b * 0x30);
+        if (request->state == 2 && player->mFeedDesc[player->mNextFeedSlotToFill].feedState == 0) {
+            const int samples = external->numSamplesFed;
+            if (samples == request->f18) {
+                if (!player->HandleLoopStart(index))
+                    return;
+            } else if (samples == request->samplesFed) {
+                bool ended;
+                if (!player->HandleSampleEnd(index, (u8*)&ended))
+                    return;
+                if (ended) {
+                    request->state = 3;
+                    index = NextRequest_011388f0(player, index);
+                    if (index == player->mCurrentRequest)
+                        return;
+                    request = player->internal(index);
+                }
+            } else if (!player->StreamNextChunk(index, 0, 0)) {
+                return;
             }
-        } else { if (!self->StreamNextChunk(b, 0, 0)) return; }
+        } else {
+            index = NextRequest_011388f0(player, index);
+            if (index == player->mCurrentRequest)
+                return;
+            request = player->internal(index);
+        }
     }
 }
 }}}  // namespace rw::audio::core

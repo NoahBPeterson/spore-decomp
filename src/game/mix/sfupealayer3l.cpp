@@ -61,68 +61,55 @@ extern "C" void* FUN_011402c0(int) throw(...);                           // 0x11
 extern "C" Dec19* gCurrentDecoder;
 extern "C" System* g_system;      // 0x16e61a8
 
+extern "C" __declspec(noalias) __declspec(restrict) void* FUN_011402c0(int);
+struct Layer3Codec_01141c30 : Codec {
+    Layer3Codec_01141c30() { FUN_01157410(); FUN_01156dd0(); }
+    static void* operator new(unsigned int size) throw() { return FUN_011402c0(size); }
+    char mData[0x1d8];
+};
+static __forceinline void StartCodec_01141c30(SndFilter* filter, const Patch19* patch)
+{
+    Codec* const codec = new Layer3Codec_01141c30;
+    gCurrentDecoder->codec = codec;
+    codec->FUN_01156dd0();
+    filter->f30 = patch->f04;
+    filter->f28 = patch->f10;
+    filter->f2c = patch->f14;
+    ((Codec*)gCurrentDecoder->codec)->FUN_01156d70((void*)patch->f00, 0x7fffffff, (void*)filter->f28);
+}
 // @ 0x01141c30
 extern "C" int FUN_01141a90(SndFilter* f, int n, int unused, void* buf);   // 0x01141a90 (no module: stays in the slice)
 extern "C" void FUN_01141bc0(SndFilter* f);                                // 0x01141bc0 (no module: stays in the slice)
-extern "C" void SFILTER_unpackealayer3linit(SndFilter* f, Patch19* patch)
+extern "C" void SFILTER_unpackealayer3linit(SndFilter* filter, Patch19* patch)
 {
-    Dec19* saved = gCurrentDecoder;
-    (void)saved;
     if (patch->mode == 2) {
-        if (f->b1a == 0) {
-            gCurrentDecoder = (Dec19*)g_system->Alloc(0x14, "StereoLoopedEALayer3Decode", 0x10, 0);
-            f->decoder = gCurrentDecoder;
-            void* d = FUN_011402c0(0x1d8);
-            if (d != 0) {
-                ((Codec*)d)->FUN_01157410();
-                ((Codec*)d)->FUN_01156dd0();
-            } else {
-                d = 0;
-            }
-            gCurrentDecoder->codec = d;
-            ((Codec*)gCurrentDecoder->codec)->FUN_01156dd0();
-            f->f30 = patch->f04;
-            f->f28 = patch->f10;
-            f->f2c = patch->f14;
-            ((Codec*)gCurrentDecoder->codec)->FUN_01156d70((void*)patch->f00, 0x7fffffff,
-                                                     (void*)patch->f10);
-            gCurrentDecoder->w0c = 0;
-            gCurrentDecoder->w0e = 0;
-            gCurrentDecoder->f10 = 1;
-            gCurrentDecoder->f04 = 0;
-            gCurrentDecoder->f08 = 0;
+        if (filter->b1a == 0) {
+            gCurrentDecoder = filter->decoder = (Dec19*)g_system->Alloc(0x14, "StereoLoopedEALayer3Decode", 0x10, 0);
+            StartCodec_01141c30(filter, patch);
+            Dec19* const decoder = gCurrentDecoder;
+            decoder->w0c = 0;
+            decoder->w0e = 0;
+            decoder->f10 = 1;
+            decoder->f04 = 0;
+            decoder->f08 = 0;
         } else {
-            f->decoder = gCurrentDecoder;
-            gCurrentDecoder->f10 = 2;
+            Dec19* const decoder = gCurrentDecoder;
+            filter->decoder = decoder;
+            decoder->f10 = 2;
         }
     } else {
-        gCurrentDecoder = (Dec19*)g_system->Alloc(0x14, "LoopEALayer3Decode", 0x10, 0);
-        f->decoder = gCurrentDecoder;
-        void* d = FUN_011402c0(0x1d8);
-        if (d != 0) {
-            ((Codec*)d)->FUN_01157410();
-            ((Codec*)d)->FUN_01156dd0();
-        } else {
-            d = 0;
-        }
-        gCurrentDecoder->codec = d;
-        ((Codec*)gCurrentDecoder->codec)->FUN_01156dd0();
-        f->f30 = patch->f04;
-        f->f28 = patch->f10;
-        f->f2c = patch->f14;
-        ((Codec*)gCurrentDecoder->codec)->FUN_01156d70((void*)patch->f00, 0x7fffffff,
-                                                 (void*)patch->f10);
+        gCurrentDecoder = filter->decoder = (Dec19*)g_system->Alloc(0x14, "LoopEALayer3Decode", 0x10, 0);
+        StartCodec_01141c30(filter, patch);
         gCurrentDecoder->w0c = 0;
-        f->decoder->f10 = 1;
-        f->decoder->f04 = 0;
-        f->decoder->f08 = 0;
+        filter->decoder->f10 = 1;
+        filter->decoder->f04 = 0;
+        filter->decoder->f08 = 0;
     }
-    f->filterfn = (void*)&FUN_01141a90;
-    f->restorefn = (void*)&FUN_01141bc0;
+    filter->filterfn = (void*)&FUN_01141a90;
+    filter->restorefn = (void*)&FUN_01141bc0;
     patch->f24 = (int)&FUN_0116bda0;
-    f->f20 = 0;
-    f->mode = patch->mode;
+    filter->f20 = 0;
+    filter->mode = patch->mode;
 }
-
 // globals this file uses, with the values the game starts with
 extern "C" Dec19* gCurrentDecoder = 0;  // 0x016e8064

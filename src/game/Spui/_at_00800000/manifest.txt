@@ -28,3 +28,4 @@
 ../src/game/Spui/_at_00800000.cpp  ?copyFwd@@YAPAURecC@@PAU1@00@Z  0080b340  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/_at_00800000.cpp  ?assign@cSPUIInfoLine@@QAEPAU1@PBU1@@Z  0080c9f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/_at_00800000.cpp  ?Assign@RecVec@@QAEXPBUVecRec@@PAU2@PBX@Z  0080bbe0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/_at_00800000.cpp  ??0InfoLine_0080c840@@QAE@ABULineDescription_0080c840@@@Z  0080c840  /O2 /MD /Gy /TP /GS- /arch:SSE2 /Isrc/game/include

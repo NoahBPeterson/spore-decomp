@@ -9,7 +9,7 @@
 
 // unnamed retail callees and globals (address in the comment)
 static const float g_one = 1.0f;                          // 0x01485720
-extern "C" double ceil(double);                                // msvcr90!ceil
+extern "C" __declspec(dllimport) double __cdecl ceil(double);   // msvcr90!ceil
 #include <xmmintrin.h>
 
 // ---- items of slice s011388f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -92,7 +92,7 @@ struct TimerMgr {
 }
 }
 }
-extern "C" double ceil(double);                                // msvcr90!ceil
+extern "C" __declspec(dllimport) double __cdecl ceil(double);   // msvcr90!ceil
 // ---- items of slice s011388f0 end
 
 // callees this slice defines outside this object (rewrite.py held_callee_protos)
@@ -107,21 +107,22 @@ int __cdecl FUN_01139500(void* rec)
         return A<int>(rec, 8);
     A<u8>(self, 0x7e) = 0; A<int>(self, 0x70) = 0;
     A<float>(self, 0x48) = A<float>(rec, 0xc);
-    A<int>(self, 0x50) = _mm_cvtss_si32(_mm_load_ss((float*)((char*)rec + 0x14)));
-    A<int>(self, 0x4c) = _mm_cvtss_si32(_mm_load_ss((float*)((char*)rec + 0x10)));
+    A<int>(self, 0x50) = (int)(unsigned int)A<float>(rec, 0x14);
+    A<int>(self, 0x4c) = (int)(unsigned int)A<float>(rec, 0x10);
     A<int>(self, 0x54) = A<int>(rec, 0x18);
     A<int>(self, 0x58) = A<int>(rec, 0x1c);
     if (A<int>(self, 0x50) == 0) A<u16>(self, 0x76) = 2;
-    double v = ceil((double)(A<float>(self, 0x48) * 256.0f) / A<float>(A<void*>(self, 4), 0xc0));
-    A<int>(self, 0x60) = (int)v;
+    double v = ceil((double)(A<float>(self, 0x48) * 256.0f) / ((const float*)A<void*>(self, 4))[0x30]);
+    A<int>(self, 0x60) = (int)(unsigned int)v;
     unsigned sz = ((unsigned)A<u16>(self, 0x76) * (unsigned)A<int>(self, 0x60) * (unsigned)A<int>(self, 0x4c) + 0xf) & 0xfffffff0u;
     A<int>(self, 0x6c) = (int)sz;
     void* buf = A<System_s0113_88f0*>(self, 4)->Alloc((int)sz, "rw::audio::core::SampleCapture::mpBuf", 0x10, 0);
     A<int>(self, 0x78) = (int)buf;
     if (!buf) return 0;
-    A<int>(self, 0x5c) = (int)0xbf800000;
+    A<float>(self, 0x5c) = -1.0f;
     A<int>(self, 0x64) = 0; A<int>(self, 0x68) = 0; A<u8>(self, 0x7c) = 0; A<u8>(self, 0x7d) = 2;
-    char ok = ((TimerMgr*)((char*)A<void*>(self, 4) + 0x60))->AddTimer(
+    char* const system = A<char*>(self, 4);
+    char ok = ((TimerMgr*)(system + 0x60))->AddTimer(
                    (void*)((char*)self + 0x24), (void*)&FUN_011393d0, self, "SampleCapture", 1, 1);
     if (ok == 0) {
         A<u8>(self, 0x7e) = 1; A<float>(self, 0x40) = g_one;

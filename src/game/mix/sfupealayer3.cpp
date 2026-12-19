@@ -59,60 +59,50 @@ extern "C" void* FUN_011402c0(int) throw(...);                           // 0x11
 // unnamed retail callees and globals that name local stubs (address in the comment)
 extern "C" System* g_system;      // 0x16e61a8
 
+struct Layer3Codec_01141f90 : Codec {
+    Layer3Codec_01141f90() { FUN_01157410(); FUN_01156dd0(); }
+    static void* operator new(unsigned int size) throw() { return FUN_011402c0(size); }
+    char mData[0x1d8];
+};
+static __forceinline void StartCodec_01141f90(const Patch19* patch)
+{
+    Codec* const codec = new Layer3Codec_01141f90;
+    gEaLayer3Decoder->codec = codec;
+    codec->FUN_01156dd0();
+    ((Codec*)gEaLayer3Decoder->codec)->FUN_01156d70((void*)patch->f00, 0x7fffffff, (void*)patch->f0c);
+}
 // @ 0x01141f90
 extern "C" int FUN_01141dd0(SndFilter* f, int n, int unused, void* buf);   // 0x01141dd0 (mix/_at_01140000.obj)
 extern "C" int FUN_01141f10(SndFilter* f);                                 // 0x01141f10 (mix/_at_01140000.obj)
 extern "C" void FUN_01141f20(SndFilter* f);                                // 0x01141f20 (mix/_at_01140000.obj)
-extern "C" void SFILTER_unpackealayer3init(SndFilter* f, Patch19* patch)
+extern "C" void SFILTER_unpackealayer3init(SndFilter* filter, Patch19* patch)
 {
-    bool reuse = false;
     if (patch->mode == 2) {
-        if (f->b1a != 0) {
-            f->decoder = gEaLayer3Decoder;
-            f->decoder->b19 = 2;
-            reuse = true;
+        if (filter->b1a == 0) {
+            gEaLayer3Decoder = filter->decoder = (Dec19*)g_system->Alloc(0x1c, "StereoEaLayer3Decode", 0x10, 0);
+            StartCodec_01141f90(patch);
+            filter->decoder->w0c = 0;
+            filter->decoder->w0e = 0;
+            filter->decoder->b19 = 1;
+            filter->decoder->f04 = 0;
+            filter->decoder->f08 = 0;
         } else {
-        gEaLayer3Decoder = (Dec19*)g_system->Alloc(0x1c, "StereoEaLayer3Decode", 0x10, 0);
-        f->decoder = gEaLayer3Decoder;
-        void* d = FUN_011402c0(0x1d8);
-        if (d != 0) {
-            ((Codec*)d)->FUN_01157410();
-            ((Codec*)d)->FUN_01156dd0();
-        } else {
-            d = 0;
-        }
-        gEaLayer3Decoder->codec = d;
-        ((Codec*)gEaLayer3Decoder->codec)->FUN_01156dd0();
-        ((Codec*)gEaLayer3Decoder->codec)->FUN_01156d70((void*)patch->f00, 0x7fffffff,
-                                                 (void*)patch->f0c);
-        gEaLayer3Decoder->w0c = 0;
-        gEaLayer3Decoder->w0e = 0;
+            Dec19* const decoder = gEaLayer3Decoder;
+            filter->decoder = decoder;
+            decoder->b19 = 2;
         }
     } else {
-        gEaLayer3Decoder = (Dec19*)g_system->Alloc(0x1c, "MonoEaLayer3Decode", 0x10, 0);
-        f->decoder = gEaLayer3Decoder;
-        void* d = FUN_011402c0(0x1d8);
-        if (d != 0) {
-            ((Codec*)d)->FUN_01157410();
-            ((Codec*)d)->FUN_01156dd0();
-        } else {
-            d = 0;
-        }
-        gEaLayer3Decoder->codec = d;
-        ((Codec*)gEaLayer3Decoder->codec)->FUN_01156dd0();
-        ((Codec*)gEaLayer3Decoder->codec)->FUN_01156d70((void*)patch->f00, 0x7fffffff,
-                                                 (void*)patch->f0c);
+        gEaLayer3Decoder = filter->decoder = (Dec19*)g_system->Alloc(0x1c, "MonoEaLayer3Decode", 0x10, 0);
+        StartCodec_01141f90(patch);
         gEaLayer3Decoder->w0c = 0;
+        filter->decoder->b19 = 1;
+        filter->decoder->f04 = 0;
+        filter->decoder->f08 = 0;
     }
-    if (!reuse) {
-        f->decoder->b19 = 1;
-        f->decoder->f04 = 0;
-        f->decoder->f08 = 0;
-    }
-    f->filterfn = (void*)&FUN_01141dd0;
-    f->restorefn = (void*)&FUN_01141f20;
+    filter->filterfn = (void*)&FUN_01141dd0;
+    filter->restorefn = (void*)&FUN_01141f20;
     patch->f24 = (int)&FUN_01141f10;
-    f->decoder->f14 = patch->f0c;
-    f->decoder->f10 = 0;
-    f->decoder->b18 = (uint8_t)patch->mode;
+    filter->decoder->f14 = patch->f0c;
+    filter->decoder->f10 = 0;
+    filter->decoder->b18 = (uint8_t)patch->mode;
 }

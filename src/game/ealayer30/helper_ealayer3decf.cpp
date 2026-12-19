@@ -175,60 +175,47 @@ public:
 }
 // ---- items of slice s01148fd0 end
 
+namespace rw { namespace audio { namespace core {
+struct DecoderPlace_01148eb0;
+}}}
+inline void* operator new(size_t, rw::audio::core::DecoderPlace_01148eb0* where) throw() { return where; }
 // @ 0x01148eb0
 namespace rw { namespace audio { namespace core {
 int HELPER_CEALayer3DecF::Feed(unsigned char* pData, int numSamples, unsigned int numChannels)
 {
-    if (mMaxSamples > 0)
+    const int samplesLeft = *(volatile int*)&mMaxSamples;
+    if (samplesLeft != 0 && samplesLeft > 0)
         return -1;
     mInputData = pData;
     mMaxSamples = numSamples;
-    if (mppResidueArrays == 0) {
-        unsigned int remainder = numChannels & 0x80000001;
-        mNumChannels = numChannels;
-        if ((int)remainder < 0)
-            remainder = (remainder - 1 | 0xfffffffe) + 1;
-        if (remainder == 0)
-            mResidueArrayInstances = numChannels;
+    if (!mppResidueArrays) {
+        const int channels = (int)numChannels;
+        mNumChannels = channels;
+        const int odd = channels % 2;
+        if (odd != 0)
+            mResidueArrayInstances = channels + 1;
         else
-            mResidueArrayInstances = numChannels + 1;
-        if (numChannels == 1 || numChannels == 2)
+            mResidueArrayInstances = channels;
+        if (channels == 1 || channels == 2)
             decoderInstanceCount = 1;
-        else {
-            int n = (int)numChannels / 2;
-            if (remainder != 0)
-                n = n + 1;
-            decoderInstanceCount = n;
-        }
-        mppResidueArrays = (float**)((rw::audio::core::System*)g_pSystem)->Alloc(
-            mResidueArrayInstances * 0x1b04 + decoderInstanceCount * 500, "CEALayer3DecF-Arrays", 0x10, 0);
-        if (mppResidueArrays == 0)
+        else
+            decoderInstanceCount = odd != 0 ? channels / 2 + 1 : channels / 2;
+        char* const memory = (char*)((rw::audio::core::System*)g_pSystem)->Alloc(mResidueArrayInstances * 0x1b04 + decoderInstanceCount * sizeof(EaLayer3DecoderInstance), "CEALayer3DecF-Arrays", 0x10, 0);
+        if (!memory)
             return -1;
-        float* pInst = (float*)(mppResidueArrays + mResidueArrayInstances);
-        int i = 0;
-        if (mResidueArrayInstances > 0) {
-            do {
-                mppResidueArrays[i] = pInst;
-                ++i;
-                pInst = (float*)((char*)pInst + 0x1b00);
-            } while (i < mResidueArrayInstances);
+        mppResidueArrays = (float**)memory;
+        char* arrays = memory + mResidueArrayInstances * sizeof(float*);
+        for (int i = 0; i < mResidueArrayInstances; ++i) {
+            mppResidueArrays[i] = (float*)arrays;
+            arrays += 0x1b00;
         }
-        pDecoderInstanceArray = (EaLayer3DecoderInstance*)pInst;
-        int j = 0;
-        if (decoderInstanceCount > 0) {
-            int off = 0;
-            do {
-                char* p = (char*)pDecoderInstanceArray + off;
-                if (p != 0) {
-                    new (p) HELPER_CEALayer3();   // HELPER_CEALayer3 ctor, 0x1159900
-                }
-                *(unsigned int*)(p + 0x1dc) = 0x451;
-                *(unsigned int*)(p + 0x1d4) = 0;
-                *(unsigned int*)(p + 0x1e4) = 0;
-                *(unsigned char*)(p + 0x1e0) = 1;
-                ++j;
-                off += 500;
-            } while (j < decoderInstanceCount);
+        pDecoderInstanceArray = (EaLayer3DecoderInstance*)arrays;
+        for (int i = 0; i < decoderInstanceCount; ++i) {
+            new ((DecoderPlace_01148eb0*)&pDecoderInstanceArray[i]) HELPER_CEALayer3();
+            pDecoderInstanceArray[i].mLatency = 0x451;
+            pDecoderInstanceArray[i].mDecodedCount = 0;
+            pDecoderInstanceArray[i].mpRawIntData = 0;
+            pDecoderInstanceArray[i].mReset = true;
         }
     }
     return 0;
@@ -387,45 +374,37 @@ int HELPER_CEALayer3DecF_s0114_8fd0::DecodeGranules(int a2, int a3, int a4, int 
 namespace rw { namespace audio { namespace core {
 int HELPER_CEALayer3DecF_s0114_8fd0::Decode(int a2, int* a3)
 {
-    int total = 0;
+    int samples = 0;
     *a3 = 0;
-    unsigned char* puVar1 = mInputData;
-    int local_14 = 0;
-    bool bVar2 = false;
-    int local_10 = 0;
-    unsigned char local_15 = 0;
-    int iVar5 = 0;
-    if (0 < mResidueArrayInstances) {
-        do {
-            if (bVar2) {
-                mInputData = mInputData + 1;
-            } else {
-                local_15 = *mInputData;
-                mInputData = mInputData + 1;
-                bVar2 = true;
-            }
-            int iVar3 = DecodeGranules((int)mppResidueArrays[iVar5],
-                                       (int)mppResidueArrays[iVar5 + 1],
-                                       local_10, local_15, a3);
-            int iVar4 = 2;
-            if (iVar5 == mNumChannels - 1)
-                iVar4 = 1;
-            for (int iVar6 = iVar5; iVar6 < iVar4 + iVar5; ++iVar6)
-                memcpy((void*)(*(int*)(a2 + 4) + (unsigned int)*(unsigned short*)(a2 + 0xe) * iVar6 * 4),
-                       mppResidueArrays[iVar6], *a3 * 4);
-            if (iVar3 < 0) {
-                mInputData = puVar1;
-                return -1;
-            }
-            local_14 = local_14 + 1 + iVar3;
-            local_10 = local_10 + 1;
-            iVar5 = iVar5 + 2;
-        } while (iVar5 < mResidueArrayInstances);
+    int headerRead = 0;
+    int granule = 0;
+    unsigned char header = 0;
+    unsigned char* const start = mInputData;
+    for (int channel = 0; channel < mResidueArrayInstances; channel += 2) {
+        if (!headerRead) {
+            header = *mInputData++;
+            headerRead = 1;
+        } else {
+            ++mInputData;
+        }
+        ++samples;
+        const int decoded = DecodeGranules((int)mppResidueArrays[channel], (int)mppResidueArrays[channel + 1], granule, header, a3);
+        int count = 2;
+        if (channel == mNumChannels - 1)
+            count = 1;
+        for (int i = channel; i < channel + count; ++i)
+            memcpy((void*)(*(int*)(a2 + 4) + (unsigned int)*(unsigned short*)(a2 + 0xe) * i * 4), mppResidueArrays[i], *a3 * 4);
+        if (decoded < 0) {
+            mInputData = start;
+            return -1;
+        }
+        samples += decoded;
+        ++granule;
     }
     if (mMaxSamples < *a3)
         *a3 = mMaxSamples;
-    if (-1 < mMaxSamples)
-        mMaxSamples = mMaxSamples - *a3;
-    return local_14;
+    if (mMaxSamples >= 0)
+        mMaxSamples -= *a3;
+    return samples;
 }
 }}}  // namespace rw::audio::core

@@ -100,52 +100,64 @@ extern "C" void FUN_01142270(float, float, float*, float*);  // 0x1142270
 extern "C" System* g_system;      // 0x16e61a8
 
 // @ 0x01141dd0
+struct Layer3State_01141dd0 {
+    Codec* mpCodec;
+    int mnSamples;                   // +0x04
+    int mnCapacity;                  // +0x08
+    uint16_t mPositions[2];          // +0x0c
+    int mnPosition;              // +0x10
+    int mnLength;                // +0x14
+    uint8_t mnChannels;              // +0x18
+};
+struct Filter_01141dd0 {
+    char mPad00[0x1a];
+    uint8_t mnChannel;               // +0x1a
+    char mPad1b;
+    Layer3State_01141dd0* mpState;          // +0x1c
+};
 extern "C" int FUN_01141dd0(SndFilter* f, int n, int unused, void* buf)
 {
-    Dec19* d = f->decoder;
-    if (d->f14 <= d->f10)
+    Filter_01141dd0* const filter = (Filter_01141dd0*)f;
+    if (filter->mpState->mnPosition >= filter->mpState->mnLength)
         return -1;
-    int extra;
-    if (d->f14 - d->f10 < n) {
-        extra = (d->f10 - d->f14) + n;
-        n = d->f14 - d->f10;
+    int missing;
+    if (n > filter->mpState->mnLength - filter->mpState->mnPosition) {
+        missing = filter->mpState->mnPosition - filter->mpState->mnLength + n;
+        n = filter->mpState->mnLength - filter->mpState->mnPosition;
     } else {
-        extra = 0;
+        missing = 0;
     }
-    d = f->decoder;
-    if (d->b18 == 2) {
-        if (f->b1a == 0) {
-            int need = (uint32_t)d->w0c + n;
-            if (d->f08 < need)
-                FUN_01158b10(&d->f04, &d->f08, need, 4);
-            void* out[2];
-            out[0] = buf;
-            out[1] = (void*)(d->f04 + (uint32_t)d->w0c * 4);
-            ((Codec*)d->codec)->FUN_01156df0(out, n);
-            goto label;
+    if (filter->mpState->mnChannels == 2) {
+        if (filter->mnChannel == 0) {
+            const int needed = filter->mpState->mPositions[0] + n;
+            if (needed > filter->mpState->mnCapacity)
+                FUN_01158b10(&filter->mpState->mnSamples, &filter->mpState->mnCapacity, needed, 4);
+            void* outputs[2];
+            outputs[0] = buf;
+            outputs[1] = (float*)filter->mpState->mnSamples + filter->mpState->mPositions[0];
+            filter->mpState->mpCodec->FUN_01156df0(outputs, n);
+        } else {
+            FUN_011e0744(buf, (float*)filter->mpState->mnSamples + filter->mpState->mPositions[1], n * 4);
+            filter->mpState->mnPosition += n;
         }
-        FUN_011e0744(buf, (void*)(d->f04 + (uint32_t)d->w0e * 4), n * 4);
     } else {
-        void* out[2];
-        out[0] = buf;
-        out[1] = 0;
-        ((Codec*)d->codec)->FUN_01156df0(out, n);
+        void* outputs[2];
+        outputs[0] = buf;
+        outputs[1] = 0;
+        filter->mpState->mpCodec->FUN_01156df0(outputs, n);
+        filter->mpState->mnPosition += n;
     }
-    d->f10 += n;
-label:
-    if (extra != 0)
-        SNDMEMI_alloc((char*)buf + n * 4, extra * 4);
-    if (f->decoder->b18 < 3) {
-        int16_t* p = (int16_t*)((char*)f->decoder + 0xc + f->b1a * 2);
-        *p = (int16_t)(*p + n);
-        if (f->decoder->w0c == f->decoder->w0e) {
-            f->decoder->w0c = 0;
-            f->decoder->w0e = 0;
+    if (missing)
+        SNDMEMI_alloc((float*)buf + n, missing * 4);
+    if (filter->mpState->mnChannels <= 2) {
+        filter->mpState->mPositions[filter->mnChannel] += n;
+        if (filter->mpState->mPositions[0] == filter->mpState->mPositions[1]) {
+            filter->mpState->mPositions[0] = 0;
+            filter->mpState->mPositions[1] = 0;
         }
     }
     return 1;
 }
-
 // @ 0x01141f10
 extern "C" int FUN_01141f10(SndFilter* f)
 {

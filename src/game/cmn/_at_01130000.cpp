@@ -360,59 +360,53 @@ extern const uint16_t g_015ba57c[];   // 0x015ba57c  MPEG layer 1 bitrates
 
 // @ 0x01130c50
 namespace rw { namespace audio { namespace core {
+static inline bool IsPlayable_01130c50(int layer, int bitrate, int version, int rate)
+{
+    return layer != 4 && bitrate != 15 && version != 1 && rate != 3 && bitrate != 0;
+}
 int Mp3Player_parseHeader(unsigned char* data, void* vself)
 {
-    Mp3Player* self = (Mp3Player*)vself;
-    int id = AiffPlayer_checkChunkID(((unsigned)data[0] << 24) | ((unsigned)data[1] << 16) |
-                                     ((unsigned)data[2] << 8) | (unsigned)data[3]);
-    if (id >= -3 && id <= 0)
-        return id;
-
-    int uVar3 = (id >> 9) & 1;
-    int uVar4 = (id >> 0x13) & 3;
-    int uVar5 = (id >> 0xc) & 0xf;
-    int uVar6 = (id >> 0xa) & 3;
-
-    self->mField14 = uVar4;
-    if (((id >> 0x11) & 3) == 0 || uVar5 == 0xf || uVar4 == 1 || uVar6 == 3 || uVar5 == 0)
+    Mp3Player* const player = (Mp3Player*)vself;
+    const int header = AiffPlayer_checkChunkID(((unsigned)data[0] << 24) | ((unsigned)data[1] << 16) | ((unsigned)data[2] << 8) | (unsigned)data[3]);
+    switch (header) {
+    case 0:
+    case -1:
+    case -2:
+    case -3:
+        return header;
+    }
+    const int padding = (header >> 9) & 1;
+    const int layer = 4 - ((header >> 17) & 3);
+    const int bitrate = (header >> 12) & 15;
+    const int version = (header >> 19) & 3;
+    const int rate = (header >> 10) & 3;
+    player->mField14 = version;
+    if (!IsPlayable_01130c50(layer, bitrate, version, rate))
         return 0;
-
-    self->mChannels = (uint8_t)(((id & 0xc0) != 0xc0) ? 2 : 1);
-    uint16_t rate = g_015ba5b8[uVar6];
-    self->mSampleRate = rate;
-
-    if (uVar4 == 0) {
-        rate >>= 2;
-        self->mSampleRate = rate;
-        int t = g_015ba57c[uVar5];
-        self->mField10 = t;
-        self->mField1c = 0x240;
-        self->mField18 = ((t * 0x23280) / (int)(unsigned)self->mSampleRate) >> 1;
-        self->mField18 += uVar3;
-        return self->mField18;
+    player->mChannels = (uint8_t)((header & 0xc0) == 0xc0 ? 1 : 2);
+    player->mSampleRate = g_015ba5b8[rate];
+    switch (version) {
+    case 0:
+        player->mSampleRate >>= 2;
+        player->mField10 = g_015ba57c[bitrate];
+        player->mField18 = player->mField10 * 144000 / player->mSampleRate >> 1;
+        player->mField1c = 576;
+        break;
+    case 2:
+        player->mSampleRate >>= 1;
+        player->mField10 = g_015ba57c[bitrate];
+        player->mField18 = player->mField10 * 144000 / player->mSampleRate >> 1;
+        player->mField1c = 576;
+        break;
+    case 3:
+        player->mField10 = g_015ba59a[bitrate];
+        player->mField18 = player->mField10 * 144000 / player->mSampleRate;
+        player->mField1c = 1152;
+        break;
     }
-    if (uVar4 == 2) {
-        rate >>= 1;
-        self->mSampleRate = rate;
-        int t = g_015ba57c[uVar5];
-        self->mField10 = t;
-        self->mField1c = 0x240;
-        self->mField18 = ((t * 0x23280) / (int)(unsigned)self->mSampleRate) >> 1;
-        self->mField18 += uVar3;
-        return self->mField18;
-    }
-    if (uVar4 == 3) {
-        int t = g_015ba59a[uVar5];
-        self->mField10 = t;
-        self->mField1c = 0x480;
-        self->mField18 = (t * 0x23280) / (int)(unsigned)self->mSampleRate;
-        self->mField18 += uVar3;
-        return self->mField18;
-    }
-    self->mField18 += uVar3;
-    return self->mField18;
-}
-}}}  // namespace rw::audio::core
+    player->mField18 += padding;
+    return player->mField18;
+}}}}  // namespace rw::audio::core
 
 // @ 0x01130d90
 // Locate the next MPEG/RIFF/ID3 sync word in [data, data+len-4); returns 0 if none.
@@ -561,18 +555,35 @@ SndStreamState* SndStream_init(int a0, int a1, int a2, int a3, int a4, int* out,
 }
 }}}  // namespace rw::audio::core
 
+struct BlockHeader_01132ad0 {
+    int mnKey;
+    unsigned char mSize[4];          // +0x04
+};
+static inline uint32_t ReadSize_01132ad0(const unsigned char* bytes)
+{
+    union {
+        uint32_t mnValue;
+        int mWide[2];
+    } value;
+    ((unsigned char*)&value)[0] = bytes[0];
+    ((unsigned char*)&value)[1] = bytes[1];
+    ((unsigned char*)&value)[2] = bytes[2];
+    ((unsigned char*)&value)[3] = bytes[3];
+    return value.mnValue;
+}
 // @ 0x01132ad0
 int __cdecl SNDSTRMI_parsedata(int* hdr, uint32_t size, uint32_t a3, void* a4, char (__cdecl *cb)(int*, int), int cbArg, uint32_t* out)
 {
-	if (size < 8)
-		return 0;
-	if (cb != 0 && cb(hdr, cbArg) == 0)
-		return 0;
-	uint32_t n = (uint32_t)hdr[1];
-	if (size < n)
-		return 0;
-	*out = n;
-	return (int)(hdr[0] == g_key) + 1;
+    const BlockHeader_01132ad0* const header = (const BlockHeader_01132ad0*)hdr;
+    if (size < sizeof(BlockHeader_01132ad0))
+        return 0;
+    if (cb && !cb(hdr, cbArg))
+        return 0;
+    const uint32_t blockSize = ReadSize_01132ad0(header->mSize);
+    if (blockSize > size)
+        return 0;
+    *out = blockSize;
+    return header->mnKey == g_key ? 2 : 1;
 }
 
 // @ 0x01132b50
@@ -815,99 +826,111 @@ void __cdecl FUN_01133290(void)
 	}
 }
 
+struct Segment_011332c0 {
+    int mnLength;
+    int mnTarget;
+};
+struct Track_011332c0 {
+    int mnVoice;            // +0x00
+    char mPad04[0x2c];
+    float mfStep;           // +0x30
+    float mfTarget;                  // +0x34
+    float mfVolume;         // +0x38
+    int mnPitchStep;        // +0x3c
+    int mnPitch;            // +0x40
+    int mnLeft;             // +0x44
+    char mPad48[6];
+    unsigned char mnPeriodA;         // +0x4e
+    unsigned char mnPeriodB;         // +0x4f
+    unsigned char mnCountA; // +0x50
+    char mPad51[0xf];
+    signed char mnSegments;          // +0x60
+    signed char mnSegment;  // +0x61
+    char mPad62[6];
+    unsigned char mnCountB; // +0x68
+    unsigned char mnState;           // +0x69
+    char mPad6a[2];
+    Segment_011332c0* mpSegments;           // +0x6c
+    int mnField70;
+    int mnEffectA;                   // +0x74
+    int mnEffectB;                   // +0x78
+    short mnField7c;
+    short mnField7e;                 // +0x7e
+    int mnField80;
+};
+extern Track_011332c0* gTracks_011332c0;           // 0x016e7c78
+extern volatile int gFrame_011332c0;        // 0x016e7c24
 // @ 0x011332c0
 void __cdecl FUN_011332c0(void)
 {
-	// Keep the increment in memory: the original uses `add [g_frame], ebx` and therefore does not
-	// clobber ecx on the early-out path (the /GL caller keeps a live value in ecx across the call).
-	++*(volatile int*)&g_frame;
-	for (int i = 0; i < (int)g_numTimers; i++)
-		g_timers[i]();
-
-	if (g_numTracks <= 0)
-		return;
-
-	int off = 0;
-	for (int i = 0; i < (int)g_numTracks; i++)
-	{
-		SndTrack* t = (SndTrack*)((char*)g_tracks + off);
-		if (t->m_69 == 1)
-		{
-			if (t->m_index >= 0 && t->m_78 != 0)
-			{
-				t->m_68++;
-				if (t->m_4f <= (uint8_t)t->m_68)
-					t->m_68 = 0;
-				t->m_7e = 0;
-				FUN_011433b0(i);
-				FUN_01140890(i);
-			}
-
-			bool changed = false;
-			if (t->m_74 != 0)
-			{
-				t->m_50++;
-				changed = true;
-				if (t->m_4e <= (uint8_t)t->m_50)
-					t->m_50 = 0;
-			}
-
-			float fv = t->m_volStart;
-			if (fv != 0.0f)
-			{
-				float acc = t->m_volAcc + fv;
-				float maxv = t->m_volMax;
-				changed = true;
-				t->m_volAcc = acc;
-				bool done;
-				if (fv >= 0.0f)
-					done = !(acc < maxv);
-				else
-					done = !(maxv < acc);
-				if (done)
-				{
-					t->m_volStart = 0.0f;
-					t->m_volAcc = maxv;
-				}
-				if (t->m_volAcc < 0.0f)
-				{
-					FUN_011432a0(t->m_index);
-					off += 0x84;
-					continue;
-				}
-			}
-
-			t->m_countdown--;
-			if (t->m_step != 0)
-			{
-				t->m_stepBase += t->m_step;
-				changed = true;
-			}
-			if (t->m_countdown == 0)
-			{
-				t->m_61++;
-				if ((int8_t)t->m_60 <= (int8_t)t->m_61)
-				{
-					FUN_011432a0(t->m_index);
-					off += 0x84;
-					continue;
-				}
-				int cv = *(int*)((char*)t->m_table + t->m_61 * 8);
-				t->m_countdown = cv;
-				if (cv < 0)
-					t->m_countdown = 0x7fffffff;
-				t->m_step = (*(int*)((char*)t->m_table + t->m_61 * 8 + 4) * 0x10000 - t->m_stepBase)
-				            / t->m_countdown;
-			}
-
-			if (changed)
-			{
-				FUN_01143210(i);
-				FUN_0113fec0(i);
-			}
-		}
-		off += 0x84;
-	}
+    ++gFrame_011332c0;
+    for (int i = 0; i < g_numTimers; ++i)
+        g_timers[i]();
+    for (int i = 0; i < g_numTracks; ++i) {
+        Track_011332c0* const track = &gTracks_011332c0[i];
+        if (track->mnState == 1) {
+            if (track->mnVoice >= 0 && track->mnEffectB != 0) {
+                ++track->mnCountB;
+                if (track->mnCountB >= track->mnPeriodB)
+                    track->mnCountB = 0;
+                track->mnField7e = 0;
+                FUN_011433b0(i);
+                FUN_01140890(i);
+            }
+            int changed = 0;
+            if (track->mnEffectA != 0) {
+                ++track->mnCountA;
+                changed = 1;
+                if (track->mnCountA >= track->mnPeriodA)
+                    track->mnCountA = 0;
+            }
+            const float step = track->mfStep;
+            if (step != 0.0f) {
+                changed = 1;
+                track->mfVolume += step;
+                if (step < 0.0f) {
+                    if (track->mfVolume <= track->mfTarget) {
+                        track->mfVolume = track->mfTarget;
+                        track->mfStep = 0.0f;
+                    }
+                } else {
+                    if (track->mfVolume >= track->mfTarget) {
+                        track->mfVolume = track->mfTarget;
+                        track->mfStep = 0.0f;
+                    }
+                }
+                if (track->mfVolume < 0.0f) {
+                    FUN_011432a0(track->mnVoice);
+                    continue;
+                }
+            }
+            --track->mnLeft;
+            const int pitchStep = track->mnPitchStep;
+            const int left = track->mnLeft;
+            if (pitchStep != 0) {
+                track->mnPitch += pitchStep;
+                changed = 1;
+            }
+            if (left == 0) {
+                ++track->mnSegment;
+                const signed char index = track->mnSegment;
+                if (index >= track->mnSegments) {
+                    FUN_011432a0(track->mnVoice);
+                    continue;
+                }
+                const Segment_011332c0* const segment = &track->mpSegments[index];
+                const int length = segment->mnLength;
+                track->mnLeft = length;
+                if (length < 0)
+                    track->mnLeft = 0x7fffffff;
+                track->mnPitchStep = ((segment->mnTarget << 16) - track->mnPitch) / track->mnLeft;
+            }
+            if (changed) {
+                FUN_01143210(i);
+                FUN_0113fec0(i);
+            }
+        }
+    }
 }
 
 // @ 0x01133470
@@ -1019,78 +1042,104 @@ __declspec(noinline) void FUN_01133660(float val, SNDCHANNEL* ch)
 	}
 }
 
-// @ 0x011336b0
-int __cdecl FUN_011336b0(int id, int param_2, float param_3)
+struct Link_011336b0 {
+    Link_011336b0* mpNext;
+    Link_011336b0* mpPrevious;
+};
+extern Link_011336b0* gActive_011336b0;       // 0x016e6268
+struct Fade_011336b0 {
+    float mfStart;                   // +0x00
+    int mnField04;
+    float mfVolume;                  // +0x08
+    Link_011336b0 mLink;                    // +0x0c
+    char mPad14[0xc];
+    float mfStep;                    // +0x20
+};
+struct Channels_011336b0 {
+    char mPad00[8];
+    int mnVoice;                     // +0x08
+    char mPad0c[0x124];
+    Fade_011336b0 mFades[6];                // +0x130
+};
+struct Track_011336b0 {
+    int mnIndex;
+    short mEntries[15];              // +0x04
+    char mPad22;
+    unsigned char mnEntries;         // +0x23
+    char mPad24[0xc];
+    float mfStep;                    // +0x30
+    float mfField34;
+    float mfVolume;                  // +0x38
+    char mPad3c[0xc];
+    float mfTarget;                  // +0x48
+    char mPad4c[0x38];
+};
+extern Track_011336b0* gTracks_011336b0;      // 0x016e7c78
+struct ChannelMap_011336b0 { signed char mSlots[6]; };
+extern const ChannelMap_011336b0 gMaps_011336b0[];      // 0x014a7dee
+static inline void Unlink_011336b0(Link_011336b0* link)
 {
-	if ((*(uint8_t*)&g_16e7c1c) == 0)
-		return -10;
-
-	int st = SndStream_getState(id);
-	if (st == 0)
-		return -8;
-
-	if (param_2 == -1)
-	{
-		for (int i = 0; i < 6; i++)
-		{
-			SNDCHANNEL* ch = (SNDCHANNEL*)((char*)st + 0x130 + i * 0x24);
-			ch->m_volume = param_3;
-			if (ch->m_active != 0.0f)
-			{
-				if (&ch->m_link == g_voiceList)
-					g_voiceList = *(int**)g_voiceList;
-				if (ch->m_link2 != 0)
-					*(int*)ch->m_link2 = ch->m_link;
-				if (ch->m_link != 0)
-					*(int*)(ch->m_link + 4) = ch->m_link2;
-				ch->m_active = 0.0f;
-			}
-		}
-	}
-	else
-	{
-		FUN_01133660(param_3, (SNDCHANNEL*)((char*)st + 0x130 + param_2 * 0x24));
-	}
-
-	int idx = FUN_01141150(*(int*)(st + 8));
-	if (idx >= 0)
-	{
-		int base = idx * 0x84;
-		if (param_2 == -1)
-		{
-			SndTrack* t = (SndTrack*)((char*)g_tracks + base);
-			for (int i = 0; i < (int)t->m_count; i++)
-			{
-				int16_t s = (int16_t)t->m_entries[i];
-				SndTrack* c = (SndTrack*)((char*)g_tracks + s * 0x84);
-				if (c->m_volAcc != param_3)
-				{
-					c->m_volAcc = param_3;
-					c->m_volTarget = param_3;
-					F_0113fec0(s);
-				}
-			}
-		}
-		else
-		{
-			SndTrack* t = (SndTrack*)((char*)g_tracks + base);
-			int8_t k = g_chanMap[(uint32_t)t->m_count * 6 + param_2];
-			if (k != -128)
-			{
-				int16_t s = (int16_t)t->m_entries[(uint8_t)k];
-				SndTrack* c = (SndTrack*)((char*)g_tracks + s * 0x84);
-				float old = c->m_volAcc;
-				c->m_volStart = 0.0f;
-				if (old != param_3)
-				{
-					c->m_volAcc = param_3;
-					c->m_volTarget = param_3;
-					F_0113fec0(s);
-				}
-			}
-		}
-	}
-	return 0;
+    if (link == gActive_011336b0)
+        gActive_011336b0 = gActive_011336b0->mpNext;
+    if (link->mpPrevious)
+        link->mpPrevious->mpNext = link->mpNext;
+    if (link->mpNext)
+        link->mpNext->mpPrevious = link->mpPrevious;
+}
+static inline void SetVolume_011336b0(Fade_011336b0* fade, float volume)
+{
+    fade->mfVolume = volume;
+    if (fade->mfStep != 0.0f) {
+        Unlink_011336b0(&fade->mLink);
+        fade->mfStep = 0.0f;
+    }
+}
+static __declspec(noinline) void SetFade_011336b0(Fade_011336b0* fade, float volume)
+{
+    SetVolume_011336b0(fade, volume);
+}
+static inline void SetTrackVolume_011336b0(Track_011336b0* track, int index, float volume)
+{
+    if (track->mfVolume != volume) {
+        track->mfVolume = volume;
+        track->mfTarget = volume;
+        F_0113fec0(index);
+    }
+}
+// @ 0x011336b0
+int __cdecl FUN_011336b0(int id, int channel, float volume)
+{
+    if ((*(uint8_t*)&g_16e7c1c) == 0)
+        return -10;
+    Channels_011336b0* const state = (Channels_011336b0*)SndStream_getState(id);
+    if (!state)
+        return -8;
+    if (channel == -1) {
+        for (int i = 0; i < 6; ++i)
+            SetVolume_011336b0(&state->mFades[i], volume);
+    } else {
+        SetFade_011336b0(&state->mFades[channel], volume);
+    }
+    const int voice = FUN_01141150(state->mnVoice);
+    if (voice >= 0) {
+        if (channel == -1) {
+            Track_011336b0* const track = &gTracks_011336b0[voice];
+            for (int i = 0; i < track->mnEntries; ++i) {
+                const int entry = track->mEntries[i];
+                SetTrackVolume_011336b0(&gTracks_011336b0[entry], entry, volume);
+            }
+        } else {
+            Track_011336b0* const track = &gTracks_011336b0[voice];
+            const int slot = gMaps_011336b0[track->mnEntries].mSlots[channel];
+            if (slot != -128) {
+                const int entry = track->mEntries[slot];
+                Track_011336b0* const child = &gTracks_011336b0[entry];
+                child->mfStep = 0.0f;
+                SetTrackVolume_011336b0(child, entry, volume);
+            }
+        }
+    }
+    return 0;
 }
 
 // @ 0x011339d0
@@ -1462,29 +1511,43 @@ int F_0113fd00(int a, unsigned char b)
     return handle;
 }
 
+struct Voice_0113fdd0 {
+    short mnField00;
+    short mnField02;
+    short mLinks[8];                 // +0x04
+    char mPad14[8];
+    unsigned short mnSpeaker;        // +0x1c
+    char mPad1e;
+    bool mbDirect;                   // +0x1f
+    char mPad20[3];
+    unsigned char mnLinkCount;       // +0x23
+    char mPad24[0x24];
+    float mfVolume;                  // +0x48
+    char mPad4c[0x17];
+    signed char mnLevel;             // +0x63
+    float* mpSends;                  // +0x64
+    char mPad68[0x1c];
+};
+struct Mix_0113fdd0 {
+    float mLevels[6];
+};
+extern Voice_0113fdd0* gVoices_0113fdd0;                // 0x016e7c78
+extern Mix_0113fdd0* gMixes_0113fdd0;                   // 0x016e804c
+extern unsigned char gChannelCount_0113fdd0;     // 0x016e7be4
 // @ 0x0113fdd0
 int F_0113fdd0(int a, int ch, int val)
 {
-    if (g_16e7c1c == 0) return -10;
-    int handle = FUN_01141150(a);
+    if (g_16e7c1c == 0)
+        return -10;
+    const int handle = FUN_01141150(a);
     if (handle >= 0) {
-        int local = -1;
-        int r = Sub_1156660(handle, &local);
-        while (r != 0) {
-            int o = local * 0x84 + D;
-            int i = 0;
-            if (*(char*)(o + 0x23) != 0) {
-                float f = (float)val * 0.007874016f;
-                short* ps = (short*)(o + 4);
-                do {
-                    short v = *ps;
-                    *(float*)(*(int*)(v * 0x84 + 100 + D) + ch * 4) = f;
-                    F_01140a70(v, ch);
-                    i++;
-                    ps++;
-                } while (i < (int)*(unsigned char*)(o + 0x23));
+        int index = -1;
+        while (Sub_1156660(handle, &index)) {
+            const Voice_0113fdd0& voice = gVoices_0113fdd0[index];
+            for (int i = 0; i < voice.mnLinkCount; ++i) {
+                gVoices_0113fdd0[voice.mLinks[i]].mpSends[ch] = (float)val * 0.007874016f;
+                F_01140a70(voice.mLinks[i], ch);
             }
-            r = Sub_1156660(handle, &local);
         }
     }
     return handle;

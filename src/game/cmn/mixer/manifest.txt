@@ -1,1 +1,2 @@
 # source  symbol  va  flags
+../src/game/cmn/mixer.cpp  ?Execute@Mixer@@QAEHPAUMixerExecuteParams@@@Z  01154ca0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

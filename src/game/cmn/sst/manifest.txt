@@ -2,3 +2,6 @@
 ../src/game/cmn/sst.cpp  _SndStream_getState  01132300  /vc71 /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/cmn/sst.cpp  ?SndStream_releaseCallback@core@audio@rw@@YAXH@Z  01132370  /vc71 /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/cmn/sst.cpp  _SndStream_destroy  01132a10  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/cmn/sst.cpp  ?SndStream_startStream@core@audio@rw@@YAXPAUSndStreamState@123@@Z  01132090  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/cmn/sst.cpp  _SndStream_purge  01132660  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/cmn/sst.cpp  ?SndStream_parseHeaderAndStart@core@audio@rw@@YAHHPAUSndChunk@123@@Z  01132450  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

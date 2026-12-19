@@ -2448,63 +2448,97 @@ void SP::cSPPlayModePhotoBrowser::Init(SP::cSPPlayModeUI* ui)
     self->mDeactivateCount = 0;
 }
 
+struct JobHandler_00633ac0 {
+    virtual void AddRef();
+    virtual void Release();
+};
+struct JobCounted_00633ac0 {
+    virtual void Slot00();
+    volatile long mnRefCount;
+    JobCounted_00633ac0() { _InterlockedExchange(&mnRefCount, 0); }
+};
+struct PhotoKey_00633ac0 {
+    unsigned int mnInstance;
+    unsigned int mnType;
+    unsigned int mnGroup;
+    PhotoKey_00633ac0() : mnInstance(0), mnType(0), mnGroup(0) {}
+};
+struct ThumbnailJob_00633ac0 : JobHandler_00633ac0, JobCounted_00633ac0 {
+    PhotoKey_00633ac0 mKey;                 // +0x0c
+    unsigned int mnGuid;             // +0x18
+    unsigned int mnSlot;             // +0x1c
+    EA::UTFWin::IWindow* mpWindow;   // +0x20
+    bool mbFlag;                     // +0x24
+    unsigned int mnMessage;          // +0x28
+    unsigned int mnDeactivateCount;  // +0x2c
+    ThumbnailJob_00633ac0() : mnGuid(0), mnSlot(0), mpWindow(0), mbFlag(false), mnMessage(0), mnDeactivateCount(0) {}
+    virtual void AddRef();
+    virtual void Release();
+    virtual void Slot00();
+};
+template <typename T>
+struct JobRef_00633ac0 {
+    T* mpObject;
+    JobRef_00633ac0() : mpObject(0) {}
+    JobRef_00633ac0(T* object) : mpObject(object)
+    {
+        if (mpObject)
+            mpObject->AddRef();
+    }
+    ~JobRef_00633ac0()
+    {
+        if (mpObject)
+            mpObject->Release();
+    }
+    JobRef_00633ac0& operator=(const JobRef_00633ac0& other) { return operator=(other.mpObject); }
+    JobRef_00633ac0& operator=(T* object)
+    {
+        if (object != mpObject) {
+            T* const old = mpObject;
+            if (object)
+                object->AddRef();
+            mpObject = object;
+            if (old)
+                old->Release();
+        }
+        return *this;
+    }
+    T* operator->() const { return mpObject; }
+};
+static inline void SetCallback_00633ac0(cJob* job, void (__cdecl* callback)(), void* data)
+{
+    job->mpCallback = callback;
+    job->mpCallbackData = data;
+}
 // @ 0x00633ac0
 void SP::cSPPlayModePhotoBrowser::ShowThumbnailAsync(EA::ResourceMan::Key& key, unsigned int guid, unsigned int slotIndex, EA::UTFWin::IWindow* window, bool flag)
 {
-    cSPPlayModePhotoBrowser_s0063_2780* self = (cSPPlayModePhotoBrowser_s0063_2780*)this;
-    ResourceKey* k = (ResourceKey*)&key;
-    wstring16_s0063_2780 dir;
-    if (k->instance == 0 && k->group == 0 && k->type == 0) {
-        self->GetPhotoDir(guid, &dir);
+    cSPPlayModePhotoBrowser_s0063_2780* const self = (cSPPlayModePhotoBrowser_s0063_2780*)this;
+    PhotoKey_00633ac0& photoKey = (PhotoKey_00633ac0&)key;
+    wstring16_s0063_2780 directory;
+    if (photoKey.mnInstance == 0 && photoKey.mnGroup == 0 && photoKey.mnType == 0) {
+        self->GetPhotoDir(guid, &directory);
         wstring16_s0063_2780 file;
-        WStr_Format(&file, L"CRE_%s-%08x_sml.jpg", dir.mpBegin, guid);
-        GetSaveArea(0x11ac196)->WriteFile(file.mpBegin, k);
+        WStr_Format(&file, L"CRE_%s-%08x_sml.jpg", directory.mpBegin, guid);
+        GetSaveArea(0x11ac196)->WriteFile(file.mpBegin, &photoKey);
     }
-    ThumbnailLoadJob* job = (ThumbnailLoadJob*)operator new[](0x30, kEditorAllocName, 0, 0, 0, 0);
-    if (job) {
-        job->vptr = &vtbl_013f1ab0;
-        job->vptr2 = &vtbl_013ef094;
-        _InterlockedExchange(&job->mRefCount, 0);
-        job->vptr = &vtbl_014906ec;
-        job->vptr2 = &vtbl_014188c0;
-        job->key.instance = 0;
-        job->key.type = 0;
-        job->key.group = 0;
-        job->guid = 0;
-        job->slotIndex = 0;
-        job->window = 0;
-        job->messageId = 0;
-        job->deactivateCount = 0;
-        job->flag = 0;
-        ((TF0)VTw(job)[0])(job);
-    }
-    job->key = *k;
-    job->guid = guid;
-    job->slotIndex = slotIndex;
-    job->window = window;
-    job->flag = flag;
-    job->messageId = 0x476e786;
-    job->deactivateCount = self->mDeactivateCount;
-    cJob* ctx = 0;
-    ((JobManagerSlots*)SP::GetJobManager())->CreateJob(&ctx);
-    ctx->mpCallback = &FUN_00633890;
-    ctx->mpCallbackData = this;
-    ctx->mThreadAffinity = 4;
-    ctx->SetResult(job);
-    ctx->Resume();
-    cPlayModePhoto_s0063_2780* photo = self->FindPhotoByGuid(guid);
-    cJob* old = photo->loadJob.mpObject;
-    if (ctx != old) {
-        if (ctx)
-            ctx->AddRef();
-        photo->loadJob.mpObject = ctx;
-        if (old)
-            old->Release();
-    }
+    JobRef_00633ac0<ThumbnailJob_00633ac0> job(new (kEditorAllocName, 0, 0, 0, 0) ThumbnailJob_00633ac0);
+    job->mKey = photoKey;
+    job->mnGuid = guid;
+    job->mnSlot = slotIndex;
+    job->mpWindow = window;
+    job->mbFlag = flag;
+    job->mnMessage = 0x0476e786;
+    job->mnDeactivateCount = self->mDeactivateCount;
+    JobManagerSlots* const manager = (JobManagerSlots*)SP::GetJobManager();
+    JobRef_00633ac0<cJob> task;
+    manager->CreateJob(&task.mpObject);
+    SetCallback_00633ac0(task.mpObject, &FUN_00633890, this);
+    task->mThreadAffinity = 4;
+    task->SetResult(job.mpObject);
+    task->Resume();
+    ((JobRef_00633ac0<cJob>&)self->FindPhotoByGuid(guid)->loadJob) = task;
     ++self->mLoadJobCount;
-    if (ctx)
-        ctx->Release();
-    ((TF0)VTw(job)[1])(job);
 }
 
 // @ 0x00634140

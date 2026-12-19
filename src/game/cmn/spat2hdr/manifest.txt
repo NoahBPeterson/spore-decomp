@@ -1,1 +1,2 @@
 # source  symbol  va  flags
+../src/game/cmn/spat2hdr.cpp  _SNDI_patchtohdr  011412b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

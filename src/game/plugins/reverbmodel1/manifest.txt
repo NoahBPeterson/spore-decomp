@@ -1,3 +1,6 @@
 # source  symbol  va  flags
 ../src/game/plugins/reverbmodel1.cpp  ?F_d60@RevObj@core@audio@rw@@QAEHPAM@Z  01139d60  /vc71 /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
-../src/game/plugins/reverbmodel1.cpp  ?FUN_01139920@core@audio@rw@@YGHPAMPAHM@Z  01139920  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/plugins/reverbmodel1.cpp  ?F_920@RevObj@core@audio@rw@@QAEHPAMPAHM@Z  01139920  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/plugins/reverbmodel1.cpp  ?FUN_0113a4c0@core@audio@rw@@YAXPAX@Z  0113a4c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/plugins/reverbmodel1.cpp  ?F_f20@RevObj@core@audio@rw@@QAEXXZ  01139f20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/plugins/reverbmodel1.cpp  ?F_fe0@RevObj@core@audio@rw@@QAEHPAX@Z  01139fe0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

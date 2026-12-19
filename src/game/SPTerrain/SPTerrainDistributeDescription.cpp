@@ -638,63 +638,83 @@ void cTerrainSubCommand::ExecuteEffect(cArguments* args)
     }
 }
 
+void* operator new(size_t, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
+struct CellEffect_00f63850 {
+    unsigned int mData[4];
+};
+struct CellSlot_00f63850 {
+    CellEffect_00f63850 mEffect;
+    explicit CellSlot_00f63850(const CellEffect_00f63850& effect) : mEffect(effect) {}
+};
+inline void* operator new(size_t, CellSlot_00f63850* where) throw() { return where; }
+struct CellVector_00f63850 {
+    CellEffect_00f63850* mpBegin;
+    CellEffect_00f63850* mpEnd;
+    CellEffect_00f63850* mpCapacity;
+    int mAllocator[2];
+    static CellEffect_00f63850* Allocate(unsigned int count)
+    {
+        return count ? (CellEffect_00f63850*)operator new[](count * sizeof(CellEffect_00f63850), "EASTL", 0, 0,
+                                                     "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1)
+                     : 0;
+    }
+    static CellEffect_00f63850* CopyRange(const CellEffect_00f63850* first, const CellEffect_00f63850* last, CellEffect_00f63850* result)
+    {
+        CellEffect_00f63850* current = result;
+        for (; first != last; ++first, ++current)
+            ::new ((CellSlot_00f63850*)current) CellSlot_00f63850(*first);
+        return current;
+    }
+    CellVector_00f63850(const CellVector_00f63850& other)
+    {
+        const int count = (int)(other.mpEnd - other.mpBegin);
+        mpBegin = Allocate(count);
+        mpEnd = mpBegin;
+        mpCapacity = mpBegin + count;
+        mpEnd = CopyRange(other.mpBegin, other.mpEnd, mpBegin);
+    }
+};
+struct Level_00f63850 {
+    float mfActiveDistance;
+    float mfChildActiveDistance;
+    float mfActiveFacing;
+    float mfChildActiveFacing;
+    float mfScale;
+    CellVector_00f63850 mEffects;               // +0x14
+};
+struct DistributeCounted_00f63850 {
+    virtual void AddRef();
+    int mnRefCount;
+    DistributeCounted_00f63850() : mnRefCount(0) {}
+    DistributeCounted_00f63850(const DistributeCounted_00f63850&) : mnRefCount(0) {}
+};
+struct Description_00f63850 : DistributeCounted_00f63850 {
+    unsigned int mnFlags;
+    Level_00f63850 mLevels[5];                  // +0x0c
+    virtual void AddRef();
+};
+static inline const float& Largest_00f63850(const float& first, const float& second) { return first < second ? second : first; }
 // @ 0x00f63850
 void cTerrainDistributeCommand::OnEndBlock(char end)
 {
-    if (end == 0) {
-        SP::cTerrainDistributeDescription* src = &mUserData.mDesc;
-
-        // fold level i's bounds into level i-1 (levels 4..1)
-        for (int i = 4; i >= 1; --i) {
-            SP::cLevelInfo* blk = &src->mLevelInfo[i];
-            SP::cLevelInfo* prev = &src->mLevelInfo[i - 1];
-            float a = blk->mActiveDist;
-            float b = blk->mChildActiveDist;
-            float m1 = (b > a) ? b : a;
-            prev->mChildActiveDist = (m1 > 0.0f) ? (m1 + 100.0f) : 0.0f;
-            if (prev->mActiveDist > 0.0f && prev->mChildActiveFacing == 0.0f)
-                prev->mChildActiveFacing = 1.0f;
-            float c = blk->mChildActiveFacing;
-            float e = blk->mScale;
-            float m2 = (e > c) ? e : c;
-            prev->mScale = (m2 > 0.0f) ? (m2 + 0.1f) : 0.0f;
+    if (!end) {
+        Description_00f63850& description = (Description_00f63850&)mUserData.mDesc;
+        for (int i = 3; i >= 0; --i) {
+            const float distance = Largest_00f63850(description.mLevels[i + 1].mfActiveDistance, description.mLevels[i + 1].mfChildActiveDistance);
+            if (distance > 0.0f)
+                description.mLevels[i].mfChildActiveDistance = distance + 100.0f;
+            else
+                description.mLevels[i].mfChildActiveDistance = 0.0f;
+            if (description.mLevels[i].mfActiveDistance > 0.0f && description.mLevels[i].mfChildActiveFacing == 0.0f)
+                description.mLevels[i].mfChildActiveFacing = 1.0f;
+            const float scale = Largest_00f63850(description.mLevels[i + 1].mfChildActiveFacing, description.mLevels[i + 1].mfScale);
+            if (scale > 0.0f)
+                description.mLevels[i].mfScale = scale + 0.1f;
+            else
+                description.mLevels[i].mfScale = 0.0f;
         }
-
-        SP::cTerrainDistributeDescription* neu =
-            (SP::cTerrainDistributeDescription*)operator new[](0xd4, "Swarm", 0, 0, 0, 0);
-        if (neu != 0) {
-            neu->mRefCount = 0;
-            neu->mpVtbl = &g_vtblTerrainDistributeDesc;
-            neu->mFlags = src->mFlags;
-            for (int i = 0; i < 5; ++i) {
-                SP::cLevelInfo* s = &src->mLevelInfo[i];
-                SP::cLevelInfo* t = &neu->mLevelInfo[i];
-                t->mActiveDist = s->mActiveDist;
-                t->mChildActiveDist = s->mChildActiveDist;
-                t->mActiveFacing = s->mActiveFacing;
-                t->mChildActiveFacing = s->mChildActiveFacing;
-                t->mScale = s->mScale;
-                int n = (int)s->mEffectInfo.size();
-                SP::cCellEffectInfo* p = 0;
-                if (n != 0)
-                    p = (SP::cCellEffectInfo*)operator new[](
-                        n * (int)sizeof(SP::cCellEffectInfo), "EASTL", 0, 0,
-                        "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
-                        0xd1);
-                t->mEffectInfo.mpBegin = p;
-                t->mEffectInfo.mpEnd = p;
-                t->mEffectInfo.mpCapacity = p + n;
-                SP::cCellEffectInfo* q = s->mEffectInfo.mpBegin;
-                while (q != s->mEffectInfo.mpEnd) {
-                    if (p != 0)
-                        *p = *q;
-                    ++p;
-                    ++q;
-                }
-                t->mEffectInfo.mpEnd = p;
-            }
-        }
-        ((::DescInstaller*)mState)->InstallA((char const*)((void*)mString.mpBegin), 0x2a, (int)(neu));
+        Description_00f63850* const copy = new ("Swarm", 0, 0, 0, 0) Description_00f63850(description);
+        ((::DescInstaller*)mState)->InstallA((const char*)mString.mpBegin, 0x2a, (int)copy);
     }
     if (mString.mpBegin != mString.mpEnd) {
         *(char*)mString.mpBegin = 0;

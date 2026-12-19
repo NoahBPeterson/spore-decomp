@@ -351,23 +351,37 @@ void AudioObj::F_000(int cmd, int* param)
 
 // @ 0x011390b0
 namespace rw { namespace audio { namespace core {
+struct Mixer_011390b0 {
+    char mPad00[0x20];
+    u8 mnOutputs;                    // +0x20
+    char mPad21[0x0f];
+    char mOutput[0x10];              // +0x30
+    u8 mnChannels;                   // +0x40
+    char mPad41[3];
+    float mLevels[6];                // +0x44
+};
 void AudioObj::F_0b0()
 {
-    void* self = this;
-    SubMix_s0113_88f0* mix = (SubMix_s0113_88f0*)((char*)self + 0x30);
-    if (A<char>(self, 0x40) == 0) { mix->FUN_01137450(0); return; }
-    // The original keeps dst[] immediately below the six output floats, so an out-of-range
-    // channel read (count > 6) aliases dst[6] onto out[0]; mirror that with one block.
-    struct { void* dst[6]; float out[6]; } b;
-    b.dst[0] = &b.out[0]; b.dst[1] = &b.out[1]; b.dst[2] = &b.out[2];
-    b.dst[3] = &b.out[3]; b.dst[4] = &b.out[4]; b.dst[5] = &b.out[5];
-    void* src[6];
-    src[0] = (char*)self + 0x44; src[1] = (char*)self + 0x48; src[2] = (char*)self + 0x4c;
-    src[3] = (char*)self + 0x50; src[4] = (char*)self + 0x54; src[5] = (char*)self + 0x58;
-    FUN_0112d590(b.dst, src, 1.0f, (int)A<u8>(self, 0x40), (int)A<u8>(self, 0x20), 1);
-    mix->FUN_01137450(b.dst[0]);
-    A<float>(self, 0x44) = 0.0f; A<float>(self, 0x4c) = 0.0f; A<float>(self, 0x48) = 0.0f;
-    A<float>(self, 0x50) = 0.0f; A<float>(self, 0x54) = 0.0f; A<float>(self, 0x58) = 0.0f;
+    Mixer_011390b0* const mixer = (Mixer_011390b0*)this;
+    if (mixer->mnChannels) {
+        float mixed[6];
+        float* outputs[6];
+        float* inputs[6];
+        for (int i = 0; i < 6; ++i) {
+            inputs[i] = &mixer->mLevels[i];
+            outputs[i] = &mixed[i];
+        }
+        FUN_0112d590((void**)outputs, (void**)inputs, 1.0f, mixer->mnChannels, mixer->mnOutputs, 1);
+        ((SubMix_s0113_88f0*)mixer->mOutput)->FUN_01137450(mixed);
+        mixer->mLevels[0] = 0.0f;
+        mixer->mLevels[2] = 0.0f;
+        mixer->mLevels[1] = 0.0f;
+        mixer->mLevels[3] = 0.0f;
+        mixer->mLevels[4] = 0.0f;
+        mixer->mLevels[5] = 0.0f;
+    } else {
+        ((SubMix_s0113_88f0*)mixer->mOutput)->FUN_01137450(0);
+    }
 }
 }}}  // namespace rw::audio::core
 
@@ -650,30 +664,59 @@ RevObj* RevObj::F_840(u8 flags)
 }
 }}}  // namespace rw::audio::core
 
+struct ImpulseRequest_0113a8b0 {
+    int mnCommand;
+    char* mpReverb;                  // +0x04
+    int* mpData;                     // +0x08
+};
+struct Reverb_0113a8b0 {
+    int mPad00[2];
+    float* mpCost;                   // +0x08
+    int mPad0c[6];
+    int* mpData;                     // +0x24
+    unsigned char mHeader[0x24];     // +0x28
+    int mPad4c;
+    int mEngine[0x25];               // +0x50
+    int* mpSamples;                  // +0xe4
+    int mbActive;                    // +0xe8
+};
+static inline int* ReadWord_0113a8b0(unsigned char* out, int* in)
+{
+    const int word = *in;
+    out[0] = (unsigned char)(word >> 24);
+    out[1] = (unsigned char)(word >> 16);
+    out[2] = (unsigned char)(word >> 8);
+    out[3] = (unsigned char)word;
+    return in + 1;
+}
 // @ 0x0113a8b0
 uint32_t FUN_0113a8b0(uint32_t* rec)
 {
-    uint8_t* self = (uint8_t*)rec[1];
-    uint32_t* p = (uint32_t*)rec[2];
-
-    W(self, 0x24) = rec[2];
-    for (int i = 0; i < 9; i++)
-        StoreBE(self + 0x28 + i * 4, p[i]);
-    W(self, 0xe4) = (uint32_t)(p + 8);
-
-    float res = ((Ctx*)(self + 0x50))->FastFirApply(W(self, 0x34), W(self, 0x3c), W(self, 0x40), 0x100);
-
-    float* thr = (float*)P(self, 8);
-    if (*thr < res) {
-        float v = res * (1.0f / 3.0f);
-        thr[0] = v;
-        thr[1] = v;
-        thr[2] = v;
+    const ImpulseRequest_0113a8b0* const request = (const ImpulseRequest_0113a8b0*)rec;
+    Reverb_0113a8b0* const reverb = (Reverb_0113a8b0*)request->mpReverb;
+    int* data = request->mpData;
+    reverb->mpData = data;
+    data = ReadWord_0113a8b0(reverb->mHeader, data);
+    data = ReadWord_0113a8b0(reverb->mHeader + 4, data);
+    data = ReadWord_0113a8b0(reverb->mHeader + 8, data);
+    data = ReadWord_0113a8b0(reverb->mHeader + 12, data);
+    data = ReadWord_0113a8b0(reverb->mHeader + 16, data);
+    data = ReadWord_0113a8b0(reverb->mHeader + 20, data);
+    data = ReadWord_0113a8b0(reverb->mHeader + 24, data);
+    data = ReadWord_0113a8b0(reverb->mHeader + 28, data);
+    reverb->mpSamples = data;
+    ReadWord_0113a8b0(reverb->mHeader + 32, data);
+    const float cost = ((Ctx*)reverb->mEngine)->FastFirApply(*(int*)(reverb->mHeader + 12), *(int*)(reverb->mHeader + 20), *(int*)(reverb->mHeader + 24), 0x100);
+    float* const costs = reverb->mpCost;
+    if (cost > *costs) {
+        const float share = cost * 0.33333334f;
+        costs[0] = share;
+        costs[1] = share;
+        costs[2] = share;
     }
-
-    ((Ctx*)self)->ReverbConfigure(0);
-    W(self, 0xe8) = 1;
-    return 0xc;
+    ((Ctx*)reverb)->ReverbConfigure(0);
+    reverb->mbActive = 1;
+    return sizeof(ImpulseRequest_0113a8b0);
 }
 
 // 0x0113aa50: not byte-exact; the byte-exact version is the lifted one in match/slices/s0113aa50/s0113aa50.cpp
@@ -934,56 +977,66 @@ void Ctx::FUN_0113b330()
     F(this, 0xa8) = i4 * s3b;
 }
 
+struct PlugPlace_0113b5b0 {};
+inline void* operator new(size_t, PlugPlace_0113b5b0* where) throw() { return where; }
+#pragma pack(push, 4)
+union Attribute_0113b5b0 {
+    float mfValue;
+    double mdValue;
+};
+struct Pan3D_0113b5b0 {
+    virtual void Process();
+    int mnField04;
+    int mnField08;
+    Attribute_0113b5b0* mpAttributes;       // +0x0c
+    int mPad10[4];
+    unsigned char mnOutputs;         // +0x20
+    unsigned char mnInputs;          // +0x21
+    int mnField24;
+    Attribute_0113b5b0 mAttributes[7];      // +0x28
+    float mfCurrent[7];              // +0x60
+    float mfAngleX;                  // +0x7c
+    float mfAngleY;                  // +0x80
+    float mfGain;                    // +0x84
+    char mPad88[0x44];
+    int mnOutputCount;               // +0xcc
+    int mnInputCount;                // +0xd0
+    Pan3D_0113b5b0() {}
+};
+#pragma pack(pop)
+static inline int ChannelCount_0113b5b0(unsigned char channels) { return channels == 6 ? 5 : channels; }
+static inline float InverseRoot_0113b5b0(int count) { return (float)(1.0 / sqrt((double)count)); }
 // @ 0x0113b5b0
 bool FUN_0113b5b0(uint8_t* p, float* params)
 {
-    if (p != 0)
-        P(p, 0) = g_vtbl_014bc0fc;
-    uint8_t al = B(p, 0x20);
-    uint8_t* esi = p + 0x28;
-    W(p, 0xc) = (uint32_t)esi;
-    int edx = 5;
-    if (al != 6)
-        edx = al;
-    W(p, 0xcc) = edx;
-    uint8_t al2 = B(p, 0x21);
-    uint32_t eax = 5;
-    if (al2 != 6)
-        eax = al2;
-    W(p, 0xd0) = eax;
-
-    const float K = 0.017453292f;
-    float z;
-    if (params != 0) {
-        F(p, 0x7c) = params[0] * K;
-        F(p, 0x80) = params[1] * K;
-        z = params[2];
+    Pan3D_0113b5b0* const pan = (Pan3D_0113b5b0*)p;
+    new ((PlugPlace_0113b5b0*)p) Pan3D_0113b5b0;
+    pan->mpAttributes = pan->mAttributes;
+    pan->mnOutputCount = ChannelCount_0113b5b0(pan->mnOutputs);
+    pan->mnInputCount = ChannelCount_0113b5b0(pan->mnInputs);
+    float mode;
+    if (params) {
+        pan->mfAngleX = params[0] * 0.017453292f;
+        pan->mfAngleY = params[1] * 0.017453292f;
+        mode = params[2];
     } else {
-        F(p, 0x7c) = g_015bc9e4 * K;
-        F(p, 0x80) = g_015bc9e8 * K;
-        z = g_015bc9ec;
+        pan->mfAngleX = g_015bc9e4 * 0.017453292f;
+        pan->mfAngleY = g_015bc9e8 * 0.017453292f;
+        mode = g_015bc9ec;
     }
-    if (z == 0.0f)
-        F(p, 0x84) = 1.0f;
-    else if (z == 1.0f)
-        F(p, 0x84) = 1.0f / (float)edx;
-    else if (z == 2.0f)
-        F(p, 0x84) = 1.0f / sqrtf((float)edx);
-
-    F(p, 0x60) = 0.0f;
-    F(esi, 0) = 0.0f;
-    F(p, 0x64) = 1.0f;
-    F(p, 0x30) = 1.0f;
-    F(p, 0x68) = 1.0f;
-    F(p, 0x38) = 1.0f;
-    F(p, 0x6c) = 0.0f;
-    F(p, 0x40) = 0.0f;
-    F(p, 0x70) = 1.0f;
-    F(p, 0x48) = 1.0f;
-    F(p, 0x74) = 1.0f;
-    F(p, 0x50) = 1.0f;
-    F(p, 0x78) = 0.0f;
-    F(p, 0x58) = 0.0f;
+    if (mode == 0.0f)
+        pan->mfGain = 1.0f;
+    else if (mode == 1.0f)
+        pan->mfGain = 1.0f / pan->mnOutputCount;
+    else if (mode == 2.0f)
+        pan->mfGain = InverseRoot_0113b5b0(pan->mnOutputCount);
+    pan->mAttributes[0].mfValue = pan->mfCurrent[0] = 0.0f;
+    pan->mAttributes[1].mfValue = pan->mfCurrent[1] = 1.0f;
+    pan->mAttributes[2].mfValue = pan->mfCurrent[2] = 1.0f;
+    pan->mAttributes[3].mfValue = pan->mfCurrent[3] = 0.0f;
+    pan->mAttributes[4].mfValue = pan->mfCurrent[4] = 1.0f;
+    pan->mAttributes[5].mfValue = pan->mfCurrent[5] = 1.0f;
+    pan->mAttributes[6].mfValue = pan->mfCurrent[6] = 0.0f;
     ((Ctx*)p)->FUN_0113b330();
     return true;
 }
