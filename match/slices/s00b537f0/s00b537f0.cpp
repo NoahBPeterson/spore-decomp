@@ -145,25 +145,7 @@ extern "C" void FUN_00b537f0(CObj* p, CObj* a2, char a3, char a4)
         }
     }
 }
-
-// ---------------------------------------------------------------------------
-// @ 0x00b53940
-extern "C" int FUN_00b53940(void* p)
-{
-    if (p != 0 && ((CObj*)p)->m46(0x116dd1b) != 0) {
-        EIt it = HT_167ed58.find((uint)p);
-        if (it.node != HT_167ed58.buckets[HT_167ed58.bucketCount]) {
-            int v = *(int*)((char*)it.node + 4);
-            if (v != 0)
-                return ((CObj*)v)->d2e0();
-        }
-    } else {
-        EIt it = HT_16801a8.find((uint)p);
-        if (it.node != HT_16801a8.buckets[HT_16801a8.bucketCount])
-            return *(int*)((char*)it.node + 4);
-    }
-    return 0;
-}
+extern "C" int FUN_00b53940(void* p);
 
 // ---------------------------------------------------------------------------
 // @ 0x00b539e0
@@ -743,3 +725,110 @@ int C54640::FUN_00b54640(int a2)
     FUN_00b53410(v6, p5, v1, e);
     return (int)this;
 }
+
+// ---------------------------------------------------------------------------
+// 0x00b53940: the same code as 0x00b53940, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00b53940 {
+struct Item { Item* GetItem(); };                                // 0x00aef2e0
+struct Object {
+    virtual void Slot00() = 0;
+    virtual void Slot01() = 0;
+    virtual void Slot02() = 0;
+    virtual void Slot03() = 0;
+    virtual void Slot04() = 0;
+    virtual void Slot05() = 0;
+    virtual void Slot06() = 0;
+    virtual void Slot07() = 0;
+    virtual void Slot08() = 0;
+    virtual void Slot09() = 0;
+    virtual void Slot0a() = 0;
+    virtual void Slot0b() = 0;
+    virtual void Slot0c() = 0;
+    virtual void Slot0d() = 0;
+    virtual void Slot0e() = 0;
+    virtual void Slot0f() = 0;
+    virtual void Slot10() = 0;
+    virtual void Slot11() = 0;
+    virtual void Slot12() = 0;
+    virtual void Slot13() = 0;
+    virtual void Slot14() = 0;
+    virtual void Slot15() = 0;
+    virtual void Slot16() = 0;
+    virtual void Slot17() = 0;
+    virtual void Slot18() = 0;
+    virtual void Slot19() = 0;
+    virtual void Slot1a() = 0;
+    virtual void Slot1b() = 0;
+    virtual void Slot1c() = 0;
+    virtual void Slot1d() = 0;
+    virtual void Slot1e() = 0;
+    virtual void Slot1f() = 0;
+    virtual void Slot20() = 0;
+    virtual void Slot21() = 0;
+    virtual void Slot22() = 0;
+    virtual void Slot23() = 0;
+    virtual void Slot24() = 0;
+    virtual void Slot25() = 0;
+    virtual void Slot26() = 0;
+    virtual void Slot27() = 0;
+    virtual void Slot28() = 0;
+    virtual void Slot29() = 0;
+    virtual void Slot2a() = 0;
+    virtual void Slot2b() = 0;
+    virtual void Slot2c() = 0;
+    virtual void Slot2d() = 0;
+    virtual void* AsInterface(unsigned nType) = 0;                  // +0xb8
+};
+struct Node {
+    unsigned  first;
+    Item*  second;                    // +0x04
+    Node* mpNext;
+};
+struct Iterator {
+    Node*  mpNode;
+    Node** mpBucket;
+    Iterator() {}
+    explicit Iterator(Node** pBucket) : mpNode(*pBucket), mpBucket(pBucket) {}
+    Iterator(Node* pNode, Node** pBucket) : mpNode(pNode), mpBucket(pBucket) {}
+    Node* operator->() const { return mpNode; }
+};
+static inline bool operator==(const Iterator& a, const Iterator& b) { return a.mpNode == b.mpNode; }
+static inline bool operator!=(const Iterator& a, const Iterator& b) { return a.mpNode != b.mpNode; }
+// eastl::hash_map
+struct HashMap {
+    int    mnHash;
+    Node** mpBucketArray;           // +0x04
+    int    mnBucketCount;           // +0x08
+    __declspec(noinline) Iterator find(const unsigned& key)                 // 0x00645ed0
+    {
+        const unsigned n = (unsigned)key % (unsigned)mnBucketCount;
+        Node* pNode = mpBucketArray[n];
+        while (pNode && !(pNode->first == key))
+            pNode = pNode->mpNext;
+        return pNode ? Iterator(pNode, mpBucketArray + n) : Iterator(mpBucketArray[mnBucketCount], mpBucketArray + mnBucketCount);
+    }
+    Iterator end() { return Iterator(mpBucketArray + mnBucketCount); }
+};
+extern HashMap gOwners;                                             // 0x0167ed58
+extern HashMap gItems;                                              // 0x016801a8
+Item* __cdecl GetLinkedItem(Object* pObject);
+
+// @ 0x00b53940
+Item* __cdecl GetLinkedItem(Object* pObject)
+{
+    if (pObject && pObject->AsInterface(0x0116dd1b)) {
+        Object* pKey = pObject;
+        const Iterator it = gOwners.find((unsigned)pKey);
+        if (it != gOwners.end() && it->second)
+            return it->second->GetItem();
+    }
+    else {
+        Object* pKey = pObject;
+        const Iterator it = gItems.find((unsigned)pKey);
+        if (it != gItems.end())
+            return it->second;
+    }
+    return 0;
+}
+}  // namespace port_00b53940

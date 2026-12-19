@@ -6,3 +6,4 @@ slices/s00b537f0/s00b537f0.cpp  _FUN_00b544f0  00b544f0  /O2 /MD /Gy /EHsc /TP /
 slices/s00b537f0/s00b537f0.cpp  _FUN_00b54520  00b54520  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast
 slices/s00b537f0/s00b537f0.cpp  _FUN_00b545b0@4  00b545b0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast
 slices/s00b537f0/s00b537f0.cpp  _FUN_00b54230  00b54230  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast
+slices/s00b537f0/s00b537f0.cpp  ?GetLinkedItem@port_00b53940@@YAPAUItem@1@PAUObject@1@@Z  00b53940  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
