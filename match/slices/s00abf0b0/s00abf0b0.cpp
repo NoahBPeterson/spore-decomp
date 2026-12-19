@@ -837,35 +837,6 @@ void cInteractionStack::AppendTrace(void* pString)
     }
 }
 
-// @ 0x00abfcb0
-void tBlockVector16::destroy()
-{
-    tWideStringSlot* pSlot = mpBegin;
-    tWideStringSlot* pBlockEnd = mpFirstBlockEnd;
-    tWideStringSlot** ppBlockSlot = mpFirstBlockSlot;
-    while (pSlot != mpEnd)
-    {
-        if (pSlot->mpCapacity - pSlot->mpBegin > 1 && pSlot->mpBegin != 0)
-            operator_delete_array(pSlot->mpBegin);
-        ++pSlot;
-        if (pSlot == pBlockEnd)
-        {
-            ++ppBlockSlot;
-            pSlot = *ppBlockSlot;
-            pBlockEnd = pSlot + 16;
-        }
-    }
-    if (mpDir != 0)
-    {
-        for (ppBlockSlot = mpFirstBlockSlot; ppBlockSlot < mpLastBlockSlot + 1; ++ppBlockSlot)
-        {
-            if (*ppBlockSlot != 0)
-                operator_delete_array(*ppBlockSlot);
-        }
-        operator_delete_array(mpDir);
-    }
-}
-
 // @ 0x00abfd40
 void tBlockVector16::clear()
 {
@@ -1031,3 +1002,72 @@ void DequeBaseB4::DoInit(uint32_t n)
     mItEnd.mpCurrent = mItEnd.mpBegin + (n & 15);
 }
 }  // namespace port_00abf9e0
+
+// ---------------------------------------------------------------------------
+// 0x00abfcb0: the same code as 0x00abfcb0, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00abfcb0 {
+void __cdecl operator delete(void* p);                              // 0x00f47380
+enum { kSubarraySize = 16 };
+struct String {
+    char* mpBegin;
+    char* mpEnd;
+    char* mpCapacity;
+    int   mnAllocator;
+    ~String()
+    {
+        if ((mpCapacity - mpBegin) > 1 && mpBegin)
+            operator delete(mpBegin);
+    }
+};
+struct Iterator {
+    String*  mpCurrent;
+    String*  mpBegin;
+    String*  mpEnd;
+    String** mpCurrentArrayPtr;
+    Iterator() {}
+    Iterator(const Iterator& x) : mpCurrent(x.mpCurrent), mpBegin(x.mpBegin), mpEnd(x.mpEnd), mpCurrentArrayPtr(x.mpCurrentArrayPtr) {}
+    Iterator& operator++()
+    {
+        ++mpCurrent;
+        if (mpCurrent == mpEnd) {
+            mpBegin = *++mpCurrentArrayPtr;
+            mpEnd = mpBegin + kSubarraySize;
+            mpCurrent = mpBegin;
+        }
+        return *this;
+    }
+    String& operator*() const { return *mpCurrent; }
+};
+static inline bool operator!=(const Iterator& a, const Iterator& b) { return a.mpCurrent != b.mpCurrent; }
+// eastl::deque
+struct StringDequeBase {
+    String** mpPtrArray;
+    unsigned mnPtrArraySize;
+    Iterator mItBegin;              // +0x08
+    Iterator mItEnd;                // +0x18
+    void DoFreeSubarrays(String** pBegin, String** pEnd)
+    {
+        for (; pBegin < pEnd; ++pBegin) {
+            if (*pBegin)
+                operator delete(*pBegin);
+        }
+    }
+    ~StringDequeBase()
+    {
+        if (mpPtrArray) {
+            DoFreeSubarrays(mItBegin.mpCurrentArrayPtr, mItEnd.mpCurrentArrayPtr + 1);
+            if (mpPtrArray)
+                operator delete(mpPtrArray);
+        }
+    }
+};
+struct StringDeque : StringDequeBase { ~StringDeque(); };
+
+// @ 0x00abfcb0
+StringDeque::~StringDeque()
+{
+    for (Iterator it(mItBegin); it != mItEnd; ++it)
+        it.mpCurrent->~String();
+}
+}  // namespace port_00abfcb0

@@ -355,39 +355,6 @@ void cPlayer::FUN_00c79f20(cPlayerInner* pObj)
 }
 
 // ---------------------------------------------------------------------------------------------
-// 0x00c7a160 - AddRef pObj; if its handle is not already in the +0x11ac list, append it
-// ---------------------------------------------------------------------------------------------
-// @ 0x00c7a160 cPlayer::FUN_00c7a160
-void cPlayer::FUN_00c7a160(cPlayerInner* pObj)
-{
-    if (pObj == 0)
-        return;
-    if (pObj->AddRef() != 2)
-        return;
-
-    tUintVec* pVec = &mVec11ac;
-    uint32_t* p = pVec->mpBegin;
-    uint32_t* pEnd = pVec->mpEnd;
-    uint32_t v = pObj->mn70;
-    while (p != pEnd && *p != v)
-        ++p;
-    if (p == pEnd) {
-        if (pVec->mpEnd < pVec->mpCap) {
-            uint32_t* q = pVec->mpEnd;
-            pVec->mpEnd = q + 1;
-            if (q != 0) {
-                *q = v;
-                pObj->FUN_00bb9b00(0x10000, 1);
-                return;
-            }
-        } else {
-            pVec->DoInsertValue(pVec->mpEnd, v);
-        }
-    }
-    pObj->FUN_00bb9b00(0x10000, 1);
-}
-
-// ---------------------------------------------------------------------------------------------
 // 0x00c79fa0 - player refresh: empire resync, then move the handle between the +0x1198 and
 //              +0x1184 lists
 // ---------------------------------------------------------------------------------------------
@@ -848,3 +815,57 @@ void AgentPointerVector::InsertValues(AgentRef* position, unsigned n, const Agen
     Insert(position, n, value);
 }
 }  // namespace port_00c795f0
+
+// ---------------------------------------------------------------------------
+// 0x00c7a160: the same code as 0x00c7a160, for the type used here.
+// ---------------------------------------------------------------------------
+inline void* operator new(unsigned int, void* p) { return p; }
+namespace port_00c7a160 {
+inline void* operator new(unsigned, void* p) { return p; }
+typedef unsigned Id;
+static inline Id* find(Id* first, Id* last, const Id& value)
+{
+    while (first != last && !(*first == value))
+        ++first;
+    return first;
+}
+// eastl::vector
+struct IdVector {
+    Id* mpBegin;
+    Id* mpEnd;
+    Id* mpCapacity;
+    Id* begin() { return mpBegin; }
+    Id* end() { return mpEnd; }
+    void DoInsertValue(Id* position, const Id& value);              // 0x004558a0
+    void push_back(const Id& value)
+    {
+        if (mpEnd < mpCapacity)
+            new ((void*)mpEnd++) Id(value);
+        else
+            DoInsertValue(mpEnd, value);
+    }
+};
+struct Building {
+    int mnData00[28];
+    Id  mnId;                       // +0x70
+    int GetState();                                                 // 0x00801920
+    void SetFlag(int nFlag, int nValue);                            // 0x00bb9b00
+};
+struct City {
+    int      mnData00[1131];
+    IdVector mBuildings;            // +0x11ac
+    void AddBuilding(Building* pBuilding);
+};
+
+// @ 0x00c7a160
+void City::AddBuilding(Building* pBuilding)
+{
+    if (pBuilding && pBuilding->GetState() == 2) {
+        const Id nId = pBuilding->mnId;
+        Id* const it = find(mBuildings.begin(), mBuildings.end(), nId);
+        if (it == mBuildings.end())
+            mBuildings.push_back(nId);
+        pBuilding->SetFlag(0x10000, 1);
+    }
+}
+}  // namespace port_00c7a160

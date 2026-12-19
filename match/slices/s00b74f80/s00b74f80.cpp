@@ -353,34 +353,7 @@ void f_00b754d0(V3* begin, V3* last, V3* end, CmpV3 cmp)
     }
     FUN_00b74cc0(begin, last, cmp);
 }
-
-// ======================================================================
-// 0xb75570  merge two sorted runs
-// ======================================================================
-// @ 0x00b75570 f_00b75570
-void f_00b75570(V3* p1, V3* end1, V3* p2, V3* end2, V3* dst, CmpV3 cmp)
-{
-    while (p1 != end1 && p2 != end2) {
-        if (cmp(p2, p1)) {
-            *dst = *p2;
-            ++p2;
-        } else {
-            *dst = *p1;
-            ++p1;
-        }
-        ++dst;
-    }
-    while (p1 != end1) {
-        *dst = *p1;
-        ++p1;
-        ++dst;
-    }
-    while (p2 != end2) {
-        *dst = *p2;
-        ++p2;
-        ++dst;
-    }
-}
+void f_00b75570(V3* p1, V3* end1, V3* p2, V3* end2, V3* dst, CmpV3 cmp);
 
 // ======================================================================
 // 0xb75750  heap make
@@ -814,3 +787,34 @@ void ElementVector::InsertValues(Element* position, unsigned n, const Element& v
     DoInsertValues(this, position, n, value);
 }
 }  // namespace port_00b75dc0
+
+// ---------------------------------------------------------------------------
+// 0x00b75570: the same code as 0x00b75570, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00b75570 {
+struct Item { int mnA, mnB, mnC; };
+typedef bool(__cdecl* Compare)(const Item& a, const Item& b);
+static inline Item* copy(Item* first, Item* last, Item* result)
+{
+    for (; first != last; ++result, ++first)
+        *result = *first;
+    return result;
+}
+
+// @ 0x00b75570
+Item* __cdecl merge(Item* first1, Item* last1, Item* first2, Item* last2, Item* result, Compare compare)
+{
+    while ((first1 != last1) && (first2 != last2)) {
+        if (compare(*first2, *first1)) {
+            *result = *first2;
+            ++first2;
+        }
+        else {
+            *result = *first1;
+            ++first1;
+        }
+        ++result;
+    }
+    return copy(first2, last2, copy(first1, last1, result));
+}
+}  // namespace port_00b75570

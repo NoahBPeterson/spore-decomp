@@ -3,3 +3,4 @@ slices/s00e26680/s00e26680.cpp  ?ToggleSelectedButton@cSPUISpace@@QAEX_N@Z  00e2
 slices/s00e26680/s00e26680.cpp  ?resize@EaVec@@QAEXI@Z  00e26ba0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 slices/s00e26680/s00e26680.cpp  ?eraseAt@EaVec8@@QAEPAXPAX@Z  00e26bf0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 slices/s00e26680/s00e26680.cpp  ?InsertValues@ElementVector@port_00e26e50@@QAEXPAUElement@2@IABU32@@Z  00e26e50  /O2 /MD /Gy /TP
+slices/s00e26680/s00e26680.cpp  ?DoAssignFromIterator@ValueVector@port_00e27170@@QAEXPBUValue@2@0UFalseType@2@@Z  00e27170  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

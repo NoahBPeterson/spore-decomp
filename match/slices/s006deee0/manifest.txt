@@ -4,3 +4,4 @@ slices/s006deee0/s006deee0.cpp  ?GetPartitionKeyGT@@YAPAPAUSortKeyObj@@PAPAU1@0P
 slices/s006deee0/s006deee0.cpp  ?GetPartitionKeyLT@@YAPAPAUSortKeyObj@@PAPAU1@0PAU1@ABUSortKeyLess@@@Z  006df4e0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 slices/s006deee0/s006deee0.cpp  ?DestroyRange58@@YGXPAUElem58@@0@Z  006df9d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 slices/s006deee0/s006deee0.cpp  ?InsertValues@ElementVector@port_006dfd90@@QAEXPAUElement@2@IABU32@@Z  006dfd90  /O2 /MD /Gy /EHsc /TP /GS-
+slices/s006deee0/s006deee0.cpp  ?make_heap@port_006df170@@YAXPAUCandidate@1@0UCandidateLess@1@@Z  006df170  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

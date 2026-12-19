@@ -8,3 +8,4 @@ slices/s0080c5d0/s0080c5d0.cpp  ?Add@cSPUIInfoLineTray@@QAEXPBX@Z  0080ce20  /O2
 slices/s0080c5d0/s0080c5d0.cpp  ?SetInnerFlag@InnerSetter@@QAEXE@Z  0080d5c0  /O2 /MD /Gy /EHsc /TP /arch:SSE2
 slices/s0080c5d0/s0080c5d0.cpp  ?GetInnerB@@YIPADPAD@Z  0080d5f0  /O2 /MD /Gy /EHsc /TP /arch:SSE2
 slices/s0080c5d0/s0080c5d0.cpp  ?ShaderBind@@YAEPAX0@Z  0080d620  /O2 /MD /Gy /EHsc /TP /arch:SSE2
+slices/s0080c5d0/s0080c5d0.cpp  ??0Behavior@port_0080cb30@@QAE@ABU01@@Z  0080cb30  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /Isrc/game/include

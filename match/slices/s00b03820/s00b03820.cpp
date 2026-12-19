@@ -571,26 +571,43 @@ void __cdecl FUN_00b03ce0(void** first, void** last, const float* pos);
 void __cdecl FUN_00b02830(void** first, int, int, int, void* v, const float* pos);
 void __cdecl FUN_00b03d20(void** first, void** last, const float* pos);
 
-// @ 0x00b04590
-void __cdecl sort_by_distance(void** first, void** last, const float* pos)
+// ---------------------------------------------------------------------------
+// 0x00b04590: the same code as 0x00b04590, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00b04590 {
+struct Vector3 { float x, y, z; };
+struct Object {
+    int     mnData00[23];
+    Vector3 mPosition;              // +0x5c
+};
+static inline Vector3 operator-(const Vector3& a, const Vector3& b)
 {
-    FUN_00b03ce0(first, last, pos);
-    float px = pos[0];
-    float py = pos[1];
-    float pz = pos[2];
-    for (void** it = last; it < first; ++it) {
-        void*  n = *it;
-        void*  m = *first;
-        float az = pz - *(float*)((char*)n + 0x64);
-        float bz = pz - *(float*)((char*)m + 0x64);
-        float ax = px - *(float*)((char*)n + 0x5c);
-        float bx = px - *(float*)((char*)m + 0x5c);
-        float ay = py - *(float*)((char*)n + 0x60);
-        float by = py - *(float*)((char*)m + 0x60);
-        if (az * az + ax * ax + ay * ay < bz * bz + by * by + bx * bx) {
-            *it = m;
-            FUN_00b02830(first, 0, (int)((char*)last - (char*)first) >> 2, 0, n, pos);
+    Vector3 r;
+    r.x = a.x - b.x;
+    r.y = a.y - b.y;
+    r.z = a.z - b.z;
+    return r;
+}
+static inline float LengthSquared(const Vector3& a) { return a.x * a.x + a.y * a.y + a.z * a.z; }
+struct CompareDistance {
+    const Vector3* mpPoint;
+    bool operator()(const Object* pA, const Object* pB) const { return LengthSquared(*mpPoint - pA->mPosition) < LengthSquared(*mpPoint - pB->mPosition); }
+};
+void __cdecl make_heap(Object** first, Object** last, CompareDistance compare); // 0x00b03ce0
+void __cdecl sort_heap(Object** first, Object** last, CompareDistance compare); // 0x00b03d20
+void __cdecl adjust_heap(Object** first, int nTop, int nHeapSize, int nPosition, Object* value, CompareDistance compare); // 0x00b02830
+
+// @ 0x00b04590
+void __cdecl partial_sort(Object** first, Object** middle, Object** last, CompareDistance compare)
+{
+    make_heap(first, middle, compare);
+    for (Object** i = middle; i < last; ++i) {
+        if (compare(*i, *first)) {
+            Object* const value = *i;
+            *i = *first;
+            adjust_heap(first, 0, (int)(middle - first), 0, value, compare);
         }
     }
-    FUN_00b03d20(first, last, pos);
+    sort_heap(first, middle, compare);
 }
+}  // namespace port_00b04590

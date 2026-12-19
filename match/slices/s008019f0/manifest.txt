@@ -8,3 +8,4 @@ slices/s008019f0/s008019f0.cpp  ?FindGlobal@CurMgr@@QAE_NI@Z     00801b60  /O2 /
 slices/s008019f0/s008019f0.cpp  ?FindLocal@CurMgr@@QAE_NI@Z      00801bb0  /O2 /MD /Gy /TP /arch:SSE2
 slices/s008019f0/s008019f0.cpp  ?FindCanvas@CurMgr@@QAE_NI@Z     00801c10  /O2 /MD /Gy /TP /arch:SSE2
 slices/s008019f0/s008019f0.cpp  ?CheckEntry@CurMgr@@QAE_NPAX@Z   00802850  /O2 /MD /Gy /TP /arch:SSE2
+slices/s008019f0/s008019f0.cpp  ??0NamedKey@port_00801c80@@QAE@ABU01@@Z  00801c80  /O2 /MD /Gy /TP /arch:SSE2 /Isrc/game/include

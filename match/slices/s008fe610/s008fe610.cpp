@@ -702,16 +702,6 @@ struct VObj {
 };
 void __cdecl EastlCopy(void** out, void* first, void* last, void* dst, void* tag);  // 0x0076ffd0
 
-// @ 0x008ff0b0
-VObj* VObj::CopyCtor(VObj* src)
-{
-    x = src->x;
-    v.AllocInit(((char*)src->v.mpEnd - (char*)src->v.mpBegin) >> 3, &src->alloc);
-    EastlCopy((void**)&src, src->v.mpBegin, src->v.mpEnd, v.mpBegin, src);
-    v.mpEnd = src;
-    return this;
-}
-
 struct VOut {
     void* a;
     void* b;
@@ -995,3 +985,50 @@ unsigned ItemTable::erase(const Key& k)
     return nElementCountSaved - mnElementCount;
 }
 }  // namespace port_008fefb0
+
+// ---------------------------------------------------------------------------
+// 0x008ff0b0: the same code as 0x008ff0b0, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_008ff0b0 {
+struct Item { int mnData[2]; };
+template <typename T>
+struct GenericIterator {
+    T mIterator;
+    explicit GenericIterator(T p) : mIterator(p) {}
+};
+struct Tag { Tag() {} };
+GenericIterator<Item*> __cdecl uninitialized_copy_impl(GenericIterator<const Item*> first, GenericIterator<const Item*> last, GenericIterator<Item*> result, Tag); // 0x0076ffd0
+static inline Item* uninitialized_copy(const Item* first, const Item* last, Item* result)
+{
+    const GenericIterator<Item*> i(uninitialized_copy_impl(GenericIterator<const Item*>(first), GenericIterator<const Item*>(last), GenericIterator<Item*>(result), Tag()));
+    return i.mIterator;
+}
+struct Allocator { int mnData[2]; };
+struct ItemVectorBase {
+    Item*     mpBegin;
+    Item*     mpEnd;
+    Item*     mpCapacity;
+    Allocator mAllocator;
+    ItemVectorBase(unsigned n, const Allocator& allocator);          // 0x008fea80
+};
+// eastl::vector
+struct ItemVector : ItemVectorBase {
+    unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
+    ItemVector(const ItemVector& x)
+        : ItemVectorBase(x.size(), x.mAllocator)
+    {
+        mpEnd = uninitialized_copy(x.mpBegin, x.mpEnd, mpBegin);
+    }
+};
+struct NamedItems {
+    int        mnName;
+    ItemVector mItems;              // +0x04
+    NamedItems(const NamedItems& x);
+};
+
+// @ 0x008ff0b0
+NamedItems::NamedItems(const NamedItems& x)
+    : mnName(x.mnName), mItems(x.mItems)
+{
+}
+}  // namespace port_008ff0b0

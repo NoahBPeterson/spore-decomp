@@ -2,3 +2,4 @@ slices/s00ce4e10/s00ce4e10.cpp  ?FUN_00ce5ff0@PlannerGroupVector@@QAEXXZ  00ce5f
 slices/s00ce4e10/s00ce4e10.cpp  ?FUN_00ce6040@PlannerGroupVector@@QAEPAUPlannerGroup@@PAU2@0@Z  00ce6040  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast
 slices/s00ce4e10/s00ce4e10.cpp  ?resize@PlannerGroupVector@@QAEXI@Z  00ce60c0  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast
 slices/s00ce4e10/s00ce4e10.cpp  ?InsertValues@ElementVector@port_00ce57e0@@QAEXPAUElement@2@IABU32@@Z  00ce57e0  /O2 /MD /Gy /TP
+slices/s00ce4e10/s00ce4e10.cpp  ?uninitialized_copy@port_00ce4e10@@YAPAUEntry@1@PBU21@0PAU21@@Z  00ce4e10  /O2 /MD /Gy /TP /arch:SSE2 /fp:fast /Isrc/game/include

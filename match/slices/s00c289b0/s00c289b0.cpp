@@ -536,17 +536,6 @@ float __cdecl f_00c297d0(const Vec3_s00c289b0* a, const Vec3_s00c289b0* b, const
 }
 
 // =================================================================================================
-// @ 0x00c29880
-// |(p1 + p2*s) - (p3 + p4*s)|
-float __cdecl f_00c29880(const Vec3_s00c289b0* p1, const Vec3_s00c289b0* p2, const Vec3_s00c289b0* p3, const Vec3_s00c289b0* p4, float s)
-{
-	float fVar1 = (p1->z + p2->z * s) - (p3->z + p4->z * s);
-	float fVar2 = (p1->y + p2->y * s) - (p3->y + p4->y * s);
-	float fVar3 = (p1->x + p2->x * s) - (p3->x + p4->x * s);
-	return sqrtf(fVar3 * fVar3 + (fVar2 * fVar2 + fVar1 * fVar1));
-}
-
-// =================================================================================================
 // @ 0x00c29940
 // Toggle a creature flag and, when set, copy the body scale into the creature's effect transform.
 // Retail passes the creature on the stack (cdecl), not in ecx -- that dead argument slot is what the
@@ -569,3 +558,28 @@ void __cdecl f_00c29940(C_s00c289b0* self)
 		}
 	}
 }
+
+// ---------------------------------------------------------------------------
+// 0x00c29880: the same code as 0x00c29880, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00c29880 {
+#include <math.h>
+#pragma intrinsic(sqrt, sqrtf)
+struct Vector3 {
+    float x, y, z;
+    Vector3() {}
+    Vector3(float fX, float fY, float fZ) : x(fX), y(fY), z(fZ) {}
+};
+static inline Vector3 operator+(const Vector3& a, const Vector3& b) { return Vector3(a.x + b.x, a.y + b.y, a.z + b.z); }
+static inline Vector3 operator-(const Vector3& a, const Vector3& b) { return Vector3(a.x - b.x, a.y - b.y, a.z - b.z); }
+static inline Vector3 operator*(const Vector3& v, float f) { return Vector3(v.x * f, v.y * f, v.z * f); }
+static inline float Length(const Vector3& v) { return sqrtf(v.x * v.x + v.y * v.y + v.z * v.z); }
+
+// @ 0x00c29880
+float __cdecl GetDistance(const Vector3& positionA, const Vector3& velocityA, const Vector3& positionB, const Vector3& velocityB, float fTime)
+{
+    const Vector3 a = positionA + velocityA * fTime;
+    const Vector3 b = positionB + velocityB * fTime;
+    return Length(a - b);
+}
+}  // namespace port_00c29880

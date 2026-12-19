@@ -195,21 +195,7 @@ void FillElem16(Elem16* first, Elem16* last, const Elem16* value) {
     for (; first != last; ++first)
         *first = *value;
 }
-
-// ---------------------------------------------------------------------------
-// @ 0x006df170  eastl::make_heap<SP::cClusterRect*,cRectAreaSort>
-// ---------------------------------------------------------------------------
-void MakeHeapCR(SP::cClusterRect* first, SP::cClusterRect* last, const cRectAreaSort& compare) {
-    const int heapSize = (int)(last - first);
-    if (heapSize >= 2) {
-        int parentPosition = ((heapSize - 2) >> 1) + 1;
-        do {
-            --parentPosition;
-            AdjustHeapCR(first, parentPosition, heapSize, parentPosition,
-                         *(first + parentPosition), &compare);
-        } while (parentPosition != 0);
-    }
-}
+void MakeHeapCR(SP::cClusterRect* first, SP::cClusterRect* last, const cRectAreaSort& compare);
 
 // ---------------------------------------------------------------------------
 // @ 0x006df280  Intrusive RefPtr::operator= (4-byte pointer, refcount at +4)
@@ -728,3 +714,47 @@ void ElementVector::InsertValues(Element* position, unsigned n, const Element& v
     DoInsertValues(this, position, n, value);
 }
 }  // namespace port_006dfd90
+
+// ---------------------------------------------------------------------------
+// 0x006df170: the same code as 0x006df170, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_006df170 {
+struct Vector3 {
+    float x, y, z;
+    Vector3(const Vector3& v) : x(v.x), y(v.y), z(v.z) {}
+};
+struct Vector4 {
+    float x, y, z, w;
+    Vector4(const Vector4& v) : x(v.x), y(v.y), z(v.z), w(v.w) {}
+};
+struct Vector2 {
+    float x, y;
+    Vector2(const Vector2& v) : x(v.x), y(v.y) {}
+};
+struct Candidate {
+    int     mnA;
+    int     mnB;
+    float   mfC;
+    int     mnD;
+    float   mfE;
+    Vector3 mvF;
+    Vector3 mvI;
+    int     mnL;
+    float   mfM;
+};
+struct CandidateLess { int mnData; };
+void __cdecl adjust_heap(Candidate* first, int topPosition, int heapSize, int position, Candidate value, CandidateLess compare); // 0x006dea60
+
+// @ 0x006df170
+void __cdecl make_heap(Candidate* first, Candidate* last, CandidateLess compare)
+{
+    const int heapSize = last - first;
+    if (heapSize >= 2) {
+        int parentPosition = ((heapSize - 2) >> 1) + 1;
+        do {
+            --parentPosition;
+            adjust_heap(first, parentPosition, heapSize, parentPosition, *(first + parentPosition), compare);
+        } while (parentPosition != 0);
+    }
+}
+}  // namespace port_006df170

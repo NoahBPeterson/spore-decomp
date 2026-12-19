@@ -1,1 +1,2 @@
 # No byte-exact functions in this slice.
+slices/s00cdc8b0/s00cdc8b0.cpp  ?SetTargets@Strategy@port_00cdce40@@QAEXPAUCreature@2@ABUCreatureVector@2@@Z  00cdce40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

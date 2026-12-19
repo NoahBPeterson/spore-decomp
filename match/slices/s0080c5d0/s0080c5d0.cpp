@@ -275,24 +275,6 @@ cSPUIInfoLine* __thiscall cSPUIInfoLine::assign(const cSPUIInfoLine* o)
     return this;
 }
 
-
-// @ 0x0080cb30
-cSPUIInfoLine* __thiscall cSPUIInfoLine::ctor2(const cSPUIInfoLine* o)
-{
-    vtbl = (void**)0x1417cb0;
-    f4 = o->f4;
-    f8 = o->f8;
-    ArrayCopy(v1, o->v1, 0x28, 0xb, (void*)ElemCopy28);
-    v2.InitInline();
-    const SubVec& ov = o->v2;
-    v2.CopyRange(ov.begin, ov.end, o);
-    layout = o->layout;
-    if (layout) layout->AddRef();
-    flag41c = o->flag41c;
-    f420 = 0;
-    return this;
-}
-
 // @ 0x0080cc10
 cSPUIInfoLine* __thiscall InfoVec::Erase(cSPUIInfoLine* first, cSPUIInfoLine* last)
 {
@@ -644,3 +626,60 @@ u8 __thiscall cSPUILaunchScreenWinProc::DoMessage(IWin* window, WinMsg* msg)
     }
     return 0;
 }
+
+// ---------------------------------------------------------------------------
+// 0x0080cb30: the same code as 0x0080cb30, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_0080cb30 {
+struct Channel {
+    int mnData[10];
+    Channel(const Channel& x);                                      // 0x0080a9d0
+};
+struct Object {
+    virtual void Slot00() = 0;
+    virtual int AddRef() = 0;                                       // +0x04
+};
+struct ObjectRef {
+    Object* mpObject;
+    ObjectRef(const ObjectRef& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+};
+struct Element { int mnData[13]; };
+struct FalseType { FalseType() {} };
+// eastl::fixed_vector<Element, 11>
+struct ElementVector {
+    Element* mpBegin;
+    Element* mpEnd;
+    Element* mpCapacity;
+    int      mnAllocator;
+    Element* mpPoolBegin;           // +0x10
+    int      mnData14;
+    Element  mBuffer[11];           // +0x18
+    void DoAssign(const Element* first, const Element* last, FalseType); // 0x0080bbe0
+    ElementVector(const ElementVector& x)
+    {
+        mpBegin = mpEnd = mpPoolBegin = mBuffer;
+        mpCapacity = mpBegin + 11;
+        DoAssign(x.mpBegin, x.mpEnd, FalseType());
+    }
+};
+struct ChannelArray {
+    int     mnData00;
+    int     mnData04;
+    Channel mItems[11];
+};
+struct Behavior {
+    ChannelArray  mChannels;        // +0x0c
+    ElementVector mElements;        // +0x1c4
+    ObjectRef     mObject;          // +0x418
+    bool          mbFlag;           // +0x41c
+    int           mnState;          // +0x420
+    virtual void Update();
+    Behavior(const Behavior& x);
+};
+
+// @ 0x0080cb30
+Behavior::Behavior(const Behavior& x)
+    : mChannels(x.mChannels), mElements(x.mElements), mObject(x.mObject), mbFlag(x.mbFlag), mnState(0)
+{
+}
+}  // namespace port_0080cb30

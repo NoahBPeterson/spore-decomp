@@ -6,4 +6,3 @@
 00670370  316   row resolve: complete behaviour; equiv WEAK (227 valid, 26.3% cov); guard lowered to x-1 <= 0xfffffffd (literal-id path only for id in [1, 0xfffffffe]); cString build + assign order and the lookup tail differ
 006704f0  232   feed-subscribe: complete behaviour; equiv WEAK (400 valid, 26.4% cov); formatted-string build (0x472f50) plus PostEatFeed/Release sequence scheduling differ
 00670610  412   state reconcile: complete behaviour; equiv PASS (254 valid, 74.5% cov); our 422 bytes vs 388 - id compare chains, row resolve and SetID tail scheduling differ
-006707a0  264   vector-push helper: complete behaviour; equiv PASS (311 valid, 85.0% cov); the 3-slot inline vector set-up, per-id push form and grow-append tail differ

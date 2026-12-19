@@ -20,61 +20,7 @@ public:
 void* __cdecl RBTreeIncrement(void* node);
 void __cdecl RBTreeErase(void* a, void* b);
 void __cdecl freeNode(void* p);
-
-// @ 0x00de67b0 -- FUN_00de67b0 (__fastcall, this in ecx)
-// Initialises the five intrusive list headers embedded in the object: three
-// zero dwords + a flag byte + a trailing dword per list, plus the self-linked
-// head pointers at +0x04, +0x20, +0x3c, +0x58 and +0x74.
-int* __fastcall FUN_00de67b0(int param_1) {
-    int zero = 0;
-    int* p = (int*)param_1;
-    p[2] = zero;
-    p[3] = zero;
-    p[4] = zero;
-    p[3] = zero;
-    *(char*)(param_1 + 0x10) = (char)zero;
-    p[5] = zero;
-    int* iVar1 = (int*)(param_1 + 4);
-    *iVar1 = (int)iVar1;
-    p[2] = (int)iVar1;
-    p[9] = zero;
-    p[10] = zero;
-    p[0xb] = zero;
-    p[10] = zero;
-    *(char*)(param_1 + 0x2c) = (char)zero;
-    p[0xc] = zero;
-    iVar1 = (int*)(param_1 + 0x20);
-    *iVar1 = (int)iVar1;
-    p[9] = (int)iVar1;
-    p[0x10] = zero;
-    p[0x11] = zero;
-    p[0x12] = zero;
-    p[0x11] = zero;
-    *(char*)(param_1 + 0x48) = (char)zero;
-    p[0x13] = zero;
-    iVar1 = (int*)(param_1 + 0x3c);
-    *iVar1 = (int)iVar1;
-    p[0x10] = (int)iVar1;
-    p[0x17] = zero;
-    p[0x18] = zero;
-    p[0x19] = zero;
-    iVar1 = (int*)(param_1 + 0x58);
-    *iVar1 = (int)iVar1;
-    p[0x17] = (int)iVar1;
-    p[0x18] = zero;
-    *(char*)(param_1 + 0x64) = (char)zero;
-    p[0x1a] = zero;
-    iVar1 = (int*)(param_1 + 0x74);
-    iVar1[1] = zero;
-    iVar1[2] = zero;
-    iVar1[3] = zero;
-    *iVar1 = (int)iVar1;
-    p[0x1e] = (int)iVar1;
-    p[0x1f] = zero;
-    *(char*)(param_1 + 0x80) = (char)zero;
-    p[0x21] = zero;
-    return p;
-}
+int* __fastcall FUN_00de67b0(int param_1);
 
 // @ 0x00de6e80 -- FUN_00de6e80 (__thiscall: this in ecx, one stack argument)
 // Removes the entry for `param_2` from the resource-manager rbtree at +0x70
@@ -1083,3 +1029,41 @@ void __fastcall FUN_00de63e0(void* owner) {
     FreeStringBuffer(savePath.mpBegin, savePath.mpCap);
     FreeStringBuffer(fileName.mpBegin, fileName.mpCap);
 }
+
+// ---------------------------------------------------------------------------
+// 0x00de67b0: the same code as 0x00de67b0, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00de67b0 {
+struct TreeNodeBase {
+    TreeNodeBase* mpNodeRight;
+    TreeNodeBase* mpNodeLeft;
+    TreeNodeBase* mpNodeParent;
+    char          mnColor;
+    
+};
+// eastl::rbtree
+struct Tree {
+    int          mnCompare;
+    TreeNodeBase mAnchor;           // +0x04
+    unsigned     mnSize;            // +0x14
+    int          mnAllocator;
+    void reset()
+    {
+        mAnchor.mpNodeRight = &mAnchor;
+        mAnchor.mpNodeLeft = &mAnchor;
+        mAnchor.mpNodeParent = 0;
+        mAnchor.mnColor = 0;
+        mnSize = 0;
+    }
+    Tree() : mAnchor(), mnSize(0) { reset(); }
+};
+struct Directory {
+    Tree mA, mB, mC, mD, mE;
+    Directory();
+};
+
+// @ 0x00de67b0
+Directory::Directory()
+{
+}
+}  // namespace port_00de67b0

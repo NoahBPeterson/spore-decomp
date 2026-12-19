@@ -224,41 +224,7 @@ public:
 
 // 0x00bcb2a0 -- cAgentOrderManager-derived behaviour tree data constructor (thiscall)
 cBehaviorTreeData* __fastcall FUN_00bcb2a0(cBehaviorTreeData* pThis);
-
-
-// ---------------------------------------------------------------------------------------------
-// 0x00ce4e10 -- construct a [first,last) range of PlannerGroup into raw storage
-// ---------------------------------------------------------------------------------------------
-// @ 0x00ce4e10 FUN_00ce4e10
-void* FUN_00ce4e10(void* pFirst, void* pLast, void* pDest)
-{
-    PlannerGroup* pSrc = (PlannerGroup*)pFirst;
-    PlannerGroup* pOut = (PlannerGroup*)pDest;
-
-    if (pSrc == (PlannerGroup*)pLast)
-        return pDest;
-
-    do {
-        if (pOut) {
-            void* pResult;
-            pOut->mPlanType = pSrc->mPlanType;
-            int32_t nCount = (int32_t)((char*)pSrc->mpStepsEnd - (char*)pSrc->mpStepsBegin) / 0x58;
-            PlannerStepData* pNew = nullptr;
-            if (nCount != 0)
-                pNew = (PlannerStepData*)operator_new(nCount * 0x58, "Simulator", 0, 0,
-                                                      kEastlAllocatorFile, 0xd1);
-            pOut->mpStepsCapacity = (PlannerStepData*)((char*)pNew + nCount * 0x58);
-            pOut->mpStepsBegin = pNew;
-            pOut->mpStepsEnd = pNew;
-            FUN_00ce29c0(&pResult, pSrc->mpStepsBegin, pSrc->mpStepsEnd, pNew, pLast);
-            pOut->mpStepsEnd = (PlannerStepData*)pResult;
-        }
-        ++pSrc;
-        ++pOut;
-    } while (pSrc != (PlannerGroup*)pLast);
-
-    return pOut;
-}
+void* FUN_00ce4e10(void* pFirst, void* pLast, void* pDest);
 
 // ---------------------------------------------------------------------------------------------
 // 0x00ce4ed0 -- Simulator::cTribePlanner::~cTribePlanner
@@ -958,3 +924,58 @@ void ElementVector::InsertValues(Element* position, unsigned n, const Element& v
     DoInsertValues(this, position, n, value);
 }
 }  // namespace port_00ce57e0
+
+// ---------------------------------------------------------------------------
+// 0x00ce4e10: the same code as 0x00ce4e10, for the type used here.
+// ---------------------------------------------------------------------------
+inline void* operator new(unsigned int, void* p) { return p; }
+namespace port_00ce4e10 {
+void* __cdecl Allocate(unsigned nSize, const char* pName, int nFlags, unsigned nDebugFlags, const char* pFile, int nLine); // 0x00f473a0
+extern const char kAllocatorName[];
+extern const char kAllocatorFile[];                                 // 0x013ebb38
+inline void* operator new(unsigned, void* p) { return p; }
+struct Item { int mnData[22]; };
+template <typename T>
+struct GenericIterator {
+    T mIterator;
+    explicit GenericIterator(T p) : mIterator(p) {}
+};
+struct Tag { Tag() {} };
+GenericIterator<Item*> __cdecl uninitialized_copy_impl(GenericIterator<const Item*> first, GenericIterator<const Item*> last, GenericIterator<Item*> result, Tag); // 0x00ce29c0
+static inline Item* copy_items(const Item* first, const Item* last, Item* result)
+{
+    const GenericIterator<Item*> i(uninitialized_copy_impl(GenericIterator<const Item*>(first), GenericIterator<const Item*>(last), GenericIterator<Item*>(result), Tag()));
+    return i.mIterator;
+}
+struct ItemVectorBase {
+    Item* mpBegin;
+    Item* mpEnd;
+    Item* mpCapacity;
+    int   mnAllocator[2];
+    static Item* DoAllocate(unsigned n) { return n ? (Item*)Allocate(n * sizeof(Item), kAllocatorName, 0, 0, kAllocatorFile, 0xd1) : 0; }
+    ItemVectorBase(unsigned n)
+    {
+        mpBegin = DoAllocate(n);
+        mpEnd = mpBegin;
+        mpCapacity = mpBegin + n;
+    }
+};
+// eastl::vector
+struct ItemVector : ItemVectorBase {
+    unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
+    ItemVector(const ItemVector& x) : ItemVectorBase(x.size()) { Item* const pEnd = copy_items(x.mpBegin, x.mpEnd, mpBegin);
+        mpEnd = pEnd; }
+};
+struct Entry {
+    int        first;
+    ItemVector second;              // +0x04
+};
+
+// @ 0x00ce4e10
+Entry* __cdecl uninitialized_copy(const Entry* first, const Entry* last, Entry* result)
+{
+    for (; first != last; ++first, ++result)
+        new ((void*)result) Entry(*first);
+    return result;
+}
+}  // namespace port_00ce4e10

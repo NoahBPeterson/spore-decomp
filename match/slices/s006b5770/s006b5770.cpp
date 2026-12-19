@@ -572,16 +572,6 @@ void App::TranslatorVector::push_back(const intrusive_ptr& v)
     }
 }
 
-// @ 0x006b6000
-void App::cStringDetokenizer::func18h()
-{
-    mTranslators.erase(mTranslators.mpBegin, mTranslators.mpEnd);
-    if (this)
-        this->AddRef();
-    intrusive_ptr self(this, 0);
-    mTranslators.push_back(self);
-}
-
 // @ 0x006b6080
 void App::cStringDetokenizer::AddTranslator(App::ITokenTranslator* t)
 {
@@ -932,3 +922,49 @@ void ElementVector::DoInsertValue(Element* position, const Element& value)
     }
 }
 }  // namespace port_006b59d0
+
+// ---------------------------------------------------------------------------
+// 0x006b6000: the same code as 0x006b6000, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_006b6000 {
+struct Node;
+struct NodeRef {
+    Node* mpObject;
+    NodeRef(Node* p);
+    ~NodeRef();
+};
+// eastl::vector
+struct NodeVector {
+    NodeRef* mpBegin;
+    NodeRef* mpEnd;
+    NodeRef* mpCapacity;
+    NodeRef* erase(NodeRef* first, NodeRef* last);                  // 0x005c2170
+    void clear() { erase(mpBegin, mpEnd); }
+    void push_back(const NodeRef& value);                           // 0x006b5f80
+};
+struct Node {
+    virtual void Slot00() = 0;
+    virtual int AddRef() = 0;                                       // +0x04
+    virtual int Release() = 0;                                      // +0x08
+    int        mnData04;
+    NodeVector mPath;               // +0x08
+    void Reset();
+};
+inline NodeRef::NodeRef(Node* p) : mpObject(p)
+{
+    if (mpObject)
+        mpObject->AddRef();
+}
+inline NodeRef::~NodeRef()
+{
+    if (mpObject)
+        mpObject->Release();
+}
+
+// @ 0x006b6000
+void Node::Reset()
+{
+    mPath.clear();
+    mPath.push_back(this);
+}
+}  // namespace port_006b6000

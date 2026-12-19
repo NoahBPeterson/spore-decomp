@@ -272,7 +272,6 @@ void XForm2::SetB(int a, int b)
 }
 
 // ---------------------------------------------------------------------------
-// @ 0x006badd0  logging manager constructor
 // ---------------------------------------------------------------------------
 struct LogVector {
     void* mpBegin;   // 0x00
@@ -452,3 +451,62 @@ void __cdecl FUN_006bb0b0(const wchar_t* msg, int line, int type)
     EStrW_format(&str, L"%ls [%d]", msg, line);
     MessageBoxW(0, str.mpBegin, L"Alert", uType);
 }
+
+// ---------------------------------------------------------------------------
+// 0x006badd0: the same code as 0x006badd0, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_006badd0 {
+struct Object {
+    virtual void Slot00() = 0;
+    virtual int Release() = 0;                                      // +0x04
+};
+struct ObjectRef {
+    Object* mpObject;
+    ObjectRef() : mpObject(0) {}
+    ~ObjectRef();
+    void Clear()
+    {
+        Object* const p = mpObject;
+        if (p) {
+            mpObject = 0;
+            p->Release();
+        }
+    }
+};
+// eastl::vector
+struct ItemVector {
+    int* mpBegin;
+    int* mpEnd;
+    int* mpCapacity;
+    int  mnAllocator[2];
+    ItemVector() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    ~ItemVector();
+    int* erase(int* first, int* last);                              // 0x00e25bd0
+    void clear() { erase(mpBegin, mpEnd); }
+};
+struct Request {
+    ItemVector mItems;
+    int        mnResult;            // +0x14
+    int        mnVersion;           // +0x18
+    void*      mpOwner;             // +0x1c
+    bool       mbEmpty;             // +0x20
+    ObjectRef  mObject;             // +0x24
+    void Reset()
+    {
+        mnResult = 0;
+        mItems.clear();
+        ++mnVersion;
+        mbEmpty = true;
+        mObject.Clear();
+    }
+    Request(void* pOwner);
+};
+
+// @ 0x006badd0
+Request::Request(void* pOwner)
+{
+    mpOwner = pOwner;
+    Reset();
+    mnVersion = 0;
+}
+}  // namespace port_006badd0

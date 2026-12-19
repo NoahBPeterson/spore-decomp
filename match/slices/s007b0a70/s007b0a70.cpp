@@ -120,34 +120,6 @@ void C20::grow(T20* pos, const T20& v)
 }
 
 // ---------------------------------------------------------------------------
-// @ 0x007b0da0  eastl::vector<Ref4>::assign (4-byte elements)
-// ---------------------------------------------------------------------------
-void C4::assign(void** first, void** last, void* tag)
-{
-    int n = (int)((char*)last - (char*)first) >> 2;
-    if ((int)((char*)cap - (char*)begin) >> 2 < n) {
-        void** p = (void**)DoCopy4(first, last, 0);   // reuse as grow helper FUN_007b0920
-        DestroyElems(begin, end);
-        if (begin && *((int*)begin - 1))
-            EAFree(begin);
-        void** ne = (void**)((char*)p + n*4);
-        begin = p; end = ne; cap = ne;
-        return;
-    }
-    int cur = (int)((char*)end - (char*)begin) >> 2;
-    if (n <= cur) {
-        void** ne = (void**)DoCopy4(first, last, begin);
-        DestroyElems(ne, end);
-        end = ne;
-        return;
-    }
-    void** mid = (void**)((char*)first + cur*4);
-    DoCopy4(first, mid, begin);
-    CopyRefRange4(mid, last, end);
-    end = (void**)((char*)end + (n - cur)*4);
-}
-
-// ---------------------------------------------------------------------------
 // @ 0x007b1040  eastl::vector<T20>::resize(n)
 // ---------------------------------------------------------------------------
 void C20::resize(int n)
@@ -598,3 +570,65 @@ void ElementVector::InsertValues(Element* position, unsigned n, const Element& v
     DoInsertValues(this, position, n, value);
 }
 }  // namespace port_007b0be0
+
+// ---------------------------------------------------------------------------
+// 0x007b0da0: the same code as 0x007b0da0, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_007b0da0 {
+inline void* operator new(unsigned, void* p) { return p; }
+void __cdecl operator delete(void* p);                              // 0x00f47380
+struct FalseType { FalseType() {} };
+struct Value { int mnA; };
+template <typename T>
+struct GenericIterator {
+    T mIterator;
+    explicit GenericIterator(T p) : mIterator(p) {}
+};
+Value* __cdecl copy(const Value* first, const Value* last, Value* result); // 0x006782c0
+GenericIterator<Value*> __cdecl uninitialized_copy_impl(GenericIterator<const Value*> first, GenericIterator<const Value*> last, GenericIterator<Value*> result, FalseType); // 0x007b0040
+static inline Value* uninitialized_copy(const Value* first, const Value* last, Value* result)
+{
+    const GenericIterator<Value*> i(uninitialized_copy_impl(GenericIterator<const Value*>(first), GenericIterator<const Value*>(last), GenericIterator<Value*>(result), FalseType()));
+    return i.mIterator;
+}
+// eastl::vector
+struct ValueVector {
+    Value* mpBegin;
+    Value* mpEnd;
+    Value* mpCapacity;
+    unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
+    unsigned capacity() const { return (unsigned)(mpCapacity - mpBegin); }
+    Value* DoAllocateAndCopy(unsigned n, const Value* first, const Value* last); // 0x007b0920
+    void DoDestroyValues(Value* first, Value* last);                // 0x00b007f0
+    void DoFree(Value* p)
+    {
+        if (p && ((int*)p)[-1])
+            operator delete(p);
+    }
+    void DoAssignFromIterator(const Value* first, const Value* last, FalseType);
+};
+
+// @ 0x007b0da0
+void ValueVector::DoAssignFromIterator(const Value* first, const Value* last, FalseType)
+{
+    const unsigned n = (unsigned)(last - first);
+    if (n > capacity()) {
+        Value* const pNewData = DoAllocateAndCopy(n, first, last);
+        DoDestroyValues(mpBegin, mpEnd);
+        DoFree(mpBegin);
+        mpBegin = pNewData;
+        mpEnd = mpBegin + n;
+        mpCapacity = mpEnd;
+    }
+    else if (n <= size()) {
+        Value* const position = copy(first, last, mpBegin);
+        DoDestroyValues(position, mpEnd);
+        mpEnd = position;
+    }
+    else {
+        const Value* const position = first + size();
+        copy(first, position, mpBegin);
+        mpEnd = uninitialized_copy(position, last, mpEnd);
+    }
+}
+}  // namespace port_007b0da0

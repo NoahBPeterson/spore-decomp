@@ -417,65 +417,6 @@ unsigned int __fastcall FUN_00670610(void* self) {
 }
 
 // -----------------------------------------------------------------------------
-// @ 0x006707a0
-// -----------------------------------------------------------------------------
-// collect the requested asset ids into a small vector and hand it to
-// cPollinator::PostEatFeed.
-void __fastcall FUN_006707a0(void* self, void* edx, char a, char b, char c) {
-    (void)edx;
-    Owner* o = (Owner*)self;
-    if (o->mpAuth == 0) return;
-
-    unsigned __int64 buf[3];
-    CS64Vec v;
-    v.mpBegin    = buf;
-    v.mpEnd      = buf;
-    v.mpCapacity = buf + 3;
-    uint32_t wasHeap = 0;
-
-    if (a != 0) {
-        const unsigned __int64* id = ((Fn_p64)FUN_005507a0)(o->mpAuth);
-        if (v.mpEnd < v.mpCapacity) {
-            unsigned __int64* slot = v.mpEnd;
-            v.mpEnd = slot + 1;
-            if (slot != 0) *slot = *id;
-        } else {
-            v.FUN_004786e0(v.mpEnd, id);
-            wasHeap = 1;
-        }
-    }
-    if (b != 0) {
-        const unsigned __int64* id = ((Fn_p64)FUN_00550800)(o->mpAuth);
-        if (v.mpEnd < v.mpCapacity) {
-            unsigned __int64* slot = v.mpEnd;
-            v.mpEnd = slot + 1;
-            if (slot != 0) *slot = *id;
-        } else {
-            v.FUN_004786e0(v.mpEnd, id);
-            wasHeap = 1;
-        }
-    }
-    if (c != 0) {
-        const unsigned __int64* id = ((Fn_p64)FUN_00550820)(o->mpAuth);
-        if (v.mpEnd < v.mpCapacity) {
-            unsigned __int64* slot = v.mpEnd;
-            v.mpEnd = slot + 1;
-            if (slot != 0) *slot = *id;
-        } else {
-            v.FUN_004786e0(v.mpEnd, id);
-            wasHeap = 1;
-        }
-    }
-
-    if (v.mpBegin != v.mpEnd) {
-        void* pol = ((void* (__cdecl*)())FUN_0067cb30)();
-        ((PollinatorT*)pol)->FUN_00610460(&v);
-    }
-    if (v.mpBegin != 0 && wasHeap != 0)
-        ((void (__cdecl*)(void*))FUN_00f47380)(v.mpBegin);
-}
-
-// -----------------------------------------------------------------------------
 // @ 0x0066f9f0
 // -----------------------------------------------------------------------------
 // card view builder / refresh: toggles the three panels, sizes and places the
@@ -619,3 +560,75 @@ void __fastcall FUN_0066f9f0(void* self, void* edx, char arg) {
         }
     }
 }
+
+// ---------------------------------------------------------------------------
+// 0x006707a0: the same code as 0x006707a0, for the type used here.
+// ---------------------------------------------------------------------------
+inline void* operator new(unsigned int, void* p) { return p; }
+namespace port_006707a0 {
+inline void* operator new(unsigned, void* p) { return p; }
+void __cdecl operator delete(void* p);                              // 0x00f47380
+struct __declspec(align(8)) Id { int mnLow, mnHigh; };
+struct IdVector {
+    Id* mpBegin;
+    Id* mpEnd;
+    Id* mpCapacity;
+    int mnAllocator;
+    void DoInsertValue(Id* position, const Id& value);              // 0x004786e0
+    void push_back(const Id& value)
+    {
+        if (mpEnd < mpCapacity)
+            new ((void*)mpEnd++) Id(value);
+        else
+            DoInsertValue(mpEnd, value);
+    }
+    bool empty() const { return mpBegin == mpEnd; }
+    IdVector() {}
+    IdVector(Id* pBegin, Id* pCapacity) : mpBegin(pBegin), mpEnd(pBegin), mpCapacity(pCapacity) {}
+    ~IdVector()
+    {
+        if (mpBegin && ((int*)mpBegin)[-1])
+            operator delete(mpBegin);
+    }
+};
+// eastl::fixed_vector
+struct FixedIdVector : IdVector {
+    int mnPadding;
+    int mnHeader;                   // +0x14: zero marks the buffer as not allocated
+    Id  mBuffer[3];                 // +0x18
+    FixedIdVector() : mnHeader(0)
+    {
+        mpBegin = mBuffer;
+        mpEnd = mBuffer;
+        mpCapacity = mBuffer + 3;
+    }
+};
+struct Pollinated {
+    const Id& GetFlower();                                          // 0x005507a0
+    const Id& GetFruit();                                           // 0x00550800
+    const Id& GetTree();                                            // 0x00550820
+};
+struct Receiver { void Send(const IdVector& ids); };                // 0x00610460
+Receiver* __cdecl GetReceiver();                                    // 0x0067cb30
+struct Sender {
+    int         mnData00[5];
+    Pollinated* mpSource;           // +0x14
+    void SendIds(bool bFlower, bool bFruit, bool bTree);
+};
+
+// @ 0x006707a0
+void Sender::SendIds(bool bFlower, bool bFruit, bool bTree)
+{
+    if (mpSource != 0) {
+        FixedIdVector ids;
+        if (bFlower)
+            ids.push_back(mpSource->GetFlower());
+        if (bFruit)
+            ids.push_back(mpSource->GetFruit());
+        if (bTree)
+            ids.push_back(mpSource->GetTree());
+        if (!ids.empty())
+            GetReceiver()->Send(ids);
+    }
+}
+}  // namespace port_006707a0

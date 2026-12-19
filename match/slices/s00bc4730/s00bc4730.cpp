@@ -529,30 +529,6 @@ void Reg::resetByKey(uint32_t key)
     }
 }
 
-// @ 0x00bc52a0
-void Reg::enable(uint32_t key, Creature* c)
-{
-    Node* end = &mSentinel;
-    for (Node* n = mSentinel.mpNext; n != end; n = n->mpNext) {
-        if (n->mEntry.mKey != key)
-            continue;
-        void** first = n->mEntry.mCreatures.mpBegin;
-        void** last = n->mEntry.mCreatures.mpEnd;
-        bool found = false;
-        for (void** p = first; p != last; ++p) {
-            if (*p == c) {
-                found = true;
-                break;
-            }
-        }
-        if (found) {
-            ++n->mEntry.mBusy;
-            resetByKey(key);
-        }
-        return;
-    }
-}
-
 // 0x00bc51c0: not byte-exact; the byte-exact version is the lifted one in match/slices/s00bc51c0/s00bc51c0.cpp
 Node* Reg::newNode()
 {
@@ -810,3 +786,48 @@ void ElementVector::InsertValues(Element* position, unsigned n, const Element& v
     DoInsertValues(this, position, n, value);
 }
 }  // namespace port_00bc4df0
+
+// ---------------------------------------------------------------------------
+// 0x00bc52a0: the same code as 0x00bc52a0, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00bc52a0 {
+struct Creature;
+struct ListNode {
+    ListNode* mpNext;
+    ListNode* mpPrev;
+};
+struct Group : ListNode {
+    int        mnKey;               // +0x08
+    int        mnData0c[502];
+    int        mnEnabled;           // +0x7e4
+    Creature** mpBegin;             // +0x7e8
+    Creature** mpEnd;
+};
+static inline Creature** find(Creature** first, Creature** last, Creature* value)
+{
+    while (first != last && *first != value)
+        ++first;
+    return first;
+}
+struct GroupList {
+    int      mnData00[7];
+    ListNode mGroups;               // +0x1c
+    void Update(int nKey);                                          // 0x00bc5040
+    void Enable(int nKey, Creature* pCreature);
+};
+
+// @ 0x00bc52a0
+void GroupList::Enable(int nKey, Creature* pCreature)
+{
+    for (ListNode* p = mGroups.mpNext; p != &mGroups; p = p->mpNext) {
+        Group* const pGroup = (Group*)p;
+        if (pGroup->mnKey == nKey) {
+            if (find(pGroup->mpBegin, pGroup->mpEnd, pCreature) != pGroup->mpEnd) {
+                ++pGroup->mnEnabled;
+                Update(nKey);
+            }
+            return;
+        }
+    }
+}
+}  // namespace port_00bc52a0

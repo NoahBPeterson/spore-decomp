@@ -391,25 +391,6 @@ void cSPUIGlobalUICiv::InitCommRelPanels()
     }
 }
 
-// @ 0x00e06630
-void cSPUIGlobalUICiv::AssignFreeCommRelPanel(cCivilization* pCiv)
-{
-    if (mCivToIndex.Find(pCiv) != &mCivToIndex.m_stHeader)
-        return;
-
-    uint32_t nIndex = 0;
-    while (nIndex < 4 && m_commRelPanels[nIndex].m_bActive)
-        ++nIndex;
-
-    AssignCommRelPanel(nIndex, pCiv);
-    pCiv->m_nPanelIndex = nIndex;
-
-    if (nIndex == 0) {
-        m_bFlag88 = true;
-        SetMinimapStateFromButton(0);
-    }
-}
-
 // ---------------------------------------------------------------------------
 // the meter base
 // ---------------------------------------------------------------------------
@@ -815,3 +796,59 @@ void cSPUILoyaltyMeter::PullToFront()
     IWindow* pDecorator = pWindow->GetDecorator();
     pDecorator->BringToFront(pWindow);
 }
+
+// ---------------------------------------------------------------------------
+// 0x00e06630: the same code as 0x00e06630, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00e06630 {
+struct Member {
+    int mnData000[167];
+    int mnSlot;                     // +0x29c
+};
+struct TreeNode { TreeNode *mpRight, *mpLeft, *mpParent; };
+struct Iterator {
+    TreeNode* mpNode;
+    Iterator() {}
+    Iterator(const TreeNode* p) : mpNode((TreeNode*)p) {}
+};
+static inline bool operator==(const Iterator& a, const Iterator& b) { return a.mpNode == b.mpNode; }
+// eastl::set
+struct MemberSet {
+    int      mnCompare;
+    TreeNode mAnchor;               // +0x04
+    int      mnData10[3];
+    Iterator end() { return Iterator(&mAnchor); }
+    __declspec(noalias) Iterator find(Member* const& key);                              // 0x00e5c780
+};
+struct Slot {
+    bool mbUsed;
+    int  mnData04[2];
+};
+struct Group {
+    int       mnData000[34];
+    bool      mbChanged;            // +0x88
+    int       mnData8c;
+    Slot      mSlots[4];            // +0x90
+    int       mnDataC0[7];
+    MemberSet mMembers;             // +0xdc
+    void SetSlot(unsigned nSlot, Member* pMember);                  // 0x00e064f0
+    void SetLeader(int nLeader);                                    // 0x00e04560
+    void AddMember(Member* pMember);
+};
+
+// @ 0x00e06630
+void Group::AddMember(Member* pMember)
+{
+    if (mMembers.find(pMember) == mMembers.end()) {
+        unsigned i = 0;
+        while (i < 4 && mSlots[i].mbUsed)
+            ++i;
+        SetSlot(i, pMember);
+        pMember->mnSlot = i;
+        if (i == 0) {
+            mbChanged = true;
+            SetLeader(0);
+        }
+    }
+}
+}  // namespace port_00e06630

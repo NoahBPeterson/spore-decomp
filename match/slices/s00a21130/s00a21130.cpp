@@ -523,28 +523,6 @@ void** __fastcall nodeToPayload_00a21c90(void* self, void* dummy, void** out) {
 }
 
 // ---------------------------------------------------------------------------------------
-// 0x00A21CB0  eastl list insert helper
-// ---------------------------------------------------------------------------------------
-// @ 0x00A21CB0
-void* __stdcall listInsert_00a21cb0(void* a1, void* holder, void* newnode) {
-    char* eax_p = (char*)holder;
-    char* edx_p = (char*)(eax_p + 0x14);
-    unsigned e = *(unsigned*)edx_p;
-    char* esi_p = (e != 0) ? (char*)(e - 0x10) : (char*)0;
-    char* ecx_p = (char*)newnode;
-    char* eax2 = (ecx_p != 0) ? (char*)(ecx_p + 0x10) : (char*)0;
-    *(unsigned*)edx_p = (unsigned)eax2;
-    unsigned edx2 = *(unsigned*)edx_p;
-    char* eax3 = (char*)(esi_p + 0x10);
-    *(unsigned*)eax3 = edx2;
-    *(unsigned*)(ecx_p + 0x14) = (unsigned)eax3;
-    char* eax4 = (char*)(eax_p + 0x10);
-    *(unsigned*)(ecx_p + 0x10) = (unsigned)eax4;
-    *(unsigned*)a1 = (unsigned)ecx_p;
-    return a1;
-}
-
-// ---------------------------------------------------------------------------------------
 // 0x00A21D00  copy-construct an AutoRefCount (addref)
 // ---------------------------------------------------------------------------------------
 // @ 0x00A21D00
@@ -776,3 +754,36 @@ void HashC_00a22110::Rehash(unsigned a) {
     *(void**)(self + 4) = newTable;
     *(unsigned*)(self + 8) = (unsigned)count;
 }
+
+// ---------------------------------------------------------------------------
+// 0x00a21cb0: the same code as 0x00a21cb0, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00a21cb0 {
+struct Item;
+struct ListNodeBase {
+    ListNodeBase* mpNext;
+    ListNodeBase* mpPrev;
+};
+struct ItemBase { int mnData00[4]; };
+struct Item : ItemBase, ListNodeBase {};                           // the list links are at +0x10
+struct Iterator {
+    Item* mpNode;
+    explicit Iterator(Item* p) : mpNode(p) {}
+    Item& operator*() const { return *mpNode; }
+};
+// eastl::intrusive_list
+struct ItemList {
+    Iterator insert(Iterator position, Item& x);
+};
+
+// @ 0x00a21cb0
+Iterator ItemList::insert(Iterator position, Item& x)
+{
+    Item& next = *position;
+    Item& prev = *static_cast<Item*>(next.mpPrev);
+    prev.mpNext = next.mpPrev = &x;
+    x.mpPrev = &prev;
+    x.mpNext = &next;
+    return Iterator(&x);
+}
+}  // namespace port_00a21cb0

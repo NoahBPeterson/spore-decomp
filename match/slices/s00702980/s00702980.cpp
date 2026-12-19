@@ -367,49 +367,6 @@ cGrid* __cdecl grid_destroy_range(cGrid* first, cGrid* last, cGrid* ended)
     return ended;
 }
 
-// @ 0x00703470
-unsigned __thiscall SlotVectorStub::create(const void* value)
-{
-    char* self = (char*)this;
-    unsigned index = *(unsigned*)(self + 0x1c);
-    if (index == 0x3fffffff) {
-        unsigned a = *(unsigned*)((char*)value + 8);
-        unsigned b = *(unsigned*)value;
-        unsigned c = *(unsigned*)((char*)value + 4);
-        index = ((*(int*)((char*)self + 4) - *(int*)self) >> 2) * 0x80 - 0x7f + *(int*)((char*)self + 0x14);
-        ((GrowStub*)self)->grow();
-        void* e = (void*)(*(int*)((char*)self + 0x14) * 0x10 + *(int*)(*(int*)((char*)self + 4) - 4));
-        if (e)
-            *(unsigned*)e = 0x80000000;
-        if (index != 0) {
-            unsigned* p = (unsigned*)(((index - 1) & 0x7f) * 0x10 + *(int*)(*(int*)self + (((index - 1) >> 7) * 4)));
-            *p &= 0xbfffffff;
-        }
-        unsigned* p2 = (unsigned*)(*(int*)(*(int*)self + (index >> 7) * 4) + (index & 0x7f) * 0x10);
-        *p2 |= 0x40000000;
-        *p2 &= 0x7fffffff;
-        unsigned* slot = (unsigned*)((char*)p2 + 4);
-        if (slot) {
-            slot[0] = b;
-            slot[1] = c;
-            slot[2] = a;
-        }
-    } else {
-        unsigned* p = (unsigned*)((index & 0x7f) * 0x10 + *(int*)(*(int*)self + (index >> 7) * 4));
-        *(unsigned*)((char*)self + 0x1c) = *p & 0x3fffffff;
-        *p &= 0x7fffffff;
-        unsigned* slot = (unsigned*)((char*)p + 4);
-        if (slot) {
-            slot[0] = *(unsigned*)value;
-            slot[1] = *(unsigned*)((char*)value + 4);
-            slot[2] = *(unsigned*)((char*)value + 8);
-        }
-    }
-    if (index < *(unsigned*)((char*)self + 0x18))
-        *(unsigned*)((char*)self + 0x18) = index;
-    return index;
-}
-
 // @ 0x007035a0
 void __stdcall grid_destroy_count(cGrid* first, cGrid* last)
 {
@@ -602,3 +559,63 @@ Value& Map::operator[](const unsigned& key)
     return insert(Pair(key, Value())).first->second;
 }
 }  // namespace port_00703360
+
+// ---------------------------------------------------------------------------
+// 0x00703470: the same code as 0x00703470, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00703470 {
+inline void* operator new(unsigned, void* p) { return p; }
+struct Vector3 { float x, y, z; };
+struct Slot {
+    unsigned mnNext : 30;
+    unsigned mbLast : 1;
+    unsigned mbEmpty : 1;
+    Vector3  mValue;                // +0x04
+    Slot() : mnNext(0), mbLast(0), mbEmpty(1) {}
+};
+enum { kNone = 0x3fffffff, kBlockSize = 128 };
+struct SlotVector {
+    Slot**   mpBegin;
+    Slot**   mpEnd;
+    Slot**   mpCapacity;
+    int      mnAllocator[2];
+    unsigned mnLastUsed;            // +0x14
+    unsigned mnFirstUsed;           // +0x18
+    unsigned mnFirstFree;           // +0x1c
+    void DoPushBack();                                              // 0x00702e00
+    Slot& operator[](unsigned n) { return mpBegin[n / kBlockSize][n % kBlockSize]; }
+    unsigned size() const { return (unsigned)(mpEnd - mpBegin) * kBlockSize + mnLastUsed - (kBlockSize - 1); }
+    void push_back()
+    {
+        DoPushBack();
+        new ((void*)&mpEnd[-1][mnLastUsed]) Slot;
+    }
+    unsigned Create(const Vector3& value);
+};
+
+// @ 0x00703470
+unsigned SlotVector::Create(const Vector3& value)
+{
+    unsigned n = mnFirstFree;
+    if (n != kNone) {
+        mnFirstFree = (*this)[n].mnNext;
+        (*this)[n].mbEmpty = 0;
+        new ((void*)&(*this)[n].mValue) Vector3(value);
+    }
+    else {
+        const Vector3 copy = value;
+        n = size();
+        push_back();
+        if (n) {
+            Slot& previous = (*this)[n - 1];
+            previous.mbLast = 0;
+        }
+        (*this)[n].mbLast = 1;
+        (*this)[n].mbEmpty = 0;
+        new ((void*)&(*this)[n].mValue) Vector3(copy);
+    }
+    if (mnFirstUsed > n)
+        mnFirstUsed = n;
+    return n;
+}
+}  // namespace port_00703470

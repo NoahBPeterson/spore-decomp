@@ -444,33 +444,6 @@ bool Hashtable::Init(uint32_t a, uint32_t b, uint32_t c)
     return r;
 }
 
-// @ 0x00a674e0
-bool SymbolManager::InsertSymbol(uint32_t hash, const char* name, t_symbol* out)
-{
-    int n = (int)strlen(name) + 1;
-    char* copy = (char*)AllocatorAlloc(this, n);
-    if (!copy)
-        return false;
-    char* dst = copy;
-    const char* src = name;
-    char ch;
-    do {
-        ch = *src;
-        *dst = ch;
-        ++dst;
-        ++src;
-    } while (ch);
-    out->mHash = hash;
-    out->mpName = copy;
-    KeyValue kv;
-    kv.mKey = hash;
-    kv.mValue = copy;
-    Iterator it;
-    uint32_t key = hash & 0xffffff00u;
-    mSymbols.DoInsertValue(&it, &kv, &key);
-    return true;
-}
-
 // @ 0x00a67570
 bool SymbolManager::GetSymbolFromName(const char* name, t_symbol* out)
 {
@@ -800,3 +773,51 @@ void System::UpdateNoTime()
     ((CallbackManager*)((char*)this + 0x240))->Update();
     EapdSetLookAhead(mfLookAhead);
 }
+
+// ---------------------------------------------------------------------------
+// 0x00a674e0: the same code as 0x00a674e0, for the type used here.
+// ---------------------------------------------------------------------------
+extern "C" char* __cdecl strcpy(char* pDest, const char* pSource);
+extern "C" unsigned __cdecl strlen(const char* p);
+#pragma intrinsic(strcpy, strlen)
+namespace port_00a674e0 {
+struct Symbol {
+    unsigned    mnId;
+    const char* mpName;
+    Symbol(unsigned nId, const char* pName) : mnId(nId), mpName(pName) {}
+};
+struct Node;
+struct Iterator {
+    Node*  mpNode;
+    Node** mpBucket;
+};
+struct FalseType {};
+// eastl::hash_multimap
+struct SymbolMap {
+    int mnData[7];
+    Iterator DoInsertValue(const Symbol& value, FalseType);         // 0x00a67370
+    Iterator insert(const Symbol& value) { return DoInsertValue(value, FalseType()); }
+};
+struct SymbolManager {
+    virtual void Slot00();
+    virtual void Slot04();
+    virtual void* Alloc(unsigned nSize);                            // +0x08
+    int        mnData04[10];
+    SymbolMap  mSymbols;            // +0x2c
+    bool InsertSymbol(unsigned nId, const char* pName, Symbol* pResult);
+};
+
+// @ 0x00a674e0
+bool SymbolManager::InsertSymbol(unsigned nId, const char* pName, Symbol* pResult)
+{
+    bool bResult = false;
+    char* const pCopy = (char*)Alloc(strlen(pName) + 1);
+    if (pCopy) {
+        strcpy(pCopy, pName);
+        *pResult = Symbol(nId, pCopy);
+        mSymbols.insert(Symbol(nId, pCopy));
+        bResult = true;
+    }
+    return bResult;
+}
+}  // namespace port_00a674e0

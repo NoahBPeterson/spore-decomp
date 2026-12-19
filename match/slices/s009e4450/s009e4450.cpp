@@ -306,37 +306,6 @@ Entry* VecEntry::insert(Entry* pos, const Entry& value)
     return b + idx;
 }
 
-// @ 0x009e4a00
-void EntryArr::Insert(const Entry* val)
-{
-    unsigned n = count;
-    unsigned i = 0;
-    if (n != 0) {
-        Entry* p = v.b;
-        do {
-            if (p->key >= val->key) break;
-            i++;
-            p++;
-        } while (i < n);
-    }
-    if (i < n) {
-        Entry* p = v.b + i;
-        float key = val->key;
-        if (p->key == key) {
-            p->key = key;
-            const Inner* src = &val->in;
-            if (&p->in != src) {
-                p->in.Assign(src);
-                p->in.AssignItems(src);
-                if (g_1515dc != 0) p->in.AssignGaits(src);
-            }
-            return;
-        }
-    }
-    v.insert(v.b + i, *val);
-    count++;
-}
-
 // @ 0x009e47c0
 void VecEntry::realloc_insert(Entry* pos, const Entry& value)
 {
@@ -537,3 +506,59 @@ char GaitRecordStatic::ReadFromText()
     g->ResetDefault();
     return 0;
 }
+
+// ---------------------------------------------------------------------------
+// 0x009e4a00: the same code as 0x009e4a00, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_009e4a00 {
+struct Payload {
+    int mnData[40];
+    void Assign(const Payload& x);                                  // 0x009dbc60
+    void Verify(const Payload& x);                                  // 0x009e22f0
+    Payload& operator=(const Payload& x);
+};
+void __stdcall CheckPayload(const Payload& x);                      // 0x009e1370
+extern int gnVerify;                                                // 0x015515dc
+struct Key {
+    float   mfTime;
+    Payload mPayload;               // +0x04
+};
+// eastl::vector
+struct KeyVector {
+    Key* mpBegin;
+    Key* mpEnd;
+    Key* mpCapacity;
+    void DoInsertValue(Key* position, const Key& value);            // 0x009e4990
+};
+struct Track {
+    unsigned  mnCount;
+    KeyVector mKeys;                // +0x04
+    void Insert(const Key& key);
+};
+inline Payload& Payload::operator=(const Payload& x)
+{
+    if (this != &x) {
+        Assign(x);
+        CheckPayload(x);
+        if (gnVerify != 0)
+            Verify(x);
+    }
+    return *this;
+}
+
+// @ 0x009e4a00
+void Track::Insert(const Key& key)
+{
+    unsigned i;
+    for (i = 0; i < mnCount; ++i) {
+        if (mKeys.mpBegin[i].mfTime >= key.mfTime)
+            break;
+    }
+    if (i < mnCount && mKeys.mpBegin[i].mfTime == key.mfTime)
+        mKeys.mpBegin[i] = key;
+    else {
+        mKeys.DoInsertValue(mKeys.mpBegin + i, key);
+        ++mnCount;
+    }
+}
+}  // namespace port_009e4a00

@@ -559,29 +559,6 @@ struct IntV {                                          // eastl::vector<int>
     void assign(const int* first, const int* last, int tag);       // 0x00da1e70
 };
 
-// @ 0x00da1e70
-void IntV::assign(const int* first, const int* last, int)
-{
-    int bytes = (int)((const char*)last - (const char*)first);
-    int n = bytes >> 2;
-    if ((uint32_t)n > (uint32_t)((int)((char*)mpCapacity - (char*)mpBegin) >> 2)) {
-        memcpy(0, first, bytes);
-        mpBegin = 0;
-        mpCapacity = (int*)(n * 4);
-        mpEnd = (int*)(n * 4);
-        return;
-    }
-    int size = (int)((char*)mpEnd - (char*)mpBegin) >> 2;
-    if ((uint32_t)n > (uint32_t)size) {
-        const char* mid = (const char*)first + size * 4;
-        memcpy(mpBegin, first, mid - (const char*)first);
-        mpEnd = (int*)memcpy(mpEnd, mid, (const char*)last - mid)
-              + (((const char*)last - mid) >> 2);
-        return;
-    }
-    mpEnd = (int*)memcpy(mpBegin, first, bytes) + n;
-}
-
 // ---------------------------------------------------------------------------
 // 0x00da1fc0: message handler of the reaction object (0x41638ca = "community approach").
 
@@ -697,3 +674,55 @@ bool SocialBand::OnMessage(uint32_t msg, Msg* m)
     }
     return false;
 }
+
+// ---------------------------------------------------------------------------
+// 0x00da1e70: the same code as 0x00da1e70, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00da1e70 {
+inline void* operator new(unsigned, void* p) { return p; }
+extern "C" void* __cdecl memmove(void* pDest, const void* pSource, unsigned n);
+struct FalseType {};
+typedef int Value;
+static inline Value* copy(const Value* first, const Value* last, Value* result)
+{
+    return (Value*)memmove(result, first, (unsigned)((const char*)last - (const char*)first)) + (last - first);
+}
+static inline Value* uninitialized_copy(const Value* first, const Value* last, Value* result) { return copy(first, last, result); }
+// eastl::vector, with an allocator that hands out no memory
+struct ValueVector {
+    Value* mpBegin;
+    Value* mpEnd;
+    Value* mpCapacity;
+    unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
+    unsigned capacity() const { return (unsigned)(mpCapacity - mpBegin); }
+    Value* DoAllocate(unsigned) { return 0; }
+    Value* DoAllocateAndCopy(unsigned n, const Value* first, const Value* last)
+    {
+        Value* const pNewData = DoAllocate(n);
+        uninitialized_copy(first, last, pNewData);
+        return pNewData;
+    }
+    void DoAssignFromIterator(const Value* first, const Value* last, FalseType);
+};
+
+// @ 0x00da1e70
+void ValueVector::DoAssignFromIterator(const Value* first, const Value* last, FalseType)
+{
+    const unsigned n = (unsigned)(last - first);
+    if (n > capacity()) {
+        Value* const pNewData = DoAllocateAndCopy(n, first, last);
+        mpBegin = pNewData;
+        mpEnd = mpBegin + n;
+        mpCapacity = mpEnd;
+    }
+    else if (n <= size()) {
+        Value* const position = copy(first, last, mpBegin);
+        mpEnd = position;
+    }
+    else {
+        const Value* const position = first + size();
+        copy(first, position, mpBegin);
+        mpEnd = uninitialized_copy(position, last, mpEnd);
+    }
+}
+}  // namespace port_00da1e70

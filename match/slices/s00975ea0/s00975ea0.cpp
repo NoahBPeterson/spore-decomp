@@ -316,30 +316,6 @@ struct WinGrid {
 };
 
 // ===========================================================================
-// @ 0x00975ea0  WinGrid::DoWindowAddition
-// ===========================================================================
-void WinGrid::DoWindowAddition(int col, int row, void* pWindow, int a4, int a5)
-{
-    if (pWindow == 0)
-        return;
-    if (!mWindow.AcceptsWindow(pWindow))
-        return;
-
-    CellData cd;
-    cd.mType = 1;
-    cd.mCol = col;
-    cd.mRow = row;
-    cd.mpWindow = pWindow;
-    cd.pad10 = 0;
-    cd.pad14 = 0;
-    cd.mFlags = 0;
-
-    void* out[2];
-    mIface.mAddedCells.DoInsertValue(out, &cd, false);
-    PlaceCellWindow(col, row, pWindow, a4, a5);
-}
-
-// ===========================================================================
 // @ 0x00975f30  IWinGrid::SetColumnExtraData(unsigned key, void* unused)
 // ===========================================================================
 bool IWinGridIface::SetColumnExtraData(unsigned key, void* data)
@@ -933,3 +909,114 @@ bool InsertCellFmt(FmtTree* self, int col, int row, const FmtExtra* value, FmtEx
 }
 
 // APPEND4
+
+// ---------------------------------------------------------------------------
+// 0x00975ea0: the same code as 0x00975ea0, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00975ea0 {
+struct Target;
+struct RequestKey {
+    int     mnKind;
+    int     mnA;
+    int     mnB;
+    Target* mpTarget;
+    RequestKey(int nA, int nB, Target* pTarget) : mnKind(1), mnA(nA), mnB(nB), mpTarget(pTarget) {}
+};
+struct RequestValue {
+    int mnA, mnB, mnC;
+    RequestValue() : mnA(0), mnB(0), mnC(0) {}
+};
+// eastl::pair
+struct RequestPair {
+    RequestKey   first;
+    RequestValue second;
+    RequestPair(int nA, int nB, Target* pTarget) : first(RequestKey(nA, nB, pTarget)), second() {}
+};
+struct Iterator {
+    void* mpNode;
+    void* mpBucket;
+    Iterator(const Iterator& x) : mpNode(x.mpNode), mpBucket(x.mpBucket) {}
+};
+struct FalseType {};
+// eastl::hash_multimap
+struct RequestMap {
+    int mnData[8];
+    Iterator DoInsertValue(const RequestPair& value, FalseType);    // 0x009753f0
+    Iterator insert(const RequestPair& value) { return DoInsertValue(value, FalseType()); }
+};
+struct Interface {
+    virtual void Slot00() = 0;
+    virtual void Slot04() = 0;
+    virtual void Slot08() = 0;
+    virtual void Slot0c() = 0;
+    virtual void Slot10() = 0;
+    virtual void Slot14() = 0;
+    virtual void Slot18() = 0;
+    virtual void Slot1c() = 0;
+    virtual void Slot20() = 0;
+    virtual void Slot24() = 0;
+    virtual void Slot28() = 0;
+    virtual void Slot2c() = 0;
+    virtual void Slot30() = 0;
+    virtual void Slot34() = 0;
+    virtual void Slot38() = 0;
+    virtual void Slot3c() = 0;
+    virtual void Slot40() = 0;
+    virtual void Slot44() = 0;
+    virtual void Slot48() = 0;
+    virtual void Slot4c() = 0;
+    virtual void Slot50() = 0;
+    virtual void Slot54() = 0;
+    virtual void Slot58() = 0;
+    virtual void Slot5c() = 0;
+    virtual void Slot60() = 0;
+    virtual void Slot64() = 0;
+    virtual void Slot68() = 0;
+    virtual void Slot6c() = 0;
+    virtual void Slot70() = 0;
+    virtual void Slot74() = 0;
+    virtual void Slot78() = 0;
+    virtual void Slot7c() = 0;
+    virtual void Slot80() = 0;
+    virtual void Slot84() = 0;
+    virtual void Slot88() = 0;
+    virtual void Slot8c() = 0;
+    virtual void Slot90() = 0;
+    virtual void Slot94() = 0;
+    virtual void Slot98() = 0;
+    virtual void Slot9c() = 0;
+    virtual void Slota0() = 0;
+    virtual void Slota4() = 0;
+    virtual void Slota8() = 0;
+    virtual void Slotac() = 0;
+    virtual void Slotb0() = 0;
+    virtual void Slotb4() = 0;
+    virtual void Slotb8() = 0;
+    virtual void Slotbc() = 0;
+    virtual void Slotc0() = 0;
+    virtual void Slotc4() = 0;
+    virtual void Slotc8() = 0;
+    virtual void Slotcc() = 0;
+    virtual void Slotd0() = 0;
+    virtual void Slotd4() = 0;
+    virtual bool Accepts(Target* pTarget) = 0;                      // +0xd8
+};
+struct Queue {
+    int        mnData00;
+    Interface* mpInterfaceTable;    // +0x04
+    int        mnData08[222];
+    RequestMap mRequests;           // +0x380
+    Interface* GetInterface() { return (Interface*)&mpInterfaceTable; }
+    void Apply(int nA, int nB, Target* pTarget, int nD, int nE);    // 0x009720a0
+    void AddRequest(int nA, int nB, Target* pTarget, int nD, int nE);
+};
+
+// @ 0x00975ea0
+void Queue::AddRequest(int nA, int nB, Target* pTarget, int nD, int nE)
+{
+    if (pTarget && GetInterface()->Accepts(pTarget)) {
+        mRequests.insert(RequestPair(nA, nB, pTarget));
+        Apply(nA, nB, pTarget, nD, nE);
+    }
+}
+}  // namespace port_00975ea0

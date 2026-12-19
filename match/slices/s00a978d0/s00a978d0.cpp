@@ -756,30 +756,6 @@ void cGameEffect::Stop(int)
 }
 
 // =================================================================================================
-// (0x00a98340) cGameEffect constructor (ret 4)
-// =================================================================================================
-// @ 0x00a98340
-cGameEffect* cGameEffect::Construct(cGameDescription* desc)
-{
-	*(volatile void**)&mpVtbl1 = (void*)vtable_IEvent;
-	mn08 = 0;
-	mAge = 0.0f;
-	mpVtbl0 = (void*)vtable_Eff0;
-	mpVtbl1 = (void*)vtable_Eff1;
-	mpDesc = desc;
-	mActive = 0;
-	mTransform.mFlags = 0;
-	mTransform.mModCount = 0;
-	mTransform.mOffsetX = g_vec1678ad0.x;
-	mTransform.mOffsetY = g_vec1678ad0.y;
-	mTransform.mOffsetZ = g_vec1678ad0.z;
-	mTransform.mScale = g_realOne;
-	((void(__thiscall*)(void*, const void*))Matrix3_Assign)(&mTransform.mRotation, g_mat1678b78);
-	mOwner = 0;
-	return this;
-}
-
-// =================================================================================================
 // (0x00a98400) cSPTransform setter (ret 8)
 // =================================================================================================
 // @ 0x00a98400
@@ -1033,3 +1009,49 @@ void cCameraLifeCommand::Execute(void* args)
 
 	d->mw14 = (*(u16(__thiscall**)(void*, int))(*(char**)mpHost + 0xa0))(mpHost, *p);
 }
+
+// ---------------------------------------------------------------------------
+// 0x00a98340: the same code as 0x00a98340, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00a98340 {
+struct Vector3 {
+    float x, y, z;
+    Vector3(const Vector3& v) : x(v.x), y(v.y), z(v.z) {}
+};
+struct Matrix3 {
+    float m[9];
+    Matrix3(const Matrix3& x);                                      // 0x0041cb40
+};
+extern const Vector3 kZero;                                         // 0x01678ad0
+extern const Matrix3 kIdentity;                                     // 0x01678b78
+struct Transform {
+    short   mnFlags;
+    short   mnChanges;
+    Vector3 mOffset;                // +0x04
+    float   mfScale;                // +0x10
+    Matrix3 mRotation;              // +0x14
+    Transform() : mnFlags(0), mnChanges(0), mOffset(kZero), mfScale(1.0f), mRotation(kIdentity) {}
+};
+struct Listener { virtual void OnEvent() = 0; };
+struct RefCounted {
+    virtual void Slot00();
+    int mnRefCount;
+    RefCounted() : mnRefCount(0) {}
+};
+struct Effect : Listener, RefCounted {
+    int mpOwner;                   // +0x0c
+    bool      mbActive;             // +0x10
+    float     mfTime;               // +0x14
+    Transform mTransform;           // +0x18
+    int       mnState;              // +0x50
+    Effect(int pOwner);
+    virtual void OnEvent();
+    virtual void Slot00();
+};
+
+// @ 0x00a98340
+Effect::Effect(int pOwner)
+    : mpOwner(pOwner), mbActive(false), mfTime(0.0f), mnState(0)
+{
+}
+}  // namespace port_00a98340

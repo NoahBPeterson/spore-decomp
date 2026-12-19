@@ -82,42 +82,6 @@ void* EaVec8::eraseAt(void* pos)
 }
 
 // ===========================================================================
-// @ 0x00e27170
-// ===========================================================================
-void EaVec8::insertRange(EaPair* first, EaPair* last, void* extra)
-{
-    size_t n = (size_t)(last - first);
-
-    if (n > (size_t)((EaPair*)mpCapacity - (EaPair*)mpBegin)) {
-        EaPair* p = (EaPair*)grow(n, first, last);
-        commit(mpBegin, mpEnd);
-        if (mpBegin != 0 && mpBegin != mpPool)
-            FUN_00f47380(mpBegin);
-        EaPair* e = p + n;
-        mpBegin = p;
-        mpEnd = e;
-        mpCapacity = e;
-        return;
-    }
-
-    unsigned int size = (unsigned int)((EaPair*)mpEnd - (EaPair*)mpBegin);
-    if (n <= size) {
-        EaPair* moved = (EaPair*)FUN_00e24290(first, last, mpBegin);
-        commit(moved, mpEnd);
-        mpEnd = moved;
-        return;
-    }
-
-    EaPair* mid = first + size;
-    FUN_00e24290(first, mid, mpBegin);
-    void* t;
-    FUN_00e24310(&t, mid, last, mpEnd, last);
-    mpEnd = t;
-
-    (void)extra;
-}
-
-// ===========================================================================
 // SPUI UI-space / layout helpers
 // ===========================================================================
 char     g_1654c02;              // 0x01654c02  game-mode tag compared by pointer
@@ -604,3 +568,67 @@ void ElementVector::InsertValues(Element* position, unsigned n, const Element& v
     DoInsertValues(this, position, n, value);
 }
 }  // namespace port_00e26e50
+
+// ---------------------------------------------------------------------------
+// 0x00e27170: the same code as 0x00e27170, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00e27170 {
+inline void* operator new(unsigned, void* p) { return p; }
+void __cdecl operator delete(void* p);                              // 0x00f47380
+struct FalseType { FalseType() {} };
+struct Value { int mnA, mnB; };
+template <typename T>
+struct GenericIterator {
+    T mIterator;
+    explicit GenericIterator(T p) : mIterator(p) {}
+};
+Value* __cdecl copy(const Value* first, const Value* last, Value* result); // 0x00e24290
+GenericIterator<Value*> __cdecl uninitialized_copy_impl(GenericIterator<const Value*> first, GenericIterator<const Value*> last, GenericIterator<Value*> result, FalseType); // 0x00e24310
+static inline Value* uninitialized_copy(const Value* first, const Value* last, Value* result)
+{
+    const GenericIterator<Value*> i(uninitialized_copy_impl(GenericIterator<const Value*>(first), GenericIterator<const Value*>(last), GenericIterator<Value*>(result), FalseType()));
+    return i.mIterator;
+}
+// eastl::vector
+struct ValueVector {
+    Value* mpBegin;
+    Value* mpEnd;
+    Value* mpCapacity;
+    int    mnAllocator;
+    Value* mpPool;                  // +0x10
+    unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
+    unsigned capacity() const { return (unsigned)(mpCapacity - mpBegin); }
+    Value* DoAllocateAndCopy(unsigned n, const Value* first, const Value* last); // 0x00e25ee0
+    void DoDestroyValues(Value* first, Value* last);                // 0x00e23870
+    void DoFree(Value* p)
+    {
+        if (p && p != mpPool)
+            operator delete(p);
+    }
+    void DoAssignFromIterator(const Value* first, const Value* last, FalseType);
+};
+
+// @ 0x00e27170
+void ValueVector::DoAssignFromIterator(const Value* first, const Value* last, FalseType)
+{
+    const unsigned n = (unsigned)(last - first);
+    if (n > capacity()) {
+        Value* const pNewData = DoAllocateAndCopy(n, first, last);
+        DoDestroyValues(mpBegin, mpEnd);
+        DoFree(mpBegin);
+        mpBegin = pNewData;
+        mpEnd = mpBegin + n;
+        mpCapacity = mpEnd;
+    }
+    else if (n <= size()) {
+        Value* const position = copy(first, last, mpBegin);
+        DoDestroyValues(position, mpEnd);
+        mpEnd = position;
+    }
+    else {
+        const Value* const position = first + size();
+        copy(first, position, mpBegin);
+        mpEnd = uninitialized_copy(position, last, mpEnd);
+    }
+}
+}  // namespace port_00e27170

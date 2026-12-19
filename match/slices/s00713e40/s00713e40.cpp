@@ -287,37 +287,6 @@ void __cdecl DispatchAll(DispatchTarget* obj, void* a, void* filter)
     }
 }
 
-// @ 0x00714260  collect materials: allocate an adapter and add it to the list
-void __cdecl CollectMaterials(uint32_t* ids, int n, void** out)
-{
-    int i = 0;
-    if (n > 0) {
-        do {
-            uint32_t id = ids[i];
-            void* item = *(void**)((char*)((MaterialManager*)GetMaterialManager())->at28(id) + 0x1c);
-            if (item != 0 && *out == 0) {
-                void* obj = EastlNew(0x20, (const char*)0x13eb8a4, 0, 0, 0, 0);
-                if (obj) {
-                    // two stores to +4: the base vtable then the final one; keep the first alive.
-                    *(void* volatile*)((char*)obj + 4) = (void*)0x13ef094;
-                    *(uint32_t*)((char*)obj + 8) = 0;
-                    *(void**)obj = (void*)0x140cca4;
-                    *(void**)((char*)obj + 4) = (void*)0x140cca0;
-                    *(uint32_t*)((char*)obj + 0xc) = 0;
-                    *(uint32_t*)((char*)obj + 0x10) = 0;
-                    *(uint32_t*)((char*)obj + 0x14) = 0;
-                } else {
-                    obj = 0;
-                }
-                *out = obj;
-                (*(void(__thiscall**)(void*))obj)(obj);
-                ((AdapterList*)*out)->Remove(item);
-            }
-            ++i;
-        } while (i < n);
-    }
-}
-
 extern void* g_vecdtor4E1BF0;   // 0x4E1BF0 element destructor
 
 // EASTL guarded deallocate: skips a null pointer or an empty allocation header.
@@ -744,3 +713,70 @@ AdapterCtor::AdapterCtor() : m0(0)
 {
 }
 
+// ---------------------------------------------------------------------------
+// 0x00714260: the same code as 0x00714260, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00714260 {
+void* __cdecl Allocate(unsigned nSize, const char* pName, int nFlags, unsigned nDebugFlags, const char* pFile, int nLine); // 0x00f473a0
+inline void* operator new(unsigned, void* p) { return p; }
+extern const char kAllocatorName[];                                 // 0x013eb8a4
+struct Item;
+struct BaseA {
+    virtual int AddRef() = 0;
+    virtual int Release() = 0;
+};
+struct BaseB {
+    virtual void Slot00() = 0;
+    int mnRefCount;
+    BaseB() : mnRefCount(0) {}
+};
+// eastl::vector
+struct ItemVector {
+    Item** mpBegin;
+    Item** mpEnd;
+    Item** mpCapacity;
+    int    mnAllocator[2];
+    ItemVector() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+};
+struct ItemList : BaseA, BaseB {
+    ItemVector mItems;              // +0x0c
+    ItemList() {}
+    virtual int AddRef();
+    virtual int Release();
+    virtual void Slot00();
+    void Add(Item* pItem);                                          // 0x00714050
+};
+struct Resource {
+    int   mnData00[7];
+    Item* mpItem;                   // +0x1c
+};
+struct Manager {
+    virtual void Slot00() = 0;
+    virtual void Slot04() = 0;
+    virtual void Slot08() = 0;
+    virtual void Slot0c() = 0;
+    virtual void Slot10() = 0;
+    virtual void Slot14() = 0;
+    virtual void Slot18() = 0;
+    virtual void Slot1c() = 0;
+    virtual void Slot20() = 0;
+    virtual void Slot24() = 0;
+    virtual Resource* Find(unsigned nId) = 0;                       // +0x28
+};
+Manager* __cdecl GetManager();                                      // 0x0067dd70
+
+// @ 0x00714260
+void __cdecl CollectItems(const unsigned* pIds, int nCount, ItemList** ppList)
+{
+    for (int i = 0; i < nCount; ++i) {
+        Item* const pItem = GetManager()->Find(pIds[i])->mpItem;
+        if (pItem) {
+            if (!*ppList) {
+                *ppList = new (Allocate(sizeof(ItemList), kAllocatorName, 0, 0, 0, 0)) ItemList;
+                (*ppList)->AddRef();
+            }
+            (*ppList)->Add(pItem);
+        }
+    }
+}
+}  // namespace port_00714260

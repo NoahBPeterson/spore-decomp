@@ -4,3 +4,5 @@ slices/s00e1df10/s00e1df10.cpp  ?setThing@SearchDlg@@QAEXPAX@Z  00e1e210  /O2 /M
 slices/s00e1df10/s00e1df10.cpp  ?pairCopyConstruct@@YAPAUPair@@PAU1@00@Z  00e1e240  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s00e1df10/s00e1df10.cpp  ?pairAssign@@YAPAUPair@@PAU1@00@Z  00e1e390  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s00e1df10/s00e1df10.cpp  ?pairAssignBackward@@YAPAUPair@@PAU1@00@Z  00e1e3f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast
+slices/s00e1df10/s00e1df10.cpp  ?swap@port_00e1e450@@YAXAAUEntry@1@0@Z  00e1e450  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+slices/s00e1df10/s00e1df10.cpp  ?insertion_sort_simple@port_00e1e7d0@@YAXPAUEntry@1@0@Z  00e1e7d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
