@@ -863,24 +863,41 @@ extern "C" void FUN_01140650(int a) throw(...)
         Sub_1142a20(a, i, mix.mLevels[i] * level);
 }
 
+struct Voice_011406e0 {
+    short mnField00;
+    short mnField02;
+    short mLinks[8];                 // +0x04
+    char mPad14[8];
+    unsigned short mnSpeaker;        // +0x1c
+    char mPad1e;
+    bool mbDirect;                   // +0x1f
+    char mPad20[3];
+    unsigned char mnLinkCount;       // +0x23
+    char mPad24[0x24];
+    float mfVolume;                  // +0x48
+    char mPad4c[0x17];
+    signed char mnLevel;             // +0x63
+    float* mpSends;                  // +0x64
+    char mPad68[0x1c];
+};
+struct Mix_011406e0 {
+    float mLevels[6];
+};
+extern Voice_011406e0* gVoices_011406e0;                // 0x016e7c78
+extern Mix_011406e0* gMixes_011406e0;                   // 0x016e804c
+extern unsigned char gChannelCount_011406e0;     // 0x016e7be4
 // @ 0x011406e0
 void FUN_011406e0(int a)
 {
-    int o = a * 0x84 + D;
-    int v = A32(0x16e804c) + a * 0x18;
-    if (*(char*)(o + 0x1f) == 0) {
-        Sub_1156310(*(unsigned short*)(o + 0x1c), v);
-        F_0113fec0(a);
-        return;
+    const Voice_011406e0& voice = gVoices_011406e0[a];
+    Mix_011406e0& mix = gMixes_011406e0[a];
+    if (voice.mbDirect) {
+        for (int i = 0; i < gChannelCount_011406e0; ++i)
+            mix.mLevels[i] = 0.0f;
+        mix.mLevels[5] = 1.0f;
+    } else {
+        Sub_1156310(voice.mnSpeaker, (int)&mix);
     }
-    int i = 0;
-    if (A8(0x16e7be4) != 0) {
-        do {
-            *(unsigned*)(v + i * 4) = 0;
-            i++;
-        } while (i < (int)A8(0x16e7be4));
-    }
-    *(unsigned*)(v + 0x14) = 0x3f800000;
     F_0113fec0(a);
 }
 
