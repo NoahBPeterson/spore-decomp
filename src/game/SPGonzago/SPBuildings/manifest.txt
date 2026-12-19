@@ -65,3 +65,7 @@
 ../src/game/SPGonzago/SPBuildings.cpp  ??0cTurret@@QAE@XZ  00bcded0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPBuildings.cpp  ?UpdateCityFlags@cOwnerT@@QAEXPAX@Z  00bcd890  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/SPBuildings.cpp  ??$WriteContents@U?$List@U?$TypedValue@U?$ValueType@I@ContainerWriter@@@ContainerWriter@@@ContainerWriter@@U?$Deque@I@2@@ContainerWriter@@YA_NPAUWriter@0@PBDPBU?$Deque@I@0@@Z  00bd2840  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPBuildings.cpp  ?RefreshTools@UFOObject_s00bd0000@@QAEXXZ  00bd0000  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPBuildings.cpp  ?GetCost_D@CostObj_s00bd0110@@QAEMXZ  00bd0110  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPBuildings.cpp  ?WriteStarRecordDeque@Simulator_bd0bb0@@YA_NPAUISerializerWriteStream@1@PAX@Z  00bd0bb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPBuildings.cpp  ?IsStarRecordDequeEmpty@@YA_NPAXPAUDeque64@@@Z  00bd0c80  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

@@ -817,13 +817,27 @@ char* __fastcall Func_00782800(char* self, int /*edx*/, char* first, char* last)
     return first;
 }
 
-// 0x00782b00: not byte-exact; the byte-exact version is the lifted one in match/slices/s00782b00/s00782b00.cpp
-void __fastcall FUN_00782B00(int p)
+// the base interface whose slot 9 the destructor path calls (10 virtuals, so slot 9 is at vtable +0x24)
+struct il2c_vc0_s00782b00 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+};
+
+// @ 0x00782b00
+extern "C" void __fastcall FUN_00782b00(char* self, int edx_unused)
 {
-    char* self = (char*)p + 0x2c;
-    ((cShadowWorld*)p)->Cleanup();
-    ((char* (__fastcall*)(char*, int, int))Func_00782800)(self, *(int*)(p + 0x34), *(int*)(p + 0x38));
-    (*(void(__thiscall**)(int))(*(int*)(p + 8) + 0x24))(p + 8);
+    int t1002;
+    int t1006;
+    int t1007;
+    int t1008;
+    t1002 = (int)((int)(self));
+    ((cShadowWorld*)((int)(self)))->Cleanup();
+    t1006 = (int)(*(int*)((char*)(t1002) + 52));
+    t1007 = (int)(*(int*)((char*)(t1002) + 48));
+    t1008 = (int)(t1002 + (int)48);
+    ((void(__thiscall*)(char*, unsigned int, unsigned int))Func_00782800)((char*)(t1008), (unsigned int)(t1007), (unsigned int)(t1006));
+    ((il2c_vc0_s00782b00*)((t1002 + (int)(8))))->s9();
+    return;
 }
 
 // @ 0x00782bb0

@@ -654,6 +654,7 @@ public:
 };
 struct cSPUIRolloverCivCityVehicle : cSPUIPropertyLayout_s00e2_9c80 {
     bool Init(uint32_t arg);                                           // 0x00e2a550
+    void SetPurposeIcon(int purpose);                                  // 0x00e2b4f0
 };
 struct cSPUICursorLayoutWidget : cSPUIPropertyLayout_s00e2_9c80 {
     void SetShown(bool shown);                                         // 0x00e2a600
@@ -1108,6 +1109,42 @@ bool cSPUIRolloverCivCityHall::SetPrimaryPopulationGroupId(uint32_t id)
     return true;
 }
 
+// helpers used by UpdatePlacement (slice s00e29c80)
+void* __cdecl GetActivePlanet();                                                // 0x01021260
+struct cPlanetOwner_s00e2_abc0 {
+    void** GetObject();                                                         // 0x00b8dad0
+};
+struct cActivePlanet_s00e2_abc0 {
+    uint8_t mPad00[0x13c];                                                      // +0x00
+    cPlanetOwner_s00e2_abc0* mOwner;                                            // +0x13c
+};
+void __cdecl GetPropertyAsUint32(IRefCount* list, uint32_t id, uint32_t* out);   // 0x004af210
+
+// @ 0x00e2abc0
+void cSPUIRolloverCivCityHall::UpdatePlacement()
+{
+    if (SP::GetCurrentGameMode() != SP::kSpaceMode)
+        return;
+
+    mLayout.FindWindowByID(0x6830fd0, true)->SetVisible(1, false);
+    IWindow_s00e2_9c80* window = mLayout.FindWindowByID(0x6830fd8, true);
+    uint32_t colour = -1;
+    uint32_t value = colour;
+    if (GetActivePlanet()) {
+        AutoRefCount props;
+        cPlanetOwner_s00e2_abc0* owner = ((cActivePlanet_s00e2_abc0*)GetActivePlanet())->mOwner;
+        if (owner) {
+            IPropertyManager* pm = (IPropertyManager*)SP::PropertyManager();
+            props.Reset();
+            pm->AddProperty(*owner->GetObject(), 0x34d97fa, &props.mpObject);
+            GetPropertyAsUint32(props.mpObject, 0x58cbb75, &value);
+            colour = value;
+        }
+    }
+    window->SetShadeColor(colour | 0xff000000);
+    window->SetVisible(1, true);
+}
+
 // @ 0x00e2acc0
 void cSPUIRolloverCivCityHall::read_properties()
 {
@@ -1121,6 +1158,105 @@ void cSPUIRolloverCivCityHall::read_properties()
             if (list->GetProperty(0x1b53f12, &prop) && prop->mType == 9)
                 mValueA0 = (uint32_t)*((EA::Variant*)prop)->GetInt();
         }
+    }
+}
+
+// eastl rbtree helpers used by FUN_00e2adb0 (slice s00e2adb0)
+struct WorldNode_s00e2_adb0 {
+    WorldNode_s00e2_adb0* mpLeft;           // +0x00
+    WorldNode_s00e2_adb0* mpRight;          // +0x04
+    uint32_t mPad08;                        // +0x08
+    uint32_t mPad0c;                        // +0x0c
+    uint32_t mKey[5];                       // +0x10
+};
+struct WorldTree_s00e2_adb0 {
+    uint32_t mField00;                      // +0x00
+    WorldNode_s00e2_adb0* mpLeft;           // +0x04
+    WorldNode_s00e2_adb0* mpRight;          // +0x08
+    WorldNode_s00e2_adb0* mpRoot;           // +0x0c
+    uint8_t  mColor;                        // +0x10
+    uint8_t  mPad11[3];
+    uint32_t mSize;                         // +0x14
+    void NukeSubtree(void* node);
+};
+
+// @ 0x00e2adb0
+void __fastcall FUN_00e2adb0(void* self)
+{
+    WorldTree_s00e2_adb0* tree = (WorldTree_s00e2_adb0*)((uint8_t*)self + 0x78);
+    void* root = tree->mpRoot;
+    tree->NukeSubtree(root);
+    WorldNode_s00e2_adb0* sentinel = (WorldNode_s00e2_adb0*)&tree->mpLeft;
+    tree->mpRight = sentinel;
+    sentinel->mpLeft = sentinel;
+    tree->mpRoot = 0;
+    tree->mColor = 0;
+    tree->mSize = 0;
+}
+
+// cursor-list interface used by SetPurposeIcon (slice s00e2adb0)
+struct CursorNode_s00e2_b4f0
+{
+    PV2 PV2 PV2 PV                                              // slots 0..6
+    virtual int GetControlID();                                 // +0x1c (slot 7)
+    PV4 PV PV                                                   // slots 8..13
+    virtual float* GetVector();                                 // +0x38 (slot 14)
+    PV8 PV8                                                     // slots 15..30
+    virtual void SetSelected(int mode, bool selected);          // +0x7c (slot 31)
+    PV8 PV8 PV2 PV                                              // slots 32..50
+    virtual void GetBegin(void** out);                          // +0xcc (slot 51)
+    virtual void GetEnd(void** out);                            // +0xd0 (slot 52)
+};
+extern int32_t g_cursorListOffset;      // 0x01440aec
+
+// @ 0x00e2b4f0
+void cSPUIRolloverCivCityVehicle::SetPurposeIcon(int purpose)
+{
+    IWindow_s00e2_9c80* found = mLayout.FindWindowByID(0x3058a88, true);
+    if (found != 0) {
+        CursorNode_s00e2_b4f0* window = (CursorNode_s00e2_b4f0*)found;
+        void* begin;
+        void* end;
+        window->GetBegin(&begin);
+        window->GetEnd(&end);
+        while (begin != end) {
+            void* cur = begin;
+            begin = *(void**)cur;
+            CursorNode_s00e2_b4f0* node = (CursorNode_s00e2_b4f0*)((uint8_t*)cur + g_cursorListOffset);
+            node->SetSelected(1, purpose == node->GetControlID());
+        }
+    }
+}
+
+// eastl rbtree node destruction (slice s00e2adb0)
+class cString_s00e2_b680
+{
+public:
+    ~cString_s00e2_b680();
+    char mData[0x10];
+};
+struct CStringNode_s00e2_b680
+{
+    CStringNode_s00e2_b680* mpLeft;     // +0x00
+    CStringNode_s00e2_b680* mpRight;    // +0x04
+    uint8_t      mPad08[0x0c];          // +0x08
+    cString_s00e2_b680 mValue;          // +0x14
+};
+struct CStringTree_s00e2_b680
+{
+    void DoNukeSubtree(CStringNode_s00e2_b680* node);
+};
+extern "C" void EASTL_allocator_deallocate(void* p);
+
+// @ 0x00e2b680
+void CStringTree_s00e2_b680::DoNukeSubtree(CStringNode_s00e2_b680* node)
+{
+    while (node != 0) {
+        DoNukeSubtree(node->mpLeft);
+        CStringNode_s00e2_b680* right = node->mpRight;
+        node->mValue.~cString_s00e2_b680();
+        EASTL_allocator_deallocate(node);
+        node = right;
     }
 }
 

@@ -1024,6 +1024,393 @@ void BuildOrthonormalBasis(const Vec3F* normal, Vec3F* outA, Vec3F* outB)
     *outB = *Vector3_Normalize((cSPVector3*)&t4, (cSPVector3 const*)(Cross((cSPVector3*)&t1, (cSPVector3 const*)normal, (cSPVector3 const*)outA)));
 }
 
+// ---- 0x005202f0: moved from match/slices/s005202f0 (stand-ins keep the slice's address suffix) ----
+#ifndef FLT_MAX
+#define FLT_MAX 3.402823466e+38F
+#endif
+
+struct Vector2_s0052_02f0 {
+    float x, y;
+    Vector2_s0052_02f0& operator=(const Vector2_s0052_02f0& v) { x = v.x; y = v.y; return *this; }   // 0x0051fb60 when not inlined
+    void Set(float u, float v) { x = u; y = v; }
+    float& operator[](int i) { return (&x)[i]; }
+};
+
+struct Vector3_s0052_02f0 {
+    float x, y, z;
+    Vector3_s0052_02f0() {}
+    Vector3_s0052_02f0(float a, float b, float c) : x(a), y(b), z(c) {}
+    Vector3_s0052_02f0(const Vector3_s0052_02f0& o) : x(o.x), y(o.y), z(o.z) {}
+    float& operator[](int i) { return (&x)[i]; }
+    float Dot(const Vector3_s0052_02f0& v) const { return x * v.x + y * v.y + z * v.z; }
+    void Assign(const Vector3_s0052_02f0& o) { x = o.x; y = o.y; z = o.z; }
+    inline Vector3_s0052_02f0& operator*=(const struct Matrix3_s0052_02f0& m);
+};
+struct Matrix3_s0052_02f0 {
+    Vector3_s0052_02f0 m[3];
+    Matrix3_s0052_02f0& operator=(const Matrix3_s0052_02f0& o);
+};
+
+Vector3_s0052_02f0 operator+(const Vector3_s0052_02f0& a, const Vector3_s0052_02f0& b);          // 0x0041dc10
+Vector3_s0052_02f0 operator-(const Vector3_s0052_02f0& a, const Vector3_s0052_02f0& b);          // 0x0041db10
+Vector3_s0052_02f0 operator*(const Vector3_s0052_02f0& v, const float& f);            // 0x0041dca0
+Vector3_s0052_02f0 operator*(const float& f, const Vector3_s0052_02f0& v);            // 0x0041de40
+Vector3_s0052_02f0 operator*(const Vector3_s0052_02f0& v, const Matrix3_s0052_02f0& m);          // 0x0041daf0 (row vector * M)
+inline Vector3_s0052_02f0& Vector3_s0052_02f0::operator*=(const Matrix3_s0052_02f0& m)
+{
+    Assign(*this * m);
+    return *this;
+}
+Vector3_s0052_02f0 Normalize_s0052_02f0(const Vector3_s0052_02f0& v);                  // 0x00436ce0
+Matrix3_s0052_02f0 RotationBetween_s0052_02f0(const Vector3_s0052_02f0& from, const Vector3_s0052_02f0& to); // 0x0069b1c0
+
+inline float Dot(const Vector3_s0052_02f0& a, const Vector3_s0052_02f0& b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
+
+// The argument of Tick: a deadline in QueryPerformanceCounter ticks at +0x18.
+struct cTickBudget_s0052_02f0 {
+    uint32_t pad0[6];
+    int64_t mEndTime;           // +0x18
+    bool Expired() const
+    {
+        unsigned __int64 now;
+        QueryPerformanceCounter(&now);
+        int64_t cur = (int64_t)now;
+        int64_t left = mEndTime - cur;
+        return left < 0;
+    }
+};
+
+struct cMeshPosition_s0052_02f0 {          // 0xc
+    uint32_t mTriIndex;
+    Vector2_s0052_02f0 mUV;
+    cMeshPosition_s0052_02f0(const cMeshPosition_s0052_02f0& o) : mTriIndex(o.mTriIndex) { mUV = o.mUV; }
+};
+
+struct cMesh_s0052_02f0 {
+    uint32_t pad0[2];
+    Vector3_s0052_02f0* mpVertices;            // +0x08 mVertices.mpBegin
+    uint32_t pad0c[19];
+    uint32_t* mpVertexIndices;      // +0x58 mVertexIndices_TV.mpBegin (3 per triangle)
+    uint32_t pad5c[14];
+    uint32_t* mpNeighborIndices;    // +0x94 mNeighborIndices_TE.mpBegin (tri*3+edge per edge)
+    Vector3_s0052_02f0 GetTriNormal(uint32_t tri);   // 0x005121c0
+};
+
+struct cSkinObject_s0052_02f0;
+
+struct cVarValues_s0052_02f0 { float mVars[19]; };
+struct cVarAllocator_s0052_02f0 { void* Allocate(); };  // 0x004fde40 (FixedAllocator pop)
+extern cVarAllocator_s0052_02f0 gVarBlockAllocator_s0052_02f0;   // 0x015de2a0
+struct cVarBlock_s0052_02f0 : cVarValues_s0052_02f0 {
+    int mRefCount;                  // +0x4c
+    cVarBlock_s0052_02f0() { mRefCount = 0; }
+    void* operator new(unsigned int) { void* p = gVarBlockAllocator_s0052_02f0.Allocate(); return p; }
+};
+struct cVarBlockPtr_s0052_02f0 {               // AutoRefCount<cVarBlock>
+    cVarBlock_s0052_02f0* mpObject;
+    cVarBlockPtr_s0052_02f0& operator=(cVarBlock_s0052_02f0* p);   // 0x00525d90
+    cVarBlock_s0052_02f0* operator->() const { return mpObject; }
+    operator cVarBlock_s0052_02f0*() const { return mpObject; }
+};
+
+struct cPaintBrushDescription_s0052_02f0 {
+    virtual void v00();
+    virtual void v04();
+    virtual void v08();
+    virtual cPaintBrushDescription_s0052_02f0* GetChained();   // +0x0c: next brush of the chain (or 0)
+    uint32_t pad04[6];
+    uint32_t mFlags;                // +0x1c (8 = keep direction tangent to the surface)
+    uint32_t pad20[3];
+    uint8_t mUserColorIndex;        // +0x2c
+    uint8_t mAlignment;             // +0x2d
+    uint8_t mInitialDirection;      // +0x2e
+    uint8_t mAttraction;            // +0x2f
+    Vector3_s0052_02f0 mAlignTarget;           // +0x30
+    Vector3_s0052_02f0 mInitialDirTarget;      // +0x3c
+    Vector3_s0052_02f0 mAttractTarget;         // +0x48
+    float mAttractStrength;         // +0x54
+    uint32_t pad58[4];
+    uint32_t mInheritMask;          // +0x68
+};
+struct cPaintBrushDescriptionPtr_s0052_02f0 {  // AutoRefCount<cPaintBrushDescription>
+    cPaintBrushDescription_s0052_02f0* mpObject;
+    cPaintBrushDescription_s0052_02f0* get() const { return mpObject; }
+};
+
+struct cPaintParticle_s0052_02f0 {             // 0x38
+    cMeshPosition_s0052_02f0 mPos;             // +0x00
+    Vector3_s0052_02f0 mDirection;             // +0x0c
+    float mDistToHit;               // +0x18
+    int mHits;                      // +0x1c
+    int mTicksSpent;                // +0x20
+    int mTicksTotal;                // +0x24
+    uint32_t mSeed;                 // +0x28
+    cPaintBrushDescriptionPtr_s0052_02f0 mpDescription;   // +0x2c
+    int mKillSwitch;                // +0x30
+    cVarBlockPtr_s0052_02f0 mpInheritance;     // +0x34
+    cPaintParticle_s0052_02f0& operator=(const cPaintParticle_s0052_02f0& o);   // 0x005218e0
+};
+
+struct cParticleVector_s0052_02f0 {            // eastl::vector<cPaintParticle, sp_vector_allocator>
+    cPaintParticle_s0052_02f0* mpBegin;
+    cPaintParticle_s0052_02f0* mpEnd;
+    cPaintParticle_s0052_02f0* mpCapacity;
+    uint32_t mAllocator[2];
+    cPaintParticle_s0052_02f0* begin() { return mpBegin; }
+    int size() { return (int)(mpEnd - mpBegin); }
+    void resize(int n);             // 0x00525e70
+};
+
+struct cMeshPtr_s0052_02f0 {                   // AutoRefCount<cMesh>
+    cMesh_s0052_02f0* mpObject;
+    cMesh_s0052_02f0* operator->() const { return mpObject; }
+    cMesh_s0052_02f0* get() const { return mpObject; }
+};
+
+extern float kMovePerTick;          // 0x015de718
+extern const signed char kNextVertex[3];   // 0x013f1ca4 {1,2,0}
+extern const signed char kPrevVertex[3];   // 0x013f1ca0 {2,0,1}
+
+void ComputeAttraction_s0052_02f0(uint8_t attraction, const Vector3_s0052_02f0& target, cMeshPosition_s0052_02f0 pos,
+                       cPaintBrushDescription_s0052_02f0* desc, cSkinObject_s0052_02f0* skin, cMesh_s0052_02f0* mesh,
+                       Vector3_s0052_02f0& outDir);   // 0x0051fb90
+void ProjectToTangentPlane_s0052_02f0(const Vector3_s0052_02f0& normal, const Vector3_s0052_02f0& dir, Vector3_s0052_02f0& outDir,
+                            Vector3_s0052_02f0& outSide);   // 0x00520140
+
+struct cPaintSystem_s0052_02f0 {
+    uint32_t pad0[3];
+    uint32_t mpMaterial;            // +0x0c
+    cMeshPtr_s0052_02f0 mpBakedMesh;           // +0x10
+    uint32_t pad14[3];
+    cSkinObject_s0052_02f0* mpEditorSkinPart;  // +0x20
+    uint32_t mBounds[6];            // +0x24
+    cParticleVector_s0052_02f0 mParticles;     // +0x3c
+    uint32_t mTickPosition;         // +0x50 (resume index into mParticles)
+
+    void ProcessHit(cPaintParticle_s0052_02f0& p, cVarValues_s0052_02f0& vars);   // 0x0051f0b0
+    void SpawnParticle(cPaintParticle_s0052_02f0& parent, cPaintBrushDescription_s0052_02f0* desc,
+                       cMeshPosition_s0052_02f0 pos, uint32_t seed);   // 0x00523900
+    void Tick(const cTickBudget_s0052_02f0& budget);
+};
+
+// retail built this function with frame-pointer omission (/Oy); the file's other rows use /Oi only.
+#pragma optimize("y", on)
+// @ 0x005202f0
+void cPaintSystem_s0052_02f0::Tick(const cTickBudget_s0052_02f0& budget)
+{
+    cPaintParticle_s0052_02f0* p = mParticles.begin() + mTickPosition;
+    cPaintParticle_s0052_02f0* pEnd = mParticles.begin() + mParticles.size();
+    Vector3_s0052_02f0* verts = mpBakedMesh->mpVertices;
+    uint32_t* indices = mpBakedMesh->mpVertexIndices;
+    cVarValues_s0052_02f0 vars;
+
+    while (p < pEnd) {
+        cPaintBrushDescription_s0052_02f0* desc = p->mpDescription.get();
+        p->mTicksSpent = p->mTicksSpent + 1;
+        bool done = p->mTicksSpent >= p->mTicksTotal;
+
+        if (p->mTicksSpent > 0) {
+            if (done && p->mDistToHit < 1e-6f) {
+                ProcessHit(*p, vars);
+            } else {
+                float move = kMovePerTick;
+                int stuck = 0;
+                while (1) {
+                    uint32_t tri = p->mPos.mTriIndex;
+                    uint32_t triBase = tri * 3;
+                    float u = p->mPos.mUV[0];
+                    float v = p->mPos.mUV[1];
+                    float w = 1.0f - u - v;
+                    Vector3_s0052_02f0 delta = Vector3_s0052_02f0(p->mDirection * move);
+                    Vector3_s0052_02f0* v0 = &verts[indices[triBase]];
+                    Vector3_s0052_02f0* v1 = &verts[indices[triBase + 1]];
+                    Vector3_s0052_02f0* v2 = &verts[indices[triBase + 2]];
+                    Vector3_s0052_02f0 e1 = Vector3_s0052_02f0(*v1 - *v0);
+                    Vector3_s0052_02f0 e2 = Vector3_s0052_02f0(*v2 - *v0);
+
+                    // Barycentric velocity of delta in the triangle plane.
+                    float d00 = Dot(e1, e1);
+                    float d01 = Dot(e1, e2);
+                    float d11 = Dot(e2, e2);
+                    float d20 = Dot(e1, delta);
+                    float d21 = Dot(e2, delta);
+                    float denom = d00 * d11 - d01 * d01;
+                    float inv = 1.0f / denom;
+                    float du = (d11 * d20 - d01 * d21) * inv;
+                    float dv = (-d01 * d20 + d00 * d21) * inv;
+                    float dw = -du - dv;
+
+                    // Fraction of the step after which each coordinate reaches 0.
+                    float tU = (du < 0.0f) ? -u / du : FLT_MAX;
+                    float tV = (dv < 0.0f) ? -v / dv : FLT_MAX;
+                    float tW = (dw < 0.0f) ? -w / dw : FLT_MAX;
+
+                    // Never leave exactly through a vertex: nudge one of two equal exits.
+                    if (tU != FLT_MAX && tV != FLT_MAX && tU == tV &&
+                        tU < tW && tV < tW) {
+                        if (du > dv)
+                            tU += 1e-6f;
+                        else
+                            tV += 1e-6f;
+                    }
+
+                    float t;
+                    uint32_t edge;
+                    if (tU < tV) {
+                        if (tU == tW) {
+                            if (du > dw)
+                                tU += 1e-6f;
+                            else
+                                tW += 1e-6f;
+                        }
+                        if (tU < tW) {
+                            t = tU;
+                            edge = 2;
+                        } else {
+                            t = tW;
+                            edge = 1;
+                        }
+                    } else {
+                        if (tV == tW) {
+                            if (dv > dw)
+                                tV += 1e-6f;
+                            else
+                                tW += 1e-6f;
+                        }
+                        if (tV < tW) {
+                            t = tV;
+                            edge = 0;
+                        } else {
+                            t = tW;
+                            edge = 1;
+                        }
+                    }
+
+                    if (t < 0.000244140625f) {
+                        if (stuck > 10) {
+                            done = true;
+                            break;
+                        }
+                        stuck = stuck + 1;
+                    } else {
+                        stuck = 0;
+                    }
+
+                    float tc = SseClamp01(t);
+                    Vector3_s0052_02f0 bary(w, u, v);
+                    Vector3_s0052_02f0 baryDir(dw, du, dv);
+                    Vector3_s0052_02f0 newBary = Vector3_s0052_02f0(bary + tc * baryDir);
+                    float travel = move * tc;
+
+                    // Paint every mDistToHit along the way.
+                    while (p->mKillSwitch == 0 && p->mDistToHit <= travel) {
+                        float frac = p->mDistToHit / travel;
+                        p->mPos.mUV.Set(frac * baryDir[1] + bary[1], frac * baryDir[2] + bary[2]);
+                        travel = travel - p->mDistToHit;
+                        ProcessHit(*p, vars);
+                    }
+                    if (p->mKillSwitch != 0) {
+                        done = true;
+                        break;
+                    }
+                    p->mDistToHit = p->mDistToHit - travel;
+
+                    if (t < 1.0f) {
+                        // Cross the exit edge into the neighbouring triangle.
+                        uint32_t edgeIndex = triBase + edge;
+                        cMesh_s0052_02f0* mesh = mpBakedMesh.get();
+                        uint32_t neighbor = mesh->mpNeighborIndices[edgeIndex];
+                        if (neighbor == edgeIndex) {
+                            done = true;   // open (boundary) edge
+                            break;
+                        }
+                        uint32_t newTri = neighbor / 3;
+                        uint32_t newEdge = neighbor % 3;
+                        uint32_t a = (edge + 2) % 3;
+                        uint32_t b = (newEdge + 2) % 3;
+                        Vector3_s0052_02f0 nb;
+                        nb[b] = newBary[a];
+                        nb[kPrevVertex[b]] = newBary[kNextVertex[a]];
+                        nb[kNextVertex[b]] = newBary[kPrevVertex[a]];
+
+                        Vector3_s0052_02f0 n0 = mpBakedMesh->GetTriNormal(tri);
+                        Vector3_s0052_02f0 n1 = mpBakedMesh->GetTriNormal(newTri);
+                        p->mDirection *= RotationBetween_s0052_02f0(n0, n1);
+                        p->mDirection = Normalize_s0052_02f0(p->mDirection);
+
+                        float nu = nb[1];
+                        float nv = nb[2];
+                        p->mPos.mTriIndex = newTri;
+                        Vector2_s0052_02f0& uv = p->mPos.mUV;
+                        uv.x = nu;
+                        uv.y = nv;
+                        move = (1.0f - tc) * move;
+                    } else {
+                        Vector2_s0052_02f0& uv = p->mPos.mUV;
+                        float nu = newBary[1];
+                        float nv = newBary[2];
+                        uv.x = nu;
+                        uv.y = nv;
+                        break;
+                    }
+                }
+
+                if (!done) {
+                    // Re-aim along the surface: attraction, tangent projection, attract blend.
+                    cMesh_s0052_02f0* mesh = mpBakedMesh.get();
+                    Vector3_s0052_02f0 dir;
+                    ComputeAttraction_s0052_02f0(desc->mAttraction, desc->mAttractTarget, p->mPos, desc,
+                                       mpEditorSkinPart, mesh, dir);
+                    if (desc->mFlags & 8) {
+                        float d = p->mDirection.Dot(dir);
+                        Vector3_s0052_02f0 tangent = Vector3_s0052_02f0(p->mDirection - dir * d);
+                        dir = Normalize_s0052_02f0(tangent);
+                    }
+                    Vector3_s0052_02f0 side;
+                    ProjectToTangentPlane_s0052_02f0(mpBakedMesh->GetTriNormal(p->mPos.mTriIndex), dir, dir,
+                                           side);
+                    if (desc->mAttractStrength > 0.0f && desc->mInitialDirection < 3 &&
+                        p->mDirection.Dot(dir) < -0.7f) {
+                        done = true;
+                    } else {
+                        Vector3_s0052_02f0 blended = Vector3_s0052_02f0(p->mDirection +
+                                           (dir - p->mDirection) * desc->mAttractStrength);
+                        p->mDirection = Normalize_s0052_02f0(blended);
+                    }
+                }
+            }
+        }
+
+        if (done) {
+            cPaintBrushDescription_s0052_02f0* next = desc->GetChained();
+            if (next == 0 || p->mKillSwitch >= 2) {
+                // Remove: move the last live particle into this slot.
+                pEnd = pEnd - 1;
+                *p = *pEnd;
+            } else {
+                SpawnParticle(*p, next, p->mPos, p->mSeed + 12345);
+                if (next->mInheritMask != 0) {
+                    p->mpInheritance = new cVarBlock_s0052_02f0;
+                    *static_cast<cVarValues_s0052_02f0*>(p->mpInheritance) = vars;
+                }
+                p++;
+            }
+        } else {
+            p++;
+        }
+
+        if (budget.Expired())
+            break;
+    }
+
+    if (p < pEnd)
+        mTickPosition = p - mParticles.begin();
+    else
+        mTickPosition = 0;
+    mParticles.resize(pEnd - mParticles.begin());
+}
+#pragma optimize("y", off)
+
 // @ 0x005218e0
 cPaintParticleElem& cPaintParticleElem::operator=(const cPaintParticleElem& o)
 {
@@ -1121,34 +1508,80 @@ bool nSPSkinner::cPaintSystem::HandleMessage(unsigned int id, void* msg)
     return true;
 }
 
-// 0x00521ba0: not byte-exact; the byte-exact version is the lifted one in match/slices/s00521ba0/s00521ba0.cpp
+// The 1.0f constant at 0x01485720 must be read as a relocation here (kOne is a compile-time constant).
+extern "C" float g_01485720;                                               // 0x01485720 (1.0f)
+struct cPaintMaterial_s0052_1ba0 { void FUN_00506590(unsigned int); };      // 0x00506590 (thiscall)
+#pragma pack(push, 1)
+struct il2c_pi_4_int_8919c3cc_s0052_1ba0 { char pad[4]; int x; __forceinline int f() { return (int)((int)x++ + 1); } };
+#pragma pack(pop)
+template<class T> __forceinline T il2c_k_s0052_1ba0(T v) { return v; }
+
+// @ 0x00521ba0
 void nSPSkinner::cPaintSystem::Update(unsigned int dt)
 {
-    cRetailPaintRequest* req = (cRetailPaintRequest*)mCurrentRequest.mpObject;
-    if (req != 0) {
-        unsigned savedSeed = gRandom.mnSeed;
-        gRandom.SetSeed(mSwarmSeed);
-        if (mpMaterial->mComponents[0] == 0)
-            PaintMaterial_Create(mpMaterial.mpObject, req->mTextureSize);
+    int v_l36_c;
+    int v_l32_p;
+    int v_l28_g;
+    int v_l24;
+    int v_l20_q;
+    int v_l16_i;
+    float v_l12_40;
+    float v_l8;
+    int dead_0[6];
+    int v_l72_e;
+    int v_l68_6;
+    int v_l64;
+    int v_l92_c;
+    int v_l88;
+    int v_l84_i;
+    int v_l80_d;
+    int v_l76;
+    int v_l112;
+    int v_l108_38;
+    int dead_1[3];
+    v_l24 = (int)mCurrentRequest.mpObject;
+    if (v_l24 != 0) {
+        v_l16_i = (int)&gRandom;
+        v_l20_q = *(int*)v_l16_i;
+        ((EA::Random::RandomLinearCongruential*)v_l16_i)->SetSeed((unsigned int)mSwarmSeed);
+        v_l28_g = (int)mpMaterial.mpObject;
+        if (*(int*)((char*)v_l28_g + 16) == 0) {
+            v_l32_p = (int)mCurrentRequest.mpObject;
+            v_l36_c = (int)mpMaterial.mpObject;
+            ((cPaintMaterial_s0052_1ba0*)v_l36_c)->FUN_00506590((unsigned int)*(int*)((char*)v_l32_p + 92));
+        }
         HandleUpdateMessage(dt);
-        float propA = 1.0f;
-        float propB = 1.0f;
-        GetFloatProperty(gAppProperties.mpObject, 0x75cd84e9, &propA);
-        GetFloatProperty(gAppProperties.mpObject, 0xeaf2bc95, &propB);
-        req->mPhongExponent = mpMaterial->mPhongExponent;
-        req->mPhongFactor = mpMaterial->mPhongFactor * propA;
-        req->mGlossFactor = mpMaterial->mGlossFactor * propB;
-        if (!IsRunning()) {
-            req->mComplete = true;
+        v_l12_40 = g_01485720;
+        v_l8 = g_01485720;
+        GetFloatProperty(gAppProperties.mpObject, (unsigned int)1976403177, &v_l12_40);
+        GetFloatProperty(gAppProperties.mpObject, (unsigned int)-353190763, &v_l8);
+        v_l64 = (int)mpMaterial.mpObject;
+        v_l68_6 = (int)mCurrentRequest.mpObject;
+        *(float*)((char*)v_l68_6 + 112) = *(float*)((char*)v_l64 + 40);
+        v_l72_e = (int)mpMaterial.mpObject;
+        v_l76 = (int)mCurrentRequest.mpObject;
+        *(float*)((char*)v_l76 + 116) = (float)(*(float*)((char*)v_l72_e + 36) * v_l12_40);
+        v_l80_d = (int)mpMaterial.mpObject;
+        v_l84_i = (int)mCurrentRequest.mpObject;
+        *(float*)((char*)v_l84_i + 120) = (float)(*(float*)((char*)v_l80_d + 32) * v_l8);
+        if ((int)(unsigned char)IsRunning() == 0) {
+            v_l88 = (int)mCurrentRequest.mpObject;
+            *(unsigned char*)((char*)v_l88 + 108) = (unsigned char)1;
             SetCreatureSkin(0, false);
-            if (mCurrentRequest.mpObject) {
-                nSPSkinner::cPaintRequest* old = mCurrentRequest.mpObject;
-                mCurrentRequest.mpObject = 0;
-                RefCounted_Release(old);
+            v_l108_38 = (int)this + 28;
+            if (*(int*)v_l108_38 != 0) {
+                v_l92_c = *(int*)v_l108_38;
+                if (il2c_k_s0052_1ba0(0) != 0) {
+                    ((il2c_pi_4_int_8919c3cc_s0052_1ba0*)(il2c_k_s0052_1ba0((char*)0)))->f();
+                }
+                *(int*)v_l108_38 = 0;
+                if (v_l92_c != 0)
+                    ((cRefCountedThiscall_ec70*)v_l92_c)->Release();
             }
         }
-        mSwarmSeed = gRandom.mnSeed;
-        gRandom.SetSeed(savedSeed);
+        v_l112 = *(int*)v_l16_i;
+        *(int*)((char*)(int)this + 88) = v_l112;
+        ((EA::Random::RandomLinearCongruential*)v_l16_i)->SetSeed((unsigned int)v_l20_q);
     }
 }
 

@@ -66,6 +66,10 @@ enum BackgroundRepeat {
     kRepeatXY = 3,
 };
 
+enum Units { kUnitsPixels = 1, kUnitsAuto = 10 };
+enum DisplayType { kDisplayListItem = 5, kDisplayTable = 6 };
+enum EdgeIndex { kEdgeTop = 0, kEdgeRight = 1, kEdgeBottom = 2, kEdgeLeft = 3 };
+
 struct FontMetrics {
     float mfFontSize;
     float mfEmSize;
@@ -327,6 +331,11 @@ public:
     void FlushLines(int count);                                                          // 0x008efe80
     void FlushAllLines();                                                                // 0x008f0010
     void RegisterFloat(Block* pFloat);                                                   // 0x008f0280
+    StackingContext(Block* pContextRoot, StackingContext& parent, Style::StyleState& style);  // 0x008efba0
+    void SetContextRect(const EA::RectT<float>& rect);                                      // 0x008efc80
+    float ClampWidth(float width);                                                          // 0x008f0240
+    void AddOutOfFlow(Block* block);                                                        // 0x008f0280
+    void AddLineBreak(Block* pItem, const EA::RectT<float>& rect, void* pStyle);            // 0x008efa90
 
     uint32_t mOwner;                      // +0x000
     TypesetterStorage mTypesetter;        // +0x004 (0x530 bytes)
@@ -385,6 +394,10 @@ public:
 
 class ContainerItem : public Item {
 public:
+    __forceinline ContainerItem(Page* pPage, DOM::Element* pElement, int nType)
+        : Item(pPage, nType), mpElement(pElement)
+    {
+    }
     virtual void MeasureContent(SizingContext& sc, Style::StyleState& style);        // +0x20, 0x008eaa90
     virtual void LayoutFlow(StackingContext& ctx, Style::StyleState& style);         // +0x0c, 0x008eaaf0
     virtual void Render(RenderingContext& ctx);                                      // +0x14, 0x008eab50
@@ -421,6 +434,9 @@ public:
     void SetUpBox(SizingContext& sc, Style::StyleState& style);                      // 0x008eaa20
     void SetUpBox(RenderingContext& ctx, Style::StyleState& style);                  // 0x008eac20
     void MoveTo(float x, float y);                                                   // 0x008e7e00
+    void GetPickBox(EA::RectT<float>* pOut);                                         // 0x008e7da0
+    void SetUpBox(StackingContext& sc, Style::StyleState& style);                    // 0x008eac20
+    virtual void Layout(StackingContext& sc, Style::StyleState& style);              // +0x34
 
     bool mbOutOfFlow;               // +0x50
     int mFloat;                     // +0x54
@@ -693,6 +709,176 @@ void Block::DrawContent(RenderingContext& ctx)
     ((EA::XHTML::Layout::RenderingContext_s008e_dc30*)&ctx)->SubStyleSetValue((EA::XHTML::Layout::Vec2 const*)&(saved));
 }
 }}}  // namespace EA::XHTML::Layout
+
+// @ 0x008e7f90
+namespace EA { namespace XHTML { namespace Layout {
+Block::Block(Page* pPage, DOM::Element* pElement, int nType)
+    : ContainerItem(pPage, pElement, nType)
+{
+    mStyleRules = 0;
+    mnRuleCount = 0;
+    mPlacement = 0;
+    mFgColor = 0;
+    mBgColor = 0;
+    mpBorder = 0;
+    mpBackground = 0;
+    mpNextFloat = 0;
+
+    mOuterRect.mLeft = 0.0f;
+    mOuterRect.mTop = 0.0f;
+    mOuterRect.mRight = 0.0f;
+    mOuterRect.mBottom = 0.0f;
+    mBorderRect.mLeft = 0.0f;
+    mBorderRect.mTop = 0.0f;
+    mBorderRect.mRight = 0.0f;
+    mBorderRect.mBottom = 0.0f;
+    mPaddingRect.mLeft = 0.0f;
+    mPaddingRect.mTop = 0.0f;
+    mPaddingRect.mRight = 0.0f;
+    mPaddingRect.mBottom = 0.0f;
+    mContentRect.mLeft = 0.0f;
+    mContentRect.mTop = 0.0f;
+    mContentRect.mRight = 0.0f;
+    mContentRect.mBottom = 0.0f;
+}
+}}}  // namespace EA::XHTML::Layout
+
+namespace EA { namespace XHTML { namespace DOM {
+struct Element_s008e_95c0 {
+    virtual void v00();                                            // +0x00
+    virtual void v01();                                            // +0x04
+    virtual void v02();                                            // +0x08
+    virtual void v03();                                            // +0x0c
+    virtual void GetIntrinsicSize(float* pSize);                   // +0x10
+    virtual void v05();                                            // +0x14
+    virtual bool IsHidden();                                       // +0x18
+    virtual void ApplyStyle(EA::XHTML::Style::StyleState* pStyle); // +0x1c
+};
+}}}  // namespace EA::XHTML::DOM
+
+// @ 0x008e95c0
+namespace EA { namespace XHTML { namespace Layout {
+void Block::Layout(StackingContext& sc, EA::XHTML::Style::StyleState& parentStyle)
+{
+    Style::StyleState style(&parentStyle);
+    Style::ParagraphStyle ps;
+    EA::RectT<float> pick;
+    EA::XHTML::Style::ComputeStyle(mpElement, mStyleRules, mnRuleCount, &style);
+
+    if (style.mDisplay == 0)
+        return;
+
+    ((TextStyle_s008f_c670*)&style)->Update();
+    SetUpBox(sc, style);
+    mFloat = style.mFloat;
+
+    EA::XHTML::DOM::Element_s008e_95c0* pElement = (EA::XHTML::DOM::Element_s008e_95c0*)mpElement;
+    if (mpElement != 0) {
+        if (pElement->IsHidden())
+            pElement->ApplyStyle(&style);
+    }
+
+    switch (mPlacement) {
+    case 4: {
+        sc.mPendingCollapse = 0.0f;
+        sc.FlushLines(-1);
+        if (style.mClearFloat != 0)
+            sc.InsertFloat(style.mClearFloat);
+        StackingContext context(this, sc, style);
+        ((RenderingContext_s008e_dc30*)&context)->SubStyleSetValue((Vec2 const*)&mParaStyle);
+        SetMargins(context, style);
+        Layout(context, style);
+        sc.RegisterFloat(this);
+        sc.mBoundsRect.mLeft = MinFloat(sc.mBoundsRect.mLeft, mPickRect.mLeft);
+        sc.mBoundsRect.mTop = MinFloat(sc.mBoundsRect.mTop, mPickRect.mTop);
+        sc.mBoundsRect.mRight = MaxFloat(sc.mBoundsRect.mRight, mPickRect.mRight);
+        sc.mBoundsRect.mBottom = MaxFloat(sc.mBoundsRect.mBottom, mPickRect.mBottom);
+        return;
+    }
+
+    case 5:
+        mpNextOOF = sc.mpOutOfFlowList;
+        sc.mpOutOfFlowList = this;
+        return;
+
+    case 2:
+    case 3: {
+        sc.FlushAllLines();
+        ((RenderingContext_s008e_dc30*)&sc)->SubStyleGet((Vec2*)&ps);
+        ((RenderingContext_s008e_dc30*)&sc)->SubStyleSetValue((Vec2 const*)&mParaStyle);
+        if (style.mClearFloat != 0)
+            sc.InsertFloat(style.mClearFloat);
+        SetMargins(sc, style);
+        Layout(sc, style);
+        ((RenderingContext_s008e_dc30*)&sc)->SubStyleSetValue((Vec2 const*)&ps);
+        return;
+    }
+
+    case 1: {
+        if (style.mClearFloat != 0)
+            sc.InsertFloat(style.mClearFloat);
+
+        StackingContext context(this, sc, style);
+        SetMargins(context, style);
+
+        mVerticalOffset = 0.0f;
+        float f = style.mFontMetrics.mfAscent - style.mFontMetrics.mfDescent;
+        switch (style.mVerticalAlign) {
+        case 1:
+            mVerticalOffset = f * -0.5f;
+            break;
+        case 3:
+            f -= mBorderRect.mBottom - mBorderRect.mTop;
+        case 2:
+            mVerticalOffset = f * 0.5f;
+            break;
+        case 8:
+            mVerticalOffset = style.mVerticalAlignLength.ToPixels(mBorderRect.mBottom - mBorderRect.mTop, style.mFontMetrics);
+            break;
+        default:
+            break;
+        }
+
+        Layout(context, style);
+
+        void* textStyle = mpPage->GetTextStyle(style);
+        GetPickBox(&pick);
+        sc.AddLineBreak(this, pick, textStyle);
+        return;
+    }
+
+    default:
+        return;
+    }
+}
+}}}  // namespace EA::XHTML::Layout
+
+// @ 0x008e9900
+void __cdecl RgbToHsl(int r, int g, int b, float* h, float* l, float* s);                                // 0x00918090
+void __cdecl HslToRgb(float h, float l, float s, unsigned char* r, unsigned char* g, unsigned char* b); // 0x00917f80
+
+void __cdecl AdjustColors(unsigned int color, const float* src, unsigned int* dst, int count)
+{
+    float h, l, s;
+    RgbToHsl((int)(color >> 16), (int)(color >> 8), (int)color, &h, &l, &s);
+
+    if (l > 0.8f)
+        l = 0.8f;
+    else if (l < 0.2f)
+        l = 0.2f;
+
+    for (int i = 0; i < count; ++i) {
+        float nl = src[i] + l;
+        if (nl < 0.0f)
+            nl = 0.0f;
+        else if (nl > 1.0f)
+            nl = 1.0f;
+
+        unsigned char r, g, b;
+        HslToRgb(h, nl, s, &r, &g, &b);
+        dst[i] = 0xFF000000u | ((unsigned int)r << 16) | ((unsigned int)g << 8) | b;
+    }
+}
 
 // @ 0x008e9a10
 namespace EA { namespace XHTML { namespace Layout {

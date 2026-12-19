@@ -71,6 +71,7 @@ extern "C" __declspec(dllimport) int __stdcall FreeLibrary(void*);
 extern "C" void* g_1669940 = 0;                       // 0x01669940 shell32 module handle
 extern "C" unsigned int (__stdcall* g_166993c)(void*, const wchar_t*, const wchar_t*, const wchar_t*, const wchar_t*, int); // 0x0166993c ShellExecuteW
 
+// @ 0x00935e60
 namespace EA {
 namespace Process {
 bool OpenFile(wchar_t const * url)

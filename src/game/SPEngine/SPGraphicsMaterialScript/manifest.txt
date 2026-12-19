@@ -3,3 +3,4 @@
 ../src/game/SPEngine/SPGraphicsMaterialScript.cpp  ?PushDefault@cTuningEntryVector@SP@@QAEXXZ  010413b0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsMaterialScript.cpp  ?Release@cTuningEntrySet@SP@@QAEXXZ  01041480  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsMaterialScript.cpp  ?EraseRange@cTuningEntryVector@SP@@QAEPAUcTuningEntry@2@PAU32@0@Z  01041220  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsMaterialScript.cpp  ?RegisterShaderDataInfo@?A0x3f4d2cb5@@YIXPAUcShaderManager_s010414c0@@@Z  010414c0  /O2 /MD /Gy /TP /Isrc/game/include

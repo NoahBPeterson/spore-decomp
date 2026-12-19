@@ -1,0 +1,1 @@
+00897350   262  (flags /O2 /MD /Gy /TP /arch=SSE /fp:fast /Iscratch_s00880170_inc /Iscratch_s00894440_inc) EA::Text::TextStyleReader::ReadStyles complete: cover the whole input, calling ReadStyle(name

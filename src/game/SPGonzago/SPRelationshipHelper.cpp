@@ -32,9 +32,36 @@ struct CObjC8e7e0 { };   // 0x00c8e7e0
 struct CObjBD9BF0 { }; // 0x00bd9bf0
 // ---- items of slice s00ff4d50 end
 
-// callees this slice defines outside this object (rewrite.py held_callee_protos)
 struct Vector3;
-void __cdecl FUN_00ff51f0(void* param_1, float param_2, const Vector3& param_3);  // 0x00ff51f0 (stays in the slice: not this object's)
+
+// ---- moved from slice s00ff4d50: 0x00ff51f0 --------------------------------
+struct CReactionTarget {
+    void __thiscall FUN_01062e70(int type, const Vector3& value, float fallback); // 0x01062e70
+};
+
+// @ 0x00ff51f0
+void __cdecl FUN_00ff51f0(void* param_1, float param_2, const Vector3& param_3) {
+    if (param_1 == 0)
+        return;
+    CReactionTarget* target = (CReactionTarget*)param_1;
+    if (param_2 > 1.0f) {
+        target->FUN_01062e70(0, param_3, -1.0f);
+        return;
+    }
+    if (param_2 > 0.0f) {
+        target->FUN_01062e70(1, param_3, -1.0f);
+        return;
+    }
+    if (param_2 == 0.0f) {
+        target->FUN_01062e70(2, param_3, -1.0f);
+        return;
+    }
+    if (param_2 > -1.0f) {
+        target->FUN_01062e70(3, param_3, -1.0f);
+        return;
+    }
+    target->FUN_01062e70(4, param_3, -1.0f);
+}
 
 // @ 0x00ff5270
 extern "C" void __cdecl SP_DoCommunityReaction(int* param_1, float param_2, const Vector3& param_3) throw(...)

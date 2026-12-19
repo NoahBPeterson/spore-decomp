@@ -2,3 +2,4 @@
 ../src/game/SPBake/SPEditorBudget.cpp  ?Shutdown@cSPEditorBudget@SP@@QAEXXZ  004581d0  /Od /Ob1 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPBake/SPEditorBudget.cpp  ?HandleMessage@cSPEditorBudget@@QAE_NHPAH@Z  004579a0  /Od /Ob1 /Oi /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPEditorBudget.cpp  ?Init@cSPEditorBudget@@QAEXPBXPAVcSPEditorEconomy@SP@@GPAUIWinX@@PB_W@Z  00457af0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPBake/SPEditorBudget.cpp  ?SetTooltip@cSPEditorBudget@@QAEXPAX@Z  00458b50  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

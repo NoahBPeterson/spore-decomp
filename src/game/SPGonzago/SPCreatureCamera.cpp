@@ -2571,6 +2571,76 @@ void BuildTransformFromTranslation(cSPTransformOps* out, const Vector3* translat
     out->Assign(&copy);
 }
 
+// ---- descriptor / thiscall contracts used by 0x00d26c90 (slice s00d26790) ----
+struct Desc_s00d26c90 {
+    u16   mW00;                // +0x00
+    u16   mW02;                // +0x02
+    u32   mP04;                // +0x04
+    u32   mGap08[2];           // +0x08 .. +0x10
+    float mF10;                // +0x10
+    float mF14;                // +0x14
+    float mF18;                // +0x18
+    float mF1c;                // +0x1c
+    u8    mTail[0x20];         // +0x20 .. +0x40
+};
+struct Mat9_s00d26c90 { float f[9]; };
+struct RtThis_s00d26c90 {
+    void FUN_0041cb40(void* pArg);   // 0x0041cb40 (thiscall)
+    void FUN_0040ccb0(void* pArg);   // 0x0040ccb0 (thiscall)
+    void FUN_00537dc0(void* pArg);   // 0x00537dc0 (thiscall)
+};
+#define RT90(o) ((RtThis_s00d26c90*)(o))
+void rotateTransform_s00d26c90(void* pIn, float f);             // 0x00d265c0
+void Matrix3FromQuaternion_s00d26c90(void* pOut, const void* q); // 0x0059c190
+
+// @ 0x00d26c90
+void cCamView::FUN_00d26c90()
+{
+    Vector3 local;
+    local.x = gCameraZeroVec.x;
+    local.y = gCameraZeroVec.y;
+    local.z = gCameraZeroVec.z;
+
+    float sc = g_1485720;
+    Desc_s00d26c90 tmp;
+    tmp.mW00 = 0;
+    tmp.mW02 = 0;
+    tmp.mP04 = (u32)&gIdentityRotation;
+    tmp.mF18 = sc;
+    RT90(&tmp)->FUN_0041cb40(&gIdentityRotation);
+
+    Vector3 dir;
+    dir.x = gCameraForwardAxis.x * mF194;
+    dir.y = gCameraForwardAxis.y * mF194;
+    dir.z = gCameraForwardAxis.z * mF194;
+    Vector3 v;
+    BuildTransformFromTranslation((cSPTransformOps*)&v, &dir);
+    rotateTransform_s00d26c90(&v, mF190);
+    rotateTransform_s00d26c90(&v, mF18c);
+
+    if (sc > mF1d4.w) {
+        Desc_s00d26c90 tmp2;
+        tmp2.mW00 = 0;
+        tmp2.mW02 = 0;
+        tmp2.mP04 = (u32)&gIdentityRotation;
+        tmp2.mF10 = local.x;
+        tmp2.mF14 = local.y;
+        tmp2.mF18 = local.z;
+        tmp2.mF1c = sc;
+        RT90(&tmp2)->FUN_0041cb40(&gIdentityRotation);
+        Vector3 m;
+        Matrix3FromQuaternion_s00d26c90(&m, &mF1d4);
+        Mat9_s00d26c90 res;
+        for (int i = 0; i < 9; ++i) res.f[i] = 0.0f;
+        RT90(&res)->FUN_0041cb40(&gIdentityRotation);
+        RT90(&res)->FUN_0040ccb0(&m);
+        RT90(&mW260)->FUN_00537dc0(&res);
+    }
+    BuildTransformFromTranslation((cSPTransformOps*)&v, &mF1c8);
+    RT90(&mW260)->FUN_00537dc0(&local);
+    mB298 = 0;
+}
+
 // @ 0x00d270a0
 void cCamView::FUN_00d270a0(Vector3* pOut)
 {

@@ -1769,26 +1769,36 @@ void cSPEditorSpine_s005c_cc90::CreateWallBoxAndAddToWorld(const hkVector4_s005c
 }  // namespace SP
 
 // @ 0x005cdd00
-hkRigidBody_s005c_dd00* SP::cSPEditorSpine_s005c_dd00::CreateVertebraBody(float scale, hkTransform_s005c_dd00* transform)
+__declspec(noinline) hkRigidBody_s005c_dd00* SP::cSPEditorSpine_s005c_dd00::CreateVertebraBody(float scale, hkTransform_s005c_dd00* transform)
 {
   (void)scale;
   (void)transform;
   return 0;
 }
 
-// 0x005ce060: not byte-exact; the byte-exact version is the lifted one in match/slices/s005ce060/s005ce060.cpp
+// @ 0x005ce060
 int* SP::cSPEditorSpine_s005c_dd00::AddVertebraBody(int* out, float scale, hkTransform_s005c_dd00* transform)
 {
-  out[0] = 0;
-  out[1] = 0;
-  out[2] = 0;
-  out[3] = 0;
-  out[0] = (int)CreateVertebraBody(scale, transform);
-  mpWorld->addEntity((hkEntity_s005c_dd00*)out[0], 1);
-  ((hkEntity_s005c_dd00*)out[0])->removeReference();
-  ((hkEntity_s005c_dd00*)out[0])->addCollisionListener(mpCollisionListener);
-  *(unsigned short*)((char*)out[0] + 0x96) = 0;
-  return out;
+  int pOut = (int)out;
+  int zero = 0;
+  *(int*)((char*)pOut) = zero;
+  *(int*)((char*)pOut + 4) = zero;
+  *(int*)((char*)pOut + 8) = zero;
+  *(int*)((char*)pOut + 12) = zero;
+  int pTransform = (int)transform;
+  int pThis = (int)this;
+  int body = (int)CreateVertebraBody(scale, (hkTransform_s005c_dd00*)pTransform);
+  int world = *(int*)((char*)pThis + 20);
+  *(int*)((char*)pOut) = body;
+  ((hkWorld_s005c_dd00*)world)->addEntity((hkEntity_s005c_dd00*)body, 1);
+  int rb1 = *(int*)((char*)pOut);
+  ((hkEntity_s005c_dd00*)rb1)->removeReference();
+  int listener = *(int*)((char*)pThis + 24);
+  int rb2 = *(int*)((char*)pOut);
+  ((hkEntity_s005c_dd00*)rb2)->addCollisionListener((void*)listener);
+  int rb3 = *(int*)((char*)pOut);
+  *(unsigned short*)((char*)rb3 + 150) = zero;
+  return (int*)pOut;
 }
 
 // @ 0x005ce0c0

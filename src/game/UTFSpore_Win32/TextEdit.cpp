@@ -2535,25 +2535,74 @@ void EA::UTFWinControls::ParagraphVector::push_back(const Paragraph& v)
     }
 }
 
-// 0x0098cbb0: not byte-exact; the byte-exact version is the lifted one in match/slices/s0098cbb0/s0098cbb0.cpp
-EA::UTFWinControls::WinTextEdit::~WinTextEdit()
+// Destructor vtable progression and teardown helpers (see // @ 0x0098cbb0 below).
+extern "C" char g_014459c0[];                                                                                  // 0x014459c0
+extern "C" char g_014458a0[];                                                                                  // 0x014458a0
+extern "C" char g_014457a8[];                                                                                  // 0x014457a8
+extern "C" char g_013eb938[];                                                                                  // 0x013eb938
+struct ReleaseIface_s0098cbb0 {
+    virtual void s0();
+    virtual void Release();                                                                                    // slot 1
+};
+struct ShutdownHost_s0098cbb0 { void Shutdown(); };                                                            // 0x0098c520
+struct DestroyHost_s0098cbb0 { void Destroy(); };                                                             // 0x0098b5e0
+struct WindowBaseHost_s0098cbb0 { void WindowDtor(); };                                                       // 0x00962740
+extern "C" void __cdecl FUN_00f47380(...);                                                                     // 0x00f47380
+
+// @ 0x0098cbb0
+extern "C" void __fastcall FUN_0098cbb0(char* self, int edx_unused)
 {
-    if (mInited)
-        Shutdown();
-    if (mScroll.mScrollbars[1].drawable)
-        mScroll.mScrollbars[1].drawable->Release();
-    if (mScroll.mScrollbars[1].scrollbar)
-        mScroll.mScrollbars[1].scrollbar->Release();
-    if (mScroll.mScrollbars[0].drawable)
-        mScroll.mScrollbars[0].drawable->Release();
-    if (mScroll.mScrollbars[0].scrollbar)
-        mScroll.mScrollbars[0].scrollbar->Release();
-    mRedoList.Destroy();
-    mUndoList.Destroy();
-    if (mLineBreaks.mpBegin && *(static_cast<uint32_t*>(static_cast<void*>(mLineBreaks.mpBegin)) - 1) != 0)
-        operator delete[](mLineBreaks.mpBegin);
-    if (mParagraphs.mpBegin && *(static_cast<uint32_t*>(static_cast<void*>(mParagraphs.mpBegin)) - 1) != 0)
-        operator delete[](mParagraphs.mpBegin);
+    int t1002;
+    int t1008;
+    int t1009;
+    int t1010;
+    int t1016;
+    int t1022;
+    int t1026;
+    int t1030;
+    int t1036;
+    int t1040;
+    t1002 = (int)((int)self);
+    *(int*)((char*)(t1002)) = (int)((int)g_014459c0);
+    *(int*)((char*)(t1002) + 4) = (int)((int)g_014458a0);
+    *(int*)((char*)(t1002) + 524) = (int)((int)g_014457a8);
+    if ((unsigned char)*(unsigned char*)((char*)(t1002) + 528) != (unsigned char)0) {
+        ((ShutdownHost_s0098cbb0*)((int)(self)))->Shutdown();
+    }
+    t1008 = (int)(t1002 + (int)1448);
+    t1009 = (int)((int)1);
+    do {
+        t1010 = (int)(*(int*)((char*)(t1008) - 16));
+        t1008 = (int)(t1008 - (int)20);
+        if (t1010 != (int)0) {
+            ((ReleaseIface_s0098cbb0*)(t1010))->Release();
+        }
+        t1016 = (int)(*(int*)((char*)(t1008)));
+        if (t1016 != (int)0) {
+            ((ReleaseIface_s0098cbb0*)(t1016))->Release();
+        }
+        t1009 = (int)(t1009 - (int)1);
+    } while (t1009 >= (int)0);
+    t1022 = (int)(t1002 + (int)1364);
+    ((DestroyHost_s0098cbb0*)(t1022))->Destroy();
+    t1026 = (int)(t1002 + (int)1320);
+    ((DestroyHost_s0098cbb0*)(t1026))->Destroy();
+    t1030 = (int)(*(int*)((char*)(t1002) + 1292));
+    if (t1030 != (int)0) {
+        if ((int)*(int*)((char*)(t1030) - 4) != (int)0) {
+            FUN_00f47380((unsigned int)(t1030));
+        }
+    }
+    t1036 = (int)(*(int*)((char*)(t1002) + 636));
+    if (t1036 != (int)0) {
+        if ((int)*(int*)((char*)(t1036) - 4) != (int)0) {
+            FUN_00f47380((unsigned int)(t1036));
+        }
+    }
+    *(int*)((char*)(t1002) + 524) = (int)((int)g_013eb938);
+    t1040 = (int)(t1002);
+    ((WindowBaseHost_s0098cbb0*)(t1040))->WindowDtor();
+    return;
 }
 
 // @ 0x0098cc70

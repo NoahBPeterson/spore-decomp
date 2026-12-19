@@ -46,7 +46,8 @@ struct MemStream : IStream {
     virtual ~MemStream();                                         // 0x0093bde0
     bool ReadVarU64(uint64_t* out);                               // 0x00918200
     bool ReadVarS64(int64_t* out);                                // 0x00918260
-    bool ReadFixed(uint64_t id, void* out);                       // 0x009186a0
+    bool ReadFixed(void* a, void* b, void* buf);                  // 0x009186a0
+    void* ScanExtra(const void* holder, void* out);               // 0x00918350
     char pad[0x24 - 4];
 };
 struct DWARF2File;
@@ -56,6 +57,7 @@ struct MemStreamBase30 : MemStream {
     unsigned int mSize;    // 0x2c
     MemStreamBase30() : MemStream(0, 0, "UTF/MemoryStream") { mDoc = 0; mBuf = 0; mSize = 0; }
     void InitA(DWARF2File* doc);                  // 0x009182d0
+    bool InitB(void* holder);                     // 0x00918620
 };
 struct DbgSection {
     DbgSection();                                 // 0x00b90720
@@ -299,6 +301,178 @@ struct Holder {
 };
 // ---- items of slice s00919620 end
 
+// @ 0x00918200
+bool MemStream::ReadVarU64(uint64_t* out)
+{
+    *out = 0;
+    int shift = 0;
+    for (;;) {
+        unsigned char b;
+        if (Read(&b, 1) != 1)
+            return false;
+        *out |= (unsigned long long)(b & 0x7f) << shift;
+        shift += 7;
+        if (shift >= 0x3f)
+            return false;
+        if (b & 0x80)
+            continue;
+        return true;
+    }
+}
+
+// @ 0x00918260
+bool MemStream::ReadVarS64(int64_t* out)
+{
+    *out = 0;
+    int shift = 0;
+    for (;;) {
+        unsigned char b;
+        if (Read(&b, 1) != 1)
+            return false;
+        *out |= (unsigned long long)(b & 0x7f) << shift;
+        shift += 7;
+        if (shift >= 0x3f)
+            return false;
+        if (b & 0x80)
+            continue;
+        if (b & 0x40)
+            *out |= (unsigned long long)(long long)(int)(-1 << shift);
+        return true;
+    }
+}
+
+struct ScanHolder_s00918350 {
+    char     pad0[0x284];
+    unsigned dataStart;   // +0x284
+    unsigned dataEnd;     // +0x288
+    unsigned base28c;     // +0x28c
+    unsigned base290;     // +0x290
+};
+
+// @ 0x00918350
+void* MemStream::ScanExtra(const void* holder, void* out)
+{
+    bool found = false;
+    unsigned dataSize;
+    unsigned version;
+
+    if (!SetPosition(0, 0))
+        return 0;
+
+    for (;;) {
+        int pos = GetPosition(0);
+        int size = GetSize();
+        if (pos >= size) {
+            if (!found)
+                return 0;
+            break;
+        }
+
+        unsigned short magic;
+        unsigned char fmt;
+        unsigned char sub;
+        if (Read(&dataSize, 4) != 4)
+            return 0;
+        if (Read(&magic, 2) != 2)
+            return 0;
+        if (magic != 2)
+            return 0;
+        if (Read(&version, 4) != 4)
+            return 0;
+        if (Read(&fmt, 1) != 1)
+            return 0;
+        if (Read(&sub, 1) != 1)
+            return 0;
+
+        unsigned stride = (unsigned)fmt * 2;
+        stride -= 0xc % stride;
+        if (!SetPosition((int)stride, 1))
+            return 0;
+
+        unsigned offset = stride + 0xc;
+        while (offset < dataSize + 4) {
+            unsigned lo;
+            unsigned hi;
+            if (fmt == 4) {
+                if (Read(&lo, 4) != 4)
+                    return 0;
+                if (Read(&hi, 4) != 4)
+                    return 0;
+            } else if (fmt == 8) {
+                unsigned long long a;
+                unsigned long long b;
+                if (Read(&a, 8) != 8)
+                    return 0;
+                if (Read(&b, 8) != 8)
+                    return 0;
+                lo = (unsigned)a;
+                hi = (unsigned)b;
+            } else {
+                return 0;
+            }
+
+            if (lo <= (unsigned)holder &&
+                lo + hi > (unsigned)holder) {
+                found = true;
+                break;
+            }
+            offset += stride;
+        }
+
+        if (!SetPosition((int)(dataSize + 4 - offset), 1))
+            return 0;
+        if (!found)
+            continue;
+        break;
+    }
+
+    ScanHolder_s00918350* mh = (ScanHolder_s00918350*)((MemStreamBase30*)this)->mDoc;
+    IStream* hs = (IStream*)((char*)((MemStreamBase30*)this)->mDoc + 4);
+    int base = (int)mh->base28c + (int)version;
+    if (!hs->SetPosition(base, 0))
+        return 0;
+    if (hs->Read(out, 4) != 4)
+        return 0;
+    if (hs->Read((char*)out + 4, 2) != 2)
+        return 0;
+    if (*(unsigned short*)((char*)out + 4) != 2)
+        return 0;
+    unsigned x;
+    if (hs->Read(&x, 4) != 4)
+        return 0;
+    if (hs->Read((char*)out + 6, 1) != 1)
+        return 0;
+
+    *(int*)((char*)out + 8) = (int)mh->base28c + (int)version;
+    *(int*)((char*)out + 0xc) = (int)mh->base290 + (int)x;
+    return (void*)1;
+}
+
+// @ 0x00918620
+bool MemStreamBase30::InitB(void* holder)
+{
+    mDoc = (DWARF2File*)holder;
+    unsigned sz = *(unsigned*)((char*)holder + 0x2d8) + 4;
+    int pos = (int)(*(unsigned*)((char*)holder + 0x2e0) + 0xb);
+    mSize = sz;
+    mBuf = FUN_006abeb0(sz);
+    IStream* s = (IStream*)((char*)holder + 4);
+    if (s->SetPosition(pos, 0)) {
+        if (s->Read(mBuf, (int)mSize) == (int)mSize) {
+            ((EA::IO::MemoryStream_s0093_b9e0*)this)->SetData(mBuf, mSize, 1, 1, 0);
+            return true;
+        }
+    }
+    return false;
+}
+
+// @ 0x009186a0
+bool MemStream::ReadFixed(void* a, void* b, void* buf)
+{
+    return Read(buf, (int)*(unsigned char*)((char*)((MemStreamBase30*)this)->mDoc + 0x2de)) ==
+           (int)*(unsigned char*)((char*)((MemStreamBase30*)this)->mDoc + 0x2de);
+}
+
 // @ 0x009186e0
 bool Parser::ReadTyped(uint64_t id, int64_t* out)
 {
@@ -381,6 +555,29 @@ bool Parser::ReadTypedAdd(uint64_t id, int64_t* out)
         if (!ReadVarU64(&q))
             return false;
         *out += q;
+        return true;
+    }
+    return false;
+}
+
+// @ 0x00918990
+bool Parser::ReadSpecial(uint64_t id, int64_t* out)
+{
+    if (id == 8) {
+        unsigned char c;
+        *out = GetPosition(0) + mDoc->mData.f2e0 + 0xb;
+        do {
+            if (Read(&c, 1) != 1)
+                return false;
+        } while (c != 0);
+        return true;
+    }
+    if (id == 0xe) {
+        unsigned int off;
+        if (Read(&off, 4) != 4)
+            return false;
+        *out = (int64_t)(int)mDoc->mStrBegin;
+        *out += off;
         return true;
     }
     return false;
@@ -469,6 +666,33 @@ bool Parser::Skip(uint64_t id)
     return false;
 }
 
+// @ 0x00918c50
+bool Info::HasFlag(unsigned int a1)
+{
+    if ((flags & 6) != 0 && f18 < a1 && f10 >= a1)
+        return true;
+    return false;
+}
+
+// @ 0x00918c70
+bool Parser::LoadFrom(DWARF2File* holder, Parser* stream)
+{
+    mSub = stream;
+    mDoc = holder;
+    unsigned int off  = holder->mData.f2e4;
+    unsigned int size = holder->mAbbrevEnd - off;
+    mSize = size;
+    mBuf  = (unsigned char*)FUN_006abeb0(size);
+    IStream* st = (IStream*)((char*)holder + 4);
+    if (st->SetPosition(off, 0)) {
+        if (st->Read(mBuf, mSize) == (int)mSize) {
+            ((EA::IO::MemoryStream_s0093_b9e0*)this)->SetData(mBuf, mSize, 1, 1, 0);
+            return true;
+        }
+    }
+    return false;
+}
+
 // @ 0x00918cf0
 bool Parser::Scan(uint64_t id, Info* info)
 {
@@ -513,12 +737,12 @@ bool Parser::Scan(uint64_t id, Info* info)
                         info->flags |= 8;
                         break;
                     case 0x11:
-                        if (!mSub->ReadFixed(b, &info->f18))
+                        if (!mSub->ReadFixed((void*)b, &info->f18, 0))
                             return false;
                         info->flags |= 4;
                         break;
                     case 0x12:
-                        if (!mSub->ReadFixed(b, &info->f10))
+                        if (!mSub->ReadFixed((void*)b, &info->f10, 0))
                             return false;
                         info->flags |= 2;
                         break;
@@ -674,6 +898,14 @@ bool Parser::HandleRecord(void* a1, unsigned char tag, uint64_t value)
         break;
     }
     return true;
+}
+
+// @ 0x00919510
+DWARF2File::DWARF2File()
+    : FileStream((char const*)0), mDbg(), mbInit(0), mArangesBegin(0), mArangesEnd(0), mInfoBegin(0),
+      mAbbrevBegin(0), mAbbrevEnd(0), mLineBegin(0), mStrBegin(0), f2a0(0), f2a4(0),
+      mSub(), mData()
+{
 }
 
 // @ 0x00919620

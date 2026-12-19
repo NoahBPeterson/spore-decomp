@@ -329,6 +329,78 @@ void ReChannelGainWrite6x6(float** ppDst, float** ppSrc, float gain, int numSamp
 }
 }}}  // namespace rw::audio::core
 
+// @ 0x0112d590 -- the channel-remap dispatcher
+namespace rw { namespace audio { namespace core {
+void ReChannelGainWrite(float** ppDst, float** ppSrc, float gain,
+                        unsigned numDstChannels, unsigned numSrcChannels, int numSamples)
+{
+    switch (numSrcChannels)
+    {
+    case 1u:
+        switch (numDstChannels)
+        {
+        case 1u:
+            CopyWithGain(ppDst[0], ppSrc[0], gain, numSamples);
+            return;
+        case 2u: ReChannelGainWrite1x2(ppDst, ppSrc, gain, numSamples); return;
+        case 4u: ReChannelGainWrite1x4(ppDst, ppSrc, gain, numSamples); return;
+        case 6u: ReChannelGainWrite1x6(ppDst, ppSrc, gain, numSamples); return;
+        default: break;
+        }
+        break;
+    case 2u:
+        switch (numDstChannels)
+        {
+        case 1u: ReChannelGainWrite2x1(ppDst, ppSrc, gain, numSamples); return;
+        case 2u: ReChannelGainWrite2x2(ppDst, ppSrc, gain, numSamples); return;
+        case 4u: ReChannelGainWrite2x4(ppDst, ppSrc, gain, numSamples); return;
+        case 6u: ReChannelGainWrite2x6(ppDst, ppSrc, gain, numSamples); return;
+        default: break;
+        }
+        break;
+    case 4u:
+        switch (numDstChannels)
+        {
+        case 1u: ReChannelGainWrite4x1(ppDst, ppSrc, gain, numSamples); return;
+        case 2u: ReChannelGainWrite4x2(ppDst, ppSrc, gain, numSamples); return;
+        case 4u: ReChannelGainWrite4x4(ppDst, ppSrc, gain, numSamples); return;
+        case 6u: ReChannelGainWrite4x6(ppDst, ppSrc, gain, numSamples); return;
+        default: break;
+        }
+        break;
+    case 6u:
+        switch (numDstChannels)
+        {
+        case 1u: ReChannelGainWrite6x1(ppDst, ppSrc, gain, numSamples); return;
+        case 2u: ReChannelGainWrite6x2(ppDst, ppSrc, gain, numSamples); return;
+        case 4u: ReChannelGainWrite6x4(ppDst, ppSrc, gain, numSamples); return;
+        case 6u: ReChannelGainWrite6x6(ppDst, ppSrc, gain, numSamples); return;
+        default: break;
+        }
+        break;
+    default:
+        break;
+    }
+
+    // Generic fallback: copy the channels that overlap, zero-fill any surplus destination.
+    if (numSrcChannels < numDstChannels)
+    {
+        unsigned copied = 0;
+        for (; copied < numSrcChannels; ++copied)
+            CopyWithGain(ppDst[copied], ppSrc[copied], gain, numSamples);
+
+        const unsigned bytes = (unsigned)numSamples << 2;
+        for (unsigned ch = copied; ch < numDstChannels; ++ch)
+            rw_memset(ppDst[ch], 0, bytes);
+    }
+    else
+    {
+        for (unsigned ch = 0; ch < numDstChannels; ++ch)
+            CopyWithGain(ppDst[ch], ppSrc[ch], gain, numSamples);
+    }
+}
+}}}  // namespace rw::audio::core
+
 // @ 0x0112e980
 namespace rw { namespace audio { namespace core {
 void FUN_0112e980(void* p1, int p2)

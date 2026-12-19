@@ -1118,6 +1118,39 @@ struct AnimContext {
 }
 // ---- items of slice s0059d300 end
 
+// stand-ins for the vector helpers moved from slice s00599c40
+struct Vector3_s0059ab70 { float x, y, z; };
+union FloatBits_s0059ab70 { float f; uint32_t i; };
+static inline bool IsFiniteInline_s0059ab70(float f)
+{
+    FloatBits_s0059ab70 u;
+    u.f = f;
+    return (u.i & 0x7fffffff) == 0 || ((u.i - 0x800000) & 0x7f800000) < 0x7f000000;
+}
+
+// @ 0x0059ab70
+int IsFiniteVector_s0059ab70(const Vector3_s0059ab70& v)
+{
+    if (IsFiniteInline_s0059ab70(v.x) && IsFiniteInline_s0059ab70(v.y) && IsFiniteInline_s0059ab70(v.z))
+        return 1;
+    return 0;
+}
+
+struct cSmoothedVector_s0059ac60 {
+    char pad0[0x58];
+    Vector3_s0059ab70 mTarget;                                              // +0x58
+    Vector3_s0059ab70 mCurrent;                                             // +0x64
+    void SetTarget(const Vector3_s0059ab70& v, bool immediate);              // 0x0059ac60
+};
+
+// @ 0x0059ac60
+void cSmoothedVector_s0059ac60::SetTarget(const Vector3_s0059ab70& v, bool immediate)
+{
+    mTarget = v;
+    if (immediate)
+        mCurrent = v;
+}
+
 // @ 0x0059ace0
 void* Simulator::cAnimatedData::FUN_0059ace0()
 {    *(void**)this = (void*)gAnimVtblA;

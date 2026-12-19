@@ -2587,7 +2587,11 @@ struct EaList {                         // eastl::list anchor (no destructor, po
         mpPrev = (ListNode_s00a3_1170*)this;
     }
 };
-void* __cdecl ConstructEmitterSndPlayer();                  // 0x00a20700
+struct EmitterSndPlayer {
+    EmitterSndPlayer();                   // 0xa12d80
+    char data[0xe00];
+};
+EmitterSndPlayer* __cdecl ConstructEmitterSndPlayer();      // 0x00a20700
 template<int N> struct Gap { uint32_t pad[N]; };
 class cSystem {
 public:
@@ -4702,6 +4706,12 @@ EA::Audio::ResourceConfiguration::ResourceConfiguration()
     *(uint32_t*)(h + 0x78) = 0;
     *(uint32_t*)(h + 0x1c) = 0;
     *(uint32_t*)(h + 0x18) = 0;
+}
+
+// @ 0x00a20700
+EmitterSndPlayer* ConstructEmitterSndPlayer()
+{
+    return new ("audio", 0, 0, 0, 0) EmitterSndPlayer();
 }
 
 // @ 0x00a207a0
@@ -8560,6 +8570,12 @@ int SmallStubs::GetOrInsert(int* key)
     Insert(inserted, &k, tag);
     return inserted[0] + 4;
 }
+
+// @ 0x00a2a870 ??0?$FixedHashMap@$0GE@$0M@$0GF@U?$HashTable@$0GE@$0M@$03@FixedHash@@@FixedHash@@QAE@ABUKeyHash@1@ABUKeyEqual@1@@Z
+template FixedHash::FixedHashMap<100, 12>::FixedHashMap(const FixedHash::KeyHash&, const FixedHash::KeyEqual&);
+
+// @ 0x00a2a970 ??0?$FixedHashMap@$0DC@$07$0DD@U?$HashTable@$0DC@$07$03@FixedHash@@@FixedHash@@QAE@ABUKeyHash@1@ABUKeyEqual@1@@Z
+template FixedHash::FixedHashMap<50, 8>::FixedHashMap(const FixedHash::KeyHash&, const FixedHash::KeyEqual&);
 
 // @ 0x00a2aa70
 void SmallStubs::Dtor()

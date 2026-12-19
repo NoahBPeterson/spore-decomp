@@ -12,6 +12,7 @@ extern "C" char g_156dbe4[];
 extern "C" char gInteractableSpatialSerializerList[];  // 0x0157a1f8
 
 #include "EA/Allocator/GlobalOperators.h"
+#include "sse_helpers.h"
 #include "write_container.h"
 #include "game/types.h"
 #include "EA/IO/StreamAdapter.h"
@@ -2887,6 +2888,306 @@ Vector3* FUN_00bcec50()
     return &g_v756d760;
 }
 
+// ---- items of slice s00bcece0/s00bcece0.cpp begin (vehicle-like TakeHit wrapper)
+#define VPAD_BCECE0(n) virtual void vpad##n()
+struct Vec3_s00bcece0 {
+    float x, y, z;
+    Vec3_s00bcece0() {}
+    Vec3_s00bcece0(float a, float b, float c) : x(a), y(b), z(c) {}
+    Vec3_s00bcece0(const Vec3_s00bcece0& o) : x(o.x), y(o.y), z(o.z) {}
+};
+struct RawVec3_s00bcece0 { float x, y, z; };
+struct Mat3_s00bcece0 { float m[9]; };
+struct BBox_s00bcece0 { float minx, miny, minz, maxx, maxy, maxz; };
+struct XformMsg_s00bcece0 {
+    uint16_t flags;
+    uint16_t count;
+    RawVec3_s00bcece0 pos;
+    float scale;                 // +0x10
+    uint32_t pad14[3];
+    Mat3_s00bcece0 rot;          // +0x20
+    XformMsg_s00bcece0();        // 00434040
+};
+struct cIVisualEffect_s00bcece0 {
+    VPAD_BCECE0(0);
+    virtual void Release();                                      // +0x04
+    virtual void Func8(int a);                                   // +0x08
+    VPAD_BCECE0(3); VPAD_BCECE0(4); VPAD_BCECE0(5);
+    virtual void Apply(XformMsg_s00bcece0* m);                   // +0x18
+};
+template <class T> struct AutoRefCount_s00bcece0 {
+    T* mp;
+    AutoRefCount_s00bcece0() : mp(0) {}
+    ~AutoRefCount_s00bcece0() { if (mp) mp->Release(); }
+    T** AsPPTypeParam();                                         // 00a16f40
+};
+struct EffectsMgr_s00bcece0 {
+    VPAD_BCECE0(0); VPAD_BCECE0(1); VPAD_BCECE0(2); VPAD_BCECE0(3); VPAD_BCECE0(4); VPAD_BCECE0(5);
+    VPAD_BCECE0(6); VPAD_BCECE0(7); VPAD_BCECE0(8); VPAD_BCECE0(9); VPAD_BCECE0(10);
+    virtual bool CreateEffect(uint32_t id, int a, cIVisualEffect_s00bcece0** out);   // +0x2c
+};
+struct SoundMgr_s00bcece0 {
+    VPAD_BCECE0(0); VPAD_BCECE0(1); VPAD_BCECE0(2); VPAD_BCECE0(3); VPAD_BCECE0(4); VPAD_BCECE0(5);
+    VPAD_BCECE0(6); VPAD_BCECE0(7); VPAD_BCECE0(8); VPAD_BCECE0(9); VPAD_BCECE0(10);
+    VPAD_BCECE0(11); VPAD_BCECE0(12); VPAD_BCECE0(13); VPAD_BCECE0(14); VPAD_BCECE0(15);
+    VPAD_BCECE0(16); VPAD_BCECE0(17); VPAD_BCECE0(18); VPAD_BCECE0(19); VPAD_BCECE0(20);
+    VPAD_BCECE0(21); VPAD_BCECE0(22); VPAD_BCECE0(23);
+    virtual void Play(uint32_t id, const Vec3_s00bcece0* pos, const Vec3_s00bcece0* dir);   // +0x60
+};
+struct cSpatial_s00bcece0 {
+    VPAD_BCECE0(0); VPAD_BCECE0(1); VPAD_BCECE0(2); VPAD_BCECE0(3); VPAD_BCECE0(4); VPAD_BCECE0(5);
+    VPAD_BCECE0(6); VPAD_BCECE0(7); VPAD_BCECE0(8); VPAD_BCECE0(9); VPAD_BCECE0(10);
+    virtual Vec3_s00bcece0* GetPosition();                         // +0x2c
+    VPAD_BCECE0(12); VPAD_BCECE0(13); VPAD_BCECE0(14); VPAD_BCECE0(15); VPAD_BCECE0(16); VPAD_BCECE0(17);
+    virtual bool IsVisible();                                      // +0x48
+    VPAD_BCECE0(19); VPAD_BCECE0(20); VPAD_BCECE0(21); VPAD_BCECE0(22);
+    virtual Vec3_s00bcece0* GetFacing(Vec3_s00bcece0* out);        // +0x5c
+    VPAD_BCECE0(24); VPAD_BCECE0(25);
+    virtual BBox_s00bcece0* GetBounds();                           // +0x68
+    virtual BBox_s00bcece0* GetBoundsCopy(BBox_s00bcece0* out);    // +0x6c
+    virtual float GetRadius();                                     // +0x70
+};
+struct FlagTarget_s00bcece0 { uint8_t pad[0x8e]; uint8_t mFlag8e; void SetFlag8e(); };   // 00bef880
+struct Parent_s00bcece0 {
+    VPAD_BCECE0(0); VPAD_BCECE0(1); VPAD_BCECE0(2); VPAD_BCECE0(3); VPAD_BCECE0(4); VPAD_BCECE0(5);
+    VPAD_BCECE0(6); VPAD_BCECE0(7); VPAD_BCECE0(8); VPAD_BCECE0(9); VPAD_BCECE0(10);
+    VPAD_BCECE0(11); VPAD_BCECE0(12); VPAD_BCECE0(13); VPAD_BCECE0(14); VPAD_BCECE0(15);
+    VPAD_BCECE0(16); VPAD_BCECE0(17); VPAD_BCECE0(18);
+    virtual int GetOwnerEmpire();                                  // +0x4c
+    uint8_t pad[0x2f0 - 0x50];
+    int mField2f0;
+    void Func_bdbf10();                                            // 00bdbf10
+    int Func_bd81f0();                                             // 00bd81f0
+};
+struct HitSource_s00bcece0 {
+    VPAD_BCECE0(0); VPAD_BCECE0(1); VPAD_BCECE0(2); VPAD_BCECE0(3); VPAD_BCECE0(4); VPAD_BCECE0(5);
+    VPAD_BCECE0(6); VPAD_BCECE0(7); VPAD_BCECE0(8); VPAD_BCECE0(9); VPAD_BCECE0(10);
+    VPAD_BCECE0(11); VPAD_BCECE0(12); VPAD_BCECE0(13); VPAD_BCECE0(14); VPAD_BCECE0(15);
+    VPAD_BCECE0(16); VPAD_BCECE0(17); VPAD_BCECE0(18); VPAD_BCECE0(19); VPAD_BCECE0(20);
+    VPAD_BCECE0(21); VPAD_BCECE0(22);
+    virtual void* Cast(uint32_t id);                               // +0x5c
+};
+struct Inventory_s00bcece0 { uint32_t pad[0x508 / 4]; };
+struct cSPTimer_s00bcece0 {
+    bool IsRunning();                                              // 00feba90
+    unsigned long long GetElapsedTime();                           // 00bc3190
+    void Restart();                                                // 00bc3130
+};
+struct GameSim_s00bcece0 { void* GetPlayerInventory(); void Func_ffd830(void* owner); }; // 00a1ad60 / 00ffd830
+struct RelMgr_s00bcece0 { float RecordFoughtEnemyEvent(int a, int b, uint32_t c, float d); };   // 00d06270
+struct NounMgr_s00bcece0 { int GetPlayerEmpireOrMinus1(); void* CreateNoun(uint32_t type); };   // 00b1f9d0 / 00b20c60
+struct Tuning_s00bcece0 { float Func_102a4a0(); };                  // 0102a4a0
+struct Aggro_s00bcece0 {
+    VPAD_BCECE0(0); VPAD_BCECE0(1); VPAD_BCECE0(2); VPAD_BCECE0(3); VPAD_BCECE0(4); VPAD_BCECE0(5);
+    VPAD_BCECE0(6); VPAD_BCECE0(7); VPAD_BCECE0(8); VPAD_BCECE0(9); VPAD_BCECE0(10);
+    virtual bool IsDone();                                         // +0x2c
+    void Func_bdff50(const Vec3_s00bcece0* pos, float r, int who); // 00bdff50
+    void Func_bd9e50();                                            // 00bd9e50
+};
+struct RandomLinearCongruential_s00bcece0 { double RandomDoubleUniform(); };   // 009360d0
+extern RandomLinearCongruential_s00bcece0 g_Random_s00bcece0;                  // 01601760
+int GetCurrentGameMode_s00bcece0();                                 // 00b5b800
+int GetPlayerEmpireID_s00bcece0();                                  // 01021090
+GameSim_s00bcece0* GetUFOSimulator_s00bcece0();                     // 00ffbe50
+EffectsMgr_s00bcece0* GetEffectsManager_s00bcece0();                // 0067ddd0
+SoundMgr_s00bcece0* GetSoundMgr_s00bcece0();                        // 00b3d240
+RelMgr_s00bcece0* GetRelationshipManager_s00bcece0();               // 00b3d2c0
+NounMgr_s00bcece0* GetNounManager_s00bcece0();                      // 00b3d300
+Vec3_s00bcece0* normalized_safe_s00bcece0(Vec3_s00bcece0* out, const Vec3_s00bcece0* v);   // 00449c20
+Mat3_s00bcece0* Matrix3FromFacingAndUp_s00bcece0(Mat3_s00bcece0* out, const Vec3_s00bcece0* facing, const Vec3_s00bcece0* up);   // 0069b440
+Tuning_s00bcece0* GetSpaceCombatTuning_s00bcece0();                 // 01029940
+struct Planet_s00bcece0 { int Func_c70e00(); };                     // 00c70e00
+Planet_s00bcece0* GetActivePlanet_s00bcece0();                      // 01021260
+void* GetActivePlanetRecord_s00bcece0();                            // 010212a0
+struct Empire_s00bcece0 { uint8_t pad[0x44]; uint8_t mFlag44; };
+Empire_s00bcece0* Func_1021230_s00bcece0();                         // 01021230
+bool Func_1029a10_s00bcece0(int empire, void* planetRecord);        // 01029a10
+float Func_bd7fb0_s00bcece0();                                      // 00bd7fb0
+void Func_be9b20_s00bcece0(void* planetRecord, Parent_s00bcece0* p, int a, int b, float f, int attacker, int zero);   // 00be9b20
+void Func_be2440_s00bcece0(Parent_s00bcece0* p, int a, int b);      // 00be2440
+struct Owner_s00bcece0 {
+    VPAD_BCECE0(0); VPAD_BCECE0(1); VPAD_BCECE0(2); VPAD_BCECE0(3); VPAD_BCECE0(4); VPAD_BCECE0(5);
+    VPAD_BCECE0(6); VPAD_BCECE0(7);
+    virtual int GetClassID();                                      // +0x20
+    VPAD_BCECE0(9); VPAD_BCECE0(10);
+    virtual bool IsDead();                                         // +0x2c
+    VPAD_BCECE0(12); VPAD_BCECE0(13); VPAD_BCECE0(14); VPAD_BCECE0(15); VPAD_BCECE0(16); VPAD_BCECE0(17); VPAD_BCECE0(18);
+    virtual int GetOwnerEmpire();                                  // +0x4c
+    VPAD_BCECE0(20); VPAD_BCECE0(21); VPAD_BCECE0(22); VPAD_BCECE0(23); VPAD_BCECE0(24); VPAD_BCECE0(25);
+    VPAD_BCECE0(26); VPAD_BCECE0(27); VPAD_BCECE0(28); VPAD_BCECE0(29);
+    VPAD_BCECE0(30); VPAD_BCECE0(31); VPAD_BCECE0(32);
+    virtual Parent_s00bcece0* GetParent();                         // +0x84
+    FlagTarget_s00bcece0* GetFlagTarget();                         // 00bcd630
+    void Func_bcd690(bool killed, int type);                       // 00bcd690
+    void Func_bcd550(int a);                                       // 00bcd550
+    void Func_bcda90();                                            // 00bcda90
+};
+struct Combatant_s00bcece0 {
+    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4();
+    virtual void v5(); virtual void v6();
+    virtual void OnHitSource(HitSource_s00bcece0* s);              // +0x1c
+    uint8_t pad04[0x2c - 4];
+    float mF2c;                                                    // +0x2c
+    uint8_t pad30[0x38 - 0x30];
+    float mF38;                                                    // +0x38
+    uint8_t pad3c[0xd0 - 0x3c];
+    Aggro_s00bcece0* mpAggro;                                      // +0xd0
+    uint8_t padd4[0x118 - 0xd4];
+    cSPTimer_s00bcece0 mTimer118;                                  // +0x118
+    uint8_t pad119[0x138 - 0x119];
+    cSPTimer_s00bcece0 mTimer138;                                  // +0x138
+    uint8_t pad139[0x200 - 0x139];
+    cSPTimer_s00bcece0 mStunTimer;                                 // +0x200
+    Owner_s00bcece0* GetOwner() { return (Owner_s00bcece0*)((char*)this - 0x120); }
+    cSpatial_s00bcece0* GetSpatial() { return (cSpatial_s00bcece0*)((char*)this - 0xec); }
+    int GetDamageState();                                          // 008e7f80
+    void TakeHit(float dmg, int attacker, int type, uint32_t extra, HitSource_s00bcece0* src);   // 00bfcdd0
+    void AddStun(int ms);                                          // 00bfc640
+    void Hit(float dmg, int attacker, int type, uint32_t extra, HitSource_s00bcece0* src);       // 00bcece0
+};
+// ---- items of slice s00bcece0/s00bcece0.cpp end
+
+// @ 0x00bcece0
+void Combatant_s00bcece0::Hit(float dmg, int attacker, int type, uint32_t extra, HitSource_s00bcece0* src)
+{
+    if (GetOwner()->IsDead())
+        return;
+    if (type == 0xb) {
+        if (GetOwner()->GetClassID() != 0x1a56aba)
+            return;
+        AddStun(SseRoundToInt(dmg * 1000.0f));
+        Func_be2440_s00bcece0(GetOwner()->GetParent(), 0, 0);
+        return;
+    }
+    if (src && src->Cast(0x436f315))
+        return;
+    if (GetCurrentGameMode_s00bcece0() == 0x1654c05 && src) {
+        void* u = src->Cast(0xb033b403);
+        if (u && *(int*)((char*)u + 0x714) == 3)
+            attacker = GetPlayerEmpireID_s00bcece0();
+    }
+    bool countable;
+    if (type == 10) {
+        if (attacker != GetOwner()->GetOwnerEmpire())
+            return;
+        if (dmg > 0.0f && mF2c > mF38) {
+            SoundMgr_s00bcece0* sm = GetSoundMgr_s00bcece0();
+            BBox_s00bcece0 tmp;
+            BBox_s00bcece0* b = GetSpatial()->GetBoundsCopy(&tmp);
+            Vec3_s00bcece0 pos((b->minx + b->maxx) * 0.5f, (b->miny + b->maxy) * 0.5f, (b->minz + b->maxz) * 0.5f);
+            Vec3_s00bcece0 fwd;
+            sm->Play(0x3704925, &pos, GetSpatial()->GetFacing(&fwd));
+        }
+        countable = false;
+    } else if (type == 0xc || type == 0x10 || type == 4 || type == 0xf) {
+        countable = false;
+    } else {
+        countable = true;
+        if (attacker == GetPlayerEmpireID_s00bcece0() && GetCurrentGameMode_s00bcece0() != 0x1654c10)
+            GetOwner()->GetParent()->Func_bdbf10();
+        OnHitSource(src);
+        if (GetCurrentGameMode_s00bcece0() == 0x1654c05) {
+            void* inv = GetUFOSimulator_s00bcece0()->GetPlayerInventory();
+            Inventory_s00bcece0* pi = inv ? (Inventory_s00bcece0*)((char*)inv + 0x508) : 0;
+            if ((void*)src == (void*)pi) {
+                int o = GetOwner()->GetOwnerEmpire();
+                if (o != GetPlayerEmpireID_s00bcece0())
+                    GetUFOSimulator_s00bcece0()->Func_ffd830(GetOwner()->GetParent());
+            }
+        }
+        if (attacker != -1 && GetCurrentGameMode_s00bcece0() == 0x1654c04 && dmg > 0.0f &&
+            GetOwner()->GetOwnerEmpire() != attacker) {
+            GetRelationshipManager_s00bcece0()->RecordFoughtEnemyEvent(GetOwner()->GetOwnerEmpire(), attacker, 0x526e501, 1.0f);
+            if (attacker == GetNounManager_s00bcece0()->GetPlayerEmpireOrMinus1()) {
+                bool skip = false;
+                if (mStunTimer.IsRunning() && mStunTimer.GetElapsedTime() <= 5000)
+                    skip = true;
+                if (!skip) {
+                    if (GetSpatial()->IsVisible()) {
+                        AutoRefCount_s00bcece0<cIVisualEffect_s00bcece0> fx;
+                        if (GetEffectsManager_s00bcece0()->CreateEffect(0x69a49c25, 0, fx.AsPPTypeParam())) {
+                            XformMsg_s00bcece0 msg;
+                            float h = GetSpatial()->GetBounds()->maxz + 2.0f;
+                            Vec3_s00bcece0 tmp;
+                            Vec3_s00bcece0* n = normalized_safe_s00bcece0(&tmp, GetSpatial()->GetPosition());
+                            float ox = n->x * h, oy = n->y * h, oz = n->z * h;
+                            Vec3_s00bcece0* p = GetSpatial()->GetPosition();
+                            Vec3_s00bcece0 np(p->x + ox, p->y + oy, p->z + oz);
+                            msg.flags |= 4;
+                            msg.count += 1;
+                            msg.pos = *(RawVec3_s00bcece0*)&np;
+                            Vec3_s00bcece0 fwd;
+                            Mat3_s00bcece0 mt;
+                            msg.rot = *Matrix3FromFacingAndUp_s00bcece0(&mt, GetSpatial()->GetFacing(&fwd), GetSpatial()->GetPosition());
+                            msg.flags |= 2;
+                            msg.count += 2;
+                            msg.scale = 4.0f;
+                            fx.mp->Apply(&msg);
+                            fx.mp->Func8(0);
+                        }
+                        mStunTimer.Restart();
+                    }
+                }
+            }
+        }
+    }
+
+    int before = GetDamageState();
+    TakeHit(dmg, attacker, type, extra, src);
+    if (countable) {
+        FlagTarget_s00bcece0* ft = GetOwner()->GetFlagTarget();
+        if (ft)
+            ft->SetFlag8e();
+        mTimer118.Restart();
+    }
+    bool killed = false;
+    if (GetDamageState() == 2 && before != 2) {
+        if (before == 0) {
+            if (type == 0 || type == 2) {
+                SoundMgr_s00bcece0* sm = GetSoundMgr_s00bcece0();
+                Vec3_s00bcece0 fwd;
+                sm->Play(0x1b559d7, GetSpatial()->GetPosition(), GetSpatial()->GetFacing(&fwd));
+            }
+            killed = true;
+        }
+        if (mpAggro) {
+            bool doIt = true;
+            if (GetCurrentGameMode_s00bcece0() == 0x1654c05) {
+                if (GetActivePlanet_s00bcece0()->Func_c70e00() == 4 && attacker == GetPlayerEmpireID_s00bcece0())
+                    doIt = false;
+            }
+            if (doIt && (attacker != GetPlayerEmpireID_s00bcece0() || Func_1021230_s00bcece0()->mFlag44)) {
+                float mult = 1.0f;
+                if (GetCurrentGameMode_s00bcece0() == 0x1654c05)
+                    mult = GetSpaceCombatTuning_s00bcece0()->Func_102a4a0();
+                if (Func_1029a10_s00bcece0(attacker, GetActivePlanetRecord_s00bcece0())) {
+                    Parent_s00bcece0* o = GetOwner()->GetParent();
+                    Func_be9b20_s00bcece0(GetActivePlanetRecord_s00bcece0(), GetOwner()->GetParent(), GetOwner()->GetParent()->Func_bd81f0(),
+                                 o->GetOwnerEmpire(), Func_bd7fb0_s00bcece0() * mult, attacker, 0);
+                }
+            }
+        }
+        mTimer138.Restart();
+        GetOwner()->Func_bcda90();
+    }
+
+    if (mpAggro && !mpAggro->IsDone()) {
+        GetOwner()->Func_bcd690(killed, type);
+        if (type == 0) {
+            Vec3_s00bcece0* p = GetSpatial()->GetPosition();
+            Vec3_s00bcece0 pos = *p;
+            Aggro_s00bcece0* a = mpAggro;
+            mpAggro->Func_bdff50(&pos, GetSpatial()->GetRadius() * 2.0f, attacker);
+        }
+        if (mF38 < 1.5258789e-05f) {
+            if (type == 0xd && (float)g_Random_s00bcece0.RandomDoubleUniform() < 0.5f)
+                GetOwner()->Func_bcd550(1);
+            Func_be2440_s00bcece0(GetOwner()->GetParent(), 0, 0);
+        }
+        mpAggro->Func_bd9e50();
+    }
+}
+
 // @ 0x00bcf6f0
 void BldCombatant::TakeDamage(float damage, uint att, int type, const RwVector3& v, Combatant* src)
 {
@@ -3049,6 +3350,246 @@ void BldCombatant::TakeDamage(float damage, uint att, int type, const RwVector3&
     F00be9b20(SP::GetActivePlanetRecord(), b->GetOwnerCity(), b->GetOwnerCity()->F00bd81f0(),
               b->GetOwnerCity()->GetPoliticalID(), damage, att, type == 0xd);
 }
+
+// ---- items of slice s00bcf6f0/ufoinit.cpp begin
+struct ToolObj_s00bd0000 {
+    virtual void v00();
+    virtual void AddRef();       // 0x04
+    virtual void Release();      // 0x08
+    float F0104be30();           // 0x0104be30
+};
+struct ToolMgr_s00bd0000 {
+    bool CreateToolFromToolID(unsigned int toolID, ToolObj_s00bd0000** slot);   // 0x0104e340
+};
+ToolMgr_s00bd0000* GetToolMgr_s00bd0000();                                      // 0x00b3d390
+struct City_s00bd0000 { int GetVehicleSpecialty(); };                           // 0x00bd81d0
+struct SpecialtyRow_s00bd0000 {
+    unsigned int m_value, m_pad04, m_pad08;
+};
+extern SpecialtyRow_s00bd0000 g_specialtyB;    // 0x0168b630
+extern SpecialtyRow_s00bd0000 g_specialtyC;    // 0x0168b63c
+extern SpecialtyRow_s00bd0000 g_specialtyA;    // 0x0168b624
+extern unsigned int g_specialtyInit;           // 0x0168b648
+struct UFOObject_s00bd0000 {
+    char     m_pad000[0x2a0];            // 0x000
+    float    m_flightTime;               // +0x2a0
+    char     m_pad2a4[0x688 - 0x2a4];    // 0x2a4 .. 0x687
+    City_s00bd0000*    m_ownerCity;      // +0x688
+    ToolObj_s00bd0000* m_tool68c;        // +0x68c
+    ToolObj_s00bd0000* m_tool690;        // +0x690
+    void RefreshTools();                 // 0x00bd0000
+};
+// ---- items of slice s00bcf6f0/ufoinit.cpp end
+
+// @ 0x00bd0000
+void UFOObject_s00bd0000::RefreshTools()
+{
+    if ((g_specialtyInit & 1) == 0) {
+        g_specialtyInit |= 1;
+        g_specialtyA.m_value  = 0x4394a35e;
+        g_specialtyA.m_pad04  = 0;
+        g_specialtyA.m_pad08  = 0;
+        g_specialtyB.m_value  = 0x6779050d;
+        g_specialtyB.m_pad04  = 0;
+        g_specialtyB.m_pad08  = 0;
+        g_specialtyC.m_value  = 0x39a81b42;
+        g_specialtyC.m_pad04  = 0;
+        g_specialtyC.m_pad08  = 0;
+    }
+
+    if (m_ownerCity != 0) {
+        switch (m_ownerCity->GetVehicleSpecialty()) {
+        case 1:
+            if (m_tool690 != 0) {
+                ToolObj_s00bd0000* t = m_tool690;
+                m_tool690 = 0;
+                t->Release();
+            }
+            GetToolMgr_s00bd0000()->CreateToolFromToolID((unsigned int)&g_specialtyB, &m_tool690);
+            break;
+        case 2:
+            if (m_tool690 != 0) {
+                ToolObj_s00bd0000* t = m_tool690;
+                m_tool690 = 0;
+                t->Release();
+            }
+            GetToolMgr_s00bd0000()->CreateToolFromToolID((unsigned int)&g_specialtyC, &m_tool690);
+            break;
+        default:
+            if (m_tool690 != 0) {
+                ToolObj_s00bd0000* t = m_tool690;
+                m_tool690 = 0;
+                t->Release();
+            }
+            GetToolMgr_s00bd0000()->CreateToolFromToolID((unsigned int)&g_specialtyA, &m_tool690);
+            break;
+        }
+    }
+
+    ToolObj_s00bd0000* nw = m_tool690;
+    ToolObj_s00bd0000* old = m_tool68c;
+    if (nw != old) {
+        if (nw != 0)
+            nw->AddRef();
+        m_tool68c = nw;
+        if (old != 0)
+            old->Release();
+    }
+    m_flightTime = m_tool68c->F0104be30();
+}
+
+// ---- items of slice s00bcf6f0/cost.cpp begin
+struct CostObj_s00bd0110 {
+    virtual void s00(); virtual void s04(); virtual void s08(); virtual void s0c();
+    virtual void s10(); virtual void s14(); virtual void s18(); virtual void s1c();
+    virtual void s20(); virtual void s24(); virtual void s28(); virtual void s2c();
+    virtual void s30(); virtual void s34(); virtual void s38(); virtual void s3c();
+    virtual void s40(); virtual void s44(); virtual void s48();
+    virtual unsigned int GetPoliticalID();            // 0x4c
+    float GetCost_D();                                // 0x00bd0110
+};
+// ---- items of slice s00bcf6f0/cost.cpp end
+
+// @ 0x00bd0110
+float CostObj_s00bd0110::GetCost_D()
+{
+    unsigned int id = GetPoliticalID();
+    float b = g_f169c1b4;   // 0x0169c1b4
+    return FUN_00bcd480_((int)id, g_f169c1b0, b);   // 0x00bcd480
+}
+
+// ---- items of slice s00bd0510/s00bd0510.cpp begin (star-record deque helpers)
+typedef unsigned int cStarRecordPtr;
+struct Deque64 {
+    void Clear();                                   // 0x00996460
+    void PushBack(cStarRecordPtr* value);           // 0x00502dd0
+    cStarRecordPtr** mpMap;                         // +0x00
+    unsigned int     mnMapSize;                     // +0x04
+    cStarRecordPtr*  mBeginCurrent;                 // +0x08
+    cStarRecordPtr*  mBeginFirst;                   // +0x0c
+    cStarRecordPtr*  mBeginNodeEnd;                 // +0x10
+    cStarRecordPtr** mBeginNode;                    // +0x14
+    cStarRecordPtr*  mEndCurrent;                   // +0x18
+    cStarRecordPtr*  mEndFirst;                     // +0x1c
+    cStarRecordPtr*  mEndNodeEnd;                   // +0x20
+    cStarRecordPtr** mEndNode;                      // +0x24
+};
+namespace Simulator_bd0bb0 {
+struct IRecord {
+    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
+    virtual void v4(); virtual void v5();
+    virtual EA::IO::IStream* GetStream();           // +0x18
+};
+struct ISerializerWriteStream {
+    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
+    virtual void v4(); virtual void v5(); virtual void v6();
+    virtual bool Close();                           // +0x1c
+    virtual IRecord* GetRecord();                   // +0x20
+};
+struct DequeIterU32 {
+    unsigned int*  mpCurrent;
+    unsigned int*  mpBegin;
+    unsigned int*  mpEnd;
+    unsigned int** mpCurrentArrayPtr;
+    DequeIterU32(const DequeIterU32& x)
+        : mpCurrent(x.mpCurrent), mpBegin(x.mpBegin), mpEnd(x.mpEnd),
+          mpCurrentArrayPtr(x.mpCurrentArrayPtr) {}
+    unsigned int& operator*() const { return *mpCurrent; }
+    DequeIterU32& operator++()
+    {
+        if (++mpCurrent == mpEnd) {
+            mpBegin = *++mpCurrentArrayPtr;
+            mpEnd = mpBegin + 0x40;
+            mpCurrent = mpBegin;
+        }
+        return *this;
+    }
+    bool operator!=(const DequeIterU32& x) const { return mpCurrent != x.mpCurrent; }
+};
+struct DequeU32 {
+    unsigned int pad0[2];
+    DequeIterU32 mItBegin;    // +8
+    DequeIterU32 mItEnd;      // +0x18
+};
+static inline bool WriteValue(EA::IO::IStream* stream, unsigned int value)
+{
+    return EA::IO::WriteUint32(stream, &value, 1, 0);
+}
+
+// @ 0x00bd0bb0
+bool WriteStarRecordDeque(ISerializerWriteStream* pStream, void* pData)
+{
+    DequeU32* d = (DequeU32*)pData;
+    unsigned int n = (unsigned int)((d->mItEnd.mpCurrent - d->mItEnd.mpBegin)
+               + (((d->mItEnd.mpCurrentArrayPtr - d->mItBegin.mpCurrentArrayPtr) - 1) << 6)
+               + (d->mItBegin.mpEnd - d->mItBegin.mpCurrent));
+    WriteValue(pStream->GetRecord()->GetStream(), n);
+
+    DequeIterU32 it = d->mItBegin;
+    DequeIterU32 itEnd = d->mItEnd;
+    for (; it != itEnd; ++it)
+    {
+        WriteValue(pStream->GetRecord()->GetStream(), *it);
+    }
+    return pStream->Close();
+}
+}  // namespace Simulator_bd0bb0
+
+// @ 0x00bd0c80
+bool __cdecl IsStarRecordDequeEmpty(void*, Deque64* pDeque)
+{
+    cStarRecordPtr* pCur = pDeque->mBeginCurrent;
+    cStarRecordPtr* pNodeEnd = pDeque->mBeginNodeEnd;
+    cStarRecordPtr** pNode = pDeque->mBeginNode;
+    cStarRecordPtr* pEnd = pDeque->mEndCurrent;
+    while (pCur != pEnd) {
+        if (++pCur == pNodeEnd) {
+            cStarRecordPtr** pNewNode = pNode + 1;
+            pNode = pNewNode;
+            pCur = *pNewNode;
+            pNodeEnd = pCur + 64;
+        }
+    }
+    return true;
+}
+
+// The deque<...,64> at +0x200 of the building: iterator current, node block and node-map cursor.
+struct StarRecordDequeOwner_s00bd1080 {
+    char  mData00[0x200];
+    cStarRecordPtr*  mpCurrent;   // +0x200
+    cStarRecordPtr*  mpNodeBase;  // +0x204
+    cStarRecordPtr*  mpNodeEnd;   // +0x208
+    cStarRecordPtr** mpNodeMap;   // +0x20c
+    cStarRecordPtr*  mpEnd;       // +0x210
+};
+
+// @ 0x00bd1080
+cStarRecordPtr __fastcall PopStarRecord(StarRecordDequeOwner_s00bd1080* self)
+{
+    cStarRecordPtr* pCur = self->mpCurrent;
+    if (pCur == self->mpEnd)
+        return 0;
+
+    cStarRecordPtr* pNext = pCur + 1;
+    cStarRecordPtr value = *pCur;
+    if (pNext != self->mpNodeEnd) {
+        self->mpCurrent = pNext;
+        return value;
+    }
+
+    if (self->mpNodeBase != 0)
+        operator delete[](self->mpNodeBase);
+
+    cStarRecordPtr** pNode = self->mpNodeMap;
+    ++pNode;
+    self->mpNodeMap = pNode;
+    cStarRecordPtr* pNodeBase = *pNode;
+    self->mpNodeBase = pNodeBase;
+    self->mpNodeEnd = pNodeBase + 64;
+    self->mpCurrent = self->mpNodeBase;
+    return value;
+}
+// ---- items of slice s00bd0510/s00bd0510.cpp end
 
 // @ 0x00bd1820
 cBuilding_s00bd_1820::cBuilding_s00bd_1820()
@@ -3428,6 +3969,356 @@ void cCommunity_s00bd_2840::SetOrientation(float* v)
         self->func58h(v);
         RefreshTail(self);
         self->mDirty30c = 1;
+    }
+}
+
+// ---- items of slice s00bd40a0/s00bd40a0.cpp begin (scenario footprint regions)
+extern "C" void* __cdecl memmove(void* dst, const void* src, unsigned int n);   // 0x011e0744 thunk
+extern "C" void __stosd(unsigned long* dest, unsigned long data, unsigned int count);
+#pragma intrinsic(__stosd)
+template<class T> static __forceinline const T& Min_s00bd40a0(const T& a, const T& b) { return (b < a) ? b : a; }
+template<class T> static __forceinline const T& Max_s00bd40a0(const T& a, const T& b) { return (a < b) ? b : a; }
+
+struct Vector3_s00bd40a0 {
+    float x, y, z;
+    __forceinline Vector3_s00bd40a0() {}
+    __forceinline Vector3_s00bd40a0(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
+    __forceinline Vector3_s00bd40a0(const Vector3_s00bd40a0& v) : x(v.x), y(v.y), z(v.z) {}
+    __forceinline Vector3_s00bd40a0 operator+(const Vector3_s00bd40a0& v) const { return Vector3_s00bd40a0(x + v.x, y + v.y, z + v.z); }
+    __forceinline Vector3_s00bd40a0 operator*(float s) const { return Vector3_s00bd40a0(x * s, y * s, z * s); }
+};
+static __forceinline Vector3_s00bd40a0 Normalized_s00bd40a0(const Vector3_s00bd40a0& v)
+{
+    float inv = 1.0f / sqrtf(v.x * v.x + v.y * v.y + v.z * v.z + 1e-8f);
+    return Vector3_s00bd40a0(v.x * inv, v.y * inv, v.z * inv);
+}
+static __forceinline Vector3_s00bd40a0 Cross_s00bd40a0(const Vector3_s00bd40a0& a, const Vector3_s00bd40a0& b)
+{
+    return Vector3_s00bd40a0(a.y * b.z - a.z * b.y, a.z * b.x - b.z * a.x, b.y * a.x - a.y * b.x);
+}
+struct Quaternion_s00bd40a0 { float x, y, z, w; };
+struct Matrix3_s00bd40a0 {
+    Vector3_s00bd40a0 row[3];
+    __forceinline Matrix3_s00bd40a0() {}
+    Matrix3_s00bd40a0(const Matrix3_s00bd40a0& m);
+    __forceinline Vector3_s00bd40a0 operator*(const Vector3_s00bd40a0& v) const
+    {
+        return Vector3_s00bd40a0(row[0].z * v.z + row[0].y * v.y + v.x * row[0].x,
+                                 row[1].z * v.z + row[1].y * v.y + v.x * row[1].x,
+                                 row[2].z * v.z + row[2].y * v.y + v.x * row[2].x);
+    }
+};
+extern Vector3_s00bd40a0 g_ZeroVector_s00bd40a0;        // 0x0168b66c
+extern Matrix3_s00bd40a0 g_IdentityMatrix3_s00bd40a0;   // 0x0168bc38
+struct cSPTransform_s00bd40a0 {
+    uint16_t mFlags;
+    uint16_t mModificationCount;
+    Vector3_s00bd40a0 mTranslation;
+    float mScale;
+    Matrix3_s00bd40a0 mRotation;
+    __forceinline cSPTransform_s00bd40a0()
+        : mFlags(0), mModificationCount(0), mTranslation(g_ZeroVector_s00bd40a0), mScale(1.0f)
+    {
+        mRotation.row[0] = Vector3_s00bd40a0(g_IdentityMatrix3_s00bd40a0.row[0]);
+        mRotation.row[1] = Vector3_s00bd40a0(g_IdentityMatrix3_s00bd40a0.row[1]);
+        mRotation.row[2] = Vector3_s00bd40a0(g_IdentityMatrix3_s00bd40a0.row[2]);
+    }
+    __forceinline cSPTransform_s00bd40a0(const cSPTransform_s00bd40a0& t)
+        : mFlags(t.mFlags), mModificationCount(t.mModificationCount), mTranslation(t.mTranslation),
+          mScale(t.mScale), mRotation(t.mRotation) {}
+    cSPTransform_s00bd40a0& operator=(const cSPTransform_s00bd40a0& x);   // 0x00537dc0
+    __forceinline void SetScale(float s) { mModificationCount++; mScale = s; }
+};
+static __forceinline void SpFree_s00bd40a0(void* p)
+{
+    if (p && ((unsigned int*)p)[-1] != 0)
+        operator delete[](p);
+}
+struct IntVector_s00bd40a0 {
+    int* mpBegin; int* mpEnd; int* mpCapacity; unsigned int mAllocator;
+    __forceinline IntVector_s00bd40a0() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    __forceinline ~IntVector_s00bd40a0() { SpFree_s00bd40a0(mpBegin); }
+    void DoInsertValues(int* position, unsigned int n, const int& value);   // 0x004cea40
+    __forceinline void erase(int* first, int* last)
+    {
+        memmove(first, last, (char*)mpEnd - (char*)last);
+        mpEnd -= (last - first);
+    }
+    __forceinline void resize(unsigned int n)
+    {
+        if (n > (unsigned int)(mpEnd - mpBegin)) {
+            int value = 0;
+            DoInsertValues(mpEnd, n - (mpEnd - mpBegin), value);
+        } else {
+            erase(mpBegin + n, mpEnd);
+        }
+    }
+};
+struct PointFixedVector_s00bd40a0 {
+    Vector3_s00bd40a0* mpBegin;
+    Vector3_s00bd40a0* mpEnd;
+    Vector3_s00bd40a0* mpCapacity;
+    unsigned int mOverflowAlloc;
+    Vector3_s00bd40a0* mpPoolBegin;
+    unsigned int mPad;
+    Vector3_s00bd40a0 mBuffer[256];
+    __forceinline PointFixedVector_s00bd40a0()
+    {
+        mpPoolBegin = mBuffer; mpEnd = mBuffer; mpBegin = mBuffer; mpCapacity = mBuffer + 256;
+    }
+    __forceinline ~PointFixedVector_s00bd40a0()
+    {
+        if (mpBegin && mpBegin != mpPoolBegin)
+            operator delete[](mpBegin);
+    }
+    void DoInsertValue(Vector3_s00bd40a0* position, const Vector3_s00bd40a0& value);   // 0x00ac4720
+    __forceinline void push_back(const Vector3_s00bd40a0& value)
+    {
+        if (mpEnd < mpCapacity)
+            *(mpEnd++) = value;
+        else
+            DoInsertValue(mpEnd, value);
+    }
+};
+struct OutlineVector_s00bd40a0 {
+    Vector3_s00bd40a0* mpBegin;
+    Vector3_s00bd40a0* mpEnd;
+    Vector3_s00bd40a0* mpCapacity;
+    unsigned int mAllocator[2];
+    unsigned int mBufferHeader;
+    void DoInsertValue(Vector3_s00bd40a0* position, const Vector3_s00bd40a0& value);   // 0x004b5ad0
+    __forceinline void push_back(const Vector3_s00bd40a0& value)
+    {
+        if (mpEnd < mpCapacity)
+            *(mpEnd++) = value;
+        else
+            DoInsertValue(mpEnd, value);
+    }
+};
+struct Region_s00bd40a0 {
+    cSPTransform_s00bd40a0 mTransform;
+    float mWeight;
+    float mRadius;
+    Vector3_s00bd40a0 mCenter;
+    OutlineVector_s00bd40a0 mOutline;
+    Vector3_s00bd40a0 mBuffer[256];
+    __forceinline void Construct()
+    {
+        mOutline.mpBegin = mBuffer;
+        mOutline.mpEnd = mBuffer;
+        mOutline.mBufferHeader = 0;
+        mOutline.mpCapacity = mBuffer + 256;
+    }
+    __forceinline ~Region_s00bd40a0() { SpFree_s00bd40a0(mOutline.mpBegin); }
+};
+Region_s00bd40a0* CopyRegions_s00bd40a0(Region_s00bd40a0* first, Region_s00bd40a0* last, Region_s00bd40a0* dest);   // 0x00bd2a10
+struct RegionVector_s00bd40a0 {
+    Region_s00bd40a0* mpBegin;
+    Region_s00bd40a0* mpEnd;
+    Region_s00bd40a0* mpCapacity;
+    unsigned int mAllocator[2];
+    void DestroyRange(Region_s00bd40a0* first, Region_s00bd40a0* last);   // 0x00bd17e0
+    void DoInsertValue(Region_s00bd40a0* position, const Region_s00bd40a0& value);   // 0x00bd3f10
+    __forceinline Region_s00bd40a0* erase(Region_s00bd40a0* first, Region_s00bd40a0* last)
+    {
+        Region_s00bd40a0* const position = CopyRegions_s00bd40a0(last, mpEnd, first);
+        DestroyRange(position, mpEnd);
+        mpEnd -= (last - first);
+        return first;
+    }
+    __forceinline void clear() { erase(mpBegin, mpEnd); }
+    __forceinline Region_s00bd40a0& push_back()
+    {
+        if (mpEnd < mpCapacity) {
+            Region_s00bd40a0* r = mpEnd++;
+            r->Construct();
+        } else {
+            Region_s00bd40a0 tmp;
+            tmp.Construct();
+            DoInsertValue(mpEnd, tmp);
+        }
+        return *(mpEnd - 1);
+    }
+};
+struct cSPTransformHolder_s00bd40a0 { unsigned int pad[2]; cSPTransform_s00bd40a0 mTransform; };
+struct Model_s00bd40a0 : cSPTransformHolder_s00bd40a0 {
+    __forceinline cSPTransform_s00bd40a0 GetTransform() const { return mTransform; }
+};
+class cSpatialObject_s00bd40a0 {
+public:
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void v20(); virtual void v24(); virtual void v28();
+    virtual const Vector3_s00bd40a0& GetPosition();
+    virtual const Quaternion_s00bd40a0& GetOrientation();
+    virtual void v34(); virtual void v38(); virtual void v3c(); virtual void v40();
+    virtual void v44(); virtual void v48(); virtual void v4c(); virtual void v50();
+    virtual void v54(); virtual void v58();
+    virtual Vector3_s00bd40a0 GetDirection();
+    virtual void v60(); virtual void v64(); virtual void v68(); virtual void v6c();
+    virtual void v70();
+    virtual float GetFootprintRadius();
+    virtual void v78(); virtual void v7c(); virtual void v80(); virtual void v84();
+    virtual void v88(); virtual void v8c(); virtual void v90(); virtual void v94();
+    virtual void v98(); virtual void v9c(); virtual void va0(); virtual void va4();
+    virtual void va8();
+    virtual Model_s00bd40a0* GetModel();
+};
+class cPlanetModel_s00bd40a0 {
+public:
+    Vector3_s00bd40a0 ProjectToSurface(const Vector3_s00bd40a0& p);   // 0x00b81630
+};
+namespace SP { cPlanetModel_s00bd40a0* PlanetModel_s00bd40a0(); }      // 0x00b3d350
+void TestFootprintCells_s00bd40a0(const Vector3_s00bd40a0& cellExtents, const Quaternion_s00bd40a0& orientation,
+                                  cSpatialObject_s00bd40a0* pObject, const Vector3_s00bd40a0* points,
+                                  int* results, int count);                                   // 0x00b52e00
+class cBuildingScenario_s00bd40a0 {
+public:
+    void BuildFootprintRegions();                               // 0x00BD40A0
+    unsigned int pad000[0x34 / 4];
+    cSpatialObject_s00bd40a0 mSpatial;                          // +0x034
+    unsigned int pad038[(0x340 - 0x38) / 4];
+    bool mbRegionsValid;                                        // +0x340
+    RegionVector_s00bd40a0 mRegions;                            // +0x344
+    unsigned int pad358[(0x388 - 0x358) / 4];
+    cSPTransform_s00bd40a0 mModelTransform;                     // +0x388
+};
+// ---- items of slice s00bd40a0/s00bd40a0.cpp end
+
+// @ 0x00BD40A0
+void cBuildingScenario_s00bd40a0::BuildFootprintRegions()
+{
+    mbRegionsValid = false;
+    mRegions.clear();
+
+    float diameter = (mSpatial.GetFootprintRadius() + 2.0f) * 2.0f;
+    mModelTransform = mSpatial.GetModel()->GetTransform();
+    mModelTransform.SetScale(1.0f);
+
+    float half = diameter * 0.5f;
+    int maxCells = 16;
+    int numCells = SseCeilToInt(half);
+    int n = Min_s00bd40a0(numCells, maxCells);
+    float cell = diameter / (float)n;
+    float halfCell = cell * 0.5f;
+
+    IntVector_s00bd40a0 grid;
+    grid.resize(n * n);
+
+    cPlanetModel_s00bd40a0* pPlanet = SP::PlanetModel_s00bd40a0();
+    float offset = halfCell - half;
+    Vector3_s00bd40a0 dir = mSpatial.GetDirection();
+    Vector3_s00bd40a0 up = Normalized_s00bd40a0(mSpatial.GetPosition());
+    Vector3_s00bd40a0 right = Normalized_s00bd40a0(Cross_s00bd40a0(dir, up));
+    Vector3_s00bd40a0 origin = mSpatial.GetPosition() + dir * offset + right * offset;
+
+    Vector3_s00bd40a0 cellExtents(cell, cell, 4.0f);
+    PointFixedVector_s00bd40a0 points;
+    for (int i = 0; i < n; ++i) {
+        float a = (float)i * cell;
+        for (int j = 0; j < n; ++j) {
+            float b = (float)j * cell;
+            Vector3_s00bd40a0 p = dir * a + origin + right * b;
+            p = pPlanet->ProjectToSurface(p);
+            points.push_back(p);
+        }
+    }
+    TestFootprintCells_s00bd40a0(cellExtents, mSpatial.GetOrientation(), &mSpatial, points.mpBegin,
+                        grid.mpBegin, (int)(points.mpEnd - points.mpBegin));
+
+    // Merge free cells into rectangles.
+    int label = 2;
+    int k = 0;
+    for (int row = 0; row < n; ++row) {
+        for (int col = 0; col < n; ++col, ++k) {
+            if (grid.mpBegin[k] != 1)
+                continue;
+            int c = col;
+            while (c < n && grid.mpBegin[row * n + c] == 1)
+                ++c;
+            int width = c - col;
+            int r = row + 1;
+            for (; r < n; ++r) {
+                int cc = col;
+                for (; cc < width + col; ++cc)
+                    if (grid.mpBegin[r * n + cc] != 1)
+                        break;
+                if (cc < width + col)
+                    break;
+            }
+            int height = r - row;
+            if (width > 1 || height > 1) {
+                for (int rr = row; rr < height + row; ++rr)
+                {
+                    int end = width + col;
+                    if (col < end)
+                        __stosd((unsigned long*)&grid.mpBegin[rr * n + col], (unsigned long)label, end - col);
+                }
+
+                Region_s00bd40a0& region = mRegions.push_back();
+                region.mWeight = 1.0f;
+                float h = (float)height * cell;
+                float w = (float)width * cell;
+                region.mRadius = Max_s00bd40a0(w, h) * 0.5f;
+                float rowOff = (float)row * cell - halfCell - 0.1f;
+                float colOff = (float)col * cell - halfCell - 0.1f;
+                Vector3_s00bd40a0 corner = pPlanet->ProjectToSurface(dir * rowOff + origin + right * colOff);
+                Vector3_s00bd40a0 sideW = right * (w + 0.2f);
+                Vector3_s00bd40a0 sideH = dir * (h + 0.2f);
+                region.mOutline.push_back(corner);
+                region.mOutline.push_back(sideW + corner);
+                region.mOutline.push_back(sideW + corner + sideH);
+                region.mOutline.push_back(sideH + corner);
+                region.mOutline.push_back(corner);
+                ++label;
+                region.mCenter = corner + sideW * 0.5f + sideH * 0.5f;
+            }
+        }
+    }
+
+    // One region per remaining single free cell.
+    k = 0;
+    for (int row = 0; row < n; ++row) {
+        for (int col = 0; col < n; ++col) {
+            if (grid.mpBegin[k++] != 1)
+                continue;
+            Region_s00bd40a0& region = mRegions.push_back();
+            region.mWeight = 1.0f;
+            region.mRadius = halfCell;
+            float rowOff = (float)row * cell - halfCell;
+            float colOff = (float)col * cell - halfCell;
+            Vector3_s00bd40a0 corner = pPlanet->ProjectToSurface(origin + dir * rowOff + right * colOff);
+            Vector3_s00bd40a0 sideW = right * cell;
+            Vector3_s00bd40a0 sideH = dir * cell;
+            region.mOutline.push_back(corner);
+            region.mOutline.push_back(sideW + corner);
+            region.mOutline.push_back(sideW + corner + sideH);
+            region.mOutline.push_back(sideH + corner);
+            region.mOutline.push_back(corner);
+            region.mCenter = sideW * 0.5f + corner + sideH * 0.5f;
+        }
+    }
+
+    // Move the outlines into the model transform's space.
+    int numRegions = (int)(mRegions.mpEnd - mRegions.mpBegin);
+    for (int i = 0; i < numRegions; ++i) {
+        Region_s00bd40a0& region = mRegions.mpBegin[i];
+        int numPoints = (int)(region.mOutline.mpEnd - region.mOutline.mpBegin);
+        for (int j = 0; j < numPoints; ++j) {
+            Vector3_s00bd40a0& p = region.mOutline.mpBegin[j];
+            const cSPTransform_s00bd40a0& t = mModelTransform;
+            p.x = p.x - t.mTranslation.x;
+            p.y = p.y - t.mTranslation.y;
+            p.z = p.z - t.mTranslation.z;
+            if (t.mScale != 1.0f) {
+                float inv = 1.0f / t.mScale;
+                p.x = p.x * inv;
+                p.y = inv * p.y;
+                p.z = p.z * inv;
+            }
+            if (t.mFlags & 2)
+                p = t.mRotation * p;
+        }
     }
 }
 

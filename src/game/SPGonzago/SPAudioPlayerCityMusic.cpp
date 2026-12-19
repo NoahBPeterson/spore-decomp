@@ -2204,32 +2204,96 @@ void FUN_00eaed40(int* v, int* pos, unsigned n, float* val)
     while (k--) *w2++ = value;
 }
 
-// 0x00eaeef0: not byte-exact; the byte-exact version is the lifted one in match/slices/s00eaeef0/s00eaeef0.cpp
-void FUN_00eaeef0(int* v, float* first, float* last)
+// byte-exact source lifted from match/slices/s00eaeef0/s00eaeef0.cpp
+struct C_00b968b0 { int FUN_00b968b0(unsigned int, unsigned int, unsigned int); };  // 0x00b968b0
+extern "C" void __cdecl FUN_00f47380(...);                                          // 0x00f47380
+extern "C" int  __cdecl FUN_011e0744(...);                                          // 0x011e0744
+
+// @ 0x00eaeef0
+int __fastcall FUN_00eaeef0(char* self, int edx_unused, int a4, int a8, int a12)
 {
-    float* begin = (float*)v[0];
-    unsigned n = (unsigned)(last - first);
-    if ((unsigned)((float*)v[2] - begin) < n) {
-        float* nw = new float[n];
-        float* p = first; float* q = nw;
-        while (p != last) *q++ = *p++;
-        if (v[0]) delete[] (float*)v[0];
-        v[0] = (int)nw; v[1] = (int)(nw + n); v[2] = (int)(nw + n);
-        return;
+    int t1000;
+    int t1005;
+    int t1007;
+    int t1008;
+    int t1009;
+    int t1010;
+    int t1011;
+    int t1012;
+    int t1013;
+    int t1014;
+    int t1015;
+    int t1016;
+    int t1017;
+    int t1020;
+    int t1021;
+    int t8;
+    int t1025;
+    int t1030;
+    int t1031;
+    int t1032;
+    int t1033;
+    int t13;
+    int t1036;
+    int t14;
+    int t1041;
+    int t1042;
+    int t1043;
+    int t1047;
+    int t1048;
+    int t1049;
+    int t1052;
+    int t21;
+    int t1053;
+    t1000 = (int)((int)(a4));
+    t1005 = (int)((int)(a8));
+    t1007 = (int)((int)(self));
+    t1008 = (int)(*(int*)((char*)(t1007)));
+    t1009 = (int)(*(int*)((char*)(t1007) + 8));
+    t1010 = (int)(t1005);
+    t1011 = (int)(t1010 - t1000);
+    t1012 = (int)(t1009 - t1008);
+    t1013 = (int)(t1011);
+    t1014 = (int)(t1013 >> (int)2);
+    t1015 = (int)(t1012 >> (int)2);
+    if ((unsigned int)(t1014) > (unsigned int)(t1015)) {
+        t1016 = (int)(t1007);
+        t1017 = (int)((C_00b968b0*)(t1016))->FUN_00b968b0((unsigned int)(t1014), (unsigned int)(t1000), (unsigned int)(t1005));
+        t1020 = (int)(t1017);
+        t1021 = (int)(*(int*)((char*)(t1007)));
+        if (t1021 != (int)0) {
+            FUN_00f47380((unsigned int)(t1021));
+        }
+        t8 = (int)(t1014 * (int)4);
+        t1025 = (int)(t1020 + t8);
+        *(int*)((char*)(t1007)) = (int)(t1020);
+        *(int*)((char*)(t1007) + 8) = (int)(t1025);
+        *(int*)((char*)(t1007) + 4) = (int)(t1025);
+        return (int)(t1025);
     }
-    unsigned have = (unsigned)((float*)v[1] - begin);
-    if (n <= have) {
-        float* p = first; float* q = begin;
-        while (p != last) *q++ = *p++;
-        v[1] = (int)(begin + n);
-        return;
+    t1030 = (int)(*(int*)((char*)(t1007) + 4));
+    t1031 = (int)(t1030 - t1008);
+    t1032 = (int)(t1031 >> (int)2);
+    if ((unsigned int)(t1014) <= (unsigned int)(t1032)) {
+        t1033 = (int)FUN_011e0744((unsigned int)(t1008), (unsigned int)(t1000), (unsigned int)(t1011));
+        t13 = (int)(t1014 * (int)4);
+        t1036 = (int)(t1033 + t13);
+        *(int*)((char*)(t1007) + 4) = (int)(t1036);
+        return (int)(t1036);
     }
-    float* mid = first + have;
-    float* p = first; float* q = begin;
-    while (p != mid) *q++ = *p++;
-    float* q2 = (float*)v[1];
-    while (mid != last) *q2++ = *mid++;
-    v[1] = (int)q2;
+    t14 = (int)(t1032 * (int)4);
+    t1041 = (int)(t1000 + t14);
+    t1042 = (int)(t1041);
+    t1043 = (int)(t1042 - t1000);
+    FUN_011e0744((unsigned int)(t1008), (unsigned int)(t1000), (unsigned int)(t1043));
+    t1047 = (int)(*(int*)((char*)(t1007) + 4));
+    t1048 = (int)(t1005 - t1041);
+    t1049 = (int)FUN_011e0744((unsigned int)(t1047), (unsigned int)(t1041), (unsigned int)(t1048));
+    t1052 = (int)(t1048 >> (int)2);
+    t21 = (int)(t1052 * (int)4);
+    t1053 = (int)(t1049 + t21);
+    *(int*)((char*)(t1007) + 4) = (int)(t1053);
+    return (int)(t1053);
 }
 
 // @ 0x00eaefa0
@@ -3117,22 +3181,61 @@ cRingIter cMusicRing::erase(cRingIter aFirst, cRingIter aLast)
     return result;
 }
 
-// 0x00eb0d60: not byte-exact; the byte-exact version is the lifted one in match/slices/s00eb0d60/s00eb0d60.cpp
-void __fastcall FUN_00eb0d60(void* vec_, int, u32 n)
+// byte-exact source lifted from match/slices/s00eb0d60/s00eb0d60.cpp
+struct C_00ead6a0 { int FUN_00ead6a0(); };                                   // 0x00ead6a0
+struct C_00eb0810 { int FUN_00eb0810(unsigned int, unsigned int); };         // 0x00eb0810
+struct C_00eb0870 { void FUN_00eb0870(unsigned int, unsigned int, unsigned int); }; // 0x00eb0870
+struct C_00eb1d70 { int FUN_00eb1d70(); };                                   // 0x00eb1d70
+
+// @ 0x00eb0d60
+void __fastcall FUN_00eb0d60(char* self, int edx_unused, int a4)
 {
-    u32** vec   = (u32**)vec_;
-    char* begin = (char*)vec[0];
-    char* end   = (char*)vec[1];
-    if (n > (u32)((end - begin) / 0x6c))
-    {
-        char local[0x6c];
-        new (local) cResourceCityMusic();
-        u32 size = (u32)(((char*)vec[1] - (char*)vec[0]) / 0x6c);
-        FUN_00eb0870(vec, 0, (char*)vec[1], n - size, local);
-        ((cEditorResource_s00ea_d1a0*)local)->FUN_00ead6a0();
+    int t1004;
+    int t1005;
+    int t1006;
+    int t1007;
+    int t1008;
+    int t1017;
+    int t1016;
+    int t1018;
+    int v_l108[27];
+    int t1021;
+    int t1022;
+    int t1023;
+    int t1024;
+    int t1031;
+    int t1032;
+    int t1033;
+    int t1037;
+    int t1045;
+    int t1046;
+    int t1047;
+    t1004 = (int)((int)(self));
+    t1005 = (int)(*(int*)((char*)(t1004) + 4));
+    t1006 = (int)(*(int*)((char*)(t1004)));
+    t1007 = (int)(t1005);
+    t1008 = (int)(t1007 - t1006);
+    t1017 = (int)(t1008 / (int)108);
+    t1016 = (int)((int)(a4));
+    if ((unsigned int)(t1016) > (unsigned int)(t1017)) {
+        t1018 = (int)((int)&v_l108);
+        t1021 = (int)((C_00eb1d70*)(t1018))->FUN_00eb1d70();
+        t1022 = (int)(*(int*)((char*)(t1004) + 4));
+        t1023 = (int)(t1022);
+        t1024 = (int)(t1023 - (int)*(int*)((char*)(t1004)));
+        t1031 = (int)(t1024 / (int)108);
+        t1032 = (int)(t1016 - t1031);
+        t1033 = (int)(t1004);
+        ((C_00eb0870*)(t1033))->FUN_00eb0870((unsigned int)(t1022), (unsigned int)(t1032), (unsigned int)(t1021));
+        t1037 = (int)((int)&v_l108);
+        ((C_00ead6a0*)(t1037))->FUN_00ead6a0();
         return;
     }
-    FUN_00eb0810(vec, 0, begin + n * 0x6c, end);
+    t1045 = (int)(t1016 * (int)108);
+    t1046 = (int)(t1045 + t1006);
+    t1047 = (int)(t1004);
+    ((C_00eb0810*)(t1047))->FUN_00eb0810((unsigned int)(t1046), (unsigned int)(t1005));
+    return;
 }
 
 // @ 0x00eb0df0

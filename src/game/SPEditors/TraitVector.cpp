@@ -179,76 +179,142 @@ struct KeyComparator {
 };
 inline void advance(Key12_s0057_18f0*& i, int n) { i += n; }
 
-// 0x005704c0: not byte-exact; the byte-exact version is the lifted one in match/slices/s005704c0/s005704c0.cpp
-float TraitData::Intersect(FeatureVector* lhs, FeatureVector* rhs)
+// Byte-exact source lifted from retail's machine code (match/slices/s005704c0/s005704c0.cpp).
+extern "C" unsigned char g_01485378[];   // 0x01485378 (0.0f)
+extern "C" unsigned char g_015e4a1c[];   // 0x015e4a1c (g_rigBlockSet)
+extern "C" unsigned char g_015e4a20[];   // 0x015e4a20 (g_rigBlockSet.mpEnd)
+struct C_00555980_s005704c0 { void FUN_00555980(unsigned int, unsigned int); };
+struct C_005715d0_s005704c0 { int FUN_005715d0(unsigned int); };
+struct C_00571610_s005704c0 { int FUN_00571610(unsigned int); };
+struct C_005716c0_s005704c0 { int FUN_005716c0(); };
+struct C_005716e0_s005704c0 { int FUN_005716e0(); };
+
+// @ 0x005704c0
+float TraitData::Intersect(FeatureVector* a4, FeatureVector* a8)
 {
-    // Declaration order chosen to reproduce the original /Od slot order.
-    ScratchSlots<17>();
-    Elem12* itA = (Elem12*)((cFeatureVector*)lhs)->begin();
-    Elem12* endA;
-    Elem12* endB;
-    Elem12* itB = (Elem12*)((cFeatureVector*)rhs)->begin();
-    endA = (Elem12*)((cFeatureVector*)lhs)->end();
-    endB = (Elem12*)((cFeatureVector*)rhs)->end();
-    float sum = 0.0f;
-    while (itA != endA && itB != endB) {
-        while (itA != endA && itB != endB && itA->key < itB->key) {
-            Elem12* saved1 = itA;
-            SetPair pair1;
-            g_rigBlockSet.equal_range(&pair1, saved1);
-            Elem12* found1 = (pair1.first == pair1.second) ? (Elem12*)g_rigBlockSet.mpEnd : (Elem12*)pair1.first;
-            if (found1 != (Elem12*)g_rigBlockSet.mpEnd) {
-                sum += saved1->f;
+    int v_l44_f;
+    float v_l40_h;
+    int v_l36_c;
+    int v_l32_p;
+    int v_l28_g;
+    float v_l24;
+    int v_l20_q;
+    int v_l16_i;
+    int v_l12_40;
+    int v_l8;
+    int v_l64_z;
+    int v_l60_f;
+    int v_l56_a;
+    int v_l52_w;
+    int v_l48;
+    int v_l124_c;
+    int dead_1_b[3];
+    int v_l108_63;
+    int v_l104_30;
+    int v_l100_b;
+    int v_l96_a;
+    int v_l92;
+    int dead_0_25[3];
+    int v_l76_c;
+    int v_l72_a;
+    int v_l68;
+    int v_l128;
+    int v_l164_d;
+    int v_l160_15;
+    int v_l156_55;
+    int dead_2_11[3];
+    int v_l140_11;
+    int v_l136_13;
+    int v_l132;
+    int v_l172_11;
+    int v_l168;
+    int v_l196_62;
+    int v_l192_29;
+    int v_l188;
+    int dead_3[3];
+    v_l8 = ((C_005716c0_s005704c0*)a4)->FUN_005716c0();
+    v_l20_q = ((C_005716c0_s005704c0*)a8)->FUN_005716c0();
+    v_l12_40 = ((C_005716e0_s005704c0*)a4)->FUN_005716e0();
+    v_l16_i = ((C_005716e0_s005704c0*)a8)->FUN_005716e0();
+    v_l24 = (float)*(float*)g_01485378;
+    while (v_l8 != v_l12_40 && v_l20_q != v_l16_i) {
+        for (; v_l8 != v_l12_40 && (v_l20_q != v_l16_i && (int)(unsigned char)((C_005715d0_s005704c0*)v_l8)->FUN_005715d0((unsigned int)v_l20_q) != 0); v_l8 = v_l8 + 12) {
+            v_l28_g = v_l8;
+            ((C_00555980_s005704c0*)(int)g_015e4a1c)->FUN_00555980((unsigned int)(int)&v_l56_a, (unsigned int)v_l28_g);
+            if (v_l56_a != v_l52_w) {
+                v_l64_z = v_l56_a;
+            } else {
+                v_l60_f = *(int*)g_015e4a20;
+                v_l64_z = v_l60_f;
             }
-            itA += 1;
-        }
-        while (itA != endA && itB != endB && itB->key < itA->key) {
-            Elem12* saved2 = itB;
-            SetPair pair2;
-            g_rigBlockSet.equal_range(&pair2, saved2);
-            Elem12* found2 = (pair2.first == pair2.second) ? (Elem12*)g_rigBlockSet.mpEnd : (Elem12*)pair2.first;
-            if (found2 != (Elem12*)g_rigBlockSet.mpEnd) {
-                sum += saved2->f;
+            v_l68 = *(int*)g_015e4a20;
+            if (v_l64_z != v_l68) {
+                v_l24 = (float)((float)v_l24 + (float)*(float*)((char*)v_l28_g + 8));
             }
-            itB += 1;
         }
-        while (itA->key == itB->key && itA != endA && itB != endB) {
-            Elem12* saved3 = itA;
-            float w3 = itB->f;
-            SetPair pair3;
-            g_rigBlockSet.equal_range(&pair3, saved3);
-            Elem12* found3 = (pair3.first == pair3.second) ? (Elem12*)g_rigBlockSet.mpEnd : (Elem12*)pair3.first;
-            if (found3 != (Elem12*)g_rigBlockSet.mpEnd) {
-                if (w3 > saved3->f) {
-                    sum += w3 - saved3->f;
+        for (; v_l8 != v_l12_40 && (v_l20_q != v_l16_i && (int)(unsigned char)((C_005715d0_s005704c0*)v_l20_q)->FUN_005715d0((unsigned int)v_l8) != 0); v_l20_q = v_l20_q + 12) {
+            v_l32_p = v_l20_q;
+            ((C_00555980_s005704c0*)(int)g_015e4a1c)->FUN_00555980((unsigned int)(int)&v_l76_c, (unsigned int)v_l32_p);
+            if (v_l76_c != v_l72_a) {
+                v_l96_a = v_l76_c;
+            } else {
+                v_l92 = *(int*)g_015e4a20;
+                v_l96_a = v_l92;
+            }
+            v_l100_b = *(int*)g_015e4a20;
+            if (v_l96_a != v_l100_b) {
+                v_l24 = (float)((float)v_l24 + (float)*(float*)((char*)v_l32_p + 8));
+            }
+        }
+        for (; (int)(unsigned char)((C_00571610_s005704c0*)v_l8)->FUN_00571610((unsigned int)v_l20_q) != 0 && (v_l8 != v_l12_40 && v_l20_q != v_l16_i); v_l8 = v_l8 + 12, v_l20_q = v_l20_q + 12) {
+            v_l36_c = v_l8;
+            v_l40_h = *(float*)((char*)v_l20_q + 8);
+            ((C_00555980_s005704c0*)(int)g_015e4a1c)->FUN_00555980((unsigned int)(int)&v_l108_63, (unsigned int)v_l36_c);
+            if (v_l108_63 != v_l104_30) {
+                v_l128 = v_l108_63;
+            } else {
+                v_l124_c = *(int*)g_015e4a20;
+                v_l128 = v_l124_c;
+            }
+            v_l132 = *(int*)g_015e4a20;
+            if (v_l128 != v_l132) {
+                if ((float)v_l40_h > (float)*(float*)((char*)v_l36_c + 8)) {
+                    v_l24 = (float)((float)((float)v_l40_h - (float)*(float*)((char*)v_l36_c + 8)) + v_l24);
                 } else {
-                    sum += saved3->f - w3;
+                    v_l24 = (float)((float)(*(float*)((char*)v_l36_c + 8) - v_l40_h) + v_l24);
                 }
             }
-            itA += 1;
-            itB += 1;
         }
     }
-    while (itA != endA && itB == endB) {
-        Elem12* saved4 = itA;
-        SetPair pair4;
-        g_rigBlockSet.equal_range(&pair4, saved4);
-        Elem12* found4 = (pair4.first == pair4.second) ? (Elem12*)g_rigBlockSet.mpEnd : (Elem12*)pair4.first;
-        if (found4 != (Elem12*)g_rigBlockSet.mpEnd) {
-            sum += saved4->f;
+    for (; v_l8 != v_l12_40 && v_l20_q == v_l16_i; v_l8 = v_l8 + 12) {
+        v_l44_f = v_l8;
+        ((C_00555980_s005704c0*)(int)g_015e4a1c)->FUN_00555980((unsigned int)(int)&v_l140_11, (unsigned int)v_l44_f);
+        if (v_l140_11 != v_l136_13) {
+            v_l160_15 = v_l140_11;
+        } else {
+            v_l156_55 = *(int*)g_015e4a20;
+            v_l160_15 = v_l156_55;
         }
-        itA += 1;
-    }
-    for (; itA == endA && itB != endB; itB += 1) {
-        Elem12* saved5 = itB;
-        SetPair pair5;
-        g_rigBlockSet.equal_range(&pair5, saved5);
-        Elem12* found5 = (pair5.first == pair5.second) ? (Elem12*)g_rigBlockSet.mpEnd : (Elem12*)pair5.first;
-        if (found5 != (Elem12*)g_rigBlockSet.mpEnd) {
-            sum += saved5->f;
+        v_l164_d = *(int*)g_015e4a20;
+        if (v_l160_15 != v_l164_d) {
+            v_l24 = (float)((float)v_l24 + (float)*(float*)((char*)v_l44_f + 8));
         }
     }
-    return sum;
+    for (; v_l8 == v_l12_40 && v_l20_q != v_l16_i; v_l20_q = v_l20_q + 12) {
+        v_l48 = v_l20_q;
+        ((C_00555980_s005704c0*)(int)g_015e4a1c)->FUN_00555980((unsigned int)(int)&v_l172_11, (unsigned int)v_l48);
+        if (v_l172_11 != v_l168) {
+            v_l192_29 = v_l172_11;
+        } else {
+            v_l188 = *(int*)g_015e4a20;
+            v_l192_29 = v_l188;
+        }
+        v_l196_62 = *(int*)g_015e4a20;
+        if (v_l192_29 != v_l196_62) {
+            v_l24 = (float)((float)v_l24 + (float)*(float*)((char*)v_l48 + 8));
+        }
+    }
+    return (float)v_l24;
 }
 
 // @ 0x005708d0
@@ -319,13 +385,36 @@ float cTraitQuery::Compute(cFeatureVector* a, cFeatureVector* b)
     return kfSimilarityError;
 }
 
-// 0x00571720: not byte-exact; the byte-exact version is the lifted one in match/slices/s00571720/s00571720.cpp
-void cFeatureVector::assign(const cFeatureVector& other)
+// Byte-exact source lifted from retail's machine code (match/slices/s00571720/s00571720.cpp).
+struct C_0050f740_s00571720 { void FUN_0050f740(unsigned int, unsigned int); };
+struct C_00571840_s00571720 { void FUN_00571840(unsigned int, unsigned int); };
+#pragma pack(push, 1)
+struct Fr0_s00571720 {
+    int dead0[10];
+    int v_l44[2];
+    int v_l36;
+    int v_l32;
+    int dead1[6];
+};
+struct Fr1_s00571720 {
+    int v_l88;
+};
+#pragma pack(pop)
+
+// @ 0x00571720
+void cFeatureVector::assign(const cFeatureVector& a4)
 {
-    ((Vec12*)this)->erase((T12*)mpBegin, (T12*)mpEnd);
-    for (const Key12* p = other.mpBegin; p != other.mpEnd; ++p)
-        insertValue(*p);
-    mfLen = other.mfLen;
+    Fr0_s00571720 fb;
+    Fr1_s00571720 fa;
+    ((C_0050f740_s00571720*)(int)this)->FUN_0050f740((unsigned int)(int)*(int*)(char*)(int)this, (unsigned int)(int)*(int*)((char*)(int)this + 4));
+    fb.v_l32 = (int)(int)*(int*)((char*)&a4 + 4);
+    fb.v_l36 = (int)(int)*(int*)(char*)&a4;
+    fa.v_l88 = fb.v_l36;
+    for (; fa.v_l88 != fb.v_l32; fa.v_l88 = fa.v_l88 + 12) {
+        ((C_00571840_s00571720*)(int)this)->FUN_00571840((unsigned int)(int)&fb.v_l44, (unsigned int)fa.v_l88);
+    }
+    *(float*)((char*)(int)this + 24) = *(float*)((char*)&a4 + 24);
+    return;
 }
 
 extern const float g_13f4fb8;   // 0x013f4fb8 (1/65536)

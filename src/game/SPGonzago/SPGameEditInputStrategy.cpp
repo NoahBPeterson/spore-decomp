@@ -2372,6 +2372,345 @@ void sort_heap(uint32_t* first, uint32_t* last, SP::cPropertyListNameSort_s00d1_
 }
 // ---- items of slice s00d18df0_b end
 
+// ---- support for functions moved from match/slices/s00d16820 and s00d16960 ----
+// Ref-counted pointer used by FUN_00d16820: the empty slot is handed to GetPropertyList.
+template <typename T> class AutoRefCountForMarkerDefs {
+public:
+    AutoRefCountForMarkerDefs() : mpObject(0) {}
+    AutoRefCountForMarkerDefs(T* pObject) : mpObject(pObject) { if (mpObject) mpObject->AddRef(); }
+    ~AutoRefCountForMarkerDefs() { if (mpObject) mpObject->Release(); }
+
+    T** AsPPTypeParam()
+    {
+        if (mpObject) {
+            T* const pTemp = mpObject;
+            mpObject = 0;
+            pTemp->Release();
+        }
+        return &mpObject;
+    }
+    T* operator->() const { return mpObject; }
+    operator bool() const { return mpObject != 0; }
+
+    T* mpObject;
+};
+
+struct cPropertyListForMarkerDefs {
+    virtual void AddRef();
+    virtual void Release();
+};
+
+struct cIPropertyManagerForMarkerDefs {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
+    virtual bool GetPropertyList(u32 id, cPropertyListForMarkerDefs** ppList);   // 0x30
+};
+
+struct cIComboBoxForMarkerDefs {
+    virtual void AddRef();                                  // 0x00
+    virtual void Release();                                 // 0x04
+    virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14();
+    virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24();
+    virtual void v28(); virtual void v2c(); virtual void v30(); virtual void v34();
+    virtual void v38(); virtual void v3c();
+    virtual u32  GetSelection();                            // 0x40
+};
+
+struct IWindowForMarkerDefs {
+    virtual void v00(); virtual void v04(); virtual void v08();
+    virtual cIComboBoxForMarkerDefs* AsInterface(u32 id);    // 0x0c
+};
+
+struct cSPUILayoutForMarkerDefs {
+    IWindowForMarkerDefs* FindWindowByID(u32 nID, bool bRecurse);   // 0x008105b0
+};
+
+struct cGameEditInputStrategyForMarkerDefs {
+    u8 mUnknown00[0xe0];
+    cSPUILayoutForMarkerDefs mLayout;                       // 0x0e0
+
+    u32 GetGameplayMarkerTypeFromUI();                      // 0x00d15fb0
+    u32 FUN_00d16820();                                     // 0x00d16820
+};
+
+cIPropertyManagerForMarkerDefs* __cdecl SP_PropertyManagerForMarkerDefs();  // 0x0067de30
+extern const wchar_t g_01479b30[];                          // 0x01479b30 L"LevelEditor"
+
+inline u32 HashStringForMarkerDefs(const wchar_t* pText) { return EA::Hash::FNV1_String16(pText, 0x811c9dc5, 1); }
+
+// eastl::hash_map<u64, SP::cNounDefinition> as the noun manager holds it.
+struct cNounDefinitionForMarkerDefs {
+    u32  mClassID;                                          // 0x00
+    u32  mDefinitionID;                                     // 0x04
+    u32  mResourceID;                                       // 0x08
+    void* mpPropertyList;                                   // 0x0c
+};
+struct DefinitionEntryForMarkerDefs {
+    unsigned __int64 mKey;                                  // 0x00
+    cNounDefinitionForMarkerDefs mValue;                    // 0x08
+};
+struct HashNodeForMarkerDefs {
+    DefinitionEntryForMarkerDefs mValue;                    // 0x00
+    HashNodeForMarkerDefs* mpNext;                          // 0x18
+};
+struct HashIteratorForMarkerDefs {
+    HashNodeForMarkerDefs*  mpNode;                         // 0x00
+    HashNodeForMarkerDefs** mpBucket;                       // 0x04
+
+    HashIteratorForMarkerDefs() {}
+    HashIteratorForMarkerDefs(HashNodeForMarkerDefs* pNode, HashNodeForMarkerDefs** pBucket) : mpNode(pNode), mpBucket(pBucket) {}
+
+    void increment_bucket()
+    {
+        ++mpBucket;
+        while (*mpBucket == 0)
+            ++mpBucket;
+        mpNode = *mpBucket;
+    }
+    void increment()
+    {
+        mpNode = mpNode->mpNext;
+        while (mpNode == 0)
+            mpNode = *++mpBucket;
+    }
+    HashIteratorForMarkerDefs& operator++() { increment(); return *this; }
+    DefinitionEntryForMarkerDefs* operator->() const { return &mpNode->mValue; }
+    bool operator!=(const HashIteratorForMarkerDefs& x) const { return mpNode != x.mpNode; }
+};
+struct DefinitionMapForMarkerDefs {
+    typedef HashIteratorForMarkerDefs iterator;
+
+    u32         mFunctors;                                  // 0x00
+    HashNodeForMarkerDefs**  mpBucketArray;                 // 0x04
+    u32         mnBucketCount;                              // 0x08
+    u32         mnElementCount;                             // 0x0c
+    u32         mUnknown10[4];                              // 0x10
+
+    iterator begin();                                       // 0x00594410
+    iterator end() { return iterator(mpBucketArray[mnBucketCount], mpBucketArray + mnBucketCount); }
+};
+__declspec(noinline) HashIteratorForMarkerDefs DefinitionMapForMarkerDefs::begin()
+{
+    HashIteratorForMarkerDefs i(mpBucketArray[0], mpBucketArray);
+    if (i.mpNode == 0)
+        i.increment_bucket();
+    return i;
+}
+struct cGameNounManagerForMarkerDefs {
+    u8            mUnknown00[0x20];
+    DefinitionMapForMarkerDefs mDefinitions;                // 0x020
+};
+cGameNounManagerForMarkerDefs* __cdecl GetNounManagerForMarkerDefs();   // 0x00b3d300
+
+// ---- support for 0x00d16960 (slice s00d16960) ----
+namespace EA { namespace ResourceMan {
+struct KeyForGrid {
+    uint32_t mInstanceID;   // +0x00
+    uint32_t mTypeID;       // +0x04
+    uint32_t mGroupID;      // +0x08
+};
+struct KeyVecForGrid {
+    KeyForGrid* mpBegin;           // +0x00
+    KeyForGrid* mpEnd;             // +0x04
+    KeyForGrid* mpCapacity;        // +0x08
+    uint32_t mAllocator;           // +0x0c
+    uint32_t mAllocatorPad;        // +0x10
+};
+struct KeyFilterForGrid {
+    void* mpVtbl;           // +0x00
+    uint32_t mGroupID;      // +0x04
+    uint32_t mTypeID;       // +0x08
+};
+struct IResourceManagerForGrid {
+    virtual ~IResourceManagerForGrid();
+    virtual bool Initialize();
+    virtual bool Dispose();
+    virtual bool GetResource();
+    virtual bool GetResourceAsync();
+    virtual bool GetLoadedResource();
+    virtual bool ReloadResource();
+    virtual bool GetPrivateResource();
+    virtual bool WriteResource();
+    virtual void SetTypeMapping();
+    virtual int GetRecordTypesFromResourceType();
+    virtual int GetTypeMapping();
+    virtual int FindRecord();
+    virtual int GetKeyList();
+    virtual int GetRecordKeyList(KeyVecForGrid* pKeys, KeyFilterForGrid* pFilter, int flags);   // 0x38
+    virtual int GetRecordKeyList2();
+    virtual bool RegisterChangeNotification();
+    virtual bool RegisterFactory();
+    virtual int FindFactory();
+    virtual int GetFactoryList();
+    virtual bool RegisterDatabase();
+    virtual bool IsDatabaseRegistered();
+    virtual int FindDatabase();
+    virtual int GetDatabaseList();
+    virtual void DoDatabaseChanged();
+    virtual bool RegisterCache();
+    virtual int FindCache();
+    virtual bool CacheResource();
+    virtual void v070();
+    virtual void v074();
+    virtual void v078();
+    virtual int GetFileName(const KeyForGrid* pKey, void* pName);                        // 0x7c
+};
+} }
+EA::ResourceMan::IResourceManagerForGrid* GetManagerForGrid();   // 0x0067dcd0
+extern void* g_013f662c[];                              // 0x013f662c  property-filter vtable
+extern void* g_013eb394[];                              // 0x013eb394  base-filter vtable
+extern wchar_t g_01667bac[];                            // 0x01667bac  eastl::gEmptyString16
+
+class string16ForGrid {
+  public:
+     wchar_t* mpBegin;       // +0x00
+     wchar_t* mpEnd;         // +0x04
+     wchar_t* mpCapacity;    // +0x08
+     int mAllocator;         // +0x0c
+
+     string16ForGrid() {
+         mpBegin = g_01667bac;
+         mpEnd = g_01667bac;
+         mpCapacity = g_01667bac + 1;
+     }
+     ~string16ForGrid() {
+         if ((((int)mpCapacity - (int)mpBegin) & ~1) > 2) {
+             if (mpBegin) operator delete[](mpBegin);
+         }
+     }
+     const wchar_t* c_str() const { return mpBegin; }
+};
+
+class IWinGridForGrid {
+  public:
+     virtual void v000(); virtual void v004(); virtual void v008(); virtual void v00c();
+     virtual void v010(); virtual void v014(); virtual void v018(); virtual void v01c();
+     virtual void v020(); virtual void v024(); virtual void v028(); virtual void v02c();
+     virtual void v030(); virtual void v034(); virtual void v038(); virtual void v03c();
+     virtual void v040(); virtual void v044(); virtual void v048(); virtual void v04c();
+     virtual void v050(); virtual void v054(); virtual void v058(); virtual void v05c();
+     virtual void v060(); virtual void v064(); virtual void v068(); virtual void v06c();
+     virtual void v070(); virtual void v074(); virtual void v078(); virtual void v07c();
+     virtual void v080(); virtual void v084(); virtual void v088(int);            // 0x88
+     virtual void v08c(int);                                                      // 0x8c
+     virtual void v090(); virtual void v094(); virtual void v098(); virtual void v09c();
+     virtual void v0a0(); virtual void v0a4();
+     virtual void va8(int, int);                                                  // 0xa8
+     virtual void v0ac(); virtual void v0b0(); virtual void v0b4(); virtual void v0b8();
+     virtual void v0bc(); virtual void v0c0(); virtual void v0c4(); virtual void v0c8();
+     virtual void v0cc(); virtual void v0d0(); virtual void v0d4(); virtual void v0d8();
+     virtual void v0dc(); virtual void v0e0(); virtual void v0e4(); virtual void v0e8();
+     virtual void v0ec(); virtual void v0f0(); virtual void v0f4(); virtual void v0f8();
+     virtual void v0fc(); virtual void v100(); virtual void v104(); virtual void v108();
+     virtual void v10c(); virtual void v110(); virtual void v114(); virtual void v118();
+     virtual void v11c(); virtual void v120(); virtual void v124(); virtual void v128();
+     virtual void v12c(); virtual void v130(); virtual void v134(); virtual void v138();
+     virtual void v13c(); virtual void v140(); virtual void v144(); virtual void v148();
+     virtual void v14c(); virtual void v150(); virtual void v154(); virtual void v158();
+     virtual void v15c(); virtual void v160(); virtual void v164(); virtual void v168();
+     virtual void v16c();                                                         // 0x16c
+     virtual void v170(); virtual void v174(); virtual void v178(); virtual void v17c();
+     virtual void v180(); virtual void v184(); virtual void v188(); virtual void v18c();
+     virtual void v190(); virtual void v194(); virtual void v198(); virtual void v19c();
+     virtual void v1a0();
+     virtual void v1a4(int nDialog, int nRow, const wchar_t* pText, int a, int b, int c);  // 0x1a4
+     virtual void v1a8(); virtual void v1ac(); virtual void v1b0(); virtual void v1b4();
+     virtual void v1b8(); virtual void v1bc(); virtual void v1c0(); virtual void v1c4();
+     virtual void v1c8(); virtual void v1cc(); virtual void v1d0(); virtual void v1d4();
+     virtual void v1d8(); virtual void v1dc(); virtual void v1e0(); virtual void v1e4();
+     virtual void v1e8(); virtual void v1ec();
+     virtual void v1f0(int a, int b, int c, int d);                               // 0x1f0
+};
+
+class cGameEditInputStrategyForGrid {
+  public:
+     void PopulateLoadDialogGridWithLevels();
+
+     uint8_t mPad000[0x88];
+     IWinGridForGrid* mGridFileList;  // +0x88
+};
+
+// ---- support for 0x00d18cd0 / 0x00d18d60 (slice s00d18200) ----
+namespace eastl {
+extern char gEmptyStringForHeap[];   // 0x01667bac
+
+class allocatorForHeap { public:
+    void* allocate(unsigned int n) {
+        return operator new[](n, "Editor", 0, 0,
+            "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
+            0xd1);
+    }
+    void deallocate(void* p, unsigned int) { operator delete(p); }
+};
+
+template <class T> struct basic_stringForHeap {
+    T* mpBegin;
+    T* mpEnd;
+    T* mpCapacity;
+    allocatorForHeap mAllocator;
+
+    __forceinline basic_stringForHeap() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    __forceinline basic_stringForHeap(const basic_stringForHeap& x) : mpBegin(0), mpEnd(0), mpCapacity(0) { RangeInitialize(x.mpBegin, x.mpEnd); }
+    ~basic_stringForHeap() { DeallocateSelf(); }
+
+    void AllocateSelf() {
+        mpBegin = (T*)gEmptyStringForHeap;
+        mpEnd = (T*)gEmptyStringForHeap;
+        mpCapacity = (T*)gEmptyStringForHeap + 1;
+    }
+    T* DoAllocate(unsigned int n) { return (T*)mAllocator.allocate(n * sizeof(T)); }
+    __declspec(noinline) void AllocateSelf(unsigned int n) {
+        if (n > 1) {
+            mpBegin = DoAllocate(n);
+            mpEnd = mpBegin;
+            mpCapacity = mpBegin + n;
+        } else
+            AllocateSelf();
+    }
+    void DoFree(T* p, unsigned int n) {
+        if (p)
+            mAllocator.deallocate(p, n * sizeof(T));
+    }
+    void DeallocateSelf() {
+        if ((mpCapacity - mpBegin) > 1)
+            DoFree(mpBegin, (unsigned int)(mpCapacity - mpBegin));
+    }
+    void RangeInitialize(const T* pBegin);       // 0x00579a90
+    void RangeInitialize(const T* pBegin, const T* pEnd) {
+        const unsigned int n = (unsigned int)(pEnd - pBegin);
+        AllocateSelf(n + 1);
+        mpEnd = CharStringUninitializedCopy(pBegin, pEnd, mpBegin);
+        *mpEnd = 0;
+    }
+    static T* CharStringUninitializedCopy(const T* pSource, const T* pSourceEnd, T* pDestination) {
+        memcpy(pDestination, pSource, (unsigned int)(pSourceEnd - pSource) * sizeof(T));
+        return pDestination + (pSourceEnd - pSource);
+    }
+    const T* c_str() const { return mpBegin; }
+    int size() const { return (int)(mpEnd - mpBegin); }
+    basic_stringForHeap substr(int pos, int count) const;          // 0x00453d20
+    basic_stringForHeap& assign(const T* pBegin, const T* pEnd);   // 0x00423650
+    basic_stringForHeap& assign(const basic_stringForHeap& x) {
+        if (&x != this)
+            assign(x.mpBegin, x.mpEnd);
+        return *this;
+    }
+    int find(T c, int start) const;                         // 0x008364c0
+};
+typedef basic_stringForHeap<wchar_t> string16ForHeap;
+}  // namespace eastl
+
+struct cPropertyListNameSortForHeap {
+    uint32_t mGroupID;                                // +0x00
+    void* mpResMan;                                   // +0x04
+    eastl::string16ForHeap mNameA;                    // +0x08
+    eastl::string16ForHeap mNameB;                    // +0x18
+};
+
+void FUN_00d180c0(uint32_t* pFirst, int parent, int count, int child, uint32_t value, cPropertyListNameSortForHeap compare);   // 0x00d180c0
+void FUN_00d18180(uint32_t* pFirst, uint32_t* pLast, cPropertyListNameSortForHeap compare);                                   // 0x00d18180
+
 // @ 0x00cd1750
 void* Simulator::cScenarioEditModeInputStrategy::Destroy(uint8_t flags)
 {
@@ -2900,6 +3239,69 @@ u32 SP::cGameEditInputStrategy_s00d1_5440::GetGameplayMarkerTypeFromUI()
     return 0;
 }
 
+// ---- support for the readable rewrite of 0x00d16620 (slice s00d16620) ----
+// The editor property returned by PropertyManager slot 0x30, viewed as the
+// marker-type table holder.  AddRef/Release occupy the first two vtable slots.
+struct cMarkerEditorProperty_s00d16620 {
+    virtual void AddRef();                       // 0x00
+    virtual void Release();                      // 0x04
+    virtual void v08(); virtual void v0c();      // 0x08 / 0x0c
+    virtual void v10(); virtual void v14();      // 0x10 / 0x14
+    virtual void v18();                          // 0x18
+    virtual bool HasMarkerTypes(uint32_t markerType);   // 0x1c
+    virtual void v20(); virtual void v24();      // 0x20 / 0x24
+    virtual void* GetItems(uint32_t markerType);       // 0x28
+};
+
+struct cString8_s00d16620 {
+    char* mpBegin;                               // 0x00
+    char* mpEnd;                                 // 0x04
+    char* mpCapacity;                            // 0x08
+};
+extern "C" cString8_s00d16620* __cdecl ConvertToString8_s00d16620(cString8_s00d16620* out, const void* pItem);  // 0x0093c570
+extern "C" int __cdecl ParseTypeEnum_s00d16620(const char* name) throw();  // 0x00d14600
+
+// @ 0x00d16620
+char FUN_00d16620(uint32_t markerType, int* out)
+{
+    bool result = false;
+    const uint32_t hash = HashStringForMarkerDefs(g_01479b30);
+
+    cPropertyListForMarkerDefs* pBase = 0;
+    if (SP_PropertyManagerForMarkerDefs()->GetPropertyList(hash, &pBase)) {
+        cMarkerEditorProperty_s00d16620* pProp = (cMarkerEditorProperty_s00d16620*)pBase;
+        if (pProp->HasMarkerTypes(markerType)) {
+            unsigned char* items = (unsigned char*)pProp->GetItems(markerType);
+            if (items != 0) {
+                unsigned short flags = *(unsigned short*)(items + 0x10) & 0x30;
+                int count;
+                if (flags == 0)
+                    count = (*(unsigned short*)(items + 0x12) != 0) ? 1 : 0;
+                else
+                    count = *(int*)(items + 8);
+
+                if (count <= 0x60) {
+                    unsigned char* data = (flags != 0) ? *(unsigned char**)items : items;
+                    if (count > 0 && data != 0) {
+                        int n = 0;
+                        for (int i = 0; i < count; i += 3, data += 0x30) {
+                            cString8_s00d16620 s;
+                            cString8_s00d16620* ps = ConvertToString8_s00d16620(&s, data + 0x10);
+                            out[n] = ParseTypeEnum_s00d16620(ps->mpBegin);
+                            if (ps->mpCapacity - ps->mpBegin > 1 && ps->mpBegin != 0)
+                                operator_delete__(ps->mpBegin);
+                            ++n;
+                        }
+                    }
+                    result = true;
+                }
+            }
+        }
+        pBase->Release();
+    }
+    return result;
+}
+
 // Closest attempt. `p += 0x18` is retail's `add esi, 0x18`. The two stack
 // stores `mov [esp+0x10], eax` and `mov [esp+0x14], edx` are still swapped.
 
@@ -2940,6 +3342,102 @@ void __fastcall cStrCmp_Destroy(cStrCmp* p)
     if ((int)(((char*)p->mStr08.mpCap - (char*)p->mStr08.mpBegin) & 0xfffffffe) > 2
         && p->mStr08.mpBegin != 0)
         operator delete[](p->mStr08.mpBegin);
+}
+
+// @ 0x00d16820
+u32 cGameEditInputStrategyForMarkerDefs::FUN_00d16820()
+{
+    u32 markerType = GetGameplayMarkerTypeFromUI();
+    u32 classId = GetGameplayMarkerClassId(markerType);
+
+    AutoRefCountForMarkerDefs<cPropertyListForMarkerDefs> properties;
+    if (SP_PropertyManagerForMarkerDefs()->GetPropertyList(HashStringForMarkerDefs(g_01479b30),
+                                                           properties.AsPPTypeParam())) {
+        IWindowForMarkerDefs* pWindow = mLayout.FindWindowByID(0xabc0fff9, true);
+        if (pWindow != 0) {
+            AutoRefCountForMarkerDefs<cIComboBoxForMarkerDefs> combo(pWindow->AsInterface(0x2f5528d9));
+            if (combo) {
+                u32 selection = combo->GetSelection();
+                DefinitionMapForMarkerDefs& definitions = GetNounManagerForMarkerDefs()->mDefinitions;
+
+                DefinitionMapForMarkerDefs::iterator it = definitions.begin();
+                DefinitionMapForMarkerDefs::iterator last = definitions.end();
+                for (u32 match = 0; it != last; ++it) {
+                    if (classId == it->mValue.mClassID) {
+                        if (match == selection)
+                            return it->mValue.mDefinitionID;
+                        ++match;
+                    }
+                }
+            }
+        }
+    }
+    return 0;
+}
+
+// @ 0x00d16960
+void cGameEditInputStrategyForGrid::PopulateLoadDialogGridWithLevels()
+{
+    gEditorFlag21 = 0;
+    mGridFileList->v16c();
+
+    EA::ResourceMan::IResourceManagerForGrid* pManager = GetManagerForGrid();
+    int nRow = 0;
+
+    {
+        EA::ResourceMan::KeyVecForGrid keys;
+        keys.mpBegin = 0;
+        keys.mpEnd = 0;
+        keys.mpCapacity = 0;
+
+        EA::ResourceMan::KeyFilterForGrid filter;
+        filter.mpVtbl = g_013f662c;
+        filter.mGroupID = 0x047b8300u;
+        filter.mTypeID = 0x02412c19u;
+        pManager->GetRecordKeyList(&keys, &filter, 0);
+
+        EA::ResourceMan::KeyForGrid* pKey = keys.mpBegin;
+        for (; pKey != keys.mpEnd; ++pKey, ++nRow) {
+            string16ForGrid name;
+            pManager->GetFileName(pKey, &name);
+            mGridFileList->v1a4(0, nRow, name.c_str(), 0, 1, 0);
+        }
+
+        filter.mpVtbl = g_013eb394;
+        if (keys.mpBegin) {
+            if (((int*)keys.mpBegin)[-1]) operator delete[](keys.mpBegin);
+        }
+    }
+
+    {
+        EA::ResourceMan::KeyVecForGrid keys;
+        keys.mpBegin = 0;
+        keys.mpEnd = 0;
+        keys.mpCapacity = 0;
+
+        EA::ResourceMan::KeyFilterForGrid filter;
+        filter.mpVtbl = g_013f662c;
+        filter.mGroupID = 0x3981db81u;
+        filter.mTypeID = 0x02412c19u;
+        pManager->GetRecordKeyList(&keys, &filter, 0);
+
+        EA::ResourceMan::KeyForGrid* pKey = keys.mpBegin;
+        for (; pKey != keys.mpEnd; ++pKey, ++nRow) {
+            string16ForGrid name;
+            pManager->GetFileName(pKey, &name);
+            mGridFileList->v1a4(0, nRow, name.c_str(), 0, 1, 0);
+        }
+
+        filter.mpVtbl = g_013eb394;
+        if (keys.mpBegin) {
+            if (((int*)keys.mpBegin)[-1]) operator delete[](keys.mpBegin);
+        }
+    }
+
+    mGridFileList->v1f0(0, 0, 1, 0);
+    mGridFileList->v08c(0);
+    mGridFileList->v088(0);
+    mGridFileList->va8(0, 0);
 }
 
 // @ 0x00d16b90
@@ -3200,6 +3698,100 @@ void cGameEditInputStrategy_s00d1_6f40::CommitChangesToGameplayMarker(cGameEditM
         selectedText.mpObject->v04();
 }
 
+// Support for 0x00d17550 (slice s00d16f40): the marker value's text-edit control.
+struct WStringForMarkers {
+    wchar_t* mpBegin;
+    wchar_t* mpEnd;
+    wchar_t* mpCapacity;
+    void*    mAllocator;
+    void sprintf(const wchar_t* fmt, ...);                    // 0x0041e050
+};
+namespace EA { namespace UTFWinControls {
+class WinTextEditForMarkers {
+public:
+    char      mPad00[0x20c];
+    cUiObjectB mText;                                         // +0x20c
+    WinTextEditForMarkers* Construct();                       // 0x0098c110  WinTextEdit::WinTextEdit
+};
+} }
+
+// @ 0x00d17550
+void cGameEditInputStrategy_s00d1_6f40::AddGameplayMarkerValue(int type, uint32_t color, int* value,
+                                                               float* posX, float* posY)
+{
+    if (type == 1) {
+        FUN_00d15780(type, posX, posY);
+
+        cUiObject* win = mLayout.FindWindowByID((uint32_t)type, 1);
+        if (win == 0)
+            return;
+        cUiObject* text = win->v0c(0x2f5528d9);
+        if (text == 0)
+            return;
+        text->v00();
+        text->v20(0x13f0270);                      // L"false"
+        text->v20(0x13f023c);                      // L"true"
+        text->v44(*value == 1, 0);
+        text->v04();
+        return;
+    }
+
+    EA::UTFWinControls::WinTextEditForMarkers* edit =
+        (EA::UTFWinControls::WinTextEditForMarkers*)AllocAligned(0x658, 8, "UI/WinTextEdit",
+            (EA::Allocator::ICoreAllocator*)GetDefaultAllocator_009512c0());
+    cUiObjectB* text = 0;
+    if (edit != 0) {
+        if (edit->Construct() != 0) {
+            text = &edit->mText;
+            if (text != 0)
+                text->v00();
+        }
+    }
+
+    float rect[4];
+    rect[0] = 0.0f;
+    rect[1] = 0.0f;
+    rect[2] = 60.0f;                               // 0x013ebc4c
+    rect[3] = 20.0f;                               // 0x013eecd8
+    text->v10()->v60(rect);
+    text->v20(0, 0xff000000);
+    text->v20(1, 0xffffffff);
+    text->v20(2, 0xff777777);
+    text->v20(3, 0xffffffff);
+    text->v20(4, 0xffffffff);
+    text->v20(5, 0xff43a2ff);
+    text->v20(6, 0xff000000);
+    text->v20(7, 0xff000000);
+    text->v18(0x15a4361);
+
+    WStringForMarkers label;
+    label.mpBegin = (wchar_t*)g_1667bac;
+    label.mpEnd = (wchar_t*)g_1667bac;
+    label.mpCapacity = (wchar_t*)g_1667bac + 1;
+    if (type == 9 || type == 10)
+        label.sprintf(L"%d", *value);
+    else if (type == 13)
+        label.sprintf(L"%f", (double)*(float*)value);
+    else
+        label.sprintf(L"%d", *value);
+
+    text->v10()->v80(label.mpBegin);
+    text->v30(0.25f);                              // 0x013eb8a0
+    text->v94(0, 0);
+    text->v44(0x54, 1);
+    text->v40(0);
+    text->vc0(10);
+    text->v10()->v64(*posX, *posY);
+    text->v10()->v54(color);
+    text->v10()->v90();
+    text->v10()->v50(color);
+    *posX += 80.0f;                                // 0x014763c4
+    mpScrollBarA8->vd8(text->v10());
+    if (label.mpCapacity - label.mpBegin > 1 && label.mpBegin != 0)
+        operator_delete__(label.mpBegin);
+    text->v04();
+}
+
 // @ 0x00d178a0
 void cGameEditInputStrategy_s00d1_78a0::DoObjectManipulation(uint32_t action, cUiObject_s00d1_78a0* message)
 {
@@ -3401,6 +3993,241 @@ void AdjustHeap(uint32_t* first, uint32_t* last, cPropertyListNameSort_s00d1_78a
     uint32_t value = *(last - 1);
     *(last - 1) = *first;
     AdjustHeapHole(first, 0, (int)(last - first) - 1, 0, value, compare);
+}
+
+// ---- support for the two editor-dialog functions moved from slice s00d18200 ----
+// Local stand-ins: the real UTFWin/eastl types are not described by this build's headers.
+struct IWindow_s00d18860 {
+    virtual void AddRef();                       // +0x00
+    virtual void Release();                      // +0x04
+    virtual void v08();                          // +0x08
+    virtual void* Cast(uint32_t typeID);         // +0x0c
+};
+
+// An object whose +0x5c slot is its highlight colour.
+class IHighlightable_s00d18860 {
+public:
+    PV16 PV4 PV2 PV                              // +0x00 .. +0x58
+    virtual void SetHighlight(int value);        // +0x5c
+};
+
+// A property row of one of the editor lists; rows are threaded through +0x00.
+class cPropertyRow_s00d18860 : public IHighlightable_s00d18860 {
+public:
+    cPropertyRow_s00d18860* mpNext;              // +0x00
+};
+
+// Window slots used to walk the property rows.
+class IWindowProperties_s00d18860 {
+public:
+    PV16 PV16 PV8 PV8 PV2 PV                     // +0x00 .. +0xc8
+    virtual cPropertyRow_s00d18860* GetFirstProperty();   // +0xcc
+    virtual cPropertyRow_s00d18860* GetLastProperty();    // +0xd0
+};
+
+// Node of the temporary list the highlight pass walks.
+struct cWindowListNode_s00d18860 {
+    cWindowListNode_s00d18860* mpNext;           // +0x00
+    cWindowListNode_s00d18860* mpPrev;           // +0x04
+    IWindow_s00d18860* mpWindow;                 // +0x08
+};
+
+static cWindowListNode_s00d18860* NewWindowListNode_s00d18860()
+{
+    return (cWindowListNode_s00d18860*)operator new[](0xc, "Simulator", 0, 0,
+        "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
+        0xd1);
+}
+
+// eastl::string16 as reconstructed for GetSaveFileName.
+namespace eastl {
+struct string16_s00d18860 {
+    wchar_t* mpBegin;                            // +0x00
+    wchar_t* mpEnd;                              // +0x04
+    wchar_t* mpCapacity;                         // +0x08
+
+    string16_s00d18860() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    const wchar_t* c_str() const { return mpBegin; }
+    int size() const { return (int)(mpEnd - mpBegin); }
+    string16_s00d18860 substr(int pos, int count) const;              // 0x00453d20
+    string16_s00d18860& assign(const string16_s00d18860& x);          // 0x00423650
+    int find(wchar_t c, int start) const;                              // 0x008364c0
+};
+}
+
+// The level-name edit box the save-file name is read from.
+struct IWinTextEdit_s00d18860 {
+    virtual void AddRef();                       // +0x00
+    virtual void Release();                      // +0x04
+    virtual void v08();                          // +0x08
+    virtual void* Cast(uint32_t typeID);         // +0x0c
+    PV16                                         // +0x10 .. +0x4c
+    virtual int IsVisible();                     // +0x50
+    PV                                           // +0x54
+    virtual void GetText(eastl::string16_s00d18860* pText, int arg);  // +0x58
+    PV                                           // +0x5c
+    virtual void SetText(const wchar_t* pText, int arg);              // +0x60
+};
+
+template <class T> struct AutoRefCount_s00d18860 {
+    T* mpObject;
+    AutoRefCount_s00d18860() : mpObject(0) {}
+    AutoRefCount_s00d18860(T* p) : mpObject(p) { if (mpObject) mpObject->AddRef(); }
+    ~AutoRefCount_s00d18860() { if (mpObject) mpObject->Release(); }
+    AutoRefCount_s00d18860& operator=(T* p) {
+        if (p != mpObject) {
+            T* const t = mpObject;
+            if (p) p->AddRef();
+            mpObject = p;
+            if (t) t->Release();
+        }
+        return *this;
+    }
+    T* operator->() const { return mpObject; }
+    operator T*() const { return mpObject; }
+};
+
+struct cSPUILayout_s00d18860 {
+    IWindow_s00d18860* FindWindowByID(uint32_t controlID, bool recursive);   // 0x008105b0
+};
+
+struct cGameEditInputStrategy_s00d18860 {
+    AutoRefCount_s00d18860<IWinTextEdit_s00d18860> mLevelNameTextEdit;  // +0x78
+    cSPUILayout_s00d18860 mLayout;                                    // +0xe0
+
+    void SetButtonHighlight(IWindow_s00d18860* pButton);                                // 0x00d18860
+    bool GetSaveFileName(eastl::string16_s00d18860* pOutName, bool bAppendExtension);    // 0x00d18b40
+};
+
+wchar_t* WStr_Format_s00d18860(wchar_t* pDestination, const wchar_t* pFormat, ...);  // 0x0041e050
+
+// @ 0x00d18860
+void cGameEditInputStrategy_s00d18860::SetButtonHighlight(IWindow_s00d18860* pButton)
+{
+    static const uint32_t kWindowIDs[4] = { 0xf005f487, 0x15cfe1c, 0xf005f487, 0x147adb6 };
+
+    cWindowListNode_s00d18860 head;                 // list sentinel
+    head.mpNext = &head;
+    head.mpPrev = &head;
+    head.mpWindow = 0;
+
+    IWindow_s00d18860* pWindows[4];
+    cWindowListNode_s00d18860* pTail = &head;
+    for (int i = 0; i < 4; ++i)
+    {
+        IWindow_s00d18860* pWindow = mLayout.FindWindowByID(kWindowIDs[i], true);
+        pWindows[i] = pWindow;
+        if (pWindow)
+            pWindow->AddRef();
+        cWindowListNode_s00d18860* pNode = NewWindowListNode_s00d18860();
+        pNode->mpWindow = pWindow;
+        pNode->mpNext = &head;
+        pNode->mpPrev = pTail;
+        pTail->mpNext = pNode;
+        pTail = pNode;
+    }
+
+    for (cWindowListNode_s00d18860* pNode = head.mpNext; pNode != &head; pNode = pNode->mpNext)
+    {
+        IWindow_s00d18860* pWindow = pNode->mpWindow;
+        if (pWindow == 0)
+            continue;
+        pWindow->AddRef();
+        IWindowProperties_s00d18860* pProperties = (IWindowProperties_s00d18860*)pWindow;
+        cPropertyRow_s00d18860* pLastRow = pProperties->GetLastProperty();
+        for (cPropertyRow_s00d18860* pRow = pProperties->GetFirstProperty(); pRow != pLastRow; pRow = pRow->mpNext)
+            pRow->SetHighlight(-1);
+        pWindow->Release();
+    }
+
+    if (pButton != 0)
+        ((IHighlightable_s00d18860*)pButton)->SetHighlight(0xffffc4ec);
+    for (int i = 3; i >= 0; --i)
+    {
+        if (pWindows[i] != 0)
+            pWindows[i]->Release();
+    }
+
+    // free the temporary list
+    cWindowListNode_s00d18860* pNode = head.mpNext;
+    while (pNode != &head)
+    {
+        cWindowListNode_s00d18860* pNext = pNode->mpNext;
+        if (pNode->mpWindow != 0)
+            pNode->mpWindow->Release();
+        operator delete(pNode);
+        pNode = pNext;
+    }
+
+    if (pButton != 0)
+        pButton->Release();
+}
+
+// @ 0x00d18b40
+bool cGameEditInputStrategy_s00d18860::GetSaveFileName(eastl::string16_s00d18860* pOutName, bool bAppendExtension)
+{
+    IWinTextEdit_s00d18860* pEdit = mLevelNameTextEdit;
+    if (!pEdit->IsVisible())
+        return false;
+
+    eastl::string16_s00d18860 text;
+    pEdit->GetText(&text, 0);
+
+    int dot = -1;
+    for (const wchar_t* p = text.mpBegin; p != text.mpEnd; ++p)
+    {
+        if (*p == L'.')
+        {
+            dot = (int)(p - text.mpBegin);
+            break;
+        }
+    }
+
+    eastl::string16_s00d18860 stem;
+    if (dot != -1)
+    {
+        eastl::string16_s00d18860 head = text.substr(0, dot);
+        stem.assign(head);
+        if (head.find(L'<', 0) != -1 || head.find(L'>', 0) != -1)
+            return false;
+    }
+    else
+        stem.assign(text);
+
+    if (bAppendExtension)
+    {
+        WStr_Format_s00d18860(pOutName->mpBegin, L"%s.lvl", stem.mpBegin);
+        pEdit->SetText(pOutName->mpBegin, 0);
+    }
+    else
+        pOutName->assign(stem);
+
+    return true;
+}
+
+// @ 0x00d18cd0
+void FUN_00d18cd0(uint32_t* pFirst, uint32_t* pLast, cPropertyListNameSortForHeap compare)
+{
+    const int count = (int)(pLast - pFirst);
+    if (count >= 2)
+    {
+        int parent = ((count - 2) >> 1) + 1;
+        do
+        {
+            --parent;
+            FUN_00d180c0(pFirst, parent, count, parent, pFirst[parent], compare);
+        } while (parent != 0);
+    }
+}
+
+// @ 0x00d18d60
+void FUN_00d18d60(uint32_t* pFirst, uint32_t* pLast, cPropertyListNameSortForHeap compare)
+{
+    while ((pLast - pFirst) > 1)
+    {
+        FUN_00d18180(pFirst, pLast, compare);
+        --pLast;
+    }
 }
 
 // @ 0x00d18df0

@@ -460,6 +460,7 @@ void hkBeginConstraints(const hkConstraintQueryIn_s0109_8e50& in, void* out, int
 
 // ---- items of slice s0109c3b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" __declspec(dllimport) void __stdcall LeaveCriticalSection(void* cs);   // kernel32, IAT 0x013cc2dc
+extern "C" __declspec(dllimport) void __stdcall DeleteCriticalSection(void* cs); // kernel32
 float g_14a1f98 = 3.40282e+38f;              // 0x014a1f98
 extern "C" void* __cdecl memcpy(void* dst, const void* src, uint size);
 void* FUN_010fc180(void* a, void* b, void* c);        // 0x010fc180
@@ -504,6 +505,352 @@ struct MtEntityEntityBroadPhaseListener { void addCollisionPair(int* pair); void
 #else
 #endif
 // ---- items of slice s0109e8e0 end
+
+// ---- support for hkEntityFire* (0x0109e730/0x0109e790/0x0109e850) -------------------------------
+template <typename T> class hkArray_s0109_e730 { public: T* m_data; int32_t m_size; int32_t m_capacityAndFlags; };
+class hkEntity_s0109_e730;
+class hkEntityListener_s0109_e730 {
+public:
+	virtual void entityListener00() {}
+	virtual void entityRemovedCallback(hkEntity_s0109_e730* e) {}
+	virtual void entityListener08() {}
+	virtual void entityActivatedCallback(hkEntity_s0109_e730* e) {}
+	virtual void entityDeactivatedCallback(hkEntity_s0109_e730* e) {}
+};
+struct hkCollisionListener_s0109_e850 {
+	virtual void collisionAddedCallback(void* event) {}
+	virtual void collisionRemovedCallback(void* event) {}
+};
+struct hkContactPointConfirmedEvent_s0109_e850 { void* m_bodyA; void* m_bodyB; void* m_callbackFiredFrom; /* +8 */ };
+class hkEntity_s0109_e730 {
+public:
+	uint8_t m_pad0[0x9c];
+	hkArray_s0109_e730<hkCollisionListener_s0109_e850*> m_collisionListeners;  // +0x9c
+	uint8_t m_padA8[0xb4 - 0xa8];
+	hkArray_s0109_e730<hkEntityListener_s0109_e730*> m_entityListeners;        // +0xb4
+};
+// ---- end support for hkEntityFire* -----------------------------------------------------------
+
+// ---- support for hkWorldOperationQueue::~hkWorldOperationQueue (0x0109b420) -------------------
+struct hkWorldOperationQueue_s0109_b420 {
+    void* m_ops;                 // +0x00
+    int   m_numOps;              // +0x04
+    int   m_opsCapacityFlags;    // +0x08
+    void* m_ctx;                 // +0x0c
+    void* m_delayedOps;          // +0x10
+    int   m_numDelayedOps;       // +0x14
+    int   m_delayCapacityFlags;  // +0x18
+    uint8_t m_deferring;         // +0x1c
+    uint8_t pad1d[3];
+    char  m_criticalSection[0x20]; // +0x20
+    ~hkWorldOperationQueue_s0109_b420();
+};
+// ---- end support for hkWorldOperationQueue dtor ----------------------------------------------
+
+// ---- support for hkWorldOperationUtil::removeIsland (0x0109fd50) ------------------------------
+template <class T> class hkArray_s0109_fd50 { public: T* m_data; int m_size; int m_capacityAndFlags; };
+class hkSimulationIsland_s0109_fd50 {
+public:
+    uint8_t m_pad00[0x20];
+    uint16_t m_storageIndex;          // +0x20
+    uint16_t m_dirtyListIndex;        // +0x22
+    uint8_t m_pad24[0x29 - 0x24];
+    uint8_t m_active;                 // +0x29
+};
+class hkWorld_s0109_fd50 {
+public:
+    uint8_t m_pad0[0x38];
+    hkArray_s0109_fd50<hkSimulationIsland_s0109_fd50*> m_activeSimulationIslands;    // +0x38
+    hkArray_s0109_fd50<hkSimulationIsland_s0109_fd50*> m_inactiveSimulationIslands;  // +0x44
+    hkArray_s0109_fd50<hkSimulationIsland_s0109_fd50*> m_dirtySimulationIslands;     // +0x50
+};
+// ---- end support for removeIsland -------------------------------------------------------------
+
+// ---- support for FUN_01099be0 (0x01099be0) -----------------------------------------------------
+struct hkPointerMapStub_s0109_9be0 {
+    char mData[12];
+    void Init();                        // 0x0107de00 (thiscall)
+    void Destroy();                     // 0x0107de50 (thiscall)
+    void Reserve(int size);             // 0x0107e5b0 (thiscall)
+    void Insert(void* key, void* value);// 0x0107de70 (thiscall)
+    int  Find(void* key);               // 0x0107def0 (thiscall)
+};
+struct hkProcessCollisionOutput_s0109_9be0 {
+    void*   m_contactMgr;
+    char    m_pad04[0x30 - 0x04];
+    char    m_scratch[0x3034 - 0x30];
+    uint32_t m_earlyOutDistanceOrMax;
+    char    m_pad3038[0x3040 - 0x3038];
+    int32_t m_contactPointCount;
+};
+typedef void (__fastcall *hkCollideFunc_s0109_9be0)(void* self, void* unusedEdx, void* pair, void* input, void* output);
+struct hkMemory_s0109_9be0 {
+    void* vtable;
+    int32_t m_o04;
+    int32_t m_o08;
+    int32_t m_o0c;
+};
+extern hkMemory_s0109_9be0* g_hkMemory_s0109_9be0;   // 0x016e4178
+// ---- end support for FUN_01099be0 -------------------------------------------------------------
+
+// ---- support for hkWorldOperationUtil::removeConstraintImmediately / addEntitySI ----------------
+template <class T> class hkArray_s0109_f870 { public: T* m_data; int m_size; int m_capacityAndFlags; };
+struct hkConstraintInstance_s0109_f870 { void fixNullEntities(); };
+struct hkReferencedObject_s0109_f870 { uint16_t m_memSizeAndFlags; uint16_t m_referenceCount; virtual ~hkReferencedObject_s0109_f870() {} };
+struct hkMemory_s0109_f870 {
+    virtual void* allocate(unsigned, unsigned);
+    virtual void* allocateChunk(int nbytes, int cl);
+    static hkMemory_s0109_f870* s_instance;
+    int m_outOfMemoryFlag;
+};
+extern hkMemory_s0109_f870* g_hkMemory_s0109_f870;   // 0x016e4178
+class hkEntity_s0109_f870 {
+public:
+    char m_pad0[8];
+    void* m_world;                    // +8
+    char m_pad1[0x99 - 0xc];
+    uint8_t m_isFixed;                // +0x99
+};
+class hkSimulationIsland_s0109_f870 {
+public:
+    char m_pad0[0x20];
+    uint16_t m_storageIndex;          // +0x20
+    uint16_t m_dirtyListIndex;        // +0x22
+    char m_pad24[0x29 - 0x24];
+    uint8_t m_activeMark;             // +0x28
+    uint8_t m_active;                 // +0x29
+    void internalAddEntity(hkEntity_s0109_f870* e);   // 0x010A2250
+    void construct(void* world);                       // 0x010A2810
+};
+class hkWorld_s0109_f870 {
+public:
+    char m_pad0[0x30];
+    hkSimulationIsland_s0109_f870* m_fixedIsland;      // +0x30
+    char m_pad1[0x38 - 0x34];
+    hkArray_s0109_f870<hkSimulationIsland_s0109_f870*> m_activeSimulationIslands;    // +0x38
+    hkArray_s0109_f870<hkSimulationIsland_s0109_f870*> m_inactiveSimulationIslands;  // +0x44
+    hkArray_s0109_f870<hkSimulationIsland_s0109_f870*> m_dirtySimulationIslands;     // +0x50
+    char m_pad2[0x88 - 0x5c];
+    int m_pendingOperationQueueCount;                   // +0x88
+    int m_criticalOperationsLockCount;                  // +0x8c
+    char m_pad3[0x94 - 0x90];
+    uint8_t m_blockExecutingPendingOperations;          // +0x94
+    char m_pad4[0xb4 - 0x95];
+    uint8_t m_wantSimulationIslands;                    // +0xb4
+    char m_pad5[0x100 - 0xb5];
+    void* m_constraintListenersData;                    // +0x100
+    void executePendingOperations();                    // 0x01082BF0
+};
+static inline void hkWorld_leaveCritical_s0109f870(hkWorld_s0109_f870* world)
+{
+    int n = world->m_criticalOperationsLockCount - 1;
+    world->m_criticalOperationsLockCount = n;
+    if (n == 0 && world->m_pendingOperationQueueCount != 0 && world->m_blockExecutingPendingOperations == 0)
+        world->executePendingOperations();
+}
+struct hkWorldConstraintUtil_s0109_f870 { static void removeConstraint(hkConstraintInstance_s0109_f870* c); };
+struct hkWorldCallbackUtil_s0109_f870 { static void fireConstraintRemoved(hkWorld_s0109_f870* w, hkConstraintInstance_s0109_f870* c); };
+static inline void hkWorldOperationUtil_pushIsland_s0109f870(hkArray_s0109_f870<hkSimulationIsland_s0109_f870*>& a, hkSimulationIsland_s0109_f870* island)
+{
+    a.m_data[a.m_size] = island;
+    a.m_size = a.m_size + 1;
+}
+// ---- end support for s0109f870 helpers --------------------------------------------------------
+
+// ---- support for hkWorldOperationQueue::push (0x0109afe0) ---------------------------------------
+template <class T> class hkArray_s0109_afe0 { public: T* m_data; int m_size; int m_capacityAndFlags; };
+extern "C" void hkArrayUtil_reserveMore_s0109afe0(void* array, int sizeElem);   // 0x0107f530
+extern "C" void* hkString_memCpy_s0109afe0(void* dst, const void* src, unsigned int n); // 0x0107f440
+extern "C" void hkCriticalSection_enter_s0109afe0(void* cs);                    // 0x0107f820
+extern "C" void hkCriticalSection_leave_s0109afe0(void* cs);                    // LeaveCriticalSection
+struct hkRefBase_s0109_afe0 {
+    virtual void* dtor(unsigned int flags);
+    uint16_t m_memSizeAndFlags;
+    uint16_t m_referenceCount;
+    void removeReference();
+};
+struct hkWorldObject_s0109_afe0 : public hkRefBase_s0109_afe0 {};
+static inline void hkWorldObject_addRef_s0109afe0(hkWorldObject_s0109_afe0* o)
+{
+    if (o->m_memSizeAndFlags != 0) ++o->m_referenceCount;
+}
+struct hkWorldOperation_s0109_afe0 {
+    uint8_t m_type; uint8_t pad01[3];
+    void* m_p1; void* m_p2; void* m_p3; void* m_p4;
+};
+struct hkMemory_s0109_afe0 {
+    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
+    virtual void* allocate(unsigned size, unsigned align);   // +0x10
+    virtual void deallocate(void* p, unsigned size, unsigned align);
+};
+extern hkMemory_s0109_afe0* g_hkMemory_s0109_afe0;   // 0x016e4178
+struct hkWorldOperationQueue_s0109_afe0 {
+    hkWorldOperation_s0109_afe0* m_ops;    // +0
+    int m_numOps;                          // +4
+    int m_opsCapacityFlags;                // +8
+    void* m_ctx;                           // +0xc
+    hkWorldOperation_s0109_afe0* m_delayedOps; // +0x10
+    int m_numDelayedOps;                   // +0x14
+    int m_delayCapacityFlags;              // +0x18
+    uint8_t m_deferring;                   // +0x1c
+    uint8_t pad1d[3];
+    char m_criticalSection[0x20];          // +0x20
+    void push(const hkWorldOperation_s0109_afe0& op);
+};
+// ---- end support for push ---------------------------------------------------------------------
+
+// ---- support for hkWorldOperationQueue::executeAllPending (0x0109b490) --------------------------
+enum { HK_MEMORY_CLASS_UNKNOWN4_s0109b490 = 4, HK_MEMORY_CLASS_AABB_s0109b490 = 0x24 };
+typedef int hkBool_s0109_b490;
+enum hkEntityActivation_s0109_b490 { HK_ENTITY_ACTIVATION_DO_NOT_ACTIVATE = 0, HK_ENTITY_ACTIVATION_DO_ACTIVATE = 1 };
+template <typename T> class hkArray_s0109_b490 {
+public:
+    T* m_data; int m_size; int m_capacityAndFlags;
+    hkArray_s0109_b490() {}
+    hkArray_s0109_b490(T* d, int s, int c) : m_data(d), m_size(s), m_capacityAndFlags(c) {}
+    void swap(hkArray_s0109_b490& o) { T* d=m_data; m_data=o.m_data; o.m_data=d; int s=m_size; m_size=o.m_size; o.m_size=s; int c=m_capacityAndFlags; m_capacityAndFlags=o.m_capacityAndFlags; o.m_capacityAndFlags=c; }
+    void insertAt(int i, const hkArray_s0109_b490<T>& src);
+};
+template <typename T, int N> class hkInplaceArray_s0109_b490 : public hkArray_s0109_b490<T> { public: hkInplaceArray_s0109_b490() : hkArray_s0109_b490<T>(m_storage, 0, N) {} T m_storage[N]; };
+struct hkReferencedObject_s0109_b490 { uint16_t m_memSizeAndFlags; uint16_t m_referenceCount; void removeReference(); void addReference(); virtual ~hkReferencedObject_s0109_b490() {} };
+struct hkVector4_s0109_b490 { float m_q[4]; };
+struct hkQuaternion_s0109_b490;
+struct hkAabb_s0109_b490;
+class hkWorld_s0109_b490; class hkEntity_s0109_b490; class hkPhantom_s0109_b490; class hkRigidBody_s0109_b490; class hkAction_s0109_b490; class hkConstraintInstance_s0109_b490;
+struct hkShape_s0109_b490 : public hkReferencedObject_s0109_b490 {};
+struct Op_s0109_b490 {
+    uint8_t m_type; uint8_t m_b1, m_b2;
+    void* m_a;
+    union { void* m_b; uint16_t m_count; struct { uint8_t m_x, m_y, m_z; } m_u; uint32_t m_w8; };
+    uint32_t m_w0c; uint32_t m_w10;
+    hkEntity_s0109_b490* entity() const { return (hkEntity_s0109_b490*)m_a; }
+    hkEntity_s0109_b490* entityB() const { return (hkEntity_s0109_b490*)m_b; }
+    hkRigidBody_s0109_b490* body() const { return (hkRigidBody_s0109_b490*)m_a; }
+    hkPhantom_s0109_b490* phantom() const { return (hkPhantom_s0109_b490*)m_a; }
+    hkAction_s0109_b490* action() const { return (hkAction_s0109_b490*)m_a; }
+    hkConstraintInstance_s0109_b490* constraint() const { return (hkConstraintInstance_s0109_b490*)m_a; }
+    hkShape_s0109_b490* shape() const { return (hkShape_s0109_b490*)m_b; }
+    hkEntity_s0109_b490** entities() const { return (hkEntity_s0109_b490**)m_a; }
+    hkPhantom_s0109_b490** phantoms() const { return (hkPhantom_s0109_b490**)m_a; }
+};
+enum OpType_s0109_b490 {
+    OP_ADD_ENTITY=1, OP_REMOVE_ENTITY=2, OP_UPDATE_ENTITY_BP=3, OP_SET_RIGID_BODY_MOTION_TYPE=4, OP_SET_SHAPE=5,
+    OP_ADD_ENTITY_BATCH=6, OP_REMOVE_ENTITY_BATCH=7, OP_ADD_CONSTRAINT=8, OP_REMOVE_CONSTRAINT=9,
+    OP_ADD_ACTION=10, OP_REMOVE_ACTION=11, OP_MERGE_ISLANDS=12, OP_ADD_PHANTOM=13, OP_REMOVE_PHANTOM=14,
+    OP_ADD_PHANTOM_BATCH=15, OP_REMOVE_PHANTOM_BATCH=16, OP_UPDATE_PHANTOM_AABB=17,
+    OP_UPDATE_FILTER_ON_ENTITY=18, OP_UPDATE_FILTER_ON_PHANTOM=19, OP_UPDATE_FILTER_ON_WORLD=20,
+    OP_UPDATE_MOVED_BODY_INFO=21, OP_RESET_COLLISION_INFO=22, OP_SET_POSITION_AND_ROTATION=23,
+    OP_SET_LINEAR_VELOCITY=24, OP_SET_ANGULAR_VELOCITY=25, OP_APPLY_LINEAR_IMPULSE=26,
+    OP_APPLY_POINT_IMPULSE=27, OP_APPLY_ANGULAR_IMPULSE=28, OP_ACTIVATE_REGION=31, OP_ACTIVATE_ENTITY=32,
+    OP_DEACTIVATE_ENTITY=33, OP_SET_PHANTOM_SHAPE=34
+};
+class hkWorldObject_s0109_b490 : public hkReferencedObject_s0109_b490 { public: virtual void woSlot1(); virtual void setShape(hkShape_s0109_b490*); hkWorld_s0109_b490* m_world; };
+class hkMotion_s0109_b490 {
+public:
+    virtual void m0(); virtual void m1(); virtual void m2(); virtual void m3(); virtual void m4(); virtual void m5();
+    virtual void m6(); virtual void m7(); virtual void m8(); virtual void m9(); virtual void m10(); virtual void m11();
+    virtual void m12(); virtual void m13(); virtual void m14(); virtual void m15(); virtual void m16(); virtual void m17();
+    virtual void m18(); virtual void m19(); virtual void m20(); virtual void m21();
+    virtual void setLinearVelocity(const hkVector4_s0109_b490&);
+    virtual void setAngularVelocity(const hkVector4_s0109_b490&);
+    virtual void applyLinearImpulse(const hkVector4_s0109_b490&);
+    virtual void applyPointImpulse(const hkVector4_s0109_b490&, const hkVector4_s0109_b490&);
+    virtual void applyAngularImpulse(const hkVector4_s0109_b490&);
+};
+class hkEntity_s0109_b490 : public hkWorldObject_s0109_b490 {
+public:
+    char m_pad0c[0x58-0xc]; hkMotion_s0109_b490* m_motion; void* m_simulationIsland;
+    char m_pad60[0x99-0x60]; uint8_t m_fixed;
+    void activate(); void deactivate();
+};
+class hkPhantom_s0109_b490 : public hkWorldObject_s0109_b490 { public: void updateBroadPhase(const hkAabb_s0109_b490&); };
+class hkRigidBody_s0109_b490 : public hkEntity_s0109_b490 { public:
+    void setMotionType(int,int,int); void setPositionAndRotation(const hkVector4_s0109_b490&, const hkQuaternion_s0109_b490&);
+    static void updateBroadphaseAndResetCollisionInformationOfWarpedBody(hkEntity_s0109_b490*);
+};
+class hkAction_s0109_b490 : public hkReferencedObject_s0109_b490 { public: virtual void aSlot1(); virtual void aSlot2(); virtual void getEntities(hkArray_s0109_b490<hkEntity_s0109_b490*>&); hkWorld_s0109_b490* m_world; void* m_island; };
+class hkConstraintInstance_s0109_b490 : public hkReferencedObject_s0109_b490 { public: void* m_owner; void* m_data; hkEntity_s0109_b490* m_entities[2]; };
+class hkSimulation_s0109_b490 { public:
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5();
+    virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void resetCollisionInformationForEntities(hkEntity_s0109_b490**, int, hkWorld_s0109_b490*);
+};
+class hkWorld_s0109_b490 : public hkReferencedObject_s0109_b490 {
+public:
+    hkSimulation_s0109_b490* m_simulation; char m_pad[0x9c-0x8]; int m_pendingOperationQueueCount;
+    hkEntity_s0109_b490* addEntity(hkEntity_s0109_b490*, hkEntityActivation_s0109_b490); hkBool_s0109_b490 removeEntity(hkEntity_s0109_b490*);
+    hkPhantom_s0109_b490* addPhantom(hkPhantom_s0109_b490*); void removePhantom(hkPhantom_s0109_b490*);
+    void activateRegion(const hkAabb_s0109_b490&);
+    void updateCollisionFilterOnEntity(hkEntity_s0109_b490*, int, int);
+    void updateCollisionFilterOnPhantom(hkPhantom_s0109_b490*, int);
+    void addEntityBatch(hkEntity_s0109_b490* const*, int, hkEntityActivation_s0109_b490);
+    hkAction_s0109_b490* addAction(hkAction_s0109_b490*);
+    void removeEntityBatch(hkEntity_s0109_b490* const*, int);
+    void addPhantomBatch(hkPhantom_s0109_b490* const*, int);
+    void removePhantomBatch(hkPhantom_s0109_b490* const*, int);
+    hkConstraintInstance_s0109_b490* addConstraint(hkConstraintInstance_s0109_b490*);
+    hkBool_s0109_b490 removeConstraint(hkConstraintInstance_s0109_b490*);
+    void removeAction(hkAction_s0109_b490*);
+    void updateCollisionFilterOnWorld(int,int);
+};
+struct hkWorldOperationUtil_s0109_b490 {
+    static void updateEntityBP(hkWorld_s0109_b490*, hkEntity_s0109_b490*);
+    static void mergeIslands(hkWorld_s0109_b490*, hkEntity_s0109_b490*, hkEntity_s0109_b490*);
+};
+hkBool_s0109_b490 opLess_s0109b490(const Op_s0109_b490&, const Op_s0109_b490&);
+void quickSortRecursive_s0109b490(Op_s0109_b490*, int, int, hkBool_s0109_b490 (*)(const Op_s0109_b490&, const Op_s0109_b490&));
+extern hkMemory_s0109_afe0* g_hkMemory_s0109_b490;   // 0x016e4178
+static inline void freeBlock_s0109b490(void* p, int n, int cls) { g_hkMemory_s0109_b490->deallocate(p, n, cls); }
+class hkWorldOperationQueue_s0109_b490 {
+public:
+    hkArray_s0109_b490<Op_s0109_b490> m_pending;   // +0
+    hkWorld_s0109_b490* m_world;                   // +0xc
+    hkArray_s0109_b490<Op_s0109_b490> m_criticalPending; // +0x10
+    void executeAllPending();
+};
+// ---- end support for executeAllPending --------------------------------------------------------
+
+// ---- support for hkDiscreteSimulation::stepCollide (0x0109a200) ---------------------------------
+extern volatile unsigned long g_hkMonitorStreamCurrentTls;   // 0x016e42a4
+extern volatile unsigned long g_hkMonitorStreamEndTls;       // 0x016e42a8
+extern "C" __declspec(dllimport) int __stdcall TlsSetValue(unsigned long index, void* value);
+extern unsigned hk_rdtsc_s0109a200();
+struct hkMonitorEnd_s0109a200 { const char* m_command; unsigned m_time0; unsigned m_time1; };
+struct hkMonitorCommand_s0109a200 { const char* m_command; unsigned m_time0; unsigned m_time1; const char* m_sub; };
+extern const char DAT_0143cd94[];
+#define HK_TIMER_BEGIN2_S0109A200(cmd, sub) do { \
+    if (TlsGetValue(g_hkMonitorStreamCurrentTls) < TlsGetValue(g_hkMonitorStreamEndTls)) { \
+        hkMonitorCommand_s0109a200* c_ = (hkMonitorCommand_s0109a200*)TlsGetValue(g_hkMonitorStreamCurrentTls); \
+        c_->m_command = cmd; c_->m_sub = sub; c_->m_time0 = hk_rdtsc_s0109a200(); \
+        TlsSetValue(g_hkMonitorStreamCurrentTls, (char*)c_ + sizeof(hkMonitorCommand_s0109a200)); } } while (0)
+#define HK_TIMER_BEGIN1_S0109A200(cmd) do { \
+    if (TlsGetValue(g_hkMonitorStreamCurrentTls) < TlsGetValue(g_hkMonitorStreamEndTls)) { \
+        hkMonitorEnd_s0109a200* c_ = (hkMonitorEnd_s0109a200*)TlsGetValue(g_hkMonitorStreamCurrentTls); \
+        c_->m_command = cmd; c_->m_time0 = hk_rdtsc_s0109a200(); \
+        TlsSetValue(g_hkMonitorStreamCurrentTls, (char*)c_ + sizeof(hkMonitorEnd_s0109a200)); } } while (0)
+#define HK_TIMER_END1_S0109A200() do { \
+    if (TlsGetValue(g_hkMonitorStreamCurrentTls) < TlsGetValue(g_hkMonitorStreamEndTls)) { \
+        hkMonitorEnd_s0109a200* c_ = (hkMonitorEnd_s0109a200*)TlsGetValue(g_hkMonitorStreamCurrentTls); \
+        c_->m_command = DAT_0143cd94; c_->m_time0 = hk_rdtsc_s0109a200(); \
+        TlsSetValue(g_hkMonitorStreamCurrentTls, (char*)c_ + sizeof(hkMonitorEnd_s0109a200)); } } while (0)
+struct hkStepInfo_s0109a200 { float m_startTime, m_endTime, m_deltaTime, m_invDeltaTime; };
+class hkWorld_s0109a200 {
+public:
+    char m_pad00[0x38]; void* m_islands; int m_numIslands;      // +0x38, +0x3c
+    char m_pad40[0x78 - 0x40]; void* m_simPtr;                  // +0x78
+    char m_pad7c[0x88 - 0x7c]; int m_field88; int m_field8c;    // +0x88, +0x8c
+    char m_field94;                                             // +0x94
+    void executePendingOperations();
+};
+struct hkDiscreteSimulation_s0109a200 {
+    void stepCollide(hkWorld_s0109a200* world, const hkStepInfo_s0109a200& stepInfo);
+    static void collideEntitiesBroadPhaseDiscrete(void** entities, int n, hkWorld_s0109a200* world);
+};
+extern "C" void FUN_010fc700(void* a, void* b);
+extern "C" void FUN_0109f7e0(void* a, void* b, const void* c);
+extern "C" void FUN_0109f6c0(void* a, const void* b);
+// ---- end support for stepCollide ---------------------------------------------------------------
+
 
 // ---- items of slice s0109f870 begin (TODO(rewrite): local stubs, replace by canonical classes)
 // ---- items of slice s0109f870 end
@@ -1043,6 +1390,61 @@ extern "C" int __stdcall FUN_01097130(int a, int b)
 	return b + 0x80;
 }
 
+// ---- support for hkBoxMotion::setMass (0x01098120) --------------------------------------------
+class hkBoxMotion_s0109_8120 {
+public:
+    virtual void slot00() {}
+    virtual void slot01() {}
+    virtual void slot02() {}
+    virtual void slot03() {}
+    virtual void slot04() {}
+    virtual void slot05() {}
+    virtual void slot06() {}
+    virtual void slot07() {}
+    virtual void slot08() {}
+    virtual void setMass(float m);       // slot 9
+    virtual void setMassInv(float m);    // slot 10
+    float m_massInv;                     // +0xc0 in the real class; unused here
+};
+// ---- end support for setMass ------------------------------------------------------------------
+
+// @ 0x01098120
+void hkBoxMotion_s0109_8120::setMass(float m)
+{
+    setMassInv(1.0f / m);
+}
+
+struct hkMatrix3_s0109_8190 { struct { float x, y, z, w; } m_col[3]; };
+class hkBoxMotion_s0109_8190 {
+public:
+    char m_pad[0xf0];
+    struct { float x, y, z, w; } m_inertiaAndMassInv;
+    void getInertiaLocal(hkMatrix3_s0109_8190& out) const;
+};
+
+// @ 0x01098190
+void hkBoxMotion_s0109_8190::getInertiaLocal(hkMatrix3_s0109_8190& out) const
+{
+    float ix = 1.0f / m_inertiaAndMassInv.x;
+    float iy = 1.0f / m_inertiaAndMassInv.y;
+    float iz = 1.0f / m_inertiaAndMassInv.z;
+    out.m_col[0].x = 0.0f;
+    out.m_col[0].y = 0.0f;
+    out.m_col[0].z = 0.0f;
+    out.m_col[0].w = 0.0f;
+    out.m_col[1].x = 0.0f;
+    out.m_col[1].y = 0.0f;
+    out.m_col[1].z = 0.0f;
+    out.m_col[1].w = 0.0f;
+    out.m_col[2].x = 0.0f;
+    out.m_col[2].y = 0.0f;
+    out.m_col[2].z = 0.0f;
+    out.m_col[2].w = 0.0f;
+    out.m_col[0].x = ix;
+    out.m_col[1].y = iy;
+    out.m_col[2].z = iz;
+}
+
 // @ 0x010992e0
 extern "C" void __stdcall FUN_010992e0(char hasContacts, hkUint32* out)
 {
@@ -1222,4 +1624,587 @@ void MtEntityEntityBroadPhaseListener::removeCollisionPair(int* pair)
     hkAgentNnEntry* entry = (hkAgentNnEntry*)hkPairTableFindPeer(handleA, handleB);
     if (entry)
         hkWorldAgentUtil::removeAgent(entry);
+}
+
+// @ 0x0109e730
+void hkEntityFireEntityRemoved(hkEntity_s0109_e730* entity)
+{
+    int i = entity->m_entityListeners.m_size - 1;
+    while (i >= 0)
+    {
+        hkEntityListener_s0109_e730* listener = entity->m_entityListeners.m_data[i];
+        if (listener)
+            listener->entityRemovedCallback(entity);
+        --i;
+    }
+}
+
+// @ 0x0109e790
+void hkEntityFireEntityDeactivated(hkEntity_s0109_e730* entity)
+{
+    int i = entity->m_entityListeners.m_size - 1;
+    while (i >= 0)
+    {
+        hkEntityListener_s0109_e730* listener = entity->m_entityListeners.m_data[i];
+        if (listener)
+            listener->entityDeactivatedCallback(entity);
+        --i;
+    }
+}
+
+// @ 0x0109e850
+void hkEntityFireCollisionConfirmed(hkEntity_s0109_e730* entity, void* event)
+{
+    ((hkContactPointConfirmedEvent_s0109_e850*)event)->m_callbackFiredFrom = entity;
+
+    int i = entity->m_collisionListeners.m_size - 1;
+    while (i >= 0)
+    {
+        hkCollisionListener_s0109_e850* listener = entity->m_collisionListeners.m_data[i];
+        if (listener)
+            listener->collisionRemovedCallback(event);
+        --i;
+    }
+
+    for (int k = entity->m_collisionListeners.m_size - 1; k >= 0; --k)
+    {
+        if (entity->m_collisionListeners.m_data[k] == 0)
+        {
+            int newSize = entity->m_collisionListeners.m_size - 1;
+            entity->m_collisionListeners.m_size = newSize;
+            int j = k;
+            if (j < entity->m_collisionListeners.m_size)
+            {
+                do
+                {
+                    entity->m_collisionListeners.m_data[j] = entity->m_collisionListeners.m_data[j + 1];
+                    ++j;
+                } while (j < entity->m_collisionListeners.m_size);
+            }
+        }
+    }
+}
+
+// @ 0x0109b420
+hkWorldOperationQueue_s0109_b420::~hkWorldOperationQueue_s0109_b420()
+{
+    DeleteCriticalSection(&m_criticalSection);
+    if ((m_delayCapacityFlags & 0x80000000) == 0) {
+        hkThreadMemory* mem = (hkThreadMemory*)TlsGetValue(g_threadMemoryTls);
+        mem->deallocateChunk(m_delayedOps,
+            ((m_delayCapacityFlags & 0x3fffffff) * 5) * 4, 0x14);
+    }
+    if ((m_opsCapacityFlags & 0x80000000) == 0) {
+        hkThreadMemory* mem = (hkThreadMemory*)TlsGetValue(g_threadMemoryTls);
+        mem->deallocateChunk(m_ops,
+            ((m_opsCapacityFlags & 0x3fffffff) * 5) * 4, 0x14);
+    }
+}
+
+static inline void removeIslandFromArray_s0109fd50(hkArray_s0109_fd50<hkSimulationIsland_s0109_fd50*>& arr, hkSimulationIsland_s0109_fd50* island)
+{
+    arr.m_data[island->m_storageIndex] = arr.m_data[arr.m_size - 1];
+    arr.m_data[island->m_storageIndex]->m_storageIndex = island->m_storageIndex;
+    arr.m_size--;
+}
+
+// @ 0x0109fd50
+void hkWorldOperationUtil_removeIsland(hkWorld_s0109_fd50* world, hkSimulationIsland_s0109_fd50* island)
+{
+    if (!island->m_active)
+        removeIslandFromArray_s0109fd50(world->m_inactiveSimulationIslands, island);
+    else
+        removeIslandFromArray_s0109fd50(world->m_activeSimulationIslands, island);
+    if (island->m_dirtyListIndex != 0xffff)
+    {
+        world->m_dirtySimulationIslands.m_data[island->m_dirtyListIndex] = 0;
+        island->m_dirtyListIndex = 0xffff;
+    }
+}
+
+// @ 0x01099be0
+void __fastcall FUN_01099be0(void* self, void* unusedEdx, void* entities, int numEntities, void* collideInput, hkCollideFunc_s0109_9be0 collideFunc)
+{
+    hkPointerMapStub_s0109_9be0 map;
+    hkProcessCollisionOutput_s0109_9be0 output;
+
+    map.Init();
+    map.Reserve(numEntities);
+
+    output.m_earlyOutDistanceOrMax = 0x7f7fffee;
+
+    bool done = false;
+    for (int i = 0; i < numEntities && !done; ++i) {
+        char* entity = *(char**)((char*)entities + i * 4);
+        entity += 0x1c;
+
+        map.Insert(entity, 0);
+
+        for (int k = 0; k < *(int*)(entity + 0x28); ++k) {
+            char* pair = entity + k * 8;
+            if (map.Find(*(void**)(pair + 4)) > 0) {
+                collideFunc(self, 0, *(void**)pair, collideInput, output.m_scratch);
+                if (g_hkMemory_s0109_9be0->m_o04 == 1) {
+                    done = true;
+                    break;
+                }
+            }
+        }
+    }
+    map.Destroy();
+}
+
+// @ 0x0109fa10
+void hkWorldOperationUtil_removeConstraintImmediately(hkWorld_s0109_f870* world, hkConstraintInstance_s0109_f870* constraint, int fireCallbacks)
+{
+    if (world->m_criticalOperationsLockCount == 0)
+    {
+        world->m_criticalOperationsLockCount = 1;
+        if (fireCallbacks && world->m_constraintListenersData != 0)
+            hkWorldCallbackUtil_s0109_f870::fireConstraintRemoved(world, constraint);
+        hkWorldConstraintUtil_s0109_f870::removeConstraint(constraint);
+        hkWorld_leaveCritical_s0109f870(world);
+        return;
+    }
+    if (fireCallbacks && world->m_constraintListenersData != 0)
+        hkWorldCallbackUtil_s0109_f870::fireConstraintRemoved(world, constraint);
+    hkWorldConstraintUtil_s0109_f870::removeConstraint(constraint);
+}
+
+// @ 0x0109fb70
+void hkWorldOperationUtil_addEntitySI(hkWorld_s0109_f870* world, hkEntity_s0109_f870* entity, int initialActivationState)
+{
+    entity->m_world = world;
+    if (entity->m_isFixed)
+    {
+        world->m_fixedIsland->internalAddEntity(entity);
+        return;
+    }
+    if (world->m_wantSimulationIslands)
+    {
+        void* mem = hkMemory_s0109_f870::s_instance->allocateChunk(0x74, 0x2f);
+        ((hkReferencedObject_s0109_f870*)mem)->m_memSizeAndFlags = 0x74;
+        hkSimulationIsland_s0109_f870* island = (hkSimulationIsland_s0109_f870*)mem;
+        island->construct(world);
+        if (initialActivationState == 1)
+        {
+            island->m_activeMark = 1;
+            island->m_active = 1;
+            island->m_storageIndex = (uint16_t)world->m_activeSimulationIslands.m_size;
+            hkWorldOperationUtil_pushIsland_s0109f870(world->m_activeSimulationIslands, island);
+        }
+        else
+        {
+            island->m_activeMark = 0;
+            island->m_active = 0;
+            island->m_storageIndex = (uint16_t)world->m_inactiveSimulationIslands.m_size;
+            hkWorldOperationUtil_pushIsland_s0109f870(world->m_inactiveSimulationIslands, island);
+        }
+        island->internalAddEntity(entity);
+        return;
+    }
+    if (initialActivationState == 1)
+        world->m_activeSimulationIslands.m_data[0]->internalAddEntity(entity);
+}
+
+// @ 0x0109afe0
+void hkWorldOperationQueue_s0109_afe0::push(const hkWorldOperation_s0109_afe0& op)
+{
+    hkWorldOperationQueue_s0109_afe0* self = this;
+
+    hkCriticalSection_enter_s0109afe0(&self->m_criticalSection);
+
+    if (self->m_numOps == (self->m_opsCapacityFlags & 0x3fffffff))
+        hkArrayUtil_reserveMore_s0109afe0(&self->m_ops, 0x14);
+
+    int idx = self->m_numOps;
+    hkWorldOperation_s0109_afe0* base = self->m_ops;
+    self->m_numOps = idx + 1;
+    ++*(int*)((char*)self->m_ctx + 0x88);
+
+    hkWorldOperation_s0109_afe0* dst = base + idx;
+    hkString_memCpy_s0109afe0(dst, &op, 0x14);
+
+    switch (dst->m_type) {
+    case 1: case 2: case 3: case 4:
+    case 8: case 9: case 0xa: case 0xb:
+    case 0xd: case 0xe:
+    case 0x12: case 0x13:
+    case 0x15:
+    case 0x17: case 0x18: case 0x19: case 0x1a: case 0x1b: case 0x1c:
+    case 0x20: case 0x21: case 0x22:
+        hkWorldObject_addRef_s0109afe0((hkWorldObject_s0109_afe0*)dst->m_p1);
+        break;
+
+    case 5:
+        hkWorldObject_addRef_s0109afe0((hkWorldObject_s0109_afe0*)dst->m_p1);
+        hkWorldObject_addRef_s0109afe0((hkWorldObject_s0109_afe0*)dst->m_p2);
+        break;
+
+    case 6:
+    case 7:
+    case 0xf:
+    case 0x10:
+    case 0x16: {
+        uint16_t n = *(uint16_t*)((char*)dst + 8);
+        void* buf = g_hkMemory_s0109_afe0->allocate((unsigned)n << 2, 4);
+        dst->m_p1 = buf;
+        hkString_memCpy_s0109afe0(buf, *(void**)((char*)&op + 4), (unsigned)n << 2);
+        void** it = (void**)dst->m_p1;
+        void** end = it + n;
+        for (; it < end; ++it)
+            hkWorldObject_addRef_s0109afe0((hkWorldObject_s0109_afe0*)*it);
+        break;
+    }
+
+    case 0xc:
+        hkWorldObject_addRef_s0109afe0((hkWorldObject_s0109_afe0*)dst->m_p1);
+        hkWorldObject_addRef_s0109afe0((hkWorldObject_s0109_afe0*)dst->m_p2);
+        if (self->m_deferring != 0) {
+            if (self->m_numDelayedOps == (self->m_delayCapacityFlags & 0x3fffffff))
+                hkArrayUtil_reserveMore_s0109afe0(&self->m_delayedOps, 0x14);
+            hkWorldOperation_s0109_afe0* d = self->m_delayedOps + self->m_numDelayedOps;
+            *(unsigned*)((char*)d + 0)  = *(unsigned*)((char*)dst + 0);
+            *(unsigned*)((char*)d + 4)  = *(unsigned*)((char*)dst + 4);
+            *(unsigned*)((char*)d + 8)  = *(unsigned*)((char*)dst + 8);
+            *(unsigned*)((char*)d + 0xc) = *(unsigned*)((char*)dst + 0xc);
+            *(unsigned*)((char*)d + 0x10) = *(unsigned*)((char*)dst + 0x10);
+            ++self->m_numDelayedOps;
+            --self->m_numOps;
+        }
+        break;
+
+    case 0x11:
+        hkWorldObject_addRef_s0109afe0((hkWorldObject_s0109_afe0*)dst->m_p1);
+        {
+            void* p = g_hkMemory_s0109_afe0->allocate(0x20, 0x24);
+            if (p == 0) {
+                dst->m_p2 = 0;
+            } else {
+                const unsigned* s = *(const unsigned**)((char*)&op + 8);
+                unsigned* d = (unsigned*)p;
+                d[0] = s[0]; d[1] = s[1]; d[2] = s[2]; d[3] = s[3];
+                d[4] = s[4]; d[5] = s[5]; d[6] = s[6]; d[7] = s[7];
+                dst->m_p2 = p;
+            }
+        }
+        break;
+
+    case 0x1d:
+        hkWorldObject_addRef_s0109afe0((hkWorldObject_s0109_afe0*)dst->m_p1);
+        --self->m_numOps;
+        --*(int*)((char*)self->m_ctx + 0x88);
+        break;
+
+    case 0x1e:
+        ((hkRefBase_s0109_afe0*)dst->m_p1)->removeReference();
+        --self->m_numOps;
+        --*(int*)((char*)self->m_ctx + 0x88);
+        break;
+
+    default:
+        break;
+    }
+
+    hkCriticalSection_leave_s0109afe0(&self->m_criticalSection);
+}
+
+// @ 0x0109b490
+void hkWorldOperationQueue_s0109_b490::executeAllPending()
+{
+    if (m_criticalPending.m_size != 0)
+    {
+        if (m_criticalPending.m_size > 1)
+            quickSortRecursive_s0109b490(m_criticalPending.m_data, 0, m_criticalPending.m_size - 1, opLess_s0109b490);
+        m_pending.insertAt(0, m_criticalPending);
+        m_criticalPending.m_size = 0;
+    }
+
+    hkInplaceArray_s0109_b490<Op_s0109_b490, 16> ops;
+    ops.swap(m_pending);
+    m_world->m_pendingOperationQueueCount++;
+
+    for (int i = 0; i < ops.m_size; i++)
+    {
+        Op_s0109_b490* op = &ops.m_data[i];
+        switch (op->m_type)
+        {
+        case OP_ADD_ENTITY:
+            if (op->entity()->m_world == 0)
+                m_world->addEntity(op->entity(), (hkEntityActivation_s0109_b490)op->m_w8);
+            op->entity()->hkReferencedObject_s0109_b490::removeReference();
+            break;
+        case OP_REMOVE_ENTITY:
+            if (op->entity()->m_world == m_world)
+                m_world->removeEntity(op->entity());
+            op->entity()->hkReferencedObject_s0109_b490::removeReference();
+            break;
+        case OP_SET_RIGID_BODY_MOTION_TYPE:
+            op->body()->setMotionType(op->m_u.m_x, op->m_u.m_y, op->m_u.m_z);
+            op->entity()->hkReferencedObject_s0109_b490::removeReference();
+            break;
+        case OP_SET_SHAPE:
+            op->entity()->setShape(op->shape());
+            op->entity()->hkReferencedObject_s0109_b490::removeReference();
+            op->shape()->removeReference();
+            break;
+        case OP_ADD_ENTITY_BATCH:
+            m_world->addEntityBatch(op->entities(), op->m_count, (hkEntityActivation_s0109_b490)op->m_u.m_z);
+            {
+                hkEntity_s0109_b490** it = op->entities();
+                hkEntity_s0109_b490** const end = it + op->m_count;
+                for (; it < end; ++it)
+                    (*it)->hkReferencedObject_s0109_b490::removeReference();
+            }
+            freeBlock_s0109b490(op->m_a, op->m_count * 4, HK_MEMORY_CLASS_UNKNOWN4_s0109b490);
+            break;
+        case OP_REMOVE_ENTITY_BATCH:
+            m_world->removeEntityBatch(op->entities(), op->m_count);
+            {
+                hkEntity_s0109_b490** it = op->entities();
+                hkEntity_s0109_b490** const end = it + op->m_count;
+                for (; it < end; ++it)
+                    (*it)->hkReferencedObject_s0109_b490::removeReference();
+            }
+            freeBlock_s0109b490(op->m_a, op->m_count * 4, HK_MEMORY_CLASS_UNKNOWN4_s0109b490);
+            break;
+        case OP_ADD_CONSTRAINT:
+            if (op->constraint()->m_owner == 0 && op->constraint()->m_entities[0]->m_world == m_world &&
+                op->constraint()->m_entities[1]->m_world == m_world)
+                m_world->addConstraint(op->constraint());
+            op->constraint()->removeReference();
+            break;
+        case OP_REMOVE_CONSTRAINT:
+            if (op->constraint()->m_owner != 0)
+                m_world->removeConstraint(op->constraint());
+            op->constraint()->removeReference();
+            break;
+        case OP_ADD_ACTION:
+            if (op->action()->m_world == 0)
+            {
+                hkArray_s0109_b490<hkEntity_s0109_b490*> entities(0, 0, 0);
+                op->action()->getEntities(entities);
+                int j = 0;
+                for (; j < entities.m_size; j++)
+                    if (entities.m_data[j]->m_world != m_world)
+                        break;
+                if (j == entities.m_size)
+                    m_world->addAction(op->action());
+            }
+            op->action()->removeReference();
+            break;
+        case OP_REMOVE_ACTION:
+            if (op->action()->m_island != 0)
+                m_world->removeAction(op->action());
+            op->action()->removeReference();
+            break;
+        case OP_MERGE_ISLANDS:
+            if (op->entity()->m_world == m_world && op->entityB()->m_world == m_world && !op->entity()->m_fixed &&
+                !op->entityB()->m_fixed && op->entity()->m_simulationIsland != op->entityB()->m_simulationIsland)
+                hkWorldOperationUtil_s0109_b490::mergeIslands(op->entity()->m_world, op->entity(), op->entityB());
+            op->entity()->hkReferencedObject_s0109_b490::removeReference();
+            op->entityB()->hkReferencedObject_s0109_b490::removeReference();
+            break;
+        case OP_ADD_PHANTOM:
+            if (op->phantom()->m_world == 0)
+                m_world->addPhantom(op->phantom());
+            op->phantom()->hkReferencedObject_s0109_b490::removeReference();
+            break;
+        case OP_REMOVE_PHANTOM:
+            if (op->phantom()->m_world == m_world)
+                m_world->removePhantom(op->phantom());
+            op->phantom()->hkReferencedObject_s0109_b490::removeReference();
+            break;
+        case OP_ADD_PHANTOM_BATCH:
+            m_world->addPhantomBatch(op->phantoms(), op->m_count);
+            {
+                hkPhantom_s0109_b490** it = op->phantoms();
+                hkPhantom_s0109_b490** const end = it + op->m_count;
+                for (; it < end; ++it)
+                    (*it)->hkReferencedObject_s0109_b490::removeReference();
+            }
+            freeBlock_s0109b490(op->m_a, op->m_count * 4, HK_MEMORY_CLASS_UNKNOWN4_s0109b490);
+            break;
+        case OP_REMOVE_PHANTOM_BATCH:
+            m_world->removePhantomBatch(op->phantoms(), op->m_count);
+            {
+                hkPhantom_s0109_b490** it = op->phantoms();
+                hkPhantom_s0109_b490** const end = it + op->m_count;
+                for (; it < end; ++it)
+                    (*it)->hkReferencedObject_s0109_b490::removeReference();
+            }
+            freeBlock_s0109b490(op->m_a, op->m_count * 4, HK_MEMORY_CLASS_UNKNOWN4_s0109b490);
+            break;
+        case OP_UPDATE_ENTITY_BP:
+            if (op->entity()->m_world == m_world)
+                hkWorldOperationUtil_s0109_b490::updateEntityBP(m_world, op->entity());
+            op->entity()->hkWorldObject_s0109_b490::removeReference();
+            break;
+        case OP_UPDATE_PHANTOM_AABB:
+            if (op->phantom()->m_world == m_world)
+                op->phantom()->updateBroadPhase(*(hkAabb_s0109_b490*)op->m_b);
+            op->phantom()->hkReferencedObject_s0109_b490::removeReference();
+            freeBlock_s0109b490(op->m_b, 0x20, HK_MEMORY_CLASS_AABB_s0109b490);
+            break;
+        case OP_UPDATE_FILTER_ON_ENTITY:
+            if (op->entity()->m_world == m_world)
+                m_world->updateCollisionFilterOnEntity(op->entity(), op->m_u.m_x, op->m_u.m_y);
+            op->entity()->hkReferencedObject_s0109_b490::removeReference();
+            break;
+        case OP_UPDATE_FILTER_ON_PHANTOM:
+            if (op->phantom()->m_world == m_world)
+                m_world->updateCollisionFilterOnPhantom(op->phantom(), op->m_u.m_x);
+            op->phantom()->hkReferencedObject_s0109_b490::removeReference();
+            break;
+        case OP_UPDATE_FILTER_ON_WORLD:
+            m_world->updateCollisionFilterOnWorld(op->m_b1, op->m_b2);
+            break;
+        case OP_UPDATE_MOVED_BODY_INFO:
+            hkRigidBody_s0109_b490::updateBroadphaseAndResetCollisionInformationOfWarpedBody(op->entity());
+            op->entity()->hkReferencedObject_s0109_b490::removeReference();
+            break;
+        case OP_SET_POSITION_AND_ROTATION:
+            op->body()->setPositionAndRotation(*(hkVector4_s0109_b490*)op->m_b, *(hkQuaternion_s0109_b490*)((char*)op->m_b + 0x10));
+            freeBlock_s0109b490(op->m_b, 0x20, HK_MEMORY_CLASS_UNKNOWN4_s0109b490);
+            op->entity()->hkReferencedObject_s0109_b490::removeReference();
+            break;
+        case OP_SET_LINEAR_VELOCITY:
+        {
+            hkVector4_s0109_b490 v;
+            v.m_q[0] = op->m_w8; v.m_q[1] = op->m_w0c; v.m_q[2] = op->m_w10; v.m_q[3] = 0;
+            op->entity()->activate();
+            op->entity()->m_motion->setLinearVelocity(v);
+            op->entity()->hkReferencedObject_s0109_b490::removeReference();
+            break;
+        }
+        case OP_SET_ANGULAR_VELOCITY:
+        {
+            hkVector4_s0109_b490 v;
+            v.m_q[0] = op->m_w8; v.m_q[1] = op->m_w0c; v.m_q[2] = op->m_w10; v.m_q[3] = 0;
+            op->entity()->activate();
+            op->entity()->m_motion->setAngularVelocity(v);
+            op->entity()->hkReferencedObject_s0109_b490::removeReference();
+            break;
+        }
+        case OP_APPLY_LINEAR_IMPULSE:
+        {
+            hkVector4_s0109_b490 v;
+            v.m_q[0] = op->m_w8; v.m_q[1] = op->m_w0c; v.m_q[2] = op->m_w10; v.m_q[3] = 0;
+            op->entity()->activate();
+            op->entity()->m_motion->applyLinearImpulse(v);
+            op->entity()->hkReferencedObject_s0109_b490::removeReference();
+            break;
+        }
+        case OP_APPLY_POINT_IMPULSE:
+            op->entity()->activate();
+            op->entity()->m_motion->applyPointImpulse(((hkVector4_s0109_b490*)op->m_b)[1], ((hkVector4_s0109_b490*)op->m_b)[0]);
+            freeBlock_s0109b490(op->m_b, 0x20, HK_MEMORY_CLASS_UNKNOWN4_s0109b490);
+            op->entity()->hkReferencedObject_s0109_b490::removeReference();
+            break;
+        case OP_APPLY_ANGULAR_IMPULSE:
+        {
+            hkVector4_s0109_b490 v;
+            v.m_q[0] = op->m_w8; v.m_q[1] = op->m_w0c; v.m_q[2] = op->m_w10; v.m_q[3] = 0;
+            op->entity()->activate();
+            op->entity()->m_motion->applyAngularImpulse(v);
+            op->entity()->hkReferencedObject_s0109_b490::removeReference();
+            break;
+        }
+        case OP_ACTIVATE_REGION:
+            m_world->activateRegion(*(hkAabb_s0109_b490*)op->m_a);
+            freeBlock_s0109b490(op->m_a, 0x20, HK_MEMORY_CLASS_UNKNOWN4_s0109b490);
+            break;
+        case OP_ACTIVATE_ENTITY:
+            op->entity()->activate();
+            op->entity()->hkReferencedObject_s0109_b490::removeReference();
+            break;
+        case OP_DEACTIVATE_ENTITY:
+            if (op->entity()->m_world == m_world)
+                op->entity()->deactivate();
+            op->entity()->hkReferencedObject_s0109_b490::removeReference();
+            break;
+        case OP_RESET_COLLISION_INFO:
+            m_world->m_simulation->resetCollisionInformationForEntities(op->entities(), op->m_count, m_world);
+            {
+                hkEntity_s0109_b490** it = op->entities();
+                hkEntity_s0109_b490** const end = it + op->m_count;
+                for (; it < end; ++it)
+                    (*it)->hkReferencedObject_s0109_b490::removeReference();
+            }
+            freeBlock_s0109b490(op->m_a, op->m_count * 4, HK_MEMORY_CLASS_UNKNOWN4_s0109b490);
+            break;
+        case OP_SET_PHANTOM_SHAPE:
+            op->phantom()->setShape(op->shape());
+            op->phantom()->hkReferencedObject_s0109_b490::removeReference();
+            break;
+        default:
+            break;
+        }
+        if (m_pending.m_size != 0)
+            executeAllPending();
+    }
+
+    ops.swap(m_pending);
+    m_pending.m_size = 0;
+    m_world->m_pendingOperationQueueCount--;
+}
+
+// @ 0x0109a200
+void hkDiscreteSimulation_stepCollide(hkDiscreteSimulation_s0109a200* self, hkWorld_s0109a200* world, const hkStepInfo_s0109a200& stepInfo)
+{
+    HK_TIMER_BEGIN2_S0109A200("LtSimulate", "Collide");
+
+    *(hkStepInfo_s0109a200*)((char*)self + 0x170) = stepInfo;
+    void* p = world->m_simPtr;
+    *(hkStepInfo_s0109a200*)((char*)p + 0x10) = stepInfo;
+    *(float*)((char*)self + 0x2a4) = *(float*)((char*)self + 0x2b0) * (float)stepInfo.m_deltaTime;
+    *(float*)((char*)self + 0x2a8) = (float)*(int*)((char*)self + 0x2ac) * (float)stepInfo.m_invDeltaTime;
+    ++world->m_field8c;
+
+    for (int i = 0; i < world->m_numIslands; ++i) {
+        void* island = *(void**)((char*)world->m_islands + i * 4);
+        hkDiscreteSimulation_s0109a200::collideEntitiesBroadPhaseDiscrete(
+            *(void***)((char*)island + 0x3c), *(int*)((char*)island + 0x40), world);
+        if (*(int*)((char*)g_hkMemory + 4) == 1) {
+            if (--world->m_field8c == 0 && world->m_field88 != 0 && world->m_field94 == 0)
+                world->executePendingOperations();
+            HK_TIMER_END1_S0109A200();
+            return;
+        }
+    }
+
+    if (--world->m_field8c == 0 && world->m_field88 != 0 && world->m_field94 == 0)
+        world->executePendingOperations();
+
+    ++world->m_field8c;
+    for (int i = 0; i < world->m_numIslands; ++i) {
+        void* island = *(void**)((char*)world->m_islands + i * 4);
+        void* sim = world->m_simPtr;
+        HK_TIMER_BEGIN1_S0109A200("TtNarrowPhase");
+        *(int*)((char*)sim + 0x28) = *(int*)sim + 0x1a50;
+        *((uint8_t*)sim + 0xc) = 0;
+        FUN_010fc700((char*)island + 0x4c, sim);
+        HK_TIMER_END1_S0109A200();
+        if (*(int*)((char*)g_hkMemory + 4) == 1) {
+            if (--world->m_field8c == 0 && world->m_field88 != 0 && world->m_field94 == 0)
+                world->executePendingOperations();
+            HK_TIMER_END1_S0109A200();
+            return;
+        }
+        if (*(int*)((char*)self + 0x154) != 0) {
+            HK_TIMER_BEGIN1_S0109A200("TtIslandPostCollideCb");
+            FUN_0109f7e0(self, island, &stepInfo);
+            HK_TIMER_END1_S0109A200();
+        }
+    }
+
+    if (--world->m_field8c == 0 && world->m_field88 != 0 && world->m_field94 == 0)
+        world->executePendingOperations();
+
+    if (*(int*)((char*)self + 0x13c) != 0) {
+        HK_TIMER_BEGIN1_S0109A200("StPostCollideCB");
+        FUN_0109f6c0(self, &stepInfo);
+        HK_TIMER_END1_S0109A200();
+    }
+    HK_TIMER_END1_S0109A200();
 }

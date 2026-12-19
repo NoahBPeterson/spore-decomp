@@ -1,1 +1,2 @@
 # source  symbol  va  flags
+../src/game/UTFSpore_Win32/EACallstack.cpp  ?Init@Win32DbgHelp@@QAEXXZ  0091b350  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

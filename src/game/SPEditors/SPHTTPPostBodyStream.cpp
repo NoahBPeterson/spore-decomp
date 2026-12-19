@@ -675,6 +675,15 @@ bool EA::Internet::HTTPMultipartRelatedPostBodyStream::SetBoundary(char const * 
   return bResult;
 }
 
+// @ 0x0060c730
+bool EA::Internet::HTTPMultipartRelatedPostBodyStream::GetContentTypeString(eastl::basic_string<char, eastl::allocator>& sContentType)
+{
+  sContentType.assign("multipart/related; boundary=", "multipart/related; boundary=" + 28);
+  const char* const pBoundary = GetBoundary();
+  sContentType.append(pBoundary, pBoundary + strlen(pBoundary));
+  return true;
+}
+
 // @ 0x0060c780
 namespace EA { namespace Internet {
 bool HTTPMultipartRelatedPostBodyStream_s0060_c780::AddFormData(const char* pName, IO::IStream_s0060_c780* pStream, const char* pContentType, const char* pFileName, const char* pTransferEncoding)
