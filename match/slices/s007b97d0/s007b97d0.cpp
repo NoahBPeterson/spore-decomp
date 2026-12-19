@@ -359,46 +359,6 @@ void __stdcall FUN_007b97d0(Point2* param_1, Point2* param_2, void* param_3, flo
     filter->InnerTeardown();
     filter->Release();
 }
-// @ 0x007b9990
-void __stdcall FUN_007b9990(Point2* param_1, Point2* param_2, void* param_3, bool param_4)
-{
-    TerrainFilter* filter = 0;
-    void* mem = EAAllocate(0xe4, "Graphics", 0, 0, 0, 0);
-    if (mem)
-        filter = ((TerrainFilter*)mem)->ctor();
-
-    if (filter)
-        filter->AddRef();                       // vtable[0]
-
-    filter->Init(false);
-    filter->m_materialId = 0xdd6d0d15;
-    filter->m_srcRectID.mPageID = param_1->x;
-    filter->m_srcRectID.mAllocID = param_1->y;
-    filter->m_destRectID.mPageID = param_2->x;
-    filter->m_destRectID.mAllocID = param_2->y;
-    if (param_4) {
-        filter->m_clearColor[0] = 0.0f;
-        filter->m_clearColor[1] = 0.0f;
-        filter->m_clearColor[2] = 0.0f;
-        filter->m_clearBeforeDraw = true;
-        filter->m_clearColor[3] = 0.0f;
-    }
-
-    Viewer viewer;
-    viewer.ctor();
-    viewer.Init(false);
-
-    DrawParam param;
-    param.mViewer = &viewer;
-    param.m08 = 0;
-    param.m0c = 0;
-    param.m10 = 0;
-
-    filter->Draw(0, 0, &param, param_3);        // vtable[3]
-    viewer.Destroy1();
-    filter->InnerTeardown();
-    filter->Release();
-}
 // @ 0x007b9b00
 void TerrainMgr::Init()
 {
@@ -585,3 +545,73 @@ void TerrainMgr::CapturePlanet(void* params, void* resourceKey)
     cam->Release();                             // vtable[2]
     capture->Release();                         // vtable[1]
 }
+
+// ---------------------------------------------------------------------------
+// 0x007b9990: the same code as 0x007b9990, for the type used here.
+// ---------------------------------------------------------------------------
+inline void* operator new(unsigned int, void* p) { return p; }
+namespace port_007b9990 {
+void* __cdecl operator new(unsigned nSize, const char* pName, int nFlags, unsigned nDebugFlags, const char* pFile, int nLine);   // 0x00f473a0
+void __cdecl operator delete(void* p, const char*, int, unsigned, const char*, int);
+struct Point { int x, y; };
+struct Color { float r, g, b, a; Color(float fr, float fg, float fb, float fa) : r(fr), g(fg), b(fb), a(fa) {} };
+struct Viewer {
+    int mnData0[0x5d];
+    Viewer();                       // 0x007c3f70
+    ~Viewer();                      // 0x007c4000
+    void Initialize(bool bShared);  // 0x007c4dd0
+    void Shutdown();                // 0x007c3ba0
+};
+struct DrawParameters {
+    Viewer* mpViewer;
+    int     mnFirst, mnSecond, mnThird;
+    DrawParameters(Viewer* pViewer) : mpViewer(pViewer), mnFirst(0), mnSecond(0), mnThird(0) {}
+};
+struct Filter {
+    virtual void AddRef();
+    virtual void Release();
+    virtual void v08();
+    virtual void Draw(int nFirst, int nSecond, DrawParameters* pParameters, void* pTarget);                  // +0x0c
+    char     mData4[8];
+    unsigned mnMaterialID;          // +0x0c
+    Point    mSource;               // +0x10
+    char     mData18[4];
+    Point    mDestination;          // +0x1c
+    char     mData24[0x5e];
+    bool     mbClear;               // +0x82
+    char     mData83[0x15];
+    Color    mClearColor;           // +0x98
+    char     mDataA8[0x3c];
+    Filter();                       // 0x007b8550
+    void Initialize(bool bShared);  // 0x007b9420
+    void Shutdown();                // 0x007b9620
+    void SetClearColor(const Color& color) { mbClear = true; mClearColor = color; }
+};
+struct FilterPtr {
+    Filter* mpObject;
+    FilterPtr(Filter* p) : mpObject(p) { if (p) p->AddRef(); }
+    ~FilterPtr() { if (mpObject) mpObject->Release(); }
+    Filter* operator->() const { return mpObject; }
+    void Reset() { Filter* const p = mpObject; mpObject = 0; p->Release(); }
+};
+
+// @ 0x007b9990
+void __stdcall DrawThumbnail(const Point* pSource, const Point* pDestination, void* pTarget, bool bClear)
+{
+    FilterPtr pFilter(new ("Graphics", 0, 0, 0, 0) Filter);
+    pFilter->Initialize(false);
+    pFilter->mnMaterialID = 0xdd6d0d15;
+    pFilter->mSource = *pSource;
+    pFilter->mDestination = *pDestination;
+    if (bClear) {
+        pFilter->SetClearColor(Color(0.0f, 0.0f, 0.0f, 0.0f));
+    }
+    Viewer viewer;
+    viewer.Initialize(false);
+    DrawParameters parameters(&viewer);
+    pFilter->Draw(0, 0, &parameters, pTarget);
+    viewer.Shutdown();
+    pFilter->Shutdown();
+    pFilter.Reset();
+}
+}  // namespace port_007b9990
