@@ -538,24 +538,6 @@ void* eastl::StrHashtable_s0084_6280::FindByHash(unsigned nHash, const string8_s
 }
 
 // ---------------------------------------------------------------------------------------------
-// 0x00846a50 anonymous-namespace macro helper: insert a lower-cased macro name into the parser
-// command table at [this+0xc]+0xf0 (grow helper 0x008448f0, append helper 0x00844ac0).
-// ---------------------------------------------------------------------------------------------
-// @ 0x00846a50
-bool EA::ArgScript::cParser_s0084_6280::InsertMacroName(const string8_s0084_6280* pName)
-{
-    eastl::char_vec_s0084_6280* pNames = (eastl::char_vec_s0084_6280*)((char*)mpMacroState0c + 0xf0);
-    unsigned nLength = (unsigned)(pNames->mpEnd - pNames->mpBegin);
-    string8_s0084_6280 lower(*pName);
-    for (char* p = lower.mpBegin; p != lower.mpEnd; ++p) {
-        if (*p >= 'A' && *p <= 'Z') *p = (char)(*p + 0x20);
-    }
-    eastl::AppendRange(pNames->mpEnd, pNames->mpEnd, lower.mpBegin, lower.mpEnd);   // 0x008448f0
-    eastl::CharVecInsert((char*)mpMacroState10 + 0x58, pNames->mpEnd, nLength, lower.mpBegin, lower.mpEnd); // 0x00844ac0
-    return true;
-}
-
-// ---------------------------------------------------------------------------------------------
 // 0x00846c00 hashtable node erase -- unlink the node at *pSlot, run the pair dtor, pool-free it
 // ---------------------------------------------------------------------------------------------
 // @ 0x00846c00
@@ -775,3 +757,74 @@ void Parser::DefineMacro(const char* pName, const char* pText)
         mMacros.erase(String(pName));
 }
 }  // namespace port_00846280
+
+// ---------------------------------------------------------------------------
+// 0x00846a50: the same code as 0x00846a50, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00846a50 {
+struct Offset {
+    unsigned mnOffset;
+    int      mnOwner;
+    static void* operator new(unsigned, void* p) { return p; }
+    Offset(unsigned nOffset, int nOwner) : mnOffset(nOffset), mnOwner(nOwner) {}
+};
+// eastl::vector<Offset>
+struct OffsetVector {
+    Offset* mpBegin;
+    Offset* mpEnd;
+    Offset* mpCapacity;
+    int     mnAllocator[2];
+    void DoInsertValue(Offset* position, const Offset& value);      // 0x008448f0
+    void push_back(const Offset& value)
+    {
+        if (mpEnd < mpCapacity)
+            new (mpEnd++) Offset(value);
+        else
+            DoInsertValue(mpEnd, value);
+    }
+};
+struct Tag { Tag() {} };
+// eastl::vector<char>
+struct CharVector {
+    char* mpBegin;
+    char* mpEnd;
+    char* mpCapacity;
+    int   mnAllocator[2];
+    unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
+    void DoInsert(char* position, const char* pFirst, const char* pLast, Tag tag);                          // 0x00844ac0
+    void insert(char* position, const char* pFirst, const char* pLast)
+    {
+        DoInsert(position, pFirst, pLast, Tag());
+    }
+};
+struct String {
+    char* mpBegin;
+    char* mpEnd;
+    char* mpCapacity;
+    int   mnAllocator;
+    const char* c_str() const { return mpBegin; }
+    unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
+};
+struct Owner { int mnData00[0x3c]; int mnCurrent; };                // +0xf0
+struct StringTable {
+    int          mnData00[0x16];
+    CharVector   mText;             // +0x58
+    OffsetVector mOffsets;          // +0x6c
+};
+struct StringCommand {
+    int          mnData00[3];
+    Owner*       mpOwner;           // +0x0c
+    StringTable* mpTable;           // +0x10
+    bool AddString(const String& text);
+};
+
+// @ 0x00846a50
+bool StringCommand::AddString(const String& text)
+{
+    const char* const pText = text.c_str();
+    StringTable* const pTable = mpTable;
+    pTable->mOffsets.push_back(Offset(pTable->mText.size(), mpOwner->mnCurrent));
+    mpTable->mText.insert(mpTable->mText.mpEnd, pText, pText + text.size() + 1);
+    return true;
+}
+}  // namespace port_00846a50

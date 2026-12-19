@@ -5,3 +5,4 @@ slices/s00846280/s00846280.cpp  ?ExecuteBody@cSetV2Command_s0084_6280@ArgScript@
 slices/s00846280/s00846280.cpp  ?ExecuteBody@cSetV3Command_s0084_6280@ArgScript@EA@@QAEXPAUcArguments_s0084_6280@23@@Z  00846960  /O2 /MD /Gy /EHsc /TP /GS-
 slices/s00846280/s00846280.cpp  ?ExecuteBody@cSetV4Command_s0084_6280@ArgScript@EA@@QAEXPAUcArguments_s0084_6280@23@@Z  008469d0  /O2 /MD /Gy /EHsc /TP /GS-
 slices/s00846280/s00846280.cpp  ?DefineMacro@Parser@port_00846280@@QAEXPBD0@Z  00846280  /O2 /MD /Gy /EHsc /TP /GS-
+slices/s00846280/s00846280.cpp  ?AddString@StringCommand@port_00846a50@@QAE_NABUString@2@@Z  00846a50  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
