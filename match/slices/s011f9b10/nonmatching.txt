@@ -9,7 +9,6 @@
                reported difference is that scratch eax (reported as "return value" of a void
                function): nothing reads it.
                The three mask updates and the behaviour switch differ in scheduling only.
-011f9cb0  n/a  BuildState::D3D9SetShaderData: complete (ours 296 B vs 367 B; the original is
                LTCG-inlined/scheduled).  Equiv FAIL only on ecx: our build clobbers ecx, the
                original leaves it untouched (LTCG caller may keep a live value there).  Memory
                effects, the free/realloc/static paths and the returned void are identical.

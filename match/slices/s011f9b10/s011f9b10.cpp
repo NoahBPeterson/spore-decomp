@@ -243,68 +243,49 @@ void BuildState::D3D9SetShaderData(u32 id, const void* data, u32 size, u32 align
                                    i32 type, i32 behaviour)
 {
     u32 freeIndex = 0xffffffff;
-    u32 index = 0;
-    if (m_maxShaderData != 0)
+    u32 index;
+    for (index = 0; index < m_maxShaderData; ++index)
     {
-        D3D9ShaderDataInfo* p = m_shaderData;
-        do
+        if (m_shaderData[index].id == 0)
         {
-            if (p->id == 0)
-            {
-                if (index < freeIndex)
-                    freeIndex = index;
-            }
-            else if (p->id == id)
-            {
-                break;
-            }
-            ++index;
-            ++p;
-        } while (index < m_maxShaderData);
+            if (index < freeIndex)
+                freeIndex = index;
+        }
+        else if (m_shaderData[index].id == id)
+            break;
     }
 
     if (index < m_maxShaderData)
     {
-        D3D9ShaderDataInfo* p = &m_shaderData[index];
-        freeIndex = index;
-        if (p->behaviour == 3 || p->behaviour == 4)
+        if (m_shaderData[index].behaviour == 3 || m_shaderData[index].behaviour == 4)
+            m_shaderData[index].buffer = 0;
+        else if (behaviour == 3 || behaviour == 4 || m_shaderData[index].size < (u16)size)
         {
-            p->buffer = 0;
-        }
-        else if (behaviour == 3 || behaviour == 4 || p->size < (u16)size)
-        {
-            ((void (__cdecl*)(void*))g_rwFreeFn)(p->buffer);
-            p->buffer = 0;
+            ((void (__cdecl*)(void*))g_rwFreeFn)(m_shaderData[index].buffer);
+            m_shaderData[index].buffer = 0;
         }
     }
     else
-    {
         index = freeIndex;
-    }
 
-    u32 alignedSize = (size + 3) & ~3u;
     m_softStateDirty |= 8;
+    size = (size + 3) & ~3u;
 
-    D3D9ShaderDataInfo* p = &m_shaderData[index];
     if (behaviour == 3)
-    {
-        p->buffer = (void*)data;
-    }
+        m_shaderData[index].buffer = (void*)data;
     else if (behaviour == 4)
-    {
-        p->buffer = 0;
-    }
+        m_shaderData[index].buffer = 0;
     else
     {
-        if (p->buffer == 0)
-            p->buffer = ((void* (__cdecl*)(u32, u32))g_rwAllocFn)(alignedSize, alignment);
-        memcpy(p->buffer, data, size);
+        if (m_shaderData[index].buffer == 0)
+            m_shaderData[index].buffer = ((void* (__cdecl*)(u32, u32))g_rwAllocFn)(size, alignment);
+        memcpy(m_shaderData[index].buffer, data, size);
     }
-    p->id = id;
-    p->size = (u16)alignedSize;
-    p->alignment = (u16)alignment;
-    p->type = (u16)type;
-    p->behaviour = behaviour;
+    m_shaderData[index].id = id;
+    m_shaderData[index].size = (u16)size;
+    m_shaderData[index].alignment = (u16)alignment;
+    m_shaderData[index].type = (u16)type;
+    m_shaderData[index].behaviour = behaviour;
 }
 
 // 011f9e20 -- record the vertex descriptor and its behaviour; tail-calls the mask update.

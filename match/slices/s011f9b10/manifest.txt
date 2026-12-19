@@ -27,3 +27,4 @@ slices/s011f9b10/s011f9b10.cpp  ?MemBlockFree@@YIXPAX@Z  011fa100  /vc71 /O2 /MD
 slices/s011f9b10/s011f9b10.cpp  ?Release@BuildState@@QAEXXZ  011f9b10  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE
 slices/s011f9b10/s011f9b10.cpp  ?BuildStateLookupShader@@YAPAXI@Z  011fa000  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE
 slices/s011f9b10/s011f9b10.cpp  ?D3D9SetRenderState@BuildState@@QAEXIIH@Z  011f9ba0  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE
+slices/s011f9b10/s011f9b10.cpp  ?D3D9SetShaderData@BuildState@@QAEXIPBXIIHH@Z  011f9cb0  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE
