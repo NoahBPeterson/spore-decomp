@@ -384,7 +384,7 @@ bool System::AddGroup(unsigned nId)
     const Iterator it = mGroups.find(nId);
     if (it != mGroups.end())
         return false;
-    GroupRef group(new ("EA::Audio::Group", 0, 0, 0, 0) Group(nId));
+    GroupRef group(new ("Audio", 0, 0, 0, 0) Group(nId));
     group->Init();
     mGroups[nId] = group.mpObject;
     OnGroupAdded(group.mpObject);
@@ -580,7 +580,7 @@ bool System::SendToGroup(unsigned nId, void* pMessage)
     GroupRef group;
     const Iterator it = mGroups.find(nId);
     if (it == mGroups.end()) {
-        group = new ("EA::Audio::Group", 0, 0, 0, 0) Group(nId);
+        group = new ("Audio", 0, 0, 0, 0) Group(nId);
         group->Init();
         mGroups[nId] = group.mpObject;
         OnGroupAdded(group.mpObject);

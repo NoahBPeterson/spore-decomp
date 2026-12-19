@@ -529,7 +529,7 @@ namespace port_00a80c00 {
 inline uint32_t HashOf(uint32_t k) { return k; }
 namespace eastl {
 class allocator { public:
-    void* allocate(size_t n) { return operator new[](n, "Editor", 0, 0, EASTL_ALLOCATOR_FILE, 0xd1); }
+    void* allocate(size_t n) { return operator new[](n, "EASTL", 0, 0, EASTL_ALLOCATOR_FILE, 0xd1); }
     void deallocate(void* p) { operator delete[](p); }
 };
 template <typename T, typename Node>

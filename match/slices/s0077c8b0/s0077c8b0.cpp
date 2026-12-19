@@ -505,7 +505,7 @@ static __forceinline void RIDoInsertValues(V* self, T* position, uint32_t n, con
         const uint32_t nPrevSize = (uint32_t)(self->mpEnd - self->mpBegin);
         const uint32_t nGrowSize = nPrevSize > 0 ? nPrevSize * 2 : 1;
         const uint32_t nNewSize = nGrowSize > nPrevSize + n ? nGrowSize : nPrevSize + n;
-        T* const pNewData = nNewSize ? (T*)FUN_00f473a0(nNewSize * sizeof(T), "Simulator", 0, 0,
+        T* const pNewData = nNewSize ? (T*)FUN_00f473a0(nNewSize * sizeof(T), "Graphics", 0, 0,
             "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1) : 0;
         T* pNewEnd = RIUninitCopyPtr(self->mpBegin, position, pNewData);
         RIUninitFillN(pNewEnd, n, &value);

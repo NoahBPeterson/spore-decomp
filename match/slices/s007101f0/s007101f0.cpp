@@ -684,7 +684,7 @@ struct PointerVectorBase {
     ObjectPtr *mpBegin, *mpEnd, *mpCapacity;
     static ObjectPtr* DoAllocate(unsigned n)
     {
-        return n ? (ObjectPtr*)ObjectAllocate(n * sizeof(ObjectPtr), "Simulator", 0, 0, "c:\\BuildObject\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1) : 0;
+        return n ? (ObjectPtr*)ObjectAllocate(n * sizeof(ObjectPtr), "Graphics", 0, 0, "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1) : 0;
     }
     static void DoFree(ObjectPtr* p) { if (p && ((int*)p)[-1] != 0) ObjectDeallocate(p); }
     __forceinline void Insert(ObjectPtr* position, unsigned n, const ObjectPtr& value)

@@ -147,7 +147,7 @@ bool WeaponOwner::Read(Stream* pStream)
         bool bHasWeapon;
         ReadBool(pStream->GetStream()->GetRecord(), &bHasWeapon);
         if (bHasWeapon) {
-            mpWeapon = new ("Simulator", 0, 0, 0, 0) Weapon;
+            mpWeapon = new ("Simulator/cPathFollowingLocomotion", 0, 0, 0, 0) Weapon;
             Serializer weaponSerializer(mpWeapon, kWeaponTable, 0x1a80d26);
             weaponSerializer.Read(pStream);
             mAttributes.SetWeapon(mpWeapon);

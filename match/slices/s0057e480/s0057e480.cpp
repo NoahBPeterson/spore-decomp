@@ -726,7 +726,7 @@ struct AgentVector {
     AgentRef *mpBegin, *mpEnd, *mpCapacity;
     static AgentRef* DoAllocate(unsigned n)
     {
-        return n ? (AgentRef*)AgentAllocate(n * sizeof(AgentRef), "Simulator", 0, 0, "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1) : 0;
+        return n ? (AgentRef*)AgentAllocate(n * sizeof(AgentRef), "Editor", 0, 0, "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1) : 0;
     }
     static void DoFree(AgentRef* p) { if (p && ((int*)p)[-1] != 0) AgentDeallocate(p); }
     __forceinline void Insert(AgentRef* position, unsigned n, const AgentRef& value)

@@ -654,7 +654,7 @@ struct StarVector {
     StarRef *mpBegin, *mpEnd, *mpCapacity;
     static StarRef* DoAllocate(unsigned n)
     {
-        return n ? (StarRef*)StarAllocate(n * sizeof(StarRef), "Simulator", 0, 0, "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1) : 0;
+        return n ? (StarRef*)StarAllocate(n * sizeof(StarRef), "Editor", 0, 0, "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1) : 0;
     }
     static void DoFree(StarRef* p) { if (p && ((int*)p)[-1] != 0) StarDeallocate(p); }
     __forceinline void Insert(StarRef* position, unsigned n, const StarRef& value)

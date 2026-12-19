@@ -525,7 +525,7 @@ struct String {
     __forceinline void AllocateSelf(unsigned n)
     {
         if (n > 1) {
-            mpBegin = (char*)operator new[](n, "EASTL basic_string", 0, 0, "EASTL/allocator.h", 0xd1);
+            mpBegin = (char*)operator new[](n, "Editor", 0, 0, "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
             mpEnd = mpBegin;
             mpCapacity = mpBegin + n;
         }

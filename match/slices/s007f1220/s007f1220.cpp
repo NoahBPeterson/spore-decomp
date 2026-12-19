@@ -556,7 +556,7 @@ static __forceinline void InsertValues16(OrderVector16* v, OrderEntry16* positio
         const unsigned nPrevSize = (unsigned)(v->mpEnd - v->mpBegin);
         const unsigned nGrowSize = nPrevSize > 0 ? nPrevSize * 2 : 1;
         const unsigned nNewSize = nGrowSize > nPrevSize + n ? nGrowSize : nPrevSize + n;
-        OrderEntry16* const pNewData = nNewSize ? (OrderEntry16*)EAAllocate(nNewSize * sizeof(OrderEntry16), "Simulator", 0, 0, (int)g_13ebb38, 0xd1) : 0;
+        OrderEntry16* const pNewData = nNewSize ? (OrderEntry16*)EAAllocate(nNewSize * sizeof(OrderEntry16), "App", 0, 0, (int)g_13ebb38, 0xd1) : 0;
         OrderEntry16* pNewEnd = CopyTail(v->mpBegin, position, pNewData);
         UninitFillTail(pNewEnd, n, &value);
         pNewEnd = CopyTail(position, v->mpEnd, pNewEnd + n);
