@@ -1307,16 +1307,15 @@ void __thiscall Sim::Apply(void* src, void* x)
     ((SpTr*)((char*)this + 0x24))->Assign(&buf);
 }
 
+#include "sse_helpers.h"
+
 // @ 0x00a858c0
 void __thiscall Sim::Tick(float dt, void* a, void* b)
 {
     this->f1c = dt * this->f18 + this->f1c;
     if (this->f1c > 1.0f) {
         if (Bit(this->cfg->flags, 7)) {
-            int i = (int)this->f1c;
-            if (this->f1c < (float)i)
-                i--;
-            this->f1c = this->f1c - (float)i;
+            this->f1c -= (float)SseFloorToInt(this->f1c);
         } else {
             this->f1c = 1.0f;
         }
