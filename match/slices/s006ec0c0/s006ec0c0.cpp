@@ -625,62 +625,6 @@ S8* S8::mfc0(void* src)
 }
 
 // ---------------------------------------------------------------------------
-// @ 0x006ed070
-void S8::md070(int idx)
-{
-    ResTable* t = (ResTable*)this;
-
-    if (idx < 0)
-        return;
-    if (idx >= (int)(t->m_end - t->m_begin))
-        return;
-
-    ResRec* rec = t->m_begin + idx;
-    if (rec->m_i00 == 0)
-        return;
-
-    SharedHead* head28 = rec->m_p28;
-    rec->m_i00 = 0;
-    rec->m_b48 = 0;
-    if (head28 != 0) {
-        rec->m_p28 = 0;
-        ReleaseShared(head28);
-    }
-    if (rec->m_p2C != 0) {
-        SharedHead* head = rec->m_p2C;
-        rec->m_p2C = 0;
-        ReleaseShared(head);
-    }
-    if (rec->m_p6C != 0) {
-        void* owned = rec->m_p6C;
-        rec->m_p6C = 0;
-        CallVtbl8(owned);
-    }
-    if (rec->m_p68 != 0) {
-        void* mgr = t->m_resMgr;
-        if (mgr != 0)
-            ((void (__thiscall*)(void*, void*))VFN(mgr, 0x20))(mgr, (void*)rec->m_p68);
-        rec->m_p68 = 0;
-    }
-    if (rec->m_p64 != 0) {
-        f_f47380(rec->m_p64);
-        rec->m_p64 = 0;
-    }
-    rec->m_i5C = 0;
-    rec->m_list = 0;
-
-    VecU32* freeList = &t->m_freeList;
-    int* slot = freeList->e;
-    if (slot < freeList->cap) {
-        freeList->e = slot + 1;
-        if (slot != 0)
-            *slot = idx;
-        return;
-    }
-    freeList->DoInsertValue(slot, &idx);
-}
-
-// ---------------------------------------------------------------------------
 // @ 0x006ed210
 void S8::md210(int idx)
 {
@@ -843,3 +787,125 @@ void EffectsRenderer::SetTextureParticleActive(int nIndex, bool bActive)
     }
 }
 }  // namespace port_006ed1a0
+
+// ---------------------------------------------------------------------------
+// 0x006ed070: the same code as 0x006ed070, for the type used here.
+// ---------------------------------------------------------------------------
+inline void* operator new(unsigned int, void* p) { return p; }
+namespace port_006ed070 {
+extern "C" long __cdecl _InterlockedExchangeAdd(volatile long*, long);
+extern "C" long __cdecl _InterlockedDecrement(volatile long*);
+extern "C" long __cdecl _InterlockedIncrement(volatile long*);
+#pragma intrinsic(_InterlockedExchangeAdd, _InterlockedDecrement, _InterlockedIncrement)
+inline void* operator new(unsigned, void* p) { return p; }
+void __cdecl operator delete[](void*);
+struct Buffer {
+    int           mnData00[2];
+    volatile long mnRefCount;           // +0x08
+    __forceinline void Release()
+    {
+        _InterlockedDecrement(&mnRefCount);
+        if (_InterlockedExchangeAdd(&mnRefCount, 0) < 1)
+            _InterlockedIncrement(&mnRefCount);
+        else
+            _InterlockedExchangeAdd(&mnRefCount, 0);
+    }
+};
+struct Owner {
+    virtual void Slot00() = 0;
+    virtual void Slot04() = 0;
+    virtual void Release() = 0;                                     // +0x08
+};
+template <class T> struct AutoRefCount {
+    T* mpObject;
+    __forceinline void Reset()
+    {
+        T* const p = mpObject;
+        if (p) {
+            mpObject = 0;
+            p->Release();
+        }
+    }
+};
+struct Stream {
+    int                  mnInUse;
+    int                  mnData04[9];
+    AutoRefCount<Buffer> mpFirst;       // +0x28
+    AutoRefCount<Buffer> mpSecond;      // +0x2c
+    int                  mnData30[6];
+    bool                 mbDirty;       // +0x48
+    int                  mnData4c[4];
+    int                  mnSize;        // +0x5c
+    int                  mnCapacity;    // +0x60
+    char*                mpData;        // +0x64
+    void*                mpHandle;      // +0x68
+    AutoRefCount<Owner>  mpOwner;       // +0x6c
+};
+// eastl::vector<Stream>
+struct StreamVector {
+    Stream* mpBegin;
+    Stream* mpEnd;
+    Stream* mpCapacity;
+    unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
+    Stream& operator[](unsigned n) { return mpBegin[n]; }
+};
+// eastl::vector<int>
+struct IntVector {
+    int* mpBegin;
+    int* mpEnd;
+    int* mpCapacity;
+    __declspec(noalias) void DoInsertValue(int* position, const int& x) throw();                // 0x004558a0
+    void push_back(const int& x)
+    {
+        if (mpEnd < mpCapacity)
+            new ((void*)mpEnd++) int(x);
+        else
+            DoInsertValue(mpEnd, x);
+    }
+};
+struct Device {
+    virtual void Slot00() = 0;
+    virtual void Slot04() = 0;
+    virtual void Slot08() = 0;
+    virtual void Slot0c() = 0;
+    virtual void Slot10() = 0;
+    virtual void Slot14() = 0;
+    virtual void Slot18() = 0;
+    virtual void Slot1c() = 0;
+    virtual void Free(void* pHandle) = 0;                           // +0x20
+};
+struct StreamManager {
+    char         mPad000[0x48];
+    StreamVector mStreams;              // +0x48
+    char         mPad054[0x1c];
+    IntVector    mFree;                 // +0x70
+    char         mPad07c[0x164];
+    Device*      mpDevice;              // +0x1e0
+    void FreeStream(int nStream);
+};
+
+// @ 0x006ed070
+void StreamManager::FreeStream(int nStream)
+{
+    if (nStream >= 0 && nStream < (int)mStreams.size() && mStreams[nStream].mnInUse) {
+        Stream& stream = mStreams[nStream];
+        stream.mnInUse = 0;
+        stream.mbDirty = false;
+        stream.mpFirst.Reset();
+        stream.mpSecond.Reset();
+        stream.mpOwner.Reset();
+        if (stream.mpHandle) {
+            if (Device* const pDevice = mpDevice)
+                pDevice->Free(stream.mpHandle);
+            stream.mpHandle = 0;
+        }
+        if (stream.mpData) {
+            operator delete[](stream.mpData);
+            stream.mpData = 0;
+        }
+        stream.mnSize = 0;
+        stream.mnCapacity = 0;
+        mFree.push_back(nStream);
+    }
+}
+}  // namespace port_006ed070
