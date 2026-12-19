@@ -113,26 +113,6 @@ void X::FUN_00b43290()
     q[5] = l94; q[6] = l90; q[7] = l8c; q[8] = l88;
 }
 
-// ------------------------------------------------------------------ 0x00b43710
-// @ 0x00b43710
-void __cdecl FUN_00b43710(u32 key)
-{
-    char* w = g_167eb70;
-    char* ht = w + 0x58;                                  // hashtable at +0x58
-    void* arr   = *(void**)(ht + 4);
-    int   count = *(int*)(ht + 8);
-
-    void* it_node = 0;
-    FUN_00b645ed0(ht, &it_node, &key);                    // find(&it, &key)
-
-    if (it_node != *(void**)((char*)arr + (u32)count * 4)) {
-        int* pair = *(int**)((char*)it_node + 4);
-        FUN_00bbc330(*(int*)(w + 4), pair[2]);
-        FUN_00b72260(pair[0]);
-        FUN_01068380(w + 0x58, &it_node);
-    }
-}
-
 // ------------------------------------------------------------------ 0x00b43790
 // @ 0x00b43790
 void __cdecl FUN_00b43790(void* a, void* b, float* out)
@@ -258,3 +238,64 @@ void __cdecl FUN_00b43bc0(void* param_1, void* param_2, void* param_3)
         FUN_00b3fe40(g5c, f2, box, sph, flags, param_3);
     }
 }
+
+// ---------------------------------------------------------------------------
+// 0x00b43710: the same code as 0x00b43710, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00b43710 {
+struct Object {
+    int mnId;
+    int mnData04;
+    int mnHandle;                   // +0x08
+};
+struct Node {
+    unsigned first;
+    Object*  second;                // +0x04
+    Node*    mpNext;
+};
+struct Iterator {
+    Node*  mpNode;
+    Node** mpBucket;
+    Iterator() {}
+    Iterator(Node* pNode, Node** pBucket) : mpNode(pNode), mpBucket(pBucket) {}
+    explicit Iterator(Node** pBucket) : mpNode(*pBucket), mpBucket(pBucket) {}
+    Iterator(const Iterator& x) : mpNode(x.mpNode), mpBucket(x.mpBucket) {}
+    Node* operator->() const { return mpNode; }
+    bool operator!=(const Iterator& x) const { return mpNode != x.mpNode; }
+    bool operator==(const Iterator& x) const { return mpNode == x.mpNode; }
+};
+// eastl::hash_map
+struct ObjectMap {
+    int    mnHash;
+    Node** mpBucketArray;           // +0x04
+    int    mnBucketCount;           // +0x08
+    Iterator end() { return Iterator(mpBucketArray + mnBucketCount); }
+    __declspec(noalias) Iterator find(const unsigned& key);                             // 0x00645ed0
+    __declspec(noalias) Iterator erase(Iterator position);                              // 0x01068380
+    void DoErase(Node* pNode, Node** pBucket) { erase(Iterator(pNode, pBucket)); }
+};
+struct IdSet { void Remove(int nId); };                             // 0x00b72260
+struct World {
+    int       mnData00;
+    int       mnOwner;              // +0x04
+    int       mnData08[13];
+    IdSet     mIds;                 // +0x3c
+    int       mnData40[6];
+    ObjectMap mObjects;             // +0x58
+};
+extern World* gpWorld;                                              // 0x0167eb70
+void __cdecl ReleaseHandle(int nOwner, int nHandle);                // 0x00bbc330
+
+// @ 0x00b43710
+void __cdecl RemoveObject(unsigned nKey)
+{
+    World* const pWorld = gpWorld;
+    Iterator     it = pWorld->mObjects.find(nKey);
+    if (it != pWorld->mObjects.end()) {
+        Object* const pObject = it->second;
+        ReleaseHandle(pWorld->mnOwner, pObject->mnHandle);
+        gpWorld->mIds.Remove(pObject->mnId);
+        gpWorld->mObjects.erase(it);
+    }
+}
+}  // namespace port_00b43710
