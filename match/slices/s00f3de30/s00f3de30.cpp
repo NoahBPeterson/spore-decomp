@@ -76,7 +76,7 @@ extern "C" {
     void       __cdecl operator_delete__(void* p);
     void*      __cdecl memset_thunk(void* d, int v, uint32_t n);              // 0x11e073e
     cObject*   __cdecl FUN_00b18e00(const void* h);
-    cObject*   __cdecl ResourceQuery1186577(const void* key);                 // 0xeeca30
+    cObject*   __cdecl FUN_00eeca30(const void* key);                         // the entity's info object
     cNounManager* __cdecl NounManager();                                      // 0xb3d300
     void       __cdecl RemoveHandler(uint32_t id, uint32_t a, uint32_t b, uint32_t c, uint32_t d);   // 0x571db0
     bool       __cdecl FUN_00f3b2f0(uint32_t t);
@@ -358,7 +358,7 @@ cX::~cX() {
 // ---------------------------------------------------------------------------
 void cX::FUN_00f3e2b0(cEntity* key, cObject* res, int flag) {
     if (!res) {
-        res = ResourceQuery1186577(key);
+        res = FUN_00eeca30(key);
         if (!res) return;
     }
     if (res->flags50 & 0x2000) {
@@ -380,56 +380,88 @@ void cX::FUN_00f3e2b0(cEntity* key, cObject* res, int flag) {
     FUN_00f3da90(key, 0);
 }
 
+// Walks the used slots of the sparse table.
+struct SparseIterator
+{
+    SparseEl* m_current;
+    SparseIterator(SparseEl* current) : m_current(current) {}
+    static bool IsLast(const SparseEl* slot) { return ((slot->flags >> 30) & 1) != 0; }
+    static bool IsEmpty(const SparseEl* slot) { return ((slot->flags >> 31) & 1) != 0; }
+    __forceinline void Next()
+    {
+        do {
+            const SparseEl* const current = m_current;
+            ++m_current;
+            if (IsLast(current))
+                break;
+        } while (IsEmpty(m_current));
+    }
+};
+
+static __forceinline SparseEl* SparseBegin(const SparseTable& table)
+{
+    return table.startIdx < 0x3fffffff ? table.mpBegin + table.startIdx : table.mpEnd;
+}
+
 // ---------------------------------------------------------------------------
 // @ 0x00f3e3b0
 // ---------------------------------------------------------------------------
-void cX::FUN_00f3e3b0(int unused) {
-    (void)unused;
-    cOwner* o = mpOwner.p;
+void cX::FUN_00f3e3b0(int)
+{
     if (g_pass3Flag) {
-        for (SparseEl* it = TableStart(o); o->table.mpEnd != it; TableNext(it))
-            *((uint8_t*)it + 0x20d) = 0;
-        if (mpAvatar) mpAvatar->visited = 0;
-        for (SparseEl* it = TableStart(o); o->table.mpEnd != it; TableNext(it)) {
-            cObject* r = ResourceQuery1186577(&it->ent);
-            if (r && (r->flags50 & 0x2000))
-                FUN_00f3e2b0(&it->ent, r, 0);
+        const SparseTable& table = mpOwner.p->table;
+        SparseIterator slot(SparseBegin(table));
+        for (SparseEl* const end = table.mpEnd; end != slot.m_current; slot.Next())
+            slot.m_current->ent.visited = 0;
+        if (mpAvatar)
+            mpAvatar->visited = 0;
+        SparseIterator it(SparseBegin(table));
+        for (SparseEl* const end = table.mpEnd; end != it.m_current; it.Next()) {
+            cEntity* const entity = &it.m_current->ent;
+            cObject* const info = FUN_00eeca30(entity);
+            if (info && (info->flags50 & 0x2000))
+                FUN_00f3e2b0(entity, info, 0);
         }
-        for (SparseEl* it = TableStart(o); o->table.mpEnd != it; TableNext(it)) {
-            if (*((uint8_t*)it + 0x20d) == 0)
-                FUN_00f3e2b0(&it->ent, 0, 0);
+        SparseIterator rest(SparseBegin(table));
+        for (SparseEl* const end = table.mpEnd; end != rest.m_current; rest.Next()) {
+            cEntity* const entity = &rest.m_current->ent;
+            if (!entity->visited)
+                FUN_00f3e2b0(entity, 0, 0);
         }
     } else {
-        for (SparseEl* it = TableStart(o); o->table.mpEnd != it; TableNext(it))
-            FUN_00f3b800(&it->ent, 0, 1);
+        const SparseTable& table = mpOwner.p->table;
+        SparseIterator it(SparseBegin(table));
+        for (SparseEl* const end = table.mpEnd; end != it.m_current; it.Next())
+            FUN_00f3b800(&it.m_current->ent, 0, 1);
     }
-    if (mpAvatar && mpAvatar->visited == 0)
+    if (mpAvatar && !mpAvatar->visited)
         FUN_00f3e2b0(mpAvatar, 0, 0);
 }
 
 // ---------------------------------------------------------------------------
+// eastl::hashtable_iterator
+struct HNodeIterator { HNode* mpNode; HNode** mpBucket; };
+static __forceinline uint32_t FindObject(HT_Id& map, const uint32_t& key)
+{
+    uint32_t result = 0;
+    HNodeIterator it;
+    map.find(&it.mpNode, &key);
+    if (map.mpBuckets[map.mnBuckets] != it.mpNode)
+        result = (uint32_t)it.mpNode->value;
+    return result;
+}
+
 // @ 0x00f3e590
 // ---------------------------------------------------------------------------
-void cX::FUN_00f3e590(void* p, bool flag) {
-    cOwner* o = mpOwner.p;
-    for (SparseEl* it = TableStart(o); o->table.mpEnd != it; TableNext(it)) {
-        cEntity* key = &it->ent;
-        uint32_t id;
-        if (key == mpAvatar) {
-            id = NounManager()->GetAvatar();
-        } else {
-            HNode* node;
-            id = 0;
-            hb0.find(&node, &key->id);
-            if (hb0.mpBuckets[hb0.mnBuckets] != node)
-                id = (uint32_t)node->value;
-        }
-        cObject* obj = FUN_00b18e00((void*)id);
-        if (obj) {
-            bool notFlagged = (obj->flags50 & 0x2000) != 0x2000;
-            if (notFlagged != flag)
-                FUN_00f3da90(key, p);
-        }
+void cX::FUN_00f3e590(void* p, bool flag)
+{
+    SparseIterator it(SparseBegin(mpOwner.p->table));
+    for (SparseEl* const end = mpOwner.p->table.mpEnd; end != it.m_current; it.Next()) {
+        cEntity* const key = &it.m_current->ent;
+        const uint32_t id = (key == mpAvatar) ? NounManager()->GetAvatar() : FindObject(hb0, key->id);
+        cObject* const obj = FUN_00b18e00((void*)id);
+        if (obj && (((obj->flags50 & 0x2000) != 0x2000) ^ flag))
+            FUN_00f3da90(key, p);
     }
     if (!flag && mpAvatar)
         FUN_00f3da90(mpAvatar, p);
@@ -611,36 +643,54 @@ int cX::FUN_00f3ec90(int arg) {
 }
 
 // ---------------------------------------------------------------------------
-// @ 0x00f3ecb0
-// ---------------------------------------------------------------------------
-void cX::FUN_00f3ecb0(cEntity* key, cObject* obj, uint32_t* out) {
-    out[1] = 0xeb5c1d8e;
-    *(uint8_t*)&out[2] = 0;
-    if (key == mpAvatar) {
-        out[0] = 0xe34e8a60;
-        out[3] = 0xffffffff;
-        return;
-    }
-    cInfo* p = (cInfo*)FUN_00f3e8a0(*(int*)key);
-    out[3] = 0;
-    for (uint32_t i = 0; i < (uint32_t)((p->mpRowsEnd - p->mpRowsBegin) / 0x4e0); ++i) {
-        if (i < 0x20) {
-            if (*(uint8_t*)(p->mpRowsBegin + i * 0x4e0) != 0)
-                out[3] |= 1u << (i & 0x1f);
+// The icon a placed entity shows: its image, frame and the set of scenario acts it appears in.
+struct ActSet {
+    uint32_t m_bits;
+    __forceinline void Set(uint32_t index, bool value)
+    {
+        if (index < 32) {
+            if (value)
+                m_bits |= 1u << (index & 31);
             else
-                out[3] &= ~(1u << (i & 0x1f));
+                m_bits &= ~(1u << (index & 31));
         }
     }
-    out[0] = FUN_00eece20(p);
-    if (out[0] == 0xe34e8a60 && obj) {
-        cObject* q = obj->QueryInterface(0xce9f6639);
-        if (q)
-            *(uint8_t*)&out[2] = q->FUN_00c0c0e0();
+};
+struct EntityIcon { uint32_t m_image; uint32_t m_frame; bool m_hidden; ActSet m_acts; };
+struct ActRow { bool m_visible; char m_pad01[0x4e0 - 1]; };
+struct ActRows {
+    ActRow* m_begin;
+    ActRow* m_end;
+    uint32_t size() const { return (uint32_t)(m_end - m_begin); }
+    ActRow& operator[](uint32_t i) { return *(m_begin + i); }
+};
+
+// @ 0x00f3ecb0
+// ---------------------------------------------------------------------------
+void cX::FUN_00f3ecb0(cEntity* key, cObject* obj, uint32_t* out)
+{
+    EntityIcon& icon = *(EntityIcon*)out;
+    icon.m_frame = 0xeb5c1d8e;
+    icon.m_hidden = false;
+    if (key == mpAvatar) {
+        icon.m_image = 0xe34e8a60;
+        icon.m_acts.m_bits = 0xffffffff;
+        return;
     }
-    if (out[0] == 0x6031c03a)
-        out[1] = FUN_00eecf10(p);
-    if (out[0] == 0xcf56099a && p->FUN_00f254d0()) {
-        out[0] = 0x6031c03a;
-        out[1] = 0x0b7e477a;
+    cInfo* const info = (cInfo*)FUN_00f3e8a0(*(int*)key);
+    icon.m_acts.m_bits = 0;
+    for (uint32_t i = 0; i < ((ActRows*)&info->mpRowsBegin)->size(); ++i)
+        icon.m_acts.Set(i, (*(ActRows*)&info->mpRowsBegin)[i].m_visible);
+    icon.m_image = FUN_00eece20(info);
+    if (icon.m_image == 0xe34e8a60 && obj) {
+        cObject* const part = obj->QueryInterface(0xce9f6639);
+        if (part)
+            icon.m_hidden = part->FUN_00c0c0e0();
+    }
+    if (icon.m_image == 0x6031c03a)
+        icon.m_frame = FUN_00eecf10(info);
+    if (icon.m_image == 0xcf56099a && info->FUN_00f254d0()) {
+        icon.m_image = 0x6031c03a;
+        icon.m_frame = 0x0b7e477a;
     }
 }

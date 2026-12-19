@@ -23,13 +23,15 @@ extern uint8_t  g_16f9138[];      // 0x016f9138  per-stream cache (16 * 3 dwords
 extern void*    g_16f6568;        // 0x016f6568  compile-shader function table (vtable ptr)
 extern void*    g_1718648;        // 0x01718648  global vertex-shader declaration
 extern uint32_t g_1718670;        // 0x01718670  atexit-registered flag
-extern uint32_t g_1718614;        // 0x01718614  cached vertex-shader handle
-extern uint32_t g_1718618;        // 0x01718618  cached FVF
-extern uint32_t g_1718610;        // 0x01718610  cached primitive count
+static uint32_t g_1718614;        // 0x01718614  cached vertex-shader handle
+static uint32_t g_1718618;        // 0x01718618  cached FVF
+static uint32_t g_1718610;        // 0x01718610  cached primitive count
 extern uint32_t g_171861c;        // 0x0171861c
 extern uint32_t g_1718620;        // 0x01718620
 extern uint32_t g_1719b14;        // _m_softStateUpdated
 extern uint32_t g_1719b18;        // _m_primitiveType
+extern uint32_t g_16f9110;        // 0x016f9110  soft states changed since the last draw
+extern uint32_t g_16f85a8;        // 0x016f85a8  primitive type of the current draw
 extern uint32_t g_16f89d4;        // _m_shader
 extern uint32_t g_1718630;        // _m_d3d9Device_ActiveState (graphics rw)
 extern void*    g_devInfoPtr;     // (unused)
@@ -168,6 +170,54 @@ void f011f8d60(int* param_1, int param_2)
         slot++;
     } while (i < 0xec);
 }
+
+// D3DADAPTER_IDENTIFIER9, packed to 4 bytes by d3d9types.h
+#pragma pack(push, 4)
+struct AdapterIdentifier
+{
+    char     m_driver[0x200];
+    char     m_description[0x200];      // +0x200
+    char     m_deviceName[0x20];        // +0x400
+    union {
+        struct { uint32_t m_driverVersionLow, m_driverVersionHigh; };
+        __int64 m_driverVersion;
+    };                                  // +0x420
+    uint32_t m_vendorId;                // +0x428
+    uint32_t m_deviceId;                // +0x42c
+    uint32_t m_subSysId;                // +0x430
+    uint32_t m_revision;                // +0x434
+    uint32_t m_deviceIdentifier[4];     // +0x438
+    uint32_t m_whqlLevel;               // +0x448
+};
+#pragma pack(pop)
+
+// D3DDEVICE_CREATION_PARAMETERS
+struct CreationParameters
+{
+    uint32_t m_adapterOrdinal;
+    uint32_t m_deviceType;
+    void*    m_focusWindow;
+    uint32_t m_behaviorFlags;
+};
+
+// The device-info block: the Direct3D capabilities, then what was found out about the adapter.
+struct DeviceInfo
+{
+    char     m_caps[0x130];             // D3DCAPS9
+    uint32_t m_valid;                   // +0x130
+    uint32_t m_vendorAndDevice;         // +0x134
+    uint32_t m_vendorId;                // +0x138
+    uint32_t m_deviceId;                // +0x13c
+    uint32_t m_driverVersionLow;        // +0x140
+    uint32_t m_driverVersionHigh;       // +0x144
+    uint32_t m_adapter;                 // +0x148
+    char     m_pad14c[0xb0];
+    char     m_description[0x200];      // +0x1fc
+    uint32_t m_displayMode[4];          // +0x3fc
+    char     m_modes[0x5cf0];           // +0x40c
+};
+#define g_deviceInfo ((DeviceInfo*)g_15d0930)
+extern "C" char* __cdecl strcpy(char* dst, const char* src);
 
 // ---------------------------------------------------------------- 0x011f8dc0
 // Vendor/device-id driven capability overrides for the D3D9 device the game shipped against.
@@ -308,86 +358,58 @@ case_011f8ff9:
 // ---------------------------------------------------------------- 0x011f9250
 // PDB: rw::graphics::DevCapsManager::GetD3DDeviceCaps
 // @ 0x011f9250 FUN_011f9250
-__declspec(noinline) void* __cdecl FUN_011f9250(int* param_1, char* param_2)
+__declspec(noinline) void* __cdecl FUN_011f9250(int* device, char* message)
 {
-    struct AdapterId {                  // D3DADAPTER_IDENTIFIER9 (0x44c bytes)
-        char Driver[0x200];
-        char Description[0x200];        // +0x200
-        char DeviceName[0x20];          // +0x400
-        uint32_t DriverVersionLow;      // +0x420
-        uint32_t DriverVersionHigh;     // +0x424
-        uint32_t VendorId;              // +0x428
-        uint32_t DeviceId;              // +0x42c
-        uint32_t SubSysId;              // +0x430
-        uint32_t Revision;              // +0x434
-        uint32_t DeviceIdentifier[4];   // +0x438
-        uint32_t WHQLLevel;             // +0x448
-    };
-    struct CreationParams {             // D3DDEVICE_CREATION_PARAMETERS
-        uint32_t AdapterOrdinal;
-        uint32_t DeviceType;
-        void* hFocusWindow;
-        uint32_t BehaviorFlags;
-    };
-    uint8_t* info = (uint8_t*)g_15d0930;
-    int* clr = (int*)g_15d0930;
-    for (int i = 0x183f; i != 0; i--) *clr++ = 0;
     void* d3d = 0;
-    CreationParams cp;
-    cp.AdapterOrdinal = 0;
-    cp.DeviceType = 0;
-    cp.hFocusWindow = 0;
-    cp.BehaviorFlags = 0;
-    AdapterId ai;
-#if _MSC_VER >= 1400
-    __stosd((unsigned long*)&ai, 0, 0x113);
-#else
-    memset(&ai, 0, sizeof(ai));
-#endif
-    *(uint32_t*)((uint8_t*)g_15d0930 + 0x130) = 0;
-    *(uint32_t*)((uint8_t*)g_15d0930 + 0x148) = 0;
-    if (param_1 == 0) {
-        if (param_2 != 0) sprintf(param_2, "pDevice is NULL\n");
+    memset(g_deviceInfo, 0, 0x183f * sizeof(uint32_t));
+    CreationParameters parameters;
+    memset(&parameters, 0, sizeof(parameters));
+    AdapterIdentifier identifier;
+    memset(&identifier, 0, sizeof(identifier));
+    g_deviceInfo->m_valid = 0;
+    g_deviceInfo->m_adapter = 0;
+    if (device == 0) {
+        if (message != 0)
+            sprintf(message, "pDevice is NULL\n");
         return 0;
     }
-    int hr = (*(int(__stdcall**)(int*, void**))(*param_1 + 0x18))(param_1, &d3d);
+    int hr = (*(int(__stdcall**)(int*, void**))(*device + 0x18))(device, &d3d);
     if (hr != 0) {
-        if (param_2 != 0) sprintf(param_2, "IDirect3DDevice9_GetDirect3D failed: err = 0x%x\n", hr);
+        if (message != 0)
+            sprintf(message, "IDirect3DDevice9_GetDirect3D failed: err = 0x%x\n", hr);
         return 0;
     }
-    (*(void(__stdcall**)(void*))(*(uint32_t*)d3d + 8))(d3d);
-    hr = (*(int(__stdcall**)(int*, CreationParams*))(*param_1 + 0x24))(param_1, &cp);
+    (*(uint32_t(__stdcall**)(void*))(*(char**)d3d + 8))(d3d);
+    hr = (*(int(__stdcall**)(int*, CreationParameters*))(*device + 0x24))(device, &parameters);
     if (hr != 0) {
-        if (param_2 != 0) sprintf(param_2, "IDirect3DDevice9_GetCreationParameters failed: err = 0x%x\n", hr);
+        if (message != 0)
+            sprintf(message, "IDirect3DDevice9_GetCreationParameters failed: err = 0x%x\n", hr);
         return 0;
     }
-    *(uint32_t*)((uint8_t*)g_15d0930 + 0x148) = cp.AdapterOrdinal;
-    hr = (*(int(__stdcall**)(void*, uint32_t, int, AdapterId*))(*(uint32_t*)d3d + 0x14))
-             (d3d, *(uint32_t*)((uint8_t*)g_15d0930 + 0x148), 0, &ai);
+    g_deviceInfo->m_adapter = parameters.m_adapterOrdinal;
+    hr = (*(int(__stdcall**)(void*, uint32_t, uint32_t, AdapterIdentifier*))(*(char**)d3d + 0x14))(d3d, g_deviceInfo->m_adapter, 0, &identifier);
     if (hr != 0) {
-        if (param_2 != 0) sprintf(param_2, "IDirect3D9_GetAdapterIdentifier failed: err = 0x%x\n", hr);
+        if (message != 0)
+            sprintf(message, "IDirect3D9_GetAdapterIdentifier failed: err = 0x%x\n", hr);
         return 0;
     }
-    info = (uint8_t*)g_15d0930;
-    *(uint32_t*)((uint8_t*)g_15d0930 + 0x138) = ai.VendorId;
-    *(uint32_t*)((uint8_t*)g_15d0930 + 0x13c) = ai.DeviceId;
-    *(uint32_t*)((uint8_t*)g_15d0930 + 0x134) = (ai.DeviceId & 0xffff) | (ai.VendorId << 16);
-    *(uint32_t*)((uint8_t*)g_15d0930 + 0x140) = ai.DriverVersionLow;
-    *(uint32_t*)((uint8_t*)g_15d0930 + 0x144) = ai.DriverVersionHigh;
-    char* src = ai.Description;
-    char* dst = (char*)((uint8_t*)g_15d0930 + 0x1fc);
-    char c;
-    do { c = *src++; *dst++ = c; } while (c != 0);
+    g_deviceInfo->m_vendorId = identifier.m_vendorId;
+    g_deviceInfo->m_deviceId = identifier.m_deviceId;
+    g_deviceInfo->m_vendorAndDevice = (identifier.m_vendorId << 16) | (identifier.m_deviceId & 0xffff);
+    g_deviceInfo->m_driverVersionLow = identifier.m_driverVersionLow;
+    g_deviceInfo->m_driverVersionHigh = identifier.m_driverVersionHigh;
+    strcpy(g_deviceInfo->m_description, identifier.m_description);
     f011f8bc0((int*)d3d, (uint)g_15d0930);
-    (*(int(__stdcall**)(int*, int, void*))(*param_1 + 0x20))(param_1, 0, (uint8_t*)g_15d0930 + 0x3fc);
+    (*(int(__stdcall**)(int*, uint32_t, void*))(*device + 0x20))(device, 0, g_deviceInfo->m_displayMode);
     f011f8d60((int*)d3d, (int)g_15d0930);
-    hr = (*(int(__stdcall**)(int*, void*))(*param_1 + 0x1c))(param_1, g_15d0930);
-    if (hr == 0) {
-        *(uint32_t*)((uint8_t*)g_15d0930 + 0x130) = 1;
-        return g_15d0930;
+    hr = (*(int(__stdcall**)(int*, void*))(*device + 0x1c))(device, g_15d0930);
+    if (hr != 0) {
+        if (message != 0)
+            sprintf(message, "IDirect3DDevice9_GetDeviceCaps failed: err = 0x%x\n", hr);
+        return 0;
     }
-    if (param_2 != 0) sprintf(param_2, "IDirect3DDevice9_GetDeviceCaps failed: err = 0x%x\n", hr);
-    return 0;
+    g_deviceInfo->m_valid = 1;
+    return g_15d0930;
 }
 
 // ---------------------------------------------------------------- 0x011f94a0
@@ -553,6 +575,46 @@ void SASDesc::f9ae0(int* param_2, int param_3)
 
 // ---------------------------------------------------------------- 0x011f9710
 // Pushes the cached stream/FVF state to the D3D9 device.
+// The current shader: the callback at +0x14 sets up the states for a mesh and says whether to draw it.
+struct DrawShader
+{
+    void* m_pad[5];
+    int (__cdecl* m_prepare)(rw::graphics::Mesh* mesh);     // +0x14
+};
+
+// What SetStreamSource was last called with, per stream.
+struct StreamSource
+{
+    void*    m_vertexBuffer;     // +0x0
+    uint32_t m_offset;           // +0x4
+    uint32_t m_stride;           // +0x8
+};
+#define g_streamSources ((StreamSource*)g_16f9138)
+
+// The mesh that draws vertices straight from a vertex buffer.
+struct ImmediateMesh : rw::graphics::Mesh
+{
+    ~ImmediateMesh();            // 0x013cb960 registers it
+};
+
+// The IDirect3DDevice9 methods used here, called through the device's vtable.
+static __forceinline int SetStreamSource(uint32_t stream, void* buffer, uint32_t offset, uint32_t stride)
+{
+    return (*(int(__stdcall**)(void*, uint32_t, void*, uint32_t, uint32_t))(*(char**)g_16f89d0 + 0x190))(g_16f89d0, stream, buffer, offset, stride);
+}
+static __forceinline int SetIndices(void* buffer)
+{
+    return (*(int(__stdcall**)(void*, void*))(*(char**)g_16f89d0 + 0x1a0))(g_16f89d0, buffer);
+}
+static __forceinline int DrawPrimitive(uint32_t type, uint32_t start, uint32_t count)
+{
+    return (*(int(__stdcall**)(void*, uint32_t, uint32_t, uint32_t))(*(char**)g_16f89d0 + 0x144))(g_16f89d0, type, start, count);
+}
+static __forceinline int DrawIndexedPrimitive(uint32_t type, uint32_t base, uint32_t minVertex, uint32_t vertices, uint32_t start, uint32_t count)
+{
+    return (*(int(__stdcall**)(void*, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t))(*(char**)g_16f89d0 + 0x148))(g_16f89d0, type, base, minVertex, vertices, start, count);
+}
+
 // @ 0x011f9710
 void f011f9710(int param_1)
 {
@@ -648,54 +710,45 @@ void f011f9710(int param_1)
 // ---------------------------------------------------------------- 0x011f9920
 // Records the vertex-shader declaration / stream layout for the current draw.
 // @ 0x011f9920
-int f011f9920(int param_1, uint32_t param_2, uint32_t param_3, int param_4)
+int f011f9920(void* buffer, uint32_t start, uint32_t numVertices, uint32_t stride)
 {
-    if ((g_1718670 & 1) == 0) {
-        g_1718670 |= 1;
-        FUN_011e07ef((void*)0x013cb960);
+    static ImmediateMesh mesh;             // 0x01718648
+    int (__cdecl* const prepare)(rw::graphics::Mesh*) = ((DrawShader*)g_16f6568)->m_prepare;
+    if (prepare(&mesh) == 0)
+        return 0x80004005;                 // E_FAIL
+    g_16f9110 = 0;
+    if (g_streamSources[0].m_vertexBuffer != buffer || g_streamSources[0].m_offset != 0 || g_streamSources[0].m_stride != stride) {
+        const int hr = SetStreamSource(0, buffer, 0, stride);
+        if (hr < 0)
+            return hr;
+        g_streamSources[0].m_vertexBuffer = buffer;
+        g_streamSources[0].m_offset = 0;
+        g_streamSources[0].m_stride = stride;
     }
-    int rc = (*(int(__cdecl**)(void*))(*(uint32_t*)g_16f6568 + 0x14))(&g_1718648);
-    if (rc == 0) return -0x7fffbffb;
-    g_1719b14 = 0;
-    if ((*(uint32_t*)(g_16f9138) != (uint32_t)param_1) ||
-        (*(uint32_t*)(g_16f9138 + 4) != 0) ||
-        (*(uint32_t*)(g_16f9138 + 8) != (uint32_t)param_4)) {
-        int hr = (*(int(__thiscall**)(void*, int, int, int, int))(*(uint32_t*)g_16f89d0 + 0x190))
-                     (g_16f89d0, 0, param_1, 0, param_4);
-        if (hr < 0) return hr;
-        *(uint32_t*)(g_16f9138) = param_1;
-        *(uint32_t*)(g_16f9138 + 4) = 0;
-        *(uint32_t*)(g_16f9138 + 8) = param_4;
-    }
-    uint32_t i = 1;
-    uint32_t n = g_15d0934;
     if (1 < g_15d0934) {
-        uint8_t* p = (uint8_t*)(g_16f9138 + 0xc);
-        do {
-            int hr = (*(int(__thiscall**)(void*, uint32_t, int, int, int))(*(uint32_t*)g_16f89d0 + 0x190))
-                         (g_16f89d0, i, 0, 0, 0);
-            n = g_15d0934;
-            if (hr < 0) return hr;
-            *(uint32_t*)(p) = 0;
-            *(uint32_t*)(p + 4) = 0;
-            *(uint32_t*)(p + 8) = 0;
-            i++;
-            p += 0xc;
-        } while (i < n);
+        for (uint32_t i = 1; i < g_15d0934; ++i) {
+            const int hr = SetStreamSource(i, 0, 0, 0);
+            if (hr < 0)
+                return hr;
+            g_streamSources[i].m_vertexBuffer = 0;
+            g_streamSources[i].m_offset = 0;
+            g_streamSources[i].m_stride = 0;
+        }
         g_15d0934 = 1;
     }
-    switch (g_1719b18) {
-    case 1: break;
-    case 2: param_3 >>= 1; break;
-    case 3: param_3 -= 1; break;
-    case 4: param_3 = param_3 / 3; break;
-    case 5: case 6: param_3 -= 2; break;
-    default: return -0x7fffbffb;
+    uint32_t count;
+    switch (g_16f85a8) {
+    case 1: count = numVertices; break;
+    case 2: count = numVertices / 2; break;
+    case 3: count = numVertices - 1; break;
+    case 4: count = numVertices / 3; break;
+    case 5:
+    case 6: count = numVertices - 2; break;
+    default: return 0x80004005;
     }
-    g_1718618 = param_2;
-    g_1718610 = param_3;
-    return (*(int(__thiscall**)(void*, uint32_t, uint32_t, uint32_t))(*(uint32_t*)g_16f89d0 + 0x144))
-               (g_16f89d0, g_1719b18, param_2, param_3);
+    g_1718610 = count;
+    g_1718618 = start;
+    return DrawPrimitive(g_16f85a8, start, count);
 }
 
 // ---------------------------------------------------------------- 0x011f9670

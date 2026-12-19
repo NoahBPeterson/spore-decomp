@@ -1,1 +1,6 @@
 slices/s011edd80/s011edd80.cpp  ?D3D9RenderStateDispatch@CompiledState@graphics@rw@@QAEPAHPAH@Z  011ee2f0  /vc71 /O2 /MD /Gy /TP /arch:SSE
+slices/s011edd80/s011edd80.cpp  ?Dispatch@CompiledState@graphics@rw@@QAEXXZ  011ee580  /vc71 /O2 /MD /Gy /TP
+slices/s011edd80/s011edd80.cpp  ?SetRaster@EmbeddedState@graphics@rw@@QAEXHH@Z  011ee6b0  /vc71 /O2 /MD /Gy /TP /arch:SSE
+slices/s011edd80/s011edd80.cpp  ?D3D9GetTextureStageState@EmbeddedState@graphics@rw@@QAEHH@Z  011ee870  /vc71 /O2 /MD /Gy /TP /arch:SSE
+slices/s011edd80/s011edd80.cpp  ?D3D9HasTextureStageState@EmbeddedState@graphics@rw@@QAEXHHH@Z  011eea30  /vc71 /O2 /MD /Gy /TP /arch:SSE
+slices/s011edd80/s011edd80.cpp  ?D3D9Palette_Raster_TSS_Samp_Dispatch@CompiledState@graphics@rw@@QAEPAIPAH@Z  011ee380  /vc71 /O2 /MD /Gy /TP /arch:SSE

@@ -56,6 +56,7 @@ struct Vec534 {
     void  DoInsert(T534* pos, const T534& value) throw(); // 0x00f2f050
     void  pushBackDefault();                      // 0x00f446f0
     T534* erase(T534* pos);                       // 0x00f44190
+    int size() const { return (int)(mpEnd - mpBegin); }
 };
 
 // @ 0x00f44780
@@ -290,6 +291,7 @@ extern "C" bool IsBakeableActionType(unsigned type, bool allowCreature); // 0x00
 extern "C" bool ActionKeysEqual(const ActionKeyValue& a, const ActionKeyValue& b); // 0x004eb930
 
 struct W {
+  Vec534& GetNouns() { return *(Vec534*)&mpWorld->mNounsBegin; }
   uint8_t  mPad000[0x10];
   World*   mpWorld;               // +0x010
   uint8_t  mFlag014;              // +0x014
@@ -400,6 +402,26 @@ void W::SetAction(int a, void* b)
     ((void(__thiscall*)(void*))FUN_00dfbba0)(&local);
 }
 
+// A three-word resource key, and typed views of the two action tables and of the object that updates them.
+struct ActionKey { uint32_t m_instance, m_type, m_group; };
+struct ActionListRow                        // 0x27e8 bytes
+{
+    uint32_t  m_id;
+    uint32_t  m_04;
+    ActionKey m_key;                        // +0x08
+    char      m_pad14[0x1c];
+    ActionKey m_second;                     // +0x30
+    char      m_pad3c[0x1c];
+    ActionKey m_third;                      // +0x58
+    char      m_pad64[0x27e8 - 0x64];
+};
+struct ActionEntryRow { ActionKey m_key; char m_pad0c[0x2c]; };     // 0x38 bytes
+struct ActionKeyUser
+{
+    bool Resolve(ActionKey* key);           // 0x00f3c330
+    bool Apply(ActionKey key);              // 0x00f43bf0
+};
+
 // @ 0x00f43bf0
 bool W::ApplyAction(int a, int b, int c)
 {
@@ -498,51 +520,37 @@ commit:
 // @ 0x00f43f20
 bool W::RefreshActions()
 {
-    char dirty = 0;
-    World* w = mpWorld;
-    ActionList* it = (ActionList*)w->mListsBegin;
-    ActionList* end = (ActionList*)w->mListsEnd;
-    if (it != end) {
-        do {
-            if (((char(__thiscall*)(void*, void*))FUN_00f3c330)(this, &it->mKey08)) {
-                ((char(__thiscall*)(void*, int, int, int))FUN_00f43bf0)(
-                    this, (int)it->mKey08, (int)it->mKey0C, (int)it->mKey10);
-                dirty = 1;
-            }
-            if (it->mTri30 != 0 && ((char(__thiscall*)(void*, void*))FUN_00f3c330)(this, &it->mTri30)) {
-                ((char(__thiscall*)(void*, int, int, int))FUN_00f43bf0)(
-                    this, (int)it->mTri30, (int)it->mTri34, (int)it->mTri38);
-                dirty = 1;
-            }
-            if (it->mTri58 != 0 && ((char(__thiscall*)(void*, void*))FUN_00f3c330)(this, &it->mTri58)) {
-                ((char(__thiscall*)(void*, int, int, int))FUN_00f43bf0)(
-                    this, (int)it->mTri58, (int)it->mTri5C, (int)it->mTri60);
-                dirty = 1;
-            }
-            it = (ActionList*)((char*)it + 0x27e8);
-        } while (it != end);
-    }
-
-    ActionEntry* e = (ActionEntry*)w->mActionsBegin;
-    ActionEntry* eEnd = (ActionEntry*)w->mActionsEnd;
-    for (; e != eEnd; e = (ActionEntry*)((char*)e + 0x38)) {
-        if (((char(__thiscall*)(void*, void*))FUN_00f3c330)(this, e)) {
-            e->mField04 = 0x2b978c46;
-            ((char(__thiscall*)(void*, int, int, int))FUN_00f43bf0)(
-                this, (int)e->mField00, (int)e->mField04, (int)e->mField08);
-            dirty = 1;
+    ActionKeyUser* const user = (ActionKeyUser*)this;
+    bool changed = false;
+    for (ActionListRow* row = (ActionListRow*)mpWorld->mListsBegin, *const end = (ActionListRow*)mpWorld->mListsEnd; row != end; ++row) {
+        ActionKey* const second = &row->m_second;
+        ActionKey* const third = &row->m_third;
+        if (user->Resolve(&row->m_key)) {
+            user->Apply(row->m_key);
+            changed = true;
+        }
+        if (second->m_instance != 0 && user->Resolve(second)) {
+            user->Apply(*second);
+            changed = true;
+        }
+        if (third->m_instance != 0 && user->Resolve(third)) {
+            user->Apply(*third);
+            changed = true;
         }
     }
-
-    World* mgr = mpWorld;
-    int* sel = &mgr->mSelKey0;
-    if (((char(__thiscall*)(void*, void*))FUN_00f3c330)(this, sel)) {
-        mgr->mSelKey1 = 0x2b978c46;
-        ((char(__thiscall*)(void*, int, int, int))FUN_00f43bf0)(
-            this, mgr->mSelKey0, mgr->mSelKey1, mgr->mSelKey2);
-        return 1;
+    for (ActionEntryRow* entry = (ActionEntryRow*)mpWorld->mActionsBegin, *const end = (ActionEntryRow*)mpWorld->mActionsEnd; entry != end; ++entry) {
+        if (user->Resolve(&entry->m_key)) {
+            entry->m_key.m_type = 0x2b978c46;
+            user->Apply(entry->m_key);
+            changed = true;
+        }
     }
-    return dirty;
+    if (user->Resolve(&(*(ActionKey*)&mpWorld->mSelKey0))) {
+        (*(ActionKey*)&mpWorld->mSelKey0).m_type = 0x2b978c46;
+        user->Apply((*(ActionKey*)&mpWorld->mSelKey0));
+        return true;
+    }
+    return changed;
 }
 
 // @ 0x00f440b0
@@ -575,59 +583,80 @@ bool W::HandleMessage(unsigned msg, int arg)
     return false;
 }
 
+// The vectors an erased noun leaves a hole in: one 0x4e0-byte record per list, one 0x34-byte record per item.
+struct NounRecord
+{
+    char m_pad[0x4e0];
+    void Destroy();                     // 0x00dfbba0
+};
+struct NounVector
+{
+    NounRecord* mpBegin;
+    NounRecord* mpEnd;
+    void erase(NounRecord* position)
+    {
+        if (position + 1 < mpEnd)
+            ((void(__cdecl*)(void*, void*, void*))eastl_copy534)(position + 1, mpEnd, position);
+        --mpEnd;
+        mpEnd->Destroy();
+    }
+};
+struct ItemRecord
+{
+    char  m_pad00[0x1c];
+    int*  m_text;                       // +0x1c
+    char  m_pad20[0x34 - 0x20];
+    void Destroy() { if (m_text && m_text[-1] != 0) eastl_free(m_text); }
+};
+struct ItemVector
+{
+    ItemRecord* mpBegin;
+    ItemRecord* mpEnd;
+    void erase(ItemRecord* position)
+    {
+        if (position + 1 < mpEnd)
+            FUN_00dfc170(position + 1, mpEnd, position);
+        --mpEnd;
+        mpEnd->Destroy();
+    }
+};
+// Walks the used slots of the sparse table.
+struct ItemIterator
+{
+    WorldItem* m_current;
+    ItemIterator(WorldItem* current) : m_current(current) {}
+    static bool IsLast(const WorldItem* slot) { return ((slot->mField00 >> 30) & 1) != 0; }
+    static bool IsEmpty(const WorldItem* slot) { return ((slot->mField00 >> 31) & 1) != 0; }
+    __forceinline void Next()
+    {
+        do {
+            const WorldItem* const current = m_current;
+            m_current = (WorldItem*)((char*)m_current + 0x238);
+            if (IsLast(current))
+                break;
+        } while (IsEmpty(m_current));
+    }
+};
+static __forceinline WorldItem* ItemsBegin(const World* world)
+{
+    return world->mItemsSize < 0x3fffffffu ? (WorldItem*)((char*)world->mItemsBegin + world->mItemsSize * 0x238) : (WorldItem*)world->mItemsEnd;
+}
+
 // @ 0x00f44210
 void W::RemoveAction(int idx)
 {
-    if (idx < 0)
+    if (idx < 0 || idx >= GetNouns().size())
         return;
-    World* w = mpWorld;
-    int count = (int)((char*)w->mNounsEnd - (char*)w->mNounsBegin) / 0x534;
-    if (idx >= count)
-        return;
-
-    ((void*(__thiscall*)(void*, void*))FUN_00f44190)((char*)w + 0x23c,
-        (char*)w->mNounsBegin + idx * 0x534);
-
-    ActionList* it = (ActionList*)w->mListsBegin;
-    ActionList* end = (ActionList*)w->mListsEnd;
-    if (it != end) {
-        uint32_t off = (uint32_t)idx * 0x4e0;
-        do {
-            char* p = (char*)it->mSubBegin + off;
-            char* pe = (char*)it->mSubEnd;
-            if (p + 0x4e0 < pe)
-                eastl_copy534((T534*)(p + 0x4e0), (T534*)pe, (T534*)p);
-            it->mSubEnd = pe - 0x4e0;
-            ((void(__thiscall*)(void*))FUN_00dfbba0)(it->mSubEnd);
-            it = (ActionList*)((char*)it + 0x27e8);
-        } while (it != end);
+    GetNouns().erase(GetNouns().mpBegin + idx);
+    char* list = (char*)mpWorld->mListsBegin;
+    for (char* const lists = (char*)mpWorld->mListsEnd; list != lists; list += 0x27e8) {
+        NounVector& records = *(NounVector*)(list + 0x78);
+        records.erase(records.mpBegin + idx);
     }
-
-    WorldItem* cur;
-    if (w->mItemsSize < 0x3fffffffu)
-        cur = (WorldItem*)((char*)w->mItemsBegin + w->mItemsSize * 0x238);
-    else
-        cur = (WorldItem*)w->mItemsEnd;
-    WorldItem* endIt = (WorldItem*)w->mItemsEnd;
-    if (cur != endIt) {
-        uint32_t subOff = (uint32_t)idx * 0x34;
-        do {
-            char* sub = (char*)cur->mSubBegin + subOff;
-            char* subEnd = (char*)cur->mSubEnd;
-            if (sub + 0x34 < subEnd)
-                FUN_00dfc170(sub + 0x34, subEnd, sub);
-            cur->mSubEnd = subEnd - 0x34;
-            char* tailp = (char*)cur->mSubEnd;
-            void* fp = *(void**)(tailp + 0x1c);
-            if (fp != 0 && ((int*)((char*)fp - 4))[0] != 0)
-                eastl_free(fp);
-            do {
-                uint32_t v = cur->mField00;
-                cur = (WorldItem*)((char*)cur + 0x238);
-                if (((v >> 0x1e) & 1) != 0)
-                    break;
-            } while (*(int*)cur < 0);
-        } while (cur != endIt);
+    ItemIterator it(ItemsBegin(mpWorld));
+    for (WorldItem* const end = (WorldItem*)mpWorld->mItemsEnd; end != it.m_current; it.Next()) {
+        ItemVector& records = *(ItemVector*)&it.m_current->mSubBegin;
+        records.erase(records.mpBegin + idx);
     }
 }
 

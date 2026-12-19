@@ -6,6 +6,7 @@
 // fields touched by these functions are named; everything else is an explicit pad.
 #include "types.h"
 #include <intrin.h>
+#include "sse_helpers.h"
 
 struct Noun;
 struct Entry;
@@ -24,7 +25,7 @@ void  __cdecl   operator_delete(void* p);
 void* __cdecl   FUN_00b18e00(void* p);
 uint8_t __cdecl FUN_00c9e8e0(int a, void* b);
 float __cdecl   FUN_00eed3f0(int a, float b, int c, int d, float* e);
-void  __cdecl   FUN_00f21850(Noun* n, float* a, float* b, float* c, float* d, int** e);
+void  __cdecl   FUN_00f21850(Noun* n, float* a, float* b, float* c, float* d, float* e);
 void  __cdecl   FUN_00f3b5e0(void* p, float f);
 struct UIntVec {
     uint32_t* mpBegin;
@@ -54,9 +55,10 @@ struct HTab {
 };
 
 struct Entry38 {
-    char pad[0x38];
-    void* ctor();                           // FUN_00f257b0
+    uint32_t m00, m04, m08, m0c, m10, m14, m18, m1c, m20, m24, m28, m2c, m30, m34;
+    Entry38();                              // 0x00f257b0
 };
+inline void* operator new(unsigned int, void* place) { return place; }
 
 // entry payload: 0x00 noun id, 0x70/0x74 element vector, 0x224 flags, 0x22c state.
 struct Noun {
@@ -75,7 +77,7 @@ struct Noun {
     int      state;                  // +0x22c
 
     // thiscall helpers (targets masked, names arbitrary)
-    char  m25ee0(); char m25f20(); char m25670(); char m25680();
+    bool  m25ee0(); bool m25f20(); bool m25670(); bool m25680();
     char  m25730(); char m25370(); char m25490(); char m254d0();
     char  m25530(); int  m25750(); char m253f0(); char m27730();
     char  m25330(int x); char m25ed0(); char m253e0(); char m3b990();
@@ -117,6 +119,23 @@ struct World {
     uint32_t n2c24;                  // +0x2c24
 };
 
+struct EntryKey { uint32_t m_type, m_group, m_instance; };
+// eastl::vector<Entry38>
+struct Entry38List
+{
+    Entry38* mpBegin;
+    Entry38* mpEnd;
+    Entry38* mpCapacity;
+    int size() const { return (int)(mpEnd - mpBegin); }
+    Entry38& back() { return *(mpEnd - 1); }
+    void push_back()
+    {
+        if (mpEnd < mpCapacity)
+            new (mpEnd++) Entry38();
+        else
+            ((Vec3p*)this)->grow(mpEnd, &Entry38());
+    }
+};
 struct C {
     char    pad000[0x10];
     World*  world;                   // +0x010
@@ -141,7 +160,7 @@ struct C {
     char    FUN_00f3ff70(Noun* n);
     char    FUN_00f40090(Noun* n);
     bool    FUN_00f401a0();
-    uint8_t FUN_00f40240(Noun* n, uint32_t* pstart);
+    bool    FUN_00f40240(Noun* n, uint32_t* pstart);
     uint8_t FUN_00f40370();
     uint8_t FUN_00f40500(int idx, int* p, char flag);
     int     FUN_00f40ae0(void* e);
@@ -220,51 +239,34 @@ void C::FUN_00f3fd90(int* p)
 // ---------------------------------------------------------------------------
 char C::FUN_00f3ff70(Noun* n)
 {
-    char c2 = 0;
-    Noun* obj = (Noun*)FUN_00f3e8a0(n->nounId);
-    if (obj == 0) {
-        if (n != m8c)
-            goto check;
+    bool onSurface = false;
+    bool hidden = false;
+    Noun* const info = (Noun*)m_f3e8a0(n->nounId);
+    if (info != 0) {
+        onSurface = info->m25ee0();
+        hidden = info->m25f20();
+    } else if (n == m8c) {
         n->state = -1;
-        return 1;
-    } else {
-        char c1 = obj->m25ee0();
-        c2 = obj->m25f20();
-        if (c1 == 0)
-            goto check;
+        return true;
     }
-    goto ffed;
-check:
-    if (FUN_00c9e8e0(1, (char*)n + 4)) {
+    if (!onSurface && !FUN_00c9e8e0(1, (char*)n + 4)) {
         n->state = 1;
-        return 0;
+        return false;
     }
-ffed:
-    if (c2 != 0)
-        goto ret1;
-    if (FUN_00c9e8e0(0, (char*)n + 4) != 0)
-        goto ret1;
-    {
-        bool b;
-        if (obj == 0)
-            b = true;
-        else
-            b = (obj->m25680() == 0);
-        int local = 1;
-        char buf[12];
-        FUN_00eec2b0(buf, (char*)n + 4, b ? 1 : 0, &local, 1);
-        if (local != 4)
-            goto ret1;
-        if (obj != 0 && obj->m25670() == 0) {
-            n->state = 0;
-            return 0;
-        }
-        n->state = 2;
-        return 0;
+    if (hidden || FUN_00c9e8e0(0, (char*)n + 4)) {
+        n->state = -1;
+        return true;
     }
-ret1:
-    n->state = -1;
-    return 1;
+    struct { float x, y, z; } position;
+    bool movable = info != 0 ? !info->m25680() : true;
+    int region = 1;
+    ((void(__cdecl*)(void*, void*, bool, void*, int))FUN_00eec2b0)(&position, (char*)n + 4, movable, &region, 1);
+    if (region != 4) {
+        n->state = -1;
+        return true;
+    }
+    n->state = (info != 0 && !info->m25670()) ? 0 : 2;
+    return false;
 }
 
 // ---------------------------------------------------------------------------
@@ -339,7 +341,7 @@ bool C::FUN_00f401a0()
 // ---------------------------------------------------------------------------
 // @ 0x00f40240
 // ---------------------------------------------------------------------------
-uint8_t C::FUN_00f40240(Noun* n, uint32_t* pstart)
+bool C::FUN_00f40240(Noun* n, uint32_t* pstart)
 {
     Noun* ent = (Noun*)m3d780(n);
     Noun* o = (Noun*)FUN_00b18e00(ent);
@@ -382,56 +384,62 @@ uint8_t C::FUN_00f40240(Noun* n, uint32_t* pstart)
     return b;
 }
 
+// Walks the used slots of the sparse table.
+struct EntryIterator
+{
+    Entry* m_current;
+    EntryIterator(Entry* current) : m_current(current) {}
+    static bool IsLast(const Entry* slot) { return slot->hdr.b30 != 0; }
+    static bool IsEmpty(const Entry* slot) { return slot->hdr.b31 != 0; }
+    __forceinline void Next()
+    {
+        do {
+            const Entry* const current = m_current;
+            ++m_current;
+            if (IsLast(current))
+                break;
+        } while (IsEmpty(m_current));
+    }
+};
+// The table of surface nodes in World: the used slots run from begin() to end().
+struct EntryTable
+{
+    Entry*   m_begin;
+    Entry*   m_end;
+    uint32_t m_pad[3];
+    uint32_t m_first;                    // +0x14
+    Entry* begin() const { return m_first < 0x3fffffff ? m_begin + m_first : m_end; }
+    Entry* end() const { return m_end; }
+};
+inline EntryTable& GetEntries(World* world) { return *(EntryTable*)&world->v238; }
+
 // ---------------------------------------------------------------------------
 // @ 0x00f40370
 // ---------------------------------------------------------------------------
 uint8_t C::FUN_00f40370()
 {
-    uint8_t b = 1;
-    if (m8c != 0)
-        m8c->flags &= ~4u;
-
-    World* w = world;
-    Entry* e = (w->n2c24 < 0x3fffffff)
-             ? (Entry*)(w->n2c24 * 0x238 + (int)w->v238.begin)
-             : (Entry*)w->v238.end;
-    Entry* end = (Entry*)w->v238.end;
-    while (end != e) {
-        e->node.flags &= ~4u;
-        for (;;) {
-            uint32_t f = e->hdr.b30;
-            e = (Entry*)((char*)e + 0x238);
-            if (f) break;
-            if (!e->hdr.b31) break;
-        }
+    bool result = true;
+    if (Noun* const current = m8c)
+        current->flags &= ~4u;
+    {
+        EntryIterator it(GetEntries(world).begin());
+        for (Entry* const end = GetEntries(world).end(); end != it.m_current; it.Next())
+            it.m_current->node.flags &= ~4u;
     }
-
     if (m8c != 0) {
-        Entry* st = (world->n2c24 < 0x3fffffff)
-                  ? (Entry*)(world->n2c24 * 0x238 + (int)world->v238.begin)
-                  : (Entry*)world->v238.end;
-        b = FUN_00f40240(m8c, (uint32_t*)&st) & 1;
+        EntryIterator first(GetEntries(world).begin());
+        result &= FUN_00f40240(m8c, (uint32_t*)&first);
     }
-
-    w = world;
-    Entry* e2 = (w->n2c24 < 0x3fffffff)
-              ? (Entry*)(w->n2c24 * 0x238 + (int)w->v238.begin)
-              : (Entry*)w->v238.end;
-    Entry* end2 = (Entry*)w->v238.end;
-    while (end2 != e2) {
-        Entry* cur = e2;
-        for (;;) {
-            uint32_t f = e2->hdr.b30;
-            e2 = (Entry*)((char*)e2 + 0x238);
-            if (f) break;
-            if (!e2->hdr.b31) break;
-        }
-        b &= FUN_00f40240(&cur->node, (uint32_t*)&e2);
+    EntryIterator it(GetEntries(world).begin());
+    for (Entry* const end = GetEntries(world).end(); end != it.m_current; it.Next()) {
+        Noun* const node = &it.m_current->node;
+        EntryIterator next(it);
+        next.Next();
+        result &= FUN_00f40240(node, (uint32_t*)&next);
     }
-
     if (*(int*)((char*)DAT_016c7aa4 + 0xcc) != 2)
         m3d900();
-    return b;
+    return result;
 }
 
 // ---------------------------------------------------------------------------
@@ -610,28 +618,28 @@ lab_4084b:
 // ---------------------------------------------------------------------------
 // @ 0x00f409a0
 // ---------------------------------------------------------------------------
-float __cdecl FUN_00f409a0(int* p, int a, float lo, int b, float* out)
+float __cdecl FUN_00f409a0(int* p, int a, float value, int b, float* out)
 {
     if (*p == -2)
-        return FUN_00eed3f0(a, lo, b, 1, out);
-
-    C* host = (C*)*(void**)((char*)DAT_016c7aa4 + 0x74);
-    Noun* obj = (Noun*)host->m_f3e8a0(*p);
-    if (obj->m253f0() != 0) {
-        float v18, v14, v20, v1c;
-        FUN_00f21850(obj, &v18, &v14, &v20, &v1c, &p);
-        float r = lo;
-        if (r < v18) r = v18;
-        if (v14 < r) r = v14;
-        if (out != 0) {
-            if (lo < v20)
-                *out = ((lo - v20) / ((v1c - v20) + 0.0000152587890625f)) * 0.5f;
-            else
-                *out = ((lo - v20) / ((v1c - v20) + 0.0000152587890625f)) * 0.5f + 0.5f;
+        return FUN_00eed3f0(a, value, b, 1, out);
+    Noun* const info = (Noun*)(*(C**)((char*)DAT_016c7aa4 + 0x74))->m_f3e8a0(*p);
+    if (info->m253f0()) {
+    float lowest, highest, from, to, middle;
+    FUN_00f21850(info, &lowest, &highest, &from, &to, &middle);
+    const float result = SseClamp(value, lowest, highest);
+    if (out != 0) {
+        if (middle > value)
+            *out = (value - from) / (middle - from + 0.0000152587890625f) * 0.5f;
+        else {
+            float share = (value - middle) / (to - middle + 0.0000152587890625f);
+            share *= 0.5f;
+            share += 0.5f;
+            *out = share;
         }
-        return r;
     }
-    return FUN_00eed3f0(a, lo, b, 0, out);
+    return result;
+    }
+    return FUN_00eed3f0(a, value, b, 0, out);
 }
 
 // ---------------------------------------------------------------------------
@@ -639,31 +647,16 @@ float __cdecl FUN_00f409a0(int* p, int a, float lo, int b, float* out)
 // ---------------------------------------------------------------------------
 int C::FUN_00f40ae0(void* e)
 {
-    World* w = world;
-    int idx = (int)((char*)w->v38.end - (char*)w->v38.begin) / 0x38;
-    if (idx >= w->n238)
-        return -1;
-    if ((uint32_t)w->v38.end < (uint32_t)w->v38.cap) {
-        Entry38* slot = (Entry38*)w->v38.end;
-        w->v38.end = (char*)w->v38.end + 0x38;
-        if (slot)
-            slot->ctor();
-    } else {
-        // grow-path temp: the original's frame (sub esp,0x38) holds the temp at [esp+0x10]
-        // and FUN_00f257b0 writes the full 0x38-byte Entry38, so the buffer is sizeof(Entry38).
-        // A shorter buffer overflowed the cookie, the return address and the argument slot.
-        Entry38 tmp;
-        void* v = tmp.ctor();
-        w->v38.grow(w->v38.end, v);
+    int result = -1;
+    const int index = (*(Entry38List*)&world->v38).size();
+    if (index < world->n238) {
+        (*(Entry38List*)&world->v38).push_back();
+        *(EntryKey*)&(*(Entry38List*)&world->v38).back() = *(const EntryKey*)e;
+        if (m8c != 0)
+            FUN_00f3b5e0((char*)m8c + 4, m8c->f20);
+        result = index;
     }
-    World* w2 = world;
-    char* dst = (char*)w2->v38.end - 0x38;
-    ((uint32_t*)dst)[0] = ((uint32_t*)e)[0];
-    ((uint32_t*)dst)[1] = ((uint32_t*)e)[1];
-    ((uint32_t*)dst)[2] = ((uint32_t*)e)[2];
-    if (m8c != 0)
-        FUN_00f3b5e0((char*)m8c + 4, m8c->f20);
-    return idx;
+    return result;
 }
 
 struct Node4e0_00f40bb0 {

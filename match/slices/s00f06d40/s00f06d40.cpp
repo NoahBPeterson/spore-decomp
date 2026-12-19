@@ -62,24 +62,31 @@ struct Box {
     virtual int  GetKind();    // +0x1c
 };
 
+struct SlotTable {
+    char  m_pad00[0x10];
+    Entry m_entries[5];                                      // +0x10
+    Entry* Find(int key)
+    {
+        for (int i = 0; i < 5; ++i) {
+            if (m_entries[i].k == key)
+                return &m_entries[i];
+        }
+        return 0;
+    }
+};
+
 // @ 0x00f077c0
 void FUN_00f077c0(Box* box)
 {
-    int key = box->GetKey();
-    Entry* p = 0;
-    for (int i = 0; i < 5; ++i) {
-        if (((Entry*)g_pTable)[i + 1].k == key) {
-            p = &((Entry*)g_pTable)[i + 1];
-            break;
-        }
-    }
+    Entry* const entry = ((SlotTable*)g_pTable)->Find(box->GetKey());
+    int slot = 0;
     switch (box->GetKind()) {
-    case 0xcefa1210: p->slot = 0; return;
-    case 0xcefa1220: p->slot = 1; return;
-    case 0xcefa1230: p->slot = 2; return;
-    case 0xcefa1240: p->slot = 3; return;
+    case (int)0xcefa1210: slot = 0; break;
+    case (int)0xcefa1220: slot = 1; break;
+    case (int)0xcefa1230: slot = 2; break;
+    case (int)0xcefa1240: slot = 3; break;
     }
-    p->slot = 0;
+    entry->slot = slot;
 }
 
 // ---------------------------------------------------------------------------

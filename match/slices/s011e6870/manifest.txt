@@ -9,3 +9,7 @@ slices/s011e6870/s011e6870.cpp  ?FUN_011e6c80@Stream_s011e6870@core@audio@rw@@QA
 slices/s011e6870/s011e6870.cpp  ?Stream_QueueMem@@YIIPAXHIHII@Z  011e6aa0  /vc71 /O2 /MD /Gy /EHsc /TP
 slices/s011e6870/s011e6870.cpp  ?Stream_QueueFile@@YIIPAXHPBD_KII@Z  011e69d0  /vc71 /O2 /MD /Gy /EHsc /TP
 slices/s011e6870/s011e6870.cpp  ?FUN_011e6d20@@YAPAXI@Z  011e6d20  /vc71 /O2 /MD /Gy /EHsc /TP
+slices/s011e6870/s011e6870.cpp  ?startnextrequest@@YAXPAXI@Z  011e6870  /vc71 /O2 /MD /Gy /EHsc /TP
+slices/s011e6870/s011e6870.cpp  ?readcallback@@YAXPAX@Z  011e6fc0  /vc71 /O2 /MD /Gy /EHsc /TP
+slices/s011e6870/s011e6870.cpp  ??0StreamState@@QAE@HPADHHPAXI@Z  011e7410  /vc71 /O2 /MD /Gy /EHsc /TP
+slices/s011e6870/s011e6870.cpp  ?parsechunks@@YAIPAX@Z  011e6d70  /vc71 /O2 /MD /Gy /EHsc /TP

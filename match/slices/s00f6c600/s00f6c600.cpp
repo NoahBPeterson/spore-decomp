@@ -5,6 +5,8 @@
 // Flags: /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 extern "C" void* __cdecl memcpy(void*, const void*, unsigned int);
 #pragma intrinsic(memcpy)
+extern "C" void* __cdecl memset(void*, int, unsigned int);
+#pragma intrinsic(memset)
 
 namespace SP {
 struct cTerrainSphere {
@@ -36,7 +38,7 @@ struct TexVector_s00f6_c800 {
     void* mpBegin;
     void* mpCur;
     void* mpEnd;
-    TexVector_s00f6_c800() : mpBegin(0), mpCur(0), mpEnd(0) {}
+    TexVector_s00f6_c800() { memset(this, 0, sizeof(*this)); }
     void Fill(void* polys);                                 // 0x00f6b730
 };
 
@@ -87,10 +89,8 @@ template <class T> inline const T& LargerOf(const T& a, const T& b) { return (a 
 void cTerrainEditor_s00f6_c600::RenderQuads(const BrushRaw_s00f6_c800* target, const void* verts, int n, int face,
                                             const unsigned int* res, const float* rect, bool flag, int extra)
 {
-    if (flag) {
-        if (mpSphere)
-            mpSphere->m00f97530(face, rect);
-    }
+    if (flag && mpSphere)
+        mpSphere->m00f97530(face, rect);
     if (mUseDirectDraw) {
         if (*res != 0)
             GetResolver()->Select(*res);
@@ -110,25 +110,24 @@ void cTerrainEditor_s00f6_c600::RenderQuads(const BrushRaw_s00f6_c800* target, c
         else
             lod = 3;
         TextureMapQuadRTT(verts, n, face, target, res, lod, extra);
-        mQuadCount += n - 2;
-        return;
+    } else {
+        QuadSource_s00f6_c800 q;
+        q.mFace = face;
+        q.mRect[0] = rect[0];
+        q.mRect[1] = rect[1];
+        q.mRect[2] = rect[2];
+        q.mRect[3] = rect[3];
+        q.mRaw = *target;
+        q.mDesc80.Assign(res);
+        if (mUseDefaultLod)
+            q.mLod = 1;
+        else
+            q.mLod = SelectLod((float*)rect);
+        q.m10c = n;
+        q.m1d0 = 0;
+        memcpy(q.mVec110, verts, n * 12);
+        g_15b0e48.PushFront(&q);
+        q.Release();
     }
-    QuadSource_s00f6_c800 q;
-    q.mRect[0] = rect[0];
-    q.mRect[1] = rect[1];
-    q.mRect[2] = rect[2];
-    q.mRect[3] = rect[3];
-    q.mFace = face;
-    q.mRaw = *target;
-    q.mDesc80.Assign(res);
-    if (mUseDefaultLod)
-        q.mLod = 1;
-    else
-        q.mLod = SelectLod((float*)rect);
-    memcpy(q.mVec110, verts, n * 12);
-    q.m10c = n;
-    q.m1d0 = 0;
-    g_15b0e48.PushFront(&q);
-    q.Release();
     mQuadCount += n - 2;
 }

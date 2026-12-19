@@ -1,7 +1,34 @@
 // Slice s00fb9420 -- SP::TextureManager / render-resource helpers
 // Region flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast  (SSE for float, x87 st(0) for double returns)
 #include <math.h>
+#include "sse_helpers.h"
 typedef unsigned int uint;
+
+// Animation keys and the vectors that hold them.
+struct CurveKey { float m_time; float m_value; };
+struct CurveKeys
+{
+    CurveKey* m_begin;
+    CurveKey* m_end;
+    int size() const { return (int)(m_end - m_begin); }
+    const CurveKey& operator[](int i) const { return m_begin[i]; }
+};
+struct RangeValue
+{
+    float m_low;
+    float m_high;
+    RangeValue() {}
+    RangeValue(float low, float high) : m_low(low), m_high(high) {}
+};
+struct RangeKey { float m_time; RangeValue m_value; };
+struct RangeKeys
+{
+    RangeKey* m_begin;
+    RangeKey* m_end;
+    int size() const { return (int)(m_end - m_begin); }
+    const RangeKey& operator[](int i) const { return m_begin[i]; }
+};
+
 
 // ---------------------------------------------------------------- masked externs
 int*   __cdecl FUN_0067dd60(void);                  // 0x0067dd60 (singleton accessor, returns the object)
@@ -73,30 +100,29 @@ double __fastcall FUN_00fb9aa0(int param_1) {
 // @ 0x00fb9870 -- FUN_00fb9870
 // Piecewise-linear lookup over an array of (x, value) float pairs: clamp to the
 // first/last entry, else find the bracketing pair and lerp.
-double __cdecl FUN_00fb9870(int* param_1, float param_2) {
-    int n = (param_1[1] - (int)*param_1) >> 3;
-    float* p = (float*)*param_1;
-    float local_8 = 0.0f;
-    float local_c = 0.0f;
-    float local_4 = 0.0f;
-    if (n != 0) {
-        if (param_2 <= p[0]) return p[1];
-        if (p[n * 2 - 2] <= param_2) return p[n * 2 - 1];
-        int i = 0;
-        float* q = p;
-        if (0 < n - 1) {
-            while (param_2 < q[0] || q[2] <= param_2) {
-                i++;
-                q += 2;
-                if (n - 1 <= i) goto done;
+double __cdecl FUN_00fb9870(void* p, float time)
+{
+    void* const& address = p;
+    const CurveKeys& keys = *(const CurveKeys*)address;
+    const int count = keys.size();
+    float from = 0.0f;
+    float to = 0.0f;
+    float t = 0.0f;
+    if (count != 0) {
+        if (time <= keys[0].m_time)
+            return keys[0].m_value;
+        if (time >= keys[count - 1].m_time)
+            return keys[count - 1].m_value;
+        for (int i = 0; i < count - 1; ++i) {
+            if (time >= keys[i].m_time && time < keys[i + 1].m_time) {
+                from = keys[i].m_value;
+                to = keys[i + 1].m_value;
+                t = (time - keys[i].m_time) / (keys[i + 1].m_time - keys[i].m_time);
+                break;
             }
-            local_8 = p[i * 2 + 1];
-            local_c = p[i * 2 + 3];
-            local_4 = (param_2 - p[i * 2]) / (p[i * 2 + 2] - p[i * 2]);
         }
     }
-done:
-    return (local_c - local_8) * local_4 + local_8;
+    return from + (to - from) * t;
 }
 
 // @ 0x00fb9f40 -- FUN_00fb9f40
@@ -252,37 +278,34 @@ float* __fastcall FUN_00fb9610(int param_1, int junk, float* param_2, float para
 // @ 0x00fb9740 -- FUN_00fb9740
 // Wraps a time value into a normalized [0,1) fraction and samples the same
 // (x, value) ramp table as FUN_00fb9870, clamping outside the key range.
-double __fastcall FUN_00fb9740(int param_1, int junk, float param_2) {
-    float f = (param_2 * *(float*)0x13f1f0c) * *(float*)0x13f1f0c * *(float*)0x140ebc0;
-    float* p = *(float**)(param_1 + 0x1a8);
-    f = (f - (float)(int)f) * *(float*)0x13f1164;
-    int n = (*(int*)(param_1 + 0x1ac) - (int)p) >> 3;
-    float a = 1.0f;
-    float b = 1.0f;
+double __fastcall FUN_00fb9740(int param_1, int, float time)
+{
+    time *= 0.016666668f;
+    time *= 0.016666668f;
+    time *= 0.041666668f;
+    time = (time - (float)SseTruncToInt(time)) * 24.0f;
+    const CurveKeys& keys = *(const CurveKeys*)(param_1 + 0x1a8);
+    const int count = keys.size();
+    float from = 1.0f;
+    float to = 1.0f;
     float t = 0.0f;
-    if (n != 0) {
-        if (f < p[0] || p[n * 2 - 2] <= f) {
-            a = p[n * 2 - 1];
-            b = p[1];
-            t = (f - p[n * 2 - 2]) / (p[0] - p[n * 2 - 2]);
+    if (count != 0) {
+        if (time < keys[0].m_time || time >= keys[count - 1].m_time) {
+            from = keys[count - 1].m_value;
+            to = keys[0].m_value;
+            t = (time - keys[count - 1].m_time) / (keys[0].m_time - keys[count - 1].m_time);
         } else {
-            int i = 0;
-            float* q = p;
-            if (0 < n - 1) {
-                do {
-                    if (q[0] <= f && f < q[2]) {
-                        a = p[i * 2 + 1];
-                        b = p[i * 2 + 3];
-                        t = (f - p[i * 2]) / (p[i * 2 + 2] - p[i * 2]);
-                        break;
-                    }
-                    i++;
-                    q += 2;
-                } while (i < n - 1);
+            for (int i = 0; i < count - 1; ++i) {
+                if (time >= keys[i].m_time && time < keys[i + 1].m_time) {
+                    from = keys[i].m_value;
+                    to = keys[i + 1].m_value;
+                    t = (time - keys[i].m_time) / (keys[i + 1].m_time - keys[i].m_time);
+                    break;
+                }
             }
         }
     }
-    return (b - a) * t + a;
+    return from + (to - from) * t;
 }
 
 // @ 0x00fb9950 -- FUN_00fb9950

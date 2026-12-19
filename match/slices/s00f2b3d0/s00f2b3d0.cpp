@@ -89,16 +89,26 @@ struct Key { uint32_t a, b, c; };                 // EA::ResourceMan::Key (insta
 struct Ref {                                      // asset reference record
     Key key;                                      // +0x00
     uint32_t f0c;                                 // +0x0c
-    uint32_t idLo, idHi;                          // +0x10 / +0x14  (64-bit id; -1 = none)
+    union {
+        struct { uint32_t idLo, idHi; };          // +0x10 / +0x14
+        unsigned __int64 id;                      // +0x10  (-1 = none)
+    };
 };
 struct IdPair { uint32_t lo, hi; };
 
 struct PtrVec {                                   // eastl::vector<Ref*>
     Ref** b; Ref** e; Ref** c;
+    uint32_t mAllocator[2];                       // sp_vector_allocator
+    PtrVec() : b(0), e(0), c(0) {}
+    uint32_t size() const { return (uint32_t)(e - b); }
+    bool empty() const { return b == e; }
     ~PtrVec() { if (b && ((int*)b)[-1] != 0) operator_delete__(b); }
 };
 struct KeyVec {                                   // eastl::vector<Key,sp_vector_allocator>
     Key* b; Key* e; Key* c;
+    uint32_t mAllocator[2];                       // sp_vector_allocator
+    KeyVec() : b(0), e(0), c(0) {}
+    ~KeyVec() { if (b && ((int*)b)[-1] != 0) operator_delete__(b); }
     void DoInsertValue(Key* pos, const Key* v);                       // @ 0x4e3e10
     Key* EraseAll(Key* first, Key* last);                             // @ 0x50f740
     __forceinline void push_back(const Key& k) {
@@ -106,17 +116,30 @@ struct KeyVec {                                   // eastl::vector<Key,sp_vector
         else DoInsertValue(e, &k);
     }
     __forceinline void erase(Key* first, Key* last) {
-        Key* d = first; Key* s = last; Key* end = e;
-        for (; s != end; ++s, ++d) *d = *s;
-        e += -(last - first) * 0 + (d - last);
+        Key* const end = e;
+        Key* d = first;
+        for (Key* s = last; s != end; ++s, ++d) *d = *s;
+        e -= (last - first);
     }
 };
+inline IdPair* CopyIds(IdPair* first, IdPair* last, IdPair* result)
+{
+    return (IdPair*)memcpy(result, first, (unsigned)((unsigned)last - (unsigned)first)) + (last - first);
+}
+inline void DestroyIds(IdPair* first, IdPair* last)
+{
+    for (; first != last; ++first)
+        first->~IdPair();
+}
 struct IdVec {                                    // eastl::vector<IdPair>
     IdPair* b; IdPair* e; IdPair* c;
     void DoInsertValue(IdPair* pos, const IdPair* v);                 // @ 0x4786e0
-    __forceinline void erase(IdPair* first, IdPair* last) {
-        memcpy(first, last, (unsigned)((char*)e - (char*)last));
+    __forceinline IdPair* erase(IdPair* first, IdPair* last)
+    {
+        IdPair* const position = CopyIds(last, e, first);
+        DestroyIds(position, e);
         e -= (last - first);
+        return first;
     }
 };
 struct IntVec {                                   // eastl::vector<int> kept sorted + unique
@@ -154,13 +177,14 @@ struct IResManager {
 };
 IResManager* GetResManager();                                         // @ 0x67dcd0
 
-bool __cdecl ResolveInPlace(Ref* r, uint32_t* f);                     // @ 0xf25a40
-bool __cdecl ResolveId(uint32_t lo, uint32_t hi, Key* out);           // @ 0xf25930
+__declspec(noalias) bool __cdecl ResolveInPlace(Ref* r, uint32_t* f);                     // @ 0xf25a40
+bool __cdecl ResolveId(uint32_t lo, uint32_t hi, Key* out);
+bool __cdecl ResolveId(unsigned __int64 id, Key* out);           // @ 0xf25930
 void __cdecl SortIds(IdPair* first, IdPair* last);                    // @ 0xec4f00
 IdPair* __cdecl UniqueIds(IdPair* first, IdPair* last);               // @ 0x593ba0
 
 struct AssetSet {
-    void Collect(PtrVec* out, uint32_t flags, int zero);              // @ 0xf2b040 (thiscall, callee pops)
+    __declspec(noalias) void Collect(PtrVec* out, uint32_t flags, int zero);              // @ 0xf2b040 (thiscall, callee pops)
     bool FUN_00f2b3d0();
     void FUN_00f2b4f0(KeyVec* out, uint32_t flags);
     void FUN_00f2b690(IdVec* out, uint32_t flags);
@@ -172,33 +196,36 @@ struct AssetSet {
     uint32_t mModelType;                          // +0x78
 };
 
+// Replaces a reference by id with the key it stands for.
+__forceinline bool ResolveReference(Key& key, unsigned __int64& id)
+{
+    bool found = true;
+    if (id != (unsigned __int64)-1) {
+        key.a = 0;
+        if (id != (unsigned __int64)-1) {
+            Key resolved = { 0, 0, 0 };
+            if (ResolveId(id, &resolved)) {
+                id = (unsigned __int64)-1;
+                key = resolved;
+            } else
+                found = false;
+        }
+    }
+    id = (unsigned __int64)-1;
+    return found;
+}
+
 // @ 0x00f2b3d0  Resolve every collected reference; returns false if any fails.
-#define RKEY(x) _ReadWriteBarrier(); x = x; _ReadWriteBarrier();
 bool AssetSet::FUN_00f2b3d0()
 {
-    PtrVec v; v.b = 0; v.e = 0; v.c = 0;
+    PtrVec v;
     Collect(&v, 0x30f0f, 0);
-    uint32_t n = (uint32_t)(v.e - v.b);
     bool ok = true;
-    for (uint32_t i = 0; i < n; i++) {
-        Ref* r = v.b[i];
-        bool good = true;
-        RKEY(r->key.c); RKEY(r->f0c);
-        if (r->f0c != 0) {
-            bool res = ResolveInPlace(r, &r->f0c);
-            if (!res || !ok) ok = false; else ok = true;
-        }
-        if ((r->idLo & r->idHi) != 0xffffffff) {
-            r->key.a = 0;
-            if ((r->idLo & r->idHi) != 0xffffffff) {
-                Key k; k.a = 0; k.b = 0; k.c = 0;
-                if (ResolveId(r->idLo, r->idHi, &k)) {
-                    r->key = k;
-                } else good = false;
-                r->idLo = 0xffffffff; r->idHi = 0xffffffff;
-            }
-        } else good = false;
-        if (!good || !ok) ok = false; else ok = true;
+    for (uint32_t i = 0, n = v.size(); i < n; i++) {
+        Ref* const r = v.b[i];
+        if (r->f0c != 0)
+            ok = ResolveInPlace(r, &r->f0c) && ok;
+        ok = ResolveReference(r->key, r->id) && ok;
     }
     return ok;
 }
@@ -207,7 +234,7 @@ bool AssetSet::FUN_00f2b3d0()
 void AssetSet::FUN_00f2b4f0(KeyVec* out, uint32_t flags)
 {
     out->EraseAll(out->b, out->e);
-    PtrVec v; v.b = 0; v.e = 0; v.c = 0;
+    PtrVec v;
     Collect(&v, flags, 0);
     uint32_t n = (uint32_t)(v.e - v.b);
     for (uint32_t i = 0; i < n; i++) {
@@ -233,31 +260,30 @@ void AssetSet::FUN_00f2b4f0(KeyVec* out, uint32_t flags)
 void AssetSet::FUN_00f2b690(IdVec* out, uint32_t flags)
 {
     out->erase(out->b, out->e);
-    PtrVec v; v.b = 0; v.e = 0; v.c = 0;
+    PtrVec v;
     Collect(&v, flags, 0);
-    uint32_t n = (uint32_t)(v.e - v.b);
+    const uint32_t n = (uint32_t)(v.e - v.b);
     for (uint32_t i = 0; i < n; i++) {
-        Ref* r = v.b[i];
-        if ((r->idLo & r->idHi) != 0xffffffff) {
-            IdPair* p = out->e;
+        const unsigned __int64& id = v.b[i]->id;
+        if (id != (unsigned __int64)-1) {
+            IdPair* const p = out->e;
             if (p < out->c) {
                 out->e = p + 1;
-                if (p) { p->lo = r->idLo; p->hi = r->idHi; }
-            } else {
-                out->DoInsertValue(p, (IdPair*)&r->idLo);
-            }
+                if (p)
+                    *p = (const IdPair&)id;
+            } else
+                out->DoInsertValue(p, (const IdPair*)&id);
         }
     }
     SortIds(out->b, out->e);
-    IdPair* end = out->e;
-    IdPair* newEnd = UniqueIds(out->b, end);
-    out->erase(newEnd, end);
+    IdPair* const end = out->e;
+    out->erase(UniqueIds(out->b, end), end);
 }
 
 // @ 0x00f2b790  Mark references whose local key exists but whose companion resource does not.
 void AssetSet::FUN_00f2b790()
 {
-    PtrVec v; v.b = 0; v.e = 0; v.c = 0;
+    PtrVec v;
     Collect(&v, 0x20004, 0);
     if (v.b != v.e) {
         uint32_t n = (uint32_t)(v.e - v.b);
@@ -478,7 +504,7 @@ bool AssetSet::FUN_00f2c070(KeyVec* in, KeyVec* out)
         if (map.b) operator_delete__(map.b);
         return false;
     }
-    PtrVec v; v.b = 0; v.e = 0; v.c = 0;
+    PtrVec v;
     Collect(&v, 0x30f0f, 0);
     uint32_t n = (uint32_t)(v.e - v.b);
     for (uint32_t i = 0; i < n; i++) {
@@ -515,10 +541,10 @@ bool AssetSet::FUN_00f2c070(KeyVec* in, KeyVec* out)
 // @ 0x00f2c330
 bool AssetSet::FUN_00f2c330(bool stopOnFirst, KeyVec* out)
 {
-    KeyVec keys; keys.b = 0; keys.e = 0; keys.c = 0;
+    KeyVec keys;
     FUN_00f2b4f0(&keys, 2);
     uint32_t n = (uint32_t)(keys.e - keys.b);
-    KeyVec sel; sel.b = 0; sel.e = 0; sel.c = 0;
+    KeyVec sel;
     Key* p = keys.b;
     for (uint32_t i = 0; i < n; i++, p++) {
         if (GetKeyKind(p) == 2) {

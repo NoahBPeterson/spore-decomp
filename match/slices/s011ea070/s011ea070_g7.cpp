@@ -136,7 +136,7 @@ struct MapHeader {
 struct StringMap {
   MapHeader* mData;      // +0x00
 
-  void Init(void* buffer, int offset, int count);         // 0x011eabe0
+  void Init(void* buffer, int size, uint16_t count);      // 0x011eabe0
   void Insert(const char* str, uint16_t index);          // 0x011eaca0
   bool Find(const char* str, uint16_t* out);             // 0x011eadb0
   uint16_t FindOrInsert(const char* str);                // 0x011eae90
@@ -440,24 +440,19 @@ void ArrayOwner::Clear() {
 // 0x011eabe0 -- build a string map inside a caller-provided buffer
 // ---------------------------------------------------------------------------
 // @ 0x011eabe0
-void StringMap::Init(void* buffer, int offset, int count) {
-  char* base = (char*)buffer;
-  MapHeader* d = (MapHeader*)base;
-  uint16_t n = (uint16_t)count;
-  mData = d;
-  d->mSize = n;
-  d->mFree = n;
-  d->mNext = 0;
-  d->mBase = base + 0x18;
-  d->mCursor = d->mBase;
-  uint32_t* offsets = (uint32_t*)(base + offset - 4 * (int)n);
-  d->mOffsets = offsets;
-  for (uint32_t i = 0; i < (uint32_t)n; ++i)
-    offsets[i] = 0xffffffff;
-  uint16_t* slots = (uint16_t*)(base + offset - 6 * (int)n);
-  d->mSlots = slots;
-  for (uint32_t i = 0; i < (uint32_t)n; ++i)
-    slots[i] = 0xffff;
+void StringMap::Init(void* buffer, int size, uint16_t count) {
+  mData = (MapHeader*)buffer;
+  mData->mSize = count;
+  mData->mFree = count;
+  mData->mNext = 0;
+  mData->mBase = (char*)buffer + sizeof(MapHeader);
+  mData->mCursor = mData->mBase;
+  const int offsetsSize = count * sizeof(uint32_t);
+  mData->mOffsets = (uint32_t*)((char*)buffer - offsetsSize + size);
+  memset(mData->mOffsets, 0xff, offsetsSize);
+  const int slotsSize = count * sizeof(uint16_t);
+  mData->mSlots = (uint16_t*)((char*)buffer - slotsSize - offsetsSize + size);
+  memset(mData->mSlots, 0xff, slotsSize);
 }
 
 // ---------------------------------------------------------------------------
@@ -465,28 +460,21 @@ void StringMap::Init(void* buffer, int offset, int count) {
 // ---------------------------------------------------------------------------
 // @ 0x011eaca0
 void StringMap::Insert(const char* str, uint16_t index) {
-  MapHeader* d = mData;
-  uint32_t size = d->mSize;
-  uint32_t h = HashString(str, g_14f64ac) % size;
-  uint16_t slot = d->mSlots[h];
-  while (slot != 0xffff) {
-    const char* candidate = d->mBase + d->mOffsets[slot];
-    if (MapStrcmp(str, candidate) == 0)
+  MapHeader* const data = mData;
+  const uint32_t size = data->mSize;
+  uint32_t slot = (uint16_t)(HashString(str, g_14f64ac) % size);
+  while (data->mSlots[slot] != 0xffff) {
+    if (strcmp(str, data->mBase + data->mOffsets[data->mSlots[slot]]) == 0)
       return;
-    h = (h + 1) % size;
-    slot = d->mSlots[h];
+    slot = (slot + 1) % size;
   }
 
-  d->mSlots[h] = index;
-  d->mOffsets[index] = (uint32_t)(d->mCursor - d->mBase);
-
-  int len = 0;
-  while (str[len] != 0)
-    ++len;
-  for (int i = 0; i <= len; ++i)
-    d->mCursor[i] = str[i];
-  d->mCursor += len + 1;
-  --d->mFree;
+  const uint32_t length = strlen(str);
+  data->mSlots[slot] = index;
+  mData->mOffsets[index] = mData->mCursor - mData->mBase;
+  strcpy(mData->mCursor, str);
+  mData->mCursor += length + 1;
+  --mData->mFree;
 }
 
 // ---------------------------------------------------------------------------
@@ -494,27 +482,19 @@ void StringMap::Insert(const char* str, uint16_t index) {
 // ---------------------------------------------------------------------------
 // @ 0x011eadb0
 bool StringMap::Find(const char* str, uint16_t* out) {
-  MapHeader* d = mData;
-  uint32_t size = d->mSize;
-  uint32_t h = HashString(str, g_14f64ac) % size;
-  uint32_t start = h;
-  uint16_t slot = d->mSlots[h];
-  *out = slot;
-  if (slot == 0xffff)
-    return false;
-
-  for (;;) {
-    const char* candidate = d->mBase + d->mOffsets[slot];
-    if (MapStrcmp(str, candidate) == 0)
+  MapHeader* const data = mData;
+  uint32_t slot = (uint16_t)(HashString(str, g_14f64ac) % data->mSize);
+  const uint32_t first = slot;
+  *out = data->mSlots[slot];
+  while (*out != 0xffff) {
+    if (strcmp(str, mData->mBase + mData->mOffsets[*out]) == 0)
       return true;
-    h = (h + 1) % size;
-    if (h == start)
+    slot = (slot + 1) % mData->mSize;
+    if (first == slot)
       return false;
-    slot = d->mSlots[h];
-    *out = slot;
-    if (slot == 0xffff)
-      return false;
+    *out = mData->mSlots[slot];
   }
+  return false;
 }
 
 // ---------------------------------------------------------------------------

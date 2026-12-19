@@ -9,9 +9,7 @@
 
 
 
-011ed190  stdc::ConvertI64ToA        size 175 vs 158. logic: the negation after the '-' was computed as `-(u + (h != 0))` with the untouched halves, which only works for -1; it is now the proper two's complement `long long v = -(((long long)hi << 32) | (unsigned)lo)` split back into lo/hi. The 0x8000000000000000 case still copies the literal. Residual is regalloc/frame: retail holds the halves in (edi,ebp) with one callee-saved push pair; ours spills the negated halves to the frame and uses edi/ebx/ebp. fix1: quick check WEAK (375 valid, 50.0% coverage; no mismatch among the inputs that ran) [equiv REFUTED 2026-11-13 (angr, exact call pairing): the source computes something else, fix the logic before codegen levers; differs in ret#1 ebx, ret#1 ebp]
 
-011ed230  stdc::ConvertU32ToStr     size 64 vs 63. regalloc: helpers fixed as before (see git history). Remaining two choices: `value` in eax where retail has ecx, and the `asHex` test issued before the argument pushes (retail after). c2force names them (`reg value ecx`, `order r3/r4 1<4<2<3`) but forcing them does not reach retail: the `asHex` cmp is hoisted out of the branch (still an order choice c2force cannot express, so the r3/r4 order directives are refused), and with both index loads first cl emits `push ecx; push esi` where retail has `push ecx; wait push eax` for the still-live eax (which c2 dropped), so buf lands in esi and the return copies eax=esi (size 62). Tried: `char* p = buf` reused as the return value, merged else-if chain, helper call as `*f(p,value)=0`, early return. No directive set reaches retail; needs the source to keep `value` live in ecx and to keep the args in eax.
 
 
 011ed2a0  stdc::Memset32            other: proven equivalent (prove.py DDEC, L1, 2026-12-16). The original is hand-written assembly (lea to add without touching the flags between sub and jns, ror edx,16, jmp-over-jmp loop entry, alignment fill), which no compiler emits, so it cannot be byte-exact. The source follows its control flow (counts biased below zero, do/while on the sign) so DDEC pairs the two loops; its hints needed reduction 2 to fit the bundle limit (rechecks with prove.py --recheck).
@@ -24,7 +22,6 @@
 
 011ed690  EmbeddedStateFixup        size 309 vs 625, 573 diff. Large fixup walker; the transcription covers the main dispatch but omits several tail branches, so the empty with no relocation. Not attempted for equivalence (size gap).
 
-011ed910  EmbeddedStateCleanupShaders  size 174 vs 182, 85 diff. Equivalence PASS (399 valid, 81.0% coverage). __fastcall form is required (the original reads the state pointer from ecx); the remaining diff is the word-vs-movzx nibble loads and one `xor edi,edi` zero register.
 
 
 
@@ -32,4 +29,3 @@
 
 011edc10  EmbeddedState::D3D9SetTransform  size 238 vs 184. schedule: the body was checked against the disassembly (set the slot into bits 28..31 of m_softStateDirty, test bit 1, store the pointer `m` when set, otherwise copy the matrix row by row forcing w to 0 and the last row's w to 1.0). Retail's copy is four `movaps`; cl cannot prove `m` is 16-aligned (that is a /GL LTCG fact, not visible to a single-object compile), so it emits `rep movsd` for the copy and scalar movq/movss (through an [esp] 16-byte temp) for the row fixes; only /arch:SSE keeps the movaps. fix1: quick check PASS (emulator found no mismatch; the register-kill sets differ only by xmm1) flags: /O2 /MD /Gy /EHsc /TP /arch:SSE
 
-011edcf0  EmbeddedState::D3D9GetShaderData  size 136 vs 144. Equivalence PASS. The original computes the state pointer first (`lea edx,[ecx+0x2b]; mov ecx,[ecx+8]; xor eax,eax; and edx,~0xf`), keeps it in edx and the key in di; cl 15 always allocates eax for the state pointer, cl for the flag and reload `cx`/`si`, so every byte shifts plus a push esi/edi frame. Tried char*/ushort* stepping, ushort vs short locals, `result` local vs direct 0 returns, and combined pointer/offset forms; the flag/pointer allocation order never changes. flags /O2 /MD /Gy /EHsc /TP

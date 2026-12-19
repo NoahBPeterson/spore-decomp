@@ -96,6 +96,7 @@ struct Day { char pad[4]; DayVec entries; char pad2[0x164]; DayVec alt; };
 
 // Record entry: kind (int), sub-record (0x3c bytes), icon (int).
 struct Sub {                                // 0x3c bytes at entry+4
+    char  m_data[0x3c];
     void* Name();                           // 0xf26360
     void* Flags();                          // 0xf26380
     char  Same(Sub* other);                 // 0xf263b0
@@ -108,6 +109,28 @@ struct Rec {
 
 // A container of 0x4e0-byte day records at +0x70.
 struct RecDB { char pad[0x70]; char* days; char* daysEnd; };
+
+// Typed view of the day records: each day holds two lists of entries.
+struct RecList {
+    Rec* mpBegin;
+    Rec* mpEnd;
+    uint size() const { return (uint)(mpEnd - mpBegin); }
+    Rec& operator[](uint i) { return *(mpBegin + i); }
+};
+struct DayRow {                             // 0x4e0 bytes
+    int     m_00;
+    RecList m_entries;                      // +0x004
+    char    m_pad0c[0x164];
+    RecList m_alternates;                   // +0x170
+    char    m_pad178[0x4e0 - 0x178];
+};
+struct DayList {
+    DayRow* mpBegin;
+    DayRow* mpEnd;
+    uint size() const { return (uint)(mpEnd - mpBegin); }
+    DayRow& operator[](uint i) { return *(mpBegin + i); }
+};
+static __forceinline DayList& Days(RecDB* a) { return *(DayList*)&a->days; }
 
 struct Ctx : RecDB {                        // g_16c7aa4->ctx74 / g_16c7d90->ctx
     char pad70[0x40];
@@ -251,26 +274,25 @@ bool CanOpenProgressPanel(Wnd* o)
 // (thiscall: the window is `this`; the day index comes from the global count)
 // ---------------------------------------------------------------------------
 // @ 0x00f07e90
-bool PanelHasFlaggedEntry(Wnd* self)
+bool __fastcall PanelHasFlaggedEntry(Wnd* self)
 {
-    Ctx* ctx = g_16c7aa4->ctx74;
-    Wnd* panel = self ? self->GetUIWindow(0x17f243b) : 0;
-    void* ex = FUN_006c0200(panel);
-    if (ex == 0)
-        return false;
-    RecDB* r = ctx->GetRec(*(int*)ex);
-    if (r == 0)
-        return false;
-    int dayIdx = *(int*)(g_16c7aa4->day78 + 0xb8);
-    Day* day = (Day*)(r->days + dayIdx * 0x4e0);
-    Rec* beg = (Rec*)day->entries.begin;
-    Rec* end = (Rec*)day->entries.end;
-    int count = (int)((char*)end - (char*)beg) / 0x44;
-    for (int i = 0; i < count; i++) {
-        if (beg[i].sub.Flags())
-            return true;
+    bool result = false;
+    Ctx* const ctx = g_16c7aa4->ctx74;
+    int* const id = (int*)FUN_006c0200(self ? self->GetUIWindow(0x17f243b) : 0);
+    if (id != 0) {
+        RecDB* const info = ctx->GetRec(*id);
+        if (info != 0) {
+            DayRow& day = Days(info)[*(int*)(g_16c7aa4->day78 + 0xb8)];
+            for (uint i = 0; i < day.m_entries.size(); ++i) {
+                if (day.m_entries[i].sub.Flags() != 0)
+                    {
+                    result = true;
+                    break;
+                }
+            }
+        }
     }
-    return false;
+    return result;
 }
 
 // ---------------------------------------------------------------------------
@@ -420,16 +442,15 @@ float ScoreFacing(Wnd* a, Wnd* b)
 // @ 0x00f084b0
 bool IsCounterValid(RecDB* a, int counter)
 {
-    int dayNo = counter / 1000 - 1;
-    int slots = (a->daysEnd - a->days) / 0x4e0;
-    if (slots > dayNo) {
-        int slot = counter % 1000;
-        Day* day = (Day*)(a->days + dayNo * 0x4e0);
-        if ((day->alt.end - day->alt.begin) / 0x44 > slot) {
-            Rec* r = (Rec*)(day->alt.begin + slot * 0x44);
-            return r->sub.Flags() != 0;
-        }
-    }
+    const int day = counter / 1000 - 1;
+    if ((int)Days(a).size() <= day)
+        return false;
+    DayRow& row = Days(a)[day];
+    const int slot = counter - (day + 1) * 1000;
+    if ((int)row.m_alternates.size() <= slot)
+        return false;
+    if (row.m_alternates[slot].sub.Flags() != 0)
+        return true;
     return false;
 }
 
@@ -439,10 +460,8 @@ bool IsCounterValid(RecDB* a, int counter)
 // @ 0x00f08550
 bool SameDayEntries(RecDB* a, int j, int i)
 {
-    for (int off = 0; off < 0x154; off += 0x44) {
-        Rec* r3 = (Rec*)(((Day*)(a->days + i * 0x4e0))->alt.begin + off);
-        Rec* r2 = (Rec*)(((Day*)(a->days + j * 0x4e0))->alt.begin + off);
-        if (!r2->sub.Same(&r3->sub))
+    for (int n = 0; n < 5; ++n) {
+        if (!Days(a)[j].m_alternates[n].sub.Same(&Days(a)[i].m_alternates[n].sub))
             return false;
     }
     return true;

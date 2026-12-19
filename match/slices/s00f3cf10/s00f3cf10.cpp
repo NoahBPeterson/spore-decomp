@@ -76,7 +76,7 @@ struct PanelObj {
     EStr3 str;
     int pad24; int mId;
 };
-struct XObjA { void FUN_00c3aa40(void*); };
+struct XObjA { void FUN_00c3aa40(void* position, void* orientation); };
 struct XObjB { XObjB* FUN_00c04590(); };
 struct cHerd { void SetPosition(void* pos); };
 struct XObjC { void FUN_00b48770(void* h, void* q); };
@@ -124,7 +124,8 @@ struct NounMgr {
     void* GetAvatar();   // 0x00b1fdb0
 };
 NounMgr* SP_NounManager();   // 0x00b3d300
-unsigned FUN_00ef1990(char* a, char* b, float avg);
+struct SlotIteratorTag {};
+unsigned FUN_00ef1990(char* a, char* b, SlotIteratorTag tag);     // the number of used slots between two
 void FUN_00eeccb0(void* b);
 void FUN_00eed720(void* p, void* o, void* o2);
 void FUN_00eabf30x(void* p);
@@ -214,6 +215,12 @@ void cSec3::FUN_00f3d210() {
 }
 
 // ---------------------------------------------------------------------------
+// The image manager, seen as the object whose slot +0x1c looks an image up by its key.
+struct ImageSource {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18();
+    virtual void* GetImage(ResKey key, int flags);           // +0x1c
+};
 // @ 0x00f3d260  (resource key -> UI image resource registration)
 // ---------------------------------------------------------------------------
 struct ResListNode { ResListNode* next; ResListNode* prev; void* data; };
@@ -271,78 +278,96 @@ void FUN_00f3d260(void* imgv, ResKey* key) {
 }
 
 // ---------------------------------------------------------------------------
+// An image's atomic use count, at +8.
+struct ImageRef {
+    static __forceinline void AddRef(void* image) { _InterlockedIncrement(((volatile long*)((char*)image + 8))); }
+    static __forceinline void Release(void* image)
+    {
+        _InterlockedDecrement(((volatile long*)((char*)image + 8)));
+        if (_InterlockedExchangeAdd(((volatile long*)((char*)image + 8)), 0) < 1)
+            _InterlockedIncrement(((volatile long*)((char*)image + 8)));
+        else
+            _InterlockedExchangeAdd(((volatile long*)((char*)image + 8)), 0);
+    }
+    static __forceinline void Assign(void*& slot, void* image)
+    {
+        void* const old = slot;
+        if (image != old) {
+            if (image)
+                AddRef(image);
+            slot = image;
+            if (old)
+                Release(old);
+        }
+    }
+    static __forceinline void Clear(void*& slot)
+    {
+        void* const old = slot;
+        if (old) {
+            slot = 0;
+            Release(old);
+        }
+    }
+};
 // @ 0x00f3d3e0
 // ---------------------------------------------------------------------------
-void cSec3::FUN_00f3d3e0(int a1, ResKey* key, int* out) {
-    void* mgr = FUN_00ResMan_GetManager();
-    void* sa = SP_GetSaveArea(0x86ca01c9);
-    int* trip = (int*)((char*)this + 0xf4);
-    void** slot = (void**)((char*)this + 0x3c);
-    for (unsigned i = 1; i <= 4; i++, trip += 3, slot++) {
-        ResKey k;
-        k.a = key->a;
-        k.b = 0x2f7d0004;
-        k.c = ((key->c ^ i) & 0xff) ^ key->c;
-        g_DefaultCreateNameFromKey(&k, out, mgr, sa, a1);
-        VFN(mgr, 0x80, void, (void*, ResKey*, int))(mgr, &k, *out);
-        int* stateSlot = (int*)((char*)I(this, 0x10) + 0x68 + (i - 1) * 4);
-        void* img = 0;
-        switch (*stateSlot) {
+void cSec3::FUN_00f3d3e0(int a1, ResKey* key, int* out)
+{
+    void* const manager = FUN_00ResMan_GetManager();
+    void* const area = SP_GetSaveArea(0x86ca01c9);
+    for (int i = 0; i < 4; ++i) {
+        ResKey name = *key;
+        name.b = 0x2f7d0004;
+        name.c = (key->c & ~0xff) | ((i + 1) & 0xff);
+        g_DefaultCreateNameFromKey(&name, out, manager, area, a1);
+        VFN(manager, 0x80, void, (void*, ResKey*, int))(manager, &name, *out);
+        void*& slot = ((void**)((char*)this + 0x3c))[i];
+        void* image = 0;
+        switch (((int*)((char*)PI(this, 0x10) + 0x68))[i]) {
         case 0:
-            img = PI(this, 0x34);
+            image = PI(this, 0x34);
             break;
         case 1:
-            img = *slot;
+            image = slot;
             break;
-        case 2: {
-            void* m = FUN_0067dd60();
-            img = VFN(m, 0x1c, void*, (void*, int, int, int, int))(m, trip[0], trip[1], trip[2], 0);
-            *stateSlot = 1;
+        case 2:
+            image = ((ImageSource*)FUN_0067dd60())->GetImage(((ResKey*)((char*)this + 0xf4))[i], 0);
+            ((int*)((char*)PI(this, 0x10) + 0x68))[i] = 1;
             break;
-        }
-        case 3: {
-            void* cur = *slot;
-            if (cur) {
-                *slot = 0;
-                ReleaseRef(cur);
-            }
+        case 3:
+            ImageRef::Clear(slot);
             continue;
         }
-        }
-        FUN_00f3d260(img, &k);
-        void* m2 = FUN_0067dd60();
-        void* ni = VFN(m2, 0x1c, void*, (void*, int, int, int, int))(m2, k.a, k.b, k.c, 0);
-        AssignRef(slot, ni);
+        FUN_00f3d260(image, &name);
+        void* const picture = ((ImageSource*)FUN_0067dd60())->GetImage(name, 0);
+        ImageRef::Assign(slot, picture);
     }
 }
 
 // ---------------------------------------------------------------------------
 // @ 0x00f3d5d0
 // ---------------------------------------------------------------------------
-void __stdcall FUN_00f3d5d0(int a1, ResKey* key, int* out) {
-    void* mgr = FUN_00ResMan_GetManager();
-    SP_GetSaveArea(0x86ca01c9);
-    KeyGen* kg = *(KeyGen**)(g_16c7aa4 + 0xd8);
-    int n = kg->FUN_00f04060();
-    for (int i = 0; i < n; i++) {
-        ResKey k;
-        k.a = key->a;
-        k.b = 0x2f7d0004;
-        k.c = ((key->c ^ (i - 0x9c)) & 0xff) ^ key->c;
-        g_DefaultCreateNameFromKey(&k, out, mgr, kg, a1);
-        VFN(mgr, 0x80, void, (void*, ResKey*, int))(mgr, &k, *out);
-        ResKey t = { 0, 0, 0 };
-        kg->FUN_00f03ff0(i, &t, 0);
-        void* m = FUN_0067dd60();
-        void* img = VFN(m, 0x1c, void*, (void*, int, int, int, int))(m, t.a, t.b, t.c, 0);
-        FUN_00f3d260(img, &k);
-        k.c = ((key->c ^ (i - 0x38)) & 0xff) ^ key->c;
-        g_DefaultCreateNameFromKey(&k, out, mgr, kg, a1);
-        VFN(mgr, 0x80, void, (void*, ResKey*, int))(mgr, &k, *out);
-        kg->FUN_00f03ff0(i, &t, 1);
-        void* m2 = FUN_0067dd60();
-        void* img2 = VFN(m2, 0x1c, void*, (void*, int, int, int, int))(m2, t.a, t.b, t.c, 0);
-        FUN_00f3d260(img2, &k);
+void __stdcall FUN_00f3d5d0(int a1, ResKey* key, int* out)
+{
+    void* const manager = FUN_00ResMan_GetManager();
+    void* const area = SP_GetSaveArea(0x86ca01c9);
+    KeyGen* const images = *(KeyGen**)(g_16c7aa4 + 0xd8);
+    for (int i = 0, count = images->FUN_00f04060(); i < count; ++i) {
+        ResKey name = *key;
+        name.b = 0x2f7d0004;
+        name.c = (key->c & ~0xff) | ((i - 0x9c) & 0xff);
+        g_DefaultCreateNameFromKey(&name, out, manager, area, a1);
+        VFN(manager, 0x80, void, (void*, ResKey*, int))(manager, &name, *out);
+        ResKey image = { 0, 0, 0 };
+        images->FUN_00f03ff0(i, &image, 0);
+        void* const first = ((ImageSource*)FUN_0067dd60())->GetImage(image, 0);
+        FUN_00f3d260(first, &name);
+        name.c = (key->c & ~0xff) | ((i - 0x38) & 0xff);
+        g_DefaultCreateNameFromKey(&name, out, manager, area, a1);
+        VFN(manager, 0x80, void, (void*, ResKey*, int))(manager, &name, *out);
+        images->FUN_00f03ff0(i, &image, 1);
+        void* const second = ((ImageSource*)FUN_0067dd60())->GetImage(image, 0);
+        FUN_00f3d260(second, &name);
     }
 }
 
@@ -439,108 +464,151 @@ static inline bool AnyFlag(unsigned v) {
 }
 
 // ---------------------------------------------------------------------------
+// A slot of the sparse node table, with the node's state bits.
+struct NodeState {
+    int      m_00;
+    char     m_pad04[0x220];
+    unsigned m_flags;                       // +0x224
+    unsigned m_id;                          // +0x228
+    char     m_pad22c[8];
+    bool Test(int bit) const { return ((m_flags >> bit) & 1) != 0; }
+    bool IsShown() const { return Test(4) || Test(1) || Test(2); }
+};
+struct NodeSlot { unsigned m_bits; NodeState m_node; };     // 0x238 bytes
+struct NodeTable {
+    NodeSlot* m_begin;
+    NodeSlot* m_end;
+    int       m_08[3];
+    unsigned  m_first;
+    NodeSlot* begin() const { return m_first < 0x3fffffff ? m_begin + m_first : m_end; }
+    NodeSlot* end() const { return m_end; }
+};
+static __forceinline void* FindNodeObject(Hashtable& map, const unsigned& id)
+{
+    void* result = 0;
+    Iter8 it = map.find(id);
+    if (map.mpBucketArray[map.mnBucketCount] != it.node)
+        result = *(void**)(it.node + 4);
+    return result;
+}
+struct NodeHider { void SetHidden(void* object, bool hidden); };    // 0x00f3bbd0
+// Walks the used slots of the sparse table.
+struct NodeIterator
+{
+    NodeSlot* m_current;
+    NodeIterator(NodeSlot* current) : m_current(current) {}
+    static bool IsLast(const NodeSlot* slot) { return ((slot->m_bits >> 30) & 1) != 0; }
+    static bool IsEmpty(const NodeSlot* slot) { return ((slot->m_bits >> 31) & 1) != 0; }
+    __forceinline void Next()
+    {
+        do {
+            const NodeSlot* const current = m_current;
+            ++m_current;
+            if (IsLast(current))
+                break;
+        } while (IsEmpty(m_current));
+    }
+};
 // @ 0x00f3d900
 // ---------------------------------------------------------------------------
 
-void cSec3::FUN_00f3d900() {
-    if (F(0x8c) != 0) {
-        void* h = FUN_00f3d780(F(0x8c));
-        if (h) {
-            bool any = AnyFlag(I(F(0x8c), 0x224));
-            FUN_00f3bbd0(h, !any);
-        }
+void cSec3::FUN_00f3d900()
+{
+    if (PI(this, 0x8c)) {
+        void* const object = FUN_00f3d780(F(0x8c));
+        if (object)
+            ((NodeHider*)this)->SetHidden(object, !((NodeState*)PI(this, 0x8c))->IsShown());
     }
-    char* inner = (char*)F(0x10);
-    char* e;
-    if ((unsigned)I(inner, 0x2c24) < 0x3fffffff)
-        e = (char*)(I(inner, 0x2c24) * 0x238 + I(inner, 0x2c10));
-    else
-        e = (char*)I(inner, 0x2c14);
-    char* end = (char*)I(inner, 0x2c14);
-    while (end != e) {
-        void* h;
-        if (e + 4 == (char*)F(0x8c)) {
-            h = SP_NounManager()->GetAvatar();
-        } else {
-            h = FUN_00f3d780((int)(e + 4));
-        }
-        if (h) {
-            bool any = AnyFlag(I(e + 4, 0x224));
-            char* obj = (char*)FUN_00b18e00(h);
-            *(bool*)(obj + 0x6e) = any;
-            char* r = (char*)VFN(obj, 0xac, void*, (void*))(obj);
-            if (r) {
-                if (any) {
-                    I(r, 4) |= 8;
-                    *(char*)(r + 0x5c) = 1;
-                } else {
-                    I(r, 4) &= ~8;
-                }
+    NodeIterator it((*(NodeTable*)((char*)PI(this, 0x10) + 0x2c10)).begin());
+    for (NodeSlot* const end = (*(NodeTable*)((char*)PI(this, 0x10) + 0x2c10)).end(); end != it.m_current; it.Next()) {
+        NodeState* const node = &it.m_current->m_node;
+        void* const object = (node == (NodeState*)PI(this, 0x8c)) ? SP_NounManager()->GetAvatar() : FindNodeObject(*(Hashtable*)((char*)this + 0xb0), node->m_id);
+        if (object) {
+            const bool hidden = !node->IsShown();
+            char* const info = (char*)FUN_00b18e00(object);
+            *(bool*)(info + 0x6e) = !hidden;
+            char* const part = (char*)VFN(info, 0xac, void*, (void*))(info);
+            if (part) {
+                if (!hidden) {
+                    I(part, 4) |= 8;
+                    part[0x5c] = 1;
+                } else
+                    I(part, 4) &= ~8;
             }
-        }
-        for (;;) {
-            unsigned hdr = *(unsigned*)e;
-            e += 0x238;
-            if ((hdr >> 0x1e) & 1) break;
-            if (!((*(unsigned*)e >> 0x1f) & 1)) break;
         }
     }
 }
 
 // ---------------------------------------------------------------------------
+// Views of the objects FUN_00f3da90 moves.
+struct Vec3i { int x, y, z; };
+struct Quat4i { int x, y, z, w; };
+struct PlacedEntity { int m_id; Vec3i m_position; Quat4i m_orientation; float m_scale; };   // +4, +0x10, +0x20
+struct OwnerState { char m_pad[0x150]; Vec3i m_position; Quat4i m_orientation; float m_scale; };   // +0x150, +0x15c, +0x16c
+struct SpatialPart {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14();
+    virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28();
+    virtual void* GetPosition();                           // +0x2c
+    virtual void* GetOrientation();                          // +0x30
+    virtual void v34(); virtual void v38(); virtual void v3c(); virtual void v40();
+    virtual void SetTransform(const Vec3i* position, const Quat4i* orientation);   // +0x44
+};
+struct SpatialPartA {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14();
+    virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28();
+    virtual void* GetPosition();                             // +0x2c
+    virtual void* GetOrientation();                          // +0x30
+    virtual void v34(); virtual void v38(); virtual void v3c(); virtual void v40();
+    virtual void SetTransform(const Vec3i* position, const Quat4i* orientation);   // +0x44
+};
+struct PartABase { virtual void p0(); char m_pad04[0x30]; };
+struct PartA : PartABase, SpatialPartA {};                // the part is at +0x34
+struct PartBBase { virtual void p0(); char m_pad04[0xbc]; };
+struct PartB : PartBBase, SpatialPart {};                 // the part is at +0xc0
+struct VObject { virtual void v0(); virtual void v1(); virtual void v2(); virtual void* QueryInterface(unsigned id); };
+struct VInfo {
+    virtual void v0();    virtual void v1();    virtual void v2();    virtual void v3();    virtual void v4();    virtual void v5();    virtual void v6();
+    virtual void v7();    virtual void v8();    virtual void v9();    virtual void v10();    virtual void v11();    virtual void v12();    virtual void v13();
+    virtual void SetPosition(const Vec3i* position);         // +0x38
+    virtual void SetOrientation(const Quat4i* orientation);  // +0x3c
+    virtual void SetScale(float scale);                      // +0x40
+    virtual void v17();    virtual void v18();    virtual void v19();    virtual void v20();
+    virtual void v21();    virtual void v22();    virtual void v23();    virtual void v24();    virtual void v25();    virtual void v26();    virtual void v27();
+    virtual void v28();    virtual void v29();    virtual void v30();    virtual void v31();    virtual void v32();    virtual void Changed();                                  // +0x84
+};
 // @ 0x00f3da90
 // ---------------------------------------------------------------------------
-void cSec3::FUN_00f3da90(char* p, void* q) {
-    char* inner;
-    if (p == (char*)F(0x8c)) {
-        inner = (char*)F(0x10);
-        I(inner, 0x15c) = I(p, 0x10);
-        I(inner, 0x160) = I(p, 0x14);
-        I(inner, 0x164) = I(p, 0x18);
-        I(inner, 0x168) = I(p, 0x1c);
-        inner = (char*)F(0x10);
-        I(inner, 0x150) = I(p, 4);
-        I(inner, 0x154) = I(p, 8);
-        I(inner, 0x158) = I(p, 0xc);
-        *(float*)((char*)F(0x10) + 0x16c) = *(float*)(p + 0x20);
+void cSec3::FUN_00f3da90(char* p, void* q)
+{
+    PlacedEntity* const entity = (PlacedEntity*)p;
+    if (entity == (PlacedEntity*)PI(this, 0x8c)) {
+        ((OwnerState*)PI(this, 0x10))->m_orientation = entity->m_orientation;
+        ((OwnerState*)PI(this, 0x10))->m_position = entity->m_position;
+        ((OwnerState*)PI(this, 0x10))->m_scale = entity->m_scale;
     }
-    char* h = (char*)FUN_00f3d780((int)p);
-    char* obj = (char*)FUN_00b18e00(h);
-    VFN(obj, 0x38, void, (void*, void*))(obj, p + 4);
-    VFN(obj, 0x3c, void, (void*, void*))(obj, p + 0x10);
-    VFN(obj, 0x40, void, (void*, float))(obj, *(float*)(p + 0x20));
-    if (h) {
-        char* a = (char*)VFN(h, 0xc, void*, (void*, unsigned))(h, 0xb033b403);
-        if (a) {
-            void* s = a + 0x34;
-            void* r1 = VFN(s, 0x30, void*, (void*))(s);
-            void* r2 = VFN(s, 0x2c, void*, (void*, void*))(s, r1);
-            ((XObjA*)a)->FUN_00c3aa40(r2);
-        }
-        char* b = (char*)VFN(h, 0xc, void*, (void*, unsigned))(h, 0xd0036e08);
-        if (b) {
-            void* sub = b + 0xc0;
-            void* r = VFN(sub, 0x2c, void*, (void*))(sub);
-            XObjB* x = ((XObjB*)b)->FUN_00c04590();
-            ((cHerd*)x)->SetPosition(r);
+    VObject* const object = (VObject*)FUN_00f3d780((int)entity);
+    char* const info = (char*)FUN_00b18e00(object);
+    ((VInfo*)info)->SetPosition(&entity->m_position);
+    ((VInfo*)info)->SetOrientation(&entity->m_orientation);
+    ((VInfo*)info)->SetScale(entity->m_scale);
+    if (object) {
+        if (PartA* const a = (PartA*)object->QueryInterface(0xb033b403))
+            ((XObjA*)a)->FUN_00c3aa40(a->GetPosition(), a->GetOrientation());
+        if (PartB* const b = (PartB*)object->QueryInterface(0xd0036e08)) {
+            SpatialPart* const spatial = b;
+            void* const position = spatial->GetPosition();
+            ((cHerd*)((XObjB*)b)->FUN_00c04590())->SetPosition(position);
             FUN_00eeccb0(b);
-            VFN(sub, 0x44, void, (void*, void*, void*))(sub, p + 4, p + 0x10);
+            spatial->SetTransform(&entity->m_position, &entity->m_orientation);
         }
     }
-    FUN_00b3d310()->FUN_00b48770(h, q);
-    FUN_00eed720(p, obj, obj + 0xa8);
-    *(char*)(obj + 0xa7) = 1;
-    VFN(obj, 0x84, void, (void*))(obj);
-    if (p == (char*)F(0x8c)) {
-        inner = (char*)F(0x10);
-        I(inner, 0x150) = I(p + 4, 0);
-        I(inner, 0x154) = I(p + 4, 4);
-        I(inner, 0x158) = I(p + 4, 8);
-        inner = (char*)F(0x10);
-        I(inner, 0x15c) = I(p + 0x10, 0);
-        I(inner, 0x160) = I(p + 0x10, 4);
-        I(inner, 0x164) = I(p + 0x10, 8);
-        I(inner, 0x168) = I(p + 0x10, 0xc);
+    FUN_00b3d310()->FUN_00b48770(object, q);
+    FUN_00eed720(entity, info, info + 0xa8);
+    info[0xa7] = 1;
+    ((VInfo*)info)->Changed();
+    if (entity == (PlacedEntity*)PI(this, 0x8c)) {
+        ((OwnerState*)PI(this, 0x10))->m_position = entity->m_position;
+        ((OwnerState*)PI(this, 0x10))->m_orientation = entity->m_orientation;
     }
 }
 
@@ -561,24 +629,17 @@ void* cSec3::FUN_00f3dc70(int p) {
 }
 
 // ---------------------------------------------------------------------------
+static __forceinline const float& MaxOf(const float& a, const float& b) { return a < b ? b : a; }
+
 // @ 0x00f3dce0  (weighted average of 12 ints, clamped against an element count scaled by 1/1024)
 // ---------------------------------------------------------------------------
-float cSec3::FUN_00f3dce0(int* v) {
-    float avg = (((((float)v[11] * g_016c8934 + (float)v[10] * g_016c8924) + (float)v[9] * g_016c8914)
-                  + (float)v[8] * g_016c8904 + (float)v[7] * g_016c88f4 + (float)v[6] * g_016c88e4)
-                 + ((((((float)v[5] * g_016c88d4 + (float)v[4] * g_016c88c4) + (float)v[3] * g_016c88b4)
-                      + (float)v[2] * g_016c88a4) + (float)v[1] * g_016c8894) + (float)v[0] * g_016c8884))
-                / g_016c8944;
-    char* inner = (char*)F(0x10);
-    char* end = (char*)I(inner, 0x2c14);
-    char* beg;
-    if ((unsigned)I(inner, 0x2c24) < 0x3fffffff)
-        beg = (char*)(I(inner, 0x2c24) * 0x238 + I(inner, 0x2c10));
-    else
-        beg = end;
-    unsigned cnt = FUN_00ef1990(beg, end, avg) + 1;
-    float x = (float)cnt * 0.0009765625f;
-    return x > avg ? x : avg;
+float cSec3::FUN_00f3dce0(int* v)
+{
+    const float average = (((float)v[0] * g_016c8884 + (float)v[1] * g_016c8894 + (float)v[2] * g_016c88a4 + (float)v[3] * g_016c88b4 + (float)v[4] * g_016c88c4 + (float)v[5] * g_016c88d4) + ((float)v[6] * g_016c88e4 + (float)v[7] * g_016c88f4 + (float)v[8] * g_016c8904 + (float)v[9] * g_016c8914 + (float)v[10] * g_016c8924 + (float)v[11] * g_016c8934)) / g_016c8944;
+    const NodeTable& table = *(NodeTable*)((char*)PI(this, 0x10) + 0x2c10);
+    SlotIteratorTag tag;
+    const float used = (float)(FUN_00ef1990((char*)table.begin(), (char*)table.end(), tag) + 1) * 0.0009765625f;
+    return MaxOf(average, used);
 }
 // --- equivalence checker address annotations
     void* operator new(unsigned int, char*, int, int, int, int); // 0x00f473a0
