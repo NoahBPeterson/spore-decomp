@@ -105,37 +105,50 @@ hkResult hkInertiaTensorComputer::computeSphereVolumeMassProperties(float radius
 }
 
 // @ 0x01124110
-hkResult hkInertiaTensorComputer::computeBoxVolumeMassProperties(const hkVector4& halfExtents,
-                                                                 float volume,
+hkResult hkInertiaTensorComputer::computeBoxVolumeMassProperties(const hkVector4& halfExtents, float mass,
                                                                  hkMassProperties& out)
 {
-	if (halfExtents.y < 0.0f)
+	if (mass <= 0.0f)
 		return HK_FAILURE;
 
-	float hx = halfExtents.x;
-	float hy = halfExtents.y;
-	float hz = halfExtents.z;
-	float f = volume * 0.33333334f;
-
-	out.m_i00 = (hy * hy + hz * hz) * f;
-	out.m_i01 = 0.0f;
-	out.m_i02 = 0.0f;
-	out.m_i03 = 0.0f;
-	out.m_i10 = 0.0f;
-	out.m_i11 = (hx * hx + hz * hz) * f;
-	out.m_i12 = 0.0f;
-	out.m_i13 = 0.0f;
-	out.m_i20 = 0.0f;
-	out.m_i21 = 0.0f;
-	out.m_i22 = (hx * hx + hy * hy) * f;
-	out.m_i23 = 0.0f;
-
+	AlignedQuad_s01124060 zero;
+	zero.x = 0.0f;
+	zero.y = 0.0f;
+	zero.z = 0.0f;
+	zero.w = 0.0f;
+	const float x = halfExtents.x;
+	const float y = halfExtents.y;
+	const float z = halfExtents.z;
+	const float k = mass * 0.33333334f;
+	unsigned* const tensor = (unsigned*)&out.m_i00;
+	tensor[0] = 0;
+	tensor[1] = 0;
+	tensor[2] = 0;
+	tensor[3] = 0;
+	tensor[4] = 0;
+	tensor[5] = 0;
+	tensor[6] = 0;
+	tensor[7] = 0;
+	tensor[8] = 0;
+	tensor[9] = 0;
+	tensor[10] = 0;
+	tensor[11] = 0;
+	out.m_i00 = 1.0f;
+	out.m_i11 = 1.0f;
+	out.m_i22 = 1.0f;
+	float* const diag = &out.m_i00;
+	const float zz = z * z;
+	const float yy = y * y;
+	diag[0] = (yy + zz) * k;
+	const float xx = x * x;
+	diag[5] = (xx + zz) * k;
+	diag[10] = (xx + yy) * k;
 	out.m_pad1c = 0.0f;
 	out.m_pad18 = 0.0f;
 	out.m_pad14 = 0.0f;
 	out.m_cw = 0.0f;
-	out.m_cy = hy;
-	out.m_volume = (hx * hy * hz) * 8.0f;
+	out.m_cx = mass;
+	out.m_volume = z * y * x * 8.0f;
 	return HK_SUCCESS;
 }
 
