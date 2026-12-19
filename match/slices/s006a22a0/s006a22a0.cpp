@@ -254,21 +254,6 @@ VariantPair* SP::VariantMap::insert(VariantPair* out, const VariantPair& value) 
   return out;
 }
 
-// @ 0x006A2CB0
-unsigned int SP::VariantMap::erase(const unsigned int& key) {
-  VariantPair* end = mpEnd;
-  VariantPair* it = eastl::lower_bound(mpBegin, end, &key, mCompare);
-  if (it == end || key < it->first)
-    it = end;
-  else if (it == it + 1)
-    it = end;
-  if (it == end) return 0;
-  if (it + 1 < end) PairsCopy(it, it + 1, end);
-  mpEnd = mpEnd - 1;
-  mpEnd->~VariantPair();
-  return 1;
-}
-
 // @ 0x006A2D30
 VariantPair* SP::VariantMap::InsertOrGet(const unsigned int& key, const EA::Variant& value) {
   VariantPair* end = mpEnd;
@@ -597,3 +582,82 @@ KeyedProperty* KeyedPropertyVector::Insert(KeyedProperty* position, const KeyedP
     return mpBegin + n;
 }
 }  // namespace port_006a2940
+
+// ---------------------------------------------------------------------------
+// 0x006a2cb0: the same code as 0x006a2cb0, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_006a2cb0 {
+struct Compare { bool mbLess; };
+struct Property {
+    int            mnData00[4];
+    unsigned char  mnFlags;         // +0x10
+    void Clear(int nFlags);                                         // 0x0093db80
+    ~Property() { if (mnFlags & 4) Clear(0); }
+};
+struct Entry { unsigned first; Property second; };                  // second is at +0x04
+// The body is here, as in the original template: cl then knows that the search leaves the map alone.
+__declspec(noinline) Entry* __cdecl LowerBound(Entry* pFirst, Entry* pLast, const unsigned& key, Compare)  // 0x00612db0
+{
+    int nCount = (int)(pLast - pFirst);
+    while (nCount > 0) {
+        Entry* p = pFirst;
+        const int nHalf = nCount >> 1;
+        p += nHalf;
+        if (p->first < key) {
+            pFirst = ++p;
+            nCount -= nHalf + 1;
+        }
+        else {
+            nCount = nHalf;
+        }
+    }
+    return pFirst;
+}
+Entry* __cdecl Copy(Entry* pFirst, Entry* pLast, Entry* pDest);     // 0x00612b20
+struct Range {
+    Entry* first;
+    Entry* second;
+    Range(Entry* a, Entry* b) : first(a), second(b) {}
+};
+// eastl::vector_map<unsigned, T>
+struct ItemMap {
+    Entry* mpBegin;
+    Entry* mpEnd;
+    Entry* mpCapacity;
+    int    mnAllocator[2];
+    Compare mCompare;                  // +0x14
+    Entry* end() { return mpEnd; }
+    Range equal_range(const unsigned& key)
+    {
+        Entry* const itLower = LowerBound(mpBegin, mpEnd, key, mCompare);
+        if (itLower == mpEnd || key < itLower->first)
+            return Range(itLower, itLower);
+        return Range(itLower, itLower + 1);
+    }
+    Entry* find(const unsigned& key)
+    {
+        const Range range(equal_range(key));
+        return range.first != range.second ? range.first : end();
+    }
+    Entry* EraseAt(Entry* position)
+    {
+        if ((position + 1) < mpEnd)
+            Copy(position + 1, mpEnd, position);
+        --mpEnd;
+        mpEnd->~Entry();
+        return position;
+    }
+    unsigned erase(const unsigned& key);
+};
+
+// @ 0x006a2cb0
+unsigned ItemMap::erase(const unsigned& key)
+{
+    Entry* const it = find(key);
+    if (it != end()) {
+        EraseAt(it);
+        return 1;
+    }
+    return 0;
+}
+}  // namespace port_006a2cb0

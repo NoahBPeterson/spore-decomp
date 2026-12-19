@@ -4,3 +4,4 @@ slices/s006a22a0/s006a22a0.cpp  ?Copy@cDirectPropertyList@SP@@UAEXPAVcPropertyLi
 slices/s006a22a0/s006a22a0.cpp  ?Copy@cPropertyList@SP@@UAEXPAV12@@Z  006a2a40  /O2 /MD /Gy /EHsc /TP /GS-
 slices/s006a22a0/s006a22a0.cpp  ?resize@pvector@eastl@@QAEXI@Z  006a2b80  /O2 /MD /Gy /EHsc /TP /GS-
 slices/s006a22a0/s006a22a0.cpp  ?Insert@KeyedPropertyVector@port_006a2940@@QAEPAUKeyedProperty@2@PAU32@ABU32@@Z  006a2940  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-
+slices/s006a22a0/s006a22a0.cpp  ?erase@ItemMap@port_006a2cb0@@QAEIABI@Z  006a2cb0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
