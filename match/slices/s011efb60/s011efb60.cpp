@@ -486,58 +486,61 @@ int Raster::D3D9Create()
 }
 
 
+struct D3DObject
+{
+	virtual long __stdcall QueryInterface(const void*, void**) = 0;
+	virtual unsigned long __stdcall AddRef() = 0;
+	virtual unsigned long __stdcall Release() = 0;
+};
+
 // @ 0x011eff60
-// Drops the D3D9 object (and swap chain) held by this raster and clears it from the sampler
-// shadows.  Named after its dev-PDB role; the address itself is FUN_011eff60.
 void Raster::D3D9ReleaseResources()
 {
-	if (m_d3dTexture == 0)
-		return;
-
-	D3D9FlushTextureStages();
-
-	for (unsigned int i = 0; i < 0x11; ++i)
-		if (g_rasterShadow[i] == this)
-			D3D9SetTextureStage(i, 0);
-
-	typedef unsigned long (__stdcall *ReleaseFn)(void*);
-	unsigned int t = (unsigned int)m_type;
-
-	if (t & 0x1000)
+	if (m_d3dTexture != 0)
 	{
-		(*(ReleaseFn*)(*(unsigned int*)m_d3dTexture + 8))(m_d3dTexture);
-		m_d3dTexture = 0;
-		return;
-	}
-	if (t & 0x2000)
-	{
-		(*(ReleaseFn*)(*(unsigned int*)m_d3dTexture + 8))(m_d3dTexture);
-		m_d3dTexture = 0;
-		return;
-	}
-	switch (t & 0xf)
-	{
-	case 2:
-		(*(ReleaseFn*)(*(unsigned int*)m_d3dTexture + 8))(m_d3dTexture);
-		m_d3dTexture = 0;
-		return;
-	case 1:
-		if (m_swapChain)
+		D3D9FlushTextureStages();
+
+		for (unsigned int i = 0; i < 0x11; ++i)
 		{
-			(*(ReleaseFn*)(*(unsigned int*)m_swapChain + 8))(m_swapChain);
-			m_swapChain = 0;
+			if (g_rasterShadow[i] == this)
+				D3D9SetTextureStage(i, 0);
 		}
-		(*(ReleaseFn*)(*(unsigned int*)m_d3dTexture + 8))(m_d3dTexture);
+
+		const int type = m_type;
+		if (type & 0x1000)
+		{
+			((D3DObject*)m_d3dTexture)->Release();
+		}
+		else if (type & 0x2000)
+		{
+			((D3DObject*)m_d3dTexture)->Release();
+		}
+		else if ((type & 0xf) == 2)
+		{
+			((D3DObject*)m_d3dTexture)->Release();
+		}
+		else if ((type & 0xf) == 1)
+		{
+			if (m_swapChain != 0)
+			{
+				((D3DObject*)m_swapChain)->Release();
+				m_swapChain = 0;
+			}
+			((D3DObject*)m_d3dTexture)->Release();
+		}
+		else if ((type & 0xf) == 0xa)
+		{
+			((D3DObject*)m_d3dTexture)->Release();
+		}
+		else if ((type & 0xf) == 9)
+		{
+			((D3DObject*)m_d3dTexture)->Release();
+		}
+		else
+		{
+			((D3DObject*)m_d3dTexture)->Release();
+		}
 		m_d3dTexture = 0;
-		return;
-	case 9:
-		(*(ReleaseFn*)(*(unsigned int*)m_d3dTexture + 8))(m_d3dTexture);
-		m_d3dTexture = 0;
-		return;
-	default:
-		(*(ReleaseFn*)(*(unsigned int*)m_d3dTexture + 8))(m_d3dTexture);
-		m_d3dTexture = 0;
-		return;
 	}
 }
 
