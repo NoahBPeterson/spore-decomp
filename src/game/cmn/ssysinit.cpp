@@ -247,12 +247,12 @@ int SNDSYSI_init()
     }
     MixParams_0113f060 params;
     params.mnVoices = gConfig_0113f060.mnVoices;
-    params.mnChannels = (unsigned char)(gConfig_0113f060.mnMonoChannels + gConfig_0113f060.mnStereoChannels);
+    params.mnChannels = (unsigned char)(gConfig_0113f060.mnStereoChannels + gConfig_0113f060.mnMonoChannels);
     params.mnSampleRate = SseRoundToInt(gSystem_0113f060->mfSampleRate);
     params.mpCallback = (void*)&FUN_01141020;
     params.mnFlags = 0;
     MIX_create(&params);
-    g_16e7be4 = (unsigned char)(gConfig_0113f060.mnMonoChannels + gConfig_0113f060.mnStereoChannels);
+    g_16e7be4 = (unsigned char)(gConfig_0113f060.mnStereoChannels + gConfig_0113f060.mnMonoChannels);
     Sub_11563b0();
     SNDI_precalcaztospkrvol();
     return 0;
