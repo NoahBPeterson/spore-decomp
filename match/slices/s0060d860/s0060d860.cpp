@@ -347,6 +347,49 @@ template struct eastl::deque<QueuedPtr>;
 template QueuedIter eastl::remove_if<CancelByIdPred>(QueuedIter, QueuedIter, CancelByIdPred);              // 0x0060e6e0
 template QueuedIter eastl::remove_if<CancelCancelledPred>(QueuedIter, QueuedIter, CancelCancelledPred);    // 0x0060e800
 
+// ---------------------------------------------------------------------------
+// 0x0060e6e0: the same code as 0x0060e6e0, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_0060e6e0 {
+struct Predicate {
+    int mnData00;
+    int mnData04;
+};
+// eastl::DequeIterator<int, 64>
+struct DequeIterator {
+    int*  mpCurrent;
+    int*  mpBegin;
+    int*  mpEnd;
+    int** mpCurrentArrayPtr;
+    DequeIterator(const DequeIterator& x)
+        : mpCurrent(x.mpCurrent), mpBegin(x.mpBegin), mpEnd(x.mpEnd), mpCurrentArrayPtr(x.mpCurrentArrayPtr) {}
+    DequeIterator& operator++()
+    {
+        if (++mpCurrent == mpEnd) {
+            mpBegin = *++mpCurrentArrayPtr;
+            mpEnd = mpBegin + 64;
+            mpCurrent = mpBegin;
+        }
+        return *this;
+    }
+    bool operator!=(const DequeIterator& x) const { return mpCurrent != x.mpCurrent; }
+};
+DequeIterator __cdecl find_if(DequeIterator first, DequeIterator last, Predicate predicate);  // 0x0060d000
+DequeIterator __cdecl remove_copy_if(DequeIterator first, DequeIterator last, DequeIterator result, Predicate predicate);  // 0x0060dc70
+
+// @ 0x0060e6e0
+// eastl::remove_if<DequeIterator>
+DequeIterator __cdecl remove_if(DequeIterator first, DequeIterator last, Predicate predicate)
+{
+    first = find_if(first, last, predicate);
+    if (first != last) {
+        DequeIterator i(first);
+        return remove_copy_if(++i, last, first, predicate);
+    }
+    return first;
+}
+}  // namespace port_0060e6e0
+
 // @ 0x0060d9f0
 struct QueueSource {
     QueuedPtr mPtr;
