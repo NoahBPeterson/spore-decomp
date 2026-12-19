@@ -999,9 +999,41 @@ bool SP::cVarListSerializer::Serialize(SP::cIObjectDatabaseIStream& stream)
   return stream.IsGood();
 }
 
+extern "C" void* __cdecl memcpy(void*, const void*, size_t);
+static __forceinline char* CopyText_006940d0(const char* first, const char* last, char* destination)
+{
+    memcpy(destination, first, (size_t)(last - first));
+    return destination + (last - first);
+}
+struct String_006940d0 {
+    char* mpBegin;   // +0x00
+    char* mpEnd;   // +0x04
+    char* mpCapacity;   // +0x08
+    int mAllocator;   // +0x0c
+    void AllocateSelf(unsigned int count);   // 0x00475ab0
+    __forceinline void RangeInitialize(const char* first, const char* last)
+    {
+        const unsigned int count = (unsigned int)(last - first);
+        AllocateSelf(count + 1);
+        mpEnd = CopyText_006940d0(first, last, mpBegin);
+        *mpEnd = 0;
+    }
+    __forceinline String_006940d0(const String_006940d0& other) : mpBegin(0), mpEnd(0), mpCapacity(0) { RangeInitialize(other.mpBegin, other.mpEnd); }
+    ~String_006940d0();
+};
+struct SaveHeader_006940d0 {
+    int mData[15];
+};
+struct SaveRecord_006940d0 {
+    SaveHeader_006940d0 mHeader;   // +0x00
+    int mnVersion;   // +0x3c
+    String_006940d0 mName;   // +0x40
+    String_006940d0 mPath;   // +0x50
+    SaveRecord_006940d0(const SaveRecord_006940d0& other);
+};
 // @ 0x006940d0
-Obj::Obj(const Obj& src)
-    : h(src.h), x(src.x), s1(src.s1), s2(src.s2)
+SaveRecord_006940d0::SaveRecord_006940d0(const SaveRecord_006940d0& other)
+    : mHeader(other.mHeader), mnVersion(other.mnVersion), mName(other.mName), mPath(other.mPath)
 {
 }
 

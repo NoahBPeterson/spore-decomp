@@ -355,18 +355,42 @@ void hkBoxBoxCollisionDetection::edgeEdgeContactPointFromFeaturePointCache(
 {
     out.m_d20 = cp.m_axis;
     const hkTransform& ta = *m_wTa;
-    const hkVector4& v0 = cache.m_v0;
-
-    out.m_position.x = ta.c0.x * v0.x + ta.c1.x * v0.y + ta.c2.x * v0.z + ta.t.x;
-    out.m_position.y = ta.c0.y * v0.x + ta.c1.y * v0.y + ta.c2.y * v0.z + ta.t.y;
-    out.m_position.z = ta.c0.z * v0.x + ta.c1.z * v0.y + ta.c2.z * v0.z + ta.t.z;
-    out.m_position.w = 0.0f;
-
-    const hkVector4& v2 = cache.m_v2;
-    out.m_normal.x = ta.c0.x * v2.x + ta.c1.x * v2.y + ta.c2.x * v2.z;
-    out.m_normal.y = ta.c0.y * v2.x + ta.c1.y * v2.y + ta.c2.y * v2.z;
-    out.m_normal.z = ta.c0.z * v2.x + ta.c1.z * v2.y + ta.c2.z * v2.z;
-    out.m_normal.w = 0.0f;
+    // The volatile stores keep the z component ahead of the zero in w, as the original writes them. The transform
+    // pointer is read again for the normal.
+    float t;
+    {
+        const float x = cache.m_v0.x, y = cache.m_v0.y, z = cache.m_v0.z;
+        t = z * ta.c2.x;
+        t += y * ta.c1.x;
+        t += x * ta.c0.x;
+        out.m_position.x = t + ta.t.x;
+        t = z * ta.c2.y;
+        t += y * ta.c1.y;
+        t += x * ta.c0.y;
+        out.m_position.y = t + ta.t.y;
+        t = z * ta.c2.z;
+        t += y * ta.c1.z;
+        t += x * ta.c0.z;
+        *(volatile float*)&out.m_position.z = t + ta.t.z;
+    }
+    *(volatile float*)&out.m_position.w = 0.0f;
+    const hkTransform& tb = *m_wTa;
+    {
+        const float x = cache.m_v2.x, y = cache.m_v2.y, z = cache.m_v2.z;
+        t = z * tb.c2.x;
+        t += y * tb.c1.x;
+        t += x * tb.c0.x;
+        out.m_normal.x = t;
+        t = z * tb.c2.y;
+        t += y * tb.c1.y;
+        t += x * tb.c0.y;
+        out.m_normal.y = t;
+        t = z * tb.c2.z;
+        t += y * tb.c1.z;
+        t += x * tb.c0.z;
+        *(volatile float*)&out.m_normal.z = t;
+    }
+    *(volatile float*)&out.m_normal.w = 0.0f;
     *(uint32_t*)&out.m_normal.w = cache.m_d34;
 }
 

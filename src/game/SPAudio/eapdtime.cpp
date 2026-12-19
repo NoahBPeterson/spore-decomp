@@ -574,7 +574,7 @@ void pipe_list(t_pipe* x, t_symbol s, int argc, t_atom* argv)
     for (i = 0; i < argc; i++) {
         q->h_atoms[i] = argv[i];
     }
-    for (; i < x->x_n; i++) {
+    for (i = argc; i < x->x_n; i++) {
         q->h_atoms[i] = x->x_vec[i].p_atom;
     }
     if (x->x_hang == 0) {
@@ -585,12 +585,9 @@ void pipe_list(t_pipe* x, t_symbol s, int argc, t_atom* argv)
         return;
     }
     q->h_delay = (float)clock_gettimesince(x->x_lasttime);
-    t_hang* p = x->x_hang;
-    t_hang* n = p->h_next;
-    while (n) {
-        p = n;
-        n = n->h_next;
-    }
+    t_hang* p;
+    for (p = x->x_hang; p->h_next; p = p->h_next)
+        ;
     p->h_next = q;
     x->x_lasttime = clock_getlogicaltime();
 }

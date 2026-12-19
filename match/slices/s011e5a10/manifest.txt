@@ -13,3 +13,4 @@ slices/s011e5a10/s011e5a10.cpp  ?opencallback@@YAXPAX@Z  011e67a0  /vc71 /O2 /MD
 slices/s011e5a10/s011e5a10.cpp  ?filesys_destroy@@YAXXZ  011e5d30  /vc71 /O2 /MD /Gy /EHsc /TP
 slices/s011e5a10/s011e5a10.cpp  ?WaitForOp@StreamSync@@QAEXPAXPAI@Z  011e5da0  /vc71 /O2 /MD /Gy /EHsc /TP
 slices/s011e5a10/s011e5a10.cpp  ?unlink@RequestList@@QAEEPAX0@Z  011e5e00  /vc71 /O2 /MD /Gy /TP /arch:SSE
+slices/s011e5a10/s011e5a10.cpp  ??0FileSystemState@@QAE@PBDPAXE@Z  011e64f0  /vc71 /O2 /MD /Gy /EHsc /TP

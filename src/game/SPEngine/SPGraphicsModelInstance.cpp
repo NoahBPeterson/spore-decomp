@@ -3639,28 +3639,80 @@ void SP::cModelInstanceRetail::SetArray(cDynArray* p)
     mHullRegionMap = (cHullData*)p;
 }
 
+struct SizeAlign_007403c0 {
+    unsigned int mnSize;
+    unsigned int mnAlign;
+    SizeAlign_007403c0(unsigned int size, unsigned int align) : mnSize(size), mnAlign(align) {}
+};
+struct Descriptor_007403c0 {
+    unsigned int mnSize;
+    unsigned int mnAlign;
+    Descriptor_007403c0();    // 0x006c0fa0
+    ~Descriptor_007403c0();   // 0x00c2e4e0
+};
+struct DescriptorArray_007403c0 {
+    Descriptor_007403c0 mDescriptors[4];
+};
+struct ArenaDescriptor_007403c0 : DescriptorArray_007403c0 {
+    ArenaDescriptor_007403c0()
+    {
+        (SizeAlign_007403c0&)mDescriptors[0] = SizeAlign_007403c0(0, 1);
+    }
+};
+struct ResourceBase_007403c0 {
+    void* mMemory[4];
+    ResourceBase_007403c0()
+    {
+        for (int i = 0; i < 4; ++i)
+            mMemory[i] = 0;
+    }
+};
+struct TargetResource_007403c0 : ResourceBase_007403c0 {
+    TargetResource_007403c0() { mMemory[0] = 0; }
+};
+struct ExportedObject_007403c0 {
+    unsigned int mnType;
+    void* mpObject;
+    TargetResource_007403c0 mResource;
+    ArenaDescriptor_007403c0 mDescriptor;
+    ExportedObject_007403c0() : mnType(0), mpObject(0) {}
+};
+struct Arena_007403c0 {
+    int GetNumExportedObjects();   // 0x011e23a0
+    void GetExportedObjectByIndex(int index, ExportedObject_007403c0* object);   // 0x011e28e0
+};
+static inline void SetReference_007403c0(cIRefCount*& reference, cIRefCount* value)
+{
+    cIRefCount* const previous = reference;
+    if (value != previous) {
+        if (value)
+            value->AddRef();
+        reference = value;
+        if (previous)
+            previous->Release();
+    }
+}
+static inline void DeleteHull_007403c0(cHullData* hull)
+{
+    if (hull) {
+        void* const data = hull->mpBegin;
+        if (data && ((int*)data)[-1] != 0)
+            operator delete[](data);
+        operator delete[](hull);
+    }
+}
 // @ 0x007403c0
 void SP::cModelInstanceRetail::LoadExportedBoneTable(cSrcModel* src)
 {
-    cArenaAccessor* arena = src->mArena;
-    int n = arena->GetNumExportedObjects();
-    for (int i = 0; i < n; ++i) {
-        cExportedObj x;
-        arena->GetExportedObjectByIndex(i, &x);
-        if (x.mType == 0x80003) {
-            cBoneTable* t = new("Graphics", 0, 0, (const char*)0, 0) cBoneTable(&x, src);
-            cIRefCount* old = mHull.p;
-            if (t != old) {
-                if (t) t->AddRef();
-                mHull.p = t;
-                if (old) old->Release();
-            }
-            cHullData* h = mHullRegionMap;
-            if (h) {
-                void* b = h->mpBegin;
-                if (b && ((int*)b)[-1] != 0) operator delete[](b);
-                operator delete[](h);
-            }
+    Arena_007403c0* const arena = (Arena_007403c0*)src->mArena;
+    const int count = arena->GetNumExportedObjects();
+    for (int i = 0; i < count; ++i) {
+        ExportedObject_007403c0 object;
+        arena->GetExportedObjectByIndex(i, &object);
+        if (object.mnType == 0x80003) {
+            cBoneTable* const table = new("Graphics", 0, 0, (const char*)0, 0) cBoneTable((cExportedObj*)&object, src);
+            SetReference_007403c0((cIRefCount*&)mHull.p, table);
+            DeleteHull_007403c0(mHullRegionMap);
             mHullRegionMap = 0;
         }
     }

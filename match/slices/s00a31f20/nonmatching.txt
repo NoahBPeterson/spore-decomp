@@ -1,4 +1,3 @@
 00a31f20 496 DoCommandMainThread: complete; stack slot of the two stack messages not shared, mask-or order folded; difftest WEAK (2000 valid, 27% cov: GetServer() is null in emulation, so the message paths are unreached); ListB::Push annotated
 00a32320 149 swap of two hash containers via 1 KB temp: complete; callee conventions guessed, no EH
 00a32550 2465 System dtor body (~40 EASTL fixed containers): complete via templated pool/free helpers; not byte-exact
-00a32ea0 111 System::SetOutputProperty: complete; register allocation and param-slot reuse differ; difftest PASS

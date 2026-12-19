@@ -1,3 +1,4 @@
 # source (relative to match/)   symbol   original VA   [cl flags override]
 slices/s00caf650/s00caf650_g7.cpp  ?CopyConstruct@NodeCore@@QAEPAU1@ABU1@@Z  00cb02a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
 slices/s00caf650/s00caf650_g7.cpp  ?CopyBoneSet@@YAXPBUcOrientation@@PAUBoneSet@@@Z  00cb01e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
+slices/s00caf650/s00caf650_g7.cpp  ?DoFreeNodes@EntryTable@port_00cb0130@@QAEXPAPAUNode@2@I@Z  00cb0130  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

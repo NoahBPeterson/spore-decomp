@@ -1,6 +1,5 @@
 # s010c54b0 -- non byte-exact but COMPLETE functions.
 # Format: VA  size  description.  Build flags (all rows): /O2 /MD /Gy /EHsc /TP /vc71
-010c5560  227  hkTransformShape::getMaximumProjection: complete (R^T*d into local, child max-projection, R*local+translation, dot with dir). Differs by x87 scheduling and a larger frame (227 vs 230). Eq UNSUPPORTED (returned hkVector4-style float ABI judged fake).
 010c5650  451  hkTransformShape::castRay: complete (monitor TtrcTransform enter, transform ray endpoints to shape-local space, child->castRay, rotate hit normal back, monitor leave). Scheduling/frame differ (451 vs 475). Eq UNSUPPORTED (extern __rdtsc unresolved under the harness).
 010c5830  427  hkTransformShape::castRayWithCollector: complete (monitor enter, to-local, world = setMul(body.m_transform, m_transform), build sub hkCdBody, child->castRayWithCollector, monitor leave). Scheduling/frame differ (427 vs 444). Eq UNSUPPORTED (extern __rdtsc unresolved under the harness).
 010c5a20  659  hkStorageSampledHeightFieldShape::collideSpheres: complete (per-sphere grid lookup, triangle height interpolation, scaled+normalised normal, w = (sy*cy - h)*m_sy2 - s->w). cl 13.10 x87 scheduling and register allocation differ throughout (659 vs 737). Eq FAIL (first mismatch eax, a code-pointer differing by 1 = harness caller-frame artifact; all data outputs agree).

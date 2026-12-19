@@ -73,15 +73,6 @@ struct UShortVecDst : UShortVec {
     UShortVecDst* Assign(const UShortVecSrc& x);   // 0x0079b150
 };
 
-// @ 0x0079b150  copy-construct a vector<ushort> from one that carries allocator state at +0xc
-UShortVecDst* UShortVecDst::Assign(const UShortVecSrc& x)
-{
-    DoCreate((int)(x.mpEnd - x.mpBegin), (void*)&x.mAllocState);
-    int bytes = (int)((char*)x.mpEnd - (char*)x.mpBegin);
-    mpEnd = (uint16_t*)memcpy(mpBegin, x.mpBegin, bytes) + (bytes >> 1);
-    return this;
-}
-
 // @ 0x0079b360  eastl::vector<uint16_t>::operator=
 UShortVec& UShortVec::CopyFrom(const UShortVec& x)
 {
@@ -400,6 +391,48 @@ static inline uint16_t FetchIndex16(const IndexBuf* ib, int i)
 {
     return *(uint16_t*)(ib->mStride * i + ib->mpData) & (uint16_t)g_IndexMask[ib->mFormat];
 }
+
+// ---------------------------------------------------------------------------
+// 0x0079b150: the same code as 0x0079b150, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_0079b150 {
+extern "C" void* __cdecl memmove(void* pDest, const void* pSource, unsigned n);
+struct Allocator { int mnData[2]; };
+struct TextVectorBase {
+    unsigned short* mpBegin;
+    unsigned short* mpEnd;
+    unsigned short* mpCapacity;
+    Allocator       mAllocator;     // +0x0c
+    TextVectorBase(unsigned n, const Allocator& allocator);         // 0x00799840
+};
+template <typename T>
+struct GenericIterator {
+    T mIterator;
+    explicit GenericIterator(T p) : mIterator(p) {}
+    GenericIterator(const GenericIterator& x) : mIterator(x.mIterator) {}
+    T base() const { return mIterator; }
+};
+static inline GenericIterator<unsigned short*> CopyItems(GenericIterator<const unsigned short*> first, GenericIterator<const unsigned short*> last, GenericIterator<unsigned short*> result)
+{
+    return GenericIterator<unsigned short*>((unsigned short*)memmove(result.mIterator, first.mIterator, (unsigned)((const char*)last.mIterator - (const char*)first.mIterator)) + (last.mIterator - first.mIterator));
+}
+static inline unsigned short* uninitialized_copy(const unsigned short* first, const unsigned short* last, unsigned short* result)
+{
+    return CopyItems(GenericIterator<const unsigned short*>(first), GenericIterator<const unsigned short*>(last), GenericIterator<unsigned short*>(result)).mIterator;
+}
+// eastl::vector
+struct TextVector : TextVectorBase {
+    unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
+    TextVector(const TextVector& x);
+};
+
+// @ 0x0079b150
+TextVector::TextVector(const TextVector& x)
+    : TextVectorBase(x.size(), x.mAllocator)
+{
+    mpEnd = uninitialized_copy(x.mpBegin, x.mpEnd, mpBegin);
+}
+}  // namespace port_0079b150
 
 // @ 0x0079b7b0
 void SplitPlane::SplitTriangles(SplitModel* model, SplitRange* rng, UShortVec* out, SplitCtx* ctx)

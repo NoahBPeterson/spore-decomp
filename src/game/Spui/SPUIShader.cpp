@@ -953,40 +953,72 @@ Vec4* Vec4vector::emplace(Vec4* pos, const Vec4& val)
     return mpBegin + idx;
 }
 
-// @ 0x0082f410
-cSPUIShaderProxy* __fastcall ConstructShaderProxy(cSPUIShaderProxy* self)
+static inline unsigned int Length_0082f410(const wchar_t* string)
 {
-    char* t = (char*)self;
-    *(void**)t = &g_vtblProxy141a668;
-
-    char* b = t + 0x1c;
-    *(void**)(t + 0x14) = b;
-    *(void**)(t + 0x08) = b;
-    *(void**)(t + 0x04) = b;
-    b += 0x100;
-    *(void**)(t + 0x0c) = b;
-
-    wchar_t* s = (wchar_t*)(t + 0x134);
-    *(void**)(t + 0x120) = s;
-    *(void**)(t + 0x124) = s;
-    *(void**)(t + 0x128) = s + 0x20;
-    *(void**)(t + 0x130) = s;
-    s[0] = 0;
-
-    self->mLayerId = 0;
-    self->mRefCount = 0;
-    *(void**)&self->mTextures[0] = 0;
-    *(void**)&self->mTextures[1] = 0;
-
-    wchar_t* def = g_defaultMat;
-    wchar_t* e = def;
-    while (*e) ++e;
-    ((FixedWString*)self->mMaterialName)->assign(def, e);
-
-    self->mMaterialID = 0;
+    const wchar_t* current = string;
+    while (*current)
+        ++current;
+    return (unsigned int)(current - string);
+}
+struct ProxyInterface_0082f410 {
+    virtual void AddRef();
+    virtual void Release();
+};
+struct ProxyVector_0082f410 {
+    char* mpBegin;   // +0x04
+    char* mpEnd;   // +0x08
+    char* mpCapacity;   // +0x0c
+    int mAllocator;   // +0x10
+    char* mpPoolBegin;   // +0x14
+    int mPad18;   // +0x18
+    char mBuffer[0x100];   // +0x1c
+    int mPad11c;   // +0x11c
+    ProxyVector_0082f410()
+    {
+        mpPoolBegin = mBuffer;
+        mpBegin = mpEnd = mpPoolBegin;
+        mpCapacity = mpBegin + 0x100;
+    }
+};
+struct ProxyName_0082f410 {
+    wchar_t* mpBegin;   // +0x120
+    wchar_t* mpEnd;   // +0x124
+    wchar_t* mpCapacity;   // +0x128
+    int mAllocator;   // +0x12c
+    wchar_t* mpPoolBegin;   // +0x130
+    wchar_t mBuffer[0x20];   // +0x134
+    ProxyName_0082f410()
+    {
+        mpPoolBegin = mBuffer;
+        mpBegin = mpEnd = mpPoolBegin;
+        mpCapacity = mpBegin + 0x20;
+        *mpBegin = 0;
+    }
+    ProxyName_0082f410& assign(const wchar_t* first, const wchar_t* last) { ((FixedWString*)this)->assign((wchar_t*)first, (wchar_t*)last); return *this; }
+    ProxyName_0082f410& assign(const wchar_t* string) { return assign(string, string + Length_0082f410(string)); }
+    ProxyName_0082f410& operator=(const wchar_t* string) { return assign(string, string + Length_0082f410(string)); }
+};
+struct ShaderProxy_0082f410 : ProxyInterface_0082f410 {
+    ProxyVector_0082f410 mItems;   // +0x04
+    ProxyName_0082f410 mName;   // +0x120
+    int mnMaterial;   // +0x174
+    int mnLayer;   // +0x178
+    int mnRefCount;   // +0x17c
+    struct Texture { void* mpObject; Texture() : mpObject(0) {} } mpTextures[2];   // +0x180
+    float mParameters[16];   // +0x188
+    ShaderProxy_0082f410();
+    virtual void AddRef();
+    virtual void Release();
+};
+// @ 0x0082f410
+ShaderProxy_0082f410::ShaderProxy_0082f410()
+    : mnLayer(0)
+    , mnRefCount(0)
+{
+    mName = g_defaultMat;
+    mnMaterial = 0;
     for (int i = 0; i < 16; ++i)
-        self->mParameters[i] = 0.0f;
-    return self;
+        mParameters[i] = 0.0f;
 }
 
 // @ 0x0082f500

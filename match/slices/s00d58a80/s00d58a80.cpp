@@ -688,22 +688,6 @@ void* __fastcall FUN_00d596a0(CVec* self, void* edx, int count, Vector3* src, vo
 }
 
 // ---------------------------------------------------------------------------------------------
-// @ 0x00d59750
-// ---------------------------------------------------------------------------------------------
-CVec* __fastcall FUN_00d59750(CVec* self, void* edx, void* src)
-{
-    (void)edx;
-    int* s = (int*)src;
-    int count = (int)((char*)(uintptr_t)s[1] - (char*)(uintptr_t)s[0]) / 0xc;
-    FUN_00d59280(self, 0, count, (char*)src + 0xc);
-    void* out;
-    FUN_00951740(&out, (void*)(uintptr_t)s[0], (void*)(uintptr_t)s[1],
-                 (void*)self->mpBegin, src);
-    self->mpEnd = (void**)out;
-    return self;
-}
-
-// ---------------------------------------------------------------------------------------------
 // @ 0x00d598d0
 // ---------------------------------------------------------------------------------------------
 void* FUN_00d598d0(void* begin, void* end, void* out)
@@ -767,3 +751,45 @@ bool __fastcall FUN_00d599a0(CityVis* self, void* edx, void* param_2)
     (void)saved;
     return false;
 }
+
+// ---------------------------------------------------------------------------
+// 0x00d59750: the same code as 0x00d59750, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00d59750 {
+struct Vector3 { float x; float y; float z; };
+// eastl::generic_iterator
+template <typename Iterator>
+struct GenericIterator {
+    Iterator mIterator;
+    GenericIterator() : mIterator(Iterator()) {}
+    explicit GenericIterator(const Iterator& x) : mIterator(x) {}
+    const Iterator& base() const { return mIterator; }
+};
+struct CopyTag { CopyTag() {} };
+GenericIterator<Vector3*> __cdecl UninitializedCopyItems(GenericIterator<const Vector3*> first, GenericIterator<const Vector3*> last, GenericIterator<Vector3*> dest, CopyTag tag);     // 0x00951740
+static inline Vector3* UninitializedCopy(const Vector3* pFirst, const Vector3* pLast, Vector3* pDest)
+{
+    const GenericIterator<Vector3*> i(UninitializedCopyItems(GenericIterator<const Vector3*>(pFirst), GenericIterator<const Vector3*>(pLast), GenericIterator<Vector3*>(pDest), CopyTag()));
+    return i.base();
+}
+struct Allocator { int mnData[2]; };
+// eastl::VectorBase
+struct VectorBase {
+    Vector3* mpBegin;
+    Vector3* mpEnd;
+    Vector3* mpCapacity;
+    Allocator mAllocator;           // +0x0c
+    VectorBase(unsigned n, const Allocator& allocator);             // 0x00d59280
+};
+struct ItemVector : VectorBase {
+    unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
+    ItemVector(const ItemVector& x);
+};
+
+// @ 0x00d59750
+ItemVector::ItemVector(const ItemVector& x)
+    : VectorBase(x.size(), x.mAllocator)
+{
+    mpEnd = UninitializedCopy(x.mpBegin, x.mpEnd, mpBegin);
+}
+}  // namespace port_00d59750

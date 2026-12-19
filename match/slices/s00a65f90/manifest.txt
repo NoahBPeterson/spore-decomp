@@ -5,3 +5,4 @@ slices/s00a65f90/s00a65f90.cpp  ?EapdHashString@@YAIPBD@Z  00a66970  /O2 /MD /Gy
 slices/s00a65f90/s00a65f90.cpp  ?HashCall@SymbolManager@@QAEII@Z  00a669b0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast
 slices/s00a65f90/s00a65f90.cpp  ?GetC4@EapdRec@@QAEXPAI00@Z  00a66c60  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast
 slices/s00a65f90/s00a65f90.cpp  ?GetC8@EapdRec@@QAEXPAI00@Z  00a66c90  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast
+slices/s00a65f90/s00a65f90.cpp  ??AParamMap@port_00a66070@@QAEAAUParam@1@ABI@Z  00a66070  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

@@ -13,3 +13,4 @@
 ../src/game/SPEngine/SPStringManager.cpp  ?LoadAll@cStringManager@SP@@QAE_NXZ  006b6a00  /O2 /MD /Gy /EHsc /GS- /TP /Isrc/game/include
 ../src/game/SPEngine/SPStringManager.cpp  ?DoFreeNodes@@YAPAXPAX00@Z  004554f0  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPEngine/SPStringManager.cpp  ?Create@cStringTableResourceFactory_s006b_6920@SP@@QAE_NPAUIResKeySrc@2@PAPAUStringTable@2@II@Z  006b6bf0  /O2 /MD /Gy /EHsc /GS- /TP /Isrc/game/include
+../src/game/SPEngine/SPStringManager.cpp  ??0cStringManager@SP@@QAE@XZ  006b6d10  /O2 /MD /Gy /TP /arch:SSE /EHsc /GS- /Isrc/game/include

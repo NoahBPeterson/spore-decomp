@@ -58,18 +58,24 @@ struct WText16_s0088c0d0 {
     wchar_t* mpCapacity;
     unsigned mAllocator;
     void FUN_00429760(size_t n);   // 0x00429760 eastl::basic_string<wchar_t>::AllocateSelf
+    static wchar_t* CopyText(const wchar_t* pFirst, const wchar_t* pLast, wchar_t* pDest)
+    {
+        FUN_011e0744(pDest, pFirst, (size_t)(pLast - pFirst) * sizeof(wchar_t));
+        return pDest + (pLast - pFirst);
+    }
+    void RangeInitialize(const wchar_t* pFirst, const wchar_t* pLast)
+    {
+        const size_t n = (size_t)(pLast - pFirst);
+        FUN_00429760(n + 1);
+        mpEnd = CopyText(pFirst, pLast, mpBegin);
+        *mpEnd = 0;
+    }
     WText16_s0088c0d0(const WText16_s0088c0d0& o)
     {
         mpBegin = 0;
         mpEnd = 0;
         mpCapacity = 0;
-        size_t n = o.mpEnd - o.mpBegin;
-        const wchar_t* b = o.mpBegin;
-        FUN_00429760(n + 1);
-        wchar_t* d = mpBegin;
-        FUN_011e0744(d, b, n * 2);
-        mpEnd = d + n;
-        *mpEnd = 0;
+        RangeInitialize(o.mpBegin, o.mpEnd);
     }
 };
 

@@ -266,31 +266,6 @@ SharedLibList::SharedLibList() {}
 // @ 0x0062f8e0
 SharedLibList::~SharedLibList() {}
 
-// @ 0x0062f920
-void cSPPlayModeBGMgr::Shutdown()
-{
-    if (mBG.size() != 0) {
-        uint32_t last = mLastBkgEffectID;
-        cSPPlayModeBGInfo* info = mBG.mpBegin[0].mpObject;
-        if (GetEffect(last)->f0045b210())
-            GetEffect(mLastBkgEffectID)->f0045b150();
-        if (!GetEffect(info->mEntryEffectID)->f0045b210()) {
-            if (GetEffect(info->mEntryEffectID)->f0045b210())
-                GetEffect(info->mEntryEffectID)->f0045ae10(1);
-        }
-        mLastBkgEffectID = info->mEntryEffectID;
-        for (uint32_t i = 0; i < mBG.size(); ++i) {
-            AutoRef<cSPPlayModeBGInfo>* slot = &mBG.mpBegin[i];
-            cSPPlayModeBGInfo* p = slot->mpObject;
-            if (p) {
-                slot->mpObject = 0;
-                p->Release();
-            }
-        }
-        mBG.erase(mBG.mpBegin, mBG.mpEnd);
-    }
-}
-
 // @ 0x0062f9f0
 void cSPPlayModeBGMgr::LoadBackground(const ResourceKey* key)
 {
@@ -823,3 +798,68 @@ LocaleMsg::~LocaleMsg()
         mask = _rotl(mask, 1);
     }
 }
+
+// ---------------------------------------------------------------------------
+// 0x0062f920: the same code as 0x0062f920, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_0062f920 {
+struct Effect {
+    int  IsRunning();                                               // 0x0045b210
+    void Stop();                                                    // 0x0045b150
+    void Start(int nFlags);                                         // 0x0045ae10
+};
+Effect* __stdcall GetEffect(int nId);                               // 0x00401050
+struct Item {
+    virtual void Slot00() = 0;
+    virtual void Slot04() = 0;
+    virtual int Release() = 0;                                      // +0x08
+    int mnData04;
+    int mnEffect;                   // +0x08
+    int GetEffectId() const { return mnEffect; }
+};
+struct ItemRef {
+    Item* mpObject;
+    void Clear()
+    {
+        Item* const p = mpObject;
+        if (p) {
+            mpObject = 0;
+            p->Release();
+        }
+    }
+};
+// eastl::vector
+struct ItemVector {
+    ItemRef* mpBegin;
+    ItemRef* mpEnd;
+    ItemRef* mpCapacity;
+    int      mnAllocator[2];
+    unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
+    ItemRef& operator[](unsigned n) { return mpBegin[n]; }
+    ItemRef* erase(ItemRef* first, ItemRef* last);                  // 0x005c2170
+    void clear() { erase(mpBegin, mpEnd); }
+};
+struct EffectList {
+    int        mnData00;
+    ItemVector mItems;              // +0x04
+    int        mnData18[2];
+    int        mnEffect;            // +0x20
+    void Shutdown();
+};
+
+// @ 0x0062f920
+void EffectList::Shutdown()
+{
+    if (mItems.size() != 0) {
+        Item* const pItem = mItems[0].mpObject;
+        if (GetEffect(mnEffect)->IsRunning())
+            GetEffect(mnEffect)->Stop();
+        if (!GetEffect(pItem->GetEffectId())->IsRunning() && GetEffect(pItem->GetEffectId())->IsRunning())
+            GetEffect(pItem->GetEffectId())->Start(1);
+        mnEffect = pItem->GetEffectId();
+        for (unsigned i = 0; i < mItems.size(); ++i)
+            mItems[i].Clear();
+        mItems.clear();
+    }
+}
+}  // namespace port_0062f920

@@ -194,34 +194,6 @@ bool __thiscall cXHTMLFrameSet::FUN_00996410(void* a, void* b) {
     return false;
 }
 
-// ===========================================================================
-// JobQueue — eastl::deque<JobEntry, allocator, 16> inline operations
-// JobEntry is a 12-byte {u32,u32,u32} record.
-// ===========================================================================
-
-// @ 0x009968f0 — eastl::deque<JobEntry,...>::push_back(const JobEntry&)
-void __thiscall JobQueue::FUN_009968f0(void* e) {
-    uint32_t v0 = *(uint32_t*)((char*)e + 0);
-    uint32_t v1 = *(uint32_t*)((char*)e + 4);
-    uint32_t v2 = *(uint32_t*)((char*)e + 8);
-    if (((int32_t)(f24 - f00) >> 2) + 1 >= (int32_t)f04)
-        FUN_00883de0(1, 1);
-    uint32_t blk = (uint32_t)EASTL_NEW(0xc0);
-    *(uint32_t*)(f24 + 4) = blk;
-    uint32_t dst = f18;
-    if (dst != 0) {
-        *(uint32_t*)(dst + 0) = v0;
-        *(uint32_t*)(dst + 4) = v1;
-        *(uint32_t*)(dst + 8) = v2;
-    }
-    uint32_t old = f24;
-    f24 = old + 4;
-    uint32_t nb = *(uint32_t*)(old + 4);
-    f1c = nb;
-    f20 = f1c + 0xc0;
-    f18 = f1c;
-}
-
 // @ 0x009966b0 — eastl::deque<JobEntry,...>::deque(n) (initial block allocation)
 template <class T> inline const T& eastl_max(const T& a, const T& b) { return a > b ? a : b; }
 
@@ -489,3 +461,53 @@ void __cdecl FUN_00996da0(const uint16_t* name, const uint16_t* value, void* par
     (void)params;
     // incomplete
 }
+
+// ---------------------------------------------------------------------------
+// 0x009968f0: the same code as 0x009968f0, for the type used here.
+// ---------------------------------------------------------------------------
+inline void* operator new(unsigned int, void* p) { return p; }
+namespace port_009968f0 {
+void* __cdecl Allocate(unsigned nSize, const char* pName, int nFlags, unsigned nDebugFlags, const char* pFile, int nLine); // 0x00f473a0
+extern const char kAllocatorName[];
+extern const char kAllocatorFile[];                                 // 0x013ebb38
+inline void* operator new(unsigned, void* p) { return p; }
+struct Job {
+    int mnType;
+    int mnPriority;
+    int mnData;
+};
+struct Iterator {
+    Job*  mpCurrent;
+    Job*  mpBegin;
+    Job*  mpEnd;
+    Job** mpCurrentArrayPtr;
+    void SetSubarray(Job** pCurrentArrayPtr)
+    {
+        mpCurrentArrayPtr = pCurrentArrayPtr;
+        mpBegin = *pCurrentArrayPtr;
+        mpEnd = mpBegin + 16;
+    }
+};
+// eastl::deque<Job, 16>
+struct JobQueue {
+    Job**    mpPtrArray;
+    unsigned mnPtrArraySize;        // +0x04
+    Iterator mItBegin;              // +0x08
+    Iterator mItEnd;                // +0x18
+    void DoReallocPtrArray(unsigned nAdditionalCapacity, int nSide); // 0x00883de0
+    Job* DoAllocateSubarray() { return (Job*)Allocate(16 * sizeof(Job), kAllocatorName, 0, 0, kAllocatorFile, 0xd1); }
+    void push_back(const Job& value);
+};
+
+// @ 0x009968f0
+void JobQueue::push_back(const Job& value)
+{
+    const Job valueSaved(value);
+    if (((mItEnd.mpCurrentArrayPtr - mpPtrArray) + 1) >= (int)mnPtrArraySize)
+        DoReallocPtrArray(1, 1);
+    mItEnd.mpCurrentArrayPtr[1] = DoAllocateSubarray();
+    new ((void*)mItEnd.mpCurrent) Job(valueSaved);
+    mItEnd.SetSubarray(mItEnd.mpCurrentArrayPtr + 1);
+    mItEnd.mpCurrent = mItEnd.mpBegin;
+}
+}  // namespace port_009968f0

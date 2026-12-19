@@ -596,15 +596,16 @@ __declspec(noinline) hkBool hkVector4::isOk3() const
 // @ 0x010812f0
 hkBool hkVector4::isNormalized3(float epsilon) const
 {
-	// isOk3 is a real call here and it clobbers ecx (the original's isOk3 overwrites its own saved ecx with
-	// the last component's float bits via `push ecx` / `fstp [esp]`, which is why the original reloads `this`
-	// from esi after the call). Read the components before the call so no `this` reload is needed.
-	const float a = x, b = y, c = z;
-	if (!isOk3())
-		return false;
-	// X87-PRECISION: (x*x + y*y) + z*z - 1.0 is formed on the FPU stack, then fabs and compare against epsilon.
-	if (fabsf(((a * a + b * b) + c * c) - 1.0f) < epsilon)
-		return true;
+	if (isOk3())
+	{
+		const float lengthSquared = x * x + y * y + z * z;
+		hkBool result;
+		if (fabsf(lengthSquared - 1.0f) < epsilon)
+			result = hkBool(true);
+		else
+			result = hkBool(false);
+		return result;
+	}
 	return false;
 }
 

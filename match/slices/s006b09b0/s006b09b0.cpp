@@ -272,28 +272,6 @@ Cache* Cache_Create(uint32_t a, uint32_t b) {
   return new ("App/LRUCache", 0, 0, 0, 0) Cache(a, b);
 }
 
-// @ 0x6b1000
-uint64_t CacheList::Flush(Callback40* cb) {
-  for (Entry* it = vec.begin; it != vec.end; ++it) {
-    if (it->b == 0xb1b104) {
-      FUN_0067de30()->Call3c(1, it);
-    }
-    cb->Call40(it);
-  }
-  uint64_t rv = (uint64_t)total;
-  total = 0;
-  Entry* src = vec.end;
-  Entry* dst = vec.begin;
-  while (src != vec.end) {
-    *dst = *src;
-    ++dst;
-    ++src;
-  }
-  int n = (int)((uint32_t)vec.end - (uint32_t)vec.begin) >> 4;
-  vec.end = (Entry*)((uint32_t)vec.end + ((-n) << 4));
-  return rv;
-}
-
 // @ 0x6b10a0
 bool CacheList::Load(Callback38* cb) {
   Key12 local[16];
@@ -536,3 +514,100 @@ void Cache::Shutdown() {
 // --- equivalence checker address annotations (dummy declarations) ---
 namespace __equiv_ann {
 }
+
+// ---------------------------------------------------------------------------
+// 0x006b1000: the same code as 0x006b1000, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_006b1000 {
+struct Key {
+    unsigned mnInstance;
+    unsigned mnType;
+    unsigned mnGroup;
+    unsigned mnExtra;
+};
+struct Manager {
+    virtual void Slot00() = 0;
+    virtual void Slot01() = 0;
+    virtual void Slot02() = 0;
+    virtual void Slot03() = 0;
+    virtual void Slot04() = 0;
+    virtual void Slot05() = 0;
+    virtual void Slot06() = 0;
+    virtual void Slot07() = 0;
+    virtual void Slot08() = 0;
+    virtual void Slot09() = 0;
+    virtual void Slot0a() = 0;
+    virtual void Slot0b() = 0;
+    virtual void Slot0c() = 0;
+    virtual void Slot0d() = 0;
+    virtual void Slot0e() = 0;
+    virtual void Notify(int nEvent, const Key& key) = 0;            // +0x3c
+};
+Manager* __cdecl GetManager();                                      // 0x0067de30
+struct Sink {
+    virtual void Slot00() = 0;
+    virtual void Slot01() = 0;
+    virtual void Slot02() = 0;
+    virtual void Slot03() = 0;
+    virtual void Slot04() = 0;
+    virtual void Slot05() = 0;
+    virtual void Slot06() = 0;
+    virtual void Slot07() = 0;
+    virtual void Slot08() = 0;
+    virtual void Slot09() = 0;
+    virtual void Slot0a() = 0;
+    virtual void Slot0b() = 0;
+    virtual void Slot0c() = 0;
+    virtual void Slot0d() = 0;
+    virtual void Slot0e() = 0;
+    virtual void Slot0f() = 0;
+    virtual void Remove(const Key& key) = 0;                        // +0x40
+};
+static inline Key* Copy(const Key* pFirst, const Key* pLast, Key* pDest)
+{
+    for (; pFirst != pLast; ++pDest, ++pFirst)
+        *pDest = *pFirst;
+    return pDest;
+}
+static inline void Destroy(Key* pFirst, Key* pLast)
+{
+    for (; pFirst < pLast; ++pFirst)
+        pFirst->~Key();
+}
+// eastl::vector<Key>
+struct KeyVector {
+    Key* mpBegin;
+    Key* mpEnd;
+    Key* mpCapacity;
+    Key* begin() { return mpBegin; }
+    Key* end() { return mpEnd; }
+    Key* erase(Key* first, Key* last)
+    {
+        Key* const position = Copy(last, mpEnd, first);
+        Destroy(position, mpEnd);
+        mpEnd -= (last - first);
+        return first;
+    }
+    void clear() { erase(mpBegin, mpEnd); }
+};
+struct CacheArea {
+    int              mnData00[2];
+    __int64 mnTotal;                   // +0x08
+    KeyVector        mKeys;         // +0x10
+    __int64 Flush(Sink* pSink);
+};
+
+// @ 0x006b1000
+__int64 CacheArea::Flush(Sink* pSink)
+{
+    for (Key *p = mKeys.begin(), *pEnd = mKeys.end(); p != pEnd; ++p) {
+        if (p->mnType == 0xb1b104)
+            GetManager()->Notify(1, *p);
+        pSink->Remove(*p);
+    }
+    const __int64 nTotal = mnTotal;
+    mnTotal = 0;
+    mKeys.clear();
+    return nTotal;
+}
+}  // namespace port_006b1000

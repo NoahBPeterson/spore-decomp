@@ -1508,31 +1508,53 @@ void* EapdSystemFull::ScalarDtor(int flag)
     return this;
 }
 
-// @ 0x00a68e90
-extern "C" bool __cdecl CreateEapdSystem(void* pRaw, EapdInitArgs args)
+struct AllocatorBase_00a68e90 {
+    virtual void Slot0();
+    virtual void* AllocateNamed(unsigned int size, const char* name);   // +0x04
+    virtual void* Allocate(unsigned int size);   // +0x08
+    virtual void Free(void* memory);   // +0x0c
+};
+struct Allocator_00a68e90 : AllocatorBase_00a68e90 {
+    void* mpParent;   // +0x04
+    const char* mpName;   // +0x08
+    ~Allocator_00a68e90() {}
+    Allocator_00a68e90(void* parent, const char* name) : mpParent(parent), mpName(name) {}
+    virtual void* AllocateNamed(unsigned int size, const char* name);
+    virtual void* Allocate(unsigned int size);
+    virtual void Free(void* memory);
+};
+struct System_00a68e90 : EapdSystemImpl {
+    System_00a68e90(Allocator_00a68e90& allocator, VoiceManager* voices);   // 0x00a68cb0
+    static __forceinline void* operator new(size_t size, AllocatorBase_00a68e90& allocator) { return allocator.Allocate(size); }
+    static void operator delete(void* memory, AllocatorBase_00a68e90& allocator);
+};
+static inline bool Failed_00a68e90(bool ok) { return !ok; }
+static __forceinline void DestroySystem_00a68e90(EapdSystemImpl* system, AllocatorBase_00a68e90* allocator)
 {
-    if (spEapdSystem)
-        return false;
-    if (!pRaw)
-        return false;
-    if (args.m18 && !args.m1c)
-        args.m1c = (int)pRaw;
-    AllocRefC local(pRaw, "EAPd/CreateSingleton");
-    if (!args.m28)
-        return false;
-    void* mem = local.Alloc(sizeof(EapdSystemImpl));
-    EapdSystemImpl* sys = mem ? new (mem) EapdSystemImpl(reinterpret_cast<AllocA&>(local), args.m28) : 0;
-    spEapdSystem = sys;
+    system->Dtor(0);
+    allocator->Free(system);
+}
+// @ 0x00a68e90
+extern "C" bool __cdecl CreateEapdSystem(void* pRaw, EapdInitArgs args) throw(...)
+{
     bool ok = false;
-    if (sys && sys->Init(&args))
-        ok = true;
-    if (!ok) {
-        if (spEapdSystem) {
-            spEapdSystem->Shutdown();
-            EapdSystemImpl* s = spEapdSystem;
-            s->Dtor(0);
-            local.Free(s);
-            spEapdSystem = 0;
+    if (spEapdSystem == 0 && pRaw) {
+        if (args.m18 && !args.m1c)
+            args.m1c = (int)pRaw;
+        Allocator_00a68e90 local(pRaw, "EAPd/CreateSingleton");
+        const bool& missing = args.m28 == 0;
+        if (!missing) {
+            spEapdSystem = new (local) System_00a68e90(local, args.m28);
+            if (spEapdSystem && spEapdSystem->Init(&args))
+                ok = true;
+            const bool& failed = !ok;
+            if (failed) {
+                if (spEapdSystem) {
+                    spEapdSystem->Shutdown();
+                    DestroySystem_00a68e90(spEapdSystem, &local);
+                    spEapdSystem = 0;
+                }
+            }
         }
     }
     return ok;

@@ -617,40 +617,6 @@ void Mgr::RemoveEntry(Iter* pit)
     }
     Local::ClearD(((NodeP*)pit->n)->v.second.q);}
 
-// @ 0x009AB540
-int Mgr::RemoveAll(int key, int max)
-{
-    int n = 0;
-    if (max == 0) return 0;
-    if (s4.a == (uint32_t)key) {
-        S4Ref tmp; tmp.p = 0; tmp.a = 0; tmp.b = 0; tmp.c = 0;
-        s4 = tmp;
-    }
-    Iter it; it.n = t1.anchor_.left;
-    if (it.n != &t1.anchor_) {
-        do {
-            if (((NodeP*)it.n)->v.first.a == (uint32_t)key) {
-                Node* cur = it.n;
-                RemoveEntry(&it);
-                --t1.size;
-                Node* next = eastl::RBTreeIncrement(cur);
-                eastl::RBTreeErase(cur, &t1.anchor_);
-                NodeP* np = (NodeP*)cur;
-                if (np->v.second.q) np->v.second.q->Release();
-                if (np->v.second.p) np->v.second.p->Release();
-                if (np->v.first.p) np->v.first.p->Release();
-                operator delete[](cur);
-                ++n;
-                it.n = next;
-                if (n == max) return n;
-            } else {
-                it.n = eastl::RBTreeIncrement(it.n);
-            }
-        } while (it.n != &t1.anchor_);
-    }
-    return n;
-}
-
 // ---------------------------------------------------------------------------
 // 0x009ab2c0: the same code as 0x0091af40, for the type used here.
 // ---------------------------------------------------------------------------
@@ -738,3 +704,171 @@ Iterator Tree::DoInsertValue(Iterator position, const MapKey& value, EmptyTag)
     }
 }
 }  // namespace port_009ab2c0
+
+// ---------------------------------------------------------------------------
+// 0x009ab540: the same code as 0x009ab540, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_009ab540 {
+struct NodeBase;
+struct Object { void Release(); };                                 // 0x009c26a0
+struct Track {
+    void AddRef();                                                  // 0x0099c970
+    void Release();                                                 // 0x009a3630
+    void Stop(int n);                                               // 0x009a3080
+};
+struct DataInfo {
+    int mnData00;
+    int mnSize;                     // +0x04
+};
+struct Data {
+    DataInfo* mpInfo;
+    void Release();                                                 // 0x009ae1c0
+};
+NodeBase* __cdecl RBTreeIncrement(const NodeBase* pNode);           // 0x00921580
+void __cdecl RBTreeErase(NodeBase* pNode, NodeBase* pAnchor);       // 0x00921880
+void __cdecl operator delete(void* p);                              // 0x00f47380
+template <typename T>
+struct Ref {
+    T* mpObject;
+    Ref() : mpObject(0) {}
+    ~Ref() { if (mpObject) mpObject->Release(); }
+    void Clear()
+    {
+        T* const p = mpObject;
+        if (p) {
+            mpObject = 0;
+            p->Release();
+        }
+    }
+};
+struct TrackPool {
+    int     mnData00;
+    Track** mpEnd;                  // +0x04
+    Track** mpCapacity;
+    void DoInsertValue(Track** position, const Ref<Track>& value);  // 0x009ab170
+    void push_back(const Ref<Track>& value)
+    {
+        if (mpEnd < mpCapacity) {
+            Track** const p = mpEnd++;
+            if (p) {
+                *p = value.mpObject;
+                if (*p)
+                    (*p)->AddRef();
+            }
+        }
+        else
+            DoInsertValue(mpEnd, value);
+    }
+};
+extern TrackPool* gpTrackPool;                                      // 0x0166c064
+struct Key {
+    Ref<Object> mObject;
+    int         mnId;               // +0x04
+    int         mnData08[2];
+};
+struct Value {
+    Key        first;
+    Ref<Track> mTrack;              // +0x10
+    Ref<Data>  mData;               // +0x14
+};
+struct Node {
+    int   mnBase[4];
+    Value mValue;                   // +0x10
+};
+struct Iterator {
+    Node* mpNode;
+    explicit Iterator(Node* p) : mpNode(p) {}
+    Iterator(const Iterator& x) : mpNode(x.mpNode) {}
+    Value* operator->() const { return &mpNode->mValue; }
+    Iterator& operator++()
+    {
+        mpNode = (Node*)RBTreeIncrement((const NodeBase*)mpNode);
+        return *this;
+    }
+    bool operator!=(const Iterator& x) const { return mpNode != x.mpNode; }
+};
+// eastl::map
+struct EntryMap {
+    int   mnCompare;
+    Node* mpRight;                  // +0x04
+    Node* mpLeft;
+    int   mnData0c[2];
+    int   mnSize;                   // +0x14
+    Iterator begin() { return Iterator(mpLeft); }
+    Iterator end() { return Iterator((Node*)&mpRight); }
+    void DoFreeNode(Node* pNode)
+    {
+        if (pNode->mValue.mData.mpObject)
+            pNode->mValue.mData.mpObject->Release();
+        if (pNode->mValue.mTrack.mpObject)
+            pNode->mValue.mTrack.mpObject->Release();
+        if (pNode->mValue.first.mObject.mpObject)
+            pNode->mValue.first.mObject.mpObject->Release();
+        operator delete(pNode);
+    }
+    Iterator erase(Iterator position)
+    {
+        const Iterator itErase(position);
+        --mnSize;
+        ++position;
+        RBTreeErase((NodeBase*)itErase.mpNode, (NodeBase*)&mpRight);
+        DoFreeNode(itErase.mpNode);
+        return position;
+    }
+};
+struct Current {
+    int mnData[4];
+    Current() {
+        mnData[0] = 0;
+        mnData[1] = 0;
+        mnData[2] = 0;
+        mnData[3] = 0;
+    }
+    void Set(const Current& x);                                     // 0x009aa770
+};
+struct BakedManager {
+    int      mnTotal;
+    EntryMap mEntries;              // +0x04
+    int      mnData1c[8];
+    Current  mCurrent;              // +0x3c
+    // The body is here, as in the original file: cl then knows that the call leaves the iterator alone.
+    __declspec(noinline) void OnRemove(const Iterator& it)          // 0x009ab4a0
+    {
+        if (it->mTrack.mpObject) {
+            it->mTrack.mpObject->Stop(0);
+            if (gpTrackPool)
+                gpTrackPool->push_back(it->mTrack);
+            it->mTrack.Clear();
+        }
+        if (it->mData.mpObject) {
+            if (it->mData.mpObject->mpInfo)
+                mnTotal -= it->mData.mpObject->mpInfo->mnSize;
+            it->mData.Clear();
+        }
+    }
+    unsigned RemoveAll(int nId, unsigned nLimit);
+};
+
+// @ 0x009ab540
+unsigned BakedManager::RemoveAll(int nId, unsigned nLimit)
+{
+    unsigned nRemoved = 0;
+    if (nLimit == 0)
+        return nRemoved;
+    if (mCurrent.mnData[1] == nId)
+        mCurrent.Set(Current());
+    Iterator it = mEntries.begin();
+    while (it != mEntries.end()) {
+        if (it->first.mnId == nId) {
+            OnRemove(it);
+            it = mEntries.erase(it);
+            ++nRemoved;
+            if (nRemoved == nLimit)
+                break;
+        }
+        else
+            ++it;
+    }
+    return nRemoved;
+}
+}  // namespace port_009ab540

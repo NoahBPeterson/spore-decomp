@@ -7,3 +7,4 @@ slices/s01128b30/s01128b30.cpp  ?isCollisionEnabled@hkPairwiseCollisionFilter@@Q
 slices/s01128b30/s01128b30.cpp  ??1hkGroupCollisionFilter@@UAE@XZ  01129500  /vc71 /O2 /MD /Gy /TP
 slices/s01128b30/s01128b30.cpp  ?entityRemovedCallback@hkPairwiseFilterObject@@UAEXPAVhkEntity@@@Z  011293c0  /vc71 /O2 /MD /Gy /TP
 slices/s01128b30/s01128b30.cpp  ?applyAction@hkMotorAction@@QAEXPBX@Z  01129720  /vc71 /O2 /MD /Gy /TP
+slices/s01128b30/s01128b30.cpp  ??0hkMotorAction@@QAE@PAVhkpRigidBody@@ABVhkVector4@@MM@Z  01129640  /vc71 /O2 /MD /Gy /TP

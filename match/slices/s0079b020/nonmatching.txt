@@ -1,5 +1,4 @@
 # va  diff-bytes  reason (complete, not byte-exact)
-0079b150  53  vector<ushort> assign-with-allocator: register allocation (x in esi vs original ebx, mpBegin in edx vs eax); replay/fresh first difference is only edx, which the original leaves untouched and ours uses as the memcpy destination temporary. edx is caller-saved, so this is a harmless clobber; no asm save/restore allowed. Fresh FAIL 5/109 valid, 100% coverage; nonmatching kept.
 0079b1c0  178  uninitialized_copy of UShortVecRec: EH/loop scheduling
 0079b4b0  87  AddVertex: original keeps temp fields in edi/esi regs; scheduling differs
 0079b6b0  185  CompileSplitModelElement: frame/scheduling differs (ebp zero reg, loop shape)

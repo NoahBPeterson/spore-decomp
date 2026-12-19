@@ -1573,36 +1573,57 @@ InsertResult* U16Map::DoInsertValue(InsertResult* ret, const MapValueType* v, Un
     return ret;
 }
 
+struct PropertyKey_005ebe90 {
+    unsigned int mWords[3];
+};
+struct Property_005ebe90 {
+    PropertyKey_005ebe90* mpItems;   // +0x00
+    int mnItemSize;   // +0x04
+    int mnItemCount;   // +0x08
+    int mPad0c;   // +0x0c
+    unsigned short mnFlags;   // +0x10
+    unsigned short mnType;   // +0x12
+    bool IsArray() const { return (mnFlags & 0x30) != 0; }
+    int GetCount() const
+    {
+        if (IsArray())
+            return mnItemCount;
+        if (mnType)
+            return 1;
+        return 0;
+    }
+    const PropertyKey_005ebe90* GetKeys() const
+    {
+        if (IsArray())
+            return mpItems;
+        return mnType ? (const PropertyKey_005ebe90*)this : 0;
+    }
+};
+struct PropertyList_005ebe90 {
+    virtual void Slot0();
+    virtual void Slot1();
+    virtual void Slot2();
+    virtual void Slot3();
+    virtual void Slot4();
+    virtual void Slot5();
+    virtual void Slot6();
+    virtual void Slot7();
+    virtual void Slot8();
+    virtual void Slot9();
+    virtual const Property_005ebe90* GetProperty(unsigned int id);   // +0x28
+};
 // @ 0x005ebe90
 bool cSPNameGenerator::LoadProperty(void* props, uint id, WStrVec* out, bool lower)
 {
-    struct Prop { char* data; int pad; int count; int pad2; ushort flags; ushort single; };
-    typedef Prop* (__thiscall* GetFn)(void*, uint);
-    Prop* p = ((GetFn)VSLOT(props, 10))(props, id);
-    ushort mode = p->flags & 0x30;
-    int count;
-    char* first;
-    if (mode != 0) {
-        count = p->count;
-        if (count <= 0)
-            return false;
-    } else {
-        if (p->single == 0)
-            return false;
-        count = 1;
-    }
-    if (mode != 0)
-        first = p->data;
-    else
-        first = p->single ? (char*)p : 0;
+    const Property_005ebe90* const property = ((PropertyList_005ebe90*)props)->GetProperty(id);
+    const int count = property->GetCount();
     if (count > 0) {
-        do {
-            LoadStringList((const ResKey*)first, out, lower);
-            first += 0xc;
-            count--;
-        } while (count != 0);
+        const PropertyKey_005ebe90* keys = property->GetKeys();
+        for (int i = 0; i < count; ++i)
+            LoadStringList((const ResKey*)&keys[i], out, lower);
+        return true;
     }
-    return true;
+    return false;
 }
 
 // @ 0x005ebf10

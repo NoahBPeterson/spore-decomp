@@ -1852,99 +1852,259 @@ bool cAudioSystem::ReadTuningValues(const EA::ResourceMan::Key* key)
 }
 }} // namespace SP::Audio
 
-// @ 0x00a43d30
-bool cSystemSubobject::Init(EA::CommandLine* pCommandLine)
+struct AudioObject_00a43d30 {
+    virtual ~AudioObject_00a43d30();
+    int mnRefCount;   // +0x04
+    void AddRef() { ++mnRefCount; }
+    int Release()
+    {
+        const int count = mnRefCount-- - 1;
+        if (count == 0) {
+            mnRefCount = 1;
+            delete this;
+            return 0;
+        }
+        return count;
+    }
+};
+struct AudioCache_00a43d30 : AudioObject_00a43d30 {
+    uint8_t mData[0x72c];
+    AudioCache_00a43d30();   // 0x00a3c970
+    void Initialise();   // 0x00a3c710
+    static void* operator new(size_t size, const char* name) { return ::operator new[](size, name, 0, 0, 0, 0); }
+    static void operator delete(void* memory, const char* name);
+};
+struct AudioPreferences_00a43d30 {
+    virtual void Slot0();
+    virtual void AddRef();
+    virtual void Release();
+    int m04;
+    AudioPreferences_00a43d30();   // 0x00a41000
+    void Initialise();   // 0x00a41010
+    static void* operator new(size_t size, const char* name) { return ::operator new[](size, name, 0, 0, 0, 0); }
+    static void operator delete(void* memory, const char* name);
+};
+template <typename T>
+static inline void SetReference_00a43d30(T*& reference, T* object)
 {
-    cAudioSystem* pAudioSystem = Engine();
+    if (object != reference) {
+        T* const old = reference;
+        if (object)
+            object->AddRef();
+        reference = object;
+        if (old)
+            old->Release();
+    }
+}
+static inline bool GetUIntProperty_00a43d30(unsigned int id, unsigned int& value)
+{
+    PropertyValue* property;
+    if (gpAppPreferences && gpAppPreferences->GetProperty(id, &property) && property->mType == 10) {
+        value = *((EA::Variant*)property)->GetUint32();
+        return true;
+    }
+    return false;
+}
+static inline bool GetBoolProperty_00a43d30(unsigned int id, bool& value)
+{
+    PropertyValue* property;
+    if (gpAppPreferences && gpAppPreferences->GetProperty(id, &property) && property->mType == 1) {
+        value = *property->GetBool();
+        return true;
+    }
+    return false;
+}
+struct AudioEngineBase_00a43d30 {
+    virtual void Slot0();
+    virtual void Slot1();
+    virtual void Slot2();
+    virtual void Slot3();
+    virtual void Slot4();
+    virtual void Slot5();
+    virtual void Slot6();
+    virtual void Slot7();
+    virtual void Slot8();
+    virtual void Slot9();
+    virtual void Slot10();
+    virtual void Slot11();
+    virtual void Slot12();
+    virtual void Slot13();
+    virtual void Slot14();
+    virtual void Slot15();
+    virtual void Slot16();
+    virtual void Slot17();
+    virtual void Slot18();
+    virtual void Slot19();
+    virtual void Slot20();
+    virtual void Slot21();
+    virtual void Slot22();
+    virtual void Slot23();
+    virtual void Slot24();
+    virtual void Slot25();
+    virtual void Slot26();
+    virtual void Slot27();
+    virtual void Slot28();
+    virtual void Slot29();
+    virtual void Slot30();
+    virtual void Slot31();
+    virtual void Slot32();
+    virtual void Slot33();
+    virtual void Slot34();
+    virtual void Slot35();
+    virtual void Slot36();
+    virtual void Slot37();
+    virtual void Slot38();
+    virtual void Slot39();
+    virtual void Slot40();
+    virtual void Slot41();
+    virtual void Slot42();
+    virtual void Slot43();
+    virtual void Slot44();
+    virtual void Slot45();
+    virtual void Slot46();
+    virtual void Slot47();
+    virtual void Slot48();
+    virtual void Slot49();
+    virtual void Slot50();
+    virtual void Slot51();
+    virtual void Slot52();
+    virtual void Slot53();
+    virtual void Slot54();
+    virtual void Slot55();
+    virtual void Slot56();
+    virtual void Slot57();
+    virtual void Slot58();
+    virtual void Slot59();
+    virtual void Slot60();
+    virtual void Slot61();
+    virtual void Slot62();
+    virtual void SetProperty(unsigned int id, float value);   // +0xfc
+};
+struct AudioEngineHandler_00a43d30 {
+    virtual void Slot0();
+    virtual void Slot1();
+    virtual void AddRef();   // +0x08
+    virtual void Release();   // +0x0c
+    uint8_t m08[0x8e];
+    bool mbSilent;   // +0x96
+    uint8_t m97[2];
+    bool mbPropertyBool;   // +0x99
+    uint8_t m9a[0x162];
+    bool mbVerboseAudio;   // +0x1fc
+    unsigned int mnSampleRate;   // +0x200
+    uint8_t m204[0x15b570];
+    bool mbNoSampleCache;   // +0x15b774
+    uint8_t m15b775[0x4a3];
+};
+struct AudioEngineSystem_00a43d30 {
+    virtual bool Initialise(EA::CommandLine* commandLine);   // +0x15bc18
+};
+struct AudioEngineModel_00a43d30 {
+    virtual void Slot0();   // +0x15bc1c
+};
+struct AudioEngine_00a43d30;
+extern AudioEngine_00a43d30* g_166f118;   // 0x0166f118
+struct AudioListener_00a43d30 {
+    Server* mpServer;   // +0x00
+    AudioEngineHandler_00a43d30* mpHandler;   // +0x04
+    const unsigned int* mpMessages;   // +0x08
+    unsigned int mnCount;   // +0x0c
+    int mnPriority;   // +0x10
+    void Set(Server* server, AudioEngineHandler_00a43d30* handler, const unsigned int* messages, unsigned int count, int priority)
+    {
+        mpServer = server;
+        mpHandler = handler;
+        mpMessages = messages;
+        mnCount = count;
+        mnPriority = priority;
+        if (server && handler) {
+            for (unsigned int i = 0; i < count; ++i)
+                server->AddHandler((EA::Messaging::IHandler*)handler, messages[i]);
+        }
+    }
+};
+struct AudioEngine_00a43d30 : AudioEngineBase_00a43d30, AudioEngineHandler_00a43d30, AudioEngineSystem_00a43d30, AudioEngineModel_00a43d30 {
+    AudioListener_00a43d30 mListener;   // +0x15bc20
+    uint8_t m15bc34[0xb0];
+    AudioCache_00a43d30* mpCache;   // +0x15bce4
+    AudioPreferences_00a43d30* mpPreferences;   // +0x15bce8
+    uint8_t m15bcec[0x23c];
+    int mDirectory;   // +0x15bf28
+    virtual bool Initialise(EA::CommandLine* commandLine);
+};
+static inline void SetAudioEngine_00a43d30(AudioEngine_00a43d30* engine)
+{
+    if (g_166f118)
+        g_166f118->Release();
+    g_166f118 = engine;
+    if (g_166f118)
+        g_166f118->AddRef();
+}
+// @ 0x00a43d30
+bool AudioEngine_00a43d30::Initialise(EA::CommandLine* pCommandLine)
+{
     wchar_t appPath[0x104];
     EA::IO::FilePath filePath;
     ((EA::IO::FilePath_s0093_0180*)&filePath)->SetPath((*pCommandLine)[0].c_str());
     ((EA::IO::FilePath_s0093_0180*)&filePath)->GetDriveAndDirectory(appPath, 0x104);
     EA::IO::EnsureTrailingPathSeparator(appPath, -1);
-
-    wchar_t* pEnd = appPath;
-    while (*pEnd)
-        ++pEnd;
-    ((eastl::basic_string<wchar_t, eastl::allocator>*)&mAppDir)->assign(appPath, pEnd);
+    const wchar_t* pathEnd = appPath;
+    while (*pathEnd)
+        ++pathEnd;
+    ((eastl::basic_string<wchar_t, eastl::allocator>*)&mDirectory)->assign(appPath, appPath + (pathEnd - appPath));
 
     if (pCommandLine->FindSwitch(L"nosamplecache", false, 0, 0) != -1)
-        pAudioSystem->mbNoSampleCache = true;
+        mbNoSampleCache = true;
     if (pCommandLine->FindSwitch(L"verboseaudio", false, 0, 0) != -1)
-        pAudioSystem->mbVerboseAudio = true;
+        mbVerboseAudio = true;
 
-    bool bHaveChannelMode = false;
-    PropertyValue* pProperty = 0;
-    if (gpAppPreferences && gpAppPreferences->GetProperty(0x49d4c74d, &pProperty) &&
-        pProperty->mType == 0x0a) {
-        unsigned int nChannelMode = *((EA::Variant*)pProperty)->GetUint32();
-        float fMode;
-        if (nChannelMode == 4)
-            fMode = 2.0f;
-        else if (nChannelMode == 5)
-            fMode = 3.0f;
-        else
-            fMode = 1.0f;
-        pAudioSystem->SetProperty(0x435b383, fMode);
-        bHaveChannelMode = true;
-    }
-    if (!bHaveChannelMode) {
-        if (pCommandLine->FindSwitch(L"mono", false, 0, 0) != -1)
-            pAudioSystem->SetProperty(0x435b383, 0.0f);
-        else if (pCommandLine->FindSwitch(L"stereo", false, 0, 0) != -1)
-            pAudioSystem->SetProperty(0x435b383, 1.0f);
-        else if (pCommandLine->FindSwitch(L"4.0", false, 0, 0) != -1)
-            pAudioSystem->SetProperty(0x435b383, 2.0f);
-        else if (pCommandLine->FindSwitch(L"5.1", false, 0, 0) != -1)
-            pAudioSystem->SetProperty(0x435b383, 3.0f);
+    unsigned int channelMode;
+    if (GetUIntProperty_00a43d30(0x49d4c74d, channelMode)) {
+        switch (channelMode) {
+        case 4:
+            SetProperty(0x435b383, 2.0f);
+            break;
+        case 5:
+            SetProperty(0x435b383, 3.0f);
+            break;
+        default:
+            SetProperty(0x435b383, 1.0f);
+            break;
+        }
+    } else if (pCommandLine->FindSwitch(L"mono", false, 0, 0) != -1) {
+        SetProperty(0x435b383, 0.0f);
+    } else if (pCommandLine->FindSwitch(L"stereo", false, 0, 0) != -1) {
+        SetProperty(0x435b383, 1.0f);
+    } else if (pCommandLine->FindSwitch(L"4.0", false, 0, 0) != -1) {
+        SetProperty(0x435b383, 2.0f);
+    } else if (pCommandLine->FindSwitch(L"5.1", false, 0, 0) != -1) {
+        SetProperty(0x435b383, 3.0f);
     }
 
     if (pCommandLine->FindSwitch(L"silent", false, 0, 0) != -1)
-        pAudioSystem->mbSilent = true;
+        mbSilent = true;
 
-    pAudioSystem->mnSampleRate = GetConfigManager()->GetValue(0x7d8ed666);
+    mnSampleRate = GetConfigManager()->GetValue(0x7d8ed666);
+    GetBoolProperty_00a43d30(0x899eb157, mbPropertyBool);
 
-    if (gpAppPreferences && gpAppPreferences->GetProperty(0x899eb157, &pProperty) &&
-        pProperty->mType == 1)
-        pAudioSystem->mbPropertyBool = *pProperty->GetBool();
-
-    if (!((System_s00a2_4e10*)pAudioSystem)->Init())
+    if (!((System_s00a2_4e10*)this)->Init())
         return false;
 
-    PublishAudioSystem(pAudioSystem);
+    SetAudioEngine_00a43d30(this);
 
-    Server* pServer = EA_Messaging_GetServer();
-    mpMsgServer = pServer;
-    mpMsgHandler = (EA::Messaging::IHandler*)&pAudioSystem->mHandler;
-    mpMsgIDs = kanAudioMessageIDs;
-    mnMsgIDCount = 15;
-    mnMsgPriority = 0;
-    if (pServer && mpMsgHandler) {
-        for (unsigned int i = 0; i < 15; ++i)
-            pServer->AddHandler(mpMsgHandler, kanAudioMessageIDs[i]);
-    }
+    mListener.Set(EA_Messaging_GetServer(), this, kanAudioMessageIDs, 15, 0);
 
-    AudioCache* cache = new ("Audio") AudioCache;
-    if (mpCache != cache) {
-        if (cache) cache->AddRef();
-        AudioCache* old = mpCache;
-        mpCache = cache;
-        if (old) old->Release();
-    }
-    ((::cListener*)mpCache)->Init();
+    SetReference_00a43d30(mpCache, new ("Audio") AudioCache_00a43d30());
+    mpCache->Initialise();
 
     if (pCommandLine->FindSwitch(L"nodefaultvox", false, 0, 0) != -1)
         SetGlobalProperty(0x5ac702f0, 0.0f);
 
-    cAudioPreferences* prefs = new ("Audio") cAudioPreferences;
-    if (mpPreferences != prefs) {
-        if (prefs) prefs->AddRef();
-        cAudioPreferences* old = mpPreferences;
-        mpPreferences = prefs;
-        if (old) old->Release();
-    }
-    mpPreferences->Init();
+    SetReference_00a43d30(mpPreferences, new ("Audio") AudioPreferences_00a43d30());
+    mpPreferences->Initialise();
 
-    GetModelManager()->SetListener(&mpVtblMWHandler);
+    AudioEngineModel_00a43d30* const model = this;
+    GetModelManager()->SetListener(model);
     return true;
 }
 
@@ -2383,127 +2543,298 @@ FixedString::FixedString(const char* p, int len) : FixedStringBase(mBuf)
     ((eastl::String8*)this)->assignRange(p, p + len);
 }
 
+extern "C++" __declspec(nothrow) void __cdecl FreeKeys_00a45130(void* memory);   // 0x00f47380
+template <typename T>
+struct Ref_00a45130 {
+    T* mpObject;
+    Ref_00a45130& operator=(T* object)
+    {
+        if (object != mpObject) {
+            T* const old = mpObject;
+            if (object)
+                object->AddRef();
+            mpObject = object;
+            if (old)
+                old->Release();
+        }
+        return *this;
+    }
+    T* operator->() const { return mpObject; }
+    operator T*() const { return mpObject; }
+};
+struct KeyList_00a45130 {
+    EA::ResourceMan::Key* mpBegin;
+    EA::ResourceMan::Key* mpEnd;
+    EA::ResourceMan::Key* mpCapacity;
+    int mAllocator[2];
+    KeyList_00a45130() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    ~KeyList_00a45130()
+    {
+        if (mpBegin && ((int*)mpBegin)[-1] != 0)
+            FreeKeys_00a45130(mpBegin);
+    }
+};
+struct KeyFilter_00a45130 {
+    virtual bool IsMatch(const EA::ResourceMan::Key& key);
+    ~KeyFilter_00a45130() {}
+};
+struct TypeFilter_00a45130 : KeyFilter_00a45130 {
+    unsigned int mnType;   // +0x04
+    TypeFilter_00a45130(unsigned int type) : mnType(type) {}
+    virtual bool IsMatch(const EA::ResourceMan::Key& key);
+};
+struct KeyManager_00a45130 {
+    virtual void Slot0();
+    virtual void Slot1();
+    virtual void Slot2();
+    virtual void Slot3();
+    virtual void Slot4();
+    virtual void Slot5();
+    virtual void Slot6();
+    virtual void Slot7();
+    virtual void Slot8();
+    virtual void Slot9();
+    virtual void Slot10();
+    virtual void Slot11();
+    virtual void Slot12();
+    virtual void Slot13();
+    virtual void GetKeyList(KeyList_00a45130* list, KeyFilter_00a45130* filter, int flags);   // +0x38
+};
+struct SoundPlayer_00a45130 {
+    virtual void Slot0();
+    virtual void AddRef();
+    virtual void Release();
+    int mData[0xd];
+    SoundPlayer_00a45130();   // 0x00a398d0
+    void Initialise();   // 0x00a3a180
+    static void* operator new(size_t size, const char* name) { return ::operator new[](size, name, 0, 0, 0, 0); }
+    static void operator delete(void* memory, const char* name);
+};
+struct Voices_00a45130 {
+    virtual void Slot0();
+    virtual void Slot1();
+    virtual void Slot2();
+    virtual void Slot3();
+    virtual void Slot4();
+    virtual void Slot5();
+    virtual void Slot6();
+    virtual void Slot7();
+    virtual void Slot8();
+    virtual void AddRef();   // +0x24
+    virtual void Release();   // +0x28
+    int mData[0xa];
+    Voices_00a45130();   // 0x00a465b0
+    void Initialise();   // 0x00a466d0
+    static void* operator new(size_t size, const char* name) { return ::operator new[](size, name, 0, 0, 0, 0); }
+    static void operator delete(void* memory, const char* name);
+};
+struct FactoryCount_00a45130 {
+    long mValue;
+    FactoryCount_00a45130() { _InterlockedExchange(&mValue, 0); }
+};
+struct FactoryBase_00a45130 {
+    FactoryCount_00a45130 mRefCount;   // +0x04
+    FactoryBase_00a45130() {}
+    virtual void Slot0();
+    virtual void AddRef();
+    virtual void Release();
+};
+struct EapdFactory_00a45130 : FactoryBase_00a45130 {
+    EapdFactory_00a45130() {}
+    static void* operator new(size_t size, const char* name) { return ZoneObject_operator_new6((int)size, name, 0, 0, 0, 0); }
+    static void operator delete(void* memory, const char* name);
+    virtual void Slot0();
+};
+struct SocketHandler_00a45130 {
+    virtual void AddRef();
+    virtual void Release();
+    virtual void Slot2();
+    virtual void Slot3();
+    virtual void Slot4();
+    virtual void Slot5();
+    virtual void Slot6();
+    virtual void Slot7();
+    virtual void Slot8();
+    virtual void Start();   // +0x24
+};
+struct SocketOwner_00a45130 {
+    virtual void OwnerSlot0();
+    int m04;
+};
+struct DebugSocket_00a45130 : SocketOwner_00a45130, SocketHandler_00a45130 {
+    int mData[0x1e];
+    DebugSocket_00a45130();   // 0x0094e920
+    static void* operator new(size_t size, const char* name) { return ::operator new[](size, name, 0, 0, 0, 0); }
+    static void operator delete(void* memory, const char* name);
+};
+struct FactoryRegistry_00a45130 {
+    virtual void Slot0();
+    virtual void Slot1();
+    virtual void Slot2();
+    virtual void Slot3();
+    virtual void Slot4();
+    virtual void Slot5();
+    virtual void Slot6();
+    virtual void Slot7();
+    virtual void Slot8();
+    virtual void Slot9();
+    virtual void Slot10();
+    virtual void Slot11();
+    virtual void Slot12();
+    virtual void Slot13();
+    virtual void Slot14();
+    virtual void Slot15();
+    virtual void Slot16();
+    virtual void RegisterFactory(int enable, EapdFactory_00a45130* factory, int flags);   // +0x44
+};
+struct EapdOptions_00a45130 {
+    int mnVoices;
+    int mnChannels;
+    int mnStreams;
+    int mnEvents;
+    int mnCallbacks;
+    int mnHeapSize;
+    bool mbThread;
+    int m1c;
+    bool mbMixer;
+    int mnGroups;
+    Voices_00a45130* mpVoices;
+    int m2c;
+    unsigned int (*mpConvertSymbol)(const char* name);
+    int m34;
+    int m38;
+    int m3c;
+};
+bool CreateEapd_00a45130(void** allocator, EapdOptions_00a45130 options);   // 0x00a68e90
+struct EapdSystem_00a45130 {
+    virtual void Slot0();
+    virtual void Slot1();
+    virtual void Slot2();
+    virtual void Slot3();
+    virtual void Slot4();
+    virtual void SetLevel(float level);   // +0x14
+    virtual void SetRate(float rate);   // +0x18
+};
+typedef void (*SoundConstructor_00a45130)();
+struct SymbolNode_00a45130 {
+    unsigned int mnKey;
+    SoundConstructor_00a45130 mpValue;
+    SymbolNode_00a45130* mpNext;
+};
+struct SymbolIterator_00a45130 {
+    SymbolNode_00a45130* mpNode;
+    SymbolNode_00a45130** mpBucket;
+    explicit SymbolIterator_00a45130(SymbolNode_00a45130** bucket) : mpNode(*bucket), mpBucket(bucket) {}
+    SymbolIterator_00a45130(const SymbolIterator_00a45130& other) : mpNode(other.mpNode), mpBucket(other.mpBucket) {}
+};
+struct SymbolPair_00a45130 {
+    unsigned int first;
+    SoundConstructor_00a45130 second;
+    SymbolPair_00a45130(const unsigned int& key, SoundConstructor_00a45130 value) : first(key), second(value) {}
+};
+struct SymbolResult_00a45130 {
+    SymbolIterator_00a45130 first;
+    bool second;
+    SymbolResult_00a45130(const SymbolResult_00a45130& other) : first(other.first), second(other.second) {}
+};
+struct SymbolFalse_00a45130 {
+    uint8_t mValue;
+    SymbolFalse_00a45130() : mValue(0) {}
+};
+struct SymbolMap_00a45130 {
+    int mFunctors;
+    SymbolNode_00a45130** mpBuckets;   // +0x04
+    unsigned int mnBucketCount;   // +0x08
+    int mRest[5];
+    __declspec(noalias) SymbolIterator_00a45130 DoFind(const unsigned int& key);   // 0x00645ed0
+    SymbolIterator_00a45130 find(unsigned int key) { return DoFind(key); }   // 0x00645ed0
+    SymbolResult_00a45130 DoInsertValue(const SymbolPair_00a45130& value, SymbolFalse_00a45130);   // 0x00a26ce0
+    SymbolResult_00a45130 insert(const SymbolPair_00a45130& value) { return DoInsertValue(value, SymbolFalse_00a45130()); }
+    SymbolIterator_00a45130 end() { return SymbolIterator_00a45130(mpBuckets + mnBucketCount); }
+    SoundConstructor_00a45130& operator[](unsigned int key)
+    {
+        {
+            const SymbolIterator_00a45130 it = find(key);
+            if (it.mpNode != end().mpNode)
+                return it.mpNode->mpValue;
+        }
+        return insert(SymbolPair_00a45130(key, 0)).first.mpNode->mpValue;
+    }
+};
+struct AudioEngineAT_00a45130 {
+    uint8_t m00[0x118a78];
+    SymbolMap_00a45130 mConstructors;   // +0x118a78
+    uint8_t m118a98[0x4319c];
+    void* mpAllocator;   // +0x15bc34
+    uint8_t m15bc38[0x40];
+    Ref_00a45130<SoundPlayer_00a45130> mpPlayer;   // +0x15bc78
+    Ref_00a45130<EapdFactory_00a45130> mpFactory;   // +0x15bc7c
+    Ref_00a45130<Voices_00a45130> mpVoices;   // +0x15bc80
+    uint8_t m15bc84[0x54];
+    float mfLevel;   // +0x15bcd8
+    float mfRate;   // +0x15bcdc
+    Ref_00a45130<DebugSocket_00a45130> mpSocket;   // +0x15bce0
+    bool InitBase();   // 0x00a31170
+    void AddSymbolList(unsigned int id);   // 0x00a43580
+    bool InitAT();
+};
 // @ 0x00a45130
-bool cAudioSystem::InitAT()
+bool AudioEngineAT_00a45130::InitAT()
 {
-    if (!cSystem_InitAT(this)) return false;
+    if (!InitBase())
+        return false;
 
-    ResKeyList list;
-    list.mpBegin = 0; list.mpEnd = 0; list.mpCapEnd = 0;
+    KeyList_00a45130 keys;
+    TypeFilter_00a45130 filter(g_resourceGroupId);
+    ((KeyManager_00a45130*)EA_ResourceMan_GetManager())->GetKeyList(&keys, &filter, 0);
+    for (EA::ResourceMan::Key *key = keys.mpBegin, *end = keys.mpEnd; key != end; ++key)
+        AddSymbolList(key->mInstance);
 
-    EA::ResourceMan::Key key;
-    key.mInstance = 0x1402ee0;
-    key.mType     = g_resourceGroupId;
-    key.mGroup    = 0;
+    mpPlayer = new ("Audio") SoundPlayer_00a45130();
+    mpPlayer->Initialise();
 
-    ResourceMgrVtbl* mgr = (ResourceMgrVtbl*)EA_ResourceMan_GetManager();
-    mgr->GetResourceList(&list, &key, 0);
+    mConstructors[0x1a527db] = (SoundConstructor_00a45130)&ConstructcEmitterSndPlayer;
+    mConstructors[0x22d2c83] = (SoundConstructor_00a45130)&ConstructcEmitterEAPD;
+    mConstructors[0x7c05b331] = (SoundConstructor_00a45130)&::ConstructcEmitterModelSound;
 
-    for (EA::ResourceMan::Key* p = list.mpBegin; p != list.mpEnd; ++p)
-        AddSymbolList(p->mInstance);
+    mpVoices = new ("Audio") Voices_00a45130();
+    mpVoices->Initialise();
 
-    cEventModifier* em = (cEventModifier*)operator new[](0x38, "Audio", 0, 0, 0, 0);
-    if (em) em = (cEventModifier*)SP_ConstructcEmitterSndPlayer(em);
-    mSystem.mpEventModifier = em;
-    cEventModifier_Init(mSystem.mpEventModifier.mpObject);
+    EapdOptions_00a45130 options;
+    options.mnVoices = 0x80;
+    options.mnChannels = 0x400;
+    options.mnStreams = 0x80;
+    options.mnEvents = 0x100;
+    options.mnCallbacks = 0x100;
+    options.mnHeapSize = 0x2000;
+    options.mbThread = true;
+    options.m1c = 0;
+    options.mnGroups = 0x20;
+    options.mpVoices = mpVoices.mpObject;
+    options.m2c = 0;
+    options.m38 = 0;
+    options.m3c = 0;
+    options.m34 = 0;
+    options.mpConvertSymbol = &SP::Audio::StaticConvertSymbolToId;
+    options.mbMixer = true;
+    if (!CreateEapd_00a45130(&mpAllocator, options))
+        return false;
+    EapdSystem_00a45130* const system = (EapdSystem_00a45130*)EAPDSystem::GetSingletonPtr();
+    if (system == 0)
+        return false;
+    system->SetLevel(mfLevel);
+    system->SetRate(mfRate);
+    Pixie_Register();
+    SP_Audio_Mixer_Register();
+    SP_Audio_Trixie_Register();
+    SendGame_Register();
 
-    uint32_t ids[3] = { 0x1a527db, 0x22d2c83, 0x7c05b331 };
-    uint32_t fns[3] = { (uint32_t)ConstructcEmitterSndPlayer, (uint32_t)ConstructcEmitterEAPD, (uint32_t)&ConstructcEmitterModelSound };
-    for (int i = 0; i < 3; i++) {
-        AudioHashIterator it;
-        mSymbolTable.find(&it, &ids[i]);
-        if (it.mpNode == mSymbolTable.mpBucketArray[mSymbolTable.mnBucketCount]) {
-            uint32_t kv[2] = { ids[i], 0 };
-            mSymbolTable.insertSymbol(&it, kv, false);
-        }
-        uint32_t* nodeFields = (uint32_t*)it.mpNode;
-        nodeFields[1] = fns[i];
-    }
+    mpFactory = new ("Audio") EapdFactory_00a45130();
+    ((FactoryRegistry_00a45130*)Eapd_Debug_ObjectError())->RegisterFactory(1, mpFactory, 0);
 
-    VoiceManager* vm = (VoiceManager*)operator new[](0x2c, "Audio", 0, 0, 0, 0);
-    if (vm) vm = (VoiceManager*)SPAudioVoiceManagerEAPD_ctor(vm);
-    VoiceManager* oldVm = mSystem.mpVoiceManager;
-    if (vm != oldVm) {
-        if (vm) vm->AddRef();
-        mSystem.mpVoiceManager = vm;
-        if (oldVm) oldVm->Release();
-    }
-    cEAPDVoiceManager_Init(mSystem.mpVoiceManager);
-
-    EapdConfig cfg;
-    cfg.mMaxVoices      = 0x80;
-    cfg.mMaxChannels    = 0x400;
-    cfg.mMaxStreams     = 0x80;
-    cfg.mMaxEvents      = 0x100;
-    cfg.mMaxCallbacks   = 0x100;
-    cfg.mHeapSize       = 0x2000;
-    cfg.mEnableThread   = 1;
-    cfg.mFlags1c        = 0;
-    cfg.mEnableDSP      = 1;
-    cfg.mMaxGroups      = 0x20;
-    cfg.mpVoiceManager  = mSystem.mpVoiceManager;
-    cfg.mReserved2c     = 0;
-    cfg.mpSymbolCallback = (void*)&SP::Audio::StaticConvertSymbolToId;
-    cfg.mReserved34     = 0;
-    cfg.mReserved38     = 0;
-    cfg.mReserved3c     = 0;
-    bool ok = CreateEapdSystem(&mSystem.mpEAPDAllocator, cfg) != 0;
-
-    if (ok) {
-        EAPDSystem* sys = EAPDSystem::GetSingletonPtr();
-        if (sys) {
-            sys->SetValue5(mSystem.mTuneA);
-            sys->SetValue6(mSystem.mTuneB);
-            Pixie_Register();
-            SP_Audio_Mixer_Register();
-            SP_Audio_Trixie_Register();
-            SendGame_Register();
-
-            ResourceObj* res = (ResourceObj*)ZoneObject_operator_new6(8, "Audio", 0, 0, 0, 0);
-            if (res) {
-                res->mpVtbl = (void*)g_1453ee0;
-                res->mRefCount = 0;
-            }
-            ResourceObj* oldRes = (ResourceObj*)mSystem.mpFactoryBinaryEAPD;
-            if (res != oldRes) {
-                if (res) {
-                    typedef void (__thiscall *Fn)(void*);
-                    Fn add = *(Fn*)((char*)res->mpVtbl + 4);
-                    add(res);
-                }
-                mSystem.mpFactoryBinaryEAPD = (RefCountedBase*)res;
-                if (oldRes) {
-                    typedef void (__thiscall *Fn)(void*);
-                    Fn rel = *(Fn*)((char*)oldRes->mpVtbl + 8);
-                    rel(oldRes);
-                }
-            }
-            Eapd_Debug_ObjectError()->d44(1, mSystem.mpFactoryBinaryEAPD, 0);
-
-            DatagramSocketObj* sock = (DatagramSocketObj*)operator new[](0x84, "Audio", 0, 0, 0, 0);
-            if (sock) sock = (DatagramSocketObj*)UTF_Sockets_DatagramSocket_ctor(sock);
-            DatagramSocketObj* oldSock = mSystem.mpSocket;
-            if (sock != oldSock) {
-                if (sock) sock->mSub.AddRef();
-                mSystem.mpSocket = sock;
-                if (oldSock) oldSock->mSub.Release();
-            }
-            mSystem.mpSocket->mSub.Bind();
-
-            if (list.mpBegin) {
-                AllocBlockHeader* hdr = (AllocBlockHeader*)list.mpBegin - 1;
-                if (hdr->mRefCount != 0)
-                    operator delete[](list.mpBegin);
-            }
-            return true;
-        }
-    }
-    if (list.mpBegin) {
-        AllocBlockHeader* hdr = (AllocBlockHeader*)list.mpBegin - 1;
-        if (hdr->mRefCount != 0)
-            operator delete[](list.mpBegin);
-    }
-    return false;
+    mpSocket = new ("Audio") DebugSocket_00a45130();
+    mpSocket->Start();
+    return true;
 }
 
 // @ 0x00a45610

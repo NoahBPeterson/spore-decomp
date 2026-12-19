@@ -1,3 +1,2 @@
 # va  diff-bytes  reason
 009aaab0 103 BuildBaked (flags /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast): frame size 0x24 vs 0x20, float temp placement
-009ab540 170 Mgr::RemoveAll: n kept in ebp and anchor address recomputed in original; difftest WEAK (no difference; 14.6% coverage, key match rarely hit by random inputs)

@@ -412,6 +412,8 @@ void hkWorldOperationUtil::mergeIslands(hkWorld* world, hkEntity* entityA, hkEnt
 // =========================================================================================================
 // 0x010A11D0
 // =========================================================================================================
+static __forceinline hkBool IsFixed(const hkEntity* entity) { return *(const hkBool*)&entity->m_fixed; }
+
 // @ 0x010a11d0 hkWorldOperationUtil::addActionsToEntitysIsland
 void hkWorldOperationUtil::addActionsToEntitysIsland(hkWorld* world, hkEntity* entity, hkArray<hkAction*>& actions)
 {
@@ -420,12 +422,7 @@ void hkWorldOperationUtil::addActionsToEntitysIsland(hkWorld* world, hkEntity* e
 	for (int i = 0; i < actions.m_size; i++)
 	{
 		hkAction* action = actions.m_data[i];
-		if (island == world->m_fixedIsland)
-		{
-			((hkSimulationIslandX*)world->m_fixedIsland)->addAction(action);
-			action->removeReference();
-		}
-		else
+		if (island != world->m_fixedIsland)
 		{
 			((hkSimulationIslandX*)island)->addAction(action);
 			action->removeReference();
@@ -434,9 +431,14 @@ void hkWorldOperationUtil::addActionsToEntitysIsland(hkWorld* world, hkEntity* e
 			for (int j = 0; j < entities.m_size; j++)
 			{
 				hkEntity* e = entities.m_data[j];
-				if (!e->m_fixed && e != entity && !entity->m_fixed && e->m_simulationIsland != entity->m_simulationIsland)
+				if (!IsFixed(e) && e != entity && !IsFixed(e) && !IsFixed(entity) && e->m_simulationIsland != entity->m_simulationIsland)
 					mergeIslands(e->m_world, e, entity);
 			}
+		}
+		else
+		{
+			((hkSimulationIslandX*)world->m_fixedIsland)->addAction(action);
+			action->removeReference();
 		}
 	}
 }

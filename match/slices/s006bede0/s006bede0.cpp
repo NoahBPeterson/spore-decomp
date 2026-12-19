@@ -540,42 +540,6 @@ void FUN_006bf5d0(HoleNode** first, HoleNode** last, int depth, HoleLess cmp)
 }
 
 // ---------------------------------------------------------------------------
-// @ 0x006bf8f0  HoleTree::DoInsertValueHint (rbtree insert with a hint node)
-// ---------------------------------------------------------------------------
-void HoleTree::DoInsertValueHint(uint32* outIter, HoleNode* hintNode, const HoleValue* value, true_type)
-{
-    HoleNodeBase* const pAnchor = &mAnchor;
-    HoleNode* const pFirst = (HoleNode*)mAnchor.mpNodeParent;
-
-    if ((HoleNodeBase*)hintNode == pAnchor || hintNode == pFirst) {
-        if (mnSize != 0 && value->mOffset >= pFirst->mValue.mOffset &&
-            (value->mOffset > pFirst->mValue.mOffset ||
-             pFirst->mValue.mA < value->mA)) {
-            HoleIter r = DoInsertValueImpl(pFirst, *value, false);
-            *outIter = (uint32)r.mpNode;
-            return;
-        }
-        HolePairIB r = DoInsertValue(*value, true_type());
-        *outIter = (uint32)r.first.mpNode;
-        return;
-    }
-
-    HoleNode* const pNext = (HoleNode*)RBTreeIncrement(hintNode);
-    if (hintNode->mValue.mOffset <= value->mOffset &&
-        (hintNode->mValue.mOffset < value->mOffset || hintNode->mValue.mA < value->mA) &&
-        value->mOffset <= pNext->mValue.mOffset &&
-        (value->mOffset < pNext->mValue.mOffset || value->mA < pNext->mValue.mA)) {
-        const bool useHint = (hintNode->mValue.mOffset != 0);
-        HoleIter r = DoInsertValueImpl(useHint ? (HoleNode*)pNext : hintNode, *value, useHint);
-        *outIter = (uint32)r.mpNode;
-        return;
-    }
-
-    HolePairIB r = DoInsertValue(*value, true_type());
-    *outIter = (uint32)r.first.mpNode;
-}
-
-// ---------------------------------------------------------------------------
 // @ 0x006bfc20  rbtree insert wrapper (returns the out-iter).  Retail is
 // __thiscall `ret 0xc` (ecx = tree) that pushes a `bool` stack local before the
 // out pointer; this is the earlier 29-byte model, kept for reference.
@@ -978,3 +942,69 @@ unsigned PackedFileIndex::GetSortedKeys(KeyVector& keys)
     return nCount;
 }
 }  // namespace port_006bfac0
+
+// ---------------------------------------------------------------------------
+// 0x006bf8f0: the same code as 0x006bf8f0, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_006bf8f0 {
+struct NodeBase {
+    NodeBase* mpNodeRight;
+    NodeBase* mpNodeLeft;
+    NodeBase* mpNodeParent;
+    char      mnColor;
+};
+NodeBase* __cdecl RBTreeIncrement(const NodeBase* pNode);           // 0x00921580
+struct Value {
+    unsigned __int64 first;
+};
+struct Node : NodeBase {
+    Value mValue;                   // +0x10
+};
+struct Iterator {
+    NodeBase* mpNode;
+    explicit Iterator(NodeBase* p) : mpNode(p) {}
+    Iterator(const Iterator& x) : mpNode(x.mpNode) {}
+    Iterator& operator++()
+    {
+        mpNode = RBTreeIncrement(mpNode);
+        return *this;
+    }
+};
+struct Result {
+    Iterator first;
+    bool     second;
+};
+struct Tag {};
+// eastl::rbtree
+struct Tree {
+    int      mnCompare;
+    NodeBase mAnchor;               // +0x04
+    unsigned mnSize;                // +0x14
+    static const unsigned __int64& Key(const NodeBase* pNode) { return ((const Node*)pNode)->mValue.first; }
+    Iterator DoInsertValueImpl(NodeBase* pNodeParent, const Value& value, bool bForceToLeft); // 0x006bf140
+    Result   DoInsertValue(const Value& value, Tag);                // 0x006bf2c0
+    Iterator DoInsertValue(Iterator position, const Value& value, Tag);
+};
+
+// @ 0x006bf8f0
+Iterator Tree::DoInsertValue(Iterator position, const Value& value, Tag)
+{
+    NodeBase* const pNodeRight = mAnchor.mpNodeRight;
+    if (position.mpNode != pNodeRight && position.mpNode != &mAnchor) {
+        Iterator itNext(position);
+        ++itNext;
+        if (Key(position.mpNode) < value.first && value.first < Key(itNext.mpNode)) {
+            if (position.mpNode->mpNodeRight)
+                return DoInsertValueImpl(itNext.mpNode, value, true);
+            return DoInsertValueImpl(position.mpNode, value, false);
+        }
+        const Result itResult(DoInsertValue(value, Tag()));
+        return itResult.first;
+    } else {
+        if (mnSize && Key(pNodeRight) < value.first)
+            return DoInsertValueImpl(pNodeRight, value, false);
+        const Result itResult(DoInsertValue(value, Tag()));
+        return itResult.first;
+    }
+}
+}  // namespace port_006bf8f0

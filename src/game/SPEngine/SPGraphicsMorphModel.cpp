@@ -727,18 +727,54 @@ Elem14* Elem14::OpAssign(Elem14* o)
     return &VectorCopy::assignTrivial(*this, *o, &Elem14::begin, &Elem14::end, &Elem14::cap);
 }
 
-// @ 0x00758b60
-Elem50* Elem50::Ctor(int* src)
+struct VectorAllocator_00758b60 {
+    int mData[2];
+};
+static __forceinline int* CopyInts_00758b60(const int* first, const int* last, int* destination)
 {
-  a.Init((src[1] - src[0]) >> 2, src + 3);
-  a.end = (int*)memcpy(a.begin, (void*)src[0], src[1] - src[0]) + ((src[1] - src[0]) >> 2);
-  b.Init((src[6] - src[5]) >> 2, src + 8);
-  b.end = (int*)memcpy(b.begin, (void*)src[5], src[6] - src[5]) + ((src[6] - src[5]) >> 2);
-  c.Init((src[0xb] - src[10]) >> 2, src + 0xd);
-  c.end = (int*)memcpy(c.begin, (void*)src[10], src[0xb] - src[10]) + ((src[0xb] - src[10]) >> 2);
-  d.Init((src[0x10] - src[0xf]) >> 2, src + 0x12);
-  d.end = (int*)memcpy(d.begin, (void*)src[0xf], src[0x10] - src[0xf]) + ((src[0x10] - src[0xf]) >> 2);
-  return this;
+    return (int*)memcpy(destination, first, (size_t)((const char*)last - (const char*)first)) + (last - first);
+}
+struct IndexVector_00758b60 {
+    int* mpBegin;   // +0x00
+    int* mpEnd;   // +0x04
+    int* mpCapacity;   // +0x08
+    VectorAllocator_00758b60 mAllocator;   // +0x0c
+    void Create(unsigned int count, const VectorAllocator_00758b60& allocator);   // 0x00733070
+    __forceinline IndexVector_00758b60(const IndexVector_00758b60& other)
+    {
+        const int count = (int)(other.mpEnd - other.mpBegin);
+        Create(count, other.mAllocator);
+        int* const end = CopyInts_00758b60(other.mpBegin, other.mpEnd, mpBegin);
+        mpEnd = end;
+    }
+    ~IndexVector_00758b60();
+};
+struct WeightVector_00758b60 {
+    int* mpBegin;   // +0x00
+    int* mpEnd;   // +0x04
+    int* mpCapacity;   // +0x08
+    VectorAllocator_00758b60 mAllocator;   // +0x0c
+    void Create(unsigned int count, const VectorAllocator_00758b60& allocator);   // 0x004aa350
+    __forceinline WeightVector_00758b60(const WeightVector_00758b60& other)
+    {
+        const int count = (int)(other.mpEnd - other.mpBegin);
+        Create(count, other.mAllocator);
+        int* const end = CopyInts_00758b60(other.mpBegin, other.mpEnd, mpBegin);
+        mpEnd = end;
+    }
+    ~WeightVector_00758b60();
+};
+struct MorphRecord_00758b60 {
+    IndexVector_00758b60 mFirst;   // +0x00
+    IndexVector_00758b60 mSecond;   // +0x14
+    IndexVector_00758b60 mThird;   // +0x28
+    WeightVector_00758b60 mWeights;   // +0x3c
+    MorphRecord_00758b60(const MorphRecord_00758b60& other);
+};
+// @ 0x00758b60
+MorphRecord_00758b60::MorphRecord_00758b60(const MorphRecord_00758b60& other)
+    : mFirst(other.mFirst), mSecond(other.mSecond), mThird(other.mThird), mWeights(other.mWeights)
+{
 }
 
 // @ 0x00758e20
@@ -897,47 +933,97 @@ bool RCObjList::CopyTo(RCArray* out)
   return true;
 }
 
+template <typename T>
+struct Ref_00759280 {
+    T* mpObject;
+    Ref_00759280(T* object = 0) : mpObject(object)
+    {
+        if (object)
+            object->AddRef();
+    }
+    ~Ref_00759280()
+    {
+        if (mpObject)
+            mpObject->Release();
+    }
+    Ref_00759280& operator=(T* object)
+    {
+        if (object != mpObject) {
+            T* const old = mpObject;
+            if (object)
+                object->AddRef();
+            mpObject = object;
+            if (old)
+                old->Release();
+        }
+        return *this;
+    }
+    T* operator->() const { return mpObject; }
+};
+struct BlendPoint_00759280 {
+    float x, y, z;
+    BlendPoint_00759280(const BlendPoint_00759280& o) : x(o.x), y(o.y), z(o.z) {}
+};
+struct BlendMatrix_00759280 {
+    float m[9];
+    BlendMatrix_00759280(const BlendMatrix_00759280& other);   // 0x0041cb40
+};
+extern "C" const BlendPoint_00759280 g_162f028;   // 0x0162f028
+extern "C" const BlendMatrix_00759280 g_162f16c;   // 0x0162f16c
+struct BlendTransform_00759280 {
+    unsigned short mnFlags;   // +0x00
+    unsigned short mnCount;   // +0x02
+    BlendPoint_00759280 mPosition;   // +0x04
+    float mfScale;   // +0x10
+    BlendMatrix_00759280 mRotation;   // +0x14
+    BlendTransform_00759280() : mnFlags(0), mnCount(0), mPosition(g_162f028), mfScale(1.0f), mRotation(g_162f16c) {}
+};
+struct BlendParts_00759280 {
+    void* mpBegin;
+    void* mpEnd;
+    void* mpCapacity;
+    int mAllocator[2];
+    BlendParts_00759280() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    ~BlendParts_00759280();   // 0x0041eb80
+};
+struct BlendEntry_00759280 {
+    int mData[0x1f];
+    BlendEntry_00759280(const BlendTransform_00759280& transform, void* source, int flags);   // 0x00757e20
+    ~BlendEntry_00759280();   // 0x0041f2d0
+};
+struct BlendEntries_00759280 {
+    int mData[5];
+    void push_back(const BlendEntry_00759280& entry);   // 0x0041f650
+};
+struct BlendDraw_00759280 {
+    virtual void AddRef();
+    virtual void Release();
+    virtual void Slot2();
+    virtual void Slot3();
+    virtual void Slot4();
+    virtual void GetBounds(void* bounds, void* radius);   // +0x14
+};
+struct BlendModel_00759280 {
+    int mData[0x42];
+    BlendEntries_00759280 mEntries;   // +0x108
+    float mBounds[6];   // +0x11c
+    float mfRadius;   // +0x134
+    Ref_00759280<BlendDraw_00759280> mpDraw;   // +0x138
+    int m13c;
+    BlendModel_00759280();   // 0x007004d0
+    static void* operator new(size_t size, const char* name) { return ::operator new[](size, name, 0, 0, 0, 0); }
+    static void operator delete(void* memory, const char* name);
+};
 // @ 0x00759280
 MorphBlendModel* __cdecl CreateCPUBlendModel(void* param)
 {
-  RefVec5 rv;
-  rv.mb = 0;
-  rv.me = 0;
-  rv.mc = 0;
-  FUN_0072fff0(param, &rv);
-  int* obj = (int*)operator new[](0x140, "Graphics", 0, 0, 0, 0);
-  if (obj)
-    obj = ((int*)((cCellList*)obj)->Construct());
-  void* holder = CreateMorphDynamicDraw((int*)&rv);
-  void* old = *(void**)((char*)obj + 0x138);
-  if (holder != old) {
-    if (holder) {
-      void** vt = *(void***)holder;
-      ((void (__thiscall*)(void*))vt[0])(holder);
-    }
-    *(void**)((char*)obj + 0x138) = holder;
-    if (old) {
-      void** vt = *(void***)old;
-      ((void (__thiscall*)(void*))vt[1])(old);
-    }
-  }
-  void* h = *(void**)((char*)obj + 0x138);
-  ((void (__thiscall*)(void*, void*, void*))(*(void***)h)[5])(
-      h, (char*)obj + 0x11c, (char*)obj + 0x134);
-  Val38 src;
-  src.w00 = 0;
-  src.w02 = 0;
-  src.f04 = g_morphDefaultX;
-  src.f08 = g_morphDefaultY;
-  src.f0c = g_morphDefaultZ;
-  src.f10 = g_morphDefaultW;
-  src.m14.Assign(&g_m3MorphIdentity);
-  Val7e20 tmp;
-  Val7e20* vt = tmp.Ctor((Val7e20*)&src, (RCObj*)param, 0);
-  ((Elem7cVec*)((char*)obj + 0x108))->push_back(vt);
-  tmp.Dtor();
-  rv.Destroy();
-  return (MorphBlendModel*)obj;
+    BlendParts_00759280 parts;
+    FUN_0072fff0(param, (RefVec5*)&parts);
+    BlendModel_00759280* const model = new ("Graphics") BlendModel_00759280();
+    model->mpDraw = (BlendDraw_00759280*)CreateMorphDynamicDraw((int*)&parts);
+    model->mpDraw->GetBounds(model->mBounds, &model->mfRadius);
+    model->mEntries.push_back(BlendEntry_00759280(BlendTransform_00759280(), param, 0));
+    return (MorphBlendModel*)model;
 }
 
 // @ 0x00759420

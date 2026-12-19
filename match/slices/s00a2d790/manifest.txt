@@ -1,1 +1,2 @@
 slices/s00a2d790/s00a2d790.cpp  ?FUN_00a2d990@AudioSystem@@QAEHPAX@Z  00a2d990  /O2 /MD /Gy /EHsc /TP /arch:SSE
+slices/s00a2d790/s00a2d790.cpp  ?erase@ItemTable@port_00a2e0e0@@QAEIABI@Z  00a2e0e0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

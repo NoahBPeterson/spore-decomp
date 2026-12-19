@@ -424,41 +424,30 @@ void FUN_00ebb720(int* p, int a2)
     ((TSlotV1)(VTSLOT(p, 0x3c)))(p, &DAT_016c7380);
 }
 
+struct PanRange { char m_pad00[0xb0]; float m_x; float m_y; };
+static __forceinline bool IsBusyState() { const int state = *(int*)(FUN_00b3d4d0() + 0x2c); return state == 1 || state == 2; }
+struct TerraformState { int IsActive(int a); };             // 0x00bbc670
 // @ 0x00ebb8b0
 bool FUN_00ebb8b0()
 {
-    int iVar1 = FUN_00b3d4d0();
-    char* p = *(char**)(iVar1 + 0x2c);
-    if (p == (char*)1 || p == (char*)2)
-        return 0;
-    char* mode = (char*)FUN_00b5b800();
-    if (mode != (char*)0x1654c05) {
-        if (mode == (char*)0x1654c10) {
-            char* q = *(char**)(*(char**)&DAT_016c7aa4 + 0x18);
-            if (q != 0 && q[0x18d] != 0) {
-                int* rec = (int*)FUN_010212a0();
-                if (!(*(float*)((char*)rec + 0xb0) <= DAT_015a95ec &&
-                      DAT_015a95e8 <= *(float*)((char*)rec + 0xb0) &&
-                      *(float*)((char*)rec + 0xb4) <= DAT_015a95ec &&
-                      DAT_015a95e8 <= *(float*)((char*)rec + 0xb4)))
-                    return 1;
-                return 0;
-            }
-        }
-        return 0;
+    if (IsBusyState())
+        return false;
+    switch ((int)FUN_00b5b800()) {
+    case 0x1654c05: {
+        Avatar* const avatar = (Avatar*)((cGameNounManager*)FUN_01002bd0())->GetAvatar();
+        if (avatar && (avatar->isBusy() || avatar->isOther() || ((char*)avatar)[0x158]))
+            return false;
+        return ((TerraformState*)((void* (*)())FUN_00b3d430)())->IsActive(0) == 0;
     }
-    int av = ((cGameNounManager*)FUN_01002bd0())->GetAvatar();
-    if (av != 0) {
-        if (((Avatar*)av)->isBusy() != 0)
-            return 0;
-        if (((Avatar*)av)->isOther() != 0)
-            return 0;
-        if (*(char*)((char*)av + 0x158) == 0)
-            goto terraform;
-        return 0;
+    case 0x1654c10: {
+        char* const view = *(char**)(*(char**)&DAT_016c7aa4 + 0x18);
+        if (view == 0 || view[0x18d] == 0)
+            return false;
+        const PanRange& range = *(const PanRange*)FUN_010212a0();
+        return range.m_x > DAT_015a95ec || DAT_015a95e8 > range.m_x || range.m_y > DAT_015a95ec || DAT_015a95e8 > range.m_y;
     }
-terraform:
-    return ((TerraformMgr*)FUN_00b3d430(0))->allowed() != 0;
+    }
+    return false;
 }
 
 // @ 0x00ebb980

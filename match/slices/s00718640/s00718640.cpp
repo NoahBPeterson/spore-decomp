@@ -66,64 +66,6 @@ void fill28(Elem28* first, Elem28* last, const Elem28* value)
     }
 }
 
-// ---------------------------------------------------------------------------
-// insert values then add delta to the freshly inserted elements
-// ---------------------------------------------------------------------------
-
-// @ 0x00718680
-void MeshBuilder8::addIndices0(int count, const int* values, int delta)
-{
-    v188[0].v.insert(v188[0].v.mpEnd, values, values + count, count);
-    if (delta != 0) {
-        int* p = (int*)v188[0].v.mpEnd - count;
-        while (p != (int*)v188[0].v.mpEnd) {
-            *p += delta;
-            ++p;
-        }
-    }
-}
-
-// @ 0x007186e0
-void MeshBuilder8::addIndices1(int count, const int* values, int delta)
-{
-    v188[1].v.insert(v188[1].v.mpEnd, values, values + count, count);
-    if (delta != 0) {
-        int* p = (int*)v188[1].v.mpEnd - count;
-        while (p != (int*)v188[1].v.mpEnd) {
-            *p += delta;
-            ++p;
-        }
-    }
-}
-
-// @ 0x00718740
-void MeshBuilder8::addIndicesSlot(int count, const int* values, int index, int delta)
-{
-    VecN& v = v188[2 + index].v;
-    v.insert(v.mpEnd, values, values + count, count);
-    if (delta != 0) {
-        int* p = (int*)v.mpEnd - count;
-        while (p != (int*)v.mpEnd) {
-            *p += delta;
-            ++p;
-        }
-    }
-}
-
-// @ 0x007187b0
-void MeshBuilder8::addIndicesSlot6(int count, const int* values, int index, int delta)
-{
-    VecN& v = v188[6 + index].v;
-    v.insert(v.mpEnd, values, values + count, count);
-    if (delta != 0) {
-        int* p = (int*)v.mpEnd - count;
-        while (p != (int*)v.mpEnd) {
-            *p += delta;
-            ++p;
-        }
-    }
-}
-
 // @ 0x00719240
 void MeshBuilder8::finish()
 {
@@ -562,3 +504,143 @@ void ElementVector::InsertValues(Element* position, unsigned n, const Element& v
     DoInsertValues(this, position, n, value);
 }
 }  // namespace port_007193e0
+
+// ---------------------------------------------------------------------------
+// 0x00718680: the same code as 0x00718680, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00718680 {
+struct Tag { Tag() {} };
+// eastl::vector
+struct IndexVector {
+    int* mpBegin;
+    int* mpEnd;
+    int* mpCapacity;
+    int  mnAllocator[2];
+    int* begin() { return mpBegin; }
+    int* end() { return mpEnd; }
+    void DoInsertFromIterator(int* position, const int* first, const int* last, Tag); // 0x00715ec0
+    template <typename It>
+    void DoInsert(int* position, It first, It last, Tag) { DoInsertFromIterator(position, first, last, Tag()); }
+    void insert(int* position, const int* first, const int* last) { DoInsertFromIterator(position, first, last, Tag()); }
+};
+struct Mesh {
+    int         mnData00[98];
+    IndexVector mIndices;           // +0x188
+    void AddIndices(int nCount, const int* pIndices, int nOffset);
+};
+
+// @ 0x00718680
+void Mesh::AddIndices(int nCount, const int* pIndices, int nOffset)
+{
+    mIndices.insert(mIndices.end(), pIndices, &pIndices[nCount]);
+    if (nOffset != 0) {
+        for (int* it = mIndices.end() - nCount; it != mIndices.end(); ++it)
+            *it += nOffset;
+    }
+}
+}  // namespace port_00718680
+
+// ---------------------------------------------------------------------------
+// 0x007186e0: the same code as 0x007186e0, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_007186e0 {
+struct Tag { Tag() {} };
+// eastl::vector
+struct IndexVector {
+    int* mpBegin;
+    int* mpEnd;
+    int* mpCapacity;
+    int  mnAllocator[2];
+    int* begin() { return mpBegin; }
+    int* end() { return mpEnd; }
+    void DoInsertFromIterator(int* position, const int* first, const int* last, Tag); // 0x00715ec0
+    template <typename It>
+    void DoInsert(int* position, It first, It last, Tag) { DoInsertFromIterator(position, first, last, Tag()); }
+    void insert(int* position, const int* first, const int* last) { DoInsert(position, first, last, Tag()); }
+};
+struct Mesh {
+    int         mnData00[103];
+    IndexVector mIndices;           // +0x19c
+    void AddIndices(int nCount, const int* pIndices, int nOffset);
+};
+
+// @ 0x007186e0
+void Mesh::AddIndices(int nCount, const int* pIndices, int nOffset)
+{
+    mIndices.insert(mIndices.end(), pIndices, pIndices + nCount);
+    if (nOffset != 0) {
+        for (int* it = mIndices.end() - nCount; it != mIndices.end(); ++it)
+            *it += nOffset;
+    }
+}
+}  // namespace port_007186e0
+
+// ---------------------------------------------------------------------------
+// 0x00718740: the same code as 0x00718740, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00718740 {
+struct Tag { Tag() {} };
+// eastl::vector
+struct IndexVector {
+    int* mpBegin;
+    int* mpEnd;
+    int* mpCapacity;
+    int  mnAllocator[2];
+    int* begin() { return mpBegin; }
+    int* end() { return mpEnd; }
+    void DoInsertFromIterator(int* position, const int* first, const int* last, Tag); // 0x00715ec0
+    template <typename It>
+    void DoInsert(int* position, It first, It last, Tag) { DoInsertFromIterator(position, first, last, Tag()); }
+    void insert(int* position, const int* first, const int* last) { DoInsert(position, first, last, Tag()); }
+};
+struct Mesh {
+    int         mnData00[108];
+    IndexVector mIndices[4];        // +0x1b0
+    void AddSlotIndices(int nCount, const int* pIndices, int nSlot, int nOffset);
+};
+
+// @ 0x00718740
+void Mesh::AddSlotIndices(int nCount, const int* pIndices, int nSlot, int nOffset)
+{
+    mIndices[nSlot].insert(mIndices[nSlot].end(), pIndices, pIndices + nCount);
+    if (nOffset != 0) {
+        for (int* it = mIndices[nSlot].end() - nCount; it != mIndices[nSlot].end(); ++it)
+            *it += nOffset;
+    }
+}
+}  // namespace port_00718740
+
+// ---------------------------------------------------------------------------
+// 0x007187b0: the same code as 0x007187b0, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_007187b0 {
+struct Tag { Tag() {} };
+// eastl::vector
+struct IndexVector {
+    int* mpBegin;
+    int* mpEnd;
+    int* mpCapacity;
+    int  mnAllocator[2];
+    int* begin() { return mpBegin; }
+    int* end() { return mpEnd; }
+    void DoInsertFromIterator(int* position, const int* first, const int* last, Tag); // 0x00715ec0
+    template <typename It>
+    void DoInsert(int* position, It first, It last, Tag) { DoInsertFromIterator(position, first, last, Tag()); }
+    void insert(int* position, const int* first, const int* last) { DoInsert(position, first, last, Tag()); }
+};
+struct Mesh {
+    int         mnData00[128];
+    IndexVector mIndices[4];        // +0x200
+    void AddSlotIndices(int nCount, const int* pIndices, int nSlot, int nOffset);
+};
+
+// @ 0x007187b0
+void Mesh::AddSlotIndices(int nCount, const int* pIndices, int nSlot, int nOffset)
+{
+    mIndices[nSlot].insert(mIndices[nSlot].end(), pIndices, pIndices + nCount);
+    if (nOffset != 0) {
+        for (int* it = mIndices[nSlot].end() - nCount; it != mIndices[nSlot].end(); ++it)
+            *it += nOffset;
+    }
+}
+}  // namespace port_007187b0

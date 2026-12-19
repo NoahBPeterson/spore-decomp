@@ -6,3 +6,5 @@
 ../src/game/SPEngine/SPDataHelpers.cpp  _SetCount  00687bc0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPDataHelpers.cpp  _IteratePackages  006875b0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPDataHelpers.cpp  ??AHashMap@@QAEPAHPBH@Z  00686380  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/SPEngine/SPDataHelpers.cpp  _SetupResources  00687610  /O2 /MD /Gy /TP /EHsc /GS- /Isrc/game/include
+../src/game/SPEngine/SPDataHelpers.cpp  _RegisterPackagesDef  006872f0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include

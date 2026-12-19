@@ -169,6 +169,7 @@ struct RegList {
     RegList();
     bool ReleaseAll();      // 0x006ad270
     void Reset();           // 0x006ad350
+    void Resize(int size);  // 0x006ada20
 };
 struct IFilter { virtual void S0(); virtual bool Accept(RegNode* n); };
 struct ListNode { ListNode* next; ListNode* prev; IObj* value; };
@@ -942,41 +943,104 @@ void __stdcall FUN_006ad250(char* a)
         r->Unregister(a + 8, a);
 }
 
+struct AutoMutex_006ad270 {
+    Mutex& mMutex;
+    AutoMutex_006ad270(Mutex& mutex) : mMutex(mutex) { mMutex.Lock(kTimeoutNone); }
+    ~AutoMutex_006ad270() { mMutex.Unlock(); }
+};
+static inline int GetReleasedCount_006ad270(cResourceBase* resource)
+{
+    return (_InterlockedExchangeAdd((long*)&resource->mnRefCount, 0) >> 1) - 1;
+}
+static inline bool IsUnreferenced_006ad270(const RegEntry& entry)
+{
+    return entry.obj && GetReleasedCount_006ad270(entry.obj) == 0;
+}
+static inline bool UnregisterResource_006ad270(cResourceBase* resource)
+{
+    Registry* const registry = sRegistry;
+    if (registry)
+        return registry->Unregister(&resource->key[0], resource);
+    return false;
+}
+struct ElementVector_006ad270 {
+    RegEntry* mpBegin;
+    RegEntry* mpEnd;
+    RegEntry* mpCapacity;
+    static RegEntry* CopyElements(RegEntry* first, RegEntry* last, RegEntry* result)
+    {
+        for (; first != last; ++result, ++first)
+            *result = *first;
+        return result;
+    }
+    static void DestroyElements(RegEntry* first, RegEntry* last)
+    {
+        for (; first < last; ++first) {
+        }
+    }
+    unsigned int size() const { return (unsigned int)(mpEnd - mpBegin); }
+    RegEntry* erase(RegEntry* first, RegEntry* last)
+    {
+        RegEntry* const position = CopyElements(last, mpEnd, first);
+        DestroyElements(position, mpEnd);
+        mpEnd -= (last - first);
+        return first;
+    }
+    void clear() { erase(mpBegin, mpEnd); }
+};
 // @ 0x006ad270
 bool RegList::ReleaseAll()
 {
-    LockGuard g(&mMutex);
-    int n = (int)(v.mpEnd - v.mpBegin);
-    for (int i = 0; i < n; i++) {
+    AutoMutex_006ad270 lock(mMutex);
+    const int count = (int)(v.mpEnd - v.mpBegin);
+    for (int i = 0; i < count; ++i) {
         if (v.mpBegin[i].obj) {
-            int c = _InterlockedExchangeAdd((long*)&v.mpBegin[i].obj->mnRefCount, 0);
-            if ((c >> 1) - 1 == 0) {
-                cResourceBase* o = v.mpBegin[i].obj;
-                if (sRegistry)
-                    sRegistry->Unregister(&o->key[0], o);
-            }
+            const RegEntry& entry = v.mpBegin[i];
+            if (GetReleasedCount_006ad270(entry.obj) == 0)
+                UnregisterResource_006ad270(v.mpBegin[i].obj);
         }
     }
-    v.mpEnd += -(int)(v.mpEnd - v.mpBegin);
+    ((ElementVector_006ad270&)v).clear();
     return true;
 }
 
+struct AutoMutex_006ad350 {
+    Mutex& mMutex;
+    AutoMutex_006ad350(Mutex& mutex) : mMutex(mutex) { mMutex.Lock(kTimeoutNone); }
+    ~AutoMutex_006ad350() { mMutex.Unlock(); }
+};
+static inline int GetReleasedCount_006ad350(cResourceBase* resource)
+{
+    return (_InterlockedExchangeAdd((long*)&resource->mnRefCount, 0) >> 1) - 1;
+}
+static inline bool IsUnreferenced_006ad350(const RegEntry& entry)
+{
+    return entry.obj && GetReleasedCount_006ad350(entry.obj) == 0;
+}
+static inline bool UnregisterResource_006ad350(cResourceBase* resource)
+{
+    Registry* const registry = sRegistry;
+    if (registry)
+        return registry->Unregister(&resource->key[0], resource);
+    return false;
+}
+struct Entry_006ad350 {
+    cResourceBase* mpResource;
+    int mnCount;
+    Entry_006ad350(cResourceBase* resource, int count) : mpResource(resource), mnCount(count) {}
+};
 // @ 0x006ad350
 void RegList::Reset()
 {
-    LockGuard g(&mMutex);
-    int n = (int)(v.mpEnd - v.mpBegin);
-    for (int i = 0; i < n; i++) {
+    AutoMutex_006ad350 lock(mMutex);
+    const int count = (int)(v.mpEnd - v.mpBegin);
+    for (int i = 0; i < count; ++i) {
         if (v.mpBegin[i].obj) {
-            int c = _InterlockedExchangeAdd((long*)&v.mpBegin[i].obj->mnRefCount, 0);
-            if ((c >> 1) - 1 == 0) {
-                cResourceBase* o = v.mpBegin[i].obj;
-                if (sRegistry)
-                    sRegistry->Unregister(&o->key[0], o);
-            }
+            const RegEntry& entry = v.mpBegin[i];
+            if (GetReleasedCount_006ad350(entry.obj) == 0)
+                UnregisterResource_006ad350(v.mpBegin[i].obj);
         }
-        v.mpBegin[i].obj = 0;
-        v.mpBegin[i].count = 1000;
+        (Entry_006ad350&)v.mpBegin[i] = Entry_006ad350(0, 1000);
     }
 }
 
@@ -1149,9 +1213,79 @@ void cLRUCache::Destroy(void** base, unsigned count)
     }
 }
 
+struct AutoMutex_006ada20 {
+    Mutex& mMutex;
+    AutoMutex_006ada20(Mutex& mutex) : mMutex(mutex) { mMutex.Lock(kTimeoutNone); }
+    ~AutoMutex_006ada20() { mMutex.Unlock(); }
+};
+static inline int GetReleasedCount_006ada20(cResourceBase* resource)
+{
+    return (_InterlockedExchangeAdd((long*)&resource->mnRefCount, 0) >> 1) - 1;
+}
+static inline bool UnregisterResource_006ada20(cResourceBase* resource)
+{
+    Registry* const registry = sRegistry;
+    if (registry)
+        return registry->Unregister(&resource->key[0], resource);
+    return false;
+}
+struct Entry_006ada20 {
+    cResourceBase* obj;
+    int mnCount;
+    Entry_006ada20() : obj(0), mnCount(1000) {}
+};
+template <typename T> struct ElementVector_006ada20 {
+    T* mpBegin;
+    T* mpEnd;
+    T* mpCapacity;
+    static T* CopyElements(T* first, T* last, T* result)
+    {
+        for (; first != last; ++result, ++first)
+            *result = *first;
+        return result;
+    }
+    static void DestroyElements(T* first, T* last)
+    {
+        for (; first < last; ++first) {
+        }
+    }
+    unsigned int size() const { return (unsigned int)(mpEnd - mpBegin); }
+    T& operator[](unsigned int index) { return *(mpBegin + index); }
+    T* erase(T* first, T* last)
+    {
+        T* const position = CopyElements(last, mpEnd, first);
+        DestroyElements(position, mpEnd);
+        mpEnd -= (last - first);
+        return first;
+    }
+    void resize(unsigned int count)
+    {
+        const unsigned int current = size();
+        if (count > current) {
+            count -= current;
+            const T value;
+            ((Vec8*)this)->InsertN((Elem8*)mpEnd, count, (const Elem8*)&value);
+        }
+        else
+            erase(mpBegin + count, mpEnd);
+    }
+    void clear() { erase(mpBegin, mpEnd); }
+};
 // @ 0x006ada20
-void FUN_006ada20()
-{}
+void RegList::Resize(int size)
+{
+    AutoMutex_006ada20 lock(mMutex);
+    ElementVector_006ada20<Entry_006ada20>& entries = (ElementVector_006ada20<Entry_006ada20>&)v;
+    const int count = (int)entries.size();
+    for (int i = size; i < count; ++i) {
+        if (entries[i].obj) {
+            const Entry_006ada20& entry = entries[i];
+            if (GetReleasedCount_006ada20(entry.obj) == 0)
+                UnregisterResource_006ada20(entries[i].obj);
+        }
+    }
+    entries.resize(size);
+}
 
 // @ 0x006adb40
 void FUN_006adb40()

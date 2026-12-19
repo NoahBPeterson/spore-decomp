@@ -156,7 +156,7 @@ class hkAction
 class hkSimulationIsland : public hkSimpleConstraintOwner { public:
 	void internalAddEntity(hkEntity* e);                 // 0x010A2250
 	void removeAction(hkAction* a);                      // 0x010A20B0 (thiscall)
-	void construct(hkWorld* world);                      // 0x010A2810 (placement ctor)
+	hkSimulationIsland* construct(hkWorld* world);       // 0x010A2810 (the constructor, which returns this)
 	hkWorld* m_world;                                   // +0x1c
 	hkUint16 m_storageIndex;                            // +0x20
 	hkUint16 m_dirtyListIndex;                          // +0x22 (0xffff = not on the dirty list)
@@ -270,7 +270,7 @@ struct hkWorldOperationUtil
 // hkRigidBody shares hkEntity's layout up to the fields used here.
 class hkRigidBody : public hkEntity { public:};
 
-static inline void hkWorldOperationUtil_pushIsland(hkArray<hkSimulationIsland*>& a, hkSimulationIsland* island)
+static __forceinline void hkWorldOperationUtil_pushIsland(hkArray<hkSimulationIsland*>& a, hkSimulationIsland* island)
 {
 	if (a.m_size == (a.m_capacityAndFlags & 0x3fffffff))
 		hkArrayUtil::_reserveMore(&a, 4);
@@ -417,8 +417,7 @@ void hkWorldOperationUtil::addEntitySI(hkWorld* world, hkEntity* entity, int ini
 		// HK_DECLARE_CLASS_ALLOCATOR: 0x74 bytes, memory class 0x2f, size recorded at +4 before the constructor runs
 		void* mem = hkMemory::s_instance->allocateChunk(0x74, 0x2f);
 		((hkReferencedObject*)mem)->m_memSizeAndFlags = 0x74;
-		hkSimulationIsland* island = (hkSimulationIsland*)mem;
-		island->construct(world);
+		hkSimulationIsland* island = ((hkSimulationIsland*)mem)->construct(world);
 		if (initialActivationState == 1)
 		{
 			island->m_activeMark = 1;

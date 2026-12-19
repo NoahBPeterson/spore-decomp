@@ -313,23 +313,6 @@ CollNode* CollTable::Find(CollNode* head, CollNode* key, unsigned h)
     return 0;
 }
 
-// @ 0x00a57a20
-Pair* CollTable::Lookup(Pair* out, CollNode* key)
-{
-    unsigned h = HashOf(key);
-    unsigned b = h % mBucketCount;
-    CollNode** bp = mBuckets + b;
-    CollNode* n = Find(*bp, key, h);
-    if (n) {
-        out->node = n;
-        out->bucket = bp;
-    } else {
-        out->node = mBuckets[mBucketCount];
-        out->bucket = mBuckets + mBucketCount;
-    }
-    return out;
-}
-
 // @ 0x00a57aa0
 CollNode* CollTable::AllocNode(CollNode* src)
 {
@@ -806,3 +789,74 @@ __declspec(noinline) bool FixedHashtableAllocator::Initialize(unsigned n, int a2
 }
 }
 }  // namespace port_00a57750
+
+// ---------------------------------------------------------------------------
+// 0x00a57a20: the same code as 0x00a57a20, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00a57a20 {
+struct Key {
+    int      mnData[2];
+    int      mnKind;                // +0x08
+    unsigned mnValue;               // +0x0c
+};
+static inline bool operator==(const Key& a, const Key& b)
+{
+    if (a.mnKind != b.mnKind)
+        return false;
+    switch (a.mnKind) {
+    case 1:
+        return *(const float*)&a.mnValue == *(const float*)&b.mnValue;
+    case 2:
+        return a.mnValue == b.mnValue;
+    }
+    return false;
+}
+static inline unsigned Hash(const Key& k)
+{
+    switch (k.mnKind) {
+    case 1:
+        return k.mnValue & 0x7fffffff;
+    case 2:
+        return k.mnValue;
+    }
+    return 0;
+}
+struct Node {
+    Key   first;
+    int   mnData10[3];
+    Node* mpNext;                   // +0x1c
+};
+struct Iterator {
+    Node*  mpNode;
+    Node** mpBucket;
+    explicit Iterator(Node** pBucket) : mpNode(*pBucket), mpBucket(pBucket) {}
+    Iterator(Node* pNode, Node** pBucket) : mpNode(pNode), mpBucket(pBucket) {}
+};
+// eastl::hashtable
+struct ItemTable {
+    int      mnHash;
+    Node**   mpBucketArray;         // +0x04
+    unsigned mnBucketCount;         // +0x08
+    unsigned mnElementCount;        // +0x0c
+    // The body is here, as in the original template: cl then knows that the search changes nothing.
+    __declspec(noinline) Node* DoFindNode(Node* pNode, const Key& k, unsigned) const  // 0x00a579d0
+    {
+        for (; pNode; pNode = pNode->mpNext) {
+            if (k == pNode->first)
+                return pNode;
+        }
+        return 0;
+    }
+    Iterator end() { return Iterator(mpBucketArray + mnBucketCount); }
+    Iterator find(const Key& k);
+};
+
+// @ 0x00a57a20
+Iterator ItemTable::find(const Key& k)
+{
+    const unsigned c = Hash(k);
+    const unsigned n = c % mnBucketCount;
+    Node* const pNode = DoFindNode(mpBucketArray[n], k, c);
+    return pNode ? Iterator(pNode, mpBucketArray + n) : Iterator(mpBucketArray + mnBucketCount);
+}
+}  // namespace port_00a57a20

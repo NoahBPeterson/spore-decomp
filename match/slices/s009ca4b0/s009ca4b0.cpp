@@ -478,39 +478,6 @@ int* creature_instance_data_full::LookupEffect(unsigned long key)
     return 0;
 }
 
-// @ 0x009cb300
-creature_effect* creature_instance_data_full::AllocateEffect(unsigned long key, bool bFlag, hashtable_iterator* pOut)
-{
-    effect_table& t = effects;
-    unsigned long k = key;
-    hashtable_iterator it = t.find(k);
-    if (!bFlag) {
-        if (it.mpNode != t.mpBucketArray[t.mnBucketCount]) {
-            if (pOut) *pOut = it;
-            return 0;
-        }
-    }
-    EffectFreeList* fl = g_EffectFreeList;
-    creature_effect* p;
-    if (fl->mpBegin == fl->mpEnd) {
-        p = (creature_effect*)EAAllocate(0xac, "Anim/cid/new_ce", 0, 0, 0, 0);
-        if (p)
-            p = new (p) creature_effect();
-        else
-            p = 0;
-    } else {
-        p = *--fl->mpEnd;
-    }
-    effect_pair v;
-    v.first = k;
-    v.second = p;
-    t.insert(&it, &v, false);
-    if (pOut) *pOut = it;
-    p->key = key;
-    p->f28 = bFlag;
-    return p;
-}
-
 }  // namespace nSPCreatureAnim
 
 // @ 0x009cabb0
@@ -755,3 +722,95 @@ void ElementVector::InsertValues(Element* position, unsigned n, const Element& v
     DoInsertValues(this, position, n, value);
 }
 }  // namespace port_009caee0
+
+// ---------------------------------------------------------------------------
+// 0x009cb300: the same code as 0x009cb300, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_009cb300 {
+struct Effect {
+    unsigned mnKey;
+    int      mnData04[9];
+    bool     mbFlag;                // +0x28
+    int      mnData2c[32];
+    Effect();                                                       // 0x009caac0
+    static void* operator new(unsigned n, const char* pName, int nFlags, unsigned nDebugFlags, const char* pFile, int nLine);                // 0x00f473a0
+};
+struct InsertTag {};
+struct Value {
+    unsigned first;
+    Effect*  second;
+    Value(const unsigned& a, Effect* const& b) : first(a), second(b) {}
+};
+struct Node {
+    unsigned  first;
+    Effect*  second;                    // +0x04
+    Node* mpNext;
+};
+struct Iterator {
+    Node*  mpNode;
+    Node** mpBucket;
+    Iterator() {}
+    explicit Iterator(Node** pBucket) : mpNode(*pBucket), mpBucket(pBucket) {}
+    Iterator(Node* pNode, Node** pBucket) : mpNode(pNode), mpBucket(pBucket) {}
+    Node* operator->() const { return mpNode; }
+};
+static inline bool operator==(const Iterator& a, const Iterator& b) { return a.mpNode == b.mpNode; }
+static inline bool operator!=(const Iterator& a, const Iterator& b) { return a.mpNode != b.mpNode; }
+// eastl::hash_multimap
+struct HashMap {
+    int    mnHash;
+    Node** mpBucketArray;           // +0x04
+    int    mnBucketCount;           // +0x08
+    __declspec(noinline) Iterator find(const unsigned& key)                 // 0x00645ed0
+    {
+        const unsigned n = (unsigned)key % (unsigned)mnBucketCount;
+        Node* pNode = mpBucketArray[n];
+        while (pNode && !(pNode->first == key))
+            pNode = pNode->mpNext;
+        return pNode ? Iterator(pNode, mpBucketArray + n) : Iterator(mpBucketArray[mnBucketCount], mpBucketArray + mnBucketCount);
+    }
+    Iterator end() { return Iterator(mpBucketArray + mnBucketCount); }
+    Iterator DoInsertValue(const Value& value, InsertTag tag);  // 0x009cae00
+    Iterator insert(const Value& value) { return DoInsertValue(value, InsertTag()); }
+};
+// eastl::vector
+struct EffectPool {
+    Effect** mpBegin;
+    Effect** mpEnd;
+    bool empty() const { return mpBegin == mpEnd; }
+    Effect*& back() { return *(mpEnd - 1); }
+    void pop_back() { --mpEnd; }
+};
+extern EffectPool* gpEffectPool;                                    // 0x0166c068
+struct InstanceData {
+    char    mnData00[0x17a0];
+    HashMap mEffects;               // +0x17a0
+    Effect* AllocateEffect(int nKey, bool bFlag, Iterator* pIterator);
+};
+static inline Effect* NewEffect()
+{
+    if (gpEffectPool->empty())
+        return new ("Anim/cid/new_ce", 0, 0, 0, 0) Effect;
+    Effect* const pEffect = gpEffectPool->back();
+    gpEffectPool->pop_back();
+    return pEffect;
+}
+
+// @ 0x009cb300
+Effect* InstanceData::AllocateEffect(int nKey, bool bFlag, Iterator* pIterator)
+{
+    Iterator it = mEffects.find((unsigned)nKey);
+    if (!bFlag && it != mEffects.end()) {
+        if (pIterator)
+            *pIterator = mEffects.end();
+        return 0;
+    }
+    Effect* const pEffect = NewEffect();
+    it = mEffects.insert(Value((unsigned)nKey, pEffect));
+    if (pIterator)
+        *pIterator = it;
+    pEffect->mnKey = nKey;
+    pEffect->mbFlag = bFlag;
+    return pEffect;
+}
+}  // namespace port_009cb300

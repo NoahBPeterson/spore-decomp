@@ -361,25 +361,43 @@ Pair* CollTable::Lookup(Pair* out, CollNode* key)
 }
 }}}  // namespace EA::Audio::Eapd
 
+struct Symbol_00a57c60 {
+    unsigned int mnHash;
+    const char* mpName;
+};
+struct Atom_00a57c60 {
+    int mnType;
+    union {
+        float mfValue;
+        unsigned int mWords[2];
+    };
+    Atom_00a57c60(float value) : mnType(1) { mfValue = value; }
+};
+struct Receiver_00a57c60 {
+    bool Lookup(Atom_00a57c60 key, int* count, void** values);   // 0x00a57b60
+};
+namespace EA { namespace Audio { namespace Eapd {
+template <class T>
+static __forceinline void SendFloatT_00a57c60(T* outlet, float value)
+{
+    if (++gOutletCount < 1000) {
+        for (OutletNode* node = outlet->head; node; node = node->next)
+            EA::Audio::Eapd::outlet_float((EA::Audio::Eapd::_outlet*)node->target, value);
+    }
+    --gOutletCount;
+}
+}}}
+// @ 0x00a57c60
 // @ 0x00a57c60
 namespace EA { namespace Audio { namespace Eapd {
 void Float_(t_coll* x, float f, uint32_t b)
 {
     (void)b;
-    CollRecv* r = &x->mRecv;
-    union { float f; uint32_t u; } fb;
-    fb.f = f;
-    uint32_t unused;
-    uint32_t u = *reinterpret_cast<volatile uint32_t*>(&unused);
-    int outA, outB;
-    if (r->LookupKey(1, fb.u, u, &outA, &outB)) {
-        if (++gOutletCount < 1000) {
-            for (OutletNode* n = r->mOutlets->head; n; n = n->next)
-                EA::Audio::Eapd::outlet_float((EA::Audio::Eapd::_outlet*)n->target, f);
-        }
-        --gOutletCount;
-        outlet_list(r->mOutlets2, gListSymbol.mHash, reinterpret_cast<uint32_t>(gListSymbol.mpName),
-                    outA, reinterpret_cast<void*>(outB));
+    int count;
+    void* values;
+    if (((Receiver_00a57c60&)x->mRecv).Lookup(Atom_00a57c60(f), &count, &values)) {
+        SendFloatT_00a57c60(x->mRecv.mOutlets, f);
+        outlet_list(x->mRecv.mOutlets2, gListSymbol.mHash, reinterpret_cast<uint32_t>(gListSymbol.mpName), count, values);
     }
 }
 }}}  // namespace EA::Audio::Eapd

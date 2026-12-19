@@ -3001,19 +3001,26 @@ void __cdecl FUN_0077c8b0(unsigned reg, unsigned p2, int isVS)
         SETPS(g_pDevice, reg, &v.x, 1);
 }
 
+struct Quad_0077c970 {
+    float x, y, z, w;
+};
 // @ 0x0077c970
 void GfxConst::FUN_0077c970(float a, float b, float c, float d)
 {
     float* p = (float*)this;
-    bool changed = false;
-    if (p[0] != a || p[1] != b || p[2] != c || p[3] != d)
-        changed = true;
-    p[0] = a;
-    p[1] = b;
-    p[2] = c;
-    p[3] = d;
     ChangedFlag cf;
-    cf.value = changed ? 1 : 0;
+    cf.value = 0;
+    if (p[0] != a || p[1] != b || p[2] != c || p[3] != d)
+        cf.value = 1;
+    Quad_0077c970 v;
+    *(volatile float*)&v.x = a;
+    ((int*)p)[0] = *(int*)&v.x;
+    *(volatile float*)&v.y = b;
+    ((int*)p)[1] = *(int*)&v.y;
+    *(volatile float*)&v.z = c;
+    ((int*)p)[2] = *(int*)&v.z;
+    *(volatile float*)&v.w = d;
+    *(int*)&((float*)this)[3] = *(int*)&v.w;
     FUN_00777ae0(0x20c, this, cf);
 }
 

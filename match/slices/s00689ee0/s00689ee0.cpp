@@ -293,28 +293,6 @@ cCommandInfo::cCommandInfo(const cCommandInfo& o)
 cCommandInfo::~cCommandInfo() {}
 
 // =====================================================================
-// 0x0068a040  find command-info node by parameter-name string
-// =====================================================================
-// @ 0x0068a040
-u32 cCommandServer::FindCommandInfoByName(const wch* name) {
-    CInfoNode* p = cmLeft;
-    CInfoNode* endNode = (CInfoNode*)&cmRight;
-    while (p != endNode) {
-        const wch* nrl = p->mValue.msName.mpBegin;
-        int nlen = (int)(p->mValue.msName.mpEnd - nrl);
-        const wch* q = name;
-        while (*q) q += 1;
-        int qlen = (int)(q - name);
-        int mn = qlen < nlen ? qlen : nlen;
-        int r = WMemCmp(nrl, name, (unsigned)mn);
-        if (r == 0 && nlen == qlen)
-            return p->mValue.mnID;
-        p = (CInfoNode*)RBTreeIncrement(p);
-    }
-    return 0;
-}
-
-// =====================================================================
 // 0x0068a250  map<unsigned,Variant> node allocator
 // =====================================================================
 void* operator new(size_t, const char* name, unsigned a, unsigned b,
@@ -478,27 +456,6 @@ cCommandParameterSet::~cCommandParameterSet() {
 }
 
 // =====================================================================
-// 0x0068a7a0  adjust parameter count
-// =====================================================================
-// @ 0x0068a7a0
-void cCommandParameterSet::AdjustParameterCount(u32 n) {
-    while (mParameterMap.size() < n) {
-        VariantL v;
-        ((void(__thiscall*)(cCommandParameterSet*, Variant*))VFN(this, 0x24))(this, &v);
-    }
-    while (mParameterMap.size() > n) {
-        VMapNode* node = (VMapNode*)RBTreeDecrement((char*)this + 0x10);
-        mParameterMap.mnSize -= 1;
-        RBTreeIncrement(node);
-        RBTreeErase(node, &mParameterMap.aRight);
-        Variant* pv = &node->mValue;
-        if (pv->mFlags & 4)
-            pv->Destruct(0);
-        EASTL_dealloc(node);
-    }
-}
-
-// =====================================================================
 // 0x0068a870  cCommandParameterSet::RemoveParameter
 // =====================================================================
 // @ 0x0068a870
@@ -603,29 +560,6 @@ bool cCommandServer::RegisterCommandGenerator(void* gen) {
                     this, &p->mValue, 1, gen);
             }
         }
-    }
-    if (gen)
-        ((void(__thiscall*)(void*))VFN(gen, 4))(gen);
-    return true;
-}
-
-// =====================================================================
-// 0x0068abb0  cCommandServer::UnregisterCommandGenerator
-// =====================================================================
-// @ 0x0068abb0
-bool cCommandServer::UnregisterCommandGenerator(void* gen) {
-    if (gen)
-        ((void(__thiscall*)(void*))VFN(gen, 0))(gen);
-    VMap* set = (VMap*)((char*)this + 0x2c);
-    CGenNode* endNode = (CGenNode*)&csRight;
-    CGenNode* node = (CGenNode*)set->find((u32)(size_t)gen).mpNode;
-    if (node != endNode) {
-        set->mnSize -= 1;
-        RBTreeIncrement(node);
-        RBTreeErase(node, &set->aRight);
-        if (node->mValue)
-            ((void(__thiscall*)(void*))VFN(node->mValue, 4))(node->mValue);
-        EASTL_dealloc(node);
     }
     if (gen)
         ((void(__thiscall*)(void*))VFN(gen, 4))(gen);
@@ -765,3 +699,259 @@ bool cStringCommandGenerator::SetParameterCount(WStr* str, u32* outId, cCommandP
     }
     return false;
 }
+
+// ---------------------------------------------------------------------------
+// 0x0068a040: the same code as 0x0068a040, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_0068a040 {
+struct NodeBase;
+NodeBase* __cdecl RBTreeIncrement(const NodeBase* pNode);           // 0x00921580
+int __cdecl Compare(const wchar_t* p1, const wchar_t* p2, unsigned n);                                              // 0x00572930
+template <typename T>
+static inline const T& Min(const T& a, const T& b)
+{
+    return b < a ? b : a;
+}
+static inline unsigned CharStrlen(const wchar_t* p)
+{
+    const wchar_t* pCurrent = p;
+    while (*pCurrent)
+        ++pCurrent;
+    return (unsigned)(pCurrent - p);
+}
+// eastl::wstring16
+struct String {
+    wchar_t* mpBegin;
+    wchar_t* mpEnd;
+    static int compare(const wchar_t* pBegin1, const wchar_t* pEnd1, const wchar_t* pBegin2, const wchar_t* pEnd2)
+    {
+        const int n1 = (int)(pEnd1 - pBegin1);
+        const int n2 = (int)(pEnd2 - pBegin2);
+        const int nMin = Min(n1, n2);
+        const int nCompare = Compare(pBegin1, pBegin2, (unsigned)nMin);
+        return nCompare != 0 ? nCompare : (n1 < n2 ? -1 : (n1 > n2 ? 1 : 0));
+    }
+};
+static inline bool operator==(const String& a, const wchar_t* p) { return String::compare(a.mpBegin, a.mpEnd, p, p + CharStrlen(p)) == 0; }
+struct Node {
+    int    mnData00[5];
+    int    mnId;                    // +0x14
+    String mName;                   // +0x18
+};
+struct Iterator {
+    Node* mpNode;
+    explicit Iterator(Node* p) : mpNode(p) {}
+    Node* operator->() const { return mpNode; }
+    Iterator& operator++()
+    {
+        mpNode = (Node*)RBTreeIncrement((const NodeBase*)mpNode);
+        return *this;
+    }
+    bool operator!=(const Iterator& x) const { return mpNode != x.mpNode; }
+};
+struct CommandMap {
+    int   mnCompare;
+    Node* mpRight;
+    Node* mpLeft;                   // +0x08
+    Iterator begin() { return Iterator(mpLeft); }
+    Iterator end() { return Iterator((Node*)&mpRight); }
+};
+struct CommandServer {
+    int        mnData00;
+    CommandMap mCommands;           // +0x04
+    int FindCommand(const wchar_t* pName);
+};
+
+// @ 0x0068a040
+int CommandServer::FindCommand(const wchar_t* pName)
+{
+    for (Iterator it = mCommands.begin(), itEnd = mCommands.end(); it != itEnd; ++it) {
+        if (it->mName == pName)
+            return it->mnId;
+    }
+    return 0;
+}
+}  // namespace port_0068a040
+
+// ---------------------------------------------------------------------------
+// 0x0068abb0: the same code as 0x0068abb0, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_0068abb0 {
+struct Object {
+    virtual int AddRef() = 0;
+    virtual int Release() = 0;
+};
+struct NodeBase {
+    NodeBase* mpNodeRight;
+    NodeBase* mpNodeLeft;
+    NodeBase* mpNodeParent;
+    char      mnColor;
+};
+NodeBase* __cdecl RBTreeIncrement(const NodeBase* pNode);           // 0x00921580
+void __cdecl RBTreeErase(NodeBase* pNode, NodeBase* pAnchor);       // 0x00921880
+void __cdecl operator delete(void* p);                              // 0x00f47380
+struct ObjectRef {
+    Object* mpObject;
+    ObjectRef(Object* p) : mpObject(p) { if (mpObject) mpObject->AddRef(); }
+    ~ObjectRef() { if (mpObject) mpObject->Release(); }
+};
+struct Node : NodeBase {
+    ObjectRef mValue;               // +0x10
+};
+struct Iterator {
+    Node* mpNode;
+    explicit Iterator(Node* p) : mpNode(p) {}
+    Iterator& operator++()
+    {
+        mpNode = (Node*)RBTreeIncrement(mpNode);
+        return *this;
+    }
+    bool operator!=(const Iterator& x) const { return mpNode != x.mpNode; }
+};
+// eastl::set
+struct ObjectSet {
+    int      mnCompare;
+    NodeBase mAnchor;               // +0x04
+    int      mnSize;                // +0x14
+    Iterator end() { return Iterator((Node*)&mAnchor); }
+    // The body is here, as in the original template: cl then knows that the search leaves the key alone.
+    __declspec(noinline) Iterator find(const ObjectRef& key)        // 0x00e5c780
+    {
+        Node* pCurrent = (Node*)mAnchor.mpNodeParent;
+        Node* pRangeEnd = (Node*)&mAnchor;
+        while (pCurrent) {
+            if (!(pCurrent->mValue.mpObject < key.mpObject)) {
+                pRangeEnd = pCurrent;
+                pCurrent = (Node*)pCurrent->mpNodeLeft;
+            }
+            else
+                pCurrent = (Node*)pCurrent->mpNodeRight;
+        }
+        if (pRangeEnd != (Node*)&mAnchor && !(key.mpObject < pRangeEnd->mValue.mpObject))
+            return Iterator(pRangeEnd);
+        return Iterator((Node*)&mAnchor);
+    }
+    Iterator erase(Iterator position)
+    {
+        const Iterator itErase(position);
+        --mnSize;
+        ++position;
+        RBTreeErase(itErase.mpNode, &mAnchor);
+        DoFreeNode(itErase.mpNode);
+        return position;
+    }
+    void DoFreeNode(Node* pNode)
+    {
+        pNode->mValue.~ObjectRef();
+        operator delete((void*)pNode);
+    }
+};
+struct CommandServer {
+    int       mnData00[11];
+    ObjectSet mGenerators;          // +0x2c
+    bool UnregisterGenerator(Object* pGenerator);
+};
+
+// @ 0x0068abb0
+bool CommandServer::UnregisterGenerator(Object* pGenerator)
+{
+    const ObjectRef generator(pGenerator);
+    const Iterator it = mGenerators.find(generator);
+    if (it != mGenerators.end())
+        mGenerators.erase(it);
+    return true;
+}
+}  // namespace port_0068abb0
+
+// ---------------------------------------------------------------------------
+// 0x0068a7a0: the same code as 0x0068a7a0, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_0068a7a0 {
+struct NodeBase {
+    NodeBase* mpNodeRight;
+    NodeBase* mpNodeLeft;
+    NodeBase* mpNodeParent;
+    char      mnColor;
+};
+NodeBase* __cdecl RBTreeIncrement(const NodeBase* pNode);           // 0x00921580
+NodeBase* __cdecl RBTreeDecrement(const NodeBase* pNode);           // 0x009215c0
+void __cdecl RBTreeErase(NodeBase* pNode, NodeBase* pAnchor);       // 0x00921880
+void __cdecl operator delete(void* p);                              // 0x00f47380
+struct Variant {
+    int            mnValue[4];
+    unsigned short mnType;          // +0x10
+    unsigned short mnFlags;
+    Variant() : mnType(0), mnFlags(0) {}
+    void Clear(int nFlags);                                         // 0x0093db80
+    ~Variant()
+    {
+        if (mnType & 4)
+            Clear(0);
+    }
+};
+struct Node : NodeBase {
+    int     mnKey;
+    Variant mValue;                 // +0x14
+};
+struct Iterator {
+    Node* mpNode;
+    explicit Iterator(Node* p) : mpNode(p) {}
+    Iterator(const Iterator& x) : mpNode(x.mpNode) {}
+    Iterator& operator++()
+    {
+        mpNode = (Node*)RBTreeIncrement(mpNode);
+        return *this;
+    }
+    Iterator& operator--()
+    {
+        mpNode = (Node*)RBTreeDecrement(mpNode);
+        return *this;
+    }
+};
+// eastl::map
+struct VariantMap {
+    int      mnCompare;             // +0x0c
+    NodeBase mAnchor;               // +0x10
+    unsigned mnSize;                // +0x20
+    unsigned size() const { return mnSize; }
+    Iterator end() { return Iterator((Node*)&mAnchor); }
+    void DoFreeNode(Node* pNode)
+    {
+        pNode->~Node();
+        operator delete((void*)pNode);
+    }
+    Iterator erase(Iterator position)
+    {
+        const Iterator itErase(position);
+        --mnSize;
+        ++position;
+        RBTreeErase(itErase.mpNode, &mAnchor);
+        DoFreeNode(itErase.mpNode);
+        return position;
+    }
+};
+struct ParameterMap {
+    virtual void Slot00() = 0;
+    virtual void Slot01() = 0;
+    virtual void Slot02() = 0;
+    virtual void Slot03() = 0;
+    virtual void Slot04() = 0;
+    virtual void Slot05() = 0;
+    virtual void Slot06() = 0;
+    virtual void Slot07() = 0;
+    virtual void Slot08() = 0;
+    virtual void Add(const Variant& value) = 0;                     // +0x24
+    int        mnData04[2];
+    VariantMap mParameters;         // +0x0c
+    void SetCount(unsigned n);
+};
+
+// @ 0x0068a7a0
+void ParameterMap::SetCount(unsigned n)
+{
+    while (mParameters.size() < n)
+        Add(Variant());
+    while (mParameters.size() > n)
+        mParameters.erase(--mParameters.end());
+}
+}  // namespace port_0068a7a0

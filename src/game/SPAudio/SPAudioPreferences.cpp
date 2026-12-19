@@ -168,29 +168,47 @@ unsigned char cAudioPreferences_s00a4_0cd0::IsMuted()
 }
 }}  // namespace SP::Audio
 
+struct Variant_00a412c0 {
+    uint32_t mData[4];
+    uint16_t mnFlags;   // +0x10
+    uint16_t mnType;   // +0x12
+    __forceinline Variant_00a412c0(const float& value)
+    {
+        mnFlags = 0;
+        mnType = 0;
+        ((Variant_s0042_7fd0*)this)->SetFloat(&value);
+    }
+    __forceinline ~Variant_00a412c0()
+    {
+        if (mnFlags & 4)
+            ((EA::Variant*)this)->Destruct(0);
+    }
+};
 // @ 0x00a412c0
 namespace SP { namespace Audio {
 void __stdcall cAudioPreferences_s00a4_0cd0::SetVolume(unsigned key, float value)
 {
-    cPropertyList_s00a4_0cd0* p = sPrefs;
-    if (!p) return;
-    if (key == 0x8BDD39EC) {
-        RecordEvent4(0x48d40dfa, 0x25df0108, value, 1);
-    } else if (key == 0x09A0474A) {
-        RecordEvent4(0x18af3b80, 0x25df0108, value, 1);
-    } else if (key == 0x3AF239C4) {
-        RecordEvent4(0xeafa4162, 0x25df0108, value, 1);
-        RecordEvent4(0x3db1ffe5, 0x25df0108, value, 1);
-        RecordEvent4(0x19c4e8ab, 0x25df0108, value, 1);
-    } else if (key == 0xADED51D5) {
-        RecordEvent4(0x419c2c6e, 0x25df0108, value, 1);
+    cPropertyList_s00a4_0cd0* const preferences = sPrefs;
+    if (preferences) {
+        switch (key) {
+        case 0x8BDD39EC:
+            RecordEvent4(0x48d40dfa, 0x25df0108, value, 1);
+            break;
+        case 0x09A0474A:
+            RecordEvent4(0x18af3b80, 0x25df0108, value, 1);
+            break;
+        case 0x3AF239C4:
+            RecordEvent4(0xeafa4162, 0x25df0108, value, 1);
+            RecordEvent4(0x3db1ffe5, 0x25df0108, value, 1);
+            RecordEvent4(0x19c4e8ab, 0x25df0108, value, 1);
+            break;
+        case 0xADED51D5:
+            RecordEvent4(0x419c2c6e, 0x25df0108, value, 1);
+            break;
+        }
+        Variant_00a412c0 variant(value);
+        preferences->SetProperty(key, (Variant_s00a4_0cd0*)&variant);
     }
-    Variant_s00a4_0cd0 v;
-    v.mTypeId = 0;
-    v.mFlags = 0;
-    ((Variant_s0042_7fd0*)&v)->SetFloat(&value);
-    p->SetProperty(key, &v);
-    if (v.mFlags & 4) ((EA::Variant*)&v)->Destruct(0);
 }
 }}  // namespace SP::Audio
 

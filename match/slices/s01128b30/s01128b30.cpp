@@ -502,36 +502,41 @@ hkGroupCollisionFilter::~hkGroupCollisionFilter()
 }
 
 // ---------------------------------------------------------------- 01129640 / 01129720 / 011297f0
-struct hkMotorAction {
-    char pad00[0x10];
+// hkUnaryAction: one body and the user data.
+struct hkUnaryAction {
+    hkUnaryAction(hkEntity* body, unsigned int userData);    // 0x0120b890
+    virtual ~hkUnaryAction();
+    char pad04[0xc];
     uint32_t m_userData;         // +0x10
     uint32_t m_pad14;            // +0x14
     hkpRigidBody* m_entity;      // +0x18
     char pad1c[4];
+};
+struct hkMotorAction : hkUnaryAction {
     hkVector4 m_axis;            // +0x20
     float     m_maxVelocity;     // +0x30
     float     m_strength;        // +0x34
     char      m_enabled;         // +0x38
     hkMotorAction(hkpRigidBody* body, const hkVector4& axis, float maxVelocity, float strength);
+    virtual ~hkMotorAction();
     void applyAction(const void* stepInfo);
     hkMotorAction* clone(const void* newEntities, const void* newPhantoms) const;
 };
 
-// hkUnaryAction constructor, a thiscall
-struct hkUnaryActionStub { void ctor(hkEntity* body, unsigned int ud); };   // 0x0120b890
-
+static inline float LengthSquared(const hkVector4& v) { return v.x * v.x + v.y * v.y + v.z * v.z + v.w * v.w; }
+static inline void CopyVector(hkVector4& out, const hkVector4& in) { out.x = in.x; out.y = in.y; out.z = in.z; out.w = in.w; }
 // @ 0x01129640
 hkMotorAction::hkMotorAction(hkpRigidBody* body, const hkVector4& axis,
                              float maxVelocity, float strength)
+    : hkUnaryAction((hkEntity*)(void*)body, 0)
 {
-    ((hkUnaryActionStub*)this)->ctor((hkEntity*)(void*)body, 0);
-    m_axis = axis;
+    CopyVector(m_axis, axis);
     m_maxVelocity = maxVelocity;
     m_strength = strength;
     m_enabled = 1;
 
-    float lenSq = m_axis.x * m_axis.x + m_axis.y * m_axis.y + m_axis.z * m_axis.z + m_axis.w * m_axis.w;
-    float s = (lenSq == 0.0f) ? 0.0f : 1.0f / hkSqrtX87(lenSq);
+    float lenSq = LengthSquared(m_axis);
+    const float s = (lenSq != 0.0f) ? 1.0f / (float)sqrt(lenSq) : 0.0f;
     m_axis.x = s * m_axis.x;
     m_axis.y = s * m_axis.y;
     m_axis.z = s * m_axis.z;

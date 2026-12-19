@@ -354,50 +354,6 @@ void UpdateFootsteps(void* manager, creature_instance_data* creature)
     }
 }
 
-// ---------------------------------------------------------------- EASTL hashtable lookup
-// @ 0x009a6dd0
-EapdRange EapdHashTable::equal_range(const uint32& key)
-{
-    EapdHashNode** const buckets = this->mpBucketArray;
-    EapdHashNode** const bucket = &buckets[key % this->mnBucketCount];
-    EapdHashNode* node = *bucket;
-    while (node != 0) {
-        if (key == node->mKey)
-            break;
-        node = node->mpNext;
-    }
-
-    EapdRange result;
-    if (node == 0) {
-        _ReadWriteBarrier();
-        EapdHashNode** const endBucket = &this->mpBucketArray[this->mnBucketCount];
-        EapdHashNode* const endNode = *endBucket;
-        result.first.mpNode = endNode;
-        result.first.mpBucket = endBucket;
-        result.second.mpNode = endNode;
-        result.second.mpBucket = endBucket;
-        return result;
-    }
-
-    EapdHashNode* next = node->mpNext;
-    while (next != 0 && key == next->mKey)
-        next = next->mpNext;
-
-    EapdHashNode** nextBucket = bucket;
-    if (next == 0) {
-        nextBucket = bucket + 1;
-        while (*nextBucket == 0)
-            ++nextBucket;
-        next = *nextBucket;
-    }
-
-    result.first.mpNode = node;
-    result.first.mpBucket = bucket;
-    result.second.mpNode = next;
-    result.second.mpBucket = nextBucket;
-    return result;
-}
-
 // ---------------------------------------------------------------- event dispatch
 // Raw animation-event payload laid out by the animation resource (uint32 slots; the
 // slot indices below follow the disassembly's [eventData + 4*index] accesses).
@@ -722,3 +678,71 @@ void __cdecl HandleEventType(void* param1, creature_instance_data* param2,
         return;
     }
 }
+
+// ---------------------------------------------------------------------------
+// 0x009a6dd0: the same code as 0x009a6dd0, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_009a6dd0 {
+typedef unsigned Key;
+struct Node {
+    Key   first;
+    int   second;
+    Node* mpNext;                   // +0x08
+};
+struct Iterator {
+    Node*  mpNode;
+    Node** mpBucket;
+    explicit Iterator(Node** pBucket) : mpNode(*pBucket), mpBucket(pBucket) {}
+    Iterator(Node* pNode, Node** pBucket) : mpNode(pNode), mpBucket(pBucket) {}
+    Iterator(const Iterator& x) : mpNode(x.mpNode), mpBucket(x.mpBucket) {}
+    void increment_bucket()
+    {
+        ++mpBucket;
+        while (*mpBucket == 0)
+            ++mpBucket;
+        mpNode = *mpBucket;
+    }
+};
+struct Range {
+    Iterator first;
+    Iterator second;
+    Range(const Iterator& a, const Iterator& b) : first(a), second(b) {}
+};
+// eastl::hashtable
+struct ItemTable {
+    int    mnHash;
+    Node** mpBucketArray;           // +0x04
+    int    mnBucketCount;           // +0x08
+    static unsigned Hash(const Key& k) { return k; }
+    static Node* DoFindNode(Node* pNode, const Key& k, unsigned)
+    {
+        for (; pNode; pNode = pNode->mpNext) {
+            if (k == pNode->first)
+                return pNode;
+        }
+        return 0;
+    }
+    Iterator end() { return Iterator(mpBucketArray + mnBucketCount); }
+    Range equal_range(const Key& k);
+};
+
+// @ 0x009a6dd0
+Range ItemTable::equal_range(const Key& k)
+{
+    const unsigned c = Hash(k);
+    Node** const pHead = mpBucketArray + c % (unsigned)mnBucketCount;
+    Node* const pNode = DoFindNode(*pHead, k, c);
+    if (pNode) {
+        Node* p = pNode->mpNext;
+        for (; p; p = p->mpNext) {
+            if (!(k == p->first))
+                break;
+        }
+        Iterator last(p, pHead);
+        if (!last.mpNode)
+            last.increment_bucket();
+        return Range(Iterator(pNode, pHead), last);
+    }
+    return Range(end(), end());
+}
+}  // namespace port_009a6dd0

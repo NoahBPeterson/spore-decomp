@@ -848,31 +848,120 @@ void Cmd_ecb0::Execute(void* args)
     }
 }
 
+struct CheatHandler_0067ed00 {
+    int mData[8];
+    CheatHandler_0067ed00(CheatMgr* manager);   // 0x0067e9a0
+    static void* operator new(size_t size, const char* name) { return ::operator new(size, name, 0, 0, 0, 0); }
+    static void operator delete(void* memory, const char* name);
+};
+struct CheatConsole_0067ed00 {
+    int mData[10];
+    CheatConsole_0067ed00(const char* name, CheatMgr* manager);   // 0x0067e100
+    static void* operator new(size_t size, const char* name) { return ::operator new(size, name, 0, 0, 0, 0); }
+    static void operator delete(void* memory, const char* name);
+};
+struct CheatParser_0067ed00 {
+    virtual void AddRef();   // +0x00
+    virtual void Release();   // +0x04
+    virtual void Init();   // +0x08
+    virtual void Slot3();
+    virtual void Slot4();
+    virtual void Slot5();
+    virtual void Slot6();
+    virtual void Slot7();
+    virtual void Slot8();
+    virtual void Slot9();
+    virtual void Slot10();
+    virtual void Slot11();
+    virtual void Start();   // +0x30
+    virtual void Slot13();
+    virtual void Slot14();
+    virtual void Slot15();
+    virtual void Slot16();
+    virtual void Slot17();
+    virtual void Slot18();
+    virtual void Slot19();
+    virtual void Slot20();
+    virtual void Slot21();
+    virtual void Slot22();
+    virtual void Slot23();
+    virtual void Slot24();
+    virtual void Slot25();
+    virtual void Slot26();
+    virtual void Slot27();
+    virtual void Slot28();
+    virtual void Slot29();
+    virtual void Slot30();
+    virtual void Slot31();
+    virtual void Slot32();
+    virtual void Slot33();
+    virtual void Slot34();
+    virtual void Slot35();
+    virtual void Slot36();
+    virtual void Slot37();
+    virtual void Slot38();
+    virtual void Slot39();
+    virtual void Slot40();
+    virtual void Slot41();
+    virtual void Slot42();
+    virtual void Slot43();
+    virtual void Slot44();
+    virtual void Slot45();
+    virtual void Slot46();
+    virtual void SetHandler(CheatHandler_0067ed00* handler);   // +0xbc
+};
+struct CheatTrace_0067ed00 {
+    virtual void Slot0();
+    virtual void Slot1();
+    virtual void Slot2();
+    virtual void Slot3();
+    virtual void Slot4();
+    virtual void Slot5();
+    virtual void Slot6();
+    virtual void AddConsole(CheatConsole_0067ed00* console);   // +0x1c
+    virtual void Slot8();
+    virtual void Slot9();
+    virtual void Slot10();
+    virtual void Slot11();
+    virtual void Configure(const char* console, const char* name, int level);   // +0x30
+};
+struct CheatParserRef_0067ed00 {
+    CheatParser_0067ed00* mpObject;
+    CheatParserRef_0067ed00& operator=(CheatParser_0067ed00* object)
+    {
+        if (object != mpObject) {
+            CheatParser_0067ed00* const old = mpObject;
+            if (object)
+                object->AddRef();
+            mpObject = object;
+            if (old)
+                old->Release();
+        }
+        return *this;
+    }
+    CheatParser_0067ed00* operator->() const { return mpObject; }
+    operator CheatParser_0067ed00*() const { return mpObject; }
+    bool operator!() const { return mpObject == 0; }
+};
 // @ 0x0067ed00
 bool CheatMgr::Init()
 {
-    if (mParser.p)
-        return false;
-    void* np = CreateParser();
-    void* old = mParser.p;
-    if (np != old) {                      // AutoRefCount assignment
-        if (np) TC0(void, np, 0);
-        mParser.p = np;
-        if (old) TC0(void, old, 4);
+    CheatParserRef_0067ed00& parser = (CheatParserRef_0067ed00&)mParser;
+    if ((CheatParser_0067ed00*)parser == 0) {
+        parser = (CheatParser_0067ed00*)CreateParser();
+        parser->Init();
+        ((cCheatManager*)this)->AddBuiltInCheats();
+        parser->SetHandler(new ("App/CheatManager") CheatHandler_0067ed00(this));
+        parser->Start();
+        CheatTrace_0067ed00* const trace = (CheatTrace_0067ed00*)EA::Trace::GetServer();
+        if (trace) {
+            trace->AddConsole(new ("App/CheatManager") CheatConsole_0067ed00("AppConsole", this));
+            trace->Configure("AppConsole", 0, 100);
+            trace->Configure("AppConsole", "Console", 1);
+        }
+        return true;
     }
-    TC0(void, mParser.p, 8);
-    ((cCheatManager*)this)->AddBuiltInCheats();
-    AppCheatHandler* h = new("App/CheatManager", 0, 0, 0, 0) AppCheatHandler(this);
-    TC1(void, mParser.p, 0xbc, AppCheatHandler*, h);
-    TC0(void, mParser.p, 0x30);
-    void* tr = EA::Trace::GetServer();
-    if (tr) {
-        AppCheatConsole* c = new("App/CheatManager", 0, 0, 0, 0) AppCheatConsole("AppConsole", this);
-        TC1(void, tr, 0x1c, AppCheatConsole*, c);
-        TC3(void, tr, 0x30, const char*, "AppConsole", int, 0, int, 100);
-        TC3(void, tr, 0x30, const char*, "AppConsole", const char*, "Console", int, 1);
-    }
-    return true;
+    return false;
 }
 
 // @ 0x0067ee60

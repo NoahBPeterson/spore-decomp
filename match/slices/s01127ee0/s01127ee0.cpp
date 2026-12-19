@@ -107,6 +107,11 @@ class hkRigidBody { public:
 
     void setPositionAndRotation(const hkVector4& position, const hkQuaternion& rotation);  // 0x01087860
     void activate();                                                                        // 0x01088ae0
+    __forceinline void applyForce(float deltaTime, const hkVector4& force, const hkVector4& point)
+    {
+        activate();
+        m_motion->applyForce(deltaTime, force, point);
+    }
     void getPointVelocity(const hkVector4& point, hkVector4& velocity) const;              // 0x0108cf90
 };
 
@@ -387,73 +392,71 @@ hkSpringAction::hkSpringAction(hkEntity* a, hkEntity* b, unsigned int userData)
     onExtension = flag;
 }
 
+// The volatile reads make each lane load before it is scaled, as in the original.
+static __forceinline void ScaleInto(hkVector4& out, float s, const hkVector4& v)
+{
+	out.x = *(const volatile float*)&v.x * s;
+	out.y = *(const volatile float*)&v.y * s;
+	out.z = *(const volatile float*)&v.z * s;
+	out.w = *(const volatile float*)&v.w * s;
+}
+static __forceinline void SubInto(hkVector4& out, const hkVector4& a, const hkVector4& b)
+{
+	out.x = a.x - b.x;
+	out.y = a.y - b.y;
+	out.z = a.z - b.z;
+	out.w = a.w - b.w;
+}
+static __forceinline void Scale(hkVector4& v, float s)
+{
+    v.x = v.x * s;
+    v.y = v.y * s;
+    v.z = v.z * s;
+    v.w = v.w * s;
+}
 // @ 0x01128640 -- behaviourally-faithful reconstruction (not byte-exact).
 void hkSpringAction::applyAction(const hkStepInfo& stepInfo)
 {
-    hkRigidBody* ea = m_entityA;
-    hkRigidBody* eb = m_entityB;
+    hkRigidBody* const a = m_entityA;
+    hkRigidBody* const b = m_entityB;
+    __declspec(align(16)) hkVector4 pointA;
+    pointA.setTransformedPos(a->m_motion->m_transform, m_positionAinA);
+    __declspec(align(16)) hkVector4 pointB;
+    pointB.setTransformedPos(b->m_motion->m_transform, m_positionBinB);
 
-    hkVector4 pointA, pointB;
-    pointA.setTransformedPos(ea->m_motion->m_transform, m_positionAinA);
-    pointB.setTransformedPos(eb->m_motion->m_transform, m_positionBinB);
+    __declspec(align(16)) hkVector4 direction;
+    SubInto(direction, pointB, pointA);
+    float length;
+    {
+        float t = direction.z * direction.z;
+        t += direction.y * direction.y;
+        t += direction.x * direction.x;
+        length = sqrtf(t);
+    }
+    if (length < 0.001f)
+        return;
+    Scale(direction, 1.0f / length);
 
-    // X87-PRECISION: the four delta components stay in registers while the
-    // squared length is accumulated.
-    hkX87Real dx = (hkX87Real)pointB.x - pointA.x;
-    hkX87Real dy = (hkX87Real)pointB.y - pointA.y;
-    hkX87Real dz = (hkX87Real)pointB.z - pointA.z;
-    hkX87Real dw = (hkX87Real)pointB.w - pointA.w;
-    hkX87Real len2 = (dz * dz + dy * dy) + dx * dx;
-    float length = (float)sqrt((double)len2);
-    // Retail returns for length <= 0.001 but keeps going for an unordered (NaN)
-    // compare, so the guard is a plain "<=" test.
-    if (length <= 0.001f)
+    if (!onCompression && length < m_restLength)
+        return;
+    if (!onExtension && length > m_restLength)
         return;
 
-    // X87-PRECISION: the reciprocal length is kept on the x87 stack; each
-    // normalized component is rounded once, at its store.
-    hkX87Real invLen = (hkX87Real)1.0f / (hkX87Real)length;
-    hkVector4 dir;
-    dir.x = (float)(dx * invLen);
-    dir.y = (float)(dy * invLen);
-    dir.z = (float)(dz * invLen);
-    dir.w = (float)(dw * invLen);
-
-    // Retail skips the spring at exactly the rest length in both directions
-    // (compression needs length > restLength, extension needs length < restLength),
-    // and keeps going on an unordered compare.
-    if (!onCompression && !(length > m_restLength))
-        return;
-    if (!onExtension && !(length < m_restLength))
-        return;
-
-    hkVector4 velA, velB;
-    ea->getPointVelocity(pointA, velA);
-    eb->getPointVelocity(pointB, velB);
-
-    hkX87Real rx = (hkX87Real)velB.x - velA.x;
-    hkX87Real ry = (hkX87Real)velB.y - velA.y;
-    hkX87Real rz = (hkX87Real)velB.z - velA.z;
-
-    float force = (float)(((rz * dir.z + ry * dir.y) + rx * dir.x) * m_damping
-                          + ((hkX87Real)length - m_restLength) * m_strength);
-
-    hkX87Real negForce = -(hkX87Real)force;
-    m_lastForce.x = (float)((hkX87Real)dir.x * negForce);
-    m_lastForce.y = (float)((hkX87Real)dir.y * negForce);
-    m_lastForce.z = (float)((hkX87Real)dir.z * negForce);
-    m_lastForce.w = (float)((hkX87Real)dir.w * negForce);
-
-    eb->activate();
-    eb->m_motion->applyForce(stepInfo.m_deltaTime, m_lastForce, pointB);
-
-    m_lastForce.x = (float)((hkX87Real)dir.x * force);
-    m_lastForce.y = (float)((hkX87Real)dir.y * force);
-    m_lastForce.z = (float)((hkX87Real)dir.z * force);
-    m_lastForce.w = (float)((hkX87Real)dir.w * force);
-
-    ea->activate();
-    ea->m_motion->applyForce(stepInfo.m_deltaTime, m_lastForce, pointA);
+    __declspec(align(16)) hkVector4 velocityA;
+    a->getPointVelocity(pointA, velocityA);
+    __declspec(align(16)) hkVector4 velocityB;
+    b->getPointVelocity(pointB, velocityB);
+    __declspec(align(16)) hkVector4 relative;
+    relative.x = velocityB.x - velocityA.x;
+    relative.y = velocityB.y - velocityA.y;
+    relative.z = velocityB.z - velocityA.z;
+    const float force = (relative.z * direction.z + relative.y * direction.y + relative.x * direction.x) * m_damping
+                      + (length - m_restLength) * m_strength;
+    hkVector4& lastForce = m_lastForce;
+    ScaleInto(lastForce, -force, direction);
+    b->applyForce(stepInfo.m_deltaTime, lastForce, pointB);
+    ScaleInto(lastForce, force, direction);
+    a->applyForce(stepInfo.m_deltaTime, lastForce, pointA);
 }
 
 // @ 0x01128850 -- behaviourally-faithful reconstruction (not byte-exact).

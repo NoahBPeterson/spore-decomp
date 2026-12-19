@@ -673,43 +673,6 @@ HintIter HintTree::DoInsertValue(HintIter position, const HintValue& value, Hint
 }
 }   // namespace hint_009a3da0
 
-// Erase up to `limit` entries whose key owner equals `key` (first tree key field).
-// @ 0x009a3f50
-unsigned nSPCreatureAnim::FUN_009a3f50(int key, unsigned limit)
-{
-    unsigned savedEcx;
-    __asm { mov savedEcx, ecx }
-    unsigned count = 0;
-    if (key != 0) {
-        if (g_animCacheMgr != 0)
-            count = g_animCacheMgr->FUN_009aba80((void*)key, limit);
-        if ((g_animTreeB != 0) && (count < limit)) {
-            AnimNodeB* const head = (AnimNodeB*)&g_animTreeB->mAnchor;
-            AnimNodeB* node = (AnimNodeB*)head->mpNodeLeft;
-            while (node != head) {
-                if (node->mpOwner == (void*)key) {
-                    g_animTreeB->mnSize -= 1;
-                    AnimNodeB* next = (AnimNodeB*)FUN_00921580(node);
-                    FUN_00921880(node, (AnimNode*)head);
-                    if (node->mpValue != 0)
-                        ((animation_bind_record*)node->mpValue)->Release();
-                    if (node->mpOwner != 0)
-                        ((creature_static_data*)node->mpOwner)->Release();
-                    operator_delete(node);
-                    count += 1;
-                    if (count == limit)
-                        break;
-                    node = next;
-                } else {
-                    node = (AnimNodeB*)FUN_00921580(node);
-                }
-            }
-        }
-    }
-    __asm { mov ecx, savedEcx }
-    return count;
-}
-
 // Erase up to `limit` cached entries belonging to `data`: first the (owner,id) tree
 // entries whose id matches, then the hash-keyed tree entries whose animation data
 // pointer matches (adjusting the global byte counter).
@@ -1108,3 +1071,99 @@ int& Map::operator[](const MapKey& key)
     return it->second;
 }
 }  // namespace port_009a4390
+
+// ---------------------------------------------------------------------------
+// 0x009a3f50: the same code as 0x009a3f50, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_009a3f50 {
+struct NodeBase;
+struct Object { void Release(); };                                 // 0x009c26a0
+struct Track { void Release(); };                                  // 0x0099f0b0
+NodeBase* __cdecl RBTreeIncrement(const NodeBase* pNode);           // 0x00921580
+void __cdecl RBTreeErase(NodeBase* pNode, NodeBase* pAnchor);       // 0x00921880
+void __cdecl operator delete(void* p);                              // 0x00f47380
+struct ObjectRef {
+    Object* mpObject;
+    ~ObjectRef() { if (mpObject) mpObject->Release(); }
+};
+struct TrackRef {
+    Track* mpTrack;
+    ~TrackRef() { if (mpTrack) mpTrack->Release(); }
+};
+struct Key {
+    ObjectRef mObject;
+    int       mnId;
+};
+struct Value {
+    Key      first;
+    TrackRef second;                // +0x08
+    __forceinline ~Value() {}
+};
+struct Node {
+    int   mnBase[4];
+    Value mValue;                   // +0x10
+};
+struct Iterator {
+    Node* mpNode;
+    explicit Iterator(Node* p) : mpNode(p) {}
+    Value* operator->() const { return &mpNode->mValue; }
+    Iterator& operator++()
+    {
+        mpNode = (Node*)RBTreeIncrement((const NodeBase*)mpNode);
+        return *this;
+    }
+    bool operator!=(const Iterator& x) const { return mpNode != x.mpNode; }
+};
+// eastl::map
+struct EntryMap {
+    int   mnCompare;
+    Node* mpRight;                  // +0x04
+    Node* mpLeft;
+    int   mnData0c[2];
+    int   mnSize;                   // +0x14
+    Iterator begin() { return Iterator(mpLeft); }
+    Iterator end() { return Iterator((Node*)&mpRight); }
+    void DoFreeNode(Node* pNode)
+    {
+        delete pNode;
+    }
+    __forceinline Iterator erase(Iterator position)
+    {
+        const Iterator itErase(position);
+        --mnSize;
+        ++position;
+        RBTreeErase((NodeBase*)itErase.mpNode, (NodeBase*)&mpRight);
+        DoFreeNode(itErase.mpNode);
+        return position;
+    }
+};
+struct BakedManager { unsigned EraseEntries(Object* pObject, unsigned nLimit); };                                   // 0x009aba80
+extern BakedManager* gpBaked;                                       // 0x0166c084
+extern EntryMap* gpEntries;                                         // 0x0166c05c
+unsigned __cdecl EraseAllEntries(Object* pObject, unsigned nLimit);
+
+// @ 0x009a3f50
+unsigned __cdecl EraseAllEntries(Object* pObject, unsigned nLimit)
+{
+    unsigned nErased = 0;
+    if (pObject) {
+        if (gpBaked)
+            nErased = gpBaked->EraseEntries(pObject, nLimit);
+        if (gpEntries && nErased < nLimit) {
+            Iterator it = gpEntries->begin();
+            const Iterator itEnd = gpEntries->end();
+            while (it != itEnd) {
+                if (it->first.mObject.mpObject == pObject) {
+                    it = gpEntries->erase(it);
+                    ++nErased;
+                    if (nErased == nLimit)
+                        break;
+                }
+                else
+                    ++it;
+            }
+        }
+    }
+    return nErased;
+}
+}  // namespace port_009a3f50

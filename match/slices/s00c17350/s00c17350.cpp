@@ -265,29 +265,6 @@ uint32_t cSPCreatureBase::CreateBodyEffectChecked2(bool flag, uint32_t kind, uin
 }
 
 // ---------------------------------------------------------------------------
-// 0x00c17350  drop the style entry for `key` from whichever table holds it
-// ---------------------------------------------------------------------------
-// @ 0x00c17350
-bool __fastcall TextStyleRemove(cTextStyleManager* self, int, uint32_t key, void* arg)
-{
-    cListIterator it;
-    self->mLookup.Find(&it, &key);
-    if (it.mpNode != self->mLookup.mpBuckets[self->mLookup.mBucketIndex]) {
-        ((cStyleValue*)it.mpNode->mpValue)->v0c(arg);
-        self->mLookup.Erase(&it, it);
-        return true;
-    }
-
-    self->mSecondary.Find(&it, &key);
-    if (it.mpNode != self->mSecondary.mpBuckets[self->mSecondary.mBucketIndex]) {
-        ((cStyleValue*)it.mpNode->mpValue)->v0c(arg);
-        self->mSecondary.Erase(&it, it);
-        return true;
-    }
-    return false;
-}
-
-// ---------------------------------------------------------------------------
 // 0x00c17420  enumerate the body parts of `kind` into `out` (up to `max`)
 // ---------------------------------------------------------------------------
 // @ 0x00c17420
@@ -499,3 +476,96 @@ bool cSPCreatureBase::GetBodyPartPosition(float* outPos, uint32_t kind, bool wor
     outPos[2] *= xf.mScale;
     return true;
 }
+
+// ---------------------------------------------------------------------------
+// 0x00c17350: the same code as 0x00c17350, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00c17350 {
+struct Style {
+    virtual void Slot00() = 0;
+    virtual void Slot01() = 0;
+    virtual void Slot02() = 0;
+    virtual void Remove(void* pOwner) = 0;                          // +0x0c
+};
+struct Node {
+    unsigned  first;
+    Style*  second;                    // +0x04
+    Node* mpNext;
+};
+struct Iterator {
+    Node*  mpNode;
+    Node** mpBucket;
+    Iterator() {}
+    explicit Iterator(Node** pBucket) : mpNode(*pBucket), mpBucket(pBucket) {}
+    Iterator(Node* pNode, Node** pBucket) : mpNode(pNode), mpBucket(pBucket) {}
+    Iterator(const Iterator& x) : mpNode(x.mpNode), mpBucket(x.mpBucket) {}
+    Node* operator->() const { return mpNode; }
+};
+static inline bool operator==(const Iterator& a, const Iterator& b) { return a.mpNode == b.mpNode; }
+static inline bool operator!=(const Iterator& a, const Iterator& b) { return a.mpNode != b.mpNode; }
+// eastl::hash_map
+struct HashMap {
+    int    mnHash;
+    Node** mpBucketArray;           // +0x04
+    int    mnBucketCount;           // +0x08
+    int    mnElementCount;          // +0x0c
+    __declspec(noinline) Iterator find(const unsigned& key)                 // 0x00645ed0
+    {
+        const unsigned n = (unsigned)key % (unsigned)mnBucketCount;
+        Node* pNode = mpBucketArray[n];
+        while (pNode && !(pNode->first == key))
+            pNode = pNode->mpNext;
+        return pNode ? Iterator(pNode, mpBucketArray + n) : Iterator(mpBucketArray[mnBucketCount], mpBucketArray + mnBucketCount);
+    }
+    Iterator end() { return Iterator(mpBucketArray + mnBucketCount); }
+    // The body is here, as in the original template: cl then knows what the call leaves alone.
+    __declspec(noinline) Iterator erase(Iterator position)          // 0x00d2c9f0
+    {
+        Iterator itNext(position);
+        itNext.mpNode = itNext.mpNode->mpNext;
+        while (itNext.mpNode == 0)
+            itNext.mpNode = *++itNext.mpBucket;
+        Node* pNode = *position.mpBucket;
+        if (pNode == position.mpNode) {
+            *position.mpBucket = pNode->mpNext;
+        }
+        else {
+            Node* pNext = pNode->mpNext;
+            while (pNext != position.mpNode) {
+                pNode = pNext;
+                pNext = pNode->mpNext;
+            }
+            pNode->mpNext = pNext->mpNext;
+        }
+        FreeNode(position.mpNode);
+        --mnElementCount;
+        return itNext;
+    }
+    static void FreeNode(Node* pNode);
+    char mnData10[0x90];
+};
+struct TextStyles {
+    char    mnData00[0xcc8];
+    HashMap mStyles;                // +0xcc8
+    HashMap mOverrides;             // +0xd68
+    bool Remove(unsigned nId, void* pOwner);
+};
+
+// @ 0x00c17350
+bool TextStyles::Remove(unsigned nId, void* pOwner)
+{
+    Iterator it = mStyles.find(nId);
+    if (it != mStyles.end()) {
+        it->second->Remove(pOwner);
+        mStyles.erase(it);
+        return true;
+    }
+    it = mOverrides.find(nId);
+    if (it != mOverrides.end()) {
+        it->second->Remove(pOwner);
+        mOverrides.erase(it);
+        return true;
+    }
+    return false;
+}
+}  // namespace port_00c17350

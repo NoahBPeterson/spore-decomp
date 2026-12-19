@@ -27,3 +27,4 @@
 ../src/game/SPEditors/SPNameGenerator.cpp  ?GetName@cSPNameGenerator_s005e_cf80@@QAEPAXPAXI@Z  005ecf80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPNameGenerator.cpp  ?DoInsertFromIterator@?$vector_s005e_9440@V?$basic_string_s005e_9440@_WUallocator_s005e_9440@eastl@@@eastl@@Usp_vector_allocator_s005e_9440@2@@eastl@@QAEXPAV?$basic_string_s005e_9440@_WUallocator_s005e_9440@eastl@@@2@PBV32@1Uiterator_tag@2@@Z  005ea200  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPEditors/SPNameGenerator.cpp  ??0ChainRowCopy_005ea8f0@@QAE@ABU0@@Z  005ea8f0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPNameGenerator.cpp  ?LoadProperty@cSPNameGenerator@@QAE_NPAXIPAUWStrVec@@_N@Z  005ebe90  /O2 /MD /Gy /TP /Isrc/game/include

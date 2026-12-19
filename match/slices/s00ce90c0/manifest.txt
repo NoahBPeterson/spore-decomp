@@ -3,3 +3,5 @@ slices/s00ce90c0/s00ce90c0.cpp	?UpdateUI@CDS@@QAEXH@Z	00ce9590	/O2 /MD /Gy /TP /
 slices/s00ce90c0/s00ce90c0.cpp	?SetReticlesVisible@CDS@@QAEXE@Z	00ce96b0	/O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 slices/s00ce90c0/s00ce90c0.cpp	?ShutdownAll@CDS@@QAEXXZ	00ce97e0	/O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 slices/s00ce90c0/s00ce90c0.cpp	?FUN_00cea030@@YIPAXPAX0PAPAX@Z	00cea030	/O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+slices/s00ce90c0/s00ce90c0.cpp  ?UpdateContinent@CityDisplay@port_00ce9d30@@QAEXPBUVector3@2@@Z  00ce9d30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+slices/s00ce90c0/s00ce90c0.cpp  ?SelectVehicle@CityDisplay@port_00ce9b70@@QAEXPAUVehicle@2@_NE@Z  00ce9b70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

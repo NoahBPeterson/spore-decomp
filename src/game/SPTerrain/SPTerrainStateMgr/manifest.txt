@@ -17,3 +17,4 @@
 ../src/game/SPTerrain/SPTerrainStateMgr.cpp  ?SetPosition@TerrainMgr_s00fbacb0@@QAEXABV?$Vector3Template@M$0A@@fpu@math@rw@@@Z  00fbacb0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainStateMgr.cpp  ?UpdateFromDefinition@cTerrainStateMgr_00fbc130@@QAEXPAVcPropertyList@SP@@@Z  00fbc130  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainStateMgr.cpp  ?DestroySubObjects@cTerrainStateMgr_00fbc130@@QAEXXZ  00fbcd80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPTerrain/SPTerrainStateMgr.cpp  ??1TerrainStateMgrLayout@@QAE@XZ  00fbe4f0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include

@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-0088c0d0 149 /O2 /MD /Gy /EHsc /TP: regalloc: complete pair<const wstring, wstring> ctor (two inlined wstring copy constructions: zero three pointers, AllocateSelf(n+1) 0x00429760, memmove 0x011e0744,

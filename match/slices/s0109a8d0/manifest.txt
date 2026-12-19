@@ -4,3 +4,4 @@ slices/s0109a8d0/s0109a8d0.cpp  ?recoverFromStepFailure@hkDiscreteSimulation@@UA
 slices/s0109a8d0/s0109a8d0.cpp  ?FUN_0109ae00@@YGXPAPAUStepRec@@@Z  0109ae00  /vc71 /O2 /MD /Gy /EHsc /TP
 slices/s0109a8d0/s0109a8d0.cpp  ?FUN_0109ae80@@YA?AVhkBool@@PAE0@Z  0109ae80  /vc71 /O2 /MD /Gy /EHsc /TP
 slices/s0109a8d0/s0109a8d0.cpp  ?stepDeltaTime@hkDiscreteSimulation@@UAEIPAVhkWorld@@MM@Z  0109a8d0  /vc71 /O2 /MD /Gy /EHsc /TP
+slices/s0109a8d0/s0109a8d0.cpp  ?insert@WorldOpArray@@QAEXHPAU1@@Z  0109aed0  /vc71 /O2 /MD /Gy /EHsc /TP

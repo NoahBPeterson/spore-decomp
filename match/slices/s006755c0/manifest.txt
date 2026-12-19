@@ -9,3 +9,4 @@ slices/s006755c0/s006755c0.cpp  ?FUN_006755C0@SaveSubject@@QAEHPAUISaveStream@@@
 slices/s006755c0/s006755c0.cpp  ?FUN_00676140@@YAXPAUIPropWriter@@PAUUIntHashTable@@@Z  00676140  /O2 /MD /Gy /TP /arch:SSE
 slices/s006755c0/s006755c0.cpp  ??$WriteVector@U?$Set@U?$TypedValue@U?$ValueType@I@ContainerWriter@@@ContainerWriter@@@ContainerWriter@@@ContainerWriter@@YA_NPAUWriter@0@PBDPBU?$Range@$$CBI@0@@Z  00675ff0  /O2 /MD /Gy /TP /arch:SSE
 slices/s006755c0/s006755c0.cpp  ??$WriteContents@U?$Set@U?$TypedValue@U?$ValueType@I@ContainerWriter@@@ContainerWriter@@@ContainerWriter@@U?$HashTable@I@2@@ContainerWriter@@YA_NPAUWriter@0@PBDPBU?$HashTable@I@0@@Z  006761f0  /O2 /MD /Gy /TP /arch:SSE
+slices/s006755c0/s006755c0.cpp  ??0SaveArea@port_006763e0@@QAE@XZ  006763e0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include

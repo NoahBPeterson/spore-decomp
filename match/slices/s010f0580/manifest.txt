@@ -2,3 +2,4 @@
 slices/s010f0580/s010f0580.cpp  ?hkLs_updateManifold@@YAXPAUhkAgentNnEntry@@AAUhkProcessCollisionInput@@@Z  010f0580  /O2 /MD /Gy /TP /vc71
 slices/s010f0580/s010f0580.cpp  ?addToiEvent@hkContinuousSimulation@@QAEXPAUhkProcessCollisionInput@@PAUhkAgentNnEntry@@@Z  010f0b00  /O2 /MD /Gy /TP /vc71
 slices/s010f0580/s010f0580.cpp  _hkLs_copyVelocitiesToAccumulators  010f0790  /O2 /MD /Gy /TP /vc71
+slices/s010f0580/s010f0580.cpp  ?hkLs_updateEntityManifolds@@YAXPAUhkEntity@@W4ConstraintPriority@hkConstraintInstance@@AAUhkProcessCollisionInput@@MAAV?$hkFixedArray@E@@@Z  010f0d60  /O2 /MD /Gy /TP /vc71

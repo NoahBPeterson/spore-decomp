@@ -223,58 +223,99 @@ void RWTexResource::InitTextureResources()
     }
     ((Stream*)&rd)->DestroyA();}
 
+struct TextureKey_009983d0 {
+    unsigned int mInstance;
+    unsigned int mType;
+    unsigned int mGroup;
+};
+struct TextureRecord_009983d0 {
+    virtual void Slot0();
+    virtual void AddRef();   // +0x04
+    virtual void Release();   // +0x08
+    virtual void Slot3();
+    virtual const TextureKey_009983d0& GetKey();   // +0x10
+    virtual void Slot5();
+    virtual void* GetStream();   // +0x18
+    virtual void Slot7();
+    virtual void Close();   // +0x20
+};
+struct TextureRecordRef_009983d0 {
+    TextureRecord_009983d0* mpObject;
+    TextureRecordRef_009983d0& operator=(TextureRecord_009983d0* object)
+    {
+        if (object != mpObject) {
+            TextureRecord_009983d0* const old = mpObject;
+            if (object)
+                object->AddRef();
+            mpObject = object;
+            if (old)
+                old->Release();
+        }
+        return *this;
+    }
+};
+struct TextureResource_009983d0 {
+    int mData[4];
+    TextureKey_009983d0 mKey;   // +0x10
+    TextureRecordRef_009983d0 mpRecord;   // +0x1c
+    int mnWidth;   // +0x20
+    int mnHeight;   // +0x24
+    int mnTextureWidth;   // +0x28
+    int mnTextureHeight;   // +0x2c
+};
+struct TextureContainer_009983d0 {
+    virtual void Slot0();
+    virtual void Slot1();
+    virtual void Slot2();
+    virtual TextureResource_009983d0* GetInterface(unsigned int type);   // +0x0c
+};
+struct ImageReader_009983d0 {
+    int mData[5];
+    ImageReader_009983d0();   // 0x0087cde0
+    ~ImageReader_009983d0();   // 0x0087d070
+    bool Open(void* stream);   // 0x0087ce00
+    bool ReadHeader(unsigned int type, int* format);   // 0x0087d0b0
+    ImgInfo* GetImage(int level);   // 0x0087ced0
+    void FreeImage(ImgInfo* image);   // 0x0087cef0
+};
 // @ 0x009983d0
 bool EA::UTFWinTools::RWTextureFactory::ReadResource(EA::ResourceMan::Record * reader, EA::ResourceMan::Resource * container, void * a3, unsigned int a4)
 {
-    int a3_v = (int)a3;
-    int* i1 = VF(reader, 0x10, int*(__thiscall*)(void*))(reader);
-    unsigned base = (unsigned)i1[1] - 0x2f7d0000;
-    if (container == 0)
-        return false;
-    char* t = (char*)VF(container, 0xc, void*(__thiscall*)(void*, unsigned))(container, 0xef7d16e1);
-    if (t == 0)
-        return false;
-    int* i2 = VF(reader, 0x10, int*(__thiscall*)(void*))(reader);
-    int keep = i2[1];
-    *(int*)(t + 0x10) = i2[0];
-    *(int*)(t + 0x14) = a4;
-    *(int*)(t + 0x18) = i2[2];
-    void* old = *(void**)(t + 0x1c);
-    if (reader != old) {
-        VF(reader, 4, void(__thiscall*)(void*))(reader);
-        *(void**)(t + 0x1c) = reader;
-        if (old)
-            VF(old, 8, void(__thiscall*)(void*))(old);
-    }
-    VF(reader, 0x20, void(__thiscall*)(void*))(reader);
-    ImgReader rd;
-    Stream_CtorA((Stream*)&rd);
-    if (((Stream*)&rd)->AttachA(VF(reader, 0x18, void*(__thiscall*)(void*))(reader))) {
-        int info[4];
-        if (rd.Init(base, info)) {
-            ImgInfo* img = ((ImgInfo*)((::Stream*)&rd)->CallA(0));
-            if (img) {
-                *(int*)(t + 0x20) = img->w;
-                *(int*)(t + 0x24) = img->h;
-                unsigned hw, hh;
-                if (mForcePow2Textures) {
-                    hw = FUN_009980d0(img->w * 2 - 1);
-                    *(unsigned*)(t + 0x28) = hw;
-                    hh = FUN_009980d0(img->h * 2 - 1);
-                } else {
-                    *(int*)(t + 0x28) = img->w;
-                    hh = img->h;
+    TextureRecord_009983d0* const record = (TextureRecord_009983d0*)reader;
+    const unsigned int type = record->GetKey().mType - 0x2f7d0000;
+    if (container) {
+        TextureResource_009983d0* const texture = ((TextureContainer_009983d0*)container)->GetInterface(0xef7d16e1);
+        if (texture) {
+            TextureKey_009983d0 key = record->GetKey();
+            key.mType = a4;
+            texture->mKey = key;
+            texture->mpRecord = record;
+            record->Close();
+            ImageReader_009983d0 image;
+            if (image.Open(record->GetStream())) {
+                int format;
+                if (image.ReadHeader(type, &format)) {
+                    ImgInfo* const info = image.GetImage(0);
+                    if (info) {
+                        texture->mnWidth = info->w;
+                        texture->mnHeight = info->h;
+                        if (mForcePow2Textures) {
+                            texture->mnTextureWidth = FUN_009980d0(info->w * 2 - 1);
+                            texture->mnTextureHeight = FUN_009980d0(info->h * 2 - 1);
+                        } else {
+                            texture->mnTextureWidth = info->w;
+                            texture->mnTextureHeight = info->h;
+                        }
+                        image.FreeImage(info);
+                    }
+                    Fn00957c20(texture, 1);
+                    return true;
                 }
-                *(unsigned*)(t + 0x2c) = hh;
-                ((FreeImgFn)&FUN_0087cef0)(&rd, img);
+                return false;
             }
-            Fn00957c20(t, 1);
-            ((Stream*)&rd)->DestroyA();
-            return true;
+            return false;
         }
     }
-    ((Stream*)&rd)->DestroyA();
-    (void)keep; (void)a3_v;
     return false;
 }
 

@@ -187,22 +187,6 @@ void __stdcall FUN_00ba3860(void* self) {
     }
 }
 
-// ================================================================ 0x00ba39f0
-// @ 0x00ba39f0
-void* Ht::GetOrAdd1(const void* key) {
-    HIter it;
-    Find(&it, key);
-    if (it.node == this->bucket[this->bucketCount]) {
-        const uint* k = (const uint*)key;
-        uint e[8];
-        e[0] = k[0]; e[1] = k[1]; e[2] = k[2];
-        e[3] = 0; e[4] = 0; e[5] = 0; e[6] = 0; e[7] = 0xffffffff;
-        uint tag = (uint)(size_t)key;
-        Insert(&it, e, tag);
-    }
-    return (char*)it.node + 0xc;
-}
-
 // ================================================================ 0x00ba3a80
 // @ 0x00ba3a80
 void* Eh::GetOrAdd2(const void* key) {
@@ -600,3 +584,65 @@ void __cdecl FUN_00ba46f0(void* obj, int flag) {
             ((ThingIn2*)e)->Set((u8)flag);
     }
 }
+
+// ---------------------------------------------------------------------------
+// 0x00ba39f0: the same code as 0x00ba39f0, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00ba39f0 {
+struct RelationKey {
+    unsigned mnFirst;
+    unsigned mnSecond;
+    unsigned mnKind;
+};
+struct Relation {
+    int mnA;
+    int mnB;
+    int mnC;
+    int mnD;
+    int mnLast;
+    Relation() : mnA(0), mnB(0), mnC(0), mnD(0), mnLast(-1) {}
+};
+struct Pair {
+    RelationKey first;
+    Relation    second;
+    Pair(const RelationKey& a, const Relation& b) : first(a), second(b) {}
+};
+struct HashNode { Pair mValue; HashNode* mpNext; };
+struct Iterator {
+    HashNode*  mpNode;
+    HashNode** mpBucket;
+    Iterator(HashNode* pNode, HashNode** ppBucket) : mpNode(pNode), mpBucket(ppBucket) {}
+    Pair* operator->() const { return &mpNode->mValue; }
+};
+struct InsertTag {};
+struct InsertResult { Iterator first; bool second; };
+// eastl::hash_map<RelationKey, Relation>
+struct RelationMap {
+    int        mnHash;
+    HashNode** mpBucketArray;       // +0x04
+    unsigned   mnBucketCount;       // +0x08
+    unsigned   mnElementCount;
+    Iterator find(const RelationKey& key);                          // 0x00ba3040
+    InsertResult insert(const Pair& value, InsertTag tag);          // 0x00ba30c0
+    inline HashNode* FindNode(const RelationKey& key)
+    {
+        const Iterator it(find(key));
+        return it.mpNode;
+    }
+    inline HashNode* Insert(const Pair& value)
+    {
+        const InsertResult result(insert(value, InsertTag()));
+        return result.first.mpNode;
+    }
+    Relation& operator[](const RelationKey& key);
+};
+
+// @ 0x00ba39f0
+Relation& RelationMap::operator[](const RelationKey& key)
+{
+    HashNode* const pNode = FindNode(key);
+    if (pNode != mpBucketArray[mnBucketCount])
+        return pNode->mValue.second;
+    return Insert(Pair(key, Relation()))->mValue.second;
+}
+}  // namespace port_00ba39f0

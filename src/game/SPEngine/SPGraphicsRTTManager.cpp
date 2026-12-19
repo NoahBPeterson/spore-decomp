@@ -821,21 +821,66 @@ Obj2c* __cdecl CreateObj2c()
     return 0;
 }
 
-// @ 0x0076e670
-void* BigRecOps::Construct(void* src)
+extern "C" void* __cdecl memcpy(void* destination, const void* source, size_t size);
+struct Record_0076e670 {
+    int mData[8];
+};
+struct EmptyTag_0076e670 {};
+struct RecordIterator_0076e670 {
+    Record_0076e670* mpItem;
+    explicit RecordIterator_0076e670(Record_0076e670* const& item) : mpItem(item) {}
+    Record_0076e670* base() const { return mpItem; }
+};
+RecordIterator_0076e670 CopyRecords_0076e670(RecordIterator_0076e670 first, RecordIterator_0076e670 last, RecordIterator_0076e670 destination, EmptyTag_0076e670 tag);   // 0x0076de20
+static __forceinline Record_0076e670* CopyRange_0076e670(Record_0076e670* first, Record_0076e670* last, Record_0076e670* destination)
 {
-    BigRec3c* s = (BigRec3c*)src;
-    BigRec3c* t = (BigRec3c*)this;
-    ((Vec20*)t)->Construct((int)(s->pages.mEnd - s->pages.mBegin), s->pages.mAlloc);
-    PageRecord* out;
-    ((void (__cdecl*)(PageRecord**, PageRecord*, PageRecord*, PageRecord*, PageRecord*))UninitCopyPageRecords)
-        (&out, s->pages.mBegin, s->pages.mEnd, t->pages.mBegin, (PageRecord*)s);
-    t->pages.mEnd = out;
-    ((VecF*)&t->vec)->Construct((int)(s->vec.mEnd - s->vec.mBegin), s->vec.mAlloc);
-    int size = (int)((char*)s->vec.mEnd - (char*)s->vec.mBegin);
-    void* p = eastl_DoInsertValue_11e0744(t->vec.mBegin, s->vec.mBegin, size);
-    t->vec.mEnd = (float*)((char*)p + (size >> 2) * 4);
-    return this;
+    EmptyTag_0076e670 tag;
+    const RecordIterator_0076e670 end(CopyRecords_0076e670(RecordIterator_0076e670(first), RecordIterator_0076e670(last), RecordIterator_0076e670(destination), tag));
+    return end.base();
+}
+struct RecordVector_0076e670 {
+    Record_0076e670* mpBegin;   // +0x00
+    Record_0076e670* mpEnd;   // +0x04
+    Record_0076e670* mpCapacity;   // +0x08
+    int mAllocator[2];   // +0x0c
+    void Create(unsigned int count, const int* allocator);   // 0x0076e200
+    RecordVector_0076e670(const RecordVector_0076e670& other)
+    {
+        const int count = other.mpEnd - other.mpBegin;
+        Create(count, other.mAllocator);
+        Record_0076e670* const end = CopyRange_0076e670(other.mpBegin, other.mpEnd, mpBegin);
+        mpEnd = end;
+    }
+    ~RecordVector_0076e670();
+};
+static __forceinline int* CopyValues_0076e670(const int* first, const int* last, int* destination)
+{
+    return (int*)memcpy(destination, first, (size_t)((char*)last - (char*)first)) + (last - first);
+}
+struct ValueVector_0076e670 {
+    int* mpBegin;   // +0x00
+    int* mpEnd;   // +0x04
+    int* mpCapacity;   // +0x08
+    int mAllocator[2];   // +0x0c
+    void Create(unsigned int count, const int* allocator);   // 0x004aa350
+    ValueVector_0076e670(const ValueVector_0076e670& other)
+    {
+        const int count = other.mpEnd - other.mpBegin;
+        Create(count, other.mAllocator);
+        int* const end = CopyValues_0076e670(other.mpBegin, other.mpEnd, mpBegin);
+        mpEnd = end;
+    }
+    ~ValueVector_0076e670();
+};
+struct Config_0076e670 {
+    RecordVector_0076e670 mRecords;   // +0x00
+    ValueVector_0076e670 mValues;   // +0x14
+    Config_0076e670(const Config_0076e670& other);
+};
+// @ 0x0076e670
+Config_0076e670::Config_0076e670(const Config_0076e670& other)
+    : mRecords(other.mRecords), mValues(other.mValues)
+{
 }
 
 // @ 0x0076e750

@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-00901a70 131 WriteIndent(): mFormatPretty guard + chunked WriteData of the 0x43-char line-end buffer; original computes min(count,max) via address-of-selection (lea/pointer) whereas MSVC emits conditional value moves. flags /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-; difftest PASS (399/400 valid, 94.6% coverage)

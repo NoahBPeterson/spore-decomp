@@ -1,1 +1,2 @@
 # no byte-exact functions
+slices/s0061a650/s0061a650.cpp  ??0AssetFeedTransaction@port_0061a8b0@@QAE@_J@Z  0061a8b0  /O2 /MD /Gy /TP /Isrc/game/include

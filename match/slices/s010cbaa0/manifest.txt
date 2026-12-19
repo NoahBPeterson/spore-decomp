@@ -11,3 +11,4 @@ slices/s010cbaa0/s010cbaa0.cpp  ?addRayHit@hkClosestRayHitCollector@@UAEXABVhkCd
 slices/s010cbaa0/s010cbaa0.cpp  ?addRayHit@hkAllRayHitCollector@@UAEXABVhkCdBody@@ABUhkShapeRayCastOutput@@@Z  010cbfb0  /vc71 /O2 /MD /Gy /TP
 slices/s010cbaa0/s010cbaa0.cpp  ?addPairs@hkTypedBroadPhaseDispatcher@@QBEXPAUhkTypedBroadPhaseHandlePair@@HPBVhkCollidableCollidableFilter@@@Z  010cc410  /vc71 /O2 /MD /Gy /TP
 slices/s010cbaa0/s010cbaa0.cpp  ?buildCode@hkMoppUtility@@SAPAVhkMoppCode@@PBVhkShapeCollection@@ABVhkMoppFitToleranceRequirements@@@Z  010cbd40  /vc71 /O2 /MD /Gy /TP
+slices/s010cbaa0/s010cbaa0.cpp  ?quickSortRecursive@@YAXPAUhkWorldRayCastOutput@@HHUhkWorldRayCastOutputLess@@@Z  010cc020  /vc71 /O2 /MD /Gy /TP

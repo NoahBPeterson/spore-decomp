@@ -19,3 +19,4 @@ slices/s00a77c80/s00a77c80.cpp  ?InitMaterialTable@@YAXXZ  00a78c10  /O2 /MD /Gy
 slices/s00a77c80/s00a77c80.cpp  ??_GMaterialDescription@@UAEPAXI@Z  00a78c40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
 slices/s00a77c80/s00a77c80.cpp  ?FastSine@@YAMM@Z  00a78c80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
 slices/s00a77c80/s00a77c80.cpp  ?InsertValues@ElementVector@port_00a787f0@@QAEXPAUElement@2@IABU32@@Z  00a787f0  /O2 /MD /Gy /TP
+slices/s00a77c80/s00a77c80.cpp  ?Clear@MaterialParams@port_00a78a80@@QAEXXZ  00a78a80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
