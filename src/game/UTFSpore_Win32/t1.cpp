@@ -1113,63 +1113,27 @@ extern "C" int tsi_T1GetArray(T1Class* t, const char* name, int maxcount, int* o
 // @ 0x008b84d0
 extern "C" int tsi_T1GetArray_2(T1Class* t, const char* name, int maxcount, int* out)
 {
-    char* s = tsi_T1Find(t, name, t->off, t->limit);
-    if (s == 0)
-        return 0;
-    int i = 0;
-    char c = *s;
-    while (c != '{' && c != '[' && i < 0x20) {
-        c = s[1];
-        ++s;
-        ++i;
+    int i, n = 0;
+    char* s = tsi_T1Find(t, name, 0, t->limit);
+    if (s != 0) {
+        for (i = 0; *s != '{' && *s != '[' && i < 0x20; i++)
+            s++;
+        s++;
+        for (n = 0; n < maxcount;) {
+            for (; *s == ' ' && i < 0x200; i++)
+                s++;
+            if (*s == '}' || *s == ']')
+                break;
+            out[n++] = (int16)ATOI(reinterpret_cast<const uint8*>(s));
+            while (*s != ' ' && i < 0x200) {
+                i++;
+                if (*s == ']' || *s == '}')
+                    break;
+                s++;
+            }
+        }
     }
-    ++s;
-    int n = 0;
-    if (maxcount < 1)
-        return 0;
-    c = *s;
-    for (;;) {
-        while (c == ' ' && i < 0x200) {
-            ++s;
-            ++i;
-            c = *s;
-        }
-        if (*s == '}' || *s == ']')
-            return n;
-        char* q = s;
-        uint16 v = 0;
-        char d = *q;
-        while (d < '0' || d > '9') {
-            if (d == '-')
-                break;
-            ++q;
-            d = *q;
-        }
-        if (d == '-')
-            ++q;
-        char e = *q;
-        while (e >= '0' && e <= '9') {
-            v = (uint16)(v * 10 + e - '0');
-            e = *++q;
-        }
-        int16 val = (int16)v;
-        if (d == '-')
-            val = (int16)-val;
-        out[n] = val;
-        ++n;
-        c = *s;
-        for (;;) {
-            if (c == ' ' || i >= 0x200)
-                break;
-            ++i;
-            if (c == ']' || c == '}')
-                break;
-            c = s[1];
-            ++s;
-        }
-        if (n >= maxcount)
-            return n;
-    }
+    return n;
 }
 
 // @ 0x008b85e0
