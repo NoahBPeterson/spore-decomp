@@ -597,38 +597,6 @@ struct Vec32 {
     void DoInsertValue(V32* position, const V32* value);
 };
 
-// @ 0x00707a50
-void Vec32::DoInsertValue(V32* position, const V32* value)
-{
-    V32* pEnd = mpEnd;
-    if (pEnd != mpCapacity) {
-        const V32* v = value;
-        if (v >= position && v < pEnd)
-            v = (const V32*)((const char*)v + 0x20);
-        if (pEnd)
-            *pEnd = pEnd[-1];
-        CopyBack32(position, pEnd - 1, pEnd);
-        *position = *v;
-        ++mpEnd;
-    } else {
-        uint32_t n = (uint32_t)(pEnd - mpBegin);
-        if (n == 0) n = 1;
-        else n *= 2;
-        V32* pNewData = n ? (V32*)EastlAlloc8(n * 0x20, 0x10, 0, "Graphics", 0, 0,
-                          "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xe5)
-                          : 0;
-        V32* q = UninitCopy32(mpBegin, position, pNewData);
-        if (q)
-            *q = *value;
-        V32* q2 = UninitCopy32(position, mpEnd, q + 1);
-        if (mpBegin && ((int*)mpBegin)[-1] != 0)
-            EastlFree(mpBegin);
-        mpCapacity = pNewData + n;
-        mpBegin = pNewData;
-        mpEnd = q2;
-    }
-}
-
 // ===========================================================================
 // algorithm bodies (defined late so calls stay out of line)
 // ===========================================================================
@@ -662,3 +630,68 @@ Vector4* UninitCopyVec4(Vector4* first, Vector4* last, Vector4* result)
 // --- equivalence checker address annotations (dummy declarations) ---
 namespace __equiv_ann {
 }
+
+// ---------------------------------------------------------------------------
+// 0x00707a50: the same code as 0x00707a50, for the type used here.
+// ---------------------------------------------------------------------------
+void __cdecl operator delete[](void* p) throw();                    // 0x00f47380
+void* __cdecl operator new[](unsigned nSize, unsigned nAlignment, unsigned nOffset, const char* pName, int nFlags, unsigned nDebugFlags, const char* pFile, int nLine);   // 0x00f473d0
+extern const char kVectorFile[];                                     // 0x013ebb38
+extern const char kVectorName[];                                     // 0x013eb8a4
+#include <xmmintrin.h>
+namespace port_00707a50 {
+struct Item {
+    __m128 mvFirst;
+    __m128 mvSecond;
+    Item(const Item& x) : mvFirst(x.mvFirst), mvSecond(x.mvSecond) {}
+    Item& operator=(const Item& x)
+    {
+        mvFirst = x.mvFirst;
+        mvSecond = x.mvSecond;
+        return *this;
+    }
+    static void* operator new(unsigned, void* p) { return p; }
+};
+Item* __cdecl CopyBackward(Item* pFirst, Item* pLast, Item* pDestEnd);                                      // 0x00705220
+Item* __cdecl UninitializedCopy(Item* pFirst, Item* pLast, Item* pDest);                                    // 0x007051e0
+static inline Item* UninitializedCopyPointers(Item* pFirst, Item* pLast, Item* pDest)
+{
+    return UninitializedCopy(pFirst, pLast, pDest);
+}
+// eastl::vector<Item>
+struct ItemVector {
+    Item* mpBegin;
+    Item* mpEnd;
+    Item* mpCapacity;
+    static Item* DoAllocate(unsigned n) { return n ? (Item*)new (0x10, 0, kVectorName, 0, 0, kVectorFile, 0xe5) char[n * sizeof(Item)] : 0; }
+    static void DoFree(Item* p, unsigned) { if (p && ((int*)p)[-1]) operator delete[](p); }
+    static unsigned GetNewCapacity(unsigned n) { return n > 0 ? 2 * n : 1; }
+    void DoInsertValue(Item* position, const Item& value);
+};
+
+// @ 0x00707a50
+void ItemVector::DoInsertValue(Item* position, const Item& value)
+{
+    if (mpEnd != mpCapacity) {
+        const Item* pValue = &value;
+        if (pValue >= position && pValue < mpEnd)
+            ++pValue;
+        new (mpEnd) Item(*(mpEnd - 1));
+        CopyBackward(position, mpEnd - 1, mpEnd);
+        *position = *pValue;
+        ++mpEnd;
+    }
+    else {
+        const unsigned nOldSize = (unsigned)(mpEnd - mpBegin);
+        const unsigned nNewSize = GetNewCapacity(nOldSize);
+        Item* const pNewData = DoAllocate(nNewSize);
+        Item* pNewEnd = UninitializedCopyPointers(mpBegin, position, pNewData);
+        new (pNewEnd) Item(value);
+        pNewEnd = UninitializedCopyPointers(position, mpEnd, ++pNewEnd);
+        DoFree(mpBegin, (unsigned)(mpCapacity - mpBegin));
+        mpBegin = pNewData;
+        mpEnd = pNewEnd;
+        mpCapacity = pNewData + nNewSize;
+    }
+}
+}  // namespace port_00707a50

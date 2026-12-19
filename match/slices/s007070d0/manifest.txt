@@ -7,3 +7,4 @@ slices/s007070d0/s007070d0.cpp  ?CopyBackVec4@@ 007076f0  /O2 /MD /Gy /EHsc /TP 
 slices/s007070d0/s007070d0.cpp  ?Free@Buf28@@ 00707720  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 slices/s007070d0/s007070d0.cpp  ?GetLocalShaderData@cLightingWorld@@ 00707740  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 slices/s007070d0/s007070d0.cpp  ?ReleaseLocalCache@cLightingWorld@@ 00707790  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
+slices/s007070d0/s007070d0.cpp  ?DoInsertValue@ItemVector@port_00707a50@@QAEXPAUItem@2@ABU32@@Z  00707a50  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
