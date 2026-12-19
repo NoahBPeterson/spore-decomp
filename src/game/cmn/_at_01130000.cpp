@@ -1462,29 +1462,43 @@ int F_0113fd00(int a, unsigned char b)
     return handle;
 }
 
+struct Voice_0113fdd0 {
+    short mnField00;
+    short mnField02;
+    short mLinks[8];                 // +0x04
+    char mPad14[8];
+    unsigned short mnSpeaker;        // +0x1c
+    char mPad1e;
+    bool mbDirect;                   // +0x1f
+    char mPad20[3];
+    unsigned char mnLinkCount;       // +0x23
+    char mPad24[0x24];
+    float mfVolume;                  // +0x48
+    char mPad4c[0x17];
+    signed char mnLevel;             // +0x63
+    float* mpSends;                  // +0x64
+    char mPad68[0x1c];
+};
+struct Mix_0113fdd0 {
+    float mLevels[6];
+};
+extern Voice_0113fdd0* gVoices_0113fdd0;                // 0x016e7c78
+extern Mix_0113fdd0* gMixes_0113fdd0;                   // 0x016e804c
+extern unsigned char gChannelCount_0113fdd0;     // 0x016e7be4
 // @ 0x0113fdd0
 int F_0113fdd0(int a, int ch, int val)
 {
-    if (g_16e7c1c == 0) return -10;
-    int handle = FUN_01141150(a);
+    if (g_16e7c1c == 0)
+        return -10;
+    const int handle = FUN_01141150(a);
     if (handle >= 0) {
-        int local = -1;
-        int r = Sub_1156660(handle, &local);
-        while (r != 0) {
-            int o = local * 0x84 + D;
-            int i = 0;
-            if (*(char*)(o + 0x23) != 0) {
-                float f = (float)val * 0.007874016f;
-                short* ps = (short*)(o + 4);
-                do {
-                    short v = *ps;
-                    *(float*)(*(int*)(v * 0x84 + 100 + D) + ch * 4) = f;
-                    F_01140a70(v, ch);
-                    i++;
-                    ps++;
-                } while (i < (int)*(unsigned char*)(o + 0x23));
+        int index = -1;
+        while (Sub_1156660(handle, &index)) {
+            const Voice_0113fdd0& voice = gVoices_0113fdd0[index];
+            for (int i = 0; i < voice.mnLinkCount; ++i) {
+                gVoices_0113fdd0[voice.mLinks[i]].mpSends[ch] = (float)val * 0.007874016f;
+                F_01140a70(voice.mLinks[i], ch);
             }
-            r = Sub_1156660(handle, &local);
         }
     }
     return handle;
