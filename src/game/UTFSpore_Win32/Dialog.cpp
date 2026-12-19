@@ -1466,50 +1466,104 @@ DialogDrawable::DialogDrawable()
         mComponentImage[i] = 0;
 }
 
-// @ 0x0096e0c0
-WinDialog* WinDialog::Init()
-{
-    WindowCtor();
-
-    reinterpret_cast<void* volatile&>(mDialogVtable) = (void*)g_1440fe8;
-    *(void* volatile*)((char*)this + 0x00) = (void*)g_1441fd8;
-    *(void* volatile*)((char*)this + 0x04) = (void*)g_1441eb8;
-    reinterpret_cast<void* volatile&>(mDialogVtable) = (void*)g_1441e48;
-    mnDialogFlags = 0x3f;
-    mnCursorOffsetX = 0.0f;
-    mnCursorOffsetY = 0.0f;
-    mbRefresh = false;
-    mnSelectedComponent = -1;
-    mpCloseButtonDrawable.mpObject = 0;
-    mpCloseButton.mpObject = 0;
-    mpTitleText.mpObject = 0;
-    mfClientAreaBorder.x1 = 3.0f;
-    mfClientAreaBorder.y1 = 3.0f;
-    mfClientAreaBorder.x2 = 3.0f;
-    mfClientAreaBorder.y2 = 3.0f;
-    mfTitleTextBorder.x1 = 3.0f;
-    mfTitleTextBorder.y1 = 0.0f;
-    mfTitleTextBorder.x2 = 0.0f;
-    mfTitleTextBorder.y2 = 0.0f;
-    mfCloseButtonBorder.x1 = 3.0f;
-    mfCloseButtonBorder.y1 = 3.0f;
-    mfCloseButtonBorder.x2 = 3.0f;
-    mfCloseButtonBorder.y2 = 3.0f;
-    mnTitleTextStyle = 0;
-    mfMaxW = 10000.0f;
-    mfMaxH = 10000.0f;
-    mfMinW = 0.0f;
-    mfMinH = 0.0f;
-    mnTitleTextColor = 0xffffffffu;
-    msTitleText.mpBegin = (const wchar_t*)g_1667bac;
-    msTitleText.mpEnd = (const wchar_t*)g_1667bac;
-    msTitleText.mpCapacity = (const wchar_t*)(g_1667bac + 1);
-    if (reinterpret_cast<volatile bool&>(mbRefresh) != true) {
-        mbRefresh = true;
-        static_cast<IDialogWindow*>(this)->SetFlag(8, true);
+struct DialogObject_0096e0c0 {
+    virtual void Slot0();
+};
+struct DialogFrame_0096e0c0 {
+    virtual void Frame0(); virtual void Frame1(); virtual void Frame2(); virtual void Frame3();
+    virtual void Frame4(); virtual void Frame5(); virtual void Frame6(); virtual void Frame7();
+    virtual void Frame8(); virtual void Frame9(); virtual void Frame10(); virtual void Frame11();
+    virtual void Frame12(); virtual void Frame13(); virtual void Frame14(); virtual void Frame15();
+    virtual void Frame16(); virtual void Frame17(); virtual void Frame18(); virtual void Frame19();
+    virtual void Frame20(); virtual void Frame21(); virtual void Frame22(); virtual void Frame23();
+    virtual void Frame24(); virtual void Frame25(); virtual void Frame26(); virtual void Frame27();
+    virtual void Frame28(); virtual void Frame29(); virtual void Frame30();
+    virtual void SetFlag(uint32_t flag, int value);   // +0x7c
+    void WinSetFlag(uint32_t flag, int value);        // 0x00961760
+};
+struct DialogPoint_0096e0c0 {
+    float x, y;
+    DialogPoint_0096e0c0(float a, float b) : x(a), y(b) {}
+};
+struct DialogState_0096e0c0 {
+    bool mbRefresh;   // +0x00
+    int mnFlags;   // +0x04
+    int mnSelected;   // +0x08
+    DialogPoint_0096e0c0 mCursor;
+    DialogState_0096e0c0() : mnFlags(0x3f), mCursor(0.0f, 0.0f)
+    {
+        mbRefresh = false;
+        mnSelected = -1;
     }
-    static_cast<IDialogWindow*>(this)->WinSetFlag(4, 1);
-    return this;
+};
+struct DialogWindow_0096e0c0 : DialogObject_0096e0c0, DialogFrame_0096e0c0 {
+    char mData[0x204];
+    DialogWindow_0096e0c0();   // 0x00962a10
+    IDialogWindow* AsWindow() { return (IDialogWindow*)static_cast<DialogFrame_0096e0c0*>(this); }
+};
+struct DialogInterface_0096e0c0 {
+    DialogInterface_0096e0c0() {}
+    virtual void Slot0();
+};
+struct DialogBorder_0096e0c0 {
+    float x1, y1, x2, y2;
+    DialogBorder_0096e0c0(float left, float top, float right, float bottom) : x1(left), y1(top), x2(right), y2(bottom) {}
+};
+struct DialogText_0096e0c0 {
+    const wchar_t* mpBegin;
+    const wchar_t* mpEnd;
+    const wchar_t* mpCapacity;
+    int mAllocator;
+    DialogText_0096e0c0() : mpBegin(0), mpEnd(0), mpCapacity(0)
+    {
+        mpBegin = g_1667bac;
+        mpEnd = mpBegin;
+        mpCapacity = mpBegin + 1;
+    }
+};
+struct WinDialog_0096e0c0 : DialogWindow_0096e0c0, DialogInterface_0096e0c0 {
+    DialogState_0096e0c0 mState;   // +0x210
+    void* mpCloseDrawable;   // +0x224
+    void* mpCloseButton;   // +0x228
+    void* mpTitle;   // +0x22c
+    char mPad[0xb0];   // +0x230
+    DialogBorder_0096e0c0 mClientBorder;   // +0x2e0
+    DialogBorder_0096e0c0 mTitleBorder;   // +0x2f0
+    DialogBorder_0096e0c0 mCloseBorder;   // +0x300
+    float mfMaxW;   // +0x310
+    float mfMaxH;   // +0x314
+    float mfMinW;   // +0x318
+    float mfMinH;   // +0x31c
+    unsigned mnTitleColor;   // +0x320
+    int mnTitleStyle;   // +0x324
+    DialogText_0096e0c0 mTitleText;   // +0x328
+    WinDialog_0096e0c0();
+    void SetRefresh(bool refresh)
+    {
+        if (mState.mbRefresh != refresh) {
+            mState.mbRefresh = refresh;
+            SetFlag(8, refresh);
+        }
+    }
+    virtual void Slot0();
+};
+// @ 0x0096e0c0
+WinDialog_0096e0c0::WinDialog_0096e0c0()
+    : mpCloseDrawable(0),
+      mpCloseButton(0),
+      mpTitle(0),
+      mClientBorder(3.0f, 3.0f, 3.0f, 3.0f),
+      mTitleBorder(3.0f, 0.0f, 0.0f, 0.0f),
+      mCloseBorder(3.0f, 3.0f, 3.0f, 3.0f),
+      mfMaxW(10000.0f),
+      mfMaxH(10000.0f),
+      mfMinW(0.0f),
+      mfMinH(0.0f),
+      mnTitleColor(0xffffffffu),
+      mnTitleStyle(0)
+{
+    SetRefresh(true);
+    WinSetFlag(4, 1);
 }
 
 // @ 0x0096e260

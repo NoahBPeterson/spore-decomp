@@ -210,27 +210,26 @@ EA::XML::XmlTextWriter::~XmlTextWriter()
     *(void**)this = (void*)g_143a1c0;  // XmlTextWriter vtable
 }
 
+static inline const int& Min_00901a70(const int& a, const int& b) { return b < a ? b : a; }
 // @ 0x00901a70
 bool EA::XML::XmlTextWriter::WriteIndent()
 {
-    if (!mbFormatPretty)
-        return true;
-    int n = 2 - (mLineEnd != 1);
-    int max = 0x43 - n;
-    int count = mnIndentSpaces * mnIndentLevel;
-    const wchar_t* sEnd = L"\r\n                                                                ";
-    if (count > 0) {
-        int chunk = (max <= count) ? max : count;
-        if (!WriteText(sEnd, chunk + n))
-            return false;
-        count -= chunk;
+    if (mbFormatPretty) {
+        const wchar_t* const text = L"\r\n                                                                ";
+        const int n = (mLineEnd == 1) ? 2 : 1;
+        const int max = 0x43 - n;
+        int count = mnIndentLevel * mnIndentSpaces;
         if (count > 0) {
-            do {
-                chunk = (max <= count) ? max : count;
-                if (!WriteText(sEnd + n, chunk))
+            const int chunk = Min_00901a70(max + 0, count);
+            if (!WriteText(text, chunk + n))
+                return false;
+            count -= chunk;
+            while (count > 0) {
+                const int part = Min_00901a70(max + 0, count);
+                if (!WriteText(text + n, part))
                     return false;
-                count -= chunk;
-            } while (count > 0);
+                count -= part;
+            }
         }
     }
     return true;

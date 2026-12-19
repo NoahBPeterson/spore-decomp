@@ -1003,20 +1003,21 @@ void SP::cPropertyList::DeepAdd(SP::cPropertyList* src)
   Add(src);
 }
 
+static inline bool WriteKey_006a1540(EA::IO::IStream* stream, unsigned int key) { return EA::IO::WriteUint32(stream, &key, 1, 0); }
+struct Entry_006a1540 {
+    unsigned int first;
+    EA::Variant second;
+};
+static inline bool WriteValue_006a1540(EA::IO::IStream* stream, Entry_006a1540& entry) { return WriteVariant(stream, &entry.second, 0); }
 // @ 0x006a1540
 bool SP::cPropertyList::Write(EA::IO::IStream* stream) const
 {
-  unsigned int tmp = (unsigned int)(mPropertyMap.mpEnd - mPropertyMap.mpBegin);
-  bool bResult = EA::IO::WriteUint32(stream, &tmp, 1, 0);
-  int nLoop = (int)(mPropertyMap.mpEnd - mPropertyMap.mpBegin);
-  for (int i = 0; i < nLoop; ++i) {
-    if (bResult) {
-      tmp = mPropertyMap.mpBegin[i].first;
-      bResult = EA::IO::WriteUint32(stream, &tmp, 1, 0) &&
-                WriteVariant(stream, &mPropertyMap.mpBegin[i].second, 0);
+    bool ok = WriteKey_006a1540(stream, (unsigned int)(mPropertyMap.mpEnd - mPropertyMap.mpBegin));
+    const int count = mPropertyMap.mpEnd - mPropertyMap.mpBegin;
+    for (int i = 0; i < count; ++i) {
+        ok = ok && WriteKey_006a1540(stream, ((Entry_006a1540*)mPropertyMap.mpBegin)[i].first) && WriteValue_006a1540(stream, ((Entry_006a1540*)mPropertyMap.mpBegin)[i]);
     }
-  }
-  return bResult;
+    return ok;
 }
 
 // @ 0x006a1600

@@ -1833,14 +1833,67 @@ void FUN_00952f30()
   }
 }
 
+template <typename T> struct ElementVector_00952f80 {
+    T* mpBegin;
+    T* mpEnd;
+    T* mpCapacity;
+    static T* CopyElements(T* first, T* last, T* result)
+    {
+        for (; first != last; ++result, ++first)
+            *result = *first;
+        return result;
+    }
+    static void DestroyElements(T* first, T* last)
+    {
+        for (; first < last; ++first) {
+        }
+    }
+    unsigned int size() const { return (unsigned int)(mpEnd - mpBegin); }
+    T& operator[](unsigned int index) { return *(mpBegin + index); }
+    T* erase(T* first, T* last)
+    {
+        T* const position = CopyElements(last, mpEnd, first);
+        DestroyElements(position, mpEnd);
+        mpEnd -= (last - first);
+        return first;
+    }
+    void clear() { erase(mpBegin, mpEnd); }
+};
+struct PartData_00952f80 {
+    void* mpImage;
+    int mnType;
+    unsigned int mnCount;
+};
+struct SpanData_00952f80 {
+    void* mpFont;
+    unsigned int mnVertex;
+    unsigned int mnGlyph;
+    unsigned int mnCount;
+    unsigned int mnGeneration;
+};
 // @ 0x00952f80
 namespace EA { namespace UTFWin {
 Renderable2DBuilder_s0095_2390::~Renderable2DBuilder_s0095_2390()
 {
-  mVerts.clear();
-  mParts.clear();
-  mTextSpans.clear();
-  mGlyphInfos.clear();
+  {
+    Vertex2D* const first = mVerts.mpBegin;
+    Vertex2D* const last = mVerts.mpEnd;
+    copy_Rec20(last, mVerts.mpEnd, first);
+    mVerts.mpEnd -= (last - first);
+  }
+  ElementVector_00952f80<Renderable2DPart_s0095_2390>& parts = (ElementVector_00952f80<Renderable2DPart_s0095_2390>&)mParts;
+  for (unsigned int i = 0, count = parts.size(); i < count; ++i) {
+    if (parts[i].mpImage)
+      parts[i].mpImage->Release();
+  }
+  ((ElementVector_00952f80<PartData_00952f80>&)mParts).clear();
+  ElementVector_00952f80<Renderable2DTextSpan_s0095_2390>& spans = (ElementVector_00952f80<Renderable2DTextSpan_s0095_2390>&)mTextSpans;
+  for (unsigned int i = 0, count = spans.size(); i < count; ++i) {
+    if (spans[i].mpFont)
+      spans[i].mpFont->Release();
+  }
+  ((ElementVector_00952f80<SpanData_00952f80>&)mTextSpans).clear();
+  ((ElementVector_00952f80<Renderable2DTextGlyphInfo_s0095_2390>&)mGlyphInfos).clear();
 }
 }}  // namespace EA::UTFWin
 

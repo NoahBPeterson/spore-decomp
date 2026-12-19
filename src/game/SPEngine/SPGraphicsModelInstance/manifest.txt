@@ -50,3 +50,4 @@
 ../src/game/SPEngine/SPGraphicsModelInstance.cpp  ??$uninitialized_copy_ptr@UPartTransform@@@eastl@@YAPAUPartTransform@@PAU1@00@Z  0073f3c0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelInstance.cpp  ?DoInsertValues@cPair8Vector@@QAEXPAUcIntPair@@IABU2@@Z  00740b00  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelInstance.cpp  ?GetArenaResource@cModelInstanceRetail@SP@@QAEHXZ  0073d160  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/SPEngine/SPGraphicsModelInstance.cpp  ?LoadExportedBoneTable@cModelInstanceRetail@SP@@QAEXPAUcSrcModel@@@Z  007403c0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

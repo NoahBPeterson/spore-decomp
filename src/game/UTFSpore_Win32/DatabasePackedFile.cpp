@@ -2793,30 +2793,62 @@ bool PFIndexModifiable_s008d_aff0::Read(void* buf, unsigned a3, unsigned count, 
     return true;
 }
 
+struct Key_008dbb10 {
+    unsigned int mInstance;
+    unsigned int mType;
+    unsigned int mGroup;
+};
+struct FileInfo_008dbb10 {
+    unsigned int mnOffset;   // +0x00
+    unsigned int mnSize;   // +0x04
+    unsigned int mnSizeDecompressed;   // +0x08
+    unsigned short mnCompressionType;   // +0x0c
+    bool mbSaved;   // +0x0e
+    FileInfo_008dbb10() : mnOffset(0), mnSize(0), mnSizeDecompressed(0), mnCompressionType(0), mbSaved(false) {}
+};
+struct Pair_008dbb10 {
+    Key_008dbb10 first;
+    FileInfo_008dbb10 second;
+    Pair_008dbb10(const Key_008dbb10& key, const FileInfo_008dbb10& value) : first(key), second(value) {}
+};
+struct Node_008dbb10 {
+    Pair_008dbb10 mValue;
+    Node_008dbb10* mpNext;
+};
+struct Iterator_008dbb10 {
+    Node_008dbb10* mpNode;
+    Node_008dbb10** mpBucket;
+    Iterator_008dbb10(Node_008dbb10* node, Node_008dbb10** bucket) : mpNode(node), mpBucket(bucket) {}
+    Iterator_008dbb10(Node_008dbb10** bucket) : mpNode(*bucket), mpBucket(bucket) {}
+    Iterator_008dbb10(const Iterator_008dbb10& other) : mpNode(other.mpNode), mpBucket(other.mpBucket) {}
+    Pair_008dbb10& operator*() const { return mpNode->mValue; }
+};
+struct InsertResult_008dbb10 {
+    Iterator_008dbb10 first;
+    bool second;
+    InsertResult_008dbb10(const Iterator_008dbb10& iterator, bool inserted) : first(iterator), second(inserted) {}
+};
+struct UniqueTag_008dbb10 {};
+struct Table_008dbb10 {
+    int mnFunctors;   // +0x00
+    Node_008dbb10** mpBucketArray;   // +0x04
+    unsigned int mnBucketCount;   // +0x08
+    Iterator_008dbb10 find(const Key_008dbb10& key);   // 0x008db3d0
+    Iterator_008dbb10 end() { return Iterator_008dbb10(mpBucketArray + mnBucketCount); }
+    InsertResult_008dbb10 DoInsertValue(const Pair_008dbb10& value, UniqueTag_008dbb10);   // 0x008db450
+    InsertResult_008dbb10 insert(const Pair_008dbb10& value) { return DoInsertValue(value, UniqueTag_008dbb10()); }
+};
 // @ 0x008dbb10
 void* HT::GetFileInfoRef(const void* key)
 {
-    HTNode* out[3];
-    out[0] = 0;
-    out[1] = 0;
-    find(&out[0], key);
-    if (out[0] == mpBucketArray[mnBucketCount]) {
-        const unsigned* k = (const unsigned*)key;
-        // Retail builds the new record from an uninitialised stack dword and
-        // keeps only its top byte in the compression field; mirror that read.
-        volatile unsigned char junk[16];
-        unsigned hi = ((unsigned)junk[15]) << 24;
-        unsigned val[7];
-        val[0] = k[0];
-        val[1] = k[1];
-        val[2] = k[2];
-        val[3] = 0;
-        val[4] = 0;
-        val[5] = 0;
-        val[6] = hi;
-        InsertUnique(&out[0], &val[0], (unsigned)key & 0xffffff00u);
+    Table_008dbb10& table = (Table_008dbb10&)*this;
+    const Key_008dbb10& id = *(const Key_008dbb10*)key;
+    {
+        const Iterator_008dbb10 it = table.find(id);
+        if (it.mpNode != table.end().mpNode)
+            return &(*it).second;
     }
-    return (char*)out[0] + 0xc;
+    return &(*table.insert(Pair_008dbb10(id, FileInfo_008dbb10())).first).second;
 }
 
 struct FileKey_008dbcf0 {

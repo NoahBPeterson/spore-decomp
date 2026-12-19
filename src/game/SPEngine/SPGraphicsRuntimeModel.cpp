@@ -326,21 +326,61 @@ struct Elem20Full {
 };
 // ---- items of slice s00774f80 end
 
+struct SizeAlign_0076fb10 {
+    unsigned int mnSize;
+    unsigned int mnAlign;
+    SizeAlign_0076fb10(unsigned int size, unsigned int align) : mnSize(size), mnAlign(align) {}
+};
+struct Descriptor_0076fb10 {
+    unsigned int mnSize;
+    unsigned int mnAlign;
+    Descriptor_0076fb10();    // 0x006c0fa0
+    ~Descriptor_0076fb10();   // 0x00c2e4e0
+};
+struct DescriptorArray_0076fb10 {
+    Descriptor_0076fb10 mDescriptors[4];
+};
+struct ArenaDescriptor_0076fb10 : DescriptorArray_0076fb10 {
+    ArenaDescriptor_0076fb10()
+    {
+        (SizeAlign_0076fb10&)mDescriptors[0] = SizeAlign_0076fb10(0, 1);
+    }
+};
+struct TargetResource_0076fb10 {
+    void* mMemory[4];
+    TargetResource_0076fb10()
+    {
+        memset(mMemory, 0, sizeof(mMemory));
+        mMemory[0] = 0;
+    }
+};
+struct ExportedObject_0076fb10 {
+    unsigned int mnType;
+    void* mpObject;
+    TargetResource_0076fb10 mResource;
+    ArenaDescriptor_0076fb10 mDescriptor;
+    ExportedObject_0076fb10() : mnType(0), mpObject(0) {}
+};
+struct Arena_0076fb10 {
+    int GetNumExportedObjects();   // 0x011e23a0
+    void GetExportedObjectByIndex(int index, ExportedObject_0076fb10* object);   // 0x011e28e0
+};
+struct Baker_0076fb10 {
+    char mHead[0x18];
+    Arena_0076fb10* mpArena;   // +0x18
+};
 // @ 0x0076fb10
 extern "C" int __cdecl BakeToArena(int baker) throw(...)
 {
-    if (baker == 0)
+    if (!baker)
         return 0;
-    Arena* arena = *(Arena**)(baker + 0x18);
-    int n = arena->GetNumExportedObjects();
-    for (int i = 0; i < n; ++i) {
-        ExportedObj obj = { 0, 0, { 0, 0, 0, 0 } };
-        BaseResourceDescriptor arr[4];
-        arr[0].mRef = 0;
-        arr[0].mFlags = 1;
-        arena->GetExportedObjectByIndex(i, &obj);
-        if (obj.mType == 0x7000c)
-            return obj.mValue;
+    Arena_0076fb10* const arena = ((Baker_0076fb10*)baker)->mpArena;
+    const int count = arena->GetNumExportedObjects();
+    for (int i = 0; i < count; ++i) {
+        ExportedObject_0076fb10 object;
+        arena->GetExportedObjectByIndex(i, &object);
+        if (object.mnType == 0x7000c)
+            return (int)object.mpObject;
     }
     return 0;
 }

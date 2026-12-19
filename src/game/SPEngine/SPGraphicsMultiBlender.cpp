@@ -110,6 +110,44 @@ extern void __cdecl SetIdentityNodes(void* dst, ControllerFormat* fmt, unsigned 
 extern void __cdecl QuaternionFromMatrix33(float* outQuat, const float* m4x4, const float* threshold); // 0x0075ad80
 extern void __cdecl InterpolateKeyframes(float* out, char** keys, int timeOffset, float t, KeyInfo* info, KeyFlags* flags); // 0x0075b830
 
+struct SizeAlign_0075b190 {
+    unsigned int mnSize;
+    unsigned int mnAlign;
+    SizeAlign_0075b190(unsigned int size, unsigned int align) : mnSize(size), mnAlign(align) {}
+};
+inline rw::ResourceDescriptor::ResourceDescriptor(unsigned int size, unsigned int align)
+{
+    m_baseResourceDescriptors[0].m_size = size;
+    m_baseResourceDescriptors[0].m_alignment = align;
+}
+static inline unsigned int RoundUp_0075b190(unsigned int value, unsigned int alignment)
+{
+    const unsigned int mask = alignment - 1;
+    value += mask;
+    value &= ~mask;
+    return value;
+}
+static inline unsigned int GetAlignment_0075b190(const ControllerFormat& format)
+{
+    unsigned int alignment = 4;
+    if (format.m_numQuats != 0)
+        alignment = 16;
+    return alignment;
+}
+static inline unsigned int GetKeySize_0075b190(const ControllerFormat& format)
+{
+    return (format.m_numQuats * 4 + format.m_numReals + format.m_numInts) * 4 + 4;
+}
+static inline unsigned int GetFrameSize_0075b190(const ControllerFormat& format)
+{
+    return RoundUp_0075b190(GetKeySize_0075b190(format), GetAlignment_0075b190(format));
+}
+static inline void RoundUpInPlace_0075b190(unsigned int& value, unsigned int alignment)
+{
+    const unsigned int mask = alignment - 1;
+    value += mask;
+    value &= ~mask;
+}
 namespace SP {
 
 class cMultiBlender : public Controller {
@@ -145,7 +183,7 @@ public:
     int SetOutputNamesAll(void* names);                               // 0x0075a900
     void BlendPoses();                                                // 0x0075aa30
     void RecalcWeights();                                             // 0x0075ac40
-    static rw::BaseResourceDescriptors<4> GetResourceDescriptor(int n, ControllerFormat flags, int count, int addA, int addB); // 0x0075b190
+    static ResourceDescriptor GetResourceDescriptor(int n, ControllerFormat flags, int count, int addA, int addB); // 0x0075b190
     void ResetAll();                                                  // 0x0075b410
     int AddTimeAll(float delta);                                      // 0x0075b440
     void* GetMySizeThis();                                            // 0x0075b4d0
@@ -503,73 +541,69 @@ void __cdecl QuaternionFromMatrix33(float* out, const float* m, const float* thr
 namespace SP {
 
 // @ 0x0075b190
-rw::BaseResourceDescriptors<4> cMultiBlender::GetResourceDescriptor(int n, ControllerFormat flags, int count, int addA, int addB) {
-    ResourceDescriptor base = Interpolator::GetResourceDescriptor(n, flags, 0);
-    unsigned size = (unsigned)((count * 3 + 0x2a) * 2);
-    unsigned align = base.m_baseResourceDescriptors[0].m_alignment;
-    if (align > 1)
-        size = (size + (align - 1)) & ~(align - 1);
-    int rowBytes = ((flags.m_numReals + flags.m_numQuats * 4 + flags.m_numInts) * 4) + 4;
-    int a1 = 4;
-    if (flags.m_numQuats != 0) a1 = 0x10;
-    int total = (int)size;
-    total += (int)base.m_baseResourceDescriptors[0].m_size * count;
-    total += ((((unsigned)a1 - 1) + rowBytes) & ~((unsigned)a1 - 1)) * n;
-    if (addA != 0) {
-        int a2 = 4;
-        if (flags.m_numQuats != 0) a2 = 0x10;
-        total = total + ((((unsigned)a2 - 1) + rowBytes) & ~((unsigned)a2 - 1)) * n;
+ResourceDescriptor cMultiBlender::GetResourceDescriptor(int n, ControllerFormat flags, int count, int addA, int addB)
+{
+    const ResourceDescriptor base = Interpolator::GetResourceDescriptor(n, flags, 0);
+    const unsigned int alignment = base.m_baseResourceDescriptors[0].m_alignment;
+    unsigned int size = (count * 3 + 42) * 2;
+    if (alignment > 1)
+        RoundUpInPlace_0075b190(size, alignment);
+    size += base.m_baseResourceDescriptors[0].m_size * count;
+    const unsigned int keySize = GetKeySize_0075b190(flags);
+    size += RoundUp_0075b190(keySize, GetAlignment_0075b190(flags)) * n;
+    if (addA)
+        size += RoundUp_0075b190(keySize, GetAlignment_0075b190(flags)) * n;
+    if (addB)
+    {
+        RoundUpInPlace_0075b190(size, 4);
+        size += n * 8 + 16;
     }
-    if (addB != 0)
-        total = ((total + 3) & 0xfffffffc) + 0x10 + n * 8;
-    rw::BaseResourceDescriptors<4> result;
-    result.m_baseResourceDescriptors[0].m_size = (unsigned)total;
-    result.m_baseResourceDescriptors[0].m_alignment = align;
-    return result;
+    return ResourceDescriptor(size, alignment);
 }
 
+typedef void (__thiscall* ControllerAllocFn_0075b2c0)(Controller*, unsigned int size, int nAdd, int numFrames, ControllerFormat flags, int hasFrames);
+static inline void AllocateController_0075b2c0(Controller* self, unsigned int size, int nAdd, int numFrames, ControllerFormat flags, int hasFrames)
+{
+    ((ControllerAllocFn_0075b2c0)Controller_Alloc)(self, size, nAdd, numFrames, flags, hasFrames);
+}
+static inline unsigned int GetNodeSize_0075b2c0(const ControllerFormat& format) { return (format.m_numInts + format.m_numQuats * 4 + format.m_numReals) * 4 + 4; }
 // @ 0x0075b2c0
-cMultiBlender::cMultiBlender(int numFrames, ControllerFormat flags, int maxAnims, int usePoseKeys, int allocArg) {
-    m_maxNumQuats   = flags.m_numQuats;
+cMultiBlender::cMultiBlender(int numFrames, ControllerFormat flags, int maxAnims, int usePoseKeys, int allocArg)
+{
+    m_maxNumQuats = flags.m_numQuats;
     m_BlendCallBack = 0;
-    mMaxAnims       = maxAnims;
-    m_vTable        = (Controller::VTable*)g_cMultiBlenderVTable;
+    mMaxAnims = maxAnims;
+    m_vTable = (Controller::VTable*)g_cMultiBlenderVTable;
 
-    ResourceDescriptor base = Interpolator::GetResourceDescriptor(numFrames, flags, 0);
-
-    char* basePtr = (char*)this;
-    mWeights   = (float*)(basePtr + sizeof(cMultiBlender));
-    int off = maxAnims * 4 + (int)sizeof(cMultiBlender);
-    mAnimating = (bool*)(basePtr + off);
-    off += maxAnims;
-    mBlending  = (bool*)(basePtr + off);
-    off += maxAnims;
+    const ResourceDescriptor base = Interpolator::GetResourceDescriptor(numFrames, flags, 0);
 
     mInterpolatorStride = base.m_baseResourceDescriptors[0].m_size;
-    unsigned align = base.m_baseResourceDescriptors[0].m_alignment;
-    if (align > 1) {
-        --align;
-        off = (int)(((unsigned)off + align) & ~align);
-    }
-    mInterpolators = basePtr + off;
-    off += (int)base.m_baseResourceDescriptors[0].m_size * maxAnims;
-    m_outputPtr = (unsigned int)(basePtr + off);
+    char* const memory = (char*)this;
+    mWeights = (float*)(memory + sizeof(cMultiBlender));
+    unsigned int offset = maxAnims * 4 + sizeof(cMultiBlender);
+    mAnimating = (bool*)(memory + offset);
+    offset += maxAnims;
+    mBlending = (bool*)(memory + offset);
+    offset += maxAnims;
 
-    int rowBytes = ((flags.m_numInts + flags.m_numQuats * 4 + flags.m_numReals) * 4) + 4;
-    unsigned a = 4;
-    if (flags.m_numQuats != 0) a = 0x10;
-    off += (int)((((a - 1) + (unsigned)rowBytes) & ~(a - 1)) * (unsigned)numFrames);
+    const unsigned int alignment = base.m_baseResourceDescriptors[0].m_alignment;
+    if (alignment > 1)
+        RoundUpInPlace_0075b190(offset, alignment);
+    mInterpolators = memory + offset;
+    offset += base.m_baseResourceDescriptors[0].m_size * maxAnims;
+    m_outputPtr = (unsigned int)(memory + offset);
 
-    if (usePoseKeys != 0) {
-        mPoseKeys = basePtr + off;
-        unsigned b = 4;
-        if (flags.m_numQuats != 0) b = 0x10;
-        off += (int)((((b - 1) + (unsigned)rowBytes) & ~(b - 1)) * (unsigned)numFrames);
+    const unsigned int keySize = GetNodeSize_0075b2c0(flags);
+    offset += RoundUp_0075b190(keySize, GetAlignment_0075b190(flags)) * numFrames;
+
+    if (usePoseKeys) {
+        mPoseKeys = memory + offset;
+        offset += RoundUp_0075b190(keySize, GetAlignment_0075b190(flags)) * numFrames;
     } else {
         mPoseKeys = 0;
     }
 
-    Controller_Alloc(this, 0, (unsigned)off, 2, numFrames, flags, allocArg);
+    AllocateController_0075b2c0(this, offset, 2, numFrames, flags, allocArg);
 }
 
 // @ 0x0075b410
