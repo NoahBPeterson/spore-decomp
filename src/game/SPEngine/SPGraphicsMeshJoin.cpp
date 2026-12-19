@@ -2113,38 +2113,74 @@ void Vec24::resize(uint32_t n, const Vertex3D* val)
     mpEnd = mpEnd - (pEnd - pNewEnd);
 }
 
-// @ 0x00723930
-ChartRec::ChartRec(const ChartRec& o)
+template <typename T> struct VectorBase_00723930 {
+    T* mpBegin;   // +0x00
+    T* mpEnd;   // +0x04
+    T* mpCapacity;   // +0x08
+    int mAllocator[2];   // +0x0c
+};
+struct EmptyTag_00723930 {};
+struct Entry_00723930 {
+    int mData[2];
+};
+template <typename T> struct Iterator_00723930 {
+    T* mpItem;
+    explicit Iterator_00723930(T* const& item) : mpItem(item) {}
+    T* base() const { return mpItem; }
+};
+Iterator_00723930<Entry_00723930> CopyEntries_00723930(Iterator_00723930<Entry_00723930> first, Iterator_00723930<Entry_00723930> last, Iterator_00723930<Entry_00723930> destination, EmptyTag_00723930 tag);   // 0x00479c00
+static __forceinline Entry_00723930* CopyRange_00723930(Entry_00723930* first, Entry_00723930* last, Entry_00723930* destination)
 {
-    i0 = o.i0;
-    f4 = o.f4;
-    f8 = o.f8;
-    iC = o.iC;
-    i10 = o.i10;
-    v14.Alloc((uint32_t)(o.v14.mpEnd - o.v14.mpBegin) >> 3, &o.v14.mAllocator);
-    void* outEnd;
-    UninitCopy8(&outEnd, o.v14.mpBegin, o.v14.mpEnd, v14.mpBegin, &o);
-    v14.mpEnd = (char*)outEnd;
-    f28 = o.f28;
-    f2C = o.f2C;
-    b30 = o.b30;
-    v34.Alloc((uint32_t)((char*)o.v34.mpEnd - (char*)o.v34.mpBegin) >> 2, &o.v34.mAllocator);
+    EmptyTag_00723930 tag;
+    const Iterator_00723930<Entry_00723930> end(CopyEntries_00723930(Iterator_00723930<Entry_00723930>(first), Iterator_00723930<Entry_00723930>(last), Iterator_00723930<Entry_00723930>(destination), tag));
+    return end.base();
+}
+struct EntryVector_00723930 : VectorBase_00723930<Entry_00723930> {
+    EntryVector_00723930(const EntryVector_00723930& other)
     {
-        char* src = (char*)o.v34.mpBegin;
-        int bytes = (char*)o.v34.mpEnd - src;
-        char* r = (char*)memcpy(v34.mpBegin, src, bytes);
-        v34.mpEnd = (float*)(r + (bytes >> 2) * 4);
+        const int count = other.mpEnd - other.mpBegin;
+        ((Vec8Buf*)this)->Alloc(count, other.mAllocator);
+        mpEnd = CopyRange_00723930(other.mpBegin, other.mpEnd, mpBegin);
     }
-    v48.Alloc((uint32_t)((char*)o.v48.mpEnd - (char*)o.v48.mpBegin) >> 2, &o.v48.mAllocator);
+    ~EntryVector_00723930();
+};
+static __forceinline float* CopyFloats_00723930(const float* first, const float* last, float* destination)
+{
+    return (float*)memcpy(destination, first, (size_t)((char*)last - (char*)first)) + (last - first);
+}
+struct FloatVector_00723930 : VectorBase_00723930<float> {
+    FloatVector_00723930(const FloatVector_00723930& other)
     {
-        char* src = (char*)o.v48.mpBegin;
-        int bytes = (char*)o.v48.mpEnd - src;
-        char* r = (char*)memcpy(v48.mpBegin, src, bytes);
-        v48.mpEnd = (float*)(r + (bytes >> 2) * 4);
+        const int count = other.mpEnd - other.mpBegin;
+        ((FloatVec*)this)->Alloc(count, other.mAllocator);
+        float* const end = CopyFloats_00723930(other.mpBegin, other.mpEnd, mpBegin);
+        mpEnd = end;
     }
-    i5C = o.i5C;
-    i60 = o.i60;
-    i64 = o.i64;
+    ~FloatVector_00723930();
+};
+struct Chart_00723930 {
+    int i0;   // +0x00
+    float f4;   // +0x04
+    float f8;   // +0x08
+    int iC;   // +0x0c
+    int i10;   // +0x10
+    EntryVector_00723930 v14;   // +0x14
+    float f28;   // +0x28
+    float f2C;   // +0x2c
+    uint8_t b30;   // +0x30
+    FloatVector_00723930 v34;   // +0x34
+    FloatVector_00723930 v48;   // +0x48
+    int i5C;   // +0x5c
+    int i60;   // +0x60
+    int i64;   // +0x64
+    Chart_00723930(const Chart_00723930& other);
+};
+// @ 0x00723930
+Chart_00723930::Chart_00723930(const Chart_00723930& other)
+    : i0(other.i0), f4(other.f4), f8(other.f8), iC(other.iC), i10(other.i10), v14(other.v14),
+      f28(other.f28), f2C(other.f2C), b30(other.b30), v34(other.v34), v48(other.v48),
+      i5C(other.i5C), i60(other.i60), i64(other.i64)
+{
 }
 
 // @ 0x00723a70
