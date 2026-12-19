@@ -9,3 +9,5 @@
 ../src/game/SPGonzago/SPSpaceCheats.cpp  ?TravelToStar@@YAXH@Z  010229d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSpaceCheats.cpp  ?InsertionSortSimple@@YAXPAUPlanetRef@@0P6AHPAX1@Z@Z  01022d80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSpaceCheats.cpp  ?PromoteHeap@@YAXPAUPlanetRef@@HHU1@P6AHPAX2@Z@Z  01022e50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPSpaceCheats.cpp  ?vector_dtor_IntVector@nSpaceCheats@SP@@YGXPAUIntVectorElem_s01023030@12@0@Z  01023030  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPSpaceCheats.cpp  ?FUN_01023180@nSpaceCheats@SP@@YAPAULayoutNode@12@PAU312@00@Z  01023180  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

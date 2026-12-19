@@ -6,6 +6,9 @@
 ../src/game/SPGonzago/SPNest.cpp  ?SP_ObjectCheck@@YAHPAX@Z  00c69e30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPNest.cpp  ?SetTarget@cHerd@@QAEXPBUcVec3@@@Z  00c69ff0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPNest.cpp  ?ShouldActivate@cHerd@@QAE_NXZ  00c6a030  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPNest.cpp  ?GetValue@cSpeciesRef@@QAEMXZ  00c69f80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPNest.cpp  ?PickScaledValue@@YAMM@Z  00c6a180  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPNest.cpp  ?UpdateFromArchetype@cHerd_s00c6e200@SP@@QAEXHD@Z  00c6e200  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPNest.cpp  ??0Object_s00c6_a270@@QAE@XZ  00c6a270  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPNest.cpp  ??1Object_s00c6_a430@@QAE@XZ  00c6a430  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPNest.cpp  ?Shutdown@Egg_c6a4d0@@QAEXXZ  00c6a4d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

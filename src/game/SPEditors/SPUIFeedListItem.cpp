@@ -10,6 +10,7 @@
 #include "cSPUILayout.h"
 #include "EA/Messaging/HandlerHelpers.h"
 #include <intrin.h>
+#include "sse_helpers.h"
 #include "cSPColorRGBA.h"
 #include "SP/cString.h"
 #include <string.h>
@@ -53,6 +54,7 @@ namespace EA { namespace Messaging { class IHandler; } }
 namespace EA { namespace Messaging { class Server; } }
 namespace EA { namespace Messaging { bool RemoveHandler(EA::Messaging::Server*, EA::Messaging::IHandler*, unsigned int const*, unsigned int, int); } }  // 0x00571db0
 namespace SP { class cString; }
+bool __cdecl FUN_0087da10(const wchar_t* a, void* b);  // 0x0087da10
 namespace SP { extern "C" bool GetPropertyAsText(SP::cPropertyList const*, unsigned int, SP::cString*) throw(...); }  // 0x006a1360
 namespace SP { bool GetPropertyAsKeyInstance(SP::cPropertyList const*, unsigned int, unsigned int*); }  // 0x006a12a0
 namespace EA { namespace ResourceMan { class Key; } }
@@ -373,6 +375,8 @@ struct FeedItem {
     void       FUN_00667ac0();
     void       FUN_00667ae0();
     void       FUN_00667b00();
+    void       FUN_00668000(const wchar_t* s);   // 0x00668000 (SetName)
+    void       FUN_00668550(unsigned dt);   // 0x00668550 (Update)
     bool       FUN_00668be0(wchar_t* dst);   // 0x00668be0 (GetHeaderMessage)
     void       GetAssetList(Vec* out);   // 0x00668d90 (GetAssetList)
     int        FUN_006693c0();   // 0x006693c0 (item count)
@@ -1269,6 +1273,189 @@ void FeedItem::FUN_00667b00()
 void WString::assignPair(void** p)
 {
     ((eastl::basic_string<wchar_t, eastl::allocator>*)this)->assign((wchar_t const*)p[0], (wchar_t const*)p[1]);
+}
+
+// helpers for 0x00668000 (SetName)
+struct WStr_s0066_8000 {
+    wchar_t* mpBegin;
+    void assign(const wchar_t* first, const wchar_t* last);   // 0x00423650
+};
+struct ICaption_s0066_8000 {
+    virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03();
+    virtual void v04(); virtual void v05(); virtual void v06(); virtual void v07();
+    virtual void v08(); virtual void v09(); virtual void v0a(); virtual void v0b();
+    virtual void v0c(); virtual void v0d(); virtual void v0e(); virtual void v0f();
+    virtual void v10(); virtual void v11(); virtual void v12(); virtual void v13();
+    virtual void v14(); virtual void v15(); virtual void v16(); virtual void v17();
+    virtual void v18(); virtual void v19(); virtual void v1a(); virtual void v1b();
+    virtual void v1c(); virtual void v1d(); virtual void v1e(); virtual void v1f();
+    virtual void SetCaption(const wchar_t* text);   // +0x80
+};
+
+// @ 0x00668000
+void FeedItem::FUN_00668000(const wchar_t* s)
+{
+    if (s && !FUN_0087da10(s, (char*)this + 0x18)) {
+        const wchar_t* p = s;
+        while (*p) ++p;
+        WStr_s0066_8000* str = (WStr_s0066_8000*)((char*)this + 0x18);
+        str->assign(s, s + (p - s));
+        if (ICaption_s0066_8000* q = *(ICaption_s0066_8000**)((char*)this + 0xa4))
+            q->SetCaption(str->mpBegin);
+    }
+}
+
+// ---- helpers for 0x00668550 (Update) ----------------------------------------
+void __declspec(noinline) FUN_00668070();   // 0x00668070 (QueryNumItems)
+struct Vec4_s0066_8550 {
+    float x, y, z, w;
+    Vec4_s0066_8550() {}
+    Vec4_s0066_8550(float a, float b, float c, float d) : x(a), y(b), z(c), w(d) {}
+    Vec4_s0066_8550(const Vec4_s0066_8550& o) : x(o.x), y(o.y), z(o.z), w(o.w) {}
+};
+inline Vec4_s0066_8550 operator-(const Vec4_s0066_8550& a, const Vec4_s0066_8550& b) { return Vec4_s0066_8550(a.x - b.x, a.y - b.y, a.z - b.z, a.w - b.w); }
+inline Vec4_s0066_8550 operator+(const Vec4_s0066_8550& a, const Vec4_s0066_8550& b) { return Vec4_s0066_8550(a.x + b.x, a.y + b.y, a.z + b.z, a.w + b.w); }
+inline Vec4_s0066_8550 operator*(const Vec4_s0066_8550& a, float k) { return Vec4_s0066_8550(a.x * k, a.y * k, a.z * k, a.w * k); }
+struct AreaWin_s0066_8550 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26();
+    virtual void SetArea(const Vec4_s0066_8550* area);   // slot 27 (+0x6c)
+};
+struct ColorIface_s0066_8550 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void SetColor(unsigned rgba);                // slot 10 (+0x28)
+};
+struct CastWin_s0066_8550 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+    virtual ColorIface_s0066_8550* Cast(unsigned id);    // slot 3 (+0xc)
+};
+struct ImageWin_s0066_8550 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22();
+    virtual void SetColor(unsigned rgba);                // slot 23 (+0x5c)
+};
+struct TailObj_s0066_8550 { void Tick(); };              // 0x008297b0 (thiscall)
+struct Animator_s0066_8550;
+struct AssetBrowserG_s0066_8550 { char pad[0x14]; Animator_s0066_8550* mAnim; void* mProps; };
+AssetBrowserG_s0066_8550* __cdecl SP_AssetBrowserG_s0066_8550();  // 0x00401030
+void  __cdecl GetWindowArea(Vec4_s0066_8550* out, void* win);   // 0x00805ef0
+float __cdecl GetWindowAlpha(void* win);                        // 0x00805040
+float __cdecl GetElapsedSeconds();                              // 0x00805080
+void  __cdecl SetWindowRotation(void* win, const Vec4_s0066_8550* q);  // 0x00808230
+unsigned __cdecl ColorRGBAToU32(const Vec4_s0066_8550* c);      // 0x004580c0
+Vec4_s0066_8550* __cdecl GetPropertyColor_8550(Vec4_s0066_8550* out, void* props, unsigned key, Vec4_s0066_8550 def);  // 0x00666b20
+float __cdecl GetPropertyFloat_8550(void* props, unsigned key, float def);  // 0x004e1c70
+#pragma warning(disable: 4100)
+extern "C" double __cdecl sin(double);
+#pragma intrinsic(sin)
+extern "C" double __cdecl fabs(double);
+#pragma intrinsic(fabs)
+static inline ColorIface_s0066_8550* CastColor_8550(CastWin_s0066_8550* p) { return p ? p->Cast(0xf15f4bd) : 0; }
+static inline void Lerp4_8550(Vec4_s0066_8550& c, const Vec4_s0066_8550& t, float k)
+{
+    c.x = c.x + (t.x - c.x) * k;
+    c.y = (t.y - c.y) * k + c.y;
+    c.z = (t.z - c.z) * k + c.z;
+    c.w = (t.w - c.w) * k + c.w;
+}
+
+// @ 0x00668550
+void FeedItem::FUN_00668550(unsigned dt)
+{
+    char* self = (char*)this;
+    if (*(bool*)(self + 0x86)) {
+        FUN_00668070();
+        *(bool*)(self + 0x86) = false;
+    }
+    float f = (float)dt;
+    float rectK = SseClamp(f * 0.012f, 0.0f, 1.0f);
+    float colorK = SseClamp(f * 0.0065f, 0.0f, 1.0f);
+    float step = f * 0.001f;
+
+    if (*(float*)(self + 0x8c) > 0.0f) {
+        float v = *(float*)(self + 0x8c) - step;
+        *(float*)(self + 0x8c) = v;
+        if (v <= 0.0f) {
+            *(float*)(self + 0x8c) = 0.0f;
+            *(bool*)(self + 0x85) = false;
+        }
+    }
+    if (*(float*)(self + 0x88) > 0.0f) {
+        float v = *(float*)(self + 0x88) - step;
+        *(float*)(self + 0x88) = v;
+        if (v <= 0.0f) {
+            *(float*)(self + 0x88) = 0.0f;
+            *(bool*)(self + 0x84) = false;
+        }
+    }
+
+    if (AreaWin_s0066_8550* win = *(AreaWin_s0066_8550**)(self + 0xa0)) {
+        Vec4_s0066_8550 cur;
+        GetWindowArea(&cur, win);
+        Vec4_s0066_8550& target = *(Vec4_s0066_8550*)(self + 0x68);
+        if (cur.x != target.x || cur.y != target.y || cur.z != target.z || cur.w != target.w) {
+            cur.w = (target.w - cur.w) * rectK + cur.w;
+            cur.y = (target.y - cur.y) * rectK + cur.y;
+            cur.z = (target.z - cur.z) * rectK + cur.z;
+            cur.x = (target.x - cur.x) * rectK + cur.x;
+            if (fabs(cur.w - target.w) < 1.5f && fabs(cur.y - target.y) < 1.5f &&
+                fabs(cur.z - target.z) < 1.5f && fabs(cur.x - target.x) < 1.5f) {
+                cur.x = target.x;
+                cur.y = target.y;
+                cur.z = target.z;
+                cur.w = target.w;
+            }
+            win->SetArea(&cur);
+        }
+    }
+
+    if (void* spin = *(void**)(self + 0xb0)) {
+        if (GetWindowAlpha(spin) > 0.0f) {
+            float ang = GetElapsedSeconds() * -2.0f;
+            Vec4_s0066_8550 q;
+            q.x = 0.0f;
+            q.y = 0.0f;
+            q.z = 1.0f;
+            q.w = ang;
+            SetWindowRotation(spin, &q);
+        }
+    }
+
+    Lerp4_8550(*(Vec4_s0066_8550*)(self + 0xe4), *(Vec4_s0066_8550*)(self + 0xd4), colorK);
+    Lerp4_8550(*(Vec4_s0066_8550*)(self + 0x104), *(Vec4_s0066_8550*)(self + 0xf4), colorK);
+
+    if (CastWin_s0066_8550* w = *(CastWin_s0066_8550**)(self + 0xa4)) CastColor_8550(w)->SetColor(ColorRGBAToU32((Vec4_s0066_8550*)(self + 0x104)));
+    if (CastWin_s0066_8550* w = *(CastWin_s0066_8550**)(self + 0xa8)) CastColor_8550(w)->SetColor(ColorRGBAToU32((Vec4_s0066_8550*)(self + 0x104)));
+    if (CastWin_s0066_8550* w = *(CastWin_s0066_8550**)(self + 0xb8)) CastColor_8550(w)->SetColor(ColorRGBAToU32((Vec4_s0066_8550*)(self + 0x104)));
+    if (CastWin_s0066_8550* w = *(CastWin_s0066_8550**)(self + 0xbc)) CastColor_8550(w)->SetColor(ColorRGBAToU32((Vec4_s0066_8550*)(self + 0x104)));
+
+    if (ImageWin_s0066_8550* img = *(ImageWin_s0066_8550**)(self + 0xac)) {
+        img->SetColor(ColorRGBAToU32((Vec4_s0066_8550*)(self + 0xe4)));
+        if (!*(bool*)(self + 0x84) && *(bool*)(self + 0x141) && *(bool*)(self + 0x142) &&
+            SP_AssetBrowserG_s0066_8550() && SP_AssetBrowserG_s0066_8550()->mProps) {
+            Vec4_s0066_8550 pulse;
+            Vec4_s0066_8550 white(1.0f, 1.0f, 1.0f, 0.0f);
+            GetPropertyColor_8550(&pulse, SP_AssetBrowserG_s0066_8550()->mProps, 0x94ab9c0f, white);
+            float speed = GetPropertyFloat_8550(SP_AssetBrowserG_s0066_8550()->mProps, 0x7cb53b5, 1.0f);
+            Vec4_s0066_8550 base = *(Vec4_s0066_8550*)(self + 0xe4);
+            float k = ((float)sin(GetElapsedSeconds() * speed) + 1.0f) * 0.5f;
+            Vec4_s0066_8550 res;
+            res.x = (pulse.x - base.x) * k + base.x;
+            res.y = (pulse.y - base.y) * k + base.y;
+            res.z = (pulse.z - base.z) * k + base.z;
+            res.w = (pulse.w - base.w) * k + base.w;
+            img->SetColor(ColorRGBAToU32(&res));
+        }
+    }
+    if (TailObj_s0066_8550* tail = *(TailObj_s0066_8550**)(self + 0x184)) tail->Tick();
 }
 
 // @ 0x00668be0

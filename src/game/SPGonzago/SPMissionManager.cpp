@@ -1838,17 +1838,24 @@ void cSPMissionManager_s00fe_c590::FUN_00fecbb0(uint32_t nKey)
         mFeedbackMap.Erase(key);
     }}
 
-// 0x00fecbf0: not byte-exact; the byte-exact version is the lifted one in match/slices/s00fecbf0/s00fecbf0.cpp
+// @ 0x00fecbf0
+struct C_00e5c780_s00fecbf0 { int find(unsigned int, unsigned int); };  // 0x00e5c780 eastl::rbtree::find(out, key)
 uint32_t cSPMissionManager_s00fe_c590::FUN_00fecbf0()
 {
-    if (IsWorldLayoutFlagSet(2)) {
-        uint32_t nKey = 0x2ab57fac;
-        cMapIter it = mFeedbackMap.Find(nKey);
-        if (it.mpNode == (void*)&mFeedbackMap.mpEndNode)
+    int t1002 = (int)this;
+    int t1003 = (int)IsWorldLayoutFlagSet(2);
+    if ((unsigned char)t1003 != (unsigned char)0) {
+        int v_l8;
+        int v_l4;
+        int t1006 = (int)&v_l8;
+        int t1007 = (int)&v_l4;
+        int t1008 = t1002 + 92;
+        v_l8 = 716537772;
+        int t1009 = ((C_00e5c780_s00fecbf0*)t1008)->find((unsigned int)t1007, (unsigned int)t1006);
+        int t1012 = *(int*)((char*)t1009);
+        int t1013 = t1002 + 96;
+        if (t1012 == t1013 || (int)*(int*)((char*)t1012 + 20) != (int)1)
             return 1;
-        if (((tMapNode*)it.mpNode)->mn14 == 1)
-            return 0;
-        return 1;
     }
     return 0;
 }

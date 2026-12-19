@@ -2829,23 +2829,71 @@ void SP::cSPUIFeedEditAssetView::Shutdown()
 FeedEditObj::~FeedEditObj()
 {}
 
-// 0x0065d9f0: not byte-exact; the byte-exact version is the lifted one in match/slices/s0065d9f0/s0065d9f0.cpp
-void cSPUIFeedEdit_s0065_d050::SetActive(bool b)
+// @ 0x0065d9f0
+// stand-ins for the two window vtables (slot 31 = SetFlag) and the frame-set call used here
+struct IWin_s0065_d9f0 {
+  virtual void w00() {} virtual void w01() {} virtual void w02() {} virtual void w03() {}
+  virtual void w04() {} virtual void w05() {} virtual void w06() {} virtual void w07() {}
+  virtual void w08() {} virtual void w09() {} virtual void w10() {} virtual void w11() {}
+  virtual void w12() {} virtual void w13() {} virtual void w14() {} virtual void w15() {}
+  virtual void w16() {} virtual void w17() {} virtual void w18() {} virtual void w19() {}
+  virtual void w20() {} virtual void w21() {} virtual void w22() {} virtual void w23() {}
+  virtual void w24() {} virtual void w25() {} virtual void w26() {} virtual void w27() {}
+  virtual void w28() {} virtual void w29() {} virtual void w30() {}
+  virtual int s31(int, int);
+};
+struct FrameSet_s0065_d9f0 { void FUN_00997730(unsigned, unsigned, unsigned, unsigned); };
+extern "C" void __fastcall FUN_0065d9f0(char* self, int edx_unused, int a4)
 {
-  if (b && mpParentWin.p)
-    mpParentWin.p->SetFlag(1, true);
-  if (mpRootWin.p) {
-    mpRootWin.p->SetFlag(1, b ? true : false);
-    if (b) {
-      wchar_t* tmp[3];
-      tmp[0] = &g_01667bac;
-      tmp[1] = &g_01667bac;
-      tmp[2] = &g_1667bae;
-      mMode = 0;
-      GetURL(0x5908ef2, (String8*)tmp);
-      ((EA::UTFWinExtras::cXHTMLFrameSet*)&mFrameSet)->HandleLocationChange(mpXHTMLWin.p, tmp[0], 0, 0);
+    int t1001;
+    int t1004;
+    int t1005;
+    int t1008;
+    int t1011;
+    int t1016;
+    int v_l16[4];
+    int t1017;
+    int t1021;
+    int t1022;
+    int t1023;
+    int t1027;
+    int t1028;
+    int t1029;
+    t1001 = (int)((int)(a4));
+    t1004 = (int)((int)(self));
+    if ((unsigned char)(t1001) != (unsigned char)0) {
+        t1005 = (int)(*(int*)((char*)(t1004) + 124));
+        if (t1005 != (int)0) {
+            t1008 = (int)((IWin_s0065_d9f0*)(t1005))->s31((int)((int)1), (int)((int)1));
+        }
     }
-  }
+    t1011 = (int)(*(int*)((char*)(t1004) + 128));
+    if (t1011 != (int)0) {
+        t1008 = (int)((IWin_s0065_d9f0*)(t1011))->s31((int)((int)1), (int)(t1001));
+        if ((unsigned char)(t1001) != (unsigned char)0) {
+            t1016 = (int)((int)&g_01667bac);
+            (*(int*)&v_l16[0]) = (int)(t1016);
+            (*(int*)&v_l16[1]) = (int)(t1016);
+            t1017 = (int)((int)&v_l16);
+            *(int*)((char*)(t1004) + 140) = (int)((int)0);
+            (*(int*)&v_l16[2]) = (int)((int)&g_1667bae);
+            GetURL((unsigned int)((int)93359858), (String8*)(t1017));
+            t1021 = (int)((*(int*)&v_l16[0]));
+            t1022 = (int)(*(int*)((char*)(t1004) + 132));
+            t1023 = (int)(t1004 + (int)24);
+            ((FrameSet_s0065_d9f0*)(t1023))->FUN_00997730((unsigned int)(t1022), (unsigned int)(t1021), (unsigned int)((int)0), (unsigned int)((int)0));
+            t1027 = (int)((*(int*)&v_l16[2]));
+            t1008 = (int)((*(int*)&v_l16[0]));
+            t1028 = (int)(t1027 - t1008);
+            t1029 = (int)(t1028 & (int)(-2));
+            if (t1029 > (int)2) {
+                if (t1008 != (int)0) {
+                    operator delete[]((void*)(t1008));
+                }
+            }
+        }
+    }
+    return;
 }
 
 // @ 0x0065daa0

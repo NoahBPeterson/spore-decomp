@@ -5628,6 +5628,67 @@ void TObj::FUN_00cb9bd0()
     }
 }
 
+// @ 0x00cba050
+void SP::cSpaceDefenseMissile_s00cb_a050::Explode()
+{
+    Obj_s00cb_a050* pManager = (Obj_s00cb_a050*)SP_ToolManager();
+
+    cSPObjectList vec;
+    vec.mpBegin = 0;
+    vec.mpEnd = 0;
+    vec.mpCapacity = 0;
+
+    // tool manager -> slot 0x48(float f, ObjVector* out) fills the hit list
+    float f = ((float (__thiscall*)(void*))0x0104bdb0)(mpDamageTool);
+    Vector3* pDir = ((Vector3* (*)(void*))VTSLOT(&mLoco, 0x2c))(&mLoco);
+    Vector3* unused = ((Vector3* (*)(void*))VTSLOT(&mLoco, 0x5c))(&mLoco);
+    (void)unused; (void)pDir; (void)f;
+    ((Fn_v_pp)VTSLOT(pManager, 0x48))(pManager, &vec);
+
+    m550 = 0.0f;
+    mpGuidance51c->m_bfc460(2);
+
+    int n = (int)(vec.mpEnd - vec.mpBegin);
+    bool bAll = false;
+    for (int i = 0; i < n; ++i) {
+        Obj_s00cb_a050* p = vec.mpBegin[i];
+        if (!p)
+            continue;
+        cHitObject* pHit = (cHitObject*)((Fn_p_pi)VTSLOT(p, 0xb8))(p, (int)&DAT_013f94d4);
+        if (!pHit)
+            continue;
+
+        void* pKey = 0;
+        if (mpDamageTool->mpTarget_114)
+            pKey = ((Fn_p_pi)VTSLOT(mpDamageTool->mpTarget_114, 0xb8))(
+                mpDamageTool->mpTarget_114, (int)&DAT_013f94d4);
+
+        Vector3* pa = ((Vector3* (*)(void*))VTSLOT(&mLoco, 0x2c))(&mLoco);
+        Vector3* pb = ((Vector3* (*)(void*))VTSLOT(&pHit->mLoco, 0x2c))(&pHit->mLoco);
+        Vector3 dir;
+        dir.x = pb->x - pa->x;
+        dir.y = pb->y - pa->y;
+        dir.z = pb->z - pa->z;
+        float inv = 1.0f / sqrtf(dir.z * dir.z + (dir.y * dir.y + dir.x * dir.x));
+        dir.x *= inv; dir.y *= inv; dir.z *= inv;
+
+        float fMin = ((float (__thiscall*)(void*))0x0104bdc0)(mpDamageTool);
+        float fBase = ((float (__thiscall*)(void*))0x00ce6940)(mpDamageTool);
+        float span = fMin - fBase;
+        float r = (float)::RandomDoubleUniform(gRandom) * span;
+        if (r < span) { if (r < 0.0f) r = 0.0f; } else r = span;
+
+        void* pArg = pKey;
+        ((Fn_v_p)VTSLOT(this, 0x4c))(this);
+        ((Obj_s00cb_a050*)&pHit->m508)->m_bfc460(
+            (int)(((float (__thiscall*)(void*))0x00ce6940)(mpDamageTool) + r));
+        (void)pArg;
+        if (pHit->mLiveHits == 0)
+            bAll = true;
+    }
+    (void)bAll;
+}
+
 // @ 0x00cba4e0
 void SP::cCombatant_s00cb_a050::TakeHit(float f, int a, int b, int c, int d)
 {
@@ -6003,6 +6064,220 @@ void Simulator::cGameData_s00cb_b020::RemoveOwner()
     }
 
     mLoco.m_c43f90();
+}
+
+// ---- items for FUN_00cbb840 (moved from slice s00cbb020) ----
+typedef void* (__thiscall *Fn_p_p_s840)(void*);
+typedef void* (__thiscall *Fn_p_pi_s840)(void*, int);
+typedef bool  (__thiscall *Fn_b_p_s840)(void*);
+typedef Vec3* (__thiscall *Fn_v3_ppi_s840)(void*, void*, int);
+typedef void  (__thiscall *Fn_Slot30_s840)(void*, void*, void*, int, void*);
+extern "C" float DAT_013eb960 = 0.01f;                 // 0x013eb960  lubricant-universe fuse range
+extern "C" float DAT_014853e0 = 4.0f;                  // 0x014853e0  default fuse range
+extern "C" float DAT_01475160 = 1.52587890625e-05f;   // 0x01475160  2^-16
+extern "C" void* DAT_01654c05 = 0;                     // 0x01654c05  game-mode tag A
+struct cSpaceToolState_s840 { u8 mPad000[0x76c]; int mType; };  // +0x76c
+struct AutoRefCountH_s840 { void* mpObj; AutoRefCountH_s840* Assign(void* p); };  // 0x00b5f950
+void* __cdecl SP_GetCurrentGameMode_s840();            // 0x00b5b800
+int   __cdecl SP_GetUniverseContext_s840();            // 0x01021080
+int   __cdecl FUN_00cb6a50_s840(Vec3*, float, Vec3*, Vec3*);   // 0x00cb6a50
+int   __cdecl SP_CombatLineTest_s840(Vec3*, Vec3*, float, Vec3*, Vec3*, void*, int); // 0x00cb69e0
+void* __cdecl FUN_00ae3330_s840(void*);                // 0x00ae3330
+void* __cdecl FUN_00ad2670_s840(void*);                // 0x00ad2670
+
+// @ 0x00cbb840
+bool Simulator::cGameData_s00cb_b020::FUN_00cbb840()
+{
+    Vec3 start = *((Obj*)&mLoco)->m_position();
+    float range = 0.0f;
+    bool bHit = false;
+
+    if (mpLocomotion == 0 || mpLocomotion->m30 != mpLocomotion->m24) {
+        if (mpSpaceTool->m_104cd30()) {
+            void* pTarget = 0;
+            if (mpField5d8 != 0) {
+                pTarget = ((Fn_p_pi_s840)VTSLOT(mpField5d8, 0xb8))(mpField5d8, (int)&DAT_013f94d4);
+                if (pTarget != 0) {
+                    void* pObj = ((Fn_p_p_s840)VTSLOT(pTarget, 0xc))(pTarget);
+                    if (((Fn_b_p_s840)VTSLOT(pObj, 0x2c))(pObj))
+                        return false;
+                    if (((Obj*)pTarget)->m_8e7f80() == 2)
+                        return false;
+                }
+            }
+            if (SP_GetCurrentGameMode_s840() == (void*)&DAT_01654c05 && SP_GetUniverseContext_s840() == 2) {
+                range = DAT_013eb960;
+                if (pTarget != 0) {
+                    void* pX = ((Fn_p_pi_s840)VTSLOT(pTarget, 0x5c))(pTarget, (int)0xb033b403);
+                    if (pX != 0 && ((cSpaceToolState_s840*)pX)->mType == 3)
+                        return false;
+                }
+            } else {
+                range = DAT_014853e0;
+            }
+            if (mpLocomotion == 0) {
+                Vec3* p2 = ((Obj*)&mLoco)->m_position();
+                float dx = p2->x - mHomePosition.x;
+                float dy = p2->y - mHomePosition.y;
+                float dz = p2->z - mHomePosition.z;
+                if (sqrtf(dx * dx + dy * dy + dz * dz) > range) {
+                    // the force path only set an unused flag; it falls through to the update below
+                }
+            }
+        }
+    }
+    (void)range;
+
+    // ---- L_after ----
+    AutoRefCountH_s840 refTemp;
+    refTemp.mpObj = 0;
+    mState5d0 = 3;
+    {
+        int limit = mpSpaceTool->m_104bfa0();
+        u64 elapsed = mTimer.GetElapsedTime();
+        if (elapsed >= (u64)(u32)limit)
+            bHit = true;
+    }
+
+    // 0 = fast path, 1 = L_slow, 2 = L_reconfig, 3 = L_proceed, 4 = L_far
+    int label = 0;
+    if (mpSpaceTool->m_104cd60()) {
+        label = 1;
+    } else {
+        Vec3* p3 = ((Obj*)&mLoco)->m_position();
+        Vec3 delta;
+        delta.x = p3->x - mLastPosition.x;
+        delta.y = p3->y - mLastPosition.y;
+        delta.z = p3->z - mLastPosition.z;
+        float dist = sqrtf(delta.x * delta.x + delta.y * delta.y + delta.z * delta.z);
+        if (!(dist > 0.0f)) {
+            label = 1;
+        } else {
+            float inv = DAT_01485720 / dist;
+            Vec3 dir;
+            dir.x = delta.x * inv;
+            dir.y = delta.y * inv;
+            dir.z = delta.z * inv;
+
+            void* pTarget2 = 0;
+            if (mpSpaceTool->mpTarget != 0)
+                pTarget2 = ((Fn_p_pi_s840)VTSLOT(mpSpaceTool->mpTarget, 0xb8))(
+                    mpSpaceTool->mpTarget, (int)&DAT_013f94d4);
+
+            bool bMode13 = (SP_GetCurrentGameMode_s840() == (void*)&DAT_01654c10);
+            bool bFlag = mpSpaceTool->m_104cd20();
+            if (bMode13 || bFlag) {
+                int r = FUN_00cb6a50_s840(&start, dist, &dir, &mLastPosition);
+                mState5d0 = r;
+                if (r != 3)
+                    bHit = true;
+                if (bFlag)
+                    label = 1;
+            }
+
+            if (label == 0) {
+                if (bHit) {
+                    label = 2;
+                } else {
+                    int r2 = SP_CombatLineTest_s840(&mLastPosition, &start, dist, &dir, &delta, pTarget2, 4);
+                    mState5d0 = r2;
+                    if (mpField5d8 != 0 && mpSpaceTool->m_104cd30())
+                        label = (mState5d0 != 0) ? 3 : 2;
+                    else
+                        label = (mState5d0 == 3) ? 3 : 2;
+                }
+            }
+        }
+    }
+
+    // ---- L_slow ----
+    if (label == 1) {
+        if (bHit)
+            label = 2;
+        else
+            label = 3;
+    }
+
+    // ---- L_proceed ----
+    if (label == 3) {
+        if (mpLocomotion == 0) {
+            Vec3* p4 = ((Obj*)&mLoco)->m_position();
+            float dx = p4->x - mHomePosition.x;
+            float dy = p4->y - mHomePosition.y;
+            float dz = p4->z - mHomePosition.z;
+            if (sqrtf(dx * dx + dy * dy + dz * dz) < DAT_01475160)
+                label = 2;
+            else
+                label = 4;
+        } else {
+            label = 4;
+        }
+    }
+
+    // ---- L_reconfig ----
+    if (label == 2) {
+        if (mpSpaceTool->m_104cd60() && mpSpaceTool->m_104cd30() && mpField5d8 != 0) {
+            mState5d0 = 0;
+            void* q = FUN_00ad2670_s840(&mpField5d8);
+            refTemp.Assign(q);
+        }
+        void* ebxVal = refTemp.mpObj;
+        mLoco.m_c421b0(0);
+        mField544 = 1;
+        mLoco.mField1f0 = 5;
+        mField540 = 0.0f;
+        mTimer.Reset();
+        mLoco.mVec1c8.x = 0.0f;
+        mLoco.mVec1c8.y = 0.0f;
+        mLoco.mVec1c8.z = 0.0f;
+
+        mList570.m_cbae20(mList570.mCount);
+        mList570.mSentinelNext = &mList570.mSentinelNext;
+        mList570.mSentinelPrev = &mList570.mSentinelNext;
+        mList570.mCount = 0;
+        mList570.mFlag = 0;
+        mList570.m14 = 0;
+
+        void* pOld = mpField5d4;
+        if (ebxVal != pOld) {
+            if (ebxVal != 0)
+                ((Fn_v_p)VTSLOT(ebxVal, 0))(ebxVal);
+            mpField5d4 = ebxVal;
+            if (pOld != 0)
+                ((Fn_v_p)VTSLOT(pOld, 4))(pOld);
+        }
+
+        ((Obj*)&mLoco)->m_setPosition(&start);
+
+        if (mpSpaceTool != 0 && !mpSpaceTool->m_104cda0()) {
+            Obj* pStrat = mpSpaceTool->m_104f930();
+            if (pStrat != 0)
+                ((Fn_Slot30_s840)VTSLOT(pStrat, 0x30))(pStrat, mpSpaceTool, &mLastPosition,
+                                                      mState5d0, mpField5d4);
+        }
+
+        if (refTemp.mpObj != 0) {
+            void* p = refTemp.mpObj;
+            ((Fn_v_p)VTSLOT(p, 4))(p);
+        }
+    } else if (label == 4) {
+        // ---- L_far ----
+        if (mpField5d8 != 0 && mpSpaceTool->m_104cd30() && mpLocomotion != 0) {
+            void* pRes = FUN_00ae3330_s840(&mpField5d8);
+            Vec3* pHome = ((Fn_v3_ppi_s840)VTSLOT(pRes, 0x28))(pRes, &mHomePosition, mField598);
+            mHomePosition.x = pHome->x;
+            mHomePosition.y = pHome->y;
+            mHomePosition.z = pHome->z;
+            mpLocomotion->m_cb4ae0(&mHomePosition);
+        }
+    }
+
+    // ---- L_tail ----
+    Vec3* p5 = ((Obj*)&mLoco)->m_position();
+    mLastPosition.x = p5->x;
+    mLastPosition.y = p5->y;
+    mLastPosition.z = p5->z;
+    return true;
 }
 
 // @ 0x00cbbdc0
@@ -6558,6 +6833,158 @@ void cCulturalProjectile::LaunchProjectile(cGameData_s00cb_da10* owner, cGameDat
     if (isVehicle)
         speed *= 2.0f;
     SetDesiredSpeed(speed, 0);
+}
+
+// ---- items for cPathArcBuilder::Start (moved from slice s00cbe640) ----
+struct Vec3f_s00cb_e640 { float x, y, z; };
+class RefObject_s00cb_e640 {
+public:
+    virtual void AddRef();                                  // 0x00
+    virtual void Release();                                 // 0x04
+};
+struct RefSlot_s00cb_e640 {
+    RefObject_s00cb_e640* mpObject;                         // +0x00
+    void operator=(RefObject_s00cb_e640* p)
+    {
+        if (p != mpObject) {
+            RefObject_s00cb_e640* old = mpObject;
+            if (p != 0)
+                p->AddRef();
+            mpObject = p;
+            if (old != 0)
+                old->Release();
+        }
+    }
+};
+class LocoObject_s00cb_e640 {
+public:
+    virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03();
+    virtual void v04(); virtual void v05(); virtual void v06(); virtual void v07();
+    virtual void v08(); virtual void v09(); virtual void v0a();
+    virtual const Vec3f_s00cb_e640* GetPosition();           // 0x2c
+    virtual void v0c(); virtual void v0d(); virtual void v0e(); virtual void v0f();
+    virtual void v10(); virtual void v11(); virtual void v12(); virtual void v13();
+    virtual void v14(); virtual void v15(); virtual void v16(); virtual void v17();
+    virtual void v18(); virtual void v19(); virtual void v1a(); virtual void v1b();
+    virtual void v1c(); virtual void v1d(); virtual void v1e(); virtual void v1f();
+    virtual void v20(); virtual void v21(); virtual void v22(); virtual void v23();
+    virtual void v24(); virtual void v25(); virtual void v26(); virtual void v27();
+    virtual void v28(); virtual void v29(); virtual void v2a(); virtual void v2b();
+    virtual void v2c(); virtual void v2d(); virtual void v2e(); virtual void v2f();
+    virtual void v30();
+    virtual void SetDesiredSpeed(float speed, int flag);     // 0xc4
+    void SetLocomotion(RefObject_s00cb_e640* locomotion);    // 0x00c421b0
+    char pad04[0x1e8 - 4];
+    float mTurnRate;                                         // 0x1e8
+};
+struct SpVector3_s00cb_e640 {
+    Vec3f_s00cb_e640* mpBegin;                              // +0x00
+    Vec3f_s00cb_e640* mpEnd;                                // +0x04
+    Vec3f_s00cb_e640* mpCapacity;                           // +0x08
+    Vec3f_s00cb_e640* erase(Vec3f_s00cb_e640* first, Vec3f_s00cb_e640* last); // 0x0050f740
+    void DoInsertValue(Vec3f_s00cb_e640* pos, const Vec3f_s00cb_e640* value); // 0x004b5ad0
+    void push_back(const Vec3f_s00cb_e640& value)
+    {
+        Vec3f_s00cb_e640* end = mpEnd;
+        if (end < mpCapacity) {
+            mpEnd = end + 1;
+            if (end != 0) {
+                end->x = value.x;
+                end->y = value.y;
+                end->z = value.z;
+            }
+        } else {
+            DoInsertValue(end, &value);
+        }
+    }
+};
+class cPathFollowingLocomotion_s00cb_e640 : public RefObject_s00cb_e640 {
+public:
+    cPathFollowingLocomotion_s00cb_e640(SpVector3_s00cb_e640* points, uint32_t id); // 0x00cbaf00
+    char pad04[0x50 - 4];
+};
+class cPathArcBuilder_s00cb_e640 {
+public:
+    char pad00[0x34];                                       // +0x000
+    LocoObject_s00cb_e640 mObject;                          // +0x034
+    char pad220[0x224 - 0x220];                             // +0x220
+    int  mMode;                                             // +0x224
+    char pad228[0x518 - 0x228];                             // +0x228
+    RefSlot_s00cb_e640 mLocomotion;                         // +0x518
+    RefSlot_s00cb_e640 mPrevious;                           // +0x51c
+    Vec3f_s00cb_e640 mArcPoint;                             // +0x520
+    char pad52c[0x550 - 0x52c];                             // +0x52c
+    uint32_t mOwnerId;                                      // +0x550
+    uint8_t  mFlag;                                         // +0x554
+    void Start(Tribe* owner, RefObject_s00cb_e640* previous, const Vec3f_s00cb_e640* dir,
+               float speed, uint8_t flag);                  // 0x00cbe640
+};
+
+// @ 0x00cbe640
+void cPathArcBuilder_s00cb_e640::Start(Tribe* owner, RefObject_s00cb_e640* previous,
+                                       const Vec3f_s00cb_e640* dir, float speed, uint8_t flag)
+{
+    mOwnerId = (uint32_t)owner->GetOwnerId();
+    mPrevious = previous;
+    mFlag = flag;
+    mMode = 5;
+
+    SpVector3_s00cb_e640 points;
+    points.mpBegin = 0;
+    points.mpEnd = 0;
+    points.mpCapacity = 0;
+    points.erase(points.mpBegin, points.mpEnd);
+
+    Vec3f_s00cb_e640 d = *dir;
+    float inv = 1.0f / (float)sqrt(d.x * d.x + d.z * d.z + d.y * d.y + 1e-8f);
+    d.x += d.x * inv;
+    d.y += d.y * inv;
+    d.z += d.z * inv;
+
+    Vec3f_s00cb_e640 base = *mObject.GetPosition();
+    const Vec3f_s00cb_e640* pos = mObject.GetPosition();
+    float dx = d.x - pos->x;
+    float dy = d.y - pos->y;
+    float dz = d.z - pos->z;
+
+    float len = (float)sqrt(dx * dx + dz * dz + dy * dy);
+    float invLen = 1.0f / len;
+    float scale = len * 0.030303031f;
+    float sx = dx * invLen * scale;
+    float sy = dy * invLen * scale;
+    float sz = dz * invLen * scale;
+
+    float offset = 0.0f;
+    for (int i = 0, n = 16; n > -16; ++i, --n)
+    {
+        if (i < 16)
+            offset += (float)n * 0.05f;
+        else
+            offset -= (float)(i - 16) * 0.05f;
+
+        float bInv = 1.0f / (float)sqrt(base.x * base.x + base.z * base.z + base.y * base.y + 1e-8f);
+        Vec3f_s00cb_e640 v;
+        v.x = bInv * base.x * offset + base.x;
+        v.y = base.y * bInv * offset + base.y;
+        v.z = base.z * bInv * offset + base.z;
+
+        points.push_back(v);
+
+        base.x += sx;
+        base.y += sy;
+        base.z += sz;
+        mArcPoint = v;
+    }
+
+    cPathFollowingLocomotion_s00cb_e640* loco = new ("Simulator/cPathFollowingLocomotion", 0, 0, 0, 0)
+        cPathFollowingLocomotion_s00cb_e640(&points, 0x82ce6992u);
+    mLocomotion = loco;
+
+    mObject.SetLocomotion(mLocomotion.mpObject);
+    mObject.SetDesiredSpeed(speed, 0);
+
+    if (points.mpBegin != 0 && ((int*)points.mpBegin)[-1] != 0)
+        operator delete[](points.mpBegin);
 }
 
 // @ 0x00cbea20

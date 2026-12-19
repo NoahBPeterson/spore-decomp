@@ -1770,6 +1770,67 @@ void __thiscall SP::cSimPlanetLowLOD_s00c7_ff90::FUN_00c80a80()
 {
 }
 
+// ---- items of slice s00c80ce0 for UpdateBackgroundPlanet (0x00c817e0) begin
+// Scratch state: three stage-flag bytes, the remembered land-cell count, then two
+// eastl-style hash maps.  Stand-in names keep these local copies distinct from SP headers.
+struct HashMap_s00c817e0 {
+    char     pad0[4];                   // hash / equal / extract
+    void**   mpBuckets;                 // +4
+    uint32_t mnBuckets;                 // +8
+    uint32_t mnElements;                // +0xc
+    float    mMaxLoad;                  // +0x10
+    float    mGrowth;                   // +0x14
+    uint32_t mNextResize;               // +0x18
+    uint32_t mAllocator;                // +0x1c
+};
+struct cSPFilterResults_s00c817e0 {
+    uint8_t flags[3];                   // +0 .. +2
+    uint8_t pad3;                       // +3
+    int     mLandCell;                  // +4
+    HashMap_s00c817e0 flora;            // +8
+    HashMap_s00c817e0 fauna;            // +0x28
+
+    cSPFilterResults_s00c817e0();
+    ~cSPFilterResults_s00c817e0();      // 0x00c7ff00
+};
+extern "C" char g_154df28[];            // 0x0154df28 empty-bucket sentinel
+int  __cdecl IsArchivedFree();          // 0x01021240 (cdecl, no args)
+struct cPlanetRecord_s00c817e0 { int SortBanners(); };  // 0x00b8de30
+struct cSimPlanetLowLOD_s00c817e0 {
+    void UpdateFloraAndFauna(void* planet, void* results); // 0x00c810e0
+};
+
+cSPFilterResults_s00c817e0::cSPFilterResults_s00c817e0()
+{
+    flora.mpBuckets = (void**)g_154df28;
+    fauna.mpBuckets = (void**)g_154df28;
+    flags[0] = 0;
+    flags[1] = 0;
+    flags[2] = 0;
+    mLandCell = 0;
+    flora.mMaxLoad = 1.0f;
+    flora.mGrowth = 2.0f;
+    flora.mnBuckets = 1;
+    flora.mnElements = 0;
+    flora.mNextResize = 0;
+    fauna.mMaxLoad = 1.0f;
+    fauna.mGrowth = 2.0f;
+    fauna.mnBuckets = 1;
+    fauna.mnElements = 0;
+    fauna.mNextResize = 0;
+}
+// ---- items of slice s00c80ce0 end
+
+// @ 0x00c817e0
+void __thiscall SP::cSimPlanetLowLOD_s00c8_29e0::UpdateBackgroundPlanet(SP::cPlanet_s00c8_29e0* pPlanet, bool bValue)
+{
+    (void)bValue;
+    cSPFilterResults_s00c817e0 results;
+    cPlanetRecord_s00c817e0* record = *(cPlanetRecord_s00c817e0**)((char*)pPlanet + 0x13c);
+    if (record->SortBanners() == IsArchivedFree())
+        ((cSimPlanetLowLOD_s00c817e0*)this)->UpdateFloraAndFauna(pPlanet, &results);
+}
+
 // @ 0x00c81ab0
 u32 __fastcall FUN_00c81ab0(void* self, void* /*edx*/, void* arg1, float* pos, char flag)
 {

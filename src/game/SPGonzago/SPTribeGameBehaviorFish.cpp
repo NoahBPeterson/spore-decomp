@@ -1047,6 +1047,127 @@ void SP::CellVector::reserve(unsigned n)
     }
 }
 
+// @ 0x00d73090
+struct Cell_s00d73090 {
+    unsigned char mFlag;
+    unsigned char pad1[3];
+    SP::cSPVector3 mPoint;
+    SP::cSPVector3 mHit;
+    Cell_s00d73090() {}
+    Cell_s00d73090(const Cell_s00d73090& o) : mFlag(o.mFlag), mPoint(o.mPoint), mHit(o.mHit) {}
+};
+struct CellVector_s00d73090 {
+    Cell_s00d73090* mpBegin;
+    Cell_s00d73090* mpEnd;
+    Cell_s00d73090* mpCapacity;
+    Cell_s00d73090* erase(Cell_s00d73090* first, Cell_s00d73090* last);  // 0x00d73090
+};
+Cell_s00d73090* CellVector_s00d73090::erase(Cell_s00d73090* first, Cell_s00d73090* last)
+{
+    Cell_s00d73090* end = mpEnd;
+    Cell_s00d73090* dest = first;
+    Cell_s00d73090* src = last;
+    while (src != end) {
+        *dest = *src;
+        ++dest;
+        ++src;
+    }
+    for (; dest != end; ++dest)
+        ;   // the trivial destructors
+    mpEnd -= last - first;
+    return first;
+}
+
+namespace eastl { struct true_type {}; }
+
+struct cAgentInfo_s00d73bc0 {
+    int32_t  mState;
+    int32_t  mStateTime;
+    int32_t  mUnk_08;
+    int32_t  mUnk_0c;
+    uint32_t mUnk_10;
+    uint32_t mUnk_14;
+    float    mFishAccum;
+    float    mFishRate;
+    int32_t  mHotSpotKey;
+    uint32_t mUnk_24;
+    uint8_t  mFlag_28;
+    uint8_t  mFlag_29;
+    uint8_t  mFlag_2a;
+    uint8_t  pad2b[1];
+    uint32_t mUnk_2c;
+    cAgentInfo_s00d73bc0();
+};
+inline cAgentInfo_s00d73bc0::cAgentInfo_s00d73bc0()
+{
+    mStateTime = -1;
+    mUnk_08    = -1;
+    mHotSpotKey = -1;
+    mState     = 0;
+    mUnk_10    = 0;
+    mUnk_14    = 0;
+    mUnk_24    = 0;
+    mFlag_28   = 0;
+    mFlag_29   = 0;
+    mFishAccum = 0.0f;
+    mFishRate  = 0.0f;
+    mFlag_2a   = 1;
+}
+
+struct AgentNode_s00d73bc0 {
+    AgentNode_s00d73bc0* mpLeft;
+    AgentNode_s00d73bc0* mpRight;
+    void*      mpParent;
+    uint8_t    mColor;
+    uint8_t    pad0d[3];
+    uint32_t   mKey;
+    uint8_t    pad14[0x18 - 0x14];
+    cAgentInfo_s00d73bc0 mValue;
+};
+struct AgentIterator_s00d73bc0 {
+    AgentNode_s00d73bc0* mpNode;
+    explicit AgentIterator_s00d73bc0(AgentNode_s00d73bc0* p) : mpNode(p) {}
+    AgentIterator_s00d73bc0(const AgentIterator_s00d73bc0& x) : mpNode(x.mpNode) {}
+};
+struct AgentPair_s00d73bc0 {
+    uint32_t   first;
+    uint32_t   pad;
+    cAgentInfo_s00d73bc0 second;
+    AgentPair_s00d73bc0(const uint32_t& k, const cAgentInfo_s00d73bc0& v) : first(k), second(v) {}
+};
+class cAgentInfoMap_s00d73bc0 {
+public:
+    uint32_t   mCompare;
+    AgentNode_s00d73bc0* mAnchorRight;
+    AgentNode_s00d73bc0* mAnchorLeft;
+    AgentNode_s00d73bc0* mpRoot;
+    uint8_t    mAnchorColor;
+    uint8_t    pad11[3];
+    uint32_t   mnSize;
+
+    cAgentInfo_s00d73bc0* FindOrAdd(uint32_t* pKey);                // 0x00d73bc0
+    AgentIterator_s00d73bc0 DoInsertValue(AgentIterator_s00d73bc0 position, const AgentPair_s00d73bc0& value, eastl::true_type tag);  // 0x00d73280
+    AgentIterator_s00d73bc0 insert(AgentIterator_s00d73bc0 position, const AgentPair_s00d73bc0& value) { return DoInsertValue(position, value, eastl::true_type()); }
+};
+
+// @ 0x00d73bc0
+cAgentInfo_s00d73bc0* cAgentInfoMap_s00d73bc0::FindOrAdd(uint32_t* pKey)
+{
+    AgentNode_s00d73bc0* pLower = (AgentNode_s00d73bc0*)&mAnchorRight;
+    AgentNode_s00d73bc0* pNode = mpRoot;
+    while (pNode) {
+        if (!(pNode->mKey < *pKey)) {
+            pLower = pNode;
+            pNode = pNode->mpRight;
+        } else
+            pNode = pNode->mpLeft;
+    }
+    AgentIterator_s00d73bc0 it(pLower);
+    if (it.mpNode == (AgentNode_s00d73bc0*)&mAnchorRight || *pKey < it.mpNode->mKey)
+        it = insert(it, AgentPair_s00d73bc0(*pKey, cAgentInfo_s00d73bc0()));
+    return &it.mpNode->mValue;
+}
+
 // @ 0x00d74060
 int cTribeGameBehaviorFish_s00d7_4060::Action()
 {

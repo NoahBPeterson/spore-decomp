@@ -4,3 +4,4 @@
 0091bb00 135 complete: EA::Callstack::MapFileMSVC::Parse -- reads a 0x10-byte ELF header, validates the "\x7fELF" magic, records the class byte in +0x04 and then reads the 0x24-byte (class 1) or 0x30-byte (class 2) body. difftest UNSUPPORTED (simulated stream object cannot be constructed). Not exact: our virtual-call lowering loads the vtable into a local and the branch shape differs from the original's inline `mov ecx,[edi+8]; mov eax,[ecx]; mov edx,[eax+0x30]` sequences. flags: /O2 /MD /Gy /EHsc /TP
 0091d830 130 GetAddressInfo: SymGetLineFromAddr64/SymGetSymFromAddr64 local struct layout differs flags: /O2 /MD /Gy /EHsc /TP /GS-
 0091ffd0 127 filetime delta via allmul/aulldiv; 64-bit scheduling differs flags: /O2 /MD /Gy /EHsc /TP /GS-
+0091a1d0 0 other: moved from match/slices/s00919620/s00919620.cpp

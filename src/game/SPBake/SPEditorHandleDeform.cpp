@@ -470,6 +470,32 @@ Vector3* Mat3_TransformDir_(Vector3* out, char* mat, void* v)
     return out;
 }
 
+// ---- byte-exact lifted source from slice s0047ff90 begin
+extern "C" double __cdecl FUN_00455cc0(...);  // 0x00455cc0 (Dot3)
+template<class T> __forceinline T il2c_k(T v) { return v; }
+
+// @ 0x0047ff90
+extern "C" int __cdecl FUN_0047ff90(int a4, int a8, int a12)
+{
+    float v_l24;
+    float v_l20_q;
+    float v_l16_i;
+    float v_l12_40;
+    float v_l8;
+    float v_l28;
+    v_l28 = (float)(double)FUN_00455cc0((unsigned int)a12, (unsigned int)(il2c_k(0) * 12 + a8));
+    v_l24 = (float)(double)FUN_00455cc0((unsigned int)a12, (unsigned int)(il2c_k(1) * 12 + a8));
+    v_l20_q = (float)(double)FUN_00455cc0((unsigned int)a12, (unsigned int)(il2c_k(2) * 12 + a8));
+    v_l16_i = (float)v_l28;
+    v_l12_40 = (float)v_l24;
+    v_l8 = (float)v_l20_q;
+    *(float*)(char*)a4 = (float)v_l16_i;
+    *(float*)((char*)a4 + 4) = (float)v_l12_40;
+    *(float*)((char*)a4 + 8) = (float)v_l8;
+    return a4;
+}
+// ---- byte-exact lifted source from slice s0047ff90 end
+
 // The handle's models are AutoRefCount<cMWModel> members whose group mask is an eastl::bitset<64>
 // (set(n, true) inlined); the block pointer is read through its own smart pointer (the dead copy).
 struct GroupBits_480030 {

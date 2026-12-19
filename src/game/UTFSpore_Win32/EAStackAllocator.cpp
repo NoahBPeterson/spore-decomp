@@ -201,6 +201,25 @@ StackAllocator_s0092_8b00::StackAllocator_s0092_8b00(void* pBlock, uint32 blockS
 }
 }}  // namespace EA::Allocator
 
+// @ 0x00928d40
+namespace EA { namespace Allocator {
+int StackAllocator_s0092_8b00::MallocAligned(int size, int align, int offset, char flag)
+{
+    uint32 alignment = ((uint32)(align - 1) | 7) + 1;
+    uint32 sz = (uint32)(size + 7) & 0xfffffff8;
+    int p = (int)(((uint32)mpCurrentObjectBegin + offset + alignment - 1) & ~(alignment - 1)) - offset;
+    if (flag != 0 && (char*)(p + sz) > mpCurrentBlockEnd) {
+        if (AllocateNewBlock(sz + alignment + offset))
+            p = (int)(((uint32)mpCurrentObjectBegin + offset + alignment - 1) & ~(alignment - 1)) - offset;
+        else
+            return 0;
+    }
+    mpCurrentObjectBegin = (char*)(p + sz);
+    mpCurrentObjectEnd = (char*)(p + sz);
+    return p;
+}
+}}  // namespace EA::Allocator
+
 // @ 0x00928dc0
 namespace EA { namespace Allocator {
 void __fastcall Reset(StackAllocator_s0092_8b00* self)

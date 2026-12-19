@@ -4,3 +4,4 @@
 00933700 221 complete; ConvertAndWriteStream (GetCharacterSize/ConvertEncoding + vtable +0x38)
 00934d00 368 complete: IniFile::EnumerateSections iterates the position map, copies each key (or the name-map value) into an eastl list, invokes the callback, clears the list and closes the file; size 454 vs 487 B; stack-frame (0x20 vs 0x24 plus push esi) and register-allocation differences; equiv WEAK 231/400 valid inputs, 17.1% coverage, no mismatches flags: /O2 /MD /Gy /TP /GS-
 00935450 116 IniFile ctor: complete reconstruction, but EASTL rbtree reset stores and `and al,1` scheduling differ
+009344b0 1538 complete: IniFile::WriteEntry (retail layout stubs); not byte-exact: register allocation (bl flag vs pKey in ebx), frame 0x90 vs 0x88, tail sharing

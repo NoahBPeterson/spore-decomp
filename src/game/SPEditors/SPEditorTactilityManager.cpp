@@ -430,6 +430,7 @@ namespace eastl {
 template struct pair_s005d_87a0<float* const, SP::ComponentList>;
 }
 namespace eastl {
+// @ 0x005d9320 map<float*, ComponentList>::DoNukeSubtree
  template class map_s005d_87a0<float*, SP::ComponentList>; 
 }
 // ---- items of slice s005d87a0 end

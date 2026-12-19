@@ -21,3 +21,5 @@
 ../src/game/SPTerrain/SPTerrainEditor.cpp  ??0TexVector@@QAE@ABU0@@Z  00f6b4b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainEditor.cpp  ?DrawUnitQuad@cTerrainEditor_s00f6_7e70@SP@@QAE_NHII@Z  00f68650  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainEditor.cpp  ?SetTransform@cTerrainBrushEffect@@QAEXPAXPBUcTransform@@@Z  00f4b6e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPTerrain/SPTerrainEditor.cpp  ?QuadQueueEmpty@TerrainEditorStub_s00f699a0@TE@@QAE_NXZ  00f699a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPTerrain/SPTerrainEditor.cpp  @FUN_00f6b670@12  00f6b670  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

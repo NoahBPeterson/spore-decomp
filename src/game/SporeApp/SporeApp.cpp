@@ -649,6 +649,57 @@ EditorRef& EditorRef::operator=(IEditorSystem* p)
     return *this;
 }
 
+// Callees of the app-wide frame resync fan-out (addresses in the comments).
+extern void* __cdecl cdecl_f67dd10();       // 0x0067dd10 (App)
+extern void __cdecl cdecl_fddde80(void*);   // 0x00fddde80
+extern void __cdecl cdecl_f57f3e0(void*);   // 0x00f57f3e0
+extern void __cdecl cdecl_feb2e70(void*);   // 0x00feb2e70
+extern void __cdecl cdecl_fef1950(void*);   // 0x00fef1950
+
+// @ 0x00f47550
+void f_47550()
+{
+    void* a = cdecl_f67dd10();
+    cdecl_fddde80(a);
+    cdecl_f57f3e0(a);
+    cdecl_feb2e70(a);
+    cdecl_fef1950(a);
+}
+
+// The canvas loop's accessor (address in the comment).
+extern void* __cdecl cdecl_Canvas();        // 0x0067dcf0 (Canvas)
+
+// The canvas loop's view of Canvas(): virtual slot 0x84 returns a flag byte.
+struct CanvasProcCanvas_s00f47580 {
+    virtual void s00(); virtual void s04(); virtual void s08(); virtual void s0c();
+    virtual void s10(); virtual void s14(); virtual void s18(); virtual void s1c();
+    virtual void s20(); virtual void s24(); virtual void s28(); virtual void s2c();
+    virtual void s30(); virtual void s34(); virtual void s38(); virtual void s3c();
+    virtual void s40(); virtual void s44(); virtual void s48(); virtual void s4c();
+    virtual void s50(); virtual void s54(); virtual void s58(); virtual void s5c();
+    virtual void s60(); virtual void s64(); virtual void s68(); virtual void s6c();
+    virtual void s70(); virtual void s74(); virtual void s78(); virtual void s7c();
+    virtual void s80();
+    virtual char Fn84();  // +0x84
+};
+struct CanvasProc {
+    char pad[0xd];
+    char flag;  // +0xd
+    void Run();
+};
+
+// @ 0x00f47580
+void CanvasProc::Run()
+{
+    char c = flag;
+    while (true) {
+        if (!c) return;
+        void* cv = cdecl_Canvas();
+        if (!((CanvasProcCanvas_s00f47580*)cv)->Fn84()) break;
+        c = flag;
+    }
+}
+
 // @ 0x00f475b0
 int Timer::Elapsed()
 {

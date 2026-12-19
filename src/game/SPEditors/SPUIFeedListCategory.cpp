@@ -793,9 +793,8 @@ void __cdecl FUN_00664800(AutoRefCountT* first, AutoRefCountT* last)
 
 
 // @ 0x00664960
-template <typename T, typename Compare> __declspec(noinline) void promote_heap(T* first, int topPosition, int position, const T& value)
+template <typename T, typename Compare> __declspec(noinline) void promote_heap(T* first, int topPosition, int position, T value, Compare compare)
 {
-    Compare compare;
     for (int parentPosition = (position - 1) >> 1;
          (position > topPosition) && compare(first[parentPosition], value);
          parentPosition = (position - 1) >> 1) {
@@ -931,6 +930,54 @@ __declspec(noinline) void swapT(AutoRefCountT& a, AutoRefCountT& b) {
     a = b;
     b = t;
 }
+
+// @ 0x00664ad0
+void adjust_heap(AutoRefCountT* first, int topPosition, int heapSize, int position,
+                 AutoRefCountT value, AlphabeticalFeedSort compare)
+{
+    struct LocalCmp {
+        static bool Less(const FeedItem* a, const FeedItem* b) {
+            if (a && b) {
+                if (a->mGroup == b->mGroup) {
+                    if (a->mName && b->mName) {
+                        if (_wcsicmp(a->mName, b->mName) < 0)
+                            return true;
+                    }
+                    return false;
+                }
+                return a->mGroup < b->mGroup;
+            }
+            return false;
+        }
+    };
+    int childPosition = (2 * position) + 2;
+    for (; childPosition < heapSize; childPosition = (2 * childPosition) + 2) {
+        if (LocalCmp::Less(first[childPosition].mpObject, first[childPosition - 1].mpObject))
+            --childPosition;
+        {
+            FeedItem* const next = first[childPosition].mpObject;
+            FeedItem* const prev = first[position].mpObject;
+            if (next != prev) {
+                if (next) next->AddRef();
+                first[position].mpObject = next;
+                if (prev) prev->Release();
+            }
+        }
+        position = childPosition;
+    }
+    if (childPosition == heapSize) {
+        FeedItem* const next = first[childPosition - 1].mpObject;
+        FeedItem* const prev = first[position].mpObject;
+        if (next != prev) {
+            if (next) next->AddRef();
+            first[position].mpObject = next;
+            if (prev) prev->Release();
+        }
+        position = childPosition - 1;
+    }
+    promote_heap(first, topPosition, position, value, compare);
+}
+
 // @ 0x00664f30
 AutoRefCountT* PartitionByFeed(AutoRefCountT* first, AutoRefCountT* last,
                                AutoRefCountT pivotValue, AlphabeticalFeedSort& compare)

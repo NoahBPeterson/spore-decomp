@@ -337,9 +337,6 @@ inline void ElemVec::clear() {
 // unnamed retail callees and globals that name local stubs (address in the comment)
 extern "C" const EStringView* FUN_006bb660() throw(...);                  // 0x006bb660
 
-// callees this slice defines outside this object (rewrite.py held_callee_protos)
-Elem* ElemDestroyRange(Elem* first, Elem* last, Elem* dst);  // 0x00828350 (stays in the slice: not this object's)
-
 // ---- items of slice s00828c30 begin (TODO(rewrite): local stubs, replace by canonical classes)
 class IRef {
 public:
@@ -535,6 +532,31 @@ bool cSPUIPropertyLayout::Init()
     }
   }
   return mbInitialized;
+}
+
+// @ 0x00828350
+Elem* ElemDestroyRange(Elem* first, Elem* last, Elem* dst) {
+  struct LocalAutoRef {
+    IRefThing* p;
+    void Destroy() {
+      if (p) p->Release();
+    }
+  };
+  struct LocalVariant {
+    char data[0x10];
+    unsigned short mFlags;
+    unsigned short mTypeId;
+    void Destroy() {
+      if (mFlags & 4) ((Variant*)this)->Destruct(0);
+    }
+  };
+  while (first != last) {
+    ((LocalVariant*)&first->mVariant)->Destroy();
+    ((LocalAutoRef*)&first->mpObject)->Destroy();
+    ++first;
+    ++dst;
+  }
+  return dst;
 }
 
 // @ 0x008283a0

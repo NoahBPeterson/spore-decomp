@@ -3,6 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+#include <math.h>
 
 // unnamed retail callees and globals (address in the comment)
 float g_cellX = 0.0f;          // 0x016b3c88
@@ -110,6 +111,323 @@ void __cdecl FUN_00e4e170(float param_1, int param_2, int param_3, int* param_4,
     }
     *param_6 = 1.0f - *param_5;
 }
+
+// ---- items of slice s00e4e340 begin (stand-ins; kept verbatim from the slice)
+// The retail calling convention passes the partition table in ebx and the position in
+// esi; the slice spells both as explicit parameters.
+extern "C" int SP_sCellIndexGetNeighbors(int cell, int* out);       // 0x00e4e230
+
+struct CellTable_s00e4e340 {
+    int firstWord[0x4b0 / 4];
+    char cells[1][256];
+};
+
+// @ 0x00e4e340
+int sPartitionGetNeighbors(CellTable_s00e4e340* table, float* pos, char** outCells, int* outWords)
+{
+    int cell = SP_sPositionToCellIndex(pos);
+    if (cell == -1)
+        return 0;
+    int neighbours[9];
+    int count = SP_sCellIndexGetNeighbors(cell, neighbours);
+    for (int i = 0; i < count; ++i) {
+        int n = neighbours[i];
+        outCells[i] = (char*)table + 0x4b0 + n * 256;
+        outWords[i] = table->firstWord[n];
+    }
+    return count;
+}
+// ---- items of slice s00e4e340 end
+
+// ---- items of slice s00e4e3c0 begin
+// Bilinear sample of the fluid velocity grid (20 x 15 cells at fluid + 0x1c210).
+struct FluidVec3_s00e4e3c0 { float x, y, z; };
+struct FluidParticles_s00e4e3c0 {
+    char pad[0x1c210];
+    FluidVec3_s00e4e3c0 mVelocity[20 * 15];
+};
+
+// 0x00e4dd20: maps a world position to grid coordinates. Retail passes the output
+// pointer in EAX (a static register convention, not expressible in C++).
+void __fastcall FUN_00e4dd20_fastcall(const float* in, float* out);
+
+// @ 0x00e4e3c0
+FluidVec3_s00e4e3c0* __cdecl FluidParticlesSampleVelocity(FluidParticles_s00e4e3c0* fluid, FluidVec3_s00e4e3c0* out, const float* pos)
+{
+    float g[2];
+    FUN_00e4dd20_fastcall(pos, g);
+
+    int ix, iy, dx = 0, dy = 0;
+    float wxa = 0.0f, wxb = 0.0f, wya = 0.0f, wyb = 0.0f;
+    FUN_00e4e170(g[0], 0, 0x14, &ix, &wxa, &wxb, &dx);
+    FUN_00e4e170(g[1], 0, 0xf, &iy, &wya, &wyb, &dy);
+
+    const FluidVec3_s00e4e3c0* v = fluid->mVelocity;
+    const FluidVec3_s00e4e3c0& a = v[iy * 20 + ix];
+    const FluidVec3_s00e4e3c0& b = v[iy * 20 + ix + dx];
+    const FluidVec3_s00e4e3c0& c = v[(iy + dy) * 20 + ix];
+    const FluidVec3_s00e4e3c0& d = v[(iy + dy) * 20 + ix + dx];
+
+    float w1 = wya * wxa;
+    float w2 = wya * wxb;
+    float w3 = wyb * wxa;
+    float w4 = wyb * wxb;
+
+    out->x = a.x * w1 + b.x * w2 + c.x * w3 + d.x * w4;
+    out->y = a.y * w1 + b.y * w2 + c.y * w3 + d.y * w4;
+    out->z = a.z * w1 + b.z * w2 + c.z * w3 + d.z * w4;
+    return out;
+}
+// ---- items of slice s00e4e3c0 end
+
+// ---- items of slice s00e4e590 begin
+// Sum of the four grid cells around a world position in the fluid's 20 x 15 scalar
+// grid (at fluid + 0x1d020).
+struct FluidParticles_s00e4e590 {
+    char pad[0x1d020];
+    float mScalar[20 * 15];
+};
+extern float g_16b3c88;      // 0x016b3c88, cell grid origin X
+extern float g_16b3c8c;      // 0x016b3c8c, cell grid origin Y
+extern float g_15a7b9c;      // 0x015a7b9c, inverse cell size X
+extern float g_15a7ba0;      // 0x015a7ba0, inverse cell size Y
+extern float g_1483bbc;      // largest grid X coordinate (19.999985)
+extern float g_1483bb8;      // largest grid Y coordinate (14.999985)
+
+static __declspec(noinline) void __cdecl FUN_00e4dd20_590(float* out, float* in)
+{
+    out[0] = (in[0] - g_16b3c88) * g_15a7b9c;
+    out[1] = (in[1] - g_16b3c8c) * g_15a7ba0;
+    out[0] = SseClamp(out[0], 0.0f, g_1483bbc);
+    out[1] = SseClamp(out[1], 0.0f, g_1483bb8);
+}
+
+// @ 0x00e4e590
+float __cdecl FluidParticlesSumScalar(FluidParticles_s00e4e590* fluid, const float* pos)
+{
+    float g[2];
+    FUN_00e4dd20_590(g, (float*)pos);
+
+    int ix, iy, dx = 0, dy = 0;
+    float wxa = 0.0f, wxb = 0.0f, wya = 0.0f, wyb = 0.0f;
+    FUN_00e4e170(g[0], 0, 0x14, &ix, &wxa, &wxb, &dx);
+    FUN_00e4e170(g[1], 0, 0xf, &iy, &wya, &wyb, &dy);
+
+    const float* v = fluid->mScalar;
+    return v[iy * 20 + ix + dx] + v[iy * 20 + ix] + v[(iy + dy) * 20 + ix] + v[(iy + dy) * 20 + ix + dx];
+}
+// ---- items of slice s00e4e590 end
+
+// ---- items of slice s00e4e660 begin
+// C++ lifted from retail's machine code by a tool (vs2005-cpp il2c_lift).
+extern "C" unsigned char g_015a7b8c[];
+extern "C" unsigned char g_015a7b94[];
+extern "C" unsigned char g_016b39d4[];
+extern "C" unsigned char g_016b39d8[];
+extern "C" int __cdecl FUN_00e4e340(...);
+
+// @ 0x00e4e660
+extern "C" int __cdecl FUN_00e4e660(int a4, int a8)
+{
+    float t1004;
+    int t1;
+    int t1006;
+    int t1008;
+    int v_l72[8];
+    int v_l36[9];
+    int t2;
+    int t1009;
+    int t1010;
+    int t1011;
+    float v_l80;
+    int t1014;
+    int t14;
+    int v_l76;
+    float t1018;
+    float t1019;
+    int t6;
+    int t1020;
+    int t8;
+    int t1021;
+    int t1022;
+    int t1023;
+    int t1024;
+    float t1025;
+    float t1026;
+    float t1027;
+    float t1028;
+    float t1029;
+    float t1030;
+    float t1031;
+    float t1032;
+    float t1033;
+    float t1034;
+    float t1035;
+    float t1036;
+    float t1037;
+    float t1038;
+    float t1039;
+    float v_l88;
+    float t1040;
+    int t1041;
+    double t11;
+    float t1042;
+    float t1043;
+    float t1044;
+    float t1045;
+    float t1046;
+    float v_l84;
+    float t1047;
+    float t1048;
+    float t1049;
+    float t1050;
+    float t1051;
+    float t1052;
+    float t1053;
+    float t1054;
+    float t1055;
+    float t1056;
+    float t1057;
+    float t1058;
+    float t1059;
+    float t1060;
+    float t1061;
+    float t1062;
+    float t1063;
+    float t1064;
+    float t1065;
+    float t1066;
+    float t1067;
+    float t1068;
+    float t1069;
+    float t1070;
+    float t1071;
+    float t1072;
+    float t1073;
+    float t1074;
+    float t1075;
+    float t1076;
+    float t1077;
+    float t1078;
+    float t1080;
+    float t1081;
+    float t1082;
+    float t1083;
+    float t1084;
+    float t1085;
+    t1004 = (float)(*(float*)((char*)((int)(a4)) + ((int)(a8))*4 + 96004));
+    t1 = (int)((int)(a8) * (int)2);
+    t1006 = (int)((int)(a8) + t1);
+    t1008 = (int)((int)&v_l72);
+    t2 = (int)(t1006 * (int)4);
+    t1009 = (int)((int)(a4) + t2);
+    t1010 = (int)((int)&v_l72);
+    t1011 = (int)(t1009 + (int)4);
+    v_l80 = (float)(t1004);
+    t1014 = (int)FUN_00e4e340((unsigned int)(t1010), (unsigned int)(t1008));
+    t14 = (int)((int)0);
+    v_l76 = (int)(t1014);
+    if (t1014 > (int)0) {
+        t1018 = (float)((float)(*(float*)g_016b39d4));
+        t1019 = (float)((float)(0.03f));
+        do {
+            t6 = (int)((int)&v_l72);
+            t1020 = (int)(*(int*)((char*)(t6) + (t14)*4));
+            if (t1020 > (int)0) {
+                t8 = (int)((int)&v_l36);
+                t1021 = (int)(*(int*)((char*)(t8) + (t14)*4));
+                t1022 = (int)(t1021);
+                t1023 = (int)(t1021 + (int)20);
+                t1024 = (int)(t1020);
+                do {
+                    t1025 = (float)(*(float*)((char*)(t1011) + 4));
+                    t1026 = (float)(t1025 - (float)*(float*)((char*)(t1023) - 16));
+                    t1027 = (float)(*(float*)((char*)(t1011)));
+                    t1028 = (float)(*(float*)((char*)(t1022)));
+                    t1029 = (float)(*(float*)((char*)(t1011) + 8));
+                    t1030 = (float)(t1029 - (float)*(float*)((char*)(t1023) - 12));
+                    t1031 = (float)(t1026);
+                    t1032 = (float)(t1031 * t1026);
+                    t1033 = (float)(t1027);
+                    t1034 = (float)(t1033 - t1028);
+                    t1035 = (float)(t1030 * t1030);
+                    t1036 = (float)(t1034);
+                    t1037 = (float)(t1035 + t1032);
+                    t1038 = (float)(t1036 * t1034);
+                    t1039 = (float)(t1037 + t1038);
+                    v_l88 = (float)(t1039);
+                    if (!(t1039 > (float)(*(float*)g_015a7b94))) {
+                        t1040 = (float)((float)(*(float*)g_015a7b8c));
+                        if (!(t1040 > t1039)) {
+                            t1041 = (int)(*(int*)((char*)(t1023) + 8));
+                            t11 = (double)sqrt((double)(v_l88));
+                            t1042 = (float)(*(float*)((char*)((int)(a4)) + (t1041)*4 + 96004));
+                            t1043 = (float)(t1042 + v_l80);
+                            t1044 = (float)(*(float*)((char*)((int)(a4)) + (t1041)*4 + 90004));
+                            t1045 = (float)((float)(1.0f));
+                            t1046 = (float)(t1028 - t1027);
+                            v_l84 = (float)(t11);
+                            t1047 = (float)(v_l84);
+                            t1048 = (float)(t1045 - t1047);
+                            t1049 = (float)(t1044 / t1047);
+                            t1050 = (float)(t1043 * t1049);
+                            t1051 = (float)(t1050 * t1018);
+                            t1052 = (float)(t1051 * t1048);
+                            t1053 = (float)(t1052 * t1048);
+                            t1054 = (float)(t1053 * (float)(0.5f));
+                            t1055 = (float)(t1046 * t1054);
+                            t1056 = (float)(t1055 + (float)*(float*)((char*)(t1009) + 54004));
+                            t1057 = (float)((float)(*(float*)g_016b39d8));
+                            *(float*)((char*)(t1009) + 54004) = (float)(t1056);
+                            t1058 = (float)(*(float*)((char*)(t1023) - 16));
+                            t1059 = (float)(t1058 - (float)*(float*)((char*)(t1011) + 4));
+                            t1060 = (float)(t1059 * t1054);
+                            t1061 = (float)(t1060 + (float)*(float*)((char*)(t1009) + 54008));
+                            *(float*)((char*)(t1009) + 54008) = (float)(t1061);
+                            t1062 = (float)(*(float*)((char*)(t1023) - 12));
+                            t1063 = (float)(t1062 - (float)*(float*)((char*)(t1011) + 8));
+                            t1064 = (float)(t1063 * t1054);
+                            t1065 = (float)(t1064 + (float)*(float*)((char*)(t1009) + 54012));
+                            *(float*)((char*)(t1009) + 54012) = (float)(t1065);
+                            t1066 = (float)(*(float*)((char*)(t1023) - 8));
+                            t1067 = (float)(t1066 - (float)*(float*)((char*)(t1009) + 18004));
+                            t1068 = (float)(t1057 * t1019);
+                            t1069 = (float)(t1067 * t1068);
+                            t1070 = (float)(t1069 + (float)*(float*)((char*)(t1009) + 54004));
+                            *(float*)((char*)(t1009) + 54004) = (float)(t1070);
+                            t1071 = (float)(*(float*)((char*)(t1023) - 4));
+                            t1072 = (float)(t1071 - (float)*(float*)((char*)(t1009) + 18008));
+                            t1073 = (float)(t1072 * t1068);
+                            t1074 = (float)(t1073 + (float)*(float*)((char*)(t1009) + 54008));
+                            *(float*)((char*)(t1009) + 54008) = (float)(t1074);
+                            t1075 = (float)(*(float*)((char*)(t1023)));
+                            t1076 = (float)(t1075 - (float)*(float*)((char*)(t1009) + 18012));
+                            t1077 = (float)(t1076 * t1068);
+                            t1078 = (float)(t1077 + t1065);
+                            *(float*)((char*)(t1009) + 54012) = (float)(t1078);
+                        }
+                    }
+                    t1022 = (int)(t1022 + (int)32);
+                    t1023 = (int)(t1023 + (int)32);
+                    t1024 = (int)(t1024 - (int)1);
+                } while (t1024 != (int)0);
+                t1014 = (int)(v_l76);
+            }
+            t14 = (int)(t14 + (int)1);
+        } while (t14 < t1014);
+    }
+    t1080 = (float)(*(float*)((char*)(t1009) + 54004));
+    t1081 = (float)(t1080 * (float)*(float*)((char*)((int)(a4)) + ((int)(a8))*4 + 90004));
+    *(float*)((char*)(t1009) + 54004) = (float)(t1081);
+    t1082 = (float)(*(float*)((char*)(t1009) + 54008));
+    t1083 = (float)(t1082 * (float)*(float*)((char*)((int)(a4)) + ((int)(a8))*4 + 90004));
+    *(float*)((char*)(t1009) + 54008) = (float)(t1083);
+    t1084 = (float)(*(float*)((char*)(t1009) + 54012));
+    t1085 = (float)(t1084 * (float)*(float*)((char*)((int)(a4)) + ((int)(a8))*4 + 90004));
+    *(float*)((char*)(t1009) + 54012) = (float)(t1085);
+    return (int)((int)(a8));
+}
+// ---- items of slice s00e4e660 end
 
 // @ 0x00e4e8d0
 namespace SP {

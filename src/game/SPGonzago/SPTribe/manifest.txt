@@ -82,3 +82,10 @@
 ../src/game/SPGonzago/SPTribe.cpp  ?FUN_00c93980@@YAXPAUV3_c93980@@0UCmpPos_c93980@@@Z  00c93980  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribe.cpp  ?FUN_00c96a00@CHash@@QAEIPAX@Z  00c96a00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribe.cpp  ?F8e930@@YIHPAUTribe@@HPAH@Z  00c8e930  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/SPGonzago/SPTribe.cpp  ?UpgradeHut@cTribe_s00c9_0b40@@QAEXXZ  00c919e0  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /Isrc/game/include
+../src/game/SPGonzago/SPTribe.cpp  ?insert@ElemVec14@@QAEXPAUElem14@@IPBU2@@Z  00c93e60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPTribe.cpp  _FUN_00c93160  00c93160  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPTribe.cpp  @FUN_00c8efc0@8  00c8efc0  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPTribe.cpp  ?HotSpotWeight@mig_c9ae30@@YAXPBUVector3@1@M@Z  00c9ae30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPTribe.cpp  ?at@HotSpotMap@mig_c9aa10@@QAEPAUHotSpot@2@PBI@Z  00c9aa10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPTribe.cpp  ?HotSpotMap_Read@mig_c9ab30@@YA_NPAUISerializerReadStream@1@PAUHotSpotMap@1@@Z  00c9ab30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

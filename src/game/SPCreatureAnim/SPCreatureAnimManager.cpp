@@ -3911,6 +3911,30 @@ void __cdecl ResolveGoalPair(GoalPair* out, QueuedBlender_s009f_fa00* b, uint32_
     out->first = a;
 }
 
+// @ 0x009ffee0
+int __cdecl SetGoalFieldA0(QueuedBlender_s009f_fa00* b, uint32_t handle, float v)
+{
+    GoalPair p;
+    ResolveGoalPair(&p, b, handle);
+    if (p.first)  p.first->field_a0 = v;
+    if (p.second) p.second->field_a0 = v;
+    if (p.first == 0 && p.second == 0)
+        return 0;
+    return 1;
+}
+
+// @ 0x00a00080
+int __cdecl SetGoalFieldD8(QueuedBlender_s009f_fa00* b, uint32_t handle, int v)
+{
+    GoalPair p;
+    ResolveGoalPair(&p, b, handle);
+    if (p.first)  p.first->field_d8 = v;
+    if (p.second) p.second->field_d8 = v;
+    if (p.first == 0 && p.second == 0)
+        return 0;
+    return 1;
+}
+
 // @ 0x00a00180
 int __cdecl SetGoalFieldE0(QueuedBlender_s009f_fa00* b, uint32_t handle, int lo, int hi)
 {
@@ -3924,6 +3948,42 @@ int __cdecl SetGoalFieldE0(QueuedBlender_s009f_fa00* b, uint32_t handle, int lo,
         p.second->field_e0 = lo;
         p.second->field_e4 = hi;
     }
+    if (p.first == 0 && p.second == 0)
+        return 0;
+    return 1;
+}
+
+// @ 0x00a001f0
+int __cdecl SetGoalField80(QueuedBlender_s009f_fa00* b, uint32_t handle, int v)
+{
+    GoalPair p;
+    ResolveGoalPair(&p, b, handle);
+    if (p.first)  p.first->field_80 = v;
+    if (p.second) p.second->field_80 = v;
+    if (p.first == 0 && p.second == 0)
+        return 0;
+    return 1;
+}
+
+// @ 0x00a00240
+int __cdecl SetGoalField84(QueuedBlender_s009f_fa00* b, uint32_t handle, uint8_t v)
+{
+    GoalPair p;
+    ResolveGoalPair(&p, b, handle);
+    if (p.first)  p.first->field_84 = v;
+    if (p.second) p.second->field_84 = v;
+    if (p.first == 0 && p.second == 0)
+        return 0;
+    return 1;
+}
+
+// @ 0x00a00290
+int __cdecl SetGoalField88(QueuedBlender_s009f_fa00* b, uint32_t handle, float v)
+{
+    GoalPair p;
+    ResolveGoalPair(&p, b, handle);
+    if (p.first)  p.first->field_88 = v;
+    if (p.second) p.second->field_88 = v;
     if (p.first == 0 && p.second == 0)
         return 0;
     return 1;
@@ -7570,6 +7630,55 @@ Rec* __cdecl FUN_00a096e0(Rec* first, Rec* last, Rec* dst)
         return dst;
     }
     return dst;
+}
+
+// declarations for 0x00a09740 (ArmJob)
+extern "C" void* __cdecl FUN_0068f4d0();                 // 0x0068f4d0
+struct VTwo_s00a0_9740 { virtual void v0(); virtual void v1(); };
+struct JobMgr_s00a0_9740 {
+    virtual void j0(); virtual void j1(); virtual void j2(); virtual void j3();
+    virtual bool j4(void** out);                          // +0x10
+};
+
+// @ 0x00a09740
+bool __cdecl FUN_00a09740(void* obj, Job_s00a0_8b00** out)
+{
+    ((VTwo_s00a0_9740*)obj)->v1();
+
+    Job_s00a0_8b00* job = 0;
+    JobMgr_s00a0_9740* mgr = (JobMgr_s00a0_9740*)FUN_0068f4d0();
+    if (job != 0) {
+        job = 0;
+        job->Release();
+    }
+    if (!mgr->j4((void**)&job)) {
+        if (job != 0)
+            job->Release();
+        return false;
+    }
+
+    job->f00 = (void*)&FUN_00a07e40;
+    job->f04 = obj;
+    job->f18 = 4;
+    job->Arm();
+
+    Job_s00a0_8b00* held = job;
+    if (held != 0)
+        held->AddRef();
+
+    Job_s00a0_8b00* old = *out;
+    if (held != old) {
+        if (held != 0)
+            held->AddRef();
+        *out = held;
+        if (old != 0)
+            old->Release();
+    }
+    if (held != 0)
+        held->Release();
+    if (job != 0)
+        job->Release();
+    return true;
 }
 
 // @ 0x00a09810

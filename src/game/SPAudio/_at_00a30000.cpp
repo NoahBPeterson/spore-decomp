@@ -1325,6 +1325,180 @@ TrackCopy::TrackCopy(const TrackCopy& src)
     mpEnd = i.base();
 }
 
+// ---- items of slice s00a3dbd0 begin (stand-ins for pixie_read) ----------------
+extern int DAT_0166eedc;          // 0x0166eedc "list" selector symbol
+extern int DAT_0166eee0;          // 0x0166eee0 "list" selector symbol
+extern float _DAT_01485378;       // 0x01485378  0.0f
+
+// eastl::basic_string<char,eastl::allocator> -> 0x10 bytes
+struct TeString_s00a3dbd0 {
+    char* mpBegin;      // +0x00
+    char* mpEnd;        // +0x04
+    char* mpCapacity;   // +0x08
+    int   mAlloc;       // +0x0c
+    void Assign(char* first, char* last);    // 0x00454cb0
+    void RangeInit(int n);                   // 0x00475ab0
+    TeString_s00a3dbd0() {}
+    TeString_s00a3dbd0(const TeString_s00a3dbd0& s) {
+        mpBegin = 0; mpEnd = 0; mpCapacity = 0;
+        int n = (int)(s.mpEnd - s.mpBegin);
+        RangeInit(n + 1);
+        MemCopyRange(mpBegin, s.mpBegin, n);
+        mpEnd = mpBegin + n;
+        *mpEnd = 0;
+    }
+    ~TeString_s00a3dbd0() throw() {
+        char* p = mpBegin;
+        if (1 < (int)(mpCapacity - p) && p != 0) operator delete(p);
+    }
+};
+
+union tAtomValue_s00a3dbd0 { int i; float f; void* p; };
+struct Atom_s00a3dbd0 {           // 0xc
+    int a_type;
+    tAtomValue_s00a3dbd0 w0;
+    tAtomValue_s00a3dbd0 w1;
+};
+
+struct VecAtom_s00a3dbd0 {
+    Atom_s00a3dbd0* mpBegin;
+    Atom_s00a3dbd0* mpEnd;
+    Atom_s00a3dbd0* mpCapacity;
+    int   mA1;
+    int   mA2;
+    void  DoInsertValue(Atom_s00a3dbd0* pos, const Atom_s00a3dbd0* value);   // 0x00a3d6e0
+    Atom_s00a3dbd0* erase(Atom_s00a3dbd0* first, Atom_s00a3dbd0* last);      // 0x009e0480
+    void  resize(int n);                                                    // 0x00a6f010
+    ~VecAtom_s00a3dbd0() throw();                                           // 0x007a41a0
+    void push_back(const Atom_s00a3dbd0& value) {
+        Atom_s00a3dbd0* e = mpEnd;
+        if (e < mpCapacity) {
+            mpEnd = e + 1;
+            *e = value;
+            return;
+        }
+        Atom_s00a3dbd0 tmp = value;
+        DoInsertValue(e, &tmp);
+    }
+};
+
+struct tItem_s00a3dbd0 {          // 0x20
+    u32 a, b, c;
+    VecAtom_s00a3dbd0 v;          // +0x0c
+};
+
+struct VecTItem_s00a3dbd0 {
+    tItem_s00a3dbd0* mpBegin;
+    tItem_s00a3dbd0* mpEnd;
+    tItem_s00a3dbd0* mpCapacity;
+    int mA1;
+    int mA2;
+};
+
+struct PixieSlot_s00a3dbd0 {      // 0x28
+    VecTItem_s00a3dbd0 mItems;    // +0x00
+    int      mNumber;             // +0x14
+    TeString_s00a3dbd0 mName;     // +0x18
+};
+
+struct Pixie_s00a3dbd0 {          // 0x34
+    int mKey0, mKey1, mKey2;
+    void* mpObject;
+    TeString_s00a3dbd0 mResourceName;
+    VecTItem_s00a3dbd0 mSlots;
+    PixieSlot_s00a3dbd0* FindByIndex(int key);   // 0x00a3d430
+    PixieSlot_s00a3dbd0* FindByName(int key);    // 0x00a3d480
+};
+// ---- items of slice s00a3dbd0 end
+
+// @ 0x00a3dbd0
+void pixie_read(int self, int sym, int b, int argc, int* argv) {
+    (void)sym; (void)b;
+    if (argc < 1 || argc == 2) return;
+    if (argv[0] != 1 && argv[0] != 2) return;
+    if (argc > 1) {
+        if ((argv[3] != 1 && argv[3] != 2) || argv[6] != 1) return;
+    }
+    Pixie_s00a3dbd0* px = *(Pixie_s00a3dbd0**)(self + 0x28);
+    PixieSlot_s00a3dbd0* slotA = 0;
+    PixieSlot_s00a3dbd0* slotB = 0;
+    float frac = 0.0f;
+    if (argv[0] == 1) {
+        float a = *(float*)&argv[1];
+        float fl = (float)floor((double)a);
+        slotA = px->FindByIndex((int)fl);
+        if (fl != a) {
+            frac = a - fl;
+            slotB = px->FindByIndex((int)fl + 1);
+        }
+    } else {
+        slotA = px->FindByName(argv[2]);
+    }
+    if (argc > 1 && slotB == 0 && frac == _DAT_01485378) {
+        if (argv[3] == 1) {
+            slotB = px->FindByIndex((int)(float)floor((double)*(float*)&argv[4]));
+        } else {
+            slotB = px->FindByName(argv[5]);
+        }
+        frac = *(float*)&argv[7];
+    }
+    if (slotA == 0 && slotB == 0) return;
+    if (slotA != 0 && slotB != 0) {
+        if (frac == _DAT_01485378) {
+            slotB = 0;
+        } else if (frac == _DAT_01485720) {
+            slotA = slotB;
+            slotB = 0;
+        }
+    }
+    if (slotA == 0) {
+        EA::Audio::Eapd::outlet_bang(*(void**)(self + 0x30));
+        return;
+    }
+    if (slotB == 0) {
+        for (tItem_s00a3dbd0* it = slotA->mItems.mpBegin; it != slotA->mItems.mpEnd; ++it) {
+            EA::Audio::Eapd::outlet_list(*(void**)(self + 0x2c), DAT_0166eedc, DAT_0166eee0,
+                                         (int)(it->v.mpEnd - it->v.mpBegin), it->v.mpBegin);
+        }
+    } else {
+        int nA = (int)(slotA->mItems.mpEnd - slotA->mItems.mpBegin);
+        int nB = (int)(slotB->mItems.mpEnd - slotB->mItems.mpBegin);
+        if (nA != nB) return;
+        VecAtom_s00a3dbd0 out;
+        out.mpBegin = 0; out.mpEnd = 0; out.mpCapacity = 0;
+        tItem_s00a3dbd0* bIt = slotB->mItems.mpBegin;
+        for (tItem_s00a3dbd0* aIt = slotA->mItems.mpBegin; aIt != slotA->mItems.mpEnd; ++aIt, ++bIt) {
+            int nAtomsA = (int)(aIt->v.mpEnd - aIt->v.mpBegin);
+            int nAtomsB = (int)(bIt->v.mpEnd - bIt->v.mpBegin);
+            if (nAtomsA != nAtomsB) {
+                out.~VecAtom_s00a3dbd0();
+                return;
+            }
+            out.erase(out.mpBegin, out.mpEnd);
+            int cnt = nAtomsA > 2 ? nAtomsA : 2;
+            out.resize(cnt);
+            Atom_s00a3dbd0* o = out.mpBegin;
+            Atom_s00a3dbd0* pa = aIt->v.mpBegin;
+            Atom_s00a3dbd0* pb = bIt->v.mpBegin;
+            for (; pa != aIt->v.mpEnd; ++pa, ++pb, ++o) {
+                if (pa->a_type != pb->a_type) {
+                    out.~VecAtom_s00a3dbd0();
+                    return;
+                }
+                o->a_type = pa->a_type;
+                o->w0 = pa->w0;
+                o->w1 = pa->w1;
+                if (pa->a_type == 1)
+                    o->w0.f = pa->w0.f + (pb->w0.f - pa->w0.f) * frac;
+            }
+            EA::Audio::Eapd::outlet_list(*(void**)(self + 0x2c), DAT_0166eedc, DAT_0166eee0,
+                                         cnt, out.mpBegin);
+        }
+        out.~VecAtom_s00a3dbd0();
+    }
+    EA::Audio::Eapd::outlet_bang(*(void**)(self + 0x30));
+}
+
 // @ 0x00a3eef0
 int sendgame_new(int a, int b)
 {

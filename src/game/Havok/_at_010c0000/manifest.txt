@@ -1,4 +1,12 @@
 # source  symbol  va  flags
+../src/game/Havok/_at_010c0000.cpp  ?sortPoints@hkAllCdPointCollector_s010c2570@@QAEXXZ  010c2570  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/Havok/_at_010c0000.cpp  ??0hkSphereShape_s010c3770@@QAE@M@Z  010c3770  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_010c0000.cpp  ?sortHits@hkAllRayHitCollector_s010cc160@@QAEXXZ  010cc160  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_010c0000.cpp  ??1hkTypedBroadPhaseDispatcher_s010cbaa0@@QAE@XZ  010cc3f0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_010c0000.cpp  ?addPairs@hkTypedBroadPhaseDispatcher_s010cbaa0@@QBEXPAUhkTypedBroadPhaseHandlePair_s010cbaa0@@HPBVhkCollidableCollidableFilter_s010cbaa0@@@Z  010cc410  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_010c0000.cpp  ?resetCreationFunctions@hkCollisionDispatcher_s010cca60@@QAEXXZ  010cca60  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_010c0000.cpp  ?registerCollisionAgent@hkCollisionDispatcher_s010cca60@@QAEXAAUAgentFuncs_s010cca60@@HH@Z  010cd3e0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_010c0000.cpp  ?registerAgent3@hkCollisionDispatcher_s010cca60@@QAEHAAUAgent3Funcs_s010cca60@@HH@Z  010cd4c0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_010c0000.cpp  ?FUN_010cec10@@YGXHHHH@Z  010cec10  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include /wd4234
 ../src/game/Havok/_at_010c0000.cpp  ?hkTriangleShapeCtor@@YAXPAVhkTriangleShape_s010c_44d0@@@Z  010c4a20  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include /wd4234
 ../src/game/Havok/_at_010c0000.cpp  ?calcStatistics@hkTriSampledHeightFieldBvTreeShape@@QBEXPAVhkStatisticsCollector_s010c_44d0@@@Z  010c5470  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include /wd4234

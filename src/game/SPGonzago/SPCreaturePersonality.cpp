@@ -297,6 +297,23 @@ struct NeighborList {
 };
 // ---- items of slice s00d6e2e0 end
 
+// ---- items of slice s00d6dc40 begin (TODO(rewrite): local stubs, replace by canonical classes)
+struct cNode_s00d6_dcf0 {
+    void* CurrentId();   // 0x00bc9b10
+};
+// ---- items of slice s00d6dc40 end
+
+// @ 0x00d6dcf0
+bool __cdecl FUN_00d6dcf0(cNode_s00d6_dcf0* node, Creature* c)
+{
+    Creature* owner = (Creature*)node->CurrentId();
+    Creature* cb = (Creature*)((ThisStub*)c)->FUN_00c04590();
+    Creature* oa = (Creature*)((ThisStub*)owner)->FUN_00c04590();
+    if (owner->mpB20 == c->mpB20 && oa == cb)
+        return true;
+    return false;
+}
+
 // @ 0x00d6ddd0
 void __cdecl FUN_00d6ddd0(ICombatant* creature)
 {

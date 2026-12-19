@@ -15,6 +15,10 @@
 ../src/game/SPGonzago/SPSimulatorPlanet.cpp  ?FUN_00ff6520@cSPSimPlanetHighLOD_s00ff_5d20@@QAEXPAXM@Z  00ff6520  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSimulatorPlanet.cpp  ?FUN_00ff69c0@@YAXPAI0@Z  00ff69c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSimulatorPlanet.cpp  ?Func_00ff74f0@cSPSimPlanetHighLOD_s00ff_6a50@@QAEXXZ  00ff74f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPSimulatorPlanet.cpp  ?Destroy@SimPool34_s00ff80b0@@QAEXXZ  00ff80b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPSimulatorPlanet.cpp  @FUN_00ff8100@12  00ff8100  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPSimulatorPlanet.cpp  ?PopFront@SimPool34_s00ff80b0@@QAEXXZ  00ff8210  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPSimulatorPlanet.cpp  ?SimQuickSortImpl_s00ff8260@@YAXPAH0H@Z  00ff8260  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSimulatorPlanet.cpp  ?FUN_00ffab60@SP@@YAXXZ  00ffab60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSimulatorPlanet.cpp  ?FUN_00ffb180@cSPSimPlanetHighLOD_s00ff_b180@@QAEXXZ  00ffb180  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSimulatorPlanet.cpp  ??1cSPSimPlanetHighLOD_s00ff_8460@@QAE@XZ  00ff8780  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

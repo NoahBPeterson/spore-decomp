@@ -313,6 +313,10 @@ Vector3*  QuaternionVectorTrans(Vector3* out, const void* q, const Vector3* v); 
 Mat9*  MatCopyOut(Mat9* out, const Mat9* in);                                    // 0x009c6660
 Mat9*  Matrix3FromQuaternion(Mat9* out, const float* quat);                      // 0x0059c190
 void   EyeLookAtCallback(void*);                                                 // 0x009c5e90
+void   GetBonePos(void* self, float* out, int, int);                             // 0x009cd580
+// The ground reference used by UpdateBodyShapes2 is the runtime-initialised world
+// up vector (0,0,1,0) at 0x0166c350 (set by 0x01302200 during startup).
+#define g_upVector ((float*)0x0166c350)
 cMWModel* ModelIdToGroup(void* key, cIModelWorld* world, void* out);             // 0x009c66a0
 void*  ElemInitCopyB(void* first, void* last, void* dst);                        // 0x009c6860
 void   ElemDestroy(uint32_t* first, uint32_t* last);                             // 0x009c67e0
@@ -367,12 +371,119 @@ void creature_mesh_instance_data::UpdateBodyShapes(InstBody* body, cMWModel* mod
     }
 }
 
-static float rsqrt_fast(float x)   // 0x009c5e90 is UpdateBodyShapes2, which stays in the slice
+static float rsqrt_fast(float x)
 {
     float r = _mm_cvtss_f32(_mm_rsqrt_ss(_mm_set_ss(x)));
     r = (1.0f - (r * r) * x) * (r * 0.5f) + r;
     r = (1.0f - (r * r) * x) * (r * 0.5f) + r;
     return r;
+}
+
+// Dot product with the ground reference, written with SSE intrinsics so that the
+// multiply by zero (and therefore 0*Inf/NaN) is not folded away under /fp:fast.
+static float DotUp(float x0, float x1, float x2)
+{
+    __m128 s = _mm_mul_ss(_mm_set_ss(g_upVector[0]), _mm_set_ss(x0));
+    s = _mm_add_ss(s, _mm_mul_ss(_mm_set_ss(g_upVector[1]), _mm_set_ss(x1)));
+    s = _mm_add_ss(s, _mm_mul_ss(_mm_set_ss(g_upVector[2]), _mm_set_ss(x2)));
+    return _mm_cvtss_f32(s);
+}
+
+// @ 0x009c5e90
+// Rotates the three basis rows of `m` (a 4x4 with the w column carried along)
+// so that they lean `angle` away from the ground plane, after lifting them by the
+// pose offset stored on `state`.
+void UpdateBodyShapes2(int, float* m, int, void* state)
+{
+    creature_instance_data* s = (creature_instance_data*)state;
+
+    float v[3] = { 0.0f, 0.0f, 0.0f };
+    GetBonePos(state, v, 0, 0);
+
+    float vx = v[0] - s->pos[0];
+    float vy = v[1] - s->pos[1];
+    float vz = v[2] - s->pos[2];
+
+    float a = s->quat[0];
+    float b = s->quat[3];
+    float c = s->quat[1];
+    float d = s->quat[2];
+
+    float nx = 2.0f * (((-(d * d) + -(c * c)) * vx + (c * a + d * b) * vy) +
+                       (d * a - c * b) * vz) + vx;
+    float ny = 2.0f * (((c * a - d * b) * vx + (-(d * d) + -(a * a)) * vy) +
+                       (d * c + a * b) * vz) + vy;
+    float nz = 2.0f * (((d * a + c * b) * vx + (-(c * c) + -(a * a)) * vz) +
+                       (d * c - a * b) * vy) + vz;
+
+    float r0x = m[0], r0y = m[1], r0z = m[2];
+    float r1x = m[4], r1y = m[5], r1z = m[6];
+    float r2x = m[8], r2y = m[9], r2z = m[10];
+
+    float ux = DotUp(r0x, r1x, r2x);
+    float uy = DotUp(r0y, r1y, r2y);
+    float uz = DotUp(r0z, r1z, r2z);
+
+    float len2 = uz * uz + uy * uy + ux * ux;
+    float inv = rsqrt_fast(len2);
+    ux *= inv;
+    uy *= inv;
+    uz *= inv;
+
+    float m00, m01, m02;
+    float m10, m11, m12;
+    float m20, m21, m22;
+
+    // The original's `comiss`/`jb` also takes this branch when the sum is
+    // unordered (a NaN length), so the test is written the way the flags behave
+    // rather than as a plain `n2 < 1e-8f`.
+    float n2 = nz * nz + ny * ny + nx * nx;
+    if (!(n2 >= 1.0e-8f)) {
+        m00 = 1.0f; m01 = 0.0f; m02 = 0.0f;
+        m10 = 0.0f; m11 = 1.0f; m12 = 0.0f;
+        m20 = 0.0f; m21 = 0.0f; m22 = 1.0f;
+    } else {
+        float cx = uy * nz - uz * ny;
+        float cy = uz * nx - ux * nz;
+        float cz = ux * ny - uy * nx;
+
+        float clen2 = cz * cz + cy * cy + cx * cx;
+        float cinv = rsqrt_fast(clen2);
+        cx *= cinv;
+        cy *= cinv;
+        cz *= cinv;
+
+        float sn = sinf(0.523598790f);
+        float cs = cosf(0.523598790f);
+        float om = 1.0f - cs;
+
+        float t0 = cy * om;
+        float t1 = cx * om;
+        float t2 = cz * om;
+
+        m22 = cz * t2 + cs;
+        m21 = cy * t2 - cx * sn;
+        m12 = cz * t0 + cx * sn;
+        m11 = cy * t0 + cs;
+        m02 = cz * t1 - cy * sn;
+        m01 = cy * t1 + cz * sn;
+        m00 = cx * t1 + cs;
+        m10 = cx * t0 - cz * sn;
+        m20 = t2 * cx + cy * sn;
+    }
+
+    m[0] = (r0y * m10 + r0x * m00) + r0z * m20;
+    m[1] = (r0y * m11 + r0x * m01) + r0z * m21;
+    m[2] = (r0y * m12 + r0x * m02) + r0z * m22;
+    m[3] = (r0y * m10 + r0x * m00) + r0z * m20;
+    m[4] = (r1x * m00 + r1y * m10) + r1z * m20;
+    m[5] = (r1x * m01 + r1y * m11) + r1z * m21;
+    m[6] = (r1x * m02 + r1y * m12) + r1z * m22;
+    m[7] = (r1x * m00 + r1y * m10) + r1z * m20;
+    m[8] = (r2x * m00 + r2y * m10) + r2z * m20;
+    m[9] = (r2x * m01 + r2y * m11) + r2z * m21;
+    m[10] = (r2x * m02 + r2y * m12) + r2z * m22;
+    m[11] = (r2x * m00 + r2y * m10) + r2z * m20;
 }
 
 // @ 0x009c6440

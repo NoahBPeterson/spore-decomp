@@ -121,7 +121,6 @@ void Matrix3_Abs(const Matrix3& in, Matrix3& out)
         p30[key] = Abs(n28[key]);
 }
 
-// @ 0x00565d20
 namespace eastl {
   class allocator {
   public:
@@ -147,6 +146,41 @@ namespace eastl {
     iterator insert(iterator position, const T& value);
   };
   template<class FI, class T, class Compare> FI lower_bound(FI first, FI last, const T& value, Compare compare);
+
+  template<class T, class A = allocator> class vector : public VectorBase<T, A> {
+  public:
+    typedef VectorBase<T, A> base_type; typedef T* iterator; typedef T value_type;
+    using base_type::mpBegin; using base_type::mpEnd;
+    iterator begin() { return mpBegin; }
+    iterator end() { return mpEnd; }
+    iterator insert(iterator position, const value_type& value);
+  };
+  template<class Key, class T, class Compare = less<Key>, class Allocator = allocator,
+           class RAC = vector<pair<Key, T>, Allocator> >
+  class vector_map : public RAC {
+  public:
+    typedef RAC base_type; typedef pair<Key, T> value_type; typedef typename RAC::iterator iterator;
+    typedef Key key_type; typedef T mapped_type; typedef Compare key_compare;
+    class value_compare { public: Compare c;
+      bool operator()(const value_type& a, const value_type& b) const { return c(a.first, b.first); } };
+    value_compare mValueCompare;
+    using base_type::begin; using base_type::end;
+    key_compare key_comp() const { return mValueCompare.c; }
+    iterator lower_bound(const key_type& k) { return eastl::lower_bound(begin(), end(), k, mValueCompare); }
+    iterator insert(iterator position, const value_type& value);
+    mapped_type& operator[](const key_type& k);
+  };
+  template<class K, class T, class C, class A, class RAC>
+  typename vector_map<K,T,C,A,RAC>::mapped_type& vector_map<K,T,C,A,RAC>::operator[](const key_type& k)
+  {
+    iterator itLB(lower_bound(k));
+    if((itLB == end()) || key_comp()(k, (*itLB).first))
+        itLB = insert(itLB, value_type(k, mapped_type()));
+    return (*itLB).second;
+  }
+  // @ 0x00564a10
+  template uint32_t& vector_map<uint32_t, uint32_t>::operator[](const uint32_t&);
+
   template<class Key, class T, class Compare = less<Key>, class Allocator = allocator,
            class RAC = vector2<pair<Key, T>, Allocator> >
   class vector_map2 : public RAC {
@@ -172,6 +206,7 @@ namespace eastl {
     return itLB;
   }
   typedef pair<uint32_t, uint32_t> UIntPair;
+  // @ 0x00565d20
 template vector_map2<uint32_t, uint32_t>::iterator vector_map2<uint32_t, uint32_t>::insert(UIntPair*, const UIntPair&)
 ;
 }  // namespace eastl

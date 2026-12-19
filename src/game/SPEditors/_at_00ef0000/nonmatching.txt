@@ -1,4 +1,7 @@
 # va  diff-bytes  reason  (complete behaviorally-equivalent source, not yet byte-exact)
+00ef3a60 99 schedule: queries the +0x120 object's type hash; magic 0x24720859 toggles the +0x124 text control's visibility, otherwise builds the image from the +0x20 layout via SPUIHelpers_GetImageFro
+00ef3e40 454 COMPLETE: hides the +0x12c control, returns when the +0x120 type hash is 0x24720859, else reads the property bag (float 0x190e18aa, int 0x35c95bc4, int 0x11576eea) and updates the tray im
+00efcec0 0 other: moved from match/slices/s00efc270/s00efc270.cpp
 00ef00e0 234 Ray source query: complete; normalized_safe + 8-argument RayCastParts call, outgoing stack-slot reuse and local layout differ (261 vs 320 bytes), owner/flags guards all present; flags /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-  equiv=FAIL (execution; 5/9 valid inputs)
 00ef02f0 43 Construct: complete; identical instruction set and size (228), but xor ebx is scheduled after the first vptr store, lea ecx is hoisted above the vptr stores, and the +0xc4 store is deferred past +0xdc; flags /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-  equiv=PASS (400 valid, 100% coverage)
 00ef1b70 151 replaced the 12-byte u8 out-param with a 3x u32 struct (drops the /GS cookie and the 0x18 frame) but the prologue still differs: original spills `this` with `mov [esp+4],esi` and loads the arg into eax before `push esi`, mine uses ebx for the arg (190 vs 195); equiv UNSUPPORTED (link: the 4 `Stub*::F` out-param stubs are declared but never defined, so the harness cannot bind them). flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast

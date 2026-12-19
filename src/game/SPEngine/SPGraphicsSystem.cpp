@@ -1724,3 +1724,59 @@ void ShutdownGraphicsSubsystems()
         ((void(__thiscall*)(void*))((*(void***)p)[0x0c / 4]))(p);
     }
 }
+
+// cTextRenderer's generated header (SP/cTextRenderer.h) carries the development-build
+// layout; the retail destructor below uses the retail layout recovered in slice s007a7d50.
+// Stand-in names carry the slice address so they stay distinct from the header's class.
+extern "C" void EASTL_allocator_deallocate(void* p); // 0x00f47380
+
+struct LayoutObj_s007a7d50 {
+    void dtor_00890560();                            // 0x00890560
+};
+
+struct TextRenderWare_s007a7d50 {
+    char pad000[0xa000];
+    LayoutObj_s007a7d50 mLayout;                     // +0xa000
+    char pad_a37c[0xa37c - 0xa000 - sizeof(LayoutObj_s007a7d50)];
+    void* mTexture;                                  // +0xa37c
+    void* mDevice;                                   // +0xa380
+};
+
+struct cTextRenderer_s007a7d50 {
+    void* mBuffer0;                                  // +0x000
+    void* mBuffer1;                                  // +0x004
+    int   mField08;                                  // +0x008
+    bool  mInitialized;                              // +0x00c
+    char  pad00d[3];
+    TextRenderWare_s007a7d50* mRenderImpl;           // +0x010
+    void* mLayout;                                   // +0x014
+    void* mTextStyle;                                // +0x018
+    bool  mStyleChanged;                             // +0x01c
+    char  pad01d[0x168 - 0x01d];
+    char  mCriticalSection[24];                      // +0x168
+
+    ~cTextRenderer_s007a7d50();                      // 0x007a8790
+};
+
+// @ 0x007a8790
+cTextRenderer_s007a7d50::~cTextRenderer_s007a7d50()
+{
+    if (mInitialized) {
+        TextRenderWare_s007a7d50* r = mRenderImpl;
+        r->mDevice = 0;
+        r->mTexture = 0;
+    }
+    EASTL_allocator_deallocate(mBuffer0);
+    EASTL_allocator_deallocate(mBuffer1);
+    TextRenderWare_s007a7d50* impl = mRenderImpl;
+    if (impl) {
+        impl->mLayout.dtor_00890560();
+        EASTL_allocator_deallocate(impl);
+    }
+    void* layout = mLayout;
+    if (layout) {
+        ((LayoutObj_s007a7d50*)layout)->dtor_00890560();
+        EASTL_allocator_deallocate(layout);
+    }
+    EASTL_allocator_deallocate(mTextStyle);
+}

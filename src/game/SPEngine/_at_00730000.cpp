@@ -506,6 +506,95 @@ uint32_t FUN_00730240(EltArray* p1, EltArray* p2, uint32_t p3, EltArray* p4, Elt
     return rv;
 }
 
+// @ 0x00732220
+struct Caller220 { int f(int a, int b); };
+bool FUN_00732220(Caller220* self, int* vec, int val)
+{
+    if (val < 0)
+        return false;
+    int i = 0;
+    int n = (int)(vec[1] - vec[0]) >> 2;
+    if (n > 0)
+    {
+        do
+        {
+            int key = *(int*)(vec[0] + i * 4);
+            val = self->f(key, val);
+            if (val < 0)
+                return true;
+            i++;
+        } while (i < n);
+    }
+    return false;
+}
+
+// @ 0x00732270  (vertex writer: normalised 3x3 matrix into a packed stream)
+void FUN_00732270(float* pm, uint16_t* out)
+{
+    void FUN_00698650(float*);   // 0x00698650 matrix normalise helper
+    float tmp[9];
+    tmp[0] = pm[0];
+    tmp[1] = pm[4];
+    tmp[2] = pm[8];
+    tmp[3] = pm[1];
+    tmp[4] = pm[5];
+    tmp[5] = pm[9];
+    tmp[6] = pm[2];
+    tmp[7] = pm[6];
+    tmp[8] = pm[10];
+
+    out[1] = (uint16_t)(out[1] + 1);
+    // retail takes this root on the x87 stack (SqrtSq3X87); a float sqrt is used here,
+    // which is why this function is not byte-exact.
+    *(float*)((uint8_t*)out + 0x10) =
+        sqrtf(pm[9] * pm[9] + pm[5] * pm[5] + pm[1] * pm[1]);
+    FUN_00698650(tmp);
+    *(uint16_t*)out |= 2;
+    out[1] = (uint16_t)(out[1] + 1);
+    float* dst = (float*)((uint8_t*)out + 0x14);
+    for (int i = 0; i < 9; ++i)
+        dst[i] = tmp[i];
+    *(float*)((uint8_t*)out + 4)  = pm[3];
+    *(float*)((uint8_t*)out + 8)  = pm[7];
+    *(float*)((uint8_t*)out + 0xc) = pm[0xb];
+    *(uint16_t*)out |= 4;
+    out[1] = (uint16_t)(out[1] + 1);
+}
+
+// @ 0x00732360
+bool FUN_00732360(int p)
+{
+    int i = FUN_0071ddc0(p, 2, -1, 0, 0xe);
+    if (i >= 0)
+    {
+        int v = *(int*)(i * 0x20 + *(int*)(p + 8) + 8);
+        if (v >= 3 && v <= 4)
+            return true;
+    }
+    i = FUN_0071ddc0(p, 3, -1, 0, 0xe);
+    if (i >= 0)
+    {
+        int v = *(int*)(i * 0x20 + *(int*)(p + 8) + 8);
+        if (v >= 3 && v <= 4)
+            return true;
+    }
+    i = FUN_0071ddc0(p, 10, -1, 0, 0xe);
+    if (i >= 0)
+    {
+        int v = *(int*)(i * 0x20 + *(int*)(p + 8) + 8);
+        if (v >= 1 && v <= 4)
+            return true;
+    }
+    i = FUN_0071ddc0(p, 9, -1, 0, 0xe);
+    if (i >= 0)
+    {
+        int v = *(int*)(i * 0x20 + *(int*)(p + 8) + 8);
+        if (v == 8 || v == 9)
+            return true;
+    }
+    return false;
+}
+
 // @ 0x00732a30
 void FUN_00732a30(int param_1, float* param_2)
 {
