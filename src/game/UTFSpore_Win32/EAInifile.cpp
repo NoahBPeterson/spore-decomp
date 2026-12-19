@@ -1094,40 +1094,53 @@ int IniFile_LoadSectionNames(IniFileImpl* self, int unused)
     return 0;
 }
 
+struct Anchor_00935450 {
+    Anchor_00935450* mpRight;
+    Anchor_00935450* mpLeft;
+    Anchor_00935450* mpParent;
+    char mColor;
+};
+struct Tree_00935450 {
+    int mCompare;
+    Anchor_00935450 mAnchor;   // +0x04
+    int mnSize;                  // +0x14
+    int mAllocator;              // +0x18
+    Tree_00935450() : mAnchor(), mnSize(0) { Reset(); }
+    void Reset()
+    {
+        mAnchor.mpRight = &mAnchor;
+        mAnchor.mpLeft = &mAnchor;
+        mAnchor.mpParent = 0;
+        mAnchor.mColor = 0;
+        mnSize = 0;
+    }
+};
+struct IniStream_00935450 : FileStreamRaw {
+    IniStream_00935450() { ctor(0); }
+};
+struct IniFile_00935450 {
+    wchar_t mPath[260];              // +0x004
+    IniStream_00935450 mFileStream;   // +0x20c
+    EA::IO::IStream* mpStream;       // +0x438
+    int mEncoding;                   // +0x43c
+    bool mbFileIsOpenForWriting;     // +0x440
+    bool mbLeaveFileOpen;            // +0x441
+    bool mbReadEntryCacheReady;      // +0x442
+    Tree_00935450 mSectionPositionMap;   // +0x444
+    Tree_00935450 mSectionNameMap;       // +0x460
+    IniFile_00935450(const wchar_t* path, uint8_t flags);
+    virtual void Slot0();
+};
 // @ 0x00935450
-IniFileImpl* IniFileImpl::ctor(int path, uint8_t flag)
+IniFile_00935450::IniFile_00935450(const wchar_t* path, uint8_t flags)
+    : mpStream(0),
+      mEncoding(8),
+      mbFileIsOpenForWriting(false),
+      mbLeaveFileOpen((flags & 1) != 0),
+      mbReadEntryCacheReady(false)
 {
-    reinterpret_cast<VTableHeader*>(this)->mpVTable = &IniFile_vtable;
-    mFileStream.ctor(0);
-    mpStream = 0;
-    mEncoding = 8;
-    mbFileIsOpenForWriting = false;
-    mbReadEntryCacheReady = false;
-    mbLeaveFileOpen = (flag & 1) != 0;
-
-    mSectionPositionMap.mpAnchorParent = 0;
-    mSectionPositionMap.mpRoot = 0;
-    mSectionPositionMap.mColor = 0;
-    MapNode* posAnchor = reinterpret_cast<MapNode*>(&mSectionPositionMap.mpAnchorSelf);
-    mSectionPositionMap.mpAnchorSelf = posAnchor;
-    mSectionPositionMap.mpAnchorParent = posAnchor;
-    mSectionPositionMap.mpRoot = 0;
-    mSectionPositionMap.mColor = 0;
-    mSectionPositionMap.mSize = 0;
-
-    mSectionNameMap.mpAnchorParent = 0;
-    NameNode* nameAnchor = reinterpret_cast<NameNode*>(&mSectionNameMap.mpAnchorSelf);
-    mSectionNameMap.mpRoot = 0;
-    mSectionNameMap.mColor = 0;
-    mSectionNameMap.mpAnchorSelf = nameAnchor;
-    mSectionNameMap.mpAnchorParent = nameAnchor;
-    mSectionNameMap.mpRoot = 0;
-    mSectionNameMap.mColor = 0;
-    mSectionNameMap.mSize = 0;
-
     mPath[0] = 0;
-    SetPath(reinterpret_cast<const wchar_t*>(path));
-    return this;
+    ((IniFileImpl*)this)->SetPath(path);
 }
 
 // @ 0x00935510
