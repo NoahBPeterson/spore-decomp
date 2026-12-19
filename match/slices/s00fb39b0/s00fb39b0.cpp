@@ -127,6 +127,69 @@ extern "C" void __fastcall FUN_00fb5090(void* self);               // 0x00fb5090
 struct Elem16 { int a; int b; int c; int d; };
 
 // ---
+// What the tree node owns: 16-byte slots, each with an object of its own.
+struct OwnedSlot
+{
+    int m_00;
+    int mObject;
+    int m_08;
+    int m_0c;
+    __forceinline ~OwnedSlot() {}
+};
+static __forceinline OwnedSlot* CopySlots(OwnedSlot* first, OwnedSlot* last, OwnedSlot* out)
+{
+    for (; first != last; ++out, ++first)
+        *out = *first;
+    return out;
+}
+static __forceinline void DestroySlots(OwnedSlot* first, OwnedSlot* last)
+{
+    for (; first < last; ++first)
+        first->~OwnedSlot();
+}
+struct OwnedSlots
+{
+    OwnedSlot* mpBegin;
+    OwnedSlot* mpEnd;
+    __forceinline int size() const { return (int)(mpEnd - mpBegin); }
+    __forceinline OwnedSlot& operator[](int i) { return mpBegin[i]; }
+    __forceinline void erase(OwnedSlot* first, OwnedSlot* last)
+    {
+        OwnedSlot* const position = CopySlots(last, mpEnd, first);
+        DestroySlots(position, mpEnd);
+        mpEnd -= last - first;
+    }
+    __forceinline void clear() { erase(mpBegin, mpEnd); }
+};
+struct PoolBlock { int m_00; int m_04; PoolBlock* mpPrev; PoolBlock* mpNext; };
+struct BlockPool
+{
+    int        m_00;
+    PoolBlock* mpFree;
+    int        mUsed;
+    __forceinline void Free(PoolBlock* block)
+    {
+        mpFree->mpPrev = block;
+        block->mpPrev = 0;
+        block->mpNext = mpFree;
+        --mUsed;
+        mpFree = block;
+    }
+};
+struct TreeOwner { char m_pad[0xa4c]; BlockPool* mpPool; };
+struct TreeNode
+{
+    TreeOwner* mpOwner;        // +0x00
+    int        m_04;
+    int        mActive;        // +0x08
+    char       m_pad0c[0x88];
+    PoolBlock* mpBlock;        // +0x94
+    char       m_pad98[0xbc];
+    OwnedSlots mSlots;         // +0x154
+    char       m_pad15c[0x14];
+    void*      mpData;         // +0x170
+};
+
 // @ 0x00fb3e20
 // ---
 // Clear the vector of 16-byte elements at +0x154 (releasing each element's +4 pointer object),
@@ -134,62 +197,29 @@ struct Elem16 { int a; int b; int c; int d; };
 // free list.
 extern "C" void __fastcall FUN_00fb3e20(int self)
 {
-    int n;
-
-    if (*(int*)(self + 8) != 0) {
+    TreeNode* const node = (TreeNode*)self;
+    if (node->mActive)
         FUN_00fb5090((void*)self);
-    }
 
-    n = (*(int*)(self + 0x158) - *(int*)(self + 0x154)) >> 4;
-    if (n > 0) {
-        int i = n;
-        int off = 0;
-        do {
-            int p = *(int*)(off + *(int*)(self + 0x154) + 4);
-            if (p != 0) {
-                FUN_00762a30(p);
-                *(int*)(off + *(int*)(self + 0x154) + 4) = 0;
-            }
-            off += 0x10;
-            i--;
-        } while (i != 0);
-    }
-
-    // eastl vector::erase(begin(), end()): the move source collapses onto end(), so the copy loop
-    // is empty and only mLast rewinds by (count * -sizeof(T)).
+    const int count = node->mSlots.size();
+    for (int i = 0; i < count; ++i)
     {
-        Elem16* dst = (Elem16*)*(int*)(self + 0x154);
-        Elem16* src = (Elem16*)*(int*)(self + 0x158);
-        Elem16* end = (Elem16*)*(int*)(self + 0x158);
-        while (src != end) {
-            *dst = *src;
-            ++src;
-            ++dst;
-        }
-        *(int*)(self + 0x158) = *(int*)(self + 0x158) +
-            ((*(int*)(self + 0x158) - *(int*)(self + 0x154)) >> 4) * -16;
-    }
-
-    {
-        int p = *(int*)(self + 0x170);
-        if (p != 0) {
-            operator_delete((void*)p);
-            *(int*)(self + 0x170) = 0;
+        if (node->mSlots[i].mObject)
+        {
+            FUN_00762a30(node->mSlots[i].mObject);
+            node->mSlots[i].mObject = 0;
         }
     }
+    node->mSlots.clear();
 
+    if (node->mpData)
     {
-        int p = *(int*)(self + 0x94);
-        if (p != 0) {
-            int* pool = *(int**)(*(int*)self + 0xa4c);
-            *(int*)(*(int*)((char*)pool + 4) + 8) = p;
-            *(int*)(p + 8) = 0;
-            *(int*)(p + 0xc) = *(int*)((char*)pool + 4);
-            (*(int*)((char*)pool + 8))--;
-            *(int*)((char*)pool + 4) = p;
-        }
+        operator_delete(node->mpData);
+        node->mpData = 0;
     }
-    *(int*)(self + 0x94) = 0;
+    if (node->mpBlock)
+        node->mpOwner->mpPool->Free(node->mpBlock);
+    node->mpBlock = 0;
 }
 
 // ---------------------------------------------------------------------------
