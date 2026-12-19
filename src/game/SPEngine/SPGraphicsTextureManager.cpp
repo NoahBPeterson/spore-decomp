@@ -523,6 +523,7 @@ public:
 
     void  UnregisterArena(void* pArena);
     void  StallFinishBackgroundLoad(cTextureAsyncInfo* pInfo);
+    void  FinishBackgroundLoad(cTextureAsyncInfo* pInfo);       // 0x007aa430
     bool  HasTexture(TextureKey key);
     bool  ReloadTexture(TextureKey key);
     bool  CreateTextureRaster(Raster* a, void** b, bool c, int d);
@@ -1649,20 +1650,18 @@ void TextureManagerImpl::UnregisterArena(void* pArena)
 // @ 0x007aafc0
 void TextureManagerImpl::StallFinishBackgroundLoad(cTextureAsyncInfo* pInfo)
 {
-    cJob* pLoad = *(cJob**)&pInfo->mLoad;
-    if (pLoad == 0) {
-        FinishBackgroundLoadImpl(this, 0, pInfo);
+    EA::AutoRefCount<cJob>& future = *(EA::AutoRefCount<cJob>*)&pInfo->mLoad;
+    if (future.get() == 0) {
+        FinishBackgroundLoad(pInfo);
         return;
     }
-    pLoad->AddRef();
-    pLoad->AddRef();
+    EA::AutoRefCount<cJob> load(future);
+    EA::AutoRefCount<cJob> job(load);
     mMutex.Unlock();
-    pLoad->Wait();
+    job->Wait();
     mMutex.Lock(g_MutexAttribute);
-    if (*(cJob**)&pInfo->mLoad == pLoad)
-        FinishBackgroundLoadImpl(this, 0, pInfo);
-    pLoad->Release();
-    pLoad->Release();
+    if (future.get() == job.get())
+        FinishBackgroundLoad(pInfo);
 }
 
 // @ 0x007ab090

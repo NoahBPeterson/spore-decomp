@@ -73,6 +73,15 @@ struct VecMap8 : Vec8 {
     void* mUnused10;                // +0x10
     unsigned char mFlag14;          // +0x14
     void** __thiscall FindInsert(void** out, unsigned* key);   // 0x007fd090
+    struct InsertResult {  // eastl::pair<iterator, bool>
+        void* first; bool second;
+        InsertResult(void* const& a, const bool& b) : first(a), second(b) {}
+    };
+    InsertResult FindInsert(unsigned* key);                    // 0x007fd090 (eastl::vector_map::insert)
+    void* Begin() { return b; }
+    void* End() { return e; }
+    bool Less(const unsigned& x, const unsigned& y) const { return x < y; }
+    void* LowerBound(unsigned* key) { return f_5701b0(Begin(), End(), key, mFlag14); }
 };
 // ---- items of slice s007fc880 end
 
@@ -123,6 +132,51 @@ struct EvApi {                                          // thiscall helpers
     void BaseCtor();                                    // 0x7fbf40 ret 0
     void SetWinMessageType(unsigned);                   // 0x7fec00 ret 4
     void SetMessageWinId(unsigned);                     // 0x7fec90 ret 4
+};
+struct PredWindow {  // the slots PredState::Refresh calls
+    virtual void AddRef();                              // +0x00
+    virtual void Release();                             // +0x04
+    virtual void v08(); virtual void v0c();
+    virtual PredWindow* GetParent();                    // +0x10
+    virtual PredWindow* GetManager();                   // +0x14
+    virtual void v18();
+    virtual unsigned GetControlID();                    // +0x1c
+    virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c(); virtual void v30(); virtual void v34();
+    virtual void v38(); virtual void v3c(); virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c();
+    virtual void v50(); virtual void v54(); virtual void v58(); virtual void v5c(); virtual void v60(); virtual void v64();
+    virtual void v68(); virtual void v6c(); virtual void v70(); virtual void v74(); virtual void v78(); virtual void v7c();
+    virtual void v80(); virtual void v84(); virtual void v88(); virtual void v8c(); virtual void v90(); virtual void v94();
+    virtual void v98(); virtual void v9c(); virtual void va0(); virtual void va4(); virtual void va8(); virtual void vac();
+    virtual void vb0(); virtual void vb4(); virtual void vb8(); virtual void vbc(); virtual void vc0(); virtual void vc4();
+    virtual void vc8(); virtual void vcc(); virtual void vd0(); virtual void vd4(); virtual void vd8(); virtual void vdc();
+    virtual void ve0(); virtual void ve4(); virtual void ve8(); virtual void vec();
+    virtual PredWindow* FindWindowByID(unsigned id, bool recurse);  // +0xf0
+};
+struct PredManager {
+    virtual void m00();
+    virtual PredWindow* GetMainWindow();                // +0x04
+};
+struct PredEvent {
+    virtual void e00(); virtual void e04(); virtual void e08(); virtual void e0c(); virtual void e10(); virtual void e14();
+    virtual void e18();
+    virtual PredWindow* GetWindow();                    // +0x1c
+    virtual void e20(); virtual void e24(); virtual void e28(); virtual void e2c(); virtual void e30(); virtual void e34();
+    virtual void e38(); virtual void e3c(); virtual void e40(); virtual void e44(); virtual void e48(); virtual void e4c();
+    virtual void e50(); virtual void e54();
+    virtual PredWindow* GetEventWindow();               // +0x58
+};
+struct PredWindowRef {                                  // EA::AutoRefCount<IWindow>
+    PredWindow* mpObject;
+    void Assign(PredWindow* p);                         // 0x00b5f950 (operator=)
+    void Reset() { if (mpObject) { PredWindow* const p = mpObject; mpObject = 0; p->Release(); } }
+    void Set(PredWindow* p) {
+        if (p != mpObject) {
+            PredWindow* const pOld = mpObject;
+            if (p) p->AddRef();
+            mpObject = p;
+            if (pOld) pOld->Release();
+        }
+    }
 };
 struct PredState {
     char pad0[0x14];
@@ -254,6 +308,8 @@ void* SPUICreateAnimationSequence(void** p, void** out)
     return p;
 }
 
+template <int N> inline void ScratchSlots_007fd090() { unsigned int slots[N]; }
+
 struct Elem_7fcf40 { unsigned first, second; };   // the 8-byte element (Pair8)
 
 // @ 0x007fcf40
@@ -285,17 +341,13 @@ extern "C" void RefCountRelease(void* p) throw(...)
 }
 
 // @ 0x007fd090
-void** __thiscall VecMap8::FindInsert(void** out, unsigned* key)
+VecMap8::InsertResult VecMap8::FindInsert(unsigned* key)
 {
-    unsigned* found = (unsigned*)f_5701b0(b, e, key, mFlag14);
-    if (found == (unsigned*)e || *key < *found) {
-        *out = Emplace(found, key);
-        *((unsigned char*)out + 4) = 1;
-    } else {
-        *out = found;
-        *((unsigned char*)out + 4) = 0;
-    }
-    return out;
+    void* found = LowerBound(key);
+    if (found != End() && !Less(*key, *(unsigned*)found))
+        return InsertResult(found, false);
+    ScratchSlots_007fd090<2>();
+    return InsertResult(Emplace(found, key), true);
 }
 
 // @ 0x007fd140
@@ -576,38 +628,51 @@ void PredStateCtor(void* self)
 // @ 0x007ffa50
 int PredState::Refresh()
 {
-    void** slot = (void**)((char*)this + 0x1c);
-    if (*slot && (VCallI(*slot, 0x10) == 0 ||
-        (*(int*)((char*)this + 0x20) != 0x7fffffff && VCallI(*slot, 0x1c) != *(int*)((char*)this + 0x20)))) {
-        void* p = *slot;
-        if (p) { *slot = 0; VCallV(p, 4); }
-    }
-    if (*slot == 0) {
-        if (*(int*)((char*)this + 0x28) == 3) {
-            void* w = *(void**)((char*)this + 0x14);
-            void* np = w ? VCallR(w, 0x58) : 0;
-            if (np != *slot) {
-                if (np) VCallV(np, 0);
-                void* op = *slot;
-                *slot = np;
-                if (op) VCallV(op, 4);
+    PredWindowRef& window = *(PredWindowRef*)&mpQueryWindow;
+
+    if (window.mpObject && (!window.mpObject->GetParent() ||
+        (mQueryWindowId != 0x7fffffff && window.mpObject->GetControlID() != mQueryWindowId)))
+        window.Reset();
+    if (mpQueryWindow == 0) {
+        if (mRelationToWindow == 3) {
+            window.Set(((PredEvent*)mpEvent) ? ((PredEvent*)mpEvent)->GetEventWindow() : 0);
+            if (!window.mpObject->GetParent())
+                window.Reset();
+        } else if (mQueryWindowId == 0x7fffffff) {
+            if (((PredEvent*)mpEvent)) {
+                PredWindow* w = ((PredEvent*)mpEvent)->GetWindow();
+                if (w && w->GetParent())
+                    window.Assign(w);
             }
-            if (VCallI(*slot, 0x10) == 0) {
-                void* p = *slot;
-                if (p) { *slot = 0; VCallV(p, 4); }
-            }
-        } else if (*(int*)((char*)this + 0x20) == 0x7fffffff) {
-            void* w = *(void**)((char*)this + 0x14);
-            if (w) {
-                void* np = VCallR(w, 0x1c);
-                if (np && VCallI(np, 0x10) != 0 && np != *slot) {
-                    if (np) VCallV(np, 0);
-                    void* op = *slot;
-                    *slot = np;
-                    if (op) VCallV(op, 4);
+        } else {
+            switch (mRelationToWindow) {
+            case 0:
+                if (((PredEvent*)mpEvent)->GetWindow()) {
+                    PredManager* manager = (PredManager*)((PredEvent*)mpEvent)->GetWindow()->GetManager();
+                    if (manager && manager->GetMainWindow())
+                        window.Assign(manager->GetMainWindow()->FindWindowByID(mQueryWindowId, true));
                 }
+                break;
+            case 1:
+                if (((PredEvent*)mpEvent)) {
+                    PredWindow* w = ((PredEvent*)mpEvent)->GetWindow();
+                    if (w) {
+                        for (w = w->GetParent(); w && !window.mpObject; w = w->GetParent()) {
+                            if (w->GetControlID() == mQueryWindowId)
+                                window.Assign(w);
+                        }
+                    }
+                }
+                break;
+            case 2:
+                if (((PredEvent*)mpEvent)) {
+                    PredWindow* w = ((PredEvent*)mpEvent)->GetWindow();
+                    if (w)
+                        window.Assign(w->FindWindowByID(mQueryWindowId, true));
+                }
+                break;
             }
         }
     }
-    return (int)(intptr_t)*slot;
+    return (int)(intptr_t)window.mpObject;
 }

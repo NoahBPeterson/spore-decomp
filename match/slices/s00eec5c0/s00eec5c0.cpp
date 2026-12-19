@@ -362,7 +362,7 @@ void* __cdecl FUN_00eeca60(void* outv, void* inv)
     ResourceKey* out = (ResourceKey*)outv;
     const ResourceKey* in = (const ResourceKey*)inv;
     ResourceKey k = *in;
-    if (k.typeID == 0xb1b104) {
+    if (in->typeID == 0xb1b104) {
         IntrusivePtr<IPropList> ptr;
         PropMgr* pm = FUN_0067de30();
         if (pm->GetPropertyList(k.instanceID, k.groupID, &ptr)) {
@@ -380,8 +380,7 @@ void* __cdecl FUN_00eeca60(void* outv, void* inv)
                 out->groupID = 0;
                 return out;
             }
-            if (ptr)
-                GetPropertyAsKey((IPropList*)ptr, 0x7106c14, &k);
+            GetPropertyAsKey((IPropList*)ptr, 0x7106c14, &k);
         }
     }
     *out = k;

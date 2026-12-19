@@ -1,4 +1,3 @@
-00f0bc80  regalloc: schedule: W4 12-16: near miss, 45 lines down to 2 (best in W4 scratch 00f0bc80_best.cpp). Fixes: GetValue result first, then `dialog = g_pActive` (retail reloads after the call); the manager in a local (`cSomeManager* m = g_pGlobalUIManager->mpManager74;`) so it loads before param[1]; and a plain `for (i = 0; i < 5; i++) if (mSlots[i].mIndex == 0)` loop. Left: retail stores g_pActive after `push edi`, ours between push esi and push edi (prologue push placement). Unchanged by d init variants, /GS-, /arch:SSE; /vc71 and /Oy- are worse
 00f0bec0  245  complete reconstruction; slot-search loop and id selection compile to different shape flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 00f0c000  453  complete reconstruction; slot find/swap and unrolled count loops differ flags: /O2 /MD /Gy /EHsc /TP /arch:SSE
 00f0c310  628  complete reconstruction; x87/SSE float scheduling differs flags: /O2 /MD /Gy /EHsc /TP /arch:SSE

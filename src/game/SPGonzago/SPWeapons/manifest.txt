@@ -74,3 +74,4 @@
 ../src/game/SPGonzago/SPWeapons.cpp  ?FUN_00cba560@@YAXPAXMMMHH00H@Z  00cba560  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPWeapons.cpp  ?f00cb5090@@YGXPIAUVector3@@@Z  00cb5090  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPWeapons.cpp  ?FUN_00cb8dd0@cCulturalProjectile_s00cb_7e50@@QAEPAXXZ  00cb8dd0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPWeapons.cpp  ?Write@CDefaultToolProjectile@@QAE_NPAVcIObjectDatabaseOStream@SP@@@Z  00cb5330  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

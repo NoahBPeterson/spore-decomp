@@ -473,10 +473,15 @@ void  __fastcall FUN_00422c50(void* it, int);                                   
 void* __fastcall FUN_004e8980(void* self, int, void* out, RBNode* pos, const Key5* value); // 0x004e8980
 struct RBIt_4e8a80 {
     RBNode* mpNode;
+    RBIt_4e8a80(const void* node);                        // 0x00566c50
     RBIt_4e8a80(const RBIt_4e8a80& o);                    // 0x005673e0
     RBIt_4e8a80& operator--();                            // 0x00422c50
 };
-struct RBInsRet_4e8a80 { RBIt_4e8a80 first; bool second; };
+struct RBInsRet_4e8a80 {
+    RBIt_4e8a80 first;
+    bool second;
+    RBInsRet_4e8a80(const RBIt_4e8a80& x, const bool& y) : first(x), second(y) {}
+};
 struct RBTag_4e8a80 {};
 struct RBExtractKey_4e8a80 { const int& operator()(const Key5& v) const { return v.m0; } };
 inline bool RBKeyLess_4e8a80(const int& a, const int& b) { return a < b; }
@@ -1076,39 +1081,33 @@ RBSink* RBTree::InsertNode(RBSink* result, RBNode* pos, const Key5* value, char 
 }
 
 // @ 0x004e8da0
-void* RBTree::InsertUniqueKey(void* out, const Key5* value, char)
+RBInsRet_4e8a80 RBTree::InsertUniqueKeyV(const Key5* value, RBTag_4e8a80)
 {
-    RBNode* cur = mRoot;
-    RBNode* parent = (RBNode*)((char*)this + 4);
-    bool goLeft = true;
-    while (cur != 0) {
-        goLeft = value->m0 < cur->mKey;
-        parent = cur;
-        if (goLeft)
-            cur = cur->mRight;
+    RBExtractKey_4e8a80 extractKey;
+    RBNode* pCurrent = mRoot;
+    RBNode* pLowerBound = (RBNode*)&mAnchor;
+    RBNode* pParent;
+    bool bValueLessThanNode = true;
+    while (pCurrent) {
+        bValueLessThanNode = RBKeyLess_4e8a80(extractKey(*value), extractKey(*(const Key5*)&pCurrent->mKey));
+        pLowerBound = pCurrent;
+        if (bValueLessThanNode)
+            pCurrent = pCurrent->mRight;
         else
-            cur = cur->mLeft;
+            pCurrent = pCurrent->mLeft;
     }
-    RBNode* before = parent;
-    if (goLeft) {
-        if (parent == (RBNode*)mAnchor2) {
-            RBSink inserted;
-            InsertNode(&inserted, parent, value, 0);
-            FUN_005673e0(out, 0, &inserted);
-            ((char*)out)[4] = 1;
-            return out;
+    pParent = pLowerBound;
+    if (bValueLessThanNode) {
+        if (pLowerBound != (RBNode*)mAnchor2)
+            pLowerBound = (RBNode*)eastl::RBTreeDecrement(pLowerBound);
+        else {
+            const RBIt_4e8a80 itResult(InsertNodeV(pLowerBound, value, 0));
+            return RBInsRet_4e8a80(itResult, true);
         }
-        parent = (RBNode*)eastl::RBTreeDecrement(parent);
     }
-    if (parent->mKey < value->m0) {
-        RBSink inserted;
-        InsertNode(&inserted, before, value, 0);
-        FUN_005673e0(out, 0, &inserted);
-        ((char*)out)[4] = 1;
-        return out;
+    if (RBKeyLess_4e8a80(extractKey(*(const Key5*)&pLowerBound->mKey), extractKey(*value))) {
+        const RBIt_4e8a80 itResult(InsertNodeV(pParent, value, 0));
+        return RBInsRet_4e8a80(itResult, true);
     }
-    RBSink existing;
-    FUN_005673e0(out, 0, existing.Init(parent));
-    ((char*)out)[4] = 0;
-    return out;
+    return RBInsRet_4e8a80(RBIt_4e8a80(pLowerBound), false);
 }

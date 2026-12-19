@@ -5213,12 +5213,11 @@ bool __cdecl Grid_TryNode(char* self, unsigned a2, double a3, cHierGrid_s00bc_84
         unsigned* base = ctx->mCellTbl;
         if (base == 0)
             return false;
-        int idx = node->mSlot;
-        base[idx * 4] = node->mId;
-        double* slot = (double*)(base + idx * 4 + 2);
-        if (!(*slot <= a3))
+        base[node->mSlot * 4] = node->mId;
+        double* slot = (double*)(base + node->mSlot * 4 + 2);
+        if (*slot > t)
             return false;
-        *slot = a3 + (double)node->mCooldown;
+        *slot = t + (double)node->mCooldown;
     }
     unsigned m = ctx->mMask;
     if ((node->mMaskBits & m) != node->mMaskValue)
@@ -5230,7 +5229,8 @@ bool __cdecl Grid_TryNode(char* self, unsigned a2, double a3, cHierGrid_s00bc_84
         return false;
     unsigned* p = ctx->mKey;
     GridMask* f = &node->mFits;
-    return f->FitsMask(p[0], p[1]) != 0;
+    bool ok = f->FitsMask(p[0], p[1]) != 0;
+    return ok;
 }
 
 // @ 0x00bc8970

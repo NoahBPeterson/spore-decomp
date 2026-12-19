@@ -3076,6 +3076,18 @@ void CResourceProjectileW2::Write(SP::cIObjectDatabaseOStream* s)
     ser.Serialize(*s);
 }
 
+namespace EA { namespace IO { class IStream; bool StreamWrite(EA::IO::IStream*, void const*, unsigned int); } }  // 0x0093a9a0
+extern SP::cDataSerializerGeneric gDefaultToolProjectileSerializerList[];   // 0x0157d890
+extern SP::cDataSerializerGeneric gToolProjectilePathSerializerList[];      // 0x0157d540
+struct CDefaultToolProjectile {
+    cGameData mGameData;                                 // +0x00
+    union {
+        cLocomotiveObject mLoco;                         // +0x34
+        struct { char padLoco[0x4e8]; void* mpPath; };   // mpPath +0x51c
+    };
+    bool __thiscall Write(SP::cIObjectDatabaseOStream* s);
+};
+
 struct CICBMProjectile {
     cGameData         mGameData;   // +0x00 (Write at 0x00b18590)
     cLocomotiveObject mLoco;       // +0x34 (Write at 0x00c448a0)
@@ -3479,26 +3491,22 @@ bool Simulator::cGameData_s00cb_b020::CheckSpaceToolTarget()
 }
 
 // @ 0x00cb5330
-int f00cb5330_write(cGameData_s00cb_44b0* self, cOutStream* stream)
+bool CDefaultToolProjectile::Write(SP::cIObjectDatabaseOStream* s)
 {
-    void* w  = ((GetStreamObj*)stream)->GetStream();
-    void* wr = ((GetStreamObj*)w)->GetStream();
-    uint sig = 0x24270c4;
-    EA_IO_WriteUint32(wr, &sig, 1, 0);
-    self->Write(stream);
-    cLocomotiveObject_Write((cLocomotiveObject_s00cb_44b0*)((char*)self + 0x34), stream);
-    char ser[12];
-    cVarListSerializer_ctor(ser, self, (void*)0x0157d890, 0x1a80d26);
-    bool ok = cVarListSerializer_Serialize(ser, stream);
-    float flag = *(float*)((char*)self + 0x51c);
-    w  = ((GetStreamObj*)stream)->GetStream();
-    wr = ((GetStreamObj*)w)->GetStream();
-    char b = (flag != 0.0f);
-    StreamWrite(wr, 1, b);
-    if (flag != 0.0f) {
-        char ser2[12];
-        cVarListSerializer_ctor(ser2, (void*)(int)flag, (void*)0x0157d540, 0x1a80d26);
-        cVarListSerializer_Serialize(ser2, stream);
+    void* w = StreamWriter(s);
+    void** it = *(void***)w;
+    WriteSigId(((FnVp0)it[0x18 / 4])(w), 0x24270c4);
+    mGameData.SP::cGameData::Write(*s);
+    mLoco.Write(s);
+    SP::cVarListSerializer ser(this, gDefaultToolProjectileSerializerList, 0x1a80d26);
+    bool ok = ser.Serialize(*s);
+    void* path = mpPath;
+    EA::IO::IStream* out = (EA::IO::IStream*)WriterValue(StreamWriter(s));
+    bool present = path != 0;
+    EA::IO::StreamWrite(out, &present, 1);
+    if (mpPath != 0) {
+        SP::cVarListSerializer pathSer(mpPath, gToolProjectilePathSerializerList, 0x1a80d26);
+        pathSer.Serialize(*s);
     }
     return ok;
 }
