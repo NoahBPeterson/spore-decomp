@@ -1866,9 +1866,42 @@ __declspec(noinline) Obj1800::Obj1800(const Obj1800& other)
 : m0(other.m0), mM(other.mM), mF0(other.mF0), mF1(other.mF1),
       mF2(other.mF2), mF3(other.mF3) {}
 
+static __forceinline int* CopyValues_00681a10(const int* first, const int* last, int* destination)
+{
+    return (int*)memcpy(destination, first, (size_t)((char*)last - (char*)first)) + (last - first);
+}
+struct ValueVector_00681a10 {
+    int* mpBegin;   // +0x00
+    int* mpEnd;   // +0x04
+    int* mpCapacity;   // +0x08
+    int mAllocator[2];   // +0x0c
+    void Create(unsigned int count, const int* allocator);   // 0x004aa350
+    ValueVector_00681a10(const ValueVector_00681a10& other)
+    {
+        const int count = other.mpEnd - other.mpBegin;
+        Create(count, other.mAllocator);
+        int* const end = CopyValues_00681a10(other.mpBegin, other.mpEnd, mpBegin);
+        mpEnd = end;
+    }
+    ~ValueVector_00681a10();
+};
+struct Values_00681a10 {
+    int m00;   // +0x00
+    int m04;   // +0x04
+    int m08;   // +0x08
+    int m0C;   // +0x0c
+    ValueVector_00681a10 mFirst;   // +0x10
+    ValueVector_00681a10 mSecond;   // +0x24
+    ValueVector_00681a10 mThird;   // +0x38
+    ValueVector_00681a10 mFourth;   // +0x4c
+    Values_00681a10(const Values_00681a10& other);
+};
 // @ 0x00681a10
-__declspec(noinline) ObjA::ObjA(const ObjA& other)
-: m0(other.m0), mF0(other.mF0), mF1(other.mF1), mF2(other.mF2), mF3(other.mF3) {}
+Values_00681a10::Values_00681a10(const Values_00681a10& other)
+    : m00(other.m00), m04(other.m04), m08(other.m08), m0C(other.m0C),
+      mFirst(other.mFirst), mSecond(other.mSecond), mThird(other.mThird), mFourth(other.mFourth)
+{
+}
 
 // @ 0x00681b50
 ObjB50& ObjB50::operator=(const ObjB50& x)
