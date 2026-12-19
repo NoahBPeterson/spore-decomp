@@ -619,49 +619,103 @@ cMeshBuilder::cMeshBuilder()
         *p = 0;
 }
 
-// @ 0x00715bb0
-cMeshBuilder::~cMeshBuilder()
-{
-    mVtbl = (void*)0x140cd40;
-
-    // Tear down the trailing EH arrays (in reverse declaration order).
-    eh_vector_dtor(arr200, 0x14, 2, (void*)elem_dtor_4e1bf0);
-    eh_vector_dtor(arr1b0, 0x14, 4, (void*)elem_dtor_4e1bf0);
-
-    ea_del(mp19c);
-    ea_del(mp188[0]);
-
-    // Release the refcounted object at +0x148.
-    if (mp148 != 0) {
-        RefObj* obj = (RefObj*)mp148;
-        int* rc = obj->refcount;
-        if (--*rc == 0) {
-            *rc = 1;
-            ((void (__thiscall*)(RefObj*, int))obj->vtbl[0])(obj, 1);
-        }
+#pragma intrinsic(_InterlockedDecrement)
+struct BuilderBase_00715bb0 {
+    virtual ~BuilderBase_00715bb0() {}
+};
+struct BuilderVector_00715bb0 {
+    void* mpBegin;
+    void* mpEnd;
+    void* mpCapacity;
+    int mAllocator[2];
+    ~BuilderVector_00715bb0() { ea_del(mpBegin); }
+};
+struct BuilderIndices_00715bb0 {
+    void* mData[5];
+    ~BuilderIndices_00715bb0();   // 0x004cddd0
+};
+struct BuilderBlocks_00715bb0 {
+    void* mData[5];
+    ~BuilderBlocks_00715bb0();   // 0x007a41a0
+};
+struct BuilderStreams_00715bb0 {
+    void* mData[5];
+    ~BuilderStreams_00715bb0();   // 0x004e1bf0
+};
+struct BuilderParts_00715bb0 {
+    void* mData[5];
+    ~BuilderParts_00715bb0();   // 0x00714d70
+};
+struct BuilderGroups_00715bb0 {
+    void* mpBegin;
+    void* mpEnd;
+    void* mpCapacity;
+    int mAllocator[2];
+    void DestroyValues(void* first, void* last) throw();   // 0x00714f20
+    ~BuilderGroups_00715bb0()
+    {
+        DestroyValues(mpBegin, mpEnd);
+        ea_del(mpBegin);
     }
-
-    DestroyRes50Range(mp134, mp138);
-    ea_del(mp134);
-
-    f714f20(mp120, mp124);
-    ea_del(mp120);
-
-    ea_del(mp10c);
-    ea_del(mpf8);
-    ea_del(mpe4);
-
-    release_vec_714d70((char*)this + 0xd0);
-    ea_del(mpbc);
-    ea_del(mpa8);
-
-    eh_vector_dtor(arr80, 0x14, 2, (void*)FreeArrayBlock);
-    eh_vector_dtor(arr30, 0x14, 4, (void*)elem_dtor_4cddd0);
-
-    ea_del(mp1c);
-    ea_del(mp08);
-
-    mVtbl = (void*)0x13eb938;   // EA::Trace::ITracerBase vtable
+};
+struct BuilderResources_00715bb0 {
+    void* mpBegin;
+    void* mpEnd;
+    void* mpCapacity;
+    int mAllocator[2];
+    void DestroyValues(void* first, void* last) throw();   // 0x00714b40
+    ~BuilderResources_00715bb0()
+    {
+        DestroyValues(mpBegin, mpEnd);
+        ea_del(mpBegin);
+    }
+};
+struct BuilderTarget_00715bb0 {
+    volatile long mnRefCount;   // +0x04
+    virtual ~BuilderTarget_00715bb0();
+    int Release()
+    {
+        const long count = _InterlockedDecrement(&mnRefCount);
+        if (count == 0) {
+            _InterlockedExchange(&mnRefCount, 1);
+            delete this;
+        }
+        return count;
+    }
+};
+struct BuilderRef_00715bb0 {
+    BuilderTarget_00715bb0* mpObject;
+    ~BuilderRef_00715bb0()
+    {
+        if (mpObject)
+            mpObject->Release();
+    }
+};
+struct MeshBuilder_00715bb0 : BuilderBase_00715bb0 {
+    void* m04;   // +0x04
+    BuilderVector_00715bb0 mVector08;   // +0x08
+    BuilderVector_00715bb0 mVector1c;   // +0x1c
+    BuilderIndices_00715bb0 mIndices[4];   // +0x30
+    BuilderBlocks_00715bb0 mBlocks[2];   // +0x80
+    BuilderVector_00715bb0 mVectorA8;   // +0xa8
+    BuilderVector_00715bb0 mVectorBc;   // +0xbc
+    BuilderParts_00715bb0 mParts;   // +0xd0
+    BuilderVector_00715bb0 mVectorE4;   // +0xe4
+    BuilderVector_00715bb0 mVectorF8;   // +0xf8
+    BuilderVector_00715bb0 mVector10c;   // +0x10c
+    BuilderGroups_00715bb0 mGroups;   // +0x120
+    BuilderResources_00715bb0 mResources;   // +0x134
+    BuilderRef_00715bb0 mpTarget;   // +0x148
+    char mState[0x3c];   // +0x14c
+    BuilderVector_00715bb0 mVector188;   // +0x188
+    BuilderVector_00715bb0 mVector19c;   // +0x19c
+    BuilderStreams_00715bb0 mStreams[4];   // +0x1b0
+    BuilderStreams_00715bb0 mStreams2[2];   // +0x200
+    virtual ~MeshBuilder_00715bb0();
+};
+// @ 0x00715bb0
+MeshBuilder_00715bb0::~MeshBuilder_00715bb0()
+{
 }
 
 // @ 0x00719e10
