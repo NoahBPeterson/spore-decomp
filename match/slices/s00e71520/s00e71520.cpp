@@ -11,6 +11,7 @@
 #include "types.h"
 #include <string.h>
 #include <math.h>
+#include "sse_helpers.h"
 
 // ---------------------------------------------------------------- globals
 extern char*  gCellGame;          // 0x016b3c04
@@ -367,7 +368,15 @@ struct cLayerRef
     ~cLayerRef();                    // 0x00e82130
 };
 
-struct cCellPoint { float x, y, z; };
+struct cCellPoint
+{
+    float x, y, z;
+    cCellPoint() {}
+    cCellPoint(float x_, float y_, float z_) : x(x_), y(y_), z(z_) {}
+    __forceinline cCellPoint operator-(const cCellPoint& other) const { return cCellPoint(x - other.x, y - other.y, z - other.z); }
+    __forceinline cCellPoint& operator-=(const cCellPoint& other) { x -= other.x; y -= other.y; z -= other.z; return *this; }
+    __forceinline float Length() const { return sqrtf(x * x + y * y + z * z); }
+};
 
 // A cell, as far as the functions below use it.
 struct cNearbyCell
@@ -390,25 +399,21 @@ struct cNearbyCell
 };
 
 // The record of the current source level (the same choice as 0x00e52910).
+// The record of a level, or the common one when the level has none of its own.
+static __forceinline cCellLevelRecord* RecordOr(cCellLevelRecord* record, cCellLevelRecord* other) { return record->mId == -1 ? other : record; }
 static __forceinline cCellLevelRecord* LevelRecord(char* entry)
 {
-    cCellLevelRecord* record;
     switch (*(int*)(*(char**)(gCellGame + 0x5190) + 0x7c))
     {
     case 0:
-        record = (cCellLevelRecord*)(entry + 0x248);
-        break;
+        return RecordOr((cCellLevelRecord*)(entry + 0x248), (cCellLevelRecord*)(entry + 0xe0));
+    case 2:
+        return RecordOr((cCellLevelRecord*)(entry + 0x194), (cCellLevelRecord*)(entry + 0xe0));
     case 1:
         return (cCellLevelRecord*)(entry + 0xe0);
-    case 2:
-        record = (cCellLevelRecord*)(entry + 0x194);
-        break;
     default:
         return (cCellLevelRecord*)(entry + 0xe0);
     }
-    if (record->mId == -1)
-        return (cCellLevelRecord*)(entry + 0xe0);
-    return record;
 }
 
 static __forceinline cObjectPool& CellPool() { return *(cObjectPool*)(gCellGame + 0x1c); }
@@ -429,73 +434,43 @@ static __forceinline float LevelScale(const cNearbyCell* cell)
     return LevelSize(level) / GameScale();
 }
 
+static __forceinline const float& LargerOf(const float& a, const float& b) { return a < b ? b : a; }
+
 // ---------------------------------------------------------------- 0x00e71ce0
 // For every cell within the pick radius of the avatar (0x00e87260), split into the "near"
 // (0x00e70950) and "far" (0x00e70bc0) announce paths by the 0xe0-record timer.
 // @ 0x00e71ce0
-void FUN_00e71ce0(int* cell, int param2)
+void FUN_00e71ce0(int* self, int source)
 {
-    char ctx[0x18];
-    ((cLayerCtx*)ctx)->Begin();
-    int iVar5 = (int)FUN_00e4cc40(cell[0x42], ctx);
+    cNearbyCell* const cell = (cNearbyCell*)self;
+    cLayerRef layer;
+    const cCellLevelRecord* const record = LevelRecord((char*)FUN_00e4cc40(cell->mLayer, &layer));
+    if (record->mNearRadius == 0.0f && record->mFarRadius == 0.0f)
+        return;
 
-    int* pi;
-    int mode = *(int*)(*(int*)(gCellGame + 0x5190) + 0x7c);
-    if (mode == 0) {
-        pi = (int*)(iVar5 + 0x248);
-        if (*pi == -1) goto use_default;
-    } else if (mode == 1) {
-        goto use_default;
-    } else if (mode == 2) {
-        pi = (int*)(iVar5 + 0x194);
-        if (*pi == -1) goto use_default;
-    } else {
-        goto use_default;
-    }
-    goto have;
-use_default:
-    pi = (int*)(iVar5 + 0xe0);
-have:
+    const float& radius = LargerOf(record->mNearRadius, record->mFarRadius);
+    const float reach = LevelScale(cell) * radius * gk_13f6bf8;
+    int found[512];
+    const int count = FUN_00e87260(cell->mGrid, &cell->mPosition, reach, found, 512, 0);
+    for (int i = 0; i < count; i++)
     {
-        float* near_t = (float*)(pi + 10);   // +0x28
-        if (near_t[0] == 0.0f && *(float*)(pi + 0xe) == 0.0f) {
-            ((cLayerCtx*)ctx)->End();
-            return;
-        }
-        float* far_t = (float*)(pi + 0xe);
-        if (*(float*)(pi + 0xe) < *near_t || *(float*)(pi + 0xe) == *near_t) far_t = near_t;
-
-        int lvl = cell[0xd6];
-        int iVar3 = (int)cell;
-        if (lvl == -1) lvl = FUN_00e4ee60(*(int*)(*(char**)(gCellGame + 0x5190) + 0x1c));
-        float dist = ((float*)(&gLevelSize))[lvl] / *(float*)(gCellGame + 0x514c);
-        int list[512];
-        int cnt = FUN_00e87260(cell[0xd7], cell + 0x13, (dist * *far_t) * gk_13f6bf8,
-                               list, 0x200, 0);
-
-        for (int i = 0; i < cnt; i++) {
-            void* p = ((cObjectPool*)(gCellGame + 0x1c))->Get(list[i]);
-            if (FUN_00e57460(cell, p) && *(int*)p != *cell) {
-                float dx = *(float*)((char*)cell + 0x4c) - *(float*)((char*)p + 0x4c);
-                float dy = *(float*)((char*)cell + 0x50) - *(float*)((char*)p + 0x50);
-                float dz = *(float*)((char*)cell + 0x54) - *(float*)((char*)p + 0x54);
-                float d = (float)sqrt((double)(dz * dz + dy * dy) + (double)(dx * dx))
-                          - *(float*)((char*)cell + 0x58) - *(float*)((char*)p + 0x58);
-                float m = 0.0f;
-                if (0.0f <= d) m = d;
-                if (*(float*)(pi + 10) > m) {
-                    *(int*)((char*)p + 0x220) = param2;
-                    *(float*)((char*)p + 0x21c) = *(float*)(pi + 0xc);
-                    FUN_00e70950(p, param2);
-                } else if (m < *(float*)(pi + 0xe)) {
-                    *(int*)((char*)p + 0x22c) = param2;
-                    *(float*)((char*)p + 0x230) = *(float*)(pi + 0xf);
-                    FUN_00e70bc0(p, param2);
-                }
-                (void)iVar3;
+        cNearbyCell* const other = CellFromId(found[i]);
+        if (FUN_00e57460(cell, other) && other->mId != cell->mId)
+        {
+            const float distance = SseMaxZero((cell->mPosition - other->mPosition).Length() - cell->mRadius - other->mRadius);
+            if (record->mNearRadius > distance)
+            {
+                other->mNearSource = source;
+                other->mNearTimer = record->mNearTime;
+                FUN_00e70950(other, source);
+            }
+            else if (record->mFarRadius > distance)
+            {
+                other->mFarSource = source;
+                other->mFarTimer = record->mFarTime;
+                FUN_00e70bc0(other, source);
             }
         }
-        ((cLayerCtx*)ctx)->End();
     }
 }
 
