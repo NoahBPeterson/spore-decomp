@@ -5,7 +5,6 @@
 # All rows below compile cleanly with flags /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE and were
 # checked with tools/difftest/equiv.py (verdicts at the end of this file).
                shader-data free loop differ only in register allocation/scheduling.
-011f9ba0   77  BuildState::D3D9SetRenderState: complete; the original hoists `this` into eax
                (`mov eax,ecx`) and uses eax as the member base, ours uses ecx.  Equiv's only
                reported difference is that scratch eax (reported as "return value" of a void
                function): nothing reads it.
