@@ -91,30 +91,60 @@ void* __cdecl SP_CreateRaster(int w, int h, int levels, int fmt, int flags)
     return Raster_Initialize(local, w, h, levels, fmt, flags);
 }
 
+extern "C" extern char g_TreeBuildParameters_00761500[];   // 0x015d0a7c
+struct SizeAlign_00761500 {
+    unsigned int mnSize;
+    unsigned int mnAlign;
+    SizeAlign_00761500(unsigned int size, unsigned int align) : mnSize(size), mnAlign(align) {}
+};
+struct Descriptor_00761500 {
+    unsigned int mnSize;
+    unsigned int mnAlign;
+    Descriptor_00761500();    // 0x006c0fa0
+    ~Descriptor_00761500();   // 0x00c2e4e0
+};
+struct DescriptorArray_00761500 {
+    Descriptor_00761500 mDescriptors[4];
+};
+struct ArenaDescriptor_00761500 : DescriptorArray_00761500 {
+    ArenaDescriptor_00761500();
+    void Reset_00761500()
+    {
+        (SizeAlign_00761500&)mDescriptors[0] = SizeAlign_00761500(0, 1);
+    }
+};
+struct TargetMemoryBase_00761500 {
+    void* mMemory[4];
+};
+struct TargetMemory_00761500 : TargetMemoryBase_00761500 {
+    explicit TargetMemory_00761500(void* memory)
+    {
+        mMemory[1] = 0;
+        mMemory[2] = 0;
+        mMemory[3] = 0;
+        mMemory[0] = memory;
+    }
+};
+struct TreeObject_00761500 {
+    unsigned int mnType;
+    void* mpObject;
+    TargetMemory_00761500 mResource;
+    ArenaDescriptor_00761500 mDescriptor;
+    TreeObject_00761500(unsigned int type, void* object, const TargetMemory_00761500& resource, const ArenaDescriptor_00761500& descriptor)
+        : mnType(type), mpObject(object), mResource(resource), mDescriptor(descriptor)
+    {
+    }
+};
+ArenaDescriptor_00761500 GetTreeDescriptor_00761500(int a, int b, int c, int d, void* parameters, int size);   // 0x012055f0
 // @ 0x00761500
 void* __cdecl FUN_00761500(int a, int b, int c, int d, KDTreeDesc* out)
 {
-    KDTreeDesc tmp;
-    KDDesc desc;
-    unsigned int local[4];
-    FUN_012055f0(&desc, a, b, c, d, (void*)0x15d0a7c, 0x50);
-    local[0] = (unsigned int)g_pSPMemPool->LockedAligned(desc.elems[0].a, desc.elems[0].b, 0, 0, 0, 0, 0, 0);
-    local[1] = 0;
-    local[2] = 0;
-    local[3] = 0;
-    void* r = FUN_012046f0(local, a, b, c, d, (void*)0x15d0a7c, 0x50);
-    if (out) {
-        tmp.tag = 0x80003;
-        tmp.obj = r;
-        tmp.a = local[0];
-        tmp.b = local[1];
-        tmp.c = local[2];
-        tmp.d = local[3];
-        for (int i = 0; i < 4; i++)
-            tmp.tail[i] = desc.elems[i];
-        *out = tmp;
-    }
-    return r;
+    const ArenaDescriptor_00761500 descriptor = GetTreeDescriptor_00761500(a, b, c, d, g_TreeBuildParameters_00761500, 0x50);
+    TargetMemory_00761500 resource(g_pSPMemPool->LockedAligned(descriptor.mDescriptors[0].mnSize, descriptor.mDescriptors[0].mnAlign, 0, 0, 0, 0, 0, 0));
+    void* const tree = FUN_012046f0(&resource, a, b, c, d, g_TreeBuildParameters_00761500, 0x50);
+    if (out)
+        *(TreeObject_00761500*)out = TreeObject_00761500(0x80003, tree, resource, descriptor);
+    return tree;
 }
 
 // @ 0x00761650
