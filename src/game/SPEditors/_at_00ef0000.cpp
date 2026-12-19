@@ -3703,50 +3703,91 @@ bool CUpdater::CheckAll()
     return true;
 }
 
+struct EditorBase_00ef02f0 {
+    virtual void Slot0();
+};
+struct EditorHandler_00ef02f0 {
+    EditorHandler_00ef02f0() {}
+    virtual void Slot0();
+};
+struct EditorCount_00ef02f0 {
+    int mnRefCount;   // +0x0c
+    EditorCount_00ef02f0() : mnRefCount(0) {}
+    virtual void Slot0();
+};
+struct EditorInput_00ef02f0 {
+    char mData[0x48];
+    EditorInput_00ef02f0() { ZeroLocalInputState(this); }
+};
+struct EditorListener_00ef02f0 {
+    void* mpServer;
+    uint mHandler;
+    uint mMessage;
+    uint mPriority;
+    uint mFlags;
+    EditorListener_00ef02f0() : mpServer(0), mHandler(0), mMessage(0), mPriority(0), mFlags(0) {}
+};
+struct Target_00ef02f0 {
+    virtual int AddRef();
+    virtual int Release();
+};
+struct Ref_00ef02f0 {
+    Target_00ef02f0* mpObject;
+    Ref_00ef02f0(Target_00ef02f0* p = 0) : mpObject(p)
+    {
+        if (p)
+            p->AddRef();
+    }
+    ~Ref_00ef02f0()
+    {
+        if (mpObject)
+            mpObject->Release();
+    }
+};
+struct CEditor_00ef02f0 : EditorBase_00ef02f0, EditorHandler_00ef02f0, EditorCount_00ef02f0 {
+    Ref_00ef02f0 m10;   // +0x10
+    Ref_00ef02f0 m14;   // +0x14
+    Ref_00ef02f0 m18;   // +0x18
+    Ref_00ef02f0 m1c;   // +0x1c
+    EditorInput_00ef02f0 mInput;   // +0x20
+    Ref_00ef02f0 m68;   // +0x68
+    Ref_00ef02f0 m6c;   // +0x6c
+    Ref_00ef02f0 m70;   // +0x70
+    Ref_00ef02f0 m74;   // +0x74
+    Ref_00ef02f0 m78;   // +0x78
+    Ref_00ef02f0 m7c;   // +0x7c
+    EditorListener_00ef02f0 mListener80;   // +0x80
+    EditorListener_00ef02f0 mListener94;   // +0x94
+    bool mFlagA8;   // +0xa8
+    uint mac;   // +0xac
+    uint mb0;   // +0xb0
+    uint mb4;   // +0xb4
+    uint mb8;   // +0xb8
+    uint mbc;   // +0xbc
+    uint mc0;   // +0xc0
+    int mState;   // +0xc4
+    uint mc8;   // +0xc8
+    Ref_00ef02f0 mcc;   // +0xcc
+    uint md0;   // +0xd0
+    Ref_00ef02f0 md4;   // +0xd4
+    Ref_00ef02f0 md8;   // +0xd8
+    bool mFlagDc;   // +0xdc
+    CEditor_00ef02f0();
+    virtual void Slot0();
+};
 // @ 0x00ef02f0
-CEditor* CEditor::Construct()
+CEditor_00ef02f0::CEditor_00ef02f0()
+    : mFlagA8(false),
+      mac(0),
+      mb0(0),
+      mb4(0),
+      mb8(0),
+      mbc(0),
+      mc0(0),
+      mState(2),
+      mFlagDc(false)
 {
-    mpVtbl1 = (const void*)0x13eb394;
-    mpVtbl2 = (const void*)0x13ec458;
-    mField0c = 0;
-    mpVtbl0 = (const void*)0x148b058;
-    mpVtbl1 = (const void*)0x148b050;
-    mpVtbl2 = (const void*)0x148b040;
-    mpField10 = 0;
-    mpField14 = 0;
-    mpField18 = 0;
-    mpField1c = 0;
-    ZeroLocalInputState(&mInput);
-    mpField68 = 0;
-    mpField6c = 0;
-    mpField70 = 0;
-    mpField74 = 0;
-    mpField78 = 0;
-    mpField7c = 0;
-    mpServer80 = 0;
-    mHandler84 = 0;
-    mMsg88 = 0;
-    mPrio8c = 0;
-    mFlags90 = 0;
-    mpServer94 = 0;
-    mHandler98 = 0;
-    mMsg9c = 0;
-    mPrioA0 = 0;
-    mFlagsA4 = 0;
-    mFlagA8 = 0;
-    mFieldAc = 0;
-    mFieldB0 = 0;
-    mFieldB4 = 0;
-    mFieldB8 = 0;
-    mFieldBc = 0;
-    mFieldC0 = 0;
-    mFieldC4 = 2;
-    mFieldCc = 0;
-    mpFieldD4 = 0;
-    mpFieldD8 = 0;
-    mFlagDc = 0;
-    g_16c7aa4 = this;
-    return this;
+    g_16c7aa4 = (CEditor*)this;
 }
 
 // @ 0x00ef0400
