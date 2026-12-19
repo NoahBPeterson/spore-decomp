@@ -277,48 +277,69 @@ void FUN_00f3d260(void* imgv, ResKey* key) {
 }
 
 // ---------------------------------------------------------------------------
+// An image's atomic use count, at +8.
+struct ImageRef {
+    static __forceinline void AddRef(void* image) { _InterlockedIncrement(((volatile long*)((char*)image + 8))); }
+    static __forceinline void Release(void* image)
+    {
+        _InterlockedDecrement(((volatile long*)((char*)image + 8)));
+        if (_InterlockedExchangeAdd(((volatile long*)((char*)image + 8)), 0) < 1)
+            _InterlockedIncrement(((volatile long*)((char*)image + 8)));
+        else
+            _InterlockedExchangeAdd(((volatile long*)((char*)image + 8)), 0);
+    }
+    static __forceinline void Assign(void*& slot, void* image)
+    {
+        void* const old = slot;
+        if (image != old) {
+            if (image)
+                AddRef(image);
+            slot = image;
+            if (old)
+                Release(old);
+        }
+    }
+    static __forceinline void Clear(void*& slot)
+    {
+        void* const old = slot;
+        if (old) {
+            slot = 0;
+            Release(old);
+        }
+    }
+};
 // @ 0x00f3d3e0
 // ---------------------------------------------------------------------------
-void cSec3::FUN_00f3d3e0(int a1, ResKey* key, int* out) {
-    void* mgr = FUN_00ResMan_GetManager();
-    void* sa = SP_GetSaveArea(0x86ca01c9);
-    int* trip = (int*)((char*)this + 0xf4);
-    void** slot = (void**)((char*)this + 0x3c);
-    for (unsigned i = 1; i <= 4; i++, trip += 3, slot++) {
-        ResKey k;
-        k.a = key->a;
-        k.b = 0x2f7d0004;
-        k.c = ((key->c ^ i) & 0xff) ^ key->c;
-        g_DefaultCreateNameFromKey(&k, out, mgr, sa, a1);
-        VFN(mgr, 0x80, void, (void*, ResKey*, int))(mgr, &k, *out);
-        int* stateSlot = (int*)((char*)I(this, 0x10) + 0x68 + (i - 1) * 4);
-        void* img = 0;
-        switch (*stateSlot) {
+void cSec3::FUN_00f3d3e0(int a1, ResKey* key, int* out)
+{
+    void* const manager = FUN_00ResMan_GetManager();
+    void* const area = SP_GetSaveArea(0x86ca01c9);
+    for (int i = 0; i < 4; ++i) {
+        ResKey name = *key;
+        name.b = 0x2f7d0004;
+        name.c = (key->c & ~0xff) | ((i + 1) & 0xff);
+        g_DefaultCreateNameFromKey(&name, out, manager, area, a1);
+        VFN(manager, 0x80, void, (void*, ResKey*, int))(manager, &name, *out);
+        void*& slot = ((void**)((char*)this + 0x3c))[i];
+        void* image = 0;
+        switch (((int*)((char*)PI(this, 0x10) + 0x68))[i]) {
         case 0:
-            img = PI(this, 0x34);
+            image = PI(this, 0x34);
             break;
         case 1:
-            img = *slot;
+            image = slot;
             break;
-        case 2: {
-            void* m = FUN_0067dd60();
-            img = VFN(m, 0x1c, void*, (void*, int, int, int, int))(m, trip[0], trip[1], trip[2], 0);
-            *stateSlot = 1;
+        case 2:
+            image = ((ImageSource*)FUN_0067dd60())->GetImage(((ResKey*)((char*)this + 0xf4))[i], 0);
+            ((int*)((char*)PI(this, 0x10) + 0x68))[i] = 1;
             break;
-        }
-        case 3: {
-            void* cur = *slot;
-            if (cur) {
-                *slot = 0;
-                ReleaseRef(cur);
-            }
+        case 3:
+            ImageRef::Clear(slot);
             continue;
         }
-        }
-        FUN_00f3d260(img, &k);
-        void* m2 = FUN_0067dd60();
-        void* ni = VFN(m2, 0x1c, void*, (void*, int, int, int, int))(m2, k.a, k.b, k.c, 0);
-        AssignRef(slot, ni);
+        FUN_00f3d260(image, &name);
+        void* const picture = ((ImageSource*)FUN_0067dd60())->GetImage(name, 0);
+        ImageRef::Assign(slot, picture);
     }
 }
 
