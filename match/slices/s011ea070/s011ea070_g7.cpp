@@ -465,28 +465,21 @@ void StringMap::Init(void* buffer, int offset, int count) {
 // ---------------------------------------------------------------------------
 // @ 0x011eaca0
 void StringMap::Insert(const char* str, uint16_t index) {
-  MapHeader* d = mData;
-  uint32_t size = d->mSize;
-  uint32_t h = HashString(str, g_14f64ac) % size;
-  uint16_t slot = d->mSlots[h];
-  while (slot != 0xffff) {
-    const char* candidate = d->mBase + d->mOffsets[slot];
-    if (MapStrcmp(str, candidate) == 0)
+  MapHeader* const data = mData;
+  const uint32_t size = data->mSize;
+  uint32_t slot = (uint16_t)(HashString(str, g_14f64ac) % size);
+  while (data->mSlots[slot] != 0xffff) {
+    if (strcmp(str, data->mBase + data->mOffsets[data->mSlots[slot]]) == 0)
       return;
-    h = (h + 1) % size;
-    slot = d->mSlots[h];
+    slot = (slot + 1) % size;
   }
 
-  d->mSlots[h] = index;
-  d->mOffsets[index] = (uint32_t)(d->mCursor - d->mBase);
-
-  int len = 0;
-  while (str[len] != 0)
-    ++len;
-  for (int i = 0; i <= len; ++i)
-    d->mCursor[i] = str[i];
-  d->mCursor += len + 1;
-  --d->mFree;
+  const uint32_t length = strlen(str);
+  data->mSlots[slot] = index;
+  mData->mOffsets[index] = mData->mCursor - mData->mBase;
+  strcpy(mData->mCursor, str);
+  mData->mCursor += length + 1;
+  --mData->mFree;
 }
 
 // ---------------------------------------------------------------------------
