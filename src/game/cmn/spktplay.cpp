@@ -22,50 +22,61 @@ void  __fastcall Sys16_Free(void* self, int pad, void* p, int z);   // 0x112c850
 // ---- items of slice s0113ec90 end
 
 // @ 0x0113f5c0
+struct Packet_0113f5c0 {
+    int mnId;
+    unsigned int mnSize:31;          // +0x04
+    unsigned int mbContinued:1;
+    int mChannels[6];                // +0x08
+};
+struct PacketSource_0113f5c0 {
+    int mnField00;
+    unsigned int mnBits;             // +0x04
+    int mnField08;
+    int mChannels[6];                // +0x0c
+};
+struct PacketPlayer_0113f5c0 {
+    int mnField00;
+    volatile int mnNextId;           // +0x04
+    char mPad08[0x2c];
+    volatile short mQueued[6];            // +0x34
+    volatile short mnCapacity;            // +0x40
+    char mPad42[4];
+    volatile short mnWrite;               // +0x46
+    volatile int mnTotal;            // +0x48
+    char mPad4c[0x12];
+    unsigned char mnChannels;        // +0x5e
+    char mPad5f[0x19];
+    Packet_0113f5c0 mPackets[1];            // +0x78
+};
+extern "C" PacketPlayer_0113f5c0* gPlayers_0113f5c0[]; // 0x016e7fcc
 extern "C" int SNDPKTPLAY_submit_0113f5c0(int index, int src) throw(...)
 {
-    if (g_16e7c1c == 0) return -10;
-    unsigned* tbl = (unsigned*)0x16e7fcc;
-    int o = (int)tbl[index];
-    if (o == 0) return -1;
-    int i = 0;
-    if (A8(o + 0x5e) != 0) {
-        short* ps = (short*)(o + 0x34);
-        do {
-            if ((int)*(short*)(o + 0x40) - 1 <= (int)*ps) return -13;
-            i++;
-            ps++;
-        } while (i < (int)A8(o + 0x5e));
+    if (g_16e7c1c == 0)
+        return -10;
+    PacketPlayer_0113f5c0* const player = gPlayers_0113f5c0[index];
+    if (player == 0)
+        return -1;
+    for (int i = 0; i < player->mnChannels; ++i) {
+        if (player->mQueued[i] >= player->mnCapacity - 1)
+            return -13;
     }
-    int off = (int)*(short*)(o + 0x46) * 0x20;
-    int* dst = (int*)(off + 0x78 + o);
-    dst[1] = dst[1] ^ ((*(unsigned*)(off + 0x7c + o) ^ *(unsigned*)(src + 4)) & 0x7fffffff);
-    dst[1] = (*(unsigned*)(src + 4) & 0x80000000u) | (dst[1] & 0x7fffffff);
-    *dst = *(int*)(o + 4);
-    if (A8(o + 0x5e) != 0) {
-        int* d = dst + 2;
-        short* ps = (short*)(o + 0x34);
-        int* sp = (int*)(src + 0xc);
-        int j = 0;
-        do {
-            *d = *sp;
-            *ps = (short)(*ps + 1);
-            j++;
-            sp++;
-            d++;
-            ps++;
-        } while (j < (int)A8(o + 0x5e));
+    Packet_0113f5c0* const packet = &player->mPackets[player->mnWrite];
+    int channel = 0;
+    packet->mnSize = ((const PacketSource_0113f5c0*)src)->mnBits & 0x7fffffff;
+    packet->mbContinued = (unsigned char)(((const PacketSource_0113f5c0*)src)->mnBits >> 31);
+    packet->mnId = player->mnNextId;
+    for (; channel < player->mnChannels; ++channel) {
+        packet->mChannels[channel] = ((const PacketSource_0113f5c0*)src)->mChannels[channel];
+        ++player->mQueued[channel];
     }
-    *(unsigned*)(o + 0x48) = (*(unsigned*)(src + 4) & 0x7fffffff) + *(int*)(o + 0x48);
-    int ret = *(int*)(o + 4);
-    *(int*)(o + 4) = *(int*)(o + 4) + 1;
-    *(short*)(o + 0x46) = (short)(*(short*)(o + 0x46) + 1);
-    if (*(short*)(o + 0x40) <= *(short*)(o + 0x46)) {
-        *(unsigned short*)(o + 0x46) = 0;
-    }
-    return ret;
+    player->mnTotal = player->mnTotal + (((const PacketSource_0113f5c0*)src)->mnBits & 0x7fffffff);
+    const int id = player->mnNextId;
+    ++player->mnNextId;
+    ++player->mnWrite;
+    if (player->mnWrite >= player->mnCapacity)
+        player->mnWrite = 0;
+    return id;
 }
-
 struct Voice_0113f6c0 {
     char mPad00[0x34];
     volatile short mOffsets[6];   // +0x34
