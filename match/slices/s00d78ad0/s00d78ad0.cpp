@@ -470,36 +470,6 @@ void RBTree16::InsertNode(RBNode16** ppOut, RBNodeBase* pParent, const RBValue16
 }
 
 // ---------------------------------------------------------------------------
-// 00d79270 -- remove an agent from the party: look the agent's citizen up in
-// the party's agent tree, erase the node (releasing the object) when present
-// and forward the removal to the base space behaviour.
-// ---------------------------------------------------------------------------
-// @ 0x00d79270
-void cTribeGameBehaviorParty::RemoveAgent(void** ppBlocks, U32 idx, U32 a3, U32 a4, U32 a5, U32 a6)
-{
-    SegEntry* pEntry = (SegEntry*)((char*)(((void**)*ppBlocks)[idx >> 7]) + (idx & 0x7f) * 8);
-    void* pBuf = pEntry->mpBuffer;
-    void* pKey = 0;
-    if (pBuf != 0) {
-        void* pCitizen = ((VT*)pBuf)->q02(0x4f176642);
-        if (pCitizen != 0) {
-            ((FnC14750*)pCitizen)->f(0);
-            FUN_00DA6270(pCitizen, 0xc);
-            pKey = (char*)pCitizen + 0x58;
-        }
-    }
-    RBNodeBase* pFound = 0;
-    ((FnE5C780*)&mAgentTree)->f((void**)&pFound, &pKey);
-    if (pFound != &mAgentTree.mAnchor) {
-        mAgentTree.mSize--;
-        FUN_00921580(pFound);
-        FUN_00921880(pFound, &mAgentTree.mAnchor);
-        FUN_00F47380(pFound);
-    }
-    ((FnD7A020*)this)->f(*reinterpret_cast<AgentArgs*>(&ppBlocks));
-}
-
-// ---------------------------------------------------------------------------
 // 00d793e0 -- admit an agent to the party: the base behaviour must accept it
 // and the agent must expose a valid citizen; the citizen is then registered in
 // the party's agent tree and its spatial object is refreshed.
@@ -754,3 +724,87 @@ EventSlot& EventMap::GetOrInsert(const unsigned& key)
     return itLower.mpNode->mValue.second;
 }
 }  // namespace port_00d79350
+
+// ---------------------------------------------------------------------------
+// 0x00d79270: the same code as 0x00d79270, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00d79270 {
+struct GameObject {
+    virtual void v00(); virtual void v04();
+    virtual void* Cast(unsigned nID);                               // +0x08
+};
+struct Actor { int mnData0[2]; };
+struct CreatureBase { char mData0[0x58]; };
+struct Creature : CreatureBase, Actor {
+    void SetTarget(int nTarget);    // 0x00c14750
+};
+void __cdecl SetBehavior(Creature* pCreature, int nBehavior);       // 0x00da6270
+struct NodeBase { NodeBase* mpRight; NodeBase* mpLeft; NodeBase* mpParent; int mnColor; };
+struct Node : NodeBase { Actor* mValue; };
+NodeBase* __cdecl RBTreeIncrement(const NodeBase* pNode);           // 0x00921580
+void __cdecl RBTreeErase(NodeBase* pNode, NodeBase* pAnchor);       // 0x00921880
+void __cdecl operator_delete(void* p);                              // 0x00f47380
+struct Iterator { Node* mpNode; Iterator(NodeBase* p) : mpNode((Node*)p) {} Iterator(const Iterator& x) : mpNode(x.mpNode) {} };
+struct ActorSet {
+    int      mnCompare;
+    NodeBase mAnchor;               // +0x04
+    unsigned mnSize;                // +0x14
+    int      mnAllocator;
+    Iterator find(Actor* const& key);                               // 0x00e5c780
+    Iterator end() { return Iterator(&mAnchor); }
+    Iterator erase(Iterator position)
+    {
+        const Iterator iErase(position);
+        --mnSize;
+        NodeBase* const pNext = RBTreeIncrement(position.mpNode);
+        RBTreeErase(iErase.mpNode, &mAnchor);
+        operator_delete(iErase.mpNode);
+        return Iterator(pNext);
+    }
+    unsigned erase(Actor* const& key)
+    {
+        const Iterator it(find(key));
+        if (it.mpNode != end().mpNode) {
+            erase(it);
+            return 1;
+        }
+        return 0;
+    }
+};
+struct GameObjectPtr {
+    GameObject* mpObject;
+    operator GameObject*() const { return mpObject; }
+    GameObject* operator->() const { return mpObject; }
+};
+struct AgentEntry { int mnID; GameObjectPtr mpObject; };
+struct AgentBlock { AgentEntry mEntries[128]; };
+struct AgentTable { AgentBlock** mpBlocks; };
+struct AgentRef {
+    AgentTable* mpTable;
+    unsigned    mnIndex;
+    int         mnData8[4];
+    const GameObjectPtr& GetObject() const { return mpTable->mpBlocks[mnIndex >> 7]->mEntries[mnIndex & 127].mpObject; }
+};
+static inline Creature* CastToCreature(const GameObjectPtr& pObject) { return pObject ? (Creature*)pObject->Cast(0x4f176642) : 0; }
+struct GroupBehavior {
+    int mnData0;
+    void RemoveAgent(AgentRef agent);                               // 0x00d7a020
+};
+struct PartyBehavior : GroupBehavior {
+    char     mData4[0x70];
+    ActorSet mDancers;              // +0x74
+    void RemoveAgent(AgentRef agent);
+};
+
+// @ 0x00d79270
+void PartyBehavior::RemoveAgent(AgentRef agent)
+{
+    Creature* const pCreature = CastToCreature(agent.GetObject());
+    if (pCreature) {
+        pCreature->SetTarget(0);
+        SetBehavior(pCreature, 12);
+    }
+    mDancers.erase(pCreature);
+    GroupBehavior::RemoveAgent(agent);
+}
+}  // namespace port_00d79270

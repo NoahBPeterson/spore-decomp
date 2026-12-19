@@ -7,3 +7,4 @@
 slices/s00d78ad0/s00d78ad0.cpp  ?FUN_00d78e20@@YAXPAPAX0UComparator@@@Z  00d78e20  /nologo /c /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
 slices/s00d78ad0/s00d78ad0.cpp  ?CanJoin@cTribeGameBehaviorParty@@QAEDPAXI@Z  00d78e90  /nologo /c /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
 slices/s00d78ad0/s00d78ad0.cpp  ?GetOrInsert@EventMap@port_00d79350@@QAEAAUEventSlot@2@ABI@Z  00d79350  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
+slices/s00d78ad0/s00d78ad0.cpp  ?RemoveAgent@PartyBehavior@port_00d79270@@QAEXUAgentRef@2@@Z  00d79270  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
