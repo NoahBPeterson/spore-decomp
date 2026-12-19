@@ -10,3 +10,4 @@
 ../src/game/plugins/sndplayer1.cpp  ?FreeRequest@SndPlayer1@core@audio@rw@@QAEXH@Z  01137aa0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/plugins/sndplayer1.cpp  ?FUN_011388f0@core@audio@rw@@YAXPAUSndPlayer1_s0113_88f0@123@@Z  011388f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/plugins/sndplayer1.cpp  ?SendCommand@SndPlayer1@core@audio@rw@@QAEXHPAX@Z  01138130  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/plugins/sndplayer1.cpp  ?HandleSampleEnd@SndPlayer1@core@audio@rw@@QAE_NHPAE@Z  01138640  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

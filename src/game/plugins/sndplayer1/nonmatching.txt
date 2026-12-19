@@ -5,6 +5,5 @@
 01138050 187 complete FeedChunk; LTCG; flags /vc71 /O2 /MD /Gy /TP /arch:SSE; difftest WEAK (168 valid, 100% coverage, no mismatch)
 011384b0 177 complete StreamNextChunk; LTCG; flags /vc71 /O2 /MD /Gy /TP /arch:SSE; difftest WEAK (150 valid, 84.9% coverage, no mismatch)
 01138570 191 complete HandleLoopStart; LTCG; flags /vc71 /O2 /MD /Gy /TP /arch:SSE; difftest WEAK (98 valid, 88.6% coverage, no mismatch)
-01138640 296 complete HandleSampleEnd; LTCG; flags /vc71 /O2 /MD /Gy /TP /arch:SSE; fixed the three samplesFed writes to RequestExternal::numSamplesFed (re+0x14, the original stores to esi+0x14) instead of RequestInternal::samplesFed, and the feedState!=0 slot to the low byte of out (the original's mov cl,[esp+0x18]) instead of index; chk diff 297 (362 vs 363 B); difftest WEAK 167 valid, 62.4% coverage, no mismatches
 011387b0 255 complete StartRequest; LTCG; flags /vc71 /O2 /MD /Gy /TP /arch:SSE; difftest UNSUPPORTED (0/400 valid: every input faults in the random Stream/Decoder object graph)
 01138af0 379 complete SndPlayer1::CreateInstance; flags /vc71 /O2 /MD /Gy /TP /arch:SSE; difftest PASS (230 valid, 100% coverage)

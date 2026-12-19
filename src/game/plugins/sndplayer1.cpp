@@ -2027,60 +2027,79 @@ bool SndPlayer1::HandleLoopStart(int index)
 }
 }}}  // namespace rw::audio::core
 
+namespace rw { namespace audio { namespace core {
+static inline bool TakeFeedSlot_01138640(FeedDesc* slots, unsigned char& next, int* result)
+{
+    const int slot = next;
+    if (slots[slot].feedState != 0)
+        return false;
+    *result = slot;
+    const unsigned char following = (unsigned char)(next + 1);
+    next = (unsigned char)(following & ((following == 20) - 1));
+    return true;
+}
+struct RwStream_01138640 {
+    int QueueFile(const char* name, __int64 offset, void* callback, void* user);   // 0x011e69d0
+};
+struct StreamPlayer_01138640 : SndPlayer1 {
+    bool StreamNextChunk(int index, bool isNewFeed, bool skip);   // 0x011384b0
+    char* FeedChunk(char* data, int index, bool isNewFeed, bool skip);   // 0x01138050
+    bool GetNextFeedSlot(int* result);   // 0x011379f0
+};
+bool StreamPlayer_01138640::GetNextFeedSlot(int* result)
+{
+    const int slot = mNextFeedSlotToFill;
+    if (mFeedDesc[slot].feedState != 0)
+        return false;
+    *result = slot;
+    const unsigned char following = (unsigned char)(mNextFeedSlotToFill + 1);
+    mNextFeedSlotToFill = (unsigned char)(following & ((following == 20) - 1));
+    return true;
+}
+}}}
 // @ 0x01138640
 namespace rw { namespace audio { namespace core {
 bool SndPlayer1::HandleSampleEnd(int index, unsigned char* out)
 {
-    RequestInternal* ri = internal(index);
-    RequestExternal* re = &mpRequestExternal[index];
-    if (ri->f18 < 0) {
-        *out = 1;
-        return 1;
-    }
-    *out = 0;
-    if (re->playType == 0) {
-        if (ri->f18 == 0)
-            re->pLoopStartChunk = re->pSampleData;
-        unsigned char slot = mNextFeedSlotToFill;
-        if (mFeedDesc[slot].feedState == 0)
-            mNextFeedSlotToFill = (unsigned char)((slot + 1 == 0x14) ? 0 : slot + 1);
-        else
-            slot = (unsigned char)(uint32_t)out;   // original loads the low byte of out at [esp+0x18]
-        re->feedSlotLatest = slot;
-        re->numSamplesFed = ri->f18;
-        re->pNextChunk = FeedChunk(re->pLoopStartChunk, index, 1, 0);
-        return 1;
-    }
-    if (re->playType == 1) {
-        __int64 off = (__int64)((double)re->loopStartStreamOffset + re->streamFileOffset);
-        re->pRwCoreStream->QueueFile((int)re->pStreamLoopFileName, (int)(unsigned int)off,
-                                     (int)((unsigned __int64)off >> 32),
-                                     (void*)&FUN_01137d60, (int)this);
-        re->numSamplesFed = ri->f18;
-        if (StreamNextChunk(index, 1, 0) == 0)
-            return 0;
-    } else {
-        re->numSamplesFed = ri->f18;
-        if (ri->f18 < re->gigaSamplesInRam) {
-            if (ri->f18 == 0)
-                re->pLoopStartChunk = re->pSampleData;
+    RequestInternal* const request = internal(index);
+    RequestExternal* const external = &mpRequestExternal[index];
+    if (request->f18 >= 0) {
+        *out = 0;
+        if (external->playType == 0) {
+            if (request->f18 == 0)
+                external->pLoopStartChunk = external->pSampleData;
             int slot;
-            FUN_011379f0(&slot);
-            re->feedSlotLatest = (unsigned char)slot;
-            re->pNextChunk = FeedChunk(re->pLoopStartChunk, index, 1, 0);
-        }
-        if (re->gigaSamplesInRam < ri->samplesFed) {
-            __int64 off = (__int64)((double)re->loopStartStreamOffset + re->streamFileOffset);
-            re->pRwCoreStream->QueueFile((int)re->pStreamLoopFileName, (int)(unsigned int)off,
-                                         (int)((unsigned __int64)off >> 32),
-                                         (void*)&FUN_01137d60, (int)this);
-            if (re->gigaSamplesInRam <= ri->f18) {
-                if (StreamNextChunk(index, 1, 0) == 0)
-                    return 0;
+            TakeFeedSlot_01138640(mFeedDesc, mNextFeedSlotToFill, &slot);
+            external->feedSlotLatest = (unsigned char)slot;
+            external->numSamplesFed = request->f18;
+            external->pNextChunk = ((StreamPlayer_01138640*)this)->FeedChunk(external->pLoopStartChunk, index, true, false);
+        } else if (external->playType == 1) {
+            ((RwStream_01138640*)external->pRwCoreStream)->QueueFile(external->pStreamLoopFileName, (__int64)(external->streamFileOffset + external->loopStartStreamOffset), (void*)&FUN_01137d60, this);
+            external->numSamplesFed = request->f18;
+            if (!((StreamPlayer_01138640*)this)->StreamNextChunk(index, true, false))
+                return false;
+        } else {
+            external->numSamplesFed = request->f18;
+            if (request->f18 < external->gigaSamplesInRam) {
+                if (request->f18 == 0)
+                    external->pLoopStartChunk = external->pSampleData;
+                int slot;
+                ((StreamPlayer_01138640*)this)->GetNextFeedSlot(&slot);
+                external->feedSlotLatest = (unsigned char)slot;
+                external->pNextChunk = ((StreamPlayer_01138640*)this)->FeedChunk(external->pLoopStartChunk, index, true, false);
+            }
+            if (external->gigaSamplesInRam < request->samplesFed) {
+                ((RwStream_01138640*)external->pRwCoreStream)->QueueFile(external->pStreamLoopFileName, (__int64)(external->streamFileOffset + external->loopStartStreamOffset), (void*)&FUN_01137d60, this);
+                if (request->f18 >= external->gigaSamplesInRam) {
+                    if (!((StreamPlayer_01138640*)this)->StreamNextChunk(index, true, false))
+                        return false;
+                }
             }
         }
+    } else {
+        *out = 1;
     }
-    return 1;
+    return true;
 }
 }}}  // namespace rw::audio::core
 
