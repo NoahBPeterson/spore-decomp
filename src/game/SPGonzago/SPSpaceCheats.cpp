@@ -1956,15 +1956,16 @@ int32_t CompareCityDistance(cCivData* pLhs, cCivData* pRhs)
     vLhs.mfY = pLhsCity->mfY - rOrigin.mfY;
     vLhs.mfZ = pLhsCity->mfZ - rOrigin.mfZ;
 
+    const cVector3& rOtherOrigin = *g_pCityReferencePoint;
     const cVector3* pRhsCity = pRhs->GetCities();
     cVector3 vRhs;
-    vRhs.mfX = pRhsCity->mfX - rOrigin.mfX;
-    vRhs.mfY = pRhsCity->mfY - rOrigin.mfY;
-    vRhs.mfZ = pRhsCity->mfZ - rOrigin.mfZ;
+    vRhs.mfX = pRhsCity->mfX - rOtherOrigin.mfX;
+    vRhs.mfY = pRhsCity->mfY - rOtherOrigin.mfY;
+    vRhs.mfZ = pRhsCity->mfZ - rOtherOrigin.mfZ;
 
-    float fRhsLength = vRhs.mfZ * vRhs.mfZ + vRhs.mfY * vRhs.mfY + vRhs.mfX * vRhs.mfX;
     float fLhsLength = vLhs.mfZ * vLhs.mfZ + vLhs.mfY * vLhs.mfY + vLhs.mfX * vLhs.mfX;
-    return fRhsLength > fLhsLength;
+    float fRhsLength = vRhs.mfZ * vRhs.mfZ + vRhs.mfY * vRhs.mfY + vRhs.mfX * vRhs.mfX;
+    return fLhsLength < fRhsLength;
 }
 
 // ---- items of slice s01022fd0 begin

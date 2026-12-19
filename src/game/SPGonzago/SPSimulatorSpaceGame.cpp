@@ -3,6 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "EA/Allocator/GlobalOperators.h"
+#include "sse_helpers.h"
 #include "game/types.h"
 #include "SP/cPlanetRecord.h"
 #include "SP/cStarManager.h"
@@ -2271,6 +2272,8 @@ void cSPSimulatorSpaceGame::FUN_01003230()
     (*(PFNvu*)((char*)*(void**)sys + 0x30))(sys, 0x74d2735b);
 }
 
+extern const float g_1471064; // 0.5f
+
 // @ 0x010033a0
 void UpdateSound()
 {
@@ -2287,10 +2290,10 @@ void UpdateSound()
     int ctx = GetUniverseContext();                          // 0x01021080
     float lo = FUN_01017030(ctx);                            // 0x01017030
     float hi = FUN_01017070(ctx);                            // 0x01017070
-    float v = cam->mf68;                                     // +0x68
-    if (v < lo) v = lo;
-    if (v > hi) v = hi;
-    float t = (v - lo) / (hi - lo) * 0.5f + (float)(ctx - 1) * 0.5f;
+    float v = SseClamp(cam->mf68, lo, hi);
+    float t = (v - lo) / (hi - lo);
+    t *= g_1471064;
+    t += (float)(ctx - 1) * g_1471064;
     void* msg = MessageServer();                             // 0x0067dcc0
     (*(PFNv_di*)((char*)*(void**)msg + 0x14))(msg, 0x1959007, &t, 0);
 }

@@ -86,10 +86,18 @@ public:
 };
 class IEffect;
 class cEffectsManager;
+struct EffectPosition : Vector3 {
+    EffectPosition(const Vector3& pos) {
+        x = pos.x;
+        y = pos.y;
+        z = pos.z;
+    }
+    void operator=(const Vector3& pos) { *(Vector3*)this = pos; }
+};
 struct EffectTransform {
     uint16_t mFlags;        // +0x00  |4 = position, |2 = orientation
     int16_t  mCount;        // +0x02  number of valid blocks
-    Vector3     mPosition;     // +0x04
+    EffectPosition mPosition;  // +0x04
     float    mScale;        // +0x10
     Matrix3  mOrientation;  // +0x14
     EffectTransform() : mFlags(0), mCount(0), mPosition(kZeroPosition), mScale(kOne),
@@ -982,9 +990,9 @@ void FUN_01043770(cTargetObject* pTarget, AutoRefCount<IEffect>* pEffect)
     Matrix3 orientation;
     msg.mOrientation = Matrix3FromQuaternion(orientation, *pTarget->GetOrientation());
     msg.mFlags |= 2;
-    msg.mCount++;
-    msg.mCount++;
+    ++msg.mCount;
     msg.mScale = fScale;
+    ++msg.mCount;
     pEffect->mpObject->SetTransform(&msg);
 }
 
