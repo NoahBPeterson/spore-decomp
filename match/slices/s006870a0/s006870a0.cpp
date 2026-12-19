@@ -333,7 +333,6 @@ extern "C" int SetupResources(const wchar_t* base, void* p2, void* p3, char flag
 }
 
 // =====================================================================
-// @ 0x00687a00  append range to global vector
 // =====================================================================
 struct VecU32G { uint32_t* b; uint32_t* e; uint32_t* c;
     void InsertRange(uint32_t* first, uint32_t* last, uint32_t* dst); // 0x06ad970
@@ -524,3 +523,22 @@ void ElementVector::InsertValues(Element* position, unsigned n, const Element& v
     DoInsertValues(this, position, n, value);
 }
 }  // namespace port_006870a0
+
+// ---------------------------------------------------------------------------
+// 0x00687a00: the same code as 0x00687a00, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00687a00 {
+struct Tag { Tag() {} };
+// eastl::vector
+struct Vector {
+    void DoAssign(const unsigned* first, const unsigned* last, Tag); // 0x006ad970
+    void assign(const unsigned* first, const unsigned* last) { DoAssign(first, last, Tag()); }
+};
+extern Vector gValues;                                              // 0x0152b5a0
+
+// @ 0x00687a00
+void __cdecl SetGlobals(unsigned n, const unsigned* pValues)
+{
+    gValues.assign(pValues, pValues + n);
+}
+}  // namespace port_00687a00
