@@ -1019,78 +1019,104 @@ __declspec(noinline) void FUN_01133660(float val, SNDCHANNEL* ch)
 	}
 }
 
-// @ 0x011336b0
-int __cdecl FUN_011336b0(int id, int param_2, float param_3)
+struct Link_011336b0 {
+    Link_011336b0* mpNext;
+    Link_011336b0* mpPrevious;
+};
+extern Link_011336b0* gActive_011336b0;       // 0x016e6268
+struct Fade_011336b0 {
+    float mfStart;                   // +0x00
+    int mnField04;
+    float mfVolume;                  // +0x08
+    Link_011336b0 mLink;                    // +0x0c
+    char mPad14[0xc];
+    float mfStep;                    // +0x20
+};
+struct Channels_011336b0 {
+    char mPad00[8];
+    int mnVoice;                     // +0x08
+    char mPad0c[0x124];
+    Fade_011336b0 mFades[6];                // +0x130
+};
+struct Track_011336b0 {
+    int mnIndex;
+    short mEntries[15];              // +0x04
+    char mPad22;
+    unsigned char mnEntries;         // +0x23
+    char mPad24[0xc];
+    float mfStep;                    // +0x30
+    float mfField34;
+    float mfVolume;                  // +0x38
+    char mPad3c[0xc];
+    float mfTarget;                  // +0x48
+    char mPad4c[0x38];
+};
+extern Track_011336b0* gTracks_011336b0;      // 0x016e7c78
+struct ChannelMap_011336b0 { signed char mSlots[6]; };
+extern const ChannelMap_011336b0 gMaps_011336b0[];      // 0x014a7dee
+static inline void Unlink_011336b0(Link_011336b0* link)
 {
-	if ((*(uint8_t*)&g_16e7c1c) == 0)
-		return -10;
-
-	int st = SndStream_getState(id);
-	if (st == 0)
-		return -8;
-
-	if (param_2 == -1)
-	{
-		for (int i = 0; i < 6; i++)
-		{
-			SNDCHANNEL* ch = (SNDCHANNEL*)((char*)st + 0x130 + i * 0x24);
-			ch->m_volume = param_3;
-			if (ch->m_active != 0.0f)
-			{
-				if (&ch->m_link == g_voiceList)
-					g_voiceList = *(int**)g_voiceList;
-				if (ch->m_link2 != 0)
-					*(int*)ch->m_link2 = ch->m_link;
-				if (ch->m_link != 0)
-					*(int*)(ch->m_link + 4) = ch->m_link2;
-				ch->m_active = 0.0f;
-			}
-		}
-	}
-	else
-	{
-		FUN_01133660(param_3, (SNDCHANNEL*)((char*)st + 0x130 + param_2 * 0x24));
-	}
-
-	int idx = FUN_01141150(*(int*)(st + 8));
-	if (idx >= 0)
-	{
-		int base = idx * 0x84;
-		if (param_2 == -1)
-		{
-			SndTrack* t = (SndTrack*)((char*)g_tracks + base);
-			for (int i = 0; i < (int)t->m_count; i++)
-			{
-				int16_t s = (int16_t)t->m_entries[i];
-				SndTrack* c = (SndTrack*)((char*)g_tracks + s * 0x84);
-				if (c->m_volAcc != param_3)
-				{
-					c->m_volAcc = param_3;
-					c->m_volTarget = param_3;
-					F_0113fec0(s);
-				}
-			}
-		}
-		else
-		{
-			SndTrack* t = (SndTrack*)((char*)g_tracks + base);
-			int8_t k = g_chanMap[(uint32_t)t->m_count * 6 + param_2];
-			if (k != -128)
-			{
-				int16_t s = (int16_t)t->m_entries[(uint8_t)k];
-				SndTrack* c = (SndTrack*)((char*)g_tracks + s * 0x84);
-				float old = c->m_volAcc;
-				c->m_volStart = 0.0f;
-				if (old != param_3)
-				{
-					c->m_volAcc = param_3;
-					c->m_volTarget = param_3;
-					F_0113fec0(s);
-				}
-			}
-		}
-	}
-	return 0;
+    if (link == gActive_011336b0)
+        gActive_011336b0 = gActive_011336b0->mpNext;
+    if (link->mpPrevious)
+        link->mpPrevious->mpNext = link->mpNext;
+    if (link->mpNext)
+        link->mpNext->mpPrevious = link->mpPrevious;
+}
+static inline void SetVolume_011336b0(Fade_011336b0* fade, float volume)
+{
+    fade->mfVolume = volume;
+    if (fade->mfStep != 0.0f) {
+        Unlink_011336b0(&fade->mLink);
+        fade->mfStep = 0.0f;
+    }
+}
+static __declspec(noinline) void SetFade_011336b0(Fade_011336b0* fade, float volume)
+{
+    SetVolume_011336b0(fade, volume);
+}
+static inline void SetTrackVolume_011336b0(Track_011336b0* track, int index, float volume)
+{
+    if (track->mfVolume != volume) {
+        track->mfVolume = volume;
+        track->mfTarget = volume;
+        F_0113fec0(index);
+    }
+}
+// @ 0x011336b0
+int __cdecl FUN_011336b0(int id, int channel, float volume)
+{
+    if ((*(uint8_t*)&g_16e7c1c) == 0)
+        return -10;
+    Channels_011336b0* const state = (Channels_011336b0*)SndStream_getState(id);
+    if (!state)
+        return -8;
+    if (channel == -1) {
+        for (int i = 0; i < 6; ++i)
+            SetVolume_011336b0(&state->mFades[i], volume);
+    } else {
+        SetFade_011336b0(&state->mFades[channel], volume);
+    }
+    const int voice = FUN_01141150(state->mnVoice);
+    if (voice >= 0) {
+        if (channel == -1) {
+            Track_011336b0* const track = &gTracks_011336b0[voice];
+            for (int i = 0; i < track->mnEntries; ++i) {
+                const int entry = track->mEntries[i];
+                SetTrackVolume_011336b0(&gTracks_011336b0[entry], entry, volume);
+            }
+        } else {
+            Track_011336b0* const track = &gTracks_011336b0[voice];
+            const int slot = gMaps_011336b0[track->mnEntries].mSlots[channel];
+            if (slot != -128) {
+                const int entry = track->mEntries[slot];
+                Track_011336b0* const child = &gTracks_011336b0[entry];
+                child->mfStep = 0.0f;
+                SetTrackVolume_011336b0(child, entry, volume);
+            }
+        }
+    }
+    return 0;
 }
 
 // @ 0x011339d0

@@ -13,3 +13,4 @@
 ../src/game/cmn/_at_01130000.cpp  ?FUN_01132fe0@@YAHPAE@Z  01132fe0  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/cmn/_at_01130000.cpp  ?FUN_01133660@@YAXMPAUSNDCHANNEL@@@Z  01133660  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/cmn/_at_01130000.cpp  ?F_0113fdd0@@YAHHHH@Z  0113fdd0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/cmn/_at_01130000.cpp  ?FUN_011336b0@@YAHHHM@Z  011336b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
