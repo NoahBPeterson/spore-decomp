@@ -1,2 +1,3 @@
 # source  symbol  va  flags
 ../src/game/cmn/ssysinit.cpp  ?F_0113ee40@@YAHPAI@Z  0113ee40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/cmn/ssysinit.cpp  ?SNDSYSI_init@?A0xa73e667e@@YAHXZ  0113f060  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
