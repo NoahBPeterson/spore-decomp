@@ -5120,53 +5120,80 @@ void S8::m840(int a, int b)
     (void)a; (void)b;
 }
 
-// @ 0x006ec8a0
-void S8::m8a0(RefIface** pos, RefIface** pValue)
+namespace port_006ec8a0 {
+extern "C" void* __cdecl Allocate(unsigned size, const char* name, int flags, unsigned debugFlags, const char* file, int line);  // 0x00f473a0
+extern "C" void __cdecl Deallocate(void* p);                        // 0x00f47380
+static const char kAllocatorName[] = "Graphics";
+struct RefObject {
+    virtual void AddRef();
+    virtual void Release();
+};
+struct Element {
+    RefObject* mpObject;
+    Element(const Element& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~Element() { if (mpObject) mpObject->Release(); }
+    Element& operator=(const Element& x)
+    {
+        RefObject* const pNew = x.mpObject;
+        RefObject* const pOld = mpObject;
+        if (pNew != pOld) {
+            if (pNew)
+                pNew->AddRef();
+            mpObject = pNew;
+            if (pOld)
+                pOld->Release();
+        }
+        return *this;
+    }
+};
+Element* CopyBackward(Element* first, Element* last, Element* resultEnd);   // 0x0042f5b0
+static __forceinline Element* Relocate(Element* first, Element* last, Element* dest)
 {
-    struct RefVec { RefIface** b; RefIface** e; RefIface** cap; int r0c; RefIface** fixedBuf; };
-    RefVec* v = (RefVec*)this;
-    if (v->e != v->cap) {
-        RefIface** src = pValue;
-        if (pValue >= pos && pValue < v->e)
-            ++src;
-        RefIface** last = v->e;
-        if (last) {
-            RefIface* t = last[-1];
-            *last = t;
-            if (t)
-                t->AddRef();
-        }
-        FUN_0042f5b0(pos, v->e - 1, v->e);
-        RefIface* nv = *src;
-        RefIface* ov = *pos;
-        if (nv != ov) {
-            if (nv)
-                nv->AddRef();
-            *pos = nv;
-            if (ov)
-                ov->Release();
-        }
-        ++v->e;
-        return;
-    }
-    unsigned n = (unsigned)(v->e - v->b);
-    n = n ? n * 2 : 1;
-    RefIface** nb = n ? (RefIface**)operator new[](n * 4, g_13eb8a4, 0, 0, kEastlAllocFile, 0xd1) : 0;
-    RefIface** old = v->b;
-    RefIface** mid = (RefIface**)((char*)MoveShorts(nb, old, (unsigned)((char*)pos - (char*)old)) + (((char*)pos - (char*)old) >> 2) * 4);
-    if (mid) {
-        RefIface* t = *pValue;
-        *mid = t;
-        if (t)
-            t->AddRef();
-    }
-    RefIface** ne = (RefIface**)((char*)MoveShorts(mid + 1, pos, (unsigned)((char*)v->e - (char*)pos)) + (((char*)v->e - (char*)pos) >> 2) * 4);
-    if (v->b && v->b != v->fixedBuf)
-        operator delete[](v->b);
-    v->b = nb;
-    v->e = ne;
-    v->cap = nb + n;
+    return (Element*)memcpy(dest, first, (unsigned)last - (unsigned)first) + (last - first);
 }
+// eastl::fixed_vector of counted references
+struct ElementVector {
+    Element* mpBegin;       // +0x00
+    Element* mpEnd;         // +0x04
+    Element* mpCapacity;    // +0x08
+    int      mAllocator;    // +0x0c
+    Element* mpPoolBegin;   // +0x10
+    void DoInsertValue(Element* position, const Element& value);
+};
+
+// @ 0x006ec8a0
+void ElementVector::DoInsertValue(Element* position, const Element& value)
+{
+    if (mpEnd != mpCapacity) {
+        const Element* pValue = &value;
+        if (pValue >= position && pValue < mpEnd)
+            ++pValue;
+        ::new ((void*)mpEnd) Element(*(mpEnd - 1));
+        CopyBackward(position, mpEnd - 1, mpEnd);
+        *position = *pValue;
+        ++mpEnd;
+    } else {
+        const unsigned nPreviousSize = (unsigned)(mpEnd - mpBegin);
+        const unsigned nNewSize = nPreviousSize > 0 ? 2 * nPreviousSize : 1;
+        Element* pNewData;
+        if (nNewSize) {
+            const unsigned nBytes = nNewSize * sizeof(Element);
+            pNewData = (Element*)Allocate(nBytes, kAllocatorName, 0, 0, kAllocatorFile, 0xd1);
+        } else {
+            pNewData = 0;
+        }
+        Element* pNewEnd = Relocate(mpBegin, position, pNewData);
+        ::new ((void*)pNewEnd) Element(value);
+        ++pNewEnd;
+        pNewEnd = Relocate(position, mpEnd, pNewEnd);
+        if (mpBegin && mpBegin != mpPoolBegin)
+            Deallocate(mpBegin);
+        mpBegin = pNewData;
+        mpEnd = pNewEnd;
+        mpCapacity = pNewData + nNewSize;
+    }
+}
+}  // namespace port_006ec8a0
 
 // @ 0x006eca50
 void __stdcall fca50(char* p1, char* p2)
