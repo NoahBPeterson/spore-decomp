@@ -304,59 +304,75 @@ void cTestScript::HandlerTeardown()
 // ---------------------------------------------------------------------------
 // 0x00EC51F0 -- tick / timeout pump
 // ---------------------------------------------------------------------------
+// The resource keys of the texts the test script shows.
+struct TestTextKey { unsigned int mInstance, mType, mGroup; };
+extern const TestTextKey DAT_015abc04;   // 0x015abc04
+extern const TestTextKey DAT_015abc10;   // 0x015abc10
+
+// The test script as the message box sees it: its callback base is at +0x10.
+struct ITestModalCallback { virtual void OnModalResult(int result) = 0; };
+struct TestScriptHead { virtual void OnScript(); char m_pad04[0xc]; };
+struct TestScriptMessages : TestScriptHead, ITestModalCallback
+{
+	char m_pad14[0x7c];
+	int  mMsgState;   // +0x90
+	__forceinline void Show(int state, const TestTextKey& key) { mMsgState = state; ((void (__cdecl*)(ITestModalCallback*, const TestTextKey*))UI_CalloutMessageBox)(this, &key); }
+};
+
+struct TickTimer : Stopwatch
+{
+	__forceinline void Reset()
+	{
+		mnStartTime = 0;
+		mnTotalElapsed = 0;
+	}
+};
+
 // @ 0x00ec51f0
 void cTestScript::Tick()
 {
-	if (mCount > 0)
+	if (mCount > 0 && --mCount == 0)
 	{
-		if (--mCount == 0)
-		{
-			mFlag24 = 0;
-			GetIdDispatcher()->v10(0x21851ebe);
-		}
+		mFlag24 = 0;
+		GetIdDispatcher()->v10(0x21851ebe);
 	}
 
 	if (mState != 0)
 	{
-		if (mpWindow != NULL)
+		if (mpWindow)
 		{
-			void* wnd = ((cSPUILayout*)mpWindow)->FindWindowByID(0x72993a8, 1);
-			if (wnd != NULL)
+			void* const window = ((cSPUILayout*)mpWindow)->FindWindowByID(0x72993a8, 1);
+			if (window)
 			{
-				float t = SPUIHelpers_GetElapsedSeconds() * gNegTwo;
-				float params[4];
-				params[3] = t;
-				params[0] = 0.0f;
-				params[1] = 0.0f;
-				params[2] = 1.0f;
-				FUN_00808230(wnd, params);
+				float tint[4];
+				tint[3] = SPUIHelpers_GetElapsedSeconds() * -2.0f;
+				tint[0] = 0.0f;
+				tint[1] = 0.0f;
+				tint[2] = 1.0f;
+				FUN_00808230(window, tint);
 			}
 		}
 
-		unsigned long long elapsed = mTimer.GetElapsedTime();
-		if (((uint)(elapsed >> 32) > 0) || ((uint)elapsed > 60000))
+		if (mTimer.GetElapsedTime() > 60000)
 		{
-			mTimer.mnStartTime = 0;
-			mTimer.mnTotalElapsed = 0;
-
-			int s = mState;
-			if (s == 1)
+			((TickTimer&)mTimer).Reset();
+			switch (mState)
 			{
-				if (mFlag30 != 0)
+			case 1:
+				if (mFlag30)
 				{
 					Op4c80();
-					mMsgState = 7;
-					UI_CalloutMessageBox(&mTestName0, (const void*)0x015abc10);
-					return;
+					((TestScriptMessages*)this)->Show(7, DAT_015abc10);
 				}
-				Op4c80();
-				mMsgState = 8;
-				UI_CalloutMessageBox(&mTestName0, (const void*)0x015abc04);
-			}
-			else if (s == 2)
-			{
+				else
+				{
+					Op4c80();
+					((TestScriptMessages*)this)->Show(8, DAT_015abc04);
+				}
+				break;
+			case 2:
 				OpReset(1, 0);
-				return;
+				break;
 			}
 		}
 	}
