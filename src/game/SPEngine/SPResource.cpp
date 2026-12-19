@@ -961,22 +961,43 @@ bool RegList::ReleaseAll()
     return true;
 }
 
+struct AutoMutex_006ad350 {
+    Mutex& mMutex;
+    AutoMutex_006ad350(Mutex& mutex) : mMutex(mutex) { mMutex.Lock(kTimeoutNone); }
+    ~AutoMutex_006ad350() { mMutex.Unlock(); }
+};
+static inline int GetReleasedCount_006ad350(cResourceBase* resource)
+{
+    return (_InterlockedExchangeAdd((long*)&resource->mnRefCount, 0) >> 1) - 1;
+}
+static inline bool IsUnreferenced_006ad350(const RegEntry& entry)
+{
+    return entry.obj && GetReleasedCount_006ad350(entry.obj) == 0;
+}
+static inline bool UnregisterResource_006ad350(cResourceBase* resource)
+{
+    Registry* const registry = sRegistry;
+    if (registry)
+        return registry->Unregister(&resource->key[0], resource);
+    return false;
+}
+struct Entry_006ad350 {
+    cResourceBase* mpResource;
+    int mnCount;
+    Entry_006ad350(cResourceBase* resource, int count) : mpResource(resource), mnCount(count) {}
+};
 // @ 0x006ad350
 void RegList::Reset()
 {
-    LockGuard g(&mMutex);
-    int n = (int)(v.mpEnd - v.mpBegin);
-    for (int i = 0; i < n; i++) {
+    AutoMutex_006ad350 lock(mMutex);
+    const int count = (int)(v.mpEnd - v.mpBegin);
+    for (int i = 0; i < count; ++i) {
         if (v.mpBegin[i].obj) {
-            int c = _InterlockedExchangeAdd((long*)&v.mpBegin[i].obj->mnRefCount, 0);
-            if ((c >> 1) - 1 == 0) {
-                cResourceBase* o = v.mpBegin[i].obj;
-                if (sRegistry)
-                    sRegistry->Unregister(&o->key[0], o);
-            }
+            const RegEntry& entry = v.mpBegin[i];
+            if (GetReleasedCount_006ad350(entry.obj) == 0)
+                UnregisterResource_006ad350(v.mpBegin[i].obj);
         }
-        v.mpBegin[i].obj = 0;
-        v.mpBegin[i].count = 1000;
+        (Entry_006ad350&)v.mpBegin[i] = Entry_006ad350(0, 1000);
     }
 }
 
