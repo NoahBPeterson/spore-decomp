@@ -32,3 +32,4 @@
 ../src/game/SPAudio/SPAudioSystem.cpp  ?erase@SoundMap@@QAE?AUiterator@1@U21@@Z  00a443c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPAudio/SPAudioSystem.cpp  ?PlayOrStop@EapdSystemData@@QAEXPBUEapdGroupParam@@_N@Z  00a44a80  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPAudio/SPAudioSystem.cpp  ?Initialise@AudioEngine_00a43d30@@UAE_NPAVCommandLine@EA@@@Z  00a43d30  /O2 /MD /Gy /TP /EHsc /GS- /Isrc/game/include
+../src/game/SPAudio/SPAudioSystem.cpp  ?InitAT@AudioEngineAT_00a45130@@QAE_NXZ  00a45130  /O2 /MD /Gy /TP /EHsc /GS- /Isrc/game/include
