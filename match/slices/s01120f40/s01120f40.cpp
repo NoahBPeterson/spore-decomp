@@ -417,32 +417,39 @@ void hkConvexPenetrationUtil::findBestProjection(const hkVector4& dir, const hkV
 // 0x011211a0  hkConvexPenetrationUtil::case0To1 -- 325 bytes, __thiscall
 // ret 8 (returns hkBool by value).  Grow a 0-simplex to a 1-simplex.
 // ===========================================================================
+static __forceinline float LengthSquared(const hkVector4& v)
+{
+	const float z = v.z, y = v.y, x = v.x;
+	float t = x * x;
+	t += y * y;
+	t += z * z;
+	return t;
+}
+static __forceinline float Length(const hkVector4& v) { return sqrtf(LengthSquared(v)); }
+static __forceinline void CopyVector(hkVector4& out, const hkVector4& v) { out.x = v.x; out.y = v.y; out.z = v.z; out.w = v.w; }
+static __forceinline void StoreLength(float& out, const hkVector4& v) { out = sqrtf(LengthSquared(v)); }
 // @ 0x011211a0
 hkBool hkConvexPenetrationUtil::case0To1(hkGskOut& out)
 {
-	hkVector4 d;
-	d.x = -m_xf.m_col3.x;
-	d.y = -m_xf.m_col3.y;
-	d.z = -m_xf.m_col3.z;
-	d.w = -m_xf.m_col3.w;
+	hkVector4 dir;
+	dir.x = -m_xf.m_col3.x;
+	dir.y = -m_xf.m_col3.y;
+	dir.z = -m_xf.m_col3.z;
+	dir.w = -m_xf.m_col3.w;
+	if (LengthSquared(*(const hkVector4*)&m_xf.m_col3) <= m_eps)
+		dir = g_hkZero15;
 
-	float t2 = m_xf.m_col3.z * m_xf.m_col3.z
-	         + (m_xf.m_col3.y * m_xf.m_col3.y + m_xf.m_col3.x * m_xf.m_col3.x);
-	if (t2 >= m_eps)
-		d = g_hkZero15;
+	hkWingedEdgeVertex vertex;
+	getPointForSimplex(dir, vertex);
+	addPointToSimplex(vertex);
 
-	hkWingedEdgeVertex vtx;
-	getPointForSimplex(d, vtx);
-	addPointToSimplex(vtx);
-
-	hkVector4* w = m_w;
-	float w2 = w[0].z * w[0].z + (w[0].y * w[0].y + w[0].x * w[0].x);
-	if (w2 >= m_eps)
+	const hkVector4* const w = m_w;
+	if (LengthSquared(w[0]) <= m_eps)
 	{
-		out.m_normal = d;
-		out.m_point  = vtx.m_a;
-		out.m_dist   = sqrtf(w2);
-		out.m_half   = 0.5f;
+		out.m_dist = Length(w[0]);
+		CopyVector(out.m_normal, dir);
+		CopyVector(out.m_point, vertex.m_a);
+		out.m_half = 0.5f;
 		return hkBool(true);
 	}
 	return hkBool(false);

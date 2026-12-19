@@ -1,0 +1,2 @@
+# source  symbol  va  flags   (proved equivalent, not byte-exact: tools/contrib/prove.py)
+slices/s01120f40/s01120f40.cpp  ?case0To1@hkConvexPenetrationUtil@@QAE?AVhkBool@@AAUhkGskOut@@@Z  011211a0  /vc71 /O2 /MD /Gy /TP
