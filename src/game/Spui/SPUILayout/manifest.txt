@@ -45,3 +45,4 @@
 ../src/game/Spui/SPUILayout.cpp  ?insert@PtrVec@@QAEXPAPAURefCountedObj@@0@Z  00810e30  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /Isrc/game/include
 ../src/game/Spui/SPUILayout.cpp  ??0cConnectionDialog_00810020@@QAE@PAX@Z  00810020  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Spui/SPUILayout.cpp  ?HandleLayoutResourceChangedMsg@@YG_NIPBULayoutMsgPayload@@@Z  00810d30  /O2 /MD /Gy /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/Spui/SPUILayout.cpp  ?CreateResource@cSPUILayoutResourceFactory@@UAE_NPAVRecord@ResourceMan@EA@@PAPAVResource@34@PAXI@Z  008107d0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include /GS-

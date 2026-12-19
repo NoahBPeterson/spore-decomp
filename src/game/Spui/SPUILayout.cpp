@@ -850,40 +850,64 @@ bool cSPUILayoutManager::GetWorldVisibility(unsigned int id)
     return false;
 }
 
+struct AtomicInt_008107d0 {
+    volatile long mnValue;
+    AtomicInt_008107d0(long value) { _InterlockedExchange(&mnValue, value); }
+};
+struct ResourceKey_008107d0 {
+    unsigned int mnInstance;
+    unsigned int mnType;
+    unsigned int mnGroup;
+    ResourceKey_008107d0() : mnInstance(0), mnType(0), mnGroup(0) {}
+    ResourceKey_008107d0(unsigned int instance, unsigned int type, unsigned int group) : mnInstance(instance), mnType(type), mnGroup(group) {}
+};
+struct ResourceBase_008107d0 {
+    virtual int AddRef();
+    virtual int Release();
+    AtomicInt_008107d0 mnRefCount;   // +0x04
+    ResourceKey_008107d0 mKey;   // +0x08
+    void* mpFactory;   // +0x14
+    ResourceBase_008107d0() : mnRefCount(0), mpFactory(0) {}
+};
+struct ObjectRef_008107d0 {
+    void* mpObject;
+    ObjectRef_008107d0() : mpObject(0) {}
+};
+struct LayoutResource_008107d0 : ResourceBase_008107d0 {
+    ObjectRef_008107d0 mpBinaryStream;   // +0x18
+    ObjectRef_008107d0 mpTokenList;   // +0x1c
+    ObjectRef_008107d0 mpTokenContext;   // +0x20
+    virtual int AddRef();
+};
+inline void* operator new(size_t, LayoutResource_008107d0* where) { return where; }
+struct LayoutResourceRef_008107d0 {
+    LayoutResource_008107d0* mpObject;
+    LayoutResourceRef_008107d0(LayoutResource_008107d0* object) : mpObject(object)
+    {
+        if (mpObject)
+            mpObject->AddRef();
+    }
+    ~LayoutResourceRef_008107d0()
+    {
+        if (mpObject)
+            mpObject->Release();
+    }
+    LayoutResource_008107d0* operator->() const { return mpObject; }
+};
 // @ 0x008107d0
 bool cSPUILayoutResourceFactory::CreateResource(Record *rec, Resource **outRes, void *ctx, unsigned int type)
 {
-    if (type != 0x0510a95b)
-        return false;
-    LayoutResourceRaw *obj = static_cast<LayoutResourceRaw *>(
-        operator new[](sizeof(LayoutResourceRaw), "App/SPUILayoutResource", 0, 0, 0, 0));
-    cSPUILayoutResource *res = 0;
-    if (obj) {
-        obj->vtbl = &vtbl_PropBaseA22;
-        _InterlockedExchange(reinterpret_cast<long *>(&obj->mRefCount), 0);
-        obj->mKey.mInstance = 0;
-        obj->mKey.mType = 0;
-        obj->mKey.mGroup = 0;
-        obj->mReleaseCb = 0;
-        *reinterpret_cast<void *volatile *>(&obj->vtbl) = &vtbl_cSPUILayoutResource;
-        obj->mpBinaryStream = 0;
-        obj->mpTokenList = 0;
-        obj->mpTokenIOContext = 0;
-        res = reinterpret_cast<cSPUILayoutResource *>(obj);
-        static_cast<EA::ResourceMan::Resource *>(static_cast<void *>(res))->AddRef();
+    if (type == 0x0510a95b) {
+        void* const memory = operator new[](sizeof(LayoutResource_008107d0), "App/SPUILayoutResource", 0, 0, 0, 0);
+        LayoutResourceRef_008107d0 resource(memory ? new ((LayoutResource_008107d0*)memory) LayoutResource_008107d0() : 0);
+        const Key source = rec->GetKey();
+        resource->mKey = ResourceKey_008107d0(source.mInstance, 0x0510a95b, source.mGroup);
+        if (ReadResource(rec, reinterpret_cast<cSPUILayoutResource *>(resource.mpObject), ctx, 0x0510a95b)) {
+            *outRes = reinterpret_cast<cSPUILayoutResource *>(resource.mpObject);
+            resource->AddRef();
+            return true;
+        }
     }
-    const Key srcKey = rec->GetKey();
-    res->mKey.mInstance = srcKey.mInstance;
-    res->mKey.mType = 0x0510a95b;
-    res->mKey.mGroup = srcKey.mGroup;
-    bool ok = ReadResource(rec, res, ctx, 0x0510a95b);
-    if (ok) {
-        *outRes = res;
-        res->AddRef();
-        res->Release();
-        return true;
-    }
-    res->Release();
     return false;
 }
 
