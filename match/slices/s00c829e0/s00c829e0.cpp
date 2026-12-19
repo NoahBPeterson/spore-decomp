@@ -74,11 +74,6 @@ void __thiscall cSimPlanetLowLOD::FUN_00c82f00()
 {
 }
 
-// @ 0xc82f80 SP::cSimPlanetLowLOD::FUN_00c82f80
-void __thiscall cSimPlanetLowLOD::FUN_00c82f80()
-{
-}
-
 // @ 0xc83050 SP::cSimPlanetLowLOD::FUN_00c83050
 void __thiscall cSimPlanetLowLOD::FUN_00c83050(cPlanet* pOld, cPlanet* pNew, bool bValue)
 {
@@ -108,3 +103,70 @@ void __thiscall cSimPlanetLowLOD::FUN_00c830d0(tPlanetKey key, bool bValue)
 {
     mEntryTable.FUN_00ba4e60(&key)->mFieldA1 = bValue;
 }
+
+// ---------------------------------------------------------------------------
+// 0x00c82f80: the same code as 0x00c82f80, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00c82f80 {
+struct Key { int x, y, z; Key() : x(0), y(0), z(0) {} Key(int a, int b, int c) : x(a), y(b), z(c) {} };
+struct Entry {
+    Key   mKey;
+    void* mpData;
+    Entry() : mpData(0) {}
+    void Set(const Key& key, void* p) { mKey = key; mpData = p; }
+};
+struct Quad {
+    int   mnState;
+    Entry mEntries[5];              // +0x04
+    void Reset()
+    {
+        for (int i = 0; i < 3; ++i)
+            mEntries[i].Set(Key(), 0);
+        for (int i = 3; i < 5; ++i)
+            mEntries[i].Set(Key(), 0);
+    }
+};
+struct Planet;
+struct QuadIterator {
+    int     mnX, mnY, mnFace;
+    Quad*   mpQuad;
+    QuadIterator(Planet* pPlanet);
+    QuadIterator& operator++()
+    {
+        ++mpQuad;
+        if (++mnX >= 4) {
+            mnX = 0;
+            if (++mnY >= 4) {
+                mnY = 0;
+                if (++mnFace >= 6)
+                    mpQuad = 0;
+            }
+        }
+        return *this;
+    }
+};
+struct Planet {
+    char mData0[0x50];
+    Quad mQuads[96];                // +0x50
+    char mData1fd0[0x88];
+    bool mbLoaded;                  // +0x2058
+    void Unload();                  // 0x00c82f00
+    void Rebuild();                 // 0x00c82870
+    QuadIterator begin() { return QuadIterator(this); }
+    void ResetQuads();
+};
+inline QuadIterator::QuadIterator(Planet* pPlanet) : mpQuad(pPlanet->mQuads) { mnX = 0; mnFace = 0; mnY = 0; }
+
+// @ 0x00c82f80
+void Planet::ResetQuads()
+{
+    if (!mbLoaded) {
+        Unload();
+        return;
+    }
+    for (QuadIterator it = begin(); it.mpQuad; ++it)
+        it.mpQuad->Reset();
+    Rebuild();
+    Unload();
+}
+}  // namespace port_00c82f80

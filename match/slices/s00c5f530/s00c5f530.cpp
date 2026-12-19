@@ -209,11 +209,6 @@ bool cSPMissionStory201::GetTagString(unsigned tag, wstring* out)
     return cSPMission::GetTagString(tag, out);
 }
 
-// ---------------------------------------------------------------- 0x00c5f690
-
-// @ 0x00c5f690
-void cSPMissionStory201::GetUIShortDescription() {}
-
 // ---------------------------------------------------------------- 0x00c5f770
 
 // @ 0x00c5f770
@@ -278,3 +273,66 @@ void cSPMissionStory201::FUN_00c5ff50() {}
 
 // @ 0x00c60120
 void cSPMissionStory201::OnArtifactScanned() {}
+
+// ---------------------------------------------------------------------------
+// 0x00c5f690: the same code as 0x00c5f690, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00c5f690 {
+struct String {
+    wchar_t* mpBegin;
+    wchar_t* mpEnd;
+    wchar_t* mpCapacity;
+    int      mnAllocator;
+    bool empty() const { return mpBegin == mpEnd; }
+    String& assign(const wchar_t* pBegin, const wchar_t* pEnd);     // 0x00423650
+    String& operator=(const String& x)
+    {
+        if (&x != this)
+            assign(x.mpBegin, x.mpEnd);
+        return *this;
+    }
+};
+struct Empire;
+struct Universe { Empire* GetPlayerEmpire(); };                     // 0x00b8de30
+Universe* __cdecl GetUniverse();    // 0x01021370
+Empire* __cdecl GetActiveEmpire();  // 0x01021240
+int __cdecl GetGameMode();          // 0x01021080
+struct MissionStory {
+    char   mData0[0x14c];
+    String mDescription;            // +0x14c
+    char   mData15c[0x94];
+    int    mnState;                 // +0x1f0
+    void GetText(unsigned nID, String& text);                       // 0x00c487d0
+    void GetShortDescription(String& text);
+};
+
+// @ 0x00c5f690
+void MissionStory::GetShortDescription(String& text)
+{
+    if (mDescription.empty()) {
+        switch (mnState) {
+        case 0:
+            GetText(0xfc450fcc, text);
+            break;
+        case 1:
+            GetText(0x778cb1b2, text);
+            break;
+        case 2:
+            if (GetUniverse()->GetPlayerEmpire() == GetActiveEmpire() && GetGameMode() != 2)
+                GetText(0x97bdf79a, text);
+            else
+                GetText(0xae8dba04, text);
+            break;
+        case 3:
+            GetText(0xa6b35149, text);
+            break;
+        case 4:
+            GetText(0x4e1f8fa8, text);
+            break;
+        }
+        mDescription = text;
+    }
+    else
+        text = mDescription;
+}
+}  // namespace port_00c5f690

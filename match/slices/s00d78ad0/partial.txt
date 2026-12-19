@@ -23,7 +23,6 @@
 #                "mSize++ then store" and the reversed order, an explicit local copy,
 #                a void**-casted local, a bound reference and a swapped statement order
 #                all coalesce back to the same two schedules under /O2.
-00d79270  193  cTribeGameBehaviorParty::RemoveAgent(void**, 6 ints): remove one agent --
 #                clear the owner's behaviour flag, drop the agent from the behaviour
 #                space, signal the tribe, nuke the agent's tree, then rescan/reinsert
 #                the remaining agents and finally release the block.  Complete

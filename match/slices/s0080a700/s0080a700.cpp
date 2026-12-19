@@ -320,10 +320,106 @@ void cSPUIImageAtlasMap_Init() { /* atlas map load; not reconstructed */ }
 void FUN_0080ab00() { /* not reconstructed */ }
 // @ 0x0080acb0
 void FUN_0080acb0() { /* not reconstructed */ }
-// @ 0x0080b000
-void FUN_0080b000() { /* not reconstructed */ }
 // @ 0x0080b3b0
 void FUN_0080b3b0() { /* deleting destructor of a 0x34 record; not reconstructed */ }
 
 // @ 0x0080b4d0
 void FUN_0080b4d0() { /* not reconstructed */ }
+
+// ---------------------------------------------------------------------------
+// 0x0080b000: the same code as 0x0080b000, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_0080b000 {
+struct Rect {
+    float mfLeft, mfTop, mfRight, mfBottom;
+    Rect(const Rect& r) : mfLeft(r.mfLeft), mfTop(r.mfTop), mfRight(r.mfRight), mfBottom(r.mfBottom) {}
+    float GetHeight() const { return mfBottom - mfTop; }
+    void Offset(float fx, float fy) { mfLeft += fx; mfTop += fy; mfRight += fx; mfBottom += fy; }
+    void OffsetY(float fy) { mfTop += fy; mfBottom += fy; }
+};
+struct Window {
+    virtual void v00();
+    virtual void v04();
+    virtual void v08();
+    virtual void v0c();
+    virtual void v10();
+    virtual void v14();
+    virtual void v18();
+    virtual void v1c();
+    virtual void v20();
+    virtual void v24();
+    virtual void v28();
+    virtual void v2c();
+    virtual void v30();
+    virtual void v34();
+    virtual const Rect& GetArea();                                  // +0x38
+    virtual const wchar_t* GetCaption();                            // +0x3c
+    virtual void v40();
+    virtual void v44();
+    virtual void v48();
+    virtual void v4c();
+    virtual void v50();
+    virtual void v54();
+    virtual void v58();
+    virtual void v5c();
+    virtual void v60();
+    virtual void v64();
+    virtual void v68();
+    virtual void SetArea(const Rect& area);                         // +0x6c
+};
+extern "C" unsigned __cdecl wcslen(const wchar_t* pText);
+#pragma intrinsic(wcslen)
+static inline unsigned StringLength(const wchar_t* pText)
+{
+    const wchar_t* p = pText;
+    while (*p)
+        ++p;
+    return (unsigned)(p - pText);
+}
+static inline bool HasBit(unsigned nFlags, int n) { return ((nFlags >> n) & 1) != 0; }
+struct Item {
+    char     mData0[0x2c];
+    Window*  mpWindow;              // +0x2c
+    unsigned mnFlags;               // +0x30
+    bool HasFlag(int n) const { return ((mnFlags >> n) & 1) != 0; }
+};
+struct ItemVector {
+    Item* mpBegin;
+    Item* mpEnd;
+    unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
+    Item& operator[](unsigned n) { return mpBegin[n]; }
+};
+struct Layout {
+    char       mData0[0x1c4];
+    ItemVector mItems;              // +0x1c4
+    char       mData1cc[0x258];
+    float      mfHeight;            // +0x424
+    void LayoutRows();
+};
+
+// @ 0x0080b000
+void Layout::LayoutRows()
+{
+    for (unsigned i = 0; i < mItems.size(); ++i) {
+        Item& item = mItems[i];
+        Window* const pWindow = item.mpWindow;
+        if (!pWindow)
+            continue;
+        if (item.HasFlag(10)) {
+            const wchar_t* const pCaption = pWindow->GetCaption();
+            if (!pCaption || wcslen(pCaption) < 1)
+                continue;
+        }
+        if (item.HasFlag(8))
+            continue;
+        Rect area = item.mpWindow->GetArea();
+        area.Offset(0.0f, -area.mfTop);
+        const unsigned nFlags = item.mnFlags;
+        if (HasBit(nFlags, 0))
+            area.Offset(0.0f, (mfHeight - area.GetHeight()) * 0.5f);
+        else if (HasBit(nFlags, 2))
+            area.Offset(0.0f, mfHeight - area.GetHeight());
+        item.mpWindow->SetArea(area);
+    }
+}
+}  // namespace port_0080b000

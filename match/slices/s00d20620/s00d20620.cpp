@@ -127,11 +127,6 @@ float10 tCamCtrl::FUN_00d20620(float p)
     return r;
 }
 
-// ---------------------------------------------------------------- 0x00d20700
-
-// @ 0x00d20700
-void FUN_00d20700(void) {}
-
 // ---------------------------------------------------------------- 0x00d20880
 
 // @ 0x00d20880
@@ -200,3 +195,43 @@ void FUN_00d20e70(void) {}
 
 // @ 0x00d20f00
 void FUN_00d20f00(void) {}
+
+// ---------------------------------------------------------------------------
+// 0x00d20700: the same code as 0x00d20700, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00d20700 {
+#include "sse_helpers.h"
+extern float gfNearMin;             // 0x01582850
+extern float gfNearMax;             // 0x01582858
+extern float gfFarMin;              // 0x0158285c
+extern float gfFarMax;              // 0x01582864
+static __forceinline float Clamp(const float& x, const float& fMin, const float& fMax) { return SseClamp(x, fMin, fMax); }
+static __forceinline float Lerp(float a, float b, float t) { return (b - a) * t + a; }
+static __forceinline float SmoothStep(float fMin, float fMax, float f)
+{
+    const float t = (Clamp(f, fMin, fMax) - fMin) / (fMax - fMin);
+    return (3.0f - t * 2.0f) * t * t;
+}
+struct CreatureCamera {
+    char  mData0[0x210];
+    float mfNearSize;               // +0x210
+    float mfFarSize;                // +0x214
+    float LimitDistance(float fDistance, float fSize);
+};
+
+// @ 0x00d20700
+float CreatureCamera::LimitDistance(float fDistance, float fSize)
+{
+    if (mfNearSize >= fSize)
+        fDistance = Clamp(fDistance, gfNearMin, gfNearMax);
+    else if (fSize >= mfFarSize)
+        fDistance = Clamp(fDistance, gfFarMin, gfFarMax);
+    else {
+        const float f = SmoothStep(mfNearSize, mfFarSize, fSize);
+        const float fMin = Lerp(gfNearMin, gfFarMin, f);
+        const float fMax = Lerp(gfNearMax, gfFarMax, f);
+        fDistance = Clamp(fDistance, fMin, fMax);
+    }
+    return fDistance;
+}
+}  // namespace port_00d20700

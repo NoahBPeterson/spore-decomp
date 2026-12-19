@@ -1,0 +1,3 @@
+
+slices/s00c6c630/s00c6c630.cpp  ?Write@Nest@port_00c6c760@@QAE_NPAUStream@2@@Z  00c6c760  /O2 /MD /Gy /TP /arch:SSE /fp:fast
+slices/s00c6c630/s00c6c630.cpp  ?UpdateNearby@Empire@port_00c6cbf0@@QAEXXZ  00c6cbf0  /O2 /MD /Gy /TP /arch:SSE /fp:fast

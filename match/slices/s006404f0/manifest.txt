@@ -9,3 +9,4 @@ slices/s006404f0/s006404f0.cpp  ?FUN_006413d0@cXX@@  006413d0  /O2 /MD /Gy /TP /
 slices/s006404f0/s006404f0.cpp  ?FUN_00641410@cXX@@  00641410  /O2 /MD /Gy /TP /arch:SSE /GS-
 slices/s006404f0/s006404f0.cpp  ?FUN_00641470@cXX@@  00641470  /O2 /MD /Gy /TP /arch:SSE /GS-
 slices/s006404f0/s006404f0.cpp  ?FUN_00641490@cXX@@  00641490  /O2 /MD /Gy /TP /arch:SSE /GS-
+slices/s006404f0/s006404f0.cpp  ?OnAssetReady@AssetLoader@port_00640ee0@@QAE_NPAUEvent@2@@Z  00640ee0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-

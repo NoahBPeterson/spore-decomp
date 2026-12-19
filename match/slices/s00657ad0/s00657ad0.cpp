@@ -494,63 +494,6 @@ void AssetView::Destroy() {
     *(void* volatile*)&mpVtable2 = (void*)&gVt13ec458;
 }
 
-// @ 0x006582f0  SP::cSPUIAssetView::SetRefs(asset24, field90, fc, fd)
-void AssetView::SetRefs(void* p24, void* p90, char fc, char fd) {
-    void* old90 = mpField90;
-    if (p90 != old90) {
-        if (p90) {
-            void* sub = (char*)p90 + 0x10;
-            (*(void(__thiscall**)(void*))((char*)*(void**)sub + 0))(sub);
-        }
-        mpField90 = p90;
-        if (old90) {
-            void* sub = (char*)old90 + 0x10;
-            (*(void(__thiscall**)(void*))((char*)*(void**)sub + 4))(sub);
-        }
-    }
-    void* old24 = mpAsset24;
-    if (p24 != old24) {
-        if (p24)
-            (*(void(__thiscall**)(void*))((char*)*(void**)p24 + 0))(p24);
-        mpAsset24 = p24;
-        if (old24)
-            (*(void(__thiscall**)(void*))((char*)*(void**)old24 + 4))(old24);
-    }
-    mFieldFC = fc;
-    mFieldFD = fd;
-    if (mpField98) {
-        IntrusiveRefCounted* p = mpField98;
-        mpField98 = 0;
-        p->Release();
-    }
-    if (mpField9c) {
-        IntrusiveRefCounted* p = mpField9c;
-        mpField9c = 0;
-        p->Release();
-    }
-    {
-        uint32_t lo;
-        if (mStopwatchA0.mUnits == 1) {
-            unsigned __int64 c = __rdtsc();
-            lo = (uint32_t)c;
-            mStopwatchA0.mStartHigh = (uint32_t)(c >> 32);
-        } else {
-            LARGE_INTEGER li;
-            QueryPerformanceCounter(&li);
-            lo = li.u.LowPart;
-            mStopwatchA0.mStartHigh = (uint32_t)li.u.HighPart;
-        }
-        mStopwatchA0.mStartLow = lo;
-    }
-    mStopwatchA0.mTotalLow = 0;
-    mStopwatchA0.mTotalHigh = 0;
-    if (mAutoPtr94.mpObject) {
-        void* p = mAutoPtr94.mpObject;
-        mAutoPtr94.mpObject = 0;
-        (*(void(__thiscall**)(void*))((char*)*(void**)p + 8))(p);
-    }
-}
-
 // @ 0x00658440  SP::cSPUIAssetView::Update
 void AssetView::Update() {
     if (!mpWindow28)
@@ -704,3 +647,106 @@ void AssetView::Update() {
         }
     }
 }
+
+// ---------------------------------------------------------------------------
+// 0x006582f0: the same code as 0x006582f0, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_006582f0 {
+extern "C" long _InterlockedExchangeAdd(long volatile* pTarget, long nValue);
+extern "C" long _InterlockedIncrement(long volatile* pTarget);
+extern "C" long _InterlockedDecrement(long volatile* pTarget);
+extern "C" unsigned __int64 __rdtsc();
+#pragma intrinsic(_InterlockedExchangeAdd, _InterlockedIncrement, _InterlockedDecrement, __rdtsc)
+union LargeInteger { struct { unsigned mnLow; int mnHigh; }; __int64 mnValue; };
+extern "C" __declspec(dllimport) int __stdcall QueryPerformanceCounter(LargeInteger* pCount);
+struct Object { virtual int AddRef(); virtual int Release(); };
+struct ModelBase { virtual void v00(); int mnData4[3]; };
+struct Model : ModelBase, Object {};                                // Object is at +0x10
+struct Task { virtual int v00(); virtual int AddRef(); virtual int Release(); };
+struct Resource {
+    int           mnData0[2];
+    volatile long mnRefCount;       // +0x08
+    int Release()
+    {
+        _InterlockedDecrement(&mnRefCount);
+        if (_InterlockedExchangeAdd(&mnRefCount, 0) < 1) {
+            _InterlockedIncrement(&mnRefCount);
+            return 1;
+        }
+        return _InterlockedExchangeAdd(&mnRefCount, 0);
+    }
+    int AddRef() { return _InterlockedIncrement(&mnRefCount); }
+};
+// eastl::intrusive_ptr
+template <typename T>
+struct RefPtr {
+    T* mpObject;
+    RefPtr& operator=(T* pObject)
+    {
+        if (pObject != mpObject) {
+            T* const pOld = mpObject;
+            if (pObject)
+                pObject->AddRef();
+            mpObject = pObject;
+            if (pOld)
+                pOld->Release();
+        }
+        return *this;
+    }
+    void Reset()
+    {
+        T* const p = mpObject;
+        if (p) {
+            mpObject = 0;
+            p->Release();
+        }
+    }
+};
+// EA::StdC::Stopwatch
+struct Stopwatch {
+    __int64 mnStartTime;
+    __int64 mnTotalElapsedTime;     // +0x08
+    int     mnUnits;                // +0x10
+    static __int64 GetClock() { LargeInteger count; QueryPerformanceCounter(&count); return count.mnValue; }
+    static __int64 GetCycle() { return __rdtsc(); }
+    void Start()
+    {
+        if (mnUnits == 1)
+            mnStartTime = GetCycle();
+        else
+            mnStartTime = GetClock();
+    }
+    void Restart()
+    {
+        Start();
+        mnTotalElapsedTime = 0;
+    }
+};
+struct Viewer {
+    char             mData0[0x24];
+    RefPtr<Object>   mpTarget;      // +0x24
+    char             mData28[0x68];
+    RefPtr<Model>    mpModel;       // +0x90
+    RefPtr<Task>     mpTask;        // +0x94
+    RefPtr<Resource> mpFirst;       // +0x98
+    RefPtr<Resource> mpSecond;      // +0x9c
+    Stopwatch        mTimer;        // +0xa0
+    char             mDatab8[0x44];
+    bool             mbLoop;        // +0xfc
+    bool             mbSilent;      // +0xfd
+    void Start(Object* pTarget, Model* pModel, bool bLoop, bool bSilent);
+};
+
+// @ 0x006582f0
+void Viewer::Start(Object* pTarget, Model* pModel, bool bLoop, bool bSilent)
+{
+    mpModel = pModel;
+    mpTarget = pTarget;
+    mbLoop = bLoop;
+    mbSilent = bSilent;
+    mpFirst = 0;
+    mpSecond = 0;
+    mTimer.Restart();
+    mpTask = 0;
+}
+}  // namespace port_006582f0

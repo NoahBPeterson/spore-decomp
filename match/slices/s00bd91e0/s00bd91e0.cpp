@@ -705,45 +705,6 @@ void cCity::UpdateCityPosition()
     mCityPosition = *pSurface;
 }
 
-// @ 0x00bd98c0
-cLayoutSlot* cCity::FindFarthestTurretSlot()
-{
-    int32_t nLimit = GetTurretSlotCount();
-    int32_t nSlotCount = (int32_t)mTurretsLayout.mSlots.size();
-    if (nLimit > nSlotCount)
-        nLimit = nSlotCount;
-    if (nLimit > 8)
-        nLimit = 8;
-    cLayoutSlot* pBest = 0;
-    float fBestScore = 0.0f;
-    for (int32_t i = 0; i < nLimit; ++i) {
-        cLayoutSlot* pSlot = mTurretsLayout.SlotAt(i);
-        if (!pSlot)
-            continue;
-        if (pSlot->GetObject())
-            continue;
-        float fScore = kOne;
-        for (int32_t j = 0; j < nLimit; ++j) {
-            if (i == j)
-                continue;
-            cLayoutSlot* pOther = mTurretsLayout.SlotAt(j);
-            if (!pOther)
-                continue;
-            if (!pOther->GetObject())
-                continue;
-            float fDeltaX = pSlot->mPosition.x - pOther->mPosition.x;
-            float fDeltaY = pSlot->mPosition.y - pOther->mPosition.y;
-            float fDeltaZ = pSlot->mPosition.z - pOther->mPosition.z;
-            fScore += sqrtf(fDeltaZ * fDeltaZ + fDeltaY * fDeltaY + fDeltaX * fDeltaX);
-        }
-        if (fScore > fBestScore) {
-            fBestScore = fScore;
-            pBest = pSlot;
-        }
-    }
-    return pBest;
-}
-
 // @ 0x00bd99e0
 void* cCity::GetCivilizationData()
 {
@@ -1031,3 +992,61 @@ void cCity::SetTarget810(cGameData* pNew)
             pOld->Release();
     }
 }
+
+// ---------------------------------------------------------------------------
+// 0x00bd98c0: the same code as 0x00bd98c0, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00bd98c0 {
+#include <math.h>
+struct TurretSlot {
+    int   mnData0[3];
+    float x, y, z;                  // +0x0c
+    void* GetTurret();              // 0x00fcc210
+};
+struct SlotLayout { TurretSlot* GetSlot(int nIndex); };             // 0x00af9ff0
+struct SlotInfo { int mnData0[6]; };
+struct City {
+    char       mData0[0x4b4];
+    SlotLayout mLayout;             // +0x4b4
+    char       mData4b5[0x4f];
+    SlotInfo*  mpSlotsBegin;        // +0x504
+    SlotInfo*  mpSlotsEnd;          // +0x508
+    int GetMaxTurretCount();        // 0x00bd8b10
+    int GetSlotCount() const { return (int)(mpSlotsEnd - mpSlotsBegin); }
+    TurretSlot* FindFarthestFreeSlot();
+};
+static inline int Min(int a, int b) { return a > b ? b : a; }
+
+// @ 0x00bd98c0
+TurretSlot* City::FindFarthestFreeSlot()
+{
+    TurretSlot* pFarthest = 0;
+    float fFarthest = 0.0f;
+    int nCount = GetMaxTurretCount();
+    nCount = Min(nCount, GetSlotCount());
+    if (nCount > 8)
+        nCount = 8;
+    for (int i = 0; i < nCount; ++i) {
+        TurretSlot* const pSlot = mLayout.GetSlot(i);
+        if (pSlot && !pSlot->GetTurret()) {
+            float fTotal = 1.0f;
+            for (int j = 0; j < nCount; ++j) {
+                if (i != j) {
+                    TurretSlot* const pOther = mLayout.GetSlot(j);
+                    if (pOther && pOther->GetTurret()) {
+                        const float dx = pSlot->x - pOther->x;
+                        const float dy = pSlot->y - pOther->y;
+                        const float dz = pSlot->z - pOther->z;
+                        fTotal += sqrtf(dy * dy + (dz * dz + dx * dx));
+                    }
+                }
+            }
+            if (fTotal > fFarthest) {
+                pFarthest = pSlot;
+                fFarthest = fTotal;
+            }
+        }
+    }
+    return pFarthest;
+}
+}  // namespace port_00bd98c0
