@@ -538,31 +538,61 @@ char* Vec16::insert(char* pos, unsigned short v) {
   return p;
 }
 
+struct HintCount_0067b150 {
+    int mnRefCount;   // +0x04
+    HintCount_0067b150() : mnRefCount(0) {}
+};
+struct HintList_0067b150 {
+    unsigned* mpBegin;
+    unsigned* mpEnd;
+    unsigned* mpCapacity;
+    unsigned mAllocator[2];
+    HintList_0067b150() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+};
+struct HintKey_0067b150 {
+    unsigned mInstance, mType, mGroup;
+    HintKey_0067b150() : mInstance(0), mType(0), mGroup(0) {}
+};
+struct cHint_0067b150 : HintCount_0067b150 {
+    unsigned mTriggerID;   // +0x08
+    HintList_0067b150 mPresentList;   // +0x0c
+    HintList_0067b150 mAbsentList;   // +0x20
+    HintList_0067b150 mCancelList;   // +0x34
+    float mPeriod;   // +0x48
+    float mFlash;   // +0x4c
+    float mWait;   // +0x50
+    float mLife;   // +0x54
+    float mCooldown;   // +0x58
+    unsigned mPriority;   // +0x5c
+    HintKey_0067b150 mIcon;   // +0x60
+    unsigned mFlashInstance;   // +0x6c
+    unsigned mTypeInstance;   // +0x70
+    bool mbHasText;   // +0x74
+    bool mbB75;   // +0x75
+    bool mbB76;   // +0x76
+    cString mText;   // +0x78
+    unsigned mTextColor;   // +0x8c
+    int mState;   // +0x90
+    float mTimer;   // +0x94
+    cHint_0067b150();
+    virtual void Slot0();
+};
 // @ 0x0067b150
-cHint* cHint::init() {
-  mRefCount = 0;
-  mpVtable = kHintVtbl;
-  mPresentList.mpBegin = mPresentList.mpEnd = mPresentList.mpCapacity = 0;
-  mAbsentList.mpBegin = mAbsentList.mpEnd = mAbsentList.mpCapacity = 0;
-  mCancelList.mpBegin = mCancelList.mpEnd = mCancelList.mpCapacity = 0;
-  mPeriod = 1.0e10f;
-  mFlash = 1.0f;
-  mLife = 1.0f;
-  mWait = 0.0f;
-  mCooldown = 2.0f;
-  mPriority = 0;
-  mIcon.mInstance = 0;
-  mIcon.mType = 0;
-  mIcon.mGroup = 0;
-  mFlashInstance = 0;
-  mTypeInstance = 0x1f9e21e8;
-  mbHasText = 0;
-  mbB75 = 0;
-  mbB76 = 0;
-  new (&mText) cString();
-  mTextColor = static_cast<unsigned int>(-1);
-  mTimer = 0.0f;
-  return this;
+cHint_0067b150::cHint_0067b150()
+    : mPeriod(1.0e10f),
+      mFlash(1.0f),
+      mWait(0.0f),
+      mLife(1.0f),
+      mCooldown(2.0f),
+      mPriority(0),
+      mFlashInstance(0),
+      mTypeInstance(0x1f9e21e8),
+      mbHasText(false),
+      mbB75(false),
+      mbB76(false),
+      mTextColor(static_cast<unsigned>(-1)),
+      mTimer(0.0f)
+{
 }
 
 // @ 0x0067b1f0
