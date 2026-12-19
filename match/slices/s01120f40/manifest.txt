@@ -4,3 +4,4 @@ slices/s01120f40/s01120f40.cpp  ?findBestProjection@hkConvexPenetrationUtil@@QAE
 slices/s01120f40/s01120f40.cpp  ?getPointForSimplex@hkConvexPenetrationUtil@@QAEXABUhkVector4@@AAUhkWingedEdgeVertex@@@Z  01120fb0  /vc71 /O2 /MD /Gy /TP
 slices/s01120f40/s01120f40.cpp  ?case1To2@hkConvexPenetrationUtil@@QAEXXZ  011212f0  /vc71 /O2 /MD /Gy /TP
 slices/s01120f40/s01120f40.cpp  ?calculatePenetrationDepth@hkConvexPenetrationUtil@@QAEHAAUhkGskOut@@@Z  01121c60  /vc71 /O2 /MD /Gy /TP
+slices/s01120f40/s01120f40.cpp  ?case2To3@hkConvexPenetrationUtil@@QAEXXZ  011213e0  /vc71 /O2 /MD /Gy /TP

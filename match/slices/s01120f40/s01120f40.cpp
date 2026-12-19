@@ -508,56 +508,91 @@ void hkConvexPenetrationUtil::case1To2()
 // Grow a 2-simplex to a 3-simplex: build two perpendicular directions from the
 // segment m_w[0]-m_w[1], project each, and keep the closer support point.
 // ===========================================================================
+static __forceinline void SubInto(hkVector4& out, const hkVector4& a, const hkVector4& b)
+{
+	out.x = a.x - b.x;
+	out.y = a.y - b.y;
+	out.z = a.z - b.z;
+	out.w = a.w - b.w;
+}
+static __forceinline float InverseSqrtOrZero(float value)
+{
+	return value != 0.0f ? 1.0f / sqrtf(value) : 0.0f;
+}
+static __forceinline void CrossInto(hkVector4& out, const hkVector4& a, const hkVector4& b)
+{
+	out.x = a.y * b.z - a.z * b.y;
+	// The volatile read makes a.z load before b.x, as in the original.
+	out.y = *(const volatile float*)&a.z * b.x - b.z * a.x;
+	out.z = a.x * b.y - a.y * b.x;
+	out.w = 0.0f;
+}
+static __forceinline void Normalize(hkVector4& v)
+{
+	const float inverse = InverseSqrtOrZero(v.z * v.z + v.y * v.y + v.x * v.x);
+	v.x = v.x * inverse;
+	v.y = v.y * inverse;
+	v.z = v.z * inverse;
+	v.w = v.w * inverse;
+}
+// The volatile read keeps the scale alive for the last lane, as in the original.
+static __forceinline void NormalizeInMemory(hkVector4& v)
+{
+	const float inverse = InverseSqrtOrZero(v.z * v.z + v.y * v.y + v.x * v.x);
+	v.x = v.x * inverse;
+	v.y = v.y * inverse;
+	v.z = v.z * inverse;
+	v.w = *(const volatile float*)&v.w * inverse;
+}
 // @ 0x011213e0
 void hkConvexPenetrationUtil::case2To3()
 {
-	hkVector4* W = m_w;
-	float b0[4];
-	b0[0] = W[0].x - W[1].x;
-	b0[1] = W[0].y - W[1].y;
-	b0[2] = W[0].z - W[1].z;
-	b0[3] = W[0].w - W[1].w;
+	__declspec(align(16)) hkVector4 segment;
+	segment.x = m_w[0].x - m_w[1].x;
+	segment.y = m_w[0].y - m_w[1].y;
+	segment.z = m_w[0].z - m_w[1].z;
+	segment.w = m_w[0].w - m_w[1].w;
 
-	float a0 = fabsf(b0[0]);
-	float a1 = fabsf(b0[1]);
-	float a2 = fabsf(b0[2]);
-	bool  bVar4 = a0 <= a1;
-	float fmin  = bVar4 ? a0 : a1;
-	int   iMin  = bVar4 ? 0 : 1;
-	int   iMax  = 2;
-	if (a2 < fmin)
+	// Pick the axis along which the segment is shortest.
+	int smallest = 0;
+	int middle = 1;
+	int largest = 2;
+	float minimum = fabsf(segment.x);
+	const float absY = fabsf(segment.y);
+	const float absZ = fabsf(segment.z);
+	if (absY < minimum)
 	{
-		iMin = 2;
-		iMax = bVar4 ? 0 : 1;
+		middle = 0;
+		minimum = absY;
+		smallest = 1;
+	}
+	if (absZ < minimum)
+	{
+		largest = smallest;
+		smallest = 2;
 	}
 
-	float d0[4];
-	d0[iMin] = 0.0f;
-	d0[bVar4 ? 1 : 0] = b0[iMax];
-	d0[iMax] = -b0[bVar4 ? 1 : 0];
+	__declspec(align(16)) hkVector4 perpendicular;
+	(&perpendicular.x)[smallest] = 0.0f;
+	perpendicular.w = 0.0f;
+	(&perpendicular.x)[middle] = (&segment.x)[largest];
+	(&perpendicular.x)[largest] = -(&segment.x)[middle];
 
-	float c0 = d0[2] * b0[1] - d0[1] * b0[2];
-	float c1 = b0[2] * d0[0] - d0[2] * b0[0];
-	float c2 = d0[1] * b0[0] - d0[0] * b0[1];
+	__declspec(align(16)) hkVector4 cross;
+	CrossInto(cross, segment, perpendicular);
+	NormalizeInMemory(perpendicular);
+	Normalize(cross);
 
-	float il = sqrtInverse(d0[0] * d0[0] + (d0[2] * d0[2] + d0[1] * d0[1]));
-	d0[0] *= il; d0[1] *= il; d0[2] *= il; d0[3] = il * 0.0f;
-
-	float il2 = sqrtInverse(c0 * c0 + (c1 * c1 + c2 * c2));
-	hkVector4 ev;
-	ev.x = c0 * il2;
-	ev.y = c1 * il2;
-	ev.z = c2 * il2;
-	ev.w = il2 * 0.0f;
-
-	hkWingedEdgeVertex vA, vB;
-	float distA, distB;
-	findBestProjection(*(hkVector4*)d0, W[0], vA, distA);
-	findBestProjection(ev, W[0], vB, distB);
-	if (distB < distA)
-		addPointToSimplex(vA);
+	hkWingedEdgeVertex along;
+	float distanceAlong;
+	findBestProjection(perpendicular, m_w[0], along, distanceAlong);
+	hkWingedEdgeVertex across;
+	float distanceAcross;
+	findBestProjection(cross, m_w[0], across, distanceAcross);
+	if (distanceAlong > distanceAcross)
+		addPointToSimplex(along);
 	else
-		addPointToSimplex(vB);
+		addPointToSimplex(across);
 }
 
 // ===========================================================================
