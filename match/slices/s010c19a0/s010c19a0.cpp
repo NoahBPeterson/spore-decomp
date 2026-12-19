@@ -246,56 +246,71 @@ struct hkCollisionDispatcherOps
 };
 
 // ===========================================================================
+template <typename Index>
+static __forceinline void SetLane(FourVectors*& vectors, Index i, const float* vertex)
+{
+    (&vectors[i >> 2].m_x.x)[i & 3] = vertex[0];
+    (&vectors[i >> 2].m_y.x)[i & 3] = vertex[1];
+    (&vectors[i >> 2].m_z.x)[i & 3] = vertex[2];
+}
+
+static __forceinline void SetSum(hkVector4& out, const hkVector4& a, const hkVector4& b)
+{
+    out.x = a.x + b.x;
+    out.y = a.y + b.y;
+    out.z = a.z + b.z;
+    out.w = a.w + b.w;
+}
+
+static __forceinline void SetDifference(hkVector4& out, const hkVector4& a, const hkVector4& b)
+{
+    out.x = a.x - b.x;
+    out.y = a.y - b.y;
+    out.z = a.z - b.z;
+    out.w = a.w - b.w;
+}
+
+static __forceinline void Scale(hkVector4& out, float scale)
+{
+    out.x *= scale;
+    out.y *= scale;
+    out.z *= scale;
+    out.w *= scale;
+}
+
+static __forceinline void SetSize(hkArray<FourVectors>& vectors, int size)
+{
+    const int capacity = vectors.getCapacity();
+    if (capacity < size)
+        hkArrayUtil::_reserveExactly(&vectors, size < 2 * capacity ? 2 * capacity : size, sizeof(FourVectors));
+    vectors.m_size = size;
+}
+
 // @ 0x010c19a0  hkConvexVerticesShape::copyVertexData
 void hkConvexVerticesShape::copyVertexData(const float* data, int stride, int numVertices)
 {
     m_numVertices = numVertices;
-    int n4 = (numVertices + 3) & ~3;
-    int blocks = n4 / 4;               // signed division truncates toward zero, like the original
-    if (m_rotatedVertices.getCapacity() < blocks)
-    {
-        int c = m_rotatedVertices.getCapacity() * 2;
-        if (c <= blocks) c = blocks;
-        hkArrayUtil::_reserveExactly(&m_rotatedVertices, c, 0x30);
-    }
-    FourVectors* fv = m_rotatedVertices.m_data;
-    const char* p = (const char*)data;
-    m_rotatedVertices.m_size = blocks;
+    const int numPadded = (numVertices + 3) & ~3;
+    const int numBlocks = numPadded / 4;
+    SetSize(m_rotatedVertices, numBlocks);
+
+    const float* vertex = data;
     int i = 0;
-    for (; i < numVertices; ++i)
+    for (; i < numVertices; i++)
     {
-        int b = i >> 2;
-        int l = i & 3;
-        float* base = (float*)&fv[b];
-        base[0 + l] = *(const float*)(p + 0);
-        base[4 + l] = *(const float*)(p + 4);
-        base[8 + l] = *(const float*)(p + 8);
-        p += stride;
+        SetLane(m_rotatedVertices.m_data, (unsigned int)i, vertex);
+        vertex = (const float*)((const char*)vertex + stride);
     }
-    const char* last = p - stride;
-    for (; i < n4; ++i)
-    {
-        int b = i >> 2;
-        int l = i & 3;
-        float* base = (float*)&fv[b];
-        base[0 + l] = *(const float*)(last + 0);
-        base[4 + l] = *(const float*)(last + 4);
-        base[8 + l] = *(const float*)(last + 8);
-    }
+    vertex = (const float*)((const char*)vertex - stride);
+    for (; i < numPadded; i++)
+        SetLane(m_rotatedVertices.m_data, i, vertex);
 
     hkAabb aabb;
     hkAabbUtil::calcAabb(data, numVertices, stride, aabb);
-    // the original rounds each sum/difference to float (a member store) before scaling by 0.5f;
-    // cl71 keeps x87 intermediates otherwise, so the temp is volatile to force the float store
-    volatile float s;
-    s = aabb.m_min.x + aabb.m_max.x;  m_aabbCenter.x = s * 0.5f;
-    s = aabb.m_min.y + aabb.m_max.y;  m_aabbCenter.y = s * 0.5f;
-    s = aabb.m_min.z + aabb.m_max.z;  m_aabbCenter.z = s * 0.5f;
-    s = aabb.m_min.w + aabb.m_max.w;  m_aabbCenter.w = s * 0.5f;
-    s = aabb.m_max.x - aabb.m_min.x;  m_aabbHalfExtents.x = s * 0.5f;
-    s = aabb.m_max.y - aabb.m_min.y;  m_aabbHalfExtents.y = s * 0.5f;
-    s = aabb.m_max.z - aabb.m_min.z;  m_aabbHalfExtents.z = s * 0.5f;
-    s = aabb.m_max.w - aabb.m_min.w;  m_aabbHalfExtents.w = s * 0.5f;
+    SetSum(m_aabbCenter, aabb.m_min, aabb.m_max);
+    Scale(m_aabbCenter, 0.5f);
+    SetDifference(m_aabbHalfExtents, aabb.m_max, aabb.m_min);
+    Scale(m_aabbHalfExtents, 0.5f);
 }
 
 // @ 0x010c1c60  hkConvexVerticesShape::getAabb
