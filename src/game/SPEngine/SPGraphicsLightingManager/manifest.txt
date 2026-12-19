@@ -61,3 +61,4 @@
 ../src/game/SPEngine/SPGraphicsLightingManager.cpp  ?assign@VecCell@@QAEXPBUCellInfo_s0070_8100@@0H@Z  00708340  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsLightingManager.cpp  ?FUN_00705660@@YAHPAM0M@Z  00705660  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsLightingManager.cpp  ?CopyVertices_00706c80@@YA?AU?$VertexIter_00706c80@UVertex24_00706c80@@@@U?$VertexIter_00706c80@$$CBUVertex24_00706c80@@@@0U1@@Z  00706c80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsLightingManager.cpp  ??0Config_0070a130@@QAE@ABU0@@Z  0070a130  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
