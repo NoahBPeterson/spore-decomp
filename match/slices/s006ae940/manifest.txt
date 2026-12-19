@@ -3,3 +3,4 @@ slices/s006ae940/s006ae940.cpp  ?FUN_006af5c0@@YGXPAX@Z   006af5c0
 slices/s006ae940/s006ae940.cpp  ?FUN_006af940@@YI_NH@Z   006af940
 slices/s006ae940/s006ae940.cpp  ?DoInsertValue@HintTree@hint_00de6900@port_006aec60@@QAE?AUHintIter@23@U423@ABUHintValue@23@UHintTag@23@@Z  006aec60  /O2 /MD /Gy /TP
 slices/s006ae940/s006ae940.cpp  ?Finish@ResourceJob@port_006aea90@@QAE_NPAX@Z  006aea90  /O2 /MD /Gy /EHsc /TP /GS-
+slices/s006ae940/s006ae940.cpp  ??AMap@port_006af080@@QAEAAUObjectPtr@1@ABUResourceKey@1@@Z  006af080  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
