@@ -2,3 +2,4 @@
 slices/s005b5110/s005b5110.cpp  ?SetInput@RotationHandle@@QAEXPAVHandle@@UVector3@@1@Z  005b5110  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s005b5110/s005b5110.cpp  ?DoOnMouseDown@RotationHandle@@QAE_NMMMI@Z  005b5900  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s005b5110/s005b5110.cpp  ?Destroy@RotationHandle@@QAEPAU1@I@Z  005b59d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast
+slices/s005b5110/s005b5110.cpp  ?GetPile@PileHandle@port_005b5980@@QBE?AUItemVector@2@XZ  005b5980  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
