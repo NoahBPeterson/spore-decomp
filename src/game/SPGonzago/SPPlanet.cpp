@@ -6265,6 +6265,86 @@ void __cdecl node_free_walk(void* self, void* node)
     }
 }
 
+// @ 0x00b04420
+// lifted byte-exact from s00b04420; local vtables kept under stand-in names
+struct il2c_vc0_s00b04420 { virtual void s0(); virtual int s1(); };
+struct il2c_vc1_s00b04420 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
+    virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7();
+    virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11();
+    virtual void s12(); virtual void s13(); virtual int s14();
+};
+struct il2c_vc2_s00b04420 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
+    virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7();
+    virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11();
+    virtual void s12(); virtual void s13(); virtual int s14();
+};
+struct il2c_vc3_s00b04420 { virtual void s0(); virtual int s1(); };
+struct C_00b04420_s00b04420 { int FUN_00b04420(unsigned int); };
+extern "C" int __cdecl FUN_00f47380(...);
+extern "C" void __fastcall FUN_00b04420(char* self, int edx_unused, int a4)
+{
+    int t1002;
+    int t1004;
+    int t1006;
+    int t1008;
+    int t1009;
+    int t1013;
+    int t1014;
+    int t1019;
+    int t1024;
+    int t1029;
+    int t1034;
+    t1002 = (int)((int)(a4));
+    int& t1002_r = t1002;
+    t1004 = (int)((int)0);
+    t1006 = (int)((int)(self));
+    if (t1002_r != t1004) {
+        do {
+            t1008 = (int)(*(int*)((char*)(t1002_r)));
+            t1009 = (int)(t1006);
+            ((C_00b04420_s00b04420*)(t1009))->FUN_00b04420((unsigned int)(t1008));
+            t1013 = (int)(*(int*)((char*)(t1002_r) + 4));
+            *(int*)((char*)(t1002_r) + 24) = (int)(t1004);
+            *(int*)((char*)(t1002_r) + 32) = (int)(t1004);
+            *(int*)((char*)(t1002_r) + 36) = (int)(t1004);
+            t1014 = (int)(*(int*)((char*)(t1002_r) + 40));
+            if (t1014 != t1004) {
+                *(int*)((char*)(t1002_r) + 40) = (int)(t1004);
+                ((il2c_vc0_s00b04420*)(t1014))->s1();
+            }
+            t1019 = (int)(*(int*)((char*)(t1002_r) + 44));
+            if (t1019 != t1004) {
+                *(int*)((char*)(t1002_r) + 44) = (int)(t1004);
+                ((il2c_vc1_s00b04420*)(t1019))->s14();
+            }
+            *(int*)((char*)(t1002_r) + 48) = (int)(t1004);
+            t1024 = (int)(*(int*)((char*)(t1002_r) + 44));
+            if (t1024 != t1004) {
+                ((il2c_vc2_s00b04420*)(t1024))->s14();
+            }
+            t1029 = (int)(*(int*)((char*)(t1002_r) + 40));
+            if (t1029 != t1004) {
+                ((il2c_vc3_s00b04420*)(t1029))->s1();
+            }
+            do {
+                if ((unsigned int)(t1002_r) >= (unsigned int)*(int*)((char*)(t1006) + 32)) {
+                    if ((unsigned int)(t1002_r) < (unsigned int)*(int*)((char*)(t1006) + 36)) {
+                        t1034 = (int)(*(int*)((char*)(t1006) + 24));
+                        *(int*)((char*)(t1002_r)) = (int)(t1034);
+                        *(int*)((char*)(t1006) + 24) = (int)(t1002_r);
+                        break;
+                    }
+                }
+                FUN_00f47380((unsigned int)(t1002_r));
+            } while (0);
+            t1002_r = (int)(t1013);
+        } while (t1013 != t1004);
+    }
+    return;
+}
+
 // @ 0x00b04520
 void* PoolOwner::rbcontainer_copy(void* src)
 {
@@ -7923,64 +8003,144 @@ cEffectPool* cEffectPool::FUN_00b09510(int a1)
     return this;
 }
 
-// 0x00b09570: not byte-exact; the byte-exact version is the lifted one in match/slices/s00b09570/s00b09570_lifted.cpp
-Scatter::Scatter(const Scatter &src)
+// @ 0x00b09570
+// byte-exact lift from s00b09570_lifted.cpp (Scatter copy ctor)
+struct C_00b07050_s00b09570 { void FUN_00b07050(unsigned int); };
+struct C_01011cc0_s00b09570 { void FUN_01011cc0(unsigned int); };
+extern "C" int __fastcall FUN_00b09570(char* self, int edx_unused, int a4)
 {
-    mX = src.mX;
-    mY = src.mY;
-    mZ = src.mZ;
-    mSpread = src.mSpread;
-    mPad10 = src.mPad10;
-    mPad14 = src.mPad14;
-    mPad18 = src.mPad18;
-    mPad1c = src.mPad1c;
-    mPad20 = src.mPad20;
-    mPad24 = src.mPad24;
-    mPad28 = src.mPad28;
-    mPad2c = src.mPad2c;
-    mPad30 = src.mPad30;
-    mPad34 = src.mPad34;
-    mPad38 = src.mPad38;
-    mPad3c = src.mPad3c;
-    mFlag40 = src.mFlag40;
-    Fv16 *p0 = &mSmall0;
-    p0->mpBegin = p0->mBuf;
-    p0->mpEnd = p0->mBuf;
-    p0->mpCap = p0->mBuf + 16;
-    p0->mCount = 0;
-    CopyFv16Contents(p0, &src.mSmall0);
-    Fv16 *p1 = &mSmall1;
-    p1->mpBegin = p1->mBuf;
-    p1->mpEnd = p1->mBuf;
-    p1->mpCap = p1->mBuf + 16;
-    p1->mCount = 0;
-    CopyFv16Contents(p1, &src.mSmall1);
-    Fv16 *p2 = &mSmall2;
-    p2->mpBegin = p2->mBuf;
-    p2->mpEnd = p2->mBuf;
-    p2->mpCap = p2->mBuf + 16;
-    p2->mCount = 0;
-    CopyFv16Contents(p2, &src.mSmall2);
-    mTimerA = src.mTimerA;
-    mTimerB = src.mTimerB;
-    Fv512 *b0 = &mBig0;
-    b0->mpBegin = b0->mBuf;
-    b0->mpEnd = b0->mBuf;
-    b0->mpCap = b0->mBuf + 512;
-    b0->mCount = 0;
-    CopyFv512Contents(b0, &src.mBig0);
-    Fv512 *b1 = &mBig1;
-    b1->mpBegin = b1->mBuf;
-    b1->mpEnd = b1->mBuf;
-    b1->mpCap = b1->mBuf + 512;
-    b1->mCount = 0;
-    CopyFv512Contents(b1, &src.mBig1);
-    Fv512 *b2 = &mBig2;
-    b2->mpBegin = b2->mBuf;
-    b2->mpEnd = b2->mBuf;
-    b2->mpCap = b2->mBuf + 512;
-    b2->mCount = 0;
-    CopyFv512Contents(b2, &src.mBig2);
+    int t1003;
+    int t1005;
+    int t1006;
+    int t1007;
+    int t1008;
+    int t1009;
+    int t1010;
+    int t1011;
+    int t1012;
+    int t1013;
+    int t1014;
+    int t1015;
+    int t1016;
+    int t1017;
+    int t1018;
+    int t1019;
+    int t1020;
+    int t1021;
+    int t1022;
+    int t1023;
+    int t1027;
+    int t1028;
+    int t1029;
+    int t1030;
+    int t1034;
+    int t1035;
+    int t1036;
+    int t1037;
+    int t1041;
+    int t1042;
+    int t1043;
+    int t1044;
+    int t1048;
+    int t1049;
+    int t1050;
+    int t1051;
+    int t1055;
+    int t1056;
+    int t1057;
+    int t1058;
+    int t1063;
+    t1003 = (int)((int)(self));
+    t1005 = (int)((int)(a4));
+    t1006 = (int)((int)0);
+    *(float*)((char*)(t1003)) = (float)(*(float*)((char*)(t1005)));
+    *(float*)((char*)(t1003) + 4) = (float)(*(float*)((char*)(t1005) + 4));
+    *(float*)((char*)(t1003) + 8) = (float)(*(float*)((char*)(t1005) + 8));
+    *(float*)((char*)(t1003) + 12) = (float)(*(float*)((char*)(t1005) + 12));
+    t1007 = (int)(*(int*)((char*)(t1005) + 16));
+    *(int*)((char*)(t1003) + 16) = (int)(t1007);
+    t1008 = (int)(*(int*)((char*)(t1005) + 20));
+    *(int*)((char*)(t1003) + 20) = (int)(t1008);
+    t1009 = (int)(*(int*)((char*)(t1005) + 24));
+    *(int*)((char*)(t1003) + 24) = (int)(t1009);
+    t1010 = (int)(*(int*)((char*)(t1005) + 28));
+    *(int*)((char*)(t1003) + 28) = (int)(t1010);
+    t1011 = (int)(*(int*)((char*)(t1005) + 32));
+    *(int*)((char*)(t1003) + 32) = (int)(t1011);
+    t1012 = (int)(*(int*)((char*)(t1005) + 36));
+    *(int*)((char*)(t1003) + 36) = (int)(t1012);
+    t1013 = (int)(*(int*)((char*)(t1005) + 40));
+    *(int*)((char*)(t1003) + 40) = (int)(t1013);
+    t1014 = (int)(*(int*)((char*)(t1005) + 44));
+    *(int*)((char*)(t1003) + 44) = (int)(t1014);
+    t1015 = (int)(*(int*)((char*)(t1005) + 48));
+    *(int*)((char*)(t1003) + 48) = (int)(t1015);
+    t1016 = (int)(*(int*)((char*)(t1005) + 52));
+    *(int*)((char*)(t1003) + 52) = (int)(t1016);
+    t1017 = (int)(*(int*)((char*)(t1005) + 56));
+    *(int*)((char*)(t1003) + 56) = (int)(t1017);
+    t1018 = (int)(*(int*)((char*)(t1005) + 60));
+    *(int*)((char*)(t1003) + 60) = (int)(t1018);
+    t1019 = (int)(*(int*)((char*)(t1005) + 64));
+    *(int*)((char*)(t1003) + 64) = (int)(t1019);
+    t1020 = (int)(t1003 + (int)68);
+    t1021 = (int)(t1020 + (int)24);
+    *(int*)((char*)(t1020)) = (int)(t1021);
+    *(int*)((char*)(t1020) + 4) = (int)(t1021);
+    t1022 = (int)(t1005 + (int)68);
+    t1023 = (int)(t1021 + (int)64);
+    *(int*)((char*)(t1020) + 20) = (int)(t1006);
+    *(int*)((char*)(t1020) + 8) = (int)(t1023);
+    ((C_01011cc0_s00b09570*)(t1020))->FUN_01011cc0((unsigned int)(t1022));
+    t1027 = (int)(t1003 + (int)156);
+    t1028 = (int)(t1027 + (int)24);
+    *(int*)((char*)(t1027)) = (int)(t1028);
+    *(int*)((char*)(t1027) + 4) = (int)(t1028);
+    t1029 = (int)(t1028 + (int)64);
+    *(int*)((char*)(t1027) + 8) = (int)(t1029);
+    t1030 = (int)(t1005 + (int)156);
+    *(int*)((char*)(t1027) + 20) = (int)(t1006);
+    ((C_01011cc0_s00b09570*)(t1027))->FUN_01011cc0((unsigned int)(t1030));
+    t1034 = (int)(t1003 + (int)244);
+    t1035 = (int)(t1034 + (int)24);
+    *(int*)((char*)(t1034)) = (int)(t1035);
+    *(int*)((char*)(t1034) + 4) = (int)(t1035);
+    t1036 = (int)(t1005 + (int)244);
+    t1037 = (int)(t1035 + (int)64);
+    *(int*)((char*)(t1034) + 20) = (int)(t1006);
+    *(int*)((char*)(t1034) + 8) = (int)(t1037);
+    ((C_01011cc0_s00b09570*)(t1034))->FUN_01011cc0((unsigned int)(t1036));
+    *(float*)((char*)(t1003) + 332) = (float)(*(float*)((char*)(t1005) + 332));
+    t1041 = (int)(t1003 + (int)344);
+    t1042 = (int)(t1041 + (int)24);
+    *(float*)((char*)(t1003) + 336) = (float)(*(float*)((char*)(t1005) + 336));
+    *(int*)((char*)(t1041)) = (int)(t1042);
+    *(int*)((char*)(t1041) + 4) = (int)(t1042);
+    t1043 = (int)(t1042 + (int)2048);
+    *(int*)((char*)(t1041) + 20) = (int)(t1006);
+    *(int*)((char*)(t1041) + 8) = (int)(t1043);
+    t1044 = (int)(t1005 + (int)344);
+    ((C_00b07050_s00b09570*)(t1041))->FUN_00b07050((unsigned int)(t1044));
+    t1048 = (int)(t1003 + (int)2416);
+    t1049 = (int)(t1048 + (int)24);
+    *(int*)((char*)(t1048)) = (int)(t1049);
+    *(int*)((char*)(t1048) + 4) = (int)(t1049);
+    t1050 = (int)(t1005 + (int)2416);
+    t1051 = (int)(t1049 + (int)2048);
+    *(int*)((char*)(t1048) + 20) = (int)(t1006);
+    *(int*)((char*)(t1048) + 8) = (int)(t1051);
+    ((C_00b07050_s00b09570*)(t1048))->FUN_00b07050((unsigned int)(t1050));
+    t1055 = (int)(t1003 + (int)4488);
+    t1056 = (int)(t1055 + (int)24);
+    *(int*)((char*)(t1055)) = (int)(t1056);
+    *(int*)((char*)(t1055) + 4) = (int)(t1056);
+    t1057 = (int)(t1056 + (int)2048);
+    t1058 = (int)(t1005 + (int)4488);
+    *(int*)((char*)(t1055) + 20) = (int)(t1006);
+    *(int*)((char*)(t1055) + 8) = (int)(t1057);
+    ((C_00b07050_s00b09570*)(t1055))->FUN_00b07050((unsigned int)(t1058));
+    t1063 = (int)(t1003);
+    return (int)(t1063);
 }
 
 // ---- F09740 / Place from slice s00b09570 (landed by hand: the module spells the callees differently)
@@ -8403,6 +8563,103 @@ void Mgr::QueryTrees(float *pPos, void **ppVec, u32 mask, float radius, int sort
         if (pList != 0 && pList[-1] != 0)
             operator delete[](pList);
     }
+}
+
+// @ 0x00b0a3f0
+// byte-exact lift from s00b0a3f0.cpp (Scatter::AssignFrom)
+struct C_00b07050_s00b0_a3f0 { void FUN_00b07050(unsigned int); };
+struct C_01011cc0_s00b0_a3f0 { void FUN_01011cc0(unsigned int); };
+template<class HsT> __forceinline HsT& hs_bind_s00b0_a3f0(HsT& x) { HsT& r = x; return r; }
+extern "C" int __fastcall FUN_00b0a3f0(char* self, int edx_unused, int a4)
+{
+    int t1002;
+    int t1004;
+    int t1005;
+    int t1006;
+    int t1007;
+    int t1008;
+    int t1009;
+    int t1010;
+    int t1011;
+    int t1012;
+    int t1013;
+    int t1014;
+    int t1015;
+    int t1016;
+    int t1017;
+    int t1018;
+    int t1019;
+    int t1020;
+    int t1021;
+    int t1022;
+    int t1026;
+    int t1027;
+    int t1031;
+    int t1032;
+    int t1036;
+    int t1037;
+    int t1041;
+    int t1042;
+    int t1046;
+    int t1047;
+    int t1052;
+    t1002 = (int)((int)(self));
+    t1004 = (int)((int)(a4));
+    t1005 = (int)(*(int*)((char*)(t1004)));
+    *(int*)((char*)(hs_bind_s00b0_a3f0(t1002))) = (int)(t1005);
+    t1006 = (int)(*(int*)((char*)(t1004) + 4));
+    *(int*)((char*)(t1002) + 4) = (int)(t1006);
+    t1007 = (int)(*(int*)((char*)(t1004) + 8));
+    *(int*)((char*)(t1002) + 8) = (int)(t1007);
+    *(float*)((char*)(t1002) + 12) = (float)(*(float*)((char*)(t1004) + 12));
+    t1008 = (int)(*(int*)((char*)(t1004) + 16));
+    *(int*)((char*)(t1002) + 16) = (int)(t1008);
+    t1009 = (int)(*(int*)((char*)(t1004) + 20));
+    *(int*)((char*)(t1002) + 20) = (int)(t1009);
+    t1010 = (int)(*(int*)((char*)(t1004) + 24));
+    *(int*)((char*)(t1002) + 24) = (int)(t1010);
+    t1011 = (int)(*(int*)((char*)(t1004) + 28));
+    *(int*)((char*)(t1002) + 28) = (int)(t1011);
+    t1012 = (int)(*(int*)((char*)(t1004) + 32));
+    *(int*)((char*)(t1002) + 32) = (int)(t1012);
+    t1013 = (int)(*(int*)((char*)(t1004) + 36));
+    *(int*)((char*)(t1002) + 36) = (int)(t1013);
+    t1014 = (int)(*(int*)((char*)(t1004) + 40));
+    *(int*)((char*)(t1002) + 40) = (int)(t1014);
+    t1015 = (int)(*(int*)((char*)(t1004) + 44));
+    *(int*)((char*)(t1002) + 44) = (int)(t1015);
+    t1016 = (int)(*(int*)((char*)(t1004) + 48));
+    *(int*)((char*)(t1002) + 48) = (int)(t1016);
+    t1017 = (int)(*(int*)((char*)(t1004) + 52));
+    *(int*)((char*)(t1002) + 52) = (int)(t1017);
+    t1018 = (int)(*(int*)((char*)(t1004) + 56));
+    *(int*)((char*)(t1002) + 56) = (int)(t1018);
+    t1019 = (int)(*(int*)((char*)(t1004) + 60));
+    *(int*)((char*)(t1002) + 60) = (int)(t1019);
+    t1020 = (int)(*(int*)((char*)(t1004) + 64));
+    t1021 = (int)(t1004 + (int)68);
+    t1022 = (int)(t1002 + (int)68);
+    *(int*)((char*)(t1002) + 64) = (int)(t1020);
+    ((C_01011cc0_s00b0_a3f0*)(t1022))->FUN_01011cc0((unsigned int)(t1021));
+    t1026 = (int)(t1004 + (int)156);
+    t1027 = (int)(t1002 + (int)156);
+    ((C_01011cc0_s00b0_a3f0*)(t1027))->FUN_01011cc0((unsigned int)(t1026));
+    t1031 = (int)(t1004 + (int)244);
+    t1032 = (int)(t1002 + (int)244);
+    ((C_01011cc0_s00b0_a3f0*)(t1032))->FUN_01011cc0((unsigned int)(t1031));
+    *(float*)((char*)(t1002) + 332) = (float)(*(float*)((char*)(t1004) + 332));
+    t1036 = (int)(t1004 + (int)344);
+    t1037 = (int)(t1002 + (int)344);
+    *(float*)((char*)(t1002) + 336) = (float)(*(float*)((char*)(t1004) + 336));
+    ((C_00b07050_s00b0_a3f0*)(t1037))->FUN_00b07050((unsigned int)(t1036));
+    t1041 = (int)(t1004 + (int)2416);
+    t1042 = (int)(t1002 + (int)2416);
+    ((C_00b07050_s00b0_a3f0*)(t1042))->FUN_00b07050((unsigned int)(t1041));
+    t1046 = (int)(t1004 + (int)4488);
+    t1047 = (int)(t1002 + (int)4488);
+    ((C_00b07050_s00b0_a3f0*)(t1047))->FUN_00b07050((unsigned int)(t1046));
+    t1052 = (int)(t1002);
+    return (int)(t1052);
 }
 
 // @ 0x00b0a310
@@ -9004,6 +9261,888 @@ float SimPlanet::GetRotationPeriod() const
 void SimPlanet::SetRotationPeriod(float v)
 {
     if (mRecord_13c) mRecord_13c->mRotationPeriod_a8 = v;
+}
+
+// ---- migrated from slice s00c709d0: Simulator::cVisiblePlanet / SP::cPlanet helpers
+// Stand-in types carry the slice address as a suffix so they cannot be confused with the
+// canonical header classes.  Their member offsets are the retail ones and are what the
+// byte-exact functions below were compiled against.
+#define SqrtF_s00c709d0(x) ((float)sqrt((double)(x)))
+struct IntVec_s00c709d0 { int* begin; int* end; int* cap; };
+struct MinMax_s00c709d0 { float mn, mx; };
+extern "C" RandomLCG g_rng_01601760;
+extern "C" uint32_t g_01693f08, g_01693f0c, g_01693f10;
+extern "C" void* g_simSingleton_0167a60c;
+extern "C" float g_f_013f1cac, g_f_01486110, g_f_01472568, g_f_013ef550, g_f_01472410;
+struct PropertyT_s00c709d0 {
+    uint32_t mData[4];
+    uint8_t mFlags;
+    uint8_t pad11;
+    uint16_t mType;
+    uint32_t* GetUInt_0041ea00();
+};
+struct PropMgr_s00c709d0 {
+    virtual void q00(); virtual void q04(); virtual void q08(); virtual void q0c();
+    virtual void q10(); virtual void q14(); virtual void q18(); virtual void q1c();
+    virtual void q20();
+    virtual bool GetProperty_0041ea70(uint32_t id, PropertyT_s00c709d0*& out);
+    virtual void q28();
+    virtual void GetByKey_2c(void* a, uint32_t id, void** out);
+};
+struct RefObj_s00c709d0 { virtual int AddRef(); virtual int Release(); };
+struct PropertyUser_s00c709d0 {
+    virtual void r00(); virtual void r04(); virtual void r08(); virtual void r0c();
+    virtual void r10(); virtual void r14(); virtual void r18(); virtual void r1c();
+    virtual void r20();
+    virtual bool GetProperty_0041ea70(uint32_t id, PropertyT_s00c709d0*& out);
+};
+struct ArtifactEntry_s00c709d0 {
+    uint32_t mKey; uint32_t mData04[3]; short mId; uint16_t mData12; uint32_t mData14[6];
+};
+struct PlanetData_s00c709d0 {
+    void* GetCommContext_00ce6950();
+    virtual int AddRef(); virtual int Release();
+    char pad_08[0x28 - 4];
+    uint32_t mField28, mField2C;
+    char pad_2d[0x44 - 0x30];
+    float mPosX, mPosY, mPosZ;
+    char pad_50[0x98 - 0x50];
+    uint8_t mField98;
+    char pad_99[0xb0 - 0x99];
+    float mB0, mB4, mB8;
+    uint32_t* mpBC; uint32_t* mpC0;
+    char pad_c4[0xd0 - 0xc4];
+    uint32_t* mpD0; uint32_t* mpD4;
+    char pad_d8[0x124 - 0xd8];
+    int mField124;
+    char pad_128[0x134 - 0x128];
+    ArtifactEntry_s00c709d0* mpArtifactsBegin;
+    ArtifactEntry_s00c709d0* mpArtifactsEnd;
+    char pad_13c[0x15c - 0x13c];
+    uint32_t mp15C, mp160;
+    char pad_164[0x170 - 0x164];
+    uint32_t mp170, mp174;
+    void* fn_00b8dec0(int i); void* fn_00b8de30();
+    void fn_00b8df80(int i); void fn_00b8dfe0(int i);
+    int fn_00b8dab0(); void* fn_00b8dad0();
+    bool fn_00b8dac0(); int fn_00b8da70();
+    void fn_00b8d920(int b); void fn_00b8d910();
+    void fn_00b8dde0(int a, int b);
+};
+struct cCivData_s00c709d0 {
+    IntVec_s00c709d0* GetCities_005c65e0();
+    void EraseCity_00ff1fb0(int idx);
+    int GetAccessFlags_00ff0420();
+};
+struct SimSingleton_s00c709d0 {
+    SimSingleton_s00c709d0* FUN_00ae5c30_ctor();
+    bool FUN_00ae3740();
+    bool FUN_00ae4180_00(int id);
+};
+struct NodeBB9_s00c709d0 { int fn_00bb9ae0(); };
+struct StarMgr_s00c709d0 {
+    void* GetEmpireByID_00ba9370(void* avatar);
+    void* FUN_00ba6dc0(int id);
+};
+struct Empire_s00c709d0 { int GetHomePlanet_00c31730(); };
+struct PropHolder_s00c709d0 { void FUN_00c7e280(void* self); };
+struct RefSlot_s00c709d0 { void* p; void FUN_00c70110(void* v); };
+struct AutoRef_s00c709d0 { void* p; void FUN_00b5f950(void* v); };
+struct NounBase_s00c709d0 { void FUN_00571d90(); void FUN_007d44a0(); };
+struct NounObj_s00c709d0 {
+    void FUN_00c3f160(void* a, float b); void FUN_00c3f1b0(float a, float b);
+    void FUN_00c3f2d0(void* p);
+    char pad_00[0x240];
+    float mField240;
+};
+struct StarRef_s00c709d0 {
+    virtual int AddRef(); virtual int Release();
+    char pad_08[0x44 - 4];
+    float mPosX, mPosY, mPosZ;
+};
+struct Node0AC_s00c709d0 {
+    virtual void n00(); virtual void n04(); virtual void n08(); virtual void n0c();
+    virtual void n10(); virtual void n14(); virtual void n18(); virtual void n1c();
+    virtual void n20(); virtual void n24(); virtual void n28(); virtual void n2c();
+    virtual void n30(); virtual void n34(); virtual void n38(); virtual void n3c();
+    virtual void n40(); virtual void n44(); virtual void n48(); virtual void n4c();
+    virtual void n50(); virtual void n54(); virtual void n58(); virtual void n5c();
+    virtual void n60(); virtual void n64(); virtual void n68(); virtual void n6c();
+    virtual void n70(); virtual void n74(); virtual void n78(); virtual void n7c();
+    virtual void n80(); virtual void n84(); virtual void n88(); virtual void n8c();
+    virtual void n90(); virtual void n94(); virtual void n98(); virtual void n9c();
+    virtual void na0(); virtual void na4(); virtual void na8();
+    virtual void* naC();
+};
+struct VPlanet {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void v20(); virtual void v24(); virtual void v28();
+    virtual int v2c();
+    virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c();
+    virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c();
+    virtual void v50(); virtual void v54(); virtual void v58(); virtual void v5c();
+    virtual void v60(); virtual void v64(); virtual void v68(); virtual void v6c();
+    char pad_68[0x68 - 4];
+    void* mp68;
+    char pad_6c[0xa6 - 0x6c];
+    uint8_t mFieldA6;
+    char pad_a7[0xd4 - 0xa7];
+    void* mpGD_vptr;
+    char pad_d8[0x100 - 0xd8];
+    void* mp100;
+    char pad_104[0x108 - 0x104];
+    void* mpCommon;
+    char pad_10c[0x13c - 0x10c];
+    PlanetData_s00c709d0* mpPlanet;
+    uint32_t mField140;
+    char pad_144[0x154 - 0x144];
+    void* mp154;
+    uint32_t mField158;
+    char pad_15c[0x184 - 0x15c];
+    float mField184;
+    void* mp188; void* mp18c;
+    char pad_190[0x1bc - 0x190];
+    uint32_t mField1BC;
+    char pad_1c0[0x1c4 - 0x1c0];
+    uint32_t mField1C4;
+    float FUN_00c709d0();
+    void FUN_00c70a00(float f);
+    float FUN_00c70a20();
+    void FUN_00c70a50(float f);
+    int FUN_00c70a70();
+    void FUN_00c70aa0(float f);
+    bool FUN_00c70b20(int a, int b); bool FUN_00c70b50();
+    void FUN_00c70bc0(int v);
+    int FUN_00c70c10(); int FUN_00c70c90();
+    bool FUN_00c70d10(uint32_t* key);
+    bool FUN_00c70d40(uint32_t* key);
+    int FUN_00c70d70(uint32_t* key);
+    int FUN_00c70e00();
+    void FUN_00c70fb0();
+    int FUN_00c70fd0(int a);
+    PlanetData_s00c709d0* FUN_00c71040(int a);
+    int FUN_00c710c0(); int FUN_00c71120();
+    void FUN_00c711e0(int id); void FUN_00c71370(int id);
+    void FUN_00c713c0(int a); void FUN_00c713f0();
+    bool FUN_00c71400(int i);
+    VPlanet* FUN_00c71430(int i, char on);
+    float FUN_00c71470();
+    void FUN_00c71560(uint32_t mask);
+    void FUN_00c71680();
+    void FUN_00c71750(PlanetData_s00c709d0* p);
+    void FUN_00c71910();
+    void FUN_00c719d0(int mode);
+    void* FUN_00c71570();
+    int FUN_00c70880();
+    void fn_00c8b2e0();
+};
+// free calls used by the migrated helpers
+void* StarManager_00b3d2a0_s00c709d0();
+void* NounManager_00b3d300_s00c709d0();
+PropMgr_s00c709d0* PropertyManager_0067de30_s00c709d0();
+void* MessageServer_0067dcc0_s00c709d0();
+void* __stdcall TerraformingManager_00b3d430_s00c709d0(void* p);
+struct TerraformingMgr_s00c709d0 { void F670(); };
+struct NounMgr_s00c709d0 {
+    void* GetAvatar(); void* FUN_00c716d0(); void* FUN_00c716f0();
+    void FUN_00b225d0(void* p);
+};
+void* GetSetting9_00401090_s00c709d0();
+void* FUN_00b3d420_s00c709d0();
+uint32_t* eastl_find_00ac0d80(uint32_t* first, uint32_t* last, uint32_t* key);
+void FUN_00fc20e0_s00c709d0(void* out, float a, float b);
+bool FUN_00c70150_00_s00c709d0(PlanetData_s00c709d0* pd, int a, int b);
+int FUN_00c705c0_00_s00c709d0(PlanetData_s00c709d0* pd, int a);
+void SetPlanetTechLevel_00c706d0_s00c709d0(PlanetData_s00c709d0* pd, int v);
+void* operator_new_00f473a0_s00c709d0(int size, const char* file, int a, int b, int c, int d);
+void* GetProfile_004df550_s00c709d0(void* mgr, uint32_t* key);
+struct SpaceTrading_s00c709d0 { void ChooseNPCSpices_0103ca40(PlanetData_s00c709d0* p, int a); };
+SpaceTrading_s00c709d0* FUN_00b3d3d0_00_s00c709d0();
+void FUN_00b96f40_00_s00c709d0(PlanetData_s00c709d0* p, int a);
+void FUN_00c3f2d0_00_s00c709d0(void* o, void* p);
+void FUN_00c3f1b0_00_s00c709d0(void* o, float a, float b);
+void* FUN_00c7e280_00_s00c709d0(void* p);
+void* FUN_00c716d0_00_s00c709d0(void* mgr);
+void* FUN_00c716f0_00_s00c709d0(void* mgr);
+void FUN_00c70110_00_s00c709d0(void* pp, void* val);
+void FUN_00c3f160_00_s00c709d0(void* o, void* p);
+void FUN_00b225d0_00_s00c709d0(void* mgr, void* p);
+void FUN_00571d90_00_s00c709d0(void* o);
+void FUN_007d44a0_00_s00c709d0(void* o);
+struct HasAccess_s00c709d0 { int GetAccessFlags_00ff0420(); };
+struct SpeciesKey_s00c709d0 { uint32_t instance, type, group; };
+struct SpeciesKeyVector_s00c709d0 {
+    SpeciesKey_s00c709d0* begin; SpeciesKey_s00c709d0* end; SpeciesKey_s00c709d0* capacity;
+    int size() const { return end - begin; }
+};
+struct PlantSpeciesManager_s00c709d0 { void* GetSpeciesFromID_00b90410(const SpeciesKey_s00c709d0* key); };
+struct SpeciesProfileManager_s00c709d0 { void* GetProfile_004df550(const SpeciesKey_s00c709d0* key); };
+struct PropListRef_s00c709d0 {
+    RefObj_s00c709d0* mpObject;
+    PropListRef_s00c709d0() : mpObject(0) {}
+    ~PropListRef_s00c709d0() { if (mpObject) mpObject->Release(); }
+    void Reset() { if (mpObject) { RefObj_s00c709d0* p = mpObject; mpObject = 0; p->Release(); } }
+};
+
+// @ 0x00c70b50
+bool VPlanet::FUN_00c70b50()
+{
+    PlanetData_s00c709d0* pd = mpPlanet;
+    NodeBB9_s00c709d0* o = (NodeBB9_s00c709d0*)pd->fn_00b8de30();
+    if (o->fn_00bb9ae0() == 5) {
+        Empire_s00c709d0* emp = (Empire_s00c709d0*)((StarMgr_s00c709d0*)StarManager_00b3d2a0_s00c709d0())->GetEmpireByID_00ba9370(((NounMgr_s00c709d0*)o)->GetAvatar());
+        if (emp->GetHomePlanet_00c31730() == (int)pd)
+            return true;
+        return false;
+    }
+    return false;
+}
+
+// @ 0x00c70c10
+int VPlanet::FUN_00c70c10()
+{
+    int n = reinterpret_cast<SpeciesKeyVector_s00c709d0*>(&mpPlanet->mpD0)->size();
+    if (n > 0) {
+        int idx = g_rng_01601760.RandomUint32Uniform(n);
+        SpeciesKey_s00c709d0* key = reinterpret_cast<SpeciesKey_s00c709d0*>(mpPlanet->mpD0) + idx;
+        if (key->instance != g_01693f08 || key->type != g_01693f0c || key->group != g_01693f10)
+            return (int)reinterpret_cast<SpeciesProfileManager_s00c709d0*>(GetSetting9_00401090_s00c709d0())->GetProfile_004df550(key);
+    }
+    return 0;
+}
+
+// @ 0x00c70c90
+int VPlanet::FUN_00c70c90()
+{
+    int n = reinterpret_cast<SpeciesKeyVector_s00c709d0*>(&mpPlanet->mpBC)->size();
+    if (n > 0) {
+        int idx = g_rng_01601760.RandomUint32Uniform(n);
+        SpeciesKey_s00c709d0* key = reinterpret_cast<SpeciesKey_s00c709d0*>(mpPlanet->mpBC) + idx;
+        if (key->instance != g_01693f08 || key->type != g_01693f0c || key->group != g_01693f10)
+            return (int)reinterpret_cast<PlantSpeciesManager_s00c709d0*>(FUN_00b3d420_s00c709d0())->GetSpeciesFromID_00b90410(key);
+    }
+    return 0;
+}
+
+// @ 0x00c70d70
+int VPlanet::FUN_00c70d70(uint32_t* key)
+{
+    PlanetData_s00c709d0* pd = mpPlanet;
+    if (pd == 0) return -1;
+    int n = (int)(pd->mpD4 - pd->mpD0) / 3;
+    uint32_t* e = pd->mpD0;
+    for (int i = 0; i < n; ++i, e += 3)
+        if (e[0] == key[0] && e[1] == key[1] && e[2] == key[2]) return i;
+    return -1;
+}
+
+// @ 0x00c70e20
+float __cdecl FUN_00c70e20(PlanetData_s00c709d0* pd, int mode)
+{
+    if (!pd->fn_00b8dac0())
+        return SqrtF_s00c709d0(pd->mPosX * pd->mPosX + pd->mPosY * pd->mPosY + pd->mPosZ * pd->mPosZ);
+    int id = pd->fn_00b8da70();
+    void* sm = StarManager_00b3d2a0_s00c709d0();
+    StarRef_s00c709d0* o = (StarRef_s00c709d0*)((StarMgr_s00c709d0*)sm)->FUN_00ba6dc0(id);
+    StarRef_s00c709d0* ref = 0;
+    if (o != 0) { o->AddRef(); ref = o; }
+    float dist;
+    if (mode == 0) {
+        dist = SqrtF_s00c709d0(ref->mPosX * ref->mPosX + ref->mPosY * ref->mPosY + ref->mPosZ * ref->mPosZ)
+             - SqrtF_s00c709d0(pd->mPosX * pd->mPosX + pd->mPosY * pd->mPosY + pd->mPosZ * pd->mPosZ);
+    } else if (mode == 1) {
+        dist = SqrtF_s00c709d0(ref->mPosX * ref->mPosX + ref->mPosY * ref->mPosY + ref->mPosZ * ref->mPosZ);
+    } else if (mode == 2) {
+        dist = SqrtF_s00c709d0(pd->mPosX * pd->mPosX + pd->mPosY * pd->mPosY + pd->mPosZ * pd->mPosZ)
+             + SqrtF_s00c709d0(ref->mPosX * ref->mPosX + ref->mPosY * ref->mPosY + ref->mPosZ * ref->mPosZ);
+    } else {
+        if (ref != 0) ref->Release();
+        return SqrtF_s00c709d0(pd->mPosX * pd->mPosX + pd->mPosY * pd->mPosY + pd->mPosZ * pd->mPosZ);
+    }
+    if (ref != 0) ref->Release();
+    return dist;
+}
+
+// @ 0x00c711e0
+void VPlanet::FUN_00c711e0(int id)
+{
+    PlanetData_s00c709d0* pd = mpPlanet;
+    int n = (int)(pd->mp160 - pd->mp15C) >> 2;
+    bool found = false;
+    for (int i = 0; i < n && !found; ++i) {
+        cCivData_s00c709d0* civ = (cCivData_s00c709d0*)pd->fn_00b8dec0(i);
+        IntVec_s00c709d0* vec = civ->GetCities_005c65e0();
+        int cnt = (int)(vec->end - vec->begin);
+        int* p = vec->begin;
+        for (int j = 0; j < cnt; ++j, ++p) {
+            if (*p == id) {
+                civ->EraseCity_00ff1fb0(j);
+                if (vec->begin == vec->end) {
+                    if (g_simSingleton_0167a60c == 0) {
+                        void* mem = operator_new_00f473a0_s00c709d0(0xc8, "Simulator/SimSingleton", 0, 0, 0, 0);
+                        g_simSingleton_0167a60c = mem ? ((SimSingleton_s00c709d0*)mem)->FUN_00ae5c30_ctor() : 0;
+                    }
+                    int acc = ((HasAccess_s00c709d0*)civ)->GetAccessFlags_00ff0420();
+                    if (!((SimSingleton_s00c709d0*)g_simSingleton_0167a60c)->FUN_00ae4180_00(acc))
+                        mpPlanet->fn_00b8df80(i);
+                }
+                found = true;
+                break;
+            }
+        }
+    }
+    if (mpPlanet->mp15C == mpPlanet->mp160) {
+        if (g_simSingleton_0167a60c == 0) {
+            void* mem = operator_new_00f473a0_s00c709d0(0xc8, "Simulator/SimSingleton", 0, 0, 0, 0);
+            g_simSingleton_0167a60c = mem ? ((SimSingleton_s00c709d0*)mem)->FUN_00ae5c30_ctor() : 0;
+        }
+        if (!((SimSingleton_s00c709d0*)g_simSingleton_0167a60c)->FUN_00ae3740()) {
+            void* ms = MessageServer_0067dcc0_s00c709d0();
+            ((void(__thiscall*)(void*, uint32_t, int, int, int))(*(void***)ms)[6])(ms, 0x43f2583, 0, 0, 0);
+            SetPlanetTechLevel_00c706d0_s00c709d0(mpPlanet, 1);
+        }
+    }
+}
+
+// @ 0x00c71750
+void VPlanet::FUN_00c71750(PlanetData_s00c709d0* p)
+{
+    PlanetData_s00c709d0* old = mpPlanet;
+    if (p != old) {
+        if (p != 0) p->AddRef();
+        mpPlanet = p;
+        if (old != 0) old->Release();
+    }
+    mField140 = (uint32_t)p->GetCommContext_00ce6950();
+    bool b = (p->mField2C & 0x21) != 0;
+    if (p->fn_00b8dab0() == 5 && b) p->fn_00b8d920(0);
+    switch (p->mField28) {
+    case 0:
+        if (mpPlanet != 0) mpPlanet->mField98 = 1;
+    case 1:
+        mField184 = 1.0f;
+        break;
+    case 2: case 3: case 4: case 5:
+        mField184 = 5.0f;
+        FUN_00b3d3d0_00_s00c709d0()->ChooseNPCSpices_0103ca40(p, 0);
+        break;
+    }
+    int s = p->fn_00b8dab0();
+    if (s > 1 && p->fn_00b8dab0() < 6 && p->mp15C == p->mp160 && p->mp170 == p->mp174 && !b)
+        FUN_00b96f40_00_s00c709d0(p, p->fn_00b8dab0());
+    p->fn_00b8d910();
+    if (mpPlanet != 0) {
+        void* ref = 0;
+        PropMgr_s00c709d0* pm = PropertyManager_0067de30_s00c709d0();
+        void* x = p->fn_00b8dad0();
+        pm->GetByKey_2c(*(void**)x, 0x34d97fa, &ref);
+        if (ref != 0) {
+            PropertyT_s00c709d0* prop = 0;
+            if (((PropertyUser_s00c709d0*)ref)->GetProperty_0041ea70(0x58cbb75, prop) && prop->mType == 10)
+                mField1C4 = *prop->GetUInt_0041ea00();
+            ((RefObj_s00c709d0*)ref)->Release();
+        }
+    }
+}
+
+// @ 0x00c71910
+void VPlanet::FUN_00c71910()
+{
+    if (mp154 != 0)
+        ((PropHolder_s00c709d0*)mp154)->FUN_00c7e280(this);
+    if (mpPlanet != 0) {
+        PropListRef_s00c709d0 props;
+        PropMgr_s00c709d0* pm = PropertyManager_0067de30_s00c709d0();
+        props.Reset();
+        pm->GetByKey_2c(*(void**)mpPlanet->fn_00b8dad0(), 0x34d97fa, (void**)&props.mpObject);
+        if (props.mpObject) {
+            PropertyT_s00c709d0* prop;
+            if (((PropertyUser_s00c709d0*)props.mpObject)->GetProperty_0041ea70(0x58cbb75, prop) && prop->mType == 10)
+                mField1C4 = *prop->GetUInt_0041ea00();
+        }
+    }
+}
+
+// @ 0x00c719d0
+void VPlanet::FUN_00c719d0(int mode)
+{
+    int old = (int)mField158;
+    if (old == mode) return;
+    bool handled = false;
+    if (mode == 3) {
+        if (old == 2 && mp18c != 0
+            && ((Node0AC_s00c709d0*)mp18c)->naC() != 0) {
+            ((NounBase_s00c709d0*)((Node0AC_s00c709d0*)mp18c)->naC())->FUN_00571d90();
+            handled = true;
+        }
+    } else if (mode == 2 && old == 3 && mp18c != 0
+               && ((Node0AC_s00c709d0*)mp18c)->naC() != 0) {
+        ((NounBase_s00c709d0*)((Node0AC_s00c709d0*)mp18c)->naC())->FUN_007d44a0();
+        handled = true;
+    }
+    mField158 = mode;
+    mField1BC |= 4;
+    if (handled) return;
+    if (mode == 0 || mode == 3) {
+        if (mp18c != 0) {
+            ((NounMgr_s00c709d0*)NounManager_00b3d300_s00c709d0())->FUN_00b225d0((char*)mp18c + 0xd4);
+            if (mp18c != 0) {
+                void* o = mp18c;
+                mp18c = 0;
+                ((void(__thiscall*)(void*))(*(void***)o)[0xc0 / 4])(o);
+            }
+        }
+    } else if (mp18c == 0) {
+        void* m = NounManager_00b3d300_s00c709d0();
+        ((RefSlot_s00c709d0*)&mp18c)->FUN_00c70110(((NounMgr_s00c709d0*)m)->FUN_00c716d0());
+        ((void(__thiscall*)(void*, int))(*(void***)mp18c)[0x38 / 4])(mp18c, v2c());
+        ((RefSlot_s00c709d0*)((char*)mp18c + 0x108))->FUN_00c70110(this);
+    }
+    if (mode == 1) {
+        if (mp188 == 0 && (mpPlanet == 0 || mpPlanet->mField28 != 0)) {
+            void* m = NounManager_00b3d300_s00c709d0();
+            void* r = ((NounMgr_s00c709d0*)m)->FUN_00c716f0();
+            ((AutoRef_s00c709d0*)&mp188)->FUN_00b5f950(r);
+            float f = mField184 * g_f_01486110;
+            ((NounObj_s00c709d0*)mp188)->FUN_00c3f160((void*)v2c(), f);
+            ((NounObj_s00c709d0*)mp188)->FUN_00c3f1b0(g_f_013f1cac, g_f_01472410);
+            float ff;
+            if (FUN_00c70880() == 1) ff = g_f_01472568;
+            else ff = g_f_013ef550;
+            ((NounObj_s00c709d0*)mp188)->mField240 = ff;
+            ((NounObj_s00c709d0*)mp188)->FUN_00c3f2d0((char*)this + 0xd4);
+        }
+    } else {
+        if (mp188 != 0) {
+            ((NounMgr_s00c709d0*)NounManager_00b3d300_s00c709d0())->FUN_00b225d0(mp188);
+            if (mp188 != 0) {
+                void* o = mp188;
+                mp188 = 0;
+                ((void(__thiscall*)(void*))(*(void***)o)[4 / 4])(o);
+            }
+        }
+    }
+}
+
+// ---- migrated from slice s00c71bf0: SP::cPlanet / cVisiblePlanet helpers
+// addresses retail relocates here, named so the build relocates them too
+extern "C" char g_1472414[];
+extern "C" char g_1472428[];
+extern "C" char g_1472480[];
+extern "C" char g_13f09b4_s00c71bf0[];   // "Simulator"
+extern "C" char g_13ebb38_s00c71bf0[];   // allocator flags
+extern "C" float g_01693efc_s00c71bf0, g_01693f00_s00c71bf0, g_01693f04_s00c71bf0;
+extern "C" float g_016944e0, g_01471064, g_0147256c, g_015787fc, g_01578c18;
+extern "C" void* g_bgSimManager_016dda8c;
+extern "C" void* g_dummyMat_016944bc;
+extern "C" void* g_dummyVec_015787e4;
+extern "C" uint32_t g_016941dc;
+struct IntVec2_s00c71bf0 { int* begin; int* end; int* cap; };
+struct MinMax_s00c71bf0 { float mn, mx; };
+struct CtorScratch_s00c71bf0 { float f0, f1, f2, f3, f4, f5, f6, f7, f8; };
+struct Mat3_s00c71bf0 {
+    float f0, f1, f2, f3, f4, f5, f6, f7, f8;
+    void Matrix3_Assign_0041cb40(void* src);
+};
+struct Vec3_s00c71bf0 { float x, y, z; };
+struct Quat4_s00c71bf0 { float x, y, z, w; };
+struct SPTransform_s00c71bf0 {
+    uint16_t mFlags; uint16_t mModCount;
+    Vec3_s00c71bf0 mTranslation;
+    float mScale;
+    Mat3_s00c71bf0 mRotation;
+    void* cSPTransform_BackTransformPoint_004ff6d0(void* p);
+};
+namespace SP { struct cDataSerializerGeneric_s00c71bf0; }
+struct PlanetSerializationInfo_s00c71bf0 {
+    uint32_t mId; uint32_t mDataSize; bool mbSerialized;
+    void* mpBinderContext;
+    SP::cDataSerializerGeneric_s00c71bf0* mpSerializer;
+};
+struct SerBuf_s00c71bf0 {
+    PlanetSerializationInfo_s00c71bf0 mDataSerializationInfos[128];
+    int mSerializableVarCount; int mSerializedVarCount;
+    uint32_t mSignature; void* mpObject;
+    SP::cDataSerializerGeneric_s00c71bf0* mpSerializerList;
+    SerBuf_s00c71bf0(const void*, SP::cDataSerializerGeneric_s00c71bf0*, uint32_t);
+    bool Read(void* stream);
+};
+struct PlanetData_s00c71bf0 {
+    virtual int AddRef(); virtual int Release();
+    char pad_08[0x28 - 4];
+    uint32_t mField28, mField2C;
+    char pad_30[0x98 - 0x30];
+    uint8_t mField98;
+    char pad_99[0x9c - 0x99];
+    float m9C, mA0, mA4, mA8;
+    char pad_ac[0xb0 - 0xac];
+    float mB0, mB4, mB8;
+    char pad_c4[0xd0 - 0xbc];
+    uint32_t* mpD0; uint32_t* mpD4;
+    char pad_d8[0x124 - 0xd8];
+    int mField124;
+    char pad_128[0x15c - 0x128];
+    uint32_t mp15C, mp160;
+    char pad_164[0x170 - 0x164];
+    uint32_t mp170, mp174;
+    void* fn_00b8de30(); void* fn_00b8dec0(int i);
+    void fn_00b8df80(int i); void fn_00b8dfe0(int i);
+    int fn_00b8dab0(); void* fn_00b8dad0();
+    bool fn_00b8dac0(); void* fn_00b8da70();
+    void fn_00b8d910(); void fn_00b8d920(int b);
+    void fn_00b8dde0(int a, int b);
+    void* fn_00b8d8e0(void* out);
+    bool fn_00b8e040(uint32_t key);
+};
+struct PlanetSimObject_s00c71bf0;
+struct HasSlots_s00c71bf0 {
+    virtual void h00(); virtual void h04(); virtual void h08(); virtual void h0c();
+    virtual void h10(); virtual void h14(); virtual void h18(); virtual void h1c();
+    virtual void h20(); virtual void h24(); virtual void h28(); virtual void h2c();
+    virtual void h30(); virtual void h34(); virtual void h38(); virtual void h3c();
+    virtual void h40(); virtual void h44(); virtual void h48();
+    virtual void* h4c();
+};
+struct CPlanet {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void v20(); virtual void v24(); virtual void v28();
+    virtual int v2c();
+    virtual void* v30();
+    virtual void v34(); virtual void v38();
+    virtual void v3c(void* p);
+    char pad_04[0xa6 - 4];
+    uint8_t mFieldA6;
+    char pad_a7[0xd4 - 0xa7];
+    void* mpGDvptr;
+    char pad_d8[0x108 - 0xd8];
+    void* mpCommon;
+    char pad_10c[0x138 - 0x10c];
+    void* mp138;
+    PlanetData_s00c71bf0* mpPlanet;
+    uint32_t mField140, mField144;
+    char pad_148[0x154 - 0x148];
+    PlanetSimObject_s00c71bf0* mp154;
+    uint32_t mField158;
+    void* mStr15C; void* mStr160; void* mStr164;
+    char pad_168[0x16c - 0x168];
+    uint32_t mField16C;
+    char pad_170[0x184 - 0x170];
+    float mField184;
+    void* mp188; void* mp18c;
+    char pad_190[0x1b8 - 0x190];
+    uint8_t mField1B8;
+    char pad_1b9[0x1bc - 0x1b9];
+    uint32_t mField1BC;
+    void FUN_00c71bf0(void* out);
+    float FUN_00c71d30();
+    void FUN_00c71da0(float f);
+    void* FUN_00c71e30();
+    void* FUN_00c71e70();
+    void FUN_00c72190(float a);
+    bool FUN_00c72370();
+    void FUN_00c723d0();
+    void FUN_00c72450(int a, int b);
+    void* FUN_00c72470(int free);
+    void* ctor_00c725a0();
+    void FUN_00c72770(float f);
+    void* FUN_00c729b0(void* out, uint32_t* key);
+    void FUN_00c72a10(void* v, uint32_t tail);
+    void FUN_00c72a70(void* pos, void* value);
+    bool FUN_00c72b80(void* p);
+    void fn_00c8a420();
+};
+// free calls used by the migrated helpers
+void* cSPLivingUniverse_GetActivePlanet_01021260();
+void* cSPLivingUniverse_GetPlayerEmpire_01021300();
+void* NounManager_00b3d300_s00c71bf0();
+void* NounManager_CreateNoun_00b20c60(void* mgr, uint32_t id);
+struct StarMgrT_s00c71bf0 { void* cStarManager_GetEmpireByID_00ba9370(void* id); };
+struct EmpireT_s00c71bf0 { void* cEmpire_GetHomePlanet_00c31730(); };
+void* FUN_00ba6dc0_00_s00c71bf0(void* sm);
+void FUN_00b3d3d0_00_s00c71bf0(void* p, int a);
+void cGameData_dtor_00b184c0_s00c71bf0(void* p);
+struct GameDataT_s00c71bf0 { void cGameData_ctor_00b18660(); };
+struct SpatialT_s00c71bf0 { void cSpatialObject_ctor_00c89630(); };
+void FUN_00c8a420_00_s00c71bf0(void* p);
+void operator_delete_00f47380_s00c71bf0(void* p);
+void* operator_new_00f473a0_s00c71bf0(int size, const char* file, int a, int b, int c, int d);
+void FUN_00c7e280_00_s00c71bf0(void* p);
+void FUN_00c82f00_00_s00c71bf0(void* p);
+float* Matrix3FromQuaternion_0059c190(void* out, void* q);
+void* FUN_00453b20_00_s00c71bf0(void* out, void* vec, float z);
+void FUN_00478db0_00_s00c71bf0(void* self, void* v);
+void FUN_0102f810_00_s00c71bf0(int a);
+void FUN_0102f810v_s00c71bf0();
+void FUN_01005c60_00_s00c71bf0(int a);
+void* FUN_00c75c30_00_s00c71bf0(void* sphere, int id);
+void* StarManager_00b3d2a0_s00c71bf0();
+void FUN_00fc20e0_s00c71bf0(void* out, float a, float b);
+struct SpeciesT_s00c71bf0 { int FUN_00801920_00(); };
+void* FUN_004554f0_s00c71bf0(void* a, void* b, void* c);
+void* FUN_00ba2e50_s00c71bf0(void* begin, void* end, void* key, int policy);
+void* FUN_01029790_00_s00c71bf0();
+void* FUN_01029900_00_s00c71bf0();
+void* FUN_0102fad0_00_s00c71bf0();
+void* FUN_0102fa80_00_s00c71bf0();
+void* FUN_0102fb20_00_s00c71bf0();
+void* SpaceGameGet_01002bd0_s00c71bf0();
+void* GetCurrentTerrainSphere_00f67d90_s00c71bf0();
+struct CivT_s00c71bf0 { float FUN_00bf6fa0_00(int a); };
+struct TuningT_s00c71bf0 { float FUN_0102f8c0_00(int a); };
+void WString_Assign_00423650_s00c71bf0(void* self, void* begin, void* end);
+struct CityDataT_s00c71bf0 {
+    float FUN_00fd9410_00();
+    void FUN_00ff0350_00(float v);
+};
+struct PlanetSimObject_s00c71bf0 {
+    virtual void AddRef(); virtual void Release(); virtual void v08();
+    virtual PlanetSimObject_s00c71bf0* Cast(uint32_t type);
+    void FUN_00c7e280(CPlanet* planet);
+    void FUN_00c82f00();
+};
+struct PlanetNounManager_s00c71bf0 { PlanetSimObject_s00c71bf0* CreateNoun(uint32_t type); };
+inline PlanetSimObject_s00c71bf0* CastPlanetSim_s00c71bf0(PlanetSimObject_s00c71bf0* n) {
+    return n ? n->Cast(0x3572e6c) : 0;
+}
+inline void AssignPlanetSim_s00c71bf0(PlanetSimObject_s00c71bf0*& dst, PlanetSimObject_s00c71bf0* r) {
+    PlanetSimObject_s00c71bf0* old = dst;
+    if (r != old) {
+        if (r != 0) r->AddRef();
+        dst = r;
+        if (old != 0) old->Release();
+    }
+}
+struct PlanetEmpireIDView_s00c7_1e30 {
+    virtual void p00(); virtual void p04(); virtual void p08(); virtual void p0c();
+    virtual void p10(); virtual void p14(); virtual void p18(); virtual void p1c();
+    virtual void p20(); virtual void p24(); virtual void p28(); virtual void p2c();
+    virtual void p30(); virtual void p34(); virtual void p38(); virtual void p3c();
+    virtual void p40(); virtual void p44(); virtual void p48();
+    virtual uint32_t GetEmpireID() const;
+};
+namespace SP {
+class cEmpire_s00c71bf0;
+class cStarManager_s00c71bf0 {
+public:
+    cEmpire_s00c71bf0* GetEmpireByID(unsigned int empireID) const;
+};
+}
+SP::cStarManager_s00c71bf0* GetPlanetStarManager_s00c7_1e30();
+struct SgFlags_s00c71f00 { uint32_t mBits; uint32_t Test(uint32_t mask) const { return mBits & mask; } };
+extern SP::cDataSerializerGeneric_s00c71bf0 gPlanetSerializerList_s00c71bf0;
+struct PlanetReadBases_s00c71bf0 {
+    bool ReadGameData(void* stream); bool ReadSpatial(void* stream);
+};
+struct PlanetReadStarManager_s00c71bf0 {
+    void* FindPlanet(void* id); void RegisterPlanet(void* planet);
+};
+PlanetReadStarManager_s00c71bf0* GetPlanetReadStarManager_s00c71bf0();
+extern "C" int __cdecl FUN_004554f0(...);
+extern "C" int __cdecl FUN_00f473a0(...);
+
+static float FUN_00c71f00_s00c71bf0(float m, float b, float maxSpice, char hw, char storage, char param7, float param8, int planet, char param10);
+
+// @ 0x00c71e70
+void* CPlanet::FUN_00c71e70()
+{
+    if (mp154 == 0) {
+        PlanetNounManager_s00c71bf0* mgr = (PlanetNounManager_s00c71bf0*)NounManager_00b3d300_s00c71bf0();
+        PlanetSimObject_s00c71bf0* noun = mgr->CreateNoun(0x3572e72);
+        AssignPlanetSim_s00c71bf0(mp154, CastPlanetSim_s00c71bf0(noun));
+        mp154->FUN_00c7e280(this);
+        mp154->FUN_00c82f00();
+    }
+    return mp154;
+}
+
+// @ 0x00c72030
+float __cdecl FUN_00c72030(void* civ)
+{
+    void* planet = cSPLivingUniverse_GetActivePlanet_01021260();
+    void* sortRes = ((PlanetData_s00c71bf0*)*(void**)((char*)planet + 0x13c))->fn_00b8de30();
+    int arch = ((SpeciesT_s00c71bf0*)sortRes)->FUN_00801920_00();
+    int u4;
+    switch (arch) {
+    case 4: case 10: case 11: u4 = 1; break;
+    case 5: case 7: case 8: case 9: u4 = 2; break;
+    case 6: case 12: u4 = 0; break;
+    default: u4 = 0; break;
+    }
+    void* tuning = (void*)((void*(__cdecl*)())FUN_0102f810v_s00c71bf0)();
+    float fVar10 = ((TuningT_s00c71bf0*)tuning)->FUN_0102f8c0_00(u4);
+    void* empire = 0;
+    int local8 = 0;
+    {
+        void* mpPlanet = *(void**)((char*)planet + 0x13c);
+        if (mpPlanet != 0 && ((PlanetData_s00c71bf0*)mpPlanet)->fn_00b8dab0() == 5) {
+            void* gd = (char*)planet + 0xd4;
+            void* u = ((void*(__thiscall*)(void*))(*(void***)gd)[0x13])(gd);
+            void* sm = StarManager_00b3d2a0_s00c71bf0();
+            empire = ((StarMgrT_s00c71bf0*)sm)->cStarManager_GetEmpireByID_00ba9370(u);
+            if (empire != 0) {
+                if (*(void**)((char*)planet + 0x13c) ==
+                    ((EmpireT_s00c71bf0*)empire)->cEmpire_GetHomePlanet_00c31730()) {
+                    void* pe = cSPLivingUniverse_GetPlayerEmpire_01021300();
+                    local8 = 1;
+                    if (empire != pe) local8 = 0;
+                }
+            }
+        }
+    }
+    int uStackc = 0;
+    if (empire != 0) {
+        void* pe = cSPLivingUniverse_GetPlayerEmpire_01021300();
+        uStackc = 1;
+        if (empire != pe) uStackc = 0;
+    }
+    int count = 1;
+    {
+        void* mp = *(void**)((char*)planet + 0x13c);
+        if (*(int*)((char*)mp + 0x15c) != *(int*)((char*)mp + 0x160)) {
+            void* e = ((PlanetData_s00c71bf0*)mp)->fn_00b8dec0(0);
+            count = (*(int*)((char*)e + 0x40) - *(int*)((char*)e + 0x3c)) >> 2;
+        }
+    }
+    float mc = ((CivT_s00c71bf0*)civ)->FUN_00bf6fa0_00(0);
+    return FUN_00c71f00_s00c71bf0(mc, 0.0f, 900.0f, (char)local8, (char)uStackc, 0, fVar10, count, 1);
+}
+
+// @ 0x00c72450
+void CPlanet::FUN_00c72450(int a, int b)
+{
+    FUN_00c723d0();
+    ((void(__thiscall*)(void*, void*))FUN_00478db0_00_s00c71bf0)((char*)this + 0x138, (void*)a);
+    (void)b;
+}
+
+// @ 0x00c72770
+void CPlanet::FUN_00c72770(float f)
+{
+    PlanetData_s00c71bf0* pd = mpPlanet;
+    if (pd == 0 || pd->mField98 != 0) {
+        ((void(__thiscall*)(void*, void*))(*(void***)this)[0x3c / 4])(this, &g_015787fc);
+        return;
+    }
+    float angle = ((f / pd->mA8) * g_016944e0) *
+                  (*(float*)((char*)g_bgSimManager_016dda8c + 0x14)) * g_01471064;
+    float s = sinf(angle);
+    float c = cosf(angle);
+    float t1 = pd->m9C * s;
+    float t2 = pd->mA0 * s;
+    float t3 = pd->mA4 * s;
+    float* q = ((float*(__thiscall*)(void*))(*(void***)this)[0x30 / 4])(this);
+    float qx = q[0], qy = q[1], qz = q[2], qw = q[3];
+    float f10 = (qx * c + qw * t1) + (qz * t2 - qy * t3);
+    float fc  = (qy * c + qw * t2) + (qx * t3 - qz * t1);
+    float f8  = (qz * c + qw * t3) + (qy * t1 - qx * t2);
+    float f4  = qw * c - ((qy * t2 + qz * t3) + qx * t1);
+    float r = 1.0f / sqrtf((((f4 * f4 + f10 * f10) + fc * fc) + f8 * f8));
+    Quat4_s00c71bf0 out;
+    out.x = r * f10; out.y = r * fc; out.z = r * f8; out.w = r * f4;
+    ((void(__thiscall*)(void*, void*))(*(void***)this)[0x3c / 4])(this, &out);
+}
+
+// @ 0x00c729b0
+void* CPlanet::FUN_00c729b0(void* out, uint32_t* key)
+{
+    void* begin = *(void**)this;
+    void* end = *(void**)((char*)this + 4);
+    int policy = (int)*((uint8_t*)this + 0x14);
+    void* res = FUN_00ba2e50_s00c71bf0(begin, end, key, policy);
+    if (res != end) {
+        uint32_t* r = (uint32_t*)res;
+        bool less;
+        if (key[0] != r[0]) less = key[0] < r[0];
+        else if (key[2] != r[2]) less = key[2] < r[2];
+        else less = key[1] < r[1];
+        if (!less) {
+            *(void**)out = res;
+            *(void**)((char*)out + 4) = (char*)res + 0x10;
+            return out;
+        }
+    }
+    *(void**)out = res;
+    *(void**)((char*)out + 4) = res;
+    return out;
+}
+
+// @ 0x00c72a70
+void CPlanet::FUN_00c72a70(void* p2, void* p3)
+{
+    uint32_t* begin = *(uint32_t**)this;
+    uint32_t* end   = *(uint32_t**)((char*)this + 4);
+    uint32_t* cap   = *(uint32_t**)((char*)this + 8);
+    uint32_t* pos   = (uint32_t*)p2;
+    uint32_t* val   = (uint32_t*)p3;
+    if (end != cap) {
+        uint32_t* v = val;
+        if (v >= pos && v < end) v = v + 2;
+        if (end != 0) {
+            end[0] = end[-2];
+            end[1] = end[-1];
+        }
+        uint32_t* dst = end;
+        uint32_t* src = end - 2;
+        if (src != pos) {
+            do {
+                src -= 2; dst -= 2;
+                dst[0] = src[0];
+                dst[1] = src[1];
+            } while (src != pos);
+        }
+        pos[0] = v[0];
+        pos[1] = v[1];
+        *(uint32_t**)((char*)this + 4) = end + 2;
+        return;
+    }
+    int n = (int)((char*)end - (char*)begin) / 8;
+    int newcap = n != 0 ? n * 2 : 1;
+    uint32_t* nb = newcap != 0 ? (uint32_t*)operator_new_00f473a0_s00c71bf0(newcap * 8, g_13f09b4_s00c71bf0, 0, 0, (int)g_13ebb38_s00c71bf0, 0xd1) : 0;
+    uint32_t* mid = (uint32_t*)FUN_004554f0_s00c71bf0(begin, pos, nb);
+    if (mid != 0) {
+        mid[0] = val[0];
+        mid[1] = val[1];
+    }
+    uint32_t* ne = (uint32_t*)FUN_004554f0_s00c71bf0(pos, end, mid + 2);
+    if (begin != 0) operator_delete_00f47380_s00c71bf0(begin);
+    *(uint32_t**)this = nb;
+    *(uint32_t**)((char*)this + 4) = ne;
+    *(uint32_t**)((char*)this + 8) = (uint32_t*)((char*)nb + (size_t)newcap * 8);
+}
+
+// helper 0x00c71f00 used by FUN_00c72030 (migrated from s00c71bf0.cpp)
+static float FUN_00c71f00_s00c71bf0(float m, float b, float maxSpice, char hw, char storage, char param7, float param8, int planet, char param10)
+{
+    void* colony = FUN_01029790_00_s00c71bf0();
+    float cap = (float)((int(__thiscall*)(void*))FUN_01029900_00_s00c71bf0)(colony);
+    void* econ = (void*)((void*(__cdecl*)())FUN_0102f810v_s00c71bf0)();
+    m = ((float(__thiscall*)(void*))FUN_0102fad0_00_s00c71bf0)(econ) * m * 0.0166666675f;
+    if (hw != 0) {
+        void* e2 = (void*)((void*(__cdecl*)())FUN_0102f810v_s00c71bf0)();
+        m = ((float(__thiscall*)(void*))FUN_0102fa80_00_s00c71bf0)(e2) * m;
+    } else if (planet > 4) {
+        m = (4.5f / (float)planet) * m;
+    }
+    m = m * maxSpice;
+    if (param7 != 0) {
+        void* e3 = (void*)((void*(__cdecl*)())FUN_0102f810v_s00c71bf0)();
+        cap = ((float(__thiscall*)(void*))FUN_0102fb20_00_s00c71bf0)(e3) * cap;
+    }
+    if (storage != 0) {
+        if (((SgFlags_s00c71f00*)((char*)SpaceGameGet_01002bd0_s00c71bf0() + 0xc4))->Test(0x400)) {
+            float v = ((float(__thiscall*)(void*, int))FUN_01005c60_00_s00c71bf0)(SpaceGameGet_01002bd0_s00c71bf0(), 10);
+            m = v * m;
+        }
+    }
+    m = ((float(__thiscall*)(void*, int))FUN_00c75c30_00_s00c71bf0)(
+            ((void*(__thiscall*)(void*))GetCurrentTerrainSphere_00f67d90_s00c71bf0)(NounManager_00b3d300_s00c71bf0()), 0xcde375c9)
+        * m * param8;
+    if (param10 == 0 && (m + b) > cap) {
+        m = cap - b;
+    }
+    return m;
 }
 
 // @ 0x00c72c60

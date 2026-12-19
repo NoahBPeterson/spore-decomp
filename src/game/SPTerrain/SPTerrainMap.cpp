@@ -2128,6 +2128,134 @@ int UpdateNormalMap(const cTerrainMap<uint16_t>* heightMap, cTerrainMap<uint32_t
     }
     return 0;
 }
+
+// @ 0x00f8d620
+#define TEXEL_00f8d620(f, y, x) (float)mMapData.mpBegin[(((f) * mFaceSize + (y)) * mFaceSize) + (x)]
+template <>
+float cTerrainMap<uint16_t>::GetFloat(const cCubeMapCoord* uv)
+{
+    float size = static_cast<float>(mFaceSize);
+    int face = uv->mFace;
+    float fx = uv->mU * size - 0.5f;
+    float fy = uv->mV * size - 0.5f;
+    int x0 = SseFloorToInt(fx);
+    int y0 = SseFloorToInt(fy);
+    int x1 = x0 + 1;
+    int y1 = y0 + 1;
+    float tx = fx - static_cast<float>(x0);
+    float ty = fy - static_cast<float>(y0);
+    uint32_t mask = ~(mFaceSize - 1);
+
+    // Per-corner (x, y, face); wrapped in place when off the face.
+    int c00x = x0, c00y = y0, c00f = face;
+    int c10x = x1, c10y = y0, c10f = face;
+    int c01x = x0, c01y = y1, c01f = face;
+    int c11x = x1, c11y = y1, c11f = face;
+
+    uint32_t m00 = (y0 | x0) & mask;
+    uint32_t m10 = (y0 | x1) & mask;
+    uint32_t m01 = (y1 | x0) & mask;
+    uint32_t m11 = (y1 | x1) & mask;
+    unsigned idx = (m11 ? 8u : 0u) + (m00 ? 1u : 0u) + (m01 ? 4u : 0u) + (m10 ? 2u : 0u);
+
+    float v00, v10, v01, v11;
+
+    switch (idx) {
+    case 0:
+        v00 = TEXEL_00f8d620(face, y0, x0);
+        v10 = TEXEL_00f8d620(face, y0, x1);
+        v01 = TEXEL_00f8d620(face, y1, x0);
+        v11 = TEXEL_00f8d620(face, y1, x1);
+        break;
+    default:
+        return 0.0f;
+    case 3:
+        if (((c00y | c00x) & ~(mFaceSize - 1)) != 0)
+            SP_WrapCubeFace(mFaceSize, (unsigned int*)&c00f, (unsigned int*)&c00x, &c00y, 0, 0);
+        if (((c10x | c10y) & ~(mFaceSize - 1)) != 0)
+            SP_WrapCubeFace(mFaceSize, (unsigned int*)&c10f, (unsigned int*)&c10x, &c10y, 0, 0);
+        v00 = TEXEL_00f8d620(c00f, c00y, c00x);
+        v10 = TEXEL_00f8d620(c10f, c10y, c10x);
+        v01 = TEXEL_00f8d620(c01f, c01y, c01x);
+        v11 = TEXEL_00f8d620(c11f, c11y, c11x);
+        break;
+    case 5:
+        if (((c00y | c00x) & ~(mFaceSize - 1)) != 0)
+            SP_WrapCubeFace(mFaceSize, (unsigned int*)&c00f, (unsigned int*)&c00x, &c00y, 0, 0);
+        if (((c01x | c01y) & ~(mFaceSize - 1)) != 0)
+            SP_WrapCubeFace(mFaceSize, (unsigned int*)&c01f, (unsigned int*)&c01x, &c01y, 0, 0);
+        v00 = TEXEL_00f8d620(c00f, c00y, c00x);
+        v10 = TEXEL_00f8d620(c10f, c10y, c10x);
+        v01 = TEXEL_00f8d620(c01f, c01y, c01x);
+        v11 = TEXEL_00f8d620(c11f, c11y, c11x);
+        break;
+    case 7:
+        v11 = TEXEL_00f8d620(face, y1, x1);
+        if (((c10x | c10y) & ~(mFaceSize - 1)) != 0)
+            SP_WrapCubeFace(mFaceSize, (unsigned int*)&c10f, (unsigned int*)&c10x, &c10y, 0, 0);
+        if (((c01x | c01y) & ~(mFaceSize - 1)) != 0)
+            SP_WrapCubeFace(mFaceSize, (unsigned int*)&c01f, (unsigned int*)&c01x, &c01y, 0, 0);
+        v10 = TEXEL_00f8d620(c10f, c10y, c10x);
+        v01 = TEXEL_00f8d620(c01f, c01y, c01x);
+        v00 = ((v11 + v01) + v10) * 0.33333334f;
+        break;
+    case 10:
+        if (((c10x | c10y) & ~(mFaceSize - 1)) != 0)
+            SP_WrapCubeFace(mFaceSize, (unsigned int*)&c10f, (unsigned int*)&c10x, &c10y, 0, 0);
+        if (((c11x | c11y) & ~(mFaceSize - 1)) != 0)
+            SP_WrapCubeFace(mFaceSize, (unsigned int*)&c11f, (unsigned int*)&c11x, &c11y, 0, 0);
+        v00 = TEXEL_00f8d620(c00f, c00y, c00x);
+        v10 = TEXEL_00f8d620(c10f, c10y, c10x);
+        v01 = TEXEL_00f8d620(c01f, c01y, c01x);
+        v11 = TEXEL_00f8d620(c11f, c11y, c11x);
+        break;
+    case 0xb:
+        v01 = TEXEL_00f8d620(face, y1, x0);
+        if (((c00y | c00x) & ~(mFaceSize - 1)) != 0)
+            SP_WrapCubeFace(mFaceSize, (unsigned int*)&c00f, (unsigned int*)&c00x, &c00y, 0, 0);
+        if (((c11x | c11y) & ~(mFaceSize - 1)) != 0)
+            SP_WrapCubeFace(mFaceSize, (unsigned int*)&c11f, (unsigned int*)&c11x, &c11y, 0, 0);
+        v11 = TEXEL_00f8d620(c11f, c11y, c11x);
+        v00 = TEXEL_00f8d620(c00f, c00y, c00x);
+        v10 = ((v11 + v01) + v00) * 0.33333334f;
+        break;
+    case 0xc:
+        if (((c01y | c01x) & ~(mFaceSize - 1)) != 0)
+            SP_WrapCubeFace(mFaceSize, (unsigned int*)&c01f, (unsigned int*)&c01x, &c01y, 0, 0);
+        if (((c11x | c11y) & ~(mFaceSize - 1)) != 0)
+            SP_WrapCubeFace(mFaceSize, (unsigned int*)&c11f, (unsigned int*)&c11x, &c11y, 0, 0);
+        v00 = TEXEL_00f8d620(c00f, c00y, c00x);
+        v10 = TEXEL_00f8d620(c10f, c10y, c10x);
+        v01 = TEXEL_00f8d620(c01f, c01y, c01x);
+        v11 = TEXEL_00f8d620(c11f, c11y, c11x);
+        break;
+    case 0xd:
+        v10 = TEXEL_00f8d620(face, y0, x1);
+        if (((c00y | c00x) & ~(mFaceSize - 1)) != 0)
+            SP_WrapCubeFace(mFaceSize, (unsigned int*)&c00f, (unsigned int*)&c00x, &c00y, 0, 0);
+        if (((c11x | c11y) & ~(mFaceSize - 1)) != 0)
+            SP_WrapCubeFace(mFaceSize, (unsigned int*)&c11f, (unsigned int*)&c11x, &c11y, 0, 0);
+        v11 = TEXEL_00f8d620(c11f, c11y, c11x);
+        v00 = TEXEL_00f8d620(c00f, c00y, c00x);
+        v01 = ((v11 + v10) + v00) * 0.33333334f;
+        break;
+    case 0xe:
+        v00 = TEXEL_00f8d620(face, y0, x0);
+        if (((c10x | c10y) & ~(mFaceSize - 1)) != 0)
+            SP_WrapCubeFace(mFaceSize, (unsigned int*)&c10f, (unsigned int*)&c10x, &c10y, 0, 0);
+        if (((c01x | c01y) & ~(mFaceSize - 1)) != 0)
+            SP_WrapCubeFace(mFaceSize, (unsigned int*)&c01f, (unsigned int*)&c01x, &c01y, 0, 0);
+        v01 = TEXEL_00f8d620(c01f, c01y, c01x);
+        v10 = TEXEL_00f8d620(c10f, c10y, c10x);
+        v11 = ((v01 + v10) + v00) * 0.33333334f;
+        break;
+    }
+#undef TEXEL_00f8d620
+
+    float ix = 1.0f - tx;
+    float iy = 1.0f - ty;
+    return (((ix * v01 + v11 * tx) * ty + (v10 * tx + ix * v00) * iy) - 32768.0f) * 3.0517578e-05f;
+}
 }  // namespace SP
 
 // @ 0x00f8e6c0
@@ -2209,6 +2337,114 @@ extern "C" bool __cdecl TerrainRayCast(cTerrainMap<uint16_t>* map, float base, f
     out->y = p.y;
     out->z = p.z;
     return true;
+}
+
+// ---- Simulator eastl vector insert specialisations (0x00f8eef0 .. 0x00f8f330) ----
+// Names below match the slice spellings; the manifest symbol is fixed by the check.
+typedef unsigned char  u8;
+typedef unsigned short u16;
+
+// 4-byte grow helper: allocate n*4 bytes and copy [first,last).
+// @ 0x00f8eef0
+void* VecFAssign::Grow(int n, const void* first, const void* last)
+{
+    void* p;
+    if (n) {
+        p = operator new[](n * 4, 0x80, 0, "Simulator", 0, 0, ALLOC_FILE, 0xe5);
+    } else {
+        p = 0;
+    }
+    eastl_fill(p, first, static_cast<int>(static_cast<const char*>(last) - static_cast<const char*>(first)));
+    return p;
+}
+
+template<class T>
+static __forceinline T* CopyWords(const T* first, const T* last, T* dest)
+{
+    return (T*)memcpy(dest, first, (int)((const char*)last - (const char*)first)) + (last - first);
+}
+template<class T>
+static __forceinline T* UninitCopyWords(const T* first, const T* last, T* dest)
+{
+    T* const result = CopyWords(first, last, dest);
+    return result;
+}
+template<class T>
+static __forceinline T* CopyWordsBackward(const T* first, const T* last, T* destEnd)
+{
+    return (T*)memmove(destEnd - (last - first), first, (int)((const char*)last - (const char*)first));
+}
+template<class T>
+static __forceinline void FillWords(T* first, T* last, const T& value)
+{
+    for (; first != last; ++first)
+        *first = value;
+}
+template<class T>
+static __forceinline void FillWordsN(T* first, unsigned n, const T& value)
+{
+    const T temp = value;
+    for (; n > 0; --n, ++first)
+        *first = temp;
+}
+// eastl::fill has an overload for bytes that calls memset.
+static __forceinline void FillWords(u8* first, u8* last, const u8& value)
+{
+    memset(first, (u8)value, (unsigned)(last - first));
+}
+
+template<class Vec, class T>
+static __forceinline void InsertWords(Vec* self, T* position, unsigned n, const T& value)
+{
+    if (n <= (unsigned)(self->mpCap - self->mpEnd)) {
+        if (n > 0) {
+            const T temp = value;
+            const unsigned nExtra = (unsigned)(self->mpEnd - position);
+            T* const pEnd = self->mpEnd;
+            if (n < nExtra) {
+                CopyWords(pEnd - n, pEnd, pEnd);
+                self->mpEnd += n;
+                CopyWordsBackward(position, pEnd - n, pEnd);
+                FillWords(position, position + n, temp);
+            } else {
+                FillWordsN(pEnd, n - nExtra, temp);
+                self->mpEnd += n - nExtra;
+                CopyWords(position, pEnd, self->mpEnd);
+                self->mpEnd += nExtra;
+                FillWords(position, pEnd, temp);
+            }
+        }
+    } else {
+        const unsigned nPrevSize = (unsigned)(self->mpEnd - self->mpBegin);
+        const unsigned nGrowSize = nPrevSize > 0 ? nPrevSize * 2 : 1;
+        const unsigned nNewSize = nGrowSize > nPrevSize + n ? nGrowSize : nPrevSize + n;
+        T* const pNewData = nNewSize ? (T*)operator new[]((int)(nNewSize * sizeof(T)), 0x80, 0, "Simulator", 0, 0, ALLOC_FILE, 0xe5) : 0;
+        T* pNewEnd = UninitCopyWords(self->mpBegin, position, pNewData);
+        FillWordsN(pNewEnd, n, value);
+        pNewEnd += n;
+        pNewEnd = UninitCopyWords(position, self->mpEnd, pNewEnd);
+        if (self->mpBegin)
+            operator delete[](self->mpBegin);
+        self->mpBegin = pNewData;
+        self->mpEnd = pNewEnd;
+        self->mpCap = pNewData + nNewSize;
+    }
+}
+
+struct Vec2_s00f8f130 { u16* mpBegin; u16* mpEnd; u16* mpCap; };
+
+// @ 0x00f8f130
+extern "C" void __fastcall FUN_00f8f130(Vec2_s00f8f130* self, void*, u16* pos, unsigned n, const u16* pvalue)
+{
+    InsertWords(self, pos, n, *pvalue);
+}
+
+struct Vec1_s00f8f330 { u8* mpBegin; u8* mpEnd; u8* mpCap; };
+
+// @ 0x00f8f330
+extern "C" void __fastcall FUN_00f8f330(Vec1_s00f8f330* self, void*, u8* pos, unsigned n, const u8* pvalue)
+{
+    InsertWords(self, pos, n, *pvalue);
 }
 
 extern "C" __declspec(dllimport) void* __cdecl MoveFloatsImpl_00f8f4d0(void* dest, const void* from, unsigned int n);   // 0x013cc480 memmove
@@ -2597,4 +2833,71 @@ void CubeMapBuffer::SetSize(int size, int fill)
     mFaceSize = size;
     mData.Fit(0, 0);
     mData.Fit(static_cast<unsigned>(size * size * 6), reinterpret_cast<const uint8_t*>(&fill));
+}
+
+// ---- Cube-map face construction (0x00f922b0) ----
+struct FaceBasis_s00f922b0 { int mValues[6]; };
+extern FaceBasis_s00f922b0 g015b0ef0[6];      // 0x015b0ef0  per-face coefficient table
+extern float g145c3ec;                        // 0x0145c3ec  0.007843138f
+extern float g1470f1c;                        // 0x01470f1c  2.0f
+extern float g1485720;                        // 0x01485720  1.0f
+
+// 12-byte element vector at CubeMapBuildTarget+0x10 (element size 0xc).
+struct Vec3Array_s00f922b0 {
+    uint8_t* mpBegin;    // +0x10
+    uint8_t* mpEnd;      // +0x14
+    uint8_t* mpCap;      // +0x18
+    void Fit(unsigned count);   // 0x00f8fdf0
+};
+
+struct CubeMapBuildTarget_s00f922b0 {
+    char pad0[8];
+    int mSize;           // +0x08
+    char pad1[4];
+    Vec3Array_s00f922b0 mData;     // +0x10
+};
+
+// @ 0x00f922b0
+bool __cdecl CubeMapBuild(CubeMapBuildTarget_s00f922b0* pBuf, const uint8_t* pTexels, int stride)
+{
+    int n = stride / 4;
+    if (pBuf->mSize != n) {
+        pBuf->mSize = n;
+        pBuf->mData.Fit(static_cast<unsigned>(n * n * 6));
+    }
+    n = pBuf->mSize;
+    const float one = g1485720;
+    const float scale = g145c3ec;
+    int faceOff = 0;
+    const FaceBasis_s00f922b0* entry = g015b0ef0;
+    for (int face = 0; face < 6; ++face, ++entry) {
+        uint8_t* pFace = pBuf->mData.mpBegin + faceOff;
+        if (n > 0) {
+            float f = g1470f1c / static_cast<float>(n - 1);
+            for (int y = 1; y <= n; ++y) {
+                for (int x = 1; x <= n; ++x) {
+                    int a = entry->mValues[2] * x + entry->mValues[3] * y;
+                    int b = entry->mValues[4] * x + entry->mValues[5] * y;
+                    if (a < 0) a += n + 1;
+                    if (b < 0) b += n + 1;
+                    int row = entry->mValues[1] * n + y - 1;
+                    int col = entry->mValues[0] * n + x - 1;
+                    const uint8_t* texel = pTexels + (row * stride + col) * 4;
+                    float* out = reinterpret_cast<float*>(pFace + ((b - 1) * n + a - 1) * 12);
+                    float fc = static_cast<float>(col % n) * f - one;
+                    float fr = static_cast<float>(row % n) * f - one;
+                    FaceTangentBasis(out, face,
+                                     static_cast<float>(texel[2]) * scale - one,
+                                     static_cast<float>(texel[1]) * scale - one,
+                                     fc, fr);
+                    float alpha = static_cast<float>(texel[3]) * scale;
+                    out[0] *= alpha;
+                    out[1] *= alpha;
+                    out[2] *= alpha;
+                }
+            }
+        }
+        faceOff += n * n * 12;
+    }
+    return true;
 }

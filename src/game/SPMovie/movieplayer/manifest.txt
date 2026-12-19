@@ -9,6 +9,7 @@
 ../src/game/SPMovie/movieplayer.cpp  ?SetVideoPositionY@MoviePlayer@movie@rw@@QAEXM@Z  00fcb180  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPMovie/movieplayer.cpp  ?SetVideoScaleX@MoviePlayer@movie@rw@@QAEXM@Z  00fcb1b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPMovie/movieplayer.cpp  ?SetVideoScaleY@MoviePlayer@movie@rw@@QAEXM@Z  00fcb1e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPMovie/movieplayer.cpp  @FUN_00fcb5e0@8  00fcb5e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPMovie/movieplayer.cpp  ?Ctor@MovieRenderer_s00fc_b210@movie@rw@@QAEPAV123@PAUICoreAllocator_s00fc_b210@@@Z  00fcbc70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPMovie/movieplayer.cpp  ?Configure@MovieRenderer_s00fc_b210@movie@rw@@QAEXPAX0@Z  00fcbcf0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPMovie/movieplayer.cpp  ?ConfigureAudio@MovieRenderer_s00fc_b210@movie@rw@@QAEXPAX0@Z  00fcbd10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

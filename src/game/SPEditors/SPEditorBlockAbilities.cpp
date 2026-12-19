@@ -1158,6 +1158,13 @@ SP::cSPEditorVehicleAbilities::cSPEditorVehicleAbilities(ResourceKey vehicleKey,
     mModelType  = modelType;
 }
 
+// @ 0x0059f0e0
+// (implicit) cSPEditorVerbIconData& cSPEditorVerbIconData::operator=(const cSPEditorVerbIconData&)
+SP::cSPEditorVerbIconData_s0059_e360__b& AssignVerbIconData(SP::cSPEditorVerbIconData_s0059_e360__b& dst, const SP::cSPEditorVerbIconData_s0059_e360__b& src)
+{
+    return dst = src;
+}
+
 // @ 0x0059f4a0
 namespace eastl {
 template <typename T> T* vector_s0059_e360__b<T>::erase(T* first, T* last)

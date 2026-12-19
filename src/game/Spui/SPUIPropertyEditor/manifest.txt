@@ -27,3 +27,5 @@
 ../src/game/Spui/SPUIPropertyEditor.cpp  ?ModifyFloat@cPropertyUI@SP@@QAEXPAVIWindow@UTFWin@EA@@_N@Z  00821600  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIPropertyEditor.cpp  ?SavePropFile@cPropertyUI@SP@@QAEXXZ  008220e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIPropertyEditor.cpp  ?LoadPropFile@cPropertyUI@SP@@QAEXII_N@Z  00826960  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/SPUIPropertyEditor.cpp  ?ReloadPropResource@cPropertyUI@SP@@QAEXXZ  0081e230  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/SPUIPropertyEditor.cpp  ?PopulatePropsGrid@cPropertyUI@SP@@QAEXI@Z  0081ebe0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

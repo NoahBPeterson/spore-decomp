@@ -410,6 +410,9 @@ class cSPEditorVerbIcon_s005e_2470 : public EA::UTFWin::IWinProc_s005e_2470, pub
   void EndFlashing();  // 0x005e3180 (SP::cSPEditorVerbIcon::EndFlashing)
   void Init(IWindow_s005e_2470* parent, EA::ResourceMan::Key_s005e_2470 key, uint32_t verbID, uint32_t rolloverLayout,
             bool animate, int direction, bool forceEnable, bool hasChargeDial);
+  void FUN_005e3920();  // 0x005e3920 transition / appear update
+  void FUN_005e3d40();  // 0x005e3d40 set state 2 then tail-call the transition update
+  void Disappear();     // 0x005e3d50
 };
 }
 namespace SP {
@@ -1548,6 +1551,229 @@ void cSPEditorVerbIcon_s005e_2470::Init(IWindow_s005e_2470* parent, EA::Resource
     mWinRoot->GetParent()->RemoveWindow(mWinRoot);
   parent->AddWindow(mWinRoot);
   SetVerbID(verbID);
+}
+}  // namespace SP
+
+// ---- items of slice s005e3280 begin (retail-offset view of SP::cSPEditorVerbIcon)
+static inline const float& MaxRef(const float& a, const float& b) { return a < b ? b : a; }
+float GetAlpha(IWindow_s005e_2470* w);                 // 0x00805040 (SPUIHelpers::GetAlpha)
+namespace UI { namespace cWindowTransform {
+void SetScale(IWindow_s005e_2470* w, float x, float y); // 0x00808190 (SPUIHelpers::SetWindowScaleXY)
+} }
+// ---- items of slice s005e3280 end
+
+// @ 0x005e3920
+namespace SP {
+void cSPEditorVerbIcon_s005e_2470::FUN_005e3920()
+{
+  if (mAnimate) {
+    bool all = false;
+    bool flag = false;
+    if (mScaleX.mTargetValue == 0.08f || mScaleY.mTargetValue == 0.08f) {
+      flag = true;
+      if ((mScaleY.mCurrentValue == mScaleY.mTargetValue && mScaleY.mElapsedTime >= mScaleY.mDuration) &&
+          (mScaleX.mCurrentValue == mScaleX.mTargetValue && mScaleX.mElapsedTime >= mScaleX.mDuration)) {
+        all = flag;
+        SPUIHelpers::SetWindowAlpha(mWinRoot, 0.0f);
+      }
+    }
+    float f = 0.0f;
+    if (!all) {
+      f = MaxRef(mScaleX.mElapsedTime, mScaleY.mElapsedTime);
+      if (flag)
+        f = 0.7f - f;
+    }
+    if (!mIsVisible)
+      return;
+    mWinRoot->SetFlag(1, true);
+    if (mDirection == 0xe816f049 || mDirection == 0x3eb432) {
+      if (all) {
+        UI::cWindowTransform::SetScale(mWinRoot, 0.08f, 1.0f);
+        mScaleX.mInitialValue = 0.08f;
+        mScaleX.mCurrentValue = 0.08f;
+        mScaleX.mDuration = 0.7f;
+        mScaleX.mOverShoot = 0.1f;
+        mScaleX.mDampenPercent = 0.5f;
+        mScaleX.mTargetValue = 1.0f;
+        mScaleX.mElapsedTime = 0.0f;
+        mScaleY.mInitialValue = 1.0f;
+        mScaleY.mCurrentValue = 1.0f;
+        mScaleY.mTargetValue = 1.0f;
+      } else {
+        mScaleX.mElapsedTime = f;
+        mScaleX.mTargetValue = 1.0f;
+        mScaleX.mInitialValue = 0.08f;
+        mScaleY.mInitialValue = 1.0f;
+        mScaleY.mCurrentValue = 1.0f;
+        mScaleY.mTargetValue = 1.0f;
+      }
+      mScaleY.mDampenPercent = 0.0f;
+      mScaleY.mOverShoot = 0.0f;
+      mScaleY.mDuration = 0.0f;
+      mScaleY.mElapsedTime = 0.0f;
+    } else {
+      if (all) {
+        UI::cWindowTransform::SetScale(mWinRoot, 1.0f, 0.08f);
+        mScaleX.mInitialValue = 1.0f;
+        mScaleX.mCurrentValue = 1.0f;
+        mScaleX.mTargetValue = 1.0f;
+        mScaleX.mDuration = 0.0f;
+        mScaleX.mOverShoot = 0.0f;
+        mScaleX.mDampenPercent = 0.0f;
+        mScaleX.mElapsedTime = 0.0f;
+        mScaleY.mTargetValue = 1.0f;
+        mScaleY.mDuration = 0.7f;
+        mScaleY.mOverShoot = 0.1f;
+        mScaleY.mInitialValue = 0.08f;
+        mScaleY.mCurrentValue = 0.08f;
+        mScaleY.mDampenPercent = 0.5f;
+        mScaleY.mElapsedTime = 0.0f;
+      } else {
+        mScaleX.mInitialValue = 1.0f;
+        mScaleX.mCurrentValue = 1.0f;
+        mScaleX.mTargetValue = 1.0f;
+        mScaleX.mDuration = 0.0f;
+        mScaleX.mOverShoot = 0.0f;
+        mScaleX.mDampenPercent = 0.0f;
+        mScaleX.mElapsedTime = 0.0f;
+      }
+    }
+    float g = GetAlpha(mWinRoot);
+    if (all) {
+      mIconAlpha.mInitialValue = g;
+      mIconAlpha.mCurrentValue = g;
+      mIconAlpha.mMiddleValue = 1.0f;
+      mIconAlpha.mEndValue = 1.0f;
+      mIconAlpha.mDuration = 0.7f;
+      mIconAlpha.mMiddleStart = 0.75f;
+      mIconAlpha.mMiddleEnd = 0.75f;
+      mIconAlpha.mElapsedTime = 0.0f;
+    } else {
+      mIconAlpha.mEndValue = 1.0f;
+      mIconAlpha.mMiddleValue = 1.0f;
+      mIconAlpha.mElapsedTime = f;
+      mIconAlpha.mInitialValue = 0.0f;
+    }
+  } else {
+    mState = 3;
+    if (mIsVisible && mWinRoot)
+      mWinRoot->SetFlag(1, true);
+  }
+}
+}  // namespace SP
+
+// @ 0x005e3d40
+namespace SP {
+void cSPEditorVerbIcon_s005e_2470::FUN_005e3d40()
+{
+  mState = 2;
+  FUN_005e3920();
+}
+}  // namespace SP
+
+// @ 0x005e3d50
+namespace SP {
+void cSPEditorVerbIcon_s005e_2470::Disappear()
+{
+  if (mAnimate) {
+    bool all = false;
+    bool flag = false;
+    if (mScaleX.mTargetValue == 1.0f || mScaleY.mTargetValue == 1.0f) {
+      flag = true;
+      if ((mScaleY.mCurrentValue == mScaleY.mTargetValue && mScaleY.mElapsedTime >= mScaleY.mDuration) &&
+          (mScaleX.mCurrentValue == mScaleX.mTargetValue && mScaleX.mElapsedTime >= mScaleX.mDuration))
+        all = flag;
+    }
+    float f = 0.0f;
+    if (!all) {
+      f = MaxRef(mScaleX.mElapsedTime, mScaleY.mElapsedTime);
+      if (flag)
+        f = 0.7f - f;
+    }
+    mState = 0;
+    if (mIsVisible) {
+      float a = mWinRoot ? SPUIHelpers::GetWindowScaleX(mWinRoot) : 1.0f;
+      float b = mWinRoot ? SPUIHelpers::GetWindowScaleY(mWinRoot) : 1.0f;
+      if (mDirection == 0xe816f049 || mDirection == 0x3eb432) {
+        if (all) {
+          mScaleX.mInitialValue = a;
+          mScaleX.mCurrentValue = a;
+          mScaleX.mTargetValue = 0.08f;
+          mScaleX.mOverShoot = 0.1f;
+          mScaleX.mDuration = 0.7f;
+          mScaleX.mDampenPercent = 0.5f;
+          mScaleX.mElapsedTime = 0.0f;
+        } else {
+          mScaleX.mTargetValue = 0.08f;
+          mScaleX.mElapsedTime = f;
+          mScaleX.mInitialValue = 1.0f;
+        }
+        mScaleY.mDampenPercent = 0.0f;
+        mScaleY.mOverShoot = 0.0f;
+        mScaleY.mDuration = 0.0f;
+        mScaleY.mTargetValue = b;
+        mScaleY.mCurrentValue = b;
+        mScaleY.mInitialValue = b;
+        mScaleY.mElapsedTime = 0.0f;
+      } else if (all) {
+        mScaleX.mInitialValue = a;
+        mScaleX.mCurrentValue = a;
+        mScaleX.mTargetValue = a;
+        mScaleX.mDuration = 0.0f;
+        mScaleX.mOverShoot = 0.0f;
+        mScaleX.mDampenPercent = 0.0f;
+        mScaleX.mElapsedTime = 0.0f;
+        mScaleY.mInitialValue = b;
+        mScaleY.mCurrentValue = b;
+        mScaleY.mTargetValue = 0.08f;
+        mScaleY.mOverShoot = 0.1f;
+        mScaleY.mDuration = 0.7f;
+        mScaleY.mDampenPercent = 0.5f;
+        mScaleY.mElapsedTime = 0.0f;
+      } else {
+        mScaleY.mTargetValue = 0.08f;
+        mScaleY.mElapsedTime = f;
+        mScaleX.mInitialValue = a;
+        mScaleX.mCurrentValue = a;
+        mScaleX.mTargetValue = a;
+        mScaleX.mDuration = 0.0f;
+        mScaleX.mOverShoot = 0.0f;
+        mScaleX.mDampenPercent = 0.0f;
+        mScaleX.mElapsedTime = 0.0f;
+      }
+      float g = GetAlpha(mWinRoot);
+      if (all) {
+        mIconAlpha.mInitialValue = g;
+        mIconAlpha.mCurrentValue = g;
+        mIconAlpha.mMiddleValue = 1.0f;
+        mIconAlpha.mMiddleStart = 0.25f;
+        mIconAlpha.mMiddleEnd = 0.25f;
+        mIconAlpha.mEndValue = 0.0f;
+        mIconAlpha.mDuration = 0.7f;
+        mIconAlpha.mElapsedTime = 0.0f;
+      } else {
+        mIconAlpha.mEndValue = 0.0f;
+        mIconAlpha.mMiddleValue = 1.0f;
+        mIconAlpha.mElapsedTime = f;
+        mIconAlpha.mInitialValue = 1.0f;
+      }
+    }
+    if (all) {
+      float t = mLevel.mCurrentValue;
+      mLevel.mInitialValue = t;
+      mLevel.mCurrentValue = t;
+      mLevel.mTargetValue = 0.0f;
+      mLevel.mDuration = 0.7f;
+      mLevel.mElapsedTime = 0.0f;
+    } else {
+      mLevel.mTargetValue = 0.0f;
+      mLevel.mElapsedTime = f;
+    }
+  } else {
+    mState = 1;
+    if (mIsVisible && mWinRoot)
+      mWinRoot->SetFlag(1, false);
+  }
 }
 }  // namespace SP
 

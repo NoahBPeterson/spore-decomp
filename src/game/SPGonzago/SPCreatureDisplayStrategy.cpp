@@ -1025,6 +1025,285 @@ extern "C" EStr* FUN_00b6b4c0(EStr* result, void* obj) throw(...)
     return result;
 }
 
+// ---- items of slice s00d2aec0 begin (TODO(rewrite): local stubs, replace by canonical classes)
+// s00d2aec0 is otherwise compiled in its own slice; these six UI/posse helpers live next to this file's
+// cCreatureDisplayStrategy code.  Stand-in classes carry the slice's tag so they cannot collide with the
+// canonical headers (cSPUIPosse, cSPUILayout).
+struct Vec4_s00d2aec0 {
+    float x, y, z, w;
+};
+
+extern "C" void FUN_00b69930(void* pOwner, float ratio, int flag);       // 0x00b69930
+struct cSimBlob_s00d2aec0 {
+    float NodeRatio();                                                  // 0x00bfc490
+    uint8_t pad04[0x20];                                                // sizeof == 0x20
+};
+struct cSimBarHost_s00d2aec0 {
+    uint8_t pad00[0x5a8];
+    cSimBlob_s00d2aec0 mSim;                                            // +0x5a8
+};
+
+extern "C" char g_15a5538[];                                            // 0x015a5538
+
+struct cUIWindow_s00d2aec0 {
+    virtual void V00(); virtual void V01(); virtual void V02(); virtual void V03();
+    virtual void V04(); virtual void V05(); virtual void V06(); virtual void V07();
+    virtual void V08(); virtual void V09(); virtual void V10(); virtual void V11();
+    virtual void V12();
+    virtual Vec4_s00d2aec0* GetRect();                                  // +0x34
+    virtual void V14(); virtual void V15(); virtual void V16(); virtual void V17();
+    virtual void V18(); virtual void V19(); virtual void V20(); virtual void V21();
+    virtual void V22(); virtual void V23();
+    virtual void SetRect(Vec4_s00d2aec0* pRect);                        // +0x60
+    virtual void V25(); virtual void V26(); virtual void V27();
+    virtual void V28(); virtual void V29(); virtual void V30();
+    virtual void SetSelected(bool selected, bool animate);              // +0x7c
+};
+struct cUIWindowHost_s00d2aec0 {
+    void* FindWindowByID(uint32_t id);                                  // 0x00e012b0
+};
+struct cPosseUIState_s00d2aec0 {
+    uint8_t pad00[0xdc];
+    uint8_t mVisibleFlag;                                               // +0xdc
+};
+extern cPosseUIState_s00d2aec0* g_pPosseUIState;                        // 0x0169e294
+
+struct cCreatureDisplayStrategyA_s00d2aec0 {
+    uint8_t pad00[0x58];
+    cUIWindowHost_s00d2aec0* mpPosseUI;                                 // +0x58
+    void SetPosseWindowState(uint32_t id, bool visible);
+};
+
+extern bool FUN_00809970();                                             // 0x00809970
+extern "C" const float g_01687a00;                                      // 0x01687a00
+extern "C" const float g_01687a0c;                                      // 0x01687a0c
+extern "C" const float g_01687a10;                                      // 0x01687a10
+struct cTriggerMgrState_s00d2aec0 {
+    uint8_t pad00[0x2c];
+    int32_t mState;                                                     // +0x2c
+};
+cTriggerMgrState_s00d2aec0* FUN_00b3d4d0();                             // 0x00b3d4d0
+struct IToggleWindow_s00d2aec0 {
+    virtual void V00(); virtual void V04();
+    virtual void Show(int animate);                                     // +0x08
+    virtual void Hide(int animate);                                     // +0x0c
+    virtual bool IsVisible();                                           // +0x10
+};
+struct cTimerVisTarget_s00d2aec0 {
+    uint8_t pad00[0x5a8];
+    cSimBlob_s00d2aec0 mSim;                                            // +0x5a8
+    uint8_t pad5c8[0xb5e - 0x5c8];
+    uint8_t mSuppressed;                                                // +0xb5e
+};
+struct cCreatureDisplayStrategyC_s00d2aec0 {
+    uint8_t pad00[0x188];
+    IToggleWindow_s00d2aec0* mpTimerA;                                  // +0x188
+    IToggleWindow_s00d2aec0* mpTimerB;                                  // +0x18c
+    void UpdateTimerVisibility(cTimerVisTarget_s00d2aec0* pTarget);
+};
+
+struct PosseItem_s00d2aec0 {
+    void* mpObject;
+    void* mpWindow;
+};
+struct PosseItemVec_s00d2aec0 {
+    PosseItem_s00d2aec0* mpBegin;                                       // +0xa4
+    PosseItem_s00d2aec0* mpEnd;                                         // +0xa8
+    uint32_t Size() const { return (uint32_t)(mpEnd - mpBegin); }
+};
+struct cSPUIPosse_s00d2aec0 {
+    virtual void V00(); virtual void V01(); virtual void V02(); virtual void V03();
+    virtual void V04(); virtual void V05(); virtual void V06(); virtual void V07();
+    virtual void V08(); virtual void V09(); virtual void V10(); virtual void V11();
+    virtual void V12(); virtual void V13(); virtual void V14(); virtual void V15();
+    virtual void V16(); virtual void V17(); virtual void V18(); virtual void V19();
+    virtual void V20(); virtual void V21(); virtual void V22(); virtual void V23();
+    virtual void V24(); virtual void V25(); virtual void V26(); virtual void V27();
+    virtual void V28(); virtual void V29(); virtual void V30(); virtual void V31();
+    virtual void V32(); virtual void V33(); virtual void V34(); virtual void V35();
+    virtual void V36(); virtual void V37(); virtual void V38(); virtual void V39();
+    virtual void V40();
+    virtual void AddItem(void* pItem);                                  // +0xa4
+    virtual void RemoveItem(void* pItem, bool animate);                 // +0xa8
+    virtual void V43(); virtual void V44(); virtual void V45(); virtual void V46();
+    virtual void V47();
+    virtual void SetSelectedItem(void* pItem);                          // +0xc0
+    uint8_t pad00[0xa4 - 4];
+    PosseItemVec_s00d2aec0 mItems;                                      // +0xa4
+    void* FindItem(void* pKey);                                         // 0x00e24c90
+};
+struct cCreatureDisplayStrategyB_s00d2aec0 {
+    uint8_t pad00[0x5c];
+    cSPUIPosse_s00d2aec0* mpPosse;                                      // +0x5c
+    void RemoveUIForPosseMember(void* pMember);
+};
+
+struct cItemRange_s00d2aec0 {
+    void** mpBegin;                                                     // +0x00
+    void** mpEnd;                                                       // +0x04
+};
+struct cNounManagerItems_s00d2aec0 {
+    cItemRange_s00d2aec0* GetItemIDRange();                             // 0x00b1f9c0
+};
+void* FUN_00b3d300();                                                   // 0x00b3d300 (GetNounManagerTerrain)
+struct cPosseItem_s00d2aec0 {
+    virtual void V00(); virtual void V01(); virtual void V02(); virtual void V03();
+    virtual void V04(); virtual void V05(); virtual void V06(); virtual void V07();
+    virtual void V08(); virtual void V09(); virtual void V10(); virtual void V11();
+    virtual void V12(); virtual void V13(); virtual void V14(); virtual void V15();
+    virtual void V16(); virtual void V17(); virtual void V18(); virtual void V19();
+    virtual void V20(); virtual void V21(); virtual void V22(); virtual void V23();
+    virtual void V24(); virtual void V25(); virtual void V26(); virtual void V27();
+    virtual void V28(); virtual void V29(); virtual void V30(); virtual void V31();
+    virtual void SetGhostState(int state, float ratio, int a, int b);   // +0x80
+    cPosseItem_s00d2aec0* Init(uint32_t layoutId);                      // 0x00e25ad0
+};
+struct cPosseMemberObj_s00d2aec0 {
+    uint8_t pad00[0x5a8];
+    cSimBlob_s00d2aec0 mSim;                                            // +0x5a8
+};
+struct cPosseSimulator_s00d2aec0 {
+    static cPosseSimulator_s00d2aec0* Instance();                       // 0x00d539d0
+    uint32_t GetMemberCount();                                          // 0x00d52e10
+};
+void* FUN_009512c0_s00d2aec0();                                         // 0x009512c0
+void* FUN_009512d0_s00d2aec0(int size, int align, const char* pName, void* pAlloc); // 0x009512d0
+extern "C" const char g_0147a458[];                                     // 0x0147a458
+extern "C" const float g_013ec4d0;                                      // 0x013ec4d0
+struct cCreatureDisplayStrategyE_s00d2aec0 {
+    uint8_t pad00[0x5c];
+    cSPUIPosse_s00d2aec0* mpPosse;                                      // +0x5c
+    void UpdatePosseItemGhosts();
+};
+
+struct cSPUILayoutBar_s00d2aec0 {
+    virtual void V00(); virtual void V04();
+    virtual void Release();                                             // +0x08
+    void Shutdown(int a);                                               // 0x00811ad0
+    cUIWindow_s00d2aec0* FindWindowByIDPair(uint32_t id, int a);        // 0x008105b0
+};
+struct cCreatureTimerBar_s00d2bc90 {
+    uint8_t mVisible;                                                   // +0x00
+    uint8_t pad01[3];
+    cSPUILayoutBar_s00d2aec0* mpLayout;                                 // +0x04
+    void SetVisibility(bool visible);
+};
+// ---- items of slice s00d2aec0 end
+
+// @ 0x00d2b6b0
+void __stdcall RefreshSimBar(cSimBarHost_s00d2aec0* pOwner)
+{
+    FUN_00b69930(pOwner, pOwner->mSim.NodeRatio(), 0);
+}
+
+// @ 0x00d2b6e0
+void cCreatureDisplayStrategyA_s00d2aec0::SetPosseWindowState(uint32_t id, bool visible)
+{
+    if (!mpPosseUI)
+        return;
+    cUIWindow_s00d2aec0* w = (cUIWindow_s00d2aec0*)mpPosseUI->FindWindowByID(id);
+    if (!w)
+        return;
+    w->SetSelected(true, visible);
+    if (id == 0x6455b55u)
+        g_pPosseUIState->mVisibleFlag = (uint8_t)visible;
+}
+
+// @ 0x00d2b720
+void cCreatureDisplayStrategyC_s00d2aec0::UpdateTimerVisibility(cTimerVisTarget_s00d2aec0* pTarget)
+{
+    if (pTarget->mSuppressed == 0)
+    {
+        cTriggerMgrState_s00d2aec0* pTrig = FUN_00b3d4d0();
+        if (pTrig->mState != 1 && pTrig->mState != 2 && !FUN_00809970())
+        {
+            cSimBlob_s00d2aec0* pSim = &pTarget->mSim;
+            if (pSim->NodeRatio() * g_01687a00 < g_01687a10)
+            {
+                if (mpTimerA->IsVisible())
+                    mpTimerA->Hide(0);
+                if (!mpTimerB->IsVisible())
+                    mpTimerB->Show(0);
+            }
+            else if (pSim->NodeRatio() * g_01687a00 < g_01687a0c)
+            {
+                if (!mpTimerA->IsVisible())
+                    mpTimerA->Show(0);
+                if (mpTimerB->IsVisible())
+                    mpTimerB->Hide(0);
+            }
+            else
+            {
+                if (mpTimerA->IsVisible())
+                    mpTimerA->Hide(0);
+                if (mpTimerB->IsVisible())
+                    mpTimerB->Hide(0);
+            }
+            return;
+        }
+    }
+    if (mpTimerA->IsVisible())
+        mpTimerA->Hide(0);
+    if (mpTimerB->IsVisible())
+        mpTimerB->Hide(0);
+}
+
+// @ 0x00d2b8f0
+void cCreatureDisplayStrategyB_s00d2aec0::RemoveUIForPosseMember(void* pMember)
+{
+    if (!mpPosse)
+        return;
+    void* pItem = mpPosse->FindItem(pMember);
+    if (!pItem)
+        return;
+    mpPosse->RemoveItem(pItem, true);
+    if (mpPosse->mItems.Size() != 0)
+        return;
+    mpPosse->SetSelectedItem(0);
+}
+
+// @ 0x00d2b950
+void cCreatureDisplayStrategyE_s00d2aec0::UpdatePosseItemGhosts()
+{
+    if (!mpPosse)
+        return;
+
+    cItemRange_s00d2aec0* pRange = ((cNounManagerItems_s00d2aec0*)FUN_00b3d300())->GetItemIDRange();
+    void** it = pRange->mpBegin;
+    void** end = pRange->mpEnd;
+    if (it != end)
+    {
+        do
+        {
+            cPosseMemberObj_s00d2aec0* pMember = (cPosseMemberObj_s00d2aec0*)*it;
+            cPosseItem_s00d2aec0* pItem = (cPosseItem_s00d2aec0*)mpPosse->FindItem(pMember);
+            if (pItem)
+                pItem->SetGhostState(0x3d99162, pMember->mSim.NodeRatio() * g_013ec4d0, 1, 1);
+            ++it;
+        } while (it != end);
+    }
+
+    if (mpPosse->mItems.Size() >= cPosseSimulator_s00d2aec0::Instance()->GetMemberCount())
+        return;
+
+    void* pMem = FUN_009512d0_s00d2aec0(0x14c, 4, g_0147a458, FUN_009512c0_s00d2aec0());
+    cPosseItem_s00d2aec0* pNew = pMem ? ((cPosseItem_s00d2aec0*)pMem)->Init((unsigned)g_15a5538) : 0;
+    mpPosse->AddItem(pNew);
+    mpPosse->SetSelectedItem((void*)1);
+}
+
+// @ 0x00d2bc90
+void cCreatureTimerBar_s00d2bc90::SetVisibility(bool visible)
+{
+    mVisible = visible;
+    if (!visible)
+    {
+        mpLayout->FindWindowByIDPair(0x738ff863u, 1)->SetSelected(true, false);
+        mpLayout->FindWindowByIDPair(0x738ff864u, 1)->SetSelected(true, false);
+        mpLayout->FindWindowByIDPair(0x738ff865u, 1)->SetSelected(true, false);
+    }
+}
+
 // @ 0x00d2bd00
 void cCreatureTimerBar::Update(cAvatar* pAvatar, void* pCreature)
 {

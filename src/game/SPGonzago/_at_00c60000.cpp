@@ -2872,6 +2872,73 @@ void PathObj::Fn64940(void* h)
     *(int*)((char*)this + 0x20) = p[2];
 }
 
+// ---- items of slice s00c64db0 (position/orientation refresh) begin
+struct Vec3_ { float x, y, z; };
+struct Quat_ { float x, y, z, w; };
+struct Mat3_ { float m[9]; };
+Quat_* __cdecl QuaternionFromFacingAndUp(Quat_* out, const Vec3_* facing, const Vec3_* up);  // 0x0069b600
+Mat3_& __cdecl QuaternionToMatrix(Mat3_& out, const Quat_& q);                                // 0x004a9b40
+bool __cdecl NotEqual(const void* a, const void* b);                                          // 0x0041dd90
+struct cTargetObject {
+    virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03(); virtual void v04();
+    virtual void v05(); virtual void v06(); virtual void v07(); virtual void v08(); virtual void v09();
+    virtual void v0a();
+    virtual const Vec3_* GetPosition();                                // +0x2c
+    virtual const Quat_* GetOrientation();                             // +0x30
+};
+struct cOutSub {
+    virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03(); virtual void v04();
+    virtual void v05(); virtual void v06(); virtual void v07(); virtual void v08(); virtual void v09();
+    virtual void v0a(); virtual void v0b(); virtual void v0c(); virtual void v0d();
+    virtual void SetPosition(const Vec3_* p);                          // +0x38
+    virtual void SetOrientation(const Quat_* q);                       // +0x3c
+};
+struct cFlagsBlock { char pad[4]; unsigned mFlags; };                  // +0x04
+struct cArrowMorphHandle {
+    char pad0[0x34];
+    cOutSub* mpOutVtbl;                                                // placeholder (the sub-object lives at +0x34)
+    void UpdatePosition();                                             // 0x00c64db0
+    void UpdateOrientation();                                          // 0x00c64f00
+    void Refresh(cTargetObject* target);                               // 0x00c65780
+};
+#define MF(T, off) (*(T*)((char*)this + (off)))
+#define SUB() ((cOutSub*)((char*)this + 0x34))
+static inline void Rotate(const Mat3_* m, Vec3_& v)
+{
+    float x = v.x, y = v.y, z = v.z;
+    v.x = z * m->m[6] + y * m->m[3] + x * m->m[0];
+    v.y = z * m->m[7] + y * m->m[4] + x * m->m[1];
+    v.z = z * m->m[8] + y * m->m[5] + x * m->m[2];
+}
+struct cPosSub2 {
+    virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03(); virtual void v04();
+    virtual void v05(); virtual void v06(); virtual void v07(); virtual void v08(); virtual void v09();
+    virtual void v0a();
+    virtual const Vec3_* GetPosition();                                // +0x2c
+};
+struct cPosObject2 { char pad[0x34]; cPosSub2 mSub; };
+struct cObjectList2 { cPosObject2** mpBegin; cPosObject2** mpEnd; };
+struct cPosList2 { Vec3_* mpBegin; Vec3_* mpEnd; };
+// ---- items of slice s00c64db0 end
+
+// @ 0x00c649b0 ?PositionsChanged@@YA_NAAUcObjectList2@@AAUcPosList2@@@Z
+bool __cdecl PositionsChanged(cObjectList2& objs, cPosList2& saved)
+{
+    int n = (int)(saved.mpEnd - saved.mpBegin);
+    if (n != (int)(objs.mpEnd - objs.mpBegin))
+        return true;
+    int i = 0;
+    if (n > 0) {
+        do {
+            const Vec3_& s = saved.mpBegin[i];
+            const Vec3_* p = objs.mpBegin[i]->mSub.GetPosition();
+            if (s.x != p->x || s.y != p->y || s.z != p->z)
+                return true;
+        } while (++i < (int)(saved.mpEnd - saved.mpBegin));
+    }
+    return false;
+}
+
 // @ 0x00c64a70
 bool __thiscall A::Contains(int key)
 {
@@ -2929,6 +2996,110 @@ Object_s00c6_4bf0::Object_s00c6_4bf0()
 {
     SetTypeName(g_TypeName_s00c6_4bf0);
 }
+
+// @ 0x00c64db0 ?UpdatePosition@cArrowMorphHandle@@QAEXXZ
+void cArrowMorphHandle::UpdatePosition()
+{
+    float s = MF(float, 0x17c);
+    Vec3_ p;
+    p.x = MF(float, 0x150) + MF(float, 0x15c) * s;
+    p.y = MF(float, 0x154) + MF(float, 0x160) * s;
+    p.z = MF(float, 0x158) + MF(float, 0x164) * s;
+    if (MF(char, 0x118) & 2)
+        Rotate((const Mat3_*)((char*)this + 0x12c), p);
+    float k = MF(float, 0x128);
+    Vec3_ out;
+    out.x = MF(float, 0x11c) + k * p.x;
+    out.y = MF(float, 0x120) + k * p.y;
+    out.z = MF(float, 0x124) + k * p.z;
+    SUB()->SetPosition(&out);
+}
+
+// @ 0x00c64f00 ?UpdateOrientation@cArrowMorphHandle@@QAEXXZ
+void cArrowMorphHandle::UpdateOrientation()
+{
+    Vec3_ facing = { MF(float, 0x15c), MF(float, 0x160), MF(float, 0x164) };
+    Vec3_ up = { MF(float, 0x168), MF(float, 0x16c), MF(float, 0x170) };
+    if (MF(char, 0x118) & 2) {
+        Rotate((const Mat3_*)((char*)this + 0x12c), facing);
+        Rotate((const Mat3_*)((char*)this + 0x12c), up);
+    }
+    Quat_ q;
+    QuaternionFromFacingAndUp(&q, &facing, &up);
+    SUB()->SetOrientation(&q);
+}
+
+// ---- items of slice s00c650d0 (quaternion-rotated plane test) begin
+struct Plane_s00c650d0 { float nx, ny, nz, d; };
+extern "C" __declspec(dllimport) int __stdcall QueryPerformanceCounter(long long* out);
+extern "C" void __stdcall FUN_0093a480(void* p, int flag);
+struct Tester_s00c650d0 {
+    char      pad0[8];
+    bool      mHit;          // +0x08
+    void*     mpOwner;       // +0x0c
+    int       mLim[4];       // +0x10
+    char      pad1[0x08];
+    long long mDeadline;     // +0x28
+    Plane_s00c650d0* mpBegin;// +0x30
+    Plane_s00c650d0* mpEnd;  // +0x34
+    char      pad2[0x0c];
+    float     qx, qy, qz, qw; // +0x44
+
+    Vec3* Test(Vec3* out, const Vec3* in);
+};
+// @ 0x00c650d0
+Vec3* Tester_s00c650d0::Test(Vec3* out, const Vec3* in)
+{
+    int* lim = mLim;
+    out->x = in->x;
+    out->y = in->y;
+    out->z = in->z;
+    if (mLim[0] | mLim[1]) {
+        long long now;
+        QueryPerformanceCounter(&now);
+        now = mDeadline - now;
+        if (now < 0)
+            return out;
+    }
+    bool found = false;
+    Vec3 r;
+    int n = (int)(mpEnd - mpBegin);
+    if (n > 0) {
+        float a = qx, b = qy, c = qz, d = qw;
+        float ba = b * a, cb = c * b, aa = a * a, bb = b * b, cc = c * c;
+        float ca = c * a, da = d * a, db = d * b, dc = d * c;
+        float m01 = ba - dc, m02 = db + ca, m00 = 1.0f - (cc + bb) * 2.0f;
+        float m10 = cb - da, m12 = da + cb, m22 = 1.0f - (bb + aa) * 2.0f;
+        float m11 = 1.0f - (cc + aa) * 2.0f;
+        float m20 = dc + ba, m21 = ca - db;
+        float inx = in->x, iny = in->y, inz = in->z;
+        const Plane_s00c650d0* p = mpBegin;
+        for (int i = 0; i < n; i++, p++) {
+            float x = p->nx, y = p->ny, z = p->nz;
+            r.x = (z * m02 + y * m01) * 2.0f + x * m00;
+            r.y = (x * m20 + z * m10) * 2.0f + y * m11;
+            r.z = (x * m21 + y * m12) * 2.0f + z * m22;
+            if (inz * r.z + inx * r.x + iny * r.y > p->d) {
+                found = true;
+                if (mHit)
+                    *out = r;
+                break;
+            }
+        }
+    }
+    mHit |= !found;
+    if (out->x == in->x && out->y == in->y && out->z == in->z) {
+        lim[0] = 0;
+        lim[1] = 0;
+        lim[2] = 0;
+        lim[3] = 0;
+        return out;
+    }
+    if (!(lim[0] | lim[1]) && mpOwner)
+        FUN_0093a480(mpOwner, 1);
+    return out;
+}
+// ---- items of slice s00c650d0 end
 
 // @ 0x00c653e0
 void __fastcall FUN_00c653e0(void* self)
@@ -2992,6 +3163,78 @@ void __fastcall FUN_00c65540(void* self)
   FUN_00c8a420(sub);
   FUN_00b184c0(self);
 }
+
+// ---- items of slice s00c65610 (rotated-axis position offset) begin
+struct cSub_s00c65610 {
+    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4();
+    virtual void v5(); virtual void v6(); virtual void v7(); virtual void v8(); virtual void v9();
+    virtual void v10(); virtual void v11(); virtual void v12(); virtual void v13();
+    virtual void SetPosition(const Vector3& p);
+};
+struct cMover2_s00c65610 {
+    void Apply();
+};
+// @ 0x00c65610
+void cMover2_s00c65610::Apply()
+{
+    float t = MF(float, 0x1b0) * MF(float, 0x1a8) + MF(float, 0x1ac);
+    Vector3 tmp;
+    Quaternion q = MF(Quaternion, 0x198);
+    Vector3& axis = *(Vector3*)Vec4Transform(&tmp, &gReferenceUp, &q);
+    Vector3 d;
+    d.y = axis.y * t;
+    d.x = t * axis.x;
+    d.z = axis.z * t;
+    Vector3 p;
+    p.x = MF(float, 0x18c) + d.x;
+    p.y = MF(float, 0x190) + d.y;
+    p.z = MF(float, 0x194) + d.z;
+    ((cSub_s00c65610*)((char*)this + 0x34))->SetPosition(p);
+}
+// ---- items of slice s00c65610 end
+
+// ---- items of slice s00c656c0 (model load) begin
+typedef unsigned int u32_s00c656c0;
+struct cModelData_s00c656c0 {
+    char pad[4];
+    u32_s00c656c0 mFlags;                                                // +0x04
+    char pad8[0x44 - 8];
+    u32_s00c656c0 mBits[2];                                              // +0x44
+    Vec3_ mPos;                                                          // +0x4c
+};
+struct cModelBase_s00c656c0 { void __thiscall EnableFlag(char f); };      // 0x00c64b50 ret 4
+struct cModelHolder {
+    char pad[0x9c];
+    cModelData_s00c656c0* mpData;                                        // +0x9c
+    char pad_a0[0xe0 - 0xa0];
+    char mClearBit0;                                                     // +0xe0
+    char mFlag;                                                          // +0xe1
+    char __thiscall LoadModel(void* arg);                                // 0x00c8a550 ret 4
+    char Load(void* arg);                                                // 0x00c656c0
+};
+// @ 0x00c656c0 ?Load@cModelHolder@@QAEDPAX@Z
+char cModelHolder::Load(void* arg)
+{
+    char ok = LoadModel(arg);
+    cModelData_s00c656c0* d = mpData;
+    if (d) {
+        if (mClearBit0)
+            d->mFlags &= ~1u;
+        void* mm = SP::ModelManager();
+        d = mpData;
+        u32_s00c656c0 idx = (*(u32_s00c656c0(__thiscall*)(void*, int, int))((*(void***)mm)[0x28 / 4]))(mm, 0x6669387, 0);
+        if (idx < 0x40)
+            d->mBits[idx >> 5] |= 1u << (idx & 0x1f);
+        mpData->mFlags |= 2;
+        cModelData_s00c656c0* d2 = mpData;
+        void* base = (char*)this - 0x34;
+        Vec3_ tmp;
+        d2->mPos = *(Vec3_*)FUN_00eedba0(&tmp, base);
+        ((cModelBase_s00c656c0*)base)->EnableFlag(mFlag);
+    }
+    return ok;
+}
+// ---- items of slice s00c656c0 end
 
 // @ 0x00c658e0
 void __thiscall A::SetPos(float* p)
@@ -4283,6 +4526,114 @@ cNanoDrone::~cNanoDrone()
         mp1d0 = 0;
     }
 }
+
+// ---- items of slice s00c69420 (behaviour-tree refresh/reset) begin
+typedef unsigned int u32_s00c69420;
+extern "C" char g_1693e34[];    // 0x01693e34 one-time init flag
+extern "C" char g_1593930[];    // 0x01593930
+extern "C" float g_13f9428;     // 0x013f9428 float
+extern "C" char g_146a6f4[];    // 0x0146a6f4 "Simulator/cBehaviorTreeData"
+bool __cdecl Grid_HasValidIndex(void* q);                                     // 0x00bc8fa0
+void __cdecl Grid_ResetEntry(double t, char* a, char* b, char* c, u32_s00c69420 d, u32_s00c69420 e); // 0x00bc86e0
+void* __cdecl FUN_00b3d230();                                                 // 0x00b3d230
+struct cGameTimeManager_s00c69420 { __int64 GetTime(); };                     // 0x00b316c0
+cGameTimeManager_s00c69420* __cdecl GameTimeManager();                        // 0x00b3d380
+void* __cdecl EAAllocate(u32_s00c69420 size, const char* tag, int a, int b, int c, int d); // 0x00f473a0
+struct cVarListEditor_s00c69420 {
+    cVarListEditor_s00c69420* __thiscall Construct();                         // 0x00bcb2a0
+    void __thiscall SetListObject(void* v);                                    // 0x00bcb660 ret 4
+    void __thiscall Reset();                                                   // 0x00bcb3d0
+    void __thiscall ReadFrom(void* s);                                         // 0x00bc9ac0 ret 4
+    void* mpRoot;                                                              // +0x000
+    char pad4[0x5e8 - 4];
+    u32_s00c69420 m5e8;                                                        // +0x5e8
+    char pad5ec[0x5fc - 0x5ec];
+    u32_s00c69420 m5fc;                                                        // +0x5fc
+    char pad600[0x670 - 0x600];
+};
+struct cSimObject_s00c69420 {
+    char pad0[0x1d0];
+    cVarListEditor_s00c69420* mpTree;                                          // +0x1d0
+    int mTreeMode;                                                             // +0x1d4
+
+    void RefreshTree();                                                        // 0x00c69600
+    void ResetTree();                                                          // 0x00c69540
+};
+// @ 0x00c69540 ?ResetTree@cSimObject@@QAEXXZ
+void cSimObject_s00c69420::ResetTree()
+{
+    cVarListEditor_s00c69420* t = mpTree;
+    if (!t || !t->mpRoot)
+        return;
+    if (!FUN_00b3d230())
+        return;
+    if (!GameTimeManager())
+        return;
+    unsigned __int64 now = (unsigned __int64)GameTimeManager()->GetTime();
+    double d = (double)now;
+    t = mpTree;
+    Grid_ResetEntry(d * g_13f9428, (char*)t->mpRoot, (char*)this, (char*)t + 0x1d0, t->m5e8, t->m5fc);
+    mpTree->Reset();
+}
+
+// @ 0x00c69600 ?RefreshTree@cSimObject@@QAEXXZ
+void cSimObject_s00c69420::RefreshTree()
+{
+    if (!g_1693e34[0]) {
+        g_1693e34[0] = 1;
+        Grid_HasValidIndex(g_1593930);
+    }
+    ResetTree();
+    if (!mpTree) {
+        void* mem = EAAllocate(0x670, g_146a6f4, 0, 0, 0, 0);
+        mpTree = mem ? ((cVarListEditor_s00c69420*)mem)->Construct() : 0;
+    }
+    mpTree->SetListObject(g_1593930);
+    switch (mTreeMode) {
+    case 0:
+        mpTree->m5fc |= 1;
+        break;
+    case 1:
+        mpTree->m5fc |= 2;
+        break;
+    }
+}
+// ---- items of slice s00c69420 end
+
+// ---- items of slice s00c69760 (owner assignment) begin
+extern "C" void __cdecl FUN_01186577(...);
+struct il2c_vc0_s00c69760 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual int s3(int);
+};
+struct C_00b18550 { int FUN_00b18550(unsigned int); };
+struct C_00c69600 { void FUN_00c69600(); };
+// @ 0x00c69760
+extern "C" void __fastcall FUN_00c69760(char* self, int edx_unused, int a4, int a8)
+{
+    int t1004;
+    int t1007;
+    int t1008;
+    int t1012;
+    int t1016;
+    t1004 = (int)((int)(self));
+    if ((int)(a4) != (int)0) {
+        t1007 = (int)((int)(a4));
+        t1008 = (int)((il2c_vc0_s00c69760*)(t1007))->s3((int)((int)&FUN_01186577));
+        _ReadWriteBarrier();
+        if (t1008 != (int)0) {
+            t1012 = (int)(t1004);
+            *(int*)((char*)(t1004) + 468) = (int)((int)(a8));
+            ((C_00c69600*)(t1012))->FUN_00c69600();
+            t1016 = (int)(t1004);
+            t1008 = (int)((C_00b18550*)(t1016))->FUN_00b18550((unsigned int)((int)(a4)));
+        }
+    }
+    return;
+}
+// ---- items of slice s00c69760 end
 
 // @ 0x00c697a0
 void Owner_s00c6_97a0::Teardown()

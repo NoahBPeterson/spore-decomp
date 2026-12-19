@@ -227,3 +227,49 @@ void C_803140::Dtor()
   *(void**)(p + 4) = (void*)g_13eb938;
   *(void**)p = (void*)g_13eb938;
 }
+
+// ---- items of slice s00831810 begin (stand-in for the console object)
+extern "C" char g_141a82c[];   // 0x0141a82c
+extern "C" char g_141a830[];   // 0x0141a830
+extern "C" char g_13ef094[];   // 0x013ef094
+struct DebugConsole_s008320d0 {
+  void* vptr0;       // +0x000
+  void* vptr4;       // +0x004
+  uint32_t r8;       // +0x008
+  void* mpAlloc;     // +0x00c
+  char pad10[0x200]; // +0x010..+0x210
+  void* mpText;      // +0x210
+  DebugConsole_s008320d0* Ctor();  // 0x008320d0
+};
+
+// @ 0x008320d0
+DebugConsole_s008320d0* DebugConsole_s008320d0::Ctor()
+{
+  DebugConsole_s008320d0* self = this;
+  self->vptr4 = (void*)g_13ef094;
+  self->r8 = 0;
+  void* p = (char*)self + 0x10;
+  self->vptr0 = (void*)g_141a830;
+  self->vptr4 = (void*)g_141a82c;
+  self->mpAlloc = p;
+  if (p) {
+    *(uint32_t*)p = 0x86421357;
+    void* q = self->mpAlloc;
+    *(uint32_t*)((char*)q + 4) = 0x1f0;
+    q = self->mpAlloc;
+    *(uint32_t*)((char*)q + 0x14) = 0;
+    *(uint32_t*)((char*)q + 0x10) = 8;
+    void* e = (char*)q + 0x10;
+    void* r = self->mpAlloc;
+    *(int*)((char*)e + 8) = *(int*)((char*)r + 4) - 8;
+    *(void**)((char*)e + 0xc) = e;
+    r = self->mpAlloc;
+    *(int*)((char*)r + 8) = *(int*)((char*)r + 4) - 8;
+    r = self->mpAlloc;
+    *(void**)((char*)r + 0xc) = (char*)e + 8;
+  } else {
+    self->mpAlloc = 0;
+  }
+  self->mpText = 0;
+  return self;
+}

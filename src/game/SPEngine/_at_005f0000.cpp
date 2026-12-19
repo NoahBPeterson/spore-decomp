@@ -138,6 +138,7 @@ struct pair_s005f_7da0 {
 };
 }
 namespace eastl {
+// @ 0x005f8700  pair<Key,string16>::pair(const Key&, const string16&) -- emitted by this instantiation
 template struct pair_s005f_7da0<Key_s005f_7da0, string16>;
 }
 namespace eastl {
@@ -323,6 +324,89 @@ class cKeyMappingTable {
   bool Save();
 };
 // ---- items of slice s005f7da0 end
+
+// ---- deque support for 0x005f8840 (local stand-ins; header classes are not redefined)
+namespace EA {
+namespace Allocator {
+class ICoreAllocator_s005f_7da0 {
+ public:
+  virtual ~ICoreAllocator_s005f_7da0() {}
+  virtual void* Alloc(size_t size, const char* name, unsigned int flags);
+  virtual void* AllocFlags(size_t size, const char* name, unsigned int flags);
+};
+}  // namespace Allocator
+}  // namespace EA
+
+namespace eastl {
+template <typename T>
+inline const T& max_alt(const T& a, const T& b) {
+  return a < b ? b : a;
+}
+
+struct core_allocator_adapter {
+  EA::Allocator::ICoreAllocator_s005f_7da0* mpCoreAllocator;
+  unsigned int mnFlags;
+  void* allocate(size_t n) { return mpCoreAllocator->AllocFlags(n, 0, mnFlags); }
+};
+
+template <typename T, typename Allocator, unsigned kDequeSubarraySize>
+struct DequeIterator_s005f_7da0 {
+  T* mpCurrent;
+  T* mpBegin;
+  T* mpEnd;
+  T** mpCurrentArrayPtr;
+  void SetSubarray(T** pCurrentArrayPtr) {
+    mpCurrentArrayPtr = pCurrentArrayPtr;
+    mpBegin = *pCurrentArrayPtr;
+    mpEnd = mpBegin + kDequeSubarraySize;
+  }
+};
+
+template <typename T, typename Allocator, unsigned kDequeSubarraySize>
+struct DequeBase_s005f_7da0 { private:
+ public:
+  typedef DequeIterator_s005f_7da0<T, Allocator, kDequeSubarraySize> iterator;
+  T** mpPtrArray;          // +0x00
+  size_t mnPtrArraySize;   // +0x04
+  iterator mItBegin;       // +0x08
+  iterator mItEnd;         // +0x18
+  Allocator mAllocator;    // +0x28
+
+  T** DoAllocatePtrArray(size_t n) { return (T**)mAllocator.allocate(n * sizeof(T*)); }
+  T* DoAllocateSubarray() { return (T*)mAllocator.allocate(kDequeSubarraySize * sizeof(T)); }
+  void DoInit(size_t n);
+};
+
+// @ 0x005f8840
+template <typename T, typename Allocator, unsigned kDequeSubarraySize>
+void DequeBase_s005f_7da0<T, Allocator, kDequeSubarraySize>::DoInit(size_t n) {
+  const size_t nNewPtrArraySize = (size_t)((n / kDequeSubarraySize) + 1);
+  const size_t kMinPtrArraySize_ = 8;
+
+  const size_t bytes =
+      (static_cast<volatile size_t&>(mnPtrArraySize) = max_alt(kMinPtrArraySize_, nNewPtrArraySize + 2))
+      * sizeof(T*);
+  EA::Allocator::ICoreAllocator_s005f_7da0* const allocator = mAllocator.mpCoreAllocator;
+  mpPtrArray = static_cast<T**>(allocator->AllocFlags(bytes, 0, mAllocator.mnFlags));
+
+  T** const pPtrArrayBegin = (mpPtrArray + ((mnPtrArraySize - nNewPtrArraySize) / 2));
+  T** const pPtrArrayEnd = pPtrArrayBegin + nNewPtrArraySize;
+  T** pPtrArrayCurrent = pPtrArrayBegin;
+
+  while (pPtrArrayCurrent < pPtrArrayEnd) *pPtrArrayCurrent++ = DoAllocateSubarray();
+
+  mItBegin.SetSubarray(pPtrArrayBegin);
+  mItBegin.mpCurrent = mItBegin.mpBegin;
+
+  mItEnd.SetSubarray(pPtrArrayEnd - 1);
+  mItEnd.mpCurrent = mItEnd.mpBegin + (ptrdiff_t)(n % kDequeSubarraySize);
+}
+
+struct DequeEntry48 {
+  uint32_t mData[12];
+};
+template struct DequeBase_s005f_7da0<DequeEntry48, core_allocator_adapter, 4>;
+}  // namespace eastl
 
 // @ 0x005f8910
 cStringBlock9::~cStringBlock9()

@@ -493,6 +493,7 @@ extern void __cdecl FUN_00aea5d0(void* dst, void* src);                         
 extern float __cdecl GetStarRotationRate(void* star);                                 // 0x00c842a0
 extern float __cdecl GetStarRadius(void* star);                                       // 0x00c84120
 extern float __cdecl GetStarMass(void* star);
+extern float __cdecl FUN_00c84c60(int starType, int index);                    // 0x00c84c60
 extern float __cdecl RandomDoubleUniform();                                           // 0x00e1a5a0
 extern void* __cdecl FUN_00b3d300();                            // 0x00b3d300
 extern void* __cdecl FUN_00b1fdb0(void* mgr);                    // 0x00b1fdb0
@@ -796,6 +797,7 @@ struct cSolarSystem_s00c8_5a30 {
     vector<AutoRefCount<cCelestialBody_s00c8_5a30> > mCelestialBodies;      // +0x24
     char    pad2[0x38 - 0x30];
     AutoRefCount<cCelestialBody_s00c8_5a30> mStarBody;                      // +0x38
+    float FUN_00c84d40(int index);                                            // 0x00c84d40
     void InitComets();  // 0x00c85a30 (cSolarSystem::InitComets)
     static void InitTuning();                                    // 0x00c86640
     void InitStar(cStar_s00c8_5a30* pStar);                                 // 0x00c86760
@@ -1177,7 +1179,6 @@ public:
 
     void ActivatePtolemaicHitSpheres(bool activate);  // 0x00c86aa0 (cSolarSystem::ActivatePtolemaicHitSpheres)
     void ActivateGraphics(bool activate);  // 0x00c86c70 (cSolarSystem::ActivateGraphics)
-    void Destroy();
 
     void  ActivateHitSpheres(bool activate);            // 0x00c83fd0
     void  ActivateEffects(bool activate, float value);  // 0x00c84620
@@ -1637,6 +1638,32 @@ float __cdecl GetStarRotationRate(int type)
     return result;
 }
 
+// @ 0x00c84310
+float __cdecl GetStarTemperature(unsigned cls)
+{
+    float t = g_f01485720;
+    switch (cls) {
+    case 4:
+    case 5:
+    case 6:
+        GetFloatProperty((PropertyList_s00c8_41a0*)gStarProperties[cls], 0x38bb621, &t);
+        break;
+    case 7:
+        return GetStarTemperature(5) * 2.0f;
+    case 8:
+        return GetStarTemperature(4) + GetStarTemperature(5);
+    case 9:
+        return GetStarTemperature(5) + GetStarTemperature(6);
+    case 10:
+        return GetStarTemperature(4) * 2.0f;
+    case 11:
+        return GetStarTemperature(4) + GetStarTemperature(6);
+    case 12:
+        return GetStarTemperature(6) * 2.0f;
+    }
+    return t;
+}
+
 // @ 0x00c84420
 float __cdecl StarSpanRadius(int type)
 {
@@ -1755,6 +1782,12 @@ cSolarSystem::cSolarSystem()
     mpStar2 = 0;
 }
 }  // namespace Simulator
+
+// @ 0x00c84d40
+float cSolarSystem_s00c8_5a30::FUN_00c84d40(int index)
+{
+    return FUN_00c84c60(mpStar->GetType(), index);
+}
 
 // @ 0x00c84d60
 void SP::cSolarSystem_s00c8_4d60::UpdatePlanet(cPlanet_s00c8_4d60* planet, float dt)
@@ -2327,30 +2360,87 @@ void cSolarSystem_s00c8_6aa0::ActivateGraphics(bool activate)
     }
 }
 
-// 0x00c86e50: not byte-exact; the byte-exact version is the lifted one in match/slices/s00c86e50/s00c86e50.cpp
-void cSolarSystem_s00c8_6aa0::Destroy()
+// ---- items of slice s00c86e50 begin (lifted byte-exact source)
+struct C_005f3680_s00c86e50 { int FUN_005f3680(unsigned int, unsigned int); };
+extern "C" int __cdecl FUN_005f4e10_s00c86e50(unsigned int, unsigned int, unsigned int);  // 0x005f4e10
+struct C_00b48e40_s00c86e50 { void FUN_00b48e40(unsigned int, unsigned int); };
+struct C_00c86c70_s00c86e50 { void FUN_00c86c70(unsigned int); };
+struct C_00e25bd0_s00c86e50 { void FUN_00e25bd0(unsigned int, unsigned int); };
+struct il2c_vc1_s00c86e50 { virtual void s0(); virtual void s1(); };
+struct il2c_vc2_s00c86e50 { virtual void s0(); virtual void s1(); };
+// ---- items of slice s00c86e50 end
+
+// @ 0x00c86e50
+extern "C" void __fastcall FUN_00c86e50(char* self, int edx_unused)
 {
-    ActivateGraphics(false);
-
-    for (void** pp = mCelestialBodies.mpBegin; pp != mCelestialBodies.mpEnd; ++pp)
-        ((VObj174*)*pp)->v044();
-    mCelestialBodies.erase(mCelestialBodies.mpBegin, mCelestialBodies.mpEnd);
-    mPlanets.erase(mPlanets.mpBegin, mPlanets.mpEnd);
-
-    mpStar = 0;
-
-    VObj174* p38 = mp38;
-    if (p38) {
-        mp38 = 0;
-        p38->Release();
+    int t1004;
+    int t1008;
+    int t1009;
+    int t1010;
+    int t1016;
+    int t1017;
+    int t1018;
+    int t1022;
+    int t1023;
+    int t1024;
+    int t1028;
+    int t1034;
+    int t1040;
+    int t1041;
+    int t1042;
+    int t1044;
+    int t1046;
+    int t1047;
+    int t1051;
+    int t1052;
+    int t1053;
+    int t1054;
+    int t1055;
+    t1004 = (int)((int)(self));
+    int& t1004_r = t1004;
+    ((C_00c86c70_s00c86e50*)((int)(self)))->FUN_00c86c70((unsigned int)((int)0));
+    t1008 = (int)(*(int*)((char*)(t1004_r) + 36));
+    t1009 = (int)(t1004_r + (int)36);
+    if (t1008 != (int)*(int*)((char*)(t1004_r) + 40)) {
+        do {
+            t1010 = (int)(*(int*)((char*)(t1008)));
+            ((VObj174*)(t1010))->v044();
+            t1008 = (int)(t1008 + (int)4);
+        } while (t1008 != (int)*(int*)((char*)(t1004_r) + 40));
     }
-    VObj174* p3c = mp3c;
-    if (p3c) {
-        mp3c = 0;
-        p3c->Release();
+    t1016 = (int)(*(int*)((char*)(t1009) + 4));
+    t1017 = (int)(*(int*)((char*)(t1009)));
+    t1018 = (int)(t1009);
+    ((C_00e25bd0_s00c86e50*)(t1018))->FUN_00e25bd0((unsigned int)(t1017), (unsigned int)(t1016));
+    t1022 = (int)(*(int*)((char*)(t1004_r) + 20));
+    t1023 = (int)(*(int*)((char*)(t1004_r) + 16));
+    t1024 = (int)(t1004_r + (int)16);
+    ((C_00b48e40_s00c86e50*)(t1024))->FUN_00b48e40((unsigned int)(t1023), (unsigned int)(t1022));
+    *(int*)((char*)(t1004_r) + 12) = (int)((int)0);
+    t1028 = (int)(*(int*)((char*)(t1004_r) + 56));
+    if (t1028 != (int)0) {
+        *(int*)((char*)(t1004_r) + 56) = (int)((int)0);
+        ((il2c_vc1_s00c86e50*)(t1028))->s1();
     }
-
-    mPtolemaicHitSpheres.clear();
+    t1034 = (int)(*(int*)((char*)(t1004_r) + 60));
+    if (t1034 != (int)0) {
+        *(int*)((char*)(t1004_r) + 60) = (int)((int)0);
+        ((il2c_vc2_s00c86e50*)(t1034))->s1();
+    }
+    t1040 = (int)(*(int*)((char*)(t1004_r) + 64));
+    t1041 = (int)(t1004_r + (int)64);
+    t1042 = (int)(*(int*)((char*)(t1041) + 4));
+    t1044 = (int)FUN_005f4e10_s00c86e50((unsigned int)(t1042), (unsigned int)(t1042), (unsigned int)(t1040));
+    t1046 = (int)(*(int*)((char*)(t1041) + 4));
+    t1047 = (int)(t1041);
+    ((C_005f3680_s00c86e50*)(t1047))->FUN_005f3680((unsigned int)(t1044), (unsigned int)(t1046));
+    t1051 = (int)(t1042 - t1040);
+    t1052 = (int)(t1051 >> (int)2);
+    t1053 = (int)(-t1052);
+    t1054 = (int)(t1053 + t1053);
+    t1055 = (int)(t1054 + t1054);
+    *(int*)((char*)(t1041) + 4) += t1055;
+    return;
 }
 
 // @ 0x013526b0

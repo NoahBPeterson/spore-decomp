@@ -8,6 +8,7 @@
 #include <string.h>
 #include "EA/ResourceMan/KeyFilter.h"
 #include "SP/Accessor.h"
+#include "map_index.h"
 namespace EA {
 namespace ArgScript {
 struct cArguments {  // defined in UTFSpore_Win32/Arguments.cpp
@@ -20,6 +21,11 @@ struct RBNode;
 RBNode* RBTreeIncrement(RBNode*);  // 0x00921580
 extern "C" int* ErrorStringCtor(int*, char const*, ...) throw(...);  // 0x0052df30
 namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned int, int); } }  // 0x00932e80
+
+// helpers shared with the EASTL sort/heap instantiations (defined in the slice object)
+extern void* EAAllocate(unsigned int size, const char* tag, int a, int b, const char* file, int line);  // 0x00f473a0
+extern void  ReadInt32x(void* stream, void* out, int count, int bigEndian);                       // 0x0093a780
+extern int   ReadString(void* stream, char* buf, int n, int a);                                   // 0x0093acd0
 
 using EA::ResourceMan::KeyFilter;
 
@@ -129,8 +135,22 @@ struct CapName {
 typedef bool (*CapCmp)(const CapName&, const CapName&);
 extern void   insertion_sort_elem(void* first, void* last, CapCmp compare);                         // 0x009fcdb0
 extern void   insertion_sort_simple_elem(void* first, void* last, CapCmp compare);                  // 0x009fcef0
-extern void*  get_partition_elem(void* first, void* last, CapName pivot, CapCmp compare);            // 0x009fd5a0
 extern void   partial_sort_elem(void* first, void* middle, void* last, CapCmp compare);             // 0x009fd620
+extern void   make_heap_elem(void* first, void* last, CapCmp compare);                              // 0x009fd3d0
+extern void   adjust_heap_elem(void* first, int top, int heapSize, int pos, CapName value, CapCmp compare); // 0x009fd040
+extern void   sort_heap_elem(void* first, void* last, CapCmp compare);                              // 0x009fd4d0
+extern void   swap_elem(void* a, void* b);                                                          // 0x009fcac0
+
+// Stand-in with the slice's exact capability_name shape, used by the byte-exact get_partition.
+struct Elem14_s009fcdb0 {
+    void* b; void* e; void* c; uint32 allocFlag; uint32 val;
+    Elem14_s009fcdb0() {}
+    Elem14_s009fcdb0(const Elem14_s009fcdb0& o);                 // 0x009fc440, inline in the slice
+    ~Elem14_s009fcdb0() { if ((char*)c - (char*)b > 1 && b) ::operator delete[](b); }
+    Elem14_s009fcdb0& operator=(const Elem14_s009fcdb0& o) { if (&o != this) ((BasicString*)this)->assign((const char*)o.b, (const char*)o.e); val = o.val; return *this; }
+};
+typedef bool (*ElemCmp_s009fcdb0)(const Elem14_s009fcdb0&, const Elem14_s009fcdb0&);
+Elem14_s009fcdb0* get_partition_elem(Elem14_s009fcdb0* first, Elem14_s009fcdb0* last, Elem14_s009fcdb0 pivot, ElemCmp_s009fcdb0 compare); // 0x009fd5a0
 
 struct CapVec {
     CapName* begin;
@@ -151,14 +171,121 @@ struct MapIdxA {
     void* insert(const uint32& key);                                   // 0x009fd950
 };
 
+struct RBNodeB;
+struct RBNodeBaseB {
+    RBNodeB* right;      // +0
+    RBNodeB* left;       // +4
+    RBNodeB* parent;     // +8
+    char color;          // +0xc
+};
+struct RBNodeB : RBNodeBaseB {
+    uint32 key;          // +0x10
+    void* value;         // +0x14
+};
+struct RBIterB {
+    RBNodeB* p;
+    explicit RBIterB(RBNodeB* n) : p(n) {}
+    RBIterB(const RBIterB& o) : p(o.p) {}
+    bool operator==(const RBIterB& o) const { return p == o.p; }
+};
+struct RBTagB {};
+struct RBValueB {
+    uint32 key;
+    void* value;
+    RBValueB(uint32 k, void* v) : key(k), value(v) {}
+};
+RBNodeB* RBTreeIncrementB(RBNodeB* node);                                        // 0x00921580
+RBNodeB* RBTreeDecrementB(RBNodeB* node);                                        // 0x009215c0
+void RBTreeInsertB(RBNodeB* node, RBNodeB* parent, RBNodeB* anchor, int side);   // 0x009216a0
+
 struct MapIdxB {
-    void*  f0;
-    void*  anchor0;
-    void*  anchor1;
-    void*  root;
-    void*  f10;
-    uint32 size;
+    void* f0;            // +0
+    union {
+        struct {
+            void* anchor0;       // +4
+            void* anchor4;       // +8
+            void* root;          // +0xc
+            void* f10;           // +0x10
+        };
+        RBNodeBaseB mAnchor;     // +4
+    };
+    RBNodeB* anchor() { return (RBNodeB*)&mAnchor; }
+    uint32 size;         // +0x14
     void* insert(const uint32& key);                                   // 0x009fd9e0
+
+    struct InsertResult {
+        RBIterB first;
+        bool second;
+        InsertResult(const RBIterB& a, bool b) : first(a), second(b) {}
+    };
+    __declspec(noinline) RBIterB DoInsertValueImpl(RBNodeB* pParent, const RBValueB& value, bool bForceToLeft)
+    {
+        int side;
+        if (bForceToLeft || pParent == anchor() || value.key < pParent->key)
+            side = 0;
+        else
+            side = 1;
+        RBNodeB* node = (RBNodeB*)EAAllocate(sizeof(RBNodeB), kAllocTagPartsCaps, 0, 0, kEastlAllocFile, 0xd1);
+        node->key = value.key;
+        node->value = value.value;
+        RBTreeInsertB(node, pParent, (RBNodeB*)anchor(), side);
+        size++;
+        return RBIterB(node);
+    }
+    __declspec(noinline) InsertResult DoInsertValue(const RBValueB& value, RBTagB)
+    {
+        RBNodeB* pCurrent = mAnchor.parent;
+        RBNodeB* pLowerBound = anchor();
+        bool bValueLessThanNode = true;
+        while (pCurrent) {
+            bValueLessThanNode = value.key < pCurrent->key;
+            pLowerBound = pCurrent;
+            pCurrent = bValueLessThanNode ? pCurrent->left : pCurrent->right;
+        }
+        RBNodeB* pParent = pLowerBound;
+        if (bValueLessThanNode) {
+            if (pLowerBound == (RBNodeB*)mAnchor.left)
+                return InsertResult(DoInsertValueImpl(pLowerBound, value, false), true);
+            pLowerBound = RBTreeDecrementB(pLowerBound);
+        }
+        if (pLowerBound->key < value.key)
+            return InsertResult(DoInsertValueImpl(pParent, value, false), true);
+        return InsertResult(RBIterB(pLowerBound), false);
+    }
+    __declspec(noinline) RBIterB DoInsertValue(RBIterB position, const RBValueB& value, RBTagB)
+    {
+        if (position.p != (RBNodeB*)mAnchor.right && position.p != anchor()) {
+            RBIterB itNext(position);
+            itNext.p = RBTreeIncrementB(itNext.p);
+            if (position.p->key < value.key && value.key < itNext.p->key) {
+                if (position.p->right)
+                    return DoInsertValueImpl(itNext.p, value, true);
+                return DoInsertValueImpl(position.p, value, false);
+            }
+            return DoInsertValue(value, RBTagB()).first;
+        }
+        if (size && ((RBNodeB*)mAnchor.right)->key < value.key)
+            return DoInsertValueImpl((RBNodeB*)mAnchor.right, value, false);
+        return DoInsertValue(value, RBTagB()).first;
+    }
+    RBIterB insert_hint(RBIterB position, const RBValueB& value)
+    {
+        return DoInsertValue(position, value, RBTagB());
+    }
+    RBIterB end() { return RBIterB(anchor()); }
+    RBIterB lower_bound(const uint32& key)
+    {
+        RBNodeB* pCurrent = mAnchor.parent;
+        RBNodeB* pRangeEnd = anchor();
+        while (pCurrent) {
+            if (!(pCurrent->key < key)) {
+                pRangeEnd = pCurrent;
+                pCurrent = pCurrent->left;
+            } else
+                pCurrent = pCurrent->right;
+        }
+        return RBIterB(pRangeEnd);
+    }
 };
 
 struct TreeFind {
@@ -322,7 +449,7 @@ struct CapKeyFilter : KeyFilter {
 
 extern "C" Parser* __cdecl CreateParser();                                             // 0x008408d0
 extern "C" int __cdecl ReadInt32(CapStream* s, int* dst, int count, int bigEndian);    // 0x0093a780
-extern "C" void __cdecl ReadPartsCapsBinary(CapStream* s);                             // 0x009fe6c0
+bool ReadPartsCapsBinary(void* stream);                                                 // 0x009fe6c0
 
 struct ResList { ResKey3* begin; ResKey3* end; };
 extern ResList* g_resList;                                                             // 0x0166c070
@@ -652,6 +779,110 @@ void ElemHeapSiftUp(int base, int pos, int end, Elem14 v, bool (*cmp)(Elem14*, E
         operator delete[](v.b);
 }
 
+// inlined capability_name copy construction, as used by the EASTL sort instantiations
+static inline void ElemInitCopyLocal(CapName* d, const CapName& s)
+{
+    uint32 n = (uint32)((char*)s.name.e - (char*)s.name.b);
+    d->name.b = d->name.e = d->name.c = 0;
+    if (n + 1 > 1) {
+        d->name.b = operator new[](n + 1, kAllocTagPartsCaps, 0, 0, kEastlAllocFile, 0xd1);
+        d->name.c = (char*)d->name.b + (n + 1);
+    } else {
+        d->name.b = g_emptyStr;
+        d->name.c = g_emptyStr + 1;
+    }
+    d->name.e = d->name.b;
+    DoInsertValue(d->name.b, s.name.b, n);
+    d->name.e = (char*)d->name.b + n;
+    *(char*)d->name.e = 0;
+    d->val = s.val;
+}
+
+// @ 0x009fcdb0
+void insertion_sort_elem(void* first, void* last, CapCmp compare)
+{
+    CapName* f = (CapName*)first;
+    CapName* l = (CapName*)last;
+    if (f != l) {
+        CapName* iSorted = f;
+        for (++iSorted; iSorted != l; ++iSorted) {
+            CapName temp;
+            ElemInitCopyLocal(&temp, *iSorted);
+            CapName* iNext = iSorted;
+            CapName* iCurrent = iSorted;
+            for (--iCurrent; (iNext != f) && compare(temp, *iCurrent); --iNext, --iCurrent)
+                *iNext = *iCurrent;
+            *iNext = temp;
+        }
+    }
+}
+
+// @ 0x009fcef0
+void insertion_sort_simple_elem(void* first, void* last, CapCmp compare)
+{
+    CapName* f = (CapName*)first;
+    CapName* l = (CapName*)last;
+    for (CapName* current = f; current != l; ++current) {
+        CapName* end = current;
+        CapName* prev = current;
+        CapName temp;
+        ElemInitCopyLocal(&temp, *current);
+        for (--prev; compare(temp, *prev); --end, --prev)
+            *end = *prev;
+        *end = temp;
+    }
+}
+
+// @ 0x009fd5a0
+Elem14_s009fcdb0* get_partition_elem(Elem14_s009fcdb0* first, Elem14_s009fcdb0* last, Elem14_s009fcdb0 pivot, ElemCmp_s009fcdb0 compare)
+{
+    for (;; ++first) {
+        while (compare(*first, pivot))
+            ++first;
+        --last;
+        while (compare(pivot, *last))
+            --last;
+        if (first >= last)
+            return first;
+        swap_elem(first, last);
+    }
+}
+
+// @ 0x009fd620
+void partial_sort_elem(void* first, void* middle, void* last, CapCmp compare)
+{
+    CapName* f = (CapName*)first;
+    CapName* m = (CapName*)middle;
+    CapName* l = (CapName*)last;
+    make_heap_elem(f, m, compare);
+    for (CapName* i = m; i < l; ++i) {
+        if (compare(*i, *f)) {
+            CapName temp;
+            ElemInitCopyLocal(&temp, *i);
+            *i = *f;
+            adjust_heap_elem(f, 0, (int)(m - f), 0, temp, compare);
+        }
+    }
+    sort_heap_elem(f, m, compare);
+}
+
+// @ 0x009fd950
+struct UintPair {
+    uint32 first;
+    uint32 second;
+    UintPair() : first(0), second(0) {}
+};
+template UintPair& MapIndex::Map<uint32, UintPair>::operator[](const uint32&);
+
+// @ 0x009fd9e0
+void* MapIdxB::insert(const uint32& key)
+{
+    RBIterB itLower(lower_bound(key));
+    if ((itLower == end()) || key < itLower.p->key)
+        itLower = insert_hint(itLower, RBValueB(key, 0));
+    return &itLower.p->value;
+}
+
 // @ 0x009fdb00
 void CapVec::DoInsertValues(CapName* pos, uint32 n, const CapName& value)
 {
@@ -979,6 +1210,144 @@ void cAddCapabilityCommand::Execute(ArgArgs* args)
         val2.idx = idx;
         *(CapVal*)map->insert(h) = val2;
     }
+}
+
+struct SimpleVec32_s009fe6c0 {
+    uint32* begin; uint32* end; uint32* cap;
+    void DoInsertValue(uint32* pos, const uint32* value);                // 0x004558a0
+};
+struct MapIdxC_s009fe6c0 {
+    void* f0; void* anchor0; void* anchor1; void* root; void* f10; uint32 size;
+    uint32* insert(const uint32& key);                                   // 0x009fe560
+};
+struct DescVec16_s009fe6c0 {
+    char* begin; char* end; char* cap;
+    void DoInsertValues(char* pos, uint32 n, const void* value);         // 0x009fcc10
+};
+
+// @ 0x009fe6c0
+bool ReadPartsCapsBinary(void* stream)
+{
+    uint32 version;
+    ReadInt32x(stream, &version, 1, 0);
+    if (version < 2)
+        return false;
+    float threshold = 0.0f;
+    if (version >= 4)
+        ReadInt32x(stream, &threshold, 1, 0);
+    if (!(threshold > g_ThresholdLimit))
+        return false;
+    g_ThresholdLimit = threshold;
+    PurgeCapabilityTables();
+
+    uint32 nCaps;
+    ReadInt32x(stream, &nCaps, 1, 0);
+    {
+        CapVec* caps = (CapVec*)g_CapabilitiesVec;
+        for (uint32 i = 0; i < nCaps; ++i) {
+            caps->resize((uint32)(caps->end - caps->begin) + 1);
+            char buf[512];
+            ReadString(stream, buf, 0x200, 0);
+            caps->end[-1].name = buf;
+            uint32 v;
+            ReadInt32x(stream, &v, 1, 0);
+            caps->end[-1].val = v;
+        }
+    }
+
+    uint32 nRemap;
+    ReadInt32x(stream, &nRemap, 1, 0);
+    {
+        MapIdxA* m = (MapIdxA*)g_CapabilityNameMap;
+        for (uint32 i = 0; i < nRemap; ++i) {
+            uint32 key, v0, v1;
+            ReadInt32x(stream, &key, 1, 0);
+            ReadInt32x(stream, &v0, 1, 0);
+            ReadInt32x(stream, &v1, 1, 0);
+            uint32* n = (uint32*)m->insert(key);
+            n[0] = v0;
+            n[1] = v1;
+        }
+    }
+
+    uint32 nBehav;
+    ReadInt32x(stream, &nBehav, 1, 0);
+    {
+        for (uint32 i = 0; i < nBehav; ++i) {
+            uint32 key, count;
+            ReadInt32x(stream, &key, 1, 0);
+            ReadInt32x(stream, &count, 1, 0);
+            SimpleVec32_s009fe6c0* v = (SimpleVec32_s009fe6c0*)((MapIdxC_s009fe6c0*)g_CapabilityExtraMap)->insert(key);
+            for (uint32 j = 0; j < count; ++j) {
+                uint32 val;
+                ReadInt32x(stream, &val, 1, 0);
+                uint32* p = v->end;
+                if (p < v->cap) {
+                    v->end = p + 1;
+                    if (p)
+                        *p = val;
+                }
+                else {
+                    v->DoInsertValue(p, &val);
+                }
+            }
+        }
+    }
+
+    uint32 nGroups;
+    ReadInt32x(stream, &nGroups, 1, 0);
+    {
+        MapIdxB* t = (MapIdxB*)g_DeformBlocksMap;
+        for (uint32 i = 0; i < nGroups; ++i) {
+            uint32 key, filler;
+            ReadInt32x(stream, &key, 1, 0);
+            ReadInt32x(stream, &filler, 1, 0);
+            uint32 count = 0;
+            uint32* n = (uint32*)t->insert(key);
+            if (n[0] == 0) {
+                char* p = (char*)EAAllocate(0x14, "Anim/deformdesc", 0, 0, 0, 0);
+                if (p) {
+                    *(uint32*)p = 0;
+                    *(uint32*)(p + 4) = 0;
+                    *(uint32*)(p + 8) = 0;
+                }
+                n = (uint32*)t->insert(key);
+                n[0] = (uint32)p;
+            }
+            else {
+                DescVec16_s009fe6c0* vec = (DescVec16_s009fe6c0*)((uint32*)t->insert(key))[0];
+                count = (vec->end - vec->begin) >> 4;
+            }
+            uint32 total = count + filler;
+            DescVec16_s009fe6c0* dv = (DescVec16_s009fe6c0*)((uint32*)t->insert(key))[0];
+            uint32 size = (dv->end - dv->begin) >> 4;
+            if (total > size) {
+                uint32 pad[4] = { 0, 0, 0, 0 };
+                dv->DoInsertValues(dv->end, total - size, pad);
+            }
+            else {
+                dv->end = dv->begin + total * 0x10;
+            }
+            DescVec16_s009fe6c0* d3 = (DescVec16_s009fe6c0*)((uint32*)t->insert(key))[0];
+            for (uint32 j = count; j < count + filler; ++j) {
+                uint32 a0, a3;
+                float a1, a2;
+                ReadInt32x(stream, &a0, 1, 0);
+                *(uint32*)(d3->begin + j * 0x10) = a0;
+                ReadInt32x(stream, &a1, 1, 0);
+                *(float*)(d3->begin + j * 0x10 + 4) = a1;
+                if (version < 3)
+                    *(float*)(d3->begin + j * 0x10 + 8) = 1.0f;
+                else {
+                    ReadInt32x(stream, &a2, 1, 0);
+                    *(float*)(d3->begin + j * 0x10 + 8) = a2;
+                }
+                ReadInt32x(stream, &a3, 1, 0);
+                *(uint32*)(d3->begin + j * 0x10 + 0xc) = a3;
+            }
+        }
+    }
+    return true;
 }
 
 // @ 0x009feb30

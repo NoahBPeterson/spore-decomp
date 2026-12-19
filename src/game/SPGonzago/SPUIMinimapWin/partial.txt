@@ -4,3 +4,4 @@
 00e0fb90  -  stub: placeholder body (ours 3 bytes, retail 248 bytes); needs real source; match/slices/s00e0f050/s00e0f050.cpp mentions this address and may hold an earlier draft. Was noted as complete: /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast: 248 bytes - icon-tree mass erase by flag mask not reconstructed.
 00e0fc90  -  stub: placeholder body (ours 1 bytes, retail 709 bytes); needs real source; match/slices/s00e0f050/s00e0f050.cpp mentions this address and may hold an earlier draft. Was noted as complete: /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast: 709 bytes - CRG_Minimap constructor not reconstructed.
 00e0ff80  -  stub: placeholder body (ours 1 bytes, retail 213 bytes); needs real source; match/slices/s00e0f050/s00e0f050.cpp mentions this address and may hold an earlier draft. Was noted as complete: /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast: 213 bytes - minimap helper not reconstructed.
+00e0b990

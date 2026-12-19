@@ -14,7 +14,7 @@ struct S_00a47f90;
 extern "C" bool FUN_00a47f90(S_00a47f90*, void*) throw(...);  // 0x00a47f90
 extern "C" void sys_vgui_00a671b0(unsigned int, unsigned int, unsigned int) throw(...);  // 0x00a671b0
 namespace EA { namespace Audio { namespace Eapd { struct t_symbol; } } }
-extern "C" bool pd_bind(void*, ::EA::Audio::Eapd::t_symbol) throw(...);  // 0x00a67620
+extern "C" bool pd_bind(void*, ...) throw(...);  // 0x00a67620 (varargs spelling also used by openpanel_new)
 namespace EA { namespace Audio { namespace Eapd { struct t_symbol; } } }
 
 // ---- items of slice s00a4c300 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -257,7 +257,7 @@ void sys_gui(const char* fmt, ...);
 namespace EA {
 namespace Audio {
 namespace Eapd {
-void* openpanel_new();            // 0xa4c250
+int openpanel_new();            // 0xa4c250
 }
 }
 }
@@ -285,7 +285,8 @@ extern "C" void receive_symbol(void* x, void* s) throw(...);   // 0xa5a140 (shar
 namespace EA {
 namespace Audio {
 namespace Eapd {
-void gfxstub_anything(void* x);   // 0xa4c200
+void gfxstub_anything(void* x, t_symbol* s, int argc, void* argv, void* extra);   // 0xa4c200
+extern "C" void pd_typedmess(t_class**, t_symbol*, int, void*, void*) throw(...);  // 0x00a48100
 }
 }
 }
@@ -442,6 +443,18 @@ void stub_get_ext_d2i(void* obj)
 }
 }}}  // namespace EA::Audio::Eapd
 
+// @ 0x00a4c200
+namespace EA { namespace Audio { namespace Eapd {
+void gfxstub_anything(void* x, t_symbol* s, int argc, void* argv, void* extra)
+{
+    void* pd = *(void**)((char*)x + 4);
+    if (pd != 0) {
+        pd_typedmess((t_class**)pd, s, argc, argv, extra);
+        _ReadWriteBarrier();
+    }
+}
+}}}  // namespace EA::Audio::Eapd
+
 // @ 0x00a4c230
 namespace EA { namespace Audio { namespace Eapd {
 void stub_gfxstub(void* x)
@@ -449,6 +462,25 @@ void stub_gfxstub(void* x)
     void* ce = *(void**)((char*)x + 0x10);
     void* arg = *(void**)((char*)x + 0x0c);
     sys_vgui_00a671b0((unsigned int)(uint32_t)(size_t)x, (unsigned int)(uint32_t)(size_t)arg, (unsigned int)(uint32_t)(size_t)ce);
+}
+}}}  // namespace EA::Audio::Eapd
+
+// @ 0x00a4c250
+namespace EA { namespace Audio { namespace Eapd {
+int openpanel_new()
+{
+    int x = (int)pd_new(spOpenpanelClass);
+    if (x) {
+        char name[52];
+        sprintf(name, "d%lx", (unsigned long)x);
+        t_symbol sym;
+        t_symbol* p = gensym(&sym, name);
+        *(uint32_t*)((char*)x + 0x28) = *(uint32_t*)&p->s_name;
+        *(uint32_t*)((char*)x + 0x2c) = (uint32_t)(size_t)p->s_thing;
+        pd_bind((void*)x, *(uint32_t*)&p->s_name, p->s_thing);
+        outlet_new((void*)x, gSymbolSymbol);
+    }
+    return x;
 }
 }}}  // namespace EA::Audio::Eapd
 

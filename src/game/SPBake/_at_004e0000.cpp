@@ -4,7 +4,9 @@
 
 #include "game/types.h"
 #include "SP/cSPEditorVerbIconData.h"
+#define _CRTIMP
 #include <math.h>
+#undef _CRTIMP
 #include "SP/cSpeciesProfile.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/Accessor.h"
@@ -222,8 +224,6 @@ struct EntryVec_s004e_6c60 {
 };
 // ---- items of slice s004e6c60 end
 
-// callees this slice defines outside this object (rewrite.py held_callee_protos)
-void NormalizePercents(PctItem* a, PctItem* b, PctItem* c);  // 0x004e6c60 (stays in the slice: not this object's)
 
 // ---- items of slice s004e7990 begin (TODO(rewrite): local stubs, replace by canonical classes)
 template<int N> inline void ScratchSlots() { uint32_t s[N]; }
@@ -466,6 +466,75 @@ extern "C" void BuildDispatch6bc0(void* owner, VerbSink* sink) throw(...)
     sink->Deliver(&vec);
     // Preserve the unused inline-helper frame storage.
     ScratchSlots<6>();
+}
+
+// @ 0x004e6c60
+// Normalises three non-negative amounts to integer percentages that sum to exactly 100.
+// pct = v / max(total, 20) * 100; then (unless the total was clamped up to 20) the floors are
+// summed and the 0..3 missing points go to the entries with the largest fractional remainders.
+//
+// NB: the odd local names (n5, v33, ...) are chosen so the /Od hash-ordered frame slots match.
+// Roles: n5=amountA, v33=amountB, obj=amountC, nSize=minTotal(20), begin=total, p19=clamped,
+//        n22=floor sum, p22/left/t38 = fractional remainders of a/b/c.
+void NormalizePercents(PctItem* a, PctItem* b, PctItem* c)
+{
+    float n5 = a->amount;
+    float v33 = b->amount;
+    float obj = c->amount;
+    float nSize = 20.0f;
+    float begin = n5 + v33 + obj;
+    bool p19 = false;
+    if (nSize > begin) {
+        begin = nSize;
+        p19 = true;
+    }
+    a->pct = n5 / begin * 100.0f;
+    b->pct = v33 / begin * 100.0f;
+    c->pct = obj / begin * 100.0f;
+    if (!p19) {
+    float n22 = floor(a->pct) + floor(b->pct) + floor(c->pct);
+    float p22 = a->pct - floor(a->pct);
+    float left = b->pct - floor(b->pct);
+    float t38 = c->pct - floor(c->pct);
+
+    if (n22 == 100.0f) {
+        a->pct = floor(a->pct);
+        b->pct = floor(b->pct);
+        c->pct = floor(c->pct);
+    } else if (n22 == 99.0f) {
+        if (p22 >= left && p22 >= t38) {
+            a->pct = 1.0f + floor(a->pct);
+            b->pct = floor(b->pct);
+            c->pct = floor(c->pct);
+        } else if (left >= p22 && left >= t38) {
+            b->pct = 1.0f + floor(b->pct);
+            a->pct = floor(a->pct);
+            c->pct = floor(c->pct);
+        } else {
+            c->pct = 1.0f + floor(c->pct);
+            b->pct = floor(b->pct);
+            a->pct = floor(a->pct);
+        }
+    } else if (n22 == 98.0f) {
+        if (left >= t38 && p22 >= t38) {
+            a->pct = 1.0f + floor(a->pct);
+            b->pct = 1.0f + floor(b->pct);
+            c->pct = floor(c->pct);
+        } else if (p22 >= left && t38 >= left) {
+            b->pct = floor(b->pct);
+            a->pct = 1.0f + floor(a->pct);
+            c->pct = 1.0f + floor(c->pct);
+        } else {
+            c->pct = 1.0f + floor(c->pct);
+            b->pct = 1.0f + floor(b->pct);
+            a->pct = floor(a->pct);
+        }
+    } else {
+        c->pct = 1.0f + floor(c->pct);
+        b->pct = 1.0f + floor(b->pct);
+        a->pct = 1.0f + floor(a->pct);
+    }
+    }
 }
 
 // @ 0x004e7460

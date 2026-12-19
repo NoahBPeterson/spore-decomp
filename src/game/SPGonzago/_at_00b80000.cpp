@@ -966,6 +966,431 @@ void cPlanetModel::Shutdown()
     mField2C = IVec3U(0, 0, 0);
 }
 
+// ---- items of slice s00b8d420 begin (lifted by a tool; not read against the original yet)
+struct il2c_vc0_s00b8d420 {
+    virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03();
+    virtual void v04(); virtual void v05(); virtual void v06(); virtual void v07();
+    virtual void v08(); virtual void v09(); virtual void v0a(); virtual void v0b();
+    virtual void v0c(); virtual void v0d(); virtual void v0e(); virtual void v0f();
+    virtual void v10(); virtual void v11(); virtual void v12(); virtual void v13();
+    virtual void v14(); virtual void v15(); virtual void v16(); virtual void v17();
+    virtual void v18(); virtual void v19(); virtual void v1a(); virtual void v1b();
+    virtual void v1c(); virtual void v1d(); virtual void v1e(); virtual void v1f();
+    virtual void v20(); virtual void v21(); virtual void v22(); virtual void v23();
+    virtual void v24(); virtual void v25(); virtual void v26(); virtual void v27();
+    virtual void v28(); virtual void v29(); virtual void v2a(); virtual void v2b();
+    virtual void v2c(); virtual void v2d(); virtual int  v2e(int);      // +0xb8 (slot 46)
+};
+struct C_00473460_s00b8d420 { void GetNodeList(unsigned int); };       // 0x00473460
+struct C_00b85380_s00b8d420 { void Insert(void*, void*); };            // 0x00b85380
+struct C_00b85d40_s00b8d420 { void Split(unsigned int, unsigned int); }; // 0x00b85d40
+struct C_00b8d190_s00b8d420 { void Update(unsigned int, unsigned int, unsigned int); }; // 0x00b8d190
+extern "C" char g_013f09b4[];                                          // 0x013f09b4
+extern "C" int __cdecl FUN_00f47380_s00b8d420(void* p);               // 0x00f47380
+extern "C" void* __cdecl EAAllocate_s00b8d420(unsigned, const char*, int, int, int, int); // 0x00f473a0
+
+// @ 0x00b8d420
+extern "C" void __fastcall FUN_00b8d420(char* self, int edx_unused, float a4)
+{
+    int t1001;
+    int v_l56;
+    int t1004;
+    int t1007;
+    int t1008;
+    int v_l36[9];
+    int t1012;
+    int t1013;
+    int t1014;
+    int t1015;
+    int t1022;
+    int t1023;
+    float t1024;
+    int t1025;
+    int t1026;
+    float t1027;
+    float t1028;
+    float t1029;
+    float t1030;
+    float t1031;
+    float t1032;
+    int t5;
+    int t1033;
+    float t1034;
+    float t1035;
+    float t1036;
+    float t1037;
+    float t1038;
+    float t1039;
+    float t1040;
+    float t1041;
+    float t1042;
+    float t1043;
+    float t1044;
+    float t1045;
+    float t1046;
+    float t1047;
+    int t1048;
+    int v_l48[3];
+    float t1049;
+    float t1050;
+    float t1051;
+    int t1052;
+    int t1056;
+    int t1057;
+    int t1058;
+    int t1059;
+    int t1063;
+    int t1070;
+    float t1071;
+    int t1072;
+    int t1073;
+    float t1074;
+    double t22;
+    float v_l52;
+    float t1075;
+    float t1076;
+    float t1077;
+    float t1078;
+    float t1079;
+    float t1080;
+    float t1081;
+    float t1082;
+    float t1083;
+    int t1084;
+    int t1087;
+    float t1088;
+    float t1089;
+    float t1090;
+    float t1091;
+    int t1092;
+    int t1093;
+    int t1094;
+    int t1095;
+    int t1096;
+    int t1097;
+    int t1098;
+    int t1099;
+    float t1100;
+    float t1101;
+    float t1102;
+    int t1103;
+    int t1104;
+    int t1108;
+    int t1109;
+    t1001 = (int)((int)0);
+    v_l56 = (int)((int)(self));
+    if ((int)*(int*)((char*)((int)(self)) + 36) != t1001) {
+        t1004 = (int)((int)(*(int*)&a4));
+        t1007 = (int)(t1004 + (int)296);
+        t1008 = (int)((int)&v_l36);
+        ((C_00473460_s00b8d420*)(t1008))->GetNodeList((unsigned int)(t1007));
+        t1012 = (int)((*(int*)&v_l36[1]));
+        t1013 = (int)((*(int*)&v_l36[0]));
+        t1014 = (int)(t1012);
+        t1015 = (int)(t1014 - t1013);
+        t1022 = (int)(t1015 / (int)12);
+        t1023 = (int)(t1022 - (int)1);
+        if (t1023 > t1001) {
+            t1024 = (float)((float)(0.5f));
+            t1025 = (int)(t1023);
+            t1026 = (int)((int)0);
+            do {
+                t1027 = (float)(*(float*)((char*)(t1026) + t1013 + 8));
+                t1028 = (float)(t1027 - (float)*(float*)((char*)(t1026) + t1013 + 20));
+                t5 = (int)(t1026 + t1013);
+                t1029 = (float)(*(float*)((char*)(t5) + 4));
+                t1030 = (float)(t1029 - (float)*(float*)((char*)(t5) + 16));
+                t1031 = (float)(*(float*)((char*)(t5)));
+                t1032 = (float)(t1031 - (float)*(float*)((char*)(t5) + 12));
+                t1033 = (int)(t5 + (int)12);
+                t1034 = (float)(t1028);
+                t1035 = (float)(t1034 * t1028);
+                t1036 = (float)(t1030);
+                t1037 = (float)(t1036 * t1030);
+                t1038 = (float)(t1032);
+                t1039 = (float)(t1035 + t1037);
+                t1040 = (float)(t1038 * t1032);
+                t1041 = (float)(t1039 + t1040);
+                if (t1041 > (float)(100.0f)) {
+                    t1042 = (float)(*(float*)((char*)(t1033)));
+                    t1043 = (float)(*(float*)((char*)(t1026) + t1013 + 4));
+                    t1044 = (float)(*(float*)((char*)(t1026) + t1013 + 8));
+                    t1045 = (float)(t1042 + (float)*(float*)((char*)(t1026) + t1013));
+                    t1046 = (float)(t1043 + (float)*(float*)((char*)(t1033) + 4));
+                    t1047 = (float)(t1044 + (float)*(float*)((char*)(t1033) + 8));
+                    t1048 = (int)((int)&v_l48);
+                    t1049 = (float)(t1045 * t1024);
+                    t1050 = (float)(t1046 * t1024);
+                    t1051 = (float)(t1047 * t1024);
+                    t1052 = (int)((int)&v_l36);
+                    *(float*)&v_l48[0] = (float)(t1049);
+                    (*(float*)&v_l48[1]) = (float)(t1050);
+                    (*(float*)&v_l48[2]) = (float)(t1051);
+                    ((C_00b85d40_s00b8d420*)(t1052))->Split((unsigned int)(t1033), (unsigned int)(t1048));
+                    t1013 = (int)((*(int*)&v_l36[0]));
+                    t1024 = (float)((float)(0.5f));
+                    t1025 = (int)(t1025 + (int)1);
+                } else {
+                    t1001 = (int)(t1001 + (int)1);
+                    t1026 = (int)(t1026 + (int)12);
+                }
+            } while (t1001 < t1025);
+            t1012 = (int)((*(int*)&v_l36[1]));
+            t1004 = (int)((int)(*(int*)&a4));
+            t1001 = (int)((int)0);
+        }
+        t1056 = (int)(*(int*)((char*)(t1004) + 288));
+        t1057 = (int)(*(int*)((char*)(t1004) + 284));
+        t1058 = (int)((int)&v_l36);
+        t1059 = (int)(v_l56);
+        ((C_00b8d190_s00b8d420*)(t1059))->Update((unsigned int)(t1057), (unsigned int)(t1056), (unsigned int)(t1058));
+        t1063 = (int)(t1012 - t1013);
+        t1070 = (int)(t1063 / (int)12);
+        if (t1070 > t1001) {
+            t1071 = (float)((float)(500.0f));
+            t1072 = (int)(t1013 + (int)8);
+            t1073 = (int)(t1070);
+            do {
+                t1074 = (float)(*(float*)((char*)(t1072) - 8));
+                *(float*)&(a4) = (float)(t1074);
+                t1072 = (int)(t1072 + (int)12);
+                t1073 = (int)(t1073 - (int)1);
+                t22 = (double)sqrt((double)(((((float)*(float*)((char*)(t1072)) * (float)*(float*)((char*)(t1072))) + (((float)*(float*)((char*)(t1072) - 4) * (float)*(float*)((char*)(t1072) - 4)) + ((float)(a4) * (float)(a4)))) + (float)(1.0e-8f))));
+                v_l52 = (float)(((double)1 / t22));
+                t1075 = (float)(v_l52);
+                t1076 = (float)(t1074 * t1075);
+                t1077 = (float)(t1076);
+                t1078 = (float)(*(float*)((char*)(t1072) - 16));
+                t1079 = (float)(t1078 * t1075);
+                t1080 = (float)(t1075 * (float)*(float*)((char*)(t1072) - 12));
+                t1081 = (float)(t1077 * t1071);
+                t1082 = (float)(t1079 * t1071);
+                t1083 = (float)(t1080 * t1071);
+                *(float*)((char*)(t1072) - 20) = (float)(t1081);
+                *(float*)((char*)(t1072) - 16) = (float)(t1082);
+                *(float*)((char*)(t1072) - 12) = (float)(t1083);
+            } while (t1073 != (int)0);
+        }
+        t1084 = (int)EAAllocate_s00b8d420((unsigned int)((int)24), (const char*)((int)g_013f09b4), (unsigned int)(t1001), (unsigned int)(t1001), (unsigned int)(t1001), (unsigned int)(t1001));
+        if (t1084 != t1001) {
+            *(int*)((char*)(t1084) + 4) = (int)(t1001);
+            *(int*)((char*)(t1084) + 8) = (int)(t1001);
+            *(int*)((char*)(t1084) + 12) = (int)(t1001);
+            *(int*)&(a4) = (int)(t1084);
+        } else {
+            *(int*)&(a4) = (int)(t1001);
+        }
+        t1087 = (int)((int)(*(int*)&a4));
+        *(int*)((char*)(t1087)) = (int)(t1004);
+        if (t1070 > t1001) {
+            t1088 = (float)((float)(1.0f));
+            t1089 = (float)((float)(0.4f));
+            t1090 = (float)((float)(0.3f));
+            t1091 = (float)((float)(0.1f));
+            t1092 = (int)(t1087 + (int)4);
+            t1093 = (int)(t1013);
+            do {
+                t1094 = (int)(*(int*)((char*)(t1093) + 4));
+                t1095 = (int)(*(int*)((char*)(t1093) + 8));
+                t1096 = (int)(*(int*)((char*)(t1093)));
+                (*(int*)&v_l36[1]) = (int)(t1094);
+                t1097 = (int)(*(int*)((char*)(t1092) + 4));
+                (*(int*)&v_l36[2]) = (int)(t1095);
+                t1098 = (int)((int)1397320468);
+                (*(int*)&v_l36[0]) = (int)(t1096);
+                (*(float*)&v_l36[3]) = (float)(t1088);
+                (*(int*)&v_l36[4]) = (int)(t1098);
+                (*(int*)&v_l36[8]) = (int)((int)(-1));
+                (*(float*)&v_l36[5]) = (float)(t1089);
+                (*(float*)&v_l36[6]) = (float)(t1090);
+                (*(float*)&v_l36[7]) = (float)(t1091);
+                if ((unsigned int)(t1097) < (unsigned int)*(int*)((char*)(t1092) + 8)) {
+                    t1099 = (int)(t1097 + (int)36);
+                    *(int*)((char*)(t1092) + 4) = (int)(t1099);
+                    if (t1097 != (int)0) {
+                        t1100 = (float)((*(float*)&v_l36));
+                        *(float*)((char*)(t1097)) = (float)(t1100);
+                        t1101 = (float)((*(float*)&v_l36[1]));
+                        *(float*)((char*)(t1097) + 4) = (float)(t1101);
+                        t1102 = (float)((*(float*)&v_l36[2]));
+                        *(float*)((char*)(t1097) + 8) = (float)(t1102);
+                        *(float*)((char*)(t1097) + 12) = (float)(t1088);
+                        *(int*)((char*)(t1097) + 16) = (int)(t1098);
+                        *(float*)((char*)(t1097) + 20) = (float)(t1089);
+                        *(float*)((char*)(t1097) + 24) = (float)(t1090);
+                        *(float*)((char*)(t1097) + 28) = (float)(t1091);
+                        *(int*)((char*)(t1097) + 32) = (int)((int)(-1));
+                    }
+                } else {
+                    t1103 = (int)((int)&v_l36);
+                    t1104 = (int)(t1092);
+                    ((C_00b85380_s00b8d420*)(t1104))->Insert((void*)(t1097), (void*)(t1103));
+                    t1091 = (float)((float)(0.1f));
+                    t1090 = (float)((float)(0.3f));
+                    t1089 = (float)((float)(0.4f));
+                    t1088 = (float)((float)(1.0f));
+                }
+                t1093 = (int)(t1093 + (int)12);
+                t1070 = (int)(t1070 - (int)1);
+            } while (t1070 != (int)0);
+            t1087 = (int)((int)(*(int*)&a4));
+            t1001 = (int)((int)0);
+        }
+        t1108 = (int)(v_l56);
+        t1109 = (int)(*(int*)((char*)(t1108) + 36));
+        ((il2c_vc0_s00b8d420*)(t1109))->v2e((int)(t1087));
+        if (t1013 != t1001) {
+            if ((int)*(int*)((char*)(t1013) - 4) != t1001) {
+                FUN_00f47380_s00b8d420((void*)(t1013));
+            }
+        }
+    }
+    return;
+}
+// ---- items of slice s00b8d420 end
+
+// ---- items of slice s00b8d750 (lift) begin
+struct il2c_S3_s00b8d750 { int m[3]; };
+extern "C" void __cdecl FUN_011989b7();                                 // 0x011989b7
+struct il2c_vc0_s00b8d750 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc1_s00b8d750 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
+    virtual void s4(); virtual int s5(int, int, int, int, float);
+};
+struct il2c_vc2_s00b8d750 { virtual void s0(); };
+struct il2c_vc3_s00b8d750 { virtual void s0(); virtual void s1(); };
+struct il2c_vc4_s00b8d750 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
+    virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7();
+    virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11();
+    virtual void s12(); virtual void s13(); virtual void s14(); virtual void s15();
+    virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23();
+    virtual void s24(); virtual void s25(); virtual void s26(); virtual void s27();
+    virtual void s28(); virtual void s29(); virtual void s30(); virtual void s31();
+    virtual void s32(); virtual void s33(); virtual void s34(); virtual void s35();
+    virtual void s36(); virtual void s37(); virtual void s38(int);
+};
+struct il2c_gm5_s00b8d750 { void m(unsigned int); };
+typedef void (il2c_gm5_s00b8d750::*il2c_gp5_s00b8d750)(unsigned int);
+struct il2c_vc6_s00b8d750 { virtual void s0(); virtual void s1(); };
+struct il2c_vc7_s00b8d750 { virtual void s0(); virtual void s1(); };
+struct il2c_vc8_s00b8d750 { virtual void s0(); virtual void s1(); };
+
+extern "C" int __cdecl FUN_0067dd50();                                   // 0x0067dd50
+struct C_00b7e1a0_s00b8d750 { void ClearContinentBits(); };              // 0x00b7e1a0
+struct C_00b84270_s00b8d750 { bool RunCheat(); };                        // 0x00b84270
+struct C_00b87bb0_s00b8d750 { void Reset(); };                           // 0x00b87bb0
+struct C_00b8c0f0_s00b8d750 { void Shutdown(); };                        // 0x00b8c0f0
+extern "C" int __cdecl FUN_00f48a80();                                   // 0x00f48a80
+
+// @ 0x00b8d750 FUN_00b8d750@16
+extern "C" bool __fastcall FUN_00b8d750(char* self, int edx_unused, int a4, int a8)
+{
+    int t1004;
+    int t1005;
+    int v_l12[3];
+    int v_l16;
+    int t1014;
+    int t1017;
+    int t1018;
+    int t1026;
+    int t1028;
+    int t1029;
+    int t1032;
+    int t1033;
+    int t1034;
+    int t1042;
+    int t1052;
+    int t1053;
+    int t1054;
+    int t1055;
+    int t1059;
+    int t1063;
+    int t1067;
+    int t1071;
+    int t1075;
+    bool t1076;
+    bool t1085;
+    int t1087;
+    bool t1096;
+    bool t1106;
+    t1004 = (int)((int)(self));
+    t1005 = (int)((int)0);
+    if ((int)*(int*)((char*)(t1004) + 36) != t1005) {
+        ((C_00b8c0f0_s00b8d750*)((int)(self)))->Shutdown();
+    }
+    *(il2c_S3_s00b8d750*)((int*)&v_l12 + 0) = *(il2c_S3_s00b8d750*)((char*)((int)(a4)));
+    (*(int*)&v_l12[1]) = (int)((int)&FUN_011989b7);
+    v_l16 = (int)(t1005);
+    t1014 = (int)FUN_00f48a80();
+    t1017 = (int)(v_l16);
+    t1018 = (int)(t1014);
+    if (t1017 != t1005) {
+        int r1017 = (int)(v_l16);
+        v_l16 = (int)(t1005);
+        if (r1017 != 0) {
+            ((il2c_vc0_s00b8d750*)(r1017))->s1();
+        }
+    }
+    t1026 = (int)((int)&v_l16);
+    t1028 = (int)(t1018);
+    t1029 = (int)((il2c_vc1_s00b8d750*)(t1028))->s5((int)(((int)((int)&v_l12))), (int)(t1026), (int)((int)(a8)), (int)(t1005), 10.0f);
+    t1032 = (int)(v_l16);
+    if ((unsigned char)(t1029) != (unsigned char)0) {
+        t1033 = (int)(*(int*)((char*)(t1004) + 32));
+        t1034 = (int)(t1032);
+        if (t1032 != t1033) {
+            if (t1032 != (int)0) {
+                ((il2c_vc2_s00b8d750*)(t1032))->s0();
+                t1032 = (int)(v_l16);
+            }
+            *(int*)((char*)(t1004) + 32) = (int)(t1034);
+            if (t1033 != (int)0) {
+                t1042 = (int)(t1033);
+                ((il2c_vc3_s00b8d750*)(t1042))->s1();
+                t1032 = (int)(v_l16);
+            }
+        }
+        *(int*)((char*)(t1004) + 36) = (int)(t1032);
+        ((il2c_vc4_s00b8d750*)(((int)(*(int*)((char*)(t1004) + 32)))))->s38((int)((int)0));
+        t1052 = (int)(*(int*)((char*)(t1004) + 32));
+        t1053 = (int)(*(int*)((char*)(t1052)));
+        t1054 = (int)(t1053 + (int)140);
+        t1059 = (int)(t1052);
+        (((il2c_gm5_s00b8d750*)(t1059))->*(*(il2c_gp5_s00b8d750*)&(*(int*)((char*)(t1054)))))((unsigned int)(((int)FUN_0067dd50())));
+        t1063 = (int)(t1004);
+        *(unsigned char*)((char*)(t1004) + 120) = (unsigned char)((int)1);
+        ((C_00b7e1a0_s00b8d750*)(t1063))->ClearContinentBits();
+        t1067 = (int)(t1004);
+        ((C_00b87bb0_s00b8d750*)(t1067))->Reset();
+        if ((unsigned char)(a8) != (unsigned char)0) {
+            t1071 = (int)(t1004);
+            t1076 = ((C_00b84270_s00b8d750*)(t1071))->RunCheat();
+            if ((int)(v_l16) != (int)0) {
+                t1075 = (int)(v_l16);
+                ((il2c_vc6_s00b8d750*)(t1075))->s1();
+            }
+            t1085 = t1076;
+            return t1085;
+        }
+        if ((int)(v_l16) != (int)0) {
+            t1087 = (int)(v_l16);
+            ((il2c_vc7_s00b8d750*)(t1087))->s1();
+        }
+        t1096 = true;
+        return (bool)(t1096);
+    }
+    if (t1032 != t1005) {
+        ((il2c_vc8_s00b8d750*)(t1032))->s1();
+    }
+    t1106 = false;
+    return (bool)(t1106);
+}
+// ---- items of slice s00b8d750 (lift) end
+
 // @ 0x00b8d8a0
 bool cPlanetModel_s00b8_d190::FUN_00b8d8a0(uint32_t a, bool refresh, uint32_t c)
 {

@@ -308,6 +308,55 @@ void SplitModelKernelWrite(void* stream, void* desc);               // 0x007dfbd
 void SplitControllerCreate();                                       // 0x007dfbf0
 void SplitControllerSysGui();                                       // 0x00c2e4e0
 
+// @ 0x007dfc20
+cSafeDynamicKernelStorage* cSafeDynamicKernelStorage::ConstructFrom(const cSafeDynamicKernelStorage& other)
+{
+    int type = other.mKernelType;
+    if (type == 0 || type == 1) {
+        float* p = (float*)operator new[](0x10, "App", 0, 0, 0, 0);
+        if (p) {
+            const float* s = (const float*)other.mKernelData.raw;
+            p[0] = s[0]; p[1] = s[1]; p[2] = s[2]; p[3] = s[3];
+        } else {
+            p = 0;
+        }
+        mKernelData.raw = p;
+        p = (float*)operator new[](0x10, "App", 0, 0, 0, 0);
+        if (p) {
+            const float* s = (const float*)other.mKernelDataVariation.raw;
+            p[0] = s[0]; p[1] = s[1]; p[2] = s[2]; p[3] = s[3];
+            mKernelDataVariation.raw = p;
+            mKernelType = other.mKernelType;
+            return this;
+        }
+    } else if (type == 2) {
+        float* p = (float*)operator new[](0x1c, "App", 0, 0, 0, 0);
+        if (p) {
+            const float* s = (const float*)other.mKernelData.raw;
+            for (int i = 0; i < 7; ++i) p[i] = s[i];
+        } else {
+            p = 0;
+        }
+        mKernelData.raw = p;
+        p = (float*)operator new[](0x1c, "App", 0, 0, 0, 0);
+        if (p) {
+            const float* s = (const float*)other.mKernelDataVariation.raw;
+            for (int i = 0; i < 7; ++i) p[i] = s[i];
+            mKernelDataVariation.raw = p;
+            mKernelType = other.mKernelType;
+            return this;
+        }
+    } else {
+        mKernelData.raw = 0;
+        mKernelDataVariation.raw = 0;
+        mKernelType = other.mKernelType;
+        return this;
+    }
+    mKernelDataVariation.raw = 0;
+    mKernelType = other.mKernelType;
+    return this;
+}
+
 // @ 0x007dfed0
 void cSplitModelKernelEffectCommand::OnRegister(EA::ArgScript::cIParser* parser, EA::ArgScript::cState* state)
 {

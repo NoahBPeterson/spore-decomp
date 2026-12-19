@@ -22,6 +22,8 @@ extern "C" __declspec(dllimport) void* __cdecl memmove(void* dst, const void* sr
 extern "C" void* __cdecl memcpy(void* dst, const void* src, unsigned n);
 extern "C" int __cdecl strcmp(const char* a, const char* b);
 extern char gEmptyString;  // 0x01667bac (eastl empty-string sentinel, 2 bytes)
+extern "C" char g_143ce8c[];  // 0x0143ce8c (MapFileMSVC vtable)
+extern "C" unsigned short g_emptyW16[];  // 0x01667bac (wide empty-string sentinel)
 #pragma intrinsic(strcmp)
 
 // ---- items of slice s0091c640 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -45,6 +47,20 @@ struct ByteVector {
     unsigned char* mpEnd;
     unsigned char* mpCapacity;
     ByteVector(unsigned n, const unsigned char& value, const char& alloc);  // 0x0091c540
+};
+
+// ---- eastl::basic_string<wchar_t, allocator> (3 pointers + allocator).
+struct StringW {
+    wchar_t* mpBegin;
+    wchar_t* mpEnd;
+    wchar_t* mpCapacity;
+    unsigned mAlloc;
+    StringW()
+    {
+        mpCapacity = (wchar_t*)g_emptyW16 + 1;
+        mpBegin = (wchar_t*)g_emptyW16;
+        mpEnd = (wchar_t*)g_emptyW16;
+    }
 };
 
 // ---- eastl::basic_string<char, allocator> (3 pointers + allocator).
@@ -126,6 +142,14 @@ struct SymbolMap {  // eastl::map<unsigned, Symbol>
     eastl::rbtree_node_base mAnchor;   // +0x04  {right, left = begin, parent = root, color}
     uint32_t mnSize;                   // +0x14
     uint32_t mAllocator;               // +0x18
+    SymbolMap() : mAnchor(), mnSize(0)
+    {
+        mAnchor.mpNodeRight = &mAnchor;
+        mAnchor.mpNodeLeft = &mAnchor;
+        mAnchor.mpNodeParent = 0;
+        mAnchor.mColor = 0;
+        mnSize = 0;
+    }
     InsertResult* insert(InsertResult* out, const SymbolPair& v);  // 0x0091cc30
 };
 
@@ -138,6 +162,14 @@ struct FileLineMap {  // eastl::map<unsigned, pair<String*, int>>
     eastl::rbtree_node_base mAnchor;   // +0x04  {right, left = begin, parent = root, color}
     uint32_t mnSize;                   // +0x14
     uint32_t mAllocator;               // +0x18
+    FileLineMap() : mAnchor(), mnSize(0)
+    {
+        mAnchor.mpNodeRight = &mAnchor;
+        mAnchor.mpNodeLeft = &mAnchor;
+        mAnchor.mpNodeParent = 0;
+        mAnchor.mColor = 0;
+        mnSize = 0;
+    }
     FileLineEntry& operator[](const unsigned& key);  // 0x0091c9b0
 };
 
@@ -150,6 +182,11 @@ struct StringList {  // eastl::list<String>
     StringNode* mpNext;
     StringNode* mpPrev;
     unsigned mnSize;
+    StringList()
+    {
+        mpNext = (StringNode*)this;
+        mpPrev = (StringNode*)this;
+    }
     void push_back(const String& s);  // 0x0091c330
 };
 
@@ -161,6 +198,12 @@ struct GroupVector {
     Group* mpEnd;
     Group* mpCapacity;
     unsigned mAlloc;
+    GroupVector()
+    {
+        mpBegin = 0;
+        mpEnd = 0;
+        mpCapacity = 0;
+    }
     void push_back(const Group& g);  // 0x0091c490
 };
 struct UIntVector {
@@ -168,14 +211,19 @@ struct UIntVector {
     unsigned* mpEnd;
     unsigned* mpCapacity;
     unsigned mAlloc[2];
+    UIntVector()
+    {
+        mpBegin = 0;
+        mpEnd = 0;
+        mpCapacity = 0;
+    }
     void resize(unsigned n, const unsigned& value);  // 0x004746c0
 };
 
 struct MapFileMSVC {
     void* vtable;                 // +0x00
     bool mbLoadAttempted;         // +0x04
-    wchar_t* mpPathBegin;         // +0x08
-    char pad0[0xc];
+    StringW msMapFilePath;        // +0x08
     unsigned __int64 mBaseAddress;  // +0x18
     SymbolMap mAddressToSymbolMap;  // +0x20
     StringList mLineFilenameList;   // +0x3c
@@ -183,6 +231,7 @@ struct MapFileMSVC {
     UIntVector mSectionArray;       // +0x64
     GroupVector mGroupArray;        // +0x78
 
+    MapFileMSVC();                  // 0x0091d480
     bool Load();
 };
 
@@ -529,7 +578,7 @@ bool MapFileMSVC::Load()
 {
     if (!mbLoadAttempted) {
         mbLoadAttempted = true;
-        FileStream file(mpPathBegin);
+        FileStream file(msMapFilePath.mpBegin);
         if (file.Open(1, 6, 1, 0)) {
             int mode = 0;               // 0 none, 1 segment table, 2 address table, 3 line numbers
             String* currentFile = 0;
@@ -684,6 +733,14 @@ bool MapFileMSVC::Load()
     if (mAddressToSymbolMap.mnSize != 0 && mBaseAddress == 0)
         mBaseAddress = GetModuleBase(0);
     return mAddressToSymbolMap.mnSize != 0;
+}
+
+// @ 0x0091d480
+MapFileMSVC::MapFileMSVC()
+    : vtable((void*)g_143ce8c)
+    , mbLoadAttempted(false)
+    , mBaseAddress(0)
+{
 }
 
 // globals this file uses, with the values the game starts with

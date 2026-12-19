@@ -909,6 +909,318 @@ void** PUI::FindPropertyUIWindow(void** out, int id)
   return out;
 }
 
+// ---------------------------------------------------------------------------
+// Slice s0081e070 helpers: retail vtable slots of the UI objects these methods
+// call.  Stand-in names carry a `_s81e070` suffix so no generated header class
+// is defined twice in this file.
+// ---------------------------------------------------------------------------
+#define VT81(p, off) ((*(void***)(p))[(off) / 4])
+#define VC081(R, p, off) ((R(__thiscall*)(void*))VT81(p, off))(p)
+
+extern "C" char g_013f6b3c[];                 // allocation tag "Simulator"
+extern "C" void* g_013eb90c[];                // RefBaseA22 vtable
+extern "C" void* g_01452a38[];                // DrvBA22 vtable
+extern "C" void* g_013f662c[];                // property-filter vtable
+extern "C" void* g_013eb394[];                // IMsgHandler vtable
+void* __cdecl Alloc81(unsigned int size, const char* name, int, int, int, int);  // 0x00f473a0
+void __cdecl Dealloc81(void* p);              // 0x00f47380
+void* __cdecl GetMsgServer81();               // 0x0067dcc0
+void* __cdecl GetPropMgr81();                 // 0x0067de30
+struct Svc81;
+Svc81* __cdecl GetObjSvc81();                  // 0x008de1a0
+struct WStr81 { wchar_t* b; wchar_t* e; wchar_t* cap; };
+struct WStrE81 : WStr81 { WStrE81() { b = gEmptyString16; e = gEmptyString16; cap = gEmptyString16 + 1; } };
+WStr81* __cdecl ConvertToString16_81(WStr81* out, const char* s, int n);  // 0x0093c5a0
+struct Item12_81 { uint32_t a, b, c; };
+struct Vec12_81 { Item12_81* b; Item12_81* e; Item12_81* c; };
+struct Vec20_81 { Item12_81* b; Item12_81* e; Item12_81* c; uint32_t pad[2]; };
+struct PropFilter81 { void* vt; uint32_t id; const void* arg; };
+struct IW81 {
+  virtual void AddRef(); virtual void Release(); virtual void s8();
+  virtual IW81* QI(uint32_t iid); virtual IW81* Slot4();
+  virtual void s14(); virtual void s18();
+  virtual uint32_t GetID(); virtual uint32_t GetFlags();
+  virtual void s24(); virtual void s28(); virtual void s2c(); virtual void s30();
+  virtual void s34(); virtual int GetN(); virtual void SetN(int a, int b);
+  virtual void s40(); virtual void s44(); virtual void s48(); virtual void s4c();
+  virtual void s50(); virtual void s54(); virtual void s58(); virtual void s5c();
+  virtual void s60(); virtual void s64(); virtual void s68(); virtual void s6c();
+  virtual void s70(); virtual void S74(int a, int b, int c); virtual void s78();
+  virtual void S7c(int a, int b);
+  virtual void s80(); virtual void s84(); virtual void s88(); virtual void s8c();
+  virtual void s90(); virtual void s94(); virtual void s98(); virtual void s9c();
+  virtual void sa0(); virtual void sa4(); virtual void sa8(); virtual void sac();
+  virtual void sb0(); virtual void sb4(); virtual void sb8(); virtual void sbc();
+  virtual void sc0(); virtual void sc4(); virtual void sc8();
+  virtual char** Begin(void* t); virtual char** End(void* t);
+  virtual void sd4(); virtual void sd8(); virtual void sdc(); virtual void se0();
+  virtual void se4(); virtual void se8(); virtual void sec(); virtual void sf0();
+  virtual void sf4(); virtual void sf8(); virtual void sfc(); virtual void s100();
+  virtual void AddProc(void* p);
+};
+struct Grid81 {
+  virtual void s0(); virtual void s4(); virtual void s8(); virtual void sc(); virtual void s10();
+  virtual void s14(); virtual void s18(); virtual void s1c(); virtual void s20();
+  virtual void s24(); virtual void s28(); virtual void s2c(); virtual void s30();
+  virtual void s34(); virtual void s38(); virtual void s3c(); virtual void s40();
+  virtual void s44(); virtual void s48(); virtual void s4c(); virtual void s50();
+  virtual void s54(); virtual void s58(); virtual void s5c(); virtual void s60();
+  virtual void s64(); virtual void s68(); virtual void s6c(); virtual void s70();
+  virtual void s74(); virtual void s78(); virtual void s7c(); virtual void s80();
+  virtual void s84(); virtual void s88(); virtual void s8c(); virtual void s90();
+  virtual void s94(); virtual void s98(); virtual void s9c(); virtual void sa0();
+  virtual void sa4(); virtual void sa8(); virtual void sac(); virtual void sb0();
+  virtual void sb4(); virtual void sb8(); virtual void sbc(); virtual void sc0();
+  virtual void sc4(); virtual void sc8(); virtual void scc(); virtual void sd0();
+  virtual void sd4(); virtual void sd8(); virtual void sdc(); virtual void se0();
+  virtual void se4(); virtual void se8(); virtual void sec(); virtual void sf0();
+  virtual void sf4(); virtual void sf8(); virtual void sfc(); virtual void s100();
+  virtual void s104(); virtual void s108(); virtual void s10c(); virtual void s110();
+  virtual void s114(); virtual void s118(); virtual void s11c(); virtual void s120();
+  virtual void s124(); virtual void s128(); virtual void s12c(); virtual void s130();
+  virtual void s134(); virtual void s138(); virtual void s13c(); virtual void s140();
+  virtual void s144(); virtual void s148(); virtual void s14c(); virtual void s150();
+  virtual void s154(); virtual void s158(); virtual void s15c(); virtual void s160();
+  virtual void s164(); virtual void s168();
+  virtual void Clear();
+  virtual void s170(); virtual void s174(); virtual void s178(); virtual void s17c();
+  virtual void s180(); virtual void s184(); virtual void s188(); virtual void s18c();
+  virtual void s190(); virtual void s194(); virtual void s198(); virtual void s19c();
+  virtual void s1a0();
+  virtual void SetCell(int col, int row, wchar_t* s, int a, int b, int c);
+  virtual void s1a8(); virtual void s1ac(); virtual void s1b0(); virtual void s1b4();
+  virtual void s1b8(); virtual void s1bc();
+  virtual void SetCellData(int col, int row, uint32_t v);
+};
+struct Svc81 {
+  virtual void s0(); virtual void s4(); virtual void s8(); virtual void sc(); virtual void s10();
+  virtual void s14(); virtual void s18(); virtual void s1c(); virtual void s20();
+  virtual void s24(); virtual void s28(); virtual void s2c(); virtual void s30();
+  virtual void s34(); virtual int Query(void* outVec, void* filter, int z);  // +0x38
+  virtual void s3c(); virtual void s40(); virtual void s44(); virtual void s48();
+  virtual void s4c(); virtual void s50(); virtual void s54(); virtual void s58();
+  virtual void s5c(); virtual void s60(); virtual void s64(); virtual void s68();
+  virtual void s6c(); virtual void s70(); virtual void s74(); virtual void s78();
+  virtual void GetName(void* item, void* outStr);  // +0x7c
+};
+struct PL81 {
+  virtual void s0(); virtual void s4(); virtual void s8(); virtual void sc(); virtual void s10();
+  virtual void SetValue(uint32_t id, void* v);
+  virtual void s18(); virtual void s1c(); virtual void s20(); virtual void s24();
+  virtual void* GetItem(uint32_t id);
+};
+struct PropMgr81 {
+  virtual void s0(); virtual void s4(); virtual void s8(); virtual void sc(); virtual void s10();
+  virtual void s14(); virtual void s18(); virtual void s1c(); virtual void s20();
+  virtual const char* GroupName(uint32_t id); virtual void s28();
+  virtual void GetPropList(uint32_t inst, uint32_t grp, void** out);
+  virtual void s30(); virtual void s34(); virtual void s38(); virtual void s3c();
+  virtual void s40(); virtual void s44(); virtual void s48(); virtual void s4c();
+  virtual void s50(); virtual int GroupCount(); virtual void GroupIdAt(int i, uint32_t* out);
+};
+struct Layout81 { bool __thiscall Init(const void* a, void* b, bool c, uint32_t d); };  // 0x00812160
+struct Variant81 {
+  uint32_t f0, f4, f8, fc; uint16_t flags, typeId;
+  Variant81() { flags = 2; typeId = 1; }
+  ~Variant81() { if (flags & 4) Destruct(false); }
+  void __thiscall Assign(const bool* b);    // 0x00422e20
+  void __thiscall Destruct(bool b);         // 0x0093db80
+};
+struct ARC81 {
+  IW81* p;
+  ARC81() { p = 0; }
+  ~ARC81() { if (p) p->Release(); }
+  ARC81& operator=(IW81* n) {
+    IW81* old = p;
+    if (n != old) { if (n) n->AddRef(); p = n; if (old) old->Release(); }
+    return *this;
+  }
+  ARC81& operator=(const ARC81& o) { return *this = o.p; }
+  IW81** Out() { if (p) { IW81* t = p; p = 0; t->Release(); } return &p; }
+};
+struct V2_81 {
+  float x, y;
+  V2_81(float a, float b) { x = a; y = b; }
+  V2_81(const V2_81& o) { x = o.x; y = o.y; }
+};
+inline int Round81(float f) { return SseRoundToInt(f); }
+#define NODE_ELEM81(it) ((void*)((char*)gWindowNodeOffset + (int)(it)))
+struct PUI81 : SP::cPropertyUI {
+  void UpdateVisible81();
+  bool InitLayout81(const void* a, void* b);
+  void PopulateGroupsGrid81();
+  void ProcessToggleButton81(EA::UTFWin::IWindow* w);
+};
+
+// @ 0x0081e070
+void PUI81::UpdateVisible81()
+{
+  float half, lo;
+  V2_81 ctr(0, 0);
+  void* tmp;
+  IW81* par = (IW81*)VC081(void*, mScrollbar.mpObject, 0x10);
+  float* r = VC081(float*, par, 0x34);
+  float a = r[1], b = r[3];
+  ctr.y = (b + a) * 0.5f;
+  ctr.x = (r[0] + r[2]) * 0.5f;
+  half = (b - a) * 0.5f;
+  IW81* holder = reinterpret_cast<IW81*>(mHolderWindow.mpObject);
+  char* it = *holder->Begin(&tmp);
+  if (it != *holder->End(&tmp)) {
+    do {
+      lo = ctr.y - half + 80.0f;
+      float* rr = VC081(float*, NODE_ELEM81(it), 0x34);
+      float rect[4] = {rr[0], rr[1], rr[2], rr[3]};
+      void* p = VC081(void*, NODE_ELEM81(it), 0x10);
+      float out[2];
+      ((void(__thiscall*)(void*, float*, V2_81))VT81(p, 0xc0))(p, out, V2_81((rect[2] + rect[0]) * 0.5f, (rect[3] + rect[1]) * 0.5f));
+      float hh = (rect[3] - rect[1]) * 0.5f;
+      if (lo > out[1] + hh)
+        ((IW81*)NODE_ELEM81(it))->S7c(1, 0);
+      else if (out[1] - hh > ctr.y + half - 45.0f)
+        ((IW81*)NODE_ELEM81(it))->S7c(1, 0);
+      else
+        ((IW81*)NODE_ELEM81(it))->S7c(1, 1);
+      it = *(char**)it;
+    } while (it != *holder->End(&tmp));
+  }
+}
+
+// @ 0x0081e230
+void SP::cPropertyUI::ReloadPropResource()
+{
+  struct MsgL81 {
+    void* vt; long rc; uint32_t f8, fc, f10, f14, f18, f1c, f20, f24;
+    static void* operator new(unsigned int size) {
+      return Alloc81(size, g_013f6b3c, 0, 0, 0, 0);
+    }
+    MsgL81() {
+      f20 = 0;
+      *(void* volatile*)&vt = g_013eb90c;
+      _InterlockedExchange(&rc, 0);
+      *(void* volatile*)&vt = g_01452a38;
+    }
+  };
+  void* ms = GetMsgServer81();
+  MsgL81* m = new MsgL81;
+  if (m) {
+    VC081(void, m, 4);
+  }
+  m->f8 = 0xb1b104;
+  m->f10 = mCurrentGroupID;
+  m->f18 = mCurrentInstanceID;
+  ((void(__thiscall*)(void*, uint32_t, void*, int))VT81(ms, 0x14))(ms, 0xf62ade, (void*)m, 0);
+  VC081(void, m, 8);
+}
+
+// @ 0x0081e6c0
+bool PUI81::InitLayout81(const void* a, void* b)
+{
+  bool ok = ((Layout81*)&mLayout)->Init(a, b, true, 0x5b598fa);
+  if (!ok) return ok;
+  ARC81 root;
+  {
+    IW81** out = root.Out();
+    ((void(__thiscall*)(PUI81*, IW81**, unsigned))VT81(this, 0xc))(this, out, 0x153a7a9);
+  }
+  IW81* rw = root.p;
+  if (!rw) return false;
+  rw->AddProc(this);
+  rw->S7c(1, 0);
+  ARC81 wnd;
+  { IW81** out = wnd.Out(); ((void(__thiscall*)(PUI81*, IW81**, unsigned))VT81(this, 0xc))(this, out, 0x153a7c9); }
+  mScrollbar = reinterpret_cast<EA::UTFWinControls::IWinScrollbar*>(wnd.p ? wnd.p->QI(0x6f0b8ac9) : 0);
+  { IW81** out = wnd.Out(); ((void(__thiscall*)(PUI81*, IW81**, unsigned))VT81(this, 0xc))(this, out, 0x154feb2); }
+  mTitleText = reinterpret_cast<EA::UTFWinControls::IWinText*>(wnd.p ? wnd.p->QI(0x6f0b8ac9) : 0);
+  { IW81** out = wnd.Out(); ((void(__thiscall*)(PUI81*, IW81**, unsigned))VT81(this, 0xc))(this, out, 0x154fec5); }
+  mGroupsGrid = reinterpret_cast<EA::UTFWinControls::IWinGrid*>(wnd.p ? wnd.p->QI(0xaf1ee902) : 0);
+  reinterpret_cast<IW81*>(mGroupsGrid.mpObject)->S74(1, 1, 1);
+  { IW81** out = wnd.Out(); ((void(__thiscall*)(PUI81*, IW81**, unsigned))VT81(this, 0xc))(this, out, 0x154fed1); }
+  mPropsGrid = reinterpret_cast<EA::UTFWinControls::IWinGrid*>(wnd.p ? wnd.p->QI(0xaf1ee902) : 0);
+  reinterpret_cast<IW81*>(mPropsGrid.mpObject)->S74(1, 1, 1);
+  { IW81** out = wnd.Out(); ((void(__thiscall*)(PUI81*, IW81**, unsigned))VT81(this, 0xc))(this, out, 0x15b42aa); }
+  mHolderWindow = reinterpret_cast<EA::UTFWin::IWindow*>(wnd.p ? wnd.p : 0);
+  { IW81** out = wnd.Out(); ((void(__thiscall*)(PUI81*, IW81**, unsigned))VT81(this, 0xc))(this, out, 0x15a490f); }
+  IW81* scrollWin = wnd.p ? wnd.p->QI(0x2ef0c885) : 0;
+  float h = (float)scrollWin->GetN();
+  mScrollHeight = h;
+  scrollWin->SetN(Round81(h / mScrollRatio), 1);
+  { IW81** out = wnd.Out(); ((void(__thiscall*)(PUI81*, IW81**, unsigned))VT81(this, 0xc))(this, out, 0x15b569f); }
+  IW81* spacer = wnd.p ? wnd.p->QI(0xf15f4bd) : 0;
+  spacer->Slot4()->S7c(1, 0);
+  return true;
+}
+
+// @ 0x0081eb10
+void PUI81::PopulateGroupsGrid81()
+{
+  PropMgr81* pm = (PropMgr81*)GetPropMgr81();
+  int n = pm->GroupCount();
+  for (int i = 0; i < n; i++) {
+    uint32_t id;
+    pm->GroupIdAt(i, &id);
+    const char* name = pm->GroupName(id);
+    if (name) {
+      WStr81 s;
+      Grid81* g = (Grid81*)mGroupsGrid.mpObject;
+      wchar_t* ws = ConvertToString16_81(&s, name, -1)->b;
+      g->SetCell(0, i, ws, 0, 1, 0);
+      if ((s.cap - s.b) > 1 && s.b) Dealloc81(s.b);
+      ((Grid81*)mGroupsGrid.mpObject)->SetCellData(0, i, id);
+    }
+  }
+}
+
+// @ 0x0081ebe0
+void SP::cPropertyUI::PopulatePropsGrid(unsigned int x)
+{
+  struct WStr16_81 { wchar_t* b; wchar_t* e; wchar_t* cap; uint32_t alloc;
+    WStr16_81() { b = gEmptyString16; e = gEmptyString16; cap = gEmptyString16 + 1; } };
+  Svc81* ob = (Svc81*)GetObjSvc81();
+  ((Grid81*)mPropsGrid.mpObject)->Clear();
+  Vec20_81 vec;
+  vec.b = 0; vec.e = 0; vec.c = 0;
+  PropFilter81 filt;
+  filt.vt = g_013f662c;
+  filt.id = 0xb1b104;
+  filt.arg = reinterpret_cast<const void*>(static_cast<uintptr_t>(x));
+  const int count = GetObjSvc81()->Query(&vec, &filt, 0);
+  if (count > 0) {
+    int row = 0;
+    int idx = 0;
+    int cnt = count;
+    do {
+      WStr16_81 s;
+      ob->GetName((char*)vec.b + idx, &s);
+      ((Grid81*)mPropsGrid.mpObject)->SetCell(0, row, s.b, 0, 1, 0);
+      ((Grid81*)mPropsGrid.mpObject)->SetCellData(0, row, *(uint32_t*)((char*)vec.b + idx));
+      row++;
+      if ((s.cap - s.b) > 1 && s.b) Dealloc81(s.b);
+      idx += 12;
+    } while (--cnt);
+  }
+  *(void* volatile*)&filt.vt = g_013eb394;
+  if (vec.b && ((int*)vec.b)[-1]) Dealloc81(vec.b);
+}
+
+// @ 0x0081f020
+void PUI81::ProcessToggleButton81(EA::UTFWin::IWindow* w)
+{
+  IW81* iw = (IW81*)w;
+  IW81* const t = iw->Slot4();
+  uint32_t id;
+  if (t == (IW81*)mHolderWindow.mpObject)
+    id = iw->GetID();
+  else
+    id = iw->Slot4()->GetID();
+  ARC81 prop;
+  PropMgr81* pm = (PropMgr81*)GetPropMgr81();
+  pm->GetPropList(mCurrentInstanceID, mCurrentGroupID, (void**)prop.Out());
+  uint16_t ty = ((Variant81*)((PL81*)prop.p)->GetItem(id))->typeId;
+  if (ty == 1) ModifyBool(w, false);
+  else if ((uint32_t)ty == 0x80000001) ModifyBool((EA::UTFWin::IWindow*)iw->Slot4(), true);
+}
+
 template <>
 __declspec(noinline) inline eastl::basic_string<wchar_t, eastl::allocator>& eastl::basic_string<wchar_t, eastl::allocator>::assign(const wchar_t* pBegin, const wchar_t* pEnd) {
   size_t n = (size_t)(pEnd - pBegin);
@@ -2274,6 +2586,109 @@ template <typename T>
 static __forceinline void VecPushBack(eastl::vector<T, eastl::sp_vector_allocator>& vec, const T& value)
 {
   static_cast<VecAccessor<T>&>(vec).PushBack(value);
+}
+
+// ---------------------------------------------------------------------------
+// Slice s00824c20: cPropertyUI control-building helpers.
+// ---------------------------------------------------------------------------
+extern "C" void* __cdecl memmove_nd_011e0744(void* dst, const void* src, unsigned n);
+extern const char g_015a5d0e[];                  // label command string 0x015a5d0e
+extern const float g_013f1cac;                   // label height 0x013f1cac
+extern const char g_01419dd8[];                  // "UI/UI/SubWindow" 0x01419dd8
+EA::UTFWinControls::IWinText* __cdecl CreateDefaultText81(int a, unsigned b);  // 0x00989130
+void* __cdecl AllocWindow81(unsigned size, int align, const char* name, void* alloc);  // 0x009512d0
+void* __cdecl ConstructWindow81(void* mem);     // 0x00962a10
+TempString16 ConvertToString16Temp81(const char* s, int n);  // 0x0093c5a0
+
+struct PUI81c : SP::cPropertyUI {
+  void AddLabel81(const char* text);
+  unsigned AddSubWindow81(unsigned id);
+  unsigned AddBool81(unsigned id, unsigned state, EA::UTFWin::IWindow* parent);
+};
+
+template <typename T>
+static inline void ClearVec81(T& vec)
+{
+  if (vec.mpBegin != vec.mpEnd) {
+    memmove_nd_011e0744(vec.mpBegin, vec.mpEnd, 0);
+    vec.mpEnd = vec.mpBegin;
+  }
+}
+
+// @ 0x00824c20
+void PropertyUIDestroy::ClearControlVectors()
+{
+  ClearVec81(mButton);
+  ClearVec81(mToggleButton);
+  ClearVec81(mComboBox);
+  ClearVec81(mSpinner);
+  ClearVec81(mSlider);
+  ClearVec81(mText);
+  ClearVec81(mTextEdit);
+  ClearVec81(mGrid);
+  ClearVec81(mSubWindow);
+}
+
+// @ 0x00824e10
+void PUI81c::AddLabel81(const char* text)
+{
+  eastl::vector<EA::UTFWinControls::IWinText*, eastl::sp_vector_allocator>& tv = mText;
+  unsigned int idx = tv.empty() ? 0u : static_cast<unsigned int>(tv.mpEnd - tv.mpBegin);
+  ScopedRef<EA::UTFWinControls::IWinText> t(CreateDefaultText81(-1, 0xacbf4564));
+  EA::RectT<float> r = {0.0f, 0.0f, kEditW, g_013f1cac};
+  AsWindow(t->AsIWindow())->SetCommandId(reinterpret_cast<uintptr_t>(g_015a5d0e));
+  AsWindow(t->AsIWindow())->SetArea(r);
+  t->SetTextColor(0xffbac1b3);
+  AsWindow(t->AsIWindow())->SetId(static_cast<unsigned int>(-1));
+  TempString16 out16 = ConvertToString16Temp81(text, -1);
+  AsWindow(t->AsIWindow())->SetText(out16.c_str());
+  AsWindow(t->AsIWindow())->Invalidate();
+  t->AutoSize(false);
+  AsWindow(t->AsIWindow())->SetPosition(mCurrentX, mCurrentY);
+  mCurrentX += kRowAdvance;
+  VecPushBack(tv, t.mpObject);
+  static_cast<UTFWinWindow*>(mHolderWindow.mpObject)->ChildAdd(AsWindow(tv[idx]->AsIWindow()));
+}
+
+// @ 0x00824ff0
+unsigned int PUI81c::AddSubWindow81(unsigned int id)
+{
+  eastl::vector<EA::UTFWin::IWindow*, eastl::sp_vector_allocator>& sv = mSubWindow;
+  unsigned int idx = sv.empty() ? 0u : static_cast<unsigned int>(sv.mpEnd - sv.mpBegin);
+  void* mem = AllocWindow81(0x20c, 4, g_01419dd8, GetDefaultAllocator_009512c0());
+  void* w = mem ? ConstructWindow81(mem) : 0;
+  ScopedRef<EA::UTFWin::IWindow> sw(w ? reinterpret_cast<EA::UTFWin::IWindow*>(static_cast<char*>(w) + 4) : 0);
+  EA::RectT<float> r = {0.0f, 0.0f, kEditH, kEditH};
+  AsWindow(sw.mpObject)->SetArea(r);
+  AsWindow(sw.mpObject)->SetCommandId(id);
+  AsWindow(sw.mpObject)->SetPosition(mCurrentX, mCurrentY);
+  VecPushBack(sv, sw.mpObject);
+  static_cast<UTFWinWindow*>(mHolderWindow.mpObject)->ChildAdd(AsWindow(sv[idx]));
+  return idx;
+}
+
+// @ 0x00825110
+unsigned int PUI81c::AddBool81(unsigned int id, unsigned int state, EA::UTFWin::IWindow* parent)
+{
+  eastl::vector<EA::UTFWinControls::IWinButton*, eastl::sp_vector_allocator>& bv = mToggleButton;
+  unsigned int idx = bv.empty() ? 0u : static_cast<unsigned int>(bv.mpEnd - bv.mpBegin);
+  ScopedRef<EA::UTFWinControls::IWinButton> b(CreateDefaultButton(2, 0, 0));
+  b->SetButtonState(state);
+  EA::RectT<float> r = {0.0f, 0.0f, kEditH, kEditH};
+  AsWindow(b->AsIWindow())->SetArea(r);
+  AsWindow(b->AsIWindow())->SetCommandId(id);
+  if (parent == mHolderWindow.mpObject) {
+    AsWindow(b->AsIWindow())->SetPosition(mCurrentX, mCurrentY);
+  } else {
+    AsWindow(b->AsIWindow())->SetPosition(mCurrentX, 0.0f);
+    id = AsWindow(parent)->GetId();
+  }
+  AsWindow(b->AsIWindow())->SetId(id);
+  HashMapPut(mPropToToggleButtonMap, id, b.mpObject);
+  VecPushBack(bv, b.mpObject);
+  mCurrentX += kAdv30;
+  static_cast<UTFWinWindow*>(parent)->ChildAdd(AsWindow(bv[idx]->AsIWindow()));
+  return idx;
 }
 
 // @ 0x008252b0

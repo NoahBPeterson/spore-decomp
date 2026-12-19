@@ -1625,6 +1625,68 @@ void hkMoppObbVirtualMachine::queryAabb(const hkMoppCode_s0110_1c00* code, const
     queryObbRecurse(&state, code->m_data);
 }
 
+// ---- declarations for functions migrated from slices s010c22c0 / s01102fc0 / s01103c40 / s0110c160 ----
+// 32-byte value-type copy (0x01101fd0).
+struct hkCopy32 { unsigned int w[8]; hkCopy32& copyFrom(const hkCopy32& s); };
+// MOPP settings part B initializer lives in MoppSettings.h (included above).
+// Per-thread memory cache stand-ins (the generated header's hkThreadMemory has a different layout).
+struct hkThreadMemory_s01103bc0 {
+    uint8_t  m_pad0[0x68];
+    void**   m_freeListHead;          // +0x68
+    uint8_t  m_pad1[0xac - 0x68 - sizeof(void*)];
+    int      m_numFreeChunks;         // +0xac
+};
+struct hkThreadMemory_s01104760 {
+    uint8_t  m_pad00[0x34];
+    int      m_maxNumElemsOnFreeList; // +0x34
+    uint8_t  m_pad38[0x68 - 0x38];
+    void**   m_freeListHead;          // +0x68
+    uint8_t  m_pad6c[0xac - 0x6c];
+    int      m_numFreeElements;       // +0xac
+    void     deallocateChunk(void* p, int size, int memClass);   // 0x0107db10
+    void     deallocateChunkToSizeClass(void* p, int sizeIndex, int memClass);
+};
+struct hkArrayUtil { static void __cdecl _reserveMore(void* array, int elemSize); };
+extern unsigned long g_hkThreadMemoryTls;   // 0x016e4174
+#ifdef _WIN32
+extern "C" __declspec(dllimport) void* __stdcall TlsGetValue(unsigned long index);
+#endif
+inline void deallocateSector01104760(hkAgent1nSector* sector)
+{
+    hkThreadMemory_s01104760* mem = (hkThreadMemory_s01104760*)TlsGetValue(g_hkThreadMemoryTls);
+    if (mem->m_numFreeElements < mem->m_maxNumElemsOnFreeList) {
+        mem->m_numFreeElements++;
+        *(void***)sector = mem->m_freeListHead;
+        mem->m_freeListHead = (void**)sector;
+    } else {
+        mem->deallocateChunkToSizeClass(sector, 0xc, 0x1c);
+    }
+}
+// 0x30-byte value-type copy (0x01103af0).
+struct hkBytes48 { uint32_t m_w[8]; uint16_t m_h; uint8_t m_b[14]; hkBytes48* copyFrom(const hkBytes48* other); };
+
+// @ 0x01101fd0
+hkCopy32& hkCopy32::copyFrom(const hkCopy32& s)
+{
+    w[0] = s.w[0];
+    w[1] = s.w[1];
+    w[2] = s.w[2];
+    w[3] = s.w[3];
+    w[4] = s.w[4];
+    w[5] = s.w[5];
+    w[6] = s.w[6];
+    w[7] = s.w[7];
+    return *this;
+}
+
+// @ 0x01103830
+hkMoppSettingsPartB* hkMoppSettingsPartB::init(int)
+{
+    m_f[0] = 1.0f; m_f[1] = 1.0f; m_f[2] = 1.0f; m_f[3] = 1.0f; m_f[4] = 1.0f;
+    m_f5 = 0.5f;                         // 0x3f000000
+    return this;
+}
+
 // @ 0x01103850
 extern "C" void __cdecl hkAgent1nMachine_InvalidateTim(hkAgent1nTrack& track, const hkCollisionInput_s0110_2fc0& input) throw(...)
 {
@@ -1674,6 +1736,53 @@ extern "C" void __cdecl hkAgent1nMachine_InvalidateTim(hkAgent1nTrack& track, co
     }
 }
 
+// @ 0x01103930
+void __cdecl hkAgent1nMachine_WarpTime(hkAgent1nTrack& track, hkTime oldTime, hkTime newTime, const hkCollisionInput_s0110_2fc0& input)
+{
+    int sectorIndex = 1;
+    hkAgent1nSector* sector = track.m_sectorsData[0];
+    for (;;) {
+        uint8_t* end = (uint8_t*)sector + sector->m_bytesAllocated + 0x10;
+        uint8_t* p = sector->m_data;
+        do {
+            uint8_t* entryBase = p;
+            uint8_t type = *p;
+            if (type <= 6) {
+                void* agentData = 0;
+                bool call = false;
+                switch (type) {
+                case 0:
+                    p += p[3];
+                    break;
+                case 1:
+                    return;
+                case 2: case 3: case 6:
+                    agentData = p + 0x10;
+                    call = true;
+                    break;
+                case 4: case 5:
+                    agentData = p + 0x20;
+                    // fucompp + test ah,0x44 / jp: equal -> keep chain with newTime, anything else (incl. NaN) -> invalid
+                    if (*(float*)(p + 0xc) == oldTime) {
+                        *(float*)(p + 0xc) = newTime;          // copied as raw bits in the binary
+                    } else {
+                        *(float*)(p + 0xc) = -1.0f;
+                    }
+                    call = true;
+                    break;
+                }
+                if (call) {
+                    p += p[3];
+                    const hkCollisionDispatcher_s0110_2fc0* dispatcher = input.m_dispatcher;
+                    hkAgent3WarpTimeFunc f = dispatcher->m_agent3Func[entryBase[1]].m_warpTimeFunc;
+                    if (f) f((hkAgent1nMachineEntry*)entryBase, agentData, oldTime, newTime, &input);
+                }
+            }
+        } while (p < end);
+        sector = track.m_sectorsData[sectorIndex++];
+    }
+}
+
 // @ 0x01103a10
 void hkAgent3Input_setAtTime(hkAgent3Input* out, const hkAgent3Source* src, hkAgent3Scratch* scratch)
 {
@@ -1717,6 +1826,105 @@ void* __cdecl hkAgent1nMachine_UpdateShapeCollectionFilterVisitor(hkAgent1nMachi
         return entry;
     }
     return (uint8_t*)entry + entry->m_size;
+}
+
+// @ 0x01103af0
+hkBytes48* hkBytes48::copyFrom(const hkBytes48* other)
+{
+    for (int i = 0; i < 8; i++) m_w[i] = other->m_w[i];
+    m_h = other->m_h;
+    for (int i = 0; i < 14; i++) m_b[i] = other->m_b[i];
+    return this;
+}
+
+// @ 0x01103bc0
+void __cdecl hkAgent1nMachine_Create(hkAgent1nTrack& track)
+{
+    track.m_sectorsSize = 0;
+    if ((track.m_sectorsCapacityAndFlags & 0x3fffffff) == 0) {
+        hkArrayUtil::_reserveMore(&track, 4);
+    }
+    track.m_sectorsSize++;
+    hkThreadMemory_s01103bc0* tm = (hkThreadMemory_s01103bc0*)TlsGetValue(g_hkThreadMemoryTls);
+    void** head = (void**)tm->m_freeListHead;
+    uint32_t* chunk;
+    if (head) {
+        tm->m_numFreeChunks--;
+        tm->m_freeListHead = (void**)*head;
+        chunk = (uint32_t*)head;
+    } else {
+        chunk = (uint32_t*)hkMemory::s_instance->allocateChunkFromSizeClass(0xc, 0x1c);
+    }
+    hkAgent1nSector* sector;
+    if (chunk) {
+        chunk[0] = 0;
+        sector = (hkAgent1nSector*)chunk;
+    } else {
+        sector = 0;
+    }
+    track.m_sectorsData[0] = sector;
+    uint8_t* base = (uint8_t*)sector;
+    base[0x13] = 0x10;                        // end marker entry: size
+    base[0x10] = 1;                           // end marker entry: command 1
+    *(uint32_t*)(base + 0x18) = 0xffffffff;
+    sector->m_bytesAllocated = 0x10;
+}
+
+// @ 0x01104760
+extern "C" void __cdecl hkAgent1nMachine_DestroyWalker(
+    hkAgent1nTrack* track, const hkCollisionDispatcher_s0110_2fc0* disp, void* constraintOwner)
+{
+    hkAgent1nSector* sector = track->m_sectorsData[0];
+    uint8_t* end = (uint8_t*)sector + sector->m_bytesAllocated + 0x10;
+    uint8_t* p = (uint8_t*)sector + 0x10;
+    int sectorIndex = 1;
+
+    for (;;) {
+        hkAgent1nMachineEntry* entry = (hkAgent1nMachineEntry*)p;
+        switch (entry->m_streamCommand) {
+        case 2:
+        case 3:
+        case 6: {
+            void* agentData = p + 0x10;
+            p += entry->m_size;
+            disp->m_agent3Func[entry->m_agentType].m_destroyFunc(entry, agentData, constraintOwner);
+            break;
+        }
+
+        case 4:
+        case 5: {
+            void* agentData = p + 0x20;
+            p += entry->m_size;
+            disp->m_agent3Func[entry->m_agentType].m_destroyFunc(entry, agentData, constraintOwner);
+            break;
+        }
+
+        case 0:
+            p += entry->m_size;
+            break;
+
+        case 1:
+            deallocateSector01104760(sector);
+            if (track->m_sectorsCapacityAndFlags >= 0) {
+                hkThreadMemory_s01104760* mem = (hkThreadMemory_s01104760*)TlsGetValue(g_hkThreadMemoryTls);
+                mem->deallocateChunk(track->m_sectorsData,
+                                     (track->m_sectorsCapacityAndFlags & 0x3fffffff) << 2, 0x14);
+            }
+            track->m_sectorsData = 0;
+            track->m_sectorsSize = 0;
+            track->m_sectorsCapacityAndFlags =
+                (track->m_sectorsCapacityAndFlags & 0xc0000000) | 0x80000000;
+            return;
+        }
+
+        if (p < end)
+            continue;
+        deallocateSector01104760(sector);
+        sector = track->m_sectorsData[sectorIndex];
+        sectorIndex++;
+        end = (uint8_t*)sector + sector->m_bytesAllocated + 0x10;
+        p = (uint8_t*)sector + 0x10;
+    }
 }
 
 // @ 0x01106490
@@ -3626,6 +3834,121 @@ void hkBoxBoxCollisionDetection_s0110_b3a0::calcManifold(hkBoxBoxManifold_s0110_
     }
 
     checkCompleteness(manifold, maskA, maskB);
+}
+
+// ---- support object for hkGsk::checkTriangleBoundaries (migrated from slice s0110c160) ----
+struct hkVector4_s0110c330 { float x, y, z, w; };
+struct hkGsk_s0110c330 {
+    char pad00[0x14];
+    int mFlag_14;                     // +0x14
+    char pad18[8];
+    hkVector4_s0110c330 mPlaneA_20;   // +0x20
+    char pad30[0x70];
+    hkVector4_s0110c330 mPlaneB_a0;   // +0xa0
+    char padb0[0x70];
+    hkVector4_s0110c330 mNormal_120;  // +0x120
+    char pad130[0x30];
+    float mA_160;                     // +0x160
+    float mB_164;                     // +0x164
+    float mC_168;                     // +0x168
+    int mD_16c;                       // +0x16c
+    unsigned int checkTriangleBoundaries(const float* point, float* tri, int supportType);
+};
+
+// @ 0x0110c330
+unsigned int hkGsk_s0110c330::checkTriangleBoundaries(const float* point, float* tri, int supportType) {
+    float e20 = tri[8] - tri[4];
+    float e24 = tri[9] - tri[5];
+    float e25 = tri[10] - tri[6];
+    // e26..e28 / n0..n2 / d80..d88 / d40..d48 / e10..e12 are all spilled to
+    // 32-bit memory by the original; e20/e24/e25 and d68 stay in x87 registers.
+    volatile float e26 = tri[0] - tri[8];
+    volatile float e27 = tri[1] - tri[9];
+    volatile float e28 = tri[2] - tri[10];
+
+    volatile float n0 = e28 * e24 - e27 * e25;
+    volatile float n1 = e26 * e25 - e28 * e20;
+    volatile float n2 = e27 * e20 - e24 * e26;
+
+    // d60/d64 are spilled to 32-bit memory by the original (0x0110c3c9/0x0110c3d3);
+    // d68 is kept in an x87 register.
+    volatile float d60 = point[0] - tri[4];
+    volatile float d64 = point[1] - tri[5];
+    float d68 = point[2] - tri[6];
+    volatile float d80 = point[0] - tri[8];
+    volatile float d84 = point[1] - tri[9];
+    volatile float d88 = point[2] - tri[10];
+    volatile float d40 = point[0] - tri[0];
+    volatile float d44 = point[1] - tri[1];
+    volatile float d48 = point[2] - tri[2];
+
+    volatile float e10 = tri[4] - tri[0];      // v1 - v0
+    volatile float e11 = tri[5] - tri[1];
+    volatile float e12 = tri[6] - tri[2];
+
+    // b0/b1 are spilled to 32-bit memory in the original (0x0110c422/0x0110c430)
+    // while b2 stays in an x87 register, so only the first two round here.
+    volatile float b0 = d64 * e25 - d68 * e24;
+    volatile float b1 = d68 * e20 - e25 * d60;
+    float b2 = e24 * d60 - d64 * e20;
+    // The sign tests read these back from 32-bit memory in the original, so a
+    // tiny negative that rounds to -0.0 counts as "not negative".
+    volatile float v160 = b0 * n0 + (b1 * n1 + b2 * n2);
+
+    volatile float c0 = d84 * e28 - d88 * e27;
+    volatile float c1 = d88 * e26 - e28 * d80;
+    volatile float c2 = e27 * d80 - d84 * e26;
+    // v164 is compared while still in an x87 register (mask @0x0110c557) and only
+    // rounded by the store to mB_164, so it must stay a plain float local.
+    float v164 = c0 * n0 + (c1 * n1 + c2 * n2);
+
+    // The original spills these three edge-plane values to 32-bit memory before
+    // the final dot product (see 0x0110c496/0x0110c4ac/0x0110c4c2); rounding at
+    // that point is observable when the products overflow to Inf.
+    volatile float h0 = d44 * e12 - d48 * e11;
+    volatile float h1 = d48 * e10 - e12 * d40;
+    volatile float h2 = e11 * d40 - d44 * e10;
+    volatile float v168 = h0 * n0 + (h1 * n1 + h2 * n2);
+
+    mA_160 = v160;
+    mB_164 = v164;
+    mC_168 = v168;
+    mD_16c = 0;
+
+    unsigned int mask = ((v168 < 0.0f) << 1) |
+                        ((v164 < 0.0f) << 2) |
+                        ((v160 < 0.0f) ? (unsigned)-8 : 0u);
+    mask &= 0xe;
+
+    if (supportType != 0) {
+        mNormal_120.x = n0;
+        mNormal_120.y = n1;
+        mNormal_120.z = n2;
+        mNormal_120.w = 0.0f;
+        if (mask == 0xe) {
+            float dot = n0 * (mPlaneA_20.x - mPlaneB_a0.x) +
+                        ((mPlaneA_20.y - mPlaneB_a0.y) * n1 +
+                        n2 * (mPlaneA_20.z - mPlaneB_a0.z));
+            if (dot < 0.0f) {
+                mNormal_120.w = 0.0f;
+                mNormal_120.x = -n0;
+                mNormal_120.y = -n1;
+                mNormal_120.z = -n2;
+                float t;
+                t = tri[0]; tri[0] = tri[4]; tri[4] = t;
+                t = tri[1]; tri[1] = tri[5]; tri[5] = t;
+                t = tri[2]; tri[2] = tri[6]; tri[6] = t;
+                t = tri[3]; tri[3] = tri[7]; tri[7] = t;
+                t = tri[0x10]; tri[0x10] = tri[0x14]; tri[0x14] = t;
+                t = tri[0x11]; tri[0x11] = tri[0x15]; tri[0x15] = t;
+                t = tri[0x12]; tri[0x12] = tri[0x16]; tri[0x16] = t;
+                t = tri[0x13]; tri[0x13] = tri[0x17]; tri[0x17] = t;
+                t = mA_160; mA_160 = mB_164; mB_164 = t;
+                mFlag_14 = 1;
+            }
+        }
+    }
+    return mask;
 }
 
 // @ 0x0110d1d0

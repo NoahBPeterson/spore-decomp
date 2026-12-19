@@ -4406,3 +4406,579 @@ template cSkinBinding* eastl::copy_backward_impl::do_copy<cSkinBinding>(cSkinBin
 
 // @ 0x0073f3c0
 template PartTransform* eastl::uninitialized_copy_ptr<PartTransform>(PartTransform*, PartTransform*, PartTransform*);
+
+// @ 0x0073bd60 — collect textures and materials into a manager.
+extern "C" void TextureCollect(void* tex, void* a, void* b);   // 0x007140e0
+extern "C" void MaterialCollect(void* mat, void* a, void* b);  // 0x00713e20
+
+struct Model47 {
+    char pad0[0x30];
+    void** mTexBegin;               // +0x30
+    void** mTexEnd;                 // +0x34
+    char pad38[0xc];
+    void** mMatBegin;               // +0x44
+    void** mMatEnd;                 // +0x48
+    void Collect(void* a, void* b);
+};
+
+void Model47::Collect(void* a, void* b)
+{
+    void** p = mMatBegin;
+    void** end = mMatEnd;
+    for (; p != end; ++p) {
+        if (*p != 0)
+            TextureCollect(*p, a, b);
+    }
+    p = mTexBegin;
+    end = mTexEnd;
+    for (; p != end; ++p)
+        MaterialCollect(*p, a, b);
+}
+
+// @ 0x0073ba50 — rebind the first material of the resource set at +0xf0 to a
+// new bind-info value, prepare it, then restore the previous value.
+struct cBindCtx_s73ba50 {
+    int  GetValue();                // 0x00fcc210 (thiscall)
+    void SetValue(int v);           // 0x00fccdd0 (thiscall)
+};
+
+bool Reseat_s73ba50(SP::cModelInstanceRetail* self, int v)
+{
+    SP::cModelAnimData* data = self->AnimData();
+    if (data->mSkinBegin == data->mSkinEnd)
+        return false;
+    cSkinBinding* m = data->mSkinBegin;
+    cBindCtx_s73ba50* ctx = (cBindCtx_s73ba50*)m->mInfo;
+    int saved = ctx->GetValue();
+    ctx->SetValue(v);
+    ReleaseBoundResource((cBoundResource*)m, 0);
+    ctx->SetValue(saved);
+    SetGlobalCellId(0);
+    return true;
+}
+
+// @ 0x0073bb40 — rebuild the per-bone 3x4 matrices in the shared table:
+// per-group material preparation, then identity-filling of unbound ranges and
+// a final upload of the instance's own bone table.
+struct cBoneMatrix_s73bb40 { float m[12]; };            // 0x30, 3x4
+struct cBoneArg_s73bb40 {
+    cBoneMatrix_s73bb40* mMatrices;
+    int mCount;
+};
+struct cBoneState_s73bb40 {
+    char pad0[0x48];
+    bool mDone;                     // +0x48
+    char pad49[3];
+    int mCount;                     // +0x4c
+};
+extern cBoneMatrix_s73bb40 gBoneMatrices_s73bb40[0x100];   // 0x0162b870
+extern unsigned char* gShaderFlag;                          // 0x016f6ee0
+
+void BuildBoneMatrices_s73bb40(SP::cModelAnimData* self, void* statev)
+{
+    cBoneState_s73bb40* state = (cBoneState_s73bb40*)statev;
+    int nGroups = (int)(self->mAnimGroups.mpEnd - self->mAnimGroups.mpBegin);
+    state->mCount = self->mNumExternalBones;
+    bool done = (self->mNumExternalBones == 0) ? (self->mBlendBegin == self->mBlendEnd) : (self->mExternalBoneTable == 0);
+    state->mDone = done;
+    if (self->mAnimGroups.mpBegin != self->mAnimGroups.mpEnd &&
+        self->mAnimGroups.mpBegin->mBindingIdx == -1 &&
+        self->mAnimGroups.mpBegin->mBoneCount > 0 && self->mExternalBoneTable == 0)
+        state->mDone = true;
+    if (state->mDone)
+        return;
+    if (nGroups > 1) {
+        SP::cAnimGroupInfo* last = self->mAnimGroups.mpEnd - 1;
+        int n = (int)last->mBoneCount + (int)last->mBoneOffset;
+        if (state->mCount < n)
+            state->mCount = n;
+    }
+    if (state->mCount >= 0x100)
+        state->mCount = self->mNumExternalBones;
+    if (self->mNumExternalBones != 0 && self->mNumExternalBones >= state->mCount)
+        return;
+
+    bool failed = false;
+    for (int i = 0; i < nGroups; i++) {
+        SP::cAnimGroupInfo* g = &self->mAnimGroups.mpBegin[i];
+        if (g->mBindingIdx != -1) {
+            cSkinBinding* mat = &self->mSkinBegin[(signed char)g->mBindingIdx];
+            cBoneArg_s73bb40 arg;
+            void* parg = 0;
+            if (state->mCount != 0) {
+                arg.mMatrices = &gBoneMatrices_s73bb40[g->mBoneOffset];
+                arg.mCount = g->mBoneCount;
+                parg = &arg;
+            }
+            ReleaseBoundResource((cBoundResource*)mat, parg);
+            SP::cAnimBlender* b = mat->mBlender;
+            if (b != 0) {
+                if ((unsigned char)(*(unsigned int*)((char*)b + 0xc) >> 8) > 3)
+                    failed = true;
+            }
+        } else {
+            int cnt = g->mBoneCount;
+            if (cnt <= 0)
+                continue;
+            int off = g->mBoneOffset;
+            int last = cnt + off;
+            if (last <= self->mNumExternalBones)
+                continue;
+            if (off < self->mNumExternalBones)
+                off = self->mNumExternalBones;
+            int count = last - off;
+            cBoneMatrix_s73bb40 identity;
+            memset(&identity, 0, sizeof(identity));
+            identity.m[0] = 1.0f;
+            identity.m[5] = 1.0f;
+            identity.m[10] = 1.0f;
+            cBoneMatrix_s73bb40* dst = &gBoneMatrices_s73bb40[off];
+            if (count != 0) {
+                memcpy(dst, &identity, sizeof(identity));
+                memcpy(dst + 1, dst, (count - 1) * sizeof(identity));
+            }
+        }
+    }
+    int v = 0;
+    if (failed && gShaderFlag != 0 && (*gShaderFlag & 1))
+        v = 8;
+    FUN_00777ae0(0x207, (void*)(intptr_t)v, 0);
+    if (self->mNumExternalBones != 0)
+        memcpy(gBoneMatrices_s73bb40, self->mExternalBoneTable, self->mNumExternalBones * sizeof(cBoneMatrix_s73bb40));
+}
+
+// @ 0x0073bdf0 — raw dword sample: same keyed lookup as SampleA but writes the masked dword.
+bool cModelSet::SampleU(uint32_t* out, int a, int b, int c, int d)
+{
+    if (b < 0 || mCount <= b)
+        return false;
+    b = b + mBase;
+    cChannelRecord* rec = &mpDoc->mpRecs[mIdx];
+    int n = (int)((char*)rec->mpListEnd - (char*)rec->mpList) / 2;
+    if (0 < n) {
+        cKeyedElement* elems = mpDoc->mpElems;
+        int16_t* p = rec->mpList;
+        int i = 0;
+        do {
+            cKeyedElement* e = &elems[*p];
+            if ((c == 0 || e->mKey0 == c) && (d == -1 || e->mKey1 == d) && e->mKey2 == a) {
+                cChannelDesc* v = &e->mVal;
+                if (rec->mHead.mpData != 0)
+                    b = *(unsigned*)((char*)rec->mHead.mpData + rec->mHead.mStride * b) & kChannelMaskTable[rec->mHead.mMaskIdx];
+                if (rec->mpFrames != rec->mpFramesEnd) {
+                    cFrameRecord* f = &rec->mpFrames[p[1]];
+                    if (f->mHead.mpData != 0)
+                        b = *(unsigned*)((char*)f->mHead.mpData + f->mHead.mStride * b) & kChannelMaskTable[f->mHead.mMaskIdx];
+                }
+                *out = *(uint32_t*)((char*)v->mpData + v->mStride * b);
+                return true;
+            }
+            ++i;
+            p += 2;
+        } while (i < n);
+    }
+    return false;
+}
+
+// @ 0x00741b10 — SP::cModelInstance::AddAnimationsFromArena.
+namespace SP {
+
+struct Obj_s741b10;
+struct Blender_s741b10;
+
+struct Res_s741b10 { uint32_t w0, w4, w8, resId; int key; };
+
+// Generic "arena object": views used by this function, at retail offsets.
+struct Obj_s741b10 {
+    uint32_t w0, w4;
+    int key;                 // +8
+    Res_s741b10* r0c;        // +0xc
+    Res_s741b10* r10;        // +0x10
+    uint32_t w14;
+    int k18;                 // +0x18
+    uint32_t pad1c[3];
+    uint32_t* p28;           // +0x28
+    uint32_t pad2c[4];
+    Obj_s741b10* p3c;        // +0x3c
+    void Prepare(void (*cb)());   // 0x00fccdd0 (thiscall)
+};
+
+struct RefObj_s741b10 { virtual ~RefObj_s741b10(); int rc; };
+
+struct cMaterial_s741b10 {   // 0xc4 bytes
+    Blender_s741b10* bl;
+    uint32_t w4;
+    Obj_s741b10* info;
+    RefObj_s741b10* ref;
+    uint32_t pad[0xc4 / 4 - 4];
+    cMaterial_s741b10(Obj_s741b10* o, int p3, uint16_t* p4, uint16_t* p5);   // 0x0073f000
+    cMaterial_s741b10(const cMaterial_s741b10& o);                           // 0x0073f1c0
+    ~cMaterial_s741b10() {
+        RefObj_s741b10* r = ref;
+        if (r) {
+            if (--r->rc == 0) { r->rc = 1; delete r; }
+        }
+    }
+};
+
+struct E12_s741b10 { Blender_s741b10* bl; uint8_t b0, b1; uint16_t pad; Obj_s741b10* obj; };
+struct P8_s741b10 { uint32_t first, second; };
+struct E8_s741b10 { uint8_t a, b; uint16_t c; uint8_t d, e; uint16_t f; };   // anim group record
+
+template <class T>
+struct Vec_s741b10 {
+    T* mpBegin; T* mpEnd; T* mpCap; uint32_t pad[2];
+    void Grow(T* pos, const T& v);       // out-of-line slow path (thiscall)
+    void PushSlow(const T& v);           // out-of-line push_back (thiscall)
+    void Insert(T* pos, uint32_t n, const T& v);
+    __forceinline void push(const T& v) {
+        if (mpEnd < mpCap) {
+            T* p = mpEnd;
+            mpEnd = p + 1;
+            if (p) new (p) T(v);
+        } else {
+            Grow(mpEnd, v);
+        }
+    }
+    int size() const { return (int)(mpEnd - mpBegin); }
+};
+
+// 16-slot small-buffer vector living on the stack (begin/end/cap, allocator, pool ptr, buffer)
+struct FixedObjVec_s741b10 {
+    Obj_s741b10** mpBegin; Obj_s741b10** mpEnd; Obj_s741b10** mpCap; uint32_t alloc; Obj_s741b10** mpPool; uint32_t alloc2;
+    Obj_s741b10* buf[16];
+    FixedObjVec_s741b10() { mpBegin = buf; mpEnd = buf; mpCap = buf + 16; mpPool = buf; }
+    ~FixedObjVec_s741b10() { if (mpBegin && mpBegin != mpPool) operator delete[](mpBegin); }
+    void Grow(Obj_s741b10** pos, Obj_s741b10* const& v);          // 0x006c1570
+    __forceinline void push(Obj_s741b10* o) {
+        Obj_s741b10* v = o;
+        if (mpEnd < mpCap) {
+            Obj_s741b10** p = mpEnd;
+            mpEnd = p + 1;
+            if (p) *p = v;
+        } else {
+            Grow(mpEnd, v);
+        }
+    }
+    int size() const { return (int)(mpEnd - mpBegin); }
+};
+
+struct Matrix3_s741b10 { float m[9]; Matrix3_s741b10(const Matrix3_s741b10& src); };   // 0x0041cb40
+extern const Matrix3_s741b10 g_Matrix0162e9cc;
+extern const float g_f0162e88c;                            // 0x0162e88c
+extern const float g_f0162e890;                            // 0x0162e890
+extern const float g_f0162e894;                            // 0x0162e894
+extern const float g_f01485720;                            // 0x01485720
+
+struct Xf_s741b10 {
+    uint16_t a, b; float f0, f1, f2, w; Matrix3_s741b10 m;
+    Xf_s741b10() : m(g_Matrix0162e9cc) { f0 = g_f0162e88c; f1 = g_f0162e890; f2 = g_f0162e894; a = 0; b = 0; w = g_f01485720; }
+};
+
+struct Elem_s741b10 { uint32_t a, b; Elem_s741b10(); ~Elem_s741b10(); };               // 0x006c0fa0 / 0x00c2e4e0
+struct Desc_s741b10 { Elem_s741b10 arr[4]; };
+struct ExpObj_s741b10 { uint32_t type; Obj_s741b10* obj; uint32_t z[4]; Elem_s741b10 arr[4]; };
+struct Handle_s741b10 { uint32_t h, z0, z1, z2; };
+
+struct Arena_s741b10 {
+    int GetNumExportedObjects();                           // 0x011e23a0
+    void GetExportedObjectByIndex(int idx, ExpObj_s741b10* out);   // 0x011e28e0
+};
+struct ArenaOwner_s741b10 { char pad[0x18]; Arena_s741b10* arena; };
+
+struct Pool_s741b10 {
+    uint32_t LockedAligned(uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t);  // 0x00928a30
+};
+extern Pool_s741b10* g_pool;                                       // 0x016c8b44
+
+struct PropList_s741b10 { char GetDescription(const void* key); }; // 0x006a25a0
+extern PropList_s741b10* g_props;                                  // 0x015fd918
+static const uint32_t kPropKey_s741b10 = 0x0138fdbe;              // property id (immediate, not an address)
+
+struct BlenderVT_s741b10 {
+    void* s0; void* s1; void* s2; void* s3;
+    float (__thiscall* getTime)(Blender_s741b10*);
+    void  (__thiscall* setTime)(Blender_s741b10*, float);
+    void  (__thiscall* setFlags)(Blender_s741b10*, uint32_t);
+};
+struct Blender_s741b10 {
+    uint32_t w0; BlenderVT_s741b10* vt;
+    void SetBlending(Obj_s741b10* res, int z);        // 0x0075b790
+    void M1(uint32_t v);                      // 0x011fdff0
+    void M2(Obj_s741b10* first, float t);             // 0x011fdba0
+};
+
+Desc_s741b10 GetResourceDescriptor_s741b10(uint32_t res, uint32_t flags, int count, int a, int b);   // 0x0075b190
+Desc_s741b10 Describe_s741b10(uint32_t res, uint32_t flags, int z);                                  // 0x011fdf00
+Blender_s741b10* MakeMulti_s741b10(Handle_s741b10* h, uint32_t res, uint32_t flags, int count, uint32_t a, void* b, int c); // 0x0075c9d0
+Blender_s741b10* MakeSingle_s741b10(Handle_s741b10* h, uint32_t res, uint32_t flags, int z);                 // 0x011fdd40
+int ClassifyItem_s741b10(Obj_s741b10* o);                                                            // 0x006c1c30
+void ObjCallback_s741b10();                                                                  // 0x00798d30
+
+class cModelInstance_s741b10 { public:
+    uint32_t vt, rc, flags;
+    uint32_t pad0c[2];
+    Vec_s741b10<E8_s741b10> v14;
+    Vec_s741b10<cMaterial_s741b10> v28;
+    Vec_s741b10<E12_s741b10> v3c;
+    Vec_s741b10<E12_s741b10> v50;
+    Vec_s741b10<Blender_s741b10*> v64;
+    Vec_s741b10<P8_s741b10> v78;
+
+    void AddAnimationsFromArena(ArenaOwner_s741b10* src, int param_3, uint16_t* param_4, uint16_t* param_5);
+    void ResizeV78(uint32_t n);
+};
+
+void cModelInstance_s741b10::ResizeV78(uint32_t n)
+{
+    uint32_t sz = (uint32_t)(v78.mpEnd - v78.mpBegin);
+    if (n > sz) {
+        P8_s741b10 z; z.first = 0; z.second = 0;
+        v78.Insert(v78.mpEnd, n - sz, z);
+    } else {
+        P8_s741b10* dst = v78.mpBegin + n;
+        P8_s741b10* d = dst;
+        for (P8_s741b10* s = v78.mpEnd; s != v78.mpEnd; ++s, ++d) *d = *s;
+        v78.mpEnd -= (v78.mpEnd - d);
+    }
+}
+
+static __forceinline Blender_s741b10* MakeBlender_s741b10(cModelInstance_s741b10* self, uint32_t res, uint32_t flags, int count,
+                             int descArg, uint32_t xa, void* xb, Obj_s741b10* first)
+{
+    Blender_s741b10* bl;
+    Handle_s741b10 h;
+    if (self->flags & 0x20) {
+        {
+            Desc_s741b10 d = GetResourceDescriptor_s741b10(res, flags, count, descArg, 0);
+            h.h = g_pool->LockedAligned(d.arr[0].a, d.arr[0].b, 0, 0, 0, 0, 0, 0);
+            h.z0 = 0; h.z1 = 0; h.z2 = 0;
+        }
+        bl = MakeMulti_s741b10(&h, res, flags, count, xa, xb, 0);
+    } else {
+        {
+            Desc_s741b10 d = Describe_s741b10(res, flags, 0);
+            h.h = g_pool->LockedAligned(d.arr[0].a, d.arr[0].b, 0, 0, 0, 0, 0, 0);
+            h.z0 = 0; h.z1 = 0; h.z2 = 0;
+        }
+        bl = MakeSingle_s741b10(&h, res, flags, 0);
+        bl->M1(*first->p28);
+        bl->M2(first, 0.0f);
+    }
+    float t = bl->vt->getTime(bl);
+    bl->vt->setTime(bl, t);
+    bl->vt->setFlags(bl, flags);
+    return bl;
+}
+
+void cModelInstance_s741b10::AddAnimationsFromArena(ArenaOwner_s741b10* src, int param_3, uint16_t* param_4,
+                                             uint16_t* param_5)
+{
+    Arena_s741b10* arena = src->arena;
+    FixedObjVec_s741b10 v1;     // 0x70001 items (animation resources)
+    FixedObjVec_s741b10 v2;     // 0xff0000 items (blend sources)
+
+    Xf_s741b10 xf;
+    if (!param_4) param_4 = &xf.a;
+    if (!param_5) param_5 = &xf.a;
+
+    struct Extra { P8_s741b10* items; int count; };
+    Extra* extra = 0;
+
+    E8_s741b10 E;
+    E.a = 0xff; E.b = 0; E.c = 0; E.d = 0; E.e = 0; E.f = 0;
+    Vec_s741b10<E8_s741b10>* pv14 = &v14;
+    if (v14.mpBegin != v14.mpEnd) {
+        E8_s741b10* last = v14.mpEnd - 1;
+        E.c = (uint16_t)((int8_t)last->b + last->c);
+        E.f = (uint16_t)(v78.mpEnd - v78.mpBegin);
+    }
+
+    int matCount0 = v28.size();
+    int numObjs = arena->GetNumExportedObjects();
+    int maxCount = 0;
+
+    for (int i = 0; i < numObjs; ++i) {
+        ExpObj_s741b10 x;
+        x.type = 0; x.obj = 0; x.z[0] = 0; x.z[1] = 0; x.z[2] = 0; x.z[3] = 0;
+        x.arr[0].a = 0; x.arr[0].b = 1;
+        arena->GetExportedObjectByIndex(i, &x);
+        Obj_s741b10* o = x.obj;
+        switch (x.type) {
+        case 0xff0000:
+            flags |= 8;
+            v2.push(o);
+            break;
+        case 0x70001:
+            if (!(flags & 1)) v1.push(o);
+            break;
+        case 0x7000b:
+            if (v14.mpBegin == v14.mpEnd) {
+                E12_s741b10 e; e.bl = 0; e.b0 = 0; e.b1 = 0; e.obj = o;
+                v3c.PushSlow(e);
+            }
+            break;
+        case 0x7000c: {
+            {
+                cMaterial_s741b10 tmp(o, param_3, param_4, param_5);
+                v28.push(tmp);
+            }
+            Res_s741b10* r = o->r10;
+            if (r && r->w4 && E.a == 0xff) {
+                E.a = (uint8_t)matCount0;
+                E.b = (uint8_t)r->w4;
+            }
+            break;
+        }
+        case 0xff0001:
+            extra = (Extra*)o;
+            break;
+        case 0xff0002:
+            if (v14.mpBegin == v14.mpEnd) {
+                E12_s741b10 e; e.bl = 0; e.b0 = 0; e.b1 = 0; e.obj = o;
+                v50.push(e);
+            }
+            break;
+        }
+    }
+
+    if (v1.mpBegin != v1.mpEnd || param_3 != 0) {
+        if ((flags & 0xa) != 0 || (v1.mpBegin == v1.mpEnd && param_3 != 0)) {
+            if (!g_props->GetDescription((const void*)kPropKey_s741b10)) flags |= 0x20;
+        }
+        flags |= 4;
+        int n1 = v1.size();
+        bool hasOther = false;
+        uint8_t has1 = 0;
+        if (n1 > 0) {
+            for (int j = 0; j < n1; ++j) {
+                int r = ClassifyItem_s741b10(v1.mpBegin[j]);
+                if (r == 1) has1 = (uint8_t)r; else hasOther = true;
+            }
+            if (has1 && hasOther) flags |= 0x20;
+        }
+
+        // pass 1: per mesh/material-info entry
+        int n3 = (int)(v3c.mpEnd - v3c.mpBegin);
+        for (int i = 0; i < n3; ++i) {
+            E12_s741b10* el = v3c.mpBegin + i;
+            int cnt = 0; Obj_s741b10* first = 0;
+            for (int j = 0; j < n1; ++j) {
+                Obj_s741b10* it = v1.mpBegin[j];
+                if (el->obj->r10->key == it->key) { if (!first) first = it; ++cnt; }
+            }
+            if (cnt > 0) {
+                uint32_t res = el->obj->r10->resId;
+                uint32_t fl; ((uint8_t*)&fl)[0] = 1; ((uint8_t*)&fl)[1] = 3; ((uint8_t*)&fl)[2] = 0;
+                if (has1) ((uint8_t*)&fl)[1] = 6;
+                Blender_s741b10* bl = MakeBlender_s741b10(this, res, fl, cnt, 0, 0, 0, first);
+                v64.push(bl);
+                el->bl = bl;
+                if (maxCount < cnt) maxCount = cnt;
+            }
+        }
+
+        // pass 2: materials appended by this call
+        int n28 = v28.size();
+        for (int i = matCount0; i < n28; ++i) {
+            cMaterial_s741b10* m = v28.mpBegin + i;
+            int cnt = 0; Obj_s741b10* first = 0;
+            m->info->Prepare(ObjCallback_s741b10);
+            for (int j = 0; j < n1; ++j) {
+                Obj_s741b10* it = v1.mpBegin[j];
+                if (m->info->r0c->key == it->key) { if (!first) first = it; ++cnt; }
+            }
+            if (cnt > 0 || param_3 != 0) {
+                uint32_t res = m->info->r0c->resId;
+                uint32_t fl; ((uint8_t*)&fl)[0] = 1; ((uint8_t*)&fl)[1] = 3; ((uint8_t*)&fl)[2] = 0;
+                if (has1) ((uint8_t*)&fl)[1] = 6;
+                Blender_s741b10* bl = MakeBlender_s741b10(this, res, fl, cnt, 1, m->info->r10->w0, m->info->r0c, first);
+                v64.push(bl);
+                m->bl = bl;
+                if (maxCount < cnt) maxCount = cnt;
+            }
+        }
+
+        // pass 3: region map entries
+        int n50 = (int)(v50.mpEnd - v50.mpBegin);
+        for (int i = 0; i < n50; ++i) {
+            E12_s741b10* el = v50.mpBegin + i;
+            int cnt = 0; Obj_s741b10* first = 0;
+            for (int j = 0; j < n1; ++j) {
+                Obj_s741b10* it = v1.mpBegin[j];
+                if (el->obj->k18 == it->key) { if (!first) first = it; ++cnt; }
+            }
+            if (cnt > 0) {
+                uint32_t res = (uint32_t)el->obj->r0c;
+                uint32_t fl; ((uint8_t*)&fl)[0] = 0; ((uint8_t*)&fl)[1] = 1; ((uint8_t*)&fl)[2] = 0;
+                Blender_s741b10* bl = MakeBlender_s741b10(this, res, fl, cnt, 0, 0, 0, first);
+                v64.push(bl);
+                el->bl = bl;
+                if (maxCount < cnt) maxCount = cnt;
+            }
+        }
+        (void)maxCount;
+
+        int total = v2.size();
+        if (extra) total += extra->count;
+        if (total == 0) {
+            int n = (int8_t)v1.size();
+            E.d = (uint8_t)v1.size();
+            ResizeV78((uint32_t)((int16_t)E.f + n));
+            for (int k = 0; k < n; ++k) {
+                P8_s741b10* s = &v78.mpBegin[(int16_t)E.f + k];
+                s->first = (uint32_t)(((int16_t)E.f + k) ^ v1.mpBegin[k]->key);
+                s->second = (uint32_t)v1.mpBegin[k];
+            }
+            E.e = (uint8_t)n;
+        } else {
+            E.d = (uint8_t)total;
+            ResizeV78((uint32_t)((int16_t)E.f + (int8_t)total));
+            int idx = (int16_t)E.f;
+            if (extra) {
+                for (int k = 0; k < extra->count; ++k) {
+                    v78.mpBegin[idx].second = extra->items[k].second;
+                    v78.mpBegin[idx].first = extra->items[k].first;
+                    ++idx;
+                }
+            }
+            E.e = (uint8_t)idx;
+            int n2 = v2.size();
+            for (int j = 0; j < n2; ++j) {
+                Obj_s741b10* it = v2.mpBegin[j];
+                v78.mpBegin[idx].second = (uint32_t)it->p3c;
+                v78.mpBegin[idx].first = it->w0;
+                ++idx;
+                if (flags & 0x20) {
+                    Obj_s741b10* res = v2.mpBegin[j]->p3c;
+                    int c3 = (int)(v3c.mpEnd - v3c.mpBegin);
+                    for (int k = 0; k < c3; ++k) {
+                        E12_s741b10* el = v3c.mpBegin + k;
+                        if (el->obj->r10->key == res->key) el->bl->SetBlending(res, 0);
+                    }
+                    int c28 = v28.size();
+                    for (int k = matCount0; k < c28; ++k) {
+                        cMaterial_s741b10* m = v28.mpBegin + k;
+                        if (m->info->r0c->key == res->key) m->bl->SetBlending(res, 0);
+                    }
+                    int c50 = (int)(v50.mpEnd - v50.mpBegin);
+                    for (int k = 0; k < c50; ++k) {
+                        E12_s741b10* el = v50.mpBegin + k;
+                        if (el->obj->k18 == res->key) el->bl->SetBlending(res, 0);
+                    }
+                }
+            }
+        }
+    }
+
+    // append the animation-group record
+    if (pv14->mpEnd < pv14->mpCap) {
+        E8_s741b10* p = pv14->mpEnd;
+        pv14->mpEnd = p + 1;
+        if (p) *p = E;
+    } else {
+        pv14->Grow(pv14->mpEnd, E);
+    }
+}
+
+}  // namespace SP

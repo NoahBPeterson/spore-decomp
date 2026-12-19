@@ -2292,6 +2292,135 @@ void cEffectView_00e893a0::Update()
     }
 }
 
+// ---- items of slice s00e89530 begin (local stand-ins, named _s00e89530)
+typedef unsigned char      u8_s00e89530;
+typedef unsigned short     u16_s00e89530;
+typedef unsigned int       u32_s00e89530;
+
+// Non-POD vector: the by-value assignment (and the copy constructor it needs)
+// keeps retail's per-row copies of the identity basis going through one 12-byte
+// stack temporary.
+struct Vec3_s00e89530 {
+    float x, y, z;
+    Vec3_s00e89530() {}
+    Vec3_s00e89530(const Vec3_s00e89530& o) : x(o.x), y(o.y), z(o.z) {}
+    Vec3_s00e89530& operator=(const Vec3_s00e89530& o) { x = o.x; y = o.y; z = o.z; return *this; }
+};
+
+struct Matrix3_s00e89530 {
+    Vec3_s00e89530 mRow[3];
+
+    void SetRow(int i, Vec3_s00e89530 v) { memcpy(&mRow[i], &v, sizeof(Vec3_s00e89530)); }
+};
+
+extern "C" Matrix3_s00e89530 g_016c4b98;    // 0x016c4b98  unit basis (3x3)
+
+// the 0x38-byte transform message
+struct cXformMsg_s00e89530 {
+    u16_s00e89530 mFlags;                // +0x00  |2 = matrix set, |4 = position set
+    u16_s00e89530 mCount;                // +0x02  number of components set
+    float   mPos[3];                     // +0x04
+    float   mScale;                      // +0x10
+    Matrix3_s00e89530 mMatrix;           // +0x14
+
+    void SetMatrix(const Matrix3_s00e89530& m)
+    {
+        memcpy(&mMatrix, &m, sizeof(mMatrix));
+        mFlags |= 2;
+        mCount += 1;
+    }
+
+    void SetPosition(const Vec3_s00e89530& p)
+    {
+        memcpy(mPos, &p, sizeof(mPos));
+        mFlags |= 4;
+        mCount += 1;
+    }
+};
+
+// one 0x38-byte transform-table record
+struct cDamageXform_s00e89530 {
+    u32_s00e89530 mFlags;                // +0x00
+    Vec3_s00e89530 mPos;                 // +0x04
+    float   mScale;                      // +0x10
+    Matrix3_s00e89530 mMatrix;           // +0x14
+};
+
+struct cTransformTable_s00e89530 {
+    u8_s00e89530 mPad_308[0x308];
+    cDamageXform_s00e89530*  mpBegin;    // +0x308
+    cDamageXform_s00e89530*  mpEnd;      // +0x30c
+};
+
+struct cEffect_s00e89530 {
+    virtual void v00();
+    virtual void v04();
+    virtual void v08();
+    virtual void v0c();
+    virtual void v10();
+    virtual void v14();
+    virtual void SetTransform(cXformMsg_s00e89530* msg);   // +0x18
+};
+
+struct cSpatialObjectView_s00e89530 {
+    bool  GetEffect(int id);                                // 0x00c88910
+    cEffect_s00e89530* CreateEffect(int desc, int hard, int id); // 0x00c8b060
+    void  StartEffect(int id, int hard);                    // 0x00c88980
+};
+
+class cBuildingView_s00e89530 {
+public:
+    u8_s00e89530 mPad_00c[0x0c];
+    cSpatialObjectView_s00e89530* mpView;  // +0x0c
+    u8_s00e89530 mPad_010[0x48 - 0x10];
+    int mXformIndices[4];                  // +0x48, +0x4c, +0x50, +0x54
+
+    void SpawnAndPlaceDamageEffects(cTransformTable_s00e89530* table, int effectId, int effectDesc);
+};
+// ---- items of slice s00e89530 end
+
+// @ 0x00e89530
+void cBuildingView_s00e89530::SpawnAndPlaceDamageEffects(cTransformTable_s00e89530* table, int effectId,
+                                                         int effectDesc)
+{
+    u32_s00e89530 count = (u32_s00e89530)(table->mpEnd - table->mpBegin);
+
+    if (count != 0) mXformIndices[0] = 0;
+    if (count > 1)  mXformIndices[1] = 1;
+    if (count > 2)  mXformIndices[2] = 2;
+    if (count > 3)  mXformIndices[3] = 3;
+
+    cXformMsg_s00e89530 msg;
+    msg.mFlags = 0;
+    msg.mCount = 0;
+    msg.mPos[0] = g_f_16c4bbc;
+    msg.mPos[1] = g_f_16c4bc0;
+    msg.mPos[2] = g_f_16c4bc4;
+    msg.mScale  = DAT_01485720;
+
+    msg.mMatrix.SetRow(0, g_016c4b98.mRow[0]);
+    msg.mMatrix.SetRow(1, g_016c4b98.mRow[1]);
+    msg.mMatrix.SetRow(2, g_016c4b98.mRow[2]);
+
+    for (int i = 0; i < 4; ++i) {
+        if (mXformIndices[i] == -1)
+            continue;
+        if (mpView->GetEffect(effectId + i))
+            continue;
+
+        cEffect_s00e89530* fx = mpView->CreateEffect(effectDesc, 0, effectId + i);
+        if (fx == 0)
+            continue;
+
+        const cDamageXform_s00e89530* rec = &table->mpBegin[mXformIndices[i]];
+        msg.SetMatrix(rec->mMatrix);
+        msg.SetPosition(rec->mPos);
+
+        fx->SetTransform(&msg);
+        mpView->StartEffect(effectId + i, 1);
+    }
+}
+
 // @ 0x00e89770
 void* cCityTerritory::deleting_dtor(char flag)
 {

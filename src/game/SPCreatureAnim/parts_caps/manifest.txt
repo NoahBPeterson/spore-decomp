@@ -16,3 +16,6 @@
 ../src/game/SPCreatureAnim/parts_caps.cpp  ?DoInsertValues@CapVec@@QAEXPAUCapName@@IABU2@@Z  009fdb00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/parts_caps.cpp  ?quick_sort_elem@@YAXPAUCapName@@0HP6A_NABU1@1@Z@Z  009fdd10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/parts_caps.cpp  ?sort_elem@@YAXPAUCapName@@0P6A_NABU1@1@Z@Z  009fe010  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/parts_caps.cpp  ?get_partition_elem@@YAPAUElem14_s009fcdb0@@PAU1@0U1@P6A_NABU1@2@Z@Z  009fd5a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/parts_caps.cpp  ??A?$Map@IUUintPair@@@MapIndex@@QAEAAUUintPair@@ABI@Z  009fd950  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/parts_caps.cpp  ?insert@MapIdxB@@QAEPAXABI@Z  009fd9e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

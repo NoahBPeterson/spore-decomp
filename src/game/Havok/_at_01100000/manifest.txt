@@ -3,3 +3,6 @@
 ../src/game/Havok/_at_01100000.cpp  _FUN_0110fdd0  0110fdd0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_01100000.cpp  ?faceAVertexBValidationDataFromFeatureId@hkBoxBoxCollisionDetection@@QAEXAAUhkFeaturePointCache@@ABVhkFeatureContactPoint@@@Z  01108940  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_01100000.cpp  ?faceBVertexAValidationDataFromFeatureId@hkBoxBoxCollisionDetection@@QAEXAAUhkFeaturePointCache@@ABVhkFeatureContactPoint@@@Z  01108ac0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01100000.cpp  ?init@hkMoppSettingsPartB@@QAEPAU1@H@Z  01103830  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01100000.cpp  ?copyFrom@hkBytes48@@QAEPAU1@PBU1@@Z  01103af0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01100000.cpp  ?hkAgent1nMachine_Create@@YAXAAUhkAgent1nTrack@@@Z  01103bc0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include

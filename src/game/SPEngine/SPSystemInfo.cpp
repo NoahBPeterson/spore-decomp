@@ -105,6 +105,190 @@ extern "C" __declspec(dllimport) DWORD __stdcall GetModuleFileNameA(HMODULE, cha
 extern "C" __declspec(dllimport) void* __stdcall LocalAlloc(DWORD, DWORD);
 extern CBig g_SystemInfoCache;   // 0x1605c98
 
+// ---- declarations for the system-detection helpers below ----
+typedef unsigned short WORD;
+typedef void* HANDLE;
+extern "C" __declspec(dllimport) HMODULE __stdcall GetModuleHandleA(const char*);
+extern "C" __declspec(dllimport) HANDLE  __stdcall GetCurrentThread(void);
+extern "C" __declspec(dllimport) HANDLE  __stdcall GetCurrentProcess(void);
+extern "C" __declspec(dllimport) int     __stdcall GetThreadPriority(HANDLE);
+extern "C" __declspec(dllimport) DWORD   __stdcall GetPriorityClass(HANDLE);
+extern "C" __declspec(dllimport) int     __stdcall SetPriorityClass(HANDLE, DWORD);
+extern "C" __declspec(dllimport) int     __stdcall SetThreadPriority(HANDLE, int);
+extern "C" __declspec(dllimport) int     __stdcall QueryPerformanceFrequency(int64_t*);
+extern "C" __declspec(dllimport) int     __stdcall QueryPerformanceCounter(int64_t*);
+extern "C" __declspec(dllimport) int     __stdcall GetProcessAffinityMask(HANDLE, uint32_t*, uint32_t*);
+extern "C" __declspec(dllimport) uint32_t __stdcall SetThreadAffinityMask(HANDLE, uint32_t);
+extern "C" __declspec(dllimport) DWORD   __stdcall GetDriveTypeA(const char*);
+extern "C" __declspec(dllimport) int     __stdcall GetVolumeInformationA(const char*, char*, DWORD, DWORD*, DWORD*, DWORD*, char*, DWORD);
+extern "C" __declspec(dllimport) HANDLE  __stdcall CreateFileA(const char*, DWORD, DWORD, void*, DWORD, DWORD, HANDLE);
+extern "C" __declspec(dllimport) int     __stdcall DeviceIoControl(HANDLE, DWORD, void*, DWORD, void*, DWORD, DWORD*, void*);
+extern "C" __declspec(dllimport) int     __stdcall CloseHandle(HANDLE);
+extern "C" int __cdecl strcmp(const char*, const char*);
+extern "C" void* __cdecl memcpy(void*, const void*, unsigned int);
+extern "C" void __cpuid(int regs[4], int functionId);
+#pragma intrinsic(__cpuid)
+extern "C" void __cpuidex(int regs[4], int functionId, int subId);
+#pragma intrinsic(__cpuidex)
+extern "C" unsigned __int64 __rdtsc(void);
+#pragma intrinsic(__rdtsc)
+int   __cdecl EA_Thread_ThreadSleep(void*);                           // 0x922510
+void  __cdecl ApplyThreadAffinity(uint32_t* mask);                    // 0x921df0
+int   __cdecl FUN_006b7d50(unsigned int*, unsigned int*, unsigned int*);
+extern "C" uint32_t __cdecl HashBytes(const void*, unsigned, uint32_t); // 0x932e50
+
+// @ 0x006b7b90
+float __cdecl GetWindowsCPUSpeed(void)
+{
+    HANDLE hThread = GetCurrentThread();
+    HANDLE hProcess = GetCurrentProcess();
+    int nPriority = GetThreadPriority(hThread);
+    DWORD dwPriorityClass = GetPriorityClass(hProcess);
+    SetPriorityClass(hProcess, 0x100);
+    SetThreadPriority(hThread, 0xf);
+    int sleepMs = 100;
+    EA_Thread_ThreadSleep(&sleepMs);
+    int64_t freq, start;
+    QueryPerformanceFrequency(&freq);
+    QueryPerformanceCounter(&start);
+    start += freq / 4;
+    unsigned __int64 tscStart = __rdtsc();
+    int64_t now;
+    do { QueryPerformanceCounter(&now); } while (start > now);
+    unsigned __int64 delta = __rdtsc() - tscStart;
+    SetThreadPriority(hThread, nPriority);
+    SetPriorityClass(hProcess, dwPriorityClass);
+    unsigned int speed = (unsigned int)(delta / 250000);
+    if (speed > 1000) speed = ((speed + 50) / 100) * 100;
+    unsigned int rem = speed % 100;
+    if (speed < 200) {
+        if (rem > 0x5f) speed += 100 - rem;
+        if (rem - 0x3e <= 8) speed += 0x42 - rem;
+        if (rem - 0x2e <= 8) speed += 0x32 - rem;
+        if (rem - 0x1d <= 8) speed += 0x21 - rem;
+    } else if (rem < 0x55) {
+        if (rem < 0x3b) {
+            if (rem < 0x2b) {
+                if (rem < 0x11) {
+                    if (rem < 0x10) speed -= rem;
+                } else speed += 0x21 - rem;
+            } else speed += 0x32 - rem;
+        } else speed += 0x42 - rem;
+    } else speed += 100 - rem;
+    return (float)speed;
+}
+
+// @ 0x006b8080
+bool __cdecl FUN_006b8080(void)
+{
+    int regs[4];
+    __cpuid(regs, 1);
+    int v = regs[0];
+    if ((v & 0xf00) != 0xf00) return false;
+    if (((v >> 4) & 0xf) > 6) return false;
+    return true;
+}
+
+// @ 0x006b80e0
+bool __cdecl FUN_006b80e0(void)
+{
+    int regs[4];
+    __cpuid(regs, 1);
+    unsigned int ebx = (unsigned int)regs[1];
+    unsigned int edx = (unsigned int)regs[3];
+    bool ht = ((edx >> 28) & 1) != 0;
+    unsigned int logical = ht ? ((ebx >> 16) & 0xff) : 1;
+    unsigned int cores = 1;
+    if (ht) {
+        unsigned int cacheReg = 0;
+        int basic[4];
+        __cpuid(basic, 0);
+        if (basic[0] >= 4) {
+            int leaf4[4];
+            __cpuidex(leaf4, 4, 0);
+            cacheReg = (unsigned int)leaf4[0];
+        }
+        cores = (cacheReg >> 26) + 1;
+    }
+    if (logical / cores > 1) {
+        unsigned int a, bb, cc;
+        return FUN_006b7d50(&a, &bb, &cc) == 1;
+    }
+    return false;
+}
+
+// @ 0x006b8180
+typedef const char* (__stdcall *TGGetOSFn)(void);
+bool __cdecl FUN_006b8180(void)
+{
+    HMODULE h = GetModuleHandleA("ntdll");
+    if (h) {
+        TGGetOSFn f = (TGGetOSFn)GetProcAddress(h, "TGGetOS");
+        if (f) {
+            const char* os = f();
+            if (os) {
+                if (strcmp(os, "MacOSX") == 0) return true;
+            }
+        }
+    }
+    return false;
+}
+
+// @ 0x006b82a0
+struct DiskExtent_s006b82a0 {                    // DISK_EXTENT, 0x18 bytes
+    uint32_t mDiskNumber;
+    uint32_t mPad;
+    uint64_t mStartingOffset;
+    uint64_t mExtentLength;
+};
+struct VolumeDiskExtents_s006b82a0 {             // VOLUME_DISK_EXTENTS
+    uint32_t    mNumberOfDiskExtents;
+    uint32_t    mPad;
+    DiskExtent_s006b82a0  mExtents[32];
+};
+bool __cdecl FUN_006b82a0(char driveLetter, uint32_t* pHash)
+{
+    bool ok = false;
+    char root[4] = "X:\\";
+    root[0] = driveLetter;
+    if (GetDriveTypeA(root) != 3)            // DRIVE_FIXED
+        return false;
+
+    char path[0x104];
+    sprintf(path, "%c:\\", (int)driveLetter);
+
+    char     volumeName[0x104];
+    char     fsName[0x104];
+    uint32_t serial = 0;
+    uint32_t maxComponent = 0;
+    uint32_t fsFlags = 0;
+    if (!GetVolumeInformationA(path, volumeName, 0x104, &serial, &maxComponent,
+                               &fsFlags, fsName, 0x104))
+        return false;
+
+    *pHash = HashBytes(&serial, 4, *pHash);
+
+    char device[0x104];
+    sprintf(device, "\\\\.\\%c:", (int)driveLetter);
+    HANDLE h = CreateFileA(device, 0, 3, 0, 3, 0, 0);
+    if (h == (HANDLE)-1)
+        return false;
+
+    VolumeDiskExtents_s006b82a0 extents;
+    uint32_t bytesReturned = 0;
+    if (DeviceIoControl(h, 0x560000u, 0, 0, &extents, 0x400, &bytesReturned, 0)) {
+        for (uint32_t i = 0; i < extents.mNumberOfDiskExtents; i++) {
+            DiskExtent_s006b82a0* e = &extents.mExtents[i];
+            *pHash = HashBytes(&extents.mNumberOfDiskExtents, 4, *pHash);
+            *pHash = HashBytes(&e->mDiskNumber, 8, *pHash);
+            *pHash = HashBytes(&e->mStartingOffset, 8, *pHash);
+        }
+        ok = true;
+    }
+    CloseHandle(h);
+    return ok;
+}
+
 // @ 0x006b8680
 void __cdecl GetSystemInfo(CBig* out)
 {

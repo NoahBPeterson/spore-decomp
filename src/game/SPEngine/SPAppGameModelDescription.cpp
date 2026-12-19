@@ -1172,6 +1172,26 @@ cGameModelEffectCommandView_7d2490::~cGameModelEffectCommandView_7d2490()
 {
 }
 
+// @ 0x007d2500
+SplitCtrl* __fastcall FUN_007d2500(ModelVec<SplitCtrl>* self, int, unsigned n, const SplitCtrl* first, const SplitCtrl* last)
+{
+    SplitCtrl* buf = n ? (SplitCtrl*)operator new(n * sizeof(SplitCtrl), "App", 0, 0,
+        "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1) : 0;
+    SplitCtrl* cursor;
+    FUN_007d0dd0(&cursor, (SplitCtrl*)first, (SplitCtrl*)last, buf, (void*)n);
+    return buf;
+}
+
+// @ 0x007d2610
+AnimCurve* __fastcall FUN_007d2610(ModelVec<AnimCurve>* self, int, unsigned n, const AnimCurve* first, const AnimCurve* last)
+{
+    AnimCurve* buf = n ? (AnimCurve*)operator new(n * sizeof(AnimCurve), "App", 0, 0,
+        "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1) : 0;
+    AnimCurve* cursor;
+    FUN_007d11b0(&cursor, (AnimCurve*)first, (AnimCurve*)last, buf, (void*)n);
+    return buf;
+}
+
 struct SplitCtrl68 { char d[0x68]; };
 struct OutPtr { void* p; OutPtr() {} };
 void* __cdecl VecAssignSplitOut(void* out, void* a, void* b, void* c, OutPtr d); // 0x007d0dd0

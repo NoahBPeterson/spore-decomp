@@ -1,4 +1,11 @@
 # va  diff-bytes  reason
+00899420 84 /O2 /MD /Gy /EHsc /TP: regalloc: Vec32::Erase(dst, first) copies [first,end) 32-byte elements to dst then end -= first-dst, returns dst; complete; moved from match/slices/s00899420/s00899420.cpp
+00897e00 387 /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include: regalloc: EA::Text::LineLayout::GetTextPositionFromDisplayPosition is complete; moved from match/slices/s00897e00/s00897e00.cpp
+00898230 141 /O2 /MD /Gy /EHsc /TP: regalloc: Typesetter::GetScheduleLocationFromCharIndex complete; moved from match/slices/s00898230/s00898230.cpp
+0089c5d0 - other: lifted by a tool (vs2005-cpp il2c_lift), not read against the original yet, and not counted as equivalent; flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-; moved from match/slices/s0089c5d0/s0089c5d0.cpp
+0089cdf0 - other: lifted by a tool (vs2005-cpp il2c_lift), not read against the original yet, and not counted as equivalent; flags: /O2 /MD /Gy /EHsc /TP /GS-; moved from match/slices/s0089cdf0/s0089cdf0.cpp
+0089d820 154 schedule: Typesetter ctor, complete (384 emitted, 380 retail); moved from match/slices/s0089d3b0/s0089d3b0.cpp
+0089dc00 988 LayoutParagraph: complete; /arch:SSE x87 float arg scheduling and EH-less frame differ; moved from match/slices/s0089d3b0/s0089d3b0.cpp
 0089b520 657 Typesetter shaping driver (FUN_0089b520): complete; run-splitting loops and RunInfo push_back schedule differ
 0089b7e0 208 Typesetter::AdjustWhitespaceEmbedding: complete; register allocation differs (esi/ebp vs edi/ebx); difftest FAIL was a checker artifact (ours passed its own copy of the byte-identical L" \r\n\t" literal); source now references the image constant 0x0142ef80, difftest PASS
 0089b900 335 Typesetter::Justify: complete; fixed-vector scratch (uint[64]) scheduling and x87/SSE mix differ

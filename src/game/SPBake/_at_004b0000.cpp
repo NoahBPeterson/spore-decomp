@@ -629,26 +629,70 @@ template <> void vector_s004b_11f0<S24>::DoAssignFromIterator(const S24* first, 
 }
 }  // namespace eastl
 
-// 0x004b2030: not byte-exact; the byte-exact version is the lifted one in match/slices/s004b2030/s004b2030.cpp
+// @ 0x004b2030
+// Byte-exact body lifted from the retail machine code; see match/slices/s004b2030/s004b2030.cpp.
+// The scratch vector object lives at a raw stack slot, so the lifecycle helpers are called through
+// address-named stand-ins instead of the canonical vector methods (which cannot be invoked on a cast).
+struct C_004aa350_s004b2030 { void FUN_004aa350(unsigned int, unsigned int); };  // 0x004aa350 vector ctor
+struct C_004e1bf0_s004b2030 { void FUN_004e1bf0(); };                            // 0x004e1bf0 vector dtor
+struct C_0052c730_s004b2030 { void FUN_0052c730(unsigned int); };                // 0x0052c730 vector swap
+struct C_004769b0_s004b2030 { void FUN_004769b0(unsigned int, unsigned int); };  // 0x004769b0 vector erase
+extern "C" void __cdecl FUN_0042e240(...);                                                      // 0x0042e240
+extern "C" void __cdecl FUN_004ab450(...);                                                      // 0x004ab450
 namespace eastl {
 template <> void vector_s004b_11f0<uint32_t>::DoAssignValues(uint32_t n, const uint32_t& value)
 {
-    if (n > (uint32_t)(mpCapacity - mpBegin)) {
-        vector_s004b_11f0<uint32_t> tmp(n, mAllocator);
-        uninitialized_fill_n_outer(generic_iterator<uint32_t*>(tmp.mpBegin), n, value);
-        tmp.mpEnd = tmp.mpBegin + n;
-        swap(tmp);
-    } else if (n > (uint32_t)(mpEnd - mpBegin)) {
-        uint32_t* const pEnd = mpEnd;
-        const uint32_t v = value;
-        for (uint32_t* p = mpBegin; p != pEnd; ++p)
-            *p = v;
-        uninitialized_fill_n_it(mpEnd, n - (uint32_t)(mpEnd - mpBegin), value);
-        mpEnd = mpEnd + (n - (uint32_t)(mpEnd - mpBegin));
+    int v_l32_p;
+    int dead_1_a;
+    int v_l24;
+    int v_l20_q;
+    int dead_0_15[3];
+    int v_l44;
+    int v_l40_w;
+    int v_l36;
+    int v_l136_22;
+    int v_l132_19;
+    int dead_3_35[6];
+    int dead_2[15];
+    int v_l152_23;
+    int dead_4_11;
+    int v_l144_12;
+    int v_l140;
+    int dead_5_26[4];
+    int v_l168_20;
+    int v_l164_60;
+    int v_l160_c;
+    int v_l156;
+    if ((unsigned int)n > (unsigned int)(int)((int)((int)*(int*)((char*)(int)this + 8) - (int)*(int*)(char*)(int)this) >> 2)) {
+        ((C_004aa350_s004b2030*)(int)&v_l24)->FUN_004aa350((unsigned int)n, (unsigned int)((int)this + 12));
+        v_l44 = v_l24;
+        v_l32_p = v_l44;
+        v_l40_w = v_l32_p;
+        FUN_004ab450((unsigned int)(int)&v_l36, (unsigned int)v_l40_w, (unsigned int)n, (unsigned int)(int)&value);
+        v_l20_q = v_l24 + ((int)n << 2);
+        ((C_0052c730_s004b2030*)(int)this)->FUN_0052c730((unsigned int)(int)&v_l24);
+        ((C_004e1bf0_s004b2030*)(int)&v_l24)->FUN_004e1bf0();
     } else {
-        FillN32(mpBegin, n, &value);
-        erase_ool(mpBegin + n, mpEnd);
+        if ((unsigned int)n > (unsigned int)(int)((int)((int)*(int*)((char*)(int)this + 4) - (int)*(int*)(char*)(int)this) >> 2)) {
+            v_l144_12 = (int)(int)*(int*)((char*)(int)this + 4);
+            v_l140 = (int)(int)*(int*)(char*)(int)this;
+            v_l136_22 = v_l140;
+            v_l132_19 = (int)(int)*(int*)(char*)(int)(int)&value;
+            for (; v_l136_22 != v_l144_12; v_l136_22 = v_l136_22 + 4) {
+                *(int*)(char*)v_l136_22 = v_l132_19;
+            }
+            v_l168_20 = (int)(int)(n - (int)((int)((int)*(int*)((char*)(int)this + 4) - (int)*(int*)(char*)(int)this) >> 2));
+            v_l164_60 = (int)(int)*(int*)((char*)(int)this + 4);
+            v_l152_23 = v_l164_60;
+            v_l160_c = v_l152_23;
+            FUN_004ab450((unsigned int)(int)&v_l156, (unsigned int)v_l160_c, (unsigned int)v_l168_20, (unsigned int)(int)&value);
+            *(int*)((char*)(int)this + 4) = (int)(int)((int)*(int*)((char*)(int)this + 4) + (int)((int)(n - (int)((int)((int)*(int*)((char*)(int)this + 4) - (int)*(int*)(char*)(int)this) >> 2)) << 2));
+        } else {
+            FUN_0042e240((unsigned int)(int)*(int*)(char*)(int)this, (unsigned int)n, (unsigned int)(int)&value);
+            ((C_004769b0_s004b2030*)(int)this)->FUN_004769b0((unsigned int)(int)((int)*(int*)(char*)(int)this + ((int)n << 2)), (unsigned int)(int)*(int*)((char*)(int)this + 4));
+        }
     }
+    return;
 }
 }  // namespace eastl
 

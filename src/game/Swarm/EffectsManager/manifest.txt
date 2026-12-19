@@ -17,6 +17,7 @@
 ../src/game/Swarm/EffectsManager.cpp  ?Decal2c@cEffectsManager@Swarm@EA@@QAEXHH@Z  00a6cd30  /O2 /MD /Gy /EHsc /TP /GS- /fp:fast /arch:SSE /Isrc/game/include
 ../src/game/Swarm/EffectsManager.cpp  ?Coll14@cEffectsManager@Swarm@EA@@QAEXHHH@Z  00a6cd50  /O2 /MD /Gy /EHsc /TP /GS- /fp:fast /arch:SSE /Isrc/game/include
 ../src/game/Swarm/EffectsManager.cpp  ?GetS1c@cEffectsManager@Swarm@EA@@QAE_JH@Z  00a6cd70  /O2 /MD /Gy /EHsc /TP /GS- /fp:fast /arch:SSE /Isrc/game/include
+../src/game/Swarm/EffectsManager.cpp  @FUN_00a6cdb0@8  00a6cdb0  /O2 /MD /Gy /EHsc /TP /GS- /fp:fast /arch:SSE /Isrc/game/include
 ../src/game/Swarm/EffectsManager.cpp  ?ScalarDeletingDestructor@GmeRefCount@@QAEHI@Z  00a6d000  /O2 /MD /Gy /EHsc /TP /GS- /fp:fast /arch:SSE /Isrc/game/include
 ../src/game/Swarm/EffectsManager.cpp  ?GetStatsString@cEffectsManager@Swarm@EA@@QAEPBDXZ  00a6d640  /O2 /MD /Gy /EHsc /TP /GS- /fp:fast /arch:SSE /Isrc/game/include
 ../src/game/Swarm/EffectsManager.cpp  ?GetWorldByName@cEffectsManager@Swarm@EA@@QAEIPBD@Z  00a6d840  /O2 /MD /Gy /EHsc /TP /GS- /fp:fast /arch:SSE /Isrc/game/include

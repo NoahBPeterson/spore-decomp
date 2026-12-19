@@ -701,6 +701,117 @@ bool cSpaceTradeRouteManager::RemoveAllTradeRoutesFromSystem(void* pSystem)
     return bRemoved;
 }
 
+// ---- local stand-ins for slice s01038410's GetOrInsertDefault (0x010392f0) ----
+struct cTradeRouteData_s010392f0 {
+    virtual ~cTradeRouteData_s010392f0() {}
+    virtual bool Write(void* pStream);                          // 0x01037ae0
+    virtual bool Read(void* pStream);                           // 0x01037b50
+
+    struct LateFieldsTag {};
+    cTradeRouteData_s010392f0(LateFieldsTag)
+        : mTradeRouteProgress(0.0f), mRouteLength(0.0f), mLastMerchantVoyage(9) {}
+    cTradeRouteData_s010392f0()
+        : mPoliticalID1(0xffffffffu), mPoliticalID2(0xffffffffu),
+          mStarID1(0xffffffffu), mStarID2(0xffffffffu),
+          mTradeRouteProgress(0.0f), mInDetectableRange(false),
+          mTimeSinceLastUFOMS(0), mTimeSinceLastSimMS(0),
+          mRouteLength(0.0f), mLastMerchantVoyage(9) {}
+
+    uint32_t mPoliticalID1;          // +0x04
+    uint32_t mPoliticalID2;          // +0x08
+    uint32_t mStarID1;               // +0x0c
+    uint32_t mStarID2;               // +0x10
+    float mTradeRouteProgress;       // +0x14
+    bool mInDetectableRange;         // +0x18
+    uint32_t mTimeSinceLastUFOMS;    // +0x1c
+    uint32_t mTimeSinceLastSimMS;    // +0x20
+    float mRouteLength;              // +0x24
+    int mLastMerchantVoyage;         // +0x28
+};
+struct TradeRoutePairStage_s010392f0 {
+    TradeKey mKey;                            // +0x00
+    void* mVtbl;                              // +0x08
+    uint32_t mPoliticalID1;                   // +0x0c
+    uint32_t mPoliticalID2;                   // +0x10
+    uint32_t mStarID1;                        // +0x14
+    uint32_t mStarID2;                        // +0x18
+    float mTradeRouteProgress;                // +0x1c
+    bool mInDetectableRange;                  // +0x20
+    uint32_t mTimeSinceLastUFOMS;             // +0x24
+    uint32_t mTimeSinceLastSimMS;             // +0x28
+    float mRouteLength;                       // +0x2c
+    int mLastMerchantVoyage;                  // +0x30
+};
+struct TradeRoutePair_s010392f0 {
+    TradeKey mKey;                            // +0x00
+    cTradeRouteData_s010392f0 mValue;         // +0x08
+    TradeRoutePair_s010392f0() {}
+    explicit TradeRoutePair_s010392f0(const TradeKey& k) : mKey(k) {}
+    TradeRoutePair_s010392f0(const TradeKey& k, const cTradeRouteData_s010392f0& v) : mKey(k), mValue(v) {}
+};
+struct TradeRouteNode_s010392f0 : cRBNodeBase {
+    TradeKey mKey;                            // +0x10
+    cTradeRouteData_s010392f0 mValue;         // +0x18
+};
+struct TrueType_s010392f0 {
+    bool v;
+    TrueType_s010392f0(bool b = false) : v(b) {}
+};
+struct TradeRouteIter_s010392f0 {
+    TradeRouteNode_s010392f0* mpNode;
+    TradeRouteIter_s010392f0() {}
+    TradeRouteIter_s010392f0(TradeRouteNode_s010392f0* p) : mpNode(p) {}
+    TradeRouteIter_s010392f0(const TradeRouteIter_s010392f0& x) : mpNode(x.mpNode) {}
+    TradeRouteIter_s010392f0(TradeRouteNode_s010392f0* p, TradeRoutePairStage_s010392f0& st) : mpNode(p)
+    {
+        new (&st.mVtbl) cTradeRouteData_s010392f0(cTradeRouteData_s010392f0::LateFieldsTag());
+    }
+};
+struct TradeRouteMap_s010392f0 {
+    uint32_t mCompare;                        // +0x00
+    cRBNodeBase mAnchor;                      // +0x04
+    uint32_t mnSize;                          // +0x14
+    uint32_t mAllocator;                      // +0x18
+
+    TradeRouteNode_s010392f0* end() { return (TradeRouteNode_s010392f0*)&mAnchor; }
+    TradeRouteIter_s010392f0 Find(const TradeKey& key);                 // 0x009a3760
+    TradeRouteIter_s010392f0 ReadSTLMapT(TradeRouteIter_s010392f0,
+        const TradeRoutePair_s010392f0&, TrueType_s010392f0);          // 0x01038f50
+    cTradeRouteData_s010392f0* GetOrInsertDefault(const TradeKey& key); // 0x010392f0
+};
+static __forceinline bool RouteKeyLess_s010392f0(const TradeKey& a, const TradeKey& b)
+{
+    return (a.first < b.first) || (!(b.first < a.first) && (a.second < b.second));
+}
+
+// @ 0x010392f0
+cTradeRouteData_s010392f0* TradeRouteMap_s010392f0::GetOrInsertDefault(const TradeKey& key)
+{
+    TradeRouteNode_s010392f0* p;
+    {
+        TradeRouteIter_s010392f0 found(Find(key));
+        p = found.mpNode;
+    }
+    if (p == (TradeRouteNode_s010392f0*)&mAnchor || RouteKeyLess_s010392f0(key, p->mKey)) {
+        TradeRoutePairStage_s010392f0 st;
+        st.mKey.second = key.second;
+        st.mKey.first = key.first;
+        st.mPoliticalID1 = 0xffffffffu;
+        st.mPoliticalID2 = 0xffffffffu;
+        st.mStarID1 = 0xffffffffu;
+        st.mStarID2 = 0xffffffffu;
+        st.mInDetectableRange = false;
+        st.mTimeSinceLastUFOMS = 0;
+        st.mTimeSinceLastSimMS = 0;
+        TradeRouteIter_s010392f0 inserted(ReadSTLMapT(
+            TradeRouteIter_s010392f0(p, st),
+            *reinterpret_cast<const TradeRoutePair_s010392f0*>(&st),
+            TrueType_s010392f0(false)));
+        p = inserted.mpNode;
+    }
+    return &p->mValue;
+}
+
 // @ 0x010393a0
 void cSpaceTradeRouteManager_s0103_93a0::AddTradeRoute(cStarRecord_s0103_93a0* pStar1, uint32_t politicalID1, cStarRecord_s0103_93a0* pStar2, uint32_t politicalID2)
 {

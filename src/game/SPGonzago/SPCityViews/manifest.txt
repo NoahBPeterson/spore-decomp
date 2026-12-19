@@ -16,6 +16,7 @@
 ../src/game/SPGonzago/SPCityViews.cpp  ?MakeCityFeedbackView@@YGPAVcCityFeedbackView_s00e8_7cf0@@PAX@Z  00e88ba0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCityViews.cpp  ?UpdateLoyaltyBar@cCityFeedbackView@@QAEPAUcSPUIMeter@@PAU2@DI@Z  00e88c30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCityViews.cpp  ?Update@cEffectView_00e893a0@@QAEXXZ  00e893a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCityViews.cpp  ?SpawnAndPlaceDamageEffects@cBuildingView_s00e89530@@QAEXPAUcTransformTable_s00e89530@@HH@Z  00e89530  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCityViews.cpp  ?deleting_dtor@cCityTerritory@@QAEPAXD@Z  00e89770  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCityViews.cpp  ?HandleSimulationUpdate@cCityTerritoryView_s00e8_97a0@@QAEXHH@Z  00e897a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCityViews.cpp  ?deleting_dtor@cCitySoundLoopView@@QAEPAXD@Z  00e89950  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

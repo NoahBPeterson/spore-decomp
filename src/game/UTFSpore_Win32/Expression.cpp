@@ -95,6 +95,169 @@ static inline float floor(float x) { return static_cast<float>(floor(static_cast
 static inline float pow(float x, float y) { return static_cast<float>(pow(static_cast<double>(x), static_cast<double>(y))); }
 static inline float atan2(float x, float y) { return static_cast<float>(atan2(static_cast<double>(x), static_cast<double>(y))); }
 
+// Support for ObjectMap::Register (0x0083df90).  These stand-ins reproduce the
+// eastl::hash_map<string, AutoRefCount<RefObject>> layout the game's compiler saw;
+// no header defines this instantiation, so it lives here as a named port.
+namespace port_0083df90 {
+void* __cdecl Allocate(unsigned size, const char* name, int flags, unsigned debugFlags, const char* file, int line);  // 0x00f473a0
+void __cdecl Deallocate(void* p) throw();                                                                            // 0x00f47380
+extern "C" void* __cdecl memcpy(void* dest, const void* src, unsigned n);
+extern "C" int __cdecl memcmp(const void* a, const void* b, unsigned n);
+extern "C" unsigned __cdecl strlen(const char* p);
+#pragma intrinsic(strlen)
+extern const char kAllocatorName[];   // "ArgScript"
+extern const char kAllocatorFile[];   // allocator.h
+extern char gEmptyString[2];           // 0x01667bac
+
+static __forceinline char* CharStringUninitializedCopy(const char* pSource, const char* pSourceEnd, char* pDestination)
+{
+    memcpy(pDestination, pSource, static_cast<unsigned>(pSourceEnd - pSource));
+    return pDestination + (pSourceEnd - pSource);
+}
+struct String {
+    char* mpBegin;
+    char* mpEnd;
+    char* mpCapacity;
+    int   mAllocator;
+    __forceinline String() { mpBegin = gEmptyString; mpEnd = mpBegin; mpCapacity = mpBegin + 1; }
+    String(const String& x) : mpBegin(0), mpEnd(0), mpCapacity(0) { RangeInitialize(x.mpBegin, x.mpEnd); }
+    __forceinline String(const char* p) : mpBegin(0), mpEnd(0), mpCapacity(0)
+    {
+        RangeInitialize(p, p + strlen(p));
+    }
+    __forceinline ~String()
+    {
+        if (mpCapacity - mpBegin > 1 && mpBegin)
+            Deallocate(mpBegin);
+    }
+    __forceinline void AllocateSelf(unsigned n)
+    {
+        if (n > 1) {
+            mpBegin = static_cast<char*>(Allocate(n, kAllocatorName, 0, 0, kAllocatorFile, 0xd1));
+            mpCapacity = mpBegin + n;
+        } else {
+            mpBegin = gEmptyString;
+            mpCapacity = mpBegin + 1;
+        }
+    }
+    __forceinline void RangeInitialize(const char* pBegin, const char* pEnd)
+    {
+        const unsigned nLength = static_cast<unsigned>(pEnd - pBegin);
+        AllocateSelf(nLength + 1);
+        mpEnd = CharStringUninitializedCopy(pBegin, pEnd, mpBegin);
+        *mpEnd = 0;
+    }
+};
+struct RefObject {
+    int mData;
+    int mnRefCount;         // +0x04
+};
+struct ObjectPtr {
+    RefObject* mpObject;
+    ObjectPtr() : mpObject(0) {}
+    ObjectPtr(const ObjectPtr& x) : mpObject(x.mpObject) { if (mpObject) ++mpObject->mnRefCount; }
+    ~ObjectPtr() { Release(mpObject); }
+    static __forceinline void Release(RefObject* p)
+    {
+        if (p && --p->mnRefCount == 0)
+            Deallocate(p);
+    }
+    ObjectPtr& operator=(RefObject* pNew)
+    {
+        RefObject* const pOld = mpObject;
+        if (pNew != pOld) {
+            ++pNew->mnRefCount;
+            mpObject = pNew;
+            Release(pOld);
+        }
+        return *this;
+    }
+};
+// The body is here, as in the original template: cl then knows that it does not change the key.
+__declspec(noinline) bool __cdecl operator==(const String& a, const String& b)
+{
+    const unsigned nLength = static_cast<unsigned>(a.mpEnd - a.mpBegin);
+    return nLength == static_cast<unsigned>(b.mpEnd - b.mpBegin) && memcmp(a.mpBegin, b.mpBegin, nLength) == 0;
+}
+struct Pair {
+    String mKey;            // +0x00
+    ObjectPtr mValue;       // +0x10
+    Pair(const String& key, const ObjectPtr& value) : mKey(key), mValue(value) {}
+};
+struct Node {
+    Pair  mPair;            // +0x00
+    Node* mpNext;           // +0x14
+};
+struct Iterator {
+    Node*  mpNode;
+    Node** mpBucket;
+    Iterator(Node* pNode, Node** pBucket) : mpNode(pNode), mpBucket(pBucket) {}
+};
+struct InsertTag { bool mbUnique; };
+struct InsertResult {
+    Node*  mpNode;
+    Node** mpBucket;
+    bool   mbInserted;
+};
+struct ObjectMap {
+    int      mHash;
+    Node**   mpBucketArray;     // +0x04
+    unsigned mnBucketCount;     // +0x08
+    unsigned mnElementCount;    // +0x0c
+    Iterator end() const { return Iterator(mpBucketArray[mnBucketCount], mpBucketArray + mnBucketCount); }
+    Iterator find(const String& key) const;                     // 0x007e2ea0
+    InsertResult insert(const Pair& value, InsertTag tag);      // 0x0083d140
+    ObjectPtr& operator[](const String& key);                   // 0x0083ddb0
+    unsigned erase(const String& key) throw();                  // 0x0083dea0
+    void Register(const char* pName, RefObject* pObject);
+};
+static __forceinline unsigned HashString(const String& key)
+{
+    unsigned nHash = 0x811c9dc5;
+    for (const unsigned char* p = reinterpret_cast<const unsigned char*>(key.mpBegin); *p; ++p)
+        nHash = (nHash * 0x01000193) ^ *p;
+    return nHash;
+}
+__declspec(noinline) Iterator ObjectMap::find(const String& key) const
+{
+    Node** const pBucket = mpBucketArray + HashString(key) % mnBucketCount;
+    for (Node* pNode = *pBucket; pNode; pNode = pNode->mpNext) {
+        if (key == pNode->mPair.mKey)
+            return Iterator(pNode, pBucket);
+    }
+    return end();
+}
+__declspec(noinline) ObjectPtr& ObjectMap::operator[](const String& key)
+{
+    const Iterator it = find(key);
+    if (it.mpNode != end().mpNode)
+        return it.mpNode->mPair.mValue;
+    InsertTag tag;
+    tag.mbUnique = false;
+    return insert(Pair(key, ObjectPtr()), tag).mpNode->mPair.mValue;
+}
+__declspec(noinline) unsigned ObjectMap::erase(const String& key) throw()
+{
+    Node** pNode = mpBucketArray + HashString(key) % mnBucketCount;
+    const unsigned nOldCount = mnElementCount;
+    while (*pNode && !(key == (*pNode)->mPair.mKey))
+        pNode = &(*pNode)->mpNext;
+    while (*pNode && key == (*pNode)->mPair.mKey) {
+        Node* const pErased = *pNode;
+        *pNode = pErased->mpNext;
+        pErased->mPair.~Pair();
+        Deallocate(pErased);
+        --mnElementCount;
+    }
+    return nOldCount - mnElementCount;
+}
+}  // namespace port_0083df90
+
+// Support for the machine-shaped EvalRealFactor (0x0083e160).
+extern "C" void __cdecl FUN_0083ce90(...);            // 0x0083ce90 DiscardWhiteSpace
+struct C_0083dd70 { double FUN_0083dd70(unsigned int); };
+struct C_0083e160 { double FUN_0083e160(unsigned int); };
+
 struct ExprAlloc {
     const char* mpName;
     ExprAlloc() {}
@@ -630,6 +793,15 @@ int ExprHashtable::erase(const eastl::string8& key)
     return saved - mnElementCount;
 }
 
+// @ 0x0083df90
+void port_0083df90::ObjectMap::Register(const char* pName, RefObject* pObject)
+{
+    if (pObject)
+        (*this)[String(pName)] = pObject;
+    else
+        erase(String(pName));
+}
+
 // @ 0x0083e1c0
 float cExpression::EvalRealTerm(const char*& p)
 {
@@ -672,6 +844,37 @@ float cExpression::EvalRealTerm(const char*& p)
             return acc;
         }
     }
+}
+
+// @ 0x0083e160
+extern "C" float __fastcall FUN_0083e160(char* self, int edx_unused, float a4)
+{
+    int t1001;
+    int t1004;
+    double t3;
+    int t1011;
+    int t1012;
+    double v_l8;
+    int t1013;
+    double t8;
+    double t9;
+    (void)edx_unused;
+    t1001 = (int)((int)(*(int*)&a4));
+    t1004 = (int)((int)(self));
+    t3 = (double)((C_0083dd70*)((int)(self)))->FUN_0083dd70((unsigned int)(t1001));
+    *(float*)&(a4) = (float)(t3);
+    FUN_0083ce90((unsigned int)(t1001));
+    t1011 = (int)(*(int*)((char*)(t1001)));
+    if ((unsigned char)*(unsigned char*)((char*)(t1011)) == (unsigned char)94) {
+        t1012 = (int)(t1011 + (int)1);
+        v_l8 = (double)((float)(a4));
+        t1013 = (int)(t1004);
+        *(int*)((char*)(t1001)) = (int)(t1012);
+        t8 = (double)((C_0083e160*)(t1013))->FUN_0083e160((unsigned int)(t1001));
+        t9 = (double)pow((double)(v_l8), (double)(t8));
+        return (float)(t9);
+    }
+    return (float)((float)(a4));
 }
 
 // @ 0x0083e430
