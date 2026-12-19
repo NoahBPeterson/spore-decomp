@@ -86,21 +86,6 @@ static __forceinline void RwDevBind(u32 a, void* data, u32 count, int flag)
         dev->lpVtbl->m_fn1b4(dev, a, data, count);
 }
 
-// Lazily build the inverse of the active transform into g_1718a60 and publish it in g_16f9120.
-static __forceinline void* RwEnsureInverse()
-{
-    void* inv = g_16f9120;
-    if (inv == 0) {
-        Mat4 tmp;
-        g_1718a60 = *(const Mat4*)g_16f85ac;
-        rw_Matrix4_invert(tmp.m, &g_1718a60, g_16f8b50);
-        g_1718a60 = tmp;
-        inv = &g_1718a60;
-        g_16f9120 = inv;
-    }
-    return inv;
-}
-
 // First non-null entry of the light array (g_16f656c), or null when all eight are empty.
 static __forceinline void* RwFirstLight()
 {
@@ -165,26 +150,6 @@ void FUN_011fba40(float* out, float s)
     __m128 sq = _mm_mul_ps(c, c);
     __m128 yz = _mm_add_ps(_mm_shuffle_ps(sq, sq, 1), _mm_shuffle_ps(sq, sq, 2));
     *out = RwScaleByRsqrt(_mm_add_ps(sq, yz), s);
-}
-
-// ---------------------------------------------------------------------------
-// 0x011fbce0  bind the (lazily inverted) active transform
-// ---------------------------------------------------------------------------
-
-// ---------------------------------------------------------------------------
-// 0x011fbda0  bind the transpose of the inverse active transform
-// ---------------------------------------------------------------------------
-// @ 0x011fbda0
-void FUN_011fbda0(u32 a, u32 b, int flag)
-{
-    void* inv = RwEnsureInverse();
-    float m[16];
-    D3DXMatrixTranspose(m, inv);
-    m[12] = 0.0f;
-    m[13] = 0.0f;
-    m[14] = 0.0f;
-    m[15] = 1.0f;
-    RwDevBind(a, m, b, flag);
 }
 
 // ---------------------------------------------------------------------------
@@ -262,6 +227,15 @@ __forceinline const ShaderMat4* InverseTransform()
 void FUN_011fbce0(u32 a, u32 b, int flag)
 {
     SetShaderConstant(a, InverseTransform(), b, flag);
+}
+
+// @ 0x011fbda0
+void FUN_011fbda0(u32 a, u32 b, int flag)
+{
+    ShaderMat4 m;
+    D3DXMatrixTranspose(&m, InverseTransform());
+    m.r[3].m = _mm_set_ps(1.0f, 0.0f, 0.0f, 0.0f);
+    SetShaderConstant(a, &m, b, flag);
 }
 
 // @ 0x011fbea0
