@@ -1,2 +1,3 @@
 slices/s006a7e40/s006a7e40.cpp  ?reserve@PVec@@QAEXI@Z  006a84f0
 slices/s006a7e40/s006a7e40.cpp  ?DoFreeNodes@HTable@@QAEXPAPAUNode@@I@Z  006a85b0
+slices/s006a7e40/s006a7e40.cpp  ??AMap@port_006a8340@@QAEAAHABUString@1@@Z  006a8340  /O2 /MD /Gy /EHsc /TP /GS-
