@@ -262,19 +262,18 @@ char* rw::core::stdc::ConvertI64ToA(int lo, int hi, char* buf, int base, int a5)
 // @ 0x011ed230
 char* rw::core::stdc::ConvertU32ToStr(uint value, char* buf, int asHex)
 {
+    char* const start = buf;
     if (value == 0) {
         *buf = '0';
-        buf[1] = (char)value;
-        return buf;
+        buf[1] = 0;
+        return start;
     }
-    if (asHex == 0) {
-        char* q = ConvertU32ToHexUpper(buf, value);
-        *q = 0;
-        return buf;
-    }
-    char* q = ConvertU32ToHexLower(buf, value);
-    *q = 0;
-    return buf;
+    if (asHex == 0)
+        buf = ConvertU32ToHexUpper(buf, value);
+    else
+        buf = ConvertU32ToHexLower(buf, value);
+    *buf = 0;
+    return start;
 }
 
 // ---------------------------------------------------------------------------
