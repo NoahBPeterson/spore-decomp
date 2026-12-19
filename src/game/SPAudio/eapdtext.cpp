@@ -246,6 +246,7 @@ void*     zgetfn(t_gobj* x, t_symbol s);                                     // 
 void*     class_getmethod(t_class** x, t_symbol s);                          // 0x00a48890
 extern "C" void      pd_send_symbol(t_symbol dest, t_symbol s) throw(...);                         // 0x00a67250
 t_symbol* gensym(t_symbol* out, const char* name);                           // 0x00a675f0
+t_symret gensym(const char* name);                                           // the same function, returning by value
 
 t_binbuf* binbuf_new();                                                      // 0x00a46c20
 void      binbuf_free(t_binbuf* b);                                          // 0x00a46c40
@@ -622,22 +623,19 @@ t_symbol gatom_escapit(t_symbol s)
 }
 
 // @ 0x00a4fc50
-t_symbol gatom_unescapit(t_symbol s)
+t_symret gatom_unescapit(t_symbol s)
 {
-    t_symbol r = s;
-    char c = *s.mpName;
-    if (c == '-')
-    {
-        r = *gensym(&gGensymScratch, s.mpName + 1);
-        return r;
-    }
-    if (c == '#')
-    {
+    t_symret r;
+    r.mHash = s.mHash;
+    r.mpName = s.mpName;
+    if (*r.mpName == '-') {
+        r = gensym(r.mpName + 1);
+    } else if (*r.mpName == '#') {
         char buf[1000];
-        strncpy(buf, s.mpName, 1000);
+        strncpy(buf, r.mpName, 1000);
         buf[999] = 0;
         buf[0] = '$';
-        r = *gensym(&gGensymScratch, buf);
+        r = gensym(buf);
     }
     return r;
 }
