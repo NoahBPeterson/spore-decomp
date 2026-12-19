@@ -719,36 +719,36 @@ void hkPoweredChainData::getRuntimeInfo(hkBool_s0109_2e10, hkConstraintData_s010
 }
 
 // @ 0x010936c0
-static void quaternionError(hkVector4_s0109_2e10& out, const hkQuaternion_s0109_2e10& a, const hkQuaternion_s0109_2e10& b)
+void quaternionError(const hkQuaternion_s0109_2e10& b, const hkQuaternion_s0109_2e10& a, hkVector4_s0109_2e10& out)
 {
+	const float nx = b.y * a.z - b.z * a.y;
+	const float ny = b.z * a.x - b.x * a.z;
+	const float nz = b.x * a.y - b.y * a.x;
+	out.x = nx;
+	out.y = ny;
+	out.z = nz;
 	out.w = 0.0f;
-	out.x = a.z * b.y - a.y * b.z;
-	out.y = a.x * b.z - a.z * b.x;
-	out.z = b.x * a.y - b.y * a.x;
 	const float aw = a.w;
-	out.x = aw * b.x + out.x;
-	out.y = aw * b.y + out.y;
-	out.z = aw * b.z + out.z;
-	out.w = aw * b.w;
+	out.x += aw * b.x;
+	out.y += aw * b.y;
+	out.z += aw * b.z;
+	out.w += aw * b.w;
 	const float bw = b.w;
-	out.x = out.x - bw * a.x;
-	out.y = out.y - bw * a.y;
-	out.z = out.z - bw * a.z;
-	out.w = out.w - bw * a.w;
-	const float x2 = out.x + out.x;
-	const float y2 = out.y + out.y;
-	const float z2 = out.z + out.z;
-	const float w2 = out.w + out.w;
-	out.x = x2;
-	out.y = y2;
-	out.z = z2;
-	out.w = w2;
-	const float dot = b.x * a.x + b.y * a.y + b.w * a.w + a.z * b.z;
+	out.x -= bw * a.x;
+	out.y -= bw * a.y;
+	out.z -= bw * a.z;
+	out.w -= bw * a.w;
+	out.x = out.x + out.x;
+	out.y = out.y + out.y;
+	out.z = out.z + out.z;
+	out.w = out.w + out.w;
+	const float dxyw = a.x * b.x + a.y * b.y + a.w * b.w;
+	const float dot = dxyw + a.z * b.z;
 	if (dot < kZero) {
-		out.x = -x2;
-		out.y = -y2;
-		out.z = -z2;
-		out.w = -w2;
+		out.x = -out.x;
+		out.y = -out.y;
+		out.z = -out.z;
+		out.w = -out.w;
 	}
 }
 

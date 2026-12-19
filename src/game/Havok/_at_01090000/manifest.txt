@@ -19,3 +19,4 @@
 ../src/game/Havok/_at_01090000.cpp  ?removeCollisionPair@MtEntityEntityBroadPhaseListener@@QAEXPAH@Z  0109c890  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_01090000.cpp  ?addCollisionPair@MtEntityEntityBroadPhaseListener@@QAEXPAH@Z  0109c7d0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_01090000.cpp  ?FUN_0109c5e0@@YAXPAX000@Z  0109c5e0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01090000.cpp  ?quaternionError@@YAXABVhkQuaternion_s0109_2e10@@0AAVhkVector4_s0109_2e10@@@Z  010936c0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
