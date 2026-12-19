@@ -1,6 +1,5 @@
 # va  diff-bytes  reason
 009fdec0 42 cRemapCommand::Execute: complete arg fetch + remap store; virtual dispatch scheduling differs | difftest WEAK (21 valid, 11.5% cov) flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
 009fdf80 103 cDeformBlocksEnabledCommand::Execute(bool): complete; branch layout differs | difftest WEAK (51 valid, 100% cov) [equiv REFUTED 2026-11-13 (angr, exact call pairing): the source computes something else, fix the logic before codegen levers; differs in call#0 esp, call#1 esp] flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
-009fcef0 244 /O2 /MD /Gy /TP /arch:SSE /fp:fast WEAK insertion_sort_simple: copy each element to a temp, shift larger elements right, store the temp back. 127 valid inputs, 5.1% coverage. Retail keeps
 009fd620 368 /O2 /MD /Gy /TP /arch:SSE /fp:fast UNSUPPORTED partial_sort (EASTL, Elem14*): make_heap on [first,middle), scan the tail replacing the top when it compares less, then sort_heap. Mine 306B
 009fe6c0  957  ReadPartsCapsBinary: complete binary reader (format scan + append); large inline frame differs | difftest UNSUPPORTED (0 valid inputs: fake-arity/read/write faults) flags: /O2 /MD /Gy /

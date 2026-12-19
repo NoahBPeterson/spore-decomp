@@ -873,16 +873,14 @@ void insertion_sort_elem(void* first, void* last, CapCmp compare)
 // @ 0x009fcef0
 void insertion_sort_simple_elem(void* first, void* last, CapCmp compare)
 {
-    CapName* f = (CapName*)first;
-    CapName* l = (CapName*)last;
-    for (CapName* current = f; current != l; ++current) {
-        CapName* end = current;
-        CapName* prev = current;
-        CapName temp;
-        ElemInitCopyLocal(&temp, *current);
-        for (--prev; compare(temp, *prev); --end, --prev)
+    typedef bool (*Compare_009fcef0)(const NamedValue_009fcdb0&, const NamedValue_009fcdb0&);
+    for (NamedValue_009fcdb0* current = (NamedValue_009fcdb0*)first; current != (NamedValue_009fcdb0*)last; ++current) {
+        NamedValue_009fcdb0* end = current;
+        NamedValue_009fcdb0* prev = current;
+        const NamedValue_009fcdb0 value(*current);
+        for (--prev; ((Compare_009fcef0)compare)(value, *prev); --end, --prev)
             *end = *prev;
-        *end = temp;
+        *end = value;
     }
 }
 
