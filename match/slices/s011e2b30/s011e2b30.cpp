@@ -431,33 +431,21 @@ RefixContextImpl::RefixContextImpl()
 // @ 0x011e2d50  rw::core::arena::RefixContextImpl::Init
 void RefixContextImpl::Init(SizeAndAlignment* pDescriptors)
 {
-    mpBaseResources[0] = 0;
-    mpBaseResources[1] = 0;
-    mpBaseResources[2] = 0;
-    mpBaseResources[3] = 0;
-
-    SizeAndAlignment sizes[4];
-    for (unsigned int i = 0; i < 4; ++i)
-        m_sizes[i] = sizes[i];
-
-    SizeAndAlignment requests[4];
-    for (unsigned int i = 0; i < 4; ++i)
-        requests[i] = pDescriptors[i];
-    requests[0] = SizeAndAlignment();
-
+    mpBaseResources = BaseResources();
+    SizeAndAlignment none[4];
+    none[0] = SizeAndAlignment(0, 1);
+    m_sizes = *(ResourceDescriptor*)none;
+    ResourceDescriptor requests = *(ResourceDescriptor*)pDescriptors;
+    requests.m_slots[0] = SizeAndAlignment(0, 1);
     for (unsigned int i = 0; i < 4; ++i)
     {
-        if (requests[i].mnBase != 0)
+        if (requests.m_slots[i].mnBase > 0)
         {
-            void** pAllocated = (void**)sizes;
-            ArenaIterator* pIterator = (ArenaIterator*)((char*)this - 0x0c);
-            pIterator->mpAtomSingleton->Allocate(sizes, requests, 0);
-            mpBaseResources[0] = pAllocated[0];
-            mpBaseResources[1] = pAllocated[1];
-            mpBaseResources[2] = pAllocated[2];
-            mpBaseResources[3] = pAllocated[3];
+            union { char mBytes[sizeof(BaseResources)]; void* mpAlign; } allocated;
+            ((ArenaIterator*)((char*)this - 0x0c))->mpAtomSingleton->Allocate((SizeAndAlignment*)&allocated, (SizeAndAlignment*)&requests, 0);
+            mpBaseResources = *(BaseResources*)&allocated;
             for (unsigned int j = 0; j < 4; ++j)
-                memset(mpBaseResources[j], 0, requests[j].mnBase);
+                memset(mpBaseResources.m_slots[j], 0, requests.m_slots[j].mnBase);
             return;
         }
     }
