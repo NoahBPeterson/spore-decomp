@@ -10,7 +10,6 @@
 # differently (see below) and allocates callee-saved registers differently in the big map walks.
 # The per-row verdict is the equivalence-gate result measured with default inputs.
 #
-00d4d5c0  216  ConsumeDramaEvents(uint): walks the drama-event multimap for the requested event mask,
 #                dispatches TriggerEvent and rebuilds mActiveDramaEventMask.  Two inlined red-black
 #                walks + refcounted handle updates are emitted with different branch/register
 #                scheduling (230 vs 245 bytes).  equiv WEAK: 297/400 inputs valid, 21.8% coverage.
