@@ -5,3 +5,4 @@
 ../src/game/UTFSpore_Win32/gifread.cpp  ?DGifCloseFile@@YAHPAUGifFileType@@@Z  0084bce0  /O2 /MD /Gy /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/gifread.cpp  ?DGifSetupDecompress@@YAHPAUGifFileType@@@Z  0084bd20  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/gifread.cpp  ?ReadExtBlock@@YAHPAUGifFileType@@PAPAE@Z  0084bc80  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/gifread.cpp  ?DGifGetPrefixChar@@YAHPAHHH@Z  0084bd90  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
