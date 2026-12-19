@@ -456,27 +456,6 @@ cCommandParameterSet::~cCommandParameterSet() {
 }
 
 // =====================================================================
-// 0x0068a7a0  adjust parameter count
-// =====================================================================
-// @ 0x0068a7a0
-void cCommandParameterSet::AdjustParameterCount(u32 n) {
-    while (mParameterMap.size() < n) {
-        VariantL v;
-        ((void(__thiscall*)(cCommandParameterSet*, Variant*))VFN(this, 0x24))(this, &v);
-    }
-    while (mParameterMap.size() > n) {
-        VMapNode* node = (VMapNode*)RBTreeDecrement((char*)this + 0x10);
-        mParameterMap.mnSize -= 1;
-        RBTreeIncrement(node);
-        RBTreeErase(node, &mParameterMap.aRight);
-        Variant* pv = &node->mValue;
-        if (pv->mFlags & 4)
-            pv->Destruct(0);
-        EASTL_dealloc(node);
-    }
-}
-
-// =====================================================================
 // 0x0068a870  cCommandParameterSet::RemoveParameter
 // =====================================================================
 // @ 0x0068a870
@@ -883,3 +862,96 @@ bool CommandServer::UnregisterGenerator(Object* pGenerator)
     return true;
 }
 }  // namespace port_0068abb0
+
+// ---------------------------------------------------------------------------
+// 0x0068a7a0: the same code as 0x0068a7a0, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_0068a7a0 {
+struct NodeBase {
+    NodeBase* mpNodeRight;
+    NodeBase* mpNodeLeft;
+    NodeBase* mpNodeParent;
+    char      mnColor;
+};
+NodeBase* __cdecl RBTreeIncrement(const NodeBase* pNode);           // 0x00921580
+NodeBase* __cdecl RBTreeDecrement(const NodeBase* pNode);           // 0x009215c0
+void __cdecl RBTreeErase(NodeBase* pNode, NodeBase* pAnchor);       // 0x00921880
+void __cdecl operator delete(void* p);                              // 0x00f47380
+struct Variant {
+    int            mnValue[4];
+    unsigned short mnType;          // +0x10
+    unsigned short mnFlags;
+    Variant() : mnType(0), mnFlags(0) {}
+    void Clear(int nFlags);                                         // 0x0093db80
+    ~Variant()
+    {
+        if (mnType & 4)
+            Clear(0);
+    }
+};
+struct Node : NodeBase {
+    int     mnKey;
+    Variant mValue;                 // +0x14
+};
+struct Iterator {
+    Node* mpNode;
+    explicit Iterator(Node* p) : mpNode(p) {}
+    Iterator(const Iterator& x) : mpNode(x.mpNode) {}
+    Iterator& operator++()
+    {
+        mpNode = (Node*)RBTreeIncrement(mpNode);
+        return *this;
+    }
+    Iterator& operator--()
+    {
+        mpNode = (Node*)RBTreeDecrement(mpNode);
+        return *this;
+    }
+};
+// eastl::map
+struct VariantMap {
+    int      mnCompare;             // +0x0c
+    NodeBase mAnchor;               // +0x10
+    unsigned mnSize;                // +0x20
+    unsigned size() const { return mnSize; }
+    Iterator end() { return Iterator((Node*)&mAnchor); }
+    void DoFreeNode(Node* pNode)
+    {
+        pNode->~Node();
+        operator delete((void*)pNode);
+    }
+    Iterator erase(Iterator position)
+    {
+        const Iterator itErase(position);
+        --mnSize;
+        ++position;
+        RBTreeErase(itErase.mpNode, &mAnchor);
+        DoFreeNode(itErase.mpNode);
+        return position;
+    }
+};
+struct ParameterMap {
+    virtual void Slot00() = 0;
+    virtual void Slot01() = 0;
+    virtual void Slot02() = 0;
+    virtual void Slot03() = 0;
+    virtual void Slot04() = 0;
+    virtual void Slot05() = 0;
+    virtual void Slot06() = 0;
+    virtual void Slot07() = 0;
+    virtual void Slot08() = 0;
+    virtual void Add(const Variant& value) = 0;                     // +0x24
+    int        mnData04[2];
+    VariantMap mParameters;         // +0x0c
+    void SetCount(unsigned n);
+};
+
+// @ 0x0068a7a0
+void ParameterMap::SetCount(unsigned n)
+{
+    while (mParameters.size() < n)
+        Add(Variant());
+    while (mParameters.size() > n)
+        mParameters.erase(--mParameters.end());
+}
+}  // namespace port_0068a7a0
