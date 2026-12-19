@@ -330,72 +330,100 @@ void hkGeomConvexHullBuilder::getCommonTangent(hkGeomHull& hullA, hkGeomHull& hu
 	}
 }
 
+static __forceinline void SetDifference3(hkVector4& out, const hkVector4& a, const hkVector4& b)
+{
+	out.x = a.x - b.x;
+	out.y = a.y - b.y;
+	out.z = a.z - b.z;
+}
+
+static __forceinline void SetCross3(hkVector4& out, const hkVector4& a, const hkVector4& b)
+{
+	out.x = a.y * b.z - a.z * b.y;
+	out.y = a.z * b.x - a.x * b.z;
+	out.z = a.x * b.y - a.y * b.x;
+}
+
+static __forceinline float Dot3(const hkVector4& a, const hkVector4& b)
+{
+	return a.x * b.x + a.y * b.y + a.z * b.z;
+}
+
+static __forceinline float InverseRoot(float squared)
+{
+	return squared != 0.0f ? 1.0f / (float)sqrt(squared) : 0.0f;
+}
+
+static __forceinline void Scale3(hkVector4& v, float scale)
+{
+	v.x *= scale;
+	v.y *= scale;
+	v.z *= scale;
+}
+
+static __forceinline float HeightDot(const hkVector4& a, const hkVector4& b)
+{
+	float dot = a.x * b.x;
+	dot += a.y * b.y;
+	dot += a.z * b.z;
+	return dot;
+}
+
+static __forceinline void Normalize3(hkVector4& v)
+{
+	Scale3(v, InverseRoot(Dot3(v, v)));
+}
+
 // @ 0x01116a20
 float hkGeomConvexHullBuilder::getAngleBetweenVertexAndPlane(const hkGeomConvexHullTolerances& tol, const hkVector4& A,
 	const hkVector4& plane, const hkVector4& C, const hkVector4& D)
 {
-	const float dx = A.x - C.x;
-	const float dy = A.y - C.y;
-	const float dz = A.z - C.z;
-	const double len2 = (double)(dz * dz + dy * dy + dx * dx);
-	if (len2 < tol.m_distanceTolerance)
+	hkVector4 direction;
+	SetDifference3(direction, A, C);
+	if (Dot3(direction, direction) < tol.m_distanceTolerance)
 		return 0.0f;
+	Normalize3(direction);
+	const float height = -HeightDot(direction, plane);
 
-	const float inv = hkVector4::invSqrtOrZeroD(len2);
-	const float ndx = dx * inv;
-	const float ndy = dy * inv;
-	const float ndz = dz * inv;
-	const float negd = -(ndz * plane.z + (ndy * plane.y + ndx * plane.x));
+	hkVector4 edge;
+	SetDifference3(edge, C, D);
+	hkVector4 cross;
+	SetCross3(cross, edge, plane);
+	Normalize3(cross);
+	const float along = Dot3(cross, direction);
 
-	hkVector4 e;
-	e.setSub4(C, D);
-	// The original spills the cross components to float32 stack slots; with values near
-	// FLT_MAX that turns the z component into +inf and the 0*inf in the dot product into
-	// NaN (the x87 register alone would stay finite). Keep the components in memory.
-	volatile hkVector4 cross;
-	cross.x = e.y * plane.z - e.z * plane.y;
-	cross.y = e.z * plane.x - e.x * plane.z;
-	cross.z = e.x * plane.y - e.y * plane.x;
-	cross.w = 0.0f;
-	const float inv2 = hkVector4::invSqrtOrZero(cross.z * cross.z + cross.y * cross.y + cross.x * cross.x);
-	const float dot = (cross.x * inv2) * ndx + ((cross.y * inv2) * ndy + (cross.z * inv2) * ndz);
-
-	if (negd * negd + dot * dot < tol.m_distanceTolerance)
+	if (height * height + along * along < tol.m_distanceTolerance)
 		return 1.70141e+38f;
 
-	const float andd = fabsf(negd);
-	const float adot = fabsf(dot);
-	const float angleTol = tol.m_angleTolerance;
-
-	float v;
-	if (andd < 1e-6f && adot < 1e-7f)
+	const float angleTolerance = tol.m_angleTolerance;
+	const float absHeight = (float)fabs(height);
+	float angle;
+	if (absHeight < 1e-6f && (float)fabs(along) < 1e-7f)
 	{
-		v = (dot < 0.0f) ? 4.0f : kZero;
+		angle = along < 0.0f ? 4.0f : 0.0f;
 	}
-	else if (adot < andd)
+	else if ((float)fabs(along) < absHeight)
 	{
-		v = 2.0f - dot / negd;
-		if (negd < -1e-6f)
-			v += 4.0f;
+		angle = 2.0f - along / height;
+		angle += height < -1e-6f ? 4.0f : 0.0f;
 	}
 	else
 	{
-		v = negd / dot;
-		if (dot < -0.999999f && andd < 1e-6f)
-			v = 4.0f;
-		else if (dot < -1e-6f)
-			v += 4.0f;
-		if (fabsf(v) < angleTol)
-			v = kZero;
-		else if (dot > 1e-6f && andd < 1e-7f)
-			v += 8.0f;
+		angle = height / along;
+		if (along < -0.999999f && absHeight < 1e-6f)
+			angle = 4.0f;
+		else
+			angle += along < -1e-6f ? 4.0f : 0.0f;
+		if ((float)fabs(angle) < angleTolerance)
+			angle = 0.0f;
+		else
+			angle += along > 1e-6f && absHeight < 1e-7f ? 8.0f : 0.0f;
 	}
-
-	if (v < -angleTol)
-		v += 8.0f;
-	if (v > 8.0f)
-		v = kZero;
-	return v;
+	if (angle < -angleTolerance)
+		angle += 8.0f;
+	if (angle > 8.0f)
+		angle = 0.0f;
+	return angle;
 }
 
 static __forceinline void CopyVector(hkVector4& out, const hkVector4& v)

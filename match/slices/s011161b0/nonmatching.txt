@@ -1,4 +1,3 @@
 # va  diff-bytes  reason
 011161b0  817  isSingleLine (/O2 /MD /Gy /TP /vc71): sem eq but not byte-exact; equiv WEAK (382 valid, 11.9% cov, 46/387 insns). Ours is a faithful algorithm, but cl 13.10.3052 (original 13.10.3077) emits a different x87/register schedule and a different inline of the merged-hull path; no source form reproduced the original frame/scheduling.
-01116a20  441  getAngleBetweenVertexAndPlane (/O2 /MD /Gy /TP /vc71): equiv PASS (400 valid, 100% cov, 239/239 insns) - exact including the float32-spill NaN case. Not byte-exact: register allocation around the volatile-spilled cross product and the x87 comparison idioms differ from cl 13.10.3077.
 01116f90  303  addPlanesForOpposingFace (/O2 /MD /Gy /TP /vc71): equiv PASS (284 valid, 88.2% cov); all compared outputs agree, but the instruction schedule/register allocation differs from the original 13.10.3077 build (no source form found that reproduces it).
