@@ -1017,33 +1017,58 @@ void __thiscall RBTree::insertNode(WorldRBNode **out, WorldRBNode *hint, u32 *ke
         *out = n;
 }
 
+struct MessageData_00810d30 {
+    unsigned int mData[12];
+    MessageData_00810d30() { mData[10] = 0; }
+};
+struct AtomicInt_00810d30 {
+    volatile long mnValue;
+    AtomicInt_00810d30(long value) { _InterlockedExchange(&mnValue, value); }
+};
+struct MessageInterface_00810d30 {
+    virtual void Slot0();
+    virtual void AddRef();
+    virtual void Release();
+    AtomicInt_00810d30 mnRefCount;   // +0x04
+    MessageInterface_00810d30() : mnRefCount(0) {}
+};
+struct SlotMessage_00810d30 : MessageData_00810d30, MessageInterface_00810d30 {
+    unsigned int mField38;   // +0x38
+    unsigned int mField3C;   // +0x3c
+    SlotMessage_00810d30() : mField38(0) {}
+    virtual void Slot0();
+};
+struct MessageRef_00810d30 {
+    SlotMessage_00810d30* mpObject;
+    MessageRef_00810d30(SlotMessage_00810d30* object) : mpObject(object)
+    {
+        if (mpObject)
+            mpObject->AddRef();
+    }
+    ~MessageRef_00810d30() { mpObject->Release(); }
+    SlotMessage_00810d30* operator->() const { return mpObject; }
+};
+inline void* operator new(size_t, SlotMessage_00810d30* where) { return where; }
 // @ 0x00810d30
 bool __stdcall HandleLayoutResourceChangedMsg(u32 msg, const LayoutMsgPayload *p)
 {
     if (msg != 0xf62ade)
         return true;
-    u32 t = p->mData[0];
+    const MessageData_00810d30& data = *(const MessageData_00810d30*)p->mData;
+    const u32 t = data.mData[0];
     if (t == 0x050f4731 || t == 0x250fe9a2 || t == 0xefbda3ff) {
         SP::FlushCache(6);
-        LayoutMsgPayload *m = static_cast<LayoutMsgPayload *>(
-            operator new[](sizeof(LayoutMsgPayload), "UI/tSPMessage", 0, 0, 0, 0));
-        LayoutMsgPayload *node = 0;
-        if (m) {
-            m->mData[10] = 0;
-            m->vtbl = &vtbl_RefBaseA22;
-            _InterlockedExchange(&m->mRef, 0);
-            m->mFlags38 = 0;
-            *reinterpret_cast<void *volatile *>(&m->vtbl) = &vtbl_SlotMessage;
-            reinterpret_cast<RefCountedObj *>(m)->AddRef();
-            node = m;
+        void* const memory = operator new[](sizeof(SlotMessage_00810d30), "UI/tSPMessage", 0, 0, 0, 0);
+        SlotMessage_00810d30* node = 0;
+        if (memory) {
+            node = new ((SlotMessage_00810d30*)memory) SlotMessage_00810d30();
+            node->AddRef();
         }
-        for (int i = 0; i < 12; ++i)
-            node->mData[i] = p->mData[i];
-        node->mSender = p->mSender;
-        node->mFlags38 = p->mFlags38;
-        EA::Messaging::Server *sv = EA::Messaging::GetServer();
-        sv->MessagePost(0x065ff54a, reinterpret_cast<IMessageRC *>(node), 0, 0);
-        reinterpret_cast<RefCountedObj *>(node)->Release();
+        *(MessageData_00810d30*)node->mData = data;
+        *(u32*)&node->mnRefCount = p->mSender;
+        node->mField38 = p->mFlags38;
+        EA::Messaging::GetServer()->MessagePost(0x065ff54a, reinterpret_cast<IMessageRC *>(node), 0, 0);
+        node->Release();
     }
     return true;
 }
