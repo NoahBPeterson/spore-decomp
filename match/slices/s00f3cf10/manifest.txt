@@ -8,3 +8,4 @@ slices/s00f3cf10/s00f3cf10.cpp  ?FUN_00f3dc70@cSec3@@QAEPAXH@Z  00f3dc70
 slices/s00f3cf10/s00f3cf10.cpp  ?FUN_00f3d5d0@@YGXHPAUResKey@@PAH@Z  00f3d5d0  /O2 /MD /Gy /EHsc /TP
 slices/s00f3cf10/s00f3cf10.cpp  ?FUN_00f3d3e0@cSec3@@QAEXHPAUResKey@@PAH@Z  00f3d3e0  /O2 /MD /Gy /EHsc /TP
 slices/s00f3cf10/s00f3cf10.cpp  ?FUN_00f3d900@cSec3@@QAEXXZ  00f3d900  /O2 /MD /Gy /EHsc /TP
+slices/s00f3cf10/s00f3cf10.cpp  ?FUN_00f3da90@cSec3@@QAEXPADPAX@Z  00f3da90  /O2 /MD /Gy /EHsc /TP

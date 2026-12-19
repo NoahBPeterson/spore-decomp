@@ -76,7 +76,7 @@ struct PanelObj {
     EStr3 str;
     int pad24; int mId;
 };
-struct XObjA { void FUN_00c3aa40(void*); };
+struct XObjA { void FUN_00c3aa40(void* position, void* orientation); };
 struct XObjB { XObjB* FUN_00c04590(); };
 struct cHerd { void SetPosition(void* pos); };
 struct XObjC { void FUN_00b48770(void* h, void* q); };
@@ -539,59 +539,75 @@ void cSec3::FUN_00f3d900()
 }
 
 // ---------------------------------------------------------------------------
+// Views of the objects FUN_00f3da90 moves.
+struct Vec3i { int x, y, z; };
+struct Quat4i { int x, y, z, w; };
+struct PlacedEntity { int m_id; Vec3i m_position; Quat4i m_orientation; float m_scale; };   // +4, +0x10, +0x20
+struct OwnerState { char m_pad[0x150]; Vec3i m_position; Quat4i m_orientation; float m_scale; };   // +0x150, +0x15c, +0x16c
+struct SpatialPart {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14();
+    virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28();
+    virtual void* GetPosition();                           // +0x2c
+    virtual void* GetOrientation();                          // +0x30
+    virtual void v34(); virtual void v38(); virtual void v3c(); virtual void v40();
+    virtual void SetTransform(const Vec3i* position, const Quat4i* orientation);   // +0x44
+};
+struct SpatialPartA {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14();
+    virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28();
+    virtual void* GetPosition();                             // +0x2c
+    virtual void* GetOrientation();                          // +0x30
+    virtual void v34(); virtual void v38(); virtual void v3c(); virtual void v40();
+    virtual void SetTransform(const Vec3i* position, const Quat4i* orientation);   // +0x44
+};
+struct PartABase { virtual void p0(); char m_pad04[0x30]; };
+struct PartA : PartABase, SpatialPartA {};                // the part is at +0x34
+struct PartBBase { virtual void p0(); char m_pad04[0xbc]; };
+struct PartB : PartBBase, SpatialPart {};                 // the part is at +0xc0
+struct VObject { virtual void v0(); virtual void v1(); virtual void v2(); virtual void* QueryInterface(unsigned id); };
+struct VInfo {
+    virtual void v0();    virtual void v1();    virtual void v2();    virtual void v3();    virtual void v4();    virtual void v5();    virtual void v6();
+    virtual void v7();    virtual void v8();    virtual void v9();    virtual void v10();    virtual void v11();    virtual void v12();    virtual void v13();
+    virtual void SetPosition(const Vec3i* position);         // +0x38
+    virtual void SetOrientation(const Quat4i* orientation);  // +0x3c
+    virtual void SetScale(float scale);                      // +0x40
+    virtual void v17();    virtual void v18();    virtual void v19();    virtual void v20();
+    virtual void v21();    virtual void v22();    virtual void v23();    virtual void v24();    virtual void v25();    virtual void v26();    virtual void v27();
+    virtual void v28();    virtual void v29();    virtual void v30();    virtual void v31();    virtual void v32();    virtual void Changed();                                  // +0x84
+};
 // @ 0x00f3da90
 // ---------------------------------------------------------------------------
-void cSec3::FUN_00f3da90(char* p, void* q) {
-    char* inner;
-    if (p == (char*)F(0x8c)) {
-        inner = (char*)F(0x10);
-        I(inner, 0x15c) = I(p, 0x10);
-        I(inner, 0x160) = I(p, 0x14);
-        I(inner, 0x164) = I(p, 0x18);
-        I(inner, 0x168) = I(p, 0x1c);
-        inner = (char*)F(0x10);
-        I(inner, 0x150) = I(p, 4);
-        I(inner, 0x154) = I(p, 8);
-        I(inner, 0x158) = I(p, 0xc);
-        *(float*)((char*)F(0x10) + 0x16c) = *(float*)(p + 0x20);
+void cSec3::FUN_00f3da90(char* p, void* q)
+{
+    PlacedEntity* const entity = (PlacedEntity*)p;
+    if (entity == (PlacedEntity*)PI(this, 0x8c)) {
+        ((OwnerState*)PI(this, 0x10))->m_orientation = entity->m_orientation;
+        ((OwnerState*)PI(this, 0x10))->m_position = entity->m_position;
+        ((OwnerState*)PI(this, 0x10))->m_scale = entity->m_scale;
     }
-    char* h = (char*)FUN_00f3d780((int)p);
-    char* obj = (char*)FUN_00b18e00(h);
-    VFN(obj, 0x38, void, (void*, void*))(obj, p + 4);
-    VFN(obj, 0x3c, void, (void*, void*))(obj, p + 0x10);
-    VFN(obj, 0x40, void, (void*, float))(obj, *(float*)(p + 0x20));
-    if (h) {
-        char* a = (char*)VFN(h, 0xc, void*, (void*, unsigned))(h, 0xb033b403);
-        if (a) {
-            void* s = a + 0x34;
-            void* r1 = VFN(s, 0x30, void*, (void*))(s);
-            void* r2 = VFN(s, 0x2c, void*, (void*, void*))(s, r1);
-            ((XObjA*)a)->FUN_00c3aa40(r2);
-        }
-        char* b = (char*)VFN(h, 0xc, void*, (void*, unsigned))(h, 0xd0036e08);
-        if (b) {
-            void* sub = b + 0xc0;
-            void* r = VFN(sub, 0x2c, void*, (void*))(sub);
-            XObjB* x = ((XObjB*)b)->FUN_00c04590();
-            ((cHerd*)x)->SetPosition(r);
+    VObject* const object = (VObject*)FUN_00f3d780((int)entity);
+    char* const info = (char*)FUN_00b18e00(object);
+    ((VInfo*)info)->SetPosition(&entity->m_position);
+    ((VInfo*)info)->SetOrientation(&entity->m_orientation);
+    ((VInfo*)info)->SetScale(entity->m_scale);
+    if (object) {
+        if (PartA* const a = (PartA*)object->QueryInterface(0xb033b403))
+            ((XObjA*)a)->FUN_00c3aa40(a->GetPosition(), a->GetOrientation());
+        if (PartB* const b = (PartB*)object->QueryInterface(0xd0036e08)) {
+            SpatialPart* const spatial = b;
+            void* const position = spatial->GetPosition();
+            ((cHerd*)((XObjB*)b)->FUN_00c04590())->SetPosition(position);
             FUN_00eeccb0(b);
-            VFN(sub, 0x44, void, (void*, void*, void*))(sub, p + 4, p + 0x10);
+            spatial->SetTransform(&entity->m_position, &entity->m_orientation);
         }
     }
-    FUN_00b3d310()->FUN_00b48770(h, q);
-    FUN_00eed720(p, obj, obj + 0xa8);
-    *(char*)(obj + 0xa7) = 1;
-    VFN(obj, 0x84, void, (void*))(obj);
-    if (p == (char*)F(0x8c)) {
-        inner = (char*)F(0x10);
-        I(inner, 0x150) = I(p + 4, 0);
-        I(inner, 0x154) = I(p + 4, 4);
-        I(inner, 0x158) = I(p + 4, 8);
-        inner = (char*)F(0x10);
-        I(inner, 0x15c) = I(p + 0x10, 0);
-        I(inner, 0x160) = I(p + 0x10, 4);
-        I(inner, 0x164) = I(p + 0x10, 8);
-        I(inner, 0x168) = I(p + 0x10, 0xc);
+    FUN_00b3d310()->FUN_00b48770(object, q);
+    FUN_00eed720(entity, info, info + 0xa8);
+    info[0xa7] = 1;
+    ((VInfo*)info)->Changed();
+    if (entity == (PlacedEntity*)PI(this, 0x8c)) {
+        ((OwnerState*)PI(this, 0x10))->m_position = entity->m_position;
+        ((OwnerState*)PI(this, 0x10))->m_orientation = entity->m_orientation;
     }
 }
 
