@@ -592,32 +592,26 @@ void clock_free_msg(t_message* x)
 }
 
 // @ 0x00a4fba0
-t_symbol gatom_escapit(t_symbol s)
+t_symret gatom_escapit(t_symbol s)
 {
-    t_symbol r = s;
-    if (s.mHash == s_.mHash)
-    {
-        r = *gensym(&gGensymScratch, "-");
+    t_symret r;
+    r.mHash = s.mHash;
+    r.mpName = s.mpName;
+    char buf[1000];
+    if (s.mHash == s_.mHash) {
+        r = gensym("-");
         return r;
     }
-    char c = *s.mpName;
-    if (c == '-')
-    {
-        char buf[1000];
+    if (*s.mpName == '-') {
         buf[0] = '-';
         strncpy(buf + 1, s.mpName, 999);
         buf[999] = 0;
-        r = *gensym(&gGensymScratch, buf);
-        return r;
-    }
-    if (c != '$')
-        return r;
-    {
-        char buf[1000];
+        r = gensym(buf);
+    } else if (*s.mpName == '$') {
         strncpy(buf, s.mpName, 1000);
         buf[999] = 0;
         buf[0] = '#';
-        r = *gensym(&gGensymScratch, buf);
+        r = gensym(buf);
     }
     return r;
 }
@@ -869,10 +863,10 @@ void gatom_param(t_gatom* x, t_symbol s, int argc, t_atom* argv)
     float draglo = atom_getfloatarg(1, argc, argv);
     float draghi = atom_getfloatarg(2, argc, argv);
     t_symbol symTmp;
-    t_symbol label = gatom_unescapit(*atom_getsymbol_at(&symTmp, 3, argc, argv));
+    t_symret label = gatom_unescapit(*atom_getsymbol_at(&symTmp, 3, argc, argv));
     float wherelabel = atom_getfloatarg(4, argc, argv);
-    t_symbol symfrom = gatom_unescapit(*atom_getsymbol_at(&symTmp, 5, argc, argv));
-    t_symbol symto = gatom_unescapit(*atom_getsymbol_at(&symTmp, 6, argc, argv));
+    t_symret symfrom = gatom_unescapit(*atom_getsymbol_at(&symTmp, 5, argc, argv));
+    t_symret symto = gatom_unescapit(*atom_getsymbol_at(&symTmp, 6, argc, argv));
 
     FUN_00a4c6d0(x, x->a_glist, 0);
     if (*symfrom.mpName == '\0') {
@@ -1013,9 +1007,9 @@ void gatom_free(t_gatom* x)
 void gatom_properties(t_gatom* x)
 {
     char buf[200];
-    t_symbol symto = gatom_escapit(x->a_symto);
-    t_symbol symfrom = gatom_escapit(x->a_symfrom);
-    t_symbol label = gatom_escapit(x->a_label);
+    t_symret symto = gatom_escapit(x->a_symto);
+    t_symret symfrom = gatom_escapit(x->a_symfrom);
+    t_symret label = gatom_escapit(x->a_label);
     sprintf(buf, "pdtk_gatom_dialog %%s %d %g %g %d {%s} {%s} {%s}\n",
             (int)x->te_width, (double)x->a_draglo, (double)x->a_draghi,
             (int)x->a_wherelabel, label.mpName, symfrom.mpName, symto.mpName);
@@ -1153,9 +1147,9 @@ void text_save(t_text* x, t_binbuf* b)
         else
             nm = gensym(&tmp, "intatom");
         t_symbol* h = gensym(&tmp, "#X");
-        t_symbol s1 = gatom_escapit(g->a_label);
-        t_symbol s2 = gatom_escapit(g->a_symfrom);
-        t_symbol s3 = gatom_escapit(g->a_symto);
+        t_symret s1 = gatom_escapit(g->a_label);
+        t_symret s2 = gatom_escapit(g->a_symfrom);
+        t_symret s3 = gatom_escapit(g->a_symto);
         binbuf_addv(b, "ssiiifffsss", *h, *nm,
                     (int)g->te_xpix, (int)g->te_ypix, (int)g->te_width,
                     (double)g->a_draglo, (double)g->a_draghi,
