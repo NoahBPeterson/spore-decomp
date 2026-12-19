@@ -66,6 +66,9 @@ import traceback
 from collections import Counter, defaultdict
 from concurrent.futures import ThreadPoolExecutor
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import closeness        # noqa: E402 (tools/contrib/closeness.py: local only, with the image)
+
 ROW_FILES = {"manifest.txt": "exact", "equivalent.txt": "equivalent",
              "partial.txt": "partial", "nonmatching.txt": "nonmatching"}
 RANK = {"exact": 4, "equivalent": 3, "partial": 2, "nonmatching": 1}
@@ -1483,6 +1486,13 @@ def compare(files, base, head, sizes, retail, covered_elsewhere=frozenset(), kep
                     r["result"], r["details"] = classify(fb, fh, retail, va, size, h.get("renames"))
                 except Exception as e:      # noqa: BLE001
                     r["result"], r["why"] = "changed", "retail comparison failed: %s" % e
+                if isinstance(retail, Retail) and r["result"] != "unchanged":
+                    # local only (the image): share of instructions in common with retail, base and head
+                    try:
+                        rb = bytes(retail.get(va, size)[0][:size])
+                        r["closeness"] = (closeness.score(fb["data"], rb), closeness.score(fh["data"], rb))
+                    except Exception:       # noqa: BLE001 (advice; never breaks the check)
+                        pass
     return results
 
 
@@ -1530,9 +1540,22 @@ def report(results, files, args, have_retail, out):
         unm, ", ".join("%s %d" % (k, c[k]) for k in ORDER if c.get(k)), c.get("covered", 0)), file=out)
     for r in results:
         if r["result"] in FLAGGED:
-            print("  %-18s 0x%08x %s (%s%s): %s" % (
+            print("  %-18s 0x%08x %s (%s%s): %s%s" % (
                 r["result"].upper() if r["result"] == "away from retail" else r["result"], r["va"], r["file"],
-                r["status"], ", body " + r["body"] if r.get("body") else "", describe(r)), file=out)
+                r["status"], ", body " + r["body"] if r.get("body") else "", describe(r),
+                "; closeness %.0f%% -> %.0f%%" % r["closeness"] if r.get("closeness") else ""), file=out)
+    close = [r for r in results if r.get("closeness")]
+    if close:
+        # closeness.py: share of instructions in common with retail, order ignored; needs the image, so CI never
+        # prints this. A maintainer reads it before `unmatched-further-ok` or `closer-verified`.
+        worse = [r for r in close if round(r["closeness"][1]) < round(r["closeness"][0])]
+        better = [r for r in close if round(r["closeness"][1]) > round(r["closeness"][0])]
+        print("CLOSENESS (local, with the image): %d closer, %d further, %d the same" % (
+            len(better), len(worse), len(close) - len(better) - len(worse)), file=out)
+        for r in sorted(close, key=lambda r: r["closeness"][1] - r["closeness"][0]):
+            print("  %-7s 0x%08x %3.0f%% -> %3.0f%%  %s (%s)" % (
+                "further" if r in worse else "closer" if r in better else "same", r["va"], r["closeness"][0],
+                r["closeness"][1], r["file"], r["result"]), file=out)
     flagged = sum(c.get(k, 0) for k in FLAGGED)
     if flagged:
         print("SUMMARY: %d of %d unmatched function(s) need reading: %s. (the byte-match check fails these unless a maintainer adds `unmatched-further-ok`)." % (
