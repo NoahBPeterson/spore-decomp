@@ -283,8 +283,7 @@ struct DatabaseListImpl {
         void*       mpValue;    // +0x04
         int         mnPriority; // +0x08
 
-        DbListNode() : mpNext(0), mpValue(0), mnPriority(0)
-        {
+        DbListNode() { memset(this, 0, 12);
             _InterlockedExchange(reinterpret_cast<volatile long*>(&mpNext), 0);
             mpValue = 0;
             mnPriority = 0;
@@ -814,9 +813,10 @@ EA::ResourceMan::DatabaseListImpl::DatabaseListImpl(EA::Allocator::ICoreAllocato
     : mWriteMutex(0, true)
 {
     EA::Allocator::ICoreAllocator* alloc = static_cast<EA::Allocator::ICoreAllocator*>(EA::Trace::GetDefaultAllocatorX());
+    void**& cap = mpCapacity;
     mpBegin = 0;
     mpEnd = 0;
-    mpCapacity = 0;
+    cap = 0;
     mpCoreAllocator = alloc;
     mpName = 0;
     mFixedAlloc.ctor(0xc, 0, 0xc8, 0, 0,
