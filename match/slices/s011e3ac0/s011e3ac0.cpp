@@ -691,16 +691,21 @@ __forceinline void ArenaStreamAlign4(ArenaStream* s)
     s->m_minAlign = align;
 }
 
+struct ArenaSizeAlign { unsigned int m_size; unsigned int m_align; };
+__forceinline void ArenaAddAligned(ArenaSizeAlign& total, const ArenaSizeAlign& part)
+{
+    total.m_size = (total.m_size + part.m_align - 1u) & ~(part.m_align - 1u);
+    total.m_align = total.m_align > part.m_align ? total.m_align : part.m_align;
+    total.m_size += part.m_size;
+}
+
 __forceinline void ArenaStreamAdvance(ArenaStream* s, unsigned int n)
 {
     s->m_pos += n;
-    unsigned int cur = s->m_cursor;
-    s->m_cursor = cur;
-    unsigned int align = s->m_minAlign;
-    if (align <= 1u)
-        align = 1u;
-    s->m_minAlign = align;
-    s->m_cursor = cur + n;
+    ArenaSizeAlign part;
+    part.m_size = n;
+    part.m_align = 1u;
+    ArenaAddAligned(*(ArenaSizeAlign*)&s->m_cursor, part);
 }
 
 __forceinline void ArenaStreamWrite(ArenaStream* s, const void* data, unsigned int size, unsigned int pad)
@@ -741,8 +746,8 @@ void FUN_011e4680(const ArenaChunkSrc* src, int unused, ArenaStream* stream)
     ArenaChunkHdr hdr = *(const ArenaChunkHdr*)src;
     hdr.m_type = *src->m_type;
     hdr.m_kind = src->m_08;
-    hdr.m_src  = (void*)src;
     hdr.m_size = src->m_0c;
+    hdr.m_src  = (void*)hdr.m_18;
     hdr.m_08 = 0;
     hdr.m_0c = 0;
     ArenaStreamWrite(stream, &hdr, 0x1c, 0);
