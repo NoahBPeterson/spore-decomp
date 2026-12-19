@@ -5,6 +5,7 @@
 // and were confirmed against the disassembly.
 
 // addresses retail relocates here, named so the build relocates them too
+extern "C" char g_14a2804[];
 extern "C" char g_14a2888[];
 
 #include "types.h"
@@ -407,44 +408,47 @@ void hkConvexVerticesShape::calcStatistics(hkStatisticsCollector* c) const
     c->endObject();
 }
 
+template <typename T>
+static __forceinline void InitArray(hkArray<T>& a)
+{
+    a.m_data = 0;
+    a.m_size = 0;
+    a.m_capacityAndFlags = (int)0x80000000;
+}
+
+template <typename T>
+static __forceinline void AssignArray(hkArray<T>& out, const hkArray<T>& in)
+{
+    if (out.getCapacity() < in.m_size)
+    {
+        if ((out.m_capacityAndFlags & 0x80000000) == 0)
+        {
+            hkThreadMemory* const memory = (hkThreadMemory*)TlsGetValue(g_hkThreadMemoryTls);
+            memory->deallocateChunk(out.m_data, out.getCapacity() * (int)sizeof(T), 0x14);
+        }
+        hkThreadMemory* const memory = (hkThreadMemory*)TlsGetValue(g_hkThreadMemoryTls);
+        out.m_data = (T*)memory->allocateChunk(in.m_size * (int)sizeof(T), 0x14);
+        out.m_capacityAndFlags = (out.m_capacityAndFlags & 0x40000000) | in.m_size;
+    }
+    out.m_size = in.m_size;
+    const int size = out.m_size;
+    const T* const from = in.m_data;
+    T* const to = out.m_data;
+    for (int i = 0; i < size; i++)
+        to[i].set(from[i]);
+}
+
 // @ 0x010c1fe0  hkConvexVerticesShape constructor from a vertex array and a plane array
 hkConvexVerticesShape* hkConvexVerticesShape::f1fe0(const void* a, int numVertices, int stride,
                                                     const hkArray<hkVector4>* src, float radius)
 {
-    m_radius = radius;                       // +0xc: the last argument is stored verbatim
+    m_radius = radius;
     m_referenceCount = 1;
     m_userData = 0;
-    *(void**)this = (void*)0x14a2804;
-    m_rotatedVertices.m_data = 0; m_rotatedVertices.m_size = 0;
-    m_rotatedVertices.m_capacityAndFlags = (int)0x80000000;
-    m_planeEquations.m_data = 0; m_planeEquations.m_size = 0;
-    m_planeEquations.m_capacityAndFlags = (int)0x80000000;
-    // hkArrayUtil::_reserveExactly inlined: the freshly cleared array owns nothing yet
-    if (m_planeEquations.getCapacity() < src->m_size)
-    {
-        if (m_planeEquations.m_capacityAndFlags >= 0)
-        {
-            hkThreadMemory* mem = (hkThreadMemory*)TlsGetValue(g_hkThreadMemoryTls);
-            mem->deallocateChunk(m_planeEquations.m_data, m_planeEquations.getCapacity() << 4, 0x14);
-        }
-        hkThreadMemory* mem2 = (hkThreadMemory*)TlsGetValue(g_hkThreadMemoryTls);
-        m_planeEquations.m_data = (hkVector4*)mem2->allocateChunk(src->m_size << 4, 0x14);
-        m_planeEquations.m_capacityAndFlags =
-            (m_planeEquations.m_capacityAndFlags & 0x40000000) | src->m_size;
-    }
-    m_planeEquations.m_size = src->m_size;
-    {
-        const int n = src->m_size;
-        hkVector4* dst = m_planeEquations.m_data;
-        const hkVector4* s = src->m_data;
-        int i = 0;
-        for (; i < n - 3; i += 4)
-        {
-            dst[i] = s[i]; dst[i + 1] = s[i + 1];
-            dst[i + 2] = s[i + 2]; dst[i + 3] = s[i + 3];
-        }
-        for (; i < n; ++i) dst[i] = s[i];
-    }
+    *(void**)this = (void*)g_14a2804;
+    InitArray(m_rotatedVertices);
+    InitArray(m_planeEquations);
+    AssignArray(m_planeEquations, *src);
     copyVertexData((const float*)a, stride, numVertices);
     return this;
 }
