@@ -110,7 +110,7 @@ struct hkConvexPenetrationUtil
 	int calculatePenetrationDepth(hkGskOut& out);   // 0x01121c60
 
 	void addPointToSimplex(const hkWingedEdgeVertex& vtx);   // 0x01120a00
-	hkBool tryToExpandPolytope(hkWingedEdge* edge, void* tri, const hkWingedEdgeVertex& vtx, int* status);  // 0x01120a80
+	int tryToExpandPolytope(hkWingedEdge* edge, void* tri, const hkWingedEdgeVertex& vtx, int* status);  // 0x01120a80
 	static void randomVector(int seed, float lo, float hi, hkVector4* out);   // 0x01120eb0 (cdecl)
 	void convertResultToFeature(hkWingedEdge* edge, void* tri, hkGskOut* out);   // 0x01120c40
 };
@@ -132,19 +132,24 @@ struct hkTransformAssign
 // hkWingedEdge: the polytope accelerator the depth routine builds (0x01120850 / 0x01120770).
 struct hkWingedEdge
 {
+	enum { MAX_VERTICES = 55 };
+	int m_numTriangles;                           // +0x00
+	int m_unk04;                                  // +0x04
+	int m_numVertices;                            // +0x08
+	int m_unk0c[5];                               // +0x0c
+	hkWingedEdgeVertex m_vertices[MAX_VERTICES];  // +0x20
+	char m_triangles[0x2eb0 - 0x20 - MAX_VERTICES * 0x40];
+
 	void  initializeWithTetrahedron(hkVector4* a, hkVector4* b, hkVector4* w);   // 0x01120850
 	void* findTriangleOnNearestPlane();   // 0x01120770
+	hkWingedEdgeVertex& addVertex()
+	{
+		hkWingedEdgeVertex& vertex = m_vertices[m_numVertices++];
+		vertex.m_flag30 = 0;
+		return vertex;
+	}
 };
 extern const hkVector4 g_hkZero15;                                   // 0x015b9b30 (four zero floats)
-
-// the accumulate/quantised vertex type used by the winged-edge polytope
-struct hkWingedEdgeVertexAcc
-{
-	hkVector4 m_pos;    // +0x00
-	hkVector4 m_pad10;  // +0x10
-	hkVector4 m_pad20;  // +0x20
-	int       m_flag30; // +0x30
-};
 
 
 // @ 0x01121610
@@ -560,77 +565,84 @@ void hkConvexPenetrationUtil::case2To3()
 // __thiscall ret 4.  Drive evolve / polytope expansion until a result is found,
 // perturbing the search direction on failure (up to 20 restarts).
 // ===========================================================================
+static __forceinline void AddAssign(hkVector4& out, const hkVec4f& v)
+{
+	out.x = out.x + v.x;
+	out.y = out.y + v.y;
+	out.z = out.z + v.z;
+	out.w = out.w + v.w;
+}
+static __forceinline void CopyVector(hkVec4f& out, const hkVector4& v)
+{
+	out.x = v.x;
+	out.y = v.y;
+	out.z = v.z;
+	out.w = v.w;
+}
+
 // @ 0x01121c60
 int hkConvexPenetrationUtil::calculatePenetrationDepth(hkGskOut& out)
 {
+	int result;
 	int status;
-	hkWingedEdge edge;
-	hkWingedEdgeVertexAcc verts[64];
-	int count;
-	hkVector4 jitter;
-	void* tri = 0;
-
 	for (;;)
 	{
 		status = 0;
-		int e = evolve(out, status);
-		if (e == 1)
+		if (evolve(out, status) == 1)
 		{
-			if (status != 3)
-				return status;
+			result = status;
+			if (result != 3)
+				break;
 		}
 		else
 		{
+			hkWingedEdge edge;
 			edge.initializeWithTetrahedron(m_a, m_b, m_w);
-			tri = edge.findTriangleOnNearestPlane();
-			count = 0;
-			verts[count].m_flag30 = 0;
-			count = count + 1;
-			getPointForSimplex(*(hkVector4*)tri, *(hkWingedEdgeVertex*)&verts[count - 1]);
-			int r = tryToExpandPolytope(&edge, tri, *(hkWingedEdgeVertex*)&verts[count - 1], &status);
+			void* triangle = edge.findTriangleOnNearestPlane();
+			hkWingedEdgeVertex& first = edge.m_vertices[edge.m_numVertices++];
+			first.m_flag30 = 0;
+			getPointForSimplex(*(const hkVector4*)triangle, first);
+			int expanded = tryToExpandPolytope(&edge, triangle, first, &status);
 			for (;;)
 			{
-				if (r == 1)
-					break;
-				if (0x36 < count)
+				if (expanded == 1)
 				{
-					count = 2;
+					result = status;
 					break;
 				}
-				tri = edge.findTriangleOnNearestPlane();
-				verts[count].m_flag30 = 0;
-				count = count + 1;
-				getPointForSimplex(*(hkVector4*)tri, *(hkWingedEdgeVertex*)&verts[count - 1]);
-				r = tryToExpandPolytope(&edge, tri, *(hkWingedEdgeVertex*)&verts[count - 1], &status);
+				const int index = edge.m_numVertices;
+				if (index >= hkWingedEdge::MAX_VERTICES)
+				{
+					result = 2;
+					break;
+				}
+				triangle = edge.findTriangleOnNearestPlane();
+				hkWingedEdgeVertex& vertex = edge.m_vertices[index];
+				++edge.m_numVertices;
+				vertex.m_flag30 = 0;
+				getPointForSimplex(*(const hkVector4*)triangle, vertex);
+				expanded = tryToExpandPolytope(&edge, triangle, vertex, &status);
 			}
-			if (status != 3)
+			if (result != 3)
 			{
-				convertResultToFeature(&edge, tri, &out);
-				return status;
+				convertResultToFeature(&edge, triangle, &out);
+				break;
 			}
 		}
 
-		int c = m_simplexCount + 1;
-		m_simplexCount = c;
-		if (c == 1)
-		{
+		if (++m_simplexCount == 1)
 			*m_num = 1;
-		}
 		else
 		{
-			if (c > 0x13)
-				return status;
+			if (m_simplexCount >= 20)
+				break;
 			*m_num = 0;
-			randomVector(c, -1.0e-4f, 1.0e-4f, &jitter);
-			jitter.x += m_xf.m_col3.x;
-			jitter.y += m_xf.m_col3.y;
-			jitter.z += m_xf.m_col3.z;
-			jitter.w += m_xf.m_col3.w;
-			m_xf.m_col3.x = jitter.x;
-			m_xf.m_col3.y = jitter.y;
-			m_xf.m_col3.z = jitter.z;
-			m_xf.m_col3.w = jitter.w;
+			hkVector4 jitter;
+			randomVector(m_simplexCount, -1.0e-4f, 1.0e-4f, &jitter);
+			AddAssign(jitter, m_xf.m_col3);
+			CopyVector(m_xf.m_col3, jitter);
 		}
 	}
+	return result;
 }
 
