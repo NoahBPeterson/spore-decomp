@@ -258,21 +258,6 @@ void TM::F_cd3670(void* a)
     }
 }
 
-// @ 0x00cd3760
-void TM::F_cd3760(int a)
-{
-    M_b6f4e0((void*)a);
-    if (a != 0) {
-        HashTable* t = (HashTable*)((char*)this + 0x78);
-        HashIter it;
-        t->find(&it, (const uint32_t*)&a);
-        if (it.mNode != (HashNode*)t->mppBuckets[t->mnBucketCount]) {
-            void* p = *(void**)((char*)it.mNode + 4);
-            ((void(__thiscall*)(void*))(*(void***)p)[0x80 / 4])((void*)p);
-        }
-    }
-}
-
 // @ 0x00cd4070
 TM* TM::F_cd4070(int id)
 {
@@ -850,3 +835,86 @@ void TM::RegisterCityHallAndStartCinematic(int* pos)
     ((CursorTable*)GetCursorTable())->FindLocal(0x1003);
     *(unsigned char*)((char*)this + 0x3a0) = 1;
 }
+
+// ---------------------------------------------------------------------------
+// 0x00cd3760: the same code as 0x00cd3760, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00cd3760 {
+struct Model {
+    virtual void Slot00() = 0;
+    virtual void Slot04() = 0;
+    virtual void Slot08() = 0;
+    virtual void Slot0c() = 0;
+    virtual void Slot10() = 0;
+    virtual void Slot14() = 0;
+    virtual void Slot18() = 0;
+    virtual void Slot1c() = 0;
+    virtual void Slot20() = 0;
+    virtual void Slot24() = 0;
+    virtual void Slot28() = 0;
+    virtual void Slot2c() = 0;
+    virtual void Slot30() = 0;
+    virtual void Slot34() = 0;
+    virtual void Slot38() = 0;
+    virtual void Slot3c() = 0;
+    virtual void Slot40() = 0;
+    virtual void Slot44() = 0;
+    virtual void Slot48() = 0;
+    virtual void Slot4c() = 0;
+    virtual void Slot50() = 0;
+    virtual void Slot54() = 0;
+    virtual void Slot58() = 0;
+    virtual void Slot5c() = 0;
+    virtual void Slot60() = 0;
+    virtual void Slot64() = 0;
+    virtual void Slot68() = 0;
+    virtual void Slot6c() = 0;
+    virtual void Slot70() = 0;
+    virtual void Slot74() = 0;
+    virtual void Slot78() = 0;
+    virtual void Slot7c() = 0;
+    virtual void Activate() = 0;                                    // +0x80
+};
+struct Node {
+    int    first;
+    Model* second;                  // +0x04
+    Node*  mpNext;
+};
+struct Iterator {
+    Node*  mpNode;
+    Node** mpBucket;
+    Iterator() {}
+    Iterator(Node* pNode, Node** pBucket) : mpNode(pNode), mpBucket(pBucket) {}
+    explicit Iterator(Node** pBucket) : mpNode(*pBucket), mpBucket(pBucket) {}
+    Node* operator->() const { return mpNode; }
+    bool operator==(const Iterator& x) const { return mpNode == x.mpNode; }
+    bool operator!=(const Iterator& x) const { return mpNode != x.mpNode; }
+};
+// eastl::hash_map
+struct ModelMap {
+    int    mnHash;
+    Node** mpBucketArray;           // +0x04
+    int    mnBucketCount;           // +0x08
+    __declspec(noalias) Iterator find(const int& key);                                  // 0x00645ed0
+    Iterator end() { return Iterator(mpBucketArray[mnBucketCount], mpBucketArray + mnBucketCount); }
+};
+struct Base {
+    int mnData00[30];
+    void SetSelected(int nId);                                      // 0x00b6f4e0
+};
+struct Selector : Base {
+    ModelMap mModels;               // +0x78
+    void Select(int nId);
+};
+
+// @ 0x00cd3760
+void Selector::Select(int nId)
+{
+    SetSelected(nId);
+    if (nId) {
+        const Iterator it = mModels.find(nId);
+        if (it != mModels.end())
+            it->second->Activate();
+    }
+}
+}  // namespace port_00cd3760
