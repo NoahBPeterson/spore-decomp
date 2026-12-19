@@ -507,60 +507,69 @@ void InternalInertiaTensorComputer::compVolumeIntegrals(const hkGeometry* geom, 
     m_O[2] *= 0.5f;
 }
 
+static __forceinline void SetAll(hkVector4& v, float value)
+{
+	v.x = value;
+	v.y = value;
+	v.z = value;
+	v.w = value;
+}
+
+static __forceinline void SetMin(hkVector4& v, const hkVector4& a)
+{
+	if (a.x < v.x) v.x = a.x;
+	if (a.y < v.y) v.y = a.y;
+	if (a.z < v.z) v.z = a.z;
+	if (a.w < v.w) v.w = a.w;
+}
+
+static __forceinline void SetMax(hkVector4& v, const hkVector4& a)
+{
+	if (a.x > v.x) v.x = a.x;
+	if (a.y > v.y) v.y = a.y;
+	if (a.z > v.z) v.z = a.z;
+	if (a.w > v.w) v.w = a.w;
+}
+
+static __forceinline void Negate(hkVector4& out, const hkVector4& v)
+{
+	out.x = -v.x;
+	out.y = -v.y;
+	out.z = -v.z;
+	out.w = -v.w;
+}
+
 // @ 0x01125000 InternalInertiaTensorComputer::compShift
 hkVector4 InternalInertiaTensorComputer::compShift(const hkGeometry* geom)
 {
-    hkVector4 shift;
-    shift.x = 0.0f;
-    shift.y = 0.0f;
-    shift.z = 0.0f;
-    shift.w = 0.0f;
+	hkVector4 shift;
+	shift.x = shift.y = shift.z = shift.w = 0.0f;
+	hkVector4 min;
+	SetAll(min, HK_REAL_MAX);
+	hkVector4 max;
+	SetAll(max, -HK_REAL_MAX);
 
-    hkVector4 min;
-    min.x = HK_REAL_MAX;
-    min.y = HK_REAL_MAX;
-    min.z = HK_REAL_MAX;
-    min.w = HK_REAL_MAX;
+	const int numVertices = geom->m_vertices.getSize();
+	for (int i = 0; i < numVertices; i++)
+	{
+		const hkVector4 v(geom->m_vertices.m_data[i]);
+		SetMin(min, v);
+		SetMax(max, v);
+	}
 
-    hkVector4 max;
-    max.x = -HK_REAL_MAX;
-    max.y = -HK_REAL_MAX;
-    max.z = -HK_REAL_MAX;
-    max.w = -HK_REAL_MAX;
-
-    int numVertices = geom->m_vertices.getSize();
-    const hkVector4* verts = geom->m_vertices.m_data;
-    for (int i = 0; i < numVertices; i++)
-    {
-        const hkVector4& v = verts[i];
-        if (v.x < min.x) min.x = v.x;
-        if (v.y < min.y) min.y = v.y;
-        if (v.z < min.z) min.z = v.z;
-        if (v.w < min.w) min.w = v.w;
-        if (max.x < v.x) max.x = v.x;
-        if (max.y < v.y) max.y = v.y;
-        if (max.z < v.z) max.z = v.z;
-        if (max.w < v.w) max.w = v.w;
-    }
-
-    if (numVertices != 0)
-    {
-        shift.x = max.x + min.x;
-        shift.y = max.y + min.y;
-        shift.z = max.z + min.z;
-        shift.w = max.w + min.w;
-        shift.x *= 0.5f;
-        shift.y *= 0.5f;
-        shift.z *= 0.5f;
-        shift.w *= 0.5f;
-    }
-
-    hkVector4 result;
-    result.x = -shift.x;
-    result.y = -shift.y;
-    result.z = -shift.z;
-    result.w = -shift.w;
-    return result;
+	if (numVertices != 0)
+	{
+		shift.x = min.x + max.x;
+		shift.y = min.y + max.y;
+		shift.z = min.z + max.z;
+		shift.w = min.w + max.w;
+		shift.x *= 0.5f;
+		shift.y *= 0.5f;
+		shift.z *= 0.5f;
+		shift.w *= 0.5f;
+	}
+	Negate(shift, shift);
+	return shift;
 }
 
 // @ 0x011251e0 hkInertiaTensorComputer::computeGeometryVolumeMassProperties
