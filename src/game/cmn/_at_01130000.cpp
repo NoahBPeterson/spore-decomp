@@ -360,59 +360,53 @@ extern const uint16_t g_015ba57c[];   // 0x015ba57c  MPEG layer 1 bitrates
 
 // @ 0x01130c50
 namespace rw { namespace audio { namespace core {
+static inline bool IsPlayable_01130c50(int layer, int bitrate, int version, int rate)
+{
+    return layer != 4 && bitrate != 15 && version != 1 && rate != 3 && bitrate != 0;
+}
 int Mp3Player_parseHeader(unsigned char* data, void* vself)
 {
-    Mp3Player* self = (Mp3Player*)vself;
-    int id = AiffPlayer_checkChunkID(((unsigned)data[0] << 24) | ((unsigned)data[1] << 16) |
-                                     ((unsigned)data[2] << 8) | (unsigned)data[3]);
-    if (id >= -3 && id <= 0)
-        return id;
-
-    int uVar3 = (id >> 9) & 1;
-    int uVar4 = (id >> 0x13) & 3;
-    int uVar5 = (id >> 0xc) & 0xf;
-    int uVar6 = (id >> 0xa) & 3;
-
-    self->mField14 = uVar4;
-    if (((id >> 0x11) & 3) == 0 || uVar5 == 0xf || uVar4 == 1 || uVar6 == 3 || uVar5 == 0)
+    Mp3Player* const player = (Mp3Player*)vself;
+    const int header = AiffPlayer_checkChunkID(((unsigned)data[0] << 24) | ((unsigned)data[1] << 16) | ((unsigned)data[2] << 8) | (unsigned)data[3]);
+    switch (header) {
+    case 0:
+    case -1:
+    case -2:
+    case -3:
+        return header;
+    }
+    const int padding = (header >> 9) & 1;
+    const int layer = 4 - ((header >> 17) & 3);
+    const int bitrate = (header >> 12) & 15;
+    const int version = (header >> 19) & 3;
+    const int rate = (header >> 10) & 3;
+    player->mField14 = version;
+    if (!IsPlayable_01130c50(layer, bitrate, version, rate))
         return 0;
-
-    self->mChannels = (uint8_t)(((id & 0xc0) != 0xc0) ? 2 : 1);
-    uint16_t rate = g_015ba5b8[uVar6];
-    self->mSampleRate = rate;
-
-    if (uVar4 == 0) {
-        rate >>= 2;
-        self->mSampleRate = rate;
-        int t = g_015ba57c[uVar5];
-        self->mField10 = t;
-        self->mField1c = 0x240;
-        self->mField18 = ((t * 0x23280) / (int)(unsigned)self->mSampleRate) >> 1;
-        self->mField18 += uVar3;
-        return self->mField18;
+    player->mChannels = (uint8_t)((header & 0xc0) == 0xc0 ? 1 : 2);
+    player->mSampleRate = g_015ba5b8[rate];
+    switch (version) {
+    case 0:
+        player->mSampleRate >>= 2;
+        player->mField10 = g_015ba57c[bitrate];
+        player->mField18 = player->mField10 * 144000 / player->mSampleRate >> 1;
+        player->mField1c = 576;
+        break;
+    case 2:
+        player->mSampleRate >>= 1;
+        player->mField10 = g_015ba57c[bitrate];
+        player->mField18 = player->mField10 * 144000 / player->mSampleRate >> 1;
+        player->mField1c = 576;
+        break;
+    case 3:
+        player->mField10 = g_015ba59a[bitrate];
+        player->mField18 = player->mField10 * 144000 / player->mSampleRate;
+        player->mField1c = 1152;
+        break;
     }
-    if (uVar4 == 2) {
-        rate >>= 1;
-        self->mSampleRate = rate;
-        int t = g_015ba57c[uVar5];
-        self->mField10 = t;
-        self->mField1c = 0x240;
-        self->mField18 = ((t * 0x23280) / (int)(unsigned)self->mSampleRate) >> 1;
-        self->mField18 += uVar3;
-        return self->mField18;
-    }
-    if (uVar4 == 3) {
-        int t = g_015ba59a[uVar5];
-        self->mField10 = t;
-        self->mField1c = 0x480;
-        self->mField18 = (t * 0x23280) / (int)(unsigned)self->mSampleRate;
-        self->mField18 += uVar3;
-        return self->mField18;
-    }
-    self->mField18 += uVar3;
-    return self->mField18;
-}
-}}}  // namespace rw::audio::core
+    player->mField18 += padding;
+    return player->mField18;
+}}}}  // namespace rw::audio::core
 
 // @ 0x01130d90
 // Locate the next MPEG/RIFF/ID3 sync word in [data, data+len-4); returns 0 if none.
