@@ -11501,6 +11501,41 @@ Blob110& Blob110::operator=(const Blob110& o)
     return *this;
 }
 
+struct MessageData_00fa9b50 {
+    unsigned int mData[12];
+    MessageData_00fa9b50() { mData[10] = 0; }
+};
+struct AtomicInt_00fa9b50 {
+    volatile long mnValue;
+    AtomicInt_00fa9b50(long value) { _InterlockedExchange(&mnValue, value); }
+};
+struct MessageInterface_00fa9b50 {
+    virtual void Slot0();
+    virtual void AddRef();
+    virtual void Release();
+    AtomicInt_00fa9b50 mnRefCount;   // +0x04
+    MessageInterface_00fa9b50() : mnRefCount(0) {}
+};
+struct SlotMessage_00fa9b50 : MessageData_00fa9b50, MessageInterface_00fa9b50 {
+    unsigned int mField38;   // +0x38
+    unsigned int mField3C;   // +0x3c
+    SlotMessage_00fa9b50() : mField38(0) {}
+    virtual void Slot0();
+};
+inline void* operator new(size_t, SlotMessage_00fa9b50* where) { return where; }
+struct Rect_00fa9b50 {
+    float mLeft, mTop, mRight, mBottom;
+    Rect_00fa9b50(float left, float top, float right, float bottom) : mLeft(left), mTop(top), mRight(right), mBottom(bottom) {}
+    Rect_00fa9b50(const Rect_00fa9b50& other) : mLeft(other.mLeft), mTop(other.mTop), mRight(other.mRight), mBottom(other.mBottom) {}
+    Rect_00fa9b50& operator=(const Rect_00fa9b50& other)
+    {
+        mLeft = other.mLeft;
+        mTop = other.mTop;
+        mRight = other.mRight;
+        mBottom = other.mBottom;
+        return *this;
+    }
+};
 // @ 0x00fa9b50
 void cTerrainSphere_s00fa_9300::ResetQuadsCaller()
 {
@@ -11509,38 +11544,31 @@ void cTerrainSphere_s00fa_9300::ResetQuadsCaller()
     FaceState(7);
     *(uint8_t*)((char*)this + 0x368 + mF36C) = 0;
     mF36C = 1 - mF36C;
-    uint32_t idx = mF36C;
     for (int i = 0; i < 6; i++) {
-        Vec4 t = mVec[i + idx * 6];
-        mFaceRect[i] = t;
-        mQuadsA[i]->FaceSubA(i, &t);
-        mQuadsA[i]->FaceSubB(i, &t);
+        Rect_00fa9b50 rect((const Rect_00fa9b50&)mVec[i + mF36C * 6]);
+        (Rect_00fa9b50&)mFaceRect[i] = rect;
+        mQuadsA[i]->FaceSubA(i, (Vec4*)&rect);
+        mQuadsA[i]->FaceSubB(i, (Vec4*)&rect);
     }
     ResetQuads();
     mF33D = 0;
     FinishBackgroundMap();
-    Vec4 u = {0.0f, 0.0f, 1.0f, 1.0f};
+    Rect_00fa9b50 whole(0.0f, 0.0f, 1.0f, 1.0f);
     for (int i = 0; i < 6; i++)
-        mQuadsA[i]->FaceSubC(i, &u);
-
-    SlotMessage* m = (SlotMessage*)operator new(0x40, "App", 0, 0, 0, 0);
-    if (m != 0) {
-        m->mMessageId = 0;
-        m->mpVftable = &g_vtbl_BehaviorMessage;
-        _InterlockedExchange((long volatile*)&m->mRefCount, 0);
-        m->mpVftable = &g_vtbl_SlotMessage;
-        m->mData38 = 0;
-        (*(void(__thiscall**)(SlotMessage*))(*(uint32_t volatile*)m + 4))(m);
-    }
-    m->mMessageId = 0x87d5f9bf;
-    m->mData08 = (uint32_t)this;
-    m->mData10 = (uint32_t)g_TerrainInitCount;
+        mQuadsA[i]->FaceSubC(i, (Vec4*)&whole);
+    void* const memory = operator new(sizeof(SlotMessage_00fa9b50), "App", 0, 0, 0, 0);
+    SlotMessage_00fa9b50* const message = memory ? new ((SlotMessage_00fa9b50*)memory) SlotMessage_00fa9b50() : 0;
+    if (message)
+        message->AddRef();
+    message->mData[10] = 0x87d5f9bf;
+    message->mData[0] = (uint32_t)this;
+    message->mData[2] = (uint32_t)g_TerrainInitCount;
     if (mF880) {
-        MessageServer_s00fa_9300()->Post3(0x87d5f9bf, m, 0);
-        MsgRelease(m);
+        MessageServer_s00fa_9300()->Post3(0x87d5f9bf, (SlotMessage*)message, 0);
+        message->Release();
     } else {
-        MessageServer_s00fa_9300()->Post4(0x87d5f9bf, m, 0, 0);
-        MsgRelease(m);
+        MessageServer_s00fa_9300()->Post4(0x87d5f9bf, (SlotMessage*)message, 0, 0);
+        message->Release();
     }
 }
 
