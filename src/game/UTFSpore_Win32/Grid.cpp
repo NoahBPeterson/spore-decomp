@@ -7500,15 +7500,132 @@ WinGrid_s0097_6f90* WinGrid_s0097_6f90::Ctor(void* a2, void* a3)
     return this;
 }
 
+struct WindowBase_00977600 {
+    virtual void Slot0();
+};
+struct WindowProc_00977600 {
+    virtual void Slot0();
+};
+struct Window_00977600 : WindowBase_00977600, WindowProc_00977600 {
+    char mData[0x204];
+    ~Window_00977600();   // 0x00962740
+};
+struct GridInterface_00977600 {
+    virtual void Slot0();
+    ~GridInterface_00977600() {}
+};
+struct Counted_00977600 {
+    virtual void AddRef();
+    virtual void Release();
+};
+struct Ref_00977600 {
+    Counted_00977600* mpObject;
+    ~Ref_00977600()
+    {
+        if (mpObject)
+            mpObject->Release();
+    }
+};
+struct Node_00977600 {
+    Node_00977600* mpNext;
+    Node_00977600* mpPrev;
+};
+struct List_00977600 {
+    Node_00977600 mNode;
+    int mAllocator;
+    ~List_00977600()
+    {
+        Node_00977600* node = mNode.mpNext;
+        while (node != &mNode) {
+            Node_00977600* const old = node;
+            node = node->mpNext;
+            operator delete[](old);
+        }
+    }
+};
+struct Typesetter_00977600 {
+    char mData[0x530];
+    ~Typesetter_00977600();   // 0x0089c540
+};
+struct LineLayout_00977600 {
+    char mData[0x1c];
+    ~LineLayout_00977600();   // 0x008323d0
+};
+struct TextTable_00977600 {
+    int mFunctors;
+    void** mpBucketArray;
+    unsigned int mnBucketCount;
+    unsigned int mnElementCount;
+    char mRest[0x10];
+    void FreeNodes(void** buckets, unsigned int count);   // 0x0068d420
+    ~TextTable_00977600()
+    {
+        FreeNodes(mpBucketArray, mnBucketCount);
+        mnElementCount = 0;
+        if (mnBucketCount > 1)
+            operator delete[](mpBucketArray);
+    }
+};
+struct CellTable_00977600 {
+    int mFunctors;
+    void** mpBucketArray;
+    unsigned int mnBucketCount;
+    unsigned int mnElementCount;
+    char mRest[0x10];
+    void FreeNodes(void** buckets, unsigned int count);   // 0x00693230
+    ~CellTable_00977600()
+    {
+        FreeNodes(mpBucketArray, mnBucketCount);
+        mnElementCount = 0;
+        if (mnBucketCount > 1)
+            operator delete[](mpBucketArray);
+    }
+};
+struct RowTree_00977600 {
+    int mCompare;
+    void* mpNodeRight;
+    void* mpNodeLeft;
+    void* mpNodeParent;
+    char mRest[0x20];
+    void NukeSubtree(void* node);   // 0x00976450
+    ~RowTree_00977600() { NukeSubtree(mpNodeParent); }
+};
+struct CellTree_00977600 {
+    int mCompare;
+    void* mpNodeRight;
+    void* mpNodeLeft;
+    void* mpNodeParent;
+    char mRest[0x24];
+    void NukeSubtree(void* node);   // 0x009a9600
+    ~CellTree_00977600() { NukeSubtree(mpNodeParent); }
+};
+struct Grid_00977600 : Window_00977600, GridInterface_00977600 {
+    char mField210[0x2b4 - 0x210];   // +0x210
+    List_00977600 mSelection;   // +0x2b4
+    RowTree_00977600 mRows;   // +0x2c0
+    RowTree_00977600 mColumns;   // +0x2f0
+    RowTree_00977600 mCells;   // +0x320
+    char mField350[0x30];   // +0x350
+    CellTree_00977600 mTree380;   // +0x380
+    CellTable_00977600 mTable3B4;   // +0x3b4
+    CellTable_00977600 mTable3D4;   // +0x3d4
+    char mField3F4[4];   // +0x3f4
+    Ref_00977600 mRef3F8;   // +0x3f8
+    Ref_00977600 mRef3FC;   // +0x3fc
+    Ref_00977600 mRef400;   // +0x400
+    Ref_00977600 mRef404;   // +0x404
+    char mField408[0xc];   // +0x408
+    TextTable_00977600 mTable414;   // +0x414
+    TextTable_00977600 mTable434;   // +0x434
+    char mField454[0x30];   // +0x454
+    Typesetter_00977600 mTypesetter;   // +0x484
+    LineLayout_00977600 mLayout;   // +0x9b4
+    virtual void Slot0();
+    ~Grid_00977600();
+};
 // @ 0x00977600
-void WinGrid_s0097_6f90::Dtor(unsigned flags)
+Grid_00977600::~Grid_00977600()
 {
-    *(void**)(B(this)) = (void*)0x1442f10;
-    *(void**)(B(this) + 4) = (void*)0x1442df0;
-    *(void**)(B(this) + 0x20c) = (void*)0x1442bd0;
-    RecalcAll(this);
-    if (flags & 1)
-        operator delete[](this);
 }
 
 // @ 0x009777c0
