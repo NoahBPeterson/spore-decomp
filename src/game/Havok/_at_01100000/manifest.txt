@@ -8,3 +8,4 @@
 ../src/game/Havok/_at_01100000.cpp  ?hkAgent1nMachine_Create@@YAXAAUhkAgent1nTrack@@@Z  01103bc0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_01100000.cpp  ?hkAgent3ProcessInput_setFlipped@@YAXPBUhkAgent3ProcessInput@@PAU1@@Z  01103aa0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_01100000.cpp  ?buildSectionBits@@YAXHPAIH@Z  01108460  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/Havok/_at_01100000.cpp  ?hkAgent3Input_setAtTime@@YAXPAUhkAgent3Input@@PBUhkAgent3Source@@PAUhkAgent3Scratch@@@Z  01103a10  /vc71 /O2 /MD /Gy /TP /Isrc/game/include

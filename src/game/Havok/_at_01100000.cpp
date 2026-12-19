@@ -1783,6 +1783,14 @@ void __cdecl hkAgent1nMachine_WarpTime(hkAgent1nTrack& track, hkTime oldTime, hk
     }
 }
 
+static __forceinline void hkSetCdBodyParent(hkCdBody_s0110_2fc0* body, const hkCdBody_s0110_2fc0* parent, const void* motion)
+{
+    if (body != 0) {
+        body->m_parent = parent;
+        body->m_motion = (const hkMotionState*)motion;
+    }
+}
+
 // @ 0x01103a10
 void hkAgent3Input_setAtTime(hkAgent3Input* out, const hkAgent3Source* src, hkAgent3Scratch* scratch)
 {
@@ -1792,12 +1800,15 @@ void hkAgent3Input_setAtTime(hkAgent3Input* out, const hkAgent3Source* src, hkAg
     out->m_bodyB = &scratch->m_bodyB;
     out->m_contactMgr = src->m_contactMgr;
     out->m_input = src->m_input;
-    scratch->m_bodyA.m_shape = src->m_bodyA->m_shape;
-    scratch->m_bodyA.m_shapeKey = src->m_bodyA->m_shapeKey;
+    {
+        const void* shape = src->m_bodyA->m_shape;
+        const uint32_t key = src->m_bodyA->m_shapeKey;
+        scratch->m_bodyA.m_shape = shape;
+        scratch->m_bodyA.m_shapeKey = key;
+    }
     scratch->m_bodyA.m_parent = src->m_bodyA;
     scratch->m_bodyA.m_motion = (const hkMotionState*)&scratch->m_transformA;
-    scratch->m_bodyB.m_parent = src->m_bodyB;
-    scratch->m_bodyB.m_motion = (const hkMotionState*)&scratch->m_transformB;
+    hkSetCdBodyParent(&scratch->m_bodyB, src->m_bodyB, &scratch->m_transformB);
     out->m_aTb.setMulInverseMul(scratch->m_transformA, scratch->m_transformB);
 }
 
