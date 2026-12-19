@@ -230,43 +230,83 @@ void SndStream_unlinkAll(SndStreamState* self)
         SndStream_unlinkChannel(self->channels[i]);
 }
 
+struct Voice_01132090 {
+    int mnHandle;
+    short mLinks[12];                // +0x04
+    short mnPan;                     // +0x1c
+    char mPad1e[0x1a];
+    float mfLevel;                   // +0x38
+    char mPad3c[0xc];
+    float mfVolume;                  // +0x48
+    char mPad4c[0x18];
+    float* mpSends;                  // +0x64
+    char mPad68[0x1c];
+};
+struct StreamChannel_01132090 {
+    float mfPan;
+    bool mbAbsolute;                 // +0x04
+    float mfVolume;                  // +0x08
+    char mPad0c[0x18];
+};
+struct Stream_01132090 {
+    char mPad00[8];
+    volatile int mnVoice;            // +0x08
+    int mnStream;                    // +0x0c
+    int mnField10;
+    unsigned char mnState;           // +0x14
+    unsigned char mnField15;
+    bool mbFixedPan;                 // +0x16
+    unsigned char mnField17;
+    unsigned short mnFormat;         // +0x18
+    unsigned char mnChannels;        // +0x1a
+    char mPad1b[5];
+    int mHeader[25];                 // +0x20
+    int mPad84[25];
+    int mParams[4];                  // +0xe8
+    float* mpSends;                  // +0xf8
+    int mEffect[4];                  // +0xfc
+    int mnEffect;                    // +0x10c
+    char mPad110[0x20];
+    StreamChannel_01132090 mChannels[6];    // +0x130
+};
+extern Voice_01132090* gVoices_01132090;                    // 0x016e7c78
+extern int gSendCount_01132090;                      // 0x015bfe38
+extern signed char gChannelOrder_01132090[7][6];     // 0x015ba5fe
+extern unsigned char gChannelPans_01132090[7][6];    // 0x014cafd2
 // @ 0x01132090
 void SndStream_startStream(SndStreamState* self)
 {
-    void* h = F_0113f250(self->streamHandle, &self->formatWord, self->activeHeader, self->params);
-    self->voiceHandle = reinterpret_cast<int>(h);
-    int n = FUN_01141150(self->voiceHandle);
-    for (int i = 0; i < self->numChannels; ++i) {
-        short s = g_voiceSlots[n].subVoices[i];
-        SndVoiceSlot& slot = g_voiceSlots[s];
-        char c = g_channelMap[self->numChannels * 6 + i];
-        for (int j = 0; j < g_numChannels; ++j)
-            slot.paramPtr[j] = self->channelGainPtr[j];
-        int v = self->channels[c].volume;
-        slot.vol1 = v;
-        slot.vol2 = v;
-        F_0113fec0(s);
+    Stream_01132090* const stream = (Stream_01132090*)self;
+    stream->mnVoice = (int)F_0113f250(stream->mnStream, &stream->mnFormat, stream->mHeader, stream->mParams);
+    const int voice = FUN_01141150(stream->mnVoice);
+    for (unsigned int i = 0; i < stream->mnChannels; ++i) {
+        const int link = gVoices_01132090[voice].mLinks[i];
+        Voice_01132090& linked = gVoices_01132090[link];
+        const StreamChannel_01132090& channel = stream->mChannels[gChannelOrder_01132090[stream->mnChannels][i]];
+        for (int j = 0; j < gSendCount_01132090; ++j)
+            linked.mpSends[j] = stream->mpSends[j];
+        linked.mfVolume = linked.mfLevel = channel.mfVolume;
+        F_0113fec0(link);
     }
-    if (self->hasPanOverride == 0) {
-        unsigned n2 = self->numChannels;
-        for (unsigned k = 0; k < n2; ++k) {
-            short s = g_voiceSlots[n].subVoices[k];
-            SndVoiceSlot& slot = g_voiceSlots[s];
-            char c = g_channelMap[self->numChannels * 6 + k];
-            float f = self->channels[c].pan;
-            if (f == -1.0e6f) {
-                slot.pan = static_cast<uint16_t>(static_cast<uint16_t>(g_defaultPanTable[k + n2 * 6]) << 8);
+    if (!stream->mbFixedPan) {
+        const unsigned char* const pans = gChannelPans_01132090[stream->mnChannels];
+        for (unsigned int i = 0; i < stream->mnChannels; ++i) {
+            const int link = gVoices_01132090[voice].mLinks[i];
+            Voice_01132090& linked = gVoices_01132090[link];
+            const StreamChannel_01132090& channel = stream->mChannels[gChannelOrder_01132090[stream->mnChannels][i]];
+            if (channel.mfPan == -1000000.0f) {
+                linked.mnPan = (short)(pans[i] << 8);
             } else {
-                slot.pan = static_cast<uint16_t>(static_cast<int16_t>(RwFloat2Int(f * 182.04445f)));
-                if (self->channels[c].panMode == 0)
-                    slot.pan = static_cast<uint16_t>((static_cast<uint16_t>(g_defaultPanTable[k + n2 * 6]) * 0x100) + slot.pan);
+                linked.mnPan = (short)rw::audio::core::RwFloat2Int(channel.mfPan * 182.04445f);
+                if (!channel.mbAbsolute)
+                    linked.mnPan = (short)(pans[i] * 0x100 + linked.mnPan);
             }
-            FUN_011406e0(s);
+            FUN_011406e0(link);
         }
     }
-    if (self->hasDspParams != 0)
-        F_011405e0(self->voiceHandle, self->dspParams);
-    self->state = 1;
+    if (stream->mnEffect)
+        F_011405e0(stream->mnVoice, stream->mEffect);
+    stream->mnState = 1;
 }
 
 // @ 0x01132280
