@@ -504,20 +504,21 @@ void hkBoxShape::getSupportingVertex(const hkVector4& direction, hkCdVertex& sup
 
 // sign table of the eight box corners in the image (0x014A2680); the binary indexes it by
 // vertex id * 8 bytes (four floats per entry), so ids outside 0..15 read neighbouring image data
-static const float* const s_boxCorner = (const float*)0x014a2680;
+extern const float hkBoxShape_cornerTable[];   // 0x014a2680
 
 // @ 0x010c0780
 void hkBoxShape::convertVertexIdsToVertices(const hkUint16* ids, int numIds, hkCdVertex* verticesOut) const
 {
-    for (int i = 0; i < numIds; ++i)         // the binary unrolls by four; same order
+    for (int i = numIds - 1; i >= 0; i--)
     {
-        const float* corner = s_boxCorner + (hkUint32)ids[i] * 2;
-        verticesOut[i].x = corner[0] * m_halfExtents.x;
-        verticesOut[i].y = corner[1] * m_halfExtents.y;
-        verticesOut[i].z = corner[2] * m_halfExtents.z;
-        verticesOut[i].w = corner[3] * m_halfExtents.w;       // dead store: overwritten below
-        hkUint32 wBits = (hkUint32)ids[i] | 0x3f000000u;
-        memcpy(&verticesOut[i].w, &wBits, 4);
+        const hkVector4& corner = *(const hkVector4*)(hkBoxShape_cornerTable + ids[0] * 2);
+        verticesOut->x = corner.x * m_halfExtents.x;
+        verticesOut->y = corner.y * m_halfExtents.y;
+        verticesOut->z = corner.z * m_halfExtents.z;
+        verticesOut->w = corner.w * m_halfExtents.w;
+        *(hkUint32*)&verticesOut->w = ids[0] | 0x3f000000;   // the w lane carries the vertex id
+        ids++;
+        verticesOut++;
     }
 }
 
