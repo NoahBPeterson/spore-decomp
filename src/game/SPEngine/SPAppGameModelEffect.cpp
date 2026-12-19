@@ -565,7 +565,9 @@ char cGameModelEffect::HandleFloatParam(int kind, float* value, void* extra)
             break;
         case 5:
             mGameModelColor[0] = mDesc->mColour[0] * value[0];
+            _ReadWriteBarrier();
             mGameModelColor[1] = value[1] * mDesc->mColour[1];
+            _ReadWriteBarrier();
             mGameModelColor[2] = value[2] * mDesc->mColour[2];
             any = 1;
             break;
@@ -582,8 +584,8 @@ char cGameModelEffect::HandleFloatParam(int kind, float* value, void* extra)
     unsigned n = (unsigned)(mSplitControllers.mpEnd - mSplitControllers.mpBegin);
     for (unsigned i = 0; i < n; ++i) {
         GmeIComponent* c = mSplitControllers.mpBegin[i].mComponent;
-        char r = (*(char (__thiscall**)(GmeIComponent*, int, float*, void*))((*(void***)c)[0x1c / 4]))(c, kind, value, extra);
-        if (r || any) any = 1;
+        char r = (*(char (__thiscall***)(GmeIComponent*, int, float*, void*))c)[0x1c / 4](c, kind, value, extra);
+        any = (r || any);
     }
     return any;
 }
