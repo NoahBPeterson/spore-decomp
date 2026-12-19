@@ -1302,7 +1302,8 @@ extern "C" int __cdecl FUN_007624c0(LightVec3_7623 pos, LightVec3_7623 dir, floa
     __m128 packed;
     packed = _mm_set_ps(pos.x, pos.z, pos.y, pos.x);
     _mm_store_ps((float*)(o + 0x30), packed);
-    *(LightVec3_7623*)(o + 0x10) = dir;
+    LightVec3_7623* __restrict direction = (LightVec3_7623*)(o + 0x10);
+    *direction = dir;
     if (p7 > g_1538fe8b) {
         *(float*)(o + 4) = p7;
         *(float*)(o + 8) = 1.0f / p7;

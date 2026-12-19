@@ -1,0 +1,4 @@
+# 0x005e2000: c2's choices that make cl 15.00 build retail's bytes from SPEditorVerbIcon.cpp (tools/c2force/c2force.py)
+# c2force-format 1
+order ??0cSPEditorVerbIcon_s005e_2470@SP@@QAE@XZ 0 6 < 3
+order ??0cSPEditorVerbIcon_s005e_2470@SP@@QAE@XZ 0 22 < 23 < 24 < 25 < 26 < 27 < 28 < 29 < 30 < 31 < 32 < 33 < 34 < 35 < 36 < 37

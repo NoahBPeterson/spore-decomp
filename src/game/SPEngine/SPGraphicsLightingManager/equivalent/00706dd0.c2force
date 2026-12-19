@@ -1,0 +1,9 @@
+# 0x00706dd0: c2's choices that make cl 15.00 build retail's bytes from SPGraphicsLightingManager.cpp (tools/c2force/c2force.py)
+# c2force-format 1
+order ??0LightCfg@@QAE@XZ 0 1 < 2
+order ??0LightCfg@@QAE@XZ 0 12 < 14 < 15
+order ??0LightCfg@@QAE@XZ 0 23 < 25 < 26 < 27
+order ??0LightCfg@@QAE@XZ 0 33 < 35 < 36 < 37
+order ??0LightCfg@@QAE@XZ 0 43 < 45 < 46 < 47
+order ??0LightCfg@@QAE@XZ 0 65 < 66 < 67 < 68 < 69 < 70 < 71 < 72 < 73
+order ??0LightCfg@@QAE@XZ 1 11 < 10
