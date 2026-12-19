@@ -807,3 +807,39 @@ extern "C" RwQuaternion* QuaternionFromFacingAndUp_0069b600(RwQuaternion* out, c
   return out;
 }
 }  // namespace SP
+
+// ---- items of slice s0069a9a0 (angle helpers) begin
+float SignedAngleBetween(const RwVector3* a, const RwVector3* b, const RwVector3* axis);  // 0x006994a0
+float AngleDistance(float a, float b);                                                   // 0x00699730
+extern const float kPi;                                                                 // 0x0140837c
+extern const float kTwoPi;                                                              // 0x0152de2c
+
+// @ 0x0069b760
+static __forceinline void NormalizeTo(RwVector3* o, const RwVector3* v)
+{
+  float inv = (float)(1.0 / sqrt((double)v->x * v->x + (double)v->y * v->y + (double)v->z * v->z));
+  o->x = v->x * inv;
+  o->y = v->y * inv;
+  o->z = v->z * inv;
+}
+float SignedAngleNormalized(const RwVector3* a, const RwVector3* b, const RwVector3* axis)
+{
+  RwVector3 nb, na;
+  NormalizeTo(&nb, b);
+  NormalizeTo(&na, a);
+  return SignedAngleBetween(&na, &nb, axis);
+}
+
+// @ 0x0069b840
+float AngleStepToward(float a, float b, float c)
+{
+  if (AngleDistance(a, b) <= c) return b;
+  float up = a + c;
+  float down = a - c;
+  float du = AngleDistance(up, b);
+  float dd = AngleDistance(down, b);
+  double t = fmod((du < dd) ? (double)up : (double)down, (double)kTwoPi);
+  float x = (float)t;
+  return (t >= kPi) ? (x - kTwoPi) : x;
+}
+// ---- items of slice s0069a9a0 (angle helpers) end

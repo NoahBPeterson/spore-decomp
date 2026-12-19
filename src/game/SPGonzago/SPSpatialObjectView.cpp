@@ -221,6 +221,23 @@ void*    b767760(void* a);                            // 0x00767760 (ecx = &loca
 inline cSpatialObjectView_s00e9_2ca0::~cSpatialObjectView_s00e9_2ca0()
 {
 }
+// flat helpers/classes used by HandleSimulationUpdate (0x00e92ca0)
+#define FU8(p, off)  (*(uint8_t*)((char*)(p) + (off)))
+extern "C" char g_16c5b34[];                           // 0x016c5b34 identity rotation
+int      GetCurrentGameMode();                         // 0x00b5b800
+void*    GonzagoModelWorld(void* key);                 // 0x00b3d520
+void*    sim_b3d310();                                  // 0x00b3d310
+void     e92a10_c(void* p);                             // 0x00e92a10
+float*   b46d660(float* a, float* b);                   // 0x0046d660
+void     b69b1c0(void* out, void* a, void* b);          // 0x0069b1c0
+class cSimB {                                           // 0x00b48770 / 0x00b45480
+public:
+    void         Fn_b48770(void* obj, bool flag);
+    unsigned int GetFlag(void* obj);
+};
+class cCombatantB { public: bool TakeDefaultPoint(Vector3* out); };   // 0x00bfcb90
+class cSPTransformOps { public: void* Assign(const void* src); };     // 0x00537dc0
+float* Matrix3FromQuaternionFill(float* out, void* q);                // 0x0059c190
 // ---- items of slice s00e92ca0 end
 
 // ---- items of slice s00c87be0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -1276,6 +1293,157 @@ unsigned char cSpatialObjectView::GetIsVisible()
     unsigned char b = *(unsigned char*)((char*)p + 4);
     b &= 1;
     return b;
+}
+
+// @ 0x00e92ca0
+void cSpatialObjectView_s00e9_2ca0::HandleSimulationUpdate(int deltaTimeMS, int deltaTime)
+{
+    cSpatialObject_s00e9_2ca0* obj = mpObject;
+    if (FU8(&obj->mModelKey, 5) == 0)
+        return;
+
+    void* model = GetModel();
+
+    bool transition = false;
+    if (mbField30) {
+        if (model == 0) {
+            mbField30 = 0;
+            obj->mFlags &= ~0x10u;
+        } else if (VC0_s00e9_2ca0(bool, mpObject, 0x9c)) {
+            mbField30 = 0;
+            transition = true;
+            v926d0(model);
+        }
+    }
+
+    if (VC0_s00e9_2ca0(bool, mpObject, 0x88)) {
+        float* pos = (float*)VC1_s00e9_2ca0(void*, mpObject, 0x98, void*, &mColor);
+        void* world = GonzagoModelWorld(pos);
+        void* m = (void*)VC1_s00e9_2ca0(void*, this, 0x0c, void*, world);
+        v28(m);
+        cSpatialObject_s00e9_2ca0* o = mpObject;
+        if ((FU8(o, 0x50) & 8) != 0) {
+            void* p = 0;
+            if (o)
+                p = (void*)VC1_s00e9_2ca0(void*, o, 0xb8, uint32_t, 0x17f243b);
+            ((cSimB*)sim_b3d310())->Fn_b48770(p, true);
+        }
+        model = GetModel();
+    }
+
+    if ((FU8(mpObject, 0x50) & 4) != 0 && model != 0) {
+        ((Matrix33*)((char*)model + 8))->Assign(*(const Matrix33*)g_16c5b34);
+        VC1_s00e9_2ca0(void, this, 0x38, void*, (char*)model + 8);
+        float* a = (float*)((char*)model + 0x24);
+        float* b = (float*)((char*)this + 0x2c);
+        VC1_s00e9_2ca0(void, this, 0x3c, void*, b46d660(a, b));
+    }
+
+    if ((FU32(mpObject, 0x50) & 0x400) == 0) {
+        mpObject->KillEffect(0x48e3a72, 1);
+    } else if (!mpObject->GetEffect(0x48e3a72)) {
+        mpObject->CreateEffect2(0x65c2d751, 0, 0x48e3a72);
+    }
+
+    float t = (float)(uint32_t)deltaTimeMS * 0.001f;
+    mpObject->c88550_f(t);
+
+    cSpatialObject_s00e9_2ca0* o = mpObject;
+    bool sendTransform = true;
+    if (FU8(&o->mModelKey, 4) != 0) {
+        FU8(&o->mModelKey, 4) = 0;
+    } else if (!transition) {
+        sendTransform = false;
+    }
+
+    if (sendTransform && model == 0 && !mpObject->c888c0_f())
+        sendTransform = false;
+
+    if (sendTransform) {
+        XformMsg msg;
+        msg.mFlags = 0;
+        msg.mModCount = 0;
+        msg.mTranslation.x = *(float*)0x016c5b28;
+        msg.mTranslation.y = *(float*)0x016c5b2c;
+        msg.mTranslation.z = *(float*)0x016c5b30;
+        msg.mScale = 1.0f;
+        msg.mRotation.Assign(*(const Matrix33*)g_16c5b34);
+        float* pos = (float*)GetModel();
+        msg.mTranslation.x = pos[0];
+        msg.mTranslation.y = pos[1];
+        msg.mTranslation.z = pos[2];
+        msg.mFlags |= 4;
+        msg.mModCount++;
+        msg.mScale = GetScale();
+        msg.mModCount++;
+        void* q = GetTransform();
+        float rot[9];
+        Matrix3FromQuaternionFill(rot, q);
+        for (int i = 0; i < 9; ++i)
+            ((float*)&msg.mRotation)[i] = rot[i];
+        msg.mFlags |= 2;
+        msg.mModCount++;
+        if (model != 0)
+            ((cSPTransformOps*)((char*)model + 8))->Assign(&msg);
+
+    if (GetCurrentGameMode() == 0x1654c01 && FU8(&mpObject->mModelKey, 1) == 0) {
+        cSpatialObject_s00e9_2ca0* o = mpObject;
+        if ((o->mFlags & 0x1000) != 0) {
+            if (((cSimB*)sim_b3d310())->GetFlag(o)) {
+                void* e = mpObject->FindEffectRaw(0x48021ef);
+                if (e == 0 || !VC0_s00e9_2ca0(bool, e, 0x10)) {
+                    mpObject->CreateEffect3(0x2775920e, 0, 0x48021ef);
+                    e = mpObject->FindEffectRaw(0x48021ef);
+                    if (e) {
+                        XformMsg msg;
+                        VC1_s00e9_2ca0(void, e, 0x20, void*, &msg);
+                        msg.mScale = VC0_s00e9_2ca0(float, mpObject, 0x74);
+                        msg.mModCount++;
+                        VC1_s00e9_2ca0(void, e, 0x18, void*, &msg);
+                    }
+                }
+            }
+        } else {
+            mpObject->KillEffect(0x48021ef, 0);
+        }
+    }
+
+    mpObject->c89d60_f(&msg);
+    }
+
+    mpObject->c8aa60_f();
+    if (model)
+        e92a10_c(mpObject);
+
+    void* cb = mpObjectCombatant;
+    if (cb != 0) {
+        void* g = VC0_s00e9_2ca0(void*, cb, 0x34);
+        Vector3 dpt;
+        if (g != 0 && ((cCombatantB*)mpObjectCombatant)->TakeDefaultPoint(&dpt)) {
+            cIVisualEffect* e = (cIVisualEffect*)mpObject->FindEffectRaw(0x5417c7a);
+            if (e == 0)
+                e = (cIVisualEffect*)mpObject->CreateEffect3(0x5417c7a, 0, (uint32_t)g);
+            if (e != 0) {
+                if (!VC0_s00e9_2ca0(bool, e, 0x10))
+                    VC1_s00e9_2ca0(void, e, 0x8, int, 0);
+                Vector3 pos;
+                pos.x = -dpt.x;
+                pos.y = -dpt.y;
+                pos.z = -dpt.z;
+                XformMsg msg;
+                b69b1c0(&msg, (void*)0x016c5b88, &pos);
+                for (int i = 0; i < 9; ++i)
+                    ((float*)&msg.mRotation)[i] = (&pos.x)[i];
+                msg.mFlags |= 2;
+                msg.mModCount++;
+                msg.mScale = VC0_s00e9_2ca0(float, mpObject, 0x70) * 0.083333336f;
+                msg.mModCount++;
+                VC1_s00e9_2ca0(void, e, 0x18, void*, &msg);
+            }
+        }
+    }
+
+    FU8(mpObject, 0xa5) = 0;
 }
 
 // @ 0x00e93160

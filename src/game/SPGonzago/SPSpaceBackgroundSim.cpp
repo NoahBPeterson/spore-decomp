@@ -57,6 +57,8 @@ struct Ext {
     void  FUN_01001360(void*);
     void  FUN_00bb3750();
     void  FUN_00bb59b0();
+    void  FUN_00bb59b0(void* out);
+    void  AutoTest(u32 id, int n);
 void  FUN_00b3d2a0i(int);
 void  FUN_00ad92d0();
     void* FUN_00ff3f00();
@@ -68,8 +70,84 @@ static inline Ext* E(void* p) { return (Ext*)p; }
 static inline void** VTP(void* o) { return *(void***)o; }
 // ---- items of slice s01020e80 end
 
+// intrusive handles and manager views used by the s01020e80 accessors
+typedef unsigned char u8;
+typedef unsigned int  uintptr_t;
+typedef int           intptr_t;
+struct PlanetHandle {
+    void* mpObject;
+    PlanetHandle() : mpObject(0) {}
+    ~PlanetHandle() { if (mpObject) ((void(__thiscall*)(void*))VTP(mpObject)[0xc0 / 4])(mpObject); }
+    PlanetHandle& operator=(void* p) {
+        if (p != mpObject) {
+            void* pOld = mpObject;
+            if (p) ((void(__thiscall*)(void*))VTP(p)[0xbc / 4])(p);
+            mpObject = p;
+            if (pOld) ((void(__thiscall*)(void*))VTP(pOld)[0xc0 / 4])(pOld);
+        }
+        return *this;
+    }
+};
+struct StarHandle {
+    void* mpObject;
+    StarHandle() : mpObject(0) {}
+    ~StarHandle() { if (mpObject) ((void(__thiscall*)(void*))VTP(mpObject)[1])(mpObject); }
+    StarHandle& operator=(void* p) {
+        if (p != mpObject) {
+            void* pOld = mpObject;
+            if (p) ((void(__thiscall*)(void*))VTP(p)[0])(p);
+            mpObject = p;
+            if (pOld) ((void(__thiscall*)(void*))VTP(pOld)[1])(pOld);
+        }
+        return *this;
+    }
+};
+struct LivingUniverseState {
+    char          mPad00[4];
+    PlanetHandle  mActivePlanet;                          // +0x04
+    StarHandle    mActiveStar;                            // +0x08
+};
+struct PlanetWithRecord {
+    char  mPad000[0x13c];
+    void* mpRecord;                                       // +0x13c
+};
+static inline StarHandle* ActiveStarSlot() { return &((LivingUniverseState*)DAT_016dda8c)->mActiveStar; }
+static inline PlanetHandle* ActivePlanetSlot() { return &((LivingUniverseState*)DAT_016dda8c)->mActivePlanet; }
+struct BgSimMgr {
+    char  mPad00[0x20];
+    int** mBegin;                                         // +0x20
+    int** mEnd;                                           // +0x24
+    void  RemovePlayerColony(void* record);               // 0x01021ab0
+    BgSimMgr* DeletingDtor(u8 flags);                     // 0x01021da0
+};
+static inline void RefAssign(int*& dst, int* src) {
+    int* old = dst;
+    if (src != old) {
+        if (src) ((void(__thiscall*)(void*))VTP(src)[0xbc / 4])(src);
+        dst = src;
+        if (old) ((void(__thiscall*)(void*))VTP(old)[0xc0 / 4])(old);
+    }
+}
+static inline void Release(int* p) {
+    if (p) ((void(__thiscall*)(void*))VTP(p)[0xc0 / 4])(p);
+}
+static inline void AddRef2(int* p) {
+    if (p) ((void(__thiscall*)(void*))VTP(p)[0xbc / 4])(p);
+}
+struct BioElemSort_010219b0 {
+    int __thiscall SortBanners();                                          // 0x00b8de30
+};
+struct StarManager_010219b0 {
+    void __thiscall FindStar(int id, void** out);                          // 0x00bb3750
+    void __thiscall GetOrActivatePlanet(void* record, void** out);         // 0x00bb59b0
+};
+StarManager_010219b0* __cdecl SP_StarManager_010219b0();                   // 0x00b3d2a0
+void __cdecl FUN_00f47380(void*);                                          // 0x00f47380
+void* __cdecl FUN_00b3d2a0(void*);                                         // 0x00b3d2a0 (one argument)
+void* __cdecl FUN_00675250();                                              // 0x00675250 (AchievementsController)
+
 // callees this slice defines outside this object (rewrite.py held_callee_protos)
-__declspec(noinline) void* FUN_01021260();  // 0x01021260 (stays in the slice: not this object's)
+__declspec(noinline) void* FUN_01021260();  // 0x01021260
 
 // ---- items of slice s01021e50 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #define nullptr 0
@@ -274,6 +352,13 @@ struct PlanetRef {
     PlanetRef(const PlanetRef& o) : p(o.p) { if (p) p->AddRef(); }
 };
 
+// @ 0x01021110
+int FUN_01021110(void* a, void* b) {
+    float f1 = (float)(intptr_t)E(a)->FUN_00c70f90(2);
+    float f2 = (float)(intptr_t)E(b)->FUN_00c70f90(2);
+    return (f1 < f2) ? 1 : 0;
+}
+
 // @ 0x01021180
 void** SelectMedianPlanet(void** a, void** b, void** c, cPointerCompare cmp)
 {    if (cmp(*a, *b) != 0) {
@@ -323,6 +408,19 @@ extern "C" int FUN_01021240() throw(...)
     return 0;
 }
 
+// @ 0x01021260
+void* __cdecl FUN_01021260() {
+    LivingUniverseState* m = (LivingUniverseState*)DAT_016dda8c;
+    return (m ? m->mActivePlanet : PlanetHandle()).mpObject;
+}
+
+// @ 0x010212a0
+void* __cdecl FUN_010212a0() {
+    LivingUniverseState* m = (LivingUniverseState*)DAT_016dda8c;
+    PlanetWithRecord* pPlanet = (PlanetWithRecord*)(m ? m->mActivePlanet : PlanetHandle()).mpObject;
+    return pPlanet ? pPlanet->mpRecord : 0;
+}
+
 // @ 0x01021370
 void* __cdecl GetPlayerHomePlanet()
 {
@@ -366,6 +464,100 @@ void FUN_010213b0(int param)
     }
 }
 
+// ---- 0x01021740: camera-relative hologram transform update
+extern float DAT_016dda90, DAT_016dda94, DAT_016dda98;
+extern u32 DAT_016ddb10;
+struct Vec3_01021740 { float x, y, z; };
+struct Mat3_01021740 {
+    float m[9];
+    Mat3_01021740& __thiscall Assign(const Mat3_01021740& other);          // 0x0041cb40
+};
+struct Quat_01021740 { float x, y, z, w; };
+struct TransformData_01021740 {                                            // 0x38 bytes
+    unsigned short flags;
+    unsigned short count;
+    Vec3_01021740 pos;
+    float scale;
+    Mat3_01021740 rot;
+    void __thiscall Invert();                                              // 0x0040efa0
+};
+struct Transform_01021740 : TransformData_01021740 {
+    Transform_01021740();                                                  // 0x00409930
+};
+Mat3_01021740& __cdecl Matrix3FromQuaternion_01021740(Mat3_01021740& out, const Quat_01021740& q);  // 0x0059c190
+void __cdecl QuaternionFromDirections_01021740(Quat_01021740* out, const Vec3_01021740* a, const Vec3_01021740* b);  // 0x00698180
+extern Vec3_01021740 g_15b7080;                                            // 0x015b7080
+struct TerrainSink_01021740 {
+    void __thiscall SetFromQuaternion(const Vec3_01021740* pos, const Quat_01021740* q);  // 0x00fbad70
+};
+void* __cdecl FUN_0067de00_01021740();                                     // 0x0067de00
+void* __cdecl FUN_00b3d350_01021740();                                     // 0x00b3d350
+void* __cdecl FUN_0067dd80_01021740();                                     // 0x0067dd80
+typedef void* (__thiscall *VCall0_01021740)(void*);
+typedef void* (__thiscall *VCall1_01021740)(void*, void*);
+
+// @ 0x01021740
+void FUN_01021740(int* param) {
+    int* s = (int*)DAT_016dda8c;
+    if (param != (int*)s[1] || s[4] != 0)
+        return;
+    TransformData_01021740 t1;
+    // inline construction: default position, unit scale, identity rotation
+    t1.pos.x = DAT_016dda90;
+    t1.pos.y = DAT_016dda94;
+    t1.pos.z = DAT_016dda98;
+    t1.flags = 0;
+    t1.count = 0;
+    t1.scale = 1.0f;
+    t1.rot.Assign(*(const Mat3_01021740*)&DAT_016ddb10);
+    void** vt = *(void***)param;
+    t1.pos = *(Vec3_01021740*)((VCall0_01021740)vt[0x2c / 4])(param);
+    t1.flags |= 4;
+    t1.count++;
+    Quat_01021740* q0 = (Quat_01021740*)((VCall0_01021740)(*(void***)param)[0x30 / 4])(param);
+    {
+        Mat3_01021740 tmp1;
+        t1.rot = Matrix3FromQuaternion_01021740(tmp1, *q0);
+    }
+    t1.flags |= 2;
+    t1.count++;
+    void* mgr = FUN_0067de00_01021740();
+    ((VCall1_01021740)(*(void***)mgr)[0xdc / 4])(mgr, &t1);
+    t1.Invert();
+    float px = t1.pos.x, py = t1.pos.y, pz = t1.pos.z;
+    float len = 1.0f / (float)sqrtf(px * px + py * py + pz * pz + DAT_013ec4b8);
+    Vec3_01021740 n;
+    n.x = px * len;
+    n.y = py * len;
+    n.z = pz * len;
+    void* pm = FUN_00b3d350_01021740();
+    void* ter = *(void**)((char*)pm + 0x24);
+    if (!ter)
+        return;
+    ((TerrainSink_01021740*)((VCall0_01021740)(*(void***)ter)[0x10 / 4])(ter))->SetFromQuaternion(
+        (const Vec3_01021740*)((VCall0_01021740)(*(void***)param)[0x2c / 4])(param),
+        (const Quat_01021740*)((VCall0_01021740)(*(void***)param)[0x30 / 4])(param));
+    Transform_01021740 t2;
+    Quat_01021740 q;
+    QuaternionFromDirections_01021740(&q, &g_15b7080, &n);
+    {
+        Mat3_01021740 tmp2;
+        t2.rot = Matrix3FromQuaternion_01021740(tmp2, q);
+    }
+    t2.flags |= 2;
+    t2.count++;
+    void* mm = FUN_0067dd80_01021740();
+    if (!mm)
+        return;
+    void* w = ((VCall0_01021740)(*(void***)mm)[0x20 / 4])(mm);
+    if (!w)
+        return;
+    void* x = ((void*(__thiscall*)(void*, int))(*(void***)w)[0x144 / 4])(w, 0);
+    if (!x)
+        return;
+    ((VCall1_01021740)(*(void***)x)[0x28 / 4])(x, &t2);
+}
+
 // @ 0x01021960
 void FUN_01021960(int param)
 {
@@ -382,6 +574,40 @@ void FUN_01021960(int param)
         break;
     }
     }
+}
+
+// @ 0x010219b0
+void FUN_010219b0(int param_1, BioElemSort_010219b0* param_2) {
+    if (param_2) {
+        if (param_2->SortBanners() != param_1)
+            param_2 = 0;
+    }
+    StarHandle star;
+    SP_StarManager_010219b0()->FindStar(param_1, &star.mpObject);
+    if (ActiveStarSlot()->mpObject != star.mpObject)
+        *ActiveStarSlot() = star.mpObject;
+    PlanetHandle planet;
+    if (param_2)
+        SP_StarManager_010219b0()->GetOrActivatePlanet(param_2, &planet.mpObject);
+    if (ActivePlanetSlot()->mpObject != planet.mpObject)
+        *ActivePlanetSlot() = planet.mpObject;
+}
+
+// @ 0x01021ab0
+void BgSimMgr::RemovePlayerColony(void* record) {
+    int* local = 0;
+    E(FUN_00b3d2a0(record))->FUN_00bb59b0(&local);
+    int** it = mBegin;
+    int** end = mEnd;
+    while (it != end && *it != local) ++it;
+    if (it == end) { Release(local); return; }
+    int* v = *it;
+    int* last = end[-1];
+    if (last != v) { RefAssign(*it, last); }
+    mEnd = mEnd - 1;
+    Release(*mEnd);
+    E(FUN_00675250())->AutoTest(0xfd534550, 1);
+    Release(local);
 }
 
 // @ 0x01021d40
@@ -411,6 +637,25 @@ void FUN_01021d40()
         DAT_016dda8c = 0;
     }
     ((Sim*)DAT_016dda8c)->m14 = one;}
+
+// @ 0x01021da0
+BgSimMgr* BgSimMgr::DeletingDtor(u8 flags) {
+    char* s = (char*)this;
+    E(s + 0x20)->FUN_00ad92d0();
+    int* p1 = *(int**)(s + 0x1c);
+    if (p1) ((void(__thiscall*)(void*))VTP(p1)[1])(p1);
+    int v = *(int*)(s + 0xc);
+    if (v) {
+        void* q = (void*)(v + 8);
+        ((void(__thiscall*)(void*))VTP(q)[0xc / 4])(q);
+    }
+    int* p2 = *(int**)(s + 8);
+    if (p2) ((void(__thiscall*)(void*))VTP(p2)[1])(p2);
+    int* p3 = *(int**)(s + 4);
+    if (p3) ((void(__thiscall*)(void*))VTP(p3)[0xc0 / 4])(p3);
+    if (flags & 1) FUN_00f47380(s);
+    return this;
+}
 
 // @ 0x01021e50
 void** PartitionPlanets(void** ppFirst, void** ppLast, PlanetRef pivot, cPointerCompare pCompare)

@@ -1354,6 +1354,40 @@ after_second:
     }
 }
 
+// @ 0x006f5bc0
+extern "C" char g_13eb8a4[];                                                       // 0x013eb8a4 "Graphics"
+extern "C" char g_13ebb38[];                                                       // 0x013ebb38 EASTL allocator.h path
+extern "C" void* __cdecl FUN_011e0744(void* dst, const void* src, unsigned n);     // 0x011e0744 (memmove thunk)
+void cVecU16::Insert(unsigned short* pos, const unsigned short& value)
+{
+    if (end != cap) {
+        unsigned short* v = (unsigned short*)&value;
+        if (v >= pos && v < end) v += 1;
+        if (end) *end = end[-1];
+        int nBytes = (int)((char*)(end - 1) - (char*)pos);
+        memmove(end - (nBytes >> 1), pos, nBytes);
+        *pos = *v;
+        end += 1;
+        return;
+    }
+    unsigned n = (unsigned)(end - begin);
+    if (n == 0) n = 1;
+    else n *= 2;
+    unsigned short* p = n ? (unsigned short*)FUN_00f473a0(n * 2, g_13eb8a4, 0, 0, g_13ebb38, 0xd1) : 0;
+    int nHead = (int)((char*)pos - (char*)begin);
+    unsigned short* dest = (unsigned short*)FUN_011e0744(p, begin, nHead);
+    dest += nHead >> 1;
+    if (dest) *dest = value;
+    int nTail = (int)((char*)end - (char*)pos);
+    unsigned short* tail = (unsigned short*)FUN_011e0744(dest + 1, pos, nTail);
+    tail += nTail >> 1;
+    if (begin != 0 && ((int*)begin)[-1] != 0)
+        FUN_00f47380(begin);
+    begin = p;
+    end = tail;
+    cap = p + n;
+}
+
 // @ 0x006f5cd0
 Vec0C& Vec0C::Assign(const Vec0C* src)
 {
