@@ -74,6 +74,7 @@ struct QueuedRequest {
     u8             m_08;
     bool           mWindowed;     // +0x09
     i32            mPriority;     // +0x0c
+    __forceinline i32 Priority() const { return *(const volatile i32*)&mPriority; }
     StreamChunk*   mChunk;        // +0x10
     u32            m_14[3];
     u64            mOffset;       // +0x20
@@ -98,6 +99,13 @@ struct RequestList {
         prev->mNext = node;
         ++mCount;
     }
+    __forceinline void Insert(QueuedRequest* node, QueuedRequest* prev)
+    {
+        if (!prev)
+            PushFront(node);
+        else
+            InsertAfter(node, prev);
+    }
     u8   unlink(void* node, void* hint);                     // 0x011e5e00
 };
 struct IResourceAllocator;
@@ -110,6 +118,7 @@ struct StreamQueue {
     IResourceAllocator* mAllocator;   // +0x120
     u64                 mLimit;       // +0x128
     __forceinline u64 KeyOf(const QueuedRequest* r) const;
+    __forceinline QueuedRequest* FindPrevious(const QueuedRequest* node) const;
     void* insertRequest(void* node);                         // 0x011e60b0
     void  startWorker();                                     // 0x011e62b0
     void  queueRequest(void* node);                          // 0x011e6340
@@ -654,60 +663,48 @@ void StreamQueue::startWorker()
 // 0x011e6340 -- StreamImpl::queueRequest: insert a request at its priority
 // position in the active list under the lock, then signal the worker.
 // ===========================================================================
-// @ 0x011e6340
-void StreamQueue::queueRequest(void* node)
+static __forceinline bool SamePriority(const QueuedRequest* a, const QueuedRequest* b)
 {
-    ((EAMutex*)((char*)this + 0x14))->Lock(&g_timeout_14f6518);
-    if (ld8(this, 4) == 0)
+    const i32 priority = a->Priority();
+    return priority == b->Priority();
+}
+
+static __forceinline bool IsBefore(const QueuedRequest* a, const QueuedRequest* b)
+{
+    const i32 priority = a->Priority();
+    return priority > b->Priority();
+}
+
+// The queued request that a new one goes behind, or null when it goes first.
+__forceinline QueuedRequest* StreamQueue::FindPrevious(const QueuedRequest* node) const
+{
+    QueuedRequest* prev = 0;
+    u64 key = 0;
+    if (node->mWindowed)
+        key = KeyOf(node);
+
+    for (QueuedRequest* cur = mActive.mHead; cur; cur = cur->mNext) {
+        if (IsBefore(node, cur))
+            break;
+        if (SamePriority(node, cur) && *(u32*)((char*)FUN_011e58f0() + 0x28) == 1 && node->mWindowed && cur->mWindowed && key < KeyOf(cur))
+            break;
+        prev = cur;
+    }
+    return prev;
+}
+
+// @ 0x011e6340
+void StreamQueue::queueRequest(void* request)
+{
+    ((EAMutex*)mMutex)->Lock(&g_timeout_14f6518);
+    if (!mRunning)
         startWorker();
 
-    u64 base = 0;
-    void* prev = 0;
-    if (ld8(node, 9)) {
-        void* alloc = (void*)ld32(this, 0x120);
-        base = ((IResourceAllocator*)alloc)->windowBase(ld32((void*)ld32(node, 0x10), 8));
-        base += *(u64*)((char*)node + 0x20);
-    }
+    QueuedRequest* const node = (QueuedRequest*)request;
+    mActive.Insert(node, FindPrevious(node));
 
-    void* cur = (void*)ld32(this, 8);
-    if (cur != 0) {
-        for (;;) {
-            void* last = cur;
-            if ((i32)ld32(node, 0xc) > (i32)ld32(last, 0xc))
-                break;
-            if (ld32(node, 0xc) == ld32(last, 0xc)) {
-                if (*(u32*)((char*)FUN_011e58f0() + 0x28) == 1 &&
-                    ld8(node, 9) && ld8(last, 9)) {
-                    void* alloc = (void*)ld32(this, 0x120);
-                    u64 b2 = ((IResourceAllocator*)alloc)->windowBase(ld32((void*)ld32(last, 0x10), 8));
-                    u64 k2 = b2 + *(u64*)((char*)last + 0x20);
-                    if (base < k2)
-                        break;
-                }
-            }
-            cur = (void*)ld32(last, 0);
-            prev = last;
-            if (cur == 0)
-                break;
-        }
-    }
-
-    if (prev == 0) {
-        st32(node, 0, ld32(this, 8));
-        st32(this, 8, (u32)node);
-        st32(this, 0x10, ld32(this, 0x10) + 1);
-        if (ld32(node, 0) == 0)
-            st32(this, 0xc, (u32)node);
-    } else {
-        if (ld32(prev, 0) == 0)
-            st32(this, 0xc, (u32)node);
-        st32(node, 0, ld32(prev, 0));
-        st32(prev, 0, (u32)node);
-        st32(this, 0x10, ld32(this, 0x10) + 1);
-    }
-
-    ((EAMutex*)((char*)this + 0x14))->Unlock();
-    ((EAWaitObj*)((char*)this + 0x40))->Signal(0);
+    ((EAMutex*)mMutex)->Unlock();
+    ((EAWaitObj*)mEvent)->Signal(0);
 }
 
 // ===========================================================================
