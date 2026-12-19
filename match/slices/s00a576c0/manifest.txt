@@ -14,3 +14,4 @@ slices/s00a576c0/s00a576c0.cpp  ?FreeChains@CollTable@Eapd@Audio@EA@@QAEXI@Z  00
 slices/s00a576c0/s00a576c0.cpp  ?PdLength@Eapd@Audio@EA@@YAXPAXUt_symbol@123@H0@Z  00a58150  /O2 /MD /Gy /EHsc /TP /arch:SSE
 slices/s00a576c0/s00a576c0.cpp  ?List_@Eapd@Audio@EA@@YAXPAXUt_symbol@123@H0@Z  00a57da0  /O2 /MD /Gy /EHsc /TP /arch:SSE
 slices/s00a576c0/s00a576c0.cpp  ?Initialize@FixedHashtableAllocator@Eapd@Audio@EA@port_00a57750@@QAE_NIHH@Z  00a57750  /O2 /MD /Gy /EHsc /TP /GS- /fp:fast /arch:SSE
+slices/s00a576c0/s00a576c0.cpp  ?find@ItemTable@port_00a57a20@@QAE?AUIterator@2@ABUKey@2@@Z  00a57a20  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
