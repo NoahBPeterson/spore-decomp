@@ -216,37 +216,6 @@ bool Base64EncodeString(int* srcStr, int* dstStr) {
     return true;
 }
 
-// @ 0x00941AF0
-bool Base64DecodeString(int* srcStr, int* dstStr) {
-    const uint8_t* src = (const uint8_t*)srcStr[0];
-    int len = srcStr[1] - srcStr[0];
-    int need = ((len + 3) >> 2) * 3;
-    int dlen = dstStr[1] - dstStr[0];
-    if (need < dlen) {
-        char* to = (char*)(dstStr[0] + need);
-        if (to != (char*)dstStr[1]) {
-            memmove(to, (void*)dstStr[1], 1);
-            dstStr[1] = (int)(to + (dstStr[1] - (int)dstStr[1]));
-        }
-    } else if (dlen < need) {
-        ((EAString*)dstStr)->FUN_0047BF30((unsigned)(need - dlen), 0);
-    }
-    extern bool DecodeBase64Core(const uint8_t*, int, char*, int*);
-    int written = 0;
-    DecodeBase64Core(src, len, (char*)dstStr[0], &written);
-    int dlen2 = dstStr[1] - dstStr[0];
-    if (written < dlen2) {
-        char* to = (char*)(dstStr[0] + written);
-        if (to != (char*)dstStr[1]) {
-            memmove(to, (void*)dstStr[1], 1);
-            dstStr[1] = (int)(to + (dstStr[1] - (int)dstStr[1]));
-        }
-    } else if (dlen2 < written) {
-        ((EAString*)dstStr)->FUN_0047BF30((unsigned)(written - dlen2), 0);
-    }
-    return true;
-}
-
 // @ 0x00941790
 extern "C" const unsigned char g_base64DecodeTable[256];   // 0x143EE70
 
@@ -593,3 +562,50 @@ void HTTPClient::Pump(int* stream) {
 }
 
 void* __cdecl operator_new_6(unsigned int, const char*, int, int, int, int);
+
+// ---------------------------------------------------------------------------
+// 0x00941af0: the same code as 0x00941af0, for the type used here.
+// ---------------------------------------------------------------------------
+extern "C" __declspec(dllimport) void* __cdecl memmove(void* pDest, const void* pSource, unsigned n);
+namespace port_00941af0 {
+// eastl::string
+struct String {
+    char* mpBegin;
+    char* mpEnd;
+    char* mpCapacity;
+    const char* data() const { return mpBegin; }
+    char* begin() { return mpBegin; }
+    unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
+    String& append(unsigned n, char c);                             // 0x0047bf30
+    char* erase(char* pBegin, char* pEnd)
+    {
+        if (pBegin != pEnd) {
+            memmove(pBegin, pEnd, (unsigned)(mpEnd - pEnd) + 1);
+            mpEnd -= (pEnd - pBegin);
+        }
+        return pBegin;
+    }
+    void resize(unsigned n, char c)
+    {
+        const unsigned s = (unsigned)(mpEnd - mpBegin);
+        if (n < s)
+            erase(mpBegin + n, mpEnd);
+        else if (n > s)
+            append(n - s, c);
+    }
+    void resize(unsigned n) { resize(n, 0); }
+};
+bool __cdecl Base64Decode(const char* pSource, unsigned nSize, char* pDest, unsigned* pDestSize);           // 0x00941790
+
+// @ 0x00941af0
+bool __cdecl Base64DecodeString(const String& source, String& dest)
+{
+    const char* const pSource = source.data();
+    const unsigned nSize = source.size();
+    unsigned nDestSize = ((nSize + 3) / 4) * 3;
+    dest.resize(nDestSize);
+    Base64Decode(pSource, nSize, dest.begin(), &nDestSize);
+    dest.resize(nDestSize);
+    return true;
+}
+}  // namespace port_00941af0
