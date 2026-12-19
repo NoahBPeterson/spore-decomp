@@ -452,33 +452,43 @@ hkBool hkConvexPenetrationUtil::case0To1(hkGskOut& out)
 // 0x011212f0  hkConvexPenetrationUtil::case1To2 -- 235 bytes, __thiscall ret 0.
 // Grow a 1-simplex to a 2-simplex: probe both directions along m_w[0].
 // ===========================================================================
+static __forceinline float LengthSquaredZ(const hkVector4& v)
+{
+	return v.z * v.z + v.y * v.y + v.x * v.x;
+}
 // @ 0x011212f0
 void hkConvexPenetrationUtil::case1To2()
 {
-	hkVector4* w = m_w;
-	hkWingedEdgeVertex v90;
-	getPointForSimplex(*w, v90);
+	const hkVector4& first = m_w[0];
+	hkWingedEdgeVertex along;
+	getPointForSimplex(first, along);
+	hkVector4 toAlong;
+	{
+		const hkVector4& origin = m_w[0];
+		toAlong.x = along.m_w.x - origin.x;
+		toAlong.y = along.m_w.y - origin.y;
+		toAlong.z = along.m_w.z - origin.z;
+	}
 
-	hkVector4* w2 = m_w;
-	hkVector4 neg;
-	neg.x = -w2[0].x;
-	neg.y = -w2[0].y;
-	neg.z = -w2[0].z;
-	neg.w = -w2[0].w;
-	hkWingedEdgeVertex v50;
-	getPointForSimplex(neg, v50);
+	hkVector4 back;
+	back.x = -first.x;
+	back.y = -first.y;
+	back.z = -first.z;
+	back.w = -first.w;
+	hkWingedEdgeVertex behind;
+	getPointForSimplex(back, behind);
+	hkVector4 toBehind;
+	{
+		const hkVector4& origin = m_w[0];
+		toBehind.x = behind.m_w.x - origin.x;
+		toBehind.y = behind.m_w.y - origin.y;
+		toBehind.z = behind.m_w.z - origin.z;
+	}
 
-	hkVector4* w3 = m_w;
-	float d90 = (v90.m_w.x - w3[0].x) * (v90.m_w.x - w3[0].x)
-	          + ((v90.m_w.y - w3[0].y) * (v90.m_w.y - w3[0].y)
-	          + (v90.m_w.z - w3[0].z) * (v90.m_w.z - w3[0].z));
-	float d50 = (v50.m_w.x - w3[0].x) * (v50.m_w.x - w3[0].x)
-	          + ((v50.m_w.y - w3[0].y) * (v50.m_w.y - w3[0].y)
-	          + (v50.m_w.z - w3[0].z) * (v50.m_w.z - w3[0].z));
-	if (d90 >= d50)
-		addPointToSimplex(v90);
+	if (LengthSquaredZ(toAlong) >= LengthSquaredZ(toBehind))
+		addPointToSimplex(along);
 	else
-		addPointToSimplex(v50);
+		addPointToSimplex(behind);
 }
 
 // ===========================================================================
