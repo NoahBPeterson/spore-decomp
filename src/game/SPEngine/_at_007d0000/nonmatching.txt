@@ -3,7 +3,6 @@
 007d5d50 16 cSplitManager ctor: complete; refcount store is scheduled after the u16 stores here flags: /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE
 007d5e60 269 frame: R49 (2026-11-17): local variable stack layout (found/pos/filter/key); tried key const-ref | Earlier note: cGameModelEffect::FindGameModel: complete; stack layout of the fixed vector / key copy differs flags: /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE
 007d6030 335 eastl::vector<cAnimationInfo>::DoInsertValues: complete (callee helpers declared extern); register allocation around the generic_iterator helper calls differs; difftest WEAK (no mismatch, 42% coverage) after fixing the in-place branch to call 0x898b80 with its real shape (hidden generic_iterator return pointer + 4 args) instead of the 3-arg 0xa11310 flags: /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE
-007d67e0 164 eastl uninitialized_copy of cSplitInstanceList (out-pointer form); complete, EH prologue and inlined deep-copy allocation differ flags: /O2 /MD /Gy /EHsc /TP /GS-
 007d6c10 901 Swarm effect random-sample setup (10+ virtual calls + x87 clamp math); complete, offsets/register allocation/codegen differ flags: /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE
 007d7f60 197 ability command SetTransform; complete (matrix copy, translation compare, virtual update), codegen differs; equivalence PASS flags: /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE
 007dae20 401 SP::RunOfflineWorld; full loop/calls reproduced (stopwatch, eastl::basic_string message payload); frame size, dt float schedule and sprintf/x87 formatting differ flags: /O2 /MD /Gy /TP /arch:SSE2 /fp:fast

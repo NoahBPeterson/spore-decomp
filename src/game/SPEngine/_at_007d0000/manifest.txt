@@ -36,3 +36,4 @@
 ../src/game/SPEngine/_at_007d0000.cpp  ?Serialize@cSafeDynamicKernelStorage@@QAEXPAX@Z  007dfac0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/_at_007d0000.cpp  ?FillConstruct_007d68f0@@YAXUSplitIterator_007d68f0@@IABUSplitList_007d68f0@@@Z  007d68f0  /O2 /MD /Gy /TP /EHsc /GS- /Isrc/game/include
 ../src/game/SPEngine/_at_007d0000.cpp  ?CopyConstruct_007d69f0@@YAPAUSplitList_007d69f0@@PBU1@0PAU1@@Z  007d69f0  /O2 /MD /Gy /TP /EHsc /GS- /Isrc/game/include
+../src/game/SPEngine/_at_007d0000.cpp  ?CopyConstruct_007d67e0@@YA?AUSplitIterator_007d67e0@@U1@00@Z  007d67e0  /O2 /MD /Gy /TP /EHsc /GS- /Isrc/game/include
