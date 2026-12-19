@@ -1,6 +1,5 @@
 00f3de30 27 schedule: SummaryVec copy ctor; exact size with `SummaryEntry* out = mpEnd;` before uninitialized_copy, but cl caches the end node's fields in ebx and keeps the vector-fill temp (p/n) live to the end. Retail reads x->mpEnd and x->mpBegin again right before the call (mov ecx,[ebx+4]; mov ebx,[ebx]), keeps `out` in a stack slot, and moves the hoisted `lea edx,[eax+ecx*4]` between the mpCap store and the copies. Tried: out uninit/0/p, &mpEnd, member/pointer writes, re-reads, named first/last, fill_n-style loop, return, barriers, __fastcall free-function shape. Remaining: order + regalloc (c2f: order region 2 partly forced, scratch picks t82/t129 refused)
 00f3df50 669 complete cX dtor; member-dtor/base-vptr store order differs
-00f3e3b0 467 complete sparse-table walk; iterator codegen differs
 00f3e6d0 262 complete; branch layout differs
 00f3e8a0 84 regalloc: (2026-12-18) the always-false compare comes from a find() written as equal_range (first != second with second = first + 1). That source has every instruction of the tail, but retail keeps mpEnd in edi over the lower_bound call and zeroes the result in ebx before it; ours gives 84 vs 88 bytes, reloading mpEnd after the call. Earlier: complete; always-false p==p+0x27e8 compare omitted; difftest PASS
 00f3e910 705 complete stats histogram; locals/branch layout differ

@@ -76,7 +76,7 @@ extern "C" {
     void       __cdecl operator_delete__(void* p);
     void*      __cdecl memset_thunk(void* d, int v, uint32_t n);              // 0x11e073e
     cObject*   __cdecl FUN_00b18e00(const void* h);
-    cObject*   __cdecl ResourceQuery1186577(const void* key);                 // 0xeeca30
+    cObject*   __cdecl FUN_00eeca30(const void* key);                         // the entity's info object
     cNounManager* __cdecl NounManager();                                      // 0xb3d300
     void       __cdecl RemoveHandler(uint32_t id, uint32_t a, uint32_t b, uint32_t c, uint32_t d);   // 0x571db0
     bool       __cdecl FUN_00f3b2f0(uint32_t t);
@@ -358,7 +358,7 @@ cX::~cX() {
 // ---------------------------------------------------------------------------
 void cX::FUN_00f3e2b0(cEntity* key, cObject* res, int flag) {
     if (!res) {
-        res = ResourceQuery1186577(key);
+        res = FUN_00eeca30(key);
         if (!res) return;
     }
     if (res->flags50 & 0x2000) {
@@ -380,34 +380,6 @@ void cX::FUN_00f3e2b0(cEntity* key, cObject* res, int flag) {
     FUN_00f3da90(key, 0);
 }
 
-// ---------------------------------------------------------------------------
-// @ 0x00f3e3b0
-// ---------------------------------------------------------------------------
-void cX::FUN_00f3e3b0(int unused) {
-    (void)unused;
-    cOwner* o = mpOwner.p;
-    if (g_pass3Flag) {
-        for (SparseEl* it = TableStart(o); o->table.mpEnd != it; TableNext(it))
-            *((uint8_t*)it + 0x20d) = 0;
-        if (mpAvatar) mpAvatar->visited = 0;
-        for (SparseEl* it = TableStart(o); o->table.mpEnd != it; TableNext(it)) {
-            cObject* r = ResourceQuery1186577(&it->ent);
-            if (r && (r->flags50 & 0x2000))
-                FUN_00f3e2b0(&it->ent, r, 0);
-        }
-        for (SparseEl* it = TableStart(o); o->table.mpEnd != it; TableNext(it)) {
-            if (*((uint8_t*)it + 0x20d) == 0)
-                FUN_00f3e2b0(&it->ent, 0, 0);
-        }
-    } else {
-        for (SparseEl* it = TableStart(o); o->table.mpEnd != it; TableNext(it))
-            FUN_00f3b800(&it->ent, 0, 1);
-    }
-    if (mpAvatar && mpAvatar->visited == 0)
-        FUN_00f3e2b0(mpAvatar, 0, 0);
-}
-
-// ---------------------------------------------------------------------------
 // Walks the used slots of the sparse table.
 struct SparseIterator
 {
@@ -431,6 +403,42 @@ static __forceinline SparseEl* SparseBegin(const SparseTable& table)
     return table.startIdx < 0x3fffffff ? table.mpBegin + table.startIdx : table.mpEnd;
 }
 
+// ---------------------------------------------------------------------------
+// @ 0x00f3e3b0
+// ---------------------------------------------------------------------------
+void cX::FUN_00f3e3b0(int)
+{
+    if (g_pass3Flag) {
+        const SparseTable& table = mpOwner.p->table;
+        SparseIterator slot(SparseBegin(table));
+        for (SparseEl* const end = table.mpEnd; end != slot.m_current; slot.Next())
+            slot.m_current->ent.visited = 0;
+        if (mpAvatar)
+            mpAvatar->visited = 0;
+        SparseIterator it(SparseBegin(table));
+        for (SparseEl* const end = table.mpEnd; end != it.m_current; it.Next()) {
+            cEntity* const entity = &it.m_current->ent;
+            cObject* const info = FUN_00eeca30(entity);
+            if (info && (info->flags50 & 0x2000))
+                FUN_00f3e2b0(entity, info, 0);
+        }
+        SparseIterator rest(SparseBegin(table));
+        for (SparseEl* const end = table.mpEnd; end != rest.m_current; rest.Next()) {
+            cEntity* const entity = &rest.m_current->ent;
+            if (!entity->visited)
+                FUN_00f3e2b0(entity, 0, 0);
+        }
+    } else {
+        const SparseTable& table = mpOwner.p->table;
+        SparseIterator it(SparseBegin(table));
+        for (SparseEl* const end = table.mpEnd; end != it.m_current; it.Next())
+            FUN_00f3b800(&it.m_current->ent, 0, 1);
+    }
+    if (mpAvatar && !mpAvatar->visited)
+        FUN_00f3e2b0(mpAvatar, 0, 0);
+}
+
+// ---------------------------------------------------------------------------
 // eastl::hashtable_iterator
 struct HNodeIterator { HNode* mpNode; HNode** mpBucket; };
 static __forceinline uint32_t FindObject(HT_Id& map, const uint32_t& key)
