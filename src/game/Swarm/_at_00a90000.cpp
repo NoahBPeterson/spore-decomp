@@ -1908,7 +1908,10 @@ void cFastParticlesEffect::Shutdown()
 // @ 0x00a93ee0
 bool cFastParticlesEffect::SetIntParams(int type, const int* values, int count)
 {
-    if (type - 1 != 0) {
+    switch (type) {
+    case 1:
+        break;
+    default:
         return 0;
     }
     if (count >= 2 && values[1] != *(unsigned char*)((char*)mDesc + 0xe0)) {
@@ -1922,11 +1925,12 @@ bool cFastParticlesEffect::SetIntParams(int type, const int* values, int count)
             void* pL = ((void* (__thiscall*)(void*))VS(mWorld, 0x20))(mWorld);
             ((void (__thiscall*)(void*, int))VS(pL, 0x1c))(pL, mTextureParticlesID);
 
-            unsigned key = mTextureOverrideLow;
-            unsigned hi  = mTextureOverrideHigh;
             struct Words { unsigned w[8]; };
             Words words;
             words = *(const Words*)((char*)mDesc + 0xc0);
+            const unsigned __int64 key64b = (unsigned __int64)mTextureOverride;
+            const unsigned key = (unsigned)key64b;
+            const unsigned hi = (unsigned)(key64b >> 32);
             if ((key & hi) != 0xffffffffu) {
                 words.w[0] = key;
                 words.w[1] = hi;
@@ -1935,13 +1939,13 @@ bool cFastParticlesEffect::SetIntParams(int type, const int* values, int count)
             if (((char*)&words)[9] == 0x0f) {
                 void* q = ((void* (__thiscall*)(void*))VS(mWorld, 0x30))(mWorld);
                 void* r = ((void* (__thiscall*)(void*))VS(q, 0x14))(q);
-                ((char*)&words)[8] = ((char  (__thiscall*)(void*, unsigned, unsigned, unsigned char))
+                ((char*)&words)[8] = ((char  (__thiscall*)(void*, unsigned, unsigned, int))
                         VS(r, 0x24))(r, words.w[0], words.w[1], ((unsigned char*)&words)[8]);
             }
             char ok = ((char (__thiscall*)(void*, void*, void*, int*))
                        VS(pL, 0x18))(pL, this, &words, &mTextureParticlesID);
             if (!ok) {
-                ((void (__thiscall*)(void*, unsigned char, void*))
+                ((void (__thiscall*)(void*, int, void*))
                  VS(pL, 0x10))(pL, ((unsigned char*)&words)[8], mOffsets);
                 mCurrentFormat = ((char*)&words)[8];
                 mTextureParticlesID = -1;
