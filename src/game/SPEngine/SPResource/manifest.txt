@@ -29,3 +29,4 @@
 ../src/game/SPEngine/SPResource.cpp  ?DoAllocateNode@ResHashTable_6ac260@@QAEPAUResHashNode_6ac260@@ABUResHashValue_6ac260@@@Z  006ac260  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEngine/SPResource.cpp  ?DoRehash@ResHashTable_6ac260@@QAEXI@Z  006ac2f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEngine/SPResource.cpp  ?erase@RegTable@@QAE?AURegIter@@U2@@Z  006aca20  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPResource.cpp  ?WriteLock@cTicketSpinLock@@QAEXXZ  006abfa0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
