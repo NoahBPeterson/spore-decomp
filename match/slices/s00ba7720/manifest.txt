@@ -4,3 +4,4 @@ slices/s00ba7720/s00ba7720.cpp  ?SetIfType@TypeTagger@@QAEXPAX@Z  00ba8160  /O2 
 slices/s00ba7720/s00ba7720.cpp  ?Free@TwoArrayOwner@@QAEXXZ  00ba8220  /O2 /MD /Gy /EHsc /TP
 slices/s00ba7720/s00ba7720.cpp  ?DestroyBucketRange@@YGXPAD0@Z  00ba8340  /O2 /MD /Gy /EHsc /TP
 slices/s00ba7720/s00ba7720.cpp  ?SerializeRBTree@@YAXPAUStreamIfc@@PAD@Z  00ba8280  /O2 /MD /Gy /EHsc /TP
+slices/s00ba7720/s00ba7720.cpp  ?GetModelKey@ModelLibrary@port_00ba8010@@QAE?AUResourceKey@2@I@Z  00ba8010  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
