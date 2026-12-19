@@ -612,28 +612,6 @@ void Big::Update2(int arg) {
   }
 }
 
-// @ 0x00dfc500  Big::Check -- filter the stored string and return true if any char failed
-char Big::Check() {
-  char* self = (char*)this;
-  WString tmp;
-  tmp.begin = &gEmptyA_1667bac;
-  tmp.end   = &gEmptyA_1667bac;
-  tmp.cap   = &gEmptyB_1667bae;
-  char res = 0;
-  WString* src = (WString*)(self + 0x168);
-  int n = (int)((char*)src->end - (char*)src->begin) >> 1;
-  if (n != 0) {
-    for (int i = 0; i < n; ++i) {
-      wchar_t c = src->begin[i];
-      if (!FUN_00f56f0(c)) res = 1;
-      else tmp.push_back(c);
-    }
-    if (res && &tmp != src) src->Assign(tmp.begin, tmp.end);
-  }
-  if ((char*)tmp.cap - (char*)tmp.begin > 2 && tmp.begin) EA_Free(tmp.begin);
-  return res;
-}
-
 // ----------------------------------------------------------------------------------------
 // Element copy / destroy bodies (declared above).
 // ----------------------------------------------------------------------------------------
@@ -703,3 +681,61 @@ void* UninitCopyA(void* out, const void* first, const void* last, void* dest) {
   }
   return out;
 }
+
+// ---------------------------------------------------------------------------
+// 0x00dfc500: the same code as 0x00dfc500, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00dfc500 {
+void __cdecl operator delete(void* p);                              // 0x00f47380
+extern wchar_t gEmptyString[2];                                     // 0x01667bac
+bool __cdecl IsValidCharacter(wchar_t c);                           // 0x004f56f0
+// eastl::string16
+struct String {
+    wchar_t* mpBegin;
+    wchar_t* mpEnd;
+    wchar_t* mpCapacity;
+    int      mnAllocator;
+    String()
+    {
+        mpBegin = gEmptyString;
+        mpEnd = mpBegin;
+        mpCapacity = mpBegin + 1;
+    }
+    ~String()
+    {
+        if ((mpCapacity - mpBegin) > 1 && mpBegin)
+            operator delete(mpBegin);
+    }
+    unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
+    const wchar_t& operator[](unsigned n) const { return mpBegin[n]; }
+    String& assign(const wchar_t* pBegin, const wchar_t* pEnd);     // 0x00423650
+    void push_back(wchar_t c);                                      // 0x004f6510
+    String& operator=(const String& x)
+    {
+        if (&x != this)
+            assign(x.mpBegin, x.mpEnd);
+        return *this;
+    }
+};
+struct NameField {
+    int    mnData00[90];
+    String mText;                   // +0x168
+    bool Check();
+};
+
+// @ 0x00dfc500
+bool NameField::Check()
+{
+    bool   bResult = false;
+    String text;
+    for (unsigned i = 0; i < mText.size(); ++i) {
+        if (!IsValidCharacter(mText[i]))
+            bResult = true;
+        else
+            text.push_back(mText[i]);
+    }
+    if (bResult)
+        mText = text;
+    return bResult;
+}
+}  // namespace port_00dfc500
