@@ -125,3 +125,4 @@
 ../src/game/SPEngine/SPGraphicsModelManager.cpp  ?heap_loop_b490@@YAXPAX00UCmp4b90@@@Z  0074b490  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelManager.cpp  ?heap_loop_b510@@YAXPAX00UCmp4b510@@@Z  0074b510  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelManager.cpp  ??1LoadingModel_00747270@@QAE@XZ  00747270  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsModelManager.cpp  ?Erase@SlotList@@QAEXPAH@Z  0074be40  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

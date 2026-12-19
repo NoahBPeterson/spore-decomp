@@ -6774,35 +6774,72 @@ void SlotList::Find(void* key_)
     ((Vec1c*)(self + 0x284))->DoInsert((const T1c*)key);
 }
 
+struct Counted_0074be40 {
+    virtual void AddRef();
+    virtual void Release();
+};
+struct CountedRef_0074be40 {
+    Counted_0074be40* mpObject;
+    CountedRef_0074be40() : mpObject(0) {}
+    ~CountedRef_0074be40() { if (mpObject) mpObject->Release(); }
+    CountedRef_0074be40& operator=(const CountedRef_0074be40& other) { return *this = other.mpObject; }
+    CountedRef_0074be40& operator=(Counted_0074be40* object)
+    {
+        if (mpObject != object) {
+            Counted_0074be40* const previous = mpObject;
+            if (object)
+                object->AddRef();
+            mpObject = object;
+            if (previous)
+                previous->Release();
+        }
+        return *this;
+    }
+};
+struct Slot_0074be40 {
+    int mnKey;
+    CountedRef_0074be40 mpObject;
+    int mnA;
+    int mnB;
+    int mnC;
+    int mnD;
+    int mnE;
+    Slot_0074be40() : mnKey(0), mnA(0), mnB(0), mnC(0), mnD(0), mnE(0) {}
+};
+struct SlotIterator_0074be40 {
+    Slot_0074be40* mpCurrent;
+    Slot_0074be40* mpBegin;
+    Slot_0074be40* mpEnd;
+    Slot_0074be40** mpArray;
+    SlotIterator_0074be40() {}
+    SlotIterator_0074be40(const SlotIterator_0074be40& other)
+    {
+        mpCurrent = other.mpCurrent;
+        mpEnd = other.mpEnd;
+        mpArray = other.mpArray;
+    }
+    void SetArray(Slot_0074be40** array)
+    {
+        mpArray = array;
+        mpCurrent = *array;
+        mpEnd = mpCurrent + 8;
+    }
+    SlotIterator_0074be40& operator++()
+    {
+        if (++mpCurrent == mpEnd)
+            SetArray(mpArray + 1);
+        return *this;
+    }
+};
+static inline bool operator!=(const SlotIterator_0074be40& a, const SlotIterator_0074be40& b) { return a.mpCurrent != b.mpCurrent; }
 // @ 0x0074be40
 void SlotList::Erase(int* key)
 {
-    char* self = (char*)this;
-    int* p        = *(int**)(self + 0x28c);
-    int* chunkEnd = *(int**)(self + 0x294);
-    int** chunkArr = *(int***)(self + 0x298);
-    int* limit    = *(int**)(self + 0x29c);
-    if (p == limit)
-        return;
-    do {
-        if (*p == *key) {
-            SlotEntry_s0074_b170 scratch;
-            (void)scratch;
-            *p = 0;
-            void* q = (void*)p[1];
-            if (q) {
-                p[1] = 0;
-                ((void(__thiscall*)(void*))VT(q)[1])(q);
-            }
-            p[2] = 0; p[3] = 0; p[4] = 0; p[5] = 0; p[6] = 0;
-        }
-        p += 7;
-        if (p == chunkEnd) {
-            chunkArr += 1;
-            p = *chunkArr;
-            chunkEnd = p + 0x38;
-        }
-    } while (p != limit);
+    const SlotIterator_0074be40& end = (const SlotIterator_0074be40&)mEnd;
+    for (SlotIterator_0074be40 it((const SlotIterator_0074be40&)mBegin); it != end; ++it) {
+        if (it.mpCurrent->mnKey == *key)
+            *it.mpCurrent = Slot_0074be40();
+    }
 }
 
 // @ 0x0074bf10
