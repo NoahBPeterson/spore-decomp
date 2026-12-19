@@ -1,2 +1,2 @@
-00ec8370  293  acts-bar list builder; WorldMgr caching + FUN_00ec6d70 call temp slot differ. flags /O2 /MD /Gy /TP; difftest WEAK
-00ec8510  293  acts-bar list builder (FUN_00ec7640); same shape as 00ec8370. flags /O2 /MD /Gy /TP; difftest WEAK
+00ec8370  293  regalloc: (2026-12-19) tried with the shapes that match in 0x00ec8270, closest has 98 diff lines: the loop counter is spilled elsewhere. Earlier: acts-bar list builder; WorldMgr caching + FUN_00ec6d70 call temp slot differ. flags /O2 /MD /Gy /TP; difftest WEAK
+00ec8510  293  regalloc: (2026-12-19) same result as 0x00ec8370, 98 diff lines. Earlier: acts-bar list builder (FUN_00ec7640); same shape as 00ec8370. flags /O2 /MD /Gy /TP; difftest WEAK
