@@ -578,32 +578,83 @@ bool CModelRegion::FUN_00756a20(cJob* job)
   return r;
 }
 
+extern "C" long __cdecl _InterlockedIncrement(long volatile* value);
+extern "C" long __cdecl _InterlockedDecrement(long volatile* value);
+#pragma intrinsic(_InterlockedIncrement, _InterlockedDecrement)
+struct AtomicCount_00756b50 {
+    volatile long mnValue;
+    long Increment() { return _InterlockedIncrement(&mnValue); }
+    long Decrement() { return _InterlockedDecrement(&mnValue); }
+    void Set(long value) { _InterlockedExchange(&mnValue, value); }
+};
+struct Mesh_00756b50 {
+    virtual ~Mesh_00756b50();
+    AtomicCount_00756b50 mnRefCount;   // +0x04
+    int mData[20];
+    Mesh_00756b50(const PartHolder* other);   // 0x0040f070
+    __forceinline void AddRef() { mnRefCount.Increment(); }
+    __forceinline void Release()
+    {
+        const long count = mnRefCount.Decrement();
+        if (count != 0)
+            return;
+        mnRefCount.Set(1);
+        delete this;
+    }
+    static void* operator new(size_t size, const char* name) { return ::operator new(size, name, 0, 0, 0, 0); }
+    static void operator delete(void* memory, const char* name);
+    static void operator delete(void* memory);
+};
+struct MeshRef_00756b50 {
+    Mesh_00756b50* mpObject;
+    __forceinline MeshRef_00756b50& operator=(Mesh_00756b50* object)
+    {
+        Mesh_00756b50* const old = mpObject;
+        if (object != old) {
+            if (object)
+                object->AddRef();
+            mpObject = object;
+            if (old)
+                old->Release();
+        }
+        return *this;
+    }
+};
+struct MeshOptions_00756b50 {
+    unsigned int mbLockBorders : 1;
+    unsigned int mbFirst : 1;
+    unsigned int mbSecond : 1;
+    unsigned int mbThird : 1;
+    unsigned int mnUnused : 28;
+};
+struct Region_00756b50 {
+    int mData00[9];
+    float mfRatio[4];   // +0x24
+    MeshOptions_00756b50 mOptions[4];   // +0x34
+    int mData44[4];
+    int mContext[12];   // +0x54
+    const PartHolder** mpSource;   // +0x84
+    int mData88[11];
+    MeshRef_00756b50 mpMesh[4];   // +0xb4
+    const PartHolder* GetSource() const { return *mpSource; }
+};
+void DecimateMesh_00756b50(Mesh_00756b50* mesh, float ratio, bool lockBorders, int* context);   // 0x00728020
 // @ 0x00756b50
 bool CModelRegion::FUN_00756b50(cJob* job)
 {
-  int slot = job->mSlot;
-  void* P = *(void**)((char*)this + 0x84);
-  PartHolder* ph = new ("Graphics", 0, 0, 0, 0) PartHolder(*(PartHolder**)P);
-  PartHolder** pslot = (PartHolder**)((char*)this + 0xb4 + slot * 4);
-  PartHolder* old = *pslot;
-  if (ph != old) {
-    PartAddRef(ph);
-    *pslot = ph;
-    PartRelease(old);
-  }
-  int flags = *(int*)((char*)this + 0x34 + slot * 4);
-  PartHolder* cur = *pslot;
-  if (flags & 2) {
-    FUN_007387f0(cur);
-  } else if (flags & 4) {
-    FUN_007389c0(cur, 1);
-  }
-  if (flags & 8) {
-    FUN_00738900(cur);
-  }
-  SP::DecimateMesh((SP::cMeshData*)cur, *(float*)((char*)this + 0x24 + slot * 4), flags & 1,
-               (char*)this + 0x54);
-  return true;
+    Region_00756b50& region = (Region_00756b50&)*this;
+    const int slot = job->mSlot;
+    region.mpMesh[slot] = new ("Graphics") Mesh_00756b50(region.GetSource());
+    const MeshOptions_00756b50 options = region.mOptions[slot];
+    Mesh_00756b50* const mesh = region.mpMesh[slot].mpObject;
+    if (options.mbFirst)
+        FUN_007387f0(mesh);
+    else if (options.mbSecond)
+        FUN_007389c0(mesh, 1);
+    if (options.mbThird)
+        FUN_00738900(mesh);
+    DecimateMesh_00756b50(region.mpMesh[slot].mpObject, region.mfRatio[slot], region.mOptions[slot].mbLockBorders != 0, region.mContext);
+    return true;
 }
 
 // @ 0x00756fc0
