@@ -9,3 +9,4 @@ slices/s010c19a0/s010c19a0.cpp  ?calcStatistics@hkConvexVerticesShape@@UBEXPAVhk
 slices/s010c19a0/s010c19a0.cpp  ?assign@hkConvexVerticesShapeAssign@@QAEXPBX@Z  010c2230  /vc71 /O2 /MD /Gy /EHsc /TP
 slices/s010c19a0/s010c19a0.cpp  ?addCdPoint@hkAllCdPointCollector@@UAEXABUhkCdPoint@@@Z  010c2310  /vc71 /O2 /MD /Gy /EHsc /TP
 slices/s010c19a0/s010c19a0.cpp  ?getSupportingVertex@hkCapsuleShape@@QBEXABUhkVector4@@AAVhkCdVertex@@@Z  010c27a0  /vc71 /O2 /MD /Gy /EHsc /TP
+slices/s010c19a0/s010c19a0.cpp  ??$quickSortRecursive@UhkRootCdPoint@@UlessRootCdPoint@hkAlgorithm@@@hkAlgorithm@@SAXPAUhkRootCdPoint@@HHUlessRootCdPoint@0@@Z  010c23c0  /vc71 /O2 /MD /Gy /EHsc /TP

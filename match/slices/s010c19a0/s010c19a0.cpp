@@ -181,14 +181,19 @@ class hkAllCdPointCollector
     void sortPoints();
 };
 
-struct hkRootCdPoint { hkUint32 m[12]; };
+struct __declspec(align(16)) hkRootCdPoint
+{
+    float m_position[4];      // +0x00
+    float m_normal[4];        // +0x10 (w = distance)
+    hkUint32 m_ids[4];        // +0x20 two collidables and their shape keys
+};
 struct hkAlgorithm
 {
     struct lessRootCdPoint
     {
         char pad;
         bool operator()(const hkRootCdPoint& a, const hkRootCdPoint& b) const
-        { return *(const float*)((const char*)&a + 0x1c) < *(const float*)((const char*)&b + 0x1c); }
+        { return a.m_normal[3] < b.m_normal[3]; }
     };
     template <typename T, typename L>
     static void quickSortRecursive(T* base, int lo, int hi, L less);
@@ -507,30 +512,55 @@ void hkAllCdPointCollector::addCdPoint(const hkCdPoint& p)
     out.m[11] = *(hkUint32*)(p.m[9] + 4);             // m_shapeKeyB
 }
 
+static __forceinline void CopyLanes(float (&out)[4], const float (&in)[4])
+{
+    out[0] = in[0];
+    out[1] = in[1];
+    out[2] = in[2];
+    out[3] = in[3];
+}
+
+static __forceinline void CopyPoint(hkRootCdPoint& out, const hkRootCdPoint& in)
+{
+    CopyLanes(out.m_position, in.m_position);
+    CopyLanes(out.m_normal, in.m_normal);
+    out.m_ids[0] = in.m_ids[0];
+    out.m_ids[1] = in.m_ids[1];
+    out.m_ids[2] = in.m_ids[2];
+    out.m_ids[3] = in.m_ids[3];
+}
+
 // @ 0x010c23c0  hkAlgorithm::quickSortRecursive<hkRootCdPoint, less>
 template <typename T, typename L>
 void hkAlgorithm::quickSortRecursive(T* base, int lo, int hi, L less)
 {
-    while (lo < hi)
+    int i = lo;
+    int j = hi;
+    T pivot;
+    CopyPoint(pivot, base[(lo + hi) >> 1]);
+    do
     {
-        const float pivot = *(const float*)((const char*)&base[(lo + hi) >> 1] + 0x1c);
-        int i = lo, j = hi;
-        do
+        while (less(base[i], pivot))
+            i++;
+        while (less(pivot, base[j]))
+            j--;
+        if (j >= i)
         {
-            while (*(const float*)((const char*)&base[i] + 0x1c) < pivot) ++i;
-            while (pivot < *(const float*)((const char*)&base[j] + 0x1c)) --j;
-            if (j < i) break;
-            if (i != j)
+            if (j != i)
             {
-                T tmp = base[i];
-                base[i] = base[j];
-                base[j] = tmp;
+                T swapped;
+                CopyPoint(swapped, base[j]);
+                CopyPoint(base[j], base[i]);
+                CopyPoint(base[i], swapped);
             }
-            ++i; --j;
-        } while (i <= j);
-        if (lo < j) quickSortRecursive(base, lo, j, less);
-        lo = i;
-    }
+            j--;
+            i++;
+        }
+    } while (i <= j);
+    if (lo < j)
+        quickSortRecursive(base, lo, j, less);
+    if (i < hi)
+        quickSortRecursive(base, i, hi, less);
 }
 template void hkAlgorithm::quickSortRecursive<hkRootCdPoint, hkAlgorithm::lessRootCdPoint>(
     hkRootCdPoint*, int, int, hkAlgorithm::lessRootCdPoint);
