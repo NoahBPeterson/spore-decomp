@@ -2,3 +2,4 @@
 slices/s010c9c70/s010c9c70.cpp  ?calcStatistics@hkConvexTransformShape@@QBEXPAVhkStatisticsCollector@@@Z  010ca580  /vc71 /O2 /MD /Gy /TP
 slices/s010c9c70/s010c9c70.cpp  ?scalarDeletingDtor@hkConvexTransformShape@@QAEPAXI@Z  010ca5c0  /vc71 /O2 /MD /Gy /TP
 slices/s010c9c70/s010c9c70.cpp  ?getAabb@hkConvexTransformShape@@QBEXABUhkTransform@@MAAUhkAabb@@@Z  010ca630  /vc71 /O2 /MD /Gy /TP
+slices/s010c9c70/s010c9c70.cpp  ?getSupportingVertex@hkConvexTransformShape@@QBEXABVhkVector4@@AAUhkCdVertex@@@Z  010ca940  /vc71 /O2 /MD /Gy /TP

@@ -494,13 +494,23 @@ void hkConvexTransformShape::getSupportingVertex(const hkVector4& dir, hkCdVerte
     hkVector4 local;
     m_childShape->getSupportingVertex(convexRotateInverse(local, m, dir), v);
 
+    // The child's vertex id travels in w as an integer. The volatile accesses keep the original order: the id is
+    // read before the transform, and w is zeroed with the position before the id goes in.
+    const int id = *(const volatile int*)&v.w;
     hkVector4& o = *(hkVector4*)&out;
-    float c = v.z;
-    float b = v.y;
-    float a = v.x;
-    o.x = ((c * m[8] + b * m[4]) + a * m[0]) + m[12];
-    o.y = ((c * m[9] + b * m[5]) + a * m[1]) + m[13];
-    o.z = ((c * m[10] + b * m[6]) + a * m[2]) + m[14];
+    float t;
+    t = v.z * m[8];
+    t += v.y * m[4];
+    t += v.x * m[0];
+    o.x = t + m[12];
+    t = v.z * m[9];
+    t += v.y * m[5];
+    t += v.x * m[1];
+    o.y = t + m[13];
+    t = v.z * m[10];
+    t += v.y * m[6];
+    t += v.x * m[2];
+    *(volatile float*)&o.z = t + m[14];
     *(volatile float*)&o.w = 0.0f;
-    out.w = v.w;
+    *(volatile int*)&out.w = id;
 }
