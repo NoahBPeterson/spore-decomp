@@ -455,13 +455,43 @@ void hkConvexTransformShape::getAabb(const hkTransform& t, float tol, hkAabb& ou
 float hkConvexTransformShape::getMaximumProjection(const hkVector4& dir) const
 {
     const float* m = m_transform.m;
-
+    float t;
     hkVector4 d;
-    float proj = m_childShape->getMaximumProjection(convexRotateInverse(d, m, dir));
-    convexScale(d, proj);
+    {
+        const float vx = dir.x, vy = dir.y, vz = dir.z;
+        t = vz * m[2];
+        t += vy * m[1];
+        t += vx * m[0];
+        d.x = t;
+        t = vz * m[6];
+        t += vy * m[5];
+        t += vx * m[4];
+        d.y = t;
+        t = vz * m[10];
+        t += vy * m[9];
+        t += vx * m[8];
+        d.z = t;
+        d.w = 0.0f;
+    }
+    const float proj = m_childShape->getMaximumProjection(d);
+    // y and z are read through volatile so that each is loaded before it is scaled, like x.
+    const float x = d.x * proj;
+    const float y = *(const volatile float*)&d.y * proj;
+    const float z = *(const volatile float*)&d.z * proj;
     hkVector4 sp;
-    convexTransformPosition(sp, m, d);
-    return sp.z * dir.z + sp.x * dir.x + sp.y * dir.y;
+    t = z * m[8];
+    t += y * m[4];
+    t += x * m[0];
+    sp.x = t + m[12];
+    t = z * m[9];
+    t += y * m[5];
+    t += x * m[1];
+    sp.y = t + m[13];
+    t = z * m[10];
+    t += y * m[6];
+    t += x * m[2];
+    sp.z = t + m[14];
+    return (sp.z * dir.z + sp.x * dir.x) + sp.y * dir.y;
 }
 
 // @ 0x010ca760

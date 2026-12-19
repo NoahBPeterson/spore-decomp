@@ -1,0 +1,2 @@
+# source  symbol  va  flags   (proved equivalent, not byte-exact: tools/contrib/prove.py)
+slices/s010c9c70/s010c9c70.cpp  ?getMaximumProjection@hkConvexTransformShape@@QBEMABVhkVector4@@@Z  010ca670  /vc71 /O2 /MD /Gy /TP
