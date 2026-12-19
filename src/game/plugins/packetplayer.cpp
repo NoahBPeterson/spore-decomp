@@ -210,45 +210,103 @@ void FUN_0113bd60(uint8_t* p)
     }
 }
 
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
+struct TimerHandle_0113be10 {
+    int mData[6];
+    TimerHandle_0113be10();   // 0x0112dbb0
+};
+struct Scheduler_0113be10 {
+    int mnField00;
+    bool AddTimer(TimerHandle_0113be10* handle, void* callback, void* user, const char* name, int first, int second);   // 0x0112d8e0
+};
+struct System_0113be10 {
+    char mPad00[0x60];
+    Scheduler_0113be10 mScheduler;   // +0x60
+    char mPad64[0x5c];
+    float mfRate;                    // +0xc0
+    void* Allocate(unsigned int size, const char* name, unsigned int alignment, int flags);   // 0x0112c820
+};
+union Attribute_0113be10 {
+    float mfValue;
+    double mdValue;
+};
+struct PlugPlace_0113be10 {};
+inline void* operator new(size_t, PlugPlace_0113be10* where) throw() { return where; }
+struct Packet_0113be10 {
+    void* mpData;
+    int mnSize;
+    bool mbLast;
+    bool mbUsed;                     // +0x09
+};
+#pragma pack(push, 4)
+struct PacketPlayer_0113be10 {
+    virtual void Process();
+    System_0113be10* mpSystem;       // +0x04
+    int mnField08;
+    Attribute_0113be10* mpAttributes;       // +0x0c
+    int mPad10[4];
+    unsigned char mnField20;
+    unsigned char mnChannels;        // +0x21
+    int mnField24;
+    Attribute_0113be10 mAttributes[1];      // +0x28
+    TimerHandle_0113be10 mTimer;            // +0x30
+    void* mpRequests;                // +0x48
+    Packet_0113be10 mPackets[20];           // +0x4c
+    char mPad13c[4];
+    int mnField140;
+    int mnField144;
+    char mPad148[10];
+    bool mbField152;
+    char mPad153[5];
+    int mnField158;
+    float mfRate;                    // +0x15c
+    char mPad160[2];
+    unsigned short mnOffset;         // +0x162
+    unsigned char mnField164;
+    bool mbField165;
+    bool mbField166;
+    bool mbField167;
+    bool mbField168;
+    bool mbActive;                   // +0x169
+    PacketPlayer_0113be10() : mnField140(0), mnField144(0) {}
+};
+#pragma pack(pop)
 // @ 0x0113be10
 bool FUN_0113be10(uint8_t* p)
 {
-    if (p != 0) {
-        P(p, 0) = g_vtbl_014bb50c;
-        ((rw::audio::core::PlugIn_s0112_ce20*)(p + 0x30))->Initialize_SndPlayer1();
-        W(p, 0x140) = 0;
-        W(p, 0x144) = 0;
+    PacketPlayer_0113be10* const player = (PacketPlayer_0113be10*)p;
+    new ((PlugPlace_0113be10*)p) PacketPlayer_0113be10;
+    player->mpAttributes = player->mAttributes;
+    player->mbActive = false;
+    player->mnOffset = (unsigned short)((((unsigned int)player + 0x177) & ~7u) - (unsigned int)player);
+    player->mpRequests = player->mpSystem->Allocate(8, "PacketPlayer RequestExternal array", 0x10, 0);
+    bool failed = true;
+    if (player->mpRequests) {
+        const unsigned char channels = player->mnChannels;
+        const double zero = 0.0;
+        player->mAttributes[0].mdValue = zero;
+        player->mnField164 = channels;
+        player->mbField152 = false;
+        player->mnField140 = 0;
+        player->mnField144 = 0;
+        _ReadWriteBarrier();
+        player->mnField158 = 0;
+        player->mbField166 = false;
+        player->mbField165 = false;
+        player->mfRate = player->mpSystem->mfRate;
+        player->mbField167 = false;
+        player->mbField168 = false;
+        for (int i = 0; i < 20; ++i) {
+            player->mPackets[i].mbUsed = false;
+            player->mPackets[i].mpData = 0;
+        }
+        System_0113be10* const system = player->mpSystem;
+        if (!system->mScheduler.AddTimer(&player->mTimer, (void*)&FUN_0113bd60, player, "PacketPlayer", 1, 1))
+            failed = false;
     }
-    W(p, 0xc) = (uint32_t)(p + 0x28);
-    B(p, 0x169) = 0;
-    {
-        uint32_t a = ((unsigned)p + 0x177) & ~7u;
-        W16(p, 0x162) = (uint16_t)(a - (unsigned)p);
-    }
-    uint8_t* arr = (uint8_t*)((Ctx*)P(p, 4))->SysAlloc(8, "PacketPlayer RequestExternal array", 0x10, 0);
-    W(p, 0x48) = (uint32_t)arr;
-    if (arr == 0)
+    if (failed)
         return false;
-    *(double*)(p + 0x28) = 0.0;
-    B(p, 0x164) = B(p, 0x21);
-    B(p, 0x152) = 0;
-    W(p, 0x140) = 0;
-    W(p, 0x144) = 0;
-    W(p, 0x158) = 0;
-    B(p, 0x166) = 0;
-    B(p, 0x165) = 0;
-    F(p, 0x15c) = F((uint8_t*)P(p, 4), 0xc0);
-    B(p, 0x167) = 0;
-    B(p, 0x168) = 0;
-    for (int i = 0; i < 0x14; i++) {
-        B(p + 0x4c + i * 0xc, 9) = 0;
-        W(p + 0x4c + i * 0xc, 0) = 0;
-    }
-    bool r = ((Ctx*)((char*)P(p, 4) + 0x60))->AddTimer((void*)(p + 0x30), (void*)&FUN_0113bd60, p,
-                                                       "PacketPlayer", 1, 1);
-    if (!r) {
-        B(p, 0x169) = 1;
-        return true;
-    }
-    return false;
+    player->mbActive = true;
+    return true;
 }
