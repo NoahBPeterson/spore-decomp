@@ -1,5 +1,4 @@
 # va  diff-bytes  reason
-0084d2a0 421 giflib EGifCompressOutput (/O2 /MD /Gy /TP /GS-): LTCG custom register ABI (private in ESI) and the original inlines EGifBufferedOutput; ours uses a helper. difftest equiv: UNSUPPORTED (0/400 inputs valid) flags: /O2 /MD /Gy /TP /GS-
 0084d570 341 giflib EGifCompressLine (/O2 /MD /Gy /TP /GS-): LTCG custom register ABI (GifFile in EAX). difftest equiv: UNSUPPORTED (original reads EAX at entry) flags: /O2 /MD /Gy /TP /GS-
 0084d6e0  440  giflib EGifPutImageDesc (/O2 /MD /Gy /TP /GS-): semantic reconstruction; the original calls EGifSetupCompress through EAX (custom ABI) and mixes the local-byte stores differently. difftest equiv: PASS (365 valid, 67.2% coverage) flags: /O2 /MD /Gy /TP /GS-
 0084d8d0  822  Spore GIF_write (/O2 /MD /Gy /TP /GS-): wrapper around the encoder; the original invokes EGifUpdateLSD/EGifCompressLine through the custom register ABI, so every call site differs. difftest equiv: FAIL (execution mismatch on the first generated input) flags: /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast
