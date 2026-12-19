@@ -319,41 +319,6 @@ struct cPropertyListCommand {
     void OnEndParse(int b);     // 0x006a3c30
 };
 
-// @ 0x006a3ac0
-void cPropertyListCommand::Execute(void* args)
-{
-    const char** edi = (const char**)((EA::ArgScript::cArguments*)args)->MainArguments(1);
-    AutoVtRef pl;
-    pl.mp = (IVtRef*)EA_Alloc2(0x38, (const char*)0x13ebc58, 0, 0, 0, 0);
-    if (pl.mp)
-        pl.mp = (IVtRef*)FUN_006a1b90(pl.mp, edi[0]);
-    Resource* old = (Resource*)mPropList;
-    if (pl.mp != (IVtRef*)old) {
-        if (pl.mp)
-            pl.mp->Slot0();
-        mPropList = pl.mp;
-        if (old)
-            old->Release();
-    }
-    unsigned char buf[0xc];
-    *(void**)&buf[0] = 0;
-    *(void**)&buf[4] = 0;
-    *(unsigned int*)&buf[8] = 0;
-    FUN_0068d5a0(buf, (unsigned)edi[0], 0xb1b104);
-    unsigned int* dst = (unsigned int*)((char*)mPropList + 8);
-    dst[0] = *(unsigned int*)&buf[0];
-    dst[1] = *(unsigned int*)&buf[4];
-    dst[2] = *(unsigned int*)&buf[8];
-    unsigned int* ve = (unsigned int*)((char*)mTxn + 0x1d8);
-    if (ve[0] != ve[1]) {
-        *(unsigned char*)ve[0] = 0;
-        ve[1] = ve[0];
-    }
-    void* owner = mOwner;
-    ((void (__thiscall*)(void*, void*, const void*))(*(void***)owner)[0x90 / 4])(owner, this, (const void*)0x1408db4);
-    pl.mp = 0;      // the command now owns the property list
-}
-
 // @ 0x006a3c30
 void cPropertyListCommand::OnEndParse(int b)
 {
@@ -1007,3 +972,120 @@ Vec10b* Vec10b::Init(int n, const void* value)
     end = (char*)begin + n * 0x10;
     return this;
 }
+
+// ---------------------------------------------------------------------------
+// 0x006a3ac0: the same code as 0x006a3ac0, for the type used here.
+// ---------------------------------------------------------------------------
+void* __cdecl operator new(unsigned nSize, const char* pName, int nFlags, unsigned nDebugFlags, const char* pFile, int nLine);             // 0x00f473a0
+void __cdecl operator delete(void* p, const char* pName, int nFlags, unsigned nDebugFlags, const char* pFile, int nLine);
+inline void* operator new(unsigned int, void* p) { return p; }
+namespace port_006a3ac0 {
+struct ResourceKey {
+    unsigned instanceID;
+    unsigned typeID;
+    unsigned groupID;
+    ResourceKey() : instanceID(0), typeID(0), groupID(0) {}
+};
+bool __cdecl ParseResourceKey(ResourceKey& key, const char* pText, unsigned nType, unsigned nGroup);         // 0x0068d5a0
+struct Arguments { const char** GetValues(int nCount); };           // 0x00838320
+struct PropertyList {
+    virtual int AddRef();
+    virtual int Release();
+    int         mnData04;
+    ResourceKey mKey;               // +0x08
+    int         mnData14[9];
+    PropertyList(const char* pName);                                // 0x006a1b90
+};
+struct PropertyListPtr {
+    PropertyList* mpObject;
+    PropertyListPtr& operator=(PropertyList* pObject)
+    {
+        if (pObject != mpObject) {
+            PropertyList* const pOld = mpObject;
+            if (pObject)
+                pObject->AddRef();
+            mpObject = pObject;
+            if (pOld)
+                pOld->Release();
+        }
+        return *this;
+    }
+    PropertyList* operator->() const { return mpObject; }
+};
+// eastl::string
+struct String {
+    char* mpBegin;
+    char* mpEnd;
+    void clear()
+    {
+        if (mpBegin != mpEnd) {
+            *mpBegin = 0;
+            mpEnd = mpBegin;
+        }
+    }
+};
+struct PropertyParser {
+    char   mData0[0x1d8];
+    String mDescription;            // +0x1d8
+};
+struct PropertyListCommand;
+struct FormatParser {
+    virtual void v00();
+    virtual void v04();
+    virtual void v08();
+    virtual void v0c();
+    virtual void v10();
+    virtual void v14();
+    virtual void v18();
+    virtual void v1c();
+    virtual void v20();
+    virtual void v24();
+    virtual void v28();
+    virtual void v2c();
+    virtual void v30();
+    virtual void v34();
+    virtual void v38();
+    virtual void v3c();
+    virtual void v40();
+    virtual void v44();
+    virtual void v48();
+    virtual void v4c();
+    virtual void v50();
+    virtual void v54();
+    virtual void v58();
+    virtual void v5c();
+    virtual void v60();
+    virtual void v64();
+    virtual void v68();
+    virtual void v6c();
+    virtual void v70();
+    virtual void v74();
+    virtual void v78();
+    virtual void v7c();
+    virtual void v80();
+    virtual void v84();
+    virtual void v88();
+    virtual void v8c();
+    virtual void StartBlock(PropertyListCommand* pBlock, const char* pEndName);                              // +0x90
+};
+struct PropertyListCommand {
+    virtual void v00();
+    FormatParser*   mpFormatParser; // +0x04
+    void*           mpData;
+    PropertyParser* mpParser;       // +0x0c
+    PropertyListPtr mpPropertyList; // +0x10
+    void ParseLine(Arguments* pArguments);
+};
+
+// @ 0x006a3ac0
+void PropertyListCommand::ParseLine(Arguments* pArguments)
+{
+    const char** const ppValues = pArguments->GetValues(1);
+    mpPropertyList = new ("App", 0, 0, 0, 0) PropertyList(ppValues[0]);
+    ResourceKey key;
+    ParseResourceKey(key, ppValues[0], 0xb1b104, 0);
+    mpPropertyList->mKey = key;
+    mpParser->mDescription.clear();
+    mpFormatParser->StartBlock(this, "end");
+}
+}  // namespace port_006a3ac0
