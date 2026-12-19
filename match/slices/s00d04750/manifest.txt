@@ -6,3 +6,4 @@ slices/s00d04750/s00d04750.cpp  ?FUN_00d04910@@YIDPAXIIPAUMsgPayload@@@Z  00d049
 slices/s00d04750/s00d04750.cpp  ?FUN_00d05730@@YIPAUcWorld@@PAXIPAUWorldTree@@II@Z  00d05730  /O2 /MD /Gy /TP /arch:SSE
 slices/s00d04750/s00d04750.cpp  ?FUN_00d04e90@@YIPAUcWorld@@PAUWorldTree@@IPBUKey8@@@Z  00d04e90  /O2 /MD /Gy /TP /arch:SSE
 slices/s00d04750/s00d04750.cpp  ?DoInsertValue@HintTree@hint_00d04750@@QAE?AUHintIter@2@U32@ABUHintValue@2@UHintTag@2@@Z  00d04750  /O2 /MD /Gy /TP /arch:SSE
+slices/s00d04750/s00d04750.cpp  ?erase@ItemMap@port_00d05560@@QAEIABI@Z  00d05560  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
