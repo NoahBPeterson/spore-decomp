@@ -73,7 +73,7 @@ void  f_011ec820();                                  // 0x011ec820  thread-name 
 __declspec(noinline) void  f_011ec750(void* handle, char add);            // 0x011ec750  TLS thread hook
 void  operator_del(void*);                           // 0x00f47380
 int   sprintf(char* dst, const char* fmt, ...);      // 0x011ea770  stream-path formatter
-void* __stdcall _beginthreadex(void*, unsigned int, unsigned int (__stdcall*)(void*),
+extern "C" __declspec(dllimport) void* __cdecl _beginthreadex(void*, unsigned int, unsigned int (__stdcall*)(void*),
                                void*, unsigned int, unsigned int*);   // 0x013cc3d4
 
 // The package state singleton and the per-slot stream records.
@@ -526,61 +526,62 @@ int ThreadObj::condWait(Mutex* m, unsigned int* timeout)
 // @ 0x011ec4e0
 char ThreadObj::condSignal(char all)
 {
-    Mutex* mu = (Mutex*)((char*)this + 0x2c);
-    if (mu->Lock(&g_014f70f8) < 0) return 0;
-    int c = 1;
-    if (this->mField4 != 0)
+    Mutex* const mutex = (Mutex*)((char*)this + 0x2c);
+    if (mutex->Lock(&g_014f70f8) < 0)
+        return 0;
+    int count;
+    if (mField4 != 0)
     {
-        int t = _InterlockedExchangeAdd((volatile long*)this, 0);
-        if (t == 0)
+        if (_InterlockedExchangeAdd((volatile long*)this, 0) == 0)
         {
-            mu->Unlock();
+            mutex->Unlock();
             return 1;
         }
         if (all)
         {
-            c = t;
-            this->mField4 = this->mField4 + t;
+            count = _InterlockedExchangeAdd((volatile long*)this, 0);
+            mField4 += count;
             _InterlockedExchange((volatile long*)this, 0);
         }
         else
         {
-            this->mField4 = this->mField4 + 1;
-            _InterlockedExchangeAdd((volatile long*)this, -1);
+            count = 1;
+            ++mField4;
+            _InterlockedDecrement((volatile long*)this);
+        }
+    }
+    else if (_InterlockedExchangeAdd((volatile long*)this, 0) > mField8)
+    {
+        if (((Semaphore*)((char*)this + 0x1c))->Wait(&g_014f70f8) == -1)
+        {
+            mutex->Unlock();
+            return 0;
+        }
+        if (mField8 != 0)
+        {
+            _InterlockedExchangeAdd((volatile long*)this, -mField8);
+            mField8 = 0;
+        }
+        if (all)
+        {
+            count = _InterlockedExchangeAdd((volatile long*)this, 0);
+            mField4 = count;
+            _InterlockedExchange((volatile long*)this, 0);
+        }
+        else
+        {
+            count = 1;
+            mField4 = 1;
+            _InterlockedDecrement((volatile long*)this);
         }
     }
     else
     {
-        int t = _InterlockedExchangeAdd((volatile long*)this, 0);
-        if (t <= this->mField8)
-        {
-            mu->Unlock();
-            return 1;
-        }
-        if (((Semaphore*)((char*)this + 0x1c))->Wait(&g_014f70f8) == -1)
-        {
-            mu->Unlock();
-            return 0;
-        }
-        if (this->mField8 != 0)
-        {
-            _InterlockedExchangeAdd((volatile long*)this, -this->mField8);
-            this->mField8 = 0;
-        }
-        if (all)
-        {
-            c = _InterlockedExchangeAdd((volatile long*)this, 0);
-            this->mField4 = c;
-            _InterlockedExchange((volatile long*)this, 0);
-        }
-        else
-        {
-            this->mField4 = 1;
-            _InterlockedExchangeAdd((volatile long*)this, -1);
-        }
+        mutex->Unlock();
+        return 1;
     }
-    mu->Unlock();
-    ((Semaphore*)((char*)this + 0x0c))->Post(c);
+    mutex->Unlock();
+    ((Semaphore*)((char*)this + 0x0c))->Post(count);
     return 1;
 }
 
@@ -935,71 +936,71 @@ int __stdcall f_011ecba9(ThreadRecord* self)
     return r;
 }
 
+// Drops a reference and frees the record with the last one.
+__forceinline void ReleaseRecord(ThreadRecord* record)
+{
+    if (_InterlockedDecrement(&record->mRefCount) == 0)
+        f_011eca90((int*)record);
+}
+
 // @ 0x011ecc20
 // Create the render thread: release the previous record, take a refcounted record, fill
 // in its start routine/arguments, spawn it with _beginthreadex, then set the thread
 // name, priority and processor from the descriptor before resuming it.
 void* __thiscall ThreadObj::createThread(int ctx, int arg, ThreadDesc* desc, int start)
 {
-    ThreadRecord* old = mField0;
-    if (old != 0 && _InterlockedExchangeAdd(&old->mRefCount, -1) == 1)
+    ThreadRecord* const old = mField0;
+    if (old != 0 && _InterlockedDecrement(&old->mRefCount) == 0)
         f_011eca90((int*)old);
-    ThreadRecord* obj = (ThreadRecord*)AllocThreadRecord();
-    if (obj != 0)
+    ThreadRecord* record = (ThreadRecord*)AllocThreadRecord();
+    if (record != 0)
     {
-        obj->mHandle = 0;
-        obj->mThreadId = 0;
-        obj->mState = 0;
-        obj->mResult = 0;
-        obj->mStart = 0;
-        _InterlockedExchange(&obj->mRefCount, 0);
+        record->mHandle = 0;
+        record->mThreadId = 0;
+        record->mState = 0;
+        record->mResult = 0;
+        record->mStart = 0;
+        _InterlockedExchange(&record->mRefCount, 0);
     }
     else
+        record = 0;
+    mField0 = record;
+    _InterlockedIncrement(&mField0->mRefCount);
+    _InterlockedIncrement(&mField0->mRefCount);
+    mField0->mHandle = 0;
+    mField0->mContext = ctx;
+    mField0->mArg = arg;
+    mField0->mStart = start;
+    mField0->mHandle = _beginthreadex(0, desc != 0 ? desc->mStackSize : 0, f_011ecb20, mField0, 4,
+                                      &mField0->mThreadId);
+    if (mField0->mHandle != 0)
     {
-        obj = 0;
-    }
-    mField0 = obj;
-    _InterlockedExchangeAdd(&obj->mRefCount, 1);
-    _InterlockedExchangeAdd(&mField0->mRefCount, 1);
-    ThreadRecord* o = mField0;
-    o->mHandle = 0;
-    o->mContext = ctx;
-    o->mArg = arg;
-    o->mStart = start;
-    void* handle = _beginthreadex(0, desc != 0 ? desc->mStackSize : 0, f_011ecb20, o, 4,
-                                  &o->mThreadId);
-    *mField0 = o[1];
-    o->mHandle = handle;
-    if (handle == 0)
-    {
-        if (_InterlockedExchangeAdd(&o->mRefCount, -1) == 1)
-            f_011eca90((int*)o);
-        if (_InterlockedExchangeAdd(&mField0->mRefCount, -1) == 1)
-            f_011eca90((int*)mField0);
-        mField0 = 0;
-        return 0;
-    }
-    if (desc != 0) setName(desc->mName);
-    o->mOwnerHandle = handle;
-    if (desc != 0)
-    {
-        if (desc->mPriority != 0)
+        if (desc != 0)
+            setName(desc->mName);
+        mField0->mOwnerHandle = mField0->mHandle;
+        int processor;
+        if (desc != 0 && desc->mPriority != 0)
             setPriority(desc->mPriority);
-        if (desc->mProcessor >= 0)
+        if (desc != 0 && desc->mProcessor >= 0)
         {
-            int proc = desc->mProcessor;
-            if (proc == _InterlockedExchangeAdd((volatile long*)&g_016f5b38, 0))
-                _InterlockedExchangeAdd((volatile long*)&g_016f5b38, 1);
-            setIdealProcessor(proc);
+            processor = desc->mProcessor;
+            if (processor == _InterlockedExchangeAdd((volatile long*)&g_016f5b38, 0))
+                _InterlockedIncrement((volatile long*)&g_016f5b38);
         }
-        else if (g_015d0694 < 0)
+        else
         {
-            int proc = (int)_InterlockedExchangeAdd((volatile long*)&g_016f5b38, 1) + 1;
-            setIdealProcessor(proc);
+            processor = g_015d0694;
+            if (processor < 0)
+                processor = _InterlockedIncrement((volatile long*)&g_016f5b38);
         }
+        setIdealProcessor(processor);
+        ResumeThread(mField0->mHandle);
+        return mField0->mHandle;
     }
-    ResumeThread(handle);
-    return handle;
+    ReleaseRecord(mField0);
+    ReleaseRecord(mField0);
+    mField0 = 0;
+    return 0;
 }
 
 // @ 0x011ecdf0

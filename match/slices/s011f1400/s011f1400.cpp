@@ -522,34 +522,31 @@ void GlobalState::Dispatch(void)
     m_paletteDirty = 0;
   }
 
-  u32 renderAny = 0;
-  for (int i = 0; i < 7; ++i) {
-    u32 v = m_renderStateDirty[i];
-    rwg_D3D9RenderStateToUpdate[i] = v;
+  u32 i;
+  u32 any;
+  any = 0;
+  for (i = 0; i < 7; ++i) {
+    rwg_D3D9RenderStateToUpdate[i] = m_renderStateDirty[i];
+    any |= rwg_D3D9RenderStateToUpdate[i];
     m_renderStateDirty[i] = 0;
-    renderAny |= v;
   }
-  if (renderAny != 0)
+  if (any != 0)
     D3D9RenderStateDispatch();
-
-  u32 textureAny = 0;
-  for (int i = 0; i < 17; ++i) {
-    u32 v = m_textureStageStateDirty[i];
-    rwg_D3D9TextureStageStateToUpdate[i] = v;
+  any = 0;
+  for (i = 0; i < 17; ++i) {
+    rwg_D3D9TextureStageStateToUpdate[i] = m_textureStageStateDirty[i];
+    any |= rwg_D3D9TextureStageStateToUpdate[i];
     m_textureStageStateDirty[i] = 0;
-    textureAny |= v;
   }
-  if (textureAny != 0)
+  if (any != 0)
     D3D9TextureStageStateDispatch();
-
-  u32 samplerAny = 0;
-  for (int i = 0; i < 17; ++i) {
-    u32 v = m_samplerStateDirty[i];
-    rwg_D3D9SamplerStateToUpdate[i] = v;
+  any = 0;
+  for (i = 0; i < 17; ++i) {
+    rwg_D3D9SamplerStateToUpdate[i] = m_samplerStateDirty[i];
+    any |= rwg_D3D9SamplerStateToUpdate[i];
     m_samplerStateDirty[i] = 0;
-    samplerAny |= v;
   }
-  if (samplerAny != 0)
+  if (any != 0)
     D3D9SamplerStateDispatch();
 }
 

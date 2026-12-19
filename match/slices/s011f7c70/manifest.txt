@@ -9,3 +9,4 @@ slices/s011f7c70/s011f7c70.cpp  ?FUN_011f8070@@YAXPAXGG@Z  011f8070  /vc71 /O2 /
 slices/s011f7c70/s011f7c70.cpp  ?FUN_011f8a40@@YA?AURwResourceDescriptor@@H@Z  011f8a40  /vc71 /O2 /MD /Gy /EHsc /TP
 slices/s011f7c70/s011f7c70.cpp  ?Reset@Device@@SAHPAH@Z  011f7fd0  /vc71 /O2 /MD /Gy /EHsc /TP
 slices/s011f7c70/s011f7c70.cpp  ?FUN_011f8120@@YAXH@Z  011f8120  /vc71 /O2 /MD /Gy /EHsc /TP
+slices/s011f7c70/s011f7c70.cpp  ?FUN_011f7c70@@YAXXZ  011f7c70  /vc71 /O2 /MD /Gy /EHsc /TP

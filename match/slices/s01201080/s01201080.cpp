@@ -297,20 +297,27 @@ SegVolume *SegVolume::Setup(int a, int b, int c)
 }
 
 // ---- 0x01201660 ---------------------------------------------------------------
-// @ 0x01201660
-void __cdecl FUN_01201660(int *p, int b, int c)
+struct MemorySize
 {
-    char *addr = (char *)(c * 0x1b0 + b * 0x80 + 0x110);
-    p[1] = 1;                       // +0x04
-    p[3] = 1;                       // +0x0c
-    p[0] = 0;                       // +0x00
-    p[2] = 0;                       // +0x08
-    p[5] = 1;                       // +0x14
-    p[4] = 0;                       // +0x10
-    p[7] = 1;                       // +0x1c
-    p[6] = 0;                       // +0x18
-    *(int *)p = (int)(addr + 0x2880);
-    p[1] = 0x10;
+    unsigned int size;        // +0x00
+    unsigned int alignment;   // +0x04
+    MemorySize() : size(0), alignment(1) {}
+    MemorySize(const unsigned int& nSize, const unsigned int& nAlign) : size(nSize), alignment(nAlign) {}
+};
+
+// Four size/alignment pairs, one per kind of memory.
+struct MemoryDescriptor
+{
+    MemorySize slots[4];
+    MemoryDescriptor() {}
+    MemoryDescriptor(unsigned int size, unsigned int alignment) { size += 0x2880; slots[0] = MemorySize(size, alignment); }
+    MemoryDescriptor(const MemorySize& first) { slots[0] = first; }
+};
+
+// @ 0x01201660
+MemoryDescriptor __cdecl FUN_01201660(int b, int c)
+{
+    return MemoryDescriptor(c * 0x1b0 + b * 0x80 + 0x110, 0x10);
 }
 
 // ---- 0x012016d0 ---------------------------------------------------------------

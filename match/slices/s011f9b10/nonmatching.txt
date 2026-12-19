@@ -5,12 +5,10 @@
 # All rows below compile cleanly with flags /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE and were
 # checked with tools/difftest/equiv.py (verdicts at the end of this file).
                shader-data free loop differ only in register allocation/scheduling.
-011f9ba0   77  BuildState::D3D9SetRenderState: complete; the original hoists `this` into eax
                (`mov eax,ecx`) and uses eax as the member base, ours uses ecx.  Equiv's only
                reported difference is that scratch eax (reported as "return value" of a void
                function): nothing reads it.
                The three mask updates and the behaviour switch differ in scheduling only.
-011f9cb0  n/a  BuildState::D3D9SetShaderData: complete (ours 296 B vs 367 B; the original is
                LTCG-inlined/scheduled).  Equiv FAIL only on ecx: our build clobbers ecx, the
                original leaves it untouched (LTCG caller may keep a live value there).  Memory
                effects, the free/realloc/static paths and the returned void are identical.
@@ -21,7 +19,6 @@
                zero-fill/descriptor stores).  Equiv PASS (348 valid inputs, 100% coverage).
                rarely produces a hash chain that walks), no behavioural mismatch.
                are reachable with generated inputs), no behavioural mismatch.
-011fa170  116  MemBlockValidate: complete; equiv WEAK (158/200 valid, 88.5% coverage), no
                behavioural mismatch reported.
 011fa2d0  n/a  MeshCompiledStateLinkCreate: complete (ours 28 B vs 59 B; the original inlines
                the 0x40-byte zero fill).  Equiv PASS (100% coverage, return value identical).

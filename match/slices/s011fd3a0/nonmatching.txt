@@ -20,22 +20,19 @@
                 calls (FUN_011ffa40/FUN_01200800); see scratch_s011fd3a0_papercut.md
                 uses different induction registers and moves the `valid` flag to a different
                 slot than the original's ebx
-011fda60  179  Ctl::Alloc: complete; the stride/align computation is exact, the slot-linking loop
+011fda60  179  schedule: (2026-12-19) 7 diff lines left: every instruction is there, only the store to the block's +0xc sits elsewhere. The call is written through an external declaration, because cl otherwise keeps registers across a callee it can see. Prover: no layer finishes in 300 s. Earlier: Ctl::Alloc: complete; the stride/align computation is exact, the slot-linking loop
                 and the `(baseOff+3)&~3` rounding use different registers
                 against a register copy of 0.0f instead of fs:[0]
                 byte2==0) is 3 compares in both, registers differ
-011fdc70  169  Ctl::Init: complete; the Alloc call, the align round-up of the key table and the [equiv REFUTED 2026-11-13 (angr, exact call pairing): the source computes something else, fix the logic before codegen levers; differs in ret#1 memory]
                 ten field stores use different registers than the prebuilt object
 # 011fdd40 and 011fe0d0 are now byte-exact (manifest.txt).
 011fdd70  389  ControllerEvaluate: complete (largest function in the slice); both track loops,
                 the clamped/unclamped branch, the two indirect emitters (s+0x2c KeyOf-style
                 and s+0x38 keyfit) and the (u8)(ctrl+0x1c)&1 flags computation differ.
                 Behaviorally clean under eqiv.py (WEAK, no mismatch) after the xmm1 fix.
-011fdf00  162  ControllerLayout: complete; the eight `o[i]=1/0` scratch stores and the
                 size/align arithmetic are exact, register assignment differs
                 call to ControllerLayout is a direct call (original tail-jmps)
                 differ in registers
-011fe050   99  Ctl::InitSimple: complete; same shape as 011fdc70 with the 0x015d0968 vtable [equiv REFUTED 2026-11-13 (angr, exact call pairing): the source computes something else, fix the logic before codegen levers; differs in call#0 esp]
                 v = k[0] / out[1] = v + r split and the track loop differ
 011fe180  237  Ctl::Advance2: complete; the dt integration, the while(r > len) wrap, the
                 BuildKeys re-entry and both key-pointer walk loops (byte-stride vs

@@ -4,3 +4,5 @@ slices/s011fba40/s011fba40.cpp  ?FUN_011fc040@@YAXIIH@Z  011fc040  /O2 /MD /Gy /
 slices/s011fba40/s011fba40.cpp  ?FUN_011fc120@@YAXIIH@Z  011fc120  /O2 /MD /Gy /EHsc /TP /arch:SSE /vc71
 slices/s011fba40/s011fba40.cpp  ?FUN_011fc3d0@@YAXIIH@Z  011fc3d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /vc71
 slices/s011fba40/s011fba40.cpp  ?FUN_011fbf50@@YAXIIH@Z  011fbf50  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE
+slices/s011fba40/s011fba40.cpp  ?FUN_011fbce0@@YAXIIH@Z  011fbce0  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE
+slices/s011fba40/s011fba40.cpp  ?FUN_011fbda0@@YAXIIH@Z  011fbda0  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE

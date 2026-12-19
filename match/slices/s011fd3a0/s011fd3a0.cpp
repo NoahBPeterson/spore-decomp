@@ -57,6 +57,7 @@ void  FUN_011f5940(void*);            // 0x011f5940
 void  FUN_011f9920(void*, u32, u32, u32);             // 0x011f9920
 extern "C" float g_1485720;           // 0x01485720 (1.0f)
 extern "C" char g_15d0968[];          // 0x015d0968
+extern "C" char g_15d093c[];          // 0x015d093c
 void* FUN_011ffa40(void*);            // 0x011ffa40
 void* FUN_01200800(void*);            // 0x01200800
 void  __fastcall FUN_011fda40(void*, u32);       // 0x011fda40 (__thiscall: this + fmt)
@@ -69,20 +70,80 @@ void  FUN_011fed20(void);             // 0x011fed20 (stride handler)
 void  __fastcall FUN_011fd6f0(void*); // 0x011fd6f0
 void  __fastcall FUN_011fd730(void*); // 0x011fd730
 
+// A packed stream shape: how many 4-float quaternions and plain floats one key holds.
+struct KeyShape
+{
+    u8 m_quats;     // +0x00
+    u8 m_floats;    // +0x01
+    u8 m_extra;     // +0x02
+    u8 m_pad;       // +0x03
+};
+
+// Bytes of one key: the shape's floats plus the key's time, rounded up to the key alignment.
+__forceinline u32 KeyStride(KeyShape shape)
+{
+    const u32 bytes = (shape.m_floats + (shape.m_quats * 4 + shape.m_extra)) * 4 + 4;
+    u32 align = 4;
+    if (shape.m_quats != 0)
+        align = 0x10;
+    --align;
+    return (bytes + align) & ~align;
+}
+
+// Remap tables of a controller: one offset table per slot, stored behind this header.
+struct RemapBlock
+{
+    u32  m_pad00;   // +0x00
+    u32  m_count;   // +0x04
+    u32* m_slots[1]; // +0x08
+};
+
+// One size/alignment pair of a resource descriptor.
+struct MemorySize
+{
+    unsigned int size;        // +0x00
+    unsigned int alignment;   // +0x04
+    MemorySize() : size(0), alignment(1) {}
+    MemorySize(const unsigned int& nSize, const unsigned int& nAlign) : size(nSize), alignment(nAlign) {}
+};
+
+// Four size/alignment pairs, one per kind of memory.
+struct MemoryDescriptor
+{
+    MemorySize slots[4];
+    MemoryDescriptor() {}
+    MemoryDescriptor(const unsigned int& size, const unsigned int& alignment) { slots[0].size = size; slots[0].alignment = alignment; }
+    MemoryDescriptor(const MemorySize& first) { slots[0] = first; }
+};
+
+__forceinline u32 RemapBytes(u32 count, u32 hasData)
+{
+    u32 bytes = 0;
+    if (hasData != 0)
+        bytes = count * 4 + 0xc;
+    return bytes;
+}
+
+// Ctl::Alloc, called from outside its own source file.
+struct CtlLayout
+{
+    u32 Alloc(u32 baseOff, u32 slots, u32 tracks, KeyShape desc, u32 hasData);  // 0x011fda60
+};
+
 // The loose __thiscall functions in this range all operate on the same controller layout; a stub
 // class gives them the right `this` ABI (cl rejects __thiscall on free functions).
 struct Ctl
 {
     int   BuildRemap(int slot, u32* table);
     u8*   FrameAt(u32 index);
-    int   Alloc(u32 baseOff, u32 slots, u32 tracks, u32 desc, u32 hasData);
+    int   Alloc(u32 baseOff, u32 slots, u32 tracks, KeyShape desc, u32 hasData);
     void  SetFrame(u32 handle, float frame);
     void  Advance(float dt);
     void  SetFormat(u32 fmt);
-    int   Init(u32 size, u32 desc, u32 hasData);
+    int   Init(u32 size, KeyShape desc, u32 hasData);
     void  Evaluate(void);
     int   Bind(void* handle);
-    int   InitSimple(u32 size, u32 desc, u32 hasData);
+    int   InitSimple(u32 size, KeyShape desc, u32 hasData);
     int   BuildKeys(u32 handle);
     int   Advance2(float dt);
     void* KeyOf(u32 index);
@@ -594,8 +655,9 @@ u8* Ctl::FrameAt(u32 index)
 
 // 011fda60 -- layout a track block: base offset, slot count, track count, format, data flag.
 // @ 0x011fda60
-int Ctl::Alloc(u32 baseOff, u32 slots, u32 tracks, u32 desc, u32 hasData)
+int Ctl::Alloc(u32 baseOff, u32 slots, u32 tracks, KeyShape shape, u32 hasData)
 {
+    const u32 desc = *(u32*)&shape;
     u8* s = (u8*)this;
     u32 align = 4;
     if ((u8)desc != 0) align = 0x10;
@@ -710,35 +772,32 @@ void Ctl::SetFormat(u32 fmt)
 
 // 011fdc70 -- construct the controller wrapper over `size` tracks
 // @ 0x011fdc70
-int Ctl::Init(u32 size, u32 desc, u32 hasData)
+int Ctl::Init(u32 size, KeyShape desc, u32 hasData)
 {
     u8* s = (u8*)this;
-    u32 align = 4;
-    if ((u8)desc != 0) align = 0x10;
-    u32 stride = ((desc >> 16 & 0xff) + (desc & 0xff) * 4 + (desc >> 8 & 0xff)) * 4 + 4;
-    stride = (stride + (align - 1)) & ~(align - 1);
-
-    int obj = Alloc(0x48, 1, size, desc, hasData);
-    u32 table = (u32)obj + size * 8;
+    u32 align = desc.m_quats != 0 ? 0x10 : 4;
+    const u32 stride = KeyStride(desc);
+    const u32 obj = ((CtlLayout*)this)->Alloc(0x48, 1, size, desc, hasData);
+    u32 keys = (size + 1) * stride;
+    u32 table = obj + size * 8;
     if (align > 1)
     {
-        u32 m = align - 1;
-        table = (table + m) & ~m;
+        --align;
+        table += align;
+        table &= ~align;
     }
-
-    u32 p = (size + 1) * stride + table + (u32)s;
-
-    *(u32*)(s + 0x20) = 0;
-    *(u32*)(s + 8) = p;
+    u8* const first = s + (keys + table);
+    *(float*)(s + 0x20) = 0.0f;
     *(float*)(s + 0x24) = g_1485720;
-    *(u32*)(s + 0x28) = (u32)obj + (u32)s;
     *(u32*)(s + 0x1c) = 0;
+    *(u32*)(s + 0x28) = obj + (u32)s;
+    *(u8**)(s + 8) = first;
     *(u32*)(s + 0x2c) = 0;
     *(u32*)(s + 0x38) = 0;
-    *(u32*)(s + 4) = 0x015d093c;
+    *(u32*)(s + 4) = (u32)g_15d093c;
     *(float*)(s + 0x44) = -1.0f;
-    *(u32*)(s + 0x3c) = table + (u32)s;
-    *(u32*)(s + 0x40) = p - stride;
+    *(u8**)(s + 0x3c) = s + table;
+    *(u8**)(s + 0x40) = first - stride;
     return (int)s;
 }
 
@@ -748,7 +807,7 @@ void* __cdecl ControllerCreate(void** handle, u32 size, u32 desc, u32 hasData)
 {
     void* h = *handle;
     if (h != NULL)
-        return (void*)((Ctl*)h)->Init(size, desc, hasData);
+        return (void*)((Ctl*)h)->Init(size, *(KeyShape*)&desc, hasData);
     return NULL;
 }
 
@@ -818,37 +877,25 @@ void __fastcall ControllerEvaluate(void* self)
 
 // 011fdf00 -- compute the byte size of a controller block of `size` tracks
 // @ 0x011fdf00
-u32* __cdecl ControllerLayout(u32* o, u32 size, u32 desc, u32 hasData)
+MemoryDescriptor __cdecl ControllerLayout(u32 size, KeyShape desc, u32 hasData)
 {
-    u32 align = 4;
-    if ((u8)desc != 0) align = 0x10;
-    u32 stride = ((desc >> 16 & 0xff) + (desc & 0xff) * 4 + (desc >> 8 & 0xff)) * 4 + 4;
-    stride = (stride + (align - 1)) & ~(align - 1);
-
-    u32 extra = 0;
-    if (hasData != 0)
-        extra = size * 4 + 0xc;
-
+    const u32 align = desc.m_quats != 0 ? 0x10 : 4;
+    const u32 stride = KeyStride(desc);
+    const u32 keys = (size + 1) * stride;
+    const u32 blocks = stride * size;
+    const u32 extra = RemapBytes(size, hasData);
     u32 total = extra + size * 8 + 0x48;
     if (align > 1)
     {
-        u32 m = align - 1;
-        total = (total + m) & ~m;
+        const u32 mask = align - 1;
+        total += mask;
+        total &= ~mask;
     }
-    total += stride * size + (size + 1) * stride;
-
-    o[0] = 0;
-    o[1] = 1;
-    o[2] = 0;
-    o[3] = 1;
-    o[4] = 0;
-    o[5] = 1;
-    o[6] = 0;
-    o[7] = 1;
-    o[1] = align;
-    o[0] = total;
-    return o;
+    total += blocks + keys;
+    return MemoryDescriptor(total, align);
 }
+
+u32* __cdecl ControllerLayout_V(u32* o, u32 size, u32 desc, u32 hasData);  // 0x011fdf00
 
 // 011fdfc0 -- return the block size for this controller
 // @ 0x011fdfc0
@@ -861,7 +908,7 @@ u32 __fastcall ControllerSize(void* self)
         has = 1;
     else
         has = 0;
-    return *ControllerLayout(d, s[5], s[3], has);
+    return *ControllerLayout_V(d, s[5], s[3], has);
 }
 
 // 011fdff0 -- attach a keyframe table handle to the controller
@@ -900,26 +947,24 @@ void __fastcall ControllerRebuild(void* self)
 
 // 011fe050 -- construct a controller without a key table
 // @ 0x011fe050
-int Ctl::InitSimple(u32 size, u32 desc, u32 hasData)
+int Ctl::InitSimple(u32 size, KeyShape desc, u32 hasData)
 {
     u8* s = (u8*)this;
-    u32 align = 4;
-    if ((u8)desc != 0) align = 0x10;
-
-    int obj = Alloc(0x38, 1, size, desc, hasData);
+    const u32 align = desc.m_quats != 0 ? 0x10 : 4;
+    const u32 obj = ((CtlLayout*)this)->Alloc(0x38, 1, size, desc, hasData);
     u32 table = (u32)obj + size * 8;
     if (align > 1)
     {
-        u32 m = align - 1;
-        table = (table + m) & ~m;
+        const u32 mask = align - 1;
+        table += mask;
+        table &= ~mask;
     }
-
-    *(u32*)(s + 0x20) = 0;
-    *(u32*)(s + 0x28) = (u32)obj + (u32)s;
-    *(u32*)(s + 4) = (u32)g_15d0968;   // vtable
-    *(u32*)(s + 8) = table + (u32)s;
-    *(u32*)(s + 0x1c) = 0;
+    *(float*)(s + 0x20) = 0.0f;
     *(float*)(s + 0x24) = g_1485720;
+    *(u32*)(s + 0x1c) = 0;
+    *(u8**)(s + 0x28) = s + obj;
+    *(u32*)(s + 4) = (u32)g_15d0968;
+    *(u8**)(s + 8) = s + table;
     *(u32*)(s + 0x2c) = 0;
     *(u32*)(s + 0x30) = 0;
     return (int)s;
@@ -931,7 +976,7 @@ void* __cdecl ControllerCreateSimple(void** handle, u32 size, u32 desc, u32 hasD
 {
     void* h = *handle;
     if (h != NULL)
-        return (void*)((Ctl*)h)->InitSimple(size, desc, hasData);
+        return (void*)((Ctl*)h)->InitSimple(size, *(KeyShape*)&desc, hasData);
     return NULL;
 }
 

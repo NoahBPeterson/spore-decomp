@@ -3,3 +3,10 @@ slices/s011e2b30/s011e2b30.cpp  ?AtomTableSingleton@@YAPAUAtomTableRoot@arena@co
 slices/s011e2b30/s011e2b30_lift.cpp  @FUN_011e2b30@16  011e2b30  /vc71 /O2 /MD /Gy /EHsc /TP
 slices/s011e2b30/s011e2b30.cpp  ?AddObject@Arena@arena@core@rw@@QAEIIII@Z  011e3300  /vc71 /O2 /MD /Gy /EHsc /TP
 slices/s011e2b30/s011e2b30.cpp  ?FixupNext@Arena@arena@core@rw@@SAIPAUArenaIterator@234@@Z  011e39e0  /vc71 /O2 /MD /Gy /TP
+slices/s011e2b30/s011e2b30.cpp  ??0RefixContextImpl@arena@core@rw@@QAE@XZ  011e2cd0  /vc71 /O2 /MD /Gy /TP
+slices/s011e2b30/s011e2b30.cpp  ?RefixNext@Arena@arena@core@rw@@SAIPAUArenaIterator@234@@Z  011e3940  /vc71 /O2 /MD /Gy /TP
+slices/s011e2b30/s011e2b30.cpp  ?Init@RefixContextImpl@arena@core@rw@@QAEXPAUSizeAndAlignment@234@@Z  011e2d50  /vc71 /O2 /MD /Gy /TP
+slices/s011e2b30/s011e2b30.cpp  ?GetResourceDescriptor@Arena@arena@core@rw@@SA?AUResourceDescriptor@234@IIPAXPAUArenaSectionList@234@PAUSizeAndAlignment@234@@Z  011e3190  /vc71 /O2 /MD /Gy /TP
+slices/s011e2b30/s011e2b30.cpp  ?UnfixStart@Arena@arena@core@rw@@QAEIPAUArenaIterator@234@I@Z  011e3350  /vc71 /O2 /MD /Gy /TP
+slices/s011e2b30/s011e2b30.cpp  ?RefixStart@Arena@arena@core@rw@@SAIPAUArenaIterator@234@@Z  011e3780  /vc71 /O2 /MD /Gy /TP
+slices/s011e2b30/s011e2b30.cpp  ?UnfixNext@Arena@arena@core@rw@@SAIPAUArenaIterator@234@@Z  011e34d0  /vc71 /O2 /MD /Gy /TP

@@ -145,10 +145,8 @@ struct AlignInfo4 {
 };
 void AlignInfo4::Advance4(const AlignInfo4* other)
 {
-    e[0].Advance(&other->e[0]);
-    e[1].Advance(&other->e[1]);
-    e[2].Advance(&other->e[2]);
-    e[3].Advance(&other->e[3]);
+    for (int i = 0; i < 4; ++i)
+        e[i].Append(other->e[i]);
 }
 
 extern "C" void _ReadWriteBarrier();
@@ -535,6 +533,34 @@ struct ArenaTypeList {
     ArenaTypeEntry** entries;
 };
 
+// The stream's running total; blocks are appended to it one by one.
+struct StreamTotal {
+    uint32_t size;
+    uint32_t alignment;
+
+    StreamTotal(uint32_t nSize, uint32_t nAlign) : size(nSize), alignment(nAlign) {}
+    // Rounds the size up and keeps the larger alignment.
+    void Align(uint32_t align)
+    {
+        uint32_t cur = size;
+        uint32_t a = align;
+        if (a > 1) {
+            --a;
+            cur += a;
+            cur &= ~a;
+        }
+        size = cur;
+        alignment = alignment > align ? alignment : align;
+    }
+    // Appends a block: rounds up to its alignment, keeps the larger alignment, then adds its size.
+    void Add(const StreamTotal& part)
+    {
+        size = (size + part.alignment - 1) & ~(part.alignment - 1);
+        alignment = alignment > part.alignment ? alignment : part.alignment;
+        size += part.size;
+    }
+};
+
 struct ArenaStream {
     char pad00[0x2c];
     void (__cdecl* writeSmall)(void* buf, int size, int arg);        // +0x2c
@@ -545,8 +571,7 @@ struct ArenaStream {
     char pad80[0x20];
     uint32_t limit;     // +0xa0
     char padA4[0x1c];
-    uint32_t fieldC0;   // +0xc0
-    uint32_t alignment; // +0xc4
+    StreamTotal total;  // +0xc0
 };
 
 struct ExportedObject {
@@ -570,56 +595,35 @@ struct Arena {
     int GetExportedObjectByIndex(unsigned index, ExportedObject* out);
 };
 
+__forceinline void StreamWrite(ArenaStream* stream, void* data, int size, int pad)
+{
+    if (stream->writeSmall != 0)
+        stream->writeSmall(data, size, pad);
+    else
+        stream->writeFull(data, size, pad, stream->user);
+}
+
 // @ 0x011e2760  Arena::WriteDictionary (cdecl: arena in the first stack slot, stream in the second)
 void Arena::WriteDictionary(Arena* self, ArenaStream* stream)
 {
-    uint32_t size = stream->limit - stream->position;
-    if (stream->writeSmall != 0)
-        stream->writeSmall(0, 0, (int)size);
-    else
-        stream->writeFull(0, 0, (int)size, stream->user);
+    StreamWrite(stream, 0, 0, (int)(stream->limit - stream->position));
 
     for (uint32_t i = 0; i < self->numUsed; ++i) {
-        ArenaDictEntry* entry = &self->dictionary[i];
-        ArenaDictEntry record;
-        record.data = entry->data;
-        record.field04 = entry->field04;
-        record.field08 = entry->field08;
-        record.field0C = entry->field0C;
-        record.field10 = entry->field10;
-        record.typeId = entry->typeId;
-
-        int index = 0;
-        for (;;) {
-            ArenaTypeList* types = (ArenaTypeList*)self->manifest->FUN_011e4600();
-            if (types->entries[index]->typeId == (int)entry->typeId)
-                break;
+        ArenaDictEntry record = self->dictionary[i];
+        uint32_t index = 0;
+        while (((ArenaTypeList*)self->manifest->FUN_011e4600())->entries[index]->typeId != (int)record.typeId)
             ++index;
-        }
-        record.data = entry->field04;
+        record.field10 = index;
+        record.data = record.field04;
         record.field04 = 0;
-        record.field10 = (uint32_t)index;
-
-        if (stream->writeSmall == 0)
-            stream->writeFull(&record, 0x18, 0, stream->user);
-        else
-            stream->writeSmall(&record, 0x18, 0);
+        StreamWrite(stream, &record, sizeof(record), 0);
     }
 
     stream->position = (stream->position + 3) & ~3u;
-    stream->fieldC0 = (stream->fieldC0 + 3) & ~3u;
-    uint32_t a = stream->alignment;
-    if (a <= 4)                     // retail stores 4 even when the alignment is already 4
-        a = 4;
-    stream->alignment = a;
-    uint32_t bytes = self->numUsed * 0x18;
+    stream->total.Align(4);
+    const uint32_t bytes = self->numUsed * sizeof(ArenaDictEntry);
     stream->position += bytes;
-    uint32_t used = stream->fieldC0;
-    a = stream->alignment;
-    if (a <= 1)                     // retail stores 1 even when the alignment is already 1
-        a = 1;
-    stream->alignment = a;
-    stream->fieldC0 = used + bytes;
+    stream->total.Add(StreamTotal(bytes, 1));
 }
 
 // @ 0x011e28e0  Arena::GetExportedObjectByIndex

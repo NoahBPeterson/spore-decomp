@@ -44,8 +44,56 @@ struct SizeAndAlignment
     unsigned int mnAlignment;           // +0x04
 
     SizeAndAlignment() : mnBase(0), mnAlignment(1) {}
+    void AlignTo(const SizeAndAlignment& part);                      // 0x011e20a0
+    void Append(const SizeAndAlignment& part);                       // 0x011e20d0
     SizeAndAlignment(unsigned int nBase, unsigned int nAlign)
         : mnBase(nBase), mnAlignment(nAlign) {}
+
+    // Rounds the size up and keeps the larger alignment.
+    void Align(unsigned int nAlign)
+    {
+        unsigned int nSize = mnBase;
+        unsigned int nMask = nAlign;
+        if (nMask > 1)
+        {
+            --nMask;
+            nSize += nMask;
+            nSize &= ~nMask;
+        }
+        mnBase = nSize;
+        mnAlignment = mnAlignment > nAlign ? mnAlignment : nAlign;
+    }
+
+    // Appends a block: rounds up to its alignment, keeps the larger alignment, then adds its size.
+    void Add(const SizeAndAlignment& part)
+    {
+        mnBase = (mnBase + part.mnAlignment - 1) & ~(part.mnAlignment - 1);
+        mnAlignment = mnAlignment > part.mnAlignment ? mnAlignment : part.mnAlignment;
+        mnBase += part.mnBase;
+    }
+};
+
+// The engine's per-pool descriptor and resource blocks: every slot is initialised, then slot 0 is set again.
+struct ResourceDescriptor
+{
+    SizeAndAlignment m_slots[4];
+
+    ResourceDescriptor() { m_slots[0].mnBase = 0; m_slots[0].mnAlignment = 1; }
+    operator SizeAndAlignment*() { return m_slots; }
+    ResourceDescriptor(const SizeAndAlignment& first);               // 0x006c1320
+};
+
+struct BaseResources
+{
+    void* m_slots[4];
+
+    BaseResources()
+    {
+        for (unsigned int i = 0; i < 4; ++i)
+            m_slots[i] = 0;
+        m_slots[0] = 0;
+    }
+    operator void**() { return m_slots; }
 };
 
 // One arena dictionary entry (0x18 bytes): type id 0 marks a free entry.
@@ -145,13 +193,21 @@ struct ArenaSectionSubreferences
 
 struct ArenaSectionAtoms
 {
-    void SetAtomTableAndUnfixIt(unsigned int nIndex, Arena* pArena); // 0x011e4db0
+    void SetAtomTableAndUnfixIt(void* pTable, Arena* pArena); // 0x011e4db0
+};
+
+struct ArenaSectionManifest;
+
+// Type record of the section manifest: its id, then the callback that unfixes the section.
+struct ArenaSectionManifestType
+{
+    unsigned int mnTypeId;              // +0x00
+    void (*mpUnfixCB)(ArenaSectionManifest* pManifest, UnfixContextImpl* pContext);   // +0x04
 };
 
 struct ArenaSectionManifest
 {
-    virtual void Destroy();                                          // slot 0
-    virtual void Unfix(UnfixContextImpl* pContext);                  // slot 1
+    ArenaSectionManifestType* mpType;   // +0x00
 
     ArenaSectionTypes* Types();                                      // 0x011e4600
     ArenaSectionExternalArenas* ExternalArenas();                    // 0x011e4610
@@ -162,20 +218,27 @@ struct ArenaSectionManifest
 // Reference-fixup context, embedded in the iterator at +0x0c (0x6c bytes).
 struct RefixContextImpl
 {
-    SizeAndAlignment m_descriptors[4];  // +0x00  requested resource descriptors
+    ResourceDescriptor m_descriptors;   // +0x00  requested resource descriptors
     void (*mpWriteCB)(const void* pData, unsigned int nSize, unsigned int nDelta);            // +0x20
     void (*mpWriteCBWithData)(const void* pData, unsigned int nSize, unsigned int nDelta,
                               void* pContext);                                                // +0x24
     void* mpWriteCBData;                // +0x28
     void* mp2c;                         // +0x2c
-    void* mpBaseResources[4];           // +0x30
-    SizeAndAlignment m_sizes[4];        // +0x40  sizes written per resource descriptor
+    BaseResources mpBaseResources;      // +0x30
+    ResourceDescriptor m_sizes;         // +0x40  sizes written per resource descriptor
     void* mpAtomTable;                  // +0x60
     UnfixRefixAtoms* mpAtomCallback;    // +0x64
     void* mpBaseObjectPtr;              // +0x68
 
     RefixContextImpl();
     ArenaIterator* Iterator();
+    void Write(const void* pData, unsigned int nSize, unsigned int nDelta)
+    {
+        if (mpWriteCB != 0)
+            mpWriteCB(pData, nSize, nDelta);
+        else
+            mpWriteCBWithData(pData, nSize, nDelta, mpWriteCBData);
+    }
     void Init(SizeAndAlignment* pDescriptors);                       // 0x011e2d50
     void Serialize(ArenaDictEntry* pEntry);                          // 0x011e2e40
 };
@@ -212,13 +275,14 @@ struct Arena
     UnfixContextImpl* mpUnfixContext;   // +0x3c
 
     unsigned int AddObject(unsigned int nType, unsigned int nSize, unsigned int nAlign);  // 0x011e3300
+    void AddObject(BaseResources* pOut, unsigned int nType, const ResourceDescriptor* pSize);   // 0x011e3300
     unsigned int UnfixStart(ArenaIterator* pIterator, unsigned int nOffset);              // 0x011e3350
 
     static unsigned int UnfixNext(ArenaIterator* pIterator);        // 0x011e34d0
     static unsigned int RefixStart(ArenaIterator* pIterator);       // 0x011e3780
     static unsigned int RefixNext(ArenaIterator* pIterator);        // 0x011e3940
     static unsigned int FixupNext(ArenaIterator* pIterator);                // 0x011e39e0
-    static void GetResourceDescriptor(SizeAndAlignment* pOut, unsigned int nCount,
+    static ResourceDescriptor GetResourceDescriptor(unsigned int nCount,
                                       unsigned int nFlags, void* pUnused,
                                       ArenaSectionList* pManifest,
                                       SizeAndAlignment* pExtra);    // 0x011e3190
@@ -261,15 +325,14 @@ struct ArenaIterator
     void UpdateSubreferencesData();                                  // 0x011e26f0
     unsigned int AddAlignOffset(unsigned int nAlign);                // 0x011e24b0
     unsigned int AddSizeOffset(unsigned int nSize);                  // 0x011e2470
-    void Accumulate(const SizeAndAlignment* pSize);                  // 0x011e20a0
-    void AccumulateRange(const SizeAndAlignment* pSize);             // 0x011e20d0
 
-    // Inline size accumulator: bumps descriptor 0 by nSize and keeps its alignment valid.
-    void AccumulateSize(unsigned int nSize)
+    // Inline size accumulator: adds one block of nSize bytes to descriptor 0.
+    void AccumulateSize(unsigned int nSize) { mResourceDescriptor[0].Add(SizeAndAlignment(nSize, 1)); }
+    void ClearSize()
     {
-        if (mResourceDescriptor[0].mnAlignment < 2)
-            mResourceDescriptor[0].mnAlignment = 1;
-        mResourceDescriptor[0].mnBase += nSize;
+        SizeAndAlignment none[4];
+        none[0] = SizeAndAlignment(0, 1);
+        *(ResourceDescriptor*)mResourceDescriptor = *(ResourceDescriptor*)none;
     }
 };
 
@@ -324,16 +387,8 @@ struct SectionSlot
 struct DescriptorList
 {
     SizeAndAlignment m_descriptors[4];  // +0x00
-    SectionSlot mSectionA;              // +0x20
-    SectionSlot mSectionB;              // +0x40
-    SectionSlot mSectionC;              // +0x60
-    SectionSlot mSectionD;              // +0x80
 
-    DescriptorList()
-    {
-        m_descriptors[0].mnBase = 0x98;
-        m_descriptors[0].mnAlignment = 4;
-    }
+    DescriptorList() { m_descriptors[0] = SizeAndAlignment(0x98, 4); }
     void Add(const SizeAndAlignment* pDescriptor);                   // 0x011e23b0
 };
 
@@ -344,13 +399,6 @@ struct ArenaDictState
     unsigned int* mpNumUsed;            // +0x04
     ArenaDictEntry* mpUsedEntry;        // +0x08
     unsigned int mnResult;              // +0x0c
-};
-
-// Writer state used when the local atom table is serialized into the arena (0x006c1320).
-struct AtomTableStream
-{
-    SizeAndAlignment mSize;             // +0x00
-    void Init(SizeAndAlignment* pSize);                              // 0x006c1320
 };
 
 struct Adder {};
@@ -381,10 +429,10 @@ unsigned int ArenaAccumulateNextResource(unsigned int nIndex, ArenaDictEntry* pD
                                          ArenaDictEntry* pDictEnd, unsigned int* pSizes,
                                          ArenaDictEntry** ppEntry,
                                          unsigned int* pNextIndex);   // 0x011eb530
-ArenaSectionManifest* rw_iter_manifest_a(void* pOut, ArenaIterator* pIterator);  // 0x011eb630
+ResourceDescriptor rw_iter_manifest_a(ArenaIterator* pIterator);  // 0x011eb630
 unsigned int rw_iter_manifest_b(Arena* pArena, ArenaIterator* pIterator);        // 0x011eb830
-void rw_atom_table_walk(AtomTableStream* pStream, DynamicAtomTable* pAtomTable,
-                        AtomSingleton* pSingleton, SizeAndAlignment* pOut);      // 0x011eaf70
+void rw_atom_table_walk(BaseResources* pOut, DynamicAtomTable* pAtomTable,
+                        AtomSingleton* pSingleton, const ResourceDescriptor* pSize);      // 0x011eaf70
 
 // ------------------------------------------------------------------ atom table globals
 extern unsigned int gnAtomTableState;                       // 0x016f4990
@@ -394,63 +442,36 @@ extern UnfixRefixAtoms gDefaultRuntimeUnfixRefixAtoms;      // 0x015d034c
 extern char gIteratorHelper015d0348;                        // 0x015d0348
 
 // --------------------------------------------------------------- RefixContextImpl
-ArenaIterator* RefixContextImpl::Iterator()
+__forceinline ArenaIterator* RefixContextImpl::Iterator()
 {
-    return (ArenaIterator*)((char*)this - 0x0c);
+    return this != 0 ? (ArenaIterator*)((char*)this - 0x0c) : 0;
 }
 
 // @ 0x011e2cd0  rw::core::arena::RefixContextImpl::RefixContextImpl
 RefixContextImpl::RefixContextImpl()
+    : mpWriteCB(0), mpWriteCBWithData(0), mpWriteCBData(0), mp2c(0),
+      mpAtomTable(0), mpAtomCallback(&gDefaultRuntimeUnfixRefixAtoms)
 {
-    for (unsigned int i = 0; i < 4; ++i)
-        m_descriptors[i] = SizeAndAlignment();
-
-    mpWriteCB = 0;
-    mpWriteCBWithData = 0;
-    mpWriteCBData = 0;
-    mp2c = 0;
-    mpBaseResources[0] = 0;
-    mpBaseResources[1] = 0;
-    mpBaseResources[2] = 0;
-    mpBaseResources[3] = 0;
-
-    for (unsigned int i = 0; i < 4; ++i)
-        m_sizes[i] = SizeAndAlignment();
-
-    mpAtomTable = 0;
-    mpAtomCallback = &gDefaultRuntimeUnfixRefixAtoms;
 }
 
 // @ 0x011e2d50  rw::core::arena::RefixContextImpl::Init
 void RefixContextImpl::Init(SizeAndAlignment* pDescriptors)
 {
-    mpBaseResources[0] = 0;
-    mpBaseResources[1] = 0;
-    mpBaseResources[2] = 0;
-    mpBaseResources[3] = 0;
-
-    SizeAndAlignment sizes[4];
-    for (unsigned int i = 0; i < 4; ++i)
-        m_sizes[i] = sizes[i];
-
-    SizeAndAlignment requests[4];
-    for (unsigned int i = 0; i < 4; ++i)
-        requests[i] = pDescriptors[i];
-    requests[0] = SizeAndAlignment();
-
+    mpBaseResources = BaseResources();
+    SizeAndAlignment none[4];
+    none[0] = SizeAndAlignment(0, 1);
+    m_sizes = *(ResourceDescriptor*)none;
+    ResourceDescriptor requests = *(ResourceDescriptor*)pDescriptors;
+    requests.m_slots[0] = SizeAndAlignment(0, 1);
     for (unsigned int i = 0; i < 4; ++i)
     {
-        if (requests[i].mnBase != 0)
+        if (requests.m_slots[i].mnBase > 0)
         {
-            void** pAllocated = (void**)sizes;
-            ArenaIterator* pIterator = (ArenaIterator*)((char*)this - 0x0c);
-            pIterator->mpAtomSingleton->Allocate(sizes, requests, 0);
-            mpBaseResources[0] = pAllocated[0];
-            mpBaseResources[1] = pAllocated[1];
-            mpBaseResources[2] = pAllocated[2];
-            mpBaseResources[3] = pAllocated[3];
+            union { char mBytes[sizeof(BaseResources)]; void* mpAlign; } allocated;
+            ((ArenaIterator*)((char*)this - 0x0c))->mpAtomSingleton->Allocate((SizeAndAlignment*)&allocated, (SizeAndAlignment*)&requests, 0);
+            mpBaseResources = *(BaseResources*)&allocated;
             for (unsigned int j = 0; j < 4; ++j)
-                memset(mpBaseResources[j], 0, requests[j].mnBase);
+                memset(mpBaseResources.m_slots[j], 0, requests.m_slots[j].mnBase);
             return;
         }
     }
@@ -536,16 +557,14 @@ unsigned int Arena::UnfixStart(ArenaIterator* pIterator, unsigned int nOffset)
     pIterator->mnOrigOffset = nOffset;
     pIterator->mnOffset = nOffset;
 
-    SizeAndAlignment descriptors[4];
     pIterator->mpArena = this;
     pIterator->mnDictEntry = 0;
-    for (unsigned int i = 0; i < 4; ++i)
-        pIterator->mResourceDescriptor[i] = descriptors[i];
+    pIterator->ClearSize();
 
     for (unsigned int i = 0; i < mnNumUsed; ++i)
         mpDict[i].mpReloc = 0;
 
-    unsigned int nSectionsSize = rw_sections_size_from(mpSections);
+    unsigned int nSectionsSize = rw_sections_size_from(pIterator->mpArena->mpSections);
 
     pIterator->mnOffset += 0x98;
     pIterator->AccumulateSize(0x98);
@@ -567,7 +586,7 @@ unsigned int Arena::UnfixStart(ArenaIterator* pIterator, unsigned int nOffset)
     context.mpSubrefs = mpSections->Subreferences();
     mpUnfixContext = &context;
 
-    mpSections->Unfix(&context);
+    mpSections->mpType->mpUnfixCB(mpSections, &context);
 
     pIterator->mnOffset += context.mnExtraSize;
     pIterator->AccumulateSize(context.mnExtraSize);
@@ -576,156 +595,142 @@ unsigned int Arena::UnfixStart(ArenaIterator* pIterator, unsigned int nOffset)
 }
 
 // --------------------------------------------------------------- Arena::UnfixNext
+// Ids 0x10030..0x1003f name blocks that go to a separate base resource instead of the main stream.
+__forceinline bool IsBaseResourceType(unsigned int nTypeId)
+{
+    return nTypeId >= 0x10030 && nTypeId <= 0x1003f;
+}
+
+__forceinline unsigned int BaseResourceIndex(unsigned int nTypeId)
+{
+    return !IsBaseResourceType(nTypeId) ? 0 : nTypeId - 0x1002f;
+}
+
 // @ 0x011e34d0  rw::core::arena::Arena::UnfixNext
 unsigned int Arena::UnfixNext(ArenaIterator* pIterator)
 {
-    unsigned int nAtomIndex = 0;
-    Arena* pArena = pIterator->mpArena;
+    UnfixContextImpl context;
+    void* pAtoms = 0;
 
     if (!pIterator->mbArenaLocalAtomTableAdded
-        && pIterator->mnDictEntry >= pArena->mnNumUsed
+        && pIterator->mnDictEntry >= pIterator->mpArena->mnNumUsed
         && pIterator->mAtomTable.mnNumTables != 0)
     {
-        SizeAndAlignment descriptor;
-        SizeAndAlignment atomDescriptor;
-        AtomTableStream stream;
-        stream.Init(&descriptor);
-        rw_atom_table_walk(&stream, &pIterator->mAtomTable, rw_atom_singleton_get(),
-                           &atomDescriptor);
-        nAtomIndex = pArena->AddObject(0x10010, descriptor.mnBase, descriptor.mnAlignment);
+        union { void* m_slots[4]; } memory;
+        ResourceDescriptor size(SizeAndAlignment(0, 1));
+        rw_atom_table_walk((BaseResources*)&memory, &pIterator->mAtomTable, rw_atom_singleton_get(), &size);
+        pIterator->mpArena->AddObject((BaseResources*)&memory, 0x10010, &size);
+        pAtoms = memory.m_slots[0];
         pIterator->mbArenaLocalAtomTableAdded = true;
     }
 
-    if (pIterator->mnDictEntry >= pArena->mnNumUsed)
+    if (pIterator->mnDictEntry >= pIterator->mpArena->mnNumUsed)
     {
         pIterator->mnOffset = (pIterator->mnOffset + 3) & ~3u;
-        pIterator->mResourceDescriptor[0].mnBase =
-            (pIterator->mResourceDescriptor[0].mnBase + 3) & ~3u;
-        if (pIterator->mResourceDescriptor[0].mnAlignment < 4)
-            pIterator->mResourceDescriptor[0].mnAlignment = 4;
-
+        pIterator->mResourceDescriptor[0].Align(4);
         pIterator->mpDictStart = (ArenaDictEntry*)pIterator->mnOffset;
-        unsigned int nDictSize = pArena->mnNumUsed * 0x18;
+        const unsigned int nDictSize = pIterator->mpArena->mnNumUsed * sizeof(ArenaDictEntry);
         pIterator->mnOffset += nDictSize;
         pIterator->AccumulateSize(nDictSize);
-        pArena->mpSections->Subreferences()->UnfixData(pIterator);
+        pIterator->mpArena->mpSections->Subreferences()->UnfixData(pIterator);
         return 0;
     }
 
-    ArenaDictEntry* pEntry = &pArena->mpDict[pIterator->mnDictEntry];
-    ++pIterator->mnDictEntry;
-
+    ArenaDictEntry* pEntry = &pIterator->mpArena->mpDict[pIterator->mnDictEntry++];
     if (pEntry->mpReloc == 0)
     {
-        if (pEntry->mnTypeId < 0x10030 || pEntry->mnTypeId > 0x1003f)
+        if (!IsBaseResourceType(pEntry->mnTypeId))
         {
             pIterator->AddAlignOffset(pEntry->mnAlign);
             pEntry->mpReloc = (void*)pIterator->mnOffset;
             pIterator->AddSizeOffset(pEntry->mnSize);
-            if (pIterator->mResourceDescriptor[0].mnAlignment < pEntry->mnAlign)
+            if (pEntry->mnAlign > pIterator->mResourceDescriptor[0].mnAlignment)
                 pIterator->mResourceDescriptor[0].mnAlignment = pEntry->mnAlign;
         }
         else
         {
-            SizeAndAlignment* pDescriptor =
-                &pIterator->mResourceDescriptor[pEntry->mnTypeId - 0x1002f];
-            if (pIterator->mResourceDescriptor[0].mnAlignment < pEntry->mnAlign)
+            SizeAndAlignment* pDescriptor = &pIterator->mResourceDescriptor[BaseResourceIndex(pEntry->mnTypeId)];
+            if (pEntry->mnAlign > pIterator->mResourceDescriptor[0].mnAlignment)
                 pIterator->mResourceDescriptor[0].mnAlignment = pEntry->mnAlign;
-
-            SizeAndAlignment size;
-            size.mnBase = 0;
-            size.mnAlignment = pEntry->mnAlign;
-            pIterator->Accumulate(&size);
-
-            SizeAndAlignment range;
-            range.mnBase = pEntry->mnSize;
-            range.mnAlignment = pEntry->mnAlign;
+            pDescriptor->AlignTo(SizeAndAlignment(0, pEntry->mnAlign));
             pEntry->mpReloc = (void*)pDescriptor->mnBase;
-            pIterator->AccumulateRange(&range);
+            pDescriptor->Append(SizeAndAlignment(pEntry->mnSize, pEntry->mnAlign));
         }
     }
 
-    if (pEntry->mnTypeId > 4)
+    if (pEntry->mnTypeId >= 5)
     {
-        UnfixContextImpl context;
-        context.mnBase = (unsigned int)pEntry->mpReloc;
-        context.mpArena = pArena;
+        const unsigned int nBase = (unsigned int)pEntry->mpReloc;
+        UnfixRefixAtoms* const pCallback = pIterator->mpUnfixRefixAtoms;
+        context.mpArena = pIterator->mpArena;
         context.mpAtomTable = &pIterator->mAtomTable;
         context.mpAtomCallback = &gDefaultRuntimeUnfixRefixAtoms;
-        if (pIterator->mpUnfixRefixAtoms != 0)
-            context.mpAtomCallback = pIterator->mpUnfixRefixAtoms;
+        if (pCallback != 0)
+            context.mpAtomCallback = pCallback;
         context.mnExtraSize = 0;
+        context.mnBase = nBase;
         context.mnSize = pEntry->mnSize;
         context.mnAlignment = pEntry->mnAlign;
         context.mpIterator = pIterator;
-        context.mpExternalArenas = pArena->mpSections->ExternalArenas();
-        context.mpSubrefs = pArena->mpSections->Subreferences();
-        pArena->mpUnfixContext = &context;
-        context.mnFlags = 0;
+        context.mpExternalArenas = pIterator->mpArena->mpSections->ExternalArenas();
+        context.mpSubrefs = pIterator->mpArena->mpSections->Subreferences();
+        pIterator->mpArena->mpUnfixContext = &context;
         context.Serialize(pEntry);
-        if (nAtomIndex != 0)
-            pArena->mpSections->Atoms()->SetAtomTableAndUnfixIt(nAtomIndex, pArena);
-        pArena->mpUnfixContext = 0;
+        if (pAtoms != 0)
+            pIterator->mpArena->mpSections->Atoms()->SetAtomTableAndUnfixIt(pAtoms, pIterator->mpArena);
+        pIterator->mpArena->mpUnfixContext = 0;
         pIterator->AddSizeOffset(context.mnExtraSize);
     }
     return 1;
 }
 
 // --------------------------------------------------------------- Arena::RefixStart
+// The four words the header copy clears together.
+struct ArenaZeroTail { unsigned int m[4]; ArenaZeroTail() { m[0] = 0; m[1] = 0; m[2] = 0; m[3] = 0; } };
+
+__forceinline int IsOffsetAligned(unsigned int nOffset, unsigned int nAlign)
+{
+    int bAligned = 1;
+    if (nAlign > 1)
+        bAligned = (nOffset & (nAlign - 1)) == 0;
+    return bAligned;
+}
+
 // @ 0x011e3780  rw::core::arena::Arena::RefixStart
 unsigned int Arena::RefixStart(ArenaIterator* pIterator)
 {
-    SizeAndAlignment requests[4];
-    const SizeAndAlignment* pDescriptors =
-        (const SizeAndAlignment*)rw_iter_manifest_a(requests, pIterator);
-    for (unsigned int i = 0; i < 4; ++i)
-        pIterator->mRefix.m_descriptors[i] = pDescriptors[i];
-    pIterator->mRefix.Init(&pIterator->mRefix.m_descriptors[0]);
+    pIterator->mRefix.m_descriptors = rw_iter_manifest_a(pIterator);
+    pIterator->mRefix.Init((SizeAndAlignment*)&pIterator->mRefix.m_descriptors);
 
     Arena* pArena = pIterator->mpArena;
-    if (pIterator->mResourceDescriptor[0].mnAlignment > 1
-        && (pIterator->mnOrigOffset & (pIterator->mResourceDescriptor[0].mnAlignment - 1)) != 0
+    if (!IsOffsetAligned(pIterator->mnOrigOffset, pIterator->mResourceDescriptor[0].mnAlignment)
         && (pIterator->mRefix.mpWriteCB != 0 || pIterator->mRefix.mpWriteCBWithData != 0))
         return 0;
 
-    unsigned int nSectionsSize = rw_sections_size_from(pArena->mpSections);
+    const unsigned int nHeaderSize = rw_sections_size_from(pArena->mpSections) + 0x98;
 
+    ArenaHeader header = *(const ArenaHeader*)pArena;
     if (pIterator->mRefix.mpWriteCB == 0 && pIterator->mRefix.mpWriteCBWithData == 0)
         pIterator->mRefix.mpWriteCB = rw_section_manifest_default_alloc;
-
-    ArenaHeader header;
-    memcpy(&header, pArena, sizeof(header));
-    header.mnUsed = pArena->mnNumUsed;
-    header.mnAlignment = pIterator->mResourceDescriptor[0].mnAlignment;
+    pIterator->mnOffset = pIterator->mnOrigOffset;
+    header.mnUsed = header.mnNumUsed;
+    pIterator->mnDictEntry = 0;
+    const SizeAndAlignment* const pSize = pIterator->mResourceDescriptor;
+    header.mnAlignment = pSize->mnAlignment;
     header.mpDict = pIterator->mpDictStart;
     header.mnOffset = pIterator->mnOrigOffset;
-    SizeAndAlignment* pDst = header.mDescriptors;
-    const SizeAndAlignment* pSrc = pIterator->mRefix.m_descriptors;
-    for (unsigned int i = 0; i < 4; ++i)
-        *pDst++ = *pSrc++;
+    *(ResourceDescriptor*)header.mDescriptors = pIterator->mRefix.m_descriptors;
     header.mnZero2c = 0;
     header.mnSectionsSize = 0x98;
     header.mnZero3c = 0;
     header.mnZero40 = 0;
-    header.mnZero84 = 0;
-    header.mnZero88 = 0;
-    header.mnZero8c = 0;
-    header.mnZero90 = 0;
+    *(ArenaZeroTail*)&header.mnZero84 = ArenaZeroTail();
     header.mnZero94 = 0;
 
-    pIterator->mnOffset = pIterator->mnOrigOffset;
-    pIterator->mnDictEntry = 0;
-
-    if (pIterator->mRefix.mpWriteCB != 0)
-        pIterator->mRefix.mpWriteCB(&header, 0x98, 0);
-    else
-        pIterator->mRefix.mpWriteCBWithData(&header, 0x98, 0,
-                                            pIterator->mRefix.mpWriteCBData);
-
+    pIterator->mRefix.Write(&header, sizeof(header), 0);
     pIterator->mnOffset += 0x98;
     pIterator->AccumulateSize(0x98);
-    rw_section_manifest_walk(pArena->mpSections,
-                             pIterator->mnOrigOffset + nSectionsSize + 0x98, pIterator);
+    rw_section_manifest_walk(pArena->mpSections, pIterator->mnOrigOffset + nHeaderSize, pIterator);
     return 1;
 }
 
@@ -734,17 +739,12 @@ unsigned int Arena::RefixStart(ArenaIterator* pIterator)
 unsigned int Arena::RefixNext(ArenaIterator* pIterator)
 {
     Arena* pArena = pIterator->mpArena;
-    unsigned int sizes[4];
-    sizes[0] = 0;
-    sizes[1] = 0;
-    sizes[2] = 0;
-    sizes[3] = 0;
-    ArenaDictEntry* pEntry = 0;
-    unsigned int nIndex = pIterator->mnDictEntry;
+    BaseResources sizes;
+    ArenaDictEntry* pEntry;
+    unsigned int nNext;
 
-    if (ArenaAccumulateNextResource(nIndex, pArena->mpDict,
-                                    &pArena->mpDict[pArena->mnNumUsed], sizes, &pEntry,
-                                    &nIndex) == 0)
+    ArenaDictEntry* const pEnd = pArena->mpDict + pArena->mnNumUsed;
+    if (ArenaAccumulateNextResource(pIterator->mnDictEntry, pArena->mpDict, pEnd, (unsigned int*)&sizes, &pEntry, &nNext) == 0)
     {
         WriteDictionary(pArena, pIterator);
         pIterator->mpArena->mpSections->Subreferences()->RefixData(pIterator);
@@ -752,7 +752,7 @@ unsigned int Arena::RefixNext(ArenaIterator* pIterator)
         return 0;
     }
 
-    pIterator->mnDictEntry = nIndex;
+    pIterator->mnDictEntry = nNext;
     pIterator->mRefix.Serialize(pEntry);
     return 1;
 }
@@ -784,63 +784,68 @@ unsigned int Arena::FixupNext(ArenaIterator* pIterator)
 }
 
 // --------------------------------------------------------------- RefixContextImpl::Serialize
+__forceinline unsigned int AlignOffset(unsigned int nOffset, unsigned int nAlign)
+{
+    if (nAlign > 1)
+    {
+        --nAlign;
+        nOffset = (nOffset + nAlign) & ~nAlign;
+    }
+    return nOffset;
+}
+
 // @ 0x011e2e40  rw::core::arena::RefixContextImpl::Serialize
 void RefixContextImpl::Serialize(ArenaDictEntry* pEntry)
 {
     ArenaIterator* pIterator = Iterator();
-
     unsigned int nTypeIndex = 0;
-    for (;;)
-    {
-        ArenaSectionTypes* pTypes = pIterator->mpArena->mpSections->Types();
-        if (pTypes->mpTypes[nTypeIndex]->mnTypeId == pEntry->mnTypeId)
-            break;
+    while (Iterator()->mpArena->mpSections->Types()->mpTypes[nTypeIndex]->mnTypeId != pEntry->mnTypeId)
         ++nTypeIndex;
-    }
+    ArenaTypeRecord* pType = Iterator()->mpArena->mpSections->Types()->mpTypes[nTypeIndex];
+    pEntry->mnTypeId = pType->mnTypeId;
 
-    ArenaTypeRecord* pType = pIterator->mpArena->mpSections->Types()->mpTypes[nTypeIndex];
-    unsigned int nTypeId = pType->mnTypeId;
-    pEntry->mnTypeId = nTypeId;
-
-    if (nTypeId >= 0x10030 && nTypeId <= 0x1003f)
+    if (!IsBaseResourceType(pEntry->mnTypeId))
     {
-        unsigned int nIndex = nTypeId - 0x1002f;
-        unsigned int nSize = m_sizes[nIndex].mnBase;
-        char* pBase = (char*)mpBaseResources[nIndex] + nSize;
-        char* pAligned = pBase;
-        if (pEntry->mnAlign > 1)
-            pAligned = (char*)(((unsigned int)pBase + pEntry->mnAlign - 1)
-                               & ~(pEntry->mnAlign - 1));
-        memcpy(pAligned, pEntry->mpBase, pEntry->mnSize);
-        m_sizes[nIndex].mnBase = (unsigned int)pAligned + nSize
-                                 + (pEntry->mnSize - (unsigned int)pBase);
-        return;
+        unsigned int nNewOffset = AlignOffset(pIterator->mnOffset, pEntry->mnAlign);
+        pEntry->mpReloc = (void*)nNewOffset;
+        const unsigned int nDelta = nNewOffset - pIterator->mnOffset;
+        pIterator->mnOffset = nNewOffset;
+        pIterator->mResourceDescriptor[0] = SizeAndAlignment((unsigned int)pEntry->mpReloc, pIterator->mResourceDescriptor[0].mnAlignment);
+        void* pData = pEntry->mpBase;
+
+        Write(pData, pEntry->mnSize, nDelta);
+
+        const unsigned int nWritten = pEntry->mnSize;
+        pIterator->mnOffset += nWritten;
+        pIterator->AccumulateSize(nWritten);
+
+        mpBaseObjectPtr = pData;
+        pType->mpRefixCB(pData, pEntry->mpReloc, pIterator);
     }
-
-    unsigned int nNewOffset = pIterator->mnOffset;
-    if (pEntry->mnAlign > 1)
-        nNewOffset = (nNewOffset + pEntry->mnAlign - 1) & ~(pEntry->mnAlign - 1);
-    pEntry->mpReloc = (void*)nNewOffset;
-    unsigned int nOldOffset = pIterator->mnOffset;
-    pIterator->mnOffset = nNewOffset;
-    pIterator->mResourceDescriptor[0].mnBase = (unsigned int)pEntry->mpReloc;
-    unsigned int nDelta = nNewOffset - nOldOffset;
-
-    if (mpWriteCB != 0)
-        mpWriteCB(pEntry->mpBase, pEntry->mnSize, nDelta);
     else
-        mpWriteCBWithData(pEntry->mpBase, pEntry->mnSize, nDelta, mpWriteCBData);
-
-    pIterator->mnOffset += pEntry->mnSize;
-    pIterator->AccumulateSize(pEntry->mnSize);
-
-    mpBaseObjectPtr = pEntry->mpBase;
-    pType->mpRefixCB(pEntry->mpBase, pEntry->mpReloc, pIterator);
+    {
+        unsigned int nIndex = BaseResourceIndex(pEntry->mnTypeId);
+        unsigned int nUsed = m_sizes.m_slots[nIndex].mnBase;
+        unsigned int nBase = (unsigned int)mpBaseResources.m_slots[nIndex] + nUsed;
+        unsigned int nAligned;
+        unsigned int nAlign = pEntry->mnAlign;
+        if (nAlign <= 1)
+            nAligned = nBase;
+        else
+        {
+            --nAlign;
+            nAligned = (nAlign + nBase) & ~nAlign;
+        }
+        unsigned int nPad = nAligned - nBase;
+        if (pEntry->mnSize > 0)
+            memcpy((void*)nAligned, pEntry->mpBase, pEntry->mnSize);
+        m_sizes.m_slots[nTypeIndex].mnBase = pEntry->mnSize + nPad + nUsed;
+    }
 }
 
 // --------------------------------------------------------------- arena::Arena::GetResourceDescriptor
 // @ 0x011e3190
-void Arena::GetResourceDescriptor(SizeAndAlignment* pOut, unsigned int nCount, unsigned int nFlags,
+ResourceDescriptor Arena::GetResourceDescriptor(unsigned int nCount, unsigned int nFlags,
                                   void* pUnused, ArenaSectionList* pManifest,
                                   SizeAndAlignment* pExtra)
 {
@@ -848,7 +853,12 @@ void Arena::GetResourceDescriptor(SizeAndAlignment* pOut, unsigned int nCount, u
 
     if (nFlags == 0)
     {
-        list.Add((SizeAndAlignment*)rw_section_init_descriptor(&list.mSectionA,
+        SectionSlot sectionA;
+        SectionSlot sectionB;
+        SectionSlot sectionC;
+        SectionSlot sectionD;
+
+        list.Add((SizeAndAlignment*)rw_section_init_descriptor(&sectionA,
                                                                pManifest->mnCount));
         for (unsigned int i = 0; i != pManifest->mnCount; ++i)
         {
@@ -857,23 +867,24 @@ void Arena::GetResourceDescriptor(SizeAndAlignment* pOut, unsigned int nCount, u
                 continue;
             unsigned int nTypeId = pSection->mpType->mnTypeId;
             if (nTypeId == 0x10005)
-                list.Add((SizeAndAlignment*)rw_section_init_descriptor(&list.mSectionA, pSection->mnValue));
+                list.Add((SizeAndAlignment*)rw_section_init_descriptor(&sectionA, pSection->mnValue));
             else if (nTypeId == 0x10006)
-                list.Add((SizeAndAlignment*)rw_section_init_table12(&list.mSectionB, pSection->mnValue));
+                list.Add((SizeAndAlignment*)rw_section_init_table12(&sectionB, pSection->mnValue));
             else if (nTypeId == 0x10007)
-                list.Add((SizeAndAlignment*)rw_section_init_table1c(&list.mSectionC));
+                list.Add((SizeAndAlignment*)rw_section_init_table1c(&sectionC));
             else if (nTypeId == 0x10008)
-                list.Add((SizeAndAlignment*)rw_section_init_table0c(&list.mSectionD));
+                list.Add((SizeAndAlignment*)rw_section_init_table0c(&sectionD));
         }
         list.Add(pExtra);
     }
 
-    SizeAndAlignment total[4];
-    total[0].mnBase = nCount * 0x18;
-    total[0].mnAlignment = 4;
-    list.Add(total);
+    {
+        ResourceDescriptor total;
+        total.m_slots[0] = SizeAndAlignment(nCount * 0x18, 4);
+        list.Add((SizeAndAlignment*)&total);
+    }
 
-    memcpy(pOut, list.m_descriptors, sizeof(list.m_descriptors));
+    return *(ResourceDescriptor*)list.m_descriptors;
 }
 
 // --------------------------------------------------------------- atom table singleton

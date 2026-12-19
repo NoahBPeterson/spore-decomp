@@ -5,3 +5,5 @@ slices/s011f21a0/s011f21a0.cpp  ?ElementHashFunction@VertexDescriptor@@SAIEE@Z  
 slices/s011f21a0/s011f21a0.cpp  ?GlobalState_D3D9SetActiveVertexDescriptor@@YIXPAUVertexDescriptor@@@Z  011f2bc0  /vc71 /O2 /MD /Gy /TP
 slices/s011f21a0/s011f21a0.cpp  ?AreEqual@VertexDescriptor@@SAHABU1@0@Z  011f2e70  /vc71 /O2 /MD /Gy /TP
 slices/s011f21a0/s011f21a0.cpp  ?rwg_D3D9FindBestDeclType@@YAHI@Z  011f3070  /vc71 /O2 /MD /Gy /EHsc /TP
+slices/s011f21a0/s011f21a0.cpp  ?Destroy@VertexDescriptor@@SAXPAU1@@Z  011f2d20  /vc71 /O2 /MD /Gy /EHsc /TP
+slices/s011f21a0/s011f21a0.cpp  ?Create@VertexDescriptor@@SAHPAU1@@Z  011f2c00  /vc71 /O2 /MD /Gy /EHsc /TP

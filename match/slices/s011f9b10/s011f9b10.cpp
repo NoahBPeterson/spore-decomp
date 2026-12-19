@@ -205,8 +205,8 @@ void BuildState::Release()
 // @ 0x011f9ba0
 void BuildState::D3D9SetRenderState(u32 state, u32 value, i32 behaviour)
 {
-    u32 slot = (state - 7) >> 5;
-    u32 bit = 1u << ((state - 7) & 0x1f);
+    const i32 bit = 1 << (((i32)state - 7) & 0x1f);
+    const u32 slot = (u32)((i32)state - 7) >> 5;
     m_renderStateDirty[slot] |= bit;
     if (behaviour == 0)
         m_renderStateDynamic[slot] &= ~bit;
@@ -243,68 +243,49 @@ void BuildState::D3D9SetShaderData(u32 id, const void* data, u32 size, u32 align
                                    i32 type, i32 behaviour)
 {
     u32 freeIndex = 0xffffffff;
-    u32 index = 0;
-    if (m_maxShaderData != 0)
+    u32 index;
+    for (index = 0; index < m_maxShaderData; ++index)
     {
-        D3D9ShaderDataInfo* p = m_shaderData;
-        do
+        if (m_shaderData[index].id == 0)
         {
-            if (p->id == 0)
-            {
-                if (index < freeIndex)
-                    freeIndex = index;
-            }
-            else if (p->id == id)
-            {
-                break;
-            }
-            ++index;
-            ++p;
-        } while (index < m_maxShaderData);
+            if (index < freeIndex)
+                freeIndex = index;
+        }
+        else if (m_shaderData[index].id == id)
+            break;
     }
 
     if (index < m_maxShaderData)
     {
-        D3D9ShaderDataInfo* p = &m_shaderData[index];
-        freeIndex = index;
-        if (p->behaviour == 3 || p->behaviour == 4)
+        if (m_shaderData[index].behaviour == 3 || m_shaderData[index].behaviour == 4)
+            m_shaderData[index].buffer = 0;
+        else if (behaviour == 3 || behaviour == 4 || m_shaderData[index].size < (u16)size)
         {
-            p->buffer = 0;
-        }
-        else if (behaviour == 3 || behaviour == 4 || p->size < (u16)size)
-        {
-            ((void (__cdecl*)(void*))g_rwFreeFn)(p->buffer);
-            p->buffer = 0;
+            ((void (__cdecl*)(void*))g_rwFreeFn)(m_shaderData[index].buffer);
+            m_shaderData[index].buffer = 0;
         }
     }
     else
-    {
         index = freeIndex;
-    }
 
-    u32 alignedSize = (size + 3) & ~3u;
     m_softStateDirty |= 8;
+    size = (size + 3) & ~3u;
 
-    D3D9ShaderDataInfo* p = &m_shaderData[index];
     if (behaviour == 3)
-    {
-        p->buffer = (void*)data;
-    }
+        m_shaderData[index].buffer = (void*)data;
     else if (behaviour == 4)
-    {
-        p->buffer = 0;
-    }
+        m_shaderData[index].buffer = 0;
     else
     {
-        if (p->buffer == 0)
-            p->buffer = ((void* (__cdecl*)(u32, u32))g_rwAllocFn)(alignedSize, alignment);
-        memcpy(p->buffer, data, size);
+        if (m_shaderData[index].buffer == 0)
+            m_shaderData[index].buffer = ((void* (__cdecl*)(u32, u32))g_rwAllocFn)(size, alignment);
+        memcpy(m_shaderData[index].buffer, data, size);
     }
-    p->id = id;
-    p->size = (u16)alignedSize;
-    p->alignment = (u16)alignment;
-    p->type = (u16)type;
-    p->behaviour = behaviour;
+    m_shaderData[index].id = id;
+    m_shaderData[index].size = (u16)size;
+    m_shaderData[index].alignment = (u16)alignment;
+    m_shaderData[index].type = (u16)type;
+    m_shaderData[index].behaviour = behaviour;
 }
 
 // 011f9e20 -- record the vertex descriptor and its behaviour; tail-calls the mask update.
@@ -520,25 +501,44 @@ void __fastcall MemBlockFree(void* self)
 }
 
 // 011fa170 -- validate every block of a compiled-state memory block list.
+__forceinline u8* Align16(u8* p)
+{
+    return (u8*)(((u32)p + 15) & ~15u);
+}
+
+// Size and alignment of a block in an arena.
+struct BlockSize
+{
+    u32 m_size;
+    u32 m_alignment;
+    BlockSize() : m_size(0), m_alignment(1) {}
+    BlockSize(const u32& size, const u32& alignment) : m_size(size), m_alignment(alignment) {}
+};
+struct BlockDescriptor
+{
+    BlockSize m_slots[4];
+};
+
 // @ 0x011fa170
 i32 __cdecl MemBlockValidate(u8* base, void* arg)
 {
-    if (base != *(u8**)((u8*)arg + 0x7c))
-        *(u32*)(base + 0xb4) += (u32)(base - *(u32*)((u8*)arg + 0x7c));
-
-    u8* end = *(u8**)(base + 0xb4);
-    u8* p = (u8*)(((u32)base + 0xc7) & ~0xfu);
-    do
-    {
-        u8* blk = (u8*)(((u32)p + 0xf) & ~0xfu);
-        if (FUN_011ed690(blk, arg) == 0)
+    u8* const oldBase = *(u8**)((u8*)arg + 0x7c);
+    if (base != oldBase)
+        *(u32*)(base + 0xb4) += base - oldBase;
+    u8* p = Align16(base + 0xb8);
+    u8* const end = *(u8**)(base + 0xb4);
+    do {
+        p = Align16(p);
+        const u8* const block = p;
+        if (FUN_011ed690(p, arg) == 0)
             return 0;
-        p = blk + *(u32*)blk;
-        if (*(u32*)(blk + 8) & 0x200000)
-        {
+        BlockDescriptor d;
+        d.m_slots[0] = BlockSize(*(const u32*)p, 16);
+        p += d.m_slots[0].m_size;
+        if ((*(const u32*)(block + 8) & 0x200000) != 0) {
             if (FUN_011f94f0(p, arg) == 0)
                 return 0;
-            p += *(u32*)p;
+            p += *(const u32*)p;
         }
     } while (p < end);
     return 1;

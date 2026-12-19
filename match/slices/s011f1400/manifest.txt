@@ -4,3 +4,4 @@
 slices/s011f1400/s011f1400.cpp  ?D3D9ClearDirtyFlags@GlobalState@graphics@rw@@SAXXZ  011f1b20  /vc71 /O2 /MD /Gy /EHsc /TP
 slices/s011f1400/s011f1400.cpp  ?D3D9RasterDispatch@GlobalState@graphics@rw@@SAXXZ  011f18b0  /vc71 /O2 /MD /Gy /EHsc /TP
 slices/s011f1400/s011f1400.cpp  ?D3D9PaletteDispatch@GlobalState@graphics@rw@@SAXXZ  011f1900  /vc71 /O2 /MD /Gy /EHsc /TP
+slices/s011f1400/s011f1400.cpp  ?Dispatch@GlobalState@graphics@rw@@SAXXZ  011f1c20  /vc71 /O2 /MD /Gy /EHsc /TP
