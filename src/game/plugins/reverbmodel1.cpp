@@ -82,6 +82,7 @@ namespace rw {
 namespace audio {
 namespace core {
 struct RevObj {
+    int    F_920(float*, int*, float);   // 0x01139920
     int    F_9e0(int, float);        // 0x011399e0
     int    F_d60(float*);            // 0x01139d60 (returns 1 in eax)
     RevObj* F_e10();                 // 0x01139e10
@@ -102,7 +103,7 @@ extern "C" const float g_tab014b23e0[];                // 0x014b23e0
 
 // @ 0x01139920
 namespace rw { namespace audio { namespace core {
-int __stdcall FUN_01139920(float* src, int* out, float f)
+int RevObj::F_920(float* src, int* out, float f)
 {
     int i = 0;
     out[5] = 0;
@@ -263,111 +264,178 @@ void RevObj::F_f20()
 }
 }}}  // namespace rw::audio::core
 
+extern "C" void __cdecl _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
+namespace rw { namespace audio { namespace core {
+struct ReverbSystem_01139fe0 {
+    char mPad00[0xc0];
+    float mfSampleRate;              // +0xc0
+};
+struct ReverbDelay_01139fe0 {
+    char mPad00[0x28];
+    int mnDelay;                     // +0x28
+    char mPad2c[0x10];
+    bool Resize(int samples);        // 0x0114d840
+    void SetDelay(int samples);      // 0x0114d9d0
+};
+struct ReverbComb_01139fe0 {
+    char mPad00[0x24];
+    void SetGains(float a, float b, float c, float d);   // 0x0114dcb0
+};
+struct ReverbAllPass_01139fe0 {
+    char mPad00[0x18];
+    void SetGains(float gain, float damping);   // 0x0114e210
+};
+struct ReverbModel_01139fe0 {
+    char mPad00[0x21];
+    unsigned char mnChannels;        // +0x21
+    char mPad22[6];
+    float mfDecayTime;               // +0x28
+    int mnField2c;
+    float mfRoomSize;                // +0x30
+    int mnField34;
+    float mfDamping;                 // +0x38
+    int mnField3c;
+    ReverbAllPass_01139fe0 mAllPasses[3];   // +0x40
+    ReverbDelay_01139fe0 mAllPassDelays[3]; // +0x88
+    char mPad13c[0x18];
+    float mfLastRate;                // +0x154
+    float mfLastDecayTime;           // +0x158
+    float mfLastRoomSize;            // +0x15c
+    float mfLastDamping;             // +0x160
+    float mTimes[6];                 // +0x164
+    int mDelays[6];                  // +0x17c
+    int mField194[6];                // +0x194
+    float mDampingGains[6];          // +0x1ac
+    float mDecayGains[6];            // +0x1c4
+    ReverbComb_01139fe0 mCombs[6];          // +0x1dc
+    ReverbDelay_01139fe0 mCombDelays[6];    // +0x2b4
+    float mAllPassGains[3];          // +0x41c
+    int mAllPassLengths[3];          // +0x428
+    float mfAllPassDamping;          // +0x434
+    bool mbInitialized;              // +0x438
+    unsigned char mnAllPasses;       // +0x439
+    int SetDamping(float* gains, float rate);               // 0x011399e0
+    int SetDecay(float* gains);                             // 0x01139d60
+    void SetLatency();                                      // 0x01139f20
+};
+}}}
+#include "sse_helpers.h"
 // @ 0x01139fe0
 namespace rw { namespace audio { namespace core {
+static inline void ClampRoomSize_01139fe0(float& size)
+{
+    if (size > 83.3f)
+        size = 83.3f;
+    else if (size < 2.0f)
+        size = 2.0f;
+}
+static __forceinline bool UpdateCombs_01139fe0(ReverbModel_01139fe0* reverb)
+{
+    for (int i = 0; i < 6; ++i) {
+        const int length = reverb->mDelays[i] + 3;
+        reverb->mCombs[i].SetGains(-reverb->mDampingGains[i], -reverb->mDecayGains[i], -reverb->mDampingGains[i], 0.16666667f);
+        if (reverb->mCombDelays[i].mnDelay != reverb->mDelays[i] + 1) {
+            if (!reverb->mCombDelays[i].Resize(length))
+                return false;
+            reverb->mCombDelays[i].SetDelay(reverb->mDelays[i] + 1);
+        }
+    }
+    return true;
+}
+static __forceinline bool UpdateAllPasses_01139fe0(ReverbModel_01139fe0* reverb)
+{
+        for (int i = 0; i < reverb->mnAllPasses; ++i) {
+            reverb->mAllPasses[i].SetGains(reverb->mAllPassGains[i], reverb->mfAllPassDamping);
+            if (!reverb->mAllPassDelays[i].Resize(reverb->mAllPassLengths[i] + 2))
+                return false;
+            reverb->mAllPassDelays[i].SetDelay(reverb->mAllPassLengths[i]);
+        }
+    return true;
+}
 int RevObj::F_fe0(void* sys)
 {
-    void* p = this;
-    float sr = A<float>(sys, 0xc0);
-    float g = A<float>(p, 0x30);
-    int* pi;
-    int* q;
-    int b3 = 0;
-    int b4 = 0;
-    float fVar1 = sr;
-    if (g == A<float>(p, 0x15c)) {
-        if (sr == A<float>(p, 0x154)) {
-            if (A<float>(p, 0x38) != A<float>(p, 0x160))
-                F_9e0((int)((char*)p + 0x1ac), sr);
-            F_d60((float*)((char*)p + 0x1c4));
-        } else {
-            extern int __stdcall FUN_01139920(float*, int*, float);
-            FUN_01139920((float*)((char*)p + 0x164), (int*)((char*)p + 0x17c), sr);
-            F_9e0((int)((char*)p + 0x1ac), sr);
-            F_d60((float*)((char*)p + 0x1c4));
-            b3 = true;
+    ReverbModel_01139fe0* const reverb = (ReverbModel_01139fe0*)this;
+    int resized = 0;
+    int rateChanged = 0;
+    const float rate = ((ReverbSystem_01139fe0*)sys)->mfSampleRate;
+    if (reverb->mfRoomSize != reverb->mfLastRoomSize) {
+        float* const times = reverb->mTimes;
+        ClampRoomSize_01139fe0(reverb->mfRoomSize);
+        float low = reverb->mfRoomSize * 0.8f;
+        float high = low * 1.5f;
+        if (high > 100.0f) {
+            low = 66.666664f;
+            high = 100.0f;
+            reverb->mfRoomSize = 83.333328f;
         }
+        const float step = (high - low) * 0.2f;
+        float time = low;
+        times[0] = time;
+        time += step;
+        times[1] = time;
+        time += step;
+        times[2] = time;
+        time += step;
+        times[3] = time;
+        time += step;
+        times[4] = time;
+        times[5] = high;
+        F_920(times, reverb->mDelays, rate);
+        reverb->SetDamping(reverb->mDampingGains, rate);
+        reverb->SetDecay(reverb->mDecayGains);
+        resized = 1;
+    } else if (rate != reverb->mfLastRate) {
+        F_920(reverb->mTimes, reverb->mDelays, rate);
+        reverb->SetDamping(reverb->mDampingGains, rate);
+        reverb->SetDecay(reverb->mDecayGains);
+        rateChanged = 1;
+    } else if (reverb->mfDamping != reverb->mfLastDamping) {
+        reverb->SetDamping(reverb->mDampingGains, rate);
+        reverb->SetDecay(reverb->mDecayGains);
     } else {
-        if (g > 83.3f) A<float>(p, 0x30) = 83.3f;
-        else if (g < 2.0f) A<float>(p, 0x30) = 2.0f;
-        g = A<float>(p, 0x30) * 0.8f;
-        float hi = g * 1.5f;
-        if (hi > 100.0f) { g = 66.666664f; hi = 100.0f; A<float>(p, 0x30) = 83.333328f; }
-        float step = (hi - g) * 0.2f;
-        A<float>(p, 0x164) = g;
-        A<float>(p, 0x168) = step + g;
-        A<float>(p, 0x16c) = (step + g) + step;
-        A<float>(p, 0x170) = ((step + g) + step) + step;
-        A<float>(p, 0x174) = (((step + g) + step) + step) + step;
-        A<float>(p, 0x178) = hi;
-        extern int __stdcall FUN_01139920(float*, int*, float);
-        FUN_01139920((float*)((char*)p + 0x164), (int*)((char*)p + 0x17c), sr);
-        F_9e0((int)((char*)p + 0x1ac), sr);
-        F_d60((float*)((char*)p + 0x1c4));
-        b4 = true;
+        reverb->SetDecay(reverb->mDecayGains);
     }
-    pi = (int*)((char*)p + 0x17c);
-    for (int i = 0; i < 6; i++, pi++) {
-        // pi[0xc] loaded as float bits and negated with a sign flip (x87 fchs), so a NaN keeps
-        // its payload and only the sign changes -- unlike an SSE 0.0-x.
-        int g1bits = A<int>((char*)p, 0x1ac + i * 4) ^ 0x80000000;
-        float g1 = *(float*)&g1bits;
-        int g2bits = pi[0x12] ^ 0x80000000;
-        float g2 = *(float*)&g2bits;
-        ((CombFilter*)((char*)p + 0x1dc + i * 0x24))->SetGains(
-            g1, g2, g1, 0.16666667f);
-        DelayLine* dl = (DelayLine*)((char*)p + 0x2b4 + i * 0x3c);
-        if (A<int>((char*)p + 0x2b4 + i * 0x3c, 0x28) != *pi + 1) {
-            if (dl->Resize(*pi + 3) == 0) return 0;
-            dl->Reset(*pi + 1);
-        }
-    }
-    fVar1 = sr;
-    if (A<char>(p, 0x438) == 0 || b3) {
-        char c = A<char>(p, 0x21);
-        if (c == 1) {
-            A<u8>(p, 0x439) = 1;
-            A<float>(p, 0x41c) = 0.69999999f;
-            A<int>(p, 0x428) = _mm_cvtss_si32(_mm_load_ss(&(fVar1 = fVar1 * 0.006f)));
-        } else if (c == 2 || c == 4) {
-            A<float>(p, 0x41c) = 0.63f;
-            A<u8>(p, 0x439) = 2;
-            A<float>(p, 0x420) = 0.77777779f;
-            A<int>(p, 0x428) = _mm_cvtss_si32(_mm_load_ss(&(fVar1 = sr * 0.006666667f)));
-            fVar1 = sr * 0.0053999997f;
-            A<int>(p, 0x42c) = _mm_cvtss_si32(_mm_load_ss(&fVar1));
+    if (UpdateCombs_01139fe0(reverb)) {
+        if (reverb->mbInitialized && rateChanged != 1) {
+            if (resized) {
+                for (int i = 0; i < reverb->mnAllPasses; ++i)
+                    reverb->mAllPassDelays[i].SetDelay(reverb->mAllPassLengths[i]);
+            }
         } else {
-            A<float>(p, 0x41c) = 0.63f;
-            A<u8>(p, 0x439) = 3;
-            fVar1 = sr * 0.006666667f;
-            A<int>(p, 0x428) = _mm_cvtss_si32(_mm_load_ss(&fVar1));
-            A<float>(p, 0x420) = 0.69999999f;
-            A<float>(p, 0x424) = 0.77777779f;
-            fVar1 = sr * 0.006f;
-            A<int>(p, 0x42c) = _mm_cvtss_si32(_mm_load_ss(&fVar1));
-            fVar1 = sr * 0.0053999997f;
-            A<int>(p, 0x430) = _mm_cvtss_si32(_mm_load_ss(&fVar1));
+            if (reverb->mnChannels == 1) {
+            reverb->mnAllPasses = 1;
+            _ReadWriteBarrier();
+            reverb->mAllPassGains[0] = 0.7f;
+            reverb->mAllPassLengths[0] = SseRoundToInt(rate * 0.006f);
+            } else if (reverb->mnChannels == 2 || reverb->mnChannels == 4) {
+            reverb->mnAllPasses = 2;
+            reverb->mAllPassGains[0] = 0.63f;
+            reverb->mAllPassLengths[0] = SseRoundToInt(rate * 0.006666667f);
+            reverb->mAllPassGains[1] = 0.77777779f;
+            reverb->mAllPassLengths[1] = SseRoundToInt(rate * 0.0054f);
+            } else {
+            reverb->mnAllPasses = 3;
+            reverb->mAllPassGains[0] = 0.63f;
+            reverb->mAllPassLengths[0] = SseRoundToInt(rate * 0.006666667f);
+            _ReadWriteBarrier();
+            reverb->mAllPassGains[1] = 0.7f;
+            reverb->mAllPassLengths[1] = SseRoundToInt(rate * 0.006f);
+            reverb->mAllPassGains[2] = 0.77777779f;
+            reverb->mAllPassLengths[2] = SseRoundToInt(rate * 0.0054f);
+            }
+            if (!UpdateAllPasses_01139fe0(reverb))
+                return 0;
+            reverb->mbInitialized = true;
         }
-        q = (int*)((char*)p + 0x428);
-        for (int i = 0; i < (int)A<u8>(p, 0x439); i++, q++) {
-            ((::AllPassFilter_s0114_e210*)((char*)p + 0x40 + i * 0x18))->FUN_0114e210(
-                A<float>(p, 0x41c + i * 4), A<float>(p, 0x434));
-            DelayLine* dl = (DelayLine*)((char*)p + 0x88 + i * 0x3c);
-            if (dl->Resize(*q + 2) == 0) return 0;
-            dl->Reset(*q);
-        }
-        A<char>(p, 0x438) = 1;
-    } else if (b4) {
-        q = (int*)((char*)p + 0x428);
-        for (int i = 0; i < (int)A<u8>(p, 0x439); i++, q++)
-            ((DelayLine*)((char*)p + 0x88 + i * 0x3c))->Reset(*q);
+        reverb->mfLastDecayTime = reverb->mfDecayTime;
+        reverb->mfLastRate = rate;
+        reverb->mfLastRoomSize = reverb->mfRoomSize;
+        reverb->mfLastDamping = reverb->mfDamping;
+        reverb->SetLatency();
+        return 1;
     }
-    A<float>(p, 0x158) = A<float>(p, 0x28);
-    A<float>(p, 0x154) = sr;
-    A<float>(p, 0x15c) = A<float>(p, 0x30);
-    A<float>(p, 0x160) = A<float>(p, 0x38);
-    F_f20();
-    return 1;
+    return 0;
 }
 }}}  // namespace rw::audio::core
 
