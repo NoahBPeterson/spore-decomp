@@ -2606,6 +2606,7 @@ struct cGalaxyGameEntryUIStateMachine_s00de_d5a0 {  // PDB candidate: SP::cGalax
     void PickStarForEditorToGameFlow(uint32_t nID, int32_t nMode);  // 0x00ded920
     bool SetLayout(const wchar_t* pLayoutName);                     // 0x00dedda0
     void TearDownUI();                                              // 0x00dee2a0
+    void PickPlanet(const void* pKey);                              // 0x00df0830 (stub there is still FUN_00df0830)
 };
 struct MenuTextKey {
     uint32_t mTable;
@@ -2970,9 +2971,12 @@ public:
     void ShowPanel();  // 0x00df0280 (SP::cGalaxyGameEntryUIStateMachine::ShowPanel)
     __declspec(noinline) void SetCurrentState(int32_t state);  // 0x00df0670 (SP::cGalaxyGameEntryUIStateMachine::SetCurrentState)
     void FUN_00df0980();  // 0x00df0980 (SP::cGalaxyGameEntryUIStateMachine::FUN_00df0980)
+    bool FUN_00df09a0(uint32_t messageID, void* pMessage);  // 0x00df09a0
 
     uint8_t              pad000[8];                          // +0x00 .. +0x07
     cGalaxyStateMachine* mpStateMachine;                     // +0x08
+    uint8_t              pad00c[4];                          // +0x0c
+    bool                 mbPendingReset;                     // +0x10
 };
 }
 // ---- items of slice s00df0280 end
@@ -14796,9 +14800,48 @@ void __thiscall SP::cGalaxyGameEntryUIStateMachine_s00df_0280::FUN_00df0980()
     ((cGalaxyGameEntryUIStateMachine_s00de_d5a0*)mpStateMachine)->TearDownUI();
 }
 
+struct RefObject_df09a0 {
+    virtual void AddRef();
+    virtual void Release();
+};
+struct RefPtr_df09a0 {
+    RefObject_df09a0* mpObject;
+    RefPtr_df09a0() : mpObject(0) {}
+    ~RefPtr_df09a0()
+    {
+        if (mpObject)
+            mpObject->Release();
+    }
+};
+struct PlanetPickMessage_df09a0 {
+    uint8_t pad00[0x10];
+    uint32_t mKey[3];       // +0x10 resource key
+    bool mbHandled;         // +0x1c
+};
+
 // @ 0x00df09a0
-void __cdecl FUN_00df09a0()
+bool SP::cGalaxyGameEntryUIStateMachine_s00df_0280::FUN_00df09a0(uint32_t messageID, void* pMessage)
 {
+    switch (messageID) {
+    case 0x5120263:
+        mbPendingReset = true;
+        return true;
+    case 0x3b60b3ad: {
+        // retail builds (and conditionally releases) an empty ref-pointer temporary on the null arm
+        PlanetPickMessage_df09a0* msg = !pMessage ? (PlanetPickMessage_df09a0*)RefPtr_df09a0().mpObject
+                                                  : (PlanetPickMessage_df09a0*)pMessage;
+        if (msg && !msg->mbHandled)
+            ((cGalaxyGameEntryUIStateMachine_s00de_d5a0*)mpStateMachine)->PickPlanet(msg->mKey);
+        return true;
+    }
+    case 0x99eda4cd: {
+        cGalaxyGameEntryUIStateMachine_s00de_d5a0* machine = (cGalaxyGameEntryUIStateMachine_s00de_d5a0*)mpStateMachine;
+        if (machine && machine->mFlowState != 0)
+            machine->ShowPlanetModel();
+        return true;
+    }
+    }
+    return false;
 }
 
 // @ 0x00df0a40
