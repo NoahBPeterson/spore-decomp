@@ -123,37 +123,48 @@ void hkBvTreeAgent::warpTime(float oldTime, float newTime, hkCollisionInput& inp
 	}
 }
 
+typedef hkCollisionAgent* (*hkAgentCreateFunc)(const hkCdBody&, const hkCdBody&, const hkCollisionInput&, hkContactMgr*);
+
+static __forceinline hkAgentCreateFunc GetCreateFunc(const hkCdBody& bodyA, const hkCdBody& bodyB, const hkCollisionInput& input)
+{
+	const hkCollisionDispatcher* const dispatcher = (const hkCollisionDispatcher*)input.m_dispatcher;
+	const int typeA = bodyA.m_shape->getType();
+	const int typeB = bodyB.m_shape->getType();
+	const uint8_t (*const table)[32] = input.m_createPredictiveAgents ? dispatcher->m_agent2TypesPred : dispatcher->m_agent2Types;
+	return (hkAgentCreateFunc)dispatcher->m_agent2Func[table[typeA][typeB]].m_createFunc;
+}
+
+// The collection filter is the first base of the filter object, so its test is virtual slot 0.
+class hkShapeCollectionFilterView
+{
+public:
+	virtual hkBool isCollisionEnabled(const hkCollisionInput& input, const hkCdBody& bodyA, const hkCdBody& bodyB, const hkShapeCollection& container, unsigned int key) const = 0;
+};
+
 // @ 0x010e1e00
 void hkBvTreeAgent::updateShapeCollectionFilter(const hkCdBody& bodyA, const hkCdBody& bodyB, const hkCollisionInput& input)
 {
-	const hkShapeCollection* container = static_cast<const hkBvTreeShape*>(bodyB.m_shape)->m_shapeCollection;
-	for (int i = 0; i < m_collisionPartners.m_size; ++i)
+	const hkShapeCollection* const container = static_cast<const hkBvTreeShape*>(bodyB.m_shape)->m_shapeCollection;
+	for (int i = 0; i < m_collisionPartners.m_size; i++)
 	{
-		hkShapeBuffer shapeBuffer;
-		unsigned int key = m_collisionPartners.m_data[i].m_key;
-		const hkShape* childShape = container->getChildShape(key, &shapeBuffer);
-
+		__declspec(align(16)) hkShapeBuffer shapeBuffer;
 		hkCdBody childBody;
+		const hkShape* const childShape = container->getChildShape(m_collisionPartners.m_data[i].m_key, &shapeBuffer);
 		childBody.m_parent = &bodyB;
 		childBody.m_motion = bodyB.m_motion;
 		childBody.m_shapeKey = m_collisionPartners.m_data[i].m_key;
 		childBody.m_shape = childShape;
 
-		hkBool enabled = input.m_filter->isCollisionEnabled(input, bodyA, bodyB, *container, m_collisionPartners.m_data[i].m_key);
-		hkCollisionAgent* nullAgent;
-		if (enabled)
+		hkCollisionAgent* agent;
+		if (((const hkShapeCollectionFilterView*)input.m_filter)->isCollisionEnabled(input, bodyA, bodyB, *container, m_collisionPartners.m_data[i].m_key))
 		{
-			hkCollisionAgent* agent = m_collisionPartners.m_data[i].m_collisionAgent;
-			nullAgent = hkNullAgent_getNullAgent();
-			if (agent == nullAgent)
+			agent = m_collisionPartners.m_data[i].m_collisionAgent;
+			if (agent == hkNullAgent_getNullAgent())
 			{
-				hkContactMgr* mgr = m_contactMgr;
-				hkCollisionDispatcher* dispatcher = (hkCollisionDispatcher*)input.m_dispatcher;
-				int typeA = bodyA.m_shape->getType();
-				int typeB = childBody.m_shape->getType();
-				const uint8_t (*table)[32] = input.m_createPredictiveAgents ? dispatcher->m_agent2TypesPred : dispatcher->m_agent2Types;
-				hkCollisionAgent* created = dispatcher->m_agent2Func[table[typeA][typeB]].m_createFunc(bodyA, childBody, input, mgr);
-				m_collisionPartners.m_data[i].m_collisionAgent = created;
+				hkContactMgr* const mgr = m_contactMgr;
+				const hkAgentCreateFunc create = GetCreateFunc(bodyA, childBody, input);
+				hkBvAgentEntryInfo* const entry = &m_collisionPartners.m_data[i];
+				entry->m_collisionAgent = create(bodyA, childBody, input, mgr);
 			}
 			else
 			{
@@ -162,12 +173,11 @@ void hkBvTreeAgent::updateShapeCollectionFilter(const hkCdBody& bodyA, const hkC
 		}
 		else
 		{
-			hkCollisionAgent* agent = m_collisionPartners.m_data[i].m_collisionAgent;
-			nullAgent = hkNullAgent_getNullAgent();
-			if (agent != nullAgent)
+			agent = m_collisionPartners.m_data[i].m_collisionAgent;
+			if (agent != hkNullAgent_getNullAgent())
 			{
 				agent->cleanup();
-				hkBvAgentEntryInfo* entry = &m_collisionPartners.m_data[i];
+				hkBvAgentEntryInfo* const entry = &m_collisionPartners.m_data[i];
 				entry->m_collisionAgent = hkNullAgent_getNullAgent();
 			}
 		}
