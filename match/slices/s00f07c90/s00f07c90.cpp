@@ -460,10 +460,8 @@ bool IsCounterValid(RecDB* a, int counter)
 // @ 0x00f08550
 bool SameDayEntries(RecDB* a, int j, int i)
 {
-    for (int off = 0; off < 0x154; off += 0x44) {
-        Rec* r3 = (Rec*)(((Day*)(a->days + i * 0x4e0))->alt.begin + off);
-        Rec* r2 = (Rec*)(((Day*)(a->days + j * 0x4e0))->alt.begin + off);
-        if (!r2->sub.Same(&r3->sub))
+    for (int n = 0; n < 5; ++n) {
+        if (!Days(a)[j].m_alternates[n].sub.Same(&Days(a)[i].m_alternates[n].sub))
             return false;
     }
     return true;
