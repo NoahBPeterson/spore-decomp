@@ -184,7 +184,7 @@ struct PirateRaidPlunderEvent {
 struct PirateRaidAllyEvent {
     virtual void vf0();
     uint64 mTimeSinceLastRaidMSec;                            // +0x08 (vptr + 4 bytes padding)
-    double GetEventFrequency(uint64 deltaMs);                 // 0x0100f600
+    float  GetEventFrequency(uint64 deltaMs);                 // 0x0100f600
 };
 
 struct HappinessDisasterEvent {
@@ -377,28 +377,17 @@ float SP::PirateRaidPlunderEvent::GetEventFrequency(uint64 deltaMs)
 
 // ===========================================================================================
 // @ 0x0100f600
-double SP::PirateRaidAllyEvent::GetEventFrequency(uint64 deltaMs)
+float SP::PirateRaidAllyEvent::GetEventFrequency(uint64 deltaMs)
 {
     mTimeSinceLastRaidMSec += deltaMs;
-    float fRate = 0.0f;
-    Property* p;
-    cPropertyList* pTuning = gSimUniverse->mpTuning;
-    if (pTuning && pTuning->GetProperty(0x39620ae, &p) && p->mType == 13)
-        fRate = *p->GetFloat();
-    if ((double)(fRate * 1000.0f) < (double)mTimeSinceLastRaidMSec) {
-        SpaceGameData* pData = ((SpaceGame*)SpaceGameGet())->mpData;
-        IntVector* pNouns = &pData->mList18;
-        if (pNouns->mpBegin != pNouns->mpEnd) {
-            fRate = 0.0f;
-            pTuning = gSimUniverse->mpTuning;
-            if (pTuning && pTuning->GetProperty(0x39620a6, &p) && p->mType == 13)
-                fRate = *p->GetFloat();
+    if (GetTuning(0x39620ae) * 1000.0f < mTimeSinceLastRaidMSec) {
+        const IntVector& allies = ((SpaceGame*)SpaceGameGet())->mpData->mList18;
+        if (allies.mpBegin != allies.mpEnd) {
+            float rate = 0.0f;
+            ReadTuning(0x39620a6, rate);
             if (((SpaceGame*)SpaceGameGet())->mFlags.Test(9))
-                fRate = ((SpaceGame*)SpaceGameGet())->GetRaidSpeedFactor(9) * fRate;
-            double dRadius = ((cTerrainEditor*)NounManager())->GetCurrentTerrainSphere()->GetRadius(0xc42edf05);
-            double dScale = dRadius * fRate;
-            if (0.0 < dScale)
-                return (float)(1.0 - exp((double)deltaMs / dScale * -0.000301030028f));
+                rate *= ((SpaceGame*)SpaceGameGet())->GetRaidSpeedFactor(9);
+            return ChanceFromRatio(deltaMs * 0.001f, rate * ((cTerrainEditor*)NounManager())->GetCurrentTerrainSphere()->GetRadius(0xc42edf05));
         }
     }
     return 0.0f;
