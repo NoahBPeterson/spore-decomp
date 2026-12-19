@@ -108,44 +108,45 @@ uint __cdecl FUN_011fcd10(byte* param_1, byte* param_2) {
 // Intersects the letter list at param_1 with the candidate string param_2,
 // accumulating the matched masks in param_1+0xa0 and returning the mask of the
 // letters that matched a different payload.
+// A shader's list of constants: one type letter per constant and a parallel value.
+struct ConstantListu0
+{
+    byte m_types[0x20];
+    uint m_values[0x20];
+    uint m_mask;
+};
+
 uint __cdecl FUN_011fce20(byte* param_1, byte* param_2) {
-    byte* pbVar3 = param_2;
-    byte bVar4 = *param_1;
-    uint uVar8 = 0;
-    byte* pbVar7 = param_1 + 1;
-    if (*param_2 != 0) {
-        byte* param_2b = param_1 + 0x20;
-        uint local_4 = 0;
+    ConstantListu0* const list = (ConstantListu0*)param_1;
+    const ConstantListu0* const other = (const ConstantListu0*)param_2;
+    uint mask = 0;
+    const byte* types = list->m_types;
+    byte type = *types++;
+    if (other->m_types[0] != 0) {
+        const uint* value = list->m_values;
+        uint changed = 0;
         do {
-            uint uVar5 = *(uint*)(0x171b538 + (uint)bVar4 * 4);
-            if (uVar5 != 0) {
-                uVar8 = uVar8 | uVar5;
-                int iVar6 = 0;
-                byte bVar2 = *pbVar3;
-                while (bVar4 != bVar2 && bVar2 != 0) {
-                    int iVar1 = iVar6 + 1;
-                    iVar6 = iVar6 + 1;
-                    bVar2 = pbVar3[iVar1];
-                }
-                if (pbVar3[iVar6] == 0 || *(int*)param_2b != *(int*)(pbVar3 + iVar6 * 4 + 0x20)) {
-                    local_4 = local_4 | uVar5;
-                }
+            const uint bit = g_171b538[type];
+            if (bit != 0) {
+                mask |= bit;
+                int i = 0;
+                while (type != other->m_types[i] && other->m_types[i] != 0)
+                    ++i;
+                if (other->m_types[i] == 0 || *value != other->m_values[i])
+                    changed |= bit;
             }
-            bVar4 = *pbVar7;
-            param_2b = param_2b + 4;
-            pbVar7 = pbVar7 + 1;
-        } while (bVar4 != 0);
-        *(uint*)(param_1 + 0xa0) = uVar8;
-        return local_4;
+            ++value;
+            type = *types++;
+        } while (type != 0);
+        list->m_mask = mask;
+        return changed;
     }
     do {
-        uint uVar5 = (uint)bVar4;
-        bVar4 = *pbVar7;
-        uVar8 = uVar8 | *(uint*)(0x171b538 + uVar5 * 4);
-        pbVar7 = pbVar7 + 1;
-    } while (bVar4 != 0);
-    *(uint*)(param_1 + 0xa0) = uVar8;
-    return uVar8;
+        mask |= g_171b538[type];
+        type = *types++;
+    } while (type != 0);
+    list->m_mask = mask;
+    return mask;
 }
 
 void __cdecl FUN_011fca60(float* out, const float* in);
