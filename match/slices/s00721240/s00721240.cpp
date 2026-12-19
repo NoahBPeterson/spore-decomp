@@ -401,39 +401,6 @@ found:
     *(HashFind*)out = r;
 }
 
-// @ 0x00721a80
-void ChartHash::InsertF(int* out, float* key)
-{
-    uint32_t h = HashVec(key);
-    uint32_t cap = mCapacity;
-    uint32_t b = h % cap;
-    FChartNode** slot = (FChartNode**)&mBuckets[b];
-    FChartNode* n = *slot;
-    while (n != 0) {
-        if (key[0] == n->kx && key[1] == n->ky && key[2] == n->kz) {
-            out[0] = (int)n;
-            *((unsigned char*)out + 8) = 0;
-            out[1] = (int)slot;
-            return;
-        }
-        n = n->next;
-    }
-    FChartNode* nn = (FChartNode*)EASTL_allocator_allocate(0x14, "Graphics", 0, 0,
-        "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
-    if (nn != 0) {
-        nn->kx = key[0]; nn->ky = key[1]; nn->kz = key[2]; nn->f0c = *(int*)((char*)key + 0xc);
-    }
-    nn->next = 0;
-    b = h % mCapacity;
-    slot = (FChartNode**)&mBuckets[b];
-    nn->next = *slot;
-    *slot = nn;
-    mCount++;
-    out[0] = (int)nn;
-    *((unsigned char*)out + 8) = 1;
-    out[1] = (int)slot;
-}
-
 // @ 0x00721bb0
 void ChartHash::FindI(int* out, int* key)
 {
@@ -656,3 +623,97 @@ void Vec34::Insert(Elem34* pos, const Elem34* val)
         mpBegin = newBuf;
     }
 }
+
+// ---------------------------------------------------------------------------
+// 0x00721a80: the same code as 0x00721a80, for the type used here.
+// ---------------------------------------------------------------------------
+inline void* operator new(unsigned int, void* p) { return p; }
+namespace port_00721a80 {
+void* __cdecl Allocate(unsigned nSize, const char* pName, int nFlags, unsigned nDebugFlags, const char* pFile, int nLine); // 0x00f473a0
+extern const char kAllocatorName[];
+extern const char kAllocatorFile[];                                 // 0x013ebb38
+inline void* operator new(unsigned, void* p) { return p; }
+struct Key {
+    float x;
+    float y;
+    float z;
+    Key(const Key& k) : x(k.x), y(k.y), z(k.z) {}
+};
+struct Value {
+    Key first;
+    int second;                     // +0x0c
+};
+struct Node {
+    Value mValue;
+    Node* mpNext;                   // +0x10
+};
+struct Iterator {
+    Node*  mpNode;
+    Node** mpBucket;
+    Iterator(Node* pNode, Node** pBucket) : mpNode(pNode), mpBucket(pBucket) {}
+};
+struct Result {
+    Iterator first;
+    bool     second;
+    Result(Node* pNode, Node** pBucket, bool b) : first(pNode, pBucket), second(b) {}
+};
+struct Rehash {
+    bool     first;
+    unsigned second;
+};
+struct RehashPolicy {
+    Rehash GetRehashRequired(unsigned nBucketCount, unsigned nElementCount, unsigned nElementAdd) const; // 0x00921440
+};
+static inline bool operator==(const Key& a, const Key& b) { return a.x == b.x && a.y == b.y && a.z == b.z; }
+struct KeyHash { unsigned operator()(const Key& k) const; };       // 0x00720590
+struct Tag {};
+// eastl::hashtable
+struct IndexTable {
+    char         mnData00[2];
+    KeyHash      mHash;             // +0x02
+    char         mnData03;
+    Node**       mpBucketArray;     // +0x04
+    unsigned     mnBucketCount;     // +0x08
+    unsigned     mnElementCount;    // +0x0c
+    RehashPolicy mRehashPolicy;     // +0x10
+    Node* DoFindNode(Node* pNode, const Key& k) const
+    {
+        for (; pNode; pNode = pNode->mpNext) {
+            if (k == pNode->mValue.first)
+                return pNode;
+        }
+        return 0;
+    }
+    Node* DoAllocateNode(const Value& value)
+    {
+        Node* const pNode = (Node*)Allocate(sizeof(Node), kAllocatorName, 0, 0, kAllocatorFile, 0xd1);
+        if (pNode)
+            new ((void*)&pNode->mValue) Value(value);
+        pNode->mpNext = 0;
+        return pNode;
+    }
+    void   DoRehash(unsigned nBucketCount);                         // 0x00721850
+    Result DoInsertValue(const Value& value, Tag);
+};
+
+// @ 0x00721a80
+Result IndexTable::DoInsertValue(const Value& value, Tag)
+{
+    const unsigned c = mHash(value.first);
+    unsigned       n = c % mnBucketCount;
+    Node* const    pNode = DoFindNode(mpBucketArray[n], value.first);
+    if (pNode == 0) {
+        const Rehash bRehash = mRehashPolicy.GetRehashRequired(mnBucketCount, mnElementCount, 1);
+        Node* const  pNodeNew = DoAllocateNode(value);
+        if (bRehash.first) {
+            n = c % bRehash.second;
+            DoRehash(bRehash.second);
+        }
+        pNodeNew->mpNext = mpBucketArray[n];
+        mpBucketArray[n] = pNodeNew;
+        ++mnElementCount;
+        return Result(pNodeNew, mpBucketArray + n, true);
+    }
+    return Result(pNode, mpBucketArray + n, false);
+}
+}  // namespace port_00721a80
