@@ -1,1 +1,2 @@
 slices/s00baa930/s00baa930.cpp  ??4cClassInfo@@QAEAAU0@ABU0@@Z  00bab010  /O2 /MD /Gy /TP /arch:SSE /fp:fast
+slices/s00baa930/s00baa930.cpp  ?ReadValues@port_00bab620@@YAXPAUSerializer@1@AAUValueMap@1@@Z  00bab620  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
