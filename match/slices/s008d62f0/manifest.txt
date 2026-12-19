@@ -7,3 +7,4 @@
 #
 # Build flags (all rows): /O2 /MD /GS- /GR- /TP /arch:SSE
 slices/s008d62f0/s008d62f0.cpp  ?DoInsertValue@RBTree@ResourceMan@EA@@QAE?AUInsertResult@123@PBUString16@23@UTrueType@123@@Z  008d69f0  /O2 /MD /Gy /EHsc /TP /GS- /GR- /arch:SSE
+slices/s008d62f0/s008d62f0.cpp  ?SetListed@ObjectOwner@port_008d68c0@@QAE_NPAUObject@2@_N@Z  008d68c0  /O2 /MD /Gy /EHsc /TP /GS- /GR- /arch:SSE /Isrc/game/include
