@@ -1744,44 +1744,52 @@ void* EapdMapBase::Init(void* allocator, void* a3, void* a4, void* a5)
 }
 }}}  // namespace EA::Audio::Eapd
 
-// @ 0x00a63c90
 namespace EA { namespace Audio { namespace Eapd {
-void* EapdAssetManager::Init(void* allocator)
+struct EapdAllocator_00a63c90 {
+    void* mpAllocator;    // +0x04
+    const char* mpName;   // +0x08
+    EapdAllocator_00a63c90(const EapdAllocator_00a63c90& other, const char* name) : mpAllocator(other.mpAllocator), mpName(name) {}
+    virtual void* Alloc(unsigned size, unsigned flags);
+};
+struct EapdAnchor_00a63c90 {
+    EapdAnchor_00a63c90* mpRight;
+    EapdAnchor_00a63c90* mpLeft;
+    EapdAnchor_00a63c90* mpParent;
+    char mColor;
+};
+struct EapdMap_00a63c90 {
+    bool mCompare;
+    EapdAnchor_00a63c90 mAnchor;   // +0x04
+    int mnSize;                    // +0x14
+    EapdAllocator_00a63c90 mAllocator;   // +0x18
+    EapdMap_00a63c90(bool compare, const EapdAllocator_00a63c90& a) : mCompare(compare), mAnchor(), mnSize(0), mAllocator(a) { Reset(); }
+    EapdMap_00a63c90(const EapdAllocator_00a63c90& a) : mAnchor(), mnSize(0), mAllocator(a) { Reset(); }
+    void Reset()
+    {
+        mAnchor.mpRight = &mAnchor;
+        mAnchor.mpLeft = &mAnchor;
+        mAnchor.mpParent = 0;
+        mAnchor.mColor = 0;
+        mnSize = 0;
+    }
+};
+struct EapdAssetManager_00a63c90 {
+    EapdAllocator_00a63c90 mAllocator;    // +0x04
+    EapdMap_00a63c90 mBinaries;           // +0x10
+    EapdMap_00a63c90 mReleases;           // +0x34
+    int m58;                              // +0x58
+    bool m5c;                             // +0x5c
+    EapdAssetManager_00a63c90(const EapdAllocator_00a63c90& allocator);
+    virtual ~EapdAssetManager_00a63c90();
+};
+// @ 0x00a63c90
+EapdAssetManager_00a63c90::EapdAssetManager_00a63c90(const EapdAllocator_00a63c90& allocator)
+    : mAllocator(allocator, "EAPd/AssetManager"),
+      mBinaries(false, EapdAllocator_00a63c90(allocator, "EAPd/BinaryMap")),
+      mReleases(EapdAllocator_00a63c90(allocator, "EAPd/ReleaseMap")),
+      m58(0),
+      m5c(false)
 {
-    void* vtbl = *(void**)((char*)allocator + 4);
-    mpvtable = (void*)0x1455618;
-    mpAllocVtbl = (void*)0x1454fac;
-    mpAllocator = vtbl;
-    mpName = "EAPd/AssetManager";
-    void* bmSentinel = (char*)this + 0x14;
-    *(uint8_t*)((char*)this + 0x10) = 0;
-    *(void**)((char*)this + 0x18) = 0;
-    *(void**)((char*)this + 0x1c) = 0;
-    *(void**)((char*)this + 0x20) = 0;
-    mpOwner2c = vtbl;
-    mpVtbl28 = (void*)0x1454fac;
-    mpKind30 = "EAPd/BinaryMap";
-    *(void**)((char*)this + 0x14) = bmSentinel;
-    *(void**)((char*)this + 0x18) = bmSentinel;
-    *(void**)((char*)this + 0x1c) = 0;
-    *(uint8_t*)((char*)this + 0x20) = 0;
-    *(void**)((char*)this + 0x24) = 0;
-    void* bmVtbl2 = *(void**)((char*)allocator + 4);
-    *(void**)((char*)this + 0x3c) = 0;
-    *(void**)((char*)this + 0x40) = 0;
-    *(void**)((char*)this + 0x44) = 0;
-    void* rmSentinel = (char*)this + 0x38;
-    *(void**)((char*)this + 0x50) = bmVtbl2;
-    *(void**)((char*)this + 0x4c) = (void*)0x1454fac;
-    *(void**)((char*)this + 0x54) = (void*)"EAPd/ReleaseMap";
-    *(void**)((char*)this + 0x38) = rmSentinel;
-    *(void**)((char*)this + 0x3c) = rmSentinel;
-    *(void**)((char*)this + 0x40) = 0;
-    *(uint8_t*)((char*)this + 0x44) = 0;
-    *(void**)((char*)this + 0x48) = 0;
-    *(void**)((char*)this + 0x58) = 0;
-    *(uint8_t*)((char*)this + 0x5c) = 0;
-    return this;
 }
 }}}  // namespace EA::Audio::Eapd
 
