@@ -951,11 +951,12 @@ f32 CombFilterFunc(s32 count, f32 g1, f32 g2, f32 g3, f32 g4, f32 state, f32* ba
 namespace rw { namespace audio { namespace core {
 void* CombFilterApply(CombFilter* self, s32 count, s32 src, s32 /*channel*/, TapContext* ctx)
 {
-    if (ctx->mpTap2)
-        return memset(ctx->mpOut, 0, (size_t)count * 4);
+    if (!ctx->mpTap2)
     self->mfState = CombFilterFunc(count, self->mfGain1, self->mfGain2, self->mfGain3, self->mfGain4,
                                    self->mfState, ctx->mpBase, ctx->mpTap, ctx->mpLoadedEnd,
                                    ctx->mpOut, src);
+    else
+        return memset(ctx->mpOut, 0, (size_t)count * 4);
 }
 }}}  // namespace rw::audio::core
 
