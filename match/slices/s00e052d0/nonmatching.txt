@@ -1,5 +1,4 @@
 # va  diff-bytes  reason  (complete reconstructions, not byte-exact; flags /O2 /MD /Gy /TP /arch:SSE /fp:fast)
-00e052d0  192  (/O2 /MD /Gy /TP /arch:SSE /fp:fast) rbtree find/erase member model correct but register allocation and pNode spill differ; equiv UNSUPPORTED fault(read) null-this
 00e053c0  317  (/O2 /MD /Gy /TP /arch:SSE /fp:fast) nKind kept in ebp by original, spilled to stack here; switch bodies otherwise same; equiv UNSUPPORTED fault(read)
 00e05590  427  (/O2 /MD /Gy /TP /arch:SSE /fp:fast) draw path frames/register allocation differ (DSub pair unpack + arc args); equiv UNSUPPORTED fault(read)
 00e05930  315  (/O2 /MD /Gy /TP /arch:SSE /fp:fast) two-pass selection loop modelled but bool/register allocation differs; equiv UNSUPPORTED fault(read/write)

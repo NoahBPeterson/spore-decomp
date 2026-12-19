@@ -1,1 +1,0 @@
-007e2700  3  regalloc: the id map is a hash_map at +0xb8 whose find returns an 8-byte iterator, table entries are 0x50 bytes, and the lookup is skipped when mCurrent is -1. Left: retail copies the map pointer to eax for the find arguments, ours keeps &mKeys in ebp, and the not-found path reloads the map pointer

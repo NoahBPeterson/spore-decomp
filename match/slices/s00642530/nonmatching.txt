@@ -3,4 +3,3 @@
 006435e0 282 Hub::Remove(Key3): complete; this kept in ebp + shorter spill sequence in original
 00643740 33 PoolList ctor (fixed_pool x2): complete; original shares one xor eax,eax zero for stores and pushes
 00643840 158 Hub ctor: complete; original keeps redundant node-init stores (left/parent/color) that mine dead-store eliminates [equiv REFUTED 2026-11-13 (angr, exact call pairing): the source computes something else, fix the logic before codegen levers; differs in event sequence ['call', 'ret'] vs ['ret']]
-00643940 186 Hub::Clear: complete; original erase(begin,end) copy loop is not folded away and this stays in ebx

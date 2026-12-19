@@ -1078,22 +1078,25 @@ void cJobManager::FailJobDependents(cJobData& job, bool weakOnly)
     ClearList(&keep);
 }
 
+struct AutoMutex_006907e0 {
+    Mutex& mMutex;
+    AutoMutex_006907e0(Mutex& mutex) : mMutex(mutex) { mMutex.Lock(g_MutexFlags); }
+    ~AutoMutex_006907e0() { mMutex.Unlock(); }
+};
 // @ 0x006907e0
 void cJobManagerExt::QueueJobUnderLock(cJobData* job)
 {
-    mMutex.Lock(g_MutexFlags);
+    AutoMutex_006907e0 lock(mMutex);
     if (job->mStatus == SP::kJobStatusSuspended) {
         job->AddRef();
         if (IsListEmpty(&job->mDependencies.mAnchor)) {
             ScheduleJob(*job);
         } else {
-            intrusive_list_node* pNode = static_cast<intrusive_list_node*>(job);
-            UnlinkNode(pNode);
+            UnlinkNode(job);
             job->mStatus = SP::kJobStatusWaiting;
-            AppendTail(&mJobs[SP::kJobStatusWaiting].mAnchor, pNode);
+            AppendTail(&mJobs[SP::kJobStatusWaiting].mAnchor, job);
         }
     }
-    mMutex.Unlock();
 }
 
 // @ 0x006908a0

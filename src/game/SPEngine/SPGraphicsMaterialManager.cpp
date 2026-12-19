@@ -1187,6 +1187,31 @@ void Vec1::insert(u8* pos, unsigned n, const u8& value)
 }
 }  // namespace port_006e5a30
 
+struct ElementVector_006e5bd0 {
+    SpriteRef* mpBegin;
+    SpriteRef* mpEnd;
+    SpriteRef* mpCapacity;
+    static SpriteRef* CopyElements(SpriteRef* first, SpriteRef* last, SpriteRef* result)
+    {
+        for (; first != last; ++result, ++first)
+            *result = *first;
+        return result;
+    }
+    static void DestroyElements(SpriteRef* first, SpriteRef* last)
+    {
+        for (; first < last; ++first) {
+        }
+    }
+    unsigned int size() const { return (unsigned int)(mpEnd - mpBegin); }
+    SpriteRef* erase(SpriteRef* first, SpriteRef* last)
+    {
+        SpriteRef* const position = CopyElements(last, mpEnd, first);
+        DestroyElements(position, mpEnd);
+        mpEnd -= (last - first);
+        return first;
+    }
+    void clear() { erase(mpBegin, mpEnd); }
+};
 // @ 0x006e5bd0
 void ShaderState::Reset()
 {
@@ -1199,8 +1224,8 @@ void ShaderState::Reset()
             ps[i]->Release();
             ps[i] = 0;
         }
-        tabA[i].clear();
-        tabB[i].clear();
+        ((ElementVector_006e5bd0&)tabA[i]).clear();
+        ((ElementVector_006e5bd0&)tabB[i]).clear();
     }
 }
 

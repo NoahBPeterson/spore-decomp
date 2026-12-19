@@ -428,40 +428,46 @@ bool Manager::SetManualDialupResult(int r)
     return false;
 }
 
+struct DialConnection_0094cac0 {   // RASCONNA
+    unsigned int mnSize;
+    void* mhConnection;
+    char mData[0x2c8];
+};
+struct DialAddress_0094cac0 {   // RASPPPIPA
+    unsigned int mnSize;
+    unsigned int mnError;
+    char mData[0x28];
+};
+typedef unsigned int(__stdcall* EnumConnections_0094cac0)(DialConnection_0094cac0* connections, unsigned int* size, unsigned int* count);
+typedef unsigned int(__stdcall* GetProjectionInfo_0094cac0)(void* connection, int projection, void* info, unsigned int* size);
+typedef unsigned int(__stdcall* HangUp_0094cac0)(void* connection);
 // @ 0x0094cac0
 bool EA::Sockets::Manager::CloseManualDialup()
 {
-    // 0x387c bytes of RASCONN[] scratch (0x3840) plus the RASPROJECTION and
-    // HRASCONN result slots.
-    char connBuf[0x387c];
-
-    if (mRASData.mpRasEnumConnections == 0 || mRASData.mpRasHangUp == 0)
-        return false;
-
-    unsigned int nBuf = 0x3840;       // byte size handed in
-    unsigned int nConn = 0x14;        // capacity in entries
-    if (((RasEnumConnections_t)mRASData.mpRasEnumConnections)(connBuf, &nBuf, &nConn) != 0)
-        return false;
-
-    for (unsigned int i = 0; i < nConn; ++i) {
-        char* entry = connBuf + i * 0x2d0;
-        unsigned int sz = 0x30;       // sizeof(RASPROJECTION)
-        unsigned int info = 0x8021;   // RASPROJECTION type -> overwritten below
-        (void)info;
-        unsigned int r = ((RasGetProjectionInfo_t)mRASData.mpRasGetProjectionInfo)(
-            *(void**)entry, 0x8021, &nBuf, &sz);
-        if (r != 0 || nBuf != 0 || *(void**)entry == 0)
-            continue;
-        if (((RasHangUp_t_s0094_cac0)mRASData.mpRasHangUp)(*(void**)entry) != 0)
-            continue;
-        long long t = _time64(0) + 3;
-        long long now;
-        do { now = _time64(0); } while (now < t);
-        if (*(void**)(connBuf + i * 0x2d0) == mRASData.mhRASConn)
-            mRASData.mhRASConn = 0;
-        return true;
+    bool result = false;
+    DialConnection_0094cac0 connections[20];
+    unsigned int count = 20;
+    unsigned int size = sizeof(connections);
+    if (mRASData.mpRasEnumConnections && mRASData.mpRasHangUp) {
+        connections[0].mnSize = sizeof(DialConnection_0094cac0);
+        if (((EnumConnections_0094cac0)mRASData.mpRasEnumConnections)(connections, &size, &count) == 0) {
+            for (unsigned int i = 0; i < count; ++i) {
+                DialAddress_0094cac0 address;
+                size = sizeof(address);
+                address.mnSize = sizeof(address);
+                if (((GetProjectionInfo_0094cac0)mRASData.mpRasGetProjectionInfo)(connections[i].mhConnection, 0x8021, &address, &size) == 0 && address.mnError == 0 && connections[i].mhConnection && ((HangUp_0094cac0)mRASData.mpRasHangUp)(connections[i].mhConnection) == 0) {
+                    const __int64 end = _time64(0) + 3;
+                    while (_time64(0) < end)
+                        ;
+                    if (connections[i].mhConnection == mRASData.mhRASConn)
+                        mRASData.mhRASConn = 0;
+                    result = true;
+                    break;
+                }
+            }
+        }
     }
-    return false;
+    return result;
 }
 
 // @ 0x0094cc00

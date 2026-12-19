@@ -643,26 +643,6 @@ int SparseMatrix::GetCellsInRange(int a, int b, int c, int d, int* out)
     return count;
 }
 
-// @ 0x973c30
-Iter* SparseMatrix::FindByValue(Iter* ret, int value)
-{
-    for (OutNode* n = Begin(); n != End(); n = (OutNode*)RBTreeIncrement(&n->b)) {
-        InNode* end = (InNode*)&n->inner.anchor;
-        for (InNode* in = (InNode*)n->inner.anchor.left; in != end; in = (InNode*)RBTreeIncrement(&in->b)) {
-            if (in->f14 == value) {
-                ret->mat = this;
-                ret->node = n;
-                ret->cur = &in->f14;
-                return ret;
-            }
-        }
-    }
-    ret->mat = this;
-    ret->node = End();
-    ret->cur = 0;
-    return ret;
-}
-
 // @ 0x973cc0
 Iter* SparseMatrix::FirstUsed(Iter* ret)
 {
@@ -721,3 +701,71 @@ void __stdcall ListInsertRange(ListNode* pos, ListIter first, ListIter last, int
     for (; first != last; ++first)
         DoInsertValue(pos, first.mpNode->value);
 }
+
+// ---------------------------------------------------------------------------
+// 0x00973c30: the same code as 0x00973c30, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00973c30 {
+struct NodeBase {
+    NodeBase* mpNodeRight;
+    NodeBase* mpNodeLeft;
+    NodeBase* mpNodeParent;
+    int       mnColor;
+};
+NodeBase* __cdecl RBTreeIncrement(const NodeBase* pNode);           // 0x00921580
+struct CellNode : NodeBase {
+    int   first;
+    void* second;                   // +0x14
+};
+struct CellMap {
+    int      mnCompare;
+    NodeBase mAnchor;               // +0x04
+};
+struct RowNode : NodeBase {
+    int     first;
+    int     mnData14;
+    CellMap mCells;                 // +0x18
+};
+template <typename T>
+struct TreeIterator {
+    T* mpNode;
+    explicit TreeIterator(const NodeBase* p) : mpNode((T*)p) {}
+    TreeIterator(const TreeIterator& x) : mpNode(x.mpNode) {}
+    T* operator->() const { return mpNode; }
+    TreeIterator& operator++()
+    {
+        mpNode = (T*)RBTreeIncrement(mpNode);
+        return *this;
+    }
+    bool operator!=(const TreeIterator& x) const { return mpNode != x.mpNode; }
+};
+typedef TreeIterator<CellNode> CellIterator;
+typedef TreeIterator<RowNode> RowIterator;
+struct SparseMatrix;
+struct MatrixIterator {
+    SparseMatrix* mpMatrix;
+    RowIterator  mRow;
+    void**        mpValue;
+    MatrixIterator(SparseMatrix* pMatrix, const RowIterator& row, void** pValue) : mpMatrix(pMatrix), mRow(row), mpValue(pValue) {}
+};
+struct SparseMatrix {
+    CellMap mRows;
+    MatrixIterator FindByValue(void* pValue);
+};
+
+// @ 0x00973c30
+MatrixIterator SparseMatrix::FindByValue(void* pValue)
+{
+    RowIterator itRow(mRows.mAnchor.mpNodeLeft);
+    const RowIterator itRowEnd(&mRows.mAnchor);
+    for (; itRow != itRowEnd; ++itRow) {
+        CellMap& cells = itRow->mCells;
+        for (CellIterator it(cells.mAnchor.mpNodeLeft), itEnd(&cells.mAnchor); it != itEnd; ++it) {
+            void*& pCell = it->second;
+            if (pCell == pValue)
+                return MatrixIterator(this, itRow, &pCell);
+        }
+    }
+    return MatrixIterator(this, itRowEnd, 0);
+}
+}  // namespace port_00973c30

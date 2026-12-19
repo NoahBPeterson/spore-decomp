@@ -57,3 +57,4 @@
 ../src/game/SPEngine/SPGraphicsMaterialManager.cpp  ??0MaterialManager_00713a80@@QAE@XZ  00713a80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /EHsc /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsMaterialManager.cpp  ?GetMaterials@MaterialManagerLookup@@QAEXHPBIPAPAX@Z  00712cb0  /O2 /MD /Gy /TP /EHsc /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsMaterialManager.cpp  ?RebuildResources2@@YIXH@Z  0070e5e0  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/SPEngine/SPGraphicsMaterialManager.cpp  ?Reset@ShaderState@@QAEXXZ  006e5bd0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include

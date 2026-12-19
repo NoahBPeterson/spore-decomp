@@ -372,29 +372,6 @@ extern "C" void* FUN_011e0744(void* dst, const void* src, unsigned n);  // 0x011
 extern "C" void  FUN_00f47380(void* p);                                // 0x00f47380 operator delete
 extern int g_1686a24;                                                  // vector allocator
 
-// @ 0x00b5b730
-void FUN_00b5b730(void)
-{
-    int* begin = g_1686a18;
-    int* end   = g_1686a1c;
-
-    // erase(begin, end): nothing to move, then reset the end pointer
-    FUN_011e0744(begin, end, 0);
-    g_1686a1c += begin - end;
-    if (g_1686a1c - g_1686a18 > 0)
-        ((EastlIntVector*)&g_1686a18)->resize(0);
-
-    // rebuild the (now empty) vector through a copy, then swap the stale
-    // buffer into the temporary so releasing it frees the old allocation
-    EastlIntVector tmp((int)(g_1686a1c - g_1686a18), &g_1686a24);
-    tmp.mpEnd = (int*)FUN_011e0744(tmp.mpBegin, g_1686a18,
-                                   (unsigned)((char*)g_1686a1c - (char*)g_1686a18))
-              + (g_1686a1c - g_1686a18);
-    ((EastlIntVector*)&g_1686a18)->swap(&tmp);
-    if (tmp.mpBegin && eastl_block_owner(tmp.mpBegin))
-        FUN_00f47380(tmp.mpBegin);
-}
-
 // ---------------------------------------------------------------------------
 // 0x00b5ba30 — refresh the simulator container slots.  With a non-zero
 // argument the two global resource keys are rebuilt first (planet key from
@@ -1039,3 +1016,59 @@ void cGonzagoSimulatorFrame::Update(unsigned dt)
 // --- equivalence checker address annotations (dummy declarations) ---
 namespace __equiv_ann {
 }
+
+// ---------------------------------------------------------------------------
+// 0x00b5b730: the same code as 0x00b5b730, for the type used here.
+// ---------------------------------------------------------------------------
+void __cdecl operator delete[](void* p) throw();                    // 0x00f47380
+extern "C" void* __cdecl memmove(void* pDest, const void* pSource, unsigned n);
+namespace port_00b5b730 {
+static inline int* Copy(const int* pFirst, const int* pLast, int* pDest)
+{
+    return (int*)memmove(pDest, pFirst, (unsigned)((const char*)pLast - (const char*)pFirst)) + (pLast - pFirst);
+}
+struct Allocator { int mnData[2]; };
+// eastl::VectorBase
+struct VectorBase {
+    int* mpBegin;
+    int* mpEnd;
+    int* mpCapacity;
+    Allocator mAllocator;           // +0x0c
+    VectorBase(unsigned n, const Allocator& allocator);             // 0x00b93c60
+    ~VectorBase() { if (mpBegin && mpBegin[-1]) operator delete[](mpBegin); }
+};
+struct ItemVector : VectorBase {
+    unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
+    ItemVector(const ItemVector& x)
+        : VectorBase(x.size(), x.mAllocator)
+    {
+        mpEnd = Copy(x.mpBegin, x.mpEnd, mpBegin);
+    }
+    void resize(unsigned n);                                        // 0x00b98ea0
+    void swap(ItemVector& x);                                       // 0x00ebf480
+    int* erase(int* first, int* last)
+    {
+        Copy(last, mpEnd, first);
+        mpEnd -= (last - first);
+        return first;
+    }
+    void clear() { erase(mpBegin, mpEnd); }
+    __forceinline void set_capacity(unsigned n)
+    {
+        if (n == 0xffffffff || n <= (unsigned)size()) {
+            if (n < (unsigned)size())
+                resize(n);
+            ItemVector temp(*this);
+            swap(temp);
+        }
+    }
+};
+extern ItemVector g_Items;                                           // 0x01686a18
+
+// @ 0x00b5b730
+void __cdecl ReleaseList()
+{
+    g_Items.clear();
+    g_Items.set_capacity(0);
+}
+}  // namespace port_00b5b730

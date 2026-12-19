@@ -2292,16 +2292,109 @@ void Hashtable::ClearBuckets(HashNode** arr, uint32_t n)
     }
 }
 
+struct ListNode_00a66170 {
+    ListNode_00a66170* mpNext;
+    ListNode_00a66170* mpPrev;
+};
+struct InstanceList_00a66170 {
+    ListNode_00a66170 mAnchor;
+    InstanceList_00a66170() { mAnchor.mpNext = mAnchor.mpPrev = &mAnchor; }
+    InstanceList_00a66170(const InstanceList_00a66170&) { mAnchor.mpNext = mAnchor.mpPrev = &mAnchor; }
+    ~InstanceList_00a66170() { clear(); }
+    void clear()
+    {
+        for (ListNode_00a66170* node = mAnchor.mpNext; node != &mAnchor;) {
+            ListNode_00a66170* const next = node->mpNext;
+            node->mpPrev = 0;
+            node->mpNext = 0;
+            node = next;
+        }
+    }
+};
+struct StoredList_00a66170 {
+    ListNode_00a66170 mAnchor;
+    StoredList_00a66170(const InstanceList_00a66170&) { mAnchor.mpNext = mAnchor.mpPrev = &mAnchor; }
+    ~StoredList_00a66170() throw();   // 0x00620230
+};
+struct Value_00a66170 {
+    CursorValue first;
+    StoredList_00a66170 second;
+    Value_00a66170(const CursorValue& key, const InstanceList_00a66170& value) : first(key), second(value) {}
+};
+struct FalseType_00a66170 {
+    bool mbUnused;
+    FalseType_00a66170() : mbUnused(false) {}
+};
+struct Iterator_00a66170 {
+    void* mpNode;
+    void** mpBucket;
+    Iterator_00a66170(void* node, void** bucket) : mpNode(node), mpBucket(bucket) {}
+    CursorValue* operator*() const { return (CursorValue*)((char*)mpNode + 8); }
+};
+static inline bool operator!=(const Iterator_00a66170& a, const Iterator_00a66170& b) { return a.mpNode != b.mpNode; }
+struct ListNode2_00a66170 {
+    void* mpNode;
+    ListNode2_00a66170(const Iterator_00a66170& it) : mpNode(it.mpNode) {}
+};
+struct InsertResult_00a66170 {
+    void* mpNode;
+    void** mpBucket;
+    bool mbInserted;
+};
+struct InstanceMap_00a66170 {
+    void* mpFunctions;
+    void** mpBucketArray;
+    unsigned int mnBucketCount;
+    Iterator_00a66170 find(const CursorValue& key) throw();                       // 0x00db4780
+    InsertResult_00a66170 DoInsertValue(const Value_00a66170& value, FalseType_00a66170);   // 0x00a65ed0
+    Iterator_00a66170 end() { void** const bucket = mpBucketArray + mnBucketCount;
+        return Iterator_00a66170(*bucket, bucket); }
+};
+static inline CursorValue* Find_00a66170(InstanceMap_00a66170& map, const CursorValue& key)
+{
+    const Iterator_00a66170 it = map.find(key);
+    return it != map.end() ? *it : 0;
+}
+static inline bool Find2_00a66170(InstanceMap_00a66170& map, const CursorValue& key, CursorValue*& result)
+{
+    const Iterator_00a66170 it = map.find(key);
+    if (it != map.end()) {
+        result = *it;
+        return true;
+    }
+    return false;
+}
+static inline CursorValue* Insert_00a66170(InstanceMap_00a66170& map, const CursorValue& key)
+{
+    return (CursorValue*)((char*)map.DoInsertValue(Value_00a66170(key, InstanceList_00a66170()), FalseType_00a66170()).mpNode + 8);
+}
+static inline Iterator_00a66170 First_00a66170(InsertResult_00a66170 result) { return Iterator_00a66170(result.mpNode, result.mpBucket); }
+struct InsertResult2_00a66170 {
+    Iterator_00a66170 first;
+    bool second;
+    InsertResult2_00a66170(const InsertResult2_00a66170& other) : first(other.first), second(other.second) {}
+};
+struct InstanceMap2_00a66170 {
+    InsertResult2_00a66170 DoInsertValue(const Value_00a66170& value, FalseType_00a66170);   // 0x00a65ed0
+};
+static inline InsertResult_00a66170 Insert_00a66170(InstanceMap_00a66170& map, const Value_00a66170& value) { return map.DoInsertValue(value, FalseType_00a66170()); }
+static inline CursorValue* GetValue_00a66170(const InsertResult_00a66170& result) { return (CursorValue*)((char*)result.mpNode + 8); }
+static inline InsertResult_00a66170 InsertB_00a66170(InstanceMap_00a66170& map, const Value_00a66170& value)
+{
+    const InsertResult_00a66170 result = map.DoInsertValue(value, FalseType_00a66170());
+    return result;
+}
+static inline InsertResult2_00a66170 InsertC_00a66170(InstanceMap_00a66170& map, const Value_00a66170& value) { return ((InstanceMap2_00a66170&)map).DoInsertValue(value, FalseType_00a66170()); }
 // @ 0x00a66170
 CursorValue* CursorTable::InsertIfAbsent(const CursorValue* value)
 {
-    CursorIter it = FindNode(value);
-    if (it.mpNode != mpBucketArray[mnBucketCount])
-        return (CursorValue*)((char*)it.mpNode + 8);
-    CursorPair pair(value);
-    InsertResult res;
-    Insert(&res, (const CursorValue*)&pair, false);
-    return (CursorValue*)((char*)res.mpNode + 8);
+    InstanceMap_00a66170& map = *(InstanceMap_00a66170*)this;
+    {
+        const Iterator_00a66170 it = map.find(*value);
+        if (it != map.end())
+            return *it;
+    }
+    return *InsertC_00a66170(map, Value_00a66170(*value, InstanceList_00a66170())).first;
 }
 
 // @ 0x00a66550

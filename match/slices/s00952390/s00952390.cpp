@@ -321,23 +321,6 @@ void ResourceHolder::Destroy() {
 namespace EA {
 namespace UTFWin {
 
-// @ 0x00952860
-Renderable2D* Renderable2DPool::AcquireRenderable() {
-  Renderable2D** pEnd = mpEnd;
-  if (mpBegin == pEnd) {
-    Renderable2D* p = (Renderable2D*)EAAllocate(0x2c, "UTFWin/Renderable2D", 0, 0, 0, 0);
-    Renderable2D* r = 0;
-    if (p) r = new (p) Renderable2D();
-    r->AddRef();
-    ++mCount;
-    return r;
-  }
-  Renderable2D* p = *(pEnd - 1);
-  ++mCount;
-  mpEnd = pEnd - 1;
-  return p;
-}
-
 }  // namespace UTFWin
 }  // namespace EA
 
@@ -828,3 +811,59 @@ void ElementVector::InsertValues(Element* position, unsigned n, const Element& v
     DoInsertValues(this, position, n, value);
 }
 }  // namespace port_00952d10
+
+// ---------------------------------------------------------------------------
+// 0x00952860: the same code as 0x00952860, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00952860 {
+extern "C" long _InterlockedExchange(long volatile*, long);
+#pragma intrinsic(_InterlockedExchange)
+void* __cdecl Allocate(unsigned nSize, const char* pName, int nFlags, unsigned nDebugFlags, const char* pFile, int nLine); // 0x00f473a0
+extern const char kRenderableName[];                                // 0x014404bc
+struct AtomicInt {
+    volatile long mnValue;
+    AtomicInt() { _InterlockedExchange(&mnValue, 0); }
+};
+struct Renderable {
+    virtual int AddRef();
+    virtual int Release();
+    int       mnX, mnY, mnZ, mnW, mnA, mnB, mnC, mnD, mnE;
+    AtomicInt mnRefCount;           // +0x28
+    Renderable()
+        : mnX(0), mnY(0), mnZ(0), mnW(0), mnA(0), mnB(0), mnC(0), mnD(0), mnE(0)
+    {
+    }
+    static void* operator new(unsigned n) { return Allocate(n, kRenderableName, 0, 0, 0, 0); }
+};
+// eastl::vector
+struct RenderableVector {
+    Renderable** mpBegin;
+    Renderable** mpEnd;
+    Renderable** mpCapacity;
+    int          mnAllocator[2];
+    bool empty() const { return mpBegin == mpEnd; }
+    Renderable*& back() { return *(mpEnd - 1); }
+    void pop_back() { --mpEnd; }
+};
+struct Renderable2DPool {
+    RenderableVector mFree;
+    int              mnUsed;        // +0x14
+    Renderable* AcquireRenderable();
+};
+
+// @ 0x00952860
+Renderable* Renderable2DPool::AcquireRenderable()
+{
+    Renderable* pRenderable;
+    if (mFree.empty()) {
+        pRenderable = new Renderable;
+        pRenderable->AddRef();
+    }
+    else {
+        pRenderable = mFree.back();
+        mFree.pop_back();
+    }
+    ++mnUsed;
+    return pRenderable;
+}
+}  // namespace port_00952860

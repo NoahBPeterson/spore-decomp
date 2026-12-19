@@ -632,34 +632,6 @@ void __thiscall MissionMgr::Shutdown()
     nm->RemoveNounType(0x14066ce5);
 }
 
-// @ 0x00b700f0  a strategy object has gone away: drop it from the object vector, erase it from
-//              the +0x28 map and remove its noun.
-void __thiscall MissionMgr::OnStrategyGone(unsigned id)
-{
-    HashUIntARC* map = &mStrategyMap;
-    HashIt it;
-    HashIt* r = ((HashFind*)map)->find(&it, &id);
-    if (r->node == map->mpBucket[map->mnBucketCount]) return;
-    IRefLite* obj = *(IRefLite**)((char*)r->node + 4);
-    if (!obj) return;
-    IRefLite* nounObj = (IRefLite*)((MissionStrategy*)obj)->Cast(0xd4066db3);
-    if (!nounObj) return;
-
-    IRefLite** end = mObjectsEnd;
-    IRefLite** p = mObjectsBegin;
-    while (p != end && *p != nounObj) ++p;
-    if (p != end) {
-        IRefLite* skip = 0;
-        FUN_00b6f4f0((ARCObj*)p + 1, (ARCObj*)end, (ARCObj*)p, &skip);
-    }
-    ((VecOps2*)&mObjectsBegin)->EraseRange(p, end);
-    unsigned key = (unsigned)((char*)nounObj + 0x78);
-    ((StratMapErase*)&mStrategyMap)->Erase(&key);
-    NounMgr* nm = (NounMgr*)FUN_00b3d300();
-    nm->RemoveNoun(nounObj);
-    this->g28(0);
-}
-
 // @ 0x00b70290  read the +0x48 map (3-uint keys) from the stream.
 void __cdecl FUN_00b70290(ISerializer* s, HashTripleARC* map)
 {
@@ -810,3 +782,106 @@ unsigned __thiscall MissionMgr::HintClear(unsigned id)
     }
     return val & 0xffffff00u;
 }
+
+// ---------------------------------------------------------------------------
+// 0x00b700f0: the same code as 0x00b700f0, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00b700f0 {
+struct Object {
+    virtual void Slot00() = 0;
+    virtual void Slot01() = 0;
+    virtual void Slot02() = 0;
+    virtual void* AsInterface(unsigned nType) = 0;                  // +0x0c
+    int      mnData04[29];
+    unsigned mnKey;                 // +0x78
+};
+struct Node {
+    unsigned  first;
+    Object*  second;                    // +0x04
+    Node* mpNext;
+};
+struct Iterator {
+    Node*  mpNode;
+    Node** mpBucket;
+    Iterator() {}
+    explicit Iterator(Node** pBucket) : mpNode(*pBucket), mpBucket(pBucket) {}
+    Iterator(Node* pNode, Node** pBucket) : mpNode(pNode), mpBucket(pBucket) {}
+    Node* operator->() const { return mpNode; }
+};
+static inline bool operator==(const Iterator& a, const Iterator& b) { return a.mpNode == b.mpNode; }
+static inline bool operator!=(const Iterator& a, const Iterator& b) { return a.mpNode != b.mpNode; }
+// eastl::hash_map
+struct HashMap {
+    int    mnHash;
+    Node** mpBucketArray;           // +0x04
+    int    mnBucketCount;           // +0x08
+    Iterator find(const unsigned& key);                                  // 0x00645ed0
+    Iterator end() { return Iterator(mpBucketArray + mnBucketCount); }
+    int erase(const unsigned& key);                                 // 0x00b6faa0
+};
+struct NounManager { void Remove(Object* pObject); };               // 0x00b225d0
+NounManager* __cdecl GetNounManager();                              // 0x00b3d300
+// eastl::remove_copy
+__declspec(noinline) Object** __cdecl RemoveCopy(Object** first, Object** last, Object** result, Object* const& value)                    // 0x00b6f4f0
+{
+    for (; first != last; ++first) {
+        if (!(*first == value)) {
+            *result = *first;
+            ++result;
+        }
+    }
+    return result;
+}
+static inline Object** Remove(Object** first, Object** last, Object* const& value)
+{
+    while (first != last && !(*first == value))
+        ++first;
+    if (first != last) {
+        Object** const i = first;
+        return RemoveCopy(++first, last, i, value);
+    }
+    return first;
+}
+// eastl::vector
+struct ObjectList {
+    Object** mpBegin;
+    Object** mpEnd;
+    Object** begin() { return mpBegin; }
+    Object** end() { return mpEnd; }
+    Object** erase(Object** first, Object** last);                  // 0x00e25bd0
+};
+struct StrategyManager {
+    virtual void Slot00() = 0;
+    virtual void Slot01() = 0;
+    virtual void Slot02() = 0;
+    virtual void Slot03() = 0;
+    virtual void Slot04() = 0;
+    virtual void Slot05() = 0;
+    virtual void Slot06() = 0;
+    virtual void Slot07() = 0;
+    virtual void Slot08() = 0;
+    virtual void Slot09() = 0;
+    virtual void OnChanged(int n) = 0;                              // +0x28
+    int        mnData04[4];
+    ObjectList mObjects;            // +0x14
+    int        mnData1c[3];
+    HashMap    mStrategies;         // +0x28
+    void RemoveObject(int nId);
+};
+
+// @ 0x00b700f0
+void StrategyManager::RemoveObject(int nId)
+{
+    const Node* const it = mStrategies.find((unsigned)nId).mpNode;
+    if (it != mStrategies.end().mpNode) {
+        Object* const pItem = it->second;
+        Object* const pObject = pItem ? (Object*)pItem->AsInterface(0xd4066db3) : 0;
+        if (pObject) {
+            mObjects.erase(Remove(mObjects.begin(), mObjects.end(), pObject), mObjects.end());
+            mStrategies.erase(pObject->mnKey);
+            GetNounManager()->Remove(pObject);
+            OnChanged(0);
+        }
+    }
+}
+}  // namespace port_00b700f0

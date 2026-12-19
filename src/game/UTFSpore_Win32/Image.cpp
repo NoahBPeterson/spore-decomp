@@ -159,39 +159,72 @@ struct PendingSnapshot {
     unsigned        mBuffer[64];
 };
 
+struct RangeTag_00957c40 {};
+struct EntryVector_00957c40 {
+    unsigned* mpBegin;   // +0x00
+    unsigned* mpEnd;   // +0x04
+    unsigned* mpCapacity;   // +0x08
+    bool empty() const { return mpBegin == mpEnd; }
+    unsigned* begin() { return mpBegin; }
+    unsigned* end() { return mpEnd; }
+    void erase(unsigned* first, unsigned* last)
+    {
+        memcpy(first, last, (char*)mpEnd - (char*)last);
+        mpEnd -= (last - first);
+    }
+    void clear() { erase(mpBegin, mpEnd); }
+};
+struct FixedEntryVector_00957c40 : EntryVector_00957c40 {
+    unsigned mnOverflowAllocator;   // +0x0c
+    unsigned* mpPoolBegin;   // +0x10
+    unsigned mnReserved;   // +0x14
+    unsigned mBuffer[64];   // +0x18
+    FixedEntryVector_00957c40()
+    {
+        mpPoolBegin = mBuffer;
+        mpEnd = mBuffer;
+        mpBegin = mBuffer;
+        mpCapacity = mBuffer + 64;
+    }
+    ~FixedEntryVector_00957c40()
+    {
+        if (mpBegin && mpBegin != mpPoolBegin)
+            operator delete[](mpBegin);
+    }
+    void AssignRange(unsigned* first, unsigned* last, RangeTag_00957c40);   // 0x008a1db0
+    template <typename It> void assign(It first, It last) 
+    {
+        RangeTag_00957c40 tag;
+        AssignRange(first, last, tag);
+    }
+};
+struct PendingTable_00957c40 {
+    char mLock[0x30];
+    EntryVector_00957c40 mEntries;   // +0x30
+};
 // @ 0x00957c40
 char __fastcall Fn00957c40(void* self)
 {
-    PendingSnapshot snap;
-    snap.mVec.mpBegin = snap.mBuffer;
-    snap.mVec.mpEnd = snap.mBuffer;
-    snap.mVec.mpCapacity = snap.mBuffer + 64;
-    snap.mVec.mpFixedBuffer = snap.mBuffer;
+    PendingTable_00957c40* const table = (PendingTable_00957c40*)self;
+    FixedEntryVector_00957c40 pending;
     ((EA::Thread::Mutex*)self)->Lock((*(unsigned int const*)(g_14405d0)));
-    ImageTable* table = (ImageTable*)self;
-    if (table->begin != table->end) {
-        snap.mVec.AssignRange(table->begin, table->end, snap.mAllocator);
-        unsigned* last = table->end;
-        unsigned* first = table->begin;
-        FPMemCopy(first, last, (unsigned)((char*)table->end - (char*)last));
-        table->end -= last - first;
+    if (!table->mEntries.empty()) {
+        pending.assign(table->mEntries.begin(), table->mEntries.end());
+        table->mEntries.clear();
     }
     Mutex_Unlock(self);
-    unsigned* it = snap.mVec.mpBegin;
-    unsigned* itEnd = snap.mVec.mpEnd;
-    for (; it != itEnd; ++it) {
-        unsigned tagged = *it;
-        PendingEntry* entry = (PendingEntry*)(tagged & ~1u);
+    unsigned* it = pending.begin();
+    unsigned* const end = pending.end();
+    for (; it != end; ++it) {
+        const unsigned tagged = *it;
+        PendingEntry* const entry = (PendingEntry*)(tagged & ~1u);
         if (tagged & 1)
             entry->RunTagged();
         else
             entry->RunUntagged();
         entry->Release();
     }
-    char result = (it != itEnd);
-    if (snap.mVec.mpBegin && snap.mVec.mpBegin != snap.mVec.mpFixedBuffer)
-        operator delete[](snap.mVec.mpBegin);
-    return result;
+    return it != end;
 }
 
 // @ 0x00957d30

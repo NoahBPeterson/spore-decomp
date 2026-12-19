@@ -86,51 +86,72 @@ struct ConstraintTable {
 
 extern ConstraintTable g_1572460;                                   // 0x01572460
 
-// ================================================================== 00c299e0
-// @ 0x00c299e0
-int ConstraintTable::remove(uint* keyPtr)
-{
-    int  before = count;
-    ConstraintNode** slot = &buckets[*keyPtr % size];
-
-    if (*slot == 0)
-        goto done;
-
-    // walk to the first node whose key matches (or to the end of the chain)
-    while (*keyPtr != (*slot)->key && (*slot)->next != 0)
-        slot = &(*slot)->next;
-
-    if (*slot == 0)
-        goto done;
-
-    // unlink every consecutive node that carries this key
-    while (*slot != 0 && *keyPtr == (*slot)->key) {
-        ConstraintNode* node = *slot;
-        *slot = node->next;
-
-        uchar* p = (uchar*)node + 0x824;
-        for (int i = 7; i >= 0; --i) {
-            void* o = *(void**)(p - 4);
-            p -= 4;
-            if (o != 0)
-                (*(void (__thiscall**)(void*))(*(int*)o + 4))(o);
-        }
-
-        uchar* q = (uchar*)node + 0x804;
-        for (int i = 7; i >= 0; --i) {
-            q -= 0x100;
-            ((cNodeSub*)q)->Destroy();
-        }
-
-        operator_delete__(node);
-        count--;
-    }
-
-done:
-    return before - count;
-}
-
 // ================================================================== 00c29ab0
+// ---------------------------------------------------------------------------
+// 0x00c299e0: the same code as 0x00c299e0, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00c299e0 {
+struct Object {
+    virtual int AddRef() = 0;
+    virtual int Release() = 0;
+};
+void __cdecl operator delete(void* p);                              // 0x00f47380
+struct ObjectRef {
+    Object* mpObject;
+    ~ObjectRef() { if (mpObject) mpObject->Release(); }
+};
+struct Model {
+    int mnData[64];
+    ~Model();                                                       // 0x00c2e4e0
+};
+struct Entry {
+    Model     mModels[8];
+    ObjectRef mObjects[8];          // +0x800
+};
+struct Value {
+    unsigned first;
+    Entry    second;                // +0x04
+};
+struct Node {
+    Value mValue;
+    Node* mpNext;                   // +0x824
+};
+typedef unsigned Key;
+static inline unsigned Hash(unsigned k) { return k; }
+static inline bool Equal(unsigned a, unsigned b) { return a == b; }
+// eastl::hashtable
+struct EntryTable {
+    int      mnHash;
+    Node**   mpBucketArray;         // +0x04
+    unsigned mnBucketCount;         // +0x08
+    int      mnElementCount;        // +0x0c
+    void DoFreeNode(Node* pNode)
+    {
+        pNode->~Node();
+        operator delete(pNode);
+    }
+    int erase(const unsigned& k);
+};
+
+// @ 0x00c299e0
+int EntryTable::erase(const unsigned& k)
+{
+    const unsigned c = Hash(k);
+    const unsigned n = c % mnBucketCount;
+    const int nElementCountSaved = mnElementCount;
+    Node** pBucketArray = mpBucketArray + n;
+    while (*pBucketArray && !Equal(k, (*pBucketArray)->mValue.first))
+        pBucketArray = &(*pBucketArray)->mpNext;
+    while (*pBucketArray && Equal(k, (*pBucketArray)->mValue.first)) {
+        Node* const pNode = *pBucketArray;
+        *pBucketArray = pNode->mpNext;
+        DoFreeNode(pNode);
+        --mnElementCount;
+    }
+    return nElementCountSaved - mnElementCount;
+}
+}  // namespace port_00c299e0
+
 // @ 0x00c29ab0
 void* cOrientation::CopyFrom(const cOrientation* src)
 {

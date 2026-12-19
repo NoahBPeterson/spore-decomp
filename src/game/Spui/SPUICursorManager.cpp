@@ -811,43 +811,81 @@ bool cSPUICursorManager::Clear()
   return true;
 }
 
+struct CursorCount_008025e0 {
+    volatile long mValue;
+    CursorCount_008025e0() { _InterlockedExchange((long*)&mValue, 0); }
+};
+struct CursorObject_008025e0 {
+    CursorCount_008025e0 mRefCount;   // +0x04
+    CursorObject_008025e0() {}
+    virtual void Slot0();
+};
+struct CursorFactory_008025e0 {
+    CursorFactory_008025e0() {}
+    virtual void Slot0();
+};
+struct CursorAnchor_008025e0 {
+    CursorAnchor_008025e0* mpRight;
+    CursorAnchor_008025e0* mpLeft;
+    CursorAnchor_008025e0* mpParent;
+    char mColor;
+};
+struct CursorMap_008025e0 {
+    int mCompare;
+    CursorAnchor_008025e0 mAnchor;   // +0x04
+    int mnSize;                          // +0x14
+    int mAllocator;                      // +0x18
+    CursorMap_008025e0() : mAnchor(), mnSize(0) { Reset(); }
+    void Reset()
+    {
+        mAnchor.mpRight = &mAnchor;
+        mAnchor.mpLeft = &mAnchor;
+        mAnchor.mpParent = 0;
+        mAnchor.mColor = 0;
+        mnSize = 0;
+    }
+};
+struct CursorManager_008025e0 : CursorObject_008025e0, CursorFactory_008025e0 {
+    CursorMap_008025e0 mCursorMap;   // +0x0c
+    bool mbInitialized;   // +0x28
+    void* mpLocalCursor;   // +0x2c
+    void* mpGlobalCursor;   // +0x30
+    void* mpCanvasCursor;   // +0x34
+    void* mpActiveCursor;   // +0x38
+    void* mpOverrideCursor;   // +0x3c
+    bool mbCursorVisible;   // +0x40
+    bool mbField41;   // +0x41
+    bool mbUseLocalCursor;   // +0x42
+    bool mbField43;   // +0x43
+    bool mbCustomCursorEnabled;   // +0x44
+    void* mpAttachment;   // +0x48
+    void* mpAttachmentParent;   // +0x4c
+    void* mpCustomCursorWindow;   // +0x50
+    void* mpCursorProc;   // +0x54
+    int mHideCount;   // +0x58
+    CursorManager_008025e0();
+    virtual void Slot0();
+};
 // @ 0x008025e0
-cSPUICursorManager* __fastcall ConstructCursorManager(cSPUICursorManager* self)
+CursorManager_008025e0::CursorManager_008025e0()
+    : mbInitialized(false),
+      mpLocalCursor(0),
+      mpGlobalCursor(0),
+      mpCanvasCursor(0),
+      mpActiveCursor(0),
+      mpOverrideCursor(0),
+      mbCursorVisible(true),
+      mbField41(true),
+      mbUseLocalCursor(true),
+      mbField43(false),
+      mbCustomCursorEnabled(false),
+      mpAttachment(0),
+      mpAttachmentParent(0),
+      mpCustomCursorWindow(0),
+      mpCursorProc(0),
+      mHideCount(0)
 {
-  self->mpVtable = (cSPUICursorManagerVtable*)&vtblRecordReadBase;
-  _InterlockedExchange((long*)&self->mRefCount, 0);
-  self->mpFactoryVtable = &vtblCursorManagerSecondaryBase;
-  _ReadWriteBarrier();
-  self->mpVtable = &vtblCursorManager;
-  self->mpFactoryVtable = &vtblCursorManagerFactory;
-  _ReadWriteBarrier();
-  self->mCursorMap.mAnchor.mpNodeLeft = 0;
-  self->mCursorMap.mAnchor.mpNodeParent = 0;
-  reinterpret_cast<uint32_t&>(self->mCursorMap.mAnchor.mColor) = 0;
-  _ReadWriteBarrier();
-  self->mCursorMap.mAnchor.mpNodeParent = 0;
-  self->mCursorMap.mAnchor.mColor = 0;
-  self->mCursorMap.mnSize = 0;
-  self->mCursorMap.mAnchor.mpNodeRight = &self->mCursorMap.mAnchor;
-  self->mCursorMap.mAnchor.mpNodeLeft = &self->mCursorMap.mAnchor;
-  self->mbInitialized = 0;
-  self->mpLocalCursor = 0;
-  self->mpGlobalCursor = 0;
-  self->mpCanvasCursor = 0;
-  self->mpActiveCursor = 0;
-  self->mpOverrideCursor = 0;
-  self->mbCursorVisible = 1;
-  self->mbField41 = 1;
-  self->mbUseLocalCursor = 1;
-  self->mbField43 = 0;
-  self->mbCustomCursorEnabled = 0;
-  self->mpAttachment.mpObject = 0;
-  self->mpAttachmentParent = 0;
-  self->mpCustomCursorWindow = 0;
-  self->mpCursorProc = 0;
-  self->mHideCount = 0;
-  LoadAttachmentOffsets();
-  return self;
+    LoadAttachmentOffsets();
 }
 
 // @ 0x00802680

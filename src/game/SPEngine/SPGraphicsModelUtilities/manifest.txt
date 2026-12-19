@@ -30,3 +30,4 @@
 ../src/game/SPEngine/SPGraphicsModelUtilities.cpp  ?UpdateProps@ModelPropUpdateJob@@QAE_NH@Z  00754ca0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2 /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelUtilities.cpp  ?Assign@GlyphVec@@QAEAAU1@ABU1@@Z  007552e0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2 /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelUtilities.cpp  ?DoInsertN@RefVector@@QAEXPAURefPtrEntry@@I0@Z  00429e00  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
+../src/game/SPEngine/SPGraphicsModelUtilities.cpp  ?HasAnimatedMeshExport@@YA_NPAVcArenaResource@SP@@@Z  00757d20  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include

@@ -4106,40 +4106,64 @@ void cSPUIAssetGrid_s0065_35b0::GridClear()
     }
 }
 
+struct CopyTag_00654490 {};
+struct EntryIterator_00654490 {
+    GridEntry_s0065_35b0* mpItem;
+    explicit EntryIterator_00654490(GridEntry_s0065_35b0* const& item) : mpItem(item) {}
+    GridEntry_s0065_35b0* base() const { return mpItem; }
+};
+EntryIterator_00654490 CopyEntries_00654490(EntryIterator_00654490 first, EntryIterator_00654490 last, EntryIterator_00654490 destination, CopyTag_00654490 tag);   // 0x0064f730
+static __forceinline GridEntry_s0065_35b0* CopyRange_00654490(GridEntry_s0065_35b0* first, GridEntry_s0065_35b0* last, GridEntry_s0065_35b0* destination)
+{
+    CopyTag_00654490 tag;
+    const EntryIterator_00654490 end(CopyEntries_00654490(EntryIterator_00654490(first), EntryIterator_00654490(last), EntryIterator_00654490(destination), tag));
+    return end.base();
+}
+struct GridCopy_00654490 : GridVec_s0065_35b0 {
+    int mAllocatorData;   // +0x10
+    GridCopy_00654490(const GridVec_s0065_35b0& other)
+    {
+        f_0064f4e0((unsigned)(other.mpEnd - other.mpBegin), (void*)&other.mpAllocator);
+        mpEnd = CopyRange_00654490(other.mpBegin, other.mpEnd, mpBegin);
+    }
+    void Destroy(GridEntry_s0065_35b0* first, GridEntry_s0065_35b0* last);   // 0x0064f410
+    ~GridCopy_00654490()
+    {
+        GridEntry_s0065_35b0* const first = mpBegin;
+        Destroy(first, mpEnd);
+        if (first && ((unsigned*)first)[-1])
+            operator delete[](first);
+    }
+};
+static __forceinline GridEntry_s0065_35b0* AllocateEntries_00654490(unsigned count)
+{
+    if (count != 0) {
+        const size_t size = count * sizeof(GridEntry_s0065_35b0);
+        return (GridEntry_s0065_35b0*)operator new[](size, "Editor", 0, 0,
+            "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
+    }
+    return 0;
+}
 // @ 0x00654490
 void GridVec_s0065_35b0::reserve(unsigned n)
 {
-    if (n == (unsigned)-1)
-        return;
-    const unsigned cur = (unsigned)(mpEnd - mpBegin);
-    if (n > cur) {
-        GridEntry_s0065_35b0* pNewData = n
-            ? (GridEntry_s0065_35b0*)operator new[](n * sizeof(GridEntry_s0065_35b0), "Editor", 0, 0,
-                                                   "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\"
-                                                   "SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\"
-                                                   "EASTL/allocator.h",
-                                                   0xd1)
-            : 0;
-        UninitializedCopy(mpBegin, mpEnd, pNewData);
-        DestroyRange(mpBegin, mpEnd, pNewData);
+    if (n != (unsigned)-1 && n > (unsigned)(mpEnd - mpBegin)) {
+        GridEntry_s0065_35b0* const pNewData = AllocateEntries_00654490(n);
+        GridEntry_s0065_35b0* const last = mpEnd;
+        GridEntry_s0065_35b0* const first = mpBegin;
+        UninitializedCopy(first, last, pNewData);
+        DestroyRange(first, last, pNewData);
         if (mpBegin && ((unsigned*)mpBegin)[-1])
             operator delete[](mpBegin);
-        GridEntry_s0065_35b0* pEnd = pNewData + (unsigned)(mpEnd - mpBegin);
+        const ptrdiff_t nPrevSize = mpEnd - mpBegin;
         mpBegin = pNewData;
-        mpCapacity = pNewData + n;
-        mpEnd = pEnd;
+        mpEnd = pNewData + nPrevSize;
+        mpCapacity = mpBegin + n;
     } else {
-        if (n < cur)
+        if (n < (unsigned)(mpEnd - mpBegin))
             resize(n);
-        GridVec_s0065_35b0 temp;
-        temp.f_0064f4e0((unsigned)(mpEnd - mpBegin), &mpAllocator);
-        GridEntry_s0065_35b0* pWritten;
-        FUN_0064f730(&pWritten, mpBegin, mpEnd, temp.mpBegin, n);
-        temp.mpEnd = pWritten;
-        swap(temp);
-        temp.DoDestroyValues(temp.mpBegin, temp.mpEnd);
-        if (temp.mpBegin && ((unsigned*)temp.mpBegin)[-1])
-            operator delete[](temp.mpBegin);
+        GridCopy_00654490 temporary(*this);
+        swap(temporary);
     }
 }
 

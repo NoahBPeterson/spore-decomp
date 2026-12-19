@@ -1,1 +1,2 @@
 # source  symbol  va  flags
+../src/game/UTFSpore_Win32/EATextFontServer.cpp  ??0WTextPair_s0088c0d0@@QAE@ABUWText16_s0088c0d0@@0@Z  0088c0d0  /O2 /MD /Gy /EHsc /Isrc/game/include

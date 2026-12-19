@@ -425,25 +425,6 @@ struct InnerInsert {
 struct SystemProps {
     void SetOutputProperty(uint32_t id, uint32_t prop, float value);
 };
-
-// @ 0x00a32ea0
-void SystemProps::SetOutputProperty(uint32_t id, uint32_t prop, float value)
-{
-    InnerMap* m = ((OuterIdx*)((char*)this + 0x11b3c8))->Index(&id);
-    uint32_t it;
-    ((InnerFind*)m)->Find(&it, &prop);
-    uint32_t saved = prop;
-    if (it != m->mpBuckets[m->mnBucketCount]) {
-        ((float*)it)[1] = value;
-        return;
-    }
-    prop = prop & 0xffffff00;
-    uint32_t kv[2];
-    kv[0] = saved;
-    ((float*)kv)[1] = value;
-    char out[12];
-    ((InnerInsert*)m)->Insert((uint32_t*)out, kv, prop);
-}
 // --- equivalence checker address annotations
 
 // --- equivalence checker address annotations (dummy declarations) ---
@@ -626,3 +607,69 @@ Value& Map::operator[](const unsigned& key)
     return insert(Pair(key, Value())).first->second;
 }
 }  // namespace port_00a323e0
+
+// ---------------------------------------------------------------------------
+// 0x00a32ea0: the same code as 0x00a32ea0, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00a32ea0 {
+struct InsertTag {};
+struct Value {
+    unsigned first;
+    float    second;
+    Value(unsigned a, float b) : first(a), second(b) {}
+};
+struct Node {
+    unsigned  first;
+    float  second;                    // +0x04
+    Node* mpNext;
+};
+struct Iterator {
+    Node*  mpNode;
+    Node** mpBucket;
+    Iterator() {}
+    explicit Iterator(Node** pBucket) : mpNode(*pBucket), mpBucket(pBucket) {}
+    Iterator(Node* pNode, Node** pBucket) : mpNode(pNode), mpBucket(pBucket) {}
+    Node* operator->() const { return mpNode; }
+};
+static inline bool operator==(const Iterator& a, const Iterator& b) { return a.mpNode == b.mpNode; }
+static inline bool operator!=(const Iterator& a, const Iterator& b) { return a.mpNode != b.mpNode; }
+struct InsertResult {
+    Iterator first;
+    bool     second;
+};
+// eastl::hash_map
+struct HashMap {
+    int    mnHash;
+    Node** mpBucketArray;           // +0x04
+    int    mnBucketCount;           // +0x08
+    __declspec(noinline) Iterator find(const unsigned& key)                 // 0x00645ed0
+    {
+        const unsigned n = (unsigned)key % (unsigned)mnBucketCount;
+        Node* pNode = mpBucketArray[n];
+        while (pNode && !(pNode->first == key))
+            pNode = pNode->mpNext;
+        return pNode ? Iterator(pNode, mpBucketArray + n) : Iterator(mpBucketArray[mnBucketCount], mpBucketArray + mnBucketCount);
+    }
+    Iterator end() { return Iterator(mpBucketArray + mnBucketCount); }
+    // 0x00a26ce0
+    InsertResult DoInsertValue(const Value& value, InsertTag tag);
+    InsertResult insert(const Value& value) { return DoInsertValue(value, InsertTag()); }
+};
+struct PropertyMap { HashMap& operator[](const unsigned& key); };    // 0x00a323e0
+struct System {
+    char        mnData00[0x11b3c8];
+    PropertyMap mOutputProperties;  // +0x11b3c8
+    void SetOutputProperty(unsigned nOutput, unsigned nProperty, float fValue);
+};
+
+// @ 0x00a32ea0
+void System::SetOutputProperty(unsigned nOutput, unsigned nProperty, float fValue)
+{
+    HashMap& properties = mOutputProperties[nOutput];
+    const Iterator it = properties.find(nProperty);
+    if (it != properties.end())
+        it->second = fValue;
+    else
+        properties.insert(Value(nProperty, fValue));
+}
+}  // namespace port_00a32ea0

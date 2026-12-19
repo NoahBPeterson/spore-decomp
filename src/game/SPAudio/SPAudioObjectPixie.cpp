@@ -111,6 +111,12 @@ int   __cdecl DestroyPixieSlotRangeCount(unsigned* first, unsigned* last, int ac
 void  __stdcall DestroyPixieSlotRange(unsigned* first, unsigned* last);            // 0x00a3da70
 void  __cdecl pixie_read(void* self);                                              // 0x00a3dbd0
 
+static __forceinline char* CopyText(const char* first, const char* last, char* destination)
+{
+    MemCopyRange(destination, first, (int)(last - first));
+    return destination + (last - first);
+}
+
 struct TeString {
     char* mpBegin;      // +0x00
     char* mpEnd;        // +0x04
@@ -125,13 +131,12 @@ struct TeString {
     TeString* Substr(TeString* out, int pos, int n);   // 0x006082a0
 
     TeString() {}
-    TeString(const TeString& s)
+    TeString(const TeString& s) : mpBegin(0), mpEnd(0), mpCapacity(0)
     {
-        mpBegin = 0; mpEnd = 0; mpCapacity = 0;
-        int n = static_cast<int>(s.mpEnd - s.mpBegin);
-        RangeInit(n + 1);
-        MemCopyRange(mpBegin, s.mpBegin, n);
-        mpEnd = mpBegin + n;
+        const char* const first = s.mpBegin;
+        const char* const last = s.mpEnd;
+        RangeInit((int)(last - first) + 1);
+        mpEnd = CopyText(first, last, mpBegin);
         *mpEnd = 0;
     }
     ~TeString() throw()

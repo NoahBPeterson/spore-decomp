@@ -468,27 +468,39 @@ bool EA::Debug::ReportWriter::WriteApplicationInfo()
     return false;
 }
 
+struct Disassembler_0091f400 {
+    struct Line {
+        char mText[17];   // +0x000
+        char mBytes[32];   // +0x011
+        char mDetail[447];   // +0x031
+    };
+    int mData;
+    void Init();   // 0x0091b5d0
+    void Shutdown();   // 0x0091b6b0
+    unsigned int Disassemble(unsigned int address, unsigned int end, Line& line, int flags, unsigned int base, int context);   // 0x0091b6d0
+};
 // @ 0x0091f400
 bool ReportWriter::WriteDisassembly(void* start, unsigned n, void* eip)
 {
-    DisassemblerX86 dis;
-    char text[17];
-    char bytes[32];
-    char tail[447];
-    unsigned cur = (unsigned)start;
-    unsigned end = (unsigned)start + n;
-    while (cur != end) {
-        unsigned next = dis.Dasm(cur, end, text, 3, cur, 0);
-        const char* fmt;
-        if (eip == 0 || next <= (unsigned)eip) {
-            fmt = "%s    %s %s\r\n";
-        } else {
-            eip = 0;
-            fmt = "%s => %s %s\r\n";
+    __try {
+        Disassembler_0091f400 disassembler;
+        disassembler.Init();
+        unsigned int address = (unsigned int)start;
+        const unsigned int end = address + n;
+        while (address != end) {
+            Disassembler_0091f400::Line line;
+            address = disassembler.Disassemble(address, end, line, 3, address, 0);
+            if (eip && (unsigned int)eip <= address) {
+                eip = 0;
+                _snprintf(mBuffer, 0x400, "%s => %s %s\r\n", line.mText, line.mBytes, line.mDetail);
+            } else {
+                _snprintf(mBuffer, 0x400, "%s    %s %s\r\n", line.mText, line.mBytes, line.mDetail);
+            }
+            r08(mBuffer, 0);
         }
-        _snprintf(mBuffer, 0x400, fmt, text, bytes, tail);
-        r08(mBuffer, 0);
-        cur = next;
+        disassembler.Shutdown();
+    } __except (1) {
+        r08("Disassembly write failed due to an exception.\r\n", 0);
     }
     return true;
 }

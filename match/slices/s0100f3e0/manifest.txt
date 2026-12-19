@@ -4,3 +4,6 @@ slices/s0100f3e0/s0100f3e0.cpp  ?TryCreateMission@HappinessDisasterEvent@SP@@QAE
 slices/s0100f3e0/s0100f3e0.cpp  ?HasVisibleAvatar@cSimulatorUniverse@@QAEEPAX@Z  0100fb00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
 slices/s0100f3e0/s0100f3e0.cpp  ?FUN_0100ffc0@@YAXPAURef_100ffc0@@HHHU1@UDistLess_100ffc0@@@Z  0100ffc0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
 slices/s0100f3e0/s0100f3e0.cpp  ?Start@CreateArtifact@@SGHPAU1@@Z  0100f7c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
+slices/s0100f3e0/s0100f3e0.cpp  ?GetEventFrequency@PirateRaidPlunderEvent@SP@@QAEM_K@Z  0100f3e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
+slices/s0100f3e0/s0100f3e0.cpp  ?GetEventFrequency@PirateRaidAllyEvent@SP@@QAEM_K@Z  0100f600  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
+slices/s0100f3e0/s0100f3e0.cpp  ?GetEventFrequency@BiosphereCollapseEvent@SP@@QAEM_K@Z  0100f930  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-

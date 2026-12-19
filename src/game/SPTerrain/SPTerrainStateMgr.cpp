@@ -2303,22 +2303,79 @@ StateOutputParms::StateOutputParms(const StateOutputParms& o)
     mRampWeights[12] = o.mRampWeights[12];
 }
 
+template <typename T> struct ElementVector_00fbe4f0 {
+    T* mpBegin;
+    T* mpEnd;
+    T* mpCapacity;
+    static T* CopyElements(T* first, T* last, T* result)
+    {
+        for (; first != last; ++result, ++first)
+            *result = *first;
+        return result;
+    }
+    static void DestroyElements(T* first, T* last)
+    {
+        for (; first < last; ++first) {
+        }
+    }
+    unsigned int size() const { return (unsigned int)(mpEnd - mpBegin); }
+    T& operator[](unsigned int index) { return *(mpBegin + index); }
+    __forceinline T* erase(T* first, T* last)
+    {
+        T* const position = CopyElements(last, mpEnd, first);
+        DestroyElements(position, mpEnd);
+        mpEnd -= (last - first);
+        return first;
+    }
+    void clear() { erase(mpBegin, mpEnd); }
+};
+struct Three_00fbe4f0 {
+    unsigned int mData[3];
+};
+struct Two_00fbe4f0 {
+    unsigned int mData[2];
+};
+template <typename T> struct ObjectReference_00fbe4f0 {
+    T* mpObject;
+    void clear()
+    {
+        if (mpObject) {
+            T* const object = mpObject;
+            mpObject = 0;
+            object->Release();
+        }
+    }
+    void operator=(T* value)
+    {
+        if (mpObject != value) {
+            T* const object = mpObject;
+            if (value)
+                value->AddRef();
+            mpObject = value;
+            if (object)
+                object->Release();
+        }
+    }
+    T* get() const { return mpObject; }
+    operator T*() const { return mpObject; }
+    bool operator!() const { return mpObject == 0; }
+};
+template <typename T> static inline void ClearReference_00fbe4f0(T*& object)
+{
+    if (object) {
+        T* const previous = object;
+        object = 0;
+        previous->Release();
+    }
+}
 // @ 0x00fbe4f0
 TerrainStateMgrLayout::~TerrainStateMgrLayout()
 {
     for (int i = 0; i < 4; i++)
-        mStateParms.mTerrainParms.mFogElev[i].erase(
-            mStateParms.mTerrainParms.mFogElev[i].mpBegin,
-            mStateParms.mTerrainParms.mFogElev[i].mpEnd);
-    mStateParms.mTerrainParms.mFogTime.erase(
-        mStateParms.mTerrainParms.mFogTime.mpBegin,
-        mStateParms.mTerrainParms.mFogTime.mpEnd);
-    mStateParms.mTerrainParms.mFogAtmo.erase(
-        mStateParms.mTerrainParms.mFogAtmo.mpBegin,
-        mStateParms.mTerrainParms.mFogAtmo.mpEnd);
-    mStateParms.mTerrainParms.mFogBias.erase(
-        mStateParms.mTerrainParms.mFogBias.mpBegin,
-        mStateParms.mTerrainParms.mFogBias.mpEnd);
+        ((ElementVector_00fbe4f0<Three_00fbe4f0>&)mStateParms.mTerrainParms.mFogElev[i]).clear();
+    ((ElementVector_00fbe4f0<Two_00fbe4f0>&)mStateParms.mTerrainParms.mFogTime).clear();
+    ((ElementVector_00fbe4f0<Three_00fbe4f0>&)mStateParms.mTerrainParms.mFogAtmo).clear();
+    ((ElementVector_00fbe4f0<Two_00fbe4f0>&)mStateParms.mTerrainParms.mFogBias).clear();
 
     if (mRenderState.images[13].mpResource) {
         AtomicRefCounter* p = static_cast<AtomicRefCounter*>(mRenderState.images[13].mpResource);
@@ -2360,11 +2417,7 @@ TerrainStateMgrLayout::~TerrainStateMgrLayout()
     }
     SP::EffectsRenderer()->SetWaterScale(1.0f);
     if (mpShadowEffectsWorld.mpObject) {
-        if (mpShadowEffectsWorld.mpObject) {
-            EA::Swarm::cIVisualEffect* p = mpShadowEffectsWorld.mpObject;
-            mpShadowEffectsWorld.mpObject = 0;
-            p->Release();
-        }
+        ((ObjectReference_00fbe4f0<EA::Swarm::cIVisualEffect>&)mpShadowEffectsWorld).clear();
         SP::EffectsManager()->RemoveEffect(0x23541242);
     }
 }

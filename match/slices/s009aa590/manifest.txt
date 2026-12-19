@@ -24,3 +24,4 @@ slices/s009aa590/s009aa590.cpp  ?CollectBits@@YAXPAUObj@@PAHPAI@Z  009aa950  /O2
 slices/s009aa590/s009aa590.cpp  ?PushHeap@@YAXPAUHP@@HHU1@UCmp@@@Z  009aa5e0  /O2 /MD /Gy /EHsc /TP
 slices/s009aa590/s009aa590.cpp  ?Add@Mgr@@QAEPAURefD@@PAURefB@@PAUObjX@@H@Z  009aa8a0  /O2 /MD /Gy /EHsc /TP
 slices/s009aa590/s009aa590.cpp  ?DoInsertValue@Tree@port_009ab2c0@@QAE?AUIterator@2@U32@ABUMapKey@2@UEmptyTag@2@@Z  009ab2c0  /O2 /MD /Gy /EHsc /TP
+slices/s009aa590/s009aa590.cpp  ?RemoveAll@BakedManager@port_009ab540@@QAEIHI@Z  009ab540  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

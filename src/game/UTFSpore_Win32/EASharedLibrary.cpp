@@ -546,37 +546,43 @@ EA::SharedLibrary * EA::SharedLibraryRegistry::GetMainLibrary()
     return *(EA::SharedLibrary**)mSharedLibraries.mpBegin;
 }
 
+struct LibraryRegistry_009365e0 {
+    virtual void Slot0(); virtual void Slot1(); virtual void Slot2(); virtual void Slot3(); virtual void Slot4();
+    virtual void Slot5(); virtual void Slot6(); virtual void Slot7(); virtual void Slot8();
+    virtual void* GetContext();   // +0x24
+};
+struct LibraryView_009365e0 {
+    virtual void Slot0(); virtual void Slot1(); virtual void Slot2(); virtual void Slot3(); virtual void Slot4();
+    virtual void Slot5(); virtual void Slot6(); virtual void Slot7(); virtual void Slot8();
+    virtual void OnLoad(void* command, void* result);   // +0x24
+};
+typedef bool (__cdecl *LibraryCommand_009365e0)(const char*, void*, void**, int, int, int);
+typedef bool (__cdecl *LibraryStartup_009365e0)(void*, void*, LibraryCommand_009365e0*, void**);
 // @ 0x009365e0
 bool EA::SharedLibrary::Load()
 {
     if (IsLoaded())
         return true;
-    if (mPath.mpBegin == mPath.mpEnd)
-        return false;
-    void* h = LoadLibraryW(mPath.mpBegin);
-    if (h == 0)
-        return false;
-    typedef bool (__cdecl *StartupFn)(void*, void*, void**, void**);
-    StartupFn fn = (StartupFn)GetProcAddress(h, "EASharedLibraryStartupFunction");
-    if (fn == 0) {
-        FreeLibrary(h);
-        return false;
-    }
-    void* registry = 0;
-    if (gpSharedLibraryRegistry != 0)
-        registry = (void*)(*(void*(__thiscall**)(void*))((char*)*(void**)gpSharedLibraryRegistry + 0x24))(gpSharedLibraryRegistry);
-    void* ctx = 0;
-    void* result = 0;
-    if (fn(EA_generic_command_function, registry, &ctx, &result) && ctx != 0) {
-        void* out = 0;
-        if (!(*(bool(__cdecl**)(const char*, void*, void**, int, int, int))ctx)
-                ("OnSharedLibraryLoad", result, (void**)&out, 0, 0, 0) || out != 0) {
-            mHandle = h;
-            (*(void(__thiscall**)(void*, void*, void*))((char*)*(void**)this + 0x24))(this, ctx, result);
-            return true;
+    if (!mPath.empty()) {
+        void* const library = LoadLibraryW(mPath.c_str());
+        if (library) {
+            const LibraryStartup_009365e0 startup = (LibraryStartup_009365e0)GetProcAddress(library, "EASharedLibraryStartupFunction");
+            if (startup) {
+                void* const registry = gpSharedLibraryRegistry ? ((LibraryRegistry_009365e0*)gpSharedLibraryRegistry)->GetContext() : 0;
+                void* result = 0;
+                LibraryCommand_009365e0 command = 0;
+                if (startup(EA_generic_command_function, registry, &command, &result) && command) {
+                    void* error = 0;
+                    if (!command("OnSharedLibraryLoad", result, &error, 0, 0, 0) || error) {
+                        mHandle = library;
+                        ((LibraryView_009365e0*)this)->OnLoad(command, result);
+                        return true;
+                    }
+                }
+            }
+            FreeLibrary(library);
         }
     }
-    FreeLibrary(h);
     return false;
 }
 

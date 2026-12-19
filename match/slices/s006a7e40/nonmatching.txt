@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-006a8340  119  complete: hashtable get-or-create (string key); find path + makeDefault/insertDefault path + temp string EH cleanup all present. Frame size (0x14 vs 0x20), the paired temp/iterator slots and load scheduling differ from the /GS- instantiation (/O2 /MD /Gy /EHsc /TP /GS-) [equiv: UNSUPPORTED symbol not resolvable (operator[] mangling not matched by name resolver)]

@@ -82,3 +82,5 @@
 ../src/game/UTFSpore_Win32/Parser.cpp  ?insert@MacroHashtable@ArgScript@EA@@QAE?AUMacroInsertResult@23@ABUMacroPair@23@UMacroInsertTag@23@@Z  00846530  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/Parser.cpp  ?insert@cHashTable@eastl@@QAE?AUcHashInsertResult@2@PBUcString8@2@PAUcRehashLocal@2@@Z  008439b0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/Parser.cpp  ?find@cString8@eastl@@QBEHPBDI@Z  00841d00  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2 /Isrc/game/include
+../src/game/UTFSpore_Win32/Parser.cpp  ?ParseStream@cParser@ArgScript@EA@@UAEXPAVIStream@IO@3@@Z  00842f50  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/Parser.cpp  ?ParseFile@cParser@ArgScript@EA@@UAEXPBD@Z  00842c60  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include

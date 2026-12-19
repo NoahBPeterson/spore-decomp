@@ -2,3 +2,4 @@ slices/s010ff6d0/s010ff6d0.cpp  ?hkPredGskCylinderAgent3_register@@YAXPAVhkColli
 slices/s010ff6d0/s010ff6d0.cpp  _hkPredGskAgent3_commitPotential  010ff7a0  /vc71 /O2 /MD /Gy /EHsc /TP
 slices/s010ff6d0/s010ff6d0.cpp  _hkPredGskAgent3_updatePoint  010ff7d0  /vc71 /O2 /MD /Gy /EHsc /TP
 slices/s010ff6d0/s010ff6d0.cpp  _hkPredGskAgent3_removePoint  010ff760  /vc71 /O2 /MD /Gy /EHsc /TP
+slices/s010ff6d0/s010ff6d0.cpp  _hkPredGskAgent3_sepNormal  010ff8c0  /vc71 /O2 /MD /Gy /EHsc /TP

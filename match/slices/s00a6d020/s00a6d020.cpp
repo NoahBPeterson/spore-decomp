@@ -607,27 +607,6 @@ bool cEffectsManager::Shutdown()
 }
 
 // ===========================================================================
-// @ 0x00a6da80
-bool cEffectsManager::FUN_00a6da80(unsigned key)
-{
-    HashTable* h = &mHash;
-    HashIter it;
-    HashIter* r = h->find(&it, &key);
-    if (r->mpNode != h->mpBucketArray[h->mnBucketCount]) {
-        IValue* v = (IValue*)r->mpNode->mValue;
-        v->v50();
-        IValue* old = (IValue*)r->mpNode->mValue;
-        if (old != 0) {
-            r->mpNode->mValue = 0;
-            old->Release();
-        }
-        h->erase(it);
-        return true;
-    }
-    return false;
-}
-
-// ===========================================================================
 // @ 0x00a6db00
 bool cEffectsManager::FUN_00a6db00(int a, int b, unsigned c)
 {
@@ -836,3 +815,118 @@ IWorld* cEffectsManager::CreateWorld(unsigned id, unsigned b)
 }
 
 }}  // namespace EA::Swarm
+
+// ---------------------------------------------------------------------------
+// 0x00a6da80: the same code as 0x00a6da80, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00a6da80 {
+struct Effect {
+    virtual void AddRef() = 0;
+    virtual void Release() = 0;
+    virtual void Slot00() = 0;
+    virtual void Slot01() = 0;
+    virtual void Slot02() = 0;
+    virtual void Slot03() = 0;
+    virtual void Slot04() = 0;
+    virtual void Slot05() = 0;
+    virtual void Slot06() = 0;
+    virtual void Slot07() = 0;
+    virtual void Slot08() = 0;
+    virtual void Slot09() = 0;
+    virtual void Slot0a() = 0;
+    virtual void Slot0b() = 0;
+    virtual void Slot0c() = 0;
+    virtual void Slot0d() = 0;
+    virtual void Slot0e() = 0;
+    virtual void Slot0f() = 0;
+    virtual void Slot10() = 0;
+    virtual void Slot11() = 0;
+    virtual void Stop() = 0;        // +0x50
+};
+struct EffectRef {
+    Effect* mpObject;
+    Effect* operator->() const { return mpObject; }
+    void reset()
+    {
+        Effect* const pOld = mpObject;
+        if (pOld) {
+            mpObject = 0;
+            pOld->Release();
+        }
+    }
+};
+struct Node {
+    unsigned first;
+    EffectRef second;
+    Node* mpNext;
+};
+struct Iterator {
+    Node*  mpNode;
+    Node** mpBucket;
+    Iterator(Node* pNode = 0, Node** pBucket = 0) : mpNode(pNode), mpBucket(pBucket) {}
+    Iterator(const Iterator& x) : mpNode(x.mpNode), mpBucket(x.mpBucket) {}
+    Node* operator->() const { return mpNode; }
+};
+static inline bool operator!=(const Iterator& a, const Iterator& b) { return a.mpNode != b.mpNode; }
+static inline bool operator==(const Iterator& a, const Iterator& b) { return a.mpNode == b.mpNode; }
+// eastl::hash_map
+struct ItemMap {
+    int    mnHash;
+    Node** mpBucketArray;           // +0x04
+    int    mnBucketCount;           // +0x08
+    int    mnElementCount;          // +0x0c
+    int    mnData10[3];
+    // The body is here, as in the original template: cl then knows that the search keeps nothing.
+    __declspec(noinline) Iterator find(const unsigned& key)                             // 0x00645ed0
+    {
+        const unsigned n = key % (unsigned)mnBucketCount;
+        Node* pNode = mpBucketArray[n];
+        while (pNode && !(pNode->first == key))
+            pNode = pNode->mpNext;
+        return pNode ? Iterator(pNode, mpBucketArray + n) : Iterator(mpBucketArray[mnBucketCount], mpBucketArray + mnBucketCount);
+    }
+    void DoFreeNode(Node* pNode);
+    __declspec(noinline) Iterator erase(const Iterator position)                              // 0x00adc970
+    {
+        Iterator next(position.mpNode, position.mpBucket);
+        next.mpNode = next.mpNode->mpNext;
+        while (!next.mpNode)
+            next.mpNode = *++next.mpBucket;
+        Node* const pNode = position.mpNode;
+        Node* pCurrent = *position.mpBucket;
+        if (pCurrent == pNode) {
+            *position.mpBucket = pCurrent->mpNext;
+        }
+        else {
+            Node* pNext = pCurrent->mpNext;
+            while (pNext != pNode) {
+                pCurrent = pNext;
+                pNext = pCurrent->mpNext;
+            }
+            pCurrent->mpNext = pNext->mpNext;
+        }
+        DoFreeNode(pNode);
+        --mnElementCount;
+        return next;
+    }
+    Iterator end() { return Iterator(mpBucketArray[mnBucketCount], mpBucketArray + mnBucketCount); }
+};
+struct System {
+    char    mnData00[0x224];
+    ItemMap mItems;                 // +0x224
+    bool Remove(unsigned nId);
+};
+
+// @ 0x00a6da80
+bool System::Remove(unsigned nId)
+{
+    const Iterator it = mItems.find(nId);
+    if (it != mItems.end()) {
+        it->second->Stop();
+        it->second.reset();
+        mItems.erase(it);
+        return true;
+    }
+    return false;
+}
+}  // namespace port_00a6da80

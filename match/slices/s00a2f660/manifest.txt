@@ -2,3 +2,4 @@
 slices/s00a2f660/s00a2f660.cpp  ?DoFreeNodes@NodeAllocator@@QAEXPAPAUHashNode0@@I@Z  00a2f6e0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast
 slices/s00a2f660/s00a2f660_lift.cpp  @FUN_00a2f660@12  00a2f660  /O2 /MD /Gy /EHsc /TP /GS-
 slices/s00a2f660/s00a2f660.cpp  ??0Submix@port_00a2f960@@QAE@XZ  00a2f960  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast
+slices/s00a2f660/s00a2f660.cpp  ?DisconnectPrimitive@Submix@port_00a301f0@@QAEXIPAUPrimitive@2@@Z  00a301f0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

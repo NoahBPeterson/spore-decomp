@@ -3594,10 +3594,66 @@ SampleVec_70a0d0::SampleVec_70a0d0(int n) : SampleVecBase_70a0d0(mBuffer)
     Resize(n);
 }
 
-// @ 0x0070a130
-void cLightingWorld_s0070_9cf0::CopyConfig(int* self)
+struct Record_0070a130 {
+    int mData[8];
+};
+struct EmptyTag_0070a130 {};
+struct RecordIterator_0070a130 {
+    Record_0070a130* mpItem;
+    explicit RecordIterator_0070a130(Record_0070a130* const& item) : mpItem(item) {}
+    Record_0070a130* base() const { return mpItem; }
+};
+RecordIterator_0070a130 CopyRecords_0070a130(RecordIterator_0070a130 first, RecordIterator_0070a130 last, RecordIterator_0070a130 destination, EmptyTag_0070a130 tag);   // 0x00705c40
+static __forceinline Record_0070a130* CopyRange_0070a130(Record_0070a130* first, Record_0070a130* last, Record_0070a130* destination)
 {
-    (void)self;
+    EmptyTag_0070a130 tag;
+    const RecordIterator_0070a130 end(CopyRecords_0070a130(RecordIterator_0070a130(first), RecordIterator_0070a130(last), RecordIterator_0070a130(destination), tag));
+    return end.base();
+}
+struct RecordVector_0070a130 {
+    Record_0070a130* mpBegin;   // +0x00
+    Record_0070a130* mpEnd;   // +0x04
+    Record_0070a130* mpCapacity;   // +0x08
+    int mAllocator[2];   // +0x0c
+    void Create(unsigned int count, const int* allocator);   // 0x00706af0
+    RecordVector_0070a130(const RecordVector_0070a130& other)
+    {
+        const int count = other.mpEnd - other.mpBegin;
+        Create(count, other.mAllocator);
+        Record_0070a130* const end = CopyRange_0070a130(other.mpBegin, other.mpEnd, mpBegin);
+        mpEnd = end;
+    }
+    ~RecordVector_0070a130();
+};
+static __forceinline int* CopyValues_0070a130(const int* first, const int* last, int* destination)
+{
+    return (int*)memcpy(destination, first, (size_t)((char*)last - (char*)first)) + (last - first);
+}
+struct ValueVector_0070a130 {
+    int* mpBegin;   // +0x00
+    int* mpEnd;   // +0x04
+    int* mpCapacity;   // +0x08
+    int mAllocator[2];   // +0x0c
+    void Create(unsigned int count, const int* allocator);   // 0x004aa350
+    ValueVector_0070a130(const ValueVector_0070a130& other)
+    {
+        const int count = other.mpEnd - other.mpBegin;
+        Create(count, other.mAllocator);
+        int* const end = CopyValues_0070a130(other.mpBegin, other.mpEnd, mpBegin);
+        mpEnd = end;
+    }
+    ~ValueVector_0070a130();
+};
+struct Config_0070a130 {
+    RecordVector_0070a130 mRecords;   // +0x00
+    ValueVector_0070a130 mValues;   // +0x14
+    int mField28;   // +0x28
+    Config_0070a130(const Config_0070a130& other);
+};
+// @ 0x0070a130
+Config_0070a130::Config_0070a130(const Config_0070a130& other)
+    : mRecords(other.mRecords), mValues(other.mValues), mField28(other.mField28)
+{
 }
 
 // @ 0x0070a1f0

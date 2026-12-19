@@ -378,6 +378,12 @@ hkBool FUN_0109ae80(hkUint8* a, hkUint8* b)
     return less;
 }
 
+static __forceinline void CopyBackwards(hkWorldOperation* out, const hkWorldOperation* in, int count)
+{
+    for (int i = count - 1; i >= 0; --i)
+        out[i] = in[i];
+}
+
 // @ 0x0109aed0
 // hkArray<op>::insert: insert `src->m_size` records from `src->m_data` at index `position`,
 // shifting the existing [position .. size) tail up.  ecx = the array (0x14-byte elements).
@@ -390,42 +396,14 @@ struct WorldOpArray {
 
 void WorldOpArray::insert(int position, WorldOpArray* src)
 {
-    int count   = src->m_size;
-    int newSize = m_size + count;
-    int numTail = m_size - position;
-
-    if ((m_capacityAndFlags & 0x3fffffff) < newSize) {
-        int grow = (m_capacityAndFlags & 0x3fffffff) * 2;
-        if (grow <= newSize) grow = newSize;
-        hkArrayUtil_reserveExactly(this, grow, 0x14);
-    }
-
-    hkWorldOperation* base = m_data;
-
-    // shift the tail up by `count` slots
-    if (numTail - 1 >= 0) {
-        hkWorldOperation* dst = base + (count + position) + (numTail - 1);
-        int n = numTail;
-        do {
-            hkWorldOperation* s = dst - count;
-            *dst = *s;
-            --dst;
-            --n;
-        } while (n != 0);
-    }
-
-    // copy the inserted records into the gap
-    if (count - 1 >= 0) {
-        hkWorldOperation* dst = base + position + (count - 1);
-        hkWorldOperation* s   = src->m_data + (count - 1);
-        int n = count;
-        do {
-            *dst = *s;
-            --dst; --s;
-            --n;
-        } while (n != 0);
-    }
-
+    const int count = src->m_size;
+    const int newSize = m_size + count;
+    const int numTail = m_size - position;
+    const int capacity = m_capacityAndFlags & 0x3fffffff;
+    if (capacity < newSize)
+        hkArrayUtil_reserveExactly(this, newSize < 2 * capacity ? 2 * capacity : newSize, sizeof(hkWorldOperation));
+    CopyBackwards(m_data + position + count, m_data + position, numTail);
+    CopyBackwards(m_data + position, src->m_data, count);
     m_size = newSize;
 }
 

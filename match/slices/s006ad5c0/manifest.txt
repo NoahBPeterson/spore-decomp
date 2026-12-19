@@ -10,3 +10,4 @@ slices/s006ad5c0/s006ad5c0.cpp  ?FUN_006ae0f0@@YIEPAPAX@Z   006ae0f0
 slices/s006ad5c0/s006ad5c0.cpp  ?FUN_006ae110@@YIXPAPAX@Z   006ae110
 slices/s006ad5c0/s006ad5c0.cpp  ?DoNukeSubtree@RBTree@@QAEXPAURBNode@@@Z   006ae600
 slices/s006ad5c0/s006ad5c0.cpp  ??AMap@port_006adee0@@QAEAAUValue@1@ABI@Z  006adee0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS-
+slices/s006ad5c0/s006ad5c0.cpp  ??0ResourceCache@port_006adb40@@QAE@XZ  006adb40  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS-

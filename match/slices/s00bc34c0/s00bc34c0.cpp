@@ -450,9 +450,6 @@ struct Big {
     FStr32 s;
     Big();
 };
-
-// @ 0x00bc4630
-Big::Big() {}
 typedef char chk_s_off[(sizeof(Big) >= 0x78c) ? 1 : -1];
 // --- equivalence checker address annotations
     void App(...); // 0x0067dd10
@@ -626,3 +623,60 @@ void ItemVector::DoInsertFromIterator(Item* position, Source first, Source last,
     }
 }
 }  // namespace port_00bc43d0
+
+// ---------------------------------------------------------------------------
+// 0x00bc4630: the same code as 0x00bc4630, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00bc4630 {
+// eastl::fixed_vector
+template <int N>
+struct FixedVector {
+    char* mpBegin;
+    char* mpEnd;
+    char* mpCapacity;
+    int   mnAllocator[2];
+    int   mnPool;                   // +0x14
+    char  mBuffer[N];               // +0x18
+    FixedVector() : mnPool(0)
+    {
+        mpBegin = mBuffer;
+        mpEnd = mpBegin;
+        mpCapacity = mpBegin + N;
+    }
+};
+// eastl::fixed_string
+struct FixedString {
+    char* mpBegin;
+    char* mpEnd;
+    char* mpCapacity;
+    struct Pool {
+        int   mnAllocator;
+        char* mpPoolBegin;
+        Pool(char* p) : mpPoolBegin(p) {}
+    }     mPool;                    // +0x0c
+    char  mBuffer[32];              // +0x14
+    FixedString() : mPool(mBuffer)
+    {
+        mpBegin = mpEnd = mBuffer;
+        mpCapacity = mpBegin + 32;
+        *mpBegin = 0;
+    }
+};
+struct Buffers {
+    int                mnData00[2];
+    FixedVector<0x20>  mBuffer1;    // +0x08
+    FixedVector<0x100> mBuffer2;    // +0x40
+    FixedVector<0x80>  mBuffer3;    // +0x158
+    FixedVector<0x20>  mBuffer4;    // +0x1f0
+    FixedVector<0x18>  mBuffer5;    // +0x228
+    FixedVector<0x10>  mBuffer6;    // +0x258
+    FixedVector<0x4c0> mBuffer7;    // +0x280
+    FixedString        mName;       // +0x758
+    Buffers();
+};
+
+// @ 0x00bc4630
+Buffers::Buffers()
+{
+}
+}  // namespace port_00bc4630

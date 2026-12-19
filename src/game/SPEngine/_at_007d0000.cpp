@@ -1314,29 +1314,181 @@ cMapResB::cMapResB(const RbMap& m, const float* v, GmeRefCount* r)
     if (r) ++r->mnRefCount;
 }
 
-// @ 0x007d67e0
-cSplitInstanceList** CopyConstructToPtr(cSplitInstanceList** pDest, const cSplitInstanceList* first, const cSplitInstanceList* last, cSplitInstanceList* dest)
+static inline void* AllocateItems_007d67e0(size_t size, int flags) { return operator new[](size, "App", flags, 0, ALLOC_FILE, 0xd1); }
+struct RangeConstant_007d67e0 {};
+struct RangeTag_007d67e0 : RangeConstant_007d67e0 {};
+struct RangeIterator_007d67e0 {
+    cElement* mpItem;
+    explicit RangeIterator_007d67e0(cElement* const& item) : mpItem(item) {}
+    cElement* base() const { return mpItem; }
+};
+RangeIterator_007d67e0 CopyRange_007d67e0(RangeIterator_007d67e0 first, RangeIterator_007d67e0 last, RangeIterator_007d67e0 dest, RangeTag_007d67e0 tag);   // 0x007d5aa0
+static inline cElement* CopyItems_007d67e0(cElement* first, cElement* last, cElement* dest)
 {
-    *pDest = dest;
-    for (; first != last; ++first) {
-        ::new (*pDest) cSplitInstanceList(*first);
-        *pDest += 1;
+    const RangeIterator_007d67e0 end(CopyRange_007d67e0(RangeIterator_007d67e0(first), RangeIterator_007d67e0(last), RangeIterator_007d67e0(dest), RangeTag_007d67e0()));
+    return end.base();
+}
+struct SplitVectorBase_007d67e0 {
+    cElement* mpBegin;
+    cElement* mpEnd;
+    cElement* mpCapacity;
+    SplitVectorBase_007d67e0(int count) : mpBegin(Allocate(count)), mpEnd(mpBegin), mpCapacity(mpBegin + count) {}
+    static cElement* Allocate(int count)
+    {
+        if (count != 0) {
+            const size_t size = count * sizeof(cElement);
+            return (cElement*)operator new[](size, "App", 0, 0, ALLOC_FILE, 0xd1);
+        }
+        return 0;
     }
-    return pDest;
-}
-
-// @ 0x007d68f0
-void FillConstructN(cSplitInstanceList* dest, size_type n, const cSplitInstanceList* value)
+};
+struct SplitVector_007d67e0 : SplitVectorBase_007d67e0 {
+    SplitVector_007d67e0(const SplitVector_007d67e0& other) : SplitVectorBase_007d67e0((int)(other.mpEnd - other.mpBegin)) { mpEnd = CopyItems_007d67e0(other.mpBegin, other.mpEnd, mpBegin); }
+};
+struct SplitList_007d67e0 {
+    int mNextFree;   // +0x00
+    SplitVector_007d67e0 mDataArray;   // +0x04
+    int mUnk10[2];   // +0x10
+    int mExtra;   // +0x18
+    SplitList_007d67e0(const SplitList_007d67e0& other) : mNextFree(other.mNextFree), mDataArray(other.mDataArray), mExtra(other.mExtra) {}
+    static void* operator new(size_t, void* memory) throw() { return memory; }
+    static void operator delete(void*, void*) throw() {}
+};
+struct SplitIterator_007d67e0 {
+    SplitList_007d67e0* mpItem;
+    SplitIterator_007d67e0(SplitList_007d67e0* item = 0) : mpItem(item) {}
+    SplitList_007d67e0& operator*() const { return *mpItem; }
+    SplitIterator_007d67e0& operator++()
+    {
+        ++mpItem;
+        return *this;
+    }
+    bool operator!=(const SplitIterator_007d67e0& other) const { return mpItem != other.mpItem; }
+};
+// @ 0x007d67e0
+SplitIterator_007d67e0 CopyConstruct_007d67e0(SplitIterator_007d67e0 first, SplitIterator_007d67e0 last, SplitIterator_007d67e0 dest)
 {
-    for (; n != 0; --n, ++dest)
-        ::new (dest) cSplitInstanceList(*value);
+    SplitIterator_007d67e0 current(dest);
+    for (; first != last; ++first, ++current)
+        new (&*current) SplitList_007d67e0(*first);
+    return current;
 }
 
+static inline void* AllocateItems_007d68f0(size_t size, int flags) { return operator new[](size, "App", flags, 0, ALLOC_FILE, 0xd1); }
+struct RangeConstant_007d68f0 {};
+struct RangeTag_007d68f0 : RangeConstant_007d68f0 {};
+struct RangeIterator_007d68f0 {
+    cElement* mpItem;
+    explicit RangeIterator_007d68f0(cElement* const& item) : mpItem(item) {}
+    cElement* base() const { return mpItem; }
+};
+RangeIterator_007d68f0 CopyRange_007d68f0(RangeIterator_007d68f0 first, RangeIterator_007d68f0 last, RangeIterator_007d68f0 dest, RangeTag_007d68f0 tag);   // 0x007d5aa0
+static inline cElement* CopyItems_007d68f0(cElement* first, cElement* last, cElement* dest)
+{
+    const RangeIterator_007d68f0 end(CopyRange_007d68f0(RangeIterator_007d68f0(first), RangeIterator_007d68f0(last), RangeIterator_007d68f0(dest), RangeTag_007d68f0()));
+    return end.base();
+}
+struct SplitVectorBase_007d68f0 {
+    cElement* mpBegin;
+    cElement* mpEnd;
+    cElement* mpCapacity;
+    SplitVectorBase_007d68f0(int count) : mpBegin(Allocate(count)), mpEnd(mpBegin), mpCapacity(mpBegin + count) {}
+    static cElement* Allocate(int count)
+    {
+        if (count != 0) {
+            const size_t size = count * sizeof(cElement);
+            return (cElement*)operator new[](size, "App", 0, 0, ALLOC_FILE, 0xd1);
+        }
+        return 0;
+    }
+};
+struct SplitVector_007d68f0 : SplitVectorBase_007d68f0 {
+    SplitVector_007d68f0(const SplitVector_007d68f0& other) : SplitVectorBase_007d68f0((int)(other.mpEnd - other.mpBegin)) { mpEnd = CopyItems_007d68f0(other.mpBegin, other.mpEnd, mpBegin); }
+};
+struct SplitList_007d68f0 {
+    int mNextFree;   // +0x00
+    SplitVector_007d68f0 mDataArray;   // +0x04
+    int mUnk10[2];   // +0x10
+    int mExtra;   // +0x18
+    SplitList_007d68f0(const SplitList_007d68f0& other) : mNextFree(other.mNextFree), mDataArray(other.mDataArray), mExtra(other.mExtra) {}
+    static void* operator new(size_t, void* memory) throw() { return memory; }
+    static void operator delete(void*, void*) throw() {}
+};
+struct SplitIterator_007d68f0 {
+    SplitList_007d68f0* mpItem;
+    SplitIterator_007d68f0(SplitList_007d68f0* item = 0) : mpItem(item) {}
+    SplitList_007d68f0& operator*() const { return *mpItem; }
+    SplitIterator_007d68f0& operator++()
+    {
+        ++mpItem;
+        return *this;
+    }
+    bool operator!=(const SplitIterator_007d68f0& other) const { return mpItem != other.mpItem; }
+};
+// @ 0x007d68f0
+void FillConstruct_007d68f0(SplitIterator_007d68f0 first, size_type n, const SplitList_007d68f0& value)
+{
+    SplitIterator_007d68f0 current(first);
+    for (; n > 0; --n, ++current)
+        new (&*current) SplitList_007d68f0(value);
+}
+
+static inline void* AllocateItems_007d69f0(size_t size, int flags) { return operator new[](size, "App", flags, 0, ALLOC_FILE, 0xd1); }
+struct RangeConstant_007d69f0 {};
+struct RangeTag_007d69f0 : RangeConstant_007d69f0 {};
+struct RangeIterator_007d69f0 {
+    cElement* mpItem;
+    explicit RangeIterator_007d69f0(cElement* const& item) : mpItem(item) {}
+    cElement* base() const { return mpItem; }
+};
+RangeIterator_007d69f0 CopyRange_007d69f0(RangeIterator_007d69f0 first, RangeIterator_007d69f0 last, RangeIterator_007d69f0 dest, RangeTag_007d69f0 tag);   // 0x007d5aa0
+static inline cElement* CopyItems_007d69f0(cElement* first, cElement* last, cElement* dest)
+{
+    const RangeIterator_007d69f0 end(CopyRange_007d69f0(RangeIterator_007d69f0(first), RangeIterator_007d69f0(last), RangeIterator_007d69f0(dest), RangeTag_007d69f0()));
+    return end.base();
+}
+struct SplitVectorBase_007d69f0 {
+    cElement* mpBegin;
+    cElement* mpEnd;
+    cElement* mpCapacity;
+    SplitVectorBase_007d69f0(int count) : mpBegin(Allocate(count)), mpEnd(mpBegin), mpCapacity(mpBegin + count) {}
+    static cElement* Allocate(int count)
+    {
+        if (count != 0) {
+            const size_t size = count * sizeof(cElement);
+            return (cElement*)operator new[](size, "App", 0, 0, ALLOC_FILE, 0xd1);
+        }
+        return 0;
+    }
+};
+struct SplitVector_007d69f0 : SplitVectorBase_007d69f0 {
+    SplitVector_007d69f0(const SplitVector_007d69f0& other) : SplitVectorBase_007d69f0((int)(other.mpEnd - other.mpBegin)) { mpEnd = CopyItems_007d69f0(other.mpBegin, other.mpEnd, mpBegin); }
+};
+struct SplitList_007d69f0 {
+    int mNextFree;   // +0x00
+    SplitVector_007d69f0 mDataArray;   // +0x04
+    int mUnk10[2];   // +0x10
+    int mExtra;   // +0x18
+    SplitList_007d69f0(const SplitList_007d69f0& other) : mNextFree(other.mNextFree), mDataArray(other.mDataArray), mExtra(other.mExtra) {}
+    static void* operator new(size_t, void* memory) throw() { return memory; }
+    static void operator delete(void*, void*) throw() {}
+};
+struct SplitIterator_007d69f0 {
+    SplitList_007d69f0* mpItem;
+    SplitIterator_007d69f0(SplitList_007d69f0* item = 0) : mpItem(item) {}
+    SplitList_007d69f0& operator*() const { return *mpItem; }
+    SplitIterator_007d69f0& operator++()
+    {
+        ++mpItem;
+        return *this;
+    }
+    bool operator!=(const SplitIterator_007d69f0& other) const { return mpItem != other.mpItem; }
+};
 // @ 0x007d69f0
-cSplitInstanceList* CopyConstructRange(const cSplitInstanceList* first, const cSplitInstanceList* last, cSplitInstanceList* dest)
+SplitList_007d69f0* CopyConstruct_007d69f0(const SplitList_007d69f0* first, const SplitList_007d69f0* last, SplitList_007d69f0* dest)
 {
     for (; first != last; ++first, ++dest)
-        ::new (dest) cSplitInstanceList(*first);
+        new (dest) SplitList_007d69f0(*first);
     return dest;
 }
 

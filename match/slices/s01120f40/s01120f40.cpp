@@ -110,7 +110,7 @@ struct hkConvexPenetrationUtil
 	int calculatePenetrationDepth(hkGskOut& out);   // 0x01121c60
 
 	void addPointToSimplex(const hkWingedEdgeVertex& vtx);   // 0x01120a00
-	hkBool tryToExpandPolytope(hkWingedEdge* edge, void* tri, const hkWingedEdgeVertex& vtx, int* status);  // 0x01120a80
+	int tryToExpandPolytope(hkWingedEdge* edge, void* tri, const hkWingedEdgeVertex& vtx, int* status);  // 0x01120a80
 	static void randomVector(int seed, float lo, float hi, hkVector4* out);   // 0x01120eb0 (cdecl)
 	void convertResultToFeature(hkWingedEdge* edge, void* tri, hkGskOut* out);   // 0x01120c40
 };
@@ -132,19 +132,24 @@ struct hkTransformAssign
 // hkWingedEdge: the polytope accelerator the depth routine builds (0x01120850 / 0x01120770).
 struct hkWingedEdge
 {
+	enum { MAX_VERTICES = 55 };
+	int m_numTriangles;                           // +0x00
+	int m_unk04;                                  // +0x04
+	int m_numVertices;                            // +0x08
+	int m_unk0c[5];                               // +0x0c
+	hkWingedEdgeVertex m_vertices[MAX_VERTICES];  // +0x20
+	char m_triangles[0x2eb0 - 0x20 - MAX_VERTICES * 0x40];
+
 	void  initializeWithTetrahedron(hkVector4* a, hkVector4* b, hkVector4* w);   // 0x01120850
 	void* findTriangleOnNearestPlane();   // 0x01120770
+	hkWingedEdgeVertex& addVertex()
+	{
+		hkWingedEdgeVertex& vertex = m_vertices[m_numVertices++];
+		vertex.m_flag30 = 0;
+		return vertex;
+	}
 };
 extern const hkVector4 g_hkZero15;                                   // 0x015b9b30 (four zero floats)
-
-// the accumulate/quantised vertex type used by the winged-edge polytope
-struct hkWingedEdgeVertexAcc
-{
-	hkVector4 m_pos;    // +0x00
-	hkVector4 m_pad10;  // +0x10
-	hkVector4 m_pad20;  // +0x20
-	int       m_flag30; // +0x30
-};
 
 
 // @ 0x01121610
@@ -330,19 +335,49 @@ void hkConvexPenetrationUtil::init(hkConvexShape* shapeA, hkConvexShape* shapeB,
 // @ 0x01120fb0
 void hkConvexPenetrationUtil::getPointForSimplex(const hkVector4& dir, hkWingedEdgeVertex& out)
 {
-	m_shape0->getSupportingVertex(dir, &out.m_a);         // shape0->slot 0x24
+	hkVector4& pointA = out.m_a;
+	m_shape0->getSupportingVertex(dir, &pointA);
 
-	hkVector4 nd;
-	nd.x = -(dir.x * m_xf.m_col0.x + dir.z * m_xf.m_col2.x + dir.y * m_xf.m_col1.x);
-	nd.y = -(dir.x * m_xf.m_col0.y + dir.z * m_xf.m_col2.y + dir.y * m_xf.m_col1.y);
-	nd.z = -(dir.x * m_xf.m_col0.z + dir.z * m_xf.m_col2.z + dir.y * m_xf.m_col1.z);
-	nd.w = 0.0f;
-	m_shape1->getSupportingVertex(nd, &out.m_b);          // shape1->slot 0x24
+	float t;
+	hkVector4 childDir;
+	{
+		const float x = -dir.x, y = -dir.y, z = -dir.z;
+		t = x * m_xf.m_col0.x;
+		t += z * m_xf.m_col0.z;
+		t += y * m_xf.m_col0.y;
+		childDir.x = t;
+		t = x * m_xf.m_col1.x;
+		t += z * m_xf.m_col1.z;
+		t += y * m_xf.m_col1.y;
+		childDir.y = t;
+		t = x * m_xf.m_col2.x;
+		t += z * m_xf.m_col2.z;
+		t += y * m_xf.m_col2.y;
+		childDir.z = t;
+	}
+	childDir.w = 0.0f;
+	m_shape1->getSupportingVertex(childDir, &out.m_b);
 
-	out.m_w.x = out.m_a.x - (out.m_b.x * m_xf.m_col0.x + (out.m_b.y * m_xf.m_col1.x + out.m_b.z * m_xf.m_col2.x) + m_xf.m_col3.x);
-	out.m_w.y = out.m_a.y - (out.m_b.x * m_xf.m_col0.y + (out.m_b.y * m_xf.m_col1.y + out.m_b.z * m_xf.m_col2.y) + m_xf.m_col3.y);
-	out.m_w.z = out.m_a.z - (out.m_b.x * m_xf.m_col0.z + (out.m_b.y * m_xf.m_col1.z + out.m_b.z * m_xf.m_col2.z) + m_xf.m_col3.z);
-	out.m_w.w = out.m_b.w;
+	hkVector4 pointB;
+	{
+		const float x = out.m_b.x, y = out.m_b.y, z = out.m_b.z;
+		t = y * m_xf.m_col1.x;
+		t += z * m_xf.m_col2.x;
+		t += x * m_xf.m_col0.x;
+		pointB.x = t + m_xf.m_col3.x;
+		t = y * m_xf.m_col1.y;
+		t += z * m_xf.m_col2.y;
+		t += x * m_xf.m_col0.y;
+		pointB.y = t + m_xf.m_col3.y;
+		t = y * m_xf.m_col1.z;
+		t += z * m_xf.m_col2.z;
+		t += x * m_xf.m_col0.z;
+		pointB.z = t + m_xf.m_col3.z;
+	}
+	out.m_w.x = pointA.x - pointB.x;
+	out.m_w.y = pointA.y - pointB.y;
+	out.m_w.z = pointA.z - pointB.z;
+	out.m_w.w = pointA.w;
 }
 
 // ===========================================================================
@@ -387,32 +422,39 @@ void hkConvexPenetrationUtil::findBestProjection(const hkVector4& dir, const hkV
 // 0x011211a0  hkConvexPenetrationUtil::case0To1 -- 325 bytes, __thiscall
 // ret 8 (returns hkBool by value).  Grow a 0-simplex to a 1-simplex.
 // ===========================================================================
+static __forceinline float LengthSquared(const hkVector4& v)
+{
+	const float z = v.z, y = v.y, x = v.x;
+	float t = x * x;
+	t += y * y;
+	t += z * z;
+	return t;
+}
+static __forceinline float Length(const hkVector4& v) { return sqrtf(LengthSquared(v)); }
+static __forceinline void CopyVector(hkVector4& out, const hkVector4& v) { out.x = v.x; out.y = v.y; out.z = v.z; out.w = v.w; }
+static __forceinline void StoreLength(float& out, const hkVector4& v) { out = sqrtf(LengthSquared(v)); }
 // @ 0x011211a0
 hkBool hkConvexPenetrationUtil::case0To1(hkGskOut& out)
 {
-	hkVector4 d;
-	d.x = -m_xf.m_col3.x;
-	d.y = -m_xf.m_col3.y;
-	d.z = -m_xf.m_col3.z;
-	d.w = -m_xf.m_col3.w;
+	hkVector4 dir;
+	dir.x = -m_xf.m_col3.x;
+	dir.y = -m_xf.m_col3.y;
+	dir.z = -m_xf.m_col3.z;
+	dir.w = -m_xf.m_col3.w;
+	if (LengthSquared(*(const hkVector4*)&m_xf.m_col3) <= m_eps)
+		dir = g_hkZero15;
 
-	float t2 = m_xf.m_col3.z * m_xf.m_col3.z
-	         + (m_xf.m_col3.y * m_xf.m_col3.y + m_xf.m_col3.x * m_xf.m_col3.x);
-	if (t2 >= m_eps)
-		d = g_hkZero15;
+	hkWingedEdgeVertex vertex;
+	getPointForSimplex(dir, vertex);
+	addPointToSimplex(vertex);
 
-	hkWingedEdgeVertex vtx;
-	getPointForSimplex(d, vtx);
-	addPointToSimplex(vtx);
-
-	hkVector4* w = m_w;
-	float w2 = w[0].z * w[0].z + (w[0].y * w[0].y + w[0].x * w[0].x);
-	if (w2 >= m_eps)
+	const hkVector4* const w = m_w;
+	if (LengthSquared(w[0]) <= m_eps)
 	{
-		out.m_normal = d;
-		out.m_point  = vtx.m_a;
-		out.m_dist   = sqrtf(w2);
-		out.m_half   = 0.5f;
+		out.m_dist = Length(w[0]);
+		CopyVector(out.m_normal, dir);
+		CopyVector(out.m_point, vertex.m_a);
+		out.m_half = 0.5f;
 		return hkBool(true);
 	}
 	return hkBool(false);
@@ -422,33 +464,43 @@ hkBool hkConvexPenetrationUtil::case0To1(hkGskOut& out)
 // 0x011212f0  hkConvexPenetrationUtil::case1To2 -- 235 bytes, __thiscall ret 0.
 // Grow a 1-simplex to a 2-simplex: probe both directions along m_w[0].
 // ===========================================================================
+static __forceinline float LengthSquaredZ(const hkVector4& v)
+{
+	return v.z * v.z + v.y * v.y + v.x * v.x;
+}
 // @ 0x011212f0
 void hkConvexPenetrationUtil::case1To2()
 {
-	hkVector4* w = m_w;
-	hkWingedEdgeVertex v90;
-	getPointForSimplex(*w, v90);
+	const hkVector4& first = m_w[0];
+	hkWingedEdgeVertex along;
+	getPointForSimplex(first, along);
+	hkVector4 toAlong;
+	{
+		const hkVector4& origin = m_w[0];
+		toAlong.x = along.m_w.x - origin.x;
+		toAlong.y = along.m_w.y - origin.y;
+		toAlong.z = along.m_w.z - origin.z;
+	}
 
-	hkVector4* w2 = m_w;
-	hkVector4 neg;
-	neg.x = -w2[0].x;
-	neg.y = -w2[0].y;
-	neg.z = -w2[0].z;
-	neg.w = -w2[0].w;
-	hkWingedEdgeVertex v50;
-	getPointForSimplex(neg, v50);
+	hkVector4 back;
+	back.x = -first.x;
+	back.y = -first.y;
+	back.z = -first.z;
+	back.w = -first.w;
+	hkWingedEdgeVertex behind;
+	getPointForSimplex(back, behind);
+	hkVector4 toBehind;
+	{
+		const hkVector4& origin = m_w[0];
+		toBehind.x = behind.m_w.x - origin.x;
+		toBehind.y = behind.m_w.y - origin.y;
+		toBehind.z = behind.m_w.z - origin.z;
+	}
 
-	hkVector4* w3 = m_w;
-	float d90 = (v90.m_w.x - w3[0].x) * (v90.m_w.x - w3[0].x)
-	          + ((v90.m_w.y - w3[0].y) * (v90.m_w.y - w3[0].y)
-	          + (v90.m_w.z - w3[0].z) * (v90.m_w.z - w3[0].z));
-	float d50 = (v50.m_w.x - w3[0].x) * (v50.m_w.x - w3[0].x)
-	          + ((v50.m_w.y - w3[0].y) * (v50.m_w.y - w3[0].y)
-	          + (v50.m_w.z - w3[0].z) * (v50.m_w.z - w3[0].z));
-	if (d90 >= d50)
-		addPointToSimplex(v90);
+	if (LengthSquaredZ(toAlong) >= LengthSquaredZ(toBehind))
+		addPointToSimplex(along);
 	else
-		addPointToSimplex(v50);
+		addPointToSimplex(behind);
 }
 
 // ===========================================================================
@@ -456,56 +508,91 @@ void hkConvexPenetrationUtil::case1To2()
 // Grow a 2-simplex to a 3-simplex: build two perpendicular directions from the
 // segment m_w[0]-m_w[1], project each, and keep the closer support point.
 // ===========================================================================
+static __forceinline void SubInto(hkVector4& out, const hkVector4& a, const hkVector4& b)
+{
+	out.x = a.x - b.x;
+	out.y = a.y - b.y;
+	out.z = a.z - b.z;
+	out.w = a.w - b.w;
+}
+static __forceinline float InverseSqrtOrZero(float value)
+{
+	return value != 0.0f ? 1.0f / sqrtf(value) : 0.0f;
+}
+static __forceinline void CrossInto(hkVector4& out, const hkVector4& a, const hkVector4& b)
+{
+	out.x = a.y * b.z - a.z * b.y;
+	// The volatile read makes a.z load before b.x, as in the original.
+	out.y = *(const volatile float*)&a.z * b.x - b.z * a.x;
+	out.z = a.x * b.y - a.y * b.x;
+	out.w = 0.0f;
+}
+static __forceinline void Normalize(hkVector4& v)
+{
+	const float inverse = InverseSqrtOrZero(v.z * v.z + v.y * v.y + v.x * v.x);
+	v.x = v.x * inverse;
+	v.y = v.y * inverse;
+	v.z = v.z * inverse;
+	v.w = v.w * inverse;
+}
+// The volatile read keeps the scale alive for the last lane, as in the original.
+static __forceinline void NormalizeInMemory(hkVector4& v)
+{
+	const float inverse = InverseSqrtOrZero(v.z * v.z + v.y * v.y + v.x * v.x);
+	v.x = v.x * inverse;
+	v.y = v.y * inverse;
+	v.z = v.z * inverse;
+	v.w = *(const volatile float*)&v.w * inverse;
+}
 // @ 0x011213e0
 void hkConvexPenetrationUtil::case2To3()
 {
-	hkVector4* W = m_w;
-	float b0[4];
-	b0[0] = W[0].x - W[1].x;
-	b0[1] = W[0].y - W[1].y;
-	b0[2] = W[0].z - W[1].z;
-	b0[3] = W[0].w - W[1].w;
+	__declspec(align(16)) hkVector4 segment;
+	segment.x = m_w[0].x - m_w[1].x;
+	segment.y = m_w[0].y - m_w[1].y;
+	segment.z = m_w[0].z - m_w[1].z;
+	segment.w = m_w[0].w - m_w[1].w;
 
-	float a0 = fabsf(b0[0]);
-	float a1 = fabsf(b0[1]);
-	float a2 = fabsf(b0[2]);
-	bool  bVar4 = a0 <= a1;
-	float fmin  = bVar4 ? a0 : a1;
-	int   iMin  = bVar4 ? 0 : 1;
-	int   iMax  = 2;
-	if (a2 < fmin)
+	// Pick the axis along which the segment is shortest.
+	int smallest = 0;
+	int middle = 1;
+	int largest = 2;
+	float minimum = fabsf(segment.x);
+	const float absY = fabsf(segment.y);
+	const float absZ = fabsf(segment.z);
+	if (absY < minimum)
 	{
-		iMin = 2;
-		iMax = bVar4 ? 0 : 1;
+		middle = 0;
+		minimum = absY;
+		smallest = 1;
+	}
+	if (absZ < minimum)
+	{
+		largest = smallest;
+		smallest = 2;
 	}
 
-	float d0[4];
-	d0[iMin] = 0.0f;
-	d0[bVar4 ? 1 : 0] = b0[iMax];
-	d0[iMax] = -b0[bVar4 ? 1 : 0];
+	__declspec(align(16)) hkVector4 perpendicular;
+	(&perpendicular.x)[smallest] = 0.0f;
+	perpendicular.w = 0.0f;
+	(&perpendicular.x)[middle] = (&segment.x)[largest];
+	(&perpendicular.x)[largest] = -(&segment.x)[middle];
 
-	float c0 = d0[2] * b0[1] - d0[1] * b0[2];
-	float c1 = b0[2] * d0[0] - d0[2] * b0[0];
-	float c2 = d0[1] * b0[0] - d0[0] * b0[1];
+	__declspec(align(16)) hkVector4 cross;
+	CrossInto(cross, segment, perpendicular);
+	NormalizeInMemory(perpendicular);
+	Normalize(cross);
 
-	float il = sqrtInverse(d0[0] * d0[0] + (d0[2] * d0[2] + d0[1] * d0[1]));
-	d0[0] *= il; d0[1] *= il; d0[2] *= il; d0[3] = il * 0.0f;
-
-	float il2 = sqrtInverse(c0 * c0 + (c1 * c1 + c2 * c2));
-	hkVector4 ev;
-	ev.x = c0 * il2;
-	ev.y = c1 * il2;
-	ev.z = c2 * il2;
-	ev.w = il2 * 0.0f;
-
-	hkWingedEdgeVertex vA, vB;
-	float distA, distB;
-	findBestProjection(*(hkVector4*)d0, W[0], vA, distA);
-	findBestProjection(ev, W[0], vB, distB);
-	if (distB < distA)
-		addPointToSimplex(vA);
+	hkWingedEdgeVertex along;
+	float distanceAlong;
+	findBestProjection(perpendicular, m_w[0], along, distanceAlong);
+	hkWingedEdgeVertex across;
+	float distanceAcross;
+	findBestProjection(cross, m_w[0], across, distanceAcross);
+	if (distanceAlong > distanceAcross)
+		addPointToSimplex(along);
 	else
-		addPointToSimplex(vB);
+		addPointToSimplex(across);
 }
 
 // ===========================================================================
@@ -513,77 +600,84 @@ void hkConvexPenetrationUtil::case2To3()
 // __thiscall ret 4.  Drive evolve / polytope expansion until a result is found,
 // perturbing the search direction on failure (up to 20 restarts).
 // ===========================================================================
+static __forceinline void AddAssign(hkVector4& out, const hkVec4f& v)
+{
+	out.x = out.x + v.x;
+	out.y = out.y + v.y;
+	out.z = out.z + v.z;
+	out.w = out.w + v.w;
+}
+static __forceinline void CopyVector(hkVec4f& out, const hkVector4& v)
+{
+	out.x = v.x;
+	out.y = v.y;
+	out.z = v.z;
+	out.w = v.w;
+}
+
 // @ 0x01121c60
 int hkConvexPenetrationUtil::calculatePenetrationDepth(hkGskOut& out)
 {
+	int result;
 	int status;
-	hkWingedEdge edge;
-	hkWingedEdgeVertexAcc verts[64];
-	int count;
-	hkVector4 jitter;
-	void* tri = 0;
-
 	for (;;)
 	{
 		status = 0;
-		int e = evolve(out, status);
-		if (e == 1)
+		if (evolve(out, status) == 1)
 		{
-			if (status != 3)
-				return status;
+			result = status;
+			if (result != 3)
+				break;
 		}
 		else
 		{
+			hkWingedEdge edge;
 			edge.initializeWithTetrahedron(m_a, m_b, m_w);
-			tri = edge.findTriangleOnNearestPlane();
-			count = 0;
-			verts[count].m_flag30 = 0;
-			count = count + 1;
-			getPointForSimplex(*(hkVector4*)tri, *(hkWingedEdgeVertex*)&verts[count - 1]);
-			int r = tryToExpandPolytope(&edge, tri, *(hkWingedEdgeVertex*)&verts[count - 1], &status);
+			void* triangle = edge.findTriangleOnNearestPlane();
+			hkWingedEdgeVertex& first = edge.m_vertices[edge.m_numVertices++];
+			first.m_flag30 = 0;
+			getPointForSimplex(*(const hkVector4*)triangle, first);
+			int expanded = tryToExpandPolytope(&edge, triangle, first, &status);
 			for (;;)
 			{
-				if (r == 1)
-					break;
-				if (0x36 < count)
+				if (expanded == 1)
 				{
-					count = 2;
+					result = status;
 					break;
 				}
-				tri = edge.findTriangleOnNearestPlane();
-				verts[count].m_flag30 = 0;
-				count = count + 1;
-				getPointForSimplex(*(hkVector4*)tri, *(hkWingedEdgeVertex*)&verts[count - 1]);
-				r = tryToExpandPolytope(&edge, tri, *(hkWingedEdgeVertex*)&verts[count - 1], &status);
+				const int index = edge.m_numVertices;
+				if (index >= hkWingedEdge::MAX_VERTICES)
+				{
+					result = 2;
+					break;
+				}
+				triangle = edge.findTriangleOnNearestPlane();
+				hkWingedEdgeVertex& vertex = edge.m_vertices[index];
+				++edge.m_numVertices;
+				vertex.m_flag30 = 0;
+				getPointForSimplex(*(const hkVector4*)triangle, vertex);
+				expanded = tryToExpandPolytope(&edge, triangle, vertex, &status);
 			}
-			if (status != 3)
+			if (result != 3)
 			{
-				convertResultToFeature(&edge, tri, &out);
-				return status;
+				convertResultToFeature(&edge, triangle, &out);
+				break;
 			}
 		}
 
-		int c = m_simplexCount + 1;
-		m_simplexCount = c;
-		if (c == 1)
-		{
+		if (++m_simplexCount == 1)
 			*m_num = 1;
-		}
 		else
 		{
-			if (c > 0x13)
-				return status;
+			if (m_simplexCount >= 20)
+				break;
 			*m_num = 0;
-			randomVector(c, -1.0e-4f, 1.0e-4f, &jitter);
-			jitter.x += m_xf.m_col3.x;
-			jitter.y += m_xf.m_col3.y;
-			jitter.z += m_xf.m_col3.z;
-			jitter.w += m_xf.m_col3.w;
-			m_xf.m_col3.x = jitter.x;
-			m_xf.m_col3.y = jitter.y;
-			m_xf.m_col3.z = jitter.z;
-			m_xf.m_col3.w = jitter.w;
+			hkVector4 jitter;
+			randomVector(m_simplexCount, -1.0e-4f, 1.0e-4f, &jitter);
+			AddAssign(jitter, m_xf.m_col3);
+			CopyVector(m_xf.m_col3, jitter);
 		}
 	}
+	return result;
 }
 

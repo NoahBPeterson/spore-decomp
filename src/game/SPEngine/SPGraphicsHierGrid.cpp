@@ -1034,39 +1034,52 @@ void* __thiscall CellMap::CloneEntry(CellNode* src)
     return node;
 }
 
+struct CellEntry_00702a10 {
+    int mValue[5];   // +0x00
+    CellEntry_00702a10* mpNext;   // +0x14
+};
+struct RehashPolicy_00702a10 {
+    int mnMaxLoadFactor;   // +0x00
+    int mnGrowthFactor;   // +0x04
+    unsigned int mnNextResize;   // +0x08
+};
+struct CellTable_00702a10 {
+    int mnFunctors;   // +0x00
+    CellEntry_00702a10** mpBucketArray;   // +0x04
+    unsigned int mnBucketCount;   // +0x08
+    unsigned int mnElementCount;   // +0x0c
+    RehashPolicy_00702a10 mRehashPolicy;   // +0x10
+    CellEntry_00702a10* AllocateNode(const CellEntry_00702a10* source);   // 0x00702980
+    static __forceinline CellEntry_00702a10** AllocateBuckets(unsigned int count)
+    {
+        CellEntry_00702a10** const buckets = (CellEntry_00702a10**)operator new((count + 1) * 4, "Graphics", 0, 0, kEastlAllocFile, 0xd1);
+        MemSetZero(buckets, 0, count * 4);
+        *(unsigned int*)(buckets + count) = 0xffffffff;
+        return buckets;
+    }
+    CellTable_00702a10(const CellTable_00702a10& other);
+};
 // @ 0x00702a10
-CellMap* __thiscall CellMap::CopyConstruct(const CellMap& src)
+CellTable_00702a10::CellTable_00702a10(const CellTable_00702a10& other)
+    : mnFunctors(other.mnFunctors), mnBucketCount(other.mnBucketCount), mnElementCount(other.mnElementCount), mRehashPolicy(other.mRehashPolicy)
 {
-    mFunctors = src.mFunctors;
-    mnBucketCount = src.mnBucketCount;
-    mnElementCount = src.mnElementCount;
-    mRehashPolicy = src.mRehashPolicy;
     if (mnElementCount != 0) {
-        unsigned sz = mnBucketCount * 4;
-        void* dst = operator new(sz + 4, "Graphics", 0, 0, kEastlAllocFile, 0xd1);
-        MemSetZero(dst, 0, sz);
-        *reinterpret_cast<unsigned*>(static_cast<char*>(dst) + sz) = 0xffffffff;
-        mpBucketArray = static_cast<CellNode**>(dst);
-        unsigned i = 0;
-        if (mnBucketCount != 0) {
-            do {
-                CellNode* cur = src.mpBucketArray[i];
-                CellNode** p = &mpBucketArray[i];
-                for (; cur != 0; cur = cur->mpNext) {
-                    CellNode* entry = static_cast<CellNode*>(CloneEntry(cur));
-                    *p = entry;
-                    p = &entry->mpNext;
-                }
-                i++;
-            } while (i < mnBucketCount);
+        mpBucketArray = AllocateBuckets(mnBucketCount);
+        for (unsigned int i = 0; i < other.mnBucketCount; ++i) {
+            const CellEntry_00702a10* source = other.mpBucketArray[i];
+            CellEntry_00702a10** destination = mpBucketArray + i;
+            while (source) {
+                *destination = AllocateNode(source);
+                destination = &(*destination)->mpNext;
+                source = source->mpNext;
+            }
         }
     } else {
         mnBucketCount = 1;
-        mpBucketArray = reinterpret_cast<CellNode**>(gEmptyBucket);
+        mpBucketArray = (CellEntry_00702a10**)&gEmptyBucket[0];
         mnElementCount = 0;
         mRehashPolicy.mnNextResize = 0;
     }
-    return this;
 }
 
 // @ 0x00702af0

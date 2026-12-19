@@ -648,34 +648,6 @@ void RebuildOwner::Rebuild()
     }
 }
 
-// @ 0x0070e5e0  (release per-instance graphics resources)
-void RebuildResources2(int self)
-{
-    int n = (*(int*)(self + 0x9c) - *(int*)(self + 0x98)) >> 2;
-    for (int i = 0; i < n; i++)
-    {
-        char* p = (char*)(*(int*)(*(int*)(self + 0x98) + i * 4) + 0x88);
-        for (int j = 0; j < 0x10; j++)
-        {
-            void* a = *(void**)(p - 0x40);
-            if (a != 0)
-            {
-                void** vt = *(void***)g_device;
-                ((void(__thiscall*)(void*, void*, void*))vt[0x16c / 4])(g_device, a, p - 0x40);
-                EFree2(a);
-            }
-            void* b = *(void**)p;
-            if (b != 0)
-            {
-                void** vt = *(void***)g_device;
-                ((void(__thiscall*)(void*, void*, void*))vt[0x1a8 / 4])(g_device, b, p);
-                EFree2(b);
-            }
-            p += 4;
-        }
-    }
-}
-
 // @ 0x0070e8c0  (uninitialized copy with AddRef)
 void UninitCopyA2(void** out, void** first, void** last, void** dst)
 {
@@ -938,3 +910,155 @@ struct RC3c {
     void Release();   // 0x006e57a0 (equiv t3)
 };
 }
+
+// ---------------------------------------------------------------------------
+// 0x0070e5e0: the same code as 0x0070e5e0, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_0070e5e0 {
+void __cdecl operator delete(void* p);                              // 0x00f47380
+struct Resource;
+struct Device {
+    virtual void __stdcall Slot000() = 0;
+    virtual void __stdcall Slot004() = 0;
+    virtual void __stdcall Slot008() = 0;
+    virtual void __stdcall Slot00c() = 0;
+    virtual void __stdcall Slot010() = 0;
+    virtual void __stdcall Slot014() = 0;
+    virtual void __stdcall Slot018() = 0;
+    virtual void __stdcall Slot01c() = 0;
+    virtual void __stdcall Slot020() = 0;
+    virtual void __stdcall Slot024() = 0;
+    virtual void __stdcall Slot028() = 0;
+    virtual void __stdcall Slot02c() = 0;
+    virtual void __stdcall Slot030() = 0;
+    virtual void __stdcall Slot034() = 0;
+    virtual void __stdcall Slot038() = 0;
+    virtual void __stdcall Slot03c() = 0;
+    virtual void __stdcall Slot040() = 0;
+    virtual void __stdcall Slot044() = 0;
+    virtual void __stdcall Slot048() = 0;
+    virtual void __stdcall Slot04c() = 0;
+    virtual void __stdcall Slot050() = 0;
+    virtual void __stdcall Slot054() = 0;
+    virtual void __stdcall Slot058() = 0;
+    virtual void __stdcall Slot05c() = 0;
+    virtual void __stdcall Slot060() = 0;
+    virtual void __stdcall Slot064() = 0;
+    virtual void __stdcall Slot068() = 0;
+    virtual void __stdcall Slot06c() = 0;
+    virtual void __stdcall Slot070() = 0;
+    virtual void __stdcall Slot074() = 0;
+    virtual void __stdcall Slot078() = 0;
+    virtual void __stdcall Slot07c() = 0;
+    virtual void __stdcall Slot080() = 0;
+    virtual void __stdcall Slot084() = 0;
+    virtual void __stdcall Slot088() = 0;
+    virtual void __stdcall Slot08c() = 0;
+    virtual void __stdcall Slot090() = 0;
+    virtual void __stdcall Slot094() = 0;
+    virtual void __stdcall Slot098() = 0;
+    virtual void __stdcall Slot09c() = 0;
+    virtual void __stdcall Slot0a0() = 0;
+    virtual void __stdcall Slot0a4() = 0;
+    virtual void __stdcall Slot0a8() = 0;
+    virtual void __stdcall Slot0ac() = 0;
+    virtual void __stdcall Slot0b0() = 0;
+    virtual void __stdcall Slot0b4() = 0;
+    virtual void __stdcall Slot0b8() = 0;
+    virtual void __stdcall Slot0bc() = 0;
+    virtual void __stdcall Slot0c0() = 0;
+    virtual void __stdcall Slot0c4() = 0;
+    virtual void __stdcall Slot0c8() = 0;
+    virtual void __stdcall Slot0cc() = 0;
+    virtual void __stdcall Slot0d0() = 0;
+    virtual void __stdcall Slot0d4() = 0;
+    virtual void __stdcall Slot0d8() = 0;
+    virtual void __stdcall Slot0dc() = 0;
+    virtual void __stdcall Slot0e0() = 0;
+    virtual void __stdcall Slot0e4() = 0;
+    virtual void __stdcall Slot0e8() = 0;
+    virtual void __stdcall Slot0ec() = 0;
+    virtual void __stdcall Slot0f0() = 0;
+    virtual void __stdcall Slot0f4() = 0;
+    virtual void __stdcall Slot0f8() = 0;
+    virtual void __stdcall Slot0fc() = 0;
+    virtual void __stdcall Slot100() = 0;
+    virtual void __stdcall Slot104() = 0;
+    virtual void __stdcall Slot108() = 0;
+    virtual void __stdcall Slot10c() = 0;
+    virtual void __stdcall Slot110() = 0;
+    virtual void __stdcall Slot114() = 0;
+    virtual void __stdcall Slot118() = 0;
+    virtual void __stdcall Slot11c() = 0;
+    virtual void __stdcall Slot120() = 0;
+    virtual void __stdcall Slot124() = 0;
+    virtual void __stdcall Slot128() = 0;
+    virtual void __stdcall Slot12c() = 0;
+    virtual void __stdcall Slot130() = 0;
+    virtual void __stdcall Slot134() = 0;
+    virtual void __stdcall Slot138() = 0;
+    virtual void __stdcall Slot13c() = 0;
+    virtual void __stdcall Slot140() = 0;
+    virtual void __stdcall Slot144() = 0;
+    virtual void __stdcall Slot148() = 0;
+    virtual void __stdcall Slot14c() = 0;
+    virtual void __stdcall Slot150() = 0;
+    virtual void __stdcall Slot154() = 0;
+    virtual void __stdcall Slot158() = 0;
+    virtual void __stdcall Slot15c() = 0;
+    virtual void __stdcall Slot160() = 0;
+    virtual void __stdcall Slot164() = 0;
+    virtual void __stdcall Slot168() = 0;
+    virtual int __stdcall FreeVertexBuffer(Resource* pResource, Resource** ppSlot) = 0; // +0x16c
+    virtual void __stdcall Slot170() = 0;
+    virtual void __stdcall Slot174() = 0;
+    virtual void __stdcall Slot178() = 0;
+    virtual void __stdcall Slot17c() = 0;
+    virtual void __stdcall Slot180() = 0;
+    virtual void __stdcall Slot184() = 0;
+    virtual void __stdcall Slot188() = 0;
+    virtual void __stdcall Slot18c() = 0;
+    virtual void __stdcall Slot190() = 0;
+    virtual void __stdcall Slot194() = 0;
+    virtual void __stdcall Slot198() = 0;
+    virtual void __stdcall Slot19c() = 0;
+    virtual void __stdcall Slot1a0() = 0;
+    virtual void __stdcall Slot1a4() = 0;
+    virtual int __stdcall FreeIndexBuffer(Resource* pResource, Resource** ppSlot) = 0; // +0x1a8
+};
+extern Device* gpDevice;                                            // 0x016f89d0
+struct Instance {
+    int       mnData00[18];
+    Resource* mpVertexBuffers[16];  // +0x48
+    Resource* mpIndexBuffers[16];   // +0x88
+};
+struct InstanceList {
+    int        mnData00[38];
+    Instance** mpBegin;             // +0x98
+    Instance** mpEnd;
+    int size() const { return (int)(mpEnd - mpBegin); }
+    Instance*& operator[](int n) { return mpBegin[n]; }
+    void ReleaseResources();
+};
+
+// @ 0x0070e5e0
+void InstanceList::ReleaseResources()
+{
+    const int n = size();
+    for (int i = 0; i < n; ++i) {
+        Instance* const pInstance = mpBegin[i];
+        for (int j = 0; j < 16; ++j) {
+            Resource* const pVertexBuffer = pInstance->mpVertexBuffers[j];
+            if (pVertexBuffer) {
+                gpDevice->FreeVertexBuffer(pVertexBuffer, &pInstance->mpVertexBuffers[j]);
+                operator delete(pVertexBuffer);
+            }
+            Resource* const pIndexBuffer = pInstance->mpIndexBuffers[j];
+            if (pIndexBuffer) {
+                gpDevice->FreeIndexBuffer(pIndexBuffer, &pInstance->mpIndexBuffers[j]);
+                operator delete(pIndexBuffer);
+            }
+        }
+    }
+}
+}  // namespace port_0070e5e0

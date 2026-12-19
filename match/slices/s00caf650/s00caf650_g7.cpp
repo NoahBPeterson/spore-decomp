@@ -134,20 +134,6 @@ struct SteeringState {
     float mTime;                              // +0x010
 };
 
-// @ 0x00cb0130
-void __stdcall ReleaseBuckets(Node** buckets, unsigned int count)
-{
-    for (unsigned int i = 0; i < count; ++i) {
-        Node* p = buckets[i];
-        while (p) {
-            Node* cur = p;
-            p = p->mNext;
-            delete cur;
-        }
-        buckets[i] = 0;
-    }
-}
-
 static __forceinline void AssignSmartPtr_cb01e0(SmartPtr& sp, RefCounted* p)
 {
     if (p != sp.mPtr) {
@@ -213,3 +199,61 @@ void cFlyingLocomotion::UpdateSteering(cCreatureFlyer* flyer, const Vector3* tar
         }
     }
 }
+
+// ---------------------------------------------------------------------------
+// 0x00cb0130: the same code as 0x00cb0130, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00cb0130 {
+struct Object {
+    virtual int AddRef() = 0;
+    virtual int Release() = 0;
+};
+void __cdecl operator delete(void* p);                              // 0x00f47380
+struct ObjectRef {
+    Object* mpObject;
+    ~ObjectRef() { if (mpObject) mpObject->Release(); }
+};
+struct Model {
+    int mnData[64];
+    ~Model();                                                       // 0x00c2e4e0
+};
+struct Entry {
+    Model     mModels[8];
+    ObjectRef mObjects[8];          // +0x800
+};
+struct Value {
+    int   first;
+    Entry second;                   // +0x04
+};
+struct Node {
+    Value mValue;
+    Node* mpNext;                   // +0x824
+};
+// eastl::hashtable
+struct EntryTable {
+    int      mnHash;
+    Node**   mpBucketArray;         // +0x04
+    unsigned mnBucketCount;         // +0x08
+    int      mnElementCount;        // +0x0c
+    void DoFreeNode(Node* pNode)
+    {
+        pNode->~Node();
+        operator delete(pNode);
+    }
+    void DoFreeNodes(Node** pNodeArray, unsigned n);
+};
+
+// @ 0x00cb0130
+void EntryTable::DoFreeNodes(Node** pNodeArray, unsigned n)
+{
+    for (unsigned i = 0; i < n; ++i) {
+        Node* pNode = pNodeArray[i];
+        while (pNode) {
+            Node* const pTemp = pNode;
+            pNode = pNode->mpNext;
+            DoFreeNode(pTemp);
+        }
+        pNodeArray[i] = 0;
+    }
+}
+}  // namespace port_00cb0130

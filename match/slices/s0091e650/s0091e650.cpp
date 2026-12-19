@@ -281,35 +281,6 @@ ExceptionHandler::ExceptionHandler() {
     }
 }
 
-// @ 0x0091e8d0
-ExceptionHandler::~ExceptionHandler() {
-    if (mpPlatformHandler != 0 && !mbRunningTrapped) {
-        NotifyClients(3);
-        ExceptionHandlerWin32* w = (ExceptionHandlerWin32*)mpPlatformHandler;
-        if (w != 0) {
-            g_pExceptionHandler = 0;
-            if (w->mbEnabled) {
-                w->mbEnabled = false;
-                SetUnhandledExceptionFilter(w->mPreviousFilter);
-                w->mPreviousFilter = 0;
-            }
-            EASTL_allocator_deallocate(w);
-        }
-        mpPlatformHandler = 0;
-    }
-    char* b = msBuildDescription.mpBegin;
-    if ((int)(msBuildDescription.mpCapacity - b) > 1 && b != 0)
-        EASTL_allocator_deallocate(b);
-    HandlerNode* sentinel = &mNode;
-    for (HandlerNode* n = sentinel->mpNext; n != sentinel; ) {
-        HandlerNode* nx = n->mpNext;
-        EASTL_allocator_deallocate(n);
-        n = nx;
-    }
-    if (mpBegin != 0 && mpBegin != mPoolBegin)
-        EASTL_allocator_deallocate(mpBegin);
-}
-
 // @ 0x0091e970
 ReportWriter::ReportWriter() {
     mpFile = 0;
@@ -640,3 +611,95 @@ struct ExceptionHandlerWin32 {
     void WriteExceptionReport(); // 0x0091e5c0
 };
 }
+
+// ---------------------------------------------------------------------------
+// 0x0091e8d0: the same code as 0x0091e8d0, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_0091e8d0 {
+void __cdecl operator delete(void* p);                              // 0x00f47380
+extern "C" __declspec(dllimport) void* __stdcall SetUnhandledExceptionFilter(void* pFilter);
+struct PlatformHandler;
+static PlatformHandler* gpPlatformHandler;                          // 0x01667b7c
+struct PlatformHandler {
+    int   mnData00[2];
+    bool  mbEnabled;                // +0x08
+    int   mnData0c[5];
+    void* mpPreviousFilter;         // +0x20
+    void SetEnabled(bool bEnabled)
+    {
+        if (mbEnabled) {
+            mbEnabled = false;
+            SetUnhandledExceptionFilter(mpPreviousFilter);
+            mpPreviousFilter = 0;
+        }
+    }
+    ~PlatformHandler()
+    {
+        gpPlatformHandler = 0;
+        SetEnabled(false);
+    }
+};
+// eastl::fixed_vector
+struct ReportBuffer {
+    char* mpBegin;                  // +0x04
+    char* mpEnd;
+    char* mpCapacity;
+    int   mnAllocator;
+    char* mpPoolBegin;              // +0x14
+    int   mnData18[5];
+    ~ReportBuffer()
+    {
+        if (mpBegin && mpBegin != mpPoolBegin)
+            operator delete(mpBegin);
+    }
+};
+// eastl::list
+struct ListNodeBase {
+    ListNodeBase* mpNext;
+    ListNodeBase* mpPrev;
+};
+struct ClientList {
+    ListNodeBase mNode;             // +0x30
+    int          mnAllocator;
+    ~ClientList()
+    {
+        ListNodeBase* p = mNode.mpNext;
+        while (p != &mNode) {
+            ListNodeBase* const pTemp = p;
+            p = p->mpNext;
+            operator delete(pTemp);
+        }
+    }
+};
+// eastl::string
+struct String {
+    char* mpBegin;                  // +0x3c
+    char* mpEnd;
+    char* mpCapacity;
+    int   mnAllocator;
+    ~String()
+    {
+        if ((mpCapacity - mpBegin) > 1 && mpBegin)
+            operator delete(mpBegin);
+    }
+};
+struct CrashHandler {
+    PlatformHandler* mpHandler;
+    ReportBuffer     mBuffer;       // +0x04
+    bool             mbRunning;     // +0x2c
+    ClientList       mClients;      // +0x30
+    String           mDescription;  // +0x3c
+    void NotifyClients(int nEvent);                                 // 0x0091e3b0
+    ~CrashHandler();
+};
+
+// @ 0x0091e8d0
+CrashHandler::~CrashHandler()
+{
+    if (mpHandler && !mbRunning) {
+        NotifyClients(3);
+        delete mpHandler;
+        mpHandler = 0;
+    }
+}
+}  // namespace port_0091e8d0

@@ -11,3 +11,4 @@ slices/s00a2a020/s00a2a020.cpp  ??0?$FixedHashMap@$0CHBA@$0M@$0DOJ@U?$HashTable@
 slices/s00a2a020/s00a2a020.cpp  ??0?$FixedHashMap@$0GE@$0M@$0GF@U?$HashTable@$0GE@$0M@$03@FixedHash@@@FixedHash@@QAE@ABUKeyHash@1@ABUKeyEqual@1@@Z  00a2a870  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast
 slices/s00a2a020/s00a2a020.cpp  ??0?$FixedHashMap@$0DC@$07$0DD@U?$HashTable@$0DC@$07$03@FixedHash@@@FixedHash@@QAE@ABUKeyHash@1@ABUKeyEqual@1@@Z  00a2a970  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast
 slices/s00a2a020/s00a2a020.cpp  ?DoInsertValue@ElementVector@port_00a2ac20@@QAEXPAUElement@2@ABU32@@Z  00a2ac20  /O2 /MD /Gy /EHsc /TP /GS-
+slices/s00a2a020/s00a2a020.cpp  ??AObjectMap@port_00a2a150@@QAEAAUObjectRef@1@ABI@Z  00a2a150  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

@@ -1095,24 +1095,52 @@ cMapDescription* FUN_00a3cb20(EA::IO::IReader* pReader, int32_t nVersion)
     return pDesc;
 }
 
+struct MapObject_00a3cbb0 {
+    int mnRefCount;   // +0x04
+    MapObject_00a3cbb0() : mnRefCount(0) {}
+    virtual ~MapObject_00a3cbb0();
+    void AddRef() { ++mnRefCount; }
+    void Release()
+    {
+        const int count = mnRefCount-- - 1;
+        if (count == 0) {
+            mnRefCount = 1;
+            delete this;
+        }
+    }
+};
+struct MapDescription_00a3cbb0 : MapObject_00a3cbb0 {
+    unsigned int mHash;   // +0x08
+    float mGain;   // +0x0c
+    float mField;   // +0x10
+    MapDescription_00a3cbb0() : mHash(0), mGain(1.0f), mField(0.0f) {}
+    virtual ~MapDescription_00a3cbb0();
+    void SetName(const char* name) { mHash = EA::Hash::FNV1_String8(name, 0x811c9dc5, 1); }
+    static void* operator new(size_t size, const char* name) { return ::operator new[](size, name, 0, 0, 0, 0); }
+};
+struct MapRef_00a3cbb0 {
+    MapDescription_00a3cbb0* mpObject;
+    MapRef_00a3cbb0(MapDescription_00a3cbb0* object) : mpObject(object)
+    {
+        if (object)
+            object->AddRef();
+    }
+    ~MapRef_00a3cbb0() { mpObject->Release(); }
+    MapDescription_00a3cbb0* operator->() const { return mpObject; }
+};
 // @ 0x00a3cbb0
 void cMixEventInlineCommand::Execute(EA::ArgScript::cArguments_s00a3_cbb0* args)
 {
     int count;
-    int* a = args->MainArguments(&count, 1, 3);
-    if (!a) return;
-    AudioMapDescription* d = (AudioMapDescription*)::operator new(0x14, "Swarm", 0, 0, 0, 0);
-    if (d) new (d) AudioMapDescription();
-    if (d) d->mRefCount++;
-    d->mHash = EA::Hash::FNV1_String8((const char*)a[0], 0x811c9dc5, 1);
-    if (count > 1)
-        d->mGain = (float)mpValueProvider->Slot38((const char*)a[1]);
-    if (count > 2)
-        d->mField = (float)mpValueProvider->Slot38((const char*)a[2]);
-    mpParser->AddAnonDescription(args, 0x2d, d, 0);
-    if (--d->mRefCount == 0) {
-        d->mRefCount = 1;
-        ((DelDtorFn)(*(void***)d)[0])(d, 1);
+    const char* const* const values = (const char* const*)args->MainArguments(&count, 1, 3);
+    if (values) {
+        MapRef_00a3cbb0 description(new ("Swarm") MapDescription_00a3cbb0());
+        description->SetName(values[0]);
+        if (count > 1)
+            description->mGain = (float)mpValueProvider->Slot38(values[1]);
+        if (count > 2)
+            description->mField = (float)mpValueProvider->Slot38(values[2]);
+        mpParser->AddAnonDescription(args, 0x2d, (AudioMapDescription*)description.mpObject, 0);
     }
 }
 

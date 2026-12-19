@@ -139,3 +139,4 @@
 ../src/game/SPCreatureAnim/SPCreatureAnimManager.cpp  ?GetOrInsert@EntryMap@@QAEPAUEntry@@PBI@Z  00a0e530  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/SPCreatureAnimManager.cpp  ?copyCtor@KVec@@QAEPAXABU1@@Z  00a0d350  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/SPCreatureAnimManager.cpp  ?SelectFeedbackRecord@Mgr@@QAE_NI@Z  00a08110  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/SPCreatureAnimManager.cpp  _saCopyClipRange  00a0af70  /O2 /MD /Gy /TP /GS- /Isrc/game/include

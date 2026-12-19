@@ -6,3 +6,4 @@ slices/s006b09b0/s006b09b0.cpp  ?Shutdown@Cache@@QAEXXZ  006b1860  /O2 /MD /Gy /
 slices/s006b09b0/s006b09b0.cpp  ?Remove@CacheList@@QAE_KABUKey12@@@Z  006b0b80  /O2 /MD /Gy /EHsc /TP /GS-
 slices/s006b09b0/s006b09b0.cpp  ?Load@Cache@@QAEXXZ  006b14f0  /O2 /MD /Gy /EHsc /TP /GS-
 slices/s006b09b0/s006b09b0.cpp  ??0Cache_s006b0c00@@QAE@HH@Z  006b0c00  /O2 /MD /Gy /EHsc /TP /GS-
+slices/s006b09b0/s006b09b0.cpp  ?Flush@CacheArea@port_006b1000@@QAE_JPAUSink@2@@Z  006b1000  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include

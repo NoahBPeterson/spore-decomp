@@ -694,37 +694,61 @@ bool FUN_00f0a8b0(void* p)
 // 0x00f0a950
 // ---------------------------------------------------------------------------
 
+struct RowWide { int mpBegin; int mpEnd; int m_08;
+    RowWide& operator=(const RowWide& other)
+    {
+        if (&other != this)
+            ((WStr12*)this)->Assign((const wchar_t*)other.mpBegin, (const wchar_t*)other.mpEnd);
+        return *this;
+    }
+};
+struct RowText {                                                // 0x3c bytes
+    int     m_text[5];                                          // +0x00
+    CStrObj& Text() { return *(CStrObj*)m_text; }
+    RowWide m_title;                                            // +0x14
+    int     m_pad20[1];
+    int     m_24;                                               // +0x24
+    int     m_28;                                               // +0x28
+    RowWide m_body;                                             // +0x2c
+    int     m_pad38[1];
+    ~RowText() { Text().Destroy(); }
+    RowText& operator=(const RowText& other)
+    {
+        Text().Assign((CStrObj*)other.m_text);
+        m_title = other.m_title;
+        m_24 = other.m_24;
+        m_28 = other.m_28;
+        m_body = other.m_body;
+        return *this;
+    }
+};
+struct RowRecord {                                              // 0x44 bytes
+    int     m_id;
+    RowText m_text;
+    int     m_40;
+    RowRecord() { ((Rec44*)this)->init(); }
+    RowRecord& operator=(const RowRecord& other) { m_id = other.m_id; m_text = other.m_text; m_40 = other.m_40; return *this; }
+};
+struct RowRecords { RowRecord* m_begin; RowRecord* m_end; };
 // @ 0x00f0a950
 void FUN_00f0a950(int scenario, int which)
 {
-    char* base = (char*)(scenario * 0x4e0 + *(int*)(SMgr()->mBegin));
-    char* arr;
-    if (which == 1)       arr = base + 0x170;
-    else if (which == 2)  arr = base + 4;
-    else if (which == 3)  arr = *(char**)(g_pTable + 8) + 0x18;
-    else                  arr = 0;
-    for (int off = 0; off < 0x50; off += 0x10) {
-        char* t = g_pTable + 0x10 + off;
-        Rec44 tmp;
-        tmp.init();
-        tmp.id = *(int*)(t + 8);
-        tmp.f40 = *(int*)(t + 0xc);
-        int* w = (int*)(*(int(__thiscall**)(void*, int, int))((char*)*(void**)*(void**)t + 0xf0))(*(void**)t, 0xcefa1100, 1);
-        int v = (*(int(__thiscall**)(void*))((char*)*(void**)w + 0x3c))(w);
-        tmp.str4.fn28c10(&v);
-        Rec44* dst = (Rec44*)(*(int*)arr + *(int*)(t + 4) * 0x44);
-        dst->id = tmp.id;
-        dst->str4.Assign(&tmp.str4);
-        if (&tmp.w18 != &dst->w18)
-            dst->w18.Assign(tmp.w18.mpBegin, tmp.w18.mpEnd);
-        dst->f24 = tmp.f24;
-        dst->f28 = tmp.f28;
-        dst->f2c = tmp.f2c;
-        if (&tmp.w30 != &dst->w30)
-            dst->w30.Assign(tmp.w30.mpBegin, tmp.w30.mpEnd);
-        dst->f3c = tmp.f3c;
-        dst->f40 = tmp.f40;
-        tmp.str4.Destroy();
+    char* const act = SMgr()->mBegin + scenario * 0x4e0;
+    RowRecords* records;
+    switch (which) {
+    case 1:  records = (RowRecords*)(act + 0x170); break;
+    case 2:  records = (RowRecords*)(act + 4); break;
+    case 3:  records = (RowRecords*)(*(char**)(g_pTable + 8) + 0x18); break;
+    default: records = 0; break;
+    }
+    for (int i = 0; i < 5; ++i) {
+        TutRow& row = ((TutTable*)g_pTable)->rows[i];
+        RowRecord record;
+        record.m_id = row.id;
+        record.m_40 = row.f40;
+        int* const field = (int*)(*(int(__thiscall**)(void*, int, int))((char*)*(void**)row.win + 0xf0))(row.win, 0xcefa1100, 1);
+        record.m_text.Text().Assign((*(int(__thiscall**)(void*))((char*)*(void**)field + 0x3c))(field));
+        records->m_begin[row.index] = record;
     }
 }
 

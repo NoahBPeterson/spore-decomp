@@ -1494,12 +1494,62 @@ bool CommandServerImpl::InitDispatchers()
     return true;
 }
 
+struct ParamSetInterface_0068b880 {
+    virtual void AddRef();
+    virtual void Release();
+};
+struct ParamSetCounted_0068b880 {
+    int mnRefCount;   // +0x08
+    ParamSetCounted_0068b880() : mnRefCount(0) {}
+    virtual ~ParamSetCounted_0068b880() {}
+};
+struct ParamSetLinks_0068b880 {
+    ParamSetLinks_0068b880* mpRight;
+    ParamSetLinks_0068b880* mpLeft;
+    ParamSetLinks_0068b880* mpParent;
+    char mColor;
+};
+struct ParamSetAnchor_0068b880 : ParamSetLinks_0068b880 {
+    ParamSetAnchor_0068b880() : ParamSetLinks_0068b880() {}
+};
+struct ParamSetMap_0068b880 {
+    int mCompare;   // +0x0c
+    ParamSetAnchor_0068b880 mAnchor;   // +0x10
+    unsigned int mnSize;   // +0x20
+    int mAllocator;   // +0x24
+    ParamSetMap_0068b880()
+    {
+        reset();
+    }
+    void reset()
+    {
+        mAnchor.mpRight = &mAnchor;
+        mAnchor.mpLeft = &mAnchor;
+        mAnchor.mpParent = 0;
+        mAnchor.mColor = 0;
+        mnSize = 0;
+    }
+};
+struct ParamSetVariant_0068b880 {
+    unsigned short mnFlags;
+    unsigned short mnType;
+    ParamSetVariant_0068b880() : mnFlags(0), mnType(0) {}
+};
+struct ParamSet_0068b880 : ParamSetInterface_0068b880, ParamSetCounted_0068b880 {
+    ParamSetMap_0068b880 mParams;   // +0x0c
+    char mData[0x10];   // +0x28
+    ParamSetVariant_0068b880 mVariant;   // +0x38
+    ParamSet_0068b880() {}
+    virtual void AddRef();
+    virtual void Release();
+    static void* operator new(size_t size) { return operator new[](size, "App/cCommandParameterSet", 0, 0, 0, 0); }
+};
 // @ 0x0068b880
 void __stdcall CreateParameterSet(CommandParamSetData** out)
 {
-    CommandParamSetData* p = new CommandParamSetData();
-    *out = p;
-    ((ICommandParamSetVt*)p)->AddRef();
+    ParamSet_0068b880* const set = new ParamSet_0068b880;
+    *out = (CommandParamSetData*)set;
+    set->AddRef();
 }
 
 // @ 0x0068b900

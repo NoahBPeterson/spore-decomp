@@ -322,6 +322,7 @@ extern const char kSimulatorUniverseName[]; // 0x015b6b38
 extern cSimUniverseStore* gpSimUniverse;    // 0x016dc798
 
 // =============================================================================================
+template <typename T> static __forceinline const T& MinOf(const T& a, const T& b) { return a < b ? a : b; }
 // @ 0x0100d0d0
 // =============================================================================================
 void cSPSimulatorSpaceGame::GalaxyUpdate(uint32_t elapsedMS)
@@ -344,8 +345,9 @@ void cSPSimulatorSpaceGame::GalaxyUpdate(uint32_t elapsedMS)
         return;
     }
 
-    AdvanceTimer((float)std::min<uint64_t>(elapsedMS, 100) * kfMillisecondsPerUnit);
-    GalaxyUpdateNPC_UFOs(elapsedMS);
+    const uint64_t elapsed = elapsedMS;
+    AdvanceTimer((float)MinOf<uint64_t>(elapsed, 100) * kfMillisecondsPerUnit);
+    GalaxyUpdateNPC_UFOs((uint32_t)elapsed);
     if (pInventory->mb74c == 0)
         GalaxyTestForIntercept();
 }

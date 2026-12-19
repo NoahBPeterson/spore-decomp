@@ -49,3 +49,4 @@
 ../src/game/SPAudio/_at_00a60000.cpp  ?ReleaseNodeAt34@EapdAssetManager_s00a6_3dd0@Eapd@Audio@EA@@QAE_NI@Z  00a642f0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/_at_00a60000.cpp  ??0EapdAssetManager_00a63c90@Eapd@Audio@EA@@QAE@ABUEapdAllocator_00a63c90@123@@Z  00a63c90  /O2 /MD /Gy /TP /Isrc/game/include /arch:SSE /fp:fast /EHsc /GS-
 ../src/game/SPAudio/_at_00a60000.cpp  ?Init@EapdMapBase@Eapd@Audio@EA@@QAEPAXPAX000@Z  00a63c30  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/SPAudio/_at_00a60000.cpp  ?InsertIfAbsent@CursorTable@@QAEPAUCursorValue@@PBU2@@Z  00a66170  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

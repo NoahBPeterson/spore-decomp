@@ -6,3 +6,4 @@
 ../src/game/SPEngine/SPGraphicsArenaUtils.cpp  ??1EditorResource2@@QAE@XZ  006c2170  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsArenaUtils.cpp  ??0PropertyListObj@@QAE@PAX@Z  006c2240  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsArenaUtils.cpp  _CreateRenderObjects  006c2060  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsArenaUtils.cpp  ?sub_6c24b0@@YAXPAX00HHHPBD@Z  006c24b0  /O2 /MD /Gy /TP /EHsc /GS- /Isrc/game/include

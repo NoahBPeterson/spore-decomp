@@ -155,11 +155,17 @@ struct SpaceGameData {
     int  m100;                                                // +0x100 subtracted from the planet count
 };
 
+// The running events, a bit each.
+struct GameFlags {
+    uint mWords[1];
+    uint Test(uint index) const { return mWords[index >> 5] & (1u << (index & 31)); }
+};
+
 struct SpaceGame {
     char mPad30[0x30];                                        // +0x00
     SpaceGameData* mpData;                                    // +0x30
     char mPad34[0xc4 - 0x34];                                 // +0x34
-    uint  mFlags;                                             // +0xc4
+    GameFlags mFlags;                                         // +0xc4
     double GetRaidSpeedFactor(int mode);                      // 0x01005c60
 };
 void* SpaceGameGet();                                         // 0x01002bd0
@@ -172,13 +178,13 @@ namespace SP {
 struct PirateRaidPlunderEvent {
     virtual void vf0();
     uint64 mTimeSinceLastRaidMSec;                            // +0x08 (vptr + 4 bytes padding)
-    double GetEventFrequency(uint64 deltaMs);                 // 0x0100f3e0
+    float  GetEventFrequency(uint64 deltaMs);                 // 0x0100f3e0
 };
 
 struct PirateRaidAllyEvent {
     virtual void vf0();
     uint64 mTimeSinceLastRaidMSec;                            // +0x08 (vptr + 4 bytes padding)
-    double GetEventFrequency(uint64 deltaMs);                 // 0x0100f600
+    float  GetEventFrequency(uint64 deltaMs);                 // 0x0100f600
 };
 
 struct HappinessDisasterEvent {
@@ -192,7 +198,7 @@ struct HappinessDisasterEvent {
 struct BiosphereCollapseEvent {
     virtual void vf0();
     float mTimeSinceLastEvent;                                // +0x04
-    double GetEventFrequency(uint64 deltaMs);                 // 0x0100f930
+    float  GetEventFrequency(uint64 deltaMs);                 // 0x0100f930
 };
 
 } // namespace SP
@@ -322,61 +328,66 @@ void PromotePlanetHeap(void** pArray, int nTop, int nHole, cAutoRef value, BioPr
 void PromotePlanetHeapDist(void** pArray, int nTop, int nHole, cAutoRef value, BioProtectorSortInline compare);  // 0x0100efc0
 
 // ===========================================================================================
+// The chance of an event after value time units, when it is even after max of them (inlined copy of 0x0100d500).
+static __forceinline float ChanceFromRatio(float value, float max)
+{
+    if (max > 0.0f)
+        return 1.0f - (float)exp(value / max * -0.30103f);
+    return 0.0f;
+}
+// Reads a float of the space game's tuning properties, leaving value alone when it is missing.
+static __forceinline void ReadTuning(uint id, float& value)
+{
+    Property* property;
+    cPropertyList* const tuning = gSimUniverse->mpTuning;
+    if (tuning && tuning->GetProperty(id, &property) && property->mType == 13)
+        value = *property->GetFloat();
+}
+static __forceinline float GetTuning(uint id)
+{
+    float value = 0.0f;
+    ReadTuning(id, value);
+    return value;
+}
+
 // @ 0x0100f3e0
-double SP::PirateRaidPlunderEvent::GetEventFrequency(uint64 deltaMs)
+float SP::PirateRaidPlunderEvent::GetEventFrequency(uint64 deltaMs)
 {
     mTimeSinceLastRaidMSec += deltaMs;
-    float fRate = 0.0f;
-    Property* p;
-    if (gSimUniverse->mpTuning && gSimUniverse->mpTuning->GetProperty(0x397a073, &p) && p->mType == 13)
-        fRate = *p->GetFloat();
-    if ((double)mTimeSinceLastRaidMSec <= (double)(fRate * 1000.0f))
-        return 0.0f;
-    fRate = 0.0f;
-    if (gSimUniverse->mpTuning && gSimUniverse->mpTuning->GetProperty(0x397a072, &p) && p->mType == 13)
-        fRate = *p->GetFloat();
-    if (((SpaceGame*)SpaceGameGet())->mFlags & 0x200)
-        fRate = ((SpaceGame*)SpaceGameGet())->GetRaidSpeedFactor(9) * fRate;
-    fRate = ((cTerrainEditor*)NounManager())->GetCurrentTerrainSphere()->GetRadius(0xc42edf05) * fRate;
-    SpaceGameData* pData = ((SpaceGame*)SpaceGameGet())->mpData;
-    IntVector* pPlanets = &pData->mPlanets;
-    int nPlanets = pPlanets->mpEnd - pPlanets->mpBegin;
-    int nRoutes = StarManager()->GetTradeRouteManager()->GetNumberOfPlayerTradeRoutes();
-    int nTotal = nRoutes + nPlanets;
-    if (nTotal <= 0)
-        return 0.0f;
-    fRate = fRate / (float)nTotal;
-    if (0.0f < fRate) {
-        fRate = (float)(1.0 - exp((double)deltaMs / fRate * -0.000301030028));
-        return fRate;
+    if (GetTuning(0x397a073) * 1000.0f < mTimeSinceLastRaidMSec) {
+        float rate = 0.0f;
+        ReadTuning(0x397a072, rate);
+        if (((SpaceGame*)SpaceGameGet())->mFlags.Test(9))
+            rate *= ((SpaceGame*)SpaceGameGet())->GetRaidSpeedFactor(9);
+        rate = (float)(((cTerrainEditor*)NounManager())->GetCurrentTerrainSphere()->GetRadius(0xc42edf05) * rate);
+        const IntVector& planets = ((SpaceGame*)SpaceGameGet())->mpData->mPlanets;
+        const int planetCount = planets.mpEnd - planets.mpBegin;
+        const int total = planetCount + StarManager()->GetTradeRouteManager()->GetNumberOfPlayerTradeRoutes();
+        float chance;
+        if (total > 0) {
+            rate /= total;
+            chance = ChanceFromRatio(deltaMs * 0.001f, rate);
+        } else {
+            chance = 0.0f;
+        }
+        return chance;
     }
     return 0.0f;
 }
 
 // ===========================================================================================
 // @ 0x0100f600
-double SP::PirateRaidAllyEvent::GetEventFrequency(uint64 deltaMs)
+float SP::PirateRaidAllyEvent::GetEventFrequency(uint64 deltaMs)
 {
     mTimeSinceLastRaidMSec += deltaMs;
-    float fRate = 0.0f;
-    Property* p;
-    cPropertyList* pTuning = gSimUniverse->mpTuning;
-    if (pTuning && pTuning->GetProperty(0x39620ae, &p) && p->mType == 13)
-        fRate = *p->GetFloat();
-    if ((double)(fRate * 1000.0f) < (double)mTimeSinceLastRaidMSec) {
-        SpaceGameData* pData = ((SpaceGame*)SpaceGameGet())->mpData;
-        IntVector* pNouns = &pData->mList18;
-        if (pNouns->mpBegin != pNouns->mpEnd) {
-            fRate = 0.0f;
-            pTuning = gSimUniverse->mpTuning;
-            if (pTuning && pTuning->GetProperty(0x39620a6, &p) && p->mType == 13)
-                fRate = *p->GetFloat();
-            if (((SpaceGame*)SpaceGameGet())->mFlags & 0x200)
-                fRate = ((SpaceGame*)SpaceGameGet())->GetRaidSpeedFactor(9) * fRate;
-            double dRadius = ((cTerrainEditor*)NounManager())->GetCurrentTerrainSphere()->GetRadius(0xc42edf05);
-            double dScale = dRadius * fRate;
-            if (0.0 < dScale)
-                return (float)(1.0 - exp((double)deltaMs / dScale * -0.000301030028f));
+    if (GetTuning(0x39620ae) * 1000.0f < mTimeSinceLastRaidMSec) {
+        const IntVector& allies = ((SpaceGame*)SpaceGameGet())->mpData->mList18;
+        if (allies.mpBegin != allies.mpEnd) {
+            float rate = 0.0f;
+            ReadTuning(0x39620a6, rate);
+            if (((SpaceGame*)SpaceGameGet())->mFlags.Test(9))
+                rate *= ((SpaceGame*)SpaceGameGet())->GetRaidSpeedFactor(9);
+            return ChanceFromRatio(deltaMs * 0.001f, rate * ((cTerrainEditor*)NounManager())->GetCurrentTerrainSphere()->GetRadius(0xc42edf05));
         }
     }
     return 0.0f;
@@ -491,7 +502,7 @@ double SP::HappinessDisasterEvent::GetEventFrequency(uint64 deltaMs)
     GetPropertyT_int(gSimUniverse->mpTuning, 0x4f3b63f, (int*)&fRate);
     if (((cGameNounOwner*)pPlanet)->FUN_00b8e040(g_placeHappinessBooster))
         fRate = fRate * 2.0f;
-    if (((SpaceGame*)SpaceGameGet())->mFlags & 0x10)
+    if (((SpaceGame*)SpaceGameGet())->mFlags.Test(4))
         fRate = fRate * 3.0f;
     fRate = ((cTerrainEditor*)NounManager())->GetCurrentTerrainSphere()->GetRadius(0xc42edf05) * fRate;
     m08 = ((cStarRecordRef*)pPlanet)->GetCommContext();
@@ -503,41 +514,29 @@ double SP::HappinessDisasterEvent::GetEventFrequency(uint64 deltaMs)
 
 // ===========================================================================================
 // @ 0x0100f930
-double SP::BiosphereCollapseEvent::GetEventFrequency(uint64 deltaMs)
+float SP::BiosphereCollapseEvent::GetEventFrequency(uint64 deltaMs)
 {
-    // The original converts the (unsigned) 64-bit millisecond delta with the x87 sign-split
-    // idiom, multiplies by 0.001f, keeps the unrounded value for the elapsed-time accumulator
-    // and spills the rounded float for the exp tail.
-    double dSeconds = (double)deltaMs * 0.001f;
-    float fSeconds = (float)dSeconds;
-    mTimeSinceLastEvent = (float)(dSeconds + (double)mTimeSinceLastEvent);
-
-    Property* p = 0;
-    float fGate = 0.0f;
-    if (gSimUniverse->mpTuning && gSimUniverse->mpTuning->GetProperty(0x4488192, &p) && p->mType == 13)
-        fGate = *p->GetFloat();
-    if (mTimeSinceLastEvent <= fGate)
-        return 0.0f;
-
-    // planets in the current space game, less the reserve count at +0x100
-    SpaceGameData* pData = ((SpaceGame*)SpaceGameGet())->mpData;
-    int nPlanets = (pData->mPlanets.mpEnd - pData->mPlanets.mpBegin) - pData->m100;
-
-    p = 0;
-    float fRate = 0.0f;
-    if (gSimUniverse->mpTuning && gSimUniverse->mpTuning->GetProperty(0x44881a3, &p) && p->mType == 13)
-        fRate = *p->GetFloat();
-    if (((SpaceGame*)SpaceGameGet())->mFlags & 0x800)
-        fRate = ((SpaceGame*)SpaceGameGet())->GetRaidSpeedFactor(0xb) * fRate;
-    fRate = ((cTerrainEditor*)NounManager())->GetCurrentTerrainSphere()->GetRadius(0xc42edf05) * fRate;
-
-    if (nPlanets <= 0)
-        return 0.0f;
-    fRate = fRate / (float)nPlanets;
-    if (fRate <= 0.0f)
-        return 0.0f;
-    float fResult = (float)(1.0 - exp((double)fSeconds / (double)fRate * -0.30103f));
-    return fResult;
+    const float seconds = deltaMs * 0.001f;
+    mTimeSinceLastEvent += seconds;
+    if (GetTuning(0x4488192) < mTimeSinceLastEvent) {
+        // planets in the current space game, less the reserve count at +0x100
+        const SpaceGameData* const data = ((SpaceGame*)SpaceGameGet())->mpData;
+        const int planetCount = (data->mPlanets.mpEnd - data->mPlanets.mpBegin) - data->m100;
+        float rate = 0.0f;
+        ReadTuning(0x44881a3, rate);
+        if (((SpaceGame*)SpaceGameGet())->mFlags.Test(11))
+            rate *= ((SpaceGame*)SpaceGameGet())->GetRaidSpeedFactor(11);
+        rate = (float)(((cTerrainEditor*)NounManager())->GetCurrentTerrainSphere()->GetRadius(0xc42edf05) * rate);
+        float chance;
+        if (planetCount > 0) {
+            rate /= planetCount;
+            chance = ChanceFromRatio(seconds, rate);
+        } else {
+            chance = 0.0f;
+        }
+        return chance;
+    }
+    return 0.0f;
 }
 
 // ===========================================================================================

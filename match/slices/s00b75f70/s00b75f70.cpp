@@ -451,37 +451,6 @@ void __fastcall FUN_00b76d20(char* self, int, float* p, float a3, int a4, char a
     ((C76530*)vv)->Push(local);
 }
 
-// ============================================================ 0xb76e00
-// walk every node of the hashtable at self+0x49e4, notify it and store it into
-// the map at self+0x49e0, then free the table.
-// @ 0x00b76e00
-void __fastcall FUN_00b76e00(char* self, int, float k1, float k2) {
-    int ht = (int)(self + 0x49e0);
-    int** buckets = *(int***)(self + 0x49e4);
-    int nb = *(int*)(self + 0x49e8);
-    int* node = *buckets;
-    int** bp = buckets;
-    if (!node) { ++bp; while (!*bp) ++bp; node = *bp; }
-    if (node != buckets[nb]) {
-        do {
-            void* o = (void*)*node;
-            ((C74f80*)self)->Notify(o, *(float*)((char*)node + 4), k2);
-            int local = *(int*)((char*)o + 0x24);
-            RefVal** p = FUN_00b76460((MR*)ht, 0, (const int&)local);
-            RefVal* old = (RefVal*)*p;
-            if ((void*)o != (void*)old) {
-                ((RefVal*)o)->AddRef();
-                *p = (RefVal*)o;
-                if (old) old->Release();
-            }
-            node = *(int**)((char*)node + 8);
-            if (!node) { ++bp; while (!*bp) ++bp; node = *bp; }
-        } while (node != buckets[nb]);
-    }
-    ((C75c00*)ht)->DoFreeNodes(buckets, nb);
-    *(int*)(self + 0x49ec) = 0;
-}
-
 // ============================================================ 0xb76160
 // SP::cSPSimPlanetHighLOD::InitForPlanet - scan the Sim high-LOD object list
 // and (re)create the model for each entry that resolves to the wanted noun.
@@ -671,3 +640,97 @@ unsigned HashTable::EraseKey(const unsigned& key)
     return nPreviousCount - mnElementCount;
 }
 }  // namespace port_00b76620
+
+// ---------------------------------------------------------------------------
+// 0x00b76e00: the same code as 0x00b76e00, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00b76e00 {
+struct Item {
+    virtual int AddRef() = 0;
+    virtual int Release() = 0;
+    int      mnData04[8];
+    unsigned mnId;                  // +0x24
+};
+struct ItemRef {
+    Item* mpObject;
+    ItemRef& operator=(Item* p)
+    {
+        if (p != mpObject) {
+            Item* const pOld = mpObject;
+            p->AddRef();
+            mpObject = p;
+            if (pOld)
+                pOld->Release();
+        }
+        return *this;
+    }
+};
+struct ItemMap { __declspec(noalias) ItemRef& operator[](const unsigned& key); };      // 0x00b76460
+struct Node {
+    Item* first;
+    float second;                   // +0x04
+    Node* mpNext;                   // +0x08
+};
+struct Iterator {
+    Node*  mpNode;
+    Node** mpBucket;
+    Iterator() {}
+    Iterator(Node* pNode, Node** pBucket) : mpNode(pNode), mpBucket(pBucket) {}
+    explicit Iterator(Node** pBucket) : mpNode(*pBucket), mpBucket(pBucket) {}
+    void increment_bucket()
+    {
+        ++mpBucket;
+        while (*mpBucket == 0)
+            ++mpBucket;
+        mpNode = *mpBucket;
+    }
+    Iterator& operator++()
+    {
+        mpNode = mpNode->mpNext;
+        while (mpNode == 0)
+            mpNode = *++mpBucket;
+        return *this;
+    }
+    Node* operator->() const { return mpNode; }
+    bool operator!=(const Iterator& x) const { return mpNode != x.mpNode; }
+};
+// eastl::hash_map
+struct PendingMap {
+    int      mnHash;
+    Node**   mpBucketArray;         // +0x04
+    unsigned mnBucketCount;         // +0x08
+    unsigned mnElementCount;        // +0x0c
+    Iterator begin()
+    {
+        Iterator i(mpBucketArray);
+        if (!i.mpNode)
+            i.increment_bucket();
+        return i;
+    }
+    Iterator end() { return Iterator(mpBucketArray[mnBucketCount], mpBucketArray + mnBucketCount); }
+    void DoFreeNodes(Node** pNodeArray, unsigned n);                // 0x00a1b6c0
+    void clear()
+    {
+        DoFreeNodes(mpBucketArray, mnBucketCount);
+        mnElementCount = 0;
+    }
+};
+struct Network {
+    char       mnData00[0x49e0];
+    PendingMap mPending;            // +0x49e0
+    void Apply(Item* pItem, float fValue, float fTime);             // 0x00b74f80
+    void CommitPending(ItemMap& items, float fTime);
+};
+
+// @ 0x00b76e00
+void Network::CommitPending(ItemMap& items, float fTime)
+{
+    for (Iterator it = mPending.begin(); it != mPending.end(); ++it) {
+        Item* const    pItem = it->first;
+        Apply(pItem, it->second, fTime);
+        const unsigned nId = pItem->mnId;
+        items[nId] = pItem;
+    }
+    mPending.clear();
+}
+}  // namespace port_00b76e00

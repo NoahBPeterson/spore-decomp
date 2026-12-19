@@ -6,3 +6,4 @@ slices/s0094fb80/s0094fb80.cpp  ?SetConnectState@Sock@@QAEDH@Z  00950330  /O2 /M
 slices/s0094fb80/s0094fb80.cpp  ?Fn00950350@@YIXPAX@Z  00950350  /O2 /MD /Gy /EHsc /TP /GS-
 slices/s0094fb80/s0094fb80.cpp  ?Fn00950610@@YIHPAH@Z  00950610  /O2 /MD /Gy /EHsc /TP /GS-
 slices/s0094fb80/s0094fb80.cpp  ?GetSessionName@Sock@@QAEDPAX@Z  00950920  /O2 /MD /Gy /EHsc /TP /GS-
+slices/s0094fb80/s0094fb80.cpp  ?SaveSession@SecureStream@port_00950a20@@QAE_NXZ  00950a20  /O2 /MD /Gy /TP /GS- /Isrc/game/include

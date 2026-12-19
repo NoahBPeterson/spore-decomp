@@ -1,2 +1,3 @@
 slices/s00c17350/s00c17350.cpp  ?GetBodyPartIndex@cSPCreatureBase@@QAEIII@Z  00c17580  /O2 /MD /Gy /EHsc /TP
 slices/s00c17350/s00c17350.cpp  ?CreateBodyEffect@cSPCreatureBase@@QAEIIII@Z  00c17c80  /O2 /MD /Gy /EHsc /TP
+slices/s00c17350/s00c17350.cpp  ?Remove@TextStyles@port_00c17350@@QAE_NIPAX@Z  00c17350  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

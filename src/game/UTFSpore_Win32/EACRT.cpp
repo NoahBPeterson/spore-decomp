@@ -81,50 +81,40 @@ uint32_t AppendWide(void* dst, const uint16_t* src, uint32_t cap)
 // @ 0x0092cc00
 uint8_t* StrIStr(uint8_t* s, uint8_t* sub)
 {
-    if (*sub == 0) return s;
-    if (*s == 0) return 0;
-    int delta = (int)s - (int)sub;
-    do {
-        int ci = *s;
-        uint8_t* q = sub;
-        while (ci != 0) {
-            ci = *q;
-            if (ci == 0) return s;
-            if (tolower((unsigned char)q[delta]) != tolower(ci)) break;
-            ++q;
-            ci = q[delta];
+    uint8_t* p = s;
+    if (*sub) {
+        while (*p) {
+            const uint8_t* a = p;
+            const uint8_t* b = sub;
+            while (*a && *b && tolower(*a) == tolower(*b))
+                ++a, ++b;
+            if (*b == 0)
+                return p;
+            ++p;
         }
-        if (*q == 0) return s;
-        ++s;
-        ++delta;
-    } while (*s != 0);
-    return 0;
+        return 0;
+    }
+    return s;
 }
 
+typedef unsigned short(__cdecl* LowerFunction_0092cc90)(unsigned short);   // the CRT's towlower takes and returns a wint_t
 // @ 0x0092cc90
 short* StrIStrW(short* s, short* sub)
 {
-    if (*sub == 0) return s;
-    if (*s == 0) return 0;
-    int delta = (int)s - (int)sub;              // original keeps s - sub and indexes q + delta
-    do {
-        unsigned short c = (unsigned short)*s;
-        short* q = sub;
-        while (c != 0) {
-            c = (unsigned short)*q;
-            if (c == 0) return s;
-            unsigned short a = (unsigned short)*(short*)(delta + (int)q);
-            unsigned short la = (unsigned short)towlower(a);   // original moves zero-extended
-            unsigned short lb = (unsigned short)towlower(c);
-            if (la != lb) break;
-            ++q;
-            c = (unsigned short)*(short*)(delta + (int)q);
+    short* p = s;
+    if (*sub) {
+        while (*p) {
+            const short* a = p;
+            const short* b = sub;
+            while (*a && *b && ((LowerFunction_0092cc90)towlower)(*a) == ((LowerFunction_0092cc90)towlower)(*b))
+                ++a, ++b;
+            if (*b == 0)
+                return p;
+            ++p;
         }
-        if (*q == 0) return s;
-        ++s;
-        delta += 2;
-    } while (*s != 0);
-    return 0;
+        return 0;
+    }
+    return s;
 }
 
 // @ 0x0092cd20

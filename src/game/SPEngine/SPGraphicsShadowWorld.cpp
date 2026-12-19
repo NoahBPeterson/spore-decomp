@@ -1608,21 +1608,42 @@ void ShadowSub::TryApply(int other)
     FUN_00777ae0(0x223, 0, 0);
 }
 
-// @ 0x00781a60
-Vec12* Vec12::ConstructRange(const Vec12& src)
+static inline void* AllocateItems_00781a60(size_t size, int flags) { return EastlAllocate(size, "Graphics", flags, 0, "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1); }
+struct RangeConstant_00781a60 {};
+struct RangeTag_00781a60 : RangeConstant_00781a60 {};
+struct RangeIterator_00781a60 {
+    E12* mpItem;
+    explicit RangeIterator_00781a60(E12* const& item) : mpItem(item) {}
+    E12* base() const { return mpItem; }
+};
+RangeIterator_00781a60 CopyRange_00781a60(RangeIterator_00781a60 first, RangeIterator_00781a60 last, RangeIterator_00781a60 dest, RangeTag_00781a60 tag);   // 0x0077fa70
+static inline E12* CopyItems_00781a60(E12* first, E12* last, E12* dest)
 {
-    int count = (int)(src.end - src.begin);
-    E12* buf = 0;
-    if (count != 0)
-        buf = (E12*)EastlAllocate(count * sizeof(E12), "Graphics", 0, 0,
-            "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
-    begin = buf;
-    end = buf;
-    cap = buf + count;
-    E12* tmp = 0;
-    FUN_0077fa70(&tmp, src.begin, src.end, buf, (void*)&src);
-    end = tmp;
-    return this;
+    const RangeIterator_00781a60 end(CopyRange_00781a60(RangeIterator_00781a60(first), RangeIterator_00781a60(last), RangeIterator_00781a60(dest), RangeTag_00781a60()));
+    return end.base();
+}
+struct ShadowVectorBase_00781a60 {
+    E12* mpBegin;
+    E12* mpEnd;
+    E12* mpCapacity;
+    ShadowVectorBase_00781a60(int count) : mpBegin(Allocate(count)), mpEnd(mpBegin), mpCapacity(mpBegin + count) {}
+    ~ShadowVectorBase_00781a60();
+    static E12* Allocate(int count)
+    {
+        if (count != 0) {
+            const size_t size = count * sizeof(E12);
+            return (E12*)EastlAllocate(size, "Graphics", 0, 0, "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
+        }
+        return 0;
+    }
+};
+struct ShadowVector_00781a60 : ShadowVectorBase_00781a60 {
+    ShadowVector_00781a60(const ShadowVector_00781a60& other);
+};
+// @ 0x00781a60
+ShadowVector_00781a60::ShadowVector_00781a60(const ShadowVector_00781a60& other) : ShadowVectorBase_00781a60((int)(other.mpEnd - other.mpBegin))
+{
+    mpEnd = CopyItems_00781a60(other.mpBegin, other.mpEnd, mpBegin);
 }
 
 struct SWE12Tag { SWE12Tag() {} };

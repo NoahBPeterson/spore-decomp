@@ -765,29 +765,7 @@ char __fastcall StreamSSLSocket_Connect(void* self)
     }
     return 0;
 }
-
-// ===========================================================================
-// @ 0x00950A20  EA::SSL::StreamSSLSocket::SaveClientSession
-// ===========================================================================
-char __fastcall StreamSSLSocket_SaveClientSession(void* self)
-{
-    if (PTR(self, 0x90) == 0)
-        return 0;
-    if (I32(self, 0x9c) == 0)
-        return 0;
-    char buf[0x20];
-    buf[0] = 0;
-    ((Sock*)self)->GetSessionName(buf);
-    void* sess = ((SSLManager*)PTR(self, 0x9c))->FindAndRelease(buf, 1);
-    if (sess != 0) {
-        Fn01181810(PTR(self, 0x90), sess);
-        SSL_SESSION_free(sess);
-    }
-    int len = (int)(B(buf + 0x20) - buf);
-    if (len > 1 && buf != 0 && buf != buf + 0x20)
-        operator_delete__(buf);
-    return 0;
-}
+char __fastcall StreamSSLSocket_SaveClientSession(void* self);
 
 // ===========================================================================
 // @ 0x00950AD0  fixed_string assignment
@@ -837,3 +815,69 @@ char Sock::DoPostConnectionCheck(char* out, int a)
     *out = 0;
     return r;
 }
+
+// ---------------------------------------------------------------------------
+// 0x00950a20: the same code as 0x00950a20, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00950a20 {
+void __cdecl operator delete(void* p);                              // 0x00f47380
+struct Session;
+void __cdecl SetSession(void* pSocket, Session* pSession);          // 0x01181810
+void __cdecl FreeSession(Session* pSession);                        // 0x01181750
+struct SessionCache { Session* Find(const char* pName, bool bAdd); };                                                // 0x0094f870
+struct Allocator {
+    int   mnName;
+    void* mpPoolBegin;
+    Allocator(void* pPool) : mpPoolBegin(pPool) {}
+    void deallocate(void* p)
+    {
+        if (p != mpPoolBegin)
+            operator delete(p);
+    }
+};
+// eastl::fixed_string<char, 32>
+struct String {
+    char*     mpBegin;
+    char*     mpEnd;
+    char*     mpCapacity;
+    Allocator mAllocator;           // +0x0c
+    String(void* pPool) : mAllocator(pPool) {}
+    ~String()
+    {
+        if ((mpCapacity - mpBegin) > 1 && mpBegin)
+            mAllocator.deallocate(mpBegin);
+    }
+};
+struct FixedString : String {
+    char mBuffer[32];               // +0x14
+    FixedString() : String(mBuffer)
+    {
+        mpBegin = mpEnd = mBuffer;
+        mpCapacity = mpBegin + 32;
+        *mpBegin = 0;
+    }
+};
+struct SecureStream {
+    int           mnData00[36];
+    void*         mpSocket;         // +0x90
+    int           mnData94[2];
+    SessionCache* mpCache;          // +0x9c
+    void GetSessionName(String& name);                              // 0x00950920
+    bool SaveSession();
+};
+
+// @ 0x00950a20
+bool SecureStream::SaveSession()
+{
+    if (mpSocket && mpCache) {
+        FixedString name;
+        GetSessionName(name);
+        Session* const pSession = mpCache->Find(name.mpBegin, true);
+        if (pSession) {
+            SetSession(mpSocket, pSession);
+            FreeSession(pSession);
+        }
+    }
+    return false;
+}
+}  // namespace port_00950a20

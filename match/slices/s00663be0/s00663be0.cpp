@@ -79,7 +79,6 @@ struct AlphabeticalFeedSort {
 // AutoRefCountT / AlphabeticalFeedSort instantiations, so they are written as plain functions here
 // (the value is taken by value: the original copies it, AddRef/Release included).
 // =============================================================================
-// @ 0x00664960
 __declspec(noinline)
 void promote_heap(AutoRefCountT* first, int topPosition, int position,
                   AutoRefCountT value, AlphabeticalFeedSort compare);   // 0x00664960
@@ -723,3 +722,60 @@ void __cdecl FUN_00664800(AutoRefCountT* first, AutoRefCountT* last) {
 // =============================================================================
 // explicit instantiations: none (the VAs above are the concrete instantiations)
 // =============================================================================
+
+// ---------------------------------------------------------------------------
+// 0x00664960: the same code as 0x00664960, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00664960 {
+extern "C" __declspec(dllimport) int __cdecl _stricmp(const char* a, const char* b);
+struct Feed {
+    virtual int AddRef() = 0;
+    virtual int Release() = 0;
+    int         mnData04[5];
+    const char* mpName;             // +0x18
+    int         mnData1c[42];
+    int         mnPriority;         // +0xc4
+};
+struct FeedRef {
+    Feed* mpObject;
+    FeedRef(const FeedRef& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~FeedRef() { if (mpObject) mpObject->Release(); }
+    FeedRef& operator=(const FeedRef& x)
+    {
+        Feed* const p = x.mpObject;
+        Feed* const pOld = mpObject;
+        if (p != pOld) {
+            if (p)
+                p->AddRef();
+            mpObject = p;
+            if (pOld)
+                pOld->Release();
+        }
+        return *this;
+    }
+};
+struct AlphabeticalSort {
+    bool operator()(const FeedRef& a, const FeedRef& b) const
+    {
+        if (a.mpObject && b.mpObject) {
+            const int nA = a.mpObject->mnPriority;
+            const int nB = b.mpObject->mnPriority;
+            if (nA == nB) {
+                return a.mpObject->mpName && b.mpObject->mpName && _stricmp(a.mpObject->mpName, b.mpObject->mpName) < 0;
+            }
+            return nA < nB;
+        }
+        return false;
+    }
+};
+
+// @ 0x00664960
+void __cdecl promote_heap(FeedRef* first, int nTopPosition, int nPosition, FeedRef value, AlphabeticalSort compare)
+{
+    for (int nParent = (nPosition - 1) >> 1; nPosition > nTopPosition && compare(first[nParent], value); nParent = (nPosition - 1) >> 1) {
+        first[nPosition] = first[nParent];
+        nPosition = nParent;
+    }
+    first[nPosition] = value;
+}
+}  // namespace port_00664960

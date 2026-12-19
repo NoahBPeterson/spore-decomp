@@ -563,22 +563,6 @@ void cSPUITCCCursorStrategy::FUN_00cce940()
     V3<void>(GetServer(), 0x14, 0x706bf688, 0, 0);
 }
 
-// @ 0x00cce9b0
-u32 __stdcall FUN_00cce9b0(void** vec, void* a, void* b, void* c)
-{
-    void** it = (void**)vec[0];
-    void** end = (void**)vec[1];
-    if (it == end)
-        return 1;
-    do {
-        void* o = *it;
-        Citizen* cit = o ? (Citizen*)V1<void*>(o, 0xb8, (void*)0x4f176642) : 0;
-        cit->GiveOrder(a, b, c);
-        ++it;
-    } while (it != end);
-    return 0;
-}
-
 // @ 0x00ccea10
 void cSPUITCCCursorStrategy::FUN_00ccea10(void* obj, bool flag)
 {
@@ -692,3 +676,84 @@ u32 cSPUITCCCursorStrategy::FUN_00cceca0(void* a, void* b)
     cam->SetToggle(false);
     return 0;
 }
+
+// ---------------------------------------------------------------------------
+// 0x00cce9b0: the same code as 0x00cce9b0, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00cce9b0 {
+struct Citizen { void GiveOrder(int nOrder, int nTarget, int nFlags); }; // 0x00c275b0
+struct Object {
+    virtual void Slot00() = 0;
+    virtual void Slot04() = 0;
+    virtual void Slot08() = 0;
+    virtual void Slot0c() = 0;
+    virtual void Slot10() = 0;
+    virtual void Slot14() = 0;
+    virtual void Slot18() = 0;
+    virtual void Slot1c() = 0;
+    virtual void Slot20() = 0;
+    virtual void Slot24() = 0;
+    virtual void Slot28() = 0;
+    virtual void Slot2c() = 0;
+    virtual void Slot30() = 0;
+    virtual void Slot34() = 0;
+    virtual void Slot38() = 0;
+    virtual void Slot3c() = 0;
+    virtual void Slot40() = 0;
+    virtual void Slot44() = 0;
+    virtual void Slot48() = 0;
+    virtual void Slot4c() = 0;
+    virtual void Slot50() = 0;
+    virtual void Slot54() = 0;
+    virtual void Slot58() = 0;
+    virtual void Slot5c() = 0;
+    virtual void Slot60() = 0;
+    virtual void Slot64() = 0;
+    virtual void Slot68() = 0;
+    virtual void Slot6c() = 0;
+    virtual void Slot70() = 0;
+    virtual void Slot74() = 0;
+    virtual void Slot78() = 0;
+    virtual void Slot7c() = 0;
+    virtual void Slot80() = 0;
+    virtual void Slot84() = 0;
+    virtual void Slot88() = 0;
+    virtual void Slot8c() = 0;
+    virtual void Slot90() = 0;
+    virtual void Slot94() = 0;
+    virtual void Slot98() = 0;
+    virtual void Slot9c() = 0;
+    virtual void Slota0() = 0;
+    virtual void Slota4() = 0;
+    virtual void Slota8() = 0;
+    virtual void Slotac() = 0;
+    virtual void Slotb0() = 0;
+    virtual void Slotb4() = 0;
+    virtual void* Cast(unsigned nType) = 0;                         // +0xb8
+};
+static inline Citizen* CitizenCast(Object* p) { return p ? (Citizen*)p->Cast(0x4f176642) : 0; }
+// eastl::vector
+struct ObjectVector {
+    Object** mpBegin;
+    Object** mpEnd;
+    Object** begin() const { return mpBegin; }
+    Object** end() const { return mpEnd; }
+    bool empty() const { return mpBegin == mpEnd; }
+};
+struct InputStrategy { int GiveGroupOrder(const ObjectVector& objects, int nOrder, int nTarget, int nFlags); };
+
+// @ 0x00cce9b0
+int InputStrategy::GiveGroupOrder(const ObjectVector& objects, int nOrder, int nTarget, int nFlags)
+{
+    int nResult = 0;
+    if (objects.empty())
+        ++nResult;
+    else {
+        Object** it = objects.begin();
+        Object** const itEnd = objects.end();
+        for (; it != itEnd; ++it)
+            CitizenCast(*it)->GiveOrder(nOrder, nTarget, nFlags);
+    }
+    return nResult;
+}
+}  // namespace port_00cce9b0

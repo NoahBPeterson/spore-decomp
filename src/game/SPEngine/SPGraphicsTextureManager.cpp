@@ -1031,14 +1031,54 @@ TextureObject* InitTextureObjectA8(TextureObject* self, int w, int h)
     return self;
 }
 
+extern "C" long __cdecl _InterlockedDecrement(long volatile* value);
+#pragma intrinsic(_InterlockedDecrement)
+struct CountedEntry_007a9eb0 {
+    void* mpObject;   // +0x00
+    int mnReserved;   // +0x04
+    volatile long mnRefCount;   // +0x08
+};
+struct EntryRef_007a9eb0 {
+    CountedEntry_007a9eb0* mpEntry;
+    int mnReserved;
+    ~EntryRef_007a9eb0()
+    {
+        if (mpEntry) {
+            volatile long* const count = &mpEntry->mnRefCount;
+            _InterlockedDecrement(count);
+            if (_InterlockedExchangeAdd(count, 0) < 1)
+                _InterlockedExchangeAdd(count, 1);
+            else
+                _InterlockedExchangeAdd(count, 0);
+        }
+    }
+};
+struct Object_007a9eb0 {
+    virtual void Slot0();
+    virtual void Slot1();
+    virtual void Release();
+};
+struct ObjectRef_007a9eb0 {
+    Object_007a9eb0* mpObject;
+    ~ObjectRef_007a9eb0()
+    {
+        if (mpObject)
+            mpObject->Release();
+    }
+};
+struct Arena_007a9eb0 {
+    virtual ~Arena_007a9eb0() {}
+    int mnReserved;   // +0x04
+};
+struct ArenaNode_007a9eb0 {
+    Arena_007a9eb0 mArena;   // +0x00
+    EntryRef_007a9eb0 mEntry;   // +0x08
+    ObjectRef_007a9eb0 mObject;   // +0x10
+    ~ArenaNode_007a9eb0();
+};
 // @ 0x007a9eb0
-void FreeArenaHashtableNodes(int* self)
+ArenaNode_007a9eb0::~ArenaNode_007a9eb0()
 {
-    if (self[4])
-        ((void(__thiscall*)(void*))((void**)self[4])[2])((void*)self[4]);
-    if (self[2])
-        _InterlockedExchangeAdd((volatile long*)((char*)self[2] + 8), -1);
-    *(void**)self = vtbl_ArenaResource;
 }
 
 struct LockedSurface { int* mpData; char mRest[0x18]; };

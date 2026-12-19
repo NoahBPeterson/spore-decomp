@@ -1426,55 +1426,176 @@ bool ResourceProvider::CancelRequest(unsigned id)
     return false;
 }
 
+template <typename T> struct ElementVector_008ff7f0 {
+    T* mpBegin;
+    T* mpEnd;
+    T* mpCapacity;
+    static T* CopyElements(T* first, T* last, T* result)
+    {
+        for (; first != last; ++result, ++first)
+            *result = *first;
+        return result;
+    }
+    static void DestroyElements(T* first, T* last)
+    {
+        for (; first < last; ++first) {
+        }
+    }
+    unsigned int size() const { return (unsigned int)(mpEnd - mpBegin); }
+    T& operator[](unsigned int index) { return *(mpBegin + index); }
+    __forceinline T* erase(T* first, T* last)
+    {
+        T* const position = CopyElements(last, mpEnd, first);
+        DestroyElements(position, mpEnd);
+        mpEnd -= (last - first);
+        return first;
+    }
+    void clear() { erase(mpBegin, mpEnd); }
+};
+struct ObjectPointer_008ff7f0 {
+    IUnk* mpObject;
+    ObjectPointer_008ff7f0() : mpObject(0) {}
+    ~ObjectPointer_008ff7f0()
+    {
+        if (mpObject)
+            mpObject->Release();
+    }
+};
+struct CancelEvent_008ff7f0 {
+    int mnType;
+    unsigned int mnRequest;
+    unsigned char mbFlag;
+    const uint16_t* mpURL;
+    ObjectPointer_008ff7f0 mObject;
+    CancelEvent_008ff7f0()
+    {
+        mbFlag = 0;
+        mnType = 4;
+    }
+};
+struct WaitingNode_008ff7f0 {
+    const uint16_t* mpURL;
+    int mnReserved;
+    CbPair* mpBegin;   // +0x08
+    CbPair* mpEnd;   // +0x0c
+};
+struct WaitingIterator_008ff7f0 {
+    WaitingNode_008ff7f0* mpNode;
+    WaitingNode_008ff7f0** mpBucket;
+    WaitingIterator_008ff7f0(WaitingNode_008ff7f0* node, WaitingNode_008ff7f0** bucket) : mpNode(node), mpBucket(bucket) {}
+    WaitingIterator_008ff7f0(const WaitingIterator_008ff7f0& other)
+    {
+        WaitingNode_008ff7f0* const node = other.mpNode;
+        WaitingNode_008ff7f0** const bucket = other.mpBucket;
+        mpBucket = bucket;
+        mpNode = node;
+    }
+};
+struct WaitingMap_008ff7f0 {
+    int mnReserved;
+    WaitingNode_008ff7f0** mpBuckets;   // +0x04
+    unsigned int mnBucketCount;   // +0x08
+    WaitingIterator_008ff7f0 find(const uint16_t* const& url);   // 0x008fe9a0
+    WaitingIterator_008ff7f0 erase(WaitingIterator_008ff7f0 position);   // 0x008ff3c0
+};
+static __forceinline void NotifyWaiting_008ff7f0(WaitingMap_008ff7f0& waiting, CancelEvent_008ff7f0& event)
+{
+    const WaitingIterator_008ff7f0 it = waiting.find(event.mpURL);
+    if (it.mpNode != waiting.mpBuckets[waiting.mnBucketCount]) {
+        for (const CbPair* callback = it.mpNode->mpBegin, *const end = it.mpNode->mpEnd; callback != end; ++callback)
+            callback->fn((Evt*)&event, callback->arg);
+        waiting.erase(it);
+    }
+}
+static __forceinline void DeleteRequest_008ff7f0(EA::Allocator::ICoreAllocator* allocator, ResourceRequest* r)
+{
+    if (r->mpStream)
+        r->mpStream->Release();
+    if (r->mpResource)
+        r->mpResource->Release();
+    if (r->mTypeCap - r->mTypeBegin > 1 && r->mTypeBegin)
+        operator delete[](r->mTypeBegin);
+    allocator->Free(r, 0);
+}
+struct RequestObject_008ff7f0 {
+    IUnk* mpObject;
+    ~RequestObject_008ff7f0()
+    {
+        if (mpObject)
+            mpObject->Release();
+    }
+};
+struct RequestType_008ff7f0 {
+    char* mpBegin;
+    char* mpEnd;
+    char* mpCapacity;
+    int mnReserved;
+    ~RequestType_008ff7f0()
+    {
+        if (mpCapacity - mpBegin > 1 && mpBegin)
+            operator delete[](mpBegin);
+    }
+};
+struct Request_008ff7f0 {
+    Request_008ff7f0* mpNext;
+    Request_008ff7f0* mpPrevious;
+    void* mpListener;
+    const uint16_t* mpURL;   // +0x0c
+    RequestType_008ff7f0 mType;   // +0x10
+    RequestObject_008ff7f0 mResource;   // +0x20
+    char mState[0x18];
+    RequestObject_008ff7f0 mStream;   // +0x3c
+};
+static inline void DeleteObject_008ff7f0(EA::Allocator::ICoreAllocator* allocator, Request_008ff7f0* request)
+{
+    request->~Request_008ff7f0();
+    allocator->Free(request, 0);
+}
+static inline void FreeText_008ff7f0(EA::Allocator::ICoreAllocator* allocator, const uint16_t*& text)
+{
+    if (text)
+        allocator->Free((void*)text, 0);
+    text = 0;
+}
+template <typename T> static inline void ReleaseObject_008ff7f0(T* const* object)
+{
+    if (*object)
+        (*object)->Release();
+}
+static inline void SetUrl_008ff7f0(EA::Allocator::ICoreAllocator* allocator, ResourceRequest* r, const uint16_t* url)
+{
+    if (r->mpURL)
+        allocator->Free((void*)r->mpURL, 0);
+    r->mpURL = url;
+}
 // @ 0x008ff7f0
 bool ResourceProvider::CancelAll()
 {
-    UPair* p = mRequests.mpBegin;
-    Evt evt;
-    evt.obj = 0;
-    evt.flag = 0;
-    evt.type = 4;
-    bool any = false;
-    if (p != mRequests.mpEnd) {
-        any = true;
-        do {
-            ResourceRequest* r = p->second;
-            IProtocolHandler* h = GetProtocolHandler(r->mpURL);
-            if (h)
-                h->Cancel(r);
-            evt.id = r->mRequestId;
-            evt.url = r->mpURL;
-            r->mpCallback(&evt, r->mpContext);
-            mWaiting.Notify(&evt);
-            if (r->mpURL)
-                mpAllocator->Free((void*)r->mpURL, 0);
-            r->mpURL = 0;
-            EA::Allocator::ICoreAllocator* a = mpAllocator;
-            if (r->mpStream)
-                r->mpStream->Release();
-            if (r->mpResource)
-                r->mpResource->Release();
-            if (r->mTypeCap - r->mTypeBegin > 1 && r->mTypeBegin)
-                operator delete[](r->mTypeBegin);
-            a->Free(r, 0);
-            p++;
-        } while (p != mRequests.mpEnd);
+    CancelEvent_008ff7f0 event;
+    bool cancelled = false;
+    for (UPair* it = mRequests.mpBegin; it != mRequests.mpEnd; ++it) {
+        ResourceRequest* const r = it->second;
+        cancelled = true;
+        IProtocolHandler* const handler = GetProtocolHandler(r->mpURL);
+        if (handler)
+            handler->Cancel(r);
+        event.mnRequest = r->mRequestId;
+        event.mpURL = r->mpURL;
+        r->mpCallback((Evt*)&event, r->mpContext);
+        NotifyWaiting_008ff7f0((WaitingMap_008ff7f0&)mWaiting, event);
+        if (r->mpURL)
+            mpAllocator->Free((void*)r->mpURL, 0);
+        r->mpURL = 0;
+        EA::Allocator::ICoreAllocator* const a = mpAllocator;
+        ReleaseObject_008ff7f0(&r->mpStream);
+        if (r->mpResource)
+            r->mpResource->Release();
+        if (r->mTypeCap - r->mTypeBegin > 1 && r->mTypeBegin)
+            operator delete[](r->mTypeBegin);
+        a->Free(r, 0);
     }
-    UPair* last = mRequests.mpEnd;
-    UPair* first = mRequests.mpBegin;
-    UPair* d = first;
-    UPair* s = last;
-    if (last != mRequests.mpEnd) {
-        do {
-            *d = *s;
-            s++;
-            d++;
-        } while (s != mRequests.mpEnd);
-    }
-    mRequests.mpEnd -= (last - first);
-    if (evt.obj)
-        evt.obj->Release();
-    return any;
+    ((ElementVector_008ff7f0<UPair>&)mRequests).clear();
+    return cancelled;
 }
 
 // @ 0x008ff9b0

@@ -673,50 +673,162 @@ void Vec28::ResizeLoop(Elem28* position, uint32_t n, const Elem28& value)
     }
 }
 
-// @ 0x006872f0
-extern "C" int RegisterPackagesDef(void* mgr, const wchar_t* base, PkgFilter cb, void* ctx, int flag)
+extern "C++" __declspec(nothrow) void __cdecl FreePath_006872f0(void* memory);   // 0x00f47380
+static inline size_t Length_006872f0(const wchar_t* text)
 {
-    (void)mgr;
-    DirDeque dq;
-    DirectoryIterator di = { 0, 0, 0, 0 };
-    WideFixedBuf path;
-
-    di.Read(base, &dq, L"*.package", 2, 0x100000, 0);
-
-    void* cur = dq.mItBegin.mpCurrent;
-    void* blkEnd = dq.mItBegin.mpEnd;
-    void** blk = (void**)dq.mItBegin.mpCurrentArrayPtr;
-    void* endCur = dq.mItEnd.mpCurrent;
-
-    while (cur != endCur) {
-        path.assign(base);
-        wchar_t* nm = ((DirEntry*)cur)->name;
-        const wchar_t* nmEnd = nm;
-        while (*nmEnd) ++nmEnd;
-        path.append(nm, nmEnd);
-
-        if (cb == 0 || cb(path.mBegin, ctx)) {
-            DatabasePackedFile* pkg =
-                (DatabasePackedFile*)EA::Allocator::ZoneObject::operator new(0x388, "App/DatabasePackedFile", 0, 0, 0, 0);
-            if (pkg) pkg->Construct(0, 0);
-            if (pkg) pkg->AddRef();
-            pkg->v1();
-            pkg->v11(path.mBegin);
-            if (pkg->v6(1, 6, 0))
-                ReadPropRecords(pkg, flag);
-            else
-                pkg->v2();
-            pkg->Release();
-        }
-
-        cur = (char*)cur + 0x30;
-        if (cur == blkEnd) {
-            ++blk;
-            blkEnd = (char*)*blk + 0xc0;
-            cur = *blk;
+    const wchar_t* end = text;
+    while (*end)
+        ++end;
+    return (size_t)(end - text);
+}
+struct PathString_006872f0 {
+    wchar_t* mpBegin;
+    wchar_t* mpEnd;
+    wchar_t* mpCapacity;
+    int mAllocator;
+    wchar_t* mpPoolBegin;
+    wchar_t mBuffer[256];
+    PathString_006872f0()
+    {
+        mpPoolBegin = mBuffer;
+        mpBegin = mpEnd = mBuffer;
+        mpCapacity = mBuffer + 256;
+        *mpBegin = 0;
+    }
+    ~PathString_006872f0()
+    {
+        if (mpCapacity - mpBegin > 1 && mpBegin && mpBegin != mpPoolBegin)
+            FreePath_006872f0(mpBegin);
+    }
+    void clear()
+    {
+        if (mpBegin != mpEnd) {
+            *mpBegin = 0;
+            mpEnd = mpBegin;
         }
     }
-    return 1;
+    PathString_006872f0& append(const wchar_t* first, const wchar_t* last);   // 0x0042f9d0
+    PathString_006872f0& append(const wchar_t* text) { return append(text, text + Length_006872f0(text)); }
+    PathString_006872f0& assign(const wchar_t* first, const wchar_t* last)
+    {
+        clear();
+        return append(first, last);
+    }
+    PathString_006872f0& operator=(const wchar_t* text)
+    {
+        if (mpBegin != text) {
+            clear();
+            append(text);
+        }
+        return *this;
+    }
+};
+struct FileEntry_006872f0 {
+    uint32_t m00;
+    const wchar_t* mpName;   // +0x04
+    uint32_t m08[10];
+};
+struct FileIterator_006872f0 {
+    FileEntry_006872f0* mpCurrent;
+    FileEntry_006872f0* mpBegin;
+    FileEntry_006872f0* mpEnd;
+    FileEntry_006872f0** mpCurrentArrayPtr;
+    FileIterator_006872f0() : mpCurrent(0), mpBegin(0), mpEnd(0), mpCurrentArrayPtr(0) {}
+    FileIterator_006872f0(const FileIterator_006872f0& x) : mpCurrent(x.mpCurrent), mpBegin(x.mpBegin), mpEnd(x.mpEnd), mpCurrentArrayPtr(x.mpCurrentArrayPtr) {}
+    FileIterator_006872f0& operator++()
+    {
+        if (++mpCurrent == mpEnd) {
+            mpBegin = *++mpCurrentArrayPtr;
+            mpEnd = mpBegin + 4;
+            mpCurrent = mpBegin;
+        }
+        return *this;
+    }
+    FileEntry_006872f0* operator->() const { return mpCurrent; }
+};
+struct FileAllocator_006872f0 {
+    void* mpAllocator;
+    int mnFlags;
+    FileAllocator_006872f0(void* allocator) : mpAllocator(allocator), mnFlags(0) {}
+};
+struct FileList_006872f0 {
+    FileEntry_006872f0** mpPtrArray;
+    uint32_t mnPtrArraySize;
+    FileIterator_006872f0 mItBegin;
+    FileIterator_006872f0 mItEnd;
+    FileAllocator_006872f0 mAllocator;
+    FileList_006872f0(void* allocator = EA::Trace::GetDefaultAllocatorX()) : mpPtrArray(0), mnPtrArraySize(0), mAllocator(allocator) { DoInit(0); }
+    ~FileList_006872f0();   // 0x005f96c0
+    void DoInit(uint32_t count);   // 0x005f8840
+    FileIterator_006872f0 begin() const { return mItBegin; }
+    FileIterator_006872f0 end() const { return mItEnd; }
+};
+struct FileScan_006872f0 {
+    int m00;
+    int m04;
+    int m08;
+    int m0c;
+    FileScan_006872f0() : m00(0), m04(0), m08(0), m0c(0) {}
+    int Read(const wchar_t* path, FileList_006872f0* files, const wchar_t* pattern, int flags, int maximum, int user);   // 0x0092ef40
+};
+struct PackageBase_006872f0 {
+    virtual void Slot0();
+    virtual bool Init();   // +0x04
+    virtual void Shutdown();   // +0x08
+    virtual void Slot3();
+    virtual void Slot4();
+    virtual void Slot5();
+    virtual bool Open(int access, int creation, int flags);   // +0x18
+    virtual void Slot7();
+    virtual void Slot8();
+    virtual void Slot9();
+    virtual void Slot10();
+    virtual void SetPath(const wchar_t* path);   // +0x2c
+};
+struct PackageCount_006872f0 {
+    virtual void AddRef();   // +0x00
+    virtual void Release();   // +0x04
+};
+struct Package_006872f0 : PackageBase_006872f0, PackageCount_006872f0 {
+    int mData[0xe0];
+    Package_006872f0(const wchar_t* path, void* allocator);   // 0x008d9f80
+    static void* operator new(size_t size, const char* name) { return EA::Allocator::ZoneObject::operator new(size, name, 0, 0, 0, 0); }
+    static void operator delete(void* memory, const char* name);
+};
+struct PackageRef_006872f0 {
+    Package_006872f0* mpObject;
+    PackageRef_006872f0(Package_006872f0* object) : mpObject(object)
+    {
+        if (object)
+            object->AddRef();
+    }
+    ~PackageRef_006872f0() { mpObject->Release(); }
+    Package_006872f0* operator->() const { return mpObject; }
+};
+// @ 0x006872f0
+extern "C" bool RegisterPackagesDef(void* mgr, const wchar_t* base, PkgFilter cb, void* ctx, int flag) throw(...)
+{
+    (void)mgr;
+    FileList_006872f0 files;
+    FileScan_006872f0 scan;
+    scan.Read(base, &files, L"*.package", 2, 0x100000, 0);
+
+    PathString_006872f0 path;
+    for (FileIterator_006872f0 it = files.begin(); it.mpCurrent != files.mItEnd.mpCurrent; ++it) {
+        path = base;
+        path.append(it->mpName);
+
+        if (cb == 0 || cb(path.mpBegin, ctx)) {
+            PackageRef_006872f0 package(new ("App/DatabasePackedFile") Package_006872f0(0, 0));
+            package->Init();
+            package->SetPath(path.mpBegin);
+            if (package->Open(1, 6, 0))
+                ReadPropRecords(package.mpObject, flag);
+            else
+                package->Shutdown();
+        }
+    }
+    return true;
 }
 
 // @ 0x00687590
@@ -744,61 +856,182 @@ extern "C" void IteratePackages(void* param)
     }
 }
 
+extern "C++" __declspec(nothrow) void __cdecl FreeText_00687610(void* memory);   // 0x00f47380
+template <typename T>
+struct Ref_00687610 {
+    T* mpObject;
+    Ref_00687610(T* object = 0) : mpObject(object)
+    {
+        if (object)
+            object->AddRef();
+    }
+    ~Ref_00687610()
+    {
+        if (mpObject)
+            mpObject->Release();
+    }
+    Ref_00687610& operator=(T* object)
+    {
+        if (object != mpObject) {
+            T* const old = mpObject;
+            if (object)
+                object->AddRef();
+            mpObject = object;
+            if (old)
+                old->Release();
+        }
+        return *this;
+    }
+    T* operator->() const { return mpObject; }
+};
+struct TextW_00687610 {
+    wchar_t* mpBegin;
+    wchar_t* mpEnd;
+    wchar_t* mpCapacity;
+    int mAllocator;
+    TextW_00687610(const wchar_t* text) : mpBegin(0), mpEnd(0), mpCapacity(0) { RangeInitialize(text); }
+    ~TextW_00687610()
+    {
+        if ((mpCapacity - mpBegin) > 1 && mpBegin)
+            FreeText_00687610(mpBegin);
+    }
+    const wchar_t* c_str() const { return mpBegin; }
+    __declspec(noalias) void RangeInitialize(const wchar_t* text);   // 0x00579a90
+    __declspec(noalias) TextW_00687610& append(const wchar_t* first, const wchar_t* last);   // 0x00429580
+    TextW_00687610& append(const wchar_t* text)
+    {
+        const wchar_t* end = text;
+        while (*end)
+            ++end;
+        return append(text, text + (end - text));
+    }
+};
+struct TextList_00687610 {
+    TextW_00687610* mpBegin;
+    TextW_00687610* mpEnd;
+    TextW_00687610* mpCapacity;
+    int mAllocator[2];
+    void* mpPool;   // +0x14
+    char mBuffer[8 * sizeof(TextW_00687610)];   // +0x18
+    TextList_00687610() : mpPool(0)
+    {
+        mpBegin = (TextW_00687610*)mBuffer;
+        mpEnd = mpBegin;
+        mpCapacity = mpBegin + 8;
+    }
+    ~TextList_00687610()
+    {
+        DestroyRange(mpBegin, mpEnd);
+        if (mpBegin && ((int*)mpBegin)[-1] != 0)
+            FreeText_00687610(mpBegin);
+    }
+    __declspec(nothrow) void DestroyRange(TextW_00687610* first, TextW_00687610* last);   // 0x0084aad0
+    __declspec(noalias) void push_back(const TextW_00687610& text);   // 0x00553f10
+};
+struct DatabaseCount_00687610 {
+    virtual void AddRef();
+    virtual void Release();
+};
+struct DatabaseBase_00687610 {
+    virtual void Slot0();
+    virtual void Initialise();   // +0x04
+    virtual void Shutdown();   // +0x08
+    virtual void Slot3();
+    virtual void Slot4();
+    virtual void Slot5();
+    virtual bool Open(int access, int sharing, int flags);   // +0x18
+};
+struct DirectoryFiles_00687610 : DatabaseBase_00687610, DatabaseCount_00687610 {
+    int mData[0x58];
+    DirectoryFiles_00687610(const wchar_t* directory, int flags);   // 0x008d7400
+    static void* operator new(size_t size, const char* name) { return EA::Allocator::ZoneObject::operator new(size, name, 0, 0, 0, 0); }
+    static void operator delete(void* memory, const char* name);
+};
+struct ResourceManager_00687610 {
+    virtual void Slot0();
+    virtual void Slot1();
+    virtual void Slot2();
+    virtual void Slot3();
+    virtual void Slot4();
+    virtual void Slot5();
+    virtual void Slot6();
+    virtual void Slot7();
+    virtual void Slot8();
+    virtual void Slot9();
+    virtual void Slot10();
+    virtual void Slot11();
+    virtual void Slot12();
+    virtual void Slot13();
+    virtual void Slot14();
+    virtual void Slot15();
+    virtual void Slot16();
+    virtual void Slot17();
+    virtual void Slot18();
+    virtual void Slot19();
+    virtual void AddDatabase(int enable, DatabaseBase_00687610* database, int priority);   // +0x50
+    virtual void Slot21();
+    virtual void Slot22();
+    virtual void Slot23();
+    virtual void Slot24();
+    virtual void Slot25();
+    virtual void Slot26();
+    virtual void Slot27();
+    virtual void Slot28();
+    virtual void Slot29();
+    virtual void Slot30();
+    virtual void Slot31();
+    virtual void Slot32();
+    virtual void Slot33();
+    virtual void Slot34();
+    virtual void Slot35();
+    virtual void AddExtension(unsigned int type, const wchar_t* extension);   // +0x90
+};
+struct PackageContext_00687610 {
+    const wchar_t* mpBase;
+    TextList_00687610* mpNames;
+};
 // @ 0x00687610
-extern "C" int SetupResources(const wchar_t* base, void* p2, void* p3, char flag)
+extern "C" bool SetupResources(const wchar_t* base, void* p2, void* p3, char flag) throw(...)
 {
     (void)p2; (void)p3;
-    void* mgr = SP::ResourceManager();
-    VecWStrT vec0;
-    VecWStrT vec1;
+    ResourceManager_00687610* const manager = (ResourceManager_00687610*)SP::ResourceManager();
+    TextList_00687610 packages;
+    TextList_00687610 folders;
+    folders.push_back(TextW_00687610(L"Locale"));
+    packages.push_back(TextW_00687610(L"Preload.package"));
 
-    {
-        WStrT t;
-        ((cWString*)&t)->RangeInitialize(L"Locale");
-        vec1.push_back(&t);
+    PackageContext_00687610 context;
+    context.mpNames = &packages;
+    context.mpBase = base;
+    int level = 0;
+    int preloadLevel = level + 1;
+    int priority = level + 2;
+    if (flag) {
+        level = 100;
+        preloadLevel = level + 1;
+        priority = level + 2;
     }
-    {
-        WStrT t;
-        ((cWString*)&t)->RangeInitialize(L"Preload.package");
-        vec0.push_back(&t);
-    }
+    RegisterPackages(manager, base, &FUN_00685710, &context, level);
 
-    PkgCtx ctx;
-    ctx.base = base;
-    ctx.names = &vec0;
-    int n = flag ? 0x66 : 2;
-    int loadLevel = flag ? 0x65 : 1;
-    RegisterPackages(mgr, base, &FUN_00685710, &ctx, flag ? 100 : 0);
-
-    {
-        WStrT t;
-        ((cWString*)&t)->RangeInitialize(base);
-        ((WStr_s0042_92a0*)&t)->Append((unsigned short const*)(L"Preload.package"), (unsigned short const*)(L"Preload.package" + 15));
-        FUN_00685770(mgr, t.mBegin, loadLevel);
-    }
+    TextW_00687610 path(base);
+    path.append(L"Preload.package");
+    FUN_00685770(manager, path.c_str(), preloadLevel);
 
     g_propList->GetDescription(0xce1c9372);
-    const wchar_t* dir = SP::GetDirFromID(0xa0214f);
-    n += 100;
-
-    if (EA::IO::Directory::Exists(dir)) {
-        DatabaseDirectoryFiles* ddf =
-            (DatabaseDirectoryFiles*)EA::Allocator::ZoneObject::operator new(0x168, "App", 0, 0, 0, 0);
-        if (ddf) ddf->Construct(dir, 0);
-        if (ddf) ddf->AddRef();
-        ddf->v1();
-        if (ddf->v6(1, 6, 0)) {
-            void** mvt = *(void***)mgr;
-            ((MgrSlot90)mvt[0x90 / 4])(mgr, 0xb1b104, L"prop");
-            ((MgrSlot50)mvt[0x50 / 4])(mgr, 1, ddf, n);
-            ddf->Release();
-            return 1;
+    const wchar_t* const directory = SP::GetDirFromID(0xa0214f);
+    const int directoryPriority = priority + 100;
+    if (EA::IO::Directory::Exists(directory)) {
+        Ref_00687610<DirectoryFiles_00687610> files(new ("App") DirectoryFiles_00687610(directory, 0));
+        files->Initialise();
+        if (files->Open(1, 6, 0)) {
+            manager->AddExtension(0xb1b104, L"prop");
+            manager->AddDatabase(1, files.mpObject, directoryPriority);
+        } else {
+            files->Shutdown();
+            return false;
         }
-        ddf->v2();
-        ddf->Release();
-        return 0;
     }
-    return 1;
+    return true;
 }
 
 // @ 0x00687ab0

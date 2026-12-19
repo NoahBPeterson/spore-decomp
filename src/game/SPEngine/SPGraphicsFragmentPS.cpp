@@ -1195,28 +1195,30 @@ void FragDeclVector::resize(unsigned n)
   }
 }
 
+struct CapacityVector_006fc540 : FragDeclVector {
+  uint32_t mAllocator[2];  // +0x0c
+  CapacityVector_006fc540(const FragDeclVector& other) : FragDeclVector(other) {}
+};
 // @ 0x006fc540
 void FragDeclVector::set_capacity(unsigned n)
 {
-  unsigned count = size();
-  if (n != 0xffffffffu && count < n) {
-    FragDecl* fresh = (FragDecl*)((void*(__thiscall*)(FragDeclVector*, unsigned))FragDeclVectorInit)(this, n);
-    FragDecl* oldBegin = mpBegin;
-    FragDecl* oldEnd = mpEnd;
-    UninitCopy(oldBegin, oldEnd, fresh);
-    DestroyN(oldBegin, oldEnd, fresh);
-    FreeEastlBlock(oldBegin);
-    unsigned moved = (unsigned)(oldEnd - oldBegin);
-    mpBegin = fresh;
-    mpEnd = fresh + moved;
-    mpCap = fresh + n;
-    return;
+  if (n != 0xffffffffu && n > size()) {
+    FragDecl* const pNewData = ((FragDecl*(__thiscall*)(FragDeclVector*, unsigned))FragDeclVectorInit)(this, n);
+    FragDecl* const last = mpEnd;
+    FragDecl* const first = mpBegin;
+    UninitCopy(first, last, pNewData);
+    DestroyN(first, last, pNewData);
+    FreeEastlBlock(mpBegin);
+    const ptrdiff_t nPrevSize = mpEnd - mpBegin;
+    mpBegin = pNewData;
+    mpEnd = pNewData + nPrevSize;
+    mpCap = mpBegin + n;
+  } else {
+    if (n < size())
+      resize(n);
+    CapacityVector_006fc540 temporary(*this);
+    swap(temporary);
   }
-  if (n < count)
-    resize(n);
-
-  FragDeclVector tmp(*this);
-  swap(tmp);
 }
 
 // @ 0x006fc6a0

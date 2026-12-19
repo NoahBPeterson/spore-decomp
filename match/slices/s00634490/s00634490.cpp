@@ -91,21 +91,6 @@ void PhotoBrowser::RefreshAfterDelete()
     UpdatePhotoCountText();
 }
 
-// @ 0x00634520
-void PhotoBrowser::NextPhoto()
-{
-    ++mCurrentSelectedPhotoIndex;
-    if (mCurrentSelectedPhotoIndex >= Size()) {
-        mCurrentSelectedPhotoIndex = Size() - 1;
-        FUN_00633ea0();
-        UpdatePhotoCountText();
-    } else {
-        ReleaseAsyncHandle();
-        FUN_00633ea0();
-        UpdatePhotoCountText();
-    }
-}
-
 // @ 0x00634570
 void PhotoBrowser::PrevPhoto()
 {
@@ -535,3 +520,38 @@ void cSPPlayModeUI::SetSendEmailDialogVisibility(bool v)
         EndModal(w, 0, 0);
     }
 }
+
+// ---------------------------------------------------------------------------
+// 0x00634520: the same code as 0x00634520, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00634520 {
+struct Photo;
+// eastl::vector
+struct PhotoVector {
+    Photo** mpBegin;
+    Photo** mpEnd;
+    unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
+};
+struct PhotoViewer {
+    int         mnData00;
+    PhotoVector mPhotos;            // +0x04
+    int         mnData0c[4];
+    unsigned mnIndex;            // +0x1c
+    void Load();                                                    // 0x006303a0
+    void Show();                                                    // 0x00633ea0
+    void Update();                                                  // 0x00630d10
+    void NextPhoto();
+};
+
+// @ 0x00634520
+void PhotoViewer::NextPhoto()
+{
+    mnIndex++;
+    if (!(mnIndex < mPhotos.size()))
+        mnIndex = (int)mPhotos.size() - 1;
+    else
+        Load();
+    Show();
+    Update();
+}
+}  // namespace port_00634520

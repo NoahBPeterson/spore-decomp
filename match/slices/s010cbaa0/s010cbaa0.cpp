@@ -279,33 +279,52 @@ struct hkWorldRayCastOutputLess
 	hkWorldRayCastOutputLess() : m_ascending(false) {}
 };
 
+static __forceinline void CopyResult(hkWorldRayCastOutput& out, const hkWorldRayCastOutput& in)
+{
+	out.m_normal.x = in.m_normal.x;
+	out.m_normal.y = in.m_normal.y;
+	out.m_normal.z = in.m_normal.z;
+	out.m_normal.w = in.m_normal.w;
+	out.m_shapeKey = in.m_shapeKey;
+	out.m_hitFraction = in.m_hitFraction;
+	out.m_rootCollidable = in.m_rootCollidable;
+}
+
+static __forceinline bool IsLess(const hkWorldRayCastOutput& a, const hkWorldRayCastOutput& b)
+{
+	return a.m_hitFraction < b.m_hitFraction;
+}
+
 // @ 0x010cc020  (hkAlgorithm::quickSortRecursive specialised on m_hitFraction)
 static void quickSortRecursive(hkWorldRayCastOutput* pArr, int d, int h, hkWorldRayCastOutputLess less)
 {
+	int i = d;
+	int j = h;
+	hkWorldRayCastOutput pivot;
+	CopyResult(pivot, pArr[(d + h) >> 1]);
 	do
 	{
-		float pivot = pArr[(d + h) >> 1].m_hitFraction;
-		int i = d;
-		int j = h;
-		do
+		while (IsLess(pArr[i], pivot))
+			i++;
+		while (IsLess(pivot, pArr[j]))
+			j--;
+		if (j >= i)
 		{
-			while (pArr[i].m_hitFraction < pivot) ++i;
-			while (pivot < pArr[j].m_hitFraction) --j;
-			if (j < i) break;
-			if (i != j)
+			if (j != i)
 			{
-				hkWorldRayCastOutput tmp;
-				hkWorldRayCastOutput_copy(&tmp, &pArr[j]);
-				hkWorldRayCastOutput_copy(&pArr[j], &pArr[i]);
-				hkWorldRayCastOutput_copy(&pArr[i], &tmp);
+				hkWorldRayCastOutput swapped;
+				CopyResult(swapped, pArr[j]);
+				CopyResult(pArr[j], pArr[i]);
+				CopyResult(pArr[i], swapped);
 			}
-			--j;
-			++i;
-		} while (i <= j);
-		if (d < j)
-			quickSortRecursive(pArr, d, j, less);
-		d = i;
-	} while (d < h);
+			j--;
+			i++;
+		}
+	} while (i <= j);
+	if (d < j)
+		quickSortRecursive(pArr, d, j, less);
+	if (i < h)
+		quickSortRecursive(pArr, i, h, less);
 }
 
 // @ 0x010cc160

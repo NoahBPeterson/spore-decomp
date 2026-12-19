@@ -733,25 +733,36 @@ void cSplitModelKernelDirectionCommand::Execute(EA::ArgScript::cArguments& args)
     }
 }
 
+struct Counted_007e0e30 {
+    int mnRefCount;
+    Counted_007e0e30() : mnRefCount(0) {}
+    virtual ~Counted_007e0e30() {}
+    Counted_007e0e30& operator=(const Counted_007e0e30&) { return *this; }
+};
+struct Storage_007e0e30 {
+    int mnType;
+    void* mpData;
+    void* mpVariation;
+    Storage_007e0e30() : mnType(-1), mpData(0), mpVariation(0) {}
+    void operator=(const Storage_007e0e30& other) { *(cSafeDynamicKernelStorage*)this = *(const cSafeDynamicKernelStorage*)&other; }
+};
+struct Description_007e0e30 : Counted_007e0e30 {
+    Storage_007e0e30 mData;
+    Description_007e0e30() {}
+    virtual ~Description_007e0e30() {}
+};
 // @ 0x007e0e30
 void cSplitModelKernelEffectCommand::Execute(EA::ArgScript::cArguments& args)
 {
     int count;
-    const char* const* argv = args.MainArguments(&count, 1, 3);
-    const char* start = argv[0];
-    const char* end = start;
-    while (*end) ++end;
-    mName.assign(start, end);
-    cSafeDynamicKernelStorage emptyStorage;
-    emptyStorage.mKernelType = -1;
-    emptyStorage.mKernelData.raw = 0;
-    emptyStorage.mKernelDataVariation.raw = 0;
-    mData = emptyStorage;
+    const char* const* const argv = args.MainArguments(&count, 1, 3);
+    const char* const name = argv[0];
+    mName.assign(name, name + strlen(name));
+    ((Description_007e0e30&)mDesc) = Description_007e0e30();
     if (count > 1) {
-        cSplitModelKernelDescription* inherited = static_cast<cSplitModelKernelDescription*>(
-            ((void*)((EA::Swarm::cEffectsParser_s00a6_dfc0*)mpEffectsParser)->GetInheritedB((int)(argv), count, (void*)(0x10))));
+        Description_007e0e30* const inherited = (Description_007e0e30*)((EA::Swarm::cEffectsParser_s00a6_dfc0*)mpEffectsParser)->GetInheritedB((int)argv, count, (void*)0x10);
         if (inherited)
-            mData = inherited->mData;
+            ((Description_007e0e30&)mDesc) = *inherited;
     }
     RetailParser(mParser)->StartBlock(this);
 }

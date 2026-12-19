@@ -1,7 +1,6 @@
 # va  diff-bytes  reason
 005eb160 550 schedule: complete LoadStringList; the wchar_t[3] trim set is a struct so cl emits no /GS cookie (retail has none); EASTL string inlines scheduled differently (671 vs 721 bytes); behaves like retail
 005eb540 873 complete CreateRandomCompoundName (3 list picks, format, dup/excluded checks, suffixing); EASTL string temps differ; difftest WEAK (191 valid, 26.8% coverage) after mapping operator new/delete[], RandomUint32Uniform (0xa68fb0) and declaring tolower dllimport
-005ebe90 103 complete LoadProperty (single key or key array); cl folds the mode test differently (movzx cx)
 005ebf10 219 regalloc: complete hinted rbtree insert; single DoInsertValueImpl call with (node, forceLeft) like retail (6 calls); register assignment of position/value pointers differs; difftest PASS
 005ec030 36 complete (eastl::map operator[]: lower_bound + DoInsertValue(hint, value, true_type)); only register allocation differs (key/node in ebp/esi swapped); flags /O2 /MD /Gy /TP /GS-; difftest PASS after fixing the iterator temporaries (the original keeps lower_bound/insert results and the true_type tag in the dead key-parameter slot; ours used separate locals, so the callee got a different pointer)
 005ec7c0 1294 complete (cSPNameGenerator::Init property loading and chain setup); inlines differ; difftest WEAK after fixing the symbol mapping (checker tested FUN_005ec130), defining the inlined vector erase (copy_impl 0x0084ab40 + DoDestroyValues) that was only declared, and the wstring size (0x10)
