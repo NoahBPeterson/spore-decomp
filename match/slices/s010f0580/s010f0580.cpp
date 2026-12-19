@@ -578,40 +578,46 @@ struct hkSweptTransformUtil
 	static void lerp2(void* out, float t, const void* from);   // 0x1209c50
 };
 
+struct hkEntityAgentEntry { hkAgentNnEntry* m_agent; char* m_collidable; };
+struct hkEntityAgents { char m_pad[0x40]; hkEntityAgentEntry* m_entries; int m_numEntries; };
+
+struct hkAgentBody { char m_pad[0x58]; char* m_motion; char m_pad5c[0x94 - 0x5c]; unsigned short m_flagIndex; char m_pad96[3]; bool m_fixed; };
+static __forceinline void UpdateTransform(const hkAgentBody* body, float dt, hkFixedArray<unsigned char>& flags)
+{
+	if (!body->m_fixed)
+	{
+		if (flags.m_data[body->m_flagIndex] == 0)
+		{
+			flags.m_data[body->m_flagIndex] = 1;
+			char* const swept = body->m_motion + 0x10;
+			hkSweptTransformUtil::lerp2(swept + 0x40, dt, swept);
+		}
+	}
+}
+
 void hkLs_updateEntityManifolds(hkEntity* entity, hkConstraintInstance::ConstraintPriority priority,
                                 hkProcessCollisionInput& input, float dt, hkFixedArray<unsigned char>& flags)
 {
-	float delta = dt - input.m_stepInfo.m_startTime;
 	hkStepInfo saved = input.m_stepInfo;
-	input.m_stepInfo.m_deltaTime = delta;
+	const float delta = dt - input.m_stepInfo.m_startTime;
 	input.m_stepInfo.m_endTime = dt;
-	input.m_stepInfo.m_invDeltaTime = (delta <= 0.0f) ? 0.0f : 1.0f / delta;
+	input.m_stepInfo.m_deltaTime = delta;
+	if (delta > 0.0f)
+		input.m_stepInfo.m_invDeltaTime = 1.0f / delta;
+	else
+		input.m_stepInfo.m_invDeltaTime = 0.0f;
 
-	for (int i = 0; i < *(int*)((char*)entity + 0x44); i++)
+	for (int i = 0; i < ((hkEntityAgents*)entity)->m_numEntries; i++)
 	{
-		char* entry = *(char**)((char*)entity + 0x40) + i * 8;
-		hkAgentNnEntry* agent = *(hkAgentNnEntry**)entry;
-		if ((int)priority > (int)(unsigned char)((char*)agent)[8])
-			continue;
+		hkEntityAgentEntry& entry = ((hkEntityAgents*)entity)->m_entries[i];
+		if ((int)priority <= (int)((const unsigned char*)entry.m_agent)[8])
 		{
-			char* h = *(char**)(entry + 4);
-			char* body = (char*)((int)h + *(int*)(h + 0x10));
-			if (*(char*)(body + 0x99) == 0)
-			{
-				if (flags.m_data[*(unsigned short*)(body + 0x94)] == 8)
-					continue;
-				if (*(char*)(body + 0x99) == 0)
-				{
-					unsigned char* p = &flags.m_data[*(unsigned short*)(body + 0x94)];
-					if (*p == 0)
-					{
-						*p = 1;
-						char* motion = *(char**)(body + 0x58);
-						hkSweptTransformUtil::lerp2(motion + 0x50, dt, motion + 0x10);
-					}
-				}
-			}
-			hkLs_updateManifold(agent, input);
+			char* const collidable = entry.m_collidable;
+			const hkAgentBody* const body = (const hkAgentBody*)(collidable + *(const int*)(collidable + 0x10));
+			if (!body->m_fixed && flags.m_data[body->m_flagIndex] == 8)
+				continue;
+			UpdateTransform(body, dt, flags);
+			hkLs_updateManifold(entry.m_agent, input);
 		}
 	}
 	input.m_stepInfo = saved;
