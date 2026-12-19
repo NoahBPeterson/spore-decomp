@@ -360,59 +360,6 @@ void ReadFetchSamples(cSerializer* pSerializer, cFetchSampleVector& samples)
 }
 
 // ---------------------------------------------------------------------------
-// SP::cSPMissionFetch::Update
-// @ 0x00c53180
-int32_t cSPMissionFetch::Update(int32_t nDelta)
-{
-    int32_t nResult = cSPMission::Update(nDelta);
-    if (nResult != 3)
-        return nResult;
-
-    switch (mFetchMissionState) {
-    case 0:
-        if (IsSatisfied() && !mDropOffRequired) {
-            if (!CommManager()->IsActive())
-                OnComplete();
-        }
-        break;
-    case 1:
-        if (!IsSatisfied()) {
-            cInventory* pInventory = SpaceGameGet()->GetPlayerInventory();
-            void* pObject = GetPlayerProperty(pInventory);
-            if (pObject == 0
-                || !(CompareDeclareParam(*(void**)(*(uint8_t**)pObject + 0x18), 0)
-                     && PlayerHasDropCargo(pObject))) {
-                if (mFetchMissionState != 0) {
-                    mFetchMissionState = 0;
-                    TriggerUIUpdate();
-                }
-            }
-        }
-        break;
-    case 2:
-        if (!mDropOffRequired && !IsSatisfied())
-            SetFetchState(0);
-        break;
-    default:
-        break;
-    }
-
-    {
-        cSPMission* pParent = mpParentMission != 0 ? mpParentMission : this;
-        CommManager()->RemoveMatching(-1, -1, pParent);
-        ValidateProgressEvent();
-        Expire();
-    }
-
-    if (*(const uint32_t*)&mRewardMoney == 0xbb448992 && mpParentMission != 0) {
-        cSPMissionFlight101* pFlight = GetSubMission(mpParentMission, 0x0422227d);
-        if (pFlight != 0)
-            pFlight->ValidateHerds();
-    }
-    return 3;
-}
-
-// ---------------------------------------------------------------------------
 // SP::cSPMissionFetch::Fulfill
 // @ 0x00c532d0
 void cSPMissionFetch::Fulfill()
@@ -745,3 +692,103 @@ bool cSPMissionFetch::PickFetchItem()
     }
     return true;
 }
+
+// ---------------------------------------------------------------------------
+// 0x00c53180: the same code as 0x00c53180, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00c53180 {
+struct Reward { void Grant(); };     // 0x00c55ca0
+struct Carrier {
+    virtual void v00();
+    virtual void v04();
+    virtual void v08();
+    virtual void v0c();
+    virtual void v10();
+    virtual void v14();
+    virtual const int* GetName();   // +0x18
+    bool IsBusy();                  // 0x0104bd50
+};
+struct Player { Carrier* GetCarrier(); };                           // 0x00ff3f00
+struct Game { Player* GetPlayer(); };                               // 0x00a1ad60
+struct Mission;
+struct MissionManager {
+    void StartEvent(int nParam1, int nParam2, Mission* pMission);   // 0x00aea720
+    bool IsPaused();                // 0x00ae9390
+};
+extern const int gItemName[];       // 0x0169090c
+Game*           __cdecl GetGame();  // 0x01002bd0
+MissionManager* __cdecl GetMissionManager();                        // 0x00b3d4a0
+bool __cdecl IsSameName(const int* pName1, const int* pName2);      // 0x004eb930
+struct Mission {
+    virtual void v00();
+    virtual void v04();
+    virtual void v08();
+    virtual void* AsInterface(unsigned nID);                        // +0x0c
+    char     mData4[0x74];
+    unsigned mnTypeID;              // +0x78
+    char     mData7c[0x100];
+    Mission* mpParent;              // +0x17c
+    char     mData180[0x70];
+    int      mnStage;               // +0x1f0
+    char     mData1f4[0x54];
+    bool     mbFailed;              // +0x248
+    int  Update(int nTime);
+    int  UpdateBase(int nTime);     // 0x00c478b0
+    bool HasItem();                 // 0x00c52a70
+    void DropItem();                // 0x00c52ea0
+    void ShowMessage(int nMessage); // 0x00c5ed90
+    void OnStageChanged();          // 0x00c47d80
+    void ClearTargets();            // 0x00c44f20
+    void Finish();                  // 0x00c471c0
+    __forceinline void SetStage(int nStage)
+    {
+        if (mnStage != nStage) {
+            mnStage = nStage;
+            OnStageChanged();
+        }
+    }
+    __forceinline void Complete()
+    {
+        GetMissionManager()->StartEvent(-1, -1, mpParent ? mpParent : this);
+        ClearTargets();
+        Finish();
+    }
+};
+
+// @ 0x00c53180
+int Mission::Update(int nTime)
+{
+    const int nState = UpdateBase(nTime);
+    if (nState == 3) {
+        switch (mnStage) {
+        case 0:
+            if (HasItem() && !mbFailed && !GetMissionManager()->IsPaused())
+                DropItem();
+            break;
+        case 1:
+            if (HasItem())
+                break;
+            {
+                Carrier* const pCarrier = GetGame()->GetPlayer()->GetCarrier();
+                if (pCarrier && IsSameName(pCarrier->GetName(), gItemName) && pCarrier->IsBusy())
+                    break;
+            }
+            SetStage(0);
+            Complete();
+            break;
+        case 2:
+            if (mbFailed || HasItem())
+                break;
+            ShowMessage(0);
+            Complete();
+            break;
+        }
+        if (mnTypeID == 0xbb448992 && mpParent) {
+            Reward* const pReward = (Reward*)mpParent->AsInterface(0x422227d);
+            if (pReward)
+                pReward->Grant();
+        }
+    }
+    return nState;
+}
+}  // namespace port_00c53180
