@@ -798,80 +798,76 @@ void FUN_011f5b10(void)
 //  FUN_011f5bd0 @ 0x011f5bd0 -- allocate a range from the index-buffer pool
 // @ 0x011f5bd0
 // ===================================================================================
-int FUN_011f5bd0(u32 param_1, u32 param_2, u32 param_3, int param_4, u32* param_5, u32* param_6)
+int FUN_011f5bd0(u32 stride, u32 usage, u32 size, int shared, u32* out, u32* base)
 {
-  u16* puVar1 = 0;
-  u32* puVar2;
-  int local_4 = 0;
-
-  for (u16* e = (u16*)g_idxFreeHead; e != 0; e = *(u16**)((u8*)e + 0xc)) {
-    if (param_1 == *(u16*)e && param_2 == *(u16*)((u8*)e + 2)) { puVar1 = e; break; }
+  VertexBufferPool* pool;
+  for (pool = (VertexBufferPool*)g_idxFreeHead; pool != 0; pool = pool->mNext) {
+    if (stride == pool->mStride && usage == pool->mUsage)
+      break;
   }
-  if (puVar1 == 0) {
-    puVar1 = (u16*)g_pool_7b4.FUN_011fd610();
-    if (puVar1 == 0)
+  if (pool == 0) {
+    pool = (VertexBufferPool*)g_pool_7b4.FUN_011fd610();
+    if (pool == 0)
       return 0x8007000e;
-    *(u16*)puVar1 = (u16)param_1;
-    *(u16*)((u8*)puVar1 + 2) = (u16)param_2;
-    *(u32*)((u8*)puVar1 + 4) = 0;
-    *(u32*)((u8*)puVar1 + 8) = 0;
-    *(u32*)((u8*)puVar1 + 0xc) = g_idxFreeHead;
-    g_idxFreeHead = (u32)puVar1;
+    pool->mStride = (u16)stride;
+    pool->mUsage = (u16)usage;
+    pool->mRanges = 0;
+    pool->mBuffers = 0;
+    pool->mNext = (VertexBufferPool*)g_idxFreeHead;
+    g_idxFreeHead = (u32)pool;
   }
 
-  if (param_4 == 0 || g_idxGrowSize == 0) {
-    puVar2 = 0;
-  } else {
-    for (puVar2 = (u32*)*(u32*)((u8*)puVar1 + 4);
-         puVar2 != 0 && puVar2[1] < param_3;
-         puVar2 = (u32*)puVar2[3]) {
+  VertexRange* range;
+  if (shared != 0 && g_idxGrowSize > 0) {
+    for (range = pool->mRanges; range != 0; range = range->mNext) {
+      if (range->mSize >= size)
+        break;
     }
-  }
-
-  if (puVar2 == 0) {
-    puVar2 = (u32*)g_pool_7a0.FUN_011fd610();
-    if (puVar2 == 0)
+  } else
+    range = 0;
+  int hr = 0;
+  if (range == 0) {
+    range = (VertexRange*)g_pool_7a0.FUN_011fd610();
+    if (range == 0)
       return 0x8007000e;
-    puVar2[0] = 0;
-    if (param_4 == 0 || g_idxGrowSize == 0) {
-      puVar2[1] = (((param_1 - 1) + param_3) / param_1) * param_1;
-    } else {
-      u32 uVar3 = ((g_idxGrowSize - 1 + param_1) / param_1) * param_1;
-      puVar2[1] = uVar3;
-      if (uVar3 < param_3)
-        puVar2[1] = param_3;
+    range->mOffset = 0;
+    if (shared != 0 && g_idxGrowSize > 0) {
+      range->mSize = (g_idxGrowSize + stride - 1) / stride * stride;
+      if (size > range->mSize)
+        range->mSize = size;
+    } else
+      range->mSize = (size + stride - 1) / stride * stride;
+    hr = (*(int(__stdcall**)(void*, u32, u32, u32, u32, void*, u32))(*(u32*)g_d3d9Device + 0x6c))
+           (g_d3d9Device, range->mSize, usage, (stride != 2) + 0x65, 1, &range->mBuffer, 0);
+    if (hr < 0) {
+      g_pool_7a0.FUN_011fd6b0(range);
+      return hr;
     }
-    local_4 = (*(int(__stdcall**)(void*, u32, u32, u32, u32, void*, u32))(*(u32*)g_d3d9Device + 0x6c))
-                 (g_d3d9Device, puVar2[1], param_2, (u32)(param_1 != 2) + 0x65, 1, puVar2 + 2, 0);
-    if (local_4 < 0)
-      goto LAB_5d8f;
-    puVar2[4] = 0;
-    puVar2[3] = *(u32*)((u8*)puVar1 + 4);
-    if (*(u32*)((u8*)puVar1 + 4) != 0)
-      *(u32*)(*(u32*)((u8*)puVar1 + 4) + 0x10) = (u32)puVar2;
-    *(u32*)((u8*)puVar1 + 4) = (u32)puVar2;
-    u32* puVar4 = (u32*)g_pool_7c8.FUN_011fd610();
-    if (puVar4 == 0)
+    range->mPrev = 0;
+    range->mNext = pool->mRanges;
+    if (pool->mRanges != 0)
+      pool->mRanges->mPrev = range;
+    pool->mRanges = range;
+    VertexBufferRef* const ref = (VertexBufferRef*)g_pool_7c8.FUN_011fd610();
+    if (ref == 0)
       return 0x8007000e;
-    puVar4[0] = puVar2[2];
-    puVar4[1] = *(u32*)((u8*)puVar1 + 8);
-    *(u32*)((u8*)puVar1 + 8) = (u32)puVar4;
+    ref->mBuffer = range->mBuffer;
+    ref->mNext = pool->mBuffers;
+    pool->mBuffers = ref;
   }
 
-  *param_5 = puVar2[2];
-  *param_6 = puVar2[0] / param_1;
-  u32 uVar3 = puVar2[1];
-  puVar2[1] = uVar3 - param_3;
-  puVar2[0] = puVar2[0] + param_3;
-  if (uVar3 - param_3 != 0)
-    return local_4;
-  if (puVar2[4] != 0)
-    *(u32*)(puVar2[4] + 0xc) = puVar2[3];
-  if (puVar2[3] != 0)
-    *(u32*)(puVar2[3] + 0x10) = puVar2[4];
-  if (puVar2 == (u32*)*(u32*)((u8*)puVar1 + 4))
-    *(u32*)((u8*)puVar1 + 4) = puVar2[3];
-LAB_5d8f:
-  g_pool_7a0.FUN_011fd6b0(puVar2);
-  return local_4;
+  *out = range->mBuffer;
+  *base = range->mOffset / stride;
+  range->mSize -= size;
+  range->mOffset += size;
+  if (range->mSize <= 0) {
+    if (range->mPrev != 0)
+      range->mPrev->mNext = range->mNext;
+    if (range->mNext != 0)
+      range->mNext->mPrev = range->mPrev;
+    if (range == pool->mRanges)
+      pool->mRanges = range->mNext;
+    g_pool_7a0.FUN_011fd6b0(range);
+  }
+  return hr;
 }
