@@ -10065,22 +10065,47 @@ void AudioSystem::FUN_00a2e260(void* p)
 // @ 0x00a2e2f0 ??0?$FixedHashMap@$0BE@$0M@$0BF@U?$HashTable@$0BE@$0M@$03@FixedHash@@@FixedHash@@QAE@ABU01@@Z
 template FixedHash::FixedHashMap<20, 12>::FixedHashMap(const FixedHash::FixedHashMap<20, 12>&);
 
+struct PoolLink_00a2e420 {
+    PoolLink_00a2e420* mpNext;
+};
+struct NodePool_00a2e420 {
+    PoolLink_00a2e420* mpHead;   // +0x1c
+    void* mpNext;   // +0x20
+    void* mpCapacity;   // +0x24
+    void* mpReserved;   // +0x28
+    unsigned int mnNodeSize;   // +0x2c
+    static __forceinline void* AllocateBlock(unsigned int size) { return operator new[](size, "EASTL", 0, 0, "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1); }
+    __forceinline void* allocate(unsigned int size)
+    {
+        PoolLink_00a2e420* link = mpHead;
+        if (link)
+            mpHead = link->mpNext;
+        else
+            link = (PoolLink_00a2e420*)AllocateBlock(mnNodeSize);
+        return link;
+    }
+};
+struct Mapped_00a2e420 {
+    int mData[7];
+    Mapped_00a2e420(const Mapped_00a2e420& other);   // 0x00a26fa0
+};
+struct Value_00a2e420 {
+    unsigned int mKey;
+    unsigned int mnType;
+    Mapped_00a2e420 mMapped;
+    static void* operator new(size_t, void* memory) throw() { return memory; }
+    static void operator delete(void*, void*) throw() {}
+};
+struct Node_00a2e420 {
+    Value_00a2e420 mValue;
+    Node_00a2e420* mpNext;   // +0x24
+};
 // @ 0x00a2e420
 void* AudioSystem::FUN_00a2e420(void* p)
 {
-    void* node = *(void**)((uchar*)this + 0x1c);
-    if (node) {
-        *(void**)((uchar*)this + 0x1c) = *(void**)node;
-    } else {
-        node = operator new[](*(uint*)((uchar*)this + 0x2c), "EASTL", 0, 0,
-            "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
-    }
-    if (node) {
-        *(uint*)node = *(uint*)p;
-        *(uint*)((uchar*)node + 4) = *(uint*)((uchar*)p + 4);
-        ((XF*)((uchar*)node + 8))->FUN_00a26fa0((uchar*)p + 8);
-    }
-    *(uint*)((uchar*)node + 0x24) = 0;
+    Node_00a2e420* const node = (Node_00a2e420*)((NodePool_00a2e420*)((char*)this + 0x1c))->allocate(sizeof(Node_00a2e420));
+    new (&node->mValue) Value_00a2e420(*(const Value_00a2e420*)p);
+    node->mpNext = 0;
     return node;
 }
 
