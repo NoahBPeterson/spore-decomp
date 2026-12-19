@@ -103,63 +103,60 @@ int   __cdecl FUN_011e1fd4(const char* src, int len, void* defs, void* inc,
                            void** ppShader, void** ppErr, void* ppConst);                // 0x011e1fd4
 
 // ===========================================================================
+// A generated pixel shader and the description it was made from.
+#pragma pack(push, 1)
+struct PixelShaderState { unsigned mWords[4]; byte mLast; };
+#pragma pack(pop)
+struct PixelShaderEntry
+{
+    byte     mState[0x11];      // +0x00
+    byte     mStages[0x23];     // +0x11
+    int      mShader;           // +0x34
+    unsigned mLastUsed;         // +0x38
+    int      mInUse;            // +0x3c
+    unsigned mField40;          // +0x40
+};
+#define g_psEntries ((PixelShaderEntry*)g_psTable)
+#define g_psEntry (*(PixelShaderEntry**)&g_psCurrent)
+
 // @ 0x011f6d10  rw::graphics::(anonymous)::rwg_D3D9GetGeneratedPixelShader
 // ===========================================================================
 int FUN_011f6d10(void* param_1)
 {
-    int found = FUN_011f6660((const byte*)param_1, (const byte*)((byte*)param_1 + 0x11),
-                             (int)g_psTable, g_psCount);
-    if (found >= 0) {
-        byte* entry = g_psTable + found * 0x44;
-        g_psCurrent = entry;
-        *(unsigned*)(entry + 0x38) = g_16f8cf8;
-        return *(int*)(entry + 0x34);
+    const byte* const stages = (const byte*)param_1 + 0x11;
+    int index = FUN_011f6660((const byte*)param_1, stages, (int)g_psTable, g_psCount);
+    if (index >= 0) {
+        g_psEntry = &g_psEntries[index];
+        g_psEntry->mLastUsed = g_16f8cf8;
+        return g_psEntry->mShader;
     }
     int shader = (int)FUN_011f69a0((int)param_1);
     if (shader == 0)
         return 0;
-    byte* cur;
-    if (g_psCount < 0x100) {
-        int i = -1 - found;
-        if (i < (int)g_psCount)
-            memmove(g_psTable + 0x44 + i * 0x44, g_psTable + i * 0x44, (g_psCount - i) * 0x44);
-        cur = g_psTable + i * 0x44;
-        g_psCount = g_psCount + 1;
-        g_psCurrent = cur;
+    if ((int)g_psCount >= 0x100) {
+        g_psEntry = g_psEntries;
+        for (int i = 1; i < (int)g_psCount; ++i) {
+            if (g_psEntries[i].mLastUsed < g_psEntry->mLastUsed)
+                g_psEntry = &g_psEntries[i];
+        }
+        if (g_psEntry->mShader != 0) {
+            if (g_psEntry->mInUse == 0)
+                (*(PFN_Release)VSlot((void*)g_psEntry->mShader, 8))((void*)g_psEntry->mShader);
+            g_psEntry->mShader = 0;
+        }
     } else {
-        cur = g_psTable;
-        g_psCurrent = g_psTable;
-        if (g_psCount > 1) {
-            byte* p = g_psTable + 0x44;
-            for (unsigned i = g_psCount - 1; i; --i) {
-                if (*(unsigned*)(p + 0x38) < *(unsigned*)(cur + 0x38)) {
-                    cur = p;
-                    g_psCurrent = p;
-                }
-                p += 0x44;
-            }
-        }
-        if (*(void**)(cur + 0x34) != 0) {
-            if (*(unsigned*)(cur + 0x3c) == 0) {
-                void* obj = *(void**)(cur + 0x34);
-                (*(PFN_Release)VSlot(obj, 8))(obj);
-                cur = g_psCurrent;
-            }
-            *(void**)(cur + 0x34) = 0;
-            cur = g_psCurrent;
-        }
+        index = -1 - index;
+        if (index < (int)g_psCount)
+            memmove(&g_psEntries[index + 1], &g_psEntries[index], (g_psCount - index) * sizeof(PixelShaderEntry));
+        g_psEntry = &g_psEntries[index];
+        ++g_psCount;
     }
-    *(unsigned*)(cur + 0x00) = *(unsigned*)((byte*)param_1 + 0x00);
-    *(unsigned*)(cur + 0x04) = *(unsigned*)((byte*)param_1 + 0x04);
-    *(unsigned*)(cur + 0x08) = *(unsigned*)((byte*)param_1 + 0x08);
-    *(unsigned*)(cur + 0x0c) = *(unsigned*)((byte*)param_1 + 0x0c);
-    *(byte*)(cur + 0x10) = *(byte*)((byte*)param_1 + 0x10);
-    memcpy(cur + 0x11, (byte*)param_1 + 0x11, 0x20);
-    byte* e = g_psCurrent;
-    *(int*)(e + 0x34) = shader;
-    *(unsigned*)(e + 0x38) = g_16f8cf8;
-    *(unsigned*)(e + 0x3c) = 0;
-    *(unsigned*)(e + 0x40) = 0;
+    *(PixelShaderState*)g_psEntry->mState = *(const PixelShaderState*)param_1;
+    memcpy(g_psEntry->mStages, stages, 0x20);
+    g_psEntry->mShader = shader;
+    g_psEntry->mLastUsed = g_16f8cf8;
+    g_psEntry->mInUse = 0;
+    g_psEntry->mField40 = 0;
     return shader;
 }
 

@@ -1,7 +1,6 @@
 # va  diff-bytes  reason  (complete behaviorally-equivalent source, not byte-exact)
 # RenderWare 4 core: the retail object was built with /GL + /LTCG (whole-program), so a
 # single-object compile cannot reproduce the cross-call register allocation / scheduling.
-011f6d10  180  rwg_D3D9GetGeneratedPixelShader (binary-find the pixel-shader def, else
                generate + insert/evict): complete; the BinaryFind call uses the LTCG
                register ABI and the count/memmove schedule differs. difftest UNSUPPORTED
                (image pointer reads fault + D3DXCompileShader/sprintf imports, 0/400 valid).
