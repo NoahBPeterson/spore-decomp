@@ -393,28 +393,6 @@ DequeBase<T, Allocator, kDequeSubarraySize>::DequeBase(const Allocator& allocato
   DoInit(0);
 }
 
-// @ 0x005F96C0
-template <typename T, typename Allocator, unsigned kDequeSubarraySize>
-DequeBase<T, Allocator, kDequeSubarraySize>::~DequeBase() {
-  T* p = mItBegin.mpCurrent;
-  T** ppAry = mItBegin.mpCurrentArrayPtr;
-  T* pSubEnd = mItBegin.mpEnd;
-  while (p != mItEnd.mpCurrent) {
-    p->~T();
-    ++p;
-    if (p == pSubEnd) {
-      p = *++ppAry;
-      pSubEnd = p + kDequeSubarraySize;
-    }
-  }
-  if (mpPtrArray) {
-    T** pEnd = mItEnd.mpCurrentArrayPtr + 1;
-    for (T** q = mItBegin.mpCurrentArrayPtr; q < pEnd; ++q)
-      if (*q) mAllocator.deallocate(*q, kDequeSubarraySize * sizeof(T));
-  }
-  if (mpPtrArray) mAllocator.deallocate(mpPtrArray, mnPtrArraySize * sizeof(T*));
-}
-
 template struct DequeBase<DequeItem, core_allocator_adapter, 4>;
 
 }  // namespace eastl
@@ -703,3 +681,78 @@ InsertResult HashTable::DoInsertValue(const HashValue& value, TrueType)
     return InsertResult(node, bucket, false);
 }
 }  // namespace port_005f9470
+
+// ---------------------------------------------------------------------------
+// 0x005f96c0: the same code as 0x005f96c0, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_005f96c0 {
+void __cdecl operator delete[](void* p) throw();                    // 0x00f47380
+struct Allocator {
+    virtual void v00();
+    virtual void v04();
+    virtual void v08();
+    virtual void Free(void* p, unsigned nSize);                     // +0x0c
+};
+// eastl::basic_string<wchar_t>
+struct String {
+    wchar_t* mpBegin;
+    wchar_t* mpEnd;
+    wchar_t* mpCapacity;
+    int      mnAllocator;
+    ~String() { if ((mpCapacity - mpBegin) > 1 && mpBegin) operator delete[](mpBegin); }
+};
+struct Entry {
+    int    mnType;
+    String mName;                   // +0x04
+    int    mnData14[7];
+};
+// eastl::deque<Entry, Allocator*, 4>::iterator
+struct Iterator {
+    Entry*  mpCurrent;
+    Entry*  mpBegin;
+    Entry*  mpEnd;
+    Entry** mpCurrentArrayPtr;
+    Iterator(const Iterator& x) : mpCurrent(x.mpCurrent), mpBegin(x.mpBegin), mpEnd(x.mpEnd), mpCurrentArrayPtr(x.mpCurrentArrayPtr) {}
+    Iterator& operator++()
+    {
+        if (++mpCurrent == mpEnd) {
+            mpBegin = *++mpCurrentArrayPtr;
+            mpEnd = mpBegin + 4;
+            mpCurrent = mpBegin;
+        }
+        return *this;
+    }
+    bool operator!=(const Iterator& x) const { return mpCurrent != x.mpCurrent; }
+};
+struct DequeBase {
+    Entry**    mpPtrArray;
+    unsigned   mnPtrArraySize;
+    Iterator   mItBegin;            // +0x08
+    Iterator   mItEnd;              // +0x18
+    Allocator* mpAllocator;         // +0x28
+    void DoFreeSubarray(Entry* p) { if (p) mpAllocator->Free(p, 4 * sizeof(Entry)); }
+    void DoFreeSubarrays(Entry** pBegin, Entry** pEnd)
+    {
+        while (pBegin < pEnd)
+            DoFreeSubarray(*pBegin++);
+    }
+    void DoFreePtrArray(Entry** p, unsigned n) { if (p) mpAllocator->Free(p, n * sizeof(Entry*)); }
+    ~DequeBase()
+    {
+        if (mpPtrArray) {
+            DoFreeSubarrays(mItBegin.mpCurrentArrayPtr, mItEnd.mpCurrentArrayPtr + 1);
+            DoFreePtrArray(mpPtrArray, mnPtrArraySize);
+        }
+    }
+};
+struct EntryDeque : DequeBase {
+    ~EntryDeque();
+};
+
+// @ 0x005f96c0
+EntryDeque::~EntryDeque()
+{
+    for (Iterator it(mItBegin); it != mItEnd; ++it)
+        it.mpCurrent->~Entry();
+}
+}  // namespace port_005f96c0
