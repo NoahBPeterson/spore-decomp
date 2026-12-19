@@ -487,39 +487,6 @@ public:
     bool HandleUIMessage(IWindow* window, const Message& message);
 };
 
-// @ 0x00e2b8e0
-CursorAttachment::CursorAttachment()
-{
-    uint32_t zero = 0;
-    mpVtable0 = (void*)0x1481700;
-    mpVtable1 = (void*)0x14816f0;
-    _ReadWriteBarrier();
-
-    mTree.mpRight = (WorldNode*)zero;
-    mTree.mpRoot = (WorldNode*)zero;
-    mTree.mColor = (uint8_t)zero;
-
-    WorldNode* sentinel = (WorldNode*)&mTree.mpLeft;
-    sentinel->mpLeft = sentinel;
-    mTree.mpRight = sentinel;
-    mTree.mpRoot = (WorldNode*)zero;
-    mTree.mColor = (uint8_t)zero;
-    mTree.mSize = zero;
-
-    mField98 = zero;
-    mField9c = zero;
-    mFielda4 = (uint8_t)zero;
-    mFielda5 = (uint8_t)zero;
-    mFielda8 = zero;
-    mField94 = -1;
-    mFielda0 = 1;
-    mFielda6 = 1;
-
-    read_properties();
-    SetKey(L"RolloverCivCity", 0x40464100);
-    SetRootWindowId(0x199a7de);
-}
-
 class Object : public CPL
 {
 public:
@@ -606,3 +573,69 @@ bool CursorAttachment::HandleUIMessage(IWindow* window, const Message& message)
     }
     return false;
 }
+
+// ---------------------------------------------------------------------------
+// 0x00e2b8e0: the same code as 0x00e2b8e0, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00e2b8e0 {
+struct LayoutA {
+    virtual ~LayoutA();
+};
+struct LayoutB {
+    virtual void SlotB0();
+};
+struct PropertyLayout : LayoutA, LayoutB {
+    int mnData08[28];
+    PropertyLayout();                                               // 0x008286d0
+    virtual ~PropertyLayout();
+    virtual void SlotB0();
+    void SetKey(const wchar_t* pName, int nGroup);                  // 0x00827fc0
+    void SetRootWindowId(unsigned nId);                             // 0x00c87bc0
+};
+struct TreeNodeBase {
+    TreeNodeBase* mpNodeRight;
+    TreeNodeBase* mpNodeLeft;
+    TreeNodeBase* mpNodeParent;
+    char          mnColor;
+};
+// eastl::rbtree
+struct Tree {
+    int          mnCompare;
+    TreeNodeBase mAnchor;               // +0x04
+    unsigned     mnSize;                // +0x14
+    int          mnAllocator;
+    void reset()
+    {
+        mAnchor.mpNodeRight = &mAnchor;
+        mAnchor.mpNodeLeft = &mAnchor;
+        mAnchor.mpNodeParent = 0;
+        mAnchor.mnColor = 0;
+        mnSize = 0;
+    }
+    Tree() : mAnchor(), mnSize(0) { reset(); }
+};
+struct CursorAttachment : PropertyLayout {
+    Tree     mTree;                     // +0x78
+    int      mnSelected;                // +0x94
+    int      mnData98;
+    int      mnData9c;
+    int      mnDataA0;
+    bool     mbDataA4;
+    bool     mbDataA5;
+    bool     mbDataA6;
+    int      mnDataA8;
+    CursorAttachment();
+    virtual ~CursorAttachment();
+    virtual void SlotB0();
+    void read_properties();                                         // 0x00e2acc0
+};
+
+// @ 0x00e2b8e0
+CursorAttachment::CursorAttachment()
+    : mnSelected(-1), mnData98(0), mnData9c(0), mnDataA0(1), mbDataA4(false), mbDataA5(false), mbDataA6(true), mnDataA8(0)
+{
+    read_properties();
+    SetKey(L"RolloverCivCity", 0x40464100);
+    SetRootWindowId(0x199a7de);
+}
+}  // namespace port_00e2b8e0
