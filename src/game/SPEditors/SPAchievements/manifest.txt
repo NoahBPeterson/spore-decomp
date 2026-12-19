@@ -22,3 +22,4 @@
 ../src/game/SPEditors/SPAchievements.cpp  ?Update@Container@@QAEDPAUElem@@@Z  0067a1b0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPAchievements.cpp  ?ModifyBool@Container@@QAEDPAUElem@@@Z  00679630  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPAchievements.cpp  ??0AchievementMaps_00675d70@@QAE@XZ  00675d70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPAchievements.cpp  ??0Achievements_006763e0@@QAE@XZ  006763e0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include

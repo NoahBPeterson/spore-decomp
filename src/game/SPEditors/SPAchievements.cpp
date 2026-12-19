@@ -696,21 +696,56 @@ AchievementMaps_00675d70::AchievementMaps_00675d70()
 {
 }
 
+struct Policy_006763e0 {
+    float mMaxLoad;
+    float mGrowth;
+    int mNextResize;
+    Policy_006763e0(float load = 1.0f) : mMaxLoad(load), mGrowth(2.0f), mNextResize(0) {}
+};
+struct Table_006763e0 {
+    int mPad;
+    void** mBuckets;        // +0x04
+    int mBucketCount;       // +0x08
+    int mElementCount;      // +0x0c
+    Policy_006763e0 mPolicy;   // +0x10
+    int mAllocator;         // +0x1c
+    Table_006763e0() : mBucketCount(0), mElementCount(0), mPolicy() { Reset(); }
+    void Reset()
+    {
+        mBucketCount = 1;
+        mBuckets = (void**)&g_154df28;
+        mElementCount = 0;
+        mPolicy.mNextResize = 0;
+    }
+};
+struct Vector_006763e0 {
+    void* mpBegin;
+    void* mpEnd;
+    void* mpCapacity;
+    Vector_006763e0() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+};
+struct AchievementsObject_006763e0 {
+    virtual void Slot0();
+};
+struct Achievements_006763e0 : AchievementsObject_006763e0 {
+    Vector_006763e0 mList;   // +0x04
+    int m10;   // +0x10
+    int m14;   // +0x14
+    char pad18[0xc];   // +0x18
+    bool m24;   // +0x24
+    Table_006763e0 mMap0;   // +0x28
+    Table_006763e0 mMap1;   // +0x48
+    Table_006763e0 mMap2;   // +0x68
+    Table_006763e0 mMap3;   // +0x88
+    Achievements_006763e0();
+    virtual void Slot0();
+};
 // @ 0x006763e0
-SubjectB* __fastcall FUN_006763e0(SubjectB* pThis)
+Achievements_006763e0::Achievements_006763e0()
+    : m10(0),
+      m14(0),
+      m24(false)
 {
-    pThis->mpVtbl = (void*)0x0140116C;
-    pThis->mp04   = 0;
-    pThis->mp08   = 0;
-    pThis->mp0c   = 0;
-    pThis->mu10   = 0;
-    pThis->mu14   = 0;
-    pThis->mb24   = 0;
-    pThis->mMaps.m0.init();
-    pThis->mMaps.m1.init();
-    pThis->mMaps.m2.init();
-    pThis->mMaps.m3.init();
-    return pThis;
 }
 
 // @ 0x00676490
