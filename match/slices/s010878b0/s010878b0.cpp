@@ -341,34 +341,50 @@ hkEntity* hkRigidBody::clone() const
     return c;
 }
 
+static __forceinline void SetZero(hkVector4& v)
+{
+    v.x = v.y = v.z = v.w = 0.0f;
+}
+
+static __forceinline void SetIdentity(hkMatrix3& m)
+{
+    for (int i = 0; i < 3; i++)
+    {
+        m.m_col[i].x = 0.0f;
+        m.m_col[i].y = 0.0f;
+        m.m_col[i].z = 0.0f;
+        m.m_col[i].w = 0.0f;
+    }
+    m.m_col[0].x = 1.0f;
+    m.m_col[1].y = 1.0f;
+    m.m_col[2].z = 1.0f;
+}
+
 // @ 0x01087ed0
 hkRigidBodyCinfo::hkRigidBodyCinfo()
 {
-    m_position.x = 0.0f; m_position.y = 0.0f; m_position.z = 0.0f; m_position.w = 0.0f;
-    m_rotation.x = 0.0f; m_rotation.y = 0.0f; m_rotation.z = 0.0f; m_rotation.w = 1.0f;
-    m_linearVelocity.x = 0.0f; m_linearVelocity.y = 0.0f; m_linearVelocity.z = 0.0f; m_linearVelocity.w = 0.0f;
-    m_angularVelocity.x = 0.0f; m_angularVelocity.y = 0.0f; m_angularVelocity.z = 0.0f; m_angularVelocity.w = 0.0f;
-    for (int i = 0; i < 3; ++i)                  // identity inertia tensor (columns)
-    {
-        m_inertiaTensor.m_col[i].x = (i == 0) ? 1.0f : 0.0f;
-        m_inertiaTensor.m_col[i].y = (i == 1) ? 1.0f : 0.0f;
-        m_inertiaTensor.m_col[i].z = (i == 2) ? 1.0f : 0.0f;
-        m_inertiaTensor.m_col[i].w = 0.0f;
-    }
-    m_centerOfMass.x = 0.0f; m_centerOfMass.y = 0.0f; m_centerOfMass.z = 0.0f; m_centerOfMass.w = 0.0f;
+    SetZero(m_position);
+    m_rotation.x = 0.0f;
+    m_rotation.y = 0.0f;
+    m_rotation.z = 0.0f;
+    m_rotation.w = 1.0f;
+    SetZero(m_linearVelocity);
+    SetZero(m_angularVelocity);
+    SetIdentity(m_inertiaTensor);
+    SetZero(m_centerOfMass);
     m_mass = 1.0f;
-    m_maxLinearVelocity = 200.0f;                // 0x43480000
+    m_maxLinearVelocity = 200.0f;
     m_maxAngularVelocity = 200.0f;
     m_linearDamping = 0.0f;
-    m_angularDamping = 0.05000000074505806f;     // 0x3d4ccccd
+    m_angularDamping = 0.05f;
     m_friction = 0.5f;
-    m_restitution = 0.4000000059604645f;         // 0x3ecccccd
+    m_restitution = 0.4f;
     m_allowedPenetrationDepth = -1.0f;
-    m_motionType = 1;                            // MOTION_DYNAMIC
+    m_motionType = 1;
     m_rigidBodyDeactivatorType = 2;
     m_solverDeactivation = 2;
     m_qualityType = 0;
-    m_collisionResponse = 1;                     // RESPONSE_SIMPLE_CONTACT
+    m_collisionResponse = 1;
     m_processContactCallbackDelay = 0xffff;
     m_collisionFilterInfo = 0;
     m_shape = 0;
