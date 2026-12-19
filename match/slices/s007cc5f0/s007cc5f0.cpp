@@ -143,10 +143,6 @@ void cConfigScriptState::Reset() {
 template void SP::cOptionVec::push_back();
 // @ 0x007ccc30 (vector<cOption>::erase, callee)
 template SP::cOption* SP::cOptionVec::erase(SP::cOption*, SP::cOption*);
-
-// ---------------------------------------------------------------- remaining commands (partial)
-// @ 0x007ccb10
-void cOptionBlockCommandExecute(void*, EA::ArgScript::cArguments*) {}
 // @ 0x007cccc0
 void cConfigManagerAddResolutionOption(void*) {}
 // @ 0x007cce50
@@ -212,3 +208,130 @@ void ElementVector::DoInsertValue(Element* position, const Element& value)
     }
 }
 }  // namespace port_007cc7f0
+
+// ---------------------------------------------------------------------------
+// 0x007ccb10: the same code as 0x007ccb10, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_007ccb10 {
+struct Arguments { const char** GetValues(int nCount); };           // 0x00838320
+int __cdecl ParseName(const char* pText);                           // 0x007c8bb0
+struct PoolAllocator {
+    int   mnOverflow;
+    void* mpPoolBegin;
+    int   mnData08;
+    PoolAllocator(void* pBuffer) : mpPoolBegin(pBuffer) {}
+};
+struct Value { int mnData[1]; };
+struct Choice { int mnData[3]; };
+// eastl::fixed_vector<Value, n>
+struct ValueVector {
+    Value*        mpBegin;
+    Value*        mpEnd;
+    Value*        mpCapacity;
+    PoolAllocator mAllocator;       // +0x0c
+    Value         mBuffer[4];
+    ValueVector()
+        : mpBegin(0), mpEnd(0), mpCapacity(0), mAllocator(mBuffer)
+    {
+        mpBegin = mpEnd = mBuffer;
+        mpCapacity = mpBegin + 4;
+    }
+    ~ValueVector();                                                 // 0x007c80c0
+};
+struct ChoiceVector {
+    Choice*       mpBegin;
+    Choice*       mpEnd;
+    Choice*       mpCapacity;
+    PoolAllocator mAllocator;       // +0x0c
+    Choice        mBuffer[8];
+    ChoiceVector()
+        : mpBegin(0), mpEnd(0), mpCapacity(0), mAllocator(mBuffer)
+    {
+        mpBegin = mpEnd = mBuffer;
+        mpCapacity = mpBegin + 8;
+    }
+    ~ChoiceVector();                                                // 0x007ca8e0
+};
+struct Option {
+    int          mnID;
+    int          mnProperty;
+    int          mnDefault;
+    ValueVector  mValues;           // +0x0c
+    ChoiceVector mChoices;          // +0x34
+    Option() : mnProperty(0), mnDefault(0) {}
+};
+// eastl::vector<Option>
+struct OptionVector {
+    Option* mpBegin;
+    Option* mpEnd;
+    Option* mpCapacity;
+    int     mnAllocator;
+    unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
+    Option& back() { return *(mpEnd - 1); }
+    void push_back(const Option& value);                            // 0x007cca90
+};
+struct ConfigManager {
+    int          mnData00[0x11];
+    OptionVector mOptions;          // +0x44
+    int          mnData54;
+    int          mnCurrentOption;   // +0x58
+    int          mnCurrentChoice;
+};
+struct OptionCommand;
+struct FormatParser {
+    virtual void v00();
+    virtual void v04();
+    virtual void v08();
+    virtual void v0c();
+    virtual void v10();
+    virtual void v14();
+    virtual void v18();
+    virtual void v1c();
+    virtual void v20();
+    virtual void v24();
+    virtual void v28();
+    virtual void v2c();
+    virtual void v30();
+    virtual void v34();
+    virtual void v38();
+    virtual void v3c();
+    virtual void v40();
+    virtual void v44();
+    virtual void v48();
+    virtual void v4c();
+    virtual void v50();
+    virtual void v54();
+    virtual void v58();
+    virtual void v5c();
+    virtual void v60();
+    virtual void v64();
+    virtual void v68();
+    virtual void v6c();
+    virtual void v70();
+    virtual void v74();
+    virtual void v78();
+    virtual void v7c();
+    virtual void v80();
+    virtual void v84();
+    virtual void v88();
+    virtual void StartBlock(OptionCommand* pCommand);               // +0x8c
+};
+struct OptionCommand {
+    virtual void v00();
+    FormatParser*  mpFormatParser;  // +0x04
+    int            mnData08[10];
+    ConfigManager* mpManager;       // +0x30
+    void ParseLine(Arguments* pArguments);
+};
+
+// @ 0x007ccb10
+void OptionCommand::ParseLine(Arguments* pArguments)
+{
+    const char** const ppValues = pArguments->GetValues(1);
+    mpManager->mnCurrentOption = (int)mpManager->mOptions.size();
+    mpManager->mOptions.push_back(Option());
+    mpManager->mOptions.back().mnID = ParseName(ppValues[0]);
+    mpManager->mnCurrentChoice = -1;
+    mpFormatParser->StartBlock(this);
+}
+}  // namespace port_007ccb10
