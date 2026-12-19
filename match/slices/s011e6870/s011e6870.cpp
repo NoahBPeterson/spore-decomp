@@ -48,6 +48,7 @@ void  AsyncOp_ctor(void* op);                                // 0x011e84f0
 void  AsyncOp_begin(void* op, void* a, void* cb, void* b, void* c,
                     void* d, void* e, void* f, void* g);      // 0x011e8820
 void  FUN_011ea910(void* dst, void* src, void* n);            // 0x011ea910
+void  FUN_011e65e0(void);                                    // 0x011e65e0
 void  FUN_011ea8f0(void* dst, int n);                         // 0x011ea8f0
 
 void  startnextrequest(void* s, u32 arg);                    // 0x011e6870
@@ -61,10 +62,12 @@ void  restartstream(void* s, u32 arg);                       // 0x011e7100
 // (Mutex at +4) uses 0x014f6558.
 extern const int g_timeout_14f6558;                          // 0x014f6558
 struct EAMutex {
+    EAMutex(const void* parameters, bool defaultParameters);   // 0x011ec260
     void Lock(const int* pTimeout);                          // 0x011ec170
     void Unlock();                                           // 0x011ec230
 };
 struct AsyncOp {
+    AsyncOp();                                               // 0x011e84f0
     void SetPriority(u32 prio);                              // 0x011e8710
     u32  GetResultSize();                                    // 0x011e87a0
     void Begin(void* buf, u32 at, u32 offLo, u32 offHi, u32 lenLo, u32 lenHi,
@@ -97,6 +100,7 @@ struct StreamRequest
     int (__cdecl*  m_parse)(char* data, u32 size, u32 id, u32 param, u32 type, u32 typeParam, u32* chunkSize);   // +0x128
     u32            m_parseParam;    // +0x12c
     u32            m_bytesRead;     // +0x130
+    u32            m_pad134;
 };
 
 // A kind of chunk the parser knows.
@@ -106,6 +110,8 @@ struct ChunkType
     u32        m_type;
     u32        m_param;
     u32        m_output;            // which output of the stream gets these chunks, from 1
+
+    ChunkType(u32 type, u32 param, u32 output) : m_next(0), m_type(type), m_param(param), m_output(output) {}
 };
 
 // One chunk of data in the stream buffer.
@@ -124,23 +130,30 @@ struct StreamChunk
 inline void* operator new(size_t, void* p) { return p; }
 
 // A reader of the stream.
+struct StreamState;
 struct StreamOutput
 {
     StreamOutput* m_next;           // +0x00
-    u32           m_pad4[2];
+    StreamState*  m_stream;         // +0x04
+    u32           m_number;         // +0x08  from 1
     u32           m_bytes;          // +0x0c
     StreamChunk*  m_first;          // +0x10
+
+    StreamOutput(StreamState* stream, u32 number) : m_next(0), m_stream(stream), m_number(number), m_bytes(0), m_first(0) {}
 };
 
-struct ChunkList
+template <class T>
+struct List
 {
-    StreamChunk* m_head;
-    StreamChunk* m_tail;
-    u32          m_count;
+    T*  m_head;
+    T*  m_tail;
+    u32 m_count;
 
-    __forceinline void PushBack(StreamChunk* chunk)
+    List() : m_head(0), m_tail(0), m_count(0) {}
+
+    __forceinline void PushBack(T* chunk)
     {
-        StreamChunk* const tail = m_tail;
+        T* const tail = m_tail;
         chunk->m_next = 0;
         m_tail = chunk;
         ++m_count;
@@ -151,7 +164,7 @@ struct ChunkList
     }
     __forceinline void PopFront()
     {
-        StreamChunk* const head = m_head;
+        T* const head = m_head;
         if (head != 0) {
             if (head == m_tail) {
                 m_head = 0;
@@ -166,19 +179,19 @@ struct ChunkList
 
 struct StreamState
 {
-    u32            m_pad0;
+    u32            m_tag;           // +0x000  "STRM"
     EAMutex        m_mutex;         // +0x004
-    u8             m_pad5[0x33];
-    ChunkType*     m_chunkTypes;    // +0x038
-    u32            m_pad3c[2];
-    StreamOutput*  m_outputs;       // +0x044
-    u32            m_pad48[2];
-    ChunkList      m_chunks;        // +0x050
+    u8             m_pad5[0x2b];
+    StreamRequest* m_requests;      // +0x030
+    int            m_numRequests;   // +0x034
+    List<ChunkType>    m_chunkTypes;    // +0x038
+    List<StreamOutput> m_outputs;       // +0x044
+    List<StreamChunk>  m_chunks;        // +0x050
     char*          m_buffer;        // +0x05c
     char*          m_dataStart;     // +0x060
     char*          m_bufferEnd;     // +0x064
     u32            m_active;        // +0x068
-    u32            m_pad6c;
+    int            m_minimumPriority; // +0x06c
     u32            m_priority;      // +0x070
     int            m_lowWater;      // +0x074
     u8             m_isLow;         // +0x078
@@ -190,7 +203,8 @@ struct StreamState
     StreamRequest* m_current;       // +0x090
     StreamRequest* m_lastRequest;   // +0x094
     StreamRequest* m_freeRequests;  // +0x098
-    u32            m_pad9c[2];
+    void*          m_sync;          // +0x09c  finds the next chunk of a request
+    u32            m_syncParam;     // +0x0a0
     char           m_path[0x100];   // +0x0a4
     void*          m_file;          // +0x1a4
     u32            m_position[2];   // +0x1a8
@@ -200,6 +214,8 @@ struct StreamState
     int            m_minimumRead;   // +0x200
     u32            m_pad204;
     u32            m_memory[2];     // +0x208
+
+    StreamState(int numRequests, char* buffer, int size, int minimumRead, void* sync, u32 syncParam);
 };
 #define STREAM_POSITION(stream) (*(__int64*)(stream)->m_position)
 #define REQUEST_OFFSET(request) (*(__int64*)(request)->m_offset)
@@ -234,6 +250,13 @@ struct StreamOperation
     void Begin(void* file, u32 buffer, __int64 position, __int64 size, void* callback, void* context, u32 priority);   // 0x011e8820
 };
 #define RESOURCE_ALLOCATOR ((IResourceAllocator*)g_rwFsAllocator)
+
+// Memory of the main type from the filesys allocator.
+inline void* AllocateMemory(u32 size, u32 alignment)
+{
+    const MemoryResource resource = RESOURCE_ALLOCATOR->Allocate(MemoryDescriptor(size, alignment), 0);
+    return resource.m_base[0];
+}
 
 // ===========================================================================
 // 0x011e6870 -- startnextrequest
@@ -783,81 +806,44 @@ void restartstream(void* s, u32 arg)
 // 0x011e7410 -- Stream constructor
 // ===========================================================================
 // @ 0x011e7410
-void Stream_ctor(void* s, u32 tableSize, u32 a, u32 b)
+StreamState::StreamState(int numRequests, char* buffer, int size, int minimumRead, void* sync, u32 syncParam)
+    : m_tag(g_strmTag), m_mutex(0, true), m_requests(0), m_numRequests(numRequests)
 {
-    st32(s, 0, g_strmTag);                                    // "STRM"
-    Mutex_ctor0((char*)s + 4, 1, 0);
-    st32(s, 0x34, tableSize);
-    st32(s, 0x30, 0);
-    st32(s, 0x38, 0);
-    st32(s, 0x3c, 0);
-    st32(s, 0x40, 0);
-    st32(s, 0x44, 0);
-    st32(s, 0x48, 0);
-    st32(s, 0x4c, 0);
-    st32(s, 0x50, 0);
-    st32(s, 0x54, 0);
-    st32(s, 0x58, 0);
-    AsyncOp_ctor((char*)s + 0x1b0);
+    m_requests = (StreamRequest*)AllocateMemory(m_numRequests * sizeof(StreamRequest), 4);
+    m_buffer = buffer;
+    m_dataStart = buffer;
+    m_bufferEnd = buffer + size;
+    m_active = 0;
+    m_minimumPriority = -1000;
+    m_priority = 1000;
+    m_lowWater = 0;
+    m_isLow = 0;
+    m_bytesQueued = 0;
+    m_firstUsed = buffer;
+    m_writePos = (u32)buffer;
+    m_readPos = (u32)buffer;
+    m_firstRequest = 0;
+    m_current = 0;
+    m_lastRequest = 0;
+    m_freeRequests = m_requests;
+    m_sync = sync != 0 ? sync : (void*)&FUN_011e65e0;
+    m_syncParam = syncParam;
+    FUN_011ea8f0(m_path, sizeof(m_path));
+    m_file = 0;
+    m_minimumRead = minimumRead;
+    if (minimumRead == 0)
+        m_minimumRead = (size / 6 + 0x7ff) & ~0x7ff;
 
-    // allocate the 0x138-byte request table
-    u32 bytes = tableSize * 0x138;
-    void** allo = (void**)g_rwFsAllocator;
-    typedef void (__fastcall *Fn)(void*, int, void*, void*);
-    struct Blk { u32 a, b, c, d, e, f, g, h; } blk;
-    blk.a = bytes; blk.b = 0; blk.c = 0; blk.d = 1;
-    blk.e = 0; blk.f = 1; blk.g = 0; blk.h = 1;
-    ((Fn)allo[1])(allo, 0, &blk.b, 0);
-    char* table = (char*)blk.c;
-    st32(s, 0x5c, (u32)(size_t)table);
-    st32(s, 0x60, (u32)(size_t)table);
-    st32(s, 0x80, (u32)(size_t)table);
-    st32(s, 0x84, (u32)(size_t)table);
-    st32(s, 0x88, (u32)(size_t)table);
-    st32(s, 0x30, 0);
-    st32(s, 0x64, tableSize);
-    st32(s, 0x68, 0);
-    st32(s, 0x6c, 0xfffffc18);
-    st32(s, 0x70, 0x3e8);
-    st32(s, 0x74, 0);
-    st8(s, 0x78, 0);
-    st32(s, 0x7c, 0);
-    st32(s, 0x8c, 0);
-    st32(s, 0x90, 0);
-    st32(s, 0x94, 0);
-    st32(s, 0x98, 0);
-    st32(s, 0x9c, a ? a : 0x011e65e0);
-    st32(s, 0xa0, b);
-    FUN_011ea8f0((char*)s + 0xa4, 0x100);
-    st32(s, 0x1a4, 0);
-    st32(s, 0x200, b);
-    if (b == 0) {
-        i32 v = (i32)tableSize;
-        i32 q = v / 3;
-        st32(s, 0x200, (u32)((q + (q >> 31) + 0x7ff) & 0xfffff800));
+    // link the requests as a free list
+    for (int i = 0; i < m_numRequests; ++i) {
+        StreamRequest* const request = &m_requests[i];
+        request->m_id = i;
+        request->m_state = 0;
+        request->m_next = &m_requests[i + 1];
+        request->m_bytesRead = 0;
     }
+    m_requests[m_numRequests - 1].m_next = 0;
 
-    // link the request records as a free chain
-    for (i32 i = 0; i < (i32)tableSize; ++i) {
-        char* rec = table + i * 0x138;
-        st32(rec, 0, 0);
-        st32(rec, 4, 0);
-        st32(rec, 0xc, (u32)(size_t)(rec + 0x138));
-        st32(rec, 0x130, 0);
-    }
-    *(u32*)(table + tableSize * 0x138 - 0x12c) = 0;
-
-    // allocate the 0x14-byte list anchor at +0x44/+0x48
-    struct B2 { u32 v[5]; } n1;
-    n1.v[0] = 0x14; n1.v[1] = 4; n1.v[2] = 0; n1.v[3] = 1; n1.v[4] = 0;
-    ((Fn)allo[1])(allo, 0, &n1.v[1], 0);
-    char* q1 = *(char**)&n1.v[0];
-    if (q1) { st32(q1, 0, 0); st32(q1, 4, (u32)(size_t)s); st32(q1, 8, 0); st32(q1, 0xc, 0); st32(q1, 0x10, 0); }
-    else q1 = 0;
-    char* tail1 = *(char**)((char*)s + 0x48);
-    st32(q1, 0, 0);
-    st32(s, 0x48, (u32)(size_t)q1);
-    st32(s, 0x4c, ld32(s, 0x4c) + 1);
-    if (tail1 == 0) st32(s, 0x44, (u32)(size_t)q1);
-    else *(char**)tail1 = q1;
+    m_outputs.PushBack(new (AllocateMemory(sizeof(StreamOutput), 4)) StreamOutput(this, 1));
+    m_chunkTypes.PushBack(new (AllocateMemory(sizeof(ChunkType), 4)) ChunkType(0, 0, 1));
 }

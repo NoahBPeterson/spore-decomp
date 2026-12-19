@@ -11,3 +11,4 @@ slices/s011e6870/s011e6870.cpp  ?Stream_QueueFile@@YIIPAXHPBD_KII@Z  011e69d0  /
 slices/s011e6870/s011e6870.cpp  ?FUN_011e6d20@@YAPAXI@Z  011e6d20  /vc71 /O2 /MD /Gy /EHsc /TP
 slices/s011e6870/s011e6870.cpp  ?startnextrequest@@YAXPAXI@Z  011e6870  /vc71 /O2 /MD /Gy /EHsc /TP
 slices/s011e6870/s011e6870.cpp  ?readcallback@@YAXPAX@Z  011e6fc0  /vc71 /O2 /MD /Gy /EHsc /TP
+slices/s011e6870/s011e6870.cpp  ??0StreamState@@QAE@HPADHHPAXI@Z  011e7410  /vc71 /O2 /MD /Gy /EHsc /TP
