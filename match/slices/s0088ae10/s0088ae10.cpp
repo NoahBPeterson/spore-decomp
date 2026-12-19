@@ -68,8 +68,9 @@ S88AE10* S88AE10::ctor(void* owner)
     *(void**)this = vtbl_01427eb0;                  // [0x00]
     if (owner == 0)
         owner = FUN_008859d0();
+    const float m1CValue = g_f_01485720;
     m08 = owner;
-    m1C = g_f_01485720;
+    m1C = m1CValue;
     m20 = g_f_01470f1c;
     m28 = owner;
     m2C = 0;
