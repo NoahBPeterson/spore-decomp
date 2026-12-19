@@ -293,28 +293,6 @@ cCommandInfo::cCommandInfo(const cCommandInfo& o)
 cCommandInfo::~cCommandInfo() {}
 
 // =====================================================================
-// 0x0068a040  find command-info node by parameter-name string
-// =====================================================================
-// @ 0x0068a040
-u32 cCommandServer::FindCommandInfoByName(const wch* name) {
-    CInfoNode* p = cmLeft;
-    CInfoNode* endNode = (CInfoNode*)&cmRight;
-    while (p != endNode) {
-        const wch* nrl = p->mValue.msName.mpBegin;
-        int nlen = (int)(p->mValue.msName.mpEnd - nrl);
-        const wch* q = name;
-        while (*q) q += 1;
-        int qlen = (int)(q - name);
-        int mn = qlen < nlen ? qlen : nlen;
-        int r = WMemCmp(nrl, name, (unsigned)mn);
-        if (r == 0 && nlen == qlen)
-            return p->mValue.mnID;
-        p = (CInfoNode*)RBTreeIncrement(p);
-    }
-    return 0;
-}
-
-// =====================================================================
 // 0x0068a250  map<unsigned,Variant> node allocator
 // =====================================================================
 void* operator new(size_t, const char* name, unsigned a, unsigned b,
@@ -765,3 +743,76 @@ bool cStringCommandGenerator::SetParameterCount(WStr* str, u32* outId, cCommandP
     }
     return false;
 }
+
+// ---------------------------------------------------------------------------
+// 0x0068a040: the same code as 0x0068a040, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_0068a040 {
+struct NodeBase;
+NodeBase* __cdecl RBTreeIncrement(const NodeBase* pNode);           // 0x00921580
+int __cdecl Compare(const wchar_t* p1, const wchar_t* p2, unsigned n);                                              // 0x00572930
+template <typename T>
+static inline const T& Min(const T& a, const T& b)
+{
+    return b < a ? b : a;
+}
+static inline unsigned CharStrlen(const wchar_t* p)
+{
+    const wchar_t* pCurrent = p;
+    while (*pCurrent)
+        ++pCurrent;
+    return (unsigned)(pCurrent - p);
+}
+// eastl::wstring16
+struct String {
+    wchar_t* mpBegin;
+    wchar_t* mpEnd;
+    static int compare(const wchar_t* pBegin1, const wchar_t* pEnd1, const wchar_t* pBegin2, const wchar_t* pEnd2)
+    {
+        const int n1 = (int)(pEnd1 - pBegin1);
+        const int n2 = (int)(pEnd2 - pBegin2);
+        const int nMin = Min(n1, n2);
+        const int nCompare = Compare(pBegin1, pBegin2, (unsigned)nMin);
+        return nCompare != 0 ? nCompare : (n1 < n2 ? -1 : (n1 > n2 ? 1 : 0));
+    }
+};
+static inline bool operator==(const String& a, const wchar_t* p) { return String::compare(a.mpBegin, a.mpEnd, p, p + CharStrlen(p)) == 0; }
+struct Node {
+    int    mnData00[5];
+    int    mnId;                    // +0x14
+    String mName;                   // +0x18
+};
+struct Iterator {
+    Node* mpNode;
+    explicit Iterator(Node* p) : mpNode(p) {}
+    Node* operator->() const { return mpNode; }
+    Iterator& operator++()
+    {
+        mpNode = (Node*)RBTreeIncrement((const NodeBase*)mpNode);
+        return *this;
+    }
+    bool operator!=(const Iterator& x) const { return mpNode != x.mpNode; }
+};
+struct CommandMap {
+    int   mnCompare;
+    Node* mpRight;
+    Node* mpLeft;                   // +0x08
+    Iterator begin() { return Iterator(mpLeft); }
+    Iterator end() { return Iterator((Node*)&mpRight); }
+};
+struct CommandServer {
+    int        mnData00;
+    CommandMap mCommands;           // +0x04
+    int FindCommand(const wchar_t* pName);
+};
+
+// @ 0x0068a040
+int CommandServer::FindCommand(const wchar_t* pName)
+{
+    for (Iterator it = mCommands.begin(), itEnd = mCommands.end(); it != itEnd; ++it) {
+        if (it->mName == pName)
+            return it->mnId;
+    }
+    return 0;
+}
+}  // namespace port_0068a040
