@@ -1,3 +1,4 @@
 # source  symbol  va  flags
 ../src/game/cmn/sst.cpp  _SndStream_getState  01132300  /vc71 /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/cmn/sst.cpp  ?SndStream_releaseCallback@core@audio@rw@@YAXH@Z  01132370  /vc71 /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/cmn/sst.cpp  _SndStream_destroy  01132a10  /O2 /MD /Gy /TP /Isrc/game/include

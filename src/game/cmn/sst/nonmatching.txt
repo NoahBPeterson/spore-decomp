@@ -7,4 +7,3 @@
 01132660 212 complete; LTCG; (flags /vc71 /O2 /MD /Gy /TP /arch:SSE); difftest WEAK (400 valid, 4.6% coverage, no mismatch)
 01132770 256 complete; LTCG; (flags /vc71 /O2 /MD /Gy /TP /arch:SSE); difftest WEAK (102 valid, 98.2% coverage, no mismatch; PASS at --inputs 1500)
 011328c0 238 complete; LTCG + inlined isheld/parsedata; (flags /vc71 /O2 /MD /Gy /TP /arch:SSE); difftest WEAK (179 valid, 7.0% coverage, no mismatch)
-01132a10 115 complete; LTCG; (flags /vc71 /O2 /MD /Gy /TP /arch:SSE); difftest WEAK (400 valid, 6.8% coverage, no mismatch)
