@@ -300,7 +300,7 @@ class RenderingContext { public:
 
     void DrawTextLine(EA::Text::LineLayout_s008e_ebb0* pLine);   // 0x008eeee0
     void SetContextRect(const ContextRectF* r);      // 0x008eed80
-    void SetContextRectRelative(float l, float t, float r, float b);   // 0x008eedb0
+    void SetContextRectRelative(ContextRectF r);   // 0x008eedb0
     void PlaceFloat(InlineItem* item);               // 0x008eee30
     void DrawQuadSet2(const float* p1, void* v1, const float* p2, void* v2,
                       const float* p3, void* v3, const float* p4, void* v4);  // 0x008eebb0
@@ -665,17 +665,20 @@ void EA::XHTML::Layout::RenderingContext::SetContextRect(const EA::XHTML::Layout
 }
 
 // @ 0x008eedb0
-void EA::XHTML::Layout::RenderingContext::SetContextRectRelative(float l, float t, float r, float b)
+void EA::XHTML::Layout::RenderingContext::SetContextRectRelative(EA::XHTML::Layout::ContextRectF r)
 {
-    float v[4];
-    v[0] = l + mfOffsetX;
-    v[1] = t + mfOffsetY;
-    v[2] = r + mfOffsetX;
-    v[3] = b + mfOffsetY;
-    mfOffsetX = v[0];
-    mfOffsetY = v[1];
-    mfWidth = v[2];
-    mfHeight = v[3];
+    const float& ox = mfOffsetX;
+    const float& oy = mfOffsetY;
+    float dx = ox;
+    float dy = oy;
+    r.mfOffsetX = dx + r.mfOffsetX;
+    r.mfOffsetY = dy + r.mfOffsetY;
+    r.mfWidth = dx + r.mfWidth;
+    r.mfHeight = dy + r.mfHeight;
+    mfOffsetX = r.mfOffsetX;
+    mfOffsetY = r.mfOffsetY;
+    mfWidth = r.mfWidth;
+    mfHeight = r.mfHeight;
     ((EA::XHTML::Layout::RenderingContext_s008e_dc30*)this)->RefreshMargins();
 }
 
