@@ -106,6 +106,25 @@ void __cdecl cDropShadowDescriptor_SetQuality(int quality, int index)
     g_sQuality[index] = quality;
 }
 
+// ---------------------------------------------------------------------------
+// The types for 0x0096e6d0, which is defined further down.
+// ---------------------------------------------------------------------------
+namespace port_0096e6d0 {
+struct Item {
+    int mnData[8];
+};
+// eastl::vector<Item>
+struct ItemVector {
+    Item* mpBegin;
+    Item* mpEnd;
+    Item* mpCapacity;
+    unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
+    void DoInsertValues(Item* position, unsigned n, const Item& value);                                     // 0x0096e540
+    Item* erase(Item* first, Item* last);                           // 0x00899420
+    void resize(unsigned n);
+};
+}  // namespace port_0096e6d0
+
 // @ 0x0096e3a0
 void __cdecl CopyWithQualityAdjustment(ShadowDesc* dst, ShadowDesc* src, int quality)
 {
@@ -171,15 +190,12 @@ struct GlyphVec {
 };
 
 // @ 0x0096e6d0
-void GlyphVec::resize(unsigned n)
+void port_0096e6d0::ItemVector::resize(unsigned n)
 {
-    if (n > size()) {
-        GlyphLayoutInfo tmp;
-        for (int i = 0; i < 8; i++) ((unsigned*)&tmp)[i] = 0;
-        insert((GlyphLayoutInfo*)v[1], n - size(), &tmp);
-        return;
-    }
-    FUN_00899420((void*)((unsigned)v[0] + n * 0x20), (void*)v[1]);
+    if (n > size())
+        DoInsertValues(mpEnd, n - size(), Item());
+    else
+        erase(mpBegin + n, mpEnd);
 }
 
 // ---------------------------------------------------------------- 0096e740 DrawTextGlyphs

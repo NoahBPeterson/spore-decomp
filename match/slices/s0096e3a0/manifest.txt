@@ -12,3 +12,4 @@ slices/s0096e3a0/s0096e3a0.cpp  ?b@Ctx96@@QAEXPAM@Z                             
 slices/s0096e3a0/s0096e3a0.cpp  ?s@Ctx96@@QAEHI@Z                                       0096f280  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast
 slices/s0096e3a0/s0096e3a0.cpp  ?FUN_0096f320@@YA_NPAXPAD1@Z                            0096f320  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast
 slices/s0096e3a0/s0096e3a0.cpp  ?Insert@BigVec@port_0096e540@@QAEXPAUBig@2@IPBU32@@Z  0096e540  /O2 /MD /Gy /TP
+slices/s0096e3a0/s0096e3a0.cpp  ?resize@ItemVector@port_0096e6d0@@QAEXI@Z  0096e6d0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
