@@ -34,13 +34,13 @@ extern "C" int __cdecl strncpy_s_dummy(void);
 namespace rw { namespace core { namespace stdc {
 
 char* ConvertU32ToA(char* buf, int value);                         // 0x011ecf70
-char* ConvertI64ToA_rec(char* buf, int lo, int hi);               // 0x011ecfa0
+char* ConvertI64ToA_rec(char* buf, long long value);               // 0x011ecfa0
 char* ConvertU32ToBase(char* buf, uint value, uint base);         // 0x011ecff0
 char* ConvertU64ToBase(char* buf, unsigned long long value, uint base, uint a5); // 0x011ed020
 char* ConvertU32ToHexUpper(char* buf, uint value);                // 0x011ed070
 char* ConvertU32ToHexLower(char* buf, uint value);                // 0x011ed0b0
 char* ConvertIToA(uint value, char* buf, int base);               // 0x011ed0f0
-char* ConvertI64ToA(int lo, int hi, char* buf, int base, int a5); // 0x011ed190
+char* ConvertI64ToA(long long value, char* buf, int base, int a5); // 0x011ed190
 char* ConvertU32ToStr(uint value, char* buf, int asHex);          // 0x011ed230
 ushort* CopyAtoW(ushort* dst, const char* src);                   // 0x011ed270
 uint*  Memset32(uint* dst, uint value, uint size);                // 0x011ed2a0
@@ -108,16 +108,14 @@ char* rw::core::stdc::ConvertU32ToA(char* buf, int value)
 // 0x011ecfa0: rw::core::stdc::ConvertI64ToA_rec
 // ---------------------------------------------------------------------------
 // 0x011ecfa0 (byte-exact lifted version: match/slices/s011ecfa0/s011ecfa0.cpp)
-char* rw::core::stdc::ConvertI64ToA_rec(char* buf, int lo, int hi)
+char* rw::core::stdc::ConvertI64ToA_rec(char* buf, long long value)
 {
-    if (hi < 0 || (hi == 0 && (uint)lo <= 0))
-        return buf;
-    long long v = ((long long)hi << 32) | (unsigned)lo;
-    long long q = v / 10;
-    int r = (int)(v % 10);
-    char* p = ConvertI64ToA_rec(buf, (int)q, (int)(q >> 32));
-    *p = (char)r + '0';
-    return p + 1;
+    if (value >= 10) {
+        buf = ConvertI64ToA_rec(buf, value / 10);
+        value %= 10;
+    }
+    *buf = (char)(value + '0');
+    return buf + 1;
 }
 
 // ---------------------------------------------------------------------------
@@ -228,31 +226,28 @@ char* rw::core::stdc::ConvertIToA(uint value, char* buf, int base)
 // 0x011ed190: rw::core::stdc::ConvertI64ToA
 // ---------------------------------------------------------------------------
 // @ 0x011ed190
-char* rw::core::stdc::ConvertI64ToA(int lo, int hi, char* buf, int base, int a5)
+char* rw::core::stdc::ConvertI64ToA(long long value, char* buf, int base, int a5)
 {
-    char* start = buf;
-    if (hi < 0 && base == 10 && a5 == 0) {
-        if (lo == 0 && hi == (int)0x80000000) {
+    char* const start = buf;
+    if (value < 0 && base == 10 && a5 == 0) {
+        if (value == (long long)0x8000000000000000) {
             StringCopyBounded(buf, "-9223372036854775808");
-            return buf;
+            return start;
         }
         *buf++ = '-';
-        long long v = -(((long long)hi << 32) | (unsigned)lo);
-        lo = (int)v;
-        hi = (int)(v >> 32);
+        value = -value;
     }
-    if ((lo | hi) == 0) {
+    if (value == 0) {
         *buf = '0';
-        buf[1] = 0;
+        ++buf;
+        *buf = 0;
         return start;
     }
-    if (base == 10 && a5 == 0) {
-        char* q = ConvertI64ToA_rec(buf, lo, hi);
-        *q = 0;
-        return start;
-    }
-    char* q = ConvertU64ToBase(buf, ((unsigned long long)(uint)hi << 32) | (uint)lo, (uint)base, (uint)a5);
-    *q = 0;
+    if (base == 10 && a5 == 0)
+        buf = ConvertI64ToA_rec(buf, value);
+    else
+        buf = ConvertU64ToBase(buf, value, base, a5);
+    *buf = 0;
     return start;
 }
 
