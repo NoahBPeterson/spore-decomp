@@ -1,2 +1,3 @@
 slices/s00c289b0/s00c289b0.cpp  ?Init@C_s00c296b0@@QAEPAU1@XZ  00c296b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s00c289b0/s00c289b0.cpp  ?f_00c29940@@YAXPAUC_s00c289b0@@@Z  00c29940  /O2 /MD /Gy /TP /arch:SSE /fp:fast
+slices/s00c289b0/s00c289b0.cpp  ?GetDistance@port_00c29880@@YAMABUVector3@1@000M@Z  00c29880  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
