@@ -3,6 +3,7 @@
 ../src/game/SPGonzago/_at_00bf0000.cpp  ?FUN_00bf0110@CStub@@QAEEPAUCityObj@@H@Z  00bf0110  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00bf0000.cpp  ?FUN_00bf01f0@CStub@@QAEHHE@Z  00bf01f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00bf0000.cpp  ?FUN_00bf0260@CStub@@QAEHH@Z  00bf0260  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00bf0000.cpp  ?FUN_00bf0640@CStub@@QAEMPAUCivObject@@@Z  00bf0640  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00bf0000.cpp  ?FUN_00bf06d0@CStub@@QAEMH@Z  00bf06d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00bf0000.cpp  ?FUN_00bf2660@cGameData@@QAEPAXH@Z  00bf2660  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00bf0000.cpp  ?CallSlot1cForEach@@YA_NPAX0@Z  00bf2670  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

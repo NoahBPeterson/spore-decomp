@@ -3252,7 +3252,7 @@ void cPlayerCityMusic_s00eb_0ea0::ResetUndoBuffer()
 {
     cMusicRing* pRing = &mUndoBuffer;
 
-    if (pRing->GetCount() <= 1)
+    if ((unsigned)pRing->GetCount() - 1 < 1)
         pRing->reserve(1);
 
     pRing->mpHead = pRing->mpBegin;
@@ -3278,8 +3278,9 @@ void cPlayerCityMusic_s00eb_0ea0::ResetUndoBuffer()
 
     SaveData(pTail - 1);
 
+    cResourceCityMusic* begin = pRing->mpHead;
     mpUndo = pRing;
-    mpUndoBegin = pRing->mpHead;
+    mpUndoBegin = begin;
 }
 
 // @ 0x00eb1170

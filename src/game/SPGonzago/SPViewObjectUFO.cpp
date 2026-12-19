@@ -2498,14 +2498,25 @@ bool FUN_00e991b0(cPropertyObject* pObject)
     if (pObject->m_nKind658 != 4)
         return true;
 
-    cPropertyManager* pManager = (cPropertyManager*)SP::PropertyManager();
-    cIUnknown* pValue = nullptr;
-    pManager->GetV2c(pObject->m_nProp64c, 0x34d97fa, &pValue);
+    cPropertyObject* object = pObject;
+    cIUnknown*& pValue = (cIUnknown*&)pObject;
+    pValue = nullptr;
 
     Key key;
     key.m_nGroup = 0;
     key.m_nType = 0;
     key.m_nInstance = 0;
+    cPropertyManager* pManager = (cPropertyManager*)SP::PropertyManager();
+    if (pValue) {
+        cIUnknown* old = pValue;
+        pValue = nullptr;
+        old->Release();
+    }
+    Key property;
+    property.m_nGroup = object->m_nProp64c;
+    *(volatile uint32_t*)&property.m_nType = object->m_nProp650;
+    *(volatile uint32_t*)&property.m_nInstance = object->m_nProp654;
+    pManager->GetV2c(property.m_nGroup, 0x34d97fa, &pValue);
     SP_GetPropertyAsKey(pValue, 0x34f1a4f, &key);
 
     if (key.m_nGroup != 0x7ecbe6f5) {
