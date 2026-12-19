@@ -450,25 +450,47 @@ void EA::Swarm::cGameEffect::Stop(int)
 	}
 }
 
+struct Object_00a98340 {
+    virtual void Slot0();
+};
+struct Counted_00a98340 {
+    int mnRefCount;   // +0x08
+    Counted_00a98340() : mnRefCount(0) {}
+    virtual ~Counted_00a98340() {}
+};
+struct Offset_00a98340 {
+    float x, y, z;
+    Offset_00a98340(const Offset_00a98340& o) : x(o.x), y(o.y), z(o.z) {}
+};
+typedef rw::math::fpu::Matrix33Template<float, 0> Matrix_00a98340;
+struct Rotation_00a98340 {
+    float m[9];
+    Rotation_00a98340(const Rotation_00a98340& o) { ((Matrix_00a98340*)this)->Assign((const Matrix_00a98340&)o); }
+};
+struct Transform_00a98340 {
+    u16 mFlags;
+    u16 mModCount;
+    Offset_00a98340 mOffset;
+    float mScale;
+    Rotation_00a98340 mRotation;
+    Transform_00a98340() : mFlags(0), mModCount(0), mOffset((const Offset_00a98340&)g_vec1678ad0), mScale(1.0f), mRotation((const Rotation_00a98340&)g_mat1678b78) {}
+};
+struct cGameEffect_00a98340 : Object_00a98340, Counted_00a98340 {
+    cGameDescription* mpDesc;   // +0x0c
+    bool mActive;   // +0x10
+    float mAge;   // +0x14
+    Transform_00a98340 mTransform;   // +0x18
+    void* mOwner;   // +0x50
+    cGameEffect_00a98340(cGameDescription* desc);
+    virtual ~cGameEffect_00a98340();
+};
 // @ 0x00a98340
-EA::Swarm::cGameEffect* EA::Swarm::cGameEffect::Construct(cGameDescription* desc)
+cGameEffect_00a98340::cGameEffect_00a98340(cGameDescription* desc)
+    : mpDesc(desc),
+      mActive(false),
+      mAge(0.0f),
+      mOwner(0)
 {
-	*(volatile void**)&mpVtbl1 = (void*)vtable_IEvent;
-	mn08 = 0;
-	mAge = 0.0f;
-	mpVtbl0 = (void*)vtable_Eff0;
-	mpVtbl1 = (void*)vtable_Eff1;
-	mpDesc = desc;
-	mActive = 0;
-	mTransform.mFlags = 0;
-	mTransform.mModCount = 0;
-	mTransform.mOffsetX = g_vec1678ad0.x;
-	mTransform.mOffsetY = g_vec1678ad0.y;
-	mTransform.mOffsetZ = g_vec1678ad0.z;
-	mTransform.mScale = DAT_01485720;
-	((rw::math::fpu::Matrix33Template<float, 0>*)&mTransform.mRotation)->Assign((*(rw::math::fpu::Matrix33Template<float, 0> const*)&(*reinterpret_cast<const Matrix3*>(g_mat1678b78))));
-	mOwner = 0;
-	return this;
 }
 
 // @ 0x00a98400
