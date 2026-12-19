@@ -19,3 +19,4 @@
 ../src/game/SPEditors/_at_00610000.cpp  ?OnPoll@cFeedManager@@QAEXPAX@Z  0061f3a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEditors/_at_00610000.cpp  ?Show@cEventDisplay@@QAE_NPAUIEventSink@@@Z  0061ecf0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEditors/_at_00610000.cpp  ?HandleMessage@cFeedManager@@UAE_NIPAX@Z  0061fb50  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/SPEditors/_at_00610000.cpp  ?Invoke@HeaderHandler_s0061_e250@Pollen@SP@@QAE_NXZ  0061e5b0  /O2 /MD /Gy /TP /GS- /Isrc/game/include
