@@ -1622,53 +1622,140 @@ bool cEffectsManager::AddCollection(ICollection* coll)
 }
 }}  // namespace EA::Swarm
 
-// @ 0x00a6e1a0
 namespace EA { namespace Swarm {
-void* cEffectsManager_ctor(void* self)
+struct ManagerObject_00a6e1a0 {
+    virtual void Slot0();
+};
+struct ManagerCount_00a6e1a0 {
+    int mnRefCount;   // +0x08
+    ManagerCount_00a6e1a0() : mnRefCount(0) {}
+    virtual void Slot0();
+};
+struct ManagerWatch_00a6e1a0 {
+    int mData[6];
+    ManagerWatch_00a6e1a0(int units, bool start);   // 0x0093a560
+};
+struct ManagerVector_00a6e1a0 {
+    void* mpBegin;
+    void* mpEnd;
+    void* mpCapacity;
+    int mAllocator[2];
+    ManagerVector_00a6e1a0() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+};
+struct ManagerString_00a6e1a0 {
+    char* mpBegin;
+    char* mpEnd;
+    char* mpCapacity;
+    int mAllocator;
+    ManagerString_00a6e1a0() : mpBegin(0), mpEnd(0), mpCapacity(0)
+    {
+        mpBegin = (char*)gEmptyString16;
+        mpEnd = mpBegin;
+        mpCapacity = mpBegin + 1;
+    }
+};
+struct ManagerParams_00a6e1a0 {
+    char mData[0x120];
+    ManagerParams_00a6e1a0();   // 0x00a6cdb0
+};
+struct ManagerInfo_00a6e1a0 {
+    int mValue[19];
+};
+struct ManagerCounters_00a6e1a0 {
+    int mValue[12];
+    ManagerCounters_00a6e1a0()
+    {
+        for (int i = 0; i < 12; ++i)
+            mValue[i] = 0;
+    }
+};
+extern "C" void* g_154df28[2];   // 0x0154df28
+struct ManagerPolicy_00a6e1a0 {
+    float mMaxLoad;
+    float mGrowth;
+    int mNextResize;
+    ManagerPolicy_00a6e1a0(float load = 1.0f) : mMaxLoad(load), mGrowth(2.0f), mNextResize(0) {}
+};
+struct ManagerTable_00a6e1a0 {
+    int mPad;
+    void** mBuckets;
+    int mBucketCount;
+    int mElementCount;
+    ManagerPolicy_00a6e1a0 mPolicy;
+    int mAllocator;
+    ManagerTable_00a6e1a0() : mBucketCount(0), mElementCount(0), mPolicy() { Reset(); }
+    void Reset()
+    {
+        mBucketCount = 1;
+        mBuckets = g_154df28;
+        mElementCount = 0;
+        mPolicy.mNextResize = 0;
+    }
+};
+struct Target_00a6e1a0 {
+    virtual int AddRef();
+    virtual int Release();
+};
+struct Ref_00a6e1a0 {
+    Target_00a6e1a0* mpObject;
+    Ref_00a6e1a0(Target_00a6e1a0* p = 0) : mpObject(p)
+    {
+        if (p)
+            p->AddRef();
+    }
+    ~Ref_00a6e1a0()
+    {
+        if (mpObject)
+            mpObject->Release();
+    }
+};
+struct EffectsManager_00a6e1a0 : ManagerObject_00a6e1a0, ManagerCount_00a6e1a0 {
+    bool mbInitialized;   // +0x0c
+    ManagerWatch_00a6e1a0 mTimer;   // +0x10
+    int pad28;   // +0x28
+    ManagerVector_00a6e1a0 mCollections;   // +0x2c
+    Ref_00a6e1a0 m40;   // +0x40
+    Ref_00a6e1a0 m44;   // +0x44
+    Ref_00a6e1a0 m48;   // +0x48
+    int m4c;   // +0x4c
+    float m50;   // +0x50
+    int m54;   // +0x54
+    float m58;   // +0x58
+    float m5c;   // +0x5c
+    float m60;   // +0x60
+    float m64;   // +0x64
+    int m68;   // +0x68
+    int m6c;   // +0x6c
+    int m70;   // +0x70
+    ManagerInfo_00a6e1a0 mInfo;   // +0x74
+    ManagerString_00a6e1a0 mStats;   // +0xc0
+    ManagerParams_00a6e1a0 mParams;   // +0xd0
+    int m1f0;   // +0x1f0
+    ManagerCounters_00a6e1a0 mCounters;   // +0x1f4
+    ManagerTable_00a6e1a0 mTable;   // +0x224
+    Ref_00a6e1a0 mpWorld;   // +0x244
+    ManagerString_00a6e1a0 mName;   // +0x248
+    EffectsManager_00a6e1a0();
+    virtual void Slot0();
+};
+// @ 0x00a6e1a0
+EffectsManager_00a6e1a0::EffectsManager_00a6e1a0()
+    : mbInitialized(false),
+      mTimer(4, false),
+      m4c(0),
+      m50(0.0f),
+      m54(0),
+      m58(1.0f),
+      m5c(kPoint9),
+      m60(0.0f),
+      m64(1.0f),
+      m68(0),
+      m6c(0),
+      m70(0),
+      mInfo(),
+      m1f0(0),
+      mCounters()
 {
-    cEffectsManager* mgr = (cEffectsManager*)self;
-    mgr->mpRefVtbl = (void*)vtbl_GmeRefCount;
-    mgr->mnRefCount = 0;
-    mgr->mTimer.EA::Stopwatch::Stopwatch(4, false);
-    *(void**)mgr = (void*)kVtEffMgr;
-    mgr->mpRefVtbl = (void*)kVtRefCnt;
-    mgr->mInitialized = 0;
-    mgr->mCollectionsBegin = 0;
-    mgr->mCollectionsEnd = 0;
-    mgr->mCollectionsCapacity = 0;
-    mgr->mRenderer = 0;
-    mgr->m44 = 0;
-    mgr->m48 = 0;
-    mgr->m4c = 0;
-    mgr->m50 = 0.0f;
-    mgr->m54 = 0;
-    mgr->m58 = DAT_01485720;
-    mgr->m5c = kPoint9;
-    mgr->m60 = 0.0f;
-    mgr->m64 = DAT_01485720;
-    mgr->m68 = 0;
-    mgr->m6c = 0;
-    mgr->m70 = 0;
-    MemSet(&mgr->mResInfo, 0, sizeof(mgr->mResInfo));
-    char* emptyStr = gEmptyString16;
-    mgr->mStatsStr.mpBegin = emptyStr;
-    mgr->mStatsStr.mpEnd = emptyStr;
-    mgr->mStatsStr.mpCapacity = emptyStr + 1;
-    cGlobalParams_ctor(&mgr->mDensity);
-    mgr->m1f0 = 0;
-    for (int i = 0; i < 12; ++i)
-        mgr->m1f4[i] = 0;
-    mgr->mHash.mpBucketArray = (HashNode**)0x154df28;
-    mgr->mHash.mnBucketCount = 1;
-    mgr->mHash.mnElementCount = 0;
-    *(float*)&mgr->mHash.mExtra[0] = DAT_01485720;
-    *(float*)&mgr->mHash.mExtra[1] = kTwo;
-    mgr->mHash.mExtra[2] = 0;
-    mgr->mWorld = 0;
-    mgr->mName.mpBegin = emptyStr;
-    mgr->mName.mpEnd = emptyStr;
-    mgr->mName.mpCapacity = emptyStr + 1;
-    return mgr;
 }
 }}  // namespace EA::Swarm
 
