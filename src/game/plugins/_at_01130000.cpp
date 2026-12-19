@@ -650,30 +650,59 @@ RevObj* RevObj::F_840(u8 flags)
 }
 }}}  // namespace rw::audio::core
 
+struct ImpulseRequest_0113a8b0 {
+    int mnCommand;
+    char* mpReverb;                  // +0x04
+    int* mpData;                     // +0x08
+};
+struct Reverb_0113a8b0 {
+    int mPad00[2];
+    float* mpCost;                   // +0x08
+    int mPad0c[6];
+    int* mpData;                     // +0x24
+    unsigned char mHeader[0x24];     // +0x28
+    int mPad4c;
+    int mEngine[0x25];               // +0x50
+    int* mpSamples;                  // +0xe4
+    int mbActive;                    // +0xe8
+};
+static inline int* ReadWord_0113a8b0(unsigned char* out, int* in)
+{
+    const int word = *in;
+    out[0] = (unsigned char)(word >> 24);
+    out[1] = (unsigned char)(word >> 16);
+    out[2] = (unsigned char)(word >> 8);
+    out[3] = (unsigned char)word;
+    return in + 1;
+}
 // @ 0x0113a8b0
 uint32_t FUN_0113a8b0(uint32_t* rec)
 {
-    uint8_t* self = (uint8_t*)rec[1];
-    uint32_t* p = (uint32_t*)rec[2];
-
-    W(self, 0x24) = rec[2];
-    for (int i = 0; i < 9; i++)
-        StoreBE(self + 0x28 + i * 4, p[i]);
-    W(self, 0xe4) = (uint32_t)(p + 8);
-
-    float res = ((Ctx*)(self + 0x50))->FastFirApply(W(self, 0x34), W(self, 0x3c), W(self, 0x40), 0x100);
-
-    float* thr = (float*)P(self, 8);
-    if (*thr < res) {
-        float v = res * (1.0f / 3.0f);
-        thr[0] = v;
-        thr[1] = v;
-        thr[2] = v;
+    const ImpulseRequest_0113a8b0* const request = (const ImpulseRequest_0113a8b0*)rec;
+    Reverb_0113a8b0* const reverb = (Reverb_0113a8b0*)request->mpReverb;
+    int* data = request->mpData;
+    reverb->mpData = data;
+    data = ReadWord_0113a8b0(reverb->mHeader, data);
+    data = ReadWord_0113a8b0(reverb->mHeader + 4, data);
+    data = ReadWord_0113a8b0(reverb->mHeader + 8, data);
+    data = ReadWord_0113a8b0(reverb->mHeader + 12, data);
+    data = ReadWord_0113a8b0(reverb->mHeader + 16, data);
+    data = ReadWord_0113a8b0(reverb->mHeader + 20, data);
+    data = ReadWord_0113a8b0(reverb->mHeader + 24, data);
+    data = ReadWord_0113a8b0(reverb->mHeader + 28, data);
+    reverb->mpSamples = data;
+    ReadWord_0113a8b0(reverb->mHeader + 32, data);
+    const float cost = ((Ctx*)reverb->mEngine)->FastFirApply(*(int*)(reverb->mHeader + 12), *(int*)(reverb->mHeader + 20), *(int*)(reverb->mHeader + 24), 0x100);
+    float* const costs = reverb->mpCost;
+    if (cost > *costs) {
+        const float share = cost * 0.33333334f;
+        costs[0] = share;
+        costs[1] = share;
+        costs[2] = share;
     }
-
-    ((Ctx*)self)->ReverbConfigure(0);
-    W(self, 0xe8) = 1;
-    return 0xc;
+    ((Ctx*)reverb)->ReverbConfigure(0);
+    reverb->mbActive = 1;
+    return sizeof(ImpulseRequest_0113a8b0);
 }
 
 // 0x0113aa50: not byte-exact; the byte-exact version is the lifted one in match/slices/s0113aa50/s0113aa50.cpp
