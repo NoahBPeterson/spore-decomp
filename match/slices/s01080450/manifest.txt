@@ -29,3 +29,4 @@ slices/s01080450/s01080450.cpp  ?getAlignment@hkClassMember@@QBEHXZ  01080db0  /
 slices/s01080450/s01080450.cpp  ?read@hkBufferedStreamReader@@UAEHPAXH@Z  01080650  /vc71 /O2 /MD /Gy /TP
 slices/s01080450/s01080450.cpp  ?write@hkBufferedStreamWriter@@UAEHPBXH@Z  010809a0  /vc71 /O2 /MD /Gy /TP
 slices/s01080450/s01080450.cpp  ?getSizeInBytes@hkClassMember@@QBEHXZ  01080ce0  /vc71 /O2 /MD /Gy /TP
+slices/s01080450/s01080450.cpp  ?isNormalized3@hkVector4@@QBE?AVhkBool@@M@Z  010812f0  /vc71 /O2 /MD /Gy /TP
