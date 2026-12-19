@@ -96,37 +96,50 @@ void __fastcall FUN_011f4e90(u32* param_1)
 }
 
 
+// An index buffer in an arena.
+struct IndexBufferData
+{
+  u32 mBuffer;   // +0x00
+  u32 mBase;     // +0x04
+  u32 mCount;    // +0x08
+  u32 mFlags;    // +0x0c
+  u32 mFormat;   // +0x10
+  u32 mLock;     // +0x14
+  u32 mSource;   // +0x18
+};
+
+struct IndexBufferLock
+{
+  void* mData;     // +0x00
+  u32   mFormat;   // +0x04
+  u32   mFlags;    // +0x08
+};
+
 // ===================================================================================
 //  FUN_011f4f20 @ 0x011f4f20 -- rw::graphics::IndexBuffer::Lock (ECX = ib)
 // @ 0x011f4f20
 // ===================================================================================
-u32 IBufA::FUN_011f4f20(u32 param_2, void* param_3)
+u32 IBufA::FUN_011f4f20(u32 flags, void* param_3)
 {
-  u32* this_ = (u32*)this;
-  u32* p3 = (u32*)param_3;
-
-  p3[0] = 0;
-  p3[1] = this_[4];
-  p3[2] = param_2;
-
-  u32 flags = 0;
-  u32 esize = (u32)(this_[4] != 0x65) * 2 + 2;
-  if ((param_2 & 2) == 0) {
-    if ((this_[3] & 8) == 0)
-      flags = 0x10;
-  } else if ((this_[3] & 0x200) != 0) {
-    if ((param_2 & 4) == 0) {
-      if ((param_2 & 8) != 0)
-        flags = 0x1000;
-    } else {
-      flags = 0x2000;
-    }
+  IndexBufferData* const p = (IndexBufferData*)this;
+  IndexBufferLock* const lock = (IndexBufferLock*)param_3;
+  lock->mData = 0;
+  lock->mFormat = p->mFormat;
+  lock->mFlags = flags;
+  const u32 indexSize = p->mFormat == 0x65 ? 2 : 4;
+  u32 deviceFlags = 0;
+  if (0 == (flags & 2)) {
+    if (0 == (p->mFlags & 8))
+      deviceFlags = 0x10;
+  } else if ((p->mFlags & 0x200) != 0) {
+    if ((flags & 4) != 0)
+      deviceFlags = 0x2000;
+    else if ((flags & 8) != 0)
+      deviceFlags = 0x1000;
   }
-
-  void* vb = (void*)this_[0];
-  int hr = (*(int(__stdcall**)(void*, u32, u32, void*, u32))(*(u32*)vb + 0x2c))
-               (vb, this_[1] * esize, this_[2] * esize, p3, flags);
-  return ((u32)(hr < 0) - 1) & (u32)this_;
+  void* const buffer = (void*)p->mBuffer;
+  const int hr = (*(int(__stdcall**)(void*, u32, u32, void*, u32))(*(u32*)buffer + 0x2c))(buffer, p->mBase * indexSize, p->mCount * indexSize, lock, deviceFlags);
+  return hr < 0 ? 0 : (u32)p;
 }
 
 
@@ -189,18 +202,6 @@ u32* FUN_011f5010(u32* param_1, int* param_2, u32 param_3, int param_4, u32 para
   return puVar1;
 }
 
-
-// An index buffer in an arena.
-struct IndexBufferData
-{
-  u32 mBuffer;   // +0x00
-  u32 mBase;     // +0x04
-  u32 mCount;    // +0x08
-  u32 mFlags;    // +0x0c
-  u32 mFormat;   // +0x10
-  u32 mLock;     // +0x14
-  u32 mSource;   // +0x18
-};
 
 // Turns an arena id stored in a field into the object's address.
 __forceinline void FixupId(u32& id, Arena* arena)

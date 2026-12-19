@@ -2,4 +2,3 @@
 # RenderWare 4 vertex/index-buffer pool manager, built with /vc71 + /GL /LTCG in the retail
 # object, so a single-object /vc71 compile cannot reproduce the cross-call register allocation
 # and scheduling.  difftest = tools/difftest/equiv.py verdict (default inputs).
-011f4f20  113  other: IndexBuffer::Lock (ECX + 2 stack args, ret 8): complete; difftest PASS (399 valid, 100% cov). Lock flags / offset-size derivation identical; register schedule differs. 12-18: retail tests the flag words at full width (test ecx,2); every spelling tried is narrowed to a byte test.

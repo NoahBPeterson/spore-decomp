@@ -23,3 +23,4 @@ slices/s011f4e90/s011f4e90.cpp  ?FUN_011f5bd0@@YAHIIIHPAI0@Z  011f5bd0  /vc71 /O
 slices/s011f4e90/s011f4e90.cpp  ?FUN_011f5500@@YAXIIIII@Z  011f5500  /vc71 /O2 /MD /Gy /EHsc /TP
 slices/s011f4e90/s011f4e90.cpp  ?FUN_011f57a0@@YAHIHPAPAX0PAI@Z  011f57a0  /vc71 /O2 /MD /Gy /EHsc /TP
 slices/s011f4e90/s011f4e90.cpp  ?FUN_011f50d0@@YAIPAIPAE@Z  011f50d0  /vc71 /O2 /MD /Gy /EHsc /TP
+slices/s011f4e90/s011f4e90.cpp  ?FUN_011f4f20@IBufA@@QAEIIPAX@Z  011f4f20  /vc71 /O2 /MD /Gy /EHsc /TP
