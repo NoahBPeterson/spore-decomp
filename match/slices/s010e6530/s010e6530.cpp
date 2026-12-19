@@ -161,9 +161,16 @@ hkBvAgent::hkBvAgent(const hkCdBody& bodyA, const hkCdBody& bodyB, const hkColli
 	hkCdBody bvBody;
 	bvBody.m_parent = &bodyA;
 	bvBody.m_motion = bodyA.m_motion;
+	const hkShape* boundingVolume = bvShape->m_boundingVolumeShape;
 	bvBody.m_shapeKey = bodyA.m_shapeKey;
-	bvBody.m_shape = bvShape->m_boundingVolumeShape;
-	m_boundingVolumeAgent = hkCreateAgent(input, bvBody, bodyB, mgr);
+	bvBody.m_shape = boundingVolume;
+	hkCollisionDispatcher* dispatcher = (hkCollisionDispatcher*)input.m_dispatcher;
+	int typeA = bvBody.m_shape->getType();
+	int typeB = bodyB.m_shape->getType();
+	const uint8_t (*table)[32] = input.m_createPredictiveAgents ? dispatcher->m_agent2TypesPred : dispatcher->m_agent2Types;
+	hkCollisionAgent* (*createFunc)(const hkCdBody&, const hkCdBody&, const hkCollisionInput&, hkContactMgr*) =
+		dispatcher->m_agent2Func[table[typeA][typeB]].m_createFunc;
+	m_boundingVolumeAgent = createFunc(bvBody, bodyB, input, mgr);
 	m_childAgent = 0;
 }
 

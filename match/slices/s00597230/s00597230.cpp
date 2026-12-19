@@ -1037,20 +1037,20 @@ bool cCollectableItems::UnlockItems(fixed_vector_u64& items, int cost)
 {
     bool result = false;
     const uint32_t count = (uint32_t)(items.mpEnd - items.mpBegin);
-    if (count) {
+    if (count > 0) {
         for (int i = 0; i < (int)count; ++i) {
             const uint64_t item = items.mpBegin[i];
+            bool ok = false;
             if (!IsItemUnlocked(item)) {
                 const int points = mUnlockPoints - cost;
                 if (!cost || points >= 0) {
                     mUnlockPoints = points;
                     mItemStatusInfos.index<uint8_t>(item) |= 3;
                     mNewItems.push_back(*(const ItemId*)&item);
-                    result = (result || i == 0);
-                    continue;
+                    ok = true;
                 }
             }
-            result = false;
+            result = ok && (result || i == 0);
         }
     }
     return result;

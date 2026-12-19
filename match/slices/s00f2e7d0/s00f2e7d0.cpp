@@ -35,6 +35,7 @@ extern "C" void H_dfedb0();   // 0x00DFEDB0 element assign (this+1 arg)
 extern "C" void H_f2ee50();   // 0x00F2EE50 Vec27e0::set_capacity
 extern "C" void H_f2efe0();   // 0x00F2EFE0 Vec534::clear
 extern "C" void H_f2f3a0();   // 0x00F2F3A0 Vec27e0 insert
+extern "C" void H_f2f340();   // 0x00F2F340 V27e8 erase range (thiscall: this, first, last)
 extern "C" void H_f27430();   // 0x00F27430 element deserialize (this+1 arg)
 extern "C" void H_ed29b0();   // 0x00ED29B0 lower_bound
 extern "C" void H_ed3740();   // 0x00ED3740 insert
@@ -488,7 +489,7 @@ void FUN_00f2f5e0(VObj* owner, V27e0* vec)
 // @ 0x00F2F6C0  V27e8 deserialize loop (keyed container)
 void FUN_00f2f6c0(VObj* owner, V27e8* vec)
 {
-    V27e8_Erase(vec, 0, vec->mpBegin, vec->mpEnd);
+    ((TC2)H_f2f340)(vec, vec->mpBegin, vec->mpEnd);
     unsigned count = 0;
     VObj* s = owner->V20();
     void* w = s->V18();
@@ -497,9 +498,10 @@ void FUN_00f2f6c0(VObj* owner, V27e8* vec)
     for (unsigned i = 0; i < count; ++i) {
         char elem[0x27e0];
         ((TC0)H_f2d260)(elem);
-        int key = 0;
+        int key;
         VObj* s2 = owner->V20();
-        ((bool(__cdecl*)(void*, void*, int, int))H_93a780)(s2->V18(), &key, 1, 0);
+        void* w2 = s2->V18();
+        ((bool(__cdecl*)(void*, void*, int, int))H_93a780)(w2, &key, 1, 0);
         owner->V1c();
         ((TC1)H_f27430)(elem, owner);
         owner->V1c();
@@ -507,13 +509,15 @@ void FUN_00f2f6c0(VObj* owner, V27e8* vec)
         pair.key = key;
         ((TC1)H_dff1a0)(pair.value, elem);
         char* end = (char*)vec->mpEnd;
-        char* pos = (char*)((void*(__cdecl*)(void*, void*, void*, int))H_ed29b0)
+        char* lb = (char*)((void*(__cdecl*)(void*, void*, void*, int))H_ed29b0)
                               (vec->mpBegin, end, &pair.key, *(unsigned char*)((char*)vec + 0x14));
+        char* pos;
         bool inserted;
-        if (pos == end || pair.key < *(int*)pos) {
-            pos = (char*)((TC2r)H_ed3740)(vec, pos, &pair);
+        if (lb == end || pair.key < *(int*)lb) {
+            pos = (char*)((TC2r)H_ed3740)(vec, lb, &pair);
             inserted = true;
         } else {
+            pos = lb;
             inserted = false;
         }
         ((TC0)H_dfce90)(pair.value);

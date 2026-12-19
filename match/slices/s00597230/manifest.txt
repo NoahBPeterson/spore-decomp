@@ -7,3 +7,4 @@ slices/s00597230/s00597230.cpp  ?resize@fixed_vector_u64@SP@@QAEXIAB_K@Z  005975
 slices/s00597230/s00597230.cpp  ?UnlockFirstItemInSet@cCollectableItems@SP@@QAE_N_KH@Z  005973a0  /O2 /MD /Gy /TP /GS-
 slices/s00597230/s00597230.cpp  ??1cCollectableItems@SP@@QAE@XZ  00597b80  /O2 /MD /Gy /TP /GS-
 slices/s00597230/s00597230.cpp  ?UnlockItemFromRowType@cCollectableItems@SP@@QAE_NAAUfixed_vector_u64@2@HHHPBX@Z  00597910  /O2 /MD /Gy /TP /GS-
+slices/s00597230/s00597230.cpp  ?UnlockItems@cCollectableItems@SP@@QAE_NAAUfixed_vector_u64@2@H@Z  00597410  /O2 /MD /Gy /TP /GS-

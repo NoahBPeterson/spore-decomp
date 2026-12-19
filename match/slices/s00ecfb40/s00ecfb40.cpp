@@ -299,6 +299,20 @@ struct cMeterChild {
 };
 
 // @ 0x00ecfb40
+// Refreshes an active tray page. With no description id the render target is hidden and the page goes
+// inactive; a description that has a tray and is not hidden rebinds the tray; anything else shows the
+// render target. The three child windows are then enabled only when the render target is not shown.
+struct VerbDescription_s00ecfb40 {            // the tray's description record (page+0x28 -> +0x118)
+    int mId;                                   // 0x00
+    unsigned int mLowBits : 14;                // 0x04 bits 0-13
+    unsigned int mHasTray : 1;                 // bit 14
+    unsigned int mMidBits : 3;                 // bits 15-17
+    unsigned int mHidden : 1;                  // bit 18
+    bool HasTray() const { return mHasTray; }
+    bool IsHidden() const { return mHidden; }
+};
+typedef void (__thiscall *FnSetFlag_s00ecfb40)(void*, int, bool);   // IWindow::SetFlag, vtable +0x7c
+// @ 0x00ecfb40
 void cVerbTrayPage::Refresh(int)
 {
     if (!mActive)
@@ -307,42 +321,37 @@ void cVerbTrayPage::Refresh(int)
     bool visible = false;
     if (*(int*)((char*)this - 0x14) == -1) {
         if (mpRenderTarget)
-            ((Fn2)(*(void***)mpRenderTarget)[0x7c / 4])(mpRenderTarget, 1, 0);
+            ((FnSetFlag_s00ecfb40)(*(void***)mpRenderTarget)[0x7c / 4])(mpRenderTarget, 1, false);
         mActive = 0;
-        goto tail;
     }
-
-    {
-        int* desc = *(int**)((char*)mpDescription + 0x118);
-        if (!(desc && ((desc[1] >> 0xe) & 1) && ((desc[1] >> 0x12) & 1) == 0))
-            goto show;
-        visible = false;
-        ((cTrayBase*)((char*)this - 0x24))->Rebind();
-        goto tail;
+    else {
+        VerbDescription_s00ecfb40* desc = *(VerbDescription_s00ecfb40**)((char*)mpDescription + 0x118);
+        visible = !(desc && desc->HasTray() && !desc->IsHidden());
+        if (visible) {
+            if (mpRenderTarget) {
+                float t = GetElapsedSeconds();
+                float v[4];
+                v[0] = 0.0f;
+                v[1] = 0.0f;
+                v[2] = 1.0f;
+                v[3] = -(t + t);
+                SP_ApplyVector(mpRenderTarget, v);
+            }
+        }
+        else
+            ((cTrayBase*)((char*)this - 0x24))->Rebind();
     }
-
-show:
-    visible = true;
-    if (mpRenderTarget) {
-        float t = GetElapsedSeconds();
-        float v[4];
-        v[0] = 0.0f;
-        v[1] = 0.0f;
-        v[2] = 1.0f;
-        v[3] = -(t + t);
-        SP_ApplyVector(mpRenderTarget, v);
-    }
-
-tail:
     if (mpLayout) {
         unsigned int ids[3];
         ids[0] = 0x73d54a0;
         ids[1] = 0x73272b0;
         ids[2] = 0x4a1cb6d;
-        for (int i = 0; i < 3; ++i) {
-            IWindow* w = mpLayout->FindWindowByID(ids[i], true);
+        for (unsigned int i = 0; i < 3; ++i) {
+            unsigned int id = ids[i];
+            cSPUILayout* layout = mpLayout;
+            IWindow* w = layout->FindWindowByID(id, true);
             if (w)
-                ((Fn2)(*(void***)w)[0x7c / 4])(w, 2, !visible);
+                ((FnSetFlag_s00ecfb40)(*(void***)w)[0x7c / 4])(w, 2, !visible);
         }
     }
 }

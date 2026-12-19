@@ -267,10 +267,11 @@ float __cdecl f_00eec5c0(void* p)
         if (!p)
             break;
         ObjB20* o = (ObjB20*)((IObj*)p)->Query(0xd0036e08);
+        if (!o)
+            break;
         if (!o->mB20)
             break;
-        B20* b20 = o->mB20;
-        float v = FUN_004d12a0(FUN_00c028b0(b20, 0)) + b20->mF56c;
+        float v = FUN_004d12a0(FUN_00c028b0(o->mB20, 0)) + o->mB20->mF56c;
         v = v * *(float*)((char*)entry + 0x48c);
         return (float)CeilToInt(v);
     }

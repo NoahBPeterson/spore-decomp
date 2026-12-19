@@ -322,23 +322,29 @@ hkConvexTranslateShape::~hkConvexTranslateShape()
 void hkConvexTranslateShape::getAabb(const hkTransform& localToWorld, float tolerance, hkAabb& out) const
 {
     m_childShape->getAabb(localToWorld, tolerance, out);
+
+    // offset = the transform's rotation applied to m_translation, w = 0 (hkVector4::_setRotatedDir inlined)
     const float* m = localToWorld.m;
-    // X87-PRECISION: the sums of products are stored to floats only for x and y; z stays in a register
+    __declspec(align(16)) hkVector4 offset;
     float tx = m_translation.x, ty = m_translation.y, tz = m_translation.z;
-    hkX87Real offX = (hkX87Real)tx * m[0] + ((hkX87Real)ty * m[4] + (hkX87Real)tz * m[8]);
-    float ox = (float)offX;
-    hkX87Real offY = (hkX87Real)tx * m[1] + ((hkX87Real)ty * m[5] + (hkX87Real)tz * m[9]);
-    float oy = (float)offY;
-    hkX87Real oz = (hkX87Real)tx * m[2] + ((hkX87Real)ty * m[6] + (hkX87Real)tz * m[10]);
-    // w is copied onto itself
-    out.m_min.w = out.m_min.w;
-    out.m_max.w = out.m_max.w;
-    out.m_min.x = ox + out.m_min.x;
-    out.m_min.y = oy + out.m_min.y;
-    out.m_min.z = (float)(oz + out.m_min.z);
-    out.m_max.x = ox + out.m_max.x;
-    out.m_max.y = oy + out.m_max.y;
-    out.m_max.z = (float)(oz + out.m_max.z);
+    offset.x = tx * m[0] + (ty * m[4] + tz * m[8]);
+    offset.y = tx * m[1] + (ty * m[5] + tz * m[9]);
+    offset.z = tx * m[2] + (ty * m[6] + tz * m[10]);
+    offset.w = 0.0f;
+
+    // out.m_min.setAdd4(out.m_min, offset); out.m_max.setAdd4(out.m_max, offset): w + 0 folds to the self-copy retail keeps
+    const hkVector4& minIn = out.m_min;
+    hkVector4& minOut = out.m_min;
+    minOut.w = minIn.w + offset.w;
+    minOut.x = minIn.x + offset.x;
+    minOut.y = minIn.y + offset.y;
+    minOut.z = minIn.z + offset.z;
+    const hkVector4& maxIn = out.m_max;
+    hkVector4& maxOut = out.m_max;
+    maxOut.w = maxIn.w + offset.w;
+    maxOut.x = maxIn.x + offset.x;
+    maxOut.y = maxIn.y + offset.y;
+    maxOut.z = maxIn.z + offset.z;
 }
 
 // @ 0x010c0220

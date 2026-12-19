@@ -7857,9 +7857,36 @@ void cAbandonedCitizenVisualizer::MakeCitizensAbandonVehicle(cAbandonCitizen* pC
     Spawn(2, flags, pCitizen->mPlacer.Place(pCitizen->mLocomotion.ToWorld(v)));
 }
 
+// A sorted array of (id, point) entries looked up by id; the point is left unset by its default constructor.
+struct cCityPoint {
+    float x, y, z;
+    cCityPoint() {}
+    cCityPoint(const cCityPoint& o) : x(o.x), y(o.y), z(o.z) {}
+};
+struct cCityPointEntry {
+    uint32_t first;
+    cCityPoint second;
+    cCityPointEntry(const uint32_t& k, const cCityPoint& v) : first(k), second(v) {}
+};
+void* __cdecl FUN_00e23ee0(void* first, void* last, const uint32_t* key, uint8_t tag);   // 0x00e23ee0  lower_bound
+struct cCityPointMap {
+    cCityPointEntry* mpBegin;                              // +0x00
+    cCityPointEntry* mpEnd;                                // +0x04
+    char _pad08[0x150];
+    uint8_t mTag;                                          // +0x158
+    cCityPointEntry* FUN_00d5bd50(cCityPointEntry* pos, const cCityPointEntry* value);   // 0x00d5bd50  insert
+    cCityPoint* FUN_00d5d430(const uint32_t* key);
+};
+
 // @ 0x00d5d430
-void FUN_00d5d430(void)
-{}
+cCityPoint* cCityPointMap::FUN_00d5d430(const uint32_t* key)
+{
+    cCityPointEntry* end = mpEnd;
+    cCityPointEntry* it = (cCityPointEntry*)FUN_00e23ee0(mpBegin, end, key, mTag);
+    if (it == end || *key < it->first)
+        it = FUN_00d5bd50(it, &cCityPointEntry(*key, cCityPoint()));
+    return &it->second;
+}
 
 // @ 0x00d5d4b0
 cActionCircle_s00d5_ccf0& cActionCircle_s00d5_ccf0::operator=(const cActionCircle_s00d5_ccf0& o)

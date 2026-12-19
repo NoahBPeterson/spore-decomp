@@ -15,3 +15,4 @@ slices/s00ecfb40/s00ecfb40.cpp  ??1cEditorPage@@UAE@XZ  00ed0340  /O2 /MD /Gy /E
 slices/s00ecfb40/s00ecfb40.cpp  ?Shutdown@cEditorPage@@QAEXXZ  00ed0660  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GR-
 slices/s00ecfb40/s00ecfb40.cpp  ?HandleMessage@cEditorPage@@UAEEHPAPAX@Z  00ed01a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GR-
 slices/s00ecfb40/s00ecfb40.cpp  ??0cEditorPage@@QAE@XZ  00ed02c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GR-
+slices/s00ecfb40/s00ecfb40.cpp  ?Refresh@cVerbTrayPage@@QAEXH@Z  00ecfb40  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GR-

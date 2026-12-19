@@ -6,6 +6,7 @@
 extern "C" char g_147c2c4[];
 
 #include "game/types.h"
+#include "sse_helpers.h"
 #include "SP/cCombatant.h"
 #include "SP/cLocomotiveObject.h"
 #include "nSPBehaviorTree/behavior_stimuli.h"
@@ -7264,8 +7265,7 @@ float10 FUN_00da8960(cSPCreatureCitizen* self, int a2, int a3, int a4, behavior_
 // @ 0x00da9160
 static float g_1581224;   // squared search radius
 static float g_1581220;   // result timer
-
-float10 InitNearHutForReaction(Citizen_s00da_bdf0* self, Stimuli* stimuli, char* out)
+float10 InitNearHutForReaction(Citizen_s00da_bdf0* self, int a1, int a2, int a3, Stimuli* stimuli, char* out)
 {
     CTool* tool = (CTool*)self->GetTribe()->V_Ac();
     if (tool == 0)
@@ -7284,7 +7284,7 @@ float10 InitNearHutForReaction(Citizen_s00da_bdf0* self, Stimuli* stimuli, char*
         if (stimuli)
             ((behavior_stimuli*)stimuli)->GetAny();
         stimuli->mp08 = tool;
-        stimuli->mi18 = (int)g_1581220;
+        stimuli->mi18 = SseRoundToInt(g_1581220);
         *out = 1;
         return (float10)1;
     }
