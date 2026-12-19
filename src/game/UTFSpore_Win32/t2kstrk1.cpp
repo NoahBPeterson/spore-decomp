@@ -1098,18 +1098,50 @@ void ff_Read4Numbers(InputStream* in, uint16* out)
     }
 }
 
+// The stream byte reader as ReadLowUnsignedNumber (0x008cb450) has it inlined.
+static __forceinline uint8 ReadByteSlow_008cb450(InputStream* in)
+{
+    int error = in->ReadToRamFunc(in->nonRamID, in->tmp_ch, in->pos++, 1);
+    if (error < 0) {
+        tsi_Error(in->mem, T2K_ERR_TRANS_FAIL);
+        return 0;
+    }
+    return in->tmp_ch[0];
+}
+static __forceinline uint8 ReadByte_008cb450(InputStream* in)
+{
+    uint8 b;
+    if (in->privateBase != 0) {
+        if (in->ReadToRamFunc != 0) {
+            if (in->pos - in->posZero + 1 > in->cacheCount)
+                PrimeT2KInputStream(in);
+            uint32 pos = in->pos;
+            uint32 index = pos - in->posZero;
+            b = in->privateBase[index];
+            in->pos = pos + 1;
+        } else {
+            b = in->privateBase[in->pos++];
+        }
+    } else {
+        b = ReadByteSlow_008cb450(in);
+    }
+    return b;
+}
+
 // @ 0x008cb450
 uint32 ReadLowUnsignedNumber(InputStream* in)
 {
     uint32 acc = 0;
     int shift = 0;
+    uint8 b;
     for (;;) {
-        uint8 b = ReadUnsignedByteMacro(in);
+        b = ReadByte_008cb450(in);
         if (b < 0xf0)
-            return ((uint32)b << shift) | acc;
+            break;
         acc |= (uint32)(b - 0xf0) << shift;
         shift += 4;
     }
+    return acc | ((uint32)b << shift);
 }
 
 // @ 0x008cb5e0
