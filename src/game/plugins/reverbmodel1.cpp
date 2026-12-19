@@ -350,21 +350,21 @@ int RevObj::F_fe0(void* sys)
 namespace rw { namespace audio { namespace core {
 void __cdecl FUN_0113a4c0(void* self)
 {
-    if (!(A<float>(self, 0x28) <= 0.0f)) {
-        if (A<float>(self, 0x28) != A<float>(self, 0x158) ||
-            A<float>(self, 0x30) != A<float>(self, 0x15c) ||
-            A<float>(self, 0x38) != A<float>(self, 0x160) ||
-            A<float>(A<void*>(self, 4), 0xc0) != A<float>(self, 0x154))
-            ((RevObj*)self)->F_fe0(A<void*>(self, 4));
-        return;
+    if (A<float>(self, 0x28) <= 0.0f) {
+        if (A<float>(self, 0x158) > 0.0f) {
+            for (int i = 0; i < 6; i++) {
+                ((DelayLine*)((char*)self + 0x2b4 + i * 0x3c))->Reset(A<int>(self, 0x17c + i * 4) + 1);
+                CombFilterReset((char*)self + 0x1dc + i * 0x24);
+            }
+            for (int i = 0; i < A<u8>(self, 0x439); i++)
+                ((DelayLine*)((char*)self + 0x88 + i * 0x3c))->Reset(A<int>(self, 0x428 + i * 4));
+        }
+    } else if (A<float>(self, 0x28) != A<float>(self, 0x158) ||
+               A<float>(self, 0x30) != A<float>(self, 0x15c) ||
+               A<float>(self, 0x38) != A<float>(self, 0x160) ||
+               A<float>(A<void*>(self, 4), 0xc0) != A<float>(self, 0x154)) {
+        ((RevObj*)self)->F_fe0(A<void*>(self, 4));
     }
-    if (!(A<float>(self, 0x158) > 0.0f)) return;
-    for (int i = 0; i < 6; i++) {
-        ((DelayLine*)((char*)self + 0x2b4 + i * 0x3c))->Reset(A<int>(self, 0x17c + i * 4) + 1);
-        CombFilterReset((char*)self + 0x1dc + i * 0x24);
-    }
-    for (int i = 0; i < (int)A<u8>(self, 0x439); i++)
-        ((DelayLine*)((char*)self + 0x88 + i * 0x3c))->Reset(A<int>(self, 0x428 + i * 4));
 }
 }}}  // namespace rw::audio::core
 
