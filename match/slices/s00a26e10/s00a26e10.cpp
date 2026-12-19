@@ -273,30 +273,6 @@ bool StyleMgr::Remove(uint32_t key)
     return false;
 }
 
-// @ 0x00a273d0
-void StyleMgr::RemoveAll()
-{
-    StyleMgr* self = this;
-    void** bucket = self->mStyles.mpBuckets;
-    void* node = *bucket;
-    if (!node) {
-        bucket++;
-        node = *bucket;
-        while (!node) { bucket++; node = *bucket; }
-        node = *bucket;
-    }
-    void* end = self->mStyles.mpBuckets[self->mStyles.mnBuckets];
-    while (node != end) {
-        void* obj = ((StyleNode*)node)->value;
-        ((VFn1)VSLOT(self, 0x170))(self, obj);
-        ((VFnB)VSLOT(obj, 0x24))(obj);
-        HIter it; it.node = node; it.bucket = bucket;
-        HIter nx = self->mStyles.erase(it);
-        bucket = nx.bucket;
-        node = nx.node;
-    }
-}
-
 // ---------------------------------------------------------------------------
 // Texture instance lookup: hashtable<Key, pair<Key const, cTextureInstanceInternal*>>
 struct TexNode { uint32_t key[3]; void* value; };
@@ -786,3 +762,192 @@ void ElementVector::DoInsertValue(Element* position, const Element& value)
     }
 }
 }  // namespace port_00a27760
+
+// ---------------------------------------------------------------------------
+// 0x00a273d0: the same code as 0x00a273d0, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00a273d0 {
+struct Sound {
+    virtual void Slot00() = 0;
+    virtual void Slot01() = 0;
+    virtual void Slot02() = 0;
+    virtual void Slot03() = 0;
+    virtual void Slot04() = 0;
+    virtual void Slot05() = 0;
+    virtual void Slot06() = 0;
+    virtual void Slot07() = 0;
+    virtual void Slot08() = 0;
+    virtual int Stop() = 0;                                        // +0x24
+};
+struct Node {
+    unsigned first;
+    Sound*   second;                // +0x04
+    Node*    mpNext;                // +0x08
+};
+struct Iterator {
+    Node*  mpNode;
+    Node** mpBucket;
+    Iterator(Node* pNode, Node** pBucket) : mpNode(pNode), mpBucket(pBucket) {}
+    explicit Iterator(Node** pBucket) : mpNode(*pBucket), mpBucket(pBucket) {}
+    Iterator(const Iterator& x) : mpNode(x.mpNode), mpBucket(x.mpBucket) {}
+    void increment_bucket()
+    {
+        ++mpBucket;
+        while (*mpBucket == 0)
+            ++mpBucket;
+        mpNode = *mpBucket;
+    }
+    Node* operator->() const { return mpNode; }
+    bool operator!=(const Iterator& x) const { return mpNode != x.mpNode; }
+};
+// eastl::hash_map
+struct SoundMap {
+    int    mnHash;
+    Node** mpBucketArray;           // +0x04
+    int    mnBucketCount;           // +0x08
+    int    mnElementCount;
+    Iterator begin()
+    {
+        Iterator i(mpBucketArray);
+        if (!i.mpNode)
+            i.increment_bucket();
+        return i;
+    }
+    Iterator end() { return Iterator(mpBucketArray + mnBucketCount); }
+    static void FreeNode(Node* pNode);
+    // The body is here, as in the original template: cl then knows what the call leaves alone.
+    __declspec(noinline) Iterator erase(Iterator position)          // 0x00d2c9f0
+    {
+        Iterator itNext(position);
+        itNext.mpNode = itNext.mpNode->mpNext;
+        while (itNext.mpNode == 0)
+            itNext.mpNode = *++itNext.mpBucket;
+        Node* pNode = *position.mpBucket;
+        if (pNode == position.mpNode) {
+            *position.mpBucket = pNode->mpNext;
+        }
+        else {
+            Node* pNext = pNode->mpNext;
+            while (pNext != position.mpNode) {
+                pNode = pNext;
+                pNext = pNode->mpNext;
+            }
+            pNode->mpNext = pNext->mpNext;
+        }
+        FreeNode(position.mpNode);
+        --mnElementCount;
+        return itNext;
+    }
+};
+struct System {
+    virtual void Slot00() = 0;
+    virtual void Slot01() = 0;
+    virtual void Slot02() = 0;
+    virtual void Slot03() = 0;
+    virtual void Slot04() = 0;
+    virtual void Slot05() = 0;
+    virtual void Slot06() = 0;
+    virtual void Slot07() = 0;
+    virtual void Slot08() = 0;
+    virtual void Slot09() = 0;
+    virtual void Slot0a() = 0;
+    virtual void Slot0b() = 0;
+    virtual void Slot0c() = 0;
+    virtual void Slot0d() = 0;
+    virtual void Slot0e() = 0;
+    virtual void Slot0f() = 0;
+    virtual void Slot10() = 0;
+    virtual void Slot11() = 0;
+    virtual void Slot12() = 0;
+    virtual void Slot13() = 0;
+    virtual void Slot14() = 0;
+    virtual void Slot15() = 0;
+    virtual void Slot16() = 0;
+    virtual void Slot17() = 0;
+    virtual void Slot18() = 0;
+    virtual void Slot19() = 0;
+    virtual void Slot1a() = 0;
+    virtual void Slot1b() = 0;
+    virtual void Slot1c() = 0;
+    virtual void Slot1d() = 0;
+    virtual void Slot1e() = 0;
+    virtual void Slot1f() = 0;
+    virtual void Slot20() = 0;
+    virtual void Slot21() = 0;
+    virtual void Slot22() = 0;
+    virtual void Slot23() = 0;
+    virtual void Slot24() = 0;
+    virtual void Slot25() = 0;
+    virtual void Slot26() = 0;
+    virtual void Slot27() = 0;
+    virtual void Slot28() = 0;
+    virtual void Slot29() = 0;
+    virtual void Slot2a() = 0;
+    virtual void Slot2b() = 0;
+    virtual void Slot2c() = 0;
+    virtual void Slot2d() = 0;
+    virtual void Slot2e() = 0;
+    virtual void Slot2f() = 0;
+    virtual void Slot30() = 0;
+    virtual void Slot31() = 0;
+    virtual void Slot32() = 0;
+    virtual void Slot33() = 0;
+    virtual void Slot34() = 0;
+    virtual void Slot35() = 0;
+    virtual void Slot36() = 0;
+    virtual void Slot37() = 0;
+    virtual void Slot38() = 0;
+    virtual void Slot39() = 0;
+    virtual void Slot3a() = 0;
+    virtual void Slot3b() = 0;
+    virtual void Slot3c() = 0;
+    virtual void Slot3d() = 0;
+    virtual void Slot3e() = 0;
+    virtual void Slot3f() = 0;
+    virtual void Slot40() = 0;
+    virtual void Slot41() = 0;
+    virtual void Slot42() = 0;
+    virtual void Slot43() = 0;
+    virtual void Slot44() = 0;
+    virtual void Slot45() = 0;
+    virtual void Slot46() = 0;
+    virtual void Slot47() = 0;
+    virtual void Slot48() = 0;
+    virtual void Slot49() = 0;
+    virtual void Slot4a() = 0;
+    virtual void Slot4b() = 0;
+    virtual void Slot4c() = 0;
+    virtual void Slot4d() = 0;
+    virtual void Slot4e() = 0;
+    virtual void Slot4f() = 0;
+    virtual void Slot50() = 0;
+    virtual void Slot51() = 0;
+    virtual void Slot52() = 0;
+    virtual void Slot53() = 0;
+    virtual void Slot54() = 0;
+    virtual void Slot55() = 0;
+    virtual void Slot56() = 0;
+    virtual void Slot57() = 0;
+    virtual void Slot58() = 0;
+    virtual void Slot59() = 0;
+    virtual void Slot5a() = 0;
+    virtual void Slot5b() = 0;
+    virtual int Unregister(Sound* pSound) = 0;                     // +0x170
+    char     mnData04[0x119bb4];
+    SoundMap mSounds;               // +0x119bb8
+    void Shutdown();
+};
+
+// @ 0x00a273d0
+void System::Shutdown()
+{
+    Iterator it = mSounds.begin();
+    const Iterator itEnd = mSounds.end();
+    while (it != itEnd) {
+        Sound* const pSound = it->second;
+        Unregister(pSound);
+        pSound->Stop();
+        it = mSounds.erase(it);
+    }
+}
+}  // namespace port_00a273d0

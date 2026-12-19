@@ -685,33 +685,6 @@ class TempTraceHelperMap { public:
     bool mbHelpersReserved;                  // +0x50
     void ReleaseHelpers();
 };
-// @ 0x009255F0
-void TempTraceHelperMap::ReleaseHelpers() {
-    mMutex.Lock(&g_timeout_143dffc);
-    TempNode** pBucket = mTable.mpBucketArray;
-    TempNode* pNode = *pBucket;
-    if (!pNode) {
-        do { ++pBucket; } while (*pBucket == 0);
-        pNode = *pBucket;
-    }
-    TempNode* pEnd = mTable.mpBucketArray[mTable.mnBucketCount];
-    while (pNode != pEnd) {
-        char* h = pNode->mpHelper;
-        if (h) {
-            TraceHelperTable* t = g_01668e9c->field;
-            if (t) t->ReleaseHelper((TraceHelper*)h);
-            eadelete(h);
-        }
-        pNode = pNode->mpNext;
-        if (!pNode) {
-            do { pNode = pBucket[1]; ++pBucket; } while (!pNode);
-        }
-    }
-    mTable.DoFreeNodes(mTable.mpBucketArray, mTable.mnBucketCount);
-    mTable.mnElementCount = 0;
-    mbHelpersReserved = false;
-    mMutex.Unlock();
-}
 
 }} // namespace EA::Trace
 
@@ -772,3 +745,102 @@ void HeapString::push_back(char c) {
 }
 }
 }  // namespace port_00924c60
+
+// ---------------------------------------------------------------------------
+// 0x009255f0: the same code as 0x009255f0, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_009255f0 {
+void __cdecl operator delete(void* p);                              // 0x00f47380
+struct Helper;
+struct HelperAllocator {
+    virtual void Slot00() = 0;
+    virtual void Slot01() = 0;
+    virtual void Slot02() = 0;
+    virtual void Slot03() = 0;
+    virtual void Slot04() = 0;
+    virtual void Slot05() = 0;
+    virtual void Slot06() = 0;
+    virtual void Free(Helper* pHelper) = 0;                         // +0x1c
+};
+struct TraceManager {
+    int              mnData00[4];
+    HelperAllocator* mpAllocator;   // +0x10
+};
+extern TraceManager* gpTraceManager;                                // 0x01668e9c
+struct Helper {
+    ~Helper()
+    {
+        HelperAllocator* const p = gpTraceManager->mpAllocator;
+        if (p)
+            p->Free(this);
+    }
+};
+struct Node {
+    int     mnData00[3];
+    Helper* mpHelper;               // +0x0c
+    Node*   mpNext;                 // +0x10
+};
+struct Iterator {
+    Node*  mpNode;
+    Node** mpBucket;
+    Iterator(Node* pNode, Node** pBucket) : mpNode(pNode), mpBucket(pBucket) {}
+    explicit Iterator(Node** pBucket) : mpNode(*pBucket), mpBucket(pBucket) {}
+    void increment_bucket()
+    {
+        ++mpBucket;
+        while (*mpBucket == 0)
+            ++mpBucket;
+        mpNode = *mpBucket;
+    }
+    Iterator& operator++()
+    {
+        mpNode = mpNode->mpNext;
+        while (mpNode == 0)
+            mpNode = *++mpBucket;
+        return *this;
+    }
+    Node* operator->() const { return mpNode; }
+    bool operator!=(const Iterator& x) const { return mpNode != x.mpNode; }
+};
+// eastl::hash_map
+struct HelperTable {
+    int    mnHash;
+    Node** mpBucketArray;           // +0x04
+    int    mnBucketCount;           // +0x08
+    int    mnElementCount;          // +0x0c
+    Iterator begin()
+    {
+        Iterator i(mpBucketArray);
+        if (!i.mpNode)
+            i.increment_bucket();
+        return i;
+    }
+    Iterator end() { return Iterator(mpBucketArray + mnBucketCount); }
+    void DoFreeNodes(Node** pNodeArray, int n);                     // 0x007611f0
+    void clear()
+    {
+        DoFreeNodes(mpBucketArray, mnBucketCount);
+        mnElementCount = 0;
+    }
+};
+struct HelperMap {
+    int         mnData00[12];
+    HelperTable mHelpers;           // +0x30
+    int         mnData40[4];
+    bool        mbDirty;            // +0x50
+    void Lock(const char* pName);                                   // 0x009221b0
+    void Unlock();                                                  // 0x00922270
+    void ReleaseHelpers();
+};
+
+// @ 0x009255f0
+void HelperMap::ReleaseHelpers()
+{
+    Lock("TempTraceHelperMap");
+    for (Iterator it = mHelpers.begin(), itEnd = mHelpers.end(); it != itEnd; ++it)
+        delete it->mpHelper;
+    mHelpers.clear();
+    mbDirty = false;
+    Unlock();
+}
+}  // namespace port_009255f0

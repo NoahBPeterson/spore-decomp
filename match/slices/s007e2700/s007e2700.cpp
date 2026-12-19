@@ -60,16 +60,83 @@ struct Factory {
     int* Get(int arg);   // 0x00838320
 };
 
-// @ 0x007e2700
-void Owner::SetCurrent(int id)
-{
-    int* obj = ((Factory*)id)->Get(1);
-    int cur = ((int(__thiscall*)(void*, int))mMap->mVt[0x38 / 4])(mMap, *obj);
-    SelMap* map = mMap;
-    if (map->mCurrent != -1) {
-        SelIter it = map->mKeys.Find(map->mCurrent);
-        if (it.mpNode != map->mKeys.EndNode())
-            map->mTable[it.mpNode->mIndex].mCur = cur;
+// ---------------------------------------------------------------------------
+// 0x007e2700: the same code as 0x007e2700, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_007e2700 {
+struct Node {
+    unsigned first;
+    int      second;                // +0x04
+    Node*    mpNext;
+};
+struct Iterator {
+    Node*  mpNode;
+    Node** mpBucket;
+    explicit Iterator(Node** pBucket) : mpNode(*pBucket), mpBucket(pBucket) {}
+    Iterator(Node* pNode, Node** pBucket) : mpNode(pNode), mpBucket(pBucket) {}
+    Iterator(const Iterator& x) : mpNode(x.mpNode), mpBucket(x.mpBucket) {}
+    Node* operator->() const { return mpNode; }
+};
+static inline bool operator!=(const Iterator& a, const Iterator& b) { return a.mpNode != b.mpNode; }
+// eastl::hash_map
+struct IndexMap {
+    int    mnHash;
+    Node** mpBucketArray;           // +0x04
+    int    mnBucketCount;           // +0x08
+    __declspec(noinline) Iterator find(const unsigned& key)                             // 0x00645ed0
+    {
+        const unsigned n = key % (unsigned)mnBucketCount;
+        Node* pNode = mpBucketArray[n];
+        while (pNode && !(pNode->first == key))
+            pNode = pNode->mpNext;
+        return pNode ? Iterator(pNode, mpBucketArray + n) : Iterator(mpBucketArray[mnBucketCount], mpBucketArray + mnBucketCount);
     }
-    mMap->mCurrent = cur;
+    Iterator end() { return Iterator(mpBucketArray + mnBucketCount); }
+};
+struct Factory { int* Get(int nType); };                            // 0x00838320
+struct Entry {
+    int mnData00[19];
+    int mnCurrent;                  // +0x4c
+};
+struct Selection {
+    virtual void Slot00() = 0;
+    virtual void Slot01() = 0;
+    virtual void Slot02() = 0;
+    virtual void Slot03() = 0;
+    virtual void Slot04() = 0;
+    virtual void Slot05() = 0;
+    virtual void Slot06() = 0;
+    virtual void Slot07() = 0;
+    virtual void Slot08() = 0;
+    virtual void Slot09() = 0;
+    virtual void Slot0a() = 0;
+    virtual void Slot0b() = 0;
+    virtual void Slot0c() = 0;
+    virtual void Slot0d() = 0;
+    virtual int GetIndex(int nId) = 0;                              // +0x38
+    int      mnData04[30];
+    unsigned mnCurrent;                 // +0x7c
+    int      mnData80[9];
+    Entry*   mpEntries;             // +0xa4
+    int      mnDataA8[4];
+    IndexMap mIndices;              // +0xb8
+};
+struct Owner {
+    int        mnData00[3];
+    Selection* mpSelection;         // +0x0c
+    void SetCurrent(Factory* pFactory);
+};
+
+// @ 0x007e2700
+void Owner::SetCurrent(Factory* pFactory)
+{
+    const int* const pId = pFactory->Get(1);
+    const int nCurrent = mpSelection->GetIndex(*pId);
+    if (mpSelection->mnCurrent != (unsigned)-1) {
+        const Iterator it = mpSelection->mIndices.find(mpSelection->mnCurrent);
+        if (it != mpSelection->mIndices.end())
+            mpSelection->mpEntries[it->second].mnCurrent = nCurrent;
+    }
+    mpSelection->mnCurrent = nCurrent;
 }
+}  // namespace port_007e2700

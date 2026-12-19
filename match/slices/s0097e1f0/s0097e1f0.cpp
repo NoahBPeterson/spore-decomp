@@ -112,39 +112,6 @@ struct ImageCursorProvider {                    // EA::UTFWinControls::ImageCurs
     ImageCursorProvider();                      // 0x0097e380
 };
 
-// ---------------------------------------------------------------------------
-// @ 0x0097e1f0  EA::UTFWinControls::ImageCursorProvider::~ImageCursorProvider
-// ---------------------------------------------------------------------------
-ImageCursorProvider::~ImageCursorProvider()
-{
-    CursorWindow* p;
-
-    *(void**)this = (void*)0x014433b8;
-    *(void**)((char*)this + 4) = (void*)0x014433a0;
-    p = mpCursorWindow.mpObject;
-    if (p != 0) {
-        mpCursorWindow.mpObject = 0;
-        VCALL0(void, p, 1);
-    }
-    p = mpCursorWindow.mpObject;
-    if (p != 0) {
-        VCALL0(void, p, 1);
-    }
-    mCursorMap.DoFreeNodes(mCursorMap.mpBucketArray, mCursorMap.mnBucketCount);
-    mCursorMap.mnElementCount = 0;
-    if (mCursorMap.mnBucketCount > 1 && mCursorMap.mpBucketArray != (HNode**)mCursorMap.mpInlineBuckets) {
-        HNode** buckets = mCursorMap.mpBucketArray;
-        if (buckets >= (HNode**)mCursorMap.mpPoolBegin && buckets < (HNode**)mCursorMap.mpPoolEnd) {
-            *(HNode**)buckets = mCursorMap.mpFreeList;
-            mCursorMap.mpFreeList = (HNode*)buckets;
-        } else {
-            Del_00f47380(buckets);
-        }
-    }
-    *(void**)this = (void*)0x013eb938;
-    *(void**)((char*)this + 4) = (void*)0x013eb938;
-}
-
 // @ 0x0097e380  EA::UTFWinControls::ImageCursorProvider::ImageCursorProvider
 ImageCursorProvider::ImageCursorProvider() : mCursorMap(FixedMap::HashT(), FixedMap::PredT())
 {
@@ -760,3 +727,96 @@ void* OrnamentPool::FUN_0097e2b0(u32 arg1, u32 arg2)
 }
 }
 }  // namespace port_0097e2b0
+
+// ---------------------------------------------------------------------------
+// 0x0097e1f0: the same code as 0x0097e1f0, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_0097e1f0 {
+struct Object {
+    virtual int AddRef() = 0;
+    virtual int Release() = 0;
+};
+void __cdecl operator delete(void* p);                              // 0x00f47380
+struct ObjectRef {
+    Object* mpObject;
+    ~ObjectRef() { if (mpObject) mpObject->Release(); }
+    void Reset()
+    {
+        Object* const p = mpObject;
+        if (p) {
+            mpObject = 0;
+            p->Release();
+        }
+    }
+};
+struct Node;
+struct NodeAllocator {
+    Node** mpHead;                  // +0x1c
+    Node** mpNext;
+    Node** mpPoolBegin;             // +0x24
+    Node** mpPoolEnd;               // +0x28
+    int    mnData2c;
+    Node** mpBucketBuffer;          // +0x30
+    void deallocate(Node** p)
+    {
+        if (p != mpBucketBuffer) {
+            if (p >= mpPoolBegin && p < mpPoolEnd) {
+                *(Node***)p = mpHead;
+                mpHead = p;
+            }
+            else
+                operator delete(p);
+        }
+    }
+};
+// eastl::fixed_hash_map
+struct CursorMap {
+    int      mnHash;
+    Node**   mpBucketArray;         // +0x04
+    unsigned mnBucketCount;         // +0x08
+    unsigned mnElementCount;        // +0x0c
+    int      mnData10[3];
+    NodeAllocator mAllocator;       // +0x1c
+    char     mBuffer[0x71c];        // +0x34
+    void DoFreeNodes(Node** pNodeArray, unsigned n);                // 0x0097e030
+    void DoFreeBuckets(Node** pBucketArray, unsigned n)
+    {
+        if (n > 1)
+            mAllocator.deallocate(pBucketArray);
+    }
+    void clear()
+    {
+        DoFreeNodes(mpBucketArray, mnBucketCount);
+        mnElementCount = 0;
+    }
+    ~CursorMap()
+    {
+        clear();
+        DoFreeBuckets(mpBucketArray, mnBucketCount);
+    }
+};
+struct IProvider {
+    virtual int AddRef() = 0;
+    virtual int Release() = 0;
+    ~IProvider() {}
+};
+struct IReloadable {
+    virtual int AddRef() = 0;
+    virtual int Release() = 0;
+    ~IReloadable() {}
+};
+struct CursorProvider : IProvider, IReloadable {
+    int       mnRefCount;           // +0x08
+    CursorMap mCursors;             // +0x0c
+    ObjectRef mpCurrent;            // +0x75c
+    int AddRef();
+    int Release();
+    ~CursorProvider();
+};
+
+// @ 0x0097e1f0
+CursorProvider::~CursorProvider()
+{
+    mpCurrent.Reset();
+}
+}  // namespace port_0097e1f0

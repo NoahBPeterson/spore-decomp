@@ -486,28 +486,6 @@ int Server::ProcessQueueTimeout(uint threshold, uint maxCount, uint timeout)
     return total;
 }
 
-// ===========================================================================
-// Deque internals
-// ===========================================================================
-
-// @ 0x00883b00
-DequeIter& DequeIter::advanceBy(int n)
-{
-    unsigned int u = (unsigned int)((int)(this->cur - this->beg) + n);
-    if (u < 8) {
-        this->cur = this->cur + n;
-        return *this;
-    }
-    int d = (int)(u + 0x1000000);
-    int idx = ((d + ((d >> 31) & 7)) >> 3) - 0x200000;
-    this->arr = this->arr + idx;
-    Message* base = (Message*)this->arr[0];
-    this->beg = base;
-    this->end = (Message*)((char*)base + 0xc0);
-    this->cur = base + (int)(u - (unsigned)(idx * 8));
-    return *this;
-}
-
 // @ 0x00883d90
 DequeIter DequeIter::add(int n) const
 {
@@ -785,3 +763,39 @@ void BlkVec::Init(u32 n)
     vb->pad18 = vb->lastObj + (int)(n & 7) * 0x18;
 }
 }  // namespace port_00883f10
+
+// ---------------------------------------------------------------------------
+// 0x00883b00: the same code as 0x00883b00, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00883b00 {
+struct Item { int mnData[6]; };
+// eastl::DequeIterator
+struct DequeIterator {
+    Item*  mpCurrent;
+    Item*  mpBegin;
+    Item*  mpEnd;
+    Item** mpCurrentArrayPtr;
+    void SetSubarray(Item** pCurrentArrayPtr)
+    {
+        mpCurrentArrayPtr = pCurrentArrayPtr;
+        mpBegin = *pCurrentArrayPtr;
+        mpEnd = mpBegin + 8;
+    }
+    DequeIterator& operator+=(int n);
+};
+
+// @ 0x00883b00
+DequeIterator& DequeIterator::operator+=(int n)
+{
+    const int subarrayPosition = (int)((mpCurrent - mpBegin) + n);
+    if ((unsigned)subarrayPosition < 8u) {
+        mpCurrent += n;
+    }
+    else {
+        const int subarrayIndex = (((16777216 + subarrayPosition) / 8)) - (16777216 / 8);
+        SetSubarray(mpCurrentArrayPtr + subarrayIndex);
+        mpCurrent = mpBegin + (subarrayPosition - (subarrayIndex * 8));
+    }
+    return *this;
+}
+}  // namespace port_00883b00

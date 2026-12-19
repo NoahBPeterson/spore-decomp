@@ -258,19 +258,6 @@ struct ValueMap1 {
     int& operator[](const Key1* key);
 };
 
-// @ 0x006a8340
-int& ValueMap1::operator[](const Key1* key)
-{
-    Iter1 it = find(key);
-    if (it.mpNode != mpBucketArray[mnBucketCount])
-        return *(int*)((char*)it.mpNode + 0x10);
-
-    StrTmpC temp;
-    void* v = makeDefault(key, &temp, 0);
-    insertDefault(&it, v, 0);
-    return *(int*)((char*)it.mpNode + 0x10);
-}
-
 // eastl::hashtable<unsigned int, pair<const unsigned int, basic_string<wchar_t>>>::operator[]
 struct Key2;
 struct Iter2 {
@@ -374,3 +361,143 @@ void HTable::DoFreeNodes(Node** pBucketArray, uint32_t n)
         pBucketArray[i] = 0;
     }
 }
+
+// ---------------------------------------------------------------------------
+// 0x006a8340: the same code as 0x0091af40, for the type used here.
+// ---------------------------------------------------------------------------
+inline void* operator new(unsigned int, void* p) { return p; }
+namespace port_006a8340 {
+void* __cdecl Allocate(unsigned size, const char* name, int flags, unsigned debugFlags, const char* file, int line);  // 0x00f473a0
+void __cdecl Deallocate(void* p) throw();                                                                            // 0x00f47380
+extern const char kAllocatorName[];
+extern const char kAllocatorFile[];
+extern "C" int __cdecl strcmp(const char* a, const char* b);
+unsigned __cdecl Hash(const char* pText);
+extern char gEmptyString[2];
+extern "C" void* __cdecl memcpy(void* dest, const void* src, unsigned n);
+// eastl::string8
+struct String {
+    char* mpBegin;
+    char* mpEnd;
+    char* mpCapacity;
+    int   mAllocator;
+    __forceinline String()
+    {
+        mpBegin = gEmptyString;
+        mpEnd = mpBegin;
+        mpCapacity = mpBegin + 1;
+    }
+    String(const String& x) : mpBegin(0), mpEnd(0), mpCapacity(0)
+    {
+        RangeInitialize(x.mpBegin, x.mpEnd);
+    }
+    ~String()
+    {
+        if (mpCapacity - mpBegin > 1 && mpBegin)
+            Deallocate(mpBegin);
+    }
+    void RangeInitialize(const char* pBegin, const char* pEnd)
+    {
+        const unsigned n = (unsigned)(pEnd - pBegin);
+        AllocateSelf(n + 1);
+        memcpy(mpBegin, pBegin, n);
+        mpEnd = mpBegin + n;
+        *mpEnd = 0;
+    }
+    void AllocateSelf(unsigned n);                                                                                   // 0x00475ab0
+};
+static __forceinline unsigned GetHash(const String& s) { return Hash(s.mpBegin); }
+static __forceinline bool IsEqual(const String& a, const String& b) { return strcmp(a.mpBegin, b.mpBegin) == 0; }
+struct Pair {
+    String first;
+    int second;
+    Pair(const String& a, const int& b) : first(a), second(b) {}
+};
+struct Node {
+    Pair  mValue;
+    Node* mpNext;
+};
+struct Iterator {
+    Node*  mpNode;
+    Node** mpBucket;
+    Iterator(Node* pNode, Node** pBucket) : mpNode(pNode), mpBucket(pBucket) {}
+    Iterator(Node** pBucket) : mpNode(*pBucket), mpBucket(pBucket) {}
+    Pair* operator->() const { return &mpNode->mValue; }
+};
+struct InsertTag { bool mbValue; InsertTag(bool b) : mbValue(b) {} };
+struct InsertResult {
+    Iterator first;
+    bool     second;
+    InsertResult(const Iterator& it, bool b) : first(it), second(b) {}
+};
+struct RehashPolicy {
+    float    mfMaxLoadFactor;
+    float    mfGrowthFactor;
+    unsigned mnNextResize;
+    bool GetRehashRequired(unsigned nBucketCount, unsigned nElementCount, unsigned nElementAdd, unsigned* pNewCount) const;
+};
+// eastl::hash_map<String, int>
+struct Map {
+    int          mHash;
+    Node**       mpBucketArray;     // +0x04
+    unsigned     mnBucketCount;     // +0x08
+    unsigned     mnElementCount;    // +0x0c
+    RehashPolicy mRehashPolicy;     // +0x10
+    Iterator end() { return Iterator(mpBucketArray + mnBucketCount); }
+    Node* DoFindNode(Node* pNode, const String& key) const
+    {
+        for (; pNode; pNode = pNode->mpNext) {
+            if (IsEqual(pNode->mValue.first, key))
+                return pNode;
+        }
+        return 0;
+    }
+    Iterator find(const String& key);                                           // 0x007e2ea0
+    InsertResult DoInsertValue(const Pair& value, InsertTag tag);            // 0x006a5c50
+    __forceinline InsertResult insert(const Pair& value)
+    {
+        return DoInsertValue(value, InsertTag(false));
+    }
+    void DoRehash(unsigned nNewCount);
+    int& operator[](const String& key);
+};
+__declspec(noinline) Iterator Map::find(const String& key)
+{
+    Node** const pBucket = mpBucketArray + GetHash(key) % mnBucketCount;
+    Node* const  pNode = DoFindNode(*pBucket, key);
+    return pNode ? Iterator(pNode, pBucket) : Iterator(mpBucketArray + mnBucketCount);
+}
+// The body of the insert is here, as in the original template: cl then knows what it does with the new value.
+__declspec(noinline) InsertResult Map::DoInsertValue(const Pair& value, InsertTag)
+{
+    const unsigned nHash = GetHash(value.first);
+    unsigned       nBucket = nHash % mnBucketCount;
+    Node* const    pNode = DoFindNode(mpBucketArray[nBucket], value.first);
+    if (!pNode) {
+        unsigned   nNewCount;
+        const bool bRehash = mRehashPolicy.GetRehashRequired(mnBucketCount, mnElementCount, 1, &nNewCount);
+        Node* const pNodeNew = (Node*)Allocate(sizeof(Node), kAllocatorName, 0, 0, kAllocatorFile, 0xd1);
+        if (&pNodeNew->mValue)
+            new (&pNodeNew->mValue) Pair(value);
+        pNodeNew->mpNext = 0;
+        if (bRehash) {
+            nBucket = nHash % nNewCount;
+            DoRehash(nNewCount);
+        }
+        pNodeNew->mpNext = mpBucketArray[nBucket];
+        mpBucketArray[nBucket] = pNodeNew;
+        ++mnElementCount;
+        return InsertResult(Iterator(pNodeNew, mpBucketArray + nBucket), true);
+    }
+    return InsertResult(Iterator(pNode, mpBucketArray + nBucket), false);
+}
+
+// @ 0x006a8340
+int& Map::operator[](const String& key)
+{
+    const Iterator it = find(key);
+    if (it.mpNode != end().mpNode)
+        return it->second;
+    return insert(Pair(key, int())).first->second;
+}
+}  // namespace port_006a8340

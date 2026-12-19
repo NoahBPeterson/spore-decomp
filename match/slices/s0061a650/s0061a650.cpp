@@ -102,19 +102,6 @@ cGetAssetFeedTransaction::cGetAssetFeedTransaction(uint32_t lo, uint32_t hi)
   mFlag = 1;
 }
 
-// @ 0x0061a8b0
-cGetAssetFeedTransactionEx::cGetAssetFeedTransactionEx(uint32_t lo, uint32_t hi)
-    : cFeedTransactionBase(3, (const char*)0x013ec47c, 0), mId((uint64_t)lo | ((uint64_t)hi << 32)) {
-  ((VtblPtr*)this)->vptr = vtGetAssetFeedTransactionEx;
-  mExtra.mpBegin = 0;
-  mExtra.mpEnd = 0;
-  mExtra.mpCapacity = 0;
-  string8 tmp;
-  CtorSprintfU64(&tmp, 0, "%I64u", lo, hi);
-  mStringParam.assign(tmp.mpBegin, tmp.mpEnd);
-  mFlag = 1;
-}
-
 // @ 0x0061a970
 cEditFeedTransaction::cEditFeedTransaction(int opType)
     : mpFeed(0), mOpType(opType), mFeedURI(), mFeedDescription(), mAssetsToAdd(), mAssetsToRemove() {}
@@ -474,3 +461,65 @@ bool cTelemetryUploadTransaction::ConstructRequest(void** ppRequest) {
 }
 }  // namespace Pollen
 }  // namespace SP
+
+// ---------------------------------------------------------------------------
+// 0x0061a8b0: the same code as 0x0061a8b0, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_0061a8b0 {
+extern "C" unsigned __cdecl strlen(const char* p);
+#pragma intrinsic(strlen)
+void __cdecl operator delete(void* p);                              // 0x00f47380
+static inline unsigned CharStrlen(const char* p)
+{
+    return strlen(p);
+}
+struct CtorSprintf {};
+// eastl::string
+struct String {
+    char* mpBegin;
+    char* mpEnd;
+    char* mpCapacity;
+    int   mnAllocator;
+    String();
+    String(CtorSprintf, const char* pFormat, ...);                  // 0x00472f50
+    ~String()
+    {
+        if ((mpCapacity - mpBegin) > 1 && mpBegin)
+            operator delete(mpBegin);
+    }
+    String& assign(const char* pBegin, const char* pEnd);           // 0x00454cb0
+    String& operator=(const char* p) { return assign(p, p + CharStrlen(p)); }
+    const char* c_str() const { return mpBegin; }
+};
+struct Transaction {
+    virtual void Slot00();
+    int    mnData04[6];
+    int    mnUrl[4];                // +0x1c
+    int    mnData2c[47];
+    bool   mbReady;                 // +0xe8
+    int    mnDataEc;
+    Transaction(int nType, const char* pName, int nFlags);          // 0x00618da0
+};
+struct AssetList {
+    void* mpBegin;
+    void* mpEnd;
+    void* mpCapacity;
+    AssetList() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+};
+struct AssetFeedTransaction : Transaction {
+    __int64  mnId;                  // +0xf0
+    AssetList mAssets;              // +0xf8
+    AssetFeedTransaction(__int64 nId);
+    virtual void Slot00();
+    String& Url() { return *(String*)mnUrl; }
+};
+
+// @ 0x0061a8b0
+AssetFeedTransaction::AssetFeedTransaction(__int64 nId)
+    : Transaction(3, "AssetFeed", 0), mnId(nId)
+{
+    String url(CtorSprintf(), "asset/%lld", nId);
+    Url() = url.mpBegin;
+    mbReady = true;
+}
+}  // namespace port_0061a8b0

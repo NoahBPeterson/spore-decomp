@@ -8,3 +8,4 @@ slices/s00972e30/s00972e30.cpp  ?GetCellsInRange@SparseMatrix@@QAEHHHHHPAH@Z  00
 slices/s00972e30/s00972e30.cpp  ?ListErase@@YGPAUListIter@@PAU1@U1@1@Z  00973d10
 slices/s00972e30/s00972e30.cpp  ?ListInsertRange@@YGXPAUListNode@@UListIter@@1H@Z  00973d60
 slices/s00972e30/s00972e30.cpp  ?SetGridFlags@WinGridView@@QAEXI@Z  00973100  /O2 /MD /Gy /EHsc /TP
+slices/s00972e30/s00972e30.cpp  ?FindByValue@SparseMatrix@port_00973c30@@QAE?AUMatrixIterator@2@PAX@Z  00973c30  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

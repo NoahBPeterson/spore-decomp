@@ -619,33 +619,6 @@ u32 Submix::ConnectPrimitive(u32 id, IPrimitive* p)
 }
 
 // =================================================================================================
-// (0x00a301f0) EA::Audio::Submix::DisconnectPrimitive
-// =================================================================================================
-// @ 0x00a301f0
-void Submix::DisconnectPrimitive(u32 id, IPrimitive* p)
-{
-	PHTable& tbl = mPrimitives;
-	HTIter it;
-	((void(__thiscall*)(PHTable*, IPrimitiveNode**, u32*))FUN_00645ed0)(&tbl, (IPrimitiveNode**)&it, &id);
-
-	if (it.mpNode == (IPrimitiveNode*)tbl.mpBucketArray[tbl.mnBucketCount])
-		return;
-
-	IPrimitive* const pExisting = it.mpNode->mpValue;
-	if (pExisting != 0) {
-		IPrimitive* const pMatch =
-			(IPrimitive*)(*(void*(__thiscall**)(IPrimitive*, u32))(*(char**)pExisting + 0x0c))(pExisting, 0x4e73a43a);
-		if (pMatch != 0) {
-			(*(void(__thiscall**)(IPrimitive*, IPrimitive*))(*(char**)pMatch + 0x14))(pMatch, p);
-			return;
-		}
-	}
-	if (pExisting == p) {
-		((void(__thiscall*)(PHTable*, HTIter, HTIter*))FUN_00d2c9f0)(&tbl, it, &it);
-	}
-}
-
-// =================================================================================================
 // (0x00a30280) Submix destructor
 // =================================================================================================
 // @ 0x00a30280
@@ -720,3 +693,94 @@ Submix::Submix()
 {
 }
 }  // namespace port_00a2f960
+
+// ---------------------------------------------------------------------------
+// 0x00a301f0: the same code as 0x00a301f0, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00a301f0 {
+struct Primitive {
+    virtual void Slot00() = 0;
+    virtual void Slot01() = 0;
+    virtual void Slot02() = 0;
+    virtual void* AsInterface(unsigned nType) = 0;                   // +0x0c
+    virtual void Slot04() = 0;
+    virtual void Disconnect(Primitive* pPrimitive) = 0;             // +0x14
+};
+struct Node {
+    unsigned  first;
+    Primitive*  second;                    // +0x04
+    Node* mpNext;
+};
+struct Iterator {
+    Node*  mpNode;
+    Node** mpBucket;
+    Iterator() {}
+    explicit Iterator(Node** pBucket) : mpNode(*pBucket), mpBucket(pBucket) {}
+    Iterator(Node* pNode, Node** pBucket) : mpNode(pNode), mpBucket(pBucket) {}
+    Iterator(const Iterator& x) : mpNode(x.mpNode), mpBucket(x.mpBucket) {}
+    Node* operator->() const { return mpNode; }
+};
+static inline bool operator==(const Iterator& a, const Iterator& b) { return a.mpNode == b.mpNode; }
+static inline bool operator!=(const Iterator& a, const Iterator& b) { return a.mpNode != b.mpNode; }
+// eastl::hash_map
+struct HashMap {
+    int    mnHash;
+    Node** mpBucketArray;           // +0x04
+    int    mnBucketCount;           // +0x08
+    int    mnElementCount;          // +0x0c
+    __declspec(noinline) Iterator find(const unsigned& key)                 // 0x00645ed0
+    {
+        const unsigned n = (unsigned)key % (unsigned)mnBucketCount;
+        Node* pNode = mpBucketArray[n];
+        while (pNode && !(pNode->first == key))
+            pNode = pNode->mpNext;
+        return pNode ? Iterator(pNode, mpBucketArray + n) : Iterator(mpBucketArray[mnBucketCount], mpBucketArray + mnBucketCount);
+    }
+    Iterator end() { return Iterator(mpBucketArray + mnBucketCount); }
+    // The body is here, as in the original template: cl then knows what the call leaves alone.
+    __declspec(noinline) Iterator erase(Iterator position)          // 0x00d2c9f0
+    {
+        Iterator itNext(position);
+        itNext.mpNode = itNext.mpNode->mpNext;
+        while (itNext.mpNode == 0)
+            itNext.mpNode = *++itNext.mpBucket;
+        Node* pNode = *position.mpBucket;
+        if (pNode == position.mpNode) {
+            *position.mpBucket = pNode->mpNext;
+        }
+        else {
+            Node* pNext = pNode->mpNext;
+            while (pNext != position.mpNode) {
+                pNode = pNext;
+                pNext = pNode->mpNext;
+            }
+            pNode->mpNext = pNext->mpNext;
+        }
+        FreeNode(position.mpNode);
+        --mnElementCount;
+        return itNext;
+    }
+    static void FreeNode(Node* pNode);
+};
+struct Submix {
+    char    mnData00[0x99c];
+    HashMap mPrimitives;            // +0x99c
+    void DisconnectPrimitive(unsigned nId, Primitive* pPrimitive);
+};
+
+// @ 0x00a301f0
+void Submix::DisconnectPrimitive(unsigned nId, Primitive* pPrimitive)
+{
+    Iterator it = mPrimitives.find(nId);
+    if (it == mPrimitives.end())
+        return;
+    Primitive* const pCurrent = it->second;
+    Primitive* const pSubmix = pCurrent ? (Primitive*)pCurrent->AsInterface(0x4e73a43a) : 0;
+    if (pSubmix) {
+        pSubmix->Disconnect(pPrimitive);
+        return;
+    }
+    if (pCurrent == pPrimitive)
+        mPrimitives.erase(it);
+}
+}  // namespace port_00a301f0

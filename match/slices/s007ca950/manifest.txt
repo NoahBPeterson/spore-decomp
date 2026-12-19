@@ -8,3 +8,4 @@ slices/s007ca950/s007ca950.cpp  ??1cOption@SP@@QAE@XZ  007cb390  /O2 /MD /Gy /EH
 slices/s007ca950/s007ca950.cpp  ??$fill@PAV?$vector_map@_KV?$AutoRefCount@VcPropertyList@SP@@@EA@@U?$less@_K@eastl@@Vallocator@4@V?$vector@U?$pair@_KV?$AutoRefCount@VcPropertyList@SP@@@EA@@@eastl@@Vallocator@2@@4@@eastl@@V12@@eastl@@YAXPAV?$vector_map@_KV?$AutoRefCount@VcPropertyList@SP@@@EA@@U?$less@_K@eastl@@Vallocator@4@V?$vector@U?$pair@_KV?$AutoRefCount@VcPropertyList@SP@@@EA@@@eastl@@Vallocator@2@@4@@0@0ABV10@@Z  007cb450  /O2 /MD /Gy /EHsc /TP /GS-
 slices/s007ca950/s007ca950.cpp  ??$do_move_commit@PAUcOption@SP@@PAU12@@  007cb480  /O2 /MD /Gy /EHsc /TP /GS-
 slices/s007ca950/s007ca950.cpp  ?DoDestroyValues@?$vector@UcOption@SP@@  007cb510  /O2 /MD /Gy /EHsc /TP /GS-
+slices/s007ca950/s007ca950.cpp  ?resize@RefVector@port_007cab40@@QAEXI@Z  007cab40  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

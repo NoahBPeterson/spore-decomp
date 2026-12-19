@@ -295,32 +295,6 @@ struct cDeformBlocksEnabledCommand {
     void Execute(bool enable);
 };
 
-// @ 0x009fdf80
-void cDeformBlocksEnabledCommand::Execute(bool enable)
-{
-    void* o = p30;
-    if (!enable) {
-        if (*(float*)((char*)o + 0x1c) > g_1550b84) {
-            uint32 key = *(uint32*)((char*)o + 4);
-            uint32* n = (uint32*)((MapIdxB*)g_166c078)->insert(key);
-            n[0] = *(uint32*)((char*)o + 8);
-            *(int*)((char*)p30 + 8) = 0;
-        }
-        else {
-            *(int*)((char*)o + 8) = 0;
-        }
-        return;
-    }
-    int* q = *(int**)((char*)o + 8);
-    if (q != 0) {
-        int x = *q;
-        if (x != 0 && *(int*)(x - 4) != 0)
-            ElemFree((void*)x);
-        ElemFree(q);
-    }
-    *(int**)((char*)p30 + 8) = 0;
-}
-
 // ================================================================== @ 0x009fe010
 
 // @ 0x009fe010
@@ -686,3 +660,51 @@ bool ReadPartsCapsBinary(void* stream)
     }
     return true;
 }
+
+// ---------------------------------------------------------------------------
+// 0x009fdf80: the same code as 0x009fdf80, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_009fdf80 {
+void __cdecl operator delete(void* p);                              // 0x00f47380
+// eastl::vector
+struct Blocks {
+    int* mpBegin;
+    int* mpEnd;
+    int* mpCapacity;
+    ~Blocks()
+    {
+        if (mpBegin && mpBegin[-1])
+            operator delete(mpBegin);
+    }
+};
+struct Deform {
+    int     mnData00;
+    int     mnKey;                  // +0x04
+    Blocks* mpBlocks;               // +0x08
+    int     mnData0c[4];
+    float   mfTime;                 // +0x1c
+};
+struct BlockMap { Blocks*& operator[](const int& key); };          // 0x009fd9e0
+extern BlockMap* gpBlocks;                                          // 0x0166c078
+extern const float gfMinTime;                                       // 0x01550b84
+struct DeformCommand {
+    int     mnData00[12];
+    Deform* mpDeform;               // +0x30
+    void Execute(bool bDiscard);
+};
+
+// @ 0x009fdf80
+void DeformCommand::Execute(bool bDiscard)
+{
+    if (!bDiscard) {
+        if (mpDeform->mfTime > gfMinTime) {
+            const int nKey = mpDeform->mnKey;
+            (*gpBlocks)[nKey] = mpDeform->mpBlocks;
+        }
+    }
+    else {
+        delete mpDeform->mpBlocks;
+    }
+    mpDeform->mpBlocks = 0;
+}
+}  // namespace port_009fdf80

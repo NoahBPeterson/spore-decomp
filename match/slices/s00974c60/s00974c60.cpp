@@ -427,32 +427,6 @@ bool WinGrid::DisposeOfCellData(int col, int row, CellData** ppData, bool bDelet
 }
 
 // ===========================================================================
-// @ 0x00975e00
-// eastl::vector<int>::merge-ish helper used by the selection list.
-// ===========================================================================
-int* MergeSelection(int* pFirst1, int* pLast1, int* pFirst2, int* pLast2,
-                    int* pOut, int (*pLess)(int, int), const int** ppTable,
-                    bool bSwap)
-{
-    while (pFirst1 != pLast1 && pFirst2 != pLast2) {
-        const int* pTable = *ppTable;
-        int a = pTable[*pFirst2];
-        int b = pTable[*pFirst1];
-        int r = bSwap ? pLess(a, b) : pLess(a, b);
-        if (r < 0) {
-            *pOut = *pFirst2;
-            ++pFirst2;
-        }
-        else {
-            *pOut = *pFirst1;
-            ++pFirst1;
-        }
-        ++pOut;
-    }
-    return pOut;
-}
-
-// ===========================================================================
 // eastl::rbtree<CellData,...>::DoInsertValue
 // ===========================================================================
 CellRbtNode* RBTreeDecrement(const CellRbtNode* pNode);
@@ -769,3 +743,46 @@ bool WinGrid::ProcessCellAction(int action, unsigned arg, float a, float b, int*
 
     return true;
 }
+
+// ---------------------------------------------------------------------------
+// 0x00975e00: the same code as 0x00975e00, for the type used here.
+// ---------------------------------------------------------------------------
+extern "C" void* __cdecl memmove(void* pDest, const void* pSource, unsigned n);
+namespace port_00975e00 {
+typedef int (__cdecl *CompareFunction)(const void* pA, const void* pB);
+struct Table { const void** mpItems; };
+struct Compare {
+    CompareFunction mpFunction;
+    const Table*    mpTable;        // +0x04
+    bool            mbForward;      // +0x08
+    bool operator()(int a, int b) const
+    {
+        if (mbForward)
+            return mpFunction(mpTable->mpItems[a], mpTable->mpItems[b]) < 0;
+        return mpFunction(mpTable->mpItems[b], mpTable->mpItems[a]) < 0;
+    }
+};
+static inline int* Copy(const int* pFirst, const int* pLast, int* pDest)
+{
+    return (int*)memmove(pDest, pFirst, (unsigned)((const char*)pLast - (const char*)pFirst)) + (pLast - pFirst);
+}
+// eastl::merge
+int* __cdecl Merge(int* first1, int* last1, int* first2, int* last2, int* result, const Compare compare);
+
+// @ 0x00975e00
+int* __cdecl Merge(int* first1, int* last1, int* first2, int* last2, int* result, const Compare compare)
+{
+    while ((first1 != last1) && (first2 != last2)) {
+        if (compare(*first2, *first1)) {
+            *result = *first2;
+            ++first2;
+        }
+        else {
+            *result = *first1;
+            ++first1;
+        }
+        ++result;
+    }
+    return Copy(first2, last2, Copy(first1, last1, result));
+}
+}  // namespace port_00975e00

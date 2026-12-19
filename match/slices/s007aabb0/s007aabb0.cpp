@@ -394,12 +394,6 @@ void cTextureManager::StallFinishBackgroundLoad(cTextureAsyncInfo* pInfo)
     pLoad->Release();
 }
 
-// @ 0x007ab2f0
-extern "C" void FUN_007ab2f0(void)
-{
-    // PARTIAL: ~cTextureManager with EH frame and refcount releases.
-}
-
 // @ 0x007ab460
 bool cTextureManager::Shutdown()
 {
@@ -577,3 +571,83 @@ void LoadQueue::Update()
     }
 }
 }  // namespace port_007aba40
+
+// ---------------------------------------------------------------------------
+// 0x007ab2f0: the same code as 0x007ab2f0, for the type used here.
+// ---------------------------------------------------------------------------
+void __cdecl operator delete[](void* p) throw();                    // 0x00f47380
+namespace port_007ab2f0 {
+extern "C" long __cdecl _InterlockedIncrement(long volatile* p);
+extern "C" long __cdecl _InterlockedDecrement(long volatile* p);
+extern "C" long __cdecl _InterlockedExchangeAdd(long volatile* p, long n);
+#pragma intrinsic(_InterlockedIncrement, _InterlockedDecrement, _InterlockedExchangeAdd)
+struct Job {
+    int           mnData00[2];
+    volatile long mnRefCount;       // +0x08
+    int Release()
+    {
+        _InterlockedDecrement(&mnRefCount);
+        if (_InterlockedExchangeAdd(&mnRefCount, 0) < 1) {
+            _InterlockedIncrement(&mnRefCount);
+            return 1;
+        }
+        return _InterlockedExchangeAdd(&mnRefCount, 0);
+    }
+};
+struct JobPtr {
+    Job* mpJob;
+    ~JobPtr() { if (mpJob) mpJob->Release(); }
+};
+struct Node;
+// eastl::hash_map<Key, Texture>
+struct TextureMap {
+    int      mnHash;
+    Node**   mpBucketArray;
+    unsigned mnBucketCount;
+    unsigned mnElementCount;
+    int      mnData10[4];
+    void DoFreeNodes(Node** pBuckets, unsigned nCount) throw();     // 0x006b6570
+    void DoFreeBuckets(Node** pBuckets, unsigned nCount) { if (nCount > 1) operator delete[](pBuckets); }
+    void clear() { DoFreeNodes(mpBucketArray, mnBucketCount); mnElementCount = 0; }
+    ~TextureMap() { clear(); DoFreeBuckets(mpBucketArray, mnBucketCount); }
+};
+struct RasterMap {
+    int      mnHash;
+    Node**   mpBucketArray;
+    unsigned mnBucketCount;
+    unsigned mnElementCount;
+    int      mnData10[4];
+    void DoFreeNodes(Node** pBuckets, unsigned nCount) throw();     // 0x007611f0
+    void DoFreeBuckets(Node** pBuckets, unsigned nCount) { if (nCount > 1) operator delete[](pBuckets); }
+    void clear() { DoFreeNodes(mpBucketArray, mnBucketCount); mnElementCount = 0; }
+    ~RasterMap() { clear(); DoFreeBuckets(mpBucketArray, mnBucketCount); }
+};
+struct Mutex { int mnData[12]; ~Mutex(); };                         // 0x00922130
+struct IntrusiveList { int mnData[2]; ~IntrusiveList() throw(); };  // 0x00620230
+struct Slot { int mnData[4]; ~Slot(); };                            // 0x007aa660
+struct Cache { int mnData[8]; ~Cache() throw(); };                     // 0x0098b5e0
+struct ITextureManager { virtual ~ITextureManager() {} };
+struct RefCounted {
+    virtual ~RefCounted() {}
+    int mnRefCount;
+};
+struct TextureManager : ITextureManager, RefCounted {
+    int           mnData0c[3];
+    JobPtr        mpLoadJob;        // +0x18
+    JobPtr        mpSaveJob;
+    Mutex         mMutex;           // +0x20
+    IntrusiveList mList;            // +0x50
+    RasterMap     mRasters;         // +0x58
+    TextureMap    mTextures;        // +0x78
+    Mutex         mTextureMutex;    // +0x98
+    int           mnDataC8[4];
+    Slot          mSlots[4];        // +0xd8
+    Cache         mCache;           // +0x118
+    virtual ~TextureManager();
+};
+
+// @ 0x007ab2f0
+TextureManager::~TextureManager()
+{
+}
+}  // namespace port_007ab2f0

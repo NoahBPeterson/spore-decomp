@@ -1,2 +1,3 @@
 # source (relative to match/)   symbol   original VA   [cl flags override]
 # (no byte-exact functions in this slice yet; build flags: /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast)
+slices/s00a28120/s00a28120.cpp  ?UntrackSound@System@port_00a29000@@QAE_NPAUSound@2@@Z  00a29000  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

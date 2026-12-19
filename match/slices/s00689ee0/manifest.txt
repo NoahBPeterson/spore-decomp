@@ -5,3 +5,6 @@ slices/s00689ee0/s00689ee0.cpp  ?DoNukeSubtree@VMap@@QAEXPAUVMapNode@@@Z  0068a0
 slices/s00689ee0/s00689ee0.cpp  _FUN_0068a2e0  0068a2e0  /O2 /MD /Gy /EHsc /TP /GS-
 slices/s00689ee0/s00689ee0.cpp  ?GetCommandInfo@cCommandServer@@QAE_NIPAUWStr@@0@Z  0068a3f0  /O2 /MD /Gy /EHsc /TP /GS-
 slices/s00689ee0/s00689ee0.cpp  ?SetParameterCount@cStringCommandGenerator@@QAE_NPAUWStr@@PAIPAPAUcCommandParameterSet@@@Z  0068b000  /O2 /MD /Gy /EHsc /TP /GS-
+slices/s00689ee0/s00689ee0.cpp  ?FindCommand@CommandServer@port_0068a040@@QAEHPB_W@Z  0068a040  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+slices/s00689ee0/s00689ee0.cpp  ?UnregisterGenerator@CommandServer@port_0068abb0@@QAE_NPAUObject@2@@Z  0068abb0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+slices/s00689ee0/s00689ee0.cpp  ?SetCount@ParameterMap@port_0068a7a0@@QAEXI@Z  0068a7a0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include

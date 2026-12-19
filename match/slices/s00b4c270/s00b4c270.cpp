@@ -373,32 +373,6 @@ void Sim::fwd(int /*unused*/, uint n)
 }
 
 // ===========================================================================
-// 0x00b4c600 -- Simulator command: (key1, key2, float value).
-// ===========================================================================
-// @ 0x00b4c600
-void Sim::cmd(uint key1, uint key2, float f)
-{
-    char* s = (char*)this;
-
-    if (*(int*)(s + 0x20) == 0) {
-        FUN_00b57bf0(key1, key2, f);
-        return;
-    }
-    if (*(int*)(s + 0x20) != 1) return;
-
-    World70* w = g_167eb70;
-    Iter i1, i2;
-    w->ht58.find(&i1, &key1);
-    w->ht58.find(&i2, &key2);
-    if (i1.node == w->ht58.arr[w->ht58.count]) return;
-    if (i2.node == w->ht58.arr[w->ht58.count]) return;
-
-    key2 = FUN_00b3d700(*(uint*)(*(uint*)((char*)i1.node + 4)),
-                        *(uint*)(*(uint*)((char*)i2.node + 4)));
-    *(float*)((Recv*)&w->ht78)->FUN_00b4b880(&key2) = *(float*)&key2;
-}
-
-// ===========================================================================
 // 0x00b4c6d0 -- allocate + copy a 0x2c-byte sim node.
 // ===========================================================================
 // @ 0x00b4c6d0
@@ -822,3 +796,76 @@ void Sim::d140()
     if (hdr != 0 && *(int*)((char*)hdr - 4) != 0) FUN_00f47380(hdr);
     if (ref != 0) ((RefObj*)ref)->Release();
 }
+
+// ---------------------------------------------------------------------------
+// 0x00b4c600: the same code as 0x00b4c600, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00b4c600 {
+struct Node {
+    unsigned  first;
+    int*  second;                    // +0x04
+    Node* mpNext;
+};
+struct Iterator {
+    Node*  mpNode;
+    Node** mpBucket;
+    Iterator() {}
+    explicit Iterator(Node** pBucket) : mpNode(*pBucket), mpBucket(pBucket) {}
+    Iterator(Node* pNode, Node** pBucket) : mpNode(pNode), mpBucket(pBucket) {}
+    Node* operator->() const { return mpNode; }
+};
+static inline bool operator==(const Iterator& a, const Iterator& b) { return a.mpNode == b.mpNode; }
+static inline bool operator!=(const Iterator& a, const Iterator& b) { return a.mpNode != b.mpNode; }
+// eastl::hash_map
+struct HashMap {
+    int    mnHash;
+    Node** mpBucketArray;           // +0x04
+    int    mnBucketCount;           // +0x08
+    __declspec(noinline) Iterator find(const unsigned& key)                 // 0x00645ed0
+    {
+        const unsigned n = (unsigned)key % (unsigned)mnBucketCount;
+        Node* pNode = mpBucketArray[n];
+        while (pNode && !(pNode->first == key))
+            pNode = pNode->mpNext;
+        return pNode ? Iterator(pNode, mpBucketArray + n) : Iterator(mpBucketArray[mnBucketCount], mpBucketArray + mnBucketCount);
+    }
+    Iterator end() { return Iterator(mpBucketArray + mnBucketCount); }
+};
+int __cdecl MakePair(int a, int b);                                // 0x00b3d700
+void __cdecl SetValue(int a, int b, float fValue);        // 0x00b57bf0
+struct ValueMap { float& operator[](const int& key); };            // 0x00b4b880
+struct Simulator {
+    int      mnData00[22];
+    HashMap  mItems;                // +0x58
+    int      mnData64[5];
+    ValueMap mValues;               // +0x78
+};
+extern Simulator* gpSimulator;                                      // 0x0167eb70
+struct Command {
+    int mnData00[8];
+    int mnType;                     // +0x20
+    void Dispatch(int a, int b, float fValue);
+};
+
+// @ 0x00b4c600
+void Command::Dispatch(int a, int b, float fValue)
+{
+    switch (mnType) {
+    case 0:
+        SetValue(a, b, fValue);
+        break;
+    case 1: {
+        Simulator* const pSimulator = gpSimulator;
+        const unsigned nA = (unsigned)a;
+            const unsigned nB = (unsigned)b;
+            const Iterator itA = pSimulator->mItems.find(nA);
+        const Iterator itB = pSimulator->mItems.find(nB);
+        if (itA != pSimulator->mItems.end() && itB != pSimulator->mItems.end()) {
+            const int nPair = MakePair(*itA->second, *itB->second);
+            pSimulator->mValues[nPair] = fValue;
+        }
+        break;
+    }
+    }
+}
+}  // namespace port_00b4c600

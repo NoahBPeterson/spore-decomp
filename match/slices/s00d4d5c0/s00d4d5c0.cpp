@@ -229,88 +229,6 @@ typedef bool (__thiscall *FindPropFn)(void* self, void* a, void* b, void** out);
 typedef u8*  (__thiscall *VariantGetFn)(void* self, u32 hash);                    // vtbl[0x28]
 typedef void* (__thiscall *MakeEventFn)(void* self, const char* name, u32 sig, u32 a, u32 b); // vtbl[0x20]
 
-// ================================================================ 00d4d5c0
-// @ 0x00d4d5c0
-void cSPDramaManager::ConsumeDramaEvents(u32 eventType)
-{
-    RBNode* range[2];
-    mDramaEvents.equalRange_00d4b450(range, &eventType);
-
-    RBNode* n = range[0];
-    if (range[0] != range[1]) {
-        do {
-            cDramaEventInstanceData* ev = (cDramaEventInstanceData*)n->mValue;
-            if (ev->mbActive) {
-                void** vt = (void**)ev->m_vtbl;
-                ((RefFn)vt[0x34 / 4])(ev);
-                ev->mbActive = 0;
-
-                u32 type = ev->mType;
-                RBNode* lo = &mDramaEvents.mAnchor;
-                for (RBNode* a = mDramaEvents.mAnchor.mpNodeParent; a != 0; ) {
-                    if (type < a->mKey) { lo = a; a = a->mpNodeRight; }
-                    else a = a->mpNodeLeft;
-                }
-                RBNode* hi = &mDramaEvents.mAnchor;
-                for (RBNode* b = mDramaEvents.mAnchor.mpNodeParent; b != 0; ) {
-                    if (b->mKey < type) b = b->mpNodeLeft;
-                    else { hi = b; b = b->mpNodeRight; }
-                }
-                cDramaEventInstanceData* found = 0;
-                for (RBNode* p = hi; p != lo; p = (RBNode*)FUN_00921580(p)) {
-                    cDramaEventInstanceData* v = (cDramaEventInstanceData*)p->mValue;
-                    if (v->mbActive) { found = v; break; }
-                }
-
-                u32 bit = gDramaEventToBitArray[type];
-                if (found) mActiveDramaEventMask |= bit;
-                else       mActiveDramaEventMask &= ~bit;
-            }
-            n = (RBNode*)FUN_00921580(n);
-        } while (n != range[1]);
-    }
-}
-
-// ================================================================ 00d4d6c0
-// @ 0x00d4d6c0
-void cSPDramaManager::ConsumeAllDramaEvents()
-{
-    RBNode* end = &mDramaEvents.mAnchor;
-    RBNode* n = mDramaEvents.mAnchor.mpNodeRight;
-    if (n != end) {
-        do {
-            cDramaEventInstanceData* ev = (cDramaEventInstanceData*)n->mValue;
-            if (ev->mbActive) {
-                void** vt = (void**)ev->m_vtbl;
-                ((RefFn)vt[0x34 / 4])(ev);
-                ev->mbActive = 0;
-
-                u32 type = ev->mType;
-                RBNode* lo = &mDramaEvents.mAnchor;
-                for (RBNode* a = mDramaEvents.mAnchor.mpNodeParent; a != 0; ) {
-                    if (type < a->mKey) { lo = a; a = a->mpNodeRight; }
-                    else a = a->mpNodeLeft;
-                }
-                RBNode* hi = &mDramaEvents.mAnchor;
-                for (RBNode* b = mDramaEvents.mAnchor.mpNodeParent; b != 0; ) {
-                    if (b->mKey < type) b = b->mpNodeLeft;
-                    else { hi = b; b = b->mpNodeRight; }
-                }
-                cDramaEventInstanceData* found = 0;
-                for (RBNode* p = hi; p != lo; p = (RBNode*)FUN_00921580(p)) {
-                    cDramaEventInstanceData* v = (cDramaEventInstanceData*)p->mValue;
-                    if (v->mbActive) { found = v; break; }
-                }
-
-                u32 bit = gDramaEventToBitArray[type];
-                if (found) mActiveDramaEventMask |= bit;
-                else       mActiveDramaEventMask &= ~bit;
-            }
-            n = (RBNode*)FUN_00921580(n);
-        } while (n != end);
-    }
-}
-
 // ================================================================ 00d4d790
 // @ 0x00d4d790
 void cSPDramaManager::TriggerDramaEvent(u32 eventType, u32 unused)
@@ -764,3 +682,274 @@ void cSPDramaManager::Shutdown()
     if (mpStalkerNPC) { void* p = mpStalkerNPC; mpStalkerNPC = 0; RefRelease(p); }
     if (mpBabyTeacher) { void* p = mpBabyTeacher; mpBabyTeacher = 0; RefRelease(p); }
 }
+
+// ---------------------------------------------------------------------------
+// 0x00d4d6c0: the same code as 0x00d4d6c0, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00d4d6c0 {
+struct Node;
+Node* __cdecl RBTreeIncrement(const Node* pNode);                   // 0x00921580
+extern const unsigned gFlags[];                                     // 0x0147aef4
+struct Event {
+    virtual void Slot00() = 0;
+    virtual void Slot01() = 0;
+    virtual void Slot02() = 0;
+    virtual void Slot03() = 0;
+    virtual void Slot04() = 0;
+    virtual void Slot05() = 0;
+    virtual void Slot06() = 0;
+    virtual void Slot07() = 0;
+    virtual void Slot08() = 0;
+    virtual void Slot09() = 0;
+    virtual void Slot0a() = 0;
+    virtual void Slot0b() = 0;
+    virtual void Slot0c() = 0;
+    virtual void Finish() = 0;                                      // +0x34
+    int      mnData04[2];
+    bool     mbActive;              // +0x0c
+    int      mnData10;
+    unsigned mnType;                // +0x14
+};
+struct NodeBase {
+    Node* mpNodeRight;
+    Node* mpNodeLeft;
+    Node* mpNodeParent;
+    int   mnColor;
+};
+struct Node : NodeBase {
+    unsigned first;
+    Event*   second;                // +0x14
+};
+struct Iterator {
+    Node* mpNode;
+    Iterator() {}
+    explicit Iterator(Node* p) : mpNode(p) {}
+    Node* operator->() const { return mpNode; }
+    Iterator& operator++()
+    {
+        mpNode = RBTreeIncrement(mpNode);
+        return *this;
+    }
+};
+static inline bool operator!=(const Iterator& a, const Iterator& b) { return a.mpNode != b.mpNode; }
+struct Range {
+    Iterator first;
+    Iterator second;
+    Range(const Iterator& a, const Iterator& b) : first(a), second(b) {}
+};
+// eastl::multimap
+struct EventMap {
+    int      mnCompare;
+    NodeBase mAnchor;               // +0x04
+    int      mnData14[2];
+    Iterator begin() { return Iterator(mAnchor.mpNodeLeft); }
+    Iterator end() { return Iterator((Node*)&mAnchor); }
+    __forceinline Iterator lower_bound(const unsigned& key)
+    {
+        Node* pCurrent = mAnchor.mpNodeParent;
+        Node* pRangeEnd = (Node*)&mAnchor;
+        while (pCurrent) {
+            if (!(pCurrent->first < key)) {
+                pRangeEnd = pCurrent;
+                pCurrent = pCurrent->mpNodeLeft;
+            }
+            else
+                pCurrent = pCurrent->mpNodeRight;
+        }
+        return Iterator(pRangeEnd);
+    }
+    __forceinline Iterator upper_bound(const unsigned& key)
+    {
+        Node* pCurrent = mAnchor.mpNodeParent;
+        Node* pRangeEnd = (Node*)&mAnchor;
+        while (pCurrent) {
+            if (key < pCurrent->first) {
+                pRangeEnd = pCurrent;
+                pCurrent = pCurrent->mpNodeLeft;
+            }
+            else
+                pCurrent = pCurrent->mpNodeRight;
+        }
+        return Iterator(pRangeEnd);
+    }
+    Range equal_range(const unsigned& key) { return Range(lower_bound(key), upper_bound(key)); }
+};
+struct EventManager {
+    int      mnData00[20];
+    EventMap mEvents;               // +0x50
+    unsigned mnFlags;               // +0x6c
+    __forceinline Event* FindActive(unsigned nType)
+    {
+        Range range = mEvents.equal_range(nType);
+        while (range.first != range.second) {
+            Event* const pEvent = range.first->second;
+            if (pEvent->mbActive)
+                return pEvent;
+            ++range.first;
+        }
+        return 0;
+    }
+    __forceinline void UpdateFlag(unsigned nType)
+    {
+        const bool bActive = FindActive(nType) != 0;
+        const unsigned nFlag = gFlags[nType];
+        if (bActive)
+            mnFlags |= nFlag;
+        else
+            mnFlags &= ~nFlag;
+    }
+    __forceinline void Consume(Event* pEvent)
+    {
+        if (pEvent->mbActive) {
+            pEvent->mbActive = false;
+            pEvent->Finish();
+            UpdateFlag(pEvent->mnType);
+        }
+    }
+    void ConsumeAllEvents();
+};
+
+// @ 0x00d4d6c0
+void EventManager::ConsumeAllEvents()
+{
+    for (Iterator it = mEvents.begin(); it != mEvents.end(); ++it)
+        Consume(it->second);
+}
+}  // namespace port_00d4d6c0
+
+// ---------------------------------------------------------------------------
+// 0x00d4d5c0: the same code as 0x00d4d5c0, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00d4d5c0 {
+struct Node;
+Node* __cdecl RBTreeIncrement(const Node* pNode);                   // 0x00921580
+extern const unsigned gFlags[];                                     // 0x0147aef4
+struct Event {
+    virtual void Slot00() = 0;
+    virtual void Slot01() = 0;
+    virtual void Slot02() = 0;
+    virtual void Slot03() = 0;
+    virtual void Slot04() = 0;
+    virtual void Slot05() = 0;
+    virtual void Slot06() = 0;
+    virtual void Slot07() = 0;
+    virtual void Slot08() = 0;
+    virtual void Slot09() = 0;
+    virtual void Slot0a() = 0;
+    virtual void Slot0b() = 0;
+    virtual void Slot0c() = 0;
+    virtual void Finish() = 0;                                      // +0x34
+    int      mnData04[2];
+    bool     mbActive;              // +0x0c
+    int      mnData10;
+    unsigned mnType;                // +0x14
+};
+struct NodeBase {
+    Node* mpNodeRight;
+    Node* mpNodeLeft;
+    Node* mpNodeParent;
+    int   mnColor;
+};
+struct Node : NodeBase {
+    unsigned first;
+    Event*   second;                // +0x14
+};
+struct Iterator {
+    Node* mpNode;
+    Iterator() {}
+    explicit Iterator(Node* p) : mpNode(p) {}
+    Node* operator->() const { return mpNode; }
+    Iterator& operator++()
+    {
+        mpNode = RBTreeIncrement(mpNode);
+        return *this;
+    }
+};
+static inline bool operator!=(const Iterator& a, const Iterator& b) { return a.mpNode != b.mpNode; }
+struct Range {
+    Iterator first;
+    Iterator second;
+    Range(const Iterator& a, const Iterator& b) : first(a), second(b) {}
+};
+// eastl::multimap
+struct EventMap {
+    int      mnCompare;
+    NodeBase mAnchor;               // +0x04
+    int      mnData14[2];
+    Iterator begin() { return Iterator(mAnchor.mpNodeLeft); }
+    Iterator end() { return Iterator((Node*)&mAnchor); }
+    __forceinline Iterator lower_bound(const unsigned& key)
+    {
+        Node* pCurrent = mAnchor.mpNodeParent;
+        Node* pRangeEnd = (Node*)&mAnchor;
+        while (pCurrent) {
+            if (!(pCurrent->first < key)) {
+                pRangeEnd = pCurrent;
+                pCurrent = pCurrent->mpNodeLeft;
+            }
+            else
+                pCurrent = pCurrent->mpNodeRight;
+        }
+        return Iterator(pRangeEnd);
+    }
+    __forceinline Iterator upper_bound(const unsigned& key)
+    {
+        Node* pCurrent = mAnchor.mpNodeParent;
+        Node* pRangeEnd = (Node*)&mAnchor;
+        while (pCurrent) {
+            if (key < pCurrent->first) {
+                pRangeEnd = pCurrent;
+                pCurrent = pCurrent->mpNodeLeft;
+            }
+            else
+                pCurrent = pCurrent->mpNodeRight;
+        }
+        return Iterator(pRangeEnd);
+    }
+    __forceinline Range GetRange(const unsigned& key) { return Range(lower_bound(key), upper_bound(key)); }
+    __declspec(noinline) Range equal_range(const unsigned& key) { return Range(lower_bound(key), upper_bound(key)); }  // 0x00d4b450
+};
+struct EventManager {
+    int      mnData00[20];
+    EventMap mEvents;               // +0x50
+    unsigned mnFlags;               // +0x6c
+    __forceinline Event* FindActive(unsigned nType)
+    {
+        Range range = mEvents.GetRange(nType);
+        while (range.first != range.second) {
+            Event* const pEvent = range.first->second;
+            if (pEvent->mbActive)
+                return pEvent;
+            ++range.first;
+        }
+        return 0;
+    }
+    __forceinline void UpdateFlag(unsigned nType)
+    {
+        const bool bActive = FindActive(nType) != 0;
+        const unsigned nFlag = gFlags[nType];
+        if (bActive)
+            mnFlags |= nFlag;
+        else
+            mnFlags &= ~nFlag;
+    }
+    __forceinline void Consume(Event* pEvent)
+    {
+        if (!pEvent->mbActive)
+            return;
+        pEvent->mbActive = false;
+        pEvent->Finish();
+        const unsigned nType = pEvent->mnType;
+        UpdateFlag(nType);
+    }
+    void ConsumeEvents(int nType);
+};
+
+// @ 0x00d4d5c0
+void EventManager::ConsumeEvents(int nType)
+{
+    const Range range(mEvents.equal_range((unsigned)nType));
+    for (Iterator it = range.first; it != range.second; ++it)
+        Consume(it->second);
+}
+}  // namespace port_00d4d5c0

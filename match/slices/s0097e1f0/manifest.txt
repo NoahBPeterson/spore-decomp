@@ -24,3 +24,4 @@ slices/s0097e1f0/s0097e1f0.cpp  ?Set44@MsgBoxSub@@QAEXH@Z  0x0097eec0  /O2 /MD /
 slices/s0097e1f0/s0097e1f0.cpp  ?Set8@MsgBoxSub@@QAEXM@Z  0x0097eee0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast
 slices/s0097e1f0/s0097e1f0.cpp  ?SetDrawable@MsgBoxSub@@QAEXPAUIRef@@@Z  0x0097efa0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast
 slices/s0097e1f0/s0097e1f0.cpp  ?FUN_0097e2b0@OrnamentPool@SP@port_0097e2b0@@QAEPAXII@Z  0097e2b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
+slices/s0097e1f0/s0097e1f0.cpp  ??1CursorProvider@port_0097e1f0@@QAE@XZ  0097e1f0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

@@ -595,37 +595,6 @@ static __forceinline bool StrEqW(const uint16_t* a, const uint16_t* b)
     return *a == *b;
 }
 
-// @ 0x008fefb0
-unsigned PMap::erase(const uint16_t* const* key)
-{
-    const uint16_t* k = *key;
-    uint32_t h = HashStr(k);
-    unsigned idx = h % mBucketCount;
-    unsigned n0 = mCount;
-    HNode** slot = &mBuckets[idx];
-    if (*slot != 0) {
-        for (;;) {
-            HNode* node = *slot;
-            if (StrEqW(k, (const uint16_t*)node->p0))
-                break;
-            slot = (HNode**)&node->p8;
-            if (node->p8 == 0)
-                break;
-        }
-        while (*slot != 0) {
-            HNode* node = *slot;
-            if (!StrEqW(*key, (const uint16_t*)node->p0))
-                break;
-            *slot = (HNode*)node->p8;
-            if (node->p4)
-                node->p4->v2();
-            operator_delete__(node);
-            mCount += -1;
-        }
-    }
-    return n0 - mCount;
-}
-
 // ---------------------------------------------------------------------------
 // handler-list interface used by 008ff270
 // ---------------------------------------------------------------------------
@@ -958,3 +927,71 @@ void RCVec::InsertValue(RCObjN** pos, RCObjN** val)
     mpEnd = ne;
     mpCap = nb + newCap;
 }
+
+// ---------------------------------------------------------------------------
+// 0x008fefb0: the same code as 0x008fefb0, for the type used here.
+// ---------------------------------------------------------------------------
+void __cdecl operator delete[](void* p) throw();                    // 0x00f47380
+namespace port_008fefb0 {
+struct Object {
+    virtual void AddRef() = 0;
+    virtual void Slot04() = 0;
+    virtual void Release() = 0;     // +0x08
+};
+struct ObjectRef {
+    Object* mpObject;
+    ~ObjectRef() { if (mpObject) mpObject->Release(); }
+};
+typedef const wchar_t* Key;
+static inline unsigned Hash(const wchar_t* p)
+{
+    unsigned c, nResult = 2166136261U;
+    while ((c = (unsigned short)*p++) != 0)
+        nResult = (nResult * 16777619) ^ c;
+    return nResult;
+}
+static inline bool Equal(const wchar_t* a, const wchar_t* b)
+{
+    while (*a && *a == *b) {
+        ++a;
+        ++b;
+    }
+    return *a == *b;
+}
+struct Node {
+    Key       first;
+    ObjectRef second;
+    Node*     mpNext;               // +0x08
+};
+// eastl::hashtable
+struct ItemTable {
+    int      mnHash;
+    Node**   mpBucketArray;         // +0x04
+    unsigned mnBucketCount;         // +0x08
+    unsigned mnElementCount;        // +0x0c
+    void DoFreeNode(Node* pNode)
+    {
+        pNode->~Node();
+        operator delete[](pNode);
+    }
+    unsigned erase(const Key& k);
+};
+
+// @ 0x008fefb0
+unsigned ItemTable::erase(const Key& k)
+{
+    const unsigned c = Hash(k);
+    const unsigned n = c % mnBucketCount;
+    const unsigned nElementCountSaved = mnElementCount;
+    Node** pBucketArray = mpBucketArray + n;
+    while (*pBucketArray && !Equal(k, (*pBucketArray)->first))
+        pBucketArray = &(*pBucketArray)->mpNext;
+    while (*pBucketArray && Equal(k, (*pBucketArray)->first)) {
+        Node* const pNode = *pBucketArray;
+        *pBucketArray = pNode->mpNext;
+        DoFreeNode(pNode);
+        --mnElementCount;
+    }
+    return nElementCountSaved - mnElementCount;
+}
+}  // namespace port_008fefb0
