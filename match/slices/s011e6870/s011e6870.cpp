@@ -51,8 +51,8 @@ void  FUN_011ea910(void* dst, void* src, void* n);            // 0x011ea910
 void  FUN_011ea8f0(void* dst, int n);                         // 0x011ea8f0
 
 void  startnextrequest(void* s, u32 arg);                    // 0x011e6870
-u32   parsechunks(void* s);                                  // 0x011e6d70
-void  readcallback(void* s);                                 // 0x011e6fc0
+__declspec(noinline) u32   parsechunks(void* s);                                  // 0x011e6d70
+__declspec(noinline) void  readcallback(void* s);                                 // 0x011e6fc0
 extern "C" __declspec(noinline) void readcallback_impl(void* s);  // 0x011e6fc0 (not inlined into the thunk)
 void  FUN_011e70f0(void);                                    // 0x011e70f0
 void  restartstream(void* s, u32 arg);                       // 0x011e7100
@@ -85,35 +85,155 @@ struct StreamRequest
 {
     u32            m_id;            // +0x000
     u32            m_state;         // +0x004  1 queued, 2 reading, 3 stopped, 4 released
-    u32            m_pad8;
+    StreamRequest* m_prev;          // +0x008
     StreamRequest* m_next;          // +0x00c
     u32            m_type;          // +0x010  1: the data is in memory already
-    char           m_path[0x104];   // +0x014
-    u32            m_offset[2];     // +0x118
+    char           m_path[0x100];   // +0x014
+    char*          m_memory;        // +0x114
+    u32            m_offset[2];     // +0x118  where to read in the file, or the size of the memory
     u32            m_start;         // +0x120  where its data begins in the stream buffer
     u8             m_atEnd;         // +0x124
+    u8             m_pad125[3];
+    int (__cdecl*  m_parse)(char* data, u32 size, u32 id, u32 param, u32 type, u32 typeParam, u32* chunkSize);   // +0x128
+    u32            m_parseParam;    // +0x12c
+    u32            m_bytesRead;     // +0x130
 };
 
-// The fields of the stream used while a request is started.
+// A kind of chunk the parser knows.
+struct ChunkType
+{
+    ChunkType* m_next;
+    u32        m_type;
+    u32        m_param;
+    u32        m_output;            // which output of the stream gets these chunks, from 1
+};
+
+// One chunk of data in the stream buffer.
+struct StreamChunk
+{
+    StreamChunk* m_next;            // +0x00
+    u32          m_requestId;       // +0x04
+    u32          m_size;            // +0x08
+    char*        m_data;            // +0x0c
+    u32          m_state;           // +0x10
+    u32          m_output;          // +0x14
+
+    StreamChunk(u32 requestId, char* data, u32 size, u32 output)
+        : m_next(0), m_requestId(requestId), m_size(size), m_data(data), m_state(0), m_output(output) {}
+};
+inline void* operator new(size_t, void* p) { return p; }
+
+// A reader of the stream.
+struct StreamOutput
+{
+    StreamOutput* m_next;           // +0x00
+    u32           m_pad4[2];
+    u32           m_bytes;          // +0x0c
+    StreamChunk*  m_first;          // +0x10
+};
+
+struct ChunkList
+{
+    StreamChunk* m_head;
+    StreamChunk* m_tail;
+    u32          m_count;
+
+    __forceinline void PushBack(StreamChunk* chunk)
+    {
+        StreamChunk* const tail = m_tail;
+        chunk->m_next = 0;
+        m_tail = chunk;
+        ++m_count;
+        if (tail == 0)
+            m_head = chunk;
+        else
+            tail->m_next = chunk;
+    }
+    __forceinline void PopFront()
+    {
+        StreamChunk* const head = m_head;
+        if (head != 0) {
+            if (head == m_tail) {
+                m_head = 0;
+                m_tail = 0;
+            } else
+                m_head = head->m_next;
+            --m_count;
+            head->m_next = 0;
+        }
+    }
+};
+
 struct StreamState
 {
     u32            m_pad0;
     EAMutex        m_mutex;         // +0x004
-    u8             m_pad5[0x63];
+    u8             m_pad5[0x33];
+    ChunkType*     m_chunkTypes;    // +0x038
+    u32            m_pad3c[2];
+    StreamOutput*  m_outputs;       // +0x044
+    u32            m_pad48[2];
+    ChunkList      m_chunks;        // +0x050
+    char*          m_buffer;        // +0x05c
+    char*          m_dataStart;     // +0x060
+    char*          m_bufferEnd;     // +0x064
     u32            m_active;        // +0x068
-    u8             m_pad6c[0x18];
-    u32            m_writePos;      // +0x084
-    u32            m_readPos;       // +0x088
-    u32            m_pad8c;
+    u32            m_pad6c;
+    u32            m_priority;      // +0x070
+    int            m_lowWater;      // +0x074
+    u8             m_isLow;         // +0x078
+    int            m_bytesQueued;   // +0x07c
+    char*          m_firstUsed;     // +0x080
+    u32            m_writePos;      // +0x084  first byte not parsed yet
+    u32            m_readPos;       // +0x088  where the next bytes go
+    StreamRequest* m_firstRequest;  // +0x08c
     StreamRequest* m_current;       // +0x090
-    u8             m_pad94[0x10];
+    StreamRequest* m_lastRequest;   // +0x094
+    StreamRequest* m_freeRequests;  // +0x098
+    u32            m_pad9c[2];
     char           m_path[0x100];   // +0x0a4
     void*          m_file;          // +0x1a4
     u32            m_position[2];   // +0x1a8
     AsyncOp        m_operation;     // +0x1b0
-    u8             m_pad1b1[0x57];
+    u8             m_pad1b1[0x47];
+    __int64        m_readSize;      // +0x1f8
+    int            m_minimumRead;   // +0x200
+    u32            m_pad204;
     u32            m_memory[2];     // +0x208
 };
+#define STREAM_POSITION(stream) (*(__int64*)(stream)->m_position)
+#define REQUEST_OFFSET(request) (*(__int64*)(request)->m_offset)
+
+// Memory requests of the filesys allocator: one size/alignment pair per memory type.
+struct BaseDescriptor
+{
+    u32 m_size;
+    u32 m_alignment;
+    BaseDescriptor() : m_size(0), m_alignment(1) {}
+    BaseDescriptor(const u32& size, const u32& alignment) : m_size(size), m_alignment(alignment) {}
+};
+struct MemoryDescriptor
+{
+    BaseDescriptor m_base[4];
+    MemoryDescriptor(const u32& size, const u32& alignment) { m_base[0] = BaseDescriptor(size, alignment); }
+};
+struct MemoryResource { void* m_base[4]; };
+struct FreeResource : MemoryResource
+{
+    FreeResource(void* p) { memset(this, 0, sizeof(*this)); m_base[0] = p; }
+};
+struct IResourceAllocator
+{
+    virtual void v0();
+    virtual MemoryResource Allocate(const MemoryDescriptor& descriptor, u32 flags);   // +0x4
+    virtual void Free(const MemoryResource& resource);                                // +0x8
+};
+// The asynchronous read as it is started here: 64-bit position and size.
+struct StreamOperation
+{
+    void Begin(void* file, u32 buffer, __int64 position, __int64 size, void* callback, void* context, u32 priority);   // 0x011e8820
+};
+#define RESOURCE_ALLOCATOR ((IResourceAllocator*)g_rwFsAllocator)
 
 // ===========================================================================
 // 0x011e6870 -- startnextrequest
@@ -504,46 +624,30 @@ u32 parsechunks(void* s)
 // @ 0x011e6fc0
 void readcallback(void* s)
 {
-    char* impl = (char*)ld32(s, 0x90);
-    u8 flag;
-    u32 got;
-    u32 hi;
-
-    if (ld32(impl, 0x10) == 1) {
-        got = ld32(s, 0x1f8);
-        hi = ld32(s, 0x1fc);
-        __int64 total = (((__int64)(i32)ld32(s, 0x1ac) << 32) | ld32(s, 0x1a8)) +
-                        (((__int64)(i32)hi << 32) | got);
-        __int64 need = ((__int64)(i32)ld32(impl, 0x11c) << 32) | ld32(impl, 0x118);
-        flag = (total >= need) ? 1 : 0;
+    StreamState* const stream = (StreamState*)s;
+    StreamRequest* const request = stream->m_current;
+    __int64 size;
+    if (request->m_type == 1) {
+        size = stream->m_readSize;
+        request->m_atEnd = STREAM_POSITION(stream) + size >= REQUEST_OFFSET(request) ? 1 : 0;
     } else {
-        got = ((AsyncOp*)((char*)s + 0x1b0))->GetResultSize();
-        hi = (u32)((i32)got >> 31);
-        i32 cur = (i32)ld32(s, 0x1fc);
-        flag = ((i32)hi < cur || ((i32)hi == cur && got < ld32(s, 0x1f8))) ? 1 : 0;
+        size = (int)stream->m_operation.GetResultSize();
+        request->m_atEnd = size < stream->m_readSize ? 1 : 0;
     }
-
-    st8(impl, 0x124, flag);
-    st32(impl, 0x130, ld32(impl, 0x130) + got);
-    u32 lo2 = ld32(s, 0x1a8);
-    st32(s, 0x1a8, lo2 + got);
-    st32(s, 0x1ac, ld32(s, 0x1ac) + hi + ((lo2 + got) < lo2 ? 1u : 0u));
-    st32(s, 0x88, ld32(s, 0x88) + got);
-
-    u32 res = parsechunks(s);
-    if (ld32(impl, 4) == 4) {
-        startnextrequest(s, ld32(s, 0x70));
-        return;
-    }
-    if (res == 2 || ld8(impl, 0x124)) {
-        ((EAMutex*)((char*)s + 4))->Lock(&g_timeout_14f6558);
-        if (ld32(impl, 4) != 4)
-            st32(impl, 4, 3);
-        ((EAMutex*)((char*)s + 4))->Unlock();
-        startnextrequest(s, ld32(s, 0x70));
-    } else if (res == 1) {
-        restartstream(s, ld32(s, 0x70) - 1);
-    }
+    request->m_bytesRead += (u32)size;
+    STREAM_POSITION(stream) += size;
+    stream->m_readPos += (u32)size;
+    const u32 result = parsechunks(stream);
+    if (request->m_state == 4)
+        startnextrequest(stream, stream->m_priority);
+    else if (result == 2 || request->m_atEnd) {
+        stream->m_mutex.Lock(&g_timeout_14f6558);
+        if (request->m_state != 4)
+            request->m_state = 3;
+        stream->m_mutex.Unlock();
+        startnextrequest(stream, stream->m_priority);
+    } else if (result == 1)
+        restartstream(stream, stream->m_priority - 1);
 }
 
 // ===========================================================================
