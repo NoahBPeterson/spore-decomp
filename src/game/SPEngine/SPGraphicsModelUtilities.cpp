@@ -2665,25 +2665,64 @@ bool __cdecl CreateMeshBakeJobs(cJob** pJob, void* vecSrc, uint32_t id3, uint32_
     return true;
 }
 
-// @ 0x00757d20
-int __cdecl HasAnimatedMeshExport(cArenaResource* res)
-{
-    Arena* a = res->mData;
-    int n = (int)a->GetNumExportedObjects();
-    if (n <= 0) return 0;
-    for (int i = 0; i < n; ++i) {
-        char buf[0x38];
-        ArenaExportedObject* exported = (ArenaExportedObject*)buf;
-        memset(buf, 0, 0x18);
-        eh_vec_ctor_kd(buf + 0x18, 8, 4, (void*)FUN_006c0fa0, (void*)NoOp);
-        *(int*)(buf + 0x18) = 0;
-        *(int*)(buf + 0x1c) = 1;
-        a->GetExportedObjectByIndex((unsigned int)i, exported);
-        bool hit = (exported->typeId == 0x200af);
-        eh_vec_dtor_kd(buf + 0x18, 8, 4, (void*)NoOp);
-        if (hit) return 1;
+struct SizeAlign_00757d20 {
+    unsigned int mnSize;
+    unsigned int mnAlign;
+    SizeAlign_00757d20(unsigned int size, unsigned int align) : mnSize(size), mnAlign(align) {}
+};
+struct Descriptor_00757d20 {
+    unsigned int mnSize;
+    unsigned int mnAlign;
+    Descriptor_00757d20();    // 0x006c0fa0
+    ~Descriptor_00757d20();   // 0x00c2e4e0
+};
+struct DescriptorArray_00757d20 {
+    Descriptor_00757d20 mDescriptors[4];
+};
+struct ArenaDescriptor_00757d20 : DescriptorArray_00757d20 {
+    ArenaDescriptor_00757d20()
+    {
+        (SizeAlign_00757d20&)mDescriptors[0] = SizeAlign_00757d20(0, 1);
     }
-    return 0;
+};
+struct ResourceBase_00757d20 {
+    void* mMemory[4];
+    ResourceBase_00757d20()
+    {
+        for (int i = 0; i < 4; ++i)
+            mMemory[i] = 0;
+    }
+};
+struct TargetResource_00757d20 : ResourceBase_00757d20 {
+    TargetResource_00757d20() { mMemory[0] = 0; }
+};
+struct ExportedObject_00757d20 {
+    unsigned int mnType;
+    void* mpObject;
+    TargetResource_00757d20 mResource;
+    ArenaDescriptor_00757d20 mDescriptor;
+    ExportedObject_00757d20() : mnType(0), mpObject(0) {}
+};
+struct Arena_00757d20 {
+    int GetNumExportedObjects();   // 0x011e23a0
+    void GetExportedObjectByIndex(int index, ExportedObject_00757d20* object);   // 0x011e28e0
+};
+// @ 0x00757d20
+bool __cdecl HasAnimatedMeshExport(cArenaResource* res)
+{
+    bool found = false;
+    int i = 0;
+    Arena_00757d20* const arena = (Arena_00757d20*)res->mData;
+    const int count = arena->GetNumExportedObjects();
+    for (; i < count; ++i) {
+        ExportedObject_00757d20 object;
+        arena->GetExportedObjectByIndex(i, &object);
+        if (object.mnType == 0x200af) {
+            found = true;
+            break;
+        }
+    }
+    return found;
 }
 
 // Local thiscall alias for the C-linkage ReleaseAutoRefRange (0x0059c410); keeps
