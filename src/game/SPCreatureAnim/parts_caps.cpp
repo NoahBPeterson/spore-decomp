@@ -902,19 +902,17 @@ Elem14_s009fcdb0* get_partition_elem(Elem14_s009fcdb0* first, Elem14_s009fcdb0* 
 // @ 0x009fd620
 void partial_sort_elem(void* first, void* middle, void* last, CapCmp compare)
 {
-    CapName* f = (CapName*)first;
-    CapName* m = (CapName*)middle;
-    CapName* l = (CapName*)last;
-    make_heap_elem(f, m, compare);
-    for (CapName* i = m; i < l; ++i) {
-        if (compare(*i, *f)) {
-            CapName temp;
-            ElemInitCopyLocal(&temp, *i);
-            *i = *f;
-            adjust_heap_elem(f, 0, (int)(m - f), 0, temp, compare);
+    typedef bool (*Compare_009fd620)(const NamedValue_009fcdb0&, const NamedValue_009fcdb0&);
+    typedef void (*AdjustHeap_009fd620)(void* first, int top, int heapSize, int position, NamedValue_009fcdb0 value, CapCmp compare);
+    make_heap_elem(first, middle, compare);
+    for (NamedValue_009fcdb0* i = (NamedValue_009fcdb0*)middle; i < (NamedValue_009fcdb0*)last; ++i) {
+        if (((Compare_009fd620)compare)(*i, *(NamedValue_009fcdb0*)first)) {
+            const NamedValue_009fcdb0 temp(*i);
+            *i = *(NamedValue_009fcdb0*)first;
+            ((AdjustHeap_009fd620)adjust_heap_elem)(first, 0, (int)((NamedValue_009fcdb0*)middle - (NamedValue_009fcdb0*)first), 0, temp, compare);
         }
     }
-    sort_heap_elem(f, m, compare);
+    sort_heap_elem(first, middle, compare);
 }
 
 // @ 0x009fd950
