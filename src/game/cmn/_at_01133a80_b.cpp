@@ -1,5 +1,6 @@
 // Functions near 0x01133a80 whose own source file is not known yet.
 #include "types.h"
+#include "rw/audio/core/Collection.h"
 #include <xmmintrin.h>
 namespace EA { namespace Allocator { class ICoreAllocator; } }
 namespace rw {
@@ -27,7 +28,55 @@ public:
 
 // @ 0x01133c90  shrink: release fully-used blocks
 
+// the list operations Collection::Clear is made of (inlined in retail)
+namespace rw { namespace audio { namespace core {
+inline ListDNode* ListDStack::GetHead() const { return phead; }
+inline bool ListDStack::IsEmpty() { return phead == 0; }
+inline void ListDStack::Push(ListDNode* node)
+{
+	node->pnext = phead;
+	node->pprev = 0;
+	if (phead != 0)
+		phead->pprev = node;
+	phead = node;
+}
+inline void ListDStack::Remove(ListDNode* node)
+{
+	if (node == phead)
+		phead = phead->pnext;
+	if (node->pprev != 0)
+		node->pprev->pnext = node->pnext;
+	if (node->pnext != 0)
+		node->pnext->pprev = node->pprev;
+}
+inline Collection::ItemNode* Collection::GetNodes() const { return (ItemNode*)mUsed.GetHead(); }
+inline void Collection::RemoveNode(ItemNode* node)
+{
+	mUsed.Remove(&node->node);
+	mFree.Push(&node->node);
+	mSize--;
+}
+inline void Collection::RemoveItem(ItemHandle* handle)
+{
+	ItemNode* node = handle->pNode;
+	handle->pNode = 0;
+	node->pHandle = 0;
+	RemoveNode(node);
+}
+} } }
 // @ 0x01133e30  free every used node back to the free list
+void rw::audio::core::Collection::Clear()
+{
+	while (!mUsed.IsEmpty())
+	{
+		ItemNode* node = GetNodes();
+		if (node->pHandle != 0)
+			RemoveItem(node->pHandle);
+		else
+			RemoveNode(node);
+	}
+}
+
 
 // @ 0x01133ed0  
 

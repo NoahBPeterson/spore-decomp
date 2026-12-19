@@ -728,6 +728,7 @@ struct IconVector : IconVectorBase_s005e_7400 {
   uint32_t mAllocator;
   IconVector(unsigned int n, const uint32_t& allocator);   // 0x66aec0
   unsigned int size() const { return (unsigned int)(mpEnd - mpBegin); }
+  T& operator[](unsigned int i) { return *(mpBegin + i); }
   void clear() { erase(mpBegin, mpEnd); }
   struct RawRef { void* p; };
   void insert(T* pos, unsigned int n, const RawRef& value);   // 0x5e7400
@@ -1255,37 +1256,36 @@ bool cSPEditorVerbIconTray_s005e_7830::Update(unsigned int dt)
   bool changed = false;
   float level = 0.0f;
   float fdt = (float)dt * g_13f9428;
+  int i = 0;
   int count = (int)mVerbIcons.size();
-  for (int i = 0; i < count; ++i) {
+  for (; i < count; ++i) {
+    IconVector<AutoRefCount_s005e_7830<cSPEditorVerbIcon_s005e_7830> >& icons = mVerbIcons;
     cSPEditorVerbIcon_s005e_7830* icon = mVerbIcons.mpBegin[i].mpObject;
     if (!icon)
       continue;
     bool animated = icon->SetAnimationTime(dt);
-    float v;
-    IconData* data = mVerbIcons.mpBegin[i].mpObject->GetData();
+    IconData* data = icons.mpBegin[i].mpObject->GetData();
     IconProp_s005e_71d0* prop = data ? data->GetProperty(0x4ac90b5) : 0;
     IconPropHolder_s005e_71d0* holder = prop ? prop->mpHolder : 0;
     if (holder)
-      v = ((SP::cSPEditorVerbIcon_s005e_2470*)mVerbIcons.mpBegin[i].mpObject)->GetLevel(true) * holder->mScale;
+      level += ((SP::cSPEditorVerbIcon_s005e_2470*)icons.mpBegin[i].mpObject)->GetLevel(true) * holder->mScale;
     else
-      v = ((SP::cSPEditorVerbIcon_s005e_2470*)mVerbIcons.mpBegin[i].mpObject)->GetLevel(true);
-    level = level + v;
+      level += ((SP::cSPEditorVerbIcon_s005e_2470*)icons.mpBegin[i].mpObject)->GetLevel(true);
     changed = changed || animated;
-    if (((cSPEditorVerbIcon_s005e_1fc0*)mVerbIcons.mpBegin[i].mpObject)->GetState() == 1) {
-      mWinIconPanel->RemoveWindow(mVerbIcons.mpBegin[i].mpObject->GetWindow());
-      mVerbIcons.mpBegin[i].mpObject->LayoutShutdown();
-      mVerbIcons.mpBegin[i] = 0;
+    if (((cSPEditorVerbIcon_s005e_1fc0*)icons.mpBegin[i].mpObject)->GetState() == 1) {
+      mWinIconPanel->RemoveWindow(icons.mpBegin[i].mpObject->GetWindow());
+      mVerbIcons[i].mpObject->LayoutShutdown();
+      mVerbIcons[i] = 0;
       changed = true;
     }
   }
   if (mOverrideAggregate) {
-    if (mAnimateIcons) {
-      if (!mBaseStat.IsAtTarget())
-        mBaseStat.Advance(fdt);
-    }
-    level = mBaseStat.mCurrentValue;
+    if (mAnimateIcons && !mBaseStat.IsAtTarget())
+      mBaseStat.Advance(fdt);
+    SetLevelText(mBaseStat.mCurrentValue);
+  } else {
+    SetLevelText(level);
   }
-  SetLevelText(level);
   if (changed)
     LayoutTray();
   return changed;

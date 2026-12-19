@@ -381,20 +381,37 @@ void Vec4::DoAssignValues(E4* position, const E4& value)
     mpCapacity = nb + cap;
 }
 
+// The 0x3c-byte curve point as the reverse sees it: copy construction goes member by member,
+// assignment is the implicit block copy.
+struct CurveParams {
+    float    mValues[9];     // +0x00
+    unsigned char mFlag;     // +0x24
+    CurveParams(const CurveParams& o)
+    {
+        mValues[0] = o.mValues[0]; mValues[1] = o.mValues[1]; mValues[2] = o.mValues[2];
+        mValues[3] = o.mValues[3]; mValues[4] = o.mValues[4]; mValues[5] = o.mValues[5];
+        mValues[6] = o.mValues[6]; mValues[7] = o.mValues[7]; mValues[8] = o.mValues[8];
+        mFlag = o.mFlag;
+    }
+};
+struct CurvePoint {
+    float       mTime;       // +0x00
+    float       mX, mY, mZ;  // +0x04
+    int         mKind;       // +0x10
+    CurveParams mParams;     // +0x14
+    CurvePoint(const CurvePoint& o)
+        : mTime(o.mTime), mX(o.mX), mY(o.mY), mZ(o.mZ), mKind(o.mKind), mParams(o.mParams) {}
+};
+
 // ================================================================================================
 // 0x00ac4970 -- reverse() over 0x3c-byte elements.
 // @ 0x00ac4970
-void __cdecl reverse_4970(T3c* first, T3c* last)
+void __cdecl reverse_4970(CurvePoint* first, CurvePoint* last)
 {
-    if (first < last - 1) {
-        last -= 1;
-        do {
-            T3c tmp = *first;
-            *first = *last;
-            *last = tmp;
-            ++first;
-            --last;
-        } while (first < last);
+    for (; first < --last; ++first) {
+        CurvePoint tmp(*first);
+        *first = *last;
+        *last = tmp;
     }
 }
 

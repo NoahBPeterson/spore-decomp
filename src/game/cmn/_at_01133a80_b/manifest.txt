@@ -1,3 +1,4 @@
 # source  symbol  va  flags
 ../src/game/cmn/_at_01133a80_b.cpp  _FUN_01133f80_01133f80  01133f80  /vc71 /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/cmn/_at_01133a80_b.cpp  ?ReadBits@BitReader@@QAEIH@Z  01134a60  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/cmn/_at_01133a80_b.cpp  ?Clear@Collection@core@audio@rw@@QAEXXZ  01133e30  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include

@@ -67,6 +67,79 @@ FA_dtdCreate(const XML_Memory_Handling_Suite *ms)
   return dtdCreate(ms);
 }
 
+// dtdReset (0x009050d0) and the hash table helpers it uses, with their bodies as in the original
+// xmlparse.c: cl settles the registers of TU-static calls only when it can see the callee.
+__declspec(noinline) static void
+FA_hashTableClear(HASH_TABLE *table)
+{
+  size_t i;
+  for (i = 0; i < table->size; i++) {
+    table->mem->free_fcn(table->v[i]);
+    table->v[i] = NULL;
+  }
+  table->used = 0;
+}
+
+static __inline void
+FA_hashTableIterInit(HASH_TABLE_ITER *iter, const HASH_TABLE *table)
+{
+  iter->p = table->v;
+  iter->end = iter->p + table->size;
+}
+
+static __inline NAMED *
+FA_hashTableIterNext(HASH_TABLE_ITER *iter)
+{
+  while (iter->p != iter->end) {
+    NAMED *tem = *(iter->p)++;
+    if (tem)
+      return tem;
+  }
+  return NULL;
+}
+
+__declspec(noinline) static void
+FA_dtdReset(DTD *p, const XML_Memory_Handling_Suite *ms)
+{
+  HASH_TABLE_ITER iter;
+  FA_hashTableIterInit(&iter, &(p->elementTypes));
+  for (;;) {
+    ELEMENT_TYPE *e = (ELEMENT_TYPE *)FA_hashTableIterNext(&iter);
+    if (!e)
+      break;
+    if (e->allocDefaultAtts != 0)
+      ms->free_fcn(e->defaultAtts);
+  }
+  FA_hashTableClear(&(p->generalEntities));
+#ifdef XML_DTD
+  p->paramEntityRead = XML_FALSE;
+  FA_hashTableClear(&(p->paramEntities));
+#endif /* XML_DTD */
+  FA_hashTableClear(&(p->elementTypes));
+  FA_hashTableClear(&(p->attributeIds));
+  FA_hashTableClear(&(p->prefixes));
+  poolClear(&(p->pool));
+  poolClear(&(p->entityValuePool));
+  p->defaultPrefix.name = NULL;
+  p->defaultPrefix.binding = NULL;
+
+  p->in_eldecl = XML_FALSE;
+
+  ms->free_fcn(p->scaffIndex);
+  p->scaffIndex = NULL;
+  ms->free_fcn(p->scaffold);
+  p->scaffold = NULL;
+
+  p->scaffLevel = 0;
+  p->scaffSize = 0;
+  p->scaffCount = 0;
+  p->contentStringLen = 0;
+
+  p->keepProcessing = XML_TRUE;
+  p->hasParamEntityRefs = XML_FALSE;
+  p->standalone = XML_FALSE;
+}
+
 static int FASTCALL common(PROLOG_STATE *state, int tok);
 
 int PTRCALL prolog2(PROLOG_STATE *state, int tok, const char *ptr,
@@ -355,7 +428,7 @@ XML_ParserReset(XML_Parser parser, const XML_Char *encodingName)
   poolClear(&tempPool);
   poolClear(&temp2Pool);
   parserInit(parser, encodingName);
-  dtdReset(_dtd, &parser->m_mem);
+  FA_dtdReset(_dtd, &parser->m_mem);
   return FA_setContext(parser, g_nsValue);
 }
 

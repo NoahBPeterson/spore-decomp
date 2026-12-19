@@ -361,7 +361,7 @@ struct IWindow {
     virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23();
     virtual void s24(); virtual void s25(); virtual void s26(); virtual void s27();
     virtual void s28(); virtual void s29(); virtual void s30();
-    virtual void SetFlag(int flag, int value);             // +0x7c
+    virtual void SetFlag(int flag, bool value);             // +0x7c
     virtual void s33() ; virtual void s34(); virtual void s35(); virtual void s36();
     virtual void s37(); virtual void s38(); virtual void s39(); virtual void s40();
     virtual void s41(); virtual void s42(); virtual void s43(); virtual void s44();
@@ -547,36 +547,32 @@ bool PaletteItemUIOneClickPaint::DoMessage(void* window, void* message)
 {
     char* s = (char*)this;
     int* msg = (int*)message;
-    int zero = 0;
+    bool handled = false;
     switch (msg[2]) {
     case 7:
-        {
-            if (msg[6] != 1000)
-                break;
+        if (msg[6] == 1000) {
             IMessageServer* ms = (IMessageServer*)f_MessageServer();
-            ms->Post(0x743b6fa, s - 0xc, zero);
+            ms->Post(0x743b6fa, s - 0xc, 0);
             void* at = f_EAudioGetSystemAT();
-            unsigned r = zero;
-            if (at)
-                r = ((IEffect2*)at)->s20();
-            f_KillSetiEffects(0xa03e74b2, r);
-            float nv = (float)(g_16c7f54 == 0.0f);
-            g_16c7f54 = nv;
-            SetGlobalProperty(0x66fb5cf, nv);
-            return true;
+            f_KillSetiEffects(0xa03e74b2, at ? ((IEffect2*)at)->s20() : 0);
+            g_16c7f54 = (g_16c7f54 == 0.0f) ? 1 : 0;
+            SetGlobalProperty(0x66fb5cf, g_16c7f54);
+            handled = true;
         }
+        break;
     case 0x1b:
     case 0x1c:
         {
             cSPUILayout* lay = *(cSPUILayout**)(s + 0x18);
             void* w = lay->FindWindowByID(0x743bba8, 1);
-            if (w != (void*)zero) {
+            if (w != 0) {
                 ((IWindow*)w)->SetFlag(1, msg[2] == 0x1b);
-                return true;
+                handled = true;
             }
         }
+        break;
     }
-    return false;
+    return handled;
 }
 
 // @ 0x00f0cad0

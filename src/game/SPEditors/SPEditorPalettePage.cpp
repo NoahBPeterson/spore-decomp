@@ -226,6 +226,9 @@ class cSPPalettePage_s005c_7500 : public cSPPalettePageBase_s005c_7500 {
   void ProcessPagePart(const EA::ResourceMan::Key_s005c_7500& pageName,
                        const EA::ResourceMan::Key_s005c_7500& moduleName,
                        uint32_t thumbnailGroupID);  // 0x005c7ff0
+  bool CommonInit(const EA::ResourceMan::Key_s005c_7500& key, uint32_t flags);  // 0x005c85d0
+  bool Init(const EA::ResourceMan::Key_s005c_7500& key, uint32_t groupID, uint32_t overrideGroupID,
+            uint32_t flags, int field10);  // 0x005c8ad0
 
   bool mBool2c;                // +0x2c
   bool mBool2d;                // +0x2d
@@ -403,11 +406,53 @@ bool cSPPalettePage::CommonInit(EA::ResourceMan::Key const& key)
   return false;
 }
 
+struct PageKeyFilter_s005c {          // the resource manager's key filter: any instance, one type, one group
+  const void* vptr;
+  uint32_t mInstance;
+  uint32_t mGroup;
+  uint32_t mType;
+  uint32_t mExtra;
+};
+struct PageKeyVector_s005c {
+  EA::ResourceMan::Key_s005c_7500* mpBegin;
+  EA::ResourceMan::Key_s005c_7500* mpEnd;
+  EA::ResourceMan::Key_s005c_7500* mpCapacity;
+  uint32_t mAllocator[2];
+  PageKeyVector_s005c() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+  ~PageKeyVector_s005c() { if (mpBegin && ((int*)mpBegin)[-1]) operator delete[](mpBegin); }
+};
+struct IKeySource_s005c {
+  PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8) PV(9) PV(10) PV(11) PV(12) PV(13)
+  virtual void ListKeys(PageKeyVector_s005c* out, const PageKeyFilter_s005c* filter, int unused);  // +0x38
+};
+IKeySource_s005c* GetKeySource_s005c();   // 0x008de1a0
+extern "C" char g_13eb898[];   // 0x013eb898 vtable of the key filter
+extern "C" char g_13eb394[];   // 0x013eb394 vtable of the filter's base
 // @ 0x005c8ad0
-bool cSPPalettePage::Init(EA::ResourceMan::Key const& key, unsigned int b, unsigned int c)
+bool SP::cSPPalettePage_s005c_7500::Init(const EA::ResourceMan::Key_s005c_7500& key, uint32_t groupID,
+                                         uint32_t overrideGroupID, uint32_t flags, int field10)
 {
-  (void)key;
-  (void)b;
-  (void)c;
+  if (CommonInit(key, flags)) {
+    mField10 = field10;
+    IKeySource_s005c* source = GetKeySource_s005c();
+    PageKeyVector_s005c parts;
+    PageKeyFilter_s005c filter;
+    filter.vptr = g_13eb898;
+    filter.mInstance = 0xffffffff;
+    filter.mGroup = key.mGroup;
+    filter.mType = 0xb1b104;
+    filter.mExtra = 0xffffffff;
+    filter.mGroup = (filter.mGroup & 0xff00ff) | 0x40006d00;
+    source->ListKeys(&parts, &filter, 0);
+    const EA::ResourceMan::Key_s005c_7500* it = parts.mpBegin;
+    const EA::ResourceMan::Key_s005c_7500* end = parts.mpEnd;
+    flags = (!mBool2c && overrideGroupID != 0) ? overrideGroupID : groupID;
+    while (it != end) {
+      ProcessPagePart(key, *it, flags);
+      ++it;
+    }
+    filter.vptr = g_13eb394;
+    return true;
+  }
   return false;
 }

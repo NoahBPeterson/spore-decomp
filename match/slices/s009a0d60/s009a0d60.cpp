@@ -683,25 +683,27 @@ SlotObj* SlotObj::CopyAssign(const SlotObj* o) {
   return this;
 }
 
+struct SlotTail {
+  float mV0, mV1, mV2, mV3, mV4, mV5, mV6;
+  FVec  mList;
+};
+
 // ===========================================================================
 // @ 0x009a1960  destroy a slot range, returning dest advanced
 // ===========================================================================
-int FUN_009a1960(SlotObj* first, SlotObj* last, int dest) {
-  if (first != last) {
-    do {
-      first->mState = 0;
-      first->mV0 = 0.0f; first->mV1 = 0.0f; first->mV2 = 0.0f;
-      first->mV3 = 0.0f; first->mV4 = 0.0f; first->mV5 = 0.0f;
-      first->mV6 = g_one;
-      int* lastp = first->mList.mpEnd;
-      int* firstp = first->mList.mpBegin;
-      memcpy(firstp, lastp, (char*)first->mList.mpEnd - (char*)lastp);
-      first->mList.mpEnd = first->mList.mpEnd - (lastp - firstp);
-      int* p = first->mList.mpBegin;
-      if (p != 0 && p[-1] != 0) operator_delete(p);
-      dest += 0x1f0;
-      ++first;
-    } while (first != last);
+SlotObj* FUN_009a1960(SlotObj* first, SlotObj* last, SlotObj* dest) {
+  for (; first != last; ++first, ++dest) {
+    first->mState = 0;
+    SlotTail* t = (SlotTail*)&first->mV0;
+    t->mV0 = 0.0f; t->mV1 = 0.0f; t->mV2 = 0.0f;
+    t->mV3 = 0.0f; t->mV4 = 0.0f; t->mV5 = 0.0f;
+    t->mV6 = g_one;
+    int* lastp = t->mList.mpEnd;
+    int* firstp = t->mList.mpBegin;
+    memcpy(firstp, lastp, (char*)t->mList.mpEnd - (char*)lastp);
+    t->mList.mpEnd -= (lastp - firstp);
+    int* p = first->mList.mpBegin;
+    if (p != 0 && p[-1] != 0) operator_delete(p);
   }
   return dest;
 }
