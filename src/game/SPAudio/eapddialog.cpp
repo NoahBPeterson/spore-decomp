@@ -402,33 +402,38 @@ t_gfxstub_s00a4_b3a0* gGfxstubList = 0;             // 0x01675494  (head of the 
 namespace EA {
 namespace Audio {
 namespace Eapd {
+static __forceinline void gfxstub_offlist_00a4c170(t_gfxstub_s00a4_b3a0* x)
+{
+    if (gGfxstubList == x) {
+        gGfxstubList = x->gs_next;
+    } else {
+        t_gfxstub_s00a4_b3a0* y2 = gGfxstubList->gs_next;
+        t_gfxstub_s00a4_b3a0* y1 = gGfxstubList;
+        while (y2 != 0) {
+            if (y2 == x) {
+                y1->gs_next = y2->gs_next;
+                break;
+            }
+            y1 = y2;
+            y2 = y2->gs_next;
+        }
+    }
+}
+static __forceinline t_gfxstub_s00a4_b3a0* Find_00a4c170(t_gfxstub_s00a4_b3a0* y, void* key)
+{
+    for (; y != 0; y = y->gs_next) {
+        if (*(void**)((char*)y + 8) == key)
+            return y;
+    }
+    return 0;
+}
 void gfxstub_deleteforkey(void * key)
 {
-    for (;;) {
-        t_gfxstub_s00a4_b3a0* head = gGfxstubList;
-        if (head == 0)
-            return;
-        while (*(void**)((char*)head + 8) != key) {
-            head = head->gs_next;
-            if (head == 0)
-                return;
-        }
-        sys_gui("pdtk_gfxstub_delete .gfxstub%lx\n", (unsigned int)(uint32_t)(size_t)head);
-        *(uint32_t*)((char*)head + 4) = 0;
-        if (gGfxstubList == head) {
-            gGfxstubList = head->gs_next;
-        } else {
-            t_gfxstub_s00a4_b3a0* q = gGfxstubList;
-            t_gfxstub_s00a4_b3a0* n = q->gs_next;
-            while (n != 0) {
-                if (n == head) {
-                    q->gs_next = n->gs_next;
-                    break;
-                }
-                q = n;
-                n = n->gs_next;
-            }
-        }
+    t_gfxstub_s00a4_b3a0* y;
+    while ((y = Find_00a4c170(gGfxstubList, key)) != 0) {
+        sys_gui("pdtk_gfxstub_delete .gfxstub%lx\n", (unsigned int)(uint32_t)(size_t)y);
+        *(uint32_t*)((char*)y + 4) = 0;
+        gfxstub_offlist_00a4c170(y);
     }
 }
 }

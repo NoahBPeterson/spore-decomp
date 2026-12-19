@@ -12,3 +12,4 @@
 ../src/game/SPAudio/eapddialog.cpp  ?gfxstub_setup@Eapd@Audio@EA@@YA_NXZ  00a4c560  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/eapddialog.cpp  ?x_gui_setup@Eapd@Audio@EA@@YA_NXZ  00a4c610  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/eapddialog.cpp  ?gfxstub_new@Eapd@Audio@EA@@YAXPAPAV_class@123@PAXPBD@Z  00a4c470  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/eapddialog.cpp  ?gfxstub_deleteforkey@Eapd@Audio@EA@@YAXPAX@Z  00a4c170  /O2 /MD /Gy /TP /Isrc/game/include /arch:SSE /fp:fast /EHsc /GS-
