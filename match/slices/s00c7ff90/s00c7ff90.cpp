@@ -88,11 +88,6 @@ void __thiscall cSimPlanetLowLOD::FUN_00c80180()
 {
 }
 
-// @ 0xc805b0 SP::cSimPlanetLowLOD::FUN_00c805b0
-void __thiscall cSimPlanetLowLOD::FUN_00c805b0()
-{
-}
-
 // @ 0xc80680 SP::cSimPlanetLowLOD::FUN_00c80680
 void __thiscall cSimPlanetLowLOD::FUN_00c80680()
 {
@@ -130,3 +125,59 @@ bool __thiscall cSimPlanetLowLOD::AddPlantSpecies(tSpeciesKey* pKey)
 void __thiscall cSimPlanetLowLOD::FUN_00c80a80()
 {
 }
+
+// ---------------------------------------------------------------------------
+// 0x00c805b0: the same code as 0x00c805b0, for the type used here.
+// ---------------------------------------------------------------------------
+inline void* operator new(unsigned int, void* p) { return p; }
+namespace port_00c805b0 {
+void __cdecl operator delete[](void* p) throw();                    // 0x00f47380
+struct QuadInfo { int mnLevel; };
+struct Quad {
+    int       mnFace, mnX, mnY;
+    QuadInfo* mpInfo;
+};
+Quad* __cdecl copy(Quad* pFirst, Quad* pLast, Quad* pDest);         // 0x00705250
+struct QuadVector {
+    Quad* mpBegin;
+    Quad* mpEnd;
+    Quad* mpCapacity;
+    int   mnAllocator[2];
+    QuadVector() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    ~QuadVector() { if (mpBegin && ((int*)mpBegin)[-1]) operator delete[](mpBegin); }
+    Quad* begin() { return mpBegin; }
+    Quad* end() { return mpEnd; }
+    Quad* erase(Quad* pFirst, Quad* pLast)
+    {
+        copy(pLast, mpEnd, pFirst);
+        mpEnd -= (pLast - pFirst);
+        return pFirst;
+    }
+    void clear() { erase(mpBegin, mpEnd); }
+    void DoInsertValue(Quad* pPosition, const Quad& value);         // 0x00c19d10
+    void push_back(const Quad& value)
+    {
+        if (mpEnd < mpCapacity)
+            ::new (mpEnd++) Quad(value);
+        else
+            DoInsertValue(mpEnd, value);
+    }
+};
+struct PlanetLowLOD {
+    __declspec(noalias) void Collect(int nView, QuadVector& quads);                     // 0x00c80180
+    void FindVisible(int nView, QuadVector& quads, bool bFine);
+};
+
+// @ 0x00c805b0
+void PlanetLowLOD::FindVisible(int nView, QuadVector& quads, bool bFine)
+{
+    quads.clear();
+    QuadVector found;
+    Collect(nView, found);
+    const int nMinLevel = bFine ? 2 : 3;
+    for (Quad *it = found.begin(), *itEnd = found.end(); it != itEnd; ++it) {
+        if (it->mpInfo->mnLevel >= nMinLevel)
+            quads.push_back(*it);
+    }
+}
+}  // namespace port_00c805b0

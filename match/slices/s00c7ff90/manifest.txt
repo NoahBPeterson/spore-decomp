@@ -1,2 +1,3 @@
 
 slices/s00c7ff90/s00c7ff90_lift.cpp  @FUN_00c7ff90@8  00c7ff90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
+slices/s00c7ff90/s00c7ff90.cpp  ?FindVisible@PlanetLowLOD@port_00c805b0@@QAEXHAAUQuadVector@2@_N@Z  00c805b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
