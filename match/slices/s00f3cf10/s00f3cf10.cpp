@@ -214,6 +214,12 @@ void cSec3::FUN_00f3d210() {
 }
 
 // ---------------------------------------------------------------------------
+// The image manager, seen as the object whose slot +0x1c looks an image up by its key.
+struct ImageSource {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18();
+    virtual void* GetImage(ResKey key, int flags);           // +0x1c
+};
 // @ 0x00f3d260  (resource key -> UI image resource registration)
 // ---------------------------------------------------------------------------
 struct ResListNode { ResListNode* next; ResListNode* prev; void* data; };
@@ -319,30 +325,27 @@ void cSec3::FUN_00f3d3e0(int a1, ResKey* key, int* out) {
 // ---------------------------------------------------------------------------
 // @ 0x00f3d5d0
 // ---------------------------------------------------------------------------
-void __stdcall FUN_00f3d5d0(int a1, ResKey* key, int* out) {
-    void* mgr = FUN_00ResMan_GetManager();
-    SP_GetSaveArea(0x86ca01c9);
-    KeyGen* kg = *(KeyGen**)(g_16c7aa4 + 0xd8);
-    int n = kg->FUN_00f04060();
-    for (int i = 0; i < n; i++) {
-        ResKey k;
-        k.a = key->a;
-        k.b = 0x2f7d0004;
-        k.c = ((key->c ^ (i - 0x9c)) & 0xff) ^ key->c;
-        g_DefaultCreateNameFromKey(&k, out, mgr, kg, a1);
-        VFN(mgr, 0x80, void, (void*, ResKey*, int))(mgr, &k, *out);
-        ResKey t = { 0, 0, 0 };
-        kg->FUN_00f03ff0(i, &t, 0);
-        void* m = FUN_0067dd60();
-        void* img = VFN(m, 0x1c, void*, (void*, int, int, int, int))(m, t.a, t.b, t.c, 0);
-        FUN_00f3d260(img, &k);
-        k.c = ((key->c ^ (i - 0x38)) & 0xff) ^ key->c;
-        g_DefaultCreateNameFromKey(&k, out, mgr, kg, a1);
-        VFN(mgr, 0x80, void, (void*, ResKey*, int))(mgr, &k, *out);
-        kg->FUN_00f03ff0(i, &t, 1);
-        void* m2 = FUN_0067dd60();
-        void* img2 = VFN(m2, 0x1c, void*, (void*, int, int, int, int))(m2, t.a, t.b, t.c, 0);
-        FUN_00f3d260(img2, &k);
+void __stdcall FUN_00f3d5d0(int a1, ResKey* key, int* out)
+{
+    void* const manager = FUN_00ResMan_GetManager();
+    void* const area = SP_GetSaveArea(0x86ca01c9);
+    KeyGen* const images = *(KeyGen**)(g_16c7aa4 + 0xd8);
+    for (int i = 0, count = images->FUN_00f04060(); i < count; ++i) {
+        ResKey name = *key;
+        name.b = 0x2f7d0004;
+        name.c = (key->c & ~0xff) | ((i - 0x9c) & 0xff);
+        g_DefaultCreateNameFromKey(&name, out, manager, area, a1);
+        VFN(manager, 0x80, void, (void*, ResKey*, int))(manager, &name, *out);
+        ResKey image = { 0, 0, 0 };
+        images->FUN_00f03ff0(i, &image, 0);
+        void* const first = ((ImageSource*)FUN_0067dd60())->GetImage(image, 0);
+        FUN_00f3d260(first, &name);
+        name.c = (key->c & ~0xff) | ((i - 0x38) & 0xff);
+        g_DefaultCreateNameFromKey(&name, out, manager, area, a1);
+        VFN(manager, 0x80, void, (void*, ResKey*, int))(manager, &name, *out);
+        images->FUN_00f03ff0(i, &image, 1);
+        void* const second = ((ImageSource*)FUN_0067dd60())->GetImage(image, 0);
+        FUN_00f3d260(second, &name);
     }
 }
 
