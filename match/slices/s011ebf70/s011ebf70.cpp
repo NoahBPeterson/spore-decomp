@@ -526,61 +526,62 @@ int ThreadObj::condWait(Mutex* m, unsigned int* timeout)
 // @ 0x011ec4e0
 char ThreadObj::condSignal(char all)
 {
-    Mutex* mu = (Mutex*)((char*)this + 0x2c);
-    if (mu->Lock(&g_014f70f8) < 0) return 0;
-    int c = 1;
-    if (this->mField4 != 0)
+    Mutex* const mutex = (Mutex*)((char*)this + 0x2c);
+    if (mutex->Lock(&g_014f70f8) < 0)
+        return 0;
+    int count;
+    if (mField4 != 0)
     {
-        int t = _InterlockedExchangeAdd((volatile long*)this, 0);
-        if (t == 0)
+        if (_InterlockedExchangeAdd((volatile long*)this, 0) == 0)
         {
-            mu->Unlock();
+            mutex->Unlock();
             return 1;
         }
         if (all)
         {
-            c = t;
-            this->mField4 = this->mField4 + t;
+            count = _InterlockedExchangeAdd((volatile long*)this, 0);
+            mField4 += count;
             _InterlockedExchange((volatile long*)this, 0);
         }
         else
         {
-            this->mField4 = this->mField4 + 1;
-            _InterlockedExchangeAdd((volatile long*)this, -1);
+            count = 1;
+            ++mField4;
+            _InterlockedDecrement((volatile long*)this);
+        }
+    }
+    else if (_InterlockedExchangeAdd((volatile long*)this, 0) > mField8)
+    {
+        if (((Semaphore*)((char*)this + 0x1c))->Wait(&g_014f70f8) == -1)
+        {
+            mutex->Unlock();
+            return 0;
+        }
+        if (mField8 != 0)
+        {
+            _InterlockedExchangeAdd((volatile long*)this, -mField8);
+            mField8 = 0;
+        }
+        if (all)
+        {
+            count = _InterlockedExchangeAdd((volatile long*)this, 0);
+            mField4 = count;
+            _InterlockedExchange((volatile long*)this, 0);
+        }
+        else
+        {
+            count = 1;
+            mField4 = 1;
+            _InterlockedDecrement((volatile long*)this);
         }
     }
     else
     {
-        int t = _InterlockedExchangeAdd((volatile long*)this, 0);
-        if (t <= this->mField8)
-        {
-            mu->Unlock();
-            return 1;
-        }
-        if (((Semaphore*)((char*)this + 0x1c))->Wait(&g_014f70f8) == -1)
-        {
-            mu->Unlock();
-            return 0;
-        }
-        if (this->mField8 != 0)
-        {
-            _InterlockedExchangeAdd((volatile long*)this, -this->mField8);
-            this->mField8 = 0;
-        }
-        if (all)
-        {
-            c = _InterlockedExchangeAdd((volatile long*)this, 0);
-            this->mField4 = c;
-            _InterlockedExchange((volatile long*)this, 0);
-        }
-        else
-        {
-            this->mField4 = 1;
-            _InterlockedExchangeAdd((volatile long*)this, -1);
-        }
+        mutex->Unlock();
+        return 1;
     }
-    mu->Unlock();
-    ((Semaphore*)((char*)this + 0x0c))->Post(c);
+    mutex->Unlock();
+    ((Semaphore*)((char*)this + 0x0c))->Post(count);
     return 1;
 }
 
