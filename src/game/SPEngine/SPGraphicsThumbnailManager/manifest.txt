@@ -44,3 +44,4 @@
 ../src/game/SPEngine/SPGraphicsThumbnailManager.cpp  ?SphericalFromCartesian@@YAXURenderVec3@@PAM11@Z  007b2600  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsThumbnailManager.cpp  ??0PixelJob_007b4e10@@QAE@HHPBXHH@Z  007b4e10  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsThumbnailManager.cpp  ?Run@RtJobB@@QAEXXZ  007b63b0  /O2 /MD /Gy /TP /EHsc /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsThumbnailManager.cpp  ?Run@RtJobA@@QAEXXZ  007b6010  /O2 /MD /Gy /TP /EHsc /GS- /Isrc/game/include
