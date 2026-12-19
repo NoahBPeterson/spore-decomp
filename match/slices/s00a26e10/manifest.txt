@@ -4,3 +4,4 @@ slices/s00a26e10/s00a26e10.cpp  ?DoFreeNodes@SubTable@@QAEXPAPAUSubNode@@I@Z  00
 slices/s00a26e10/s00a26e10.cpp  ??_GPropList@@UAEPAXI@Z  00a27110  /O2 /MD /Gy /EHsc /TP /GS-
 slices/s00a26e10/s00a26e10.cpp  ??0PropList@@QAE@XZ  00a270b0  /O2 /MD /Gy /EHsc /TP /GS-
 slices/s00a26e10/s00a26e10.cpp  ?DoInsertValue@ElementVector@port_00a27760@@QAEXPAUElement@2@ABU32@@Z  00a27760  /O2 /MD /Gy /EHsc /TP /GS-
+slices/s00a26e10/s00a26e10.cpp  ?Shutdown@System@port_00a273d0@@QAEXXZ  00a273d0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
