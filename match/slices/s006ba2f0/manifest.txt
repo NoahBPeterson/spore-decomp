@@ -2,3 +2,4 @@
 slices/s006ba2f0/s006ba2f0.cpp  SetA@MatOwner  006ba800  /O2 /MD /Gy /GS- /EHsc /TP /arch:SSE /fp:fast
 slices/s006ba2f0/s006ba2f0.cpp  SetB@MatOwner  006ba840  /O2 /MD /Gy /GS- /EHsc /TP /arch:SSE /fp:fast
 slices/s006ba2f0/s006ba2f0.cpp  FUN_006bae50   006bae50  /O2 /MD /Gy /GS- /EHsc /TP /arch:SSE /fp:fast
+slices/s006ba2f0/s006ba2f0.cpp  ??0Request@port_006badd0@@QAE@PAX@Z  006badd0  /O2 /MD /Gy /TP /EHsc /GS- /Isrc/game/include
