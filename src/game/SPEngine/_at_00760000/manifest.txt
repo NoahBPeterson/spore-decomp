@@ -18,4 +18,5 @@
 ../src/game/SPEngine/_at_00760000.cpp  _FUN_007623f0  007623f0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/_at_00760000.cpp  ?push_back@SnapshotWrap@@QAEXHHMMMMHDDHH@Z  0076d5c0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/_at_00760000.cpp  ?find@Map2380@@QAEHXZ  00762380  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/_at_00760000.cpp  ??0Resource_0076b660@@QAE@XZ  0076b660  /O2 /MD /Gy /TP /EHsc /GS- /Isrc/game/include
 ../src/game/SPEngine/_at_00760000.cpp  ?MakeObj762f30@@YGPAXPBH@Z  00762f30  /O2 /MD /Gy /TP /Isrc/game/include
