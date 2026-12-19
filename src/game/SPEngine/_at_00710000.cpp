@@ -976,43 +976,38 @@ void AdapterList::Remove(void* item)
     ((::W007a6ac0*)&mVec)->FUN_007a6ac0((*(P const*)(&local)));
 }
 
+struct RefCounted_007140e0 { int mVtbl; int mBase; volatile long mRef;
+    void AddRef() { _InterlockedIncrement(&mRef); }
+    int Count() { return _InterlockedExchangeAdd(&mRef, 0); }
+    void Release() { _InterlockedDecrement(&mRef); if (Count() < 1) _InterlockedExchangeAdd(&mRef, 1); else Count(); }
+};
+struct Elements_007140e0 { int m00; int m04; char** mpBegin; char** mpEnd; };
 // @ 0x007140e0
 __declspec(noinline) void __cdecl CollectTextures(void* obj, void* outVec, TextureFilter filter)
 {
-    int n = (*(int*)((char*)obj + 0xc) - *(int*)((char*)obj + 8)) >> 2;
+    Elements_007140e0* list = (Elements_007140e0*)obj;
+    int n = list->mpEnd - list->mpBegin;
     int i = 0;
     if (n > 0) {
         do {
-            int element = *(int*)(*(int*)((char*)obj + 8) + i * 4);
-            if (*(short*)(element + 4) == 0x20d) {
-                int j = 0;
-                if (0 < *(int*)(element + 0xc)) {
-                    int* p = (int*)(element + 0x14);
-                    do {
-                        int v = *p;
-                        if (v != 0 && (filter == 0 || filter((void*)v))) {
-                            FUN_711170(outVec);
-                            int* slot = (int*)((char*)outVec + 4);
-                            int* cur  = (int*)(*slot - 4);
-                            int old   = *cur;
-                            if (v != old) {
-                                _InterlockedExchangeAdd((volatile long*)(v + 8), 1);
-                                *cur = v;
-                                if (old != 0) {
-                                    int* rc = (int*)(old + 8);
-                                    if (_InterlockedExchangeAdd((volatile long*)rc, -1) < 1)
-                                        _InterlockedExchangeAdd((volatile long*)rc, 1);
-                                    else
-                                        _InterlockedExchangeAdd((volatile long*)rc, 0);
-                                }
-                            }
-                        }
-                        ++p;
-                        ++j;
-                    } while (j < *(int*)(element + 0xc));
+        char* element = list->mpBegin[i];
+        if (*(short*)(element + 4) == 0x20d) {
+            for (int j = 0; j < *(int*)(element + 0xc); ++j) {
+                RefCounted_007140e0* v = *(RefCounted_007140e0**)(element + 0x14 + j * 16);
+                if (v != 0 && (filter == 0 || filter(v))) {
+                    FUN_711170(outVec);
+                    RefCounted_007140e0** cur = *(RefCounted_007140e0***)((char*)outVec + 4) - 1;
+                    RefCounted_007140e0* old = *cur;
+                    if (v != old) {
+                        v->AddRef();
+                        *cur = v;
+                        if (old)
+                            old->Release();
+                    }
                 }
             }
-            ++i;
+        }
+        ++i;
         } while (i < n);
     }
 }
