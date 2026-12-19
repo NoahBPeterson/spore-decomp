@@ -9045,30 +9045,65 @@ ModelWorld_00753900::ModelWorld_00753900(unsigned world, bool flag)
     m890 = 5.0f;
 }
 
+static __forceinline void* AllocateNode_00753bb0()
+{
+    void* node;
+    for (;;) {
+        node = g_mwFreeList_162ed38;
+        if (node) {
+            g_mwFreeList_162ed38 = *(void**)node;
+            break;
+        }
+        if (g_fixedAlloc_162ed28.AddCore(0, 0))
+            continue;
+        node = 0;
+        break;
+    }
+    return node;
+}
+struct ListLink_00753bb0 {
+    ListLink_00753bb0* mpPrev;
+    ListLink_00753bb0* mpNext;
+};
+struct ModelNode_00753bb0 : ListLink_00753bb0 {
+    char mValue[1];
+    ModelNode_00753bb0(void* owner, void* a, void* b);   // 0x00753810
+    static inline void* operator new(size_t, void* memory)
+    {
+        return memory;
+    }
+    static void operator delete(void*) {}
+    static void operator delete(void*, void*) {}
+};
+static inline void InsertAfter_00753bb0(ListLink_00753bb0* list, ListLink_00753bb0* node)
+{
+    node->mpPrev = list;
+    node->mpNext = list->mpNext;
+    list->mpNext = node;
+    node->mpNext->mpPrev = node;
+}
+static inline void InsertBefore_00753bb0(ListLink_00753bb0* list, ListLink_00753bb0* node, ListLink_00753bb0* next)
+{
+    node->mpPrev = list;
+    node->mpNext = next;
+    list->mpNext = node;
+    node->mpNext->mpPrev = node;
+}
+struct ModelOwner_00753bb0 {
+    char mPad[0x1ac];
+    ListLink_00753bb0 mList;
+    void Insert(ListLink_00753bb0* node)
+    {
+        InsertBefore_00753bb0(&mList, node, mList.mpNext);
+    }
+};
 // @ 0x00753bb0
 void* MwOwner_753bb0::Register(void* a, void* b)
 {
-  CspVec_753810* node;
-  for (;;) {
-    node = (CspVec_753810*)g_mwFreeList_162ed38;
-    if (node != 0) {
-      g_mwFreeList_162ed38 = *(void**)node;
-      break;
-    }
-    if (!g_fixedAlloc_162ed28.AddCore(0, 0))
-      break;
-  }
-  CspVec_753810* obj;
-  if (node != 0)
-    obj = (CspVec_753810*)node->Init(this, (int)a, (void**)b);
-  else
-    obj = 0;
-  void* next = *(void**)((char*)this + 0x1b0);
-  *(void**)((char*)obj + 0) = (char*)this + 0x1ac;
-  *(void**)((char*)obj + 4) = next;
-  *(void**)((char*)this + 0x1b0) = obj;
-  *(void**)next = obj;
-  return (char*)obj + 8;
+    void* const memory = AllocateNode_00753bb0();
+    ModelNode_00753bb0* const node = new (memory) ModelNode_00753bb0(this, a, b);
+    ((ModelOwner_00753bb0*)this)->Insert(node);
+    return node->mValue;
 }
 
 // @ 0x00753c50
