@@ -88,11 +88,6 @@ void __thiscall cSimPlanetLowLOD::FUN_00c80180()
 {
 }
 
-// @ 0xc80680 SP::cSimPlanetLowLOD::FUN_00c80680
-void __thiscall cSimPlanetLowLOD::FUN_00c80680()
-{
-}
-
 // @ 0xc80780 SP::cSimPlanetLowLOD::FUN_00c80780
 void __thiscall cSimPlanetLowLOD::FUN_00c80780()
 {
@@ -181,3 +176,62 @@ void PlanetLowLOD::FindVisible(int nView, QuadVector& quads, bool bFine)
     }
 }
 }  // namespace port_00c805b0
+
+// ---------------------------------------------------------------------------
+// 0x00c80680: the same code as 0x00c80680, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00c80680 {
+struct Key { int mnFirst, mnSecond, mnThird; };
+struct StateMap { int& operator[](const Key& key); };               // 0x00c80110
+struct Species { unsigned GetKind(); };                             // 0x00b8f860
+struct SpeciesManager { Species* GetSpecies(const Key& key); };     // 0x00b90410
+SpeciesManager* __cdecl GetSpeciesManager();                        // 0x00b3d420
+struct SoundManager { void Play(int nSound); };                     // 0x00b2a750
+SoundManager* __cdecl GetSoundManager();                            // 0x00b3d3b0
+struct StateChange {
+    bool mbActive;
+    Key  mKey;
+};
+struct PlanetBase { char mData0[0x2000]; };
+struct PlanetListener { char mData0[0x60]; };
+struct PlanetLowLOD;
+typedef void (PlanetLowLOD::*QuadFunction)(int nFace, void* pContext);
+struct PlanetLowLOD : PlanetBase, PlanetListener {
+    StateMap mActive;               // +0x2060
+    char     mData2061[0x1f];
+    StateMap mInactive;             // +0x2080
+    void ForEachQuad(int nLevel, QuadFunction pFunction, void* pContext);                           // 0x00c7e780
+    void ApplyStateChange(int nFace, void* pContext);               // 0x00c7e490
+    void SetPlantState(bool bActive, const Key& key);
+};
+
+// @ 0x00c80680
+void PlanetLowLOD::SetPlantState(bool bActive, const Key& key)
+{
+    StateChange change;
+    change.mbActive = bActive;
+    change.mKey = key;
+    ForEachQuad(0, &PlanetLowLOD::ApplyStateChange, &change);
+    if (bActive) {
+        mActive[key] = 0;
+        Species* const pSpecies = GetSpeciesManager()->GetSpecies(key);
+        if (pSpecies) {
+            int nSound = 0;
+            switch (pSpecies->GetKind()) {
+            case 0x6d60a1cc:
+                nSound = 1;
+                break;
+            case 0x3a8be428:
+                nSound = 4;
+                break;
+            case 0x29c388a:
+                nSound = 2;
+                break;
+            }
+            GetSoundManager()->Play(nSound);
+        }
+    }
+    else
+        mInactive[key] = 0;
+}
+}  // namespace port_00c80680
