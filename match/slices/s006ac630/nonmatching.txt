@@ -1,5 +1,4 @@
 006ac630  92  OnRegister: refcount add/release arm and callback-loop scheduling differ
-006ac7d0  88  Registry::ClearAll: complete; hashtable iterator loop peeling differs
 006ac8d0  277  Registry::Enumerate: list-node allocation was called as a cdecl free function; modeled as thiscall (list sentinel in ecx, &tmp on stack); replay matches, fresh WEAK 195 valid/69.4% no mismatch; remaining list-node smartptr assign/register shape differs
 006acc60  452  Registry::Register: complete; EH unwind states/inlined smartptr differ
 006ace70  304  Registry::Unregister: complete; EH unwind states differ

@@ -6,3 +6,4 @@ slices/s006ac630/s006ac630.cpp  ?FUN_006ad590@@YA_NPAD_N@Z  006ad590
 slices/s006ac630/s006ac630.cpp  ??1RegList@@UAE@XZ  006ac6f0  /O2 /MD /Gy /EHsc /TP /GS-
 slices/s006ac630/s006ac630.cpp  ??0RegList@@QAE@XZ  006ac770  /O2 /MD /Gy /EHsc /TP /GS-
 slices/s006ac630/s006ac630.cpp  ??1RegTableOwner@@QAE@XZ  006ad0f0  /O2 /MD /Gy /EHsc /TP /GS-
+slices/s006ac630/s006ac630.cpp  ?ClearAll@Registry@port_006ac7d0@@QAE_NXZ  006ac7d0  /O2 /MD /Gy /TP /GS- /Isrc/game/include
