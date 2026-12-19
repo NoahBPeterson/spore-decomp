@@ -17,3 +17,4 @@ slices/s011f4e90/s011f4e90.cpp  ?FUN_011f51d0@@YA?AURwResourceDescriptor@@XZ  01
 slices/s011f4e90/s011f4e90.cpp  ?FUN_011f5270@@YAXXZ  011f5270  /vc71 /O2 /MD /Gy /EHsc /TP
 slices/s011f4e90/s011f4e90.cpp  ?FUN_011f5b10@@YAXXZ  011f5b10  /vc71 /O2 /MD /Gy /EHsc /TP
 slices/s011f4e90/s011f4e90.cpp  ?FUN_011f5010@@YAPAIPAIPAHIHII@Z  011f5010  /vc71 /O2 /MD /Gy /EHsc /TP
+slices/s011f4e90/s011f4e90.cpp  ?FUN_011f56b0@@YAHIPAPAXI@Z  011f56b0  /vc71 /O2 /MD /Gy /EHsc /TP

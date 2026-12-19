@@ -476,46 +476,58 @@ void FUN_011f5630(void)
 }
 
 
+// A pooled dynamic vertex buffer.
+struct PooledVertexBuffer
+{
+  struct Object { virtual long __stdcall QueryInterface(const void*, void**) = 0; virtual u32 __stdcall AddRef() = 0; virtual u32 __stdcall Release() = 0; };
+  Object* mBuffer;
+  u32 mSize;
+  u32 mInUse;
+  u32 mOwner;
+  PooledVertexBuffer* mNext;
+};
+
 // ===================================================================================
 //  FUN_011f56b0 @ 0x011f56b0 -- get/create a vertex buffer of a given size
 // @ 0x011f56b0
 // ===================================================================================
-int FUN_011f56b0(u32 param_1, void** param_2, u32 param_3)
+int FUN_011f56b0(u32 size, void** out, u32 owner)
 {
-  u32* puVar2 = 0;
-  u32* puVar4;
-  for (puVar4 = (u32*)g_vtxFreeHead; puVar4 != 0; puVar4 = (u32*)puVar4[4]) {
-    if (puVar4[2] == 0) {
-      if (puVar4[1] == param_1)
+  PooledVertexBuffer* best = 0;
+  PooledVertexBuffer* entry;
+  for (entry = (PooledVertexBuffer*)g_vtxFreeHead; entry != 0; entry = entry->mNext) {
+    if (entry->mInUse == 0) {
+      if (entry->mSize == size)
         break;
-      if (puVar2 == 0 || puVar2[1] < param_1)
-        puVar2 = puVar4;
+      if (best == 0 || best->mSize < size)
+        best = entry;
     }
   }
-  if (puVar4 != 0) {
-    puVar4[3] = param_3;
-    puVar4[2] = 1;
-    *param_2 = (void*)puVar4[0];
-    return 0;
-  }
-  if (puVar2 == 0) {
-    puVar2 = (u32*)g_pool_75c.FUN_011fd610();
-    if (puVar2 == 0)
-      return 0x8007000e;
-    puVar2[4] = g_vtxFreeHead;
-    g_vtxFreeHead = (u32)puVar2;
+  int hr = 0;
+  if (entry != 0) {
+    entry->mOwner = owner;
+    entry->mInUse = 1;
+    *out = entry->mBuffer;
   } else {
-    (*(int(__stdcall**)(void*))(*(u32*)puVar2[0] + 8))((void*)puVar2[0]);
+    if (best != 0) {
+      best->mBuffer->Release();
+    } else {
+      best = (PooledVertexBuffer*)g_pool_75c.FUN_011fd610();
+      if (best == 0)
+        return 0x8007000e;
+      best->mNext = (PooledVertexBuffer*)g_vtxFreeHead;
+      g_vtxFreeHead = (u32)best;
+    }
+    hr = (*(int(__stdcall**)(void*, u32, u32, u32, u32, void*, u32))(*(u32*)g_d3d9Device + 0x68))
+           (g_d3d9Device, size, 0x208, 0, 0, best, 0);
+    if (hr >= 0) {
+      best->mOwner = owner;
+      best->mInUse = 1;
+      best->mSize = size;
+      *out = best->mBuffer;
+    }
   }
-  int iVar1 = (*(int(__stdcall**)(void*, u32, u32, u32, u32, void*, u32))(*(u32*)g_d3d9Device + 0x68))
-                (g_d3d9Device, param_1, 0x208, 0, 0, puVar2, 0);
-  if (iVar1 >= 0) {
-    puVar2[3] = param_3;
-    puVar2[2] = 1;
-    puVar2[1] = param_1;
-    *param_2 = (void*)puVar2[0];
-  }
-  return iVar1;
+  return hr;
 }
 
 
