@@ -4,3 +4,4 @@ slices/s009c0f60/s009c0f60.cpp  ?InsertValues@ElementVector@port_009c11e0@@QAEXP
 slices/s009c0f60/s009c0f60.cpp  ?InsertValues@ElementVector@port_009c13a0@@QAEXPAUElement@2@IABU32@@Z  009c13a0  /O2 /MD /Gy /TP
 slices/s009c0f60/s009c0f60.cpp  ?InsertValues@ElementVector@port_009c1980@@QAEXPAUElement@2@IABU32@@Z  009c1980  /O2 /MD /Gy /TP
 slices/s009c0f60/s009c0f60.cpp  ?InsertValues@ElementVector@port_009c1790@@QAEXPAUElement@2@IABU32@@Z  009c1790  /O2 /MD /Gy /TP
+slices/s009c0f60/s009c0f60.cpp  ?DoInsertFromIterator@ItemVector@port_009c1b70@@QAEXPAPAUObject@2@PBQAU32@1UForwardTag@2@@Z  009c1b70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

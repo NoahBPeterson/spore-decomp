@@ -415,61 +415,7 @@ bool LoadJob::Step(cJobW* cj)
     cj->Run6913c0(*pj);
     return cj->Continuation(g_fn74d080, this);
 }
-
-// ---------------------------------------------------------------------------
-// @ 0x0074CE20  eastl::vector<E14>::DoInsertValue
-// ---------------------------------------------------------------------------
-inline void* operator new(unsigned, void* p) { return p; }
 inline void operator delete(void*, void*) {}
-struct E14V { float x, y, z, w; };
-struct E14 {
-    int a; E14V v;
-    E14(const E14& o) {
-        a = o.a;
-        unsigned sign = (unsigned)o.a >> 31;
-        if ((sign & 1) == 0) {
-            E14V* d = &v;
-            if (d) { d->x = o.v.x; d->y = o.v.y; d->z = o.v.z; d->w = o.v.w; }
-        }
-    }
-    E14& operator=(const E14& o);   // 0x7456a0
-};
-E14* __cdecl copy_backward14(E14* first, E14* last, E14* dest);          // 0x745f40
-E14* __cdecl uninit_copy14(E14* first, E14* last, E14* dest);            // 0x745bb0
-void* __cdecl operator_new_dbg(unsigned size, const char* name, int a, int b, const char* file, int line);
-extern "C" void __cdecl operator_delete_arr(void* p);
-struct VecE14 {
-    E14* mBegin; E14* mEnd; E14* mCap;
-    void DoInsertValue(E14* pos, const E14& value);
-};
-// @ 0x0074CE20
-void VecE14::DoInsertValue(E14* pos, const E14& value)
-{
-    if (mEnd != mCap) {
-        const E14* pv = &value;
-        if (pv >= pos && pv < mEnd)
-            ++pv;
-        ::new (mEnd) E14(*(mEnd - 1));
-        copy_backward14(pos, mEnd - 1, mEnd);
-        *pos = *pv;
-        ++mEnd;
-        return;
-    }
-    int nPrev = (int)(mEnd - mBegin);
-    int nNew;
-    if (nPrev) nNew = nPrev * 2; else nNew = 1;
-    const int* pNew = &nNew; (void)pNew;
-    E14* newBegin = nNew ? (E14*)operator_new_dbg(nNew * sizeof(E14), "Graphics", 0, 0,
-        "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1) : 0;
-    E14* newPos = uninit_copy14(mBegin, pos, newBegin);
-    ::new (newPos) E14(value);
-    E14* newEnd = uninit_copy14(pos, mEnd, newPos + 1);
-    if (mBegin)
-        operator_delete_arr(mBegin);
-    mBegin = newBegin;
-    mEnd = newEnd;
-    mCap = newBegin + nNew;
-}
 
 // ---------------------------------------------------------------------------
 // @ 0x0074D2C0  SP::cModelWorld::HandleMessage
@@ -567,3 +513,82 @@ struct cJobW {
     void GetStatus(); // 0x00690120
 };
 }
+
+// ---------------------------------------------------------------------------
+// 0x0074ce20: the same code as 0x0074ce20, for the type used here.
+// ---------------------------------------------------------------------------
+void __cdecl operator delete[](void* p) throw();                    // 0x00f47380
+void* __cdecl operator new[](unsigned nSize, const char* pName, int nFlags, unsigned nDebugFlags, const char* pFile, int nLine);   // 0x00f473a0
+extern const char kVectorFile[];                                     // 0x013ebb38
+extern const char kVectorName[];                                     // 0x013eb8a4
+inline void* operator new(unsigned int, void* p) { return p; }
+namespace port_0074ce20 {
+struct Value {
+    float a;
+    float b;
+    float c;
+    float d;
+    static void* operator new(unsigned, void* p) { return p; }
+    Value(const Value& x) : a(x.a), b(x.b), c(x.c), d(x.d) {}
+};
+struct Item {
+    unsigned mnHeader;
+    bool IsEmpty() const { return ((mnHeader >> 31) & 1) != 0; }
+    float    mfValue[4];            // +0x04, a Value when the empty bit is clear
+    Item(const Item& x);
+    Item& operator=(const Item& x);                                 // 0x007456a0
+    static void* operator new(unsigned, void* p) { return p; }
+};
+inline Item::Item(const Item& x) 
+{
+    mnHeader = x.mnHeader;
+    if (!x.IsEmpty())
+        new (mfValue) Value(*(const Value*)x.mfValue);
+}
+Item* __cdecl CopyBackward(Item* pFirst, Item* pLast, Item* pDestEnd);                                      // 0x00745f40
+Item* __cdecl UninitializedMoveStart(Item* pFirst, Item* pLast, Item* pDest);                               // 0x00745bb0
+static inline void UninitializedMoveCommit(Item*, Item*, Item*) {}
+static inline Item* UninitializedMove(Item* pFirst, Item* pLast, Item* pDest)
+{
+    Item* const pResult = UninitializedMoveStart(pFirst, pLast, pDest);
+    UninitializedMoveCommit(pFirst, pLast, pDest);
+    return pResult;
+}
+// eastl::vector<Item>
+struct ItemVector {
+    Item* mpBegin;
+    Item* mpEnd;
+    Item* mpCapacity;
+    static Item* DoAllocate(unsigned n) { return n ? (Item*)operator new[](n * sizeof(Item), kVectorName, 0, 0, kVectorFile, 0xd1) : 0; }
+    static void DoFree(Item* p) { if (p) operator delete[](p); }
+    static unsigned GetNewCapacity(unsigned n) { return n > 0 ? 2 * n : 1; }
+    void DoInsertValue(Item* position, const Item& value);
+};
+
+// @ 0x0074ce20
+void ItemVector::DoInsertValue(Item* position, const Item& value)
+{
+    if (mpEnd != mpCapacity) {
+        const Item* pValue = &value;
+        if (pValue >= position && pValue < mpEnd)
+            ++pValue;
+        new (mpEnd) Item(*(mpEnd - 1));
+        CopyBackward(position, mpEnd - 1, mpEnd);
+        *position = *pValue;
+        ++mpEnd;
+    }
+    else {
+        const unsigned nOldSize = (unsigned)(mpEnd - mpBegin);
+        const unsigned nNewSize = GetNewCapacity(nOldSize);
+        Item* const pNewData = DoAllocate(nNewSize);
+        Item* pNewEnd = UninitializedMove(mpBegin, position, pNewData);
+        Item* const pNewItem = pNewEnd;
+        new (pNewItem) Item(value);
+        pNewEnd = UninitializedMove(position, mpEnd, ++pNewEnd);
+        DoFree(mpBegin);
+        mpBegin = pNewData;
+        mpEnd = pNewEnd;
+        mpCapacity = pNewData + nNewSize;
+    }
+}
+}  // namespace port_0074ce20

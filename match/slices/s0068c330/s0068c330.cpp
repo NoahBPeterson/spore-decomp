@@ -500,61 +500,6 @@ bool FreeQueue::TryPop(void** out)
 }
 
 // ===========================================================================
-// @ 0x0068C9E0  packed string insert (pos, first, last)
-// ===========================================================================
-void PackStr::Insert(char* pos, const char* first, const char* last)
-{
-    // eastl::string::insert(pos, first, last), inlined body (SSO or heap buffer).
-    const unsigned n = (unsigned)(last - first);
-    if (n == 0)
-        return;
-    const unsigned size = (unsigned)(mpEnd - mpBegin);
-    const unsigned cap = (unsigned)(mpCapacity - mpBegin);
-    const bool roomInBuffer = (n + 1) <= (cap - size);
-    const bool overlap = !(last <= mpBegin || pos > mpEnd);
-    if (roomInBuffer && !overlap) {
-        const unsigned tail = (unsigned)(mpEnd - pos);
-        if (n <= tail) {
-            memmove(mpEnd + 1, mpEnd - n + 1, n);
-            mpEnd += n;
-            memmove(pos + n, pos, (tail - n) + 1);
-        } else {
-            const char* front = first + (tail + 1);
-            memmove(mpEnd + 1, front, (unsigned)(last - front));
-            mpEnd += n - tail;
-            memmove(mpEnd, pos, (tail + 1));
-            mpEnd += tail;
-        }
-        return;
-    }
-    unsigned newCap;
-    if (roomInBuffer) {
-        newCap = size + n + (1 - 0);
-    } else {
-        const unsigned need = size + n;
-        const unsigned grow = (size > 8) ? size * 2 : 8;
-        newCap = (need > grow ? need : grow) + 1;
-    }
-    char* dst = (char*)EAAllocate(newCap, "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\"
-                                          "SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\"
-                                          "EASTL/allocator.h",
-                                  0, 0, 0, 0xd1);
-    const char* oldBegin = mpBegin;
-    const unsigned head = (unsigned)(pos - oldBegin);
-    memmove(dst, oldBegin, head);
-    char* mid = dst + head;
-    memmove(mid, first, n);
-    memmove(mid + n, pos, size - head);
-    mid[size - head + n] = 0;
-    const char* newEnd = mid + (size - head) + n;
-    if ((unsigned)(mpCapacity - oldBegin) > 1 && oldBegin != 0)
-        EAFree((void*)oldBegin);
-    mpBegin = dst;
-    mpEnd = (char*)newEnd;
-    mpCapacity = dst + newCap;
-}
-
-// ===========================================================================
 // @ 0x0068D1C0  packed string swap (thiscall, ret 4)
 // ===========================================================================
 void PackStr::Swap(PackStr& other)
@@ -760,3 +705,78 @@ bool SPKeyFromName(ResKey* key, const char* name, uint32 type, uint32 defGroup)
     (void)end;
     return true;
 }
+
+// ---------------------------------------------------------------------------
+// 0x0068c9e0: the same code as 0x0068c9e0, for the type used here.
+// ---------------------------------------------------------------------------
+void __cdecl operator delete[](void* p) throw();                    // 0x00f47380
+void* __cdecl operator new[](unsigned nSize, const char* pName, int nFlags, unsigned nDebugFlags, const char* pFile, int nLine);   // 0x00f473a0
+extern "C" void* __cdecl memcpy(void* pDest, const void* pSource, unsigned n);
+extern "C" __declspec(dllimport) void* __cdecl MoveMemoryImport(void* pDest, const void* pSource, unsigned n);                     // memmove
+extern const char kStringFile[];                                     // 0x013ebb38
+extern const char kStringName[];                                     // 0x013ebc58
+namespace port_0068c9e0 {
+template <class T> static inline const T& MaxAlt(const T& a, const T& b) { return a < b ? b : a; }
+static inline char* UninitializedCopy(const char* pFirst, const char* pLast, char* pDest)
+{
+    memcpy(pDest, pFirst, (unsigned)(pLast - pFirst));
+    return pDest + (pLast - pFirst);
+}
+// eastl::basic_string<char>
+struct String {
+    char* mpBegin;
+    char* mpEnd;
+    char* mpCapacity;
+    int   mnAllocator;
+    static char* DoAllocate(unsigned n) { return (char*)operator new[](n, kStringName, 0, 0, kStringFile, 0xd1); }
+    static unsigned GetNewCapacity(unsigned nCapacity) { return nCapacity > 8 ? 2 * nCapacity : 8; }
+    void DeallocateSelf() { if ((mpCapacity - mpBegin) > 1 && mpBegin) operator delete[](mpBegin); }
+    void insert(char* position, const char* pFirst, const char* pLast);
+};
+
+// @ 0x0068c9e0
+void String::insert(char* position, const char* pFirst, const char* pLast)
+{
+    const int n = (int)(pLast - pFirst);
+    if (n) {
+        const bool bCapacityIsSufficient = (mpCapacity - mpEnd) >= (n + 1);
+        const bool bSourceIsFromSelf = (pLast >= mpBegin) && (pFirst <= mpEnd);
+        if (bCapacityIsSufficient && !bSourceIsFromSelf) {
+            const int nAfter = (int)(mpEnd - position);
+            char* const pOldEnd = mpEnd;
+            if (nAfter >= n) {
+                MoveMemoryImport(mpEnd + 1, (mpEnd - n) + 1, n);
+                mpEnd += n;
+                MoveMemoryImport(position + n, position, (nAfter - n) + 1);
+                memcpy(position, pFirst, n);
+            }
+            else {
+                const char* const pMiddle = pFirst + (nAfter + 1);
+                MoveMemoryImport(mpEnd + 1, pMiddle, (unsigned)(pLast - pMiddle));
+                mpEnd += n - nAfter;
+                MoveMemoryImport(mpEnd, position, (unsigned)(pOldEnd - position) + 1);
+                mpEnd += nAfter;
+                memcpy(position, pFirst, (unsigned)(pMiddle - pFirst));
+            }
+        }
+        else {
+            const unsigned nOldSize = (unsigned)(mpEnd - mpBegin);
+            const unsigned nOldCapacity = (unsigned)((mpCapacity - mpBegin) - 1);
+            unsigned nLength;
+            if (bCapacityIsSufficient)
+                nLength = nOldSize + n + 1;
+            else
+                nLength = MaxAlt(GetNewCapacity(nOldCapacity), nOldSize + n) + 1;
+            char* const pNewBegin = DoAllocate(nLength);
+            char* pNewEnd = UninitializedCopy(mpBegin, position, pNewBegin);
+            pNewEnd = UninitializedCopy(pFirst, pLast, pNewEnd);
+            pNewEnd = UninitializedCopy(position, mpEnd, pNewEnd);
+            *pNewEnd = 0;
+            DeallocateSelf();
+            mpBegin = pNewBegin;
+            mpEnd = pNewEnd;
+            mpCapacity = pNewBegin + (nLength);
+        }
+    }
+}
+}  // namespace port_0068c9e0

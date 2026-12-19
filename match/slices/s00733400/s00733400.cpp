@@ -62,26 +62,6 @@ void  FUN_00733f20(void*);
 void  FUN_006c2690(int, void*);
 int   FUN_0071ddc0(void*, int, int, int, int);
 
-// @ 0x00733400
-int* VecHolder::ZeroFill(int param_2, int param_3)
-{
-    int* p1 = (int*)this;
-    FUN_006fa770(param_2, param_3);
-    int zeros[7] = { 0, 0, 0, 0, 0, 0, 0 };
-    int* dst = (int*)*p1;
-    for (int n = param_2; n != 0; --n)
-    {
-        if (dst)
-        {
-            for (int k = 0; k < 7; ++k)
-                dst[k] = zeros[k];
-        }
-        dst += 7;
-    }
-    p1[1] = *p1 + param_2 * 0x1c;
-    return p1;
-}
-
 // @ 0x00733510
 void* FUN_00733510(int* param_1, int* param_2, int* param_3, int* param_4, int* param_5, int param_6)
 {
@@ -522,3 +502,39 @@ void FUN_00733f20(void* pm)
 // --- equivalence checker address annotations (dummy declarations) ---
 namespace __equiv_ann {
 }
+
+// ---------------------------------------------------------------------------
+// 0x00733400: the same code as 0x00733400, for the type used here.
+// ---------------------------------------------------------------------------
+inline void* operator new(unsigned int, void* p) { return p; }
+namespace port_00733400 {
+struct Item {
+    int mnData[7];
+    static void* operator new(unsigned, void* p) { return p; }
+};
+struct Allocator { int mnData[2]; };
+static inline void UninitializedFillN(Item* pFirst, unsigned n, const Item& value)
+{
+    for (; n > 0; --n, ++pFirst)
+        new (pFirst) Item(value);
+}
+struct VectorBase {
+    Item* mpBegin;
+    Item* mpEnd;
+    Item* mpCapacity;
+    Allocator mAllocator;
+    VectorBase(unsigned n, const Allocator& allocator);             // 0x006fa770
+};
+// eastl::vector<Item>
+struct ItemVector : VectorBase {
+    ItemVector(unsigned n, const Allocator& allocator);
+};
+
+// @ 0x00733400
+ItemVector::ItemVector(unsigned n, const Allocator& allocator)
+    : VectorBase(n, allocator)
+{
+    UninitializedFillN(mpBegin, n, Item());
+    mpEnd = mpBegin + n;
+}
+}  // namespace port_00733400

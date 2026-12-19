@@ -319,16 +319,6 @@ void __thiscall W::Run_00ba3310() {
 // @ 0x00ba3350
 void __thiscall W::Run_00ba3350() { }
 
-// @ 0x00ba33e0
-void __cdecl FUN_00ba33e0(void* p1, void* p2) {
-  FUN_00ba2980(*(int*)((char*)p2 + 4), *(int*)((char*)p2 + 8));
-  *(int*)((char*)p2 + 0xc) = 0;
-  uint32_t count = 0;
-  void* io = (*(void*(__thiscall*)(void*))((*(void***)p1)[0x20 / 4]))(p1);
-  void* rd = (*(void*(__thiscall*)(void*))((*(void***)io)[0x18 / 4]))(io);
-  EA_IO_ReadInt32(rd, &count, 1, 0);
-}
-
 // @ 0x00ba3550
 void* __thiscall W::Run_00ba3550(void* src) {
   if (src == this) return this;
@@ -461,3 +451,110 @@ HashIterator HashTable::Erase(HashIterator position)
     return next;
 }
 }  // namespace port_00ba31d0
+
+// ---------------------------------------------------------------------------
+// 0x00ba33e0: the same code as 0x00ba33e0, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00ba33e0 {
+struct Stream;
+bool __cdecl ReadUint32(Stream* pStream, unsigned* pValues, int nCount, int nEndian);                        // 0x0093a780
+struct Record {
+    virtual void v00();
+    virtual void v04();
+    virtual void v08();
+    virtual void v0c();
+    virtual void v10();
+    virtual void v14();
+    virtual Stream* GetStream();                                    // +0x18
+};
+struct Serializer {
+    virtual void v00();
+    virtual void v04();
+    virtual void v08();
+    virtual void v0c();
+    virtual void v10();
+    virtual void v14();
+    virtual void v18();
+    virtual void NextRecord();                                      // +0x1c
+    virtual Record* GetRecord();                                    // +0x20
+};
+struct RelationKey {
+    unsigned mnFirst;
+    unsigned mnSecond;
+    unsigned mnKind;
+    RelationKey() : mnFirst(0), mnSecond(0), mnKind(0) {}
+};
+void __cdecl ReadKey(Serializer* pSerializer, RelationKey* pKey);   // 0x00ae2ed0
+struct Relation {
+    int mnA;
+    int mnB;
+    int mnC;
+    int mnD;
+    int mnLast;
+    Relation() : mnA(0), mnB(0), mnC(0), mnD(0), mnLast(-1) {}
+};
+struct Field;
+extern const Field gRelationFields[];                               // 0x0156c208
+struct FieldSerializer {
+    char mData[0xa14];
+    FieldSerializer(void* pObject, const Field* pFields, unsigned nVersion);                                 // 0x00692f90
+    bool Read(Serializer* pSerializer);                             // 0x00693e10
+};
+struct Pair {
+    RelationKey first;
+    Relation    second;
+    Pair(const RelationKey& a, const Relation& b) : first(a), second(b) {}
+};
+struct HashNode {
+    Pair      mValue;
+    HashNode* mpNext;
+    void SetRelation(const Relation& x)
+    {
+        mValue.second.mnA = x.mnA;
+        mValue.second.mnB = x.mnB;
+        mValue.second.mnC = x.mnC;
+        mValue.second.mnD = x.mnD;
+        mValue.second.mnLast = x.mnLast;
+    }
+};
+struct Iterator {
+    HashNode*  mpNode;
+    HashNode** mpBucket;
+    Pair* operator->() const { return &mpNode->mValue; }
+};
+struct InsertTag {};
+struct InsertResult { Iterator first; bool second; };
+// eastl::hash_map<RelationKey, Relation>
+struct RelationMap {
+    int        mnHash;
+    HashNode** mpBucketArray;       // +0x04
+    unsigned   mnBucketCount;       // +0x08
+    unsigned   mnElementCount;      // +0x0c
+    void DoFreeNodes(HashNode** pBuckets, unsigned nCount);         // 0x00ba2980
+    void clear() { DoFreeNodes(mpBucketArray, mnBucketCount); mnElementCount = 0; }
+    InsertResult insert(const Pair& value, InsertTag tag);          // 0x00ba30c0
+    __forceinline InsertResult Insert(const Pair& value) { return insert(value, InsertTag()); }
+};
+
+// @ 0x00ba33e0
+void __cdecl ReadRelationships(Serializer* pSerializer, RelationMap& relations)
+{
+    relations.clear();
+    unsigned nCount = 0;
+    Stream* const pStream = pSerializer->GetRecord()->GetStream();
+    ReadUint32(pStream, &nCount, 1, 0);
+    for (unsigned i = 0; i < nCount; i++) {
+        RelationKey key;
+        Relation relation;
+        ReadKey(pSerializer, &key);
+        pSerializer->NextRecord();
+        FieldSerializer serializer(&relation, gRelationFields, 0x1a80d26);
+        serializer.Read(pSerializer);
+        pSerializer->NextRecord();
+        const InsertResult result(relations.Insert(Pair(key, relation)));
+        if (!result.second)
+            result.first.mpNode->SetRelation(relation);
+    }
+    pSerializer->NextRecord();
+}
+}  // namespace port_00ba33e0

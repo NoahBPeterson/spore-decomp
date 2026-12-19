@@ -266,57 +266,6 @@ struct BoolVec {
 
 void* bool_insert_dispatch(void* at, void* first, long bytes);
 
-// @ 0x009c1b70
-void BoolVec::Insert(u8* pos, u8* first, u8* last) {
-    if (first == last) return;
-
-    u8* e = end;
-    long bytes = last - first;
-    unsigned words = (unsigned)(bytes >> 2);
-
-    if (words <= (unsigned)((cap - e) >> 2)) {
-        u8* at = e;
-        unsigned have = (unsigned)((e - pos) >> 2);
-        if (have <= words) {
-            // build the new tail first, then insert the remainder in place
-            u8* tail = first + have * 4;
-            bool_insert_dispatch(at, tail, last - tail);
-            end += (words - have) * 4;
-            bool_insert_dispatch(end, pos, at - pos);
-            end += have * 4;
-            memmove(pos + (have - (unsigned)((tail - first) >> 2)) * 4,
-                    first, tail - first);
-            return;
-        }
-        u8* split = at - words * 4;
-        bool_insert_dispatch(at, split, at - split);
-        end += words * 4;
-        memmove(split + words * 4, split, (size_t)(at - split));
-        u8* head = split;
-        bool_insert_dispatch(pos, first, bytes);
-        (void)head;
-        return;
-    }
-
-    unsigned have = (unsigned)((e - begin) >> 2);
-    unsigned need = have + words;
-    unsigned want = grow_count(have);
-    if (need < want) need = want;
-
-    u8* mem = (u8*)EASTL_NEW(need * 4);
-    u8* head = pos;
-    u8* p = (u8*)bool_insert_dispatch(mem, begin, head - begin);
-    p += words * 4;
-    p = (u8*)bool_insert_dispatch(p, first, bytes);
-    p += (e - pos);
-    bool_insert_dispatch(p, pos, e - pos);
-
-    if (begin != 0 && begin != storage) EASTL_FREE(begin);
-    end = p;
-    begin = mem;
-    cap = mem + need * 4;
-}
-
 // ===========================================================================
 // nSPCreatureAnim body bookkeeping
 // ===========================================================================
@@ -835,3 +784,82 @@ void ElementVector::InsertValues(Element* position, unsigned n, const Element& v
     DoInsertValues(this, position, n, value);
 }
 }  // namespace port_009c1790
+
+// ---------------------------------------------------------------------------
+// 0x009c1b70: the same code as 0x009c1b70, for the type used here.
+// ---------------------------------------------------------------------------
+void __cdecl operator delete[](void* p) throw();                    // 0x00f47380
+void* __cdecl operator new[](unsigned nSize, const char* pName, int nFlags, unsigned nDebugFlags, const char* pFile, int nLine);   // 0x00f473a0
+extern "C" void* __cdecl memcpy(void* pDest, const void* pSource, unsigned n);
+extern "C" __declspec(dllimport) void* __cdecl memmove(void* pDest, const void* pSource, unsigned n);
+extern const char kVectorFile[];                                     // 0x013ebb38
+extern const char kVectorName[];                                     // 0x013f2150
+namespace port_009c1b70 {
+struct Object;
+typedef Object* Item;
+static inline Item* UninitializedCopy(const Item* pFirst, const Item* pLast, Item* pDest)
+{
+    return (Item*)memcpy(pDest, pFirst, (unsigned)((const char*)pLast - (const char*)pFirst)) + (pLast - pFirst);
+}
+static inline Item* CopyBackward(const Item* pFirst, const Item* pLast, Item* pDestEnd)
+{
+    return (Item*)memmove(pDestEnd - (pLast - pFirst), pFirst, (unsigned)((const char*)pLast - (const char*)pFirst));
+}
+static inline Item* Copy(const Item* pFirst, const Item* pLast, Item* pDest)
+{
+    return (Item*)memcpy(pDest, pFirst, (unsigned)((const char*)pLast - (const char*)pFirst)) + (pLast - pFirst);
+}
+struct ForwardTag {};
+// eastl::fixed_vector<Item>
+struct ItemVector {
+    Item* mpBegin;
+    Item* mpEnd;
+    Item* mpCapacity;
+    int mnAllocator;
+    Item* mpPoolBegin;              // +0x10
+    static Item* DoAllocate(unsigned n) { return n ? (Item*)operator new[](n * sizeof(Item), kVectorName, 0, 0, kVectorFile, 0xd1) : 0; }
+    void DoFree(Item* p) { if (p && p != mpPoolBegin) operator delete[](p); }
+    static unsigned GetNewCapacity(unsigned n) { return n > 0 ? 2 * n : 1; }
+    void DoInsertFromIterator(Item* position, const Item* first, const Item* last, ForwardTag tag);
+};
+
+// @ 0x009c1b70
+void ItemVector::DoInsertFromIterator(Item* position, const Item* first, const Item* last, ForwardTag)
+{
+    if (first != last) {
+        const unsigned n = (unsigned)(last - first);
+        if (n <= (unsigned)(mpCapacity - mpEnd)) {
+            const unsigned nExtra = (unsigned)(mpEnd - position);
+            Item* const pEnd = mpEnd;
+            if (n < nExtra) {
+                UninitializedCopy(mpEnd - n, mpEnd, mpEnd);
+                mpEnd += n;
+                CopyBackward(position, pEnd - n, pEnd);
+                Copy(first, last, position);
+            }
+            else {
+                const Item* middle = first;
+                middle += nExtra;
+                UninitializedCopy(middle, last, mpEnd);
+                mpEnd += n - nExtra;
+                UninitializedCopy(position, pEnd, mpEnd);
+                mpEnd += nExtra;
+                CopyBackward(first, middle, position + nExtra);
+            }
+        }
+        else {
+            const unsigned nOldSize = (unsigned)(mpEnd - mpBegin);
+            const unsigned nGrowSize = GetNewCapacity(nOldSize);
+            const unsigned nNewSize = nGrowSize > (nOldSize + n) ? nGrowSize : (nOldSize + n);
+            Item* const pNewData = DoAllocate(nNewSize);
+            Item* pNewEnd = UninitializedCopy(mpBegin, position, pNewData);
+            pNewEnd = UninitializedCopy(first, last, pNewEnd);
+            pNewEnd = UninitializedCopy(position, mpEnd, pNewEnd);
+            DoFree(mpBegin);
+            mpBegin = pNewData;
+            mpEnd = pNewEnd;
+            mpCapacity = pNewData + nNewSize;
+        }
+    }
+}
+}  // namespace port_009c1b70

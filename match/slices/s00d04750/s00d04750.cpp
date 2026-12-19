@@ -326,25 +326,6 @@ Elem20* Vec20::FUN_00d05380(Elem20* pos, Pair* value)
   }
   return mpBegin + idx;
 }
-
-// @ 0x00d05560
-// Erases the element matching key (found through FUN_00d01210) and destroys it.
-int Vec20::FUN_00d05560(Pair* key)
-{
-  Elem20* end = mpEnd;
-  Elem20* p = FUN_00d01210(mpBegin, end, key, mField14);
-  if (p == end || key->mKey < p->mKey || p == p + 1)
-    p = end;
-  if (p != end) {
-    if (p + 1 < end)
-      FUN_00d04f90(p + 1, end, p);
-    mpEnd = mpEnd - 1;
-    Elem20* q = mpEnd;
-    q->mSub.FUN_00d03b10(q->mField10);
-    return 1;
-  }
-  return 0;
-}
 // ---------------------------------------------------------------------------
 // world-tree helpers
 // ---------------------------------------------------------------------------
@@ -1017,3 +998,85 @@ void __fastcall FUN_00d05830(void* self, uint32_t scratch, uint32_t a,
   WorldTree* inner = (WorldTree*)((char*)w + 8);
   wt_clear_nested(inner);
 }
+
+// ---------------------------------------------------------------------------
+// 0x00d05560: the same code as 0x00d05560, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00d05560 {
+struct Compare { bool mbLess; };
+struct Node;
+struct InnerMap {
+    int      mnCompare;
+    int      mnAnchor[2];
+    Node*    mpNodeParent;          // +0x0c
+    int      mnData10[3];
+    void DoNukeSubtree(Node* pNode);                                // 0x00d03b10
+    ~InnerMap() { DoNukeSubtree(mpNodeParent); }
+};
+struct Entry { unsigned first; InnerMap second; };                  // second is at +0x04
+// The body is here, as in the original template: cl then knows that the search leaves the map alone.
+__declspec(noinline) Entry* __cdecl LowerBound(Entry* pFirst, Entry* pLast, const unsigned& key, Compare)  // 0x00d01210
+{
+    int nCount = (int)(pLast - pFirst);
+    while (nCount > 0) {
+        Entry* p = pFirst;
+        const int nHalf = nCount >> 1;
+        p += nHalf;
+        if (p->first < key) {
+            pFirst = ++p;
+            nCount -= nHalf + 1;
+        }
+        else {
+            nCount = nHalf;
+        }
+    }
+    return pFirst;
+}
+Entry* __cdecl Copy(Entry* pFirst, Entry* pLast, Entry* pDest);     // 0x00d04f90
+struct Range {
+    Entry* first;
+    Entry* second;
+    Range(Entry* a, Entry* b) : first(a), second(b) {}
+};
+// eastl::vector_map<unsigned, T>
+struct ItemMap {
+    Entry* mpBegin;
+    Entry* mpEnd;
+    Entry* mpCapacity;
+    int    mnAllocator[2];
+    Compare mCompare;                  // +0x14
+    Entry* end() { return mpEnd; }
+    Range equal_range(const unsigned& key)
+    {
+        Entry* const itLower = LowerBound(mpBegin, mpEnd, key, mCompare);
+        if (itLower == mpEnd || key < itLower->first)
+            return Range(itLower, itLower);
+        return Range(itLower, itLower + 1);
+    }
+    Entry* find(const unsigned& key)
+    {
+        const Range range(equal_range(key));
+        return range.first != range.second ? range.first : end();
+    }
+    Entry* EraseAt(Entry* position)
+    {
+        if ((position + 1) < mpEnd)
+            Copy(position + 1, mpEnd, position);
+        --mpEnd;
+        mpEnd->~Entry();
+        return position;
+    }
+    unsigned erase(const unsigned& key);
+};
+
+// @ 0x00d05560
+unsigned ItemMap::erase(const unsigned& key)
+{
+    Entry* const it = find(key);
+    if (it != end()) {
+        EraseAt(it);
+        return 1;
+    }
+    return 0;
+}
+}  // namespace port_00d05560

@@ -278,47 +278,6 @@ static inline wchar_t* CharTypeMoveBackward(const wchar_t* first, const wchar_t*
     return (wchar_t*)memmove(destEnd - n, first, n * 2);
 }
 
-// @ 0x0092ea90  WString::insert = eastl::basic_string<wchar_t>::insert(iterator p, size_type n, value_type c)
-__declspec(noinline) void WString::insert(wchar_t* p, unsigned n, wchar_t c) {
-    if (n) {
-        if (n + 1 <= (unsigned)(mpCapacity - mpEnd)) {
-            const unsigned nElementsAfter = (unsigned)(mpEnd - p);
-            wchar_t* pOldEnd = mpEnd;
-            if (n <= nElementsAfter) {
-                CharStringUninitializedCopy(pOldEnd - n + 1, pOldEnd + 1, pOldEnd + 1);
-                mpEnd += n;
-                CharTypeMoveBackward(p, pOldEnd - n + 1, pOldEnd + 1);
-                fill_n(p, n, c);
-            } else {
-                CharStringUninitializedFillN(mpEnd + 1, n - nElementsAfter - 1, c);
-                mpEnd += n - nElementsAfter;
-                CharStringUninitializedCopy(p, pOldEnd + 1, mpEnd);
-                mpEnd += nElementsAfter;
-                fill_n(p, nElementsAfter + 1, c);
-            }
-        } else {
-            const unsigned nOldSize = (unsigned)(mpEnd - mpBegin);
-            const unsigned nOldCap = (unsigned)((mpCapacity - mpBegin) - 1);
-            unsigned grown = nOldCap > 8 ? nOldCap * 2 : 8;
-            unsigned want = nOldSize + n;
-            const unsigned nLength = (want > grown ? want : grown) + 1;
-            wchar_t* pNewBegin = (wchar_t*)operator new(nLength * 2, "EASTL", 0, 0,
-                "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
-            wchar_t* pNewEnd = pNewBegin;
-            pNewEnd = CharStringUninitializedCopy(mpBegin, p, pNewEnd);
-            wchar_t* qEnd = pNewEnd + n;
-            for (wchar_t* q = pNewEnd; q < qEnd; ++q)
-                *q = c;
-            pNewEnd = CharStringUninitializedCopy(p, mpEnd, qEnd);
-            *pNewEnd = 0;
-            DeallocateSelf();
-            mpBegin = pNewBegin;
-            mpEnd = pNewEnd;
-            mpCapacity = pNewBegin + nLength;
-        }
-    }
-}
-
 // EA::IO::DirectoryIterator::Entry (0x30 bytes)
 struct Entry {
     int      mType;       // +0x00  1 = directory, 2 = file
@@ -493,6 +452,82 @@ static __forceinline unsigned StrLen16(const wchar_t* s) {
         ++p;
     return (unsigned)(p - s);
 }
+
+// ---------------------------------------------------------------------------
+// 0x0092ea90: the same code as 0x0092ea90, for the type used here.
+// ---------------------------------------------------------------------------
+void __cdecl operator delete[](void* p) throw();                    // 0x00f47380
+void* __cdecl operator new[](unsigned nSize, const char* pName, int nFlags, unsigned nDebugFlags, const char* pFile, int nLine);   // 0x00f473a0
+extern "C" void* __cdecl memcpy(void* pDest, const void* pSource, unsigned n);
+extern "C" __declspec(dllimport) void* __cdecl memmove(void* pDest, const void* pSource, unsigned n);
+extern const char kStringFile[];                                     // 0x013ebb38
+extern const char kStringName[];                                     // 0x013f2150
+namespace port_0092ea90 {
+template <class T> static inline const T& MaxAlt(const T& a, const T& b) { return a < b ? b : a; }
+wchar_t* __cdecl AssignN(wchar_t* pDest, unsigned n, wchar_t c);    // 0x00674170
+wchar_t* __cdecl UninitializedFillN(wchar_t* pDest, unsigned n, wchar_t c);                                 // 0x00571e20
+static inline wchar_t* FillNew(wchar_t* pDest, unsigned n, const wchar_t c)
+{
+    wchar_t* const pEnd = pDest + n;
+    while (pDest < pEnd)
+        *pDest++ = c;
+    return pEnd;
+}
+static inline wchar_t* UninitializedCopy(const wchar_t* pFirst, const wchar_t* pLast, wchar_t* pDest)
+{
+    memcpy(pDest, pFirst, (unsigned)(pLast - pFirst) * sizeof(wchar_t));
+    return pDest + (pLast - pFirst);
+}
+// eastl::basic_string<wchar_t>
+struct WString {
+    wchar_t* mpBegin;
+    wchar_t* mpEnd;
+    wchar_t* mpCapacity;
+    int      mnAllocator;
+    static wchar_t* DoAllocate(unsigned n) { return (wchar_t*)operator new[](n * sizeof(wchar_t), kStringName, 0, 0, kStringFile, 0xd1); }
+    static unsigned GetNewCapacity(unsigned nCapacity) { return nCapacity > 8 ? 2 * nCapacity : 8; }
+    void DeallocateSelf() { if ((mpCapacity - mpBegin) > 1 && mpBegin) operator delete[](mpBegin); }
+    void insert(wchar_t* position, unsigned n, wchar_t c);
+};
+
+// @ 0x0092ea90
+void WString::insert(wchar_t* position, unsigned n, wchar_t c)
+{
+    if (n) {
+        if ((unsigned)(mpCapacity - mpEnd) >= (n + 1)) {
+            const unsigned nAfter = (unsigned)(mpEnd - position);
+            wchar_t* const pOldEnd = mpEnd;
+            if (nAfter >= n) {
+                UninitializedCopy((mpEnd - n) + 1, mpEnd + 1, mpEnd + 1);
+                mpEnd += n;
+                memmove(position + n, position, ((nAfter - n) + 1) * sizeof(wchar_t));
+                AssignN(position, n, c);
+            }
+            else {
+                UninitializedFillN(mpEnd + 1, n - nAfter - 1, c);
+                mpEnd += n - nAfter;
+                UninitializedCopy(position, pOldEnd + 1, mpEnd);
+                mpEnd += nAfter;
+                AssignN(position, nAfter + 1, c);
+            }
+        }
+        else {
+            const unsigned nOldSize = (unsigned)(mpEnd - mpBegin);
+            const unsigned nOldCapacity = (unsigned)((mpCapacity - mpBegin) - 1);
+            const unsigned nLength = MaxAlt(GetNewCapacity(nOldCapacity), nOldSize + n) + 1;
+            wchar_t* const pNewBegin = DoAllocate(nLength);
+            wchar_t* pNewEnd = UninitializedCopy(mpBegin, position, pNewBegin);
+            pNewEnd = FillNew(pNewEnd, n, c);
+            pNewEnd = UninitializedCopy(position, mpEnd, pNewEnd);
+            *pNewEnd = 0;
+            DeallocateSelf();
+            mpBegin = pNewBegin;
+            mpEnd = pNewEnd;
+            mpCapacity = pNewBegin + nLength;
+        }
+    }
+}
+}  // namespace port_0092ea90
 
 // @ 0x0092ef40  EA::IO::DirectoryIterator::Read
 unsigned __stdcall DirectoryIteratorRead(const wchar_t* dir, Deque* list, const wchar_t* pattern,

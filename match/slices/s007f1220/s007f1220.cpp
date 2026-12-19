@@ -454,29 +454,6 @@ struct ArithmeticaProgramRef {
   }
 };
 
-// @ 0x007F2240
-bool LoadArithmeticaFile(void* arg1, unsigned arg2, cArithmeticaProgram* dst) {
-  ArithmeticaKey key;
-  key.a = arg1;
-  key.id0 = 0x472329b;
-  key.id1 = arg2 ? arg2 : 0x24a4f5a;
-  ArithmeticaProgramRef loaded;
-  loaded.m_p = 0;
-  void* mgr = FUN_0067dcd0();
-  if (loaded.m_p) {
-    cArithmeticaProgram* t = loaded.m_p;
-    loaded.m_p = 0;
-    ((void(__thiscall*)(void*))VSLOT(t, 4))(t);
-  }
-  bool ok = ((bool(__thiscall*)(void*, void*, void*, int, int, int, int))VSLOT(mgr, 0x0c))(
-      mgr, &key, (void*)&loaded, 0, 0, 0, 0);
-  if (ok) {
-    dst->Copy(*(const cArithmeticaProgram*)loaded.m_p);
-    ((void(__thiscall*)(void*))VSLOT(dst, 0x14))(dst);
-  }
-  return ok;
-}
-
 // ---------------------------------------------------------------------------
 // 0x007F1220 - GPU submit / vertex emit method.  Its receiver is not a
 // cArithmeticaProgram (it reaches +0x120/+0x134/+0x138 and global shader
@@ -597,3 +574,63 @@ void cAgentOrderManager::DoInsertValues(char* pos, u32 n, void* val)
     InsertValues16((OrderVector16*)this, (OrderEntry16*)pos, n, *(const OrderEntry16*)val);
 }
 }  // namespace port_007f1bf0
+
+// ---------------------------------------------------------------------------
+// 0x007f2240: the same code as 0x007f2240, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_007f2240 {
+struct ResourceKey {
+    unsigned instanceID, typeID, groupID;
+    };
+struct Resource { virtual int AddRef(); virtual int Release(); };
+// eastl::intrusive_ptr
+template <typename T>
+struct RefPtr {
+    T* mpObject;
+    RefPtr() : mpObject(0) {}
+    ~RefPtr() { if (mpObject) mpObject->Release(); }
+    T** AsPPTypeParam()
+    {
+        if (mpObject) {
+            T* const p = mpObject;
+            mpObject = 0;
+            p->Release();
+        }
+        return &mpObject;
+    }
+};
+struct ResourceManager {
+    virtual void v00();
+    virtual void v04();
+    virtual void v08();
+    virtual bool GetResource(const ResourceKey& key, Resource** ppResource, int, int, int, int);             // +0x0c
+};
+ResourceManager* __cdecl GetResourceManager();                      // 0x0067dcd0
+struct Model {
+    virtual void v00();
+    virtual void v04();
+    virtual void v08();
+    virtual void v0c();
+    virtual void v10();
+    virtual void Update();          // +0x14
+    void SetResource(Resource* pResource);                          // 0x007f21d0
+};
+
+// @ 0x007f2240
+bool __cdecl LoadModel(unsigned nInstance, unsigned nGroup, Model* pModel)
+{
+    if (!nGroup)
+        nGroup = 0x24a4f5a;
+    ResourceKey key;
+    key.instanceID = nInstance;
+    key.groupID = nGroup;
+    key.typeID = 0x472329b;
+    RefPtr<Resource> pResource;
+    if (GetResourceManager()->GetResource(key, pResource.AsPPTypeParam(), 0, 0, 0, 0)) {
+        pModel->SetResource(pResource.mpObject);
+        pModel->Update();
+        return true;
+    }
+    return false;
+}
+}  // namespace port_007f2240

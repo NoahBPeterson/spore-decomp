@@ -226,18 +226,6 @@ bool RotationHandle::DoOnMouseDown(float unused, float x, float y, uint32_t z)
     return false;
 }
 
-// ---------------------------------------------------------------- 0x005b5980
-// @ 0x005b5980
-PileList* RotationHandle::GetPileCopy(PileList* out) const
-{
-    int count = (int)((char*)mPileList.mpEnd - (char*)mPileList.mpBegin) >> 2;
-    PileList* p = out;
-    p->VectorCtor(count, (void*)&mPileList.mAllocator);
-    CopyAddRefPtrs((void**)&out, (void**)mPileList.mpBegin, (void**)mPileList.mpEnd, (void**)p->mpBegin, out);
-    p->mpEnd = out;
-    return p;
-}
-
 // ---------------------------------------------------------------- 0x005b59d0
 // @ 0x005b59d0
 RotationHandle* RotationHandle::Destroy(uint32_t flags)
@@ -340,3 +328,53 @@ void RotationHandle::Update(float x, float y)
             mInitialClickPosition = origin + dir * t;
     }
 }
+
+// ---------------------------------------------------------------------------
+// 0x005b5980: the same code as 0x005b5980, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_005b5980 {
+struct Object;
+// eastl::generic_iterator
+template <typename Iterator>
+struct GenericIterator {
+    Iterator mIterator;
+    GenericIterator() : mIterator(Iterator()) {}
+    explicit GenericIterator(const Iterator& x) : mIterator(x) {}
+    const Iterator& base() const { return mIterator; }
+};
+struct CopyTag { CopyTag() {} };
+GenericIterator<Object**> __cdecl UninitializedCopyItems(GenericIterator<Object* const*> first, GenericIterator<Object* const*> last, GenericIterator<Object**> dest, CopyTag tag);     // 0x004b2220
+static inline Object** UninitializedCopy(Object* const* pFirst, Object* const* pLast, Object** pDest)
+{
+    const GenericIterator<Object**> i(UninitializedCopyItems(GenericIterator<Object* const*>(pFirst), GenericIterator<Object* const*>(pLast), GenericIterator<Object**>(pDest), CopyTag()));
+    return i.base();
+}
+struct Allocator { int mnData[2]; };
+// eastl::VectorBase
+struct VectorBase {
+    Object** mpBegin;
+    Object** mpEnd;
+    Object** mpCapacity;
+    Allocator mAllocator;           // +0x0c
+    VectorBase(unsigned n, const Allocator& allocator);             // 0x0066aec0
+};
+struct ItemVector : VectorBase {
+    unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
+    ItemVector(const ItemVector& x)
+        : VectorBase(x.size(), x.mAllocator)
+    {
+        mpEnd = UninitializedCopy(x.mpBegin, x.mpEnd, mpBegin);
+    }
+};
+struct PileHandle {
+    int        mnData00[9];
+    ItemVector mPile;               // +0x24
+    ItemVector GetPile() const;
+};
+
+// @ 0x005b5980
+ItemVector PileHandle::GetPile() const
+{
+    return mPile;
+}
+}  // namespace port_005b5980

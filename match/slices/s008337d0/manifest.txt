@@ -10,3 +10,4 @@ slices/s008337d0/s008337d0.cpp  ?HandleMessage@TextZoomMsg@@QAE_NHPAX@Z  0083499
 slices/s008337d0/s008337d0.cpp  ?SetActive@TextZoomName@@QAEXD@Z  00834660  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 slices/s008337d0/s008337d0.cpp  ?Anim2@TextZoomName@@QAEXHMM@Z  008347f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
 slices/s008337d0/s008337d0.cpp  ?FUN_833af0@HashTable@port_00833af0@@QAEPAXPAI@Z  00833af0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+slices/s008337d0/s008337d0.cpp  ?StartFade@ZoomText@port_00834730@@QAEXPAUWindow@2@MMI@Z  00834730  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

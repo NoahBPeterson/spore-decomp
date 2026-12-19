@@ -503,44 +503,6 @@ void __stdcall FUN_00b04e00(void* unused, int* vec, void* param_2)
 }
 
 // ===========================================================================
-// @ 0x00b04ed0  thiscall: erase a range of rbtree nodes
-// ===========================================================================
-void RBTree::eraseRange(int* param_2, void* param_3, void* param_4)
-{
-    PoolElem* head = (PoolElem*)&this->mAnchor_04;
-    if ((void*)param_3 == *(void**)&this->mAnchor_04.mpRight_04 && param_4 == head) {
-        release_node_chain(this->mAnchor_04.mpParent_08);
-        this->mAnchor_04.mpParent_08 = 0;
-        this->mAnchor_04.mColor_0c = 0;
-        this->mnSize_14 = 0;
-        this->mAnchor_04.mpRight_04 = (NodeBase*)head;
-        this->mAnchor_04.mpLeft_00 = (NodeBase*)head;
-        *param_2 = (int)head;
-        return;
-    }
-    PoolElem* cur = (PoolElem*)param_3;
-    if (cur != (PoolElem*)param_4) {
-        do {
-            --this->mnSize_14;
-            PoolElem* next = (PoolElem*)RBTreeIncrement(cur);
-            RBTreeErase(cur, head);
-            void* target = cur->mPayload_18.mpTarget_00;
-            if (target) {
-                (*(void(__thiscall**)(void*))(*(int*)target + 4))(target);
-            }
-            if (cur < (PoolElem*)this->mpPoolBegin_20 || (PoolElem*)this->mpPoolEnd_24 <= cur) {
-                operator_delete(cur);
-            } else {
-                cur->mpLink0_00 = (PoolElem*)this->mpFree_18;
-                this->mpFree_18 = (int*)cur;
-            }
-            cur = next;
-        } while (cur != (PoolElem*)param_4);
-    }
-    *param_2 = (int)cur;
-}
-
-// ===========================================================================
 // @ 0x00b04f70  thiscall: insert a node into the rbtree
 // ===========================================================================
 void RBTree::insert(int* param_2, uint* param_3, uint)
@@ -917,3 +879,107 @@ uint SimObj::curEntryBits()
     }
     return r;
 }
+
+// ---------------------------------------------------------------------------
+// 0x00b04ed0: the same code as 0x00b04ed0, for the type used here.
+// ---------------------------------------------------------------------------
+void __cdecl operator delete[](void* p) throw();                    // 0x00f47380
+namespace port_00b04ed0 {
+struct Object {
+    virtual void AddRef() = 0;
+    virtual void Release() = 0;
+};
+struct NodeBase {
+    NodeBase* mpNodeRight;
+    NodeBase* mpNodeLeft;
+    NodeBase* mpNodeParent;
+    char      mColor;
+};
+struct ItemRef {
+    Object* mpObject;
+    ~ItemRef() { if (mpObject) mpObject->Release(); }
+};
+struct Node : NodeBase {
+    int     mnKey10[2];
+    ItemRef mItem;                  // +0x18
+};
+NodeBase* __cdecl RBTreeIncrement(const NodeBase* pNode);           // 0x00921580
+void __cdecl RBTreeErase(NodeBase* pNode, NodeBase* pNodeAnchor);   // 0x00921880
+struct Iterator {
+    Node* mpNode;
+    Iterator() {}
+    explicit Iterator(const Node* pNode) : mpNode((Node*)pNode) {}
+    Iterator& operator++()
+    {
+        mpNode = (Node*)RBTreeIncrement(mpNode);
+        return *this;
+    }
+};
+static inline bool operator==(const Iterator& a, const Iterator& b) { return a.mpNode == b.mpNode; }
+static inline bool operator!=(const Iterator& a, const Iterator& b) { return a.mpNode != b.mpNode; }
+// eastl::fixed_pool
+struct FixedPool {
+    Node* mpHead;                   // +0x18
+    Node* mpNext;
+    Node* mpPoolBegin;              // +0x20
+    Node* mpPoolEnd;                // +0x24
+    void deallocate(void* p)
+    {
+        if (p >= mpPoolBegin && p < mpPoolEnd) {
+            *(Node**)p = mpHead;
+            mpHead = (Node*)p;
+        }
+        else {
+            operator delete[](p);
+        }
+    }
+};
+// eastl::rbtree
+struct ItemTree {
+    int      mnCompare;
+    NodeBase mAnchor;               // +0x04
+    unsigned mnSize;                // +0x14
+    FixedPool mAllocator;           // +0x18
+    void DoNukeSubtree(Node* pNode);                                // 0x00b04350
+    void DoFreeNode(Node* pNode)
+    {
+        pNode->~Node();
+        mAllocator.deallocate(pNode);
+    }
+    void reset()
+    {
+        mAnchor.mpNodeRight = &mAnchor;
+        mAnchor.mpNodeLeft = &mAnchor;
+        mAnchor.mpNodeParent = 0;
+        mAnchor.mColor = 0;
+        mnSize = 0;
+    }
+    void clear()
+    {
+        DoNukeSubtree((Node*)mAnchor.mpNodeParent);
+        reset();
+    }
+    Iterator erase(Iterator position)
+    {
+        const Iterator itErase(position);
+        --mnSize;
+        ++position;
+        RBTreeErase(itErase.mpNode, &mAnchor);
+        DoFreeNode(itErase.mpNode);
+        return position;
+    }
+    Iterator erase(Iterator first, Iterator last);
+};
+
+// @ 0x00b04ed0
+Iterator ItemTree::erase(Iterator first, Iterator last)
+{
+    if (first.mpNode != mAnchor.mpNodeLeft || last.mpNode != &mAnchor) {
+        while (first != last)
+            first = erase(first);
+        return first;
+    }
+    clear();
+    return Iterator((Node*)&mAnchor);
+}
+}  // namespace port_00b04ed0

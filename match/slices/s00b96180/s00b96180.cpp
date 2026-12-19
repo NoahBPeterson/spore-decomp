@@ -140,8 +140,6 @@ int* FUN_00b96220(int* param_1, int param_2, int param_3, uint* param_4, undefin
     param_1[1] = param_2;
     return param_1;
 }
-
-// @ 0x00b96360
 struct S96360 { void fn(int param_2, int param_3, int param_4, int allocator); };
 void S96360::fn(int param_2, int param_3, int param_4, int allocator)
 {
@@ -643,3 +641,84 @@ undefined4* S97240::fn(undefined4* param_2)
     ((S96560*)((char*)dst + 0x18))->ctorFrom((char*)src + 0x18);
     return (undefined4*)this;
 }
+
+// ---------------------------------------------------------------------------
+// 0x00b96360: the same code as 0x00b96360, for the type used here.
+// ---------------------------------------------------------------------------
+void __cdecl operator delete[](void* p) throw();                    // 0x00f47380
+void* __cdecl operator new[](unsigned nSize, const char* pName, int nFlags, unsigned nDebugFlags, const char* pFile, int nLine);   // 0x00f473a0
+extern const char kVectorFile[];                                     // 0x013ebb38
+extern const char kVectorName[];                                     // 0x013f09b4
+namespace port_00b96360 {
+struct Item { int mnData[15]; };
+struct ForwardTag { ForwardTag() {} };
+struct ResultIterator {
+    Item* mpItem;
+    ResultIterator(Item* p) : mpItem(p) {}
+};
+ResultIterator __cdecl UninitializedCopyItems(const Item* pFirst, const Item* pLast, Item* pDest, ForwardTag tag);          // 0x00b3f260
+Item* __cdecl UninitializedMove(Item* pFirst, Item* pLast, Item* pDest);                                    // 0x00ac2130
+Item* __cdecl Copy(const Item* pFirst, const Item* pLast, Item* pDest);                                     // 0x00ac4360
+Item* __cdecl CopyBackward(const Item* pFirst, const Item* pLast, Item* pDestEnd);                          // 0x00ac4470
+static inline Item* UninitializedCopy(const Item* pFirst, const Item* pLast, Item* pDest)
+{
+    const ResultIterator result(UninitializedCopyItems(pFirst, pLast, pDest, ForwardTag()));
+    return result.mpItem;
+}
+static inline Item* UninitializedMovePointers(Item* pFirst, Item* pLast, Item* pDest)
+{
+    Item* const pResult = UninitializedMove(pFirst, pLast, pDest);
+    return pResult;
+}
+// eastl::vector<Item>
+struct ItemVector {
+    Item* mpBegin;
+    Item* mpEnd;
+    Item* mpCapacity;
+    static Item* Allocate(unsigned nSize) { return (Item*)operator new[](nSize, kVectorName, 0, 0, kVectorFile, 0xd1); }
+    static Item* DoAllocate(unsigned n) { return n ? Allocate(n * sizeof(Item)) : 0; }
+    void DoFree(Item* p) { if (p && ((int*)p)[-1]) operator delete[](p); }
+    static unsigned GetNewCapacity(unsigned n) { return n > 0 ? 2 * n : 1; }
+    void DoInsertFromIterator(Item* position, const Item* first, const Item* last, ForwardTag tag);
+};
+
+// @ 0x00b96360
+void ItemVector::DoInsertFromIterator(Item* position, const Item* first, const Item* last, ForwardTag)
+{
+    if (first != last) {
+        const unsigned n = (unsigned)(last - first);
+        if (n <= (unsigned)(mpCapacity - mpEnd)) {
+            const unsigned nExtra = (unsigned)(mpEnd - position);
+            Item* const pEnd = mpEnd;
+            if (n < nExtra) {
+                UninitializedCopy(mpEnd - n, mpEnd, mpEnd);
+                mpEnd += n;
+                CopyBackward(position, pEnd - n, pEnd);
+                Copy(first, last, position);
+            }
+            else {
+                const Item* middle = first;
+                middle += nExtra;
+                UninitializedCopy(middle, last, mpEnd);
+                mpEnd += n - nExtra;
+                UninitializedCopy(position, pEnd, mpEnd);
+                mpEnd += nExtra;
+                CopyBackward(first, middle, position + nExtra);
+            }
+        }
+        else {
+            const unsigned nOldSize = (unsigned)(mpEnd - mpBegin);
+            const unsigned nGrowSize = GetNewCapacity(nOldSize);
+            const unsigned nNewSize = nGrowSize > (nOldSize + n) ? nGrowSize : (nOldSize + n);
+            Item* const pNewData = DoAllocate(nNewSize);
+            Item* pNewEnd = UninitializedMovePointers(mpBegin, position, pNewData);
+            pNewEnd = UninitializedCopy(first, last, pNewEnd);
+            pNewEnd = UninitializedMovePointers(position, mpEnd, pNewEnd);
+            DoFree(mpBegin);
+            mpBegin = pNewData;
+            mpEnd = pNewEnd;
+            mpCapacity = pNewData + nNewSize;
+        }
+    }
+}
+}  // namespace port_00b96360

@@ -16,22 +16,54 @@ struct Vec18 {
     Vec18* Init(unsigned n, const void* alloc);
 };
 
+// ---------------------------------------------------------------------------
+// 0x006a4770: the same code as 0x006a4770, for the type used here.
+// ---------------------------------------------------------------------------
+void* __cdecl operator new[](unsigned nSize, const char* pName, int nFlags, unsigned nDebugFlags, const char* pFile, int nLine);   // 0x00f473a0
+extern const char kVectorFile[];                                     // 0x013ebb38
+extern const char kVectorName[];                                     // 0x013ebc58
+namespace port_006a4770 {
+struct Vector3 {
+    float x;
+    float y;
+    float z;
+    Vector3(float nX, float nY, float nZ) : x(nX), y(nY), z(nZ) {}
+    Vector3() {}
+};
+struct Item {
+    Vector3 mA;
+    Vector3 mB;
+    Item()
+    {
+        mA = Vector3(3.402823466e+38f, 3.402823466e+38f, 3.402823466e+38f);
+        mB = Vector3((-3.402823466e+38f), (-3.402823466e+38f), (-3.402823466e+38f));
+    }
+};
+struct FillTag { FillTag() {} };
+struct Allocator { const char* mpName; };
+void __cdecl UninitializedFillN(Item* pFirst, unsigned n, const Item& value, FillTag tag);                   // 0x00511990
+struct VectorBase {
+    Item* mpBegin;
+    Item* mpEnd;
+    Item* mpCapacity;
+    static Item* DoAllocate(unsigned n) { return n ? (Item*)operator new[](n * sizeof(Item), kVectorName, 0, 0, kVectorFile, 0xd1) : 0; }
+    VectorBase(unsigned n, const Allocator& allocator)
+    {
+        mpBegin = DoAllocate(n);
+        mpEnd = mpBegin;
+        mpCapacity = mpBegin + n;
+    }
+};
+// eastl::vector<Item>
+struct ItemVector : VectorBase {
+    ItemVector(unsigned n, const Allocator& allocator);
+};
+
 // @ 0x006a4770
-Vec18* Vec18::Init(unsigned n, const void* alloc)
+ItemVector::ItemVector(unsigned n, const Allocator& allocator)
+    : VectorBase(n, allocator)
 {
-    (void)alloc;
-    char* p = n ? (char*)EA_Alloc(n * 0x18, "App", 0, 0, kAllocPath, 0xd1) : 0;
-    cap = p + n * 0x18;
-    Box18 v;
-    v.x = FLT_MAX;
-    v.y = FLT_MAX;
-    v.z = FLT_MAX;
-    v.nx = -FLT_MAX;
-    v.ny = -FLT_MAX;
-    v.nz = -FLT_MAX;
-    begin = p;
-    end = p;
-    Fill18(p, n, &v, n);
-    end = (char*)begin + n * 0x18;
-    return this;
+    UninitializedFillN(mpBegin, n, Item(), FillTag());
+    mpEnd = mpBegin + n;
 }
+}  // namespace port_006a4770

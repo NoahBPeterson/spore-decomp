@@ -9,7 +9,6 @@
 //   @ 0x009e0110  eastl::vector<0x44,...>::DoInsertValue
 //   @ 0x009e0230  eastl::vector<0x58,...>::DoInsertValue
 //   @ 0x009e0330  eastl::vector<0x1c,...>::DoInsertValue
-//   @ 0x009e0480  eastl::vector<0x0c,...>::erase          (rw::math::fpu::Vector3Template<float,0>)
 //   @ 0x009e04e0  eastl::vector<0x0c,...>::DoInsertValue  (rw::math::fpu::Vector3Template<float,0>)
 //   @ 0x009e06a0  eastl::vector<0x0c,...>::DoInsertValue  ({float,float,bool})
 //   @ 0x009e07d0  destruct-range (returns end iterator)   for the 0xa4-stride entry
@@ -439,19 +438,6 @@ void Vec1C::DoInsertValue(Elem1C* position, const Elem1C& value)
     mpCapacity = pNewData + nNewSize;
 }
 
-// ------------------------------------------------------------------ @ 0x009e0480
-
-// @ 0x009e0480
-Elem0C* Vec0C::erase(Elem0C* first, Elem0C* last)
-{
-    Elem0C* end = mpEnd;
-    Elem0C* dst = first;
-    for (Elem0C* src = last; src != end; ++src, ++dst)
-        *dst = *src;
-    mpEnd -= (last - first);
-    return first;
-}
-
 // ------------------------------------------------------------------ @ 0x009e04e0
 
 // @ 0x009e04e0
@@ -681,3 +667,37 @@ Elem40* CopyBack40(Elem40* first, Elem40* last, Elem40* result)
     }
     return result;
 }
+
+// ---------------------------------------------------------------------------
+// 0x009e0480: the same code as 0x009e0480, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_009e0480 {
+struct Item { int mnData[3]; };
+static inline Item* Copy(const Item* pFirst, const Item* pLast, Item* pDest)
+{
+    for (; pFirst != pLast; ++pDest, ++pFirst)
+        *pDest = *pFirst;
+    return pDest;
+}
+static inline void Destroy(Item* pFirst, Item* pLast)
+{
+    for (; pFirst < pLast; ++pFirst)
+        pFirst->~Item();
+}
+// eastl::vector<Item>
+struct ItemVector {
+    Item* mpBegin;
+    Item* mpEnd;
+    Item* mpCapacity;
+    Item* erase(Item* first, Item* last);
+};
+
+// @ 0x009e0480
+Item* ItemVector::erase(Item* first, Item* last)
+{
+    Item* const position = Copy(last, mpEnd, first);
+    Destroy(position, mpEnd);
+    mpEnd -= (last - first);
+    return first;
+}
+}  // namespace port_009e0480

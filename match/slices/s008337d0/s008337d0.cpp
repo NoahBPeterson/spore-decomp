@@ -530,25 +530,6 @@ void TextZoomName::SetActive(char active)
     }
 }
 
-// @ 0x00834730 (partial)
-void TextZoomName::Anim1(int a2, int a3, int a4, int a5)
-{
-    char ramp[0x14];
-    ((void (__cdecl*)(void*, int, int, int, int, int))FUN_007f60d0)(ramp, a3, 0, 0, a4, 0);
-    char target[0x14];
-    ((void (__cdecl*)(void*, int, int, void*))FUN_007f7530)(target, a2, a5, ramp);
-    ((void (__thiscall*)(void*, void*, int, int))FUN_007f8d10)
-        ((char*)this + 0x10, target, a2, 0x61ee329);
-    SetActive(1);
-    *(void**)(target + 0) = &g_vtblAnimTmp0;
-    *(void**)(target + 8) = &g_vtblAnimTmp1;
-    void* r = *(void**)(target + 0x10);
-    if (r) ((VFv)VT(r)[4 / 4])(r);
-    *(void**)(ramp + 0) = &g_vtblAnimTmp1;
-    r = *(void**)(ramp + 4);
-    if (r) ((VFv)VT(r)[4 / 4])(r);
-}
-
 // An EA::Variant as the animation code lays it out: 0x10 bytes of payload, then flags and type id.
 struct ZVar {
     char     payload[0x10];   // +0x00
@@ -697,3 +678,48 @@ void* HashTable::FUN_833af0(u32* key)
     return result;
 }
 }  // namespace port_00833af0
+
+// ---------------------------------------------------------------------------
+// 0x00834730: the same code as 0x00834730, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00834730 {
+struct IRefCounted { virtual int AddRef(); virtual int Release(); };
+struct RefPtr {
+    IRefCounted* mpObject;
+    ~RefPtr() { if (mpObject) mpObject->Release(); }
+};
+struct AnimationTimer {
+    RefPtr mpTimeFunction;          // +0x04
+    AnimationTimer(const AnimationTimer& x);
+    virtual ~AnimationTimer() {}
+};
+struct WindowAnimation {
+    int            mnData04;
+    AnimationTimer mTimer;          // +0x08
+    int            mnData10[0x1c];
+    WindowAnimation(const WindowAnimation& x);
+    virtual ~WindowAnimation() {}
+};
+struct Window;
+AnimationTimer __cdecl CreateSmoothRamp(float fDuration, float fStart, float fEnd, float fDelay, float fScale);          // 0x007f60d0
+WindowAnimation __cdecl CreateShadeAnimation(Window* pWindow, unsigned nShade, const AnimationTimer& timer); // 0x007f7530
+struct Animator {
+    int mnData[8];
+    void AddAnimation(const WindowAnimation& animation, Window* pWindow, unsigned nID);                      // 0x007f8d10
+};
+struct ZoomText {
+    int      mnData00[4];
+    Animator mAnimator;             // +0x10
+    void SetActive(bool bActive);                                   // 0x00834660
+    void StartFade(Window* pWindow, float fDuration, float fDelay, unsigned nShade);
+};
+
+// @ 0x00834730
+void ZoomText::StartFade(Window* pWindow, float fDuration, float fDelay, unsigned nShade)
+{
+    const AnimationTimer timer(CreateSmoothRamp(fDuration, 0.0f, 0.0f, fDelay, 0.0f));
+    const WindowAnimation animation(CreateShadeAnimation(pWindow, nShade, timer));
+    mAnimator.AddAnimation(animation, pWindow, 0x61ee329);
+    SetActive(true);
+}
+}  // namespace port_00834730

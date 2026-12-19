@@ -121,37 +121,6 @@ struct Vec4_77d800 {
 extern "C" char* __stdcall FUN_0077d6c0_va(unsigned count, char* first, char* last);   // 0x0077d6c0
 extern "C" char* UninitCopy_va(char* first, char* last, char* dst);                    // 0x00706ab0
 
-// @ 0x0077d800  (191 bytes) assign a [first,last) range of 16-byte elements into the vector.
-void Vec4_77d800::Assign(char* first, char* last, void* unused) {
-  (void)unused;
-  char* begin = this->begin;
-  const unsigned count = (unsigned)((last - first) >> 4);
-  if ((unsigned)((this->cap - begin) >> 4) < count) {
-    char* nbeg = FUN_0077d6c0_va(count, first, last);
-    char* obeg = this->begin;
-    if (obeg != 0 && obeg != this->inlineCap)
-      operator_delete__(obeg);
-    char* nend = count * 0x10 + nbeg;
-    this->begin = nbeg;
-    this->cap   = nend;
-    this->end   = nend;
-    return;
-  }
-  const unsigned have = (unsigned)((this->end - begin) >> 4);
-  if (count <= have) {
-    char* d = begin;
-    for (char* s = first; s != last; s += 0x10, d += 0x10)
-      *(Float4_77d800*)d = *(Float4_77d800*)s;
-    this->end = d;
-    return;
-  }
-  char* mid = first + have * 0x10;
-  char* d = begin;
-  for (char* s = first; s != mid; s += 0x10, d += 0x10)
-    *(Float4_77d800*)d = *(Float4_77d800*)s;
-  this->end = UninitCopy_va(mid, last, this->end);
-}
-
 struct Elem_77d8c0 {
   virtual ~Elem_77d8c0();
 };
@@ -416,3 +385,62 @@ void __cdecl FUN_0077e6d0() {
     SetShaderDef(0x256, ShNoOp, ShNoOp, ShNoOp, F77c8b0);
     g_shConstSizes[0x256] = 0x10;
 }
+
+// ---------------------------------------------------------------------------
+// 0x0077d800: the same code as 0x0077d800, for the type used here.
+// ---------------------------------------------------------------------------
+#include <xmmintrin.h>
+void __cdecl operator delete[](void* p) throw();                    // 0x00f47380
+namespace port_0077d800 {
+struct Item {
+    __m128 mValue;
+    Item(const Item& x) : mValue(x.mValue) {}
+    Item& operator=(const Item& x)
+    {
+        mValue = x.mValue;
+        return *this;
+    }
+};
+static inline Item* Copy(const Item* pFirst, const Item* pLast, Item* pDest)
+{
+    for (; pFirst != pLast; ++pFirst, ++pDest)
+        *pDest = *pFirst;
+    return pDest;
+}
+Item* __cdecl UninitializedCopy(const Item* pFirst, const Item* pLast, Item* pDest);                        // 0x00706ab0
+struct ForwardTag {};
+// eastl::fixed_vector<Item>
+struct ItemVector {
+    Item* mpBegin;
+    Item* mpEnd;
+    Item* mpCapacity;
+    int   mnAllocator;
+    Item* mpPoolBegin;              // +0x10
+    unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
+    Item* DoAllocateAndCopy(unsigned n, const Item* pFirst, const Item* pLast);                             // 0x0077d6c0
+    void DoFree(Item* p) { if (p && p != mpPoolBegin) operator delete[](p); }
+    void DoAssignFromIterator(const Item* first, const Item* last, ForwardTag tag);
+};
+
+// @ 0x0077d800
+void ItemVector::DoAssignFromIterator(const Item* first, const Item* last, ForwardTag)
+{
+    const unsigned n = (unsigned)(last - first);
+    if ((unsigned)n > (unsigned)(mpCapacity - mpBegin)) {
+        Item* const pNewBegin = DoAllocateAndCopy(n, first, last);
+        DoFree(mpBegin);
+        mpBegin = pNewBegin;
+        mpEnd = pNewBegin + n;
+        mpCapacity = mpEnd;
+    }
+    else if (n <= size()) {
+        Item* const pNewEnd = Copy(first, last, mpBegin);
+        mpEnd = pNewEnd;
+    }
+    else {
+        const Item* const position = first + size();
+        Copy(first, position, mpBegin);
+        mpEnd = UninitializedCopy(position, last, mpEnd);
+    }
+}
+}  // namespace port_0077d800

@@ -292,52 +292,6 @@ cPanel::~cPanel()
 }
 
 // =====================================================================
-// @ 0x00e19680  (constructor)
-// =====================================================================
-cPanel::cPanel()
-{
-    *(void**)this = vtbl_14426a0;
-    SP::cGonzagoSubsystem* g = (SP::cGonzagoSubsystem*)((char*)this + 4);
-    new (g) SP::cGonzagoSubsystem();
-    *(void**)((char*)this + 0x20) = vtbl_1480104;
-    *(void**)((char*)this + 0x24) = vtbl_14800f4;
-    *(void**)this = vtbl_1480160;
-    *(void**)((char*)this + 4) = vtbl_1480110;
-    *(void**)((char*)this + 8) = vtbl_148010c;
-    *(void**)((char*)this + 0x20) = vtbl_1480104;
-    *(void**)((char*)this + 0x24) = vtbl_14800f4;
-    mMode = -1;
-    mHolder = 0;
-    mScrollRoot = 0;
-    mTree.m00 = 0;
-    mTree.mAnchor = (char*)this + 0x40;
-    mTree.mRoot = (char*)this + 0x40;
-    mTree.mSize = 0;
-    mTree.mFlag = 0;
-    mTree.mSize2 = 0;
-    *(void**)((char*)this + 0x54) = 0;
-    mBlurEffect = 0;
-    mWinMgr = 0;
-    mMsgServer = 0;
-    mHandlerPtr = 0;
-    mHandlerId = 0;
-    mHandlerA = 0;
-    mHandlerB = 0;
-    void* list = (char*)this + 0x74;
-    *(void**)list = list;
-    *(void**)((char*)list + 4) = list;
-    int tag = 0x65ff54a;
-    void* srv = SP_MessageServer();
-    mMsgServer = srv;
-    mHandlerPtr = (char*)this + 0x20;
-    mHandlerId = &tag;
-    mHandlerA = 1;
-    mHandlerB = 0;
-    if (srv && mHandlerPtr)
-        (*(void(__thiscall**)(void*, void*, int))((char*)Vt(srv) + 0x24))(srv, mHandlerPtr, tag);
-}
-
-// =====================================================================
 // @ 0x00e19630
 // =====================================================================
 void cPanel::FUN_00e19630()
@@ -783,3 +737,105 @@ bool cSortMissions::operator()(int* a, int* b)
     }
     return k1 < k2;
 }
+
+// ---------------------------------------------------------------------------
+// 0x00e19680: the same code as 0x00e19680, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00e19680 {
+struct IWinProc { virtual int QueryInterface(unsigned nID); };
+struct ISubsystem { virtual void v00(); };
+struct ISubsystemListener { virtual void v00(); };
+struct GonzagoSubsystem : ISubsystem, ISubsystemListener {
+    int mnData08[5];
+    GonzagoSubsystem();                                             // 0x00b5b960
+};
+struct IMessageListener { virtual bool HandleMessage(unsigned nID, void* pMessage); };
+struct RefCounted {
+    virtual int AddRef();
+    int mnRefCount;
+    RefCounted() : mnRefCount(0) {}
+};
+struct MessageServer {
+    virtual void v00();
+    virtual void v04();
+    virtual void v08();
+    virtual void v0c();
+    virtual void v10();
+    virtual void v14();
+    virtual void v18();
+    virtual void v1c();
+    virtual void v20();
+    virtual void AddListener(IMessageListener* pListener, unsigned nID);                                     // +0x24
+};
+MessageServer* __cdecl GetMessageServer();                          // 0x0067dcc0
+struct Object;
+struct ObjectPtr { Object* mpObject; ObjectPtr() : mpObject(0) {} };
+struct NodeBase {
+    NodeBase* mpNodeRight;
+    NodeBase* mpNodeLeft;
+    NodeBase* mpNodeParent;
+    char      mColor;
+};
+struct Less { Less() {} };
+// eastl::map
+struct EventMap {
+    Less     mCompare;
+    NodeBase mAnchor;               // +0x04
+    unsigned mnSize;                // +0x14
+    int      mnAllocator;
+    EventMap() : mAnchor(), mnSize(0) { reset(); }
+    void reset()
+    {
+        mAnchor.mpNodeRight = &mAnchor;
+        mAnchor.mpNodeLeft = &mAnchor;
+        mAnchor.mpNodeParent = 0;
+        mAnchor.mColor = 0;
+        mnSize = 0;
+    }
+};
+struct MessageRegistration {
+    MessageServer*    mpServer;
+    IMessageListener* mpListener;
+    const unsigned*   mpIDs;
+    int               mnCount;
+    int               mnPriority;
+    MessageRegistration() : mpServer(0), mpListener(0), mpIDs(0), mnCount(0), mnPriority(0) {}
+    void Register(MessageServer* pServer, IMessageListener* pListener, const unsigned* pIDs, int nCount, int nPriority)
+    {
+        mpServer = pServer;
+        mpListener = pListener;
+        mpIDs = pIDs;
+        mnCount = nCount;
+        mnPriority = nPriority;
+        if (pServer && pListener) {
+            for (int i = 0; i < nCount; i++)
+                pServer->AddListener(pListener, pIDs[i]);
+        }
+    }
+};
+struct ListNode {
+    ListNode* mpNext;
+    ListNode* mpPrev;
+    ListNode() { mpNext = this; mpPrev = this; }
+};
+struct MissionPanel : IWinProc, GonzagoSubsystem, IMessageListener, RefCounted {
+    int                 mnMode;                     // +0x2c
+    ObjectPtr           mpLayout;
+    ObjectPtr           mpHolder;
+    ObjectPtr           mpScrollRoot;
+    EventMap            mEvents;                    // +0x3c
+    ObjectPtr           mpBlurEffect;               // +0x58
+    ObjectPtr           mpWindowManager;
+    MessageRegistration mRegistration;              // +0x60
+    ListNode            mList;                      // +0x74
+    MissionPanel();
+};
+
+// @ 0x00e19680
+MissionPanel::MissionPanel()
+    : mnMode(-1)
+{
+    const unsigned nID = 0x65ff54a;
+    mRegistration.Register(GetMessageServer(), this, &nID, 1, 0);
+}
+}  // namespace port_00e19680

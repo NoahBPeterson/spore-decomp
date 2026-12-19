@@ -681,36 +681,6 @@ struct Vec16 {
     char* begin; char* end; char* cap;
     char* insert(char* pos, unsigned short v);
 };
-// @ 0x0067b030
-char* Vec16::insert(char* pos, unsigned short v)
-{
-    char* next = end + 2;
-    if (next < cap) {
-        *(unsigned short*)next = 0;
-        memmove(pos + 2, pos, (unsigned)(end - pos));
-        *(unsigned short*)pos = v;
-        end += 2;
-        return pos;
-    }
-    unsigned cnt = (unsigned)((cap - begin) >> 1) - 1;
-    unsigned used = (unsigned)((end - begin) >> 1) + 1;
-    unsigned want = cnt > 8 ? cnt * 2 : 8;
-    unsigned capNew = (want > used ? want : used) + 1;
-    char* mem = (char*)EASTL_alloc16(capNew * 2, "Editor", 0, 0,
-        "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
-    DoInsertValueVec((int*)mem, begin, (unsigned)(pos - begin));
-    char* p = mem + (pos - begin);
-    *(unsigned short*)p = v;
-    DoInsertValueVec((int*)(p + 2), pos, (unsigned)(end - pos));
-    char* newEnd = p + 2 + (end - pos);
-    *(unsigned short*)newEnd = 0;
-    if (begin && (int)((cap - begin) & 0xfffffffe) > 2)
-        EASTL_deallocate(begin);
-    begin = mem;
-    end = newEnd;
-    cap = mem + capNew * 2;
-    return p;
-}
 
 // ===========================================================================
 // ===========================================================================
@@ -818,3 +788,62 @@ void RefVec::insert(RefObject** position, RefObject** value)
     InsertCounted((CountedRefVec*)this, (CountedRef**)position, (CountedRef**)value);
 }
 }  // namespace port_0067b370
+
+// ---------------------------------------------------------------------------
+// 0x0067b030: the same code as 0x0067b030, for the type used here.
+// ---------------------------------------------------------------------------
+void __cdecl operator delete[](void* p) throw();                    // 0x00f47380
+void* __cdecl operator new[](unsigned nSize, const char* pName, int nFlags, unsigned nDebugFlags, const char* pFile, int nLine);   // 0x00f473a0
+extern "C" void* __cdecl memcpy(void* pDest, const void* pSource, unsigned n);
+extern "C" __declspec(dllimport) void* __cdecl memmove(void* pDest, const void* pSource, unsigned n);
+extern const char kStringFile[];                                     // 0x013ebb38
+extern const char kStringName[];                                     // 0x013eb430
+namespace port_0067b030 {
+template <class T> static inline const T& MinAlt(const T& a, const T& b) { return b < a ? b : a; }
+template <class T> static inline const T& MaxAlt(const T& a, const T& b) { return a < b ? b : a; }
+static inline wchar_t* UninitializedCopy(const wchar_t* pFirst, const wchar_t* pLast, wchar_t* pDest)
+{
+    memcpy(pDest, pFirst, (unsigned)(pLast - pFirst) * sizeof(wchar_t));
+    return pDest + (pLast - pFirst);
+}
+// eastl::basic_string<wchar_t>
+struct WString {
+    wchar_t* mpBegin;
+    wchar_t* mpEnd;
+    wchar_t* mpCapacity;
+    int      mnAllocator;
+    static wchar_t* DoAllocate(unsigned n) { return (wchar_t*)new (kStringName, 0, 0, kStringFile, 0xd1) char[n * sizeof(wchar_t)]; }
+    static unsigned GetNewCapacity(unsigned nCapacity) { return nCapacity > 8 ? 2 * nCapacity : 8; }
+    void DeallocateSelf() { if ((mpCapacity - mpBegin) > 1 && mpBegin) operator delete[](mpBegin); }
+    wchar_t* insert(wchar_t* position, wchar_t c);
+};
+
+// @ 0x0067b030
+wchar_t* WString::insert(wchar_t* position, wchar_t c)
+{
+    wchar_t* pNewPosition = position;
+    if ((mpEnd + 1) < mpCapacity) {
+        *(mpEnd + 1) = 0;
+        memmove(position + 1, position, (unsigned)(mpEnd - position) * sizeof(wchar_t));
+        *position = c;
+        ++mpEnd;
+    }
+    else {
+        const unsigned nOldSize = (unsigned)(mpEnd - mpBegin);
+        const unsigned nOldCapacity = (unsigned)((mpCapacity - mpBegin) - 1);
+        const unsigned nLength = MaxAlt(GetNewCapacity(nOldCapacity), nOldSize + 1) + 1;
+        wchar_t* const pNewBegin = DoAllocate(nLength);
+        wchar_t* pNewEnd = pNewBegin;
+        pNewEnd = UninitializedCopy(mpBegin, position, pNewBegin);
+        pNewPosition = pNewEnd;
+        *pNewEnd = c;
+        pNewEnd = UninitializedCopy(position, mpEnd, ++pNewEnd);
+        *pNewEnd = 0;
+        DeallocateSelf();
+        mpBegin = pNewBegin;
+        mpEnd = pNewEnd;
+        mpCapacity = pNewBegin + nLength;
+    }
+    return pNewPosition;
+}
+}  // namespace port_0067b030

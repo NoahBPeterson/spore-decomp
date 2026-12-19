@@ -4,3 +4,4 @@ slices/s0082ec70/s0082ec70.cpp  ?Destroy@cSPUIMaterialWinProc@@QAEPAXI@Z  0082f1
 slices/s0082ec70/s0082ec70.cpp  ?Cleanup@SPUIShader2D@@QAEXXZ  0082f020  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 slices/s0082ec70/s0082ec70.cpp  ?emplace@Vec4vector@@QAEPAUVec4@@PAU2@ABU2@@Z  0082f3a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 slices/s0082ec70/s0082ec70.cpp  ?GetShaderProxy@@YAPAXXZ  0082f6e0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
+slices/s0082ec70/s0082ec70.cpp  ??AParamMap@port_0082f930@@QAEAAUParam@1@ABI@Z  0082f930  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

@@ -493,47 +493,6 @@ void FUN_00bab200(SerializerVT* ser, void* tree)
 }
 
 // =======================================================================
-// 0x00bab620 - 283 bytes: read an eastl map<unsigned, cWorld>
-// =======================================================================
-// @ 0x00bab620
-void FUN_00bab620(SerializerVT* ser, void* tree)
-{
-    u8* t = (u8*)tree;
-    DoNukeSubtree(*(void**)((char*)t + 0xc));
-    u32 anchor = (u32)((char*)t + 4);
-    *(u32*)((char*)t + 4)  = anchor;
-    *(u32*)((char*)t + 8)  = anchor;
-    *(u32*)((char*)t + 0xc)  = 0;
-    *(u8*)((char*)t + 0x10)  = 0;
-    *(u32*)((char*)t + 0x14) = 0;
-
-    u32 count = 0;
-    {
-        void* a = ser->v20();
-        ((SerReaderVT*)a)->r18(&count, 1, 0);
-    }
-    for (u32 i = 0; i < count; i++) {
-        u32 key = 0, val = 0;
-        {
-            void* a = ser->v20();
-            ((SerReaderVT*)a)->r18(&key, 1, 0);
-        }
-        ser->v1c();
-        {
-            void* a = ser->v20();
-            ((SerReaderVT*)a)->r18(&val, 1, 0);
-        }
-        ser->v1c();
-        u32 kv[2];
-        kv[0] = key;
-        kv[1] = val;
-        FUN_00579bd0(&tree, kv, 0);
-        *(u32*)((char*)tree + 0x14) = val;
-    }
-    ser->v1c();
-}
-
-// =======================================================================
 // 0x00bab380 - 331 bytes: serialize a list<string8> field
 // =======================================================================
 // Writer vtable: [0] = BeginField(name), [4] = EndField(name).
@@ -707,3 +666,92 @@ u8 FUN_00bab740(char* self, int* tree)
     }
     return ok;
 }
+
+// ---------------------------------------------------------------------------
+// 0x00bab620: the same code as 0x00bab620, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00bab620 {
+struct Stream;
+bool __cdecl ReadUint32(Stream* pStream, unsigned* pValues, int nCount, int nEndian);                        // 0x0093a780
+struct Record {
+    virtual void v00();
+    virtual void v04();
+    virtual void v08();
+    virtual void v0c();
+    virtual void v10();
+    virtual void v14();
+    virtual Stream* GetStream();                                    // +0x18
+};
+struct Serializer {
+    virtual void v00();
+    virtual void v04();
+    virtual void v08();
+    virtual void v0c();
+    virtual void v10();
+    virtual void v14();
+    virtual void v18();
+    virtual void NextRecord();                                      // +0x1c
+    virtual Record* GetRecord();                                    // +0x20
+};
+struct __declspec(align(8)) Pair {
+    unsigned first;
+    unsigned second;
+    Pair(const unsigned& a, const unsigned& b) : first(a), second(b) {}
+};
+struct Node {
+    Node* mpNodeRight;
+    Node* mpNodeLeft;
+    Node* mpNodeParent;
+    char  mColor;
+};
+struct ValueNode : Node { Pair mValue; };                           // +0x10
+struct Iterator {
+    Node* mpNode;
+    Pair* operator->() const { return &((ValueNode*)mpNode)->mValue; }
+};
+struct InsertTag {};
+struct InsertResult { Iterator first; bool second; };
+// eastl::map<unsigned, unsigned>
+struct ValueMap {
+    int      mnCompare;
+    Node     mAnchor;               // +0x04
+    unsigned mnSize;                // +0x14
+    void DoNukeSubtree(Node* pNode);                                // 0x009a9600
+    void reset()
+    {
+        mAnchor.mpNodeRight = &mAnchor;
+        mAnchor.mpNodeLeft = &mAnchor;
+        mAnchor.mpNodeParent = 0;
+        mAnchor.mColor = 0;
+        mnSize = 0;
+    }
+    void clear() { DoNukeSubtree(mAnchor.mpNodeParent); reset(); }
+    InsertResult insert(const Pair& value, InsertTag tag);          // 0x00579bd0
+};
+static __forceinline void ReadValue(Serializer* pSerializer, unsigned& nValue)
+{
+    Stream* const pStream = pSerializer->GetRecord()->GetStream();
+    ReadUint32(pStream, &nValue, 1, 0);
+}
+
+// @ 0x00bab620
+void __cdecl ReadValues(Serializer* pSerializer, ValueMap& values)
+{
+    values.clear();
+    unsigned nCount = 0;
+    ReadValue(pSerializer, nCount);
+    for (unsigned i = 0; i < nCount; i++) {
+        unsigned nKey;
+        unsigned nValue;
+        ReadValue(pSerializer, nKey);
+        pSerializer->NextRecord();
+        ReadValue(pSerializer, nValue);
+        pSerializer->NextRecord();
+        const Pair value(nKey, nValue);
+        const InsertResult result(values.insert(value, InsertTag()));
+        if (!result.second)
+            result.first->second = nValue;
+    }
+    pSerializer->NextRecord();
+}
+}  // namespace port_00bab620

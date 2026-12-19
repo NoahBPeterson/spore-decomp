@@ -681,27 +681,6 @@ void S8::md070(int idx)
 }
 
 // ---------------------------------------------------------------------------
-// @ 0x006ed1a0
-void S8::md1a0(int idx, char v)
-{
-    char* self = (char*)this;
-    if (idx < 0)
-        return;
-    if (idx >= (*(int*)(self + 0x4c) - *(int*)(self + 0x48)) / 0x70)
-        return;
-    int off = idx * 0x70;
-    char* p = (char*)(*(int*)(self + 0x48) + 0x48 + off);
-    if (*p != v) {
-        *p = v;
-        if (v != 0 && *(char*)(*(int*)(self + 0x48) + 0x49 + off) == 0) {
-            int t = idx & 0xffff;
-            ((VecU16*)(self + 0x5c))->FUN_006f66a0((const ushort*)&t);
-            *(char*)(*(int*)(self + 0x48) + 0x49 + off) = 1;
-        }
-    }
-}
-
-// ---------------------------------------------------------------------------
 // @ 0x006ed210
 void S8::md210(int idx)
 {
@@ -824,3 +803,43 @@ void Vec2::insert(u16* pos, unsigned n, const u16& value)
     InsertWords(this, pos, n, value);
 }
 }  // namespace port_006ecb40
+
+// ---------------------------------------------------------------------------
+// 0x006ed1a0: the same code as 0x006ed1a0, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_006ed1a0 {
+struct TextureParticle {
+    int  mnData00[18];
+    bool mbActive;                  // +0x48
+    bool mbListed;
+    int  mnData4c[9];
+};
+struct TextureParticleVector {
+    TextureParticle* mpBegin;
+    TextureParticle* mpEnd;
+    int size() const { return (int)(mpEnd - mpBegin); }
+    TextureParticle& operator[](int n) { return mpBegin[n]; }
+};
+struct IndexList { void push_back(const unsigned& nIndex); };           // 0x006f66a0
+struct EffectsRenderer {
+    int                   mnData00[18];
+    TextureParticleVector mParticles;                               // +0x48
+    int                   mnData50[3];
+    IndexList             mActiveList;                              // +0x5c
+    void SetTextureParticleActive(int nIndex, bool bActive);
+};
+
+// @ 0x006ed1a0
+void EffectsRenderer::SetTextureParticleActive(int nIndex, bool bActive)
+{
+    if (nIndex >= 0 && nIndex < mParticles.size()) {
+        if (mParticles[nIndex].mbActive != bActive) {
+            mParticles[nIndex].mbActive = bActive;
+            if (bActive && !mParticles[nIndex].mbListed) {
+                mActiveList.push_back((unsigned short)nIndex);
+                mParticles[nIndex].mbListed = true;
+            }
+        }
+    }
+}
+}  // namespace port_006ed1a0

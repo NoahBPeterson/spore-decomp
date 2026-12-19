@@ -1,2 +1,3 @@
 slices/s00750180/s00750180.cpp  ??1Inner50310@@QAE@XZ  00750310  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-
 slices/s00750180/s00750180.cpp  ?AddOccluder@MW6@@QAEHPAHM@Z  00750780  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-
+slices/s00750180/s00750180.cpp  ??1ModelWorld@port_007503a0@@UAE@XZ  007503a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

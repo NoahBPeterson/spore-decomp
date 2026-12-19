@@ -500,22 +500,6 @@ void cOptionCheat::Execute(cArguments* args)
     }
 }
 
-// @ 0x007c8d20
-void VariantPropertyCommand_Execute(cArguments* args)
-{
-    void** a = (void**)args->MainArguments(2);
-    ResourceKey key;
-    key.a = 0; key.b = 0; key.c = 0;
-    SPKeyFromName(&key, (const char*)a[1], 0, 0);
-    Variant var;
-    var.flags = 0; var.type = 0;
-    var.AssignKey(&key);
-    int id = GetPropID((const char*)a[0]);
-    ((VFn2P)VSLOT(g_sAppProperties, 0x14))(g_sAppProperties, (void*)id, &var);
-    if (var.flags & 4)
-        var.Clear(0);
-}
-
 void* __cdecl InsertAutoRef(void* out, void* src);  // external original; stub body omitted in this slice
 
 struct AutoRefVec {
@@ -623,3 +607,46 @@ void cInitCommand::Execute(cArguments*)
 {
     Init(0);
 }
+
+// ---------------------------------------------------------------------------
+// 0x007c8d20: the same code as 0x007c8d20, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_007c8d20 {
+struct ResourceKey { unsigned instanceID, typeID, groupID; ResourceKey() : instanceID(0), typeID(0), groupID(0) {} };
+struct Arguments { const wchar_t** GetValues(int nCount); };        // 0x00838320
+bool __cdecl ParseResourceKey(ResourceKey& key, const wchar_t* pText, unsigned nType, unsigned nGroup);      // 0x0068d5a0
+unsigned __cdecl GetPropertyID(const wchar_t* pName);               // 0x007c8bb0
+// EA::Variant
+struct Variant {
+    char           mData[0x10];
+    unsigned short mnFlags;         // +0x10
+    unsigned short mnType;          // +0x12
+    Variant(const ResourceKey& key) { mnFlags = 0; mnType = 0; Set(key); }
+    ~Variant() { if (mnFlags & 4) Destroy(0); }
+    void Set(const ResourceKey& key);                               // 0x00422f40
+    void Destroy(int);                                              // 0x0093db80
+};
+struct PropertyList {
+    virtual void v00();
+    virtual void v04();
+    virtual void v08();
+    virtual void v0c();
+    virtual void v10();
+    virtual void SetProperty(unsigned nID, const Variant& value);   // +0x14
+};
+extern PropertyList* gpAppProperties;                               // 0x015fd918
+struct SetKeyCommand {
+    void Execute(Arguments& arguments);
+};
+
+// @ 0x007c8d20
+void SetKeyCommand::Execute(Arguments& arguments)
+{
+    const wchar_t** const ppValues = arguments.GetValues(2);
+    ResourceKey key;
+    ParseResourceKey(key, ppValues[1], 0, 0);
+    Variant value(key);
+    PropertyList* const pProperties = gpAppProperties;
+    pProperties->SetProperty(GetPropertyID(ppValues[0]), value);
+}
+}  // namespace port_007c8d20

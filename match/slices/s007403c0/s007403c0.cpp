@@ -524,20 +524,6 @@ struct cModelInstanceR {
     void* GetRegionMaterialInfo(int region);
 };
 
-// @ 0x00741150
-void* cModelInstanceR::GetRegionMaterialInfo(int region)
-{
-    if (v44Begin == v44End || v30Begin == v30End)
-        return 0;
-    KeyPair* end = mapEnd;
-    KeyPair* it = RegionLowerBound(mapBegin, end, &region, flag);
-    if (it == end || region < it->key || it == it + 1)
-        it = end;
-    if (it != end)
-        return it->value;
-    return 0;
-}
-
 // ---------------------------------------------------------------------------
 // 0x00740cc0: the same code as 0x0089a1b0, for the type used here.
 // ---------------------------------------------------------------------------
@@ -607,3 +593,82 @@ void ElementVector::InsertRange(Element* position, const Element* first, const E
     }
 }
 }  // namespace port_00740cc0
+
+// ---------------------------------------------------------------------------
+// 0x00741150: the same code as 0x00741150, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00741150 {
+struct Material;
+struct Pair { int first; Material* second; };
+struct Compare { char mData; };
+Pair* __cdecl LowerBound(Pair* pFirst, Pair* pLast, const int& key, Compare compare);                        // 0x0042dd00
+struct Range {
+    Pair* first;
+    Pair* second;
+    Range(Pair* a, Pair* b) : first(a), second(b) {}
+};
+// eastl::vector
+struct Vector {
+    void* mpBegin;
+    void* mpEnd;
+    void* mpCapacity;
+    int   mnAllocator[2];
+    bool empty() const { return mpBegin == mpEnd; }
+};
+// eastl::vector_map<int, Material*>
+struct RegionMap {
+    Pair*   mpBegin;
+    Pair*   mpEnd;
+    Pair*   mpCapacity;
+    int     mnAllocator[2];
+    Compare mCompare;               // +0x14
+    Pair* end() { return mpEnd; }
+    Range equal_range(const int& nKey)
+    {
+        Pair* const itLower = LowerBound(mpBegin, mpEnd, nKey, mCompare);
+        if (itLower == mpEnd || nKey < itLower->first)
+            return Range(itLower, itLower);
+        return Range(itLower, itLower + 1);
+    }
+    Pair* find(const int& nKey)
+    {
+        const Range range(equal_range(nKey));
+        return range.first != range.second ? range.first : mpEnd;
+    }
+};
+struct ModelInstance {
+    char      mData0[0x30];
+    Vector    mRegions;             // +0x30
+    Vector    mMaterials;           // +0x44
+    RegionMap mRegionMap;           // +0x58
+    Material* GetRegionMaterial(int nRegion);
+};
+
+// The body is here, as in the original template: cl then knows what the call doesn't change.
+__declspec(noinline) Pair* __cdecl LowerBound(Pair* pFirst, Pair* pLast, const int& key, Compare compare)  // 0x0042dd00
+{
+    int nCount = (int)(pLast - pFirst);
+    while (nCount > 0) {
+        Pair* p = pFirst;
+        const int nHalf = nCount >> 1;
+        p += nHalf;
+        if (p->first < key) {
+            pFirst = ++p;
+            nCount -= nHalf + 1;
+        }
+        else {
+            nCount = nHalf;
+        }
+    }
+    return pFirst;
+}
+
+// @ 0x00741150
+Material* ModelInstance::GetRegionMaterial(int nRegion)
+{
+    if (mMaterials.empty() || mRegions.empty())
+        return 0;
+    Pair* const it = mRegionMap.find(nRegion);
+    return it != mRegionMap.end() ? it->second : 0;
+}
+}  // namespace port_00741150

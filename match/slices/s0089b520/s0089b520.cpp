@@ -429,8 +429,34 @@ struct ResizableVec {
 };
 // @ 0x0089bd50
 void __fastcall GlyphInfoVec_resize(ResizableVec<GlyphInfo>* self, int, unsigned n) { self->resize(n); }
+
+// ---------------------------------------------------------------------------
+// 0x0089bdb0: the same code as 0x0089bdb0, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_0089bdb0 {
+struct Item {
+    int mnData[8];
+};
+// eastl::vector<Item>
+struct ItemVector {
+    Item* mpBegin;
+    Item* mpEnd;
+    Item* mpCapacity;
+    unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
+    void DoInsertValues(Item* position, unsigned n, const Item& value);                                     // 0x00899c90
+    Item* erase(Item* first, Item* last);                           // 0x00899420
+    void resize(unsigned n);
+};
+
 // @ 0x0089bdb0
-void __fastcall GlyphLayoutInfoVec_resize(ResizableVec<GlyphLayoutInfo>* self, int, unsigned n) { self->DoResize(n); }
+void ItemVector::resize(unsigned n)
+{
+    if (n > size())
+        DoInsertValues(mpEnd, n - size(), Item());
+    else
+        erase(mpBegin + n, mpEnd);
+}
+}  // namespace port_0089bdb0
 
 // @ 0x0089be20: fixed_vector<RunInfo,4>::resize
 void FixedRunVec::resize(unsigned n)

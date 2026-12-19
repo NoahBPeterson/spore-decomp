@@ -269,26 +269,6 @@ struct SerCtx {
 };
 
 // =====================================================================
-// @ 0x00681f10  write map<int, Obj1700>
-// =====================================================================
-void SerCtx::WriteMap1700(Map2* map, IWrt* w) {
-    void* self = this;
-    int n = (int)map->mnSize;
-    w->Write(&n, 4);
-    Node2* anchor = (Node2*)&map->mpAnchor;
-    for (Node2* p = map->mpBegin; p != anchor; p = (Node2*)RBTreeIncrement(p)) {
-        int key = p->mKey;
-        Obj1700 tmp(p->mVal);
-        w->Write(&key, 4);
-        int len = (int)(tmp.mStr.mpEnd - tmp.mStr.mpBegin);
-        WriteUint32(w, &len, 1, 0);
-        if (len) w->Write(tmp.mStr.mpBegin, len);
-        SaveVec390(self, &tmp.mF0, w);
-        SaveVec390(self, &tmp.mF1, w);
-    }
-}
-
-// =====================================================================
 // @ 0x00682060  destroy { buffer, rbtree } at this
 // =====================================================================
 Cls60::~Cls60() {}
@@ -601,3 +581,107 @@ void SerCtx::LoadMap1(Map1* map, IRd* r) {
         LoadEntries(self, &val->mVec, r);
     }
 }
+
+// ---------------------------------------------------------------------------
+// 0x00681f10: the same code as 0x00681f10, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00681f10 {
+void __cdecl operator delete[](void* p) throw();                    // 0x00f47380
+struct Stream {
+    virtual void v00();
+    virtual void v04();
+    virtual void v08();
+    virtual void v0c();
+    virtual void v10();
+    virtual void v14();
+    virtual void v18();
+    virtual void v1c();
+    virtual void v20();
+    virtual void v24();
+    virtual void v28();
+    virtual void v2c();
+    virtual void v30();
+    virtual void v34();
+    virtual int Write(const void* pData, unsigned nSize);           // +0x38
+};
+bool __cdecl WriteUint32(Stream* pStream, const unsigned* pValues, int nCount, int nEndian);                 // 0x0093aa70
+// eastl::basic_string<char>
+struct String {
+    char* mpBegin;
+    char* mpEnd;
+    char* mpCapacity;
+    int   mnAllocator;
+    ~String() { if ((mpCapacity - mpBegin) > 1 && mpBegin) operator delete[](mpBegin); }
+    unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
+};
+// eastl::vector; its blocks have the size in front
+struct List {
+    int* mpBegin;
+    int* mpEnd;
+    int* mpCapacity;
+    int  mnAllocator[2];
+    ~List() { if (mpBegin && mpBegin[-1]) operator delete[](mpBegin); }
+};
+struct Entry {
+    String mName;
+    List   mFirst;                  // +0x10
+    List   mSecond;                 // +0x24
+    Entry(const Entry& x);          // 0x00681700
+};
+struct Pair { unsigned first; Entry second; };
+struct Node {
+    Node* mpNodeRight;
+    Node* mpNodeLeft;
+    Node* mpNodeParent;
+    char  mColor;
+};
+struct ValueNode : Node { Pair mValue; };                           // +0x10
+Node* __cdecl RBTreeIncrement(const Node* pNode);                   // 0x00921580
+struct Iterator {
+    Node* mpNode;
+    Iterator(const Node* pNode) : mpNode((Node*)pNode) {}
+    Pair* operator->() const { return &((ValueNode*)mpNode)->mValue; }
+    Iterator& operator++() { mpNode = RBTreeIncrement(mpNode); return *this; }
+    bool operator!=(const Iterator& x) const { return mpNode != x.mpNode; }
+};
+// eastl::map<unsigned, Entry>
+struct EntryMap {
+    int      mnCompare;
+    Node     mAnchor;               // +0x04
+    unsigned mnSize;                // +0x14
+    Iterator begin() const { return Iterator(mAnchor.mpNodeLeft); }
+    Iterator end() const { return Iterator(&mAnchor); }
+    unsigned size() const { return mnSize; }
+};
+static inline void WriteValue(Stream* pStream, unsigned nValue) { pStream->Write(&nValue, 4); }
+static inline void WriteLength(Stream* pStream, unsigned nValue) { WriteUint32(pStream, &nValue, 1, 0); }
+struct EntryWriter {
+    void WriteList(const List& list, Stream* pStream);              // 0x00680390
+    void WriteMap(const EntryMap& entries, Stream* pStream);
+    __forceinline void WriteEntry(const Pair& value, Stream* pStream);
+};
+__forceinline void EntryWriter::WriteEntry(const Pair& value, Stream* pStream)
+{
+    const unsigned nKey = value.first;
+    const Entry entry(value.second);
+    pStream->Write(&nKey, 4);
+    const unsigned nLength = entry.mName.size();
+    WriteLength(pStream, nLength);
+    if (nLength)
+        pStream->Write(entry.mName.mpBegin, nLength);
+    WriteList(entry.mFirst, pStream);
+    WriteList(entry.mSecond, pStream);
+}
+
+// @ 0x00681f10
+void EntryWriter::WriteMap(const EntryMap& entries, Stream* pStream)
+{
+    const unsigned nCount = entries.size();
+    pStream->Write(&nCount, 4);
+    Iterator it(entries.begin());
+    const Node* const pEnd = &entries.mAnchor;
+    for (; it.mpNode != pEnd; ++it) {
+        WriteEntry(*it.operator->(), pStream);
+    }
+}
+}  // namespace port_00681f10

@@ -360,11 +360,6 @@ struct cModelWorld : MWBase0, MWBase1, MWBase2, MWBase3, MWBase4 {
 
 }  // namespace SP
 
-// @ 0x007503A0  SP::cModelWorld::~cModelWorld
-SP::cModelWorld::~cModelWorld()
-{
-}
-
 // @ 0x007505A0  SP::cModelWorld::PreloadModels
 void SP::cModelWorld::PreloadModels(void* list, int index)
 {
@@ -399,3 +394,74 @@ void SP::cModelWorld::PreloadModels(void* list, int index)
     }
   }
 }
+
+// ---------------------------------------------------------------------------
+// 0x007503a0: the same code as 0x007503a0, for the type used here.
+// ---------------------------------------------------------------------------
+void __cdecl operator delete[](void* p) throw();                    // 0x00f47380
+namespace port_007503a0 {
+struct IRefCounted { virtual int AddRef(); virtual int Release(); };
+struct RefPtr {
+    IRefCounted* mpObject;
+    ~RefPtr() { if (mpObject) mpObject->Release(); }
+};
+// eastl::vector; its blocks have the size in front
+struct Vector {
+    int* mpBegin;
+    int* mpEnd;
+    int* mpCapacity;
+    int  mnAllocator[2];
+    ~Vector() { if (mpBegin && mpBegin[-1]) operator delete[](mpBegin); }
+};
+// eastl::vector with the default allocator
+struct PlainVector {
+    int* mpBegin;
+    int* mpEnd;
+    int* mpCapacity;
+    int  mnAllocator[2];
+    ~PlainVector() { if (mpBegin) operator delete[](mpBegin); }
+};
+struct Slot { int mnData[5]; ~Slot(); };                            // 0x0041e640
+struct Batch { int mnData[8]; ~Batch(); };                          // 0x007445a0
+struct IntrusiveList { int mnData[2]; ~IntrusiveList() throw(); };  // 0x00620230
+struct LoadQueue { int mnData[0xad]; ~LoadQueue(); };               // 0x0074b2b0
+struct ModelTable { int mnData[0x21]; ~ModelTable(); };             // 0x00750310
+struct Interface { virtual ~Interface() {} };
+struct IModelWorld : Interface {};
+struct IModelManager : Interface {};
+struct IMessageListener { virtual ~IMessageListener() {} };
+struct IRenderable : Interface {};
+struct RefCounted {
+    int mnRefCount;
+    virtual ~RefCounted() {}
+};
+struct ModelWorld : IModelWorld, IModelManager, IMessageListener, IRenderable, RefCounted {
+    int           mnData18[0x40];
+    ModelTable    mTable;           // +0x118
+    IntrusiveList mListA;           // +0x19c
+    IntrusiveList mListB;
+    IntrusiveList mListC;
+    Batch         mBatches[8];      // +0x1b4
+    int           mnData2b4[2];
+    PlainVector   mModels;          // +0x2bc
+    int           mnData2d0[2];
+    Vector        mVisible;         // +0x2d8
+    Vector        mAdded;
+    Vector        mRemoved;
+    LoadQueue     mLoadQueue;       // +0x314
+    RefPtr        mpEffects;        // +0x5c8
+    int           mnData5cc;
+    Slot          mSlotsA[16];      // +0x5d0
+    Slot          mSlotsB[16];      // +0x710
+    int           mnData850[5];
+    Vector        mQueue;           // +0x864
+    int           mnData878[2];
+    RefPtr        mpScene;          // +0x880
+    virtual ~ModelWorld();
+};
+
+// @ 0x007503a0
+ModelWorld::~ModelWorld()
+{
+}
+}  // namespace port_007503a0

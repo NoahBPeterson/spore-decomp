@@ -449,26 +449,6 @@ WString* WStringVector::Erase(WString* pos) {
     return pos;
 }
 
-// @ 0x0092b7b0
-void CommandLine::InsertArgument(const wchar_t* arg, unsigned index) {
-    int n = (int)((char*)mStringArray.mpEnd - (char*)mStringArray.mpBegin) >> 4;
-    index = index > (unsigned)n ? (unsigned)n : index;
-    WString tmp;
-    tmp.mpBegin = 0;
-    tmp.mpEnd = 0;
-    tmp.mpCapacity = 0;
-    ((WStringRaw*)&tmp)->RangeInitialize(arg);
-    WString* at = (WString*)((char*)mStringArray.mpBegin + (index << 4));
-    ((WStringVector*)((char*)this + 4))->insert(at, tmp);
-    if (msCommandLine.mpBegin != msCommandLine.mpEnd) {
-        *msCommandLine.mpBegin = 0;
-        msCommandLine.mpEnd = msCommandLine.mpBegin;
-    }
-    int cap = (int)(((char*)tmp.mpCapacity - (char*)tmp.mpBegin) & ~1);
-    if (cap > 2 && tmp.mpBegin)
-        operator_delete__(tmp.mpBegin);
-}
-
 // @ 0x0092b5f0
 int GetCurrentAppPath(WString* out) {
     static FARPROC s_pGetModuleFileNameW = 0;
@@ -618,6 +598,58 @@ unsigned CommandLine::FindSwitch(const wchar_t* sw, bool exact, WString* out, un
     }
     return 0xffffffff;
 }
+
+// ---------------------------------------------------------------------------
+// 0x0092b7b0: the same code as 0x0092b7b0, for the type used here.
+// ---------------------------------------------------------------------------
+void __cdecl operator delete[](void* p) throw();                    // 0x00f47380
+namespace port_0092b7b0 {
+// eastl::basic_string<wchar_t>
+struct WString {
+    wchar_t* mpBegin;
+    wchar_t* mpEnd;
+    wchar_t* mpCapacity;
+    int      mnAllocator;
+    WString(const wchar_t* pText) : mpBegin(0), mpEnd(0), mpCapacity(0) { RangeInitialize(pText); }
+    ~WString() { if ((mpCapacity - mpBegin) > 1 && mpBegin) operator delete[](mpBegin); }
+    void RangeInitialize(const wchar_t* pText);                     // 0x00579a90
+    void clear()
+    {
+        if (mpBegin != mpEnd) {
+            *mpBegin = 0;
+            mpEnd = mpBegin;
+        }
+    }
+};
+// eastl::vector<wstring>
+struct WStringVector {
+    WString* mpBegin;
+    WString* mpEnd;
+    WString* mpCapacity;
+    int      mnData0c[2];
+    unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
+    WString* begin() { return mpBegin; }
+    WString* insert(WString* position, const WString& value);       // 0x0092b750
+};
+template <class T> static inline const T& Min(const T& a, const T& b) { return b < a ? b : a; }
+struct CommandLine {
+    virtual void v00();
+    WStringVector mArguments;       // +0x04
+    WString       mCommandLine;     // +0x18
+    void InsertArgument(const wchar_t* pText, unsigned nIndex);
+};
+
+// @ 0x0092b7b0
+void CommandLine::InsertArgument(const wchar_t* pText, unsigned nIndex)
+{
+    const unsigned nCount = mArguments.size();
+    if (nIndex > nCount)
+        nIndex = nCount;
+    const WString text(pText);
+    mArguments.insert(mArguments.begin() + nIndex, text);
+    mCommandLine.clear();
+}
+}  // namespace port_0092b7b0
 
 // @ 0x0092b4d0  rebuild the command line, quoting arguments that contain whitespace
 void FUN_0092b4d0(WString* args, WString* cmdline) {

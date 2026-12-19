@@ -1,0 +1,2 @@
+# source (relative to match/)   symbol   original VA   [cl flags override]
+slices/s00899420/s00899420.cpp  ?erase@ItemVector@port_00899420@@QAEPAUItem@2@PAU32@0@Z  00899420  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include

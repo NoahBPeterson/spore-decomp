@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-00648ce0  103  GridVec::FindOrInsert(key): complete - lower_bound over (f00,f08,f04), returns &entry->h0c when found, else builds a zero-handle Entry14 and InsertSorted's it; flags /O2 /MD /Gy /TP; difftest PASS (261 valid inputs, 87.0% coverage); branch layout of the two key compares differs

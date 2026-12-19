@@ -587,8 +587,6 @@ RBNode* ExtTreeDoInsertValueImpl(RBTree* pTree, RBNode* pPosition, const String1
     ++pTree->mnCount;
     return pNode;
 }
-
-// @ 0x008d68c0
 struct HoleSet_s008d_62f0
 {
     uint8_t mPad000[0x444];
@@ -965,3 +963,75 @@ RBNode* RecordMapEraseIterator(RBTree* pTree, RBNode* pNode)
 }
 
 }}  // namespace EA::ResourceMan
+
+// ---------------------------------------------------------------------------
+// 0x008d68c0: the same code as 0x008d68c0, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_008d68c0 {
+struct IObject { virtual void v00(); };
+struct RefCounted { virtual int AddRef(); virtual int Release(); };
+struct Object : IObject, RefCounted {};                             // RefCounted is at +0x04
+struct Node {
+    Node* mpNodeRight;
+    Node* mpNodeLeft;
+    Node* mpNodeParent;
+    char  mColor;
+};
+struct Iterator {
+    Node* mpNode;
+    Iterator() {}
+    Iterator(const Node* pNode) : mpNode((Node*)pNode) {}
+    bool operator==(const Iterator& x) const { return mpNode == x.mpNode; }
+    bool operator!=(const Iterator& x) const { return mpNode != x.mpNode; }
+};
+struct InsertTag {};
+struct InsertResult { Iterator first; bool second; };
+// eastl::set<Object*>
+struct ObjectSet {
+    int      mnCompare;
+    Node     mAnchor;               // +0x04
+    unsigned mnSize;                // +0x14
+    int      mnAllocator;
+    Iterator end() { return Iterator(&mAnchor); }
+    unsigned size() const { return mnSize; }
+    Iterator find(Object* const& pObject);                          // 0x00e5c780
+    InsertResult insert(Object* const& pObject, InsertTag tag);     // 0x00a17a70
+    Iterator erase(Iterator position);                              // 0x008dae70
+    Node* FindNode(Object* const& pObject)
+    {
+        const Iterator it(find(pObject));
+        return it.mpNode;
+    }
+    Iterator Find(Object* const& pObject) { return find(pObject); }
+    void Insert(Object* const& pObject)
+    {
+        const InsertResult result(insert(pObject, InsertTag()));
+    }
+};
+struct ObjectOwner {
+    int       mnData00[0x111];
+    ObjectSet mObjects;             // +0x444
+    bool SetListed(Object* pObject, bool bListed);
+};
+
+// @ 0x008d68c0
+bool ObjectOwner::SetListed(Object* pObject, bool bListed)
+{
+    const unsigned nOldSize = mObjects.size();
+    if (pObject) {
+        Object* const pItem = pObject;
+        const Iterator it(mObjects.FindNode(pObject));
+        if (bListed) {
+            if (it == mObjects.end()) {
+                pItem->AddRef();
+                mObjects.insert(pObject, InsertTag());
+            }
+        }
+        else if (it != mObjects.end()) {
+            mObjects.erase(it);
+            pItem->Release();
+        }
+    }
+    return nOldSize != mObjects.size();
+}
+}  // namespace port_008d68c0

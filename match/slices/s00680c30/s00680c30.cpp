@@ -499,11 +499,6 @@ void MapV::InsertUnique(PairOut* pOut, const int* key, AllocArg alloc) {
     }
 }
 
-// @ 0x00681700
-__declspec(noinline)
-Obj1700::Obj1700(const Obj1700& other)
-    : mStr(other.mStr), mF0(other.mF0), mF1(other.mF1) {}
-
 // keeps the unreferenced-in-TU copy ctors emitted (originals live in another TU)
 __declspec(noinline) static Obj1700 RefKeep1700(const Obj1700& o) { return Obj1700(o); }
 __declspec(noinline) static ObjA RefKeepA(const ObjA& o) { return ObjA(o); }
@@ -630,3 +625,71 @@ void ElementVector::DoInsertValue(Element* position, const Element& value)
     }
 }
 }  // namespace port_00680cc0
+
+// ---------------------------------------------------------------------------
+// 0x00681700: the same code as 0x00681700, for the type used here.
+// ---------------------------------------------------------------------------
+extern "C" void* __cdecl memcpy(void* pDest, const void* pSource, unsigned n);
+namespace port_00681700 {
+// eastl::basic_string<char>
+struct String {
+    char* mpBegin;
+    char* mpEnd;
+    char* mpCapacity;
+    int   mnAllocator;
+    String(const String& x)
+        : mpBegin(0), mpEnd(0), mpCapacity(0)
+    {
+        RangeInitialize(x.mpBegin, x.mpEnd);
+    }
+    ~String();
+    void AllocateSelf(unsigned n);                                  // 0x00475ab0
+    static char* Copy(const char* pFirst, const char* pLast, char* pDest)
+    {
+        memcpy(pDest, pFirst, (unsigned)(pLast - pFirst));
+        return pDest + (pLast - pFirst);
+    }
+    void RangeInitialize(const char* pFirst, const char* pLast)
+    {
+        const unsigned n = (unsigned)(pLast - pFirst);
+        AllocateSelf(n + 1);
+        mpEnd = Copy(pFirst, pLast, mpBegin);
+        *mpEnd = 0;
+    }
+};
+struct Allocator { int mnData[2]; };
+// eastl::VectorBase<int>
+struct VectorBase {
+    int*      mpBegin;
+    int*      mpEnd;
+    int*      mpCapacity;
+    Allocator mAllocator;           // +0x0c
+    VectorBase(unsigned n, const Allocator& allocator);             // 0x004aa350
+    ~VectorBase();
+};
+static inline int* UninitializedCopy(const int* pFirst, const int* pLast, int* pDest)
+{
+    return (int*)memcpy(pDest, pFirst, (unsigned)((const char*)pLast - (const char*)pFirst)) + (pLast - pFirst);
+}
+struct Vector : VectorBase {
+    unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
+    Vector(const Vector& x)
+        : VectorBase(x.size(), x.mAllocator)
+    {
+        int* const pEnd = UninitializedCopy(x.mpBegin, x.mpEnd, mpBegin);
+        mpEnd = pEnd;
+    }
+};
+struct Entry {
+    String mName;
+    Vector mFirst;                  // +0x10
+    Vector mSecond;                 // +0x24
+    Entry(const Entry& x);
+};
+
+// @ 0x00681700
+Entry::Entry(const Entry& x)
+    : mName(x.mName), mFirst(x.mFirst), mSecond(x.mSecond)
+{
+}
+}  // namespace port_00681700

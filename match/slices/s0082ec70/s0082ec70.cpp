@@ -694,19 +694,42 @@ void Shutdown2DSystem()
     ((H *)g_fixedAlloc)->SUB_009265b0();
 }
 
-// ---------------------------------------------------------------- 0x0082f930
+// ---------------------------------------------------------------------------
+// 0x0082f930: the same code as 0x0082f930, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_0082f930 {
+struct Param {
+    int mnA;
+    int mnB;
+    int mnC;
+    Param() : mnA(0x10), mnB(0), mnC(-1) {}
+};
+struct Entry {
+    unsigned first;
+    Param    second;                // +0x04
+    Entry(const unsigned& key) : first(key) {}
+    Entry(const unsigned& key, const Param& param) : first(key), second(param) {}
+};
+struct Compare { bool mbLess; };
+Entry* __cdecl LowerBound(Entry* pFirst, Entry* pLast, const unsigned& key, Compare compare);                  // 0x00e23ee0
+// eastl::fixed_vector_map<unsigned, Param>
+struct ParamMap {
+    Entry* mpBegin;
+    Entry* mpEnd;
+    Entry* mpCapacity;
+    int    mnBuffer[0x43];
+    Compare mCompare;                  // +0x118
+    Entry* insert(Entry* position, const Entry& value);             // 0x0082f680
+    Param& operator[](const unsigned& key);
+};
+
 // @ 0x0082f930
-uint32_t *ParamMap::findInsert(uint32_t *key)
+Param& ParamMap::operator[](const unsigned& key)
 {
-    uint32_t *end = mpEnd;
-    uint32_t *it = (uint32_t *)FUN_00e23ee0(mpBegin, end, key, flag118);
-    if (it == end || *key < *it) {
-        uint32_t local[4];
-        local[0] = *key;
-        local[1] = 0x10;
-        local[2] = 0;
-        local[3] = 0xffffffff;
-        it = (uint32_t *)((H *)this)->FUN_0082f680(it, local);
-    }
-    return it + 1;
+    Entry* const pEnd = mpEnd;
+    Entry* it = LowerBound(mpBegin, pEnd, key, mCompare);
+    if (it == pEnd || key < it->first)
+        it = insert(it, Entry(key, Param()));
+    return it->second;
 }
+}  // namespace port_0082f930

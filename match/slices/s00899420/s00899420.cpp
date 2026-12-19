@@ -8,17 +8,36 @@ struct Vec32 {
     Elem32* Erase(Elem32* dst, Elem32* first);
 };
 
-// @ 0x00899420
-Elem32* Vec32::Erase(Elem32* dst, Elem32* first)
+// ---------------------------------------------------------------------------
+// 0x00899420: the same code as 0x00899420, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00899420 {
+struct Item { int mnData[8]; };
+static inline Item* Copy(const Item* pFirst, const Item* pLast, Item* pDest)
 {
-    Elem32* out = dst;
-    Elem32* it = first;
-    Elem32* end = mpEnd;
-    while (it != end) {
-        *out = *it;
-        ++out;
-        ++it;
-    }
-    mpEnd -= (first - dst);
-    return dst;
+    for (; pFirst != pLast; ++pDest, ++pFirst)
+        *pDest = *pFirst;
+    return pDest;
 }
+static inline void Destroy(Item* pFirst, Item* pLast)
+{
+    for (; pFirst < pLast; ++pFirst)
+        pFirst->~Item();
+}
+// eastl::vector<Item>
+struct ItemVector {
+    Item* mpBegin;
+    Item* mpEnd;
+    Item* mpCapacity;
+    Item* erase(Item* first, Item* last);
+};
+
+// @ 0x00899420
+Item* ItemVector::erase(Item* first, Item* last)
+{
+    Item* const position = Copy(last, mpEnd, first);
+    Destroy(position, mpEnd);
+    mpEnd -= (last - first);
+    return first;
+}
+}  // namespace port_00899420

@@ -4,3 +4,4 @@ slices/s0074c260/s0074c260.cpp  quick_sort_impl@PAUcDrawModelInfo@@HUDrawGreater
 slices/s0074c260/s0074c260.cpp  quick_sort_impl@PAUcDrawModelInfo@@HUcAlphaSortLessComparator  0074c370  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 slices/s0074c260/s0074c260.cpp  get_partition@PAUcOccluder  0074c580  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 slices/s0074c260/s0074c260.cpp  quick_sort_impl@PAUcOccluder  0074d190  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
+slices/s0074c260/s0074c260.cpp  ?DoInsertValue@ItemVector@port_0074ce20@@QAEXPAUItem@2@ABU32@@Z  0074ce20  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

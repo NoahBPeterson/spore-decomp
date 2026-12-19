@@ -7,3 +7,4 @@ slices/s00b96180/s00b96180.cpp  ?fn@S970c0@@QAEHI@Z            00b970c0  /O2 /MD
 slices/s00b96180/s00b96180.cpp  ?FUN_00b970f0@@YGXII@Z         00b970f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
 slices/s00b96180/s00b96180.cpp  ?fn@S97140@@QAEHPAI0@Z         00b97140  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
 slices/s00b96180/s00b96180.cpp  ?fn@S97240@@QAEPAIPAI@Z        00b97240  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
+slices/s00b96180/s00b96180.cpp  ?DoInsertFromIterator@ItemVector@port_00b96360@@QAEXPAUItem@2@PBU32@1UForwardTag@2@@Z  00b96360  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

@@ -4,3 +4,4 @@ slices/s0068c330/s0068c330.cpp  ?SPNameFromKeyThunk@@YAXPBUResKey@@PAXHHPBD@Z  0
 slices/s0068c330/s0068c330.cpp  ?FreeQueueCreate@@YAPAUFreeQueue@@XZ           0068c520  /O2 /MD /Gy /EHsc /TP
 slices/s0068c330/s0068c330.cpp  ?Shutdown@FreeQueue@@QAEXXZ                    0068c4e0  /O2 /MD /Gy /EHsc /TP
 slices/s0068c330/s0068c330.cpp  ?InvalidEditorModelKey@@YAPAUResKey@@PAU1@I@Z  0068c700  /O2 /MD /Gy /EHsc /TP
+slices/s0068c330/s0068c330.cpp  ?insert@String@port_0068c9e0@@QAEXPADPBD1@Z  0068c9e0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

@@ -2,3 +2,4 @@
 slices/s00d9ec20/s00d9ec20.cpp  ?Fd9ef40@@YAXPAH0UVector3@@@Z  00d9ef40  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 slices/s00d9ec20/s00d9ec20.cpp  ?Fd9f660@@YAPAHPAH0PAXUVector3@@@Z  00d9f660  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 slices/s00d9ec20/s00d9ec20.cpp  ?InsertValues@ElementVector@port_00d9f990@@QAEXPAUElement@2@IABU32@@Z  00d9f990  /O2 /MD /Gy /TP /arch:SSE /fp:fast
+slices/s00d9ec20/s00d9ec20.cpp  ?PartialSort@port_00d9f580@@YAXPAUEntry@1@00P6A_NABU21@1@Z@Z  00d9f580  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-

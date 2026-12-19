@@ -1,1 +1,2 @@
 slices/s00c1f580/s00c1f580.cpp  ?FUN_00c20210@cCreatureFactory@@QAEXPAX0@Z  00c20210  /O2 /MD /Gy /TP /arch:SSE /fp:fast
+slices/s00c1f580/s00c1f580.cpp  ?DoInsertFromIterator@ItemVector@port_00c1f6d0@@QAEXPAPAUObject@2@PBQAU32@1UForwardTag@2@@Z  00c1f6d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
