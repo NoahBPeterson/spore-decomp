@@ -58,3 +58,4 @@
 ../src/game/SPEngine/_at_00770000.cpp  ?uninit_fill_n30@@YAXPAUElem30@@IABU1@@Z  007700e0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/_at_00770000.cpp  ??0cShaderPreviewA@@QAE@XZ  00776730  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/_at_00770000.cpp  ?FUN_0077c8b0@@YAXIIH@Z  0077c8b0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/_at_00770000.cpp  _FUN_0077d710  0077d710  /O2 /MD /Gy /TP /arch:SSE /fp:fast /EHsc /GS- /Isrc/game/include

@@ -3312,30 +3312,42 @@ void* __stdcall FUN_0077d6c0(unsigned n, const void* first, const void* last)
     return p;
 }
 
+struct StateObject_0077d710 {
+    unsigned short mnKind;   // +0x04
+    unsigned short mnSize;   // +0x06
+    void* mpData;            // +0x08
+    StateObject_0077d710(unsigned short kind, unsigned short size) : mpData(0)
+    {
+        mnKind = kind;
+        mnSize = size;
+    }
+    virtual void Slot0();
+};
+struct EffectObject_0077d710 {
+    char mHead[0xc];
+    WireObj mWire;   // +0x0c
+    EffectObject_0077d710();   // 0x0040d010
+};
 // @ 0x0077d710
 extern "C" void* __cdecl FUN_0077d710(DescObj* desc) throw(...)
 {
-    unsigned short kind = desc->kind;
-    if (kind == 0x200)
+    switch (desc->kind) {
+    case 0x200:
         return 0;
-    if (kind != 0x20d) {
-        KindObj* obj = (KindObj*)operator new[]((unsigned)desc->size + 0xc, kAllocName, 0, 0, 0, 0);
-        if (obj) {
-            obj->payload = 0;
-            obj->vtbl = &g_vtbl_13ef094;
-            obj->kind = kind;
-            obj->size = desc->size;
-        }
-        obj->payload = (char*)obj + 0xc;
-        memcpy((char*)obj + 0xc, desc->data, desc->size);
-        return obj;
+    case 0x20d: {
+        const WireObj* const source = (const WireObj*)desc->data;
+        EffectObject_0077d710* const effect = new (kAllocName, 0, 0, 0, 0) EffectObject_0077d710();
+        effect->mWire.CopyWire(source);
+        return effect;
     }
-    void* src = desc->data;
-    KindObj* obj = (KindObj*)operator new[](0x70, kAllocName, 0, 0, 0, 0);
-    if (obj)
-        obj = (KindObj*)FUN_0040d010(obj, 0);
-    ((WireObj*)((char*)obj + 0xc))->CopyWire((const WireObj*)src);
-    return obj;
+    default: {
+        void* const memory = operator new[](desc->size + sizeof(StateObject_0077d710), kAllocName, 0, 0, 0, 0);
+        StateObject_0077d710* const state = new (memory) StateObject_0077d710(desc->kind, desc->size);
+        state->mpData = state + 1;
+        memcpy(state->mpData, desc->data, desc->size);
+        return state;
+    }
+    }
 }
 
 // @ 0x0077f020
