@@ -48,6 +48,28 @@ struct SizeAndAlignment
         : mnBase(nBase), mnAlignment(nAlign) {}
 };
 
+// The engine's per-pool descriptor and resource blocks: every slot is initialised, then slot 0 is set again.
+struct ResourceDescriptor
+{
+    SizeAndAlignment m_slots[4];
+
+    ResourceDescriptor() { m_slots[0].mnBase = 0; m_slots[0].mnAlignment = 1; }
+    operator SizeAndAlignment*() { return m_slots; }
+};
+
+struct BaseResources
+{
+    void* m_slots[4];
+
+    BaseResources()
+    {
+        for (unsigned int i = 0; i < 4; ++i)
+            m_slots[i] = 0;
+        m_slots[0] = 0;
+    }
+    operator void**() { return m_slots; }
+};
+
 // One arena dictionary entry (0x18 bytes): type id 0 marks a free entry.
 struct ArenaDictEntry
 {
@@ -162,14 +184,14 @@ struct ArenaSectionManifest
 // Reference-fixup context, embedded in the iterator at +0x0c (0x6c bytes).
 struct RefixContextImpl
 {
-    SizeAndAlignment m_descriptors[4];  // +0x00  requested resource descriptors
+    ResourceDescriptor m_descriptors;   // +0x00  requested resource descriptors
     void (*mpWriteCB)(const void* pData, unsigned int nSize, unsigned int nDelta);            // +0x20
     void (*mpWriteCBWithData)(const void* pData, unsigned int nSize, unsigned int nDelta,
                               void* pContext);                                                // +0x24
     void* mpWriteCBData;                // +0x28
     void* mp2c;                         // +0x2c
-    void* mpBaseResources[4];           // +0x30
-    SizeAndAlignment m_sizes[4];        // +0x40  sizes written per resource descriptor
+    BaseResources mpBaseResources;      // +0x30
+    ResourceDescriptor m_sizes;         // +0x40  sizes written per resource descriptor
     void* mpAtomTable;                  // +0x60
     UnfixRefixAtoms* mpAtomCallback;    // +0x64
     void* mpBaseObjectPtr;              // +0x68
@@ -401,24 +423,9 @@ ArenaIterator* RefixContextImpl::Iterator()
 
 // @ 0x011e2cd0  rw::core::arena::RefixContextImpl::RefixContextImpl
 RefixContextImpl::RefixContextImpl()
+    : mpWriteCB(0), mpWriteCBWithData(0), mpWriteCBData(0), mp2c(0),
+      mpAtomTable(0), mpAtomCallback(&gDefaultRuntimeUnfixRefixAtoms)
 {
-    for (unsigned int i = 0; i < 4; ++i)
-        m_descriptors[i] = SizeAndAlignment();
-
-    mpWriteCB = 0;
-    mpWriteCBWithData = 0;
-    mpWriteCBData = 0;
-    mp2c = 0;
-    mpBaseResources[0] = 0;
-    mpBaseResources[1] = 0;
-    mpBaseResources[2] = 0;
-    mpBaseResources[3] = 0;
-
-    for (unsigned int i = 0; i < 4; ++i)
-        m_sizes[i] = SizeAndAlignment();
-
-    mpAtomTable = 0;
-    mpAtomCallback = &gDefaultRuntimeUnfixRefixAtoms;
 }
 
 // @ 0x011e2d50  rw::core::arena::RefixContextImpl::Init
