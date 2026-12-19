@@ -49,3 +49,4 @@
 ../src/game/Havok/_at_01080000.cpp  ??0hkEntity_s0108_8960@@QAE@PBUhkShape_s0108_8960@@@Z  01088d20  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_01080000.cpp  ?constrainToAngularW@hkGenericConstraintData_s0108_98f0@@IBEXAAPAHAAPAVhkVector4_s0108_98f0@@ABVhkGenericConstraintDataScheme_s0108_98f0@@AAVhkGenericConstraintDataParameters@@ABVhkConstraintQueryIn@@AAVhkConstraintQueryOut_s0108_98f0@@@Z  010898f0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_01080000.cpp  ?overlapRemoveNulls@@YAXAAV?$hkArray_s0108_e080@PAX@@@Z  0108e2c0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01080000.cpp  ?hkWorld_registerContactMgrFactories@@YAXPAVhkWorld_s0108_2350@@PAVhkCollisionDispatcher_s0108_2350@@@Z  01082df0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
