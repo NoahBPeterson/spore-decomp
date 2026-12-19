@@ -2023,12 +2023,13 @@ extern "C" void tsi_ParsePrivateDictData(CFFClass* cff)
     while ((uint32)Tell_InputStream(s) < (uint32)end) {
         uint8 b = ts_readByte(s);
         if (b <= 0x1b || b == 0x1f) {
-            if (b == 0x13)
-                cff->subrsOffset = st[0];
-            else if (b == 0x14)
-                cff->defaultWidthX = st[0];
-            else if (b == 0x15)
-                cff->nominalWidthX = st[0];
+            if (b != 0x0c) {
+                switch (b) {
+                case 0x13: cff->subrsOffset = st[0]; break;
+                case 0x14: cff->defaultWidthX = st[0]; break;
+                case 0x15: cff->nominalWidthX = st[0]; break;
+                }
+            }
             n = 0;
         } else if (b == 0x1e) {
             st[n++] = READ_REAL(s);
