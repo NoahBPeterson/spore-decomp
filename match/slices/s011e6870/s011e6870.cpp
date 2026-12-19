@@ -124,8 +124,14 @@ struct StreamChunk
     u32          m_state;           // +0x10
     u32          m_output;          // +0x14
 
-    StreamChunk(u32 requestId, char* data, u32 size, u32 output)
-        : m_next(0), m_requestId(requestId), m_size(size), m_data(data), m_state(0), m_output(output) {}
+    StreamChunk(u32 requestId, u32 size, char* data, u32 output)
+        : m_next(0), m_state(0)
+    {
+        m_output = output;
+        m_requestId = requestId;
+        m_size = size;
+        m_data = data;
+    }
 };
 inline void* operator new(size_t, void* p) { return p; }
 
@@ -558,85 +564,56 @@ void* FUN_011e6d20(u32 sz)
 // @ 0x011e6d70
 u32 parsechunks(void* s)
 {
-    u32 result = (ld32(s, 0x84) >= ld32(s, 0x88)) ? 1u : 0u;
-    char* impl = (char*)ld32(s, 0x90);
-    if (result != 0)
-        return result;
-
-    u32 status = 0;
-    u32 span = 1;
-    while (ld32(impl, 4) != 4) {
-        u32 lo = 0;
-        for (char* cb = (char*)ld32(s, 0x38); cb != 0; cb = (char*)ld32(cb, 0)) {
-            typedef u32 (__cdecl *ChunkCb)(u32, u32, char*, u32, u32, u32, u32*);
-            ChunkCb f = (ChunkCb)ld32(impl, 0x128);
-            status = f(ld32(s, 0x84), ld32(s, 0x88) - ld32(s, 0x84), *(char**)impl,
-                       ld32(impl, 0x12c), ld32(cb, 4), ld32(cb, 8), &lo);
+    StreamState* const stream = (StreamState*)s;
+    u32 output = 1;
+    int status = 0;
+    int result = 0;
+    if (stream->m_writePos >= stream->m_readPos)
+        result = 1;
+    StreamRequest* const request = stream->m_current;
+    while (result == 0 && request->m_state != 4) {
+        u32 size = 0;
+        for (ChunkType* type = stream->m_chunkTypes.m_head; type != 0; type = type->m_next) {
+            status = request->m_parse((char*)stream->m_writePos, stream->m_readPos - stream->m_writePos, request->m_id, request->m_parseParam, type->m_type, type->m_param, &size);
             if (status != 0) {
-                span = ld32(cb, 0xc);
+                output = type->m_output;
                 break;
             }
         }
         if (status == 0) {
-            if (ld8((void*)ld32(s, 0x90), 0x124) == 0)
-                return 1;
-            lo = ld32(s, 0x88) - ld32(s, 0x84);
+            if (!stream->m_current->m_atEnd) {
+                result = 1;
+                break;
+            }
+            output = 1;
+            size = stream->m_readPos - stream->m_writePos;
             status = 2;
-            span = 1;
-            if (lo == 0)
+            if (size == 0)
                 return 2;
         }
-        ((EAMutex*)((char*)s + 4))->Lock(&g_timeout_14f6558);
-        if (ld32(impl, 4) == 4) {
-            ((EAMutex*)((char*)s + 4))->Unlock();
-            return 1;
+        stream->m_mutex.Lock(&g_timeout_14f6558);
+        if (request->m_state == 4) {
+            stream->m_mutex.Unlock();
+            result = 1;
+            break;
         }
-        AllocReq req;
-        req.size = 0x18;
-        req.align = 4;
-        req.a = 0;
-        req.b = 1;
-        req.c = 0;
-        req.d = 1;
-        req.e = 0;
-        req.f = 1;
-        struct { u32 p, q, r, t; } out;
-        FSALLOC->Alloc(&out, &req, 0);
-        char* nn = (char*)out.p;
-        if (nn != 0) {
-            st32(nn, 0x14, span);
-            st32(nn, 4, *(u32*)impl);
-            st32(nn, 0, 0);
-            st32(nn, 0x10, 0);
-            st32(nn, 8, lo);
-            st32(nn, 0xc, ld32(s, 0x84));
-        }
-        char* tail = (char*)ld32(s, 0x54);
-        st32(nn, 0, 0);
-        st32(s, 0x54, (u32)nn);
-        st32(s, 0x58, ld32(s, 0x58) + 1);
-        if (tail == 0)
-            st32(s, 0x50, (u32)nn);
-        else
-            st32(tail, 0, (u32)nn);
-        char* walk = (char*)ld32(s, 0x44);
-        for (u32 k = span - 1; k != 0; --k)
-            walk = (char*)ld32(walk, 0);
-        u32 sum = ld32(walk, 0xc) + lo;
-        st32(walk, 0xc, sum);
-        if (sum == lo)
-            st32(walk, 0x10, (u32)nn);
-        st32(s, 0x84, ld32(s, 0x84) + lo);
-        i32 thr = (i32)ld32(s, 0x7c);
-        i32 lim = (i32)ld32(s, 0x74);
-        i32 nsum = (i32)lo + thr;
-        st32(s, 0x7c, (u32)nsum);
-        if (thr < lim && nsum >= lim)
-            st8(s, 0x78, 0);
-        st32(nn, 0x10, 0);
-        ((EAMutex*)((char*)s + 4))->Unlock();
+        StreamChunk* const chunk = new (AllocateMemory(sizeof(StreamChunk), 4)) StreamChunk(request->m_id, size, (char*)stream->m_writePos, output);
+        stream->m_chunks.PushBack(chunk);
+        StreamOutput* out = stream->m_outputs.m_head;
+        for (u32 n = output - 1; n != 0; --n)
+            out = out->m_next;
+        out->m_bytes += size;
+        if (out->m_bytes == size)
+            out->m_first = chunk;
+        stream->m_writePos += size;
+        const int before = stream->m_bytesQueued;
+        stream->m_bytesQueued += size;
+        if (before < stream->m_lowWater && stream->m_bytesQueued >= stream->m_lowWater)
+            stream->m_isLow = 0;
+        chunk->m_state = 0;
+        stream->m_mutex.Unlock();
         if (status == 2)
-            return 2;
+            result = status;
     }
     return result;
 }
