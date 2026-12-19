@@ -4,3 +4,4 @@
 # single-object compile.  All six functions are recorded in nonmatching.txt.
 slices/s01143970/s01143970.cpp  ?Dequantize@CMpegLayer3Base@core@audio@rw@@QAEXHHPAM@Z  01144020  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 slices/s01143970/s01143970.cpp  ?Unpack16@core@audio@rw@@YAHPAUUnpackState@123@PAUDstBuffer@123@H@Z  01143d10  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
+slices/s01143970/s01143970.cpp  ?Unpack24LE@core@audio@rw@@YAHPAUUnpackState@123@PAUDstBuffer@123@H@Z  01143970  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
