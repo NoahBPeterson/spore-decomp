@@ -21,3 +21,4 @@
 ../src/game/SPAudio/SPAudioObjectTrixie.cpp  ??0Track@@QAE@ABU0@@Z  00a3fb90  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPAudio/SPAudioObjectTrixie.cpp  ??4VecTE@@QAEAAU0@ABU0@@Z  00a3ffa0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPAudio/SPAudioObjectTrixie.cpp  ??0TrackEntry@@QAE@ABU0@@Z  00a3f5d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPAudio/SPAudioObjectTrixie.cpp  ?trixie_use@@YAXPAUTrixieObject@@HH@Z  00a40cd0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include /GS-

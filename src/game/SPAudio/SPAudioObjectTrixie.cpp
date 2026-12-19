@@ -957,27 +957,40 @@ bool Trixie::Read()
     return result;
 }
 
+struct ResourceKey_00a40cd0 {
+    int mnInstance;   // +0x00
+    int mnType;   // +0x04
+    int mnGroup;   // +0x08
+    ResourceKey_00a40cd0() : mnInstance(0), mnType(0), mnGroup(0) {}
+};
+struct String16_00a40cd0 {
+    wchar_t* mpBegin;
+    wchar_t* mpEnd;
+    wchar_t* mpCapacity;
+    const char* mpAllocatorName;   // +0x0c
+    ~String16_00a40cd0()
+    {
+        if (mpCapacity - mpBegin > 1 && mpBegin)
+            operator delete[](mpBegin);
+    }
+    const wchar_t* c_str() const { return mpBegin; }
+};
+String16_00a40cd0 ConvertToString16_00a40cd0(int text, int length);   // 0x0093c5a0
 // @ 0x00a40cd0
 void trixie_use(TrixieObject* self, int unused, int str)
 {
-    EA::Audio::Eapd::Debug::EapdObj* obj = EA::Audio::Eapd::Debug::ObjectError();
-    if (!obj) return;
-    int desc[3];
-    desc[0] = 0;
-    desc[1] = 0;
-    desc[2] = 0;
-    int s16[2];
-    int* s = EA::ConvertToString16(s16, str, -1);
-    char ok = obj->Slot30(desc, *s, 0, 0);
-    if (s16[0] != 0 && (2 < ((s16[1] - s16[0]) & 0xfffffffe))) operator delete[](reinterpret_cast<void*>(s16[0]));
-    if (ok) {
-        if (desc[2] == 0 || desc[2] == -1) desc[2] = 0x21407ee;
-        if (desc[1] == 0 || desc[1] == -1) desc[1] = 0x330a65e;
-        Trixie* t = self->mpTrixie;
-        t->mKey0 = desc[0];
-        t->mKey1 = desc[1];
-        t->mKey2 = desc[2];
-        t->Read();
+    EA::Audio::Eapd::Debug::EapdObj* const manager = EA::Audio::Eapd::Debug::ObjectError();
+    if (manager) {
+        ResourceKey_00a40cd0 key;
+        const bool failed = !manager->Slot30(&key, (int)ConvertToString16_00a40cd0(str, -1).c_str(), 0, 0);
+        if (!failed) {
+            if (key.mnGroup == 0 || key.mnGroup == -1)
+                key.mnGroup = 0x21407ee;
+            if (key.mnType == 0 || key.mnType == -1)
+                key.mnType = 0x330a65e;
+            *(ResourceKey_00a40cd0*)self->mpTrixie = key;
+            self->mpTrixie->Read();
+        }
     }
 }
 
