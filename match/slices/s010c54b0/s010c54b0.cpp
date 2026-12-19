@@ -250,22 +250,44 @@ void hkTransformShape::getAabb(const hkTransform& transform, float radius, hkAab
 // @ 0x010c5560
 float hkTransformShape::getMaximumProjection(const hkVector4& dir) const
 {
-    float proj;
+    const float* m = m_transform.m;
+    float t;
+    __declspec(align(16)) hkVector4 d;
     {
-        hkVector4 d;
-        d.x = dir.x * m_transform.m[0] + (dir.y * m_transform.m[1] + dir.z * m_transform.m[2]);
-        d.y = dir.x * m_transform.m[4] + (dir.y * m_transform.m[5] + dir.z * m_transform.m[6]);
-        d.z = dir.x * m_transform.m[8] + (dir.y * m_transform.m[9] + dir.z * m_transform.m[10]);
+        const float vx = dir.x, vy = dir.y, vz = dir.z;
+        t = vz * m[2];
+        t += vy * m[1];
+        t += vx * m[0];
+        d.x = t;
+        t = vz * m[6];
+        t += vy * m[5];
+        t += vx * m[4];
+        d.y = t;
+        t = vz * m[10];
+        t += vy * m[9];
+        t += vx * m[8];
+        d.z = t;
         d.w = 0.0f;
-        proj = m_shape->getMaximumProjection(d);
     }
-    float a = dir.y * proj;
-    float b = dir.x * proj;
-    float c = dir.z * proj;
-    float tx = (a * m_transform.m[1] + (b * m_transform.m[5] + c * m_transform.m[9])) + m_transform.m[13];
-    float ty = (a * m_transform.m[0] + (b * m_transform.m[4] + c * m_transform.m[8])) + m_transform.m[12];
-    float tz = (a * m_transform.m[2] + (b * m_transform.m[6] + c * m_transform.m[10])) + m_transform.m[14];
-    return (tz * dir.z + (tx * dir.x)) + (ty * dir.y);
+    const float proj = m_shape->getMaximumProjection(d);
+    // y and z are read through volatile so that each is loaded before it is scaled, like x.
+    const float x = d.x * proj;
+    const float y = *(const volatile float*)&d.y * proj;
+    const float z = *(const volatile float*)&d.z * proj;
+    __declspec(align(16)) hkVector4 sp;
+    t = z * m[8];
+    t += y * m[4];
+    t += x * m[0];
+    sp.x = t + m[12];
+    t = z * m[9];
+    t += y * m[5];
+    t += x * m[1];
+    sp.y = t + m[13];
+    t = z * m[10];
+    t += y * m[6];
+    t += x * m[2];
+    sp.z = t + m[14];
+    return (sp.z * dir.z + sp.x * dir.x) + sp.y * dir.y;
 }
 
 // @ 0x010c5650
