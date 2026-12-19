@@ -1018,36 +1018,6 @@ bool cCity::HasTradePartnerCiv(int32_t nNounID)
     return false;
 }
 
-// @ 0x00bdb280
-cCity* cCity::FindTradePartnerCity(int32_t nNounID)
-{
-    float fBestDistance = kFloatMax;
-    cCity* pBest = 0;
-    uint32_t nCount = (uint32_t)(((char*)mTradePartners.mpEnd - (char*)mTradePartners.mpBegin) / 0xc);
-    if (nCount != 0) {
-        uint32_t nIndex = 0;
-        do {
-            cTradePartnerCity* pPartner =
-                *(cTradePartnerCity**)((char*)mTradePartners.mpBegin + nIndex * 0xc);
-            if (pPartner->mpCivilization->GetPoliticalID() == nNounID) {
-                Vector3* pPartnerPosition = pPartner->mSpatial.GetPosition(0);
-                Vector3* pOwnPosition = mSpatial120.GetPosition(0);
-                float fDeltaX = pOwnPosition->x - pPartnerPosition->x;
-                float fDeltaY = pOwnPosition->y - pPartnerPosition->y;
-                float fDeltaZ = pOwnPosition->z - pPartnerPosition->z;
-                float fDistance = sqrtf((fDeltaZ * fDeltaZ + fDeltaY * fDeltaY) + fDeltaX * fDeltaX);
-                if (fDistance < fBestDistance) {
-                    fBestDistance = fDistance;
-                    pBest = (cCity*)pPartner;
-                }
-            }
-            ++nIndex;
-            nCount = (uint32_t)(((char*)mTradePartners.mpEnd - (char*)mTradePartners.mpBegin) / 0xc);
-        } while (nIndex < nCount);
-    }
-    return pBest;
-}
-
 // ---------------------------------------------------------------------------
 // Simulator::cCulturalTarget constructor (gold8 function 00bdab60).
 // The retail class lives in namespace Simulator; the dtor above models the same
@@ -1132,3 +1102,98 @@ cCulturalTarget::cCulturalTarget()
 }
 
 }  // namespace Simulator
+
+// ---------------------------------------------------------------------------
+// 0x00bdb280: the same code as 0x00bdb280, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00bdb280 {
+extern "C" double __cdecl sqrt(double);
+struct Vector3 { float x, y, z; };
+static inline float Distance(const Vector3& a, const Vector3& b)
+{
+    const float dx = a.x - b.x;
+    const float dy = a.y - b.y;
+    const float dz = a.z - b.z;
+    return (float)sqrt(dz * dz + (dx * dx + dy * dy));
+}
+struct Model3 {
+    virtual void Slot00() = 0;
+    virtual void Slot04() = 0;
+    virtual void Slot08() = 0;
+    virtual void Slot0c() = 0;
+    virtual void Slot10() = 0;
+    virtual void Slot14() = 0;
+    virtual void Slot18() = 0;
+    virtual void Slot1c() = 0;
+    virtual void Slot20() = 0;
+    virtual void Slot24() = 0;
+    virtual void Slot28() = 0;
+    virtual const Vector3& GetPosition() = 0;                       // +0x2c
+};
+struct Profile {
+    virtual void Slot00() = 0;
+    virtual void Slot04() = 0;
+    virtual void Slot08() = 0;
+    virtual void Slot0c() = 0;
+    virtual void Slot10() = 0;
+    virtual void Slot14() = 0;
+    virtual void Slot18() = 0;
+    virtual void Slot1c() = 0;
+    virtual void Slot20() = 0;
+    virtual void Slot24() = 0;
+    virtual void Slot28() = 0;
+    virtual void Slot2c() = 0;
+    virtual void Slot30() = 0;
+    virtual void Slot34() = 0;
+    virtual void Slot38() = 0;
+    virtual void Slot3c() = 0;
+    virtual void Slot40() = 0;
+    virtual void Slot44() = 0;
+    virtual void Slot48() = 0;
+    virtual int GetKind() = 0;                                      // +0x4c
+};
+struct Creature {
+    char     mPad000[0x120];
+    char     mModel[0x470];             // +0x120
+    Profile* mpProfile;                 // +0x590
+    Model3& Model() { return *(Model3*)mModel; }
+};
+struct Member {
+    Creature* mpCreature;
+    int       mnData04[2];
+};
+// eastl::vector<Member>
+struct MemberVector {
+    Member* mpBegin;
+    Member* mpEnd;
+    Member* mpCapacity;
+    int     mnAllocator;
+    unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
+    Member& operator[](unsigned n) { return mpBegin[n]; }
+};
+struct Herd {
+    char         mPad000[0x120];
+    char         mModel[0x43c];         // +0x120
+    MemberVector mMembers;              // +0x55c
+    Model3& Model() { return *(Model3*)mModel; }
+    Creature* FindNearest(int nKind);
+};
+
+// @ 0x00bdb280
+Creature* Herd::FindNearest(int nKind)
+{
+    Creature* pBest = 0;
+    float fBest = 3.402823466e+38f;
+    for (unsigned i = 0; i < mMembers.size(); ++i) {
+        if (mMembers[i].mpCreature->mpProfile->GetKind() == nKind) {
+            const Vector3& vOther = mMembers[i].mpCreature->Model().GetPosition();
+            const float f = Distance(Model().GetPosition(), vOther);
+            if (f < fBest) {
+                fBest = f;
+                pBest = mMembers[i].mpCreature;
+            }
+        }
+    }
+    return pBest;
+}
+}  // namespace port_00bdb280
