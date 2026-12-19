@@ -7088,21 +7088,25 @@ void __stdcall Forward1840(int a, int b)
     FUN_00a7bca0(a, b);
 }
 
+struct SwarmType_006f1860 : SwarmObj {
+    int mnRefCount;   // +0x04
+    SwarmType_006f1860();   // 0x00a7bb80
+    static void* operator new(size_t size, const char* name) { return ZoneObjectNew(size, name, 0, 0, 0, 0); }
+    static void operator delete(void* memory, const char* name);
+};
 // @ 0x006f1860
 bool cEffectsResources::ResourceInfoInit()
 {
     mpManager = (ResMgr*)SP::ResourceManager();
     mpField54 = FUN_0067dd60();
     mpMaterial = (MaterialVt*)SP::MaterialManager();
-    if (!mpManager)
-        return true;
-    if (mpManager->GetSwarmType(0xea5118b0, -1))
-        return true;
+    if (mpManager) {
+        if (!(mpManager->GetSwarmType(0xea5118b0, -1))) {
 
-    SwarmObj* raw = (SwarmObj*)ZoneObjectNew(8, "Swarm", 0, 0, 0, 0);
-    SwarmObj* p = raw ? raw->Init() : 0;
-    SwarmGuard guard(p);
-    mpManager->AddSwarm(1, guard.get(), 0);
+            SwarmGuard guard(new ("Swarm") SwarmType_006f1860());
+            mpManager->AddSwarm(1, guard.get(), 0);
+        }
+    }
     return true;
 }
 
