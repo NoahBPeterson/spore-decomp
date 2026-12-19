@@ -10408,22 +10408,47 @@ void cTypeMapHolder::InitDefaultPriorities()
     mMap[0x1a527db] = 2;
 }
 
+struct PoolLink_00a2f5d0 {
+    PoolLink_00a2f5d0* mpNext;
+};
+struct NodePool_00a2f5d0 {
+    PoolLink_00a2f5d0* mpHead;   // +0x1c
+    void* mpNext;   // +0x20
+    void* mpCapacity;   // +0x24
+    void* mpReserved;   // +0x28
+    unsigned int mnNodeSize;   // +0x2c
+    static __forceinline void* AllocateBlock(unsigned int size) { return operator new[](size, "EASTL", 0, 0, "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1); }
+    __forceinline void* allocate(unsigned int size)
+    {
+        PoolLink_00a2f5d0* link = mpHead;
+        if (link)
+            mpHead = link->mpNext;
+        else
+            link = (PoolLink_00a2f5d0*)AllocateBlock(mnNodeSize);
+        return link;
+    }
+};
+struct Mapped_00a2f5d0 {
+    char mData[0x1e0];
+    Mapped_00a2f5d0(const Mapped_00a2f5d0& other);   // 0x00a2e2f0
+};
+struct Value_00a2f5d0 {
+    unsigned int mKey;
+    Mapped_00a2f5d0 mMapped;
+    static void* operator new(size_t, void* memory) throw() { return memory; }
+    static void operator delete(void*, void*) throw() {}
+};
+struct Node_00a2f5d0 {
+    Value_00a2f5d0 mValue;
+    Node_00a2f5d0* mpNext;   // +0x1e4
+};
 // @ 0x00a2f5d0
 HNodeV* NodePool_s00a2_e650::Alloc(const SrcPair* src)
 {
-    HNodeV* n = (HNodeV*)mpHead;
-    if (n == 0)
-        n = (HNodeV*)operator new[](mnNodeSize, "EASTL", 0, 0,
-                           "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
-                           0xd1);
-    else
-        mpHead = *(void**)n;
-    if (n) {
-        n->key = src->key;
-        new (&n->val) MappedVal(src->val);
-    }
-    n->m1e4 = 0;
-    return n;
+    Node_00a2f5d0* const node = (Node_00a2f5d0*)((NodePool_00a2f5d0&)mpHead).allocate(sizeof(Node_00a2f5d0));
+    new (&node->mValue) Value_00a2f5d0(*(const Value_00a2f5d0*)src);
+    node->mpNext = 0;
+    return (HNodeV*)node;
 }
 
 // @ 0x00a2f6e0
