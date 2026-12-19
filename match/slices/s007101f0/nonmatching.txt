@@ -1,5 +1,4 @@
 # va  diff-bytes  reason (compiled with /O2 /MD /Gy /EHsc /TP /GS-)
-007102b0 153 hash_map<uint32_t,T>::operator[] second instantiation; same fix and equivalence as 007101f0 (replay exact, fresh WEAK 152 valid, 98.3% cov)
 00711070 111 vector::resize(uint32_t); behaviourally equivalent (replay exact, fresh PASS 233 valid, 100% cov): size() is a signed arithmetic shift and the helpers take ECX=vector (thiscall)
 007110f0 111 vector::resize(uint32_t) second instantiation; same fix and equivalence as 00711070 (replay exact, fresh PASS 264 valid, 100% cov)
 00710790 625 cMaterialManager::GetExternalReferences(count,ids,out,filter): bucket-list find + arena export walk reconstructed (node next +0x4c, validity node[+0x20]!=0, arena at node[8]+0x18, 0x2000b/type match, index-based "already present" test k==nExisting, 16-byte record push_back). Fresh WEAK 207 valid, 40.1% cov, no mismatch; original's 0x74 EH frame and locals not reproduced

@@ -271,23 +271,6 @@ struct MapB {
     Mat4& operator[](const uint32_t& key);
 };
 
-// @ 0x007102B0
-Mat4& MapB::operator[](const uint32_t& key)
-{
-    // The original reuses the find-iterator buffer as the insert value (it.first/it.second).
-    void* it[2];
-    HashtableFind10(this, 0, it, &key);
-    if (it[0] != (void*)*(uint32_t*)((char*)mpBucketArray + mnBucketCount * 4)) {
-        return *(Mat4*)((char*)it[0] + 4);
-    }
-    uint32_t* value = (uint32_t*)it;
-    value[0] = key;
-    value[1] = 0;
-    uint8_t out[12];
-    HashtableInsert10(this, 0, out, value, (const void*)&key);
-    return *(Mat4*)(*(uint32_t*)out + 4);
-}
-
 // ---------------------------------------------------------------------------------------------
 // SP::cMaterialManager / cTextureManager methods (reconstructed from the decompilation)
 // ---------------------------------------------------------------------------------------------
@@ -827,3 +810,68 @@ ObjectRef& ObjectMap::operator[](const unsigned& key)
     return insert(Value(key, ObjectRef())).first->second;
 }
 }  // namespace port_007101f0
+
+// ---------------------------------------------------------------------------
+// 0x007102b0: the same code as 0x007102b0, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_007102b0 {
+struct Object {
+    void AddRef();
+    void Release();                                                 // 0x006fd300
+};
+struct ObjectRef {
+    Object* mpObject;
+    ObjectRef() : mpObject(0) {}
+    ObjectRef(const ObjectRef& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~ObjectRef() { if (mpObject) mpObject->Release(); }
+};
+struct Node;
+struct Value {
+    unsigned first;
+    ObjectRef    second;                // +0x04
+    Value(const unsigned& key, const ObjectRef& object) : first(key), second(object) {}
+};
+struct Node : Value { Node* mpNext; };
+struct Iterator {
+    Node*  mpNode;
+    Node** mpBucket;
+    explicit Iterator(Node** pBucket) : mpNode(*pBucket), mpBucket(pBucket) {}
+    Iterator(Node* pNode, Node** pBucket) : mpNode(pNode), mpBucket(pBucket) {}
+    Node* operator->() const { return mpNode; }
+};
+static inline bool operator!=(const Iterator& a, const Iterator& b) { return a.mpNode != b.mpNode; }
+static inline bool operator==(const Iterator& a, const Iterator& b) { return a.mpNode == b.mpNode; }
+struct InsertResult {
+    Iterator first;
+    bool     second;
+};
+struct TrueType {};
+// eastl::hash_map
+struct ObjectMap {
+    int    mnHash;
+    Node** mpBucketArray;           // +0x04
+    int    mnBucketCount;           // +0x08
+    // The body is here, as in the original template: cl then knows that the search keeps nothing.
+    __declspec(noinline) Iterator find(const unsigned& key)                             // 0x00645ed0
+    {
+        const unsigned n = key % (unsigned)mnBucketCount;
+        Node* pNode = mpBucketArray[n];
+        while (pNode && !(pNode->first == key))
+            pNode = pNode->mpNext;
+        return pNode ? Iterator(pNode, mpBucketArray + n) : Iterator(mpBucketArray[mnBucketCount], mpBucketArray + mnBucketCount);
+    }
+    InsertResult DoInsertValue(const Value& value, TrueType);        // 0x0070f5a0
+    InsertResult insert(const Value& value) { return DoInsertValue(value, TrueType()); }
+    Iterator end() { return Iterator(mpBucketArray + mnBucketCount); }
+    ObjectRef& operator[](const unsigned& key);
+};
+
+// @ 0x007102b0
+ObjectRef& ObjectMap::operator[](const unsigned& key)
+{
+    const Iterator it = find(key);
+    if (it != end())
+        return it->second;
+    return insert(Value(key, ObjectRef())).first->second;
+}
+}  // namespace port_007102b0
