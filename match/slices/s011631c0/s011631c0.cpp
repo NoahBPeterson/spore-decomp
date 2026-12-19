@@ -167,107 +167,96 @@ void cMixRamp::ResetState()
 // @ 0x011633f0
 extern "C" int MixRampSin(float* dst, int n, float a, float b, int start, int total)
 {
-    float d = b - a;
-    int endAll = n - 1 + start;
-    int lim = total - 1;
-    if (endAll <= lim) lim = endAll;
-    int i = start;
-    for (; i < 0; ++i) *dst++ = a;
-    float ft = (float)total;
-    float scale = 3.1415927f / (ft * 2.0f);
-    if (d < g_01485378) {
-        if (i <= lim) {
-            int cnt = lim - i + 1;
-            int k = i + 1;
-            i += cnt;
-            do {
-                *dst++ = b - (float)(sin(((double)ft - k) * scale) * d);
-                ++k;
-            } while (--cnt);
-        }
-    } else {
-        if (i <= lim) {
-            int cnt = lim - i + 1;
-            int k = i + 1;
-            i += cnt;
-            do {
-                *dst++ = a + (float)(sin((double)k * scale) * d);
-                ++k;
-            } while (--cnt);
-        }
+    float* out = dst;
+    const float d = b - a;
+    const int last = n + start - 1;
+    int end;
+    if (last > total - 1)
+        end = total - 1;
+    else
+        end = last;
+
+    for (; start < 0; start++)
+        *out++ = a;
+
+    const float step = 3.1415927f / ((float)total * 2.0f);
+    if (d >= 0.0f)
+    {
+        for (; start <= end; start++)
+            *out++ = a + (float)sin((double)((float)(start + 1) * step)) * d;
     }
-    for (int k = i; k <= endAll; ++k) *dst++ = b;
+    else
+    {
+        const float span = (float)total;
+        for (; start <= end; start++)
+            *out++ = b - (float)sin((double)((span - (float)(start + 1)) * step)) * d;
+    }
+    for (; start <= last; start++)
+        *out++ = b;
     return 1;
 }
 
 // @ 0x01163520
 extern "C" int MixRampSqrt(float* dst, int n, float a, float b, int start, int total)
 {
-    float d = b - a;
-    int endAll = n - 1 + start;
-    int lim = total - 1;
-    if (endAll <= lim) lim = endAll;
-    int i = start;
-    for (; i < 0; ++i) *dst++ = a;
-    float ft = (float)total;
-    double step = (double)d / sqrt((double)total);
-    if (d < g_01485378) {
-        if (i <= lim) {
-            int cnt = lim - i + 1;
-            int k = i + 1;
-            i += cnt;
-            do {
-                *dst++ = (float)((double)b - sqrt((double)ft - k) * step);
-                ++k;
-            } while (--cnt);
-        }
-    } else {
-        if (i <= lim) {
-            int cnt = lim - i + 1;
-            int k = i + 1;
-            i += cnt;
-            do {
-                *dst++ = (float)((double)a + sqrt((double)k) * step);
-                ++k;
-            } while (--cnt);
-        }
+    float* out = dst;
+    const float d = b - a;
+    const int last = n + start - 1;
+    int end;
+    if (last > total - 1)
+        end = total - 1;
+    else
+        end = last;
+
+    for (; start < 0; start++)
+        *out++ = a;
+
+    const float step = d / (float)sqrt((double)(float)total);
+    if (d >= 0.0f)
+    {
+        for (; start <= end; start++)
+            *out++ = a + (float)sqrt((double)((float)(start + 1))) * step;
     }
-    for (int k = i; k <= endAll; ++k) *dst++ = b;
+    else
+    {
+        const float span = (float)total;
+        for (; start <= end; start++)
+            *out++ = b - (float)sqrt((double)(span - (float)(start + 1))) * step;
+    }
+    for (; start <= last; start++)
+        *out++ = b;
     return 1;
 }
 
 // @ 0x01163620
 extern "C" int MixRampLinear(float* dst, int n, float a, float b, int start, int total)
 {
-    float d = b - a;
-    int endAll = n - 1 + start;
-    int lim = total - 1;
-    if (endAll <= lim) lim = endAll;
-    int i = start;
-    for (; i < 0; ++i) *dst++ = a;
-    float step = d / (float)total;
-    if (d < g_01485378) {
-        if (i <= lim) {
-            int cnt = lim - i + 1;
-            int k = i + 1;
-            i += cnt;
-            do {
-                *dst++ = b - ((float)total - (float)k) * step;
-                ++k;
-            } while (--cnt);
-        }
-    } else {
-        if (i <= lim) {
-            int cnt = lim - i + 1;
-            int k = i + 1;
-            i += cnt;
-            do {
-                *dst++ = a + (float)k * step;
-                ++k;
-            } while (--cnt);
-        }
+    float* out = dst;
+    const float d = b - a;
+    const int last = n + start - 1;
+    int end;
+    if (last > total - 1)
+        end = total - 1;
+    else
+        end = last;
+
+    for (; start < 0; start++)
+        *out++ = a;
+
+    const float step = d / (float)total;
+    if (d >= 0.0f)
+    {
+        for (; start <= end; start++)
+            *out++ = a + (float)(start + 1) * step;
     }
-    for (int k = i; k <= endAll; ++k) *dst++ = b;
+    else
+    {
+        const float span = (float)total;
+        for (; start <= end; start++)
+            *out++ = b - (span - (float)(start + 1)) * step;
+    }
+    for (; start <= last; start++)
+        *out++ = b;
     return 1;
 }
 
@@ -367,7 +356,7 @@ static void ScaleBlock(float* p, int n, float s)
 {
     if ((int)p & 0xf) {
         p[0] *= s;
-        p[1] *= s;
+        const float s1 = p[1]; p[1] = s1 * s;
         n -= 2;
         p += 2;
     }
@@ -375,10 +364,22 @@ static void ScaleBlock(float* p, int n, float s)
         unsigned blocks = (unsigned)n >> 4;
         n -= blocks * 16;
         do {
-            p[0] *= s; p[1] *= s; p[2] *= s; p[3] *= s;
-            p[4] *= s; p[5] *= s; p[6] *= s; p[7] *= s;
-            p[8] *= s; p[9] *= s; p[10] *= s; p[11] *= s;
-            p[12] *= s; p[13] *= s; p[14] *= s; p[15] *= s;
+            p[0] *= s;
+            p[1] *= s;
+            p[2] *= s;
+            p[3] *= s;
+            p[4] *= s;
+            p[5] *= s;
+            p[6] *= s;
+            p[7] *= s;
+            p[8] *= s;
+            p[9] *= s;
+            p[10] *= s;
+            p[11] *= s;
+            p[12] *= s;
+            p[13] *= s;
+            p[14] *= s;
+            p[15] *= s;
             p += 16;
         } while (--blocks);
     }

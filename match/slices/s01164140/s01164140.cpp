@@ -31,25 +31,14 @@ static const float kSqrtHalf = 0.70710677f;
 void FUN_01164140(float* dst)
 {
     for (float* p = dst; p != dst + kPlaneFloats; p += 3) {
-        const float lo0 = p[0];
-        const float hi0 = p[kPlaneFloats + 0];
-        const float lo1 = p[1];
-        const float hi1 = p[kPlaneFloats + 1];
-        const float lo2 = p[2];
-        const float hi2 = p[kPlaneFloats + 2];
-
-        const float sum0 = (lo0 + hi0) * kSqrtHalf;
-        const float dif0 = (lo0 - hi0) * kSqrtHalf;
-        const float sum1 = (hi1 + lo1) * kSqrtHalf;
-        const float dif1 = (lo1 - hi1) * kSqrtHalf;
-        const float sum2 = (hi2 + lo2) * kSqrtHalf;
-        const float dif2 = (lo2 - hi2) * kSqrtHalf;
-
-        p[0] = sum0;
+        const float dif0 = (p[0] - p[kPlaneFloats + 0]) * kSqrtHalf;
+        const float dif1 = (p[1] - p[kPlaneFloats + 1]) * kSqrtHalf;
+        const float dif2 = (p[2] - p[kPlaneFloats + 2]) * kSqrtHalf;
+        p[0] = (p[0] + p[kPlaneFloats + 0]) * kSqrtHalf;
         p[kPlaneFloats + 0] = dif0;
-        p[1] = sum1;
+        p[1] = (p[1] + p[kPlaneFloats + 1]) * kSqrtHalf;
         p[kPlaneFloats + 1] = dif1;
-        p[2] = sum2;
+        p[2] = (p[2] + p[kPlaneFloats + 2]) * kSqrtHalf;
         p[kPlaneFloats + 2] = dif2;
     }
 }

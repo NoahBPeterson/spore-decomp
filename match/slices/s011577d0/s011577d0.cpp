@@ -319,48 +319,42 @@ void BitDecoder::FUN_01157de0(int block, int sub, uint8_t* out)
 // @ 0x01158000  BitDecoder::FUN_01158000 -- spread the 45 bytes over one 0x7c-byte coefficient block
 void BitDecoder::FUN_01158000(int block, int sub)
 {
-    BlockEntry* e = &mEntries[sub + block * 2];
-    uint16_t* out = mBlocks[block].mCoef;
-    uint8_t buf[0x38];
+    const BlockEntry* const entry = &mEntries[block * 2 + sub];
+    uint16_t* const out = mBlocks[block].mCoef;
+    uint8_t packed[0x38];
 
-    FUN_01157de0(block, sub, buf);
-    if (e->split != 0 && e->kind == 2) {
-        if (e->mode != 0) {
-            const uint8_t* s = buf;
-            uint16_t* o = out;
-            for (uint32_t i = 8; i != 0; i--)
-                *o++ = *s++;
-            const uint8_t* p = buf + 9;
-            uint16_t* d = out + 0x27;
-            for (uint32_t k = 9; k != 0; k--) {
-                d[-0xd] = p[-1];
-                d[0] = p[0];
-                d[0xd] = p[1];
-                p += 3;
-                d++;
-            }
-        } else {
-            const uint8_t* p = buf + 1;
-            uint16_t* d = out + 0x24;
-            for (uint32_t k = 12; k != 0; k--) {
-                d[-0xd] = p[-1];
-                d[0] = p[0];
-                d[0xd] = p[1];
-                p += 3;
-                d++;
-            }
+    FUN_01157de0(block, sub, packed);
+    if (entry->split != 0 && entry->kind == 2)
+    {
+        if (entry->mode != 0)
+        {
+            for (uint32_t i = 0; i < 8; i++)
+                out[i] = packed[i];
+            int at = 8;
+            for (int i = 0; i < 9; i++)
+                for (int j = 0; j < 3; j++)
+                    out[0x1a + i + j * 0xd] = packed[at++];
+            for (uint32_t i = 0; i < 3; i++)
+                out[i * 0xd + 0x23] = 0;
         }
-        uint16_t* z = out + 0x23;
-        for (uint32_t k = 3; k != 0; k--) {
-            *z = 0;
-            z += 0xd;
+        else
+        {
+            int at = 0;
+            for (int i = 0; i < 12; i++)
+                for (int j = 0; j < 3; j++)
+                    out[0x17 + i + j * 0xd] = packed[at++];
+            out[0x23] = 0;
+            out[0x30] = 0;
+            out[0x3d] = 0;
         }
-        return;
     }
-    for (uint32_t i = 0; i < 0x15; i++)
-        out[i] = buf[i];
-    out[0x15] = 0;
-    out[0x16] = 0;
+    else
+    {
+        for (uint32_t i = 0; i < 0x15; i++)
+            out[i] = packed[i];
+        out[0x15] = 0;
+        out[0x16] = 0;
+    }
 }
 
 // @ 0x01158160  BitDecoder::FUN_01158160 -- Huffman band of 16-bit values into a float spectrum

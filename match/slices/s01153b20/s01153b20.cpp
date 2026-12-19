@@ -217,37 +217,34 @@ void Pan3D::FUN_01153dc0(float ang)
 // ---------------------------------------------------------------------------
 uint32_t __cdecl FUN_01153e60(int self, int ctx)
 {
-    float sr = *(float*)(*(int*)(ctx + 0x30018) + 0xc);
-    float phase = (*(float*)(self + 0x28) / sr) * 6.2831855f;
+    float phase = *(float*)(self + 0x28) / *(float*)(*(int*)(ctx + 0x30018) + 0xc) * 6.2831855f;
 
-    if (!(0.003141593f >= phase))
+    if (0.003141593f >= phase)
     {
-        if (phase > 3.138451f)
-            phase = 3.138451f;
-        if (phase != *(float*)(self + 0xa4))
+        if (*(float*)(self + 0xa4) > 0.003141593f)
         {
-            ((Pan3D*)self)->FUN_01153dc0(phase);
-            *(float*)(self + 0xa4) = phase;
+            for (uint32_t ch = 0; ch < *(uint8_t*)(self + 0x21); ch++)
+                ((Filter*)(self + 0x30 + ch * 0x10))->FUN_0114f4f0();
         }
-        int node0c = *(int*)(ctx + 0x3000c);
-        int node10 = *(int*)(ctx + 0x30010);
-        for (uint32_t ch = 0; ch < *(uint8_t*)(self + 0x21); ch++)
-            ((Filter*)(self + 0x30 + ch * 0x10))->FUN_0114f100(
-                (void*)(*(int*)(node10 + 4) + *(uint16_t*)(node10 + 0xe) * ch * 4),
-                (void*)(*(int*)(node0c + 4) + *(uint16_t*)(node0c + 0xe) * ch * 4),
-                (void*)(self + 0x90));
-        int tmp = *(int*)(ctx + 0x3000c);
-        *(int*)(ctx + 0x3000c) = *(int*)(ctx + 0x30010);
-        *(int*)(ctx + 0x30010) = tmp;
+        *(float*)(self + 0xa4) = phase;
         return 1;
     }
 
-    if (*(float*)(self + 0xa4) > 0.003141593f)
+    if (phase > 3.138451f)
+        phase = 3.138451f;
+    if (phase != *(float*)(self + 0xa4))
     {
-        for (uint32_t ch = 0; ch < *(uint8_t*)(self + 0x21); ch++)
-            ((Filter*)(self + 0x30 + ch * 0x10))->FUN_0114f4f0();
+        ((Pan3D*)self)->FUN_01153dc0(phase);
+        *(float*)(self + 0xa4) = phase;
     }
-    *(float*)(self + 0xa4) = phase;
+    const int input = *(int*)(ctx + 0x3000c);
+    const int output = *(int*)(ctx + 0x30010);
+    for (uint32_t ch = 0; ch < *(uint8_t*)(self + 0x21); ch++)
+        ((Filter*)(self + 0x30 + ch * 0x10))->FUN_0114f100(
+            (float*)*(int*)(output + 4) + *(uint16_t*)(output + 0xe) * ch, (float*)*(int*)(input + 4) + *(uint16_t*)(input + 0xe) * ch, (void*)(self + 0x90));
+    const int swapped = *(int*)(ctx + 0x30010);
+    *(int*)(ctx + 0x30010) = *(int*)(ctx + 0x3000c);
+    *(int*)(ctx + 0x3000c) = swapped;
     return 1;
 }
 
@@ -284,16 +281,16 @@ uint32_t __cdecl FUN_01154030(int self, int ctx)
 // ---------------------------------------------------------------------------
 uint32_t __cdecl FUN_011540f0(int self, int ctx)
 {
+    ButterworthObj* const filter = (ButterworthObj*)(self + *(uint16_t*)(self + 0x48));
     float sr = *(float*)(*(int*)(ctx + 0x30018) + 0xc);
     float nyq = sr * 0.5f;
     float margin = nyq * 0.01f;
     float hi = nyq - margin;
-    int bw = self + *(uint16_t*)(self + 0x48);
 
     if (*(float*)(self + 0x28) < margin)
     {
         if (*(float*)(self + 0x38) >= margin)
-            ((ButterworthObj*)bw)->FUN_01160dc0();
+            filter->FUN_01160dc0();
         *(float*)(self + 0x38) = *(float*)(self + 0x28);
         return 1;
     }
@@ -303,12 +300,12 @@ uint32_t __cdecl FUN_011540f0(int self, int ctx)
     if (*(float*)(self + 0x28) != *(float*)(self + 0x38) ||
         *(float*)(self + 0x30) != *(float*)(self + 0x40))
     {
-        int order = (int)(long long)*(float*)(self + 0x30);
-        ((ButterworthObj*)bw)->FUN_01160910(*(float*)(self + 0x28), order, sr, 1);
+        const float* const current = (const float*)(self + 0x28);
+        filter->FUN_01160910(current[0], (uint32_t)current[2], sr, 1);
         *(float*)(self + 0x38) = *(float*)(self + 0x28);
         *(float*)(self + 0x40) = *(float*)(self + 0x30);
     }
-    ((ButterworthObj*)bw)->FUN_01160e00((void*)ctx);
+    filter->FUN_01160e00((void*)ctx);
     return 1;
 }
 
@@ -430,6 +427,8 @@ void __fastcall FUN_011544d0(int self)
 }
 
 // ---------------------------------------------------------------------------
+extern "C" void FUN_01163b50();   // 0x01163b50
+extern "C" void FUN_01163bc0();   // 0x01163bc0
 // @ 0x01154580
 // ---------------------------------------------------------------------------
 uint32_t __cdecl FUN_01154580(int self, int ctx)
@@ -437,9 +436,9 @@ uint32_t __cdecl FUN_01154580(int self, int ctx)
     MixRamp* ramp = (MixRamp*)(self + 0x44);
     DelayLine* delay = (DelayLine*)(self + 0x5c);
 
-    *(void**)(self + 0x44) = (void*)0x01163b50;   // MixDispatch
-    *(void**)(self + 0x48) = (void*)0x01163bc0;   // cMixRamp::ClearFade
-    delay->FUN_00fccdd0((void*)(self + 0x44));
+    ((void**)ramp)[0] = (void*)&FUN_01163b50;   // MixDispatch
+    ((void**)ramp)[1] = (void*)&FUN_01163bc0;   // cMixRamp::ClearFade
+    delay->FUN_00fccdd0(ramp);
 
     int sysQ = *(int*)(*(int*)(self + 4));
     int top = *(int*)(sysQ + 0xc);
@@ -456,7 +455,7 @@ uint32_t __cdecl FUN_01154580(int self, int ctx)
     case 0:
         if (n > 0)
         {
-            (*(void(__cdecl*)(void*))*(void**)(self + 0x48))((void*)(self + 0x44));
+            ((void(__cdecl**)(void*))ramp)[1](ramp);
             ramp->FUN_01163be0(fade);
             delay->FUN_0114d9d0(n);
             *(int*)(self + 0x38) = 1;
@@ -503,14 +502,14 @@ uint32_t __cdecl FUN_01154580(int self, int ctx)
     {
         delay->FUN_0115d990(0x100, *(int*)(ctx + 0x3000c),
                             *(int*)(ctx + 0x30010), 0);
-        int tmp = *(int*)(ctx + 0x3000c);
-        *(int*)(ctx + 0x3000c) = *(int*)(ctx + 0x30010);
-        *(int*)(ctx + 0x30010) = tmp;
+        const int output = *(int*)(ctx + 0x30010);
+        *(int*)(ctx + 0x30010) = *(int*)(ctx + 0x3000c);
+        *(int*)(ctx + 0x3000c) = output;
     }
 
     FUN_011544d0(self);
 
-    *(int*)(sysQ + 0xc) = top;
+    *(int*)(**(int**)(self + 4) + 0xc) = top;
     return 1;
 }
 

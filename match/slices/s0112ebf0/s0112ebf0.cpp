@@ -70,9 +70,17 @@ public:
 struct SndPacket
 {
     u32 header0;      // +0x0
-    u32 count;        // +0x4 (blocks | 0x80000000)
+    union
+    {
+        u32 count;        // +0x4
+        struct
+        {
+            u32 blocks : 31;
+            u32 start : 1;    // first packet of a stream
+        };
+    };
     u32 header8;      // +0x8
-    u32 data[8];      // +0xc
+    u32 data[6];      // +0xc
 };
 
 // Decoder / plug-in helpers (sibling TU).
@@ -540,20 +548,29 @@ char* FUN_0112f550(int cfg, int fileImage, int size)
     return p;
 }
 
-// @ 0x0112fa50 -- WAVE packet submit (variant using +0xba/+0x2e).
+void FUN_01133450();   // 0x01133450
+void FUN_01133460();   // 0x01133460
+// @ 0x0112fa50 -- decode one queued WAVE buffer and submit it to the packet player.
 void FUN_0112fa50(int* p, int a, u32 b, int c, u8 d)
 {
-    (void)a; (void)d;
-    int n = (short)p[0x2e];
-    u32 blocks = b / (u32)((int)*(short*)((char*)p + 0xba) * n);
-    typedef void (*SubmitFn)(int, unsigned, unsigned);
-    ((SubmitFn)(*(int*)p[0x2b]))(a, b, blocks);
-    unsigned vals[8];
-    int base = *(int*)((int)p * 5 + 200);
-    for (int i = 0; i < n; ++i)
-        vals[i] = (unsigned)(base + (0x4000 / (n * 4)) * i);
-    ((void(*)(unsigned*, unsigned))(*(int*)p[0x2b] + 4))(vals, blocks);
-    SNDPKTPLAY_submit(p[0x29], vals);
+    SndPacket pkt;
+    unsigned offsets[6];
+    pkt.start = d;
+    const u32 blocks = b / (u32)(*(short*)((char*)p + 0xba) * *(short*)(p + 0x2e));
+    ((SndPlayer*)p[0x2b])->SubmitPacket(a, b, blocks);
+
+    for (int i = 0; i < *(short*)(p + 0x2e); ++i)
+    {
+        const unsigned at = p[0x32 + c] + i * (0x4000 / (*(short*)(p + 0x2e) * 4));
+        offsets[i] = at;
+        pkt.data[i] = at;
+    }
+    ((SndPlayer*)p[0x2b])->SubmitOffsets(offsets, blocks);
+    pkt.blocks = blocks;
+    FUN_01133450();
+    SNDPKTPLAY_submit(p[0x29], &pkt);
+    FUN_01133460();
+    p[0x3a + c] = 1;
     p[2] += blocks;
     p[0x2f] += 1;
     *p += b;

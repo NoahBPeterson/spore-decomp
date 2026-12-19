@@ -4,6 +4,7 @@
 #include "types.h"
 #include <string.h>
 #include <xmmintrin.h>
+#include "sse_helpers.h"
 
 // keep memset/memcpy out of line so the imported memset trace matches (0x11e073e/0x11e0744)
 #pragma function(memset)
@@ -335,48 +336,41 @@ int Ctx::FUN_0113d5d0()
 {
     if (g_16e7b9c == 0)
         return 0;
-    if (B(this, 0x9c) == 0) {
-        uint8_t* buf = (uint8_t*)P(this, 0x50);
-        int playPos = 0;
-        uint32_t writePos = 0;
-        // IDirectSoundBuffer::GetCurrentPosition(buf, &play, &write)
-        int ok = (Slot<int(__stdcall*)(void*, int*, uint32_t*)>(buf, 4))(buf, &playPos, &writePos);
-        if (ok >= 0) {
-            uint32_t ch = B(this, 0x89);
-            int total = W(this, 0x60);
-            float lead = F(this, 0x54) * 0.001f * F(this, 0x30);
-            uint32_t target = (uint32_t)(_mm_cvt_ss2si(_mm_set_ss(lead)) + (int)(writePos / ch) + 0xff) & ~0xffu;
-            if ((int)target >= total)
-                target -= total;
-            int half = (int)W(this, 0x64);
-            int delta = (int)target - (int)W(this, 0x5c);
-            if (delta < 0) {
-                if (delta > -half)
-                    delta = 0;
-                else
-                    delta = total - (int)W(this, 0x5c) + (int)target;
-            } else if (delta > half) {
-                delta = 0;
-            }
-            int off = (int)W(this, 0x5c) - playPos / (int)ch;
-            if (off < 0)
-                off += total;
-            F(this, 0x38) = (float)off / F((uint8_t*)P(this, 4), 0xc0);
-            return delta;
-        }
-        ((Ctx*)this)->FUN_0113cf70();
-    }
+    if (B(this, 0x9c) == 0)
     {
-        uint32_t dt = timeGetTime() - W(this, 0x98);
-        double f = (double)(int)dt;
-        if ((int)dt < 0)
-            f += 4294967296.0;
-        f = (f * (double)F((uint8_t*)P(this, 4), 0xc0)) * 0.001 - *(double*)((char*)this + 0x90);
-        int r = (int)f;
-        if (r < 0 || r < 0x100)
-            return 0;
-        return r & ~0xff;
+        uint8_t* const buffer = (uint8_t*)P(this, 0x50);
+        int playBytes;
+        uint32_t writeBytes;
+        // IDirectSoundBuffer::GetCurrentPosition(buffer, &play, &write)
+        if ((*(int(__stdcall***)(void*, int*, uint32_t*))buffer)[4](buffer, &playBytes, &writeBytes) < 0)
+            ((Ctx*)this)->FUN_0113cf70();
+        else
+        {
+            writeBytes /= B(this, 0x89);
+            const int lead = SseRoundToInt((F(this, 0x54) * 0.001f) * F(this, 0x30));
+            const int total = (int)W(this, 0x60);
+            int target = (lead + writeBytes + 0xff) & ~0xff;
+            if (target >= total)
+                target -= total;
+            int distance = target - (int)W(this, 0x5c);
+            if ((distance < 0 && distance > -(int)W(this, 0x64)) || distance > (int)W(this, 0x64))
+                distance = 0;
+            else if (distance < 0)
+                distance = (int)(W(this, 0x60) - W(this, 0x5c)) + target;
+            int queued = (int)W(this, 0x5c) - playBytes / B(this, 0x89);
+            if (queued < 0)
+                queued += total;
+            F(this, 0x38) = (float)queued / F((uint8_t*)P(this, 4), 0xc0);
+            return distance;
+        }
     }
+    const uint32_t elapsed = timeGetTime() - W(this, 0x98);
+    const int due = (int)((double)elapsed * F((uint8_t*)P(this, 4), 0xc0) * 0.001 - *(double*)((char*)this + 0x90));
+    if (due < 0)
+        return 0;
+    if ((uint32_t)due < 0x100)
+        return 0;
+    return (uint32_t)due / 0x100 * 0x100;
 }
 
 // @ 0x0113d710
@@ -461,24 +455,25 @@ void Ctx::FUN_0113dae0(int param_2)
 // @ 0x0113db70
 void Ctx::FUN_0113db70()
 {
-    uint32_t state = g_16e7b9c;
-    if (state == 0)
-        return;
-    if (state == 1)
-        ((Ctx*)this)->FUN_0113cf20();
-    g_16e7b9c = 0;
-    if (state == 1) {
-        ((Ctx*)this)->FUN_0113dae0(0);
-        return;
-    }
-    if (state == 2) {
-        g_16e6304 = 1;
-        W(this, 0x5c) = 0;
-        F(this, 0x58) = 1000.0f;
-        *(double*)((char*)this + 0x80) = *(double*)((uint8_t*)P(this, 4) + 8) + 10.0;
-        W(this, 0x68) = 5;
-        *(double*)((char*)this + 0x70) = *(double*)((uint8_t*)P(this, 4) + 8) + 1.0;
-        g_16e7b9c = state;
+    if (g_16e7b9c != 0)
+    {
+        const uint32_t state = g_16e7b9c;
+        if (g_16e7b9c == 1)
+            FUN_0113cf20();
+        g_16e7b9c = 0;
+        if (state == 1)
+            FUN_0113dae0(0);
+        else if (state == 2)
+        {
+            g_16e6304 = 1;
+            uint8_t* const system = (uint8_t*)P(this, 4);
+            W(this, 0x5c) = 0;
+            *(double*)((char*)this + 0x80) = *(double*)(system + 8) + 10.0;
+            F(this, 0x58) = 1000.0f;
+            *(double*)((char*)this + 0x70) = *(double*)(system + 8) + 1.0;
+            W(this, 0x68) = 5;
+            g_16e7b9c = state;
+        }
     }
 }
 // --- equivalence checker address annotations

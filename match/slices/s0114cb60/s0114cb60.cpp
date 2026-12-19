@@ -103,43 +103,45 @@ void ReChannelGainMixRamp(f32** dst, f32** src, f32 gain, f32 prevGain, s32 dstC
 // @ 0x0114cb60
 int Send::Process(Send* self, AudioProcessContext* ctx, char resetRamp)
 {
-    if (resetRamp || self->mbNeedReset) {
+    if (resetRamp || self->mbNeedReset)
+    {
         self->mbNeedReset = 0;
         self->mfCurrentGain = self->mfGain;
     }
 
-    if (self->mfGain != self->mfCurrentGain || self->mfCurrentGain != 0.0f) {
+    if (self->mfGain == self->mfCurrentGain && self->mfCurrentGain == 0.0f)
+        return 1;
+    {
         const u32 numSubMixChannels = self->mSubMixConnector.mNumSubMixChannels;
-        if (numSubMixChannels == 0) {
+        if (numSubMixChannels == 0)
+        {
             self->mbNeedReset = 1;
             return 1;
         }
 
-        const u32 inputChannels = self->mbFlag20;
         f32* const pSubMixBuffer = self->mSubMixConnector.GetSubMixBuffer();
-        AudioChannelBuffer* srcBuffer = ctx->mpSrcBuffer;
-
-        f32* local[12];
+        const u32 inputChannels = self->mbFlag20;
+        const AudioChannelBuffer* srcBuffer = ctx->mpSrcBuffer;
+        f32* local[6];
+        f32* target[6];
 
         for (u32 c = 0; c < inputChannels; ++c)
             local[c] = srcBuffer->mpSamples + srcBuffer->muStride * c;
 
         for (u32 i = 0; i < numSubMixChannels; ++i)
-            local[6 + i] = pSubMixBuffer + KI_MIXER_FRAME_SIZE * i;
+            target[i] = pSubMixBuffer + KI_MIXER_FRAME_SIZE * i;
 
-        if (self->mfGain == self->mfCurrentGain)
-            ReChannelGainMix(local + 6, local, self->mfGain, numSubMixChannels, inputChannels,
-                             KI_MIXER_FRAME_SIZE);
+        if (self->mfGain != self->mfCurrentGain)
+            ReChannelGainMixRamp(target, local, self->mfGain, self->mfCurrentGain, numSubMixChannels, inputChannels,
+                                 KI_MIXER_FRAME_SIZE);
         else
-            ReChannelGainMixRamp(local + 6, local, self->mfGain, self->mfCurrentGain,
-                                 numSubMixChannels, inputChannels, KI_MIXER_FRAME_SIZE);
+            ReChannelGainMix(target, local, self->mfGain, numSubMixChannels, inputChannels, KI_MIXER_FRAME_SIZE);
 
         self->mfCurrentGain = self->mfGain;
 
         for (u32 c = 0; c < inputChannels; ++c)
             self->mDeClickValue[c] = local[c][KI_MIXER_FRAME_SIZE - 1] * self->mfGain;
     }
-
     return 1;
 }
 
@@ -398,17 +400,15 @@ int Route::Process(Route* self, AudioProcessContext* ctx, char /*resetRamp*/)
     if (self->mSubMixConnector.mNumSubMixChannels == 0)
         return 1;
 
-    f32* destination = self->mSubMixConnector.GetSubMixBuffer() +
+    f32* const destination = self->mSubMixConnector.GetSubMixBuffer() +
                        (u32)self->mau8Gain[1] * KI_MIXER_FRAME_SIZE;
     AudioChannelBuffer* srcBuffer = ctx->mpSrcBuffer;
-
-    for (u32 channel = 0; channel < self->mau8Gain[2]; ++channel) {
-        const u32 sourceChannel = (u32)self->mau8Gain[0] + channel;
-        const f32* source = srcBuffer->mpSamples + (u32)srcBuffer->muStride * sourceChannel;
-
-        MixWithGain(destination, source, 1.0f, KI_MIXER_FRAME_SIZE);
-        self->mDeClickValue[(u32)self->mau8Gain[1] + channel] = source[KI_MIXER_FRAME_SIZE - 1];
-        destination += KI_MIXER_FRAME_SIZE;
+    for (u32 channel = 0; channel < self->mau8Gain[2]; ++channel)
+    {
+        const f32* source = srcBuffer->mpSamples + srcBuffer->muStride * (self->mau8Gain[0] + channel);
+        f32* const target = &destination[channel * KI_MIXER_FRAME_SIZE];
+        MixWithGain(target, source, 1.0f, KI_MIXER_FRAME_SIZE);
+        self->mDeClickValue[self->mau8Gain[1] + channel] = source[KI_MIXER_FRAME_SIZE - 1];
     }
     return 1;
 }
