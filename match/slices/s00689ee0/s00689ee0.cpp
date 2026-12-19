@@ -588,29 +588,6 @@ bool cCommandServer::RegisterCommandGenerator(void* gen) {
 }
 
 // =====================================================================
-// 0x0068abb0  cCommandServer::UnregisterCommandGenerator
-// =====================================================================
-// @ 0x0068abb0
-bool cCommandServer::UnregisterCommandGenerator(void* gen) {
-    if (gen)
-        ((void(__thiscall*)(void*))VFN(gen, 0))(gen);
-    VMap* set = (VMap*)((char*)this + 0x2c);
-    CGenNode* endNode = (CGenNode*)&csRight;
-    CGenNode* node = (CGenNode*)set->find((u32)(size_t)gen).mpNode;
-    if (node != endNode) {
-        set->mnSize -= 1;
-        RBTreeIncrement(node);
-        RBTreeErase(node, &set->aRight);
-        if (node->mValue)
-            ((void(__thiscall*)(void*))VFN(node->mValue, 4))(node->mValue);
-        EASTL_dealloc(node);
-    }
-    if (gen)
-        ((void(__thiscall*)(void*))VFN(gen, 4))(gen);
-    return true;
-}
-
-// =====================================================================
 // 0x0068ac60  cCommandServer::ExecuteCommandFormatted
 // =====================================================================
 // @ 0x0068ac60
@@ -816,3 +793,93 @@ int CommandServer::FindCommand(const wchar_t* pName)
     return 0;
 }
 }  // namespace port_0068a040
+
+// ---------------------------------------------------------------------------
+// 0x0068abb0: the same code as 0x0068abb0, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_0068abb0 {
+struct Object {
+    virtual int AddRef() = 0;
+    virtual int Release() = 0;
+};
+struct NodeBase {
+    NodeBase* mpNodeRight;
+    NodeBase* mpNodeLeft;
+    NodeBase* mpNodeParent;
+    char      mnColor;
+};
+NodeBase* __cdecl RBTreeIncrement(const NodeBase* pNode);           // 0x00921580
+void __cdecl RBTreeErase(NodeBase* pNode, NodeBase* pAnchor);       // 0x00921880
+void __cdecl operator delete(void* p);                              // 0x00f47380
+struct ObjectRef {
+    Object* mpObject;
+    ObjectRef(Object* p) : mpObject(p) { if (mpObject) mpObject->AddRef(); }
+    ~ObjectRef() { if (mpObject) mpObject->Release(); }
+};
+struct Node : NodeBase {
+    ObjectRef mValue;               // +0x10
+};
+struct Iterator {
+    Node* mpNode;
+    explicit Iterator(Node* p) : mpNode(p) {}
+    Iterator& operator++()
+    {
+        mpNode = (Node*)RBTreeIncrement(mpNode);
+        return *this;
+    }
+    bool operator!=(const Iterator& x) const { return mpNode != x.mpNode; }
+};
+// eastl::set
+struct ObjectSet {
+    int      mnCompare;
+    NodeBase mAnchor;               // +0x04
+    int      mnSize;                // +0x14
+    Iterator end() { return Iterator((Node*)&mAnchor); }
+    // The body is here, as in the original template: cl then knows that the search leaves the key alone.
+    __declspec(noinline) Iterator find(const ObjectRef& key)        // 0x00e5c780
+    {
+        Node* pCurrent = (Node*)mAnchor.mpNodeParent;
+        Node* pRangeEnd = (Node*)&mAnchor;
+        while (pCurrent) {
+            if (!(pCurrent->mValue.mpObject < key.mpObject)) {
+                pRangeEnd = pCurrent;
+                pCurrent = (Node*)pCurrent->mpNodeLeft;
+            }
+            else
+                pCurrent = (Node*)pCurrent->mpNodeRight;
+        }
+        if (pRangeEnd != (Node*)&mAnchor && !(key.mpObject < pRangeEnd->mValue.mpObject))
+            return Iterator(pRangeEnd);
+        return Iterator((Node*)&mAnchor);
+    }
+    Iterator erase(Iterator position)
+    {
+        const Iterator itErase(position);
+        --mnSize;
+        ++position;
+        RBTreeErase(itErase.mpNode, &mAnchor);
+        DoFreeNode(itErase.mpNode);
+        return position;
+    }
+    void DoFreeNode(Node* pNode)
+    {
+        pNode->mValue.~ObjectRef();
+        operator delete((void*)pNode);
+    }
+};
+struct CommandServer {
+    int       mnData00[11];
+    ObjectSet mGenerators;          // +0x2c
+    bool UnregisterGenerator(Object* pGenerator);
+};
+
+// @ 0x0068abb0
+bool CommandServer::UnregisterGenerator(Object* pGenerator)
+{
+    const ObjectRef generator(pGenerator);
+    const Iterator it = mGenerators.find(generator);
+    if (it != mGenerators.end())
+        mGenerators.erase(it);
+    return true;
+}
+}  // namespace port_0068abb0
