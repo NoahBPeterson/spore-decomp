@@ -762,17 +762,17 @@ void ResonanceCore::SetCoefficients(f32 freq, f32 bandwidth)
 {
     u8* self = (u8*)this;
     f32 q = freq / bandwidth;
-    if (q > 20.0f)
-        q = 20.0f;
+    if (q > kTwenty)
+        q = kTwenty;
 
     f32 s = (f32)sin((f64)freq);
-    f32 c = (f32)cos((f64)freq);
     f32 v = s / (q + q);
-    f32 w = 1.0f / (v + 1.0f);
+    f32 c = (f32)cos((f64)freq);
+    f32 w = kOne / (v + kOne);
 
-    *(f32*)(self + 0x9C) = (1.0f - v) * w;
-    *(f32*)(self + 0xA0) = v * w;
+    *(f32*)(self + 0x9C) = (kOne - v) * w;
+    *(f32*)(self + 0xA0) = w * v;
     *(f32*)(self + 0xA4) = 0.0f;
-    *(f32*)(self + 0x98) = (-2.0f * c) * w;
-    *(f32*)(self + 0xA8) = -(v * w);
+    *(f32*)(self + 0x98) = c * kNeg2 * w;
+    *(f32*)(self + 0xA8) = -(w * v);
 }
