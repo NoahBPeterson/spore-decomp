@@ -284,58 +284,45 @@ bool FUN_0113be10(uint8_t* p)
     return false;
 }
 
-// Reserves the next command record in the system's command queue.
-static __forceinline uint8_t* ReserveCommand(uint8_t* sys, uint32_t size)
-{
-    uint8_t* const command = (uint8_t*)P(sys, 0x20) + W(sys, 0xb4);
-    W(sys, 0xb4) = W(sys, 0xb4) + size;
-    return command;
-}
-// Whether a request is still waiting or playing.
-static __forceinline bool IsActive(uint8_t* self, uint32_t key)
-{
-    for (uint32_t x = W(self, 0x140); x != 0; x = W((uint8_t*)x, 0xc))
-    {
-        if (x == key)
-            return true;
-    }
-    for (int i = 0; i < 0x14; ++i)
-    {
-        if (W(self, 0x4c + i * 0xc) == key)
-            return B(self, 0x55 + i * 0xc) != 2;
-    }
-    return false;
-}
 // @ 0x0113bf10
 void Ctx::FUN_0113bf10(int param_2, uint32_t* param_3)
 {
-    uint8_t* const sys = (uint8_t*)P(this, 4);
-    if (param_2 == 0)
-    {
-        uint8_t* const q = ReserveCommand(sys, 0x14);
-        const float* const values = (const float*)param_3;
+    uint8_t* sys = (uint8_t*)P(this, 4);
+    if (param_2 == 0) {
+        uint8_t* q = (uint8_t*)(W(sys, 0x20) + W(sys, 0xb4));
+        W(sys, 0xb4) += 0x14;
         W(q, 0) = (uint32_t)&FUN_0113bcf0;
         W(q, 4) = (uint32_t)this;
-        F(q, 8) = values[0];
-        F(q, 0xc) = values[1];
-        F(q, 0x10) = values[2];
-    }
-    else if (param_2 == 1)
-    {
-        uint8_t* const q = ReserveCommand(sys, 8);
+        F(q, 8) = ((float*)param_3)[0];
+        F(q, 0xc) = ((float*)param_3)[1];
+        F(q, 0x10) = ((float*)param_3)[2];
+    } else if (param_2 == 1) {
+        uint8_t* q = (uint8_t*)(W(sys, 0x20) + W(sys, 0xb4));
+        W(sys, 0xb4) += 8;
         W(q, 0) = (uint32_t)&FUN_0113ba40;
         W(q, 4) = (uint32_t)this;
-    }
-    else if (param_2 == 2)
-    {
-        uint8_t* const q = ReserveCommand(sys, 0xc);
+    } else if (param_2 == 2) {
+        uint8_t* q = (uint8_t*)(W(sys, 0x20) + W(sys, 0xb4));
+        W(sys, 0xb4) += 0xc;
         W(q, 0) = (uint32_t)&FUN_0113baf0;
         W(q, 4) = (uint32_t)this;
         W(q, 8) = param_3[0];
-    }
-    else if (param_2 == 3)
-    {
-        *(float*)(param_3 + 1) = IsActive((uint8_t*)this, param_3[0]) ? 0.0f : 1.0f;
+    } else if (param_2 == 3) {
+        uint32_t key = param_3[0];
+        uint32_t x;
+        for (x = W(this, 0x140); x != 0; x = W((uint8_t*)x, 0xc))
+            if (x == key) {
+                *(float*)(param_3 + 1) = 0.0f;
+                return;
+            }
+        int i = 0;
+        for (; i < 0x14; i++)
+            if (W((char*)this + 0x4c + i * 0xc, 0) == key)
+                break;
+        if (i < 0x14)
+            *(float*)(param_3 + 1) = (B((char*)this + 0x55 + i * 0xc, 0) == 2) ? 1.0f : 0.0f;
+        else
+            *(float*)(param_3 + 1) = 1.0f;
     }
 }
 
