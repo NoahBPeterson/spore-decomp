@@ -859,29 +859,34 @@ uint rw::graphics::EmbeddedState::SetVertexDescriptor()
 // @ 0x011edcf0
 int rw::graphics::EmbeddedState::D3D9GetShaderData(short key)
 {
-    uint flags = m_softStateDirty;
-    ushort* p = (ushort*)(((uint)this + 0x2b) & 0xfffffff0u);
+    int result = 0;
+    char* p = (char*)alignedBase();
+    const uint flags = m_softStateDirty;
     if (flags & 1) {
         if (flags & 2)
-            p = (ushort*)((char*)p + 4);
+            p += 4;
         else
-            p = (ushort*)((char*)p + 0x40);
+            p += 0x40;
     }
     if (flags & 0x100000)
-        p += (p[6] + 2) * 6;
-    short s = (short)*p;
-    int result = 0;
-    while (s != 0) {
-        if (key == s) {
-            if (p[2] != 0)
-                return (int)((char*)p + 8) + p[1];
-            return *(int*)((char*)p + 8);
+        p += (((ushort*)p)[6] + 2) * 12;
+    const ShaderBlock* block = (const ShaderBlock*)p;
+    p += sizeof(ShaderBlock);
+    while (block->m_handle != 0) {
+        if (key == (short)block->m_handle)
+            {
+            if (block->m_size > 0)
+                result = (int)(p + block->m_offset);
+            else
+                result = *(int*)p;
+            break;
         }
-        if (p[2] == 0)
-            p += 6;
+        if (block->m_size > 0)
+            p += block->m_size + block->m_offset;
         else
-            p = (ushort*)((char*)p + 8 + p[1] + p[2]);
-        s = (short)*p;
+            p += 4;
+        block = (const ShaderBlock*)p;
+        p += sizeof(ShaderBlock);
     }
     return result;
 }

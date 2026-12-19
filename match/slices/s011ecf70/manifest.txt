@@ -16,3 +16,4 @@ slices/s011ecf70/s011ecf70.cpp  ?ConvertU64ToBase@stdc@core@rw@@YAPADPAD_KII@Z  
 slices/s011ecf70/s011ecf70.cpp  ?Wait@Semaphore@thread@core@rw@@QAEIPAI@Z  011ed470  /vc71 /O2 /MD /Gy /EHsc /TP
 slices/s011ecf70/s011ecf70.cpp  ?ConvertIToA@stdc@core@rw@@YAPADIPADH@Z  011ed0f0  /vc71 /O2 /MD /Gy /TP
 slices/s011ecf70/s011ecf70.cpp  ?EmbeddedStateCleanupShaders@@YIXPAD@Z  011ed910  /vc71 /O2 /MD /Gy /TP
+slices/s011ecf70/s011ecf70.cpp  ?D3D9GetShaderData@EmbeddedState@graphics@rw@@QAEHF@Z  011edcf0  /vc71 /O2 /MD /Gy /TP
