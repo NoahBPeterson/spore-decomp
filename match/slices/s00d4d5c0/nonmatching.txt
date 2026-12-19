@@ -14,7 +14,6 @@
 #                dispatches TriggerEvent and rebuilds mActiveDramaEventMask.  Two inlined red-black
 #                walks + refcounted handle updates are emitted with different branch/register
 #                scheduling (230 vs 245 bytes).  equiv WEAK: 297/400 inputs valid, 21.8% coverage.
-00d4d6c0  175  ConsumeAllDramaEvents(): full walk that deactivates every event, recomputing the active
 #                mask via two tree walks.  Same logic, different callee-saved allocation and loop
 #                rotation (225 vs 206 bytes).  equiv UNSUPPORTED: 0/400 inputs valid (faults reading
 #                the unmodelled manager members).
