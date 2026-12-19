@@ -574,37 +574,6 @@ struct MapStrFind {
     void Find(void** out, void* key);   // 0xb20930
 };
 
-// @ 0x00b20930
-void __thiscall MapStrFind::Find(void** out, void* key)
-{
-    char* node = (char*)*(void**)((char*)this + 0xc);
-    char* lower = (char*)this + 4;
-    char* result = lower;
-    const char* kb = *(const char**)key;
-    int kLen = (int)(*(char**)((char*)key + 4) - kb);
-    while (node) {
-        const char* nb = *(const char**)(node + 0x10);
-        int nLen = (int)(*(char**)(node + 0x14) - nb);
-        int minLen = nLen < kLen ? nLen : kLen;
-        int r = eastlCompare(nb, kb, (unsigned)minLen);
-        if (!r) {
-            if (nLen < kLen) r = -1;
-            else r = nLen > kLen ? 1 : 0;
-        }
-        if (r < 0) {
-            node = *(char**)node;
-        } else {
-            result = node;
-            node = *(char**)(node + 4);
-        }
-    }
-    if (result != lower && !StringLess(key, result + 0x10)) {
-        *out = result;
-        return;
-    }
-    *out = lower;
-}
-
 // ------------------------------------------------------------------ string construction
 extern void __cdecl RangeInitialize(void* self, unsigned n);           // 0x00475ab0
 extern void __cdecl DoInsertValueC(void* dst, const void* src, unsigned n);  // 0x011e0744
@@ -811,3 +780,71 @@ ByteString* __stdcall UpdateDebugUI(ByteString* out, unsigned kind)
     }
     return out;
 }
+
+// ---------------------------------------------------------------------------
+// 0x00b20930: the same code as 0x00b20930, for the type used here.
+// ---------------------------------------------------------------------------
+extern "C" int __cdecl memcmp(const void* p1, const void* p2, unsigned n);
+#pragma intrinsic(memcmp)
+namespace port_00b20930 {
+// The body is here, as in the original header: cl then knows that the comparison leaves the key alone.
+__declspec(noinline) int __cdecl Compare(const char* p1, const char* p2, unsigned n)  // 0x005f7870
+{
+    return memcmp(p1, p2, n);
+}
+template <class T> static inline const T& Min(const T& a, const T& b) { return b < a ? b : a; }
+// eastl::basic_string<char>
+struct String {
+    char* mpBegin;
+    char* mpEnd;
+    char* mpCapacity;
+    int   mnAllocator;
+    static int compare(const char* pBegin1, const char* pEnd1, const char* pBegin2, const char* pEnd2)
+    {
+        const int n1 = (int)(pEnd1 - pBegin1);
+        const int n2 = (int)(pEnd2 - pBegin2);
+        const int nMin = Min(n1, n2);
+        const int nResult = Compare(pBegin1, pBegin2, (unsigned)nMin);
+        return nResult ? nResult : (n1 < n2 ? -1 : (n1 > n2 ? 1 : 0));
+    }
+    int compare(const String& x) const { return compare(mpBegin, mpEnd, x.mpBegin, x.mpEnd); }
+};
+bool __cdecl operator<(const String& a, const String& b);           // 0x00812210
+struct Node {
+    Node* mpNodeRight;
+    Node* mpNodeLeft;
+    Node* mpNodeParent;
+    char  mColor;
+};
+struct ValueNode : Node { String mKey; };                           // +0x10
+struct Iterator {
+    Node* mpNode;
+    Iterator(const Node* pNode) : mpNode((Node*)pNode) {}
+};
+// eastl::map<string, T>
+struct StringMap {
+    int      mnCompare;
+    Node     mAnchor;               // +0x04
+    unsigned mnSize;
+    Iterator find(const String& key);
+};
+
+// @ 0x00b20930
+Iterator StringMap::find(const String& key)
+{
+    Node* pCurrent = mAnchor.mpNodeParent;
+    Node* pRangeEnd = &mAnchor;
+    while (pCurrent) {
+        if (!(((ValueNode*)pCurrent)->mKey.compare(key) < 0)) {
+            pRangeEnd = pCurrent;
+            pCurrent = pCurrent->mpNodeLeft;
+        }
+        else {
+            pCurrent = pCurrent->mpNodeRight;
+        }
+    }
+    if (pRangeEnd != &mAnchor && !(key < ((ValueNode*)pRangeEnd)->mKey))
+        return Iterator(pRangeEnd);
+    return Iterator(&mAnchor);
+}
+}  // namespace port_00b20930

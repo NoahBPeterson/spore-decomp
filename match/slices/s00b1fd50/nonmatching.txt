@@ -1,3 +1,2 @@
 # complete (behaviourally equivalent) but not byte-exact: <va> <diff-bytes> <reason>
 00b20230   11  intrusive-list foreach calling vtable+0x1c: complete; difftest UNSUPPORTED (0/400 valid, random input cannot build a live list); only ebx/edi register allocation swapped; flags /O2 /MD /Gy /EHsc /TP /arch:SSE
-00b20930  109  map<string,int>::find: complete source; difftest FAIL (5/131 valid mismatched: our side faults on an adversarial key); flags /O2 /MD /Gy /EHsc /TP /arch:SSE
