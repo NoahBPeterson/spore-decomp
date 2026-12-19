@@ -16,6 +16,7 @@
 ../src/game/SPEditors/SPUISettings.cpp  ?UpdateFullscreenControls@cGraphicsTab_s005f_f230@SP@@QAEXXZ  00600180  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPUISettings.cpp  ?DoMessageTab@OnlineTabStub@@QAEXXZ  00600260  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPUISettings.cpp  ??4SettingsRecord@@QAEAAU0@ABU0@@Z  00601c50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPUISettings.cpp  ?RemoveTab@SPUISettingsStub@@QAEXI@Z  00601da0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPUISettings.cpp  ?HandleMessage@Handler13@@QAE_NIH@Z  00603170  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPUISettings.cpp  ?Init@cOnlineTab_s0060_2940@@UAEXPB_WPAXI@Z  00603780  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPUISettings.cpp  ?F10@GraphicsTabF10@@QAEXXZ  00603f10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

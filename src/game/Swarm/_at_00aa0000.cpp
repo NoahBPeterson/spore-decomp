@@ -728,6 +728,26 @@ cAnimationCurve::cAnimationCurve(const cAnimationCurve& src)
 {
 }
 
+// @ 0x00aa1e10
+void __cdecl fill_curves(cAnimationCurve* first, cAnimationCurve* last, const cAnimationCurve* value)
+{
+    while (first != last) {
+        *first = *value;
+        ++first;
+    }
+}
+
+// @ 0x00aa1e60
+cAnimationCurve* __cdecl copy_backward_curves(cAnimationCurve* first, cAnimationCurve* last, cAnimationCurve* destEnd)
+{
+    while (last != first) {
+        --last;
+        --destEnd;
+        *destEnd = *last;
+    }
+    return destEnd;
+}
+
 // @ 0x00aa1f40
 void cAnimationCurveVector::DoInsertValues(cAnimationCurve* position, uint32_t n, const cAnimationCurve& value)
 {

@@ -822,6 +822,21 @@ void cCancelConfirmationDialog::ShowModal(IModalWindowCallback_s0061_fbd0* pCall
 }
 }}  // namespace SP::Pollen
 
+// @ 0x00620050
+namespace SP { namespace Pollen {
+void cRegistrationDialog_s0061_fbd0::Show(bool b)
+{
+  IWindow_s0061_fbd0* w = ((EA::UTFWin::IWindow_s0061_fbd0*)((cSPUILayout*)&mLayout)->FindWindowByID(0xffffffff, true));
+  w->SetFlag(1, b);
+  if (gpUIRoot->mpState->mbModalCursor) set896(b);
+  IWindow_s0061_fbd0* w2 = ((EA::UTFWin::IWindow_s0061_fbd0*)((cSPUILayout*)&mLayout)->FindWindowByID(0xffffffff, true));
+  if (b)
+    SPUIHelpers::BeginModal(w2, 0, true);
+  else
+    SPUIHelpers::EndModal(w2, 0, false);
+}
+}}  // namespace SP::Pollen
+
 // @ 0x006200c0
 namespace SP { namespace Pollen {
 void cRegistrationDialog_s0061_fbd0::AutoSizeButtons()

@@ -711,6 +711,20 @@ void __cdecl FUN_00e82d30()
 }
 }  // namespace SP
 
+// @ 0x00e82d40
+struct cPlacementLayerMgr_s0067a120 {
+    void FUN_0067a120();                               // 0x0067a120
+};
+namespace SP { void* __cdecl FUN_0067caf0(); }          // 0x0067caf0
+extern "C" void __cdecl FUN_00e82d40(void)
+{
+    int manager;
+    int pManager;
+    manager = (int)SP::FUN_0067caf0();
+    pManager = (int)(manager);
+    ((cPlacementLayerMgr_s0067a120*)(pManager))->FUN_0067a120();
+}
+
 // @ 0x00e82d50
 namespace SP {
 void* __cdecl FUN_0067caf0();                           // 0x0067caf0

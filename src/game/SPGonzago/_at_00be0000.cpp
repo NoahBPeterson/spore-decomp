@@ -1777,27 +1777,67 @@ void CityWalls::FUN_00bede60(int style)
 }
 }  // namespace SP
 
-// 0x00bee150: not byte-exact; the byte-exact version is the lifted one in match/slices/s00bee150/s00bee150.cpp
-namespace SP {
-void CityWalls::FUN_00bee150()
+// @ 0x00bee150
+extern "C" void __fastcall FUN_00bee150(char* self, int edx_unused)
 {
-    int n = (int)((char*)field_15c.mpEnd - (char*)field_15c.mpBegin) / 0xc;
-    ((V_00473810*)&field_170)->FUN_00473810(n);
-    n = (int)((char*)field_15c.mpEnd - (char*)field_15c.mpBegin) / 0xc;
-    if (n > 0) {
-        int off = 0;
+    int t1003;
+    int t1004;
+    int t1005;
+    int t1012;
+    int t1013;
+    int t1014;
+    int t1018;
+    int t1019;
+    int t1026;
+    int t1029;
+    int v_l16;
+    int t1030;
+    int t1031;
+    int t1032;
+    int t1033;
+    int v_l12[3];
+    int t1034;
+    int t1035;
+    int t1038;
+    int t1039;
+    int t1040;
+    int t1041;
+    int t1044;
+    t1003 = (int)((int)(self));
+    t1004 = (int)(*(int*)((char*)(t1003) + 352));
+    t1005 = (int)(t1004 - (int)*(int*)((char*)(t1003) + 348));
+    t1012 = (int)(t1005 / (int)12);
+    t1013 = (int)(t1003 + (int)368);
+    t1014 = (int)(t1013);
+    ((V_00473810*)(t1014))->FUN_00473810((unsigned int)(t1012));
+    t1018 = (int)(*(int*)((char*)(t1003) + 352));
+    t1019 = (int)(t1018 - (int)*(int*)((char*)(t1003) + 348));
+    t1026 = (int)(t1019 / (int)12);
+    if (t1026 > (int)0) {
+        t1029 = (int)((int)0);
+        v_l16 = (int)(t1026);
         do {
-            cSPVector3 tmp;
-            cSPVector3* r = FUN_00becb10(&tmp, (cSPVector3*)((char*)field_15c.mpBegin + off));
-            cSPVector3* dst = (cSPVector3*)((char*)field_170.mpBegin + off);
-            *dst = *r;
-            off += 0xc;
-            --n;
-        } while (n);
+            t1030 = (int)(*(int*)((char*)(t1003) + 348));
+            t1031 = (int)(*(int*)((char*)(t1013)));
+            t1032 = (int)(t1030 + t1029);
+            t1033 = (int)((int)&v_l12);
+            t1034 = (int)(t1003);
+            t1035 = (int)(t1031 + t1029);
+            t1038 = (int)((S*)(t1034))->FUN_00becb10((float*)t1033, (float*)t1032);
+            t1039 = (int)(*(int*)((char*)(t1038)));
+            *(int*)((char*)(t1035)) = (int)(t1039);
+            t1040 = (int)(*(int*)((char*)(t1038) + 4));
+            *(int*)((char*)(t1035) + 4) = (int)(t1040);
+            t1041 = (int)(*(int*)((char*)(t1038) + 8));
+            t1029 = (int)(t1029 + (int)12);
+            v_l16 = (int)(v_l16 - (int)1);
+            *(int*)((char*)(t1035) + 8) = (int)(t1041);
+        } while (v_l16 != (int)0);
     }
-    ((cCity_s00bd_91e0*)(field_264))->UpdateTurretLayout(&field_170);
+    t1044 = (int)(*(int*)((char*)(t1003) + 612));
+    ((cCity_s00bd_91e0*)(t1044))->UpdateTurretLayout((void*)(t1013));
+    return;
 }
-}  // namespace SP
 
 // @ 0x00bee200
 namespace SP {

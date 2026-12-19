@@ -51,15 +51,46 @@ void  __cdecl FUN_0067aaf0();                          // 0x0067aaf0 cGameView::
 void  __cdecl FUN_00662c10(void* self, void* a);       // 0x00662c10
 void  __cdecl FUN_00662920(void* self, int b);         // 0x00662920
 void  __cdecl FUN_00666630(void* self, void* a, void* b);  // 0x00666630 CFeed::Reserve
-void* __cdecl FUN_010634b0(void* self, void* a, float b);  // 0x010634b0
-void  __cdecl FUN_010635d0(void* self);                // 0x010635d0
-void  __cdecl FUN_01063740(void* self, void* a);       // 0x01063740
+void __fastcall FUN_010634b0(void* self, void* edx, void* w, int key, int unused); // 0x010634b0
+void __fastcall FUN_010635d0(void* self);              // 0x010635d0
+void __fastcall FUN_01063740(void* self, void* edx, int id); // 0x01063740
 void* __cdecl FUN_00435ed0(void* a, u32 b);            // 0x00435ed0 KillSetiEffects
 void __fastcall FUN_01063a10(void* self, void* edx, void* arg1);
 extern char g_01400244[];  // 0x01400244
 extern char g_015b8fa0[];  // 0x015b8fa0
 struct BadgeResKey { u32 instanceID; u32 typeID; u32 groupID; };
 // ---- items of slice s01063a10 end
+
+// ---- moved from slice s01062ce0 (cUIBadgeCard helpers)
+extern "C" char g_149c04c[];  // 0x0149c04c
+extern "C" char g_149c054[];  // 0x0149c054
+extern "C" char g_149c070[];  // 0x0149c070
+extern "C" char g_149c008[];  // 0x0149c008
+extern "C" u8* g_1440aec;     // 0x01440aec
+extern "C" char g_15b8f88[];  // 0x015b8f88
+void  __cdecl FUN_00e18bb0(void* self);                                   // 0x00e18bb0
+void  __cdecl FUN_00e0a390(void* self);                                   // 0x00e0a390
+void  __cdecl FUN_00e36480(void* self);                                   // 0x00e36480
+int   __cdecl FUN_00fe45f0(void* self, int a, int b);                     // 0x00fe45f0
+u32   __cdecl FUN_00fe4660(void* self, int a);                            // 0x00fe4660
+void* __cdecl FUN_00662960(void* self, void* key);                        // 0x00662960
+void  __cdecl FUN_006666c0(void* self, void* s);                          // 0x006666c0
+void  __cdecl FUN_00667690(void* self, bool b);                           // 0x00667690
+void  __cdecl FUN_00e30e20(void* self, void* a, int b, u32 c, int d, int e); // 0x00e30e20
+void  __cdecl FUN_00807bb0(void* a, void* b, int c);                      // 0x00807bb0
+void  __cdecl FUN_00807cb0(void* a, void* b, int c);                      // 0x00807cb0
+void* __cdecl FUN_00fe5520(void* self, void* out, int id);                // 0x00fe5520
+void  __cdecl FUN_00fe4710(void* self, int id, void* s);                  // 0x00fe4710
+void  __cdecl FUN_0082a500(void* self, int a);                            // 0x0082a500
+void* __cdecl FUN_00fe3e50(void* self, int id);                           // 0x00fe3e50
+u32   __cdecl FUN_00fe3f50(void* self, void* u);                          // 0x00fe3f50
+void* __cdecl FUN_00fe3f80(void* self, void* u, u32 i);                   // 0x00fe3f80
+u8    __cdecl FUN_00e0a780(void* self, void* key, u32 cnt);               // 0x00e0a780
+void* __cdecl FUN_00e09c90(void* self, int i);                            // 0x00e09c90
+
+// stand-ins for the two eastl::string16 shapes used by the moved functions
+struct BadgeStr16_s010635d0 { wchar_t* begin; wchar_t* end; wchar_t* cap; };
+struct BadgeStr16A_s01063740 { wchar_t* begin; wchar_t* end; wchar_t* cap; void* alloc; };
 
 // callees this slice defines outside this object (rewrite.py held_callee_protos)
 void __fastcall FUN_01064080(void* self, void* /*edx*/);  // 0x01064080 (stays in the slice: not this object's)
@@ -78,6 +109,184 @@ struct BadgeStr16 {
 };
 
 static const float& BadgeMaxRef(const float& a, const float& b) { return (a < b) ? b : a; }
+
+// @ 0x01063360
+void* __fastcall FUN_01063360(void* self, void* /*edx*/)
+{
+  char* p = (char*)self;
+  ((void (__thiscall*)(void*))FUN_00e18bb0)(p);
+  *(void**)(p + 0x00) = (void*)g_149c070;
+  *(void**)(p + 0x08) = (void*)g_149c054;
+  *(void**)(p + 0x0c) = (void*)g_149c04c;
+  *(u8*)(p + 0x40) = 0;
+  ((void (__thiscall*)(void*))FUN_00e0a390)(p + 0x44);
+  ((void (__thiscall*)(void*))FUN_00e0a390)(p + 0xb4);
+  ((void (__thiscall*)(void*))FUN_00e36480)(p + 0x128);
+  *(void**)(p + 0x18c) = 0;
+  *(void**)(p + 0x190) = 0;
+  *(u32*)(p + 0x194) = 0;
+  *(u32*)(p + 0x198) = 0;
+  *(u32*)(p + 0x19c) = 0;
+  *(u32*)(p + 0x1a0) = 0;
+  *(void**)(p + 0x1a4) = 0;
+  *(void**)(p + 0x1a8) = 0;
+  return self;
+}
+
+// @ 0x010634b0
+void __fastcall FUN_010634b0(void* self, void* /*edx*/, void* w, int key, int /*unused*/)
+{
+  (void)self;
+  void* tribe = ((void* (__thiscall*)(void*))FUN_00bfc5f0)(SpaceGameGet());
+  int first = ((int (__thiscall*)(void*, int, int))FUN_00fe45f0)(tribe, key, 0);
+  u32 n = ((u32 (__thiscall*)(void*, int))FUN_00fe4660)(tribe, key);
+  u32 half = n < 5 ? (5 - n) >> 1 : 0;
+  u32 total = n + half;
+  void* win = w;
+  int* pcur = &key;
+  void** pend = &w;
+  (*(void (__thiscall**)(void*, int*))((char*)*(void**)win + 0xcc))(win, pcur);
+  (*(void (__thiscall**)(void*, void**))((char*)*(void**)win + 0xd0))(win, pend);
+  u32 i = 0;
+  int cur = key;
+  while (cur != (int)w) {
+    u8* node = g_1440aec + cur;
+    if (node) {
+      void* item = (*(void* (__thiscall**)(void*, int))((char*)*(void**)node + 0xc))(
+          node, 0x106f146);
+      if (item) {
+        void* sub = (char*)item + 4;
+        if (i < half || total <= i) {
+          (*(void (__thiscall**)(void*, int, int))((char*)*(void**)sub + 0x7c))(sub, 1, 0);
+        } else {
+          (*(void (__thiscall**)(void*, int, int))((char*)*(void**)sub + 0x7c))(sub, 1, 1);
+          void* sub2 = (char*)item + 0x20c;
+          (*(void (__thiscall**)(void*, int))((char*)*(void**)sub2 + 0x14))(
+              sub2, i < half + (u32)first ? 3 : 1);
+        }
+        i++;
+      }
+    }
+    cur = *(int*)cur;
+  }
+}
+
+// @ 0x010635d0
+void __fastcall FUN_010635d0(void* self)
+{
+  char* p = (char*)self;
+  void* tribe = ((void* (__thiscall*)(void*))FUN_00bfc5f0)(SpaceGameGet());
+  u8 flag = 1;
+  for (int off = 0; off < 0x28; off += 4) {
+    void* item = ((void* (__thiscall*)(void*, void*))FUN_00662960)(
+        *(void**)(p + 0x1a4), *(void**)(g_149c008 + off));
+    if (!item) continue;
+    int cnt = 0;
+    void* vec = 0;
+    ((void (__thiscall*)(void*, void*, void*))FUN_00666630)(item, &cnt, &vec);
+    if (cnt != 1) continue;
+    int key = *(int*)vec;
+
+    void* sent = p + 0x34;
+    void* node = *(void**)(p + 0x34);
+    while (node != sent) {
+      if (*(int*)((char*)node + 8) == key) break;
+      node = *(void**)node;
+    }
+    if (node != sent) {
+      void* a = *(void**)((char*)item + 0xa0);
+      (*(void (__thiscall**)(void*, u32))((char*)*(void**)a + 0x50))(
+          a, *(u32*)((char*)item + 0x17c));
+      void* a2 = *(void**)((char*)item + 0xa0);
+      void* mgr = SP::MissionUI();
+      int extra = *(int*)(p + 0x14);
+      void* m = *(void**)((char*)mgr + 0x5c);
+      void* r = (*(void* (__thiscall**)(void*))((char*)*(void**)a2 + 0x1c))(a2);
+      ((void (__thiscall*)(void*, void*, int, u32, int, int))FUN_00e30e20)(
+          m, r, extra, 0x2c765c39, 0, 0);
+    }
+
+    BadgeStr16_s010635d0 s;
+    s.begin = s.end = gEmptyString16;
+    s.cap = gEmptyString16 + 1;
+    ((void (__thiscall*)(void*, int, void*))FUN_00fe6800)(tribe, key, &s);
+    ((void (__thiscall*)(void*, void*))FUN_006666c0)(item, s.begin);
+    bool inserted = (bool)((u8 (__thiscall*)(void*, int))FUN_00fe4180)(tribe, key);
+    bool val = false;
+    if (!inserted) {
+      val = !flag;
+      flag = 0;
+    }
+    ((void (__thiscall*)(void*, bool))FUN_00667690)(item, val);
+    int d = ((int)s.cap - (int)s.begin) & ~1;
+    if (d > 2 && s.begin) operator delete[](s.begin);
+  }
+}
+
+// @ 0x01063740
+void __fastcall FUN_01063740(void* self, void* /*edx*/, int id)
+{
+  char* p = (char*)self;
+  void* w1 = ((cSPUILayout*)*(void**)(p + 0x18))->FindWindowByID(0x5f00928, true);
+  (*(void (__thiscall**)(void*, int, int))((char*)*(void**)w1 + 0x7c))(w1, 1, 0);
+  void* w2 = ((cSPUILayout*)*(void**)(p + 0x18))->FindWindowByID(0x5fc9978, true);
+  (*(void (__thiscall**)(void*, int, int))((char*)*(void**)w2 + 0x7c))(w2, 1, 1);
+
+  void* tribe = ((void* (__thiscall*)(void*))FUN_00bfc5f0)(SpaceGameGet());
+  void* wImg = ((cSPUILayout*)*(void**)(p + 0x18))->FindWindowByID(0x5fc9a70, true);
+  BadgeResKey key;
+  FUN_00807bb0(wImg,
+      ((void* (__thiscall*)(void*, void*, int))FUN_00fe5520)(tribe, &key, id), -1);
+
+  BadgeStr16A_s01063740 s;
+  s.end = s.begin = gEmptyString16;
+  s.cap = gEmptyString16 + 1;
+  ((void (__thiscall*)(void*, int, void*))FUN_00fe4710)(tribe, id, &s);
+  void* wName = ((cSPUILayout*)*(void**)(p + 0x18))->FindWindowByID(0x51a37b8, true);
+  (*(void (__thiscall**)(void*, wchar_t*))((char*)*(void**)wName + 0x80))(wName, s.begin);
+
+  ((void (__thiscall*)(void*, int, void*))FUN_00fe4830)(tribe, id, &s);
+  void* wHint = ((cSPUILayout*)*(void**)(p + 0x18))->FindWindowByID(0x51a37b9, true);
+  (*(void (__thiscall**)(void*, wchar_t*))((char*)*(void**)wHint + 0x80))(wHint, s.begin);
+
+  void* act = (*(void* (__thiscall**)(void*, u32))((char*)*(void**)wHint + 0xc))(
+      wHint, 0xf15f4bd);
+  (*(void (__thiscall**)(void*, int))((char*)*(void**)act + 0x14))(act, 1);
+
+  ((void (__thiscall*)(void*, int))FUN_0082a500)(*(void**)(p + 0x18c), 1);
+  ((void (__thiscall*)(void*, int, void*))FUN_00fe6800)(tribe, id, &s);
+  void* wCount = ((cSPUILayout*)*(void**)(p + 0x18))->FindWindowByID(0x5fca1a8, true);
+  (*(void (__thiscall**)(void*, wchar_t*))((char*)*(void**)wCount + 0x80))(wCount, s.begin);
+
+  void* wList = (*(void* (__thiscall**)(void*, int, int))((char*)*(void**)w2 + 0xf0))(
+      w2, 0x5fca190, 1);
+  void* inner = (*(void* (__thiscall**)(void*))((char*)*(void**)wList + 0x10))(wList);
+  float* r = (float*)(*(void* (__thiscall**)(void*))((char*)*(void**)inner + 0x38))(inner);
+  float width = r[2] - r[0];
+  float scale = ((float (__thiscall*)(void*, int))FUN_00fe6690)(tribe, id);
+  float* r2 = (float*)(*(void* (__thiscall**)(void*))((char*)*(void**)wList + 0x38))(wList);
+  (*(void (__thiscall**)(void*, float, float))((char*)*(void**)wList + 0x74))(
+      wList, scale * width, r2[3] - r2[1]);
+
+  void* u = ((void* (__thiscall*)(void*, int))FUN_00fe3e50)(tribe, id);
+  u32 cnt = ((u32 (__thiscall*)(void*, void*))FUN_00fe3f50)(tribe, u);
+  if (((u8 (__thiscall*)(void*, void*, u32))FUN_00e0a780)(p + 0xb4, g_15b8f88, cnt)) {
+    for (u32 i = 0; i < cnt; i++) {
+      void* data = ((void* (__thiscall*)(void*, void*, u32))FUN_00fe3f80)(tribe, u, i);
+      void* lay = ((void* (__thiscall*)(void*, int))FUN_00e09c90)(p + 0xb4, (int)i);
+      void* w = ((cSPUILayout*)lay)->FindWindowByID(0x5ee04c0, true);
+      (*(void (__thiscall**)(void*, void*))((char*)*(void**)w + 0x50))(w, data);
+      (*(void (__thiscall**)(void*, int))((char*)*(void**)w + 0x54))(w, 0x5fce2d8);
+      FUN_00807cb0(w,
+          ((void* (__thiscall*)(void*, void*, int))FUN_00fe5520)(tribe, &key, (int)data), 0);
+      ((void (__thiscall*)(void*, void*, void*, int))FUN_010634b0)(
+          p, ((cSPUILayout*)lay)->FindWindowByID(0x5fca1f0, true), data, 0);
+    }
+  }
+
+  int d = ((int)s.cap - (int)s.begin) & ~1;
+  if (d > 2 && s.begin) operator delete[](s.begin);
+}
 
 // @ 0x01063a10
 void __fastcall FUN_01063a10(void* self, void* /*edx*/, void* arg1)

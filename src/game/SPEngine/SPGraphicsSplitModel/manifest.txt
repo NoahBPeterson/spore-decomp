@@ -13,3 +13,5 @@
 ../src/game/SPEngine/SPGraphicsSplitModel.cpp  ?Assign@RefVec@@QAEAAU1@ABU1@@Z  0079f640  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsSplitModel.cpp  ?Resize@Elem14Vector@@QAEXI@Z  007a0010  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsSplitModel.cpp  ?CopyFrom@UShortVec@@QAEAAU1@ABU1@@Z  0079b360  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsSplitModel.cpp  ?FUN_00799e70@@YAXHHMPAX00@Z  00799e70  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsSplitModel.cpp  ?FUN_0079a8f0@@YAXUVecIter_a8f0@@IABUVec_a8f0@@@Z  0079a8f0  /O2 /MD /Gy /EHsc /TP /fp:fast /GS- /Isrc/game/include

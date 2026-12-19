@@ -830,6 +830,44 @@ bool __cdecl UpdateMorphVector(unsigned* src, IntVec* dst, int a, int b)
   return flag != 0;
 }
 
+// the shader state a morph mesh's material points at
+struct MorphShaderState {
+  uint32_t mReserved00[2];   // +0x00
+  uint8_t mFlags;            // +0x08  bit 3: carries shader data
+  int* GetShaderData(short id);   // 0x011edcf0
+};
+
+// @ 0x00759100
+void MorphWeightList::Iterate()
+{
+  int* names = (int*)mpNamesBegin;
+  int* cache = (int*)mpCacheBegin;
+  int n = (int)(mEnd - mBegin);
+  int off50 = 0;
+  int dead14 = 0;
+  for (int i = 0; i < n; ++i) {
+    void* a = mpModelsBegin[i];
+    void* b = mBegin[i];
+    MaterialObj* st = FindMorphMaterial((MaterialObj*)a);
+    int* sd = 0;
+    if (st->mWords[1] & 8)
+      sd = ((MorphShaderState*)st)->GetShaderData(0x200);
+    if (UpdateMorphVector((unsigned*)sd, (IntVec*)(names + off50), (int)a, (int)b)) {
+      Elem50* q = (Elem50*)(cache + off50);
+      if (q->a.begin != q->a.end) {
+        TeardownLightArrays((int)((char*)q->a.end - (char*)q->a.begin) >> 2, (void**)q->a.begin);
+        ((V_00758ee0*)&q->a)->FUN_00758ee0(0);
+        ((V_00758ee0*)&q->c)->FUN_00758ee0(0);
+        ((V_00758ee0*)&q->b)->FUN_00758ee0(0);
+        q->d.Resize(0);
+      }
+      mpFrameCounts[i] = 0;
+    }
+    off50 += 0x50;
+    dead14 += 0x14;
+  }
+}
+
 // @ 0x007591f0
 bool At6Holder::Get(At6* out)
 {
@@ -922,6 +960,76 @@ void __fastcall DestroyMorphChannelArrays(MorphChannels* self)
     operator delete[](self->a.begin);
 }
 
+// the 0x70-byte mesh-cache object built by the 0x00759c80 constructor
+struct VecP_s00759c80 { void** mBegin; void** mEnd; void** mCap; int x, y; };
+struct RefVec_s00759c80 { void** mBegin; void** mEnd; void** mCap; void resize(unsigned n);  // 0x0041ee90
+};
+struct Elem14Vec_s00759c80 { Elem14* mBegin; Elem14* mEnd; Elem14* mCap; int x, y; void ResizeN(unsigned n);  // 0x007597d0
+};
+struct Elem50Vec_s00759c80 { Elem50* mBegin; Elem50* mEnd; Elem50* mCap; int x, y; void ResizeN(unsigned n);  // 0x00759ba0
+};
+struct VecI_s00759c80 { int* mBegin; int* mEnd; int* mCap; int x, y; };
+struct Node58_s00759c80 { void* vt; long refcount; Elem14 s[4]; };  // stride 0x58
+struct C59e80_s00759c80 {
+  void* vt;                    // +0x00
+  void* vt2;                   // +0x04
+  void* p08;                   // +0x08
+  VecP_s00759c80 v0c;          // +0x0c
+  RefVec_s00759c80 m20;        // +0x20
+  int mX20, mY20;              // +0x2c, +0x30
+  Elem14Vec_s00759c80 v34;     // +0x34
+  Elem50Vec_s00759c80 v48;     // +0x48
+  VecI_s00759c80 v5c;          // +0x5c
+};
+extern char g_vtbl_s00759c80_0140dab0[];  // 0x0140dab0
+extern char g_vtbl_s00759c80_0140daac[];  // 0x0140daac
+extern char g_vtbl_s00759c80_013eb8d0[];  // 0x013eb8d0
+
+// @ 0x00759c80
+MorphObj70::MorphObj70(void* srcArg)
+{
+  C59e80_s00759c80* p = (C59e80_s00759c80*)this;
+  int* src = (int*)srcArg;
+  p->vt2 = g_vtbl_cCreatureAbility;
+  p->p08 = 0;
+  p->vt = g_vtbl_s00759c80_0140dab0;
+  p->vt2 = g_vtbl_s00759c80_0140daac;
+  int n = (src[1] - src[0]) >> 2;
+  ((Elem14*)&p->v0c)->Init(n, src + 3);
+  void* out = 0;
+  UninitCopyPtrs(&out, (void*)src[0], (void*)src[1], p->v0c.mBegin, 0);
+  p->v0c.mEnd = (void**)out;
+  p->m20.mBegin = 0; p->m20.mEnd = 0; p->m20.mCap = 0;
+  p->v34.mBegin = 0; p->v34.mEnd = 0; p->v34.mCap = 0;
+  p->v48.mBegin = 0; p->v48.mEnd = 0; p->v48.mCap = 0;
+  p->v5c.mBegin = 0; p->v5c.mEnd = 0; p->v5c.mCap = 0;
+  p->m20.resize(n);
+  p->v34.ResizeN(n);
+  p->v48.ResizeN(n);
+  ((IntVec*)&p->v5c)->clear(n);
+  for (int i = 0; i < n; ++i) {
+    Node58_s00759c80* node = (Node58_s00759c80*)operator new(0x58, g_GraphicsTag, 0, 0, 0, 0);
+    if (node) {
+      node->vt = g_vtbl_cCreatureAbility;
+      node->refcount = 0;
+      node->vt = g_vtbl_s00759c80_013eb8d0;
+      for (int k = 0; k < 4; ++k) {
+        node->s[k].begin = 0;
+        node->s[k].end = 0;
+        node->s[k].cap = 0;
+      }
+    }
+    Node58_s00759c80* old = (Node58_s00759c80*)p->v0c.mBegin[i];
+    if (node != old) {
+      if (node) RCAddRef((RCObj*)node);
+      p->v0c.mBegin[i] = node;
+      if (old) RCRelease((RCObj*)old);
+    }
+    UpdateMorphWeights(0, 0, (int)p->v0c.mBegin[i], (int)p->m20.mBegin[i]);
+    p->v5c.mBegin[i] = 0;
+  }
+}
+
 // @ 0x00759e80
 int MorphWeightList::Sum()
 {
@@ -1002,12 +1110,6 @@ bool MorphWeightList::CollectMaterials(RCArray* out)
   return true;
 }
 
-// the shader state a morph mesh's material points at
-struct MorphShaderState {
-  uint32_t mReserved00[2];   // +0x00
-  uint8_t mFlags;            // +0x08  bit 3: carries shader data
-  int* GetShaderData(short id);   // 0x011edcf0
-};
 struct MorphShaderHolder {
   void* mReserved00;         // +0x00
   MorphShaderState* mpState; // +0x04

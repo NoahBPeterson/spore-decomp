@@ -26,6 +26,7 @@ struct string_s0053_00d0 {  // defined in SPGonzago/InteractionAgent.cpp
 // ---- items of slice s008d4520 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" __declspec(dllimport) int  tolower(int c);
 extern "C" __declspec(dllimport) int  isprint(int c);
+extern "C" __declspec(dllimport) int  iswctype(int c, int type);
 extern "C" __declspec(dllimport) unsigned long strtoul(const char* s, char** end, int base);
 extern char g_1667a80[];
 typedef unsigned int uint;
@@ -33,6 +34,7 @@ typedef unsigned char uint8;
 typedef signed char int8;
 typedef unsigned int uint32;
 typedef int int32;
+extern "C" uint32 FNV1Hash(const void* data, int len, uint32 seed);  // 0x00932e50
 struct VAlloc {
     virtual void* slot0();                                   // vtable +0x00
     virtual void* slot4();                                   // vtable +0x04
@@ -45,6 +47,7 @@ struct EaString {
     char* mpCapacity;   // +0x08
     char  mBuffer[8];   // +0x0c
 
+    void push_back(char c);   // 0x005306c0 (__thiscall)
 };
 struct TokenReader {
     char*     scanPos;      // 0x00
@@ -79,6 +82,30 @@ struct BigObj {
 
     void push(int key, int* src, uint cnt);   // 0x008d4920
 };
+// 0x008d48d0: vector of 0x10-byte entries; push through the grow helper when full.
+struct VecCore {
+    void*  base;   // 0x00 (this+4)
+    void*  end;    // 0x04 (this+8)
+    void*  cap;    // 0x08 (this+0xc)
+    void*  grow(void* p, void* value);   // 0x008d4400
+};
+struct SmallVec {
+    char   pad00[0x04];
+    void*  base;   // 0x04
+    void*  end;    // 0x08
+    void*  cap;    // 0x0c
+    char   pad10[0x2c - 0x10];
+    uint8  dirty;  // 0x2c
+
+    void push(void* value);   // 0x008d48d0
+};
+// 0x008d4aa0: lowercase a byte range in place.
+struct ByteRange {
+    char* begin;   // 0x00
+    char* end;     // 0x04
+
+    void toLower();  // 0x008d4aa0
+};
 extern "C" uint FUN_00894e30(TokenReader* t, const char* s);    // 0x00894e30  Skip<char>
 extern "C" void FUN_008950b0(TokenReader* t);                   // 0x008950b0  SkipToEoL
 extern "C" uint FUN_008951c0(TokenReader* t, const char* s);    // 0x008951c0  SkipUntil<n>
@@ -89,6 +116,27 @@ uint32 gStaticInitFlags;
 // callees this slice defines outside this object (rewrite.py held_callee_protos)
 extern "C" char* FUN_008d4ad0(char* a, char* b, char** key);  // 0x008d4ad0 (stays in the slice: not this object's)
 extern "C" char* FUN_008d4b30(char* a, char* b, char** key);  // 0x008d4b30 (stays in the slice: not this object's)
+
+// @ 0x008d48d0
+void SmallVec::push(void* value)
+{
+    VecCore* core = (VecCore*)((char*)this + 4);
+    void* p = core->end;
+    if (p < core->cap) {
+        core->end = (char*)p + 0x10;
+        if (p != 0) {
+            ((int*)p)[0] = ((int*)value)[0];
+            ((int*)p)[1] = ((int*)value)[1];
+            ((int*)p)[2] = ((int*)value)[2];
+            ((int*)p)[3] = ((int*)value)[3];
+            dirty = 1;
+            return;
+        }
+    } else {
+        core->grow(p, value);
+    }
+    dirty = 1;
+}
 
 // @ 0x008d4920
 void BigObj::push(int key, int* src, uint cnt)
@@ -133,6 +181,37 @@ char* FUN_008d4a10_caller(const char* name)
 }
 
 
+// @ 0x008d4aa0
+void ByteRange::toLower()
+{
+    for (char* p = begin; p < end; p++)
+        *p = (char)tolower((uint8)*p);
+}
+
+// @ 0x008d4ad0
+extern "C" char* FUN_008d4ad0(char* a, char* b, char** key)
+{
+    int n = (int)(b - a) >> 3;
+    if (n > 0) {
+        char* k = *key;
+        do {
+            int half = n >> 1;
+            char* s = *(char**)(a + half * 8);
+            char* t = k;
+            while (*s != 0 && *s == *t) {
+                ++s; ++t;
+            }
+            if (*s < *t) {
+                a += 8 + half * 8;
+                n = n + (-1 - half);
+            } else {
+                n = half;
+            }
+        } while (n > 0);
+    }
+    return a;
+}
+
 // @ 0x008d4b90
 extern "C" char** FUN_008d4b90(char** out, char* a, char* b, char** key)
 {
@@ -168,6 +247,48 @@ extern "C" char** FUN_008d4b90(char** out, char* a, char* b, char** key)
     out[0] = a;
     out[1] = a;
     return out;
+}
+
+// @ 0x008d4c80
+uint8 TokenReader::SkipSpace(void* pred)
+{
+    (void)pred;
+    uint8 r = 0;
+    if (scanPos >= scanEnd)
+        return 0;
+    do {
+        int8 c = *scanPos;
+        if (iswctype(c, 8) == 0) return r;
+        if (c == '\n') return r;
+        if (c == '\r') return r;
+        scanPos++;
+        r = 1;
+    } while (scanPos < scanEnd);
+    return 1;
+}
+
+// @ 0x008d4cd0
+extern "C" uint8 FUN_008d4cd0(char* table, char* key, int* out)
+{
+    char* pair[2];
+    FUN_008d4b90(pair, table, table + 0x90, &key);
+    if (pair[0] + 8 == pair[1]) {
+        *out = *(int*)(pair[0] + 4);
+        return 1;
+    }
+    return 0;
+}
+
+// @ 0x008d4d20
+extern "C" uint8 FUN_008d4d20(char* table, char* key, int* out)
+{
+    char* pair[2];
+    FUN_008d4b90(pair, table, table + 0x758, &key);
+    if (pair[0] + 8 == pair[1]) {
+        *out = *(int*)(pair[0] + 4);
+        return 1;
+    }
+    return 0;
 }
 
 // @ 0x008d4ef0
@@ -285,6 +406,69 @@ uint8 TokenReader::Advance()
     }
 }
 
+// @ 0x008d4df0
+void TokenReader::MatchWhileIdent(void* pred)
+{
+    (void)pred;
+    while (scanPos < scanEnd) {
+        int  c = (int8)*scanPos;
+        uint u = (uint)c;
+        if (u - 0x61 > 0x19 && u - 0x41 > 0x19 && u - 0x30 > 9 && c != 0x5f)
+            return;
+        matchText.push_back(*scanPos);
+        scanPos++;
+    }
+}
+
+// @ 0x008d4e40
+uint8 TokenReader::MatchCStr(const char* lit)
+{
+    int  n = 0;
+    char c = *lit;
+    if (c != 0) {
+        char* e = scanEnd;
+        char* p = scanPos;
+        do {
+            int got = (p < e) ? *p : 0;
+            if (c != (char)got)
+                return 0;
+            c = lit[n + 1];
+            n++;
+            p++;
+        } while (c != 0);
+        while (n != 0) {
+            --n;
+            matchText.push_back(*scanPos);
+            scanPos++;
+        }
+    }
+    return 1;
+}
+
+// @ 0x008d4ea0
+void TokenReader::MatchWhileHex(void* pred)
+{
+    (void)pred;
+    while (scanPos < scanEnd) {
+        int  c = (int8)*scanPos;
+        uint u = (uint)c;
+        if (u - 0x30 > 9 && u - 0x61 > 5 && u - 0x41 > 5)
+            return;
+        matchText.push_back(*scanPos);
+        scanPos++;
+    }
+}
+
+// @ 0x008d5160
+uint8 TokenReader::MatchPunc(int8 c)
+{
+    if (mToken == 4 && mTokenValue == (int)c) {
+        Advance();
+        return 1;
+    }
+    return 0;
+}
+
 // @ 0x008d5180
 extern "C" uint8 FUN_008d5180(TokenReader* t, int8 term)
 {
@@ -325,6 +509,22 @@ extern "C" uint8 FUN_008d5180(TokenReader* t, int8 term)
             t->scanPos = t->scanPos + 1;
         }
     }
+}
+
+// @ 0x008d52f0
+uint8 TokenReader::MatchString()
+{
+    if (matchText.mpBegin != matchText.mpEnd) {
+        *matchText.mpBegin = '\0';
+        matchText.mpEnd = matchText.mpBegin;
+    }
+    if (FUN_008d5180(this, '"')) {
+        int n = (int)(matchText.mpEnd - matchText.mpBegin);
+        mTokenValue = (int)FNV1Hash(*(char* volatile*)&matchText.mpBegin, n, 0x811c9dc5);
+        Advance();
+        return 1;
+    }
+    return 0;
 }
 
 // ---- items of slice s008d5340 begin (TODO(rewrite): local stubs, replace by canonical classes)

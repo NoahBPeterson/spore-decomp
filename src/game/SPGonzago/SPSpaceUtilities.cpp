@@ -529,6 +529,331 @@ bool __cdecl FUN_010423d0()
     return false;
 }
 
+// ---- items of slice s01042450 begin (local stand-ins named by address; header classes used where available)
+
+// cSPPlayerInventory has no header carrying the +0x74c "ready" byte read by the space-game gate.
+struct cSPPlayerInventory_s01042450 {
+    uint8_t mPad00[0x74c];
+    char    mReadyFlag;                 // +0x74c
+};
+
+// Retail curve payloads: the 8-byte keyed form and the 16-byte sampled form.
+struct CurveKey_s01042450 { float mTime; float mValue; };
+struct Curve_s01042450 {
+    union {
+        const CurveKey_s01042450* mpKeys;   // +0x00 (heap)
+        CurveKey_s01042450        mInlineKey;  // +0x00 (inline)
+    };
+    int      mnCount;                   // +0x08
+    uint32_t mu0c;                      // +0x0c
+    uint16_t mwFlags;                   // +0x10 (mask 0x30 selects heap form)
+    uint16_t mwInlineCount;             // +0x12
+};
+struct CurveSample_s01042450 {
+    const float* mpSamples;             // +0x00
+    float        mf04;                  // +0x04
+    int          mnCount;               // +0x08
+    uint32_t     mu0c;                  // +0x0c
+    uint16_t     mwFlags;               // +0x10
+    uint16_t     mwInlineCount;         // +0x12
+};
+struct CurveOwner_s01042450 {
+    virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03(); virtual void v04();
+    virtual void v05(); virtual void v06(); virtual void v07(); virtual void v08(); virtual void v09();
+    virtual const Curve_s01042450* GetCurve(float t);   // +0x28
+};
+struct RandomLC_s01042450 { double RandomDoubleUniform(); };   // 0x009360d0
+extern RandomLC_s01042450 sMathRandom_s01042450;        // 0x01601760
+
+extern float g_fStationaryVelocity[3];                 // 0x016dfaf8  zeroed velocity written on arrival
+extern float* normalized_safe(float* out, const float* v);  // 0x00449c20  (SP::normalized_safe)
+
+static inline float minf(float a, float b) { return a > b ? b : a; }
+static inline float maxf(float a, float b) { return a < b ? b : a; }
+
+// @ 0x01042450
+bool FUN_01042450(void)
+{
+    GameTimeMgr* time = (GameTimeMgr*)SP::GameTimeManager();
+    if ((time->mFlags48 & 1) == 0) {
+        cSPPlayerInventory_s01042450* inv =
+            (cSPPlayerInventory_s01042450*)GetUFOSimulator()->GetPlayerInventory();
+        if (inv->mReadyFlag != 0)
+            return true;
+    }
+    return false;
+}
+
+// Spatial -> spherical: radius, azimuth (atan2 y/x), polar (acos z/r).
+// @ 0x01042480
+void FUN_01042480(float* pOut, const float* pIn)
+{
+    pOut[0] = sqrtf(pIn[0] * pIn[0] + pIn[1] * pIn[1] + pIn[2] * pIn[2]);
+    pOut[1] = atan2f(pIn[1], pIn[0]);
+    pOut[2] = acosf(pIn[2] / pOut[0]);
+}
+
+// Spherical -> spatial: (azimuth y, polar z, radius x).
+// @ 0x010424c0
+void FUN_010424c0(float* pOut, const float* pIn)
+{
+    double x = pIn[0];
+    double y = pIn[1];
+    double z = pIn[2];
+    pOut[0] = (float)(cos(y) * sin(z) * x);
+    pOut[1] = (float)(sin(y) * sin(z) * x);
+    pOut[2] = (float)(cos(z) * x);
+}
+
+// Scalar velocity approach with max speed / max acceleration and arrival damping.
+// @ 0x01042570
+void FUN_01042570(float* pPosition, float* pVelocity, float target, float maxSpeed, float maxAccel, float dt)
+{
+    if (dt != 0.0f) {
+        float fOld = *pPosition;
+        float fDist = fabsf(target - fOld);
+        if (fDist < 1.5258789e-05f) {
+            *pPosition = target;
+            *pVelocity = 0.0f;
+            return;
+        }
+        float inv = 1.0f / dt;
+        float fTime = fDist * inv;
+        float fBrake = sqrtf(fDist * maxAccel);
+        fTime = minf(fTime, fBrake);
+        fTime = minf(fTime, maxSpeed);
+        float fDesired = fTime;
+        if (target <= fOld) {
+            fDesired = -fDesired;
+        }
+        float fAccel = (fDesired - *pVelocity) * inv;
+        if (fAccel < -maxAccel) {
+            fAccel = -maxAccel;
+        }
+        if (fAccel > maxAccel) {
+            fAccel = maxAccel;
+        }
+        float fNewVelocity = fAccel * dt + *pVelocity;
+        if (fNewVelocity < -maxSpeed) {
+            fNewVelocity = -maxSpeed;
+        }
+        if (fNewVelocity > maxSpeed) {
+            fNewVelocity = maxSpeed;
+        }
+        *pVelocity = fNewVelocity;
+        *pPosition = fNewVelocity * dt + *pPosition;
+    }
+}
+
+// Vector (3D) velocity approach with arrival damping and steering.
+// @ 0x010426a0
+void FUN_010426a0(float* pPosition, float* pVelocity, const float* pTarget,
+                  float maxSpeed, float maxAccel, float dt)
+{
+    if (dt == 0.0f) {
+        return;
+    }
+    float dy = pTarget[1] - pPosition[1];
+    float dz = pTarget[2] - pPosition[2];
+    float dx = pTarget[0] - pPosition[0];
+    float distSq = dz * dz + dy * dy + dx * dx;
+    float dist = sqrtf(distSq);
+    float vx = pVelocity[0];
+    float vy = pVelocity[1];
+    float vz = pVelocity[2];
+    float speedSq = vx * vx + vy * vy + vz * vz;
+    float speed = sqrtf(speedSq);
+    if (dist <= 1.5258789e-05f && speed <= 1.5258789e-05f) {
+        pPosition[0] = pTarget[0];
+        pPosition[1] = pTarget[1];
+        pPosition[2] = pTarget[2];
+        pVelocity[0] = g_fStationaryVelocity[0];
+        pVelocity[1] = g_fStationaryVelocity[1];
+        pVelocity[2] = g_fStationaryVelocity[2];
+        return;
+    }
+    float inv = 1.0f / dt;
+    float fTime = dist * inv;
+    float fBrake = sqrtf(dist * maxAccel + dist * maxAccel);
+    if (fTime > fBrake) {
+        fTime = fBrake;
+    }
+    if (fTime > maxSpeed) {
+        fTime = maxSpeed;
+    }
+    float fDesired = fTime;
+    bool bAligned = false;
+    if (fDesired < maxSpeed && fDesired < speed) {
+        bool bSteer;
+        {
+            float dirVel[3] = { vx, vy, vz };
+            float dirDist[3] = { dx, dy, dz };
+            float* pnVel = normalized_safe(dirVel, pVelocity);
+            float* pnDist = normalized_safe(dirDist, dirDist);
+            bSteer = 0.9f < pnDist[2] * pnVel[2] + pnDist[1] * pnVel[1] + pnDist[0] * pnVel[0];
+        }
+        if (bSteer) {
+            bAligned = true;
+        }
+    }
+    if (dist <= 1.5258789e-05f) {
+        float k = 1.0f / sqrtf(speedSq + 1e-08f);
+        dx = vx * k;
+        dz = vz * k;
+        dy = vy * k;
+    }
+    else {
+        float k = 1.0f / sqrtf(distSq + 1e-08f);
+        dx = dx * k;
+        dy = dy * k;
+        dz = dz * k;
+    }
+    float cX = (dx * fDesired - vx) * inv;
+    float cZ = (dz * fDesired - vz) * inv;
+    float cY = (dy * fDesired - vy) * inv;
+    float cLen = sqrtf(cY * cY + cX * cX + cZ * cZ);
+    if (!bAligned && maxAccel < cLen) {
+        maxAccel = maxAccel / cLen;
+        cX = cX * maxAccel;
+        cY = cY * maxAccel;
+        cZ = cZ * maxAccel;
+    }
+    float newX = pVelocity[0] + cX * dt;
+    float newY = pVelocity[1] + cY * dt;
+    float newZ = pVelocity[2] + cZ * dt;
+    pVelocity[0] = newX;
+    pVelocity[1] = newY;
+    pVelocity[2] = newZ;
+    float newSpeed = sqrtf(newX * newX + newY * newY + newZ * newZ);
+    if (maxSpeed < newSpeed) {
+        maxSpeed = maxSpeed / newSpeed;
+        pVelocity[0] = newX * maxSpeed;
+        pVelocity[1] = newY * maxSpeed;
+        pVelocity[2] = newZ * maxSpeed;
+    }
+    pPosition[0] = pPosition[0] + pVelocity[0] * dt;
+    pPosition[1] = pVelocity[1] * dt + pPosition[1];
+    pPosition[2] = pVelocity[2] * dt + pPosition[2];
+}
+
+// Keyed curve evaluation with linear interpolation.
+// @ 0x01043150
+float FUN_01043150(const Curve_s01042450* pCurve, float t)
+{
+    int count;
+    if ((pCurve->mwFlags & 0x30) != 0) {
+        count = pCurve->mnCount;
+        if (count <= 0) {
+            return 0.0f;
+        }
+    }
+    else {
+        if (pCurve->mwInlineCount == 0) {
+            return 0.0f;
+        }
+        count = 1;
+    }
+    const CurveKey_s01042450* keys = (pCurve->mwFlags & 0x30)
+                          ? pCurve->mpKeys
+                          : (pCurve->mwInlineCount != 0 ? &pCurve->mInlineKey : 0);
+    if (t < keys[0].mTime) {
+        return keys[0].mValue;
+    }
+    for (int i = 1; i < count; i++) {
+        if (!(keys[i].mTime < t)) {
+            return keys[i - 1].mValue + (keys[i].mValue - keys[i - 1].mValue) *
+                   ((t - keys[i - 1].mTime) / ((keys[i].mTime - keys[i - 1].mTime) + 1.5258789e-05f));
+        }
+    }
+    return keys[count - 1].mValue;
+}
+
+// Random keyed curve pick on the queried curve's normalised time.
+// @ 0x010431e0
+float FUN_010431e0(CurveOwner_s01042450* pOwner, float t)
+{
+    if (pOwner == 0) {
+        return 0.0f;
+    }
+    const Curve_s01042450* pCurve = pOwner->GetCurve(t);
+    int count;
+    if ((pCurve->mwFlags & 0x30) != 0) {
+        count = pCurve->mnCount;
+        if (count <= 0) {
+            return 0.0f;
+        }
+    }
+    else {
+        if (pCurve->mwInlineCount == 0) {
+            return 0.0f;
+        }
+        count = 1;
+    }
+    const CurveKey_s01042450* keys = (pCurve->mwFlags & 0x30)
+                          ? pCurve->mpKeys
+                          : (pCurve->mwInlineCount != 0 ? &pCurve->mInlineKey : 0);
+    float fTotal = 0.0f;
+    for (int i = 0; i < count; i++) {
+        fTotal = keys[i].mTime + fTotal;
+    }
+    double fTarget = (double)fTotal * sMathRandom_s01042450.RandomDoubleUniform();
+    if (fTarget > (double)fTotal) {
+        fTarget = (double)fTotal;
+    }
+    if (fTarget < 0.0) {
+        fTarget = 0.0;
+    }
+    float fWeight = 0.0f;
+    for (int i = 0; i < count; i++) {
+        fWeight = keys[i].mTime + fWeight;
+        if ((float)fTarget < fWeight) {
+            return keys[i].mValue;
+        }
+    }
+    return keys[0].mValue;
+}
+
+// Sampled (4 floats per sample) curve evaluation, one component, cdecl.  The retail
+// function looks the curve up at the second argument but scales by the third, so the
+// signature is (owner, lookup time, sample time, component).
+// @ 0x01043310
+float FUN_01043310(CurveOwner_s01042450* pOwner, float tLookup, float tSample, int nComponent)
+{
+    if (pOwner == 0) {
+        return 0.0f;
+    }
+    const CurveSample_s01042450* pCurve = (const CurveSample_s01042450*)pOwner->GetCurve(tLookup);
+    int count;
+    const float* pSamples;
+    if ((pCurve->mwFlags & 0x30) != 0) {
+        pSamples = pCurve->mpSamples;
+        count = pCurve->mnCount;
+        if (count <= 0) {
+            return 0.0f;
+        }
+    }
+    else {
+        pSamples = (pCurve->mwInlineCount != 0) ? (const float*)&pCurve->mpSamples : 0;
+        if (pCurve->mwInlineCount == 0) {
+            return 0.0f;
+        }
+        count = 1;
+    }
+    float fScaled = (float)(count - 1) * tSample;
+    if (count == 1) {
+        return pSamples[nComponent];
+    }
+    if (fScaled < (float)(count - 1)) {
+        int i = _mm_cvtss_si32(_mm_set_ss(fScaled));
+        if (fScaled < (float)i) {
+            i = i - 1;
+        }
+        return pSamples[nComponent + i * 4] +
+               (fScaled - (float)i) * (pSamples[nComponent + (i + 1) * 4] - pSamples[nComponent + i * 4]);
+    }
+    return pSamples[nComponent + (count - 1) * 4];
+}
+
 // @ 0x010433e0
 extern "C" long double FUN_010433e0(cPathSource* pSource, float fT, int iColumn) throw(...)
 {
@@ -765,31 +1090,86 @@ extern "C" void FUN_01043a50(cTargetObject* pTarget, AutoRefCount<IEffect>* pEff
         FUN_01043770(pTarget, pEffect);
 }
 
-// 0x01043c60: not byte-exact; the byte-exact version is the lifted one in match/slices/s01043c60/s01043c60.cpp
-void FUN_01043c60(cZooMarkerMgr* pMgr, const ResourceKey* pKey)
+// Items of the lifted slice s01043c60: these stand-ins are not header classes, and FUN_010666a0
+// above is reused (it returns void*).  The body is kept machine-shaped to stay byte-exact.
+struct il2c_vc0 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual int s3(int);
+};
+struct C_00b225d0 { void FUN_00b225d0(); };
+extern "C" int __stdcall FUN_00b3d300(unsigned int);   // 0x00b3d300  SP::NounManager
+struct C_00b8e540 { void FUN_00b8e540(unsigned int); };
+struct C_00e0df30 { int FUN_00e0df30(unsigned int); };
+struct C_00e0f9c0 { int FUN_00e0f9c0(unsigned int, unsigned int, unsigned int); };
+struct C_01067e60 { int FUN_01067e60(); };
+
+// @ 0x01043c60
+extern "C" void __cdecl FUN_01043c60(int a4, int a8)
 {
-    ZooMarkerVector* pMarkers = &pMgr->mMarkers;
-    for (ZooMarker* pMarker = pMarkers->mpBegin; pMarker != pMarkers->mpEnd; ++pMarker) {
-        if ((pMarker->mFlags & 0x40) != 0) {
-            if (pMarker->mKey.mType == pKey->mType && pMarker->mKey.mInstance == pKey->mInstance &&
-                pMarker->mKey.mGroup == pKey->mGroup) {
-                pMarkers->RemoveMarker(pMarker);
+    int t1000;
+    int t1002;
+    int t1001;
+    int t1004;
+    int t1006;
+    int t1007;
+    unsigned char t2;
+    int t1009;
+    int t1010;
+    int t1011;
+    int t1016;
+    int t1019;
+    int t1020;
+    int t1023;
+    int t1024;
+    int t1025;
+    int t1026;
+    int t1029;
+    int t1031;
+    int t1033;
+    int t1036;
+    int t1039;
+    int t1043;
+    t1000 = (int)((int)(a4));
+    t1002 = (int)(t1000 + (int)308);
+    t1001 = (int)(*(int*)((char*)(t1002)));
+    t1004 = (int)(*(int*)((char*)(t1002) + 4));
+    t1006 = (int)((int)(a8));
+    if (t1001 != t1004) {
+        t1007 = (int)(t1001 + (int)36);
+        do {
+            t2 = (unsigned char)((unsigned char)*(unsigned char*)((char*)(t1007) + 4) & (unsigned char)64);
+            if (t2 != (unsigned char)0 && (t1009 = (int)(*(int*)((char*)(t1007) - 8)), (t1009 == (int)*(int*)((char*)(t1006)) && (t1010 = (int)(*(int*)((char*)(t1007) - 4)), (t1010 == (int)*(int*)((char*)(t1006) + 4) && (t1011 = (int)(*(int*)((char*)(t1007))), t1011 == (int)*(int*)((char*)(t1006) + 8))))))) {
+                ((C_00b8e540*)(t1002))->FUN_00b8e540((unsigned int)(t1001));
                 break;
+            }
+            t1001 = (int)(t1001 + (int)44);
+            t1007 = (int)(t1007 + (int)44);
+        } while (t1001 != t1004);
+    }
+    t1016 = (int)FUN_010666a0();
+    t1019 = (int)(t1016);
+    t1020 = (int)((C_01067e60*)(t1019))->FUN_01067e60();
+    t1023 = (int)(*(int*)((char*)(t1006)));
+    t1024 = (int)(t1020);
+    t1025 = (int)(t1024);
+    t1026 = (int)((C_00e0df30*)(t1025))->FUN_00e0df30((unsigned int)(t1023));
+    if (t1026 != (int)0) {
+        t1029 = (int)(*(int*)((char*)(t1026) + 20));
+        if (t1029 != (int)0) {
+            t1031 = (int)(t1029);
+            t1033 = (int)((il2c_vc0*)(t1031))->s3((int)((int)28912423));
+            if (t1033 != (int)0) {
+                t1036 = (int)FUN_00b3d300((unsigned int)(t1033));
+                t1039 = (int)(t1036);
+                ((C_00b225d0*)(t1039))->FUN_00b225d0();
             }
         }
     }
-    cSPUIMinimapWin* pWin = ((cSPUIMinimapWin*)((MinimapHost_s0106_7e60*)FUN_010666a0())->GetPanel());
-    uint32_t uId = pKey->mType;
-    MinimapEntry* pEntry = ((MinimapEntry*)((cMinimapOverlay*)pWin)->FindEvent(uId));
-    if (pEntry) {
-        cIconTarget* pIcon = pEntry->mpIcon;
-        if (pIcon) {
-            void* pNoun = pIcon->FindNoun(0x01b92b27);
-            if (pNoun)
-                ((SP::cGameNounManager*)SP::NounManager())->RemoveNoun((SP::cGameData*)pNoun);
-        }
-    }
-    pWin->RemoveIcon(uId, 1, 0);
+    t1043 = (int)(t1024);
+    ((C_00e0f9c0*)(t1043))->FUN_00e0f9c0((unsigned int)(t1023), (unsigned int)((int)1), (unsigned int)((int)0));
+    return;
 }
 
 // @ 0x01043d10

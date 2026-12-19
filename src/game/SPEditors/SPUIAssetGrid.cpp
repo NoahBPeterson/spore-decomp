@@ -2391,6 +2391,16 @@ bool SP::cSPUIAssetGrid_s0064_eb60::CheckFlag()
     return m1b8 && ((ViewState*)m19c)->f16;
 }
 
+// @ 0x0064f3b0
+// SP::cSPAssetGridEntry_s0064_eb60::cSPAssetGridEntry(const cSPAssetGridEntry_s0064_eb60&) -- implicit copy ctor.
+// The compiler emits it for the copy-construction sites below (e.g. the placement-new copies in the
+// sort/uninit-copy helpers); its bytes are fixed by the class layout above (two EA::AutoRefCount members).
+
+// @ 0x0064f450
+// SP::cSPAssetGridEntry_s0064_eb60::operator=(const cSPAssetGridEntry_s0064_eb60&) -- implicit copy assignment.
+// The compiler emits it where an Entry is assigned (e.g. InsertionSortEntries / PromoteHeapEntries), with the
+// same AddRef-before-Release ordering as EA::AutoRefCount_s0064_eb60::operator= above.
+
 extern "C" const bool g_defaultBool;   // returned by EA::Variant's bool accessor for a non-bool value 0x015d9c70
 
 // @ 0x0064f350

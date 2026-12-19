@@ -284,11 +284,15 @@ struct cRelObj32 {
   u32 pad00;                       // 0x000
   u32 f04;                         // 0x004
 };
+class cInterface;
 struct cRelationshipManager {
   u32  FUN_00d01ab0(u32 a, u32 b, u32 c, u32 d);   // 0x00d01ab0
   void* FUN_00d01410(u32 x);                       // 0x00d01410
   u32  FindTree(u32 a, u32 b);                     // 0x00d01ab0 (same function as FUN_00d01ab0: retail passes it two ids)
   u8 IsAtWar(cEmpire* a, cEmpire* b);               // 0x00d01f50
+  float ClampRelationship(void* a, void* b, void* c); // 0x00d00a10
+  int ClampClassify(void* a, void* b, void* c);       // 0x00d00a70
+  float RelationshipBetween(cInterface* a, cInterface* b, void* c); // 0x00d00d60
 };
 cEmpire* __cdecl GetPlayerEmpire_s00d0_1f50();                // 0x01021300
 struct cNounManager {
@@ -450,7 +454,9 @@ struct tRelNode {
 // ---- items of slice s00d04750 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct Sub04 {
   uint8_t mData[0x0c];                                   // +0x04 .. +0x0f
+  void FUN_00d03b10(void* arg);                          // 0x00d03b10 (ecx=this, stack arg)
   void FUN_00d048a0(void* src);                          // 0x00d048a0 (ecx=this, stack arg)
+  void FUN_00d049d0(void* src);                          // 0x00d049d0 (ecx=this, stack arg)
 };
 struct Elem20 {                                          // 0x20-byte vector element
   int      mKey;        // +0x00
@@ -461,6 +467,9 @@ struct Elem20 {                                          // 0x20-byte vector ele
 struct Pair { uint32_t mKey; };                          // key/value pair passed to vec ops
 extern "C" Elem20* FUN_00d04f90(void* a, Elem20* end, void* b) throw(...);      // 0x00d04f90 (cdecl)
 Elem20* FUN_00d01210(Elem20* begin, Elem20* end, Pair* key, uint8_t flag); // 0x00d01210 (cdecl)
+Elem20* FUN_00d04cd0(Elem20* begin, Elem20* end, Elem20* dst);             // 0x00d04cd0 (cdecl)
+Elem20* FUN_00d041d0(Elem20* begin, Elem20* end, Elem20* dst);             // 0x00d041d0 (cdecl, Elem20 overload)
+Elem20* FUN_00d04fd0(Elem20* begin, Elem20* end, Elem20* dst);             // 0x00d04fd0 (cdecl)
 struct Vec20 {
   Elem20*  mpBegin;     // +0x00
   Elem20*  mpEnd;       // +0x04
@@ -470,9 +479,11 @@ struct Vec20 {
   uint8_t  mField14;    // +0x14
 
   int   FUN_00d051e0(void* a1, void* a2);                // 0x00d051e0
+  void  FUN_00d05140(uint32_t n);                        // 0x00d05140
   void  FUN_00d05240(Elem20* pos, Pair* value);          // 0x00d05240
   Elem20* FUN_00d05380(Elem20* pos, Pair* value);        // 0x00d05380
   int   FUN_00d05560(Pair* key);                         // 0x00d05560
+  void* FUN_00d055d0(Pair* key);                         // 0x00d055d0
 };
 struct RefCountHeader { int mCount; };                   // mCount at -4 from the object
 // ---- items of slice s00d04750 end
@@ -631,10 +642,294 @@ struct cRelationshipManager_s00be_eb70 {
 };
 // ---- items of slice s00beeb70 end
 
+// ---- declarations for functions moved in from match/slices -----------------
+// s00cffd50
+int GetCurrentGameMode_s00d0_09a0();                         // 0x00b5b800
+unsigned int GetPlayerEmpireID_s00d0_09a0();                 // 0x01021090
+bool IsPlayerEmpire_s00d0_09a0(unsigned int id);             // 0x00ba6650
+struct cNounManager_s00d0_09a0 { int GetPlayerEmpireOrMinus1(); };  // method 0x00b1f9d0
+cNounManager_s00d0_09a0* NounManager_s00d0_09a0();           // 0x00b3d300
+extern "C" char g_str_01582008[];                            // 0x01582008
+extern "C" const wchar_t g_wstr_01478d94[];                  // 0x01478d94
+struct cVarListSerializer_s00d0_0c00 {
+    char mData[0xa14];
+    void SerializeNode(void* data, const char* fieldName, const wchar_t* typeName);
+};
+struct cRBMap_s00d0_0c00 { void* mpUnk0; void* mpHead; void* mpRoot; };
+class cInterface {
+public:
+    virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03();
+    virtual void v04(); virtual void v05(); virtual void v06(); virtual void v07();
+    virtual void v08(); virtual void v09(); virtual void v0a(); virtual void v0b();
+    virtual void v0c(); virtual void v0d(); virtual void v0e(); virtual void v0f();
+    virtual void v10(); virtual void v11(); virtual void v12();
+    virtual unsigned GetId();          // slot 19 (+0x4c)
+};
+cRelationshipManager* SP_RelationshipManager_s00d0_0d00();   // 0x00b3d2c0
+
+// s00d00ee0
+static bool PairLess_s00d0_0f80(const uint32_t* a, const uint32_t* b)
+{
+    return a[0] < b[0] || (!(b[0] < a[0]) && a[1] < b[1]);
+}
+extern "C" void* __cdecl FUN_00921580(void* node);           // 0x00921580
+struct ActivePlanet_s00d0_1ab0 { uint32_t FindEmbassy(); };  // 0x00ce6950
+ActivePlanet_s00d0_1ab0* GetActivePlanetRecord_s00d0_1ab0(); // 0x010212a0
+bool SignBit_s00d0_1ab0(uint32_t v);                         // 0x00ba6650
+uint32_t* LowerBound32_s00d0_1ab0(int* first, int* last, const uint32_t& value, uint8_t flag); // 0x00d01210
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
+
+// s00d03860
+inline void* operator new(unsigned, void* p) { return p; }
+extern "C" void* __cdecl memmove(void* dst, const void* src, unsigned n);
+struct IStreamHolder_s00d0_3a40 {
+    virtual void V00(); virtual void V04(); virtual void V08(); virtual void V0c();
+    virtual void V10(); virtual void V14();
+    virtual EA::IO::IStream* GetStream();                    // vt+0x18
+};
+struct ISerializer_s00d0_3a40 {
+    virtual void V00(); virtual void V04(); virtual void V08(); virtual void V0c();
+    virtual void V10(); virtual void V14(); virtual void V18();
+    virtual bool Finish();                                  // vt+0x1c
+    virtual IStreamHolder_s00d0_3a40* GetHolder();           // vt+0x20
+};
+struct tIdVector_s00d0_3a40 {
+    uint32_t* mpBegin; uint32_t* mpEnd; uint32_t* mpCapacity;
+    void reserve(uint32_t n);                               // 0x00565f50
+    void DoInsertValue(uint32_t* position, const uint32_t& value); // 0x005481d0
+    uint32_t* erase(uint32_t* first, uint32_t* last) {
+        memmove(first, last, (unsigned)((char*)mpEnd - (char*)last));
+        mpEnd -= (last - first);
+        return first;
+    }
+    void push_back(const uint32_t& value) {
+        if (mpEnd < mpCapacity)
+            ::new (mpEnd++) uint32_t(value);
+        else
+            DoInsertValue(mpEnd, value);
+    }
+};
+
+// s00d04670
+extern "C" unsigned char g_013ebb38[];                      // 0x013ebb38
+extern "C" unsigned char g_013f09b4[];                      // 0x013f09b4
+struct C_00d01a40_s00d04670 { int FUN_00d01a40(unsigned int); };
+struct C_00d03e90_s00d04670 { int FUN_00d03e90(unsigned int); };
+struct C_00d04670_s00d04670 { int FUN_00d04670(unsigned int, unsigned int); };
+extern "C" int __cdecl FUN_00f473a0(...); // 0x00f473a0
+
+// s00d04750
+struct WorldNodeBase_s00d04750 {
+    WorldNodeBase_s00d04750* mpRight; WorldNodeBase_s00d04750* mpLeft;
+    WorldNodeBase_s00d04750* mpParent; uint8_t mColor; uint8_t mPad0d[3];
+};
+struct Key8_s00d04750 { uint32_t mFirst; uint32_t mSecond; };
+struct RTree_s00d04750 {
+    uint32_t mPad; WorldNodeBase_s00d04750 mAnchor; uint32_t mnSize;
+    void DoNukeSubtreeWorld(WorldNodeBase_s00d04750* n);    // 0x00d03b10
+    void DoNukeSubtreeSub(void* n);                         // 0x009a9600
+};
+struct cWorld { float mFloat; uint32_t mField; RTree_s00d04750 mTree; };
+struct WorldNode_s00d04750 {
+    WorldNodeBase_s00d04750 mBase; Key8_s00d04750 mKey;
+    cWorld mWorld; uint8_t mPad38[4];
+};
+struct WorldTree {
+    uint32_t mPad; WorldNodeBase_s00d04750 mAnchor; uint32_t mnSize;
+    void reset();
+    cWorld* findOrInsert(const Key8_s00d04750* key); // 0x00d04e90
+    void DoNukeSubtree(WorldNodeBase_s00d04750* n);         // 0x00d03b10
+};
+struct WorldValue_s00d04750 { Key8_s00d04750 mKey; cWorld mWorld; };
+struct WorldInsertResult_s00d04750 { WorldNode_s00d04750* mpNode; uint8_t mbInserted; };
+struct StreamVtbl_s00d04750 {
+    void* v00; void* v04; void* v08; void* v0c; void* v10; void* v14;
+    void* (__fastcall *v18)(void* self);
+};
+struct StreamObj_s00d04750 { StreamVtbl_s00d04750* mpVtbl; };
+struct MgrVtbl_s00d04750 {
+    void* v00; void* v04; void* v08; void* v0c; void* v10; void* v14;
+    void* v18; void (__fastcall *v1c)(void* self); void* (__fastcall *v20)(void* self);
+};
+struct cSPUILayoutManager_s00d04750 {
+    MgrVtbl_s00d04750* mpVtbl; void* mpVt04; void* mpVt08; void* mpVt0C;
+    float mF10; float mF14; float mF18; float mF1C; uint8_t mFlag20; uint8_t mPad21[3];
+    WorldTree mWorlds; uint8_t mPad3C[4]; void* mpCurrent; void* mp44;
+    uint32_t* mpBits48; uint32_t* mpBits4C; uint32_t* mpBits50; uint8_t mPad54[0x0c];
+    uint32_t* mpBits60; uint32_t* mpBits64; void* mp68; uint8_t mPad6C[0x0c];
+    void* mp78; uint8_t mPad7C[4]; void* mp80; void* mp84; int mHandler;
+    void* mpHandlerArg0; void* mpHandlerArg1; void* mpHandlerArg2; void* mpHandlerArg3;
+    Vec20 mEmbassies; void* mpVecB4; void* mpVecB8; void* mpVecBC; uint8_t mPadC0[0x0c];
+    void* mpVecCC; void* mpVecD0; void* mpVecD4; uint8_t mPadD8[0x0c]; RTree_s00d04750 mClassTree;
+    StreamObj_s00d04750* stream() { return (StreamObj_s00d04750*)mpVtbl->v20(this); }
+    void endScope() { mpVtbl->v1c(this); }
+};
+extern const float g_1478d8c;                               // 0x01478d8c
+void* const kpVarList_s00d04750 = (void*)0x01582008;
+void operator_delete_array(void* p);                        // 0x00f47380
+static const char* const kAllocFile_s00d04750 =
+  "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h";
+static void wt_reset_s00d04750(WorldTree* t)
+{
+    WorldNodeBase_s00d04750* a = &t->mAnchor;
+    a->mpRight = a; a->mpLeft = a; a->mpParent = 0; a->mColor = 0; t->mnSize = 0;
+}
+void __fastcall FUN_00d03b10_s00d04750(WorldTree* self, uint32_t scratch, WorldNodeBase_s00d04750* node); // 0x00d03b10
+void __fastcall FUN_009a9600_s00d04750(WorldTree* self, uint32_t scratch, WorldNodeBase_s00d04750* node); // 0x009a9600
+static void wt_clear_outer_s00d04750(WorldTree* t)
+{
+    FUN_00d03b10_s00d04750(t, 0, t->mAnchor.mpParent);
+    wt_reset_s00d04750(t);
+}
+static void wt_clear_nested_s00d04750(WorldTree* t)
+{
+    FUN_009a9600_s00d04750(t, 0, t->mAnchor.mpParent);
+    wt_reset_s00d04750(t);
+}
+void FUN_0093a780_s00d04750(void* reader, uint32_t* dst, int count, int zero); // 0x0093a780
+void __fastcall FUN_00692f90_s00d04750(void* ser, uint32_t scratch, cWorld* value, void* globals, int tag); // 0x00692f90
+void __fastcall FUN_00693e10_s00d04750(void* ser, uint32_t scratch, void* obj); // 0x00693e10
+void __fastcall FUN_00d040a0_s00d04750(WorldTree* self, uint32_t scratch, void** out, const WorldValue_s00d04750* v, uint32_t flag); // 0x00d040a0
+void __fastcall FUN_00d01a40_s00d04750(RTree_s00d04750* dst, uint32_t scratch, const RTree_s00d04750* src); // copy-ctor 0x00d01a40
+void __fastcall FUN_00d02250_s00d04750(RTree_s00d04750* dst, uint32_t scratch, const RTree_s00d04750* src); // assign 0x00d02250
+void* FUN_010212a0_s00d04750();                             // 0x010212a0
+uint32_t __fastcall FUN_00ce6950_s00d04750(void* planetRecord, uint32_t scratch); // 0x00ce6950
+uint8_t FUN_00ba6650_s00d04750(uint32_t id);               // 0x00ba6650
+uint32_t* __fastcall FUN_00f41aa0_s00d04750(void* map, uint32_t scratch, uint32_t* key); // 0x00f41aa0
+struct WorldTreeV_s00d04750 { cWorld* Get(const Key8_s00d04750* key); }; // 0x00d04e90
+struct PlanetRecV_s00d04750 { uint32_t EmbassyId(); };                          // 0x00ce6950
+struct IdMapV_s00d04750 { uint32_t* FindOrInsert(const uint32_t* key); };        // 0x00f41aa0
+// ---- end declarations for moved functions
+
 // @ 0x00bef620
 bool cRelationshipManager_s00be_eb70::ClassifyIsHigh(void* a, void* b)
 {
     return ClampClassify(a, b, 1) >= 4;
+}
+
+// @ 0x00d009a0
+void __cdecl NormalizePair(uint32_t* a, uint32_t* b)
+{
+    switch (GetCurrentGameMode_s00d0_09a0()) {
+    case 0x1654c05: {
+        unsigned int e = GetPlayerEmpireID_s00d0_09a0();
+        if (*a == e && IsPlayerEmpire_s00d0_09a0(*a) && IsPlayerEmpire_s00d0_09a0(*b)) {
+            uint32_t t = *a; *a = *b; *b = t;
+        }
+        break;
+    }
+    case 0x1654c02: {
+        int e = NounManager_s00d0_09a0()->GetPlayerEmpireOrMinus1();
+        if (*a == (uint32_t)e) {
+            uint32_t t = *a; *a = *b; *b = t;
+        }
+        break;
+    }
+    }
+}
+
+// @ 0x00d00c00
+bool __cdecl FUN_00d00c00(cVarListSerializer_s00d0_0c00* ser, cRBMap_s00d0_0c00* map)
+{
+    for (void* node = map->mpRoot; node != &map->mpHead; node = (void*)RBTreeIncrement((RBNode*)node)) {
+        char* data = (char*)node + 0x18;
+        if (data)
+            ser->SerializeNode(data, g_str_01582008, g_wstr_01478d94);
+    }
+    return true;
+}
+
+// @ 0x00d00d00
+float __cdecl FUN_00d00d00(void* a, void* b)
+{
+    switch (SP_RelationshipManager_s00d0_0d00()->ClampClassify(a, b, (void*)1)) {
+    case 0: return 10.0f;
+    case 1: return 30.0f;
+    case 3: return 50.0f;
+    case 4: return 80.0f;
+    default: return 100.0f;
+    }
+}
+
+// @ 0x00d00d60
+float cRelationshipManager::RelationshipBetween(cInterface* a, cInterface* b, void* c)
+{
+    if (a == 0 || b == 0)
+        return 0.0f;
+    unsigned ia = a->GetId();
+    unsigned ib = b->GetId();
+    return ClampRelationship((void*)ia, (void*)ib, c);
+}
+
+// @ 0x00d00f80
+RBNode** RelTree::find(RBNode** out, const uint32_t* key)
+{
+    RBNode* best = (&anchor);
+    RBNode* n = anchor.parent;
+    while (n) {
+        const uint32_t* nk = (const uint32_t*)((char*)n + 0x10);
+        if (!PairLess_s00d0_0f80(nk, key)) {
+            best = n;
+            n = n->left;
+        } else {
+            n = n->right;
+        }
+    }
+    if (best != (&anchor) && !PairLess_s00d0_0f80(key, (const uint32_t*)((char*)best + 0x10)))
+        *out = best;
+    else
+        *out = (&anchor);
+    return out;
+}
+
+// @ 0x00d011e0
+extern "C" bool __cdecl Fd011e0(int unused, void* t)
+{
+    char* base = (char*)t;
+    void* node = *(void**)(base + 8);
+    void* sentinel = base + 4;
+    while (node != sentinel)
+        node = FUN_00921580(node);
+    return true;
+}
+
+// @ 0x00d01ab0
+RelTree* RelBook::A1ab0(uint32_t a, uint32_t b)
+{
+    NormalizePair(&a, &b);
+    ActivePlanet_s00d0_1ab0* rec = GetActivePlanetRecord_s00d0_1ab0();
+    if (rec) {
+        if (!SignBit_s00d0_1ab0(a) || !SignBit_s00d0_1ab0(b)) {
+            uint32_t key = rec->FindEmbassy();
+            a = key;
+            RecItem* last = mEnd;
+            RecItem* it = (RecItem*)LowerBound32_s00d0_1ab0((int*)mBegin, (int*)last, a, mFlag);
+            if (it == last || key < it->key || it == it + 1)
+                it = last;
+            _ReadWriteBarrier();
+            if (it != last)
+                return &it->tree;
+        }
+    }
+    if ((uint32_t)this & 0x100)
+        return &mEmpty;
+    else if ((uint32_t)this & 0x200)
+        return &mEmpty;
+    else
+        return &mEmpty;
+}
+
+// @ 0x00d01b50
+bool RelBook::A1b50(uint32_t a, uint32_t b)
+{
+    return FindRel(A1ab0(a, b), a, b) != 0;
+}
+
+// @ 0x00d01b80
+float RelBook::A1b80(uint32_t a, uint32_t b, uint32_t key)
+{
+    return FindRelFeedback(A1ab0(a, b), a, b, key);
 }
 
 // @ 0x00d01210
@@ -1099,6 +1394,23 @@ void SP::cRelationshipManager::StartPeace(SP::cEmpire * civilizationA, SP::cEmpi
     ((Noun_s00c3_1c50*)civilizationB)->Finish();
 }
 
+// @ 0x00d03a40
+bool ReadIdVector(ISerializer_s00d0_3a40* pSerializer, tIdVector_s00d0_3a40& ids)
+{
+    ids.erase(ids.mpBegin, ids.mpEnd);
+    uint32_t count = 0;
+    EA::IO::IStream* pStream = pSerializer->GetHolder()->GetStream();
+    EA::IO::ReadInt32(pStream, (int*)&count, 1, 0);
+    ids.reserve(count);
+    for (uint32_t i = 0; i < count; ++i) {
+        uint32_t id;
+        pStream = pSerializer->GetHolder()->GetStream();
+        EA::IO::ReadInt32(pStream, (int*)&id, 1, 0);
+        ids.push_back(id);
+    }
+    return pSerializer->Finish();
+}
+
 // @ 0x00d03b10
 namespace SP {
 void __thiscall tRelSub::FUN_00d03b10(tRelNode* pNode)
@@ -1175,6 +1487,357 @@ tRelEntry* __cdecl FUN_00d041d0(tRelEntry* pFirst, tRelEntry* pLast, tRelEntry* 
     return pDest;
 }
 }  // namespace SP
+
+// @ 0x00d04670
+extern "C" int __fastcall FUN_00d04670(char* self, int edx_unused, int a4, int a8)
+{
+    int t1004;
+    int t1006;
+    int t1007;
+    int v_l4;
+    int t1008;
+    int t1011;
+    int t1012;
+    unsigned char t1013;
+    int t1014;
+    int t1015;
+    int t1016;
+    int t1019;
+    int t1020;
+    int t1021;
+    int t1024;
+    int t1025;
+    int t1026;
+    int t1027;
+    int t1028;
+    int t1029;
+    int t1030;
+    unsigned char t1033;
+    int t1034;
+    int t1035;
+    int t1036;
+    int t1041;
+    t1004 = (int)((int)(a4));
+    t1006 = (int)(t1004 + (int)16);
+    t1007 = (int)((int)(self));
+    v_l4 = (int)(t1007);
+    t1008 = (int)((C_00d03e90_s00d04670*)((int)(self)))->FUN_00d03e90((unsigned int)(t1006));
+    t1011 = (int)((int)(a8));
+    t1012 = (int)(t1008);
+    *(int*)((char*)(t1012)) = (int)((int)0);
+    *(int*)((char*)(t1012) + 4) = (int)((int)0);
+    *(int*)((char*)(t1012) + 8) = (int)(t1011);
+    t1013 = (unsigned char)(*(unsigned char*)((char*)(t1004) + 12));
+    *(unsigned char*)((char*)(t1012) + 12) = (unsigned char)(t1013);
+    t1014 = (int)(*(int*)((char*)(t1004)));
+    if (t1014 != (int)0) {
+        t1015 = (int)(t1007);
+        t1016 = (int)((C_00d04670_s00d04670*)(t1015))->FUN_00d04670((unsigned int)(t1014), (unsigned int)(t1012));
+        *(int*)((char*)(t1012)) = (int)(t1016);
+    }
+    t1019 = (int)(*(int*)((char*)(t1004) + 4));
+    t1020 = (int)(t1012);
+    if (t1019 != (int)0) {
+        do {
+            t1021 = (int)FUN_00f473a0((unsigned int)((int)60), (unsigned int)((int)g_013f09b4), (unsigned int)((int)0), (unsigned int)((int)0), (unsigned int)((int)g_013ebb38), (unsigned int)((int)209));
+            t1024 = (int)(t1021);
+            t1025 = (int)(t1024 + (int)16);
+            if (t1025 != (int)0) {
+                t1026 = (int)(*(int*)((char*)(t1019) + 16));
+                *(int*)((char*)(t1025)) = (int)(t1026);
+                t1027 = (int)(*(int*)((char*)(t1019) + 20));
+                *(int*)((char*)(t1025) + 4) = (int)(t1027);
+                *(float*)((char*)(t1025) + 8) = (float)(*(float*)((char*)(t1019) + 24));
+                t1028 = (int)(*(int*)((char*)(t1019) + 28));
+                t1029 = (int)(t1019 + (int)32);
+                *(int*)((char*)(t1025) + 12) = (int)(t1028);
+                t1030 = (int)(t1025 + (int)16);
+                t1025 = (int)((C_00d01a40_s00d04670*)(t1030))->FUN_00d01a40((unsigned int)(t1029));
+            }
+            *(int*)((char*)(t1024)) = (int)((int)0);
+            *(int*)((char*)(t1024) + 4) = (int)((int)0);
+            *(int*)((char*)(t1024) + 8) = (int)(t1020);
+            t1033 = (unsigned char)(*(unsigned char*)((char*)(t1019) + 12));
+            *(unsigned char*)((char*)(t1024) + 12) = (unsigned char)(t1033);
+            *(int*)((char*)(t1020) + 4) = (int)(t1024);
+            t1034 = (int)(*(int*)((char*)(t1019)));
+            if (t1034 != (int)0) {
+                t1035 = (int)(v_l4);
+                t1036 = (int)((C_00d04670_s00d04670*)(t1035))->FUN_00d04670((unsigned int)(t1034), (unsigned int)(t1024));
+                *(int*)((char*)(t1024)) = (int)(t1036);
+            }
+            t1019 = (int)(*(int*)((char*)(t1019) + 4));
+            t1020 = (int)(t1024);
+        } while (t1019 != (int)0);
+    }
+    t1041 = (int)(t1012);
+    return (int)(t1041);
+}
+
+// local copies of helpers used by 0x00d05730
+__declspec(noinline) Elem20* LowerBound20V_s00d05730(Elem20* first, Elem20* last, const uint32_t& value, uint8_t cmp)
+{
+    int n = (int)((char*)last - (char*)first) >> 5;
+    if (n > 0) {
+        uint32_t v = value;
+        do {
+            int half = n >> 1;
+            Elem20* mid = (Elem20*)((char*)first + (half << 5));
+            if ((uint32_t)mid->mKey < v) {
+                first = (Elem20*)((char*)mid + 0x20);
+                n -= half + 1;
+            } else {
+                n = half;
+            }
+        } while (n > 0);
+    }
+    return first;
+}
+
+__declspec(noinline) void SwapIdsV_s00d05730(uint32_t* a, uint32_t* b)
+{
+    switch (GetCurrentGameMode_s00d0_09a0()) {
+    case 0x1654c05: {
+        uint32_t e = GetPlayerEmpireID_s00d0_09a0();
+        if (*a == e && IsPlayerEmpire_s00d0_09a0(*a) && IsPlayerEmpire_s00d0_09a0(*b)) {
+            uint32_t t = *a; *a = *b; *b = t;
+        }
+        break;
+    }
+    case 0x1654c02: {
+        int e = NounManager_s00d0_09a0()->GetPlayerEmpireOrMinus1();
+        if (*a == (uint32_t)e) {
+            uint32_t t = *a; *a = *b; *b = t;
+        }
+        break;
+    }
+    }
+}
+
+// @ 0x00d04aa0
+void FUN_00d04aa0(cSPUILayoutManager_s00d04750* self, WorldTree* tree)
+{
+    wt_clear_outer_s00d04750(tree);
+
+    int32_t count = 0;
+    StreamObj_s00d04750* s = self->stream();
+    void* reader = s->mpVtbl->v18(s);
+    FUN_0093a780_s00d04750(reader, (uint32_t*)&count, 1, 0);
+
+    for (int32_t i = 0; i < count; ++i) {
+        WorldValue_s00d04750 v;
+        v.mKey.mFirst = 0;
+        v.mKey.mSecond = 0;
+        v.mWorld.mFloat = g_1478d8c;
+        v.mWorld.mField = 0;
+        wt_reset_s00d04750((WorldTree*)&v.mWorld.mTree);
+
+        s = self->stream();
+        reader = s->mpVtbl->v18(s);
+        FUN_0093a780_s00d04750(reader, &v.mKey.mFirst, 1, 0);
+
+        s = self->stream();
+        reader = s->mpVtbl->v18(s);
+        FUN_0093a780_s00d04750(reader, &v.mKey.mSecond, 1, 0);
+
+        self->endScope();
+        uint8_t ser[0xa10];
+        FUN_00692f90_s00d04750(ser, 0, &v.mWorld, kpVarList_s00d04750, 0x1a80d26);
+        FUN_00693e10_s00d04750(ser, 0, self);
+        self->endScope();
+
+        WorldValue_s00d04750 copy;
+        copy.mKey = v.mKey;
+        copy.mWorld.mFloat = v.mWorld.mFloat;
+        copy.mWorld.mField = v.mWorld.mField;
+        FUN_00d01a40_s00d04750(&copy.mWorld.mTree, 0, &v.mWorld.mTree);
+
+        WorldInsertResult_s00d04750 res;
+        FUN_00d040a0_s00d04750(tree, 0, (void**)&res, &copy, 0);
+        wt_clear_nested_s00d04750((WorldTree*)&copy.mWorld.mTree);
+        if (!res.mbInserted) {
+            res.mpNode->mWorld.mFloat = v.mWorld.mFloat;
+            res.mpNode->mWorld.mField = v.mWorld.mField;
+            FUN_00d02250_s00d04750(&res.mpNode->mWorld.mTree, 0, &v.mWorld.mTree);
+        }
+        wt_clear_nested_s00d04750((WorldTree*)&v.mWorld.mTree);
+    }
+    self->endScope();
+}
+
+// @ 0x00d05010
+cSPUILayoutManager_s00d04750* __fastcall FUN_00d05010(cSPUILayoutManager_s00d04750* self)
+{
+    self->mpVt04 = 0;
+    self->mpVt08 = (void*)0x13eb384;
+    self->mpVt0C = (void*)0x1444434;
+    self->mpVtbl = (MgrVtbl_s00d04750*)0x1478e4c;
+    self->mpVt08 = (void*)0x1478e3c;
+    self->mpVt0C = (void*)0x1478e18;
+
+    self->mFlag20 = 0;
+    self->mF10 = 0.0f;
+    self->mF14 = 0.0f;
+    self->mF18 = 0.0f;
+    self->mF1C = 0.0f;
+
+    wt_reset_s00d04750(&self->mWorlds);
+    self->mWorlds.mAnchor.mColor = 0;
+    self->mWorlds.mAnchor.mPad0d[0] = 0;
+    self->mWorlds.mAnchor.mPad0d[1] = 0;
+    self->mWorlds.mAnchor.mPad0d[2] = 0;
+    self->mpCurrent = 0;
+    self->mp44 = 0;
+    self->mpBits48 = 0;
+    self->mpBits4C = 0;
+    self->mpBits50 = 0;
+    self->mpBits60 = 0;
+    self->mpBits64 = 0;
+    self->mp68 = 0;
+    self->mp78 = 0;
+    self->mp80 = 0;
+    self->mp84 = 0;
+    self->mHandler = 0;
+    self->mpHandlerArg0 = 0;
+    self->mpHandlerArg1 = 0;
+    self->mpHandlerArg2 = 0;
+    self->mpHandlerArg3 = 0;
+    self->mEmbassies.mpBegin = 0;
+    self->mEmbassies.mpEnd = 0;
+    self->mEmbassies.mpCap = 0;
+    self->mpVecB4 = 0;
+    self->mpVecB8 = 0;
+    self->mpVecBC = 0;
+    self->mpVecCC = 0;
+    self->mpVecD0 = 0;
+    self->mpVecD4 = 0;
+
+    wt_reset_s00d04750((WorldTree*)&self->mClassTree);
+    self->mClassTree.mAnchor.mColor = 0;
+    self->mClassTree.mAnchor.mPad0d[0] = 0;
+    self->mClassTree.mAnchor.mPad0d[1] = 0;
+    self->mClassTree.mAnchor.mPad0d[2] = 0;
+    return self;
+}
+
+// @ 0x00d05240
+void Vec20::FUN_00d05240(Elem20* pos, Pair* value)
+{
+    Elem20* end = mpEnd;
+    Elem20* src = (Elem20*)value;
+
+    if (end != mpCap) {
+        if (pos <= src && src < end)
+            src = (Elem20*)((char*)src + 0x20);
+        if (end != 0) {
+            end->mKey = end[-1].mKey;
+            end->mSub.FUN_00d048a0(&end[-1].mSub);
+        }
+        FUN_00d04fd0(pos, end - 1, end);
+        pos->mKey = src->mKey;
+        pos->mSub.FUN_00d049d0(&src->mSub);
+        mpEnd = end + 1;
+        return;
+    }
+
+    int32_t cap = (int32_t)(end - mpBegin);
+    if (cap == 0)
+        cap = 1;
+    else
+        cap <<= 1;
+
+    Elem20* fresh = 0;
+    if (cap != 0)
+        fresh = (Elem20*)FUN_00f473a0((uint32_t)cap << 5, "Simulator", 0, 0,
+                                      kAllocFile_s00d04750, 0xd1);
+
+    Elem20* dst = FUN_00d04cd0(mpBegin, pos, fresh);
+    FUN_00d041d0(mpBegin, pos, dst);
+    if (dst != 0) {
+        dst->mKey = src->mKey;
+        dst->mSub.FUN_00d048a0(&src->mSub);
+    }
+    Elem20* newEnd = FUN_00d04cd0(pos, mpEnd, dst + 1);
+    FUN_00d041d0(pos, mpEnd, newEnd);
+    if (mpBegin)
+        operator_delete_array(mpBegin);
+
+    mpBegin = fresh;
+    mpEnd = newEnd;
+    mpCap = fresh + cap;
+}
+
+// @ 0x00d055d0
+void* Vec20::FUN_00d055d0(Pair* key)
+{
+    Elem20* end = mpEnd;
+    Elem20* p = FUN_00d01210(mpBegin, end, key, mField14);
+
+    if (p == end || key->mKey < p->mKey) {
+        Elem20 tmp;
+        tmp.mKey = key->mKey;
+        wt_reset_s00d04750((WorldTree*)&tmp.mSub);
+
+        uint32_t k = tmp.mKey;
+        Elem20* lo;
+        Elem20* hi;
+        if (p == end || p->mKey <= k) {
+            lo = p;
+            hi = end;
+        } else {
+            lo = mpBegin;
+            hi = p;
+        }
+        Elem20* q = FUN_00d01210(lo, hi, (Pair*)&tmp, mField14);
+        if (q == mpEnd || k < q->mKey)
+            q = FUN_00d05380(q, (Pair*)&tmp);
+
+        wt_clear_nested_s00d04750((WorldTree*)&tmp.mSub);
+        return (void*)((char*)q + 4);
+    }
+    return (void*)((char*)p + 4);
+}
+
+// @ 0x00d05730
+cWorld* __fastcall FUN_00d05730(void* self, uint32_t scratch, WorldTree* tree,
+                                           uint32_t a, uint32_t b)
+{
+    NormalizePair(&a, &b);
+
+    Key8_s00d04750 key;
+    key.mFirst = a;
+    key.mSecond = b;
+    uint32_t ida = a;
+    uint32_t idb = b;
+
+    void* rec = FUN_010212a0_s00d04750();
+    if (rec != 0) {
+        if (!(FUN_00ba6650_s00d04750(ida) && FUN_00ba6650_s00d04750(idb))) {
+            Pair emb;
+            emb.mKey = ((PlanetRecV_s00d04750*)rec)->EmbassyId();
+
+            Vec20* vec = (Vec20*)((char*)self + 0x9c);
+            Elem20* end = vec->mpEnd;
+            Elem20* lo = LowerBound20V_s00d05730(vec->mpBegin, end, emb.mKey, vec->mField14);
+            Elem20* hi;
+            if (lo == end || emb.mKey < (uint32_t)lo->mKey) hi = lo;
+            else hi = (Elem20*)((char*)lo + 0x20);
+            Elem20* p = lo != hi ? lo : end;
+            if (p != *(Elem20**)((char*)self + 0xa0)) {
+                cWorld* w = ((WorldTreeV_s00d04750*)((char*)p + 4))->Get(&key);
+                void* t = vec->FUN_00d055d0(&emb);
+                uint32_t left = *(uint32_t*)((char*)t + 8);
+                uint32_t* slot = ((IdMapV_s00d04750*)((char*)self + 0xb4))->FindOrInsert(&emb.mKey);
+                *slot = left;
+                return w;
+            }
+        }
+    }
+
+    cWorld* w = ((WorldTreeV_s00d04750*)((char*)self + 0x24))->Get(&key);
+    *(uint32_t*)((char*)self + 0x40) = *(uint32_t*)((char*)self + 0x2c);
+    return w;
+}
 
 // @ 0x00d04e60
 int __fastcall AddRef(RefCountHeader* p)

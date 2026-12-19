@@ -54,3 +54,9 @@
 ../src/game/SPGonzago/SPPlanetSim.cpp  ?ToXmlScenarioGoal@Simulator@@YA_NPAXPBD0@Z  00f28680  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/SPPlanetSim.cpp  ?ToXmlScenarioClassAct@Simulator@@YA_NPAXPBD0@Z  00f28780  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/SPPlanetSim.cpp  _fn27ee0  00f27ee0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/SPPlanetSim.cpp  ?CopyTerrainKeys@cCivData_s00fe_ff80@SP@@QAEXXZ  00ff0940  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/SPPlanetSim.cpp  _FUN_00ff1330  00ff1330  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/SPPlanetSim.cpp  @FUN_00f28c50@12  00f28c50  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/SPPlanetSim.cpp  ?DoInsertValue@VecU32_s00ff_19c0@@QAEXPAIABI@Z  00ff19c0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/SPPlanetSim.cpp  ?ReduceSize@cCityData_s00ff_1da0@SP@@QAEXHPAX@Z  00ff1da0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPPlanetSim.cpp  ?FUN_00ff2060@@YAXPAUSerHost_s00ff_2060@@PAUVectorEC_s00ff_2060@@@Z  00ff2060  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

@@ -1,4 +1,5 @@
 # va  diff-bytes  reason
+004ccb70  387  complete; residual is /Od slot layout (AllocTag temp placed among named locals)
 004d3dd0 1185 complete cSpeciesProfile ctor; frame slots/register rotation differ (original zero-inits a bool tag via xor/al and has an arg temp for the key-group check that I could not reproduce); difftest PASS (395 valid, 100% cov; added symbols entry, mapped CapsMap/ObjAB/ProfObjA ctors, gEmptyWStr, BadModelKey)
 004db6e0 3120 complete source (flags /Od /Ob1 /MD /Gy /TP /arch:SSE) (all paths/calls, EASTL stubs); /Od frame slot order and inline stub codegen not reconstructed; difftest WEAK (130 valid, 6.7% coverage: inputs fault in real callees; fix: operator delete[] annotated 0x00f47380, OptionArguments mangled name mapped to 0x00838330)
 004df830 308 complete; ~vector<Constraint> inline/out-of-line split (temp member dtor out-of-line, success-path dtor inline) and /Od frame holes not reproduced flags: /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast

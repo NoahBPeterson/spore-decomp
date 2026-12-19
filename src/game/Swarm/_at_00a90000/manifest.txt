@@ -1,4 +1,5 @@
 # source  symbol  va  flags
+../src/game/Swarm/_at_00a90000.cpp  ?Update@cEmitter@@QAEXM@Z  00a97830  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Swarm/_at_00a90000.cpp  ?RegisterMeshStreamers2@@YAX_N@Z  00a938d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Swarm/_at_00a90000.cpp  ??1cMetaParticlesEffect@@QAE@XZ  00a93910  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Swarm/_at_00a90000.cpp  ?Shutdown@cFastParticlesEffect@Swarm@EA@@UAEXXZ  00a93ea0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

@@ -2208,6 +2208,45 @@ void EapdAssetManager_s00a6_3dd0::MakeFloatHandler2(uint8_t v)
 }
 }}}  // namespace EA::Audio::Eapd
 
+// ---- items moved from slice s00a64d70 ----
+namespace EA { namespace Audio { namespace Eapd {
+// The 0x5c-byte hashtable embedded in InstanceManager at +0x3c (PatchMap) and +0x90 (InstanceMap).
+// Its nodes link at +0x10; the intrusive find is the external thiscall at 0x00a3b2c0.
+struct HashtableBig {
+    uint8_t    pad00[0x04];          // +0x00
+    void**     mpBucketArray;        // +0x04
+    uint32_t   mnBucketCount;        // +0x08
+    uint32_t   mnElementCount;       // +0x0c
+    float      mfMaxLoadFactor;      // +0x10
+    uint32_t   mnGrowthFactor;       // +0x14
+    uint32_t   mnNextResize;         // +0x18
+    uint8_t    pad1c[0x54 - 0x1c];   // node allocator, +0x1c .. +0x53
+
+    void* Find(void** out, const uint32_t* key);   // 0x00a3b2c0
+};
+// InstanceManager (0xec): the instance bindings live in the second big table at +0x90.
+struct InstanceManager {
+    uint8_t pad00[0x90];             // +0x00 .. +0x8f (vtable, allocator, PatchMap)
+    HashtableBig mBindings;          // +0x90 (InstanceMap)
+
+    void* FindInstance(uint32_t id); // 0x00a65d60
+};
+}}}  // namespace EA::Audio::Eapd
+
+// @ 0x00a65d60
+namespace EA { namespace Audio { namespace Eapd {
+void* InstanceManager::FindInstance(uint32_t id)
+{
+    HashtableBig* map = &mBindings;
+    void* result = 0;
+    void* local[2];
+    map->Find(local, &id);
+    if (local[0] != map->mpBucketArray[map->mnBucketCount])
+        result = *(void**)((char*)local[0] + 0x10);
+    return result;
+}
+}}}  // namespace EA::Audio::Eapd
+
 // @ 0x00a660e0
 void Hashtable::ClearBuckets(HashNode** arr, uint32_t n)
 {

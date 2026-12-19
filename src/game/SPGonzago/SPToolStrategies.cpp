@@ -2806,6 +2806,91 @@ void AppendScanResult(void* pList, int* pOut)
     (*pOut) = ((ScanResultInfo*)pResults->Erase(pItem))->GetSize();
 }
 
+// lifted byte-exact source from match/slices/s010527f0/s010527f0_lifted.cpp
+struct il2c_vc0_s010527f0 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual void s6();
+    virtual void s7();
+    virtual int s8();
+};
+extern "C" unsigned char g_0149af94_s010527f0[];
+extern "C" void __cdecl FUN_00435ed0_s010527f0(...);
+extern "C" int __cdecl FUN_00932e80_s010527f0(...);
+extern "C" int __cdecl FUN_00a206f0_s010527f0(...);
+struct C_00b3d3e0_s010527f0 { int FUN_00b3d3e0(unsigned int, unsigned int, unsigned int); };
+extern "C" int __stdcall FUN_00b3d3e0_s010527f0(unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int);
+struct C_00dd7620_s010527f0 { void FUN_00dd7620(); };
+struct C_00dd8640_s010527f0 { int FUN_00dd8640(); };
+
+// @ 0x010527f0
+int __cdecl FUN_010527f0_s010527f0(int a4, int a8, int a12)
+{
+    int t1000;
+    int t1001;
+    int t1003;
+    int t1004;
+    int t1007;
+    int t1011;
+    int t1014;
+    int t1015;
+    int t1018;
+    int t1019;
+    int t1023;
+    int t1025;
+    t1000 = (int)((int)0);
+    if ((unsigned char)(a12) != (unsigned char)(t1000)) {
+        t1001 = (int)((int)(a4));
+        t1003 = (int)((int)(a8));
+        if ((int)*(int*)((char*)(t1001) + 368) != t1003) {
+            *(int*)((char*)(t1001) + 368) = (int)(t1003);
+            t1004 = (int)((C_00b3d3e0_s010527f0*)(t1001))->FUN_00b3d3e0((unsigned int)(t1003), (unsigned int)(t1000), (unsigned int)(t1000));
+            t1007 = (int)(t1004);
+            ((C_00dd7620_s010527f0*)(t1007))->FUN_00dd7620();
+            t1011 = (int)FUN_00b3d3e0_s010527f0((unsigned int)(t1003), (unsigned int)((int)320511828), (unsigned int)((int)0), (unsigned int)((int)0), (unsigned int)((int)1), (unsigned int)((int)0));
+            t1014 = (int)(t1011);
+            t1015 = (int)((C_00dd8640_s010527f0*)(t1014))->FUN_00dd8640();
+            t1018 = (int)(t1015);
+            t1019 = (int)FUN_00a206f0_s010527f0();
+            if (t1019 != (int)0) {
+                t1023 = (int)(t1019);
+                t1025 = (int)((il2c_vc0_s010527f0*)(t1023))->s8();
+            } else {
+                t1025 = (int)((int)0);
+            }
+            FUN_00435ed0_s010527f0((unsigned int)((int)FUN_00932e80_s010527f0((unsigned int)((int)g_0149af94_s010527f0), (unsigned int)((int)(-2128831035)), (unsigned int)((int)1))), (unsigned int)(t1025));
+            t1000 = (int)(t1018);
+        }
+    }
+    return (int)(t1000);
+}
+
+// lifted byte-exact source from match/slices/s01052880/s01052880.cpp
+struct C_0104c4f0_s01052880 { int FUN_0104c4f0(); };
+
+// @ 0x01052880
+void __cdecl FUN_01052880_s01052880(int a4, int a8)
+{
+    int t1001;
+    int t1002;
+    int t1006;
+    int t1007;
+    int t1010;
+    t1001 = (int)((int)(a8));
+    if (t1001 != (int)0) {
+        t1002 = (int)((int)(a4));
+        t1006 = (int)FUN_00b3d390((unsigned int)(t1002));
+        t1007 = (int)(t1006);
+        t1010 = (int)((C_0104c4f0_s01052880*)(t1007))->FUN_0104c4f0();
+        *(int*)((char*)(t1001)) = (int)(t1010);
+    }
+    return;
+}
+
 // 0x01052f00: not byte-exact; the byte-exact version is the lifted one in match/slices/s01052f00/s01052f00.cpp
 Vec3* cSPToolStrategy::GetMouseWorldPosition(Vec3* pOut)
 {
@@ -4422,6 +4507,86 @@ bool __stdcall PlaceObject_CanUseTool(cSPPlaceObjectToolStrategy* pSelf, bool bA
     return false;
 }
 
+// lifted byte-exact source from match/slices/s01058460/s01058460.cpp
+typedef unsigned __int64 u64_s01058460;
+struct NounMgr_s0105_8460 { void* GetCurrentTerrainSphere(); };    // 0x00f67d90
+extern NounMgr_s0105_8460* __cdecl FUN_00b3d300_s01058460();      // 0x00b3d300
+struct Items_s0105_8460 {
+    unsigned int GetDefaultGroup();                                 // 0x005939c0
+    bool IsKnownItem(u64_s01058460 key);                            // 0x005951f0
+    bool IsItemUnlocked(u64_s01058460 key);                         // 0x00595110
+    void Unlock(u64_s01058460 key, int flag);                       // 0x00596da0
+    void GetUnlockable(void* outVec, unsigned int tag);             // 0x00596fc0
+};
+extern u64_s01058460 __cdecl FUN_00593980(unsigned int group, unsigned int inst);   // 0x00593980
+struct Ref_s0105_8460 { virtual void AddRef(); virtual void Release(); };
+struct Entry_s0105_8460 { char pad[0x84]; unsigned int group; unsigned int inst; };   // size 0x8c
+struct Resolved_s0105_8460 : Ref_s0105_8460 {
+    char pad[0x94];
+    char* mpBegin;     // 0x98
+    char* mpEnd;       // 0x9c
+};
+extern char __cdecl FUN_004bafc0_s01058460(void* key, Resolved_s0105_8460** out);   // 0x004bafc0
+struct RandomLCG_s0105_8460 { unsigned int RandomUint32Uniform(unsigned int n); };   // 0x00a68fb0
+extern RandomLCG_s0105_8460 sMathRandom_s01058460;                                   // 0x01601760
+struct ItemsPtr_s0105_8460 {
+    Items_s0105_8460* mp;
+    ItemsPtr_s0105_8460() : mp(0) {}
+    ~ItemsPtr_s0105_8460() { if (mp) ((Ref_s0105_8460*)mp)->Release(); }
+};
+struct ResPtr_s0105_8460 {
+    Resolved_s0105_8460* mp;
+    ResPtr_s0105_8460() : mp(0) {}
+    ~ResPtr_s0105_8460() { if (mp) mp->Release(); }
+};
+struct Sphere_s0105_8460 { char pad[0x10e8]; ItemsPtr_s0105_8460 mItems; };
+struct U64Vec_s0105_8460 {
+    u64_s01058460* mpBegin; u64_s01058460* mpEnd; u64_s01058460* mpCapacity;
+    unsigned int mAllocName; unsigned int mAllocFlags;
+    U64Vec_s0105_8460() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    ~U64Vec_s0105_8460() { if (mpBegin && ((int*)mpBegin)[-1]) operator delete[](mpBegin); }
+};
+struct U64FixedVec_s0105_8460 {
+    u64_s01058460* mpBegin; u64_s01058460* mpEnd; u64_s01058460* mpCapacity;
+    unsigned int mAllocName; unsigned int mAllocFlags; unsigned int mCookie;
+    __declspec(align(8)) u64_s01058460 mBuffer[128];
+    U64FixedVec_s0105_8460() : mCookie(0) { mpEnd = mpBegin = mBuffer; mpCapacity = mBuffer + 128; }
+    ~U64FixedVec_s0105_8460() { if (mpBegin && ((int*)mpBegin)[-1]) operator delete[](mpBegin); }
+    void reserve(unsigned int n);                                   // 0x004756f0
+};
+
+// @ 0x01058460
+void __cdecl FUN_01058460_s01058460(void* key)
+{
+    Sphere_s0105_8460* sphere = (Sphere_s0105_8460*)FUN_00b3d300_s01058460()->GetCurrentTerrainSphere();
+    Items_s0105_8460* items = (sphere ? sphere->mItems : ItemsPtr_s0105_8460()).mp;
+    if (!items)
+        return;
+    ResPtr_s0105_8460 res;
+    if (FUN_004bafc0_s01058460(key, &res.mp)) {
+        int count = (int)(res.mp->mpEnd - res.mp->mpBegin) / 0x8c;
+        unsigned int defGroup = sphere->mItems.mp->GetDefaultGroup();
+        U64FixedVec_s0105_8460 tmp;
+        tmp.reserve(count);
+        for (int i = 0; i < count; ++i) {
+            Entry_s0105_8460* e = (Entry_s0105_8460*)(res.mp->mpBegin + i * 0x8c);
+            unsigned int inst = e->inst;
+            unsigned int group = e->group;
+            if (group == (unsigned int)-1 || group == 0)
+                group = defGroup;
+            u64_s01058460 k = FUN_00593980(group, inst);
+            if (sphere->mItems.mp->IsKnownItem(k) && !sphere->mItems.mp->IsItemUnlocked(k))
+                items->Unlock(k, 0);
+        }
+        U64Vec_s0105_8460 list;
+        items->GetUnlockable(&list, 0xa0325a4f);
+        if (list.mpBegin != list.mpEnd) {
+            unsigned int r = sMathRandom_s01058460.RandomUint32Uniform(list.mpEnd - list.mpBegin);
+            items->Unlock(list.mpBegin[r], 0);
+        }
+    }
+}
+
 // @ 0x01058660
 void __cdecl ScanBuildingSpecies(void* obj, i32 flag)
 {
@@ -4463,6 +4628,220 @@ extern "C" u32 __cdecl ScanBuilding(cSPCreatureBase* creature)
         }
     }
     return ok;
+}
+
+// lifted decompilation from match/slices/s01058950/s01058950.cpp (nonmatching; read against retail not complete)
+struct il2c_vc0_s01058950 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual int s3(int);
+};
+struct il2c_vc1_s01058950 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual int s9();
+};
+struct il2c_vc2_s01058950 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14(int);
+};
+struct il2c_vc3_s01058950 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual int s3(int, int, int);
+};
+struct il2c_vc4_s01058950 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual int s8();
+};
+struct il2c_vc5_s01058950 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual int s11();
+};
+struct il2c_vc6_s01058950 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(int, int, int);
+};
+struct il2c_vc7_s01058950 { virtual void s0(); virtual void s1(); };
+extern "C" unsigned char g_013eb844_s01058950[];
+extern "C" unsigned char g_013eb90c_s01058950[];
+extern "C" unsigned char g_016df2f4_s01058950[];
+struct C_00421cf0_s01058950 { void FUN_00421cf0(); };
+struct C_006e87e0_s01058950 { int FUN_006e87e0(); };
+struct C_00883860_s01058950 { int FUN_00883860(); };
+struct C_00ace2c0_s01058950 { int FUN_00ace2c0(); };
+extern "C" int __cdecl FUN_00b3d260_s01058950(...);
+extern "C" int __cdecl FUN_00b3d300_s01058950(...);
+struct C_00b5f950_s01058950 { void FUN_00b5f950(unsigned int); };
+struct C_00cb5bb0_s01058950 { void FUN_00cb5bb0(); };
+
+// @ 0x01058950
+bool __cdecl FUN_01058950_s01058950(int a4)
+{
+    int t1003;
+    int t1004;
+    int t1007;
+    int t1010;
+    int t1012;
+    int t1015;
+    int t1019;
+    int t1020;
+    int t1021;
+    int t1024;
+    int t1025;
+    int t1029;
+    int t1034;
+    int t1035;
+    int t1038;
+    int t1039;
+    int t1045;
+    int t1046;
+    int t1049;
+    float t1053;
+    float v_l84;
+    int v_l80;
+    int t1054;
+    int t1057;
+    int t1058;
+    int t1061;
+    int t1062;
+    int v_l76;
+    int t1063;
+    int t1064;
+    int v_l72;
+    int t1065;
+    int t1066;
+    int t1067;
+    int t1068;
+    int t1069;
+    int t1074;
+    int t1076;
+    float t24;
+    float t25;
+    float t26;
+    double t32;
+    float v_l68;
+    float t1079;
+    int t1080;
+    int t1084;
+    int t1085;
+    int t1086;
+    int t1087;
+    int v_l60[15];
+    int t1088;
+    int t1089;
+    int t1094;
+    int t1095;
+    int t1096;
+    int t1100;
+    int t1106;
+    int t1113;
+    bool t1119;
+    t1003 = (int)(*(int*)((char*)((int)(a4)) + 292));
+    t1004 = (int)((C_006e87e0_s01058950*)(t1003))->FUN_006e87e0();
+    t1007 = (int)((int)0);
+    if (t1004 != t1007) {
+        t1010 = (int)(t1004);
+        t1012 = (int)((il2c_vc0_s01058950*)(t1010))->s3((int)((int)48073779));
+        t1015 = (int)(t1012);
+        if (t1015 != t1007) {
+            if ((unsigned char)*(unsigned char*)((char*)(t1015) + 1630) != (unsigned char)0) {
+                t1019 = (int)(t1015 + (int)1488);
+                t1020 = (int)(t1019);
+                t1021 = (int)((il2c_vc1_s01058950*)(t1020))->s9();
+                if (t1021 != (int)289555174) {
+                    t1024 = (int)(*(int*)((char*)(t1015) + 1624));
+                    if (t1024 == (int)4 || t1024 == (int)7) {
+                        t1025 = (int)FUN_00b3d260_s01058950();
+                        t1029 = (int)(t1025);
+                        ((il2c_vc2_s01058950*)(t1029))->s14((int)(t1019));
+                        *(int*)((char*)(t1015) + 548) = (int)((int)4);
+                        t1034 = (int)(*(int*)((char*)((int)(a4)) + 292));
+                        if (t1034 != t1007) {
+                            t1035 = (int)(t1034 + (int)284);
+                        } else {
+                            t1035 = (int)((int)0);
+                        }
+                        t1038 = (int)(*(int*)g_016df2f4_s01058950);
+                        t1039 = (int)(t1019);
+                        ((il2c_vc3_s01058950*)(t1039))->s3((int)(t1038), (int)(t1035), (int)(t1007));
+                        t1045 = (int)(t1019);
+                        t1046 = (int)((il2c_vc4_s01058950*)(t1045))->s8();
+                        t1049 = (int)((int)(a4) + (int)296);
+                        ((C_00b5f950_s01058950*)(t1049))->FUN_00b5f950((unsigned int)(t1046));
+                        t1053 = (float)((float)(3.402823466e38f));
+                        v_l84 = (float)(t1053);
+                        v_l80 = (int)(t1007);
+                        t1054 = (int)FUN_00b3d300_s01058950();
+                        t1057 = (int)(t1054);
+                        t1058 = (int)((C_00ace2c0_s01058950*)(t1057))->FUN_00ace2c0();
+                        t1061 = (int)(*(int*)((char*)(t1058) + 4));
+                        t1062 = (int)(t1061 - (int)*(int*)((char*)(t1058)));
+                        v_l76 = (int)(t1058);
+                        t1063 = (int)(t1062 >> (int)2);
+                        if (t1063 > t1007) {
+                            t1064 = (int)(t1015 + (int)52);
+                            v_l72 = (int)(t1064);
+                            for (;;) {
+                                t1065 = (int)(*(int*)((char*)(t1058)));
+                                t1066 = (int)(*(int*)((char*)(t1064)));
+                                t1067 = (int)(*(int*)((char*)(t1065) + (t1007)*4));
+                                t1068 = (int)(*(int*)((char*)(t1066) + 44));
+                                t1069 = (int)((int (__cdecl*)(void))(t1068))();
+                                t1074 = (int)(t1069);
+                                t1076 = (int)((il2c_vc5_s01058950*)((t1067 + (int)(288))))->s11();
+                                t24 = (float)((float)*(float*)((char*)(t1076)) - (float)*(float*)((char*)(t1074)));
+                                t25 = (float)((float)*(float*)((char*)(t1076) + 4) - (float)*(float*)((char*)(t1074) + 4));
+                                t26 = (float)((float)*(float*)((char*)(t1076) + 8) - (float)*(float*)((char*)(t1074) + 8));
+                                t32 = (double)sqrt((double)(((t24 * t24) + ((t25 * t25) + (t26 * t26)))));
+                                v_l68 = (float)(t32);
+                                if (v_l84 > (float)(t32)) {
+                                    t1079 = (float)(v_l68);
+                                    t1080 = (int)((int)&v_l80);
+                                    v_l84 = (float)(t1079);
+                                    ((C_00b5f950_s01058950*)(t1080))->FUN_00b5f950((unsigned int)(t1067));
+                                }
+                                t1007 = (int)(t1007 + (int)1);
+                                if (t1007 >= t1063) {
+                                    break;
+                                }
+                                t1058 = (int)(v_l76);
+                                t1064 = (int)(v_l72);
+                            }
+                            t1084 = (int)(v_l80);
+                            if (t1084 != (int)0) {
+                                t1085 = (int)((int)0);
+                                (*(int*)&v_l60[11]) = (int)(t1085);
+                                int v_l64 = (int)((int)g_013eb90c_s01058950);
+                                t1086 = (int)((int)0);
+                                t1087 = (int)((int)&v_l60);
+                                t1088 = (int)_InterlockedExchange((long volatile*)(t1087), (long)(t1086));
+                                v_l64 = (int)((int)g_013eb844_s01058950);
+                                (*(int*)&v_l60[13]) = (int)(t1085);
+                                (*(int*)&v_l60[11]) = (int)((int)51027995);
+                                (*(int*)&v_l60[1]) = (int)(t1084);
+                                (*(int*)&v_l60[3]) = (int)((int)(-65536));
+                                (*(int*)&v_l60[5]) = (int)(t1085);
+                                (*(int*)&v_l60[7]) = (int)((int)(-1));
+                                t1089 = (int)((C_00883860_s01058950*)(t1088))->FUN_00883860();
+                                t1094 = (int)((int)&v_l64);
+                                t1095 = (int)((*(int*)&v_l60[11]));
+                                t1096 = (int)(t1089);
+                                ((il2c_vc6_s01058950*)(t1096))->s5((int)(t1095), (int)(t1094), (int)(t1085));
+                                t1100 = (int)((int)&v_l64);
+                                ((C_00421cf0_s01058950*)(t1100))->FUN_00421cf0();
+                                t1106 = (int)(t1084);
+                                ((il2c_vc7_s01058950*)(t1106))->s1();
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+    t1113 = (int)(*(int*)((char*)((int)(a4)) + 292));
+    if (t1113 != (int)0) {
+        ((C_00cb5bb0_s01058950*)(t1113))->FUN_00cb5bb0();
+    }
+    t1119 = true;
+    return (bool)(t1119);
 }
 
 // @ 0x01058b60
@@ -5202,6 +5581,145 @@ bool __stdcall GetOutOfUFODoToolAction(Strategy* self, void* a2, int a3, void* a
         return true;
     }
     return false;
+}
+
+// lifted decompilation from match/slices/s0105aa50/s0105aa50.cpp (nonmatching; 0x0105b350)
+struct TargetC_s0105b350 {
+    P(a0) P(a1) P(a2)
+    virtual void* SlotC(int key);                                     // +0x0c
+};
+struct PlanetRecord_s0105b350 { char pad[0x2c]; uint32_t f2c; };
+struct Ocean_s0105b350 {
+    P(a0) P(a1) P(a2) P(a3) P(a4) P(a5)
+    virtual void Slot18(float f, int a, int b, Vector3* v, int z);   // +0x18
+};
+struct Profile_s0105b350 {
+    char pad0[0x504];
+    void* f504;                                                       // +0x504
+};
+struct Creature_s0105b350 {
+    char pad0[0x5a8];
+    Ocean_s0105b350 sub;                                              // +0x5a8
+    char pad1[0x5e0 - 0x5a8 - 4];
+    float f5e0;                                                       // +0x5e0
+    Profile_s0105b350* GetSpeciesProfile();                           // 0x00c0bbd0
+    int F00c0bc00(int z);                                             // 0x00c0bc00
+    Vector3* GetVec3();                                               // 0x00c0bc00
+};
+struct TF_s0105b350 {
+    char pad[0x20];
+    Vector3 f20;
+    Vector3 f2c;
+    void F00bbcb10(const Vector3* v, int z);                          // 0x00bbcb10
+};
+struct Pollinator_s0105b350 { void Update(const void* key, void* src); };  // 0x0060d860
+struct RelationshipMgr_s0105b350 {
+    float RecordEvent(int empire, int id, int key, float amount);     // 0x00d06240
+};
+struct Tok_s0105b350 { char pad[0xc]; void* f0c; };
+struct Msg_s0105b350 { void Fff6380(); };                             // 0x00ff6380
+struct CreatureEdit_s0105b350 { void AutoTest(int key, int flag); };  // 0x00676e90
+struct MsgRC5_s0105b350 {
+    void* mVftable;                                                   // +0x00
+    int mRefCount;                                                    // +0x04
+    uint32_t mData[10];                                               // +0x08
+    int mId;                                                          // +0x30
+    int mPad34;                                                       // +0x34
+    int mRCFlags;                                                     // +0x38
+    void Destruct();                                                  // 0x00421cf0
+};
+struct UFOSim_s0105b350 {
+    char pad[0x18];
+    char f18;                                                         // +0x18
+    void F00ffc0b0();                                                 // 0x00ffc0b0
+};
+struct MsgServer_s0105b350 {
+    P(a0) P(a1) P(a2) P(a3) P(a4)
+    virtual int Slot14(int id, void* msg, int z);                     // +0x14
+    virtual int Slot18(int key, int a, int b, int c);                 // +0x18
+};
+MsgServer_s0105b350* MessageServer_s0105b350();                       // 0x0067dcc0
+CreatureEdit_s0105b350* AchievementsController_s0105b350();          // 0x00675250
+TF_s0105b350* TerraformingMgr_s0105b350();                            // 0x00b3d390
+Pollinator_s0105b350* GetPollinator_s0105b350();                      // 0x0067cb30
+Vector3* RandomDirection3_s0105b350(Vector3* out);                    // 0x00b7e560
+extern Tok_s0105b350* g_spaceTokenTranslator_s0105b350;              // 0x016e0d08
+extern float g_relEventAmount_s0105b350;                              // 0x013ef568
+extern int g_keyZoo_s0105b350[3];                                     // 0x016e1e08
+extern int g_keyEradicate_s0105b350[3];                               // 0x016e1e14
+extern int g_keyEpicize_s0105b350[3];                                 // 0x016e1e20
+extern int g_keyCreatureEdit_s0105b350[3];                            // 0x016e1d9c
+void CreatePanicBubbleForTool_s0105b350(void* self, Vector3 pos);     // 0x01059170
+
+// @ 0x0105b350
+bool __stdcall DefaultProjectileWeaponDoToolAction_s0105b350(Strategy* self, Vector3* pos, int a3, TargetC_s0105b350* a4)
+{
+    if (!OnHit(self, pos, a3, 0)) return false;
+    int* k1 = (int*)self->GetKey();
+    if (k1[0] == g_keyZoo_s0105b350[0] && k1[1] == g_keyZoo_s0105b350[1] && k1[2] == g_keyZoo_s0105b350[2]) {
+        PlanetRecord_s0105b350* rec = (PlanetRecord_s0105b350*)GetActivePlanetRecord();
+        rec->f2c |= 0x800;
+        void* av = SpaceGameGet_s0105_aa50()->GetAvatar();
+        if (av) ((Msg_s0105b350*)av)->Fff6380();
+        MessageServer_s0105b350()->Slot18(0x490d429, 0, 0, 0);
+        g_spaceTokenTranslator_s0105b350->f0c = GetActivePlanetRecord();
+        AchievementsController_s0105b350()->AutoTest(0xcfc6c8ee, 1);
+        ((UFOSim_s0105b350*)GetUFOSimulator_s0105_93e0())->f18 = 0;
+    }
+    int* k2 = (int*)self->GetKey();
+    if (k2[0] == g_keyEradicate_s0105b350[0] && k2[1] == g_keyEradicate_s0105b350[1]
+        && k2[2] == g_keyEradicate_s0105b350[2] && a3 == 0) {
+        if (a4) {
+            Creature_s0105b350* cr = (Creature_s0105b350*)a4->SlotC(0xd0036e08);
+            if (cr) {
+                void* prof = &cr->GetSpeciesProfile()->f504;
+                GetPollinator_s0105b350()->Update((const void*)0xbe96cd0, prof);
+                TF_s0105b350* tf = TerraformingMgr_s0105b350();
+                tf->F00bbcb10(cr->GetVec3(), 0);
+                float f = cr->f5e0;
+                Vector3 dir;
+                cr->sub.Slot18(f, -1, 0, RandomDirection3_s0105b350(&dir), 0);
+                Empire* e = PlanetModel_s0105_aa50()->F00c71e30();
+                if (e && e != (Empire*)GetPlayerEmpire_s0105_93e0()) {
+                    ((RelationshipMgr_s0105b350*)SP::RelationshipManager())->RecordEvent(e->f84, (int)GetPlayerEmpireID(),
+                                                       0x526e531, g_relEventAmount_s0105b350);
+                }
+            }
+        }
+    }
+    int* k3 = (int*)self->GetKey();
+    if (k3[0] == g_keyEpicize_s0105b350[0] && k3[1] == g_keyEpicize_s0105b350[1]
+        && k3[2] == g_keyEpicize_s0105b350[2] && a3 == 0 && a4) {
+        Creature_s0105b350* cr = (Creature_s0105b350*)a4->SlotC(0xd0036e08);
+        if (cr) {
+            Vector3 p = *cr->GetVec3();
+            TF_s0105b350* tf = TerraformingMgr_s0105b350();
+            tf->f20 = p;
+            tf->f2c = *pos;
+        }
+    }
+    int* k4 = (int*)self->GetKey();
+    if (k4[0] == g_keyCreatureEdit_s0105b350[0] && k4[1] == g_keyCreatureEdit_s0105b350[1]
+        && k4[2] == g_keyCreatureEdit_s0105b350[2]) {
+        ((UFOSim_s0105b350*)GetUFOSimulator_s0105_93e0())->F00ffc0b0();
+        ((UFOSim_s0105b350*)GetUFOSimulator_s0105_93e0())->f18 = 0;
+        if (a3 == 0 && a4) {
+            Creature_s0105b350* cr = (Creature_s0105b350*)a4->SlotC(0xd0036e08);
+            if (cr) {
+                MsgRC5_s0105b350 msg;
+                msg.mId = 0x3b092aa;
+                msg.mVftable = (void*)0x13eb90c;
+                msg.mRefCount = 0;
+                msg.mVftable = (void*)0x13eb844;
+                msg.mRCFlags = 0;
+                msg.mData[0] = (uint32_t)cr;
+                MessageServer_s0105b350()->Slot14(msg.mId, &msg, 0);
+                msg.Destruct();
+            }
+        }
+    }
+    CreatePanicBubbleForTool_s0105b350(self, *pos);
+    return true;
 }
 
 // @ 0x0105b6a0

@@ -1636,21 +1636,63 @@ void __fastcall DestroySkinnerMesh(SkinnerMesh* self)
     SkinStoreVtable(self, &sGmeRefCountVtbl);
 }
 
-// 0x00507b30: not byte-exact; the byte-exact version is the lifted one in match/slices/s00507b30/s00507b30.cpp
+#pragma pack(push, 1)
+struct Fr0_s00507b30 {
+    int v_l124;
+    int dead0[3];
+    int v_l108;
+    int v_l104;
+    int dead1[3];
+    int v_l88;
+    int v_l84;
+    int dead2[3];
+    int v_l68;
+    int v_l64;
+    int dead3[3];
+    int v_l48;
+    int v_l44;
+    int dead4[3];
+    int v_l28;
+    int v_l24;
+    int dead5[3];
+    int v_l8;
+};
+#pragma pack(pop)
+
+// @ 0x00507b30
 void __fastcall DestroyVectors(SkinChart* self)
 {
-    for (SkinChart::vbuffer_idxvertex* p = self->vbuffer_vertices.mpBegin; p < self->vbuffer_vertices.mpEnd; ++p) {}
-    DestroySubA(&self->vbuffer_vertices);
-    for (unsigned int* p = self->vbuffer_tvidxs.mpBegin; p < self->vbuffer_tvidxs.mpEnd; ++p) {}
-    DestroySubB(&self->vbuffer_tvidxs);
-    for (SkinChart::boundary_vertex* p = self->boundary_vertices.mpBegin; p < self->boundary_vertices.mpEnd; ++p) {}
-    DestroySubC(&self->boundary_vertices);
-    for (unsigned int* p = self->boundary_idx_next.mpBegin; p < self->boundary_idx_next.mpEnd; ++p) {}
-    DestroySubB(&self->boundary_idx_next);
-    for (unsigned int* p = self->boundary_te_idxs.mpBegin; p < self->boundary_te_idxs.mpEnd; ++p) {}
-    DestroySubB(&self->boundary_te_idxs);
-    for (unsigned int* p = self->tri_idxs.mpBegin; p < self->tri_idxs.mpEnd; ++p) {}
-    DestroySubB(&self->tri_idxs);
+    Fr0_s00507b30 fb;
+    fb.v_l24 = (int)self + 128;
+    fb.v_l8 = (int)(int)*(int*)(char*)fb.v_l24;
+    for (; (unsigned int)fb.v_l8 < (unsigned int)*(int*)((char*)fb.v_l24 + 4); fb.v_l8 = fb.v_l8 + 12) {
+    }
+    DestroySubA((void*)fb.v_l24);
+    fb.v_l44 = (int)self + 108;
+    fb.v_l28 = (int)(int)*(int*)(char*)fb.v_l44;
+    for (; (unsigned int)fb.v_l28 < (unsigned int)*(int*)((char*)fb.v_l44 + 4); fb.v_l28 = fb.v_l28 + 4) {
+    }
+    DestroySubB((void*)fb.v_l44);
+    fb.v_l64 = (int)self + 68;
+    fb.v_l48 = (int)(int)*(int*)(char*)fb.v_l64;
+    for (; (unsigned int)fb.v_l48 < (unsigned int)*(int*)((char*)fb.v_l64 + 4); fb.v_l48 = fb.v_l48 + 20) {
+    }
+    DestroySubC((void*)fb.v_l64);
+    fb.v_l84 = (int)self + 48;
+    fb.v_l68 = (int)(int)*(int*)(char*)fb.v_l84;
+    for (; (unsigned int)fb.v_l68 < (unsigned int)*(int*)((char*)fb.v_l84 + 4); fb.v_l68 = fb.v_l68 + 4) {
+    }
+    DestroySubB((void*)fb.v_l84);
+    fb.v_l104 = (int)self + 28;
+    fb.v_l88 = (int)(int)*(int*)(char*)fb.v_l104;
+    for (; (unsigned int)fb.v_l88 < (unsigned int)*(int*)((char*)fb.v_l104 + 4); fb.v_l88 = fb.v_l88 + 4) {
+    }
+    DestroySubB((void*)fb.v_l104);
+    fb.v_l124 = (int)self + 8;
+    fb.v_l108 = (int)(int)*(int*)(char*)fb.v_l124;
+    for (; (unsigned int)fb.v_l108 < (unsigned int)*(int*)((char*)fb.v_l124 + 4); fb.v_l108 = fb.v_l108 + 4) {
+    }
+    DestroySubB((void*)fb.v_l124);
 }
 
 // @ 0x00507c70
@@ -2174,25 +2216,91 @@ void PairVector::resize(uint32_t n)
     }
 }
 
-// 0x0050dea0: not byte-exact; the byte-exact version is the lifted one in match/slices/s0050dea0/s0050dea0.cpp
+// @ 0x0050dea0
 TripleVector& TripleVector::operator=(const TripleVector& x)
 {
-    if (this != &x) {
-        uint32_t n = static_cast<uint32_t>(x.mpEnd - x.mpBegin);
-        if (static_cast<uint32_t>(mpCapacity - mpBegin) < n) {
-            T12* const pNewData = AllocCopy(n, x.mpBegin, x.mpEnd);
-            for (T12* p = mpBegin; p < mpEnd; ++p) {}
-            DoFree12(mpBegin);
-            mpBegin = pNewData;
-            mpCapacity = mpBegin + n;
-        } else if (static_cast<uint32_t>(mpEnd - mpBegin) < n) {
-            Copy(x.mpBegin, x.mpBegin + (mpEnd - mpBegin), mpBegin);
-            FUN_0050eb40(x.mpBegin + (mpEnd - mpBegin), x.mpEnd, mpEnd);
+    int v_l64_r;
+    int v_l60_g;
+    int v_l56_j;
+    int dead_0_15[9];
+    int v_l16_i;
+    int v_l12_40;
+    int v_l8;
+    unsigned char v_l70_i;
+    unsigned char v_l69_k;
+    int v_l68;
+    int v_l76_r;
+    unsigned char v_l71;
+    int v_l164;
+    int v_l160_10;
+    int v_l156_10;
+    int v_l152_14;
+    int v_l148_28;
+    int v_l144_19;
+    unsigned char v_l139_18;
+    unsigned char v_l138;
+    unsigned char v_l137;
+    int dead_1_c[11];
+    int v_l92_h;
+    int v_l88_j;
+    int v_l84_m;
+    int v_l80;
+    if (((int)&x) != (int)this) {
+        v_l8 = (int)(int)((int)((int)*(int*)((char*)((int)&x) + 4) - (int)*(int*)(char*)((int)&x)) / 12);
+        if ((unsigned int)v_l8 > (unsigned int)(int)((int)(int)((int)*(int*)((char*)(int)this + 8) - (int)*(int*)(char*)(int)this) / 12)) {
+            v_l12_40 = (int)((TripleVector*)(int)this)->AllocCopy(
+                (unsigned int)v_l8,
+                (const T12*)(int)*(int*)(char*)((int)&x),
+                (const T12*)(int)*(int*)((char*)((int)&x) + 4));
+            v_l56_j = (int)(int)*(int*)(char*)(int)this;
+            for (; (unsigned int)v_l56_j < (unsigned int)*(int*)((char*)(int)this + 4); v_l56_j = v_l56_j + 12) {
+            }
+            v_l68 = (int)(int)((int)((int)*(int*)((char*)(int)this + 8) - (int)*(int*)(char*)(int)this) / 12);
+            v_l64_r = (int)(int)*(int*)(char*)(int)this;
+            if (v_l64_r != 0) {
+                if ((int)*(int*)((char*)v_l64_r - 4) != 0) {
+                    v_l60_g = v_l64_r;
+                    operator delete[]((void*)v_l60_g);
+                }
+            }
+            *(int*)(char*)(int)this = v_l12_40;
+            *(int*)((char*)(int)this + 8) = (int)(int)(v_l8 * 12 + (int)*(int*)(char*)(int)this);
         } else {
-            Copy(x.mpBegin, x.mpEnd, mpBegin);
-            for (T12* p = mpBegin + n; p < mpEnd; ++p) {}
+            if ((unsigned int)v_l8 > (unsigned int)(int)((int)((int)*(int*)((char*)(int)this + 4) - (int)*(int*)(char*)(int)this) / 12)) {
+                v_l92_h = (int)(int)*(int*)(char*)(int)this;
+                v_l88_j = (int)(int)((int)((int)((int)((int)*(int*)((char*)(int)this + 4) - (int)*(int*)(char*)(int)this) / 12) * 12) + (int)*(int*)(char*)((int)&x));
+                v_l84_m = (int)(int)*(int*)(char*)((int)&x);
+                v_l70_i = (unsigned char)0;
+                v_l69_k = (unsigned char)0;
+                v_l71 = (unsigned char)0;
+                v_l80 = v_l92_h;
+                v_l76_r = v_l84_m;
+                for (; v_l76_r != v_l88_j; v_l80 = v_l80 + 12, v_l76_r = v_l76_r + 12) {
+                    *(T12*)v_l80 = *(T12*)v_l76_r;
+                }
+                FUN_0050eb40(
+                    (T12*)(int)((int)((int)((int)((int)*(int*)((char*)(int)this + 4) - (int)*(int*)(char*)(int)this) / 12) * 12) + (int)*(int*)(char*)((int)&x)),
+                    (T12*)(int)*(int*)((char*)((int)&x) + 4),
+                    (T12*)(int)*(int*)((char*)(int)this + 4));
+            } else {
+                v_l160_10 = (int)(int)*(int*)(char*)(int)this;
+                v_l156_10 = (int)(int)*(int*)((char*)((int)&x) + 4);
+                v_l152_14 = (int)(int)*(int*)(char*)((int)&x);
+                v_l138 = (unsigned char)0;
+                v_l137 = (unsigned char)0;
+                v_l139_18 = (unsigned char)0;
+                v_l148_28 = v_l160_10;
+                v_l144_19 = v_l152_14;
+                for (; v_l144_19 != v_l156_10; v_l148_28 = v_l148_28 + 12, v_l144_19 = v_l144_19 + 12) {
+                    *(T12*)v_l148_28 = *(T12*)v_l144_19;
+                }
+                v_l16_i = v_l148_28;
+                v_l164 = v_l16_i;
+                for (; (unsigned int)v_l164 < (unsigned int)*(int*)((char*)(int)this + 4); v_l164 = v_l164 + 12) {
+                }
+            }
         }
-        mpEnd = mpBegin + n;
+        *(int*)((char*)(int)this + 4) = (int)(int)(v_l8 * 12 + (int)*(int*)(char*)(int)this);
     }
     return *this;
 }

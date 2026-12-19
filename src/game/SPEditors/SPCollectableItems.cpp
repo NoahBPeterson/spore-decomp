@@ -1598,6 +1598,53 @@ bool cCollectableItems_s0059_3840::IsItemUnlocked(uint64_t id)
 }
 }  // namespace SP
 
+// ---- items of slice s00595d40 begin (moved from match/slices/s00595d40)
+namespace SP {
+struct StaticInfoNode_s00595d40 {
+    uint64_t                        mKey;                               // +0x00
+    cStaticItemInfo_s0059_7230      mValue;                             // +0x08
+    StaticInfoNode_s00595d40*       mpNext;                             // +0x28
+};
+struct StaticInfoIter_s00595d40 {
+    StaticInfoNode_s00595d40*       mpNode;
+    StaticInfoNode_s00595d40**      mpBucket;
+    StaticInfoIter_s00595d40(StaticInfoNode_s00595d40* n, StaticInfoNode_s00595d40** b) : mpNode(n), mpBucket(b) {}
+};
+struct StaticInfoPair_s00595d40 {
+    const uint64_t                  first;
+    cStaticItemInfo_s0059_7230      second;
+    StaticInfoPair_s00595d40(const uint64_t& k, const cStaticItemInfo_s0059_7230& v) : first(k), second(v) {}
+};
+struct StaticInfoInsertResult_s00595d40 {
+    StaticInfoIter_s00595d40        first;
+    bool                            second;
+    StaticInfoInsertResult_s00595d40(const StaticInfoIter_s00595d40& i, bool b) : first(i), second(b) {}
+};
+struct true_type_s00595d40 {};
+struct StaticInfoMap_s00595d40 {
+    uint32_t                        mHashCodeBase;                      // +0x00
+    StaticInfoNode_s00595d40**      mpBucketArray;                      // +0x04
+    uint32_t                        mnBucketCount;                      // +0x08
+    StaticInfoIter_s00595d40 find(const uint64_t& key);                                                         // 0x005949d0
+    StaticInfoIter_s00595d40 end() { return StaticInfoIter_s00595d40(mpBucketArray[mnBucketCount], mpBucketArray + mnBucketCount); }
+    StaticInfoInsertResult_s00595d40 DoInsertValue(const StaticInfoPair_s00595d40& value, true_type_s00595d40); // 0x00594a40
+    StaticInfoInsertResult_s00595d40 insert(const StaticInfoPair_s00595d40& value) { return DoInsertValue(value, true_type_s00595d40()); }
+    cStaticItemInfo_s0059_7230* index(const uint64_t& key);
+};
+
+// @ 0x00595d40
+cStaticItemInfo_s0059_7230* StaticInfoMap_s00595d40::index(const uint64_t& key)
+{
+    {
+        StaticInfoIter_s00595d40 it = find(key);
+        if (it.mpNode != end().mpNode)
+            return &it.mpNode->mValue;
+    }
+    return &insert(StaticInfoPair_s00595d40(key, cStaticItemInfo_s0059_7230())).first.mpNode->mValue;
+}
+}  // namespace SP
+// ---- items of slice s00595d40 end
+
 // @ 0x00597530
 namespace SP {
 void fixed_vector_u64::resize(size_t n, const uint64_t& value)

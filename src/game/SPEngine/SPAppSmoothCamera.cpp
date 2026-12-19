@@ -105,6 +105,8 @@ extern unsigned g_defaultUInt;      // 0x015d1164
 typedef unsigned int size_type;
 #define ALLOC_FILE "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h"
 void  __cdecl EA_Free(void* p) throw();                                                                                       // 0x00f47380
+void* __cdecl operator new(size_t size, const char* pName, int flags, int dbgFlags, int file, int line);                      // 0x00f473a0
+void  __cdecl operator delete(void* p, const char* pName, int flags, int dbgFlags, int file, int line);
 inline void* operator new(size_t, void* p) { return p; }
 struct FloatVec {
     float* mpBegin; float* mpEnd; float* mpCapacity; const char* mpName; int mpAllocExtra;
@@ -219,6 +221,9 @@ struct cIUnknown32Base : cIRefCountBase { virtual void* AsInterface(unsigned int
 struct cICameraControllerBase : cIUnknown32Base, cIHandlerBase {};
 struct cSmoothCameraController : cICameraControllerBase, cRefCountBase {
     // slots 0-3 (AddRef, Release, the destructor, AsInterface) are the first base's
+    virtual int AddRef() { return 1; }
+    virtual int Release() { return 1; }
+    virtual void* AsInterface(unsigned int) { return 0; }
     virtual ~cSmoothCameraController();                                       // 0x08
     virtual bool Init(SP::cICameraManager* pManager);                         // 0x10
     virtual bool Shutdown();                                                  // 0x14
@@ -1264,6 +1269,12 @@ void cSmoothCameraController::SetClipPlanes(const FloatVec& nearClip, const Floa
 {
     mNearClipPlanes = nearClip;
     mFarClipPlanes = farClip;
+}
+
+// @ 0x007df710
+cSmoothCameraController* __cdecl CreateSmoothCameraController(cPropertyList* config)
+{
+    return new ("App", 0, 0, 0, 0) cSmoothCameraController(config);
 }
 
 // globals this file uses, with the values the game starts with

@@ -2527,6 +2527,7 @@ void* VO::FUN_00acb7c0(void* a2, void* a3)
     p[1] = p[1] - ((XC**)a3 - (XC**)a2);
     return a2;}
 
+// @ 0x00acb810
 void VO::FUN_00acb810(uchar* pos, uchar* val)
 {
     int* v = (int*)this;
@@ -2990,27 +2991,77 @@ void VO_s00ac_c140::FUN_00acc770()
     v->erase(v->mpBegin, v->mpEnd);
 }
 
-// 0x00acc800: not byte-exact; the byte-exact version is the lifted one in match/slices/s00acc800/s00acc800.cpp
-void __stdcall FUN_00acc800(KeyVec* v)
+struct C_0041e4d0_s00acc800 { int FUN_0041e4d0(unsigned int); };
+struct C_004e3e10_s00acc800 { int FUN_004e3e10(unsigned int, unsigned int); };
+struct C_00b5b800_s00acc800 { int FUN_00b5b800(); };
+
+// @ 0x00acc800
+extern "C" int __stdcall FUN_00acc800(int a4)
 {
-    LivingUniverse* lu = (LivingUniverse*)FUN_01021260();
-    if (!lu) return;
-
-    Planet* planet = lu->mpPlanet;
-    int n = (int)(planet->mpKeyEnd - planet->mpKeyBegin);
-    SP::eGameMode mode = SP::GetCurrentGameMode();
-    if (mode == SP::kCivMode) n = 5;
-
-    v->reserve((int)(v->mpEnd - v->mpBegin) + n);
-    if (n <= 0) return;
-
-    Key3* src = planet->mpKeyBegin;
-    for (int i = 0; i < n; i++, src++) {
-        if (v->mpEnd < v->mpCap)
-            *v->mpEnd++ = *src;
-        else
-            v->pushSlow(v->mpEnd, src);
+    int t1001;
+    int t1005;
+    int t1006;
+    int t1007;
+    int t1015;
+    int t1016;
+    int t1020;
+    int t1021;
+    int t1022;
+    int t1029;
+    int t1030;
+    int t1031;
+    int t1035;
+    int t1037;
+    int t1038;
+    int t1039;
+    int t1040;
+    int t1041;
+    int t1042;
+    int t1043;
+    t1001 = (int)FUN_01021260();
+    if (t1001 != (int)0) {
+        t1005 = (int)(*(int*)((char*)(t1001) + 316));
+        t1006 = (int)(*(int*)((char*)(t1005) + 212));
+        t1007 = (int)(t1006 - (int)*(int*)((char*)(t1005) + 208));
+        t1015 = (int)(t1007 / (int)12);
+        t1016 = (int)((C_00b5b800_s00acc800*)(t1007))->FUN_00b5b800();
+        if (t1016 == (int)&DAT_01654c04) {
+            t1015 = (int)((int)5);
+        }
+        t1020 = (int)((int)(a4));
+        t1021 = (int)(*(int*)((char*)(t1020) + 4));
+        t1022 = (int)(t1021 - (int)*(int*)((char*)(t1020)));
+        t1029 = (int)(t1022 / (int)12);
+        t1030 = (int)(t1029 + t1015);
+        t1031 = (int)(t1020);
+        t1001 = (int)((C_0041e4d0_s00acc800*)(t1031))->FUN_0041e4d0((unsigned int)(t1030));
+        if (t1015 > (int)0) {
+            t1035 = (int)((int)0);
+            do {
+                t1037 = (int)(*(int*)((char*)(t1005) + 208));
+                t1001 = (int)(*(int*)((char*)(t1020) + 4));
+                t1038 = (int)(t1037 + t1035);
+                if ((unsigned int)(t1001) < (unsigned int)*(int*)((char*)(t1020) + 8)) {
+                    t1039 = (int)(t1001 + (int)12);
+                    *(int*)((char*)(t1020) + 4) = (int)(t1039);
+                    if (t1001 != (int)0) {
+                        t1040 = (int)(*(int*)((char*)(t1038)));
+                        *(int*)((char*)(t1001)) = (int)(t1040);
+                        t1041 = (int)(*(int*)((char*)(t1038) + 4));
+                        *(int*)((char*)(t1001) + 4) = (int)(t1041);
+                        t1042 = (int)(*(int*)((char*)(t1038) + 8));
+                        *(int*)((char*)(t1001) + 8) = (int)(t1042);
+                    }
+                } else {
+                    t1043 = (int)(t1020);
+                    t1001 = (int)((C_004e3e10_s00acc800*)(t1043))->FUN_004e3e10((unsigned int)(t1001), (unsigned int)(t1038));
+                }
+                t1035 = (int)(t1035 + (int)12);
+                t1015 = (int)(t1015 - (int)1);
+            } while (t1015 != (int)0);
+        }
     }
+    return (int)(t1001);
 }
 
 // @ 0x00acc9b0

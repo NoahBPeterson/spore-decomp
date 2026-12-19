@@ -15,3 +15,4 @@
 ../src/game/SPEditors/SPCollectableItems.cpp  ?insert_hint_b52@RowMap@@QAE?AURowIter2@@U2@ABURowValue@@UTrueType@1@@Z  00598b50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPCollectableItems.cpp  ?LoadConfiguration@cSpaceInventory@SP@@QAE_NHH@Z  00599040  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPCollectableItems.cpp  ?AddCollectableItemInfo@cCollectableItems_s0059_8340@SP@@QAE_NHHHHHHH@Z  00598e90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPCollectableItems.cpp  ?index@StaticInfoMap_s00595d40@SP@@QAEPAUcStaticItemInfo_s0059_7230@2@AB_K@Z  00595d40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

@@ -2197,15 +2197,35 @@ PaintBlock32* PaintBlockVector::Erase(PaintBlock32* first, PaintBlock32* last)
     return first;
 }
 
-// 0x004b5610: not byte-exact; the byte-exact version is the lifted one in match/slices/s004b5610/s004b5610.cpp
-void __fastcall DestroyPaintMapVector(PaintMapVector* vec)
+extern "C" void __cdecl FUN_00f47380(unsigned int);                          // 0x00f47380 (CRT delete)
+struct PaintMapVectorFree_004b5610 { int FUN_004b6450(); };                  // 0x004b6450
+__forceinline void FreeEntryBuffer_004b5610(int p, int fl) { if (fl & 1) FUN_00f47380((unsigned int)(p)); }
+#pragma pack(push, 1)
+struct PaintMapVectorFrame_004b5610 {
+    int dead0[3];
+    int v_l28;
+    int v_l24;
+    int dead1[3];
+    int v_l8;
+};
+#pragma pack(pop)
+
+struct D_004b5610 { void FUN_004b5610(); };
+// @ 0x004b5610
+void D_004b5610::FUN_004b5610()
 {
-    for (PaintRegionMap* it = vec->mpBegin; it < vec->mpEnd; ++it) {
-        for (PaintMapEntry* entry = it->mEntries.mpBegin; entry < it->mEntries.mpEnd; ++entry) {
+    PaintMapVectorFrame_004b5610 fb;
+    fb.v_l28 = (int)(int)*(int*)((char*)(int)this + 4);
+    fb.v_l24 = (int)(int)*(int*)(char*)(int)this;
+    for (; (unsigned int)fb.v_l24 < (unsigned int)fb.v_l28; fb.v_l24 = fb.v_l24 + 284) {
+        fb.v_l8 = (int)(int)*(int*)(char*)fb.v_l24;
+        for (; (unsigned int)fb.v_l8 < (unsigned int)*(int*)((char*)fb.v_l24 + 4); fb.v_l8 = fb.v_l8 + 32) {
         }
-        ((D_00455290*)it)->FUN_00455290();
+        ((D_00455290*)fb.v_l24)->FUN_00455290();
+        FreeEntryBuffer_004b5610(fb.v_l24, 0);
     }
-    FreePaintMapVector(vec);
+    ((PaintMapVectorFree_004b5610*)(int)this)->FUN_004b6450();
+    return;
 }
 
 // @ 0x004b5690

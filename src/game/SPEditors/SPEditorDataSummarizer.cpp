@@ -375,7 +375,11 @@ extern "C" bool FUN_004f3d60(Hash128 a, Hash128 b) throw(...);
 namespace SP {
 extern "C" bool FUN_004f5720(cCreationResource* pResource, eastl::vector_s0055_80e0<uint32_t, eastl::allocator_s0055_80e0>& ids) throw(...);
 }
+extern uint32_t kPropGroupID;  // property group read by AddCellUpgradeParts
 namespace SP {
+extern "C" bool FUN_004ef880(cCreationResource* pResource, uint32_t instanceID, int flags) throw(...);
+extern "C" bool FUN_004efb20(cCreationResource* pResource, uint32_t instanceID, int flags) throw(...);
+extern "C" bool FUN_004f21e0(cCreationResource* pResource, int32_t value) throw(...);
 bool AddCellUpgradeParts(cCreationResource* pResource, uint32_t instanceID, bool checkLevel);
 }
 namespace SP {
@@ -506,6 +510,81 @@ uint32_t cContentValidationSummarizer::GetResType(int arg)
     case 4: return 0x476a98c7;
     }
     return 0xffffffff;
+}
+}  // namespace SP
+
+// Slice-faithful stand-ins for AddCellUpgradeParts (from s005580e0), named with _s005580e0.
+struct ResourceKey_s005580e0 {
+    uint32_t mInstanceID;
+    uint32_t mTypeID;
+    uint32_t mGroupID;
+    ResourceKey_s005580e0() : mInstanceID(0), mTypeID(0), mGroupID(0) {}
+};
+struct Property_s005580e0 {
+    char pad0[0x12];
+    uint16_t mnType;
+    int32_t* GetValueInt32();
+};
+struct PropertyList_s005580e0 {
+    virtual int AddRef();
+    virtual int Release();
+    virtual void v02(); virtual void v03(); virtual void v04(); virtual void v05(); virtual void v06();
+    virtual void v07(); virtual void v08();
+    virtual bool GetProperty(uint32_t propertyID, Property_s005580e0*& pProperty) const;  // +0x24
+};
+struct IPropertyManager_s005580e0 {
+    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
+    virtual void v4(); virtual void v5(); virtual void v6(); virtual void v7();
+    virtual void v8(); virtual void v9(); virtual void v10();
+    virtual bool GetPropertyList(uint32_t instanceID, uint32_t groupID, PropertyList_s005580e0** ppList);  // +0x2c
+};
+IPropertyManager_s005580e0* PropertyManager_5580();
+bool GetPropertyAsKey_5580(const PropertyList_s005580e0* pList, uint32_t propertyID, ResourceKey_s005580e0& key);
+inline void GetPropertyInt32_5580(PropertyList_s005580e0* pList, uint32_t propertyID, int32_t& value)
+{
+    Property_s005580e0* pProperty;
+    ScratchSlots<1>();
+    if (pList && pList->GetProperty(propertyID, pProperty) && pProperty->mnType == 9)
+        value = *pProperty->GetValueInt32();
+}
+template<typename T> struct IntrusivePtr_s005580e0 {
+    T* mpObject;
+    IntrusivePtr_s005580e0() : mpObject(0) {}
+    ~IntrusivePtr_s005580e0() { if (mpObject) mpObject->Release(); }
+    T* operator->() const { return mpObject; }
+    operator T*() const { return mpObject; }
+    T** operator&() {
+        if (mpObject) { T* const pTemp = mpObject; mpObject = 0; pTemp->Release(); }
+        return &mpObject;
+    }
+};
+
+// @ 0x005580e0
+namespace SP {
+bool AddCellUpgradeParts(cCreationResource* pResource, uint32_t instanceID, bool checkLevel) {
+    IntrusivePtr_s005580e0<PropertyList_s005580e0> pPropList;
+    PropertyManager_5580()->GetPropertyList(instanceID, kPropGroupID, &pPropList);
+    bool ret = false;
+    if (pPropList) {
+        ResourceKey_s005580e0 firstKey;
+        bool partValid = false;
+        if (GetPropertyAsKey_5580(pPropList, 0xf5cbe065, firstKey))
+            partValid = FUN_004ef880(pResource, firstKey.mInstanceID, 0);
+        ResourceKey_s005580e0 upKey;
+        bool bHasUpgrade = false;
+        if (GetPropertyAsKey_5580(pPropList, 0x7a926123, upKey))
+            bHasUpgrade = FUN_004efb20(pResource, upKey.mInstanceID, 0);
+        bool levelOK = false;
+        if (checkLevel) {
+            int32_t levelValue = 0;
+            GetPropertyInt32_5580(pPropList, 0xb1b76a19, levelValue);
+            levelOK = FUN_004f21e0(pResource, levelValue);
+        } else {
+            levelOK = true;
+        }
+        ret = partValid && bHasUpgrade && levelOK;
+    }
+    return ret;
 }
 }  // namespace SP
 

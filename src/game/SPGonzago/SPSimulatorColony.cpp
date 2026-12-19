@@ -57,6 +57,7 @@ typedef void* (__thiscall *FnVp0)(void*);
 typedef int   (__thiscall *FnVp0i)(void*);
 typedef char  (__thiscall *FnVp0c)(void*);
 struct CFileCountHolder {
+    int mValue;                      // +0x00
     int __thiscall GetFileCount();   // 0x008e7f80
 };
 struct CNoun120 {
@@ -141,6 +142,39 @@ void __cdecl FUN_00ff5410(CTribe* param_1, int* param_2, int* param_3, int* para
 
 // Growth category id the population path keys on (guess: an unscoped retail message constant).
 static const int kGrowthCategoryPopulation = 0x0436f315;
+
+// @ 0x00ff5410
+void __cdecl FUN_00ff5410(CTribe* param_1, int* param_2, int* param_3, int* param_4, int* param_5, int* param_6)
+{
+    int** members = (int**)param_1->GetMembers();
+    int n = (int)(members[1] - members[0]);
+    for (int i = 0; i < n; ++i) {
+        CNoun120* m = (CNoun120*)((int*)members[0])[i];
+        if (m->mFileCount120.GetFileCount() == 2)
+            continue;
+        switch (((FnVp0i)((VObj*)((int*)members[0])[i])->vt[0x38 / 4])((void*)((int*)members[0])[i])) {
+        case 0xff10521:
+            (*param_2)++;
+            break;
+        case 0x1a55e4d:
+            (*param_3)++;
+            break;
+        case 0xecade42:
+            (*param_4)++;
+            break;
+        case 0x1007ae63:
+            (*param_6)++;
+            break;
+        }
+    }
+
+    int n2 = (int)(param_1->mAgentsEnd - param_1->mAgents);
+    for (int j = 0; j < n2; ++j) {
+        CNoun120* a = param_1->mAgents[j];
+        if (a->mFileCount588.GetFileCount() != 2)
+            (*param_5)++;
+    }
+}
 
 // @ 0x00ff5510
 int __cdecl SP_DetermineCityGrowth(CCityGrow* param_1, int* param_2)

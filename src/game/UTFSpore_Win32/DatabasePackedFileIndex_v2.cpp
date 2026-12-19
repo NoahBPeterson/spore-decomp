@@ -559,6 +559,78 @@ HoleNode** HoleTree::Insert(HoleNode** result, HoleNode* hint, const HoleRec* va
     return result;
 }
 
+// Local view of the hole table used by the best-fit search: a running extent,
+// then the rbtree (comparator, node base anchor, node count, allocator).
+struct HoleTable_s006bfc50 {
+    uint64 mTotal;         // +0x00 running extent (low = size, high = offset)
+    char   mCompare[4];    // +0x08 tree comparator
+    char   mAnchor[0x10];  // +0x0c rbtree node base (right, left, parent, color)
+    uint32 mnSize;         // +0x1c tree node count
+    char   m20[8];         // +0x20 allocator + padding
+};
+
+// @ 0x006bfc50
+int64_t PFHoleTable::FUN_006bfc50(uint32 a, uint32 b)
+{
+    HoleTable_s006bfc50* const self = (HoleTable_s006bfc50*)this;
+    HoleNode* const pAnchor = (HoleNode*)&self->mAnchor;
+    HoleNode* pNode = pAnchor->left;              // begin()
+    HoleNode* pBest = pAnchor;
+    uint32 bestLo = 0xffffffff;
+    uint32 bestHi = 0xffffffff;
+
+    if (pNode != pAnchor) {
+        do {
+            const uint32 hi = pNode->rec.sizeHi;
+            const uint32 lo = pNode->rec.sizeLo;
+            if (hi >= b && (hi != b || lo >= a) && hi <= bestHi &&
+                (hi < bestHi || lo < bestLo)) {
+                bestLo = lo;
+                bestHi = hi;
+                pBest = pNode;
+                if (lo == a && hi == b)
+                    break;
+            }
+            pNode = (HoleNode*)RBTreeIncrement((RBNode*)pNode);
+        } while (pNode != pAnchor);
+
+        if (pBest != pAnchor) {
+            const uint32 startLo = pBest->rec.startLo;
+            const uint32 startHi = pBest->rec.startHi;
+            const uint32 holeLo  = pBest->rec.sizeLo;
+            const uint32 holeHi  = pBest->rec.sizeHi;
+            const uint32 newLo   = startLo + a;
+            const uint32 newHi   = startHi + b + (newLo < startLo ? 1 : 0);
+            const uint32 tailLo  = holeLo - a;
+            const uint32 tailHi  = holeHi - b - (holeLo < a ? 1 : 0);
+
+            HoleNode* const pNext = (HoleNode*)RBTreeIncrement((RBNode*)pBest);
+            --self->mnSize;
+            RBTreeIncrement((RBNode*)pBest);
+            sub_921880(pBest, pAnchor);
+            operator delete[](pBest);
+
+            if (tailLo != 0 || tailHi != 0) {
+                HoleRec v;
+                v.startLo = newLo;
+                v.startHi = newHi;
+                v.sizeLo  = tailLo;
+                v.sizeHi  = tailHi;
+                HoleNode* outIter;
+                ((HoleTree*)((char*)this + 8))->DoInsertValueHint(&outIter, pNext, &v, HoleInsertUniqueTag());
+            }
+            return ((uint64)startHi << 32) | startLo;
+        }
+    }
+
+    const uint32 oldLo = (uint32)self->mTotal;
+    const uint32 oldHi = (uint32)(self->mTotal >> 32);
+    const uint32 newLo = oldLo + a;
+    const uint32 newHi = oldHi + b + (newLo < oldLo ? 1 : 0);
+    self->mTotal = ((uint64)newHi << 32) | newLo;
+    return ((uint64)oldHi << 32) | oldLo;
+}
+
 // @ 0x006bfda0
 void HoleTable::FUN_006bfda0(u32 a, u32 b, u32 c, u32 d)
 {

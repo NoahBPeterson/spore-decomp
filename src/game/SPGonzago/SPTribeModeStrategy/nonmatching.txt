@@ -1,4 +1,9 @@
 # va  diff-bytes  reason
+00cde2f0 466 FUN_00cde2f0: size 704 vs 693; equiv UNSUPPORTED (only 0/400 inputs valid; fault(read)=178, fault(write)=115, fake-arity=90)
+00cdcf70 - other: lifted by a tool (vs2005-cpp il2c_lift), not read against the original yet, and not counted as equivalent; flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-
+00cdcb10 - other: lifted by a tool (vs2005-cpp il2c_lift), not read against the original yet, and not counted as equivalent; flags: /O2 /MD /Gy /EHsc /TP /GS-
+00cdc8b0 - other: lifted by a tool (vs2005-cpp il2c_lift), not read against the original yet, and not counted as equivalent; flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /GS-
+00cd7010 12 regalloc: same calls, stores and order; registers differ (retail keeps the source in edi and the byte count in ebx, ours swaps them)
 00ccefb0 2559 complete GetTribeCursorID (all 10 noun cases, difficulty/relationship sub-switches, selection fixed_vector loop); same ordered calls/vslots/constants, all 6 x87 compares in the original NaN shape, size 1.005x; cl tail-merges the RelationshipManager/GetPoliticalID tails and the return-2/0x2f blocks differently [flags /O2 /MD /Gy /TP /arch:SSE /fp:fast]
 00cd02d0 467 CInput::F_cd02d0 (588 vs 631): heavy EA::Audio + PlanetModel/ClassifyPoint path and the heap-vector citizen loop; large scheduling/structural divergence.  equiv UNSUPPORTED: only 0/400 inputs valid (fault(read)=392). flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 00cd0660 268 CInput::F_cd0660 (337 vs 344): terrain-cursor virtual setup + FP dot-product test; branch layout and the 0x58 stack-vector frame placement diverge.  equiv UNSUPPORTED: only 0/400 inputs valid (fault(read)=207). flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast

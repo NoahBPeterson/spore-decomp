@@ -572,12 +572,26 @@ struct TexRefVec {
     RefPtr<SP::cTextureInstance>* mpBegin;
     RefPtr<SP::cTextureInstance>* mpEnd;
     RefPtr<SP::cTextureInstance>* mpCap;
+    void DoInsertValue(RefPtr<SP::cTextureInstance>* pos, const RefPtr<SP::cTextureInstance>* v);
+    void push_back(SP::cTextureInstance* raw, const RefPtr<SP::cTextureInstance>& v) {
+        if (mpEnd < mpCap) {
+            RefPtr<SP::cTextureInstance>* d = mpEnd;
+            mpEnd = d + 1;
+            if (d) {
+                d->mpObject = raw;
+                raw->AddRef();
+            }
+        } else {
+            DoInsertValue(mpEnd, &v);
+        }
+    }
 };
 struct TexPreload {
     char mPad0[0xc];
     TexRefVec mQueue;                                           // +0x0c
     char mPad1[8];
     TexRefVec mReady;                                           // +0x20
+    bool MoveReady();                                           // @ 0x007b19c0
     void Push(SP::cTextureInstance* t);                         // @ 0x007b1af0
     void PreloadTextureList(void* list);                        // @ 0x007b1de0
     void PreloadTextureList(PropKey* key);                      // @ 0x007b1e90
@@ -2280,6 +2294,23 @@ void C20::clear()
     r = CopyRefPtrRange(e2, e2, b2);
     ((VecBase*)p)->DestroyRange(r, p->e);
     p->e -= (e2 - b2);
+}
+
+// @ 0x007b19c0
+bool TexPreload::MoveReady()
+{
+    while (mQueue.mpBegin != mQueue.mpEnd) {
+        SP::cTextureInstance* raw = mQueue.mpEnd[-1].mpObject;
+        if (!(raw->mFlags & 1))
+            return false;
+        {
+            RefPtr<SP::cTextureInstance> t(raw);
+            mReady.push_back(raw, t);
+        }
+        --mQueue.mpEnd;
+        mQueue.mpEnd->~RefPtr();
+    }
+    return true;
 }
 
 // @ 0x007b1bb0

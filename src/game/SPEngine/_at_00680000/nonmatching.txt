@@ -1,4 +1,6 @@
 # va  diff-bytes  reason
+00680270  n/a  copy-range over 0x48 records; complete, same one-instruction lea/mov reorder.
+00680300  n/a  schedule: backward copy-range over 0x48 records; complete, 131 vs 132 bytes (51 instructions): retail decrements the source, stores the first field through the old output pointer (`mov [edi-0x48],eax`) and only then does `sub edi,0x48`, and it issues `lea ecx,[esi+0x28]` after the +0x20 store; cl keeps `sub edi,0x48` before the store and hoists the lea. Tried --last/--out, Copy48(out,last), last-=1/out-=1 and do-while spellings, all 131 with the same hunk.
 00680cc0 260 vector<N48>::insert: full-capacity prefix now copies [begin,pos) to the new buffer (was [begin,xAdj), which walked off the vector and faulted); original is 417 bytes vs our 323 (it inlines more of the element copy) and homes EH-state/argument slots differently flags: /O2 /MD /Gy /EHsc /TP /GS-
 00680fc0 220 serializer loop: this-homing to ebp happens later than original; WriteUint32 slot reuse pattern not reproduced flags: /O2 /MD /Gy /EHsc /TP /GS-
 006812c0 224 loader loop: count/value locals homed into dead arg slots by the original; my locals land in different slots flags: /O2 /MD /Gy /EHsc /TP /GS-
