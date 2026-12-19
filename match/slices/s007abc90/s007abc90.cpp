@@ -419,14 +419,6 @@ void cTextureManager::Update()
     }
 }
 
-// @ 0x007ac0f0
-cLoadQueue::cLoadQueue()
-    : mpManager(0), mEntries(), mQueue()
-{
-    mQueue.Init(0);
-    mField70 = 0;
-}
-
 // @ 0x007ac1e0
 cTextureManager::cTextureManager()
     : mIsInitialized(false), mInvalidRaster(0), mLoadingRaster(0),
@@ -826,3 +818,49 @@ __declspec(noinline) int32_t* __thiscall SP::cSpeciesKeyTable::FUN_007ac080(tSpe
     return &result.node->value;
 }
 }  // namespace port_007ac080
+
+// ---------------------------------------------------------------------------
+// 0x007ac0f0: the same code as 0x007ac0f0, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_007ac0f0 {
+struct LoadingModel {
+    int mnData[4];
+    LoadingModel();                                                 // 0x007aa620
+    ~LoadingModel();                                                // 0x007aa660
+};
+struct DequeIterator {
+    int* mpCurrent;
+    int* mpBegin;
+    int* mpEnd;
+    int** mpCurrentArrayPtr;
+    DequeIterator() : mpCurrent(0), mpBegin(0), mpEnd(0), mpCurrentArrayPtr(0) {}
+};
+// eastl::deque
+struct Deque {
+    int**         mpPtrArray;
+    unsigned      mnPtrArraySize;
+    DequeIterator mItBegin;
+    DequeIterator mItEnd;
+    int           mnAllocator;
+    Deque()
+        : mpPtrArray(0), mnPtrArraySize(0), mItBegin(), mItEnd()
+    {
+        DoInit(0);
+    }
+    
+    void DoInit(unsigned n);                                        // 0x007a9c10
+};
+struct LoadQueue {
+    int          mnState;
+    LoadingModel mModels[4];        // +0x04
+    Deque        mQueue;            // +0x44
+    int          mnCount;           // +0x70
+    LoadQueue();
+};
+
+// @ 0x007ac0f0
+LoadQueue::LoadQueue()
+    : mnState(0), mnCount(0)
+{
+}
+}  // namespace port_007ac0f0
