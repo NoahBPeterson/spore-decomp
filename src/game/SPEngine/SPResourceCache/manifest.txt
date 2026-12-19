@@ -25,3 +25,4 @@
 ../src/game/SPEngine/SPResourceCache.cpp  ?Drain@LockFreeQueue@@QAEXXZ  006b02b0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPResourceCache.cpp  ?ClearFreeList@LockFreeQueue@@QAEXXZ  006afcb0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPResourceCache.cpp  ?Touch@ResourceCache@@QAEXPAUAreaListNode@@@Z  006afe40  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/SPResourceCache.cpp  ?StartJob@ResourceCache@@QAEXXZ  006afdd0  /O2 /MD /Gy /TP /Isrc/game/include
