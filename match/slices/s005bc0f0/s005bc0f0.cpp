@@ -307,9 +307,6 @@ cSPEditorManipulationStackingSimple::cSPEditorManipulationStackingSimple() {
   mChangedObject = false;
 }
 
-// @ 0x005bc930
-cSPEditorManipulationStackingSimple::~cSPEditorManipulationStackingSimple() {}
-
 // @ 0x005bc0f0
 bool cSPEditorManipulationStacking::DoOnMouseMove(float x, float y, int flags) {
   cSPEditorBlock* block = mpBlock;
@@ -529,3 +526,60 @@ vector<T, Alloc>& vector<T, Alloc>::operator=(const vector<T, Alloc>& x) {
 // Instantiated so the operator= above is emitted with the retail symbol name.
 template class vector<EA::Swarm::cIVisualEffect*, sp_vector_allocator>;
 }  // namespace eastl
+
+// ---------------------------------------------------------------------------
+// 0x005bc930: the same code as 0x005bc930, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_005bc930 {
+extern "C" void* __cdecl memmove(void* pDest, const void* pSource, unsigned n);
+void __cdecl operator delete(void* p);                              // 0x00f47380
+struct Object {
+    virtual void Slot00() = 0;
+    virtual void Slot04() = 0;
+    virtual int Release() = 0;                                      // +0x08
+};
+struct ObjectRef {
+    Object* mpObject;
+    ~ObjectRef() { if (mpObject) mpObject->Release(); }
+};
+// eastl::vector
+struct PointerVector {
+    void** mpBegin;
+    void** mpEnd;
+    void** mpCapacity;
+    void** erase(void** first, void** last)
+    {
+        memmove(first, last, (unsigned)((const char*)mpEnd - (const char*)last));
+        mpEnd -= (last - first);
+        return first;
+    }
+    void clear() { erase(mpBegin, mpEnd); }
+    ~PointerVector()
+    {
+        if (mpBegin && ((int*)mpBegin)[-1])
+            operator delete(mpBegin);
+    }
+};
+struct NameList { int mnData[5]; ~NameList(); };                    // 0x00453eb0
+struct BaseA {
+    virtual ~BaseA() {}
+    int mnData04[4];
+};
+struct BaseB {
+    virtual ~BaseB() {}
+    int mnData04;
+};
+struct Editor : BaseA, BaseB {
+    ObjectRef     mObject;          // +0x1c
+    int           mnData20[2];
+    NameList      mNames;           // +0x28
+    PointerVector mItems;           // +0x3c
+    virtual ~Editor();
+};
+
+// @ 0x005bc930
+Editor::~Editor()
+{
+    mItems.clear();
+}
+}  // namespace port_005bc930
