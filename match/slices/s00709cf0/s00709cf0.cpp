@@ -311,45 +311,6 @@ struct AppCfg {
 
 extern AppProps* g_appProps;   // 0x015fd918
 
-// @ 0x0070a2a0
-bool cLightingWorld::ConfigFromProperties()
-{
-    AppProps* props = g_appProps;
-    if (props != 0) {
-        AppCfg* cfg = 0;
-        if (props->Query(0x641a468, (void**)&cfg) && cfg != 0 && cfg->mType == 9) {
-            uint32_t hash = *FNV1_String8();
-            mHash = hash;
-            mHashSq = hash * hash;
-        }
-        AppCfg* cfg2 = 0;
-        if (props->Query(0x641a467, (void**)&cfg2) && cfg2 != 0 && cfg2->mType == 9)
-            mField3C = *FNV1_String8();
-    }
-
-    FloatVector* env = (FloatVector*)&mEnvCache.mpBegin;
-    uint32_t envCount = (uint32_t)((char*)mEnvCache.mpEnd - (char*)mEnvCache.mpBegin) >> 2;
-    uint32_t fill = 0xffffffff;
-    if (envCount < 0x1800) {
-        env->Fill(mEnvCache.mpEnd, 0x1800 - envCount, &fill);
-    } else {
-        void* end = (char*)mEnvCache.mpBegin + 0x6000;
-        VectorAdjust(end, mEnvCache.mpEnd, 0);
-        mEnvCache.mpEnd = end;
-    }
-
-    FloatVector* local = (FloatVector*)&mLocalCache.mpBegin;
-    uint32_t localCount = (uint32_t)((char*)mLocalCache.mpEnd - (char*)mLocalCache.mpBegin) >> 2;
-    if (localCount < 0x600) {
-        local->Fill(mLocalCache.mpEnd, 0x600 - localCount, &fill);
-    } else {
-        void* end = (char*)mLocalCache.mpBegin + 0x1800;
-        VectorAdjust(end, mLocalCache.mpEnd, 0);
-        mLocalCache.mpEnd = end;
-    }
-    return 1;
-}
-
 // ---------------------------------------------------------------------------
 // cLightingWorld::Shutdown at 0x0070a3f0
 // ---------------------------------------------------------------------------
@@ -435,3 +396,84 @@ SlotList::~SlotList()
         RemoveLast();
 }
 }  // namespace port_0070a070
+
+// ---------------------------------------------------------------------------
+// 0x0070a2a0: the same code as 0x0070a2a0, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_0070a2a0 {
+extern "C" void* __cdecl memmove(void*, const void*, unsigned);    // 0x011e0744
+struct Property {
+    char           mData0[0x12];
+    unsigned short mnType;          // +0x12
+    const unsigned* GetUInt() const;                                // 0x0041e990
+};
+struct PropertyList {
+    virtual void v00();
+    virtual void v04();
+    virtual void v08();
+    virtual void v0c();
+    virtual void v10();
+    virtual void v14();
+    virtual void v18();
+    virtual void v1c();
+    virtual void v20();
+    virtual bool GetProperty(unsigned nID, Property*& pProperty);   // +0x24
+};
+extern PropertyList* gpSettings;    // 0x015fd918
+static __forceinline bool GetUInt(PropertyList* pList, unsigned nID, unsigned& nValue)
+{
+    Property* pProperty;
+    if (pList && pList->GetProperty(nID, pProperty) && pProperty->mnType == 9) {
+        nValue = *pProperty->GetUInt();
+        return true;
+    }
+    return false;
+}
+struct IntVector {
+    int* mpBegin;
+    int* mpEnd;
+    int* mpCapacity;
+    int  mnAllocator;
+    void DoInsertValues(int* pPosition, unsigned n, const int& value);                      // 0x004cea40
+    int* erase(int* first, int* last)
+    {
+        memmove(first, last, (unsigned)((char*)mpEnd - (char*)last));
+        mpEnd -= (last - first);
+        return first;
+    }
+    void resize(unsigned n, const int& value)
+    {
+        if (n > (unsigned)(mpEnd - mpBegin))
+            DoInsertValues(mpEnd, n - (unsigned)(mpEnd - mpBegin), value);
+        else
+            erase(mpBegin + n, mpEnd);
+    }
+};
+struct QuadMap {
+    char      mData0[0x34];
+    unsigned  mnSize;               // +0x34
+    unsigned  mnCount;              // +0x38
+    unsigned  mnDepth;              // +0x3c
+    char      mData40[0x574];
+    IntVector mCells;               // +0x5b4
+    char      mData5c4[0x64];
+    IntVector mBlocks;              // +0x628
+    bool LoadSettings();
+};
+
+// @ 0x0070a2a0
+bool QuadMap::LoadSettings()
+{
+    PropertyList* const pList = gpSettings;
+    unsigned nValue;
+    if (GetUInt(pList, 0x641a468, nValue)) {
+        mnSize = nValue;
+        mnCount = nValue * nValue;
+    }
+    if (GetUInt(pList, 0x641a467, nValue))
+        mnDepth = nValue;
+    mCells.resize(0x1800, -1);
+    mBlocks.resize(0x600, -1);
+    return true;
+}
+}  // namespace port_0070a2a0
