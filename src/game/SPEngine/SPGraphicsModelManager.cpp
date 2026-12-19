@@ -5109,30 +5109,66 @@ void FUN_007471f0(void* self)
 void __stdcall ehvec_dtor_11e0b22(void* ptr, unsigned size, unsigned count, void* dtor);  // 0x011e0b22
 void FUN_0073a820(void* p);                                                               // 0x0073a820
 
-// @ 0x00747270
-void Stub00747270::F()
-{
-    unsigned char* b = (unsigned char*)this;
-    ehvec_dtor_11e0b22(b + 0x34, 4, 6, (void*)FUN_0073a820);
-    if (*(void**)(b + 0x30)) ((cJob*)*(void**)(b + 0x30))->Release();
-    void* p = *(void**)(b + 0x28);
-    if (p) {
-        int cnt = *(int*)((char*)p + 0x40);
-        if (cnt < 2) {
-            int bit = (int)((*(unsigned int*)((char*)p + 4) >> 31) & 1u);
-            void* q = *(void**)p;
-            void** vt = *(void***)q;
-            ((void(__thiscall*)(void*, void*, int))(vt[0x170 / 4]))(q, p, bit);
-        } else {
-            *(int*)((char*)p + 0x40) = cnt - 1;
-        }
+struct Counted_00747270 {
+    virtual void AddRef();
+    virtual void Release();
+};
+struct ObjectRef_00747270 {
+    Counted_00747270* mpObject;
+    ~ObjectRef_00747270() { if (mpObject) mpObject->Release(); }
+};
+struct JobRef_00747270 {
+    cJob* mpObject;
+    ~JobRef_00747270() { if (mpObject) mpObject->Release(); }
+};
+struct ShaderFlag_00747270 {
+    bool mbValue;
+    ShaderFlag_00747270(bool value) : mbValue(value) {}
+};
+struct SharedModel_00747270;
+struct ModelOwner_00747270;
+typedef void(__thiscall* DestroyModelFn_00747270)(ModelOwner_00747270*, SharedModel_00747270*, ShaderFlag_00747270);
+struct ModelOwner_00747270 {
+    char* mpVTable;
+};
+struct SharedModel_00747270 {
+    ModelOwner_00747270* mpOwner;      // +0x00
+    unsigned int mnReserved : 31;   // +0x04
+    unsigned int mbPooled : 1;
+    char mPad08[0x38];
+    int mnRefCount;             // +0x40
+    void Destroy() { (*(DestroyModelFn_00747270*)(mpOwner->mpVTable + 0x170))(mpOwner, this, ShaderFlag_00747270(mbPooled)); }
+    void Release()
+    {
+        if (mnRefCount > 1)
+            --mnRefCount;
+        else
+            Destroy();
     }
-    if (*(void**)(b + 0x24)) ((cJob*)*(void**)(b + 0x24))->Release();
-    if (*(void**)(b + 0x20)) ((cJob*)*(void**)(b + 0x20))->Release();
-    volatile int epilogue = 0;
-    RCObj* r = (RCObj*)*(void**)(b + 0x04);
-    if (r) (*(void(__thiscall**)(RCObj*))(((char*)(*(void**)r) + 4)))(r);
-    epilogue = 1;
+};
+struct SharedModelRef_00747270 {
+    SharedModel_00747270* mpObject;
+    ~SharedModelRef_00747270() { if (mpObject) mpObject->Release(); }
+};
+struct InstanceRef_00747270 {
+    void* mpObject;
+    ~InstanceRef_00747270();   // 0x0073a820
+};
+struct LoadingModel_00747270 {
+    int mnState;                  // +0x00
+    ObjectRef_00747270 mpRequest;        // +0x04
+    char mPad08[0x18];
+    JobRef_00747270 mpLoadJob;           // +0x20
+    JobRef_00747270 mpBuildJob;          // +0x24
+    SharedModelRef_00747270 mpModel;     // +0x28
+    int mnPad2c;
+    JobRef_00747270 mpFinishJob;         // +0x30
+    InstanceRef_00747270 mInstances[6];  // +0x34
+    ~LoadingModel_00747270();
+};
+// @ 0x00747270
+LoadingModel_00747270::~LoadingModel_00747270()
+{
 }
 
 // @ 0x00747340
