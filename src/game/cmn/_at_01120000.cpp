@@ -290,8 +290,8 @@ void ReChannelGainWrite6x1(float** ppDst, float** ppSrc, float gain, int numSamp
 namespace rw { namespace audio { namespace core {
 void ReChannelGainWrite6x2(float** ppDst, float** ppSrc, float gain, int numSamples)
 {
-    const float foldGain = gain * KF_CHANNEL_FOLD;
     float* dst0 = ppDst[0];
+    const float foldGain = gain * KF_CHANNEL_FOLD;
     CopyWithGain(dst0, ppSrc[1], foldGain, numSamples);
     MixWithGain(dst0, ppSrc[0], gain, numSamples);
     MixWithGain(dst0, ppSrc[3], gain, numSamples);
