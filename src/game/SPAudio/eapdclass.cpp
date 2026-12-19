@@ -280,24 +280,23 @@ bool class_addmethod(t_class* c, void* fn, t_symbol name, const int* types)
 {
     bool ok = false;
 
-    if (!c)
-        return ok;
-    if (!fn)
-        return ok;
-    int size = c->c_nmethod * (int)sizeof(t_methodentry);
-    t_methodentry* p = (t_methodentry*)resizebytes(c->c_methods, size,
-                                                   size + (int)sizeof(t_methodentry),
-                                                   "EAPd/t_methodentry");
-    if (!p)
-        return ok;
-    c->c_methods = p;
-    t_methodentry* m = p + c->c_nmethod;
-    c->c_nmethod++;
-    m->me_name = name;
-    m->me_fun = fn;
-    for (int i = 0; i <= MAXPDARG; i++)
-        m->me_arg[i] = types[i];
-    return true;
+    if (c && fn) {
+        int size = c->c_nmethod * (int)sizeof(t_methodentry);
+        t_methodentry* p = (t_methodentry*)resizebytes(c->c_methods, size,
+                                                       size + (int)sizeof(t_methodentry),
+                                                       "EAPd/t_methodentry");
+        if (p) {
+            c->c_methods = p;
+            t_methodentry* m = p + c->c_nmethod;
+            c->c_nmethod++;
+            m->me_name = name;
+            m->me_fun = fn;
+            for (int i = 0; i <= MAXPDARG; i++)
+                m->me_arg[i] = types[i];
+            ok = true;
+        }
+    }
+    return ok;
 }
 }}}  // namespace EA::Audio::Eapd
 

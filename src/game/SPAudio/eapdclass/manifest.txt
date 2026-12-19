@@ -24,3 +24,4 @@
 ../src/game/SPAudio/eapdclass.cpp  ?class_addanything@Eapd@Audio@EA@@YA_NPAUt_class@123@PAX@Z  00a47f90  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPAudio/eapdclass.cpp  _class_addfloat  00a48910  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/eapdclass.cpp  ?pd_vmess@Eapd@Audio@EA@@YAXPAPAUt_class@123@Ut_symbol@123@PBDZZ  00a487f0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPAudio/eapdclass.cpp  ?class_addmethod@Eapd@Audio@EA@@YA_NPAUt_class@123@PAXUt_symbol@123@PBH@Z  00a47e70  /O2 /MD /Gy /TP /Isrc/game/include
