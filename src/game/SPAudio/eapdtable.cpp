@@ -102,33 +102,27 @@ void __cdecl fx_set_accum(FXTableBase* self, float v);  // 0x00a623f0
 // ---- items of slice s00a61f50 end
 
 // @ 0x00a62410
+// @ 0x00a62410
 bool __cdecl fx_register_sequence()
 {
     EapdInterned a;
     EapdInterned* s = InternSymbol(&a, "randweighted");
-    void* cls = ClassNew(*s, (void*)FUN_00a61c20, (void*)FUN_00a61e50, 0x40, 0, 9, 0);
-    bool ok = cls != 0;
-    g_fxCmptSeqA_1675838 = (uint32)cls;
-    ok &= FUN_00a47f30((S_00a47f30*)cls, (void*)FUN_00a61ee0);
+    g_fxCmptSeqA_1675838 = (uint32)ClassNew(*s, (void*)FUN_00a61c20, (void*)FUN_00a61e50, 0x40, 0, 9, 0);
+    bool ok = g_fxCmptSeqA_1675838 != 0;
+    ok &= 1;
+    ok &= FUN_00a47f30((S_00a47f30*)g_fxCmptSeqA_1675838, (void*)FUN_00a61ee0);
     ok &= FUN_00a47f70((void*)g_fxCmptSeqA_1675838, (void*)FUN_00a62050);
-    s = InternSymbol(&a, "resize");
-    ok &= ClassAddMethod((void*)g_fxCmptSeqA_1675838, (void*)FUN_00a61ec0, *s, 1, 0);
-    s = InternSymbol(&a, "fromlist");
-    ok &= ClassAddMethod((void*)g_fxCmptSeqA_1675838, (void*)fx_array_resize_and_set, *s, 9, 0);
-    s = InternSymbol(&a, "tolist");
-    ok &= ClassAddMethod((void*)g_fxCmptSeqA_1675838, (void*)fx_array_dump, *s, 0);
-    s = InternSymbol(&a, "const");
-    ok &= ClassAddMethod((void*)g_fxCmptSeqA_1675838, (void*)fx_array_fill, *s, 1, 0);
-    s = InternSymbol(&a, "normalize");
-    ok &= ClassAddMethod((void*)g_fxCmptSeqA_1675838, (void*)fx_array_max_abs, *s, 1, 0);
-    s = InternSymbol(&a, "setproperties");
-    ok &= ClassAddMethod((void*)g_fxCmptSeqA_1675838, (void*)FUN_00c2e4e0, *s, 9, 0);
+    ok &= ClassAddMethod((void*)g_fxCmptSeqA_1675838, (void*)FUN_00a61ec0, *InternSymbol(&a, "resize"), 1, 0);
+    ok &= ClassAddMethod((void*)g_fxCmptSeqA_1675838, (void*)fx_array_resize_and_set, *InternSymbol(&a, "fromlist"), 9, 0);
+    ok &= ClassAddMethod((void*)g_fxCmptSeqA_1675838, (void*)fx_array_dump, *InternSymbol(&a, "tolist"), 0);
+    ok &= ClassAddMethod((void*)g_fxCmptSeqA_1675838, (void*)fx_array_fill, *InternSymbol(&a, "const"), 1, 0);
+    ok &= ClassAddMethod((void*)g_fxCmptSeqA_1675838, (void*)fx_array_max_abs, *InternSymbol(&a, "normalize"), 1, 0);
+    ok &= ClassAddMethod((void*)g_fxCmptSeqA_1675838, (void*)FUN_00c2e4e0, *InternSymbol(&a, "setproperties"), 9, 0);
     s = InternSymbol(&a, "randweighted");
     g_fxCmptSeqD_1675854 = s->name;
     g_fxCmptSeqE_1675858 = s->id;
     ok &= FUN_00a47f10((void*)g_fxCmptSeqA_1675838, (void*)fx_array_sum_pos);
-    s = InternSymbol(&a, "seed");
-    ok &= ClassAddMethod((void*)g_fxCmptSeqA_1675838, (void*)fx_set_accum, *s, 1, 0);
+    ok &= ClassAddMethod((void*)g_fxCmptSeqA_1675838, (void*)fx_set_accum, *InternSymbol(&a, "seed"), 1, 0);
     return ok;
 }
 
