@@ -244,3 +244,75 @@ cImportInfo& cImportInfo::operator=(const cImportInfo& o)
   m84 = o.m84; m88 = o.m88; m8c = o.m8c;
   return *this;
 }
+
+// ---------------------------------------------------------------------------
+// 0x005face0: the same code as 0x005face0, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_005face0 {
+extern "C" int __cdecl memcmp(const void* a, const void* b, unsigned n);
+#pragma intrinsic(memcmp)
+void __cdecl operator delete(void* p);                              // 0x00f47380
+// eastl::wstring16
+struct String {
+    wchar_t* mpBegin;
+    wchar_t* mpEnd;
+    wchar_t* mpCapacity;
+    int      mnAllocator[4];
+    ~String()
+    {
+        if ((mpCapacity - mpBegin) > 1 && mpBegin)
+            operator delete(mpBegin);
+    }
+};
+// The body is here, as in the original template: cl then knows that the comparison changes nothing.
+__declspec(noinline) bool __cdecl operator==(const String& a, const String& b) // 0x0087d9a0
+{
+    return (a.mpEnd - a.mpBegin) == (b.mpEnd - b.mpBegin) && memcmp(a.mpBegin, b.mpBegin, (unsigned)(a.mpEnd - a.mpBegin) * sizeof(wchar_t)) == 0;
+}
+struct StringHash {
+    unsigned operator()(const String& x) const
+    {
+        const wchar_t* p = x.mpBegin;
+        unsigned c;
+        unsigned nResult = 2166136261U;
+        while ((c = *p++) != 0)
+            nResult = (nResult * 16777619) ^ c;
+        return nResult;
+    }
+};
+struct Node {
+    String mValue;
+    Node*  mpNext;                  // +0x1c
+};
+// eastl::hash_set
+struct StringTable {
+    int      mnHash;
+    Node**   mpBucketArray;         // +0x04
+    unsigned mnBucketCount;         // +0x08
+    unsigned mnElementCount;        // +0x0c
+    void DoFreeNode(Node* pNode)
+    {
+        pNode->~Node();
+        operator delete(pNode);
+    }
+    unsigned erase(const String& k);
+};
+
+// @ 0x005face0
+unsigned StringTable::erase(const String& k)
+{
+    const unsigned c = StringHash()(k);
+    const unsigned n = c % mnBucketCount;
+    const unsigned nElementCountSaved = mnElementCount;
+    Node** pBucketArray = mpBucketArray + n;
+    while (*pBucketArray && !(k == (*pBucketArray)->mValue))
+        pBucketArray = &(*pBucketArray)->mpNext;
+    while (*pBucketArray && k == (*pBucketArray)->mValue) {
+        Node* const pNode = *pBucketArray;
+        *pBucketArray = pNode->mpNext;
+        DoFreeNode(pNode);
+        --mnElementCount;
+    }
+    return nElementCountSaved - mnElementCount;
+}
+}  // namespace port_005face0
