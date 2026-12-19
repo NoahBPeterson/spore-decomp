@@ -356,73 +356,142 @@ void WriteTerrainBrushDesc(IStream* s, cTerrainBrushDescription* d)
     tmp.u8  = d->mRibbonCap != 0;          EA::IO::StreamWrite(s, &tmp, 1);
 }
 
+struct Point_00f49040 {
+    float x, y, z;
+    Point_00f49040(const Point_00f49040& o) : x(o.x), y(o.y), z(o.z) {}
+};
+extern "C" const Point_00f49040 g_16c8f18;   // 0x016c8f18
+struct CurveValue_00f49040 {
+    float x, y, z;
+    CurveValue_00f49040(float value) : x(value), y(value), z(value) {}
+};
+template <class T>
+struct Curve_00f49040 {
+    T* mpBegin;
+    T* mpEnd;
+    T* mpCapacity;
+    int mAllocator[2];
+    Curve_00f49040() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    Curve_00f49040(const T& value)
+    {
+        mpBegin = (T*)operator new[](sizeof(T), kEASTLName, 0, 0, (const char*)reinterpret_cast<int>(kAllocatorFile), 0xd1);
+        mpEnd = mpBegin;
+        mpCapacity = mpBegin + 1;
+        Construct(mpBegin, value);
+        mpEnd = mpBegin + 1;
+    }
+    static void Construct(float* where, const float& value) { *where = value; }
+    static void Construct(CurveValue_00f49040* where, const CurveValue_00f49040& value) { new (where) CurveValue_00f49040(value); }
+};
+struct Angles_00f49040 {
+    float x, y, z;
+    Angles_00f49040(float a, float b, float c) : x(a), y(b), z(c) {}
+};
+struct DescriptionBase_00f49040 {
+    int mnRefCount;   // +0x04
+    DescriptionBase_00f49040() : mnRefCount(0) {}
+    virtual void Slot0();
+};
+struct BrushDescription_00f49040 : DescriptionBase_00f49040 {
+    Point_00f49040 mLocation;   // +0x08
+    unsigned __int64 mTexture;   // +0x18
+    bool m20;   // +0x20
+    bool m21;   // +0x21
+    float m24;   // +0x24
+    float mLifetime;   // +0x28
+    Curve_00f49040<float> mSizeCurve;   // +0x2c
+    Curve_00f49040<float> mIntensityCurve;   // +0x40
+    bool m54;   // +0x54
+    float m58;   // +0x58
+    float m5c;   // +0x5c
+    float m60;   // +0x60
+    float m64;   // +0x64
+    float m68;   // +0x68
+    float m6c;   // +0x6c
+    float m70;   // +0x70
+    float m74;   // +0x74
+    float m78;   // +0x78
+    float m7c;   // +0x7c
+    bool m80;   // +0x80
+    bool m81;   // +0x81
+    bool m82;   // +0x82
+    bool m83;   // +0x83
+    float m84;   // +0x84
+    Curve_00f49040<float> mSpacingCurve;   // +0x88
+    float m9c;   // +0x9c
+    bool ma0;   // +0xa0
+    float ma4;   // +0xa4
+    float ma8;   // +0xa8
+    bool mac;   // +0xac
+    float mb0;   // +0xb0
+    float mb4;   // +0xb4
+    bool mb8;   // +0xb8
+    float mbc;   // +0xbc
+    float mc0;   // +0xc0
+    bool mc4;   // +0xc4
+    float mc8;   // +0xc8
+    float mcc;   // +0xcc
+    bool md0;   // +0xd0
+    Angles_00f49040 mRotation;   // +0xd4
+    Angles_00f49040 mRotationVary;   // +0xe0
+    bool mec;   // +0xec
+    int mf0;   // +0xf0
+    int mf4;   // +0xf4
+    int mf8;   // +0xf8
+    int mfc;   // +0xfc
+    bool m100;   // +0x100
+    BrushDescription_00f49040();
+    virtual void Slot0();
+};
 // @ 0x00f49040
-cTerrainBrushDescription::cTerrainBrushDescription()
+BrushDescription_00f49040::BrushDescription_00f49040()
+    : mLocation(g_16c8f18),
+      mTexture(0xffffffffffffffff),
+      m20(false),
+      m21(false),
+      m24(0.0f),
+      mLifetime(5.0f),
+      mSizeCurve(1.0f),
+      mIntensityCurve(1.0f),
+      m54(false),
+      m58(0.0f),
+      m5c(0.0f),
+      m60(0.0f),
+      m64(0.0f),
+      m68(0.0f),
+      m6c(0.0f),
+      m70(0.0f),
+      m74(0.0f),
+      m78(0.0f),
+      m7c(1.0f),
+      m80(false),
+      m81(false),
+      m82(false),
+      m83(false),
+      m84(0.0f),
+      m9c(0.0f),
+      ma0(false),
+      ma4(0.0f),
+      ma8(0.0f),
+      mac(false),
+      mb0(0.0f),
+      mb4(0.0f),
+      mb8(false),
+      mbc(0.0f),
+      mc0(0.0f),
+      mc4(false),
+      mc8(0.0f),
+      mcc(0.0f),
+      md0(false),
+      mRotation(0.0f, 0.0f, 0.0f),
+      mRotationVary(0.0f, 0.0f, 0.0f),
+      mec(false),
+      mf0(1),
+      mf4(0x14),
+      mf8(1),
+      mfc(1),
+      m100(true)
 {
-    mRefCount = 0;
-    mpVtbl = kVtblTerrainBrushDesc;
-    mLocation.x = kDefaultBrushLocX;
-    mLocation.y = kDefaultBrushLocY;
-    mLocation.z = kDefaultBrushLocZ;
-    mGaussianSlope = 0.0f;
-    mTexture = 0xffffffffffffffffull;
-    mDrawMode = 0;
-    mDoGaussian = false;
-    mLifetime = kFive;
-
-    mSizeCurve.mpBegin = static_cast<float*>(
-        operator new[](4, kEASTLName, 0, 0, (char const*)(reinterpret_cast<int>(kAllocatorFile)), 0xd1));
-    mSizeCurve.mpCapacity = mSizeCurve.mpBegin + 1;
-    *mSizeCurve.mpBegin = 1.0f;
-    mSizeCurve.mpEnd = mSizeCurve.mpBegin + 1;
-
-    mIntensityCurve.mpBegin = static_cast<float*>(
-        operator new[](4, kEASTLName, 0, 0, (char const*)(reinterpret_cast<int>(kAllocatorFile)), 0xd1));
-    *mIntensityCurve.mpBegin = 1.0f;
-    mIntensityCurve.mpCapacity = mIntensityCurve.mpBegin + 1;
-    mIntensityCurve.mpEnd = mIntensityCurve.mpBegin + 1;
-
-    mWaterLevelIsZero = false;
-    mIntensityVary = 0.0f;
-    mSizeVary = 0.0f;
-    mRotationVary = 0.0f;
-    mTextureOffset.x = 0.0f;
-    mTextureOffset.y = 0.0f;
-    mLevelValue = 0.0f;
-    mLevelVary = 0.0f;
-    mLevelRangeValue1 = 0.0f;
-    mLevelRangeValue2 = 0.0f;
-    mImprintsPerSecond = 1.0f;
-    mDoFiltering = false;
-    mFilterGlobal = false;
-    mKernelType = 0;
-    mKernelOp = 0;
-    mDeltaAmount = 0.0f;
-    mSpacingCurve.mpBegin = 0;
-    mSpacingCurve.mpEnd = 0;
-    mSpacingCurve.mpCapacity = 0;
-    mSpacingVary = 0.0f;
-    mCondOp = 0;
-    mCondN1 = 0.0f;
-    mCondN2 = 0.0f;
-    mFallOffOp = 0;
-    mFallOffN1 = 0.0f;
-    mFallOffN2 = 0.0f;
-    mGradientCondOp = 0;
-    mGradientCondN1 = 0.0f;
-    mGradientCondN2 = 0.0f;
-    mGradientFallOffOp = 0;
-    mGradientFallOffN1 = 0.0f;
-    mGradientFallOffN2 = 0.0f;
-    mDoCubeMap = false;
-    mRot.x = 0.0f; mRot.y = 0.0f; mRot.z = 0.0f;
-    mRotVary.x = 0.0f; mRotVary.y = 0.0f; mRotVary.z = 0.0f;
-    mRibbonNumTiles = 1;
-    mRibbonNumTextureStrips = 1;
-    mRibbonNumSkip = 1;
-    mRibbonCap = true;
-    mRibbonBrush = false;
-    mRibbonNumSteps = 0x14;
 }
 
 // @ 0x00f49250
