@@ -129,50 +129,80 @@ bool Ctx::FUN_0113cd80(uint8_t* p)
     return a == b;
 }
 
+struct DeviceCaps_0113d7b0 {
+    unsigned int mnSize;
+    unsigned int mnFlags;
+    unsigned int mnMinimumRate;
+    unsigned int mnMaximumRate;
+    unsigned int mOthers[20];
+};
+struct SoundBuffer_0113d7b0 {
+    virtual int __stdcall QueryInterface(const void* id, void** object) = 0;
+    virtual unsigned int __stdcall AddRef() = 0;
+    virtual unsigned int __stdcall Release() = 0;
+};
+struct SoundDevice_0113d7b0 : SoundBuffer_0113d7b0 {
+    virtual int __stdcall CreateBuffer(const void* description, void** buffer, void* outer) = 0;
+    virtual int __stdcall GetCaps(DeviceCaps_0113d7b0* caps) = 0;
+};
+struct Dac_0113d7b0 {
+    char mPad00[0x44];
+    bool mbPlaying;                  // +0x44
+    char mPad45[3];
+    SoundDevice_0113d7b0* mpDevice;         // +0x48
+    SoundBuffer_0113d7b0* mpPrimary;        // +0x4c
+    SoundBuffer_0113d7b0* mpSecondary;      // +0x50
+    void ReleaseBuffers()
+    {
+        if (mpSecondary) {
+            mpSecondary->Release();
+            mpSecondary = 0;
+        }
+        if (mpPrimary) {
+            mpPrimary->Release();
+            mpPrimary = 0;
+        }
+    }
+};
+extern const int gLayouts_0113d7b0[6];              // 0x014c2f88
+extern const unsigned char gLayoutChannels_0113d7b0[];  // 0x014c2fa0
+extern const float gRates_0113d7b0[7];              // 0x014c2f6c
+extern int gFoundLayouts_0113d7b0[];                // 0x016e6308
+#include "sse_helpers.h"
 // @ 0x0113d7b0
 bool Ctx_s0113_cea0::FUN_0113d7b0()
 {
-    uint32_t caps[0x18];                        // DSCAPS (0x60 bytes); only dwSize is set before GetCaps
-    caps[0] = 0x60;
-    uint8_t* buf = (uint8_t*)P(this, 0x48);
-    int r = (Slot<int(__stdcall*)(void*, void*)>(buf, 4))(buf, caps);   // IDirectSound::GetCaps
-    g_16e633c = 0;
-    if (r < 0) {
+    Dac_0113d7b0* const dac = (Dac_0113d7b0*)this;
+    DeviceCaps_0113d7b0 caps;
+    caps.mnSize = sizeof(caps);
+    if (dac->mpDevice->GetCaps(&caps) < 0) {
+        g_16e633c = 0;
         g_16e6306 = 0;
-        B(this, 0x44) = 0;
+        dac->mbPlaying = false;
         return false;
     }
-    uint8_t maxCh = 0;
-    for (int i = 0; i < 6; i++) {
-        int ord = g_14c2f88[i];
-        uint8_t mc = g_14c2fa0[ord];
-        if (((Ctx_s0113_cea0*)this)->FUN_0113d3a0(mc, 0xac44, 0)) {
-            if (maxCh < mc) maxCh = mc;
-            uint32_t idx = g_16e633c++;
-            g_16e6308[idx] = (void*)ord;
-            void* p = P(this, 0x50);
-            if (p) { Release(p); W(this, 0x50) = 0; }
-            p = P(this, 0x4c);
-            if (p) { Release(p); W(this, 0x4c) = 0; }
+    g_16e633c = 0;
+    int channels = 0;
+    for (int i = 0; i < 6; ++i) {
+        if (FUN_0113d3a0(gLayoutChannels_0113d7b0[gLayouts_0113d7b0[i]], 44100, 0)) {
+            const int layout = gLayouts_0113d7b0[i];
+            const int found = gLayoutChannels_0113d7b0[layout];
+            if (found > channels)
+                channels = found;
+            gFoundLayouts_0113d7b0[g_16e633c++] = layout;
+            dac->ReleaseBuffers();
         }
     }
-    float lo = (float)caps[2];                  // dwMinSecondarySampleRate
-    float hi = (float)caps[3];                  // dwMaxSecondarySampleRate
+    const float minimum = (float)caps.mnMinimumRate;
+    const float maximum = (float)caps.mnMaximumRate;
     g_16e6306 = 0;
-    for (int i = 0; i < 7; i++) {
-        float rate = g_14c2f6c[i];
-        if (!(rate < lo) && !(hi < rate)) {
-            if (((Ctx_s0113_cea0*)this)->FUN_0113d3a0(maxCh, (int)rate, 0)) {
-                uint32_t idx = g_16e6306++;
-                g_16e6320[idx] = rate;
-                void* p = P(this, 0x50);
-                if (p) { Release(p); W(this, 0x50) = 0; }
-                p = P(this, 0x4c);
-                if (p) { Release(p); W(this, 0x4c) = 0; }
-            }
+    for (int i = 0; i < 7; ++i) {
+        if (gRates_0113d7b0[i] >= minimum && gRates_0113d7b0[i] <= maximum && FUN_0113d3a0(channels, SseRoundToInt(gRates_0113d7b0[i]), 0)) {
+            g_16e6320[g_16e6306++] = gRates_0113d7b0[i];
+            dac->ReleaseBuffers();
         }
     }
-    B(this, 0x44) = 0;
+    dac->mbPlaying = false;
     return true;
 }
 

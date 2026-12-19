@@ -1,3 +1,4 @@
 # source  symbol  va  flags
 ../src/game/plugins/dac.cpp  ?FUN_0113ccf0@@YA_KPAE@Z  0113ccf0  /vc71 /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/plugins/dac.cpp  ?FUN_0113cd80@Ctx@@QAE_NPAE@Z  0113cd80  /vc71 /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/plugins/dac.cpp  ?FUN_0113d7b0@Ctx_s0113_cea0@@QAE_NXZ  0113d7b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
