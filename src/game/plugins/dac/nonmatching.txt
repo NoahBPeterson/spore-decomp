@@ -1,2 +1,1 @@
 # <va>  <diff-bytes>  <reason>
-0113d930 107 complete; flags /vc71 /O2 /MD /Gy /TP /arch:SSE; difftest UNSUPPORTED (unresolved DirectSound/user32 imports)

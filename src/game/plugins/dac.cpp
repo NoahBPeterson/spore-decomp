@@ -206,33 +206,62 @@ bool Ctx_s0113_cea0::FUN_0113d7b0()
     return true;
 }
 
+struct TimeValue_0113d930 {
+    void Set(uint64_t time);         // 0x0068c1b0
+};
+struct Encryptor_0113d930 {
+    char mPad00[8];
+    TimeValue_0113d930 mTime;               // +0x08
+};
+struct SoundDevice_0113d930 {
+    virtual int __stdcall QueryInterface(const void* id, void** object) = 0;
+    virtual unsigned long __stdcall AddRef() = 0;
+    virtual unsigned long __stdcall Release() = 0;
+    virtual int __stdcall CreateSoundBuffer(const void* description, void** buffer, void* outer) = 0;
+    virtual int __stdcall GetCaps(void* caps) = 0;
+    virtual int __stdcall DuplicateSoundBuffer(void* buffer, void** copy) = 0;
+    virtual int __stdcall SetCooperativeLevel(void* window, int level) = 0;
+};
+struct Dac_0113d930 {
+    char mPad00[0x40];
+    Encryptor_0113d930* mpOwner;            // +0x40
+    int mnField44;
+    SoundDevice_0113d930* mpDevice;         // +0x48
+};
+struct DeviceId_0113d930 {
+    uint32_t mWords[4];
+};
+static __forceinline bool OpenDevice_0113d930(Ctx_s0113_cea0* self, Dac_0113d930* dac, DeviceId_0113d930& id)
+{
+    if (FUN_0120ba6a(g_14f8eb4, &id) < 0)
+        return false;
+    SoundDevice_0113d930** const device = &dac->mpDevice;
+    if (FUN_0120ba64(&id, device, 0) < 0) {
+        *device = 0;
+        return false;
+    }
+    void* window = GetForegroundWindow();
+    if (!window)
+        window = GetDesktopWindow();
+    if ((*device)->SetCooperativeLevel(window, 2) < 0)
+        return false;
+    return ((Ctx*)dac->mpOwner)->FUN_0113cd80((uint8_t*)&id.mWords[2]) || self->FUN_0113d7b0();
+}
 // @ 0x0113d930
 bool Ctx_s0113_cea0::FUN_0113d930()
 {
-    uint8_t local_10[16];
-    if (FUN_0120ba6a(g_14f8eb4, local_10) >= 0) {
-        if (FUN_0120ba64(local_10, (char*)this + 0x48, 0) < 0) {
-            W(this, 0x48) = 0;
-        } else {
-            uint8_t* ds = (uint8_t*)W(this, 0x48);
-            void* hwnd = GetForegroundWindow();
-            if (hwnd == 0)
-                hwnd = GetDesktopWindow();
-            if ((Slot<int(__stdcall*)(void*, void*, int)>(ds, 6))(ds, hwnd, 2) >= 0) {
-                if (((Ctx*)W(this, 0x40))->FUN_0113cd80(local_10 + 8) ||
-                    ((Ctx_s0113_cea0*)this)->FUN_0113d7b0()) {
-                    uint64_t v = FUN_0113ccf0(local_10 + 8);          // the GUID's last eight bytes
-                    ((Ctx_s0113_cea0*)((char*)W(this, 0x40) + 8))->M68c1b0((uint32_t)v, (uint32_t)(v >> 32));
-                    ((Ctx_s0113_cea0*)W(this, 0x40))->M11547e0();
-                    return true;
-                }
-            }
+    Dac_0113d930* const dac = (Dac_0113d930*)this;
+    DeviceId_0113d930 id;
+    if (!OpenDevice_0113d930(this, dac, id)) {
+        if (dac->mpDevice) {
+            dac->mpDevice->Release();
+            dac->mpDevice = 0;
         }
+        return false;
     }
-    void* p = P(this, 0x48);
-    if (p) { Release(p); W(this, 0x48) = 0; }
-    return false;
+    dac->mpOwner->mTime.Set(FUN_0113ccf0((uint8_t*)&id.mWords[2]));
+    ((Ctx_s0113_cea0*)dac->mpOwner)->M11547e0();
+    return true;
 }
-
 // globals this file uses, with the values the game starts with
 void* g_16e6308[1];  // 0x016e6308
