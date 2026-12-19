@@ -597,20 +597,6 @@ void cTraceCommand_s0084_1370::Execute(cArguments* pArgs)
     Output(mOut, "%s\n", pArg);
 }
 
-// @ 0x00841c30 is the compiler-generated scalar deleting destructor (??_G) for
-// cSetECommand_s0084_1370; it is emitted automatically for the implicit virtual destructor.
-
-// ---------------------------------------------------------------------------------------------
-// 0x00841c90..0x00842080: namespaces, macro table, help
-// ---------------------------------------------------------------------------------------------
-
-// @ 0x00841c90
-void cParser::PopNamespace()
-{
-    mScope.erase(mScopeOffsets.mpEnd[-1]);
-    mScopeOffsets.mpEnd -= 1;
-}
-
 // @ 0x00841d60
 StringPair_s0084_1370::StringPair_s0084_1370(const string8& a, const string8& b)
     : first(a), second(b)
@@ -784,3 +770,54 @@ int String::compare(unsigned nPosition, unsigned n, const char* p) const
     return compare(mpBegin + nPosition, mpBegin + nPosition + MinAlt(n, (unsigned)(mpEnd - mpBegin) - nPosition), p, p + CharStrlen(p));
 }
 }  // namespace port_008417c0
+
+// ---------------------------------------------------------------------------
+// 0x00841c90: the same code as 0x00841c90, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00841c90 {
+extern "C" __declspec(dllimport) void* __cdecl memmove(void* pDest, const void* pSource, unsigned n);
+static inline const unsigned& min_alt(const unsigned& a, const unsigned& b) { return b < a ? b : a; }
+// eastl::string
+struct String {
+    char* mpBegin;
+    char* mpEnd;
+    char* mpCapacity;
+    int   mnAllocator;
+    enum { npos = 0xffffffff };
+    unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
+    String& assign(const char* pBegin, const char* pEnd);       // 0x00423650
+    char* erase(char* first, char* last)
+    {
+        if (first != last) {
+            memmove(first, last, (unsigned)(mpEnd - last) + 1);
+            mpEnd -= (last - first);
+        }
+        return first;
+    }
+    String& erase(unsigned position, unsigned n)
+    {
+        erase(mpBegin + position, mpBegin + position + min_alt(n, size() - position));
+        return *this;
+    }
+};
+// eastl::vector
+struct OffsetVector {
+    unsigned* mpBegin;
+    unsigned* mpEnd;
+    unsigned& back() { return *(mpEnd - 1); }
+    void pop_back() { --mpEnd; }
+};
+struct Parser {
+    int          mnData00[76];
+    String       mNamespace;        // +0x130
+    OffsetVector mOffsets;          // +0x140
+    void PopNamespace();
+};
+
+// @ 0x00841c90
+void Parser::PopNamespace()
+{
+    mNamespace.erase(mOffsets.back(), String::npos);
+    mOffsets.pop_back();
+}
+}  // namespace port_00841c90

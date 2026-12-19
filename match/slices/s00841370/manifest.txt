@@ -24,3 +24,4 @@ slices/s00841370/s00841370.cpp  ?EvalInt@cDefinitionExistsFunction_s0084_1370@?A
 slices/s00841370/s00841370.cpp  ?EvalInt@cCommandExistsFunction_s0084_1370@?A0x0896e07e@@QAEHPAPBDPAUcExpression_s0084_1370@ArgScript@EA@@@Z  00842470  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2
 slices/s00841370/s00841370.cpp  ?EvalInt@cEqFunction_s0084_1370@?A0x0896e07e@@QAEHPAPBDPAUcExpression_s0084_1370@ArgScript@EA@@@Z  00842520  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2
 slices/s00841370/s00841370.cpp  ?compare@String@port_008417c0@@QBEHIIPBD@Z  008417c0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2 /Isrc/game/include
+slices/s00841370/s00841370.cpp  ?PopNamespace@Parser@port_00841c90@@QAEXXZ  00841c90  /O2 /MD /Gy /TP /GS- /arch:SSE2 /Isrc/game/include
