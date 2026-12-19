@@ -741,17 +741,12 @@ unsigned int Arena::RefixStart(ArenaIterator* pIterator)
 unsigned int Arena::RefixNext(ArenaIterator* pIterator)
 {
     Arena* pArena = pIterator->mpArena;
-    unsigned int sizes[4];
-    sizes[0] = 0;
-    sizes[1] = 0;
-    sizes[2] = 0;
-    sizes[3] = 0;
-    ArenaDictEntry* pEntry = 0;
-    unsigned int nIndex = pIterator->mnDictEntry;
+    BaseResources sizes;
+    ArenaDictEntry* pEntry;
+    unsigned int nNext;
 
-    if (ArenaAccumulateNextResource(nIndex, pArena->mpDict,
-                                    &pArena->mpDict[pArena->mnNumUsed], sizes, &pEntry,
-                                    &nIndex) == 0)
+    ArenaDictEntry* const pEnd = pArena->mpDict + pArena->mnNumUsed;
+    if (ArenaAccumulateNextResource(pIterator->mnDictEntry, pArena->mpDict, pEnd, (unsigned int*)&sizes, &pEntry, &nNext) == 0)
     {
         WriteDictionary(pArena, pIterator);
         pIterator->mpArena->mpSections->Subreferences()->RefixData(pIterator);
@@ -759,7 +754,7 @@ unsigned int Arena::RefixNext(ArenaIterator* pIterator)
         return 0;
     }
 
-    pIterator->mnDictEntry = nIndex;
+    pIterator->mnDictEntry = nNext;
     pIterator->mRefix.Serialize(pEntry);
     return 1;
 }

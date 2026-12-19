@@ -4,3 +4,4 @@ slices/s011e2b30/s011e2b30_lift.cpp  @FUN_011e2b30@16  011e2b30  /vc71 /O2 /MD /
 slices/s011e2b30/s011e2b30.cpp  ?AddObject@Arena@arena@core@rw@@QAEIIII@Z  011e3300  /vc71 /O2 /MD /Gy /EHsc /TP
 slices/s011e2b30/s011e2b30.cpp  ?FixupNext@Arena@arena@core@rw@@SAIPAUArenaIterator@234@@Z  011e39e0  /vc71 /O2 /MD /Gy /TP
 slices/s011e2b30/s011e2b30.cpp  ??0RefixContextImpl@arena@core@rw@@QAE@XZ  011e2cd0  /vc71 /O2 /MD /Gy /TP
+slices/s011e2b30/s011e2b30.cpp  ?RefixNext@Arena@arena@core@rw@@SAIPAUArenaIterator@234@@Z  011e3940  /vc71 /O2 /MD /Gy /TP
