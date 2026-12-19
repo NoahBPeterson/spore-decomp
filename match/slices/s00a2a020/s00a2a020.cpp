@@ -96,23 +96,6 @@ struct SmallStubs {
     int* VecIntInsert(int* param_2, int* param_3);
 };
 
-// @ 0x00a2a150
-int SmallStubs::GetOrInsert(int* key)
-{
-    int local_20;
-    ((HashFindStub*)this)->find(&local_20, key);
-    int endBucket = *(int*)(*(int*)((char*)this + 4) + *(int*)((char*)this + 8) * 4);
-    if (local_20 != endBucket)
-        return local_20 + 4;
-    int local_18[3];
-    int k = *key;
-    local_18[0] = 0; local_18[1] = 0; local_18[2] = 0;
-    BoolTag tag;
-    tag.b = false;
-    Insert(local_18, &k, tag);
-    return local_18[0] + 4;
-}
-
 // ---------------------------------------------------------------------------
 // fixed_hash_map / fixed_hash_set constructors
 // ---------------------------------------------------------------------------
@@ -388,3 +371,68 @@ void ElementVector::DoInsertValue(Element* position, const Element& value)
     }
 }
 }  // namespace port_00a2ac20
+
+// ---------------------------------------------------------------------------
+// 0x00a2a150: the same code as 0x00a2a150, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00a2a150 {
+struct Object {
+    virtual void AddRef() = 0;
+    virtual void Release() = 0;
+};
+struct ObjectRef {
+    Object* mpObject;
+    ObjectRef() : mpObject(0) {}
+    ObjectRef(const ObjectRef& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~ObjectRef() { if (mpObject) mpObject->Release(); }
+};
+struct Node;
+struct Value {
+    unsigned first;
+    ObjectRef    second;                // +0x04
+    Value(const unsigned& key, const ObjectRef& object) : first(key), second(object) {}
+};
+struct Node : Value { Node* mpNext; };
+struct Iterator {
+    Node*  mpNode;
+    Node** mpBucket;
+    explicit Iterator(Node** pBucket) : mpNode(*pBucket), mpBucket(pBucket) {}
+    Iterator(Node* pNode, Node** pBucket) : mpNode(pNode), mpBucket(pBucket) {}
+    Node* operator->() const { return mpNode; }
+};
+static inline bool operator!=(const Iterator& a, const Iterator& b) { return a.mpNode != b.mpNode; }
+static inline bool operator==(const Iterator& a, const Iterator& b) { return a.mpNode == b.mpNode; }
+struct InsertResult {
+    Iterator first;
+    bool     second;
+};
+struct TrueType {};
+// eastl::hash_map
+struct ObjectMap {
+    int    mnHash;
+    Node** mpBucketArray;           // +0x04
+    int    mnBucketCount;           // +0x08
+    // The body is here, as in the original template: cl then knows that the search keeps nothing.
+    __declspec(noinline) Iterator find(const unsigned& key)                             // 0x00645ed0
+    {
+        const unsigned n = key % (unsigned)mnBucketCount;
+        Node* pNode = mpBucketArray[n];
+        while (pNode && !(pNode->first == key))
+            pNode = pNode->mpNext;
+        return pNode ? Iterator(pNode, mpBucketArray + n) : Iterator(mpBucketArray[mnBucketCount], mpBucketArray + mnBucketCount);
+    }
+    InsertResult DoInsertValue(const Value& value, TrueType);        // 0x00a136f0
+    InsertResult insert(const Value& value) { return DoInsertValue(value, TrueType()); }
+    Iterator end() { return Iterator(mpBucketArray + mnBucketCount); }
+    ObjectRef& operator[](const unsigned& key);
+};
+
+// @ 0x00a2a150
+ObjectRef& ObjectMap::operator[](const unsigned& key)
+{
+    const Iterator it = find(key);
+    if (it != end())
+        return it->second;
+    return insert(Value(key, ObjectRef())).first->second;
+}
+}  // namespace port_00a2a150
