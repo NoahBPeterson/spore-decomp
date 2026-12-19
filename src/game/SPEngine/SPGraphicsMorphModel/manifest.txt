@@ -17,3 +17,4 @@
 ../src/game/SPEngine/SPGraphicsMorphModel.cpp  ??0Holder841Ctor_007583e0@@QAE@PAH@Z  007583e0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsMorphModel.cpp  ?Build@MorphBuilder@@QAE_NPAXPAPAX@Z  007582b0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsMorphModel.cpp  ?OpAssign@Elem14@@QAEPAU1@PAU1@@Z  00758a10  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsMorphModel.cpp  ?CreateCPUBlendModel@@YAPAUMorphBlendModel@@PAX@Z  00759280  /O2 /MD /Gy /TP /arch:SSE /fp:fast /EHsc /GS- /Isrc/game/include
