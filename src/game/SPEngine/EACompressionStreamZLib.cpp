@@ -87,6 +87,8 @@ class StreamDecompressionZLib {
 // ---- items of slice s0067c450 end
 
 // ---- items of slice s0067d550 begin (TODO(rewrite): local stubs, replace by canonical classes)
+extern "C" long __cdecl _InterlockedExchange(long volatile*, long);
+#pragma intrinsic(_InterlockedExchange)
 extern "C" long __fastcall _InterlockedExchangeAdd(long volatile*, long);
 extern "C" long __fastcall _InterlockedDecrement(long volatile*);
 extern "C" uint32_t __cdecl crc32(uint32_t crc, const uint8_t* buf, uint32_t len);
@@ -122,7 +124,9 @@ template <typename T>
 class AutoRefT {
  public:
   T* mpObject;
-  AutoRefT() : mpObject(0) {}
+  AutoRefT(T* pObject = 0) : mpObject(pObject) {
+    if (pObject) pObject->AddRef();
+  }
   AutoRefT& operator=(T* pObject) {
     if (pObject != mpObject) {
       pObject->AddRef();
@@ -155,7 +159,7 @@ namespace EA {
 namespace IO {
 struct AtomicIntT {
   volatile long mValue;
-  AtomicIntT() { _InterlockedExchange_s0067_d550(&mValue, 0); }
+  AtomicIntT() { ::_InterlockedExchange(&mValue, 0); }
 };
 }
 }
@@ -514,16 +518,15 @@ bool EA::IO::StreamCompressionZLib_s0067_d550::Close()
 
 // @ 0x0067d800
 EA::IO::StreamDecompressionZLib_s0067_d550::StreamDecompressionZLib_s0067_d550(int unusedArg)
+    : mFormat(kCompressedFormatZLib),
+      mbOpen(false),
+      mbEOF(false),
+      mbInited(false),
+      mpZLibStream(0),
+      mpInputBuffer(0),
+      mnInputBufferSize(0x2000)
 {
   (void)unusedArg;
-  mInputStream.mpObject = 0;
-  mFormat = kCompressedFormatZLib;
-  mbOpen = false;
-  mbEOF = false;
-  mbInited = false;
-  mpZLibStream = 0;
-  mpInputBuffer = 0;
-  mnInputBufferSize = 0x2000;
 }
 
 // @ 0x0067d890
