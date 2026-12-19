@@ -2102,115 +2102,140 @@ int cFastParticlesEffect::FUN_00a943a0()
     return cnt;
 }
 
+struct Vector3_00a94470 {
+    float x, y, z;
+    Vector3_00a94470(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
+    Vector3_00a94470(const Vector3_00a94470& other) : x(other.x), y(other.y), z(other.z) {}
+    Vector3_00a94470() {}
+};
+struct Vector2_00a94470 {
+    float x, y;
+    Vector2_00a94470(const Vector2_00a94470& other) : x(other.x), y(other.y) {}
+};
+struct Matrix3_00a94470 {
+    float m[9];
+    Matrix3_00a94470(const Matrix3_00a94470& other);     // 0x0041cb40
+};
+extern const Vector3_00a94470 gZeroVector_00a94470;      // 0x0167889c
+extern const Vector2_00a94470 gUnitPair_00a94470;        // 0x01678860
+extern const Matrix3_00a94470 gIdentity_00a94470;        // 0x01678948
+struct Transform_00a94470 {
+    unsigned short mnFlags;                // +0x00
+    unsigned short mnModification;         // +0x02
+    Vector3_00a94470 mOffset;                     // +0x04
+    float mfScale;                         // +0x10
+    Matrix3_00a94470 mRotation;                   // +0x14
+    Transform_00a94470() : mnFlags(0), mnModification(0), mOffset(gZeroVector_00a94470), mfScale(1.0f), mRotation(gIdentity_00a94470) {}
+};
+struct Vector_00a94470 {
+    void* mpBegin;
+    void* mpEnd;
+    void* mpCapacity;
+    unsigned int mAllocator[2];
+    Vector_00a94470() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+};
+struct FlaggedVector_00a94470 {
+    Vector_00a94470 mVector;
+    bool mbSet;
+    FlaggedVector_00a94470() : mbSet(false) {}
+};
+struct ListNode_00a94470 {
+    ListNode_00a94470* mpNext;
+    ListNode_00a94470* mpPrevious;
+    ListNode_00a94470()
+    {
+        mpPrevious = this;
+        mpNext = this;
+    }
+};
+struct Reference_00a94470 {
+    void* mpObject;
+    Reference_00a94470() : mpObject(0) {}
+};
+struct Bounds_00a94470 {
+    Vector3_00a94470 mMinimum;
+    Vector3_00a94470 mMaximum;
+    Bounds_00a94470() : mMinimum(0.0f, 0.0f, 0.0f), mMaximum(0.0f, 0.0f, 0.0f) {}
+};
+struct Interface_00a94470 {
+    virtual void Slot00();
+};
+struct Handler_00a94470 {
+    virtual bool HandleMessage(unsigned int id, void* message);
+};
+struct Counted_00a94470 {
+    int mnRefCount;
+    Counted_00a94470() : mnRefCount(0) {}
+    virtual ~Counted_00a94470() {}
+};
+struct CountedHandler_00a94470 : Handler_00a94470, Counted_00a94470 {
+    CountedHandler_00a94470() {}
+};
+struct Effect_00a94470 : Interface_00a94470, CountedHandler_00a94470 {
+    bool mbStarted;                   // +0x10
+    bool mbStopping;                  // +0x11
+    bool mbVisible;                   // +0x12
+    ListNode_00a94470 mParticles;            // +0x14
+    int mnParticles;                  // +0x1c
+    void* mpDescription;              // +0x20
+    void* mpWorld;                    // +0x24
+    void* mpParameters;               // +0x28
+    double mTime;                     // +0x30
+    bool mbPreroll;                   // +0x38
+    double mSystemTime;               // +0x40
+    int mnCycle;                      // +0x48
+    double mCurveTime;                // +0x50
+    float mfToGenerate;               // +0x58
+    Vector3_00a94470 mForces;                // +0x5c
+    float mfRetrigger;                // +0x68
+    Bounds_00a94470 mBounds;                 // +0x6c
+    float mfLargest;                  // +0x84
+    Vector3_00a94470 mLocation;              // +0x88
+    Transform_00a94470 mSource;              // +0x94
+    Transform_00a94470 mRigid;               // +0xcc
+    Vector3_00a94470 mLastEmit;              // +0x104
+    unsigned short mnRendered;        // +0x110
+    unsigned short mnLastRendered;    // +0x112
+    Vector2_00a94470 mEmitScale;             // +0x114
+    Vector2_00a94470 mSizeScale;             // +0x11c
+    Vector2_00a94470 mAlphaScale;            // +0x124
+    float mField12c;                  // +0x12c
+    float mField130;                  // +0x130
+    float mField134;                  // +0x134
+    float mField138;                  // +0x138
+    float mField13c;                  // +0x13c
+    float mField140;                  // +0x140
+    float mField144;                  // +0x144
+    float mField148;                  // +0x148
+    float mField14c;                  // +0x14c
+    float mField150;                  // +0x150
+    float mField154;                  // +0x154
+    float mField158;                  // +0x158
+    float mField15c;                  // +0x15c
+    float mField160;                  // +0x160
+    Bounds_00a94470 mEmission;               // +0x164
+    unsigned short mnFormat;          // +0x17c
+    int mTexture0;                    // +0x180
+    int mTexture1;                    // +0x184
+    int mTexture2;                    // +0x188
+    int mField18c;                    // +0x18c
+    bool mbField190;                  // +0x190
+    Effect_00a94470(void* description);
+    virtual ~Effect_00a94470();
+    virtual void Slot00();
+    virtual bool HandleMessage(unsigned int id, void* message);
+};
 // @ 0x00a94470
-cFastParticlesEffect* cFastParticlesEffect::FUN_00a94470(cFastParticlesDescription* pDesc)
+Effect_00a94470::Effect_00a94470(void* description)
+    : mbStarted(false), mbStopping(false), mbVisible(true), mnParticles(0), mpDescription(description),
+      mpWorld(0), mpParameters(0), mTime(0.0), mbPreroll(false), mSystemTime(0.0), mnCycle(0), mCurveTime(-1.0),
+      mfToGenerate(0.0f), mForces(gZeroVector_00a94470), mfRetrigger(0.0f), mfLargest(0.0f), mLocation(gZeroVector_00a94470),
+      mLastEmit(gZeroVector_00a94470), mnRendered(0), mnLastRendered(0), mEmitScale(gUnitPair_00a94470),
+      mSizeScale(gUnitPair_00a94470), mAlphaScale(gUnitPair_00a94470), mField12c(1.0f), mField130(1.0f), mField134(1.0f),
+      mField138(1.0f), mField13c(1.0f), mField140(1.0f), mField144(1.0f), mField148(1.0f), mField14c(1.0f),
+      mField150(1.0f), mField154(1.0f), mField158(1.0f), mField15c(1.0f), mField160(1.0f), mnFormat(0),
+      mTexture0(-1), mTexture1(-1), mTexture2(-1), mbField190(false)
 {
-    double zero = 0.0;
-    void** vp = (void**)this;
-
-    vp[2] = g_13ef094;
-    mRefCount = 0;
-    vp[1] = g_13f21d4;
-    vp[2] = (void*)0x13f2194;
-    vp[0] = g_1458714;
-    vp[1] = g_14586d8;
-    vp[2] = g_14586d4;
-
-    mStarted = false;
-    mDelayedStopActive = false;
-    mIsVisible = true;
-
-    IntrusiveList* pList = &mParticles;
-    pList->mpPrev = pList;
-    pList->mpNext = pList;
-
-    mOverallTime = zero;
-    mParticleSystemTime = zero;
-    mInverseRateCurveTime = kInitialInverseRateCurveTime;
-    mParticlesToGenerate = 0.0f;
-    mParticleCount = 0;
-    mDesc = pDesc;
-    mWorld = 0;
-    mGlobalParams = 0;
-    mPreroll = false;
-    mCurrentCycle = 0;
-
-    mDirectionalForcesSum.x = gDefaultPosition[0];
-    mDirectionalForcesSum.y = gDefaultPosition[1];
-    mDirectionalForcesSum.z = gDefaultPosition[2];
-
-    mRetriggerTime = 0.0f;
-    mBoundingBox.mMin.x = 0.0f;
-    mBoundingBox.mMin.y = 0.0f;
-    mBoundingBox.mMin.z = 0.0f;
-    mBoundingBox.mMax.x = 0.0f;
-    mBoundingBox.mMax.y = 0.0f;
-    mBoundingBox.mMax.z = 0.0f;
-    mMaxParticleSize = 0.0f;
-
-    mLocation.x = gDefaultPosition[0];
-    mLocation.y = gDefaultPosition[1];
-    mLocation.z = gDefaultPosition[2];
-    mSourceTransform.mFlags = 0;
-    mSourceTransform.mModificationCount = 0;
-    mSourceTransform.mTranslation.x = gDefaultPosition[0];
-    mSourceTransform.mTranslation.y = gDefaultPosition[1];
-    mSourceTransform.mTranslation.z = gDefaultPosition[2];
-    mSourceTransform.mScale = DAT_01485720;
-
-    ((MatCtor*)&mSourceTransform.mRotation)->FUN_0041cb40(g_1678948);
-
-    mRigidTransform.mFlags = 0;
-    mRigidTransform.mModificationCount = 0;
-    mRigidTransform.mTranslation.x = gDefaultPosition[0];
-    mRigidTransform.mTranslation.y = gDefaultPosition[1];
-    mRigidTransform.mTranslation.z = gDefaultPosition[2];
-    mRigidTransform.mScale = DAT_01485720;
-
-    ((MatCtor*)&mRigidTransform.mRotation)->FUN_0041cb40(g_1678948);
-
-    mLastEmitLocation.x = gDefaultPosition[0];
-    mLastEmitLocation.y = gDefaultPosition[1];
-    mLastEmitLocation.z = gDefaultPosition[2];
-
-    mRenderCount = 0;
-    mLastRenderCount = 0;
-
-    mLODEmitScale.x = gDefaultLODScale[0];
-    mLODEmitScale.y = gDefaultLODScale[1];
-    mLODSizeScale.x = gDefaultLODScale[0];
-    mLODSizeScale.y = gDefaultLODScale[1];
-    mLODAlphaScale.x = gDefaultLODScale[0];
-    mLODAlphaScale.y = gDefaultLODScale[1];
-
-    float cv = DAT_01485720;
-    mEmitVelocityScale = cv;
-    mEmitScale = cv;
-    mLifeScale = cv;
-    mSizeScale = cv;
-    mAlphaScale = cv;
-    mColorScale.x = cv;
-    mColorScale.y = cv;
-    mColorScale.z = cv;
-    mCurrentEmitRateScale = cv;
-    mCurrentSizeScale = cv;
-    mCurrentAlphaScale = cv;
-    mCurrentColorScale.x = cv;
-    mCurrentColorScale.y = cv;
-    mCurrentColorScale.z = cv;
-
-    mEmissionVolume.mMin.x = 0.0f;
-    mEmissionVolume.mMin.y = 0.0f;
-    mEmissionVolume.mMin.z = 0.0f;
-    mEmissionVolume.mMax.x = 0.0f;
-    mEmissionVolume.mMax.y = 0.0f;
-    mEmissionVolume.mMax.z = 0.0f;
-
-    mTextureOverride = -1;
-    mTextureParticlesID = -1;
-    mID = 0;
-    mCurrentFormat = 0;
-    return this;
 }
 
 // @ 0x00a947b0
