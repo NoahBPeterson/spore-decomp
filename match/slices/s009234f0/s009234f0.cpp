@@ -810,28 +810,6 @@ RBNode** RBTreeMap::erase(RBNode** outNext, RBNode* pos)
     return outNext;
 }
 
-// @ 0x00923AC0
-RBNode** RBTreeMap::find(RBNode** out, const char** key)
-{
-    RBNode* end = (RBNode*)&mAnchor;
-    RBNode* candidate = end;
-    RBNode* node = (RBNode*)mAnchor.mpParent;
-    while (node) {
-        if (!(_stricmp(node->mpKey, *key) < 0)) {
-            candidate = node;
-            node = node->mpRight;
-        } else {
-            node = node->mpLeft;
-        }
-    }
-    if (candidate != end && !(_stricmp(*key, candidate->mpKey) < 0)) {
-        *out = candidate;
-        return out;
-    }
-    *out = end;
-    return out;
-}
-
 // @ 0x00923BC0
 bool LogFilterGroupLevels::RemoveGroupLevel(const char* name)
 {
@@ -1013,3 +991,49 @@ bool ServerTracer::IsFiltered(void* rec)
 // ===========================================================================
 // out-of-line / partial helpers kept for completeness
 // ===========================================================================
+
+// ---------------------------------------------------------------------------
+// 0x00923ac0: the same code as 0x00923ac0, for the type used here.
+// ---------------------------------------------------------------------------
+extern "C" __declspec(dllimport) int __cdecl _stricmp(const char* a, const char* b);
+namespace port_00923ac0 {
+struct Less {
+    bool operator()(const char* a, const char* b) const { return _stricmp(a, b) < 0; }
+};
+struct NodeBase {
+    NodeBase* mpNodeRight;
+    NodeBase* mpNodeLeft;
+    NodeBase* mpNodeParent;
+    int       mnColor;
+};
+struct Node : NodeBase { const char* mKey; };                       // +0x10
+struct Iterator {
+    Node* mpNode;
+    explicit Iterator(const NodeBase* pNode) : mpNode((Node*)pNode) {}
+};
+// eastl::rbtree<const char*>
+struct StringTree {
+    Less     mCompare;
+    NodeBase mAnchor;               // +0x04
+    Iterator find(const char* const& key);
+};
+
+// @ 0x00923ac0
+Iterator StringTree::find(const char* const& key)
+{
+    Node* pCurrent = (Node*)mAnchor.mpNodeParent;
+    Node* pRangeEnd = (Node*)&mAnchor;
+    while (pCurrent) {
+        if (!mCompare(pCurrent->mKey, key)) {
+            pRangeEnd = pCurrent;
+            pCurrent = (Node*)pCurrent->mpNodeLeft;
+        }
+        else {
+            pCurrent = (Node*)pCurrent->mpNodeRight;
+        }
+    }
+    if (pRangeEnd != &mAnchor && !mCompare(key, pRangeEnd->mKey))
+        return Iterator(pRangeEnd);
+    return Iterator(&mAnchor);
+}
+}  // namespace port_00923ac0
