@@ -387,15 +387,12 @@ bool __thiscall EA::IO::MemoryStream_s0093_b9e0::WriteBuffer(const void* pData, 
 {
     if (mbLocked)
         return false;
-    if (nSize == 0)
-        return true;
+    if (nSize > 0) {
     size_type cap = mnCapacity;
     size_type end = mnPosition + nSize;
     size_type take = nSize;
     if (end > cap) {
-        if (!mbResizeEnabled) {
-            take = mnSize - mnPosition;
-        } else {
+        if (mbResizeEnabled) {
             float want = (float)cap * mfResizeFactor + (float)mnResizeIncrement;
             // retail converts with an x87 fistp (round to nearest), not a truncating cast
             size_type need = (size_type)X87RoundToInt64(want);
@@ -403,6 +400,8 @@ bool __thiscall EA::IO::MemoryStream_s0093_b9e0::WriteBuffer(const void* pData, 
             if (!Grow(need))
                 return false;
             mnSize = end;
+        } else {
+            take = mnSize - mnPosition;
         }
     } else if (mnSize < end) {
         mnSize = end;
@@ -410,6 +409,8 @@ bool __thiscall EA::IO::MemoryStream_s0093_b9e0::WriteBuffer(const void* pData, 
     MemCpyThunk((char*)mpSharedPointer->field_10 + mnPosition, pData, take);
     mnPosition += take;
     return take == nSize;
+    }
+    return true;
 }
 
 // 0x0093c210: not byte-exact; the byte-exact version is the lifted one in match/slices/s0093c210/s0093c210.cpp
