@@ -494,27 +494,19 @@ void StringMap::Insert(const char* str, uint16_t index) {
 // ---------------------------------------------------------------------------
 // @ 0x011eadb0
 bool StringMap::Find(const char* str, uint16_t* out) {
-  MapHeader* d = mData;
-  uint32_t size = d->mSize;
-  uint32_t h = HashString(str, g_14f64ac) % size;
-  uint32_t start = h;
-  uint16_t slot = d->mSlots[h];
-  *out = slot;
-  if (slot == 0xffff)
-    return false;
-
-  for (;;) {
-    const char* candidate = d->mBase + d->mOffsets[slot];
-    if (MapStrcmp(str, candidate) == 0)
+  MapHeader* const data = mData;
+  uint32_t slot = (uint16_t)(HashString(str, g_14f64ac) % data->mSize);
+  const uint32_t first = slot;
+  *out = data->mSlots[slot];
+  while (*out != 0xffff) {
+    if (strcmp(str, mData->mBase + mData->mOffsets[*out]) == 0)
       return true;
-    h = (h + 1) % size;
-    if (h == start)
+    slot = (slot + 1) % mData->mSize;
+    if (first == slot)
       return false;
-    slot = d->mSlots[h];
-    *out = slot;
-    if (slot == 0xffff)
-      return false;
+    *out = mData->mSlots[slot];
   }
+  return false;
 }
 
 // ---------------------------------------------------------------------------
