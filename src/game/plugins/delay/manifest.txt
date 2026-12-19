@@ -1,1 +1,2 @@
 # source  symbol  va  flags
+../src/game/plugins/delay.cpp  ?FUN_0113cbf0@@YA_NPAEPAM@Z  0113cbf0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include /fp:fast
