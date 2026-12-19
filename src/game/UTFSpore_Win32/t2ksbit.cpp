@@ -930,43 +930,35 @@ static __declspec(noinline) void MergeBits(SbitGlyphInfo* dst, SbitGlyphInfo* sr
 }
 
 // @ 0x008c6500
-static __declspec(noinline) void CopyRows(uint8* src, int srcRowBytes, uint8* dst, int oldSize, int newSize)
+void CopyRows(uint8* src, int srcRowBytes, uint8* dst, int oldSize, int newSize)
 {
-    int n = oldSize * newSize;
+    uint8* from = src;
+    uint8* to = dst;
+    int end = oldSize * newSize;
     int pos = oldSize >> 1;
     int step = newSize;
-    uint8* s = src;
-    uint8* d = dst;
-
-    if (pos >= n)
-        return;
-
     if (newSize > oldSize) {
-        do {
-            while (step < pos) {
+        while (pos < end) {
+            if (step < pos) {
                 step += newSize;
-                s += srcRowBytes;
+                from += srcRowBytes;
             }
-            if (srcRowBytes > 0) {
-                for (int i = 0; i < srcRowBytes; i++)
-                    d[i] = s[i];
-            }
+            for (int i = 0; i < srcRowBytes; i++)
+                to[i] = from[i];
             pos += oldSize;
-            d += srcRowBytes;
-        } while (pos < n);
+            to += srcRowBytes;
+        }
     } else {
-        do {
+        while (pos < end) {
             while (step < pos) {
                 step += newSize;
-                s += srcRowBytes;
+                from += srcRowBytes;
             }
-            if (srcRowBytes > 0) {
-                for (int i = 0; i < srcRowBytes; i++)
-                    d[i] = s[i];
-            }
+            for (int i = 0; i < srcRowBytes; i++)
+                to[i] = from[i];
             pos += oldSize;
-            d += srcRowBytes;
-        } while (pos < n);
+            to += srcRowBytes;
+        }
     }
 }
 
