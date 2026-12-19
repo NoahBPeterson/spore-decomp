@@ -437,62 +437,6 @@ void __cdecl PromoteHeap(Vec3* heap, s32 size, s32 hole,
 }
 
 // ---------------------------------------------------------------------------
-// @ 0x00c91030
-// Place the fishing hot spot: create/attach the splash effect and the
-// interactable, then register the area with the tribe mode strategy.
-// ---------------------------------------------------------------------------
-void cFishingHotSpot::SetupArea(Vec3* pos, float radius)
-{
-  if (GetCurrentGameMode() != (void*)0x1654c02)
-    return;
-
-  if (mpSplashEffect_28 == 0) {
-    cSplashEffect* noun = (cSplashEffect*)((cGameNounManager*)NounManager())
-                              ->CreateNoun(0x18c88e4);
-    cSplashEffect* old = mpSplashEffect_28;
-    if (noun != old) {
-      if (noun != 0)
-        noun->AddRef();
-      mpSplashEffect_28 = noun;
-      if (old != 0)
-        old->Release();
-    }
-  }
-
-  FUN_00c6f770(mpSplashEffect_28, 0x356eb8a, -1, 0);
-  mpSplashEffect_28->mPlacement_70.SetPosition(pos);
-  mpSplashEffect_28->mVisible_e1 = 1;
-
-  if (mpInteractable_24 == 0) {
-    cInteractable* noun = (cInteractable*)((cGameNounManager*)NounManager())
-                              ->CreateNoun(0x2e72cae);
-    cInteractable* itr = 0;
-    if (noun != 0)
-      itr = (cInteractable*)noun->QueryInterface(0x2e71a5a);
-    cInteractable* old = mpInteractable_24;
-    if (itr != old) {
-      if (itr != 0)
-        itr->AddRef();
-      mpInteractable_24 = itr;
-      if (old != 0)
-        old->Release();
-    }
-  }
-
-  mpInteractable_24->SetAreaData(pos, radius);
-  mpInteractable_24->SetParams(0.0f, *(float*)0x14763b8);
-  mpInteractable_24->AttachEffect(mpSplashEffect_28);
-
-  cTribeModeStrategy* strat = (cTribeModeStrategy*)ModeStrategyInstance();
-  void* target = strat->v6c(0, Vec3(), 0, 0);
-  if (target == 0)
-    return;
-  cTribeModeStrategy* strat2 = (cTribeModeStrategy*)ModeStrategyInstance();
-  void* obj = strat2->v6c(mpSplashEffect_28, *pos, 0, 1);
-  FUN_00cc9740(obj);
-}
-
-// ---------------------------------------------------------------------------
 // @ 0x00c91190
 // Read the anchor position for the given tool kind into *out.
 // ---------------------------------------------------------------------------
@@ -699,3 +643,131 @@ void cTribe::UpgradeHut()
                mSpatial_120.GetPosition(),
                (u32)(SIZE_T)FUN_00ac8fa0(*(u32*)g_158128c, 0x93c8ee8, 5));
 }
+
+// ---------------------------------------------------------------------------
+// 0x00c91030: the same code as 0x00c91030, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00c91030 {
+struct Vector3 {
+    float x, y, z;
+    Vector3(const Vector3& v) : x(v.x), y(v.y), z(v.z) {}
+};
+template <class T> struct RefPtr {
+    T* mpObject;
+    operator T*() const { return mpObject; }
+    T* operator->() const { return mpObject; }
+    RefPtr& operator=(T* pObject)
+    {
+        if (pObject != mpObject) {
+            T* const pOld = mpObject;
+            if (pObject)
+                pObject->AddRef();
+            mpObject = pObject;
+            if (pOld)
+                pOld->Release();
+        }
+        return *this;
+    }
+};
+struct Spatial {
+    virtual void v00();
+    virtual void v04();
+    virtual void v08();
+    virtual void v0c();
+    virtual void v10();
+    virtual void v14();
+    virtual void v18();
+    virtual void v1c();
+    virtual void v20();
+    virtual void v24();
+    virtual void v28();
+    virtual void v2c();
+    virtual void v30();
+    virtual void v34();
+    virtual void SetPosition(const Vector3& vPosition);             // +0x38
+};
+struct Marker {
+    virtual void AddRef();
+    virtual void Release();
+    char    mData4[0x6c];
+    Spatial mSpatial;               // +0x70
+    char    mData74[0x6d];
+    bool    mbVisible;              // +0xe1
+    void SetModel(unsigned nModel, int nIndex, int nFlags);         // 0x00c6f770
+};
+struct Ring {
+    virtual void AddRef();
+    virtual void Release();
+    void SetArea(const Vector3& vPosition, float fRadius);          // 0x00c3f160
+    void SetFade(float fFrom, float fTo);                           // 0x00c3f1b0
+    void SetOwner(Marker* pMarker); // 0x00c3f2d0
+};
+struct Object {
+    virtual void v00(); virtual void v04(); virtual void v08();
+    virtual void* AsInterface(unsigned nID);                        // +0x0c
+};
+struct ObjectManager { void* CreateObject(int* pType); };                   // 0x00b20c60
+struct Avatar { void MoveTo(Marker* pMarker, Vector3 vPosition, int nParam1, int nParam2); };                   // 0x00cc9740
+struct TribeMode {
+    virtual void v00();
+    virtual void v04();
+    virtual void v08();
+    virtual void v0c();
+    virtual void v10();
+    virtual void v14();
+    virtual void v18();
+    virtual void v1c();
+    virtual void v20();
+    virtual void v24();
+    virtual void v28();
+    virtual void v2c();
+    virtual void v30();
+    virtual void v34();
+    virtual void v38();
+    virtual void v3c();
+    virtual void v40();
+    virtual void v44();
+    virtual void v48();
+    virtual void v4c();
+    virtual void v50();
+    virtual void v54();
+    virtual void v58();
+    virtual void v5c();
+    virtual void v60();
+    virtual void v64();
+    virtual void v68();
+    virtual Avatar* GetAvatar();    // +0x6c
+};
+extern int gMarkerType;             // 0x018c88e4
+int __cdecl GetGameMode();          // 0x00b5b800
+ObjectManager* __cdecl GetObjectManager();                          // 0x00b3d300
+TribeMode* __cdecl GetTribeMode();  // 0x00cd40b0
+struct Tribe {
+    char           mData0[0x24];
+    RefPtr<Ring>   mpRing;          // +0x24
+    RefPtr<Marker> mpMarker;        // +0x28
+    void SetTarget(const Vector3& vPosition, float fRadius);
+};
+
+// @ 0x00c91030
+void Tribe::SetTarget(const Vector3& vPosition, float fRadius)
+{
+    if (GetGameMode() == 0x1654c02) {
+        if (!mpMarker)
+            mpMarker = (Marker*)GetObjectManager()->CreateObject(&gMarkerType);
+        mpMarker->SetModel(0x356eb8a, -1, 0);
+        mpMarker->mSpatial.SetPosition(vPosition);
+        mpMarker->mbVisible = true;
+        if (!mpRing) {
+            ObjectManager* const pManager = GetObjectManager();
+            Object* const pObject = (Object*)pManager->CreateObject((int*)0x2e72cae);
+            mpRing = pObject ? (Ring*)pObject->AsInterface(0x2e71a5a) : 0;
+        }
+        mpRing->SetArea(vPosition, fRadius);
+        mpRing->SetFade(0.0f, 150.0f);
+        mpRing->SetOwner(mpMarker);
+        if (GetTribeMode()->GetAvatar())
+            GetTribeMode()->GetAvatar()->MoveTo(mpMarker, vPosition, 0, 1);
+    }
+}
+}  // namespace port_00c91030
