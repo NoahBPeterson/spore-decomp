@@ -5,3 +5,4 @@ slices/s0087d6d0/s0087d6d0.cpp  ?Locale_SplitField@@YA_NHPA_WPAULocBuf@@_W@Z    
 slices/s0087d6d0/s0087d6d0.cpp  ?Locale_AppendView@@YAXPAULocBuf@@PBUWStrView@@@Z 0087e060  /O2 /MD /Gy /EHsc /TP /GS-
 slices/s0087d6d0/s0087d6d0.cpp  ?Assign@LocBuf@@QAEPAU1@PB_W@Z                  0087e080  /O2 /MD /Gy /EHsc /TP /GS-
 slices/s0087d6d0/s0087d6d0.cpp  ?IsEqual@port_0087d9a0@@YA_NABUString16@1@0@Z  0087d9a0  /O2 /MD /Gy /TP /GS- /Isrc/game/include
+slices/s0087d6d0/s0087d6d0.cpp  ?FindLocale@port_0087da90@@YA_NPAULocale@1@ABUWString@1@@Z  0087da90  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
