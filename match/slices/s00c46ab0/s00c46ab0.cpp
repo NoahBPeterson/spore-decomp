@@ -203,12 +203,6 @@ __thiscall cSPMission::~cSPMission()
 {
 }
 
-// @ 0xc478b0 cSPMission::Update
-void __thiscall cSPMission::Update(int deltaMs)
-{
-    (void)deltaMs;
-}
-
 // @ 0xc472c0 FUN_00c472c0
 bool __thiscall cSPMission::FUN_00c472c0()
 {
@@ -255,3 +249,195 @@ void __thiscall cSPMission::StartCompletedFeedbackTimer()
 }
 
 } // namespace SP
+
+// ---------------------------------------------------------------------------
+// 0x00c478b0: the same code as 0x00c478b0, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00c478b0 {
+extern "C" long _InterlockedExchange(long volatile* pTarget, long nValue);
+#pragma intrinsic(_InterlockedExchange)
+struct MessageData {
+    int      mnParameters[10];      // +0x08
+    unsigned mnType;                // +0x30
+    int      mnData34;
+    MessageData(unsigned nType) : mnType(nType) {}
+};
+struct MessageRefCount {
+    long     mnRefCount;            // +0x04
+    virtual ~MessageRefCount() {}
+    MessageRefCount() { _InterlockedExchange(&mnRefCount, 0); }
+};
+// The data comes first in the list of bases, but the base with the virtual functions is stored first.
+struct Message : MessageData, MessageRefCount {
+    void*    mpSender;              // +0x38
+    int      mnData3c;
+    Message(unsigned nType) : MessageData(nType), mpSender(0) {}
+    ~Message();                     // 0x00421cf0
+};
+struct MessageManager {
+    virtual void v00();
+    virtual void v04();
+    virtual void v08();
+    virtual void v0c();
+    virtual void v10();
+    virtual void Post(unsigned nType, Message* pMessage, int nFlags);                                         // +0x14
+};
+MessageManager* __cdecl GetMessageManager();                        // 0x0067dcc0
+struct Timer {
+    char mData0[0x20];
+    bool IsRunning() const;         // 0x00feba90
+    unsigned __int64 GetElapsed() const;                            // 0x00bc3190
+    void Stop();                    // 0x00bc3110
+};
+struct GameState { char mData0[0x48]; unsigned mnFlags; };
+GameState* __cdecl GetGameState();                                  // 0x00b3d380
+int __cdecl GetGameMode();                                          // 0x01021080
+struct Mission {
+    virtual void v00();
+    virtual void v04();
+    virtual void v08();
+    virtual void v0c();
+    virtual void v10();
+    virtual void v14();
+    virtual void v18();
+    virtual void v1c();
+    virtual void v20();
+    virtual void v24();
+    virtual void v28();
+    virtual void v2c();
+    virtual void v30();
+    virtual void v34();
+    virtual void v38();
+    virtual void v3c();
+    virtual void v40();
+    virtual void v44();
+    virtual void v48();
+    virtual void v4c();
+    virtual void v50();
+    virtual void v54();
+    virtual void v58();
+    virtual void v5c();
+    virtual void v60();
+    virtual void v64();
+    virtual void v68();
+    virtual void v6c();
+    virtual void v70();
+    virtual void v74();
+    virtual void v78();
+    virtual void v7c();
+    virtual void v80();
+    virtual void v84();
+    virtual void v88();
+    virtual void v8c();
+    virtual void v90();
+    virtual void v94();
+    virtual void v98();
+    virtual void OnTimeUp();        // +0x9c
+    virtual void va0();
+    virtual void va4();
+    virtual unsigned GetTimeLimit();                                // +0xa8
+    virtual void vac();
+    virtual void vb0();
+    virtual void vb4();
+    virtual void vb8();
+    virtual void vbc();
+    virtual void vc0();
+    virtual void vc4();
+    virtual void vc8();
+    virtual void vcc();
+    virtual void vd0();
+    virtual void vd4();
+    virtual void vd8();
+    virtual void vdc();
+    virtual void ve0();
+    virtual void ve4();
+    virtual void ve8();
+    virtual void vec();
+    virtual void vf0();
+    virtual void vf4();
+    virtual void vf8();
+    virtual bool IsPaused();        // +0xfc
+    virtual void v100();
+    virtual bool IsTimed();         // +0x104
+    virtual void v108();
+    virtual void v10c();
+    virtual void v110();
+    virtual void v114();
+    virtual void v118();
+    virtual void v11c();
+    virtual void v120();
+    virtual void v124();
+    virtual void v128();
+    virtual void v12c();
+    virtual void v130();
+    virtual void v134();
+    virtual void v138();
+    virtual void v13c();
+    virtual void v140();
+    virtual void v144();
+    virtual void v148();
+    virtual void v14c();
+    virtual void v150();
+    virtual void v154();
+    virtual void v158();
+    virtual void v15c();
+    virtual void v160();
+    virtual void v164();
+    virtual void UpdateActive();    // +0x168
+    virtual void v16c();
+    virtual void v170();
+    virtual void v174();
+    virtual void v178();
+    virtual void v17c();
+    virtual void v180();
+    virtual void v184();
+    virtual void v188();
+    virtual void v18c();
+    virtual void v190();
+    virtual void v194();
+    virtual void v198();
+    virtual void v19c();
+    virtual void SetVisible(bool bVisible);                         // +0x1a0
+    char     mData4[0x34];
+    Timer    mFirstTimer;           // +0x38
+    Timer    mSecondTimer;          // +0x58
+    char     mData78[4];
+    unsigned mnTime;                // +0x7c
+    int      mnData80;
+    int      mnState;               // +0x84
+    char     mData88[0x104];
+    bool     mbHideInSpace;         // +0x18c
+    int Update(int nTime);
+};
+
+// @ 0x00c478b0
+int Mission::Update(int nTime)
+{
+    if (mnState == 3) {
+        if (!IsPaused() && !(GetGameState()->mnFlags & 1) && IsTimed()) {
+            mnTime += nTime;
+            if (GetTimeLimit() > 0 && mnTime >= GetTimeLimit())
+                OnTimeUp();
+        }
+    }
+    if (mnState == 3)
+        UpdateActive();
+    bool bExpired = false;
+    if (mFirstTimer.IsRunning() && mFirstTimer.GetElapsed() > 3000) {
+        mFirstTimer.Stop();
+        bExpired = true;
+    }
+    if (mSecondTimer.IsRunning() && mSecondTimer.GetElapsed() > 3000) {
+        mSecondTimer.Stop();
+        bExpired = true;
+    }
+    if (bExpired) {
+        Message message(0x38cf2fd);
+        message.mnParameters[0] = (int)this;
+        GetMessageManager()->Post(message.mnType, &message, 0);
+    }
+    if (mbHideInSpace && GetGameMode() == 2)
+        SetVisible(false);
+    return mnState;
+}
+}  // namespace port_00c478b0
