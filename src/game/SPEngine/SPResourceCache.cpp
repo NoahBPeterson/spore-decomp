@@ -940,20 +940,49 @@ void* __stdcall FUN_006b08a0(void* a, void* b)
     return 0;
 }
 
-// @ 0x006b0900
-void* LockFreeQueue::Init()
+struct Pair_006b0900 {
+    void* mpPointer;
+    unsigned int mnCounter;
+    Pair_006b0900() {}
+    Pair_006b0900(void* pointer, unsigned int counter) throw();   // 0x0068c1b0
+    void* Read() throw();                                  // 0x0068c140
+};
+struct NodeLink_006b0900 {
+    char mPad[0x18];
+    Pair_006b0900 mNext;
+};
+struct Queue_006b0900;
+struct FreeList_006b0900 {
+    Pair_006b0900 mHead;
+    FreeList_006b0900() : mHead(0, 0) {}
+    ~FreeList_006b0900();
+};
+struct Queue_006b0900 : FreeList_006b0900 {
+    Pair_006b0900 mHead;
+    Pair_006b0900 mTail;
+    Queue_006b0900();
+    Pair_006b0900* Allocate(Pair_006b0900* result, void* value);   // 0x006b0720
+};
+static inline void Finish_006b0900(Pair_006b0900& head)
 {
-    AtomicPair out, loc;
-    mFreeList.Init(0, 0);
-    mHead.Init(0, 0);
-    mTail.Init(0, 0);
-    AtomicPair* pu = AllocNode(&out, 0);
-    mTail = *pu;
-    mHead = *pu;
-    loc.Init(0, 0);
-    LockFreeNode* n = (LockFreeNode*)(int)mHead.Read();
-    n->mNext = loc;
-    return this;
+    const Pair_006b0900 empty(0, 0);
+    ((NodeLink_006b0900*)head.Read())->mNext = empty;
+}
+// @ 0x006b0900
+Queue_006b0900::Queue_006b0900()
+    : mHead(0, 0)
+    , mTail(0, 0)
+{
+    {
+        Pair_006b0900 result;
+        const Pair_006b0900& node = *Allocate(&result, 0);
+        mTail = node;
+        mHead = node;
+    }
+    {
+        const Pair_006b0900 empty(0, 0);
+        ((NodeLink_006b0900*)mHead.Read())->mNext = empty;
+    }
 }
 
 // @ 0x006b0ce0
