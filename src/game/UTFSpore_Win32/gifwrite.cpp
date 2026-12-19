@@ -8,10 +8,14 @@
 void*  __stdcall galloc(int size);              // 0x0087d4a0
 bool   __stdcall gfree(void* p);                 // 0x0087d4c0
 unsigned __stdcall gwrite(void* f, void* buf, unsigned len); // 0x0087d510
-void   __stdcall gseek(void* f, int offset, int origin);     // 0x0087d540
+bool   __stdcall gseek(void* f, __int64 offset);             // 0x0087d540
 long long __stdcall gtell(void* f);              // 0x0087d570
 extern "C" void*         __cdecl   memset(void* dst, int v, size_t n);
 extern "C" void*         __cdecl   memcpy(void* dst, const void* src, size_t n);
+
+struct GifColor {
+    unsigned char Red, Green, Blue;
+};
 
 struct GifFileType {
     int  SWidth;                 // 0x00
@@ -28,9 +32,9 @@ struct GifFileType {
     int  ImageTransparent;       // 0x2c
     int  ImageReserved30;        // 0x30
     int  ImageReserved34;        // 0x34
-    int  Reserved38;             // 0x38
-    void* ImageColorMap;         // 0x3c
-    void* SavedImageColorMap;    // 0x40
+    unsigned FramePos;           // 0x38  stream position of the next frame
+    GifColor* ImageColorMap;     // 0x3c
+    GifColor* SavedImageColorMap; // 0x40
     int  ImageCount;             // 0x44
     void* Private;               // 0x48
 };
@@ -46,17 +50,11 @@ struct EGifPrivate {
     int  MaxCode1;               // 0x1c
     int  CrntCode;               // 0x20
     int  CrntShiftState;         // 0x24
-    int  CrntShiftDWord;         // 0x28
+    unsigned CrntShiftDWord;     // 0x28
     int  PixelCount;             // 0x2c
     void* fd;                    // 0x30
-    union {
-        unsigned char Buf[256];  // 0x34
-        struct {
-            int  Reserved34;
-            int  FrameStartPos;  // 0x38
-        };
-    };
-    void* HashTable;             // 0x134
+    unsigned char Buf[256];      // 0x34
+    unsigned int* HashTable;     // 0x134
     unsigned char Masks[9];      // 0x138
 };
 
@@ -105,29 +103,32 @@ int   __cdecl EGifCloseFile(void* g);                       // 0x0084ceb0
 void* __cdecl EGifOpenFileHandle(void* f);                 // 0x0084d060
 void* __cdecl _InitHashTable(void);                        // 0x0084cfd0
 
-static int gif_bufout(EGifPrivate* p, int c)
+// one byte of the compressed stream, sent out in blocks of up to 255; 0x1000 ends it
+static __forceinline int EGifBufferedOutput(void* fd, unsigned char* buf, int c)
 {
-    if (c == 0x100) {
-        if (p->Buf[0] == 0) {
-            if (gwrite(p->fd, p->Buf, 1) == 0)
-                return 0;
-        } else {
-            if (gwrite(p->fd, p->Buf, p->Buf[0] + 1) == 0)
-                return 0;
-            p->Buf[0] = 0;
-            if (gwrite(p->fd, p->Buf, 1) == 0)
-                return 0;
-        }
+    if (c == 0x1000) {
+        if (buf[0] != 0 && gwrite(fd, buf, buf[0] + 1) == 0)
+            return 0;
+        buf[0] = 0;
+        if (gwrite(fd, buf, 1) == 0)
+            return 0;
     } else {
-        if (p->Buf[0] == 0xff) {
-            if (gwrite(p->fd, p->Buf, 0x100) == 0)
+        if (buf[0] == 255) {
+            if (gwrite(fd, buf, buf[0] + 1) == 0)
                 return 0;
-            p->Buf[0] = 0;
+            buf[0] = 0;
         }
-        p->Buf[0]++;
-        p->Buf[p->Buf[0]] = (unsigned char)c;
+        buf[++buf[0]] = (unsigned char)c;
     }
     return 1;
+}
+
+static __forceinline int EGifPutWord(int word, void* fd)
+{
+    unsigned char c[2];
+    c[0] = (unsigned char)word;
+    c[1] = (unsigned char)(word >> 8);
+    return gwrite(fd, c, 2);
 }
 
 // @ 0x0084cde0
@@ -197,13 +198,13 @@ int __cdecl EGifCloseFile(void* g_)
 int EGifUpdateLSD(void* fd, int pos, int height, int newPos)
 {
     unsigned short buf;
-    gseek(fd, pos, pos >> 31);
+    gseek(fd, pos);
     buf = (unsigned short)height;
     if (gwrite(fd, &buf, 2) == 0)
         return 0;
     if (gwrite(fd, &buf, 2) == 0)
         return 0;
-    gseek(fd, newPos, newPos >> 31);
+    gseek(fd, newPos);
     return 1;
 }
 
@@ -281,49 +282,43 @@ void* __cdecl EGifOpenFileHandle(void* f)
     p->Masks[6] = 0x3f;
     p->Masks[7] = 0x7f;
     p->Masks[8] = 0xff;
-    p->HashTable = _InitHashTable();
+    p->HashTable = (unsigned int*)_InitHashTable();
     return p->HashTable ? g : 0;
 }
 
 // @ 0x0084d140
-int __cdecl EGifPutScreenDesc(GifFileType* g, int width, int height, int colorRes, int aspect, int bpp, void* cmap)
+int __cdecl EGifPutScreenDesc(GifFileType* g, int width, int height, int colorRes, int aspect, int bpp, const GifColor* cmap)
 {
     EGifPrivate* p = (EGifPrivate*)g->Private;
-    if ((p->FileState & 2) != 0 || (p->FileState & 1) == 0)
+    unsigned char buf[3];
+    if (p->FileState & 2)
         return 0;
-    g->SHeight = height;
+    if (!(p->FileState & 1))
+        return 0;
     g->SWidth = width;
+    g->SHeight = height;
     g->SColorResolution = colorRes;
     g->SBackGroundColor = bpp;
     g->AspectByte = aspect;
     if (cmap) {
-        int n = (1 << (bpp & 0x1f)) * 3;
-        void* dst = galloc(n);
-        g->ImageColorMap = dst;
-        memcpy(dst, cmap, n);
+        int size = (1 << bpp) * 3;
+        g->ImageColorMap = (GifColor*)galloc(size);
+        memcpy(g->ImageColorMap, cmap, size);
     }
-    unsigned char buf[4];
-    buf[0] = (unsigned char)width;
-    buf[1] = (unsigned char)(width >> 8);
-    gwrite(p->fd, buf, 2);
-    buf[0] = (unsigned char)height;
-    buf[1] = (unsigned char)(height >> 8);
-    gwrite(p->fd, buf, 2);
-    buf[0] = (unsigned char)(((colorRes - 1) << 4) | (cmap ? 0x80 : 0) | (bpp - 1));
+    EGifPutWord(width, p->fd);
+    EGifPutWord(height, p->fd);
+    buf[0] = (unsigned char)((cmap ? 0x80 : 0) | ((colorRes - 1) << 4) | (bpp - 1));
     buf[1] = (unsigned char)aspect;
     buf[2] = 0;
     gwrite(p->fd, buf, 3);
     if (cmap) {
-        int n = 1 << (bpp & 0x1f);
-        unsigned char* src = (unsigned char*)cmap;
-        for (int i = 0; i < n; i++) {
-            unsigned char c[3];
-            c[0] = src[0];
-            c[1] = src[1];
-            c[2] = src[2];
-            if (gwrite(p->fd, c, 3) == 0)
+        int count = 1 << bpp;
+        for (int i = 0; i < count; i++) {
+            buf[0] = cmap[i].Red;
+            buf[1] = cmap[i].Green;
+            buf[2] = cmap[i].Blue;
+            if (gwrite(p->fd, buf, 3) == 0)
                 return 0;
-            src += 3;
         }
     }
     if (GifPutNetscapeBlock(p->fd) == 0)
@@ -336,30 +331,28 @@ int __cdecl EGifPutScreenDesc(GifFileType* g, int width, int height, int colorRe
 int EGifCompressOutput(EGifPrivate* p, int code)
 {
     int retval = 1;
-    if (code != 0x1000) {
-        p->CrntShiftDWord |= code << (p->CrntShiftState & 0x1f);
-        p->CrntShiftState += p->RunningBits;
-        while (p->CrntShiftState > 7) {
-            if (gif_bufout(p, p->CrntShiftDWord & 0xff) == 0)
-                retval = 0;
-            p->CrntShiftDWord >>= 8;
-            p->CrntShiftState -= 8;
-        }
-    } else {
+    if (code == 0x1000) {
         while (p->CrntShiftState > 0) {
-            if (gif_bufout(p, p->CrntShiftDWord & 0xff) == 0)
+            if (EGifBufferedOutput(p->fd, p->Buf, p->CrntShiftDWord & 0xff) == 0)
                 retval = 0;
             p->CrntShiftDWord >>= 8;
             p->CrntShiftState -= 8;
         }
         p->CrntShiftState = 0;
-        if (gif_bufout(p, 0x100) == 0)
+        if (EGifBufferedOutput(p->fd, p->Buf, 0x1000) == 0)
             retval = 0;
+    } else {
+        p->CrntShiftDWord |= code << p->CrntShiftState;
+        p->CrntShiftState += p->RunningBits;
+        while (p->CrntShiftState >= 8) {
+            if (EGifBufferedOutput(p->fd, p->Buf, p->CrntShiftDWord & 0xff) == 0)
+                retval = 0;
+            p->CrntShiftDWord >>= 8;
+            p->CrntShiftState -= 8;
+        }
     }
-    if (p->RunningCode >= p->MaxCode1 && code <= 0xfff) {
-        p->RunningBits++;
-        p->MaxCode1 = 1 << p->RunningBits;
-    }
+    if (p->RunningCode >= p->MaxCode1 && code <= 0xfff)
+        p->MaxCode1 = 1 << ++p->RunningBits;
     return retval;
 }
 
@@ -378,7 +371,7 @@ int __stdcall GIF_wopen(GIFWriteInfo** ppInfo, void* f, int p3, int p4)
         ok = 1;
         info->file = (GIFWriteFile*)galloc(sizeof(GIFWriteFile));
         info->file->egif = (GifFileType*)EGifOpenFileHandle(info->fd);
-        info->file->egif->Reserved38 = gtell(info->fd);
+        info->file->egif->FramePos = gtell(info->fd);
         info->file->width = gtell(info->fd);
         info->file->maxWidth = 0;
         info->file->maxHeight = 0;
@@ -489,7 +482,7 @@ int __cdecl EGifPutImageDesc(GifFileType* g, int left, int top, int width, int h
         if (g->SavedImageColorMap)
             gfree(g->SavedImageColorMap);
         void* dst = galloc(n);
-        g->SavedImageColorMap = dst;
+        g->SavedImageColorMap = (GifColor*)dst;
         memcpy(dst, cmap, n);
     }
     unsigned char b = 0x2c;
@@ -547,7 +540,7 @@ bool __stdcall GIF_write(GIFWriteInfo* info, GIFImageDesc* desc, const unsigned 
 
     if (info->frameIndex == -1) {
         priv->PixelCount = -1;
-        gseek(info->fd, priv->FrameStartPos, 0);
+        gseek(info->fd, (unsigned)g->FramePos);
         unsigned char pal[0x300];
         memset(pal, 0, 0x300);
         int n = desc->paletteCount;
@@ -564,14 +557,14 @@ bool __stdcall GIF_write(GIFWriteInfo* info, GIFImageDesc* desc, const unsigned 
         if (EGifPutScreenDesc(g, desc->width, desc->height,
                               desc->colorRes,
                               (priv->PixelCount < 0) ? 0 : priv->PixelCount,
-                              desc->colorRes, pal) == 0)
+                              desc->colorRes, (const GifColor*)pal) == 0)
             ok = false;
         wf->maxHeight = desc->height;
         wf->maxWidth = desc->width;
-        priv->FrameStartPos = gtell(info->fd);
+        g->FramePos = gtell(info->fd);
     }
 
-    gseek(info->fd, priv->FrameStartPos, 0);
+    gseek(info->fd, (unsigned)g->FramePos);
     int transparent = priv->PixelCount;
     float fdelay = desc->fps;
     int delay = 10;
@@ -637,7 +630,7 @@ bool __stdcall GIF_write(GIFWriteInfo* info, GIFImageDesc* desc, const unsigned 
         rows++;
     }
     gfree(line);
-    priv->FrameStartPos = gtell(info->fd);
+    g->FramePos = gtell(info->fd);
     info->frameIndex = info->frameIndex + 1;
     return ok;
 }
