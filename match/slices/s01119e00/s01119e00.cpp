@@ -105,7 +105,7 @@ public:
 	hkArray() : m_data(0), m_size(0), m_capacityAndFlags(DONT_DEALLOCATE_FLAG) {}
 	hkArray(T* buffer, int size, int capacity)
 		: m_data(buffer), m_size(size), m_capacityAndFlags(capacity | DONT_DEALLOCATE_FLAG) {}
-	~hkArray()
+	__forceinline ~hkArray()
 	{
 		if ((m_capacityAndFlags & DONT_DEALLOCATE_FLAG) == 0)
 			hkThreadMemory::getInstance().deallocateChunk(m_data, getCapacity() * (int)sizeof(T), HK_MEMORY_CLASS_ARRAY);
@@ -376,40 +376,69 @@ hkBool hkGeomConvexHullBuilder::buildPlaneEquations(const hkGeomConvexHullTolera
 // ---------------------------------------------------------------------------
 // 0x0111A0F0 -- removeUnusedVertices
 // ---------------------------------------------------------------------------
+template <class T>
+class hkLocalArray
+{
+public:
+	T*  m_data;
+	int m_size;
+	int m_capacityAndFlags;
+	T*  m_localMemory;
+
+	__forceinline hkLocalArray(int size)
+	{
+		m_localMemory = (T*)hkThreadMemory::getInstance().allocateStack(size * (int)sizeof(T));
+		m_data = m_localMemory;
+		m_capacityAndFlags = size | (int)0x80000000;
+	}
+	__forceinline ~hkLocalArray()
+	{
+		hkThreadMemory::getInstance().deallocateStack(m_localMemory);
+		if ((m_capacityAndFlags & 0x80000000) == 0)
+			hkThreadMemory::getInstance().deallocateChunk(m_data, (m_capacityAndFlags & 0x3FFFFFFF) * (int)sizeof(T), HK_MEMORY_CLASS_ARRAY);
+	}
+	__forceinline T& operator[](int i) { return m_data[i]; }
+};
+
+static __forceinline void CopyVertex(const hkVector4& in, hkVector4& out)
+{
+	out.x = in.x;
+	out.y = in.y;
+	out.z = in.z;
+	out.w = in.w;
+}
+
 // @ 0x0111a0f0
 void hkGeomConvexHullBuilder::removeUnusedVertices(hkGeomHull& hull, hkArray<hkVector4>& usedVertices)
 {
-	int i;
-	for (i = 0; i < hull.m_edges.m_size; i++)
-		usedVertices.m_data[hull.m_edges.m_data[i].m_vertex].w = 1073741824.0f;
+	for (int i = 0; i < hull.m_edges.m_size; i++)
+		usedVertices[hull.m_edges[i].m_vertex].w = 2.0f;
 
-	int* used = (int*)hkThreadMemory::getInstance().allocateStack(usedVertices.m_size * 4 + 16);
-
+	{
+		hkLocalArray<int> remap(usedVertices.m_size);
 	int numUsed = 0;
 	for (int j = 0; j < usedVertices.m_size; j++)
 	{
-		if (usedVertices.m_data[j].w == 1073741824.0f)
+		const hkVector4& vertex = usedVertices[j];
+		if (*(const int*)&vertex.w == 0x40000000)
 		{
-			usedVertices.m_data[numUsed] = usedVertices.m_data[j];
-			used[j] = numUsed;
-			numUsed++;
+			CopyVertex(vertex, usedVertices[numUsed]);
+			remap[j] = numUsed++;
 		}
 		else
 		{
-			used[j] = -1;
+			remap[j] = -1;
 		}
 	}
-
-	usedVertices.reserveFor(numUsed);
-	usedVertices.m_size = numUsed;
-
+	usedVertices.setSize(numUsed);
 	for (int k = 0; k < hull.m_edges.m_size; k++)
-		hull.m_edges.m_data[k].m_vertex = (uint16_t)used[hull.m_edges.m_data[k].m_vertex];
-
-	hkThreadMemory::getInstance().deallocateStack(used);
-
+	{
+		hkGeomEdge& edge = hull.m_edges[k];
+		edge.m_vertex = (uint16_t)remap[edge.m_vertex];
+	}
+	}
 	for (int m = 0; m < hull.m_edges.m_size; m++)
-		usedVertices.m_data[hull.m_edges.m_data[m].m_vertex].w = 0.0f;
+		usedVertices[hull.m_edges[m].m_vertex].w = 0.0f;
 }
 
 // ---------------------------------------------------------------------------
@@ -543,44 +572,38 @@ void hkGeomConvexHullBuilder::stitchHulls(hkGeomHull& hullA, hkGeomHull& hullB, 
 // ---------------------------------------------------------------------------
 // 0x0111A700 -- removeCoPlanarNeighbours
 // ---------------------------------------------------------------------------
+template <class T, int N>
+class hkInplaceArray : public hkArray<T>
+{
+public:
+	T m_storage[N];
+	__forceinline hkInplaceArray() : hkArray<T>(m_storage, 0, N) {}
+	__forceinline ~hkInplaceArray() {}
+};
+
 // @ 0x0111a700
 void hkGeomConvexHullBuilder::removeCoPlanarNeighbours(const hkGeomConvexHullTolerances& tolerances, hkGeomHull& hull,
 	const hkVector4& normal, const hkGeomEdge* edge, const hkVector4* a, const hkVector4* b,
 	hkArray<WeightedNeighbour>& neighbours)
 {
+	const hkVector4* const vertices = hull.m_vertices;
 	const float tolerance = tolerances.m_weldTolerance;
-
-	if (neighbours.m_size > 1 && ((*(const float*)&neighbours.m_data[0].m_data[1]) - normal.x) < tolerance)
+	if (neighbours.m_size > 1 && *(float*)&neighbours[1].m_data[1] - *(float*)&neighbours[0].m_data[1] < tolerance)
 	{
-		const float baseY = *(const float*)&neighbours.m_data[0].m_data[1];
-
-		hkArray<WeightedNeighbour> candidates;
-		WeightedNeighbour stackBuf[128];
-		candidates.m_data = stackBuf;
-		candidates.m_size = 0;
-		candidates.m_capacityAndFlags = (int)0x80000040;
-
+		hkInplaceArray<WeightedNeighbour, 64> candidates;
+		const float weight = *(float*)&neighbours[0].m_data[1];
 		for (int i = 0; i < neighbours.m_size; i++)
 		{
-			const float y = *(const float*)&neighbours.m_data[i].m_data[1];
-			if (tolerance < y - baseY)
+			const WeightedNeighbour& neighbour = neighbours[i];
+			if (*(const float*)&neighbour.m_data[1] - weight > tolerance)
 				break;
-			candidates.pushBack(neighbours.m_data[i]);
+			candidates.pushBack(neighbour);
 		}
 
-		calculateNewNeighbours(hull.m_vertices, tolerances, baseY, normal, edge, a, b, candidates);
-
-		neighbours.m_data[0].m_data[0] = candidates.m_data[0].m_data[0];
-		neighbours.m_data[0].m_data[1] = candidates.m_data[0].m_data[1];
-		*(float*)&neighbours.m_data[0].m_data[1] = baseY;
-
-		if (neighbours.getCapacity() < 1)
-			hkArrayUtil::_reserveExactly(&neighbours, 1, 8);
-		neighbours.m_size = 1;
-
-		if ((candidates.m_capacityAndFlags & 0x80000000) == 0)
-			hkThreadMemory::getInstance().deallocateChunk(candidates.m_data,
-				candidates.getCapacity() * 8, HK_MEMORY_CLASS_ARRAY);
+		calculateNewNeighbours(vertices, tolerances, weight, normal, edge, a, b, candidates);
+		neighbours[0] = candidates[0];
+		*(float*)&neighbours[0].m_data[1] = weight;
+		neighbours.setSize(1);
 	}
 }
 
@@ -597,34 +620,21 @@ void hkGeomConvexHullBuilder::validateNeighbours(const hkGeomConvexHullTolerance
 	if (neighboursB.m_size != 1)
 		return;
 
-	const hkGeomEdge* ref = line->m_edgeA;
-	if (line->m_lastLine != NULL && lastVertex != 0xffff && line->m_lastLine->m_edgeA->m_vertex == lastVertex)
-		ref = line->m_edgeB;
+	const hkGeomEdge* edge = line->m_edgeA;
+	if (line->m_lastLine && lastVertex != 0xffff && line->m_lastLine->m_edgeB->m_vertex == lastVertex)
+		edge = line->m_edgeB;
 
-	float ya = *(const float*)&neighboursA.m_data[0].m_data[1];
-	float yb = *(const float*)&neighboursB.m_data[0].m_data[1];
-
-	if (fabsf(ya - yb) < tolerances.m_weldTolerance)
+	if (fabsf(*(float*)&neighboursA[0].m_data[1] - *(float*)&neighboursB[0].m_data[1]) < tolerances.m_weldTolerance)
 	{
-		WeightedNeighbour tmpBuf[2];
-		tmpBuf[0] = neighboursA.m_data[0];
-		tmpBuf[1] = neighboursB.m_data[0];
-
-		hkArray<WeightedNeighbour> tmp;
-		tmp.m_data = tmpBuf;
-		tmp.m_size = 2;
-		tmp.m_capacityAndFlags = (int)0x80000002;
-
-		calculateNewNeighbours(vertices, tolerances, yb, normal, ref, a, b, tmp);
-
-		WeightedNeighbour* pick = &neighboursA.m_data[0];
-		if (tmp.m_data[0].m_data[0] != neighboursA.m_data[0].m_data[0])
-			pick = &neighboursB.m_data[0];
-
-		*(float*)&pick->m_data[1] = *(float*)&pick->m_data[1] * 0.5f;
-
-		if ((tmp.m_capacityAndFlags & 0x80000000) == 0)
-			hkThreadMemory::getInstance().deallocateChunk(tmp.m_data, tmp.getCapacity() * 8, HK_MEMORY_CLASS_ARRAY);
+		hkInplaceArray<WeightedNeighbour, 2> merged;
+		const float weightB = *(float*)&neighboursB[0].m_data[1];
+		merged.m_data[merged.m_size++] = neighboursA[0];
+		merged.m_data[merged.m_size++] = neighboursB[0];
+		calculateNewNeighbours(vertices, tolerances, weightB, normal, edge, a, b, merged);
+		WeightedNeighbour* picked = &neighboursA[0];
+		if (merged[0].m_data[0] != neighboursA[0].m_data[0])
+			picked = &neighboursB[0];
+		*(float*)&picked->m_data[1] = *(float*)&picked->m_data[1] * 0.5f;
 	}
 }
 
@@ -634,78 +644,40 @@ void hkGeomConvexHullBuilder::validateNeighbours(const hkGeomConvexHullTolerance
 // @ 0x0111a9e0
 hkBool hkGeomConvexHullBuilder::isValidEdgeCheck(hkGeomHull& hull, hkGeomEdge* edge, int flag)
 {
-	const hkGeomEdge* base = hull.m_edges.m_data;
-
-	hkGeomEdge* stackBuf[128];
-	hkArray<hkGeomEdge*> stack;
-	stack.m_data = stackBuf;
-	stack.m_size = 1;
-	stack.m_capacityAndFlags = (int)0x80000080;
-	stack.m_data[0] = edge;
-
-	hkBool result;
-	for (;;)
+	hkGeomEdge* const edges = hull.m_edges.m_data;
+	hkInplaceArray<hkGeomEdge*, 128> pending;
+	pending.pushBack(edge);
+	do
 	{
-		hkGeomEdge* e = stack.m_data[--stack.m_size];
-		hkGeomEdge* cur = e;
-		for (;;)
+		hkGeomEdge* const start = pending[pending.m_size - 1];
+		pending.m_size--;
+		hkGeomEdge* current = start;
+		do
 		{
-			cur = (hkGeomEdge*)((const char*)base + (int)cur->m_next * 8);
-			switch (cur->m_flag)
+			current = &edges[current->m_next];
+			switch (current->m_flag)
 			{
 			case 1:
 			case 3:
-				if ((int)cur->m_flag != flag)
-				{
-					result.m_bool = 0;
-					goto done;
-				}
+				if (current->m_flag != flag)
+					return false;
 				break;
 			case 2:
 				if (flag == 3)
-				{
-					if (cur->m_flag != 3)
-					{
-						result.m_bool = 0;
-						goto done;
-					}
-					break;
-				}
-				break;
-			default:
+					continue;
 				break;
 			}
-			cur->m_flag = (uint16_t)flag;
-			if (cur == e)
-				break;
-		}
-		/* twin walk */
-		hkGeomEdge* t = (hkGeomEdge*)((const char*)base + (int)e->m_next * 8);
-		hkGeomEdge* tEnd = t;
+			current->m_flag = (uint16_t)flag;
+		} while (current != start);
+
+		hkGeomEdge* walk = start;
 		do
 		{
-			hkGeomEdge* twin = (hkGeomEdge*)((const char*)base + (int)t->m_twin * 8);
-			t = (hkGeomEdge*)((const char*)base + (int)t->m_next * 8);
+			walk = &edges[walk->m_next];
+			hkGeomEdge* const twin = &edges[walk->m_twin];
 			if (twin->m_flag == 0)
-			{
-				if (stack.m_size == stack.getCapacity())
-					hkArrayUtil::_reserveMore(&stack, 4);
-				((hkGeomEdge**)stack.m_data)[stack.m_size] = twin;
-				stack.m_size++;
-			}
-		} while (t != tEnd);
-
-		if (stack.m_size == 0)
-		{
-			result.m_bool = 1;
-			if ((stack.m_capacityAndFlags & 0x80000000) == 0)
-				hkThreadMemory::getInstance().deallocateChunk(stack.m_data, stack.getCapacity() * 4, HK_MEMORY_CLASS_ARRAY);
-			return result;
-		}
-	}
-
-done:
-	if ((stack.m_capacityAndFlags & 0x80000000) == 0)
-		hkThreadMemory::getInstance().deallocateChunk(stack.m_data, stack.getCapacity() * 4, HK_MEMORY_CLASS_ARRAY);
-	return result;
+				pending.pushBack(twin);
+		} while (walk != start);
+	} while (pending.m_size != 0);
+	return true;
 }

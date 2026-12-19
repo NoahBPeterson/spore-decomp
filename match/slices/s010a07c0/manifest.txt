@@ -16,3 +16,4 @@ slices/s010a07c0/s010a07c0.cpp  ?mergeIslands@hkWorldOperationUtil@@SAXPAVhkWorl
 slices/s010a07c0/s010a07c0.cpp  ?cleanupDirtyIslands@hkWorldOperationUtil@@SAXPAVhkWorld@@@Z  010a07c0  /vc71 /O2 /MD /Gy /TP
 slices/s010a07c0/s010a07c0.cpp  ?removeAttachedActionsFromDynamicIsland@hkWorldOperationUtil@@SAXPAVhkWorld@@PAVhkEntity@@AAV?$hkArray@PAVhkAction@@@@@Z  010a1010  /vc71 /O2 /MD /Gy /TP
 slices/s010a07c0/s010a07c0.cpp  ?addActionsToEntitysIsland@hkWorldOperationUtil@@SAXPAVhkWorld@@PAVhkEntity@@AAV?$hkArray@PAVhkAction@@@@@Z  010a11d0  /vc71 /O2 /MD /Gy /TP
+slices/s010a07c0/s010a07c0.cpp  ?hkSimulation_removeEntity@@YAXPAVhkSimulation@@PAVhkEntity@@@Z  010a08b0  /vc71 /O2 /MD /Gy /TP

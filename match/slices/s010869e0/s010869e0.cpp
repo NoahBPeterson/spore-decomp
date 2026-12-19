@@ -303,12 +303,12 @@ void hkWorld::setCollisionFilter(hkCollisionFilter* filter, hkBool runUpdateFilt
 // ---------------------------------------------------------------------------------------------------------
 // hkRigidMotion(position, rotation) (0x01088500) followed by the vtable store (0x0149DF10 / 0x0149DF90).
 // @ 0x01087010
-hkSphereMotion::hkSphereMotion(const hkVector4& position, const hkQuaternion& rotation)
+__declspec(noinline) hkSphereMotion::hkSphereMotion(const hkVector4& position, const hkQuaternion& rotation)
 	: hkRigidMotion(position, rotation)
 {
 }
 // @ 0x01087030  (the base constructor is hkRigidMotion's directly: the hkSphereMotion constructor is inlined)
-hkStabilizedSphereMotion::hkStabilizedSphereMotion(const hkVector4& position, const hkQuaternion& rotation)
+__declspec(noinline) hkStabilizedSphereMotion::hkStabilizedSphereMotion(const hkVector4& position, const hkQuaternion& rotation)
 	: hkSphereMotion(position, rotation)
 {
 }
@@ -414,6 +414,17 @@ hkRigidBody::~hkRigidBody()
 // Creates the motion object for a rigid body (constructor and hkWorldOperationUtil::replaceMotionObject share it).
 // Parameter roles: the stack arguments in order are the motion type, position, rotation, mass, the local inertia tensor,
 // the local center of mass and the two velocity limits. The two limits are overwritten with 1e6 for keyframed bodies.
+template <typename Motion>
+static __forceinline hkMotion* CreateMotion(const hkVector4& position, const hkQuaternion& rotation)
+{
+	void* const memory = hkMemory::s_instance->allocateChunk(sizeof(Motion), 0x2b);
+	((hkReferencedObject*)memory)->m_memSizeAndFlags = (hkInt16)sizeof(Motion);
+	return new (memory) Motion(position, rotation);
+}
+
+static __forceinline float Max(float a, float b) { return a > b ? a : b; }
+static __forceinline float Min(float a, float b) { return a < b ? a : b; }
+
 // @ 0x01087290
 hkMotion* hkRigidBody_createMotion(hkMotion::MotionType motionType, const hkVector4& position, const hkQuaternion& rotation,
                                    float mass, const hkMatrix3& inertiaTensor, const hkVector4& centerOfMass,
@@ -422,55 +433,53 @@ hkMotion* hkRigidBody_createMotion(hkMotion::MotionType motionType, const hkVect
 	hkMotion* motion;
 	switch (motionType)
 	{
-	case hkMotion::MOTION_DYNAMIC:
-	{
-		float a = inertiaTensor.m_col1.y;
-		float b = inertiaTensor.m_col2.z;
-		float c = inertiaTensor.m_col0.x;
-		float t = (a > b) ? a : b;
-		float maxInertia = (c > t) ? c : t;
-		float t2 = (a < b) ? a : b;
-		float minInertia = (c < t2) ? c : t2;
-		// X87-PRECISION: the scaled maximum stays on the x87 stack for the compare.
-		if ((hkX87Real)minInertia > (hkX87Real)maxInertia * 0.8f)
-			motion = new hkSphereMotion(position, rotation);
-		else if ((hkX87Real)minInertia > (hkX87Real)maxInertia * 0.1f)
-			motion = new hkBoxMotion(position, rotation);
-		else
-			motion = new hkThinBoxMotion(position, rotation);
-		break;
-	}
 	case hkMotion::MOTION_SPHERE_INERTIA:
-		motion = new hkSphereMotion(position, rotation);
-		break;
-	case hkMotion::MOTION_STABILIZED_SPHERE_INERTIA:
-		motion = new hkStabilizedSphereMotion(position, rotation);
+		motion = CreateMotion<hkSphereMotion>(position, rotation);
 		break;
 	case hkMotion::MOTION_BOX_INERTIA:
-		motion = new hkBoxMotion(position, rotation);
-		break;
-	case hkMotion::MOTION_STABILIZED_BOX_INERTIA:
-		motion = new hkStabilizedBoxMotion(position, rotation);
-		break;
-	case hkMotion::MOTION_KEYFRAMED:
-		maxLinearVelocity = 1000000.0f;                    // 0x49742400
-		maxAngularVelocity = 1000000.0f;
-		motion = new hkKeyframedRigidMotion(position, rotation);
+		motion = CreateMotion<hkBoxMotion>(position, rotation);
 		break;
 	case hkMotion::MOTION_THIN_BOX_INERTIA:
-		motion = new hkThinBoxMotion(position, rotation);
+		motion = CreateMotion<hkThinBoxMotion>(position, rotation);
 		break;
-	default:
-		motion = new hkFixedRigidMotion(position, rotation);
+	case hkMotion::MOTION_STABILIZED_SPHERE_INERTIA:
+		motion = CreateMotion<hkStabilizedSphereMotion>(position, rotation);
+		break;
+	case hkMotion::MOTION_STABILIZED_BOX_INERTIA:
+		motion = CreateMotion<hkStabilizedBoxMotion>(position, rotation);
+		break;
+	case hkMotion::MOTION_DYNAMIC:
+	{
+		const float xx = inertiaTensor.m_col0.x;
+		const float yy = inertiaTensor.m_col1.y;
+		const float zz = inertiaTensor.m_col2.z;
+		const float largest = Max(xx, Max(yy, zz));
+		const float smallest = Min(xx, Min(yy, zz));
+		if (smallest > largest * 0.8f)
+			motion = CreateMotion<hkSphereMotion>(position, rotation);
+		else if (smallest > largest * 0.1f)
+			motion = CreateMotion<hkBoxMotion>(position, rotation);
+		else
+			motion = CreateMotion<hkThinBoxMotion>(position, rotation);
 		break;
 	}
+	case hkMotion::MOTION_KEYFRAMED:
+		maxLinearVelocity = 1000000.0f;
+		maxAngularVelocity = 1000000.0f;
+		motion = CreateMotion<hkKeyframedRigidMotion>(position, rotation);
+		break;
+	default:
+		motion = CreateMotion<hkFixedRigidMotion>(position, rotation);
+		break;
+	}
+
 	if (motionType != hkMotion::MOTION_KEYFRAMED)
 	{
 		motion->setInertiaLocal(inertiaTensor);
 		motion->setCenterOfMassInLocal(centerOfMass);
 		motion->setMass(mass);
 	}
-	hkRigidMotion* rigid = static_cast<hkRigidMotion*>(motion);
+	hkRigidMotion* const rigid = static_cast<hkRigidMotion*>(motion);
 	rigid->m_motionState.m_deactivationCounter = 0x14;
 	rigid->m_motionState.m_maxLinearVelocity = maxLinearVelocity;
 	rigid->m_motionState.m_maxAngularVelocity = maxAngularVelocity;

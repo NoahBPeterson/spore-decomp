@@ -1,5 +1,2 @@
 # va  diff-bytes  reason
-010c19a0  539  complete hkConvexVerticesShape::copyVertexData (FourVectors pack + AABB); cl loop unroll/register shape differs
-010c1fe0  384  complete hkConvexVerticesShape constructor from a vertex array + plane array (radius word at +0xc, inlined hkArray reserve through hkThreadMemory::allocateChunk, 4x-unrolled hkVector4 copy, copyVertexData(data, stride, numVertices), returns this in eax); difftest WEAK (202 valid inputs); cl inlines the reserve/TLS sequence and unrolls the copy loop differently
-010c23c0  269  complete hkAlgorithm::quickSortRecursive<hkRootCdPoint>; swap block register allocation differs
 010c25a0  122  complete collision-agent registration sequence; helpers are __thiscall (dispatcher in ecx) and the 37-call order matches, instruction scheduling differs

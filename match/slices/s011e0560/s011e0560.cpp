@@ -266,25 +266,26 @@ struct ArenaTypeInfo { char pad[0x10]; void (*dtor)(int); };
 // @ 0x011e2330
 int __cdecl rw_Arena_DestructNext(void* arena)
 {
-    for (;;) {
-        int n = *(int*)((char*)arena + 0xa8);
-        if (n == 0)
+    ArenaTypeDtorEntry* entry;
+    do
+    {
+        if (*(int*)((char*)arena + 0xa8) == 0)
             return 0;
-        int idx = n - 1;
-        *(int*)((char*)arena + 0xa8) = idx;
-        ArenaTypeDtorEntry* entry = (ArenaTypeDtorEntry*)*(int*)(*(int*)((char*)arena + 0x78) + 0x30) + idx;
-        int type = entry->type;
-        if (type != 0) {
-            ArenaManager mgr;
-            mgr.vftable = PTR_FUN_0140a578;
-            void** data = (((ArenaManagerApi*)&mgr)->*(*(ArenaManagerGetFn*)&FUN_0140a57c))();
-            mgr.vftable = PTR_FUN_0140a578;
-            ArenaTypeInfo* info = (ArenaTypeInfo*)((ArenaTypeRegistryApi*)*data)->FUN_011eb0a0(type);
-            if (info->dtor)
-                info->dtor(entry->object);
-            return 1;
-        }
+        --*(int*)((char*)arena + 0xa8);
+        entry = *(ArenaTypeDtorEntry**)(*(char**)((char*)arena + 0x78) + 0x30) + *(int*)((char*)arena + 0xa8);
+    } while (entry->type == 0);
+    const int type = entry->type;
+    void** data;
+    {
+        ArenaManager mgr;
+        mgr.vftable = PTR_FUN_0140a578;
+        data = (((ArenaManagerApi*)&mgr)->*(*(ArenaManagerGetFn*)&FUN_0140a57c))();
+        mgr.vftable = PTR_FUN_0140a578;
     }
+    ArenaTypeInfo* info = (ArenaTypeInfo*)((ArenaTypeRegistryApi*)*data)->FUN_011eb0a0(type);
+    if (info->dtor)
+        info->dtor(entry->object);
+    return 1;
 }
 
 // @ 0x011e2500
@@ -574,13 +575,11 @@ struct ArenaStream {
     StreamTotal total;  // +0xc0
 };
 
+struct ResourceSizes { uint32_t value[4]; };
 struct ExportedObject {
     uint32_t field00;   // +0x00
     uint32_t field04;   // +0x04
-    uint32_t info0;     // +0x08
-    uint32_t info1;     // +0x0c
-    uint32_t info2;     // +0x10
-    uint32_t info3;     // +0x14
+    ResourceSizes info; // +0x08
     Blob32 tail;        // +0x18
 };
 
@@ -629,28 +628,32 @@ void Arena::WriteDictionary(Arena* self, ArenaStream* stream)
 // @ 0x011e28e0  Arena::GetExportedObjectByIndex
 int Arena::GetExportedObjectByIndex(unsigned index, ExportedObject* out)
 {
-    if (index >= this->numUsed)
-        return 0;
+    if (index < numUsed)
+    {
+        const ArenaDictEntry* const entry = &dictionary[index];
+        const int typeId = (int)entry->typeId;
+        ArenaManager mgr;
+        mgr.vftable = PTR_FUN_0140a578;
+        void** data = (((ArenaManagerApi*)&mgr)->*(*(ArenaManagerGetFn*)&FUN_0140a57c))();
+        mgr.vftable = PTR_FUN_0140a578;
+        ArenaTypeEntry* type = (ArenaTypeEntry*)((ArenaTypeRegistryApi*)*data)->FUN_011eb0a0(typeId);
 
-    ArenaDictEntry* entry = &this->dictionary[index];
-    uint32_t typeId = entry->typeId;
-    int local[8];
-    ArenaManager mgr;
-    mgr.vftable = PTR_FUN_0140a578;
-    void** data = (((ArenaManagerApi*)&mgr)->*(*(ArenaManagerGetFn*)&FUN_0140a57c))();
-    mgr.vftable = PTR_FUN_0140a578;
-    ArenaTypeEntry* type = (ArenaTypeEntry*)((ArenaTypeRegistryApi*)*data)->FUN_011eb0a0((int)typeId);
-
-    out->field04 = entry->data;
-    uint32_t* first = (uint32_t*)FUN_011eb5a0(local, entry, this->dictionary);
-    out->info0 = first[0];
-    out->info1 = first[1];
-    out->info2 = first[2];
-    out->info3 = first[3];
-    void* second = FUN_011eb790(local, entry, this->dictionary);
-    out->tail = *(Blob32*)second;
-    out->field00 = type ? (uint32_t)type->typeId : 0;
-    return 1;
+        out->field04 = entry->data;
+        {
+            ResourceSizes sizes;
+            out->info = *(const ResourceSizes*)FUN_011eb5a0(&sizes, &dictionary[index], dictionary);
+        }
+        {
+            Blob32 tail;
+            out->tail = *(const Blob32*)FUN_011eb790(&tail, &dictionary[index], dictionary);
+        }
+        if (type)
+            out->field00 = (uint32_t)type->typeId;
+        else
+            out->field00 = 0;
+        return 1;
+    }
+    return 0;
 }
 
 // ---------------------------------------------------------------------------

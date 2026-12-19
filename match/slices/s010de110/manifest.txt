@@ -8,3 +8,4 @@ slices/s010de110/s010de110.cpp  ?getPenetrations@hkListAgent@@UAEXABVhkCdBody@@0
 slices/s010de110/s010de110.cpp  ?getPenetrationsDefault@hkListAgent@@QAEXABVhkCdBody@@0ABVhkCollisionInput@@PAX@Z  010defc0  /vc71 /O2 /MD /Gy /TP
 slices/s010de110/s010de110.cpp  ?getClosestPointsDefault@hkListAgent@@QAEXABVhkCdBody@@0ABVhkCollisionInput@@PAX@Z  010df000  /vc71 /O2 /MD /Gy /TP
 slices/s010de110/s010de110.cpp  ?createListAAgent@hkListAgent@@SAPAVhkCollisionAgentV@@ABVhkCdBody@@0ABVhkCollisionInput@@PAUhkContactMgr@@@Z  010df0c0  /vc71 /O2 /MD /Gy /TP
+slices/s010de110/s010de110.cpp  ?updateShapeCollectionFilter@hkListAgent@@UAEXABVhkCdBody@@0ABVhkCollisionInput@@@Z  010de890  /vc71 /O2 /MD /Gy /TP

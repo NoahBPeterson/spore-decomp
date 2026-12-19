@@ -4,3 +4,4 @@ slices/s011eec00/s011eec00.cpp  ?D3D9AddToUnmanagedList@Raster@@QAEXXZ  011ef710
 slices/s011eec00/s011eec00.cpp  ?D3D9RemoveFromUnmanagedList@Raster@@QBEXXZ  011efb20  /O2 /MD /Gy /TP /arch:SSE /GS-
 slices/s011eec00/s011eec00.cpp  ?Unlock@Raster@@QAEPAU1@AAULocked@@@Z  011ef880  /vc71 /O2 /MD /Gy /TP /arch:SSE
 slices/s011eec00/s011eec00.cpp  ?D3D9ReleaseResources@Raster@@SAXXZ  011efa70  /vc71 /O2 /MD /Gy /EHsc /TP
+slices/s011eec00/s011eec00.cpp  ?FormatGetDepth@Raster@@SAEH@Z  011ef910  /vc71 /O2 /MD /Gy /TP

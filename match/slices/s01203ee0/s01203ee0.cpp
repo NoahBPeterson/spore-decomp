@@ -310,30 +310,48 @@ int Tree::m01204380(unsigned* out)
     return 1;
 }
 
+struct HitEntry
+{
+    float m_x;
+    float m_y;
+    float m_t;
+    float m_limit;
+};
+struct HitList
+{
+    char m_pad[0x50];
+    HitEntry m_entries[32];
+    unsigned int m_count;                                                        // +0x250
+};
+
+static __forceinline int AsInt(float value)
+{
+    return *(const int*)&value;
+}
+
+// The smaller of two floats, picked by the sign of their difference.
+static __forceinline float MinBySign(const float& a, const float& b)
+{
+    const int mask = AsInt(a - b) >> 31;
+    const int bits = (AsInt(b) & ~mask) | (AsInt(a) & mask);
+    return *(const float*)&bits;
+}
+
 // @ 0x01204420
 void Tree::m01204420(float p)
 {
-    char* t = (char*)this;
-    int n = 0;
-    if (*(int*)(t + 0x250) == 0) {
-        *(int*)(t + 0x250) = 0;
-        return;
-    }
-    const float* src = (const float*)(t + 0x50);
-    float* dst = (float*)(t + 0x5c);
-    for (unsigned i = 0; i < *(unsigned*)(t + 0x250); i++) {
-        if (src[2] <= p) {
-            dst[-3] = src[0];
-            dst[-2] = src[1];
-            dst[-1] = src[2];
-            dst[0] = src[3];
-            dst[0] = SignMaskMin(dst[0], p);
+    HitList* const list = (HitList*)this;
+    unsigned int n = 0;
+    for (unsigned int i = 0; i < list->m_count; i++)
+    {
+        if (list->m_entries[i].m_t <= p)
+        {
+            list->m_entries[n] = list->m_entries[i];
+            list->m_entries[n].m_limit = MinBySign(list->m_entries[n].m_limit, p);
             n++;
-            dst += 4;
         }
-        src += 4;
     }
-    *(int*)(t + 0x250) = n;
+    list->m_count = n;
 }
 
 // =======================================================================================

@@ -1,4 +1,4 @@
 # va  diff-bytes  reason
 01080540 129 havok-equivalent
-01080ef0 461 setMul: volatile destination reads force the real x87 translation adds and the float rounding at the destination (and keep &A in eax); equiv PASS 400/100%
+01080ef0 461 regalloc: (2026-12-19) 134 diff lines left. Earlier: setMul: volatile destination reads force the real x87 translation adds and the float rounding at the destination (and keep &A in eax); equiv PASS 400/100%
 010810f0 446 havok-equivalent

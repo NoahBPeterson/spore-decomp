@@ -211,36 +211,50 @@ hkMoppBvTreeShape::~hkMoppBvTreeShape()
     m_code->removeReference();
 }
 
+struct __declspec(align(16)) MoppAabb { hkVector4 m_min, m_max; };
+
+static __forceinline MoppAabb GetBounds(const hkMoppCode& code)
+{
+    const hkVector4 offset = (const hkVector4&)code.m_info;
+    const float extent = 16777216.0f / code.m_info.m_w;
+    MoppAabb box;
+    box.m_min.m_x = offset.m_x;
+    box.m_min.m_y = offset.m_y;
+    box.m_min.m_z = offset.m_z;
+    box.m_min.m_w = offset.m_w;
+    box.m_max.m_x = offset.m_x + extent;
+    box.m_max.m_y = offset.m_y + extent;
+    box.m_max.m_z = offset.m_z + extent;
+    box.m_max.m_w = offset.m_w;
+    return box;
+}
+
+static __forceinline void SetMax4(hkVector4& out, const hkVector4& v)
+{
+    out.m_x = out.m_x > v.m_x ? out.m_x : v.m_x;
+    out.m_y = out.m_y > v.m_y ? out.m_y : v.m_y;
+    out.m_z = out.m_z > v.m_z ? out.m_z : v.m_z;
+    out.m_w = out.m_w > v.m_w ? out.m_w : v.m_w;
+}
+
+static __forceinline void SetMin4(hkVector4& out, const hkVector4& v)
+{
+    out.m_x = out.m_x < v.m_x ? out.m_x : v.m_x;
+    out.m_y = out.m_y < v.m_y ? out.m_y : v.m_y;
+    out.m_z = out.m_z < v.m_z ? out.m_z : v.m_z;
+    out.m_w = out.m_w < v.m_w ? out.m_w : v.m_w;
+}
+
 // @ 0x010c81d0
 void hkMoppBvTreeShape::queryAabb(const hkAabb& aabb, hkArray<uint32_t>& hits) const
 {
-    hkMoppCode* code = m_code;
-
-    float ox = code->m_info.m_x, oy = code->m_info.m_y, oz = code->m_info.m_z, ow = code->m_info.m_w;
-    // X87-PRECISION: the quotient 2^24 / scale stays unrounded in st(0) and is added to each
-    // offset component, rounding only at the fstp to float.
-    double q = 16777216.0 / (double)code->m_info.m_w;       // 2^24 const @ 0x014a3fa4
-
-    hkAabb box;
-    box.m_min.m_x = ox; box.m_min.m_y = oy; box.m_min.m_z = oz; box.m_min.m_w = ow;
-    box.m_max.m_x = (float)((double)ox + q);
-    box.m_max.m_y = (float)((double)oy + q);
-    box.m_max.m_z = (float)((double)oz + q);
-    box.m_max.m_w = ow;
-
-    // Clamp to the query box. First four: keep own value only if strictly greater (fcomp +
-    // test ah,0x41); last four: keep own value only if not less (test ah,5 / jnp).
-    if (!(box.m_min.m_x > aabb.m_min.m_x)) box.m_min.m_x = aabb.m_min.m_x;
-    if (!(box.m_min.m_y > aabb.m_min.m_y)) box.m_min.m_y = aabb.m_min.m_y;
-    if (!(box.m_min.m_z > aabb.m_min.m_z)) box.m_min.m_z = aabb.m_min.m_z;
-    if (!(box.m_min.m_w > aabb.m_min.m_w)) box.m_min.m_w = aabb.m_min.m_w;
-    if (!(box.m_max.m_x < aabb.m_max.m_x)) box.m_max.m_x = aabb.m_max.m_x;
-    if (!(box.m_max.m_y < aabb.m_max.m_y)) box.m_max.m_y = aabb.m_max.m_y;
-    if (!(box.m_max.m_z < aabb.m_max.m_z)) box.m_max.m_z = aabb.m_max.m_z;
-    if (!(box.m_max.m_w < aabb.m_max.m_w)) box.m_max.m_w = aabb.m_max.m_w;
+    hkMoppCode* const code = m_code;
+    MoppAabb box = GetBounds(*code);
+    SetMax4(box.m_min, aabb.m_min);
+    SetMin4(box.m_max, aabb.m_max);
 
     hkMoppObbVirtualMachine vm;
-    vm.queryAabb(code, box, &hits);
+    vm.queryAabb(code, (const hkAabb&)box, &hits);
 }
 
 // @ 0x010c8320

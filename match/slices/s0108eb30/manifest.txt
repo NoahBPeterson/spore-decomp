@@ -5,3 +5,4 @@ slices/s0108eb30/s0108eb30.cpp  ?getRuntimeInfo@hkStiffSpringConstraintData@@UBE
 slices/s0108eb30/s0108eb30.cpp  ?isValid@hkStiffSpringConstraintData@@UBE?AVhkBool@@XZ  0108f900  /vc71 /O2 /MD /Gy /TP /fp:fast
 slices/s0108eb30/s0108eb30.cpp  ?getConstraintInfo@hkStiffSpringChainData@@UBEXAAUhkConstraintInfo@@@Z  0108faa0  /vc71 /O2 /MD /Gy /TP /fp:fast
 slices/s0108eb30/s0108eb30.cpp  ?getRuntimeInfo@hkStiffSpringChainData@@UBEXVhkBool@@AAURuntimeInfo@@@Z  0108fae0  /vc71 /O2 /MD /Gy /TP /fp:fast
+slices/s0108eb30/s0108eb30.cpp  ?buildJacobian@hkStiffSpringConstraintData@@UAEXABVhkConstraintQueryIn@@AAVhkConstraintQueryOut@@@Z  0108f950  /vc71 /O2 /MD /Gy /TP

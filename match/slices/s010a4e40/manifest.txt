@@ -7,3 +7,5 @@ slices/s010a4e40/jobqueue.cpp  ?pushEntry@hkJobQueue@@QAEXPAXHH@Z  010a5ba0  /vc
 slices/s010a4e40/jobqueue.cpp  ?releaseAll@hkJobQueue@@QAEXPAUhkReleaseCounts@@@Z  010a5830  /vc71 /O2 /MD /Gy /TP
 slices/s010a4e40/jobqueue.cpp  ?ctor@hkJobQueue@@QAEPAU1@XZ  010a5a90  /vc71 /O2 /MD /Gy /TP
 slices/s010a4e40/jobqueue.cpp  ?growInternal@?$hkQueue@UhkBQueueEntry@@@@QAEXXZ  010a58f0  /vc71 /O2 /MD /Gy /TP
+slices/s010a4e40/solver.cpp  ?internalIsMemoryOkForNewJacobianElements@hkConstraintSolverSetup@@SA?AUhkBool@@AAUhkConstraintSolverResources@@PAPAUhkConstraintInstance@@H@Z  010a4fb0  /vc71 /O2 /MD /Gy /TP
+slices/s010a4e40/solver.cpp  ?internalAddJacobianElements@hkConstraintSolverSetup@@SAXAAUhkConstraintSolverResources@@PAPAUhkConstraintInstance@@HAAV?$hkArray@UhkConstraintSchemaInfo@@@@@Z  010a4e40  /vc71 /O2 /MD /Gy /TP

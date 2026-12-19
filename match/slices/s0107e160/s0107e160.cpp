@@ -20,12 +20,12 @@ template<> void hkPointerMapBase<unsigned __int64>::insert(unsigned __int64 k, u
 {
     if (mCount * 2 > mMask)
         resizeTable(mMask * 2 + 2);
-    unsigned __int64 mask = (unsigned __int64)mMask;
-    unsigned __int64 sh = k >> 4;
-    unsigned __int64 idx = (unsigned __int64)_allmul((int)sh, (int)(sh >> 32), (int)0x9e3779b1u, 0) & mask;
-    while (mTable[idx] != 0 && mTable[idx] != k)
-        idx = (idx + 1) & mask;
-    mCount += (mTable[idx] != k);
-    mTable[idx] = k;
-    mTable[mMask + 1 + idx] = v;
+
+    const unsigned __int64 mask = mMask;
+    unsigned __int64 i;
+    for (i = ((k >> 4) * 0x9e3779b1u) & mask; mTable[i] != 0 && mTable[i] != k; i = (i + 1) & mask)
+        ;
+    mCount += mTable[i] != k;
+    mTable[i] = k;
+    mTable[mMask + 1 + i] = v;
 }

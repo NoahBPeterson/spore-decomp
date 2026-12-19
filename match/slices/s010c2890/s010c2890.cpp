@@ -165,6 +165,55 @@ struct hkCapsuleShape : public hkSphereShape
 static const hkReal HK_EPSILON = 9.5367431640625e-07f;
 
 
+static __forceinline const hkTransform& SetIdentity(hkTransform& t)
+{
+	t.m_rotation[0] = 0.0f;
+	t.m_rotation[1] = 0.0f;
+	t.m_rotation[2] = 0.0f;
+	t.m_rotation[3] = 0.0f;
+	t.m_rotation[4] = 0.0f;
+	t.m_rotation[5] = 0.0f;
+	t.m_rotation[6] = 0.0f;
+	t.m_rotation[7] = 0.0f;
+	t.m_rotation[8] = 0.0f;
+	t.m_rotation[9] = 0.0f;
+	t.m_rotation[10] = 0.0f;
+	t.m_rotation[11] = 0.0f;
+	t.m_rotation[0] = 1.0f;
+	t.m_rotation[5] = 1.0f;
+	t.m_rotation[10] = 1.0f;
+	t.m_translation.m_quad[0] = t.m_translation.m_quad[1] = t.m_translation.m_quad[2] = t.m_translation.m_quad[3] = 0.0f;
+	return t;
+}
+
+static __forceinline void Sub3(hkVector4& out, const hkVector4& a, const hkVector4& b)
+{
+	out.m_quad[0] = a.m_quad[0] - b.m_quad[0];
+	out.m_quad[1] = a.m_quad[1] - b.m_quad[1];
+	out.m_quad[2] = a.m_quad[2] - b.m_quad[2];
+}
+
+static __forceinline void Add3(hkVector4& out, const hkVector4& a, const hkVector4& b)
+{
+	out.m_quad[0] = a.m_quad[0] + b.m_quad[0];
+	out.m_quad[1] = a.m_quad[1] + b.m_quad[1];
+	out.m_quad[2] = a.m_quad[2] + b.m_quad[2];
+}
+
+static __forceinline void Scale3(hkVector4& v, float scale)
+{
+	v.m_quad[0] = v.m_quad[0] * scale;
+	v.m_quad[1] = v.m_quad[1] * scale;
+	v.m_quad[2] = v.m_quad[2] * scale;
+}
+
+static __forceinline void FlipSigns3(hkVector4& v, const hkVector4& signs)
+{
+	*(unsigned int*)&v.m_quad[0] ^= *(const unsigned int*)&signs.m_quad[0] & 0x80000000u;
+	*(unsigned int*)&v.m_quad[1] ^= *(const unsigned int*)&signs.m_quad[1] & 0x80000000u;
+	*(unsigned int*)&v.m_quad[2] ^= *(const unsigned int*)&signs.m_quad[2] & 0x80000000u;
+}
+
 // @ 0x010c2890
 // Closest points between two infinite line segments.  Every result is returned through a pointer.
 void hkCapsuleShape::closestInfLineSegInfLineSeg(const hkVector4& p0, const hkVector4& d0,
@@ -465,37 +514,24 @@ struct hkShapeVtbl
 // support point of that box.
 hkReal hkShape::getMaximumProjection(const hkVector4& dir) const
 {
-	hkTransform t;
-	for (int i = 0; i < 12; ++i)
-		t.m_rotation[i] = 0.0f;
-	t.m_rotation[0] = 1.0f;
-	t.m_rotation[5] = 1.0f;
-	t.m_rotation[10] = 1.0f;
-	for (int i = 0; i < 4; ++i)
-		t.m_translation.m_quad[i] = 0.0f;
-
 	hkAabb aabb;
+	hkTransform identity;
+	// Slot 3 (+0xc) of the shape is getAabb.
+	((const hkShapeVtbl*)this)->getAabb(SetIdentity(identity), 0.0f, aabb);
 
-	// hkShape's vtable slot 3 (byte +0xc) is getAabb; the VC7.1 header cannot spell
-	// __thiscall in a function-pointer typedef, so dispatch through the named slot.
-	(*(const hkShapeVtbl*)this).getAabb(t, 0.0f, aabb);
+	hkVector4 extent;
+	Sub3(extent, aabb.m_max, aabb.m_min);
+	Scale3(extent, 0.5f);
+	FlipSigns3(extent, dir);
 
-	hkReal ex = (aabb.m_max.m_quad[0] - aabb.m_min.m_quad[0]) * 0.5f;
-	hkReal ey = (aabb.m_max.m_quad[1] - aabb.m_min.m_quad[1]) * 0.5f;
-	hkReal ez = (aabb.m_max.m_quad[2] - aabb.m_min.m_quad[2]) * 0.5f;
-	hkReal cx = (aabb.m_min.m_quad[0] + aabb.m_max.m_quad[0]) * 0.5f;
-	hkReal cy = (aabb.m_min.m_quad[1] + aabb.m_max.m_quad[1]) * 0.5f;
-	hkReal cz = (aabb.m_min.m_quad[2] + aabb.m_max.m_quad[2]) * 0.5f;
-	union FloatBits { hkReal f; unsigned int u; };
-	FloatBits bx, by, bz, bd;
-	bx.f = ex; bd.f = dir.m_quad[0]; bx.u ^= bd.u & 0x80000000u;
-	by.f = ey; bd.f = dir.m_quad[1]; by.u ^= bd.u & 0x80000000u;
-	bz.f = ez; bd.f = dir.m_quad[2]; bz.u ^= bd.u & 0x80000000u;
-	hkReal sx = bx.f;
-	hkReal sy = by.f;
-	hkReal sz = bz.f;
-
-	return (cz + sz) * dir.m_quad[2] + ((cx + sx) * dir.m_quad[0] + (cy + sy) * dir.m_quad[1]);
+	hkVector4& center = aabb.m_min;
+	Add3(center, center, aabb.m_max);
+	Scale3(center, 0.5f);
+	Add3(extent, center, extent);
+	float dot = extent.m_quad[1] * dir.m_quad[1];
+	dot += extent.m_quad[0] * dir.m_quad[0];
+	dot += extent.m_quad[2] * dir.m_quad[2];
+	return dot;
 }
 
 

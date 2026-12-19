@@ -23,3 +23,5 @@ slices/s011e0560/arena_type_section.cpp  ?FUN_011e5430@@YAHPAUArenaTypeSection@@
 slices/s011e0560/s011e0560.cpp  ?Serialize@UnfixContext@@QAEXPAX@Z  011e21e0  /vc71 /O2 /MD /Gy /TP
 slices/s011e0560/s011e0560.cpp  ?WriteDictionary@Arena@@SAXPAU1@PAUArenaStream@@@Z  011e2760  /vc71 /O2 /MD /Gy /TP
 slices/s011e0560/s011e0560.cpp  ?Advance4@AlignInfo4@@QAEXPBU1@@Z  011e23b0  /vc71 /O2 /MD /Gy /TP /arch:SSE
+slices/s011e0560/s011e0560.cpp  ?rw_Arena_DestructNext@@YAHPAX@Z  011e2330  /vc71 /O2 /MD /Gy /TP
+slices/s011e0560/s011e0560.cpp  ?GetExportedObjectByIndex@Arena@@QAEHIPAUExportedObject@@@Z  011e28e0  /vc71 /O2 /MD /Gy /TP

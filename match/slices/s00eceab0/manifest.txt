@@ -2,3 +2,4 @@
 slices/s00eceab0/s00eceab0.cpp  ?M_00ecf910@SwatchRecvUI@@QAEXHH@Z  00ecf910  /O2 /MD /Gy /EHsc /TP
 slices/s00eceab0/s00eceab0.cpp  ?M_00ecefc0@SwatchRecvUI@@QAEXHH@Z  00ecefc0  /O2 /MD /Gy /EHsc /TP
 slices/s00eceab0/s00eceab0.cpp  ?FUN_00ecf6d0@SwatchMsgHandler@@QAE_NHHH@Z  00ecf6d0  /O2 /MD /Gy /EHsc /TP
+slices/s00eceab0/s00eceab0.cpp  ?FUN_00ecf320@SwatchMsgHandler@@QAEXHHHH@Z  00ecf320  /O2 /MD /Gy /EHsc /TP

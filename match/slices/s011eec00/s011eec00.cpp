@@ -617,61 +617,78 @@ void Raster::D3D9AddToUnmanagedList()
 
 // ---------------------------------------------------------------------------
 // @ 0x011ef910  rw::graphics::Raster::FormatGetDepth
-// ---------------------------------------------------------------------------
-// @ 0x011ef910
 unsigned char Raster::FormatGetDepth(int format)
 {
-    if (format <= 0x32) {
-        if (format == 0x32) return 8;
-        switch (format) {
-        case 0x14: return 0x18;
-        case 0x15: case 0x16:
-        case 0x1f: case 0x20: case 0x21: case 0x22: case 0x23:
-            return 0x20;
-        case 0x17: case 0x18: case 0x19: case 0x1a:
-        case 0x1d: case 0x1e: case 0x28:
-            return 0x10;
-        case 0x1b: case 0x1c: case 0x29:
-            return 8;
-        case 0x24: return 0x40;
-        }
+    switch (format)
+    {
+    case 0x74:
+        return 0x80;
+    case 0x24:
+    case 0x6e:
+    case 0x71:
+    case 0x73:
+        return 0x40;
+    case 0x15:
+    case 0x16:
+    case 0x1f:
+    case 0x20:
+    case 0x21:
+    case 0x22:
+    case 0x23:
+    case 0x3e:
+    case 0x3f:
+    case 0x40:
+    case 0x43:
+    case 0x47:
+    case 0x4b:
+    case 0x4d:
+    case 0x4f:
+    case 0x52:
+    case 0x53:
+    case 0x66:
+    case 0x70:
+    case 0x72:
+    case 0x3154454d:
+        return 0x20;
+    case 0x14:
+        return 0x18;
+    case 0x17:
+    case 0x18:
+    case 0x19:
+    case 0x1a:
+    case 0x1d:
+    case 0x1e:
+    case 0x28:
+    case 0x33:
+    case 0x3c:
+    case 0x3d:
+    case 0x46:
+    case 0x49:
+    case 0x50:
+    case 0x51:
+    case 0x65:
+    case 0x6f:
+    case 0x75:
+    case 0x32595559:
+    case 0x47424752:
+    case 0x42475247:
+    case 0x59565955:
+        return 0x10;
+    case 0x1b:
+    case 0x1c:
+    case 0x29:
+    case 0x32:
+    case 0x34:
+    case 0x32545844:
+    case 0x33545844:
+    case 0x34545844:
+    case 0x35545844:
+        return 8;
+    case 0x31545844:
+        return 4;
+    default:
+        return 0;
     }
-    else if (format <= 0x6f) {
-        if (format == 0x6f) return 0x10;
-        switch (format) {
-        case 0x33: case 0x3c: case 0x3d: case 0x46: case 0x49:
-        case 0x50: case 0x51: case 0x65:
-            return 0x10;
-        case 0x34: return 8;
-        case 0x3e: case 0x3f: case 0x40: case 0x43: case 0x47:
-        case 0x4b: case 0x4d: case 0x4f: case 0x52: case 0x53: case 0x66:
-            return 0x20;
-        case 0x6e: return 0x40;
-        }
-    }
-    else if (format <= 0x3154454d) {
-        if (format == 0x3154454d) return 0x20;   // MULTI2_ARGB8
-        switch (format) {
-        case 0x74: return 0x80;
-        case 0x71: case 0x73: return 0x40;
-        case 0x70: case 0x72: return 0x20;
-        case 0x75: return 0x10;
-        }
-    }
-    else {
-        switch (format) {
-        case 0x34545844: return 8;      // DXT4
-        case 0x32595559: return 0x10;   // YUY2
-        case 0x33545844: return 8;      // DXT3
-        case 0x31545844: return 4;      // DXT1
-        case 0x32545844: return 8;      // DXT2
-        case 0x35545844: return 8;      // DXT5
-        case 0x47424752: return 0x10;   // R8G8_B8G8
-        case 0x42475247: return 0x10;   // G8R8_G8B8
-        case 0x59565955: return 0x10;   // UYVY
-        }
-    }
-    return 0;
 }
 // @ 0x011efb20
 void Raster::D3D9RemoveFromUnmanagedList() const

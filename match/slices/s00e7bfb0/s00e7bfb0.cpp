@@ -516,34 +516,52 @@ void FUN_00e7cbb0(char a1, char a2, int* obj)
 }
 
 // ---------------------------------------------------------------- 0x00e7cd10
+static __forceinline cObjectPool* CellPool()
+{
+    return (cObjectPool*)(gspCellGame + 0x1c);
+}
+
+static __forceinline cObjectPool* GridPool()
+{
+    return (cObjectPool*)(gspCellGame + 0x38);
+}
+
+static __forceinline cSPCell* Follow(const cSPCell* cell)
+{
+    return (cSPCell*)CellPool()->GetSafe(cell->f36c);
+}
+
+// The last cell of the chain that starts at a cell.
+static __forceinline const cSPCell* LastOf(const cSPCell* cell)
+{
+    const cSPCell* last = cell;
+    while (const cSPCell* next = Follow(last))
+        last = next;
+    return last;
+}
+
 // @ 0x00e7cd10
 void FUN_00e7cd10()
 {
-    cObjectPool* pool = (cObjectPool*)(gspCellGame + 0x1c);
-    int it = pool->Begin();
+    int it = CellPool()->Begin();
     cSPCell* p;
-    while ((p = (cSPCell*)pool->Next(&it)) != 0) {
-        bool kill = false;
-        if (FUN_00e5cde0(p) && p->f358 != -1) {
-            cSPCell* q = (cSPCell*)pool->GetSafe(p->f36c);
-            if (q) {
-                cSPCell* prev;
-                do {
-                    prev = q;
-                    q = (cSPCell*)pool->GetSafe(q->f36c);
-                } while (q);
-                if (prev == p)
-                    kill = true;
-            } else {
-                kill = true;
+    while ((p = (cSPCell*)CellPool()->Next(&it)) != 0)
+    {
+            if (FUN_00e5cde0(p) && p->f358 != -1)
+            {
+                const cSPCell* last = p;
+                int handle = p->f36c;
+                while (const cSPCell* next = (const cSPCell*)CellPool()->GetSafe(handle))
+                {
+                    last = next;
+                    handle = next->f36c;
+                }
+                if (last == p)
+                    FUN_00e780a0(p->id, 0, 0.0f, 0);
             }
-        }
-        if (kill)
-            FUN_00e780a0(p->id, 0, 0.0f, 0);
     }
-    cObjectPool* grid = (cObjectPool*)(gspCellGame + 0x38);
-    int it2 = grid->Begin();
-    void* e;
-    while ((e = grid->Next(&it2)) != 0)
-        FUN_00e7c6c0((cGridBlock*)e, 0);
+    it = GridPool()->Begin();
+    cGridBlock* block;
+    while ((block = (cGridBlock*)GridPool()->Next(&it)) != 0)
+        FUN_00e7c6c0(block, 0);
 }

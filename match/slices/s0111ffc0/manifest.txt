@@ -8,3 +8,5 @@ slices/s0111ffc0/s0111ffc0.cpp  ?costSpanA@hkMoppCompilerSettingsBlock@@QAEMPAUM
 slices/s0111ffc0/s0111ffc0.cpp  ?costSpanB@hkMoppCompilerSettingsBlock@@QAEMPAUMoppChainLeaf@@@Z  01120570  /vc71 /O2 /MD /Gy /TP
 slices/s0111ffc0/s0111ffc0.cpp  ?findTriangleOnNearestPlane@hkWingedEdge@@QAEPAUhkWingedEdgeTriangle@@XZ  01120770  /vc71 /O2 /MD /Gy /TP
 slices/s0111ffc0/s0111ffc0.cpp  ?randomVector@hkConvexPenetrationUtil@@SAXHMMAAVhkVector4@@@Z  01120eb0  /vc71 /O2 /MD /Gy /TP
+slices/s0111ffc0/s0111ffc0.cpp  ?tryToExpandPolytope@hkConvexPenetrationUtil@@QAEHAAUhkWingedEdge@@PAUhkWingedEdgeTriangle@@PAUhkWingedEdgeVertex@@AAH@Z  01120a80  /vc71 /O2 /MD /Gy /TP
+slices/s0111ffc0/s0111ffc0.cpp  ?convertResultToFeature@hkConvexPenetrationUtil@@QAEXAAUhkWingedEdge@@PAUhkWingedEdgeTriangle@@AAUhkGskOut@@@Z  01120c40  /vc71 /O2 /MD /Gy /TP
