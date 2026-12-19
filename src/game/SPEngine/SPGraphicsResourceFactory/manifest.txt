@@ -67,3 +67,4 @@
 ../src/game/SPEngine/SPGraphicsResourceFactory.cpp  ??1ResourceArena_00766140@@UAE@XZ  00766140  /O2 /MD /Gy /TP /EHsc /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsResourceFactory.cpp  ?ClearArenaDisposableRefs@@YA_NPAX@Z  00763fd0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsResourceFactory.cpp  ?CreateRasterFromArena@FactoryRasterHelper@@QAE_NPAUCreateRasterIn@@PAXPAUCreateRasterOut@@@Z  00764df0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsResourceFactory.cpp  ?LoadAndCreateRaster@RasterFactory@@QAE_NPAVcRasterFromGimexLoadState@cGraphicsResourceFactory@SP@@HHPAX@Z  007637d0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

@@ -1656,20 +1656,28 @@ bool __stdcall CreateRasterFromState(cGraphicsResourceFactory::cRasterFromGimexL
     return false;
 }
 
+struct LoadState_007637d0 {
+    int mnContext;
+    int mReserved[5];
+    unsigned char* mpData;
+    LoadState_007637d0() : mpData(0) {}
+    ~LoadState_007637d0() { if (mpData) operator delete[](mpData); }
+};
+struct RasterLoader_007637d0 {
+    bool LoadHeader(LoadState_007637d0* state, int source, int target);   // 0x00763620
+    bool CreateRaster(LoadState_007637d0* state, int source, int target);   // 0x00763770
+};
 // @ 0x007637d0
 bool RasterFactory::LoadAndCreateRaster(cGraphicsResourceFactory::cRasterFromGimexLoadState* state, int a, int b, void* out3)
 {
-    char buf[0x1c];
-    *(int*)(buf + 0x10) = 0;
-    if (!LoadRasterHeader((cGraphicsResourceFactory::cRasterFromGimexLoadState*)buf, 0, 0))
+    LoadState_007637d0 load;
+    load.mnContext = b;
+    RasterLoader_007637d0* const loader = (RasterLoader_007637d0*)this;
+    if (!loader->LoadHeader(&load, (int)state, a))
         return false;
-    if (!CreateRasterFromState((cGraphicsResourceFactory::cRasterFromGimexLoadState*)buf, 0, 0))
+    if (!loader->CreateRaster(&load, (int)state, a))
         return false;
-    int* src = (int*)out3;
-    ((int*)b)[2] = src[0];
-    ((int*)b)[3] = src[1];
-    ((int*)b)[4] = src[2];
-    (void)state; (void)a;
+    *(V3*)((int*)a + 2) = *(const V3*)out3;
     return true;
 }
 
