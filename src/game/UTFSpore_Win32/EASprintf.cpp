@@ -1108,9 +1108,104 @@ __declspec(noinline) static const wchar_t* ReadFormat16(va_list* pArguments, con
 }
 
 // @ 0x00938980
-__declspec(noinline) static short* WriteInteger16(unsigned int nValue, FormatData8* pData, short* pBufferEnd)
+short* WriteInteger16(unsigned int nValue, FormatData8* pData, short* pBufferEnd)
 {
-    return WriteIntegerT(nValue, pData, pBufferEnd);
+    short* p = pBufferEnd;
+    int nSign = 0;
+    int nDigits = 0;
+    int nMinDigits = pData->mnPrecision;
+    bool bNegative = false;
+    int nBase;
+    int nShift = 0;
+    unsigned int nMask = 0;
+
+    *--p = 0;
+
+    if ((int)nValue <= 0 && pData->mnPrecision <= 0 && !pData->mbAlternativeForm)
+        return p;
+
+    switch (pData->mnType) {
+        case 'b':
+            nBase = 2;
+            nShift = 1;
+            nMask = 1;
+            break;
+        case 'o':
+            nBase = 8;
+            nShift = 3;
+            nMask = 7;
+            break;
+        case 'u':
+            nBase = 10;
+            break;
+        case 'X':
+        case 'x':
+            nBase = 16;
+            nShift = 4;
+            nMask = 15;
+            break;
+        default:
+            nBase = 10;
+            nSign = pData->mSign;
+            if ((int)nValue < 0) {
+                nValue = (unsigned int)-(int)nValue;
+                bNegative = true;
+            }
+            break;
+    }
+
+    int nDigit;
+    do {
+        if (nBase == 10) {
+            nDigit = nValue % nBase;
+            nValue /= nBase;
+        } else {
+            nDigit = nValue & nMask;
+            nValue >>= nShift;
+        }
+        if (nDigit < 10)
+            nDigit += '0';
+        else {
+            nDigit -= 10;
+            if (pData->mnType == 'x')
+                nDigit += 'a';
+            else
+                nDigit += 'A';
+        }
+        *--p = (short)nDigit;
+        ++nDigits;
+    } while (nValue > 0);
+
+    if (nBase == 8 && pData->mbAlternativeForm && (short)nDigit != '0') {
+        *--p = '0';
+        ++nDigits;
+    }
+
+    if (pData->mAlignment == 2) {
+        if (bNegative || nSign != 0)
+            nMinDigits = pData->mnWidth - 1;
+        else if (pData->mbAlternativeForm && (nBase == 2 || nBase == 16))
+            nMinDigits = pData->mnWidth - 2;
+        else
+            nMinDigits = pData->mnWidth;
+    }
+    for (int i = nDigits; i < nMinDigits; ++i)
+        *--p = '0';
+
+    if (nBase == 10) {
+        if (pData->mnType == 'd' || pData->mnType == 'i') {
+            if (bNegative)
+                *--p = '-';
+            else if (pData->mSign == 2)
+                *--p = '+';
+            else if (pData->mSign == 3)
+                *--p = ' ';
+        }
+    } else if (pData->mbAlternativeForm && (nBase == 2 || nBase == 16)) {
+        *--p = (short)pData->mnType;
+        *--p = '0';
+    }
+    return p;
 }
 
 // @ 0x00938bc0

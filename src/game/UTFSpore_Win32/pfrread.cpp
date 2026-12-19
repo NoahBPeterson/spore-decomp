@@ -431,7 +431,7 @@ extern "C" void   PFR_ExtractStrokes(PFRClass* font, uint8** cursor, PFRRec* tar
 static void cNibbleReader_ReadXY(uint16 mode, PFROutline* outline, NibSrcTC* reader, int16* out); // 0x008b2be0
 static void ProcessExtraStrokes(PFROutline* outline, PFRClass* pfr, uint8* runs);                   // 0x008b2da0
 static void ProcessExtraEdgesHints(PFROutline* outline, PFRClass* pfr, uint8* data);                // 0x008b3040
-static __declspec(noinline) void ProcessExtraHints(PFROutline* self, PFRClass* volatile pfr, uint8** cursor);          // 0x008b3390
+void ProcessExtraHints(PFROutline* self, PFRClass* pfr, uint8** cursor);          // 0x008b3390
 extern "C" uint16 tsi_PFRGetGlyphIndex(PFRClass* obj, uint key);                         // 0x008b3400
 
 static __forceinline void TransformPfrCoordFixed(PFRClass* c, int x16, int y16, int* ox, int* oy)
@@ -597,28 +597,44 @@ static int FindCoordIndex(T2KPointSet* pts, int16 dirHint, int16 useY)
     return acc;
 }
 
-// @ 0x008b1160
-static __forceinline uint8 ReadByteRaw(InputStream* in)
+extern "C" uint32 Tell_InputStream(InputStream* in);   // 0x008cc5b0
+
+// The stream byte reader as SkipExtraStreamItems (0x008b1160) has it inlined.
+static __forceinline int ReadByteSlow_008b1160(InputStream* in)
 {
-    if (in->privateBase == 0) {
-        uint32 pos = in->pos;
-        in->pos = pos + 1;
-        if (in->readToRam(in->nonRamID, &in->tmp_ch, pos, 1) < 0) {
-            tsi_Error(in->mem, 0x2728);
-            return 0;
+    int error = in->readToRam(in->nonRamID, &in->tmp_ch, in->pos++, 1);
+    if (error < 0) {
+        tsi_Error(in->mem, 10024);
+        return 0;
+    }
+    return in->tmp_ch;
+}
+static __forceinline uint8 ReadByte_008b1160(InputStream* in)
+{
+    int b;
+    if (in->privateBase != 0) {
+        if (in->readToRam != 0) {
+            if (in->pos - in->posZero + 1 > in->cacheCount)
+                PrimeT2KInputStream(in);
+            b = in->privateBase[in->pos++ - in->posZero];
+        } else {
+            b = in->privateBase[in->pos++];
         }
-        return in->tmp_ch;
+    } else {
+        b = ReadByteSlow_008b1160(in);
     }
-    if (in->readToRam == 0) {
-        uint8 b = in->privateBase[in->pos];
-        in->pos = in->pos + 1;
-        return b;
-    }
-    if (in->cacheCount < (in->pos - in->posZero) + 1)
-        PrimeT2KInputStream(in);
-    uint8 b = in->privateBase[in->pos - in->posZero];
-    in->pos = in->pos + 1;
     return b;
+}
+
+// @ 0x008b1160
+// Reads a count byte, then skips that many items, each a length byte and one more byte than its length.
+void SkipExtraStreamItems(InputStream* in)
+{
+    int16 count = ReadByte_008b1160(in);
+    for (int16 i = 0; i < count; i++) {
+        uint8 length = ReadByte_008b1160(in);
+        Seek_InputStream(in, Tell_InputStream(in) + length + 1);
+    }
 }
 
 // @ 0x008b12e0
@@ -1094,26 +1110,22 @@ static void ProcessExtraEdgesHints(PFROutline* outline, PFRClass* pfr, uint8* da
 }
 
 // @ 0x008b3390
-static __declspec(noinline) void ProcessExtraHints(PFROutline* self, PFRClass* volatile pfr, uint8** cursor)
+void ProcessExtraHints(PFROutline* self, PFRClass* pfr, uint8** cursor)
 {
     uint8* p = *cursor;
     uint16 n = *p++;
-    if ((int16)0 < (int16)n) {
-        uint32 c = n;
-        do {
-            uint16 len = p[0];
-            uint8 type = p[1];
-            p += 2;
-            switch (type) {
-            case 1:
-                ProcessExtraStrokes(self, pfr, p);
-                break;
-            case 2:
-                ProcessExtraEdgesHints(self, pfr, p);
-                break;
-            }
-            p += (int16)len;
-        } while (--c != 0);
+    for (int16 i = 0; i < (int16)n; i++) {
+        uint16 len = *p++;
+        int type = *p++;
+        switch (type) {
+        case 1:
+            ProcessExtraStrokes(self, pfr, p);
+            break;
+        case 2:
+            ProcessExtraEdgesHints(self, pfr, p);
+            break;
+        }
+        p += (int16)len;
     }
     *cursor = p;
 }

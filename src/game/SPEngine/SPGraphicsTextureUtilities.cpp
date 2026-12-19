@@ -611,45 +611,6 @@ struct PackTree {
 };
 
 // Inline DXT helpers
-static inline uint32_t Expand565(uint32_t c)
-{
-    uint32_t r = ((c >> 11) << 3) & 0xff;
-    r |= (c >> 13) & 7;
-    uint32_t g = ((c >> 5) << 2) & 0xff;
-    uint32_t g2 = (c >> 9) & 3;
-    uint32_t b = (c << 3) & 0xff;
-    uint32_t b2 = (c >> 2) & 7;
-    uint32_t v = (0xffffff00u | r) << 8;
-    v |= g2;
-    v |= g;
-    v <<= 8;
-    v |= b2;
-    v |= b;
-    return v;
-}
-// Retail inlines this into every block mapper (0x007ada40, 0x007ade70, 0x007ae0b0); cl alone keeps it out of line.
-static __forceinline void BuildPalette(uint32_t* pal, uint32_t c0, uint32_t c1, uint32_t raw0, uint32_t raw1)
-{
-    pal[0] = c0;
-    pal[1] = c1;
-    if (raw0 > raw1) {
-        uint32_t r0 = (c0 >> 16) & 0xff, g0 = (c0 >> 8) & 0xff, b0 = c0 & 0xff;
-        uint32_t r1 = (c1 >> 16) & 0xff, g1 = (c1 >> 8) & 0xff, b1 = c1 & 0xff;
-        uint32_t t = (0xffffff00u | ((r1 + r0 * 2) / 3)) << 8;
-        t |= ((g1 + g0 * 2) / 3) & 0xff;
-        t <<= 8;
-        t |= ((b1 + b0 * 2) / 3) & 0xff;
-        pal[2] = t;
-        uint32_t u = (0xffffff00u | ((r0 + r1 * 2) / 3)) << 8;
-        u |= ((g0 + g1 * 2) / 3) & 0xff;
-        u <<= 8;
-        u |= ((b0 + b1 * 2) / 3) & 0xff;
-        pal[3] = u;
-    } else {
-        pal[2] = ((((c1 & 0xfefefe) + (c0 & 0xfefefe)) >> 1) + (c1 & c0 & 0x10101)) | 0xff000000u;
-        pal[3] = 0;
-    }
-}
 struct DxtColorBlock {
     uint16_t mColor0;
     uint16_t mColor1;
@@ -893,33 +854,38 @@ uint32_t MapPixelTransparent(uint32_t pixel, uint32_t* outIndex, uint32_t* color
     return best;
 }
 
+static inline uint32_t ColorDistance(uint32_t pixel, uint32_t color)
+{
+    int dr = (int)((pixel >> 16) & 0xff) - (int)((color >> 16) & 0xff);
+    int dg = (int)((pixel >> 8) & 0xff) - (int)((color >> 8) & 0xff);
+    int db = (int)(pixel & 0xff) - (int)(color & 0xff);
+    return (uint32_t)(dr * dr + dg * dg + db * db);
+}
+
 // @ 0x007ad610
 uint32_t TryMapPixel(uint32_t pixel, uint32_t* colors)
 {
-    uint32_t pr = (pixel >> 16) & 0xff, pg = (pixel >> 8) & 0xff, pb = pixel & 0xff;
-    uint32_t best = 0xffffffff;
-    for (int i = 0; i < 4; i++) {
-        uint32_t c = colors[i];
-        int dr = (int)((c >> 16) & 0xff) - (int)pr;
-        int dg = (int)((c >> 8) & 0xff) - (int)pg;
-        int db = (int)(c & 0xff) - (int)pb;
-        uint32_t err = (uint32_t)(dr * dr + dg * dg + db * db);
-        if ((int)err < (int)best) best = err;
+    uint32_t best = ColorDistance(pixel, colors[0]);
+    for (int i = 1; i < 4; i++) {
+        uint32_t distance = ColorDistance(pixel, colors[i]);
+        if (distance < best)
+            best = distance;
     }
     return best;
 }
 
 // @ 0x007ad760
+static inline int RedOf(uint32_t color) { return color & 0xff; }
+static inline int BlueOf(uint32_t color) { return (color >> 16) & 0xff; }
 uint32_t MapPixelRedBlue(uint32_t pixel, const uint32_t* colors)
 {
-    uint32_t pr = pixel & 0xff, pb = (pixel >> 16) & 0xff;
     uint32_t best = 0x7fffffff;
     for (int i = 0; i < 4; i++) {
-        uint32_t c = colors[i];
-        int dr = (int)(c & 0xff) - (int)pr;
-        int db = (int)((c >> 16) & 0xff) - (int)pb;
-        uint32_t err = (uint32_t)(dr * dr + db * db);
-        if ((int)err < (int)best) best = err;
+        int dr = RedOf(pixel) - RedOf(colors[i]);
+        int db = BlueOf(pixel) - BlueOf(colors[i]);
+        uint32_t distance = (uint32_t)(dr * dr + db * db);
+        if (distance < best)
+            best = distance;
     }
     return best;
 }
@@ -970,7 +936,7 @@ uint32_t TryMapBlockFast(const uint32_t* px, uint32_t c0, uint32_t c1, int limit
     return total;
 }
 
-// Isolated helpers for MapBlock (0x007ada40) so sibling unmatched functions stay untouched.
+// Palette helpers of the block mappers: MapBlock (0x007ada40), MapRedBlock (0x007ade70) and MapRedBlueBlock (0x007ae0b0).
 static __forceinline uint8_t ER_007ada40(uint32_t c){ uint8_t t=(uint8_t)(c>>11); t=(uint8_t)(t<<3); return (uint8_t)(((c>>13)&7)|t); }
 static __forceinline uint8_t EG_007ada40(uint32_t c){ uint8_t t=(uint8_t)(c>>5); t=(uint8_t)(t<<2); return (uint8_t)(((c>>9)&3)|t); }
 static __forceinline uint8_t EB_007ada40(uint32_t c){ uint8_t t=(uint8_t)c; t=(uint8_t)(t<<3); return (uint8_t)(((c>>2)&7)|t); }
@@ -1118,16 +1084,15 @@ void MapDXTBlock(const uint32_t* src, DxtColorBlock* dst, uint32_t cB, uint32_t 
 uint32_t MapRedBlock(const uint32_t* src, uint32_t raw0, uint32_t raw1)
 {
     uint32_t pal[4];
-    pal[0] = Expand565(raw0 << 11);
-    pal[1] = Expand565(raw1 << 11);
-    BuildPalette(pal, pal[0], pal[1], raw0 << 11, raw1 << 11);
+    uint32_t color0 = Expand565_007ada40(raw0);
+    uint32_t color1 = Expand565_007ada40(raw1);
+    BuildPalette_007ada40(pal, color0, color1, raw0, raw1);
     uint32_t total = 0;
     for (int i = 0; i < 16; i++) {
-        uint32_t p = src[i];
-        uint32_t pr = (p >> 16) & 0xff;
+        int red = ((const uint8_t*)&src[i])[2];
         uint32_t best = 0x7fffffff;
         for (int j = 0; j < 4; j++) {
-            int dr = (int)((pal[j] >> 16) & 0xff) - (int)pr;
+            int dr = red - (int)(pal[j] & 0xff);
             uint32_t e = (uint32_t)(dr * dr);
             if (e < best) best = e;
         }
@@ -1140,9 +1105,9 @@ uint32_t MapRedBlock(const uint32_t* src, uint32_t raw0, uint32_t raw1)
 uint32_t MapRedBlueBlock(const uint32_t* src, uint32_t raw0, uint32_t raw1)
 {
     uint32_t pal[4];
-    pal[0] = Expand565(raw0);
-    pal[1] = Expand565(raw1);
-    BuildPalette(pal, pal[0], pal[1], raw0, raw1);
+    uint32_t color0 = Expand565_007ada40(raw0);
+    uint32_t color1 = Expand565_007ada40(raw1);
+    BuildPalette_007ada40(pal, color0, color1, raw0, raw1);
     uint32_t total = 0;
     for (int i = 0; i < 16; i++)
         total += MapPixelRedBlue(src[i], pal);

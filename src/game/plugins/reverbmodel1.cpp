@@ -106,20 +106,29 @@ int __stdcall FUN_01139920(float* src, int* out, float f)
 {
     int i = 0;
     out[5] = 0;
-    float* p = src;
-    int n = 6;
-    do {
-        float a, b;
-        if (f <= 48000.0f) { a = 1.0f; b = f; }
-        else { a = f * 2.0833333e-05f; b = 48000.0f; }
-        float lim = b * (*p * 0.002900232f);
-        for (; i < 0x674; i++) {
-            if (g_tab014b23e0[i] > lim) { *out = (int)g_tab014b23e0[i]; i++; break; }
+    for (int n = 0; n < 6; n++) {
+        float limit = src[n] * 0.002900232f;
+        float scale, rate;
+        if (f > 48000.0f) {
+            rate = 48000.0f;
+            scale = f * 2.0833333e-05f;
+        } else {
+            rate = f;
+            scale = 1.0f;
         }
-        if (a > 1.0f) *out = (int)((float)*out * a);
-        out++; p++;
-    } while (--n != 0);
-    return n + 1;
+        limit = rate * limit;
+        while (i < 0x674) {
+            if (g_tab014b23e0[i] > limit) {
+                out[n] = (int)g_tab014b23e0[i];
+                i++;
+                break;
+            }
+            i++;
+        }
+        if (scale > 1.0f)
+            out[n] = (int)((float)out[n] * scale);
+    }
+    return 1;
 }
 }}}  // namespace rw::audio::core
 

@@ -214,16 +214,17 @@ static __declspec(noinline) void FreeAllNodes(tsiScanConv* t)
 // @ 0x008c77d0
 __declspec(noinline) T2KInterSectType* AllocFreeNodes(tsiScanConv* sc)
 {
+    int count;
+    T2KInterSectType* node;
     if (sc->freeMemBlockMaxCount == 0) {
+        count = 1024;
         sc->freeMemBlocks = sc->freeMemBlocksBuffer;
         sc->freeMemBlockMaxCount = 32;
         sc->freeMemBlockN = 0;
-        sc->freeMemBlocks[0] = sc->firstMemBlockBuffer;
-        sc->free = sc->firstMemBlockBuffer;
-        sc->freeEnd = sc->firstMemBlockBuffer + 1024;
-        return sc->firstMemBlockBuffer;
-    }
-    int count = ((sc->outlineYMax - sc->outlineYMin - sc->outlineXMin + sc->outlineXMax) >> 6) + 0x100;
+        node = sc->firstMemBlockBuffer;
+        sc->freeMemBlocks[0] = node;
+    } else {
+    count = ((sc->outlineYMax - sc->outlineYMin - sc->outlineXMin + sc->outlineXMax) >> 6) + 0x100;
     sc->freeMemBlockN++;
     if (sc->freeMemBlockN >= sc->freeMemBlockMaxCount) {
         sc->freeMemBlockMaxCount = sc->freeMemBlockN * 2;
@@ -236,8 +237,9 @@ __declspec(noinline) T2KInterSectType* AllocFreeNodes(tsiScanConv* sc)
             sc->freeMemBlocks = (T2KInterSectType**)tsi_ReAllocMem(sc->mem, sc->freeMemBlocks, sc->freeMemBlockMaxCount * 4);
         }
     }
-    T2KInterSectType* node = (T2KInterSectType*)tsi_AllocMem(sc->mem, count * 8);
+    node = (T2KInterSectType*)tsi_AllocMem(sc->mem, count * 8);
     sc->freeMemBlocks[sc->freeMemBlockN] = node;
+    }
     sc->free = node;
     sc->freeEnd = node + count;
     return node;

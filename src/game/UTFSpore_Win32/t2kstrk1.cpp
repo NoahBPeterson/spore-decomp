@@ -922,69 +922,65 @@ void FUN_008caba0(int contourIndex, GlyphClass* dst, int a, int b, int c, int d,
 void ApplyHintsToStrokeGlyph(GlyphClass* g, int32 xScale, int32 yScale, int flag, int32 v)
 {
     uint8 used[128];
-    int pass;
-    for (pass = 0; pass < 2; pass++) {
+    for (int pass = 0; pass < 2; pass++) {
         int32 scale;
         int32 m;
         int16 s;
         int16* coords;
-        uint32 t;
-        uint32 phase;
-        int contour;
         if (pass == 0) {
             scale = yScale;
-            m = util_FixMul(v * 2, yScale);
-            s = (int16)util_FixDiv(0x40, yScale);
+            m = util_FixMul(v * 2, scale);
+            s = (int16)util_FixDiv(0x40, scale);
             coords = g->ooy;
         } else {
             scale = xScale;
-            m = util_FixMul(v * 2, xScale);
-            s = (int16)util_FixDiv(0x40, xScale);
+            m = util_FixMul(v * 2, scale);
+            s = (int16)util_FixDiv(0x40, scale);
             coords = g->oox;
         }
-        t = (uint32)(m + 0x20);
-        if ((int)t < 0x40)
-            t = 0x40;
-        phase = (t >> 1) & 0x20;
+        int32 rounded = m + 0x20;
+        if (rounded < 0x40)
+            rounded = 0x40;
+        uint32 phase = ((uint32)rounded >> 1) & 0x20;
         if (flag == 0) {
-            int k;
-            for (k = 0; k < 0x20; k += 4) {
-                *(uint32*)(used + k * 4) = 0;
-                *(uint32*)(used + (k + 1) * 4) = 0;
-                *(uint32*)(used + (k + 2) * 4) = 0;
-                *(uint32*)(used + (k + 3) * 4) = 0;
+            uint32* words = (uint32*)used;
+            for (int k = 0; k < 32;) {
+                words[k++] = 0;
+                words[k++] = 0;
+                words[k++] = 0;
+                words[k++] = 0;
             }
         }
-        for (contour = 0; contour < g->contourCountMax; contour++) {
-            int start = g->sp[contour];
+        for (int contour = 0; contour < g->contourCountMax; contour++) {
             int end = g->ep[contour];
-            int16 prev = coords[start];
-            int i = start + 1;
-            while (i <= end) {
+            int start = g->sp[contour];
+            int last = start;
+            int16 prev = coords[last];
+            for (int i = start + 1; i <= end; i++) {
                 int16 cur = coords[i];
-                if ((uint16)((prev - cur) + 1) < 3) {
-                    uint32 a = util_FixMul(prev, scale);
-                    uint32 b;
-                    uint32 idx;
+                int16 delta = (int16)(prev - cur);
+                if (delta >= -1 && delta <= 1) {
+                    int32 a = util_FixMul(prev, scale);
+                    int32 b;
                     if (phase == 0)
-                        b = (a + 0x20) & 0xffffffc0;
+                        b = (a + 0x20) & ~0x3f;
                     else
-                        b = (a & 0xffffffc0) + 0x20;
-                    idx = (int)b >> 6;
-                    if (flag != 0 || (used[idx & 0x7f] == 0 && used[(idx - 1) & 0x7f] == 0 &&
-                                      used[(idx + 1) & 0x7f] == 0)) {
-                        int16 d = (int16)b - (int16)a;
-                        if (d < 0)
-                            prev = (int16)(prev - (int16)((0x20 - (int)d * (int)s) >> 6));
-                        else
-                            prev = (int16)(prev + (int16)(((int)d * (int)s + 0x20) >> 6));
-                        coords[i - 1] = prev;
+                        b = (a & ~0x3f) + 0x20;
+                    int32 idx = b >> 6;
+                    if (flag != 0 || (used[idx & 0x7f] == 0 && used[(idx - 1) & 0x7f] == 0 && used[(idx + 1) & 0x7f] == 0)) {
+                        int16 d = (int16)(b - a);
+                        if (d >= 0) {
+                            prev = (int16)(prev + ((d * s + 0x20) >> 6));
+                        } else {
+                            prev = (int16)(prev - ((0x20 - d * s) >> 6));
+                        }
+                        coords[last] = prev;
                         coords[i] = prev;
                     }
                     used[idx & 0x7f] = 1;
                 }
+                last = i;
                 prev = cur;
-                i++;
             }
         }
     }
@@ -1098,18 +1094,50 @@ void ff_Read4Numbers(InputStream* in, uint16* out)
     }
 }
 
+// The stream byte reader as ReadLowUnsignedNumber (0x008cb450) has it inlined.
+static __forceinline uint8 ReadByteSlow_008cb450(InputStream* in)
+{
+    int error = in->ReadToRamFunc(in->nonRamID, in->tmp_ch, in->pos++, 1);
+    if (error < 0) {
+        tsi_Error(in->mem, T2K_ERR_TRANS_FAIL);
+        return 0;
+    }
+    return in->tmp_ch[0];
+}
+static __forceinline uint8 ReadByte_008cb450(InputStream* in)
+{
+    uint8 b;
+    if (in->privateBase != 0) {
+        if (in->ReadToRamFunc != 0) {
+            if (in->pos - in->posZero + 1 > in->cacheCount)
+                PrimeT2KInputStream(in);
+            uint32 pos = in->pos;
+            uint32 index = pos - in->posZero;
+            b = in->privateBase[index];
+            in->pos = pos + 1;
+        } else {
+            b = in->privateBase[in->pos++];
+        }
+    } else {
+        b = ReadByteSlow_008cb450(in);
+    }
+    return b;
+}
+
 // @ 0x008cb450
 uint32 ReadLowUnsignedNumber(InputStream* in)
 {
     uint32 acc = 0;
     int shift = 0;
+    uint8 b;
     for (;;) {
-        uint8 b = ReadUnsignedByteMacro(in);
+        b = ReadByte_008cb450(in);
         if (b < 0xf0)
-            return ((uint32)b << shift) | acc;
+            break;
         acc |= (uint32)(b - 0xf0) << shift;
         shift += 4;
     }
+    return acc | ((uint32)b << shift);
 }
 
 // @ 0x008cb5e0
