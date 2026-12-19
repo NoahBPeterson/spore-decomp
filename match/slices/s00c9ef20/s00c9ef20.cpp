@@ -242,33 +242,6 @@ void* __cdecl FUN_00c9f0a0(void** src, void** end, void** dst)
 }
 
 // ===========================================================================
-// @ 0x00c9f130  (free function)
-// ===========================================================================
-void __cdecl FUN_00c9f130(void* pv)
-{
-    int* p = (int*)pv;
-    PlanetStub* pm = (PlanetStub*)SP_PlanetModel0();
-    float tmp[3];
-    int* r = (int*)pm->FUN_00b81630(tmp, (float*)((char*)p + 0x14));
-    *(int*)((char*)p + 0x14) = r[0];
-    *(int*)((char*)p + 0x18) = r[1];
-    *(int*)((char*)p + 0x1c) = r[2];
-    int n = (p[1] - p[0]) / 0x3c;
-    if (n > 0) {
-        int off = 0;
-        do {
-            int* q = (int*)(p[0] + off);
-            int* r2 = (int*)pm->FUN_00b81630(tmp, (float*)q);
-            q[0] = r2[0];
-            q[1] = r2[1];
-            q[2] = r2[2];
-            off += 0x3c;
-            --n;
-        } while (n != 0);
-    }
-}
-
-// ===========================================================================
 // @ 0x00c9ef20
 // ===========================================================================
 u8 CStub::FUN_00c9ef20()
@@ -865,3 +838,43 @@ Vector3 Vehicle::GetTargetPosition()
     return mTargets.back().mPosition;
 }
 }  // namespace port_00c9fdc0
+
+// ---------------------------------------------------------------------------
+// 0x00c9f130: the same code as 0x00c9f130, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00c9f130 {
+struct Vector3 { float x, y, z; };
+struct PlanetModel {
+    Vector3 ClampToSurface(const Vector3& v);                       // 0x00b81630
+};
+PlanetModel* GetPlanetModel();                                      // 0x00b3d350
+struct RoutePoint {
+    Vector3 mPosition;
+    int     mnData0c[12];
+};
+// eastl::vector<RoutePoint>
+struct RoutePointVector {
+    RoutePoint* mpBegin;
+    RoutePoint* mpEnd;
+    RoutePoint* mpCapacity;
+    int         mnAllocator;
+    unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
+    RoutePoint& operator[](unsigned n) { return mpBegin[n]; }
+};
+struct Route {
+    RoutePointVector mPoints;
+    int              mnData10;
+    Vector3          mvStart;           // +0x14
+};
+
+// @ 0x00c9f130
+void __cdecl SnapToSurface(Route* pRoute)
+{
+    PlanetModel* const pModel = GetPlanetModel();
+    pRoute->mvStart = pModel->ClampToSurface(pRoute->mvStart);
+    const int n = (int)pRoute->mPoints.size();
+    for (int i = 0; i < n; ++i) {
+        pRoute->mPoints[i].mPosition = pModel->ClampToSurface(pRoute->mPoints[i].mPosition);
+    }
+}
+}  // namespace port_00c9f130
