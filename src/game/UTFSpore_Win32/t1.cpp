@@ -275,22 +275,47 @@ struct CFFClass {
 
 static uint8* FindString(uint8* hay, const char* needle, int n, int start); // 0x008b9390
 
-static uint8 ts_readByte(TsiStream* s)
+static __forceinline uint8 ts_readByte(TsiStream* s)
 {
-    if (s->ptr == 0) {
-        int pos = s->curpos;
-        s->curpos = pos + 1;
-        if (s->fn(s->arg, &s->byte, pos, 1) < 0) {
-            tsi_Error(s->errctx, 0x2728);
-            return 0;
+    uint8* p;
+    if (s->ptr != 0) {
+        if (s->fn != 0) {
+            if ((uint32)(s->curpos - s->primeBase + 1) > s->size)
+                PrimeT2KInputStream(s);
+            return s->ptr[s->curpos++ - s->primeBase];
         }
-        return s->byte;
-    }
-    if (s->fn == 0)
         return s->ptr[s->curpos++];
-    if ((uint32)(s->curpos - s->primeBase + 1) > s->size)
-        PrimeT2KInputStream(s);
-    return s->ptr[s->curpos++ - s->primeBase];
+    }
+    p = &s->byte;
+    if (s->fn(s->arg, p, s->curpos++, 1) < 0) {
+        tsi_Error(s->errctx, 0x2728);
+        return 0;
+    }
+    return *p;
+}
+
+// the same read through an int, as the functions that build larger numbers do it
+static __forceinline uint8 ts_readInt8(TsiStream* s)
+{
+    int v;
+    if (s->ptr != 0) {
+        if (s->fn != 0) {
+            if ((uint32)(s->curpos - s->primeBase + 1) > s->size)
+                PrimeT2KInputStream(s);
+            v = s->ptr[s->curpos++ - s->primeBase];
+        } else {
+            v = s->ptr[s->curpos++];
+        }
+    } else {
+        uint8* p = &s->byte;
+        if (s->fn(s->arg, p, s->curpos++, 1) < 0) {
+            tsi_Error(s->errctx, 0x2728);
+            v = 0;
+        } else {
+            v = *p;
+        }
+    }
+    return (uint8)v;
 }
 
 static int ATOI(const uint8* p);                                    // 0x008b6a20
@@ -366,8 +391,8 @@ static inline uint8 ff_nib(uint8 c)
         result->pairs[i].value = (val);                               \
     }
 
-extern "C" uint8  ReadOfffset1(TsiStream*); // 0x008b9fa0
-extern "C" int16  ReadOfffset2(TsiStream*); // 0x008ba050
+extern "C" uint32 ReadOfffset1(TsiStream*); // 0x008b9fa0
+extern "C" uint32 ReadOfffset2(TsiStream*); // 0x008ba050
 extern "C" uint32 ReadOfffset3(TsiStream*); // 0x008ba1c0
 extern "C" int32  ReadOfffset4(TsiStream*); // 0x008ba3d0
 extern "C" int    READ_REAL(TsiStream*);    // 0x008ba680
@@ -412,17 +437,16 @@ static int16 GetGlyphYMin(GlyphClass* g)
 // @ 0x008b6920
 extern "C" void FlipContourDirection(GlyphClass* d)
 {
-    uint8* flags = d->flags;
     int16* xPts = d->xPts;
     int16* yPts = d->yPts;
-    int c = 0;
-    while (c < d->compFlag) {
+    uint8* flags = d->flags;
+    for (int c = 0; c < d->compFlag; c++) {
         int16 start = d->starts[c];
         int16 end = d->ends[c];
-        int n = (int16)((end - start) / 2);
-        int i = 0;
-        while (i < n) {
-            int16 lo = (int16)(start + 1 + i);
+        int16 n = (int16)((end - start) / 2);
+        start++;
+        for (int i = 0; i < n; i++) {
+            int16 lo = (int16)(start + i);
             int16 hi = (int16)(end - i);
             int16 sx = xPts[lo];
             int16 sy = yPts[lo];
@@ -433,9 +457,7 @@ extern "C" void FlipContourDirection(GlyphClass* d)
             xPts[hi] = sx;
             yPts[hi] = sy;
             flags[hi] = sf;
-            ++i;
         }
-        ++c;
     }
 }
 
@@ -1113,98 +1135,46 @@ extern "C" int tsi_T1GetArray(T1Class* t, const char* name, int maxcount, int* o
 // @ 0x008b84d0
 extern "C" int tsi_T1GetArray_2(T1Class* t, const char* name, int maxcount, int* out)
 {
-    char* s = tsi_T1Find(t, name, t->off, t->limit);
-    if (s == 0)
-        return 0;
-    int i = 0;
-    char c = *s;
-    while (c != '{' && c != '[' && i < 0x20) {
-        c = s[1];
-        ++s;
-        ++i;
+    int i, n = 0;
+    char* s = tsi_T1Find(t, name, 0, t->limit);
+    if (s != 0) {
+        for (i = 0; *s != '{' && *s != '[' && i < 0x20; i++)
+            s++;
+        s++;
+        for (n = 0; n < maxcount;) {
+            for (; *s == ' ' && i < 0x200; i++)
+                s++;
+            if (*s == '}' || *s == ']')
+                break;
+            out[n++] = (int16)ATOI(reinterpret_cast<const uint8*>(s));
+            while (*s != ' ' && i < 0x200) {
+                i++;
+                if (*s == ']' || *s == '}')
+                    break;
+                s++;
+            }
+        }
     }
-    ++s;
-    int n = 0;
-    if (maxcount < 1)
-        return 0;
-    c = *s;
-    for (;;) {
-        while (c == ' ' && i < 0x200) {
-            ++s;
-            ++i;
-            c = *s;
-        }
-        if (*s == '}' || *s == ']')
-            return n;
-        char* q = s;
-        uint16 v = 0;
-        char d = *q;
-        while (d < '0' || d > '9') {
-            if (d == '-')
-                break;
-            ++q;
-            d = *q;
-        }
-        if (d == '-')
-            ++q;
-        char e = *q;
-        while (e >= '0' && e <= '9') {
-            v = (uint16)(v * 10 + e - '0');
-            e = *++q;
-        }
-        int16 val = (int16)v;
-        if (d == '-')
-            val = (int16)-val;
-        out[n] = val;
-        ++n;
-        c = *s;
-        for (;;) {
-            if (c == ' ' || i >= 0x200)
-                break;
-            ++i;
-            if (c == ']' || c == '}')
-                break;
-            c = s[1];
-            ++s;
-        }
-        if (n >= maxcount)
-            return n;
-    }
+    return n;
 }
 
 // @ 0x008b85e0
 extern "C" int tsi_T1GetFixedArray(T1Class* t, const char* name, int maxcount, int* out)
 {
-    char* s = tsi_T1Find(t, name, t->off, t->limit);
-    if (s == 0)
-        return 0;
-    int i = 0;
-    while (*s != '[' && i < 0x20) {
-        ++s;
-        ++i;
-    }
-    ++s;
-    int n = 0;
-    if (maxcount > 0) {
-        char c = *s;
-        for (;;) {
-            while (c == ' ' && i < 0x200) {
-                ++s;
-                ++i;
-                c = *s;
-            }
+    int i, n = 0;
+    char* s = tsi_T1Find(t, name, 0, t->limit);
+    if (s != 0) {
+        for (i = 0; *s != '[' && i < 0x20; i++)
+            s++;
+        s++;
+        for (n = 0; n < maxcount;) {
+            for (; *s == ' ' && i < 0x200; i++)
+                s++;
             if (*s == ']')
-                return n;
-            out[n] = ATOFixed(reinterpret_cast<const uint8*>(s), 0);
-            c = *s;
-            ++n;
-            while (c != ' ' && i < 0x200) {
-                c = s[1];
-                ++s;
-                ++i;
-            }
-            if (n >= maxcount)
-                return n;
+                break;
+            out[n++] = ATOFixed(reinterpret_cast<const uint8*>(s), 0);
+            for (; *s != ' ' && i < 0x200; i++)
+                s++;
         }
     }
     return n;
@@ -1218,7 +1188,7 @@ extern "C" void GetT1FontMatrix(T1Class* t)
     t->m208 = 0;
     t->m20c = 0;
     int i = 0;
-    char* s = tsi_T1Find(t, "/FontMatrix ", t->off, t->limit);
+    char* s = tsi_T1Find(t, "/FontMatrix ", 0, t->limit);
     if (s == 0)
         return;
     while (*s != '[' && i < 0x100) {
@@ -1327,59 +1297,30 @@ extern "C" short FF_GetAW_T1Class(T1Class* t, int16 idx)
 // @ 0x008b8cc0
 extern "C" void BuildSubrs(T1Class* t)
 {
+    int i;
+    int limit = t->len;
     t->numSubrs = 0;
     t->subrs = 0;
-    char* p = tsi_T1Find(t, "/Subrs ", t->off, t->len);
-    if (p == 0)
-        return;
-
-    int16 n = ATOI(reinterpret_cast<const uint8*>(p));
-    t->numSubrs = n;
-    t->subrs = static_cast<uint8**>(tsi_AllocMem(t->mem, (uint32)((int)n * 4)));
-
-    int i = 0;
-    if (n > 0) {
-        do {
+    char* s = tsi_T1Find(t, "/Subrs ", t->off, limit);
+    if (s != 0) {
+        t->numSubrs = (int16)ATOI(reinterpret_cast<const uint8*>(s));
+        t->subrs = static_cast<uint8**>(tsi_AllocMem(t->mem, t->numSubrs * sizeof(uint8*)));
+        for (i = 0; i < t->numSubrs; i++)
             t->subrs[i] = 0;
-            ++i;
-        } while (i < t->numSubrs);
+        char* p = s;
+        for (i = 0; i < t->numSubrs; i++) {
+            char* base = reinterpret_cast<char*>(t->base);
+            char* q = tsi_T1Find(t, "dup ", (int)(p - base), limit);
+            int index = (int16)ATOI(reinterpret_cast<const uint8*>(q));
+            
+            char* r = tsi_T1Find(t, "RD ", (int)(q - base), (int)(q - base) + 16);
+            if (r == 0)
+                r = tsi_T1Find(t, "-| ", (int)(q - base), (int)(q - base) + 16);
+            int length = (int16)backwardsATOI(reinterpret_cast<const uint8*>(r) - 5);
+            t->subrs[index] = reinterpret_cast<uint8*>(r);
+            p = r + length;
+        }
     }
-    if (t->numSubrs <= 0)
-        return;
-
-    int count = 0;
-    char* cur = p;
-    do {
-        char* base = reinterpret_cast<char*>(t->base);
-        char* q = tsi_T1Find(t, "dup ", (int)(cur - base), t->len);
-        uint16 v = 0;
-        char b = *q;
-        while (b < '0' || b > '9') {
-            if (b == '-')
-                break;
-            ++q;
-            b = *q;
-        }
-        if (b == '-')
-            ++q;
-        char c = *q;
-        while (c >= '0' && c <= '9') {
-            v = (uint16)(v * 10 + c - '0');
-            c = *++q;
-        }
-        int16 idx = (int16)v;
-        if (b == '-')
-            idx = (int16)-idx;
-
-        int off = (int)(cur - base);
-        char* r = tsi_T1Find(t, "RD ", off, off + 0x10);
-        if (r == 0)
-            r = tsi_T1Find(t, "-| ", off, off + 0x10);
-        int16 len = (int16)backwardsATOI(reinterpret_cast<const uint8*>(r) - 5);
-        t->subrs[idx] = reinterpret_cast<uint8*>(r);
-        ++count;
-        cur = r + len;
-    } while (count < t->numSubrs);
 }
 
 static char* GetNthNameFromEncodingVector(T1Class* ctx, int n);     // 0x008b7130
@@ -1872,64 +1813,79 @@ extern "C" void tsi_DeleteT1Class(T1Class* t)
 }
 
 // @ 0x008b9fa0
-extern "C" uint8 ReadOfffset1(TsiStream* s)
+extern "C" uint32 ReadOfffset1(TsiStream* s)
 {
-    return ts_readByte(s);
+    return ts_readInt8(s);
 }
 
 // @ 0x008ba050
-extern "C" int16 ReadOfffset2(TsiStream* s)
+extern "C" uint32 ReadOfffset2(TsiStream* s)
 {
-    uint8 hi = ts_readByte(s);
-    uint8 lo = ts_readByte(s);
-    return (int16)((hi << 8) | lo);
+    uint32 v = ts_readInt8(s);
+    v <<= 8;
+    v |= ts_readInt8(s);
+    return v;
 }
 
 // @ 0x008ba1c0
 extern "C" uint32 ReadOfffset3(TsiStream* s)
 {
-    uint32 v = ts_readByte(s);
-    v = (v << 8) | ts_readByte(s);
-    v = (v << 8) | ts_readByte(s);
+    uint32 v = ts_readInt8(s);
+    v <<= 8;
+    v |= ts_readInt8(s);
+    v <<= 8;
+    v |= ts_readInt8(s);
     return v;
 }
 
 // @ 0x008ba3d0
 extern "C" int32 ReadOfffset4(TsiStream* s)
 {
-    uint32 v = ts_readByte(s);
-    v = (v << 8) | ts_readByte(s);
-    v = (v << 8) | ts_readByte(s);
-    v = (v << 8) | ts_readByte(s);
+    uint32 v = ts_readInt8(s);
+    v <<= 8;
+    v |= ts_readInt8(s);
+    v <<= 8;
+    v |= ts_readInt8(s);
+    v <<= 8;
+    v |= ts_readInt8(s);
     return (int32)v;
 }
 
 // @ 0x008ba680
 extern "C" int READ_REAL(TsiStream* s)
 {
-    uint8 nib[4];
-    char  out[68];
-    int   n = 0;
-
+    char out[68];
+    uint8 nib[2];
+    int n = 0;
     for (;;) {
         uint8 b = ts_readByte(s);
-        nib[1] = b & 0xf;
-        nib[0] = b >> 4;
-        for (int k = 0; k < 2; ++k) {
-            switch (nib[k]) {
-            case 10: out[n] = '.';  break;
-            case 11: out[n] = 'E';  break;
-            case 12: out[n] = 'E';  out[++n] = '-'; break;
-            case 14: out[n] = '-';  break;
-            case 13: continue;
+        nib[1] = (uint8)(b & 0xf);
+        nib[0] = (uint8)(b >> 4);
+        for (int k = 0; k < 2; k++) {
+            uint8 c = nib[k];
+            switch (c) {
+            case 10:
+                out[n++] = '.';
+                break;
+            case 11:
+                out[n++] = 'E';
+                break;
+            case 12:
+                out[n++] = 'E';
+                out[n++] = '-';
+                break;
+            case 13:
+                break;
+            case 14:
+                out[n++] = '-';
+                break;
             case 15:
                 out[n] = 0;
                 return ATOFixed(reinterpret_cast<const uint8*>(out), 0);
             default:
-                out[n] = (char)(nib[k] + 0x30);
+                out[n++] = (char)(c + '0');
                 break;
             }
-            ++n;
         }
     }
 }
@@ -1937,64 +1893,61 @@ extern "C" int READ_REAL(TsiStream* s)
 // @ 0x008ba7c0
 extern "C" uint32 READ_INTEGER(TsiStream* s, int tag)
 {
-    uint32 v = 0;
+    int v = 0;
 
     if (tag == 0x1c) {
-        v = ts_readByte(s);
+        v = ts_readInt8(s);
+        v <<= 8;
+        v |= ts_readInt8(s);
     } else if (tag == 0x1d) {
-        v = ts_readByte(s);
-        v = (v << 8) | ts_readByte(s);
-        v = (v << 8) | ts_readByte(s);
+        v = ts_readInt8(s);
+        v <<= 8;
+        v |= ts_readInt8(s);
+        v <<= 8;
+        v |= ts_readInt8(s);
+        v <<= 8;
+        v |= ts_readInt8(s);
     } else if (tag <= 0xf6) {
-        return (uint32)(tag - 0x8b);
+        v = tag - 0x8b;
     } else if (tag <= 0xfa) {
-        return (uint32)(tag * 0x100 - 0xf694 + ts_readByte(s));
+        v = (tag - 0xf7) * 0x100 + ts_readInt8(s) + 0x6c;
     } else if (tag <= 0xfe) {
-        return (uint32)(0xfa94 - tag * 0x100 - ts_readByte(s));
-    } else {
-        return 0;
+        v = -(tag - 0xfb) * 0x100 - ts_readInt8(s) - 0x6c;
     }
-    return (v << 8) | ts_readByte(s);
+    return v;
 }
 
 // @ 0x008bad10
 extern "C" CFFIndex* tsi_NewCFFIndexClass(tsiMemObject* mem, TsiStream* s)
 {
-    CFFIndex* ix = static_cast<CFFIndex*>(tsi_AllocMem(mem, 0x14));
+    int i;
+    CFFIndex* ix = static_cast<CFFIndex*>(tsi_AllocMem(mem, sizeof(CFFIndex)));
     ix->mem = mem;
-    ix->f04 = 0;
-
-    int16 count = ReadInt16(s);
-    ix->count = count;
-    if (count != 0) {
-        ix->offSize = ts_readByte(s);
-        ix->offsets = static_cast<int*>(tsi_AllocMem(mem, (uint32)(uint16)count * 4 + 4));
-
+    ix->offsets = 0;
+    ix->count = ReadInt16(s);
+    if (ix->count != 0) {
         uint32 (*read)(TsiStream*);
+        ix->offSize = ts_readInt8(s);
+        ix->offsets = static_cast<int*>(tsi_AllocMem(mem, ((uint16)ix->count + 1) * sizeof(int)));
         if (ix->offSize == 1)
-            read = reinterpret_cast<uint32 (*)(TsiStream*)>(ReadOfffset1);
+            read = ReadOfffset1;
         else if (ix->offSize == 2)
-            read = reinterpret_cast<uint32 (*)(TsiStream*)>(ReadOfffset2);
+            read = ReadOfffset2;
         else if (ix->offSize == 3)
             read = ReadOfffset3;
         else
             read = reinterpret_cast<uint32 (*)(TsiStream*)>(ReadOfffset4);
-
-        int i = 0;
-        do {
+        int count = (uint16)ix->count;
+        for (i = 0; i <= count; i++)
             ix->offsets[i] = (int)read(s);
-            ++i;
-        } while (i <= (int)(uint16)count);
-
-        int t = Tell_InputStream(s);
-        ix->f04 = t - 1;
-        Seek_InputStream(s, ix->offsets[(uint16)count] + (t - 1));
+        ix->f04 = Tell_InputStream(s) - 1;
+        Seek_InputStream(s, ix->f04 + ix->offsets[(uint16)ix->count]);
     }
     return ix;
 }
 
 // @ 0x008bae70
-extern "C" uint8* tsi_GetCFFData(int index, CFFIndex* ix, TsiStream* s)
+extern "C" uint8* tsi_GetCFFData(TsiStream* s, CFFIndex* ix, int index)
 {
     uint8* buf = 0;
     if (index >= 0 && index < (int)(uint16)ix->count) {
@@ -2015,7 +1968,7 @@ extern "C" uint8* tsi_GetCFFData(int index, CFFIndex* ix, TsiStream* s)
 extern "C" uint8* GetT2NameProperty(CFFClass* t, int unused, int16 kind)
 {
     if (kind == 4 && t->nameIdx != 0)
-        return tsi_GetCFFData(t->nameIndex, t->nameIdx, t->stream);
+        return tsi_GetCFFData(t->stream, t->nameIdx, t->nameIndex);
     return 0;
 }
 
@@ -2038,12 +1991,13 @@ extern "C" void tsi_ParsePrivateDictData(CFFClass* cff)
     while ((uint32)Tell_InputStream(s) < (uint32)end) {
         uint8 b = ts_readByte(s);
         if (b <= 0x1b || b == 0x1f) {
-            if (b == 0x13)
-                cff->subrsOffset = st[0];
-            else if (b == 0x14)
-                cff->defaultWidthX = st[0];
-            else if (b == 0x15)
-                cff->nominalWidthX = st[0];
+            if (b != 0x0c) {
+                switch (b) {
+                case 0x13: cff->subrsOffset = st[0]; break;
+                case 0x14: cff->defaultWidthX = st[0]; break;
+                case 0x15: cff->nominalWidthX = st[0]; break;
+                }
+            }
             n = 0;
         } else if (b == 0x1e) {
             st[n++] = READ_REAL(s);
@@ -2060,8 +2014,10 @@ extern "C" void tsi_ParsePrivateDictData(CFFClass* cff)
 // @ 0x008bb0d0
 extern "C" void tsi_ParseCFFTopDict(TsiStream* s, CFFIndex* ix, CFFTopDict* d, int index)
 {
+    TsiStream* in = s;
     int st[64];
     int n = 0;
+    int k;
 
     int start = Tell_InputStream(s);
 
@@ -2083,34 +2039,28 @@ extern "C" void tsi_ParseCFFTopDict(TsiStream* s, CFFIndex* ix, CFFTopDict* d, i
     int end = ix->offsets[index + 1] + ix->f04;
 
     while ((uint32)Tell_InputStream(s) < (uint32)end) {
-        uint8 b = ts_readByte(s);
-        int   v0 = st[0];
-
+        uint8 b = ts_readByte(in);
         if (b <= 0x1b || b == 0x1f) {
             if (b == 0x0c) {
-                uint8 op2 = ts_readByte(s);
+                uint8 op2 = ts_readByte(in);
                 switch (op2) {
-                case 1:  d->f20 = v0; break;
-                case 2:  d->f24 = v0; break;
-                case 3:  d->f28 = v0; break;
-                case 4:  d->f2c = v0; break;
-                case 6:  d->f30 = (uint8)v0; break;
-                case 7:
-                    d->f15c = util_FixMul(v0, 0x3e80000);
-                    d->f164 = util_FixMul(st[1], 0x3e80000);
-                    d->f160 = util_FixMul(st[2], 0x3e80000);
-                    d->f168 = util_FixMul(st[3], 0x3e80000);
-                    break;
-                case 0x1c:
+                case 1:  d->f20 = st[0]; break;
+                case 2:  d->f24 = st[0]; break;
+                case 3:  d->f28 = st[0]; break;
+                case 4:  d->f2c = st[0]; break;
+                case 6:  d->f30 = (uint8)st[0]; break;
+                case 0x18:
                     d->f48 = n - 4;
-                    d->f4c = v0;
-                    for (int k = 0; k < n - 4; ++k)
+                    d->f4c = st[0];
+                    for (k = 0; k < d->f48; k++)
                         d->bbox.copy[k] = st[k + 1];
                     d->f50 = st[d->f48 + 1];
-                    d->f54 = reinterpret_cast<int>(tsi_AllocMem(ix->mem, (uint32)d->f50 * 4));
+                    d->f54 = reinterpret_cast<int>(tsi_AllocMem(ix->mem, d->f50 * 4));
                     d->bbox.v.lo = (int16)st[d->f48 + 2];
                     d->bbox.v.hi = (int16)st[d->f48 + 3];
-                    d->f15c = util_FixMul(v0, 0x3e80000);
+                    // the font matrix follows
+                case 7:
+                    d->f15c = util_FixMul(st[0], 0x3e80000);
                     d->f164 = util_FixMul(st[1], 0x3e80000);
                     d->f160 = util_FixMul(st[2], 0x3e80000);
                     d->f168 = util_FixMul(st[3], 0x3e80000);
@@ -2123,25 +2073,23 @@ extern "C" void tsi_ParseCFFTopDict(TsiStream* s, CFFIndex* ix, CFFTopDict* d, i
                 }
             } else {
                 switch (b) {
-                case 0:  d->f00 = (int16)v0; break;
-                case 1:  d->f02 = (int16)v0; break;
-                case 2:  d->f04 = (int16)v0; break;
-                case 3:  d->f06 = (int16)v0; break;
-                case 4:  d->f08 = (int16)v0; break;
-                case 5:  d->f10 = v0; d->f14 = st[1]; d->f18 = st[2]; d->f1c = st[3]; break;
-                case 13: d->f0c = v0; break;
-                case 15: d->f34 = v0; break;
-                case 16: d->f38 = v0; break;
-                case 17: d->f3c = v0; break;
-                case 18: d->f40 = v0; d->f44 = st[1]; break;
+                case 0:  d->f00 = (int16)st[0]; break;
+                case 1:  d->f02 = (int16)st[0]; break;
+                case 2:  d->f04 = (int16)st[0]; break;
+                case 3:  d->f06 = (int16)st[0]; break;
+                case 4:  d->f08 = (int16)st[0]; break;
+                case 5:  d->f10 = st[0]; d->f14 = st[1]; d->f18 = st[2]; d->f1c = st[3]; break;
+                case 13: d->f0c = st[0]; break;
+                case 15: d->f34 = st[0]; break;
+                case 16: d->f38 = st[0]; break;
+                case 17: d->f3c = st[0]; break;
+                case 18: d->f40 = st[0]; d->f44 = st[1]; break;
                 default: break;
                 }
             }
             n = 0;
-        } else if (b == 0x1e) {
-            st[n++] = READ_REAL(s);
         } else {
-            st[n++] = (int)READ_INTEGER(s, b);
+            st[n++] = b == 0x1e ? READ_REAL(s) : (int)READ_INTEGER(s, b);
         }
     }
 

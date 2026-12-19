@@ -1,5 +1,4 @@
 # va  diff-bytes  reason
-0112dae0 148 PlugInDescFixup: complete; loop-bound signedness (jl vs jb) and byte-count caching (cmp [m],0 vs test cl,cl); flags /vc71 /O2 /MD /Gy /TP; equiv WEAK (281 valid; 25.7% cov)
 0112df80 29 StreamPool::GetInstance: complete; /LTCG registry-walk register scheduling; flags /vc71 /O2 /MD /Gy /TP; equiv WEAK (400 valid, 41.7% cov)
 0112dfa0 620 StreamPool::AcquireStream: complete; /LTCG-heavy unrolled eviction scan (identical behaviour, register/schedule only); flags /vc71 /O2 /MD /Gy /TP; equiv PASS at --inputs 1500 (1460 valid, 63.7% cov); default 400 -> WEAK (390 valid, 42.3% cov)
 01137aa0 183 complete FreeRequest; LTCG register allocation across System::Free/Lock calls; the decoder callback is called with the player in ecx in the original, modelled as a __fastcall(this, 0, dec) cast so the fake-call `this` matches; flags /vc71 /O2 /MD /Gy /TP /arch:SSE; difftest WEAK (169 valid, 100% coverage, no mismatch)

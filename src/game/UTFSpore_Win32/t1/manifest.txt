@@ -5,3 +5,19 @@
 ../src/game/UTFSpore_Win32/t1.cpp  _T1stringsAreEqual  008b8e20  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/t1.cpp  ?TransformData@@YAHPAUT1Class@@PAEHH@Z  008b6f00  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/t1.cpp  _FF_GetAW_T1Class  008b8c80  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/t1.cpp  _GetT2NameProperty  008baee0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/t1.cpp  _tsi_GetCFFData  008bae70  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/t1.cpp  _tsi_T1GetArray_2  008b84d0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/t1.cpp  _tsi_T1GetFixedArray  008b85e0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/t1.cpp  _GetT1FontMatrix  008b8680  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/t1.cpp  _READ_REAL  008ba680  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/t1.cpp  _ReadOfffset1  008b9fa0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/t1.cpp  _ReadOfffset2  008ba050  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/t1.cpp  _ReadOfffset3  008ba1c0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/t1.cpp  _ReadOfffset4  008ba3d0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/t1.cpp  _tsi_NewCFFIndexClass  008bad10  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/t1.cpp  _READ_INTEGER  008ba7c0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/t1.cpp  _tsi_ParsePrivateDictData  008baf10  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/t1.cpp  _FlipContourDirection  008b6920  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/t1.cpp  _BuildSubrs  008b8cc0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/t1.cpp  _tsi_ParseCFFTopDict  008bb0d0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

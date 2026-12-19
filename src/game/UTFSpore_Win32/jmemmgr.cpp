@@ -383,16 +383,14 @@ void FreePool(JpegCommon* cinfo, int pool_id)
 // @ 0x00863b10
 void InvertCmykPixel(const unsigned char* src, unsigned char* dst)
 {
-    unsigned int k = src[3];
-    int c = static_cast<unsigned char>(src[0] + k);
-    if (0xfe < src[0] + k) c = -1;
-    unsigned int m = src[1] + k;
-    if (0xfe < m) m = 0xff;
-    unsigned int y = k + src[2];
-    if (0xfe < y) y = 0xff;
-    dst[0] = static_cast<unsigned char>(-1 - c);
-    dst[1] = static_cast<unsigned char>(-1 - static_cast<signed char>(m));
-    dst[2] = static_cast<unsigned char>(-1 - static_cast<signed char>(y));
+    unsigned char c, m, y;
+    int k = src[3];
+    c = src[0] + k < 255 ? src[0] + k : 255;
+    m = src[1] + k < 255 ? src[1] + k : 255;
+    y = src[2] + k < 255 ? src[2] + k : 255;
+    dst[0] = 255 - c;
+    dst[1] = 255 - m;
+    dst[2] = 255 - y;
 }
 
 // @ 0x00863b70

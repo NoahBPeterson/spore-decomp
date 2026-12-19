@@ -1783,6 +1783,14 @@ void __cdecl hkAgent1nMachine_WarpTime(hkAgent1nTrack& track, hkTime oldTime, hk
     }
 }
 
+static __forceinline void hkSetCdBodyParent(hkCdBody_s0110_2fc0* body, const hkCdBody_s0110_2fc0* parent, const void* motion)
+{
+    if (body != 0) {
+        body->m_parent = parent;
+        body->m_motion = (const hkMotionState*)motion;
+    }
+}
+
 // @ 0x01103a10
 void hkAgent3Input_setAtTime(hkAgent3Input* out, const hkAgent3Source* src, hkAgent3Scratch* scratch)
 {
@@ -1792,17 +1800,20 @@ void hkAgent3Input_setAtTime(hkAgent3Input* out, const hkAgent3Source* src, hkAg
     out->m_bodyB = &scratch->m_bodyB;
     out->m_contactMgr = src->m_contactMgr;
     out->m_input = src->m_input;
-    scratch->m_bodyA.m_shape = src->m_bodyA->m_shape;
-    scratch->m_bodyA.m_shapeKey = src->m_bodyA->m_shapeKey;
+    {
+        const void* shape = src->m_bodyA->m_shape;
+        const uint32_t key = src->m_bodyA->m_shapeKey;
+        scratch->m_bodyA.m_shape = shape;
+        scratch->m_bodyA.m_shapeKey = key;
+    }
     scratch->m_bodyA.m_parent = src->m_bodyA;
     scratch->m_bodyA.m_motion = (const hkMotionState*)&scratch->m_transformA;
-    scratch->m_bodyB.m_parent = src->m_bodyB;
-    scratch->m_bodyB.m_motion = (const hkMotionState*)&scratch->m_transformB;
+    hkSetCdBodyParent(&scratch->m_bodyB, src->m_bodyB, &scratch->m_transformB);
     out->m_aTb.setMulInverseMul(scratch->m_transformA, scratch->m_transformB);
 }
 
 // @ 0x01103aa0
-void hkAgent3ProcessInput_setFlipped(hkAgent3ProcessInput* dst, const hkAgent3ProcessInput* src)
+void hkAgent3ProcessInput_setFlipped(const hkAgent3ProcessInput* src, hkAgent3ProcessInput* dst)
 {
     dst->m_bodyA = src->m_bodyB;
     dst->m_bodyB = src->m_bodyA;
@@ -2632,19 +2643,27 @@ void hkCollideCapsuleUtilManifoldCapsVsTriangle(const float* cap, float capRadiu
     }
 }
 
+// sets a bit unless the next one is already set
+static __forceinline void hkAddBitIfClear(unsigned int* bits, unsigned int index)
+{
+    const unsigned int bit = 1u << (index * 2);
+    if ((*bits & (bit << 1)) == 0)
+        *bits += bit;
+}
+
 // @ 0x01108460
-void buildSectionBits(unsigned int value, unsigned int* bits, int n)
+void buildSectionBits(int value, unsigned int* bits, int n)
 {
     const unsigned int t = value >> 4;
-    const unsigned int b1 = (~(t >> 1)) & 1u;
-    const unsigned int b2 = (~(t >> 2)) & 1u;
     const unsigned int b3 = (~(t >> 3)) & 1u;
+    const unsigned int b2 = (~(t >> 2)) & 1u;
+    const unsigned int b1 = (~(t >> 1)) & 1u;
     if (n != 0)
-        hkSetBitIfClear(bits, 1u << (2 * b2 + 4 * b1));
+        hkAddBitIfClear(bits, b2 + 2 * b1);
     if (n != 1)
-        hkSetBitIfClear(bits, 1u << (2 * b3 + 4 * b1 + 8));
+        hkAddBitIfClear(bits, b3 + 2 * b1 + 4);
     if (n != 2)
-        hkSetBitIfClear(bits, 1u << (2 * b3 + 4 * b2 + 16));
+        hkAddBitIfClear(bits, b3 + 2 * b2 + 8);
 }
 
 // @ 0x011084f0

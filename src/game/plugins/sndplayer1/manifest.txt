@@ -6,3 +6,4 @@
 ../src/game/plugins/sndplayer1.cpp  ?FreeFinishedRequests@SndPlayer1@core@audio@rw@@QAEXXZ  01137bc0  /vc71 /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/plugins/sndplayer1.cpp  _FUN_01137d60  01137d60  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/plugins/sndplayer1.cpp  ?GetDecoderRegistry@System_s0112_ce20@core@audio@rw@@QAEPAVDecoderRegistry_s0112_ce20@234@XZ  0112dc80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/plugins/sndplayer1.cpp  ?PlugInDescFixup@core@audio@rw@@YAXPAUPlugInDescRunTime_s0112_ce20@123@PAD1@Z  0112dae0  /O2 /MD /Gy /TP /Isrc/game/include

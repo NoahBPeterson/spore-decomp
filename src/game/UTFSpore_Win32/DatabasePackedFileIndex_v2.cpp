@@ -78,7 +78,6 @@ void FUN_006bf2c0(void* a, void* b, void* c);        // 0x6bf2c0
 void FUN_006bf430(void* a);                          // 0x6bf430
 void FUN_006bf5d0(void* a, void* b, void* c, void* d); // 0x6bf5d0
 void* FUN_006bf7d0(void* a, void* b);                // 0x6bf7d0
-void FUN_006bf8f0(void* a, void* b, void* c, void* d); // 0x6bf8f0
 // ---- items of slice s006bede0 end
 
 // ---- items of slice s006bfda0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -519,9 +518,74 @@ bool EA::ResourceMan::PFIndexModifiable::ReadFromMemory(void const * data, unsig
 void* FUN_006bf7d0(void*, void*)
 { return 0; }
 
+namespace port_006bf8f0 {
+struct EmptyTag {};
+struct Node {
+    Node* mpNodeRight;      // +0x00
+    Node* mpNodeLeft;       // +0x04
+    Node* mpNodeParent;     // +0x08
+    char  mColor;           // +0x0c
+};
+Node* __cdecl RBTreeIncrement(const Node* pNode);                           // 0x00921580
+typedef unsigned __int64 MapKey;
+struct Less {
+    bool operator()(const MapKey& a, const MapKey& b) const { return a < b; }
+};
+struct ValueNode : Node {
+    MapKey mKey;            // +0x10
+};
+struct Iterator {
+    ValueNode* mpNode;
+    Iterator(ValueNode* pNode) : mpNode(pNode) {}
+    Iterator(const Iterator& x) : mpNode(x.mpNode) {}
+    Iterator& operator++()
+    {
+        mpNode = (ValueNode*)RBTreeIncrement(mpNode);
+        return *this;
+    }
+};
+struct InsertResult {
+    Iterator first;
+    bool     second;
+};
+// eastl::rbtree
+struct Tree {
+    Less     mCompare;
+    Node     mAnchor;       // +0x04
+    unsigned mnSize;        // +0x14
+    Iterator DoInsertValueImpl(Node* pNodeParent, const MapKey& value, bool bForceToLeft);      // 0x006bf140
+    InsertResult DoInsertValue(const MapKey& value, EmptyTag);                                  // 0x006bf2c0
+    Iterator DoInsertValue(Iterator position, const MapKey& value, EmptyTag);
+};
+
 // @ 0x006bf8f0
-void FUN_006bf8f0(void*, void*, void*, void*)
-{}
+Iterator Tree::DoInsertValue(Iterator position, const MapKey& value, EmptyTag)
+{
+    if (position.mpNode != mAnchor.mpNodeRight && position.mpNode != &mAnchor) {
+        Iterator itNext(position);
+        ++itNext;
+        const bool bPositionLessThanValue = mCompare(position.mpNode->mKey, value);
+        if (bPositionLessThanValue) {
+            const bool bValueLessThanNext = mCompare(value, itNext.mpNode->mKey);
+            if (bValueLessThanNext) {
+                if (position.mpNode->mpNodeRight)
+                    return DoInsertValueImpl(itNext.mpNode, value, true);
+                return DoInsertValueImpl(position.mpNode, value, false);
+            }
+        }
+        {
+            const InsertResult result = DoInsertValue(value, EmptyTag());
+            return result.first;
+        }
+    }
+    if (mnSize && mCompare(((const ValueNode*)mAnchor.mpNodeRight)->mKey, value))
+        return DoInsertValueImpl(mAnchor.mpNodeRight, value, false);
+    {
+        const InsertResult result = DoInsertValue(value, EmptyTag());
+        return result.first;
+    }
+}
+}  // namespace port_006bf8f0
 
 // @ 0x006bfa00
 unsigned int EA::ResourceMan::PFIndexModifiable::GetKeyList(eastl::vector<EA::ResourceMan::Key, eastl::sp_vector_allocator> * dst, EA::ResourceMan::KeyFilter * filter) const

@@ -377,9 +377,10 @@ int __cdecl FUN_011391a0(void* rec)
 {
     void* self = A<void*>(rec, 4);
     ((AudioObj*)self)->F_0b0();
+    const char* const name = (char*)rec + 0xc;
     g_pTimerList = g_pTimerList2;
     for (void* p = FUN_011373c0(); p; p = FUN_011373c0()) {
-        if (strcmp((char*)rec + 0xc, (char*)p + 0x4c) == 0) {
+        if (strcmp(name, (char*)p + 0x4c) == 0) {
             ((SubMix_s0113_88f0*)((char*)self + 0x30))->FUN_01137420(A<int>(self, 8), (int)p);
             break;
         }

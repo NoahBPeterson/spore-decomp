@@ -20,8 +20,7 @@ void F_0113fc50(void*);  // 0x0113fc50
 extern "C" void F_0113fec0(int) throw(...);  // 0x0113fec0
 int F_0113f1c0(int);  // 0x0113f1c0
 
-// Declared here rather than through <intrin.h>: this file is also built with VC 2003 for its /vc71 rows, and the
-// stand-in intrin.h that build uses (match/include/vc71) does not name it (as in s01080450.cpp).
+// Declared here rather than through <intrin.h>, as in s01080450.cpp.
 extern "C" void _ReadWriteBarrier(void);
 #pragma intrinsic(_ReadWriteBarrier)
 
@@ -997,18 +996,25 @@ int __cdecl FUN_011335a0(int id, int* out)
 	return 0;
 }
 
+// a voice's place in the active-voice list
+struct VoiceLink_01133660 { VoiceLink_01133660* mpNext; VoiceLink_01133660* mpPrev; };
+static __forceinline void Unlink_01133660(VoiceLink_01133660* link)
+{
+	if (link == (VoiceLink_01133660*)g_voiceList)
+		g_voiceList = *(int**)g_voiceList;
+	if (link->mpPrev != 0)
+		link->mpPrev->mpNext = link->mpNext;
+	if (link->mpNext != 0)
+		link->mpNext->mpPrev = link->mpPrev;
+}
+
 // @ 0x01133660
-void FUN_01133660(float val, SNDCHANNEL* ch)
+__declspec(noinline) void FUN_01133660(float val, SNDCHANNEL* ch)
 {
 	ch->m_volume = val;
 	if (ch->m_active != 0.0f)
 	{
-		if (&ch->m_link == g_voiceList)
-			g_voiceList = *(int**)g_voiceList;
-		if (ch->m_link2 != 0)
-			*(int*)ch->m_link2 = ch->m_link;
-		if (ch->m_link != 0)
-			*(int*)(ch->m_link + 4) = ch->m_link2;
+		Unlink_01133660((VoiceLink_01133660*)&ch->m_link);
 		ch->m_active = 0.0f;
 	}
 }

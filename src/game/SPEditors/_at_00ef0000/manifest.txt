@@ -150,3 +150,4 @@
 ../src/game/SPEditors/_at_00ef0000.cpp  ?HandleMessage@CAssetView@@QAE_NIPAX@Z  00ef6f20  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPEditors/_at_00ef0000.cpp  ?FUN_00ef2e90@@YAXH@Z  00ef2e90  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/_at_00ef0000.cpp  ?FUN_00efc6e0@@YGHPAX@Z  00efc6e0  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/SPEditors/_at_00ef0000.cpp  ?FUN_00efc570@@YA_NPAX0M@Z  00efc570  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
