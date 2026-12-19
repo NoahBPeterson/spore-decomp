@@ -307,87 +307,107 @@ case_011f8ff9:
 
 // ---------------------------------------------------------------- 0x011f9250
 // PDB: rw::graphics::DevCapsManager::GetD3DDeviceCaps
-// @ 0x011f9250 FUN_011f9250
-__declspec(noinline) void* __cdecl FUN_011f9250(int* param_1, char* param_2)
+// D3DADAPTER_IDENTIFIER9, packed to 4 bytes by d3d9types.h
+#pragma pack(push, 4)
+struct AdapterIdentifier
 {
-    struct AdapterId {                  // D3DADAPTER_IDENTIFIER9 (0x44c bytes)
-        char Driver[0x200];
-        char Description[0x200];        // +0x200
-        char DeviceName[0x20];          // +0x400
-        uint32_t DriverVersionLow;      // +0x420
-        uint32_t DriverVersionHigh;     // +0x424
-        uint32_t VendorId;              // +0x428
-        uint32_t DeviceId;              // +0x42c
-        uint32_t SubSysId;              // +0x430
-        uint32_t Revision;              // +0x434
-        uint32_t DeviceIdentifier[4];   // +0x438
-        uint32_t WHQLLevel;             // +0x448
-    };
-    struct CreationParams {             // D3DDEVICE_CREATION_PARAMETERS
-        uint32_t AdapterOrdinal;
-        uint32_t DeviceType;
-        void* hFocusWindow;
-        uint32_t BehaviorFlags;
-    };
-    uint8_t* info = (uint8_t*)g_15d0930;
-    int* clr = (int*)g_15d0930;
-    for (int i = 0x183f; i != 0; i--) *clr++ = 0;
+    char     m_driver[0x200];
+    char     m_description[0x200];      // +0x200
+    char     m_deviceName[0x20];        // +0x400
+    union {
+        struct { uint32_t m_driverVersionLow, m_driverVersionHigh; };
+        __int64 m_driverVersion;
+    };                                  // +0x420
+    uint32_t m_vendorId;                // +0x428
+    uint32_t m_deviceId;                // +0x42c
+    uint32_t m_subSysId;                // +0x430
+    uint32_t m_revision;                // +0x434
+    uint32_t m_deviceIdentifier[4];     // +0x438
+    uint32_t m_whqlLevel;               // +0x448
+};
+#pragma pack(pop)
+
+// D3DDEVICE_CREATION_PARAMETERS
+struct CreationParameters
+{
+    uint32_t m_adapterOrdinal;
+    uint32_t m_deviceType;
+    void*    m_focusWindow;
+    uint32_t m_behaviorFlags;
+};
+
+// The device-info block: the Direct3D capabilities, then what was found out about the adapter.
+struct DeviceInfo
+{
+    char     m_caps[0x130];             // D3DCAPS9
+    uint32_t m_valid;                   // +0x130
+    uint32_t m_vendorAndDevice;         // +0x134
+    uint32_t m_vendorId;                // +0x138
+    uint32_t m_deviceId;                // +0x13c
+    uint32_t m_driverVersionLow;        // +0x140
+    uint32_t m_driverVersionHigh;       // +0x144
+    uint32_t m_adapter;                 // +0x148
+    char     m_pad14c[0xb0];
+    char     m_description[0x200];      // +0x1fc
+    uint32_t m_displayMode[4];          // +0x3fc
+    char     m_modes[0x5cf0];           // +0x40c
+};
+#define g_deviceInfo ((DeviceInfo*)g_15d0930)
+extern "C" char* __cdecl strcpy(char* dst, const char* src);
+
+// @ 0x011f9250 FUN_011f9250
+__declspec(noinline) void* __cdecl FUN_011f9250(int* device, char* message)
+{
     void* d3d = 0;
-    CreationParams cp;
-    cp.AdapterOrdinal = 0;
-    cp.DeviceType = 0;
-    cp.hFocusWindow = 0;
-    cp.BehaviorFlags = 0;
-    AdapterId ai;
-#if _MSC_VER >= 1400
-    __stosd((unsigned long*)&ai, 0, 0x113);
-#else
-    memset(&ai, 0, sizeof(ai));
-#endif
-    *(uint32_t*)((uint8_t*)g_15d0930 + 0x130) = 0;
-    *(uint32_t*)((uint8_t*)g_15d0930 + 0x148) = 0;
-    if (param_1 == 0) {
-        if (param_2 != 0) sprintf(param_2, "pDevice is NULL\n");
+    memset(g_deviceInfo, 0, 0x183f * sizeof(uint32_t));
+    CreationParameters parameters;
+    memset(&parameters, 0, sizeof(parameters));
+    AdapterIdentifier identifier;
+    memset(&identifier, 0, sizeof(identifier));
+    g_deviceInfo->m_valid = 0;
+    g_deviceInfo->m_adapter = 0;
+    if (device == 0) {
+        if (message != 0)
+            sprintf(message, "pDevice is NULL\n");
         return 0;
     }
-    int hr = (*(int(__stdcall**)(int*, void**))(*param_1 + 0x18))(param_1, &d3d);
+    int hr = (*(int(__stdcall**)(int*, void**))(*device + 0x18))(device, &d3d);
     if (hr != 0) {
-        if (param_2 != 0) sprintf(param_2, "IDirect3DDevice9_GetDirect3D failed: err = 0x%x\n", hr);
+        if (message != 0)
+            sprintf(message, "IDirect3DDevice9_GetDirect3D failed: err = 0x%x\n", hr);
         return 0;
     }
-    (*(void(__stdcall**)(void*))(*(uint32_t*)d3d + 8))(d3d);
-    hr = (*(int(__stdcall**)(int*, CreationParams*))(*param_1 + 0x24))(param_1, &cp);
+    (*(uint32_t(__stdcall**)(void*))(*(char**)d3d + 8))(d3d);
+    hr = (*(int(__stdcall**)(int*, CreationParameters*))(*device + 0x24))(device, &parameters);
     if (hr != 0) {
-        if (param_2 != 0) sprintf(param_2, "IDirect3DDevice9_GetCreationParameters failed: err = 0x%x\n", hr);
+        if (message != 0)
+            sprintf(message, "IDirect3DDevice9_GetCreationParameters failed: err = 0x%x\n", hr);
         return 0;
     }
-    *(uint32_t*)((uint8_t*)g_15d0930 + 0x148) = cp.AdapterOrdinal;
-    hr = (*(int(__stdcall**)(void*, uint32_t, int, AdapterId*))(*(uint32_t*)d3d + 0x14))
-             (d3d, *(uint32_t*)((uint8_t*)g_15d0930 + 0x148), 0, &ai);
+    g_deviceInfo->m_adapter = parameters.m_adapterOrdinal;
+    hr = (*(int(__stdcall**)(void*, uint32_t, uint32_t, AdapterIdentifier*))(*(char**)d3d + 0x14))(d3d, g_deviceInfo->m_adapter, 0, &identifier);
     if (hr != 0) {
-        if (param_2 != 0) sprintf(param_2, "IDirect3D9_GetAdapterIdentifier failed: err = 0x%x\n", hr);
+        if (message != 0)
+            sprintf(message, "IDirect3D9_GetAdapterIdentifier failed: err = 0x%x\n", hr);
         return 0;
     }
-    info = (uint8_t*)g_15d0930;
-    *(uint32_t*)((uint8_t*)g_15d0930 + 0x138) = ai.VendorId;
-    *(uint32_t*)((uint8_t*)g_15d0930 + 0x13c) = ai.DeviceId;
-    *(uint32_t*)((uint8_t*)g_15d0930 + 0x134) = (ai.DeviceId & 0xffff) | (ai.VendorId << 16);
-    *(uint32_t*)((uint8_t*)g_15d0930 + 0x140) = ai.DriverVersionLow;
-    *(uint32_t*)((uint8_t*)g_15d0930 + 0x144) = ai.DriverVersionHigh;
-    char* src = ai.Description;
-    char* dst = (char*)((uint8_t*)g_15d0930 + 0x1fc);
-    char c;
-    do { c = *src++; *dst++ = c; } while (c != 0);
+    g_deviceInfo->m_vendorId = identifier.m_vendorId;
+    g_deviceInfo->m_deviceId = identifier.m_deviceId;
+    g_deviceInfo->m_vendorAndDevice = (identifier.m_vendorId << 16) | (identifier.m_deviceId & 0xffff);
+    g_deviceInfo->m_driverVersionLow = identifier.m_driverVersionLow;
+    g_deviceInfo->m_driverVersionHigh = identifier.m_driverVersionHigh;
+    strcpy(g_deviceInfo->m_description, identifier.m_description);
     f011f8bc0((int*)d3d, (uint)g_15d0930);
-    (*(int(__stdcall**)(int*, int, void*))(*param_1 + 0x20))(param_1, 0, (uint8_t*)g_15d0930 + 0x3fc);
+    (*(int(__stdcall**)(int*, uint32_t, void*))(*device + 0x20))(device, 0, g_deviceInfo->m_displayMode);
     f011f8d60((int*)d3d, (int)g_15d0930);
-    hr = (*(int(__stdcall**)(int*, void*))(*param_1 + 0x1c))(param_1, g_15d0930);
-    if (hr == 0) {
-        *(uint32_t*)((uint8_t*)g_15d0930 + 0x130) = 1;
-        return g_15d0930;
+    hr = (*(int(__stdcall**)(int*, void*))(*device + 0x1c))(device, g_15d0930);
+    if (hr != 0) {
+        if (message != 0)
+            sprintf(message, "IDirect3DDevice9_GetDeviceCaps failed: err = 0x%x\n", hr);
+        return 0;
     }
-    if (param_2 != 0) sprintf(param_2, "IDirect3DDevice9_GetDeviceCaps failed: err = 0x%x\n", hr);
-    return 0;
+    g_deviceInfo->m_valid = 1;
+    return g_15d0930;
 }
 
 // ---------------------------------------------------------------- 0x011f94a0
