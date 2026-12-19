@@ -3,3 +3,4 @@ slices/s0079b020/s0079b020.cpp  ?DestroyRecs@@YGXPAUUShortVecRec@@0@Z  0079b0d0 
 slices/s0079b020/s0079b020.cpp  ?AddIndex@SplitCtx@@QAEXG@Z  0079b590  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS-
 slices/s0079b020/s0079b020.cpp  ?FinishGroup@SplitCtx@@QAEXXZ  0079b5d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS-
 slices/s0079b020/s0079b020.cpp  ?Flush@SplitOuter@@QAEXHHHHH@Z  0079b630  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS-
+slices/s0079b020/s0079b020.cpp  ??0TextVector@port_0079b150@@QAE@ABU01@@Z  0079b150  /O2 /MD /Gy /TP /Isrc/game/include
