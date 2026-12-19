@@ -35,11 +35,14 @@ void EA::Stopwatch::SetUnits(int units)
     mnUnits = units;
     mfStopwatchCyclesToUnitsCoefficient = 1.0f;
     switch (units) {
-    case 0:
-        break;
     case 1:
-        if (mnStopwatchFrequency != mnCPUFrequency)
+        if (mnStopwatchFrequency == mnCPUFrequency)
+            mfStopwatchCyclesToUnitsCoefficient = 1.0f;
+        else
             mfStopwatchCyclesToUnitsCoefficient = (float)((double)mnStopwatchFrequency / (double)mnCPUFrequency);
+        break;
+    case 0:
+        mfStopwatchCyclesToUnitsCoefficient = 1.0f;
         break;
     case 2:
         mfStopwatchCyclesToUnitsCoefficient = mfStopwatchCyclesToNanosecondsCoefficient;
@@ -55,9 +58,6 @@ void EA::Stopwatch::SetUnits(int units)
         break;
     case 6:
         mfStopwatchCyclesToUnitsCoefficient = mfStopwatchCyclesToMinutesCoefficient;
-        break;
-    default:
-        mfStopwatchCyclesToUnitsCoefficient = 1.0f;
         break;
     }
 }
