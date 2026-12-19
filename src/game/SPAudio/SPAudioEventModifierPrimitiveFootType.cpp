@@ -493,32 +493,30 @@ void cEventModifierPrimitiveEpicFootType::ModifyEvent(Command_s00a3_9ce0* cmd, i
 }
 }}  // namespace SP::Audio
 
+template <class Configuration>
+static __forceinline void LoadCurve_00a3af80(void* curve, Configuration* configuration, unsigned int key, float value)
+{
+    float point[2];
+    point[0] = 0.0f;
+    point[1] = value;
+    if (!((ResponseCurve_s00a1_a590*)curve)->InitFromConfiguration(configuration, key))
+        ((EA::Audio::ResponseCurve*)curve)->SetResponseCurveData(point, 1);
+}
 // @ 0x00a3af80
 bool SP::Audio::cEventModifierPrimitiveFootTypeBase_s00a3_af80::ReadTuningValues(const EA::Audio::ResourceKey* pKey)
 {
     bool bResult = false;
     if (cEventModifierPrimitive_s00a3_af80::ReadTuningValues(pKey)) {
-        float v[2];
-        v[0] = 0.0f; v[1] = _HK_REAL_ONE;
-        if (!((ResponseCurve_s00a1_a590*)&mCurves[0])->InitFromConfiguration(mConfiguration, 0x39b853a3u)) ((EA::Audio::ResponseCurve*)&mCurves[0])->SetResponseCurveData(v, 1);
-        v[0] = 0.0f; v[1] = _HK_REAL_ONE;
-        if (!((ResponseCurve_s00a1_a590*)&mCurves[1])->InitFromConfiguration(mConfiguration, 0x7f30f249u)) ((EA::Audio::ResponseCurve*)&mCurves[1])->SetResponseCurveData(v, 1);
-        v[0] = 0.0f; v[1] = _HK_REAL_ONE;
-        if (!((ResponseCurve_s00a1_a590*)&mCurves[2])->InitFromConfiguration(mConfiguration, 0x61e3ee74u)) ((EA::Audio::ResponseCurve*)&mCurves[2])->SetResponseCurveData(v, 1);
-        v[0] = 0.0f; v[1] = _HK_REAL_ONE;
-        if (!((ResponseCurve_s00a1_a590*)&mCurves[3])->InitFromConfiguration(mConfiguration, 0xa1d9e5f7u)) ((EA::Audio::ResponseCurve*)&mCurves[3])->SetResponseCurveData(v, 1);
-        v[0] = 0.0f; v[1] = _HK_REAL_ONE;
-        if (!((ResponseCurve_s00a1_a590*)&mCurves[4])->InitFromConfiguration(mConfiguration, 0x04db21b5u)) ((EA::Audio::ResponseCurve*)&mCurves[4])->SetResponseCurveData(v, 1);
-        v[0] = 0.0f; v[1] = _HK_REAL_ONE;
-        if (!((ResponseCurve_s00a1_a590*)&mCurves[5])->InitFromConfiguration(mConfiguration, 0x0a15b885u)) ((EA::Audio::ResponseCurve*)&mCurves[5])->SetResponseCurveData(v, 1);
-        v[0] = 0.0f; v[1] = _HK_REAL_ONE;
-        if (!((ResponseCurve_s00a1_a590*)&mCurves[6])->InitFromConfiguration(mConfiguration, 0xd9534bb0u)) ((EA::Audio::ResponseCurve*)&mCurves[6])->SetResponseCurveData(v, 1);
-        v[0] = 0.0f; v[1] = 0.0f;
-        if (!((ResponseCurve_s00a1_a590*)&mCurves[7])->InitFromConfiguration(mConfiguration, 0xd7e85196u)) ((EA::Audio::ResponseCurve*)&mCurves[7])->SetResponseCurveData(v, 1);
-        v[0] = 0.0f; v[1] = 0.0f;
-        if (!((ResponseCurve_s00a1_a590*)&mCurves[8])->InitFromConfiguration(mConfiguration, 0x917ee1dbu)) ((EA::Audio::ResponseCurve*)&mCurves[8])->SetResponseCurveData(v, 1);
-        v[0] = 0.0f; v[1] = 0.0f;
-        if (!((ResponseCurve_s00a1_a590*)&mCurves[9])->InitFromConfiguration(mConfiguration, 0x6f5b6da8u)) ((EA::Audio::ResponseCurve*)&mCurves[9])->SetResponseCurveData(v, 1);
+        LoadCurve_00a3af80(&mCurves[0], mConfiguration, 0x39b853a3u, _HK_REAL_ONE);
+        LoadCurve_00a3af80(&mCurves[1], mConfiguration, 0x7f30f249u, _HK_REAL_ONE);
+        LoadCurve_00a3af80(&mCurves[2], mConfiguration, 0x61e3ee74u, _HK_REAL_ONE);
+        LoadCurve_00a3af80(&mCurves[3], mConfiguration, 0xa1d9e5f7u, _HK_REAL_ONE);
+        LoadCurve_00a3af80(&mCurves[4], mConfiguration, 0x04db21b5u, _HK_REAL_ONE);
+        LoadCurve_00a3af80(&mCurves[5], mConfiguration, 0x0a15b885u, _HK_REAL_ONE);
+        LoadCurve_00a3af80(&mCurves[6], mConfiguration, 0xd9534bb0u, _HK_REAL_ONE);
+        LoadCurve_00a3af80(&mCurves[7], mConfiguration, 0xd7e85196u, 0.0f);
+        LoadCurve_00a3af80(&mCurves[8], mConfiguration, 0x917ee1dbu, 0.0f);
+        LoadCurve_00a3af80(&mCurves[9], mConfiguration, 0x6f5b6da8u, 0.0f);
         bResult = true;
     }
     return bResult;
