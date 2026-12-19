@@ -101,6 +101,13 @@ public:
 		m_size = m_size + 1;
 	}
 
+	T& expandOne()
+	{
+		if (m_size == (m_capacityAndFlags & HK_ARRAY_FLAG_MASK))
+			hkArrayUtil::_reserveMore(this, (int)sizeof(T));
+		return m_data[m_size++];
+	}
+
 	void quickFree()
 	{
 		if ((m_capacityAndFlags & HK_ARRAY_DONT_DEALLOCATE) == 0)
@@ -513,8 +520,12 @@ hkResult hkCalcMultiPenetrationDepth(const hkTransform& aTb, const hkConvexShape
 // ---- convex hull tester -------------------------------------------------------------------------
 struct hkGeomConvexHullTolerances
 {
-	float  m_values[4];        // +0x00
+	bool   m_pad0;
 	bool   m_useUnitCube;      // +0x01 ... tested directly by isValidHull
+	float  m_values4[2];       // +0x04
+	float  m_weldTolerance;    // +0x0c
+	float  m_value10;          // +0x10
+	float  m_planeTolerance;   // +0x14
 };
 
 // A convex hull is an hkArray<hkVector4> of vertices; the tester passes it straight to
@@ -534,9 +545,10 @@ struct PlaneAndPoints
 struct hkGeomConvexHullBuilder
 {
 	// 0x01118f50
-	static void buildPlaneEquations(hkBool& ok, const hkGeomConvexHullTolerances& tolerances,
-	                                hkGeomHull& hull, hkArray<hkVector4>& vertices,
-	                                hkVector4& a, hkVector4& b, hkVector4& c, hkVector4& d);
+	static hkBool buildPlaneEquations(const hkGeomConvexHullTolerances& tolerances, hkGeomHull& hull,
+	                                  const hkArray<hkVector4>& usedVertices, hkVector4& planarNormal,
+	                                  hkBool& planarHullFound, hkArray<hkVector4>& planeEquations,
+	                                  hkArray<PlaneAndPoints>& planesAndPoints);
 	// 0x01116050
 	static void convertFromUnitCube(hkArray<hkVector4>& vertices, hkVector4& scale,
 	                                hkVector4& offset);
@@ -757,51 +769,68 @@ hkBool hkGeomConvexHullTester::isValidNonPlanarHull(hkArray<hkVector4>& verts, h
 	return result;
 }
 
+static __forceinline void CopyVertex(hkVector4& out, const hkVector4& in)
+{
+	out.x = in.x;
+	out.y = in.y;
+	out.z = in.z;
+	out.w = in.w;
+}
+
+// An empty array that gives its storage back when it goes out of scope.
+template <typename T>
+class hkScopedArray : public hkArray<T>
+{
+public:
+	__forceinline hkScopedArray()
+	{
+		this->m_data = 0;
+		this->m_size = 0;
+		this->m_capacityAndFlags = HK_ARRAY_DONT_DEALLOCATE;
+	}
+	__forceinline ~hkScopedArray() { this->quickFree(); }
+};
+
 // @ 0x011228f0 hkGeomConvexHullTester::isValidHull
 hkBool hkGeomConvexHullTester::isValidHull(const hkGeomConvexHullTolerances& tolerances,
                                            const hkVector4* points, int numPoints,
                                            hkGeomHull& hull, hkArray<hkVector4>& vertices)
 {
-	hkArray<hkVector4> a;        // 0x80000000 = empty, allocation not owned
-	hkArray<hkVector4> b;
-	hkArray<PlaneAndPoints> planes;
-	a.m_data = 0; a.m_size = 0; a.m_capacityAndFlags = HK_ARRAY_DONT_DEALLOCATE;
-	b.m_data = 0; b.m_size = 0; b.m_capacityAndFlags = HK_ARRAY_DONT_DEALLOCATE;
-	planes.m_data = 0; planes.m_size = 0; planes.m_capacityAndFlags = HK_ARRAY_DONT_DEALLOCATE;
+	hkBool planar(false);
+	hkScopedArray<PlaneAndPoints> planesAndPoints;
+	hkScopedArray<hkVector4> planeEquations;
+	hkScopedArray<hkVector4> inputVertices;
+	const float planeTolerance = tolerances.m_planeTolerance;
+	for (int i = 0; i < numPoints; i++)
+		CopyVertex(inputVertices.expandOne(), points[i]);
 
-	for (int i = 0; i < numPoints; ++i)
-		a.pushBack(points[i]);
-
-	hkVector4 unitCubeA, unitCubeB;
+	hkVector4 usedScale;
+	hkVector4 usedOffset;
+	hkVector4 inputScale;
+	hkVector4 inputOffset;
 	if (tolerances.m_useUnitCube)
 	{
-		FUN_01115e20(vertices, unitCubeA, unitCubeB);
-		FUN_01115e20(a, unitCubeA, unitCubeB);
+		FUN_01115e20(vertices, usedOffset, usedScale);
+		FUN_01115e20(inputVertices, inputOffset, inputScale);
 	}
 
-	hkVector4 cubeMin, cubeMax, cubeMin2, cubeMax2;
-	hkBool ok(false);
+	hkVector4 planarNormal;
+	hkGeomConvexHullBuilder::buildPlaneEquations(tolerances, hull, vertices, planarNormal, planar,
+	                                             planeEquations, planesAndPoints);
 
-	hkGeomConvexHullBuilder::buildPlaneEquations(ok, tolerances, hull, vertices,
-	                                             cubeMin, cubeMax, cubeMin2, cubeMax2);
-
-	hkBool hullValid =
-	    ok.m_bool ? FUN_01122580(vertices, hull, hull, hull, planes, (hkReal)tolerances.m_values[2])
-	              : isValidNonPlanarHull(vertices, hull, hull, hull, planes,
-	                                     (hkReal)tolerances.m_values[2]);
-
-	bool valid = hullValid.m_bool;
+	hkBool valid;
+	if (planar)
+		valid = FUN_01122580(inputVertices, hull, (hkGeomHull&)vertices, (hkGeomHull&)planeEquations,
+		                     planesAndPoints, planeTolerance);
+	else
+		valid = isValidNonPlanarHull(inputVertices, hull, (hkGeomHull&)vertices, (hkGeomHull&)planeEquations,
+		                             planesAndPoints, planeTolerance);
 
 	if (tolerances.m_useUnitCube)
 	{
-		hkGeomConvexHullBuilder::convertFromUnitCube(vertices, unitCubeA, unitCubeB);
-		hkGeomConvexHullBuilder::convertFromUnitCube(a, unitCubeA, unitCubeB);
+		hkGeomConvexHullBuilder::convertFromUnitCube(vertices, usedOffset, usedScale);
+		hkGeomConvexHullBuilder::convertFromUnitCube(inputVertices, inputOffset, inputScale);
 	}
-
-	a.quickFree();
-	b.quickFree();
-	planes.quickFree();
-
 	return valid;
 }
 
