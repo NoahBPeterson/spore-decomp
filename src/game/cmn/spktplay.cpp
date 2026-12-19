@@ -66,26 +66,28 @@ extern "C" int SNDPKTPLAY_submit_0113f5c0(int index, int src) throw(...)
     return ret;
 }
 
+struct Voice_0113f6c0 {
+    char mPad00[0x34];
+    volatile short mOffsets[6];   // +0x34
+    volatile short mnBase;   // +0x40
+    char mPad42[0x1c];
+    unsigned char mnCount;   // +0x5e
+};
+extern "C" Voice_0113f6c0* gVoices_0113f6c0[];   // 0x016e7fcc
 // @ 0x0113f6c0
 int F_0113f6c0(int index)
 {
-    int mx = 0;
-    if (g_16e7c1c == 0) return -10;
-    unsigned* tbl = (unsigned*)0x16e7fcc;
-    int o = (int)tbl[index];
-    if (o != 0) {
-        int i = 0;
-        if (A8(o + 0x5e) != 0) {
-            short* ps = (short*)(o + 0x34);
-            do {
-                if (mx <= (int)*ps) mx = (int)*ps;
-                i++;
-                ps++;
-            } while (i < (int)A8(o + 0x5e));
-        }
-        return ((int)*(short*)(o + 0x40) - mx) + -1;
+    int highest = 0;
+    if (!g_16e7c1c)
+        return -10;
+    Voice_0113f6c0* const voice = gVoices_0113f6c0[index];
+    if (!voice)
+        return -1;
+    for (int i = 0; i < voice->mnCount; ++i) {
+        if (voice->mOffsets[i] >= highest)
+            highest = voice->mOffsets[i];
     }
-    return -1;
+    return voice->mnBase - highest - 1;
 }
 
 // @ 0x0113f720
