@@ -412,62 +412,58 @@ int FUN_011f5330(u32 stride, u32 usage, u32 size, int shared, u32* out, u32* bas
 //  FUN_011f5500 @ 0x011f5500 -- return a range to the vertex-buffer pool (coalesce)
 // @ 0x011f5500
 // ===================================================================================
-void FUN_011f5500(u32 param_1, u32 param_2, int param_3, int param_4, int param_5)
+void FUN_011f5500(u32 stride, u32 usage, u32 length, u32 buffer, u32 offset)
 {
-  u16* puVar3 = (u16*)g_vtxPoolHead;
-  if (puVar3 == 0)
-    return;
-  while (param_1 != *(u16*)puVar3 || param_2 != *(u16*)((u8*)puVar3 + 2)) {
-    u16* nxt = *(u16**)((u8*)puVar3 + 0xc);
-    if (nxt == 0)
-      return;
-    puVar3 = nxt;
-  }
-
-  int* piVar2;
-  for (piVar2 = (int*)*(u32*)((u8*)puVar3 + 4); piVar2 != 0; piVar2 = (int*)piVar2[3]) {
-    if (param_4 == piVar2[2] &&
-        (piVar2[1] + piVar2[0] == param_5 || param_3 + param_5 == piVar2[0]))
-      break;
-  }
-  if (piVar2 == 0) {
-    piVar2 = (int*)g_pool_6bc.FUN_011fd610();
-    piVar2[2] = param_4;
-    piVar2[0] = param_5;
-    piVar2[1] = param_3;
-    piVar2[4] = 0;
-    piVar2[3] = *(u32*)((u8*)puVar3 + 4);
-    if (*(u32*)((u8*)puVar3 + 4) != 0)
-      *(u32*)(*(u32*)((u8*)puVar3 + 4) + 0x10) = (u32)piVar2;
-    *(u32*)((u8*)puVar3 + 4) = (u32)piVar2;
-    return;
-  }
-
-  for (;;) {
-    if (piVar2[0] + piVar2[1] == param_5) {
-      piVar2[1] += param_3;
-    } else if (param_3 + param_5 == piVar2[0]) {
-      piVar2[0] = param_5;
-      piVar2[1] += param_3;
+    VertexBufferPool* pool;
+    for (pool = (VertexBufferPool*)g_vtxPoolHead; pool != 0; pool = pool->mNext) {
+        if (stride == pool->mStride && usage == pool->mUsage)
+            break;
     }
-    int iVar5 = piVar2[0];
-    int size2 = piVar2[1];
-    int* piVar4 = (int*)*(u32*)((u8*)puVar3 + 4);
-    while (piVar4 != 0 &&
-           (param_4 != piVar4[2] ||
-            (piVar4[0] + piVar4[1] != iVar5 && size2 + iVar5 != piVar4[0])))
-      piVar4 = (int*)piVar4[3];
-    if (piVar4 == 0)
-      return;
-    if (piVar2[4] != 0)
-      *(int*)(piVar2[4] + 0xc) = piVar2[3];
-    if (piVar2[3] != 0)
-      *(int*)(piVar2[3] + 0x10) = piVar2[4];
-    if (piVar2 == (int*)*(u32*)((u8*)puVar3 + 4))
-      *(int*)((u8*)puVar3 + 4) = piVar2[3];
-    g_pool_6bc.FUN_011fd6b0(piVar2);
-    piVar2 = piVar4;
-  }
+    if (pool == 0)
+        return;
+    VertexRange* item;
+    for (item = pool->mRanges; item != 0; item = item->mNext) {
+        if (buffer == item->mBuffer && (item->mOffset + item->mSize == offset || offset + length == item->mOffset))
+            break;
+    }
+    if (item == 0) {
+        item = (VertexRange*)g_pool_6bc.FUN_011fd610();
+        item->mBuffer = buffer;
+        item->mOffset = offset;
+        item->mSize = length;
+        item->mPrev = 0;
+        item->mNext = pool->mRanges;
+        if (pool->mRanges != 0)
+            pool->mRanges->mPrev = item;
+        pool->mRanges = item;
+        return;
+    }
+    u32 start = offset;
+    u32 size = length;
+    for (;;) {
+        if (item->mOffset + item->mSize == offset)
+            item->mSize += size;
+        else if (start + size == item->mOffset) {
+            item->mOffset = start;
+            item->mSize += size;
+        }
+        start = item->mOffset;
+        size = item->mSize;
+        VertexRange* const merged = item;
+        for (item = pool->mRanges; item != 0; item = item->mNext) {
+            if (buffer == item->mBuffer && (item->mOffset + item->mSize == start || start + size == item->mOffset))
+                break;
+        }
+        if (item == 0)
+            return;
+        if (merged->mPrev != 0)
+            merged->mPrev->mNext = merged->mNext;
+        if (merged->mNext != 0)
+            merged->mNext->mPrev = merged->mPrev;
+        if (merged == pool->mRanges)
+            pool->mRanges = merged->mNext;
+        g_pool_6bc.FUN_011fd6b0(merged);
+    }
 }
 
 
