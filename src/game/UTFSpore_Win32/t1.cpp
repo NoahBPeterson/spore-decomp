@@ -392,7 +392,7 @@ static inline uint8 ff_nib(uint8 c)
     }
 
 extern "C" uint32 ReadOfffset1(TsiStream*); // 0x008b9fa0
-extern "C" int16  ReadOfffset2(TsiStream*); // 0x008ba050
+extern "C" uint32 ReadOfffset2(TsiStream*); // 0x008ba050
 extern "C" uint32 ReadOfffset3(TsiStream*); // 0x008ba1c0
 extern "C" int32  ReadOfffset4(TsiStream*); // 0x008ba3d0
 extern "C" int    READ_REAL(TsiStream*);    // 0x008ba680
@@ -1851,11 +1851,12 @@ extern "C" uint32 ReadOfffset1(TsiStream* s)
 }
 
 // @ 0x008ba050
-extern "C" int16 ReadOfffset2(TsiStream* s)
+extern "C" uint32 ReadOfffset2(TsiStream* s)
 {
-    uint8 hi = ts_readByte(s);
-    uint8 lo = ts_readByte(s);
-    return (int16)((hi << 8) | lo);
+    uint32 v = ts_readInt8(s);
+    v <<= 8;
+    v |= ts_readInt8(s);
+    return v;
 }
 
 // @ 0x008ba1c0

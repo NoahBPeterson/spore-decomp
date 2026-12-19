@@ -12,3 +12,4 @@
 ../src/game/UTFSpore_Win32/t1.cpp  _GetT1FontMatrix  008b8680  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/t1.cpp  _READ_REAL  008ba680  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/t1.cpp  _ReadOfffset1  008b9fa0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/t1.cpp  _ReadOfffset2  008ba050  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
