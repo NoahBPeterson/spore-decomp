@@ -1417,87 +1417,126 @@ cEffectsManager_00a6db40::~cEffectsManager_00a6db40()
 }
 }}  // namespace EA::Swarm
 
+struct ManagerView_00a6dc60 {
+    virtual void Slot0(); virtual void Slot1(); virtual void Slot2(); virtual void Slot3(); virtual void Slot4();
+    virtual void Slot5(); virtual void Slot6(); virtual void Slot7(); virtual void Slot8(); virtual void Slot9();
+    virtual void Slot10(); virtual void Slot11(); virtual void Slot12(); virtual void Slot13(); virtual void Slot14();
+    virtual void Slot15(); virtual void Slot16(); virtual void Slot17(); virtual void Slot18(); virtual void Slot19();
+    virtual void Slot20(); virtual void Slot21(); virtual void Slot22(); virtual void Slot23(); virtual void Slot24();
+    virtual void Slot25(); virtual void Slot26(); virtual void Slot27(); virtual void Slot28(); virtual void Slot29();
+    virtual void SetSurface(unsigned hash, int zero, void* surface);   // +0x78
+    virtual void Slot31(); virtual void Slot32(); virtual void Slot33(); virtual void Slot34(); virtual void Slot35();
+    virtual void Slot36(); virtual void Slot37(); virtual void Slot38(); virtual void Slot39(); virtual void Slot40();
+    virtual void Slot41();
+    virtual void SetParams(const FXParams& params);   // +0xa8
+};
+struct Surface_00a6dc60 {
+    virtual void Slot0();
+};
+struct SurfaceCount_00a6dc60 {
+    int mnRefCount;   // +0x08
+    SurfaceCount_00a6dc60() : mnRefCount(0) {}
+    virtual void Slot0();
+};
+struct AssetSurface_00a6dc60 : Surface_00a6dc60, SurfaceCount_00a6dc60 {
+    AssetSurface_00a6dc60() {}
+    static void* operator new(size_t size, const char* name) { return ::operator new[](size, name, 0, 0, 0, 0); }
+    static void operator delete(void*, const char*) {}
+    virtual void Slot0();
+};
+struct GroundSurface_00a6dc60 : Surface_00a6dc60, SurfaceCount_00a6dc60 {
+    GroundSurface_00a6dc60() {}
+    static void* operator new(size_t size, const char* name) { return ::operator new[](size, name, 0, 0, 0, 0); }
+    static void operator delete(void*, const char*) {}
+    virtual void Slot0();
+};
+struct WaterSurface_00a6dc60 : Surface_00a6dc60, SurfaceCount_00a6dc60 {
+    WaterSurface_00a6dc60() {}
+    static void* operator new(size_t size, const char* name) { return ::operator new[](size, name, 0, 0, 0, 0); }
+    static void operator delete(void*, const char*) {}
+    virtual void Slot0();
+};
+struct WorldSurface_00a6dc60 : Surface_00a6dc60, SurfaceCount_00a6dc60 {
+    WorldSurface_00a6dc60() {}
+    static void* operator new(size_t size, const char* name) { return ::operator new[](size, name, 0, 0, 0, 0); }
+    static void operator delete(void*, const char*) {}
+    virtual void Slot0();
+};
+struct HandlerA_00a6dc60 {
+    void (*mpHandler)(int);
+    int mPad[8];
+};
+struct HandlerB_00a6dc60 {
+    void (*mpHandler)(int);
+    int mPad[7];
+};
+
 // @ 0x00a6dc60
 namespace EA { namespace Swarm {
 bool cEffectsManager::Init()
 {
-    if (mInitialized)
-        return true;
-    mInitialized = true;
-    MemSet(&mResInfo, 0, sizeof(mResInfo));
+    if (!mInitialized) {
+        mInitialized = true;
+        MemSet(&mResInfo, 0, sizeof(mResInfo));
 
-    FXParams params;
-    params.f0 = DAT_01485720;
-    params.f4 = DAT_01485720;
-    params.f8 = kPoint9;
-    params.fc = kZero;
-    params.f10 = DAT_01485720;
-    params.b14 = true;
-    params.f18 = kPoint4;
-    params.i1c = 0;
-    ((VfnA8)(*(void***)this)[0xa8 / 4])(this, &params);
+        FXParams params;
+        params.f0 = 1.0f;
+        params.f4 = 1.0f;
+        params.f8 = kPoint9;
+        params.fc = 0.0f;
+        params.f10 = 1.0f;
+        params.b14 = true;
+        params.f18 = kPoint4;
+        params.i1c = 0;
+        ((ManagerView_00a6dc60*)this)->SetParams(params);
 
-    mE8 = 1000;
+        mE8 = 1000;
 
-    const char* surfaceVt[4] = { kVtA2c, kVtA64, kVtA98, kVtAcc };
-    const unsigned surfaceHash[4] = { 0x8e88fab0u, 0xce9f4d94u, 0xae88fac6u, 0xee8a4494u };
-    for (int i = 0; i < 4; ++i) {
-        void** surface = (void**)operator new[](0xc, kSwarmSurface, 0, 0, 0, 0);
-        if (surface != 0) {
-            surface[2] = 0;
-            surface[0] = (void*)surfaceVt[i];
-            surface[1] = (void*)kVtRel;
+        ((ManagerView_00a6dc60*)this)->SetSurface(0x8e88fab0u, 0, new (kSwarmSurface) AssetSurface_00a6dc60());
+        ((ManagerView_00a6dc60*)this)->SetSurface(0xce9f4d94u, 0, new (kSwarmSurface) GroundSurface_00a6dc60());
+        ((ManagerView_00a6dc60*)this)->SetSurface(0xae88fac6u, 0, new (kSwarmSurface) WaterSurface_00a6dc60());
+        ((ManagerView_00a6dc60*)this)->SetSurface(0xee8a4494u, 0, new (kSwarmSurface) WorldSurface_00a6dc60());
+
+        for (int i = 0; i < 32; ++i) {
+            void (*const handler)(int) = ((const HandlerA_00a6dc60*)gTblA)[i].mpHandler;
+            if (handler != 0)
+                handler(1);
         }
-        ((Vfn78)(*(void***)this)[0x78 / 4])(this, surfaceHash[i], 0, surface);
-    }
+        for (int i = 0; i < 64; ++i) {
+            void (*const handler)(int) = ((const HandlerB_00a6dc60*)gTblB)[i].mpHandler;
+            if (handler != 0)
+                handler(1);
+        }
 
-    {
-        int* pA = gTblA;
-        do {
-            void (*fn)(int) = (void (*)(int))*pA;
-            if (fn != 0)
-                fn(1);
-            pA += 9;
-        } while (pA < &gTblAEnd);
-    }
-    {
-        int* pB = gTblB;
-        do {
-            void (*fn)(int) = (void (*)(int))*pB;
-            if (fn != 0)
-                fn(1);
-            pB += 8;
-        } while (pB < &gTblBEnd);
-    }
+        IWorld* w;
+        {
+            void* mem = operator new[](0xa4, kSwarm, 0, 0, 0, 0);
+            if (mem != 0)
+                w = (IWorld*)((cEffectsWorld*)mem)->ctor(this, &mDensity);
+            else
+                w = 0;
+        }
+        w->v4c();
+        w->v1c(mRenderer);
 
-    IWorld* w;
-    {
-        void* mem = operator new[](0xa4, kSwarm, 0, 0, 0, 0);
-        if (mem != 0)
-            w = (IWorld*)((cEffectsWorld*)mem)->ctor(this, &mDensity);
-        else
-            w = 0;
-    }
-    w->v4c();
-    w->v1c(mRenderer);
-
-    IWorld* old = mWorld;
-    if (w != old) {
-        w->AddRef();
-        mWorld = w;
-        if (old != 0)
-            old->Release();
-    }
-
-    {
-        unsigned key = 0;
-        IWorld** slot = (IWorld**)((UserDataMap*)&mHash)->GetOrInsert(&key);
-        IWorld* cur = *slot;
-        if (w != cur) {
+        IWorld* old = mWorld;
+        if (w != old) {
             w->AddRef();
-            *slot = w;
-            if (cur != 0)
-                cur->Release();
+            mWorld = w;
+            if (old != 0)
+                old->Release();
+        }
+
+        {
+            unsigned key = 0;
+            IWorld** slot = (IWorld**)((UserDataMap*)&mHash)->GetOrInsert(&key);
+            IWorld* cur = *slot;
+            if (w != cur) {
+                w->AddRef();
+                *slot = w;
+                if (cur != 0)
+                    cur->Release();
+            }
         }
     }
     return true;
