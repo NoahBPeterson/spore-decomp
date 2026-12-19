@@ -794,26 +794,43 @@ bool WriteVariant(EA::IO::IStream* io, EA::Variant* info, int param)
   return ok;
 }
 
+struct Stream_00693900 {
+    virtual int AddRef();
+    virtual int Release();
+    virtual void Slot2();
+    virtual void Slot3();
+    virtual void Slot4();
+    virtual bool Close();
+    virtual bool IsOpen();
+};
+struct StreamRef_00693900 {
+    Stream_00693900* mpObject;
+    ~StreamRef_00693900()
+    {
+        if (mpObject)
+            mpObject->Release();
+    }
+    void reset()
+    {
+        Stream_00693900* const old = mpObject;
+        if (old) {
+            mpObject = 0;
+            old->Release();
+        }
+    }
+};
+struct Binder_00693900 {
+    StreamRef_00693900 mFile;     // +0x04
+    StreamRef_00693900 mStream;   // +0x08
+    virtual ~Binder_00693900();
+};
 // @ 0x00693900
-extern "C" void __fastcall C3_Destroy(C3* self)
+Binder_00693900::~Binder_00693900()
 {
-  self->vtbl = g_vtbl_1403970;
-  if (self->p8.mp) {
-    void* p = self->p8.mp;
-    if (((VFnB)((*(void***)p)[6]))(p))
-      ((VFn)((*(void***)p)[5]))(p);
-  }
-  if (self->p8.mp) {
-    void* t = self->p8.mp;
-    self->p8.mp = 0;
-    ((VFn)((*(void***)t)[1]))(t);
-  }
-  if (self->p4.mp) {
-    void* t = self->p4.mp;
-    self->p4.mp = 0;
-    ((VFn)((*(void***)t)[1]))(t);
-    *(volatile void**)&self->p4.mp = 0;
-  }
+    if (mStream.mpObject && mStream.mpObject->IsOpen())
+        mStream.mpObject->Close();
+    mStream.reset();
+    mFile.reset();
 }
 
 // @ 0x006939b0

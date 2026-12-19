@@ -63,3 +63,4 @@
 ../src/game/SPEngine/SPLoadSaveHelp.cpp  ?DoFreeNodes@WideHashtable@@QAEXPAPAXI@Z  00693230  /O2 /MD /Gy /EHsc /TP /GR- /Isrc/game/include
 ../src/game/SPEngine/SPLoadSaveHelp.cpp  ?F_01397890_12_2@@YAXPBDPAX@Z  00694c80  /O2 /MD /Gy /EHsc /GS- /TP /Isrc/game/include
 ../src/game/SPEngine/SPLoadSaveHelp.cpp  ?Init@cVarListSerializer@SP@@QAEXPBXPAUcDataSerializerGeneric@2@I@Z  00692880  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPLoadSaveHelp.cpp  ??1Binder_00693900@@UAE@XZ  00693900  /O2 /MD /Gy /TP /EHsc /GS- /Isrc/game/include
