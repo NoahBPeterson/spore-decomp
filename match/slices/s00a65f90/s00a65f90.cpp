@@ -42,25 +42,6 @@ bool InstanceManager::FlushAll()
     return true;
 }
 
-// @ 0xa66070
-void* InstanceManager::InsertParam(void* out, uint32_t* key)
-{
-    Hashtable& h = mBindings;
-    HashFind it = HashTableFind(&h, key);
-    if (it.mpNode == h.mpBucketArray[h.mnBucketCount]) {
-        uint32_t local[6];
-        local[0] = *key;
-        local[1] = 0;
-        local[2] = 0;
-        local[3] = 0;
-        local[4] = 0;
-        local[5] = 0;
-        PdPatchInsert(&it, local, (void*)0);
-    }
-    (void)out;
-    return (char*)it.mpNode + 4;
-}
-
 // @ 0xa66300
 uint32_t InstanceManager::AddInstance(uint32_t glist)
 {
@@ -609,3 +590,68 @@ void Hashtable::ClearBuckets(HashNode** arr, uint32_t n)
         arr[i] = 0;
     }
 }
+
+// ---------------------------------------------------------------------------
+// 0x00a66070: the same code as 0x00a66070, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00a66070 {
+struct Param {
+    int mnA;
+    int mnB;
+    int mnC;
+    int mnD;
+    Param()
+    {
+        mnB = 0;
+        mnA = 0;
+    }
+};
+struct Node;
+struct Value {
+    unsigned first;
+    Param    second;                // +0x04
+    Value(const unsigned& key, const Param& param) : first(key), second(param) {}
+};
+struct Node : Value { Node* mpNext; };
+struct Iterator {
+    Node*  mpNode;
+    Node** mpBucket;
+    Iterator(Node* pNode = 0, Node** pBucket = 0) : mpNode(pNode), mpBucket(pBucket) {}
+    Node* operator->() const { return mpNode; }
+};
+static inline bool operator!=(const Iterator& a, const Iterator& b) { return a.mpNode != b.mpNode; }
+static inline bool operator==(const Iterator& a, const Iterator& b) { return a.mpNode == b.mpNode; }
+struct InsertResult {
+    Iterator first;
+    bool     second;
+};
+struct TrueType {};
+// eastl::hash_map
+struct ParamMap {
+    int    mnHash;
+    Node** mpBucketArray;           // +0x04
+    int    mnBucketCount;           // +0x08
+    // The body is here, as in the original template: cl then knows that the search keeps nothing.
+    __declspec(noinline) Iterator find(const unsigned& key)                             // 0x00a3b2c0
+    {
+        const unsigned n = key % (unsigned)mnBucketCount;
+        Node* pNode = mpBucketArray[n];
+        while (pNode && !(pNode->first == key))
+            pNode = pNode->mpNext;
+        return pNode ? Iterator(pNode, mpBucketArray + n) : Iterator(mpBucketArray[mnBucketCount], mpBucketArray + mnBucketCount);
+    }
+    InsertResult DoInsertValue(const Value& value, TrueType);        // 0x00a65bb0
+    InsertResult insert(const Value& value) { return DoInsertValue(value, TrueType()); }
+    Iterator end() { return Iterator(mpBucketArray[mnBucketCount], mpBucketArray + mnBucketCount); }
+    Param& operator[](const unsigned& key);
+};
+
+// @ 0x00a66070
+Param& ParamMap::operator[](const unsigned& key)
+{
+    const Iterator it = find(key);
+    if (it != end())
+        return it->second;
+    return insert(Value(key, Param())).first->second;
+}
+}  // namespace port_00a66070
