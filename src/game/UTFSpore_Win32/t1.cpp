@@ -294,6 +294,30 @@ static __forceinline uint8 ts_readByte(TsiStream* s)
     return *p;
 }
 
+// the same read through an int, as the functions that build larger numbers do it
+static __forceinline uint8 ts_readInt8(TsiStream* s)
+{
+    int v;
+    if (s->ptr != 0) {
+        if (s->fn != 0) {
+            if ((uint32)(s->curpos - s->primeBase + 1) > s->size)
+                PrimeT2KInputStream(s);
+            v = s->ptr[s->curpos++ - s->primeBase];
+        } else {
+            v = s->ptr[s->curpos++];
+        }
+    } else {
+        uint8* p = &s->byte;
+        if (s->fn(s->arg, p, s->curpos++, 1) < 0) {
+            tsi_Error(s->errctx, 0x2728);
+            v = 0;
+        } else {
+            v = *p;
+        }
+    }
+    return (uint8)v;
+}
+
 static int ATOI(const uint8* p);                                    // 0x008b6a20
 
 static int ATOI(const uint8* p)
@@ -367,7 +391,7 @@ static inline uint8 ff_nib(uint8 c)
         result->pairs[i].value = (val);                               \
     }
 
-extern "C" uint8  ReadOfffset1(TsiStream*); // 0x008b9fa0
+extern "C" uint32 ReadOfffset1(TsiStream*); // 0x008b9fa0
 extern "C" int16  ReadOfffset2(TsiStream*); // 0x008ba050
 extern "C" uint32 ReadOfffset3(TsiStream*); // 0x008ba1c0
 extern "C" int32  ReadOfffset4(TsiStream*); // 0x008ba3d0
@@ -1821,9 +1845,9 @@ extern "C" void tsi_DeleteT1Class(T1Class* t)
 }
 
 // @ 0x008b9fa0
-extern "C" uint8 ReadOfffset1(TsiStream* s)
+extern "C" uint32 ReadOfffset1(TsiStream* s)
 {
-    return ts_readByte(s);
+    return ts_readInt8(s);
 }
 
 // @ 0x008ba050
