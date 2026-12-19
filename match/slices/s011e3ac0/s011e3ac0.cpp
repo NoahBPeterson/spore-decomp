@@ -39,12 +39,14 @@ struct UnfixContextImpl {
     int  FindNewSubObject(Arena* pArena, unsigned int id,
                           unsigned int* pOut, unsigned int* pExtra);              // 0x011e2560
     unsigned int AddSubref(unsigned int id, unsigned int subref, unsigned int extra);  // 0x011e2c60
-    // the original calls out to 0x011e3ac0; keep it out of line (the body here is only a skeleton)
+    // the original calls out to 0x011e3ac0; keep it out of line
     __declspec(noinline) void Serialize(int* value);   // 0x011e3ac0
 };
 
 // ---------------------------------------------------------------- 011e3ac0
-// @ 0x011e3ac0 -- UnfixContextImpl::Serialize; large, approximated.
+// @ 0x011e3ac0
+// UnfixContextImpl::Serialize: turns an object pointer into an id, looking in the arena, its sub-objects and the
+// external arenas in that order.
 void UnfixContextImpl::Serialize(int* value)
 {
     unsigned int subref = 0;
