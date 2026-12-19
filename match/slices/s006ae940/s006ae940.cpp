@@ -325,60 +325,6 @@ void __fastcall FUN_006ae940(void* self)
         if (job) F_690120(job, 0);             // Release()
     } while (!empty);
 }
-
-// ---------------------------------------------------------------------------
-// 006aea90  job completion callback (bool __thiscall(AsyncRequest*, void*))
-// ---------------------------------------------------------------------------
-// @ 0x006aea90
-char __fastcall FUN_006aea90(void* self, int, void* param_2)
-{
-    char  ok    = 0;
-    void* local = 0;                                  // AutoRef<> result object
-    void* data  = *(void**)((char*)self + 0x10);      // AsyncRequest::mpData
-    if (*(void**)((char*)data + 0x0c) != 0) {         // AsyncData::mpStream
-        void* async = *(void**)((char*)self + 0x0c);  // AsyncRequest::mpAsync
-        void* arg   = *(void**)((char*)self + 0x14);
-        int   k1    = *(int*)((char*)self + 0x1c);
-        ok = ((char(__fastcall*)(void*, int, void*, void*, void*, int))
-                  (*(void***)async)[7])(async, 0, data, &local, arg, k1);
-    }
-    void* d2  = *(void**)((char*)self + 0x10);
-    void* obj = *(void**)((char*)d2 + 8);             // AsyncData::mpObject
-    ((void(__fastcall*)(void*, int))(*(void***)obj)[9])(obj, 0);
-    if (obj) {
-        d2 = *(void**)((char*)self + 0x10);
-        *(void**)((char*)d2 + 8) = 0;
-        ((void(__fastcall*)(void*, int))(*(void***)obj)[2])(obj, 0);
-    }
-    void* d3 = *(void**)((char*)self + 0x10);
-    if (d3) {
-        *(void**)((char*)self + 0x10) = 0;
-        ((void(__fastcall*)(void*, int))(*(void***)d3)[2])(d3, 0);
-    }
-    if (ok) {
-        if (*(char*)((char*)self + 0x24) == 0) {      // AsyncRequest::mFlag
-            *(int*)((char*)local + 8)  = *(int*)((char*)self + 0x18);
-            *(int*)((char*)local + 0xc) = *(int*)((char*)self + 0x1c);
-            *(int*)((char*)local + 0x10) = *(int*)((char*)self + 0x20);
-        } else {
-            void* k = (char*)self + 0x18;
-            void* r = F_67de70(k, local);
-            F_6ae880(r, 0, k, local);
-        }
-        char res = F_6ae2f0((char*)param_2, local);
-        if (local)
-            ((void(__fastcall*)(void*, int))(*(void***)local)[1])(local, 0);
-        return res;
-    }
-    if (*(char*)((char*)self + 0x24) != 0) {
-        void* k = (char*)self + 0x18;
-        void* r = F_67de70(k, 0);
-        F_6ae880(r, 0, k, 0);
-    }
-    if (local)
-        ((void(__fastcall*)(void*, int))(*(void***)local)[1])(local, 0);
-    return 0;
-}
 AsyncNode** __fastcall FUN_006aec60(void* self, int, AsyncNode** out, AsyncNode* hint,
                                     AsyncKey* key, int flag);
 
@@ -755,3 +701,94 @@ HintIter HintTree::DoInsertValue(HintIter position, const HintValue& value, Hint
 }
 }
 }  // namespace port_006aec60
+
+// ---------------------------------------------------------------------------
+// 0x006aea90: the same code as 0x006aea90, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_006aea90 {
+struct ResourceKey { unsigned mnInstance, mnType, mnGroup; };
+struct ResourceObject {
+    virtual void AddRef();
+    virtual void Release();
+    int         mnRefCount;
+    ResourceKey mKey;               // +0x08
+};
+struct ResourcePtr {
+    ResourceObject* mpObject;
+    ResourcePtr() : mpObject(0) {}
+    ~ResourcePtr() { if (mpObject) mpObject->Release(); }
+    ResourceObject* operator->() const { return mpObject; }
+};
+struct Stream {
+    virtual void v00();
+    virtual void AddRef();
+    virtual void Release();         // +0x08
+    virtual void v0c();
+    virtual void v10();
+    virtual void v14();
+    virtual void v18();
+    virtual void v1c();
+    virtual void v20();
+    virtual void Close();           // +0x24
+};
+template <typename T>
+struct RefPtr {
+    T* mpObject;
+    T* operator->() const { return mpObject; }
+    operator T*() const { return mpObject; }
+    void Reset() { T* const p = mpObject; if (p) { mpObject = 0; p->Release(); } }
+};
+struct Record {
+    virtual void v00();
+    virtual void AddRef();
+    virtual void Release();         // +0x08
+    int            mnData4;
+    RefPtr<Stream> mpStream;        // +0x08
+    int            mnState;         // +0x0c
+};
+struct Factory {
+    virtual void v00();
+    virtual void v04();
+    virtual void v08();
+    virtual void v0c();
+    virtual void v10();
+    virtual void v14();
+    virtual void v18();
+    virtual bool Read(Record* pRecord, ResourcePtr* pResource, int nFirst, int nSecond);                     // +0x1c
+};
+struct ResourceManager { void OnLoaded(const ResourceKey* pKey, ResourceObject* pResource); };               // 0x006ae880
+ResourceManager* __cdecl GetResourceManager();                      // 0x0067de70
+bool __cdecl Deliver(void* pTarget, ResourceObject* pResource);     // 0x006ae2f0
+struct ResourceJob {
+    int            mnData0[3];
+    Factory*       mpFactory;       // +0x0c
+    RefPtr<Record> mpRecord;        // +0x10
+    int            mnFirst;         // +0x14
+    ResourceKey    mKey;            // +0x18
+    bool           mbNotify;        // +0x24
+    bool Finish(void* pTarget);
+};
+
+// @ 0x006aea90
+bool ResourceJob::Finish(void* pTarget)
+{
+    bool bResult = false;
+    ResourcePtr pResource;
+    if (mpRecord->mnState)
+        bResult = mpFactory->Read(mpRecord, &pResource, mnFirst, mKey.mnType);
+    mpRecord->mpStream->Close();
+    mpRecord->mpStream.Reset();
+    mpRecord.Reset();
+    if (bResult) {
+        if (mbNotify)
+            GetResourceManager()->OnLoaded(&mKey, pResource.mpObject);
+        else
+            pResource->mKey = mKey;
+        bResult = Deliver(pTarget, pResource.mpObject);
+        return bResult;
+    }
+    if (mbNotify)
+        GetResourceManager()->OnLoaded(&mKey, 0);
+    return false;
+}
+}  // namespace port_006aea90
