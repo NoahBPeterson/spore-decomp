@@ -8,3 +8,4 @@ slices/s00e25710/s00e25710.cpp  ?ctor@cSPUIPosseItem3@@QAEPAXH@Z  00e25ad0  /O2 
 slices/s00e25710/s00e25710.cpp  ?ctor@cSPUIPosseItemTribeGhostShell@@QAEPAXXZ  00e25b50  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s00e25710/s00e25710.cpp  ?FUN_00e25c30@StarVec@port_00e25c30@@QAEXPAXIPBX@Z  00e25c30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
 slices/s00e25710/s00e25710.cpp  ?UpdateControlValue@PosseItem@port_00e25fa0@@QAEXI@Z  00e25fa0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
+slices/s00e25710/s00e25710.cpp  ?PartialSort@port_00e25df0@@YAXPAURefPtr@1@00P6A_NPAUObject@1@1@Z@Z  00e25df0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-

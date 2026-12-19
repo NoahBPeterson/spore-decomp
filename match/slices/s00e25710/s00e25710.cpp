@@ -221,24 +221,7 @@ int cVec15b::f(void* pos, unsigned n, void* src) {
   (void)src;
   return 0;
 }
-
-// @ 0x00e25df0  partition over 4-byte AutoRefCount elements
-void __cdecl FUN_00e25df0(void* first, void* last, void* end, void* pred) {
-  unsigned char (*fn)(void*, void*) = (unsigned char (*)(void*, void*))pred;
-  char* f = (char*)first; char* l = (char*)last;
-  FUN_00bbf1a0(first, last, pred);
-  for (; l < (char*)end; l += 4) {
-    if (fn(*(void**)f, *(void**)l)) {
-      char* a = *(char**)l;
-      if (a) { void* o = *(void**)a; ((void(__thiscall*)(void*))o)(a); }
-      char* fa = *(char**)f;
-      RefRelease(*(void**)l);
-      *(void**)l = fa;
-      FUN_00bbea40(first, 0, (int)((char*)last - (char*)first) >> 2, 0);
-      RefRelease(a);
-    }
-  }
-}
+void __cdecl FUN_00e25df0(void* first, void* last, void* end, void* pred);
 
 // @ 0x00e25f40  make_heap / sift helper over 8-byte AutoRefCount pairs
 void __cdecl FUN_00e25f40(char* begin, char* end, void* ctx) {
@@ -647,3 +630,53 @@ void PosseItem::UpdateControlValue(unsigned nID)
     }
 }
 }  // namespace port_00e25fa0
+
+// ---------------------------------------------------------------------------
+// 0x00e25df0: the same code as 0x00e25df0, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00e25df0 {
+struct Object { virtual int AddRef(); virtual int Release(); };
+// eastl::intrusive_ptr
+struct RefPtr {
+    Object* mpObject;
+    RefPtr(const RefPtr& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~RefPtr() { if (mpObject) mpObject->Release(); }
+    RefPtr& operator=(const RefPtr& x) { return operator=(x.mpObject); }
+    RefPtr& operator=(Object* pObject)
+    {
+        if (pObject != mpObject) {
+            Object* const pOld = mpObject;
+            if (pObject)
+                pObject->AddRef();
+            mpObject = pObject;
+            if (pOld)
+                pOld->Release();
+        }
+        return *this;
+    }
+    operator Object*() const { return mpObject; }
+};
+typedef bool (__cdecl *Compare)(Object* a, Object* b);
+void __cdecl MakeHeap(RefPtr* pFirst, RefPtr* pLast, Compare compare);                                       // 0x00bbf1a0
+void __cdecl AdjustHeap(RefPtr* pFirst, int nTop, int nSize, int nPosition, RefPtr value, Compare compare);  // 0x00bbea40
+void __cdecl PopHeap(RefPtr* pFirst, RefPtr* pLast, Compare compare);                                        // 0x00e24530
+static inline void SortHeap(RefPtr* pFirst, RefPtr* pLast, Compare compare)
+{
+    for (; (pLast - pFirst) > 1; --pLast)
+        PopHeap(pFirst, pLast, compare);
+}
+
+// @ 0x00e25df0
+void __cdecl PartialSort(RefPtr* pFirst, RefPtr* pMiddle, RefPtr* pLast, Compare compare)
+{
+    MakeHeap(pFirst, pMiddle, compare);
+    for (RefPtr* p = pMiddle; p < pLast; ++p) {
+        if (compare(*p, *pFirst)) {
+            RefPtr temp(*p);
+            *p = *pFirst;
+            AdjustHeap(pFirst, 0, (int)(pMiddle - pFirst), 0, temp, compare);
+        }
+    }
+    SortHeap(pFirst, pMiddle, compare);
+}
+}  // namespace port_00e25df0
