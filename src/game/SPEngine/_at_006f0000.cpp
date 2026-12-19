@@ -1674,56 +1674,119 @@ extern "C" FilterElem28** __cdecl CopyFilterRange(FilterElem28** dst, const Filt
   return dst;
 }
 
+struct Target_006f8d40 {
+    virtual int AddRef();
+    virtual int Release();
+};
+struct Ref_006f8d40 {
+    Target_006f8d40* mpObject;
+    Ref_006f8d40(Target_006f8d40* p = 0) : mpObject(p)
+    {
+        if (p)
+            p->AddRef();
+    }
+    ~Ref_006f8d40()
+    {
+        if (mpObject)
+            mpObject->Release();
+    }
+};
+struct Point_006f8d40 {
+    float x, y, z;
+    Point_006f8d40(const Point_006f8d40& o) : x(o.x), y(o.y), z(o.z) {}
+};
+extern "C" const Point_006f8d40 g_1619524;   // 0x01619524
+extern "C" const Point_006f8d40 g_1534250;   // 0x01534250
+extern "C" const Point_006f8d40 g_16194f8;   // 0x016194f8
+struct FilterData_006f8d40 {
+    int mData[0x40];
+    FilterData_006f8d40();   // 0x0077d170
+};
+struct __declspec(novtable) FilterObject_006f8d40 {
+    FilterObject_006f8d40() {}
+    virtual ~FilterObject_006f8d40();
+};
+struct FilterHandler_006f8d40 {
+    FilterHandler_006f8d40() {}
+    virtual ~FilterHandler_006f8d40() {}
+};
+struct FilterCount_006f8d40 {
+    int mnRefCount;   // +0x0c
+    FilterCount_006f8d40() : mnRefCount(0) {}
+    virtual ~FilterCount_006f8d40() {}
+};
+struct FilterVector_006f8d40 {
+    void* mpBegin;
+    void* mpEnd;
+    void* mpCapacity;
+    int mAllocator[2];
+    FilterVector_006f8d40() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    ~FilterVector_006f8d40();
+};
+struct FilterPair_006f8d40 {
+    float x, y;
+    FilterPair_006f8d40(float a, float b) : x(a), y(b) {}
+};
+struct FilterRange_006f8d40 {
+    float x, y, z, w;
+    FilterRange_006f8d40(float a, float b, float c, float d) : x(a), y(b), z(c), w(d) {}
+};
+struct FilterChain_006f8d40 : FilterObject_006f8d40, FilterHandler_006f8d40, FilterCount_006f8d40 {
+    FilterData_006f8d40 mShaderData;   // +0x10
+    Point_006f8d40 mPoint110;   // +0x110
+    float m11c;   // +0x11c
+    FilterVector_006f8d40 mDescriptors;   // +0x120
+    bool m134;   // +0x134
+    FilterVector_006f8d40 mTextures;   // +0x138
+    float m14c;   // +0x14c
+    float m150;   // +0x150
+    float m154;   // +0x154
+    float m158;   // +0x158
+    FilterPair_006f8d40 mGroup15c;   // +0x15c
+    int pad164[3];   // +0x164
+    float m170;   // +0x170
+    int pad174[2];   // +0x174
+    void* mpViewer;   // +0x17c
+    int pad180;   // +0x180
+    bool m184;   // +0x184
+    Point_006f8d40 mPoint188;   // +0x188
+    Point_006f8d40 mPoint194;   // +0x194
+    float m1a0;   // +0x1a0
+    bool m1a4;   // +0x1a4
+    float m1a8;   // +0x1a8
+    float m1ac;   // +0x1ac
+    float m1b0;   // +0x1b0
+    int pad1b4[17];   // +0x1b4
+    bool m1f8;   // +0x1f8
+    FilterVector_006f8d40 mBits;   // +0x1fc
+    FilterVector_006f8d40 mArray;   // +0x210
+    void* mpOutput;   // +0x224
+    FilterChain_006f8d40();
+    virtual ~FilterChain_006f8d40();
+};
 // @ 0x006f8d40
-cFilterChain::cFilterChain()
+FilterChain_006f8d40::FilterChain_006f8d40()
+    : mPoint110(g_1619524),
+      m11c(0.0f),
+      m134(false),
+      m14c(200.0f),
+      m150(256.0f),
+      m154(0.5f),
+      m158(2.0f),
+      mGroup15c(0.5f, 200.0f),
+      m170(1.0f),
+      mpViewer(0),
+      m184(false),
+      mPoint188(g_1534250),
+      mPoint194(g_16194f8),
+      m1a0(0.0f),
+      m1a4(false),
+      m1a8(0.5f),
+      m1ac(0.0f),
+      m1b0(0.75f),
+      m1f8(false),
+      mpOutput(0)
 {
-  vtbl1 = (void*)0x13eb384;
-  vtbl2 = (void*)0x13ec458;
-  m00c = 0;
-  mCustomSD.Init();
-  vtbl0 = (void*)0x140b7b8;
-  vtbl1 = (void*)0x140b7a8;
-  vtbl2 = (void*)0x140b798;
-
-  m110 = g1619524;
-  m114 = g1619528;
-  m118 = g161952c;
-  m11c = 0.0f;
-  mDescBegin = 0;
-  mDescEnd = 0;
-  mDescCap = 0;
-  m134 = 0;
-  mTexBegin = 0;
-  mTexEnd = 0;
-  mTexCap = 0;
-  m14c = g1477fbc;
-  m150 = g13f1160;
-  m154 = 0.5f;      // orig reads [0x1471064] (0.5f)
-  m158 = 2.0f;      // orig reads [0x1470f1c] (2.0f), not 1.0f
-  m15c = 0.5f;      // orig reads [0x1471064] (0.5f)
-  m160 = g1477fbc;
-  m170 = g1485720;
-  mViewer = 0;
-  m184 = 0;
-  m188 = g1534250;
-  m18c = g1534254;
-  m190 = g1534258;
-  m194 = g_CameraPosX;
-  m198 = g_CameraPosY;
-  m19c = g_CameraPosZ;
-  m1a0 = 0.0f;
-  m1a4 = 0;
-  m1a8 = 0.5f;      // orig keeps xmm1 = [0x1471064] (0.5f) alive and stores it here
-  m1ac = 0.0f;
-  m1b0 = g1485544;
-  m1f8 = 0;
-  mBitsBegin = 0;
-  mBitsEnd = 0;
-  mBitsCap = 0;
-  mArrBegin = 0;
-  mArrEnd = 0;
-  mArrCap = 0;
-  m224 = 0;
 }
 
 // @ 0x006f8f60
