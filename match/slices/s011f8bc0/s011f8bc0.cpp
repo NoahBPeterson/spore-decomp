@@ -30,6 +30,8 @@ extern uint32_t g_171861c;        // 0x0171861c
 extern uint32_t g_1718620;        // 0x01718620
 extern uint32_t g_1719b14;        // _m_softStateUpdated
 extern uint32_t g_1719b18;        // _m_primitiveType
+extern uint32_t g_16f9110;        // 0x016f9110  soft states changed since the last draw
+extern uint32_t g_16f85a8;        // 0x016f85a8  primitive type of the current draw
 extern uint32_t g_16f89d4;        // _m_shader
 extern uint32_t g_1718630;        // _m_d3d9Device_ActiveState (graphics rw)
 extern void*    g_devInfoPtr;     // (unused)
@@ -714,7 +716,7 @@ int f011f9920(void* buffer, uint32_t start, uint32_t numVertices, uint32_t strid
     int (__cdecl* const prepare)(rw::graphics::Mesh*) = ((DrawShader*)g_16f6568)->m_prepare;
     if (prepare(&mesh) == 0)
         return 0x80004005;                 // E_FAIL
-    g_1719b14 = 0;
+    g_16f9110 = 0;
     if (g_streamSources[0].m_vertexBuffer != buffer || g_streamSources[0].m_offset != 0 || g_streamSources[0].m_stride != stride) {
         const int hr = SetStreamSource(0, buffer, 0, stride);
         if (hr < 0)
@@ -735,7 +737,7 @@ int f011f9920(void* buffer, uint32_t start, uint32_t numVertices, uint32_t strid
         g_15d0934 = 1;
     }
     uint32_t count;
-    switch (g_1719b18) {
+    switch (g_16f85a8) {
     case 1: count = numVertices; break;
     case 2: count = numVertices / 2; break;
     case 3: count = numVertices - 1; break;
@@ -746,7 +748,7 @@ int f011f9920(void* buffer, uint32_t start, uint32_t numVertices, uint32_t strid
     }
     g_1718610 = count;
     g_1718618 = start;
-    return DrawPrimitive(g_1719b18, start, count);
+    return DrawPrimitive(g_16f85a8, start, count);
 }
 
 // ---------------------------------------------------------------- 0x011f9670
