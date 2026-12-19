@@ -82,3 +82,88 @@ void u32vector::insert(uint32_t* position, uint n, const uint32_t& value)
         mpCapacity = pNewData + nNewSize;
     }
 }
+
+// ---------------------------------------------------------------------------
+// 0x0089ac80: the same code as 0x0089ac80, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_0089ac80 {
+typedef unsigned int size_t;
+extern "C" void* __cdecl memcpy(void*, const void*, size_t);
+extern "C" __declspec(dllimport) void* __cdecl memmove(void*, const void*, size_t);
+#pragma function(memcpy)
+struct ICoreAllocator {
+    virtual void Slot00() = 0;
+    virtual void Slot04() = 0;
+    virtual void* Alloc(size_t nSize, const char* pName, unsigned nFlags) = 0;  // +0x08
+    virtual void Free(void* p, size_t nSize) = 0;                   // +0x0c
+};
+struct Allocator {
+    ICoreAllocator* mpCoreAllocator;
+    unsigned        mnFlags;
+    void* allocate(size_t n) { return mpCoreAllocator->Alloc(n, 0, mnFlags); }
+    void deallocate(void* p, size_t n) { mpCoreAllocator->Free(p, n); }
+};
+static inline const size_t& Max(const size_t& a, const size_t& b) { return a < b ? b : a; }
+static inline short* Copy(const short* first, const short* last, short* result)
+{
+    return (short*)memcpy(result, first, (size_t)((char*)last - (char*)first)) + (last - first);
+}
+static inline short* CopyBackward(const short* first, const short* last, short* resultEnd)
+{
+    return (short*)memmove(resultEnd - (last - first), first, (size_t)((char*)last - (char*)first));
+}
+// eastl::vector<char16_t, CoreAllocator>
+struct TextVector {
+    short*    mpBegin;
+    short*    mpEnd;
+    short*    mpCapacity;
+    Allocator mAllocator;               // +0x0c
+    size_t GetNewCapacity(size_t n) const { return n ? 2 * n : 1; }
+    short* DoAllocate(size_t n) { return n ? (short*)mAllocator.allocate(n * sizeof(short)) : 0; }
+    void DoFree(short* p, size_t n)
+    {
+        if (p)
+            mAllocator.deallocate(p, n * sizeof(short));
+    }
+    void DoInsertFromIterator(short* position, const short* first, const short* last, int);
+};
+
+// @ 0x0089ac80
+void TextVector::DoInsertFromIterator(short* position, const short* first, const short* last, int)
+{
+    if (first != last) {
+        const size_t n = (size_t)(last - first);
+        if (n <= (size_t)(mpCapacity - mpEnd)) {
+            const size_t nExtra = (size_t)(mpEnd - position);
+            short* const pEnd = mpEnd;
+            if (n < nExtra) {
+                Copy(pEnd - n, pEnd, pEnd);
+                mpEnd += n;
+                CopyBackward(position, pEnd - n, pEnd);
+                Copy(first, last, position);
+            } else {
+                const short* const iTemp = first + nExtra;
+                Copy(iTemp, last, pEnd);
+                mpEnd += n - nExtra;
+                Copy(position, pEnd, mpEnd);
+                mpEnd += nExtra;
+                CopyBackward(first, iTemp, position + nExtra);
+            }
+        } else {
+            const size_t nPrevious = (size_t)(mpEnd - mpBegin);
+            const size_t nGrow = nPrevious ? 2 * nPrevious : 1;
+            const size_t nNeeded = nPrevious + n;
+            const size_t nNew = nGrow > nNeeded ? nGrow : nNeeded;
+            short* const pNew = DoAllocate(nNew);
+            short* pNewEnd = Copy(mpBegin, position, pNew);
+            pNewEnd = Copy(first, last, pNewEnd);
+            pNewEnd = Copy(position, mpEnd, pNewEnd);
+            if (mpBegin)
+                mAllocator.deallocate(mpBegin, (size_t)(mpCapacity - mpBegin) * sizeof(short));
+            mpBegin = pNew;
+            mpEnd = pNewEnd;
+            mpCapacity = pNew + nNew;
+        }
+    }
+}
+}  // namespace port_0089ac80
