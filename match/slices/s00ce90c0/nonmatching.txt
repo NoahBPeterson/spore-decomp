@@ -1,5 +1,5 @@
 # va  diff-bytes  reason (compiled /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include)
 00ce90c0   646  GodModeUpdateReticles: complete-ish logic but structurally short (620 vs 697 bytes); the four-posse reticle-layout loop and the trailing enable pass do not match MSVC's stack layout. equiv: UNSUPPORTED (0/400 valid inputs, all fault(read))
 00ce9920   485  HandleMessage: complete-ish reconstruction of the 3 message branches; structurally short (574 vs 581 bytes) and the branch bodies differ. equiv: FAIL (5/5 valid inputs mismatch on eax)
-00ce9c30   188  RefreshVehicleIcons: complete-ish; per-map rbtree walk + FindItem + continent check present but codegen short (236 vs 253 bytes). equiv: WEAK (180/400 valid, 13.9% coverage)
+00ce9c30   188  regalloc: 2026-12-19: 61 differing lines left with the eastl map walk; the item and the model are in each other's registers. Earlier: RefreshVehicleIcons: complete-ish; per-map rbtree walk + FindItem + continent check present but codegen short (236 vs 253 bytes). equiv: WEAK (180/400 valid, 13.9% coverage)
 00ce9e20   456  BuildEffectDesc: descriptor build via EffectsManager factory vtable slots 0x10/0x18/0x20/0x24 implemented; SSE colour clamp differs and full call schedule not recovered (382 vs 519 bytes). equiv: FAIL (fake call arg mismatch)
