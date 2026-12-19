@@ -107,39 +107,7 @@ void S96180::fn(int* param_2, int* param_3)
     *(int*)(param_1 + 0x14) = *(int*)(param_1 + 0x14) + 1;
     *param_2 = iVar2;
 }
-
-// @ 0x00b96220
-int* FUN_00b96220(int* param_1, int param_2, int param_3, uint* param_4, undefined4 param_5)
-{
-    int iVar3 = param_3 - param_2 >> 4;
-    int iVar5;
-    int iVar2;
-    if (0 < iVar3) {
-        uint uVar4 = *param_4;
-        do {
-            iVar2 = iVar3 >> 1;
-            uint uVar1 = *(uint*)(iVar2 * 0x10 + param_2);
-            iVar5 = iVar2 * 0x10 + param_2;
-            if ((uVar1 < uVar4) ||
-                ((uVar1 <= uVar4 && (uVar4 = *param_4, *(uint*)(iVar5 + 4) < param_4[1])))) {
-                param_2 = iVar5 + 0x10;
-                iVar2 = iVar3 + (-1 - iVar2);
-                iVar5 = param_3;
-            } else if ((uVar1 <= uVar4) && (*(uint*)(iVar5 + 4) <= param_4[1])) {
-                int p = FUN_00b95340(iVar5 + 0x10, param_3, param_4, param_5);
-                iVar5 = FUN_00b952e0(param_2, iVar5, param_4, param_5);
-                *param_1 = iVar5;
-                param_1[1] = p;
-                return param_1;
-            }
-            param_3 = iVar5;
-            iVar3 = iVar2;
-        } while (0 < iVar2);
-    }
-    *param_1 = param_2;
-    param_1[1] = param_2;
-    return param_1;
-}
+int* FUN_00b96220(int* param_1, int param_2, int param_3, uint* param_4, undefined4 param_5);
 struct S96360 { void fn(int param_2, int param_3, int param_4, int allocator); };
 void S96360::fn(int param_2, int param_3, int param_4, int allocator)
 {
@@ -722,3 +690,57 @@ void ItemVector::DoInsertFromIterator(Item* position, const Item* first, const I
     }
 }
 }  // namespace port_00b96360
+
+// ---------------------------------------------------------------------------
+// 0x00b96220: the same code as 0x00b96220, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00b96220 {
+struct Key {
+    unsigned first;
+    unsigned second;
+};
+// eastl::pair
+static inline bool operator<(const Key& a, const Key& b)
+{
+    return a.first < b.first || (!(b.first < a.first) && a.second < b.second);
+}
+struct Entry {
+    Key first;
+    int mnData08[2];
+};
+struct Compare {
+    bool operator()(const Entry& a, const Key& b) const { return a.first < b; }
+    bool operator()(const Key& a, const Entry& b) const { return a < b.first; }
+};
+struct Range {
+    Entry* first;
+    Entry* second;
+    Range(Entry* a, Entry* b) : first(a), second(b) {}
+};
+Entry* __cdecl upper_bound(Entry* first, Entry* last, const Key& value, Compare compare); // 0x00b95340
+Entry* __cdecl lower_bound(Entry* first, Entry* last, const Key& value, Compare compare); // 0x00b952e0
+
+// @ 0x00b96220
+Range __cdecl equal_range(Entry* first, Entry* last, const Key& value, Compare compare)
+{
+    int d = (int)(last - first);
+    while (d > 0) {
+        Entry*    i = first;
+        const int d2 = d >> 1;
+        i += d2;
+        if (compare(*i, value)) {
+            first = ++i;
+            d -= d2 + 1;
+        }
+        else if (compare(value, *i)) {
+            d = d2;
+            last = i;
+        }
+        else {
+            Entry* j = i;
+            return Range(lower_bound(first, i, value, compare), upper_bound(++j, last, value, compare));
+        }
+    }
+    return Range(first, first);
+}
+}  // namespace port_00b96220
