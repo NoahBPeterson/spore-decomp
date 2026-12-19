@@ -352,48 +352,26 @@ void hkSweptTransformUtil::warpTo(const hkVector4& p, const hkQuaternion& q,
 // @ 0x0120a9a0 ?warpTo@hkSweptTransformUtil@@SAXABUhkTransform@@AAUhkMotionState@@@Z
 void hkSweptTransformUtil::warpTo(const hkTransform& t, hkMotionState& ms)
 {
-    hkSweptTransform& s = ms.m_swept;
-
-    ms.m_linearVelocity.f[3] = 0.0f;
-    ms.m_linearVelocity.f[2] = 0.0f;
-    ms.m_linearVelocity.f[1] = 0.0f;
-    ms.m_linearVelocity.f[0] = 0.0f;
-
+    ms.m_linearVelocity.f[0] = ms.m_linearVelocity.f[1] = ms.m_linearVelocity.f[2] = ms.m_linearVelocity.f[3] = 0.0f;
     hkQuaternion q;
     q.set(t.m_rotation);
     ms.m_transform.assign(t);
-
-    s.m_rotation0.f[0] = q.f[0];
-    s.m_rotation0.f[1] = q.f[1];
-    s.m_rotation0.f[2] = q.f[2];
-    s.m_rotation0.f[3] = q.f[3];
-    s.m_rotation1.f[0] = q.f[0];
-    s.m_rotation1.f[1] = q.f[1];
-    s.m_rotation1.f[2] = q.f[2];
-    s.m_rotation1.f[3] = q.f[3];
-
-    float px = s.m_translation.f[0];
-    float py = s.m_translation.f[1];
-    float pz = s.m_translation.f[2];
-    float time0 = s.m_centerOfMass0.f[3];
-
+    SetQuad(*(hkVector4*)&ms.m_swept.m_rotation0, *(const hkVector4*)&q);
+    SetQuad(*(hkVector4*)&ms.m_swept.m_rotation1, *(const hkVector4*)&q);
+    const float x = ms.m_swept.m_translation.f[0];
+    const float y = ms.m_swept.m_translation.f[1];
+    const float z = ms.m_swept.m_translation.f[2];
     hkVector4 c;
-    c.f[0] = (px * t.m_rotation.f[0] +
-              (py * t.m_rotation.f[4] + pz * t.m_rotation.f[8])) + t.m_translation.f[0];
-    c.f[1] = (px * t.m_rotation.f[1] +
-              (py * t.m_rotation.f[5] + pz * t.m_rotation.f[9])) + t.m_translation.f[1];
-    c.f[2] = (px * t.m_rotation.f[2] +
-              (py * t.m_rotation.f[6] + pz * t.m_rotation.f[10])) + t.m_translation.f[2];
-    c.f[3] = t.m_translation.f[3];
-
-    s.m_centerOfMass0.f[0] = c.f[0];
-    s.m_centerOfMass0.f[1] = c.f[1];
-    s.m_centerOfMass0.f[2] = c.f[2];
-    s.m_centerOfMass0.f[3] = c.f[3];
-    s.m_centerOfMass1.f[0] = s.m_centerOfMass0.f[0];
-    s.m_centerOfMass1.f[1] = s.m_centerOfMass0.f[1];
-    s.m_centerOfMass1.f[2] = s.m_centerOfMass0.f[2];
-    s.m_centerOfMass1.f[3] = s.m_centerOfMass0.f[3];
+    c.f[0] = z * t.m_rotation.f[8] + y * t.m_rotation.f[4] + x * t.m_rotation.f[0];
+    c.f[1] = z * t.m_rotation.f[9] + y * t.m_rotation.f[5] + x * t.m_rotation.f[1];
+    c.f[2] = z * t.m_rotation.f[10] + y * t.m_rotation.f[6] + x * t.m_rotation.f[2];
+    hkSweptTransform& s = ms.m_swept;
+    const float time0 = s.m_centerOfMass0.f[3];
+    s.m_centerOfMass0.f[0] = c.f[0] + t.m_translation.f[0];
+    s.m_centerOfMass0.f[1] = c.f[1] + t.m_translation.f[1];
+    s.m_centerOfMass0.f[2] = c.f[2] + t.m_translation.f[2];
+    s.m_centerOfMass0.f[3] = t.m_translation.f[3];
+    SetQuad(*(hkVector4*)&s.m_centerOfMass1, *(const hkVector4*)&s.m_centerOfMass0);
     s.m_centerOfMass0.f[3] = time0;
     s.m_centerOfMass1.f[3] = 0.0f;
 }
