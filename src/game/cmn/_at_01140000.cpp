@@ -830,20 +830,37 @@ extern "C" int F_011405e0(int a, int val) throw(...)
     return handle;
 }
 
+struct Voice_01140650 {
+    short mnField00;
+    short mnField02;
+    short mLinks[8];                 // +0x04
+    char mPad14[8];
+    unsigned short mnSpeaker;        // +0x1c
+    char mPad1e;
+    bool mbDirect;                   // +0x1f
+    char mPad20[3];
+    unsigned char mnLinkCount;       // +0x23
+    char mPad24[0x24];
+    float mfVolume;                  // +0x48
+    char mPad4c[0x17];
+    signed char mnLevel;             // +0x63
+    float* mpSends;                  // +0x64
+    char mPad68[0x1c];
+};
+struct Mix_01140650 {
+    float mLevels[6];
+};
+extern Voice_01140650* gVoices_01140650;                // 0x016e7c78
+extern Mix_01140650* gMixes_01140650;                   // 0x016e804c
+extern unsigned char gChannelCount_01140650;     // 0x016e7be4
 // @ 0x01140650
 extern "C" void FUN_01140650(int a) throw(...)
 {
-    int o = a * 0x84 + D;
-    int tbl = A32(0x16e804c) + a * 0x18;
-    char c = *(char*)(o + 99);
-    float f = *(float*)(o + 0x48);
-    int i = 0;
-    if (A8(0x16e7be4) != 0) {
-        do {
-            Sub_1142a20(a, i, *(float*)(tbl + i * 4) * (((float)(int)c * f) * 0.007874016f));
-            i++;
-        } while (i < (int)A8(0x16e7be4));
-    }
+    const Voice_01140650& voice = gVoices_01140650[a];
+    const Mix_01140650& mix = gMixes_01140650[a];
+    const float level = (float)voice.mnLevel * voice.mfVolume * 0.007874016f;
+    for (int i = 0; i < gChannelCount_01140650; ++i)
+        Sub_1142a20(a, i, mix.mLevels[i] * level);
 }
 
 // @ 0x011406e0
