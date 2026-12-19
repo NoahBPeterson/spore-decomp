@@ -403,66 +403,6 @@ VertexBuffer* VertexBuffer::Unlock()
 
 // ===================================================================================
 //  FUN_011f36d0 @ 0x011f36d0 -- create a dynamic/static D3D vertex buffer wrapper
-// @ 0x011f36d0
-// ===================================================================================
-int* FUN_011f36d0(int* param_1, int param_2, int param_3, u32 param_4)
-{
-  int* p = (int*)*param_1;
-
-  u32 createFlags;
-  u32 kind = param_4 & 3;
-  if (kind == 0)
-    createFlags = 8;
-  else if (kind == 1)
-    createFlags = 0x208;
-  else if (kind == 2)
-    createFlags = 0;
-  else
-    return 0;
-
-  if ((param_4 & 4) != 0)
-    createFlags |= 0x400000;
-  if ((param_4 & 8) != 0)
-    createFlags |= 0x800000;
-
-  p[0] = param_2;
-  p[1] = 0;
-  p[2] = 0;
-  p[3] = param_3;
-  p[4] = createFlags;
-  *(u8*)(p + 5) = *(u8*)(param_2 + 0xf);
-  *(u8*)((char*)p + 0x15) = 0;
-  *(u16*)((char*)p + 0x16) = 0;
-  p[6] = 0;
-
-  int size = (u32)*(u8*)(param_2 + 0xf) * param_3;
-
-  if ((createFlags & 0x200) != 0) {
-    int r = FUN_011f56b0(size, &param_2, p);
-    if (r < 0)
-      return 0;
-    p[1] = param_2;
-    return p;
-  }
-
-  int bVar2 = 0;
-  if ((createFlags & 0x800000) != 0) {
-    bVar2 = 1;
-  } else if ((createFlags & 0x400000) != 0) {
-    const u32* caps = DevCapsManager::GetD3DCAPS9();
-    if ((caps[0xd4 / 4] & 1) == 0)
-      bVar2 = 1;
-  }
-  int r = FUN_011f5330(*(u8*)(p + 5), createFlags & 0xff3fffff, size, !bVar2, &param_2, p + 2);
-  if (r < 0)
-    return 0;
-  p[1] = param_2;
-  return p;
-}
-
-
-// ===================================================================================
-//  FUN_011f37e0 @ 0x011f37e0 -- VertexBuffer arena fixup (re-lock + copy + unlock)
 // A vertex buffer in an arena: its declaration, the device buffer and how it was made.
 struct VertexBufferData
 {
@@ -480,11 +420,61 @@ struct VertexBufferData
 // 1 when the flags rule out device memory, or ask for stream offsets the device does not have.
 __forceinline int NeedsSystemMemory(u32 flags)
 {
-  if ((flags & 0x800000) != 0 || ((flags & 0x400000) != 0 && (DevCapsManager::GetD3DCAPS9()[0xd4 / 4] & 1) == 0))
+  if ((flags & 0x800000) != 0 || ((flags & 0x400000) != 0 && 0 == (DevCapsManager::GetD3DCAPS9()[0xd4 / 4] & 1)))
     return 1;
   return 0;
 }
 
+// @ 0x011f36d0
+// ===================================================================================
+int* FUN_011f36d0(int* param_1, int descriptor, int count, u32 flags)
+{
+  VertexBufferData* p = (VertexBufferData*)*param_1;
+  u32 createFlags;
+  switch (flags & 3) {
+  case 0:
+    createFlags = 8;
+    break;
+  case 1:
+    createFlags = 0x208;
+    break;
+  case 2:
+    createFlags = 0;
+    break;
+  default:
+    return 0;
+  }
+  if ((flags & 4) != 0)
+    createFlags |= 0x400000;
+  if ((flags & 8) != 0)
+    createFlags |= 0x800000;
+
+  p->mDescriptor = descriptor;
+  p->mBuffer = 0;
+  p->mBase = 0;
+  p->mCount = count;
+  p->mFlags = createFlags;
+  p->mStride = *(u8*)(descriptor + 0xf);
+  p->mLockType = 0;
+  p->mLockCount = 0;
+  p->mSource = 0;
+
+  const int size = *(u8*)(descriptor + 0xf) * count;
+  int buffer;
+  if ((createFlags & 0x200) == 0) {
+    if (FUN_011f5330(p->mStride, createFlags & 0xff3fffff, size, NeedsSystemMemory(createFlags) == 0, &buffer, &p->mBase) < 0)
+      return 0;
+  } else {
+    if (FUN_011f56b0(size, &buffer, (int*)p) < 0)
+      return 0;
+  }
+  p->mBuffer = buffer;
+  return (int*)p;
+}
+
+
+// ===================================================================================
+//  FUN_011f37e0 @ 0x011f37e0 -- VertexBuffer arena fixup (re-lock + copy + unlock)
 extern "C" void* __cdecl memcpy(void*, const void*, unsigned int);
 #pragma intrinsic(memcpy)
 
