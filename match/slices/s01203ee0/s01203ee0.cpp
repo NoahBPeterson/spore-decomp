@@ -96,7 +96,6 @@ struct Tree {
 };
 
 // free functions of the same module (no `this`)
-void  m01204110(int* p, int a2, int a3);                                                         // 0x01204110
 void* m01204180(int* p, int a2, int a3);                                                         // 0x01204180
 void* m012046f0(Tree** p, int a2, uint32_t a3, uint32_t a4, const void* a5, int a6, int a7);     // 0x012046f0
 
@@ -212,19 +211,27 @@ void* Tree::m012040b0(int a1, int a2, int a3)
     return this;
 }
 
-// @ 0x01204110
-void m01204110(int* p, int a2, int a3)
+struct MemorySize
 {
-    p[1] = 1;
-    p[3] = 1;
-    p[0] = 0;
-    p[2] = 0;
-    p[5] = 1;
-    p[4] = 0;
-    p[7] = 1;
-    p[6] = 0;
-    p[0] = ((a2 + a3 + 2) << 7) + ((a3 * 3) << 5) + 0x27e0;
-    p[1] = 0x10;
+    unsigned int size;        // +0x00
+    unsigned int alignment;   // +0x04
+    MemorySize() : size(0), alignment(1) {}
+    MemorySize(const unsigned int& nSize, const unsigned int& nAlign) : size(nSize), alignment(nAlign) {}
+};
+
+// Four size/alignment pairs, one per kind of memory.
+struct MemoryDescriptor
+{
+    MemorySize slots[4];
+    MemoryDescriptor() {}
+    MemoryDescriptor(unsigned int size, unsigned int alignment) { size += 0x27e0; slots[0] = MemorySize(size, alignment); }
+    MemoryDescriptor(const MemorySize& first) { slots[0] = first; }
+};
+
+// @ 0x01204110
+MemoryDescriptor m01204110(int a2, int a3)
+{
+    return MemoryDescriptor(((a2 + a3 + 2) << 7) + ((a3 * 3) << 5), 0x10);
 }
 
 // @ 0x01204180
