@@ -579,31 +579,21 @@ struct UMap {
 };
 // ---- items of slice s008ff610 end
 
+static inline const float& Larger_008f01b0(const float& a, const float& b) { return a > b ? a : b; }
+static inline const float& Smaller_008f01b0(const float& a, const float& b) { return a > b ? b : a; }
 // @ 0x008f01b0
 void StackingContext::CollapseMargin(float margin)
 {
-    float pending = mf560;
-    float tmp;
-    const float* pick;
-    if (pending >= 0.0f) {
-        if (margin > pending) {
-            tmp = margin - pending;
-            pick = &tmp;
-        } else if (0.0f > margin) {
-            tmp = -pending;
-            pick = (tmp > margin) ? &tmp : &margin;
-        } else {
-            mf560 = 0.0f;
-            return;
-        }
+    if (mf560 >= 0.0f) {
+        if (margin > mf560)
+            mf55c += margin - mf560;
+        else if (margin < 0.0f)
+            mf55c += Larger_008f01b0(-mf560, margin);
     } else if (margin >= 0.0f) {
-        mf55c = (mf55c + pending) + margin;
-        mf560 = 0.0f;
-        return;
+        mf55c = mf55c + mf560 + margin;
     } else {
-        pick = (margin > mf560) ? &mf560 : &margin;
+        mf55c += Smaller_008f01b0(margin, mf560);
     }
-    mf55c = *pick + mf55c;
     mf560 = 0.0f;
 }
 
