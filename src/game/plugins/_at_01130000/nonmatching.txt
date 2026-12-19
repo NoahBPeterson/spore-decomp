@@ -1,6 +1,5 @@
 # <va>  <diff-bytes>  <reason>
 011390b0 196 complete SinePlayer process; flags /vc71 /O2 /MD /Gy /TP /arch:SSE; difftest PASS (342 valid, 100% coverage)
-011391a0 119 regalloc: flags /vc71 /O2 /MD /Gy /TP /arch:SSE; the instruction diff is only which registers hold self/rec+0xc/p+0x4c and the byte the inlined strcmp carries (retail keeps it in bl and tests it directly, ours copies al into dl, same pair-unrolled loop and sbb/sbb tail); the loop, both FUN_011373c0 calls and the FUN_01137420(self->[8], p) arguments match. The quick check's DIFFERS is the documented FUN_01137450 out-of-range mix-channel read consuming the caller's return address (OBJ_BASE instead of 0x011391b1); same class as 01139230. fix1: quick check DIFFERS (emulator)
 01139eb0 44 complete ReverbModel1 dtor; flags /vc71 /O2 /MD /Gy /TP /arch:SSE; difftest PASS (386 valid, 100% coverage)
 0113a840 26 complete ReverbIR1 deleting destructor; flags /vc71 /O2 /MD /Gy /TP /arch:SSE; difftest PASS (228 valid, 100%)
 0113a8b0 333 complete; flags /vc71 /O2 /MD /Gy /TP; difftest UNSUPPORTED (0/400 valid: the ReverbIR1 handler is reached only through a job-record function pointer -> fake-arity/fault)
