@@ -421,8 +421,6 @@ void AssetRequestCallBack(int* param) {
     }
   }
 }
-
-// @ 0x0065d6a0
 struct HashtableU64 {
   char pad[0xc];
   int count;  // +0x0c
@@ -739,3 +737,61 @@ UFOCollisionEffectInfo* VecUFO::erase(UFOCollisionEffectInfo* first, UFOCollisio
   mpEnd = (UFOCollisionEffectInfo*)((char*)mpEnd + (((char*)last - (char*)first) >> 4) * -0x10);
   return first;
 }
+
+// ---------------------------------------------------------------------------
+// 0x0065d6a0: the same code as 0x0065d6a0, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_0065d6a0 {
+void __cdecl operator delete(void* p);                              // 0x00f47380
+struct Node {
+    int   mnData00[2];
+    Node* mpNext;                   // +0x08
+};
+struct Iterator {
+    Node*  mpNode;
+    Node** mpBucket;
+    Iterator(Node* pNode, Node** pBucket) : mpNode(pNode), mpBucket(pBucket) {}
+    void increment()
+    {
+        mpNode = mpNode->mpNext;
+        while (mpNode == 0)
+            mpNode = *++mpBucket;
+    }
+    Iterator& operator++()
+    {
+        increment();
+        return *this;
+    }
+};
+// eastl::hashtable
+struct Table {
+    int      mnHash;
+    Node**   mpBucketArray;         // +0x04
+    unsigned mnBucketCount;         // +0x08
+    unsigned mnElementCount;        // +0x0c
+    void DoFreeNode(Node* pNode) { operator delete(pNode); }
+    Iterator erase(Iterator i);
+};
+
+// @ 0x0065d6a0
+Iterator Table::erase(Iterator i)
+{
+    Iterator iNext(i);
+    ++iNext;
+    Node* pNode = i.mpNode;
+    Node* pNodeCurrent = *i.mpBucket;
+    if (pNodeCurrent == pNode)
+        *i.mpBucket = pNodeCurrent->mpNext;
+    else {
+        Node* pNodeNext = pNodeCurrent->mpNext;
+        while (pNodeNext != pNode) {
+            pNodeCurrent = pNodeNext;
+            pNodeNext = pNodeCurrent->mpNext;
+        }
+        pNodeCurrent->mpNext = pNodeNext->mpNext;
+    }
+    DoFreeNode(pNode);
+    --mnElementCount;
+    return iNext;
+}
+}  // namespace port_0065d6a0
