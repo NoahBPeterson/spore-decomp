@@ -9,3 +9,4 @@
 ../src/game/SPEngine/SPGraphicsFilterChain.cpp  ?Init@cFilterChain@@QAE_NXZ  006f69c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsFilterChain.cpp  ?CreateScreenFilterInternal@cScreenFilter@?A0x29561ef4@@QAE_NPAUFilterDesc@@@Z  006f87f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsFilterChain.cpp  ??0cScreenFilter@?A0x29561ef4@@QAE@XZ  006f5ed0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsFilterChain.cpp  ?GetCameraHeight@cFilterChain@@QAEMXZ  006f4930  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

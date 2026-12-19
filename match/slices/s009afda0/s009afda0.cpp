@@ -104,29 +104,24 @@ bool __cdecl FUN_009b0120(nSPCreatureAnim::creature_instance_data* c) {
   return r > DAT_01550bec;
 }
 
+extern "C" double __cdecl fabs(double);
+#pragma intrinsic(fabs)
 // @ 0x009B01E0  cubic smoothstep / blend
 float __cdecl FUN_009b01e0(float a, float b, float t) {
-  // Retail keeps the UNROUNDED b - a on the x87 stack (`fld b; fsub a; fst [esp]; fabs`), so the
-  // FLT_MIN threshold test runs on the exact difference; only the sum is rounded into the stack
-  // slot that the division by (b - a) reads. The blend itself is SSE single precision: the clamp
-  // (`t <= a -> a`, `t > b -> b`) then u = (t - a)/d, u2 = u*u rounded to float, and the
-  // 3u^2 - 2u^3 polynomial evaluated in x87 from the two rounded floats.
-  volatile double de = (double)b - (double)a;   // spills, so no xmm is held across the branch
-  float d = (float)de;                          // retail's spilled float copy
-  if (de < 1.1754944e-38 && de > -1.1754944e-38) {
-    if (!(a < t))     // NaN falls into the "t <= a" arm, like retail's `comiss a,t; jb`
+  float d = b - a;
+  if ((float)fabs(d) < 1.1754944e-38f) {
+    if (a >= t)
       return 0.0f;
-    if (!(t < b))
+    if (t >= b)
       return 1.0f;
     return 0.5f;
   }
-  if (!(a < t))
-    t = a;
-  if (b < t)
-    t = b;
-  float u = (t - a) / d;
-  float u2 = u * u;
-  return 3.0f * u2 - (u2 * u + u2 * u);
+  float x = t > a ? t : a;
+  if (x > b)
+    x = b;
+  t = (x - a) / d;
+  float u2 = t * t;
+  return 3.0f * u2 - (u2 * t + u2 * t);
 }
 
 // @ 0x009B0280
