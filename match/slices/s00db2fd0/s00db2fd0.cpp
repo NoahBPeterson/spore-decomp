@@ -261,53 +261,6 @@ void cResizableObjectPoolT::ReleaseSlot(uint32_t index)
         mIndex_14 = FUN_00daed20(index);
 }
 
-// @ 0x00db3da0
-cPoolFind* cResizableObjectPoolT::FindFreeSlot(cPoolFind* out, cPoolNode* node,
-                                               cPoolNode** head)
-{
-    cPoolNode* p = node->mpNext_10;
-    out->mpSlot_04 = head;
-    out->mpNode_00 = p;
-    while (p == 0)
-    {
-        out->mpSlot_04 += 1;
-        p = *out->mpSlot_04;
-        out->mpNode_00 = p;
-    }
-
-    cPoolNode* cur = *head;
-    if (cur == node)
-    {
-        // cur == node here; the free-list head is unlinked in one step.
-        *head = node->mpNext_10;
-    }
-    else
-    {
-        cPoolNode* prev = cur;
-        cPoolNode* q = prev->mpNext_10;
-        while (q != node)
-        {
-            prev = q;
-            q = prev->mpNext_10;
-        }
-        prev->mpNext_10 = q->mpNext_10;
-    }
-
-    if (node != mpSentinel_30)
-    {
-        if (node >= mpDeleteBegin_24 && node < mpDeleteEnd_28)
-        {
-            node->mpFreeLink_00 = mpFreeList_1c;
-            mpFreeList_1c = node;
-            mCount_0c--;
-            return out;
-        }
-        FUN_00f47380(node);
-    }
-    mCount_0c--;
-    return out;
-}
-
 // @ 0x00db3e30
 void cResizableObjectPoolT::AllocNode(cPoolNode* src)
 {
@@ -685,3 +638,87 @@ char FUN_00db33d0(cSPCreatureBase* creature, void* a2, void* a3, void* a4,
     }
     return 1;
 }
+
+// ---------------------------------------------------------------------------
+// 0x00db3da0: the same code as 0x00db3da0, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00db3da0 {
+void __cdecl operator delete(void* p);                              // 0x00f47380
+struct Node {
+    int   mnData00[4];
+    Node* mpNext;                   // +0x10
+};
+struct Iterator {
+    Node*  mpNode;
+    Node** mpBucket;
+    Iterator(Node* pNode, Node** pBucket) : mpNode(pNode), mpBucket(pBucket) {}
+    Iterator(const Iterator& x) : mpNode(x.mpNode), mpBucket(x.mpBucket) {}
+    void increment()
+    {
+        mpNode = mpNode->mpNext;
+        while (mpNode == 0)
+            mpNode = *++mpBucket;
+    }
+    Iterator& operator++()
+    {
+        mpNode = mpNode->mpNext;
+        while (mpNode == 0)
+            mpNode = *++mpBucket;
+        return *this;
+    }
+};
+struct Link { Link* mpNext; };
+// eastl::fixed_hashtable_allocator
+struct NodeAllocator {
+    Link* mpHead;                   // +0x1c
+    Link* mpNext;
+    void* mpBegin;                  // +0x24
+    void* mpCapacity;               // +0x28
+    int   mnNodeSize;
+    void* mpBucketBuffer;           // +0x30
+    void deallocate(void* p)
+    {
+        if (p != mpBucketBuffer) {
+            if (p >= mpBegin && p < mpCapacity) {
+                ((Link*)p)->mpNext = mpHead;
+                mpHead = (Link*)p;
+            }
+            else
+                operator delete(p);
+        }
+    }
+};
+// eastl::hashtable
+struct Table {
+    int      mnHash;
+    Node**   mpBucketArray;         // +0x04
+    unsigned mnBucketCount;         // +0x08
+    unsigned mnElementCount;        // +0x0c
+    int           mnRehashPolicy[3];
+    NodeAllocator mAllocator;       // +0x1c
+    void DoFreeNode(Node* pNode) { mAllocator.deallocate(pNode); }
+    Iterator erase(Iterator i);
+};
+
+// @ 0x00db3da0
+Iterator Table::erase(Iterator i)
+{
+    Iterator iNext(i);
+    ++iNext;
+    Node* pNode = i.mpNode;
+    Node* pNodeCurrent = *i.mpBucket;
+    if (pNodeCurrent == pNode)
+        *i.mpBucket = pNodeCurrent->mpNext;
+    else {
+        Node* pNodeNext = pNodeCurrent->mpNext;
+        while (pNodeNext != pNode) {
+            pNodeCurrent = pNodeNext;
+            pNodeNext = pNodeCurrent->mpNext;
+        }
+        pNodeCurrent->mpNext = pNodeNext->mpNext;
+    }
+    DoFreeNode(pNode);
+    --mnElementCount;
+    return iNext;
+}
+}  // namespace port_00db3da0
