@@ -282,24 +282,6 @@ void F0e320c0(void* unused, unsigned int* a, unsigned int* b, unsigned int* c, f
     *(float*)(dst + 0x94) = (*p3 - *p2) * t + *p2;
 }
 
-// @ 0x00e32460
-void cSPUISocialRainbow::StartDrain(int i, float t, float v)
-{
-    mFlag24 = 1;
-    Helper160(i);
-    int off = (i + 1) * 0xa4;
-    unsigned int* p = (unsigned int*)((char*)this + off);
-    unsigned int end = p[1];
-    if (*p != end) {
-        if (t <= 0.01f)
-            t = 0.01f;
-        *(float*)(end - 4) = t;
-        *(float*)(end - 8) = v;
-        *(float*)((char*)this + off + 0x98) = 0.0f;
-        Helper250(i, 0, 0);
-    }
-}
-
 // @ 0x00e324f0
 void cSPUISocialRainbow::Stop(int i)
 {
@@ -331,3 +313,44 @@ void cSPUISocialRainbow::Helper250(int i, int x, int y)
 {
     g_helperSink = i + x + y;
 }
+
+// ---------------------------------------------------------------------------
+// 0x00e32460: the same code as 0x00e32460, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00e32460 {
+#include "sse_helpers.h"
+struct Stage { float mfValue; float mfDuration; };
+struct Band {
+    Stage* mpBegin;
+    Stage* mpEnd;
+    char   mData8[0x90];
+    float  mfTime;                  // +0x98
+    char   mData9c[8];
+    bool empty() const { return mpBegin == mpEnd; }
+    Stage& back() { return *(mpEnd - 1); }
+};
+struct Rainbow {
+    char mData0[0x24];
+    bool mbDraining;                // +0x24
+    char mData25[0x7f];
+    Band mBands[7];                 // +0xa4
+    void Reset(int nBand);          // 0x00e32160
+    void Show(int nBand, int nStage, int nFlags);                   // 0x00e32250
+    void StartDrain(int nBand, float fDuration, float fValue);
+};
+
+// @ 0x00e32460
+void Rainbow::StartDrain(int nBand, float fDuration, float fValue)
+{
+    mbDraining = true;
+    Reset(nBand);
+    Band& band = mBands[nBand];
+    if (!band.empty()) {
+        Stage& stage = band.back();
+        stage.mfDuration = SseMax(fDuration, 0.01f);
+        stage.mfValue = fValue;
+        band.mfTime = 0.0f;
+        Show(nBand, 0, 0);
+    }
+}
+}  // namespace port_00e32460

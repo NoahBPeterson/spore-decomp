@@ -5,3 +5,4 @@ slices/s00e31670/s00e31670.cpp  ?F0e31b30@@YAXPAXPAIPAUVariant@@@Z  00e31b30  /O
 slices/s00e31670/s00e31670.cpp  ?F0e31b70@@YA_NPAXPAIH@Z  00e31b70  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 slices/s00e31670/s00e31670.cpp  ?Fwd@cSPUISocialRainbow@@QAEXXZ  00e31c90  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 slices/s00e31670/s00e31670.cpp  ?Mode@cSPUISocialRainbow@@QAEXH@Z  00e31cb0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
+slices/s00e31670/s00e31670.cpp  ?StartDrain@Rainbow@port_00e32460@@QAEXHMM@Z  00e32460  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
