@@ -413,7 +413,7 @@ struct DocumentExt : public Document {
     bool     CheckFlag(bool flag);
     void     RemoveAttr(IKV* kv);
     void     FetchResourcesImpl(void* elem, void* arg);
-    void     LoadResource(int relUrl, int resType, void* resIdx, int required, int flags); // 0x008e3100
+    void     LoadResource(int relUrl, int resType, void* resIdx, bool required, int flags); // 0x008e3100
     void     FetchResourcesRoot(void* arg);
     void     ResetAll();
     void*    StylesheetsRebuilt();   // 0x008e37e0
@@ -840,7 +840,7 @@ void StylesheetVector::DoInsertFromIterator(Stylesheet** pos, Stylesheet** first
 }
 
 // @ 0x008e3100
-void DocumentExt::LoadResource(int relUrl, int resType, void* resIdx, int required, int flags)
+void DocumentExt::LoadResource(int relUrl, int resType, void* resIdx, bool required, int flags)
 {
     if (mpResourceProvider == 0)
         return;
@@ -863,15 +863,19 @@ void DocumentExt::LoadResource(int relUrl, int resType, void* resIdx, int requir
         base = mpDocumentURI;
     Fn8e3fa0((void**)&url, (unsigned short*)base, (unsigned short*)((wchar_t*)relUrl));
 
-    LoadRequest* req = (LoadRequest*)RawAlloc(&mAllocator, sizeof(LoadRequest));
-    if (req != 0) {
+    LoadRequest* req;
+    void* block = RawAlloc(&mAllocator, sizeof(LoadRequest));
+    if (block != 0) {
+        req = (LoadRequest*)block;
         req->mpPrev = 0;
         req->mpNext = 0;
+    } else {
+        req = 0;
     }
+    req->mJobId         = 0;
     req->mResourceType  = (EA::XHTML::DOM::ResourceType)resType;
     req->mResourceIndex = (unsigned int)(size_t)resIdx;
-    req->mbRequired     = (required != 0);
-    req->mJobId         = 0;
+    req->mbRequired     = required;
     InList* listHead = (InList*)&mPendingRequests;
     req->mpPrev = (eastl::intrusive_list_node*)listHead->mpPrev;
     req->mpNext = (eastl::intrusive_list_node*)listHead;
