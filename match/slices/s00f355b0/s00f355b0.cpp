@@ -401,16 +401,25 @@ void cEditor::FUN_00f359f0(const Key& key, cSPTransform* xform)
 // 0x00f35a70  cEditor::FUN_00f35a70: append one complete script row (key, transform, the two
 // float columns, a name slot and the id) to the parallel containers.
 // ===================================================================================================
+static __forceinline Key MakeKey(u32 instance)
+{
+    const Key key = { instance, 0, 0 };
+    return key;
+}
+
 // @ 0x00f35a70
 void cEditor::FUN_00f35a70(u32 keyId, u32 unused, cSPTransform* xform,
                                                 u32 id, float f, float g)
 {
-    Key key = { keyId, 0, 0 };
+    const Key key = MakeKey(keyId);
     m_keys.push_back(key);
     m_xforms.push_back(*xform);
     m_floatsA.push_back(g);
     m_floatsC.push_back(m_c8);
-    m_floatsB.push_back(f > 0.0f ? f : 0.0f);
+    if (f > 0.0f)
+        m_floatsB.push_back(f);
+    else
+        m_floatsB.push_back(0.0f);
     m_names.InsertDefault();
     if (!m_keys.empty())
         m_ints.push_back(id);
