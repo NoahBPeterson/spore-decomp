@@ -1869,23 +1869,62 @@ int __cdecl FUN_763df0(void* a, void* b)
     return FUN_011f06c0(a, b);
 }
 
+struct SizeAlign_00763fd0 {
+    unsigned int mnSize;
+    unsigned int mnAlign;
+    SizeAlign_00763fd0(unsigned int size, unsigned int align) : mnSize(size), mnAlign(align) {}
+};
+struct Descriptor_00763fd0 {
+    unsigned int mnSize;
+    unsigned int mnAlign;
+    Descriptor_00763fd0();    // 0x006c0fa0
+    ~Descriptor_00763fd0();   // 0x00c2e4e0
+};
+struct DescriptorArray_00763fd0 {
+    Descriptor_00763fd0 mDescriptors[4];
+};
+struct ArenaDescriptor_00763fd0 : DescriptorArray_00763fd0 {
+    ArenaDescriptor_00763fd0()
+    {
+        (SizeAlign_00763fd0&)mDescriptors[0] = SizeAlign_00763fd0(0, 1);
+    }
+};
+struct TargetResource_00763fd0 {
+    void* mMemory[4];
+    TargetResource_00763fd0()
+    {
+        memset(mMemory, 0, sizeof(mMemory));
+        mMemory[0] = 0;
+    }
+};
+struct ExportedObject_00763fd0 {
+    unsigned int mnType;
+    void* mpObject;
+    TargetResource_00763fd0 mResource;
+    ArenaDescriptor_00763fd0 mDescriptor;
+    ExportedObject_00763fd0() : mnType(0), mpObject(0) {}
+};
+struct Arena_00763fd0 {
+    int GetNumExportedObjects();   // 0x011e23a0
+    void GetExportedObjectByIndex(int index, ExportedObject_00763fd0* object);   // 0x011e28e0
+};
+struct Reference_00763fd0 {
+    char mHead[0x18];
+    void* mpDisposable;   // +0x18
+};
 // @ 0x00763fd0  clear the disposable references of every object exported by an arena
 bool __cdecl ClearArenaDisposableRefs(void* arena)
 {
-    ArenaView* a = (ArenaView*)arena;
-    int n = a->GetNumExportedObjects();
-    for (unsigned i = 0; (int)i < n; ++i) {
-        BaseResDesc desc[4];
-        ArenaExportRec rec;
-        desc[0].size = 0;
-        desc[0].align = 1;
-        a->GetExportedObjectByIndex(i, &rec);
-        switch (rec.type) {
-        case 0x20005:
-            *(uint32_t*)((char*)rec.obj + 0x18) = 0;
-            break;
+    const int count = ((Arena_00763fd0*)arena)->GetNumExportedObjects();
+    for (int i = 0; i < count; ++i) {
+        ExportedObject_00763fd0 object;
+        ((Arena_00763fd0*)arena)->GetExportedObjectByIndex(i, &object);
+        switch (object.mnType) {
         case 0x20007:
-            *(uint32_t*)((char*)rec.obj + 0x18) = 0;
+            ((Reference_00763fd0*)object.mpObject)->mpDisposable = 0;
+            break;
+        case 0x20005:
+            ((Reference_00763fd0*)object.mpObject)->mpDisposable = 0;
             break;
         }
     }
