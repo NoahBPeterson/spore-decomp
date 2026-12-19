@@ -274,11 +274,13 @@ void hkConvexTranslateShape::getSupportingVertex(const hkVector4& direction, hkC
 void hkConvexTranslateShape::convertVertexIdsToVertices(const hkUint16* ids, int numIds, hkCdVertex* verticesOut) const
 {
     m_childShape->convertVertexIdsToVertices(ids, numIds, verticesOut);
-    for (int i = 0; i < numIds; ++i)            // the binary unrolls by four; same order
+    for (int i = 0; i < numIds; i++)
     {
-        verticesOut[i].x = m_translation.x + verticesOut[i].x;
-        verticesOut[i].y = verticesOut[i].y + m_translation.y;
-        verticesOut[i].z = verticesOut[i].z + m_translation.z;
+        hkVector4& vertex = verticesOut[i];
+        const hkVector4& translation = m_translation;
+        vertex.x = vertex.x + translation.x;
+        vertex.y = vertex.y + translation.y;
+        vertex.z = vertex.z + translation.z;
     }
 }
 
