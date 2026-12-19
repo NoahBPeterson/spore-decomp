@@ -50,22 +50,49 @@ void cLocomotiveObject::Shutdown()
     ((void (__thiscall*)(cLocomotiveObject*))FUN_00c8b2e0)(this);
 }
 
-// @ 0x00c43fe0
-void cLocomotiveObject::InsertUnique(uint32_t value)
-{
-    uint32_t* it = mVectors.mpBegin;
-    uint32_t* last = mVectors.mpEnd;
-    while (it != last && *it != value)
-        ++it;
-    if (it == last) {
-        if (last != mVectors.mpCapacity) {
-            mVectors.mpEnd = last + 1;
-            if (last)
-                *last = value;
-        } else {
-            mVectors.DoInsertKey4(last, &value);
-        }
-    }
-}
-
 } // namespace SP
+
+// ---------------------------------------------------------------------------
+// 0x00c43fe0: the same code as 0x00c43fe0, for the type used here.
+// ---------------------------------------------------------------------------
+inline void* operator new(unsigned int, void* p) { return p; }
+namespace port_00c43fe0 {
+inline void* operator new(unsigned, void* p) { return p; }
+typedef unsigned Id;
+static inline Id* find(Id* first, Id* last, const Id& value)
+{
+    while (first != last && !(*first == value))
+        ++first;
+    return first;
+}
+// eastl::vector
+struct IdVector {
+    Id* mpBegin;
+    Id* mpEnd;
+    Id* mpCapacity;
+    Id* begin() { return mpBegin; }
+    Id* end() { return mpEnd; }
+    bool contains(const Id& value) { return find(begin(), end(), value) != end(); }
+    void DoInsertValue(Id* position, const Id& value);              // 0x00b96600
+    void push_back(const Id& value)
+    {
+        if (mpEnd < mpCapacity)
+            new ((void*)mpEnd++) Id(value);
+        else
+            DoInsertValue(mpEnd, value);
+    }
+};
+struct Locomotive {
+    int      mnData00[292];
+    IdVector mItems;                // +0x490
+    void AddItem(Id nItem);
+};
+
+// @ 0x00c43fe0
+void Locomotive::AddItem(Id nItem)
+{
+    if (mItems.contains(nItem))
+        return;
+    mItems.push_back(nItem);
+}
+}  // namespace port_00c43fe0
