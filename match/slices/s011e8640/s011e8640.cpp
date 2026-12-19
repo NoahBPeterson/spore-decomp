@@ -184,16 +184,17 @@ unsigned short* __cdecl BuildWideString(unsigned short* out, const char* src);  
 // @ 0x011e8640
 int __cdecl AsyncOpDoWrite(AsyncOp* op)
 {
-    IoStream* stream = op->mFileHandle;
-    stream->mpContext->mLeadPos = stream->mpIo->slot1c(stream->mDriverKey, op->mValue, 0,
-                                                       ((Device*)stream->mpContext->mpDevice)->mDriver,
-                                                       stream->mpContext->mDriverKey);
-    int written = stream->mpIo->slot18(stream->mDriverKey, op->mData, (unsigned int)op->mAmount,
-                                       ((Device*)stream->mpContext->mpDevice)->mDriver,
-                                       stream->mpContext->mDriverKey);
-    op->mAmount = (unsigned int)written;
-    stream->mpContext->mLeadPos += (unsigned int)written;
-    stream->mWritePos = stream->mpIo->slot20(stream->mDriverKey);
+    {
+        void* const driver = op->mFileHandle->mpContext->mpDevice->mDriver;
+        op->mFileHandle->mpContext->mLeadPos = op->mFileHandle->mpIo->slot1c(op->mFileHandle->mDriverKey, op->mValue, 0, driver, op->mFileHandle->mpContext->mDriverKey);
+    }
+    {
+        const unsigned int amount = (unsigned int)op->mAmount;
+        void* const driver = op->mFileHandle->mpContext->mpDevice->mDriver;
+        op->mAmount = (unsigned int)op->mFileHandle->mpIo->slot18(op->mFileHandle->mDriverKey, op->mData, amount, driver, op->mFileHandle->mpContext->mDriverKey);
+    }
+    op->mFileHandle->mpContext->mLeadPos += op->mAmount;
+    op->mFileHandle->mWritePos = op->mFileHandle->mpIo->slot20(op->mFileHandle->mDriverKey);
     op->mTotalBytes += op->mAmount;
     return 1;
 }
