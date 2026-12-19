@@ -265,8 +265,8 @@ struct StateRecord
     byte sub;                      // +0x03
 };
 
-typedef void (__stdcall* PFN_StateIndexed)(void* dev, byte value, void* obj, byte sub);
-typedef void (__cdecl* PFN_StateCmd3)(byte a, byte b, int c);
+typedef void (__stdcall* PFN_StateIndexed)(void* dev, unsigned value, void* obj, unsigned sub);
+typedef void (__cdecl* PFN_StateCmd3)(unsigned a, unsigned b, int c);
 typedef void (__cdecl* PFN_StateCmdArg)(void* arg);
 
 // IDirect3DDevice9 vtable, viewed as the flat array of indexed-state setters this cache
@@ -345,6 +345,12 @@ static __forceinline void StateApplyRecord(StateRecord* record, unsigned short i
     dev->vtbl->slot[slot](dev, record->value, g_stateTable[id], record->sub);
 }
 
+// Shader constants 0x400 to 0x7ff take their values from the pool of matrices.
+static __forceinline bool IsPooledConstant(unsigned short id)
+{
+    return id >= 0x400 && id < 0x800;
+}
+
 // @ 0x011fcf20 -- FUN_011fcf20
 // Flushes the vertex-shader state list: three bitmap-gated indexed-state groups (device slots
 // 0x178/0x180/0x188) followed by the custom render commands, which use the plain three-argument
@@ -352,32 +358,34 @@ static __forceinline void StateApplyRecord(StateRecord* record, unsigned short i
 void __fastcall FUN_011fcf20(VertexStateList* self)
 {
     StateRecord* record = self->records;
-
-    for (;;) { unsigned short id = record->id; if (id == 0) break; if (StateIdIsLive(id)) StateApplyRecord(record, id, kSetVertexState0); ++record; }
+    while (record->id != 0) {
+        if (StateIdIsLive(record->id))
+            StateApplyRecord(record, record->id, kSetVertexState0);
+        ++record;
+    }
     ++record;
-    for (;;) { unsigned short id = record->id; if (id == 0) break; if (StateIdIsLive(id)) StateApplyRecord(record, id, kSetVertexState1); ++record; }
+    while (record->id != 0) {
+        if (StateIdIsLive(record->id))
+            StateApplyRecord(record, record->id, kSetVertexState1);
+        ++record;
+    }
     ++record;
-    for (;;) { unsigned short id = record->id; if (id == 0) break; if (StateIdIsLive(id)) StateApplyRecord(record, id, kSetVertexState2); ++record; }
+    while (record->id != 0) {
+        if (StateIdIsLive(record->id))
+            StateApplyRecord(record, record->id, kSetVertexState2);
+        ++record;
+    }
     ++record;
-
-    StateCommand* command = (StateCommand*)record;
-    for (;;)
-    {
-        unsigned short cmd = command->cmd;
-        if (cmd == 0)
-            break;
-        if (((self->header.cacheFlags | 4) & g_stateCommandMask) != 0)
-        {
-            if (cmd < 0x400 || cmd >= 0x800)
-            {
+    const StateCommand* command = (const StateCommand*)record;
+    while (command->cmd != 0) {
+        if (((self->header.cacheFlags | 4) & g_stateCommandMask) != 0) {
+            if (!IsPooledConstant(command->cmd))
                 command->fn(command->a, command->b, 1);
-            }
-            else
-            {
+            else {
                 StateCommandArg arg;
                 arg.a = command->a;
                 arg.b = command->b;
-                arg.payload = g_constantPool[cmd * 8];
+                arg.payload = g_constantPool[command->cmd * 8];
                 arg.flag = 1;
                 ((PFN_StateCmdArg)command->fn)(&arg);
             }
