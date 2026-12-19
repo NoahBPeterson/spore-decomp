@@ -798,19 +798,72 @@ static inline void ElemInitCopyLocal(CapName* d, const CapName& s)
     d->val = s.val;
 }
 
+static __forceinline char* CopyCharacters_009fcdb0(const char* first, const char* last, char* result)
+{
+    memcpy(result, first, (size_t)(last - first));
+    return result + (last - first);
+}
+struct NameString_009fcdb0 {
+    char* mpBegin;   // +0x00
+    char* mpEnd;   // +0x04
+    char* mpCapacity;   // +0x08
+    unsigned int mAllocator;   // +0x0c
+    __forceinline void AllocateSelf(unsigned int n)
+    {
+        if (n > 1) {
+            mpBegin = (char*)operator new[](n, kAllocTagPartsCaps, 0, 0, kEastlAllocFile, 0xd1);
+            mpEnd = mpBegin;
+            mpCapacity = mpBegin + n;
+        } else {
+            mpBegin = (char*)g_emptyStr;
+            mpEnd = mpBegin;
+            mpCapacity = mpBegin + 1;
+        }
+    }
+    __forceinline void RangeInitialize(const char* first, const char* last)
+    {
+        const unsigned int n = (unsigned int)(last - first);
+        AllocateSelf(n + 1);
+        mpEnd = CopyCharacters_009fcdb0(first, last, mpBegin);
+        *mpEnd = 0;
+    }
+    __forceinline NameString_009fcdb0(const NameString_009fcdb0& other) : mpBegin(0), mpEnd(0), mpCapacity(0) { RangeInitialize(other.mpBegin, other.mpEnd); }
+    __forceinline ~NameString_009fcdb0()
+    {
+        if ((mpCapacity - mpBegin) > 1 && mpBegin)
+            operator delete[](mpBegin);
+    }
+    __forceinline NameString_009fcdb0& operator=(const NameString_009fcdb0& other)
+    {
+        if (&other != this)
+            ((BasicString*)this)->assign(other.mpBegin, other.mpEnd);
+        return *this;
+    }
+};
+struct NamedValue_009fcdb0 {
+    NameString_009fcdb0 mName;   // +0x00
+    unsigned int mnValue;   // +0x10
+    __forceinline NamedValue_009fcdb0(const NamedValue_009fcdb0& other) : mName(other.mName), mnValue(other.mnValue) {}
+    __forceinline NamedValue_009fcdb0& operator=(const NamedValue_009fcdb0& other)
+    {
+        mName = other.mName;
+        mnValue = other.mnValue;
+        return *this;
+    }
+};
 // @ 0x009fcdb0
 void insertion_sort_elem(void* first, void* last, CapCmp compare)
 {
-    CapName* f = (CapName*)first;
-    CapName* l = (CapName*)last;
-    if (f != l) {
-        CapName* iSorted = f;
-        for (++iSorted; iSorted != l; ++iSorted) {
-            CapName temp;
-            ElemInitCopyLocal(&temp, *iSorted);
-            CapName* iNext = iSorted;
-            CapName* iCurrent = iSorted;
-            for (--iCurrent; (iNext != f) && compare(temp, *iCurrent); --iNext, --iCurrent)
+    typedef bool (*Compare_009fcdb0)(const NamedValue_009fcdb0&, const NamedValue_009fcdb0&);
+    NamedValue_009fcdb0* const begin = (NamedValue_009fcdb0*)first;
+    NamedValue_009fcdb0* const end = (NamedValue_009fcdb0*)last;
+    if (begin != end) {
+        NamedValue_009fcdb0* iSorted = begin;
+        for (++iSorted; iSorted != end; ++iSorted) {
+            const NamedValue_009fcdb0 temp(*iSorted);
+            NamedValue_009fcdb0* iNext = iSorted;
+            NamedValue_009fcdb0* iCurrent = iSorted;
+            for (--iCurrent; (iNext != begin) && ((Compare_009fcdb0)compare)(temp, *iCurrent); --iNext, --iCurrent)
                 *iNext = *iCurrent;
             *iNext = temp;
         }
