@@ -562,85 +562,81 @@ void FUN_011f5770(int param_1)
 }
 
 
+// One of the four dynamic vertex buffers filled in turn.
+struct DynamicVertexBuffer
+{
+  u32 mBuffer;   // +0x00
+  u32 mSize;     // +0x04
+  u32 mUsed;     // +0x08
+};
+#define g_dynamicBuffers ((DynamicVertexBuffer*)g_vtxSlots)
+
+__forceinline u32 AlignToStride(u32 offset, u32 stride)
+{
+  return (offset + stride - 1) / stride * stride;
+}
+
+// Marks a pooled buffer as free.
+__forceinline void ReleasePooledBuffer(u32 buffer)
+{
+  for (PooledVertexBuffer* entry = (PooledVertexBuffer*)g_vtxFreeHead; entry != 0; entry = entry->mNext) {
+    if ((u32)entry->mBuffer == buffer) {
+      entry->mInUse = 0;
+      entry->mOwner = 0;
+      break;
+    }
+  }
+}
+
 // ===================================================================================
 //  FUN_011f57a0 @ 0x011f57a0 -- allocate within the current vertex-buffer slot
 // @ 0x011f57a0
 // ===================================================================================
-int FUN_011f57a0(u32 param_1, int param_2, void** param_3, void** param_4, u32* param_5)
+int FUN_011f57a0(u32 stride, int count, void** out, void** data, u32* base)
 {
-  u32 slot = g_vtxCurSlot;
-  u32 vb   = g_vtxSlots[slot * 3 + 0];
-  if (vb == 0)
+  if (g_dynamicBuffers[g_vtxCurSlot].mBuffer == 0)
     return 0x8007000e;
-  u32 used = g_vtxSlots[slot * 3 + 2];
-  u32 cap  = g_vtxSlots[slot * 3 + 1];
-
-  u32 need = (u32)param_2 * param_1;
-  u32 uVar5 = ((used + param_1 - 1) / param_1) * param_1;
-  volatile u32 local = need + uVar5;
-
-  if (cap < need + uVar5) {
-    // look for a different slot with enough room
-    u32 i = 0, off = 0;
-    for (;;) {
+  u32 start = AlignToStride(g_dynamicBuffers[g_vtxCurSlot].mUsed, stride);
+  const u32 size = stride * count;
+  u32 end = size + start;
+  if (end > g_dynamicBuffers[g_vtxCurSlot].mSize) {
+    u32 i;
+    for (i = 0; i < 4; ++i) {
       if (g_vtxCurSlot != i) {
-        u32 used_i = *(u32*)((u8*)g_vtxSlots + off + 8);
-        u32 cap_i  = *(u32*)((u8*)g_vtxSlots + off + 4);
-        u32 a = ((used_i + param_1 - 1) / param_1) * param_1;
-        local = need + a;
-        if (local <= cap_i) {
+        start = AlignToStride(g_dynamicBuffers[i].mUsed, stride);
+        end = size + start;
+        if (end <= g_dynamicBuffers[i].mSize) {
           g_vtxCurSlot = i;
-          uVar5 = a;
-          if (i < 4)
-            goto found_slot;
+          break;
         }
       }
-      off += 0xc;
-      ++i;
-      if (off >= 0x30) {
-        ++g_vtxCurSlot;
-        if (g_vtxCurSlot > 3)
-          g_vtxCurSlot = 0;
-        uVar5 = 0;
-        local = need;
-        break;
-      }
     }
-  found_slot:
-    ;
-  }
-
-  slot = g_vtxCurSlot;
-  if (g_vtxSlots[slot * 3 + 1] < need) {
-    // grow: recreate the D3D buffer for this slot
-    u32 vb_cur = g_vtxSlots[slot * 3 + 0];
-    for (u32* e = (u32*)g_vtxFreeHead; e != 0; e = (u32*)e[4]) {
-      if (e[0] == vb_cur) {
-        e[2] = 0;
-        e[3] = 0;
-        break;
-      }
+    if (i >= 4) {
+      if (++g_vtxCurSlot >= 4)
+        g_vtxCurSlot = 0;
+      start = 0;
+      end = size;
     }
-    g_vtxSlots[g_vtxCurSlot * 3 + 1] = need;
-    if (FUN_011f56b0(need, (void**)(g_vtxSlots + g_vtxCurSlot * 3), 0) < 0)
-      return 0x8007000e;
-    g_vtxSlots[g_vtxCurSlot * 3 + 2] = 0;
   }
-
-  vb = g_vtxSlots[g_vtxCurSlot * 3 + 0];
-  *param_3 = (void*)vb;
-
+  if (size > g_dynamicBuffers[g_vtxCurSlot].mSize) {
+    ReleasePooledBuffer(g_dynamicBuffers[g_vtxCurSlot].mBuffer);
+    g_dynamicBuffers[g_vtxCurSlot].mSize = size;
+    const int hr = FUN_011f56b0(size, (void**)&g_dynamicBuffers[g_vtxCurSlot].mBuffer, 0);
+    if (hr < 0)
+      return hr;
+    g_dynamicBuffers[g_vtxCurSlot].mUsed = 0;
+  }
+  void* const buffer = (void*)g_dynamicBuffers[g_vtxCurSlot].mBuffer;
+  *out = buffer;
   int hr;
-  if (uVar5 == 0) {
-    hr = (*(int(__stdcall**)(void*, u32, u32, void**, u32))(*(u32*)vb + 0x2c))
-           ((void*)vb, 0, need, param_4, 0x2000);
-    *param_5 = 0;
+  if (start == 0) {
+    hr = (*(int(__stdcall**)(void*, u32, u32, void**, u32))(*(u32*)buffer + 0x2c))(buffer, 0, size, data, 0x2000);
+    *base = 0;
   } else {
-    hr = (*(int(__stdcall**)(void*, u32, u32, void**, u32))(*(u32*)vb + 0x2c))
-           ((void*)vb, uVar5, need, param_4, 0x1000);
-    *param_5 = uVar5 / param_1;
+    hr = (*(int(__stdcall**)(void*, u32, u32, void**, u32))(*(u32*)buffer + 0x2c))(buffer, start, size, data, 0x1000);
+    *base = start / stride;
   }
-  g_vtxSlots[g_vtxCurSlot * 3 + 2] = local;
+  g_dynamicBuffers[g_vtxCurSlot].mUsed = end;
   return hr;
 }
 
