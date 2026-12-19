@@ -1,6 +1,7 @@
 # source  symbol  va  flags
 ../src/game/SPBake/SPEditorValidity.cpp  ?AddPaintKeys@@YAXUDeclareParam@@PAUVec@@@Z  004e9b40  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPBake/SPEditorValidity.cpp  ?UpgradeParts@@YAXUDeclareParam@@PAUVec@@@Z  004e9c40  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPBake/SPEditorValidity.cpp  _FUN_004ea190  004ea190  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPBake/SPEditorValidity.cpp  ?FUN_004ea720@@YA?AUFlagWord@@HH@Z  004ea720  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPBake/SPEditorValidity.cpp  ?FUN_004ea920@@YAXHHH@Z  004ea920  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPBake/SPEditorValidity.cpp  _FUN_004eb930  004eb930  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

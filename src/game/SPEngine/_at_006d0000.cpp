@@ -711,6 +711,501 @@ void HandleVec::Insert(uint32_t position, uint32_t value)
     self[2] = (uint32_t)newBlock + (count << 4);
 }
 
+// ---- moved from slices s006da360 and s006db1d0 (per-attribute bake dispatch) ----
+// The tails keep each step in single precision, exactly as the retail scalar SSE code does.
+static inline float BakeMulSS_s006da(float a, float b)
+{
+    return _mm_cvtss_f32(_mm_mul_ss(_mm_set_ss(a), _mm_set_ss(b)));
+}
+static inline float BakeAddSS_s006da(float a, float b)
+{
+    return _mm_cvtss_f32(_mm_add_ss(_mm_set_ss(a), _mm_set_ss(b)));
+}
+static inline float BakeSubSS_s006da(float a, float b)
+{
+    return _mm_cvtss_f32(_mm_sub_ss(_mm_set_ss(a), _mm_set_ss(b)));
+}
+
+// Bake cores selected by the element's type word.
+extern "C" unsigned char __cdecl FUN_006d97f0(void*, int, ElemTable*, BakeEntry*, StreamDesc*, float*, ScaleInfo*, int, int, Handle*);  // 0x006d97f0
+extern "C" unsigned char __cdecl FUN_006d9840(void*, int, ElemTable*, BakeEntry*, StreamDesc*, float*, ScaleInfo*, int, int, Handle*);  // 0x006d9840
+extern "C" unsigned char __cdecl FUN_006d9890(void*, int, ElemTable*, BakeEntry*, StreamDesc*, float*, ScaleInfo*, int, int, Handle*);  // 0x006d9890
+extern "C" unsigned char __cdecl FUN_006d98e0(void*, int, ElemTable*, BakeEntry*, StreamDesc*, float*, ScaleInfo*, int, int, Handle*);  // 0x006d98e0
+extern "C" unsigned char __cdecl FUN_006d9930(void*, int, ElemTable*, BakeEntry*, StreamDesc*, float*, ScaleInfo*, int, int, Handle*);  // 0x006d9930
+extern "C" unsigned char __cdecl FUN_006d9980(void*, int, ElemTable*, BakeEntry*, StreamDesc*, float*, ScaleInfo*, int, int, Handle*);  // 0x006d9980
+extern "C" unsigned char __cdecl FUN_006d99d0(void*, int, ElemTable*, BakeEntry*, StreamDesc*, float*, ScaleInfo*, int, int, Handle*);  // 0x006d99d0
+extern "C" unsigned char __cdecl FUN_006d9a20(void*, int, ElemTable*, BakeEntry*, StreamDesc*, float*, ScaleInfo*, int, int, Handle*);  // 0x006d9a20
+extern "C" unsigned char __cdecl FUN_006d9a70(void*, int, ElemTable*, BakeEntry*, StreamDesc*, float*, ScaleInfo*, int, int, Handle*);  // 0x006d9a70
+extern "C" unsigned char __cdecl FUN_006d9ac0(void*, int, ElemTable*, BakeEntry*, StreamDesc*, float*, ScaleInfo*, int, int, Handle*);  // 0x006d9ac0
+extern "C" unsigned char __cdecl FUN_006d9b10(void*, int, ElemTable*, BakeEntry*, StreamDesc*, float*, ScaleInfo*, int, int, Handle*);  // 0x006d9b10
+extern "C" unsigned char __cdecl FUN_006d9b60(void*, int, ElemTable*, BakeEntry*, StreamDesc*, float*, ScaleInfo*, int, int, Handle*);  // 0x006d9b60
+extern "C" unsigned char __cdecl FUN_006d9bb0(void*, int, ElemTable*, BakeEntry*, StreamDesc*, float*, ScaleInfo*, int, int, Handle*);  // 0x006d9bb0
+extern "C" unsigned char __cdecl FUN_006d9c00(void*, int, ElemTable*, BakeEntry*, StreamDesc*, float*, ScaleInfo*, int, int, Handle*);  // 0x006d9c00
+extern "C" unsigned char __cdecl FUN_006d9c50(void*, int, ElemTable*, BakeEntry*, StreamDesc*, float*, ScaleInfo*, int, int, Handle*);  // 0x006d9c50
+extern "C" unsigned char __cdecl FUN_006d9ca0(void*, int, ElemTable*, BakeEntry*, StreamDesc*, float*, ScaleInfo*, int, int, Handle*);  // 0x006d9ca0
+extern "C" unsigned char __cdecl FUN_006d9cf0(void*, int, ElemTable*, BakeEntry*, StreamDesc*, float*, ScaleInfo*, int, int, Handle*);  // 0x006d9cf0
+extern "C" unsigned char __cdecl FUN_006d9d40(void*, int, ElemTable*, BakeEntry*, StreamDesc*, float*, ScaleInfo*, int, int, Handle*);  // 0x006d9d40
+extern "C" unsigned char __cdecl FUN_006d9d90(void*, int, ElemTable*, BakeEntry*, StreamDesc*, float*, ScaleInfo*, int, int, Handle*);  // 0x006d9d90
+extern "C" unsigned char __cdecl FUN_006d9de0(void*, int, ElemTable*, BakeEntry*, StreamDesc*, float*, ScaleInfo*, int, int, Handle*);  // 0x006d9de0
+extern "C" unsigned char __cdecl FUN_006d9e30(void*, int, ElemTable*, BakeEntry*, StreamDesc*, float*, ScaleInfo*, int, int, Handle*);  // 0x006d9e30
+extern "C" unsigned char __cdecl FUN_006d9e80(void*, int, ElemTable*, BakeEntry*, StreamDesc*, float*, ScaleInfo*, int, int, Handle*);  // 0x006d9e80
+extern "C" unsigned char __cdecl FUN_006d9ed0(void*, int, ElemTable*, BakeEntry*, StreamDesc*, float*, ScaleInfo*, int, int, Handle*);  // 0x006d9ed0
+extern "C" unsigned char __cdecl FUN_006d9f20(void);                                                                                    // 0x006d9f20
+extern "C" unsigned char __cdecl FUN_006d9f70(void*, int, ElemTable*, BakeEntry*, StreamDesc*, float*, ScaleInfo*, int, int, Handle*);  // 0x006d9f70
+extern "C" unsigned char __cdecl FUN_006d9fc0(void*, int, ElemTable*, BakeEntry*, StreamDesc*, float*, ScaleInfo*, int, int, Handle*);  // 0x006d9fc0
+extern "C" unsigned char __cdecl FUN_006da010(void*, int, ElemTable*, BakeEntry*, StreamDesc*, float*, ScaleInfo*, int, int, Handle*);  // 0x006da010
+extern "C" unsigned char __cdecl FUN_006da060(void*, int, ElemTable*, BakeEntry*, StreamDesc*, float*, ScaleInfo*, int, int, Handle*);  // 0x006da060
+extern "C" unsigned char __cdecl FUN_006da0b0(void);                                                                                    // 0x006da0b0
+extern "C" unsigned char __cdecl FUN_006da100(void*, int, ElemTable*, BakeEntry*, StreamDesc*, float*, ScaleInfo*, int, int, Handle*);  // 0x006da100
+extern "C" unsigned char __cdecl FUN_006da150(void*, int, ElemTable*, BakeEntry*, StreamDesc*, float*, ScaleInfo*, int, int, Handle*);  // 0x006da150
+extern "C" unsigned char __cdecl FUN_006da1a0(void*, int, ElemTable*, BakeEntry*, StreamDesc*, float*, ScaleInfo*, int, int, Handle*);  // 0x006da1a0
+extern "C" unsigned char __cdecl FUN_006da1f0(void*, int, ElemTable*, BakeEntry*, StreamDesc*, float*, ScaleInfo*, int, int, Handle*);  // 0x006da1f0
+extern "C" unsigned char __cdecl FUN_006da240(void);                                                                                    // 0x006da240
+extern "C" unsigned char __cdecl FUN_006da290(void*, int, ElemTable*, BakeEntry*, StreamDesc*, float*, ScaleInfo*, int, int, Handle*);  // 0x006da290
+
+// @ 0x006da360
+bool BakeType6(Vector2* outArg, int count, Mesh_s006d_bed0* tableArg, BakeVertex* entriesArg,
+               Handle_s006d_bed0* posArg, const char* axisArg, int scaleArg)
+{
+    float* out = (float*)outArg;
+    ElemTable* table = (ElemTable*)tableArg;
+    BakeEntry* entries = (BakeEntry*)entriesArg;
+    StreamDesc* pos = (StreamDesc*)posArg;
+    float* axis = (float*)axisArg;
+    ScaleInfo* scaleInfo = (ScaleInfo*)(size_t)scaleArg;
+
+    const int idxPos = FindElement(tableArg, 9, 0, 0, 0xe);
+    const int idxCol = FindElement(tableArg, 0x13, 0, 0xe, 5);
+    if (idxPos < 0 || idxCol < 0)
+    {
+        if (count != 0)
+        {
+            BakeEntry* e = entries;
+            float* o = out;
+            int n = count;
+            do
+            {
+                float* p = (float*)(pos->base + pos->stride * e->f0);
+                float dOther = p[2] - axis[3];
+                float dNum = p[1] - axis[2];
+                float x = p[0];
+                float scale = scaleInfo->scale;
+                double a = acos((double)dNum / sqrt((double)dOther * dOther + (double)dNum * dNum));
+                float ang = (float)(a * axis[0] * 1.2732406f);
+                float w = BakeSubSS_s006da(1.0f, BakeMulSS_s006da(axis[1], x));
+                o[0] = BakeMulSS_s006da(ang, scale);
+                o[1] = BakeMulSS_s006da(w, scale);
+                e += 1;
+                o += 2;
+            } while (--n);
+        }
+        return true;
+    }
+
+    Handle hA = table->mBegin[idxCol].handle;
+    const int idxType = FindElement(tableArg, 10, 0, 0, 0xe);
+    int w2 = 0;
+    int type = 0;
+    if (idxType < 0)
+        type = 1;
+    else
+    {
+        w2 = (int)table->mBegin[idxType].w2;
+        type = w2;
+        if (!(w2 >= 1 && w2 <= 4))
+            type = (w2 == 10) ? 4 : 1;
+    }
+    switch (type)
+    {
+        case 1: return FUN_006d97f0(out, count, table, entries, pos, axis, scaleInfo, idxPos, idxCol, &hA);
+        case 2: return FUN_006d9840(out, count, table, entries, pos, axis, scaleInfo, idxPos, idxCol, &hA);
+        case 3: return FUN_006d9890(out, count, table, entries, pos, axis, scaleInfo, idxPos, idxCol, &hA);
+        case 4:
+            if (w2 == 10)
+                return FUN_006d98e0(out, count, table, entries, pos, axis, scaleInfo, idxPos, idxCol, &hA);
+            return FUN_006d9930(out, count, table, entries, pos, axis, scaleInfo, idxPos, idxCol, &hA);
+        default: return false;
+    }
+}
+
+// @ 0x006da690
+bool BakeType7(Vector2* outArg, int count, Mesh_s006d_bed0* tableArg, BakeVertex* entriesArg,
+               Handle_s006d_bed0* posArg, const char* axisArg, int scaleArg)
+{
+    float* out = (float*)outArg;
+    ElemTable* table = (ElemTable*)tableArg;
+    BakeEntry* entries = (BakeEntry*)entriesArg;
+    StreamDesc* pos = (StreamDesc*)posArg;
+    float* axis = (float*)axisArg;
+    ScaleInfo* scaleInfo = (ScaleInfo*)(size_t)scaleArg;
+
+    const int idxPos = FindElement(tableArg, 9, 0, 0, 0xe);
+    const int idxCol = FindElement(tableArg, 0x13, 0, 0xe, 5);
+    if (idxPos < 0 || idxCol < 0)
+    {
+        if (count != 0)
+        {
+            BakeEntry* e = entries;
+            float* o = out;
+            int n = count;
+            do
+            {
+                float* p = (float*)(pos->base + pos->stride * e->f0);
+                float dOther = p[0] - axis[3];
+                float dNum = p[2] - axis[2];
+                float x = p[1];
+                float scale = scaleInfo->scale;
+                double a = acos((double)dNum / sqrt((double)dOther * dOther + (double)dNum * dNum));
+                float ang = (float)(a * axis[0] * 1.2732406f);
+                float w = BakeSubSS_s006da(1.0f, BakeMulSS_s006da(axis[1], x));
+                o[0] = BakeMulSS_s006da(ang, scale);
+                o[1] = BakeMulSS_s006da(w, scale);
+                e += 1;
+                o += 2;
+            } while (--n);
+        }
+        return true;
+    }
+
+    Handle hA = table->mBegin[idxCol].handle;
+    const int idxType = FindElement(tableArg, 10, 0, 0, 0xe);
+    int w2 = 0;
+    int type = 0;
+    if (idxType < 0)
+        type = 1;
+    else
+    {
+        w2 = (int)table->mBegin[idxType].w2;
+        type = w2;
+        if (!(w2 >= 1 && w2 <= 4))
+            type = (w2 == 10) ? 4 : 1;
+    }
+    switch (type)
+    {
+        case 1: return FUN_006d9980(out, count, table, entries, pos, axis, scaleInfo, idxPos, idxCol, &hA);
+        case 2: return FUN_006d99d0(out, count, table, entries, pos, axis, scaleInfo, idxPos, idxCol, &hA);
+        case 3: return FUN_006d9a20(out, count, table, entries, pos, axis, scaleInfo, idxPos, idxCol, &hA);
+        case 4:
+            if (w2 == 10)
+                return FUN_006d9a70(out, count, table, entries, pos, axis, scaleInfo, idxPos, idxCol, &hA);
+            return FUN_006d9ac0(out, count, table, entries, pos, axis, scaleInfo, idxPos, idxCol, &hA);
+        default: return false;
+    }
+}
+
+// @ 0x006da9c0
+bool BakeType4(Vector2* outArg, int count, Mesh_s006d_bed0* tableArg, BakeVertex* entriesArg,
+               Handle_s006d_bed0* posArg, const char* axisArg, int scaleArg)
+{
+    float* out = (float*)outArg;
+    ElemTable* table = (ElemTable*)tableArg;
+    BakeEntry* entries = (BakeEntry*)entriesArg;
+    StreamDesc* pos = (StreamDesc*)posArg;
+    float* axis = (float*)axisArg;
+    ScaleInfo* scaleInfo = (ScaleInfo*)(size_t)scaleArg;
+
+    const int idxPos = FindElement(tableArg, 9, 0, 0, 0xe);
+    const int idxCol = FindElement(tableArg, 0x13, 0, 0xe, 5);
+    if (idxPos < 0 || idxCol < 0)
+    {
+        if (count != 0)
+        {
+            BakeEntry* e = entries;
+            float* o = out;
+            int n = count;
+            do
+            {
+                float* p = (float*)(pos->base + pos->stride * e->f0);
+                float dOther = p[1] - axis[3];
+                float dNum = p[0] - axis[2];
+                float x = p[2];
+                float scale = scaleInfo->scale;
+                double a = acos((double)dNum / sqrt((double)dOther * dOther + (double)dNum * dNum));
+                float ang = (float)(a * axis[0] * 1.2732406f);
+                float w = BakeSubSS_s006da(1.0f, BakeMulSS_s006da(axis[1], x));
+                o[0] = BakeMulSS_s006da(ang, scale);
+                o[1] = BakeMulSS_s006da(w, scale);
+                e += 1;
+                o += 2;
+            } while (--n);
+        }
+        return true;
+    }
+
+    Handle hA = table->mBegin[idxCol].handle;
+    const int idxType = FindElement(tableArg, 10, 0, 0, 0xe);
+    int w2 = 0;
+    int type = 0;
+    if (idxType < 0)
+        type = 1;
+    else
+    {
+        w2 = (int)table->mBegin[idxType].w2;
+        type = w2;
+        if (!(w2 >= 1 && w2 <= 4))
+            type = (w2 == 10) ? 4 : 1;
+    }
+    switch (type)
+    {
+        case 1: return FUN_006d9b10(out, count, table, entries, pos, axis, scaleInfo, idxPos, idxCol, &hA);
+        case 2: return FUN_006d9b60(out, count, table, entries, pos, axis, scaleInfo, idxPos, idxCol, &hA);
+        case 3: return FUN_006d9bb0(out, count, table, entries, pos, axis, scaleInfo, idxPos, idxCol, &hA);
+        case 4:
+            if (w2 == 10)
+                return FUN_006d9c00(out, count, table, entries, pos, axis, scaleInfo, idxPos, idxCol, &hA);
+            return FUN_006d9c50(out, count, table, entries, pos, axis, scaleInfo, idxPos, idxCol, &hA);
+        default: return false;
+    }
+}
+
+// @ 0x006dacf0
+bool BakeType0(Vector2* outArg, int count, Mesh_s006d_bed0* tableArg, BakeVertex* entriesArg,
+               Handle_s006d_bed0* posArg, const char* axisArg, int scaleArg)
+{
+    float* out = (float*)outArg;
+    ElemTable* table = (ElemTable*)tableArg;
+    BakeEntry* entries = (BakeEntry*)entriesArg;
+    StreamDesc* pos = (StreamDesc*)posArg;
+    float* axis = (float*)axisArg;
+    ScaleInfo* scaleInfo = (ScaleInfo*)(size_t)scaleArg;
+
+    const int idxPos = FindElement(tableArg, 9, 0, 0, 0xe);
+    const int idxCol = FindElement(tableArg, 0x13, 0, 0xe, 5);
+    if (idxPos < 0 || idxCol < 0)
+    {
+        if (count != 0)
+        {
+            BakeEntry* e = entries;
+            float* o = out;
+            int n = count;
+            do
+            {
+                float* p = (float*)(pos->base + pos->stride * e->f0);
+                float scale = scaleInfo->scale;
+                float v0 = BakeAddSS_s006da(BakeMulSS_s006da(axis[0], p[0]), axis[2]);
+                float v1 = BakeSubSS_s006da(1.0f, BakeAddSS_s006da(axis[3], BakeMulSS_s006da(axis[1], p[1])));
+                o[0] = BakeMulSS_s006da(v0, scale);
+                o[1] = BakeMulSS_s006da(v1, scale);
+                e += 1;
+                o += 2;
+            } while (--n);
+        }
+        return true;
+    }
+
+    Handle hA = table->mBegin[idxCol].handle;
+    const int idxType = FindElement(tableArg, 10, 0, 0, 0xe);
+    int w2 = 0;
+    int type = 0;
+    if (idxType < 0)
+        type = 1;
+    else
+    {
+        w2 = (int)table->mBegin[idxType].w2;
+        type = w2;
+        if (!(w2 >= 1 && w2 <= 4))
+            type = (w2 == 10) ? 4 : 1;
+    }
+    switch (type)
+    {
+        case 1: return FUN_006d9ca0(out, count, table, entries, pos, axis, scaleInfo, idxPos, idxCol, &hA);
+        case 2: return FUN_006d9cf0(out, count, table, entries, pos, axis, scaleInfo, idxPos, idxCol, &hA);
+        case 3: return FUN_006d9d40(out, count, table, entries, pos, axis, scaleInfo, idxPos, idxCol, &hA);
+        case 4:
+            if (w2 == 10)
+                return FUN_006d9d90(out, count, table, entries, pos, axis, scaleInfo, idxPos, idxCol, &hA);
+            return FUN_006d9de0(out, count, table, entries, pos, axis, scaleInfo, idxPos, idxCol, &hA);
+        default: return false;
+    }
+}
+
+// @ 0x006db1d0
+bool BakeType1(Vector2* outArg, int count, Mesh_s006d_bed0* tableArg, BakeVertex* entriesArg,
+               Handle_s006d_bed0* posArg, const char* axisArg, int scaleArg)
+{
+    float* out = (float*)outArg;
+    ElemTable* table = (ElemTable*)tableArg;
+    BakeEntry* entries = (BakeEntry*)entriesArg;
+    StreamDesc* pos = (StreamDesc*)posArg;
+    float* axis = (float*)axisArg;
+    ScaleInfo* scaleInfo = (ScaleInfo*)(size_t)scaleArg;
+
+    const int idxPos = FindElement(tableArg, 9, 0, 0, 0xe);
+    const int idxCol = FindElement(tableArg, 0x13, 0, 0xe, 5);
+    if (idxPos < 0 || idxCol < 0)
+    {
+        if (count != 0)
+        {
+            BakeEntry* e = entries;
+            float* o = out;
+            int n = count;
+            do
+            {
+                float* p = (float*)(pos->base + pos->stride * e->f0);
+                float scale = scaleInfo->scale;
+                float v0 = BakeAddSS_s006da(BakeMulSS_s006da(axis[0], p[0]), axis[2]);
+                float v1 = BakeSubSS_s006da(1.0f, BakeAddSS_s006da(axis[3], BakeMulSS_s006da(axis[1], p[2])));
+                o[0] = BakeMulSS_s006da(v0, scale);
+                o[1] = BakeMulSS_s006da(v1, scale);
+                e += 1;
+                o += 2;
+            } while (--n);
+        }
+        return true;
+    }
+
+    Handle hA = table->mBegin[idxCol].handle;
+    const int idxType = FindElement(tableArg, 10, 0, 0, 0xe);
+    int type = 0;
+    if (idxType < 0)
+        type = 1;
+    else
+    {
+        int w2 = (int)table->mBegin[idxType].w2;
+        type = w2;
+        if (!(w2 >= 1 && w2 <= 4))
+            type = (w2 == 10) ? 4 : 1;
+    }
+    switch (type)
+    {
+        case 1: return FUN_006d9e30(out, count, table, entries, pos, axis, scaleInfo, idxPos, idxCol, &hA);
+        case 2: return FUN_006d9e80(out, count, table, entries, pos, axis, scaleInfo, idxPos, idxCol, &hA);
+        case 3: return FUN_006d9ed0(out, count, table, entries, pos, axis, scaleInfo, idxPos, idxCol, &hA);
+        case 4:
+            if (type == 10)
+                return FUN_006d9f20();
+            return FUN_006d9f70(out, count, table, entries, pos, axis, scaleInfo, idxPos, idxCol, &hA);
+        default: return false;
+    }
+}
+
+// @ 0x006db6b0
+bool BakeType2(Vector2* outArg, int count, Mesh_s006d_bed0* tableArg, BakeVertex* entriesArg,
+               Handle_s006d_bed0* posArg, const char* axisArg, int scaleArg)
+{
+    float* out = (float*)outArg;
+    ElemTable* table = (ElemTable*)tableArg;
+    BakeEntry* entries = (BakeEntry*)entriesArg;
+    StreamDesc* pos = (StreamDesc*)posArg;
+    float* axis = (float*)axisArg;
+    ScaleInfo* scaleInfo = (ScaleInfo*)(size_t)scaleArg;
+
+    const int idxPos = FindElement(tableArg, 9, 0, 0, 0xe);
+    const int idxCol = FindElement(tableArg, 0x13, 0, 0xe, 5);
+    if (idxPos < 0 || idxCol < 0)
+    {
+        if (count != 0)
+        {
+            BakeEntry* e = entries;
+            float* o = out;
+            int n = count;
+            do
+            {
+                float* p = (float*)(pos->base + pos->stride * e->f0);
+                float scale = scaleInfo->scale;
+                float v0 = BakeAddSS_s006da(BakeMulSS_s006da(axis[0], p[1]), axis[2]);
+                float v1 = BakeSubSS_s006da(1.0f, BakeAddSS_s006da(axis[3], BakeMulSS_s006da(axis[1], p[2])));
+                o[0] = BakeMulSS_s006da(v0, scale);
+                o[1] = BakeMulSS_s006da(v1, scale);
+                e += 1;
+                o += 2;
+            } while (--n);
+        }
+        return true;
+    }
+
+    Handle hA = table->mBegin[idxCol].handle;
+    const int idxType = FindElement(tableArg, 10, 0, 0, 0xe);
+    int type = 0;
+    if (idxType < 0)
+        type = 1;
+    else
+    {
+        int w2 = (int)table->mBegin[idxType].w2;
+        type = w2;
+        if (!(w2 >= 1 && w2 <= 4))
+            type = (w2 == 10) ? 4 : 1;
+    }
+    switch (type)
+    {
+        case 1: return FUN_006d9fc0(out, count, table, entries, pos, axis, scaleInfo, idxPos, idxCol, &hA);
+        case 2: return FUN_006da010(out, count, table, entries, pos, axis, scaleInfo, idxPos, idxCol, &hA);
+        case 3: return FUN_006da060(out, count, table, entries, pos, axis, scaleInfo, idxPos, idxCol, &hA);
+        case 4:
+            if (type == 10)
+                return FUN_006da0b0();
+            return FUN_006da100(out, count, table, entries, pos, axis, scaleInfo, idxPos, idxCol, &hA);
+        default: return false;
+    }
+}
+
+// @ 0x006dbba0
+bool BakeType5(Vector2* outArg, int count, Mesh_s006d_bed0* tableArg, BakeVertex* entriesArg,
+               Handle_s006d_bed0* posArg, const char* axisArg, int scaleArg)
+{
+    float* out = (float*)outArg;
+    ElemTable* table = (ElemTable*)tableArg;
+    BakeEntry* entries = (BakeEntry*)entriesArg;
+    StreamDesc* pos = (StreamDesc*)posArg;
+    float* axis = (float*)axisArg;
+    ScaleInfo* scaleInfo = (ScaleInfo*)(size_t)scaleArg;
+
+    const int idxPos = FindElement(tableArg, 9, 0, 0, 0xe);
+    const int idxCol = FindElement(tableArg, 0x13, 0, 0xe, 5);
+    if (idxPos < 0 || idxCol < 0)
+    {
+        if (count != 0)
+        {
+            BakeEntry* e = entries;
+            float* o = out;
+            int n = count;
+            do
+            {
+                float* p = (float*)(pos->base + pos->stride * e->f0);
+                float scale = scaleInfo->scale;
+                float dOther = p[1] - axis[3];
+                float dNum = p[0] - axis[2];
+                double rad = (double)dOther * dOther + (double)dNum * dNum;
+                double dlen = sqrt(rad);
+                float len = (float)dlen;
+                double a = acos((double)dNum / dlen);
+                float ang = (float)(a * axis[0] * 1.2732406f);
+                float w = BakeSubSS_s006da(1.0f, BakeMulSS_s006da(axis[1], len));
+                o[0] = BakeMulSS_s006da(ang, scale);
+                o[1] = BakeMulSS_s006da(w, scale);
+                e += 1;
+                o += 2;
+            } while (--n);
+        }
+        return true;
+    }
+
+    Handle hA = table->mBegin[idxCol].handle;
+    const int idxType = FindElement(tableArg, 10, 0, 0, 0xe);
+    int type = 0;
+    if (idxType < 0)
+        type = 1;
+    else
+    {
+        int w2 = (int)table->mBegin[idxType].w2;
+        type = w2;
+        if (!(w2 >= 1 && w2 <= 4))
+            type = (w2 == 10) ? 4 : 1;
+    }
+    switch (type)
+    {
+        case 1: return FUN_006da150(out, count, table, entries, pos, axis, scaleInfo, idxPos, idxCol, &hA);
+        case 2: return FUN_006da1a0(out, count, table, entries, pos, axis, scaleInfo, idxPos, idxCol, &hA);
+        case 3: return FUN_006da1f0(out, count, table, entries, pos, axis, scaleInfo, idxPos, idxCol, &hA);
+        case 4:
+            if (type == 10)
+                return FUN_006da240();
+            return FUN_006da290(out, count, table, entries, pos, axis, scaleInfo, idxPos, idxCol, &hA);
+        default: return false;
+    }
+}
+// ---- end moved functions ----
+
 // @ 0x006dbed0
 extern "C" void BakeMeshTexCoords(Mesh_s006d_bed0* pMesh, int param, uint32_t usage) throw(...)
 {

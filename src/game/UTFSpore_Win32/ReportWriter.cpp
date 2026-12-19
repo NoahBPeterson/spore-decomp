@@ -318,6 +318,49 @@ int __stdcall GetComputerNameHelper(char* buf, unsigned n)
     return (int)strlen(buf);
 }
 
+struct PeSectionHeader {            // IMAGE_SECTION_HEADER (0x28 bytes)
+    char Name[8];
+    unsigned VirtualSize;           // +0x08
+    unsigned VirtualAddress;        // +0x0c
+    unsigned rest[6];
+};
+struct PeNtHeaders {                // IMAGE_NT_HEADERS prefix
+    unsigned Signature;
+    unsigned short Machine, NumberOfSections;
+    unsigned TimeDateStamp, PointerToSymbolTable, NumberOfSymbols;
+    unsigned short SizeOfOptionalHeader, Characteristics;
+};
+
+// @ 0x0091ed80
+int ReportWriter::GetAddressLocation(void* addr, char* buf, unsigned n, int* a, int* b) {
+    buf[0] = 0;
+    MEMORY_BASIC_INFORMATION mbi;
+    if (VirtualQuery(addr, &mbi, 0x1c) != 0) {
+        char fname[512];
+        fname[511] = 0;
+        fname[0] = 0;
+        char* base = (char*)mbi.AllocationBase;
+        if (base != 0) {
+            if (GetModuleFileNameA((HMODULE)base, fname, 0x1ff) != 0) {
+                PeNtHeaders* nt = (PeNtHeaders*)(base + *(int*)(base + 0x3c));
+                PeSectionHeader* sec = (PeSectionHeader*)((char*)nt + 0x18 + nt->SizeOfOptionalHeader);
+                unsigned rva = (unsigned)addr - (unsigned)base;
+                for (unsigned short i = 0; i < nt->NumberOfSections; ++i, ++sec) {
+                    unsigned va = sec->VirtualAddress;
+                    if (rva >= va && rva < sec->VirtualSize + va) {
+                        strncpy(buf, fname, n);
+                        buf[n - 1] = 0;
+                        *a = i + 1;
+                        *b = rva - va;
+                        return (int)strlen(buf);
+                    }
+                }
+            }
+        }
+    }
+    return 0;
+}
+
 // @ 0x0091ee80
 unsigned int EA::Debug::ReportWriter::GetAddressLocationString(void const * addr, char * buf, unsigned int n)
 {

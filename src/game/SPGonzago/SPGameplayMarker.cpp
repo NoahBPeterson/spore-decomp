@@ -40,6 +40,9 @@ extern "C" char g_146c44c[];
 extern "C" char g_146c460[];
 struct FnB184c0 { };                      // 0x00b184c0 cGameData::~cGameData
 extern "C" void __fastcall FUN_00c8a420(void* pThis);          // 0x00c8a420 retail dtor, C linkage
+extern "C" void __cdecl FUN_011e073e(...);                     // 0x011e073e memset thunk
+struct CtorB18660_s00c3efb0 { void FUN_00b18660(); };          // 0x00b18660 SP::cGameData::cGameData
+struct CtorC89630_s00c3efb0 { void FUN_00c89630(); };          // 0x00c89630 SP::cSpatialObject::cSpatialObject
 struct Fn88670 { };                 // 0x00c88670
 struct Fn886d0 { };                 // 0x00c886d0
 struct C3ebd0 { void f(int* p); };                             // 0x00c3ebd0
@@ -348,22 +351,32 @@ void cGameplayMarker::Shutdown()
     ((Simulator::cSpatialObject*)((char*)this + 0x34))->sub_b2e0();
 }
 
-// 0x00c3efb0: not byte-exact; the byte-exact version is the lifted one in match/slices/s00c3efb0/s00c3efb0.cpp
-cGameplayMarker::cGameplayMarker()
+// @ 0x00c3efb0
+extern "C" int __fastcall FUN_00c3efb0(char* self, int edx_unused)
 {
-    mType = 0;
-    mId = 0;
-    mDefinitionId = 0;
-    mOriginalExtentsLower.mX = 0.0f;
-    mOriginalExtentsLower.mY = 0.0f;
-    mOriginalExtentsLower.mZ = 0.0f;
-    mOriginalExtentsUpper.mX = 0.0f;
-    mOriginalExtentsUpper.mY = 0.0f;
-    mModelReady = 0;
-    mpNextMarker = nullptr;
-    mpTriggerA = nullptr;
-    mpTriggerB = nullptr;
-    mpUseNounTriggers = nullptr;
+    int t1003;
+    int t1007;
+    int t1012;
+    t1003 = (int)((int)(self));
+    int& t1003_r = t1003;
+    ((CtorB18660_s00c3efb0*)((int)(self)))->FUN_00b18660();
+    t1007 = (int)(t1003_r + (int)52);
+    ((CtorC89630_s00c3efb0*)(t1007))->FUN_00c89630();
+    t1012 = (int)((int)0);
+    *(int*)((char*)(t1003_r) + 264) = (int)(t1012);
+    *(int*)((char*)(t1003_r) + 268) = (int)(t1012);
+    *(int*)((char*)(t1003_r) + 272) = (int)(t1012);
+    *(int*)((char*)(t1003_r)) = (int)((int)g_146c460);
+    *(int*)((char*)(t1003_r) + 4) = (int)((int)g_146c44c);
+    *(int*)((char*)(t1007)) = (int)((int)g_146c388);
+    *(int*)((char*)(t1003_r) + 412) = (int)(t1012);
+    *(int*)((char*)(t1003_r) + 416) = (int)(t1012);
+    *(int*)((char*)(t1003_r) + 420) = (int)(t1012);
+    *(unsigned char*)((char*)(t1003_r) + 452) = (unsigned char)((unsigned char)(t1012));
+    int t1013 = (int)(t1003_r + (int)276);
+    FUN_011e073e((unsigned int)(t1013), (unsigned int)(t1012), (unsigned int)((int)136));
+    int t1018 = (int)(t1003_r);
+    return (int)(t1018);
 }
 
 // @ 0x00c3f040

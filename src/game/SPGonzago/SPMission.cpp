@@ -22,6 +22,14 @@ namespace SP {
 struct cSPUICommScreen {  // defined in SPGonzago/SPUICommScreen.cpp
     void FUN_00dd27c0();  // 0x00dd27c0
 }; }
+namespace SP {
+struct cSPMission_s00c44f10 {
+    u32 mUnknown000[0xf4 / sizeof(u32)];
+    ePlanetClueType mPlanetClueType;
+
+    ePlanetClueType GetPlanetClueType() const;
+};
+}
 
 MissionNarrowString gMissionPartTexts[7];     // text for each mArrCC kind
 MissionNarrowString gMissionKindTexts[6];     // text for mKindF8 1..5, then 0
@@ -243,6 +251,72 @@ void __thiscall cSPMission_s00c4_6ab0::SetVisibleInStarmap(bool visible)
 }
 }
 
+// @ 0x00c44f10
+namespace SP {
+ePlanetClueType cSPMission_s00c44f10::GetPlanetClueType() const
+{
+    return mPlanetClueType;
+}
+}  // namespace SP
+
+// @ 0x00c44f50
+struct CStr_s00c44f50 {
+    char pad[0x14];
+    bool Load(unsigned int id, unsigned int instanceId, const wchar_t* text);
+};
+void InitStringTable()
+{
+    CStr_s00c44f50* const table = (CStr_s00c44f50*)gMissionPartTexts;
+
+    table[0].Load(0x2db6dad3, 0x43af4fa, 0);
+    table[1].Load(0x2db6dad3, 0x43af4fb, 0);
+    table[2].Load(0x2db6dad3, 0x43af4fc, 0);
+    table[3].Load(0x2db6dad3, 0x43af4fd, 0);
+    table[4].Load(0x2db6dad3, 0x43af4fe, 0);
+    table[5].Load(0x2db6dad3, 0x43af4ff, 0);
+    table[6].Load(0x2db6dad3, 0x43af500, 0);
+    table[7].Load(0x2db6dad3, 0x43af501, 0);
+    table[8].Load(0x2db6dad3, 0x43af520, 0);
+    table[9].Load(0x2db6dad3, 0x43af521, 0);
+    table[10].Load(0x2db6dad3, 0x43af523, 0);
+    table[11].Load(0x2db6dad3, 0x43af523, 0);
+    table[12].Load(0x2db6dad3, 0x43af504, 0);
+    table[13].Load(0x2db6dad3, 0x43af505, 0);
+    table[14].Load(0x2db6dad3, 0x435eced, 0);
+    table[15].Load(0x2db6dad3, 0x43af529, 0);
+    table[26].Load(0x2db6dad3, 0x43af52a, 0);
+
+    CStr_s00c44f50* const block = (CStr_s00c44f50*)gMissionIndexedTexts;
+    for (int i = 0; i < 10; ++i)
+        block[i].Load(0x2db6dad3, 0x43af507 + i, 0);
+}
+
+// @ 0x00c45140
+struct Base_s00c45140 { void ctor(); };                     // 0x00b184c0
+struct Sub_s00c45140 {
+    char pad[0x20];
+    void ctor();                                            // 0x00b638b0
+};
+struct C45140_s00c45140 {
+    void* vt0;                         // +0x00
+    void* vt4;                         // +0x04
+    char  pad_08[0x34 - 0x08];
+    void* vt34;                        // +0x34
+    Sub_s00c45140 a;                   // +0x38
+    Sub_s00c45140 b;                   // +0x58
+    void ctor();
+};
+void C45140_s00c45140::ctor()
+{
+    vt0  = (void*)g_146d188;
+    vt4  = (void*)g_146d174;
+    vt34 = (void*)g_146d164;
+    b.ctor();
+    a.ctor();
+    vt34 = (void*)g_13eb394;
+    ((Base_s00c45140*)this)->ctor();
+}
+
 // @ 0x00c45250
 void cSPMission::SetEmpire(cEmpire* p)
 {
@@ -315,6 +389,69 @@ int cSPMission::GetNumAvailable()
     return 0;
 }
 
+// @ 0x00c453b0
+struct PropListRef_s00c453b0 {
+    MissionPropList* mpObject;
+    MissionPropList* Get() const { return mpObject; }
+    MissionPropList* operator->() const { return mpObject; }
+    operator bool() const { return mpObject != 0; }
+};
+struct cSPMission_s00c453b0 {
+    u32   pad000[0x23];        // 0x000
+    u32   mOwnerEmpireID;      // 0x08c
+    u32   pad090[0x3c];        // 0x090
+    PropListRef_s00c453b0 mMissionPropList;  // 0x180
+
+    cEntity* GetOwnerEmpire() const;        // 0x00c451e0
+    f32 GetRewardProfit() const;            // 0x00c453b0
+};
+template <class T>
+inline const T& Min_s00c453b0(const T& a, const T& b)
+{
+    return a < b ? a : b;
+}
+f32 cSPMission_s00c453b0::GetRewardProfit() const
+{
+    u32 relation = 0;
+    cEntity* owner = GetOwnerEmpire();
+    if (owner != 0)
+        relation = owner->mRelation;
+
+    f32 multiplier = 0.0f;
+    if (mMissionPropList) {
+        u32 key = 0x24b0e0e4;
+        u32 relationKey = 0;
+        switch (relation) {
+        case 1: relationKey = 0xc7a32320; break;
+        case 2: relationKey = 0x665f8a72; break;
+        case 3: relationKey = 0xf7b6a107; break;
+        default: break;
+        }
+        if (relationKey != 0 && mMissionPropList->HasProperty(relationKey))
+            key = relationKey;
+        if (mMissionPropList->HasProperty(key) && mMissionPropList.Get() != 0) {
+            cProperty_s00c4_5860* prop;
+            if (mMissionPropList->GetProperty(key, &prop) && prop->mType == 0xd)
+                multiplier = *prop->GetFloat();
+        }
+    }
+
+    f32 profit = ((MissionNounManager*)NounManager())->GetCurrentTerrainSphere()->GetValue(0x95250982);
+
+    if (mOwnerEmpireID != 0xffffffff && mOwnerEmpireID != GetPlayerEmpireID()) {
+        void* array = 0;
+        i32 count = 0;
+        GetPropertyAsFloatArray(mMissionPropList.Get(), 0x5efb832, &count, &array);
+        if (count > 0) {
+            cEntity* empire = GetOwnerEmpire();
+            i32 level = (i32)empire->GetWeaponryLevel();
+            profit = ((f32*)array)[Min_s00c453b0(level, count - 1)];
+        }
+    }
+
+    return profit * multiplier;
+}
+
 // @ 0x00c45510
 int cSPMission::GetTotalTravelCost()
 {
@@ -362,6 +499,103 @@ int cSPMission::GetDynamicResponseID(int a, int b)
     (void)a;
     (void)b;
     return (mFlags130 & 1) ? -1 : 0xb6a7851e;
+}
+
+// @ 0x00c45760
+namespace EA {
+namespace ResourceMan {
+struct Key_s00c45760 {
+    Key_s00c45760(u32 instance, unsigned __int64 longInstanceId, u32 group)
+        : mInstance(instance), mType((u32)(longInstanceId >> 32)), mGroup(group) {}
+    u32 mInstance;
+    u32 mType;
+    u32 mGroup;
+};
+}  // namespace ResourceMan
+struct Variant_s00c45760 {
+    struct Pointer {
+        void *mpData;
+        u32 mElementSize;
+        u32 mElementCount;
+    };
+    union {
+        Pointer mPointer;
+        u8 mData[16];
+    };
+    u16 mFlags;
+    u16 mTypeId;
+};
+}  // namespace EA
+namespace SP {
+class cPropertyList_s00c45760 {
+  public:
+    virtual void vf00();
+    virtual void vf04();
+    virtual void vf08();
+    virtual void vf0c();
+    virtual void vf10();
+    virtual void vf14();
+    virtual void vf18();
+    virtual bool HasProperty(u32 id) const;
+    virtual void vf20();
+    virtual void vf24();
+    virtual const EA::Variant_s00c45760 &GetProperty(u32 id) const;
+};
+class cSPMission_s00c45760 {
+  public:
+    void *GetOwnerEmpire() const;                            // 0x00c451e0
+    EA::ResourceMan::Key_s00c45760 PickRewardTool() const;   // 0x00c45760
+    cPropertyList_s00c45760 *GetPropertyList() const {
+        return *(cPropertyList_s00c45760 *const *)((const u8 *)this + 0x180);
+    }
+};
+}  // namespace SP
+struct RandomLCG_s00c45760 {
+    u32 __thiscall RandomUint32Uniform(u32 n);               // 0x00a68fb0
+};
+extern RandomLCG_s00c45760 g_sMathRandom;                    // 0x01601760
+extern const EA::ResourceMan::Key_s00c45760 kInvalidToolKey; // 0x0168e844
+
+EA::ResourceMan::Key_s00c45760 SP::cSPMission_s00c45760::PickRewardTool() const
+{
+    u32 trait = 0;
+    void *empire = GetOwnerEmpire();
+    if (empire != 0)
+        trait = *(const u32 *)((const u8 *)empire + 0x54);
+
+    u32 toolID = 0xe1261ed6;
+    u32 traitToolID = 0;
+    switch (trait) {
+    case 1: traitToolID = 0x27eb756a; break;
+    case 2: traitToolID = 0x1ff96460; break;
+    case 3: traitToolID = 0x209f3e3; break;
+    }
+
+    int count = 0;
+    if (GetPropertyList() != 0) {
+        if (traitToolID != 0 && GetPropertyList()->HasProperty(traitToolID))
+            toolID = traitToolID;
+
+        if (GetPropertyList()->HasProperty(toolID)) {
+            const EA::Variant_s00c45760 &value = GetPropertyList()->GetProperty(toolID);
+
+            if ((value.mFlags & 0x30) != 0)
+                count = (int)value.mPointer.mElementCount;
+            else if (value.mTypeId != 0)
+                count = 1;
+
+            if (count > 0) {
+                const u32 *elements =
+                    ((value.mFlags & 0x30) != 0)
+                        ? (const u32 *)value.mPointer.mpData
+                        : (value.mTypeId != 0 ? (const u32 *)&value : (const u32 *)0);
+                return EA::ResourceMan::Key_s00c45760(
+                    ((const EA::ResourceMan::Key_s00c45760 *)elements)[g_sMathRandom.RandomUint32Uniform((u32)count)].mInstance,
+                    0, 0);
+            }
+        }
+    }
+    return kInvalidToolKey;
 }
 
 // @ 0x00c45860
@@ -1370,6 +1604,58 @@ void cSPMission_s00c4_7a10::OnAccept()
     }
 }
 
+// @ 0x00c47b10
+struct cMeshNode_s00c47b10 {
+    virtual void pv00() {} virtual void pv01() {} virtual void pv02() {}
+    virtual void pv03() {} virtual void pv04() {} virtual void pv05() {}
+    virtual void pv06() {} virtual void pv07() {} virtual void pv08() {}
+    virtual void pv09() {} virtual void pv0a() {} virtual void pv0b() {}
+    virtual void pv0c() {} virtual void pv0d() {} virtual void pv0e() {}
+    virtual void pv0f() {}
+    virtual void v16(int kind, float* rgb, int flag);      // +0x40
+};
+struct MeshHandle_s00c47b10 {
+    void FUN_01044db0(int node, int flag);                 // 0x01044db0 thiscall ret 8
+    cMeshNode_s00c47b10* FUN_01045120(int a, int node);    // 0x01045120 thiscall ret 8
+};
+MeshHandle_s00c47b10* __stdcall FUN_01046fc0_s00c47b10();  // 0x01046fc0 (global getter)
+extern const float g_Inv255;                               // 0x013eecd4
+struct R_s00c47b10 { void** b; void** e; };
+struct PV_s00c47b10 { void** b; void** e; void*& operator[](uint32_t k) { return b[k]; } };
+void cSPMission_s00c4_7a10::FUN_00c47b10(int32_t flag)
+{
+    FUN_01046fc0_s00c47b10()->FUN_01044db0((int)mField104, (int)flag);
+    FUN_01046fc0_s00c47b10()->FUN_01044db0((int)mField100, (int)flag);
+    R_s00c47b10* r = (R_s00c47b10*)&mVec108;
+    PV_s00c47b10& v = *(PV_s00c47b10*)&mVec108;
+    for (uint32_t i = 0; i < (uint32_t)(r->e - r->b); ++i) {
+        FUN_01046fc0_s00c47b10()->FUN_01044db0((int)v[i], (int)flag);
+    }
+    if ((int8_t)flag == 0) {
+        return;
+    }
+    void* owner = (mField17C != 0) ? mField17C : (void*)this;
+    uint32_t color = ((MissionManager*)SP::GetMissionManager())->FUN_00febf80((int32_t)owner);
+    float rgb[3];
+    rgb[0] = (float)((color >> 16) & 0xff) * g_Inv255;
+    rgb[1] = (float)((color >> 8) & 0xff) * g_Inv255;
+    rgb[2] = (float)(color & 0xff) * g_Inv255;
+    cMeshNode_s00c47b10* node = FUN_01046fc0_s00c47b10()->FUN_01045120(0, (int)mField104);
+    if (node != 0) {
+        node->v16(5, rgb, 1);
+    }
+    node = FUN_01046fc0_s00c47b10()->FUN_01045120(0, (int)mField100);
+    if (node != 0) {
+        node->v16(5, rgb, 1);
+    }
+    for (uint32_t j = 0; j < (uint32_t)(r->e - r->b); ++j) {
+        node = FUN_01046fc0_s00c47b10()->FUN_01045120(0, (int)v[j]);
+        if (node != 0) {
+            node->v16(5, rgb, 1);
+        }
+    }
+}
+
 // @ 0x00c47cc0
 void cSPMission_s00c4_7a10::SetState(uint32_t state)
 {
@@ -1397,6 +1683,313 @@ void cSPMission_s00c4_7a10::TriggerUIUpdate()
     GetMessageServer()->PostMessage(msg.mMessageID, &msg, 0);
     msg.Destruct();
 }
+
+// @ 0x00c47e20
+namespace s00c47e20 {
+
+extern "C" float g_13eb1bc;     // -1.0f
+extern "C" float g_146d130;     //  1.0f
+extern "C" float g_146d134;     //  FLT_MAX
+
+template <int N, class B> struct VPad : VPad<N - 1, B> { virtual void vpad(VPad<N, B>*) {} };
+template <class B> struct VPad<0, B> : B {};
+struct IEmpty {};
+
+void __cdecl WFree(void* block);                // 0x00f47380  operator delete
+
+struct Vec3 {
+    f32 x;
+    f32 y;
+    f32 z;
+};
+
+struct SpAllocHeader {
+    u32 mCount;
+};
+
+inline bool SpIsOwned(const void* p)
+{
+    if (p == 0)
+        return false;
+    return ((const SpAllocHeader*)p)[-1].mCount != 0;
+}
+
+struct tBitset32 {
+    u32 mWord;
+    bool test(u32 pos) const { return (mWord & (1u << (pos & 0x1f))) != 0; }
+};
+
+struct tGenerationPreferences {
+    tBitset32 acceptablePlanetTypes;
+    tBitset32 acceptableSolarTech;
+    tBitset32 acceptablePlanetTech;
+};
+
+struct cPlanet;
+
+struct cPlanetVector {
+    cPlanet** mpBegin;
+    cPlanet** mpEnd;
+    cPlanet** mpCap;
+};
+
+struct cStarRecord {
+    virtual int AddRef();
+    virtual int Release();
+
+    const Vec3&    GetPosition();                       // 0x005c65e0
+    bool           TestFlag(u32 mask);                  // 0x00bb9af0
+    u32            GetSolarTech();                      // 0x00bb9ae0
+    bool           IsActivated();                       // 0x00bb9c90
+    cPlanetVector* GetPlanets();                        // 0x00bba790
+};
+
+struct cPlanetModel {
+    cStarRecord* SortBanners();                         // 0x00b8de30
+};
+
+struct cPlanet {
+    u8            mPad000[0x28];
+    u32           mPlanetType : 5;
+    u8            mPad02c[0x13c - 0x2c];
+    cPlanetModel* mpModel;
+
+    u32 GetPlanetTech();                                // 0x00b8dab0
+};
+
+struct cStarManager {
+    void GetStarRecords(const Vec3& position, const struct tStarSearchCriteria& criteria,
+                        struct cRefVector& out);        // 0x00bb1080
+    void ActivatePlanetRecordsForQuery(cStarRecord* record, tGenerationPreferences* prefs); // 0x00bb4af0
+};
+
+cStarManager* __cdecl StarManager();                    // 0x00b3d2a0
+void*         __cdecl GetPlayerEmpire();                // 0x01021300
+cPlanet*      __cdecl GetPlayerHomePlanet();            // 0x01021370
+
+struct cSPSimulatorPlayerUFO {
+    f32 GetMaxTravelDistance();                         // 0x00ffbfc0
+};
+cSPSimulatorPlayerUFO* __cdecl GetUFOSimulator();       // 0x00ffbe50
+
+struct tStarSearchCriteria {
+    u32   mAcceptableStarTypes;
+    u32   mAcceptableSolarTech;
+    u32   mMiscFilters;
+    f32   mMinRange;
+    f32   mMaxRange;
+    f32   mMaxTravel;
+    u32   mNumJumps;
+
+    tStarSearchCriteria()
+        : mMiscFilters(0), mMinRange(g_13eb1bc), mMaxRange(g_13eb1bc), mMaxTravel(g_13eb1bc),
+          mNumJumps(0) {}
+};
+
+struct cRefVector {
+    cStarRecord** mpBegin;
+    cStarRecord** mpEnd;
+    cStarRecord** mpCap;
+    void*         mpAllocator;
+    void*         mpPad;
+
+    cRefVector() : mpBegin(0), mpEnd(0), mpCap(0) {}
+};
+
+struct cProperty {
+    u8   mPad00[0x12];
+    u16  mType;
+    f32* GetFloat();
+    i32* GetInt();
+    bool* GetBool();
+};
+
+struct cPropertyList : VPad<9, IEmpty> {
+    virtual bool GetProperty(u32 id, cProperty** out);  // +0x24
+};
+
+struct tPlanetScoreFlags {
+    bool mFlagA;
+    bool mFlagB;
+};
+
+struct cSPMission : VPad<97, IEmpty> {
+    virtual f32 ScorePlanet(cPlanet* planet, tPlanetScoreFlags* flags);   // +0x184
+
+    u8             mPad004[0x9c - 0x04];
+    cPlanet*       mpPlanet;
+    u8             mPad0a0[0x180 - 0xa0];
+    cPropertyList* mpProps;
+
+    cPlanet* PickPlanet(tGenerationPreferences* prefs); // 0x00c47e20
+};
+
+static inline void ReleaseRange(cStarRecord** first, cStarRecord** last)
+{
+    for (; first < last; ++first) {
+        cStarRecord* record = *first;
+        if (record)
+            record->Release();
+    }
+}
+
+cPlanet* cSPMission::PickPlanet(tGenerationPreferences* prefs)
+{
+    if (prefs == 0)
+        return 0;
+
+    GetPlayerEmpire();
+    cStarRecord* myStar = mpPlanet->mpModel->SortBanners();
+    const Vec3& startPos = myStar->GetPosition();
+    Vec3 pos;
+    pos.x = startPos.x;
+    pos.y = startPos.y;
+    pos.z = startPos.z;
+
+    f32 minRange = 0.0f;
+    {
+        cProperty* prop;
+        cPropertyList* props = mpProps;
+        if (props && props->GetProperty(0x17706bf8u, &prop) && prop->mType == 13)
+            minRange = *prop->GetFloat();
+    }
+    f32 maxRange = 0.0f;
+    {
+        cProperty* prop;
+        cPropertyList* props = mpProps;
+        if (props && props->GetProperty(0x1f707856u, &prop) && prop->mType == 13)
+            maxRange = *prop->GetFloat();
+    }
+    i32 numJumps = 0;
+    {
+        cProperty* prop;
+        cPropertyList* props = mpProps;
+        if (props && props->GetProperty(0x1f707858u, &prop) && prop->mType == 9)
+            numJumps = *prop->GetInt();
+    }
+    tPlanetScoreFlags flags;
+    flags.mFlagA = false;
+    flags.mFlagB = false;
+    {
+        bool value = false;
+        cProperty* prop;
+        cPropertyList* props = mpProps;
+        if (props && props->GetProperty(0x1f707860u, &prop) && prop->mType == 1)
+            value = *prop->GetBool();
+        flags.mFlagB = value;
+    }
+    {
+        bool value = false;
+        cProperty* prop;
+        cPropertyList* props = mpProps;
+        if (props && props->GetProperty(0x1f707859u, &prop) && prop->mType == 1)
+            value = *prop->GetBool();
+        flags.mFlagA = value;
+    }
+    bool preferNearest = false;
+    {
+        cProperty* prop;
+        cPropertyList* props = mpProps;
+        if (props && props->GetProperty(0x1f707857u, &prop) && prop->mType == 1)
+            preferNearest = *prop->GetBool();
+    }
+
+    f32 bestDist = g_146d134;
+    cPlanet* pFallback = 0;
+    f32 bestScore = g_13eb1bc;
+    cStarManager* starManager = StarManager();
+    cPlanet* home = GetPlayerHomePlanet();
+
+    tStarSearchCriteria criteria;
+    criteria.mAcceptableStarTypes = 0x1ff1;
+    criteria.mAcceptableSolarTech = prefs->acceptableSolarTech.mWord;
+    if (minRange >= 0.0f)
+        criteria.mMinRange = minRange;
+    if (maxRange > 0.0f)
+        criteria.mMaxRange = maxRange;
+    criteria.mMaxTravel = GetUFOSimulator()->GetMaxTravelDistance();
+    criteria.mNumJumps = numJumps;
+
+    cRefVector records;
+    StarManager()->GetStarRecords(pos, criteria, records);
+
+    i32 count = (i32)(records.mpEnd - records.mpBegin);
+    cPlanet* pPicked = 0;
+    i32 known = 0;
+    for (i32 pass = 0; pass < 2 && !pPicked; ++pass) {
+        i32 index = (i32)::g_Random.RandomUint32Uniform(count);
+        for (i32 i = 0; i < count && !pPicked && known < count; ++i, index = (index + 1) % count) {
+            cStarRecord* star = records.mpBegin[index];
+            if (star->TestFlag(1) || star->TestFlag(0x40000) || star->TestFlag(0x20000))
+                continue;
+            if (!prefs->acceptableSolarTech.test(star->GetSolarTech() & 0x1f))
+                continue;
+            if (myStar == star)
+                continue;
+
+            const Vec3& sp = star->GetPosition();
+            f32 dx = pos.x - sp.x;
+            f32 dy = pos.y - sp.y;
+            f32 dz = pos.z - sp.z;
+            f32 dist = dz * dz + dy * dy + dx * dx;
+
+            switch (pass) {
+            case 0:
+                if (!star->IsActivated())
+                    continue;
+                ++known;
+                break;
+            case 1:
+                if (star->IsActivated())
+                    continue;
+                starManager->ActivatePlanetRecordsForQuery(star, prefs);
+                break;
+            }
+
+            cPlanetVector* planets = star->GetPlanets();
+            i32 numPlanets = (i32)(planets->mpEnd - planets->mpBegin);
+            for (i32 j = 0; j < numPlanets && !pPicked; ++j) {
+                cPlanet* planet = planets->mpBegin[j];
+                if (planet == home)
+                    continue;
+                if (!prefs->acceptablePlanetTypes.test(planet->mPlanetType & 0x1f))
+                    continue;
+                if (!prefs->acceptablePlanetTech.test(planet->GetPlanetTech() & 0x1f))
+                    continue;
+                f32 score = ScorePlanet(planet, &flags);
+                if (score <= 0.0f)
+                    continue;
+                if (!preferNearest) {
+                    if (score >= g_146d130) {
+                        pPicked = planet;
+                    } else if (score > bestScore) {
+                        bestScore = score;
+                        pFallback = planet;
+                    }
+                } else if (score == bestScore) {
+                    if (bestDist > dist) {
+                        bestScore = score;
+                        bestDist = dist;
+                        pFallback = planet;
+                    }
+                } else if (score > bestScore) {
+                    bestScore = score;
+                    bestDist = dist;
+                    pFallback = planet;
+                }
+            }
+        }
+    }
+    if (!pPicked)
+        pPicked = pFallback;
+
+    ReleaseRange(records.mpBegin, records.mpEnd);
+    if (records.mpBegin && ((const u32*)records.mpBegin)[-1] != 0)
+        WFree(records.mpBegin);
+    return pPicked;
+}
+
+}  // namespace s00c47e20
 
 // @ 0x00c483d0
 void cSPMission_s00c4_7a10::DataExportOnInit()

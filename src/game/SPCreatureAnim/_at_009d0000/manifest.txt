@@ -29,8 +29,8 @@
 ../src/game/SPCreatureAnim/_at_009d0000.cpp  ?A630@Anim_s009d_a640@@QAEHPAPAUSolver@@PAPAUBone@@1H@Z  009db630  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/_at_009d0000.cpp  ?Pos@Blend9@@QAEXPBU1@M0@Z  009dba20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/_at_009d0000.cpp  ?Set@gait_record@nSPCreatureAnim@@QAEPAUgait_record_static_data@2@PAU32@HH@Z  009dbe10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPCreatureAnim/_at_009d0000.cpp  ?Cmd3@Self@?A0x70ee478a@@QAEXPAUcArguments@2@@Z  009ddca0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPCreatureAnim/_at_009d0000.cpp  ?Cmd4@Self@?A0x70ee478a@@QAEXPAUcArguments@2@@Z  009ddcf0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/_at_009d0000.cpp  ?Cmd3@Self@?A0x82701b3d@@QAEXPAUcArguments@2@@Z  009ddca0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/_at_009d0000.cpp  ?Cmd4@Self@?A0x82701b3d@@QAEXPAUcArguments@2@@Z  009ddcf0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/_at_009d0000.cpp  ??0Item@@QAE@ABU0@@Z  009d7dd0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/_at_009d0000.cpp  ?ItemCount@Track2_s009d_d6a0@@QAEHXZ  009dd6a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/_at_009d0000.cpp  _SwapRecords  009d9f80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -75,3 +75,7 @@
 ../src/game/SPCreatureAnim/_at_009d0000.cpp  _FUN_009db140  009db140  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/_at_009d0000.cpp  ?ComputeRatios@Locomotion@@QAEXXZ  009d34a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/_at_009d0000.cpp  ??4VectorStep@@QAEAAU0@ABU0@@Z  009d8fd0  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/SPCreatureAnim/_at_009d0000.cpp  @FUN_009d75b0@8  009d75b0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPCreatureAnim/_at_009d0000.cpp  ?CopyInto@Curve760@?A0x82701b3d@@QAEXPAD@Z  009dc760  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPCreatureAnim/_at_009d0000.cpp  ?Sample@Curve1c58@@QAEPAXPAXM@Z  009dd0c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPCreatureAnim/_at_009d0000.cpp  ?Sample@Curve1c1c@@QAEPAXPAXM@Z  009dd440  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include

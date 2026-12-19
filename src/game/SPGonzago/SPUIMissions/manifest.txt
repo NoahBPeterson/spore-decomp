@@ -81,3 +81,5 @@
 ../src/game/SPGonzago/SPUIMissions.cpp  ?PopHeap_e1b240@@YAXPAUSortRef@@0USortNoCmp@@@Z  00e1b240  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUIMissions.cpp  ?ExpandMissionCard@cUIMissionCardPanel@SP@@QAEXH@Z  00e15b90  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUIMissions.cpp  ?FUN_00e2e990@@YAXPAUtArea@@MPAUtRectEdge@@PAM2PAI@Z  00e2e990  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPUIMissions.cpp  ?RefreshBadgeName@cUIBadgeCard@@QAEXXZ  00e16800  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPUIMissions.cpp  ?InitBadgeCard@cUIBadgeCard@@QAEXI_N@Z  00e168d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

@@ -1,4 +1,5 @@
 # source  symbol  va  flags
+../src/game/SPCreatureAnim/queued_blender.cpp  ?QueuedToActive@QueuedBlender@@QAEHXZ  009ff040  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/queued_blender.cpp  ?packHandle@@YAHHE@Z  009fef70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/queued_blender.cpp  ?packGoalHandle@@YAHPAUQueuedBlender@@PAUAnimGoal@@@Z  009fef90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/queued_blender.cpp  ?Count@QueuedBlender@@QAEHXZ  009fefd0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

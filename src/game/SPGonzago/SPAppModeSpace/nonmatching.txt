@@ -1,4 +1,6 @@
 # va  diff-bytes  reason
+00fdd4f0  0  other: moved from match/slices/s00fdcd40/s00fdcd40.cpp
+00fdfbc0  0  other: query (00fdfb10), the space-mode message dispatcher HandleMessage (00fdfbc0); moved from match/slices/s00fdf9f0/s00fdf9f0.cpp
 00fdade0 370 FUN_00fdade0: size 735 vs 742; equiv UNSUPPORTED (only 0/400 inputs valid, fault(read)=400) flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
 00fdb0c0 223 FUN_00fdb0c0: size 360 vs 320; equiv WEAK (400 valid, coverage 16.7% < 60%) flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
 00fdb330 670 FUN_00fdb330: size 985 vs 918; equiv WEAK (244 valid, coverage 40.8% < 60%) flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-

@@ -291,6 +291,17 @@ void SP::cSPUIAssetVerbs::Update(unsigned int p)
     if (mAutoMsgHandler.mpIdArray) vc2(mAutoMsgHandler.mpIdArray, 0x7c, 1, 0);
 }
 
+// @ 0x00656830
+void cSPUIAssetVerbs::SetVerbButtonEnabled(unsigned int idx)
+{
+    if (idx > 5) return;
+    void* w1 = ((cSPUILayout*)mLayout)->FindWindowByID(((int*)g_13ffc00)[idx], 1);
+    cSPUILayout* l2 = (cSPUILayout*)mLayout;
+    void* w2 = l2->FindWindowByID(((int*)g_13ffc00)[6 + idx], 1);
+    if (w1) vc2(w1, 0x7c, 1, 1);
+    if (w2) vc2(w2, 0x7c, 0x10, 1);
+}
+
 // The parent window of the verbs, reached through the slots the module calls.  The canonical
 // EA::UTFWin::IWindow header declares no virtual slots, so only FindWindow (vtable +0xf0) is spelled.
 struct IWinParent {

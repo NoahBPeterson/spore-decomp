@@ -43,3 +43,8 @@
 ../src/game/Spui/SPUIAnimation.cpp  ?Assign@AnimInfoVector@@QAEPAU1@PBU1@@Z  007f8400  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIAnimation.cpp  _SPUICreateAnimationTimerInterpolation  007f7eb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIAnimation.cpp  ?CopyBackwardAnimationInfoRange@@YAPAUAnimationInfoStorage@@PAU1@00@Z  007f7c00  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/SPUIAnimation.cpp  _FUN_007f6170  007f6170  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/SPUIAnimation.cpp  @FUN_007f6df0@12  007f6df0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/SPUIAnimation.cpp  _FUN_007f7a60  007f7a60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/SPUIAnimation.cpp  ??1cSPUIAnimator_s007f8c20@@UAE@XZ  007f8c20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/SPUIAnimation.cpp  ?ClearAll@cSPUIAnimator_s007f8c20@@QAEXXZ  007f8f00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

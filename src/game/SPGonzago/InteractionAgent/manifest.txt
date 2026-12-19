@@ -1,5 +1,5 @@
 # source  symbol  va  flags
-../src/game/SPGonzago/InteractionAgent.cpp  ?VectorConstructorIterator@@  00401930  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/InteractionAgent.cpp  ?VectorConstructorIterator@@YGXPAXIHP8ArrayElement@@AEXXZ@Z  00401930  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/InteractionAgent.cpp  ?assign@BasicString@@QAEPAU1@PBD0@Z  00454cb0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/InteractionAgent.cpp  ?resize@?$vector@UPair8@@$03@@QAEXI@Z  00473dc0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/InteractionAgent.cpp  ??0?$vector_s0047_3e40@UElem16@@$03@@QAE@ABU0@@Z  004742e0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -8,6 +8,8 @@
 ../src/game/SPGonzago/InteractionAgent.cpp  ?resize@Vec32@@QAEXI@Z  00475260  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/InteractionAgent.cpp  ?resize@Str8@@QAEXI@Z  00478930  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/InteractionAgent.cpp  ??4RefPtr@@QAEAAU0@PAUCounted_s0047_8930@@@Z  00478db0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/InteractionAgent.cpp  ?FUN_00478e00@D_00478e00@@QAEXHHH@Z  00478e00  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/InteractionAgent.cpp  ?FUN_0047ae60@D_0047ae60@@QAEXHHH@Z  0047ae60  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/InteractionAgent.cpp  ?DoAssignFromIterator@TransformVec@@QAEXPBUcSPTransform_s0047_b480@@0URandomAccessTag@@@Z  0047b480  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/InteractionAgent.cpp  ?QuickSortImpl@@YAXPAUSortKey@@0HUKeyLess@@@Z  0047b6d0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/InteractionAgent.cpp  ??0Obj8C@@QAE@ABU0@@Z  0047b950  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

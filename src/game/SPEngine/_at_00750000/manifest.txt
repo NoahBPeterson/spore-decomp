@@ -3,3 +3,5 @@
 ../src/game/SPEngine/_at_00750000.cpp  _FUN_00756790  00756790  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/_at_00750000.cpp  ?FUN_007564b0@X_7565a0@@QAE_NPAUcJobRef@@@Z  007564b0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/_at_00750000.cpp  ?AnyAnimating@cMultiBlender@@QAE_NXZ  0075a6e0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/_at_00750000.cpp  @FUN_0075a690@12  0075a690  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/_at_00750000.cpp  ?UpdateViaManager@@YA_NH@Z  0075d870  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include

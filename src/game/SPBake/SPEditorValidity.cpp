@@ -1984,33 +1984,59 @@ void FUN_004e9fc0(int modelType, Vec* out, int kind)
     }
 }
 
-// 0x004ea190: not byte-exact; the byte-exact version is the lifted one in match/slices/s004ea190/s004ea190.cpp
-void FUN_004ea190(int id, Vec* out, int flag)
+// ---- items of slice s004ea190 begin (lifted, byte-exact)
+struct C_004e19a0_s004ea190 { int FUN_004e19a0(unsigned int); };   // 0x004e19a0
+struct il2c_bfs_8_8_s004ea190 { unsigned int pad : 8; unsigned int f : 8; };
+__forceinline void il2c_bf_8_8_s004ea190(void* p, unsigned int x) { ((il2c_bfs_8_8_s004ea190*)p)->f = x; }
+struct il2c_bfs_16_8_s004ea190 { unsigned int pad : 16; unsigned int f : 8; };
+__forceinline void il2c_bf_16_8_s004ea190(void* p, unsigned int x) { ((il2c_bfs_16_8_s004ea190*)p)->f = x; }
+
+// @ 0x004ea190
+extern "C" void __cdecl FUN_004ea190(int a4, int a8, int a12)
 {
-    DeclareParam d;
-    switch (id) {
-    case 0xdfad9f51:
-        d.key = (int)0xc15cfa84;
-        d.a = 0;
-        d.b = (int)(0x40000000u | (0x61u << 16) | (0x60u << 8));
-        ((::TripleVector_004e19a0*)out)->push_back((*(Triple_004e19a0 const*)&(d)));
+    int v_l32_p;
+    int v_l28_g;
+    int v_l24;
+    int v_l20_q;
+    int v_l16_i;
+    int v_l12_40;
+    int v_l8;
+    int dead_0[2];
+    int v_l44;
+    int dead_1[6];
+    switch ((a4)) {
+    case -542269615:
+        v_l32_p = 0;
+        v_l32_p = v_l32_p & 1073741823 | 1073741824;
+        il2c_bf_16_8_s004ea190(&(v_l32_p), 97);
+        il2c_bf_8_8_s004ea190(&(v_l32_p), 96);
+        v_l16_i = -1050871164;
+        v_l12_40 = 0;
+        v_l8 = v_l32_p;
+        ((C_004e19a0_s004ea190*)a8)->FUN_004e19a0((unsigned int)(int)&v_l16_i);
         break;
-    case 0x372e2c04:
-    case 0x9ea3031a:
-    case 0xccc35c46:
-    case 0x4178b8e8:
-    case 0x65672ade:
-        d.key = 0xd05c53a3;
-        d.a = 0;
-        d.b = (int)(0x40000000u | (0x62u << 16) | (0x60u << 8));
-        ((::TripleVector_004e19a0*)out)->push_back((*(Triple_004e19a0 const*)&(d)));
-        ((::TripleVector_004e19a0*)out)->push_back((*(Triple_004e19a0 const*)&(g_15dacc8)));
-        ((::TripleVector_004e19a0*)out)->push_back((*(Triple_004e19a0 const*)&(g_15dabcc)));
-        if (flag != 0x5bf8f774)
-            FUN_004e9ca0(out);
-        break;
+    case -1633484006:
+    case -859612090:
+    case 925772804:
+    case 1098430696:
+    case 1701259998:
+        v_l44 = 0;
+        v_l44 = v_l44 & 1073741823 | 1073741824;
+        il2c_bf_16_8_s004ea190(&(v_l44), 98);
+        il2c_bf_8_8_s004ea190(&(v_l44), 96);
+        v_l28_g = -799255645;
+        v_l24 = 0;
+        v_l20_q = v_l44;
+        ((C_004e19a0_s004ea190*)a8)->FUN_004e19a0((unsigned int)(int)&v_l28_g);
+        ((C_004e19a0_s004ea190*)a8)->FUN_004e19a0((unsigned int)(int)&g_15dacc8);
+        ((C_004e19a0_s004ea190*)a8)->FUN_004e19a0((unsigned int)(int)&g_15dabcc);
+        if (a12 != 1543042932) {
+            FUN_004e9ca0((Vec*)a8);
+        }
     }
+    return;
 }
+// ---- items of slice s004ea190 end
 
 FlagWord FUN_004ea720(int p1, int p2);   // 0x004ea720
 struct SpecialListHolder {                  // AutoRefCountV<cVirtualRefCounted>: AddRef on construction, out-of-line release
@@ -2191,6 +2217,167 @@ void FUN_004ea920(int modelType, int instance, int param3)
     GetResourceMgr()->Write(v39.get(), 0, GetSaveArea(0x11ac19e), 0, 0);
     GetResourceMgr()->Write(p29.get(), 0, GetSaveArea(0x11ac19e), 0, 0);
 }
+
+// ---- supporting declarations for SP::EditorValidity::ReadKeysFromFile (0x004eb270)
+struct KeyVec_s004eb270 {
+    DeclareParam* mpBegin; DeclareParam* mpEnd; DeclareParam* mpCap; uint32_t alloc;
+    KeyVec_s004eb270(const Alloc&);                            // 0x00540470
+    ~KeyVec_s004eb270();                                       // 0x00540520
+};
+struct VecBase16_s004eb270 { Elem16* mpBegin; Elem16* mpEnd; Elem16* mpCap; uint32_t alloc; ~VecBase16_s004eb270(); };  // 0x00554b10
+struct Elem16Vec_s004eb270 : VecBase16_s004eb270 {            // eastl::vector<Elem16, sp_vector_allocator>
+    Elem16Vec_s004eb270(const Alloc&);                         // 0x00540470 (same code as KeyVec's)
+    ~Elem16Vec_s004eb270() { for (Elem16* p = mpBegin; p < mpEnd; ++p) { } }
+    void reserve(uint32_t n);                                  // 0x004f6630
+    void push_back(const Elem16& v);                           // 0x004fd5e0
+};
+
+extern "C" char g_13eb394[];                                   // 0x013eb394 base key-filter vtable
+extern "C" char g_13eb898[];                                   // 0x013eb898 StandardFileFilter vtable
+struct IKeyFilter_s004eb270 { void* vt; };
+struct StandardFileFilter_s004eb270 : IKeyFilter_s004eb270 {
+    uint32_t instanceID, groupID, typeID, groupMask;
+    StandardFileFilter_s004eb270(uint32_t i, uint32_t g, uint32_t t, uint32_t m)
+    {
+        vt = g_13eb394;
+        vt = g_13eb898;
+        instanceID = i; groupID = g; typeID = t; groupMask = m;
+    }
+    ~StandardFileFilter_s004eb270() { vt = g_13eb394; }
+};
+
+struct IResMgr_s004eb270 {                                     // slot 0x38 = GetRecordKeyList
+    virtual void s00(); virtual void s01(); virtual void s02(); virtual void s03();
+    virtual void s04(); virtual void s05(); virtual void s06(); virtual void s07();
+    virtual void s08(); virtual void s09(); virtual void s0a(); virtual void s0b();
+    virtual void s0c(); virtual void s0d();
+    virtual uint32_t GetRecordKeyList(KeyVec_s004eb270& dst, void* filter, void* pDbs);
+};
+IResMgr_s004eb270* FUN_0067dcd0();                             // GetManager, cdecl
+
+struct Property_s004eb270 {
+    void* mpData; uint32_t pad4; int mnItemCount; uint32_t padc; unsigned short mnFlags; unsigned short mnType;
+    int GetItemCount() { if (mnFlags & 0x30) return mnItemCount; if (mnType) return 1; return 0; }
+    void* GetValue() { if (mnFlags & 0x30) return mpData; if (mnType) return this; return 0; }
+    int* GetValueInt32();                                      // 0x004e41c0
+};
+
+struct PropList_s004eb270 {                                    // IRefCount + PropertyList vtable
+    virtual int AddRef(); virtual int Release();
+    virtual void s02(); virtual void s03(); virtual void s04(); virtual void s05(); virtual void s06();
+    virtual bool HasProperty(uint32_t id);                             // 0x1c
+    virtual bool GetPropertyAlt(uint32_t id, Property_s004eb270*& result);   // 0x20
+    virtual bool GetProperty(uint32_t id, Property_s004eb270*& result);      // 0x24
+};
+struct PropListPtr_s004eb270 {
+    PropList_s004eb270* mp;
+    PropList_s004eb270* operator->() const { return mp; }
+    PropListPtr_s004eb270* AsPPVoid();                         // 0x0041d870 (releases, returns this)
+    void** AsPPVoidParam() { return (void**)AsPPVoid(); }
+};
+struct IPropMgr_s004eb270 {                                    // slot 0x2c = GetPropertyList
+    virtual void s00(); virtual void s01(); virtual void s02(); virtual void s03();
+    virtual void s04(); virtual void s05(); virtual void s06(); virtual void s07();
+    virtual void s08(); virtual void s09(); virtual void s0a();
+    virtual bool GetPropertyList(uint32_t instanceID, uint32_t groupID, void** pDst);
+};
+IPropMgr_s004eb270* FUN_0067de30();                            // PropertyManager, cdecl
+struct PtrVec_s004eb270 { int* At(int i); };                   // 0x007db620
+PtrVec_s004eb270* FUN_0067dea0();                              // global table, cdecl
+
+union GroupBits_s004eb270 {                                    // 0x40 6b 7b <id>
+    struct { uint32_t b0 : 8; uint32_t b1 : 8; uint32_t b2 : 8; uint32_t b3 : 6; uint32_t b4 : 2; } f;
+    uint32_t v;
+};
+static inline uint32_t MakeGroup_s004eb270(uint32_t c2, uint32_t c1, uint32_t c0)
+{
+    GroupBits_s004eb270 g;
+    g.v = 0;
+    g.f.b4 = 1;
+    g.f.b2 = c2;
+    g.f.b1 = c1;
+    g.f.b0 = c0;
+    return g.v;
+}
+
+static inline int GetIntProp_s004eb270(PropList_s004eb270* pl, int dflt)
+{
+    Property_s004eb270* prop;
+    int r;
+    if (pl && pl->GetProperty(0x1b8716d6, prop))
+        r = *prop->GetValueInt32();
+    else
+        r = dflt;
+    return r;
+}
+
+// @ 0x004eb270
+namespace SP { namespace EditorValidity {
+void ReadKeysFromFile(uint32_t id, KeyVector& dst)
+{
+    Elem16Vec_s004eb270* out = (Elem16Vec_s004eb270*)&dst;
+    uint32_t len = MakeGroup_s004eb270(0x6b, 0x7b, id);
+
+    KeyVec_s004eb270 v33((Alloc()));
+    StandardFileFilter_s004eb270 n40(0xffffffff, len, 0xb1b104, 0xffffffff);
+    FUN_0067dcd0()->GetRecordKeyList(v33, &n40, 0);
+
+    for (uint32_t i = 0; i < (uint32_t)(v33.mpEnd - v33.mpBegin); ++i) {
+        PropListPtr_s004eb270 pl;
+        pl.mp = 0;
+        DeclareParam* k = &v33.mpBegin[i];
+        FUN_0067de30()->GetPropertyList(k->key, k->b, pl.AsPPVoidParam());
+        if (pl.mp) {
+            const uint32_t kKeysA = 0x53878d0;
+            const uint32_t kKeysB = 0x769eeee;
+            const uint32_t kExtraId = 0x1b8716d6;
+            (void)kExtraId;
+            int* pDef = FUN_0067dea0()->At(0);
+            int extra = pDef ? *pDef : 1;
+            extra = GetIntProp_s004eb270(pl.mp, extra);
+
+            if (pl->HasProperty(kKeysA)) {
+                Property_s004eb270* prop = 0;
+                pl->GetPropertyAlt(kKeysA, prop);
+                out->reserve(prop->GetItemCount());
+                int n = prop->GetItemCount();
+                for (int j = 0; j < n; ++j) {
+                    DeclareParam* e = (DeclareParam*)prop->GetValue() + j;
+                    Elem16 tmp;
+                    tmp.k.key = e->key; tmp.k.a = e->a; tmp.k.b = e->b;
+                    tmp.extra = extra;
+                    out->push_back(tmp);
+                }
+            }
+            if (pl->HasProperty(kKeysB)) {
+                Property_s004eb270* prop = 0;
+                pl->GetPropertyAlt(kKeysB, prop);
+                out->reserve(prop->GetItemCount());
+                int n = prop->GetItemCount();
+                for (int j = 0; j < n; ++j) {
+                    DeclareParam* e = (DeclareParam*)prop->GetValue() + j;
+                    uint32_t sub = e->b & 0xff;
+                    Elem16Vec_s004eb270 more((Alloc()));
+                    ReadKeysFromFile(sub, *(KeyVector*)&more);
+                    for (uint32_t m = 0; m < (uint32_t)(more.mpEnd - more.mpBegin); ++m) {
+                        const Elem16& cand = more.mpBegin[m];
+                        Elem16* it = out->mpBegin;
+                        Elem16* last = out->mpEnd;
+                        for (; it != last; ++it)
+                            if (*it == cand)
+                                break;
+                        Elem16* found = it;
+                        if (found == out->mpEnd)
+                            out->push_back(more.mpBegin[m]);
+                    }
+                }
+            }
+        }
+        if (pl.mp)
+            pl.mp->Release();
+    }
+}
+} }
 
 // @ 0x004eb930
 extern "C" bool FUN_004eb930(const DeclareParam& a, const DeclareParam& b) throw(...)

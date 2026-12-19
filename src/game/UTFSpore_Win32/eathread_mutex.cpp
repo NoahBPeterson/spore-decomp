@@ -402,6 +402,30 @@ int RWMutex::Lock(LockType lockType, unsigned const& timeout)
 }
 }}  // namespace EA::Thread
 
+// @ 0x00922480
+namespace EA { namespace Thread {
+int RWMutex::Unlock()
+{
+    Mutex_s0092_15c0* m = &mRWMutexData.mMutex;
+    int r;
+    m->Lock(g_rwTimeout);
+    if (mRWMutexData.mThreadIdWriter != 0) {
+        mRWMutexData.mThreadIdWriter = 0;
+    } else {
+        r = --mRWMutexData.mnReaders;
+        if (r > 0) { m->Unlock(); return r; }
+    }
+    if (mRWMutexData.mnWriteWaiters > 0) {
+        mRWMutexData.mWriteCondition.Signal(false);
+        m->Unlock();
+        return 0;
+    }
+    if (mRWMutexData.mnReadWaiters > 0) mRWMutexData.mReadCondition.Signal(true);
+    m->Unlock();
+    return 0;
+}
+}}  // namespace EA::Thread
+
 // @ 0x00922500
 namespace EA { namespace Thread {
 RWMutex::RWMutex(const RWMutexParameters* pParameters, bool bDefault)

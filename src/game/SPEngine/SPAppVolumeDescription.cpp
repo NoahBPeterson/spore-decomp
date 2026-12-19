@@ -252,6 +252,16 @@ extern "C" void* VolumeRead(int* reader)
   return v;
 }
 
+// @ 0x007ee6d0  copy six floats (user element-copy callback, thiscall ecx=dst)
+struct SixFloats {
+  float v[6];
+  SixFloats* Assign(const SixFloats* src);
+};
+SixFloats* SixFloats::Assign(const SixFloats* src) {
+  for (int i = 0; i < 6; ++i) v[i] = src->v[i];
+  return this;
+}
+
 // @ 0x007ee700
 void VolumeCmd::Alpha(EA::ArgScript::cArguments_s007e_e060* args)
 {

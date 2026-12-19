@@ -6644,6 +6644,24 @@ struct cSPCreatureBase_s00d8_96f0 {
 };
 // ---- items of slice s00d896f0 end
 
+// ---- items of slice s00aecf90 (service singleton) begin
+// The lazily created singleton behind 0x0167acf4 (a 4-byte object: just its vtable).
+struct Service_s00ae_d4d0 {
+    virtual void v00();
+};
+void* operator new(unsigned int size, const char* name, int flags, int debugFlags, int file, int line);  // 0x00f473a0
+inline void operator delete(void*, const char*, int, int, int, int) {}
+extern Service_s00ae_d4d0* g_pService_s00ae_d4d0;  // 0x0167acf4
+
+// @ 0x00aed4d0
+Service_s00ae_d4d0* GetService_s00ae_d4d0()
+{
+    if (g_pService_s00ae_d4d0 == 0)
+        g_pService_s00ae_d4d0 = new ("Simulator", 0, 0, 0, 0) Service_s00ae_d4d0;
+    return g_pService_s00ae_d4d0;
+}
+// ---- items of slice s00aecf90 (service singleton) end
+
 // @ 0x00aed700
 uint* __stdcall BuildPlanetFlags(uint* out, cEmpire* a, cEmpire* b, cPlanetRef* planet, cSPMission* mission)
 {
@@ -8025,16 +8043,38 @@ float __cdecl FUN_00d7b1a0(CB* cb)
 }
 }  // namespace SP
 
-// 0x00d7b290: not byte-exact; the byte-exact version is the lifted one in match/slices/s00d7b290/s00d7b290.cpp
-bool __cdecl FUN_00d7b290(void* a, CB* b)
+// @ 0x00d7b290
+struct C_00bc9b10_s00d7_b290 { int FUN_00bc9b10(); };
+struct C_00bc9b50_s00d7_b290 { int FUN_00bc9b50(); };
+struct C_00c04590_s00d7_b290 { int FUN_00c04590(); };
+bool __cdecl FUN_00d7b290(void* a4, void* a8)
 {
-  if (((Iter*)a)->AtBegin()) return false;
-  CB* c = (CB*)((Iter*)a)->Cur();
-  int d = (int)b->Get();
-  int e = (int)c->Get();
-  if (c->mpSpecies != b->mpSpecies) return false;
-  if (e != d) return false;
-  return true;
+  int t1002, t1003, t1006, t1008, t1011, t1012, t1013, t1014;
+  int t1017, t1018, t1019, t1022;
+  bool t1025, t1028;
+  t1002 = (int)(a4);
+  t1003 = (int)(t1002);
+  t1006 = (int)((C_00bc9b50_s00d7_b290*)(t1003))->FUN_00bc9b50();
+  if ((unsigned char)(t1006) == (unsigned char)0) {
+    t1008 = (int)(t1002);
+    t1011 = (int)((C_00bc9b10_s00d7_b290*)(t1008))->FUN_00bc9b10();
+    t1012 = (int)(a8);
+    t1013 = (int)(t1012);
+    t1014 = (int)(t1011);
+    t1017 = (int)((C_00c04590_s00d7_b290*)(t1013))->FUN_00c04590();
+    t1018 = (int)(t1014);
+    t1019 = (int)(t1017);
+    t1006 = (int)((C_00c04590_s00d7_b290*)(t1018))->FUN_00c04590();
+    t1022 = (int)(*(int*)((char*)(t1014) + 2848));
+    if (t1022 == (int)*(int*)((char*)(t1012) + 2848)) {
+      if (t1006 == t1019) {
+        t1025 = true;
+        return (bool)(t1025);
+      }
+    }
+  }
+  t1028 = false;
+  return (bool)(t1028);
 }
 
 // @ 0x00d7b2e0

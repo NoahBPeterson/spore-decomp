@@ -12,3 +12,4 @@
 ../src/game/SPGonzago/SPCommunity.cpp  ?InitCommunityAttributes@Simulator@@YAXXZ  013342f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCommunity.cpp  ?FUN_00c008c0@@YAXPAI@Z  00c008c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCommunity.cpp  ?FUN_00c00850@@YAPAUElem20@@PAU1@00@Z  00c00850  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCommunity.cpp  ?RebuildObstacles@ILaneObjectX_s00c014c0@@QAEXXZ  00c014c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

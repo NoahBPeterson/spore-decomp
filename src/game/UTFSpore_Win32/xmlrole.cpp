@@ -30,6 +30,11 @@ extern void __cdecl S_90be40();                 // 0x0090be40  entity2
 extern void __cdecl S_90c240();                 // 0x0090c240  internalSubset
 extern void __cdecl S_90c3d0();                 // 0x0090c3d0  externalSubset1
 extern void __cdecl S_90e31100();               // 0x00e31100  error (IWinProc::GetPriority)
+extern "C" void __cdecl FUN_0090aff0();         // 0x0090aff0  doctype5 (outside this file)
+extern "C" void __cdecl FUN_0090c1a0();         // 0x0090c1a0  element0 (outside this file)
+extern "C" unsigned char g_0143ad68[];          // "ATTLIST" 0x0143ad68
+extern "C" unsigned char g_0143ad80[];          // "ELEMENT" 0x0143ad80
+extern "C" unsigned char g_0143ad9c[];          // "ENTITY"  0x0143ad9c
 
 // ---- items of slice s0090b310 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern const wchar_t* const g_CDATA_kw[8];      // 0x0154dc1c
@@ -86,6 +91,47 @@ static int __cdecl common(int* p, int tok)
     return -1;
 }
 // ---- items of slice s0090b310 end
+
+// @ 0x0090b160
+int __cdecl declClose(int* p, int tok)
+{
+    switch (tok) {
+    case 0xf:
+        return p[2];
+    case 0x11:
+        *p = p[4] ? (int)&S_90c240 : (int)&S_90c3d0;
+        return p[2];
+    }
+    return common(p, tok);
+}
+
+// @ 0x0090b1c0
+int __cdecl entity6(int* p, int tok)
+{
+    switch (tok) {
+    case 0xf:
+        return 0xb;
+    case 0x12:
+        *p = (int)&declClose;
+        p[2] = 0xb;
+        return 0x10;
+    }
+    return common(p, tok);
+}
+
+// @ 0x0090b250
+int __cdecl notation3(int* p, int tok)
+{
+    switch (tok) {
+    case 0xf:
+        return 0x11;
+    case 0x1b:
+        *p = (int)&declClose;
+        p[2] = 0x11;
+        return 0x13;
+    }
+    return common(p, tok);
+}
 
 // @ 0x0090b310
 int __cdecl attlist8(int* p, int tok, int off, void* arg4, int* parser)
@@ -554,4 +600,77 @@ int __cdecl attlist0(int* p, int tok)
         return 0x3b;
     *p = (int)PARSER_ERR;
     return -1;
+}
+
+// @ 0x0090c240
+extern "C" int __cdecl FUN_0090c240(int a4, int a8, int a12, int a16, int a20)
+{
+    int t1054;
+    switch ((unsigned int)(((int)((int)(a8) + (int)4)))) {
+      case 0:
+      case 19:
+        return (int)(((int)((int)0)));
+      case 20:
+        if (((int)((int (__cdecl*)(int, int, int, int))(((int)(*(int*)((char*)((int)(a20)) + 28)))))((int)((int)(a20)), (int)(((int)((int)(a12) + ((int)(((int)(*(int*)((char*)((int)(a20)) + 68))) * (int)2))))), (int)((int)(a16)), (int)((int)g_0143ad9c))) != (int)0) {
+            *(int*)((char*)((int)(a4))) = (int)((int)&entity0);
+            return (int)(((int)((int)11)));
+        }
+        if (((int)((int (__cdecl*)(int, int, int, int))(((int)(*(int*)((char*)((int)(a20)) + 28)))))((int)((int)(a20)), (int)(((int)((int)(a12) + ((int)(((int)(*(int*)((char*)((int)(a20)) + 68))) * (int)2))))), (int)((int)(a16)), (int)((int)g_0143ad68))) != (int)0) {
+            *(int*)((char*)((int)(a4))) = (int)((int)&attlist0);
+            return (int)(((int)((int)33)));
+        }
+        if (((int)((int (__cdecl*)(int, int, int, int))(((int)(*(int*)((char*)((int)(a20)) + 28)))))((int)((int)(a20)), (int)(((int)((int)(a12) + ((int)(((int)(*(int*)((char*)((int)(a20)) + 68))) * (int)2))))), (int)((int)(a16)), (int)((int)g_0143ad80))) != (int)0) {
+            *(int*)((char*)((int)(a4))) = (int)((int)&FUN_0090c1a0);
+            return (int)(((int)((int)39)));
+        }
+        t1054 = (int)((int (__cdecl*)(int, int, int, int))(((int)(*(int*)((char*)((int)(a20)) + 28)))))((int)((int)(a20)), (int)(((int)((int)(a12) + ((int)(((int)(*(int*)((char*)((int)(a20)) + 68))) * (int)2))))), (int)((int)(a16)), (int)((int)kStr_NOTATION));
+        while (t1054 != (int)0) {
+            *(int*)((char*)((int)(a4))) = (int)((int)&notation0);
+            return (int)(((int)((int)17)));
+          case 15:
+            return (int)(((int)((int)55)));
+          case 17:
+            return (int)(((int)((int)56)));
+          case 32:
+            return (int)(((int)((int)60)));
+          case 30:
+            *(int*)((char*)((int)(a4))) = (int)((int)&FUN_0090aff0);
+            return (int)(((int)((int)3)));
+          case 1:
+          case 2:
+          case 3:
+          case 4:
+          case 5:
+          case 6:
+          case 7:
+          case 8:
+          case 9:
+          case 10:
+          case 11:
+          case 12:
+          case 13:
+          case 14:
+          case 16:
+          case 18:
+          case 21:
+          case 22:
+          case 23:
+          case 24:
+          case 25:
+          case 26:
+          case 27:
+          case 28:
+          case 29:
+          case 31:
+          default:
+            break;
+        }
+        if ((int)*(int*)((char*)((int)(a4)) + 16) == (int)0) {
+            if ((int)(a8) == (int)28) {
+                return (int)(((int)((int)(a8) + (int)31)));
+            }
+        }
+        *(int*)((char*)((int)(a4))) = (int)((int)&S_90e31100);
+        return (int)(((int)((int)(-1))));
+    }
 }

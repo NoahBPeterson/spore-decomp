@@ -19,6 +19,7 @@
 ../src/game/SPGonzago/SPAppModeSpace.cpp  ?StopEditorPlay@cAppModeSpace_s00fd_bd60@@QAEXXZ  00fdc490  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPAppModeSpace.cpp  ?erase@KeyList@@QAE?AUListIter@@U2@@Z  00fdc4b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPAppModeSpace.cpp  ?PlanetOnMouseDown@cAppModeSpace_s00fd_bd60@@QAEXXZ  00fdc9e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPAppModeSpace.cpp  @FUN_00fdc980@8  00fdc980  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPAppModeSpace.cpp  ?Shutdown@cAppModeSpace_s00fd_dba0@@QAE_NXZ  00fde180  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPAppModeSpace.cpp  ?OnPlanetRecordReady@cAppModeSpace_s00fd_eac0@SP@@QAEXXZ  00fdf5b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPAppModeSpace.cpp  ?FUN_00fdf9f0@cAppModeSpace_s00fd_f9f0@SP@@QAEXXZ  00fdf9f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

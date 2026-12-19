@@ -668,6 +668,14 @@ struct FixedPool0080 {
     void* mpNext;
     void* mpCapacity;
     unsigned mnNodeSize;
+    void init(void* mem, unsigned size, unsigned nodeSize, unsigned align, unsigned off);  // 0x00921260
+    void Setup(void* mem) {                // fixed_node_allocator constructor (inlined)
+        mpHead = 0;
+        init(mem, 0x600, 0xc, 4, 0);
+        mpNext = mem;
+        mpCapacity = (char*)mem + 0x600;
+        mnNodeSize = 0xc;
+    }
 };
 
 struct FixedList008097 {
@@ -2669,6 +2677,19 @@ extern "C" bool __cdecl VisitWindowTreeBreadthFirst(UIWindowInterface* root, boo
     }
     FixedListFreeNodes0080(&list);
     return true;
+}
+
+// @ 0x00809670
+void* __fastcall FixedListCtor00809670(FixedList008097* self)
+{
+    FixedPool0080 tmp;
+    tmp.Setup(self->mBuffer);
+    self->mpNext = 0;
+    self->mpPrev = 0;
+    self->mPool.Setup(tmp.mpHead);
+    self->mpNext = reinterpret_cast<TraverseNode*>(self);
+    self->mpPrev = reinterpret_cast<TraverseNode*>(self);
+    return self;
 }
 
 // @ 0x008098b0

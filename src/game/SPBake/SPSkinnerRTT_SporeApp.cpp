@@ -340,19 +340,33 @@ EmbeddedState* nSPSkinner::cRTTBuffer_s0052_88f0::PrepareState()
     return shaderState;
 }
 
-// 0x00529520: not byte-exact; the byte-exact version is the lifted one in match/slices/s00529520/s00529520.cpp
-uint32_t nSPSkinner::cRTTBuffer_s0052_88f0::ClampAndStream(uint32_t requested)
+// @ 0x00529520
+extern "C" unsigned char g_015dec08[];
+extern "C" void __cdecl FUN_004cdd70(...);
+extern "C" int __cdecl FUN_011fd790(...);
+extern "C" void __cdecl FUN_011fd7b0(...);
+struct C_005293a0 { int FUN_005293a0(); };
+#pragma pack(push, 1)
+struct Fr0_00529520 {
+    int dead0[2];
+    int v_l20;
+    int v_l16;
+    int v_l12;
+    int v_l8;
+};
+#pragma pack(pop)
+struct D_00529520 { int FUN_00529520(int a4); };
+int D_00529520::FUN_00529520(int a4)
 {
-    cRTTBuffer_s0052_88f0* self = this;
-    int st = (int)self->PrepareState();
-    uint32_t n = (uint32_t)RwStreamX((uint32_t)st);
-    n = n / 3;
-    uint32_t chosen = (n < requested) ? n : requested;
-    char local_8[4];
-    RwStreamY((uint32_t)st, local_8);
-    *(uint32_t*)0x015dec08 = chosen * 3;
-    LockVertexRange(chosen * 3, (VertexRange*)0x015dec08);
-    return chosen;
+    Fr0_00529520 fb;
+    fb.v_l12 = ((C_005293a0*)(int)this)->FUN_005293a0();
+    fb.v_l16 = (int)(unsigned int)((unsigned int)(int)FUN_011fd790((unsigned int)fb.v_l12) / (unsigned int)3);
+    fb.v_l20 = (int)(int)((unsigned int)fb.v_l16 < (unsigned int)a4 ? (int)&fb.v_l16 : (int)&a4);
+    *(int*)&a4 = (int)(int)*(int*)(char*)fb.v_l20;
+    FUN_011fd7b0((unsigned int)fb.v_l12, (unsigned int)(int)&fb.v_l8);
+    *(int*)g_015dec08 = a4 * 3;
+    FUN_004cdd70((unsigned int)(a4 * 3), (unsigned int)(int)g_015dec08);
+    return a4;
 }
 
 // @ 0x005295b0
@@ -427,25 +441,59 @@ void cQuadWriter::WriteQuadVerts(V2* a, V2* b, uint32_t param_3)
     reinterpret_cast<nSPSkinner::cRTTBuffer*>(this)->EndTriangles();
 }
 
-// 0x00529bf0: not byte-exact; the byte-exact version is the lifted one in match/slices/s00529bf0/s00529bf0.cpp
-void cRTTBuffer18::BeginDraw()
+// @ 0x00529bf0
+extern "C" unsigned char g_015dea58[];
+extern "C" unsigned char g_015dea5c[];
+extern "C" unsigned char g_015dea60[];
+extern "C" unsigned char g_015dea64[];
+extern "C" unsigned char g_015dea68[];
+extern "C" unsigned char g_016f8b00[];
+extern "C" unsigned char g_016f9218[];
+extern "C" unsigned char g_016f921c[];
+extern "C" unsigned char g_016f9238[];
+extern "C" unsigned char g_016f923c[];
+extern "C" unsigned char g_016f9244[];
+extern "C" unsigned char g_016fa38c[];
+extern "C" void __cdecl FUN_00529350(...);
+extern "C" void __cdecl FUN_011f1280(...);
+struct C_011f38e0 { void FUN_011f38e0(); };
+#pragma pack(push, 1)
+struct Fr0_00529bf0 {
+    int v_l8;
+};
+#pragma pack(pop)
+struct D_00529bf0 { void FUN_00529bf0(); };
+void D_00529bf0::FUN_00529bf0()
 {
-    DAT_016f9238 = DAT_015dea64;
-    if (DAT_015dea5c == 0)
-        DAT_016f923c = 8;
-    else
-        DAT_016f923c = 4;
-    g_renderStateDirty |= 0x18080;
-    DAT_016f9218 = DAT_015dea58;
-    SetRenderState(0xa8, DAT_015dea68);
-    gSkinnerRasterDelta = (DAT_015dea60 != 8) ? 1 : 0;
-    g_renderStateDirty |= 0x40100;
-    DAT_016f9244 = DAT_015dea60;
-    ActiveStateSetTexture(0, 0);
-    ActiveStateSetTexture(1, 0);
-    g_renderStateDirty |= 3;
-    FUN_011f38e0();
-    mCamera->m_raster[0] = 0;
+    Fr0_00529bf0 fb;
+    *(int*)g_016fa38c = *(int*)g_016fa38c | 32768;
+    *(int*)g_016f9238 = *(int*)g_015dea64;
+    *(int*)g_016fa38c = *(int*)g_016fa38c | 65536;
+    if (*(int*)g_015dea5c != 0) {
+        *(int*)g_016f923c = 4;
+    } else {
+        *(int*)g_016f923c = 8;
+    }
+    *(int*)g_016fa38c = *(int*)g_016fa38c | 128;
+    *(int*)g_016f9218 = *(int*)g_015dea58;
+    FUN_00529350((unsigned int)168, (unsigned int)*(int*)g_015dea68);
+    if (*(int*)g_015dea60 != 8) {
+        *(int*)g_016fa38c = *(int*)g_016fa38c | 256;
+        *(int*)g_016f921c = 1;
+    } else {
+        *(int*)g_016fa38c = *(int*)g_016fa38c | 256;
+        *(int*)g_016f921c = 0;
+    }
+    *(int*)g_016fa38c = *(int*)g_016fa38c | 262144;
+    *(int*)g_016f9244 = *(int*)g_015dea60;
+    FUN_011f1280((unsigned int)0, (unsigned int)0);
+    FUN_011f1280((unsigned int)1, (unsigned int)0);
+    *(int*)g_016f8b00 = *(int*)g_016f8b00 | 1;
+    *(int*)g_016f8b00 = *(int*)g_016f8b00 | 2;
+    ((C_011f38e0*)(int)*(int*)(char*)(int)this)->FUN_011f38e0();
+    fb.v_l8 = (int)(int)*(int*)(char*)(int)this;
+    *(int*)((char*)fb.v_l8 + 64) = 0;
+    return;
 }
 
 // globals this file uses, with the values the game starts with

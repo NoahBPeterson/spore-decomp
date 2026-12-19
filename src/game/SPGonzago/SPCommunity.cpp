@@ -536,6 +536,69 @@ struct Vec20 {
 };
 // ---- items of slice s00c01310 end
 
+// ---- items of slice s00c014c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
+struct Vec3_s00c014c0 { float x, y, z; };
+struct Vec4_s00c014c0 { float x, y, z, r; };
+struct cSphereObj_s00c014c0 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void v20(); virtual void v24(); virtual void v28();
+    virtual const Vec3_s00c014c0* GetPosition();   // +0x2c
+    virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c();
+    virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c();
+    virtual void v50(); virtual void v54(); virtual void v58(); virtual void v5c();
+    virtual void v60(); virtual void v64(); virtual void v68(); virtual void v6c();
+    virtual void v70();
+    virtual float GetRadius();                     // +0x74
+};
+struct SphereList_s00c014c0 { cSphereObj_s00c014c0** mpBegin; cSphereObj_s00c014c0** mpEnd; };
+struct cPlanetModel_s00c014c0 {
+    Vec3_s00c014c0* DirectionToSurfacePosition(Vec3_s00c014c0* out, const Vec3_s00c014c0* dir);   // 0x00b815a0 (ret 8)
+};
+extern "C" cPlanetModel_s00c014c0* __cdecl FUN_00b3d350();                    // 0x00b3d350 SP::PlanetModel()
+extern "C" const float g_13eeda0;                                            // 0x013eeda0 radius limit
+
+extern "C" Vec4_s00c014c0* __cdecl FUN_00705250(const Vec4_s00c014c0* first, const Vec4_s00c014c0* last, Vec4_s00c014c0* dst);   // 0x00705250 copy
+struct Vec4Array_s00c014c0 {
+    Vec4_s00c014c0* mpBegin;      // +0x3c of the owner
+    Vec4_s00c014c0* mpEnd;        // +0x40
+    Vec4_s00c014c0* mpCap;        // +0x44
+    void Reserve(unsigned int n);               // 0x00c00e90 (ret 4)
+    void insert(Vec4_s00c014c0* pos, const Vec4_s00c014c0* v);  // 0x00c67440 (ret 8)
+    void clear()
+    {
+        Vec4_s00c014c0* const first = mpBegin;
+        Vec4_s00c014c0* const last = mpEnd;
+        FUN_00705250(last, last, first);
+        mpEnd += -(last - first);
+    }
+    void push_back()
+    {
+        if (mpEnd < mpCap) {
+            mpEnd += 1;
+        } else {
+            Vec4_s00c014c0 junk;
+            insert(mpEnd, &junk);
+        }
+    }
+};
+struct ILaneObjectX_s00c014c0 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
+    virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c();
+    virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c();
+    virtual void v50(); virtual void v54(); virtual void v58(); virtual void v5c();
+    virtual void v60(); virtual void v64();
+    virtual SphereList_s00c014c0* GetSpheres();    // +0x68
+    char pad[0x3c - 4];
+    Vec4Array_s00c014c0 mObstacles;               // +0x3c
+    char pad2[0x6c - 0x48];
+    char mbDirty;                                 // +0x6c
+    void RebuildObstacles();
+};
+// ---- items of slice s00c014c0 end
+
 // ---- items of slice s013329c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 namespace eastl {
  struct string8_s0133_29c0; 
@@ -1121,6 +1184,32 @@ void Vec20::FUN_00c01310()
     Elem20_s00c0_1310* end = mpEnd;
     copy_Rec20((Rec20 const*)end, (Rec20 const*)end, (Rec20*)begin);
     mpEnd -= end - begin;
+}
+
+// @ 0x00c014c0 ?RebuildObstacles@ILaneObjectX@@QAEXXZ
+void ILaneObjectX_s00c014c0::RebuildObstacles()
+{
+    SphereList_s00c014c0* list = GetSpheres();
+    mbDirty = 0;
+    mObstacles.clear();
+    mObstacles.Reserve((unsigned int)(list->mpEnd - list->mpBegin));
+    FUN_00b3d350();
+    cSphereObj_s00c014c0** it = list->mpBegin;
+    cSphereObj_s00c014c0** const end = list->mpEnd;
+    if (it != end) {
+        float lim = g_13eeda0;
+        do {
+            cSphereObj_s00c014c0* o = *it;
+            mObstacles.push_back();
+            Vec4_s00c014c0* e = mObstacles.mpEnd - 1;
+            Vec3_s00c014c0 buf;
+            const Vec3_s00c014c0* d = FUN_00b3d350()->DirectionToSurfacePosition(&buf, o->GetPosition());
+            *(Vec3_s00c014c0*)e = *d;
+            float r = o->GetRadius();
+            const float* pick = (r > g_13eeda0) ? &lim : &r;
+            mObstacles.mpEnd[-1].r = *pick;
+        } while (++it != end);
+    }
 }
 
 // @ 0x00c01ce0

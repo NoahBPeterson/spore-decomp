@@ -61,3 +61,9 @@
 ../src/game/SPGonzago/_at_00bf0000.cpp  ?FillTreeItems@@YAXPAUTreeItemRecord@@0PBU1@@Z  00bf6e80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00bf0000.cpp  ??0StarTree@@QAE@XZ  00bf2c60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00bf0000.cpp  ??$WriteTree@U?$Map@IU?$TypedValue@U?$ValueType@$$BY02I@ContainerWriter@@@ContainerWriter@@@ContainerWriter@@@ContainerWriter@@YA_NPAUWriter@0@PBDPBUTree@0@@Z  00bf3d40  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/SPGonzago/_at_00bf0000.cpp  @FUN_00bf0330@12  00bf0330  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00bf0000.cpp  @FUN_00bf49e0_lift@12  00bf49e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00bf0000.cpp  ?CheckPlanet@PlanetChecker_s00bf5720@@QAE_NPAX@Z  00bf5720  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00bf0000.cpp  @FUN_00bf8710@8  00bf8710  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00bf0000.cpp  ?FUN_00bf9700@CivHelper_s00bf9300@@QAEPAUBits3_s00bf9300@@H@Z  00bf9700  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00bf0000.cpp  ?FUN_00bf9790@Civ_s00bf9300@@QAEXXZ  00bf9790  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

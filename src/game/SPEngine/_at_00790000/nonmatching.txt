@@ -20,3 +20,7 @@
 0079dce0 2736 complete cylinder triangle clipper (CylinderSlicer::Run; all-same copy, modes 0-3, all six split cases verified call-by-call against the asm; /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast): register allocation and tail merging differ flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 0079e950  2515  complete sphere/triangle clipper (all 4 mode cases + split cases); reg alloc and scheduling differ flags: /O2 /MD /Gy /EHsc /TP /arch:SSE
 0079f7b0  231  layout: R49 (2026-11-17): /GS- removes the cookie; fixed-vector local layout and inlined element copy differ (250 vs 276 bytes) | Earlier note: complete release-and-clear; fixed-vector local layout/EH frame differs; difftest WEAK (59.8% coverage: the original keeps an unreachable erase copy loop) after fixing the final erase (end -= (end-begin) elements, not end = begin; differs when end-begin is not a multiple of 8) flags: /O2 /MD /Gy /EHsc /TP
+0079a0d0 417 complete transform-combine with scalar-SSE product + rep movsd matrix copies; branch layout and register allocation differ flags: /O2 /MD /Gy /EHsc /TP /fp:fast /arch:SSE
+0079a4f0 0 other: moved from match/slices/s00799cc0/s00799cc0.cpp
+0079a710 0 regalloc: R49 (2026-11-17): copy ctor register roles and stack-slot src iterator after placement-new SplitVec8B ctor (5-arg FUN_00799290 with base=param_4); needs /GS-; tried placement new 
+0079ab90 104 (size 117 vs 118) SP::FUN_0079ab90 (factory dispatch on the first argument, then store the fourth at +8): regalloc: both subtract chains are the same (case 0/1 -> FUN_0079a630, case 2 -> 

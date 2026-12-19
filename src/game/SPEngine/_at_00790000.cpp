@@ -2810,6 +2810,406 @@ VCtor *VCtor::c4(const float *pSrc)
     return this;
 }
 
+// ---- items of slice s00799cc0 begin (TODO(rewrite): local stubs, replace by canonical classes)
+const char *const ALLOC_PATH =
+    "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h";
+extern float DAT_01634510;
+extern float DAT_01634514;
+extern float DAT_01634518;
+extern float DAT_01634650[9];
+extern int FUN_00f473a0(...);
+extern void FUN_00f47380(void *block);
+extern int FUN_011e0744(...);
+extern void __stdcall FUN_01023030(void *begin, void *end);
+extern void FUN_00799290(int **, int *, int *, int *);
+extern void FUN_007992e0(int *, int *, int *);
+extern int FUN_008def80(...);
+extern int FUN_0079a5a0(int, int);
+extern int FUN_0079a630(int, int);
+extern int V_13ef094;
+extern int V_140f580;
+extern int V_140f588;
+extern int V_140f58c;
+
+struct SplitSource {
+    unsigned int flags;
+    float    offset[3];
+    float    scale;
+    float    matrix[9];
+};
+struct SplitState {
+    unsigned int flags;
+    unsigned char orientFlags;
+    unsigned char pad05[3];
+    float    position[3];
+    float    scaleFactor;
+    float    matrix[9];
+    unsigned short mask;
+    unsigned short count;
+    float    outPosition[3];
+    float    outScale;
+    float    outMatrix[9];
+    SplitState * __thiscall combine(const SplitSource *src);
+};
+struct SplitElem20Vector {
+    void *mBegin;
+    void *mEnd;
+    void *mCapacityEnd;
+    void * __thiscall reserve(unsigned int count);
+};
+struct SplitElem8Vector {
+    void *mBegin;
+    void *mEnd;
+    void *mCapacityEnd;
+    void * __thiscall reserve(unsigned int count);
+};
+struct SharedObject {
+    void **mVtable;
+    int mRefCount;
+};
+struct SplitInner {
+    SharedObject *mOwner;
+    SharedObject *mList;
+    unsigned int pad08[4];
+    void *mBufferBegin;
+    void *mBufferEnd;
+    void *mBufferCapacityEnd;
+    unsigned int pad24[7];
+    void __thiscall destroy();
+};
+struct AtomicSharedObject {
+    virtual ~AtomicSharedObject();
+    long mRefCount;
+    __forceinline int Release() {
+        int count = _InterlockedDecrement(&mRefCount);
+        if (count == 0) {
+            _InterlockedExchange(&mRefCount, 1);
+            delete this;
+        }
+        return count;
+    }
+};
+struct SharedReference {
+    AtomicSharedObject* mpObject;
+    __forceinline ~SharedReference() {
+        if (mpObject)
+            mpObject->Release();
+    }
+};
+struct SplitRecordBuffer {
+    void* mBegin;
+    void* mEnd;
+    void* mCapacity;
+    void DestroyRange(void* first, void* last); // 0x01023030
+    __forceinline void destroy();
+};
+struct SplitRecord {
+    SharedReference mOwner;
+    SharedReference mResource;
+    SplitInner mInner;
+    SplitRecordBuffer mBuffer;
+    ~SplitRecord();
+};
+static __forceinline void ReleaseShared(SharedObject *object)
+{
+    if (object == 0) {
+        return;
+    }
+    int refs = object->mRefCount;
+    object->mRefCount = refs - 1;
+    if (refs == 1) {
+        object->mRefCount = 1;
+        ((void (__thiscall *)(SharedObject *, int))object->mVtable[0])(object, 1);
+    }
+}
+static __forceinline void FreeDebugBlock(void *block)
+{
+    if ((block != 0) && (((const int *)block)[-1] != 0)) {
+        FUN_00f47380(block);
+    }
+}
+struct Pair8_a9d0 { int mA, mB; };
+struct PairIter_a9d0 {
+    Pair8_a9d0* mpNode;
+    PairIter_a9d0() : mpNode(0) {}
+    explicit PairIter_a9d0(Pair8_a9d0* const& x) : mpNode(x) {}
+    Pair8_a9d0* base() const { return mpNode; }
+};
+struct false_type_a9d0 {};
+PairIter_a9d0 UninitializedCopyImpl_a9d0(PairIter_a9d0 first, PairIter_a9d0 last, PairIter_a9d0 dest, false_type_a9d0);  // 0x00799290
+__forceinline Pair8_a9d0* UninitializedCopyPtr_a9d0(Pair8_a9d0* first, Pair8_a9d0* last, Pair8_a9d0* dest)
+{
+    false_type_a9d0 tag;
+    const PairIter_a9d0 i(UninitializedCopyImpl_a9d0(PairIter_a9d0(first), PairIter_a9d0(last), PairIter_a9d0(dest), tag));
+    return i.base();
+}
+struct VecBase_a9d0 {
+    Pair8_a9d0* mpBegin;
+    Pair8_a9d0* mpEnd;
+    Pair8_a9d0* mpCapacity;
+    int mAllocator[2];
+    __forceinline VecBase_a9d0(unsigned n)
+    {
+        mpBegin = n ? (Pair8_a9d0*)FUN_00f473a0(n * 8, "Graphics", 0, 0, ALLOC_PATH, 0xd1) : 0;
+        mpEnd = mpBegin;
+        mpCapacity = mpBegin + n;
+    }
+};
+struct Vec_a9d0 : VecBase_a9d0 {
+    __forceinline Vec_a9d0(const Vec_a9d0& x) : VecBase_a9d0((unsigned)(x.mpEnd - x.mpBegin))
+    {
+        mpEnd = UninitializedCopyPtr_a9d0(x.mpBegin, x.mpEnd, mpBegin);
+    }
+};
+struct VecIter_a9d0 {
+    Vec_a9d0* mpNode;
+    Vec_a9d0& operator*() const { return *mpNode; }
+    VecIter_a9d0& operator++() { ++mpNode; return *this; }
+};
+// ---- items of slice s00799cc0 end
+
+// @ 0x0079a0d0
+SplitState *SplitState::combine(const SplitSource *src)
+{
+    const float *mat = matrix;
+    const float *srcMat = src->matrix;
+    float product[9];
+    int i;
+    for (i = 0; i != 9; i = i + 1) {
+        outMatrix[i] = DAT_01634650[i];
+    }
+    outScale = 1.0f;
+    outPosition[0] = DAT_01634510;
+    outPosition[1] = DAT_01634514;
+    outPosition[2] = DAT_01634518;
+    count = 0;
+    mask = 0;
+    outScale = src->scale;
+    count = count + 1;
+    if ((flags & 1) != 0) {
+        outScale = scaleFactor * outScale;
+        mask = mask | 1;
+        count = count + 1;
+    }
+    if ((orientFlags & 4) != 0) {
+        outPosition[0] = position[0];
+        outPosition[1] = position[1];
+        outPosition[2] = position[2];
+        mask = mask | 4;
+        count = count + 1;
+    }
+    if (((flags & 2) != 0) && ((src->flags & 4) != 0)) {
+        outPosition[0] = outPosition[0] + src->offset[0];
+        outPosition[1] = src->offset[1] + outPosition[1];
+        outPosition[2] = src->offset[2] + outPosition[2];
+        mask = mask | 4;
+        count = count + 1;
+    }
+    if ((orientFlags & 2) == 0) {
+        if ((src->flags & 2) == 0) {
+            return this;
+        }
+        mat = srcMat;
+    } else if ((src->flags & 2) == 0) {
+        mat = matrix;
+    } else {
+        // retail multiplies with scalar SSE: (a0*b0 + a1*b1) + a2*b2, so the rounding of the
+        // source's per-column products is reproduced only with the _mm_*_ss intrinsics.
+        for (i = 0; i != 3; i = i + 1) {
+            __m128 c0 = _mm_set_ss(srcMat[i]);
+            __m128 c1 = _mm_set_ss(srcMat[3 + i]);
+            __m128 c2 = _mm_set_ss(srcMat[6 + i]);
+            for (int row = 0; row != 3; row = row + 1) {
+                __m128 p = _mm_mul_ss(c0, _mm_set_ss(matrix[row * 3]));
+                p = _mm_add_ss(p, _mm_mul_ss(c1, _mm_set_ss(matrix[row * 3 + 1])));
+                p = _mm_add_ss(p, _mm_mul_ss(c2, _mm_set_ss(matrix[row * 3 + 2])));
+                product[row * 3 + i] = _mm_cvtss_f32(p);
+            }
+        }
+        mat = product;
+    }
+    for (i = 0; i != 9; i = i + 1) {
+        outMatrix[i] = mat[i];
+    }
+    mask = mask | 2;
+    count = count + 1;
+    return this;
+}
+
+// @ 0x0079a4f0
+void *SplitElem20Vector::reserve(unsigned int count)
+{
+    unsigned int capacity = (unsigned int)(((char *)mCapacityEnd - (char *)mBegin) / 20);
+    if (capacity >= count) {
+        return (void *)capacity;
+    }
+    char *fresh = 0;
+    if (count != 0) {
+        fresh = (char *)FUN_00f473a0(count * 20, "Graphics", 0, 0, ALLOC_PATH, 0xd1);
+    }
+    FUN_011e0744(fresh, mBegin, (int)((char *)mEnd - (char *)mBegin));
+    // retail re-reads the storage after the copy: a source pointer that aliases the vector
+    // itself makes the copy move the object, not just its elements
+    FreeDebugBlock(mBegin);
+    unsigned int used = (unsigned int)(((char *)mEnd - (char *)mBegin) / 20);
+    mBegin = fresh;
+    mEnd = fresh + used * 20;
+    mCapacityEnd = fresh + count * 20;
+    return mCapacityEnd;
+}
+
+// @ 0x0079a710
+int *FUN_0079a710(int *param_1, int *param_2, int *param_3, int param_4)
+{
+    int *piVar1;
+    *param_1 = param_4;
+    for (; param_2 != param_3; param_2 = param_2 + 5) {
+        piVar1 = (int *)*param_1;
+        if (piVar1 != 0) {
+            int iVar3 = (param_2[1] - *param_2) >> 3;
+            int iVar2;
+            if (iVar3 == 0) iVar2 = 0;
+            else iVar2 = FUN_00f473a0(iVar3 * 8, "Graphics", 0, 0, ALLOC_PATH, 0xd1);
+            *piVar1 = iVar2;
+            piVar1[1] = iVar2;
+            piVar1[2] = iVar2 + iVar3 * 8;
+            int local_18 = 0;
+            FUN_00799290((int **)&local_18, (int *)*param_2, (int *)param_2[1], (int *)iVar2);
+            piVar1[1] = local_18;
+        }
+        *param_1 = *param_1 + 0x14;
+    }
+    return param_1;
+}
+
+// @ 0x0079a9d0  (eastl::uninitialized_fill_n of vector copies)
+void FUN_0079a9d0(VecIter_a9d0 first, unsigned n, const Vec_a9d0& value)
+{
+    VecIter_a9d0 currentDest(first);
+    for (; n > 0; --n, ++currentDest)
+        ::new((void*)&*currentDest) Vec_a9d0(value);
+}
+
+// @ 0x0079ab90
+void FUN_0079ab90(int param_1, int param_2, int param_3, int param_4)
+{
+    int iVar1;
+    iVar1 = 0;
+    switch (param_1 - iVar1) {
+    case 0:
+        iVar1 = FUN_0079a630(param_2, param_3);
+        break;
+    case 1:
+        iVar1 = FUN_0079a630(param_2, param_3);
+        switch (param_2) {
+        case 0:
+            *(int *)(iVar1 + 0x1c) = 0;
+            break;
+        case 1:
+            *(int *)(iVar1 + 0x1c) = 0;
+            break;
+        case 2:
+            *(int *)(iVar1 + 0x28) = 0;
+            break;
+        }
+        break;
+    case 2:
+        iVar1 = FUN_0079a5a0(param_2, param_3);
+        break;
+    default:
+        break;
+    }
+    if (iVar1 != 0) {
+        *(int *)(iVar1 + 8) = param_4;
+    }
+    return;
+}
+
+// @ 0x0079ac10
+int *FUN_0079ac10(int param_1, int param_2)
+{
+    int *puVar1 = (int *)FUN_00f473a0(0x28, "Graphics", 0, 0, 0, 0);
+    if (puVar1 != 0) {
+        *(volatile int *)&puVar1[1] = (int)&V_13ef094;
+        puVar1[2] = 0;
+        puVar1[0] = (int)&V_140f58c;
+        puVar1[1] = (int)&V_140f588;
+        puVar1[3] = param_1;
+        if (param_1 != 0) {
+            *(int *)(param_1 + 4) = *(int *)(param_1 + 4) + 1;
+        }
+        puVar1[4] = 0;
+        puVar1[5] = 0;
+        puVar1[6] = 0;
+        puVar1[9] = param_2;
+        if (param_2 != 0) {
+            *(int *)(param_2 + 4) = *(int *)(param_2 + 4) + 1;
+        }
+        return puVar1;
+    }
+    return 0;
+}
+
+void SplitInner::destroy()
+{
+    SplitInner *const self = this;
+    FUN_01023030(mBufferBegin, mBufferEnd);
+    FreeDebugBlock(mBufferBegin);
+    FreeDebugBlock(mList);
+    ReleaseShared(mOwner);
+    (void)self;
+}
+
+// @ 0x0079ae60
+int __stdcall FUN_0079ae60(int param_1, void *param_2, int param_3)
+{
+    int _Dst;
+    if (param_1 != 0) {
+        _Dst = FUN_00f473a0(param_1 * 2, "Graphics", 0, 0, ALLOC_PATH, 0xd1);
+    } else {
+        _Dst = 0;
+    }
+    FUN_011e0744(_Dst, param_2, param_3 - (int)param_2);
+    return _Dst;
+}
+
+__forceinline void SplitRecordBuffer::destroy()
+{
+    DestroyRange(mBegin, mEnd);
+    FreeDebugBlock(mBegin);
+}
+
+// @ 0x0079aeb0
+SplitRecord::~SplitRecord()
+{
+    mBuffer.destroy();
+    mInner.destroy();
+}
+
+// @ 0x0079af80
+void *SplitElem8Vector::reserve(unsigned int count)
+{
+    // retail shifts the byte difference (8-byte elements) instead of dividing, so a garbage
+    // storage range (capacity end below begin) rounds towards -inf
+    unsigned int capacity = (unsigned int)((int)((char *)mCapacityEnd - (char *)mBegin) >> 3);
+    if (count <= capacity) {
+        return (void *)count;
+    }
+    char *fresh = count != 0 ? (char *)FUN_00f473a0(count * 8, "Graphics", 0, 0, ALLOC_PATH, 0xd1) : 0;
+    char *end = (char *)mEnd;
+    char *begin = (char *)mBegin;
+    FUN_007992e0((int *)begin, (int *)end, (int *)fresh);
+    FUN_008def80(begin, end, fresh);
+    // retail re-reads the storage after the copy: a source pointer that aliases the vector
+    // itself makes the copy move the object, not just its elements
+    FreeDebugBlock(mBegin);
+    unsigned int used = (unsigned int)((int)((char *)mEnd - (char *)mBegin) >> 3);
+    mBegin = fresh;
+    mEnd = fresh + used * 8;
+    mCapacityEnd = fresh + count * 8;
+    return mEnd;                // retail leaves the new end pointer in eax on this path
+}
+
 // 0x0079a710 as eastl declares it: uninitialized_copy_impl(generic_iterator first, last, result, tag), returning
 // a generic_iterator through a hidden slot; the empty tag struct goes by value.
 struct RecTag_79b020 {};

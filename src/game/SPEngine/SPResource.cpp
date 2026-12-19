@@ -464,19 +464,30 @@ ResNode_6ac3c0* ResNodeList_6ac3c0::DoCreateNode(const ResNodeRef_6ac3c0& value)
     return n;
 }
 
-// 0x006ac440: not byte-exact; the byte-exact version is the lifted one in match/slices/s006ac440/s006ac440.cpp
-uint32_t* FUN_006ac440(uint32_t* dst, uint32_t count, const uint32_t* src)
+// @ 0x006ac440
+extern "C" int __cdecl FUN_006ac440(int a4, int a8, int a12)
 {
-    uint32_t* p = dst;
-    while (count != 0) {
-        if (p) {
-            p[0] = src[0];
-            p[1] = src[1];
-        }
-        p += 2;
-        --count;
+    int t1000;
+    int t1001;
+    int t1002;
+    int t1004;
+    int t1005;
+    t1000 = (int)((int)(a8));
+    t1001 = (int)((int)(a4));
+    if ((unsigned int)(t1000) > (unsigned int)0) {
+        t1002 = (int)((int)(a12));
+        do {
+            if (t1001 != (int)0) {
+                t1004 = (int)(*(int*)((char*)(t1002)));
+                *(int*)((char*)(t1001)) = (int)(t1004);
+                t1005 = (int)(*(int*)((char*)(t1002) + 4));
+                *(int*)((char*)(t1001) + 4) = (int)(t1005);
+            }
+            t1000 = (int)(t1000 - (int)1);
+            t1001 = (int)(t1001 + (int)8);
+        } while ((unsigned int)(t1000) > (unsigned int)0);
     }
-    return p;
+    return (int)(t1001);
 }
 
 // @ 0x006ac470
