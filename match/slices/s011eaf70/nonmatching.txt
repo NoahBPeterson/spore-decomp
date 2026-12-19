@@ -6,7 +6,6 @@
 # to get `call dword ptr [IAT]`, StaticAtomMembers::Fixup as a __thiscall member (the FUN_011eb060
 # raw-pointer reload shape) and a 64-bit return for GetFileSize.
 # va  diff-bytes  reason
-011eaf70  181  complete arena accumulate-all (walk block list, FUN_011eabe0 reserve, FUN_011eaf10 per-resource fixup, 8-dword descriptor through vtable[1]); register scheduling and the descriptor frame differ [equiv UNSUPPORTED: 0/400 valid, faults on unmodelled arena structures]
 011eb1d0  258  complete arena grow (count clamp through fild/fadd/double/compare, vtable[1] realloc, 8-byte element copy); x87 clamp form not re-emitted [equiv UNSUPPORTED: ecx receiver, LTCG register ABI]
 011eb2f0  263  complete arena grow, 0x18-byte elements; same x87 clamp differences [equiv UNSUPPORTED: ecx receiver, LTCG register ABI]
 011eb410   77  complete rw::core::arena::DynamicArenaSubreferencesData ctor (clears both 8-dword sub-tables, pre-grows via 011eb1d0/011eb2f0); modelled as the __thiscall member RwArenaSubrefsData::ctor [equiv UNSUPPORTED: 0/400 valid, faults reading the synthetic container]

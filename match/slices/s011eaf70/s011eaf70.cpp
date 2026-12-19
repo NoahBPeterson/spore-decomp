@@ -192,37 +192,37 @@ struct Win32FindDataA { unsigned int m_raw[0x50]; };
 // 011eaf70: arena accumulate-all -- sizes the table, asks the singleton for a block
 // (vtable[1]), initialises it and fixes up every resource of the table.
 // ---------------------------------------------------------------------------------------------------------
+struct ArenaSizeAlign
+{
+	unsigned int mnSize;         // +0x00
+	unsigned int mnAlign;        // +0x04
+	ArenaSizeAlign() : mnSize(0), mnAlign(1) {}
+	ArenaSizeAlign(unsigned int nSize, unsigned int nAlign) : mnSize(nSize), mnAlign(nAlign) {}
+};
+
+// Four size/alignment pairs, one per kind of memory.
+struct ArenaDescriptor
+{
+	ArenaSizeAlign mSlots[4];
+	ArenaDescriptor() {}
+	ArenaDescriptor(const ArenaSizeAlign& first) { mSlots[0] = first; }
+};
+
 // @ 0x11eaf70
-void FUN_011eaf70(void* out, RwArenaTableRef* table, RwArenaSingleton* singleton, unsigned int* requests)
+ArenaAllocResult FUN_011eaf70(RwArenaTableRef* table, RwArenaSingleton* singleton, ArenaDescriptor* requests)
 {
 	unsigned int  count = (unsigned int)table->SumCount();
-	int           base  = table->SumBytes();
-
-	unsigned int  desc[8];
-	desc[0] = (unsigned int)(base + 0x1c + (count & 0xffff) * 6);
-	desc[1] = 1;
-	desc[2] = 0;
-	desc[3] = 1;
-	desc[4] = 0;
-	desc[5] = 1;
-	desc[6] = 0;
-	desc[7] = 1;
-	for (int i = 0; i < 8; ++i)
-		requests[i] = desc[i];
+	unsigned int  size  = table->SumBytes() + 0x1c + (unsigned short)count * 6;
+	*requests = ArenaDescriptor(ArenaSizeAlign(size, 1));
 
 	ArenaAllocResult header;
-	singleton->Allocate(&header, requests, 0);
+	singleton->Allocate(&header, (unsigned int*)requests, 0);
 
-	header.mpBlock->Init((char*)header.mpBlock + 4, (int)desc[0] - 4, (int)count);
-
+	ArenaBlock* block = header.mpBlock;
+	block->Init((char*)block + 4, (int)size - 4, (int)count);
 	for (unsigned int i = 0; i < table->mCount; ++i)
-		table->mpItems[i]->Fixup(header.mpBlock);
-
-	unsigned int* dst = (unsigned int*)out;
-	dst[0] = (unsigned int)header.mpBlock;
-	dst[1] = header.m1;
-	dst[2] = header.m2;
-	dst[3] = header.m3;
+		table->mpItems[i]->Fixup(block);
+	return header;
 }
 
 // ---------------------------------------------------------------------------------------------------------

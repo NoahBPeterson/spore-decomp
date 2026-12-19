@@ -18,3 +18,4 @@ slices/s011eaf70/s011eaf70.cpp  ?FUN_011ebd80@@YGXPAPAX@Z  011ebd80  /O2 /MD /Gy
 slices/s011eaf70/s011eaf70.cpp  ?FUN_011ebdc0@@YGDPAPAX@Z  011ebdc0  /vc71 /O2 /MD /Gy /TP
 slices/s011eaf70/s011eaf70.cpp  ?FUN_011eb5a0@@YA?AUTotals_s011eb5a0@@PBUSection_s011eb5a0@@0@Z  011eb5a0  /vc71 /O2 /MD /Gy /TP
 slices/s011eaf70/s011eaf70.cpp  ?FUN_011eb790@@YA?AUTotals_s011eb790@@PBUSection_s011eb790@@0@Z  011eb790  /vc71 /O2 /MD /Gy /TP
+slices/s011eaf70/s011eaf70.cpp  ?FUN_011eaf70@@YA?AUArenaAllocResult@@PAURwArenaTableRef@@PAURwArenaSingleton@@PAUArenaDescriptor@@@Z  011eaf70  /O2 /MD /Gy /EHsc /TP /vc71
