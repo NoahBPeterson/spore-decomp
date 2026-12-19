@@ -940,38 +940,51 @@ void SPNameFromKeyA(const ResKey* key, void* out, const char* name)
         Str_Format(out, "%hs_%hs", name, *(char**)out);
 }
 
-// @ 0x0068d480
-void PackStr::reserve(unsigned n)
-{
-    // eastl::string::reserve(n).
-    PackStr* self = this;
-    if (n != 0xffffffffu && (unsigned)((self->mpEnd - self->mpBegin) >> 1) < n) {
-        const unsigned newBytes = n * 2;
-        char* dst = (char*)operator new[](newBytes, "App", 0, 0,
-                                      "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\"
-                                      "SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\"
-                                      "EASTL/allocator.h",
-                                      0xd1);
-        const unsigned oldBytes = (unsigned)((self->mpEnd - self->mpBegin) >> 1) * 2;
-        memcpy(dst, self->mpBegin, oldBytes);
-        char* newEnd = dst + oldBytes;
-        *(unsigned short*)newEnd = 0;
-        char* old = self->mpBegin;
-        if ((unsigned)(self->mpCapacity - old) > 2 && old != 0 && old != (char*)self->mEmptyRef)
-            operator delete[](old);
-        self->mpBegin = dst;
-        self->mpCapacity = dst + newBytes;
-        self->mpEnd = newEnd;
-        return;
+extern "C++" __declspec(nothrow) void __cdecl FreeText_0068d480(void* memory);   // 0x00f47380
+struct PackText_0068d480 {
+    wchar_t* mpBegin;
+    wchar_t* mpEnd;
+    wchar_t* mpCapacity;
+    int mAllocator;
+    wchar_t* mpBuffer;   // +0x10
+    PackText_0068d480(const PackText_0068d480& other);   // 0x0068cf00
+    ~PackText_0068d480() { DeallocateSelf(); }
+    unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
+    void DeallocateSelf()
+    {
+        if ((mpCapacity - mpBegin) > 1 && mpBegin && mpBegin != mpBuffer)
+            FreeText_0068d480(mpBegin);
     }
-    PackStr tmp;
-    if (n < (unsigned)((self->mpEnd - self->mpBegin) >> 1))
-        ((PackStrOps*)self)->Erase(n);
-    ((PackStrOps*)&tmp)->Ctor(self);
-    self->Swap(tmp);
-    char* b = tmp.mpBegin;
-    if ((unsigned)((char*)tmp.mpCapacity - b) > 2 && b != 0 && b != (char*)tmp.mEmptyRef)
-        operator delete[](b);
+    static wchar_t* Allocate(unsigned count)
+    {
+        return (wchar_t*)operator new[](count * sizeof(wchar_t), "App", 0, 0, "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
+    }
+    void resize(unsigned count);   // 0x0068cbb0
+    void swap(PackText_0068d480& other);   // 0x0068d1c0
+    void reserve(unsigned count);
+};
+static inline wchar_t* CopyText_0068d480(const wchar_t* first, const wchar_t* last, wchar_t* dest)
+{
+    memcpy(dest, first, (size_t)(last - first) * sizeof(wchar_t));
+    return dest + (last - first);
+}
+// @ 0x0068d480
+void PackText_0068d480::reserve(unsigned count)
+{
+    if (count == 0xffffffffu || count <= size()) {
+        if (count < size())
+            resize(count);
+        PackText_0068d480 copy(*this);
+        swap(copy);
+    } else {
+        wchar_t* const items = Allocate(count);
+        wchar_t* const end = CopyText_0068d480(mpBegin, mpEnd, items);
+        *end = 0;
+        DeallocateSelf();
+        mpBegin = items;
+        mpEnd = end;
+        mpCapacity = items + count;
+    }
 }
 
 // @ 0x0068d5a0
