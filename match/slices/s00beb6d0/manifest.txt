@@ -12,3 +12,4 @@ slices/s00beb6d0/s00beb6d0.cpp  ?FUN_00bec060@cCityWalls@@QAEXXZ  00bec060  /O2 
 slices/s00beb6d0/s00beb6d0.cpp  ?PointInsideWall@cCityWalls@@QAEIABUVector3@@@Z  00bec0f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 slices/s00beb6d0/s00beb6d0.cpp  ?PointInsideInnerWall@cCityWalls@@QAEIABUVector3@@@Z  00bec140  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 slices/s00beb6d0/s00beb6d0.cpp  ?GetCenter@cCityWalls@@QAE?AUVector3@@XZ  00bec190  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
+slices/s00beb6d0/s00beb6d0.cpp  ?Read@Territory@port_00bebf50@@QAE_NPAUSerializerStream@2@@Z  00bebf50  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
