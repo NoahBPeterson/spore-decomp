@@ -376,40 +376,69 @@ hkBool hkGeomConvexHullBuilder::buildPlaneEquations(const hkGeomConvexHullTolera
 // ---------------------------------------------------------------------------
 // 0x0111A0F0 -- removeUnusedVertices
 // ---------------------------------------------------------------------------
+template <class T>
+class hkLocalArray
+{
+public:
+	T*  m_data;
+	int m_size;
+	int m_capacityAndFlags;
+	T*  m_localMemory;
+
+	__forceinline hkLocalArray(int size)
+	{
+		m_localMemory = (T*)hkThreadMemory::getInstance().allocateStack(size * (int)sizeof(T));
+		m_data = m_localMemory;
+		m_capacityAndFlags = size | (int)0x80000000;
+	}
+	__forceinline ~hkLocalArray()
+	{
+		hkThreadMemory::getInstance().deallocateStack(m_localMemory);
+		if ((m_capacityAndFlags & 0x80000000) == 0)
+			hkThreadMemory::getInstance().deallocateChunk(m_data, (m_capacityAndFlags & 0x3FFFFFFF) * (int)sizeof(T), HK_MEMORY_CLASS_ARRAY);
+	}
+	__forceinline T& operator[](int i) { return m_data[i]; }
+};
+
+static __forceinline void CopyVertex(const hkVector4& in, hkVector4& out)
+{
+	out.x = in.x;
+	out.y = in.y;
+	out.z = in.z;
+	out.w = in.w;
+}
+
 // @ 0x0111a0f0
 void hkGeomConvexHullBuilder::removeUnusedVertices(hkGeomHull& hull, hkArray<hkVector4>& usedVertices)
 {
-	int i;
-	for (i = 0; i < hull.m_edges.m_size; i++)
-		usedVertices.m_data[hull.m_edges.m_data[i].m_vertex].w = 1073741824.0f;
+	for (int i = 0; i < hull.m_edges.m_size; i++)
+		usedVertices[hull.m_edges[i].m_vertex].w = 2.0f;
 
-	int* used = (int*)hkThreadMemory::getInstance().allocateStack(usedVertices.m_size * 4 + 16);
-
+	{
+		hkLocalArray<int> remap(usedVertices.m_size);
 	int numUsed = 0;
 	for (int j = 0; j < usedVertices.m_size; j++)
 	{
-		if (usedVertices.m_data[j].w == 1073741824.0f)
+		const hkVector4& vertex = usedVertices[j];
+		if (*(const int*)&vertex.w == 0x40000000)
 		{
-			usedVertices.m_data[numUsed] = usedVertices.m_data[j];
-			used[j] = numUsed;
-			numUsed++;
+			CopyVertex(vertex, usedVertices[numUsed]);
+			remap[j] = numUsed++;
 		}
 		else
 		{
-			used[j] = -1;
+			remap[j] = -1;
 		}
 	}
-
-	usedVertices.reserveFor(numUsed);
-	usedVertices.m_size = numUsed;
-
+	usedVertices.setSize(numUsed);
 	for (int k = 0; k < hull.m_edges.m_size; k++)
-		hull.m_edges.m_data[k].m_vertex = (uint16_t)used[hull.m_edges.m_data[k].m_vertex];
-
-	hkThreadMemory::getInstance().deallocateStack(used);
-
+	{
+		hkGeomEdge& edge = hull.m_edges[k];
+		edge.m_vertex = (uint16_t)remap[edge.m_vertex];
+	}
+	}
 	for (int m = 0; m < hull.m_edges.m_size; m++)
-		usedVertices.m_data[hull.m_edges.m_data[m].m_vertex].w = 0.0f;
+		usedVertices[hull.m_edges[m].m_vertex].w = 0.0f;
 }
 
 // ---------------------------------------------------------------------------
