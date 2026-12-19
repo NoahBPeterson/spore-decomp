@@ -24,3 +24,4 @@
 ../src/game/UTFSpore_Win32/Document.cpp  ?EqAttr@@YA_NPAXHPB_W@Z  008e2580  /O2 /MD /Gy /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/Document.cpp  ?FetchResourcesImpl@DocumentExt@@QAEXPAX0@Z  008e3380  /O2 /MD /Gy /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/Document.cpp  ?LoadResource@DocumentExt@@QAEXHHPAX_NH@Z  008e3100  /O2 /MD /Gy /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/Document.cpp  ??0Element_008e4940@@QAE@PAXPBG@Z  008e4940  /O2 /MD /Gy /TP /GS- /arch:SSE /GR- /fp:fast /Isrc/game/include
