@@ -240,36 +240,6 @@ bool PhotoBrowser::FUN_00631810(void* hdr, unsigned int u, int kind, WStr16 s) {
   return result;
 }
 
-// @ 0x00631a10
-bool PhotoBrowser::FUN_00631a10(cPlayModePhoto* p) {
-  cPlayModePhoto** end = loadedEnd;
-  if (loadedBegin != end) {
-    for (cPlayModePhoto** it = loadedBegin; it != end; ++it) {
-      cPlayModePhoto* q = *it;
-      if (q == p) {
-        void* mgr = FUN_0067dd60();
-        void* ref = (*(void* (__thiscall*)(void*, unsigned int, unsigned int, int))
-                     (*((void**)mgr + 8)))(mgr, q->fieldC, q->field8, 0);
-        DecRefCount(ref);
-        q->selected39 = 0;
-        if (it + 1 < end)
-          memmove(it, it + 1, (char*)end - (char*)(it + 1));
-        loadedEnd = end - 1;
-        return true;
-      }
-    }
-  }
-  if (viewerPhoto == p) {
-    void* mgr = FUN_0067dd60();
-    void* ref = (*(void* (__thiscall*)(void*, unsigned int, unsigned int, int))
-                 (*((void**)mgr + 8)))(mgr, p->fieldC, p->field8, 0);
-    DecRefCount(ref);
-    p->selected39 = 0;
-    viewerPhoto = 0;
-  }
-  return false;
-}
-
 // @ 0x00631b30
 // Counts the photos in the save area whose files can actually be opened:
 // iterate the photo range, resolve each record's path, parse it with
@@ -592,3 +562,94 @@ void __fastcall FUN_006326f0(void* self) {
   }
   ExitMoveMode(self);
 }
+
+// ---------------------------------------------------------------------------
+// 0x00631a10: the same code as 0x00631a10, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00631a10 {
+extern "C" long _InterlockedExchangeAdd(long volatile* pTarget, long nValue);
+extern "C" long _InterlockedIncrement(long volatile* pTarget);
+extern "C" long _InterlockedDecrement(long volatile* pTarget);
+#pragma intrinsic(_InterlockedExchangeAdd, _InterlockedIncrement, _InterlockedDecrement)
+extern "C" void* __cdecl memmove(void* pTo, const void* pFrom, unsigned nSize);                              // 0x011e0744
+struct Resource {
+    int           mnData0[2];
+    volatile long mnRefCount;       // +0x08
+    int Release()
+    {
+        _InterlockedDecrement(&mnRefCount);
+        if (_InterlockedExchangeAdd(&mnRefCount, 0) < 1) {
+            _InterlockedIncrement(&mnRefCount);
+            return 1;
+        }
+        return _InterlockedExchangeAdd(&mnRefCount, 0);
+    }
+};
+struct ResourceCache {
+    virtual void v00();
+    virtual void v04();
+    virtual void v08();
+    virtual void v0c();
+    virtual void v10();
+    virtual void v14();
+    virtual void v18();
+    virtual void v1c();
+    virtual Resource* Find(unsigned nGroup, unsigned nInstance, int nFlags);                                 // +0x20
+};
+ResourceCache* __cdecl GetResourceCache();                          // 0x0067dd60
+struct Photo {
+    int      mnData0[2];
+    unsigned mnInstance;            // +0x08
+    unsigned mnGroup;               // +0x0c
+    char     mData10[0x29];
+    bool     mbLoaded;              // +0x39
+    void Unload()
+    {
+        GetResourceCache()->Find(mnGroup, mnInstance, 0)->Release();
+        mbLoaded = false;
+    }
+};
+// eastl::vector<Photo*>
+struct PhotoList {
+    static Photo** CopyRange(Photo** first, Photo** last, Photo** result) { return (Photo**)memmove(result, first, (unsigned)((char*)last - (char*)first)) + (last - first); }
+    Photo** mpBegin;
+    Photo** mpEnd;
+    Photo** mpCapacity;
+    int     mnAllocator;
+    Photo** begin() { return mpBegin; }
+    Photo** end() { return mpEnd; }
+    Photo** erase(Photo** position)
+    {
+        if (position + 1 < mpEnd)
+            CopyRange(position + 1, mpEnd, position);
+        --mpEnd;
+        return position;
+    }
+};
+struct PhotoBrowser {
+    char      mData0[0xe78];
+    PhotoList mPhotos;              // +0xe78
+    int       mnDatae88;
+    Photo*    mpCurrent;            // +0xe8c
+    void ReleasePhoto(Photo* pPhoto);
+};
+
+// @ 0x00631a10
+void PhotoBrowser::ReleasePhoto(Photo* pPhoto)
+{
+    bool bFound = false;
+    for (Photo** it = mPhotos.begin(); it != mPhotos.end(); ++it) {
+        Photo* const pEntry = *it;
+        if (pEntry == pPhoto) {
+            pEntry->Unload();
+            mPhotos.erase(it);
+            bFound = true;
+            break;
+        }
+    }
+    if (mpCurrent == pPhoto && !bFound) {
+        pPhoto->Unload();
+        mpCurrent = 0;
+    }
+}
+}  // namespace port_00631a10
