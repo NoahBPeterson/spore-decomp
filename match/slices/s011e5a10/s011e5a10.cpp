@@ -85,7 +85,7 @@ struct IResourceAllocator {
 void  Mutex_ctor0(void* m, int a, int b);                    // 0x011ec260
 void  ThreadObj_ctor(void* t, int a, int b);                 // 0x011ec390
 u32   GetThreadTime(void);                                   // 0x011ec7f0
-void  SleepEx1(u32 ms);                                      // 0x011ec7e0  SleepEx(*p,1)
+void  SleepEx1(const u32& ms) throw();                                   // 0x011ec7e0  SleepEx(*p,1)
 u32   CreateThreadHelper(void* a, void* b, void* c, void* d); // 0x011ecc20
 void* RefCounted_ctor(void* p);                              // 0x011ec800
 u32   RefCounted_tag(void);                                  // 0x011ec820
@@ -391,14 +391,44 @@ u8 RequestList::unlink(void* node, void* hint)
 // ===========================================================================
 // 0x011e5e90 -- StreamImpl sub-object constructor (mutex + condvar + lists).
 // ===========================================================================
-struct MutexObject { MutexObject(const void* parameters, int useDefaults); int m[11]; };        // 0x011ec260
-struct WaitObject { WaitObject(const void* parameters, int useDefaults); int m[22]; };         // 0x011ec390
-struct SubObject { SubObject(); int m; };                                                     // 0x011ec830
-struct RequestChain { void* m_head; void* m_tail; int m_count; RequestChain() : m_head(0), m_tail(0), m_count(0) {} };
+struct MutexObject { MutexObject(const void* parameters, int useDefaults) throw(); ~MutexObject() throw(); int m[11]; };   // 0x011ec260, 0x011ec0f0
+struct WaitObject { WaitObject(const void* parameters, int useDefaults) throw(); ~WaitObject() throw(); void Signal(int all) throw(); int m[22]; };      // 0x011ec390, 0x011ec2d0
+struct SubObject { SubObject() throw(); ~SubObject() throw(); int m; };                                                // 0x011ec830, 0x011ecb00
+// The requests still queued: clearing the list also takes every request out of its chain.
+struct RequestLink { RequestLink* m_next; };
+struct RequestChain
+{
+	RequestLink* m_head;
+	RequestLink* m_tail;
+	int m_count;
+	RequestChain() : m_head(0), m_tail(0), m_count(0) {}
+	~RequestChain() throw()
+	{
+		for (RequestLink* link = m_head; link;)
+		{
+			RequestLink* const next = link->m_next;
+			if (!next)
+				break;
+			link->m_next = 0;
+			link = next;
+		}
+		m_tail = 0;
+		m_head = 0;
+		m_count = 0;
+	}
+};
+// The object at +0x120: releasing it goes through the third virtual function.
+struct StreamContext { virtual void v00(); virtual void v04(); virtual void Release() throw(); };
+struct StreamOwner
+{
+	int m_value;
+	StreamOwner(int value) throw() : m_value(value) {}
+	~StreamOwner() throw() { m_value = 0; }
+};
 struct StreamSubObject {
-    int         m_00;                 // +0x00
-    bool        m_04;                 // +0x04
-    bool        m_05;                 // +0x05
+    StreamOwner m_00;                 // +0x00
+    volatile bool m_04;                // +0x04
+    volatile bool m_05;                // +0x05
     bool        m_06;                 // +0x06
     RequestChain m_08;                // +0x08
     MutexObject m_14;                 // +0x14
@@ -411,6 +441,7 @@ struct StreamSubObject {
     int         m_128;                // +0x128
     int         m_12c;                // +0x12c
     StreamSubObject(void* context, unsigned int flags);
+    ~StreamSubObject() throw();
 };
 // @ 0x011e5e90
 StreamSubObject::StreamSubObject(void* context, unsigned int flags)
