@@ -936,24 +936,34 @@ void WinButton::Destroy()
     DestroyWindow();
 }
 
+struct Drawable_00966ed0 {
+    virtual void Slot0();
+};
+struct Object_00966ed0 {
+    Object_00966ed0() {}
+    virtual void Slot0();
+};
+struct Serializable_00966ed0 : Object_00966ed0 {
+    int mnRefCount;   // +0x08
+    Serializable_00966ed0() : mnRefCount(0) {}
+};
+struct ButtonDrawable_00966ed0 : Object_00966ed0 {
+    void* mpImage;      // +0x10
+    bool mbTileable;    // +0x14
+    ButtonDrawable_00966ed0() : mpImage(0), mbTileable(false) {}
+};
+struct ButtonDrawableStandard_00966ed0 : Drawable_00966ed0, Serializable_00966ed0, ButtonDrawable_00966ed0 {
+    virtual void Slot0();
+    void* operator new(size_t, void* p) { return p; }
+};
 // @ 0x00966ed0
 ButtonDrawablePod* BasicFactory_ButtonDrawableStandard::CreateInstance(uint32_t, void* heap)
 {
     if (heap == 0)
         heap = GetDefaultAllocator_009512c0();
-    ButtonDrawablePod* p = (ButtonDrawablePod*)AllocAligned(
+    void* p = AllocAligned(
         0x18, 4, (char const*)("UTFWin/EA::UTFWinControls::ButtonDrawableStandard"), (EA::Allocator::ICoreAllocator*)heap);
-    if (p != 0) {
-        p->mSerializableVtbl = 0x13fa72c;
-        p->mRefCount = 0;
-        p->mButtonDrawableVtbl = 0x13fa72c;
-        p->mpImage = 0;
-        p->mbTileable = 0;
-        p->mDrawableVtbl = 0x141788c;
-        p->mSerializableVtbl = 0x1417874;
-        p->mButtonDrawableVtbl = 0x141785c;
-    }
-    return p;
+    return (ButtonDrawablePod*)new (p) ButtonDrawableStandard_00966ed0;
 }
 
 // @ 0x00966f30
