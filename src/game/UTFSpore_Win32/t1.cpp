@@ -1994,7 +1994,7 @@ extern "C" CFFIndex* tsi_NewCFFIndexClass(tsiMemObject* mem, TsiStream* s)
 }
 
 // @ 0x008bae70
-extern "C" uint8* tsi_GetCFFData(int index, CFFIndex* ix, TsiStream* s)
+extern "C" uint8* tsi_GetCFFData(TsiStream* s, CFFIndex* ix, int index)
 {
     uint8* buf = 0;
     if (index >= 0 && index < (int)(uint16)ix->count) {
@@ -2015,7 +2015,7 @@ extern "C" uint8* tsi_GetCFFData(int index, CFFIndex* ix, TsiStream* s)
 extern "C" uint8* GetT2NameProperty(CFFClass* t, int unused, int16 kind)
 {
     if (kind == 4 && t->nameIdx != 0)
-        return tsi_GetCFFData(t->nameIndex, t->nameIdx, t->stream);
+        return tsi_GetCFFData(t->stream, t->nameIdx, t->nameIndex);
     return 0;
 }
 
