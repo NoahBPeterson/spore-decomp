@@ -439,21 +439,7 @@ int SimCivObject_CountBuildings(SimCivObject* self) {
     }
     return total;
 }
-
-// @ 0x00c70380
-void GetTurretAndBuildingCounts(SimCivObject* self, int* pBuildings, int* pTurrets) {
-    int n = (int)((char*)self->mpCivEnd_160 - (char*)self->mpCivBegin_15c) >> 2;
-    for (int i = 0; i < n; ++i) {
-        void** pVec = (void**)(void*)self->mpCivBegin_15c[i]->GetCities();
-        void** pBegin = (void**)pVec[0];
-        int m = (int)((char*)pVec[1] - (char*)pBegin) >> 2;
-        for (int j = 0; j < m; ++j) {
-            CityData* pCity = (CityData*)pBegin[j];
-            *pBuildings += pCity->GetNumBuildings();
-            *pTurrets   += pCity->GetNumTurrets();
-        }
-    }
-}
+void GetTurretAndBuildingCounts(SimCivObject* self, int* pBuildings, int* pTurrets);
 
 // 0x00c70420: not byte-exact; the byte-exact version is the lifted one in match/slices/s00c70420/s00c70420.cpp
 int SimCivObject_CountCities(SimCivObject* self) {
@@ -824,3 +810,40 @@ bool SimSpatial::LoadModelOrnament(void* pModel) {
     return ok;
 }
 
+// ---------------------------------------------------------------------------
+// 0x00c70380: the same code as 0x00c70380, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00c70380 {
+struct Part {
+    int GetCost();                                                  // 0x00ff0870
+    int GetUpkeep();                                                // 0x00ff0760
+};
+// eastl::vector
+template <typename T>
+struct vector {
+    T* mpBegin;
+    T* mpEnd;
+    T* mpCapacity;
+    int size() const { return (int)(mpEnd - mpBegin); }
+    T& operator[](int n) { return mpBegin[n]; }
+};
+struct Design { vector<Part*>& GetParts(); };                       // 0x005c65e0
+struct City {
+    int             mnData000[87];
+    vector<Design*> mDesigns;       // +0x15c
+};
+
+// @ 0x00c70380
+void __cdecl SumCosts(City* pCity, int* pCost, int* pUpkeep)
+{
+    for (int i = 0, nDesigns = pCity->mDesigns.size(); i < nDesigns; ++i) {
+        Design* const  pDesign = pCity->mDesigns[i];
+        vector<Part*>& parts = pDesign->GetParts();
+        const int      nParts = parts.size();
+        for (int j = 0; j < nParts; ++j) {
+            *pCost = *pCost + parts[j]->GetCost();
+            *pUpkeep = *pUpkeep + parts[j]->GetUpkeep();
+        }
+    }
+}
+}  // namespace port_00c70380
