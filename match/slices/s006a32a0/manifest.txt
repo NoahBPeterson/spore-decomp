@@ -18,3 +18,4 @@ slices/s006a32a0/s006a32a0.cpp  ?Release@cDealloc@@QAEXXZ  006a4360
 slices/s006a32a0/s006a32a0.cpp  ?assign@String@@QAEAAU1@PBD@Z  006a4380
 slices/s006a32a0/s006a32a0.cpp  ?Test@FeedbackCmd@@QAE_NH@Z  006a3f00  /O2 /MD /Gy /EHsc /TP
 slices/s006a32a0/s006a32a0.cpp  ?ParseLine@PropertyListCommand@port_006a3ac0@@QAEXPAUArguments@2@@Z  006a3ac0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
+slices/s006a32a0/s006a32a0.cpp  ?ResolveParent@PropertyManager@port_006a3dd0@@QAEXPAUPropertyList@2@@Z  006a3dd0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include

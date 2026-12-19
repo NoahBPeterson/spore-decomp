@@ -343,49 +343,6 @@ struct cPropsSelf {
     void Apply(void* prop);     // 0x006a3dd0
 };
 
-// @ 0x006a3dd0
-void cPropsSelf::Apply(void* prop)
-{
-    if (prop == 0)
-        return;
-    if (!((bool (__thiscall*)(void*, unsigned))(*(void***)prop)[0x1c / 4])(prop, 0xb2cccb)) {
-        if (*(void**)((char*)prop + 0x30))
-            FUN_006a1710(prop, 0);
-        return;
-    }
-    {
-        void* var = ((void* (__thiscall*)(void*, unsigned))(*(void***)prop)[0x28 / 4])(prop, 0xb2cccb);
-        unsigned short tid = *(unsigned short*)((char*)var + 0x12);
-        void* data;
-        if (tid == 0x20 || tid == 0x10) {
-            if (*(unsigned char*)((char*)var + 0x10) & 0x30)
-                data = *(void**)var;
-            else
-                data = (tid != 0) ? var : 0;
-        } else {
-            data = FUN_006bb640();
-        }
-        AutoVtRef sub;
-        sub.mp = *(IVtRef**)((char*)data + 4);
-        unsigned int a = *(unsigned int*)data;
-        unsigned int hi = *(unsigned int*)((char*)data + 8);
-        if (hi == 0)
-            hi = *(unsigned int*)((char*)prop + 0x10);
-        void* cur = *(void**)((char*)prop + 0x30);
-        if (cur && *(unsigned int*)((char*)cur + 8) == a
-            && *(unsigned int*)((char*)cur + 0xc) == 0xb1b104
-            && *(unsigned int*)((char*)cur + 0x10) == hi)
-            return;
-        {
-            AutoVtRef out;
-            void* vt = *(void**)this;
-            if (((bool (__thiscall*)(void*, unsigned, unsigned, IVtRef**))(*(void***)vt)[0x2c / 4])(this, a, hi, &out)) {
-                FUN_006a1710(prop, out.mp);
-            }
-        }
-    }
-}
-
 
 // ===========================================================================
 //  External helpers
@@ -1089,3 +1046,94 @@ void PropertyListCommand::ParseLine(Arguments* pArguments)
     mpFormatParser->StartBlock(this, "end");
 }
 }  // namespace port_006a3ac0
+
+// ---------------------------------------------------------------------------
+// 0x006a3dd0: the same code as 0x006a3dd0, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_006a3dd0 {
+struct ResourceKey {
+    unsigned instanceID;
+    unsigned typeID;
+    unsigned groupID;
+    ResourceKey() {}
+    ResourceKey(unsigned nInstance, unsigned nType, unsigned nGroup) : instanceID(nInstance), typeID(nType), groupID(nGroup) {}
+    bool operator==(const ResourceKey& x) const { return instanceID == x.instanceID && typeID == x.typeID && groupID == x.groupID; }
+};
+const ResourceKey* __cdecl GetDefaultKey();                         // 0x006bb640
+struct Property {
+    int            mnData[4];
+    unsigned short mnFlags;         // +0x10
+    unsigned short mnType;          // +0x12
+    const void* GetValuePtr() const
+    {
+        if (mnFlags & 0x30)
+            return *(const void* const*)this;
+        return mnType ? this : 0;
+    }
+    const ResourceKey* GetValueKey() const
+    {
+        if (mnType == 0x20 || mnType == 0x10)
+            return (const ResourceKey*)GetValuePtr();
+        return GetDefaultKey();
+    }
+};
+struct PropertyList {
+    virtual int AddRef();
+    virtual int Release();
+    virtual void v08();
+    virtual void v0c();
+    virtual void v10();
+    virtual void v14();
+    virtual void v18();
+    virtual bool HasProperty(unsigned nID);                         // +0x1c
+    virtual void v20();
+    virtual void v24();
+    virtual const Property* GetProperty(unsigned nID);              // +0x28
+    int           mnData04;
+    ResourceKey   mKey;             // +0x08
+    int           mnData14[7];
+    PropertyList* mpParent;         // +0x30
+    void SetParent(PropertyList* pParent);                          // 0x006a1710
+};
+struct PropertyListPtr {
+    PropertyList* mpObject;
+    PropertyListPtr() : mpObject(0) {}
+    ~PropertyListPtr() { if (mpObject) mpObject->Release(); }
+};
+struct PropertyManager {
+    virtual void v00();
+    virtual void v04();
+    virtual void v08();
+    virtual void v0c();
+    virtual void v10();
+    virtual void v14();
+    virtual void v18();
+    virtual void v1c();
+    virtual void v20();
+    virtual void v24();
+    virtual void v28();
+    virtual bool GetPropertyList(unsigned nInstance, unsigned nGroup, PropertyListPtr& result);              // +0x2c
+    void ResolveParent(PropertyList* pList);
+};
+
+// @ 0x006a3dd0
+void PropertyManager::ResolveParent(PropertyList* pList)
+{
+    if (!pList)
+        return;
+    if (pList->HasProperty(0xb2cccb)) {
+        ResourceKey key(*pList->GetProperty(0xb2cccb)->GetValueKey());
+        if (key.groupID == 0)
+            key.groupID = pList->mKey.groupID;
+        const PropertyList* const pOld = pList->mpParent;
+        if (!pOld || key.instanceID != pOld->mKey.instanceID || pOld->mKey.typeID != 0xb1b104 || key.groupID != pOld->mKey.groupID) {
+            PropertyListPtr pParent;
+            if (GetPropertyList(key.instanceID, key.groupID, pParent))
+                pList->SetParent(pParent.mpObject);
+        }
+    }
+    else if (pList->mpParent) {
+        pList->SetParent(0);
+    }
+}
+}  // namespace port_006a3dd0
