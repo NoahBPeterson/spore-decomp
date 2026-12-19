@@ -47,39 +47,37 @@ struct UnfixContextImpl {
 // @ 0x011e3ac0 -- UnfixContextImpl::Serialize; large, approximated.
 void UnfixContextImpl::Serialize(int* value)
 {
-    // skeleton (the original walks a large context object); the self-assignment keeps the
-    // definition from being folded to nothing, so ObjectToId keeps its out-of-line call
     unsigned int subref = 0;
     unsigned int extra = 0;
-    Arena* pArena = m_arena;
-    unsigned int id = (unsigned int)*value;
-    if (FindBaseObject(pArena, id, &subref)) {
-        *value = (int)subref;
+    const unsigned int id = *value;
+    Arena* const arena = m_arena;
+    if (FindBaseObject(arena, id, &subref)) {
+        *value = subref;
         return;
     }
     if (FindExistingSubObject(id, &subref)) {
-        *value = (int)(subref | 0x800000);
+        *value = subref | 0x800000;
         return;
     }
-    if (FindNewSubObject(pArena, id, &subref, &extra)) {
-        *value = (int)AddSubref((unsigned int)*value, subref, extra);
+    if (FindNewSubObject(arena, id, &subref, &extra)) {
+        *value = AddSubref(*value, subref, extra);
         return;
     }
-    ArenaSectionExternalArenas* pExt = m_externalArenas;
-    for (unsigned int i = 0; i < pExt->m_count; ++i) {
-        if (i == 0 || i == 2)
-            continue;
-        if (FindBaseObject((Arena*)pExt->m_arenas[i], (unsigned int)*value, &subref)) {
-            *value = (int)((i << 22) | subref);
+    const ArenaSectionExternalArenas* const externals = m_externalArenas;
+    const unsigned int count = externals->m_count;
+    for (unsigned int i = 0; i < count; ++i) {
+        if (i != 0 && i != 2 && FindBaseObject((Arena*)externals->m_arenas[i], *value, &subref)) {
+            *value = (i << 22) | subref;
             return;
         }
     }
-    for (unsigned int i = 0; i < pExt->m_count; ++i) {
-        if (i == 3 || i == 5)
-            continue;
-        if (FindNewSubObject(pArena, (unsigned int)*value, &subref, &extra)) {
-            *value = (int)AddSubref((unsigned int)*value, (i << 22) | subref, extra);
-            return;
+    for (unsigned int j = 0; j < count; ++j) {
+        if (j != 0 && j != 2) {
+            Arena* const external = (Arena*)m_externalArenas->m_arenas[j];
+            if (FindNewSubObject(external, *value, &subref, &extra)) {
+                *value = AddSubref(*value, (j << 22) | subref, extra);
+                return;
+            }
         }
     }
 }

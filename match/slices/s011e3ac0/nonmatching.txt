@@ -1,6 +1,5 @@
 # va  diff-bytes  reason   (complete behaviourally-equivalent, not byte-exact)
 011e3e10  14  arena iterator lookup: 8-byte local frame fixed the callee overrun (the callee reads the dword past the result) and f is reloaded for the end pointer; only the base/elem register choice differs [equiv: WEAK 102 valid, 100% coverage, no mismatch]
-011e3ac0  318  complete; recipe walks base object, existing sub-object, new sub-object and then the external arena list; register/schedule differs [equiv: FAIL 5/77 valid, an extra FindNewSubObject call on 5 inputs]
 011e3c70  357  complete; FixupStart rebases the dictionary and the manifest section; frame/register schedule differs [equiv: UNSUPPORTED 0/400 valid, reads fault on the random context]
 011e3f20  569  complete; Arena::Initialize lays out the header, descriptor table and registers the arena in the id map; frame/register schedule differs [equiv: UNSUPPORTED, unresolved rw_ArenaFileHeader]
 011e40a0  47  regalloc: complete; Release walks the iterator and unregisters the arena; only the this/map register choice and a mem-vs-reg test differ [equiv: PASS 227 valid, 67.4% coverage] 2026-12-17 unmerged attempt: same size as retail, 34 diff lines. Without the `pOwner` local (m_slot is cast at each use). Left: esi and edi are swapped through the whole function (retail keeps `this` in edi, ours in esi).
