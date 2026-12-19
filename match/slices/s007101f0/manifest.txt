@@ -3,3 +3,4 @@ slices/s007101f0/s007101f0.cpp  ?DoInsertValue@VecFixed@@QAEXPAUAutoRef14@@ABU2@
 slices/s007101f0/s007101f0.cpp  ?InsertValues@PointerVector@port_00710510@@QAEXPAUObjectPtr@2@IABU32@@Z  00710510  /O2 /MD /Gy /TP
 slices/s007101f0/s007101f0.cpp  ??AObjectMap@port_007101f0@@QAEAAUObjectRef@1@ABI@Z  007101f0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 slices/s007101f0/s007101f0.cpp  ??AObjectMap@port_007102b0@@QAEAAUObjectRef@1@ABI@Z  007102b0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+slices/s007101f0/s007101f0.cpp  ?resize@RefVector@port_00711070@@QAEXI@Z  00711070  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
