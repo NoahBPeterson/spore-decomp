@@ -312,37 +312,6 @@ void __stdcall FUN_00bc78d0(Rec* param_1, Rec* param_2)
 }
 
 // ===========================================================================
-// @ 0x00bc7920 — assign the record from param_2, keeping pointer lifetimes.
-// ===========================================================================
-Rec* Rec::FUN_00bc7920(Rec* param_2)
-{
-    if ((int)param_2->flags < 0 && (int)flags >= 0) {
-        if (p28 != 0) {
-            ((RefObj*)p28)->Release();
-        }
-        if (p24 != 0) {
-            ((RefObj*)p24)->Release();
-            flags = param_2->flags;
-            return this;
-        }
-    }
-    else if ((int)param_2->flags >= 0) {
-        if ((int)flags < 0) {
-            if (this != (Rec*)0xfffffffc) {
-                ((Rec*)((char*)this + 4))->FUN_00bc7850((Rec*)((char*)param_2 + 4));
-                flags = param_2->flags;
-                return this;
-            }
-        }
-        else {
-            ((Rec*)((char*)this + 4))->FUN_00bc76d0((Rec*)((char*)param_2 + 4));
-        }
-    }
-    flags = param_2->flags;
-    return this;
-}
-
-// ===========================================================================
 // @ 0x00bc79a0 — copy a [first,last) range into an uninitialised buffer.
 // ===========================================================================
 Rec* __cdecl FUN_00bc79a0(Rec* param_1, Rec* param_2, Rec* param_3)
@@ -744,3 +713,48 @@ void __fastcall FUN_00bc8200(WE** param_1)
 
     ((cHierGrid*)((char*)*param_1 + 0x1c))->Init(mn, *pmax, level, maxLevel);
 }
+
+// ---------------------------------------------------------------------------
+// 0x00bc7920: the same code as 0x00bc7920, for the type used here.
+// ---------------------------------------------------------------------------
+inline void* operator new(unsigned int, void* p) { return p; }
+namespace port_00bc7920 {
+inline void* operator new(unsigned, void* p) { return p; }
+struct Object {
+    virtual int AddRef() = 0;
+    virtual int Release() = 0;                                      // +0x04
+};
+struct ObjectRef {
+    Object* mpObject;
+    ~ObjectRef() { if (mpObject) mpObject->Release(); }
+};
+struct Value {
+    int       mnData00[8];
+    ObjectRef mFirst;               // +0x20
+    ObjectRef mSecond;              // +0x24
+    Value(const Value& x);                                          // 0x00bc7850
+    Value& operator=(const Value& x);                               // 0x00bc76d0
+};
+struct Optional {
+    unsigned mnIndex : 31;
+    unsigned mbEmpty : 1;
+    bool IsEmpty() const { return mbEmpty; }
+    Value mValue;                   // +0x04
+    Optional& operator=(const Optional& x);
+};
+
+// @ 0x00bc7920
+Optional& Optional::operator=(const Optional& x)
+{
+    if (x.IsEmpty() && !IsEmpty())
+        mValue.~Value();
+    else if (!x.IsEmpty()) {
+        if (IsEmpty())
+            new ((void*)&mValue) Value(x.mValue);
+        else
+            mValue = x.mValue;
+    }
+    *(unsigned*)this = *(const unsigned*)&x;
+    return *this;
+}
+}  // namespace port_00bc7920
