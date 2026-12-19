@@ -910,16 +910,17 @@ uint32_t TryMapPixel(uint32_t pixel, uint32_t* colors)
 }
 
 // @ 0x007ad760
+static inline int RedOf(uint32_t color) { return color & 0xff; }
+static inline int BlueOf(uint32_t color) { return (color >> 16) & 0xff; }
 uint32_t MapPixelRedBlue(uint32_t pixel, const uint32_t* colors)
 {
-    uint32_t pr = pixel & 0xff, pb = (pixel >> 16) & 0xff;
     uint32_t best = 0x7fffffff;
     for (int i = 0; i < 4; i++) {
-        uint32_t c = colors[i];
-        int dr = (int)(c & 0xff) - (int)pr;
-        int db = (int)((c >> 16) & 0xff) - (int)pb;
-        uint32_t err = (uint32_t)(dr * dr + db * db);
-        if ((int)err < (int)best) best = err;
+        int dr = RedOf(pixel) - RedOf(colors[i]);
+        int db = BlueOf(pixel) - BlueOf(colors[i]);
+        uint32_t distance = (uint32_t)(dr * dr + db * db);
+        if (distance < best)
+            best = distance;
     }
     return best;
 }
