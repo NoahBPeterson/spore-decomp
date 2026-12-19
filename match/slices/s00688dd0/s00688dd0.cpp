@@ -356,7 +356,6 @@ void PostMsgB(int param)
 }
 
 // ===========================================================================
-// @ 0x00688F00  concatenate two wide strings into an output string
 // ===========================================================================
 extern "C" void FreeHeap(void* p);                       // 0xf47380 cdecl
 extern "C" void* HeapCopy(void* dst, const void* src, unsigned n);  // 0x11e0744 memcpy
@@ -780,3 +779,37 @@ struct NewObj {
     NewObj();   // 0x006bbc90 (equiv t2)
 };
 }
+
+// ---------------------------------------------------------------------------
+// 0x00688f00: the same code as 0x00688f00, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00688f00 {
+struct Allocator { Allocator() {} };
+struct CtorDoNotInitialize {};
+// eastl::basic_string
+struct WString {
+    wchar_t*  mpBegin;
+    wchar_t*  mpEnd;
+    wchar_t*  mpCapacity;
+    Allocator mAllocator;
+    unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
+    WString(CtorDoNotInitialize, unsigned n)
+        : mpBegin(0), mpEnd(0), mpCapacity(0)
+    {
+        AllocateSelf(n + 1);
+        *mpEnd = 0;
+    }
+    ~WString();                                                     // 0x00423720
+    void AllocateSelf(unsigned n);                                  // 0x00429760
+    WString& append(const wchar_t* pBegin, const wchar_t* pEnd);    // 0x00429580
+};
+
+// @ 0x00688f00
+WString __cdecl operator+(const WString& a, const WString& b)
+{
+    WString result(CtorDoNotInitialize(), a.size() + b.size());
+    result.append(a.mpBegin, a.mpEnd);
+    result.append(b.mpBegin, b.mpEnd);
+    return result;
+}
+}  // namespace port_00688f00
