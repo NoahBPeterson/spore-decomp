@@ -13,6 +13,8 @@ extern "C" char g_1601760[];
 #include "types.h"
 #include <math.h>
 
+void* __cdecl operator new[](unsigned int size, const char* name, int, int, int, int);   // 0x00f473a0
+
 namespace SP {
 
 struct Vec3 {
@@ -100,6 +102,7 @@ struct PickupState {
 struct DeciderEntry {
     uint8_t  pad00[0x10];
     uint32_t mFlags10;              // +0x10
+    uint32_t m_14;                  // +0x14
     uint8_t  mFlag18;               // +0x18
     uint8_t  pad19[3];
     float    mDelay1c;              // +0x1c
@@ -260,33 +263,50 @@ bool FUN_00ec1f80(cSPCreatureBase* c)
     return false;
 }
 
+// One record a decider is made from.
+struct DeciderRecord
+{
+    int   mKind;       // +0x00
+    int   m_04;
+    int   mDelay;      // +0x08
+    int   mTemplate;   // +0x0c
+    int   m_10[4];
+};
+struct DeciderRecords
+{
+    DeciderRecord* mpBegin;
+    DeciderRecord* mpEnd;
+    __forceinline int size() const { return (int)(mpEnd - mpBegin); }
+    __forceinline const DeciderRecord& operator[](int i) const { return mpBegin[i]; }
+};
+
 // @ 0x00ec1ff0
 DeciderHeader* FUN_00ec1ff0(void* param_1, int* param_2)
 {
     if ((*(uint32_t(__thiscall**)(void*))(*(uint32_t*)param_1 + 0x20))(param_1) != 0x18eb45e)
         return 0;
 
-    int n = (param_2[1] - *param_2) >> 5;
-    DeciderHeader* h = (DeciderHeader*)EAAllocate((n + 0xe) * 0x88, DAT_01488fa4, 0, 0, 0, 0);
-
-    *(DeciderHeader*)h = DAT_015ab8f8;
-    h->mCount = n + 0xd;
+    const DeciderRecords& records = *(const DeciderRecords*)param_2;
+    const int count = records.size() + 14;
+    DeciderEntry* const block = new (DAT_01488fa4, 0, 0, 0, 0) DeciderEntry[count];
+    DeciderHeader* const h = (DeciderHeader*)block;
+    *h = DAT_015ab8f8;
+    h->mCount = count - 1;
     h->mpEntries = (DeciderEntry*)(h + 1);
-
-    DeciderEntry* e = (DeciderEntry*)(h + 1);
-    for (int i = 0; i < 12; i++)
-        e[i] = *(&DAT_015ab298 + i);
-
-    int* src = (int*)*param_2;
-    for (int i = 0; i < n; i++) {
-        *e = *(&DAT_015aaaa0 + src[3]);
-        e->mFlags10 = (uint32_t)(i << 16) | 1;
-        if (src[0] == 6) {
-            e->mDelay1c = (float)src[2] * DAT_013f9428;
+    DeciderEntry* e = h->mpEntries;
+    for (int i = 0; i < 12; ++i)
+        *e++ = (&DAT_015ab298)[i];
+    for (int i = 0; i < records.size(); ++i)
+    {
+        const DeciderRecord& record = records[i];
+        *e = (&DAT_015aaaa0)[record.mTemplate];
+        e->mFlags10 = (i << 16) | 1;
+        if (record.mKind == 6)
+        {
+            e->mDelay1c = (float)record.mDelay * 0.001f;
             e->mFlag18 = 0;
         }
-        src += 8;
-        e++;
+        ++e;
     }
     *e = DAT_015ab980;
 
