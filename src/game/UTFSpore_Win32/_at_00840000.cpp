@@ -499,42 +499,73 @@ const char* __cdecl NextToken(const char* s, int* len, const char* delims)
     return (start != end) ? s + start : 0;
 }
 
+struct IncludeStreamFile {
+    virtual void v00(); virtual void v04();
+    virtual int Release();                                              // +0x08
+    virtual void v0c(); virtual void v10(); virtual void v14();
+    virtual void* GetStream();                                          // +0x18
+    virtual void v1c(); virtual void v20();
+    virtual void Close();                                               // +0x24
+};
+struct IncludeContext { int pad00; void* mpPath; void* mpManager; };
+struct IncludeDatabase {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c(); virtual void v30();
+    virtual bool OpenRecord(IncludeContext* context, IncludeStreamFile** out, int access, int mode, int create, int flags);   // +0x34
+};
+struct IncludeResourceManager {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c(); virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c(); virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c(); virtual void v50(); virtual void v54();
+    virtual IncludeDatabase* FindDatabase(IncludeContext* context);     // +0x58
+};
+struct CommandBase {
+    virtual void v00(); virtual void v04(); virtual void v08();
+    virtual int AddRef();                                               // +0x0c
+    virtual int Release();                                              // +0x10
+    int mField04, mField08, mField0c;
+    CommandBase();                                                      // 0x0083c800
+};
+struct IncludeCommand : CommandBase {
+    void* mpManager;                                                    // +0x10
+    void* mpPath;                                                       // +0x14
+    virtual void v00();
+    IncludeCommand(void* manager, void* path) : mpManager(manager), mpPath(path) {}
+};
+struct IncludeParser {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10();
+    virtual void AddCommand(const char* name, IncludeCommand* command); // +0x14
+    virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
+    virtual void Begin();                                               // +0x30
+    virtual void End(bool failed);                                      // +0x34
+    virtual void v38(); virtual void v3c(); virtual void v40(); virtual void v44(); virtual void v48();
+    virtual bool Parse(void* stream);                                   // +0x4c
+};
+template <class T> struct IncludeRef {
+    T* mpObject;
+    IncludeRef() : mpObject(0) {}
+    IncludeRef(T* p) : mpObject(p) { if (mpObject) mpObject->AddRef(); }
+    ~IncludeRef() { if (mpObject) mpObject->Release(); }
+};
+struct IncludeFileRef {
+    IncludeStreamFile* mpObject;
+    IncludeFileRef() : mpObject(0) {}
+    ~IncludeFileRef() { if (mpObject) mpObject->Release(); }
+};
+void* operator new(size_t size, const char* name, int flags, unsigned debugFlags, const char* file, int line);   // 0x00f473a0
+void operator delete(void* p, const char* name, int flags, unsigned debugFlags, const char* file, int line);
 // @ 0x008476b0
 char __cdecl FUN_008476b0(void* a1, void* a2)
 {
-    char result = 0;
-    int* app = (int*)ObjectErrorSingleton();
-    int* owner = (int*)((int(__thiscall*)(int*, void*))*(int*)(*app + 0x58))(app, a2);
-    void* local = 0;
-    if (owner) {
-        char ok = ((char(__thiscall*)(int*, void*, void**, int, int, int, int))*(int*)(*owner + 0x34))(
-            owner, a2, &local, 1, 6, 1, 0);
-        if (ok) {
-            void* stream = ((void*(__thiscall*)(void*))*(int*)(*(int*)local + 0x18))(local);
-            IncludeRecord* rec = (IncludeRecord*)operator new[](0x18, "IncludeRecord", 0, 0, 0, 0);
-            if (rec) {
-                int* src = (int*)a2;
-                cCommandBase_ctor(rec);
-                rec->mvftable = &gIncludeRecordVtbl;
-                rec->mField10 = (void*)src[2];
-                rec->mField14 = (void*)src[1];
-            }
-            _ReadWriteBarrier();
-            if (rec)
-                ((void(__thiscall*)(void*))*(int*)(*(int*)rec + 0xc))(rec);
-            ((void(__thiscall*)(void*, const char*, void*))*(int*)(*(int*)a1 + 0x14))(a1, "include", rec);
-            ((void(__thiscall*)(void*, const char*, void*))*(int*)(*(int*)a1 + 0x14))(a1, "sinclude", rec);
-            ((void(__thiscall*)(void*))*(int*)(*(int*)a1 + 0x30))(a1);
-            char r = ((char(__thiscall*)(void*, void*))*(int*)(*(int*)a1 + 0x4c))(a1, stream);
-            ((void(__thiscall*)(void*, int))*(int*)(*(int*)a1 + 0x34))(a1, r == 0);
-            ((void(__thiscall*)(void*))*(int*)(*(int*)local + 0x24))(local);
-            _ReadWriteBarrier();
-            if (rec)
-                ((void(__thiscall*)(void*))*(int*)(*(int*)rec + 0x10))(rec);
-            result = r;
-        }
-        if (local)
-            ((void(__thiscall*)(void*))*(int*)(*(int*)local + 8))(local);
+    bool result = false;
+    IncludeDatabase* database = ((IncludeResourceManager*)ObjectErrorSingleton())->FindDatabase(((IncludeContext*)a2));
+    IncludeFileRef file;
+    if (database && database->OpenRecord(((IncludeContext*)a2), &file.mpObject, 1, 6, 1, 0)) {
+        void* stream = file.mpObject->GetStream();
+        IncludeRef<IncludeCommand> command(new ("IncludeRecord", 0, 0, 0, 0) IncludeCommand(((IncludeContext*)a2)->mpManager, ((IncludeContext*)a2)->mpPath));
+        ((IncludeParser*)a1)->AddCommand("include", command.mpObject);
+        ((IncludeParser*)a1)->AddCommand("sinclude", command.mpObject);
+        ((IncludeParser*)a1)->Begin();
+        result = ((IncludeParser*)a1)->Parse(stream);
+        ((IncludeParser*)a1)->End(!result);
+        file.mpObject->Close();
     }
     return result;
 }

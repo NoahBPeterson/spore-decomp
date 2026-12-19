@@ -413,40 +413,31 @@ void hkAgentMachineUtil::calcNnStatistics(const hkAgentNnTrack& track, hkStatist
 {
     int i = 0;
     for (; i < track.m_sectors.m_size - 1; i++)
-    {
         collector->addObject("Sector", 8, track.m_sectors.m_data[i],
                              track.m_bytesUsedInFullSector, track.m_bytesUsedInFullSector);
-    }
     if (i < track.m_sectors.m_size)
-    {
         collector->addObject("Sector", 8, track.m_sectors.m_data[i],
                              track.m_bytesUsedInLastSector, track.m_bytesUsedInFullSector);
-    }
-
-    int j = 0;
-    if (track.m_sectors.m_size > 0)
-    do
+    for (int j = 0; j < track.m_sectors.m_size; )
     {
-        char* sector = (char*)track.m_sectors.m_data[j];
+        char* base = (char*)track.m_sectors.m_data[j];
         j++;
-        char* sectorEnd = sector + ((j == track.m_sectors.m_size) ? track.m_bytesUsedInLastSector
-                                                                  : track.m_bytesUsedInFullSector);
-        for (char* pc = sector; pc < sectorEnd; pc += (hkUchar)pc[3])
+        char* end; if (j == track.m_sectors.m_size) end = base + track.m_bytesUsedInLastSector; else end = base + track.m_bytesUsedInFullSector;
+        hkAgentEntry* entry = (hkAgentEntry*)base;
+        while ((char*)entry < (char*)end)
         {
-            hkAgentEntry* entry = (hkAgentEntry*)pc;
             switch (entry->m_streamCommand)
             {
+            case 6:
+                collector->addReference("Agent", 8, entry->m_agent);
             case 2:
             case 4:
                 collector->addReference("ContactMgr", 8, entry->m_contactMgr);
                 break;
-            case 6:
-                collector->addReference("Agent", 8, entry->m_agent);
-                collector->addReference("ContactMgr", 8, entry->m_contactMgr);
-                break;
             }
+            entry = (hkAgentEntry*)((char*)entry + ((hkUchar*)entry)[3]);
         }
-    } while (j < track.m_sectors.m_size);
+    }
 }
 
 // @ 0x010fcf90

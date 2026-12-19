@@ -1749,7 +1749,6 @@ void Vec16::DoInsertValueN(E16* position, unsigned int count, const E16* value)
 
 } // namespace ns008997f0
 
-// @ 0x0089c5d0
 extern "C" unsigned char g_013cc4bc[];
 double iat_floor(double x);
 namespace ns0089c5d0 {
@@ -1757,69 +1756,55 @@ struct C_0089b080_lift { int FUN_0089b080(); };
 struct C_009e0480_lift { void FUN_009e0480(unsigned int, unsigned int); };
 float FUN_011e0906_void_lift();
 }
-extern "C" void __fastcall FUN_0089c5d0(char* self, int edx_unused, int a4, int a8, float a12)
+struct RunInfoArray_0089c5d0 {
+    Quad16* mpBegin; Quad16* mpEnd;
+    Quad16* erase(Quad16* first, Quad16* last) { copy_705250(last, mpEnd, first); mpEnd -= (last - first); return first; }
+    void clear() { erase(mpBegin, mpEnd); }
+};
+struct NodeList_0089c5d0 { unsigned int* mpBegin; unsigned int* mpEnd; void erase(unsigned int* first, unsigned int* last); };   // 0x009e0480
+struct LineText_0089c5d0 {
+    void* mpOwner; unsigned short* mpBegin; unsigned short* mpEnd; unsigned int mPad0c[3]; NodeList_0089c5d0 mNodes;
+    void ResetState();   // 0x0089b080
+    void Clear() { if (mpBegin != mpEnd) { *mpBegin = 0; mpEnd = mpBegin; } mNodes.erase(mNodes.mpBegin, mNodes.mpEnd); ResetState(); }
+};
+struct Font_0089c5d0 { char mPad00[0x200]; float mScaleBase; char mPad204[0x70]; float mScale; };
+struct TextSpan_0089c5d0 { int mText, mLength, mStyle; int End() const { return mLength + mStyle; } };
+struct Typesetter_0089c5d0 {
+    char mPad000[0x378]; float mfLeading;              // +0x378
+    char mPad37c[0x40]; Font_0089c5d0* mpFont;         // +0x3bc
+    char mPad3c0[8]; float mfPenY;                     // +0x3c8
+    bool mbLineBroken; char mPad3cd[0x17];             // +0x3cc
+    TextSpan_0089c5d0 mCurrent;                        // +0x3e4
+    TextSpan_0089c5d0 mStart;                          // +0x3f0
+    TextSpan_0089c5d0 mLineSpan;                       // +0x3fc
+    int mParagraphText; char mPad40c[8];               // +0x408
+    int mLineState;                                    // +0x414
+    LineText_0089c5d0 mLine; char mPad438[0x4b8 - 0x438];   // +0x418
+    float mfAscent, mfDescent; char mPad4c0[4];        // +0x4b8
+    int mEndOffset; char mPad4c8[4];                   // +0x4c4
+    RunInfoArray_0089c5d0 mRuns; char mPad4d4[0x54];   // +0x4cc
+    float mfLineWidth, mfTrailingWidth;                // +0x528
+    void BeginLine(bool bAdvance);
+};
+double __cdecl CrtFloor(double x);                                             // 0x011e0906
+static __forceinline float FloorToFloat(float x) { return (float)CrtFloor(x); }
+static __forceinline float CeilToFloat(float x) { return (float)ceil(x); }
+static __forceinline float LineHeight_0089c5d0(float ascent, float descent) { return FloorToFloat(ascent) - CeilToFloat(descent); }
+// @ 0x0089c5d0
+void Typesetter_0089c5d0::BeginLine(bool bAdvance)
 {
-    int t1003 = (int)((int)(self));
-    int t1004 = (int)(*(int*)((char*)(t1003) + 1016));
-    int t1005 = (int)(t1004 + (int)*(int*)((char*)(t1003) + 1012));
-    int t1006 = (int)(*(int*)((char*)(t1003) + 1020));
-    int t1007 = (int)(t1006 - (int)*(int*)((char*)(t1003) + 1032));
-    int t1008 = (int)(*(int*)((char*)(t1003) + 1008));
-    int t1013 = (int)(((int)(t1007) != (int)((int)0)) ? (int)((int)0) : (int)((int)2));
-    *(int*)((char*)(t1003) + 1220) = (int)(t1005);
-    int t1012 = (int)(*(volatile int*)((char*)(t1003) + 1012));
-    *(int*)((char*)(t1003) + 1044) = (int)(t1013);
-    int t1014 = (int)(*(volatile int*)((char*)(t1003) + 1016));
-    *(int*)((char*)(t1003) + 996) = (int)(t1008);
-    *(int*)((char*)(t1003) + 1020) = (int)(t1008);
-    *(int*)((char*)(t1003) + 1000) = (int)(t1012);
-    *(int*)((char*)(t1003) + 1024) = (int)(t1012);
-    *(int*)((char*)(t1003) + 1004) = (int)(t1014);
-    *(int*)((char*)(t1003) + 1028) = (int)(t1014);
-    *(unsigned char*)((char*)(t1003) + 972) = (unsigned char)((int)0);
-    int t1016 = (int)(*(int*)((char*)(t1003) + 1228));
-    int t1017 = (int)(*(int*)((char*)(t1003) + 1232));
-    copy_705250((const Quad16*)t1017, (const Quad16*)t1017, (Quad16*)t1016);
-    float t1022 = (float)((float)0);
-    int t1023 = (int)(t1017 - t1016);
-    int t1024 = (int)(t1023 >> (int)4);
-    int t1025 = (int)(-t1024);
-    int t1026 = (int)(t1025 * (int)16);
-    *(int*)((char*)(t1003) + 1232) += t1026;
-    *(float*)((char*)(t1003) + 1320) = (float)(t1022);
-    *(float*)((char*)(t1003) + 1324) = (float)(t1022);
-    if ((unsigned char)(a4) != (unsigned char)0) {
-        int t1027 = (int)(*(int*)((char*)(t1003) + 956));
-        float t1029;
-        do {
-            if (t1027 != (int)0) {
-                float t1028 = (float)(*(float*)((char*)(t1027) + 628));
-                if (t1028 > t1022) {
-                    t1029 = (float)(t1028 / (float)*(float*)((char*)(t1027) + 512));
-                    break;
-                }
-            }
-            t1029 = (float)((float)(1.0f));
-        } while (0);
-        *(float*)&(a4) = (float)(t1029);
-        float v_l8 = (float)(*(float*)((char*)(t1003) + 1212));
-        float t9 = (float)iat_floor((double)((*(float*)((char*)(t1003) + 1208))));
-        float v_l4 = (float)(t9);
-        double v_l20 = (double)(((((*(float*)&a4) - ((float (__stdcall*)(double))(*(int*)g_013cc4bc))((double)((v_l8)))) * (float)*(float*)((char*)(t1003) + 888)) * (float)(a12)));
-        float t16 = (float)ns0089c5d0::FUN_011e0906_void_lift();
-        *(float*)((char*)(t1003) + 968) = (float)((t16 + (float)*(float*)((char*)(t1003) + 968)));
+    mEndOffset = mStart.End();
+    mLineState = (mLineSpan.mText != mParagraphText) ? 0 : 2;
+    mLineSpan = mCurrent = mStart;
+    mbLineBroken = false;
+    mRuns.clear();
+    mfLineWidth = 0.0f;
+    mfTrailingWidth = 0.0f;
+    if (bAdvance) {
+        float scale; if (mpFont && mpFont->mScale > 0.0f) scale = mpFont->mScale / mpFont->mScaleBase; else scale = 1.0f;
+        mfPenY += FloorToFloat(LineHeight_0089c5d0(mfAscent, mfDescent) * mfLeading * scale);
     }
-    int t1040 = (int)(t1003 + (int)1048);
-    int t1039 = (int)(*(int*)((char*)(t1040) + 4));
-    if (t1039 != (int)*(int*)((char*)(t1040) + 8)) {
-        *(unsigned short*)((char*)(t1039)) = (unsigned short)((unsigned short)((int)0));
-        int t1042 = (int)(*(int*)((char*)(t1040) + 4));
-        *(int*)((char*)(t1040) + 8) = (int)(t1042);
-    }
-    int t1043 = (int)(*(int*)((char*)(t1040) + 28));
-    int t1044 = (int)(*(int*)((char*)(t1040) + 24));
-    ((ns0089c5d0::C_009e0480_lift*)(t1040 + 24))->FUN_009e0480((unsigned int)(t1044), (unsigned int)(t1043));
-    ((ns0089c5d0::C_0089b080_lift*)(t1040))->FUN_0089b080();
+    mLine.Clear();
 }
 
 // @ 0x0089cdf0

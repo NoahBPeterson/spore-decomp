@@ -488,40 +488,39 @@ void hkWorldOperationUtil::removeIsland(hkWorld* world, hkSimulationIsland* isla
 void hkWorldOperationUtil::removeAttachedConstraints(hkEntity* entity, hkArray<hkConstraintInstance*>& constraintsToBeMoved)
 {
 	hkWorld* world = entity->m_world;
-	// master constraints (0x1c-byte hkConstraintInternal entries; the instance pointer comes first), last to first
-	for (int i = entity->m_constraintsMasterSize - 1; i >= 0; --i)
+	int i;
+	for (i = entity->m_constraintsMasterSize - 1; i >= 0; --i)
 	{
 		hkConstraintInstance* c = entity->m_constraintsMasterData[i].m_constraint;
 		((hkReferencedObject*)c)->addReference();
-		if (world->m_criticalOperationsLockCount == 0)
+		if (world->m_criticalOperationsLockCount != 0)
+		{
+			hkWorldConstraintUtil::removeConstraint(c);
+		}
+		else
 		{
 			HK_INLINE_ENTER_CRITICAL(world);
 			hkWorldConstraintUtil::removeConstraint(c);
 			hkWorld_leaveCritical(world);
-		}
-		else
-		{
-			hkWorldConstraintUtil::removeConstraint(c);
 		}
 		if (constraintsToBeMoved.m_size == (constraintsToBeMoved.m_capacityAndFlags & 0x3fffffff))
 			hkArrayUtil::_reserveMore(&constraintsToBeMoved, 4);
 		constraintsToBeMoved.m_data[constraintsToBeMoved.m_size] = c;
 		constraintsToBeMoved.m_size = constraintsToBeMoved.m_size + 1;
 	}
-	// slave constraints (plain pointers), last to first
-	for (int i = entity->m_constraintsSlaveSize - 1; i >= 0; --i)
+	for (int j = entity->m_constraintsSlaveSize - 1; i = j, j >= 0; --j)
 	{
 		hkConstraintInstance* c = entity->m_constraintsSlaveData[i];
 		((hkReferencedObject*)c)->addReference();
-		if (world->m_criticalOperationsLockCount == 0)
+		if (world->m_criticalOperationsLockCount != 0)
+		{
+			hkWorldConstraintUtil::removeConstraint(c);
+		}
+		else
 		{
 			HK_INLINE_ENTER_CRITICAL(world);
 			hkWorldConstraintUtil::removeConstraint(c);
 			hkWorld_leaveCritical(world);
-		}
-		else
-		{
-			hkWorldConstraintUtil::removeConstraint(c);
 		}
 		if (constraintsToBeMoved.m_size == (constraintsToBeMoved.m_capacityAndFlags & 0x3fffffff))
 			hkArrayUtil::_reserveMore(&constraintsToBeMoved, 4);

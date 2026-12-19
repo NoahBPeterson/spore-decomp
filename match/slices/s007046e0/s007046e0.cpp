@@ -131,29 +131,31 @@ void FUN_00704700(void* a, void* b)
 }
 
 // ==========================================================================
+struct RecordKey { int mInstance, mType, mGroup; };
+// one converter per type; the linker folded the identical ones
+bool ConvertTypeE9(void* source, int* out);   // 0x007045d0 (ICF)
+bool ConvertTypeEA(void* source, int* out);   // 0x007045d0 (ICF)
+bool ConvertTypeEB(void* source, int* out);   // 0x00704610 (ICF)
+bool ConvertTypeEC(void* source, int* out);   // 0x00704610 (ICF)
+bool ConvertTypeED(void* source, int* out);   // 0x00704610 (ICF)
+bool ConvertTypeEF(void* source, int* out);   // 0x00704610 (ICF)
+struct RecordKeyValue : RecordKey { RecordKeyValue(int instance, int type, int group) { mInstance = instance; mType = type; mGroup = group; } };
 // @ 0x00704730
 // ==========================================================================
 bool __stdcall FUN_00704730(IVt* obj, int* out, int a3, int a4)
 {
-    (void)a3;
-    int* p = (int*)obj->v4();
-    out[2] = p[0];
-    out[3] = a4;
-    out[4] = p[2];
+    const RecordKey key = *(const RecordKey*)obj->v4();
+    *(RecordKey*)(out + 2) = RecordKeyValue(key.mInstance, a4, key.mGroup);
     void* b = obj->v6();
-    int* q = (int*)obj->v4();
-    switch (q[1] + 0xfc1bde17) {
-    case 0:
-    case 1:
-        return sub_7045d0(b, out);
-    case 2:
-    case 3:
-    case 4:
-    case 6:
-        return sub_704400(b, out);
-    default:
-        return 0;
+    switch (((const RecordKey*)obj->v4())->mType) {
+    case 0x03e421e9: return ConvertTypeE9(b, out);
+    case 0x03e421ea: return ConvertTypeEA(b, out);
+    case 0x03e421ec: return ConvertTypeEC(b, out);
+    case 0x03e421eb: return ConvertTypeEB(b, out);
+    case 0x03e421ed: return ConvertTypeED(b, out);
+    case 0x03e421ef: return ConvertTypeEF(b, out);
     }
+    return false;
 }
 
 // ==========================================================================

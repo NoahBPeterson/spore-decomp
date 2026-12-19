@@ -2,3 +2,4 @@
 slices/s00b3bef0/s00b3bef0.cpp  ?ModeValue@@YIMPBM@Z  00b3ce80  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s00b3bef0/s00b3bef0.cpp  ?ModeValueAlt@@YIMPBUModeValues@@@Z  00b3cec0  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s00b3bef0/s00b3bef0.cpp  ?SmallSort@@YAXPAUEntry@@00PAX@Z  00b3bef0  /O2 /MD /Gy /TP /arch:SSE /fp:fast
+slices/s00b3bef0/s00b3bef0.cpp  ?QuickSort@@YAXPAUEntry@@0HUEmptyEntryLess@@@Z  00b3c020  /O2 /MD /Gy /TP /arch:SSE /fp:fast

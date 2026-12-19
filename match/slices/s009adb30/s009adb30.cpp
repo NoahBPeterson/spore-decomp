@@ -309,6 +309,32 @@ int __fastcall FUN_009ae1c0(int* p)
     return iVar2;
 }
 
+struct BoneFrameTransform {
+    float mPosition[3];
+    float mRest[15];
+    __forceinline void Set(const BoneFrameTransform& o)
+    {
+        mPosition[0] = o.mPosition[0]; mPosition[1] = o.mPosition[1]; mPosition[2] = o.mPosition[2];
+        mRest[0] = o.mRest[0]; mRest[1] = o.mRest[1]; mRest[2] = o.mRest[2]; mRest[3] = o.mRest[3]; mRest[4] = o.mRest[4];
+        mRest[5] = o.mRest[5]; mRest[6] = o.mRest[6]; mRest[7] = o.mRest[7]; mRest[8] = o.mRest[8]; mRest[9] = o.mRest[9];
+        mRest[10] = o.mRest[10]; mRest[11] = o.mRest[11]; mRest[12] = o.mRest[12]; mRest[13] = o.mRest[13]; mRest[14] = o.mRest[14];
+    }
+};
+struct BoneFrame {                      // variable-sized: the packed bones follow
+    uint32_t mFlags;                    // +0x00  1 used, 2 and 4 copied from the pose
+    float    mWeight;                   // +0x04
+    float    mTime;                     // +0x08
+    BoneFrameTransform mTransform;      // +0x0c
+    float    mBones[2];                 // +0x54
+};
+struct BoneFrameHeader { int pad00[3]; int mBoneCount; char pad10[0x28]; };   // frames start at +0x38
+struct BoneFrameCache { BoneFrameHeader* mpHeader; int mFrameCount; int mStamp; };
+struct BonePose { char pad00[0x70]; float mTime; char pad74[0x134]; bool mFlagA, mFlagB; };
+struct BoneSource { char pad00[0x2c]; BoneFrameTransform mTransform; };
+struct BoneFrameCacheOps : BoneFrameCache {
+    void PackBones(BoneFrame* frame, BonePose* pose, uint32_t bone, uint32_t* pPacked);      // 0x009ae240
+    void __thiscall StoreFrame(int index, float weight, BonePose* pose, const BoneSource* source); };
+
 // ===========================================================================
 // 0x009ae240  recursive bone packing (ecx = this, edx unused, 4 stack args)
 // ===========================================================================
@@ -347,28 +373,21 @@ LAB_009ae317:
 // 0x009ae350  build a bone frame and pack (ecx = this, edx unused, 4 stack args)
 // ===========================================================================
 // @ 0x009ae350
-void __fastcall FUN_009ae350(int* param_1, int edx_dummy, int param_2, uint32_t param_3, int param_4, int param_5)
+void BoneFrameCacheOps::StoreFrame(int index, float weight, BonePose* pose, const BoneSource* source)
 {
-    (void)edx_dummy;
-    int iVar2 = *param_1;
-    int off = (*(int*)(iVar2 + 0xc) * 8 + 0x54) * param_2;
-    uint32_t* puVar1 = (uint32_t*)(off + 0x38 + iVar2);
-    if ((*(uint8_t*)(off + 0x38 + iVar2) & 1) == 0) {
-        param_1[1] = param_1[1] + 1;
-    }
-    *puVar1 = *puVar1 | 1;
-    puVar1[1] = param_3;
-    puVar1[2] = *(uint32_t*)(param_4 + 0x70);
-    uint32_t uVar3 = (uint32_t)(-(int32_t)(*(char*)(param_4 + 0x1a8) != '\0') & 2) | *puVar1;
-    *puVar1 = uVar3;
-    *puVar1 = (uint32_t)(-(int32_t)(*(char*)(param_4 + 0x1a9) != '\0') & 4) | uVar3;
-    for (int k = 0; k < 18; k++) {
-        puVar1[3 + k] = *(uint32_t*)(param_5 + 0x2c + k * 4);
-    }
-    int zero = 0;
-    FUN_009ae240(param_1, 0, (int)puVar1, param_4, 0, (uint32_t*)&zero);
-    param_1[2] = DAT_0166c0c8;
-    DAT_0166c0c8 = DAT_0166c0c8 + 1;
+    BoneFrame* frame = (BoneFrame*)((char*)(mpHeader + 1) + index * (mpHeader->mBoneCount * 8 + 0x54));
+    if (!(frame->mFlags & 1))
+        ++mFrameCount;
+    frame->mFlags |= 1;
+    frame->mWeight = weight;
+    frame->mTime = pose->mTime;
+    frame->mFlags |= pose->mFlagA ? 2 : 0;
+    frame->mFlags |= pose->mFlagB ? 4 : 0;
+    frame->mTransform.Set(source->mTransform);
+    uint32_t packed = 0;
+    PackBones(frame, pose, 0, &packed);
+    mStamp = DAT_0166c0c8;
+    ++DAT_0166c0c8;
 }
 
 // ===========================================================================

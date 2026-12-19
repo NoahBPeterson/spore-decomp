@@ -370,42 +370,24 @@ void MoppQuery::chooseSplitAxis(MoppChainNode* node, int* order, float* score)
 // @ 0x0111f400
 void MoppQuery::collectBounds(MoppPrimArray* prims, MoppChainNode* node)
 {
-    uint32_t* cur = (uint32_t*)prims->m_first;
-    uint32_t low = *cur;
-    uint32_t high = low;
-
+    const uint32_t* cur = (const uint32_t*)prims->m_first;
+    uint32_t low = *cur; uint32_t high = low;
     node->m_nAxes = 0;
     node->m_pad30[1] = 0;
     node->m_pad30[0] = -1;
-    int n = prims->m_count - 1;
-    if (n >= 0)
+    for (int i = prims->m_count - 1; i >= 0; i--, cur += 4)
     {
-        int out[3];
-        n++;
-        do
+        if (*cur > high) high = *cur; if (*cur < low) low = *cur;
+        int cells[1];
+        const int nAxes = m_splitter->getAxisCells((const MoppPrimRec*)cur, cells);
+        if (nAxes > node->m_nAxes)
+            node->m_nAxes = nAxes;
+        for (int ax = 0; ax < nAxes; ax++)
         {
-            uint32_t v = *cur;
-            if (v > high)
-                high = v;
-            if (v < low)
-                low = v;
-            int nAxes = m_splitter->getAxisCells((const MoppPrimRec*)cur, out);
-            if (node->m_nAxes < nAxes)
-                node->m_nAxes = nAxes;
-            for (int ax = 0; ax < nAxes; ax++)
-            {
-                uint32_t c = out[ax];
-                if (c < MCW(node, 0x30))
-                    MCW(node, 0x30) = c;
-                if (MCW(node, 0x34 + ax * 4) < c)
-                    MCW(node, 0x34 + ax * 4) = c;
-            }
-            cur += 4;
-        } while (--n != 0);
+            const uint32_t c = cells[ax]; if (c < MCW(node, 0x30 + ax * 4)) MCW(node, 0x30 + ax * 4) = c; if (c > MCW(node, 0x34 + ax * 4)) MCW(node, 0x34 + ax * 4) = c;
+        }
     }
-    node->m_i24 = low;
-    MCW(node, 0x08) = prims->m_count;
-    node->m_i28 = high;
+    MCW(node, 0x08) = prims->m_count; node->m_i24 = low; node->m_i28 = high;
 }
 
 // 0x0111f670

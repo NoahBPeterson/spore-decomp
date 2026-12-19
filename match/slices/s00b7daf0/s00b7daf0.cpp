@@ -513,14 +513,13 @@ void __thiscall GmSec::FUN_00b7e070() {
 
 // @ 0x00b7e0b0
 void __cdecl FUN_00b7e0b0(void* self) {
-  int v = 4;
   void* app = SP_App();
-  int mode = (*(int(__thiscall*)(void*))((*(void***)app)[0x38 / 4]))(app);
-  switch (mode) {
+  int v = 4;
+  switch ((*(int(__thiscall*)(void*))((*(void***)app)[0x38 / 4]))(app)) {
+    case 0x1654c02: v = 1; break;
+    case 0x1654c04: v = 2; break;
+    case 0x1654c05: v = 3; break;
     case 0x1654c01: case 0x1654c06: case 0x1654c10: v = 0; break;
-    case 0x1654c02: (*(void(__thiscall*)(void*, int))((*(void***)self)[0x1c / 4]))(self, 1); return;
-    case 0x1654c04: (*(void(__thiscall*)(void*, int))((*(void***)self)[0x1c / 4]))(self, 2); return;
-    case 0x1654c05: (*(void(__thiscall*)(void*, int))((*(void***)self)[0x1c / 4]))(self, 3); return;
   }
   (*(void(__thiscall*)(void*, int))((*(void***)self)[0x1c / 4]))(self, v);
 }

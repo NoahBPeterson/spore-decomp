@@ -7,3 +7,4 @@ slices/s0109f870/s0109f870.cpp  ?addConstraintInfo@hkSimpleConstraintOwner@@UAEX
 slices/s0109f870/s0109f870.cpp  ?removeAttachedActionsFromFixedIsland@hkWorldOperationUtil@@SAXPAVhkWorld@@PAVhkEntity@@AAV?$hkArray@PAVhkAction@@@@@Z  0109fc70  /vc71 /O2 /MD /Gy /EHsc /TP
 slices/s0109f870/s0109f870.cpp  ?markIslandActive@hkWorldOperationUtil@@SAXPAVhkWorld@@PAVhkSimulationIsland@@@Z  010a0130  /vc71 /O2 /MD /Gy /EHsc /TP
 slices/s0109f870/s0109f870.cpp  ?removeIsland@hkWorldOperationUtil@@SAXPAVhkWorld@@PAVhkSimulationIsland@@@Z  0109fd50  /vc71 /O2 /MD /Gy /EHsc /TP
+slices/s0109f870/s0109f870.cpp  ?removeAttachedConstraints@hkWorldOperationUtil@@SAXPAVhkEntity@@AAV?$hkArray@PAUhkConstraintInstance@@@@@Z  0109fdd0  /vc71 /O2 /MD /Gy /EHsc /TP

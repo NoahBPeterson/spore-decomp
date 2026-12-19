@@ -362,15 +362,16 @@ void FUN_00e4fc20(int idx, int handle) {
 void FUN_00e50680(int handle, int idx) {
   cGuard16 g;
   char* list = (char*)FUN_00e823a0(handle, &g);
-  int count = *(int*)(list + 4);
-  for (int i = 0, off = 0; i < count; ++i, off += 0x1c) {
-    char* e = *(char**)list + off;
-    if (*(int*)e == 1) {
-      cGuard16 g2;
-      char* o = (char*)FUN_00e823a0(*(int*)(e + 4), &g2);
-      if (*(int*)(o + 0xb8) > 0) *(char*)(*(int*)(o + 0xb8) + idx) = 1;
-    } else if (*(int*)e == 2) {
-      FUN_00e50680(*(int*)(e + 8), idx);
+  for (int i = 0; i < *(int*)(list + 4); ++i) {
+    char* e = *(char**)list + i * 0x1c;
+    switch (*(int*)e) {
+      case 0: continue;
+      case 2: FUN_00e50680(*(int*)(e + 8), idx); break;
+      case 1: {
+        cGuard16 g2;
+        char* o = (char*)FUN_00e823a0(*(int*)(e + 4), &g2);
+        if (*(int*)(o + 0xb8) > 0) *(char*)(*(int*)(o + 0xb8) + idx) = 1;
+        break;}
     }
   }
 }

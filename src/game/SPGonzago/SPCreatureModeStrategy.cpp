@@ -5492,42 +5492,38 @@ void SkipToGame()
         (*it)->HandleEvent(0x533535dd, &ev);
 }
 
+struct cModeBroadcast { uint32_t mValues[3]; uint32_t mPad0c[3]; cModeBroadcast() { mValues[0] = 0; mValues[1] = 0; mValues[2] = 0; } };
+struct cAvatarMode_00d3af00 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c(); virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c();
+    virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c(); virtual void v50(); virtual void v54(); virtual void v58(); virtual void v5c();
+    virtual void v60(); virtual void v64(); virtual void v68(); virtual void v6c(); virtual void v70(); virtual void v74(); virtual void v78(); virtual void v7c();
+    virtual void v80(); virtual void SetModePlaying(int a, int b, int c);   // +0x84
+};
 // @ 0x00d3af00
 void cCreatureModeStrategy_s00d3_a830::SwitchToMode(int mode)
 {
     if (mGameMode == mode)
         return;
-
-    if (mode == 0)   // kMODE_PLAYING
-    {
-        cBroadcastPayload ev;
-        ev.mpAvatar = 0;
-        ev.pad = 0;
-        ev.pad2 = 0;
-        for (cScenarioEntry** it = mScenariosBegin; it != mScenariosEnd; ++it)
-            (*it)->HandleEvent(0xd3353633, &ev);
-
-        cAvatar_s00d3_a830* av = (cAvatar_s00d3_a830*)SP::NounManager()->GetAvatar();
-        if (av != 0)
-            av->SetModePlaying(0, 0, 0);       // vtable +0x84
-
-        if (mpInputStrategy != 0)
-        {
+    switch (mode) {
+    case 0: {
+        cModeBroadcast ev;
+        for (cScenarioEntry** it = mScenariosBegin, ** end = mScenariosEnd; it != end; ++it) (*it)->HandleEvent(0xd3353633, &ev);
+        cAvatarMode_00d3af00* avatar = (cAvatarMode_00d3af00*)SP::NounManager()->GetAvatar();
+        if (avatar)
+            avatar->SetModePlaying(0, 0, 0);
+        if (mpInputStrategy) {
             mpInputStrategy->SetInputPriorityStrategy(0);
             mpInputStrategy->mbFlag54 = true;
         }
+        break;
     }
-    else if (mode == 1)   // kMODE_ENDING
-    {
+    case 1:
         mpInputStrategy->SetInputPriorityStrategy(1);
-        mGameMode = mode;
-        return;
-    }
-    else if (mode == 4)   // kMODE_DEFAULT
-    {
+        break;
+    case 4:
         mpInputStrategy->mbFlag54 = true;
-        mGameMode = mode;
-        return;
+        break;
     }
     mGameMode = mode;
 }
@@ -5776,30 +5772,34 @@ void QuickSort(SortEntry* begin, SortEntry* mid, SortEntry* end, SortCompare cmp
     HeapSort(begin, mid, c);
 }
 
+struct MaskKeyVec { uint64_t* mpBegin; uint64_t* mpEnd; uint64_t* mpCapacity; uint32_t mAllocator[2];
+    MaskKeyVec() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    ~MaskKeyVec() { if (mpBegin != 0 && ((int*)mpBegin)[-1] != 0) operator_delete_array(mpBegin); }
+    void reserve(uint32_t n);                                   // 0x004756f0
+    uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
+};
+class cPropertyMap { public:
+    void CollectKeys(MaskKeyVec* out, uint32_t type);           // 0x00596fc0
+    void Erase(uint64_t key);                                   // 0x00596d70
+};
+class cPropertyMaskStrategy { public:
+    int  GetPropertyMask(uint32_t instance, uint32_t group);    // 0x00d3a710
+    void RemoveByMask(cPropertyMap* map, uint32_t mask);
+};
 // @ 0x00d3b690
-void cMaskMap::RemoveByMask(unsigned int mask)
+void cPropertyMaskStrategy::RemoveByMask(cPropertyMap* map, uint32_t mask)
 {
-    EntryVec vec;
-    vec.mpBegin = 0;
-    vec.mpEnd = 0;
-    vec.mpCapacity = 0;
-    vec.Reserve(0x20);
-    MapCollect(&vec, 0x887c91bb);
-
-    uint32_t count = (uint32_t)((char*)vec.mpEnd - (char*)vec.mpBegin) >> 3;
-    for (uint32_t i = 0; i < count; ++i)
-    {
-        SortEntry* p = vec.mpBegin + i;
-        uint32_t low  = (uint32_t)p->mpObject;
-        uint32_t high = (uint32_t)(((uint64_t)(uint32_t)p->mpObject) >> 32);
+    MaskKeyVec keys;
+    keys.reserve(0x20);
+    map->CollectKeys(&keys, 0x887c91bb);
+    uint32_t count = keys.size();
+    for (uint32_t i = 0; i < count; ++i) {
+        const uint64_t& key = keys.mpBegin[i]; uint32_t low = (uint32_t)key; uint32_t high = (uint32_t)(key >> 32);
         if (low == 0x32ac9620 || low == 0x3a3c49a5 || low == 0xfe534766)
             continue;
-        int m = PropMask(low, high);
-        if (((uint32_t)m & mask) != 0)
-            MapErase((uint32_t)p->mpObject, high);
+        if (mask & GetPropertyMask(low, high))
+            map->Erase(key);
     }
-    if (vec.mpBegin != 0 && ((int*)vec.mpBegin)[-1] != 0)
-        operator_delete_array(vec.mpBegin);
 }
 
 // @ 0x00d3b7c0

@@ -43,3 +43,4 @@
 ../src/game/SPGonzago/SPRelationshipSimulator.cpp  ?ReadIdVector@@YA_NPAUISerializer_s00d0_3a40@@AAUtIdVector_s00d0_3a40@@@Z  00d03a40  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPRelationshipSimulator.cpp  @FUN_00d04670@16  00d04670  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPRelationshipSimulator.cpp  ?FUN_00d05730@@YIPAUcWorld@@PAXIPAUWorldTree@@II@Z  00d05730  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/SPRelationshipSimulator.cpp  ?StartAlliance@cRelationshipManager@SP@@QAEXPAVcEmpire@2@0@Z  00d06920  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

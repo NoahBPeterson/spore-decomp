@@ -21,3 +21,4 @@ slices/s007046e0/s007046e0.cpp  copy_7051e0   007051e0  /O2 /MD /Gy /EHsc /TP /a
 slices/s007046e0/s007046e0.cpp  copy_backward_705220  00705220  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 slices/s007046e0/s007046e0.cpp  copy_705250   00705250  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 slices/s007046e0/s007046e0.cpp  mul_705290    00705290  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
+slices/s007046e0/s007046e0.cpp  ?FUN_00704730@@YG_NPAUIVt@@PAHHH@Z  00704730  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast

@@ -51,24 +51,20 @@ __forceinline void* operator new(unsigned int, void* p) { return p; }
 V4* FUN_0045edf0(V4* out, const void* src, void* arg);   // 0x45edf0
 
 // @ 0x45eac0
-Matrix44* BuildMatrix(Matrix44* out, int obj, void* arg)
+template <int N> inline void UnusedSlots() { unsigned int slots[N]; }
+struct MatrixRow { int x, y, z, w; MatrixRow() {} };
+struct RowMatrix {
+    MatrixRow mRow0, mRow1, mRow2, mRow3;
+    RowMatrix(const MatrixRow& r0, const MatrixRow& r1, const MatrixRow& r2, const MatrixRow& r3) { mRow0 = r0; mRow1 = r1; mRow2 = r2; mRow3 = r3; }
+    RowMatrix(const RowMatrix& m);                          // 0x0045dca0
+};
+MatrixRow TransformRow(const MatrixRow& row, void* arg);    // 0x0045edf0
+// @ 0x0045eac0
+RowMatrix BuildMatrix(const RowMatrix& m, void* arg)
 {
-    V4 r3;
-    V4 r2;
-    V4 r1;
-    V4 r0;
-    FUN_0045edf0(&r3, (const char*)obj + 0x30, arg);
-    FUN_0045edf0(&r2, (const char*)obj + 0x20, arg);
-    FUN_0045edf0(&r1, (const char*)obj + 0x10, arg);
-    FUN_0045edf0(&r0, (const char*)obj, arg);
-
-    int rows[16];
-    rows[0] = r0.a; rows[1] = r0.b; rows[2] = r0.c; rows[3] = r0.d;
-    rows[4] = r1.a; rows[5] = r1.b; rows[6] = r1.c; rows[7] = r1.d;
-    rows[8] = r2.a; rows[9] = r2.b; rows[10] = r2.c; rows[11] = r2.d;
-    rows[12] = r3.a; rows[13] = r3.b; rows[14] = r3.c; rows[15] = r3.d;
-
-    return new (out) Matrix44((const void*)rows);
+    RowMatrix result(TransformRow(m.mRow0, arg), TransformRow(m.mRow1, arg), TransformRow(m.mRow2, arg), TransformRow(m.mRow3, arg));
+    UnusedSlots<19>();
+    return result;
 }
 
 // =====================================================================

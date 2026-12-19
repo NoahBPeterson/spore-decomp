@@ -517,31 +517,48 @@ void S::FUN_00b2d660() {
 // ---------------------------------------------------------------------------
 // @ 0x00b2d7c0 — erase a keyed range from a map, optionally clearing nouns
 // ---------------------------------------------------------------------------
-void S::FUN_00b2d7c0(unsigned a, unsigned b, void* param4) {
-  char* base = (char*)this;
-  int all = ((a & b) == 0xffffffffu);
-  void* first;
-  void* last;
-  if (all) {
-    RBNode* anchor = (RBNode*)(base + 0x1b0);
-    first = *(void**)(base + 0x1b4);
-    last = anchor;
-  } else {
-    char tmp[8];
-    unsigned pair[2];
-    pair[0] = a; pair[1] = b;
-    ((E*)(base + 0x1ac))->b02430(tmp, pair);
-    first = *(void**)(tmp);
-    last = *(void**)(tmp + 4);
-  }
-  void* n = first;
-  while (n != last) {
-    void* v = *(void**)((char*)n + 0x18);
-    if (v) ((E*)this)->c830(v, param4);
-    n = RBTreeIncrement(n);
-  }
-  ((S*)(base + 0x1ac))->FUN_00b2ca80(&param4, first, last);
-  if (all) ((S*)this)->FUN_00b2d0f0();
+struct NounKey { unsigned mType, mInstance; };
+struct NounIterator {
+    RBNode* mpNode;
+    NounIterator() {}
+    NounIterator(RBNode* n) : mpNode(n) {}
+    NounIterator(const NounIterator& o) : mpNode(o.mpNode) {}
+    NounIterator& operator++() { mpNode = (RBNode*)RBTreeIncrement(mpNode); return *this; }
+    void* Value() const { return *(void**)((char*)mpNode + 0x18); }
+};
+struct NounRange { NounIterator first, last; };
+struct NounMap {
+    int pad00; RBNode mAnchor;
+    NounRange equal_range(const NounKey& key);                          // 0x00b02430
+    NounIterator erase(NounIterator first, NounIterator last);          // 0x00b2ca80
+    NounIterator begin() { return NounIterator(*(RBNode**)((char*)&mAnchor + 4)); }
+    NounIterator end() { return NounIterator(&mAnchor); }
+};
+struct NounOwner {
+    char pad000[0x1ac];
+    NounMap mNouns;                                                     // +0x1ac
+    void ReleaseNoun(void* noun, void* param);                          // 0x00b2c830
+    void ResetNouns();                                                  // 0x00b2d0f0
+    void EraseNouns(NounKey key, void* param);
+};
+// @ 0x00b2d7c0
+void NounOwner::EraseNouns(NounKey key, void* param)
+{
+    bool all = false;
+    NounRange range;
+    if ((key.mInstance & key.mType) != 0xffffffff) {
+        range = mNouns.equal_range(key);
+    } else {
+        range.first = mNouns.begin();
+        range.last = mNouns.end();
+        all = true;
+    }
+    for (NounIterator it = range.first; it.mpNode != range.last.mpNode; ++it)
+        if (it.Value())
+            ReleaseNoun(it.Value(), param);
+    mNouns.erase(range.first, range.last);
+    if (all)
+        ResetNouns();
 }
 
 // ---------------------------------------------------------------------------

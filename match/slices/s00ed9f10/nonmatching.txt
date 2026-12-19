@@ -1,2 +1,1 @@
-00eda9a0    173  complete; shutdown/remove-handler (flags /O2 /MD /Gy /TP); equiv FAIL execution (stub fault inside FUN_00e4b990 due to local eastl-list frame layout)
 00edaa80    110  complete; constructor (flags /O2 /MD /Gy /TP); equiv PASS 400/400 100% coverage; residual is literal-0 register-choice (ecx vs ebx) ordering

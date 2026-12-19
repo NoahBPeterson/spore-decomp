@@ -13,3 +13,4 @@ slices/s006bfda0/s006bfda0.cpp  ?Seek@StreamSub@@QAE_NHH@Z  006c0840  /O2 /MD /G
 slices/s006bfda0/s006bfda0.cpp  ?Read@StreamSub@@QAEHPAXH@Z  006c0900  /O2 /MD /Gy /EHsc /TP
 slices/s006bfda0/s006bfda0.cpp  ?Release@PFRecordRead@@QAE_NXZ  006c0800  /O2 /MD /Gy /EHsc /TP
 slices/s006bfda0/s006bfda0.cpp  ?Release@PFRecordWrite@@QAE_NXZ  006c0980  /O2 /MD /Gy /EHsc /TP
+slices/s006bfda0/s006bfda0.cpp  ?DoRead@RecBridge@@QAE_NIII@Z  006c05a0  /O2 /MD /Gy /EHsc /TP /arch:SSE

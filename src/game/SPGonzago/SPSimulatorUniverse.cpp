@@ -985,18 +985,22 @@ int SumOfOtherCivValues()
     return total;
 }
 
+struct NounPos { float x, y, z; };
+static __forceinline NounPos SubPos(const float* a, const float* b)
+{
+    NounPos r;
+    r.x = a[0] - b[0]; r.y = a[1] - b[1]; r.z = a[2] - b[2];
+    return r;
+}
+static __forceinline float LenSq(const NounPos& v) { return v.x * v.x + v.y * v.y + v.z * v.z; }
 // @ 0x0100db40
 bool BioProtectorSort::operator()(cGameNoun* a, cGameNoun* b)
 {
-    float* pCitiesA = a->GetCivData()->GetCities();
-    float dxA = pCitiesA[0] - mPos[0];
-    float dyA = pCitiesA[1] - mPos[1];
-    float dzA = pCitiesA[2] - mPos[2];
-    float* pCitiesB = b->GetCivData()->GetCities();
-    return dxA * dxA + dyA * dyA + dzA * dzA <
-           (pCitiesB[0] - mPos[0]) * (pCitiesB[0] - mPos[0]) +
-           (pCitiesB[1] - mPos[1]) * (pCitiesB[1] - mPos[1]) +
-           (pCitiesB[2] - mPos[2]) * (pCitiesB[2] - mPos[2]);
+    NounPos dA = SubPos(a->GetCivData()->GetCities(), mPos);
+    NounPos dB = SubPos(b->GetCivData()->GetCities(), mPos);
+    float lA = dA.y * dA.y; lA += dA.x * dA.x; lA += dA.z * dA.z;
+    const float lB = dB.x * dB.x + dB.y * dB.y + dB.z * dB.z;
+    return lA < lB;
 }
 
 // @ 0x0100dc20

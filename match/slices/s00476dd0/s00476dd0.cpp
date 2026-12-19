@@ -338,19 +338,15 @@ void Range7c::DestroyRange7c(char* first, char* last)
         DestroyElem7c((Elem7c*)first, 0);
 }
 
+struct Row3 { float x, y, z; Row3() {}  };
+Row3 operator*(const float& s, const Row3& v);                             // @ 0x0041de40
+struct RowMat33 {
+    Row3 r0, r1, r2;
+    RowMat33() {}
+    __forceinline RowMat33(const Row3& a, const Row3& b, const Row3& c) : r0(a), r1(b), r2(c) {}
+};
 // @ 0x00477820
-Mat33* ExtractMatrix33(Mat33* out, const Mat33* src, float scale)
+RowMat33 ExtractMatrix33(const RowMat33& src, float scale)
 {
-    float row2[3];
-    float row1[3];
-    float row0[3];
-    Vec3Scale(row2, &scale, src->r[2]);
-    Vec3Scale(row1, &scale, src->r[1]);
-    Vec3Scale(row0, &scale, src->r[0]);
-    for (int i = 0; i < 3; ++i) {
-        out->r[0][i] = row0[i];
-        out->r[1][i] = row1[i];
-        out->r[2][i] = row2[i];
-    }
-    return out;
+    return RowMat33(scale * src.r0, scale * src.r1, scale * src.r2);
 }

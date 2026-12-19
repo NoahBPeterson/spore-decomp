@@ -6118,23 +6118,41 @@ RBNode* RBTree_s0097_3dd0::DoCopySubtree_0c(const RBNode* src, RBNode* parent)
     return newRoot;
 }
 
+struct SerHashNode { int mKey; int mValue; };
+struct SerHashIter { SerHashNode* mpNode; SerHashNode** mpBucket;
+    bool operator==(const SerHashIter& o) const { return mpNode == o.mpNode; }
+    bool operator!=(const SerHashIter& o) const { return mpNode != o.mpNode; } };
+struct SerHashTable { int mFunctors; SerHashNode** mpBuckets; unsigned mnBucketCount; unsigned mnElementCount;
+    SerHashIter end() const { SerHashIter it; it.mpBucket = mpBuckets + mnBucketCount; it.mpNode = *it.mpBucket; return it; } };
+struct SerArray { void* mpType; int* mpData; unsigned mnCount; };
+struct PropHashNode { unsigned mKey; int mValue; PropHashNode* mpNext; };
+struct PropHashIter { PropHashNode* mpNode; PropHashNode** mpBucket;
+    PropHashIter(PropHashNode* n, PropHashNode** b) : mpNode(n), mpBucket(b) {}
+    bool operator!=(const PropHashIter& o) const { return mpNode != o.mpNode; } };
+struct PropHashTable { int mFunctors; PropHashNode** mpBuckets; unsigned mnBucketCount; unsigned mnElementCount;
+    PropHashIter end() { return PropHashIter(mpBuckets[mnBucketCount], mpBuckets + mnBucketCount); }
+    __declspec(noinline) PropHashIter find(const unsigned& key)                  // 0x00a3b2c0
+    {
+        PropHashNode** bucket = mpBuckets + key % mnBucketCount;
+        for (PropHashNode* node = *bucket; node; node = node->mpNext)
+            if (node->mKey == key)
+                return PropHashIter(node, bucket);
+        return PropHashIter(mpBuckets[mnBucketCount], mpBuckets + mnBucketCount);
+    }
+};
+struct PropArray { void* mpType; int* mpData; unsigned mnCount; };
 // @ 0x00974110
 bool __cdecl SerializeProp(void** out, int a2, int a3, void** allocator)
 {
-    out[0] = g_serTypeTable[*(unsigned short*)((char*)a3 + 0xc) & 0xfff];
-    char* p = (char*)(*(int*)((char*)a2 + 4) + *(int*)((char*)a3 + 0x10));
-    int count = *(int*)(p + 0xc);
-    out[2] = (void*)count;
-    if (count == 0) return true;
-    int* arr = (int*)((Alloc*)allocator)->allocate(count * 4, 4);
-    out[1] = arr;
-    int sentinel = *(int*)(*(int*)(p + 4) + *(int*)(p + 8) * 4);
-    for (unsigned i = 0; i < *(unsigned*)((char*)out + 8); i++) {
-        HatIter it;
-        unsigned k = i;
-        HatIter* r = ((HatTable*)p)->find(&it, k);
-        int* node = (int*)r->node;
-        arr[i] = (node == (int*)sentinel) ? 0 : node[1];
+    PropArray* arr = (PropArray*)out;
+    arr->mpType = g_serTypeTable[*(unsigned short*)((char*)a3 + 0xc) & 0xfff];
+    PropHashTable* table = (PropHashTable*)(*(int*)((char*)a2 + 4) + *(int*)((char*)a3 + 0x10));
+    arr->mnCount = table->mnElementCount;
+    if (arr->mnCount != 0) {
+        int* dest = arr->mpData = (int*)((Alloc*)allocator)->allocate(arr->mnCount * 4, 4); PropHashIter end = table->end();
+        for (unsigned i = 0; i < arr->mnCount; i++, dest++) {
+            PropHashNode* node = table->find(i).mpNode; if (node != end.mpNode) *dest = node->mValue; else *dest = 0;
+        }
     }
     return true;
 }

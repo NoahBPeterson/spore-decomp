@@ -426,27 +426,27 @@ cTerrainUI::cTerrainUI(cPropertyList* config)
 }
 
 // ===========================================================================
+struct TerrainViewer {
+    void ProjectPoint(float* out, const float* point);      // 0x007c4180
+    void GetViewport(int* out);                             // 0x007c4010
+};
 // @ 0x005a2b30
 void cTerrainUI::FUN_005a2b30(char flag)
 {
-    void* viewer = *(void**)((char*)this + 0xe8);
-    if (!viewer)
+    if (*(TerrainViewer**)((char*)this + 0xe8) == 0)
         return;
-    float pt[4];
-    unsigned v[4];
-    FUN_007c4180(viewer, 0, pt, g_015e6a6c);
-    FUN_007c4010(viewer, 0, v);
-    int da = (int)v[2] - (int)v[0];
-    int db = (int)v[3] - (int)v[1];
-    // The original evaluates both atan2 operands in x87 extended precision and rounds once,
-    // when the float result is stored; use doubles (x87 under /arch:SSE) to match that rounding.
-    double ax = ((double)pt[0] + 1.0) * (double)da * 0.5 - (double)*(float*)((char*)this + 0xcc);
-    double ay = (1.0 - (double)pt[1]) * (double)db * 0.5 - (double)*(float*)((char*)this + 0xd0);
+    float pt[3];
+    int v[4];
+    (*(TerrainViewer**)((char*)this + 0xe8))->ProjectPoint(pt, g_015e6a6c);
+    (*(TerrainViewer**)((char*)this + 0xe8))->GetViewport(v);
+    int w = v[2] - v[0]; int h = v[3] - v[1];
+    float ax = (pt[0] + 1.0f) * (float)w * 0.5f - *(float*)((char*)this + 0xcc);
+    float ay = (1.0f - pt[1]) * (float)h * 0.5f - *(float*)((char*)this + 0xd0);
     float r = (float)atan2(ax, ay);
-    if (flag != 0) {
+    if (flag) {
         *(float*)((char*)this + 0x94) = r;
         *(float*)((char*)this + 0x98) = *(float*)((char*)this + 0x44);
     } else {
-        *(float*)((char*)this + 0x30) = (r - *(float*)((char*)this + 0x94)) + *(float*)((char*)this + 0x98);
+        *(float*)((char*)this + 0x30) = r - *(float*)((char*)this + 0x94) + *(float*)((char*)this + 0x98);
     }
 }

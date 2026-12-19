@@ -80,7 +80,6 @@ struct CArgCmd2 {
 };
 
 // ===========================================================================
-// @ 0x00ad6960
 // ===========================================================================
 extern "C" char FUN_0083b9d0(void* self, void* a, void* b);           // 0x83b9d0
 // source-command payload at +0xd8..+0x103 (see the ArgScript spec in 00ad6b00)
@@ -107,7 +106,10 @@ struct SimCmd {
 };
 // (constructs the refcounted command payload + BehaviorMessage and posts it)
 struct CRefVtbl { virtual void v00(); virtual void v04(); virtual void v08(); };
+inline void* operator new(size_t, void* p) throw() { return p; }
+inline void operator delete(void*, void*) throw() {}
 struct CSummObj {                     // 0x14-byte content-validation summarizer
+    CSummObj() { mVtbl1 = (void*)g_13ec458; _ReadWriteBarrier(); mField8 = 0; mVtbl0 = (void*)g_145af7c; mVtbl1 = (void*)g_149bad8; mHash = 0; mFlag = 1; }
     void* mVtbl0;                     // +0x00
     void* mVtbl1;                     // +0x04
     int   mField8;                    // +0x08
@@ -115,6 +117,7 @@ struct CSummObj {                     // 0x14-byte content-validation summarizer
     byte  mFlag;                      // +0x10
 };
 struct CBehavMsg {                    // 0x40-byte UI::BehaviorMessage
+    CBehavMsg() { mMsgId = 0; _ReadWriteBarrier(); mVtbl = (void*)g_13eb90c; _ReadWriteBarrier(); _InterlockedExchange((volatile long*)&mField4, 0); mVtbl = (void*)g_13eb844; _ReadWriteBarrier(); mFlags = 0; }
     void* mVtbl;                      // +0x00
     void* mField4;                    // +0x04
     void* mField8;                    // +0x08
@@ -133,6 +136,7 @@ struct CEditorRes {                   // 0x14-byte editor resource wrapper
 };
 struct EditorResCtor { void* ctor(); };                              // 0xad7c30
 struct cAppStateMsg { void AddMessage(void* args, void* msg, char c); };   // 0x7e4190
+// @ 0x00ad6960
 void CArgCmd2::FUN_00ad6960(void* a)
 {
     SimCmd* c = (SimCmd*)this;
@@ -140,35 +144,18 @@ void CArgCmd2::FUN_00ad6960(void* a)
     *(byte*)&c->mObjectPosType = 1;
     c->mSpec.parse(a, c->mParser);
 
-    CSummObj* s = (CSummObj*)operator_new6(0x14, "Simulator", 0, 0, 0, 0);
-    if (s) {
-        s->mVtbl1 = (void*)g_13ec458;
-        s->mField8 = 0;
-        s->mVtbl0 = (void*)g_145af7c;
-        s->mVtbl1 = (void*)g_149bad8;
-        s->mHash = 0;
-        s->mFlag = 1;
-        ((CRefVtbl*)s)->v00();
-    }
-    s->mHash = EA_Hash_FNV1_String8(c->mObjectName, 0x811c9dc5, 1);
+    CSummObj* s = ::new (operator_new6(0x14, "Simulator", 0, 0, 0, 0)) CSummObj();
+    if (s) ((CRefVtbl*)s)->v00();
+    const char* const name = c->mObjectName; s->mHash = EA_Hash_FNV1_String8(name, 0x811c9dc5, 1);
     s->mFlag = c->mObjectPosType;
 
-    CBehavMsg* m = (CBehavMsg*)operator_new6(0x40, "Simulator", 0, 0, 0, 0);
-    if (m) {
-        m->mMsgId = 0;
-        m->mVtbl = (void*)g_13eb90c;
-        m->mField4 = 0;
-        m->mVtbl = (void*)g_13eb844;
-        m->mFlags = 0;
-        ((CRefVtbl*)m)->v04();
-    }
+    CBehavMsg* m = ::new (operator_new6(0x40, "Simulator", 0, 0, 0, 0)) CBehavMsg();
+    if (m) ((CRefVtbl*)m)->v04();
     m->mMsgId = 0x4470a41;
 
-    CEditorRes* r = (CEditorRes*)operator_new6(0x14, "Simulator", 0, 0, 0, 0);
-    if (r) {
-        r = (CEditorRes*)((EditorResCtor*)r)->ctor();
-        if (r) ((CRefVtbl*)&r->mObj)->v00();
-    }
+    EditorResCtor* memory = (EditorResCtor*)operator_new6(0x14, "Simulator", 0, 0, 0, 0);
+    CEditorRes* r = memory ? (CEditorRes*)memory->ctor() : 0;
+    if (r) ((CRefVtbl*)&r->mObj)->v00();
     CRefVtbl* old = r->mValue;
     if ((void*)s != (void*)old) {
         ((CRefVtbl*)s)->v00();

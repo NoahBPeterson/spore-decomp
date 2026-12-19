@@ -518,20 +518,22 @@ bool FUN_00e5cd00(char* e) {
   return d > r * r;
 }
 
+struct CellPoint { float x, y, z; };
+struct CellBody {
+    int mId; char pad04[0x48]; CellPoint mPosition; float mRadius; char pad5c[0x24]; float mDepth; char pad84[0x2d8]; int mLayer;
+};
+struct CellGameIds { char pad00[0x40fc]; int mLayer; char pad4100[0x1c]; int mHidden; char pad4120[0x10b4]; int mPlayer; };
+struct CellClipper { unsigned char TestSphere(const CellPoint& center, float radius); };
 // @ 0x00e5cde0
-bool FUN_00e5cde0(char* e) {
-  if (*(int*)((char*)gCellGame_16b3c04 + 0x51d4) == *(int*)e) return false;
-  if (*(int*)e == *(int*)((char*)gCellGame_16b3c04 + 0x411c)) return false;
-  float cx = *(float*)(e + 0x4c);
-  float cy = *(float*)(e + 0x50);
-  float cz = *(float*)(e + 0x54);
-  float r = *(float*)(e + 0x58) * gK_13f94f4;
-  if (*(int*)(e + 0x35c) == *(int*)((char*)gCellGame_16b3c04 + 0x40fc)) {
-    float box[3] = {cx, cy, cz};
-    return !FUN_00743fb0(box, r, &gBox_16b3c88);
-  }
-  float p[3] = {cx, cy, cz};
-  p[2] = *(float*)(e + 0x80);
-  uint8_t b = (uint8_t)((VertexCtx*)g_16b3cb8)->TestClip2(p, r);
-  return (b >> 6) & 1;
+static __declspec(noinline) unsigned char FUN_00e5cde0(CellBody* body)
+{
+    if (((CellGameIds*)gCellGame_16b3c04)->mPlayer == body->mId) return false;
+    if (body->mId == ((CellGameIds*)gCellGame_16b3c04)->mHidden) return false;
+    CellPoint center = body->mPosition;
+    const float radius = body->mRadius * gK_13f94f4;
+    if (body->mLayer == ((CellGameIds*)gCellGame_16b3c04)->mLayer)
+        return !FUN_00743fb0(&center, radius, &gBox_16b3c88);
+    center.z = body->mDepth;
+    return (((CellClipper*)&g_16b3cb8)->TestSphere(center, radius) & 0x40) != 0;
 }
+bool IsCellBodyVisible_caller(CellBody* body) { return FUN_00e5cde0(body); }

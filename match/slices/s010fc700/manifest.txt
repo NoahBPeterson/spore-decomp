@@ -4,3 +4,4 @@ slices/s010fc700/s010fc700.cpp  ?removePoint@hkCapsuleTriangleAgent3@@SAXPAUhkAg
 slices/s010fc700/s010fc700.cpp  ?commitPotential@hkCapsuleTriangleAgent3@@SAXPAUhkAgentEntry@@PAXG@Z  010fd040  /O2 /MD /Gy /TP /vc71
 slices/s010fc700/s010fc700.cpp  ?create@hkCapsuleTriangleAgent3@@SAPAXABUhkAgent3Input@@PAUhkAgentEntry@@PAX@Z  010fd060  /O2 /MD /Gy /TP /vc71
 slices/s010fc700/s010fc700.cpp  ?calcNnStatisticsContactMgrsOnly@hkAgentMachineUtil@@SAXABUhkAgentNnTrack@@PAVhkStatisticsCollector@@@Z  010fcf90  /vc71 /O2 /MD /Gy /TP
+slices/s010fc700/s010fc700.cpp  ?calcNnStatistics@hkAgentMachineUtil@@SAXABUhkAgentNnTrack@@PAVhkStatisticsCollector@@@Z  010fceb0  /O2 /MD /Gy /TP /vc71

@@ -309,47 +309,29 @@ void __fastcall FUN_00adad70(void* self, int /*edx*/)
 // Sim:: audio / hashtable helpers
 // ================================================================================
 
+struct SoundNode { int mKey; unsigned int mHandle; int mOwner; SoundNode* mpNext; };
+struct SoundIter {
+    SoundNode* mpNode; SoundNode** mpBucket;
+    SoundIter() {}
+    SoundIter(SoundNode* node, SoundNode** bucket) : mpNode(node), mpBucket(bucket) {}
+    SoundIter(const SoundIter& x) : mpNode(x.mpNode), mpBucket(x.mpBucket) {}
+    void IncrementBucket() { ++mpBucket; while (*mpBucket == 0) ++mpBucket; mpNode = *mpBucket; }
+    void Increment() { mpNode = mpNode->mpNext; while (mpNode == 0) mpNode = *++mpBucket; }
+    bool operator!=(const SoundIter& x) const { return mpNode != x.mpNode; }
+};
+struct SoundTable {
+    int mFunctors; SoundNode** mpBucketArray; unsigned mnBucketCount; unsigned mnElementCount;
+    SoundIter begin() { SoundIter i(mpBucketArray[0], mpBucketArray); if (!i.mpNode) i.IncrementBucket(); return i; }
+    SoundIter end() { return SoundIter(mpBucketArray[mnBucketCount], mpBucketArray + mnBucketCount); }
+    SoundIter erase(SoundIter position);   // 0x006859b0
+};
+struct SoundOwner { char mPad00[0xf0]; SoundTable mSounds; };
 // @ 0x00adb0b0
 void __fastcall FUN_00adb0b0(void* self, int /*edx*/, unsigned int wanted)
 {
-    char* s = (char*)self;
-    void** base = *(void***)(s + 0xf4);
-    char* it = (char*)base[0];
-    void** bucket = base;
-    if (!it) {
-        ++bucket;
-        while (*bucket == 0) ++bucket;
-        it = (char*)*bucket;
-    }
-    char* end = (char*)base[*(unsigned int*)(s + 0xf8)];
-
-    Iter local;
-    while (it != end) {
-        unsigned int value = *(unsigned int*)(it + 4);
-        if (*(int*)(it + 8) == (int)wanted) {
-            Iter in;
-            in.node = it;
-            in.bucket = bucket;
-            Iter* r = (Iter*)FUN_006859b0(&local, in);
-            it = (char*)r->node;
-            bucket = (void**)r->bucket;
-
-            AudioSys* a1 = FUN_00a206f0();
-            if (a1) {
-                a1->a14(0x347536b);
-                a1->a16(0x3475385, value);
-                a1->a16(0x34753a0, 0);
-                a1->a22();
-            }
-            AudioSys* a2 = FUN_00a206f0();
-            if (a2) a2->a11(value);
-        } else {
-            it = *(char**)(it + 0xc);
-            if (!it) {
-                do { ++bucket; it = (char*)*bucket; } while (!it);
-            }
-        }
-    }
+    SoundOwner* owner = (SoundOwner*)self;
+    SoundIter it(owner->mSounds.mpBucketArray[0], owner->mSounds.mpBucketArray); if (!it.mpNode) it.IncrementBucket(); SoundIter end = owner->mSounds.end();
+    while (it != end) { const unsigned int handle = it.mpNode->mHandle; if (it.mpNode->mOwner == (int)wanted) { it = owner->mSounds.erase(it); if (AudioSys* audio = FUN_00a206f0()) { audio->a14(0x347536b); audio->a16(0x3475385, handle); audio->a16(0x34753a0, 0); audio->a22(); } if (AudioSys* audio = FUN_00a206f0()) audio->a11(handle); } else it.Increment(); }
 }
 
 // @ 0x00adb1b0

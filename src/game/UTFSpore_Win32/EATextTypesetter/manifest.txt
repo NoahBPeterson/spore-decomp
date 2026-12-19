@@ -28,3 +28,4 @@
 ../src/game/UTFSpore_Win32/EATextTypesetter.cpp  ?resize@?$ResizableVec@UGlyphInfo@Text@EA@@@@QAEXI@Z  0089bd50  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/EATextTypesetter.cpp  ?DoInsertValues@VecGlyph_g8@ns008997f0_g8@@QAEXPAUGlyphLayoutInfo_g8@2@IABU32@@Z  00899c90  /O2 /MT /GS- /GR- /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/UTFSpore_Win32/EATextTypesetter.cpp  ?DoInsertValueN@Vec16@ns008997f0@@QAEXPAUE16@2@IPBU32@@Z  00899e10  /O2 /MT /GS- /GR- /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/UTFSpore_Win32/EATextTypesetter.cpp  ?BeginLine@Typesetter_0089c5d0@@QAEX_N@Z  0089c5d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

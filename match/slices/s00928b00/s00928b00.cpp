@@ -350,46 +350,22 @@ extern "C" void* operator_new(size_t size, const char* name, int, int, int, int)
 // @ 0x00928e20
 void __thiscall BigFile::FUN_00928e20()
 {
-    wchar_t* name = mName;
-    wchar_t* scan = name;
-    do { } while (*scan++ != 0);
-    u32 len = (u32)((scan - (name + 1)));
-    if (len > 0xff)
-        *name = 0;
-    if (*name == 0)
-        return;
-    // copy name into base
-    wchar_t* bp = mBase;
-    wchar_t* src = name;
-    wchar_t c;
-    do { c = *src; *bp = c; ++src; ++bp; } while (c != 0);
-    // length of base
-    wchar_t* bs = mBase;
-    wchar_t* bscan = bs;
-    do { } while (*bscan++ != 0);
-    u32 blen = (u32)(bscan - (mBase + 1));
-    wchar_t* p = &mBase[blen - 1];   // last base char == param_1 + 0x222 + blen*2
-    mpExt = p;
-    if ((wchar_t*)mpExt < mBase) {
-        mpExt = 0; return;
-    }
-    for (;;) {
-        wchar_t* e = (wchar_t*)mpExt;
-        wchar_t ch = *e;
-        if (ch == 0x5c || ch == 0x2f || ch == 0x2e) break;
-        e = e - 1;
-        mpExt = e;
-        if (e < mBase) break;
-    }
-    {
-        wchar_t* e = (wchar_t*)mpExt;
-        if (e >= mBase && *e == 0x2e) {
-            *e = 0;
-            mpExt = (char*)mpExt + 2;
+    wchar_t*& ext = (wchar_t*&)mpExt;
+    if (wcslen(mName) > 0xff)
+        mName[0] = 0;
+    if (mName[0] != 0) {
+        wcscpy(mBase, mName);
+        for (ext = mBase + wcslen(mBase) - 1; ext >= mBase; --ext) {
+            if (*ext == L'\\' || *ext == L'/' || *ext == L'.')
+                break;
+        }
+        if (ext >= mBase && *ext == L'.') {
+            *ext = 0;
+            ++ext;
             return;
         }
+        ext = 0;
     }
-    mpExt = 0;
 }
 
 // @ 0x00928f00

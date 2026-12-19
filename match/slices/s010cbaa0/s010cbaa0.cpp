@@ -152,53 +152,74 @@ public:
 	static hkMoppCode* buildCode(const hkShapeCollection* shapeCollection, const hkMoppFitToleranceRequirements& mfr);
 };
 
+struct hkMoppCostParamsInit : hkMoppCostParams { explicit hkMoppCostParamsInit(int mode); };     // 0x01103830
+struct hkMoppSplitParamsInit : hkMoppSplitParams { explicit hkMoppSplitParamsInit(int mode); };  // 0x011037e0
+struct hkMoppAssemblerParamsInit : hkMoppAssemblerParams
+{
+	hkMoppAssemblerParamsInit()
+	{
+		m_relativeFitToleranceOfInternalNodes = 0.5f;
+		m_absoluteFitToleranceOfInternalNodes = 0.2f;
+		m_absoluteFitToleranceOfTriangles = 1.0f;
+		m_mode = 4;
+		m_absoluteFitToleranceOfAxisAlignedTriangles.x = 0.2f;
+		m_absoluteFitToleranceOfAxisAlignedTriangles.y = 0.2f;
+		m_absoluteFitToleranceOfAxisAlignedTriangles.z = 0.05f;
+		m_absoluteFitToleranceOfAxisAlignedTriangles.w = 0.0f;
+	}
+};
+struct hkMoppFitToleranceGetters                   // the getters as calls into other objects
+{
+	float getRelativeFit() const;                  // 0x00c06330
+	float getAbsoluteFit() const;                  // 0x00fd9440
+	float getTriangleFit() const;                  // 0x00e28a00
+	hkVector4 getAxisAlignedFit() const;           // 0x010cbed0
+};
+struct HK_ALIGN16 hkMoppShapeInterface
+{
+	uint32_t m_words[4];
+	explicit hkMoppShapeInterface(const hkShapeCollection* c);   // 0x01103330
+	~hkMoppShapeInterface();                                      // 0x01103360
+};
 // @ 0x010cbd40
 hkMoppCode* hkMoppUtility::buildCode(const hkShapeCollection* shapeCollection, const hkMoppFitToleranceRequirements& mfr)
 {
-	hkMoppShapeCollectionInterface collectionInterface(shapeCollection);
+	hkMoppShapeInterface collectionInterface(shapeCollection);
 	hkMoppCompilerState compiler(0);
-
-	hkMoppCostParams cost;
-	hkMoppCostParams_init(&cost, 0);
-	cost.m_v[0] = 1.0f;
-	if (!mfr.m_useShapeKeys)
-		cost.m_v[4] = 0.0f;
-	compiler.setCostParams(cost);
-
-	hkMoppAssemblerParams params;
-	params.m_relativeFitToleranceOfInternalNodes = 0.5f;
-	params.m_absoluteFitToleranceOfInternalNodes = 0.2f;
-	params.m_absoluteFitToleranceOfTriangles = 1.0f;
-	params.m_mode = 4;
-	params.m_absoluteFitToleranceOfAxisAlignedTriangles.x = 0.2f;
-	params.m_absoluteFitToleranceOfAxisAlignedTriangles.y = 0.2f;
-	params.m_absoluteFitToleranceOfAxisAlignedTriangles.z = 0.05f;
-	params.m_absoluteFitToleranceOfAxisAlignedTriangles.w = 0.0f;
-	params.m_relativeFitToleranceOfInternalNodes = mfr.getRelativeFitToleranceOfInternalNodes();
-	params.m_absoluteFitToleranceOfInternalNodes = mfr.getAbsoluteFitToleranceOfInternalNodes();
-	params.m_absoluteFitToleranceOfTriangles = mfr.getAbsoluteFitToleranceOfTriangles();
-	hkVector4 axisAligned;
-	axisAligned = mfr.getAbsoluteFitToleranceOfAxisAlignedTriangles();
-	params.m_absoluteFitToleranceOfAxisAlignedTriangles = axisAligned;
-	compiler.setAssemblerParams(params);
-
-	hkMoppSplitParams split;
-	hkMoppSplitParams_init(&split, 0);
-	if (mfr.m_enablePrimitiveSplitting)
 	{
-		split.m_v[2] = 0x32;
+		hkMoppCostParamsInit cost(0);
+		cost.m_v[0] = 1.0f;
+		if (!mfr.m_useShapeKeys)
+			cost.m_v[4] = 0.0f;
+		compiler.setCostParams(cost);
 	}
-	else
 	{
-		split.m_v[1] = 0;
-		split.m_v[2] = 0;
+		hkMoppAssemblerParamsInit params;
+		const hkMoppFitToleranceGetters& fit = (const hkMoppFitToleranceGetters&)mfr;
+		params.m_relativeFitToleranceOfInternalNodes = fit.getRelativeFit();
+		params.m_absoluteFitToleranceOfInternalNodes = fit.getAbsoluteFit();
+		params.m_absoluteFitToleranceOfTriangles = fit.getTriangleFit();
+		params.m_absoluteFitToleranceOfAxisAlignedTriangles = fit.getAxisAlignedFit();
+		compiler.setAssemblerParams(params);
 	}
-	split.m_v[4] = 5;
-	compiler.setSplitParams(split);
-
-	int bufferSize = compiler.calcBufferSize(collectionInterface);
+	{
+		hkMoppSplitParamsInit split(0);
+		if (mfr.m_enablePrimitiveSplitting)
+		{
+			split.m_v[2] = 0x32;
+		}
+		else
+		{
+			split.m_v[1] = 0;
+			split.m_v[2] = 0;
+		}
+		split.m_v[3] = 5;
+		compiler.setSplitParams(split);
+	}
+	const hkMoppShapeCollectionInterface& shapes = (const hkMoppShapeCollectionInterface&)collectionInterface;
+	const int bufferSize = compiler.calcBufferSize(shapes);
 	void* buffer = hkMemory::s_instance->allocate(bufferSize, 0x25);
-	hkMoppCode* code = compiler.build(collectionInterface, buffer, bufferSize);
+	hkMoppCode* code = compiler.build(shapes, buffer, bufferSize);
 	hkMemory::s_instance->deallocate(buffer);
 	return code;
 }

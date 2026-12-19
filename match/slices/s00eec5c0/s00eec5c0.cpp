@@ -585,26 +585,23 @@ bool __cdecl f_00eed0b0(const ResourceKey* key, float* a, float* b)
     case 0xb1b104: {
         ResourceKey k;
         FUN_00eeca60(&k, (void*)key);
-        if (k.typeID == 0x2a8fb3f || k.typeID == 0x3a2511e) {
+        switch (k.typeID) {
+        case 0x2a8fb3f:
+        case 0x3a2511e: {
             void* n = NounManager()->FUN_00b21000(k.typeID, k.instanceID);
-            if (!n)
-                return false;
-            void* list = *(void**)((char*)n + 0xc);
-            if (!GetPropertyT(list, 0x7611549, a))
-                return false;
-            if (!GetPropertyT(list, 0x761154f, b))
-                return false;
-            return true;
-        } else if (k.typeID == 0x74e0069 || k.typeID == 0x7b38ba7) {
-            IntrusivePtr<IPropList> ptr;
-            PropMgr* pm = FUN_0067de30();
-            if (pm->GetPropertyList(key->instanceID, key->groupID, &ptr)
+            if (n && GetPropertyT(*(IntrusivePtr<IPropList>*)((char*)n + 0xc), 0x7611549, a) && GetPropertyT(*(IntrusivePtr<IPropList>*)((char*)n + 0xc), 0x761154f, b)) return true;
+            break;
+        }
+        case 0x74e0069:
+        case 0x7b38ba7: {
+            IntrusivePtr<IPropList> ptr; if (FUN_0067de30()->GetPropertyList(key->instanceID, key->groupID, &ptr)
                 && GetPropertyT(ptr, 0x7611549, a)
                 && GetPropertyT(ptr, 0x761154f, b))
                 return true;
             return false;
         }
-        return false;
+        }
+        break;
     }
     case 0x2399be55:
         *a = g_16c79d4;
@@ -616,7 +613,7 @@ bool __cdecl f_00eed0b0(const ResourceKey* key, float* a, float* b)
         *b = g_16c79b4;
         return true;
     case 0x2b978c46:
-        break;
+        return false;
     }
     return false;
 }

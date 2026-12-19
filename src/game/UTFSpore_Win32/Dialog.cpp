@@ -938,30 +938,32 @@ int WinDialog::HitTestComponent(float x, float y)
     return 0;
 }
 
+static inline ICompContainer* ComponentCast(IDialogDrawable* const& pDrawable)
+{
+    return pDrawable != 0 ? (ICompContainer*)pDrawable->Cast(0x6f0c6ff6) : 0;
+}
 // @ 0x0096c5d0
 bool WinDialog::OnRebuild(void* arg)
 {
-    ICompContainer* const pComp = (ICompContainer*)mpDrawable;
-    if (pComp != 0 && pComp->FindWindow(0x6f0c6ff6) != 0) {
+    if (mpDrawable != 0 && ComponentCast(mpDrawable) != 0) {
         int local[4];
         local[0] = 0;
         local[1] = 0;
         local[2] = mFillColor;
         local[3] = mShadeColor;
-        pComp->AddComponent(arg, &mrComponentArea[kComponentClient], local);
+        ((ICompContainer*)mpDrawable)->AddComponent(arg, &mrComponentArea[kComponentClient], local);
 
         if ((mnDialogFlags & kDialogTitleBar) != 0) {
             local[1] = 1;
-            pComp->AddComponent(arg, &mrComponentArea[kComponentTitle], local);
+            ((ICompContainer*)mpDrawable)->AddComponent(arg, &mrComponentArea[kComponentTitle], local);
         }
 
         if ((mnDialogFlags & kDialogComponents) != 0) {
             for (int i = 2; i < kComponentCount; ++i) {
-                RectF* r = &mrComponentArea[i];
-                if (r->x2 > r->x1 && r->y2 > r->y1) {
-                    local[1] = i;
-                    pComp->AddComponent(arg, r, local);
-                }
+                local[1] = i;
+                const RectF& r =mrComponentArea[i];
+                if (r.x2 > r.x1 && r.y2 > r.y1)
+                    ((ICompContainer*)mpDrawable)->AddComponent(arg, &r, local);
             }
         }
     } else {

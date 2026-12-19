@@ -3044,6 +3044,27 @@ void cGameNounManager_s00b2_5c30::ValidateClassSets()
     CheckRegistered(y);
 }
 
+struct PS_RenderTreeMember : PS_Tree {
+    int mCompare; void* mpAnchorRight; void* mpAnchorLeft; RBNode_s00b2_1e60* mpRoot;
+    void Destroy() { Nuke(mpRoot); }
+};
+struct PS_IdTreeMember : PS_Tree2 {
+    int mCompare; void* mpAnchorRight; void* mpAnchorLeft; RBNode_s00b2_1e60* mpRoot;
+    void Destroy() { Nuke(mpRoot); }
+};
+struct PS_PtrMember {
+    IRefCount* mpObject;
+    void Destroy() { if (mpObject) mpObject->Release(); }
+};
+struct PS_HashMember : PS_Hash {
+    int mFunctors; void* mpBucketArray; uint mnBucketCount; uint mnElementCount;
+    void Destroy()
+    {
+        Clear((int)mpBucketArray, (int)mnBucketCount);
+        mnElementCount = 0;
+        if (mnBucketCount > 1) operator_delete__(mpBucketArray);
+    }
+};
 // @ 0x00b22440
 void __fastcall PaintSystem_DtorBody(void* self)
 {
@@ -3051,26 +3072,23 @@ void __fastcall PaintSystem_DtorBody(void* self)
     Fld<void**>(self, 4) = vtbl_PaintSystemB;
     Fld<void**>(self, 8) = vtbl_PaintSystemC;
     At<PS_RenderJobs>(self, 0x10c)->Clear();
-    At<PS_Tree>(self, 0xec)->Nuke(Fld<RBNode_s00b2_1e60*>(self, 0xf8));
-    At<PS_Tree>(self, 0xd0)->Nuke(Fld<RBNode_s00b2_1e60*>(self, 0xdc));
-    At<PS_Tree2>(self, 0xb4)->Nuke(Fld<RBNode_s00b2_1e60*>(self, 0xc0));
-    At<PS_Tree2>(self, 0x98)->Nuke(Fld<RBNode_s00b2_1e60*>(self, 0xa4));
+    At<PS_RenderTreeMember>(self, 0xec)->Destroy();
+    At<PS_RenderTreeMember>(self, 0xd0)->Destroy();
+    At<PS_IdTreeMember>(self, 0xb4)->Destroy();
+    At<PS_IdTreeMember>(self, 0x98)->Destroy();
     At<PS_Vec>(self, 0x80)->Dtor();
     At<PS_ListBase>(self, 0x78)->Dtor();
-    if (Fld<IRefCount*>(self, 0x74)) Fld<IRefCount*>(self, 0x74)->Release();
-    if (Fld<IRefCount*>(self, 0x70)) Fld<IRefCount*>(self, 0x70)->Release();
+    At<PS_PtrMember>(self, 0x74)->Destroy();
+    At<PS_PtrMember>(self, 0x70)->Destroy();
     At<PS_Vec>(self, 0x5c)->Dtor();
-    if (Fld<IRefCount*>(self, 0x58)) Fld<IRefCount*>(self, 0x58)->Release();
-    if (Fld<IRefCount*>(self, 0x54)) Fld<IRefCount*>(self, 0x54)->Release();
+    At<PS_PtrMember>(self, 0x58)->Destroy();
+    At<PS_PtrMember>(self, 0x54)->Destroy();
     int h = Fld<int>(self, 0x40);
     if (h) {
         Fld<int>(self, 0x40) = 0;
         RemoveHandler(h, Fld<int>(self, 0x44), Fld<int>(self, 0x48), Fld<int>(self, 0x4c), Fld<int>(self, 0x50));
     }
-    PS_Hash* hash = At<PS_Hash>(self, 0x20);
-    hash->Clear(Fld<int>(self, 0x24), Fld<int>(self, 0x28));
-    Fld<uint>(self, 0x2c) = 0;
-    if (Fld<uint>(self, 0x28) > 1) operator_delete__(Fld<void*>(self, 0x24));
+    At<PS_HashMember>(self, 0x20)->Destroy();
     At<PS_Gonzago>(self, 4)->Dtor();
     Fld<void**>(self, 0) = vtbl_PaintSystem;
 }

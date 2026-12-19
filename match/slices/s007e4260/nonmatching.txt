@@ -2,4 +2,3 @@
 # Format: <va> <diff-bytes> <reason incl. compiler flags> [equiv: <VERDICT>]
 # Flags (all rows): /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-
 # Run:  .venv/bin/python tools/difftest/equiv.py s007e4260   (UNSUPPORTED = unresolved callees / no valid inputs)
-007e45e0  211  cModeCommand::Execute; no SEH frame + AddRef hoisted out of both branches + merged cm stores [equiv: UNSUPPORTED]

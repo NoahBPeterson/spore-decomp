@@ -26,6 +26,13 @@ class hkVector4 { public:
     float m_x, m_y, m_z, m_w;
     // @ 0x01081360  this = transform * v (position); w is written by the callee
     void setTransformedPos(const class hkTransform& t, const hkVector4& v);
+    inline void setMul4(const hkVector4& a, const hkVector4& b)
+    {
+        m_x = a.m_x * b.m_x;
+        m_y = a.m_y * b.m_y;
+        m_z = a.m_z * b.m_z;
+        m_w = a.m_w * b.m_w;
+    }
 };
 class hkTransform { public: hkVector4 m_rotation[3]; hkVector4 m_translation; };
 class hkAabb { public: hkVector4 m_min, m_max; };
@@ -135,6 +142,8 @@ class hkShape : public hkReferencedObject { public:
 class hkTriangleShape : public hkShape { public:
     float     m_radius;             // +0x0c
     hkVector4 m_vertices[3];        // +0x10, +0x20, +0x30
+    hkTriangleShape() {}
+    hkTriangleShape(float radius) : hkShape(true) { m_radius = radius; }
 };
 
 // hkTriangleUtil::isNonDegenerate(a, b, c, tolerance)  @ 0x010eb310
@@ -633,36 +642,18 @@ class hkFastMeshShape : public hkMeshShape { public:
 // @ 0x010c8ee0 (hkFastMeshShape::getChildShape, slot 10)
 const hkShape* hkFastMeshShape::getChildShape(uint32_t key, char (&buffer)[512]) const
 {
-    const hkMeshShape* self = this;
-    const hkMeshShapeSubpart* sp = self->m_subparts.m_data;     // *(this+0x24): subpart 0
-    int32_t off = sp->m_indexStriding * (int32_t)key;
-    const uint8_t* vbase = (const uint8_t*)sp->m_vertexBase;
-    int32_t stride = sp->m_vertexStriding;
-    const uint8_t* idx = (const uint8_t*)sp->m_indexBase;
-    const float* v0 = (const float*)(vbase + (uint32_t)*(const uint16_t*)(idx + off) * stride);
-    const float* v1 = (const float*)(vbase + (uint32_t)*(const uint16_t*)(idx + off + 2) * stride);
-    const float* v2 = (const float*)(vbase + (uint32_t)*(const uint16_t*)(idx + off + 4) * stride);
-
-    hkTriangleShape* tri = (hkTriangleShape*)buffer;
-    if (tri) {
-        new (tri) hkTriangleShape;
-        tri->m_referenceCount = 1;
-        tri->m_userData = 0;
-        tri->m_radius = self->m_radius;
-    }
-    tri->m_vertices[0].m_x = self->m_scaling.m_x * v0[0];
-    tri->m_vertices[0].m_y = self->m_scaling.m_y * v0[1];
-    tri->m_vertices[0].m_z = self->m_scaling.m_z * v0[2];
-    tri->m_vertices[0].m_w = self->m_scaling.m_w * v0[3];
-    tri->m_vertices[1].m_x = v1[0] * self->m_scaling.m_x;
-    tri->m_vertices[1].m_y = self->m_scaling.m_y * v1[1];
-    tri->m_vertices[1].m_z = self->m_scaling.m_z * v1[2];
-    tri->m_vertices[1].m_w = self->m_scaling.m_w * v1[3];
-    tri->m_vertices[2].m_x = self->m_scaling.m_x * v2[0];
-    tri->m_vertices[2].m_y = self->m_scaling.m_y * v2[1];
-    tri->m_vertices[2].m_z = self->m_scaling.m_z * v2[2];
-    tri->m_vertices[2].m_w = self->m_scaling.m_w * v2[3];
-    return tri;
+    const hkMeshShapeSubpart& sp = m_subparts.m_data[0];
+    const uint16_t* tri = (const uint16_t*)((const uint8_t*)sp.m_indexBase + sp.m_indexStriding * (int32_t)key);
+    const uint8_t* vbase = (const uint8_t*)sp.m_vertexBase;
+    int32_t stride = sp.m_vertexStriding;
+    const hkVector4& v0 = *(const hkVector4*)(vbase + tri[0] * stride);
+    const hkVector4& v1 = *(const hkVector4*)(vbase + tri[1] * stride);
+    const hkVector4& v2 = *(const hkVector4*)(vbase + tri[2] * stride);
+    hkTriangleShape* shape = new (buffer) hkTriangleShape(m_radius);
+    shape->m_vertices[0].setMul4(v0, m_scaling);
+    shape->m_vertices[1].setMul4(v1, m_scaling);
+    shape->m_vertices[2].setMul4(v2, m_scaling);
+    return shape;
 }
 
 // @ 0x010c8fe0  null-guarded finish-loaded ctor of the fast mesh (vptr 0x014a4060)

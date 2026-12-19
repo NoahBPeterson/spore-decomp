@@ -89,7 +89,7 @@ __declspec(noinline) Pair::Pair(const S4& k, const S3& v)
 }
 
 struct Iter { Node* n; Iter() {} Iter(const Iter& o) : n(o.n) {} };
-struct IterBool { Iter it; bool ok; };
+struct IterBool { Iter it; bool ok; IterBool() {} IterBool(const Iter& i, bool b) : it(i), ok(b) {} };
 
 struct TreeP {
     uint8_t pad0; Node anchor_; // anchor at +4
@@ -354,38 +354,40 @@ Iter TreeP::InsertNode(Node* pos, const Pair* v, bool bForceToLeft)
     return r;
 }
 
+static inline bool KeyAfter(const S4& y, const S4& x)
+{
+    if ((uint32_t)y.p > (uint32_t)x.p) return true;
+    if ((uint32_t)x.p == (uint32_t)y.p) {
+        if (x.a < y.a) return true;
+        if (x.a == y.a) return x.c < y.c;
+    }
+    return false;
+}
 // @ 0x009AACC0
 IterBool TreeP::InsertUnique(const Pair* v, TagT)
 {
     Node* pCurrent = anchor_.parent;
     Node* pLowerBound = &anchor_;
-    Node* pParent = &anchor_;
+    Node* pParent;
     bool bLess = true;
     while (pCurrent) {
-        pParent = pCurrent;
         bLess = KeyLess(v->first, ((NodeP*)pCurrent)->v.first);
-        pCurrent = bLess ? pCurrent->left : pCurrent->right;
+        pLowerBound = pCurrent;
+        if (bLess)
+            pCurrent = pCurrent->left;
+        else
+            pCurrent = pCurrent->right;
     }
-    pLowerBound = pParent;
+    pParent = pLowerBound;
     if (bLess) {
-        if (pParent == anchor_.left) {
-            IterBool r;
-            r.it = InsertNode(pParent, v, false);
-            r.ok = true;
-            return r;
-        }
-        pLowerBound = eastl::RBTreeDecrement(pParent);
+        if (pLowerBound != anchor_.left)
+            pLowerBound = eastl::RBTreeDecrement(pLowerBound);
+        else {const Iter itResult(InsertNode(pLowerBound, v, false)); return IterBool(itResult, true);}
     }
-    if (KeyLess(((NodeP*)pLowerBound)->v.first, v->first)) {
-        IterBool r;
-        r.it = InsertNode(pParent, v, false);
-        r.ok = true;
-        return r;
-    }
-    IterBool r;
-    r.it.n = pLowerBound;
-    r.ok = false;
-    return r;
+    if (KeyAfter(v->first, ((NodeP*)pLowerBound)->v.first)) {const Iter itResult(InsertNode(pParent, v, false)); return IterBool(itResult, true);}
+    Iter found;
+    found.n = pLowerBound;
+    return IterBool(found, false);
 }
 
 // @ 0x009AADB0

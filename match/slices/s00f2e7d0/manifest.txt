@@ -8,3 +8,4 @@ slices/s00f2e7d0/s00f2e7d0.cpp  ?FUN_00f2f5e0@@YAXPAUVObj@@PAUV27e0@@@Z  00f2f5e
 slices/s00f2e7d0/s00f2e7d0.cpp  ?PushConst@V238@@QAEXXZ  00f2eb30  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS-
 slices/s00f2e7d0/s00f2e7d0.cpp  ?AssignAt@V238@@QAEHPAX@Z  00f2ed20  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS-
 slices/s00f2e7d0/s00f2e7d0.cpp  ?FUN_00f2f6c0@@YAXPAUVObj@@PAUV27e8@@@Z  00f2f6c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS-
+slices/s00f2e7d0/s00f2e7d0.cpp  ?FUN_00f2f1b0@@YAXPAUVObj@@PAUV238@@@Z  00f2f1b0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS-

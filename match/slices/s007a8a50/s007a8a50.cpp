@@ -1,5 +1,6 @@
 // slice s007a8a50  --  SP::cTextureManager and text/deque helpers.
 // Reconstructed C++ (MSVC x86, cl 15.00 /O2 /MD /Gy /EHsc /TP).
+#include <wchar.h>
 #include "types.h"
 #include <intrin.h>
 
@@ -774,25 +775,17 @@ void SP::cTextRenderer::DrawString(float x, float y, const unsigned short* s)
         mFont->Reset(mStyle, 0, 0);
         mStyleDirty = 0;
     }
-
-    const unsigned short* e0 = s;
     if (mNumRuns >= 0) {
-        const unsigned short* e = e0;
-        const unsigned short* e1 = e + 1;
-        while (*e++)
-            ;
-        unsigned n = (unsigned)(e - e1);
-        AddGlyphRun(s, n, x, y);
+        AddGlyphRun(s, wcslen((const wchar_t*)s), x, y);
     } else {
-        const unsigned short* e = e0;
-        while (*e++)
-            ;
-        unsigned n = (unsigned)(e - e0) - 1;
+        unsigned n = wcslen((const wchar_t*)s);
         void* font = (void*)*(int*)(*(int*)((char*)mFont + 0x1c) + 0x10);
-        int nMade = ((FontRunner*)((char*)mRenderer + 0xa000))->MakeGlyphRun(
-                        s, n, x, y, font, (void*)mRenderer);
-        mRenderer->DrawGlyphs((const DrawGlyphsImpl::GlyphDisplayEntry*)mRenderer, (unsigned int)nMade,
-                              (const unsigned int*)((char*)mStyle + 0x224), false);
+        DrawGlyphsImpl::Render_RenderWare* renderer = (DrawGlyphsImpl::Render_RenderWare*)mRenderer;
+        char* style = (char*)mStyle;
+        int nMade = ((FontRunner*)((char*)renderer + 0xa000))->MakeGlyphRun(
+                        s, n, x, y, font, (void*)renderer);
+        renderer->DrawGlyphs((const DrawGlyphsImpl::GlyphDisplayEntry*)renderer, (unsigned int)nMade,
+                              (const unsigned int*)(style + 0x224), false);
     }
 }
 

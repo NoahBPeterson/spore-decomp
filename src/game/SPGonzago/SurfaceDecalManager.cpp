@@ -8,6 +8,7 @@
 // addresses retail relocates here, named so the build relocates them too
 extern "C" char g_145c1bc[];
 
+#include "sse_helpers.h"
 #include "game/types.h"
 
 // unnamed retail callees and globals (address in the comment)
@@ -632,7 +633,7 @@ void cSurfaceDecal::Emit(uint32_t nKind, float nSize)
         break;
     case 1:
         ((SP::cActionCircle_s00af_d1c0*)this)->SetRingSlots(nSize, 1.0f,
-                   (int32_t)(((mRadius - nSize) / nSize) * gRadialDensity));
+                   SseRoundToInt(((mRadius - nSize) / nSize) * gRadialDensity));
         break;
     case 2:
         ((SP::cActionCircle_s00af_d1c0*)this)->SetFanSlots(nSize, mRadius - nSize, 0);
@@ -661,21 +662,32 @@ void cSurfaceDecalManager::SortDecals(const cVector3* pPosition, cIntVector* pOr
 
 }
 
+extern "C" void __cdecl FUN_00f47380(void* p);   // operator delete[]
+struct cDecalOrder : public eastl::fixed_vector<int32_t, 64, true> {
+    cDecalOrder() {
+        int32_t* pBuffer = mBuffer;
+        mpPoolBegin = pBuffer; mpEnd = pBuffer; mpBegin = pBuffer; mpCapacity = pBuffer + 64;
+    }
+    ~cDecalOrder() {
+        if (mpBegin != 0 && mpBegin != (int32_t*)mpPoolBegin)
+            FUN_00f47380(mpBegin);
+    }
+    void resize(uint32_t n);                                                       // 0x00454b80
+};
 // @ 0x00aff070
 cSurfaceDecal* cSurfaceDecalManager::FindFreeDecal()
 {
-    int32_t nCount = (int32_t)(((uint8_t*)mpDecalEnd - (uint8_t*)mpDecalBegin) /
-                               0x18);
+    const int32_t nCount = (int32_t)(mpDecalEnd - mpDecalBegin);
     if (nCount == 0)
         return 0;
-    int32_t nOrder[64];
-    Vec3_Cross_00454b80(nCount);
-    for (int32_t i = 0; i < nCount && i < 64; ++i)
-        nOrder[i] = i;
-    ShuffleSlots(nOrder, nOrder + (nCount < 64 ? nCount : 64), 0);
-    for (int32_t i = 0; i < nCount && i < 64; ++i) {
-        cSurfaceDecal* pDecal = mpDecalBegin + nOrder[i];
-        if (pDecal->mbUsed == 0)
+    cDecalOrder order;
+    order.resize(nCount);
+    for (int32_t i = 0; i < nCount; ++i)
+        order.mpBegin[i] = i;
+    ShuffleSlots(order.mpBegin, order.mpEnd, &g_sMathRandom);
+    for (int32_t i = 0; i < nCount; ++i) {
+        cSurfaceDecal* pDecal = &mpDecalBegin[order.mpBegin[i]];
+        if (!pDecal->mbUsed)
             return pDecal;
     }
     return 0;

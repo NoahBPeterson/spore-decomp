@@ -476,30 +476,17 @@ void hkBoxShape::getAabb(const hkTransform& localToWorld, float tolerance, hkAab
     hkAabbUtil::calcAabb(localToWorld, m_halfExtents, tolerance + m_radius, out);
 }
 
+static __forceinline void setInt24W(hkVector4& v, int value) { *(int*)&v.w = value | 0x3f000000; }
 // @ 0x010c0690
 void hkBoxShape::getSupportingVertex(const hkVector4& direction, hkCdVertex& supportingVertexOut) const
 {
-    // vertex = halfExtents with each component's sign taken from the direction's sign bit
-    hkUint32 hx, hy, hz, hw, dx, dy, dz, dw;
-    memcpy(&hx, &m_halfExtents.x, 4); memcpy(&hy, &m_halfExtents.y, 4);
-    memcpy(&hz, &m_halfExtents.z, 4); memcpy(&hw, &m_halfExtents.w, 4);
-    memcpy(&dx, &direction.x, 4); memcpy(&dy, &direction.y, 4);
-    memcpy(&dz, &direction.z, 4); memcpy(&dw, &direction.w, 4);
-    hx ^= (dx & 0x80000000u);
-    hy ^= (dy & 0x80000000u);
-    hz ^= (dz & 0x80000000u);
-    hw ^= (dw & 0x80000000u);
-    memcpy(&supportingVertexOut.x, &hx, 4); memcpy(&supportingVertexOut.y, &hy, 4);
-    memcpy(&supportingVertexOut.z, &hz, 4); memcpy(&supportingVertexOut.w, &hw, 4);
-
-    // vertex id (even number 0..14) packed into the low bits of w: bit3 = x<0, bit2 = y<0, bit1 = z<0
-    hkUint32 xNeg = (supportingVertexOut.x < 0.0f) ? 1u : 0u;
-    hkUint32 yNeg = (supportingVertexOut.y < 0.0f) ? 1u : 0u;
-    hkUint32 zNeg = (supportingVertexOut.z < 0.0f) ? 1u : 0u;
-    hkUint32 wNeg = (supportingVertexOut.w < 0.0f) ? 1u : 0u;
-    hkUint32 id = ((zNeg << 1) | (yNeg << 2) | ((0u - xNeg) << 3) | wNeg) & 0xe;
-    hkUint32 wBits = id | 0x3f000000u;
-    memcpy(&supportingVertexOut.w, &wBits, 4);
+    hkUint32* v = (hkUint32*)&supportingVertexOut; const hkUint32* h = (const hkUint32*)&m_halfExtents; v[0] = h[0]; v[1] = h[1]; v[2] = h[2]; v[3] = h[3]; const hkUint32* d = (const hkUint32*)&direction;
+    v[0] ^= d[0] & 0x80000000u;
+    v[1] ^= d[1] & 0x80000000u;
+    v[2] ^= d[2] & 0x80000000u;
+    v[3] ^= d[3] & 0x80000000u;
+    const bool xNeg = supportingVertexOut.x < 0.0f; const bool yNeg = supportingVertexOut.y < 0.0f; const bool zNeg = supportingVertexOut.z < 0.0f; const bool wNeg = supportingVertexOut.w < 0.0f;
+    const int mask = ((bool)zNeg * 2) | ((bool)yNeg * 4) | ((bool)xNeg * -8) | (int)(bool)wNeg; setInt24W(supportingVertexOut, mask & 0xe);
 }
 
 // sign table of the eight box corners in the image (0x014A2680); the binary indexes it by

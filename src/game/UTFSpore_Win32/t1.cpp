@@ -256,7 +256,7 @@ struct CFFTopDict {
 };
 
 struct CFFClass {
-    uint8      mReserved00[4];   // +0x000
+    tsiMemObject* mem;           // +0x000
     TsiStream* stream;           // +0x004
     int        baseOffset;       // +0x008
     uint8      mReserved0c[0x238 - 0x00c];
@@ -266,7 +266,9 @@ struct CFFClass {
     uint8      mReserved378[0x3bc - 0x378];
     int        privateDictSize;  // +0x3bc
     int        privateDictOffset;// +0x3c0
-    uint8      mReserved3c4[0x4fc - 0x3c4];
+    uint8      mReserved3c4[0x4ec - 0x3c4];
+    CFFIndex*  stringIdx;        // +0x4ec
+    uint8      mReserved4f0[0x4fc - 0x4f0];
     int        subrsOffset;      // +0x4fc
     int        subrsBase;        // +0x500
     int        defaultWidthX;    // +0x504
@@ -1947,7 +1949,8 @@ extern "C" CFFIndex* tsi_NewCFFIndexClass(tsiMemObject* mem, TsiStream* s)
 }
 
 // @ 0x008bae70
-extern "C" uint8* tsi_GetCFFData(TsiStream* s, CFFIndex* ix, int index)
+extern "C" { static uint8* tsi_GetCFFData(TsiStream* s, CFFIndex* ix, int index); }
+__declspec(noinline) uint8* tsi_GetCFFData(TsiStream* s, CFFIndex* ix, int index)
 {
     uint8* buf = 0;
     if (index >= 0 && index < (int)(uint16)ix->count) {
@@ -2094,4 +2097,20 @@ extern "C" void tsi_ParseCFFTopDict(TsiStream* s, CFFIndex* ix, CFFTopDict* d, i
     }
 
     Seek_InputStream(s, start);
+}
+
+// @ 0x008bdab0
+// Compares a glyph name with a CFF string id: the 391 standard strings, then the font's own string index.
+extern "C" const char* g_cffStandardStrings[391];   // 0x01434ac8
+extern "C" int tsi_CFFNameMatches(CFFClass* t, const char* name, uint16 sid)
+{
+    int same = 0;
+    if (sid < 391)
+        return strcmp(name, g_cffStandardStrings[sid]) == 0;
+    TsiStream* stream = t->stream; char* text = (char*)tsi_GetCFFData(stream, t->stringIdx, sid - 391);
+    if (text != 0) {
+        same = strcmp(text, name) == 0;
+        tsi_DeAllocMem(t->mem, text);
+    }
+    return same;
 }

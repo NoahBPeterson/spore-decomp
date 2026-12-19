@@ -5,4 +5,3 @@
 00e5cb60  337  fluid ray/AABB cast: NOW RECONSTRUCTED (415 vs 404 bytes); the previous `return 0` stub is gone.  `if (level == target)` leaf: AABB midpoint from m[5..10] as float (cvtsi2ss), optional rotation by the box 3x3 column transform (+0x14/+0x20/+0x2c), scale by box[0x10], add box origin (+4/+8/+0xc), FUN_00e4dbc0(gCellGame+0x4108 fluid, point, dir, 1.0f, target), store the hit dword and advance the output cursor by 4; otherwise walk the four child slots at m[1..4] recursing with level+1.  Residual: register choice and FP schedule.  equiv FAIL 5/5 (execution fault at 00e4dc27 -- the real FUN_00e4dbc0 callee runs and dereferences a synthetic fluid volume).
 00e5cae0  106  normalize a random direction: complete; x87 sqrt schedule differs
 00e5cd00  144  distance-to-box vs radius test: complete; SSE branch schedule differs
-00e5cde0  134  cell-visibility predicate: complete; float schedule and helper-arg slots differ
