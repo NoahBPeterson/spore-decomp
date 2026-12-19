@@ -83,19 +83,15 @@ void Ctx::FUN_0113bb30()
             uint8_t* dec = (uint8_t*)W(this, 0x148);
             uint32_t base = W(dec, 0x24);
             uint8_t ch = pc[-1];
-            uint32_t off = base + (uint32_t)ch * 0x14;
-            uint32_t v = W(dec + off, 0xc);
+            uint8_t* entry = dec + (base + (uint32_t)ch * 0x14);
+            uint32_t v = W(entry, 0xc);
             if (v != 0) {
-                uint32_t sub;
                 if (ch == B(dec, 0x31))
-                    sub = W(dec, 0x1c);
+                    v -= W(dec, 0x1c);
                 else
-                    sub = W(dec + off + 8, 0);
-                if (v == sub) {
-                    *pc = 0;
-                    W(pc - 9, 0) = 0;
-                }
-            } else {
+                    v -= W(entry, 8);
+            }
+            if (v == 0) {
                 *pc = 0;
                 W(pc - 9, 0) = 0;
             }
