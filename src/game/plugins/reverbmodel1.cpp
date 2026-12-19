@@ -218,23 +218,48 @@ RevObj* RevObj::F_e10()
 }
 }}}  // namespace rw::audio::core
 
+struct PlugInOutput_01139f20 {
+    char mPad00[0x28];
+    float mfLatency;                 // +0x28
+};
+struct Reverb_01139f20 {
+    char mPad00[8];
+    PlugInOutput_01139f20* mpOutput;        // +0x08
+    char mPad0c[0xc];
+    float mfLatency;                 // +0x18
+    char mPad1c[0x174];
+    int mnDelay;                     // +0x190
+    char mPad194[0x30];
+    float mfGain;                    // +0x1c4
+    char mPad1c8[0x254];
+    float mGains[3];                 // +0x41c
+    int mDelays[3];                  // +0x428
+    char mPad434[5];
+    unsigned char mnCombs;           // +0x439
+};
 // @ 0x01139f20
 namespace rw { namespace audio { namespace core {
+static inline float GetDecay_01139f20(float delay, float gain)
+{
+    return delay - (10.0f * delay) / (float)log10(gain);
+}
 void RevObj::F_f20()
 {
-    void* p = this;
-    float max1 = 0.0f, max2 = 0.0f;
-    int n = A<u8>(p, 0x439);
-    for (int i = 0; i < n; i++)
-        if (max1 < A<float>(p, 0x41c + i * 4)) max1 = A<float>(p, 0x41c + i * 4);
-    int mx = 0;
-    for (int i = 0; i < n; i++)
-        if (mx < A<int>(p, 0x428 + i * 4)) mx = A<int>(p, 0x428 + i * 4);
-    double v6 = (double)A<int>(p, 0x190) - (double)A<int>(p, 0x190) * 10.0 / log10((double)A<float>(p, 0x1c4));
-    double v1 = (double)mx - (double)mx * 10.0 / log10((double)max1);
-    double dv = (v6 + v1) - (double)A<float>(p, 0x18);
-    A<float>(A<void*>(p, 8), 0x28) = (float)(dv + (double)A<float>(A<void*>(p, 8), 0x28));
-    A<float>(p, 0x18) = (float)(v6 + v1);
+    Reverb_01139f20* const reverb = (Reverb_01139f20*)this;
+    float decay = GetDecay_01139f20(reverb->mnDelay, reverb->mfGain);
+    float gain = 0.0f;
+    for (int i = 0; i < reverb->mnCombs; ++i) {
+        if (reverb->mGains[i] > gain)
+            gain = reverb->mGains[i];
+    }
+    int delay = 0;
+    for (int i = 0; i < reverb->mnCombs; ++i) {
+        if (reverb->mDelays[i] > delay)
+            delay = reverb->mDelays[i];
+    }
+    decay += GetDecay_01139f20(delay, gain);
+    reverb->mpOutput->mfLatency += decay - reverb->mfLatency;
+    reverb->mfLatency = decay;
 }
 }}}  // namespace rw::audio::core
 
