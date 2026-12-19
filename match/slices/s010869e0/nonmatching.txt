@@ -1,3 +1,2 @@
 010869e0 0 havok-equivalent
 01087050 0 havok-equivalent; equiv UNSUPPORTED: 0/1200 inputs valid (original also takes extents in ESI, a custom register, so the emulated write faults); ECX receiver fixed
-01087290 595 complete; motion factory builds the right subclass per type; gate WEAK 244/400 valid, 55.6% coverage, no mismatch; remaining diff is codegen shape (motion subclass ctors are external)

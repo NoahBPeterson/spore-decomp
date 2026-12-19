@@ -15,3 +15,4 @@ slices/s010869e0/s010869e0.cpp  ?setMotionType@hkRigidBody@@QAEXW4MotionType@hkM
 slices/s010869e0/s010869e0.cpp  ?setDeactivator@hkRigidBody@@QAEXW4DeactivatorType@hkRigidBodyDeactivator@@@Z  010876d0  /vc71 /O2 /MD /Gy /TP
 slices/s010869e0/s010869e0.cpp  ?addConstraint@hkWorld@@QAEPAVhkConstraintInstance@@PAV2@@Z  01086da0  /vc71 /O2 /MD /Gy /TP
 slices/s010869e0/s010869e0.cpp  ?setShape@hkRigidBody@@UAE?AW4Result@hkWorldOperation@@PBVhkShape@@@Z  01087590  /vc71 /O2 /MD /Gy /TP
+slices/s010869e0/s010869e0.cpp  ?hkRigidBody_createMotion@@YAPAVhkMotion@@W4MotionType@1@ABUhkVector4@@1MABVhkMatrix3@@1MM@Z  01087290  /vc71 /O2 /MD /Gy /TP
