@@ -513,6 +513,18 @@ hkWingedEdge::addVertex(Triangle* tri, const hkVector4& pos, int& count, Edge*& 
 }
 
 // =================================================================================================
+static __forceinline void SubtractInto(hkVector4& out, const hkVector4& a, const hkVector4& b)
+{
+	out.x = a.x - b.x;
+	out.y = a.y - b.y;
+	out.z = a.z - b.z;
+}
+
+static __forceinline hkReal DotOf(const hkVector4& a, const hkVector4& b)
+{
+	return a.z * b.z + a.y * b.y + a.x * b.x;
+}
+
 // @ 0x01123580 hkWingedEdge::addTetrahedron
 void hkWingedEdge::addTetrahedron()
 {
@@ -528,43 +540,39 @@ void hkWingedEdge::addTetrahedron()
 
 	m_numAllocatedTriangles = 4;
 
-	const int* p = kTetra;
-	for (int t = 0; t < 4; ++t)
+	const int* offsets = kTetra;
+	Triangle& first = m_triangles[0];
+	Triangle* const end = &m_triangles[4];
+	for (Triangle* triangle = &m_triangles[0]; triangle != end; triangle++)
 	{
-		Triangle* tri = &m_triangles[t];
-
-		tri->m_vertices[0].m_next = &tri->m_vertices[1];
-		tri->m_vertices[1].m_next = &tri->m_vertices[2];
-		tri->m_vertices[2].m_next = &tri->m_vertices[0];
-		tri->m_state = 0;
-
-		for (int k = 0; k < 3; ++k)
+		triangle->m_state = 0;
+		triangle->m_vertices[0].m_next = &triangle->m_vertices[1];
+		triangle->m_vertices[1].m_next = &triangle->m_vertices[2];
+		triangle->m_vertices[2].m_next = &triangle->m_vertices[0];
+		for (TriVertex* corner = &triangle->m_vertices[0]; corner < &triangle->m_vertices[3]; corner++)
 		{
-			tri->m_vertices[k].m_triangle = tri;
-			tri->m_vertices[k].m_vertex   = &m_vertices[p[0] >> 6];
-
-			int edgeOffset = 0x14 + p[1] + p[2];       // relative to &m_triangles[0]
-			int edgeTri    = edgeOffset / 0x50;
-			int edgeVert   = (edgeOffset % 0x50 - 0x14) / 0x10;
-			tri->m_vertices[k].m_edge = &m_triangles[edgeTri].m_vertices[edgeVert];
-
-			p += 3;
+			corner->m_triangle = triangle;
+			corner->m_vertex = (Vertex*)((char*)m_vertices + offsets[0]);
+			corner->m_edge = (TriVertex*)((char*)m_triangles[0].m_vertices + offsets[1] + offsets[2]);
+			offsets += 3;
 		}
 	}
 
-	m_triangles[3].calculateTriangleData();
+	Triangle& last = m_triangles[3];
+	last.calculateTriangleData();
 
-	if (m_triangles[3].m_normal.x * (m_vertices[0].m_pos.x - m_vertices[1].m_pos.x)
-	  + (m_triangles[3].m_normal.y * (m_vertices[0].m_pos.y - m_vertices[1].m_pos.y)
-	  +  m_triangles[3].m_normal.z * (m_vertices[0].m_pos.z - m_vertices[1].m_pos.z)) > 0.0f)
+
+	hkVector4 edge;
+	SubtractInto(edge, m_vertices[0].m_pos, m_vertices[1].m_pos);
+	if (DotOf(edge, last.m_normal) > 0.0f)
 	{
 		m_triangles[2].m_vertices[0].m_vertex = &m_vertices[1];
 		m_triangles[1].m_vertices[0].m_vertex = &m_vertices[1];
-		m_triangles[0].m_vertices[0].m_vertex = &m_vertices[1];
+		first.m_vertices[0].m_vertex = &m_vertices[1];
 
-		m_triangles[3].m_vertices[0].m_vertex = &m_vertices[0];
+		last.m_vertices[0].m_vertex = &m_vertices[0];
 		m_triangles[1].m_vertices[1].m_vertex = &m_vertices[0];
-		m_triangles[0].m_vertices[2].m_vertex = &m_vertices[0];
+		first.m_vertices[2].m_vertex = &m_vertices[0];
 	}
 
 	for (int i = 0; i < 4; ++i)
