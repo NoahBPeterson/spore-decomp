@@ -838,32 +838,46 @@ void __stdcall FUN_011ebaa0(FileStream* stream, const void* buf, unsigned long c
 // ---------------------------------------------------------------------------------------------------------
 // 011ebae0: seek, keeping the cached 64-bit position in sync.
 // ---------------------------------------------------------------------------------------------------------
+// A 64-bit file position and its two halves.
+union FilePosition
+{
+	struct { unsigned long mnLow; long mnHigh; } parts;
+	unsigned long long mnValue;
+};
+
 // @ 0x11ebae0
-unsigned long long __stdcall FUN_011ebae0(FileStream* stream, long posLo, long posHi, unsigned long origin,
+unsigned long long __stdcall FUN_011ebae0(FileStream* stream, unsigned long long position, unsigned long origin,
                             unsigned int unused5, unsigned int unused6)
 {
 	(void)unused5; (void)unused6;
-	unsigned long long* pos = &stream->m_pos;
-	if (origin == 0 && posLo == *((long*)pos) && posHi == ((long*)pos)[1])
-		return stream->m_pos;
+	FilePosition pos;
+	pos.mnValue = position;
+	if (origin == 0 && position == stream->m_pos)
+		return pos.mnValue;
 
 	unsigned long method;
-	if (origin == 1)
-		method = 1;
-	else if (origin == 2)
-		method = 2;
-	else
-		method = 0;
-
-	int high = posHi;
-	unsigned long r = SetFilePointer(stream->m_handle, posLo, &high, method);
-	if (r == 0xffffffff && GetLastError() != 0)
+	switch (origin)
 	{
-		stream->m_pos = 0xffffffffffffffffull;
-		return stream->m_pos;
+	case 0:
+		method = 0;
+		break;
+	case 1:
+		method = 1;
+		break;
+	case 2:
+		method = 2;
+		break;
+	default:
+		method = 0;
+		break;
 	}
-	stream->m_pos = ((unsigned long long)(unsigned int)high << 32) | r;
-	return stream->m_pos;
+
+	void* const handle = stream->m_handle;
+	pos.parts.mnLow = SetFilePointer(handle, pos.parts.mnLow, (int*)&pos.parts.mnHigh, method);
+	if (pos.parts.mnLow == 0xffffffff && GetLastError() != 0)
+		pos.mnValue = -1;
+	stream->m_pos = pos.mnValue;
+	return pos.mnValue;
 }
 
 // ---------------------------------------------------------------------------------------------------------
