@@ -2632,19 +2632,27 @@ void hkCollideCapsuleUtilManifoldCapsVsTriangle(const float* cap, float capRadiu
     }
 }
 
+// sets a bit unless the next one is already set
+static __forceinline void hkAddBitIfClear(unsigned int* bits, unsigned int index)
+{
+    const unsigned int bit = 1u << (index * 2);
+    if ((*bits & (bit << 1)) == 0)
+        *bits += bit;
+}
+
 // @ 0x01108460
-void buildSectionBits(unsigned int value, unsigned int* bits, int n)
+void buildSectionBits(int value, unsigned int* bits, int n)
 {
     const unsigned int t = value >> 4;
-    const unsigned int b1 = (~(t >> 1)) & 1u;
-    const unsigned int b2 = (~(t >> 2)) & 1u;
     const unsigned int b3 = (~(t >> 3)) & 1u;
+    const unsigned int b2 = (~(t >> 2)) & 1u;
+    const unsigned int b1 = (~(t >> 1)) & 1u;
     if (n != 0)
-        hkSetBitIfClear(bits, 1u << (2 * b2 + 4 * b1));
+        hkAddBitIfClear(bits, b2 + 2 * b1);
     if (n != 1)
-        hkSetBitIfClear(bits, 1u << (2 * b3 + 4 * b1 + 8));
+        hkAddBitIfClear(bits, b3 + 2 * b1 + 4);
     if (n != 2)
-        hkSetBitIfClear(bits, 1u << (2 * b3 + 4 * b2 + 16));
+        hkAddBitIfClear(bits, b3 + 2 * b2 + 8);
 }
 
 // @ 0x011084f0
