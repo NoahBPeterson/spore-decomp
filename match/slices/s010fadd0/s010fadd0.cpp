@@ -643,25 +643,27 @@ extern "C" void hkAgentNnMachine_GetAgentType(hkAgentNnAgent* const* agentA, hkA
                                               hkAgentNnMachineContext* context, hkUint32* typeOut,
                                               hkUint32* solidOut)
 {
-	hkAgentNnMachineWorld* world = context->m_world;
-	const int rowA = (*agentA)->getShapeType();
-	const int rowB = (*agentB)->getShapeType();
-	const int cell = rowA * 0x20 + rowB;
-	const int type = context->m_useFilteredGrid ? world->m_cellsFiltered[cell] : world->m_cellsPlain[cell];
-	hkUint32 solid = hkUint32(world->m_agentTypes[type].m_type == 2);
+	const hkAgentNnMachineWorld* const world = context->m_world;
+	const int typeA = (*agentA)->getShapeType();
+	const int typeB = (*agentB)->getShapeType();
+	hkUint32 type;
+	if (context->m_useFilteredGrid)
+		type = world->m_cellsFiltered[typeA * 32 + typeB];
+	else
+		type = world->m_cellsPlain[typeA * 32 + typeB];
+	int solid = world->m_agentTypes[type].m_type == 2;
 	if (type == 1)
-		solid = hkUint32(world->m_filterFlags[world->m_cellState[cell] * 0x14] != 0);
+		solid = (hkUint32)(world->m_filterFlags[world->m_cellState[typeA * 32 + typeB] * 0x14] ? true : false);
 	*solidOut = solid;
+	hkUint32 result = type;
 	if (solid)
 	{
-		const int cellSwapped = rowB * 0x20 + rowA;
-		*typeOut = hkUint32(context->m_useFilteredGrid ? world->m_cellsFiltered[cellSwapped]
-		                                               : world->m_cellsPlain[cellSwapped]);
+		if (context->m_useFilteredGrid)
+			result = world->m_cellsFiltered[typeB * 32 + typeA];
+		else
+			result = world->m_cellsPlain[typeB * 32 + typeA];
 	}
-	else
-	{
-		*typeOut = hkUint32(type);
-	}
+	*typeOut = result;
 }
 
 // Lets the agent's type refresh its shape collection filter for the sub-object matching its kind.
