@@ -1,1 +1,2 @@
 slices/s007e27d0/s007e27d0.cpp  ?SwitchToState@cAppStateManager@SP@@UAE_NI@Z  007e27d0  /O2 /MD /Gy /EHsc /TP /GS-
+slices/s007e27d0/s007e27d0.cpp  ?SendMessages@MessageSender@port_007e2810@@QAEXH@Z  007e2810  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

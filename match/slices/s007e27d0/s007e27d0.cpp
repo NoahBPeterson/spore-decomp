@@ -103,3 +103,109 @@ bool cAppStateManager::SwitchToState(unsigned int stateID)
 }
 
 }
+
+// ---------------------------------------------------------------------------
+// 0x007e2810: the same code as 0x007e2810, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_007e2810 {
+struct Handler {
+    virtual void Slot00() = 0;
+};
+struct MessageServer {
+    virtual void Slot00() = 0;
+    virtual void Slot04() = 0;
+    virtual void Slot08() = 0;
+    virtual void Slot0c() = 0;
+    virtual void Slot10() = 0;
+    virtual void Send(unsigned nMessage, void* pData, Handler* pHandler) = 0;           // +0x14
+    virtual void Post(unsigned nMessage, void* pData, int nFlags, Handler* pHandler) = 0;  // +0x18
+};
+MessageServer* GetMessageServer();                                  // 0x0067dcc0
+struct Message {
+    int      mnData00[12];
+    unsigned mnId;                      // +0x30
+};
+struct Item {
+    Message*      mpMessage;
+    unsigned char mnFlags;
+};
+struct ItemVector {
+    Item* mpBegin;
+    Item* mpEnd;
+    Item* mpCapacity;
+    int   mAllocator;
+    unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
+    const Item& operator[](unsigned n) const { return mpBegin[n]; }
+    Item& operator[](unsigned n) { return mpBegin[n]; }
+};
+struct ItemList {
+    int        mnData00[5];
+    ItemVector mItems;                  // +0x14
+    int        mnData24[11];
+};
+struct ListVector {
+    ItemList* mpBegin;
+    ItemList* mpEnd;
+    ItemList* mpCapacity;
+    int       mAllocator;
+    ItemList& operator[](unsigned n) { return mpBegin[n]; }
+};
+struct MapNode {
+    int mnKey;
+    int mnIndex;
+};
+struct MapIterator {
+    MapNode*  mpNode;
+    MapNode** mpBucket;
+    MapIterator(MapNode* p, MapNode** pp) : mpNode(p), mpBucket(pp) {}
+    bool operator!=(const MapIterator& x) const { return mpNode != x.mpNode; }
+};
+struct Map {
+    int       mnData00;
+    MapNode** mpBucketArray;
+    unsigned  mnBucketCount;
+    __declspec(noalias) MapIterator find(const int& nKey);                              // 0x00645ed0
+    MapIterator end() { return MapIterator(mpBucketArray[mnBucketCount], mpBucketArray + mnBucketCount); }
+};
+struct Root {
+    virtual void Slot00() = 0;
+};
+struct MessageSender : Root, Handler {
+    int        mnData08[3];
+    int        mnType;                  // +0x14
+    int        mnData18[35];
+    ListVector mLists;                  // +0xa4
+    int        mnDatab4;
+    Map        mMap;                    // +0xb8
+    __forceinline void Dispatch(unsigned nMessage, void* pData, Handler* pHandler)
+    {
+        MessageServer* const pServer = GetMessageServer();
+        switch (mnType) {
+        case 0:
+            pServer->Post(nMessage, pData, 0, pHandler);
+            break;
+        case 1:
+            pServer->Send(nMessage, pData, pHandler);
+            break;
+        }
+    }
+    void SendMessages(int nKey);
+};
+
+// @ 0x007e2810
+void MessageSender::SendMessages(int nKey)
+{
+    const MapIterator it = mMap.find(nKey);
+    GetMessageServer();
+    if (it != mMap.end()) {
+        const ItemList& list = mLists[it.mpNode->mnIndex];
+        for (unsigned i = 0; i < list.mItems.size(); ++i) {
+            if (list.mItems[i].mnFlags & 1)
+                Dispatch(list.mItems[i].mpMessage->mnId, list.mItems[i].mpMessage, 0);
+            else
+                Dispatch(list.mItems[i].mpMessage->mnId, list.mItems[i].mpMessage, this);
+        }
+    }
+    Dispatch(0xcef220df, 0, this);
+}
+}  // namespace port_007e2810
