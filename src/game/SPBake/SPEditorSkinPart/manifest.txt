@@ -1,2 +1,4 @@
 ../src/game/SPBake/SPEditorSkinPart.cpp  ?BuildBones@cSkinObject_s004c_b340@SP@@QAE_NXZ  004cb820  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPEditorSkinPart.cpp  ?BuildSkeleton@cSkinObject_s004c_a6e0@SP@@QAE_NXZ  004ca6e0  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
+../src/game/SPBake/SPEditorSkinPart.cpp  ?Update@cSPEditorSkinPart_s004cc190@SP@@QAEXAAV?$vector_s004cc190@PAVcSPEditorBlock_s004cc190@SP@@@eastl@@_N@Z  004cc540  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
+../src/game/SPBake/SPEditorSkinPart.cpp  ?UpdateSceneObject@cSPEditorSkinPart_s004cc190@SP@@QAEXPAVcIModelWorld_s004cc190@2@@Z  004cc7d0  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include

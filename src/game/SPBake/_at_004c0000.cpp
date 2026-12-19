@@ -1651,26 +1651,50 @@ cSPEditorBlock_s004c_4650* cSPEditorSkinManager_s004c_4650::GetBlockOnSkin(uint3
 }
 }  // namespace SP
 
-// 0x004c4eb0: not byte-exact; the byte-exact version is the lifted one in match/slices/s004c4eb0/s004c4eb0.cpp
-namespace SP {
-void cSPEditorSkinManager_s004c_4650::DetachSkinParts()
+// ---- items of slice s004c4eb0 begin (byte-exact lift; stand-ins named with _s004c4eb0)
+struct C_004c4650_s004c4eb0 { void FUN_004c4650(unsigned int); };          // 0x004c4650
+struct C_004c6070_s004c4eb0 { void FUN_004c6070(); };                      // 0x004c6070
+struct C_004cced0_s004c4eb0 { void FUN_004cced0(); };                      // 0x004cced0
+struct C_00526430_s004c4eb0 { int FUN_00526430(); };                       // 0x00526430
+#pragma pack(push, 1)
+struct Fr0_s004c4eb0 {
+    int dead0[2];
+    int v_l28;
+    int v_l24;
+    int v_l20;
+    int v_l16;
+    int v_l12;
+    int v_l8;
+};
+#pragma pack(pop)
+
+struct D_s004c4eb0 { void FUN_004c4eb0(); };
+// @ 0x004c4eb0
+void D_s004c4eb0::FUN_004c4eb0()
 {
-    EnablePaint(0);
-    mModel = 0;
-    mSceneObjectModelWorld = 0;
-    if (mTorsoSkin != 0) {
-        mTorsoSkin->Shutdown();
+    Fr0_s004c4eb0 fb;
+    ((C_004c4650_s004c4eb0*)(int)this)->FUN_004c4650((unsigned int)0);
+    *(int*)((char*)(int)this + 16) = 0;
+    *(int*)((char*)(int)this + 20) = 0;
+    fb.v_l8 = (int)(int)*(int*)((char*)(int)this + 24);
+    if (fb.v_l8 != 0) {
+        fb.v_l12 = (int)(int)*(int*)((char*)(int)this + 24);
+        ((C_004cced0_s004c4eb0*)fb.v_l12)->FUN_004cced0();
     }
-    if (mCompleteSkin != 0) {
-        mCompleteSkin->Shutdown();
+    fb.v_l16 = (int)(int)*(int*)((char*)(int)this + 28);
+    if (fb.v_l16 != 0) {
+        fb.v_l20 = (int)(int)*(int*)((char*)(int)this + 28);
+        ((C_004cced0_s004c4eb0*)fb.v_l20)->FUN_004cced0();
     }
-    while (!mBlockTransforms.Empty()) {
-        cSPEditorSkinPart_s004c_4650* last = mBlockTransforms.Back().part;
-        last->Shutdown();
-        mBlockTransforms.PopBack();
+    while ((int)(unsigned char)((C_00526430_s004c4eb0*)((int)this + 72))->FUN_00526430() == 0) {
+        fb.v_l24 = (int)(int)((int)*(int*)((char*)(int)this + 76) - 8);
+        fb.v_l28 = (int)(int)*(int*)((char*)fb.v_l24 + 4);
+        ((C_004cced0_s004c4eb0*)fb.v_l28)->FUN_004cced0();
+        ((C_004c6070_s004c4eb0*)((int)this + 72))->FUN_004c6070();
     }
+    return;
 }
-}  // namespace SP
+// ---- items of slice s004c4eb0 end
 
 // @ 0x004c4f60
 namespace SP {
@@ -2223,6 +2247,758 @@ SkinObj_s004c_6df0::~SkinObj_s004c_6df0()
 }
 #pragma pack(pop)
 
+// ---- items of slice s004c73f0 begin (complete decompilation; stand-ins named _s004c73f0)
+#pragma pack(push, 4)
+struct RwVector3_s004c73f0 { float x, y, z; };
+struct Vector3_s004c73f0 {
+    float x, y, z;
+    Vector3_s004c73f0() {}
+    Vector3_s004c73f0(float x_, float y_, float z_) : x(x_), y(y_), z(z_) {}
+    float& operator[](int i) { return (&x)[i]; }
+    void Set(float x_, float y_, float z_) { x = x_; y = y_; z = z_; }
+    Vector3_s004c73f0& operator=(const RwVector3_s004c73f0& v);    // 0x004098A0
+};
+struct Matrix3_s004c73f0 { float m[3][3]; };
+struct Matrix33Template_s004c73f0 { float m[3][3]; Matrix33Template_s004c73f0() {} };
+Matrix33Template_s004c73f0 Matrix33FromEulerXYZ_s004c73f0(const Vector3_s004c73f0& angles); // 0x00453920
+struct RwMatrix33_s004c73f0 {
+    float m[3][3];
+    RwMatrix33_s004c73f0(const Matrix33Template_s004c73f0& x);     // 0x0041CB40
+};
+Vector3_s004c73f0 operator*(const Vector3_s004c73f0& v, const float& s);          // 0x0041DCA0
+RwVector3_s004c73f0 operator*(const Vector3_s004c73f0& v, const RwMatrix33_s004c73f0& m); // 0x0041DAF0
+Vector3_s004c73f0& operator*=(Vector3_s004c73f0& v, const float& s);              // 0x0041DBA0
+Vector3_s004c73f0& operator+=(Vector3_s004c73f0& v, const Vector3_s004c73f0& w);  // 0x0041DDB0
+float VectorLength_s004c73f0(const Vector3_s004c73f0& v);                         // 0x0040AE50
+extern float gPI_s004c73f0;                                                       // 0x015D928C
+
+struct Transform_s004c73f0 {   // cSPTransform, 0x38
+    uint16_t mFlags;
+    uint16_t mVersion;
+    Vector3_s004c73f0 mTranslation;
+    float mScale;
+    Matrix3_s004c73f0 mRotation;
+    Transform_s004c73f0();                                        // 0x00409930
+};
+struct RectF_s004c73f0 {       // EA::RectT<float>
+    float left, top, right, bottom;
+    RectF_s004c73f0(float l, float t, float r, float b) : left(l), top(t), right(r), bottom(b) {}
+};
+struct ResourceKey_s004c73f0 {
+    uint32_t instance, type, group;
+    ResourceKey_s004c73f0(uint32_t i, uint32_t t, uint32_t g) : instance(i), type(t), group(g) {}
+};
+template <class T> inline T Lerp_s004c73f0(T a, T b, T t)
+{
+    T d = b - a;
+    d = d * t;
+    return a + d;
+}
+inline float Clamp01_s004c73f0(float v)
+{
+    if (v < 0.0f) v = 0.0f;
+    if (v > 1.0f) v = 1.0f;
+    return v;
+}
+
+template <class T> struct AutoRefCount_s004c73f0 {
+    T* mpObject;
+    AutoRefCount_s004c73f0(T* p = 0) : mpObject(p) { if (mpObject) mpObject->AddRef(); }
+    ~AutoRefCount_s004c73f0() { if (mpObject) mpObject->Release(); }
+    T* get() const { return mpObject; }
+    T* operator->() const { return mpObject; }
+    operator bool() const { return mpObject != 0; }
+    AutoRefCount_s004c73f0& operator=(T* pObject)
+    {
+        if (pObject != mpObject) {
+            T* const pTemp = mpObject;
+            if (pObject) pObject->AddRef();
+            mpObject = pObject;
+            if (pTemp) pTemp->Release();
+        }
+        return *this;
+    }
+    T** AsPointer();                                               // 0x0041D870
+};
+struct Property_s004c73f0 {
+    void* mpData;          // +0x00
+    uint32_t pad04;
+    int mnItemCount;       // +0x08
+    uint32_t pad0c;
+    uint16_t mnFlags;      // +0x10
+    uint16_t mnType;       // +0x12
+    int GetItemCount() const
+    {
+        if (mnFlags & 0x30) return mnItemCount;
+        else if (mnType) return 1;
+        else return 0;
+    }
+    template <class T> T* GetValues()
+    {
+        if (mnFlags & 0x30) return (T*)mpData;
+        else if (mnType) return (T*)this;
+        else return 0;
+    }
+};
+class cPropertyList_s004c73f0 {
+public:
+    virtual int AddRef();  virtual int Release();  virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18();
+    virtual bool HasProperty(uint32_t id);         // 0x1c
+    virtual void v20(); virtual void v24();
+    virtual Property_s004c73f0* GetProperty(uint32_t id); // 0x28
+};
+class cPropertyManager_s004c73f0 {
+public:
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void v20(); virtual void v24(); virtual void v28();
+    virtual bool GetPropertyList(uint32_t instance, uint32_t group, cPropertyList_s004c73f0** ppList); // 0x2c
+};
+cPropertyManager_s004c73f0* PropertyManager_s004c73f0();            // 0x0067DE30
+bool GetPropertyAsVector3_s004c73f0(const cPropertyList_s004c73f0*, uint32_t, Vector3_s004c73f0*);      // 0x006A1110
+bool GetPropertyAsKeyInstance_s004c73f0(const cPropertyList_s004c73f0*, uint32_t, uint32_t*);           // 0x006A12A0
+bool GetPropertyAsKeyArray_s004c73f0(const cPropertyList_s004c73f0*, uint32_t, int*, ResourceKey_s004c73f0**); // 0x006A0AE0
+bool GetPropertyAsTransformArray_s004c73f0(const cPropertyList_s004c73f0*, uint32_t, int*, Transform_s004c73f0**); // 0x006A0C30
+bool GetBoolProperty_s004c73f0(const cPropertyList_s004c73f0*, uint32_t, bool*);   // 0x00407190
+bool GetFloatProperty_s004c73f0(const cPropertyList_s004c73f0*, uint32_t, float*); // 0x0040CF10
+extern const uint32_t kDeformPropertyLists_s004c73f0[0x5f];         // 0x013F03D0
+
+template <uint32_t N> struct bitset_s004c73f0 {
+    uint32_t mWord[(N + 31) / 32];
+    bool test(uint32_t i) const
+    {
+        if (i < N) {
+            const uint32_t w = mWord[i >> 5];
+            return (w & (1 << (i % 32))) != 0;
+        }
+        return false;
+    }
+};
+struct CapabilityLevel_s004c73f0 {
+    bool mIsVariableLevel; // +0x00
+    int mMinLevel;         // +0x04
+    int mLevel;            // +0x08
+    int mHandleIndex;      // +0x0c
+};
+struct EditorRigblockCapability_s004c73f0 { // 0x14
+    uint32_t mPropertyID;
+    CapabilityLevel_s004c73f0 mLevel;
+};
+struct CapabilityVector_s004c73f0 {
+    EditorRigblockCapability_s004c73f0* mpBegin;
+    EditorRigblockCapability_s004c73f0* mpEnd;
+    int size() const { return (int)(mpEnd - mpBegin); }
+};
+struct EditorRigblock_s004c73f0 {              // 0xe08
+    uint32_t pad00[3];
+    AutoRefCount_s004c73f0<cPropertyList_s004c73f0> mpPropList;  // +0x0c
+    uint32_t pad10[3];
+    uint32_t mInstanceID;                    // +0x1c
+    uint32_t mGroupID;                       // +0x20
+    uint32_t pad24[9];
+    Vector3_s004c73f0 mPosition;             // +0x48
+    uint32_t pad54[3];
+    Matrix3_s004c73f0 mTotalOrientation;     // +0x60
+    uint32_t pad84[0x52];
+    int mLimbType;                           // +0x1cc
+    float mMuscleScale;                      // +0x1d0
+    uint32_t pad1d4;
+    float mSize;                             // +0x1d8
+    uint32_t pad1dc;
+    float mModelMinScale;                    // +0x1e0
+    float mModelMaxScale;                    // +0x1e4
+    uint32_t pad1e8[0x55];
+    EditorRigblock_s004c73f0* mpParent;      // +0x33c
+    uint32_t pad340[0x28];
+    EditorRigblock_s004c73f0* mpSymmetricRigblock;    // +0x3e0
+    EditorRigblock_s004c73f0* mpAsymmetricRigblock;   // +0x3e4
+    uint32_t pad3e8[0x82];
+    int mModelBakeLevel;                     // +0x5f0
+    uint32_t pad5f4[0x186];
+    CapabilityVector_s004c73f0 mCapabilities;         // +0xc0c
+    uint32_t padc14[0x6d];
+    bitset_s004c73f0<60> mBooleanAttributes;          // +0xdc8
+    uint32_t paddd0[0xd];
+    uint32_t mIndex;                         // +0xe04
+    float GetSize() const { return mSize; }
+    float GetMuscleScale() const { return mMuscleScale; }
+    EditorRigblock_s004c73f0* GetParent() const { return mpParent; }
+    EditorRigblock_s004c73f0* GetSymmetric() const { return mpSymmetricRigblock; }
+    EditorRigblock_s004c73f0* GetAsymmetric() const { return mpAsymmetricRigblock; }
+    uint32_t GetInstanceID() const { return mInstanceID; }
+    uint32_t GetGroupID() const { return mGroupID; }
+    uint32_t GetModelUInt32(uint32_t propID);    // 0x00435C20
+    int GetHandleCount();                        // 0x0043C040
+    float GetHandleValue(int index);             // 0x0043C2D0
+    uint32_t GetHandleID(int index);             // 0x0043C340
+    Vector3_s004c73f0 GetBoneVector();           // 0x0043E080
+    float GetBaseJointScale();                   // 0x0043EED0
+    float GetEndJointScale();                    // 0x0043F3F0
+};
+uint32_t GetCapabilityCode_s004c73f0(uint32_t propertyID); // 0x004615B0
+class IBlockDataProvider_s004c73f0 {
+public:
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
+    virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c();
+    virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c();
+    virtual void v50();
+    virtual bool GetBounds(uint32_t instance, uint32_t group, const float* deforms, int numDeforms,
+                           Vector3_s004c73f0* pMin, Vector3_s004c73f0* pMax); // 0x54
+    virtual void v58();
+    virtual bool GetBakeKey(uint32_t instance, uint32_t group, ResourceKey_s004c73f0* pKey); // 0x5c
+};
+IBlockDataProvider_s004c73f0* GetBlockDataProvider_s004c73f0(); // 0x00401010
+
+struct sp_vector_allocator_s004c73f0 { const char* mpName; uint32_t mFlags; };
+struct false_type_s004c73f0 { false_type_s004c73f0() {} };
+template <class T> struct vector_s004c73f0 {
+    T* mpBegin; T* mpEnd; T* mpCapacity;
+    sp_vector_allocator_s004c73f0 mAllocator;
+    int size() const { return (int)(mpEnd - mpBegin); }
+    T& operator[](int i) { return mpBegin[i]; }
+    T& back() { return *(mpEnd - 1); }
+    void clear() { erase(mpBegin, mpEnd); }
+    template <class It> void assign(It first, It last) { DoAssignFromIterator(first, last, false_type_s004c73f0()); }
+    T* erase(T* first, T* last);
+    void resize(uint32_t n);
+    void resize(uint32_t n, const T& value);            // 0x004CD710 (RectF)
+    void push_back();                                   // 0x004CD4C0 (Rec38)
+    template <class It> void DoAssignFromIterator(It first, It last, false_type_s004c73f0); // 0x004D04F0
+};
+template <class T, int N> struct fixed_vector_s004c73f0 {
+    T* mpBegin; T* mpEnd; T* mpCapacity;
+    uint32_t mAllocator[3];
+    T mBuffer[N];
+    fixed_vector_s004c73f0();                           // 0x004CD140 / 0x0041D050
+    explicit fixed_vector_s004c73f0(uint32_t n);        // 0x004CD0C0
+    ~fixed_vector_s004c73f0() { for (T* p = mpBegin; p < mpEnd; ++p) {} DoFree(); }
+    int size() const { return (int)(mpEnd - mpBegin); }
+    T& operator[](int i) { return mpBegin[i]; }
+    void push_back(const T& value);                     // 0x00422380 / 0x004CD810 / 0x004CD8F0
+    void DoFree();                                      // 0x004C0B80 / 0x004C64D0
+};
+struct AllocTag_s004c73f0 { AllocTag_s004c73f0() {} };
+struct IndexVector_s004c73f0 {
+    int* mpBegin; int* mpEnd; int* mpCapacity;
+    uint32_t mAllocator[3];
+    int mBuffer[64];
+    IndexVector_s004c73f0() { InitBase(AllocTag_s004c73f0()); InitBuffer(); }
+    ~IndexVector_s004c73f0() { for (int* p = mpBegin; p < mpEnd; ++p) {} DoFree(); }
+    int size() const { return (int)(mpEnd - mpBegin); }
+    int& operator[](int i) { return mpBegin[i]; }
+    IndexVector_s004c73f0* InitBase(const AllocTag_s004c73f0&); // 0x00540470
+    void InitBuffer();                                  // 0x004C5E70
+    void DoFree();                                      // 0x00425990
+};
+struct SkelNode_s004c73f0 { short mParent; short mType; };
+
+struct MappedPair_s004c73f0 { int mIndex; float mWeight; };
+struct HashNode_s004c73f0 { uint32_t mKey; MappedPair_s004c73f0 mValue; HashNode_s004c73f0* mpNext; };
+template <class T> struct hash_s004c73f0 {};
+template <class T> struct equal_to_s004c73f0 { equal_to_s004c73f0() {} };
+struct hashtable_iterator_s004c73f0 {
+    HashNode_s004c73f0* mpNode;
+    HashNode_s004c73f0** mpBucket;
+    hashtable_iterator_s004c73f0(HashNode_s004c73f0** pBucket) : mpNode(*pBucket), mpBucket(pBucket) {}
+    hashtable_iterator_s004c73f0(const hashtable_iterator_s004c73f0& x) : mpNode(x.mpNode), mpBucket(x.mpBucket) {}
+    HashNode_s004c73f0& operator*() const { return *mpNode; }
+    bool operator!=(const hashtable_iterator_s004c73f0& x) const { return mpNode != x.mpNode; }
+    hashtable_iterator_s004c73f0& operator++()
+    {
+        mpNode = mpNode->mpNext;
+        while (mpNode == 0) mpNode = *++mpBucket;
+        return *this;
+    }
+};
+struct SoundMap_s004c73f0 {
+    uint32_t mFunctors;
+    HashNode_s004c73f0** mpBucketArray; // +0x04
+    uint32_t mnBucketCount;             // +0x08
+    uint32_t mRest[0x74];
+    SoundMap_s004c73f0(const hash_s004c73f0<uint32_t>& h = hash_s004c73f0<uint32_t>(),
+                       const equal_to_s004c73f0<uint32_t>& eq = equal_to_s004c73f0<uint32_t>()); // 0x004CD1B0
+    ~SoundMap_s004c73f0();              // 0x004CDA30
+    hashtable_iterator_s004c73f0 begin(); // 0x00564140
+    hashtable_iterator_s004c73f0 end() { return hashtable_iterator_s004c73f0(mpBucketArray + mnBucketCount); }
+    MappedPair_s004c73f0& operator[](const uint32_t& key); // 0x004CD240
+};
+
+struct cRuntimeCreatureBlock_s004c73f0 {   // 0x8c
+    short mBlockIndex;           // +0x00
+    short mNodeIndex;            // +0x02
+    short mParentIndex;          // +0x04
+    short mSymmetricIndex;       // +0x06
+    uint16_t mFlags;             // +0x08
+    uint8_t mSubmeshId;          // +0x0a
+    uint8_t mBlockType;          // +0x0b
+    uint16_t mCapOffset;         // +0x0c
+    uint16_t mDeformOffset;      // +0x0e
+    uint8_t mNumCaps;            // +0x10
+    uint8_t mNumDeforms;         // +0x11
+    uint16_t m_RESERVED;         // +0x12
+    Vector3_s004c73f0 mBoundsMin;          // +0x14
+    Vector3_s004c73f0 mBoundsMax;          // +0x20
+    float mScale;                // +0x2c
+    Matrix3_s004c73f0 mRotation;           // +0x30
+    Vector3_s004c73f0 mTranslation;        // +0x54
+    Vector3_s004c73f0 mOffset;             // +0x60
+    float mScaleFactor;          // +0x6c
+    float mBoneLength;           // +0x70
+    float mMuscleScale;          // +0x74
+    float mBaseJointScale;       // +0x78
+    float mEndJointScale;        // +0x7c
+    uint32_t mSoundId;           // +0x80
+    uint32_t mGroupId;           // +0x84
+    uint32_t mInstanceId;        // +0x88
+};
+struct cRuntimeBlockTransform_s004c73f0 {  // 0x38
+    int mBlockIndex;
+    uint32_t mModelID;
+    Vector3_s004c73f0 mTranslation;
+    Matrix3_s004c73f0 mRotation;
+};
+class cRuntimeCreatureResource_s004c73f0 {
+public:
+    virtual int AddRef();
+    virtual int Release();
+    cRuntimeCreatureResource_s004c73f0();              // 0x004B9DA0
+    uint32_t pad04[5];
+    uint32_t mModel[0x20];                             // +0x18
+    vector_s004c73f0<cRuntimeCreatureBlock_s004c73f0> mBlocks;      // +0x98
+    vector_s004c73f0<uint32_t> mCapCodes;              // +0xac
+    vector_s004c73f0<uint8_t> mCapValues;              // +0xc0
+    vector_s004c73f0<uint32_t> mDeformIDs;             // +0xd4
+    vector_s004c73f0<float> mDeformValues;             // +0xe8
+    vector_s004c73f0<float> mDeformWeights;            // +0xfc
+    uint32_t mFlags;                                   // +0x110
+    vector_s004c73f0<cRuntimeBlockTransform_s004c73f0> mTransforms; // +0x114
+};
+void SortSkeletonNodes_s004c73f0(const SkelNode_s004c73f0* nodes, int count, IndexVector_s004c73f0* pOrder,
+                                 void*, void*, void*, int* pNumRoots); // 0x00461680
+bool IsSkeletonSymmetric_s004c73f0(EditorRigblock_s004c73f0** blocks, int count); // 0x0046D6C0
+struct NodeEntry_s004c73f0 { uint32_t data[13]; };            // 0x34
+struct BonePair_s004c73f0 { int first; float second; };
+struct BoneTransform_s004c73f0 { uint32_t data[0xe]; };
+struct VertexWeights_s004c73f0 { uint32_t data[5]; };
+class cSkinObject_s004c73f0 {
+public:
+    uint32_t pad00[2];
+    AutoRefCount_s004c73f0<cRuntimeCreatureResource_s004c73f0> mResource; // +0x08
+    vector_s004c73f0<AutoRefCount_s004c73f0<cPropertyList_s004c73f0> > mBlockProps; // +0x0c
+    vector_s004c73f0<uint8_t> mNodeBlockMap;              // +0x20
+    uint32_t pad34[3];
+    vector_s004c73f0<NodeEntry_s004c73f0> mNodes;         // +0x40
+    vector_s004c73f0<BonePair_s004c73f0> mBones;          // +0x54
+    vector_s004c73f0<BoneTransform_s004c73f0> mBoneTransforms; // +0x68
+    vector_s004c73f0<VertexWeights_s004c73f0> mVertexWeights; // +0x7c
+    vector_s004c73f0<RectF_s004c73f0> mTextureSubRects;   // +0x90
+    bool UpdateBlocks(EditorRigblock_s004c73f0** blocks, int count, vector_s004c73f0<EditorRigblock_s004c73f0*>* pOrderedBlocks);
+};
+
+// @ 0x004c73f0
+bool cSkinObject_s004c73f0::UpdateBlocks(EditorRigblock_s004c73f0** blocks, int count, vector_s004c73f0<EditorRigblock_s004c73f0*>* pOrderedBlocks)
+{
+    IBlockDataProvider_s004c73f0* pProvider = GetBlockDataProvider_s004c73f0();
+    cSkinObject_s004c73f0* const pThis = this;
+    IndexVector_s004c73f0 order;
+    int numRoots = count;
+
+    if (!pThis->mResource.get())
+        pThis->mResource = new("Editor", 0, 0, 0, 0) cRuntimeCreatureResource_s004c73f0();
+
+    cRuntimeCreatureResource_s004c73f0* pRes = pThis->mResource.get();
+
+    for (int i = 0; i < count; i++) {
+        EditorRigblock_s004c73f0* pSym = blocks[i]->GetSymmetric();
+        if (pSym)
+            pSym->mIndex = 0xffffffff;
+    }
+    for (int i = 0; i < count; i++)
+        blocks[i]->mIndex = i;
+
+    {
+        fixed_vector_s004c73f0<SkelNode_s004c73f0, 64> nodes(count);
+        for (int i = 0; i < count; i++) {
+            SkelNode_s004c73f0& node = nodes[i];
+            EditorRigblock_s004c73f0* pBlock = blocks[i];
+            EditorRigblock_s004c73f0* pParent = pBlock->GetParent();
+            if (pParent && pParent->mIndex < (uint32_t)count && blocks[pParent->mIndex] == pParent)
+                node.mParent = (short)pParent->mIndex;
+            else
+                node.mParent = -1;
+
+            if (pBlock->mBooleanAttributes.test(7))
+                node.mType = 5;
+            else if (pBlock->mBooleanAttributes.test(8))
+                node.mType = 4;
+            else if (pBlock->mBooleanAttributes.test(11))
+                node.mType = 3;
+            else if (pBlock->mBooleanAttributes.test(20))
+                node.mType = 0;
+            else
+                node.mType = 2;
+
+            int bakeLevel = pBlock->mModelBakeLevel;
+            if (node.mType == 2 && bakeLevel >= 2 && node.mParent != -1)
+                node.mType = 1;
+        }
+
+        for (int i = 0; i < count; i++) {
+            if (nodes[i].mType == 1) {
+                for (int j = 0; j < count; j++) {
+                    if (nodes[j].mParent == i && nodes[j].mType == 2) {
+                        for (int k = i; k != -1 && nodes[k].mType == 1; k = nodes[k].mParent)
+                            nodes[k].mType = 2;
+                        break;
+                    }
+                }
+            }
+        }
+
+        SortSkeletonNodes_s004c73f0(nodes.mpBegin, count, &order, 0, 0, 0, &numRoots);
+    }
+
+    memset(&pRes->mModel, 0, sizeof(pRes->mModel));
+    pRes->mBlocks.clear();
+    pRes->mCapCodes.clear();
+    pRes->mCapValues.clear();
+    pRes->mDeformIDs.clear();
+    pRes->mDeformValues.clear();
+    pRes->mDeformWeights.clear();
+    pRes->mTransforms.clear();
+
+    int numBlocks = order.size();
+    pThis->mBlockProps.resize(numBlocks);                        // 0x00421BF0
+    for (int i = 0; i < numBlocks; i++) {
+        int& index = order[i];
+        pThis->mBlockProps[i] = blocks[index]->mpPropList.get();
+    }
+    pRes->mBlocks.resize(numBlocks);                             // 0x004C0350
+    cRuntimeCreatureBlock_s004c73f0* pRuntimeBlocks = pRes->mBlocks.mpBegin;
+
+    {
+        fixed_vector_s004c73f0<float, 256> deformValues;
+        fixed_vector_s004c73f0<float, 256> deformWeights;
+        fixed_vector_s004c73f0<uint32_t, 256> deformIDs;
+        fixed_vector_s004c73f0<uint32_t, 256> capCodes;
+        fixed_vector_s004c73f0<uint8_t, 256> capValues;
+        SoundMap_s004c73f0 soundMap;
+
+        for (int i = 0; i < numBlocks; i++)
+            blocks[order[i]]->mIndex = i;
+
+        for (int i = 0; i < numBlocks; i++) {
+            EditorRigblock_s004c73f0* pBlock = blocks[order[i]];
+            cRuntimeCreatureBlock_s004c73f0* pRB = &pRuntimeBlocks[i];
+            cPropertyList_s004c73f0* pProps = pThis->mBlockProps[i].get();
+
+            memset(pRB, 0, sizeof(cRuntimeCreatureBlock_s004c73f0));
+            pRB->mBlockIndex = (short)i;
+            pRB->mNodeIndex = -1;
+            pRB->mSubmeshId = 0;
+            pRB->mGroupId = pBlock->GetGroupID();
+            pRB->mInstanceId = pBlock->GetInstanceID();
+
+            EditorRigblock_s004c73f0* pParent = pBlock->GetParent();
+            if (pParent)
+                pRB->mParentIndex = (short)pParent->mIndex;
+            else
+                pRB->mParentIndex = -1;
+
+            EditorRigblock_s004c73f0* pSym = 0;
+            bool bSymmetric = false;
+            if (pBlock->mBooleanAttributes.test(57)) {
+                pSym = pBlock->GetAsymmetric();
+                bSymmetric = (pSym && pSym->GetAsymmetric() == pBlock) ? 1 : 0;
+            } else {
+                pSym = pBlock->GetSymmetric();
+                bSymmetric = (pSym && pSym->GetSymmetric() == pBlock) ? 1 : 0;
+            }
+            if (pSym && bSymmetric && pSym->mIndex < (uint32_t)numBlocks && blocks[order[pSym->mIndex]] == pSym)
+                pRB->mSymmetricIndex = (short)pSym->mIndex;
+            else
+                pRB->mSymmetricIndex = -1;
+
+            if (pBlock->mBooleanAttributes.test(7))
+                pRB->mBlockType = 5;
+            else if (pBlock->mBooleanAttributes.test(8))
+                pRB->mBlockType = 4;
+            else if (pBlock->mBooleanAttributes.test(11))
+                pRB->mBlockType = 3;
+            else if (pBlock->mBooleanAttributes.test(20))
+                pRB->mBlockType = 0;
+            else if (pRB->mBlockIndex < numRoots)
+                pRB->mBlockType = 2;
+            else
+                pRB->mBlockType = 1;
+
+            int bakeLevel = pBlock->mModelBakeLevel;
+            if (bakeLevel == 0) {
+                ResourceKey_s004c73f0 bakeKey(0, 0, 0);
+                if (!pProvider->GetBakeKey(pBlock->GetInstanceID(), pBlock->GetGroupID(), &bakeKey))
+                    bakeLevel = 1;
+            }
+            if (bakeLevel > 0)
+                pRB->mFlags |= 8;
+            if (pBlock->mBooleanAttributes.test(10))
+                pRB->mFlags |= 1;
+            if (pBlock->mBooleanAttributes.test(31))
+                pRB->mFlags |= 4;
+            int limbType = pBlock->mLimbType;
+            if (limbType == 1)
+                pRB->mFlags |= 0x10;
+
+            bool bValue = true;
+            GetBoolProperty_s004c73f0(pProps, 0xb6f17b6c, &bValue);
+            if (!bValue)
+                pRB->mFlags |= 0x200;
+            bool bValue2 = false;
+            GetBoolProperty_s004c73f0(pProps, 0xa64e0669, &bValue2);
+            if (bValue2)
+                pRB->mFlags |= 0x800;
+            if (pBlock->mBooleanAttributes.test(57))
+                pRB->mFlags |= 0x1000;
+
+            pRB->mCapOffset = (uint16_t)capCodes.size();
+            pRB->mNumCaps = 0;
+            for (int j = 0, numCaps = pBlock->mCapabilities.size(); j < numCaps; j++) {
+                if (pRB->mNumCaps == 32)
+                    return false;
+                uint32_t propID = pBlock->mCapabilities.mpBegin[j].mPropertyID;
+                uint32_t code = GetCapabilityCode_s004c73f0(propID);
+                capCodes.push_back(code);
+                const CapabilityLevel_s004c73f0* pLevel = &pBlock->mCapabilities.mpBegin[j].mLevel;
+                if (!pLevel->mIsVariableLevel) {
+                    uint8_t value = (uint8_t)pLevel->mLevel;
+                    capValues.push_back(value);
+                } else {
+                    float t = pBlock->GetHandleValue(pLevel->mHandleIndex);
+                    float f = (float)pLevel->mMinLevel + (float)(pLevel->mLevel - pLevel->mMinLevel) * t;
+                    f += 0.5f;
+                    uint8_t value = (uint8_t)(int)f;
+                    capValues.push_back(value);
+                }
+                pRB->mNumCaps++;
+            }
+
+            int numHandles = pBlock->mBooleanAttributes.test(10) ? 0 : pBlock->GetHandleCount();
+            pRB->mDeformOffset = (uint16_t)deformValues.size();
+            ResourceKey_s004c73f0 key(0, 0, 0);
+            key.instance = pBlock->GetInstanceID();
+            key.group = pBlock->GetGroupID();
+            for (int h = 0; h < numHandles; h++) {
+                uint32_t id = pBlock->GetHandleID(h);
+                deformIDs.push_back(id);
+                float value = pBlock->GetHandleValue(h);
+                deformValues.push_back(value);
+                float weight = 1.0f;
+                deformWeights.push_back(weight);
+            }
+
+            AutoRefCount_s004c73f0<cPropertyList_s004c73f0> pFileProps;
+            if (PropertyManager_s004c73f0()->GetPropertyList(key.instance, key.group, pFileProps.AsPointer())) {
+                const int kNumDeformLists = 0x5f;
+                for (int n = 0; n < kNumDeformLists; n++) {
+                    if (pFileProps->HasProperty(kDeformPropertyLists_s004c73f0[n])) {
+                        AutoRefCount_s004c73f0<cPropertyList_s004c73f0> pDeformList;
+                        if (PropertyManager_s004c73f0()->GetPropertyList(kDeformPropertyLists_s004c73f0[n], 0x47bf35f, pDeformList.AsPointer())) {
+                            Property_s004c73f0* pIDs = pDeformList->GetProperty(0x47be908);
+                            int numIDs = pIDs->GetItemCount();
+                            ResourceKey_s004c73f0* ids = pIDs->GetValues<ResourceKey_s004c73f0>();
+                            Property_s004c73f0* pValues = pDeformList->GetProperty(0x47be96f);
+                            int numValues = pValues->GetItemCount();
+                            float* values = pValues->GetValues<float>();
+                            Property_s004c73f0* pWeights = pDeformList->GetProperty(0x684d16c);
+                            int numWeights = pWeights->GetItemCount();
+                            float* weights = pWeights->GetValues<float>();
+                            (void)numValues; (void)numWeights;
+                            for (int j = 0; j < numIDs; j++) {
+                                deformIDs.push_back(ids[j].instance);
+                                deformValues.push_back(values[j]);
+                                deformWeights.push_back(weights[j]);
+                            }
+                        }
+                    }
+                }
+            }
+            pRB->mNumDeforms = (uint8_t)(deformValues.size() - pRB->mDeformOffset);
+
+            pRB->mScale = pBlock->GetSize();
+            pRB->mRotation = pBlock->mTotalOrientation;
+            pRB->mTranslation = pBlock->mPosition;
+            pRB->mBoneLength = VectorLength_s004c73f0(pBlock->GetBoneVector()) / pBlock->GetSize();
+            pRB->mMuscleScale = pBlock->GetMuscleScale();
+            pRB->mBaseJointScale = pBlock->GetBaseJointScale();
+            pRB->mEndJointScale = pBlock->GetEndJointScale();
+
+            if (pRB->mBlockType == 5 && (pRB->mFlags & 1)) {
+                pRB->mBoundsMin.Set(-0.19f, -0.07f, -0.35f);
+                pRB->mBoundsMax.Set(0.19f, 0.07f, 0.03f);
+            } else if (pRB->mBlockType == 3) {
+                float r = (pRB->mBaseJointScale + pRB->mEndJointScale) * 0.5f * 0.06f;
+                pRB->mBoundsMin.Set(-r, -pRB->mBoneLength, -r);
+                pRB->mBoundsMax.Set(r, 0.0f, r);
+            } else {
+                IBlockDataProvider_s004c73f0* pBounds = GetBlockDataProvider_s004c73f0();
+                float* pDeforms = deformValues.mpBegin;
+                if (!pBounds->GetBounds(pRB->mInstanceId, pRB->mGroupId, &pDeforms[pRB->mDeformOffset], numHandles,
+                                        &pRB->mBoundsMin, &pRB->mBoundsMax)) {
+                    pRB->mBoundsMin.Set(-0.1f, -0.1f, -0.1f);
+                    pRB->mBoundsMax.Set(0.1f, 0.1f, 0.1f);
+                }
+            }
+
+            pRB->mOffset = Vector3_s004c73f0(0.0f, 0.0f, 0.0f);
+            if (GetPropertyAsVector3_s004c73f0(pProps, 0x68de7a9, &pRB->mOffset)) {
+                float offsetScale;
+                if (GetFloatProperty_s004c73f0(pProps, 0xfba611, &offsetScale))
+                    pRB->mOffset *= offsetScale;
+                __declspec(align(16)) Vector3_s004c73f0 eulerDegrees;
+                if (GetPropertyAsVector3_s004c73f0(pProps, 0xfba613, &eulerDegrees)) {
+                    float degToRad = gPI_s004c73f0 / 180.0f;
+                    Vector3_s004c73f0 euler = eulerDegrees * degToRad;
+                    RwMatrix33_s004c73f0 rot(Matrix33FromEulerXYZ_s004c73f0(euler));
+                    Vector3_s004c73f0& offset = pRB->mOffset;
+                    offset = offset * rot;
+                }
+                Vector3_s004c73f0 translate;
+                if (GetPropertyAsVector3_s004c73f0(pProps, 0xfba610, &translate))
+                    pRB->mOffset += translate;
+            }
+            float tY;
+            if (GetFloatProperty_s004c73f0(pProps, 0x68de7aa, &tY))
+                pRB->mOffset[1] = Lerp_s004c73f0(pRB->mBoundsMax[1], pRB->mBoundsMin[1], tY);
+            float tZ;
+            if (GetFloatProperty_s004c73f0(pProps, 0x68de7ab, &tZ))
+                pRB->mOffset[2] = Lerp_s004c73f0(pRB->mBoundsMax[2], pRB->mBoundsMin[2], tZ);
+
+            const uint32_t kModelKeys = 0x32f4549;
+            const uint32_t kModelTransforms = 0x2a907b6;
+            int numModels;
+            ResourceKey_s004c73f0* modelKeys;
+            if (GetPropertyAsKeyArray_s004c73f0(pProps, kModelKeys, &numModels, &modelKeys)) {
+                int numTransforms = 0;
+                Transform_s004c73f0* transforms = 0;
+                GetPropertyAsTransformArray_s004c73f0(pProps, kModelTransforms, &numTransforms, &transforms);
+                Transform_s004c73f0 identity;
+                for (int m = 0; m < numModels; m++) {
+                    const Transform_s004c73f0* pTransform = (m < numTransforms) ? &transforms[m] : &identity;
+                    const Transform_s004c73f0& t = *pTransform;
+                    pRes->mTransforms.push_back();
+                    cRuntimeBlockTransform_s004c73f0& out = pRes->mTransforms.back();
+                    const ResourceKey_s004c73f0& modelKey = modelKeys[m];
+                    out.mBlockIndex = pRB->mBlockIndex;
+                    out.mModelID = modelKey.instance;
+                    out.mTranslation = t.mTranslation;
+                    out.mRotation = t.mRotation;
+                }
+            }
+
+            float minScale = pBlock->mModelMinScale;
+            float maxScale = pBlock->mModelMaxScale;
+            float scaleRange = maxScale - minScale;
+            float size = pBlock->GetSize();
+            float scaleFactor = Clamp01_s004c73f0((size - minScale) / scaleRange);
+            pRB->mScaleFactor = scaleFactor;
+
+            pRB->mSoundId = pBlock->GetModelUInt32(0xdd94fb65);
+            if (pRB->mSoundId)
+                pRB->mFlags |= 0x20;
+            else {
+                pRB->mSoundId = pBlock->GetModelUInt32(0x2dc2a89d);
+                if (pRB->mSoundId)
+                    pRB->mFlags |= 0x80;
+                else {
+                    uint32_t soundKey = pBlock->GetModelUInt32(0xe40c402);
+                    if (soundKey) {
+                        float weight = 0.0f;
+                        GetFloatProperty_s004c73f0(pProps, 0x6440a76, &weight);
+                        weight *= pBlock->GetSize();
+                        MappedPair_s004c73f0& best = soundMap[soundKey];
+                        if (weight > best.mWeight) {
+                            best.mIndex = pRB->mBlockIndex;
+                            best.mWeight = weight;
+                        }
+                    }
+                }
+            }
+
+            uint32_t ownerInstance = 0;
+            if (GetPropertyAsKeyInstance_s004c73f0(pProps, 0xf48eb09, &ownerInstance) && ownerInstance == pBlock->GetInstanceID())
+                pRB->mFlags |= 0x100;
+        }
+
+        MappedPair_s004c73f0* pLoudest = 0;
+        for (hashtable_iterator_s004c73f0 it = soundMap.begin(), itEnd = soundMap.end(); it != itEnd; ++it) {
+            HashNode_s004c73f0& kv = *it;
+            MappedPair_s004c73f0& v = kv.mValue;
+            cRuntimeCreatureBlock_s004c73f0& rb = pRuntimeBlocks[v.mIndex];
+            rb.mSoundId = kv.mKey;
+            rb.mFlags |= 0x40;
+            if (!pLoudest || v.mWeight > pLoudest->mWeight)
+                pLoudest = &v;
+        }
+        if (pLoudest)
+            pRuntimeBlocks[pLoudest->mIndex].mFlags |= 0x400;
+
+        pRes->mCapCodes.assign(capCodes.mpBegin, capCodes.mpEnd);
+        pRes->mCapValues.assign(capValues.mpBegin, capValues.mpEnd);
+        pRes->mDeformIDs.assign(deformIDs.mpBegin, deformIDs.mpEnd);
+        pRes->mDeformValues.assign(deformValues.mpBegin, deformValues.mpEnd);
+        pRes->mDeformWeights.assign(deformWeights.mpBegin, deformWeights.mpEnd);
+
+        pRes->mFlags = 0;
+        if (IsSkeletonSymmetric_s004c73f0(blocks, numBlocks))
+            pRes->mFlags |= 1;
+    }
+
+    int numNodes = 0;
+    int submesh = 1;
+    for (int i = 0; i < numBlocks; i++) {
+        cRuntimeCreatureBlock_s004c73f0* pRB = &pRuntimeBlocks[i];
+        if (pRB->mParentIndex == -1 ||
+            (pRB->mBlockType == 3 && pRuntimeBlocks[pRB->mParentIndex].mBlockType != 3)) {
+            pRB->mFlags |= 2;
+            numNodes++;
+        }
+        pRB->mNodeIndex = (short)numNodes;
+        numNodes++;
+        if (!(pRB->mFlags & 1)) {
+            pRB->mSubmeshId = (uint8_t)submesh;
+            submesh++;
+        }
+    }
+
+    pThis->mNodeBlockMap.resize(numNodes);                       // 0x004C0410
+    int node = 0;
+    for (int i = 0; i < numBlocks; i++) {
+        if (pRuntimeBlocks[i].mFlags & 2)
+            pThis->mNodeBlockMap[node++] = (uint8_t)i;
+        pThis->mNodeBlockMap[node++] = (uint8_t)i;
+    }
+
+    pThis->mTextureSubRects.clear();
+    pThis->mTextureSubRects.resize(numBlocks, RectF_s004c73f0(0.0f, 0.0f, 1.0f, 1.0f));
+    pThis->mNodes.clear();
+    pThis->mBones.clear();
+    pThis->mBoneTransforms.clear();
+    pThis->mVertexWeights.clear();
+
+    if (pOrderedBlocks) {
+        pOrderedBlocks->resize(numBlocks);                        // 0x004CD3C0
+        EditorRigblock_s004c73f0** pOut = pOrderedBlocks->mpBegin;
+        for (int i = 0; i < numBlocks; i++)
+            pOut[i] = blocks[order[i]];
+    }
+
+    return numBlocks > 0;
+}
+#pragma pack(pop)
+// ---- items of slice s004c73f0 end
+
 // @ 0x004ca430
 void EditorObject::Update(float value)
 {
@@ -2448,6 +3224,305 @@ void SkinPartBuilder::FUN_004cbf00(void* a2, void* a3, PartCtx* ctx)
     }
     FUN_011fd7d0();
     FUN_00777c10();}
+
+// ---- items of slice s004cc190 begin (byte-exact lifts; stand-ins named _s004cc190)
+#pragma pack(push, 4)
+union LARGE_INTEGER_s004cc190 {
+    struct { uint32_t LowPart; int32_t HighPart; } u;
+    int64_t QuadPart;
+};
+extern "C" __declspec(dllimport) int __stdcall QueryPerformanceCounter_s004cc190(LARGE_INTEGER_s004cc190* lpCount);
+
+namespace eastl {
+template <class T> inline void destruct_s004cc190(T* first, T* last) { for (; first < last; ++first) first->~T(); }
+struct sp_vector_allocator_s004cc190 { const char* mpName; uint32_t mFlags; };
+template <class T> struct VectorBase_s004cc190 {
+    T* mpBegin; T* mpEnd; T* mpCapacity;
+    sp_vector_allocator_s004cc190 mAllocator;
+    VectorBase_s004cc190() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    ~VectorBase_s004cc190();                                   // 0x00425990
+};
+template <class T> class vector_s004cc190 : public VectorBase_s004cc190<T> { public:
+    vector_s004cc190() {}
+    ~vector_s004cc190() { destruct_s004cc190(this->mpBegin, this->mpEnd); ScratchSlots<3>(); }
+    T* begin() { return this->mpBegin; }
+    T* end() { return this->mpEnd; }
+    int size() const { return (int)(this->mpEnd - this->mpBegin); }
+    bool empty() const;                                        // 0x00526430
+    T& operator[](uint32_t i) { return this->mpBegin[i]; }
+};
+template <int N> class bitset_s004cc190 { public:
+    uint32_t mWord[(N + 31) / 32];
+    uint32_t& DoGetWord(uint32_t i) { return mWord[i >> 5]; }
+    __forceinline bitset_s004cc190& set(uint32_t i, bool value) {
+        if (i < N) {
+            if (value) DoGetWord(i) |= (1 << (i % 32));
+            else DoGetWord(i) &= ~(1 << (i % 32));
+        }
+        return *this;
+    }
+    uint32_t DoGetWordValue(uint32_t i) const { return mWord[i >> 5]; }
+    bool test(uint32_t i) const {
+        if (i < N) return (DoGetWordValue(i) & (1 << (i % 32))) != 0;
+        return false;
+    }
+};
+template <> inline uint32_t& bitset_s004cc190<32>::DoGetWord(uint32_t) { return mWord[0]; }
+} // namespace eastl
+
+namespace EA {
+inline uint64_t GetStopwatchCycle_s004cc190() {
+    LARGE_INTEGER_s004cc190 li;
+    QueryPerformanceCounter_s004cc190(&li);
+    return li.QuadPart;
+}
+class Stopwatch_s004cc190 {
+public:
+    enum Units { kUnitsCycles = 0, kUnitsCPUCycles = 1, kUnitsNanoseconds = 2,
+                 kUnitsMicroseconds = 3, kUnitsMilliseconds = 4, kUnitsSeconds = 5 };
+    Stopwatch_s004cc190(int units, bool bStartImmediately);   // 0x0093A560
+    uint64_t GetElapsedTime() const;                          // 0x0093A3A0
+    uint32_t GetElapsedTimeMs() const;                        // 0x0093A5E0
+    float GetElapsedTimeFloat() const { return (float)(int64_t)GetElapsedTime() * mfStopwatchCyclesToUnitsCoefficient; }
+// @ 0x004cc46f  (EA::Stopwatch_s004cc190::Restart; separate decompilation, inlined into SetModel)
+    void Restart() {
+        if (mnUnits == kUnitsCPUCycles) {
+            uint64_t nCycle;
+            __asm { rdtsc } __asm { mov dword ptr [nCycle + 4], edx } __asm { mov dword ptr [nCycle], eax }
+            mnStartTime = nCycle;
+        } else
+            mnStartTime = GetStopwatchCycle_s004cc190();
+        mnTotalElapsedTime = 0;
+    }
+    uint64_t mnStartTime;
+    uint64_t mnTotalElapsedTime;
+    int mnUnits;
+    float mfStopwatchCyclesToUnitsCoefficient;
+};
+template <class T> class AutoRefCount_s004cc190 {
+public:
+    AutoRefCount_s004cc190() : mpObject(0) {}
+    AutoRefCount_s004cc190(T* p) : mpObject(p) { if (mpObject) mpObject->AddRef(); }
+    ~AutoRefCount_s004cc190() { if (mpObject) mpObject->Release(); }
+    AutoRefCount_s004cc190& operator=(T* pObject) {
+        if (pObject != mpObject) {
+            T* const pTemp = mpObject;
+            ScratchSlots<2>();
+            if (pObject) pObject->AddRef();
+            mpObject = pObject;
+            if (pTemp) pTemp->Release();
+        }
+        return *this;
+    }
+    T* operator->() const { return mpObject; }
+    operator T*() const { return mpObject; }
+    T* get() const { return mpObject; }
+    T* mpObject;
+};
+} // namespace EA
+
+namespace eastl {
+template <class T> class intrusive_ptr_s004cc190 {
+public:
+    intrusive_ptr_s004cc190() : mpObject(0) {}
+    ~intrusive_ptr_s004cc190() { if (mpObject) mpObject->Release(); }
+    intrusive_ptr_s004cc190& operator=(T* pObject) {
+        if (pObject != mpObject) {
+            T* const pTemp = mpObject;
+            if (pObject) pObject->AddRef();
+            mpObject = pObject;
+            if (pTemp) pTemp->Release();
+        }
+        return *this;
+    }
+    T* mpObject;
+};
+} // namespace eastl
+
+namespace Resource {
+class ThreadedObject_s004cc190 {
+public:
+    virtual ~ThreadedObject_s004cc190();
+    int Release();                                             // 0x00404F90
+    long mnRefCount;                                           // +0x04
+};
+}
+namespace SP {
+class cSPEditorBlock_s004cc190 { public: uint32_t pad0[0xDC8 / 4]; eastl::bitset_s004cc190<60> mFlags; };
+class cMaterialInfo_s004cc190;
+class cShaderDataMaterialParams_s004cc190;
+class cMaterial_s004cc190;
+struct cMWModel_s004cc190;
+class cMesh_s004cc190 { public: void AddRef(); void Release(); };
+class cImplicitSurface_s004cc190 { public: void AddRef(); void Release(); };
+class cTextureInstance_s004cc190 {
+public:
+    void AddRef() { _InterlockedIncrement((long*)&mnRefCount); }
+    void Release();                                            // 0x00402420
+    uint32_t pad0[2];
+    int mnRefCount;                                            // +0x08
+};
+class cModelWorldBase_s004cc190 {
+public:
+#define V_s004cc190(n) virtual void Unk_s004cc190_##n();
+    V_s004cc190(0) V_s004cc190(1) V_s004cc190(2) V_s004cc190(3) V_s004cc190(4) V_s004cc190(5)
+    V_s004cc190(6) V_s004cc190(7) V_s004cc190(8) V_s004cc190(9) V_s004cc190(10) V_s004cc190(11)
+    V_s004cc190(12) V_s004cc190(13) V_s004cc190(14) V_s004cc190(15) V_s004cc190(16) V_s004cc190(17)
+    V_s004cc190(18) V_s004cc190(19) V_s004cc190(20) V_s004cc190(21) V_s004cc190(22) V_s004cc190(23)
+    V_s004cc190(24) V_s004cc190(25) V_s004cc190(26) V_s004cc190(27) V_s004cc190(28) V_s004cc190(29)
+    V_s004cc190(30) V_s004cc190(31) V_s004cc190(32) V_s004cc190(33) V_s004cc190(34) V_s004cc190(35)
+    V_s004cc190(36) V_s004cc190(37) V_s004cc190(38) V_s004cc190(39) V_s004cc190(40) V_s004cc190(41)
+    V_s004cc190(42) V_s004cc190(43) V_s004cc190(44) V_s004cc190(45) V_s004cc190(46) V_s004cc190(47)
+    V_s004cc190(48) V_s004cc190(49) V_s004cc190(50) V_s004cc190(51) V_s004cc190(52) V_s004cc190(53)
+    V_s004cc190(54) V_s004cc190(55) V_s004cc190(56) V_s004cc190(57) V_s004cc190(58) V_s004cc190(59)
+    V_s004cc190(60) V_s004cc190(61) V_s004cc190(62) V_s004cc190(63) V_s004cc190(64) V_s004cc190(65)
+    V_s004cc190(66) V_s004cc190(67) V_s004cc190(68) V_s004cc190(69) V_s004cc190(70) V_s004cc190(71)
+    V_s004cc190(72) V_s004cc190(73) V_s004cc190(74) V_s004cc190(75) V_s004cc190(76) V_s004cc190(77)
+    V_s004cc190(78) V_s004cc190(79) V_s004cc190(80) V_s004cc190(81) V_s004cc190(82) V_s004cc190(83)
+    V_s004cc190(84) V_s004cc190(85) V_s004cc190(86) V_s004cc190(87) V_s004cc190(88) V_s004cc190(89)
+    V_s004cc190(90)
+#undef V_s004cc190
+    virtual void RemoveModel(cMWModel_s004cc190* model, int flags);   // vtable +0x16C
+};
+struct cMWModel_s004cc190 { public:
+    void AddRef() { mnRefCount++; }
+    void Release();                                            // 0x0040F360
+    void RemoveFromWorld() { mpWorld->RemoveModel(this, 0); }
+    cModelWorldBase_s004cc190* mpWorld;                        // 0x00
+    eastl::bitset_s004cc190<32> mFlags;                        // 0x04
+    uint32_t pad8[14];
+    int mnRefCount;                                            // 0x40
+    eastl::bitset_s004cc190<64> mGroupFlags;                   // 0x44
+};
+class cIMaterialManager_s004cc190 {
+public:
+    virtual void Unk0(); virtual void Unk1(); virtual void Unk2(); virtual void Unk3(); virtual void Unk4();
+    virtual void Unk5(); virtual void Unk6(); virtual void Unk7(); virtual void Unk8(); virtual void Unk9();
+    virtual cMaterial_s004cc190* GetMaterial(uint32_t id);
+};
+cIMaterialManager_s004cc190* MaterialManager_s004cc190();      // 0x0067DD70
+class cIDynamicDraw_s004cc190 { public:
+    cIDynamicDraw_s004cc190() {}
+    virtual int AddRef() = 0;
+    virtual int Release() = 0;
+};
+class cDynamicDrawBase_s004cc190 : public cIDynamicDraw_s004cc190 { public:
+    cDynamicDrawBase_s004cc190() { ScratchSlots<1>(); }
+};
+class RefVector_s004cc190 {
+public:
+    RefVector_s004cc190() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    ~RefVector_s004cc190() { ScratchSlots<7>(); DoDestroy(); }
+    void DoDestroy();                                          // 0x0041EB80
+    void* mpBegin; void* mpEnd; void* mpCapacity;
+    eastl::sp_vector_allocator_s004cc190 mAllocator;
+};
+class cSkinObject_s004cc190 : public Resource::ThreadedObject_s004cc190 {
+public:
+    cSkinObject_s004cc190();                                   // 0x004C6BA0
+    ~cSkinObject_s004cc190();                                  // 0x004C72F0
+    uint32_t pad8;
+    uint32_t padC[5];                                          // 0x0C mBlockProps
+    eastl::vector_s004cc190<uint8_t> mNodeBlockMap;            // 0x20
+    EA::AutoRefCount_s004cc190<cMesh_s004cc190> mMesh;         // 0x34
+    EA::AutoRefCount_s004cc190<cImplicitSurface_s004cc190> mSurface; // 0x38
+    uint32_t pad3C[32];                                        // 0x3C
+};
+void RegisterDynamicDraw_s004cc190(cDynamicDrawBase_s004cc190* draw, uint32_t instance, uint32_t group); // 0x007544E0
+void UnregisterDynamicDraw_s004cc190(uint32_t instance, uint32_t group);                                 // 0x00754620
+class cSPEditorSkinPart_s004cc190 : public cSkinObject_s004cc190, public cDynamicDrawBase_s004cc190 {
+public:
+    cSPEditorSkinPart_s004cc190();
+    ~cSPEditorSkinPart_s004cc190();
+    virtual int AddRef();
+    virtual int Release();
+    void SetModel(uint32_t instance, uint32_t group, bool allowHighQuality);
+    void SetVisible(bool visible);
+    void ReleaseModel();
+    void SetDrawMaterial(uint32_t id);
+    void SetSkinResolution(float realtime, float highQuality);
+
+    eastl::vector_s004cc190<cSPEditorBlock_s004cc190*> mOrderedBlocks; // 0xC0
+    cMaterial_s004cc190* mDrawMaterial;                        // 0xD4
+    uint32_t mInstance;                                        // 0xD8
+    uint32_t mGroup;                                           // 0xDC
+    EA::AutoRefCount_s004cc190<cMWModel_s004cc190> mModel;     // 0xE0
+    RefVector_s004cc190 mBlockMatInfos;                        // 0xE4
+    cShaderDataMaterialParams_s004cc190* mSpecParams;          // 0xF8
+    eastl::intrusive_ptr_s004cc190<cTextureInstance_s004cc190> mDiffuseTex; // 0xFC
+    eastl::intrusive_ptr_s004cc190<cTextureInstance_s004cc190> mNormalTex;  // 0x100
+    bool mAllowHighQualityPass;                                // 0x104
+    bool mLastPassHighQuality;                                 // 0x105
+    EA::Stopwatch_s004cc190 mQualityTimer;                     // 0x108
+    float mSkinResolutionRealtime;                             // 0x120
+    float mSkinResolutionHighQuality;                          // 0x124
+    float mSkinResolution;                                     // 0x128
+    bool mExpand;                                              // 0x12C
+};
+} // namespace SP
+
+// @ 0x004cc190
+SP::cSPEditorSkinPart_s004cc190::cSPEditorSkinPart_s004cc190()
+    : mDrawMaterial(0), mInstance(0), mModel(0), mSpecParams(0),
+      mAllowHighQualityPass(false), mLastPassHighQuality(false),
+      mQualityTimer(EA::Stopwatch_s004cc190::kUnitsSeconds, false),
+      mSkinResolutionRealtime(0.05f), mSkinResolutionHighQuality(0.028f), mSkinResolution(0.028f),
+      mExpand(false)
+{
+}
+
+// @ 0x004cc470
+void SP::cSPEditorSkinPart_s004cc190::SetModel(uint32_t instance, uint32_t group, bool allowHighQuality)
+{
+    mInstance = instance;
+    mGroup = group;
+    mAllowHighQualityPass = allowHighQuality;
+    mLastPassHighQuality = false;
+    mQualityTimer.Restart();
+    if (instance)
+        RegisterDynamicDraw_s004cc190(this, instance, group);
+}
+
+// @ 0x004cca40
+void SP::cSPEditorSkinPart_s004cc190::SetVisible(bool visible)
+{
+    if (mModel)
+        mModel->mFlags.set(0, visible);
+}
+
+// @ 0x004cced0
+void SP::cSPEditorSkinPart_s004cc190::ReleaseModel()
+{
+    if (mModel) {
+        mModel->RemoveFromWorld();
+        mModel = 0;
+    }
+    if (mInstance) {
+        UnregisterDynamicDraw_s004cc190(mInstance, mGroup);
+        mInstance = 0;
+    }
+    mDiffuseTex = 0;
+    mNormalTex = 0;
+}
+
+// @ 0x004cd020
+void SP::cSPEditorSkinPart_s004cc190::SetDrawMaterial(uint32_t id)
+{
+    mDrawMaterial = MaterialManager_s004cc190()->GetMaterial(id);
+}
+
+// @ 0x004cd060
+void SP::cSPEditorSkinPart_s004cc190::SetSkinResolution(float realtime, float highQuality)
+{
+    if (realtime > 0.0f)
+        mSkinResolutionRealtime = realtime;
+    if (highQuality > 0.0f) {
+        mSkinResolutionHighQuality = highQuality;
+        mSkinResolution = highQuality;
+    }
+}
+#pragma pack(pop)
+// ---- items of slice s004cc190 end
 
 // @ 0x004cd1b0
 namespace eastl {

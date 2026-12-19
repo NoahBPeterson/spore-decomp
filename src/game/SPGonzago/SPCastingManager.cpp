@@ -996,10 +996,59 @@ FixedUIntVec& FixedUIntVec::Assign(const FixedUIntVec& other)
     return *this;
 }
 
-// 0x004c29c0: not byte-exact; the byte-exact version is the lifted one in match/slices/s004c29c0/s004c29c0.cpp
-void eastl_set_capacity(eastl::WideFixedStr* self, uint32_t n)
+// ---- items of slice s004c29c0 begin
+extern "C" unsigned char g_013eb430[];                                       // 0x013eb430
+extern "C" unsigned char g_013ebb38[];                                       // 0x013ebb38
+struct C_004292a0_s004c_29c0 { int FUN_004292a0(); };
+struct C_0042f7e0_s004c_29c0 { void FUN_0042f7e0(unsigned int); };
+struct C_004c1c80_s004c_29c0 { void FUN_004c1c80(unsigned int); };
+struct C_004c2ad0_s004c_29c0 { void FUN_004c2ad0(unsigned int); };
+extern "C" int __cdecl FUN_00f473a0(...);
+extern "C" void __cdecl FUN_011e0744(...);
+#pragma pack(push, 1)
+struct Fr0_s004c_29c0 {
+    int dead0[2];
+    int v_l60;
+    int v_l56;
+    int v_l52;
+    int dead1[4];
+    int v_l32;
+    int v_l28;
+    int v_l24[5];
+};
+struct Fr1_s004c_29c0 {
+    int dead0[1];
+};
+#pragma pack(pop)
+// ---- items of slice s004c29c0 end
+
+// @ 0x004c29c0
+void eastl::WideFixedStr::SetCapacity(uint32_t a4)
 {
-    (void)self; (void)n;
+    Fr0_s004c_29c0 fb;
+    Fr1_s004c_29c0 fa;
+    if (a4 == -1 || (unsigned int)a4 <= (unsigned int)(int)((int)((int)*(int*)((char*)(int)this + 4) - (int)*(int*)(char*)(int)this) >> 1)) {
+        if ((unsigned int)a4 < (unsigned int)(int)((int)((int)*(int*)((char*)(int)this + 4) - (int)*(int*)(char*)(int)this) >> 1)) {
+            ((C_004c1c80_s004c_29c0*)(int)this)->FUN_004c1c80((unsigned int)a4);
+        }
+        ((C_0042f7e0_s004c_29c0*)(int)&fb.v_l24)->FUN_0042f7e0((unsigned int)(int)this);
+        ((C_004c2ad0_s004c_29c0*)(int)this)->FUN_004c2ad0((unsigned int)(int)&fb.v_l24);
+        ((C_004292a0_s004c_29c0*)(int)&fb.v_l24)->FUN_004292a0();
+    } else {
+        fb.v_l52 = (int)(int)FUN_00f473a0((unsigned int)(a4 << 1), (unsigned int)(int)g_013eb430, (unsigned int)0, (unsigned int)0, (unsigned int)(int)g_013ebb38, (unsigned int)209);
+        fb.v_l32 = fb.v_l52;
+        fb.v_l28 = fb.v_l32;
+        fb.v_l60 = (int)(int)*(int*)((char*)(int)this + 4);
+        fb.v_l56 = (int)(int)*(int*)(char*)(int)this;
+        FUN_011e0744((unsigned int)fb.v_l32, (unsigned int)fb.v_l56, (unsigned int)(fb.v_l60 - fb.v_l56 >> 1 << 1));
+        fb.v_l28 = fb.v_l32 + (fb.v_l60 - fb.v_l56 >> 1 << 1);
+        *(unsigned short*)(char*)fb.v_l28 = (unsigned short)(unsigned short)0;
+        ((C_004292a0_s004c_29c0*)(int)this)->FUN_004292a0();
+        *(int*)(char*)(int)this = fb.v_l32;
+        *(int*)((char*)(int)this + 4) = fb.v_l28;
+        *(int*)((char*)(int)this + 8) = fb.v_l32 + (a4 << 1);
+    }
+    return;
 }
 
 // 0x004c2ad0: not byte-exact; the byte-exact version is the lifted one in match/slices/s004c2ad0/s004c2ad0.cpp

@@ -55,3 +55,6 @@
 ../src/game/SPGonzago/_at_00b40000.cpp  ?InitCopy@cVec3c@@QAEPAXPBU1@@Z  00b45c10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00b40000.cpp  ?FUN_00b4bc20@@YAXPAD0PAM1MM@Z  00b4bc20  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00b40000.cpp  ?FUN_00b4bae0@@YAHII@Z  00b4bae0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00b40000.cpp  @FUN_00b45b50@20  00b45b50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00b40000.cpp  ?CreateRigidBody@@YAPAXPBX@Z  00b4d880  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00b40000.cpp  @FUN_00b4d980@12  00b4d980  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

@@ -8,3 +8,9 @@
 ../src/game/SPGonzago/SPAudioAmbienceLayerManager.cpp  ?FUN_00e9fd70@@YIDPAUcAmbienceLayerManager@@PAX@Z  00e9fd70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPAudioAmbienceLayerManager.cpp  ?RemoveTag@cAmbLayer@@QAE_NI@Z  00e9e2f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPAudioAmbienceLayerManager.cpp  ?ResetCubeMap@cAmbienceLayerManager_s00e9_ed80@@QAEXXZ  00e9fbc0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPAudioAmbienceLayerManager.cpp  ?RemoveObject@cAmbienceLayerManager_s00e9_db10@@QAE_NPAUcAmbienceObject_s00e9_dcc0@@@Z  00e9dcc0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPAudioAmbienceLayerManager.cpp  ?FindLayerForMode@cAmbienceLayerManager_s00e9_db10@@QAEPAUcAmbienceLayer_s00e9_dd20@@H@Z  00e9dd20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPAudioAmbienceLayerManager.cpp  ?GenerateDynamicAmbienceTagsBegin@cAmbienceLayerManager_s00e9_db10@@QAEXXZ  00e9dd80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPAudioAmbienceLayerManager.cpp  ?ClearAndFree@cLayerVector_s00e9_ddc0@@QAEXXZ  00e9ddc0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPAudioAmbienceLayerManager.cpp  ?DestroyLayers@cAmbienceLayerManager_s00e9_db10@@QAEXXZ  00e9e220  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPAudioAmbienceLayerManager.cpp  ?DoInsertValue@RefVector_s00e9_e8f0@@QAEXPAV?$AutoRefCount_s00e9_e8f0@UIUnknown32_s00e9_e8f0@@@@ABV2@@Z  00e9e8f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

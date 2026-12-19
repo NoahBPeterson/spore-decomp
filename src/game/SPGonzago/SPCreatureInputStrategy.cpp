@@ -543,7 +543,7 @@ uint32_t gnDoubleClickThreshold;
 // ---- items of slice s00d30830 end
 
 // ---- items of slice s00d311b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" int   FUN_00d30830(void* p);                     // 0x00d30830
+int              FUN_00d30830(void* p);                     // 0x00d30830
 #define PV_s00d3_11b0 virtual void PVCAT(pv_, __COUNTER__)();
 #define PV1 PV_s00d3_11b0
 #define PV2_s00d3_11b0 PV_s00d3_11b0 PV_s00d3_11b0
@@ -1922,15 +1922,16 @@ struct SortRef {
 };
 }
 namespace SP {
+struct Vector3_s00d340d0 {
+  float x, y, z;
+  Vector3_s00d340d0() {}
+  Vector3_s00d340d0(const Vector3_s00d340d0& v) : x(v.x), y(v.y), z(v.z) {}
+};
 struct SortCompare {
-  float mFields[7];                  // +0x00 .. +0x18
+  Vector3_s00d340d0 mVector00;               // +0x00
+  Vector3_s00d340d0 mVector0c;               // +0x0c
+  float mField18;                            // +0x18
   bool Less(const SortRef& a, const SortRef& b);   // 0x00d2f3c0
-  SortCompare() {}
-  SortCompare(const SortCompare& o) {
-    mFields[0] = o.mFields[0]; mFields[1] = o.mFields[1]; mFields[2] = o.mFields[2];
-    mFields[3] = o.mFields[3]; mFields[4] = o.mFields[4]; mFields[5] = o.mFields[5];
-    mFields[6] = o.mFields[6];
-  }
 };
 }
 namespace SP {
@@ -2306,6 +2307,190 @@ struct cCreatureModeInputStrategy_s00d3_0fb0 {
 };
 // ---- items of slice s00d30fb0 end
 
+// ---- declarations for functions migrated back from slices ----
+struct cCreature_s00d2ec50 {
+    unsigned char pad0[0xc0];
+    unsigned char mSpatial[4];                 // +0xc0 embedded spatial object (vptr)
+    unsigned char pad1[0x110 - 0xc4];
+    unsigned int  mFlags;                      // +0x110
+};
+struct cPlanetModel_s00d2ec50 {
+    float  FUN_00b7e430(const float* pos, int flag);   // 0x00b7e430 (thiscall)
+    float* FUN_00b81630(float* out, const float* pos); // 0x00b81630 (thiscall)
+};
+extern "C" float g_13ec4b8;                            // 0x013ec4b8
+
+// intrusive pointer / comparator used by the refcounted-object heap (00d2f880)
+struct IVt11 : VPad<11, IEmpty> { virtual void* v_2c(); };              // +0x2c
+struct IVt29 : VPad<17, IVt11> { virtual float v_74(); };               // +0x74
+struct IObjRef : VPad<17, IVt29> {
+    virtual void v_bc();   // +0xbc
+    virtual void v_c0();   // +0xc0
+};
+struct ObjPtr_d2f {
+    IObjRef* mpObject;
+    ObjPtr_d2f(const ObjPtr_d2f& ip) : mpObject(ip.mpObject) { if (mpObject) mpObject->v_bc(); }
+    ~ObjPtr_d2f() { if (mpObject) mpObject->v_c0(); }
+    ObjPtr_d2f& operator=(const ObjPtr_d2f& ip) { return operator=(ip.mpObject); }
+    ObjPtr_d2f& operator=(IObjRef* pObject) {
+        if (pObject != mpObject) {
+            IObjRef* const pTemp = mpObject;
+            if (pObject) pObject->v_bc();
+            mpObject = pObject;
+            if (pTemp) pTemp->v_c0();
+        }
+        return *this;
+    }
+    IObjRef* get() const { return mpObject; }
+};
+struct cCmp7 {
+    float f0, f1, f2, f3, f4, f5, f6;
+    bool FUN_00d2f3c0(IObjRef* a, IObjRef* b);   // 0x00d2f3c0
+};
+
+// object classification (00d30830)
+extern "C" void* GetGameContext();                    // 0x00b3d4d0
+extern "C" void* FUN_00b3d230();                      // 0x00b3d230
+extern "C" void* CreatureSettings();                  // 0x00d51660
+extern "C" void* GetCameraThing(void* render);        // 0x00b60a50
+extern "C" void* FUN_00c9f060(void* p);               // 0x00c9f060
+extern "C" bool  FUN_00dd18b0(void* target);          // 0x00dd18b0
+extern "C" bool  FUN_00e09ad0(void* target);          // 0x00e09ad0
+struct cGameContext_s00d30830 { char pad0[0x2c]; int m2c; };
+struct cSimSystem { char FUN_00b5ca60(); };            // 0x00b5ca60
+struct cCamera_s00d30830 { char pad0[0x314]; unsigned char m314, m315; };
+static bool IsCreatureMode_s00d30830(int mode) { return mode == 1 || mode == 2; }
+
+// pick priorities (00d33ec0)
+void* __cdecl SP_GetCurrentGameMode();                // 0x00b5b800 (SP::GetCurrentGameMode)
+void EASTL_allocator_deallocate(void* p);             // 0x00f47380
+namespace SP {
+struct Elem12_s00d33ec0 { unsigned int mId; int mValue; int mPriority; };
+struct Vec12Allocator_s00d33ec0 { void* mpPool; unsigned int mFlags; };
+struct Vec12_s00d33ec0 {
+    Elem12_s00d33ec0* mpBegin;
+    Elem12_s00d33ec0* mpEnd;
+    Elem12_s00d33ec0* mpCapacity;
+    Vec12Allocator_s00d33ec0 mAllocator;
+    void push_back(const Elem12_s00d33ec0& value);                        // 0x00cd92b0
+    void Insert(Elem12_s00d33ec0* position, const Elem12_s00d33ec0& value); // 0x00b535d0
+};
+}
+struct IPickPriorityMgr_s00d33ec0 {
+    virtual void v00() {} virtual void v04() {} virtual void v08() {} virtual void v0c() {}
+    virtual void v10() {} virtual void v14() {} virtual void v18() {} virtual void v1c() {}
+    virtual void v20() {} virtual void v24() {} virtual void v28() {}
+    virtual void SetPriorities(SP::Vec12_s00d33ec0* list, int mode) = 0;   // +0x2c
+};
+IPickPriorityMgr_s00d33ec0* PickPriorityMgr();        // 0x00b3d240
+extern char g_1654c10;                                 // 0x01654c10
+
+// sort helpers (00d340d0)
+namespace SP {
+void __cdecl InsertionSort(SortRef* first, SortRef* last, SortCompare compare);      // 0x00d2f630
+void __cdecl InsertionSortRest(SortRef* first, SortRef* last, SortCompare compare);  // 0x00d2f710
+}
+
+// hit-box teardown (00d34230)
+struct Vector3_s00d34230 { float x, y, z; };
+struct Matrix3_s00d34230 { float m[9]; };
+struct Transform_s00d34230 {
+    uint16_t mFlags;      // 0x00
+    uint16_t mnChanges;   // 0x02
+    Vector3_s00d34230 mOffset;     // 0x04
+    float    mScale;      // 0x10
+    Matrix3_s00d34230 mRotation;   // 0x14
+};
+#define VSLOT_s00d34230(p, off) (*(void***)(p))[(off) / 4]
+class cGameData_s00d34230 { public:
+    virtual int AddRef();     // 0x00
+    virtual int Release();    // 0x04
+};
+struct cGameDataPtr_s00d34230 {
+    cGameData_s00d34230* mpObject;
+    cGameDataPtr_s00d34230& operator=(cGameData_s00d34230* pObject)
+    {
+        if (pObject != mpObject) {
+            cGameData_s00d34230* const pTemp = mpObject;
+            if (pObject)
+                pObject->AddRef();
+            mpObject = pObject;
+            if (pTemp)
+                pTemp->Release();
+        }
+        return *this;
+    }
+};
+struct cMWModel_s00d34230;
+class IModelWorld_s00d34230 {
+public:
+    virtual void pv00() {} virtual void pv01() {} virtual void pv02() {} virtual void pv03() {}
+    virtual void pv04() {} virtual void pv05() {} virtual void pv06() {} virtual void pv07() {}
+    virtual void pv08() {} virtual void pv09() {} virtual void pv0a() {} virtual void pv0b() {}
+    virtual void pv0c() {} virtual void pv0d() {} virtual void pv0e() {} virtual void pv0f() {}
+    virtual void pv10() {} virtual void pv11() {} virtual void pv12() {} virtual void pv13() {}
+    virtual void pv14() {} virtual void pv15() {} virtual void pv16() {} virtual void pv17() {}
+    virtual void pv18() {} virtual void pv19() {} virtual void pv1a() {} virtual void pv1b() {}
+    virtual void pv1c() {} virtual void pv1d() {} virtual void pv1e() {} virtual void pv1f() {}
+    virtual void pv20() {} virtual void pv21() {} virtual void pv22() {} virtual void pv23() {}
+    virtual void pv24() {} virtual void pv25() {} virtual void pv26() {} virtual void pv27() {}
+    virtual void pv28() {} virtual void pv29() {} virtual void pv2a() {} virtual void pv2b() {}
+    virtual void pv2c() {} virtual void pv2d() {} virtual void pv2e() {} virtual void pv2f() {}
+    virtual void pv30() {} virtual void pv31() {} virtual void pv32() {} virtual void pv33() {}
+    virtual void pv34() {} virtual void pv35() {} virtual void pv36() {} virtual void pv37() {}
+    virtual void pv38() {} virtual void pv39() {} virtual void pv3a() {} virtual void pv3b() {}
+    virtual void pv3c() {} virtual void pv3d() {} virtual void pv3e() {} virtual void pv3f() {}
+    virtual void pv40() {} virtual void pv41() {} virtual void pv42() {} virtual void pv43() {}
+    virtual void pv44() {} virtual void pv45() {} virtual void pv46() {} virtual void pv47() {}
+    virtual void pv48() {} virtual void pv49() {} virtual void pv4a() {} virtual void pv4b() {}
+    virtual void pv4c() {} virtual void pv4d() {} virtual void pv4e() {} virtual void pv4f() {}
+    virtual void pv50() {} virtual void pv51() {} virtual void pv52() {} virtual void pv53() {}
+    virtual void UpdateModel(cMWModel_s00d34230* model, bool b);          // 0x16c
+    virtual void ReleaseModel(cMWModel_s00d34230* model, uint8_t b);      // 0x170
+};
+struct cMWModel_s00d34230 {
+    IModelWorld_s00d34230* mpWorld;      // 0x00
+    uint32_t     mFlags;                 // 0x04
+    Transform_s00d34230 mTransform;      // 0x08
+    int32_t      mRefCount;              // 0x40
+    uint8_t      mPad44[0x60 - 0x44];
+    uint32_t     mType;                  // 0x60
+    cGameDataPtr_s00d34230 mpOwner;      // 0x64
+    uint8_t      mPad68[0x6c - 0x68];
+    float        mDefaultBoundingRadius; // 0x6c
+
+    void Release()
+    {
+        if (mRefCount > 1)
+            --mRefCount;
+        else
+            ((void(__thiscall*)(IModelWorld_s00d34230*, cMWModel_s00d34230*, uint8_t))
+             VSLOT_s00d34230(mpWorld, 0x170))(
+                mpWorld, this, (uint8_t)((mFlags >> 31) & 1));
+    }
+};
+struct cMWModelPtr_s00d34230 {
+    cMWModel_s00d34230* mpObject;
+    cMWModel_s00d34230* get() const { return mpObject; }
+    ~cMWModelPtr_s00d34230() { if (mpObject) mpObject->Release(); }
+};
+cMWModelPtr_s00d34230* do_copy_s00d34230(cMWModelPtr_s00d34230* first, cMWModelPtr_s00d34230* last,
+                                          cMWModelPtr_s00d34230* result);    // 0x005f4e10
+struct MWModelVector_s00d34230 {
+    cMWModelPtr_s00d34230* mpBegin;
+    cMWModelPtr_s00d34230* mpEnd;
+    cMWModelPtr_s00d34230* mpCapacity;
+};
+namespace SP {
+class cCreatureModeInputStrategy {
+public:
+    unsigned char mPad00[0x58];
+    MWModelVector_s00d34230 mCreatureHitBoxes;   // +0x58
+    void CleanUpCreatureHitBoxes();              // 0x00d34230
+};
+}
+// ---- end migrated declarations ----
+
 // @ 0x00b1b410
 void cStateMachineHost::LoadStateMachine(const char* name)
 {
@@ -2447,6 +2632,31 @@ u8 __stdcall FUN_00d2ee20(void** out)
     if (mgr != 0)
         mgr->Release();
     return 1;
+}
+
+// @ 0x00d2ec50
+void FUN_00d2ec50(cCreature_s00d2ec50* self, float* target)
+{
+    if ((self->mFlags & 0x1000) != 0) {
+        float d = ((cPlanetModel_s00d2ec50*)PlanetModel())->FUN_00b7e430(target, 1);
+        if (0.0f < d) {
+            float* p = (float*)((IVt11*)self->mSpatial)->v_2c();
+            float len = sqrtf((p[0] * p[0] + (p[1] * p[1] + p[2] * p[2])) + g_13ec4b8);
+            float inv = 1.0f / len;
+            float nx = p[0] * inv, ny = p[1] * inv, nz = p[2] * inv;
+            float* q = (float*)((IVt11*)self->mSpatial)->v_2c();
+            float t = ((target[1] - q[1]) * ny + (target[2] - q[2]) * nz) + (target[0] - q[0]) * nx;
+            target[0] -= nx * t;
+            target[1] -= ny * t;
+            target[2] -= nz * t;
+            return;
+        }
+    }
+    float tmp[3];
+    float* r = ((cPlanetModel_s00d2ec50*)PlanetModel())->FUN_00b81630(tmp, target);
+    target[0] = r[0];
+    target[1] = r[1];
+    target[2] = r[2];
 }
 
 // @ 0x00d2f940
@@ -2596,6 +2806,19 @@ static int NotHandled(uint8_t* pHandled)
 {
     *pHandled = 0;
     return 0;
+}
+
+// @ 0x00d2f880
+void FUN_00d2f880(IObjRef** arr, int start, int pos, ObjPtr_d2f val, cCmp7 cmp)
+{
+    ObjPtr_d2f* first = (ObjPtr_d2f*)arr;
+    for (int parent = (pos - 1) >> 1;
+         (pos > start) && cmp.FUN_00d2f3c0(first[parent].get(), val.get());
+         parent = (pos - 1) >> 1) {
+        first[pos] = first[parent];
+        pos = parent;
+    }
+    first[pos] = val;
 }
 
 // @ 0x00d2ffd0
@@ -2755,6 +2978,61 @@ int __cdecl ClassifyTarget(ObjHdr* obj, uint8_t* pHandled)
         break;
     }
     return NotHandled(pHandled);
+}
+
+// @ 0x00d30830
+int FUN_00d30830(void* p)
+{
+    int mode = ((cGameContext_s00d30830*)GetGameContext())->m2c;
+    if (IsCreatureMode_s00d30830(mode))
+        return 1;
+
+    if (((cSimSystem*)FUN_00b3d230())->FUN_00b5ca60() == 1)
+        return 0;
+
+    if (GameInputManager()->FUN_0034() == 2) {
+        if (p != 0) {
+            void* target = ((void*(__thiscall*)(void*, unsigned int))VFUNC(p, 0x0c))(p, 0x17f243b);
+            if (target != 0 && FUN_00dd18b0(target))
+                return 3;
+        }
+        return 2;
+    }
+    if (GameInputManager()->FUN_0034() == 3) {
+        if (p != 0) {
+            void* target = ((void*(__thiscall*)(void*, unsigned int))VFUNC(p, 0x0c))(p, 0x17f243b);
+            if (target != 0 && FUN_00e09ad0(target))
+                return 5;
+        }
+        return 4;
+    }
+
+    unsigned char bits = (unsigned char)(((SP::cSettingsFlags*)CreatureSettings())->mFlags >> 4);
+    if (bits & 1)
+        return 0;
+
+    GameInputManager();
+
+    void* app = (void*)SP::App();
+    void* render = ((void*(__thiscall*)(void*))VFUNC(app, 0x50))(app);
+    cCamera_s00d30830* cam = (cCamera_s00d30830*)GetCameraThing(
+        ((void*(__thiscall*)(void*))VFUNC(render, 0x38))(render));
+    if (cam != 0 && (cam->m315 != 0 || cam->m314 != 0))
+        return 0;
+
+    void* avatar = ((SP::cGameNounManager*)NounManager())->GetAvatar();
+    if (*(unsigned char*)((char*)avatar + 0xb5e) != 0)
+        return 0;
+
+    void* obj = FUN_00c9f060(p);
+    if (obj == 0)
+        return 0x1c;
+
+    unsigned char handled = 0;
+    int result = ClassifyTarget((ObjHdr*)obj, &handled);
+    if (!handled)
+        return 0x1c;
+    return result;
 }
 
 // @ 0x00d30990
@@ -3305,6 +3583,79 @@ void cCreatureModeInputStrategy_s00d3_2330::UpdateInput(cGameInputManager_s00d3_
 }
 }  // namespace SP
 
+// ---- declarations for 00d32fd0 (object-command dispatcher) ----
+namespace SP {
+struct cAnimReq_s00d32fd0 { int p[3]; int mC; int m10; };
+struct cPosInterface_s00d32fd0 {
+    const Vector3& GetPosition() { return ((const Vector3&(__thiscall*)(void*))VFUNC(this, 0x2c))(this); }
+};
+struct cBehaviorTreeData_s00d32fd0 {
+    char pad0[8];
+    struct Sub { cAnimReq_s00d32fd0* Notify(uint64_t flags, float range, void* who); } mSub;
+    char pad9[0x1d8 - 0x9];
+    int m1d8;
+};
+struct cCreatureAnimal_s00d32fd0 {
+    void SetCreatureTarget(void* target, int b, int intention) {
+        ((void(__thiscall*)(void*, void*, int, int))VFUNC(this, 0x84))(this, target, b, intention);
+    }
+    cAnimReq_s00d32fd0* PlayAnimation(uint64_t flags, float range, int a, int b, void* c, int d);  // 0x00c03190
+    cAnimReq_s00d32fd0* PlayAnimEx(uint64_t a, uint64_t b, float f, int c0, int c1, int c2, int c3, void* who, int d);  // 0x00c0bf10
+    int GetRecentIndex();       // 0x00c0f780
+    int GetRecentValue(int idx); // 0x00c0f8a0
+    int GetSelA();              // 0x00c0dac0
+    int GetSelB();              // 0x00c0db10
+    void MoveToPointAndFacingAtSpeed(int mode, const Vector3* p, const Vector3* d, float s0, float s1);  // 0x00c1c5c0
+
+    char pad0[0xc0];
+    cPosInterface_s00d32fd0 mLoco;       // +0xc0
+    char padc4[0xb4c - 0xc4];
+    cBehaviorTreeData_s00d32fd0* mpBehavior;  // +0xb4c
+    char padb50[0xb58 - 0xb50];
+    unsigned int mGeneralFlags;          // +0xb58
+    bool mbB5C;                          // +0xb5c
+    char padb5d[0xe70 - 0xb5d];
+    int mE70;                            // +0xe70
+    int mE74;                            // +0xe74
+};
+struct cObjB_s00d32fd0 {
+    char pad[0x164]; int m164; char pad168[4]; int m16c;
+    void* Lookup();                      // 0x00b058a0
+};
+struct cObjC_s00d32fd0 {
+    char pad[0x34]; cPosInterface_s00d32fd0 sub34;
+    char pad38[0x780 - 0x38]; char m780[16];
+};
+class cPlanet_s00d32fd0 { public:
+    bool Has(void* p);                   // 0x00c74400
+    void Add(void* p);                   // 0x00c74470
+};
+class cPlanetModel_s00d32fd0 { public: Vector3* Project(Vector3* out, const Vector3* pos); };  // 0x00b81630
+class cGameTimeManager_s00d32fd0 { public: unsigned int pad[0x48 / 4]; unsigned int mFlags; };
+class cCreatureModeStrategy_s00d32fd0 { public:
+    static cCreatureModeStrategy_s00d32fd0* Instance();   // 0x00d38840
+    void SignalCreatureEvent(unsigned int id);            // 0x00d3cdc0
+};
+struct cPickHelper_s00d32fd0 { int Pick(cCreatureAnimal_s00d32fd0* who, void* target, char* outFlag); };  // 0x00f1a320
+struct cPickOwner_s00d32fd0 { char pad[0x78]; cPickHelper_s00d32fd0* mpHelper; };
+struct cWinTextRef_s00d32fd0 { void Assign(void* p); };   // 0x00b5f950
+cGameTimeManager_s00d32fd0* GameTimeManager_s00d32fd0();  // 0x00b3d380
+cPlanet_s00d32fd0* GetActivePlanet_s00d32fd0();           // 0x01021260
+void SpawnAcknowledgementEffect_s00d32fd0(unsigned __int64 flags, void* obj);  // 0x00d2f940
+extern cPickOwner_s00d32fd0* g_pPickOwner_s00d32fd0;      // 0x016c7aa4
+extern cWinTextRef_s00d32fd0 g_HelpTextRef_s00d32fd0;     // 0x01582d10
+extern char g_CalloutA_s00d32fd0[];                        // 0x01582d00
+extern char g_CalloutB_s00d32fd0[];                        // 0x01582d0c
+static const unsigned int kCreatureMode_s00d32fd0 = 0x1654c10;
+}
+bool __cdecl IsPickedEntityBusy_s00d32fd0(void* ent);               // 0x00f0a690
+void* __cdecl object_cast_Food_s00d32fd0(void* p);                 // 0x00ae6740
+extern "C" void  __cdecl ReleasePickedEntity_s00d32fd0(void* ent);  // 0x00f0a750
+extern "C" int   __cdecl GetCreatureTypeId_s00d32fd0(int v);        // 0x00c0c360
+extern "C" void  __cdecl ShowObjectInfo_s00d32fd0(int v);           // 0x00d49920
+extern "C" void* __cdecl GetHelpText_s00d32fd0(void* obj);          // 0x00b1fc00
+extern "C" void  __cdecl CalloutMessageBox_s00d32fd0(void* a, void* b);  // 0x00809db0
+
 // @ 0x00d32fb0
 namespace SP {
 void cCreatureModeInputStrategy_s00d3_2330::Update(uint32_t dtBits)
@@ -3314,6 +3665,223 @@ void cCreatureModeInputStrategy_s00d3_2330::Update(uint32_t dtBits)
     UpdateInput(pInput, dtBits);
 }
 }  // namespace SP
+
+// @ 0x00d32fd0
+void SP::cCreatureModeInputStrategy_s00d3_2fd0::InteractWithObject(void* obj)
+{
+  int cmd = FUN_00d30830(obj);
+  if (cmd >= 0) {
+    if (cmd < 3) return;
+    if (cmd == 4) return;
+  }
+
+  cCreatureAnimal_s00d32fd0* avatar =
+      (cCreatureAnimal_s00d32fd0*)((SP::cGameNounManager*)NounManager())->GetAvatar();
+
+  void* target;
+  cCreatureAnimal_s00d32fd0* who;
+  if (obj == 0) {
+    target = 0;
+    who = 0;
+  } else {
+    target = ((void*(__thiscall*)(void*, unsigned int))VFUNC(obj, 0x0c))(obj, 0x17f243b);
+    who = 0;
+    if (target != 0 && ((unsigned int(__thiscall*)(void*))VFUNC(target, 0x20))(target) == 0x18eb45e) {
+      who = (cCreatureAnimal_s00d32fd0*)target;
+      Tutorial()->Select(target);
+    }
+  }
+
+  if (GetCurrentGameMode() == kCreatureMode_s00d32fd0 && target != 0) {
+    unsigned int timeFlags = GameTimeManager_s00d32fd0()->mFlags;
+    if (IsPickedEntityBusy_s00d32fd0(target) && (timeFlags & 1) == 0) {
+      ReleasePickedEntity_s00d32fd0(target);
+      return;
+    }
+  }
+
+  int anim;
+  switch (cmd) {
+  case 6:
+    avatar->SetCreatureTarget(0, 0, 0);
+    avatar->PlayAnimation(0x0004000000000000ULL, kFloatMax, 1, 0, 0, 0);
+    SpawnAcknowledgementEffect_s00d32fd0(0x0004000000000000ULL, 0);
+    return;
+  case 7:
+    avatar->SetCreatureTarget(object_cast_Food_s00d32fd0(target), 0, 0);
+    if (GetCurrentGameMode() != kCreatureMode_s00d32fd0)
+      cCreatureModeStrategy_s00d32fd0::Instance()->SignalCreatureEvent(0x533535db);
+    avatar->mpBehavior->mSub.Notify(0x100000, kFloatMax, 0);
+    return;
+  case 8:
+    avatar->SetCreatureTarget(object_cast_Food_s00d32fd0(target), 1, 0);
+    avatar->PlayAnimation(0x40000, kFloatMax, 0, 0, target, 0);
+    SpawnAcknowledgementEffect_s00d32fd0(0x40000, target);
+    return;
+  case 9:
+    avatar->SetCreatureTarget(who ? (void*)((char*)who + 0x5a8) : 0, 0, 0);
+    avatar->PlayAnimation(8, kFloatMax, 0, 0, who, 0);
+    SpawnAcknowledgementEffect_s00d32fd0(8, who);
+    who->mpBehavior->mSub.Notify(8, 5.0f, avatar);
+    return;
+  case 10:
+    if (avatar->mpBehavior->m1d8 == 0x13fefca7) {
+      avatar->mpBehavior->mSub.Notify(0x4000000000000000ULL, kFloatMax, target);
+      return;
+    }
+    avatar->PlayAnimation(0x4000000000000000ULL, kFloatMax, 0, 0, target, 0);
+    SpawnAcknowledgementEffect_s00d32fd0(0x4000000000000000ULL, target);
+    return;
+  case 11: {
+    cAnimReq_s00d32fd0* r = avatar->PlayAnimation(0x0004000000000000ULL, 30.0f, 7, 0, who, 0);
+    if (r) r->m10 = who->GetRecentIndex();
+    SpawnAcknowledgementEffect_s00d32fd0(0x0004000000000000ULL, who);
+    return;
+  }
+  case 12: {
+    int recent;
+    int value = 0;
+    if (GetCurrentGameMode() == kCreatureMode_s00d32fd0)
+      recent = g_pPickOwner_s00d32fd0->mpHelper->Pick(avatar, target, 0);
+    else
+      recent = avatar->GetRecentIndex();
+    if (recent != -1) value = avatar->GetRecentValue(recent);
+    cAnimReq_s00d32fd0* r = avatar->PlayAnimation(0x0004000000000000ULL, kFloatMax, 6, value, target, 0);
+    if (r) r->m10 = recent;
+    SpawnAcknowledgementEffect_s00d32fd0(0x0004000000000000ULL, target);
+    if (who != 0) {
+      cAnimReq_s00d32fd0* r2;
+      if (((who->mGeneralFlags >> 8) & 1) == 0) {
+        r2 = who->mpBehavior->mSub.Notify(0x0004000000000000ULL, 30.0f, avatar);
+        who->mpBehavior->mSub.Notify(0x0000800000000000ULL, kFloatMax, (void*)GetCreatureTypeId_s00d32fd0(value));
+      } else {
+        r2 = who->PlayAnimEx(0x0004000000000000ULL, 0x4004000020030030ULL, kFloatMax, 0x100000, 0, 0, 0, avatar, 0);
+      }
+      if (r2) {
+        r2->mC = 7;
+        r2->m10 = recent;
+      }
+    }
+    return;
+  }
+  case 13:
+    avatar->SetCreatureTarget(object_cast_Food_s00d32fd0(target), 1, 0);
+    anim = 3;
+    break;
+  case 15: {
+    int sel = avatar->GetSelA();
+    if (GetCurrentGameMode() == kCreatureMode_s00d32fd0) {
+      int other = avatar->mE74;
+      if (other != -1) sel = other;
+    }
+    ShowObjectInfo_s00d32fd0(sel);
+    SpawnAcknowledgementEffect_s00d32fd0(0x10000, target);
+    return;
+  }
+  case 16:
+    avatar->PlayAnimation(0x10000, kFloatMax, 0, 0, target, 0);
+    SpawnAcknowledgementEffect_s00d32fd0(0x10000, target);
+    return;
+  case 17: {
+    int sel = avatar->GetSelB();
+    if (GetCurrentGameMode() == kCreatureMode_s00d32fd0) {
+      int other = avatar->mE70;
+      if (other != -1) sel = other;
+    }
+    ShowObjectInfo_s00d32fd0(sel);
+    SpawnAcknowledgementEffect_s00d32fd0(0x10, target);
+    return;
+  }
+  case 19:
+    avatar->SetCreatureTarget(0, 0, 0);
+    avatar->PlayAnimation(0x0000800000000000ULL, kFloatMax, 0, 0, target, 0);
+    SpawnAcknowledgementEffect_s00d32fd0(0x0000800000000000ULL, target);
+    return;
+  case 20: {
+    void* text = GetHelpText_s00d32fd0(target);
+    if (text) {
+      g_HelpTextRef_s00d32fd0.Assign(text);
+      CalloutMessageBox_s00d32fd0(g_CalloutB_s00d32fd0, g_CalloutA_s00d32fd0);
+    }
+    return;
+  }
+  case 21:
+    avatar->PlayAnimation(0x80, kFloatMax, 0, 0, target, 1);
+    SpawnAcknowledgementEffect_s00d32fd0(0x80, target);
+    return;
+  case 22:
+    avatar->SetCreatureTarget(0, 0, 0);
+    anim = 3;
+    break;
+  case 23: {
+    avatar->SetCreatureTarget(0, 0, 0);
+    cObjB_s00d32fd0* ob = (cObjB_s00d32fd0*)interface_cast_IID(target, 0x2c9cc91);
+    if (ob->m16c == 0) {
+      void* found = ob->Lookup();
+      if (found) {
+        cAnimReq_s00d32fd0* r = avatar->PlayAnimation(0x20, kFloatMax, 0, 0, found, 0);
+        if (r) {
+          r->m10 = ob->m164;
+          avatar->mbB5C = false;
+          SpawnAcknowledgementEffect_s00d32fd0(0x20, ob);
+          return;
+        }
+      }
+    } else {
+      avatar->PlayAnimation(0x20, kFloatMax, 0, 0, ob, 0);
+    }
+    avatar->mbB5C = false;
+    SpawnAcknowledgementEffect_s00d32fd0(0x20, ob);
+    return;
+  }
+  case 24:
+    avatar->SetCreatureTarget(0, 0, 0);
+    anim = 2;
+    break;
+  case 25:
+    avatar->SetCreatureTarget(0, 0, 0);
+    anim = 4;
+    break;
+  case 26:
+    avatar->SetCreatureTarget(0, 0, 0);
+    anim = 5;
+    break;
+  case 27: {
+    cObjC_s00d32fd0* oc = (cObjC_s00d32fd0*)interface_cast_IID(target, 0x18ebadc);
+    cPlanet_s00d32fd0* planet = GetActivePlanet_s00d32fd0();
+    if (!planet->Has(oc->m780)) planet->Add(oc->m780);
+    avatar->SetCreatureTarget(0, 0, 0);
+    const Vector3& avatarPos = avatar->mLoco.GetPosition();
+    Vector3 projected;
+    const Vector3& ret = *((cPlanetModel_s00d32fd0*)PlanetModel())->Project(&projected, &oc->sub34.GetPosition());
+    Vector3 dir;
+    dir.x = ret.x - avatarPos.x;
+    dir.y = ret.y - avatarPos.y;
+    dir.z = ret.z - avatarPos.z;
+    Vector3 facing;
+    normalized_safe(&facing, &dir);
+    avatar->MoveToPointAndFacingAtSpeed(2, &avatar->mLoco.GetPosition(), &facing, 1.0f, 2.0f);
+    return;
+  }
+  case 28:
+    avatar->mbB5C = false;
+    if (mbHoldMove) {
+      if (!mMouseDownTime.IsRunning()) {
+        mMouseDownTime.Start();
+        mbMouseMoved = false;
+        void* app = (void*)SP::App();
+        void* render = ((void*(__thiscall*)(void*))VFUNC(app, 0x50))(app);
+        void* cam = GetCameraThing(((void*(__thiscall*)(void*))VFUNC(render, 0x38))(render));
+        if (cam) *((char*)cam + 0x315) = 1;
+      }
+    }
+    UpdateAvatarGoal(true, true);
+    g_bShowAvatarGoal = mbHoldMove;
+    return;
+  }
+  avatar->PlayAnimation(0x0004000000000000ULL, kFloatMax, anim, 0, target, 0);
+  SpawnAcknowledgementEffect_s00d32fd0(0x0004000000000000ULL, target);
+}
 
 namespace SP {
 void __cdecl MakeHeap(SortRef* first, SortRef* last, SortCompare comp); // 0x00d33930, the old view for the callers
@@ -3440,6 +4008,113 @@ void __cdecl IntrosortLoop(SortRef* first, SortRef* last, int depth, SortCompare
   }
   if (depth == 0)
     PartialSort(first, last, last, comp);
+}
+}  // namespace SP
+
+// @ 0x00d33ec0
+void __stdcall SetPickPriorities(int mode)
+{
+    switch (mode) {
+    case 0:
+        {
+            SP::Elem12_s00d33ec0 entry;
+            SP::Vec12_s00d33ec0  list;
+
+            list.mpBegin = 0;
+            list.mpEnd = 0;
+            list.mpCapacity = 0;
+            if (SP_GetCurrentGameMode() != &g_1654c10) {
+                entry.mId = 0x23a6ccd;  entry.mValue = 0;  entry.mPriority = 100;  list.push_back(entry);
+                entry.mId = 0x23a7919;  entry.mValue = 0;  entry.mPriority = 100;  list.push_back(entry);
+                entry.mId = 0x2a0349a;  entry.mValue = 0;  entry.mPriority = 100;  list.push_back(entry);
+                entry.mId = 0x2c9cc8e;  entry.mValue = 0;  entry.mPriority = 100;  list.push_back(entry);
+                entry.mId = 0x2a8fe3c;  entry.mValue = 0;  entry.mPriority = 100;  list.push_back(entry);
+                entry.mId = 0x3a25119;  entry.mValue = 0;  entry.mPriority = 100;  list.push_back(entry);
+                entry.mId = 0x23a79d8;  entry.mValue = 0;  entry.mPriority = 100;  list.push_back(entry);
+                entry.mId = 0x2785dd8;  entry.mValue = 0;  entry.mPriority = 100;  list.push_back(entry);
+                entry.mId = 0x23a6cc8;  entry.mValue = 0;  entry.mPriority = 100;  list.push_back(entry);
+                entry.mId = 0x40ce1b1;  entry.mValue = 0;  entry.mPriority = 100;  list.push_back(entry);
+                entry.mId = 0x1b92b27;  entry.mValue = 0;  entry.mPriority = 100;  list.push_back(entry);
+                entry.mId = 0xb033b403; entry.mValue = 0;  entry.mPriority = 100;  list.push_back(entry);
+            }
+
+            PickPriorityMgr()->SetPriorities(&list, 1);
+
+            if (list.mpBegin && ((int32_t*)list.mpBegin)[-1] != 0)
+                EASTL_allocator_deallocate(list.mpBegin);
+        }
+        break;
+
+    case 1:
+        {
+            SP::Elem12_s00d33ec0 entry;
+            SP::Vec12_s00d33ec0  list;
+
+            list.mpBegin = 0;
+            list.mpEnd = 0;
+            list.mpCapacity = 0;
+
+            entry.mId = 0x23a6cc8;  entry.mValue = 0;  entry.mPriority = 100;
+            list.Insert(0, entry);
+
+            PickPriorityMgr()->SetPriorities(&list, 1);
+
+            if (list.mpBegin && ((int32_t*)list.mpBegin)[-1] != 0)
+                EASTL_allocator_deallocate(list.mpBegin);
+        }
+        break;
+
+    default:
+        return;
+    }
+}
+
+// @ 0x00d340d0
+namespace SP {
+const int kSortLimit = 28;  // EASTL kQuickSortLimit
+template <typename Size>
+inline Size Log2(Size n)
+{
+    int i;
+    for (i = 0; n; ++i)
+        n >>= 1;
+    return i - 1;
+}
+void __cdecl Sort(SortRef* first, SortRef* last, SortCompare compare)
+{
+    if (first != last) {
+        IntrosortLoop(first, last, 2 * Log2(last - first), compare);
+
+        if ((last - first) > (ptrdiff_t)kSortLimit) {
+            InsertionSort(first, first + kSortLimit, compare);
+            InsertionSortRest(first + kSortLimit, last, compare);
+        } else {
+            InsertionSort(first, last, compare);
+        }
+    }
+}
+}  // namespace SP
+
+// @ 0x00d34230
+namespace SP {
+void cCreatureModeInputStrategy::CleanUpCreatureHitBoxes()
+{
+    cMWModelPtr_s00d34230* it = mCreatureHitBoxes.mpBegin;
+
+    while (it != mCreatureHitBoxes.mpEnd) {
+        cMWModel_s00d34230* model = it->get();
+        if (model) {
+            model->mpOwner = 0;
+            model->mFlags &= ~1u;
+            ((void(__thiscall*)(IModelWorld_s00d34230*, cMWModel_s00d34230*, int))
+             VSLOT_s00d34230(model->mpWorld, 0x16c))(model->mpWorld, model, 0);
+        }
+
+        if (it + 1 < mCreatureHitBoxes.mpEnd)
+            do_copy_s00d34230(it + 1, mCreatureHitBoxes.mpEnd, it);
+        mCreatureHitBoxes.mpEnd -= 1;
+        mCreatureHitBoxes.mpEnd->~cMWModelPtr_s00d34230();
+    }
 }
 }  // namespace SP
 

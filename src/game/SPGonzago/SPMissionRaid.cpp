@@ -1417,6 +1417,84 @@ bool ToXml_00f29650(void* pData, const char* pName, int depth);
 }
 // ---- items of slice s01347830 end
 
+// ---- items moved from slice s00bd0510 begin
+// Stand-ins for the building turret-weapon configuration code (0x00bd15a0).
+struct PropertyList_s00bd_15a0;
+struct PropertyInfoF_s00bd_15a0 {
+    float    mValue;        // +0x00
+    void*    mpObject;      // +0x04
+    uint32_t mPropertyID;   // +0x08
+    uint32_t mModCount;     // +0x0c
+    PropertyInfoF_s00bd_15a0* Ctor(void* pOwner, uint32_t id, float value);  // 0x00bd0ce0
+    void Set(PropertyList_s00bd_15a0* pList);                                // 0x0075e6d0
+};
+struct TurretOwner_s00bd_15a0 {
+    char  mData00[0x5b4];
+    float mF5b4;                  // +0x5b4
+    char  mF5b8[0x5c0 - 0x5b8];
+    float mF5c0;                  // +0x5c0
+    char  mF5c4[0x688 - 0x5c4];
+    void* mF688;                  // +0x688
+    char  mF68c[0x694 - 0x68c];
+    char  mF694;                  // +0x694
+    char  mF695[0x698 - 0x695];
+    char  mF698;                  // +0x698
+    char  mF699[0x69c - 0x699];
+    char  mF69c;                  // +0x69c
+    char  mF69d[0x6a8 - 0x69d];
+    void* mpTurretTuning;         // +0x6a8
+    void ConfigureTurretWeapons(void* pTuning);   // 0x00bd15a0
+};
+struct cSPSpaceCombatTuning_s00bd_15a0 {  // view of the combat tuning singleton
+    float GetTurretHealth(void* pTuning);  // 0x0102a780
+};
+void enableWeapon(char* pName, void* pTuning, void* pOut);  // 0x00c3a220
+void* GetCurrentGameMode();                                  // 0x00b5b800
+bool __fastcall FUN_0075e620(void* pProp);                   // 0x0075e620
+extern "C" char g_057e291e[];     // "space_turret_weaponA"
+extern "C" char g_057e2933[];     // "space_turret_b"
+extern "C" char g_057e293d[];     // "space_turret_c"
+// ---- items moved from slice s00bd0510 end
+
+// @ 0x00bd15a0
+// Configure the space-stage turret weapons of this building and pick the turret
+// health for the given tuning parameter.
+void TurretOwner_s00bd_15a0::ConfigureTurretWeapons(void* pTuning)
+{
+    float value = 0.0f;
+    int bOwnsTemp = 0;
+    PropertyInfoF_s00bd_15a0 temp;
+
+    mpTurretTuning = pTuning;
+    enableWeapon(g_057e291e, pTuning, &mF698);
+    enableWeapon(g_057e2933, pTuning, &mF69c);
+    enableWeapon(g_057e293d, pTuning, &mF694);
+
+    bool bFromTuning = false;
+    if (GetCurrentGameMode() == (void*)0x1654c05) {
+        void* pEmpireId = ((void* (__thiscall*)(void*))
+                           (*(void***)mF688)[0x4c / 4])(mF688);
+        if (((cStarManager_s00ba_8830*)StarManager())->GetEmpireByID((int)pEmpireId) != 0) {
+            value = ((cSPSpaceCombatTuning_s00bd_15a0*)GetSpaceCombatTuning())->GetTurretHealth(pTuning);
+            bFromTuning = true;
+        }
+    }
+
+    if (!bFromTuning) {
+        bOwnsTemp = 1;
+        PropertyInfoF_s00bd_15a0* pTemp = temp.Ctor((void*)0xa4c2f6bd, 0xc5291fee, SP::gFloat_013ec5b4);
+        FUN_0075e620(pTemp);
+        value = pTemp->mValue;
+    }
+
+    mF5b4 = value;
+    mF5c0 = value;
+    if ((bOwnsTemp & 1) != 0 && temp.mpObject != 0) {
+        void* pObj = temp.mpObject;
+        ((void (__thiscall*)(void*))(*(void***)pObj)[1])(pObj);
+    }
+}
+
 // 0x00c5b210: not byte-exact; the byte-exact version is the lifted one in match/slices/s00c5b210/s00c5b210.cpp
 bool cPlanetMission::Read(void* pData)
 {

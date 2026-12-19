@@ -42,6 +42,9 @@ extern "C" extern const char g_allocName[];     // 0x013f09b4 ("Simulator")
 #include "SP/cSPEditorAnimatedCreatureData.h"
 #include "SP/cTreeData.h"
 #include "SP/cVarListSerializer.h"
+#include "SP/GonzagoSystems.h"
+#include <new>
+#include "sse_helpers.h"
 void operator delete[](void*);  // 0x00f47380
 struct cStrList {  // defined in SPGonzago/SPDisplayStrategy.cpp
     void DoClear();  // 0x0091a750
@@ -322,6 +325,164 @@ TimerOwner* __thiscall TimerOwner::Delete(u32 flags)
     if (flags & 1)
         operator delete[](this);
     return this;
+}
+
+// ---- items of slice s00afc640 begin
+extern "C" extern const cSPVector3 g_167aec4;   // 0x0167aec4 (centre / zero vector)
+extern "C" extern const cSPVector3 g_167af18;   // 0x0167af18 (up vector)
+extern "C" extern const float g_167af14;        // 0x0167af14 (two pi)
+
+struct IRefCounted_s00af_c640 {
+    virtual void AddRef();
+    virtual void Release();                     // vtable +4
+};
+
+struct PointElem_s00af_c640 {
+    bool mFlag;
+    IRefCounted_s00af_c640* mpRef;
+    int mId;
+    cSPVector3 mPos;
+    PointElem_s00af_c640(bool f, IRefCounted_s00af_c640* r, int id, const cSPVector3& p)
+        : mFlag(f), mpRef(r), mId(id), mPos(p) {}
+    ~PointElem_s00af_c640() { if (mpRef) mpRef->Release(); }
+};
+
+struct PointVector_s00af_c640 {
+    PointElem_s00af_c640* mpBegin;
+    PointElem_s00af_c640* mpEnd;
+    PointElem_s00af_c640* mpCapacity;
+    void erase(PointElem_s00af_c640* first, PointElem_s00af_c640* last);           // 0x00afc0d0
+    void DoInsertValue(PointElem_s00af_c640* pos, const PointElem_s00af_c640& v);  // 0x00afc150
+    void push_back(const PointElem_s00af_c640& v) {
+        if (mpEnd < mpCapacity) {
+            ::new((void*)mpEnd++) PointElem_s00af_c640(v);
+        } else {
+            DoInsertValue(mpEnd, v);
+        }
+    }
+    void clear() { erase(mpBegin, mpEnd); }
+};
+
+struct cHexPointGenerator_s00af_c640 {
+    cSPVector3 mAxis;               // +0x00 reference axis
+    float mMaxRadius;               // +0x0c outer radius
+    float mCellRadius;              // +0x10 spacing unit
+    cSPVector3 mDirection;          // +0x14 centre direction on the planet
+    float mScale;                   // +0x20 surface radius multiplier
+    int mCount;                     // +0x24
+    bool mbFlat;                    // +0x28 flat plane instead of the planet surface
+    char pad29[0x50 - 0x29];
+    PointVector_s00af_c640 mPoints; // +0x50
+
+    void Generate(float startDist);
+};
+
+static inline cSPVector3 Mul_s00af_c640(const cSPVector3& v, float s)
+{
+    return cSPVector3(v.x * s, v.y * s, v.z * s);
+}
+
+static inline float InvLength_s00af_c640(float x, float y, float z)
+{
+    return 1.0f / (float)sqrt(((x * x + y * y) + z * z) + 1e-8f);
+}
+// ---- items of slice s00afc640 end
+
+// @ 0x00afc640
+void cHexPointGenerator_s00af_c640::Generate(float startDist)
+{
+    mCount = 0;
+    const cSPVector3* pc = &g_167aec4;
+    if (!mbFlat) pc = &mDirection;
+    cSPVector3 center = *pc;
+
+    cSPVector3 normal;
+    const cSPVector3* pn;
+    if (!mbFlat) {
+        float inv = InvLength_s00af_c640(mDirection.x, mDirection.y, mDirection.z);
+        normal.x = mDirection.x * inv;
+        normal.y = mDirection.y * inv;
+        normal.z = mDirection.z * inv;
+        pn = &normal;
+    } else {
+        pn = &g_167af18;
+    }
+    cSPVector3 up = *pn;
+
+    mPoints.clear();
+
+    float edge = mCellRadius * 2.0f;
+    float invEdge = 1.0f / edge;
+    int numRings = SseFloorToInt((mMaxRadius - mCellRadius) * invEdge + 1.0f);
+
+    cSPVector3 side;
+    side.x = up.y * mAxis.z - up.z * mAxis.y;
+    side.y = up.z * mAxis.x - up.x * mAxis.z;
+    side.z = up.x * mAxis.y - up.y * mAxis.x;
+
+    float angle = 0.0f;
+    float step = g_167af14 * 0.16666667f;
+    cSPVector3 ring[6];
+    for (int k = 0; k < 6; ++k) {
+        float s = (float)sin(angle);
+        cSPVector3 sv = Mul_s00af_c640(side, s);
+        float c = (float)cos(angle);
+        cSPVector3 av = Mul_s00af_c640(mAxis, c);
+        ring[k].x = (av.x + sv.x) * edge;
+        ring[k].y = (av.y + sv.y) * edge;
+        ring[k].z = (av.z + sv.z) * edge;
+        angle = step + angle;
+    }
+
+    int first;
+    cSPVector3 cur;
+    if (startDist == 0.0f) {
+        mPoints.push_back(PointElem_s00af_c640(false, 0, 0, center));
+        first = 1;
+        cur = center;
+    } else {
+        int k = SseFloorToInt(invEdge * startDist);
+        first = k + 1;
+        float kf = (float)k;
+        cur.x = ring[5].x * kf + center.x;
+        cur.y = ring[5].y * kf + center.y;
+        cur.z = ring[5].z * kf + center.z;
+        int a = k + 2;
+        int b = numRings;
+        numRings = (b < a) ? a : b;
+    }
+
+    for (int i = first; i < numRings; ++i) {
+        cur.x = ring[5].x + cur.x;
+        cur.y = ring[5].y + cur.y;
+        cur.z = ring[5].z + cur.z;
+        for (int j = 0; j < 6; ++j) {
+            if (i > 0) {
+                cSPVector3 d = ring[j];
+                for (int m = i; m != 0; --m) {
+                    const cSPVector3* p = &cur;
+                    cSPVector3 pt;
+                    if (!mbFlat) {
+                        float inv = InvLength_s00af_c640(cur.x, cur.y, cur.z);
+                        float sc = mScale;
+                        cSPVector3 sd;
+                        sd.x = (cur.x * inv) * sc;
+                        sd.y = (cur.y * inv) * sc;
+                        sd.z = (cur.z * inv) * sc;
+                        cSPVector3 surf = SP::PlanetModel()->DirectionToSurfacePosition(cur);
+                        pt.x = sd.x + surf.x;
+                        pt.y = surf.y + sd.y;
+                        pt.z = surf.z + sd.z;
+                        p = &pt;
+                    }
+                    mPoints.push_back(PointElem_s00af_c640(false, 0, 0, *p));
+                    cur.x = d.x + cur.x;
+                    cur.y = d.y + cur.y;
+                    cur.z = d.z + cur.z;
+                }
+            }
+        }
+    }
 }
 
 // @ 0x00aff160

@@ -653,6 +653,298 @@ public:
 }
 // ---- items of slice s00a74260 end
 
+// ---- 0x00a72cd0: OpenEffectsFile (verbatim slice types: eastl string8 for the editor jump argument)
+namespace eastl {
+struct allocator_s0084_0250 { unsigned char pad[4]; };
+struct string8_s0084_0250 {
+    char* mpBegin;
+    char* mpEnd;
+    char* mpCapacity;
+    allocator_s0084_0250 mAllocator;
+    string8_s0084_0250()
+    {
+        mpBegin = gEmptyString;
+        mpEnd = mpBegin;
+        mpCapacity = mpBegin + 1;
+    }
+    ~string8_s0084_0250()
+    {
+        if ((mpCapacity - mpBegin) > 1 && mpBegin)
+            operator delete[](mpBegin);
+    }
+};
+}
+void __cdecl Sprintf(eastl::string8_s0084_0250* out, const char* fmt, ...);   // 0x00840c20
+namespace EA { namespace Process {
+bool __cdecl SearchEnvironmentPath(const char* pName, char* pPath, const char* pExt);   // 0x00935e30
+int  __cdecl Spawn(const char* pExe, const char* const* pArgv, bool bWait);             // 0x00935db0
+}}
+bool __cdecl Process_OpenFileA(const char* pPath);                                        // 0x00935f80
+namespace EA { namespace Swarm {
+bool __cdecl OpenEffectsFile(const char* file, const char* subName);   // 0x00a72cd0
+}}
+
+// @ 0x00a72cd0
+bool __cdecl EA::Swarm::OpenEffectsFile(const char* file, const char* subName)
+{
+    char path[260];
+    bool found = EA::Process::SearchEnvironmentPath("SciTE.exe", path, 0);
+    if (!found)
+        found = EA::Process::SearchEnvironmentPath("Sc1.exe", path, 0);
+    if (found) {
+        eastl::string8_s0084_0250 gotoArg;
+        Sprintf(&gotoArg, "-go" "to:%s", subName);
+        const char* argv[5];
+        argv[0] = path;
+        argv[1] = file;
+        argv[2] = gotoArg.mpBegin;
+        argv[3] = 0;
+        return EA::Process::Spawn(path, argv, false) == 0;
+    }
+    return Process_OpenFileA(file);
+}
+
+// ---- 0x00a72db0: CountedPointerVector::InsertValues (verbatim slice types; CountedRef renamed to avoid the header copy)
+struct ICountedObject {
+    virtual void AddRef();
+    virtual void Release();
+};
+struct CountedRef_s00a72db0 {
+    ICountedObject* mpObject;
+    CountedRef_s00a72db0(const CountedRef_s00a72db0& o) : mpObject(o.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~CountedRef_s00a72db0() { if (mpObject) mpObject->Release(); }
+};
+struct CountedIter { CountedRef_s00a72db0* mpCurrent; CountedIter() : mpCurrent(0) {} };
+struct CountedTag {};
+CountedIter __cdecl CountedUninitCopy(const CountedRef_s00a72db0* first, const CountedRef_s00a72db0* last, CountedRef_s00a72db0* dest, CountedTag);   // 0x00829110
+void __cdecl CountedCopyBackward(CountedRef_s00a72db0* first, CountedRef_s00a72db0* last, CountedRef_s00a72db0* destEnd);   // 0x00ac97a0
+void __cdecl CountedFill(CountedRef_s00a72db0* first, CountedRef_s00a72db0* last, const CountedRef_s00a72db0* value);   // 0x00ea0350
+void __cdecl CountedFillN(CountedRef_s00a72db0* dest, unsigned n, const CountedRef_s00a72db0* value, CountedTag);   // 0x00b2ac90
+void* __cdecl CountedAllocate(unsigned n, const char* name, int flags, unsigned debugFlags, const char* file, int line);   // 0x00f473a0
+void __cdecl CountedDeallocate(void* p);   // 0x00f47380
+extern "C" void* __cdecl memcpy(void*, const void*, unsigned);   // 0x011e0744
+static __forceinline CountedRef_s00a72db0* CountedCopyTail(CountedRef_s00a72db0* first, CountedRef_s00a72db0* last, CountedRef_s00a72db0* dest)
+{
+    CountedTag tag;
+    const CountedIter i(CountedUninitCopy(first, last, dest, tag));
+    return i.mpCurrent;
+}
+static __forceinline void CountedFillTail(CountedRef_s00a72db0* dest, unsigned n, const CountedRef_s00a72db0* value)
+{
+    CountedTag tag;
+    CountedFillN(dest, n, value, tag);
+}
+static __forceinline CountedRef_s00a72db0* CountedRelocate(CountedRef_s00a72db0* first, CountedRef_s00a72db0* last, CountedRef_s00a72db0* dest)
+{
+    return (CountedRef_s00a72db0*)memcpy(dest, first, (unsigned)last - (unsigned)first) + (last - first);
+}
+struct CountedVector {
+    CountedRef_s00a72db0 *mpBegin, *mpEnd, *mpCapacity;
+    static CountedRef_s00a72db0* DoAllocate(unsigned n)
+    {
+        return n ? (CountedRef_s00a72db0*)CountedAllocate(n * sizeof(CountedRef_s00a72db0), "EASTL", 0, 0, "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1) : 0;
+    }
+    static void DoFree(CountedRef_s00a72db0* p) { if (p && ((int*)p)[-1] != 0) CountedDeallocate(p); }
+    __forceinline void Insert(CountedRef_s00a72db0* position, unsigned n, const CountedRef_s00a72db0& value)
+    {
+        if (n <= (unsigned)(mpCapacity - mpEnd)) {
+            if (n > 0) {
+                const CountedRef_s00a72db0 temp(value);
+                const unsigned nExtra = (unsigned)(mpEnd - position);
+                CountedRef_s00a72db0* const pEnd = mpEnd;
+                if (n < nExtra) {
+                    CountedCopyTail(pEnd - n, pEnd, pEnd);
+                    mpEnd += n;
+                    CountedCopyBackward(position, pEnd - n, pEnd);
+                    CountedFill(position, position + n, &temp);
+                } else {
+                    CountedFillTail(pEnd, n - nExtra, &temp);
+                    mpEnd += n - nExtra;
+                    CountedCopyTail(position, pEnd, mpEnd);
+                    mpEnd += nExtra;
+                    CountedFill(position, pEnd, &temp);
+                }
+            }
+        } else {
+            const unsigned nPrevSize = (unsigned)(mpEnd - mpBegin);
+            const unsigned nGrowSize = nPrevSize > 0 ? 2 * nPrevSize : 1;
+            const unsigned nNewSize = nGrowSize > nPrevSize + n ? nGrowSize : nPrevSize + n;
+            CountedRef_s00a72db0* const pNewData = DoAllocate(nNewSize);
+            CountedRef_s00a72db0* pNewEnd = CountedRelocate(mpBegin, position, pNewData);
+            CountedFillTail(pNewEnd, n, &value);
+            pNewEnd += n;
+            pNewEnd = CountedRelocate(position, mpEnd, pNewEnd);
+            DoFree(mpBegin);
+            mpBegin = pNewData;
+            mpEnd = pNewEnd;
+            mpCapacity = pNewData + nNewSize;
+        }
+    }
+};
+struct CountedPointerVector : CountedVector {
+    void InsertValues(CountedRef_s00a72db0* position, unsigned n, const CountedRef_s00a72db0& value);
+};
+
+// @ 0x00a72db0
+void CountedPointerVector::InsertValues(CountedRef_s00a72db0* position, unsigned n, const CountedRef_s00a72db0& value)
+{
+    Insert(position, n, value);
+}
+
+// ---- 0x00a72f70: OpenEffects (verbatim slice port of the string-based spec splitter)
+namespace port_00a72f70 {
+void* __cdecl Allocate(unsigned size, const char* name, int flags, unsigned debugFlags, const char* file, int line);  // 0x00f473a0
+void __cdecl Deallocate(void* p) throw();                                                                            // 0x00f47380
+extern "C" void* __cdecl memcpy(void* dest, const void* src, unsigned n);
+extern "C" void* __cdecl memmove(void* dest, const void* src, unsigned n);
+extern "C" int __cdecl memcmp(const void* a, const void* b, unsigned n);
+extern "C" unsigned __cdecl strlen(const char* p);
+#pragma intrinsic(strlen)
+extern const char kAllocatorName[];
+extern const char kAllocatorFile[];
+extern char gEmptyString[2];
+static __forceinline char* CharStringUninitializedCopy(const char* pSource, const char* pSourceEnd, char* pDestination)
+{
+    memcpy(pDestination, pSource, (unsigned)(pSourceEnd - pSource));
+    return pDestination + (pSourceEnd - pSource);
+}
+struct String {
+    char* mpBegin;
+    char* mpEnd;
+    char* mpCapacity;
+    int   mAllocator;
+    __forceinline String() { AllocateSelf(); }
+    __forceinline void AllocateSelf()
+    {
+        mpBegin = gEmptyString;
+        mpEnd = mpBegin;
+        mpCapacity = mpBegin + 1;
+    }
+    __forceinline String(const char* p) : mpBegin(0), mpEnd(0), mpCapacity(0)
+    {
+        RangeInitialize(p, p + strlen(p));
+    }
+    __forceinline ~String()
+    {
+        if (mpCapacity - mpBegin > 1 && mpBegin)
+            Deallocate(mpBegin);
+    }
+    String& assign(const char* pBegin, const char* pEnd);       // 0x00454cb0
+    __forceinline String& operator=(const String& x)
+    {
+        if (&x != this)
+            assign(x.mpBegin, x.mpEnd);
+        return *this;
+    }
+    unsigned rfind(char c, unsigned nPosition) const;           // 0x00609f40
+    String substr(unsigned nPosition, unsigned n) const;        // 0x006082a0
+    String& erase(unsigned nPosition, unsigned n);              // 0x0061e200
+    String(const String& x);
+    __forceinline String(const char* pBegin, const char* pEnd) : mpBegin(0), mpEnd(0), mpCapacity(0) { RangeInitialize(pBegin, pEnd); }
+    String& append(const char* pBegin, const char* pEnd);       // 0x00455d60
+    unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
+    __forceinline String& operator=(const char* p) { return assign(p, p + strlen(p)); }
+    __forceinline void AllocateSelf(unsigned n)
+    {
+        if (n > 1) {
+            mpBegin = (char*)Allocate(n, kAllocatorName, 0, 0, kAllocatorFile, 0xd1);
+            mpCapacity = mpBegin + n;
+        } else {
+            mpBegin = gEmptyString;
+            mpCapacity = mpBegin + 1;
+        }
+    }
+    __forceinline void RangeInitialize(const char* pBegin, const char* pEnd)
+    {
+        const unsigned nLength = (unsigned)(pEnd - pBegin);
+        AllocateSelf(nLength + 1);
+        mpEnd = CharStringUninitializedCopy(pBegin, pEnd, mpBegin);
+        *mpEnd = 0;
+    }
+};
+static __forceinline unsigned Min(unsigned a, unsigned b) { return b < a ? b : a; }
+__declspec(noinline) unsigned String::rfind(char c, unsigned nPosition) const
+{
+    const unsigned nLength = size();
+    if (nLength) {
+        const char* const pEnd = mpBegin + Min(nLength - 1, nPosition) + 1;
+        for (const char* p = pEnd; p > mpBegin; --p) {
+            if (p[-1] == c)
+                return (unsigned)((p - 1) - mpBegin);
+        }
+    }
+    return 0xffffffff;
+}
+__declspec(noinline) String String::substr(unsigned nPosition, unsigned n) const
+{
+    return String(mpBegin + nPosition, mpBegin + nPosition + Min(n, size() - nPosition));
+}
+__declspec(noinline) String& String::erase(unsigned nPosition, unsigned n)
+{
+    char* const pFirst = mpBegin + nPosition;
+    char* const pLast = pFirst + Min(n, size() - nPosition);
+    if (pFirst != pLast) {
+        memmove(pFirst, pLast, (unsigned)(mpEnd - pLast) + 1);
+        mpEnd -= pLast - pFirst;
+    }
+    return *this;
+}
+__declspec(noinline) String& String::append(const char* pBegin, const char* pEnd)
+{
+    if (pBegin != pEnd) {
+        const unsigned nOldSize = (unsigned)(mpEnd - mpBegin);
+        const unsigned n = (unsigned)(pEnd - pBegin);
+        const unsigned nCapacity = (unsigned)(mpCapacity - mpBegin) - 1;
+        const unsigned nNewSize = nOldSize + n;
+        if (nNewSize > nCapacity) {
+            const unsigned nDoubled = nCapacity > 8 ? 2 * nCapacity : 8;
+            const unsigned nLength = (nDoubled > nNewSize ? nDoubled : nNewSize) + 1;
+            char* const pNewBegin = (char*)Allocate(nLength, kAllocatorName, 0, 0, kAllocatorFile, 0xd1);
+            char* pNewEnd = CharStringUninitializedCopy(mpBegin, mpEnd, pNewBegin);
+            pNewEnd = CharStringUninitializedCopy(pBegin, pEnd, pNewEnd);
+            *pNewEnd = 0;
+            if (mpCapacity - mpBegin > 1 && mpBegin)
+                Deallocate(mpBegin);
+            mpBegin = pNewBegin;
+            mpEnd = pNewEnd;
+            mpCapacity = pNewBegin + nLength;
+        } else {
+            char* const pNewEnd = CharStringUninitializedCopy(pBegin, pEnd, mpEnd);
+            *pNewEnd = 0;
+            mpEnd = pNewEnd;
+        }
+    }
+    return *this;
+}
+__declspec(noinline) String& String::assign(const char* pBegin, const char* pEnd)
+{
+    const unsigned n = (unsigned)(pEnd - pBegin);
+    if (n <= size()) {
+        memmove(mpBegin, pBegin, n);
+        mpBegin[n] = 0;
+        mpEnd = mpBegin + n;
+    } else {
+        memmove(mpBegin, pBegin, size());
+        append(pBegin + size(), pEnd);
+    }
+    return *this;
+}
+bool __cdecl OpenEffectsFile(const char* pFileName, const char* pEffectName);      // 0x00a72cd0
+
+// @ 0x00a72f70
+bool __cdecl OpenEffects(const char* pName)
+{
+    String fileName(pName);
+    String effectName;
+    const unsigned nPosition = fileName.rfind(':', 0xffffffff);
+    if (nPosition != 0xffffffff) {
+        effectName = fileName.substr(nPosition + 1, 0xffffffff);
+        fileName.erase(nPosition, 0xffffffff);
+    }
+    return OpenEffectsFile(fileName.mpBegin, effectName.mpBegin);
+}
+}  // namespace port_00a72f70
+
 // @ 0x00a73110
 void cEffectCheat::ParseLine(const cArguments_s00a7_3110& args)
 {

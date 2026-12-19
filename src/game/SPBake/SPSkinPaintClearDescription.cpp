@@ -23,7 +23,9 @@ extern float kDefaultHairAngle;     // 0x015e0574
 extern const char* kSPSkinPaintClearName;       // "spSkinPaintClear"
 extern const char* kSPSkinPaintSettingsName;    // "spSkinPaintSettings"
 inline void* operator new(unsigned int, void* p) { return p; }
+inline void operator delete(void*, void*) {}
 void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);                            // 0x00f473a0
+void operator delete(void* p, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);                                    // placement delete for the named new
 namespace EA {
 struct RefCountTemplateInt {        // EA::RefCountTemplate<int>
     virtual ~RefCountTemplateInt();
@@ -39,10 +41,14 @@ class cDescription_s0052_c230 : public RefCountTemplateInt { public:
 };  // namespace Swarm
 }
 }
+struct Vector3_s0052d0d0 {  // rw::math::fpu::Vector3Template<float,0> -- 0xc bytes, inline 3-float ctor
+    float x, y, z;
+    Vector3_s0052d0d0(float x_, float y_, float z_) { x = x_; y = y_; z = z_; }
+};
 struct cSPSkinPaintClearDescription : EA::Swarm::cDescription_s0052_c230 {   // 0x70
     int mDiffuseUserColor;          // +0x08
-    Vector3 mDiffuse;               // +0x0c
-    Vector3 mSpecBump;              // +0x18
+    Vector3_s0052d0d0 mDiffuse;     // +0x0c
+    Vector3_s0052d0d0 mSpecBump;    // +0x18
     float mGlossFactor;             // +0x24
     float mPhongFactor;             // +0x28
     float mPartBumpScale;           // +0x2c
@@ -180,6 +186,14 @@ struct EastlString {
 };
 // ---- items of slice s0052d460 end
 
+// @ 0x0052d0d0
+cSPSkinPaintClearDescription* ReadClearDescriptionCommand(IStream* stream, int version)
+{
+    cSPSkinPaintClearDescription* const p = new ("Swarm", 0, 0, 0, 0) cSPSkinPaintClearDescription();
+    ReadClearDescription(stream, version, p);
+    return p;
+}
+
 // @ 0x0052d160
 inline cSPSkinPaintClearDescription::cSPSkinPaintClearDescription()
 : mDiffuseUserColor(-1), mDiffuse(1.0f, 1.0f, 1.0f), mSpecBump(0.0f, 1.0f, 0.5f), mGlossFactor(0.5f),
@@ -194,6 +208,13 @@ inline cSPSkinPaintClearDescription::cSPSkinPaintClearDescription()
 void WriteClearDescriptionCommand(cSPSkinPaintClearDescription* params, IStream* stream)
 {
     WriteClearDescription(stream, params);
+}
+
+// @ 0x0052d330
+void SWARM_SPSkinPaintClearAddCommands(ArgScript::cFormatParser* parser)
+{
+    parser->AddParser(kSPSkinPaintClearName, new ("ArgScript/SPSkinPaintClear", 0, 0, 0, 0) cSPSkinPaintClearCommand());
+    parser->AddParser(kSPSkinPaintSettingsName, new ("ArgScript/SPSkinPaintClear", 0, 0, 0, 0) cSPSkinPaintClearCommand());
 }
 
 // @ 0x0052df30

@@ -1049,6 +1049,42 @@ void TimeFunctionObj::SerUpdate()
   mpVtblPrimary->Validate(this);
 }
 
+extern "C" float g_01485378;  // 0x01485378 (0.0f)
+extern "C" float g_01485720;  // 0x01485720 (1.0f)
+extern "C" float g_014154a4;  // 0x014154a4 (1.0e9f)
+
+// @ 0x007f9550
+bool TimeFunctionObj::BaseEval()
+{
+  mbDirty = false;
+  mpVtblPrimary->ResetTime(this);
+  if (g_01485378 > mParamPreDelayFactor) mParamPreDelayFactor = g_01485378;
+  if (g_01485378 > mParamPostDelayFactor) mParamPostDelayFactor = g_01485378;
+  if (mParamPreDelayFactor >= g_01485378 || mParamPostDelayFactor >= g_01485378) {
+    if (mParamPreDelayFactor > g_01485720) mParamPreDelayFactor = g_01485720;
+    if (mParamPreDelayFactor + mParamPreDelayFactor > g_01485720)
+      mParamPostDelayFactor = g_01485720 - mParamPreDelayFactor;
+  } else {
+    mParamPostDelayFactor = g_01485378;
+    mParamPreDelayFactor = g_01485378;
+  }
+  if (g_01485378 > mParamEaseInTimeFactor) mParamEaseInTimeFactor = g_01485378;
+  if (g_01485378 > mParamEaseOutTimeFactor) mParamEaseOutTimeFactor = g_01485378;
+  if (mParamEaseInTimeFactor >= g_01485378 || mParamEaseOutTimeFactor >= g_01485378) {
+    if (mParamEaseInTimeFactor > g_01485720) mParamEaseInTimeFactor = g_01485720;
+    if (mParamEaseInTimeFactor + mParamEaseInTimeFactor > g_01485720)
+      mParamEaseOutTimeFactor = g_01485720 - mParamEaseInTimeFactor;
+  } else {
+    mParamEaseOutTimeFactor = g_01485378;
+    mParamEaseInTimeFactor = g_01485378;
+  }
+  if (g_01485378 > mParamDuration) mParamDuration = g_014154a4;
+  mWorkTimeFrom = mParamDuration * mParamPreDelayFactor;
+  mWorkTimeTo = (g_01485720 - mParamPostDelayFactor) * mParamDuration;
+  if (g_01485378 > mParamFrequency) mParamFrequency = g_01485378;
+  return true;
+}
+
 // 0x007f9550: not byte-exact; the byte-exact version is the lifted one in match/slices/s007f9550/s007f9550_lifted.cpp
 bool TimeFunctionObj::ValidateImpl()
 {
@@ -2043,6 +2079,104 @@ int PluginWinProc::GetClassId()
   return 0x24b899e;
 }
 
+extern "C" unsigned char g_01415714[];  // 0x01415714
+extern "C" unsigned char g_014158f8[];  // 0x014158f8
+extern "C" unsigned char g_014159f4[];  // 0x014159f4
+extern "C" unsigned char g_01415a08[];  // 0x01415a08
+extern "C" unsigned char g_01415a64[];  // 0x01415a64
+extern "C" unsigned char g_01415a74[];  // 0x01415a74
+extern "C" unsigned char g_01415a84[];  // 0x01415a84
+extern "C" unsigned char g_01415a9c[];  // 0x01415a9c
+struct C_00576770 { void FUN_00576770(unsigned int); };
+struct C_0059a180 { void FUN_0059a180(); };
+struct C_007f93c0 { int FUN_007f93c0(unsigned int); };
+struct C_007f93d0 { int FUN_007f93d0(unsigned int); };
+struct C_007fba80 { void FUN_007fba80(); };
+struct C_00e5cac0 { int FUN_00e5cac0(unsigned int); };
+#pragma pack(push, 1)
+struct Fr0_007fbf40 {
+  int dead0[5];
+};
+#pragma pack(pop)
+
+struct D_007fbf40 { int FUN_007fbf40(); };
+// @ 0x007fbf40
+int D_007fbf40::FUN_007fbf40()
+{
+  Fr0_007fbf40 fb;
+  ((C_007fba80*)(int)this)->FUN_007fba80();
+  (*((int*)((char*)&fb + 4))) = (int)this + 24;
+  ((C_0059a180*)(*((int*)((char*)&fb + 4))))->FUN_0059a180();
+  *(int*)(char*)(*((int*)((char*)&fb + 4))) = (int)g_01415714;
+  *(int*)(char*)(*((int*)((char*)&fb + 4))) = (int)g_014158f8;
+  *(int*)((char*)(int)this) = (int)g_01415a9c;
+  *(int*)((char*)(int)this + 4) = (int)g_01415a84;
+  *(int*)((char*)(int)this + 8) = (int)g_01415a74;
+  *(int*)((char*)(int)this + 16) = (int)g_01415a64;
+  *(int*)((char*)(int)this + 24) = (int)g_01415a08;
+  *(unsigned char*)((char*)(int)this + 92) = (unsigned char)0;
+  *(int*)((char*)(int)this + 96) = -1;
+  *(int*)((char*)(int)this + 100) = 0;
+  ((C_00576770*)((int)this + 104))->FUN_00576770((unsigned int)((C_00e5cac0*)(int)((int*)((char*)&fb + 11)))->FUN_00e5cac0((unsigned int)(int)g_014159f4));
+  (*((int*)((char*)&fb + 0))) = (int)this + 120;
+  *(int*)(char*)(*((int*)((char*)&fb + 0))) = 0;
+  *(int*)((char*)(int)this + 28) = (int)this + 44;
+  *(int*)((char*)(int)this + 32) = (int)this + 48;
+  *(int*)((char*)(int)this + 36) = (int)this + 52;
+  *(int*)((char*)(int)this + 40) = (int)this + 56;
+  (*((int*)((char*)&fb + 16))) = 0;
+  for (; (*((int*)((char*)&fb + 16))) < 4; (*((int*)((char*)&fb + 16))) = (*((int*)((char*)&fb + 16))) + 1) {
+    *(int*)(char*)((C_007f93c0*)(int)this)->FUN_007f93c0((unsigned int)(*((int*)((char*)&fb + 16)))) = 0;
+  }
+  *(int*)((char*)(int)this + 60) = (int)this + 76;
+  *(int*)((char*)(int)this + 64) = (int)this + 80;
+  *(int*)((char*)(int)this + 68) = (int)this + 84;
+  *(int*)((char*)(int)this + 72) = (int)this + 88;
+  (*((int*)((char*)&fb + 12))) = 0;
+  for (; (*((int*)((char*)&fb + 12))) < 4; (*((int*)((char*)&fb + 12))) = (*((int*)((char*)&fb + 12))) + 1) {
+    *(int*)(char*)((C_007f93d0*)(int)this)->FUN_007f93d0((unsigned int)(*((int*)((char*)&fb + 12)))) = 0;
+  }
+  return (int)this;
+}
+
+struct il2c_vc0 {
+  virtual void s0();
+  virtual void s1();
+};
+struct C_004237d0 { void FUN_004237d0(); };
+struct C_007f9fe0 { void FUN_007f9fe0(); };
+struct C_007fa060 { void FUN_007fa060(); };
+struct C_007fb110 { int FUN_007fb110(); };
+struct C_00a16a20 { void FUN_00a16a20(); };
+#pragma pack(push, 1)
+struct Fr0_007fc200 {
+  int dead0[3];
+  int v_l8;
+};
+#pragma pack(pop)
+
+struct D_007fc200 { void FUN_007fc200(); };
+// @ 0x007fc200
+void D_007fc200::FUN_007fc200()
+{
+  Fr0_007fc200 fb;
+  *(int*)(char*)(int)this = (int)g_01415a9c;
+  *(int*)((char*)(int)this + 4) = (int)g_01415a84;
+  *(int*)((char*)(int)this + 8) = (int)g_01415a74;
+  *(int*)((char*)(int)this + 16) = (int)g_01415a64;
+  *(int*)((char*)(int)this + 24) = (int)g_01415a08;
+  ((C_007f9fe0*)((int)this + 24))->FUN_007f9fe0();
+  ((C_007fa060*)((int)this + 24))->FUN_007fa060();
+  fb.v_l8 = (int)this + 120;
+  if ((int)*(int*)(char*)fb.v_l8 != 0) {
+    ((il2c_vc0*)(int)*(int*)(char*)fb.v_l8)->s1();
+  }
+  ((C_004237d0*)((int)this + 104))->FUN_004237d0();
+  ((C_00a16a20*)((int)this + 24))->FUN_00a16a20();
+  ((C_007fb110*)(int)this)->FUN_007fb110();
+  return;
+}
+
 // @ 0x007fc2a0
 void* BehaviorMsg::Ctor()
 {
@@ -2057,6 +2191,54 @@ void* BehaviorMsg::Ctor()
   mpVtbl = &vtblBehaviorMsgPrimary;
   mUnknownsAll = 0;
   return this;
+}
+
+void* f_883860();                                      // 0x00883860
+void  f_883870(void* p);                               // 0x00883870
+void* f_6abeb0(unsigned int size);                     // 0x006abeb0
+void* f_9512c0();                                      // 0x009512c0
+void* f_9512d0(int a, int b, const char* c, void* d);  // 0x009512d0
+void* f_7fb700(void* p);                               // 0x007fb700
+extern unsigned char g_164b1f0;                        // 0x0164b1f0
+extern void* g_164b410;                                // 0x0164b410
+struct Srv7fc330 { void* Server(); };                  // 0x00884a20
+struct Ev7fc330  { void* SetGlobal(); };               // 0x007fa350
+struct C_7fba80  { void* Ctor(); };                    // 0x007fba80
+extern char ppv_a[], ppv_b[], ppv_c[], ppv_d[];
+void* operator new(unsigned int size, const char* name, int a, int b, int c, int d);  // 0x00f473a0
+
+// @ 0x007fc330
+void f_7fc330(void* param_1)
+{
+  void* k; void* right; void* p1; void* len; void* chunk; void* cap; void* p30;
+  if (f_883860() == 0) {
+    chunk = f_6abeb0(0xc8);
+    p30 = chunk ? ((Srv7fc330*)chunk)->Server() : 0;
+    ((void (__thiscall*)(void*))((void**)*(void***)p30)[1])(p30);
+    ((void (__thiscall*)(void*, int, int))((void**)*(void***)p30)[4])(p30, 4, 0);
+    f_883870(p30);
+    g_164b1f0 = 1;
+    cap = ((void* (__thiscall*)(void*))((void**)*(void***)param_1)[1])(param_1);
+    len = f_9512d0(0x18, 4, "PluginProc", f_9512c0());
+    if (len) {
+      ((C_7fba80*)len)->Ctor();
+      *(void**)((char*)len + 0x0) = (void*)ppv_a;
+      *(void**)((char*)len + 0x4) = (void*)ppv_b;
+      *(void**)((char*)len + 0x8) = (void*)ppv_c;
+      *(void**)((char*)len + 0x10) = (void*)ppv_d;
+      k = len;
+    }
+    else k = 0;
+    if (k != g_164b410) {
+      right = g_164b410;
+      if (k) ((void (__thiscall*)(void*))((void**)*(void***)k)[0])(k);
+      g_164b410 = k;
+      if (right) ((void (__thiscall*)(void*))((void**)*(void***)right)[1])(right);
+    }
+    ((void (__thiscall*)(void*, void*))((void**)*(void***)cap)[0x104 / 4])(cap, f_7fb700(&g_164b410));
+  }
+  p1 = operator new(1, "UI/PluginBroadcasterProc", 0, 0, 0, 0);
+  p1 ? ((Ev7fc330*)p1)->SetGlobal() : 0;
 }
 
 // @ 0x007fc4b0
@@ -2275,6 +2457,73 @@ bool __cdecl SerMarshaller_ActionRead(const EA::UTFWin::SerItem* dstItem,
     ++srcPtr;
   }
   return true;
+}
+
+// Layout-matched stand-ins for the /O2 cSPUIBehaviorTimeFunction* constructors.
+// The retail relocation masks hide which vtable each constructor installs, so only
+// the vtable slot indices and the member offsets matter here.
+struct PrimBase_s007fd460 {
+  virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03();
+  virtual void v04(); virtual void v05(); virtual void v06(); virtual void v07();
+  virtual void v08(); virtual void v09(); virtual void v10(); virtual void v11();
+  virtual void v12(bool); virtual void v13(); virtual bool v14(); virtual bool v15();
+  virtual void v16(); virtual void v17(); virtual void v18(); virtual void v19();
+  virtual void v20(); virtual void v21(); virtual float v22(float); virtual void v23();
+  virtual bool v24(); virtual float v25(float);
+};
+struct RefCountBase_s007fd460 {
+  virtual long AddRef(); virtual long Release(); virtual long GetRefCount();
+  int mRefCount;
+};
+struct cSPUIBehaviorTimeFunction_s007fd460 : PrimBase_s007fd460, RefCountBase_s007fd460 {
+  float mParamDuration;         // +0x0c
+  float mParamFrequency;        // +0x10
+  float mParamDamping;          // +0x14
+  float mParamEaseInTimeFactor; // +0x18
+  float mParamEaseOutTimeFactor;// +0x1c
+  float mParamPreDelayFactor;   // +0x20
+  float mParamPostDelayFactor;  // +0x24
+  float mParamUser1;            // +0x28
+  float mParamUser2;            // +0x2c
+  float mParamUser3;            // +0x30
+  float mParamUser4;            // +0x34
+  bool  mbExpired;              // +0x38
+  bool  mbNegated;              // +0x39
+  bool  mbDirty;                // +0x3a
+  float mTime;                  // +0x3c
+  float mWorkTimeFrom;          // +0x40
+  float mWorkTimeTo;            // +0x44
+  float Ease(float t);
+  void SetParams(float duration, float pre, float post);
+  cSPUIBehaviorTimeFunction_s007fd460();
+  virtual void v12(bool);
+  virtual bool v15();
+  virtual bool v24();
+  virtual float v22(float);
+};
+struct cSPUIBehaviorTimeFunctionRamp : cSPUIBehaviorTimeFunction_s007fd460 {
+  cSPUIBehaviorTimeFunctionRamp();
+  virtual float v22(float t);
+  virtual bool v24();
+  void SetParams(float duration, float pre, float post);
+};
+struct cSPUIBehaviorTimeFunctionSmoothRamp : cSPUIBehaviorTimeFunctionRamp {
+  cSPUIBehaviorTimeFunctionSmoothRamp(float a, float b);
+  virtual float v22(float t);
+};
+
+// @ 0x007fd460
+cSPUIBehaviorTimeFunctionRamp::cSPUIBehaviorTimeFunctionRamp()
+{
+  mParamDuration = 1.0f;
+}
+
+// @ 0x007fd570
+cSPUIBehaviorTimeFunctionSmoothRamp::cSPUIBehaviorTimeFunctionSmoothRamp(float a, float b)
+{
+  mParamDuration = 1.0f;
+  mParamEaseInTimeFactor = a;
+  mParamEaseOutTimeFactor = b;
 }
 
 // @ 0x007fd890

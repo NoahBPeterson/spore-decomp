@@ -494,6 +494,8 @@ struct TextLayout {                        // EA::Text::Layout
                        GlyphDisplayEntry* out, unsigned int cap, void* extra);                    // 0x890570
     int LayoutTextLine(const wchar_t* text, int len, float a, float b, float c, float d, const void* style,
                        GlyphDisplayEntry* out, unsigned int cap, void* extra);                    // 0x890830
+    void Assign(const void* pSrc);                                                                // 0x0089d300
+    void UpdateFontSelection(const void* pTextStyle, void* pFontSelection, void* pFontServer);    // 0x0088ffa0
 };
 extern TextLayout g_defaultTextLayout;     // 0x166aaf8
 struct GlyphRenderer {
@@ -1373,12 +1375,49 @@ struct Vec40 {
 };
 // ---- items of slice s00fb2ac0 end
 
+// ---- items of slice s00951c60 begin
+// A UTF-16 string copy helper inlined by the original: copy through the NUL terminator.
+inline void ScopyStr16(wchar_t* pDst, const wchar_t* pSrc)
+{
+    wchar_t c;
+    int i = 0;
+    do {
+        c = pSrc[i];
+        pDst[i] = c;
+        i += 1;
+    } while (c != 0);
+}
+extern const wchar_t g_sFontFamily[];         // 0x0140af84 (L"Arial")
+extern const wchar_t g_sFontFamilyUnicode[];  // 0x01440424 (L"Arial Unicode MS")
+extern float g_defaultFontSize;               // 0x0166b078
+extern int   g_defaultLineSpacing;            // 0x0166b08c
+extern bool  g_textStyleDirty;                // 0x0166ae69
+extern const float g_kFontSize10;             // 0x01473c70 (10.0f)
+const void* __cdecl GetDefaultLayout(bool bUnicode);   // 0x00885ad0
+// ---- items of slice s00951c60 end
+
 // @ 0x00951c30
 Rec40* uninitialized_copy_Rec40(const Rec40* first, const Rec40* last, Rec40* dest)
 {
   for (; first != last; ++first, ++dest)
     ::new (dest) Rec40(*first);
   return dest;
+}
+
+// @ 0x00951c60
+void __cdecl InitFontSystem()
+{
+    if (g_pI2DSystem != 0 && !g_fontCacheActive)
+    {
+        g_fontCacheActive = true;
+        ScopyStr16((wchar_t*)(g_defaultTextStyle + 0x00), g_sFontFamily);
+        ScopyStr16((wchar_t*)(g_defaultTextStyle + 0x40), g_sFontFamilyUnicode);
+        g_defaultFontSize = g_kFontSize10;
+        g_defaultLineSpacing = 0;
+        g_defaultTextLayout.Assign(GetDefaultLayout(true));
+        g_textStyleDirty = true;
+        g_defaultTextLayout.UpdateFontSelection(g_defaultTextStyle, 0, 0);
+    }
 }
 
 // @ 0x00951d10

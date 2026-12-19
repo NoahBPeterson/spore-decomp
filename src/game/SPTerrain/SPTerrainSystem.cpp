@@ -207,6 +207,45 @@ void cTerrainSystem_s00fc1d0::FUN_00fc1ba0(int arg)
         ((cTerrainEditor_s00fc1d0*)sys->mObj0c)->Enable(arg);
 }
 
+// Declarations used by the cTerrainSystem constructor (0x00fc1c00).
+extern "C" char g_13ef094[];   // 0x013ef094
+extern "C" char g_1491318[];   // 0x01491318
+extern "C" char g_1491314[];   // 0x01491314
+namespace SP { extern cDirectPropertyList* sAppProperties; }   // 0x015fd918
+
+// The property subobject at +0x18 of cTerrainSystem (SP::cPropertyInfo<float>):
+// its setter is the external 0x0075e6d0. The real cDirectPropertyList header is
+// used for the property list pointer; only the subobject itself needs a stand-in.
+struct TerrainField_s00fc1c00 {
+    float mValue;                                    // +0x00
+    SP::cDirectPropertyList* mProps;                 // +0x04
+    int mTag;                                        // +0x08
+    int mZero;                                       // +0x0c
+    void FUN_0075e6d0(SP::cDirectPropertyList* props);  // 0x0075e6d0
+};
+
+// @ 0x00fc1c00
+int* __fastcall FUN_00fc1c00(int* p) {
+    cTerrainSystem_s00fc1d0* s = (cTerrainSystem_s00fc1d0*)p;
+    SP::cDirectPropertyList* props;
+    *(int volatile*)&s->mVtable1 = (int)g_13ef094;
+    s->mField08 = 0;
+    s->mVtable0 = (void*)g_1491318;
+    s->mVtable1 = (void*)g_1491314;
+    s->mObj0c = 0;
+    s->mObj10 = 0;
+    s->mObj14 = 0;
+    props = SP::sAppProperties;
+    TerrainField_s00fc1c00* f = (TerrainField_s00fc1c00*)&s->mObject18;
+    f->mValue = 0.0f;
+    f->mProps = props;
+    if (f->mProps) f->mProps->AddRef();
+    f->mTag = 0x26b7d69;
+    f->mZero = 0;
+    if (props) f->FUN_0075e6d0(props);
+    return p;
+}
+
 // @ 0x00fc1c70
 int __fastcall FUN_00fc1c70(int self)
 {

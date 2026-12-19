@@ -45,3 +45,5 @@
 ../src/game/SPGonzago/SPTribeDisplayStrategy.cpp  ?FUN_00cca110_impl@@YA?AV?$GenericIter_cca110@UPair_cca110@@@@V?$GenericIter_cca110@$$CBUPair_cca110@@@@0V1@UFalseType_cca110@@@Z  00cca110  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribeDisplayStrategy.cpp  ?FUN_00cccb00@OrnamentPool@@QAEPAXII@Z  00cccb00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribeDisplayStrategy.cpp  ?Assign@Vec3D@@QAEAAU1@ABU1@@Z  00ccb810  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SPTribeDisplayStrategy.cpp  ?CopyBackwardVertex3D@@YAPAUVertex3D@@PAU1@00@Z  00cc8b50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPTribeDisplayStrategy.cpp  @FUN_00ccbb60@12  00ccbb60  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

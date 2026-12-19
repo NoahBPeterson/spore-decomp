@@ -845,29 +845,89 @@ void cEventModifier_s00a3_8e40::ModifyEvent(Command_s00a3_8e40* cmd, uint32_t ma
 }
 }}  // namespace SP::Audio
 
-// 0x00a39620: not byte-exact; the byte-exact version is the lifted one in match/slices/s00a39620/s00a39620.cpp
+struct RbtreeFind_s00a39620 { void FUN_00e5c780(unsigned int, unsigned int); };  // 0x00e5c780 (eastl rbtree find: (out, key) on this+0x1c)
+
+// @ 0x00a39620
 namespace SP { namespace Audio {
 bool cEventModifier_s00a3_8e40::CommandResolve(Command_s00a3_8e40* cmd)
 {
-    if (cmd->Type() != 0x3475365) return false;
-    AudioSystem* sys = GetSystemAT();
-    char buf[200];
-    uint32_t cap = 200;
-    if (!((EA::Audio::Command_s00a0_f350*)cmd)->GetString8(0x347537e, buf, &cap)) return false;
-    ((EA::Audio::Command*)cmd)->DeleteParameter(0x347537e);
-    uint32_t key = sys->HashName(buf);
-    RbNode* anchor = (RbNode*)&mModifierMap.mAnchor;
-    RbNode* node = mModifierMap.mAnchor.mpParent;
-    RbNode* found = anchor;
-    while (node) {
-        if (!(node->mKey < key)) { found = node; node = node->mpLeft; }
-        else node = node->mpRight;
+    int t1002;
+    int t1004;
+    int t1005;
+    int t1008;
+    bool t1010;
+    int t1015;
+    int t1016;
+    int t1017;
+    int v_l204;
+    int t1018;
+    int v_l200[50];
+    int t1019;
+    int t1022;
+    int t1026;
+    int t1032;
+    int t1033;
+    int t1036;
+    int v_l212;
+    int t1037;
+    int t1038;
+    int v_l208;
+    int t1039;
+    int t1043;
+    int t1044;
+    int t1045;
+    int t1046;
+    int t1047;
+    int t1053;
+    int t1054;
+    int t1057;
+    int t1058;
+    bool t1064;
+    t1002 = (int)((int)(cmd));
+    t1004 = (int)((int)(this));
+    t1005 = (int)(t1002);
+    t1008 = (int)((XHTML::DOM::Node*)(t1005))->Type();
+    if (t1008 != (int)55006053) {
+        t1010 = false;
+        return (bool)(t1010);
     }
-    uint32_t v = (found == anchor) ? 0 : *(uint32_t*)((char*)found + 0x14);
-    ModifyEvent(cmd, v, buf, 200);
-    uint32_t k2 = sys->HashName(buf);
-    ((EA::Audio::Command_s00a0_f350*)cmd)->SetUint64(0x3475381, k2);
-    return true;
+    t1015 = (int)(GetSystemAT());
+    t1016 = (int)(t1015);
+    t1017 = (int)((int)&v_l204);
+    t1018 = (int)((int)&v_l200);
+    t1019 = (int)(t1002);
+    v_l204 = (int)((int)200);
+    t1022 = (int)((EA::Audio::Command_s00a0_f350*)(t1019))->GetString8(55006078, (char*)(t1018), (unsigned int*)(t1017));
+    if ((unsigned char)(t1022) == (unsigned char)0) {
+        return 0;
+    }
+    t1026 = (int)(t1002);
+    ((EA::Audio::Command*)(t1026))->DeleteParameter(55006078);
+    t1032 = (int)((int)&v_l200);
+    t1033 = (int)(t1016);
+    t1036 = (int)((AudioSystem*)(t1033))->HashName((const char*)(t1032));
+    v_l212 = (int)(t1036);
+    t1037 = (int)((int)&v_l212);
+    t1038 = (int)((int)&v_l208);
+    t1039 = (int)(t1004 + (int)28);
+    ((RbtreeFind_s00a39620*)(t1039))->FUN_00e5c780((unsigned int)(t1038), (unsigned int)(t1037));
+    t1043 = (int)(v_l208);
+    t1044 = (int)(t1004 + (int)32);
+    if (t1043 != t1044) {
+        t1045 = (int)(*(int*)((char*)(t1043) + 20));
+    } else {
+        t1045 = (int)((int)0);
+    }
+    t1046 = (int)((int)&v_l200);
+    t1047 = (int)(t1004);
+    ((cEventModifier_s00a3_8e40*)(t1047))->ModifyEvent((Command_s00a3_8e40*)(t1002), (uint32_t)(t1045), (char*)(t1046), 200);
+    t1053 = (int)((int)&v_l200);
+    t1054 = (int)(t1016);
+    t1057 = (int)((AudioSystem*)(t1054))->HashName((const char*)(t1053));
+    t1058 = (int)(t1002);
+    ((EA::Audio::Command_s00a0_f350*)(t1058))->SetUint64(55006081, (unsigned int)(t1057));
+    t1064 = true;
+    return (bool)(t1064);
 }
 }}  // namespace SP::Audio
 

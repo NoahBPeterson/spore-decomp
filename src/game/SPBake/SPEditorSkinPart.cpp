@@ -975,6 +975,186 @@ public:
 }
 // ---- items of slice s004cd1b0 end
 
+// ---- items of slice s004cc190 begin (local stand-ins, renamed so they do not copy header classes)
+#pragma pack(push, 4)
+template <int N> inline void ScratchSlots_s004cc190() { uint32_t s[N]; }
+inline float Lerp_s004cc190(float a, float b, float t) { float d = b - a; d *= t; return a + d; }
+
+namespace eastl {
+struct sp_vector_allocator_s004cc190 {
+    const char* mpName;
+    uint32_t mFlags;
+};
+template <class T> inline void destruct_s004cc190(T* first, T* last) {
+    for (; first < last; ++first) first->~T();
+}
+template <class T> struct VectorBase_s004cc190 {
+    T* mpBegin;
+    T* mpEnd;
+    T* mpCapacity;
+    sp_vector_allocator_s004cc190 mAllocator;
+    VectorBase_s004cc190() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    ~VectorBase_s004cc190();                                   // 0x00425990
+};
+template <class T> class vector_s004cc190 : public VectorBase_s004cc190<T> {
+public:
+    vector_s004cc190() {}
+    ~vector_s004cc190() { destruct_s004cc190(this->mpBegin, this->mpEnd); ScratchSlots_s004cc190<3>(); }
+    T* begin() { return this->mpBegin; }
+    T* end() { return this->mpEnd; }
+    int size() const { return (int)(this->mpEnd - this->mpBegin); }
+    bool empty() const;                                        // 0x00526430
+    T& operator[](uint32_t i) { return this->mpBegin[i]; }
+};
+template <int N> class bitset_s004cc190 {
+public:
+    uint32_t mWord[(N + 31) / 32];
+    uint32_t& DoGetWord(uint32_t i) { return mWord[i >> 5]; }
+    __forceinline bitset_s004cc190& set(uint32_t i, bool value) {
+        if (i < N) {
+            if (value)
+                DoGetWord(i) |= (1 << (i % 32));
+            else
+                DoGetWord(i) &= ~(1 << (i % 32));
+        }
+        return *this;
+    }
+    uint32_t DoGetWordValue(uint32_t i) const { return mWord[i >> 5]; }
+    bool test(uint32_t i) const {
+        if (i < N)
+            return (DoGetWordValue(i) & (1 << (i % 32))) != 0;
+        return false;
+    }
+};
+template <> inline uint32_t& bitset_s004cc190<32>::DoGetWord(uint32_t) { return mWord[0]; }
+template <class T> class intrusive_ptr_s004cc190 {
+public:
+    intrusive_ptr_s004cc190() : mpObject(0) {}
+    ~intrusive_ptr_s004cc190() { if (mpObject) mpObject->Release(); }
+    intrusive_ptr_s004cc190& operator=(T* pObject) {
+        if (pObject != mpObject) {
+            T* const pTemp = mpObject;
+            if (pObject) pObject->AddRef();
+            mpObject = pObject;
+            if (pTemp) pTemp->Release();
+        }
+        return *this;
+    }
+    T* mpObject;
+};
+} // namespace eastl
+
+namespace EA {
+template <class T> class AutoRefCount_s004cc190 {
+public:
+    AutoRefCount_s004cc190() : mpObject(0) {}
+    AutoRefCount_s004cc190(T* p) : mpObject(p) { if (mpObject) mpObject->AddRef(); }
+    ~AutoRefCount_s004cc190() { if (mpObject) mpObject->Release(); }
+    AutoRefCount_s004cc190& operator=(T* pObject) {
+        if (pObject != mpObject) {
+            T* const pTemp = mpObject;
+            ScratchSlots_s004cc190<2>();
+            if (pObject) pObject->AddRef();
+            mpObject = pObject;
+            if (pTemp) pTemp->Release();
+        }
+        return *this;
+    }
+    T* operator->() const { return mpObject; }
+    operator T*() const { return mpObject; }
+    T* get() const { return mpObject; }
+    T* mpObject;
+};
+class Stopwatch_s004cc190 {
+public:
+    enum Units { kUnitsCycles = 0, kUnitsCPUCycles = 1, kUnitsNanoseconds = 2,
+                 kUnitsMicroseconds = 3, kUnitsMilliseconds = 4, kUnitsSeconds = 5 };
+    Stopwatch_s004cc190(int units, bool bStartImmediately);      // 0x0093a560
+    uint64_t GetElapsedTime() const;                              // 0x0093a3a0
+    uint32_t GetElapsedTimeMs() const;                            // 0x0093a5e0
+    float GetElapsedTimeFloat() const { return (float)(int64_t)GetElapsedTime() * mfStopwatchCyclesToUnitsCoefficient; }
+    uint64_t mnStartTime;                                         // +0x00
+    uint64_t mnTotalElapsedTime;                                  // +0x08
+    int mnUnits;                                                  // +0x10
+    float mfStopwatchCyclesToUnitsCoefficient;                    // +0x14
+};
+} // namespace EA
+
+namespace SP {
+class cSPEditorBlock_s004cc190;
+class cMaterial_s004cc190;
+struct cShaderDataMaterialParams_s004cc190;
+class cTextureInstance_s004cc190 {
+public:
+    void AddRef();
+    void Release();                                               // 0x00402420
+    uint32_t pad0[2];
+    int mnRefCount;                                               // +0x08
+};
+class RefVector_s004cc190 {   // eastl::vector<EA::AutoRefCount<cMaterialInfo>>
+public:
+    RefVector_s004cc190() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    ~RefVector_s004cc190() { ScratchSlots_s004cc190<7>(); DoDestroy(); }
+    void DoDestroy();                                             // 0x0041eb80
+    void* mpBegin;
+    void* mpEnd;
+    void* mpCapacity;
+    eastl::sp_vector_allocator_s004cc190 mAllocator;
+};
+class cMWModel_s004cc190 {
+public:
+    void AddRef() { mnRefCount++; }
+    void Release();                                               // 0x0040f360
+    void* mpWorld;                                                // +0x00
+    eastl::bitset_s004cc190<32> mFlags;                           // +0x04
+    uint32_t pad8[14];
+    int mnRefCount;                                               // +0x40
+    eastl::bitset_s004cc190<64> mGroupFlags;                      // +0x44
+};
+class cIModelWorld_s004cc190 {
+public:
+    virtual void Unk0();
+    virtual void Unk1();
+    virtual void Unk2();
+    virtual cMWModel_s004cc190* CreateModel(uint32_t instance, uint32_t group, int flags);
+};
+class cIModelManager_s004cc190 {
+public:
+    virtual void Unk0(); virtual void Unk1(); virtual void Unk2(); virtual void Unk3(); virtual void Unk4();
+    virtual void Unk5(); virtual void Unk6(); virtual void Unk7(); virtual void Unk8(); virtual void Unk9();
+    virtual uint32_t GetGroupIndex(uint32_t group, int flags);
+};
+cIModelManager_s004cc190* ModelManager_s004cc190();              // 0x0067dd80
+
+class cSPEditorSkinPart_s004cc190 {
+public:
+    void BuildBlocks(cSPEditorBlock_s004cc190** blocks, int count, eastl::vector_s004cc190<cSPEditorBlock_s004cc190*>* ordered); // 0x004c73f0
+    void Tessellate(float resolution);                            // 0x004ca430
+    void Update(eastl::vector_s004cc190<cSPEditorBlock_s004cc190*>& blocks, bool forceHighQuality);
+    void UpdateSceneObject(cIModelWorld_s004cc190* world);
+
+    uint8_t mPad0[0xc0];
+    eastl::vector_s004cc190<cSPEditorBlock_s004cc190*> mOrderedBlocks;  // 0x0c0
+    cMaterial_s004cc190* mDrawMaterial;                            // 0x0d4
+    uint32_t mInstance;                                            // 0x0d8
+    uint32_t mGroup;                                               // 0x0dc
+    EA::AutoRefCount_s004cc190<cMWModel_s004cc190> mModel;         // 0x0e0
+    RefVector_s004cc190 mBlockMatInfos;                            // 0x0e4
+    cShaderDataMaterialParams_s004cc190* mSpecParams;              // 0x0f8
+    eastl::intrusive_ptr_s004cc190<cTextureInstance_s004cc190> mDiffuseTex; // 0x0fc
+    eastl::intrusive_ptr_s004cc190<cTextureInstance_s004cc190> mNormalTex;  // 0x100
+    bool mAllowHighQualityPass;                                    // 0x104
+    bool mLastPassHighQuality;                                     // 0x105
+    EA::Stopwatch_s004cc190 mQualityTimer;                         // 0x108
+    float mSkinResolutionRealtime;                                 // 0x120
+    float mSkinResolutionHighQuality;                              // 0x124
+    float mSkinResolution;                                         // 0x128
+    bool mExpand;                                                  // 0x12c
+};
+} // namespace SP
+#pragma pack(pop)
+// ---- items of slice s004cc190 end
+
 // @ 0x004ca6e0
 bool SP::cSkinObject_s004c_a6e0::BuildSkeleton()
 {
@@ -1292,4 +1472,41 @@ bool SP::cSkinObject_s004c_b340::BuildBones()
         }
     }
     return true;
+}
+
+// @ 0x004cc540
+void SP::cSPEditorSkinPart_s004cc190::Update(eastl::vector_s004cc190<SP::cSPEditorBlock_s004cc190*>& blocks, bool forceHighQuality)
+{
+    bool useRealtime = true;
+    float resolution = mSkinResolutionRealtime;
+    if (forceHighQuality || (mAllowHighQualityPass && mQualityTimer.GetElapsedTimeFloat() >= 0.2f))
+        useRealtime = false;
+    BuildBlocks(blocks.begin(), blocks.size(), &mOrderedBlocks);
+    if (useRealtime) {
+        EA::Stopwatch_s004cc190 timer(EA::Stopwatch_s004cc190::kUnitsMilliseconds, true);
+        Tessellate(mSkinResolution);
+        uint32_t elapsedMs = timer.GetElapsedTimeMs();
+        if (elapsedMs > 20)
+            mSkinResolution = Lerp_s004cc190(mSkinResolution, mSkinResolutionRealtime, 0.1f);
+        else if (elapsedMs < 15)
+            mSkinResolution = Lerp_s004cc190(mSkinResolution, mSkinResolutionHighQuality, 0.4f);
+        mLastPassHighQuality = false;
+    } else {
+        Tessellate(mSkinResolutionHighQuality);
+        mLastPassHighQuality = true;
+    }
+}
+
+// @ 0x004cc7d0
+void SP::cSPEditorSkinPart_s004cc190::UpdateSceneObject(SP::cIModelWorld_s004cc190* world)
+{
+    if (!mModel && mInstance) {
+        mModel = world->CreateModel(mInstance, mGroup, 0);
+        mModel->mFlags.set(12, true);
+        SP::cIModelManager_s004cc190* manager = SP::ModelManager_s004cc190();
+        if (manager) {
+            mModel->mGroupFlags.set(manager->GetGroupIndex(mGroup, 0), true);
+            mModel->mGroupFlags.set(manager->GetGroupIndex(0x0FEB8DF2, 0), true);
+        }
+    }
 }
