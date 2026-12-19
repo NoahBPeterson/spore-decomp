@@ -415,31 +415,6 @@ uint& AudioSystem::FUN_00a2e060(const uint& k) {
     return *(uint*)(out + 0x14);
 }
 
-// @ 0x00a2e0e0
-int AudioSystem::FUN_00a2e0e0(uint* p) {
-    uchar* ht = (uchar*)this;
-    int before = *(int*)(ht + 0xc);
-    uint idx = *p % *(uint*)(ht + 8);
-    uint* bucket = (uint*)(*(int*)(ht + 4) + idx * 4);
-    if (*bucket) {
-        uint* node;
-        for (;;) {
-            node = (uint*)*bucket;
-            if (*p == *node) break;
-            bucket = node + 9;
-            if (!node[9]) break;
-        }
-        uint v = *bucket;
-        while (v != 0 && (node = (uint*)*bucket, *p == *node)) {
-            *bucket = node[9];
-            FUN_00f47380(node);
-            *(int*)(ht + 0xc) -= 1;
-            v = *bucket;
-        }
-    }
-    return before - *(int*)(ht + 0xc);
-}
-
 // @ 0x00a2e1b0
 void* AudioSystem::FUN_00a2e1b0(void* out, void* node, void* parent) {
     int* o = (int*)out;
@@ -573,3 +548,92 @@ void* AudioSystem::FUN_00a2e4c0(void* p) {
     *sw.mpTarget += (float)t3 * sw.mScale;
     return p;
 }
+
+// ---------------------------------------------------------------------------
+// 0x00a2e0e0: the same code as 0x00a2e0e0, for the type used here.
+// ---------------------------------------------------------------------------
+void __cdecl operator delete[](void* p) throw();                    // 0x00f47380
+namespace port_00a2e0e0 {
+typedef unsigned Key;
+static inline unsigned Hash(unsigned k) { return k; }
+static inline bool Equal(unsigned a, unsigned b) { return a == b; }
+struct Item;
+struct Entry {
+    Item*  mpItem;
+    Entry* mpNext;
+};
+struct ItemList {
+    int    mnData00[3];
+    Entry* mpFirst;                 // +0x0c
+    int    mnData10[3];
+    void Forget(Item* pItem);                                       // 0x009a9600
+    ~ItemList()
+    {
+        for (Entry* p = mpFirst; p;) {
+            Forget(p->mpItem);
+            Entry* const pNext = p->mpNext;
+            operator delete[](p);
+            p = pNext;
+        }
+    }
+};
+struct Node {
+    Key      first;
+    int      mnData04;
+    ItemList second;                // +0x08
+    Node*    mpNext;                // +0x24
+};
+struct NodeAllocator {
+    Node* mpHead;                   // +0x1c
+    Node* mpNext;
+    Node* mpPoolBegin;              // +0x24
+    Node* mpPoolEnd;                // +0x28
+    int   mnData2c;
+    Node* mpReserved;               // +0x30
+    void deallocate(Node* p)
+    {
+        if (p != mpReserved) {
+            if (p >= mpPoolBegin && p < mpPoolEnd) {
+                *(Node**)p = mpHead;
+                mpHead = p;
+            }
+            else {
+                operator delete[](p);
+            }
+        }
+    }
+};
+// eastl::hashtable
+struct ItemTable {
+    int      mnHash;
+    Node**   mpBucketArray;         // +0x04
+    unsigned mnBucketCount;         // +0x08
+    unsigned mnElementCount;        // +0x0c
+    int      mnData10[3];
+    NodeAllocator mAllocator;       // +0x1c
+    void DoFreeNode(Node* pNode)
+    {
+        pNode->~Node();
+        mAllocator.deallocate(pNode);
+    }
+    unsigned erase(const Key& k);
+};
+
+// @ 0x00a2e0e0
+unsigned ItemTable::erase(const Key& k)
+{
+    const unsigned c = Hash(k);
+    const unsigned n = c % mnBucketCount;
+    const unsigned nElementCountSaved = mnElementCount;
+    Node** pBucketArray = mpBucketArray + n;
+    while (*pBucketArray && !Equal(k, (*pBucketArray)->first))
+        pBucketArray = &(*pBucketArray)->mpNext;
+    while (*pBucketArray && Equal(k, (*pBucketArray)->first)) {
+        Node* const pNode = *pBucketArray;
+        *pBucketArray = pNode->mpNext;
+        DoFreeNode(pNode);
+        --mnElementCount;
+    }
+    return nElementCountSaved - mnElementCount;
+}
+}  // namespace port_00a2e0e0
