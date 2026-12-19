@@ -294,78 +294,69 @@ int* CompiledState::D3D9RenderStateDispatch(int* stream)
 u32* CompiledState::D3D9Palette_Raster_TSS_Samp_Dispatch(int* param_2)
 {
     u32* p = (u32*)param_2;
-    u32 iVar1 = *p++;
-    if (iVar1 != 0xffffffff) {
+    const u32 palette = *p++;
+    if (palette != 0xffffffff) {
         g_paletteDelta = 1;
-        if ((void*)iVar1 != g_paletteShadow) {
-            void* dev = g_d3dDevice;
-            if (iVar1 == 0) {
-                ((PFN_3*)*(void**)dev)[0x47](dev, 0, 0);
-            } else {
-                ((PFN_3*)*(void**)dev)[0x47](dev, 0, iVar1);
-                ((PFN_2*)*(void**)dev)[0x49](dev, 0);
-            }
-            g_paletteShadow = (void*)iVar1;
+        if ((void*)palette != g_paletteShadow) {
+            if (palette != 0) {
+                ((PFN_3*)*(void**)g_d3dDevice)[0x47](g_d3dDevice, 0, palette);
+                ((PFN_2*)*(void**)g_d3dDevice)[0x49](g_d3dDevice, 0);
+            } else
+                ((PFN_3*)*(void**)g_d3dDevice)[0x47](g_d3dDevice, 0, 0);
+            g_paletteShadow = (void*)palette;
         }
     }
-    u32 uVar3 = hardStateDirty;
-    if ((uVar3 & 0xdffff) != 0) {
+    if ((hardStateDirty & 0xdffff) != 0) {
         u32 stage = *p++;
-        g_rasterDelta |= uVar3 & 0x1ffff;
+        g_rasterDelta |= hardStateDirty & 0x1ffff;
         do {
-            u32 tex = *p++;
-            if (tex != 0xffffffff)
-                SetTexture(stage, tex);
-            u32 mask = *p++;
-            if (mask != 0) {
+            const u32 texture = *p++;
+            if (texture != 0xffffffff)
+                SetTexture(stage, texture);
+            const u32 stageMask = *p++;
+            if (stageMask != 0) {
                 g_softStateUpdated |= 0x1000000;
-                g_textureStageStateDelta[stage] |= mask;
-                u32 idx = *p++;
-                u32 base = stage * 0x21;
+                g_textureStageStateDelta[stage] |= stageMask;
+                u32 state = *p++;
                 do {
-                    u32 val = *p++;
-                    u32 k = base + idx;
-                    if (val != g_textureStageStateShadow[k]) {
-                        void* dev = g_d3dDevice;
-                        ((PFN_4*)*(void**)dev)[0x43](dev, stage, idx, val);
-                        g_textureStageStateShadow[k] = val;
+                    const u32 value = *p++;
+                    if (value != g_textureStageStateShadow[stage * 0x21 + state]) {
+                        ((PFN_4*)*(void**)g_d3dDevice)[0x43](g_d3dDevice, stage, state, value);
+                        g_textureStageStateShadow[stage * 0x21 + state] = value;
                     }
-                    idx = *p++;
-                } while (idx != 0xffffffff);
+                    state = *p++;
+                } while (state != 0xffffffff);
             }
-            u32 smask = *p++;
-            if (smask != 0) {
+            const u32 samplerMask = *p++;
+            if (samplerMask != 0) {
                 g_softStateUpdated |= 0x2000000;
-                g_samplerStateDelta[stage] |= smask;
-                u32 idx = *p++;
-                bool bFlag = false;
+                g_samplerStateDelta[stage] |= samplerMask;
+                u32 state = *p++;
+                bool linearMip = false;
                 if (g_textureCaps != 0) {
-                    bFlag = *(i32*)(g_stageType + stage * 0x38) == 2;
-                    u32* q = p;
-                    u32 sidx = idx;
-                    u32 sval = *q++;
-                    while (sidx != 7) {
-                        sidx = *q++;
-                        if (sidx == 0xffffffff)
+                    if (g_samplerStateShadow[stage * 0xe + 7] == 2)
+                        linearMip = true;
+                    const u32* q = p;
+                    u32 other = state;
+                    do {
+                        const u32 value = *q++;
+                        if (other == 7) {
+                            linearMip = value == 2;
                             break;
-                        sval = *q++;
-                    }
-                    if (sidx == 7)
-                        bFlag = (sval == 2);
+                        }
+                        other = *q++;
+                    } while (other != 0xffffffff);
                 }
-                u32 sbase = stage * 0xe;
                 do {
-                    u32 val = *p++;
-                    if (bFlag && val == 2 && (idx == 6 || idx == 5))
-                        val = 3;
-                    u32 k = sbase + idx;
-                    if (val != g_samplerStateShadow[k]) {
-                        void* dev = g_d3dDevice;
-                        ((PFN_4*)*(void**)dev)[0x45](dev, stage, idx, val);
-                        g_samplerStateShadow[k] = val;
+                    u32 value = *p++;
+                    if (linearMip && value == 2 && (state == 6 || state == 5))
+                        value = 3;
+                    if (value != g_samplerStateShadow[stage * 0xe + state]) {
+                        ((PFN_4*)*(void**)g_d3dDevice)[0x45](g_d3dDevice, stage, state, value);
+                        g_samplerStateShadow[stage * 0xe + state] = value;
                     }
-                    idx = *p++;
-                } while (idx != 0xffffffff);
+                    state = *p++;
+                } while (state != 0xffffffff);
             }
             stage = *p++;
         } while (stage != 0xffffffff);
