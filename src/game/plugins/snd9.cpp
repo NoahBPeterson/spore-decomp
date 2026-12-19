@@ -169,17 +169,15 @@ void __cdecl FUN_01138d90(void* self)
 }
 }}}  // namespace rw::audio::core
 
+extern "C" extern char g_vtbl_14b085c[];   // 0x014b085c  Snd9Service vtable
+struct TimerHandle_01138ec0 { void* Construct(); };   // 0x0112dbb0
 // @ 0x01138ec0
 namespace rw { namespace audio { namespace core {
 bool __cdecl FUN_01138ec0(void* self)
 {
     if (self) {
-        *(void**)self = (void*)0x14b085c;
-        /* PlugIn::Initialize<...>(self+0x24) */
-        A<int>(self, 0x24) = 0;
-        A<int>(self, 0x30) = 0x13f9034;
-        A<int>(self, 0x34) = 0;
-        A<u8>(self, 0x38) = 3;
+        *(void**)self = (void*)g_vtbl_14b085c;
+        ((TimerHandle_01138ec0*)((char*)self + 0x24))->Construct();
     }
     A<u8>(self, 0x68) = 0;
     void* buf = A<System_s0113_88f0*>(self, 4)->Alloc(0x1800, "rw::audio::core::Snd9Service::mpMixBufStart", 0x80, 0);
@@ -187,10 +185,10 @@ bool __cdecl FUN_01138ec0(void* self)
     if (!buf) return false;
     A<int>(self, 0x40) = (int)((char*)buf + 0x400);
     A<int>(self, 0x44) = (int)((char*)buf + 0x800);
-    A<int>(self, 0x50) = (int)buf;
     A<int>(self, 0x48) = (int)((char*)buf + 0x1000);
-    A<int>(self, 0x54) = (int)((char*)buf + 0x1400);
     A<int>(self, 0x4c) = (int)((char*)buf + 0xc00);
+    A<int>(self, 0x50) = (int)buf;
+    A<int>(self, 0x54) = (int)((char*)buf + 0x1400);
     A<float>(self, 0x58) = A<float>(A<void*>(self, 4), 0xc0);
     A<int>(self, 0x5c) = 0; A<int>(self, 0x60) = 0; A<int>(self, 0x64) = 0;
     char ok = ((TimerMgr*)((char*)A<void*>(self, 4) + 0x60))->AddTimer(
