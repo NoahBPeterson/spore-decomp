@@ -270,33 +270,6 @@ void __cdecl pairInsertionSort(Pair* first, Pair* last)                  // 0x00
     } while (i != last);
 }
 
-// make-heap: sift every element up into place
-// @ 0x00e1e7d0
-void __cdecl pairMakeHeap(Pair* first, Pair* last)                       // 0x00e1e7d0
-{
-    if (first == last)
-        return;
-    for (Pair* i = first + 1; i != last; ++i) {
-        uint32_t key = i->mKey;
-        uint8_t flag = i->mFlag;
-        RefObj* obj = i->mpObj;
-        if (obj)
-            obj->AddRef();
-        Pair* hole = i;
-        while (hole != first && key < hole[-1].mKey) {
-            hole->mKey = hole[-1].mKey;
-            hole->mFlag = hole[-1].mFlag;
-            assignObj(hole->mpObj, hole[-1].mpObj);
-            --hole;
-        }
-        hole->mKey = key;
-        hole->mFlag = flag;
-        assignObj(hole->mpObj, obj);
-        if (obj)
-            obj->Release();
-    }
-}
-
 // pop the heap root to the back, restore the heap
 // @ 0x00e1e9e0
 void __cdecl pairPopHeap(Pair* first, Pair* last, int)                   // 0x00e1e9e0
@@ -458,6 +431,56 @@ void SearchDlg::hideFeed()
         mpFeed->SetVisible(0);
     ((DlgBase*)this)->reset();
 }
+
+// ---------------------------------------------------------------------------
+// 0x00e1e7d0: the same code as 0x00e1e7d0, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00e1e7d0 {
+struct Object {
+    virtual void Slot00() = 0;
+    virtual void AddRef() = 0;                                      // +0x04
+    virtual void Release() = 0;                                     // +0x08
+};
+// eastl::intrusive_ptr
+struct ObjectPtr {
+    Object* mpObject;
+    ObjectPtr(Object* p) : mpObject(p) { if (mpObject) mpObject->AddRef(); }
+    ObjectPtr(const ObjectPtr& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~ObjectPtr() { if (mpObject) mpObject->Release(); }
+    ObjectPtr& operator=(Object* p)
+    {
+        if (p != mpObject) {
+            Object* const pOld = mpObject;
+            if (p)
+                p->AddRef();
+            mpObject = p;
+            if (pOld)
+                pOld->Release();
+        }
+        return *this;
+    }
+    ObjectPtr& operator=(const ObjectPtr& x) { return operator=(x.mpObject); }
+};
+struct Entry {
+    unsigned  mnKey;
+    bool      mbFlag;               // +0x04
+    ObjectPtr mObject;              // +0x08
+    bool operator<(const Entry& x) const { return mnKey < x.mnKey; }
+};
+
+// @ 0x00e1e7d0
+void __cdecl insertion_sort_simple(Entry* first, Entry* last)
+{
+    for (Entry* current = first; current != last; ++current) {
+        Entry* end = current;
+        Entry* prev = current;
+        const Entry value(*current);
+        for (--prev; value < *prev; --end, --prev)
+            *end = *prev;
+        *end = value;
+    }
+}
+}  // namespace port_00e1e7d0
 
 // @ 0x00e1e210
 void SearchDlg::setThing(void* p)
