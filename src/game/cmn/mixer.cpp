@@ -166,72 +166,87 @@ int Mixer::ProcessInputPlugIns(VoiceStageData* stages, void* node, Voice* voice)
     }
 }
 
+extern char gBufferNames_01154ca0[3][0x114];      // 0x016eb300
+struct Stage_01154ca0 {
+    void* mpPreProcess;
+    int (__cdecl* mpProcess)(PlugIn* plugIn, Mixer* mixer, bool discontinuity);
+    int mnField08;
+};
+struct VoiceNode_01154ca0 {
+    Voice* mpVoice;
+    int mnField04;
+};
+struct MixerVoice_01154ca0 {
+    float mfAverage;
+    float mHistory[2];               // +0x04
+    int mnSlot;                      // +0x0c
+    char mPad10[8];
+    Stage_01154ca0* mpStages;               // +0x18
+    char mPad1c[0x10];
+    float mfDecayEatenSamples;       // +0x2c
+    char mPad30[0xc];
+    int mnCpuTicks;                  // +0x3c
+    int mnField40;
+    unsigned char mnPlugIns;         // +0x44
+    unsigned char mnDiscontinuity;   // +0x45
+    unsigned char mnInput;           // +0x46
+    char mPad47[3];
+    unsigned char mnExpelled;        // +0x4a
+    char mPad4b;
+    PlugIn* mpPlugIns[1];            // +0x4c
+};
 // @ 0x01154ca0
 int Mixer::Execute(MixerExecuteParams* params)
 {
     mpMixerExecuteParams = params;
-
-    // --- allocate the three source buffers (names live in a parallel table) ---
-    {
-        int n = 3;
-        void** ppBuf = mpSampleBuffer;
-        u8* pNames = (u8*)0x016eb300;   // module name table (address masked)
-        void* pOwner = this;
-        do {
-            *ppBuf = FUN_01143430(0x40, 6, 0x100, pNames, pOwner, mpSystem);
-            ++ppBuf;
-            pOwner = (u8*)pOwner + 0x10000;
-            pNames += 0x114;
-            --n;
-        } while (n != 0);
+    char* name = gBufferNames_01154ca0[0];
+    unsigned char* storage = mBuffer;
+    void** buffer = mpSampleBuffer;
+    for (int i = 0; i < 3; ++i) {
+        *buffer = FUN_01143430(0x40, 6, 0x100, name, storage, mpSystem);
+        ++buffer;
+        storage += 0x10000;
+        name += 0x114;
     }
-
     int status = 0;
-    u32 i = 0;                       // voice index (kept live across the inner code)
-    if (mpMixerExecuteParams->muNumVoices != 0) {
-        do {
-            void* nodes = mpMixerExecuteParams->mpVoiceListNodes;
-            Voice* voice = *(Voice**)((u8*)nodes + i * 8);
-            if (((u8*)voice)[0x4A] == 0) {   // Voice has no member for +0x4a (pad after mExpelReason)
-                VoiceStageData* descs = (VoiceStageData*)voice->mpPlugInLocationDescs;
-                mTotalPitch = kOne;
-                u32 stage;
-                if (voice->mInputPlugInStartPoint == 0xFF) {
-                    stage = 0;
-                    status = 1;
-                } else {
-                    mCurrentMixTime = mpMixerExecuteParams->mfSystemTime;
-                    status = ProcessInputPlugIns(descs, (u8*)nodes + i * 8, voice);
-                    stage = (u32)voice->mInputPlugInStartPoint + 1;
-                }
+    for (int i = 0; i < mpMixerExecuteParams->muNumVoices; ++i) {
+        VoiceNode_01154ca0* const node = (VoiceNode_01154ca0*)mpMixerExecuteParams->mpVoiceListNodes + i;
+        MixerVoice_01154ca0* const voice = (MixerVoice_01154ca0*)node->mpVoice;
+        if (!voice->mnExpelled) {
+            Stage_01154ca0* const stages = voice->mpStages;
+            mTotalPitch = 1.0f;
+            int stage;
+            if (voice->mnInput < 0xff) {
                 mCurrentMixTime = mpMixerExecuteParams->mfSystemTime;
-                if (status == 1) {
-                    while (stage < (u32)voice->mNumPlugIns) {
-                        PlugIn* plug = voice->mpPlugIns[stage];
-                        status = ((s32 (__cdecl*)(PlugIn*, Mixer*, s32))descs[stage].mpProcess)
-                                    (plug, this, (s32)((u32)voice->mDiscontinuityPlugIn < stage));
-                        if (status == 0) {
-                            status = HandleBufferStatusUnavailable(voice, plug, 0x100);
-                            if (status == 0)
-                                break;
-                        } else if (stage == 0) {
-                            voice->mDecayEatenSamples = 0.0f;
-                        }
-                        plug->mCpuTicks = 0;
-                        ++stage;
-                    }
-                    if (status == 1)
-                        voice->mDiscontinuityPlugIn = voice->mNumPlugIns;
-                }
-                rw::audio::core::CpuCycleAverager& avg = voice->mCpuCycleAverager;
-                u32 slot = (u32)avg.mSlotSwitcher;
-                avg.mAverage = avg.mHistory[1] + avg.mHistory[0];
-                voice->mCpuTicks = 0;
-                avg.mHistory[slot] = 0.0f;
-                avg.mSlotSwitcher = (u32)(avg.mSlotSwitcher == 0);
+                status = ProcessInputPlugIns((VoiceStageData*)stages, node, (Voice*)voice);
+                stage = voice->mnInput + 1;
+            } else {
+                stage = 0;
+                status = 1;
             }
-            ++i;
-        } while ((s32)i < (s32)(u32)mpMixerExecuteParams->muNumVoices);
+            mCurrentMixTime = mpMixerExecuteParams->mfSystemTime;
+            if (status == 1) {
+                for (; stage < voice->mnPlugIns; ++stage) {
+                    PlugIn* const plugIn = voice->mpPlugIns[stage];
+                    int (__cdecl* const process)(PlugIn*, Mixer*, bool) = stages[stage].mpProcess;
+                    status = process(plugIn, this, stage > voice->mnDiscontinuity);
+                    if (status == 0) {
+                        status = HandleBufferStatusUnavailable((Voice*)voice, plugIn, 0x100);
+                        if (status == 0)
+                            break;
+                    } else if (stage == 0) {
+                        voice->mfDecayEatenSamples = 0.0f;
+                    }
+                    plugIn->mCpuTicks = 0;
+                }
+                if (status == 1)
+                    voice->mnDiscontinuity = voice->mnPlugIns;
+            }
+            voice->mfAverage = voice->mHistory[1] + voice->mHistory[0];
+            voice->mnCpuTicks = 0;
+            voice->mHistory[voice->mnSlot] = 0.0f;
+            voice->mnSlot = voice->mnSlot == 0;
+        }
     }
     mMixerCpuCycles = 0;
     return status;
