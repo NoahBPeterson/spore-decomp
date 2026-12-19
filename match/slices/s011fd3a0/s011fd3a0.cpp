@@ -936,23 +936,21 @@ void __fastcall ControllerRebuild(void* self)
 int Ctl::InitSimple(u32 size, KeyShape desc, u32 hasData)
 {
     u8* s = (u8*)this;
-    u32 align = 4;
-    if (desc.m_quats != 0) align = 0x10;
-
-    int obj = Alloc(0x38, 1, size, desc, hasData);
+    const u32 align = desc.m_quats != 0 ? 0x10 : 4;
+    const u32 obj = ((CtlLayout*)this)->Alloc(0x38, 1, size, desc, hasData);
     u32 table = (u32)obj + size * 8;
     if (align > 1)
     {
-        u32 m = align - 1;
-        table = (table + m) & ~m;
+        const u32 mask = align - 1;
+        table += mask;
+        table &= ~mask;
     }
-
-    *(u32*)(s + 0x20) = 0;
-    *(u32*)(s + 0x28) = (u32)obj + (u32)s;
-    *(u32*)(s + 4) = (u32)g_15d0968;   // vtable
-    *(u32*)(s + 8) = table + (u32)s;
-    *(u32*)(s + 0x1c) = 0;
+    *(float*)(s + 0x20) = 0.0f;
     *(float*)(s + 0x24) = g_1485720;
+    *(u32*)(s + 0x1c) = 0;
+    *(u8**)(s + 0x28) = s + obj;
+    *(u32*)(s + 4) = (u32)g_15d0968;
+    *(u8**)(s + 8) = s + table;
     *(u32*)(s + 0x2c) = 0;
     *(u32*)(s + 0x30) = 0;
     return (int)s;

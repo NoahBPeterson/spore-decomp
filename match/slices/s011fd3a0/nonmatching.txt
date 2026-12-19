@@ -34,7 +34,6 @@
                 size/align arithmetic are exact, register assignment differs
                 call to ControllerLayout is a direct call (original tail-jmps)
                 differ in registers
-011fe050   99  Ctl::InitSimple: complete; same shape as 011fdc70 with the 0x015d0968 vtable [equiv REFUTED 2026-11-13 (angr, exact call pairing): the source computes something else, fix the logic before codegen levers; differs in call#0 esp]
                 v = k[0] / out[1] = v + r split and the track loop differ
 011fe180  237  Ctl::Advance2: complete; the dt integration, the while(r > len) wrap, the
                 BuildKeys re-entry and both key-pointer walk loops (byte-stride vs
