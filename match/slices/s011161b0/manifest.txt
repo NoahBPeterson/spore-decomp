@@ -1,2 +1,3 @@
 # source  symbol  original VA  [flags override]
 slices/s011161b0/s011161b0.cpp  ?sort@PlaneAndPoints@hkGeomConvexHullBuilder@@QAEXXZ  01116d00  /O2 /MD /Gy /TP /vc71
+slices/s011161b0/s011161b0.cpp  ?getCommonTangent@hkGeomConvexHullBuilder@@SAXAAVhkGeomHull@@0AAUWeightedLine@1@AAVhkVector4@@@Z  01116880  /O2 /MD /Gy /TP /vc71

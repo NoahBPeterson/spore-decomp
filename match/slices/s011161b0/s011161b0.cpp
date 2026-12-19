@@ -268,16 +268,30 @@ void hkGeomConvexHullBuilder::getPlaneEquationZaxis(const hkVector4& p0, const h
 	plane.w = (float)(inv2 * kZero);
 }
 
+static __forceinline void Subtract(hkVector4& out, const hkVector4& a, const hkVector4& b)
+{
+	const float x = a.x - b.x, y = a.y - b.y, z = a.z - b.z;
+	out.x = x;
+	out.y = y;
+	out.z = z;
+}
+static __forceinline float Dot(const hkVector4& a, const hkVector4& b)
+{
+	float t = a.z * b.z;
+	t += a.x * b.x;
+	t += a.y * b.y;
+	return t;
+}
 // @ 0x01116880
 void hkGeomConvexHullBuilder::getCommonTangent(hkGeomHull& hullA, hkGeomHull& hullB, WeightedLine& line, hkVector4& normal)
 {
+	const hkVector4* vertices = hullA.m_vertices;
 	line.m_edgeA = hullA.m_edges.m_data;
 	line.m_edgeB = hullB.m_edges.m_data;
 	line.m_lastLine = 0;
-	line.m_weight = kZero;
+	line.m_weight = 0.0f;
 	line.m_lastVertex = -1;
 
-	const hkVector4* vertices = hullA.m_vertices;
 	const hkVector4* a = &vertices[line.m_edgeA->m_vertex];
 	const hkVector4* b = &vertices[line.m_edgeB->m_vertex];
 	getPlaneEquationZaxis(*a, *b, normal);
@@ -285,29 +299,35 @@ void hkGeomConvexHullBuilder::getCommonTangent(hkGeomHull& hullA, hkGeomHull& hu
 	const int maxIter = (hullA.m_edges.getSize() + hullB.m_edges.getSize()) * 2;
 	for (int iter = 0; iter < maxIter; iter++)
 	{
-		bool changed = false;
+		hkBool changed = false;
 
 		for (int i = hullA.m_edges.getSize() - 1; i >= 0; i--)
 		{
-			const hkVector4* p = &vertices[hullA.m_edges[i].m_vertex];
-			if (1e-7f < normal.z * (p->z - a->z) + normal.x * (p->x - a->x) + normal.y * (p->y - a->y))
+			hkGeomEdge* edge = &hullA.m_edges[i];
+			const hkVector4* p = &vertices[edge->m_vertex];
+			hkVector4 difference;
+			Subtract(difference, *p, *a);
+			if (Dot(normal, difference) > 1e-7f)
 			{
-				line.m_edgeA = &hullA.m_edges[i];
-				getPlaneEquationZaxis(*p, *b, normal);
-				changed = true;
+				line.m_edgeA = edge;
 				a = p;
+				getPlaneEquationZaxis(*a, *b, normal);
+				changed = true;
 			}
 		}
 
 		for (int i = hullB.m_edges.getSize() - 1; i >= 0; i--)
 		{
-			const hkVector4* p = &vertices[hullB.m_edges[i].m_vertex];
-			if (1e-7f < normal.z * (p->z - b->z) + normal.x * (p->x - b->x) + normal.y * (p->y - b->y))
+			hkGeomEdge* edge = &hullB.m_edges[i];
+			const hkVector4* p = &vertices[edge->m_vertex];
+			hkVector4 difference;
+			Subtract(difference, *p, *b);
+			if (Dot(normal, difference) > 1e-7f)
 			{
-				line.m_edgeB = &hullB.m_edges[i];
-				getPlaneEquationZaxis(*a, *p, normal);
-				changed = true;
+				line.m_edgeB = edge;
 				b = p;
+				getPlaneEquationZaxis(*a, *b, normal);
+				changed = true;
 			}
 		}
 
