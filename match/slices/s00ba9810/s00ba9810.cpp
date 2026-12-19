@@ -132,36 +132,6 @@ cIntVectorElement** CopyIntVectorRange(cIntVectorElement** ppIter, const cIntVec
     return ppIter;
 }
 
-// ---- 0x00ba9960 ------------------------------------------------------------
-// default-construct nCount 0x14-byte elements, each copied from *pSource
-// @ 0x00ba9960
-void ConstructIntVectorRange(cIntVectorElement* pDest, uint32_t nCount,
-                             const cIntVectorElement* pSource)
-{
-    if (nCount <= 0) return;
-    do {
-        if (pDest) {
-            int nCount2 = (int)((char*)pSource->mVector.mpEnd - (char*)pSource->mVector.mpBegin) >> 2;
-            int* pData;
-            if (nCount2 != 0) {
-                pData = (int*)operator_new((uint32_t)(nCount2 * 4), gSimulatorName, 0, 0,
-                                           gAllocatorFile, 0xd1);
-            } else {
-                pData = 0;
-            }
-            int* pNewEnd;
-            pDest->mVector.mpBegin = pData;
-            pDest->mVector.mpEnd = pData;
-            pDest->mVector.mpCapacityEnd = pData + nCount2;
-            FUN_00829110(&pNewEnd, pSource->mVector.mpBegin, pSource->mVector.mpEnd, pData,
-                         pSource);
-            pDest->mVector.mpEnd = pNewEnd;
-        }
-        --nCount;
-        pDest = (cIntVectorElement*)((char*)pDest + 0x14);
-    } while (nCount > 0);
-}
-
 // ---- wide-string / IO externals -------------------------------------------
 struct cWideString {
     wchar_t16* mpBegin;                                                 // +0x00
@@ -662,3 +632,54 @@ V3_baa810* __cdecl FUN_00baa810(V3_baa810* first, V3_baa810* last, V3_baa810 piv
 }
 }
 }  // namespace port_00baa810
+
+// ---------------------------------------------------------------------------
+// 0x00ba9960: the same code as 0x00ba9960, for the type used here.
+// ---------------------------------------------------------------------------
+inline void* operator new(unsigned int, void* p) { return p; }
+namespace port_00ba9960 {
+void* __cdecl Allocate(unsigned nSize, const char* pName, int nFlags, unsigned nDebugFlags, const char* pFile, int nLine); // 0x00f473a0
+extern const char kAllocatorName[];
+extern const char kAllocatorFile[];                                 // 0x013ebb38
+inline void* operator new(unsigned, void* p) { return p; }
+struct Item;
+typedef Item* ItemPtr;
+template <typename T>
+struct GenericIterator {
+    T mIterator;
+    explicit GenericIterator(T p) : mIterator(p) {}
+};
+struct Tag { Tag() {} };
+GenericIterator<ItemPtr*> __cdecl uninitialized_copy_impl(GenericIterator<const ItemPtr*> first, GenericIterator<const ItemPtr*> last, GenericIterator<ItemPtr*> result, Tag); // 0x00829110
+static inline ItemPtr* uninitialized_copy(ItemPtr* first, ItemPtr* last, ItemPtr* result)
+{
+    const GenericIterator<ItemPtr*> i(uninitialized_copy_impl(GenericIterator<const ItemPtr*>(first), GenericIterator<const ItemPtr*>(last), GenericIterator<ItemPtr*>(result), Tag()));
+    return i.mIterator;
+}
+struct ItemVectorBase {
+    ItemPtr* mpBegin;
+    ItemPtr* mpEnd;
+    ItemPtr* mpCapacity;
+    int      mnAllocator[2];
+    ItemVectorBase(unsigned n)
+    {
+        mpBegin = DoAllocate(n);
+        mpEnd = mpBegin;
+        mpCapacity = mpBegin + n;
+    }
+    static ItemPtr* DoAllocate(unsigned n) { return n ? (ItemPtr*)Allocate(n * sizeof(ItemPtr), kAllocatorName, 0, 0, kAllocatorFile, 0xd1) : 0; }
+};
+// eastl::vector
+struct ItemVector : ItemVectorBase {
+    unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
+    ItemVector(const ItemVector& x) : ItemVectorBase(x.size()) { mpEnd = uninitialized_copy(x.mpBegin, x.mpEnd, mpBegin); }
+};
+
+// @ 0x00ba9960
+void __cdecl uninitialized_fill_n(ItemVector* first, unsigned n, const ItemVector& value)
+{
+    ItemVector* current = first;
+    for (; n > 0; --n, ++current)
+        new ((void*)current) ItemVector(value);
+}
+}  // namespace port_00ba9960
