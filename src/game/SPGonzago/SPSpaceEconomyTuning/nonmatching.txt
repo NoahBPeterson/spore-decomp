@@ -1,5 +1,4 @@
 # va  diff-bytes  reason   (flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast)
-01030650 0 CALC_ATTACK_REQUEST_COST: frame: everything but the frame matches. The first argument is copied to the helper as a
   bit pattern (`mov edx,[esp+0x18]; push edx`), so the cost function's parameter and GetTurretAndBuildingCounts' first
   parameter are ints (placeBits), not floats: with `float place` cl goes through fld/fstp for the push. What is left is
   the frame: retail reserves 0x14 and gives each of the three property lookups its own `Prop*` stack slot

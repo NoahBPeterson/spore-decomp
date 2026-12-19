@@ -356,20 +356,31 @@ uint32_t nSPSkinner::cRTTBuffer_s0052_88f0::ClampAndStream(uint32_t requested)
 }
 
 // @ 0x005295b0
+struct QuadPos_s005295b0 {                     // a corner's 2D position, read by index
+    float x, y;
+    const float& operator[](int i) const { return (&x)[i]; }
+};
+struct QuadUV_s005295b0 { float u, v; };
+struct QuadColor_s005295b0 { float r, g, b; };
+struct VertexPos_s005295b0 {
+    float x, y, z;
+    VertexPos_s005295b0() {}
+    VertexPos_s005295b0(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
+};
+extern "C" void* __cdecl memcpy(void* dst, const void* src, unsigned int size);
+#pragma intrinsic(memcpy)
+// @ 0x005295b0
 void cQuadWriter::EmitVertex4(uint32_t* a, uint32_t* b, uint32_t* c, uint32_t d)
 {
-    uint32_t* p = g_dec10;
-    p[0] = a[0]; p[1] = a[1]; p[2] = 0;
-    g_dec10 = p + 3;
-    p = g_dec10;
-    p[0] = b[0]; p[1] = b[1];
-    g_dec10 = p + 2;
-    p = g_dec10;
-    p[0] = c[0]; p[1] = c[1]; p[2] = c[2];
-    g_dec10 = p + 3;
-    p = g_dec10;
-    p[0] = d;
-    g_dec10 = p + 1;
+    VertexPos_s005295b0 pos((*(QuadPos_s005295b0*)a)[0], (*(QuadPos_s005295b0*)a)[1], 0.0f);
+    *(VertexPos_s005295b0*)g_dec10 = pos;
+    g_dec10 += 3;
+    memcpy(g_dec10, b, 8);
+    g_dec10 += 2;
+    *(QuadColor_s005295b0*)g_dec10 = *(QuadColor_s005295b0*)c;
+    g_dec10 += 3;
+    *g_dec10 = d;
+    g_dec10 += 1;
 }
 
 // @ 0x00529690

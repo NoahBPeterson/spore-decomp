@@ -11,3 +11,4 @@
 ../src/game/SPGonzago/SPSpaceEconomyTuning.cpp  ?GetPeaceGoodOfferDelta@cSPSpaceEconomyTuning@@QAEHPAVcEmpire@SP@@@Z  01030aa0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSpaceEconomyTuning.cpp  ?Init@EconomyTuning@@QAEXXZ  01030b10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSpaceEconomyTuning.cpp  _f010307a0  010307a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPSpaceEconomyTuning.cpp  ?CalcAttackRequestCost@cSPSpaceEconomyTuning@@QAEHH@Z  01030650  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

@@ -2,6 +2,7 @@
 // Flags: /O2 /MD /Gy /EHsc /GS- /TP /arch:SSE /fp:fast /Isrc/game/include
 
 #include "../s0067cf20/IShaderDevice.h"
+#include <intrin.h>
 
 struct ConstBlock {
     char mPad0;
@@ -30,6 +31,7 @@ void __cdecl FUN_0077e320(unsigned start, int count, int bVertex)
     int have = 0;
     if (blk) {
         have = blk->mCount;
+        _ReadWriteBarrier();
         IShaderDevice* dev = g_16f89d0;
         if (count <= have) {
             if (bVertex)

@@ -194,18 +194,18 @@ int cSPSpaceEconomyTuning::CalcAttackRequestCost(int placeBits)
 
     float turretMul = DAT_01485720;
     cPropertyList* pl = mPropList;
+    EA::Variant const* propT;
     if (pl) {
-        EA::Variant const* prop;
-        if (pl->GetProperty(0x5d4db2b, &prop) && prop->mTypeId == 0xd)
-            turretMul = *prop->GetFloat();
+        if (pl->GetProperty(0x5d4db2b, &propT) && propT->mTypeId == 0xd)
+            turretMul = *propT->GetFloat();
     }
 
     float buildingMul = DAT_01485720;
     pl = mPropList;
+    EA::Variant const* propB;
     if (pl) {
-        EA::Variant const* prop;
-        if (pl->GetProperty(0x5d4db30, &prop) && prop->mTypeId == 0xd)
-            buildingMul = *prop->GetFloat();
+        if (pl->GetProperty(0x5d4db30, &propB) && propB->mTypeId == 0xd)
+            buildingMul = *propB->GetFloat();
     }
 
     int base = (int)(((float)buildings * buildingMul + (float)turrets * turretMul) * g_0_04);
@@ -213,9 +213,9 @@ int cSPSpaceEconomyTuning::CalcAttackRequestCost(int placeBits)
     float add = DAT_01485720;
     pl = mPropList;
     if (pl) {
-        EA::Variant const* prop;
-        if (pl->GetProperty(0x5d64754, &prop) && prop->mTypeId == 0xd)
-            add = *prop->GetFloat();
+        EA::Variant const* propA;
+        if (pl->GetProperty(0x5d64754, &propA) && propA->mTypeId == 0xd)
+            add = *propA->GetFloat();
     }
     return base * 0x19 + (int)add;
 }

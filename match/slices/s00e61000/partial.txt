@@ -1,3 +1,3 @@
 # va  reason
-00e61b90 effect-with-facing: virtual slot indices and cSPTransform field writes reconstructed from Ghidra, not verified
+00e61b90  55  regalloc: retail reads eax (a pointer to the position, kept in edi) and edx (a pointer to the effect id) at entry and takes two more arguments on the stack, with ret and no stack cleanup of its own: a static function that cl gave a register convention (docs/matching.md 7), not __cdecl(int, int). The lifted body reads fs:[0xef0] where retail uses eax and leaves the edx argument uninitialised, so it cannot match as written; it needs a static definition with four parameters and a same-file caller before the body is worth tuning. Not attempted in this batch
 00e61d90 register-arg (eax self + stack) lookup helper reconstructed from Ghidra; argument provenance guessed

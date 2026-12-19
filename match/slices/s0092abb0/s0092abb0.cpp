@@ -291,34 +291,34 @@ bool SetClipboardText(Clipboard* clipboard, const wchar_t* s, int len);
 
 long __stdcall FUN_0092ae80(HWND hwnd, UINT msg, unsigned wp, long lp) {
     Win32Clipboard* w = (Win32Clipboard*)GetWindowLongA(hwnd, -0x15);
-    if (w == 0 || !w->mbEnabled)
-        return DefWindowProcA(hwnd, msg, wp, lp);
-    if (msg == 0x30d) {  // WM_CHANGECBCHAIN
-        HWND next = w->mNextHWND;
-        if ((HWND)(size_t)wp == next) {
-            w->mNextHWND = (HWND)(size_t)lp;
+    if (w != 0 && w->mbEnabled) {
+        if (msg == 0x30d) {  // WM_CHANGECBCHAIN
+            HWND next = w->mNextHWND;
+            if ((HWND)(size_t)wp == next) {
+                w->mNextHWND = (HWND)(size_t)lp;
+                return 0;
+            }
+            if (next != 0)
+                SendMessageA(next, 0x30d, wp, lp);
             return 0;
         }
-        if (next != 0)
-            SendMessageA(next, 0x30d, wp, lp);
-        return 0;
-    }
-    if (msg == 0x308) {  // WM_DRAWCLIPBOARD
-        WString local;
-        if (w->mpPrimary != 0) {
-            if (w->WindowProcedure(&local)) {
-                ++w->mnGettingText;
-                int len = (int)(local.mpEnd - local.mpBegin);
-                typedef bool (__cdecl *SetClipboardText4)(Clipboard*, const wchar_t*, int, bool);
-                ((SetClipboardText4)SetClipboardText)(w->mpPrimary, local.mpBegin, len, true);
-                --w->mnGettingText;
+        if (msg == 0x308) {  // WM_DRAWCLIPBOARD
+            WString local;
+            if (w->mpPrimary != 0) {
+                if (w->WindowProcedure(&local)) {
+                    ++w->mnGettingText;
+                    int len = (int)(local.mpEnd - local.mpBegin);
+                    typedef bool (__cdecl *SetClipboardText4)(Clipboard*, const wchar_t*, int, bool);
+                    ((SetClipboardText4)SetClipboardText)(w->mpPrimary, local.mpBegin, len, true);
+                    --w->mnGettingText;
+                }
             }
+            if (w->mNextHWND != 0)
+                SendMessageA(w->mNextHWND, 0x308, wp, lp);
+            if (((int)((char*)local.mpCapacity - (char*)local.mpBegin) & -2) > 2 && local.mpBegin)
+                operator_delete__(local.mpBegin);
+            return 0;
         }
-        if (w->mNextHWND != 0)
-            SendMessageA(w->mNextHWND, 0x308, wp, lp);
-        if (((((char*)local.mpCapacity - (char*)local.mpBegin) & 0xfffffffe) > 2) && local.mpBegin)
-            operator_delete__(local.mpBegin);
-        return 0;
     }
     return DefWindowProcA(hwnd, msg, wp, lp);
 }
