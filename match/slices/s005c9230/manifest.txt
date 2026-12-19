@@ -3,3 +3,4 @@ slices/s005c9230/s005c9230.cpp  ?SetWindowFlag@cUIMissionCard@@QAEXH@Z  005c9810
 slices/s005c9230/s005c9230.cpp  ?GetCurrent@cUIMissionCard@@QAEPAVcFeedCategory@@XZ  005c9830  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s005c9230/s005c9230.cpp  ??0cUIMissionCard@@QAE@XZ  005c9c70  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s005c9230/s005c9230.cpp  ??1cUIMissionCard@@UAE@XZ  005c9d10  /O2 /MD /Gy /TP /arch:SSE /fp:fast
+slices/s005c9230/s005c9230.cpp  ?DoMessage@MissionCard@port_005c9dd0@@QAE_NHPAUUIMessage@2@@Z  005c9dd0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
