@@ -4874,6 +4874,7 @@ void* __fastcall FUN_00c6f660(void* self, void* /*edx*/)
   char* p = (char*)self;
   void* result = 0;
   if (*(void**)(p + 0x7c) != 0) {
+    _ReadWriteBarrier();
     if (*(void**)(p + 0x7c) != 0) {
       void* obj = *(void**)(p + 0x7c);
       char* gd = (char*)((void*(__thiscall*)(void*, u32))(*(void***)obj)[0xc / 4])(
@@ -4883,14 +4884,17 @@ void* __fastcall FUN_00c6f660(void* self, void* /*edx*/)
         u32* q = (u32*)((void*(__thiscall*)(void*))(*(void***)gd)[0xac / 4])(gd);
         if (q != 0) {
           q[1] |= 1u;
-          ((void(__thiscall*)(void*, int))(*(void***)q)[0x16c / 4])(q, 1);
+          _ReadWriteBarrier();
+          void* owner = *(void**)q;
+          ((void(__thiscall*)(void*, u32*, int))(*(void***)owner)[0x16c / 4])(owner, q, 1);
         }
       }
     }
     result = *(void**)(p + 0x7c);
+    void* old = *(void**)(p + 0x7c);
     *(u32*)(p + 0x7c) = 0;
-    if (result != 0) {
-      ((void(__thiscall*)(void*))(*(void***)result)[4 / 4])(result);
+    if (old != 0) {
+      ((void(__thiscall*)(void*))(*(void***)old)[4 / 4])(old);
     }
     *(u32*)(p + 0x10) = 0;
   }

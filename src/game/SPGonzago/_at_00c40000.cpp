@@ -930,32 +930,21 @@ void* __fastcall FUN_00c4def0(void* ecx_this, void* edx)
 void __fastcall FUN_00c4e0f0(void* ecx_this, void* edx, u32 msg, void* arg)
 {
     SP::cMission* self = (SP::cMission*)ecx_this;
-    bool runTail = false;
-    if (msg < 0x248976bu) {
-        if (msg == 0x248976au) {
-            runTail = true;
-        } else if (msg == 0x248975fu) {
-            if (self->mField44 != 0x398aca5eu) { ((SP::ThisStubs*)ecx_this)->HandleMessage(msg, arg); return; }
-            if (self->mField1bc == 0)
-                ((cSPMission_s00c4_5860*)((char*)ecx_this - 0x34))->RemoveToolVector194();
-            runTail = true;
-        } else if (msg == 0x2489766u) {
-            runTail = true;
-        } else {
-            ((SP::ThisStubs*)ecx_this)->HandleMessage(msg, arg);
-            return;
-        }
-    } else if (msg == 0x490d429u) {
-        runTail = true;
-    } else {
-        ((SP::ThisStubs*)ecx_this)->HandleMessage(msg, arg);
-        return;
+    switch (msg) {
+    case 0x248975f:
+        if (self->mField44 != 0x398aca5e)
+            break;
+        if (!self->mField1bc)
+            ((cSPMission_s00c4_5860*)((char*)self - 0x34))->RemoveToolVector194();
+        // Fall through to refresh after removing the tools.
+    case 0x2489766:
+    case 0x248976a:
+    case 0x490d429:
+        if (self->mField44 == 0x398aca5e && !self->mField1bc)
+            ((cSPMission_s00c4_7a10*)((char*)self - 0x34))->TriggerUIUpdate();
+        break;
     }
-    if (runTail) {
-        if (self->mField44 == 0x398aca5eu && self->mField1bc == 0)
-            ((cSPMission_s00c4_7a10*)((char*)ecx_this - 0x34))->TriggerUIUpdate();
-    }
-    ((SP::ThisStubs*)ecx_this)->HandleMessage(msg, arg);
+    ((SP::ThisStubs*)self)->HandleMessage(msg, arg);
 }
 
 struct cNoun_s00c4_e280 {

@@ -86,7 +86,7 @@ struct StarRefNoArgStub {
     void* FUN_00ce6950();                              // 0x00ce6950 GetCommContext
 };
 struct RelMgrStub {
-    float FUN_00d00a10(int a, int b, int c);           // 0x00d00a10 ret 0xc
+    double FUN_00d00a10(int a, int b, int c);           // 0x00d00a10 ret 0xc
 };
 struct TuningStub {
     void FUN_00cfe7a0(int a, int v);                   // 0x00cfe7a0 ret 8
@@ -2013,19 +2013,14 @@ float CStub::FUN_00bf0640(CivObject* object)
     int id = (**(int(__thiscall**)(CivObject*))(*(void***)object + 0x4c / 4))(object);
     if (id == -1) return 0.0f;
 
-    int mine = (**(int(__thiscall**)(CStub*, int))(*(void***)this + 0x4c / 4))(this, 1);
-    int theirs = (**(int(__thiscall**)(CivObject*, int))(*(void***)object + 0x4c / 4))(object, mine);
-    void* rel = SP::RelationshipManager();
-    float v = ((RelMgrStub*)rel)->FUN_00d00a10(theirs, mine, 1);
-    float w = v * 100.0f + g_146935c;
-    float base;
-    if (w > 0.0f) {
-        base = w;
-    } else {
-        base = 0.0f;
-    }
-    float t = ((PhaseRatioStub*)(size_t)object)->FUN_00bfdea0();
-    return (t + g_1485720) * g_1471064 * base;
+    double v = ((RelMgrStub*)SP::RelationshipManager())->FUN_00d00a10(
+        (**(int(__thiscall**)(CivObject*))(*(void***)object + 0x4c / 4))(object),
+        (**(int(__thiscall**)(CStub*))(*(void***)this + 0x4c / 4))(this), 1);
+    float w = (float)(v * g_13ec4d0 + g_146935c);
+    float zero = 0.0f;
+    const float& base = w > zero ? w : zero;
+    float t = ((PhaseRatioStub*)object)->FUN_00bfdea0();
+    return (float)(((double)t + g_1485720) * g_1471064 * base);
 }
 
 // @ 0x00bf06d0

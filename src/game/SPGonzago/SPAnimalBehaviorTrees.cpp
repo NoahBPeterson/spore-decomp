@@ -9561,23 +9561,25 @@ float __cdecl FUN_00d7ddd0(cCreatureBase_s00d7_d370* pCreature)
 
 // @ 0x00d7df00
 namespace SP {
-float __cdecl IsTouchingHolder(cCreatureBase_s00d7_d370* pCreature, int* pContext)
+struct StimulusTarget_00d7df00 {
+    void* data;
+    void* target;
+    void FUN_00d997e0();
+};
+float __cdecl FUN_00d7df00(cCreatureBase_s00d7_d370* creature, int, int, int,
+                            StimulusTarget_00d7df00* output, bool* active)
 {
-    if (!pCreature || pCreature->mbDead)
+    ((::cCreatureBase*)NounManager_s00d7_c3e0()->GetAvatar())->ApplyCombatTarget();
+    void* stimulus = (void*)((cCreatureBase_s00d7_d370*)((char*)creature->mpLocomotive + 8))->PlayIdleAnimation(0x400, 0);
+    cCreatureBase_s00d7_d370* animal = stimulus ? (cCreatureBase_s00d7_d370*)FUN_00d99980(stimulus) : 0;
+    if (!animal || animal->mbDead || !FUN_00d7d160((::cCreatureBase*)creature))
         return 0.0f;
-    cCreatureBase_s00d7_d370* pHolder = pCreature->mpHolder;
-    if (!pHolder || pHolder == pCreature)
-        return 0.0f;
-
-    Vector3* pSelf = pCreature->mLocation.v2c();
-    Vector3* pOther = pHolder->mLocation.v2c();
-    float dx = pSelf->x - pOther->x;
-    float dy = pSelf->y - pOther->y;
-    float dz = pSelf->z - pOther->z;
-    float radius = pCreature->mLocation.v74() + pHolder->mLocation.v74();
-    if (dx * dx + dy * dy + dz * dz < radius * radius)
-        return 1.0f;
-    return 0.0f;
+    if (output)
+        output->FUN_00d997e0();
+    *active = true;
+    void* __restrict target = &((CB*)animal)->mStim5a8;
+    output->target = target;
+    return 1.0f;
 }
 }  // namespace SP
 

@@ -36,3 +36,4 @@
 ../src/game/SPGonzago/_at_00b80000.cpp  ?assignSlow@PtrVec@@QAEPAU1@ABU1@@Z  00b8ef40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00b80000.cpp  ??$WriteTypedValue@U?$ValueType@C@ContainerWriter@@@ContainerWriter@@YA_NPAUWriter@0@PBDPBCPB_W@Z  00b8e590  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00b80000.cpp  ?FUN_00b8f7f0@S@@QAEXPAPAX@Z  00b8f7f0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/_at_00b80000.cpp  ?FUN_00b8dd60@cPlanetModel_s00b8_d190@@QAEPAUcKey3@@PAU2@@Z  00b8dd60  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

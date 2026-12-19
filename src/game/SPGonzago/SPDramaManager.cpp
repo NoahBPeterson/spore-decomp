@@ -3398,21 +3398,20 @@ void SP::cMeteorStrikeEvent_s00d5_0380::FUN_00d50a40()
 // @ 0x00d50b80
 u8 SP::cMeteorStrikeEvent_s00d5_0380::FUN_00d50b80()
 {
-    float v;
-    Property_s00d5_0380* p = 0;
-    if (m_pPropList40 == 0 || !m_pPropList40->FindProperty(0x81a3ccd6, &p)) {
+    union { float v; Property_s00d5_0380* p; } value;
+    Property_s00d5_0380*& p = value.p;
+    float& v = value.v;
+    cPropertyList_s00d5_0380* list = m_pPropList40;
+    if (!list || !list->FindProperty(0x81a3ccd6, &p)) {
         v = kF_13ebc4c;
     } else {
         u16 t = p->m_type12;
-        if (t == 13 || t == 16) {
-            if ((p->m_flags10 & 0x30) == 0) {
-                v = *(float*)p;
-            } else {
-                v = *p->mpData;
-            }
-        } else {
-            v = kF_15d9c6c;
-        }
+        const float* data;
+        if (t == 13 || t == 16)
+            data = (p->m_flags10 & 0x30) ? p->mpData : (t ? (float*)p : 0);
+        else
+            data = &kF_15d9c6c;
+        v = *data;
     }
 
     u32 key = 0x5f11011;

@@ -1377,9 +1377,11 @@ int cCivilization::SuperweaponOnCooldown(int w)
 // @ 0x00bf17f0
 float cCivilization::GetSuperweaponCooldown(int w)
 {
-    if (!SuperweaponOnCooldown(w)) return 0.0f;
-    float elapsed = (float)(mSuperweaponCooldown + w)->GetElapsedTime();
-    float total = (float)((SP::cSPSpaceToolData_s0104_bcc0*)mpField470[w])->FUN_0104bde0();
+    if (!(unsigned char)SuperweaponOnCooldown(w)) return 0.0f;
+    SPTimer* timer = mSuperweaponCooldown + w;
+    SP::cSPSpaceToolData_s0104_bcc0* data = (SP::cSPSpaceToolData_s0104_bcc0*)mpField470[w];
+    float elapsed = (float)timer->GetElapsedTime();
+    float total = (float)data->FUN_0104bde0();
     return elapsed / total;
 }
 

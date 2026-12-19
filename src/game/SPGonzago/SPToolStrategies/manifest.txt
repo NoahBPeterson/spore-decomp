@@ -1,5 +1,6 @@
 # source  symbol  va  flags
 ../src/game/SPGonzago/SPToolStrategies.cpp  ?GetMouseRay@@YGXPAUVec3@@@Z  01052f90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPToolStrategies.cpp  ?ShowScanEventLog@@YAXHHHHH@Z  010531b0  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPToolStrategies.cpp  ?AdjustCost@cSPEnergyRepairToolStrategy@@QAEHH@Z  01053590  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPToolStrategies.cpp  ?AdjustCostPercent@cSPEnergyRepairToolStrategy@@QAEHH@Z  010535e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPToolStrategies.cpp  ?StopTool@cSPToolStrategy@@QAE_NPAVcSPToolStrategy_s0105_6160@@@Z  01053650  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

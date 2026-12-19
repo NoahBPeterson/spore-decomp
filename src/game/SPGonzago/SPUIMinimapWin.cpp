@@ -670,8 +670,8 @@ struct XForm {                      // PartTransform: flags, change counter, pos
     Matrix3 m;                      // +0x14
     void SetPos(const Vector3& p) {
         const int* src = (const int*)&p;
-        int y = src[1];
         int x = src[0];
+        int y = src[1];
         int z = src[2];
         flags |= 4;
         rev++;

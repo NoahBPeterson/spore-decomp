@@ -1,1 +1,2 @@
 # source  symbol  va  flags   (proved equivalent, not byte-exact: tools/contrib/prove.py)
+../src/game/SPGonzago/SPAudioPlayerCityMusic.cpp  ?ResetUndoBuffer@cPlayerCityMusic_s00eb_0ea0@@QAEXXZ  00eb10d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
