@@ -18,7 +18,7 @@ public:
 
 // @ 0x01133a80  
 
-// @ 0x01133ad0  
+// @ 0x01133ad0  (source in src/game/cmn/collection.cpp)
 
 // @ 0x01133b60  get first used node
 
