@@ -1761,12 +1761,9 @@ static __declspec(noinline) void BlendStyleWeights(float* dst, int n, const floa
 // @ 0x009ce560
 void __cdecl RenormStyleWeights(float* e, int n)
 {
-    float s = 1.0f;
-    if (n > 1) {
-        for (int i = 1; i < n; ++i)
-            s = s - e[i];
-    }
-    e[0] = s;
+    e[0] = 1.0f;
+    for (int i = 1; i < n; ++i)
+        e[0] -= e[i];
 }
 
 // 0x009ce5e0: not byte-exact; the byte-exact version is the lifted one in match/slices/s009ce5e0/s009ce5e0.cpp

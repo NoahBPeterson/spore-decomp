@@ -46,3 +46,4 @@
 ../src/game/SPCreatureAnim/gait_dynamics.cpp  ?Bias@@YAMMM@Z  009cdb20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/gait_dynamics.cpp  ?ComputeFootBounds@HostBC@nSPCreatureAnim@@QAEXPAM00000@Z  009cfdc0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/gait_dynamics.cpp  ?SortElems@@YAXPAUTElem@nSPCreatureAnim@@0UCmpObj@2@@Z  009d7b20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/gait_dynamics.cpp  ?RenormStyleWeights@@YAXPAMH@Z  009ce560  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
