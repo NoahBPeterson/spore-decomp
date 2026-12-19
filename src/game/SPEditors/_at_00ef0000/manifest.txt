@@ -158,3 +158,4 @@
 ../src/game/SPEditors/_at_00ef0000.cpp  ??1cScenarioTutorials@@UAE@XZ  00ef9180  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPEditors/_at_00ef0000.cpp  ?ScenarioTutorials_BuildChecklist@@YAXXZ  00eff790  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/_at_00ef0000.cpp  ?FUN_00ef2c70@@YAXI@Z  00ef2c70  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/_at_00ef0000.cpp  ?FUN_00ef73c0@@YAXXZ  00ef73c0  /O2 /MD /Gy /TP /Isrc/game/include

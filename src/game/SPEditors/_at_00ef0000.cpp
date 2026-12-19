@@ -6976,47 +6976,71 @@ int __stdcall FUN_00ef7330(int k)
     return ((k != 0x3a) - 1) & 2;
 }
 
+struct Vector3_00ef73c0 {
+    float x, y, z;
+    Vector3_00ef73c0(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
+};
+struct Placement_00ef73c0 {
+    virtual void Slot00();
+};
+struct Property_00ef73c0 {
+    char mPad00[0x12];
+    short mnType;            // +0x12
+    const bool* GetBool() const;   // 0x0041e920
+};
+struct PropertyList_00ef73c0 {
+    virtual void Slot00();
+    virtual void Slot04();
+    virtual void Slot08();
+    virtual void Slot0c();
+    virtual void Slot10();
+    virtual void Slot14();
+    virtual void Slot18();
+    virtual void Slot1c();
+    virtual void Slot20();
+    virtual bool GetProperty(unsigned int id, const Property_00ef73c0*& property);   // +0x24
+};
+struct ConfigManager_00ef73c0 {
+    virtual void Slot00();
+    virtual void Slot04();
+    virtual void Slot08();
+    virtual void Slot0c();
+    virtual void Slot10();
+    virtual void Slot14();
+    virtual void Slot18();
+    virtual void Slot1c();
+    virtual void Slot20();
+    virtual void Slot24();
+    virtual void Slot28();
+    virtual void Slot2c();
+    virtual int GetValue(unsigned int id);   // +0x30
+};
+struct TimeManager_00ef73c0 {
+    void SetSpeed(unsigned int id);   // 0x00b32220
+};
+struct CursorManager_00ef73c0 {
+    void Place(Vector3_00ef73c0 position, Placement_00ef73c0* placement, int field, float x, float y, float z, int first, int second);   // 0x0067aaf0
+};
+extern const Vector3_00ef73c0 gPositions_00ef73c0[4];   // 0x015ad21c
 // @ 0x00ef73c0
 void __cdecl FUN_00ef73c0()
 {
-    if ((g_16c7b84 & 1) == 0) {
-        g_16c7b84 |= 1;
-        *(void**)g_16c7b80 = &gVtbl_E;
-    }
-    int mode = g_16c7aa4->mFieldD0;
-    void* prefs = gAppPreferences;
-    bool bIsSingle = (mode == 1 || mode == 2);
-    bool bConfig = false;
-    {
-        void* cm = SP_ConfigManager_s00ef_6db0();
-        bConfig = ((FN1_pi)((*(void***)cm)[0xc]))(cm, 0x4ea96cb) != 0;
-    }
-    char bKey = 0;
-    if (prefs != 0) {
-        char aux[0xc];
-        if ((char)((FN2_ipr)((*(void***)prefs)[9]))(prefs, 0x7be69ad, aux) != 0) {
-            void* prop = *(void**)aux;
-            if (*(short*)((char*)prop + 0x12) == 1) {
-                bKey = *((IProp*)prop)->GetBool();
-            }
-        }
-    }
-    if (bIsSingle && bConfig && bKey == 0) {
-        void* gt = SP_GameTimeManager();
-        ((FN1_i)((*(void***)gt)[0x10]))(gt, 0x4bf38a7);
-        // four oriented marker units: position row from the 4x3 table, bookend column
-        // (-1,-1,0), and for the last one the placement object instead of the bookend
-        typedef void  (__thiscall *FN_MatInit)(void*, Vector3, void*, int, Vector3, int, int);
-        const float kNegOne = *(float*)0x013eb1bc;      // -1.0f
-        for (int i = 0; i < 4; ++i) {
-            const Vector3 pos = *(const Vector3*)(0x015ad21c + i * 0xc);
-            const Vector3 dir = { kNegOne, kNegOne, 0.0f };
-            void* obj;
-            if (i == 3) obj = (void*)g_16c7b80;
-            else        obj = (void*)0;
-            void* base = CursorManager_0067caf0();
-            ((FN_MatInit)FUN_0067aaf0)(base, pos, obj, 0, dir, 0, 0);
-        }
+    static Placement_00ef73c0 sPlacement;
+    PropertyList_00ef73c0* const preferences = (PropertyList_00ef73c0*)gAppPreferences;
+    const int mode = g_16c7aa4->mFieldD0;
+    const bool active = mode == 1 || mode == 2;
+    const bool enabled = ((ConfigManager_00ef73c0*)SP_ConfigManager_s00ef_6db0())->GetValue(0x04ea96cb) != 0;
+    bool hidden = false;
+    const Property_00ef73c0* property;
+    if (preferences && preferences->GetProperty(0x07be69ad, property) && property->mnType == 1)
+        hidden = *property->GetBool();
+    if (active && enabled && !hidden) {
+        TimeManager_00ef73c0* const time = (TimeManager_00ef73c0*)SP_GameTimeManager();
+        time->SetSpeed(0x04bf38a7);
+        ((CursorManager_00ef73c0*)CursorManager_0067caf0())->Place(gPositions_00ef73c0[0], 0, 0, -1.0f, -1.0f, 0.0f, 0, 0);
+        ((CursorManager_00ef73c0*)CursorManager_0067caf0())->Place(gPositions_00ef73c0[1], 0, 0, -1.0f, -1.0f, 0.0f, 0, 0);
+        ((CursorManager_00ef73c0*)CursorManager_0067caf0())->Place(gPositions_00ef73c0[2], 0, 0, -1.0f, -1.0f, 0.0f, 0, 0);
+        ((CursorManager_00ef73c0*)CursorManager_0067caf0())->Place(gPositions_00ef73c0[3], &sPlacement, 0, -1.0f, -1.0f, 0.0f, 0, 0);
     }
 }
 
