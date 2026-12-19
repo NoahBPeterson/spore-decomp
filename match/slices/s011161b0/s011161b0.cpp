@@ -475,41 +475,70 @@ void hkGeomConvexHullBuilder::weldXsortedVertices(float tolerance, hkArray<hkVec
 	verts.setSize(numWelded);
 }
 
+static __forceinline void SetCross4(hkVector4& out, const hkVector4& a, const hkVector4& b)
+{
+	const float x = a.y * b.z - a.z * b.y;
+	const float y = a.z * b.x - a.x * b.z;
+	const float z = a.x * b.y - a.y * b.x;
+	out.x = x;
+	out.y = y;
+	out.z = z;
+	out.w = 0.0f;
+}
+
+static __forceinline void Negate4(hkVector4& v)
+{
+	v.x = -v.x;
+	v.y = -v.y;
+	v.z = -v.z;
+	v.w = 0.0f;
+}
+
+static __forceinline void Scale4(hkVector4& v, float scale)
+{
+	v.x *= scale;
+	v.y *= scale;
+	v.z *= scale;
+	v.w *= scale;
+}
+
+static __forceinline float SumDot3(const hkVector4& a, const hkVector4& b)
+{
+	float dot = a.x * b.x;
+	dot += a.y * b.y;
+	dot += a.z * b.z;
+	return dot;
+}
+
+static __forceinline float PlaneDot(const hkVector4& a, const hkVector4& b)
+{
+	return a.z * b.z + (a.x * b.x + a.y * b.y);
+}
+
 // @ 0x01116f90  (name guessed)
 void hkGeomConvexHullBuilder::addPlanesForOpposingFace(const hkVector4& plane, const hkVector4& v0, const hkVector4& v1,
 	const hkVector4& v2, hkArray<hkVector4>& planeEquations)
 {
-	hkVector4& e = *planeEquations.expandBy(1);
+	hkVector4& equation = *planeEquations.expandBy(1);
 
-	// hkVector4::setCross3(plane, v0 - v1)
-	const float ex = v0.x - v1.x;
-	const float ey = v0.y - v1.y;
-	const float ez = v0.z - v1.z;
+	hkVector4 edge;
+	SetDifference3(edge, v0, v1);
+	SetCross4(equation, plane, edge);
 
-	e.x = plane.y * ez - plane.z * ey;
-	e.y = plane.z * ex - plane.x * ez;
-	e.z = plane.x * ey - plane.y * ex;
-	e.w = kZero;
+	hkVector4 offset;
+	SetDifference3(offset, v2, v1);
+	if (Dot3(offset, equation) > 1e-6f)
+		Negate4(equation);
 
-	if (1e-6f < (v2.x - v1.x) * e.x + (v2.z - v1.z) * e.z + (v2.y - v1.y) * e.y)
+	if (Dot3(equation, equation) > 1e-4f)
 	{
-		e.w = kZero;
-		e.x = -e.x;
-		e.y = -e.y;
-		e.z = -e.z;
+		Scale4(equation, InverseRoot(Dot3(equation, equation)));
+		equation.w = -PlaneDot(equation, v0);
 	}
-
-	const double len2 = (double)(e.z * e.z + e.y * e.y + e.x * e.x);
-	if (len2 > 1e-4f)
+	else
 	{
-		const float inv = hkVector4::invSqrtOrZeroD(len2);
-		e.x = e.x * inv;
-		e.y = e.y * inv;
-		e.z = e.z * inv;
-		e.w = -(e.z * v0.z + (e.x * v0.x + e.y * v0.y));
-		return;
+		planeEquations.setSize(planeEquations.getSize() - 1);
 	}
-	planeEquations.setSize(planeEquations.getSize() - 1);
 }
 
 // @ 0x011161b0

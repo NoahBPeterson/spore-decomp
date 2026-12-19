@@ -4,3 +4,4 @@ slices/s011161b0/s011161b0.cpp  ?getCommonTangent@hkGeomConvexHullBuilder@@SAXAA
 slices/s011161b0/s011161b0.cpp  ?weldXsortedVertices@hkGeomConvexHullBuilder@@SAXMAAV?$hkArray@VhkVector4@@@@AAH@Z  01116d50  /O2 /MD /Gy /TP /vc71
 slices/s011161b0/s011161b0.cpp  ?getPlaneEquationZaxis@hkGeomConvexHullBuilder@@SAXABVhkVector4@@0AAV2@@Z  01116620  /O2 /MD /Gy /TP /vc71
 slices/s011161b0/s011161b0.cpp  ?getAngleBetweenVertexAndPlane@hkGeomConvexHullBuilder@@SAMABUhkGeomConvexHullTolerances@@ABVhkVector4@@111@Z  01116a20  /vc71 /O2 /MD /Gy /TP
+slices/s011161b0/s011161b0.cpp  ?addPlanesForOpposingFace@hkGeomConvexHullBuilder@@SAXABVhkVector4@@000AAV?$hkArray@VhkVector4@@@@@Z  01116f90  /O2 /MD /Gy /TP /vc71
