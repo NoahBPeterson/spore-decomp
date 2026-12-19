@@ -263,82 +263,95 @@ void cSwarmField::Release()
     m_sys = 0;
 }
 
+struct SwarmInfo {
+    char pad00[8];
+    unsigned int mFlags;        // +0x08
+    char pad0c[0xc];
+    float mAlphaLo, mAlphaHi;   // +0x18
+    float mBetaLo, mBetaHi;     // +0x20
+    int mRotation[0x15];        // +0x28
+    unsigned short mEmitCount;  // +0x7c
+    char pad7e[0xb6];
+    Vec3 mOrigin;               // +0x134
+    char pad140[0xb8];
+    char mKey[4];               // +0x1f8
+    bool Has(int bit) const { return (mFlags >> bit) & 1; }
+};
+struct SwarmIds { int a, b, c; };
+struct SwarmEffects {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10();
+    virtual void v14(); virtual void v18(); virtual void v1c(); virtual void v20();
+    virtual void StartGroup(int id, bool hard);     // +0x24
+    virtual void v28(); virtual void v2c(); virtual void v30(); virtual void v34();
+    virtual void StartSound(int id, bool hard);     // +0x38
+};
+struct SwarmSystem {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10();
+    virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual SwarmEffects* Effects();                // +0x20
+};
+struct SwarmFieldView {
+    char pad00[0xc];
+    bool mActive, mStopping, mHard;   // +0x0c
+    char pad0f[0xd];
+    SwarmInfo* mpInfo;                // +0x1c
+    char pad20[8];
+    SwarmSystem* mpSystem;            // +0x28
+    char pad2c[0xc];
+    double mAge;                      // +0x38
+    bool mLoop;                       // +0x40
+    double mTime;                     // +0x48
+    int mCycle;                       // +0x50
+    char pad54[0xc];
+    float mCarry;                     // +0x60
+    Vec3 mOrigin;                     // +0x64
+    cRWState mState;                  // +0x70
+    char pad71[0x2b];
+    float mAlpha;                     // +0x9c
+    char padA0[0x2c];
+    SwarmIds mIds;                    // +0xcc
+    char padD8[0x60];
+    SwarmIds mCurrentIds;             // +0x138
+    char pad144[0xec];
+    int mSound, mGroup;               // +0x230
+};
 // @ 0x00f58820
 void cSwarmField::Reset(int arg)
 {
-    char* info = *(char**)((char*)this + 0x1c);
-
-    if (arg == 0)
-        goto reset;
-    if (*(unsigned short*)(info + 0x7c) == 0)
-        goto reset;
-    if ((*(unsigned int*)(info + 8) >> 2) & 1)
-        goto reset;
-    if ((*(unsigned int*)(info + 8) >> 0x1c) & 1)
-        goto reset;
-    return;
-
-reset:
-    if (m_0c == 0 || m_0d != 0) {
-        m_0d = 0;
-        m_0c = 1;
-    }
-    m_48 = 0.0;
-    m_38 = 0.0;
-    *(int*)((char*)this + 0x138) = m_cc;
-    *(int*)((char*)this + 0x13c) = m_d0;
-    *(int*)((char*)this + 0x140) = m_d4;
-    m_50 = 0;
-    m_60 = 0.0f;
-    m_64 = *(float*)(info + 0x134);
-    m_68 = *(float*)(info + 0x138);
-    m_6c = *(float*)(info + 0x13c);
-
-    if ((*(unsigned int*)(info + 8) >> 0x13) & 1) {
-        Vec3 v;
-        unsigned int flags = *(unsigned int*)(info + 8);
-        FUN_007cdbe0(&v, info + 0x28);
-        ((cRWState*)((char*)this + 0x70))->Init((const KeyDesc*)(info + 0x1f8),
-                                                &v, (bool)((flags >> 0x14) & 1));
-    }
-
-    info = *(char**)((char*)this + 0x1c);
-    if (*(float*)(info + 0x18) < 0.0f) {
-        if (*(float*)(info + 0x20) < 0.0f) {
-            m_9c = 0.0f;
-        }
-        else {
-            Vector2_s004d_f2d0 r;
-            r.lo = *(float*)(info + 0x20);
-            r.hi = *(float*)(info + 0x24);
-            m_9c = SP::RandomInRange(r);
-        }
-    }
-    else {
-        Vector2_s004d_f2d0 r;
-        r.lo = *(float*)(info + 0x18);
-        r.hi = *(float*)(info + 0x1c);
-        m_9c = SP::RandomInRange(r);
-    }
-
-    m_40 = (arg != 0) ? 1 : 0;
-    if (m_234 >= 0) {
-        void* sys = m_sys;
-        void* v = *(void**)sys;
-        void* (__thiscall* f)(void*) = *(void* (__thiscall**)(void*))((char*)v + 0x20);
-        void* r = f(sys);
-        void* rv = *(void**)r;
-        (*(void (__thiscall**)(void*, int, byte))((char*)rv + 0x24))(r, m_234, m_0e);
+    SwarmFieldView* f = (SwarmFieldView*)this;
+    if (arg != 0 && f->mpInfo->mEmitCount > 0 && !f->mpInfo->Has(2) && !f->mpInfo->Has(0x1c))
         return;
+    if (!f->mActive || f->mStopping) {
+        f->mStopping = false;
+        f->mActive = true;
     }
-    if (m_230 >= 0) {
-        void* sys = m_sys;
-        void* v = *(void**)sys;
-        void* (__thiscall* f)(void*) = *(void* (__thiscall**)(void*))((char*)v + 0x20);
-        void* r = f(sys);
-        void* rv = *(void**)r;
-        (*(void (__thiscall**)(void*, int, byte))((char*)rv + 0x38))(r, m_230, m_0e);
+    f->mTime = 0.0;
+    f->mAge = 0.0;
+    f->mCurrentIds = f->mIds;
+    f->mCycle = 0;
+    f->mCarry = 0.0f;
+    f->mOrigin = f->mpInfo->mOrigin;
+    if (f->mpInfo->Has(0x13)) {
+        const unsigned int flags = f->mpInfo->mFlags; Vec3 v;
+        FUN_007cdbe0(&v, f->mpInfo->mRotation);
+        f->mState.Init((const KeyDesc*)f->mpInfo->mKey, &v, (flags >> 0x14) & 1);
     }
+
+    if (f->mpInfo->mAlphaLo >= 0.0f) {
+        Vector2_s004d_f2d0 r = { f->mpInfo->mAlphaLo, f->mpInfo->mAlphaHi };
+        f->mAlpha = SP::RandomInRange(r);
+    } else if (f->mpInfo->mBetaLo >= 0.0f) {
+        Vector2_s004d_f2d0 r = { f->mpInfo->mBetaLo, f->mpInfo->mBetaHi };
+        f->mAlpha = SP::RandomInRange(r);
+    } else {
+        f->mAlpha = 0.0f;
+    }
+
+    f->mLoop = arg != 0;
+    if (f->mGroup >= 0)
+        f->mpSystem->Effects()->StartGroup(f->mGroup, f->mHard);
+    else if (f->mSound >= 0)
+        f->mpSystem->Effects()->StartSound(f->mSound, f->mHard);
 }
 
 // @ 0x00f589e0

@@ -240,39 +240,53 @@ Gonzago* Gonzago::Init()
     return this;
 }
 
-// @ 0x00ae7f90
-Gonzago* Gonzago::Destroy()
-{
-    *(void**)this = (void*)g_145bde0;
-    *(void**)((char*)this + 4) = (void*)g_145bdd8;
-
-    for (int i = 1; i >= 0; --i) {          // +0x0c, +0x10
-        eGameMode* m = mObj[i].mpMode;
-        if (m)
-            ((RefCountTemplate*)m)->Release();
-    }
-    for (int i = 1; i >= 0; --i) {          // +0x34, +0x38
-        eGameMode* m = mObjs[i].mpMode;
-        if (m) {
-            if (m->mRefCount40 > 1) {
-                --m->mRefCount40;
-            } else {
-                ((void(*)(eGameMode*, uint32_t))m->mpVtbl[0x170 / 4])(m, m->mWord4 >> 31);
-            }
+struct GameModeOwner;
+struct GameModeItem { GameModeOwner* mpOwner; uint32_t mBits : 31; uint32_t mbOwned : 1; uint32_t pad08[14]; int mRefCount; };
+struct GameModeOwner {
+    virtual void v000(); virtual void v004(); virtual void v008(); virtual void v00c(); virtual void v010(); virtual void v014(); virtual void v018(); virtual void v01c();
+    virtual void v020(); virtual void v024(); virtual void v028(); virtual void v02c(); virtual void v030(); virtual void v034(); virtual void v038(); virtual void v03c();
+    virtual void v040(); virtual void v044(); virtual void v048(); virtual void v04c(); virtual void v050(); virtual void v054(); virtual void v058(); virtual void v05c();
+    virtual void v060(); virtual void v064(); virtual void v068(); virtual void v06c(); virtual void v070(); virtual void v074(); virtual void v078(); virtual void v07c();
+    virtual void v080(); virtual void v084(); virtual void v088(); virtual void v08c(); virtual void v090(); virtual void v094(); virtual void v098(); virtual void v09c();
+    virtual void v0a0(); virtual void v0a4(); virtual void v0a8(); virtual void v0ac(); virtual void v0b0(); virtual void v0b4(); virtual void v0b8(); virtual void v0bc();
+    virtual void v0c0(); virtual void v0c4(); virtual void v0c8(); virtual void v0cc(); virtual void v0d0(); virtual void v0d4(); virtual void v0d8(); virtual void v0dc();
+    virtual void v0e0(); virtual void v0e4(); virtual void v0e8(); virtual void v0ec(); virtual void v0f0(); virtual void v0f4(); virtual void v0f8(); virtual void v0fc();
+    virtual void v100(); virtual void v104(); virtual void v108(); virtual void v10c(); virtual void v110(); virtual void v114(); virtual void v118(); virtual void v11c();
+    virtual void v120(); virtual void v124(); virtual void v128(); virtual void v12c(); virtual void v130(); virtual void v134(); virtual void v138(); virtual void v13c();
+    virtual void v140(); virtual void v144(); virtual void v148(); virtual void v14c(); virtual void v150(); virtual void v154(); virtual void v158(); virtual void v15c();
+    virtual void v160(); virtual void v164(); virtual void v168(); virtual void v16c();
+    virtual void Destroy(GameModeItem* pItem, bool bOwned);              // +0x170
+};
+struct GameModeRef {
+    GameModeItem* mpObject;
+    ~GameModeRef()
+    {
+        if (mpObject) {
+            const int nCount = mpObject->mRefCount;
+            if (nCount > 1)
+                mpObject->mRefCount = nCount - 1;
+            else
+                mpObject->mpOwner->Destroy(mpObject, mpObject->mbOwned);
         }
     }
-    for (int i = 1; i >= 0; --i) {          // +0x2c, +0x30
-        cAnimatingCreature* c = (i == 1) ? mpA30 : mpA2c;
-        if (c)
-            c->Release();
-    }
-    for (int i = 1; i >= 0; --i) {          // +0x24, +0x28
-        void* p = (i == 1) ? mpA28 : mpA24;
-        if (p)
-            ((RefCountTemplate*)p)->Release();
-    }
-    ((cGonzagoSubsystem*)this)->dtor();
-    return this;
+};
+template <class T> struct HeldRef { T* mpObject; ~HeldRef() { if (mpObject) mpObject->Release(); } };
+struct GonzagoBase { ~GonzagoBase(); void* mpVtable; void* mpRefVtable; };     // 0x00b5b9a0
+struct GonzagoScreen : GonzagoBase {
+    uint32_t pad08[5];
+    HeldRef<cSPUIModelsAndEffectsRenderer> mRenderers[2];                // +0x1c
+    HeldRef<RefCountTemplate> mViews[2];                                 // +0x24
+    HeldRef<cAnimatingCreature> mCreatures[2];                           // +0x2c
+    GameModeRef mModes[2];                                               // +0x34
+    uint32_t pad3c[17];
+    HeldRef<RefCountTemplate> mModels[2];                                // +0x80
+    ~GonzagoScreen();                                                    // 0x00ae7f90
+};
+// @ 0x00ae7f90
+GonzagoScreen::~GonzagoScreen()
+{
+    mpVtable = g_145bde0;
+    mpRefVtable = g_145bdd8;
 }
 
 // ---------------------------------------------------------------------------

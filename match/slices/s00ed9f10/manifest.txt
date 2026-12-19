@@ -4,3 +4,4 @@ slices/s00ed9f10/s00ed9f10.cpp  ?FUN_00edae50@InputStrategy@@QAEHIPAX@Z  00edae5
 slices/s00ed9f10/s00ed9f10.cpp  ?FUN_00edae80@InputStrategy@@QAEXXZ  00edae80  /O2 /MD /Gy /TP
 slices/s00ed9f10/s00ed9f10.cpp  _FUN_00edabf0  00edabf0  /O2 /MD /Gy /TP
 slices/s00ed9f10/s00ed9f10.cpp  ?FUN_00edab50@InputStrategy@@QAEXXZ  00edab50  /O2 /MD /Gy /TP
+slices/s00ed9f10/s00ed9f10.cpp  ?FUN_00eda9a0@InputStrategy@@QAEXXZ  00eda9a0  /O2 /MD /Gy /TP

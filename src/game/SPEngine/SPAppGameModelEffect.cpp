@@ -620,23 +620,31 @@ VecOut* VecOut::Allocate(unsigned n, void* alloc)
     return this;
 }
 
+struct cSplitElementIterator {
+    cElement* mpCurrent;
+    cElement* mpEnd;
+    cSplitElementIterator(cElement* cur, cElement* end) : mpCurrent(cur), mpEnd(end) { SkipFree(); }
+    void SkipFree() { while (mpCurrent != mpEnd && mpCurrent->mNextFree != -2) ++mpCurrent; }
+    cSplitElementIterator& operator++() { ++mpCurrent; SkipFree(); return *this; }
+    bool operator!=(const cSplitElementIterator& o) const { return mpCurrent != o.mpCurrent; }
+};
+struct cSplitElementList : cSplitInstanceList
+{
+    cSplitElementIterator begin() { return cSplitElementIterator(mDataArray.mpBegin, mDataArray.mpEnd);
+    }
+    cSplitElementIterator end() { return cSplitElementIterator(mDataArray.mpEnd, mDataArray.mpEnd);
+    }
+};
 // @ 0x007d4980
 void cSplitManager::SetComponentTransform(const cSwarmTransform& t)
 {
     mComponentTransform = t;
-    unsigned count = (unsigned)(mSplitClientList.mpEnd - mSplitClientList.mpBegin);
-    for (unsigned i = 0; i < count; ++i) {
-        cSplitInstanceList& list = mSplitClientList.mpBegin[i];
-        cElement* cur = list.mDataArray.mpBegin;
-        cElement* end = list.mDataArray.mpEnd;
-        while (cur != end && cur->mNextFree != -2)
-            ++cur;
-        while (cur != end) {
-            ((cLabelOps*)&cur->mData)->Propagate(&mComponentTransform);
-            ++cur;
-            while (cur != end && cur->mNextFree != -2)
-                ++cur;
-        }
+    unsigned i = 0;
+    for (unsigned count = mSplitClientList.size(); i < count; ++i) {
+        cSplitElementIterator it = ((cSplitElementList&)mSplitClientList.mpBegin[i]).begin();
+        cSplitElementIterator end = ((cSplitElementList&)mSplitClientList.mpBegin[i]).end();
+        for (; it != end; ++it)
+            ((cLabelOps*)&it.mpCurrent->mData)->Propagate(&mComponentTransform);
     }
 }
 

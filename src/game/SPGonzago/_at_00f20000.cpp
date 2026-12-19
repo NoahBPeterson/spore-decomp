@@ -40,6 +40,7 @@ struct cCreaturePart_s00c4_1d60 {  // defined in SPGonzago/SmallFunctions.cpp
 };
 struct cKeyMappingTable {  // defined in SPEngine/_at_005f0000.cpp
     bool GetRemappedKey(EA::ResourceMan::Key_s005f_7da0 const&, EA::ResourceMan::Key_s005f_7da0*);  // 0x005f8a10
+    bool GetMappedKey(const EA::ResourceMan::Key_s005f_7da0& key, EA::ResourceMan::Key_s005f_7da0* pOut);  // 0x005f8a70
 };
 struct cSPCreatureBase_s00c1_5310 {  // defined in SPGonzago/SPCreatureBase.cpp
     unsigned char FUN_00c15d50(unsigned int, unsigned int, unsigned int);  // 0x00c15d50
@@ -3002,9 +3003,23 @@ bool fn259b0(int* p, void** out)
   return false;
 }
 
+struct AssetKey3 { unsigned m00, m04, m08; };
+struct AssetKey3Zero : AssetKey3 { AssetKey3Zero() { m00 = 0; m04 = 0; m08 = 0; } };
 // @ 0x00f25a40
-int fn25a40(void* a, int* out)
-{ (void)a; if (out) *out = 0; return 1; }
+bool fn25a40(AssetKey3* key, unsigned* pID)
+{
+    cKeyMappingTable* table = (cKeyMappingTable*)GetImportExport();
+    if (table && *pID != 0) {
+        AssetKey3Zero mapped;
+        UintArray wanted;
+        wanted.Self();
+        wanted.m00 = *pID; wanted.m04 = key->m08; wanted.m08 = key->m00;
+        if (table->GetMappedKey(*(const EA::ResourceMan::Key_s005f_7da0*)&wanted, (EA::ResourceMan::Key_s005f_7da0*)&mapped))
+            *key = mapped;
+    }
+    *pID = 0;
+    return true;
+}
 
 // @ 0x00f25af0
 char fn25af0(void* self)

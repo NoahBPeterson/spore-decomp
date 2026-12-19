@@ -19,6 +19,8 @@ struct InputStream;
 extern "C" __declspec(dllimport) int __cdecl strncmp(const char*, const char*, unsigned int);
 extern "C" int __cdecl strcmp(const char*, const char*);
 #pragma intrinsic(strcmp)
+extern "C" unsigned int __cdecl strlen(const char*);
+#pragma intrinsic(strlen)
 
 // ---- callees (addresses in comments) ------------------------------------------------------------
 extern "C" int   Seek_InputStream(InputStream*, int);                          // 0x008cc580
@@ -577,40 +579,38 @@ extern "C" unsigned short tsi_PSNameToAppleCode(const char* name, int16* code, i
     return 0xffff;
 }
 
-// @ 0x008b7030
-extern "C" int16 PSNameToCodeFromEncodingVector(T1Blob* ctx, const char* name, int16* out)
+static __declspec(noinline) uint16 PSNameToCodeFromEncodingVector(T1Blob* t, const char* name, uint16* out)
 {
-    char* p = ctx->str;
+    char* p = t->str;
     int count = ATOI((const uint8*)p);
-    char* ro = tsi_T1Find(ctx, "readonly", (int)(p - (char*)ctx->base), ctx->limit);
-    int len = 0;
-    while (name[len])
-        ++len;
-    int i = 0;
-    if (count > 0) {
-        do {
-            char* q = tsi_T1Find(ctx, "dup ", (int)(p - (char*)ctx->base),
-                                 (int)(ro - (char*)ctx->base));
-            if (q == 0)
-                return -1;
-            if (q >= ro)
-                return -1;
-            int16 code = ATOI((const uint8*)q);
-            while (*q != '/')
-                ++q;
-            ++q;
-            int n = 0;
-            while ((uint8)q[n] >= '!')
-                ++n;
-            if (n == len && strncmp(q, name, len) == 0) {
-                *out = (int16)i;
-                return code;
-            }
-            p = q;
-            ++i;
-        } while (i < count);
+    char* ro = tsi_T1Find(t, "readonly", (int)p - t->base, t->limit);
+    int limit = (int)ro - t->base;
+    int len = (int)strlen(name);
+    int i; for (i = 0; i < count; i++) {
+        p = tsi_T1Find(t, "dup ", (int)p - t->base, limit);
+        if (p == 0 || p >= ro)
+            break;
+        uint16 code = (uint16)ATOI((const uint8*)p);
+        while (*p != '/')
+            p++;
+        p++;
+        int n = 0;
+        while ((uint8)p[n] >= '!')
+            n++;
+        if (n == len && strncmp(p, name, len) == 0) {
+            *out = (uint16)i;
+            return code;
+        }
     }
-    return -1;
+    return 0xffff;
+}
+// Stand-in for its caller in slice s008b81a0.
+// @ 0x008b7030
+extern "C" uint16 T1CodeOfName(T1Blob* t, const char* name)
+{
+    uint16 glyph = 0;
+    uint16 code = PSNameToCodeFromEncodingVector(t, name, &glyph);
+    return code != 0xffff ? glyph : code;
 }
 
 // @ 0x008b7130

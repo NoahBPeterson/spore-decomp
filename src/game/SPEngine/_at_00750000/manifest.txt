@@ -5,5 +5,6 @@
 ../src/game/SPEngine/_at_00750000.cpp  ?AnyAnimating@cMultiBlender@@QAE_NXZ  0075a6e0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/_at_00750000.cpp  @FUN_0075a690@12  0075a690  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/_at_00750000.cpp  ?UpdateViaManager@@YA_NH@Z  0075d870  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/_at_00750000.cpp  ?BuildSceneCache@@YA_NPBDPAUPngSprite@@_N@Z  0075d4b0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/_at_00750000.cpp  ?FUN_00756650@CB24@@QAE_NPAUcJobRef@@PAXH1@Z  00756650  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/_at_00750000.cpp  ?FUN_00756b50@CModelRegion@@QAE_NPAVcJob@SP@@@Z  00756b50  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include

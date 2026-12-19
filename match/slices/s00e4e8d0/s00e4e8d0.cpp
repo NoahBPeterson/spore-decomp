@@ -321,34 +321,22 @@ int FUN_00e4efb0(void* self, int arg)
 }
 
 // =====================================================================
-// @ 0x00e4f040
 // =====================================================================
+struct cVecGuard : cVecTmp { cVecGuard() { FUN_00743b50(); } ~cVecGuard() { FUN_00e82130(); } };
+// @ 0x00e4f040
 float EffectObj::FUN_00e4f040(int arg)
 {
     if (mpMain) {
         float f = mpMain->vGetFloat60(arg);
-        if (f == 0.0f) return 1.0f;
-        return f;
+        if (f == 0.0f) return 1.0f; return f;
     }
-    cVecTmp local;
-    local.FUN_00743b50();
+    cVecGuard local;
     sEntryList* r = FUN_00e4cc40(mKey, &local);
-    int n = r->mCount;
-    int i = 0;
-    if (n > 0) {
-        cGfxObj** p = mSlots;
-        sEntry* q = r->mpEntries;
-        while (!(q->kind == 3 && *p != 0)) {
-            ++i; ++p; ++q;
-            if (i >= n) {
-                local.FUN_00e82130();
-                return 1.0f;
-            }
+    int n = r->mCount; for (int i = 0; i < n; ++i) {
+        if (r->mpEntries[i].kind == 3 ) { cGfxObj* o = mSlots[i]; if (!o) continue;
+            float f = o->vGetFloat60(arg); if (f == 0.0f) return 1.0f; return f;
         }
-        float f = (*p)->vGetFloat60(arg);
-        if (f != 0.0f) { local.FUN_00e82130(); return f; }
     }
-    local.FUN_00e82130();
     return 1.0f;
 }
 

@@ -328,6 +328,7 @@ public:
     void  NotifyAll();                      // 0x00abfac0
     void  Remove(cInteraction* pInteraction); // 0x00ac00a0
     int32_t Count();                        // 0x00abf860
+    bool  Push(cInteraction* pInteraction, int nUnused); // 0x00ac0180
 };
 struct tRBNode {
     tRBNode* mpNodeRight;   // +0x00
@@ -983,80 +984,113 @@ void cInteractionStack::Remove(cInteraction* pInteraction)
         pTop->v04();
 }
 
-// @ 0x00ac0180
-bool InterObj::FUN_00ac0180(EntityArg* arg, int unused)
+struct cInteractionRef { virtual int AddRef(); virtual int Release(); };   // the two counting slots of cInteraction
+struct AutoInteraction {
+    cInteraction* mpObject;
+    AutoInteraction(cInteraction* p) : mpObject(p) { if (mpObject) ((cInteractionRef*)mpObject)->AddRef(); }
+    AutoInteraction(const AutoInteraction& x) : mpObject(x.mpObject) { if (mpObject) ((cInteractionRef*)mpObject)->AddRef(); }
+    ~AutoInteraction() { if (mpObject) ((cInteractionRef*)mpObject)->Release(); }
+    cInteraction* operator->() const { return mpObject; }
+};
+class tBlockVector4Push { public: void DoPushFront(const AutoInteraction& value); };   // 0x00c92bd0
+struct tBlockTail {                     // the deque's end iterator, stepped back by one
+    cInteraction** mpCurrent;
+    cInteraction** mpFirst;
+    cInteraction*** mpBlock;
+    tBlockTail(cInteraction** pCurrent, cInteraction** pFirst, cInteraction*** pBlock) : mpCurrent(pCurrent), mpFirst(pFirst), mpBlock(pBlock) {}
+    tBlockTail& operator--()
+    {
+        if (mpCurrent == mpFirst) {
+            --mpBlock;
+            mpFirst = *mpBlock;
+            mpCurrent = mpFirst + 64;
+        }
+        --mpCurrent;
+        return *this;
+    }
+    cInteraction* operator*() const { return *mpCurrent; }
+};
+static __forceinline cInteraction* BackOf(const tBlockVector4& objects)
 {
-    (void)unused;
-    if (arg->mf6c == 0) {
-        ((void(__fastcall*)(void*))(*(void***)this)[0x34 / 4])(this);
-        ((void(__fastcall*)(void*))(*(void***)this)[0x38 / 4])(this);
+    tBlockTail it(objects.mpEnd, objects.mpLastBlock, objects.mpLastBlockSlot);
+    --it;
+    return *it;
+}
+// @ 0x00ac0180
+bool cInteractionStack::Push(cInteraction* pInteraction, int nUnused)
+{
+    cInteraction* const pObject = pInteraction;
+    if (pObject->mn6c == 0) {
+        v34();
+        v38();
     }
-    int count = ((int(__fastcall*)(void*))(*(void***)this)[0x38 / 4])(this);
-    if (count > 0) {
-        int*  at   = mDeque.mpBegin;
-        int*  end  = mDeque.mpEnd;
-        int*  base = mDeque.mpBlockBase;
-        if (at == end) {
-            base = base - 1;
-            at   = (int*)(*base + 0x100);
+    if (v38() > 0) {
+        AutoInteraction pTop(BackOf(mObjects));
+        pTop->mVarMap[(uint32_t)this].mState = 1;
+    }
+    pObject->mVarMap[(uint32_t)this].mState = 0;
+    { cInteraction* pNew = pObject;
+        ((cInteractionRef*)pObject)->AddRef();
+        tBlockVector4& objects = mObjects;
+        cInteraction** const pSlot = objects.mpEnd;
+        if (pSlot + 1 != objects.mpLastBlockEnd) {
+            objects.mpEnd = pSlot + 1;
+            if (pSlot != 0) {
+                *pSlot = pObject;
+                ((cInteractionRef*)pObject)->AddRef();
+            }
+        } else {
+            ((tBlockVector4Push*)&objects)->DoPushFront(*(const AutoInteraction*)&pNew);
         }
-        int* item = *(int**)(at - 1);
-        if (item != 0)
-            ((void(__fastcall*)(void*))(*(void***)item)[0])(item);
-        int* slot = (int*)this;
-        (*(tVarMap*)((char*)item + 0x4c))[(unsigned&)slot].mState = 1;
-        if (item != 0)
-            ((void(__fastcall*)(void*))(*(void***)item)[1])(item);
     }
-
-    int* slot2 = (int*)this;
-    (*(tVarMap*)((char*)arg + 0x4c))[(unsigned&)slot2].mState = 0;
-
-    int* entity = (int*)arg;
-    ((void(__fastcall*)(void*))(*(void***)entity)[0])(entity);
-
-    SlotDeque* dq = &mDeque;
-    int** pos = (int**)dq->mpBegin;
-    if ((int*)((char*)pos + 4) != dq->mpCapacity) {
-        dq->mpBegin = (int*)((char*)pos + 4);
-        if (pos != 0) {
-            *pos = entity;
-            ((void(__fastcall*)(void*))(*(void***)entity)[0])(entity);
-            ((void(__fastcall*)(void*))(*(void***)entity)[1])(entity);
-            return true;
-        }
-    } else {
-        ((Deque*)dq)->FUN_00c92bd0(&slot2);
-    }
-    ((void(__fastcall*)(void*))(*(void***)entity)[1])(entity);
+    ((cInteractionRef*)pObject)->Release();
     return true;
 }
 
+struct HistoryLine { char* mpBegin; char* mpEnd; char* mpCapacity; int mAllocator; };
+struct HistoryIter { HistoryLine* mpCurrent; HistoryLine* mpBegin; HistoryLine* mpEnd; HistoryLine** mpCurrentArrayPtr; };
+struct HistoryConstIter {
+    HistoryLine* mpCurrent; HistoryLine* mpBegin; HistoryLine* mpEnd; HistoryLine** mpCurrentArrayPtr;
+    HistoryConstIter() {}
+    HistoryConstIter(const HistoryIter& x) : mpCurrent(x.mpCurrent), mpBegin(x.mpBegin), mpEnd(x.mpEnd), mpCurrentArrayPtr(x.mpCurrentArrayPtr) {}
+    HistoryConstIter& operator--()
+    {
+        if (mpCurrent == mpBegin) { mpBegin = *--mpCurrentArrayPtr; mpEnd = mpBegin + 16; mpCurrent = mpEnd; }
+        --mpCurrent;
+        return *this;
+    }
+    const HistoryLine& operator*() const { return *mpCurrent; }
+};
+struct HistoryRevIter {
+    HistoryConstIter mIt;
+    explicit HistoryRevIter(HistoryConstIter i) : mIt(i) {}
+    const HistoryLine& operator*() const { HistoryConstIter tmp(mIt); return *--tmp; }
+    HistoryRevIter& operator++() { --mIt; return *this; }
+    bool operator!=(const HistoryRevIter& o) const { return mIt.mpCurrent != o.mIt.mpCurrent; }
+};
+struct HistoryText {
+    HistoryText* assign(const char* first, const char* last);      // 0x00454cb0
+    HistoryText* append(const char* first, const char* last);      // 0x00455d60
+    void push_back(char c);                                        // 0x005306c0
+};
+struct InteractionHistory {
+    char pad00[0x10];
+    HistoryIter mItBegin;       // +0x10
+    HistoryIter mItEnd;         // +0x20
+    HistoryRevIter rbegin() const { return HistoryRevIter(mItEnd); }
+    HistoryRevIter rend() const { return HistoryRevIter(mItBegin); }
+    void Describe(HistoryText* str) const;
+};
 // @ 0x00ac0270
-void __fastcall FUN_00ac0270(int self, void* str)
+void InteractionHistory::Describe(HistoryText* str) const
 {
-    ((BasicString*)str)->assign(g_1459be5, g_1459bd0);
-    int cur    = *(int*)(self + 0x20);
-    int last   = *(int*)(self + 0x24);
-    int capEnd = *(int*)(self + 0x2c);
-    int limit  = *(int*)(self + 0x10);
-    int n = 0;
-    extern void __fastcall ebg_string_append(void*, int, int);   // 0x455d60
-    extern void __fastcall ebg_string_push_back(void*, int);     // 0x5306c0
-    while (cur != limit) {
-        int e = cur;
-        if (cur == last)
-            e = *(int*)(capEnd - 4) + 0x100;
-        ebg_string_append(str, *(int*)(e - 0x10), *(int*)(e - 0xc));
-        ebg_string_push_back(str, 10);
+    str->assign(g_1459bd0, g_1459be5);
+    unsigned n = 0;
+    for (HistoryRevIter it = rbegin(), end = rend(); it != end; ++it) {
+        const HistoryLine& line = *it; str->append(line.mpBegin, line.mpEnd);
+        str->push_back('\n');
         if (++n >= 4)
             break;
-        if (cur == last) {
-            last = *(int*)(capEnd - 4);
-            capEnd -= 4;
-            cur = last + 0x100;
-        }
-        cur -= 0x10;
     }
 }
 

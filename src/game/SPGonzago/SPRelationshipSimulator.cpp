@@ -2066,7 +2066,7 @@ struct PlAllyNoun {
 };
 struct PlStarMgr {
 };
-void SP::cRelationshipManager::StartAlliance(SP::cEmpire * pOther, SP::cEmpire * allianceId)
+void SP::cRelationshipManager::StartAlliance(SP::cEmpire * allianceId, SP::cEmpire * pOther)
 {
     SP::cEmpire* player = (SP::cEmpire*)GetPlayerEmpire();
     if (!pOther)
@@ -2075,8 +2075,8 @@ void SP::cRelationshipManager::StartAlliance(SP::cEmpire * pOther, SP::cEmpire *
     StartPeace(civB, pOther);
 
     ::cRelationshipManager* manager = (::cRelationshipManager*)this;
-    uint32_t idA = pOther->mPoliticalID;
     uint32_t idB = civB->mPoliticalID;
+    uint32_t idA = pOther->mPoliticalID;
     ::cRelObj32* relationship = (::cRelObj32*)manager->FUN_00d01410(manager->FUN_00d01ab0(idB, idA, idB, idA));
     if (relationship)
         relationship->f04 |= 2;

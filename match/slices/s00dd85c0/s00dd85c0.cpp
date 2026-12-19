@@ -425,6 +425,7 @@ struct EAStopwatch {
     int32_t  mnMode;                    // +0x10  1 = rdtsc, otherwise QueryPerformanceCounter
     float    mPeriod;                   // +0x14  ticks -> seconds factor
     int64_t GetElapsedTimeFloat();                                // 0x0093a3a0
+    bool IsRunning() const { return *(const int64_t*)&mLow != 0; }
     void SetBoolProperty();                                       // 0x0093a2e0
 };
 
@@ -791,22 +792,21 @@ bool cThrobberAnimator::FUN_00dd8ea0(cSPUIThrobber* pTarget, float unused)
 
 // The original takes the element in EDI, so this is a __usercall in the retail build.
 // @ 0x00dd9080
-void cSPUIThrobber::FUN_00dd9080()
+static __declspec(noinline) void UpdateThrobberOffset(cSPUIThrobber* pThrobber)
 {
-    EAStopwatch* pStopwatch = &mStopwatch;
-    if (pStopwatch->mLow != 0 || pStopwatch->mHigh != 0) {
-        float t = (float)pStopwatch->GetElapsedTimeFloat() * pStopwatch->mPeriod;
-        t = t / g_015a2de0;
+    EAStopwatch* pStopwatch = &pThrobber->mStopwatch;
+    if (pStopwatch->IsRunning()) {
+        float t = (float)pStopwatch->GetElapsedTimeFloat() * pStopwatch->mPeriod; t /= g_015a2de0;
         if (t > 1.0f) {
-            pStopwatch->SetBoolProperty();
-            t = 1.0f;
+            t = 1.0f; pStopwatch->SetBoolProperty();
         }
-        if (mbReverse)
-            mf98 = (1.0f - t) * mfA8;
+        if (pThrobber->mbReverse)
+            pThrobber->mf98 = (1.0f - t) * pThrobber->mfA8;
         else
-            mf98 = mfA8 * t;
+            pThrobber->mf98 = pThrobber->mfA8 * t;
     }
 }
+void UpdateThrobberOffsetOf(cSPUIThrobber** ppThrobber) { UpdateThrobberOffset(*ppThrobber); }
 
 // ---------------------------------------------------------------- orientation helpers
 // The retail build passes the direction in EBX and returns the two basis vectors through

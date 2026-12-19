@@ -643,27 +643,49 @@ void* __stdcall FUN_00ece3f0(char param_1)
 // Compare two palette entries by their identifiers.  The original receives its
 // second argument in EAX and picks the evaluation order from that: with the
 // first entry in EAX it tests the identifiers before the -2/-1 states.
-// @ 0x00ece410
-bool __cdecl FUN_00ece410(int* self, int* other)
+static __declspec(noinline) int Classify(const int* self)
 {
-    int a = K0(other, 0x28);
-    int b = K0(self, 0x28);
-    if (a != b)
-        return ((b == (int)0xd37c1045) || (a == (int)0xd37c1045)) &&
-               ((b == 0x5b3d1d0d) || (a == 0x5b3d1d0d));
-
-    CompareObj* lhs = (CompareObj*)self;
-    CompareObj* rhs = (CompareObj*)other;
-    if (lhs->mValue10 == -1 && rhs->mValue10 != -2 && lhs->mValue10 != -2)
-        return lhs->mValue0c != 7;
-    if (lhs->mValue10 == -2 || rhs->mValue10 == -2)
+    switch (*self) {
+    case 0x1a4e0708: case 0x2090a11b: case 0x441cd3e6: case 0x449c040f: return 1;
+    case 0x1f2a25b6: case 0x2a5147a9: case 0x8f963dcb: case 0xc15695da: return 2;
+    case 0x7d433fad: case 0x9ad7d4aa: case 0xbc1041e6: case 0xf670aa43: return 3;
+    default: return 0;
+    }
+}
+struct CompareRecord {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10();
+    virtual void v14(); virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24();
+    virtual int Kind();                     // +0x28
+    char pad04[8];
+    int32_t mValue0c;                       // +0x0c
+    int32_t mValue10;                       // +0x10
+};
+// @ 0x00ece410
+static __declspec(noinline) bool FUN_00ece410(CompareRecord* self, CompareRecord* other)
+{
+    int a = self->Kind();
+    int b = other->Kind();
+    if (a != b) {
+        bool isPair = a == 0x5b3d1d0d || b == 0x5b3d1d0d;
+        bool isGroup = a == (int)0xd37c1045 || b == (int)0xd37c1045;
+        if (!isPair || !isGroup)
+            return false;
+    }
+    int otherId = other->mValue10;
+    int selfId = self->mValue10;
+    if (otherId == -2 || selfId == -2)
         return false;
-
-    int* py = g_pGameMgr_16c7aa4->pOwner_74->FUN_00f3e8a0(rhs->mValue10);
-    g_pGameMgr_16c7aa4->pOwner_74->FUN_00f3e8a0(lhs->mValue10);
-    if (py == 0)
-        return false;
+    if (selfId == -1)
+        return self->mValue0c != 7;
+    LookupOwner* const owner = g_pGameMgr_16c7aa4->pOwner_74; int* x = owner->FUN_00f3e8a0(selfId);
+    int* y = g_pGameMgr_16c7aa4->pOwner_74->FUN_00f3e8a0(otherId);
+    if (x != 0 && y != 0)
+        return Classify(x) == Classify(y);
     return false;
+}
+bool FUN_00ece410_caller(char* list, CompareRecord* other)
+{
+    return FUN_00ece410((CompareRecord*)(list - 0x30), other);
 }
 
 // ============================================================ 0x00ece4d0

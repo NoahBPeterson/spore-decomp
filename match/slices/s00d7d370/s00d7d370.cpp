@@ -357,32 +357,43 @@ float __cdecl FUN_00d7d910(int* pCreature)
 // ---------------------------------------------------------------------------------------------
 // @ 0xd7d980 FUN_00d7d980
 // ---------------------------------------------------------------------------------------------
+extern float g_petInteractionRadius;                       // 0x01582f90
+struct cStimuliTarget { void FUN_00d997e0(); };            // 0x00d997e0
+struct cCreatureTimeStamp { int FUN_00c0ee60(); };         // 0x00c0ee60
+struct cCreatureLocative { uint8_t pad00[0xc0]; IPositionVtbl mPositionable; };
+struct cStimuliHeader { int mType; int mTimeStamp; };
+struct cHeldPet { uint8_t pad000[0xb58]; uint32_t mFlags; bool TestFlag(int n) const { return (mFlags >> n) & 1; } };
+struct cPetOffset {
+    float x, y, z;
+    cPetOffset() {}
+    cPetOffset(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
+    cPetOffset(const cPetOffset& o) : x(o.x), y(o.y), z(o.z) {}
+    cPetOffset operator-(const cPetOffset& o) const { cPetOffset r; r.x = x - o.x; r.y = y - o.y; r.z = z - o.z; return r;}
+    float LengthSquared() const { return x * x + y * y + z * z; }
+};
+// @ 0x00d7d980
 float __cdecl FUN_00d7d980(cCreatureBase* pCreature, int mode, int arg3, uint32_t flags,
                            behavior_stimuli* pStimuli, void* pContext)
 {
-    if (flags & 0x1000)
-        return 0.0f;
-
-    float* pSelf = pCreature->mpPosition->mpVtbl->GetPosition();
-    void* pObject = ((cNounMgrObj*)FUN_00b3d300())->FUN_00989360();
-    if (!pObject)
-        return 0.0f;
-
-    float* pOther = (float*)((cTuningObj*)pObject)->FUN_00c6acc0();
-    float dx = pSelf[0] - pOther[0];
-    float dy = pSelf[1] - pOther[1];
-    float dz = pSelf[2] - pOther[2];
-    float radius = InteractionRadius();
-    if (!(dx * dx + dy * dy + dz * dz < radius * radius))
-        return 0.0f;
-
-    uint32_t id = ((cCreatureBase*)((char*)*(int**)((char*)pCreature + 0xb4c) + 8))->PlayIdleAnimation(0x400, 0);
-    cCreatureBase* pAnim = (cCreatureBase*)WatchMemoryBlock(id);
-    if (!pAnim || ((pAnim->mFlags58 >> 9) & 1) == 0)
-        return 0.0f;
-
-    FUN_00c0ee60();
-    return 1.0f;
+    if (!(flags & 0x1000)) {
+        float* pSelf = ((cCreatureLocative*)pCreature)->mPositionable.GetPosition();
+        void* pObject = ((cNounMgrObj*)FUN_00b3d300())->FUN_00989360();
+        if (pObject) {
+            float* pOther = (float*)((cTuningObj*)pObject)->FUN_00c6acc0();
+            if ((*(cPetOffset*)pSelf - *(cPetOffset*)pOther).LengthSquared() < g_petInteractionRadius * g_petInteractionRadius) {
+                uint32_t id = ((cCreatureBase*)((char*)*(int**)((char*)pCreature + 0xb4c) + 8))->PlayIdleAnimation(0x400, 0);
+                char* pAnim = (char*)WatchMemoryBlock(id);
+                if (!pAnim || !((cHeldPet*)pAnim)->TestFlag(9)) {
+                    if (pStimuli)
+                        ((cStimuliTarget*)pStimuli)->FUN_00d997e0();
+                    *(bool*)pContext = true;
+                    ((cStimuliHeader*)pStimuli)->mTimeStamp = ((cCreatureTimeStamp*)pCreature)->FUN_00c0ee60();
+                    return 1.0f;
+                }
+            }
+        }
+    }
+    return 0.0f;
 }
 
 // ---------------------------------------------------------------------------------------------

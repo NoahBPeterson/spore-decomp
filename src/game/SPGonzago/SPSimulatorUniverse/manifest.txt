@@ -44,3 +44,4 @@
 ../src/game/SPGonzago/SPSimulatorUniverse.cpp  ?GatherPlunderTargets@@YG_NPAUcEmpireVector_s0101_29c0@@@Z  010129c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSimulatorUniverse.cpp  _FUN_01012aa0@8  01012aa0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SPSimulatorUniverse.cpp  ?UpdateEmpireAlliancesAndWars@cSimulatorUniverse@@QAEXPAUcEmpire@@M@Z  010134d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPSimulatorUniverse.cpp  ??RBioProtectorSort@@QAE_NPAUcGameNoun@@0@Z  0100db40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

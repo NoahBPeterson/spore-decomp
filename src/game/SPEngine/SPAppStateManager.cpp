@@ -1352,32 +1352,56 @@ static __forceinline void AddMessageInline(cAppStateManagerOps* mgr, cArguments*
     ReleaseObj(m.p);
 }
 
+struct ActionEntry { RefObj* p; int flag;
+    ActionEntry(RefObj* msg, int f) { p = msg; if (p) p->r1(); flag = f; }
+    ~ActionEntry() { if (p) p->r2(); }
+};
+struct ActionEntryVec { __declspec(noalias) void push_back(const ActionEntry& m); };   // 0x007e3d90
+static __forceinline void QueueEntry(cAppStateManagerOps* mgr, cArguments* args, RefObj* msg)
+{
+    bool onExit = args && args->HasFlag("onExit");
+    if (onExit || mgr->mOnExit)
+        ((ActionEntryVec*)&mgr->mCurrentActions.mExitMessages)->push_back(ActionEntry(msg, 1));
+    else
+        ((ActionEntryVec*)&mgr->mCurrentActions.mEntryMessages)->push_back(ActionEntry(msg, 1));
+}
+struct __declspec(novtable) QueuedMessageBase {
+    virtual void b0(); virtual void b1(); virtual void b2(); virtual void b3();
+    long mRefCount; char mPad08[0x28]; int mId; int mField34;
+    QueuedMessageBase() { mId = 0; _ReadWriteBarrier(); *(const uint32_t**)this = (const uint32_t*)vtbl_UI_BehaviorMessage; _ReadWriteBarrier(); long* count = &mRefCount; _InterlockedExchange(count, 0); }
+    long SetCount(long n) { return _InterlockedExchange(&mRefCount, n); }
+    static long Set(volatile long* p, long n) { return _InterlockedExchange(p, n); }
+};
+struct __declspec(novtable) QueuedMessage : QueuedMessageBase {
+    virtual void b4();
+    int mField38; int mField3c;
+    QueuedMessage() { mField38 = 0; _ReadWriteBarrier(); *(const uint32_t**)this = (const uint32_t*)vtbl_SlotMessage; }
+};
+// The variant of the message whose last field is cleared after the vtable is set.
+struct __declspec(novtable) QueuedMessageV : QueuedMessageBase {
+    virtual void b4();
+    int mField38; int mField3c;
+    QueuedMessageV() { *(const uint32_t**)this = (const uint32_t*)vtbl_SlotMessage; _ReadWriteBarrier(); mField38 = 0; }
+};
 // @ 0x007e42d0
 void __fastcall FUN_007e42d0(cAppStateCmd* self, void* dummy, cArguments* args)
 {
     (void)dummy;
-    BehaviorMessage* m = ::new (::operator new[](sizeof(BehaviorMessage), "App", 0, 0, 0, 0)) BehaviorMessage();
+    QueuedMessageV* m = ::new (::operator new[](sizeof(QueuedMessageV), "App", 0, 0, 0, 0)) QueuedMessageV();
     args->MainArguments(0);
-    cRetailArgScriptParser* parser = (cRetailArgScriptParser*)self->mParser;
     const char* const* opt = args->OptionArguments("id", 1);
-    if (opt)
-        m->field30 = parser->StateIdFromString(opt[0]);
+    if (opt) m->mId = ((cRetailArgScriptParser*)self->mParser)->StateIdFromString(opt[0]);
     opt = args->OptionArguments("data1", 1);
-    if (opt)
-        m->field08 = parser->StateIdFromString(opt[0]);
+    if (opt) *(int*)&m->mPad08[0x00] = ((cRetailArgScriptParser*)self->mParser)->StateIdFromString(opt[0]);
     opt = args->OptionArguments("data2", 1);
-    if (opt)
-        m->field10 = parser->StateIdFromString(opt[0]);
+    if (opt) *(int*)&m->mPad08[0x08] = ((cRetailArgScriptParser*)self->mParser)->StateIdFromString(opt[0]);
     opt = args->OptionArguments("data3", 1);
-    if (opt)
-        m->field18 = parser->StateIdFromString(opt[0]);
+    if (opt) *(int*)&m->mPad08[0x10] = ((cRetailArgScriptParser*)self->mParser)->StateIdFromString(opt[0]);
     opt = args->OptionArguments("data4", 1);
-    if (opt)
-        m->field20 = parser->StateIdFromString(opt[0]);
+    if (opt) *(int*)&m->mPad08[0x18] = ((cRetailArgScriptParser*)self->mParser)->StateIdFromString(opt[0]);
     opt = args->OptionArguments("string", 1);
-    if (opt)
-        SetMessageString8(m, 4, opt[0]);
-    AddMessageInline((cAppStateManagerOps*)self->mpState, args, (RefObj*)m);
+    if (opt) SetMessageString8(m, 4, opt[0]);
+    QueueEntry((cAppStateManagerOps*)self->mpState, args, (RefObj*)m);
 }
 
 // @ 0x007e44c0
@@ -1402,14 +1426,19 @@ void __fastcall FUN_007e4550(cAppStateCmd* self, void* dummy, cArguments* args)
     ((cAppStateManagerOps*)self->mpState)->AddActionView(args, (RefObj*)m);
 }
 
+struct ActionMessageRef : ::cActionMessage {
+    ActionMessageRef(RefObj* msg, int f) { p = msg; msg->r1(); flag = f; }
+    ~ActionMessageRef() { _ReadWriteBarrier(); if (p) p->r2(); }
+};
 // @ 0x007e45e0
 void __fastcall FUN_007e45e0(cAppStateCmd* self, void* dummy, cArguments* args)
 {
     (void)dummy;
     const char* const* av = args->MainArguments(1);
-    BehaviorMessage* m = NewBehaviorMessage(0xe11333);
+    QueuedMessage* m = ::new (::operator new[](sizeof(QueuedMessage), "App", 0, 0, 0, 0)) QueuedMessage();
+    m->mId = 0xe11333;
     SetMessageString8(m, 0, av[0]);
-    AddMessageInline((cAppStateManagerOps*)self->mpState, args, (RefObj*)m);
+    QueueEntry((cAppStateManagerOps*)self->mpState, args, (RefObj*)m);
 }
 
 // @ 0x007e46f0

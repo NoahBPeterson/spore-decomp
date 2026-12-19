@@ -1,3 +1,4 @@
 # source  symbol  va  flags
 ../src/game/Havok/_at_010f0580_b.cpp  _hkLs_copyVelocitiesToAccumulators  010f0790  /O2 /MD /Gy /TP /vc71 /Isrc/game/include
 ../src/game/Havok/_at_010f0580_b.cpp  ?addToiEvent@hkContinuousSimulation@@QAEXPAUhkProcessCollisionInput@@PAUhkAgentNnEntry@@@Z  010f0b00  /O2 /MD /Gy /TP /vc71 /Isrc/game/include
+../src/game/Havok/_at_010f0580_b.cpp  ?hkLs_sortSchemasOfFrozenEntitiesFirst@@YAXAAV?$hkArray@UhkSortSchema@@@@AAHAAUhkEntityStates@@@Z  010f06d0  /O2 /MD /Gy /TP /vc71 /Isrc/game/include

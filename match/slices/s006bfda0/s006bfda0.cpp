@@ -764,43 +764,40 @@ union RecPos64 { unsigned __int64 q; u32 d[2]; };
 
 bool RecBridge::DoRead(u32 a, u32 b, u32 n)
 {
-    char bl = 0;
-    if (access == 0)
-        return 0;
-    void* sB = (char*)this + 0x48;
-    if (!((int(__thiscall*)(void*))(*(void***)sB)[0x10 / 4])(sB)) {
-        void* sA = (char*)this + 0x24;
-        u32 avail = ((u32(__thiscall*)(void*))(*(void***)sA)[0x1c / 4])(sA);
-        if (avail < n) n = avail;
-        void* p = ((RecMemStream*)sA)->GetData();
-        return parent->FUN_006bcb50((u32)p, a, b, n);
-    }
-    void* factory = ((void*(__thiscall*)(void*))(*(void***)parent)[0x48 / 4])(parent);
-    void* scratch = ((void*(__thiscall*)(void*, int, const char*, int))(*(void***)factory)[8 / 4])
-        (factory, 0x4000, "Resource/RecordData", 0);
-    if (scratch == 0)
-        return bl;
-    u32 savedPos = ((u32(__thiscall*)(void*, int))(*(void***)sB)[0x24 / 4])(sB, 0);
-    u32 done = 0;
-    RecPos64 pos;
-    pos.d[0] = a;
-    pos.d[1] = b;
-    bl = 1;
-    ((void(__thiscall*)(void*, int, int))(*(void***)sB)[0x28 / 4])(sB, 0, 0);
-    while (done < n) {
-        if (!bl) break;
-        u32 chunk = 0x4000;
-        if (n < done + 0x4000) chunk = n - done;
-        if (((u32(__thiscall*)(void*, void*, u32))(*(void***)sB)[0x30 / 4])(sB, scratch, chunk) != chunk) {
-            bl = 0;
+    bool bl = false;
+    if (access != 0) {
+        void* sB = (char*)this + 0x48;
+        if (((int(__thiscall*)(void*))(*(void***)sB)[0x10 / 4])(sB)) {
+            void* factory = ((void*(__thiscall*)(void*))(*(void***)parent)[0x48 / 4])(parent);
+            void* scratch = ((void*(__thiscall*)(void*, int, const char*, int))(*(void***)factory)[8 / 4])
+                (factory, 0x4000, "Resource/RecordData", 0);
+            if (scratch != 0) {
+                u32 savedPos = ((u32(__thiscall*)(void*, int))(*(void***)sB)[0x24 / 4])(sB, 0);
+                u32 done = 0;
+                RecPos64 pos;
+                pos.d[0] = a;
+                pos.d[1] = b;
+                bl = true;
+                ((void(__thiscall*)(void*, int, int))(*(void***)sB)[0x28 / 4])(sB, 0, 0);
+                while (done < n && bl) {
+                    u32 chunk; if (done + 0x4000 <= n) chunk = 0x4000; else chunk = n - done;
+                    bl = ((u32(__thiscall*)(void*, void*, u32))(*(void***)sB)[0x30 / 4])(sB, scratch, chunk) == chunk;
+                    if (bl) {
+                        bl = parent->FUN_006bcb50((u32)scratch, pos.d[0], pos.d[1], chunk);
+                        done += chunk;
+                        pos.q += chunk;
+                    }
+                }
+                ((void(__thiscall*)(void*, void*, int))(*(void***)factory)[0x0c / 4])(factory, scratch, 0);
+                ((void(__thiscall*)(void*, u32, int))(*(void***)sB)[0x28 / 4])(sB, savedPos, 0);
+            }
         } else {
-            bl = parent->FUN_006bcb50((u32)scratch, pos.d[0], pos.d[1], chunk);
-            done += chunk;
-            pos.q += chunk;
+            void* sA = (char*)this + 0x24;
+            const u32 avail = ((u32(__thiscall*)(void*))(*(void***)sA)[0x1c / 4])(sA);
+            u32 size = n; if (size > avail) size = avail;
+            bl = parent->FUN_006bcb50((u32)((RecMemStream*)sA)->GetData(), a, b, size);
         }
     }
-    ((void(__thiscall*)(void*, void*, int))(*(void***)factory)[0x0c / 4])(factory, scratch, 0);
-    ((void(__thiscall*)(void*, u32, int))(*(void***)sB)[0x28 / 4])(sB, savedPos, 0);
     return bl;
 }
 

@@ -327,18 +327,41 @@ bool W::FUN_00f3c330(int* key)
 }
 
 // @ 0x00F3C420
+struct SlotTriple { int a, b, c; SlotTriple() : a(0), b(0), c(0) {} };
+struct SlotOwner { char pad00[0x68]; int mSlots[4]; };
+struct SlotTable4 {
+    char pad00[0x10];
+    SlotOwner* mpOwner;      // +0x10
+    char pad14[0x24];
+    void* mpMain;            // +0x38
+    void* mpSlots[4];        // +0x3c
+    char pad4c[0x9c];
+    SlotTriple mMainPos;     // +0xe8
+    SlotTriple mSlotPos[4];  // +0xf4
+};
+static __forceinline void ClearSlot(void*& slot)
+{
+    void* p = slot;
+    if (p != 0) {
+        slot = 0;
+        volatile long* count = (long*)((char*)p + 8);
+        _InterlockedDecrement(count);
+        if (_InterlockedExchangeAdd(count, 0) < 1)
+            _InterlockedIncrement(count);
+        else
+            _InterlockedExchangeAdd(count, 0);
+    }
+}
+// @ 0x00f3c420
 void W::FUN_00f3c420()
 {
-    ReleaseRef((void**)((char*)this + 0x38));
-    *(unsigned*)((char*)this + 0xe8) = 0;
-    *(unsigned*)((char*)this + 0xec) = 0;
-    *(unsigned*)((char*)this + 0xf0) = 0;
+    SlotTable4* t = (SlotTable4*)this;
+    ClearSlot(t->mpMain);
+    t->mMainPos = SlotTriple();
     for (int i = 0; i < 4; ++i) {
-        *(int*)(*(char**)((char*)this + 0x10) + 0x68 + i * 4) = 0;
-        ReleaseRef((void**)((char*)this + 0x3c + i * 4));
-        *(unsigned*)((char*)this + 0xf4 + i * 0xc) = 0;
-        *(unsigned*)((char*)this + 0xf8 + i * 0xc) = 0;
-        *(unsigned*)((char*)this + 0xfc + i * 0xc) = 0;
+        t->mpOwner->mSlots[i] = 0;
+        ClearSlot(t->mpSlots[i]);
+        t->mSlotPos[i] = SlotTriple();
     }
 }
 

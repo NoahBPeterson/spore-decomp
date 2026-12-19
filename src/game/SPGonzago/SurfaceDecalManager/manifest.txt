@@ -2,3 +2,5 @@
 ../src/game/SPGonzago/SurfaceDecalManager.cpp  ?RemoveEntity@@YIXPAX00@Z  00afedf0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SurfaceDecalManager.cpp  ?Sort_afee20@@YAXPAH0UcDecalDistanceLess@@@Z  00afee20  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SurfaceDecalManager.cpp  ?SortDecals@cSurfaceDecalManager@@QAEXPBVcVector3@@PAVcIntVector@@@Z  00afeff0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SurfaceDecalManager.cpp  ?Emit@cSurfaceDecal@@QAEXIM@Z  00afef10  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SurfaceDecalManager.cpp  ?FindFreeDecal@cSurfaceDecalManager@@QAEPAVcSurfaceDecal@@XZ  00aff070  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

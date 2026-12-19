@@ -36,4 +36,6 @@
 ../src/game/SPEngine/SPAppStateManager.cpp  ?push_back@AMMsgVec@@QAEXPBUcActionMessage@@@Z  007e3d90  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPAppStateManager.cpp  ?rehash@HashTable@@QAEXH@Z  007e1950  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPAppStateManager.cpp  ?FUN_007e44c0@@YIXPAUcAppStateCmd@@PAXPAVcArguments@ArgScript@EA@@@Z  007e44c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPAppStateManager.cpp  ?FUN_007e45e0@@YIXPAUcAppStateCmd@@PAXPAVcArguments@ArgScript@EA@@@Z  007e45e0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPAppStateManager.cpp  ?FUN_007e42d0@@YIXPAUcAppStateCmd@@PAXPAVcArguments@ArgScript@EA@@@Z  007e42d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPAppStateManager.cpp  ?FUN_007e4760@@YIXPAUcAppStateCmd@@PAXPAVcArguments@ArgScript@EA@@@Z  007e4760  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

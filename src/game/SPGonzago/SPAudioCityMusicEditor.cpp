@@ -184,7 +184,7 @@ extern "C" void __cdecl    RecursiveButtonSelect(void* wnd, void* ctx) throw(...
         int res;                                                                 \
         if (lo < 0 && hi == 0) {                                                 \
             if (fv != 0.0f)                                                      \
-                res = (int)(logf(fv) / logf(10.0f) * 20.0f);                     \
+                res = (int)(logf(fv) / logf((float)gConst140ebb0) * 20.0f);                     \
             else                                                                 \
                 res = lo;                                                        \
         } else {                                                                 \
@@ -509,23 +509,12 @@ void __fastcall FUN_00e9fe90(cWindowPulse* self, void* edx, IWnd* wnd)
 // @ 0x00e9ff20
 float __cdecl FUN_00e9ff20(int param_1, int param_2, int param_3)
 {
-    if (param_2 < 0 && param_3 == 0) {
-        if (param_1 == param_2)
-            return 0.0f;
-        return (float)pow((double)param_1 * (double)kRotateStepAngle, gConst140ebb0);
-    }
-    float v = (float)(param_1 - param_2) / (float)(param_3 - param_2);
-    float r = 1.0f;
-    unsigned n = 2;
-    for (;;) {
-        if (n & 1)
-            r *= v;
-        n >>= 1;
-        if (n == 0)
-            break;
-        v *= v;
-    }
-    return r;
+    float gain;
+    if (param_2 < 0 && param_3 == 0)
+        gain = param_1 == param_2 ? 0.0f : (float)pow(gConst140ebb0, (double)((float)param_1 * kRotateStepAngle));
+    else
+        gain = pow((float)(param_1 - param_2) / (float)(param_3 - param_2), 2);
+    return gain;
 }
 
 // @ 0x00e9ffb0

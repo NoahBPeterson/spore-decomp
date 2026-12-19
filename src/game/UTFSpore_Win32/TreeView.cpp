@@ -1844,22 +1844,20 @@ __declspec(noinline) void EA::UTFWinControls::TreeNode::SetFlag(unsigned int fla
 {
     unsigned int old = mFlags;
     if (on)
-        mFlags = old | flag;
+        mFlags |= flag;
     else
-        mFlags = ~flag & old;
-    if (old == mFlags)
-        return;
-    unsigned int now = mFlags;
-    OnFlagsChanged(old, now);
-    unsigned int changed = (now ^ old) & 2;
-    if (changed != 0)
-        CalcVisibleLines();
-    if (mpTreeView == 0)
-        return;
-    WinTreeView* tv = mpTreeView;
-    tv->mWindow.Invalidate();
-    if (changed != 0)
-        tv->mWindow.SetFlag(8, 1);
+        mFlags &= ~flag;
+    if (old != mFlags) {
+        unsigned int changed = old ^ mFlags;
+        OnFlagsChanged(old, mFlags);
+        if (changed & 2)
+            CalcVisibleLines();
+        if (mpTreeView) {
+            mpTreeView->mWindow.Invalidate();
+            if (changed & 2)
+                mpTreeView->mWindow.SetFlag(8, 1);
+        }
+    }
 }
 
 // @ 0x00991520
@@ -1892,16 +1890,25 @@ void EA::UTFWinControls::TreeNode::ChildInsert(ChildIter pos, TreeNode* child)
     }
 }
 
+// 0x00991230: the node and everything below it forget their tree view.
+__declspec(noinline) void EA::UTFWinControls::TreeNode::Detach()
+{
+    mpTreeView = 0;
+    TreeNode* const end = static_cast<TreeNode*>(&mChildren.mAnchor);
+    for (TreeNode* it = static_cast<TreeNode*>(mChildren.mAnchor.mpNext); it != end; it = static_cast<TreeNode*>(it->mpNext))
+        it->Detach();
+}
+static __forceinline EA::UTFWinControls::TreeNode* NodeOf(eastl::intrusive_list_node* n) { return static_cast<EA::UTFWinControls::TreeNode*>(n); }
 // @ 0x00991600
 void EA::UTFWinControls::TreeNode::ChildRemoveAll()
 {
-    eastl::intrusive_list_node* anchor = &mChildren.mAnchor;
-    while (anchor->mpPrev != anchor) {
-        eastl::intrusive_list_node* n = anchor->mpNext;
-        TreeNode* child = static_cast<TreeNode*>(n);
-        n->mpNext->mpPrev = anchor;
-        anchor->mpNext = anchor->mpNext->mpNext;
-        if (n != anchor) {
+    eastl::intrusive_list_node& anchor = mChildren.mAnchor;
+    while (anchor.mpPrev != &anchor) {
+        eastl::intrusive_list_node* const n = anchor.mpNext;
+        TreeNode* const child = static_cast<TreeNode*>(n);
+        n->mpNext->mpPrev = &anchor;
+        anchor.mpNext = anchor.mpNext->mpNext;
+        if (n != &anchor) {
             n->mpPrev = 0;
             n->mpNext = 0;
         }
@@ -1909,13 +1916,8 @@ void EA::UTFWinControls::TreeNode::ChildRemoveAll()
             mpTreeView->mpPickNode = 0;
         child->mpParent = 0;
         child->mpTreeView = 0;
-        eastl::intrusive_list_node* ca = &child->mChildren.mAnchor;
-        eastl::intrusive_list_node* ci = ca->mpNext;
-        while (ci != ca) {
-            eastl::intrusive_list_node* cn = ci->mpNext;
-            static_cast<TreeNode*>(ci)->Detach();
-            ci = cn;
-        }
+        TreeNode* const end = NodeOf(&child->mChildren.mAnchor); TreeNode* it = NodeOf(child->mChildren.mAnchor.mpNext);
+        while (it != end) { it->Detach(); it = static_cast<TreeNode*>(it->mpNext); }
         child->Release();
     }
     CalcVisibleLines();

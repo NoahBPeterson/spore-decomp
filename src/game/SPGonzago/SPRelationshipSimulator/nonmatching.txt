@@ -5,7 +5,6 @@
 00d05560 63 map-key erase; MSVC assigns this to esi and end to edi (original keeps this in edi, end in esi); block layout of the p==end||key<p->key test differs, 100 vs 109 bytes
 00d05d90 5 /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast: 656 bytes - RecordEvent sink not reconstructed.
 00d06400  -  other: complete body written for the linked build (same calls, stores and branches as retail); remaining byte differences are scheduling or register choices
-00d06920  -  other: complete body written for the linked build (same calls, stores and branches as retail); remaining byte differences are scheduling or register choices
 00d04aa0 472 world-map serializer (stream reads + cVarListSerializer); eastl copy-constructor inlined differently (equiv WEAK)
 00d05010  0  other: moved from match/slices/s00d04750/s00d04750.cpp
 00d05240  0  other: moved from match/slices/s00d04750/s00d04750.cpp

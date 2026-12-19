@@ -39,3 +39,4 @@
 ../src/game/SPGonzago/SPCommunityEditor.cpp  ?ShowRolloverWindows@cCommunityEditor_s00d0_a160@@QAEXII@Z  00d0a470  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCommunityEditor.cpp  ?lower_bound@cIntPairTree@@QAEPAPAXPAPAXPAH@Z  00d0bd60  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCommunityEditor.cpp  ?FindOrAdd@V3Map@@QAEPAV?$Vector3Template@M$0A@@fpu@math@rw@@ABQAUAny@@@Z  00d0fee0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCommunityEditor.cpp  ?FUN_00d089d0@@YAHIH@Z  00d089d0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

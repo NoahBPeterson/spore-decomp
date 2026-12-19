@@ -9,3 +9,4 @@ slices/s00a4b3a0/s00a4b3a0.cpp  ?canvas_setbounds@Eapd@Audio@EA@@YAXPAUt_glist@1
 slices/s00a4b3a0/s00a4b3a0.cpp  ?openpanel_new@Eapd@Audio@EA@@YAHXZ  00a4c250  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast
 slices/s00a4b3a0/s00a4b3a0.cpp  ?subcanvas_new@Eapd@Audio@EA@@YAHUt_symbol@123@@Z  00a4bc40  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s00a4b3a0/s00a4b3a0.cpp  ?canvas_relocate@Eapd@Audio@EA@@YAXPAUt_glist@123@Ut_symbol@123@1@Z  00a4b830  /O2 /MD /Gy /TP /arch:SSE /fp:fast
+slices/s00a4b3a0/s00a4b3a0.cpp  ?canvas_map@Eapd@Audio@EA@@YAXPAUt_glist@123@M@Z  00a4b630  /O2 /MD /Gy /TP /arch:SSE /fp:fast

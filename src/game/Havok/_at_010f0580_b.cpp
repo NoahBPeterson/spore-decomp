@@ -279,6 +279,22 @@ public:
 // @ 0x010f0610 hkLs_sortSchemasOfFixedEntitiesFirst
 
 // @ 0x010f06d0 hkLs_sortSchemasOfFrozenEntitiesFirst
+struct hkSortEntity { char m_pad00[0x94]; unsigned short m_stateIndex; };
+struct hkSortPair { void* m_pad00; hkSortEntity* m_entities[2]; };
+struct hkSortConstraint { char m_pad00[0x24]; hkSortPair* m_pair; };
+struct hkSortSchema { hkSortConstraint* m_constraint; int m_schema; int m_allowedPenetrationDepth; };
+struct hkEntityStates { unsigned char* m_data; };
+void hkLs_sortSchemasOfFrozenEntitiesFirst(hkArray<hkSortSchema>& schemas, int& numFixed, hkEntityStates& states)
+{
+	for (int i = numFixed; i < schemas.m_size; i++)
+	{
+		hkSortEntity* const* e = schemas.m_data[i].m_constraint->m_pair->m_entities;
+		if (states.m_data[e[0]->m_stateIndex] == 8 && states.m_data[e[1]->m_stateIndex] == 8)
+		{
+			int at = numFixed++; hkSortSchema& src = schemas.m_data[i]; hkSortSchema& dst = schemas.m_data[at]; hkSortSchema tmp = dst; dst = src; src = tmp;
+		}
+	}
+}
 
 // @ 0x010f0790 hkLs_copyVelocitiesToAccumulators
 extern "C" void hkLs_copyVelocitiesToAccumulators(void* resources, hkArray<hkEntity*>& entities)

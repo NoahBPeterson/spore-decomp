@@ -6,6 +6,7 @@
 //
 // Flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast  (cell/Simulator TU).
 #include "types.h"
+#include "sse_helpers.h"
 
 typedef unsigned char  u8;
 typedef unsigned short u16;
@@ -204,33 +205,23 @@ void* cPropertyDoc::DeletingDtor(u8 flags)
 extern float g_real4294967296_13f4fd0;     // 0x013f4fd0 (4294967296.0f)
 
 // @ 0x00e28920
-void FUN_00e28920(float param_1, u32* param_2, int* param_3, u32* param_4, float* param_5)
+void FUN_00e28920(float position, u32* weights, int* pIndex, u32* pRest, float* pFraction)
 {
-    u32 uVar4 = param_2[4] + param_2[3] + param_2[2] + param_2[1] + param_2[0];
-    float fVar1 = (float)uVar4;
-    float inv = 1.0f / fVar1;
-
-    *param_5 = param_1;
-
-    u32 uVar3 = (u32)(fVar1 * param_1);
-    if (fVar1 * param_1 < (float)(int)uVar3)
-        uVar3 = uVar3 - 1;
-    *param_4 = uVar3;
-    if (uVar3 == uVar4)
-        *param_4 = uVar3 - 1;
-
-    *param_3 = 0;
-    if (param_2[0] <= *param_4) {
-        do {
-            *param_4 = *param_4 - param_2[*param_3];
-            float fVar2 = (float)param_2[*param_3];
-            *param_5 = *param_5 - fVar2 * inv;
-            *param_3 = *param_3 + 1;
-        } while (param_2[*param_3] <= *param_4);
+    u32 total = weights[4] + weights[3] + weights[2] + weights[1] + weights[0];
+    float ftotal = (float)total;
+    float inv = 1.0f / ftotal;
+    *pFraction = position;
+    u32 rest = SseFloorToInt(ftotal * position);
+    *pRest = rest;
+    if (rest == total)
+        *pRest = rest - 1;
+    *pIndex = 0;
+    while (*pRest >= weights[*pIndex]) {
+        *pRest -= weights[*pIndex];
+        *pFraction -= inv * (float)weights[*pIndex];
+        ++*pIndex;
     }
-
-    float fVar3 = (float)param_2[*param_3];
-    *param_5 = *param_5 / (fVar3 * inv);
+    *pFraction /= inv * (float)weights[*pIndex];
 }
 
 // ---------------------------------------------------------------------------

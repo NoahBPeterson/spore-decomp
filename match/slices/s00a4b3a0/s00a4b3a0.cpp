@@ -161,30 +161,58 @@ void move_canvas(t_glist* c, int x1, int y1, int x2, int y2)
 // ===========================================================================
 // 0x00a4b630  canvas_map: show or hide the canvas and its objects
 // ===========================================================================
+struct t_linetraverser {
+    t_glist* tr_canvas;                 // +0x00
+    void*    tr_obj;                    // +0x04
+    int      tr_nout;                   // +0x08
+    int      tr_pad0c[14];              // +0x0c
+    int      tr_lx3, tr_ly3, tr_lx4, tr_ly4;   // +0x44
+    void*    tr_connline;               // +0x54
+    int      tr_walked;                 // +0x58
+};
+void* linetraverser_next(t_linetraverser* t);                     // 0x00a4af60
+extern const float kCanvasHidden;                                 // 0x01485378 (0.0f)
+// 0x00a4b140: draws the connection lines (its argument arrives in esi).
+static __declspec(noinline) void DrawLines(t_glist* canvas)
+{
+    t_linetraverser t;
+    t.tr_obj = 0;
+    t.tr_canvas = canvas;
+    t.tr_connline = 0;
+    t.tr_nout = 0;
+    t.tr_walked = 0;
+    int l = (int)linetraverser_next(&t);
+    while (l != 0) {
+        sys_gui(".x%lx.c create line %d %d %d %d -width %d -tags l%lx\n",
+                 (unsigned)glist_getcanvas(canvas), t.tr_lx3, t.tr_ly3, t.tr_lx4, t.tr_ly4, 1, l);
+        l = (int)linetraverser_next(&t);
+    }
+}
+static __forceinline bool IsCanvasVisible(t_glist* x) { return !x->gl_loading && glist_getcanvas(x)->gl_mapped; }
+struct t_selection { t_gobj* sel_what; t_selection* sel_next; };
+struct t_editorsel { uint32_t pad00[4]; t_selection* e_selection; };   // +0x10
 // @ 0x00a4b630
 void canvas_map(t_glist* c, float flag)
 {
-    if (flag == 0.0f) {
-        if ((*(uint32_t*)((char*)c + 0x78) & 8) == 0) {
-            t_glist* top = glist_getcanvas(c);
-            if ((*(uint32_t*)((char*)top + 0x78) & 2) != 0) {
-                *(uint32_t*)((char*)c + 0x78) &= ~2u;
-                for (t_gobj* g = c->gl_list; g != 0; g = g->g_next)
-                    gobj_vis(g, c, 0);
-                sys_gui(".x%lx.c delete all\n", 0);
-            }
-        }
-        return;
-    }
-    if ((*(uint32_t*)((char*)c + 0x78) & 8) == 0) {
-        t_glist* top = glist_getcanvas(c);
-        if ((*(uint32_t*)((char*)top + 0x78) & 2) == 0)
+    if (flag != kCanvasHidden) {
+        if (IsCanvasVisible(c))
             return;
+        t_gobj* g; for (g = c->gl_list; g != 0; g = g->g_next) gobj_vis(g, c, 1);
+        for (t_selection* sel = ((t_editorsel*)c->gl_editor)->e_selection; sel != 0; sel = sel->sel_next)
+            FUN_00a4c670(sel->sel_what, c, 1);
+        c->gl_mapped = 1;
+        DrawLines(c);
+        if (c->gl_isgraph && c->gl_goprect) {
+            const int y1 = c->gl_ymargin; const int x1 = c->gl_xmargin; const int y2 = y1 + c->gl_pixheight; const int x2 = x1 + c->gl_pixwidth;
+            sys_gui(".x%lx.c create line %d %d %d %d %d %d %d %d %d %d -fill #ff8080 -tags GOP\n", (unsigned)glist_getcanvas(c), x1, y1, x2, y1, x2, y2, x1, y2, x1, y1);
+        }
+        sys_gui("pdtk_canvas_getscroll .x%lx.c\n", (unsigned)c);
+    } else if (IsCanvasVisible(c)) {
+        c->gl_mapped = 0;
+        for (t_gobj* g = c->gl_list; g != 0; g = g->g_next)
+            gobj_vis(g, c, 0);
+        sys_gui(".x%lx.c delete all\n", (unsigned)c);
     }
-    for (t_gobj* g = c->gl_list; g != 0; g = g->g_next)
-        gobj_vis(g, c, 1);
-    *(uint32_t*)((char*)c + 0x78) |= 2u;
-    canvas_drawlines(c);
 }
 
 // ===========================================================================

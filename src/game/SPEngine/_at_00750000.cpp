@@ -867,6 +867,7 @@ struct PngInfo {
     unsigned int pad1c[0x107];
     unsigned int colorType;   // +0x438
     unsigned int rest[(0x2a70 - 0x43c) / 4];
+    void SetSize(unsigned int w, unsigned int h, unsigned int b) { width = w; height = h; bpp = b; }
 };
 
 struct PngSprite {
@@ -876,6 +877,9 @@ struct PngSprite {
     unsigned short height;   // +0x0e
     unsigned char  bpp;      // +0x10
     int GetHeight() const { return height; }
+    unsigned short GetColumns() const { return width; }
+    unsigned short GetRows() const { return height; }
+    unsigned char GetDepth() const { return bpp; }
     void FillTexture(void* buf, int size, int zero);   // 0x011f0440
 };
 
@@ -888,18 +892,12 @@ bool BuildSceneCache(const char* path, PngSprite* sprite, bool paletted)
         Stream st;
         PngInfo info;
         FUN_011e073e(&info, 0, sizeof(info));
-        info.width = sprite->width;
-        info.height = sprite->height;
-        info.bpp = sprite->bpp;
-        if (paletted) {
-            if (sprite->format == 0x15)
-                info.colorType = 8;
-        } else {
-            info.colorType = 0;
-        }
+        info.width = sprite->GetColumns(); info.height = sprite->GetRows(); info.bpp = sprite->GetDepth();
+        if (paletted) { if (sprite->format == 0x15) info.colorType = 8; } else info.colorType = 0;
 
         fs->Open(3, 2, 1, 0);
         st.AttachB(fs);
+        bool ok = true;
         if (st.OpenByIdB(4, 1)) {
             int size = (int)(info.bpp * info.height * info.width) / 8;
             unsigned char* buf = (unsigned char*)EAAllocate(size, g_140dc40, 0, 0, 0, 0);
@@ -907,11 +905,10 @@ bool BuildSceneCache(const char* path, PngSprite* sprite, bool paletted)
             sprite->FillTexture(buf, size, 0);
             bool ok = st.ReadB((int)&info, (int)buf, (int)(info.bpp * info.width) / 8);
             FUN_00f47380(buf);
-            st.CloseB();
-            fs->Close();
+            st.CloseB(); fs->Close();
             return ok;
         }
-        return true;
+        return ok;
     }
     return false;
 }
