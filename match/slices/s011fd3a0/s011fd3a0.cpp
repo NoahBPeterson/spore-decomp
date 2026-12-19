@@ -98,6 +98,32 @@ struct RemapBlock
     u32* m_slots[1]; // +0x08
 };
 
+// One size/alignment pair of a resource descriptor.
+struct MemorySize
+{
+    unsigned int size;        // +0x00
+    unsigned int alignment;   // +0x04
+    MemorySize() : size(0), alignment(1) {}
+    MemorySize(const unsigned int& nSize, const unsigned int& nAlign) : size(nSize), alignment(nAlign) {}
+};
+
+// Four size/alignment pairs, one per kind of memory.
+struct MemoryDescriptor
+{
+    MemorySize slots[4];
+    MemoryDescriptor() {}
+    MemoryDescriptor(const unsigned int& size, const unsigned int& alignment) { slots[0].size = size; slots[0].alignment = alignment; }
+    MemoryDescriptor(const MemorySize& first) { slots[0] = first; }
+};
+
+__forceinline u32 RemapBytes(u32 count, u32 hasData)
+{
+    u32 bytes = 0;
+    if (hasData != 0)
+        bytes = count * 4 + 0xc;
+    return bytes;
+}
+
 // Ctl::Alloc, called from outside its own source file.
 struct CtlLayout
 {
@@ -851,37 +877,25 @@ void __fastcall ControllerEvaluate(void* self)
 
 // 011fdf00 -- compute the byte size of a controller block of `size` tracks
 // @ 0x011fdf00
-u32* __cdecl ControllerLayout(u32* o, u32 size, u32 desc, u32 hasData)
+MemoryDescriptor __cdecl ControllerLayout(u32 size, KeyShape desc, u32 hasData)
 {
-    u32 align = 4;
-    if ((u8)desc != 0) align = 0x10;
-    u32 stride = ((desc >> 16 & 0xff) + (desc & 0xff) * 4 + (desc >> 8 & 0xff)) * 4 + 4;
-    stride = (stride + (align - 1)) & ~(align - 1);
-
-    u32 extra = 0;
-    if (hasData != 0)
-        extra = size * 4 + 0xc;
-
+    const u32 align = desc.m_quats != 0 ? 0x10 : 4;
+    const u32 stride = KeyStride(desc);
+    const u32 keys = (size + 1) * stride;
+    const u32 blocks = stride * size;
+    const u32 extra = RemapBytes(size, hasData);
     u32 total = extra + size * 8 + 0x48;
     if (align > 1)
     {
-        u32 m = align - 1;
-        total = (total + m) & ~m;
+        const u32 mask = align - 1;
+        total += mask;
+        total &= ~mask;
     }
-    total += stride * size + (size + 1) * stride;
-
-    o[0] = 0;
-    o[1] = 1;
-    o[2] = 0;
-    o[3] = 1;
-    o[4] = 0;
-    o[5] = 1;
-    o[6] = 0;
-    o[7] = 1;
-    o[1] = align;
-    o[0] = total;
-    return o;
+    total += blocks + keys;
+    return MemoryDescriptor(total, align);
 }
+
+u32* __cdecl ControllerLayout_V(u32* o, u32 size, u32 desc, u32 hasData);  // 0x011fdf00
 
 // 011fdfc0 -- return the block size for this controller
 // @ 0x011fdfc0
@@ -894,7 +908,7 @@ u32 __fastcall ControllerSize(void* self)
         has = 1;
     else
         has = 0;
-    return *ControllerLayout(d, s[5], s[3], has);
+    return *ControllerLayout_V(d, s[5], s[3], has);
 }
 
 // 011fdff0 -- attach a keyframe table handle to the controller

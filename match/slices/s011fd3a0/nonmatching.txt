@@ -30,7 +30,6 @@
                 the clamped/unclamped branch, the two indirect emitters (s+0x2c KeyOf-style
                 and s+0x38 keyfit) and the (u8)(ctrl+0x1c)&1 flags computation differ.
                 Behaviorally clean under eqiv.py (WEAK, no mismatch) after the xmm1 fix.
-011fdf00  162  ControllerLayout: complete; the eight `o[i]=1/0` scratch stores and the
                 size/align arithmetic are exact, register assignment differs
                 call to ControllerLayout is a direct call (original tail-jmps)
                 differ in registers
