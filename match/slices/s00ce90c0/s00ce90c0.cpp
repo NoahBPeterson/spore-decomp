@@ -669,41 +669,6 @@ void CDS::RefreshVehicleIcons(cGameData* vehicle)
 }
 
 // =======================================================================
-// 0x00ce9d30 - 231 bytes: update the icons by continent
-// =======================================================================
-// @ 0x00ce9d30
-void CDS::UpdateVehicleContinent(cGameData* vehicle)
-{
-    cPlanetModel* pm = (cPlanetModel*)FUN_00b3d350();
-    if (pm == 0) return;
-    void* cont = pm->GetContinent(vehicle);
-    u8 flag = *(u8*)((char*)cont + pm->mContinentFlags);
-
-    int idx;
-    for (idx = 0; idx < 4; idx++) {
-        cSPUIPosse* posse = mPosses[idx];
-        if (posse == 0) continue;
-        char* anchor = (char*)this + 0x80 + idx * 0x1c;
-        char* node = *(char**)(anchor + 4);
-        for (; node != anchor; node = (char*)FUN_00921580(node)) {
-            cGameData* other = *(cGameData**)(node + 0x10);
-            void* item = ((CIcon*)posse)->FindItem(*(void**)(node + 0x14));
-            if (other == 0 || item == 0) continue;
-            u32 u = other->mContinent;
-            if (u != 2) {
-                if (u != (flag == 0)) continue;
-                if (u != 2) {
-                    void* kb = ((void*(__thiscall*)(void*))(*(void**)(*(char**)other + 0x2c)))((char*)other + 0x34);
-                    void* cc = pm->GetContinent(kb);
-                    if (cc != cont) continue;
-                }
-            }
-            ((void(__thiscall*)(void*, int))(*(void**)(*(char**)item + 0xb8)))(item, 2);
-        }
-    }
-}
-
-// =======================================================================
 // 0x00ce9e20 - 519 bytes: build the selection-effect description
 // =======================================================================
 // The effect object this method targets (self), and the descriptor the
@@ -802,3 +767,156 @@ void* __fastcall FUN_00cea030(void* unused1, void* unused2, void** src)
     }
     return obj;
 }
+
+// ---------------------------------------------------------------------------
+// 0x00ce9d30: the same code as 0x00ce9d30, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00ce9d30 {
+struct Vector3;
+struct Located {
+    virtual void Slot00() = 0;
+    virtual void Slot04() = 0;
+    virtual void Slot08() = 0;
+    virtual void Slot0c() = 0;
+    virtual void Slot10() = 0;
+    virtual void Slot14() = 0;
+    virtual void Slot18() = 0;
+    virtual void Slot1c() = 0;
+    virtual void Slot20() = 0;
+    virtual void Slot24() = 0;
+    virtual void Slot28() = 0;
+    virtual const Vector3* GetPosition() = 0;                       // +0x2c
+};
+struct Vehicle {
+    virtual int AddRef() = 0;
+    virtual int Release() = 0;
+    int     mnData04[12];
+    char    mLocated[0xae8];        // +0x34
+    int     mnLocomotion;           // +0xb1c
+    int     mnPurpose;              // +0xb20
+    Located* GetLocated() { return (Located*)mLocated; }
+};
+struct Item {
+    virtual void Slot00() = 0;
+    virtual void Slot04() = 0;
+    virtual void Slot08() = 0;
+    virtual void Slot0c() = 0;
+    virtual void Slot10() = 0;
+    virtual void Slot14() = 0;
+    virtual void Slot18() = 0;
+    virtual void Slot1c() = 0;
+    virtual void Slot20() = 0;
+    virtual void Slot24() = 0;
+    virtual void Slot28() = 0;
+    virtual void Slot2c() = 0;
+    virtual void Slot30() = 0;
+    virtual void Slot34() = 0;
+    virtual void Slot38() = 0;
+    virtual void Slot3c() = 0;
+    virtual void Slot40() = 0;
+    virtual void Slot44() = 0;
+    virtual void Slot48() = 0;
+    virtual void Slot4c() = 0;
+    virtual void Slot50() = 0;
+    virtual void Slot54() = 0;
+    virtual void Slot58() = 0;
+    virtual void Slot5c() = 0;
+    virtual void Slot60() = 0;
+    virtual void Slot64() = 0;
+    virtual void Slot68() = 0;
+    virtual void Slot6c() = 0;
+    virtual void Slot70() = 0;
+    virtual void Slot74() = 0;
+    virtual void Slot78() = 0;
+    virtual void Slot7c() = 0;
+    virtual void Slot80() = 0;
+    virtual void Slot84() = 0;
+    virtual void Slot88() = 0;
+    virtual void Slot8c() = 0;
+    virtual void Slot90() = 0;
+    virtual void Slot94() = 0;
+    virtual void Slot98() = 0;
+    virtual void Slot9c() = 0;
+    virtual void Slota0() = 0;
+    virtual void Slota4() = 0;
+    virtual void Slota8() = 0;
+    virtual void Slotac() = 0;
+    virtual void Slotb0() = 0;
+    virtual void Slotb4() = 0;
+    virtual void SetState(int nState) = 0;                          // +0xb8
+    void SetEnabled(bool bEnabled);                                 // 0x00e215d0
+};
+struct Posse { Item* FindItem(int nId); };                          // 0x00e24c90
+struct PlanetModel {
+    int   mnData00[25];
+    char* mpContinentIsWater;       // +0x64
+    int GetContinent(const Vector3* pPosition);                     // 0x00b88590
+};
+PlanetModel* __cdecl GetPlanetModel();                              // 0x00b3d350
+struct NodeBase {
+    NodeBase* mpNodeRight;
+    NodeBase* mpNodeLeft;
+    NodeBase* mpNodeParent;
+    char      mnColor;
+};
+NodeBase* __cdecl RBTreeIncrement(const NodeBase* pNode);           // 0x00921580
+struct Node : NodeBase {
+    Vehicle* first;                 // +0x10
+    int      second;                // +0x14
+};
+struct Iterator {
+    Node* mpNode;
+    explicit Iterator(NodeBase* p) : mpNode((Node*)p) {}
+    Node* operator->() const { return mpNode; }
+    Iterator& operator++()
+    {
+        mpNode = (Node*)RBTreeIncrement(mpNode);
+        return *this;
+    }
+    bool operator==(const Iterator& x) const { return mpNode == x.mpNode; }
+    bool operator!=(const Iterator& x) const { return mpNode != x.mpNode; }
+};
+// eastl::map
+struct VehicleMap {
+    int      mnCompare;
+    NodeBase mAnchor;               // +0x04
+    int      mnSize;
+    int      mnAllocator;
+    Iterator begin() { return Iterator(mAnchor.mpNodeLeft); }
+    Iterator end() { return Iterator(&mAnchor); }
+};
+struct CityDisplay {
+    int        mnData00[27];
+    Posse*     mpPosses[4];         // +0x6c
+    VehicleMap mVehicles[4];        // +0x7c
+    void SetVehicleTask(Item* pItem, Vehicle* pVehicle);            // 0x00ce9460
+    void SetVehicleMenu(Item* pItem, Vehicle* pVehicle);            // 0x00ce8d00
+    void SelectVehicle(Vehicle* pVehicle, bool bSet, bool bEnabled);
+    void RefreshVehicles(Vehicle* pVehicle);
+    void UpdateContinent(const Vector3* pPosition);
+};
+
+// @ 0x00ce9d30
+void CityDisplay::UpdateContinent(const Vector3* pPosition)
+{
+    PlanetModel* const pModel = GetPlanetModel();
+    if (pModel) {
+        const int  nContinent = pModel->GetContinent(pPosition);
+        const char bWater = pModel->mpContinentIsWater[nContinent];
+        for (int i = 0; i < 4; ++i) {
+            if (!mpPosses[i])
+                continue;
+            for (Iterator it = mVehicles[i].begin(); it != mVehicles[i].end(); ++it) {
+                Vehicle* const pVehicle = it->first;
+                Item* const    pItem = mpPosses[i]->FindItem(it->second);
+                if (pVehicle && pItem) {
+                    if (pVehicle->mnLocomotion == 2 || pVehicle->mnLocomotion == (bWater ? 0 : 1)) {
+                        if (pVehicle->mnLocomotion == 2 || pModel->GetContinent(pVehicle->GetLocated()->GetPosition()) == nContinent)
+                            pItem->SetState(2);
+                    }
+                }
+            }
+        }
+    }
+}
+}  // namespace port_00ce9d30
