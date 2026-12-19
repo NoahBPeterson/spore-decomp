@@ -1,2 +1,3 @@
 # source  symbol  va  flags   (proved equivalent, not byte-exact: tools/contrib/prove.py)
 ../src/game/SPGonzago/MemoryMan.cpp  ?f_47480@@YAPAXXZ  00f47480  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/MemoryMan.cpp  ??0XmlReader@@QAE@PAX@Z  00900990  /O2 /MD /Gy /TP /GS- /Isrc/game/include
