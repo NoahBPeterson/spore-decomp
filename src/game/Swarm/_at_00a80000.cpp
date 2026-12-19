@@ -1187,36 +1187,63 @@ void __fastcall Sim::Sample()
         (h, this->f5c, this->f60, this->f64, cc->w0c);
 }
 
+struct Object_00a853b0 {
+    virtual void Slot0();
+};
+struct Counted_00a853b0 {
+    int mnRefCount;   // +0x08
+    Counted_00a853b0() : mnRefCount(0) {}
+    virtual ~Counted_00a853b0() {}
+};
+typedef rw::math::fpu::Matrix33Template<float, 0> Matrix_00a853b0;
+struct Offset_00a853b0 {
+    float x, y, z;
+    Offset_00a853b0() : x(0.0f), y(0.0f), z(0.0f) {}
+    Offset_00a853b0(const Offset_00a853b0& o) : x(o.x), y(o.y), z(o.z) {}
+};
+struct Rotation_00a853b0 {
+    float m[9];
+    Rotation_00a853b0(const Rotation_00a853b0& o) { ((Matrix_00a853b0*)this)->Assign((const Matrix_00a853b0&)o); }
+};
+extern const Offset_00a853b0 kOrigin_00a853b0;       // 0x01677d7c
+extern const Rotation_00a853b0 kIdentity_00a853b0;   // 0x01677e28
+struct Transform_00a853b0 {
+    unsigned short mFlags;
+    unsigned short mModCount;
+    Offset_00a853b0 mOffset;
+    float mScale;
+    Rotation_00a853b0 mRotation;
+    Transform_00a853b0() : mFlags(0), mModCount(0), mOffset(kOrigin_00a853b0), mScale(1.0f), mRotation(kIdentity_00a853b0) {}
+};
+extern const float kMaxTime_00a853b0;   // 0x013eb1bc
+struct Limits_00a853b0 {
+    float x, y, z;
+    Limits_00a853b0(float value) : x(value), y(value), z(value) {}
+};
+struct Sim_00a853b0 : Object_00a853b0, Counted_00a853b0 {
+    void* mpConfig;   // +0x0c
+    int mHandle;   // +0x10
+    bool mActive;   // +0x14
+    float mVelocityX;   // +0x18
+    float mVelocityY;   // +0x1c
+    float mVelocityZ;   // +0x20
+    Transform_00a853b0 mTransform;   // +0x24
+    Limits_00a853b0 mLimits;   // +0x5c
+    int m68;   // +0x68
+    Sim_00a853b0(void* cfg);
+    virtual ~Sim_00a853b0();
+};
 // @ 0x00a853b0
-Sim* __thiscall Sim::Ctor(void* cfg)
+Sim_00a853b0::Sim_00a853b0(void* cfg)
+    : mpConfig(cfg),
+      mHandle(0),
+      mActive(false),
+      mVelocityX(0.0f),
+      mVelocityY(0.0f),
+      mVelocityZ(0.0f),
+      mLimits(kMaxTime_00a853b0),
+      m68(-1)
 {
-    *(void**)((char*)this + 0x04) = (void*)0x13ef094;
-    *(uint32_t*)((char*)this + 0x08) = 0;
-    this->cfg = (Cfg*)cfg;
-    this->f18 = 0.0f;
-    this->f1c = 0.0f;
-    this->f20 = 0.0f;
-    *(void**)this = (void*)0x1458024;
-    *(void**)((char*)this + 0x04) = (void*)0x14599e8;
-    this->h10 = 0;
-    this->b14 = 0;
-    this->w26 = 0;
-    this->w24 = 0;
-    float a = *(float*)0x1677d7c;
-    this->f28 = a;
-    float b = *(float*)0x1677d80;
-    this->f2c = b;
-    float c = *(float*)0x1677d84;
-    this->f30 = c;
-    float d = *(float*)0x1485720;
-    this->f34 = d;
-    ((rw::math::fpu::Matrix33Template<float, 0>*)((char*)this + 0x38))->Assign((*(rw::math::fpu::Matrix33Template<float, 0> const*)((void*)0x1677e28)));
-    float k = *(float*)0x13eb1bc;
-    this->f5c = k;
-    this->f60 = k;
-    this->f64 = k;
-    this->i68 = -1;
-    return this;
 }
 
 // @ 0x00a85460
