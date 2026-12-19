@@ -266,25 +266,26 @@ struct ArenaTypeInfo { char pad[0x10]; void (*dtor)(int); };
 // @ 0x011e2330
 int __cdecl rw_Arena_DestructNext(void* arena)
 {
-    for (;;) {
-        int n = *(int*)((char*)arena + 0xa8);
-        if (n == 0)
+    ArenaTypeDtorEntry* entry;
+    do
+    {
+        if (*(int*)((char*)arena + 0xa8) == 0)
             return 0;
-        int idx = n - 1;
-        *(int*)((char*)arena + 0xa8) = idx;
-        ArenaTypeDtorEntry* entry = (ArenaTypeDtorEntry*)*(int*)(*(int*)((char*)arena + 0x78) + 0x30) + idx;
-        int type = entry->type;
-        if (type != 0) {
-            ArenaManager mgr;
-            mgr.vftable = PTR_FUN_0140a578;
-            void** data = (((ArenaManagerApi*)&mgr)->*(*(ArenaManagerGetFn*)&FUN_0140a57c))();
-            mgr.vftable = PTR_FUN_0140a578;
-            ArenaTypeInfo* info = (ArenaTypeInfo*)((ArenaTypeRegistryApi*)*data)->FUN_011eb0a0(type);
-            if (info->dtor)
-                info->dtor(entry->object);
-            return 1;
-        }
+        --*(int*)((char*)arena + 0xa8);
+        entry = *(ArenaTypeDtorEntry**)(*(char**)((char*)arena + 0x78) + 0x30) + *(int*)((char*)arena + 0xa8);
+    } while (entry->type == 0);
+    const int type = entry->type;
+    void** data;
+    {
+        ArenaManager mgr;
+        mgr.vftable = PTR_FUN_0140a578;
+        data = (((ArenaManagerApi*)&mgr)->*(*(ArenaManagerGetFn*)&FUN_0140a57c))();
+        mgr.vftable = PTR_FUN_0140a578;
     }
+    ArenaTypeInfo* info = (ArenaTypeInfo*)((ArenaTypeRegistryApi*)*data)->FUN_011eb0a0(type);
+    if (info->dtor)
+        info->dtor(entry->object);
+    return 1;
 }
 
 // @ 0x011e2500
