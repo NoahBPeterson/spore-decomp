@@ -162,14 +162,6 @@ void cPlayer::FUN_00c7ba90(int starRecord)
 }
 
 // ===========================================================================
-// 0x00c7b390
-// ===========================================================================
-// @ 0x00c7b390
-void FUN_00c7b390()
-{
-}
-
-// ===========================================================================
 // 0x00c7b670
 // ===========================================================================
 // @ 0x00c7b670
@@ -453,3 +445,127 @@ void __cdecl ReadFlagMap(Stream* pStream, FlagMap& map)
     pStream->GetState();
 }
 }  // namespace port_00c7b510
+
+// ---------------------------------------------------------------------------
+// 0x00c7b390: the same code as 0x00c7b390, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00c7b390 {
+struct IStream { virtual void v00();
+    virtual void v04();
+    virtual void v08();
+    virtual void v0c();
+    virtual void v10();
+    virtual void v14();  virtual void* GetRecord(); };                  // +0x18
+struct Stream {
+    virtual void v00();
+    virtual void v04();
+    virtual void v08();
+    virtual void v0c();
+    virtual void v10();
+    virtual void v14();
+    virtual void v18();
+    virtual int      GetState();    // +0x1c
+    virtual IStream* GetStream();   // +0x20
+};
+bool __cdecl ReadUint32(void* pRecord, unsigned* pValues, int nCount, int nEndian);                          // 0x0093a780
+bool __cdecl ReadBool(void* pRecord, bool* pValue);                 // 0x0093ac80
+struct ResourceKey {
+    unsigned mnInstance, mnType, mnGroup;
+};
+static inline bool operator<(const ResourceKey& a, const ResourceKey& b)
+{
+    if (a.mnInstance != b.mnInstance)
+        return a.mnInstance < b.mnInstance;
+    if (a.mnGroup != b.mnGroup)
+        return a.mnGroup < b.mnGroup;
+    return a.mnType < b.mnType;
+}
+bool __cdecl ReadKey(Stream* pStream, ResourceKey* pKey);           // 0x00ae2ed0
+struct Value {
+    ResourceKey first;
+    bool        second;
+    Value(const ResourceKey& key, const bool& x) : first(key), second(x) {}
+};
+struct Compare { bool operator()(const Value& a, const Value& b) const { return a.first < b.first; } };
+Value* __cdecl Copy(Value* first, Value* last, Value* pResult);     // 0x00705250
+static inline bool Less(const Value& a, const Value& b) { return a.first < b.first; }
+// The body of the search is here, as in the original template: cl then knows that it does not change the map.
+__declspec(noinline) Value* __cdecl LowerBound(Value* first, Value* last, const Value& value, Compare compare)      // 0x00ba2e50
+{
+    int d = (int)(last - first);
+    while (d > 0) {
+        Value* i = first;
+        int    d2 = d >> 1;
+        i += d2;
+        if (compare(*i, value)) {
+            first = ++i;
+            d -= d2 + 1;
+        }
+        else
+            d = d2;
+    }
+    return first;
+}
+struct InsertResult {
+    Value* first;
+    bool   second;
+    InsertResult(Value* p, bool b) : first(p), second(b) {}
+};
+// eastl::vector_map<ResourceKey, bool>
+struct KeyMap {
+    Value*  mpBegin;
+    Value*  mpEnd;
+    Value*  mpCapacity;
+    int     mnAllocator[2];
+    Compare mCompare;               // +0x14
+    Value* end() { return mpEnd; }
+    __declspec(noalias) void DoInsertValue(Value* pPosition, const Value& value);       // 0x00b96710
+    void erase(Value* first, Value* last)
+    {
+        Copy(last, mpEnd, first);
+        mpEnd -= (last - first);
+    }
+    void clear() { erase(mpBegin, mpEnd); }
+    void insert(Value* pPosition, const Value& value)
+    {
+        if (pPosition != mpEnd || mpEnd == mpCapacity)
+            DoInsertValue(pPosition, value);
+        else
+            ::new (mpEnd++) Value(value);
+    }
+    __forceinline InsertResult Insert(const Value& value)
+    {
+        Value* const it = LowerBound(mpBegin, mpEnd, value, mCompare);
+        if (it == mpEnd || value.first < it->first) {
+            insert(it, value);
+            return InsertResult(it, true);
+        }
+        return InsertResult(it, false);
+    }
+};
+
+// @ 0x00c7b390
+void __cdecl ReadKeyMap(Stream* pStream, KeyMap& map)
+{
+    map.clear();
+    unsigned nCount = 0;
+    void* const pRecord = pStream->GetStream()->GetRecord();
+    ReadUint32(pRecord, &nCount, 1, 0);
+    ResourceKey key;
+    for (unsigned i = 0; i < nCount; ++i) {
+        key.mnInstance = 0;
+        key.mnType = 0;
+        key.mnGroup = 0;
+        ReadKey(pStream, &key);
+        pStream->GetState();
+        bool bValue;
+        ReadBool(pStream->GetStream()->GetRecord(), &bValue);
+        pStream->GetState();
+        const Value value(key, bValue);
+        const InsertResult result = map.Insert(value);
+        if (!result.second)
+            result.first->second = bValue;
+    }
+    pStream->GetState();
+}
+}  // namespace port_00c7b390
