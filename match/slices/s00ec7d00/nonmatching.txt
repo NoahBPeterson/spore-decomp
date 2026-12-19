@@ -1,3 +1,2 @@
 00ec8370  293  acts-bar list builder; WorldMgr caching + FUN_00ec6d70 call temp slot differ. flags /O2 /MD /Gy /TP; difftest WEAK
 00ec8510  293  acts-bar list builder (FUN_00ec7640); same shape as 00ec8370. flags /O2 /MD /Gy /TP; difftest WEAK
-00ec8780  192  acts-bar list builder; flag loop push_back outlined differently. flags /O2 /MD /Gy /TP; difftest WEAK

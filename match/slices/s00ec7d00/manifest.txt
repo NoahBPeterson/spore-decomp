@@ -8,3 +8,4 @@ slices/s00ec7d00/s00ec7d00.cpp  ?Insert@BigVec@@QAEXPAUBig@@IPBU2@@Z  00ec7d00  
 slices/s00ec7d00/s00ec7d00.cpp  ?FUN_00ec86b0@@YAXPAU?$evec@UPair@@@@@Z  00ec86b0  /O2 /MD /Gy /TP
 slices/s00ec7d00/s00ec7d00.cpp  ?FUN_00ec81b0@@YAXPAU?$evec@UPair@@@@@Z  00ec81b0  /O2 /MD /Gy /TP
 slices/s00ec7d00/s00ec7d00.cpp  ?FUN_00ec8270@@YAXPAU?$evec@UPair@@@@@Z  00ec8270  /O2 /MD /Gy /TP
+slices/s00ec7d00/s00ec7d00.cpp  ?FUN_00ec8780@@YAXPAU?$evec@UPair@@@@@Z  00ec8780  /O2 /MD /Gy /TP

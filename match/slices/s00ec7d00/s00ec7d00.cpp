@@ -404,12 +404,9 @@ void FUN_00ec8780(evec<Pair>* v)
         if (g_ScenarioFlags[i])
             v->push_back(Pair(1, i));
     }
-    WorldMgr* w = GetWorld();
-    for (char* it = w->begin; it != w->end; it += 0x27e8) {
-        if (((TutorialFlags*)(it + 8))->FUN_00f25640()) {
-            int id = *(int*)it;
-            v->push_back(Pair(2, id));
-        }
+    for (char* it = GetWorld()->begin; it != GetWorld()->end; it += 0x27e8) {
+        if (((TutorialFlags*)(it + 8))->FUN_00f25640())
+            v->push_back(Pair(2, *(int*)it));
     }
 }
 
