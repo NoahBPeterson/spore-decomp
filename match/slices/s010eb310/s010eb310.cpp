@@ -53,39 +53,47 @@ struct hkTriangleUtil
 	static hkBool isNonDegenerate(const hkVector4& a, const hkVector4& b, const hkVector4& c, hkReal tol);
 };
 
+struct __declspec(align(16)) hkAlignedVector4 : hkVector4 {};
+static __forceinline void SubtractInto(hkVector4& out, const hkVector4& a, const hkVector4& b)
+{
+	out.x = a.x - b.x;
+	out.y = a.y - b.y;
+	out.z = a.z - b.z;
+}
+
+static __forceinline void CrossInto(hkVector4& out, const hkVector4& a, const hkVector4& b)
+{
+	out.x = b.z * a.y - b.y * a.z;
+	out.y = a.z * b.x - b.z * a.x;
+	out.z = b.y * a.x - a.y * b.x;
+}
+
+static __forceinline float LengthSquaredOf(const hkVector4& v)
+{
+	float sum = v.z * v.z;
+	sum += v.y * v.y;
+	sum += v.x * v.x;
+	return sum;
+}
+
 // @ 0x010eb310
 hkBool hkTriangleUtil::isNonDegenerate(const hkVector4& a, const hkVector4& b, const hkVector4& c, hkReal tol)
 {
-	// Edge products of (a,b,c) and (b,a,c) cross products; x87 keeps differences and the last component unstored.
-	// X87-PRECISION: the a-b differences, a-c z difference and the third component stay on the x87 stack.
-	hkX87Real x1 = (hkX87Real)a.x - b.x;
-	hkX87Real y1 = (hkX87Real)a.y - b.y;
-	hkX87Real z1 = (hkX87Real)a.z - b.z;
-	float acx = a.x - c.x;   // fstp [esp]
-	float acy = a.y - c.y;   // fstp [esp+4]
-	hkX87Real acz = (hkX87Real)a.z - c.z;
-	float n1x = (float)(acz * y1 - acy * z1);          // [esp+0x20]
-	float n1y = (float)(z1 * acx - acz * x1);          // [esp+0x24]
-	hkX87Real n1z = acy * x1 - y1 * acx;               // X87-PRECISION: not stored
-
-	hkX87Real bax = (hkX87Real)b.x - a.x;
-	hkX87Real bay = (hkX87Real)b.y - a.y;
-	hkX87Real baz = (hkX87Real)b.z - a.z;
-	float bcx = b.x - c.x;   // [esp+0x10]
-	float bcy = b.y - c.y;   // [esp+0x14]
-	hkX87Real bcz = (hkX87Real)b.z - c.z;
-	float m2x = (float)(bcz * bay - bcy * baz);        // [esp]
-	float m2y = (float)(baz * bcx - bcz * bax);        // [esp+4]
-	float m2z = (float)(bcy * bax - bay * bcx);        // [esp+8]
-
-	hkX87Real s1 = (n1z * n1z + (hkX87Real)n1y * n1y) + (hkX87Real)n1x * n1x;
-	if (!(s1 < tol))      // fcomp / test ah,5 / jnp: only an ordered "less" rejects
-	{
-		hkX87Real s2 = ((hkX87Real)m2z * m2z + (hkX87Real)m2y * m2y) + (hkX87Real)m2x * m2x;
-		if (!(s2 < tol))
-			return hkBool(true);
-	}
-	return hkBool(false);
+	hkAlignedVector4 ab;
+	hkAlignedVector4 ac;
+	hkAlignedVector4 normalA;
+	SubtractInto(ab, a, b);
+	SubtractInto(ac, a, c);
+	CrossInto(normalA, ab, ac);
+	hkAlignedVector4 ba;
+	hkAlignedVector4 bc;
+	hkAlignedVector4 normalB;
+	SubtractInto(ba, b, a);
+	SubtractInto(bc, b, c);
+	CrossInto(normalB, ba, bc);
+	if (LengthSquaredOf(normalA) < tol || LengthSquaredOf(normalB) < tol)
+		return hkBool(false);
+	return hkBool(true);
 }
 
 // ---- hkConvexPieceShape ----------------------------------------------------------------------------------------
