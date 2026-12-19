@@ -492,26 +492,6 @@ bool SerializeFeedback(FeedbackWriter* pWriter, const wchar_t* pName, FeedbackMa
     return bOk;
 }
 
-// @ 0x00de74c0
-void FeedbackMap::EraseUintKey(const uint32_t* pKey)
-{
-    FeedbackNode* pNode = 0;
-    FindUintKey(&pNode, pKey);
-    if (pNode != (FeedbackNode*)&mAnchor) {
-        --mCount;
-        RbNode* pNext = RBTreeIncrement(pNode);
-        (void)pNext;
-        RBTreeErase(pNode, &mAnchor);
-        operator_delete__(pNode);
-    }
-
-    FeedbackNode* pFound = 0;
-    mKeyTree.Find((void**)&pFound, (void*)pKey);
-    if ((void*)pFound == (void*)&mKeyTree.mAnchor)
-        return;
-    RemoveKeyEntry(*pKey, &pFound->mpValue);
-}
-
 // @ 0x00de7530
 void KeyCollector::CollectKeys(KeyVector* pOut)
 {
@@ -620,3 +600,78 @@ void SimTeardown::Teardown()
     for (int i = 0; i < 9; ++i)
         ReleaseSlot(mGrid[i], 4);
 }
+
+// ---------------------------------------------------------------------------
+// 0x00de74c0: the same code as 0x00de74c0, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00de74c0 {
+void __cdecl operator delete(void* p);                              // 0x00f47380
+struct TreeNode { TreeNode *mpRight, *mpLeft, *mpParent; int mnColor; int mnKey; };
+TreeNode* __cdecl RBTreeIncrement(const TreeNode* pNode);           // 0x00921580
+void __cdecl RBTreeErase(TreeNode* pNode, TreeNode* pAnchor);       // 0x00921880
+struct Iterator {
+    TreeNode* mpNode;
+    Iterator() {}
+    Iterator(const TreeNode* p) : mpNode((TreeNode*)p) {}
+    Iterator& operator++()
+    {
+        mpNode = RBTreeIncrement(mpNode);
+        return *this;
+    }
+};
+static inline bool operator!=(const Iterator& a, const Iterator& b) { return a.mpNode != b.mpNode; }
+struct Anchor { TreeNode *mpRight, *mpLeft, *mpParent; int mnColor; };
+// eastl::set
+struct MemberSet {
+    int      mnCompare;
+    Anchor   mAnchor;               // +0x04
+    int      mnSize;                // +0x14
+    int      mnAllocator;
+    TreeNode* GetAnchor() { return (TreeNode*)&mAnchor; }
+    Iterator end() { return Iterator(GetAnchor()); }
+    Iterator find(void* const& key);                                // 0x00e5c780
+    Iterator erase(Iterator position)
+    {
+        const Iterator iErase(position);
+        --mnSize;
+        ++position;
+        RBTreeErase(iErase.mpNode, GetAnchor());
+        operator delete(iErase.mpNode);
+        return position;
+    }
+    unsigned erase(void* const& key)
+    {
+        const Iterator it(find(key));
+        if (it != end()) {
+            erase(it);
+            return 1;
+        }
+        return 0;
+    }
+};
+struct GroupMap {
+    int      mnCompare;
+    Anchor   mAnchor;               // +0x04
+    int      mnSize;
+    int      mnAllocator;
+    Iterator end() { return Iterator((TreeNode*)&mAnchor); }
+    __declspec(noalias) Iterator find(void* const& key);            // 0x00a21dc0
+};
+struct Group;
+struct Directory {
+    MemberSet mMembers;
+    int       mnData1c[21];
+    GroupMap  mGroups;              // +0x70
+    void RemoveFromGroup(Group* pGroup, void* const& pMember);             // 0x00de6f20
+    void RemoveMember(void* const& pMember);
+};
+
+// @ 0x00de74c0
+void Directory::RemoveMember(void* const& pMember)
+{
+    mMembers.erase(pMember);
+    const Iterator it = mGroups.find(pMember);
+    if (it != mGroups.end())
+        RemoveFromGroup((Group*)((int*)it.mpNode + 7), pMember);
+}
+}  // namespace port_00de74c0
