@@ -471,32 +471,6 @@ Hub2::Hub2() {
     AT(uint32_t, 0xa20) = ebx; AT(uint8_t, 0xa24) = (uint8_t)ebx; AT(uint32_t, 0xa28) = ebx;
 }
 
-// @ 0x643940
-void Hub::Clear() {
-    KTree& t = AT(KTree, 0x48);
-    for (RBNode* n = t.anchor.left; n != &t.anchor; n = eastl::RBTreeIncrement(n))
-        ((KNode*)n)->val.mp->v2();
-    t.DoNuke((KNode*)t.anchor.parent);
-    t.anchor.left = &t.anchor;
-    t.anchor.right = &t.anchor;
-    t.anchor.parent = 0;
-    *(uint8_t*)&t.anchor.color = 0;
-    t.size = 0;
-    PoolList& l = AT(PoolList, 0x8c);
-    for (LNode* p = l.next; p != (LNode*)&l; p = p->next) {
-        if (p->val.mp) { p->val.mp->v19(); p->val.mp->v2(); }
-    }
-    l.clearList();
-    l.next = (LNode*)&l;
-    l.prev = (LNode*)&l;
-    VecT<Entry>& v = AT(VecT<Entry>, 0x78);
-    Entry* first = v.mpBegin;
-    Entry* last = v.mpEnd;
-    Entry* d = first;
-    for (Entry* s = last; s != v.mpEnd; ++s, ++d) *d = *s;
-    v.mpEnd -= (last - first);
-}
-
 // @ 0x643a40
 uint32_t* MapUU::operator_idx(const uint32_t* k) {
     RBNode* pNode = anchor.parent;
@@ -552,3 +526,189 @@ struct fixed_pool_base {
     void init(void*, unsigned int, unsigned int, unsigned int, unsigned int); // 0x00921260
 };
 }
+
+// ---------------------------------------------------------------------------
+// 0x00643940: the same code as 0x00643940, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00643940 {
+struct NodeBase;
+NodeBase* __cdecl RBTreeIncrement(const NodeBase* pNode);           // 0x00921580
+struct Object {
+    virtual void AddRef() = 0;
+    virtual void Release() = 0;
+};
+struct Base {
+    virtual void Slot00() = 0;
+    virtual void Slot01() = 0;
+    virtual void Remove() = 0;                                      // +0x08
+    virtual void Slot03() = 0;
+    virtual void Slot04() = 0;
+    virtual void Slot05() = 0;
+    virtual void Slot06() = 0;
+    virtual void Slot07() = 0;
+    virtual void Slot08() = 0;
+    virtual void Slot09() = 0;
+    virtual void Slot0a() = 0;
+    virtual void Slot0b() = 0;
+    virtual void Slot0c() = 0;
+    virtual void Slot0d() = 0;
+    virtual void Slot0e() = 0;
+    virtual void Slot0f() = 0;
+    virtual void Slot10() = 0;
+    virtual void Slot11() = 0;
+    virtual void Slot12() = 0;
+    virtual void Shutdown() = 0;                                    // +0x4c
+    int mnData04[3];
+};
+struct Channel : Base, Object {};
+struct TreeNode {
+    TreeNode* mpNodeRight;
+    TreeNode* mpNodeLeft;
+    TreeNode* mpNodeParent;
+    char      mnColor;
+    int       mnKey[3];
+    Base*     second;               // +0x1c
+};
+struct Iterator {
+    TreeNode* mpNode;
+    explicit Iterator(TreeNode* p) : mpNode(p) {}
+    TreeNode* operator->() const { return mpNode; }
+    Iterator& operator++()
+    {
+        mpNode = (TreeNode*)RBTreeIncrement((const NodeBase*)mpNode);
+        return *this;
+    }
+    bool operator!=(const Iterator& x) const { return mpNode != x.mpNode; }
+};
+// eastl::map
+struct ObjectMap {
+    int       mnCompare;
+    TreeNode* mpRight;              // +0x04
+    TreeNode* mpLeft;
+    TreeNode* mpParent;
+    char      mnColor;
+    int       mnSize;               // +0x14
+    Iterator begin() { return Iterator(mpLeft); }
+    Iterator end() { return Iterator((TreeNode*)&mpRight); }
+    void DoNukeSubtree(TreeNode* pNode);                            // 0x00642d00
+    void clear()
+    {
+        DoNukeSubtree(mpParent);
+        reset();
+    }
+    void reset()
+    {
+        mpRight = (TreeNode*)&mpRight;
+        mpLeft = (TreeNode*)&mpRight;
+        mpParent = 0;
+        mnColor = 0;
+        mnSize = 0;
+    }
+};
+struct ChannelRef {
+    Channel* mpObject;
+    static __forceinline void Free(Channel* p)
+    {
+        if (p) {
+            Object* pObject = p;
+            pObject->Release();
+        }
+    }
+    ~ChannelRef() { Free(mpObject); }
+};
+struct ListNode {
+    ListNode*  mpNext;
+    ListNode*  mpPrev;
+    int        mnData08[3];
+    ChannelRef mValue;              // +0x14
+};
+// eastl::fixed_list
+struct ChannelList {
+    ListNode* mpNext;
+    ListNode* mpPrev;
+    ListNode* mpFree;               // +0x08
+    void FreeNode(ListNode* pNode)
+    {
+        pNode->mpNext = mpFree;
+        mpFree = pNode;
+    }
+    void clear()
+    {
+        ListNode* p = mpNext;
+        while (p != (ListNode*)this) {
+            ListNode* const pTemp = p;
+            p = p->mpNext;
+            pTemp->mValue.~ChannelRef();
+            FreeNode(pTemp);
+        }
+        mpNext = (ListNode*)this;
+        mpPrev = (ListNode*)this;
+    }
+};
+struct Item {
+    int a;
+    int b;
+    int c;
+    int d;
+    ~Item() {}
+};
+template <typename T>
+struct GenericIterator {
+    T mpValue;
+    explicit GenericIterator(const T& p) : mpValue(p) {}
+    const T& base() const { return mpValue; }
+};
+static inline Item* CopyItems(Item* pFirst, Item* pLast, Item* pDest)
+{
+    for (; pFirst != pLast; ++pDest, ++pFirst)
+        *pDest = *pFirst;
+    return pDest;
+}
+static inline Item* Copy(Item* pFirst, Item* pLast, Item* pDest)
+{
+    return CopyItems(pFirst, pLast, pDest);
+}
+// eastl::vector
+struct ItemList {
+    Item* mpBegin;
+    Item* mpEnd;
+    static void Destroy(Item* p, Item* pLast)
+    {
+        for (; p < pLast; ++p)
+            p->~Item();
+    }
+    void erase(Item* first, Item* last)
+    {
+        Item* const position = Copy(last, mpEnd, first);
+        Destroy(position, mpEnd);
+        mpEnd -= (last - first);
+    }
+    void clear() { erase(mpBegin, mpEnd); }
+};
+struct Hub {
+    int         mnData00[18];
+    ObjectMap   mObjects;           // +0x48
+    int         mnData60[6];
+    ItemList    mItems;             // +0x78
+    int         mnData80[3];
+    ChannelList mChannels;          // +0x8c
+    void Clear();
+};
+
+// @ 0x00643940
+void Hub::Clear()
+{
+    for (Iterator it = mObjects.begin(); it != mObjects.end(); ++it)
+        it->second->Remove();
+    mObjects.clear();
+    for (ListNode* p = mChannels.mpNext; p != (ListNode*)&mChannels; p = p->mpNext) {
+        Channel* const pChannel = p->mValue.mpObject;
+        if (pChannel) {
+            pChannel->Shutdown();
+            pChannel->Remove();
+        }
+    }
+    mChannels.clear();
+    mItems.clear();
+}
+}  // namespace port_00643940
