@@ -1278,8 +1278,6 @@ class hkPhantom_s0108_e080 : public hkReferencedObject_s0108_e080 { public:
     void overlapRemoveAtValue(void* value);
     // 0x0108e4a0  hkArray<void*>::pushBack, inlined against m_overlapListeners
     void overlapPushBack(void* value);
-    // 0x0108e2c0  hkArray<void*>::removeNulls, inlined against m_overlapListeners
-    void overlapRemoveNulls();
 };
 class hkAabbPhantom : public hkPhantom_s0108_e080 { public:
     hkAabb_s0108_e080 m_aabb;                              // +0x70
@@ -2587,13 +2585,13 @@ void* hkAabbPhantom::scalarDeletingDestructor(unsigned int flags)
 }
 
 // @ 0x0108e2c0
-void hkPhantom_s0108_e080::overlapRemoveNulls()
+void overlapRemoveNulls(hkArray_s0108_e080<void*>& listeners)
 {
-    for (int i = m_overlapListeners.m_size - 1; i >= 0; --i) {
-        if (m_overlapListeners.m_data[i] == 0) {
-            int n = --m_overlapListeners.m_size;
-            for (int j = i; j < n; ++j)
-                m_overlapListeners.m_data[j] = m_overlapListeners.m_data[j + 1];
+    for (int i = listeners.m_size - 1; i >= 0; --i) {
+        if (listeners.m_data[i] == 0) {
+            --listeners.m_size;
+            for (int j = i; j < listeners.m_size; ++j)
+                listeners.m_data[j] = listeners.m_data[j + 1];
         }
     }
 }
