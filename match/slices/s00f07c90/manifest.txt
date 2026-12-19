@@ -5,3 +5,4 @@ slices/s00f07c90/s00f07c90.cpp  ?SetWindowFlag@@YAXI@Z  00f08890  /O2 /MD /Gy /E
 slices/s00f07c90/s00f07c90_lifted.cpp  _FUN_00f07c90  00f07c90  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 slices/s00f07c90/s00f07c90.cpp  ?ResetPanels@@YAXXZ  00f08920  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 slices/s00f07c90/s00f07c90.cpp  ?SelectPanel@@YA_NPAUWnd@@@Z  00f08b70  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
+slices/s00f07c90/s00f07c90.cpp  ?PanelHasFlaggedEntry@@YI_NPAUWnd@@@Z  00f07e90  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
