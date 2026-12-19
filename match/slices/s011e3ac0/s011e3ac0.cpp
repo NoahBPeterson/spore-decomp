@@ -117,12 +117,27 @@ struct ArenaDictEntry {
 };
 
 // The id -> arena dictionary the group keeps.
+// What a lookup in the id map returns: the entry it found, or the end of the table.
+struct ArenaIdIterator {
+    ArenaDictEntry* m_entry;   // +0x00
+    unsigned int    m_04;      // +0x04
+};
+
+// A slot of the id map, passed by value.
+struct ArenaIdSlot {
+    unsigned int m_index;   // +0x00
+    unsigned int m_count;   // +0x04  slot count of the table
+    ArenaIdSlot(unsigned int index, unsigned int count) : m_index(index), m_count(count) {}
+};
+
 struct ArenaIdMap {
     ArenaDictEntry* m_base;   // +0x00
     int             m_count;  // +0x04
     unsigned int    m_used;   // +0x08
 
-    void Find(void* pEntry, const void* pKey);   // 0x011e3a60
+    ArenaIdIterator Find(const int* pKey);       // 0x011e3a60
+    void EraseAt(ArenaIdSlot slot);              // 0x011e2b90
+    ArenaDictEntry* End() const { return m_base + m_count; }
 };
 
 // The arena dictionary the manager stores in its registration slot.
@@ -217,11 +232,9 @@ int ArenaOwner::FUN_011e3e10(int param_2)
 // @ 0x011e3ed0
 void ArenaOwner::FUN_011e3ed0(int param_2)
 {
-    ArenaField* p = f;
-    int local_8;
-    ((EcxCtx*)p)->FUN_011e3a60(&local_8, (char*)param_2 + 0x1c);
-    p = f;
-    FUN_011e2b90((local_8 - *p->base) >> 3, p->count);
+    const ArenaIdIterator it = ((ArenaIdMap*)f)->Find((const int*)(param_2 + 0x1c));
+    ArenaIdMap* const map = (ArenaIdMap*)f;
+    map->EraseAt(ArenaIdSlot(it.m_entry - map->m_base, map->m_count));
     *(int*)(param_2 + 0x94) = 0;
 }
 
