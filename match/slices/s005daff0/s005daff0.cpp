@@ -73,3 +73,109 @@ extern "C" int __fastcall FUN_005daff0(char* self, int edx_unused, int a4)
     t1036 = (int)(t1010 + (int)20);
     return (int)(t1036);
 }
+
+// ---------------------------------------------------------------------------
+// 0x005db9e0: the same code as 0x005db9e0, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_005db9e0 {
+typedef unsigned int size_t;
+extern "C" double __cdecl acos(double);
+#pragma intrinsic(acos)
+extern float gfPi;                                                  // 0x01518e98
+struct Interpolator {
+    static void* __cdecl operator new(size_t nSize, const char* pName, int nFlags, unsigned nDebugFlags, const char* pFile, int nLine);  // 0x00f473a0
+    int   mnType;
+    int   mnDuration;
+    float mfFrom;
+    float mfTo;
+    float mfDelta;                      // +0x10
+    float mfLength;
+    float mfTime;
+    float mfPhase;
+    float mfOvershoot;                  // +0x20
+    int   mnEasing;
+};
+struct Window {
+    virtual int AddRef() = 0;
+    virtual int Release() = 0;
+    virtual void Slot08() = 0;
+    virtual void Slot0c() = 0;
+    virtual void Slot10() = 0;
+    virtual void Slot14() = 0;
+    virtual void Slot18() = 0;
+    virtual void Slot1c() = 0;
+    virtual void Slot20() = 0;
+    virtual void Slot24() = 0;
+    virtual void Slot28() = 0;
+    virtual void Slot2c() = 0;
+    virtual unsigned GetColor() = 0;                                // +0x30
+};
+struct HandlerPtr {
+    Window* mpObject;
+    HandlerPtr(const HandlerPtr& x);
+    ~HandlerPtr()
+    {
+        if (mpObject)
+            mpObject->Release();
+    }
+    Window* operator->() const { return mpObject; }
+};
+struct InterpolatorVector {
+    int            mnKey;
+    Interpolator** mpEnd;
+    Interpolator** mpCapacity;
+    __declspec(noalias) void DoInsertValue(Interpolator** position, Interpolator* const& x);  // 0x00630b30
+    void push_back(Interpolator* const& x)
+    {
+        if (mpEnd < mpCapacity) {
+            Interpolator** const q = mpEnd;
+            mpEnd = q + 1;
+            if (q)
+                *q = x;
+        } else
+            DoInsertValue(mpEnd, x);
+    }
+};
+struct InterpolatorMap {
+    int mnData[7];
+    InterpolatorVector& operator[](const HandlerPtr& key);          // 0x005daff0
+};
+struct Animator {
+    int             mnData00[15];
+    InterpolatorMap mInterpolators;     // +0x3c
+    void AnimateChannel(HandlerPtr pWindow, int nType, float fTo, float fDelta, int nDuration);
+};
+
+// @ 0x005db9e0
+void Animator::AnimateChannel(HandlerPtr pWindow, int nType, float fTo, float fDelta, int nDuration)
+{
+    Interpolator* const p = new("Editor", 0, 0, 0, 0) Interpolator;
+    Interpolator* const pEntry = p;
+    float fValue;
+    switch (nType) {
+    case 1:
+        fValue = (float)(pWindow.mpObject->GetColor() >> 24);
+        break;
+    case 2:
+        fValue = (float)((pWindow.mpObject->GetColor() >> 16) & 0xff);
+        break;
+    case 3:
+        fValue = (float)((pWindow.mpObject->GetColor() >> 8) & 0xff);
+        break;
+    case 4:
+        fValue = (float)(pWindow.mpObject->GetColor() & 0xff);
+        break;
+    }
+    p->mnType = nType;
+    p->mnDuration = nDuration;
+    p->mfFrom = fValue;
+    p->mfTo = fTo * 255.0f;
+    p->mfDelta = fDelta;
+    p->mfLength = fDelta;
+    p->mfTime = 0.0f;
+    p->mfOvershoot = 1.1f;
+    p->mfPhase = gfPi - (float)acos(1.0 / 1.1f);
+    p->mnEasing = 0;
+    mInterpolators[pWindow].push_back(pEntry);
+}
+}  // namespace port_005db9e0
