@@ -419,7 +419,7 @@ unsigned int ArenaAccumulateNextResource(unsigned int nIndex, ArenaDictEntry* pD
                                          ArenaDictEntry* pDictEnd, unsigned int* pSizes,
                                          ArenaDictEntry** ppEntry,
                                          unsigned int* pNextIndex);   // 0x011eb530
-ArenaSectionManifest* rw_iter_manifest_a(void* pOut, ArenaIterator* pIterator);  // 0x011eb630
+ResourceDescriptor rw_iter_manifest_a(ArenaIterator* pIterator);  // 0x011eb630
 unsigned int rw_iter_manifest_b(Arena* pArena, ArenaIterator* pIterator);        // 0x011eb830
 void rw_atom_table_walk(AtomTableStream* pStream, DynamicAtomTable* pAtomTable,
                         AtomSingleton* pSingleton, SizeAndAlignment* pOut);      // 0x011eaf70
@@ -681,60 +681,52 @@ unsigned int Arena::UnfixNext(ArenaIterator* pIterator)
 }
 
 // --------------------------------------------------------------- Arena::RefixStart
+// The four words the header copy clears together.
+struct ArenaZeroTail { unsigned int m[4]; ArenaZeroTail() { m[0] = 0; m[1] = 0; m[2] = 0; m[3] = 0; } };
+
+__forceinline int IsOffsetAligned(unsigned int nOffset, unsigned int nAlign)
+{
+    int bAligned = 1;
+    if (nAlign > 1)
+        bAligned = (nOffset & (nAlign - 1)) == 0;
+    return bAligned;
+}
+
 // @ 0x011e3780  rw::core::arena::Arena::RefixStart
 unsigned int Arena::RefixStart(ArenaIterator* pIterator)
 {
-    SizeAndAlignment requests[4];
-    const SizeAndAlignment* pDescriptors =
-        (const SizeAndAlignment*)rw_iter_manifest_a(requests, pIterator);
-    for (unsigned int i = 0; i < 4; ++i)
-        pIterator->mRefix.m_descriptors[i] = pDescriptors[i];
-    pIterator->mRefix.Init(&pIterator->mRefix.m_descriptors[0]);
+    pIterator->mRefix.m_descriptors = rw_iter_manifest_a(pIterator);
+    pIterator->mRefix.Init((SizeAndAlignment*)&pIterator->mRefix.m_descriptors);
 
     Arena* pArena = pIterator->mpArena;
-    if (pIterator->mResourceDescriptor[0].mnAlignment > 1
-        && (pIterator->mnOrigOffset & (pIterator->mResourceDescriptor[0].mnAlignment - 1)) != 0
+    if (!IsOffsetAligned(pIterator->mnOrigOffset, pIterator->mResourceDescriptor[0].mnAlignment)
         && (pIterator->mRefix.mpWriteCB != 0 || pIterator->mRefix.mpWriteCBWithData != 0))
         return 0;
 
-    unsigned int nSectionsSize = rw_sections_size_from(pArena->mpSections);
+    const unsigned int nHeaderSize = rw_sections_size_from(pArena->mpSections) + 0x98;
 
+    ArenaHeader header = *(const ArenaHeader*)pArena;
     if (pIterator->mRefix.mpWriteCB == 0 && pIterator->mRefix.mpWriteCBWithData == 0)
         pIterator->mRefix.mpWriteCB = rw_section_manifest_default_alloc;
-
-    ArenaHeader header;
-    memcpy(&header, pArena, sizeof(header));
-    header.mnUsed = pArena->mnNumUsed;
-    header.mnAlignment = pIterator->mResourceDescriptor[0].mnAlignment;
+    pIterator->mnOffset = pIterator->mnOrigOffset;
+    header.mnUsed = header.mnNumUsed;
+    pIterator->mnDictEntry = 0;
+    const SizeAndAlignment* const pSize = pIterator->mResourceDescriptor;
+    header.mnAlignment = pSize->mnAlignment;
     header.mpDict = pIterator->mpDictStart;
     header.mnOffset = pIterator->mnOrigOffset;
-    SizeAndAlignment* pDst = header.mDescriptors;
-    const SizeAndAlignment* pSrc = pIterator->mRefix.m_descriptors;
-    for (unsigned int i = 0; i < 4; ++i)
-        *pDst++ = *pSrc++;
+    *(ResourceDescriptor*)header.mDescriptors = pIterator->mRefix.m_descriptors;
     header.mnZero2c = 0;
     header.mnSectionsSize = 0x98;
     header.mnZero3c = 0;
     header.mnZero40 = 0;
-    header.mnZero84 = 0;
-    header.mnZero88 = 0;
-    header.mnZero8c = 0;
-    header.mnZero90 = 0;
+    *(ArenaZeroTail*)&header.mnZero84 = ArenaZeroTail();
     header.mnZero94 = 0;
 
-    pIterator->mnOffset = pIterator->mnOrigOffset;
-    pIterator->mnDictEntry = 0;
-
-    if (pIterator->mRefix.mpWriteCB != 0)
-        pIterator->mRefix.mpWriteCB(&header, 0x98, 0);
-    else
-        pIterator->mRefix.mpWriteCBWithData(&header, 0x98, 0,
-                                            pIterator->mRefix.mpWriteCBData);
-
+    pIterator->mRefix.Write(&header, sizeof(header), 0);
     pIterator->mnOffset += 0x98;
     pIterator->AccumulateSize(0x98);
-    rw_section_manifest_walk(pArena->mpSections,
-                             pIterator->mnOrigOffset + nSectionsSize + 0x98, pIterator);
+    rw_section_manifest_walk(pArena->mpSections, pIterator->mnOrigOffset + nHeaderSize, pIterator);
     return 1;
 }
 
