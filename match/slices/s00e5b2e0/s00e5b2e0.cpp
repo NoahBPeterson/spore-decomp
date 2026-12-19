@@ -11,6 +11,7 @@
 #include <string.h>
 #include <math.h>
 #include <xmmintrin.h>
+#include "sse_helpers.h"
 
 struct Vec3 { float x, y, z; };
 struct Vec4 { float x, y, z, w; };
@@ -205,11 +206,11 @@ void FUN_00e5b2e0(float param)
 // @ 0x00e5b6b0
 void SP_sUpdateZoomButtons(float dt)
 {
+    float f = 0.0f;
     cUIWindow* w = (cUIWindow*)((cSPUILayout*)*(char**)(gCellUI + 0x90))->FindWindowByID(0x5cab570, 1);
     cUIWindow* btn = w ? w->SubWindow(0x8ed27e7a) : 0;
     char flag1 = btn->State();
 
-    float f = 0.0f;
     if (flag1 & 2) f = gK_1485720;
 
     cUIWindow* w2 = (cUIWindow*)((cSPUILayout*)*(char**)(gCellUI + 0x90))->FindWindowByID(0x5cab571, 1);
@@ -218,9 +219,7 @@ void SP_sUpdateZoomButtons(float dt)
 
     if (flag2 & 2) f = f - gK_1485720;
 
-    float v = f * dt * gK_13ec5b4;
-    int n = (int)v;
-    if ((float)n < v) n = n + 1;
+    int n = SseCeilToInt((f * dt) * gK_13ec5b4);
     FUN_00e51060(n);
 }
 

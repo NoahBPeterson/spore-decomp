@@ -46,17 +46,20 @@ float __thiscall cScenarioPlayProgressBar_s00f1_9d10::ScanFrac()
     int n = (int)(mpEntriesEnd - mpEntriesBegin);
     if (n == 0 && mPlayState == 5) {
         sum = g_1485720;
-    } else if (n > 0) {
-        ProgressEntry_s00f1_9d10* e = mpEntriesBegin;
-        for (int i = n; i != 0; --i, ++e) {
-            if (e->mTotal > 0) {
-                float a = (float)e->mDone / (float)e->mTotal;
+    } else {
+        for (int i = 0; i < n; ++i) {
+            int done = mpEntriesBegin[i].mDone;
+            int total = mpEntriesBegin[i].mTotal;
+            if (total > 0) {
+                float a = (float)done / (float)total;
                 float one = g_1485720;
                 sum += Smaller(a, one);
             }
         }
     }
-    const int one = 1;
-    float frac = (float)mSlotIndex + sum / (float)Larger(n, one);
+    const int& num = Larger(1, n);
+    double base = mSlotIndex;
+    float q = (float)num;
+    float frac = (float)(base + sum / q);
     return frac / (float)g_16c7aa4->mpDefs->GetCount();
 }

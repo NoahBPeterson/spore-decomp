@@ -234,10 +234,15 @@ struct t_collwrite {
     t_symbol mName;                                               // +0x28
 };
 
+extern "C" extern char g_vtbl_1403934[];         // 0x01403934  base allocator vftable
+extern "C" extern char g_vtbl_1454fac[];         // 0x01454fac  EapdAllocator vftable
 struct AllocVtableArg {
     void*       p;
     unsigned    f;
     const char* s;
+
+    AllocVtableArg(const char* name) : p(g_vtbl_1454fac), f(0), s(name) {}
+    ~AllocVtableArg() { p = g_vtbl_1403934; }
 };
 
 typedef void* (*PdClassNewExtFn)(t_symbol*, const char*, void*, int, int, int, int, int, int, void*, int);
@@ -606,13 +611,11 @@ NOINLINE bool CollRecv::Init(unsigned a, unsigned b, void* alloc)
 {
     mMaxA = a;
     mMaxB = b;
-    AllocVtableArg v;
-    v.p = reinterpret_cast<void*>(0x1454fac);
-    v.f = 0;
-    v.s = gVguiA;
-    bool ok = mPool.Init(b * 12, a, alloc, &v);
-    bool ok2 = InitTable(a, alloc, &v);
-    return ok2 & ok & 1;
+    AllocVtableArg v(gVguiA);
+    bool ok = true;
+    ok &= mPool.Init(b * 12, a, alloc, &v);
+    ok &= mTable.Init(a, alloc, &v);
+    return ok;
 }
 }}}  // namespace EA::Audio::Eapd
 

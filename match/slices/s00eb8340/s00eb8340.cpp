@@ -334,40 +334,47 @@ void __thiscall Obj::OnShow(void* msg)
 }
 
 // ---------------------------------------------------------------------------
+// EA::AutoRefCount<IWinText> as this function uses it: assignment stays out of line, release is inlined.
+struct IWinText { virtual void AddRef(); virtual void Release(); };
+
 // @ 0x00eb85f0
+// ---------------------------------------------------------------------------
 // ---------------------------------------------------------------------------
 void __fastcall Obj::Update()
 {
-    int iVar1 = 0;
-    char cVar3 = 0;
+    int index = 0;
+    char visible = 0;
     if (f108 != 0)
     {
-        cVar3 = *(char*)((char*)f108 + 0x78);
-        iVar1 = *(int*)((char*)f108 + 0x7c);
+        visible = *(char*)((char*)f108 + 0x78);
+        index = *(int*)((char*)f108 + 0x7c);
     }
     if (f110 != 0 && f114 != 0)
     {
-        if (cVar3 == 0)
+        if (visible)
         {
-            ((Wnd*)f110)->ShowE(1, 0);
-            return;
-        }
-        if (iVar1 < 0)
-            iVar1 = 0;
-        else if (iVar1 > 10)
-            iVar1 = 10;
-        void* img = FUN_008061c0(f20, iVar1 + 0x7d21870);
-        void* tmp = 0;
-        ((AutoRefWinText*)&tmp)->Assign(img);
-        if (tmp != 0)
-        {
-            FUN_008068d0(f114, tmp, 0);
-            ((Wnd*)f110)->ShowE(1, 1);
-            ((Wnd*)tmp)->Release();
+            if (index < 0)
+                index = 0;
+            else if (index > 10)
+                index = 10;
+            void* layout = f20;
+            IWinText* ref = 0;
+            ((AutoRefWinText*)&ref)->Assign(FUN_008061c0(layout, index + 0x7d21870));
+            if (ref)
+            {
+                IWinText* text = ref;
+                FUN_008068d0(f114, text, 0);
+                ((Wnd*)f110)->ShowE(1, 1);
+                text->Release();
+            }
+            else
+            {
+                FUN_008068d0(f114, 0, 0);
+                ((Wnd*)f110)->ShowE(1, 0);
+            }
         }
         else
         {
-            FUN_008068d0(f114, 0, 0);
             ((Wnd*)f110)->ShowE(1, 0);
         }
     }

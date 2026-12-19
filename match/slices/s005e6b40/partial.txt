@@ -1,1 +1,1 @@
-005e71d0  -  stub: placeholder body (ours 3 bytes, retail 435 bytes); needs real source: an earlier, fuller draft is in match/slices/s005e6b40/s005e6b40.cpp (left behind by the migration); start from it. Was noted as complete: Update: complete; per-icon virtual dispatch (icon vt +0x2c takes the raw frame-time argument, returns the dirty flag), GetData/getProperty(0x4ac90b5)/holder(+0xc4) level lookup, GetLevel(true)*holder+0x110 accumulation in x87, and the GetState()==1 retire path (mWinIconPanel->RemoveWindow(icon->GetW
+

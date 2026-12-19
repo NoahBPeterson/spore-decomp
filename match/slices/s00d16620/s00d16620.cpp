@@ -1,174 +1,74 @@
-// 0x00d16620: C++ lifted from retail's machine code by a tool (vs2005-cpp il2c_lift); nobody has read it against the
-// original yet. Not byte-exact.
-struct il2c_vc0 {
-    virtual void s0();
-    virtual void s1();
-};
-struct il2c_vc1 {
-    virtual void s0();
-    virtual void s1();
-    virtual void s2();
-    virtual void s3();
-    virtual void s4();
-    virtual void s5();
-    virtual void s6();
-    virtual void s7();
-    virtual void s8();
-    virtual void s9();
-    virtual void s10();
-    virtual void s11();
-    virtual int s12(int, int);
-};
-struct il2c_vc2 {
-    virtual void s0();
-    virtual void s1();
-    virtual void s2();
-    virtual void s3();
-    virtual void s4();
-    virtual void s5();
-    virtual void s6();
-    virtual int s7(int);
-};
-struct il2c_vc3 {
-    virtual void s0();
-    virtual void s1();
-    virtual void s2();
-    virtual void s3();
-    virtual void s4();
-    virtual void s5();
-    virtual void s6();
-    virtual void s7();
-    virtual void s8();
-    virtual void s9();
-    virtual int s10(int);
-};
-struct il2c_vc4 {
-    virtual void s0();
-    virtual void s1();
-};
-struct il2c_vc5 {
-    virtual void s0();
-    virtual void s1();
-};
+// Slice s00d16620 - GetGameplayMarkerTypes (0x00d16620): reads the marker-type list of a gameplay marker
+// from its property list and turns the names into type ids.
+// Flags: /O2 /MD /Gy /TP /GS-
+#include "types.h"
 
-extern "C" unsigned char g_01479b30[];
-extern "C" int __cdecl FUN_0067de30(...);
-extern "C" int __cdecl FUN_00932f30(...);
-extern "C" int __cdecl FUN_0093c570(...);
-extern "C" int __cdecl FUN_00d14600(...);
-extern "C" void __cdecl FUN_00f47380(...);
+// --- what the function touches of the property system ---
+struct Property {                           // one property of a list
+    union { void* mpData; int mInline[4]; };   // +0x00 the array, or the single value itself
+    uint16_t mFlags;                        // +0x10 bits 4 and 5: array storage
+    uint16_t mType;                         // +0x12 0 when empty
+
+    uint32_t Count() const { if (mFlags & 0x30) return mInline[2]; return mType != 0; }
+    struct string16* Data() { if (mFlags & 0x30) return (struct string16*)mpData; return mType != 0 ? (struct string16*)this : 0; }
+};
+struct IPropertyList {
+    virtual int AddRef();
+    virtual int Release();
+    virtual void p2(); virtual void p3(); virtual void p4(); virtual void p5(); virtual void p6();
+    virtual bool HasProperty(uint32_t id);          // +0x1c
+    virtual void p8(); virtual void p9();
+    virtual Property* GetProperty(uint32_t id);     // +0x28
+};
+struct IPropertyManager {
+    virtual void m0(); virtual void m1(); virtual void m2(); virtual void m3(); virtual void m4(); virtual void m5();
+    virtual void m6(); virtual void m7(); virtual void m8(); virtual void m9(); virtual void m10(); virtual void m11();
+    virtual bool GetPropertyList(uint32_t instance, IPropertyList** out);   // +0x30
+};
+struct PropListRef {                        // EA::AutoRefCount<IPropertyList>
+    IPropertyList* mp;
+    PropListRef() : mp(0) {}
+    ~PropListRef() { if (mp) mp->Release(); }
+    IPropertyList** AsOutParam() {
+        if (mp) { IPropertyList* old = mp; mp = 0; old->Release(); }
+        return &mp;
+    }
+};
+struct string8 {                            // eastl::string8
+    char* mpBegin; char* mpEnd; char* mpCapacity; void* mAllocator;
+    ~string8() { if ((mpCapacity - mpBegin) > 1 && mpBegin) operator delete[](mpBegin); }
+    const char* c_str() const { return mpBegin; }
+};
+struct string16 { wchar_t* mpBegin; wchar_t* mpEnd; wchar_t* mpCapacity; void* mAllocator; };
+void operator delete[](void* p) throw();                            // 0x00f47380
+IPropertyManager* PropertyManager();                                // 0x0067de30
+uint32_t FNVHash(const char* text, uint32_t seed, int lower);       // 0x00932f30
+string8 ConvertToString8(const string16& text);                     // 0x0093c570
+int ParseTypeEnum(const char* name) throw();                        // 0x00d14600
+extern "C" const char g_01479b30[];                                 // 0x01479b30
 
 // @ 0x00d16620
-extern "C" bool __cdecl FUN_00d16620(int a4, int a8)
+bool GetGameplayMarkerTypes(uint32_t id, int* types)
 {
-    int t1003;
-    int v_l20;
-    int t1005;
-    int t1008;
-    int t1009;
-    int t1015;
-    int t1020;
-    int t1021;
-    int t1022;
-    int t1025;
-    int t1029;
-    int t1032;
-    int t1035;
-    unsigned short t1038;
-    unsigned short t1039;
-    int t1040;
-    int t1041;
-    unsigned char t1043;
-    int t1044;
-    int t1047;
-    int t1050;
-    int t1051;
-    int v_l16[4];
-    int t1052;
-    int t1055;
-    int t1056;
-    int t1059;
-    unsigned int t1064;
-    int t1063;
-    int t1065;
-    int t1066;
-    int t1071;
-    bool t1079;
-    int t1081;
-    bool t1089;
-    t1003 = (int)((int)0);
-    v_l20 = (int)(t1003);
-    t1005 = (int)FUN_0067de30();
-    t1008 = (int)(v_l20);
-    t1009 = (int)(t1005);
-    if (t1008 != t1003) {
-        v_l20 = (int)(t1003);
-        ((il2c_vc0*)(t1008))->s1();
-    }
-    t1015 = (int)FUN_00932f30((unsigned int)((int)g_01479b30), (unsigned int)((int)(-2128831035)), (unsigned int)((int)1));
-    t1020 = (int)((int)&v_l20);
-    t1021 = (int)(t1009);
-    t1022 = (int)((il2c_vc1*)(t1021))->s12((int)(t1015), (int)(t1020));
-    if ((unsigned char)(t1022) != (unsigned char)0) {
-        t1025 = (int)(v_l20);
-        t1029 = (int)((il2c_vc2*)(t1025))->s7((int)((int)(a4)));
-        if ((unsigned char)(t1029) != (unsigned char)0) {
-            t1032 = (int)(v_l20);
-            t1035 = (int)((il2c_vc3*)(t1032))->s10((int)((int)(a4)));
-            t1038 = (unsigned short)(*(unsigned short*)((char*)(t1035) + 16));
-            t1039 = (unsigned short)(t1038 & (unsigned short)48);
-            do {
-                if (t1039 == (unsigned short)0) {
-                    t1043 = (unsigned char)((int)(*(unsigned short*)((char*)(t1035) + 18)) != (int)((unsigned short)(t1003)));
-                    t1040 = (int)((int)(t1043));
-                } else {
-                    t1040 = (int)(*(int*)((char*)(t1035) + 8));
-                    if ((unsigned int)(t1040) > (unsigned int)96) {
-                        break;
-                    }
-                }
-                if (t1039 != (unsigned short)(t1003)) {
-                    t1041 = (int)(*(int*)((char*)(t1035)));
-                } else {
-                    t1044 = (int)(*(unsigned short*)((char*)(t1035) + 18));
-                    t1041 = (int)(((int)(t1044) != (int)((int)0)) ? (int)(t1035) : (int)((int)0));
-                }
-                t1047 = (int)((int)0);
-                if ((unsigned int)(t1040) > (unsigned int)(t1003)) {
-                    t1050 = (int)(t1041 + (int)16);
-                    do {
-                        t1051 = (int)((int)&v_l16);
-                        t1052 = (int)FUN_0093c570((unsigned int)(t1051), (unsigned int)(t1050));
-                        t1055 = (int)(*(int*)((char*)(t1052)));
-                        t1056 = (int)FUN_00d14600((unsigned int)(t1055));
-                        t1059 = (int)(t1056);
-                        t1064 = (unsigned int)((unsigned int)(t1047) / (unsigned int)3);
-                        t1063 = (int)((*(int*)&v_l16[0]));
-                        *(int*)((char*)((int)(a8)) + ((int)(t1064))*4) = (int)(t1059);
-                        t1065 = (int)((*(int*)&v_l16[2]));
-                        t1066 = (int)(t1065 - t1063);
-                        if (t1066 > (int)1) {
-                            if (t1063 != (int)0) {
-                                FUN_00f47380((unsigned int)(t1063));
-                            }
-                        }
-                        t1047 = (int)(t1047 + (int)3);
-                        t1050 = (int)(t1050 + (int)48);
-                    } while ((unsigned int)(t1047) < (unsigned int)(t1040));
-                }
-                t1071 = (int)(v_l20);
-                if (t1071 != (int)0) {
-                    ((il2c_vc4*)(t1071))->s1();
-                }
-                t1079 = true;
-                return (bool)(t1079);
-            } while (0);
+    PropListRef props;
+    IPropertyManager* manager = PropertyManager();
+    IPropertyList** out = props.AsOutParam();
+    uint32_t key = FNVHash(g_01479b30, 0x811c9dc5, 1);
+    if (manager->GetPropertyList(key, out) && props.mp->HasProperty(id)) {
+        Property* prop = props.mp->GetProperty(id);
+        uint32_t count;
+        if ((prop->mFlags & 0x30) != 0)
+            count = prop->mInline[2];
+        else if (prop->mType != 0)
+            count = 1;
+        else
+            count = 0;
+        if (count <= 0x60) {
+            string16* items = prop->Data();
+            for (uint32_t i = 0; i < count; i += 3)
+                types[i / 3] = ParseTypeEnum(ConvertToString8(items[i + 1]).c_str());
+            return true;
         }
     }
-    t1081 = (int)(v_l20);
-    if (t1081 != t1003) {
-        ((il2c_vc5*)(t1081))->s1();
-    }
-    t1089 = false;
-    return (bool)(t1089);
+    return false;
 }

@@ -22,3 +22,4 @@ slices/s0090a400/s0090a400.cpp  _XML_ParserCreate  0090af20  /O2 /MD /Gy /EHsc /
 slices/s0090a400/oss_xmlparse.cpp  _internalEntityProcessor  0090a460  /O2 /arch:SSE /MD /Gy /TC /GS- /DXML_UNICODE_WCHAR_T /DCOMPILED_FROM_DSP
 slices/s0090a400/oss_xmlparse.cpp  _parserCreate  0090a9f0  /O2 /arch:SSE /MD /Gy /TC /GS- /DXML_UNICODE_WCHAR_T /DCOMPILED_FROM_DSP
 slices/s0090a400/s0090a400.cpp  _XML_ExternalEntityParserCreate  0090ac10  /O2 /MD /Gy /EHsc /TP /arch:SSE
+slices/s0090a400/s0090a400.cpp  _XML_ParserReset  0090a870  /O2 /arch:SSE /MD /Gy /TC /GS- /DXML_UNICODE_WCHAR_T /DCOMPILED_FROM_DSP

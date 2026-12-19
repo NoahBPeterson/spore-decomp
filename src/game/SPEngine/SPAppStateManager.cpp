@@ -205,6 +205,7 @@ struct String16Local {
     wchar_t* mpEnd;
     wchar_t* mpCapacity;
     eastl::allocator mAllocator;
+    const wchar_t* c_str() const { return mpBegin; }
     String16Local() : mpBegin(eastl::gEmptyString16), mpEnd(eastl::gEmptyString16), mpCapacity(eastl::gEmptyString16 + 1) {}
     ~String16Local() {
         if ((mpCapacity - mpBegin) > 1 && mpBegin)
@@ -520,7 +521,7 @@ struct ResourceKeyLocal {
     uint32_t group;
 };
 namespace EA {
-eastl::string16 ConvertToString16(const char* p, int length = -1);                    // 0x0093c5a0
+String16Local ConvertToString16(const char* p, int length = -1);                      // 0x0093c5a0
 void __cdecl SPKeyFromName(void* out, const void* name, int a, int b);                // 0x0068d840
 }
 
@@ -1421,6 +1422,12 @@ void __fastcall FUN_007e46f0(cAppStateCmd* self, void* dummy, cArguments* args)
     ((cAppStateManagerOps*)self->mpState)->AddActionView(args, (RefObj*)m);
 }
 
+struct cErrorObject {                    // SP::cError as it is thrown: a string8 with the message
+    char* mpBegin; char* mpEnd; char* mpCapacity; int mAllocator;
+    cErrorObject(const char* msg, ...);   // 0x0052df30
+    cErrorObject(const cErrorObject&) throw();
+    ~cErrorObject() throw();
+};
 // @ 0x007e4760
 void __fastcall FUN_007e4760(cAppStateCmd* self, void* dummy, cArguments* args)
 {
@@ -1429,11 +1436,10 @@ void __fastcall FUN_007e4760(cAppStateCmd* self, void* dummy, cArguments* args)
     const char* const* av = args->MainArguments(&count, 1, 4);
     ResourceKeyLocal key = { 0, 0, 0 };
     if (count == 1) {
-        eastl::string16 name = EA::ConvertToString16(av[0], -1);
-        EA::SPKeyFromName(&key, name.mpBegin, 0, 0);
+        EA::SPKeyFromName(&key, EA::ConvertToString16(av[0], -1).c_str(), 0, 0);
     } else {
         if (count == 2)
-            ThrowCError("need type, group, and instance");
+            throw cErrorObject("need type, group, and instance");
         key.type = self->mParser->ParseInt(av[0]);
         key.group = self->mParser->ParseInt(av[1]);
         key.instance = self->mParser->ParseInt(av[2]);

@@ -225,7 +225,21 @@ StreamPool* StreamPool_GetInstance(u32 guid);
 void __stdcall StreamPool_ReleaseStream(StreamDesc* desc);
 
 // @ 0x0112e210 -- StreamPool::ReleaseHandler (runs from the TimerManager callback).
-void StreamPool_ReleaseHandler(StreamPool* self);
+void StreamPool_ReleaseHandler(StreamPool* self)
+{
+    int i;
+    for (i = 0; i < (int)self->mNumStreams; ++i)
+    {
+        StreamDesc* desc = &self->mpStreamDesc[i];
+        if (FUN_011e6c40(desc->pStream) != 0)
+            return;
+    }
+    for (i = 0; i < (int)self->mNumStreams; ++i)
+        FUN_011e7cf0(self->mpStreamDesc[i].pStream);
+    self->mpSystem->RemoveTimer(self->mTimerHandle);
+    self->mpSystem->FUN_0112c590();
+    self->mpSystem->Free(self, self->mpAllocator);
+}
 
 // @ 0x0112e290 -- StreamPool::Create (System::CreateStreamPool).
 void* StreamPool_Create(int a1, int numStreams, int chunkSize, int a4, System* system, int a6);
