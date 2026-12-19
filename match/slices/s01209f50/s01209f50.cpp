@@ -462,22 +462,21 @@ void hkMotionState::initMotionState(const hkVector4& p, const hkQuaternion& q)
 // @ 0x0120ac90
 float hkMath::hkFloor(float x)
 {
-    int u = *(int*)&x;
-    int e = (int)(((unsigned)u >> 23) & 0xff) - 0x7f;
-    int c = 0x17 - e;
-    int a = c >> 31;
-    int d = ~(((u & 0x7fffffff) - 1) >> 31);
-    u &= d;
-    int na = ~a;
-    int mask = ((int)0xff800000 >> ((na & 0x17) - (na & c))) | a;
-    int t = ~((~mask & u) - 1);
-    t &= (int)0x800000 >> (e & 0x1f);
-    t &= u >> 31;
-    t += u;
-    t &= ~(e >> 31);
-    t &= mask;
-    t |= ((e >> 31) & (u >> 31)) & (int)0xbf800000;
-    return *(float*)&t;
+    union { float f; int i; } value;
+    value.f = x;
+    int bits = value.i;
+    const int exponent = (int)(((unsigned)bits >> 23) & 0xff) - 127;
+    const int shift = 23 - exponent;
+    const int partial = ~(shift >> 31);
+    bits &= ~(((bits & 0x7fffffff) - 1) >> 31);
+    const int mask = ((int)0xff800000 >> ((23 & partial) - (shift & partial))) | ~partial;
+    const int sign = bits >> 31;
+    const int small = exponent >> 31;
+    const int step = ~((~mask & bits) - 1) & (0x00800000 >> exponent) & sign;
+    int result = (step + bits) & ~small & mask;
+    result |= small & sign & 0xbf800000;
+    value.i = result;
+    return value.f;
 }
 
 // ================================================================== 0x0120ad30
