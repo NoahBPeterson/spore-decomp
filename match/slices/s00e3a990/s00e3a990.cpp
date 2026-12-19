@@ -138,18 +138,6 @@ public:
 };
 
 // ---------------------------------------------------------------------------
-// SP::cSPUITimeline::FindPreviousTrack
-// @ 0x00e3aac0
-// ---------------------------------------------------------------------------
-cTimelineTrack* cSPUITimeline::FindPreviousTrack(uint32_t nFlags,
-                                                float* pProgress)
-{
-    (void)nFlags;
-    (void)pProgress;
-    return 0;
-}
-
-// ---------------------------------------------------------------------------
 // SP::cSPUITimeline::UpdateTransition
 // @ 0x00e3abf0
 // ---------------------------------------------------------------------------
@@ -500,3 +488,140 @@ Window* Timeline::FindTrackAt(float fPosition, float* pfRatio)
     return pBest;
 }
 }  // namespace port_00e3a990
+
+// ---------------------------------------------------------------------------
+// 0x00e3aac0: the same code as 0x00e3aac0, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00e3aac0 {
+struct Point {
+    float x, y;
+    Point(float fX, float fY) : x(fX), y(fY) {}
+    Point(const Point& p) : x(p.x), y(p.y) {}
+};
+struct Rect {
+    float l, t, r, b;
+    Rect(const Rect& x) : l(x.l), t(x.t), r(x.r), b(x.b) {}
+    float GetWidth() const { return r - l; }
+};
+struct Window {
+    virtual void v00();
+    virtual void v04();
+    virtual void v08();
+    virtual void v0c();
+    virtual void v10();
+    virtual void v14();
+    virtual void v18();
+    virtual void v1c();
+    virtual void v20();
+    virtual void v24();
+    virtual int GetFlags();         // +0x28
+    virtual void v2c();
+    virtual void v30();
+    virtual void v34();
+    virtual const Rect* GetArea();  // +0x38
+    virtual void v3c();
+    virtual void v40();
+    virtual void v44();
+    virtual void v48();
+    virtual void v4c();
+    virtual void v50();
+    virtual void v54();
+    virtual void v58();
+    virtual void v5c();
+    virtual void v60();
+    virtual void v64();
+    virtual void v68();
+    virtual void v6c();
+    virtual void v70();
+    virtual void v74();
+    virtual void v78();
+    virtual void v7c();
+    virtual void v80();
+    virtual void v84();
+    virtual void v88();
+    virtual void v8c();
+    virtual void v90();
+    virtual void v94();
+    virtual void v98();
+    virtual void v9c();
+    virtual void va0();
+    virtual void va4();
+    virtual void va8();
+    virtual void vac();
+    virtual void vb0();
+    virtual void vb4();
+    virtual void vb8();
+    virtual void vbc();
+    virtual void vc0();
+    virtual Point ToLocal(Point point);                             // +0xc4
+};
+struct Node {
+    Node*   mpRight;
+    Node*   mpLeft;
+    Node*   mpParent;
+    char    mcColor;
+    Window* mpWindow;               // +0x10
+    Window* mpLabel;                // +0x14
+};
+Node* __cdecl GetNextNode(Node* pNode);                             // 0x00921580
+struct NodeIterator {
+    Node* mpNode;
+    NodeIterator(Node* p) : mpNode(p) {}
+    NodeIterator& operator++() { mpNode = GetNextNode(mpNode); return *this; }
+    bool operator!=(const NodeIterator& x) const { return mpNode != x.mpNode; }
+};
+struct WindowSet {
+    int   mCompare;
+    Node* mpRight;                  // +0x04
+    Node* mpLeft;                   // +0x08
+    NodeIterator begin() { return NodeIterator(mpLeft); }
+    NodeIterator end() { return NodeIterator((Node*)&mpRight); }
+};
+struct Timeline {
+    char      mData0[0x4c];
+    Window*   mpWindow;             // +0x4c
+    char      mData50[0xcc];
+    WindowSet mWindows;             // +0x11c
+    Window* FindMarkerAt(float fPosition, float* pfRatio);
+};
+
+// @ 0x00e3aac0
+Window* Timeline::FindMarkerAt(float fPosition, float* pfRatio)
+{
+    float fBest = 3.402823466e+38f;
+    Window* pBest = 0;
+    Window* const pTimeline = mpWindow;
+    if (pTimeline) {
+        pTimeline->GetArea();
+        for (NodeIterator it(mWindows.begin()), itEnd(mWindows.end()); it != itEnd; ++it) {
+            Window* const pWindow = it.mpNode->mpWindow;
+            if (it.mpNode->mpLabel->GetFlags() & 1) {
+                const Rect area = *pWindow->GetArea();
+                const float fX = pWindow->ToLocal(Point(fPosition, 0.0f)).x;
+                const float fWidth = area.r - area.l;
+                if (fX <= fWidth && fX >= 0.0f) {
+                    *pfRatio = fX / fWidth;
+                    fBest = 0.0f;
+                    pBest = pWindow;
+                } else if (fBest != 0.0f) {
+                    float fRatio;
+                    float fDistance;
+                    if (fX < 0.0f) {
+                        fRatio = 0.0f;
+                        fDistance = -fX;
+                    } else {
+                        fRatio = 1.0f;
+                        fDistance = fX - fWidth;
+                    }
+                    if (fDistance < fBest) {
+                        fBest = fDistance;
+                        *pfRatio = fRatio;
+                        pBest = pWindow;
+                    }
+                }
+            }
+        }
+    }
+    return pBest;
+}
+}  // namespace port_00e3aac0
