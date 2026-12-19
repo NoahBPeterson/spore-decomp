@@ -627,10 +627,28 @@ void EmbeddedStateFixup(char* state, void* arena)
 // 0x011ed910: rw::graphics::EmbeddedState soft-state shader cleanup
 // ---------------------------------------------------------------------------
 // @ 0x011ed910
+// Header of one shader constant block in the state data. The values follow it.
+struct ShaderBlock
+{
+    ushort m_handle;      // +0x0  0 ends the list
+    ushort m_offset;      // +0x2  padding in front of the values
+    ushort m_size;        // +0x4  0: a pointer to the values follows instead
+    ushort m_pad6;
+};
+
+extern uint  g_softStateUpdated;        // 0x016f9110
+extern uint  g_shaderDataDirty[];       // 0x016f89f8  one bit per shader constant
+extern void* g_shaderData[];            // 0x016f65a8  current values of each shader constant
+
+__forceinline void SetDirtyBit(uint* words, uint index)
+{
+    words[index >> 5] |= 1 << (index & 0x1f);
+}
+
 void __fastcall EmbeddedStateCleanupShaders(char* state)
 {
-    uint flags = *(uint*)(state + 8);
-    char* p = (char*)(((uint)(state + 0x2b)) & 0xfffffff0u);
+    const uint flags = *(uint*)(state + 8);
+    char* p = (char*)((uint)(state + 0x2b) & 0xfffffff0u);
     if (flags & 1) {
         if (flags & 2)
             p += 4;
@@ -638,34 +656,26 @@ void __fastcall EmbeddedStateCleanupShaders(char* state)
             p += 0x40;
     }
     if (flags & 0x100000) {
-        char* old = p;
-        p = p + (*(ushort*)(p + 0xc) + 2) * 0xc;
-        EmbeddedState_DestroyShader(old);
+        char* const shaders = p;
+        p += (((ushort*)p)[6] + 2) * 12;
+        EmbeddedState_DestroyShader(shaders);
     }
-    if (*(byte*)(state + 8) & 8) {
-        char* e = p;
-        ushort h = *(ushort*)e;
-        p += 8;
-        if (h != 0) {
-            for (;;) {
-                if (*(ushort*)(e + 4) <= 0) {
-                    p += 4;
-                } else {
-                    p = p + *(ushort*)(e + 2);
-                    if (*(void**)((char*)0x16f65a8 + h * 4) == p) {
-                        *(void**)((char*)0x16f65a8 + h * 4) = 0;
-                        *(uint*)0x16f9110 |= 8;
-                        uint idx = h >> 5;
-                        *(uint*)((char*)0x16f89f8 + idx * 4) |= 1u << (h & 0x1f);
-                    }
-                    p = p + *(ushort*)(e + 4);
+    if (*(uint*)(state + 8) & 8) {
+        const ShaderBlock* block = (const ShaderBlock*)p;
+        p += sizeof(ShaderBlock);
+        while (block->m_handle != 0) {
+            if (block->m_size > 0) {
+                p += block->m_offset;
+                if (g_shaderData[block->m_handle] == p) {
+                    g_shaderData[block->m_handle] = 0;
+                    g_softStateUpdated |= 8;
+                    SetDirtyBit(g_shaderDataDirty, block->m_handle);
                 }
-                e = p;
-                h = *(ushort*)e;
-                p += 8;
-                if (h == 0)
-                    break;
-            }
+                p += block->m_size;
+            } else
+                p += 4;
+            block = (const ShaderBlock*)p;
+            p += sizeof(ShaderBlock);
         }
     }
 }

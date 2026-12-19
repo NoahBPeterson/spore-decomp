@@ -24,7 +24,6 @@
 
 011ed690  EmbeddedStateFixup        size 309 vs 625, 573 diff. Large fixup walker; the transcription covers the main dispatch but omits several tail branches, so the empty with no relocation. Not attempted for equivalence (size gap).
 
-011ed910  EmbeddedStateCleanupShaders  size 174 vs 182, 85 diff. Equivalence PASS (399 valid, 81.0% coverage). __fastcall form is required (the original reads the state pointer from ecx); the remaining diff is the word-vs-movzx nibble loads and one `xor edi,edi` zero register.
 
 
 
