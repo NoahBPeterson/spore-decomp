@@ -245,7 +245,6 @@ struct cLoadQueue {
 SP::cLoadQueue::~cLoadQueue() {}
 
 // ---------------------------------------------------------------------------
-// @ 0x0074B390  eastl::partial_sort<cOccluder*>
 // ---------------------------------------------------------------------------
 struct cOccluder { float x, y, z, nx, ny, nz; };            // 0x18 bytes
 typedef bool (__cdecl* OccluderComp)(const cOccluder&, const cOccluder&);
@@ -662,3 +661,31 @@ void Vec24Ins::Insert(void* pos_, void* val_)
     *(Vec6**)(self + 4) = pEnd;
     *(Vec6**)(self + 8) = pNew + nNew;
 }
+
+// ---------------------------------------------------------------------------
+// 0x0074b390: the same code as 0x0074b390, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_0074b390 {
+struct Occluder {
+    float f[6];
+    Occluder(const Occluder& x) { f[0] = x.f[0]; f[1] = x.f[1]; f[2] = x.f[2]; f[3] = x.f[3]; f[4] = x.f[4]; f[5] = x.f[5]; }
+};
+typedef bool (__cdecl *Compare)(const Occluder& a, const Occluder& b);
+void __cdecl make_heap(Occluder* first, Occluder* last, Compare compare);                                       // 0x00747eb0
+void __cdecl adjust_heap(Occluder* first, int topPosition, int heapSize, int position, Occluder value, Compare compare);       // 0x00745cf0
+void __cdecl sort_heap(Occluder* first, Occluder* last, Compare compare);                                       // SORTHEAP
+
+// @ 0x0074b390
+void __cdecl PartialSort(Occluder* first, Occluder* middle, Occluder* last, Compare compare)
+{
+    make_heap(first, middle, compare);
+    for (Occluder* i = middle; i < last; ++i) {
+        if (compare(*i, *first)) {
+            Occluder temp(*i);
+            *i = *first;
+            adjust_heap(first, 0, (int)(middle - first), 0, temp, compare);
+        }
+    }
+    sort_heap(first, middle, compare);
+}
+}  // namespace port_0074b390
