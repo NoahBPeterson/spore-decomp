@@ -178,3 +178,4 @@
 ../src/game/SPGonzago/SPAnimalBehaviorTrees.cpp  ?IsFarFromLeader@SP@@YAMPAHNIPAUbehavior_stimuli_s00d7_d370@1@AA_NPAX3@Z  00d7d740  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPAnimalBehaviorTrees.cpp  ?FUN_00d87320@@YAEPAUcCreature@@IIIIPAUcNodeState@@@Z  00d87320  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPAnimalBehaviorTrees.cpp  ?FUN_00d874e0@@YAXPAUcCreature@@IIIIPAUcNodeState@@@Z  00d874e0  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPAnimalBehaviorTrees.cpp  ?FUN_00d7df00@SP@@YAMPAUcCreatureBase_s00d7_d370@1@HHHPAUStimulusTarget_00d7df00@1@PA_N@Z  00d7df00  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

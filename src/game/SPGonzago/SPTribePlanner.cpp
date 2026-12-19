@@ -1554,18 +1554,19 @@ bool FUN_00ce1060(cTribePlannerContext* pContext, int iUnused1, int iUnused2, in
 bool FUN_00ce10c0(cTribePlannerContext* pContext, int iUnused1, int iUnused2, int iUnused3, int iUnused4,
                   uint32_t* pOut, cPlanRecord* pRecord)
 {
-    uint32_t uId = pRecord->mValue18;
-    pOut[0] = uId;
-    uint32_t uState = pRecord->mValue1c;
-    pOut[1] = uState;
+    pOut[0] = pRecord->mValue18;
+    pOut[1] = pRecord->mValue1c;
     *(float*)&pOut[2] = 0.0f;
 
+    uint32_t uState = pOut[1];
+    uint32_t uId = pOut[0];
     cTribePlanData* pData = ((GetPlanDataThunk)(RawGetPlanDataFn)GetPlanData)(pContext->mpTribePlanner, uId, uState);
     if (!pData)
         return false;
 
-    FUN_00e25bd0(&pData->mWorkers, pData->mWorkers.mpBegin, pData->mWorkers.mpEnd);
     ((PlanTimerThunk)FUN_00ce0ff0)(pContext, uId, uState, 4, pContext->mpTarget);
+    WorkerList* pWorkers = &pData->mWorkers;
+    ((EraseRangeThunk)FUN_00e25bd0)(pWorkers, pWorkers->mpBegin, pWorkers->mpEnd);
     return true;
 }
 

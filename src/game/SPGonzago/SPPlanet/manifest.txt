@@ -67,6 +67,7 @@
 ../src/game/SPGonzago/SPPlanet.cpp  ?SetRotationPeriod@SimPlanet@@QAEXM@Z  00c709b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPPlanet.cpp  ?AddDebugInfo@cVisiblePlanet@SP@@UAEXPAV?$basic_string@DVallocator@eastl@@@eastl@@@Z  00c72ce0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPPlanet.cpp  ?FUN_00c72dd0@PlanetCls@@QAEXH@Z  00c72dd0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPPlanet.cpp  ?FUN_00c731a0@@YAXPAXD0GDHHHD@Z  00c731a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPPlanet.cpp  ?FUN_00c73250@PlanetCls@@QAE_NXZ  00c73250  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPPlanet.cpp  ?FUN_00c73270@PlanetCls@@QAEXPAH@Z  00c73270  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPPlanet.cpp  ?FUN_00c732c0@PlanetCls@@QAEXPAH@Z  00c732c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

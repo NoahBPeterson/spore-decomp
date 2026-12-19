@@ -252,6 +252,7 @@ public:
     bool ModifyData(unsigned int, unsigned int);
 };
 cSPUIEventLog* EventLog(int type, ...);
+cSPUIEventLog* EventLog(); // 0x00b3d3e0
 void KillSetiEffects();
 void PlayUiSound(const char* pSound);
 class cPlanetSpecies {
@@ -2932,19 +2933,17 @@ void ShowScanEventLog(int pData, int a, int b, int pCallback, int nTextId)
     if (pData == 0)
         return;
 
-    cSPUIEventLog* pLog = EventLog(0x6e000a7a, pData);
-    int nEventId = pLog->GetEventInstanceID(0x6e000a7a, pData);
+    int nEventId = EventLog()->GetEventInstanceID(0x6e000a7a, pData);
     if (nEventId != 0) {
-        ((cSPUIEventLog_s00dd_6a70*)EventLog(nEventId))->RestartTimer(nEventId);
+        ((cSPUIEventLog_s00dd_6a70*)EventLog())->RestartTimer(nEventId);
         return;
     }
 
-    pLog = EventLog(0x6e000a7a, 0x131a9f54, 0, 0, 1, 0);
-    nEventId = pLog->PostFeedbackEvent(0x6e000a7a, 0x131a9f54, 0, 0, 1, 0);
-    ((cSPUIEventLog_s00dd_6a70*)EventLog(nEventId, nTextId))->ModifyEventText(nEventId, (wchar_t const*)nTextId);
-    EventLog(nEventId, pData)->ModifyData(nEventId, pData);
+    nEventId = EventLog()->PostFeedbackEvent(0x6e000a7a, 0x131a9f54, 0, 0, 1, 0);
+    ((cSPUIEventLog_s00dd_6a70*)EventLog())->ModifyEventText(nEventId, (wchar_t const*)nTextId);
+    EventLog()->ModifyData(nEventId, *(volatile int*)&pData);
     if (pCallback != 0)
-        ((::cSPUIEventLog_s00dd_6a70*)EventLog(nEventId, pCallback))->RegisterCloseCallback(nEventId, (int)((void*)pCallback));
+        ((::cSPUIEventLog_s00dd_6a70*)EventLog())->RegisterCloseCallback(nEventId, (int)((void*)pCallback));
 }
 
 // @ 0x01053240

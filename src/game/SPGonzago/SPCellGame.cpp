@@ -723,16 +723,17 @@ extern float  g_16b3c28_s00e6_1000;
 int   __cdecl FUN_00e5c9d0(void);                                               // 0x00e5c9d0
 namespace SP { void  __cdecl TranslateCellToCreature(void*, int, int, int); }                               // 0x00e83910
 void  __cdecl FUN_00e828c0(void);                                               // 0x00e828c0
-int*  __cdecl f4ce40(void*);                                              // 0x00e4ce40
-int   __cdecl f82970(void);                                               // 0x00e82970
-void  __cdecl f82920(void*);                                              // 0x00e82920
-void  __cdecl f82ce0(void*);                                              // 0x00e82ce0
+int*  __cdecl FUN_00e4ce40(void*);                                              // 0x00e4ce40
+int   __cdecl FUN_00e82970(void);                                               // 0x00e82970
+struct CellAbilityPosition { int x, y, z; };
+CellAbilityPosition* __cdecl FUN_00e82920(CellAbilityPosition*);                                              // 0x00e82920
+void  __cdecl FUN_00e82ce0(void*);                                              // 0x00e82ce0
 void  __cdecl f91ff50(void*);                                             // 0x0091ff50
 void  __cdecl f4fcd0(void*);                                              // 0x00e4fcd0
 void* __cdecl memset_stub(void*, int, unsigned);                          // 0x011e073e
 void* __cdecl f453b20(void*, const void*, float);                         // 0x00453b20
 void  __fastcall f743b50(void*);                                          // 0x00743b50
-void  __fastcall f82130(void*);                                           // 0x00e82130
+void  __fastcall FUN_00e82130(void*);                                           // 0x00e82130
 struct Matrix33 {
     float x[3];
     float y[3];
@@ -810,8 +811,11 @@ struct CellAbility : B1, B2 {
     char o34[0x68 - 0x34];
     char b68, b69;
     int  f6c, f70, f74;
-    char o78[0x80 - 0x78];
-    int  f7c;
+    union {
+        char o78[0x80 - 0x78];
+        struct { int f78, f7c; };
+    };
+    int  f80;
     char buf80[0x60];
     char b_e0, b_e1, b_e2;
     char pad_e3;
@@ -821,7 +825,7 @@ struct CellAbility : B1, B2 {
     __forceinline CellAbility()
     {
         f10 = 0;
-        f7c = 1;
+        f80 = 1;
         b_e2 = 1;
         f14 = 0; f18 = 0;
         b68 = 0;
@@ -5081,24 +5085,24 @@ void FUN_00e61370(float* out, cSPTransform_s00e6_1000* p, float s)
 CellAbility* FUN_00e61630()
 {
     CellAbility* a = FUN_00e61550();
-    char h[8];
-    f743b50(h);
-    int* r = f4ce40(h);
+    void* h;
+    f743b50(&h);
+    int* r = FUN_00e4ce40(&h);
     a->f0c = *r;
-    a->f7c = f82970();
+    a->f7c = FUN_00e82970();
     switch (a->f0c) {
     case 0:
     case 2: {
-        float v[3];
-        f82920(v);
-        a->f10 = v[0]; a->f14 = v[1]; a->f18 = v[2];
+        CellAbilityPosition pos;
+        CellAbilityPosition* v = FUN_00e82920(&pos);
+        a->f10 = v->x; a->f14 = v->y; a->f18 = v->z;
         break;
     }
     case 1:
-        f82ce0(&a->f10);
+        FUN_00e82ce0(&a->f10);
         break;
     }
-    f82130(h + 4);
+    FUN_00e82130(&h);
     return a;
 }
 

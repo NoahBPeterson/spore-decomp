@@ -2445,23 +2445,24 @@ void __stdcall FUN_00d15160(const Vector3* pAlpha, int32_t nUnused)
 }
 
 // @ 0x00d15280
-bool __stdcall FUN_00d15280(int32_t nA, int32_t nFlags, int32_t nC)
+int __stdcall FUN_00d15280(int32_t nA, int32_t nFlags, int32_t nC)
 {
     (void)nA;
     (void)nC;
     ((cTerrainCursor*)SP_GetGameTerrainCursor())->t0b8(0);
     ((cTerrainCursor*)SP_GetGameTerrainCursor())->t0a4();
+    int result = 0;
     ((cTerrainCursor*)SP_GetGameTerrainCursor())->t0ac(1.0f);
     ((cTerrainCursor*)SP_GetGameTerrainCursor())->t0b0(1.0f);
 
-    cCurMgr* pManager = (cCurMgr*)FUN_0067cab0();
-    pManager->FindLocal(0x1002);
+    ((cCurMgr*)FUN_0067cab0())->FindLocal(0x1002);
 
     if (nFlags & 1)
         ((cTerrainCursor*)SP_GetGameTerrainCursor())->t064();
     ((cTerrainCursor*)SP_GetGameTerrainCursor())->t074();
-    int32_t nZero = 0;
-    return ((cTerrainCursor*)SP_GetGameTerrainCursor())->t070() == nZero;
+    if (!((cTerrainCursor*)SP_GetGameTerrainCursor())->t070())
+        result = 1;
+    return result;
 }
 
 // @ 0x00d15350

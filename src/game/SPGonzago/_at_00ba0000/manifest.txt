@@ -65,3 +65,4 @@
 ../src/game/SPGonzago/_at_00ba0000.cpp  ??$WriteContents@U?$Map@$$BY02IU?$Object@U?$Record@$0BE@@ContainerWriter@@@ContainerWriter@@@ContainerWriter@@U?$HashTable@U?$Pair@$$BY02IU?$Record@$0BE@@ContainerWriter@@@ContainerWriter@@@2@@ContainerWriter@@YA_NPAUWriter@0@PBDPBU?$HashTable@U?$Pair@$$BY02IU?$Record@$0BE@@ContainerWriter@@@ContainerWriter@@@0@@Z  00ba3b10  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/_at_00ba0000.cpp  ?FUN_00ba7720@@YAXPAURef_ba7720@@0@Z  00ba7720  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00ba0000.cpp  ?FUN_00ba96e0@@YAPAURef_ba96e0@@PAU1@0U1@UKeyLess_ba96e0@@@Z  00ba96e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00ba0000.cpp  ?FUN_00ba7100@@YGXPAMPAH1@Z  00ba7100  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

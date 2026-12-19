@@ -390,7 +390,9 @@ struct cSPSpaceCombatTuning_s0102_97e0 {
     float GetLootThiefMoneyChance();         // 0x0102a180
     float GetLootDefenderMoneyChance();      // 0x0102a0e0
     float GetLootInterceptorMoneyChance();   // 0x0102a130
-    int   GetWeaponLevel(float x, float y, float z);  // 0x0102a360 (cSPSpaceCombatTuning::GetWeaponLevel)
+    int   GetWeaponLevel(float x, float y, float z);
+    struct Position { float x, y, z; };
+    int   GetWeaponLevel(Position pos);  // 0x0102a360 (cSPSpaceCombatTuning::GetWeaponLevel)
     float GetUFOHealth(int type, int index);  // 0x0102a630 (cSPSpaceCombatTuning::GetUFOHealth)
     float GetTurretHealth(int index);  // 0x0102a780 (cSPSpaceCombatTuning::GetTurretHealth)
     float LootChanceA(int type);  // 0x0102a840 (cSPSpaceCombatTuning::LootChanceA)
@@ -744,17 +746,19 @@ float cSPSpaceCombatTuning_s0102_97e0::GetLootCityMaxMoneyDrop(int index)
     return 0.0f;
 }
 
+extern "C" double sqrt(double);
+
 // @ 0x0102a360
-int cSPSpaceCombatTuning_s0102_97e0::GetWeaponLevel(float x, float y, float z)
+int cSPSpaceCombatTuning_s0102_97e0::GetWeaponLevel(Position pos)
 {
+    int n = 0;
     float* arr = 0;
     int count = 0;
     GetPropertyAsFloatArray(mPropList, 0x578e8dc, &count, &arr);
-    float dist = sqrtf(y * y + x * x + z * z);
-    int n = 0;
+    float distance = (float)sqrt((double)(pos.z * pos.z + pos.x * pos.x + pos.y * pos.y));
     while (count > 0) {
         count = count - 1;
-        if (arr[count] > dist) ++n;
+        if (arr[count] > distance) ++n;
     }
     return n;
 }

@@ -20,3 +20,4 @@
 ../src/game/SPGonzago/_at_00c00000.cpp  ?GetAbilitiesCount@CreatureBase_s00c0_45a0@@QAEHXZ  00c045f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00c00000.cpp  ?funcACh@CreatureBase@@QAE_NM@Z  00c03b70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00c00000.cpp  ?FUN_00c04960@@YAXPAPAXHHHPAXUCmp_c04960@@@Z  00c04960  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00c00000.cpp  ?func3EC0@CreatureBase@@QAEXM@Z  00c03ec0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include

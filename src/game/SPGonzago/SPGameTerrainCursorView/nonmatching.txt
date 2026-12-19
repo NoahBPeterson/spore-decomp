@@ -1,3 +1,3 @@
 # va  diff-bytes  reason
-00e8d6b0 185 (/O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-) colour packing; the four float to int conversions lower to x87 loads while retail keeps them in xmm registers with cvttss2si; equiv WEAK (40 valid inputs, 100.0% coverage)
+00e8d6b0 185 regalloc: SseTruncToInt recovers cvttss2si but green spills and masks become movzx, 135 vs 143 bytes. Earlier: (/O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-) colour packing; the four float to int conversions lower to x87 loads while retail keeps them in xmm registers with cvttss2si; equiv WEAK (40 valid inputs, 100.0% coverage)
 00e8d880 648 (/O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-) cursor simulation update; the planet, mouse, transform, layout and property services are unresolved so the transform build and the cursor frame creation reduce to calls; equiv UNSUPPORTED (unresolved cursor services)

@@ -10300,18 +10300,18 @@ void FUN_00c731a0(void* self, char b2, void* p3, uint16_t w4, char b5, int d6, i
         char     pad29[3];
     };
     Entry local;
+    local.f1c = 0;
+    local.f20 = 0;
+    local.f24 = 0;
+    local.f14 = 0.0f;
+    local.f18 = 0;
+    local.f28 = (char)((1 << ((b9 != 0) + 3)) | (b5 ? 2 : 0) | 0x20);
     local.f00 = *(int*)p3;
     local.f04 = d6;
     local.f08 = d7;
     local.f0c = d8;
     local.f10 = w4;
     local.f12 = b2;
-    local.f14 = 0.0f;
-    local.f18 = 0;
-    local.f1c = 0;
-    local.f20 = 0;
-    local.f24 = 0;
-    local.f28 = (char)((1 << ((b9 != 0) + 3)) | (-(b5 != 0) & 2) | 0x20);
 
     int* vec = (int*)(s + 0x134);
     if ((unsigned)vec[1] < (unsigned)vec[2]) {

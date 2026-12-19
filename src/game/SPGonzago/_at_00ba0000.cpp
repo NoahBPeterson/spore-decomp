@@ -1,4 +1,5 @@
 #include "vector_copy.h"
+#include "sse_helpers.h"
 #include "write_typed_value.h"
 // src/game/SPGonzago/_at_00ba0000.cpp -- migrated from slice(s) s00ba9810, s00ba8830, s00ba7720, s00ba6750, s00ba47b0, s00ba3860, s00ba2590, s00ba0770, s00b9f9b0 by tools/migrate/rewrite.py
 // Object file: SPGonzago/_at_00ba0000.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
@@ -3384,18 +3385,19 @@ void Vec50Obj::Erase(int value)
 }
 
 // @ 0x00ba7100
-void FUN_00ba7100(float* pos, int* outx, int* outy)
+void __stdcall FUN_00ba7100(float* pos, int* outx, int* outy)
 {
   float s = 64.0f / g_156c638;
-  int x = (int)(pos[0] * s) + 0x20;
-  int y = (int)(pos[1] * s) + 0x20;
-  int z = 0;
-  int* px = (x < 0x3f) ? &x : (int*)&g_1459c40;
-  if (*px <= 0) px = &z;
-  *outx = *px;
+  int x = SseRoundToInt(pos[0] * s) + 0x20;
+  int y = SseRoundToInt(pos[1] * s) + 0x20;
+  {
+    int zero = 0;
+    int* px = (x < 0x3f) ? &x : (int*)&g_1459c40;
+    *outx = *(*px > 0 ? px : &zero);
+  }
+  int zero = 0;
   int* py = (y < 0x3f) ? &y : (int*)&g_1459c40;
-  if (*py > 0) { *outy = *py; return; }
-  *outy = 0;
+  *outy = *(*py > 0 ? py : &zero);
 }
 
 // 0x00ba7220: not byte-exact; the byte-exact version is the lifted one in match/slices/s00ba7220/s00ba7220.cpp

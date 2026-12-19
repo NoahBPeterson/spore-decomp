@@ -23,3 +23,4 @@
 ../src/game/SPGonzago/SPGameEditInputStrategy.cpp  ?AddLabel@cGameEditInputStrategy_s00d1_a2b0@SP@@QAEXPB_WAAM1@Z  00d15630  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPGameEditInputStrategy.cpp  ?FUN_00d15350@@YAXPAUcNoun@@HHPB_W@Z  00d15350  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPGameEditInputStrategy.cpp  ??0cPropertyListNameSort_s00d1_78a0@@QAE@ABU0@@Z  00d18000  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPGameEditInputStrategy.cpp  ?FUN_00d15280@@YGHHHH@Z  00d15280  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

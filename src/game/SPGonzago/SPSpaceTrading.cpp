@@ -741,7 +741,13 @@ struct RBTree {
     void   DoNukeSubtree(void* root);   // 0x009a9600
     u32*   FUN_0103bc40(void* key0, void* key1, u8 flag);  // 0x0103bc40
     void   FUN_00c7f560(void** out, void* key);            // 0x00c7f560
-    void   FUN_0103c6b0(void* node, void* key, void* key2, u32 flag);  // 0x0103c6b0
+    struct Iterator {
+        void* node;
+        Iterator(void* p) : node(p) {}
+        Iterator(const Iterator& it) : node(it.node) {}
+    };
+    struct InsertFlag { u8 value; };
+    void   FUN_0103c6b0(void** out, Iterator hint, const u32* value, InsertFlag flag);  // 0x0103c6b0
     u32*   FUN_0103de50(u32* key);      // 0x0103de50
 };
 struct cNPCStoreFixedVec {
@@ -4285,7 +4291,7 @@ void cGonzagoTimerVec::push_back()
 // @ 0x0103de50
 u32* RBTree::FUN_0103de50(u32* key)
 {
-    void* node = 0;
+    void* node;
     FUN_00c7f560(&node, key);
     if ((char*)node != (char*)&mAnchorLeft) {
         RBNode_s0103_d380* nd = (RBNode_s0103_d380*)node;
@@ -4299,9 +4305,11 @@ u32* RBTree::FUN_0103de50(u32* key)
         if (!lt)
             return (u32*)node + 7;
     }
-    u32 local[3];
-    local[0] = key[0]; local[1] = key[1]; local[2] = key[2];
-    FUN_0103c6b0(node, key, local, 0);
+    u32 local[4] = {key[0], key[1], key[2], 0};
+    Iterator hint(node);
+    InsertFlag& flag = (InsertFlag&)node;
+    flag.value = 0;
+    FUN_0103c6b0(&node, hint, local, flag);
     return (u32*)node + 7;
 }
 

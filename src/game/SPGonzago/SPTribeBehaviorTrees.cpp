@@ -11164,6 +11164,8 @@ void FUN_00db2c00(void *pThis)
     } while (pIt != *(void ***)((char *)pThis + 0x18));
 }
 
+struct OrderSource { void* GetOrder(); }; // 0x00bca2c0
+
 // @ 0x00db2f10
 char FUN_00db2f10(void *pObj, u32 a2, u32 a3, u32 a4, u32 a5, TaskCtx *pCtx)
 {
@@ -11171,19 +11173,21 @@ char FUN_00db2f10(void *pObj, u32 a2, u32 a3, u32 a4, u32 a5, TaskCtx *pCtx)
     if (pCtx != 0)
         pCtx->mpRefC = 0;
 
-    void *pOrder = FUN_00bca2c0(*(void **)((char *)pObj + 0xb4c));
+    void *pOrder = (*(OrderSource **)((char *)pObj + 0xb4c))->GetOrder();
     if (pOrder == 0 || *(int *)pOrder != 0x16)
         return 0;
 
     // the order's third user-data Variant (+0x39) is the key
     const EA::Variant& userData = *(const EA::Variant *)((char *)pOrder + 0x39);
     u16 typeId = userData.mTypeId;
-    const void *pKeyObj = (const void *)0x015d1164;
+    const void *pKeyObj;
     if (typeId == 0xa || typeId == 0x10) {
         if (userData.mFlags & (EA::Variant::kfCArray | EA::Variant::kfRawPointer))
             pKeyObj = userData.mPointer.mpData;
         else
-            pKeyObj = &userData;
+            pKeyObj = typeId ? &userData : 0;
+    } else {
+        pKeyObj = &SP::g_15d1164;
     }
 
     u32 key = *(const u32 *)pKeyObj;
@@ -11191,9 +11195,8 @@ char FUN_00db2f10(void *pObj, u32 a2, u32 a3, u32 a4, u32 a5, TaskCtx *pCtx)
     pCtx->mpRefA = 0;
     pCtx->mpRefB = 0;
 
-    if (((F1i_r)VS(pObj, 0xb4))(pObj, key) == 0)
-        return 0;
-    return 1;
+    int result = ((F1i_r)VS(pObj, 0xb4))(pObj, key);
+    return result ? 1 : 0;
 }
 
 // @ 0x00db2fa0
