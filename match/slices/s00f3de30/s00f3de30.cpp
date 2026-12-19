@@ -408,28 +408,52 @@ void cX::FUN_00f3e3b0(int unused) {
 }
 
 // ---------------------------------------------------------------------------
+// Walks the used slots of the sparse table.
+struct SparseIterator
+{
+    SparseEl* m_current;
+    SparseIterator(SparseEl* current) : m_current(current) {}
+    static bool IsLast(const SparseEl* slot) { return ((slot->flags >> 30) & 1) != 0; }
+    static bool IsEmpty(const SparseEl* slot) { return ((slot->flags >> 31) & 1) != 0; }
+    __forceinline void Next()
+    {
+        do {
+            const SparseEl* const current = m_current;
+            ++m_current;
+            if (IsLast(current))
+                break;
+        } while (IsEmpty(m_current));
+    }
+};
+
+static __forceinline SparseEl* SparseBegin(const SparseTable& table)
+{
+    return table.startIdx < 0x3fffffff ? table.mpBegin + table.startIdx : table.mpEnd;
+}
+
+// eastl::hashtable_iterator
+struct HNodeIterator { HNode* mpNode; HNode** mpBucket; };
+static __forceinline uint32_t FindObject(HT_Id& map, const uint32_t& key)
+{
+    uint32_t result = 0;
+    HNodeIterator it;
+    map.find(&it.mpNode, &key);
+    if (map.mpBuckets[map.mnBuckets] != it.mpNode)
+        result = (uint32_t)it.mpNode->value;
+    return result;
+}
+
 // @ 0x00f3e590
 // ---------------------------------------------------------------------------
-void cX::FUN_00f3e590(void* p, bool flag) {
-    cOwner* o = mpOwner.p;
-    for (SparseEl* it = TableStart(o); o->table.mpEnd != it; TableNext(it)) {
-        cEntity* key = &it->ent;
-        uint32_t id;
-        if (key == mpAvatar) {
-            id = NounManager()->GetAvatar();
-        } else {
-            HNode* node;
-            id = 0;
-            hb0.find(&node, &key->id);
-            if (hb0.mpBuckets[hb0.mnBuckets] != node)
-                id = (uint32_t)node->value;
-        }
-        cObject* obj = FUN_00b18e00((void*)id);
-        if (obj) {
-            bool notFlagged = (obj->flags50 & 0x2000) != 0x2000;
-            if (notFlagged != flag)
-                FUN_00f3da90(key, p);
-        }
+void cX::FUN_00f3e590(void* p, bool flag)
+{
+    SparseIterator it(SparseBegin(mpOwner.p->table));
+    for (SparseEl* const end = mpOwner.p->table.mpEnd; end != it.m_current; it.Next()) {
+        cEntity* const key = &it.m_current->ent;
+        const uint32_t id = (key == mpAvatar) ? NounManager()->GetAvatar() : FindObject(hb0, key->id);
+        cObject* const obj = FUN_00b18e00((void*)id);
+        if (obj && (((obj->flags50 & 0x2000) != 0x2000) ^ flag))
+            FUN_00f3da90(key, p);
     }
     if (!flag && mpAvatar)
         FUN_00f3da90(mpAvatar, p);
