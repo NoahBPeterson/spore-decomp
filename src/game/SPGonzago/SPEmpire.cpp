@@ -2012,6 +2012,17 @@ void __fastcall FUN_00c32610(void* self, void* dummy)
   SP_CommManager()->m_aeaa80(id, ((Obj*)((cStarRecordRef_s00ce_6950*)cEmpireGetHomePlanet((cEmpire*)self))->GetCommContext()), 0x95bbbbfc, 0x7fc02fbc);
 }
 
+struct EmpirePropertyRef {
+    virtual void AddRef();
+    virtual void Release();
+};
+struct EmpirePropertyManager {
+    virtual void slot00(); virtual void slot04(); virtual void slot08(); virtual void slot0c();
+    virtual void slot10(); virtual void slot14(); virtual void slot18(); virtual void slot1c();
+    virtual void slot20(); virtual void slot24(); virtual void slot28();
+    virtual void Get(u32, u32, void**);
+};
+
 // @ 0x00c326b0
 extern "C" void* __fastcall FUN_00c326b0(void* self, void* dummy) throw(...)
 {
@@ -2019,31 +2030,31 @@ extern "C" void* __fastcall FUN_00c326b0(void* self, void* dummy) throw(...)
   char* out = (char*)self + 0xb8;
   if (*(s32*)out != 0) return out;
   int player = ((C_00885c90*)SP_StarManager())->Get();
-  if (player != *(s32*)((char*)self + 0x84)) {
-    void* x = AppModeSpace();
-    ((cSlotPool_s0102_f0d0*)*(void**)((char*)x + 0x160))->Take((Triple*)out);
-    return out;
-  }
-  void* held = 0;
-  void* pm = SP::PropertyManager();
-  void* pk = held;
-  if (held != 0) {
-    held = 0;
-    (*(void(__thiscall**)(void*))VT(pk, 4))(pk);
-  }
-  (*(void(__thiscall**)(void*, u32, u32, void**))VT(pm, 0x2c))(pm, 0x280852f1, 0x2ae0c7e, &held);
-  if (held != 0) {
-    u32 uval = 0;
-    TryGetUIntProperty(held, 0x4ea8a07, &uval);
-    *(u32*)out = uval;
-    *(u32*)(out + 4) = (u32)0x476a98c7;
-    *(u32*)(out + 8) = (u32)0x40656200;
+  if (player == *(s32*)((char*)self + 0x84)) {
+    void* held = 0;
+    void* pm = SP::PropertyManager();
+    if (held != 0) {
+      EmpirePropertyRef* pk = (EmpirePropertyRef*)held;
+      held = 0;
+      pk->Release();
+    }
+    ((EmpirePropertyManager*)pm)->Get(0x280852f1, 0x2ae0c7e, &held);
+    if (held != 0) {
+      u32 uval = 0;
+      TryGetUIntProperty(held, 0x4ea8a07, &uval);
+      struct Key { u32 instance, type, group; };
+      Key key = { uval, 0x476a98c7, 0x40656200 };
+      *(Key*)out = key;
+    } else {
+      void* x = AppModeSpace();
+      ((cSlotPool_s0102_f0d0*)*(void**)((char*)x + 0x160))->Take((Triple*)out);
+    }
+    if (held != 0) {
+      ((EmpirePropertyRef*)held)->Release();
+    }
   } else {
     void* x = AppModeSpace();
     ((cSlotPool_s0102_f0d0*)*(void**)((char*)x + 0x160))->Take((Triple*)out);
-  }
-  if (held != 0) {
-    (*(void(__thiscall**)(void*))VT(held, 4))(held);
   }
   return out;
 }

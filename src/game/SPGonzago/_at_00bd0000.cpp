@@ -1176,20 +1176,61 @@ void cSPCreatureCitizen::Init(cCitizenData* pArg)
     }
 }
 
+struct PairOwnerView {
+    virtual void slot00();
+    virtual void slot04();
+    virtual void slot08();
+    virtual void slot0c();
+    virtual void slot10();
+    virtual void slot14();
+    virtual void slot18();
+    virtual void slot1c();
+    virtual void slot20();
+    virtual void slot24();
+    virtual void slot28();
+    virtual void slot2c();
+    virtual void slot30();
+    virtual void slot34();
+    virtual void slot38();
+    virtual void slot3c();
+    virtual void slot40();
+    virtual void slot44();
+    virtual void slot48();
+    virtual void slot4c();
+    virtual void slot50();
+    virtual void slot54();
+    virtual void slot58();
+    virtual void slot5c();
+    virtual void slot60();
+    virtual void slot64();
+    virtual void slot68();
+    virtual void slot6c();
+    virtual void slot70();
+    virtual void slot74();
+    virtual void slot78();
+    virtual void slot7c();
+    virtual void slot80();
+    virtual CityFlatten* GetFlatten();
+};
+
 // @ 0x00bd2560
 void __fastcall Fn_00bd2560(void* pInner, void* pEdx, cStr8* pStr)
 {
-    cFlattenOuter* pOuter = (cFlattenOuter*)((char*)pInner - 0x34);
-    cPair buffer[64];
-    cPairVec vec;
+    struct PairStorage {
+        cPairVec vec;
+        unsigned allocator[2];
+        unsigned heapBacked;
+        cPair buffer[64];
+    } storage;
+    cPairVec& vec = storage.vec;
+    cPair* buffer = storage.buffer;
     vec.mpBegin = buffer;
     vec.mpEnd = buffer;
     vec.mpCap = buffer + 64;
-    buffer[0].x = 0;
+    storage.heapBacked = 0;
 
-    cCityFlatten* pFlatten =
-        (cCityFlatten*)pOuter->mpFlatten->mpVtbl->FillPairs(pOuter->mpFlatten, 0, &vec);
-    ((CityFlatten*)pFlatten)->Flatten5a4((PairVec*)&vec);
+    PairOwnerView* outer = (PairOwnerView*)((char*)pInner - 0x34);
+    outer->GetFlatten()->Flatten5a4((PairVec*)&vec);
 
     int nCount = (int)(vec.mpEnd - vec.mpBegin);
     for (int i = 0; i < nCount; ++i)
