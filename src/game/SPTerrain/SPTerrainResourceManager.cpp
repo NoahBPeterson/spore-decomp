@@ -314,37 +314,88 @@ void* cTerrainResourceManager::Get(int* keyParts)
     return 0;
 }
 
+struct PropertyValue_00f93790 {
+    char mData[0x10];   // +0x00
+    unsigned short mnFlags;   // +0x10
+    unsigned short mnType;   // +0x12
+    void SetUnsigned(const unsigned int& value);   // 0x00427fd0
+    void Clear(int type);   // 0x0093db80
+    PropertyValue_00f93790() : mnFlags(0), mnType(0) {}
+    explicit PropertyValue_00f93790(unsigned int value) : mnFlags(0), mnType(0) { SetUnsigned(value); }
+    ~PropertyValue_00f93790()
+    {
+        if (mnFlags & 4)
+            Clear(0);
+    }
+};
+struct PropertyList_00f93790 {
+    virtual void AddRef();
+    virtual void Release();
+    virtual void Slot2();
+    virtual void Slot3();
+    virtual void Slot4();
+    virtual void SetProperty(unsigned int id, const PropertyValue_00f93790& value);   // +0x14
+    virtual void RemoveProperty(unsigned int id);   // +0x18
+};
+struct PropertyListPtr_00f93790 {
+    PropertyList_00f93790* mpObject;
+    PropertyListPtr_00f93790() : mpObject(0) {}
+    ~PropertyListPtr_00f93790()
+    {
+        if (mpObject)
+            mpObject->Release();
+    }
+    PropertyList_00f93790* operator->() const { return mpObject; }
+    operator PropertyList_00f93790*() const { return mpObject; }
+    PropertyList_00f93790** GetForWrite()
+    {
+        if (mpObject) {
+            PropertyList_00f93790* const old = mpObject;
+            mpObject = 0;
+            old->Release();
+        }
+        return &mpObject;
+    }
+};
+struct PropertyManager_00f93790 {
+    virtual void Slot0();
+    virtual void Slot1();
+    virtual void Slot2();
+    virtual void Slot3();
+    virtual void Slot4();
+    virtual void Slot5();
+    virtual void Slot6();
+    virtual void Slot7();
+    virtual void Slot8();
+    virtual void Slot9();
+    virtual void Slot10();
+    virtual bool GetPropertyList(unsigned int instance, unsigned int group, PropertyList_00f93790** result);   // +0x2c
+};
+struct ResourceManager_00f93790 {
+    virtual void Slot0();
+    virtual void Slot1();
+    virtual void Slot2();
+    virtual void Slot3();
+    virtual void Slot4();
+    virtual void Slot5();
+    virtual void Slot6();
+    virtual void Slot7();
+    virtual bool WriteResource(PropertyList_00f93790* object, void* stream, void* database, void* factory, const Key* name);   // +0x20
+};
 // @ 0x00f93790
 extern "C" void __stdcall SP_RemovePlanetProperties(const Key* key)
 {
-    cPropertyList* props = 0;
-    void* pm = SP::PropertyManager();
-    if (props) {
-        cPropertyList* tmp = props;
-        props = 0;
-        tmp->Release();
-    }
-    unsigned char ok = (unsigned char)((VCallI3)(*(void***)pm)[0x2c / 4])(
-        pm, (int)key->mInstance, (int)key->mGroup, (int)&props);
-    if (ok) {
-        props->RemoveProperty(0x3ad5568);
-        props->RemoveProperty(0x3ad5569);
-        props->RemoveProperty(0x43b29e1);
-        props->RemoveProperty(0x43b29e2);
-        EA::Variant var;
-        unsigned int zero = 0;
-        Variant_SetUInt(&var, &zero);
-        props->SetProperty(0x3ad556a, var);
-        if (var.mFlags & EA::Variant::kfDestruct)
-            Variant_Destruct(&var, 0);
-        void* mgr = SP::ResourceManager();
-        void* sa = SP_GetSaveArea(0x31389b5);
-        ((VCallI3)(*(void***)mgr)[0x20 / 4])(mgr, (int)props, 0, (int)sa);
-    }
-    if (props) {
-        cPropertyList* tmp = props;
-        props = 0;
-        tmp->Release();
+    PropertyListPtr_00f93790 properties;
+    if (((PropertyManager_00f93790*)SP::PropertyManager())->GetPropertyList(key->mInstance, key->mGroup, properties.GetForWrite())) {
+        properties->RemoveProperty(0x3ad5568);
+        properties->RemoveProperty(0x3ad5569);
+        properties->RemoveProperty(0x43b29e1);
+        properties->RemoveProperty(0x43b29e2);
+        {
+            const PropertyValue_00f93790 value(0);
+            properties->SetProperty(0x3ad556a, value);
+        }
+        ((ResourceManager_00f93790*)SP::ResourceManager())->WriteResource(properties, 0, SP_GetSaveArea(0x31389b5), 0, 0);
     }
 }
 
