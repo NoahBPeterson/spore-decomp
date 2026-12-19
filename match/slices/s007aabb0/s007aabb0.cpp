@@ -497,15 +497,83 @@ uint32_t cTextureAsyncInfo::Setup(ResourceKey* pKey)
     return 0;
 }
 
-// @ 0x007aba40
-void cLoadQueue::Update()
-{
-    // PARTIAL: drain load queue.
-}
-
 // @ 0x007abae0
 void cLoadQueue::Schedule(ResourceKey* pKey)
 {
     (void)pKey;
     // PARTIAL: enqueue load request.
 }
+
+// ---------------------------------------------------------------------------
+// 0x007aba40: the same code as 0x007aba40, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_007aba40 {
+struct Job { int GetState(); };     // 0x0068f970
+struct Request;
+static inline bool IsFinished(int nState) { return nState >= 7 && nState <= 8; }
+struct LoadSlot {
+    Request* mpRequest;
+    Job*     mpJob;
+    int      mnData8[2];
+    void Start(Request* const& pRequest);                           // 0x007ab860
+};
+struct Loader { void Finish(LoadSlot* pSlot); };                    // 0x007aa430
+void __cdecl operator delete[](void* p) throw();                    // 0x00f47380
+struct RequestIterator {
+    Request**  mpCurrent;
+    Request**  mpBegin;
+    Request**  mpEnd;
+    Request*** mpArrayPtr;
+    void SetSubarray(Request*** pArrayPtr)
+    {
+        mpArrayPtr = pArrayPtr;
+        mpBegin = *pArrayPtr;
+        mpEnd = mpBegin + 64;
+    }
+};
+struct RequestDeque {
+    Request***      mpPtrArray;
+    unsigned        mnPtrArraySize;
+    RequestIterator mItBegin;       // +0x08
+    RequestIterator mItEnd;         // +0x18
+    bool empty() const { return mItBegin.mpCurrent == mItEnd.mpCurrent; }
+    Request*& front() { return *mItBegin.mpCurrent; }
+    void DoFreeSubarray(Request** p)
+    {
+        if (p)
+            operator delete[](p);
+    }
+    void pop_front()
+    {
+        if (mItBegin.mpCurrent + 1 != mItBegin.mpEnd)
+            ++mItBegin.mpCurrent;
+        else {
+            DoFreeSubarray(mItBegin.mpBegin);
+            mItBegin.SetSubarray(mItBegin.mpArrayPtr + 1);
+            mItBegin.mpCurrent = mItBegin.mpBegin;
+        }
+    }
+};
+struct LoadQueue {
+    Loader*      mpLoader;
+    LoadSlot     mSlots[4];         // +0x04
+    RequestDeque mRequests;         // +0x44
+    void Update();
+};
+
+// @ 0x007aba40
+void LoadQueue::Update()
+{
+    for (int i = 0; i < 4; ++i) {
+        LoadSlot& slot = mSlots[i];
+        if (slot.mpRequest) {
+            if (!slot.mpJob || IsFinished(slot.mpJob->GetState()))
+                mpLoader->Finish(&slot);
+        }
+        while (!slot.mpRequest && !mRequests.empty()) {
+            slot.Start(mRequests.front());
+            mRequests.pop_front();
+        }
+    }
+}
+}  // namespace port_007aba40

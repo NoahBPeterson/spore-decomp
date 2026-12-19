@@ -2,3 +2,4 @@
 slices/s007aabb0/s007aabb0.cpp  ?UnregisterArena@cTextureManager@@  007aaf90
 slices/s007aabb0/s007aabb0.cpp  ?ClearEntries@cLoadQueue@@  007ab090
 slices/s007aabb0/s007aabb0.cpp  ?ReloadTexture@cTextureManager@@QAE_NUResourceKey@@@Z  007ab6c0
+slices/s007aabb0/s007aabb0.cpp  ?Update@LoadQueue@port_007aba40@@QAEXXZ  007aba40  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
