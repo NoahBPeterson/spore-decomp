@@ -1862,9 +1862,11 @@ extern "C" uint32 ReadOfffset2(TsiStream* s)
 // @ 0x008ba1c0
 extern "C" uint32 ReadOfffset3(TsiStream* s)
 {
-    uint32 v = ts_readByte(s);
-    v = (v << 8) | ts_readByte(s);
-    v = (v << 8) | ts_readByte(s);
+    uint32 v = ts_readInt8(s);
+    v <<= 8;
+    v |= ts_readInt8(s);
+    v <<= 8;
+    v |= ts_readInt8(s);
     return v;
 }
 
