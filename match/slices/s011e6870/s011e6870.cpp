@@ -80,64 +80,90 @@ struct IFsAllocator {
 struct AllocReq { u32 size, align, a, b, c, d, e, f; };       // the 0x20-byte request record
 #define FSALLOC ((IFsAllocator*)g_rwFsAllocator)
 
+// One queued read of a stream.
+struct StreamRequest
+{
+    u32            m_id;            // +0x000
+    u32            m_state;         // +0x004  1 queued, 2 reading, 3 stopped, 4 released
+    u32            m_pad8;
+    StreamRequest* m_next;          // +0x00c
+    u32            m_type;          // +0x010  1: the data is in memory already
+    char           m_path[0x104];   // +0x014
+    u32            m_offset[2];     // +0x118
+    u32            m_start;         // +0x120  where its data begins in the stream buffer
+    u8             m_atEnd;         // +0x124
+};
+
+// The fields of the stream used while a request is started.
+struct StreamState
+{
+    u32            m_pad0;
+    EAMutex        m_mutex;         // +0x004
+    u8             m_pad5[0x63];
+    u32            m_active;        // +0x068
+    u8             m_pad6c[0x18];
+    u32            m_writePos;      // +0x084
+    u32            m_readPos;       // +0x088
+    u32            m_pad8c;
+    StreamRequest* m_current;       // +0x090
+    u8             m_pad94[0x10];
+    char           m_path[0x100];   // +0x0a4
+    void*          m_file;          // +0x1a4
+    u32            m_position[2];   // +0x1a8
+    AsyncOp        m_operation;     // +0x1b0
+    u8             m_pad1b1[0x57];
+    u32            m_memory[2];     // +0x208
+};
+
 // ===========================================================================
 // 0x011e6870 -- startnextrequest
 // ===========================================================================
 // @ 0x011e6870
 void startnextrequest(void* s, u32 arg)
 {
-    u32 pending = 0;
-    bool stale = false;
-    ((EAMutex*)((char*)s + 4))->Lock(&g_timeout_14f6558);
-    u32 cur = ld32(s, 0x90);
-    if (cur == 0) {
-        stale = true;
-        st32(s, 0x68, 0);
-    } else {
-        bool found = true;
-        if (ld32((void*)cur, 4) != 1) {
-            u32 next = ld32((void*)cur, 0xc);
-            if (next == 0) {
-                stale = true;
-                st32(s, 0x68, 0);
-                found = false;
-            } else {
-                st32(s, 0x90, next);
-            }
-        }
-        if (found) {
-            u32 v = (ld32(s, 0x84) + 0xf) & 0xfffffff0u;
-            pending = ld32(s, 0x90);
-            st32(s, 0x84, v);
-            st32((void*)pending, 0x120, v);
-            st32((void*)pending, 4, 2);
-            st8((void*)pending, 0x124, 0);
-        }
+    StreamState* const stream = (StreamState*)s;
+    StreamRequest* request = 0;
+    bool empty;
+    stream->m_mutex.Lock(&g_timeout_14f6558);
+    StreamRequest* next = stream->m_current;
+    if (next != 0 && next->m_state != 1) {
+        next = next->m_next;
+        if (next != 0)
+            stream->m_current = next;
     }
-    ((EAMutex*)((char*)s + 4))->Unlock();
-    if (stale) return;
-
-    st32(s, 0x88, ld32(s, 0x84));
-    if (ld32((void*)pending, 0x10) == 1) {
-        st32(s, 0x1a8, 0);
-        st32(s, 0x1ac, 0);
-        st32(s, 0x208, ld32((void*)pending, 0x118));
-        st32(s, 0x20c, ld32((void*)pending, 0x11c));
+    if (next == 0) {
+        empty = true;
+        stream->m_active = 0;
     } else {
-        st32(s, 0x1a8, ld32((void*)pending, 0x118));
-        st32(s, 0x1ac, ld32((void*)pending, 0x11c));
-        if (FUN_011e8b90((char*)pending + 0x14, (char*)s + 0xa4) != 0) {
-            FUN_011e8b20((char*)s + 0xa4, (char*)pending + 0x14);
-            u32 op = ld32(s, 0x1a4);
-            if (op == 0) {
-                ((AsyncOp*)((char*)s + 0x1b0))->Open((char*)s + 0xa4, 0, (void*)&FUN_011e67a0, s, arg);
-                return;
-            }
-            ((AsyncOp*)((char*)s + 0x1b0))->Reopen((void*)op, (void*)&FUN_011e6840, s, arg);
+        request = stream->m_current;
+        empty = false;
+        stream->m_writePos = (stream->m_writePos + 15) & ~15;
+        request->m_start = stream->m_writePos;
+        request->m_state = 2;
+        request->m_atEnd = empty;
+    }
+    stream->m_mutex.Unlock();
+    if (empty)
+        return;
+    stream->m_readPos = stream->m_writePos;
+    if (request->m_type == 1) {
+        stream->m_position[0] = 0;
+        stream->m_position[1] = 0;
+        stream->m_memory[0] = request->m_offset[0];
+        stream->m_memory[1] = request->m_offset[1];
+    } else {
+        stream->m_position[0] = request->m_offset[0];
+        stream->m_position[1] = request->m_offset[1];
+        if (FUN_011e8b90(request->m_path, stream->m_path) != 0) {
+            FUN_011e8b20(stream->m_path, request->m_path);
+            if (stream->m_file == 0)
+                stream->m_operation.Open(stream->m_path, 0, (void*)&FUN_011e67a0, stream, arg);
+            else
+                stream->m_operation.Reopen(stream->m_file, (void*)&FUN_011e6840, stream, arg);
             return;
         }
     }
-    restartstream(s, arg);
+    restartstream(stream, arg);
 }
 
 // ===========================================================================
