@@ -105,7 +105,7 @@ public:
 	hkArray() : m_data(0), m_size(0), m_capacityAndFlags(DONT_DEALLOCATE_FLAG) {}
 	hkArray(T* buffer, int size, int capacity)
 		: m_data(buffer), m_size(size), m_capacityAndFlags(capacity | DONT_DEALLOCATE_FLAG) {}
-	~hkArray()
+	__forceinline ~hkArray()
 	{
 		if ((m_capacityAndFlags & DONT_DEALLOCATE_FLAG) == 0)
 			hkThreadMemory::getInstance().deallocateChunk(m_data, getCapacity() * (int)sizeof(T), HK_MEMORY_CLASS_ARRAY);
@@ -616,6 +616,15 @@ void hkGeomConvexHullBuilder::removeCoPlanarNeighbours(const hkGeomConvexHullTol
 // ---------------------------------------------------------------------------
 // 0x0111A8A0 -- validateNeighbours
 // ---------------------------------------------------------------------------
+template <class T, int N>
+class hkInplaceArray : public hkArray<T>
+{
+public:
+	T m_storage[N];
+	__forceinline hkInplaceArray() : hkArray<T>(m_storage, 0, N) {}
+	__forceinline ~hkInplaceArray() {}
+};
+
 // @ 0x0111a8a0
 void hkGeomConvexHullBuilder::validateNeighbours(const hkGeomConvexHullTolerances& tolerances, const hkVector4* vertices,
 	const hkVector4& normal, unsigned short lastVertex, WeightedLine* line, const hkVector4* a,
@@ -626,34 +635,21 @@ void hkGeomConvexHullBuilder::validateNeighbours(const hkGeomConvexHullTolerance
 	if (neighboursB.m_size != 1)
 		return;
 
-	const hkGeomEdge* ref = line->m_edgeA;
-	if (line->m_lastLine != NULL && lastVertex != 0xffff && line->m_lastLine->m_edgeA->m_vertex == lastVertex)
-		ref = line->m_edgeB;
+	const hkGeomEdge* edge = line->m_edgeA;
+	if (line->m_lastLine && lastVertex != 0xffff && line->m_lastLine->m_edgeB->m_vertex == lastVertex)
+		edge = line->m_edgeB;
 
-	float ya = *(const float*)&neighboursA.m_data[0].m_data[1];
-	float yb = *(const float*)&neighboursB.m_data[0].m_data[1];
-
-	if (fabsf(ya - yb) < tolerances.m_weldTolerance)
+	if (fabsf(*(float*)&neighboursA[0].m_data[1] - *(float*)&neighboursB[0].m_data[1]) < tolerances.m_weldTolerance)
 	{
-		WeightedNeighbour tmpBuf[2];
-		tmpBuf[0] = neighboursA.m_data[0];
-		tmpBuf[1] = neighboursB.m_data[0];
-
-		hkArray<WeightedNeighbour> tmp;
-		tmp.m_data = tmpBuf;
-		tmp.m_size = 2;
-		tmp.m_capacityAndFlags = (int)0x80000002;
-
-		calculateNewNeighbours(vertices, tolerances, yb, normal, ref, a, b, tmp);
-
-		WeightedNeighbour* pick = &neighboursA.m_data[0];
-		if (tmp.m_data[0].m_data[0] != neighboursA.m_data[0].m_data[0])
-			pick = &neighboursB.m_data[0];
-
-		*(float*)&pick->m_data[1] = *(float*)&pick->m_data[1] * 0.5f;
-
-		if ((tmp.m_capacityAndFlags & 0x80000000) == 0)
-			hkThreadMemory::getInstance().deallocateChunk(tmp.m_data, tmp.getCapacity() * 8, HK_MEMORY_CLASS_ARRAY);
+		hkInplaceArray<WeightedNeighbour, 2> merged;
+		const float weightB = *(float*)&neighboursB[0].m_data[1];
+		merged.m_data[merged.m_size++] = neighboursA[0];
+		merged.m_data[merged.m_size++] = neighboursB[0];
+		calculateNewNeighbours(vertices, tolerances, weightB, normal, edge, a, b, merged);
+		WeightedNeighbour* picked = &neighboursA[0];
+		if (merged[0].m_data[0] != neighboursA[0].m_data[0])
+			picked = &neighboursB[0];
+		*(float*)&picked->m_data[1] = *(float*)&picked->m_data[1] * 0.5f;
 	}
 }
 
