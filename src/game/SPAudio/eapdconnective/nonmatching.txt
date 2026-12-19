@@ -4,5 +4,4 @@
 00a5aae0 253 pack_new: object init + argument-parse loop shape flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 00a5ac40 22 pack_bang: memcpy thunk inlining argument/order flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 00a5b190 202 trigger_new: object init + argument-parse loop shape flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
-00a5bb50 119 other: W4 12-16: 21 lines down to 2 (W4p3/a5bb50_best.cpp). The fixes: the clamp is written `if (onoff < 0) onoff = 0; else if (onoff > n) onoff = n;`, and the state is `(float)(i == sel - 1)` (sete + cvtsi2ss). What is left: on the pd_new == 0 path retail jumps to the final `pop esi; ret`, skipping the `mov eax, esi` (it knows eax == esi == 0); mine jumps to the mov. Unchanged by an early return 0/x (separate ret, 10), if(x), assignment-in-condition, a self alias, or flags
 00a5c6a0 38 class pointer load scheduled after the two key loads (register pressure in the 3-arg tail call) flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-
