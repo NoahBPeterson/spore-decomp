@@ -75,7 +75,7 @@ struct Noun {
     int      state;                  // +0x22c
 
     // thiscall helpers (targets masked, names arbitrary)
-    char  m25ee0(); char m25f20(); char m25670(); char m25680();
+    bool  m25ee0(); bool m25f20(); bool m25670(); bool m25680();
     char  m25730(); char m25370(); char m25490(); char m254d0();
     char  m25530(); int  m25750(); char m253f0(); char m27730();
     char  m25330(int x); char m25ed0(); char m253e0(); char m3b990();
@@ -220,51 +220,34 @@ void C::FUN_00f3fd90(int* p)
 // ---------------------------------------------------------------------------
 char C::FUN_00f3ff70(Noun* n)
 {
-    char c2 = 0;
-    Noun* obj = (Noun*)FUN_00f3e8a0(n->nounId);
-    if (obj == 0) {
-        if (n != m8c)
-            goto check;
+    bool onSurface = false;
+    bool hidden = false;
+    Noun* const info = (Noun*)m_f3e8a0(n->nounId);
+    if (info != 0) {
+        onSurface = info->m25ee0();
+        hidden = info->m25f20();
+    } else if (n == m8c) {
         n->state = -1;
-        return 1;
-    } else {
-        char c1 = obj->m25ee0();
-        c2 = obj->m25f20();
-        if (c1 == 0)
-            goto check;
+        return true;
     }
-    goto ffed;
-check:
-    if (FUN_00c9e8e0(1, (char*)n + 4)) {
+    if (!onSurface && !FUN_00c9e8e0(1, (char*)n + 4)) {
         n->state = 1;
-        return 0;
+        return false;
     }
-ffed:
-    if (c2 != 0)
-        goto ret1;
-    if (FUN_00c9e8e0(0, (char*)n + 4) != 0)
-        goto ret1;
-    {
-        bool b;
-        if (obj == 0)
-            b = true;
-        else
-            b = (obj->m25680() == 0);
-        int local = 1;
-        char buf[12];
-        FUN_00eec2b0(buf, (char*)n + 4, b ? 1 : 0, &local, 1);
-        if (local != 4)
-            goto ret1;
-        if (obj != 0 && obj->m25670() == 0) {
-            n->state = 0;
-            return 0;
-        }
-        n->state = 2;
-        return 0;
+    if (hidden || FUN_00c9e8e0(0, (char*)n + 4)) {
+        n->state = -1;
+        return true;
     }
-ret1:
-    n->state = -1;
-    return 1;
+    struct { float x, y, z; } position;
+    bool movable = info != 0 ? !info->m25680() : true;
+    int region = 1;
+    ((void(__cdecl*)(void*, void*, bool, void*, int))FUN_00eec2b0)(&position, (char*)n + 4, movable, &region, 1);
+    if (region != 4) {
+        n->state = -1;
+        return true;
+    }
+    n->state = (info != 0 && !info->m25670()) ? 0 : 2;
+    return false;
 }
 
 // ---------------------------------------------------------------------------
