@@ -127,6 +127,13 @@ def main():
             sys.stdout.flush()
             what = ["--raw", raw] if raw else [obj, sym]
             subprocess.run([sys.executable, os.path.join(ROOT, "tools", "matching", "cmpdis.py"), *what, "%08x" % va])
+            try:
+                import closeness
+                print("\ncloseness: %.0f%% of instructions in common with the original, order ignored (tools/contrib/"
+                      "closeness.py; a pull request that only gets closer needs a maintainer's `closer-verified`)"
+                      % closeness.score(data, closeness.retail_bytes(va, fp["size"], IMAGE)))
+            except Exception as e:      # advice only; it must never break check.py
+                print("closeness: failed (%s: %s)" % (type(e).__name__, str(e)[:200]))
             if not a.no_quick:
                 # is the source wrong, or does it only compile differently? (seconds; tools/equiv/quick.py)
                 print()

@@ -37,7 +37,8 @@ also compares float constants). If a change is right and still flagged, say why 
 The check passes when every affected function matches its fingerprint (apart from the long-standing ones in
 `tools/ci/known_failures.txt`), no function that matched before has been dropped, and **at least one function is
 byte-exact, or newly proven equivalent or c2force-equivalent (step 6), that was not before** (a pull request that changes only `nonmatching.txt` / `partial.txt` notes needs
-no match). You can run the same check locally (below) before you open the pull request.
+no match; one that brings unmatched functions closer to retail passes with a maintainer's `closer-verified`, step 7). You
+can run the same check locally (below) before you open the pull request.
 
 ## Setup (once)
 
@@ -140,8 +141,14 @@ no match). You can run the same check locally (below) before you open the pull r
    names a store to pin, e.g. `int n = 0; p[n] = v;`); a real byte-exact match always counts more, and when one is
    found later the check marks the equivalent row stale: delete it with its two `equivalent/` files.
 7. **Stuck?** After six to eight levers from `docs/codegen.md` without a match or a proof, stop and move on to another
-   function. **Code changes are merged only when they add at least one new byte-exact or proven-equivalent function**;
-   the check fails any other. A closer attempt that still differs stays on your machine. What you learned is welcome as a **notes-only** pull request:
+   function. **Code changes are merged when they add at least one new byte-exact or proven-equivalent function, or
+   when they bring unmatched functions closer to retail**; the check fails any other. `check.py` prints a
+   **closeness** figure for a function that still differs (the share of instructions yours and the original have in
+   common, order, registers and numbers ignored; `tools/contrib/closeness.py`). It needs the game, so CI cannot
+   compute it: if your source raises it for the functions you changed and lowers it for none, say so in the pull
+   request (`unmatched_check.py --base origin/main` prints every changed function's figure, before and after) and a
+   maintainer re-runs it and adds `closer-verified`. Without that, a closer attempt that still differs stays on your
+   machine. What you learned is welcome as a **notes-only** pull request:
    update the function's `nonmatching.txt` line with what you tried, what worked and what still differs, and change
    nothing else. Close your draft for the function (that releases the claim); its source stays readable in the closed
    pull request, and `task.py <address>` points the next person to it.
