@@ -713,45 +713,40 @@ void __fastcall StreamImpl_resetLock(void* self)
 // 0x011e64f0 -- StreamImpl::StreamImpl(name, count, flags): base init + the
 // fixed 16-slot request table.
 // ===========================================================================
+struct LockState { u32 m_state; u32 m_04[8]; LockState() : m_state(0) {} };
+struct LockFlags { u8 m_00, m_01, m_02, m_03, m_04, m_05; LockFlags() : m_00(0), m_01(0), m_02(0), m_03(0), m_04(0), m_05(0) {} };
+struct FileSystemState {
+    u32  m_count;            // +0x00
+    u32  m_04;               // +0x04
+    u8   m_08;               // +0x08
+    u8   m_09;               // +0x09
+    char m_name[0x22];       // +0x0a
+    u32  m_devices[16];      // +0x2c
+    u32  m_6c;               // +0x6c
+    u32  m_70;               // +0x70
+    LockState m_lock;        // +0x74
+    LockFlags m_98;          // +0x98
+    FileSystemState(const char* name, void* extra, u8 flags);
+};
 // @ 0x011e64f0
-void* __fastcall StreamImpl_ctorFull(void* self, int, const char* name, void* extra, u8 flags)
+FileSystemState::FileSystemState(const char* name, void* extra, u8 flags) : m_count(0), m_04(0), m_08(1), m_09(0), m_6c(0), m_70(0)
 {
-    st32(self, 0, 0);
-    st32(self, 4, 0);
-    st8(self, 8, 1);
-    st8(self, 9, 0);
-    st32(self, 0x6c, 0);
-    st32(self, 0x70, 0);
-    st32(self, 0x74, 0);
-    strncpy((char*)self + 0xa, name, 0x20);
-    st8(self, 0x98, 0);
-    st8(self, 0x99, 0);
-    st8(self, 0x9a, 0);
-    st8(self, 0x9b, 0);
-    st8(self, 0x9c, 0);
-    st8(self, 0x9d, 0);
+    strncpy(m_name, name, 0x20);
     if (flags & 1)
-        CriticalSection_ctor((char*)self + 0x74);
-
-    u32* table = (u32*)((char*)self + 0x2c);
-    for (int i = 0; i < 16; i++)
-        table[i] = 0;
-
+        CriticalSection_ctor(&m_lock);
+    for (u32 i = 0; i < 16; ++i)
+        m_devices[i] = 0;
     if (extra != 0) {
-        CriticalSection_ctorD((char*)self + 0x74);
-        u32 n = 0;
-        while (table[n] != 0) {
-            n++;
-            if (n > 0xf) {
-                CriticalSection_dele((char*)self + 0x74);
-                return self;
+        CriticalSection_ctorD(&m_lock);
+        for (u32 n = 0; n < 16; ++n) {
+            if (m_devices[n] == 0) {
+                m_devices[n] = (u32)extra;
+                ++m_count;
+                break;
             }
         }
-        table[n] = (u32)extra;
-        st32(self, 0, ld32(self, 0) + 1);
-        CriticalSection_dele((char*)self + 0x74);
+        CriticalSection_dele(&m_lock);
     }
-    return self;
 }
 
 // ===========================================================================
