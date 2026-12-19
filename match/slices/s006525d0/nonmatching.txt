@@ -1,3 +1,2 @@
 # va  diff-bytes  reason (complete, not byte-exact)
-006533d0  15  eastl::make_heap<GridEntry*,CompareA>: identical logic/size; same copy-ctor base-anchor difference 2026-12-17: same anchor levers tried as 006527b0 (none move it); prove.py UNKNOWN (rename stops at the lea anchor, angr timeout 300s, DDEC has no x87 for the float copies).
 00653230  71  eastl::partial_sort<GridEntry*,TypeGridEntrySort>: make_heap/pop_heap/sort_heap shape and calls match; same base-anchor cascade; equiv: UNSUPPORTED (unresolved refs to comparator/adjust_heap_ref/pop_heap_ref; symbol now found)
