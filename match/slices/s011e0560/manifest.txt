@@ -22,3 +22,4 @@ slices/s011e0560/s011e0560.cpp  ?initRange@ArenaSelf@@QAEPAU1@PAHH@Z  011e29c0  
 slices/s011e0560/arena_type_section.cpp  ?FUN_011e5430@@YAHPAUArenaTypeSection@@@Z  011e5430  /vc71 /O2 /MD /Gy /TP
 slices/s011e0560/s011e0560.cpp  ?Serialize@UnfixContext@@QAEXPAX@Z  011e21e0  /vc71 /O2 /MD /Gy /TP
 slices/s011e0560/s011e0560.cpp  ?WriteDictionary@Arena@@SAXPAU1@PAUArenaStream@@@Z  011e2760  /vc71 /O2 /MD /Gy /TP
+slices/s011e0560/s011e0560.cpp  ?Advance4@AlignInfo4@@QAEXPBU1@@Z  011e23b0  /vc71 /O2 /MD /Gy /TP /arch:SSE

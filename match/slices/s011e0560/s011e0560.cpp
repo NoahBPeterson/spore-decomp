@@ -145,10 +145,8 @@ struct AlignInfo4 {
 };
 void AlignInfo4::Advance4(const AlignInfo4* other)
 {
-    e[0].Advance(&other->e[0]);
-    e[1].Advance(&other->e[1]);
-    e[2].Advance(&other->e[2]);
-    e[3].Advance(&other->e[3]);
+    for (int i = 0; i < 4; ++i)
+        e[i].Append(other->e[i]);
 }
 
 extern "C" void _ReadWriteBarrier();
