@@ -744,61 +744,182 @@ extern "C" void IteratePackages(void* param)
     }
 }
 
+extern "C++" __declspec(nothrow) void __cdecl FreeText_00687610(void* memory);   // 0x00f47380
+template <typename T>
+struct Ref_00687610 {
+    T* mpObject;
+    Ref_00687610(T* object = 0) : mpObject(object)
+    {
+        if (object)
+            object->AddRef();
+    }
+    ~Ref_00687610()
+    {
+        if (mpObject)
+            mpObject->Release();
+    }
+    Ref_00687610& operator=(T* object)
+    {
+        if (object != mpObject) {
+            T* const old = mpObject;
+            if (object)
+                object->AddRef();
+            mpObject = object;
+            if (old)
+                old->Release();
+        }
+        return *this;
+    }
+    T* operator->() const { return mpObject; }
+};
+struct TextW_00687610 {
+    wchar_t* mpBegin;
+    wchar_t* mpEnd;
+    wchar_t* mpCapacity;
+    int mAllocator;
+    TextW_00687610(const wchar_t* text) : mpBegin(0), mpEnd(0), mpCapacity(0) { RangeInitialize(text); }
+    ~TextW_00687610()
+    {
+        if ((mpCapacity - mpBegin) > 1 && mpBegin)
+            FreeText_00687610(mpBegin);
+    }
+    const wchar_t* c_str() const { return mpBegin; }
+    __declspec(noalias) void RangeInitialize(const wchar_t* text);   // 0x00579a90
+    __declspec(noalias) TextW_00687610& append(const wchar_t* first, const wchar_t* last);   // 0x00429580
+    TextW_00687610& append(const wchar_t* text)
+    {
+        const wchar_t* end = text;
+        while (*end)
+            ++end;
+        return append(text, text + (end - text));
+    }
+};
+struct TextList_00687610 {
+    TextW_00687610* mpBegin;
+    TextW_00687610* mpEnd;
+    TextW_00687610* mpCapacity;
+    int mAllocator[2];
+    void* mpPool;   // +0x14
+    char mBuffer[8 * sizeof(TextW_00687610)];   // +0x18
+    TextList_00687610() : mpPool(0)
+    {
+        mpBegin = (TextW_00687610*)mBuffer;
+        mpEnd = mpBegin;
+        mpCapacity = mpBegin + 8;
+    }
+    ~TextList_00687610()
+    {
+        DestroyRange(mpBegin, mpEnd);
+        if (mpBegin && ((int*)mpBegin)[-1] != 0)
+            FreeText_00687610(mpBegin);
+    }
+    __declspec(nothrow) void DestroyRange(TextW_00687610* first, TextW_00687610* last);   // 0x0084aad0
+    __declspec(noalias) void push_back(const TextW_00687610& text);   // 0x00553f10
+};
+struct DatabaseCount_00687610 {
+    virtual void AddRef();
+    virtual void Release();
+};
+struct DatabaseBase_00687610 {
+    virtual void Slot0();
+    virtual void Initialise();   // +0x04
+    virtual void Shutdown();   // +0x08
+    virtual void Slot3();
+    virtual void Slot4();
+    virtual void Slot5();
+    virtual bool Open(int access, int sharing, int flags);   // +0x18
+};
+struct DirectoryFiles_00687610 : DatabaseBase_00687610, DatabaseCount_00687610 {
+    int mData[0x58];
+    DirectoryFiles_00687610(const wchar_t* directory, int flags);   // 0x008d7400
+    static void* operator new(size_t size, const char* name) { return EA::Allocator::ZoneObject::operator new(size, name, 0, 0, 0, 0); }
+    static void operator delete(void* memory, const char* name);
+};
+struct ResourceManager_00687610 {
+    virtual void Slot0();
+    virtual void Slot1();
+    virtual void Slot2();
+    virtual void Slot3();
+    virtual void Slot4();
+    virtual void Slot5();
+    virtual void Slot6();
+    virtual void Slot7();
+    virtual void Slot8();
+    virtual void Slot9();
+    virtual void Slot10();
+    virtual void Slot11();
+    virtual void Slot12();
+    virtual void Slot13();
+    virtual void Slot14();
+    virtual void Slot15();
+    virtual void Slot16();
+    virtual void Slot17();
+    virtual void Slot18();
+    virtual void Slot19();
+    virtual void AddDatabase(int enable, DatabaseBase_00687610* database, int priority);   // +0x50
+    virtual void Slot21();
+    virtual void Slot22();
+    virtual void Slot23();
+    virtual void Slot24();
+    virtual void Slot25();
+    virtual void Slot26();
+    virtual void Slot27();
+    virtual void Slot28();
+    virtual void Slot29();
+    virtual void Slot30();
+    virtual void Slot31();
+    virtual void Slot32();
+    virtual void Slot33();
+    virtual void Slot34();
+    virtual void Slot35();
+    virtual void AddExtension(unsigned int type, const wchar_t* extension);   // +0x90
+};
+struct PackageContext_00687610 {
+    const wchar_t* mpBase;
+    TextList_00687610* mpNames;
+};
 // @ 0x00687610
-extern "C" int SetupResources(const wchar_t* base, void* p2, void* p3, char flag)
+extern "C" bool SetupResources(const wchar_t* base, void* p2, void* p3, char flag) throw(...)
 {
     (void)p2; (void)p3;
-    void* mgr = SP::ResourceManager();
-    VecWStrT vec0;
-    VecWStrT vec1;
+    ResourceManager_00687610* const manager = (ResourceManager_00687610*)SP::ResourceManager();
+    TextList_00687610 packages;
+    TextList_00687610 folders;
+    folders.push_back(TextW_00687610(L"Locale"));
+    packages.push_back(TextW_00687610(L"Preload.package"));
 
-    {
-        WStrT t;
-        ((cWString*)&t)->RangeInitialize(L"Locale");
-        vec1.push_back(&t);
+    PackageContext_00687610 context;
+    context.mpNames = &packages;
+    context.mpBase = base;
+    int level = 0;
+    int preloadLevel = level + 1;
+    int priority = level + 2;
+    if (flag) {
+        level = 100;
+        preloadLevel = level + 1;
+        priority = level + 2;
     }
-    {
-        WStrT t;
-        ((cWString*)&t)->RangeInitialize(L"Preload.package");
-        vec0.push_back(&t);
-    }
+    RegisterPackages(manager, base, &FUN_00685710, &context, level);
 
-    PkgCtx ctx;
-    ctx.base = base;
-    ctx.names = &vec0;
-    int n = flag ? 0x66 : 2;
-    int loadLevel = flag ? 0x65 : 1;
-    RegisterPackages(mgr, base, &FUN_00685710, &ctx, flag ? 100 : 0);
-
-    {
-        WStrT t;
-        ((cWString*)&t)->RangeInitialize(base);
-        ((WStr_s0042_92a0*)&t)->Append((unsigned short const*)(L"Preload.package"), (unsigned short const*)(L"Preload.package" + 15));
-        FUN_00685770(mgr, t.mBegin, loadLevel);
-    }
+    TextW_00687610 path(base);
+    path.append(L"Preload.package");
+    FUN_00685770(manager, path.c_str(), preloadLevel);
 
     g_propList->GetDescription(0xce1c9372);
-    const wchar_t* dir = SP::GetDirFromID(0xa0214f);
-    n += 100;
-
-    if (EA::IO::Directory::Exists(dir)) {
-        DatabaseDirectoryFiles* ddf =
-            (DatabaseDirectoryFiles*)EA::Allocator::ZoneObject::operator new(0x168, "App", 0, 0, 0, 0);
-        if (ddf) ddf->Construct(dir, 0);
-        if (ddf) ddf->AddRef();
-        ddf->v1();
-        if (ddf->v6(1, 6, 0)) {
-            void** mvt = *(void***)mgr;
-            ((MgrSlot90)mvt[0x90 / 4])(mgr, 0xb1b104, L"prop");
-            ((MgrSlot50)mvt[0x50 / 4])(mgr, 1, ddf, n);
-            ddf->Release();
-            return 1;
+    const wchar_t* const directory = SP::GetDirFromID(0xa0214f);
+    const int directoryPriority = priority + 100;
+    if (EA::IO::Directory::Exists(directory)) {
+        Ref_00687610<DirectoryFiles_00687610> files(new ("App") DirectoryFiles_00687610(directory, 0));
+        files->Initialise();
+        if (files->Open(1, 6, 0)) {
+            manager->AddExtension(0xb1b104, L"prop");
+            manager->AddDatabase(1, files.mpObject, directoryPriority);
+        } else {
+            files->Shutdown();
+            return false;
         }
-        ddf->v2();
-        ddf->Release();
-        return 0;
     }
-    return 1;
+    return true;
 }
 
 // @ 0x00687ab0
