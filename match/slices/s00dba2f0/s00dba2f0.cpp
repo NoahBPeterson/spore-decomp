@@ -96,3 +96,39 @@ float FUN_00dba2f0(void* owner, void* unused2, void* unused3, void* unused4,
     }
     return 0.0f;
 }
+
+// ---------------------------------------------------------------------------
+// 0x00dba580: the same code as 0x00dba580, for the type used here.
+// ---------------------------------------------------------------------------
+inline void* operator new(unsigned int, void* p) { return p; }
+namespace port_00dba580 {
+inline void* operator new(unsigned, void* p) { return p; }
+struct Value {
+    virtual ~Value();
+    Value(const Value& x);                                          // 0x00db97f0
+    Value& operator=(const Value& x);                               // 0x00dba120
+    int mnData04;
+};
+struct Optional {
+    unsigned mnIndex : 31;
+    unsigned mbEmpty : 1;
+    bool IsEmpty() const { return mbEmpty; }
+    Value mValue;                   // +0x04
+    Optional& operator=(const Optional& x);
+};
+
+// @ 0x00dba580
+Optional& Optional::operator=(const Optional& x)
+{
+    if (x.IsEmpty() && !IsEmpty())
+        mValue.~Value();
+    else if (!x.IsEmpty()) {
+        if (IsEmpty())
+            new ((void*)&mValue) Value(x.mValue);
+        else
+            mValue = x.mValue;
+    }
+    *(unsigned*)this = *(const unsigned*)&x;
+    return *this;
+}
+}  // namespace port_00dba580
