@@ -658,24 +658,25 @@ cDistGrid* SP::cDistGrid::UpdateTypes()
     return this;
 }
 
+// Index of a cell inside a 16x16 face tile, with the bits of x and y interleaved.
+static __forceinline unsigned int SwizzledCell(uint8_t x, uint8_t y)
+{
+    return (((g_swizzle[x >> 4] | (g_swizzle[y >> 4] << 1)) << 8) | (g_swizzle[y & 0xf] << 1)) | g_swizzle[x & 0xf];
+}
+
 // @ 0x00f65ec0
 void SP::cDistGrid::UpdateTypesWithDebugValues()
 {
-    for (int face = 0; face < 6; face++) {
+    for (int face = 0; face < 6; face++)
+    {
         cCell* pCells = mCellData + (mFaceSize * face + mLevelOffsets[4]);
-        int y = 0;
-        do {
-            const uint8_t* high = &g_swizzle[y >> 4];
-            const uint8_t* low = &g_swizzle[y & 0xf];
-            int x = 0;
-            do {
-                unsigned idx = (((g_swizzle[x >> 4] | (unsigned)high[0] * 2) << 7 | low[0]) * 2 |
-                                g_swizzle[x & 0xf]);
-                pCells[idx].mTypeMask = (unsigned short)(1 << ((x + y) & 0x1f));
-                ++x;
-            } while (x < 0x10);
-            ++y;
-        } while (y < 0x10);
+        for (int y = 0; y < 0x10; y++)
+        {
+            for (int x = 0; x < 0x10; x++)
+            {
+                pCells[SwizzledCell((uint8_t)x, (uint8_t)y)].mTypeMask = (uint16_t)(1 << ((x + y) & 0x1f));
+            }
+        }
         UpdateTypesUp(3, face, 0, 0, 0x10, 0x10);
     }
 }
