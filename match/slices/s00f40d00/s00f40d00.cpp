@@ -381,49 +381,61 @@ bool __fastcall FUN_00f40ed0(int self, int dummy, int a, int b, int c, int d) {
     return 1;
 }
 
+// The used slots of the surface node table and the positions taken from them.
+struct NodePosition { int x, y, z; };
+struct SurfaceNode
+{
+    uint32_t     m_bits;
+    int          m_id;
+    NodePosition m_position;             // +0x08
+    char         m_pad14[0x238 - 0x14];
+};
+struct SurfaceNodeTable
+{
+    SurfaceNode* m_begin;
+    SurfaceNode* m_end;
+    uint32_t     m_pad[3];
+    uint32_t     m_first;                // +0x14
+    SurfaceNode* begin() const { return m_first < 0x3fffffff ? m_begin + m_first : m_end; }
+    SurfaceNode* end() const { return m_end; }
+};
+// Walks the used slots of the sparse table.
+struct ForwardTag {};                        // passed by value, never read
+typedef int (__cdecl *CountNodesFn)(SurfaceNode* first, SurfaceNode* last, ForwardTag);
+struct PositionList { NodePosition* m_begin; void resize(int count); };    // resize: 0x00473810
+struct SurfaceNodeIterator
+{
+    SurfaceNode* m_current;
+    SurfaceNodeIterator(SurfaceNode* current) : m_current(current) {}
+    static bool IsLast(const SurfaceNode* slot) { return ((slot->m_bits >> 30) & 1) != 0; }
+    static bool IsEmpty(const SurfaceNode* slot) { return ((slot->m_bits >> 31) & 1) != 0; }
+    __forceinline void Next()
+    {
+        do {
+            const SurfaceNode* const current = m_current;
+            ++m_current;
+            if (IsLast(current))
+                break;
+        } while (IsEmpty(m_current));
+    }
+};
+
 // ===========================================================================
 // 0x00f41180 -- copy the record positions (and the current node) into a list
 // ===========================================================================
 // @ 0x00f41180
-void __fastcall FUN_00f41180(int self, int dummy, NodeVec* out) {
-    (void)dummy;
-    int cur = *(int*)(self + 0x8c);
-    int* mgr = *(int**)(self + 0x10);
-    unsigned cnt = *(unsigned*)((char*)mgr + 0x2c24);
-    int* endp = *(int**)((char*)mgr + 0x2c14);
-    int* start = (cnt < 0x3fffffff)
-        ? (int*)(cnt * 0x238 + *(int*)((char*)mgr + 0x2c10))
-        : endp;
-    int n = FUN_00ef1990(start, endp, out);
-    FUN_00473810(out, 0, n + (cur != 0));
-    int total = 0;
-    int* p = (cnt < 0x3fffffff)
-        ? (int*)(cnt * 0x238 + *(int*)((char*)mgr + 0x2c10))
-        : endp;
-    if (endp != p) {
-        int off = 0;
-        do {
-            int* dst = (int*)((char*)out->begin + off);
-            dst[0] = p[2];
-            dst[1] = p[3];
-            dst[2] = p[4];
-            total++;
-            off += 0x0c;
-            for (;;) {
-                unsigned f = (unsigned)p[0];
-                p = (int*)((char*)p + 0x238);
-                if ((f >> 30) & 1) break;
-                if ((*(unsigned*)p >> 31) & 1) continue;
-                break;
-            }
-        } while (endp != p);
-    }
-    if (cur) {
-        int* dst = (int*)((char*)out->begin + total * 0x0c);
-        dst[0] = *(int*)(cur + 0x04);
-        dst[1] = *(int*)(cur + 0x08);
-        dst[2] = *(int*)(cur + 0x0c);
-    }
+void __fastcall FUN_00f41180(int self, int, NodeVec* out)
+{
+    const char* const current = *(const char**)(self + 0x8c);
+    const SurfaceNodeTable& nodes = *(const SurfaceNodeTable*)(*(char**)(self + 0x10) + 0x2c10);
+    ForwardTag tag;
+    ((PositionList*)out)->resize(((CountNodesFn)FUN_00ef1990)(nodes.begin(), nodes.end(), tag) + (current != 0));
+    int count = 0;
+    SurfaceNodeIterator it(nodes.begin());
+    for (SurfaceNode* const end = nodes.end(); end != it.m_current; it.Next())
+        ((NodePosition*)out->begin)[count++] = it.m_current->m_position;
+    if (current != 0)
+        ((NodePosition*)out->begin)[count] = *(const NodePosition*)(current + 4);
 }
 
 // ===========================================================================
