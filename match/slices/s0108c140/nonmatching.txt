@@ -1,6 +1,6 @@
 # va  diff-bytes  reason
 0108c140 0 havok-equivalent
-0108ca40 0 havok-equivalent flags /vc71 /O2 /MD /Gy /TP; equiv PASS (399 valid, 100% cov)
-0108cbe0 0 havok-equivalent flags /vc71 /O2 /MD /Gy /TP; equiv PASS (400 valid, 100% cov)
-0108ccc0 0 havok-equivalent flags /vc71 /O2 /MD /Gy /TP; equiv PASS (400 valid, 100% cov)
+0108ca40 0 regalloc: (2026-12-19) 54 diff lines at best; retail keeps both scale factors in integer registers with memory homes. The old source misses two zeroed members (the jacobian size and the solver result count). Earlier: havok-equivalent flags /vc71 /O2 /MD /Gy /TP; equiv PASS (399 valid, 100% cov)
+0108cbe0 0 schedule: (2026-12-19) 13 diff lines left, size exact: one mov/fld order and the fld/fmul operand order for x and y. Prover UNKNOWN (angr times out, DDEC does not support flds, peak 15 GB). Earlier: havok-equivalent flags /vc71 /O2 /MD /Gy /TP; equiv PASS (400 valid, 100% cov)
+0108ccc0 0 schedule: (2026-12-19) same shape and same 13 diff lines as 0x0108cbe0. Not proved: its twin 0x0108cbe0 is UNKNOWN. Earlier: havok-equivalent flags /vc71 /O2 /MD /Gy /TP; equiv PASS (400 valid, 100% cov)
 0108cdb0 0 havok-equivalent
