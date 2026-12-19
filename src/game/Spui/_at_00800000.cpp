@@ -1477,51 +1477,119 @@ void __thiscall cSPUIInfoLineTray::Method(void* p, float fA, float fB, void* ctx
     ((VFFv)VT(p)[0x74 / 4])(p, acc, pos);
 }
 
+void* operator new(size_t, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);   // 0x00f473a0
+struct LineItem_0080c840 {
+    unsigned int mnWindowId;
+    int mData[9];
+    LineItem_0080c840(const LineItem_0080c840& other);   // 0x0080a9d0
+};
+struct LineDescription_0080c840 {
+    unsigned int mnGroup;
+    unsigned int mnInstance;
+    LineItem_0080c840 mItems[11];
+};
+struct WindowObject_0080c840 {
+    virtual int AddRef();
+    virtual int Release();
+};
+struct WindowRef_0080c840 {
+    WindowObject_0080c840* mpObject;
+    ~WindowRef_0080c840()
+    {
+        if (mpObject)
+            mpObject->Release();
+    }
+    WindowRef_0080c840& operator=(WindowObject_0080c840* object)
+    {
+        if (object != mpObject) {
+            WindowObject_0080c840* const old = mpObject;
+            if (object)
+                object->AddRef();
+            mpObject = object;
+            if (old)
+                old->Release();
+        }
+        return *this;
+    }
+};
+struct LineWindow_0080c840 {
+    unsigned int mData[10];          // +0x04
+    WindowRef_0080c840 mWindow;             // +0x2c
+    unsigned int mnField30;
+    LineWindow_0080c840(const LineItem_0080c840& item, EA::UTFWin::IWindow* window);   // 0x0080af20
+    LineWindow_0080c840(const LineWindow_0080c840& other);   // 0x0080af90
+    inline virtual ~LineWindow_0080c840() { mWindow = 0; }
+};
+struct LinePlace_0080c840 {};
+inline void* operator new(size_t, LinePlace_0080c840* where) throw() { return where; }
+struct LineWindowVector_0080c840 {
+    LineWindow_0080c840* mpBegin;
+    LineWindow_0080c840* mpEnd;
+    LineWindow_0080c840* mpCapacity;
+    int mAllocator;
+    void* mpPoolBegin;               // +0x10
+    int mnField14;
+    char mBuffer[0x23c];             // +0x18
+    LineWindowVector_0080c840()
+    {
+        mpPoolBegin = mBuffer;
+        mpBegin = mpEnd = (LineWindow_0080c840*)mpPoolBegin;
+        mpCapacity = mpBegin + 11;
+    }
+    void push_back(const LineWindow_0080c840& value)
+    {
+        if (mpEnd < mpCapacity)
+            new ((LinePlace_0080c840*)mpEnd++) LineWindow_0080c840(value);
+        else
+            DoInsertValue(mpEnd, value);
+    }
+    void DoInsertValue(LineWindow_0080c840* position, const LineWindow_0080c840& value);   // 0x0080baa0
+};
+struct LayoutRef_0080c840 {
+    cSPUILayout* mpObject;
+    LayoutRef_0080c840() : mpObject(0) {}
+    LayoutRef_0080c840& operator=(cSPUILayout* object)
+    {
+        cSPUILayout* const old = mpObject;
+        if (object != old) {
+            if (object)
+                object->AddRef();
+            mpObject = object;
+            if (old)
+                old->Release();
+        }
+        return *this;
+    }
+    cSPUILayout* operator->() const { return mpObject; }
+};
+struct InfoLine_0080c840 {
+    virtual void Update();
+    LineDescription_0080c840 mDescription;      // +0x004
+    LineWindowVector_0080c840 mWindows;         // +0x1c4
+    LayoutRef_0080c840 mpLayout;                // +0x418
+    bool mbValid;                        // +0x41c
+    InfoLine_0080c840(const LineDescription_0080c840& description);   // 0x0080c840
+};
 // @ 0x0080c840
-cSPUIInfoLine* __thiscall cSPUIInfoLine::ctor(const void* src)
+InfoLine_0080c840::InfoLine_0080c840(const LineDescription_0080c840& description) : mDescription(description), mbValid(true)
 {
-    vtbl = (void**)0x1417cb0;
-    f4 = *(void* const*)src;
-    f8 = *((void* const*)src + 1);
-    ArrayCopy(v1, (const u8*)src + 8, 0x28, 0xb, (void*)ElemCopy28);
-    v2.InitInline();
-    layout = 0;
-    flag41c = 1;
-    void* w = f4 ? f4 : (void*)0x40464100;
-    cSPUILayout* lay = (cSPUILayout*)operator new[](0x18, "UI/cSPUIInfoLine", 0, 0, 0, 0);
-    if (lay) lay = (cSPUILayout*)LayoutCtor(lay);
-    if (lay != layout) {
-        if (lay) lay->AddRef();
-        cSPUILayout* prev = layout;
-        layout = lay;
-        if (prev) prev->Release();
+    unsigned int group = mDescription.mnGroup;
+    if (!group)
+        group = 0x40464100;
+    mpLayout = new ("UI/cSPUIInfoLine", 0, 0, 0, 0) cSPUILayout;
+    if (!mpLayout->Init(EA::ResourceMan::Key(mDescription.mnInstance, 0x510a95b, group), false, 0x5b598fa)) {
+        mpLayout->Shutdown(true);
+        mpLayout = 0;
+        mbValid = false;
     }
-    EA::ResourceMan::Key key((u32)f8, 0x510a95b, (u32)w);
-    if (!layout->Init(key, false, 0x5b598fa)) {
-        layout->Shutdown(1);
-        if (layout) { cSPUILayout* l2 = layout; layout = 0; l2->Release(); }
-        flag41c = 0;
-    }
-    if (layout) {
-        for (i32 i = 0; i < 0xb; ++i) {
-            u32 id = *(u32*)(v1 + i * 0x28);
-            if (id == 0) break;
-            void* win = layout->FindWindowByID(id, 1);
-            WinRec tmp;
-            WinRec* r = tmp.Make(v1 + i * 0x28, win);
-            if (v2.end < v2.cap) {
-                WinRec* slot = v2.end;
-                v2.end = (WinRec*)((u8*)v2.end + 0x34);
-                if (slot) slot->CopyFrom(r);
-            } else {
-                v2.PushBack(r);
-            }
-            tmp.vtbl = (void**)0x1417cac;
-            if (tmp.win) { WinRef* wr = tmp.win; tmp.win = 0; wr->Release(); }
-            if (tmp.win) tmp.win->Release();
+    if (mpLayout.mpObject) {
+        for (unsigned int i = 0; i < 11; ++i) {
+            const LineItem_0080c840& item = mDescription.mItems[i];
+            if (!item.mnWindowId)
+                break;
+            mWindows.push_back(LineWindow_0080c840(item, mpLayout->FindWindowByID(item.mnWindowId, true)));
         }
     }
-    return this;
 }
 
 // @ 0x0080c9f0
