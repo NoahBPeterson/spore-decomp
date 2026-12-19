@@ -9,5 +9,4 @@
 00fcfab0 228 flags: /O2 /MD /Gy /TP
 00fcfc70 307 regalloc: retail takes four stack arguments (p, unused, unused, gr), the granule index is the fourth; ours took it as the second. Body matches the card; the symbols/ row (?FUN_00fcfc70@@YAXHHH@Z) is stale. flags: /O2 /MD /Gy /TP
 00fcfe60 527 schedule: rewritten from the card 2026-12-10: call arguments are (c, x, y, sel, &local), Vp6Ctx offsets corrected (slots at +0x30..+0x47, +0x354 pad), tokens broadcast to +0x18..+0x2c, the 4-way sum rounds as (s + 1 + (s >= 0)) >> 2, unselected slots in the token-7 path are left untouched. Shape differs in the switch and loop unrolling. flags: /O2 /MD /Gy /TP /arch:SSE
-00fcf0e0 73 ReadCachedBit: complete (single-bit read from the bit cache, refilling from the byte stream).  Equiv UNSUPPORTED: same register-ABI issue as 00fcf080 (state in eax, count in ecx).  flags /O2 /MD /Gy /TP /arch:SSE /fp:fast
 00fc85b0  -  data: was proven equivalent, but the proof was made against the fingerprint before the row was split to the function's real size, so it was removed 2026-11-22; re-prove with tools/contrib/prove.py

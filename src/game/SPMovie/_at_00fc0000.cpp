@@ -392,7 +392,7 @@ u32 ReadCachedBits(BitCache* s, int count)
 }
 
 // @ 0x00fcf0e0
-static __declspec(noinline) u32 ReadCachedBit(BitCache* s)
+u32 ReadCachedBit(BitCache* s)
 {
     if (s->count != 0) {
         int n = --s->count;
