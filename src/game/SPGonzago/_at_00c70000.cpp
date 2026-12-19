@@ -915,6 +915,10 @@ cTargetList::cTargetList()
     m18 = 0;
 }
 
+struct TargetStateView {
+    int FUN_008e7f80();
+};
+
 // @ 0x00c7d7a0
 void* cTargetList::FindTarget(void* ctx)
 {
@@ -936,15 +940,16 @@ void* cTargetList::FindTarget(void* ctx)
         if (!FUN_00c7d090(c, (int*)ctx))
             continue;
         void* cb = RefCast2(c, &g_13f94d4);
-        if (cb && ((int (__thiscall*)(void*))0x008e7f80)(cb) == 2)
+        if (cb && ((TargetStateView*)cb)->FUN_008e7f80() == 2)
             continue;
         if (!sel || result)
             return c;
-        u32 key = *(u32*)((char*)c + 0x24);
-        void* out;
-        void** node = ((void** (__thiscall*)(void*, void*, const u32*))0x00e5c780)(
-            (char*)sel + 0x0c, &out, &key);
-        if (*node != (void**)((char*)sel + 0x10))
+        *(u32*)&result = *(u32*)((char*)c + 0x24);
+        char* tree = (char*)sel + 0x0c;
+        struct Cmp {
+            static bool Equal(cTargetListIter it, void* end) { return it.node == end; }
+        };
+        if (Cmp::Equal(((cTargetList*)tree)->FindKey(*(u32*)&result), tree + 4))
             return c;
         result = c;
     }

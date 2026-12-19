@@ -85,6 +85,7 @@
 ../src/game/SPGonzago/SPCreatureBase.cpp  _FUN_00c0fc10  00c0fc10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureBase.cpp  ?FUN_00c10210@@YAXHHHH@Z  00c10210  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureBase.cpp  ?FUN_00c10230@@YAXHHHH@Z  00c10230  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCreatureBase.cpp  ?funcC0h@CreatureBase@@QAE_NPAU1@MM@Z  00c115d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureBase.cpp  ?FUN_00c135f0@@YIXPAUCCreature@@PAXH@Z  00c135f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureBase.cpp  ?FUN_00c141b0@@YAPAXPAUIStream@@PAH@Z  00c141b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureBase.cpp  ?PlayAnimationWithTarget@CreatureBase_s00c1_4350@@QAEHIPAXH@Z  00c14910  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

@@ -1221,9 +1221,9 @@ void* PatchElem::Destroy(unsigned flags)
 {
     if (flags & 2) {
         uint32* base = (uint32*)((char*)this - 4);
-        int n = *(int*)((char*)this - 4);
-        PatchElem* e = (PatchElem*)((char*)this + n * sizeof(PatchElem));
-        for (int i = n - 1; i >= 0; --i) {
+        int n = (int)*base;
+        PatchElem* e = this + n;
+        while (--n >= 0) {
             --e;
             if ((int)((uint32)((char*)e->vec1End - (char*)e->vec1Begin) & 0xfffffffe) > 2 &&
                 e->vec1Begin)

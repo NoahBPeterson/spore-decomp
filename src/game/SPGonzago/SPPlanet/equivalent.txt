@@ -1,1 +1,2 @@
 # source  symbol  va  flags   (proved equivalent, not byte-exact: tools/contrib/prove.py)
+../src/game/SPGonzago/SPPlanet.cpp  ?GetFruitPos@cFruitGroupSlots@@QAEXPAMH@Z  00b02b90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

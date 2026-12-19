@@ -306,7 +306,7 @@ struct IWindow : Object {
     virtual void pad48();
     virtual void pad4c();
     virtual void pad50();
-    virtual void pad54();
+    virtual void DrawStyle(void*, int, uint32_t);
     virtual void pad58();
     virtual void pad5c();
     virtual void pad60();
@@ -3387,28 +3387,28 @@ void SP::cSPUITimeline::FUN_00e37840(IWindow* target, float a, float b, float c,
         float f18, f19;
     } st;
     static const float _HK_REAL_ONE = 1.0f;
+    uint32_t color = m74.u;
+    st.i2 = -1;
+    st.i7 = -1;
+    st.i12 = -1;
+    st.i17 = -1;
     st.f0  = a;
     st.f1  = b;
-    st.i2  = -1;
     st.f3  = 0.0f;
     st.f4  = 0.0f;
     st.f5  = e;
     st.f6  = f;
-    st.i7  = -1;
     st.f8  = _HK_REAL_ONE;
     st.f9  = 0.0f;
     st.f10 = g;
     st.f11 = h;
-    st.i12 = -1;
     st.f13 = _HK_REAL_ONE;
     st.f14 = _HK_REAL_ONE;
     st.f15 = c;
     st.f16 = d;
-    st.i17 = -1;
     st.f18 = 0.0f;
     st.f19 = _HK_REAL_ONE;
-    typedef void (__thiscall* Fn)(void*, void*, int, uint32_t);
-    ((Fn)(*(void***)target)[0x54 / 4])(target, &st, 1, m74.u);
+    target->DrawStyle(&st, 1, color);
 }
 
 // @ 0x00e37910

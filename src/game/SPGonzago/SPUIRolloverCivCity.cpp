@@ -1483,17 +1483,18 @@ void cSPUIRolloverCivRelationship_s00e2_b9d0::Shutdown()
 {
     if (mFlag44)
     {
-        cSPUILayoutManager* lm = SPUIHelpers_GetLayoutManager_s00e2_b9d0();
-        IWindowEx* world = (IWindowEx*)((::cSPUILayoutManager*)lm)->GetWorldMainWindow(0x5b598f6);
+        IWindowEx* world = (IWindowEx*)((::cSPUILayoutManager*)SPUIHelpers_GetLayoutManager_s00e2_b9d0())->GetWorldMainWindow(0x5b598f6);
         world->DisposeWindow(GetRootWindow());
     }
-    mMapDC.DoNukeSubtree(mMapDC.mpRoot);
-    mMapDC.mpAnchor = &mMapDC.mpAnchor;
-    mMapDC.mpAnchorEnd = &mMapDC.mpAnchor;
-    mMapDC.mpRoot = 0;
-    mMapDC.mbColor = 0;
-    mMapDC.mnSize = 0;
-    mVecC8.Erase(mVecC8.mpBegin, mVecC8.mpEnd);
+    RBTree_s00e2_b9d0* tree = &mMapDC;
+    tree->DoNukeSubtree(tree->mpRoot);
+    tree->mpAnchor = &tree->mpAnchor;
+    tree->mpAnchorEnd = &tree->mpAnchor;
+    tree->mpRoot = 0;
+    tree->mbColor = 0;
+    tree->mnSize = 0;
+    cStringVec* vec = &mVecC8;
+    vec->Erase(vec->mpBegin, vec->mpEnd);
     func24h();
 }
 }  // namespace civroll

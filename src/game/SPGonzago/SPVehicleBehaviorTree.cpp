@@ -2671,32 +2671,26 @@ char IsValidFireTarget(Obj* ctx, Obj* target)
 }
 
 // @ 0x00dc4ed0
-void* FUN_00dc4ed0(float* pMin, float* pRange, Obj* self, Obj* other)
+void FUN_00dc4ed0(float* pMin, float* pRange, Obj* self, Obj* other)
 {
-    int state = self->mStateB1c;
-    Obj* r = 0;
-    uint8_t flag = 0;
-    if (other) {
-        r = (Obj*)((VfnPI)other->mpVtbl->mSlots[kVtB8])(other, 0x137e8e0);
-        if (r)
-            flag = (r->mStateB1c == 2);
-    }
-    if ((state == 2) != (flag != 0)) {
-        Obj* c = (state == 2) ? self : r;
-        float f = ((cVehicle*)c)->GetModeRadius();
-        if (f < *pRange) {
-            double base = *pRange;
-            float g = (float)sqrt(base * base - (double)f * (double)f);
-            *pRange = g;
-            if (g < *pMin)
-                *pMin = g;
-            return pRange;
+    bool state = self->mStateB1c == 2;
+    bool flag = false;
+    Obj* r = other ? (Obj*)((VfnPI)other->mpVtbl->mSlots[kVtB8])(other, 0x137e8e0) : 0;
+    if (r && r->mStateB1c == 2)
+        flag = true;
+    if (state != flag) {
+        float f = state ? ((cVehicle*)self)->GetModeRadius() : ((cVehicle*)r)->GetModeRadius();
+        float base = *pRange;
+        if (f >= base) {
+            *pRange = DAT_01473c70;
+            *pMin = 0.0f;
+            return;
         }
-        *pMin = 0.0f;
-        *pRange = DAT_01473c70;
-        return pMin;
+        float g = sqrtf(base * base - f * f);
+        *pRange = g;
+        if (*pMin > g)
+            *pMin = g;
     }
-    return r;
 }
 
 // @ 0x00dc4f90

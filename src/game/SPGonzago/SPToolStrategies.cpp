@@ -5536,13 +5536,16 @@ bool cSPEnergyRepairToolStrategy_0105b0f0::DoToolAction(Strategy* self, void* a2
     }
     return false;}
 
+struct RepairTool_0105b180 : cSPToolStrategy_0105b0f0 {
+    bool FUN_0105b180(Strategy*, void*, int, void*);
+};
+
 // @ 0x0105b180
-bool __stdcall FUN_0105b180(Strategy* self, void* a2, int a3, void* a4)
+bool RepairTool_0105b180::FUN_0105b180(Strategy* self, void* a2, int a3, void* a4)
 {
     if (OnHit(self, a2, a3, 0)) {
-        Combatant* c = 0;
         ItemBase* item = self->item;
-        if (item) c = (Combatant*)item->FindPlugin(0x13f94d4);
+        Combatant* c = item ? (Combatant*)item->FindPlugin(0x13f94d4) : 0;
         float cap = c->f38;
         if (c->Slot58() > cap) {
             float r = c->Slot58() * ((::Strategy_s00ce_6940*)self)->GetRate() * 0.01f;

@@ -5075,7 +5075,7 @@ public:
     cFreeListNode* mpInlineBuckets;                                  // +0x30
     void FUN_005941f0(cInfoNode** buckets, uint32_t bucketCount);  // 0x005941f0
     cMovementIterator find(cLocomotiveObject_s00db_6e60* const& key);       // 0x00db4780 (ret 8)
-    cMovementIterator erase(cMovementIterator it);               // 0x00db3da0 (ret 0xc)
+    cMovementIterator* erase(cMovementIterator* out, cMovementIterator it);               // 0x00db3da0 (ret 0xc)
     cEntityInfo* FindOrAdd(cLocomotiveObject_s00db_6e60* const& key);       // 0x00db5cf0 (ret 4)
 };
 namespace SP {
@@ -12750,9 +12750,10 @@ void cGroupMovement_s00db_6e60::FUN_00db6ef0(cLocomotiveObject_s00db_6e60* loco)
 // @ 0x00db6fa0
 void cGroupMovement_s00db_6e60::FUN_00db6fa0(cLocomotiveObject_s00db_6e60* loco)
 {
-    cMovementIterator it = mInfoMap.find(loco);
+    cEntityInfoMap* map = &mInfoMap;
+    cMovementIterator it = map->find(loco);
     cInfoNode* pNode = it.mpNode;
-    cInfoNode** ppBucket = mInfoMap.mppBucketArray + mInfoMap.mnBucket;
+    cInfoNode** ppBucket = map->mppBucketArray + map->mnBucket;
     if (pNode != *ppBucket) {
         int32_t slotIdx = pNode->mInfo.mSlotIdx;
         if (slotIdx != -1) {
@@ -12760,7 +12761,8 @@ void cGroupMovement_s00db_6e60::FUN_00db6fa0(cLocomotiveObject_s00db_6e60* loco)
             if (slot != 0 && slot->mOccupied && slot->mReservingId == 0)
                 slot->Clear();
         }
-        mInfoMap.erase(it);
+        cMovementIterator current = { pNode, it.mpBucket };
+        map->erase(&it, current);
     }
     RemoveEntity(&mEntities, &loco);
     mbFlag1d0 = true;

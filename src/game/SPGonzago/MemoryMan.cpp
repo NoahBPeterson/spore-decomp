@@ -294,6 +294,7 @@ public:
     void*  mpCoreFunctionContext;    // +0x1c
     void*  mpTopBookmark;            // +0x20
 
+    void FUN_00928cd0(void*, uint32, void*, void*, void*);
     StackAllocator_s0090_0410(void* pBlock = 0, uint32 blockSize = 0xffffffff, void* alloc = 0,
                    void* free = 0, void* ctx = 0);                 // 0x00928cd0
     void Init(void* pBlock, uint32 size, void* alloc, void* free, void* ctx); // 0x00928b00
@@ -339,6 +340,7 @@ struct MemoryStream_s0090_0410 {
     bool   mbResizeEnabled;     // +0x18
     float  mfResizeFactor;      // +0x1c
     int    mnResizeIncrement;   // +0x20
+    void FUN_0093bd50(int);
     MemoryStream_s0090_0410(int);                                          // 0x0093bd50
     void SetData(const void* p, uint32 size, int a, int b, int c); // 0x0093be30
     void Reset();                                               // 0x0093bde0
@@ -621,13 +623,13 @@ XmlReader::XmlReader(void* pAllocator)
     if (pAllocator == 0)
         pAllocator = EA::Trace::GetDefaultAllocatorX();
     t->mAllocatorContextAlloc = (int)pAllocator;
-    new (t->mAllocator) EA::Allocator::StackAllocator_s0090_0410();
+    ((EA::Allocator::StackAllocator_s0090_0410*)t->mAllocator)->FUN_00928cd0(0, 0xffffffff, 0, 0, 0);
     t->mpInputStream = 0;
     t->mpFirstToken = 0;
     t->mpLastToken = 0;
     t->mpCurrentToken = 0;
     t->mpSourcePath = 0;
-    new (t->mMemoryStream) MemoryStream_s0090_0410(0);
+    ((MemoryStream_s0090_0410*)t->mMemoryStream)->FUN_0093bd50(0);
 }
 
 // @ 0x009009e0

@@ -3117,6 +3117,18 @@ char* CursorProvider::FindByField10(uint key, int match)
     return result;
 }
 
+struct CursorIterator {
+    MapNode* node;
+    CursorIterator(MapNode* n) : node(n) {}
+    CursorIterator(const CursorIterator& it) : node(it.node) {}
+};
+struct CursorFilter {
+    int a, b, c;
+    CursorFilter(int x, int y, int z) : a(x), b(y), c(z) {}
+    CursorFilter(const CursorFilter& f) : a(f.a), b(f.b), c(f.c) {}
+};
+void __cdecl FUN_00ba5350(void**, CursorIterator, CursorIterator, CursorFilter);
+
 // @ 0x00ba5470
 char* CursorProvider::FindFirst10(uint key, int a, int b, int c)
 {
@@ -3128,8 +3140,8 @@ char* CursorProvider::FindFirst10(uint key, int a, int b, int c)
     MapNode** buckets = t->buckets;
     if (found[0] != buckets[t->bucketCount]) {
         MapNode* head = (MapNode*)((char*)found[0] + 4);
-        void* res;
-        FUN_00ba5350_impl((int**)&res, (int*)head->next, (int*)head, a, b, c);
+        void*& res = (void*&)key;
+        FUN_00ba5350(&res, CursorIterator((MapNode*)head->next), CursorIterator(head), CursorFilter(a, b, c));
         if (res != head)
             result = (char*)res + 8;
     }

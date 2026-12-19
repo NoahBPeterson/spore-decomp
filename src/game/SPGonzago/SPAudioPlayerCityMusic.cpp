@@ -3083,6 +3083,10 @@ bool cPlayerCityMusic_s00ea_ffc0::Read(int stream)
     return ok;
 }
 
+struct MusicRange {
+    void FUN_00eaeef0(void* first, void* last, void* owner);
+};
+
 // @ 0x00eb0b70
 u8 __fastcall FUN_00eb0b70(void* self_, int, void* in_)
 {
@@ -3091,12 +3095,12 @@ u8 __fastcall FUN_00eb0b70(void* self_, int, void* in_)
     ((SP::Audio::cPlayerCityMusic_s00ea_d1a0*)self)->Reset(0);
     self->mRandomA = *(u32*)(in + 0x14);
     self->mRandomB = *(u32*)(in + 0x18);
-    FUN_00eaeef0((char*)self + 0x1cc, 0, *(void**)(in + 0x1c), *(void**)(in + 0x20), in);
-    FUN_00eaeef0((char*)self + 0x1e0, 0, *(void**)(in + 0x30), *(void**)(in + 0x34), in);
-    ((cList*)((char*)self + 0x1b8))->FUN_00eadee0((int*)*(void**)(in + 0x44), (int*)*(void**)(in + 0x48), (int)in);
-    if ((((*(u32*)(in + 0x5c) - *(u32*)(in + 0x58)) ^
-          (*(u32*)((char*)self + 0x19c) - *(u32*)((char*)self + 0x198))) & 0xfffffffcU) == 0)
-        ((IntV*)((char*)self + 0x198))->assign((int const*)(*(void**)(in + 0x58)), (int const*)(*(void**)(in + 0x5c)), (int)(intptr_t)in);
+    ((MusicRange*)((char*)self + 0x1cc))->FUN_00eaeef0( *(void**)(in + 0x1c), *(void**)(in + 0x20), *(void* volatile*)&in_);
+    ((MusicRange*)((char*)self + 0x1e0))->FUN_00eaeef0( *(void**)(in + 0x30), *(void**)(in + 0x34), *(void* volatile*)&in_);
+    ((cList*)((char*)self + 0x1b8))->FUN_00eadee0((int*)*(void**)(in + 0x44), (int*)*(void**)(in + 0x48), *(volatile int*)&in_);
+    if ((((*(u32*)((char*)self + 0x19c) - *(u32*)((char*)self + 0x198)) ^
+          (*(u32*)(in + 0x5c) - *(u32*)(in + 0x58))) & 0xfffffffcU) == 0)
+        ((IntV*)((char*)self + 0x198))->assign((int const*)(*(void**)(in + 0x58)), (int const*)(*(void**)(in + 0x5c)), *(volatile int*)&in_);
     ((cPlayerCityMusic_s00ea_ffc0*)self)->FUN_00eb05a0();
     ((SP::Audio::cPlayerCityMusic_s00ea_d1a0*)self)->Reset(1);
     return 1;

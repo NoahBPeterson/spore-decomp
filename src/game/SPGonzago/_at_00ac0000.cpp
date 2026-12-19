@@ -1467,9 +1467,11 @@ bool CT::FUN_00ac8df0(float* p)
         float x = p[0], y = p[1], z = p[2];
         do {
             float dx = x - pf[0];
+            float sum = dx * dx;
             float dy = y - pf[1];
+            sum += dy * dy;
             float dz = z - pf[2];
-            float sum = dx * dx + dy * dy + dz * dz;
+            sum += dz * dz;
             if (pf[3] >= sum) return true;
             pf += 5;
         } while (pf != end);
