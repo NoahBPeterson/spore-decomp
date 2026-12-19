@@ -6,3 +6,4 @@ slices/s00f3de30/s00f3de30.cpp  ?FUN_00f3e810@cX@@QAEXH@Z  00f3e810  /O2 /MD /Gy
 slices/s00f3de30/s00f3de30.cpp  ?FillSummary@@YAPADPADI0@Z  00f3dec0  /O2 /MD /Gy /EHsc /TP /arch:SSE
 slices/s00f3de30/s00f3de30.cpp  ?FUN_00f3e590@cX@@QAEXPAX_N@Z  00f3e590  /O2 /MD /Gy /EHsc /TP /arch:SSE
 slices/s00f3de30/s00f3de30.cpp  ?FUN_00f3e3b0@cX@@QAEXH@Z  00f3e3b0  /O2 /MD /Gy /EHsc /TP
+slices/s00f3de30/s00f3de30.cpp  ?FUN_00f3ecb0@cX@@QAEXPAUcEntity@@PAUcObject@@PAI@Z  00f3ecb0  /O2 /MD /Gy /EHsc /TP

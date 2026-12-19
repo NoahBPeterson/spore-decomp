@@ -643,36 +643,54 @@ int cX::FUN_00f3ec90(int arg) {
 }
 
 // ---------------------------------------------------------------------------
-// @ 0x00f3ecb0
-// ---------------------------------------------------------------------------
-void cX::FUN_00f3ecb0(cEntity* key, cObject* obj, uint32_t* out) {
-    out[1] = 0xeb5c1d8e;
-    *(uint8_t*)&out[2] = 0;
-    if (key == mpAvatar) {
-        out[0] = 0xe34e8a60;
-        out[3] = 0xffffffff;
-        return;
-    }
-    cInfo* p = (cInfo*)FUN_00f3e8a0(*(int*)key);
-    out[3] = 0;
-    for (uint32_t i = 0; i < (uint32_t)((p->mpRowsEnd - p->mpRowsBegin) / 0x4e0); ++i) {
-        if (i < 0x20) {
-            if (*(uint8_t*)(p->mpRowsBegin + i * 0x4e0) != 0)
-                out[3] |= 1u << (i & 0x1f);
+// The icon a placed entity shows: its image, frame and the set of scenario acts it appears in.
+struct ActSet {
+    uint32_t m_bits;
+    __forceinline void Set(uint32_t index, bool value)
+    {
+        if (index < 32) {
+            if (value)
+                m_bits |= 1u << (index & 31);
             else
-                out[3] &= ~(1u << (i & 0x1f));
+                m_bits &= ~(1u << (index & 31));
         }
     }
-    out[0] = FUN_00eece20(p);
-    if (out[0] == 0xe34e8a60 && obj) {
-        cObject* q = obj->QueryInterface(0xce9f6639);
-        if (q)
-            *(uint8_t*)&out[2] = q->FUN_00c0c0e0();
+};
+struct EntityIcon { uint32_t m_image; uint32_t m_frame; bool m_hidden; ActSet m_acts; };
+struct ActRow { bool m_visible; char m_pad01[0x4e0 - 1]; };
+struct ActRows {
+    ActRow* m_begin;
+    ActRow* m_end;
+    uint32_t size() const { return (uint32_t)(m_end - m_begin); }
+    ActRow& operator[](uint32_t i) { return *(m_begin + i); }
+};
+
+// @ 0x00f3ecb0
+// ---------------------------------------------------------------------------
+void cX::FUN_00f3ecb0(cEntity* key, cObject* obj, uint32_t* out)
+{
+    EntityIcon& icon = *(EntityIcon*)out;
+    icon.m_frame = 0xeb5c1d8e;
+    icon.m_hidden = false;
+    if (key == mpAvatar) {
+        icon.m_image = 0xe34e8a60;
+        icon.m_acts.m_bits = 0xffffffff;
+        return;
     }
-    if (out[0] == 0x6031c03a)
-        out[1] = FUN_00eecf10(p);
-    if (out[0] == 0xcf56099a && p->FUN_00f254d0()) {
-        out[0] = 0x6031c03a;
-        out[1] = 0x0b7e477a;
+    cInfo* const info = (cInfo*)FUN_00f3e8a0(*(int*)key);
+    icon.m_acts.m_bits = 0;
+    for (uint32_t i = 0; i < ((ActRows*)&info->mpRowsBegin)->size(); ++i)
+        icon.m_acts.Set(i, (*(ActRows*)&info->mpRowsBegin)[i].m_visible);
+    icon.m_image = FUN_00eece20(info);
+    if (icon.m_image == 0xe34e8a60 && obj) {
+        cObject* const part = obj->QueryInterface(0xce9f6639);
+        if (part)
+            icon.m_hidden = part->FUN_00c0c0e0();
+    }
+    if (icon.m_image == 0x6031c03a)
+        icon.m_frame = FUN_00eecf10(info);
+    if (icon.m_image == 0xcf56099a && info->FUN_00f254d0()) {
+        icon.m_image = 0x6031c03a;
+        icon.m_frame = 0x0b7e477a;
     }
 }
