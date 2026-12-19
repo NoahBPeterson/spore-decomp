@@ -435,47 +435,6 @@ struct VecU32 {
     void __thiscall insert(uint32_t* pos, const uint32_t* first, const uint32_t* last, int tag);
 };
 
-// @ 0x00bc43d0
-void __thiscall VecU32::insert(uint32_t* pos, const uint32_t* first, const uint32_t* last, int tag)
-{
-    if (first == last) return;
-    unsigned n = last - first;
-    if (n <= (unsigned)(mpCap - mpEnd)) {
-        uint32_t* end = mpEnd;
-        unsigned tail = end - pos;
-        if (n < tail) {
-            uint32_t* mid = end - n;
-            FUN_00bc4_move(end, mid, (char*)end - (char*)mid);
-            mpEnd += n;
-            memmove(end - (mid - pos), pos, (char*)mid - (char*)pos);
-            FUN_00bc4030(first, last, pos);
-            return;
-        }
-        FUN_00bc4030(first + tail, last, end);
-        mpEnd += n - tail;
-        FUN_00bc4_move(mpEnd, pos, tail * 4);
-        mpEnd += tail;
-        FUN_00c16090(first, first + tail, pos + tail);
-        return;
-    }
-    unsigned sz = mpEnd - mpBegin;
-    unsigned cap = sz * 2;
-    if (sz == 0) cap = 1;
-    if (cap <= n + sz) cap = n + sz;
-    uint32_t* nb = cap ? (uint32_t*)operator_new(cap * 4, kSimulator, 0, 0, kAllocFile, 0xd1) : 0;
-    unsigned head = (char*)pos - (char*)mpBegin;
-    uint32_t* p = (uint32_t*)FUN_00bc4_move(nb, mpBegin, head);
-    uint32_t* d = p + (head >> 2);
-    do { *d = *first; ++first; ++d; } while (first != last);
-    unsigned rest = (char*)mpEnd - (char*)pos;
-    uint32_t* q = (uint32_t*)FUN_00bc4_move(d, pos, rest);
-    uint32_t* ne = q + (rest >> 2);
-    freeBuf(mpBegin);
-    mpEnd = ne;
-    mpBegin = nb;
-    mpCap = nb + cap;
-}
-
 // ---- container-header initialiser ----------------------------------------------------
 template <int N> struct FV {
     void** mpBegin; void** mpEnd; void** mpCap; uint32_t a, b, ovf; void* buf[N];
@@ -585,3 +544,85 @@ void Vec0CVec::insert(Elem0C* position, Elem0C* first, Elem0C* last, int)
     E0CDoInsertFromIterator(this, position, first, last);
 }
 }  // namespace port_00bc40a0
+
+// ---------------------------------------------------------------------------
+// 0x00bc43d0: the same code as 0x00bc43d0, for the type used here.
+// ---------------------------------------------------------------------------
+void __cdecl operator delete[](void* p) throw();                    // 0x00f47380
+void* __cdecl operator new[](unsigned nSize, const char* pName, int nFlags, unsigned nDebugFlags, const char* pFile, int nLine);   // 0x00f473a0
+extern "C" void* __cdecl memcpy(void* pDest, const void* pSource, unsigned n);
+extern const char kVectorFile[];                                     // 0x013ebb38
+extern const char kVectorName[];                                     // 0x013f09b4
+extern "C" __declspec(dllimport) void* __cdecl MoveMemoryImport(void* pDest, const void* pSource, unsigned n);                     // memmove
+namespace port_00bc43d0 {
+struct Object;
+typedef Object* Item;
+static inline Item* UninitializedCopy(const Item* pFirst, const Item* pLast, Item* pDest)
+{
+    return (Item*)memcpy(pDest, pFirst, (unsigned)((const char*)pLast - (const char*)pFirst)) + (pLast - pFirst);
+}
+static inline Item* CopyBackward(const Item* pFirst, const Item* pLast, Item* pDestEnd)
+{
+    return (Item*)MoveMemoryImport(pDestEnd - (pLast - pFirst), pFirst, (unsigned)((const char*)pLast - (const char*)pFirst));
+}
+typedef Object* const* Source;
+Item* __cdecl CopyItems(Source pFirst, Source pLast, Item* pDest);      // 0x00bc4030
+Item* __cdecl CopyItemsBackward(Source pFirst, Source pLast, Item* pDestEnd);                                   // 0x00c16090
+static inline Item* CopyNewItems(Source pFirst, Source pLast, Item* pDest)
+{
+    while (pFirst != pLast)
+        *pDest++ = *pFirst++;
+    return pDest;
+}
+struct ForwardTag {};
+// eastl::vector<Item>
+struct ItemVector {
+    Item* mpBegin;
+    Item* mpEnd;
+    Item* mpCapacity;
+    static Item* DoAllocate(unsigned n) { return n ? (Item*)operator new[](n * sizeof(Item), kVectorName, 0, 0, kVectorFile, 0xd1) : 0; }
+    void DoFree(Item* p) { if (p && ((int*)p)[-1]) operator delete[](p); }
+    static unsigned GetNewCapacity(unsigned n) { return n > 0 ? 2 * n : 1; }
+    void DoInsertFromIterator(Item* position, Source first, Source last, ForwardTag tag);
+};
+
+// @ 0x00bc43d0
+void ItemVector::DoInsertFromIterator(Item* position, Source first, Source last, ForwardTag)
+{
+    if (first != last) {
+        const unsigned n = (unsigned)(last - first);
+        if (n <= (unsigned)(mpCapacity - mpEnd)) {
+            const unsigned nExtra = (unsigned)(mpEnd - position);
+            Item* const pEnd = mpEnd;
+            if (n < nExtra) {
+                UninitializedCopy(mpEnd - n, mpEnd, mpEnd);
+                mpEnd += n;
+                CopyBackward(position, pEnd - n, pEnd);
+                CopyItems(first, last, position);
+            }
+            else {
+                Source middle = first;
+                middle += nExtra;
+                CopyItems(middle, last, mpEnd);
+                mpEnd += n - nExtra;
+                UninitializedCopy(position, pEnd, mpEnd);
+                mpEnd += nExtra;
+                CopyItemsBackward(first, middle, position + nExtra);
+            }
+        }
+        else {
+            const unsigned nOldSize = (unsigned)(mpEnd - mpBegin);
+            const unsigned nGrowSize = GetNewCapacity(nOldSize);
+            const unsigned nNewSize = nGrowSize > (nOldSize + n) ? nGrowSize : (nOldSize + n);
+            Item* const pNewData = DoAllocate(nNewSize);
+            Item* pNewEnd = UninitializedCopy(mpBegin, position, pNewData);
+            pNewEnd = CopyNewItems(first, last, pNewEnd);
+            pNewEnd = UninitializedCopy(position, mpEnd, pNewEnd);
+            DoFree(mpBegin);
+            mpBegin = pNewData;
+            mpEnd = pNewEnd;
+            mpCapacity = pNewData + nNewSize;
+        }
+    }
+}
+}  // namespace port_00bc43d0
