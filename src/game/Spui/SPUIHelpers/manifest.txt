@@ -83,3 +83,4 @@
 ../src/game/Spui/SPUIHelpers.cpp  ?Alloc@FixedAlloc@@QAEPAXIPBDI@Z  00805410  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIHelpers.cpp  ?CenterWindowAtPoint@@YAXPAUUIWindowInterface@@MM@Z  00806ca0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIHelpers.cpp  ?GetImageFromTexture@@YAPAVImage@UTFWin@EA@@HHHH@Z  008060d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/SPUIHelpers.cpp  ??0SFV_0082a040@@QAE@XZ  0082a040  /O2 /MD /Gy /TP /Isrc/game/include

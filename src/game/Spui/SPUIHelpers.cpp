@@ -2967,27 +2967,66 @@ void cPropLayout::Tick()
     }
 }
 
-// @ 0x0082a040
-SFV::SFV()
-{
-    vtbl1 = reinterpret_cast<ObjT1*>(&sSfvBase1Vtbl);
-    m8 = 0;
-    _ReadWriteBarrier();
-    vtbl0 = reinterpret_cast<ObjT1*>(&sSfvVtbl0);
-    vtbl1 = reinterpret_cast<ObjT1*>(&sSfvVtbl1);
-    mLayout = 0;
-    m10.mpObject = 0;
-    m14.mpObject = 0;
-    m18.mpObject = 0;
-    m1c.mpObject = 0;
-    m20.mpObject = 0;
-    cSPUILayout* pNew = new ("UI", 0, 0, 0, 0) cSPUILayout();
-    cSPUILayout* pOld = mLayout;
-    if (pNew != pOld) {
-        if (pNew) pNew->AddRef();
-        mLayout = pNew;
-        if (pOld) pOld->Release();
+struct Object_0082a040 {
+    virtual ~Object_0082a040();
+};
+struct Counted_0082a040 {
+    int mnRefCount;   // +0x08
+    Counted_0082a040() : mnRefCount(0) {}
+    virtual ~Counted_0082a040() {}
+};
+struct Target_0082a040 {
+    virtual int AddRef();
+    virtual int Release();
+};
+struct Ref_0082a040 {
+    Target_0082a040* mpObject;
+    Ref_0082a040(Target_0082a040* p = 0) : mpObject(p)
+    {
+        if (p)
+            p->AddRef();
     }
+    ~Ref_0082a040()
+    {
+        if (mpObject)
+            mpObject->Release();
+    }
+};
+struct LayoutRef_0082a040 {
+    cSPUILayout* mpObject;
+    LayoutRef_0082a040() : mpObject(0) {}
+    ~LayoutRef_0082a040()
+    {
+        if (mpObject)
+            mpObject->Release();
+    }
+    LayoutRef_0082a040& operator=(cSPUILayout* p)
+    {
+        cSPUILayout* const old = mpObject;
+        if (p != old) {
+            if (p)
+                p->AddRef();
+            mpObject = p;
+            if (old)
+                old->Release();
+        }
+        return *this;
+    }
+};
+struct SFV_0082a040 : Object_0082a040, Counted_0082a040 {
+    LayoutRef_0082a040 mLayout;   // +0x0c
+    Ref_0082a040 m10;   // +0x10
+    Ref_0082a040 m14;   // +0x14
+    Ref_0082a040 m18;   // +0x18
+    Ref_0082a040 m1c;   // +0x1c
+    Ref_0082a040 m20;   // +0x20
+    SFV_0082a040();
+    virtual ~SFV_0082a040();
+};
+// @ 0x0082a040
+SFV_0082a040::SFV_0082a040()
+{
+    mLayout = new ("UI", 0, 0, 0, 0) cSPUILayout();
 }
 
 // @ 0x0082a140
