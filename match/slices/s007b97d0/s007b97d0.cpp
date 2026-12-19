@@ -429,55 +429,6 @@ void TerrainMgr::Init()
 
     m_terrainFilterInitialized = true;
 }
-// @ 0x007b9f30
-void __stdcall FUN_007b9f30(Viewer* param_1, Point2* param_2, Point2* param_3, void* param_4, float param_5)
-{
-    TerrainFilter* filter = 0;
-    void* mem = EAAllocate(0xe4, "Graphics", 0, 0, 0, 0);
-    if (mem)
-        filter = ((TerrainFilter*)mem)->ctor();
-
-    if (filter)
-        filter->AddRef();                       // vtable[0]
-
-    filter->Init(false);
-    filter->m_materialId = 0x88549f64;
-    filter->m_srcRectID.mPageID = param_2->x;
-    filter->m_srcRectID.mAllocID = param_2->y;
-    filter->m_destRectID.mPageID = param_3->x;
-    filter->m_destRectID.mAllocID = param_3->y;
-    // SetCustomParams(0, (1.6f, 1.0f, param_5, 1.0f))
-    filter->m_customParams[0] = 1.6f;
-    filter->m_customParams[1] = 1.0f;
-    filter->m_customParams[2] = param_5;
-    filter->m_customParams[3] = 1.0f;
-    // SetCustomParams(1, (0.0f, 1.0f, 1.0f, 0.0f))
-    filter->m_customParams[4] = 0.0f;
-    filter->m_customParams[5] = 1.0f;
-    filter->m_customParams[6] = 1.0f;
-    filter->m_customParams[7] = 0.0f;
-    // SetCustomParams(3, (0.0f, 0.0f, 0.0f, 0.0f))
-    filter->m_customParams[12] = 0.0f;
-    filter->m_customParams[13] = 0.0f;
-    filter->m_customParams[14] = 0.0f;
-    filter->m_customParams[15] = 0.0f;
-    filter->m_clearColor[0] = 0.0f;
-    filter->m_clearColor[1] = 0.0f;
-    filter->m_clearColor[2] = 0.0f;
-    filter->m_clearColor[3] = 0.0f;
-    filter->m_clearBeforeDraw = true;
-    filter->m_preSetViewport = true;
-
-    DrawParam param;
-    param.mViewer = param_1;
-    param.m08 = 0;
-    param.m0c = 0;
-    param.m10 = 0;
-
-    filter->Draw(0, 0, &param, param_4);        // vtable[3]
-    filter->InnerTeardown();
-    filter->Release();
-}
 // @ 0x007ba0b0
 void TerrainMgr::CapturePlanet(void* params, void* resourceKey)
 {
@@ -615,3 +566,84 @@ void __stdcall DrawThumbnail(const Point* pSource, const Point* pDestination, vo
     pFilter.Reset();
 }
 }  // namespace port_007b9990
+
+// ---------------------------------------------------------------------------
+// 0x007b9f30: the same code as 0x007b9f30, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_007b9f30 {
+void* __cdecl operator new(unsigned nSize, const char* pName, int nFlags, unsigned nDebugFlags, const char* pFile, int nLine);   // 0x00f473a0
+void __cdecl operator delete(void* p, const char*, int, unsigned, const char*, int);
+struct Point { int x, y; };
+struct Color { float r, g, b, a; Color(float fr, float fg, float fb, float fa) : r(fr), g(fg), b(fb), a(fa) {} };
+struct Viewer {
+    int mnData0[0x5d];
+    Viewer();                       // 0x007c3f70
+    ~Viewer();                      // 0x007c4000
+    void Initialize(bool bShared);  // 0x007c4dd0
+    void Shutdown();                // 0x007c3ba0
+};
+struct DrawParameters {
+    Viewer* mpViewer;
+    int     mnFirst, mnSecond, mnThird;
+    DrawParameters(Viewer* pViewer) : mpViewer(pViewer), mnFirst(0), mnSecond(0), mnThird(0) {}
+};
+struct Filter {
+    virtual void AddRef();
+    virtual void Release();
+    virtual void v08();
+    virtual void Draw(int nFirst, int nSecond, DrawParameters* pParameters, void* pTarget);                  // +0x0c
+    char     mData4[8];
+    unsigned mnMaterialID;          // +0x0c
+    Point    mSource;               // +0x10
+    char     mData18[4];
+    Point    mDestination;          // +0x1c
+    char     mData24[0x18];
+    float    mfParameters[16];      // +0x3c
+    char     mData7c[6];
+    bool     mbClear;               // +0x82
+    char     mData83[0x15];
+    Color    mClearColor;           // +0x98
+    bool     mbBlend;               // +0xa8
+    char     mDataA9[0x3b];
+    Filter();                       // 0x007b8550
+    void Initialize(bool bShared);  // 0x007b9420
+    void Shutdown();                // 0x007b9620
+    void SetClearColor(const Color& color) { mbClear = true; mClearColor = color; }
+    void SetBlend(bool b) { mbBlend = b; }
+};
+struct FilterPtr {
+    Filter* mpObject;
+    FilterPtr(Filter* p) : mpObject(p) { if (p) p->AddRef(); }
+    ~FilterPtr() { if (mpObject) mpObject->Release(); }
+    Filter* operator->() const { return mpObject; }
+    void Reset() { Filter* const p = mpObject; mpObject = 0; p->Release(); }
+};
+
+// @ 0x007b9f30
+void __stdcall DrawMaterialThumbnail(Viewer* pViewer, const Point* pSource, const Point* pDestination, void* pTarget, float fParameter)
+{
+    FilterPtr pFilter(new ("Graphics", 0, 0, 0, 0) Filter);
+    pFilter->Initialize(false);
+    pFilter->mnMaterialID = 0x88549f64;
+    pFilter->mSource = *pSource;
+    pFilter->mDestination = *pDestination;
+    pFilter->mfParameters[0] = 1.1f;
+    pFilter->mfParameters[2] = fParameter;
+    pFilter->mfParameters[1] = 1.0f;
+    pFilter->mfParameters[3] = 1.0f;
+    pFilter->mfParameters[4] = 0.0f;
+    pFilter->mfParameters[5] = 1.0f;
+    pFilter->mfParameters[6] = 1.0f;
+    pFilter->mfParameters[7] = 0.0f;
+    pFilter->mfParameters[12] = 0.0f;
+    pFilter->mfParameters[13] = 0.0f;
+    pFilter->mfParameters[14] = 0.0f;
+    pFilter->mfParameters[15] = 0.0f;
+    pFilter->SetClearColor(Color(0.0f, 0.0f, 0.0f, 0.0f));
+    pFilter->mbBlend = true;
+    DrawParameters parameters(pViewer);
+    pFilter->Draw(0, 0, &parameters, pTarget);
+    pFilter->Shutdown();
+    pFilter.Reset();
+}
+}  // namespace port_007b9f30
