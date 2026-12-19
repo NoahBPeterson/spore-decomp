@@ -1861,10 +1861,72 @@ void MapV::InsertUnique(PairOut* pOut, const int* key, AllocArg alloc)
 __declspec(noinline) Obj1700::Obj1700(const Obj1700& other)
 : mStr(other.mStr), mF0(other.mF0), mF1(other.mF1) {}
 
+static __forceinline int* CopyValues_00681800(const int* first, const int* last, int* destination)
+{
+    return (int*)memcpy(destination, first, (size_t)((char*)last - (char*)first)) + (last - first);
+}
+struct ValueVector_00681800 {
+    int* mpBegin;   // +0x00
+    int* mpEnd;   // +0x04
+    int* mpCapacity;   // +0x08
+    int mAllocator[2];   // +0x0c
+    void Create(unsigned int count, const int* allocator);   // 0x004aa350
+    ValueVector_00681800(const ValueVector_00681800& other)
+    {
+        const int count = other.mpEnd - other.mpBegin;
+        Create(count, other.mAllocator);
+        int* const end = CopyValues_00681800(other.mpBegin, other.mpEnd, mpBegin);
+        mpEnd = end;
+    }
+    ~ValueVector_00681800();
+};
+struct KeyMap_00681800 {
+    int mData[5];
+    KeyMap_00681800(const KeyMap_00681800& other);   // 0x00680a50
+    ~KeyMap_00681800();
+};
+struct Settings_00681800 {
+    int m00;   // +0x00
+    int m04;   // +0x04
+    int m08;   // +0x08
+    int m0C;   // +0x0c
+    int m10;   // +0x10
+    int m14;   // +0x14
+    int m18;   // +0x18
+    int m1C;   // +0x1c
+    int m20;   // +0x20
+    int m24;   // +0x24
+    int m28;   // +0x28
+    int m2C;   // +0x2c
+    int m30;   // +0x30
+    int m34;   // +0x34
+    int m38;   // +0x38
+    int m3C;   // +0x3c
+    int m40;   // +0x40
+    int m44;   // +0x44
+    int m48;   // +0x48
+    int m4C;   // +0x4c
+    int m50;   // +0x50
+    int m54;   // +0x54
+    int m58;   // +0x58
+    int m5C;   // +0x5c
+    KeyMap_00681800 mKeys;   // +0x60
+    ValueVector_00681800 mFirst;   // +0x74
+    ValueVector_00681800 mSecond;   // +0x88
+    ValueVector_00681800 mThird;   // +0x9c
+    ValueVector_00681800 mFourth;   // +0xb0
+    Settings_00681800(const Settings_00681800& other);
+};
 // @ 0x00681800
-__declspec(noinline) Obj1800::Obj1800(const Obj1800& other)
-: m0(other.m0), mM(other.mM), mF0(other.mF0), mF1(other.mF1),
-      mF2(other.mF2), mF3(other.mF3) {}
+Settings_00681800::Settings_00681800(const Settings_00681800& other)
+    : m00(other.m00), m04(other.m04), m08(other.m08), m0C(other.m0C), m10(other.m10), m14(other.m14),
+      m18(other.m18), m1C(other.m1C), m20(other.m20), m24(other.m24), m28(other.m28), m2C(other.m2C),
+      m30(other.m30), m34(other.m34), m38(other.m38), m3C(other.m3C), m40(other.m40), m44(other.m44),
+      m48(other.m48), m4C(other.m4C), m50(other.m50), m54(other.m54), m58(other.m58), m5C(other.m5C),
+      mKeys(other.mKeys),
+      mFirst(other.mFirst), mSecond(other.mSecond), mThird(other.mThird), mFourth(other.mFourth)
+{
+}
 
 static __forceinline int* CopyValues_00681a10(const int* first, const int* last, int* destination)
 {
