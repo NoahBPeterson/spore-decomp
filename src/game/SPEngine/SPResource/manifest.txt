@@ -35,3 +35,4 @@
 ../src/game/SPEngine/SPResource.cpp  ?Resize@RegList@@QAEXH@Z  006ada20  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPResource.cpp  ?RemoveRegistrationCallback@@YAXIP6AX_NPAUcResourceBase@@@Z@Z  006ad070  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPResource.cpp  ?OnRegister@@YAX_NPAUIObj@@@Z  006ac630  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPResource.cpp  ?WriteLock@cTicketSpinLock@@QAEXXZ  006abfa0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
