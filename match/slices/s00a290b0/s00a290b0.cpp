@@ -434,29 +434,6 @@ unsigned Sys::PopIdA()
 }
 
 // ===========================================================================
-// 00a29340: take the next id from ring C and register it in tables C and A.
-// ===========================================================================
-// @ 0x00a29340
-unsigned Sys::PopIdC()
-{
-    IdRing* r = &mPoolC.ring;
-    if (r->mBegin == r->mEnd)
-        return 0;
-    unsigned v = *r->mBegin;
-    r->mBegin += 1;
-    if (r->mBegin == r->cEnd)
-        r->mBegin = r->cBegin;
-    r->mSize -= 1;
-    InsertRes out;
-    Tag tag;
-    tag.b = false;
-    mPoolC.table.InsertKey(&out, &v, tag);
-    tag.b = false;
-    mPoolA.table.InsertKey(&out, &v, tag);
-    return v;
-}
-
-// ===========================================================================
 // 00a293e0: take the next id from ring B and register it in table B.
 // ===========================================================================
 // @ 0x00a293e0
@@ -795,3 +772,67 @@ bool Sys::ReadTuningValues(const Key12* key)
     cfg->GetUint32(0xe25ce39d, &mU208);
     return true;
 }
+
+// ---------------------------------------------------------------------------
+// 0x00a29340: the same code as 0x00a29340, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00a29340 {
+struct Tag {};
+struct InsertResult {
+    void* mpNode;
+    void* mpBucket;
+    bool  mbInserted;
+};
+// eastl::hash_set<unsigned>
+struct IdSet {
+    char mData[0x20];
+    InsertResult DoInsertValue(const unsigned& value, Tag);         // 0x00a26be0
+    InsertResult insert(const unsigned& value) { return DoInsertValue(value, Tag()); }
+};
+// eastl::fixed_vector<unsigned, 1000>
+struct IdVector {
+    unsigned* mpBegin;
+    unsigned* mpEnd;
+    unsigned* mpCapacity;
+    int       mnData0c[1004];
+    unsigned* begin() { return mpBegin; }
+    unsigned* end() { return mpEnd; }
+};
+typedef unsigned* Iterator;
+// eastl::ring_buffer<unsigned, IdVector>
+struct IdQueue {
+    IdVector mContainer;
+    Iterator mBegin;
+    Iterator mEnd;
+    unsigned mnSize;
+    bool empty() const { return mBegin == mEnd; }
+    unsigned& front() { return *mBegin; }
+    void pop_front()
+    {
+        if (++mBegin == mContainer.mpEnd)
+            mBegin = mContainer.mpBegin;
+        --mnSize;
+    }
+};
+struct AudioIds {
+    char    mPad000000[0x128ae0];
+    IdSet   mAll;                       // +0x128ae0
+    char    mPad128b00[0x9d08];
+    IdSet   mUsed;                      // +0x132808
+    char    mPad132828[0x3eac];
+    IdQueue mFree;                      // +0x1366d4
+    unsigned PopId();
+};
+
+// @ 0x00a29340
+unsigned AudioIds::PopId()
+{
+    if (mFree.empty())
+        return 0;
+    const unsigned nId = mFree.front();
+    mFree.pop_front();
+    mUsed.insert(nId);
+    mAll.insert(nId);
+    return nId;
+}
+}  // namespace port_00a29340
