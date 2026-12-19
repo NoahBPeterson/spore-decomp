@@ -682,39 +682,6 @@ void cAgentAction::UpdateRepair()
 }
 
 // ===========================================================================
-// 0x00be3de0 : expire the three action timers
-// ===========================================================================
-// @ 0x00be3de0
-void cAgentAction::UpdateTimers()
-{
-    if (mTimer230.IsRunning()) {
-        if (!mTimer230.IsRunning() || mTimer230.GetElapsedTime() >= 120000) {
-            int32_t nCount = (int32_t)((uint8_t*)mAgents340.mpEnd - (uint8_t*)mAgents340.mpBegin) >> 2;
-            for (int32_t i = 0; i < nCount; ++i) {
-                if (((cNoun*)mAgents340.mpBegin[i])->mCombatant.IsDeadOrDying())
-                    break;
-            }
-            mTimer230.Stop();
-            if (mpField810) {
-                cNoun* pNoun = mpField810;
-                mpField810 = 0;
-                if (pNoun)
-                    pNoun->v004();
-            }
-            FUN_00be2440(this, 0, 0);
-        }
-    }
-    if (mTimer250.IsRunning()) {
-        if (!mTimer250.IsRunning() || mTimer250.GetElapsedTime() >= 30000)
-            mTimer250.Stop();
-    }
-    if (mTimer270.IsRunning()) {
-        if (!mTimer270.IsRunning() || mTimer270.GetElapsedTime() >= mTimestamp290)
-            mTimer270.Stop();
-    }
-}
-
-// ===========================================================================
 // 0x00be3fe0 : release every tracked noun reference
 // ===========================================================================
 // @ 0x00be3fe0
@@ -785,3 +752,81 @@ void Spawner::Update(float f)
     }
 }
 }  // namespace port_00be3f00
+
+// ---------------------------------------------------------------------------
+// 0x00be3de0: the same code as 0x00be3de0, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00be3de0 {
+typedef unsigned __int64 uint64;
+struct Stopwatch {
+    int mData[8];
+    bool   IsRunning() const;       // 0x00feba90
+    uint64 GetElapsed() const;      // 0x00bc3190
+    void   Reset();                 // 0x00bc3110
+    bool HasElapsed(const uint64& nTime) const { return !IsRunning() || GetElapsed() >= nTime; }
+};
+struct Object {
+    virtual void AddRef();
+    virtual void Release();
+};
+struct ObjectPtr {
+    Object* mpObject;
+    void Clear()
+    {
+        {
+            Object* const pOld = mpObject;
+            mpObject = 0;
+            if (pOld)
+                pOld->Release();
+        }
+    }
+};
+struct BuildingState {
+    int mnData0;
+    bool IsBusy();                  // 0x00bfc600
+};
+struct Building {
+    char          mData0[0x120];
+    BuildingState mState;           // +0x120
+};
+struct BuildingVector {
+    Building** mpBegin;
+    Building** mpEnd;
+    int size() const { return (int)(mpEnd - mpBegin); }
+    Building* operator[](int i) const { return mpBegin[i]; }
+};
+struct City;
+void __cdecl NotifyCity(City* pCity, int nParam1, int nParam2);     // 0x00be2440
+struct City {
+    char           mData0[0x230];
+    Stopwatch      mEventTimer;     // +0x230
+    Stopwatch      mAlertTimer;     // +0x250
+    Stopwatch      mTradeTimer;     // +0x270
+    uint64         mnTradeTime;     // +0x290
+    char           mData298[0xa8];
+    BuildingVector mBuildings;      // +0x340
+    char           mData348[0x4c8];
+    ObjectPtr      mpEvent;         // +0x810
+    void UpdateTimers();
+};
+
+// @ 0x00be3de0
+void City::UpdateTimers()
+{
+    if (mEventTimer.IsRunning() && mEventTimer.HasElapsed(120000)) {
+        const int nCount = mBuildings.size();
+        for (int i = 0; i < nCount; ++i) {
+            if (mBuildings[i]->mState.IsBusy())
+                break;
+        }
+        mEventTimer.Reset();
+        if (mpEvent.mpObject)
+            mpEvent.Clear();
+        NotifyCity(this, 0, 0);
+    }
+    if (mAlertTimer.IsRunning() && mAlertTimer.HasElapsed(30000))
+        mAlertTimer.Reset();
+    if (mTradeTimer.IsRunning() && mTradeTimer.HasElapsed(mnTradeTime))
+        mTradeTimer.Reset();
+}
+}  // namespace port_00be3de0
