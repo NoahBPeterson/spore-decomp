@@ -453,29 +453,6 @@ bool Sound::ConnectPrimitive(u32 key, void* prim)
 }
 
 // ===========================================================================
-// 0x00a1e140  Sound::DisconnectPrimitive
-// ===========================================================================
-// @ 0x00a1e140
-void Sound::DisconnectPrimitive(u32 key, void* prim)
-{
-    Hashtable* ht = (Hashtable*)((char*)this + 0x334);
-    HTIter it = ht->find(key);
-    if (it.node == (void*)ht->mpBuckets[ht->mnBuckets])
-        return;
-    void* e = *(void**)((char*)it.node + 4);
-    if (e != 0) {
-        void* p = ((void*(__thiscall*)(void*, u32))VTSLOT(e, 0xc))(e, 0x4e73a43a);
-        if (p != 0) {
-            ((void(__thiscall*)(void*, void*))VTSLOT(p, 0x14))(p, prim);
-            return;
-        }
-    }
-    if (e == prim) {
-        it = ht->erase(it);
-    }
-}
-
-// ===========================================================================
 // 0x00a1e1d0  Sound::Route
 // ===========================================================================
 // @ 0x00a1e1d0
@@ -511,3 +488,69 @@ void Sound::Route(u32 a, u32 b, void* prim)
     }
     ((void(__thiscall*)(void*, u32, void*))VTSLOT((char*)this + 4, 0x18))((char*)this + 4, a, slot);
 }
+
+// ---------------------------------------------------------------------------
+// 0x00a1e140: the same code as 0x00a1e140, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00a1e140 {
+struct Member { virtual void Slot00() = 0; };
+struct Container {
+    virtual void Slot00() = 0;
+    virtual void Slot04() = 0;
+    virtual void Slot08() = 0;
+    virtual void Slot0c() = 0;
+    virtual void Slot10() = 0;
+    virtual void Remove(void* pMember) = 0;                         // +0x14
+};
+struct Object {
+    virtual void Slot00() = 0;
+    virtual void Slot04() = 0;
+    virtual void Slot08() = 0;
+    virtual Container* Cast(unsigned nType) = 0;                    // +0x0c
+};
+struct Node {
+    unsigned first;
+    Object*  second;                // +0x04
+    Node*    mpNext;
+};
+struct Iterator {
+    Node*  mpNode;
+    Node** mpBucket;
+    Iterator() {}
+    Iterator(Node* pNode, Node** pBucket) : mpNode(pNode), mpBucket(pBucket) {}
+    explicit Iterator(Node** pBucket) : mpNode(*pBucket), mpBucket(pBucket) {}
+    Iterator(const Iterator& x) : mpNode(x.mpNode), mpBucket(x.mpBucket) {}
+    Node* operator->() const { return mpNode; }
+    bool operator!=(const Iterator& x) const { return mpNode != x.mpNode; }
+    bool operator==(const Iterator& x) const { return mpNode == x.mpNode; }
+};
+// eastl::hash_map
+struct ObjectMap {
+    int    mnHash;
+    Node** mpBucketArray;           // +0x04
+    int    mnBucketCount;           // +0x08
+    Iterator end() { return Iterator(mpBucketArray + mnBucketCount); }
+    __declspec(noalias) Iterator find(const unsigned& key);                             // 0x00645ed0
+    __declspec(noalias) Iterator erase(Iterator position);                              // 0x00d2c9f0
+    void DoErase(Node* pNode, Node** pBucket) { erase(Iterator(pNode, pBucket)); }
+};
+struct Registry {
+    int       mnData000[205];
+    ObjectMap mObjects;             // +0x334
+    void RemoveListener(unsigned nKey, Object* pObject);
+};
+
+// @ 0x00a1e140
+void Registry::RemoveListener(unsigned nKey, Object* pObject)
+{
+    Iterator it = mObjects.find(nKey);
+    if (it != mObjects.end()) {
+        Object* const    pCurrent = it->second;
+        Container* const pContainer = pCurrent ? pCurrent->Cast(0x4e73a43a) : 0;
+        if (pContainer)
+            pContainer->Remove(pObject);
+        else if (pCurrent == pObject)
+            mObjects.DoErase(it.mpNode, it.mpBucket);
+    }
+}
+}  // namespace port_00a1e140
