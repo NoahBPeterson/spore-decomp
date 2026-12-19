@@ -2,3 +2,4 @@
 slices/s01085a80/s01085a80.cpp  ?removeActionImmediately@hkWorld@@QAEXPAVhkAction@@@Z  01086030  /vc71 /O2 /MD /Gy /EHsc /TP
 slices/s01085a80/s01085a80.cpp  ?removePhantomBatch@hkWorld@@QAEXPBQAVhkPhantom@@H@Z  01086500  /vc71 /O2 /MD /Gy /TP
 slices/s01085a80/s01085a80.cpp  ?addPhantomBatch@hkWorld@@QAEXPBQAVhkPhantom@@H@Z  010861c0  /vc71 /O2 /MD /Gy /TP
+slices/s01085a80/s01085a80.cpp  ?addActionImmediately@hkWorld@@QAEPAVhkAction@@PAV2@@Z  01085e60  /vc71 /O2 /MD /Gy /TP

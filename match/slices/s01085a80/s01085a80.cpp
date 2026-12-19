@@ -436,6 +436,45 @@ static __forceinline void Unlock(hkWorld& world)
         world.executePendingOperations();
 }
 
+// Array that starts in its own storage.
+template <class T, int N>
+struct hkInplaceArray : public hkArray<T>
+{
+    T m_storage[N];
+
+    __forceinline hkInplaceArray()
+    {
+        this->m_data = m_storage;
+        this->m_size = 0;
+        this->m_capacityAndFlags = N | HK_ARRAY_DONT_DEALLOCATE;
+    }
+    __forceinline ~hkInplaceArray()
+    {
+        if ((this->m_capacityAndFlags & HK_ARRAY_DONT_DEALLOCATE) == 0)
+            hkThreadMemoryInstance()->deallocateChunk(this->m_data, (this->m_capacityAndFlags & 0x3fffffff) * (int)sizeof(T), 0x14);
+    }
+};
+
+// Pending operation on one action: the head of a queued hkWorldOperationBase.
+struct hkActionOperation { u8 m_type; hkAction* m_action; };
+
+static __forceinline void AddReference(hkReferencedObject& object)
+{
+    if (object.m_memSizeAndFlags != 0)
+        object.m_referenceCount++;
+}
+
+static __forceinline int FindFreeSlot(const hkArray<hkAction*>& actions)
+{
+    const int size = actions.m_size;
+    for (int i = 0; i < size; i++)
+    {
+        if (actions.m_data[i] == 0)
+            return i;
+    }
+    return -1;
+}
+
 // ===========================================================================
 // @ 0x01085a80  hkWorld::removeEntityBatch
 // ===========================================================================
@@ -515,71 +554,52 @@ void hkWorld::removeEntityBatch(hkEntity* const* entities, int numEntities)
 // ===========================================================================
 hkAction* hkWorld::addActionImmediately(hkAction* action)
 {
-    if (m_lockCount != 0) {
-        hkWorldOperationBase op;
-        // The frame slot that holds the record is the one the original saved `this` in, so the
-        // three padding bytes of the record are the low bytes of the world pointer.
-        *(u32*)&op.m_type = (u32)this;
+    if (m_lockCount != 0)
+    {
+        hkActionOperation op;
         op.m_type = 0xa;
-        op.m_object = action;
-        m_pendingOperations->queueOperation(op);
+        op.m_action = action;
+        m_pendingOperations->queueOperation((const hkWorldOperationBase&)op);
         return 0;
     }
 
-    if (action->m_memSizeAndFlags != 0)
-        action->m_referenceCount = (u16)(action->m_referenceCount + 1);
-    m_lockCount = m_lockCount + 1;
+    AddReference(*action);
+    m_lockCount++;
 
-    // The action's referenced entities arrive in a 4-element inline array on the stack.
-    void* buffer[4];
-    hkStackArray arr;
-    arr.m_data = (void*)buffer;
-    arr.m_size = 0;
-    arr.m_caps = HK_ARRAY_DONT_DEALLOCATE | 4;
-    action->getReferencedEntities(&arr);
+    hkInplaceArray<hkEntity*, 4> entities;
+    action->getReferencedEntities(&entities);
     action->m_world = this;
 
-    hkEntity* sharedIslandEntity = 0;   // first entity moved onto an island
-    for (int i = 0; i < arr.m_size; ++i) {
-        hkEntity* entity = (hkEntity*)((void**)arr.m_data)[i];
-        hkSimulationIsland* island = entity->m_simulationIsland;
+    hkEntity* first = 0;
+    for (int i = 0; i < entities.m_size; i++)
+    {
+        hkEntity* const entity = entities.m_data[i];
+        hkSimulationIsland* const island = entity->m_simulationIsland;
+        hkArray<hkAction*>& actions = entity->m_actions;
+        const int freeSlot = FindFreeSlot(actions);
+        if (freeSlot >= 0)
+            entity->m_actions[freeSlot] = action;
+        else
+            entity->m_actions.pushBack(action);
 
-        int slot = -1;
-        for (int j = 0; j < entity->m_actions.m_size; ++j) {
-            if (entity->m_actions.m_data[j] == 0) {
-                slot = j;
-                break;
-            }
-        }
-        if (slot >= 0) {
-            entity->m_actions.m_data[slot] = action;
-        } else {
-            if (entity->m_actions.m_size == (entity->m_actions.m_capacityAndFlags & HK_ARRAY_FLAG_MASK))
-                hkArrayUtil::_reserveMore(&entity->m_actions, 4);
-            entity->m_actions.m_data[entity->m_actions.m_size] = action;
-            entity->m_actions.m_size = entity->m_actions.m_size + 1;
-        }
-
-        if (island->m_storageIndex != 0xffff) {
-            if (sharedIslandEntity == 0) {
-                sharedIslandEntity = entity;
+        if (island->m_storageIndex != 0xffff)
+        {
+            if (first == 0)
+            {
+                first = entities.m_data[i];
                 island->addAction(action);
-            } else if (sharedIslandEntity->m_simulationIsland != entity->m_simulationIsland) {
-                FUN_010a1170(this, sharedIslandEntity, entity);
+            }
+            else if (first->m_simulationIsland != entities.m_data[i]->m_simulationIsland)
+            {
+                FUN_010a1170(this, first, entities.m_data[i]);
             }
         }
     }
-    if (sharedIslandEntity == 0) {
-        // No entity took the island path: fall back to the first referenced entity's island.
-        hkEntity* first = (hkEntity*)((void**)arr.m_data)[0];
-        first->m_simulationIsland->addAction(action);
-    }
+    if (first == 0)
+        entities.m_data[0]->m_simulationIsland->addAction(action);
 
-    m_lockCount = m_lockCount - 1;
-    if (m_lockCount == 0 && m_pendingOperationsCount != 0 && m_blockExecutingPendingOperations == 0)
-        executePendingOperations();
+    Unlock(*this);
     hkWorldCallbackUtil::fireActionAdded(this, action);
-    hkStackInlineFree(arr.m_data, arr.m_caps, 4);
     return action;
 }
 
