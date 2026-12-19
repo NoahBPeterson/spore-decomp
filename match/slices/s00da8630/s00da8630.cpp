@@ -218,8 +218,134 @@ float10 f00da9390(int self, int a2)
     return (float10)0;
 }
 
+// ---------------------------------------------------------------------------
+// 0x00da94c0: the same code as 0x00da94c0, for the type used here.
+// ---------------------------------------------------------------------------
+inline void* operator new(unsigned int, void* p) { return p; }
+namespace port_00da94c0 {
+extern "C" void* __cdecl memset(void*, int, unsigned);
+inline void* __cdecl operator new(unsigned, void* p) { return p; }
+struct Citizen;
+struct Tool {
+    virtual void v00();
+    virtual void v04();
+    virtual void v08();
+    virtual void v0c();
+    virtual void v10();
+    virtual void v14();
+    virtual void v18();
+    virtual void v1c();
+    virtual void v20();
+    virtual void v24();
+    virtual void v28();
+    virtual void v2c();
+    virtual void v30();
+    virtual void v34();
+    virtual void v38();
+    virtual void v3c();
+    virtual void v40();
+    virtual void v44();
+    virtual void v48();
+    virtual void v4c();
+    virtual void v50();
+    virtual void v54();
+    virtual int GetRole();          // +0x58
+};
+struct CitizenVector {
+    Citizen** mpBegin;
+    Citizen** mpEnd;
+    unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
+};
+struct Tribe {
+    virtual void v00();
+    virtual void v04();
+    virtual void v08();
+    virtual void v0c();
+    virtual void v10();
+    virtual void v14();
+    virtual void v18();
+    virtual void v1c();
+    virtual void v20();
+    virtual void v24();
+    virtual void v28();
+    virtual void v2c();
+    virtual void v30();
+    virtual void v34();
+    virtual void v38();
+    virtual void v3c();
+    virtual void v40();
+    virtual void v44();
+    virtual void v48();
+    virtual void v4c();
+    virtual void v50();
+    virtual void v54();
+    virtual void v58();
+    virtual void v5c();
+    virtual void v60();
+    virtual void v64();
+    virtual void v68();
+    virtual void v6c();
+    virtual void v70();
+    virtual void v74();
+    virtual void v78();
+    virtual void v7c();
+    virtual void v80();
+    virtual void v84();
+    virtual void v88();
+    virtual void v8c();
+    virtual CitizenVector& GetMembers();                            // +0x90
+    char mData4[0x54c];
+    int  mnArchetype;               // +0x550
+    Tool* FindTool(int nRole);      // 0x00c8f6e0
+    Tool* FindPlace(int nRole);     // 0x00c96150
+};
+struct Citizen {
+    Tribe* GetTribe();              // 0x00c22f50
+    int    GetRole();               // 0x00c22dc0
+};
+struct RoleTable {
+    char  mData0[0x54];
+    float mfShare[10];              // +0x54
+};
+RoleTable* __cdecl GetRoleTable(int nArchetype);                    // 0x00c8ea70
+struct ActionData {
+    int   mData0[2];
+    Tool* mpTool;                   // +0x08
+    ActionData();                   // 0x00d997e0
+};
+
 // @ 0x00da94c0
-void f00da94c0(int self)
+float __cdecl ScoreMissingRole(Citizen* pCitizen, int, int, int nFlags, ActionData* pData, bool* pbReady)
 {
-    (void)self;
+    if (!(nFlags & 0x21)) {
+        Tribe* const pTribe = pCitizen->GetTribe();
+        int nCounts[14];
+        memset(nCounts, 0, sizeof(nCounts));
+        CitizenVector& members = pTribe->GetMembers();
+        for (Citizen** it = members.mpBegin, **itEnd = members.mpEnd; it != itEnd; ++it)
+            ++nCounts[(*it)->GetRole()];
+        --nCounts[pCitizen->GetRole()];
+        Tool* pFound = 0;
+        if (pTribe->mnArchetype) {
+            RoleTable* const pTable = GetRoleTable(pTribe->mnArchetype);
+            const float fScale = 1.0f / members.size();
+            for (unsigned nRole = 1; nRole <= 9; ++nRole) {
+                if (pTable->mfShare[nRole] > nCounts[nRole] * fScale) {
+                    pFound = pTribe->FindTool(nRole);
+                    if (!pFound)
+                        pFound = pTribe->FindPlace(nRole);
+                    if (pFound)
+                        break;
+                }
+            }
+            if (pFound && pFound->GetRole() != pCitizen->GetRole()) {
+                new (pData) ActionData();
+                pData->mpTool = pFound;
+                *pbReady = true;
+                return 1.0f;
+            }
+        }
+    }
+    return 0.0f;
 }
+}  // namespace port_00da94c0
