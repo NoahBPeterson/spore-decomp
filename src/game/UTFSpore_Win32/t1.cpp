@@ -1139,36 +1139,20 @@ extern "C" int tsi_T1GetArray_2(T1Class* t, const char* name, int maxcount, int*
 // @ 0x008b85e0
 extern "C" int tsi_T1GetFixedArray(T1Class* t, const char* name, int maxcount, int* out)
 {
-    char* s = tsi_T1Find(t, name, t->off, t->limit);
-    if (s == 0)
-        return 0;
-    int i = 0;
-    while (*s != '[' && i < 0x20) {
-        ++s;
-        ++i;
-    }
-    ++s;
-    int n = 0;
-    if (maxcount > 0) {
-        char c = *s;
-        for (;;) {
-            while (c == ' ' && i < 0x200) {
-                ++s;
-                ++i;
-                c = *s;
-            }
+    int i, n = 0;
+    char* s = tsi_T1Find(t, name, 0, t->limit);
+    if (s != 0) {
+        for (i = 0; *s != '[' && i < 0x20; i++)
+            s++;
+        s++;
+        for (n = 0; n < maxcount;) {
+            for (; *s == ' ' && i < 0x200; i++)
+                s++;
             if (*s == ']')
-                return n;
-            out[n] = ATOFixed(reinterpret_cast<const uint8*>(s), 0);
-            c = *s;
-            ++n;
-            while (c != ' ' && i < 0x200) {
-                c = s[1];
-                ++s;
-                ++i;
-            }
-            if (n >= maxcount)
-                return n;
+                break;
+            out[n++] = ATOFixed(reinterpret_cast<const uint8*>(s), 0);
+            for (; *s != ' ' && i < 0x200; i++)
+                s++;
         }
     }
     return n;
