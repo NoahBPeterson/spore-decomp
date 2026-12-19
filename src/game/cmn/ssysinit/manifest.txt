@@ -1,1 +1,2 @@
 # source  symbol  va  flags
+../src/game/cmn/ssysinit.cpp  ?F_0113ee40@@YAHPAI@Z  0113ee40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

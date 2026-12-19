@@ -86,33 +86,40 @@ int F_0113eda0(unsigned* out)
     return (int)r;
 }
 
+struct Counts_0113ee40 {
+    int mnField00;
+    unsigned short mnField04;
+    unsigned char mnTracks;          // +0x06
+    unsigned char mnField07;
+    unsigned short mnField08;
+    unsigned char mnStreams;         // +0x0a
+    unsigned char mnField0b;
+    int mnField0c;
+};
+struct Options_0113ee40 {
+    Counts_0113ee40 mCounts;
+    int mnField10;
+    int mnField14;
+};
+extern Options_0113ee40 gOptions_0113ee40;         // 0x016e7bf4
+extern Counts_0113ee40 gActiveCounts_0113ee40;     // 0x016e7c0c
+extern unsigned char gMaxTracks_0113ee40;   // 0x016e7bf0
+extern short gTracks_0113ee40;              // 0x016e7c20
+extern float gVolumeScale_0113ee40;         // 0x016e6264
 // @ 0x0113ee40
 int F_0113ee40(unsigned* p)
 {
-    A32(0x16e7bf4) = p[1];
-    A32(0x16e7bf8) = p[2];
-    A32(0x16e7bfc) = p[3];
-    A32(0x16e7c00) = p[4];
-    A32(0x16e7c04) = p[5];
-    A32(0x16e7c08) = p[6];
-    unsigned ecx = p[3];
-    if ((unsigned char)(ecx >> 16) > 0x20) {
-        A8(0x16e7bfe) = 0x20;
-    }
-    unsigned edx = p[2];
-    unsigned char al = A8(0x16e7bf0);
-    if ((unsigned char)(edx >> 16) > al) {
-        A8(0x16e7bfa) = al;
-    }
-    unsigned short ax = A8(0x16e7bfa);
-    A16(0x16e7c20) = ax;
-    if (ax > 0xff) A16(0x16e7c20) = 0xff;
+    gOptions_0113ee40 = *(const Options_0113ee40*)(p + 1);
+    if (gOptions_0113ee40.mCounts.mnStreams > 0x20)
+        gOptions_0113ee40.mCounts.mnStreams = 0x20;
+    if (gOptions_0113ee40.mCounts.mnTracks > gMaxTracks_0113ee40)
+        gOptions_0113ee40.mCounts.mnTracks = gMaxTracks_0113ee40;
+    gTracks_0113ee40 = gOptions_0113ee40.mCounts.mnTracks;
+    if (gTracks_0113ee40 > 0xff)
+        gTracks_0113ee40 = 0xff;
     F_01140780();
-    A32(0x16e7c0c) = A32(0x16e7bf4);
-    A32(0x16e7c18) = A32(0x16e7c00);
-    Af(0x16e6264) = 10.0f;
-    A32(0x16e7c10) = A32(0x16e7bf8);
-    A32(0x16e7c14) = A32(0x16e7bfc);
+    gVolumeScale_0113ee40 = 10.0f;
+    gActiveCounts_0113ee40 = gOptions_0113ee40.mCounts;
     return 0;
 }
 

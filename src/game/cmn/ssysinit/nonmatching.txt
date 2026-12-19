@@ -1,5 +1,4 @@
 # va  diff-bytes  reason (complete behaviourally-equivalent source, not byte-exact)
 0113ec90 172 other: W4 12-15: retail is hand-written assembly: an ebp frame that saves eax/ebx/edx around the body and restores them, x87 `fld qword [esp]` of a pushed 0:0 pair with fst qword stores for the 8-byte-aligned path, and integer stores otherwise. Needs inline asm; skip
-0113ee40 77 SND global-state apply complete. flags /vc71 /O2 /MD /Gy /TP /arch:SSE; equiv PASS (257 valid, 95.5% coverage)
 0113ef90  131  SNDSYSI_chanpubinit complete. flags /vc71 /O2 /MD /Gy /TP /arch:SSE; equiv WEAK (398 valid, 56.6% coverage)
 0113f060  188  SNDSYSI_init complete. flags /vc71 /O2 /MD /Gy /TP /arch:SSE; equiv UNSUPPORTED (callee imports GetVersionExA, no handler)
