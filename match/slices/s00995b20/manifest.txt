@@ -4,3 +4,4 @@ slices/s00995b20/s00995b20.cpp  ?clear@StarDeque@@QAEXXZ  00996460  /O2 /MD /Gy 
 slices/s00995b20/s00995b20.cpp  ??YJobIter@@QAEAAU0@H@Z  009964c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s00995b20/s00995b20.cpp  ??1cXHTMLFrameSet@@QAE@XZ  009968a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s00995b20/s00995b20.cpp  ?FUN_00996a80@cXHTMLFrameSet@@QAEPAXE@Z  00996a80  /O2 /MD /Gy /TP /arch:SSE /fp:fast
+slices/s00995b20/s00995b20.cpp  ?push_back@JobQueue@port_009968f0@@QAEXABUJob@2@@Z  009968f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
