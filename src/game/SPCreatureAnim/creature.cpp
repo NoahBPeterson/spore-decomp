@@ -7647,6 +7647,84 @@ void CreatureStaticData::CollectFlagged()
     }
 }
 
+template <typename T> struct ElementVector_009c1dc0 {
+    T* mpBegin;
+    T* mpEnd;
+    T* mpCapacity;
+    static T* CopyElements(T* first, T* last, T* result)
+    {
+        for (; first != last; ++result, ++first)
+            *result = *first;
+        return result;
+    }
+    static void DestroyElements(T* first, T* last)
+    {
+        for (; first < last; ++first) {
+        }
+    }
+    unsigned int size() const { return (unsigned int)(mpEnd - mpBegin); }
+    T& operator[](unsigned int index) { return *(mpBegin + index); }
+    __forceinline T* erase(T* first, T* last)
+    {
+        T* const position = CopyElements(last, mpEnd, first);
+        DestroyElements(position, mpEnd);
+        mpEnd -= (last - first);
+        return first;
+    }
+    void clear() { erase(mpBegin, mpEnd); }
+};
+template <typename T, void (*COPY)(void*, void*, void*)> struct CopiedVector_009c1dc0 {
+    T* mpBegin;
+    T* mpEnd;
+    T* mpCapacity;
+    __forceinline T* erase(T* first, T* last)
+    {
+        COPY(last, mpEnd, first);
+        mpEnd -= (last - first);
+        return first;
+    }
+    void clear() { erase(mpBegin, mpEnd); }
+};
+struct BodyRecord_009c1dc0 {
+    char mData[0x468];
+};
+struct TransformRecord_009c1dc0 {
+    char mData[0x3c];
+};
+struct Colour_009c1dc0 {
+    float r;
+    float g;
+    float b;
+    Colour_009c1dc0(float red, float green, float blue) : r(red), g(green), b(blue) {}
+};
+static __forceinline void SetColour_009c1dc0(Rgb3& colour, float r, float g, float b)
+{
+    colour.x1 = r;
+    colour.x2 = g;
+    colour.x3 = b;
+}
+static __forceinline void SetGrey_009c1dc0(Rgb3& colour, const float& value)
+{
+    colour.x1 = value;
+    colour.x2 = value;
+    colour.x3 = value;
+}
+static __forceinline void ResetColours_009c1dc0(Rgb3* colours)
+{
+    for (int i = 0; i < 3; ++i)
+        SetColour_009c1dc0(colours[i], 1.0f, 1.0f, 1.0f);
+}
+struct ColourPair_009c1dc0 {
+    float r;
+    float g;
+    float b;
+    __forceinline void operator=(float value)
+    {
+        r = value;
+        g = value;
+        b = value;
+    }
+};
 // @ 0x009c1dc0
 void CreatureStaticData::Clear(int)
 {
@@ -7663,34 +7741,22 @@ void CreatureStaticData::Clear(int)
     // count.  The original spells this `mpEnd -= (mpEnd - mpBegin)` in element
     // units, so any partial trailing element (impossible for a well formed
     // vector) would survive the rewind.
-    FUN_009b4310(Bodies.end, Bodies.end, Bodies.begin);
-    Bodies.end -= Bodies.end - Bodies.begin;
+    ((CopiedVector_009c1dc0<BodyRecord_009c1dc0, FUN_009b4310>&)Bodies).clear();
 
     mMaxStraightLegLength_Scalable = -1;
     mGear = -1;
     num_bones_with_mesh_parts = -1;
+    ResetColours_009c1dc0(skin_colors);
 
-    skin_colors[0].x1 = 1.0f;
-    skin_colors[1].x1 = 1.0f;
-    skin_colors[0].x2 = 1.0f;
-    skin_colors[0].x3 = 1.0f;
-    skin_colors[1].x2 = 1.0f;
-    skin_colors[1].x3 = 1.0f;
-    skin_colors[2].x1 = 1.0f;
-    skin_colors[2].x2 = 1.0f;
-    skin_colors[2].x3 = 1.0f;
 
     // inv_bone_rest_xforms: same destroy + whole-element rewind
-    FUN_009b43f0(inv_bone_rest_xforms.end, inv_bone_rest_xforms.end,
-                 inv_bone_rest_xforms.begin);
-    inv_bone_rest_xforms.end -= inv_bone_rest_xforms.end -
-                                inv_bone_rest_xforms.begin;
+    ((CopiedVector_009c1dc0<TransformRecord_009c1dc0, FUN_009b43f0>&)inv_bone_rest_xforms).clear();
 
     f3c8 = 0;
 
     // pending: the original copies the 8-byte records backwards over themselves
     // and then rewinds mpEnd onto mpBegin by the same (dead) element count
-    pending.end -= pending.end - pending.begin;
+    ((ElementVector_009c1dc0<PendingRec>&)pending).clear();
 
     f374 = 0.0f;
     f350 = 0;
