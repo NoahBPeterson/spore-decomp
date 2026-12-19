@@ -837,38 +837,6 @@ void __declspec(noinline) ValidateHerdLocationsForTribe(cNpcTribeController* pTr
 }
 
 // ===========================================================================
-// @ 0x00cc5a70
-// ===========================================================================
-cNpcTribeController::cNpcTribeController()
-{
-    gNpcTribeSingleton = this;
-
-    mStatusString.mpCapacity = gEmptyString16 + 1;
-    mStatusString.mpBegin = gEmptyString16;
-    mStatusString.mpEnd = gEmptyString16;
-
-    mBabyGrowthTimers.mpNodeLeft = 0;
-    mBabyGrowthTimers.mpNodeRight = 0;
-    mBabyGrowthTimers.mpNodeParent = 0;
-    mBabyGrowthTimers.mpNodeLeft = (cTreeNode*)&mBabyGrowthTimers.mpNodeLeft;
-    mBabyGrowthTimers.mpNodeRight = (cTreeNode*)&mBabyGrowthTimers.mpNodeLeft;
-    mBabyGrowthTimers.mpNodeParent = 0;
-    mBabyGrowthTimers.mColor = 0;
-    mBabyGrowthTimers.mnSize = 0;
-
-    mHerdPoints.mpBegin = (cVector3*)mHerdInline;
-    mHerdPoints.mpEnd = (cVector3*)mHerdInline;
-    mHerdPoints.mpCapacity = (cVector3*)(mHerdInline + 0x3c);
-    mField90 = 0;
-
-    mResourceObjects.mpBegin = (void**)mResourceInline;
-    mResourceObjects.mpEnd = (void**)mResourceInline;
-    mResourceObjects.mpCapacity = (void**)&mFieldFC;
-    mFieldE4 = 0;
-    mFieldFC = 0;
-}
-
-// ===========================================================================
 // @ 0x00cc5b50
 // ===========================================================================
 void __declspec(noinline) cNpcTribeController::Reset()
@@ -1054,3 +1022,93 @@ void __declspec(noinline) ValidateAllTribes()
     for (uint32_t i = 0; i < nCount; ++i)
         ValidateHerdLocationsForTribe((cNpcTribeController*)pBegin[i]);
 }
+
+// ---------------------------------------------------------------------------
+// 0x00cc5a70: the same code as 0x00cc5a70, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00cc5a70 {
+struct Timer {
+    int     mnData0[2];
+    __int64 mnStart;                // +0x08
+    int     mnData10[4];
+    Timer();                        // 0x00b63890
+};
+extern wchar_t gEmptyString[];                                      // 0x01667bac
+// eastl::basic_string<wchar_t>
+struct String {
+    wchar_t* mpBegin;
+    wchar_t* mpEnd;
+    wchar_t* mpCapacity;
+    int      mnAllocator;
+    String() : mpBegin(gEmptyString), mpEnd(gEmptyString), mpCapacity(gEmptyString + 1) {}
+};
+struct TreeNodeBase {
+    TreeNodeBase* mpNodeRight;
+    TreeNodeBase* mpNodeLeft;
+    TreeNodeBase* mpNodeParent;
+    char          mColor;
+};
+// eastl::rbtree
+struct Tree {
+    int          mCompare;
+    TreeNodeBase mAnchor;           // +0x04
+    unsigned     mnSize;            // +0x14
+    int          mnAllocator;
+    Tree() : mAnchor()
+    {
+        mAnchor.mpNodeRight = &mAnchor;
+        mAnchor.mpNodeLeft = &mAnchor;
+        mAnchor.mpNodeParent = 0;
+        mAnchor.mColor = 0;
+        mnSize = 0;
+    }
+};
+// eastl::fixed_vector
+template <int kCount>
+struct FixedVector {
+    int* mpBegin;
+    int* mpEnd;
+    int* mpCapacity;
+    int  mnAllocator[2];
+    int  mnHeader;                  // +0x14
+    int  mBuffer[kCount];           // +0x18
+    FixedVector() : mnHeader(0) { mpBegin = mBuffer; mpEnd = mpBegin; mpCapacity = mpBegin + kCount; }
+};
+struct IController {
+    virtual void v00();
+    int mnData4;
+};
+struct IListener {
+    virtual void v00();
+    int mnDatac;
+};
+struct Controller : IController, IListener {
+    Controller();                   // 0x00b5b6c0
+};
+void __cdecl Register(Controller* pController);                     // 0x00b5b6f0
+extern Controller* gpTribeController;                               // 0x0169b054
+struct TribeControllerBase : Controller {
+    TribeControllerBase()
+    {
+        gpTribeController = this;
+        Register(this);
+    }
+    virtual void v00();
+};
+struct TribeController : TribeControllerBase {
+    Timer           mFirstTimer;    // +0x10
+    Timer           mSecondTimer;   // +0x30
+    String          mName;          // +0x50
+    Tree            mTribes;        // +0x60
+    FixedVector<15> mFirst;         // +0x7c
+    FixedVector<5>  mSecond;        // +0xd0
+    int             mnDatafc;
+    TribeController();
+    virtual void v00();
+};
+
+// @ 0x00cc5a70
+TribeController::TribeController() : mnDatafc(0)
+{
+}
+}  // namespace port_00cc5a70
