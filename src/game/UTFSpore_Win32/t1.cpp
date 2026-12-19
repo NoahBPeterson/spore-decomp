@@ -1166,7 +1166,7 @@ extern "C" void GetT1FontMatrix(T1Class* t)
     t->m208 = 0;
     t->m20c = 0;
     int i = 0;
-    char* s = tsi_T1Find(t, "/FontMatrix ", t->off, t->limit);
+    char* s = tsi_T1Find(t, "/FontMatrix ", 0, t->limit);
     if (s == 0)
         return;
     while (*s != '[' && i < 0x100) {
