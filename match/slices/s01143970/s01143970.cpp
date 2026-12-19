@@ -51,23 +51,28 @@ struct DstBuffer {
 };
 
 // Advance to the next descriptor when the current chunk is exhausted.
+static __forceinline SampleChunk* NextChunk(UnpackState* st)
+{
+    SampleChunk* const chunk = &((SampleChunk*)((uint8_t*)st + st->mChunkOffset))[st->mChunkIndex];
+    if (chunk->size == 0)
+        return 0;
+    ++*(volatile uint8_t*)&st->mChunkIndex;
+    const uint8_t index = *(volatile uint8_t*)&st->mChunkIndex;
+    if (index >= st->mChunkCount)
+        st->mChunkIndex = 0;
+    return chunk;
+}
+
 static __forceinline uint8_t* BeginChunk(UnpackState* st)
 {
     if (st->mRemain <= 0) {
-        SampleChunk* c = (SampleChunk*)((uint8_t*)st + st->mChunkOffset + st->mChunkIndex * 0x14);
-        if (c->size == 0) {
-            c = 0;
-        } else {
-            st->mChunkIndex++;
-            if (st->mChunkCount <= st->mChunkIndex)
-                st->mChunkIndex = 0;
-        }
-        if (c->flag == 0) {
+        const SampleChunk* const chunk = NextChunk(st);
+        if (!chunk->flag) {
             st->mData = 0;
             st->mRemain = 0;
         }
-        st->mData = c->pData;
-        st->mRemain = c->size;
+        st->mData = chunk->pData;
+        st->mRemain = chunk->size;
     }
     return st->mData;
 }
@@ -115,18 +120,17 @@ void Unpack24BE(UnpackState* st, DstBuffer* buf, int n)
 // @ 0x01143d10
 int Unpack16(UnpackState* st, DstBuffer* buf, int n)
 {
-    uint8_t* base = BeginChunk(st);
-    int16_t* src = (int16_t*)base;
-    int field = st->mChannels;
-    for (int ch = 0; ch < field; ch++) {
-        float* out = (float*)((uint8_t*)buf->mData + buf->mStride * ch * 4);
-        int16_t* s = src;
+    const int16_t* src = (const int16_t*)BeginChunk(st);
+    const uint32_t channels = st->mChannels;
+    for (uint32_t ch = 0; ch < channels; ch++) {
+        const int16_t* s = src + ch;
+        float* const out = buf->mData + buf->mStride * ch;
         for (int i = 0; i < n; i++) {
-            out[i] = (float)(int)s[i * field] * 3.0518509447574615e-05f;
+            out[i] = (float)*s * 3.0518509447574615e-05f;
+            s += channels;
         }
-        src += 1;
     }
-    st->mData = (uint8_t*)((int16_t*)st->mData + field * n);
+    st->mData += channels * n * sizeof(int16_t);
     st->mRemain -= n;
     return n;
 }
