@@ -1,1 +1,2 @@
 # source  symbol  va  flags   (proved equivalent, not byte-exact: tools/contrib/prove.py)
+slices/s011e2b30/s011e2b30.cpp  ?Serialize@RefixContextImpl@arena@core@rw@@QAEXPAUArenaDictEntry@234@@Z  011e2e40  /vc71 /O2 /MD /Gy /TP

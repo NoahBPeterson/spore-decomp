@@ -214,6 +214,13 @@ struct RefixContextImpl
 
     RefixContextImpl();
     ArenaIterator* Iterator();
+    void Write(const void* pData, unsigned int nSize, unsigned int nDelta)
+    {
+        if (mpWriteCB != 0)
+            mpWriteCB(pData, nSize, nDelta);
+        else
+            mpWriteCBWithData(pData, nSize, nDelta, mpWriteCBData);
+    }
     void Init(SizeAndAlignment* pDescriptors);                       // 0x011e2d50
     void Serialize(ArenaDictEntry* pEntry);                          // 0x011e2e40
 };
@@ -425,9 +432,9 @@ extern UnfixRefixAtoms gDefaultRuntimeUnfixRefixAtoms;      // 0x015d034c
 extern char gIteratorHelper015d0348;                        // 0x015d0348
 
 // --------------------------------------------------------------- RefixContextImpl
-ArenaIterator* RefixContextImpl::Iterator()
+__forceinline ArenaIterator* RefixContextImpl::Iterator()
 {
-    return (ArenaIterator*)((char*)this - 0x0c);
+    return this != 0 ? (ArenaIterator*)((char*)this - 0x0c) : 0;
 }
 
 // @ 0x011e2cd0  rw::core::arena::RefixContextImpl::RefixContextImpl
@@ -781,58 +788,74 @@ unsigned int Arena::FixupNext(ArenaIterator* pIterator)
 }
 
 // --------------------------------------------------------------- RefixContextImpl::Serialize
+__forceinline unsigned int AlignOffset(unsigned int nOffset, unsigned int nAlign)
+{
+    if (nAlign > 1)
+    {
+        --nAlign;
+        nOffset = (nOffset + nAlign) & ~nAlign;
+    }
+    return nOffset;
+}
+
+// Ids 0x10030..0x1003f name blocks that go to a separate base resource instead of the main stream.
+__forceinline bool IsBaseResourceType(unsigned int nTypeId)
+{
+    return nTypeId >= 0x10030 && nTypeId <= 0x1003f;
+}
+
+__forceinline unsigned int BaseResourceIndex(unsigned int nTypeId)
+{
+    return !IsBaseResourceType(nTypeId) ? 0 : nTypeId - 0x1002f;
+}
+
 // @ 0x011e2e40  rw::core::arena::RefixContextImpl::Serialize
 void RefixContextImpl::Serialize(ArenaDictEntry* pEntry)
 {
     ArenaIterator* pIterator = Iterator();
-
     unsigned int nTypeIndex = 0;
-    for (;;)
-    {
-        ArenaSectionTypes* pTypes = pIterator->mpArena->mpSections->Types();
-        if (pTypes->mpTypes[nTypeIndex]->mnTypeId == pEntry->mnTypeId)
-            break;
+    while (Iterator()->mpArena->mpSections->Types()->mpTypes[nTypeIndex]->mnTypeId != pEntry->mnTypeId)
         ++nTypeIndex;
-    }
+    ArenaTypeRecord* pType = Iterator()->mpArena->mpSections->Types()->mpTypes[nTypeIndex];
+    pEntry->mnTypeId = pType->mnTypeId;
 
-    ArenaTypeRecord* pType = pIterator->mpArena->mpSections->Types()->mpTypes[nTypeIndex];
-    unsigned int nTypeId = pType->mnTypeId;
-    pEntry->mnTypeId = nTypeId;
-
-    if (nTypeId >= 0x10030 && nTypeId <= 0x1003f)
+    if (!IsBaseResourceType(pEntry->mnTypeId))
     {
-        unsigned int nIndex = nTypeId - 0x1002f;
-        unsigned int nSize = m_sizes[nIndex].mnBase;
-        char* pBase = (char*)mpBaseResources[nIndex] + nSize;
-        char* pAligned = pBase;
-        if (pEntry->mnAlign > 1)
-            pAligned = (char*)(((unsigned int)pBase + pEntry->mnAlign - 1)
-                               & ~(pEntry->mnAlign - 1));
-        memcpy(pAligned, pEntry->mpBase, pEntry->mnSize);
-        m_sizes[nIndex].mnBase = (unsigned int)pAligned + nSize
-                                 + (pEntry->mnSize - (unsigned int)pBase);
-        return;
+        unsigned int nNewOffset = AlignOffset(pIterator->mnOffset, pEntry->mnAlign);
+        pEntry->mpReloc = (void*)nNewOffset;
+        const unsigned int nDelta = nNewOffset - pIterator->mnOffset;
+        pIterator->mnOffset = nNewOffset;
+        pIterator->mResourceDescriptor[0] = SizeAndAlignment((unsigned int)pEntry->mpReloc, pIterator->mResourceDescriptor[0].mnAlignment);
+        void* pData = pEntry->mpBase;
+
+        Write(pData, pEntry->mnSize, nDelta);
+
+        const unsigned int nWritten = pEntry->mnSize;
+        pIterator->mnOffset += nWritten;
+        pIterator->AccumulateSize(nWritten);
+
+        mpBaseObjectPtr = pData;
+        pType->mpRefixCB(pData, pEntry->mpReloc, pIterator);
     }
-
-    unsigned int nNewOffset = pIterator->mnOffset;
-    if (pEntry->mnAlign > 1)
-        nNewOffset = (nNewOffset + pEntry->mnAlign - 1) & ~(pEntry->mnAlign - 1);
-    pEntry->mpReloc = (void*)nNewOffset;
-    unsigned int nOldOffset = pIterator->mnOffset;
-    pIterator->mnOffset = nNewOffset;
-    pIterator->mResourceDescriptor[0].mnBase = (unsigned int)pEntry->mpReloc;
-    unsigned int nDelta = nNewOffset - nOldOffset;
-
-    if (mpWriteCB != 0)
-        mpWriteCB(pEntry->mpBase, pEntry->mnSize, nDelta);
     else
-        mpWriteCBWithData(pEntry->mpBase, pEntry->mnSize, nDelta, mpWriteCBData);
-
-    pIterator->mnOffset += pEntry->mnSize;
-    pIterator->AccumulateSize(pEntry->mnSize);
-
-    mpBaseObjectPtr = pEntry->mpBase;
-    pType->mpRefixCB(pEntry->mpBase, pEntry->mpReloc, pIterator);
+    {
+        unsigned int nIndex = BaseResourceIndex(pEntry->mnTypeId);
+        unsigned int nUsed = m_sizes.m_slots[nIndex].mnBase;
+        unsigned int nBase = (unsigned int)mpBaseResources.m_slots[nIndex] + nUsed;
+        unsigned int nAligned;
+        unsigned int nAlign = pEntry->mnAlign;
+        if (nAlign <= 1)
+            nAligned = nBase;
+        else
+        {
+            --nAlign;
+            nAligned = (nAlign + nBase) & ~nAlign;
+        }
+        unsigned int nPad = nAligned - nBase;
+        if (pEntry->mnSize > 0)
+            memcpy((void*)nAligned, pEntry->mpBase, pEntry->mnSize);
+        m_sizes.m_slots[nTypeIndex].mnBase = pEntry->mnSize + nPad + nUsed;
+    }
 }
 
 // --------------------------------------------------------------- arena::Arena::GetResourceDescriptor
