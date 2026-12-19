@@ -11,3 +11,4 @@
 ../src/game/SPTerrain/SPTerrainBrushDescription.cpp  ??4cTerrainBrushDescription@@QAEAAU0@ABU0@@Z  00f4a5d0  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainBrushDescription.cpp  ?Execute@cBrushCondRangeCommand@@UAEXPAVcArguments@ArgScript@EA@@@Z  00f49b30  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainBrushDescription.cpp  ?Execute@cBrushFloatsCommand@@UAEXPAVcArguments@ArgScript@EA@@@Z  00f4a130  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
+../src/game/SPTerrain/SPTerrainBrushDescription.cpp  ??0BrushDescription_00f49040@@QAE@XZ  00f49040  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

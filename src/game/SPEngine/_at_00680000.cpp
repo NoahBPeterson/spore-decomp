@@ -2501,38 +2501,57 @@ Obj1700_s0068_1f10* Map2::operator[](const int* key) {
     return (Obj1700_s0068_1f10*)itLowerBound.mpNode->val;
 }
 
+struct AtomicCount_00683e90 {
+    long mValue;
+    AtomicCount_00683e90() { _InterlockedExchange(&mValue, 0); }
+};
+struct PropertyBase_00683e90 {
+    AtomicCount_00683e90 mRefCount;   // +0x04
+    int m08;
+    int m0c;
+    int m10;
+    int m14;
+    PropertyBase_00683e90() : m08(0), m0c(0), m10(0), m14(0) {}
+    virtual void Slot0();
+};
+struct PropertyAnchor_00683e90 {
+    PropertyAnchor_00683e90* mpRight;
+    PropertyAnchor_00683e90* mpLeft;
+    PropertyAnchor_00683e90* mpParent;
+    char mColor;
+};
+struct PropertyMap_00683e90 {
+    int mCompare;
+    PropertyAnchor_00683e90 mAnchor;   // +0x04
+    int mnSize;                          // +0x14
+    int mAllocator;                      // +0x18
+    PropertyMap_00683e90() : mAnchor(), mnSize(0) { Reset(); }
+    void Reset()
+    {
+        mAnchor.mpRight = &mAnchor;
+        mAnchor.mpLeft = &mAnchor;
+        mAnchor.mpParent = 0;
+        mAnchor.mColor = 0;
+        mnSize = 0;
+    }
+};
+struct PropertyVector_00683e90 {
+    void* mpBegin;
+    void* mpEnd;
+    void* mpCapacity;
+    PropertyVector_00683e90() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+};
+struct cPropertyList_00683e90 : PropertyBase_00683e90 {
+    PropertyMap_00683e90 m18;   // +0x18
+    PropertyMap_00683e90 m34;   // +0x34
+    PropertyMap_00683e90 m50;   // +0x50
+    PropertyVector_00683e90 m6c;   // +0x6c
+    cPropertyList_00683e90();
+    virtual void Slot0();
+};
 // @ 0x00683e90
-cPropertyList::cPropertyList()
+cPropertyList_00683e90::cPropertyList_00683e90()
 {
-    mpVtbl = (void*)0x13ebcdc;          // PropBaseA22 vtable (provisional)
-    _InterlockedExchange((volatile long*)&mRef, 0);
-    f08 = 0; f0c = 0; f10 = 0; f14 = 0;
-    mpVtbl = (void*)0x1402ce8;          // cPropertyList vtable
-    *(uint32_t*)&mHead1c.mpPrev = 0;    // +0x20
-    f24 = 0;
-    *(uint32_t*)&f28 = 0;               // +0x28 (dword)
-    f24 = 0;
-    f28 = 0;                            // +0x28 (byte)
-    f2c = 0;
-    mHead1c.mpNext = (ListHead*)((char*)this + 0x1c);
-    mHead1c.mpPrev = (ListHead*)((char*)this + 0x1c);
-    mHead38.mpPrev = 0;                 // +0x3c
-    f40 = 0;
-    *(uint32_t*)&f44 = 0;               // +0x44 (dword)
-    mHead38.mpNext = (ListHead*)((char*)this + 0x38);
-    mHead38.mpPrev = (ListHead*)((char*)this + 0x38);
-    f40 = 0;
-    f44 = 0;                            // +0x44 (byte)
-    f48 = 0;
-    mHead54.mpPrev = 0;                 // +0x58
-    f5c = 0;
-    *(uint32_t*)&f60 = 0;               // +0x60 (dword, via head+0xc)
-    mHead54.mpNext = (ListHead*)((char*)this + 0x54);
-    mHead54.mpPrev = (ListHead*)((char*)this + 0x54);
-    f5c = 0;
-    f60 = 0;                            // +0x60 (byte)
-    f64 = 0;
-    f6c = 0; f70 = 0; f74 = 0;
 }
 
 // @ 0x00683f30

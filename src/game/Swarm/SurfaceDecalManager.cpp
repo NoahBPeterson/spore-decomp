@@ -643,48 +643,118 @@ void DecalCellVector::DoInsertValue(DecalCell** pos, DecalCell** value)
   mCap = newBuf + n;
 }
 
+struct IDecalManager_00a80ee0 {
+    virtual ~IDecalManager_00a80ee0();
+};
+struct IDecalModifier_00a80ee0 {
+    int mRefCount;   // +0x08
+    IDecalModifier_00a80ee0() : mRefCount(0) {}
+    virtual ~IDecalModifier_00a80ee0() {}
+};
+struct DecalPolicy_00a80ee0 {
+    float mMaxLoad;
+    float mGrowth;
+    int mNextResize;
+    DecalPolicy_00a80ee0(float load = 1.0f) : mMaxLoad(load), mGrowth(2.0f), mNextResize(0) {}
+};
+struct DecalTable_00a80ee0 {
+    int mPad;
+    void** mBuckets;       // +0x04
+    int mBucketCount;      // +0x08
+    int mElementCount;     // +0x0c
+    DecalPolicy_00a80ee0 mPolicy;   // +0x10
+    DecalTable_00a80ee0() : mBucketCount(0), mElementCount(0), mPolicy() { Reset(); }
+    void Reset()
+    {
+        mBucketCount = 1;
+        mBuckets = (void**)&g_154df28;
+        mElementCount = 0;
+        mPolicy.mNextResize = 0;
+    }
+};
+struct DecalList_00a80ee0 {
+    DecalList_00a80ee0* mNext;
+    DecalList_00a80ee0* mPrev;
+    DecalList_00a80ee0() { mNext = mPrev = this; }
+};
+struct DecalArray_00a80ee0 {
+    void* mBegin;
+    void* mEnd;
+    void* mCapacity;
+    DecalArray_00a80ee0() : mBegin(0), mEnd(0), mCapacity(0) {}
+};
+struct DecalTarget_00a80ee0 {
+    virtual int AddRef();
+    virtual int Release();
+};
+struct DecalRef_00a80ee0 {
+    DecalTarget_00a80ee0* mpObject;
+    DecalRef_00a80ee0(DecalTarget_00a80ee0* p = 0) : mpObject(p)
+    {
+        if (p)
+            p->AddRef();
+    }
+    ~DecalRef_00a80ee0()
+    {
+        if (mpObject)
+            mpObject->Release();
+    }
+};
+struct cSurfaceDecalManager_00a80ee0 : IDecalManager_00a80ee0, IDecalModifier_00a80ee0 {
+    DecalRef_00a80ee0 mC;
+    DecalRef_00a80ee0 mSurface;
+    DecalRef_00a80ee0 mRenderer;
+    int m18;
+    int m1c;
+    int m20;
+    int m24;
+    float m28;
+    float m2c;
+    float m30;
+    float m34;
+    float m38;
+    float m3c;
+    float m40;
+    float m44;
+    float m48;
+    float m4c;
+    int m50;
+    int m54;
+    DecalArray_00a80ee0 m58;
+    int m64;
+    int m68;
+    int m6c;
+    DecalArray_00a80ee0 m70;
+    int m7c;
+    int m80;
+    DecalTable_00a80ee0 mHash;
+    int mA0;
+    DecalList_00a80ee0 mQuadSets;
+    DecalList_00a80ee0 mDecals;
+    cSurfaceDecalManager_00a80ee0();
+    virtual ~cSurfaceDecalManager_00a80ee0();
+};
 // @ 0x00a80ee0
-cSurfaceDecalManager* cSurfaceDecalManager::DerivedCtor()
+cSurfaceDecalManager_00a80ee0::cSurfaceDecalManager_00a80ee0()
+    : mC(0),
+      mSurface(0),
+      mRenderer(0),
+      m18(0),
+      m20(-1),
+      m24(-1),
+      m28(1.0f),
+      m2c(1.0f),
+      m30(0.0f),
+      m34(0.0f),
+      m38(0.0f),
+      m3c(1.0f),
+      m40(0.0f),
+      m44(0.0f),
+      m48(0.0f),
+      m4c(-1e+09f),
+      m50(-1),
+      m54(-1)
 {
-  float one = DAT_01485720;
-  mVtbl4 = &gVtblIEventModifier;
-  m8 = 0;
-  mVtbl0 = &gVtblSurfaceDecalsEx;
-  mVtbl4 = &gVtblSurfaceDecalsEx2;
-  mSurface = 0;
-  mRenderer = 0;
-  m30 = 0.0f;
-  m34 = 0.0f;
-  m38 = 0.0f;
-  m40 = 0.0f;
-  m44 = 0.0f;
-  m48 = 0.0f;
-  m18 = 0;
-  m4c = kNegBillion;
-  m28 = one;
-  m2c = one;
-  m3c = one;
-  m20 = -1;
-  m24 = -1;
-  m50 = -1;
-  m54 = -1;
-  mArray58 = 0;
-  m5c = 0;
-  m60 = 0;
-  mArray70 = 0;
-  m74 = 0;
-  m78 = 0;
-  mHash.mPolicy.mMaxLoad = one;
-  mHash.mPolicy.mGrowth = kFloatTwo;
-  mHash.mElementCount = 0;
-  mHash.mPolicy.mNextResize = 0;
-  mHash.mBucketCount = 1;
-  mHash.mBuckets = reinterpret_cast<HashNode**>(&g_154df28);
-  mQuadSets.mPrev = &mQuadSets;
-  mQuadSets.mNext = &mQuadSets;
-  mDecals.mPrev = &mDecals;
-  mDecals.mNext = &mDecals;
-  return this;
 }
 
 // @ 0x00a80fe0

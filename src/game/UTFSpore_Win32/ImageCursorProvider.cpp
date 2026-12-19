@@ -578,35 +578,67 @@ bool CursorListMarshaller_Read(ReadOwner* self, ReadList* list)
 }
 }  // namespace Cur
 
-// @ 0x0097e1f0
-ImageCursorProvider_s0097_e1f0::~ImageCursorProvider_s0097_e1f0()
-{
-    CursorWindow* p;
-
-    *(void**)this = (void*)0x014433b8;
-    *(void**)((char*)this + 4) = (void*)0x014433a0;
-    p = mpCursorWindow.mpObject;
-    if (p != 0) {
-        mpCursorWindow.mpObject = 0;
-        VCALL0_s0097_e1f0(void, p, 1);
+struct Object_0097e1f0 {
+    virtual ~Object_0097e1f0() {}
+};
+struct Provider_0097e1f0 : Object_0097e1f0 {
+};
+struct Serializable_0097e1f0 : Object_0097e1f0 {
+    int mnRefCount;   // +0x08
+};
+struct IRef_0097e1f0 {
+    virtual void AddRef();
+    virtual void Release();
+};
+struct WindowRef_0097e1f0 {
+    IRef_0097e1f0* mpObject;
+    ~WindowRef_0097e1f0()
+    {
+        if (mpObject)
+            mpObject->Release();
     }
-    p = mpCursorWindow.mpObject;
-    if (p != 0) {
-        VCALL0_s0097_e1f0(void, p, 1);
-    }
-    mCursorMap.DoFreeNodes(mCursorMap.mpBucketArray, mCursorMap.mnBucketCount);
-    mCursorMap.mnElementCount = 0;
-    if (mCursorMap.mnBucketCount > 1 && mCursorMap.mpBucketArray != (HNode_s0097_e1f0**)mCursorMap.mpInlineBuckets) {
-        HNode_s0097_e1f0** buckets = mCursorMap.mpBucketArray;
-        if (buckets >= (HNode_s0097_e1f0**)mCursorMap.mpPoolBegin && buckets < (HNode_s0097_e1f0**)mCursorMap.mpPoolEnd) {
-            *(HNode_s0097_e1f0**)buckets = mCursorMap.mpFreeList;
-            mCursorMap.mpFreeList = (HNode_s0097_e1f0*)buckets;
-        } else {
-            operator delete[](buckets);
+    void reset()
+    {
+        IRef_0097e1f0* const old = mpObject;
+        if (old) {
+            mpObject = 0;
+            old->Release();
         }
     }
-    *(void**)this = (void*)0x013eb938;
-    *(void**)((char*)this + 4) = (void*)0x013eb938;
+};
+struct CursorMap_0097e1f0 : FixedHashTable {
+    void clear()
+    {
+        DoFreeNodes(mpBucketArray, mnBucketCount);
+        mnElementCount = 0;
+    }
+    void FreeBuckets(HNode_s0097_e1f0** buckets, unsigned count)
+    {
+        if (count > 1 && buckets != (HNode_s0097_e1f0**)mpInlineBuckets) {
+            if (buckets >= (HNode_s0097_e1f0**)mpPoolBegin && buckets < (HNode_s0097_e1f0**)mpPoolEnd) {
+                *(HNode_s0097_e1f0**)buckets = mpFreeList;
+                mpFreeList = (HNode_s0097_e1f0*)buckets;
+            } else {
+                operator delete[](buckets);
+            }
+        }
+    }
+    ~CursorMap_0097e1f0()
+    {
+        clear();
+        FreeBuckets(mpBucketArray, mnBucketCount);
+    }
+};
+struct ImageCursorProvider_0097e1f0 : Provider_0097e1f0, Serializable_0097e1f0 {
+    CursorMap_0097e1f0 mCursorMap;   // +0x0c
+    char mMapPad[0x118];   // +0x644
+    WindowRef_0097e1f0 mpCursorWindow;   // +0x75c
+    virtual ~ImageCursorProvider_0097e1f0();
+};
+// @ 0x0097e1f0
+ImageCursorProvider_0097e1f0::~ImageCursorProvider_0097e1f0()
+{
+    mpCursorWindow.reset();
 }
 
 // @ 0x0097e2b0

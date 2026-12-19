@@ -568,17 +568,18 @@ void LockFreeQueue::PushFree(__int64 x)
     }
 }
 
+struct KeyWriter_006afdd0 {
+    static __forceinline void Write(IStream* out, unsigned __int64 key) { EA::IO::WriteUint64(out, (const uint64_t*)&key, 1, 0); }
+};
 // @ 0x006afdd0
 void ResourceCache::StartJob()
 {
-    IStream* st = (IStream*)stream;
-    st->SetSize(0);
-    st->SetPosition(0, EA::IO::kPositionTypeBegin);
+    ((IStream*)stream)->SetSize(0);
+    ((IStream*)stream)->SetPosition(0, EA::IO::kPositionTypeBegin);
     for (AreaListNode* n = list.mpNext; n != &list; n = n->mpNext) {
         __int64* pv = (__int64*)n->mpValue;
-        __int64 v = *pv;
-        EA::IO::WriteUint64(st, (const uint64_t*)&v, 1, 0);
-        ((CacheEntrySerializer*)pv)->serialize(st);
+        KeyWriter_006afdd0::Write((IStream*)stream, *pv);
+        ((CacheEntrySerializer*)pv)->serialize((IStream*)stream);
     }
 }
 

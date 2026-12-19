@@ -5425,23 +5425,66 @@ void __stdcall ComputeBoundingSphere(void* obj, float* outCenter, float* outRadi
     }
 }
 
+struct Object_007b8b30 {
+    virtual ~Object_007b8b30();
+};
+struct Counted_007b8b30 {
+    int mnRefCount;   // +0x08
+    Counted_007b8b30() : mnRefCount(0) {}
+    virtual ~Counted_007b8b30() {}
+};
+struct Target_007b8b30 {
+    virtual int AddRef();
+    virtual int Release();
+};
+struct Ref_007b8b30 {
+    Target_007b8b30* mpObject;
+    Ref_007b8b30(Target_007b8b30* p = 0) : mpObject(p)
+    {
+        if (p)
+            p->AddRef();
+    }
+    ~Ref_007b8b30()
+    {
+        if (mpObject)
+            mpObject->Release();
+    }
+};
+struct Vector_007b8b30 {
+    void* mpBegin;
+    void* mpEnd;
+    void* mpCapacity;
+    void* mAllocator[2];
+    Vector_007b8b30() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    ~Vector_007b8b30();
+};
+struct FilterResource_007b8b30 : Object_007b8b30, Counted_007b8b30 {
+    Ref_007b8b30 mc;   // +0x0c
+    Ref_007b8b30 m10;   // +0x10
+    char pad14[0x80];   // +0x14
+    int m94;   // +0x94
+    int m98;   // +0x98
+    int m9c;   // +0x9c
+    int ma0;   // +0xa0
+    Ref_007b8b30 ma4;   // +0xa4
+    Ref_007b8b30 ma8;   // +0xa8
+    Vector_007b8b30 mac;   // +0xac
+    Ref_007b8b30 mc0;   // +0xc0
+    bool mc4;   // +0xc4
+    char padc5[0x13];   // +0xc5
+    bool md8;   // +0xd8
+    FilterResource_007b8b30();
+    virtual ~FilterResource_007b8b30();
+};
 // @ 0x007b8b30
-cFilterRes* cFilterRes::Ctor()
+FilterResource_007b8b30::FilterResource_007b8b30()
+    : m94(-1),
+      m98(-1),
+      m9c(-1),
+      ma0(-1),
+      mc4(false),
+      md8(false)
 {
-    vtbl1 = g_vtbl_13ec458;
-    m08 = 0;
-    vtbl0 = g_vtbl_1410024;
-    vtbl1 = g_vtbl_1410014;
-    m0c = 0;
-    m10 = 0;
-    m94 = m98 = m9c = ma0 = -1;
-    ma4 = 0;
-    ma8 = 0;
-    mac.b = 0; mac.e = 0; mac.c = 0;    // RefVector at +0xac
-    mc0 = 0;
-    mc4 = 0;
-    md8 = 0;
-    return this;
 }
 
 // @ 0x007b8be0

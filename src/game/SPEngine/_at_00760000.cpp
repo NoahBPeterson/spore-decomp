@@ -1693,16 +1693,48 @@ bool __fastcall RefreshCubeMap(void* self, int, int unused)
     return true;
 }
 
+struct Object_0076b350 {
+    virtual ~Object_0076b350();
+};
+struct Counted_0076b350 {
+    int mnRefCount;   // +0x08
+    Counted_0076b350() : mnRefCount(0) {}
+    virtual ~Counted_0076b350() {}
+};
+struct Target_0076b350 {
+    virtual int AddRef();
+    virtual int Release();
+};
+struct Ref_0076b350 {
+    Target_0076b350* mpObject;
+    Ref_0076b350(Target_0076b350* p = 0) : mpObject(p)
+    {
+        if (p)
+            p->AddRef();
+    }
+    ~Ref_0076b350()
+    {
+        if (mpObject)
+            mpObject->Release();
+    }
+};
+struct Resource_0076b350 : Object_0076b350, Counted_0076b350 {
+    Ref_0076b350 mc;   // +0x0c
+    Ref_0076b350 m10;   // +0x10
+    Ref_0076b350 m14;   // +0x14
+    int m18;   // +0x18
+    int m1c;   // +0x1c
+    int m20;   // +0x20
+    char pad24[0x118];   // +0x24
+    Ref_0076b350 m13c;   // +0x13c
+    Resource_0076b350();
+    virtual ~Resource_0076b350();
+};
 // @ 0x0076b350
-D350::D350()
+Resource_0076b350::Resource_0076b350()
+    : m1c(-1),
+      m20(-1)
 {
-    vtbl1 = vtbl_13ec458;
-    m8 = 0;
-    vtbl0 = vtbl_140e254;
-    vtbl1 = vtbl_140e244;
-    mc = 0; m10 = 0; m14 = 0;
-    m1c = -1; m20 = -1;
-    m13c = 0;
 }
 
 // @ 0x0076b3c0
@@ -1755,15 +1787,44 @@ void __fastcall ResetRefs76bs(void* self)
     if (*(void**)(s + 0x14)) { void* p = *(void**)(s + 0x14); *(void**)(s + 0x14) = 0; ((void(__thiscall**)(void*))*(void***)p)[1](p); }
 }
 
+struct Object_0076b660 {
+    virtual ~Object_0076b660();
+};
+struct Counted_0076b660 {
+    int mnRefCount;   // +0x08
+    Counted_0076b660() : mnRefCount(0) {}
+    virtual ~Counted_0076b660() {}
+};
+struct Target_0076b660 {
+    virtual int AddRef();
+    virtual int Release();
+};
+struct Ref_0076b660 {
+    Target_0076b660* mpObject;
+    Ref_0076b660(Target_0076b660* p = 0) : mpObject(p)
+    {
+        if (p)
+            p->AddRef();
+    }
+    ~Ref_0076b660()
+    {
+        if (mpObject)
+            mpObject->Release();
+    }
+};
+struct Resource_0076b660 : Object_0076b660, Counted_0076b660 {
+    Ref_0076b660 mc;   // +0x0c
+    Ref_0076b660 m10;   // +0x10
+    int m14;   // +0x14
+    int m18;   // +0x18
+    Resource_0076b660();
+    virtual ~Resource_0076b660();
+};
 // @ 0x0076b660
-D660::D660()
+Resource_0076b660::Resource_0076b660()
+    : m14(-1),
+      m18(-1)
 {
-    vtbl1 = vtbl_13ec458;
-    m8 = 0;
-    vtbl0 = vtbl_140e278;
-    vtbl1 = vtbl_140e268;
-    mc = 0; m10 = 0;
-    m14 = -1; m18 = -1;
 }
 
 // @ 0x0076b6c0

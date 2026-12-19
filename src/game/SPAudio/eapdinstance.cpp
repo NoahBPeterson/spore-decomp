@@ -1689,29 +1689,57 @@ PatchHashTable* PatchHashTable::Construct(const FixedHashtableAllocator* name)
 }
 }}}  // namespace EA::Audio::Eapd
 
-// @ 0x00a66780
 namespace EA { namespace Audio { namespace Eapd {
-void InstanceManager::Construct(void* a, void* b)
+struct PoolAlloc_00a66780 {
+    AllocatorVtbl* mpVtbl;
+    uint32_t mFlags;
+    const char* mpName;
+    PoolAlloc_00a66780(const char* name) : mpVtbl(&gStlAllocatorVtbl), mFlags(0), mpName(name) {}
+};
+struct PoolBase_00a66780 {
+    PoolAlloc_00a66780 mInitAllocator;
+    PoolAlloc_00a66780 mOverflowAllocator;
+    uint32_t mnNodeSize;
+    void* mpPoolBegin;
+    void* mpPoolEnd;
+    void* mpHead;
+    uint32_t mnCurrentSize;
+    uint32_t mnPeakSize;
+    PoolBase_00a66780(const char* name)
+        : mInitAllocator(name), mOverflowAllocator(name), mnNodeSize(0), mpPoolBegin(0), mpPoolEnd(0), mpHead(0),
+          mnCurrentSize(0), mnPeakSize(0) {}
+    ~PoolBase_00a66780();                            // 0x00a531b0
+};
+struct InstancePool_00a66780 {
+    AllocatorVtbl* mpVtbl;
+    PoolBase_00a66780 mPool;
+    InstancePool_00a66780() : mPool("EAPd/InstanceManager") { mpVtbl = &gInstanceManagerVtbl; }
+    ~InstancePool_00a66780();
+};
+struct SymbolMap_00a66780 {
+    char mStorage[0x54];
+    SymbolMap_00a66780(const char* name);            // 0x00a666e0
+    ~SymbolMap_00a66780();
+};
+struct BindingMap_00a66780 {
+    char mStorage[0x54];
+    BindingMap_00a66780(const char* name);           // 0x00a66260
+    ~BindingMap_00a66780();
+};
+struct InstanceManagerInit_00a66780 {
+    void* mpObj;
+    InstancePool_00a66780 mInstances;
+    void* mpField38;
+    SymbolMap_00a66780 mSymbols;
+    BindingMap_00a66780 mBindings;
+    uint32_t mCurId;
+    uint32_t mCurId2;
+    InstanceManagerInit_00a66780(void* a, void* b);
+};
+// @ 0x00a66780
+InstanceManagerInit_00a66780::InstanceManagerInit_00a66780(void* a, void* b)
+    : mpObj(a), mpField38(b), mSymbols("EAPd/PatchMap"), mBindings("EAPd/InstanceMap"), mCurId(0), mCurId2(0xffffffff)
 {
-    mpObj = a;
-    mInstancePool.mInitAllocator.mpVtbl     = &gStlAllocatorVtbl;
-    mInstancePool.mInitAllocator.mFlags     = 0;
-    mInstancePool.mInitAllocator.mpName     = "EAPd/InstanceManager";
-    mInstancePool.mOverflowAllocator.mpVtbl = &gStlAllocatorVtbl;
-    mInstancePool.mOverflowAllocator.mFlags = 0;
-    mInstancePool.mOverflowAllocator.mpName = "EAPd/InstanceManager";
-    mInstancePool.mnNodeSize    = 0;
-    mInstancePool.mpPoolBegin   = 0;
-    mInstancePool.mpPoolEnd     = 0;
-    mInstancePool.mpHead        = 0;
-    mInstancePool.mnCurrentSize = 0;
-    mInstancePool.mnPeakSize    = 0;
-    mpInstanceVtbl = &gInstanceManagerVtbl;
-    mpField38 = b;
-    mSymbols.PatchMapInit("EAPd/PatchMap");
-    mBindings.InstanceMapInit("EAPd/InstanceMap");
-    mCurId = 0;
-    mCurId2 = 0xffffffff;
 }
 }}}  // namespace EA::Audio::Eapd
 

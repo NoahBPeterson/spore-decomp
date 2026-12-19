@@ -8801,84 +8801,175 @@ cLoadQueue_00753880::cLoadQueue_00753880()
   m2b0 = 0;
 }
 
+struct WorldFloat_00753900 {
+    float mValue;
+    WorldFloat_00753900(float value) : mValue(value) {}
+};
+struct Target_00753900 {
+    virtual int AddRef();
+    virtual int Release();
+};
+struct Ref_00753900 {
+    Target_00753900* mpObject;
+    Ref_00753900(Target_00753900* p = 0) : mpObject(p)
+    {
+        if (p)
+            p->AddRef();
+    }
+    ~Ref_00753900()
+    {
+        if (mpObject)
+            mpObject->Release();
+    }
+};
+struct __declspec(novtable) WorldObject_00753900 {
+    WorldObject_00753900() {}
+    virtual ~WorldObject_00753900();
+};
+struct WorldLayer_00753900 {
+    WorldLayer_00753900() {}
+    virtual ~WorldLayer_00753900() {}
+};
+struct WorldListener_00753900 {
+    WorldListener_00753900() {}
+    virtual ~WorldListener_00753900() {}
+};
+struct WorldHandler_00753900 {
+    WorldHandler_00753900() {}
+    virtual ~WorldHandler_00753900() {}
+};
+struct WorldCount_00753900 {
+    int mnRefCount;   // +0x14
+    WorldCount_00753900() : mnRefCount(0) {}
+    virtual ~WorldCount_00753900() {}
+};
+struct WorldGrid_00753900 {
+    int mData[0x21];
+    WorldGrid_00753900();   // 0x00703ce0
+    ~WorldGrid_00753900();
+};
+struct WorldList_00753900 {
+    WorldList_00753900* mpNext;
+    WorldList_00753900* mpPrev;
+    WorldList_00753900()
+    {
+        mpPrev = this;
+        mpNext = this;
+    }
+    ~WorldList_00753900();
+};
+struct WorldSlot_00753900 {
+    char mData[0x20];
+    WorldSlot_00753900();    // 0x007453a0
+    ~WorldSlot_00753900();   // 0x007445a0
+};
+struct WorldVector_00753900 {
+    void* mpBegin;
+    void* mpEnd;
+    void* mpCapacity;
+    int mAllocator[2];
+    WorldVector_00753900() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    ~WorldVector_00753900();
+};
+struct WorldCache_00753900 {
+    WorldVector_00753900 mItems;
+    int mnFirst;
+    int mnSecond;
+    WorldCache_00753900(int first, int second) : mnFirst(first), mnSecond(second) {}
+};
+struct WorldArray_00753900 {
+    int mData[5];
+    WorldArray_00753900();    // 0x006e5790
+    ~WorldArray_00753900();   // 0x0041e640
+};
+struct WorldQueue_00753900 {
+    int mData[0xad];
+    WorldQueue_00753900();   // 0x00753880
+    ~WorldQueue_00753900();
+};
+struct WorldRect_00753900 {
+    float x1, y1, x2, y2;
+    WorldRect_00753900(const WorldRect_00753900& o) : x1(o.x1), y1(o.y1), x2(o.x2), y2(o.y2) {}
+};
+extern "C" const WorldRect_00753900 g_1537b10;   // 0x01537b10
+extern "C" const float g_1473c70;   // 0x01473c70
+struct ModelWorld_00753900 : WorldObject_00753900, WorldLayer_00753900, WorldListener_00753900, WorldHandler_00753900, WorldCount_00753900 {
+    unsigned m18;   // +0x18
+    bool m1c;   // +0x1c
+    bool m1d;   // +0x1d
+    bool m1e;   // +0x1e
+    int m20;   // +0x20
+    bool m24;   // +0x24
+    char mPad28[0xf0];   // +0x28
+    WorldGrid_00753900 mGrid;   // +0x118
+    WorldList_00753900 mList19c;   // +0x19c
+    WorldList_00753900 mList1a4;   // +0x1a4
+    WorldList_00753900 mList1ac;   // +0x1ac
+    WorldSlot_00753900 mSlots[8];   // +0x1b4
+    float m2b4;   // +0x2b4
+    float m2b8;   // +0x2b8
+    WorldCache_00753900 mCache;   // +0x2bc
+    WorldVector_00753900 mVector2d8;   // +0x2d8
+    WorldVector_00753900 mVector2ec;   // +0x2ec
+    WorldVector_00753900 mVector300;   // +0x300
+    WorldQueue_00753900 mQueue;   // +0x314
+    Ref_00753900 m5c8;   // +0x5c8
+    bool m5cc;   // +0x5cc
+    WorldArray_00753900 mArray5d0[16];   // +0x5d0
+    WorldArray_00753900 mArray710[16];   // +0x710
+    WorldRect_00753900 mRect;   // +0x850
+    float m860;   // +0x860
+    WorldVector_00753900 mVector864;   // +0x864
+    float m878;   // +0x878
+    float m87c;   // +0x87c
+    int m880;   // +0x880
+    int m884;   // +0x884
+    WorldFloat_00753900 m888;   // +0x888
+    float m88c;   // +0x88c
+    float m890;   // +0x890
+    int m894;   // +0x894
+    int m898;   // +0x898
+    int m89c;   // +0x89c
+    int m8a0;   // +0x8a0
+    int m8a4;   // +0x8a4
+    int m8a8;   // +0x8a8
+    int m8ac;   // +0x8ac
+    bool m8b0;   // +0x8b0
+    int m8b4;   // +0x8b4
+    ModelWorld_00753900(unsigned world, bool flag);
+    virtual ~ModelWorld_00753900();
+};
 // @ 0x00753900
-cModelWorld_00753900::cModelWorld_00753900(unsigned arg0, unsigned char arg1)
+ModelWorld_00753900::ModelWorld_00753900(unsigned world, bool flag)
+    : m18(world),
+      m1c(false),
+      m1d(false),
+      m1e(flag),
+      m20(0),
+      m24(true),
+      m2b4(0.0f),
+      m2b8(1.0f),
+      mCache(0x3fffffff, 0x3fffffff),
+      m5cc(false),
+      mRect(g_1537b10),
+      m860(0.0f),
+      m878(2.0f),
+      m87c(1.0f),
+      m880(0),
+      m888(10.0f),
+      m88c(0.5f),
+      m894(0),
+      m898(0),
+      m89c(0),
+      m8a0(0),
+      m8a4(0),
+      m8a8(0),
+      m8ac(0),
+      m8b0(false),
+      m8b4(0)
 {
-  mvptr04 = (void*)0x013f1ab0;   // cILayer vtable
-  mvptr08 = (void*)0x013eb384;   // cListenerBase vtable
-  mvptr0c = (void*)0x013f1ab0;
-  mvptr10 = (void*)0x013ef094;   // hkReferencedObject vtable
-  m14     = 0;
-  m1e     = arg1;
-
-  // Final vtables / model-world header.
-  *(void**)this      = (void*)0x0140d790;
-  mvptr04            = (void*)0x0140d780;
-  mvptr08            = (void*)0x0140d770;
-  mvptr0c            = (void*)0x0140d760;
-  mvptr10            = (void*)0x0140d75c;
-  m18                = arg0;
-  m1c                = 0;
-  m1d                = 0;
-  m20                = 0;
-  m24                = 1;
-
-  new (m118) SP::cHierGrid();
-
-  m19c_prev = &m19c_prev;  m1a0_next = &m19c_prev;
-  m1a4_prev = &m1a4_prev;  m1a8_next = &m1a4_prev;
-  m1ac_prev = &m1ac_prev;  m1b0_next = &m1ac_prev;
-
-  eh_vec_ctor_cw(m1b4, 0x20, 8, (void*)Small7_Init_cw, (void*)Small7_Dtor_cw);
-
-  m2b4 = 0.0f;
-  m2b8 = g_f1485720;
-  m2bc = 0;
-  m2c0 = 0;
-  m2c4 = 0;
-  m2d0 = 0x3fffffff;
-  m2d4 = 0x3fffffff;
-  m2d8 = 0;
-  m2dc = 0;
-  m2e0 = 0;
-  m2ec = 0;
-  m2f0 = 0;
-  m2f4 = 0;
-  m300 = 0;
-  m304 = 0;
-  m308 = 0;
-
-  ((cLoadQueueRaw*)&m314)->Ctor();
-
-  m5c8 = 0;
-  m5cc = 0;
-  eh_vec_ctor_cw(m5d0, 0x14, 0x10, (void*)IPtrVec_Ctor_cw, (void*)IPtrVec_Dtor_cw);
-  eh_vec_ctor_cw(m710, 0x14, 0x10, (void*)IPtrVec_Ctor_cw, (void*)IPtrVec_Dtor_cw);
-
-  m850 = g_f1537b10;
-  m854 = g_f1537b14;
-  m858 = g_f1537b18;
-  m85c = g_f1537b1c;
-  m860 = 0.0f;
-  m864 = 0;
-  m868 = 0;
-  m86c = 0;
-  m878 = g_f1470f1c;
-  m87c = g_f1485720;
-  m880 = 0;
-  m888 = g_f1473c70;
-  m88c = g_f1471064;
-  m890 = g_f1486110;
-  m894 = 0;
-  m898 = 0;
-  m89c = 0;
-  m8a0 = 0;
-  m8a4 = 0;
-  m8a8 = 0;
-  m8ac = 0;
-  m8b0 = 0;
-  m8b4 = 0;
-  m884 = 0xc8;
+    m884 = 0xc8;
+    m890 = 5.0f;
 }
 
 // @ 0x00753bb0

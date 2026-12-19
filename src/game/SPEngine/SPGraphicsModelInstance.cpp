@@ -2618,17 +2618,20 @@ bool SP::cModelInstanceRetail::FillTransform(float* out)
 // @ 0x0073d160
 int SP::cModelInstanceRetail::GetArenaResource()
 {
-    int result = 0;
-    cModelArenaResource* p = (cModelArenaResource*)mResource.p;
-    if (p) {
-        result = p->GetInterface(0x2f4e681b);
-        if (result)
-            return result;
+    int result;
+    {
+        cModelArenaResource* p = (cModelArenaResource*)mResource.p;
+        result = p ? p->GetInterface(0x2f4e681b) : 0;
     }
-    if (p) {
-        cArenaHolder* h = (cArenaHolder*)p->GetInterface(0xe6bce5);
-        if (h && h->mpEnd - h->mpBegin == 1)
-            return h->mpBegin->mField74;
+    if (result == 0) {
+        cModelArenaResource* p = (cModelArenaResource*)mResource.p;
+        if (p) {
+            cArenaHolder* h = (cArenaHolder*)p->GetInterface(0xe6bce5);
+            if (h && h->mpEnd - h->mpBegin == 1) {
+                _ReadWriteBarrier();
+                result = h->mpBegin->mField74;
+            }
+        }
     }
     return result;
 }

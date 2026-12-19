@@ -1332,128 +1332,211 @@ bool cEffectsManager::UseCollision(int a, int b, unsigned c)
 }
 }}  // namespace EA::Swarm
 
-// @ 0x00a6db40
 namespace EA { namespace Swarm {
-cEffectsManager::~cEffectsManager()
-{
-    *(void**)this = (void*)kVtEffMgr;
-    mpRefVtbl = (void*)kVtRefCnt;
-
-    if ((mName.mpCapacity - mName.mpBegin) > 1 && mName.mpBegin != 0)
-        operator delete[](mName.mpBegin);
-
-    if (mWorld != 0)
-        mWorld->Release();
-
-    ((HashOps*)&mHash)->DoFreeNodes((void**)mHash.mpBucketArray, mHash.mnBucketCount);
-    mHash.mnElementCount = 0;
-    if (mHash.mnBucketCount > 1)
-        operator delete[](mHash.mpBucketArray);
-
-    for (int i = 11; i >= 0; --i) {
-        IComponent* c = m1f4[i];
-        if (c != 0)
-            c->Release2();
+struct IEffectsManager_00a6db40 {
+    virtual void Slot0();
+};
+struct CountedBase_00a6db40 {
+    int mnRefCount;   // +0x08
+    virtual ~CountedBase_00a6db40() {}
+};
+struct Name_00a6db40 {
+    char* mpBegin;
+    char* mpEnd;
+    char* mpCapacity;
+    int mAllocator;
+    ~Name_00a6db40()
+    {
+        if ((mpCapacity - mpBegin) > 1 && mpBegin)
+            operator delete[](mpBegin);
     }
-    if (m1f0 != 0)
-        m1f0->Release2();
-
-    if ((mStatsStr.mpCapacity - mStatsStr.mpBegin) > 1 && mStatsStr.mpBegin != 0)
-        operator delete[](mStatsStr.mpBegin);
-
-    if (m48 != 0)
-        m48->r04();
-    if (m44 != 0)
-        m44->r04();
-    if (mRenderer != 0)
-        mRenderer->Release();
-
-    ((C_00ae6970*)&mCollectionsBegin)->Run();
-    mpRefVtbl = (void*)kVtGme;
+};
+struct Counted_00a6db40 {
+    virtual int AddRef();
+    virtual int Release();
+};
+struct Component_00a6db40 {
+    virtual void Slot0();
+    virtual void Slot1();
+    virtual int AddRef();
+    virtual int Release();
+};
+template <class T>
+struct Ref_00a6db40 {
+    T* mpObject;
+    ~Ref_00a6db40()
+    {
+        if (mpObject)
+            mpObject->Release();
+    }
+};
+struct Table_00a6db40 : HashOps {
+    int mPad;
+    void** mpBucketArray;       // +0x04
+    unsigned mnBucketCount;     // +0x08
+    unsigned mnElementCount;    // +0x0c
+    int mPolicy[4];
+    void clear()
+    {
+        DoFreeNodes(mpBucketArray, mnBucketCount);
+        mnElementCount = 0;
+    }
+    ~Table_00a6db40()
+    {
+        clear();
+        if (mnBucketCount > 1)
+            operator delete[](mpBucketArray);
+    }
+};
+struct Collections_00a6db40 : C_00ae6970 {
+    void* mpBegin;
+    void* mpEnd;
+    void* mpCapacity;
+    void* mAllocator[2];
+    ~Collections_00a6db40() { Run(); }
+};
+struct cEffectsManager_00a6db40 : IEffectsManager_00a6db40, CountedBase_00a6db40 {
+    char pad0c[0x20];                              // +0x0c
+    Collections_00a6db40 mCollections;             // +0x2c
+    Ref_00a6db40<Counted_00a6db40> mRenderer;      // +0x40
+    Ref_00a6db40<Counted_00a6db40> m44;            // +0x44
+    Ref_00a6db40<Counted_00a6db40> m48;            // +0x48
+    char pad4c[0x74];                              // +0x4c
+    Name_00a6db40 mStatsStr;                       // +0xc0
+    char padd0[0x120];                             // +0xd0
+    Ref_00a6db40<Component_00a6db40> m1f0;         // +0x1f0
+    Ref_00a6db40<Component_00a6db40> m1f4[12];     // +0x1f4
+    Table_00a6db40 mHash;                          // +0x224
+    Ref_00a6db40<Counted_00a6db40> mWorld;         // +0x244
+    Name_00a6db40 mName;                           // +0x248
+    virtual ~cEffectsManager_00a6db40();
+};
+// @ 0x00a6db40
+cEffectsManager_00a6db40::~cEffectsManager_00a6db40()
+{
 }
 }}  // namespace EA::Swarm
+
+struct ManagerView_00a6dc60 {
+    virtual void Slot0(); virtual void Slot1(); virtual void Slot2(); virtual void Slot3(); virtual void Slot4();
+    virtual void Slot5(); virtual void Slot6(); virtual void Slot7(); virtual void Slot8(); virtual void Slot9();
+    virtual void Slot10(); virtual void Slot11(); virtual void Slot12(); virtual void Slot13(); virtual void Slot14();
+    virtual void Slot15(); virtual void Slot16(); virtual void Slot17(); virtual void Slot18(); virtual void Slot19();
+    virtual void Slot20(); virtual void Slot21(); virtual void Slot22(); virtual void Slot23(); virtual void Slot24();
+    virtual void Slot25(); virtual void Slot26(); virtual void Slot27(); virtual void Slot28(); virtual void Slot29();
+    virtual void SetSurface(unsigned hash, int zero, void* surface);   // +0x78
+    virtual void Slot31(); virtual void Slot32(); virtual void Slot33(); virtual void Slot34(); virtual void Slot35();
+    virtual void Slot36(); virtual void Slot37(); virtual void Slot38(); virtual void Slot39(); virtual void Slot40();
+    virtual void Slot41();
+    virtual void SetParams(const FXParams& params);   // +0xa8
+};
+struct Surface_00a6dc60 {
+    virtual void Slot0();
+};
+struct SurfaceCount_00a6dc60 {
+    int mnRefCount;   // +0x08
+    SurfaceCount_00a6dc60() : mnRefCount(0) {}
+    virtual void Slot0();
+};
+struct AssetSurface_00a6dc60 : Surface_00a6dc60, SurfaceCount_00a6dc60 {
+    AssetSurface_00a6dc60() {}
+    static void* operator new(size_t size, const char* name) { return ::operator new[](size, name, 0, 0, 0, 0); }
+    static void operator delete(void*, const char*) {}
+    virtual void Slot0();
+};
+struct GroundSurface_00a6dc60 : Surface_00a6dc60, SurfaceCount_00a6dc60 {
+    GroundSurface_00a6dc60() {}
+    static void* operator new(size_t size, const char* name) { return ::operator new[](size, name, 0, 0, 0, 0); }
+    static void operator delete(void*, const char*) {}
+    virtual void Slot0();
+};
+struct WaterSurface_00a6dc60 : Surface_00a6dc60, SurfaceCount_00a6dc60 {
+    WaterSurface_00a6dc60() {}
+    static void* operator new(size_t size, const char* name) { return ::operator new[](size, name, 0, 0, 0, 0); }
+    static void operator delete(void*, const char*) {}
+    virtual void Slot0();
+};
+struct WorldSurface_00a6dc60 : Surface_00a6dc60, SurfaceCount_00a6dc60 {
+    WorldSurface_00a6dc60() {}
+    static void* operator new(size_t size, const char* name) { return ::operator new[](size, name, 0, 0, 0, 0); }
+    static void operator delete(void*, const char*) {}
+    virtual void Slot0();
+};
+struct HandlerA_00a6dc60 {
+    void (*mpHandler)(int);
+    int mPad[8];
+};
+struct HandlerB_00a6dc60 {
+    void (*mpHandler)(int);
+    int mPad[7];
+};
 
 // @ 0x00a6dc60
 namespace EA { namespace Swarm {
 bool cEffectsManager::Init()
 {
-    if (mInitialized)
-        return true;
-    mInitialized = true;
-    MemSet(&mResInfo, 0, sizeof(mResInfo));
+    if (!mInitialized) {
+        mInitialized = true;
+        MemSet(&mResInfo, 0, sizeof(mResInfo));
 
-    FXParams params;
-    params.f0 = DAT_01485720;
-    params.f4 = DAT_01485720;
-    params.f8 = kPoint9;
-    params.fc = kZero;
-    params.f10 = DAT_01485720;
-    params.b14 = true;
-    params.f18 = kPoint4;
-    params.i1c = 0;
-    ((VfnA8)(*(void***)this)[0xa8 / 4])(this, &params);
+        FXParams params;
+        params.f0 = 1.0f;
+        params.f4 = 1.0f;
+        params.f8 = kPoint9;
+        params.fc = 0.0f;
+        params.f10 = 1.0f;
+        params.b14 = true;
+        params.f18 = kPoint4;
+        params.i1c = 0;
+        ((ManagerView_00a6dc60*)this)->SetParams(params);
 
-    mE8 = 1000;
+        mE8 = 1000;
 
-    const char* surfaceVt[4] = { kVtA2c, kVtA64, kVtA98, kVtAcc };
-    const unsigned surfaceHash[4] = { 0x8e88fab0u, 0xce9f4d94u, 0xae88fac6u, 0xee8a4494u };
-    for (int i = 0; i < 4; ++i) {
-        void** surface = (void**)operator new[](0xc, kSwarmSurface, 0, 0, 0, 0);
-        if (surface != 0) {
-            surface[2] = 0;
-            surface[0] = (void*)surfaceVt[i];
-            surface[1] = (void*)kVtRel;
+        ((ManagerView_00a6dc60*)this)->SetSurface(0x8e88fab0u, 0, new (kSwarmSurface) AssetSurface_00a6dc60());
+        ((ManagerView_00a6dc60*)this)->SetSurface(0xce9f4d94u, 0, new (kSwarmSurface) GroundSurface_00a6dc60());
+        ((ManagerView_00a6dc60*)this)->SetSurface(0xae88fac6u, 0, new (kSwarmSurface) WaterSurface_00a6dc60());
+        ((ManagerView_00a6dc60*)this)->SetSurface(0xee8a4494u, 0, new (kSwarmSurface) WorldSurface_00a6dc60());
+
+        for (int i = 0; i < 32; ++i) {
+            void (*const handler)(int) = ((const HandlerA_00a6dc60*)gTblA)[i].mpHandler;
+            if (handler != 0)
+                handler(1);
         }
-        ((Vfn78)(*(void***)this)[0x78 / 4])(this, surfaceHash[i], 0, surface);
-    }
+        for (int i = 0; i < 64; ++i) {
+            void (*const handler)(int) = ((const HandlerB_00a6dc60*)gTblB)[i].mpHandler;
+            if (handler != 0)
+                handler(1);
+        }
 
-    {
-        int* pA = gTblA;
-        do {
-            void (*fn)(int) = (void (*)(int))*pA;
-            if (fn != 0)
-                fn(1);
-            pA += 9;
-        } while (pA < &gTblAEnd);
-    }
-    {
-        int* pB = gTblB;
-        do {
-            void (*fn)(int) = (void (*)(int))*pB;
-            if (fn != 0)
-                fn(1);
-            pB += 8;
-        } while (pB < &gTblBEnd);
-    }
+        IWorld* w;
+        {
+            void* mem = operator new[](0xa4, kSwarm, 0, 0, 0, 0);
+            if (mem != 0)
+                w = (IWorld*)((cEffectsWorld*)mem)->ctor(this, &mDensity);
+            else
+                w = 0;
+        }
+        w->v4c();
+        w->v1c(mRenderer);
 
-    IWorld* w;
-    {
-        void* mem = operator new[](0xa4, kSwarm, 0, 0, 0, 0);
-        if (mem != 0)
-            w = (IWorld*)((cEffectsWorld*)mem)->ctor(this, &mDensity);
-        else
-            w = 0;
-    }
-    w->v4c();
-    w->v1c(mRenderer);
-
-    IWorld* old = mWorld;
-    if (w != old) {
-        w->AddRef();
-        mWorld = w;
-        if (old != 0)
-            old->Release();
-    }
-
-    {
-        unsigned key = 0;
-        IWorld** slot = (IWorld**)((UserDataMap*)&mHash)->GetOrInsert(&key);
-        IWorld* cur = *slot;
-        if (w != cur) {
+        IWorld* old = mWorld;
+        if (w != old) {
             w->AddRef();
-            *slot = w;
-            if (cur != 0)
-                cur->Release();
+            mWorld = w;
+            if (old != 0)
+                old->Release();
+        }
+
+        {
+            unsigned key = 0;
+            IWorld** slot = (IWorld**)((UserDataMap*)&mHash)->GetOrInsert(&key);
+            IWorld* cur = *slot;
+            if (w != cur) {
+                w->AddRef();
+                *slot = w;
+                if (cur != 0)
+                    cur->Release();
+            }
         }
     }
     return true;
@@ -1578,53 +1661,140 @@ bool cEffectsManager::AddCollection(ICollection* coll)
 }
 }}  // namespace EA::Swarm
 
-// @ 0x00a6e1a0
 namespace EA { namespace Swarm {
-void* cEffectsManager_ctor(void* self)
+struct ManagerObject_00a6e1a0 {
+    virtual void Slot0();
+};
+struct ManagerCount_00a6e1a0 {
+    int mnRefCount;   // +0x08
+    ManagerCount_00a6e1a0() : mnRefCount(0) {}
+    virtual void Slot0();
+};
+struct ManagerWatch_00a6e1a0 {
+    int mData[6];
+    ManagerWatch_00a6e1a0(int units, bool start);   // 0x0093a560
+};
+struct ManagerVector_00a6e1a0 {
+    void* mpBegin;
+    void* mpEnd;
+    void* mpCapacity;
+    int mAllocator[2];
+    ManagerVector_00a6e1a0() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+};
+struct ManagerString_00a6e1a0 {
+    char* mpBegin;
+    char* mpEnd;
+    char* mpCapacity;
+    int mAllocator;
+    ManagerString_00a6e1a0() : mpBegin(0), mpEnd(0), mpCapacity(0)
+    {
+        mpBegin = (char*)gEmptyString16;
+        mpEnd = mpBegin;
+        mpCapacity = mpBegin + 1;
+    }
+};
+struct ManagerParams_00a6e1a0 {
+    char mData[0x120];
+    ManagerParams_00a6e1a0();   // 0x00a6cdb0
+};
+struct ManagerInfo_00a6e1a0 {
+    int mValue[19];
+};
+struct ManagerCounters_00a6e1a0 {
+    int mValue[12];
+    ManagerCounters_00a6e1a0()
+    {
+        for (int i = 0; i < 12; ++i)
+            mValue[i] = 0;
+    }
+};
+extern "C" void* g_154df28[2];   // 0x0154df28
+struct ManagerPolicy_00a6e1a0 {
+    float mMaxLoad;
+    float mGrowth;
+    int mNextResize;
+    ManagerPolicy_00a6e1a0(float load = 1.0f) : mMaxLoad(load), mGrowth(2.0f), mNextResize(0) {}
+};
+struct ManagerTable_00a6e1a0 {
+    int mPad;
+    void** mBuckets;
+    int mBucketCount;
+    int mElementCount;
+    ManagerPolicy_00a6e1a0 mPolicy;
+    int mAllocator;
+    ManagerTable_00a6e1a0() : mBucketCount(0), mElementCount(0), mPolicy() { Reset(); }
+    void Reset()
+    {
+        mBucketCount = 1;
+        mBuckets = g_154df28;
+        mElementCount = 0;
+        mPolicy.mNextResize = 0;
+    }
+};
+struct Target_00a6e1a0 {
+    virtual int AddRef();
+    virtual int Release();
+};
+struct Ref_00a6e1a0 {
+    Target_00a6e1a0* mpObject;
+    Ref_00a6e1a0(Target_00a6e1a0* p = 0) : mpObject(p)
+    {
+        if (p)
+            p->AddRef();
+    }
+    ~Ref_00a6e1a0()
+    {
+        if (mpObject)
+            mpObject->Release();
+    }
+};
+struct EffectsManager_00a6e1a0 : ManagerObject_00a6e1a0, ManagerCount_00a6e1a0 {
+    bool mbInitialized;   // +0x0c
+    ManagerWatch_00a6e1a0 mTimer;   // +0x10
+    int pad28;   // +0x28
+    ManagerVector_00a6e1a0 mCollections;   // +0x2c
+    Ref_00a6e1a0 m40;   // +0x40
+    Ref_00a6e1a0 m44;   // +0x44
+    Ref_00a6e1a0 m48;   // +0x48
+    int m4c;   // +0x4c
+    float m50;   // +0x50
+    int m54;   // +0x54
+    float m58;   // +0x58
+    float m5c;   // +0x5c
+    float m60;   // +0x60
+    float m64;   // +0x64
+    int m68;   // +0x68
+    int m6c;   // +0x6c
+    int m70;   // +0x70
+    ManagerInfo_00a6e1a0 mInfo;   // +0x74
+    ManagerString_00a6e1a0 mStats;   // +0xc0
+    ManagerParams_00a6e1a0 mParams;   // +0xd0
+    int m1f0;   // +0x1f0
+    ManagerCounters_00a6e1a0 mCounters;   // +0x1f4
+    ManagerTable_00a6e1a0 mTable;   // +0x224
+    Ref_00a6e1a0 mpWorld;   // +0x244
+    ManagerString_00a6e1a0 mName;   // +0x248
+    EffectsManager_00a6e1a0();
+    virtual void Slot0();
+};
+// @ 0x00a6e1a0
+EffectsManager_00a6e1a0::EffectsManager_00a6e1a0()
+    : mbInitialized(false),
+      mTimer(4, false),
+      m4c(0),
+      m50(0.0f),
+      m54(0),
+      m58(1.0f),
+      m5c(kPoint9),
+      m60(0.0f),
+      m64(1.0f),
+      m68(0),
+      m6c(0),
+      m70(0),
+      mInfo(),
+      m1f0(0),
+      mCounters()
 {
-    cEffectsManager* mgr = (cEffectsManager*)self;
-    mgr->mpRefVtbl = (void*)vtbl_GmeRefCount;
-    mgr->mnRefCount = 0;
-    mgr->mTimer.EA::Stopwatch::Stopwatch(4, false);
-    *(void**)mgr = (void*)kVtEffMgr;
-    mgr->mpRefVtbl = (void*)kVtRefCnt;
-    mgr->mInitialized = 0;
-    mgr->mCollectionsBegin = 0;
-    mgr->mCollectionsEnd = 0;
-    mgr->mCollectionsCapacity = 0;
-    mgr->mRenderer = 0;
-    mgr->m44 = 0;
-    mgr->m48 = 0;
-    mgr->m4c = 0;
-    mgr->m50 = 0.0f;
-    mgr->m54 = 0;
-    mgr->m58 = DAT_01485720;
-    mgr->m5c = kPoint9;
-    mgr->m60 = 0.0f;
-    mgr->m64 = DAT_01485720;
-    mgr->m68 = 0;
-    mgr->m6c = 0;
-    mgr->m70 = 0;
-    MemSet(&mgr->mResInfo, 0, sizeof(mgr->mResInfo));
-    char* emptyStr = gEmptyString16;
-    mgr->mStatsStr.mpBegin = emptyStr;
-    mgr->mStatsStr.mpEnd = emptyStr;
-    mgr->mStatsStr.mpCapacity = emptyStr + 1;
-    cGlobalParams_ctor(&mgr->mDensity);
-    mgr->m1f0 = 0;
-    for (int i = 0; i < 12; ++i)
-        mgr->m1f4[i] = 0;
-    mgr->mHash.mpBucketArray = (HashNode**)0x154df28;
-    mgr->mHash.mnBucketCount = 1;
-    mgr->mHash.mnElementCount = 0;
-    *(float*)&mgr->mHash.mExtra[0] = DAT_01485720;
-    *(float*)&mgr->mHash.mExtra[1] = kTwo;
-    mgr->mHash.mExtra[2] = 0;
-    mgr->mWorld = 0;
-    mgr->mName.mpBegin = emptyStr;
-    mgr->mName.mpEnd = emptyStr;
-    mgr->mName.mpCapacity = emptyStr + 1;
-    return mgr;
 }
 }}  // namespace EA::Swarm
 

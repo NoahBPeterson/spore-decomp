@@ -14,3 +14,5 @@
 ../src/game/UTFSpore_Win32/_at_00920000.cpp  ?LowerBound@@YAPAIPAI0PBI@Z  00921300  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/_at_00920000.cpp  ?GetPrevBucketCount@FixedHash@@YAII@Z  00921340  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/_at_00920000.cpp  ?Find@HTStr@@QAE?AUHTStrIter@@PAPAX@Z  00920560  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/_at_00920000.cpp  ?SkipComponentBack@@YAPA_WPA_W0@Z  00920d00  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/_at_00920000.cpp  ?SkipComponent@@YAPA_WPA_W0@Z  00920c60  /O2 /MD /Gy /TP /Isrc/game/include

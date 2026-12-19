@@ -43,3 +43,4 @@
 ../src/game/Spui/SPUILayout.cpp  ?Get@C_008100c0@@QAEPADXZ  008100c0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/Spui/SPUILayout.cpp  ??4PtrVec@@QAEPAU0@ABU0@@Z  00811260  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /Isrc/game/include
 ../src/game/Spui/SPUILayout.cpp  ?insert@PtrVec@@QAEXPAPAURefCountedObj@@0@Z  00810e30  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /Isrc/game/include
+../src/game/Spui/SPUILayout.cpp  ??0cConnectionDialog_00810020@@QAE@PAX@Z  00810020  /O2 /MD /Gy /TP /Isrc/game/include

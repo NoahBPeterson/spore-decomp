@@ -566,20 +566,30 @@ bool Registry::ClearAll()
     return true;
 }
 
+struct SharedLock_006ac840 {
+    RWSpinLock* mpLock;
+    explicit SharedLock_006ac840(RWSpinLock* p) : mpLock(p) { mpLock->AcquireShared(); }
+    ~SharedLock_006ac840() { _InterlockedExchangeAdd(&mpLock->state, -2); }
+};
+static __forceinline bool Find_006ac840(RegTable& t, const uint32_t* key, IObj** out)
+{
+    RegIter it;
+    t.find(&it, key);
+    if (it.node != t.buckets[t.bucketCount]) {
+        if (out) {
+            IObj* v = it.node->value;
+            *out = v;
+            v->AddRef();
+        }
+        return true;
+    }
+    return false;
+}
 // @ 0x006ac840
 bool Registry::Lookup(const uint32_t* key, IObj** out)
 {
-    ReadGuard g(this);
-    RegIter it;
-    table.find(&it, key);
-    if (it.node == table.buckets[table.bucketCount])
-        return false;
-    if (out) {
-        IObj* v = it.node->value;
-        *out = v;
-        v->AddRef();
-    }
-    return true;
+    SharedLock_006ac840 guard(&lock);
+    return Find_006ac840(table, key, out);
 }
 
 // @ 0x006ac8d0

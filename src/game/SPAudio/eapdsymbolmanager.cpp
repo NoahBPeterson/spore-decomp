@@ -1555,33 +1555,35 @@ bool Hashtable::Init(uint32_t a, uint32_t b, uint32_t c)
 }
 
 
+struct NewKeyTag_00a674e0 {
+    bool mbUnique;
+    NewKeyTag_00a674e0(bool unique = false) : mbUnique(unique) {}
+};
+struct SymbolTable_00a674e0 {
+    HashIter* DoInsertValue(HashIter* result, const KeyValue& value, NewKeyTag_00a674e0 tag);   // 0x00a67370
+};
+struct SymbolAllocator_00a674e0 {
+    virtual void Slot0();
+    virtual void Slot1();
+    virtual void* Allocate(uint32_t size);   // +0x08
+};
 // @ 0x00a674e0
 bool SymbolManager::InsertSymbol(uint32_t hash, const char* name, EA::Audio::Eapd::t_symbol* out)
 {
-    uint32_t n = strlen(name) + 1;
-    void** vtbl = static_cast<void**>(mpVtbl);
-    char* copy = static_cast<char*>(
-        (reinterpret_cast<void* (__thiscall*)(void*, uint32_t)>(vtbl[2]))(this, n));
-    if (!copy)
-        return false;
-    char* dst = copy;
-    const char* src = name;
-    char ch;
-    do {
-        ch = *src;
-        *dst = ch;
-        ++dst;
-        ++src;
-    } while (ch);
-    out->mHash = hash;
-    out->mpName = copy;
-    KeyValue kv;
-    kv.mKey = hash;
-    kv.mValue = copy;
-    HashIter it;
-    uint32_t key = hash & 0xffffff00u;
-    mSymbols.DoInsertValue(&it, &kv, &key);
-    return true;
+    bool inserted = false;
+    char* const copy = (char*)((SymbolAllocator_00a674e0*)this)->Allocate(strlen(name) + 1);
+    if (copy) {
+        strcpy(copy, name);
+        out->mHash = hash;
+        out->mpName = copy;
+        KeyValue value;
+        value.mKey = hash;
+        value.mValue = copy;
+        HashIter where;
+        ((SymbolTable_00a674e0&)mSymbols).DoInsertValue(&where, value, NewKeyTag_00a674e0());
+        inserted = true;
+    }
+    return inserted;
 }
 
 // @ 0x00a67570

@@ -6318,30 +6318,62 @@ uint8_t MsgHandler::Handle(EA::UTFWin::IWindow* sender, Msg* msg)
     return result;
 }
 
+struct EntryObject_00ee9be0 {
+    virtual void Slot0();
+};
+struct EntryCount_00ee9be0 {
+    int mnRefCount;   // +0x08
+    EntryCount_00ee9be0() : mnRefCount(0) {}
+    virtual void Slot0();
+};
+extern "C" const ColorRGB_s00ee_9840 g_15ac834;   // 0x015ac834
+struct Target_00ee9be0 {
+    virtual int AddRef();
+    virtual int Release();
+};
+struct Ref_00ee9be0 {
+    Target_00ee9be0* mpObject;
+    Ref_00ee9be0(Target_00ee9be0* p = 0) : mpObject(p)
+    {
+        if (p)
+            p->AddRef();
+    }
+    ~Ref_00ee9be0()
+    {
+        if (mpObject)
+            mpObject->Release();
+    }
+};
+struct Entry_00ee9be0 : EntryObject_00ee9be0, EntryCount_00ee9be0 {
+    Ref_00ee9be0 mc;   // +0x0c
+    Ref_00ee9be0 m10;   // +0x10
+    Ref_00ee9be0 m14;   // +0x14
+    Ref_00ee9be0 m18;   // +0x18
+    Ref_00ee9be0 m1c;   // +0x1c
+    Ref_00ee9be0 m20;   // +0x20
+    Ref_00ee9be0 m24;   // +0x24
+    Ref_00ee9be0 m28;   // +0x28
+    bool mbPressed;   // +0x2c
+    float mPosition;   // +0x30
+    ColorRGB_s00ee_9840 mColor;   // +0x34
+    bool m40;   // +0x40
+    bool m41;   // +0x41
+    float mGrab[2];   // +0x44
+    float mAnchorX;   // +0x4c
+    bool mbDragging;   // +0x50
+    Entry_00ee9be0();
+    virtual void Slot0();
+};
 // @ 0x00ee9be0
-void Entry::Ctor()
+Entry_00ee9be0::Entry_00ee9be0()
+    : mbPressed(false),
+      mPosition(0.0f),
+      mColor(g_15ac834),
+      m40(false),
+      m41(false),
+      mAnchorX(0.0f),
+      mbDragging(false)
 {
-    *(void* volatile*)((uint8_t*)this + 4) = (void*)0x13ec458;
-    this->mRefCount = 0;
-    this->mpVtbl = (void**)0x148acb8;
-    this->mRefVtbl = (void*)0x148aca8;
-    this->mOwner = 0;
-    this->mWin0 = 0;
-    this->mWinA = 0;
-    this->mWinB = 0;
-    this->mWinSlider = 0;
-    this->mWinHandle = 0;
-    this->mLayout = 0;
-    this->mPoints = 0;
-    this->mPressed = 0;
-    this->mPos = 0.0f;
-    _mm_store_ss(&this->mColor.r, _mm_load_ss((const float*)0x15ac834));
-    _mm_store_ss(&this->mColor.g, _mm_load_ss((const float*)0x15ac838));
-    _mm_store_ss(&this->mColor.b, _mm_load_ss((const float*)0x15ac83c));
-    this->mUnk40 = 0;
-    this->mUnk41 = 0;
-    this->mAnchorX = 0.0f;
-    this->mDragging = 0;
 }
 
 // @ 0x00ee9c70

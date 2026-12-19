@@ -422,26 +422,21 @@ int SP::GetFormatIndex(const SP::cMeshData* meshData, int section, int eltArray)
     return -1;
 }
 
+struct StreamMap_0071e090 {
+    const StreamRef* mpBegin;
+    const StreamRef* mpEnd;
+    int size() const { return (int)(mpEnd - mpBegin); }
+    const StreamRef& operator[](int i) const { return mpBegin[i]; }
+};
 // @ 0x0071e090
 int __cdecl FindMeshStreamIndex(const Model* m, int meshIndex, int semantic, int usageIdx, int number)
 {
-    const Mesh_s0071_d550* mesh = m->mMeshesBegin + meshIndex;
-    const StreamRef* ref = mesh->mStreamMap;
-    int n = (int)(mesh->mStreamMapEnd - ref);
-    if (n > 0) {
-        const ModelStreamEntry* streams = m->mStreamsBegin;
-        int i = 0;
-        do {
-            int stream = ref->stream;
-            const ModelStreamEntry* e = &streams[stream];
-            if ((semantic == 0 || e->semantic == semantic) &&
-                (number == 0 || e->number == number)) {
-                if (usageIdx == -1 || e->usageIdx == usageIdx)
-                    return i;
-            }
-            ++i;
-            ++ref;
-        } while (i < n);
+    const StreamMap_0071e090& map = *(const StreamMap_0071e090*)&m->mMeshesBegin[meshIndex].mStreamMap;
+    for (int i = 0, n = map.size(); i < n; ++i) {
+        const ModelStreamEntry& e = m->mStreamsBegin[map[i].stream];
+        if ((semantic == 0 || e.semantic == semantic) && (number == 0 || e.number == number) &&
+            (usageIdx == -1 || e.usageIdx == usageIdx))
+            return i;
     }
     return -1;
 }

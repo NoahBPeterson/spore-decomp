@@ -528,49 +528,99 @@ F7* CopyF7(F7* first, F7* last, F7* dst)
     return dst;
 }
 
+struct BrushObject_00f4b220 {
+    virtual void Slot0();
+};
+struct BrushCount_00f4b220 {
+    int mnRefCount;   // +0x08
+    BrushCount_00f4b220() : mnRefCount(0) {}
+    virtual void Slot0();
+};
+struct Point_00f4b220 {
+    float x, y, z;
+    Point_00f4b220(const Point_00f4b220& o) : x(o.x), y(o.y), z(o.z) {}
+};
+extern "C" const Point_00f4b220 g_16c8ff0;   // 0x016c8ff0
+struct Rotation_00f4b220 {
+    float m[9];
+    Rotation_00f4b220(const Matrix3& source) { ((Matrix3*)this)->Assign(&source); }
+};
+struct Transform_00f4b220 {
+    uint16 mFlags;                // +0x00
+    uint16 mnModCount;            // +0x02
+    Point_00f4b220 mPosition;     // +0x04
+    float mScale;                 // +0x10
+    Rotation_00f4b220 mRotation;   // +0x14
+    Transform_00f4b220() : mFlags(0), mnModCount(0), mPosition(g_16c8ff0), mScale(1.0f), mRotation(DAT_016c9020) {}
+};
+struct Target_00f4b220 {
+    virtual int AddRef();
+    virtual int Release();
+};
+struct Ref_00f4b220 {
+    Target_00f4b220* mpObject;
+    Ref_00f4b220(Target_00f4b220* p = 0) : mpObject(p)
+    {
+        if (p)
+            p->AddRef();
+    }
+    ~Ref_00f4b220()
+    {
+        if (mpObject)
+            mpObject->Release();
+    }
+};
+struct BrushCreate_00f4b220 : BrushObject_00f4b220, BrushCount_00f4b220 {
+    void* mpParam;   // +0x0c
+    bool m10;   // +0x10
+    Transform_00f4b220 mTransform;   // +0x14
+    float m4c;   // +0x4c
+    Transform_00f4b220 mTransform2;   // +0x50
+    float m88;   // +0x88
+    bool m8c;   // +0x8c
+    float m90;   // +0x90
+    float m94;   // +0x94
+    float m98;   // +0x98
+    float m9c;   // +0x9c
+    float ma0;   // +0xa0
+    float ma4;   // +0xa4
+    bool ma8;   // +0xa8
+    bool ma9;   // +0xa9
+    float mac;   // +0xac
+    float mb0;   // +0xb0
+    float mb4;   // +0xb4
+    float mb8;   // +0xb8
+    float mbc;   // +0xbc
+    Ref_00f4b220 mc0;   // +0xc0
+    Ref_00f4b220 mc4;   // +0xc4
+    uint32 mc8;   // +0xc8
+    uint32 mcc;   // +0xcc
+    BrushCreate_00f4b220(void* param);
+    virtual void Slot0();
+};
 // @ 0x00f4b220
-SWARM_TerrainBrushCreate::SWARM_TerrainBrushCreate(void* p)
+BrushCreate_00f4b220::BrushCreate_00f4b220(void* param)
+    : mpParam(param),
+      m10(false),
+      m4c(1.0f),
+      m88(1.0f),
+      m8c(false),
+      m90(0.0f),
+      m94(1.0f),
+      m98(1.0f),
+      m9c(0.0f),
+      ma0(1.0f),
+      ma4(1.0f),
+      ma8(false),
+      ma9(true),
+      mac(1.0f),
+      mb0(0.0f),
+      mb4(k9999),
+      mb8(k9999),
+      mbc(0.0f),
+      mc8(0),
+      mcc(0)
 {
-    vtbl2 = (void*)&kGmeRefCountVtbl;
-    mRefTarget = 0;
-    vtbl = (void*)&kBrushCreateVtbl;
-    vtbl2 = (void*)&kBrushCreateVtbl2;
-    mParam = p;
-    mFlag10 = 0;
-    w14 = 0;
-    w16 = 0;
-    mPos.x = DAT_016c8ff0;
-    mPos.y = DAT_016c8ff4;
-    mPos.z = DAT_016c8ff8;
-    mSize = 1.0f;
-    mRot.Assign(&DAT_016c9020);
-    mF4c = 1.0f;
-    w52 = 0;
-    w50 = 0;
-    mPos2.x = DAT_016c8ff0;
-    mPos2.y = DAT_016c8ff4;
-    mPos2.z = DAT_016c8ff8;
-    mSize2 = 1.0f;
-    mRot2.Assign(&DAT_016c9020);
-    mF88 = 1.0f;
-    mF94 = 1.0f;
-    mF98 = 1.0f;
-    mFa0 = 1.0f;
-    mFa4 = 1.0f;
-    mFac = 1.0f;
-    mFlag8c = 0;
-    mFa8 = 0;
-    mF90 = 0.0f;
-    mF9c = 0.0f;
-    mFa9 = 1;
-    mFb0 = 0.0f;
-    mFb4 = k9999;
-    mFb8 = k9999;
-    mFbc = 0.0f;
-    mPc0 = 0;
-    mPc4 = 0;
-    mCc8 = 0;
-    mCcc = 0;
 }
 
 // @ 0x00f4b3a0

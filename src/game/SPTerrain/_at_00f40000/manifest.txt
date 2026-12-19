@@ -7,3 +7,4 @@
 ../src/game/SPTerrain/_at_00f40000.cpp  ?TerrainEditor@SP@@YAPAXXZ  00f48a70  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/_at_00f40000.cpp  ?ActiveTerrainSphere@SP@@YAPAVcTerrainSphere@1@XZ  00f48aa0  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/_at_00f40000.cpp  ?Imprint@cTerrainBrushEffect@@QAEXABV?$Vector3Template@M$0A@@fpu@math@rw@@HHHPBX@Z  00f4b870  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
+../src/game/SPTerrain/_at_00f40000.cpp  ??0BrushCreate_00f4b220@@QAE@PAX@Z  00f4b220  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

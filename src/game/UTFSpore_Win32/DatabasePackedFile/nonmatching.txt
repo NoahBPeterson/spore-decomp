@@ -15,7 +15,6 @@
 008db450 220 complete: HT::InsertUnique (hash-map insert w/ growth); bucket split/rehash reconstruction differs
 008db9b0 266 complete: PFIndexModifiable::Read (index-record parser); stream/alloc flow reconstructed; buffer handling differs
 008dbb10 73 frame: 32 differing lines left at the same size (137); our frame is 12 bytes larger. Earlier: complete: HT::GetFileInfoRef; hash lookup + insert-on-miss; InsertUnique val construction differs
-008dbcf0 159 complete: PFIndexModifiable::GetFiles (enumerate into vector); iteration/alloc differs
 008dbdb0 213 complete: PFIndexModifiable::GetAllFiles (recursive enumeration); register allocation/iteration differs
 008dbf20 152 complete: HoleSet::AllocAt (rbtree insert + split); register allocation/insert path differs
 008dc000 201 complete: HoleSet::Release (rbtree erase + merge); register allocation/erase path differs

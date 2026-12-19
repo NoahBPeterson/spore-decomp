@@ -642,43 +642,110 @@ extern "C" int __fastcall FUN_00675370(char* p) throw(...)
 FourHashMaps::~FourHashMaps()
 {}
 
+struct Object_00675d70 {
+    virtual void Slot0();
+};
+struct Counted_00675d70 {
+    int mnRefCount;   // +0x08
+    Counted_00675d70() : mnRefCount(0) {}
+    virtual ~Counted_00675d70() {}
+};
+extern void* g_154df28;   // 0x0154df28 (shared empty bucket array)
+struct MapPolicy_00675d70 {
+    float mMaxLoad;
+    float mGrowth;
+    int mNextResize;
+    MapPolicy_00675d70(float load = 1.0f) : mMaxLoad(load), mGrowth(2.0f), mNextResize(0) {}
+};
+struct MapTable_00675d70 {
+    int mPad;
+    void** mBuckets;        // +0x04
+    int mBucketCount;       // +0x08
+    int mElementCount;      // +0x0c
+    MapPolicy_00675d70 mPolicy;   // +0x10
+    int mAllocator;         // +0x1c
+    MapTable_00675d70() : mBucketCount(0), mElementCount(0), mPolicy() { Reset(); }
+    void Reset()
+    {
+        mBucketCount = 1;
+        mBuckets = (void**)&g_154df28;
+        mElementCount = 0;
+        mPolicy.mNextResize = 0;
+    }
+};
+struct MapList_00675d70 {
+    void* mpBegin;
+    void* mpEnd;
+    void* mpCapacity;
+    MapList_00675d70() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+};
+struct AchievementMaps_00675d70 : Object_00675d70, Counted_00675d70 {
+    MapList_00675d70 m0c;   // +0x0c
+    int pad18[3];   // +0x18
+    MapList_00675d70 m24;   // +0x24
+    int pad30[3];   // +0x30
+    MapTable_00675d70 m3c;   // +0x3c
+    MapTable_00675d70 m5c;   // +0x5c
+    MapTable_00675d70 m7c;   // +0x7c
+    MapTable_00675d70 m9c;   // +0x9c
+    AchievementMaps_00675d70();
+    virtual ~AchievementMaps_00675d70();
+};
 // @ 0x00675d70
-SubjectA* __fastcall FUN_00675d70(SubjectA* pThis)
+AchievementMaps_00675d70::AchievementMaps_00675d70()
 {
-    // The IEventModifier base constructor installs its own vtable first; it is then
-    // replaced by the derived table below.
-    *(void* volatile*)&pThis->mpVtbl1 = (void*)0x013EF094;    // SP::Audio::IEventModifier vtable
-    pThis->mu08    = 0;
-    pThis->mpVtbl0 = (void*)0x01401178;
-    pThis->mpVtbl1 = (void*)0x01401174;
-    pThis->mu0c    = 0;
-    pThis->mu10    = 0;
-    pThis->mu14    = 0;
-    pThis->mu24    = 0;
-    pThis->mu28    = 0;
-    pThis->mu2c    = 0;
-    pThis->mMaps.m0.init();
-    pThis->mMaps.m1.init();
-    pThis->mMaps.m2.init();
-    pThis->mMaps.m3.init();
-    return pThis;
 }
 
+struct Policy_006763e0 {
+    float mMaxLoad;
+    float mGrowth;
+    int mNextResize;
+    Policy_006763e0(float load = 1.0f) : mMaxLoad(load), mGrowth(2.0f), mNextResize(0) {}
+};
+struct Table_006763e0 {
+    int mPad;
+    void** mBuckets;        // +0x04
+    int mBucketCount;       // +0x08
+    int mElementCount;      // +0x0c
+    Policy_006763e0 mPolicy;   // +0x10
+    int mAllocator;         // +0x1c
+    Table_006763e0() : mBucketCount(0), mElementCount(0), mPolicy() { Reset(); }
+    void Reset()
+    {
+        mBucketCount = 1;
+        mBuckets = (void**)&g_154df28;
+        mElementCount = 0;
+        mPolicy.mNextResize = 0;
+    }
+};
+struct Vector_006763e0 {
+    void* mpBegin;
+    void* mpEnd;
+    void* mpCapacity;
+    Vector_006763e0() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+};
+struct AchievementsObject_006763e0 {
+    virtual void Slot0();
+};
+struct Achievements_006763e0 : AchievementsObject_006763e0 {
+    Vector_006763e0 mList;   // +0x04
+    int m10;   // +0x10
+    int m14;   // +0x14
+    char pad18[0xc];   // +0x18
+    bool m24;   // +0x24
+    Table_006763e0 mMap0;   // +0x28
+    Table_006763e0 mMap1;   // +0x48
+    Table_006763e0 mMap2;   // +0x68
+    Table_006763e0 mMap3;   // +0x88
+    Achievements_006763e0();
+    virtual void Slot0();
+};
 // @ 0x006763e0
-SubjectB* __fastcall FUN_006763e0(SubjectB* pThis)
+Achievements_006763e0::Achievements_006763e0()
+    : m10(0),
+      m14(0),
+      m24(false)
 {
-    pThis->mpVtbl = (void*)0x0140116C;
-    pThis->mp04   = 0;
-    pThis->mp08   = 0;
-    pThis->mp0c   = 0;
-    pThis->mu10   = 0;
-    pThis->mu14   = 0;
-    pThis->mb24   = 0;
-    pThis->mMaps.m0.init();
-    pThis->mMaps.m1.init();
-    pThis->mMaps.m2.init();
-    pThis->mMaps.m3.init();
-    return pThis;
 }
 
 // @ 0x00676490

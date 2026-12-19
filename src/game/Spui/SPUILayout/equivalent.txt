@@ -1,3 +1,2 @@
 # source  symbol  va  flags   (proved equivalent, not byte-exact: tools/contrib/prove.py)
-../src/game/Spui/SPUILayout.cpp  ?ctor2@cConnectionDialog@@QAEPAXPAX@Z  00810020  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /Isrc/game/include
 ../src/game/Spui/SPUILayout.cpp  ?ReadResource@cSPUILayoutResourceFactory@@UAE_NPAVRecord@ResourceMan@EA@@PAVResource@34@PAXI@Z  008108a0  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /Isrc/game/include

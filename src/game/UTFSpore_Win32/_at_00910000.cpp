@@ -394,29 +394,91 @@ EStr* StrConcat3(EStr* out, EStr* pre, const char* mid, const char* suffix)
     return out;
 }
 
+struct ElfStream_0091bb00 {
+    virtual void Slot0();
+    virtual void Slot1();
+    virtual void Slot2();
+    virtual void Slot3();
+    virtual void Slot4();
+    virtual void Slot5();
+    virtual void Slot6();
+    virtual void Slot7();
+    virtual void Slot8();
+    virtual void Slot9();
+    virtual bool SetPosition(int position, int origin);   // +0x28
+    virtual void Slot11();
+    virtual u32 Read(void* buffer, u32 size);             // +0x30
+};
+struct ElfHeader32_0091bb00 {
+    u8 mIdent[16];
+    u16 mType;
+    u16 mMachine;
+    u32 mVersion;
+    u32 mEntry;
+    u32 mProgramOffset;
+    u32 mSectionOffset;
+    u32 mFlags;
+    u16 mHeaderSize;
+    u16 mProgramSize;
+    u16 mProgramCount;
+    u16 mSectionSize;
+    u16 mSectionCount;
+    u16 mNameIndex;
+};
+struct ElfHeader64_0091bb00 {
+    u8 mIdent[16];
+    u16 mType;
+    u16 mMachine;
+    u32 mVersion;
+    unsigned __int64 mEntry;
+    unsigned __int64 mProgramOffset;
+    unsigned __int64 mSectionOffset;
+    u32 mFlags;
+    u16 mHeaderSize;
+    u16 mProgramSize;
+    u16 mProgramCount;
+    u16 mSectionSize;
+    u16 mSectionCount;
+    u16 mNameIndex;
+};
 // @ 0x0091bb00
 u8 MapFile::Parse(u8* buf)
 {
-    void* stream = mpStream;
-    void** vtbl = *(void***)stream;
-    if (((u8 (__thiscall*)(void*, int, int))vtbl[0x28 / 4])(stream, 0, 0) == 0)
-        return 0;
-    if (((u32 (__thiscall*)(void*, u8*, u32))vtbl[0x30 / 4])(stream, buf, 0x10) != 0x10)
-        return 0;
-    if (!(buf[0] == 0x7f && buf[1] == 0x45 && buf[2] == 0x4c && buf[3] == 0x46))
-        return 0;
-    u32 kind = buf[4];
-    mKind = kind;
-    if (kind == 1) {
-        if (((u32 (__thiscall*)(void*, u8*, u32))vtbl[0x30 / 4])(stream, buf, 0x24) != 0x24)
-            return 0;
-    } else if (kind == 2) {
-        if (((u32 (__thiscall*)(void*, u8*, u32))vtbl[0x30 / 4])(stream, buf + 0x10, 0x30) != 0x30)
-            return 0;
-    } else {
-        return 0;
+    ElfHeader64_0091bb00* const header = (ElfHeader64_0091bb00*)buf;
+    if (!((ElfStream_0091bb00*)mpStream)->SetPosition(0, 0))
+        return false;
+    if (((ElfStream_0091bb00*)mpStream)->Read(header, sizeof(header->mIdent)) == sizeof(header->mIdent) && header->mIdent[0] == 0x7f && header->mIdent[1] == 'E' && header->mIdent[2] == 'L' && header->mIdent[3] == 'F') {
+        mKind = header->mIdent[4];
+        switch (mKind) {
+        case 1: {
+            ElfHeader32_0091bb00 small;
+            if (((ElfStream_0091bb00*)mpStream)->Read(&small.mType, 0x24) != 0x24)
+                return false;
+            header->mType = small.mType;
+            header->mMachine = small.mMachine;
+            header->mVersion = small.mVersion;
+            header->mEntry = small.mEntry;
+            header->mProgramOffset = small.mProgramOffset;
+            header->mSectionOffset = small.mSectionOffset;
+            header->mFlags = small.mFlags;
+            header->mHeaderSize = small.mHeaderSize;
+            header->mProgramSize = small.mProgramSize;
+            header->mProgramCount = small.mProgramCount;
+            header->mSectionSize = small.mSectionSize;
+            header->mSectionCount = small.mSectionCount;
+            header->mNameIndex = small.mNameIndex;
+            break;
+        }
+        case 2:
+            if (((ElfStream_0091bb00*)mpStream)->Read(&header->mType, 0x30) != 0x30)
+                return false;
+            break;
+        default:
+            return false;
+        }
+        return true;
     }
-    return 1;
+    return false;
 }
 
 // @ 0x0091bc30
