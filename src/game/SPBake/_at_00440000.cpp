@@ -297,19 +297,19 @@ struct cSPEditorBlock_s0044_8380 {
 namespace SP {
 void cSPEditorBlock_s0044_8380::UpdateEffectsMask()
 {
-    if (!mEffectsMaskObject)
-        return;
-    mEffectsMaskObject->mXformOps.Assign(&mModel->mXformOps);
-    mModelWorld->SetEffectsModel(mEffectsMaskObject);
-    InitDeformAnimationsB(1);
-    int i = 0;
-    int count = mItems.size();
-    for (; i < count; i++) {
-        float lo = 0.0f;
-        float hi = 0.0f;
-        mModelWorld->GetModelHandleRange(mEffectsMaskObject, mItems[i]->mHandleID, &lo, &hi, 0);
-        float value = (hi - lo) * mItems[i]->mDelta + lo;
-        mModelWorld->SetModelHandleValue(mEffectsMaskObject, mItems[i]->mHandleID, value, 0);
+    if (mEffectsMaskObject) {
+        mEffectsMaskObject->mXformOps.Assign(&mModel->mXformOps);
+        mModelWorld->SetEffectsModel(mEffectsMaskObject);
+        InitDeformAnimationsB(1);
+        int i = 0;
+        int count = mItems.size();
+        for (; i < count; i++) {
+            float min = 0.0f;
+            float max = 0.0f;
+            mModelWorld->GetModelHandleRange(mEffectsMaskObject, mItems[i]->mHandleID, &min, &max, 0);
+            float value = (max - min) * mItems[i]->mDelta + min;
+            mModelWorld->SetModelHandleValue(mEffectsMaskObject, mItems[i]->mHandleID, value, 0);
+        }
     }
 }
 }  // namespace SP
