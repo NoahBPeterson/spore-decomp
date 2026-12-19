@@ -6,10 +6,11 @@
 void*   __stdcall galloc(int size);                   // 0x0087d4a0
 bool    __stdcall gfree(void* p);                     // 0x0087d4c0
 int     __stdcall gread(void* f, void* buf, int len); // 0x0087d4e0
-void    __stdcall gseek(void* f, int offset, int origin); // 0x0087d540
+bool    __stdcall gseek(void* f, __int64 offset);      // 0x0087d540
 __int64 __stdcall gtell(void* f);                     // 0x0087d570
 extern "C" void* __cdecl   memset(void* dst, int val, size_t n);
 extern "C" char* __cdecl   strcpy(char* dst, const char* src);
+extern "C" int __cdecl     strcmp(const char* a, const char* b);
 extern "C" __declspec(dllimport) int __cdecl strncmp(const char* a, const char* b, size_t n);
 
 struct GifFilePrivate {
@@ -25,14 +26,18 @@ struct GifFilePrivate {
     int CrntCode;            // 0x24
     int StackPtr;            // 0x28
     int CrntShiftState;      // 0x2c
-    int CrntShiftDWord;      // 0x30
+    unsigned int CrntShiftDWord;      // 0x30
     int PixelCount;          // 0x34
     void* fd;                // 0x38
     int masks[13];           // 0x3c..0x6f
     unsigned char Buf[256];  // 0x70..0x16f
-    unsigned char Suffix[0x1000]; // 0x170..0x116f
-    unsigned char Stack[0x1000];  // 0x1170..0x216f
-    int Prefix[0x1002];      // 0x2170..0x6177
+    unsigned char Stack[0x1000];  // 0x170..0x116f
+    unsigned char Suffix[0x1000]; // 0x1170..0x216f
+    int Prefix[0x1000];      // 0x2170..0x616f
+};
+
+struct GifColor {
+    unsigned char Red, Green, Blue;
 };
 
 struct GifFileType {
@@ -51,8 +56,8 @@ struct GifFileType {
     int ImageDelay;           // 0x30
     int ImageDisposal;        // 0x34
     int Reserved38;           // 0x38
-    void* ImageColorMap;      // 0x3c
-    void* SavedImageColorMap; // 0x40
+    GifColor* ImageColorMap;      // 0x3c
+    GifColor* SavedImageColorMap; // 0x40
     int ImageCount;           // 0x44
     GifFilePrivate* Private;  // 0x48
 };
@@ -127,25 +132,13 @@ struct GINFO {
 
 int DGifSetupDecompress(GifFileType* f);                     // 0x0084bd20
 static int DGifCloseFile(GifFileType* f); // 0x0084bce0
-int SkipImage(GifFileType* f);                               // 0x0084bdb0
-int ReadExtBlock(GifFileType* f, char** out);                // 0x0084bc80
+int SkipImage(void* fd);                               // 0x0084bdb0
+int ReadExtBlock(GifFileType* f, unsigned char** out);                // 0x0084bc80
 GifFileType* DGifOpenFileHandle(void* fh);                   // 0x0084c2b0
 int DGifDecompressLine(GifFileType* f, unsigned char* line, int len); // 0x0084c400
 int DGifGetLine(GifFileType* f, unsigned char* line, int len); // 0x0084c680
 int LoadImage(GifFileType* f, unsigned char* dest, int stride); // 0x0084c710
 GifFileType* GIFgetinfo(void* stream, int want, void* out, int stride); // 0x0084c7d0
-
-static int DGifGetPrefixCharLocal(const int* prefix, int code, int clear)
-{
-    int i = 0;
-    while (code > clear) {
-        if (i > 0xfff)
-            break;
-        code = prefix[code];
-        i++;
-    }
-    return code;
-}
 
 static void FreeGifFile(GifFileType* g)
 {
@@ -160,19 +153,19 @@ static void FreeGifFile(GifFileType* g)
 }
 
 // @ 0x0084bc80
-int ReadExtBlock(GifFileType* f, char** out)
+int ReadExtBlock(GifFileType* f, unsigned char** out)
 {
     GifFilePrivate* p = f->Private;
     unsigned char size;
     if (gread(p->fd, &size, 1) == 0)
         return 0;
-    if (size == 0) {
-        *out = 0;
-    } else {
-        *out = (char*)p->Buf;
-        p->Buf[0] = size;
-        if (gread(p->fd, p->Buf + 1, size) == 0)
+    if (size > 0) {
+        *out = p->Buf;
+        (*out)[0] = size;
+        if (gread(p->fd, &(*out)[1], size) == 0)
             return 0;
+    } else {
+        *out = 0;
     }
     return 1;
 }
@@ -199,20 +192,22 @@ int DGifSetupDecompress(GifFileType* f)
     GifFilePrivate* p = f->Private;
     unsigned char codeSize;
     gread(p->fd, &codeSize, 1);
+    int bitsPerPixel = codeSize;
 
-    p->BitsPerPixel = codeSize;
-    p->ClearCode = 1 << codeSize;
-    p->EOFCode = 1 + (1 << codeSize);
-    p->RunningCode = 1 + (1 << codeSize);
-    p->RunningBits = codeSize + 1;
+    p->Buf[0] = 0;
+    p->BitsPerPixel = bitsPerPixel;
+    p->ClearCode = 1 << bitsPerPixel;
+    p->EOFCode = p->ClearCode + 1;
+    p->RunningCode = p->EOFCode + 1;
+    p->RunningBits = bitsPerPixel + 1;
+    p->MaxCode1 = 1 << p->RunningBits;
     p->StackPtr = 0;
-    int maxCode = 1 << (codeSize + 1);
+    p->LastCode = 0x1002;
     p->CrntShiftState = 0;
     p->CrntShiftDWord = 0;
-    p->MaxCode1 = maxCode;
-    p->LastCode = 0x1002;
-    for (int i = 0; i < 0x1002; ++i)
-        p->Prefix[i] = 0x1002;
+    int* prefix = p->Prefix;
+    for (int i = 0; i < 0xfff; i++)
+        prefix[i] = 0x1002;
     return 1;
 }
 
@@ -220,27 +215,21 @@ int DGifSetupDecompress(GifFileType* f)
 int DGifGetPrefixChar(int* prefix, int code, int clearCode)
 {
     int i = 0;
-    while (code > clearCode) {
-        if (i >= 0x1000)
-            break;
+    while (code > clearCode && i++ <= 0xfff)
         code = prefix[code];
-        ++i;
-    }
     return code;
 }
 
 // @ 0x0084bdb0
-int SkipImage(GifFileType* f)
+int SkipImage(void* fd)
 {
-    GifFilePrivate* p = f->Private;
-    for (;;) {
-        unsigned char byteCount;
-        gread(p->fd, &byteCount, 1);
-        if (byteCount == 0)
-            break;
-        __int64 pos = gtell(p->fd);
-        gseek(p->fd, (long)(pos + byteCount), 0);
-    }
+    unsigned char size;
+    do {
+        if (gread(fd, &size, 1) == 0)
+            return 0;
+        if (!gseek(fd, gtell(fd) + size))
+            return 0;
+    } while (size != 0);
     return 1;
 }
 
@@ -276,7 +265,7 @@ int __stdcall GIF_is(void* f)
 {
     char buf[8];
     int r = 0;
-    gseek(f, r, r);
+    gseek(f, r);
     if (gread(f, buf, 6) != 0 &&
         (strncmp(buf, "GIF87a", 6) == 0 || strncmp(buf, "GIF89a", 6) == 0)) {
         r = 100;
@@ -284,34 +273,36 @@ int __stdcall GIF_is(void* f)
     return r;
 }
 
+static __forceinline int DGifGetWord(void* fd, int* word)
+{
+    unsigned char c[4];
+    if (gread(fd, c, 2) == 0)
+        return 0;
+    *word = *(short*)c;
+    return 1;
+}
+
 // @ 0x0084bfa0
 int DGifGetScreenDesc(GifFileType* f)
 {
     GifFilePrivate* p = f->Private;
-    short w[2];
-    unsigned char rgb[4];
-    if (gread(p->fd, w, 2) == 0)
+    unsigned char buf[3];
+    if (DGifGetWord(p->fd, &f->SWidth) == 0 || DGifGetWord(p->fd, &f->SHeight) == 0)
         return 0;
-    f->SWidth = w[0];
-    if (gread(p->fd, w, 2) == 0)
+    if (gread(p->fd, buf, 3) == 0)
         return 0;
-    f->SHeight = w[0];
-    if (gread(p->fd, rgb, 3) == 0)
-        return 0;
-    f->SColorResolution = (rgb[0] >> 4 & 7) + 1;
-    int n = (rgb[0] & 7) + 1;
-    f->SBackGroundColor = n;
-    f->AspectByte = rgb[1];
-    if ((char)rgb[0] < 0) {
-        int cnt = 1 << n;
-        unsigned char* cmap = (unsigned char*)galloc(cnt * 3);
-        f->ImageColorMap = cmap;
-        for (int i = 0; i < cnt; i++) {
-            if (gread(p->fd, rgb, 3) == 0)
+    f->SColorResolution = ((buf[0] >> 4) & 7) + 1;
+    f->SBackGroundColor = (buf[0] & 7) + 1;
+    f->AspectByte = buf[1];
+    if (buf[0] & 0x80) {
+        int count = 1 << f->SBackGroundColor;
+        f->ImageColorMap = (GifColor*)galloc(count * 3);
+        for (int i = 0; i < count; i++) {
+            if (gread(p->fd, buf, 3) == 0)
                 return 0;
-            cmap[i * 3 + 0] = rgb[0];
-            cmap[i * 3 + 1] = rgb[1];
-            cmap[i * 3 + 2] = rgb[2];
+            f->ImageColorMap[i].Red = buf[0];
+            f->ImageColorMap[i].Green = buf[1];
+            f->ImageColorMap[i].Blue = buf[2];
         }
     }
     return 1;
@@ -321,79 +312,65 @@ int DGifGetScreenDesc(GifFileType* f)
 int DGifGetImageDesc(GifFileType* f)
 {
     GifFilePrivate* p = f->Private;
-    short w[2];
-    unsigned char rgb[4];
-    if (gread(p->fd, w, 2) == 0)
+    unsigned char buf[3];
+    if (DGifGetWord(p->fd, &f->ImageLeft) == 0 || DGifGetWord(p->fd, &f->ImageTop) == 0 ||
+        DGifGetWord(p->fd, &f->ImageWidth) == 0 || DGifGetWord(p->fd, &f->ImageHeight) == 0)
         return 0;
-    f->ImageLeft = w[0];
-    if (gread(p->fd, w, 2) == 0)
+    if (gread(p->fd, buf, 1) == 0)
         return 0;
-    f->ImageTop = w[0];
-    if (gread(p->fd, w, 2) == 0)
-        return 0;
-    f->ImageWidth = w[0];
-    if (gread(p->fd, w, 2) == 0)
-        return 0;
-    f->ImageHeight = w[0];
-    if (gread(p->fd, rgb, 1) == 0)
-        return 0;
-    int n = (rgb[0] & 7) + 1;
-    f->ImageColorRes = n;
-    f->ImageInterlace = rgb[0] & 0x40;
-    if ((char)rgb[0] < 0) {
-        int cnt = 1 << n;
+    f->ImageColorRes = (buf[0] & 7) + 1;
+    f->ImageInterlace = buf[0] & 0x40;
+    if (buf[0] & 0x80) {
+        int count = 1 << f->ImageColorRes;
         if (f->SavedImageColorMap)
             gfree(f->SavedImageColorMap);
-        unsigned char* cmap = (unsigned char*)galloc(cnt * 3);
-        f->SavedImageColorMap = cmap;
-        for (int i = 0; i < cnt; i++) {
-            if (gread(p->fd, rgb, 3) == 0)
+        f->SavedImageColorMap = (GifColor*)galloc(count * 3);
+        for (int i = 0; i < count; i++) {
+            if (gread(p->fd, buf, 3) == 0)
                 return 0;
-            cmap[i * 3 + 0] = rgb[0];
-            cmap[i * 3 + 1] = rgb[1];
-            cmap[i * 3 + 2] = rgb[2];
+            f->SavedImageColorMap[i].Red = buf[0];
+            f->SavedImageColorMap[i].Green = buf[1];
+            f->SavedImageColorMap[i].Blue = buf[2];
         }
     }
-    p->PixelCount = f->ImageHeight * f->ImageWidth;
+    p->PixelCount = f->ImageWidth * f->ImageHeight;
     DGifSetupDecompress(f);
     return 1;
 }
 
-// @ 0x0084c1f0
-extern "C" int DGifDecompressInput(GifFileType* f, unsigned int* out) throw(...)
+static __forceinline int DGifBufferedInput(void* fh, unsigned char* buf, unsigned char* nextByte)
 {
-    GifFilePrivate* p = f->Private;
-    if (p->CrntShiftState < p->RunningBits) {
-        unsigned char* buf = p->Buf;
-        do {
-            void* fh = p->fd;
-            unsigned char b;
-            if (buf[0] == 0) {
-                if (gread(fh, buf, 1) == 0)
-                    return 0;
-                if (gread(fh, p->Buf + 1, buf[0]) == 0)
-                    return 0;
-                b = p->Buf[1];
-                buf[0] -= 1;
-                p->Buf[1] = 2;
-            } else {
-                b = buf[p->Buf[1]];
-                p->Buf[1] += 1;
-                buf[0] -= 1;
-            }
-            int idx = p->CrntShiftState;
-            p->CrntShiftState = idx + 8;
-            p->CrntShiftDWord |= (unsigned)b << (idx & 0x1f);
-        } while (p->CrntShiftState < p->RunningBits);
+    if (buf[0] == 0) {
+        if (gread(fh, buf, 1) == 0)
+            return 0;
+        if (gread(fh, &buf[1], buf[0]) == 0)
+            return 0;
+        *nextByte = buf[1];
+        buf[1] = 2;
+        buf[0]--;
+    } else {
+        *nextByte = buf[buf[1]++];
+        buf[0]--;
     }
-    *out = (unsigned)p->masks[p->RunningBits] & (unsigned)p->CrntShiftDWord;
-    int nb = p->RunningBits;
-    p->RunningCode += 1;
-    p->CrntShiftDWord = (int)((unsigned)p->CrntShiftDWord >> (nb & 0x1f));
-    p->CrntShiftState -= nb;
-    if (p->MaxCode1 < p->RunningCode && nb < 0xc) {
-        p->MaxCode1 *= 2;
-        p->RunningBits = nb + 1;
+    return 1;
+}
+
+// @ 0x0084c1f0
+int DGifDecompressInput(GifFilePrivate* p, int* out)
+{
+    unsigned char b;
+    while (p->CrntShiftState < p->RunningBits) {
+        if (DGifBufferedInput(p->fd, p->Buf, &b) == 0)
+            return 0;
+        p->CrntShiftDWord |= (unsigned)b << p->CrntShiftState;
+        p->CrntShiftState += 8;
+    }
+    *out = p->CrntShiftDWord & p->masks[p->RunningBits];
+    p->CrntShiftDWord >>= p->RunningBits;
+    p->CrntShiftState -= p->RunningBits;
+    if (++p->RunningCode > p->MaxCode1 && p->RunningBits < 12) {
+        p->MaxCode1 <<= 1;
+        p->RunningBits++;
     }
     return 1;
 }
@@ -404,7 +381,7 @@ GifFileType* DGifOpenFileHandle(void* fh)
     GifFileType* g = (GifFileType*)galloc(sizeof(GifFileType));
     if (!g)
         return 0;
-    GifFilePrivate* p = (GifFilePrivate*)galloc(0x6170);
+    GifFilePrivate* p = (GifFilePrivate*)galloc(sizeof(GifFilePrivate));
     if (!p) {
         gfree(g);
         return 0;
@@ -412,42 +389,48 @@ GifFileType* DGifOpenFileHandle(void* fh)
     g->Private = p;
     g->SavedImageColorMap = 0;
     g->ImageColorMap = 0;
-    unsigned char magic[7];
-    if (gread(fh, magic, 6) != 0) {
-        magic[6] = 0;
-        if ((strncmp((const char*)magic, "GIF87a", 6) == 0 ||
-             strncmp((const char*)magic, "GIF89a", 6) == 0) &&
-            DGifGetScreenDesc(g) != 0) {
-            p->FileHandle = 0;
-            p->fd = fh;
-            p->FileState = 0;
-            p->masks[0] = 0;
-            p->masks[1] = 1;
-            p->masks[2] = 3;
-            p->masks[3] = 7;
-            p->masks[4] = 0xf;
-            p->masks[5] = 0x1f;
-            p->masks[6] = 0x3f;
-            p->masks[7] = 0x7f;
-            p->masks[8] = 0xff;
-            p->masks[9] = 0x1ff;
-            p->masks[10] = 0x3ff;
-            p->masks[11] = 0x7ff;
-            p->masks[12] = 0xfff;
-            return g;
-        }
+    p->FileHandle = 0;
+    p->fd = fh;
+    p->FileState = 0;
+    p->masks[0] = 0;
+    p->masks[1] = 1;
+    p->masks[2] = 3;
+    p->masks[3] = 7;
+    p->masks[4] = 0xf;
+    p->masks[5] = 0x1f;
+    p->masks[6] = 0x3f;
+    p->masks[7] = 0x7f;
+    p->masks[8] = 0xff;
+    p->masks[9] = 0x1ff;
+    p->masks[10] = 0x3ff;
+    p->masks[11] = 0x7ff;
+    p->masks[12] = 0xfff;
+    char stamp[7];
+    if (gread(fh, stamp, 6) == 0) {
+        gfree(p);
+        gfree(g);
+        return 0;
     }
-    gfree(p);
-    gfree(g);
-    return 0;
+    stamp[6] = 0;
+    if (strcmp("GIF87a", stamp) != 0 && strcmp("GIF89a", stamp) != 0) {
+        gfree(p);
+        gfree(g);
+        return 0;
+    }
+    if (DGifGetScreenDesc(g) == 0) {
+        gfree(p);
+        gfree(g);
+        return 0;
+    }
+    return g;
 }
 
 // @ 0x0084c400
 int DGifDecompressLine(GifFileType* f, unsigned char* line, int len)
 {
     GifFilePrivate* p = f->Private;
-    unsigned char* suffix = p->Suffix;
-    unsigned char* stack = p->Stack;
+    unsigned char* suffix = p->Stack;
+    unsigned char* stack = p->Suffix;
     int eofCode = p->EOFCode;
     int stackPtr = p->StackPtr;
     int lastCode = p->LastCode;
@@ -462,15 +445,15 @@ int DGifDecompressLine(GifFileType* f, unsigned char* line, int len)
     }
 
     while (outIdx < len) {
-        unsigned int inCode;
-        if (DGifDecompressInput(f, &inCode) == 0)
+        int inCode;
+        if (DGifDecompressInput(p, &inCode) == 0)
             return 0;
 
-        if ((int)inCode == eofCode) {
+        if (inCode == eofCode) {
             if (outIdx != len - 1 || p->PixelCount != 0)
                 outIdx = len - 1;
             outIdx++;
-        } else if ((int)inCode == clearCode) {
+        } else if (inCode == clearCode) {
             for (int i = 0; i < 0xfff; i++)
                 p->Prefix[i] = 0x1002;
             p->RunningCode = p->EOFCode + 1;
@@ -481,16 +464,16 @@ int DGifDecompressLine(GifFileType* f, unsigned char* line, int len)
             p->MaxCode1 = 1 << (bits & 0x1f);
         } else {
             int prevCode = lastCode;
-            if ((int)inCode < clearCode) {
-                if ((int)inCode != f->ImageTransparent)
+            if (inCode < clearCode) {
+                if (inCode != f->ImageTransparent)
                     line[outIdx] = (unsigned char)inCode;
                 outIdx++;
             } else {
-                int code = (int)inCode;
+                int code = inCode;
                 if (p->Prefix[inCode] == 0x1002) {
-                    if ((int)inCode != p->RunningCode - 2)
+                    if (inCode != p->RunningCode - 2)
                         return 0;
-                    unsigned char prefixChar = (unsigned char)DGifGetPrefixCharLocal(p->Prefix, lastCode, clearCode);
+                    unsigned char prefixChar = (unsigned char)DGifGetPrefixChar(p->Prefix, lastCode, clearCode);
                     suffix[stackPtr++] = prefixChar;
                     stack[p->RunningCode - 3] = prefixChar;
                     code = lastCode;
@@ -513,11 +496,11 @@ int DGifDecompressLine(GifFileType* f, unsigned char* line, int len)
                     outIdx++;
                 }
             }
-            lastCode = (int)inCode;
+            lastCode = inCode;
             if (prevCode != 0x1002) {
                 p->Prefix[p->RunningCode - 2] = prevCode;
-                int nextCode = ((int)inCode == p->RunningCode - 2) ? prevCode : (int)inCode;
-                unsigned char prefixChar = (unsigned char)DGifGetPrefixCharLocal(p->Prefix, nextCode, clearCode);
+                int nextCode = (inCode == p->RunningCode - 2) ? prevCode : inCode;
+                unsigned char prefixChar = (unsigned char)DGifGetPrefixChar(p->Prefix, nextCode, clearCode);
                 stack[p->RunningCode - 3] = prefixChar;
             }
         }
@@ -528,31 +511,44 @@ int DGifDecompressLine(GifFileType* f, unsigned char* line, int len)
     return 1;
 }
 
+// the next data block of the image, or 0 after the last one
+static __forceinline int NextCodeBlock(GifFileType* f, unsigned char** block)
+{
+    GifFilePrivate* p = f->Private;
+    unsigned char size;
+    if (gread(p->fd, &size, 1) == 0)
+        return 0;
+    if (size > 0) {
+        *block = p->Buf;
+        (*block)[0] = size;
+        if (gread(p->fd, &(*block)[1], size) == 0)
+            return 0;
+    } else {
+        *block = 0;
+        p->Buf[0] = 0;
+        p->PixelCount = 0;
+    }
+    return 1;
+}
+
 // @ 0x0084c680
 int DGifGetLine(GifFileType* f, unsigned char* line, int len)
 {
     GifFilePrivate* p = f->Private;
-    if (len == 0)
+    if (!len)
         len = f->ImageWidth;
     p->PixelCount -= len;
-    if (DGifDecompressLine(f, line, len) != 1)
-        return 0;
-    if (p->PixelCount != 0)
-        return 1;
-    for (;;) {
-        p = f->Private;
-        unsigned char b;
-        if (gread(p->fd, &b, 1) == 0)
-            return 0;
-        if (b == 0) {
-            p->Buf[0] = 0;
-            p->PixelCount = 0;
-            return 1;
+    if (DGifDecompressLine(f, line, len) == 1) {
+        if (p->PixelCount == 0) {
+            unsigned char* block;
+            do {
+                if (NextCodeBlock(f, &block) == 0)
+                    return 0;
+            } while (block != 0);
         }
-        p->Buf[0] = b;
-        if (gread(p->fd, p->Buf + 1, b) == 0)
-            return 0;
+        return 1;
     }
+    return 0;
 }
 
 // @ 0x0084c710
@@ -560,38 +556,31 @@ int LoadImage(GifFileType* f, unsigned char* dest, int stride)
 {
     int left = f->ImageLeft;
     int top = f->ImageTop;
+    int step = 8;
     if (left < 0)
         left = 0;
     if (top < 0)
         top = 0;
-    int height = f->ImageHeight;
-    if (f->SHeight < height + top)
-        top = f->SHeight - height;
-    int width = f->ImageWidth;
-    if (f->SWidth < width + left)
-        left = f->SWidth - width;
+    if (top + f->ImageHeight > f->SHeight)
+        top = f->SHeight - f->ImageHeight;
+    if (left + f->ImageWidth > f->SWidth)
+        left = f->SWidth - f->ImageWidth;
     if (top < 0 || left < 0)
         return 0;
 
-    int row = 0;
-    if (height > 0) {
-        int step = 8;
-        do {
-            unsigned char* rowPtr = dest + top * stride + left;
-            if (DGifGetLine(f, rowPtr, f->ImageWidth) == 0)
-                return 0;
-            if (f->ImageInterlace == 0) {
-                top++;
-            } else {
-                top += step;
-                if (top >= f->ImageHeight) {
-                    if ((top & (step - 1)) != 0)
-                        step >>= 1;
-                    top = step >> 1;
-                }
+    for (int row = 0; row < f->ImageHeight; row++) {
+        if (DGifGetLine(f, dest + top * stride + left, f->ImageWidth) == 0)
+            return 0;
+        if (f->ImageInterlace) {
+            top += step;
+            if (top >= f->ImageHeight) {
+                if (top & (step - 1))
+                    step >>= 1;
+                top = step >> 1;
             }
-            row++;
-        } while (row < f->ImageHeight);
+        } else {
+            top++;
+        }
     }
     return 1;
 }
@@ -607,7 +596,7 @@ GifFileType* GIFgetinfo(void* stream, int want, void* out, int stride)
     unsigned int extType = 0;
     char* extData = 0;
 
-    gseek(stream, 0, 0);
+    gseek(stream, 0);
     GifFileType* g = DGifOpenFileHandle(stream);
     if (!g)
         return g;
@@ -634,7 +623,7 @@ GifFileType* GIFgetinfo(void* stream, int want, void* out, int stride)
                 running = 0;
             frameIndex++;
             if (out == 0) {
-                r = SkipImage(g);
+                r = SkipImage(stream);
             } else {
                 if (frameIndex == 0) {
                     int fill = g->ImageTransparent;
@@ -662,7 +651,7 @@ GifFileType* GIFgetinfo(void* stream, int want, void* out, int stride)
                             memset((unsigned char*)out + x + y * stride, fill, g->ImageWidth);
                         }
                     }
-                    r = SkipImage(g);
+                    r = SkipImage(stream);
                 } else {
                     r = LoadImage(g, (unsigned char*)out, stride);
                 }
@@ -674,7 +663,7 @@ GifFileType* GIFgetinfo(void* stream, int want, void* out, int stride)
         } else if (recordType == 3) {
             if (gread(g->Private->fd, &extCode, 1) != 0) {
                 extType = extCode;
-                if (ReadExtBlock(g, &extData) == 0)
+                if (ReadExtBlock(g, (unsigned char**)&extData) == 0)
                     running = 0;
             } else {
                 running = 0;

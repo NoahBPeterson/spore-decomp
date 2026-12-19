@@ -8305,27 +8305,19 @@ bool __cdecl FUN_00efc530(int* p)
 }
 
 // @ 0x00efc570
-// Retail takes `a` in EAX and `self2` in ECX (a register contract c++ cannot spell); here `self2` is
-// ecx and `a` is edx.
-bool __fastcall FUN_00efc570(void* self2, void* a, float f)
+bool __cdecl FUN_00efc570(void* a, void* self2, float f)
 {
-    char* esi;
-    if (a == 0)
-        return true;
-    esi = (char*)a - 8;
-    if (esi == 0)
-        return true;
-    if (*(int*)(esi + 0xd4) == 0)
-        return true;
-    float xmm0 = *(float*)(*(char**)((char*)g_15fd918_s00ef_c270 + 0x3c) + 0x9c) * f;
-    float xmm1;
-    if (self2 != 0)
-        xmm1 = ((PF_t)((*(void***)self2)[0xd]))(self2);
-    else
-        xmm1 = *(float*)(esi + 0x20);
-    unsigned char idx = *(unsigned char*)(esi + 0x129);
-    char* tbl = *(char**)(esi + 0xd4);
-    return (xmm0 / xmm1) < *(float*)(tbl + idx * 4 - 4);
+    if (a != 0) {
+        char* obj = (char*)a - 8;
+        if (obj != 0 && *(int*)(obj + 0xd4) != 0) {
+            float size = *(float*)(*(char**)((char*)g_15fd918_s00ef_c270 + 0x3c) + 0x9c) * f;
+            float scale = self2 != 0 ? ((PF_t)((*(void***)self2)[0xd]))(self2) : *(float*)(obj + 0x20);
+            unsigned char level = *(unsigned char*)(obj + 0x129);
+            if (size / scale >= (*(float**)(obj + 0xd4))[level - 1])
+                return false;
+        }
+    }
+    return true;
 }
 
 // @ 0x00efc5f0
@@ -9312,7 +9304,7 @@ int __cdecl FUN_00efe6a0(int param)
     } else {
         result = FUN_00efc5f0(param, dot);
         if (result == 0) {
-            if (FUN_00efc570(o, e, dot) == 0)
+            if (FUN_00efc570(e, o, dot) == 0)
                 result = 1;
         }
     }

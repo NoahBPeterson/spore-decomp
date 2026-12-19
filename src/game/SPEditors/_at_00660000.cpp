@@ -360,36 +360,65 @@ unsigned Switcher::Get()
   }
 }
 
+// the compared entries: each may hold an object that answers an interface query
+struct IQuery_0066a680 { virtual void v0(); virtual void v1(); virtual void v2(); virtual void* QueryInterface(unsigned int id); };
+struct QueryHolder_0066a680 { char mPad[0x10]; IQuery_0066a680 mQuery; };   // the interface at +0x10
+struct Entry_0066a680 { char mPad[0xc]; QueryHolder_0066a680* mpObject; };
+struct TaggedValue_0066a680 { int mTag; int mState; float mFirst; float mSecond; };
+static __forceinline void* Query_0066a680(const Entry_0066a680* entry)
+{
+    QueryHolder_0066a680* const& object = entry->mpObject;
+    return object ? object->mQuery.QueryInterface(0x13d55dc8) : 0;
+}
+static __forceinline TaggedValue_0066a680* Value_0066a680(void* object)
+{
+    return (TaggedValue_0066a680*)((FnV0)((VObj*)object)->vt[38])(object);
+}
+
 // @ 0x0066a680
 unsigned CmpA680::operator()(int a, int b)
 {
-  int* p = Lookup0066((void*)a);
-  int* q = Lookup0066((void*)b);
-  float* fa = 0;
-  float* fb = 0;
-  if (p) {
-    int* r = (int*)((FnV0)((VObj*)p)->vt[38])(p);
-    if (*r == 0) fa = (float*)((FnV0)((VObj*)p)->vt[38])(p) + 1;
-  }
-  if (q) {
-    int* r = (int*)((FnV0)((VObj*)q)->vt[38])(q);
-    if (*r == 0) fb = (float*)((FnV0)((VObj*)q)->vt[38])(q) + 1;
-  }
-  if (!fa) return fb != 0;
-  if (fb) {
-    float x, y;
-    switch (m8) {
-    case 0: x = (*(int*)fa == 1) ? 1.0f : 0.0f; y = (*(int*)fb == 1) ? 1.0f : 0.0f; break;
-    case 1: x = (*(int*)fa == 2) ? 1.0f : 0.0f; y = (*(int*)fb == 2) ? 1.0f : 0.0f; break;
-    case 2: x = (*(int*)fa == 3) ? 1.0f : 0.0f; y = (*(int*)fb == 3) ? 1.0f : 0.0f; break;
-    case 3: x = fa[1]; y = fb[1]; break;
-    case 4: x = fa[2]; y = fb[2]; break;
-    default: return 0;
+    void* const p = Query_0066a680((const Entry_0066a680*)a);
+    void* const q = Query_0066a680((const Entry_0066a680*)b);
+    const int* first = 0;
+    const int* second = 0;
+    if (p && Value_0066a680(p)->mTag == 0)
+        first = &Value_0066a680(p)->mState;
+    if (q && Value_0066a680(q)->mTag == 0)
+        second = &Value_0066a680(q)->mState;
+    if (first) {
+        if (second) {
+            float x = 0.0f;
+            float y = 0.0f;
+            if (m8 == 0) {
+                x = *first == 1 ? 1.0f : 0.0f;
+                y = *second == 1 ? 1.0f : 0.0f;
+            }
+            if (m8 == 1) {
+                x = *first == 2 ? 1.0f : 0.0f;
+                y = *second == 2 ? 1.0f : 0.0f;
+            }
+            if (m8 == 2) {
+                x = *first == 3 ? 1.0f : 0.0f;
+                y = *second == 3 ? 1.0f : 0.0f;
+            }
+            if (m8 == 3) {
+                x = ((const float*)first)[1];
+                y = ((const float*)second)[1];
+            }
+            if (m8 == 4) {
+                x = ((const float*)first)[2];
+                y = ((const float*)second)[2];
+            }
+            if (x == y)
+                return 0;
+            if (x > y)
+                return 0xffffffff;
+            return 1;
+        }
+        return 0xffffffff;
     }
-    if (x == y) return 0;
-    if (x <= y) return 1;
-  }
-  return 0xffffffff;
+    return second != 0;
 }
 
 // @ 0x0066a800
