@@ -27,3 +27,6 @@
 ../src/game/SPEngine/SPGraphicsViewer.cpp  ?SetRaster@cViewer@SP@@QAEXPAVRaster@graphics@rw@@@Z  007c3cb0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsViewer.cpp  ?SetDepthRaster@cViewer@SP@@QAEXPAVRaster@graphics@rw@@@Z  007c3cc0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsViewer.cpp  ?SetRenderType@cViewer@SP@@QAEXHH@Z  007c3ce0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/SPGraphicsViewer.cpp  ?SetViewport@cViewer@SP@@QAEXGGGG@Z  007c5310  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsViewer.cpp  ?SetViewAngleY@cViewerOps@@QAEXM@Z  007c53d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsViewer.cpp  ?SetViewWindowY@cViewerOps@@QAEXMM@Z  007c5440  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

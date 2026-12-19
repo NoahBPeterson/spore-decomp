@@ -299,6 +299,7 @@ void  vinlet_anything();                                             // 0x00a614
 void  route_anything(RouteObj* obj, t_symbol s, int argc, Atom* argv);// 0x00a5a690
 void* unpack_new(t_symbol* s, int argc, Atom* argv);                 // 0x00a5aeb0
 void* until_new();                                                   // 0x00a5bea0
+byte change_setup();                                                 // 0x00a5c4d0 (in another EAPd object)
 
 // ---- Forward declarations for functions defined in this file ----
 t_pdfloat*  pdfloat_new(void* cls, float f, ...);                    // 0x00a59ab0
@@ -1978,6 +1979,35 @@ byte value_setup()
     s = gensym(&tmp, "value");
     spVcommonClass = class_new(*s, 0, 0, 0xc, 1, 0);
     ok = ok & (spVcommonClass != 0);
+    return ok;
+}
+}}}  // namespace EA::Audio::Eapd
+
+// @ 0x00a5c7c0
+namespace EA { namespace Audio { namespace Eapd {
+byte x_connective_setup()
+{
+    byte ok = pdint_setup() & 1;
+    ok = ok & pdfloat_setup();
+    ok = ok & pdsymbol_setup();
+    ok = ok & bang_setup();
+    ok = ok & send_setup();
+    ok = ok & forward_setup();
+    ok = ok & receive_setup();
+    ok = ok & select_setup();
+    ok = ok & route_setup();
+    ok = ok & pack_setup();
+    ok = ok & unpack_setup();
+    ok = ok & trigger_setup();
+    ok = ok & spigot_setup();
+    ok = ok & gate_setup();
+    ok = ok & switch_setup();
+    ok = ok & moses_setup();
+    ok = ok & until_setup();
+    ok = ok & makefilename_setup();
+    ok = ok & swap_setup();
+    ok = ok & change_setup();
+    ok = ok & value_setup();
     return ok;
 }
 }}}  // namespace EA::Audio::Eapd

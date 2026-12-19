@@ -635,6 +635,18 @@ int __cdecl FUN_006b8d60(const char* src, wchar_t* dst, int dstLen)
     return n;
 }
 
+// @ 0x006b8db0
+int __cdecl FUN_006b8db0(const wchar_t* src, char* dst, int dstLen)
+{
+    int n = dstLen;
+    if (n == 0) return 0;
+    int len = (int)wcslen(src);
+    n = n - 1;
+    ConvertEncoding6((const char*)src, len, 0x10, dst, &n, 8);
+    dst[n] = 0;
+    return n;
+}
+
 // @ 0x006b8e10
 int __cdecl FUN_006b8e10(const wchar_t* a, int na, const wchar_t* b, int nb, uint32_t flags)
 {
@@ -650,6 +662,14 @@ int __cdecl FUN_006b8e10(const wchar_t* a, int na, const wchar_t* b, int nb, uin
     if (flags & 0x10) cmpFlags |= 0x20000;
     if (flags & 0x40) cmpFlags |= 0x1000;
     return CompareStringW(locale, cmpFlags, a, na, b, nb) - 2;
+}
+
+// @ 0x006b8ea0
+void __cdecl FUN_006b8ea0(const wchar_t* a, const wchar_t* b, uint32_t flags)
+{
+    int nb = (int)wcslen(b);
+    int na = (int)wcslen(a);
+    FUN_006b8e10(a, na, b, nb, flags | 1);
 }
 
 // @ 0x006b8f00

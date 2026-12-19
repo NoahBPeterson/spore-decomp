@@ -15,3 +15,4 @@
 ../src/game/SPGonzago/SPUIGlobalUICiv.cpp  ??$WriteVector@U?$List@U?$TypedValue@U?$ValueType@UString@ContainerWriter@@@ContainerWriter@@@ContainerWriter@@@ContainerWriter@@@ContainerWriter@@YA_NPAUWriter@0@PBDPBU?$Range@$$CBUString@ContainerWriter@@@0@@Z  00bab4d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPUIGlobalUICiv.cpp  ??$WriteTree@U?$Map@IU?$TypedValue@U?$ValueType@I@ContainerWriter@@@ContainerWriter@@@ContainerWriter@@@ContainerWriter@@YA_NPAUWriter@0@PBDPBUTree@0@@Z  00bab740  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPUIGlobalUICiv.cpp  ?FUN_00baa730@@YAXPAURef_baa730@@0HUKeyLess_baa730@@@Z  00baa730  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPUIGlobalUICiv.cpp  ?FUN_00babb70@StarVec@@QAEXPAXIPBX@Z  00babb70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

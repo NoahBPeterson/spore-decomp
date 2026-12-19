@@ -18,6 +18,7 @@
 #include "EA/UTFWin/RenderContext.h"
 #include "EA/UTFWin/Draw2D.h"
 #include "EA/UTFWin/IWindow.h"
+#include "sse_helpers.h"
 #include "EA/Messaging/HandlerHelpers.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/Accessor.h"
@@ -1869,6 +1870,167 @@ struct CMinimapWin {
 };
 // ---- items of slice s00e100e0_g7 end
 
+// ---- declarations for the functions moved in from slices (address-named stand-ins) ----
+
+// 0x00e0c2a0: cFadeMode::SetFade
+struct cFadeSubObj_s00e0_c2a0 {
+    virtual void s00(); virtual void s01(); virtual void s02(); virtual void s03();
+    virtual void s04(); virtual void s05(); virtual void s06(); virtual void s07();
+    virtual void s08(); virtual void s09(); virtual void s10(); virtual void s11();
+    virtual void s12(); virtual void s13(); virtual void s14(); virtual void s15();
+    virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23();
+    virtual void s24(); virtual void s25(); virtual void s26(); virtual void s27();
+    virtual void s28(); virtual void s29(); virtual void s30(); virtual void s31();
+    virtual void s32(); virtual void s33(); virtual void s34(); virtual void s35();
+    virtual void s36();                // slot 36, offset 0x90
+};
+struct cFadeMode_s00e0_c2a0 {
+    virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03();
+    virtual void v04(); virtual void v05(); virtual void v06(); virtual void v07();
+    virtual void v08(); virtual void v09(); virtual void v10(); virtual void v11();
+    virtual void v12(); virtual void v13(); virtual void v14(); virtual void v15();
+    virtual void v16(); virtual void v17(); virtual void v18(); virtual void v19();
+    virtual void v20(); virtual void v21(); virtual void v22(); virtual void v23();
+    virtual void v24(); virtual void v25(); virtual void v26(); virtual void v27();
+    virtual void v28(); virtual void v29(); virtual void v30(); virtual void v31();
+    virtual void v32(); virtual void v33(); virtual void v34();
+    virtual void v35();                // slot 35, offset 0x8c
+
+    cFadeSubObj_s00e0_c2a0 mSub;       // 0x04
+    u8  mPad0008[0x348];
+    float mFade;                       // 0x350
+    u32 mPad354;
+    u32 mPad358;
+    u32 mFlags;                        // 0x35c
+
+    void SetFade(float t);             // 0x00e0c2a0
+};
+
+// 0x00e0c490: MinimapView::SetAxes
+struct Vec3_s00e0_c490 {
+    float x, y, z;
+    Vec3_s00e0_c490() {}
+    Vec3_s00e0_c490(float a, float b, float c) : x(a), y(b), z(c) {}
+    Vec3_s00e0_c490 operator*(float s) const { return Vec3_s00e0_c490(x * s, y * s, z * s); }
+};
+struct IViewSub_s00e0_c490 {
+    virtual void Slot0(); virtual void Slot1(); virtual void Slot2(); virtual void Slot3();
+    virtual void Slot4(); virtual void Slot5(); virtual void Slot6(); virtual void Slot7();
+    virtual void Slot8(); virtual void Slot9(); virtual void Slot10(); virtual void Slot11();
+    virtual void Slot12(); virtual void Slot13(); virtual void Slot14(); virtual void Slot15();
+    virtual void Slot16(); virtual void Slot17(); virtual void Slot18(); virtual void Slot19();
+    virtual void Slot20(); virtual void Slot21(); virtual void Slot22(); virtual void Slot23();
+    virtual void Slot24(); virtual void Slot25(); virtual void Slot26(); virtual void Slot27();
+    virtual void Slot28(); virtual void Slot29(); virtual void Slot30(); virtual void Slot31();
+    virtual void Slot32(); virtual void Slot33(); virtual void Slot34();
+    virtual void Refresh();            // +0x90
+};
+struct MinimapView_s00e0_c490 {
+    virtual void Slot0(); virtual void Slot1(); virtual void Slot2(); virtual void Slot3();
+    virtual void Slot4(); virtual void Slot5(); virtual void Slot6(); virtual void Slot7();
+    virtual void Slot8(); virtual void Slot9(); virtual void Slot10(); virtual void Slot11();
+    virtual void Slot12(); virtual void Slot13(); virtual void Slot14(); virtual void Slot15();
+    virtual void Slot16(); virtual void Slot17(); virtual void Slot18(); virtual void Slot19();
+    virtual void Slot20(); virtual void Slot21(); virtual void Slot22(); virtual void Slot23();
+    virtual void Slot24(); virtual void Slot25(); virtual void Slot26(); virtual void Slot27();
+    virtual void Slot28(); virtual void Slot29(); virtual void Slot30(); virtual void Slot31();
+    virtual void Slot32(); virtual void Slot33(); virtual void Slot34();
+    virtual void Update();             // +0x8c
+    char pad[0x304 - 4];
+    Vec3_s00e0_c490 mDir;              // +0x304
+    Vec3_s00e0_c490 mUp;               // +0x310
+    bool SetAxes(const Vec3_s00e0_c490* dir, const Vec3_s00e0_c490* up);
+};
+static inline float InvAxisLength(const Vec3_s00e0_c490& v) {
+    float sum = v.x * v.x + v.y * v.y + v.z * v.z;
+    sum = sum + kEpsilon;
+    return 1.0f / (float)sqrt((double)sum);
+}
+static inline Vec3_s00e0_c490 NormalizeAxis(const Vec3_s00e0_c490& v) {
+    float inv = InvAxisLength(v);
+    return v * inv;
+}
+
+// 0x00e0c820 / 0x00e0cba0 / 0x00e0ea40: lifted interfaces and globals
+struct il2c_vc0_s00e0_c820 { virtual void s0(); virtual void s1(); virtual void s2(); virtual int s3(); };
+extern "C" unsigned char g_015a4bfc[];
+extern "C" unsigned char g_015a4cbc[];
+extern "C" unsigned char g_016a2094[];
+extern "C" unsigned char g_016a2098[];
+extern "C" unsigned char g_016a209c[];
+extern "C" unsigned char g_016a20a0[];
+extern "C" unsigned char g_016a20a4[];
+extern "C" int FUN_00f48aa0();                             // 0x00f48aa0
+struct C_00f48aa0_s00e0_c820 { int FUN_00f48aa0(); };      // 0x00f48aa0 (thiscall view)
+extern "C" int __cdecl FUN_00e0c820(int a4, int a8, float a12, float a16, int a20, float a24, int a28);
+
+struct il2c_vc0_s00e0_cba0 { virtual void s0(); virtual void s1(); virtual void s2(); virtual int s3(); };
+extern "C" unsigned char g_015a4cc0[];
+extern "C" unsigned char g_015a4cc4[];
+extern "C" unsigned char g_016a2024_s00e0_cba0[];
+extern "C" unsigned char g_016a2ca4[];
+extern "C" unsigned char g_016a38a8[];
+extern "C" unsigned char g_016a38ac[];
+extern "C" unsigned char g_016a38b0[];
+extern "C" unsigned char g_016a38b4[];
+extern "C" int __cdecl FUN_00e0cba0(int a4, float a8, float a12, int a16, float a20);
+
+struct il2c_vc0_s00e0_ea40 { virtual void s0(); };
+struct il2c_vc1_s00e0_ea40 { virtual void s0(); virtual void s1(); };
+struct il2c_vc2_s00e0_ea40 { virtual void s0(); };
+struct il2c_vc3_s00e0_ea40 { virtual void s0(); virtual void s1(); };
+extern "C" int __fastcall FUN_00e0ea40(char* self, int edx_unused, int a4);
+
+// 0x00e0cea0: GetHorizonPoint
+struct V3_s00e0_cea0 { float x, y, z; };
+struct M3_s00e0_cea0 { float m[9]; };
+struct V2_s00e0_cea0 { float x, y; };
+struct C_0041cb40_s00e0_cea0 { void FUN_0041cb40(const M3_s00e0_cea0& src); };
+extern "C" void* FUN_00b5b800();                           // 0x00b5b800
+extern "C" char g_1654c05[];
+extern "C" char g_1654c04[];
+extern "C" const float g_1471064;
+extern "C" void FUN_00e0b2c0(V3_s00e0_cea0* out, void* source, const V2_s00e0_cea0* range, const V3_s00e0_cea0* pos, float param);
+extern "C" M3_s00e0_cea0* FUN_00453b20(M3_s00e0_cea0* out, const V3_s00e0_cea0* axis, float angle);
+extern "C" V3_s00e0_cea0* FUN_00e0cea0(V3_s00e0_cea0* out, void* source, const V2_s00e0_cea0* range, const V3_s00e0_cea0* pos, const V3_s00e0_cea0* dir, float param);
+
+// 0x00e0d100: DrawIcon helpers and globals
+extern "C" void* GetApp();                                 // 0x0067dd10
+struct CAppModeTag_s00e0_d100 { void* GetModeTag(); };
+extern "C" void HideWindowIcon(void* window);
+extern "C" void SetWindowQuad(void* window, const float* q);
+extern "C" void SetWindowScale(void* window, float scale);
+extern const uint32_t g_minimapModeRotating;               // 0x01654c10
+extern float g_iconRadius, g_iconRadiusAlt, g_iconAngleOffset, g_iconScale;  // 0x015a4be8/ec/fc/e4
+
+// 0x00e0b990: RefreshEffects
+typedef unsigned long long u64_b990;
+extern "C" u32 FUN_00e0a9a0_b990(float* p, int a, void* b);  // 0x00e0a9a0 (u32-return view)
+extern "C" u32   FUN_00b3d380();                            // 0x00b3d380
+extern "C" int   FUN_01002bd0();                            // 0x01002bd0
+extern "C" u32   FUN_01021080();                            // 0x01021080
+extern "C" void* FUN_00ffbe50();                            // 0x00ffbe50
+extern "C" void* FUN_00cf74c0();                            // 0x00cf74c0
+extern "C" void* FUN_00b3d300_b990();                       // 0x00b3d300 (view)
+extern "C" u32   FUN_00b3d280();                            // 0x00b3d280
+extern "C" void* FUN_00cd40b0();                            // 0x00cd40b0
+struct UfoSimT_b990 { u32 FUN_00ffc350(float* a, int b, int c, int d, int e); };
+struct NounMgrT_b990 { void* FUN_00b1fdb0(); };
+struct AvatarT_b990 { u32 FUN_00c1c1d0(int a, float* b, float c, float d); };
+struct CamCtlT_b990 { void FUN_00b146a0(float* p, int a, int b); void FUN_00b16270(); };
+struct CivStratT_b990 { void* FUN_00cf74f0(); u32 FUN_00cf8d70(int a); };
+struct CityInputT_b990 { u32 FUN_00cf2520(int a, int b, float* c); };
+struct CInputT_b990 { u32 FUN_00cd02d0(float* p); };
+struct TribeStratT_b990 {
+    void FUN_00cd4b70(int a);
+    u32 FUN_00cd4460(u32 key);
+    u32 FUN_00cd6980(u32 key);
+};
+static inline void* VT_70_b990(void* p) {
+    return ((void* (__thiscall*)(void*))*((void***)*(void**)p + 0x70 / 4))(p);
+}
+
 // @ 0x00e0a950
 bool __cdecl FUN_00e0a950()
 {
@@ -2243,6 +2405,109 @@ void cSPUIMinimapWin::FUN_00e0b970()
         return VT_90((char*)p + 4);
 }
 
+// @ 0x00e0b990
+u32 cSPUIMinimapWin::FUN_00e0b990(float* p2, int p3, void* p4, char p5)
+{
+    char cVar2 = FUN_00e0a950();
+    u64_b990 stamp;
+    if (*(u32*)0x16a2038 == 1) {
+        u64_b990 t = __rdtsc();
+        stamp = t;
+        *(u32*)0x16a2028 = (u32)t;
+    } else {
+        QueryPerformanceCounter((PerfCount*)&stamp);
+        *(u32*)0x16a2028 = (u32)stamp;
+    }
+    u32 r = 0;
+    *(u32*)0x16a2030 = 0;
+    *(u32*)0x16a2034 = 0;
+    *(u32*)0x16a1fa0 = 0;
+    float dy = p2[1] - mVec304[1];
+    float dx = p2[0] - mVec304[0];
+    float dz = p2[2] - mVec304[2];
+    *(u32*)0x16a202c = (u32)(stamp >> 32);
+    if (0.001f < (dy * dy + dx * dx) + dz * dz) {
+        void* mode = FUN_00b5b800();
+        if (mode == (void*)0x1654c05) {
+            u32 t = FUN_00b3d380();
+            if ((*(u8*)(t + 0x48) & 1) == 0) {
+                int sg = FUN_01002bd0();
+                r = 0;
+                if (sg != 0 && FUN_01021080() == 0) {
+                    r = ((UfoSimT_b990*)FUN_00ffbe50())->FUN_00ffc350(p2, 0, 1, 0, 0);
+                    return r & 0xffffff00;
+                }
+            }
+        } else if (mode == (void*)0x1654c01) {
+            void* nm = FUN_00b3d300_b990();
+            void* av = ((NounMgrT_b990*)nm)->FUN_00b1fdb0();
+            r = 0;
+            if (av) {
+                r = ((AvatarT_b990*)av)->FUN_00c1c1d0(2, p2, 1.0f, 2.0f);
+                return r & 0xffffff00;
+            }
+        } else {
+            r = FUN_00b3d280();
+            CamCtlT_b990* pCam = (CamCtlT_b990*)r;
+            if (r != 0) {
+                if (mode == (void*)0x1654c04) {
+                    if (p5 != 0) {
+                        if (p3 != 0x3ea) {
+                            pCam->FUN_00b146a0(p2, 1, 0);
+                            pCam->FUN_00b16270();
+                            r = ((CivStratT_b990*)FUN_00cf74c0())->FUN_00cf8d70(0);
+                            return r & 0xffffff00;
+                        }
+                        void* cs = ((CivStratT_b990*)FUN_00cf74c0())->FUN_00cf74f0();
+                        r = ((CityInputT_b990*)cs)->FUN_00cf2520(0, 2, p2);
+                        return r & 0xffffff00;
+                    }
+                    if (cVar2 != 0) {
+                        if (p3 == 1000) {
+                            pCam->FUN_00b146a0(p2, 1, 1);
+                            r = ((CivStratT_b990*)FUN_00cf74c0())->FUN_00cf8d70(0);
+                            return r & 0xffffff00;
+                        }
+                        return r & 0xffffff00;
+                    }
+                } else {
+                    if (p5 != 0) {
+                        void* ts = FUN_00cd40b0();
+                        if (p3 == 0x3ea) {
+                            r = ((CInputT_b990*)VT_70_b990(ts))->FUN_00cd02d0(p2);
+                            return r & 0xffffff00;
+                        }
+                        pCam->FUN_00b146a0(p2, 1, 0);
+                        pCam->FUN_00b16270();
+                        ((TribeStratT_b990*)ts)->FUN_00cd4b70(0);
+                        r = ((TribeStratT_b990*)ts)->FUN_00cd4460(0x56d1871);
+                        if ((char)r == 0 && (r = ((TribeStratT_b990*)ts)->FUN_00cd4460(0x64be5ff), (char)r != 0)) {
+                            r = ((TribeStratT_b990*)ts)->FUN_00cd6980(0x64d44f9);
+                            return r & 0xffffff00;
+                        }
+                        return r & 0xffffff00;
+                    }
+                    if (cVar2 != 0) {
+                        if (p3 == 1000) {
+                            pCam->FUN_00b146a0(p2, 1, 1);
+                            void* ts = FUN_00cd40b0();
+                            ((TribeStratT_b990*)ts)->FUN_00cd4b70(0);
+                            r = ((TribeStratT_b990*)ts)->FUN_00cd4460(0x56d1871);
+                            if ((char)r == 0 && (r = ((TribeStratT_b990*)ts)->FUN_00cd4460(0x64be5ff), (char)r != 0)) {
+                                r = ((TribeStratT_b990*)ts)->FUN_00cd6980(0x64d44f9);
+                                return r & 0xffffff00;
+                            }
+                        }
+                        return r & 0xffffff00;
+                    }
+                }
+                r = FUN_00e0a9a0_b990(p2, p3, p4);
+            }
+        }
+    }
+    return r & 0xffffff00;
+}
+
 // @ 0x00e0bcb0
 char cSPUIMinimapWin::ProjectCenter(void* p2, float* out, void* p4)
 {
@@ -2388,6 +2653,28 @@ void cSPUIMinimapWin::FUN_00e0c1f0(float* v)
     mFlags35C |= 3;
 }
 
+// @ 0x00e0c2a0
+void cFadeMode_s00e0_c2a0::SetFade(float t)
+{
+    float v = SseClamp(t, 0.0f, 1.0f);
+    mFade = (1.0f - v) * 3.14159274f;
+    mSub.s36();
+    v35();
+    mFlags |= 3;
+}
+
+// @ 0x00e0c490
+bool MinimapView_s00e0_c490::SetAxes(const Vec3_s00e0_c490* dir, const Vec3_s00e0_c490* up)
+{
+    mDir = *dir;
+    mDir = NormalizeAxis(mDir);
+    mUp = *up;
+    mUp = NormalizeAxis(mUp);
+    ((IViewSub_s00e0_c490*)((char*)this + 4))->Refresh();
+    Update();
+    return true;
+}
+
 // @ 0x00e0c610
 void* cRec28Copy::Copy(const u32* src, const u32* args)
 {
@@ -2523,6 +2810,609 @@ void* cTerrainRenderer::Destroy(u8 flags)
     return this;
 }
 
+// @ 0x00e0c820
+extern "C" int __cdecl FUN_00e0c820(int a4, int a8, float a12, float a16, int a20, float a24, int a28)
+{
+    int t46;
+    int t1000;
+    int t1001;
+    unsigned char t1;
+    int t1002;
+    unsigned char t3;
+    int t1006;
+    unsigned char t5;
+    int t1007;
+    int t1008;
+    float t1010;
+    float t1011;
+    float t1012;
+    float t1013;
+    double t9;
+    float t1014;
+    int t1015;
+    float v_l32;
+    int t1016;
+    double t15;
+    double t16;
+    float v_l36;
+    float t1017;
+    double t19;
+    double t20;
+    float t1018;
+    int t1019;
+    int t1020;
+    int t1021;
+    double t22;
+    double t23;
+    int t1023;
+    int t1027;
+    int t1029;
+    int t1032;
+    int t1033;
+    int t1034;
+    int t1035;
+    int t1036;
+    int t1037;
+    int t1038;
+    int t1090;
+    int v_l16;
+    int t1040;
+    double t31;
+    float t1042;
+    float v_l28;
+    float t1043;
+    float t1045;
+    int t1046;
+    float t1047;
+    int t1048;
+    float t1049;
+    float v_l4;
+    double t32;
+    int t1050;
+    int t1051;
+    int t1052;
+    float t1053;
+    float v_l12;
+    float v_l8;
+    double t35;
+    double t36;
+    float t1054;
+    float t1055;
+    float t1056;
+    float t1057;
+    float t1058;
+    float t1059;
+    float t1060;
+    float t1061;
+    float t1062;
+    int t1063;
+    float t1064;
+    float t1065;
+    float t1066;
+    float t1067;
+    float t1068;
+    float t1069;
+    float t1070;
+    float t1071;
+    float t1072;
+    float t1073;
+    float t1074;
+    float t1075;
+    float t1076;
+    float t1077;
+    float t1078;
+    float t1079;
+    float t1080;
+    float v_l24;
+    int t1081;
+    float t1082;
+    int t1083;
+    float v_l20;
+    int t1084;
+    int t1085;
+    int t1086;
+    int t1087;
+    int t1088;
+    unsigned char t1089;
+    t46 = (int)((int)(a8));
+    t1000 = (int)((int)(*(int*)g_016a20a4));
+    t1001 = (int)((int)(*(int*)g_015a4cbc));
+    t1 = (unsigned char)((unsigned char)(t1000) & (unsigned char)1);
+    if (t1 == (unsigned char)0) {
+        t1000 = (int)(t1000 | (int)1);
+        t1002 = (int)(t1001 + (int)512);
+        *(int*)g_016a20a4 = (int)(t1000);
+        *(int*)g_016a20a0 = (int)(t1002);
+    } else {
+        t1002 = (int)((int)(*(int*)g_016a20a0));
+    }
+    t3 = (unsigned char)((unsigned char)(t1000) & (unsigned char)2);
+    if (t3 == (unsigned char)0) {
+        t1000 = (int)(t1000 | (int)2);
+        t1006 = (int)(t1002 + (int)512);
+        *(int*)g_016a20a4 = (int)(t1000);
+        *(int*)g_016a209c = (int)(t1006);
+    } else {
+        t1006 = (int)((int)(*(int*)g_016a209c));
+    }
+    t5 = (unsigned char)((unsigned char)(t1000) & (unsigned char)4);
+    if (t5 == (unsigned char)0) {
+        t1007 = (int)(t1000 | (int)4);
+        t1008 = (int)(t1006 + (int)1024);
+        *(int*)g_016a20a4 = (int)(t1007);
+        *(int*)g_016a2098 = (int)(t1008);
+    } else {
+        t1008 = (int)((int)(*(int*)g_016a2098));
+    }
+    if ((int)(*(int*)g_016a2094) == (int)0 || (unsigned char)(a28) != (unsigned char)0) {
+        t1010 = (float)((float)(a24));
+        t1011 = (float)(t1010);
+        t1012 = (float)(t1010 * (float)(2.0f));
+        t1013 = (float)(t1011 * (float)(0.0078125f));
+        t9 = (double)atan2((double)(*(float*)((char*)((int)(a20)) + 4)), (double)(*(float*)((char*)((int)(a20)))));
+        t1014 = (float)(t1012 * (float)(0.00390625f));
+        *(int*)g_016a2094 = (int)((int)1);
+        t1015 = (int)(t1001 - t1002);
+        v_l32 = (float)((((double)((float)(*(float*)g_015a4bfc)) - t9) - (double)((float)(a24))));
+        t1016 = (int)((int)128);
+        t15 = (double)sqrt((double)((((float)*(float*)((char*)((int)(a20)) + 4) * (float)*(float*)((char*)((int)(a20)) + 4)) + ((float)*(float*)((char*)((int)(a20))) * (float)*(float*)((char*)((int)(a20)))))));
+        t16 = (double)atan2((double)(*(float*)((char*)((int)(a20)) + 8)), (double)(t15));
+        v_l36 = (float)((t16 - (double)(((float)(a24) * (float)(0.5f)))));
+        t1017 = (float)(v_l36);
+        do {
+            t1002 = (int)(t1002 + (int)4);
+            t1016 = (int)(t1016 - (int)1);
+            t19 = (double)sin((double)(v_l36));
+            t1017 = (float)(t1017 + t1013);
+            v_l36 = (float)(t1017);
+            *(float*)((char*)(t1015) + t1002 - 4) = (float)(t19);
+            t20 = (double)cos((double)(v_l36));
+            *(float*)((char*)(t1002) - 4) = (float)(t20);
+        } while (t1016 != (int)0);
+        t1018 = (float)(v_l32);
+        t1019 = (int)(t1006);
+        v_l36 = (float)(t1018);
+        t1020 = (int)(t1008);
+        t1001 = (int)(t1019 - t1008);
+        t1021 = (int)((int)256);
+        do {
+            t1020 = (int)(t1020 + (int)4);
+            t1021 = (int)(t1021 - (int)1);
+            t22 = (double)sin((double)(v_l36));
+            t1018 = (float)(t1018 + t1014);
+            v_l36 = (float)(t1018);
+            *(float*)((char*)(t1001) + t1020 - 4) = (float)(t22);
+            t23 = (double)cos((double)(v_l36));
+            *(float*)((char*)(t1020) - 4) = (float)(t23);
+        } while (t1021 != (int)0);
+    }
+    t1023 = (int)((C_00f48aa0_s00e0_c820*)(t1001))->FUN_00f48aa0();
+    t1027 = (int)(t1023);
+    t1029 = (int)((il2c_vc0_s00e0_c820*)(t1027))->s3();
+    t1032 = (int)(*(int*)((char*)(t1029) + 8));
+    t1033 = (int)(*(int*)((char*)(t1032) + 16));
+    t1034 = (int)(*(int*)((char*)(t1032) + 8));
+    t1035 = (int)((int)127);
+    t1036 = (int)(t1035 - (int)(*(int*)&a12));
+    t1037 = (int)(t1036);
+    t1038 = (int)(t1037 - (int)(*(int*)&a16));
+    t1090 = (int)(t1036);
+    v_l16 = (int)(t1038);
+    if (t1036 > t1038) {
+        t1040 = (int)(t1034);
+        *(int*)&(a12) = (int)(t1040);
+        t31 = (double)(((int)(*(int*)&a12)));
+        if (t1040 < (int)0) {
+            t31 = (double)((((int)(*(int*)&a12)) + (double)((float)(4294967300.0f))));
+        }
+        t1042 = (float)((float)(0.5f));
+        v_l28 = (float)(t31);
+        t1043 = (float)((float)(1.0f));
+        t1045 = (float)((float)0);
+        do {
+            t1046 = (int)((int)(*(int*)g_015a4cbc));
+            t1047 = (float)(*(float*)((char*)(t1046) + (t1090)*4));
+            t1048 = (int)((int)(*(int*)g_016a20a0));
+            t1049 = (float)(*(float*)((char*)(t1048) + (t1090)*4));
+            v_l4 = (float)(t1047);
+            t32 = (double)fabs((double)(v_l4));
+            v_l32 = (float)(t1049);
+            *(float*)&(a12) = (float)(t32);
+            t1050 = (int)((int)1020);
+            do {
+                t1051 = (int)((int)(*(int*)g_016a209c));
+                t1052 = (int)((int)(*(int*)g_016a2098));
+                t1053 = (float)((float)(a12));
+                v_l12 = (float)(((float)*(float*)((char*)(t1050) + t1051) * v_l32));
+                v_l8 = (float)(((float)*(float*)((char*)(t1050) + t1052) * v_l32));
+                t35 = (double)fabs((double)(((float)*(float*)((char*)(t1050) + t1051) * v_l32)));
+                *(float*)&(a16) = (float)(t35);
+                t36 = (double)fabs((double)(((float)*(float*)((char*)(t1050) + t1052) * v_l32)));
+                v_l36 = (float)(t36);
+                t1054 = (float)(v_l36);
+                do {
+                    if (t32 >= t35) {
+                        if (t1053 >= t1054) {
+                            t1055 = (float)(v_l12);
+                            t1056 = (float)(v_l8);
+                            t1057 = (float)(t1055 / t1047);
+                            t1058 = (float)(t1056 / t1053);
+                            t1059 = (float)(t1057 + t1043);
+                            t1060 = (float)(t1058 + t1043);
+                            t1061 = (float)(t1059 * t1042);
+                            t1062 = (float)(t1060 * t1042);
+                            if (t1047 >= t1045) {
+                                t1063 = (int)((int)0);
+                                break;
+                            }
+                            t1063 = (int)((int)1);
+                            break;
+                        }
+                    }
+                    if (t1054 >= (float)(a16)) {
+                        t1064 = (float)(v_l8);
+                        t1065 = (float)(v_l12);
+                        t1066 = (float)(t1047);
+                        t1067 = (float)(t1066 / t1064);
+                        t1068 = (float)(t1065 / t1054);
+                        t1069 = (float)(t1067 + t1043);
+                        t1070 = (float)(t1068 + t1043);
+                        t1061 = (float)(t1069 * t1042);
+                        t1062 = (float)(t1070 * t1042);
+                        if (t1064 >= t1045) {
+                            t1063 = (int)((int)4);
+                        } else {
+                            t1063 = (int)((int)5);
+                        }
+                    } else {
+                        t1071 = (float)(v_l12);
+                        t1072 = (float)(v_l8);
+                        t1073 = (float)(t1072 / t1071);
+                        t1074 = (float)(t1047);
+                        t1075 = (float)(t1074 / (float)(a16));
+                        t1076 = (float)(t1073 + t1043);
+                        t1077 = (float)(t1075 + t1043);
+                        t1061 = (float)(t1076 * t1042);
+                        t1062 = (float)(t1077 * t1042);
+                        t1063 = (int)((int)2);
+                        if (!(t1071 >= t1045)) {
+                            t1063 = (int)((int)3);
+                        }
+                    }
+                } while (0);
+                t1078 = (float)(v_l28);
+                t1079 = (float)(t1078);
+                t1080 = (float)(t1079 * t1061);
+                v_l24 = (float)(t1080);
+                t1081 = (int)(v_l24);
+                t1082 = (float)(t1078 * t1062);
+                t1083 = (int)(t1081);
+                v_l20 = (float)(t1082);
+                t1084 = (int)(v_l20);
+                t1085 = (int)(t1063 * t1034);
+                t1086 = (int)(t1085 + t1084);
+                t1087 = (int)(t1086 * t1034);
+                t1088 = (int)(t1087 + t1083);
+                t1089 = (unsigned char)(*(unsigned char*)((char*)(t1033) + (t1088)*2 + 1));
+                *(unsigned char*)((char*)(t46)) = (unsigned char)(t1089);
+                t46 = (int)(t46 + (int)1);
+                t1050 = (int)(t1050 - (int)4);
+            } while (t1050 >= (int)0);
+            t1036 = (int)(t1090 - (int)1);
+            t1090 = (int)(t1036);
+        } while (t1036 > v_l16);
+    }
+    return (int)(t1036);
+}
+
+// @ 0x00e0cba0
+extern "C" int __cdecl FUN_00e0cba0(int a4, float a8, float a12, int a16, float a20)
+{
+    int t1000;
+    unsigned char t1;
+    int t1001;
+    int t1002;
+    unsigned char t3;
+    int t1003;
+    int t1004;
+    int t1005;
+    float t1007;
+    float t1008;
+    float v_l44;
+    int t1009;
+    double t6;
+    int t1013;
+    double t8;
+    float t1019;
+    float t1020;
+    float t1021;
+    float t1022;
+    int t1023;
+    float t1024;
+    float t1025;
+    int t1026;
+    int t1027;
+    int t1028;
+    int t1032;
+    int t1034;
+    int t1037;
+    int t1038;
+    int t1039;
+    int t1040;
+    int t1041;
+    int v_l20;
+    int t1042;
+    int t32;
+    int t1044;
+    int t31;
+    float t1045;
+    float t1046;
+    float t1048;
+    int t1049;
+    float t1050;
+    float t1051;
+    float v_l40;
+    float v_l4;
+    int t1052;
+    double t13;
+    double t17;
+    float v_l32;
+    int t1053;
+    int t1054;
+    float t1055;
+    float v_l8;
+    double t21;
+    double t22;
+    float v_l36;
+    float t1056;
+    float t1057;
+    float t1058;
+    float t1059;
+    float t1060;
+    float t1061;
+    float t1062;
+    float t1063;
+    float t1064;
+    int t1065;
+    float t1066;
+    float t1067;
+    float t1068;
+    float t1069;
+    float t1070;
+    float t1071;
+    float t1072;
+    float t1073;
+    float t1074;
+    float t1075;
+    float t1076;
+    float t1077;
+    float t1078;
+    float t1079;
+    float t1080;
+    float t1081;
+    float t1082;
+    float v_l28;
+    int t1083;
+    float t1084;
+    int t1085;
+    float v_l24;
+    int t1086;
+    int t1087;
+    int t1088;
+    int t1089;
+    int t1090;
+    int t1091;
+    t1000 = (int)((int)(*(int*)g_016a38b4));
+    t1 = (unsigned char)((unsigned char)(t1000) & (unsigned char)1);
+    if (t1 == (unsigned char)0) {
+        t1001 = (int)((int)(*(int*)g_015a4cc4));
+        t1000 = (int)(t1000 | (int)1);
+        t1002 = (int)(t1001 + (int)256);
+        *(int*)g_016a38b4 = (int)(t1000);
+        *(int*)g_016a38b0 = (int)(t1002);
+    }
+    t3 = (unsigned char)((unsigned char)(t1000) & (unsigned char)2);
+    if (t3 == (unsigned char)0) {
+        t1003 = (int)((int)(*(int*)g_015a4cc0));
+        t1004 = (int)(t1000 | (int)2);
+        t1005 = (int)(t1003 + (int)256);
+        *(int*)g_016a38b4 = (int)(t1004);
+        *(int*)g_016a38ac = (int)(t1005);
+    }
+    if ((int)(*(int*)g_016a38a8) == (int)0) {
+        t1007 = (float)((float)0);
+        t1008 = (float)((float)(0.024543693f));
+        *(int*)g_016a38a8 = (int)((int)1);
+        v_l44 = (float)(t1007);
+        t1009 = (int)((int)0);
+        do {
+            t1009 = (int)(t1009 + (int)4);
+            t6 = (double)sin((double)(v_l44));
+            t1007 = (float)(t1007 + t1008);
+            v_l44 = (float)(t1007);
+            *(float*)((char*)(t1009) + (int)g_016a2ca4) = (float)(t6);
+        } while ((unsigned int)(t1009) < (unsigned int)3072);
+    }
+    t1013 = (int)((int)(*(int*)&a20));
+    t8 = (double)acos((double)(*(float*)((char*)(t1013) + 4)));
+    *(float*)&(a20) = (float)(t8);
+    t1019 = (float)(*(float*)((char*)(t1013)));
+    t1020 = (float)((float)(*(float*)g_016a2024_s00e0_cba0));
+    if (t1019 > (float)(0.0f)) {
+        t1021 = (float)(t1020);
+        t1022 = (float)(t1021 - (float)(a20));
+    } else {
+        t1022 = (float)((float)(a20));
+    }
+    t1023 = (int)((int)(*(int*)&a8));
+    t1024 = (float)(t1022 / t1020);
+    t1025 = (float)(t1024 * (float)(256.0f));
+    t1026 = (int)(t1025);
+    *(int*)&(v_l44) = (int)(t1026);
+    t1027 = (int)(t1026 + (int)256);
+    t1028 = (int)FUN_00f48aa0();
+    t1032 = (int)(t1028);
+    t1034 = (int)((il2c_vc0_s00e0_cba0*)(t1032))->s3();
+    t1037 = (int)(*(int*)((char*)(t1034) + 8));
+    t1038 = (int)(*(int*)((char*)(t1037) + 16));
+    t1039 = (int)(*(int*)((char*)(t1037) + 8));
+    t1040 = (int)((int)127);
+    t1041 = (int)(t1040 - (int)(*(int*)&a12));
+    v_l20 = (int)(t1038);
+    t1042 = (int)(t1041);
+    t32 = (int)(t1042 - (int)(a16));
+    t1044 = (int)(t1041);
+    t31 = (int)(t1041);
+    if (t1041 > t32) {
+        t1045 = (float)((float)(1.0f));
+        t1046 = (float)((float)(0.5f));
+        t1048 = (float)((float)0);
+        for (;;) {
+            t1049 = (int)((int)(*(int*)g_015a4cc4));
+            t1050 = (float)(*(float*)((char*)(t1049) + (t1044)*4));
+            t1041 = (int)((int)(*(int*)g_016a38b0));
+            t1051 = (float)(*(float*)((char*)(t1041) + (t1044)*4));
+            v_l40 = (float)(t1050);
+            v_l4 = (float)(t1051);
+            if ((*(int*)&v_l44) < t1027) {
+                t1052 = (int)(t1039);
+                t13 = (double)fabs((double)(v_l4));
+                *(int*)&(a20) = (int)(t1052);
+                *(float*)&(a8) = (float)(t13);
+                t17 = (double)(((int)(*(int*)&a20)));
+                if (t1052 < (int)0) {
+                    t17 = (double)((((int)(*(int*)&a20)) + (double)((float)(4294967300.0f))));
+                }
+                v_l32 = (float)(t17);
+                do {
+                    t1053 = (int)((int)(*(int*)g_016a38ac));
+                    t1054 = (int)((int)(*(int*)g_015a4cc0));
+                    t1055 = (float)((float)(a8));
+                    v_l8 = (float)(((float)*(float*)((char*)(t1053) + (t1026)*4) * v_l40));
+                    *(float*)&(a20) = (float)((-((float)*(float*)((char*)(t1054) + (t1026)*4) * v_l40)));
+                    t21 = (double)fabs((double)((-((float)*(float*)((char*)(t1054) + (t1026)*4) * v_l40))));
+                    *(float*)&(a12) = (float)(t21);
+                    t22 = (double)fabs((double)(((float)*(float*)((char*)(t1053) + (t1026)*4) * v_l40)));
+                    v_l36 = (float)(t22);
+                    t1056 = (float)(v_l36);
+                    do {
+                        if (t13 >= t21) {
+                            if (t1055 >= t1056) {
+                                t1057 = (float)((float)(a20));
+                                t1058 = (float)(v_l8);
+                                t1059 = (float)(t1057 / t1051);
+                                t1060 = (float)(t1058 / t1055);
+                                t1061 = (float)(t1059 + t1045);
+                                t1062 = (float)(t1060 + t1045);
+                                t1063 = (float)(t1061 * t1046);
+                                t1064 = (float)(t1062 * t1046);
+                                if (t1051 >= t1048) {
+                                    t1065 = (int)((int)0);
+                                    break;
+                                }
+                                t1065 = (int)((int)1);
+                                break;
+                            }
+                        }
+                        if (t1056 >= (float)(a12)) {
+                            t1066 = (float)(v_l8);
+                            t1067 = (float)((float)(a20));
+                            t1068 = (float)(t1051);
+                            t1069 = (float)(t1068 / t1066);
+                            t1070 = (float)(t1067 / t1056);
+                            t1071 = (float)(t1069 + t1045);
+                            t1072 = (float)(t1070 + t1045);
+                            t1063 = (float)(t1071 * t1046);
+                            t1064 = (float)(t1072 * t1046);
+                            if (t1066 >= t1048) {
+                                t1065 = (int)((int)4);
+                            } else {
+                                t1065 = (int)((int)5);
+                            }
+                        } else {
+                            t1073 = (float)((float)(a20));
+                            t1074 = (float)(v_l8);
+                            t1075 = (float)(t1074 / t1073);
+                            t1076 = (float)(t1051);
+                            t1077 = (float)(t1076 / (float)(a12));
+                            t1078 = (float)(t1075 + t1045);
+                            t1079 = (float)(t1077 + t1045);
+                            t1063 = (float)(t1078 * t1046);
+                            t1064 = (float)(t1079 * t1046);
+                            t1065 = (int)((int)2);
+                            if (!(t1073 >= t1048)) {
+                                t1065 = (int)((int)3);
+                            }
+                        }
+                    } while (0);
+                    t1080 = (float)(v_l32);
+                    t1081 = (float)(t1080);
+                    t1082 = (float)(t1081 * t1063);
+                    v_l28 = (float)(t1082);
+                    t1083 = (int)(v_l28);
+                    t1084 = (float)(t1080 * t1064);
+                    t1085 = (int)(t1083);
+                    v_l24 = (float)(t1084);
+                    t1086 = (int)(v_l24);
+                    t1087 = (int)(t1065 * t1039);
+                    t1088 = (int)(t1087 + t1086);
+                    t1089 = (int)(t1088 * t1039);
+                    t1090 = (int)(t1089 + t1085);
+                    t1091 = (int)(v_l20);
+                    *(unsigned char*)&(t1041) = (unsigned char)(*(unsigned char*)((char*)(t1091) + (t1090)*2 + 1));
+                    *(unsigned char*)((char*)(t1023)) = (unsigned char)((unsigned char)(t1041));
+                    t1026 = (int)(t1026 + (int)1);
+                    t1023 = (int)(t1023 + (int)1);
+                } while (t1026 < t1027);
+                t1044 = (int)(t31);
+            }
+            t1044 = (int)(t1044 - (int)1);
+            t31 = (int)(t1044);
+            if (t1044 <= t32) {
+                break;
+            }
+            t1026 = (int)((*(int*)&v_l44));
+        }
+    }
+    return (int)(t1041);
+}
+
+// @ 0x00e0cea0
+V3_s00e0_cea0* __cdecl FUN_00e0cea0(V3_s00e0_cea0* out, void* source, const V2_s00e0_cea0* range, const V3_s00e0_cea0* pos, const V3_s00e0_cea0* dir, float param)
+{
+    int mode = (int)FUN_00b5b800();
+    if (mode != (int)g_1654c05 && mode != (int)g_1654c04) {
+        FUN_00e0b2c0(out, source, range, pos, param);
+        return out;
+    }
+    float ang = range->y * param;
+    ang = ang - param * g_1471064;
+    ang = -ang;
+    float h = range->x * param;
+    float twist = h + h - param;
+    V3_s00e0_cea0 v;
+    M3_s00e0_cea0 tmp1;
+    {
+        V3_s00e0_cea0 axis;
+        axis.x = pos->y * dir->z - pos->z * dir->y;
+        axis.y = dir->x * pos->z - pos->x * dir->z;
+        axis.z = pos->x * dir->y - dir->x * pos->y;
+        M3_s00e0_cea0 r1;
+        ((C_0041cb40_s00e0_cea0*)&r1)->FUN_0041cb40(*FUN_00453b20(&tmp1, &axis, ang));
+        v.x = pos->y * r1.m[3] + pos->z * r1.m[6] + pos->x * r1.m[0];
+        v.y = pos->y * r1.m[4] + pos->z * r1.m[7] + pos->x * r1.m[1];
+        v.z = pos->y * r1.m[5] + pos->z * r1.m[8] + pos->x * r1.m[2];
+    }
+    {
+        M3_s00e0_cea0 r2;
+        ((C_0041cb40_s00e0_cea0*)&r2)->FUN_0041cb40(*FUN_00453b20(&tmp1, dir, twist));
+        out->x = r2.m[6] * v.z + r2.m[0] * v.x + r2.m[3] * v.y;
+        out->y = r2.m[7] * v.z + r2.m[1] * v.x + r2.m[4] * v.y;
+        out->z = r2.m[8] * v.z + r2.m[2] * v.x + r2.m[5] * v.y;
+    }
+    return out;
+}
+
 // @ 0x00e0d2e0
 bool MinimapWin_s00e0_d100::DrawCameraArrow(RenderContext* ctx, int unused)
 {
@@ -2598,6 +3488,40 @@ bool MinimapWin_s00e0_d100::DrawCameraArrow(RenderContext* ctx, int unused)
     tgt->DrawQuads(v, 1, img);
     ((RenderCtx*)ctx)->End2D();
     return true;
+}
+
+// @ 0x00e0d100
+void cMinimapOverlay::DrawIcon(void* pWindow, float angle, void* pOwner)
+{
+    if (!mpIcon) return;
+    if (angle == 0.0f) {
+        HideWindowIcon(pWindow);
+    } else {
+        void* pMode = ((CAppModeTag_s00e0_d100*)GetApp())->GetModeTag();
+        ((cSPUIMinimapWin*)this)->ComputeIconPositionFromMinimapCoords((float*)pOwner, mpIcon, 0);
+        mWindow.sec(mpIcon);
+        const float* pQuad = mpIcon->s38();
+        float quad[4];
+        quad[0] = pQuad[0];
+        quad[1] = pQuad[1];
+        quad[2] = pQuad[2];
+        quad[3] = pQuad[3];
+        float s = sinf(angle);
+        float c = cosf(angle);
+        float r = ((uint32_t)pMode == (uint32_t)&g_minimapModeRotating) ? g_iconRadiusAlt : g_iconRadius;
+        quad[0] = quad[0] - r * c;
+        quad[1] = quad[1] - r * s;
+        quad[2] = quad[2] - r * c;
+        quad[3] = quad[3] - r * s;
+        mpIcon->s6c(quad);
+        AnchorWindowToWindow_00807340((UIWindowInterface*)mpIcon, (UIWindowInterface*)pWindow, 0x300, 0);
+        angle = angle - g_iconAngleOffset;
+        float q2[4] = { 0.0f, 0.0f, 1.0f, angle };
+        SetWindowQuad(mpIcon, q2);
+        if ((uint32_t)pMode != (uint32_t)&g_minimapModeRotating)
+            SetWindowScale(pWindow, g_iconScale);
+    }
+    mpIcon->s7c(1, angle != 0.0f);
 }
 
 // @ 0x00e0d940
@@ -3067,24 +3991,57 @@ DataInfo* __cdecl lower_bound_DataInfo(DataInfo* first, DataInfo* last, u32* val
     return first;
 }
 
-// 0x00e0ea40: not byte-exact; the byte-exact version is the lifted one in match/slices/s00e0ea40/s00e0ea40.cpp
-RefHolder* RefHolder::Assign(const RefHolder& o)
+// @ 0x00e0ea40
+extern "C" int __fastcall FUN_00e0ea40(char* self, int edx_unused, int a4)
 {
-    mp0 = o.mp0;
-    b4 = o.b4;
-    if (o.mp8 != mp8) {
-        AddRef(o.mp8);
-        void* old = mp8;
-        mp8 = o.mp8;
-        Release(old);
+    int t1001;
+    int t1002;
+    int t1006;
+    unsigned char t1007;
+    int t1008;
+    int t1010;
+    int t1013;
+    int t1019;
+    int t1023;
+    int t1024;
+    int t1027;
+    int t1033;
+    int t1038;
+    t1001 = (int)((int)(a4));
+    t1002 = (int)(*(int*)((char*)(t1001)));
+    t1006 = (int)((int)(self));
+    int& t1006_r = t1006;
+    *(int*)((char*)(t1006_r)) = (int)(t1002);
+    t1007 = (unsigned char)(*(unsigned char*)((char*)(t1001) + 4));
+    *(unsigned char*)((char*)(t1006_r) + 4) = (unsigned char)(t1007);
+    t1008 = (int)(*(int*)((char*)(t1006_r) + 8));
+    t1010 = (int)(*(int*)((char*)(t1001) + 8));
+    if (t1010 != t1008) {
+        if (t1010 != (int)0) {
+            t1013 = (int)(t1010);
+            ((il2c_vc0_s00e0_ea40*)(t1013))->s0();
+        }
+        *(int*)((char*)(t1006_r) + 8) = (int)(t1010);
+        if (t1008 != (int)0) {
+            t1019 = (int)(t1008);
+            ((il2c_vc1_s00e0_ea40*)(t1019))->s1();
+        }
     }
-    if (o.mpc != mpc) {
-        AddRef(o.mpc);
-        void* old = mpc;
-        mpc = o.mpc;
-        Release(old);
+    t1023 = (int)(*(int*)((char*)(t1001) + 12));
+    t1024 = (int)(*(int*)((char*)(t1006_r) + 12));
+    if (t1023 != t1024) {
+        if (t1023 != (int)0) {
+            t1027 = (int)(t1023);
+            ((il2c_vc2_s00e0_ea40*)(t1027))->s0();
+        }
+        *(int*)((char*)(t1006_r) + 12) = (int)(t1023);
+        if (t1024 != (int)0) {
+            t1033 = (int)(t1024);
+            ((il2c_vc3_s00e0_ea40*)(t1033))->s1();
+        }
     }
-    return this;
+    t1038 = (int)(t1006_r);
+    return (int)(t1038);
 }
 
 // @ 0x00e0eab0

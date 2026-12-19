@@ -1,4 +1,5 @@
 # source  symbol  va  flags
+../src/game/SPBake/_at_004e0000.cpp  ?NormalizePercents@@YAXPAUPctItem@@00@Z  004e6c60  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/_at_004e0000.cpp  ?GetPropIDForAbilityHash@@YAII@Z  004e6920  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/_at_004e0000.cpp  _BuildDispatch6bc0  004e6bc0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/_at_004e0000.cpp  ?ScaleColorForKind@@YAXHMMMPAM00@Z  004e7460  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

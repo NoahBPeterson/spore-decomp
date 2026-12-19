@@ -3097,9 +3097,161 @@ struct creature_instance_data {
 };
 // ---- items of slice s009c56c0 end
 
+// ---- items of slice s009b2340 begin (TODO(rewrite): local stubs, replace by canonical classes)
+namespace nSPCreatureAnim {
+// Small state object reset by creature_anim_state::Init (retail 0x009b2e50).
+struct anim_vec3_s009b_2e50 {
+  float x, y, z;
+  anim_vec3_s009b_2e50() {}
+  anim_vec3_s009b_2e50(float x_, float y_, float z_) : x(x_), y(y_), z(z_) {}
+};
+// The 4-byte packed colour at +0x20: Init writes bytes 04 00 FF FF (0xffff0004).
+struct anim_color_s009b_2e50 {
+  unsigned char r, g, b, a;
+  void Init();                                        // 0x009e6740
+};
+struct creature_anim_state_s009b_2e50 {              // retail size 0xf4
+  char        pad_000[4];                             // +0x000 (not written here)
+  anim_vec3_s009b_2e50 m004;                          // +0x004
+  anim_vec3_s009b_2e50 m010;                          // +0x010
+  float       m01c;                                   // +0x01c
+  anim_color_s009b_2e50 m020;                         // +0x020
+  anim_vec3_s009b_2e50 m024;                          // +0x024
+  anim_vec3_s009b_2e50 m030;                          // +0x030
+  anim_vec3_s009b_2e50 m03c;                          // +0x03c
+  anim_vec3_s009b_2e50 m048;                          // +0x048
+  anim_vec3_s009b_2e50 m054;                          // +0x054
+  anim_vec3_s009b_2e50 m060;                          // +0x060
+  float       m06c;                                   // +0x06c
+  float       m070;                                   // +0x070 (not written here)
+  anim_vec3_s009b_2e50 m074;                          // +0x074
+  float       m080;                                   // +0x080
+  char        pad_084[0x08c - 0x084];                 // +0x084
+  anim_vec3_s009b_2e50 m08c;                          // +0x08c
+  char        pad_098[0x0bc - 0x098];                 // +0x098
+  anim_vec3_s009b_2e50 m0bc;                          // +0x0bc
+  float       m0c8;                                   // +0x0c8 (not written here)
+  anim_vec3_s009b_2e50 m0cc;                          // +0x0cc
+  anim_vec3_s009b_2e50 m0d8;                          // +0x0d8
+  anim_vec3_s009b_2e50 m0e4;                          // +0x0e4
+  float       m0f0;                                   // +0x0f0
+
+  creature_anim_state_s009b_2e50* Init();             // 0x009b2e50
+};
+// creature_part_caps lives at +8 of this holder; GetCap looks a FOURCC up in NameFOURCCs[32]
+// (0-terminated) and returns Values[i], or the default if absent.  Retail 0x009b3050 (thiscall).
+struct creature_part_caps_holder {
+  unsigned long mFlags;                        // +0x00: OR of flags for all listed caps
+  unsigned long mFlagsOn;                      // +0x04: OR of flags for enabled caps
+  unsigned long mNames[32];                    // +0x08: FOURCC list (0-terminated)
+  bool mValues[32];                            // +0x88: per-slot enabled byte
+
+  bool GetCap(unsigned long fourcc, bool bDefault) const;  // 0x009b3050
+  bool HasCap(unsigned long fourcc) const;                 // 0x009b30e0
+  void SetCap(unsigned long fourcc, bool bValue);          // 0x009b3090
+  unsigned long GetFreeSlot() const;                       // 0x009b3110
+  __declspec(noinline) void Recompute();                   // 0x009b3010
+};
+unsigned long CapFlag(unsigned long fourcc);               // 0x009b2f90
+bool SameCaps(const creature_part_caps_holder* a,
+              const creature_part_caps_holder* b);         // 0x009b3150
+}
+// ---- items of slice s009b2340 end
+
+// @ 0x009b2e50
+namespace nSPCreatureAnim {
+creature_anim_state_s009b_2e50* creature_anim_state_s009b_2e50::Init() {
+  m004.x = m004.y = m004.z = 0.0f;
+  m010.x = m010.y = m010.z = 0.0f;
+  m01c = 1.0f;
+  m020.Init();
+  m024.x = m024.y = m024.z = 0.0f;
+  m030.x = m030.y = m030.z = 0.0f;
+  _ReadWriteBarrier();
+  m03c.x = m03c.y = m03c.z = 0.0f;
+  m048.x = m048.y = m048.z = 0.0f;
+  m054.x = m054.y = m054.z = 0.0f;
+  m060.x = m060.y = m060.z = 0.0f;
+  m06c = 1.0f;
+  m074.x = m074.y = m074.z = 0.0f;
+  m080 = 1.0f;
+  m08c.x = m08c.y = m08c.z = 0.0f;
+  m0bc.x = m0bc.y = m0bc.z = 0.0f;
+  m0cc.x = m0cc.y = m0cc.z = 0.0f;
+  m0d8.x = m0d8.y = m0d8.z = 0.0f;
+  m0e4.x = m0e4.y = m0e4.z = 0.0f;
+  m0f0 = 1.0f;
+  return this;
+}
+}  // namespace nSPCreatureAnim
+
+// @ 0x009b3090
+namespace nSPCreatureAnim {
+void creature_part_caps_holder::SetCap(unsigned long fourcc, bool bValue) {
+  for (unsigned long i = 0; i < 32; ++i) {
+    unsigned long name = mNames[i];
+    if (fourcc == name) {
+      mValues[i] = bValue;
+      Recompute();
+      return;
+    }
+    if (name == 0) {
+      mNames[i] = fourcc;
+      mValues[i] = bValue;
+      Recompute();
+      return;
+    }
+  }
+  Recompute();
+}
+}  // namespace nSPCreatureAnim
+
+// @ 0x009b3110
+namespace nSPCreatureAnim {
+unsigned long creature_part_caps_holder::GetFreeSlot() const {
+  unsigned long i = 0;
+  for (; i < 32; i += 4) {
+    if (mNames[i + 0] == 0) return i + 0;
+    if (mNames[i + 1] == 0) return i + 1;
+    if (mNames[i + 2] == 0) return i + 2;
+    if (mNames[i + 3] == 0) return i + 3;
+  }
+  return i;
+}
+}  // namespace nSPCreatureAnim
+
+// @ 0x009b3150
+namespace nSPCreatureAnim {
+bool SameCaps(const creature_part_caps_holder* a, const creature_part_caps_holder* b) {
+  for (unsigned long i = 0; i < 32; ++i) {
+    if (a->mNames[i] == 0)
+      return true;
+    if (a->mNames[i] != b->mNames[i])
+      return false;
+  }
+  return true;
+}
+}  // namespace nSPCreatureAnim
+
 // @ 0x009b3180
 void __fastcall FUN_009b3180(void* self)
 { (void)self; }
+
+// @ 0x009b33f0
+namespace nSPCreatureAnim {
+float __cdecl GetAnimationBlend(int obj) {
+  float* p = (float*)obj;
+  return ((float*)((char*)p + 0x438))[0] * 0.375f +
+         ((float*)((char*)p + 0x434))[0] * 0.625f;
+}
+}  // namespace nSPCreatureAnim
+
+// @ 0x009b3430
+namespace nSPCreatureAnim {
+char __stdcall FUN_009b3430(int a, int b) {
+  return ((b - a) >> 3) + 1 >= 4;
+}
+}  // namespace nSPCreatureAnim
 
 // @ 0x009b3460
 namespace nSPCreatureAnim {
@@ -3115,6 +3267,172 @@ int __cdecl FUN_009b3460(int obj)
   return i;
 }
 }  // namespace nSPCreatureAnim
+
+// ---- items of slice s009b3180 begin (TODO(rewrite): local stubs, replace by canonical classes)
+struct cbs_vec3 {
+  float x, y, z;
+  cbs_vec3& operator=(const cbs_vec3& src) {
+    x = src.x;
+    y = src.y;
+    z = src.z;
+    return *this;
+  }
+};
+struct cbs_vec4 {
+  float x, y, z, w;
+  cbs_vec4& operator=(const cbs_vec4& src) {
+    x = src.x;
+    y = src.y;
+    z = src.z;
+    w = src.w;
+    return *this;
+  }
+};
+struct cbs_caps {
+  int data[42];
+};
+#pragma pack(push, 4)
+struct creature_body_static_view {
+  char        name[260];                      // +0x000
+  uint32_t    instance_id;                    // +0x104
+  uint32_t    group_id;                       // +0x108
+  cbs_vec3    rest_center;                    // +0x10c
+  cbs_vec4    rest_orientation_q;             // +0x118
+  cbs_vec4    rest_parent_rel_orientation_q;  // +0x128
+  cbs_vec3    local_half_extents;             // +0x138
+  cbs_vec3    local_original_r;               // +0x144
+  cbs_caps    caps_block;                     // +0x150 (0xa8)
+  int         bidx;                           // +0x1f8
+  int         parent_bidx;                    // +0x1fc
+  int         symmetric_bidx;                 // +0x200
+  int         first_child_bidx;               // +0x204
+  int         num_children;                   // +0x208
+  int         num_all_children;               // +0x20c
+  int         parent;                         // +0x210
+  int         first_child;                    // +0x214
+  int         bone_idx;                       // +0x218
+  int         field_21c;                      // +0x21c
+  char        submesh_bone_name[260];         // +0x220
+  cbs_vec3    submesh_origin;                 // +0x324
+  cbs_vec3    field_330;                      // +0x330
+  int         field_33c;                      // +0x33c
+  char        left_handed;                    // +0x340
+  char        pad_341[3];
+  cbs_vec3    local_joint_r;                  // +0x344
+  cbs_vec3    parent_local_joint_r;           // +0x350
+  float       field_35c;                      // +0x35c
+  float       field_360;                      // +0x360
+  float       field_364;                      // +0x364
+  float       field_368;                      // +0x368
+  float       field_36c;                      // +0x36c
+  char        field_370;                      // +0x370
+  char        field_371;                      // +0x371
+  char        pad_372[2];
+  cbs_vec3    field_374;                      // +0x374
+  int         block_380[41];                  // +0x380 (0xa4)
+  int         field_424;                      // +0x424
+  int         field_428;                      // +0x428
+  char        field_42c;                      // +0x42c
+  char        pad_42d[3];
+  int         field_430;                      // +0x430
+  cbs_vec3    field_434;                      // +0x434
+  int         field_440;                      // +0x440
+  int         field_444;                      // +0x444
+  float       field_448;                      // +0x448
+  float       field_44c;                      // +0x44c
+  float       field_450;                      // +0x450
+  float       field_454;                      // +0x454
+  float       field_458;                      // +0x458
+  float       field_45c;                      // +0x45c
+  float       field_460;                      // +0x460
+  char        field_464;                      // +0x464
+  void Clear();
+  creature_body_static_view& operator=(const creature_body_static_view& src);
+};
+#pragma pack(pop)
+// ---- items of slice s009b3180 end
+
+// @ 0x009b3490
+creature_body_static_view& creature_body_static_view::operator=(
+    const creature_body_static_view& src) {
+  for (int i = 0; i < 260; i++)
+    name[i] = src.name[i];
+  instance_id = src.instance_id;
+  group_id = src.group_id;
+  rest_center.x = src.rest_center.x;
+  rest_center.y = src.rest_center.y;
+  rest_center.z = src.rest_center.z;
+  rest_orientation_q.x = src.rest_orientation_q.x;
+  rest_orientation_q.y = src.rest_orientation_q.y;
+  rest_orientation_q.z = src.rest_orientation_q.z;
+  rest_orientation_q.w = src.rest_orientation_q.w;
+  rest_parent_rel_orientation_q.x = src.rest_parent_rel_orientation_q.x;
+  rest_parent_rel_orientation_q.y = src.rest_parent_rel_orientation_q.y;
+  rest_parent_rel_orientation_q.z = src.rest_parent_rel_orientation_q.z;
+  rest_parent_rel_orientation_q.w = src.rest_parent_rel_orientation_q.w;
+  local_half_extents.x = src.local_half_extents.x;
+  local_half_extents.y = src.local_half_extents.y;
+  local_half_extents.z = src.local_half_extents.z;
+  local_original_r.x = src.local_original_r.x;
+  local_original_r.y = src.local_original_r.y;
+  local_original_r.z = src.local_original_r.z;
+  memcpy(caps_block.data, src.caps_block.data, sizeof(caps_block));
+  bidx = src.bidx;
+  parent_bidx = src.parent_bidx;
+  symmetric_bidx = src.symmetric_bidx;
+  first_child_bidx = src.first_child_bidx;
+  num_children = src.num_children;
+  num_all_children = src.num_all_children;
+  parent = src.parent;
+  first_child = src.first_child;
+  bone_idx = src.bone_idx;
+  field_21c = src.field_21c;
+  for (int i = 0; i < 260; i++)
+    submesh_bone_name[i] = src.submesh_bone_name[i];
+  submesh_origin.x = src.submesh_origin.x;
+  submesh_origin.y = src.submesh_origin.y;
+  submesh_origin.z = src.submesh_origin.z;
+  field_330.x = src.field_330.x;
+  field_330.y = src.field_330.y;
+  field_330.z = src.field_330.z;
+  field_33c = src.field_33c;
+  left_handed = src.left_handed;
+  local_joint_r.x = src.local_joint_r.x;
+  local_joint_r.y = src.local_joint_r.y;
+  local_joint_r.z = src.local_joint_r.z;
+  parent_local_joint_r.x = src.parent_local_joint_r.x;
+  parent_local_joint_r.y = src.parent_local_joint_r.y;
+  parent_local_joint_r.z = src.parent_local_joint_r.z;
+  field_35c = src.field_35c;
+  field_360 = src.field_360;
+  field_364 = src.field_364;
+  field_368 = src.field_368;
+  field_36c = src.field_36c;
+  field_370 = src.field_370;
+  field_371 = src.field_371;
+  field_374.x = src.field_374.x;
+  field_374.y = src.field_374.y;
+  field_374.z = src.field_374.z;
+  memcpy(block_380, src.block_380, sizeof(block_380));
+  field_424 = src.field_424;
+  field_428 = src.field_428;
+  field_42c = src.field_42c;
+  field_430 = src.field_430;
+  field_434.x = src.field_434.x;
+  field_434.y = src.field_434.y;
+  field_434.z = src.field_434.z;
+  field_440 = src.field_440;
+  field_444 = src.field_444;
+  field_448 = src.field_448;
+  field_44c = src.field_44c;
+  field_450 = src.field_450;
+  field_454 = src.field_454;
+  field_458 = src.field_458;
+  field_45c = src.field_45c;
+  field_460 = src.field_460;
+  field_464 = src.field_464;
+  return *this;
+}
 
 // @ 0x009b3850
 void __fastcall FUN_009b3850(void* self)
@@ -4601,6 +4919,39 @@ void nSPCreatureAnim::creature_instance_data::SetStyleWeightForAllGroups(char co
         }
         g->mStyleTransitionFrames = 5;
         g->mStyleWeight[i][param_3] = param_4;
+    }
+}
+
+extern "C" float gBlendDecayRate;     // 0x01550d60  rate in the velocity/heading blend
+extern "C" float gBlendArgThreshold;  // 0x0166c1d8  exp() argument cut-off
+extern "C" float gSnapDistanceSq;     // 0x01550c34  squared-distance snap threshold
+
+// @ 0x009b7c00
+void nSPCreatureAnim::creature_instance_data_s009b_8720::FUN_009b7c00(float param_2, float* param_3, float param_4)
+{
+    float fVar1 = *param_3;
+    float fVar2 = param_3[2];
+    float fVar6 = 1.0f / param_2;
+    float fVar7;
+    if (gBlendDecayRate * param_2 <= -gBlendArgThreshold) {
+        fVar7 = (float)exp((double)(-(gBlendDecayRate * param_2)));
+    } else {
+        fVar7 = 0.0f;
+    }
+    float fVar5 = 1.0f - fVar7;
+    root_1670.y = root_1670.y * fVar7 + ((accum_1664 - param_3[1]) * fVar6) * fVar5;
+    root_1670.x = root_1670.x * fVar7 + ((accum_1660 - fVar1) * fVar6) * fVar5;
+    root_1670.z = root_1670.z * fVar7 + ((accum_1668 - fVar2) * fVar6) * fVar5;
+    root_167c = fVar5 * ((accum_166c - param_4) * fVar6) + fVar7 * root_167c;
+    float d = gSnapDistanceSq;
+    if ((root_1670.x * root_1670.x + root_1670.y * root_1670.y) +
+        root_1670.z * root_1670.z < d) {
+        root_1670.x = 0.0f;
+        root_1670.y = 0.0f;
+        root_1670.z = 0.0f;
+    }
+    if (root_167c * root_167c < d) {
+        root_167c = 0.0f;
     }
 }
 
@@ -6857,6 +7208,54 @@ void creature_instance_data_s009b_fc20::UpdateGoalGround(creature_body_ref* pRef
     }
 }
 }  // namespace nSPCreatureAnim
+
+// ---- items of slice s009bfc20 begin (TODO(rewrite): local stubs, replace by canonical classes)
+// EASTL debug allocator entry points (see eastl/allocator.h): the 6 argument form
+// operator new[](size, pName, flags, debugFlags, file, line).
+void* __cdecl EastlAllocDebug(size_t size, const char* pName, int flags, int debugFlags,
+                               const char* file, int line);          // 0x00f473a0
+void  __cdecl EastlFreeDebug(void* p);                               // 0x00f47380
+void  __cdecl MoveRange(void* first, void* last, void* dest);        // 0x009b4290
+extern "C" char g_13ebb38[];   // ".../EASTL/allocator.h"
+extern "C" char g_13f2150[];   // "EASTL"
+#define EASTL_ALLOC_NAME ((const char*)g_13f2150)
+#define EASTL_ALLOC_FILE ((const char*)g_13ebb38)
+#define EASTL_ALLOC_LINE 0xd1
+namespace nSPCreatureAnim {
+// eastl::vector of 0x30-byte goal entries: the pushed-back goal list.
+struct goal_entry {
+    uint32_t pad_000[0x30 / 4];
+};
+struct sp_goal_vector {
+    goal_entry* mpBegin;                     // +0x00
+    goal_entry* mpEnd;                       // +0x04
+    goal_entry* mpEndCapacity;               // +0x08
+
+    void reserve(uint32_t n);                // 0x009c0b00
+};
+}
+// ---- items of slice s009bfc20 end
+
+// @ 0x009c0b00
+void nSPCreatureAnim::sp_goal_vector::reserve(uint32_t n)
+{
+    int32_t capacityBytes = (int32_t)mpEndCapacity - (int32_t)mpBegin;
+    if (n <= (uint32_t)(capacityBytes / 0x30))
+        return;
+    goal_entry* pNew = (n != 0)
+        ? (goal_entry*)EastlAllocDebug(n * sizeof(goal_entry), EASTL_ALLOC_NAME, 0, 0,
+                                       EASTL_ALLOC_FILE, EASTL_ALLOC_LINE)
+        : 0;
+    MoveRange(mpBegin, mpEnd, pNew);
+    goal_entry* pOld = mpBegin;
+    if (pOld != 0 && ((int32_t*)pOld)[-1] != 0)
+        EastlFreeDebug(pOld);
+    int32_t usedBytes = (int32_t)mpEnd - (int32_t)mpBegin;
+    int32_t count = usedBytes / 0x30;
+    mpBegin = pNew;
+    mpEnd = (goal_entry*)((int32_t)pNew + count * 0x30);
+    mpEndCapacity = (goal_entry*)((int32_t)pNew + (int32_t)n * 0x30);
+}
 
 // @ 0x009c0f60
 void Vec30::Insert(u8_s009c_0f60* pos, u8_s009c_0f60* value)

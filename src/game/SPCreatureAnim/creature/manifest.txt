@@ -1,4 +1,12 @@
 # source  symbol  va  flags
+../src/game/SPCreatureAnim/creature.cpp  ?Init@creature_anim_state_s009b_2e50@nSPCreatureAnim@@QAEPAU12@XZ  009b2e50  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/creature.cpp  ?SetCap@creature_part_caps_holder@nSPCreatureAnim@@QAEXK_N@Z  009b3090  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/creature.cpp  ?GetFreeSlot@creature_part_caps_holder@nSPCreatureAnim@@QBEKXZ  009b3110  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/creature.cpp  ?SameCaps@nSPCreatureAnim@@YA_NPBUcreature_part_caps_holder@1@0@Z  009b3150  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/creature.cpp  ?GetAnimationBlend@nSPCreatureAnim@@YAMH@Z  009b33f0  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/creature.cpp  ?FUN_009b3430@nSPCreatureAnim@@YGDHH@Z  009b3430  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/creature.cpp  ??4creature_body_static_view@@QAEAAU0@ABU0@@Z  009b3490  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2 /Isrc/game/include
+../src/game/SPCreatureAnim/creature.cpp  ?reserve@sp_goal_vector@nSPCreatureAnim@@QAEXI@Z  009c0b00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/creature.cpp  ?Set@TargetFrame@nSPCreatureAnim@@QAEXPBM0@Z  009b3920  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/creature.cpp  ??4CopyBlock@nSPCreatureAnim@@QAEAAU01@ABU01@@Z  009b3ab0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/creature.cpp  ?FUN_009b3bc0@nSPCreatureAnim@@YAXH@Z  009b3bc0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

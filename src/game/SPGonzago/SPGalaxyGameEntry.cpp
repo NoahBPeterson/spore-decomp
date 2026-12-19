@@ -294,6 +294,7 @@ extern "C" void*    __cdecl FUN_00a206f0(void);            // 0x00a206f0 EA::Aud
 extern "C" void*    __cdecl FUN_00df5f40(void);            // 0x00df5f40
 extern "C" void      __cdecl FUN_00de5d00(uint32_t a1, void* a2, int a3, int a4, int a5, void* a6, void* a7); // 0x00de5d00
 extern "C" uint32_t DAT_015da784;     // 0x015da784
+extern "C" uint32_t DAT_016a0e58;     // 0x016a0e58
 uint32_t DAT_015da788 = 0;     // 0x015da788
 uint32_t DAT_015da78c = 0;     // 0x015da78c
 uint32_t DAT_015da790 = 0;     // 0x015da790
@@ -8589,6 +8590,8 @@ extern "C" char g_147d34c[];
 extern "C" char g_147d360[];
 extern "C" char g_147da94[];
 extern "C" char g_15a30b4[];
+extern "C" char g_15a3110[];
+extern "C" float g_13f1cac;
 extern "C" void* __cdecl SP_CheatManager();                      // 0x67de20
 extern "C" char  __cdecl DefaultVector3() throw(...);
 extern "C" void  __cdecl FUN_0083c800();
@@ -8604,6 +8607,11 @@ void* g_16a1344_s00dd_dd20;
 int   g_15a2df8_s00dd_dd20;
 float g_cc0, g_cc4, g_cc8;            // 0x15a3048/4c/50
 float g_cct0, g_cct4, g_cct8;         // 0x15a3054/58/5c
+float g_15a3094;                      // 0x15a3094
+int   g_30ec, g_30f0, g_30f4;         // 0x15a30ec/0/4
+int   g_3114, g_3118;                 // 0x15a3114/8
+float g_311c, g_3120, g_3124;         // 0x15a311c/0/4
+int   g_3128, g_312c, g_3130;         // 0x15a3128/c/30
 uint8_t g_16a0c80;
 struct PropVal { int pad_00; uint16_t type12; uint8_t flags10; };
 struct PropMgr2 {
@@ -9027,6 +9035,20 @@ void __stdcall CamCtl_SetFlag(uint8_t v)
     gCamCtlFlag = v;
 }
 
+// @ 0x00dde900
+void __stdcall CamCtl_Preset(float f)
+{
+    g_3118 = 0;
+    g_3114 = SseRoundToInt(f * 1000.0f);
+    g_311c = g_15a3094;
+    g_3120 = g_15a3094;
+    g_3124 = g_13f1cac;
+    g_3128 = g_30ec;
+    g_312c = g_30f0;
+    g_3130 = g_30f4;
+    gpCamCtlObserver = (void*)g_15a3110;
+}
+
 // @ 0x00dde9e0
 void CamCtl_PresetReset()
 {
@@ -9117,6 +9139,19 @@ void cInterfaceState::NotifySequence()
 bool cInterfaceState::IsIdle()
 {
     return *(uint8_t*)((uint8_t*)&mnTimer) == 0;
+}
+
+// @ 0x00de0a90
+void* __thiscall cContentValidationSummarizer::FUN_00de0a90(void* pOuter, uint8_t b)
+{
+    *(void* volatile*)&mVtbl4 = (void*)&vtbl_13ec458;
+    m08 = 0;
+    mVtbl0 = (void*)&vtbl_147dc04;
+    this->~cContentValidationSummarizer();
+    mVtbl4 = (void*)&vtbl_149bad8;
+    m0c = pOuter;
+    m10 = b;
+    return this;
 }
 
 // @ 0x00de0ae0
@@ -9269,6 +9304,86 @@ void __thiscall cGalaxyGameEntryImpl::FUN_00de0bc0(uint32_t nModeKey, uint32_t n
     }
 
     FUN_00de5d00(nModeKey, kGUI_PanelIDs, 0, nContext, nUserData, pCVS4, pEd2);
+}
+
+// @ 0x00de11a0
+void __thiscall cGalaxyGameEntryImpl::FUN_00de11a0()
+{
+    uint8_t b1 = 0;
+    void* pPrefs = g_pAppPreferences;
+    if (pPrefs != 0) {
+        int local;
+        bool ok = ((bool(__thiscall*)(void*, uint32_t, int*))VFN(pPrefs, 0x24))(pPrefs, 0x80d8460, &local);
+        if (ok && (*(uint16_t*)((char*)local + 0x12) == 1)) {
+            bool* p = ((tHost*)local)->FUN_0041e920();
+            b1 = *(uint8_t*)p;
+        }
+    }
+    void* pWnd = ((tHost*)kGUI_PanelIDs->m184)->FindWindowByID(0x7a7ee50);
+    if (pWnd != 0) {
+        bool bOff = (b1 == 0);
+        ((void(__thiscall*)(void*, int, bool))VFN(pWnd, 0x7c))(pWnd, 1, bOff);
+    }
+
+    uint8_t b2 = 0;
+    if (pPrefs != 0) {
+        int local;
+        bool ok = ((bool(__thiscall*)(void*, uint32_t, int*))VFN(pPrefs, 0x24))(pPrefs, 0x80d8470, &local);
+        if (ok && (*(uint16_t*)((char*)local + 0x12) == 1)) {
+            bool* p = ((tHost*)local)->FUN_0041e920();
+            b2 = *(uint8_t*)p;
+        }
+    }
+    pWnd = ((tHost*)kGUI_PanelIDs->m184)->FindWindowByID(0x809b111);
+    if (pWnd != 0) {
+        bool bOff = (b2 == 0);
+        ((void(__thiscall*)(void*, int, bool))VFN(pWnd, 0x7c))(pWnd, 1, bOff);
+    }
+}
+
+// @ 0x00de13d0
+void __thiscall cGalaxyGameEntryImpl::FUN_00de13d0(uint32_t param_1, uint32_t param_2)
+{
+    if (param_1 == 0)
+        return;
+
+    switch (param_1) {
+    case 0x628565e: m38 = 0x7d433fad; break;
+    case 0x625cd50: m38 = DAT_016a0e58; break;
+    case 0x625cd52: this->FUN_00de0bc0(md4, param_2, 0); return;
+    case 0x625cd53: this->FUN_00de0bc0(md8, param_2, 0); return;
+    case 0x625cd54: this->FUN_00de0bc0(mdc, param_2, 0); return;
+    case 0x625cd51: m38 = 0x465c50ba; break;
+    case 0x4096dd0: m38 = 0x99e92f05; break;
+    case 0x4096dd3: m38 = 0x4e3f7777; break;
+    case 0x4096dd7: m38 = 0x8707be7d; break;
+    case 0x4096dda: m38 = 0x72c49181; break;
+    case 0x4656452: m38 = 0x96b24187; break;
+    case 0x628565f: m38 = 0xf670aa43; break;
+    case 0x6285660: m38 = 0x9ad7d4aa; break;
+    case 0x629c446: m38 = 0x8f963dcb; break;
+    case 0x629c447: m38 = 0x2a5147a9; break;
+    case 0x629c448: m38 = 0x1f2a25b6; break;
+    case 0x62afb0d: m38 = 0x441cd3e6; break;
+    case 0x62afb1c: m38 = 0x1a4e0708; break;
+    case 0x62afb2b: m38 = 0x449c040f; break;
+    case 0x6526b7d: m38 = 0xe46c381e; break;
+    case 0x7291fb7: this->FUN_00de0bc0(me0, param_2, 0); return;
+    case 0x1628565e:
+    case 0x1628565f:
+    case 0x16285660:
+        m38 = this->FUN_00de0910(param_1);
+        break;
+    }
+
+    uint32_t v = m38;
+    m38 = 0;
+    m3c = 0;
+    uint32_t local[3];
+    local[0] = 0;
+    local[1] = 0;
+    local[2] = 0;
+    this->FUN_00de0e90(v, local, 1);
 }
 
 struct Stopwatch_s00de_1710 {   // EA::StdC::Stopwatch at +8 of the entry
@@ -11433,6 +11548,108 @@ InsertResult8* HashTable34::FUN_00de5df0(InsertResult8* pOut, const uint32_t* pK
     return pOut;
 }
 
+// ---- byte-exact lifted version of 0x00de5df0 (from match/slices/s00de5df0) ----
+extern "C" unsigned char g_013ebb38[];
+extern "C" unsigned char g_013f09b4[];
+struct C_00921440 { void FUN_00921440(unsigned int, unsigned int, unsigned int, unsigned int); };
+struct C_00c764f0 { void FUN_00c764f0(unsigned int); };
+extern "C" int __cdecl FUN_00f473a0(...);
+
+// @ 0x00de5df0
+extern "C" int __fastcall FUN_00de5df0(char* self, int edx_unused, int a4, int a8, int a12)
+{
+    int t1000;
+    int t1002;
+    int t1006;
+    int t1009;
+    int t1010;
+    unsigned int t1012;
+    int t1013;
+    int t1014;
+    int t1;
+    int t1015;
+    int t1016;
+    int t1017;
+    int t1018;
+    int v_l8[2];
+    int t1019;
+    int t1023;
+    int t1026;
+    int t1027;
+    int t1028;
+    int t1029;
+    int t1031;
+    unsigned int t1033;
+    int t1034;
+    int t1038;
+    int t20;
+    int t1039;
+    int t1040;
+    int t1041;
+    int t1042;
+    int t1043;
+    int t1044;
+    int t1049;
+    t1000 = (int)((int)(a8));
+    t1002 = (int)(*(int*)((char*)(t1000)));
+    t1006 = (int)((int)(self));
+    t1009 = (int)(*(int*)((char*)(t1006) + 8));
+    t1010 = (int)(t1002);
+    t1012 = (unsigned int)((unsigned int)(t1010) % (unsigned int)(t1009));
+    t1013 = (int)(*(int*)((char*)(t1006) + 4));
+    t1014 = (int)((int)(t1012));
+    t1 = (int)(t1014 << (int)2);
+    t1015 = (int)(t1013 + t1);
+    t1016 = (int)(*(int*)((char*)(t1015)));
+    if (t1016 != (int)0) {
+        do {
+            if (t1002 == (int)*(int*)((char*)(t1016))) {
+                t1049 = (int)((int)(a4));
+                *(int*)((char*)(t1049)) = (int)(t1016);
+                *(int*)((char*)(t1049) + 4) = (int)(t1015);
+                *(unsigned char*)((char*)(t1049) + 8) = (unsigned char)((int)0);
+                return (int)(t1049);
+            }
+            t1016 = (int)(*(int*)((char*)(t1016) + 4));
+        } while (t1016 != (int)0);
+    }
+    t1017 = (int)(*(int*)((char*)(t1006) + 12));
+    t1018 = (int)((int)&v_l8);
+    t1019 = (int)(t1006 + (int)16);
+    ((C_00921440*)(t1019))->FUN_00921440((unsigned int)(t1018), (unsigned int)(t1009), (unsigned int)(t1017), (unsigned int)((int)1));
+    t1023 = (int)FUN_00f473a0((unsigned int)((int)8), (unsigned int)((int)g_013f09b4), (unsigned int)((int)0), (unsigned int)((int)0), (unsigned int)((int)g_013ebb38), (unsigned int)((int)209));
+    t1026 = (int)(t1023);
+    if (t1026 != (int)0) {
+        t1027 = (int)((int)(a8));
+        t1028 = (int)(*(int*)((char*)(t1027)));
+        *(int*)((char*)(t1026)) = (int)(t1028);
+    }
+    *(int*)((char*)(t1026) + 4) = (int)((int)0);
+    if ((unsigned char)((*(int*)&v_l8[0])) != (unsigned char)0) {
+        t1029 = (int)((*(int*)&v_l8[1]));
+        t1031 = (int)(t1002);
+        t1033 = (unsigned int)((unsigned int)(t1031) % (unsigned int)(t1029));
+        t1034 = (int)(t1006);
+        t1014 = (int)((int)(t1033));
+        ((C_00c764f0*)(t1034))->FUN_00c764f0((unsigned int)(t1029));
+    }
+    t1038 = (int)(*(int*)((char*)(t1006) + 4));
+    t20 = (int)(t1014 << (int)2);
+    t1039 = (int)(t20);
+    t1040 = (int)(*(int*)((char*)(t1039) + t1038));
+    *(int*)((char*)(t1026) + 4) = (int)(t1040);
+    t1041 = (int)(*(int*)((char*)(t1006) + 4));
+    *(int*)((char*)(t1039) + t1041) = (int)(t1026);
+    *(int*)((char*)(t1006) + 12) += (int)1;
+    t1042 = (int)(*(int*)((char*)(t1006) + 4));
+    t1043 = (int)(t1042 + t1039);
+    t1044 = (int)((int)(a4));
+    *(int*)((char*)(t1044)) = (int)(t1026);
+    *(int*)((char*)(t1044) + 4) = (int)(t1043);
+    *(unsigned char*)((char*)(t1044) + 8) = (unsigned char)((int)1);
+    return (int)(t1044);
+}
+
 // @ 0x00de5ee0
 void __stdcall FUN_00de5ee0(RecBC* p, RecBC* q)
 {
@@ -11768,6 +11985,64 @@ void cGameInfoVector::FUN_00de9e20(uint32_t nCount)
     {
         FUN_00de97a0(mpBegin + nCount * 0xbc, mpEnd);
     }
+}
+
+// ---- byte-exact lifted version of 0x00de9e20 (from match/slices/s00de9e20) ----
+struct C_00b26d00 { int FUN_00b26d00(); };
+struct C_00b26db0 { int FUN_00b26db0(); };
+struct C_00de97a0 { int FUN_00de97a0(unsigned int, unsigned int); };
+struct C_00de97f0 { void FUN_00de97f0(unsigned int, unsigned int, unsigned int); };
+extern "C" unsigned char g_016a1344[];
+
+// @ 0x00de9e20
+extern "C" void __fastcall FUN_00de9e20(char* self, int edx_unused, int a4)
+{
+    int t1004;
+    int t1005;
+    int t1006;
+    int t1007;
+    int t1008;
+    int t1018;
+    int t1017;
+    int t1019;
+    int v_l188[47];
+    int t1022;
+    int t1023;
+    int t1024;
+    int t1025;
+    int t1033;
+    int t1034;
+    int t1035;
+    int t1039;
+    int t1047;
+    int t1048;
+    int t1049;
+    t1004 = (int)((int)(self));
+    t1005 = (int)(*(int*)((char*)(t1004) + 4));
+    t1006 = (int)(*(int*)((char*)(t1004)));
+    t1007 = (int)(t1005);
+    t1008 = (int)(t1007 - t1006);
+    t1018 = (int)(t1008 / (int)188);
+    t1017 = (int)((int)(a4));
+    if ((unsigned int)(t1017) > (unsigned int)(t1018)) {
+        t1019 = (int)((int)&v_l188);
+        t1022 = (int)((C_00b26d00*)(t1019))->FUN_00b26d00();
+        t1023 = (int)(*(int*)((char*)(t1004) + 4));
+        t1024 = (int)(t1023);
+        t1025 = (int)(t1024 - (int)*(int*)((char*)(t1004)));
+        t1033 = (int)(t1025 / (int)188);
+        t1034 = (int)(t1017 - t1033);
+        t1035 = (int)(t1004);
+        ((C_00de97f0*)(t1035))->FUN_00de97f0((unsigned int)(t1023), (unsigned int)(t1034), (unsigned int)(t1022));
+        t1039 = (int)((int)&v_l188);
+        ((C_00b26db0*)(t1039))->FUN_00b26db0();
+        return;
+    }
+    t1047 = (int)(t1017 * (int)188);
+    t1048 = (int)(t1047 + t1006);
+    t1049 = (int)(t1004);
+    ((C_00de97a0*)(t1049))->FUN_00de97a0((unsigned int)(t1048), (unsigned int)(t1005));
+    return;
 }
 
 // @ 0x00de9ec0
@@ -14650,6 +14925,56 @@ void SP::cGalaxyGameEntryUIStateMachine_s00df_1e70::GetRandomKey(KeyVec* pKeys)
         operator_delete_array(filtered.mpBegin);
 }
 
+// @ 0x00df2080
+void SP::cGalaxyGameEntryUIStateMachine_s00df_1e70::UpdateSummaryCreatureName()
+{
+    if (mpModel == nullptr)
+        return;
+
+    int32_t nValue = 0;
+
+    if (mpModel->mnFieldA4 == 0) {
+        int32_t nKind = FUN_00dee890(&mpModel->mKey4C);
+        if (nKind == 0)
+            nValue = 2;
+        else if (nKind == 1)
+            nValue = 1;
+    } else {
+        Key* pKey = &mpModel->mKey4C;
+        SP::cSpeciesProfile_s004d_f2d0* pProfile =
+            ((SP::cSPEditorSpeciesManager_s004d_f2d0*)sub_401090())->GetProfile(*(EA::ResourceMan::Key const*)pKey);
+        if (pProfile != nullptr) {
+            cWStr name;
+            name.mpBegin = (wchar_t*)gEmptyString16;
+            name.mpEnd = (wchar_t*)gEmptyString16;
+            name.mpCapacity = (wchar_t*)gEmptyString16 + 1;
+            ((SP::cSpeciesProfile*)pProfile)->GetUiName(*(eastl::basic_string<wchar_t, eastl::allocator>*)&name);
+            SetStateSummaryText(8, 0x5b08744, (uint16_t*)name.mpBegin);
+
+            if (*(int32_t*)((char*)pProfile + 0x60c) == 0)
+                nValue = 1;
+            else if (*(int32_t*)((char*)pProfile + 0x608) == 0)
+                nValue = 2;
+
+            uint32_t nBytes = (uint32_t)((uint8_t*)name.mpEnd - (uint8_t*)name.mpBegin);
+            nBytes &= 0xfffffffeu;
+            if (nBytes > 2 && name.mpBegin != nullptr)
+                operator_delete_array(name.mpBegin);
+        }
+    }
+
+    cUIWindow_s00df_1e70* pWindow = mLayout.FindWindowByID(0x62f1f94, 1);
+    if (pWindow != nullptr)
+        pWindow->Show(1, mpModel != nullptr ? 1 : 0);
+
+    pWindow = mLayout.FindWindowByID(0x62d8b12, 1);
+    if (pWindow != nullptr) {
+        cUIWindow_s00df_1e70* pChild = pWindow->FindChild(0x106f146);
+        if (pChild != nullptr)
+            pChild->mPropertyList.SetInt(nValue);
+    }
+}
+
 // @ 0x00df21d0
 void SP::cGalaxyGameEntryUIStateMachine_s00df_1e70::OnAssetBrowserSelection(Key* pKey)
 {
@@ -15667,6 +15992,84 @@ bool cDownloadDialog::FUN_00df5830(void* retaddr)
     IWinNode* w2 = (IWinNode*)((cSPUILayout*)lay)->FindWindowByID(0x6393e18, 1);
     w2->v80((const wchar_t*)retaddr);
     return true;
+}
+
+// ---- byte-exact lifted version of 0x00df5830 (from match/slices/s00df5830) ----
+struct il2c_vc0_df5830 {
+    PV16 PV16 PV16 PV16 PV virtual void s65(int);
+};
+struct il2c_vc1_df5830 { virtual void s0(); };
+struct il2c_vc2_df5830 { PV virtual void s1(); };
+struct il2c_vc3_df5830 {
+    PV16 PV16 virtual void s32(int);
+};
+struct C_008105b0 { int FUN_008105b0(unsigned int, unsigned int); };
+struct C_00811ad0 { int FUN_00811ad0(unsigned int); };
+struct C_008120d0 { int FUN_008120d0(unsigned int, unsigned int, unsigned int); };
+
+// @ 0x00df5830
+extern "C" bool __fastcall FUN_00df5830(char* self, int edx_unused, int a4)
+{
+    int t1004;
+    int t1005;
+    int v_l12[3];
+    int t1006;
+    int t1007;
+    int t1008;
+    int t1011;
+    int t1012;
+    int t1015;
+    int t1019;
+    int t1023;
+    int t1026;
+    int t1032;
+    int t1036;
+    int t1037;
+    int t1040;
+    int t1041;
+    int t1044;
+    bool t1051;
+    int t1053;
+    bool t1058;
+    t1004 = (int)((int)(self));
+    t1005 = (int)((int)&v_l12);
+    t1006 = (int)(t1004 + (int)12);
+    t1007 = (int)(t1006);
+    (*(int*)&v_l12[0]) = (int)((int)(-150461887));
+    (*(int*)&v_l12[1]) = (int)((int)84978011);
+    (*(int*)&v_l12[2]) = (int)((int)1078345984);
+    t1008 = (int)((C_008120d0*)(t1007))->FUN_008120d0((unsigned int)(t1005), (unsigned int)((int)1), (unsigned int)((int)95787258));
+    if ((unsigned char)(t1008) != (unsigned char)0) {
+        t1011 = (int)(t1006);
+        t1012 = (int)((C_008105b0*)(t1011))->FUN_008105b0((unsigned int)((int)104347024), (unsigned int)((int)1));
+        t1015 = (int)(t1012);
+        if (t1015 != (int)0) {
+            t1019 = (int)(t1015);
+            ((il2c_vc0_df5830*)(t1019))->s65((int)(t1004));
+            t1023 = (int)(*(int*)((char*)(t1004) + 36));
+            if (t1015 != t1023) {
+                t1026 = (int)(t1015);
+                ((il2c_vc1_df5830*)(t1026))->s0();
+                *(int*)((char*)(t1004) + 36) = (int)(t1015);
+                if (t1023 != (int)0) {
+                    t1032 = (int)(t1023);
+                    ((il2c_vc2_df5830*)(t1032))->s1();
+                }
+            }
+            t1036 = (int)(t1006);
+            t1037 = (int)((C_008105b0*)(t1036))->FUN_008105b0((unsigned int)((int)104414744), (unsigned int)((int)1));
+            t1040 = (int)((int)(a4));
+            t1041 = (int)(*(int*)((char*)(t1040)));
+            t1044 = (int)(t1037);
+            ((il2c_vc3_df5830*)(t1044))->s32((int)(t1041));
+            t1051 = true;
+            return (bool)(t1051);
+        }
+        t1053 = (int)(t1006);
+        t1008 = (int)((C_00811ad0*)(t1053))->FUN_00811ad0((unsigned int)((int)1));
+    }
+    t1058 = false;
+    return (bool)(t1058);
 }
 
 // @ 0x00df58f0
@@ -17064,6 +17467,83 @@ void GGUI::FUN_00df9e60()
     m7e = 1;
 }
 
+// ---- byte-exact lifted version of 0x00df9e60 (from match/slices/s00df9e60) ----
+struct il2c_vc0_df9e60 {
+    PV16 PV4 PV virtual int s21();
+};
+extern "C" int __cdecl FUN_0067dd00(...);
+struct C_00df97e0 { void FUN_00df97e0(); };
+struct C_00df9ad0 { void FUN_00df9ad0(); };
+struct C_00df9c80 { int FUN_00df9c80(unsigned int); };
+struct C_00df9e60 { int FUN_00df9e60(); };
+
+// @ 0x00df9e60
+extern "C" void __fastcall FUN_00df9e60(char* self, int edx_unused)
+{
+    int t1002;
+    int t1003;
+    int t1004;
+    int t1005;
+    int t2;
+    int t1006;
+    int t1007;
+    int t1008;
+    int t1012;
+    int t1013;
+    int t4;
+    int t1014;
+    int t1015;
+    int t1016;
+    int t1019;
+    int t1020;
+    int t1025;
+    int t1027;
+    int t1031;
+    int t1032;
+    t1002 = (int)((int)(self));
+    t1003 = (int)(*(int*)((char*)(t1002) + 44));
+    if ((unsigned int)(t1003) > (unsigned int)0) {
+        t1004 = (int)(*(int*)((char*)(t1002) + 12));
+        t1005 = (int)(t1003 - (int)1);
+        *(int*)((char*)(t1002) + 44) = (int)(t1005);
+        t2 = (int)(t1005 << (int)3);
+        t1006 = (int)(t1005 + t2);
+        t1007 = (int)(*(int*)((char*)(t1004) + (t1006)*4 + 32));
+        t1008 = (int)(t1002);
+        *(int*)((char*)(t1002) + 32) = (int)(t1007);
+        ((C_00df97e0*)(t1008))->FUN_00df97e0();
+        t1012 = (int)(*(int*)((char*)(t1002) + 44));
+        t1013 = (int)(*(int*)((char*)(t1002) + 12));
+        t4 = (int)(t1012 << (int)3);
+        t1014 = (int)(t1012 + t4);
+        t1015 = (int)(*(int*)((char*)(t1013) + (t1014)*4));
+        t1016 = (int)(t1002);
+        t1019 = (int)((C_00df9c80*)(t1016))->FUN_00df9c80((unsigned int)(t1015));
+        if ((int)*(int*)((char*)(t1002) + 32) == (int)2) {
+            if ((unsigned char)*(unsigned char*)((char*)(t1002) + 124) == (unsigned char)0) {
+                t1020 = (int)(t1002);
+                t1019 = (int)((C_00df9e60*)(t1020))->FUN_00df9e60();
+            }
+        }
+        if ((int)*(int*)((char*)(t1002) + 32) == (int)1) {
+            t1025 = (int)FUN_0067dd00();
+            t1027 = (int)(t1025);
+            t1019 = (int)((il2c_vc0_df9e60*)(t1027))->s21();
+            if ((unsigned char)(t1019) == (unsigned char)0) {
+                t1031 = (int)((int)(*(int*)g_016a1344));
+                if ((int)*(int*)((char*)(t1031) + 504) == (int)0) {
+                    t1032 = (int)(t1002);
+                    t1019 = (int)((C_00df9e60*)(t1032))->FUN_00df9e60();
+                }
+            }
+        }
+        *(unsigned char*)((char*)(t1002) + 126) = (unsigned char)((int)1);
+        return;
+    }
+    ((C_00df9ad0*)((int)(self)))->FUN_00df9ad0();
+    return;
+}
+
 // @ 0x00df9ef0
 void GGUI::FUN_00df9ef0()
 {
@@ -17185,17 +17665,50 @@ void GGUI::FUN_00df9fc0()
     FUN_00df9b30(flag2);
 }
 
-// 0x00dfa370: not byte-exact; the byte-exact version is the lifted one in match/slices/s00dfa370/s00dfa370.cpp
-void FUN_00dfa370()
+// ---- byte-exact lifted version of 0x00dfa370 (from match/slices/s00dfa370) ----
+extern "C" unsigned char g_01601760[];
+extern "C" unsigned char g_016a0fb8[];
+extern "C" unsigned char g_016a0fc8[];
+struct C_00a68fb0 { int FUN_00a68fb0(unsigned int); };
+struct C_00ddb760 { void FUN_00ddb760(); };
+struct C_00ddbe40 { int FUN_00ddbe40(); };
+
+// @ 0x00dfa370
+extern "C" int __cdecl FUN_00dfa370(void)
 {
-    AGSwarm* o = (AGSwarm*)FUN_00dd9190_s00df_9650();
-    o->FnB760();
-    if (gSwarmSpawnMax > gSwarmSpawnMin) {
-        int n = ((EA::Random::RandomLinearCongruential*)&_sMathRandom)->RandomUint32Uniform(gSwarmSpawnMax - gSwarmSpawnMin);
-        n = n + gSwarmSpawnMin;
-        for (; n != 0; --n)
-            ((AGSwarm*)FUN_00dd9190_s00df_9650())->SpawnOne();
+    int t1003;
+    int t1004;
+    int t1008;
+    int t1009;
+    int t1010;
+    int t1011;
+    int t1014;
+    int t1015;
+    int t1017;
+    int t1021;
+    int t1022;
+    t1003 = (int)FUN_00dd9190_0();
+    t1004 = (int)(t1003);
+    ((C_00ddb760*)(t1004))->FUN_00ddb760();
+    t1008 = (int)((int)(*(int*)g_016a0fc8));
+    t1009 = (int)((int)(*(int*)g_016a0fb8));
+    if ((unsigned int)(t1008) > (unsigned int)(t1009)) {
+        t1010 = (int)(t1008 - t1009);
+        t1011 = (int)((int)g_01601760);
+        t1014 = (int)((C_00a68fb0*)(t1011))->FUN_00a68fb0((unsigned int)(t1010));
+        t1015 = (int)((int)(*(int*)g_016a0fb8));
+        t1008 = (int)(t1014 + t1015);
+        if (t1008 != (int)0) {
+            t1017 = (int)(t1008);
+            do {
+                t1021 = (int)FUN_00dd9190_0();
+                t1022 = (int)(t1021);
+                t1008 = (int)((C_00ddbe40*)(t1022))->FUN_00ddbe40();
+                t1017 = (int)(t1017 - (int)1);
+            } while (t1017 != (int)0);
+        }
     }
+    return (int)(t1008);
 }
 
 // @ 0x00dfa460
@@ -19355,6 +19868,101 @@ V4e0* V4e0::Assign(V4e0* other)
     return this;
 }
 
+// ---- byte-exact lifted version of 0x00dfedb0 (from match/slices/s00dfedb0) ----
+struct C_00423650 { void FUN_00423650(unsigned int, unsigned int); };
+struct C_006b5430 { void FUN_006b5430(unsigned int); };
+struct C_00dfeb00 { void FUN_00dfeb00(unsigned int); };
+
+// @ 0x00dfedb0
+extern "C" int __fastcall FUN_00dfedb0(char* self, int edx_unused, int a4)
+{
+    int t1001;
+    int t1004;
+    int t1008;
+    int t1009;
+    int t1010;
+    int t1011;
+    int t1015;
+    int t1016;
+    int t1017;
+    int t1018;
+    int t1019;
+    int t1020;
+    int t1026;
+    int t1027;
+    int t1028;
+    int t1032;
+    int t1033;
+    int t1034;
+    int t1035;
+    int t1039;
+    int t1040;
+    int t1041;
+    int t1042;
+    int t1045;
+    int t1046;
+    int t1049;
+    unsigned char t1050;
+    int t1051;
+    int t1052;
+    int t1053;
+    int t1057;
+    t1001 = (int)((int)(a4));
+    t1004 = (int)((int)(self));
+    ((C_006b5430*)((int)(self)))->FUN_006b5430((unsigned int)(t1001));
+    t1008 = (int)(t1001 + (int)20);
+    t1009 = (int)(t1004 + (int)20);
+    if (t1008 != t1009) {
+        t1010 = (int)(*(int*)((char*)(t1008) + 4));
+        t1011 = (int)(*(int*)((char*)(t1008)));
+        ((C_00423650*)(t1009))->FUN_00423650((unsigned int)(t1011), (unsigned int)(t1010));
+    }
+    t1015 = (int)(*(int*)((char*)(t1001) + 36));
+    *(int*)((char*)(t1004) + 36) = (int)(t1015);
+    t1016 = (int)(*(int*)((char*)(t1001) + 40));
+    t1017 = (int)(t1001 + (int)44);
+    t1018 = (int)(t1004 + (int)44);
+    *(int*)((char*)(t1004) + 40) = (int)(t1016);
+    if (t1017 != t1018) {
+        t1019 = (int)(*(int*)((char*)(t1017) + 4));
+        t1020 = (int)(*(int*)((char*)(t1017)));
+        ((C_00423650*)(t1018))->FUN_00423650((unsigned int)(t1020), (unsigned int)(t1019));
+    }
+    t1026 = (int)(t1001 + (int)60);
+    t1027 = (int)(t1004 + (int)60);
+    t1028 = (int)(t1027);
+    ((C_006b5430*)(t1028))->FUN_006b5430((unsigned int)(t1026));
+    t1032 = (int)(t1026 + (int)20);
+    t1033 = (int)(t1027 + (int)20);
+    if (t1032 != t1033) {
+        t1034 = (int)(*(int*)((char*)(t1032) + 4));
+        t1035 = (int)(*(int*)((char*)(t1032)));
+        ((C_00423650*)(t1033))->FUN_00423650((unsigned int)(t1035), (unsigned int)(t1034));
+    }
+    t1039 = (int)(*(int*)((char*)(t1026) + 36));
+    *(int*)((char*)(t1027) + 36) = (int)(t1039);
+    t1040 = (int)(*(int*)((char*)(t1026) + 40));
+    t1041 = (int)(t1026 + (int)44);
+    t1042 = (int)(t1027 + (int)44);
+    *(int*)((char*)(t1027) + 40) = (int)(t1040);
+    if (t1041 != t1042) {
+        t1045 = (int)(*(int*)((char*)(t1041) + 4));
+        t1046 = (int)(*(int*)((char*)(t1041)));
+        ((C_00423650*)(t1042))->FUN_00423650((unsigned int)(t1046), (unsigned int)(t1045));
+    }
+    t1049 = (int)(*(int*)((char*)(t1001) + 120));
+    *(int*)((char*)(t1004) + 120) = (int)(t1049);
+    t1050 = (unsigned char)(*(unsigned char*)((char*)(t1001) + 124));
+    *(unsigned char*)((char*)(t1004) + 124) = (unsigned char)(t1050);
+    t1051 = (int)(*(int*)((char*)(t1001) + 128));
+    t1052 = (int)(t1001 + (int)132);
+    t1053 = (int)(t1004 + (int)132);
+    *(int*)((char*)(t1004) + 128) = (int)(t1051);
+    ((C_00dfeb00*)(t1053))->FUN_00dfeb00((unsigned int)(t1052));
+    t1057 = (int)(t1004);
+    return (int)(t1057);
+}
+
 // @ 0x00dfed90
 V4e0* V4e0::AssignWrap(V4e0* other)
 {
@@ -19490,6 +20098,82 @@ void* ElemA::CopyCtor(void* o)
     *(uint32_t*)((char*)s + 0x27d8) = *(uint32_t*)((char*)o + 0x27d8);
     *(uint32_t*)((char*)s + 0x27dc) = *(uint32_t*)((char*)o + 0x27dc);
     return s;
+}
+
+// ---- byte-exact lifted version of 0x00dff1a0 (from match/slices/s00dff1a0) ----
+struct C_00dfb280 { void FUN_00dfb280(unsigned int); };
+struct C_00dfec50 { void FUN_00dfec50(unsigned int); };
+
+// @ 0x00dff1a0
+extern "C" int __fastcall FUN_00dff1a0(char* self, int edx_unused, int a4)
+{
+    int t1002;
+    int t1004;
+    int t1008;
+    int t1009;
+    unsigned char t1014;
+    int t1015;
+    int t1016;
+    int t1017;
+    int t1022;
+    int t1023;
+    int t1024;
+    int t1029;
+    int t1030;
+    int t1031;
+    int t1032;
+    int t1036;
+    int t1037;
+    int t1041;
+    int t1042;
+    int t1043;
+    int t1044;
+    int t1045;
+    int t1047;
+    int t1050;
+    t1002 = (int)((int)(self));
+    t1004 = (int)((int)(a4));
+    t1008 = (int)(t1004);
+    t1009 = (int)(t1002);
+    memcpy((void*)(t1009), (const void*)(t1008), (unsigned int)((int)32));
+    t1014 = (unsigned char)(*(unsigned char*)((char*)(t1004) + 32));
+    *(unsigned char*)((char*)(t1002) + 32) = (unsigned char)(t1014);
+    t1015 = (int)(*(int*)((char*)(t1004) + 36));
+    *(int*)((char*)(t1002) + 36) = (int)(t1015);
+    t1016 = (int)(t1004 + (int)40);
+    t1017 = (int)(t1002 + (int)40);
+    memcpy((void*)(t1017), (const void*)(t1016), (unsigned int)((int)32));
+    t1022 = (int)(*(int*)((char*)(t1004) + 72));
+    *(int*)((char*)(t1002) + 72) = (int)(t1022);
+    t1023 = (int)(t1004 + (int)80);
+    t1024 = (int)(t1002 + (int)80);
+    memcpy((void*)(t1024), (const void*)(t1023), (unsigned int)((int)32));
+    t1029 = (int)(t1002 + (int)112);
+    t1030 = (int)(t1029 + (int)24);
+    *(int*)((char*)(t1029)) = (int)(t1030);
+    *(int*)((char*)(t1029) + 4) = (int)(t1030);
+    t1031 = (int)(t1030 + (int)9984);
+    *(int*)((char*)(t1029) + 8) = (int)(t1031);
+    t1032 = (int)(t1004 + (int)112);
+    *(int*)((char*)(t1029) + 20) = (int)((int)0);
+    ((C_00dfec50*)(t1029))->FUN_00dfec50((unsigned int)(t1032));
+    t1036 = (int)(t1004 + (int)10120);
+    t1037 = (int)(t1002 + (int)10120);
+    ((C_00dfb280*)(t1037))->FUN_00dfb280((unsigned int)(t1036));
+    t1041 = (int)(*(int*)((char*)(t1004) + 10180));
+    *(int*)((char*)(t1002) + 10180) = (int)(t1041);
+    t1042 = (int)(*(int*)((char*)(t1004) + 10184));
+    *(int*)((char*)(t1002) + 10184) = (int)(t1042);
+    t1043 = (int)(*(int*)((char*)(t1004) + 10188));
+    *(int*)((char*)(t1002) + 10188) = (int)(t1043);
+    t1044 = (int)(*(int*)((char*)(t1004) + 10192));
+    *(int*)((char*)(t1002) + 10192) = (int)(t1044);
+    t1045 = (int)(*(int*)((char*)(t1004) + 10200));
+    *(int*)((char*)(t1002) + 10200) = (int)(t1045);
+    t1047 = (int)(*(int*)((char*)(t1004) + 10204));
+    *(int*)((char*)(t1002) + 10204) = (int)(t1047);
+    t1050 = (int)(t1002);
+    return (int)(t1050);
 }
 
 // eastl::generic_iterator view of 0x00dfeaa0: returned through a hidden pointer, tag by value.
@@ -19771,6 +20455,312 @@ void cEditorModeUI_s00df_f790::sub_dffda0()
         ((cUISpaceRes*)&tmp)->Destroy();
     }
     if (local) { void* t = local; local = 0; releaseHandle(t); }
+}
+
+// ---- byte-exact lifted version of 0x00dffa30 (from match/slices/s00dffa30) ----
+struct C_006609a0 { void FUN_006609a0(unsigned int); };
+struct C_00dfb720 { void FUN_00dfb720(unsigned int); };
+struct C_00dfca50 { int FUN_00dfca50(unsigned int); };
+struct C_00dff330 { void FUN_00dff330(unsigned int); };
+struct C_00dff650 { void FUN_00dff650(unsigned int); };
+struct C_00dff790 { void FUN_00dff790(unsigned int); };
+struct C_00dff8e0 { void FUN_00dff8e0(unsigned int); };
+struct C_00eae540 { void FUN_00eae540(unsigned int); };
+
+// @ 0x00dffa30
+extern "C" int __fastcall FUN_00dffa30(char* self, int edx_unused, int a4)
+{
+    int t1002;
+    int t1003;
+    int t1005;
+    int t1006;
+    int t1007;
+    int t1010;
+    int t1011;
+    int t1012;
+    int t1016;
+    int t1017;
+    unsigned char t1018;
+    unsigned char t1019;
+    int t1020;
+    int t1021;
+    int t1022;
+    int t1023;
+    int t1024;
+    int t1025;
+    int t1029;
+    int t1030;
+    int t1031;
+    int t1032;
+    int t1036;
+    int t1037;
+    int t1038;
+    int t1039;
+    int t1040;
+    int t1041;
+    int t1045;
+    int t1046;
+    int t1047;
+    int t1051;
+    int t1052;
+    int t1053;
+    int t1054;
+    int t1058;
+    int t1059;
+    int t1060;
+    int t1061;
+    int t1062;
+    int t1063;
+    int t1067;
+    int t1068;
+    int t1069;
+    int t1073;
+    int t1074;
+    int t1075;
+    int t1076;
+    int t1080;
+    int t1081;
+    int t1082;
+    int t1083;
+    int t1084;
+    int t1085;
+    int t1089;
+    int t1090;
+    int t1095;
+    int t1096;
+    int t1097;
+    int t1098;
+    int t1099;
+    int t1100;
+    int t1101;
+    int t1102;
+    int t1103;
+    int t1104;
+    int t1105;
+    int t1109;
+    int t1110;
+    int t1111;
+    int t1115;
+    int t1116;
+    int t1117;
+    unsigned char t1121;
+    int t1122;
+    int t1123;
+    int t1124;
+    int t1125;
+    int t1129;
+    int t1130;
+    int t1131;
+    int t1132;
+    int t1133;
+    int t1134;
+    int t1135;
+    int t1136;
+    int t1137;
+    int t1138;
+    int t1139;
+    int t1140;
+    int t1141;
+    int t1142;
+    int t1146;
+    int t1147;
+    int t1151;
+    int t1152;
+    int t1156;
+    int t1157;
+    int t1158;
+    int t1159;
+    int t1160;
+    int t1162;
+    int t1165;
+    t1002 = (int)((int)(a4));
+    t1003 = (int)(*(int*)((char*)(t1002) + 8));
+    t1005 = (int)((int)(self));
+    *(int*)((char*)(t1005) + 8) = (int)(t1003);
+    t1006 = (int)(*(int*)((char*)(t1002) + 12));
+    *(int*)((char*)(t1005) + 12) = (int)(t1006);
+    t1007 = (int)(*(int*)((char*)(t1002) + 16));
+    t1010 = (int)(t1002 + (int)24);
+    *(int*)((char*)(t1005) + 16) = (int)(t1007);
+    t1011 = (int)(*(int*)((char*)(t1002) + 20));
+    t1012 = (int)(t1005 + (int)24);
+    *(int*)((char*)(t1005) + 20) = (int)(t1011);
+    ((C_00dfca50*)(t1012))->FUN_00dfca50((unsigned int)(t1010));
+    *(float*)((char*)(t1005) + 80) = (float)(*(float*)((char*)(t1002) + 80));
+    t1016 = (int)(t1002 + (int)124);
+    t1017 = (int)(t1005 + (int)124);
+    *(float*)((char*)(t1005) + 84) = (float)(*(float*)((char*)(t1002) + 84));
+    *(float*)((char*)(t1005) + 88) = (float)(*(float*)((char*)(t1002) + 88));
+    t1018 = (unsigned char)(*(unsigned char*)((char*)(t1002) + 92));
+    *(unsigned char*)((char*)(t1005) + 92) = (unsigned char)(t1018);
+    *(float*)((char*)(t1005) + 96) = (float)(*(float*)((char*)(t1002) + 96));
+    t1019 = (unsigned char)(*(unsigned char*)((char*)(t1002) + 100));
+    *(unsigned char*)((char*)(t1005) + 100) = (unsigned char)(t1019);
+    t1020 = (int)(*(int*)((char*)(t1002) + 104));
+    *(int*)((char*)(t1005) + 104) = (int)(t1020);
+    t1021 = (int)(*(int*)((char*)(t1002) + 108));
+    *(int*)((char*)(t1005) + 108) = (int)(t1021);
+    t1022 = (int)(*(int*)((char*)(t1002) + 112));
+    *(int*)((char*)(t1005) + 112) = (int)(t1022);
+    t1023 = (int)(*(int*)((char*)(t1002) + 116));
+    *(int*)((char*)(t1005) + 116) = (int)(t1023);
+    t1024 = (int)(*(int*)((char*)(t1002) + 120));
+    t1025 = (int)(t1017);
+    *(int*)((char*)(t1005) + 120) = (int)(t1024);
+    ((C_006b5430*)(t1025))->FUN_006b5430((unsigned int)(t1016));
+    t1029 = (int)(t1016 + (int)20);
+    t1030 = (int)(t1017 + (int)20);
+    if (t1029 != t1030) {
+        t1031 = (int)(*(int*)((char*)(t1029) + 4));
+        t1032 = (int)(*(int*)((char*)(t1029)));
+        ((C_00423650*)(t1030))->FUN_00423650((unsigned int)(t1032), (unsigned int)(t1031));
+    }
+    t1036 = (int)(*(int*)((char*)(t1016) + 36));
+    *(int*)((char*)(t1017) + 36) = (int)(t1036);
+    t1037 = (int)(*(int*)((char*)(t1016) + 40));
+    t1038 = (int)(t1016 + (int)44);
+    t1039 = (int)(t1017 + (int)44);
+    *(int*)((char*)(t1017) + 40) = (int)(t1037);
+    if (t1038 != t1039) {
+        t1040 = (int)(*(int*)((char*)(t1038) + 4));
+        t1041 = (int)(*(int*)((char*)(t1038)));
+        ((C_00423650*)(t1039))->FUN_00423650((unsigned int)(t1041), (unsigned int)(t1040));
+    }
+    t1045 = (int)(t1002 + (int)184);
+    t1046 = (int)(t1005 + (int)184);
+    t1047 = (int)(t1046);
+    ((C_006b5430*)(t1047))->FUN_006b5430((unsigned int)(t1045));
+    t1051 = (int)(t1045 + (int)20);
+    t1052 = (int)(t1046 + (int)20);
+    if (t1051 != t1052) {
+        t1053 = (int)(*(int*)((char*)(t1051) + 4));
+        t1054 = (int)(*(int*)((char*)(t1051)));
+        ((C_00423650*)(t1052))->FUN_00423650((unsigned int)(t1054), (unsigned int)(t1053));
+    }
+    t1058 = (int)(*(int*)((char*)(t1045) + 36));
+    *(int*)((char*)(t1046) + 36) = (int)(t1058);
+    t1059 = (int)(*(int*)((char*)(t1045) + 40));
+    t1060 = (int)(t1045 + (int)44);
+    t1061 = (int)(t1046 + (int)44);
+    *(int*)((char*)(t1046) + 40) = (int)(t1059);
+    if (t1060 != t1061) {
+        t1062 = (int)(*(int*)((char*)(t1060) + 4));
+        t1063 = (int)(*(int*)((char*)(t1060)));
+        ((C_00423650*)(t1061))->FUN_00423650((unsigned int)(t1063), (unsigned int)(t1062));
+    }
+    t1067 = (int)(t1002 + (int)244);
+    t1068 = (int)(t1005 + (int)244);
+    t1069 = (int)(t1068);
+    ((C_006b5430*)(t1069))->FUN_006b5430((unsigned int)(t1067));
+    t1073 = (int)(t1067 + (int)20);
+    t1074 = (int)(t1068 + (int)20);
+    if (t1073 != t1074) {
+        t1075 = (int)(*(int*)((char*)(t1073) + 4));
+        t1076 = (int)(*(int*)((char*)(t1073)));
+        ((C_00423650*)(t1074))->FUN_00423650((unsigned int)(t1076), (unsigned int)(t1075));
+    }
+    t1080 = (int)(*(int*)((char*)(t1067) + 36));
+    *(int*)((char*)(t1068) + 36) = (int)(t1080);
+    t1081 = (int)(*(int*)((char*)(t1067) + 40));
+    t1082 = (int)(t1067 + (int)44);
+    t1083 = (int)(t1068 + (int)44);
+    *(int*)((char*)(t1068) + 40) = (int)(t1081);
+    if (t1082 != t1083) {
+        t1084 = (int)(*(int*)((char*)(t1082) + 4));
+        t1085 = (int)(*(int*)((char*)(t1082)));
+        ((C_00423650*)(t1083))->FUN_00423650((unsigned int)(t1085), (unsigned int)(t1084));
+    }
+    t1089 = (int)(t1002 + (int)304);
+    t1090 = (int)(t1005 + (int)304);
+    memcpy((void*)(t1090), (const void*)(t1089), (unsigned int)((int)32));
+    t1095 = (int)(*(int*)((char*)(t1002) + 336));
+    *(int*)((char*)(t1005) + 336) = (int)(t1095);
+    t1096 = (int)(*(int*)((char*)(t1002) + 340));
+    *(int*)((char*)(t1005) + 340) = (int)(t1096);
+    t1097 = (int)(*(int*)((char*)(t1002) + 344));
+    *(int*)((char*)(t1005) + 344) = (int)(t1097);
+    t1098 = (int)(*(int*)((char*)(t1002) + 348));
+    *(int*)((char*)(t1005) + 348) = (int)(t1098);
+    t1099 = (int)(*(int*)((char*)(t1002) + 352));
+    *(int*)((char*)(t1005) + 352) = (int)(t1099);
+    t1100 = (int)(*(int*)((char*)(t1002) + 356));
+    *(int*)((char*)(t1005) + 356) = (int)(t1100);
+    t1101 = (int)(*(int*)((char*)(t1002) + 360));
+    *(int*)((char*)(t1005) + 360) = (int)(t1101);
+    t1102 = (int)(t1002 + (int)376);
+    *(float*)((char*)(t1005) + 364) = (float)(*(float*)((char*)(t1002) + 364));
+    t1103 = (int)(t1005 + (int)376);
+    *(float*)((char*)(t1005) + 368) = (float)(*(float*)((char*)(t1002) + 368));
+    t1104 = (int)(*(unsigned char*)((char*)(t1002) + 372));
+    *(unsigned char*)((char*)(t1005) + 372) = (unsigned char)((unsigned char)(t1104));
+    t1105 = (int)(*(unsigned char*)((char*)(t1002) + 373));
+    *(unsigned char*)((char*)(t1005) + 373) = (unsigned char)((unsigned char)(t1105));
+    ((C_00dfb720*)(t1103))->FUN_00dfb720((unsigned int)(t1102));
+    t1109 = (int)(*(int*)((char*)(t1002) + 568));
+    t1110 = (int)(t1002 + (int)572);
+    t1111 = (int)(t1005 + (int)572);
+    *(int*)((char*)(t1005) + 568) = (int)(t1109);
+    ((C_00dff650*)(t1111))->FUN_00dff650((unsigned int)(t1110));
+    t1115 = (int)(t1002 + (int)11252);
+    t1116 = (int)(t1005 + (int)11252);
+    t1117 = (int)(t1116);
+    ((C_00dff8e0*)(t1117))->FUN_00dff8e0((unsigned int)(t1115));
+    t1121 = (unsigned char)(*(unsigned char*)((char*)(t1115) + 20));
+    *(unsigned char*)((char*)(t1116) + 20) = (unsigned char)(t1121);
+    t1122 = (int)(*(int*)((char*)(t1002) + 11276));
+    t1123 = (int)(t1002 + (int)11280);
+    t1124 = (int)(t1005 + (int)11280);
+    t1125 = (int)(t1124);
+    *(int*)((char*)(t1005) + 11276) = (int)(t1122);
+    ((C_00dff330*)(t1125))->FUN_00dff330((unsigned int)(t1123));
+    t1129 = (int)(*(int*)((char*)(t1123) + 20));
+    *(int*)((char*)(t1124) + 20) = (int)(t1129);
+    t1130 = (int)(*(int*)((char*)(t1123) + 24));
+    *(int*)((char*)(t1124) + 24) = (int)(t1130);
+    t1131 = (int)(*(unsigned char*)((char*)(t1002) + 11308));
+    *(unsigned char*)((char*)(t1005) + 11308) = (unsigned char)((unsigned char)(t1131));
+    t1132 = (int)(*(unsigned char*)((char*)(t1002) + 11309));
+    *(unsigned char*)((char*)(t1005) + 11309) = (unsigned char)((unsigned char)(t1132));
+    t1133 = (int)(*(int*)((char*)(t1002) + 11312));
+    *(int*)((char*)(t1005) + 11312) = (int)(t1133);
+    t1134 = (int)(*(int*)((char*)(t1002) + 11316));
+    *(int*)((char*)(t1005) + 11316) = (int)(t1134);
+    t1135 = (int)(*(int*)((char*)(t1002) + 11320));
+    *(int*)((char*)(t1005) + 11320) = (int)(t1135);
+    t1136 = (int)(*(int*)((char*)(t1002) + 11324));
+    *(int*)((char*)(t1005) + 11324) = (int)(t1136);
+    t1137 = (int)(*(int*)((char*)(t1002) + 11328));
+    *(int*)((char*)(t1005) + 11328) = (int)(t1137);
+    t1138 = (int)(*(int*)((char*)(t1002) + 11332));
+    *(int*)((char*)(t1005) + 11332) = (int)(t1138);
+    t1139 = (int)(*(int*)((char*)(t1002) + 11336));
+    *(int*)((char*)(t1005) + 11336) = (int)(t1139);
+    t1140 = (int)(t1002 + (int)11348);
+    *(float*)((char*)(t1005) + 11340) = (float)(*(float*)((char*)(t1002) + 11340));
+    t1141 = (int)(*(int*)((char*)(t1002) + 11344));
+    t1142 = (int)(t1005 + (int)11348);
+    *(int*)((char*)(t1005) + 11344) = (int)(t1141);
+    ((C_00eae540*)(t1142))->FUN_00eae540((unsigned int)(t1140));
+    t1146 = (int)(t1002 + (int)11372);
+    t1147 = (int)(t1005 + (int)11372);
+    ((C_00dff790*)(t1147))->FUN_00dff790((unsigned int)(t1146));
+    t1151 = (int)(t1002 + (int)11392);
+    t1152 = (int)(t1005 + (int)11392);
+    ((C_006609a0*)(t1152))->FUN_006609a0((unsigned int)(t1151));
+    t1156 = (int)(*(int*)((char*)(t1002) + 11412));
+    *(int*)((char*)(t1005) + 11412) = (int)(t1156);
+    t1157 = (int)(*(int*)((char*)(t1002) + 11416));
+    *(int*)((char*)(t1005) + 11416) = (int)(t1157);
+    t1158 = (int)(*(int*)((char*)(t1002) + 11420));
+    *(int*)((char*)(t1005) + 11420) = (int)(t1158);
+    t1159 = (int)(*(int*)((char*)(t1002) + 11424));
+    *(int*)((char*)(t1005) + 11424) = (int)(t1159);
+    t1160 = (int)(*(int*)((char*)(t1002) + 11428));
+    *(int*)((char*)(t1005) + 11428) = (int)(t1160);
+    t1162 = (int)(*(int*)((char*)(t1002) + 11432));
+    *(int*)((char*)(t1005) + 11432) = (int)(t1162);
+    t1165 = (int)(t1005);
+    return (int)(t1165);
 }
 
 // @ 0x00e000a0

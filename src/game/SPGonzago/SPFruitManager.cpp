@@ -276,6 +276,10 @@ struct MsgPtr {                                         // intrusive ptr to a me
     ~MsgPtr() { if (p) p->Release(); }
     IMsg* operator->() { return p; }
 };
+struct DeviceInfo_s0040_f4a0 {                          // FUN_0067dd40() result
+    VS32(a) VS16(b) VS8(c) VS2(d) VS1(e)                 // 59 slots
+    virtual void GetKinds(int which, uint32_t* out3);   // slot 59 (0xEC)
+};
 struct Dispatcher {                                     // FUN_0067dcc0() result
 virtual void v0();
 virtual void v1();
@@ -318,9 +322,12 @@ virtual void v7();
 virtual void v8();
     virtual bool GetProp(uint32_t id, Prop** out);      // slot 9 (0x24)
 };
+DeviceInfo_s0040_f4a0* GetDeviceInfo();                 // FUN_0067dd40
 Dispatcher* GetDispatcher();                            // FUN_0067dcc0
 SpriteService* GetSpriteService();                      // FUN_0068f4d0
 extern "C" void __cdecl CompressImageToDXT(uint32_t item, int off, int kind, int index, uint32_t msgId, void* msg) throw(...);   // FUN_007b06c0
+extern "C" void __cdecl BakeMain(uint32_t a, void* list, uint32_t msgId, void* msg);   // FUN_007b1710
+extern "C" void __cdecl BakeAlt(uint32_t a, void* list, uint32_t msgId, void* msg);    // FUN_007b1830
 struct PtrHolder {
     void* p;
     void* get() { return p; }
@@ -1194,6 +1201,50 @@ bool SelectCommand::Execute(int unused)
         GetSelService()->QueryAlt(&id);
     GetSink()->Accept(GraphicsSystem_0067dda0()->Create(id.a, id.b, 0, 1, 0));
     return true;
+}
+
+inline SpriteList* ListPtr(RefPtr<BakeSprites>& r)
+{
+    BakeSprites* lp_init;
+    BakeSprites* lp_t = lp_init;
+    lp_t = r.get();
+    return lp_t ? &lp_t->list : 0;
+}
+
+// @ 0x0040f4a0
+bool Obj::Fn40f4a0(MsgIn* in)
+{
+    if (!(flag259 && holder23c.get() != 0))
+        return false;
+    uint32_t cat2[3] = { 0, 0, 0 };
+    uint32_t kind[3] = { 0, 0, 0 };
+    uint32_t layer[3] = { 0, 0, 0 };
+    GetDeviceInfo()->GetKinds(2, cat2);
+    GetDeviceInfo()->GetKinds(4, kind);
+    GetDeviceInfo()->GetKinds(3, layer);
+    MsgIn* param = in;
+    uint32_t aux = param->Arg(1);
+    uint32_t selKind = param->Arg(2);
+    if (selKind == cat2[0] || selKind == kind[0] || selKind == layer[0]) {
+        bool useAlt;
+        uint32_t outMsgId;
+        uint32_t arg0 = param->Arg(0);
+        outMsgId = 0x530781E;
+        if (selKind == cat2[0] || selKind == kind[0])
+            outMsgId = 0x52DEB99;
+        bake.Assign(new ("Graphics", 0, 0, 0, 0) BakeSprites());
+        MsgPtr outMsg((IMsg*)new ("Graphics", 0, 0, 0, 0) MsgOut(outMsgId));
+        ((MsgOut*)outMsg.p)->args.Set(1, selKind);
+        useAlt = false;
+        ReadBoolProp(0x680A2B1, 1, &useAlt);
+        if (useAlt) {
+            BakeAlt(arg0, ListPtr(bake), outMsgId, outMsg.p);
+        } else {
+            BakeMain(arg0, ListPtr(bake), outMsgId, outMsg.p);
+        }
+        return true;
+    }
+    return false;
 }
 
 // @ 0x0040f820

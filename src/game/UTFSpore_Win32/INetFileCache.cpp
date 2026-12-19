@@ -590,6 +590,57 @@ inline ListNode* FindReverse(ListNode* first, ListNode* last, IStream* value) {
 bool  __cdecl CreateDirectoryPath(const wchar_t*);
 // ---- items of slice s00949cc0 end
 
+// ---- eastl::operator==<char>(const basic_string<char>&, const char*) @ 0x00555020 (slice s00554c30)
+// Uses the canonical eastl::basic_string from src/game/include/eastl/string.h; its inline members
+// expand under /Ob1 just like the slice's own copy (mpEnd - mpBegin, mpBegin, strlen).
+// slice s00554c30 spells these without dllimport so /Ob1 expands them as intrinsics even at /Od
+extern "C" unsigned int __cdecl strlen(const char*);
+extern "C" int __cdecl memcmp(const void*, const void*, unsigned int);
+#pragma intrinsic(strlen, memcmp)
+
+// @ 0x00555020  eastl::operator==<char>(const basic_string<char>&, const char*)
+namespace eastl {
+template <class T>
+bool operator==(const basic_string<T>& a, const T* p) {
+    const uint32_t n = (uint32_t)strlen(p);
+    return (a.length() == n) && (memcmp(a.c_str(), p, n) == 0);
+}
+template bool operator==<char>(const basic_string<char>& a, const char* p);
+}  // namespace eastl
+
+bool __cdecl StrEqualC(const str8* a, const char* b)
+{
+    return eastl::operator==(*(const eastl::basic_string<char>*)a, b);
+}
+
+// ---- helpers for RemoveUnusedCachedFiles @ 0x00948b30 (slice s00947d50) ----
+struct DirEntry_s00948b30 {
+    int      pad0;
+    wchar_t* nameBegin;     // +4
+    wchar_t* nameEnd;       // +8
+    char     pad[0x30 - 0xc];
+};
+struct DequeIt_s00948b30 {
+    DirEntry_s00948b30*  mpCurrent;       // +0
+    DirEntry_s00948b30*  mpBegin;         // +4
+    DirEntry_s00948b30*  mpEnd;           // +8
+    DirEntry_s00948b30** mpCurrentArrayPtr;   // +0xc
+};
+struct DirEntryDeque_s00948b30 {          // 0x30 bytes
+    DirEntry_s00948b30** mpPtrArray;      // +0
+    unsigned   mnPtrArraySize;  // +4
+    DequeIt_s00948b30    mItBegin;        // +8
+    DequeIt_s00948b30    mItEnd;          // +0x18
+    void*      mpAllocator;     // +0x28
+    int        pad2c;
+    void DoInit(unsigned n);    // 0x005f8840 eastl::DequeBase::DoInit
+};
+struct DirFinder_s00948b30 {
+    int a, b, c, d;
+    int Find(const wchar_t* dir, DirEntryDeque_s00948b30* out, const wchar_t* pattern, int flags, int maxSize, int zero);   // 0x92ef40
+};
+void* __cdecl GetDefaultAllocator();   // 0x00925cb0 EA::Allocator::ICoreAllocator::GetDefaultAllocator
+
 // @ 0x00947d50
 namespace EA { namespace Internet {
 bool INetFileCache_s0094_7d50::CreateMemoryStream(MemoryStream** out)
@@ -1001,6 +1052,66 @@ bool INetFileCache_s0094_7d50::ForceAllDataToLocation(unsigned loc)
     return ok;
 }
 }}  // namespace EA::Internet
+
+// @ 0x00948b30
+bool EA::Internet::INetFileCache_s0094_7d50::RemoveUnusedCachedFiles()
+{
+    wchar_t path[260];
+    DirFinder_s00948b30 finder;
+    finder.a = finder.b = finder.c = finder.d = 0;
+    DirEntryDeque_s00948b30 files;
+    files.mpPtrArray = 0;
+    files.mnPtrArraySize = 0;
+    files.mItBegin.mpCurrent = 0; files.mItBegin.mpBegin = 0; files.mItBegin.mpEnd = 0; files.mItBegin.mpCurrentArrayPtr = 0;
+    files.mItEnd.mpCurrent = 0; files.mItEnd.mpBegin = 0; files.mItEnd.mpEnd = 0; files.mItEnd.mpCurrentArrayPtr = 0;
+    files.mpAllocator = GetDefaultAllocator();
+    files.pad2c = 0;
+    files.DoInit(0);
+    if (finder.Find(msCacheDirectory.mpBegin, &files, L"*.cache", 2, 0x100000, 0)) {
+        DirEntry_s00948b30* cur = files.mItBegin.mpCurrent;
+        DirEntry_s00948b30* chunkEnd = files.mItBegin.mpEnd;
+        // retail copies only the first three words of the begin iterator; its chunk-array pointer stays at the zero
+        // the local iterator was constructed with
+        DirEntry_s00948b30** arr = 0;
+        while (cur != files.mItEnd.mpCurrent) {
+            Node** p = mDataMap.mpBucketArray;
+            Node* n = *p;
+            if (n == 0) {
+                ++p;
+                if (*p == 0) {
+                    do {
+                        ++p;
+                    } while (*p == 0);
+                }
+                n = *p;
+            }
+            while (n != mDataMap.mpBucketArray[mDataMap.mnBucketCount]) {
+                if (_wcsicmp(n->second.msCachedFileName.mpBegin, cur->nameBegin) == 0)
+                    break;
+                n = n->mpNext;
+                if (!n) {
+                    do {
+                        n = p[1];
+                        ++p;
+                    } while (!n);
+                }
+            }
+            if (n == mDataMap.mpBucketArray[mDataMap.mnBucketCount]) {
+                if ((cur->nameEnd - cur->nameBegin) != 0) {
+                    EA::IO::ConcatenatePathComponents(path, msCacheDirectory.mpBegin, cur->nameBegin);
+                    EA::IO::File::Remove(path);
+                }
+            }
+            ++cur;
+            if (cur == chunkEnd) {
+                ++arr;
+                cur = *arr;
+                chunkEnd = cur + 4;
+            }
+        }
+    }
+    return true;
+}
 
 // @ 0x00948cb0
 namespace EA { namespace Internet {

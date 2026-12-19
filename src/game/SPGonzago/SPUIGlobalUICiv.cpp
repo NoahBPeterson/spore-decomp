@@ -1559,6 +1559,98 @@ namespace ContainerWriter {
 template bool WriteTree<Map<unsigned, TypedValue<Uint32Type> > >(Writer*, const char*, const Tree*);
 }  // namespace ContainerWriter
 
+// ---- items of slice s00bab8a0 (star manager vector insert) ----
+// Eastl-style vector of 4-byte smart pointers (0x14 bytes incl. allocator); the stand-ins below mirror the
+// slice s00bab8a0's reconstruction of eastl::vector<StarRef>::insert(position, n, value).
+struct IStarObject_s00ba_bb70 {
+    virtual void AddRef();
+    virtual void Release();
+};
+struct StarRef_s00ba_bb70 {
+    IStarObject_s00ba_bb70* mpObject;
+    StarRef_s00ba_bb70(const StarRef_s00ba_bb70& o) : mpObject(o.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~StarRef_s00ba_bb70() { if (mpObject) mpObject->Release(); }
+};
+struct StarTag_s00ba_bb70 {};
+struct StarIter_s00ba_bb70 { StarRef_s00ba_bb70* mpCurrent; StarIter_s00ba_bb70() : mpCurrent(0) {} };
+void __cdecl StarFillN_s00ba_bb70(void* dest, unsigned n, const void* value, StarTag_s00ba_bb70);          // 0x00b2ac90
+StarIter_s00ba_bb70 __cdecl StarUninitCopy_s00ba_bb70(const StarRef_s00ba_bb70* first, const StarRef_s00ba_bb70* last, StarRef_s00ba_bb70* dest, StarTag_s00ba_bb70); // 0x00829110
+void __cdecl StarCopyBackward_s00ba_bb70(StarRef_s00ba_bb70* first, StarRef_s00ba_bb70* last, StarRef_s00ba_bb70* destEnd); // 0x00ac97a0
+void __cdecl StarFill_s00ba_bb70(StarRef_s00ba_bb70* first, StarRef_s00ba_bb70* last, const StarRef_s00ba_bb70* value); // 0x00ea0350
+void* __cdecl StarAllocate_s00ba_bb70(unsigned n, const char* name, int flags, unsigned debugFlags, const char* file, int line); // 0x00f473a0
+void __cdecl StarDeallocate_s00ba_bb70(void* p); // 0x00f47380
+static __forceinline StarRef_s00ba_bb70* StarCopyTail_s00ba_bb70(StarRef_s00ba_bb70* first, StarRef_s00ba_bb70* last, StarRef_s00ba_bb70* dest)
+{
+    StarTag_s00ba_bb70 tag;
+    const StarIter_s00ba_bb70 i(StarUninitCopy_s00ba_bb70(first, last, dest, tag));
+    return i.mpCurrent;
+}
+static __forceinline void StarFillTail_s00ba_bb70(StarRef_s00ba_bb70* dest, unsigned n, const StarRef_s00ba_bb70* value)
+{
+    StarTag_s00ba_bb70 tag;
+    StarFillN_s00ba_bb70(dest, n, value, tag);
+}
+static __forceinline StarRef_s00ba_bb70* StarRelocate_s00ba_bb70(StarRef_s00ba_bb70* first, StarRef_s00ba_bb70* last, StarRef_s00ba_bb70* dest)
+{
+    return (StarRef_s00ba_bb70*)memcpy(dest, first, (unsigned)last - (unsigned)first) + (last - first);
+}
+struct StarVector_s00ba_bb70 {
+    StarRef_s00ba_bb70 *mpBegin, *mpEnd, *mpCapacity;
+    static StarRef_s00ba_bb70* DoAllocate(unsigned n)
+    {
+        return n ? (StarRef_s00ba_bb70*)StarAllocate_s00ba_bb70(n * sizeof(StarRef_s00ba_bb70), "Simulator", 0, 0,
+            "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1) : 0;
+    }
+    static void DoFree(StarRef_s00ba_bb70* p) { if (p && ((int*)p)[-1] != 0) StarDeallocate_s00ba_bb70(p); }
+    __forceinline void Insert(StarRef_s00ba_bb70* position, unsigned n, const StarRef_s00ba_bb70& value)
+    {
+        if (n <= (unsigned)(mpCapacity - mpEnd)) {
+            if (n > 0) {
+                const StarRef_s00ba_bb70 temp(value);
+                const unsigned nExtra = (unsigned)(mpEnd - position);
+                StarRef_s00ba_bb70* const pEnd = mpEnd;
+                if (n < nExtra) {
+                    StarCopyTail_s00ba_bb70(pEnd - n, pEnd, pEnd);
+                    mpEnd += n;
+                    StarCopyBackward_s00ba_bb70(position, pEnd - n, pEnd);
+                    StarFill_s00ba_bb70(position, position + n, &temp);
+                } else {
+                    StarFillTail_s00ba_bb70(pEnd, n - nExtra, &temp);
+                    mpEnd += n - nExtra;
+                    StarCopyTail_s00ba_bb70(position, pEnd, mpEnd);
+                    mpEnd += nExtra;
+                    StarFill_s00ba_bb70(position, pEnd, &temp);
+                }
+            }
+        } else {
+            const unsigned nPrevSize = (unsigned)(mpEnd - mpBegin);
+            const unsigned nGrowSize = nPrevSize > 0 ? 2 * nPrevSize : 1;
+            const unsigned nNewSize = nGrowSize > nPrevSize + n ? nGrowSize : nPrevSize + n;
+            StarRef_s00ba_bb70* const pNewData = DoAllocate(nNewSize);
+            StarRef_s00ba_bb70* pNewEnd = StarRelocate_s00ba_bb70(mpBegin, position, pNewData);
+            StarFillTail_s00ba_bb70(pNewEnd, n, &value);
+            pNewEnd += n;
+            pNewEnd = StarRelocate_s00ba_bb70(position, mpEnd, pNewEnd);
+            DoFree(mpBegin);
+            mpBegin = pNewData;
+            mpEnd = pNewEnd;
+            mpCapacity = pNewData + nNewSize;
+        }
+    }
+};
+struct StarVec {
+    void** mpBegin;     // +0x00
+    void** mpEnd;       // +0x04
+    void** mpCapacity;  // +0x08
+    u32    mAlloc[2];   // +0x0c
+    void FUN_00babb70(void* pPos, u32 n, const void* pValue);
+};
+// @ 0x00babb70
+void StarVec::FUN_00babb70(void* pPos, u32 n, const void* pValue)
+{
+    ((StarVector_s00ba_bb70*)this)->Insert((StarRef_s00ba_bb70*)pPos, n, *(const StarRef_s00ba_bb70*)pValue);
+}
+
 // @ 0x00bac830
 void __stdcall FUN_00bac830(KeyVec_s00ba_c830* inList, int nCount, int nAltCount, int mode, char flag, KeyVec_s00ba_c830* out)
 {
@@ -2816,6 +2908,55 @@ void cSPUIGlobalUICiv::SyncStanceWithSelection(int32_t nStance)
     FreeSimpleVector(&selection);
 }
 
+// ---- helpers for the superweapon tooltip builders (slices s00e052d0) ----
+extern const wchar_t gEmptyString16_s00e0_5ab0[];  // 0x01667bac
+void EASTL_allocator_deallocate(void* p);   // 0x00f47380
+struct sString16_s00e0_5ab0 {
+    const wchar_t* mpBegin;      // +0x00
+    const wchar_t* mpEnd;        // +0x04
+    const wchar_t* mpCapacity;   // +0x08
+    sString16_s00e0_5ab0() {
+        mpBegin = gEmptyString16_s00e0_5ab0;
+        mpEnd = gEmptyString16_s00e0_5ab0;
+        mpCapacity = gEmptyString16_s00e0_5ab0 + 1;
+    }
+    void assign(const wchar_t* pBegin, const wchar_t* pEnd);   // 0x00423650
+    void append(const wchar_t* pBegin, const wchar_t* pEnd);   // 0x00429580
+    void Dtor() {
+        if ((((uint32_t)mpCapacity - (uint32_t)mpBegin) & 0xfffffffe) > 2 && mpBegin)
+            EASTL_allocator_deallocate((void*)mpBegin);
+    }
+};
+void WStr_Format(sString16_s00e0_5ab0* pOut, const wchar_t* pFormat, ...);   // 0x0041e050
+void FormatMoney(double fValue, wchar_t* pBuffer, int32_t nSize, const wchar_t* pFormat, const void* pTag);  // 0x008822e0
+const wchar_t* GetTypeNameFromRwType_s00e0_5ab0(uint32_t nType);  // 0x00e043c0
+const wchar_t* GetRwTypeNameB_s00e0_5ab0(uint32_t nType);         // 0x00e044b0
+const wchar_t* GetRwTypeNameC_s00e0_5ab0(uint32_t nType);         // 0x00e04450
+static inline uint32_t wcslen_s00e0_5ab0(const wchar_t* pString) {
+    const wchar_t* pEnd = pString;
+    while (*pEnd) ++pEnd;
+    return (uint32_t)(pEnd - pString);
+}
+
+// @ 0x00e05ab0
+void cSPUIGlobalUICiv::SetButtonTooltip(uint32_t nWindowId, uint32_t nTextA, uint32_t nTextB, int32_t nCount)
+{
+    cUIWindow* pWindow = (cUIWindow*)((::GlobalUI*)this)->FindWindowByID((void*)nWindowId);
+    sString16_s00e0_5ab0 text;
+    if (nCount > 0) {
+        SP::cString string(0xc0152a6d, nTextA, 0);
+        const wchar_t* pText = string.c_str();
+        text.assign(pText, pText + wcslen_s00e0_5ab0(pText));
+    } else {
+        SP::cString string(0xc0152a6d, nTextB, 0);
+        const wchar_t* pText = string.c_str();
+        text.assign(pText, pText + wcslen_s00e0_5ab0(pText));
+    }
+    SPUIHelpers_SetTooltipText(pWindow, text.mpBegin, -1, 1);
+    pWindow->Invalidate();
+    text.Dtor();
+}
+
 // @ 0x00e05bb0
 bool cSPUIGlobalUICiv::DoMessage(void* pWindow, cMessage* pMsg)
 {
@@ -2882,6 +3023,57 @@ bool cSPUIGlobalUICiv::DoMessage(void* pWindow, cMessage* pMsg)
         return DrawSuperweaponCooldown((cUIWindow*)pWindow, pMsg);
     }
     return bResult;
+}
+
+// @ 0x00e05de0
+void UpdateSuperweaponTooltip(cUIWindow* pWindow, uint32_t nRwType)
+{
+    cCivilization_s00e0_52d0* pPlayer = (cCivilization_s00e0_52d0*)((SP::cGameNounManager*)SP::NounManager())->GetPlayerCivilization();
+    if (!pPlayer)
+        return;
+    int32_t nLevel = pPlayer->GetSuperweaponLevel(nRwType);
+    sString16_s00e0_5ab0 text;
+    text.append(0, 0);
+    {
+        SP::cString string(0x9a5acf10, (uint32_t)GetTypeNameFromRwType_s00e0_5ab0(nRwType), 0);
+        const wchar_t* pText = string.c_str();
+        text.append(pText, pText + wcslen_s00e0_5ab0(pText));
+    }
+    wchar_t buffer[0x40];
+    uint16_t tag[2];
+    tag[0] = 0x268a;
+    tag[1] = 0;
+    FormatMoney((double)pPlayer->InteractionScore(nRwType), buffer, 0x40, L"%-F%-p", tag);
+    {
+        sString16_s00e0_5ab0 formatted;
+        WStr_Format(&formatted, L" (%ls) - ", buffer);
+        text.append(formatted.mpBegin, formatted.mpEnd);
+    }
+    if (pPlayer->GetInteractionLevel() < nLevel) {
+        const wchar_t* pName;
+        switch (nLevel) {
+        case 2: pName = (const wchar_t*)0x62e9ec2; break;
+        case 4: pName = (const wchar_t*)0x62e9ec6; break;
+        case 6: pName = (const wchar_t*)0x62e9eca; break;
+        default: pName = (const wchar_t*)0x62eabde; break;
+        }
+        SP::cString string(0xc0152a6d, (uint32_t)pName, 0);
+        const wchar_t* pText = string.c_str();
+        text.append(pText, pText + wcslen_s00e0_5ab0(pText));
+    } else {
+        SP::cString string(0x9a5acf10, (uint32_t)GetRwTypeNameB_s00e0_5ab0(nRwType), 0);
+        const wchar_t* pText = string.c_str();
+        text.append(pText, pText + wcslen_s00e0_5ab0(pText));
+    }
+    text.append((const wchar_t*)0x147f418, (const wchar_t*)0x147f418 + wcslen_s00e0_5ab0((const wchar_t*)0x147f418));
+    {
+        SP::cString string(0x841536d5, (uint32_t)GetRwTypeNameC_s00e0_5ab0(nRwType), 0);
+        const wchar_t* pText = string.c_str();
+        text.append(pText, pText + wcslen_s00e0_5ab0(pText));
+    }
+    text.append((const wchar_t*)0x147f414, (const wchar_t*)0x147f414 + wcslen_s00e0_5ab0((const wchar_t*)0x147f414));
+    SPUIHelpers_SetTooltipText(pWindow, text.mpBegin, -1, 1);
+    text.Dtor();
 }
 
 // @ 0x00e060c0

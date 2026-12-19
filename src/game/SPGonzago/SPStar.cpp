@@ -101,6 +101,13 @@ struct SimCivObject_c7;
 void SimCivObject_SetPlanetTechLevel(SimCivObject_c7*, int);  // 0x00c706d0
 struct RBNode;
 RBNode* RBTreeIncrement(RBNode*);  // 0x00921580
+struct ListArg {          // stand-in for the simulator noun list passed to c8b5e0
+    int* sub_bba790();    // 0x00bba790
+    void sub_bb9ad0(int); // 0x00bb9ad0
+};
+struct ElemObj {          // stand-in for the elements of that list
+    int sub_b8dab0();     // 0x00b8dab0
+};
 
 // ---- items of slice s00c8bb00 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned int   u32;
@@ -507,6 +514,23 @@ bool __cdecl c8b520(int k)
     }
     return false;
 }
+
+// @ 0x00c8b560
+void Obj48::sub_b560() { mp48->sub_bb9af0(2); }
+
+// @ 0x00c8b5e0
+void __cdecl c8b5e0(ListArg* arg)
+{
+    int* p = arg->sub_bba790();
+    int n = (p[1] - p[0]) >> 2;
+    int best = 0;
+    for (int i = 0; i < n; ++i) {
+        ElemObj* e = (ElemObj*)((int*)p[0])[i];
+        if (e->sub_b8dab0() > best) best = e->sub_b8dab0();
+    }
+    arg->sub_bb9ad0(best);
+}
+
 extern "C" void _ReadWriteBarrier(void);
 #pragma intrinsic(_ReadWriteBarrier)
 extern "C" char g_1473990[];   // Simulator::cStar vftable

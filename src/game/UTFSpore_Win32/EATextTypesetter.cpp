@@ -402,6 +402,9 @@ EA::Text::cvec<uint16_t>& __fastcall UShortVec_assign(
     return self->DoAssign(x);
 }
 
+// @ 0x0089bd50
+template void ResizableVec<EA::Text::GlyphInfo>::resize(unsigned n);
+
 // @ 0x0089bdb0
 void __fastcall GlyphLayoutInfoVec_resize(
     ResizableVec<EA::Text::GlyphLayoutInfo>* self, int, unsigned n)
@@ -971,6 +974,1014 @@ unsigned int Typesetter::LayoutLine(
     return mLineLayout.mGlyphArray.size();
 }
 }} // namespace EA::Text
+
+// @ 0x008975c0
+struct FloatRange_s008975c0 {
+    uint8_t mPad[0xa0];
+    float mfLow;
+    float mfHigh;
+    float Validate();
+};
+float FloatRange_s008975c0::Validate()
+{
+    float lo = (float)floor((double)mfLow);
+    return lo - (float)ceil((double)mfHigh);
+}
+
+// @ 0x00897830
+void EA::Text::Typesetter::SetGlyphLayoutInfo(
+    EA::Text::GlyphLayoutInfo& info, float penX, EA::Text::GlyphMetrics const& metrics)
+{
+    info.mfPenX = penX;
+    info.mfPenY = 0.0f;
+    info.mfX1 = penX + metrics.mfHBearingX;
+    float yScale = mLayoutSettings.mfYScale;
+    info.mfY1 = -(yScale * metrics.mfHBearingY);
+    info.mfX2 = (metrics.mfSizeX + metrics.mfHBearingX) + penX;
+    info.mfY2 = -((metrics.mfHBearingY - metrics.mfSizeY) * mLayoutSettings.mfYScale);
+    info.mfAdvance = metrics.mfHAdvanceX;
+}
+
+// @ 0x00897ae0
+struct il2c_vr_s00897ae0 { __forceinline int d4() { return *(int*)((char*)this + 4) - *(int*)this; } };
+extern "C" int __fastcall FUN_00897ae0(char* self, int edx_unused, int a4, int a8, int a12, int a16)
+{
+    int t1002 = (int)(((il2c_vr_s00897ae0*)((char*)((int)(self)) + 104))->d4());
+    int t1003 = (int)((int)(a4));
+    int t1004 = (int)(t1002 >> (int)2);
+    int t1006;
+    if ((unsigned int)(t1003) < (unsigned int)(t1004)) {
+        int t1005 = (int)(*(int*)((char*)((int)(self)) + 104));
+        t1006 = (int)(*(int*)((char*)(t1005) + (t1003)*4));
+    } else {
+        int t1008 = (int)(((il2c_vr_s00897ae0*)((char*)((int)(self)) + 44))->d4());
+        t1006 = (int)(t1008 >> (int)1);
+    }
+    int t1009 = (int)((int)(a12));
+    *(int*)((char*)(t1009)) = (int)(t1006);
+    int t1011 = (int)(((il2c_vr_s00897ae0*)((char*)((int)(self)) + 104))->d4());
+    int t1012 = (int)((int)(a8));
+    int t1013 = (int)(t1011 >> (int)2);
+    if ((unsigned int)(t1012) < (unsigned int)(t1013)) {
+        int t1014 = (int)(*(int*)((char*)((int)(self)) + 104));
+        int t1015 = (int)(*(int*)((char*)(t1014) + (t1012)*4));
+        int t1016 = (int)((int)(a16));
+        *(int*)((char*)(t1016)) = (int)(t1015);
+        return (int)(t1015);
+    }
+    int t1018 = (int)(((il2c_vr_s00897ae0*)((char*)((int)(self)) + 44))->d4());
+    int t1019 = (int)((int)(a16));
+    int t1020 = (int)(t1018 >> (int)1);
+    *(int*)((char*)(t1019)) = (int)(t1020);
+    return (int)(t1020);
+}
+
+// @ 0x00897b40
+struct Entry32_s00897b40 {
+    int mTag;
+    float mX0, mY0;
+    int mPad0c;
+    float mX1, mY1;
+    float mX2, mY2;
+};
+extern "C" void __fastcall FUN_00897b40(char* self, int edx_unused, float dx, float dy, int start, int end)
+{
+    if (fabs(dx) > 0.1f || fabs(dy) > 0.1f) {
+        Entry32_s00897b40* base = *(Entry32_s00897b40**)(self + 0x54);
+        for (Entry32_s00897b40* e = base + start; e < base + end; ++e) {
+            e->mX0 += dx;
+            e->mY0 += dy;
+            e->mX1 += dx;
+            e->mY1 += dy;
+            e->mX2 += dx;
+            e->mY2 += dy;
+        }
+    }
+}
+
+// @ 0x00898090
+struct LayoutView_s00898090 {
+    void GetPair(int index, int firstOnly, float* out, int extra);  // 0x00897f90
+};
+struct Wrapper_s00898090 {
+    float Sample(int index, int firstOnly, int extra);
+};
+float Wrapper_s00898090::Sample(int index, int firstOnly, int extra)
+{
+    float local[2] = { 0.0f, 0.0f };
+    ((LayoutView_s00898090*)this)->GetPair(index, firstOnly, local, extra);
+    return local[0];
+}
+
+// @ 0x00898580
+extern "C" int __cdecl FUN_00898580(int a4, int a8, int a12)
+{
+    int t1000 = (int)((int)(a4));
+    int t1001 = (int)((int)(a8));
+    if (t1000 != t1001) {
+        int t1002 = (int)((int)(a12));
+        do {
+            int t1004 = (int)(*(int*)((char*)(t1002)));
+            *(int*)((char*)(t1000)) = (int)(t1004);
+            int t1005 = (int)(*(int*)((char*)(t1002) + 4));
+            *(int*)((char*)(t1000) + 4) = (int)(t1005);
+            int t1006 = (int)(*(int*)((char*)(t1002) + 8));
+            *(int*)((char*)(t1000) + 8) = (int)(t1006);
+            int t1007 = (int)(*(int*)((char*)(t1002) + 12));
+            *(int*)((char*)(t1000) + 12) = (int)(t1007);
+            t1000 = (int)(t1000 + (int)16);
+        } while (t1000 != t1001);
+    }
+    return (int)(t1000);
+}
+
+// @ 0x008985b0
+struct FontObj_s008985b0 {
+    virtual void v00();
+    virtual void v01();
+    virtual void v02();
+    virtual void v03();
+    virtual void v04();
+    virtual void v05();
+    virtual void v06();
+    virtual void v07();
+    virtual void v08();
+    virtual void v09();
+    virtual void v10();
+    virtual void v11();
+    virtual bool GetFontMetrics(EA::Text::FontMetrics& metrics);   // +0x30
+};
+struct FontNode_s008985b0 {
+    FontNode_s008985b0* mpRight;
+    FontNode_s008985b0* mpLeft;
+    FontNode_s008985b0* mpParent;
+    int mColor;
+    FontObj_s008985b0* mpFont;
+};
+struct FontSet_s008985b0 {
+    int mPad00;
+    FontNode_s008985b0 mSentinel;
+};
+void* __cdecl RBTreeIncrement_s008985b0(void* node);   // 0x00921580
+template <typename T> __forceinline T& Max_s008985b0(T& a, T& b) { return a < b ? b : a; }
+template <typename T> __forceinline T& Min_s008985b0(T& a, T& b) { return b < a ? b : a; }
+void GetMaxFontMetrics(FontSet_s008985b0* fonts, float* a, float* b)
+{
+    EA::Text::FontMetrics metrics;
+    *(int*)&metrics.f[0] = 0;
+    FontNode_s008985b0* node = fonts->mSentinel.mpLeft;
+    FontNode_s008985b0* end = &fonts->mSentinel;
+    if (node != end) {
+        do {
+            node->mpFont->GetFontMetrics(metrics);
+            *a = Max_s008985b0(*a, metrics.f[7]);
+            *b = Min_s008985b0(*b, metrics.f[5]);
+            node = (FontNode_s008985b0*)RBTreeIncrement_s008985b0(node);
+        } while (node != end);
+    }
+}
+
+// @ 0x00898dc0
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
+struct il2c_vc0_s00898dc0 {
+    virtual void s0();
+    virtual void s1();
+    virtual int s2(int, int, int);
+};
+extern "C" void __cdecl FUN_0076ffd0(...);
+extern "C" int __fastcall FUN_00898dc0(char* self, int edx_unused, int a4, int a8, int a12)
+{
+    int t1000 = (int)((int)(a4));
+    int t1014;
+    if (t1000 != (int)0) {
+        int t1003 = (int)(*(int*)((char*)((int)(self)) + 12));
+        int t1006 = (int)(t1000 + t1000);
+        int t1007 = (int)(t1006 + t1006);
+        int t1011 = (int)((il2c_vc0_s00898dc0*)(t1003))->s2((int)((int)(t1007 + t1007)), (int)((int)0), (int)((int)(*(int*)((char*)((int)(self)) + 16))));
+        _ReadWriteBarrier();
+        t1014 = (int)(t1011);
+    } else {
+        _ReadWriteBarrier();
+        t1014 = (int)((int)0);
+    }
+    FUN_0076ffd0((unsigned int)((int)((int)&a4)), (unsigned int)((int)((int)(a8))), (unsigned int)((int)((int)(a12))), (unsigned int)(t1014), (unsigned int)((int)((int)(a4))));
+    return (int)(t1014);
+}
+
+// @ 0x00899420
+struct Elem32_s00899420 { unsigned int d[8]; };
+struct Vec32_s00899420 {
+    Elem32_s00899420* mpBegin;
+    Elem32_s00899420* mpEnd;
+    Elem32_s00899420* Erase(Elem32_s00899420* dst, Elem32_s00899420* first);
+};
+Elem32_s00899420* Vec32_s00899420::Erase(Elem32_s00899420* dst, Elem32_s00899420* first)
+{
+    Elem32_s00899420* out = dst;
+    Elem32_s00899420* it = first;
+    Elem32_s00899420* end = mpEnd;
+    while (it != end) { *out = *it; ++out; ++it; }
+    mpEnd -= (first - dst);
+    return dst;
+}
+
+// @ 0x0089b140
+struct TextStyle_s0089b140;
+bool TextStyleEqual_s0089b140(const TextStyle_s0089b140* a, const TextStyle_s0089b140* b);   // 0x008942a0
+struct StyleVec_s0089b140 {
+    TextStyle_s0089b140** mpBegin;
+    TextStyle_s0089b140** mpEnd;
+    TextStyle_s0089b140** mpCapacity;
+    void DoInsertValue(TextStyle_s0089b140** pos, TextStyle_s0089b140*& v);   // 0x00899480
+};
+struct Typesetter_s0089b140 {
+    char pad_000[0x384];
+    StyleVec_s0089b140 mTextStyleArray;
+    TextStyle_s0089b140* F_0089b140(TextStyle_s0089b140* arg);
+};
+TextStyle_s0089b140* Typesetter_s0089b140::F_0089b140(TextStyle_s0089b140* arg)
+{
+    StyleVec_s0089b140& v = mTextStyleArray;
+    unsigned n = (unsigned)(v.mpEnd - v.mpBegin);
+    for (unsigned i = 0; i < n; ++i) {
+        if (v.mpBegin[i] && TextStyleEqual_s0089b140(arg, v.mpBegin[i]))
+            return v.mpBegin[i];
+    }
+    if (v.mpEnd < v.mpCapacity) {
+        TextStyle_s0089b140** slot = v.mpEnd++;
+        if (slot) *slot = arg;
+    } else {
+        v.DoInsertValue(v.mpEnd, arg);
+    }
+    return mTextStyleArray.mpEnd[-1];
+}
+
+// @ 0x0089b1e0
+struct C_0089a5d0_s0089b1e0 { void FUN_0089a5d0(); };
+extern "C" int __fastcall FUN_0089b1e0(char* self, int edx_unused, int a4, int a8)
+{
+    int t1002 = (int)((int)(self));
+    int t1003 = (int)(t1002 + (int)976);
+    ((C_0089a5d0_s0089b1e0*)(t1003))->FUN_0089a5d0();
+    int t1007 = (int)(*(int*)((char*)(t1002) + 980));
+    int t1008 = (int)((int)(a8));
+    int t1009 = (int)(t1007 - (int)44);
+    *(int*)((char*)(t1009)) = (int)((int)0);
+    int t1010 = (int)(*(int*)((char*)(t1002) + 1036));
+    *(int*)((char*)(t1009) + 8) = (int)(t1008);
+    int t1011 = (int)((int)(a4));
+    *(int*)((char*)(t1009) + 4) = (int)(t1010);
+    int t1012 = (int)(*(int*)((char*)(t1002) + 956));
+    *(int*)((char*)(t1009) + 12) = (int)(t1012);
+    *(int*)((char*)(t1009) + 16) = (int)(t1011);
+    *(int*)((char*)(t1002) + 1032) += (int)1;
+    int t1013 = (int)(*(int*)((char*)(t1009) + 8));
+    *(int*)((char*)(t1002) + 1036) += t1013;
+    if ((int)*(int*)((char*)(t1002) + 1044) == (int)2) {
+        *(int*)((char*)(t1002) + 1044) = (int)((int)0);
+    }
+    return (int)(t1013);
+}
+
+// @ 0x0089cbc0
+typedef unsigned int u32_s0089cbc0;
+typedef unsigned short u16_s0089cbc0;
+struct Vec3_s0089cbc0 { u32_s0089cbc0 a, b, c; };
+struct Vec3List_s0089cbc0 {
+    Vec3_s0089cbc0* mpBegin;
+    Vec3_s0089cbc0* mpEnd;
+    void Assign(Vec3_s0089cbc0* first, Vec3_s0089cbc0* last);   // 0x009e0480
+};
+struct Str89cbc0 {
+    void* pad00;
+    u16_s0089cbc0* mpBegin;
+    u16_s0089cbc0* mpEnd;
+    u32_s0089cbc0 pad0c[3];
+    Vec3List_s0089cbc0 mNodes;
+    u32_s0089cbc0 pad20[3];
+    u32_s0089cbc0 pad2c[2];
+    u32_s0089cbc0 pad34[0x1d];
+    u32_s0089cbc0 pada8;
+    u32_s0089cbc0 padac;
+    void Append(u32_s0089cbc0 n);
+    void Reset();   // 0x0089b080
+};
+void Str89cbc0::Append(u32_s0089cbc0 n)
+{
+    padac = 0;
+    pada8 = 0;
+    if (mpBegin != mpEnd) { *mpBegin = 0; mpEnd = mpBegin; }
+    mNodes.Assign(mNodes.mpBegin, mNodes.mpEnd);
+    Reset();
+}
+
+// @ 0x0089cf10
+struct RunInfo_s0089cf10 { unsigned int mWords[4]; };
+extern "C" void copy_705250_s0089cf10(const void* first, const void* last, void* dst);
+struct RunInfoVec_s0089cf10 {
+    RunInfo_s0089cf10* mpBegin;
+    RunInfo_s0089cf10* mpEnd;
+    RunInfo_s0089cf10* mpCapacity;
+    void* mpAllocator;
+    unsigned int mFlags;
+    void resize(int n) {
+        RunInfo_s0089cf10* first = mpBegin + n;
+        RunInfo_s0089cf10* last = mpEnd;
+        copy_705250_s0089cf10(last, mpEnd, first);
+        mpEnd -= (last - first);
+    }
+};
+struct Typesetter_s0089cf10 {
+    unsigned char pad000[0x414];
+    int mLineState;
+    unsigned char pad418[0x4cc - 0x418];
+    RunInfoVec_s0089cf10 mBidiRunInfoArray;
+    unsigned char pad4e0[0x528 - 0x4e0];
+    float mfPenX;
+    float mfPenXMax;
+    int ProcessLine();
+    void UpdateAnalysis();   // 0x0089c750
+    void ShapeText();        // 0x0089b520
+    void UpdateLineState();  // 0x00898820
+};
+int Typesetter_s0089cf10::ProcessLine()
+{
+    if (mLineState != 1) {
+        mfPenX = 0.0f;
+        mfPenXMax = 0.0f;
+        mBidiRunInfoArray.resize(0);
+        UpdateAnalysis();
+        ShapeText();
+        UpdateLineState();
+    }
+    return mLineState;
+}
+
+// @ 0x00897e00
+unsigned int EA::Text::LineLayout::GetTextPositionFromDisplayPosition(
+    float x, float y, bool bExactOnly, EA::Text::PickType pickType,
+    EA::Text::GlyphSide& glyphSide, EA::Text::Direction direction) const
+{
+    float fMin = 3.402823466e+38f;
+    float fMax = -3.402823466e+38f;
+    unsigned int n = (unsigned int)mGlyphLayoutInfoArray.size();
+    unsigned int result = (unsigned int)-1;
+    unsigned int i = 0;
+    for (; i < n; ++i) {
+        const GlyphLayoutInfo& g = mGlyphLayoutInfoArray[i];
+        float left = g.mfPenX;
+        float right = left + g.mfAdvance;
+        float frac;
+        if (right > left) {
+            if (fMin > left) fMin = left;
+            if (right > fMax) fMax = right;
+            if (!(x >= left && right > x)) continue;
+            frac = (x - left) / (right - left);
+        } else if (left > right) {
+            if (fMin > right) fMin = right;
+            if (left > fMax) fMax = left;
+            if (!(x >= right && left > x)) continue;
+            float t = (x - right) / (left - right);
+            frac = 1.0f - t;
+        } else {
+            continue;
+        }
+        glyphSide = (0.5f > frac) ? kGlyphSideBefore : kGlyphSideAfter;
+        if (frac != 0.0f) break;
+    }
+    if (i < n) {
+        if (pickType == kPickTypeInsertion && glyphSide == kGlyphSideAfter) {
+            glyphSide = kGlyphSideBefore;
+            ++i;
+        }
+        if (i < mCharIndexArray.size()) return mCharIndexArray[i];
+        return (unsigned int)mCharArray.length();
+    }
+    if (bExactOnly) return result;
+    if (fMin > x) {
+        if (direction != kDirectionLTR) {
+            glyphSide = kGlyphSideAfter;
+            return (unsigned int)mCharArray.length();
+        }
+        glyphSide = kGlyphSideBefore;
+        return 0;
+    }
+    if (direction == kDirectionLTR) {
+        glyphSide = kGlyphSideAfter;
+        return (unsigned int)mCharArray.length();
+    }
+    glyphSide = kGlyphSideBefore;
+    return 0;
+}
+
+// @ 0x00898230
+struct ScheduleLocation_s00898230 { unsigned mLine, mLineStart, mOffset; };
+struct LineEntry_s00898230 { char pad0[8]; unsigned mCharCount; char pad1[0x2c - 12]; };
+struct Typesetter_s00898230 {
+    char pad0[0x3d0];
+    LineEntry_s00898230* mLinesBegin;
+    LineEntry_s00898230* mLinesEnd;
+    char pad1[0x408 - 0x3d8];
+    unsigned mEndLine, mEndStart, mEndOffset;
+    char pad2[0x4c4 - 0x414];
+    unsigned mCharBias;
+    void GetScheduleLocationFromCharIndex(unsigned index, ScheduleLocation_s00898230& loc, bool bBias) const;
+};
+void Typesetter_s00898230::GetScheduleLocationFromCharIndex(unsigned index, ScheduleLocation_s00898230& loc, bool bBias) const
+{
+    if (bBias) index += mCharBias;
+    int count = (int)(mLinesEnd - mLinesBegin);
+    unsigned start = 0;
+    unsigned i = 0;
+    if (count) {
+        const LineEntry_s00898230* e = mLinesBegin;
+        do {
+            unsigned end = e->mCharCount + start;
+            if (index < end) {
+                loc.mLine = i;
+                loc.mLineStart = start;
+                loc.mOffset = index - start;
+                return;
+            }
+            ++i; ++e; start = end;
+        } while (i < (unsigned)count);
+    }
+    loc.mLine = mEndLine;
+    loc.mLineStart = mEndStart;
+    loc.mOffset = mEndOffset;
+}
+
+// @ 0x0089a8e0
+extern "C" void* __cdecl FUN_00f473a0_s0089a8e0(unsigned size, const char* name, int a, int b, const char* file, int line);
+extern "C" void __cdecl FUN_00f47380_s0089a8e0(void* p);
+extern "C" char g_13ebb38[];
+extern "C" char g_13f2150[];
+struct u32vector_s0089a8e0 {
+    uint32_t* mpBegin;
+    uint32_t* mpEnd;
+    uint32_t* mpCapacity;
+    uint32_t mAllocatorWord;
+    uint32_t* mpPool;
+    void insert(uint32_t* pos, unsigned n, const uint32_t& value);
+};
+extern "C" __declspec(dllimport) void* __cdecl memmove(void* dst, const void* src, unsigned n);
+static __forceinline uint32_t* CopyWords_s0089a8e0(const uint32_t* first, const uint32_t* last, uint32_t* dest)
+{
+    return (uint32_t*)memcpy(dest, first, (int)((const char*)last - (const char*)first)) + (last - first);
+}
+static __forceinline uint32_t* CopyWordsBackward_s0089a8e0(const uint32_t* first, const uint32_t* last, uint32_t* destEnd)
+{
+    return (uint32_t*)memmove(destEnd - (last - first), first, (int)((const char*)last - (const char*)first));
+}
+static __forceinline void FillWords_s0089a8e0(uint32_t* first, uint32_t* last, const uint32_t& value)
+{
+    for (; first != last; ++first) *first = value;
+}
+static __forceinline void FillWordsN_s0089a8e0(uint32_t* first, unsigned n, const uint32_t& value)
+{
+    const uint32_t temp = value;
+    for (; n > 0; --n, ++first) *first = temp;
+}
+void u32vector_s0089a8e0::insert(uint32_t* position, unsigned n, const uint32_t& value)
+{
+    if (n <= (unsigned)(mpCapacity - mpEnd)) {
+        if (n > 0) {
+            const uint32_t temp = value;
+            const unsigned nExtra = (unsigned)(mpEnd - position);
+            uint32_t* const pEnd = mpEnd;
+            if (n < nExtra) {
+                CopyWords_s0089a8e0(pEnd - n, pEnd, pEnd);
+                mpEnd += n;
+                CopyWordsBackward_s0089a8e0(position, pEnd - n, pEnd);
+                FillWords_s0089a8e0(position, position + n, temp);
+            } else {
+                FillWordsN_s0089a8e0(pEnd, n - nExtra, temp);
+                mpEnd += n - nExtra;
+                CopyWords_s0089a8e0(position, pEnd, mpEnd);
+                mpEnd += nExtra;
+                FillWords_s0089a8e0(position, pEnd, temp);
+            }
+        }
+    } else {
+        const unsigned nPrevSize = (unsigned)(mpEnd - mpBegin);
+        const unsigned nGrowSize = nPrevSize > 0 ? nPrevSize * 2 : 1;
+        const unsigned nNewSize = nGrowSize > nPrevSize + n ? nGrowSize : nPrevSize + n;
+        uint32_t* const pNewData = nNewSize ? (uint32_t*)FUN_00f473a0_s0089a8e0(nNewSize * sizeof(uint32_t), g_13f2150, 0, 0, g_13ebb38, 0xd1) : 0;
+        uint32_t* pNewEnd = CopyWords_s0089a8e0(mpBegin, position, pNewData);
+        FillWordsN_s0089a8e0(pNewEnd, n, value);
+        pNewEnd += n;
+        pNewEnd = CopyWords_s0089a8e0(position, mpEnd, pNewEnd);
+        if (mpBegin && mpBegin != mpPool) FUN_00f47380_s0089a8e0(mpBegin);
+        mpBegin = pNewData;
+        mpEnd = pNewEnd;
+        mpCapacity = pNewData + nNewSize;
+    }
+}
+
+// @ 0x0089b010
+extern "C" float g_01485720;
+struct SubA_s0089b010 { char pad[0xe0]; void ctor(); };   // 0x0089a570
+struct SubB_s0089b010 { char pad[0x278]; void ctor(); };  // 0x008941d0
+struct S89B010 {
+    void* p0; void* p4; void* p8;
+    int m0C; int m10;
+    SubA_s0089b010 a;
+    uint8_t mF4; char pad_f5[3];
+    SubB_s0089b010 b;
+    uint8_t m370; uint8_t m371; char pad_372[2];
+    float m374;
+    uint8_t m378; uint8_t m379; uint8_t m37A;
+    S89B010* ctor();
+};
+S89B010* S89B010::ctor()
+{
+    m0C = 0x1e;
+    m10 = 0;
+    a.ctor();
+    mF4 = 1;
+    b.ctor();
+    float f = g_01485720;
+    m370 = 0; m378 = 0; m379 = 0; m37A = 0; m371 = 1;
+    m374 = f;
+    memset(&p0, 0, 3 * sizeof(void*));
+    return this;
+}
+
+namespace ns008997f0_g8 {
+
+struct AnalysisInfo_g8 { unsigned int mData[3]; };
+struct GlyphLayoutInfo_g8 { unsigned int mData[8]; };
+struct Iter12_g8 { AnalysisInfo_g8* mpCurrent; Iter12_g8() : mpCurrent(0) {} };
+struct Iter32_g8 { GlyphLayoutInfo_g8* mpCurrent; Iter32_g8() : mpCurrent(0) {} };
+Iter12_g8 AIUninitCopy12_g8(const AnalysisInfo_g8* first, const AnalysisInfo_g8* last, AnalysisInfo_g8* dest, const void* tag);
+void AIFillN12_g8(AnalysisInfo_g8* dest, unsigned int n, const AnalysisInfo_g8* value);
+void AIFill12_g8(AnalysisInfo_g8* first, AnalysisInfo_g8* last, const AnalysisInfo_g8* value);
+void AICopyBackward12_g8(const AnalysisInfo_g8* first, const AnalysisInfo_g8* last, AnalysisInfo_g8* dest);
+AnalysisInfo_g8* AICopyRaw12_g8(const AnalysisInfo_g8* first, const AnalysisInfo_g8* last, AnalysisInfo_g8* dest);
+struct AINotTrivial_g8 {};
+Iter12_g8 AIUninitCopyImpl12_g8(const AnalysisInfo_g8* first, const AnalysisInfo_g8* last, AnalysisInfo_g8* dest, AINotTrivial_g8);
+static __forceinline AnalysisInfo_g8* AIUninitCopy_g8(AnalysisInfo_g8* first, AnalysisInfo_g8* last, AnalysisInfo_g8* dest)
+{
+    AINotTrivial_g8 tag;
+    const Iter12_g8 i(AIUninitCopyImpl12_g8(first, last, dest, tag));
+    return i.mpCurrent;
+}
+Iter32_g8 AIUninitCopyImpl32_g8(const GlyphLayoutInfo_g8* first, const GlyphLayoutInfo_g8* last, GlyphLayoutInfo_g8* dest, AINotTrivial_g8);
+static __forceinline GlyphLayoutInfo_g8* AIUninitCopy_g8(GlyphLayoutInfo_g8* first, GlyphLayoutInfo_g8* last, GlyphLayoutInfo_g8* dest)
+{
+    AINotTrivial_g8 tag;
+    const Iter32_g8 i(AIUninitCopyImpl32_g8(first, last, dest, tag));
+    return i.mpCurrent;
+}
+void AICopyBackward32_g8_impl(const GlyphLayoutInfo_g8* first, const GlyphLayoutInfo_g8* last, GlyphLayoutInfo_g8* dest);
+void AIFill32_g8_impl(GlyphLayoutInfo_g8* first, GlyphLayoutInfo_g8* last, const GlyphLayoutInfo_g8* value);
+void AIFillN32_g8_impl(GlyphLayoutInfo_g8* dest, unsigned int n, const GlyphLayoutInfo_g8* value);
+GlyphLayoutInfo_g8* AICopyRaw32_g8_impl(const GlyphLayoutInfo_g8* first, const GlyphLayoutInfo_g8* last, GlyphLayoutInfo_g8* dest);
+static __forceinline void AICopyBackward_g8(AnalysisInfo_g8* f, AnalysisInfo_g8* l, AnalysisInfo_g8* d) { AICopyBackward12_g8(f, l, d); }
+static __forceinline void AICopyBackward_g8(GlyphLayoutInfo_g8* f, GlyphLayoutInfo_g8* l, GlyphLayoutInfo_g8* d) { AICopyBackward32_g8_impl(f, l, d); }
+static __forceinline void AIFill_g8(AnalysisInfo_g8* f, AnalysisInfo_g8* l, const AnalysisInfo_g8* v) { AIFill12_g8(f, l, v); }
+static __forceinline void AIFill_g8(GlyphLayoutInfo_g8* f, GlyphLayoutInfo_g8* l, const GlyphLayoutInfo_g8* v) { AIFill32_g8_impl(f, l, v); }
+static __forceinline void AIFillN_g8(AnalysisInfo_g8* d, unsigned int n, const AnalysisInfo_g8* v) { AIFillN12_g8(d, n, v); }
+static __forceinline void AIFillN_g8(GlyphLayoutInfo_g8* d, unsigned int n, const GlyphLayoutInfo_g8* v) { AIFillN32_g8_impl(d, n, v); }
+static __forceinline AnalysisInfo_g8* AICopyRaw_g8(const AnalysisInfo_g8* f, const AnalysisInfo_g8* l, AnalysisInfo_g8* d) { return AICopyRaw12_g8(f, l, d); }
+static __forceinline GlyphLayoutInfo_g8* AICopyRaw_g8(const GlyphLayoutInfo_g8* f, const GlyphLayoutInfo_g8* l, GlyphLayoutInfo_g8* d) { return AICopyRaw32_g8_impl(f, l, d); }
+
+template <class V, class T>
+static __forceinline void AIDoInsertValues_g8(V* self, T* position, unsigned int n, const T& value)
+{
+    if (n <= (unsigned int)(self->mpCapacity - self->mpEnd)) {
+        if (n > 0) {
+            const T temp = value;
+            const unsigned int nExtra = (unsigned int)(self->mpEnd - position);
+            T* const pEnd = self->mpEnd;
+            if (n < nExtra) {
+                AIUninitCopy_g8(pEnd - n, pEnd, pEnd);
+                self->mpEnd += n;
+                AICopyBackward_g8(position, pEnd - n, pEnd);
+                AIFill_g8(position, position + n, &temp);
+            } else {
+                AIFillN_g8(pEnd, n - nExtra, &temp);
+                self->mpEnd += n - nExtra;
+                AIUninitCopy_g8(position, pEnd, self->mpEnd);
+                self->mpEnd += nExtra;
+                AIFill_g8(position, pEnd, &temp);
+            }
+        }
+    } else {
+        const unsigned int nPrevSize = (unsigned int)(self->mpEnd - self->mpBegin);
+        const unsigned int nGrowSize = nPrevSize > 0 ? nPrevSize * 2 : 1;
+        const unsigned int nNewSize = nGrowSize > nPrevSize + n ? nGrowSize : nPrevSize + n;
+        T* const pNewData = nNewSize ? (T*)self->mpAllocator->Alloc(nNewSize * sizeof(T), 0, self->mFlags) : 0;
+        T* pNewEnd = AICopyRaw_g8(self->mpBegin, position, pNewData);
+        AIFillN_g8(pNewEnd, n, &value);
+        pNewEnd = AICopyRaw_g8(position, self->mpEnd, pNewEnd + n);
+        if (self->mpBegin)
+            self->mpAllocator->Free(self->mpBegin, (unsigned int)(self->mpCapacity - self->mpBegin) * sizeof(T));
+        self->mpBegin = pNewData;
+        self->mpEnd = pNewEnd;
+        self->mpCapacity = pNewData + nNewSize;
+    }
+}
+
+struct ICoreAllocator_g8 {
+    virtual void Slot0();
+    virtual void Slot4();
+    virtual void* Alloc(unsigned int size, unsigned int alignment, unsigned int flags);
+    virtual void Free(void* p, unsigned int size);
+};
+
+// @ 0x0089a660
+struct CvecU32_g8 {
+    unsigned int* mpBegin;
+    unsigned int* mpEnd;
+    unsigned int* mpCapacity;
+    ICoreAllocator_g8* mpAllocator;
+    unsigned int mFlags;
+    unsigned int* DoAllocateAndCopy(unsigned int count, const unsigned int* first, const unsigned int* last);
+};
+unsigned int* CvecU32_g8::DoAllocateAndCopy(unsigned int count, const unsigned int* first, const unsigned int* last)
+{
+    unsigned int* p = count ? (unsigned int*)mpAllocator->Alloc(count * sizeof(unsigned int), 0, mFlags) : 0;
+    memcpy(p, first, (const char*)last - (const char*)first);
+    return p;
+}
+
+// @ 0x0089a790
+struct CvecU16_g8 {
+    unsigned short* mpBegin;
+    unsigned short* mpEnd;
+    unsigned short* mpCapacity;
+    ICoreAllocator_g8* mpAllocator;
+    unsigned int mFlags;
+    unsigned short* DoAllocateAndCopy(unsigned int count, const unsigned short* first, const unsigned short* last);
+};
+unsigned short* CvecU16_g8::DoAllocateAndCopy(unsigned int count, const unsigned short* first, const unsigned short* last)
+{
+    unsigned short* p = count ? (unsigned short*)mpAllocator->Alloc(count * sizeof(unsigned short), 0, mFlags) : 0;
+    memcpy(p, first, (const char*)last - (const char*)first);
+    return p;
+}
+
+// @ 0x0089a5d0
+struct TypesetterItem_g8 { unsigned char mData[0x2c]; };
+struct VecItem_g8 {
+    TypesetterItem_g8* mpBegin;
+    TypesetterItem_g8* mpEnd;
+    TypesetterItem_g8* mpCapacity;
+    ICoreAllocator_g8* mpAllocator;
+    unsigned int mFlags;
+    void DoInsertValue(TypesetterItem_g8* position, const TypesetterItem_g8& value);
+    void PushBackDefault();
+};
+void VecItem_g8::PushBackDefault()
+{
+    TypesetterItem_g8* end = mpEnd;
+    if (end < mpCapacity) {
+        mpEnd = end + 1;
+        if (end) memset(end, 0, sizeof(TypesetterItem_g8));
+    } else {
+        TypesetterItem_g8 temp;
+        memset(&temp, 0, sizeof(temp));
+        DoInsertValue(end, temp);
+    }
+}
+
+// @ 0x00899c90
+struct VecGlyph_g8 {
+    GlyphLayoutInfo_g8* mpBegin;
+    GlyphLayoutInfo_g8* mpEnd;
+    GlyphLayoutInfo_g8* mpCapacity;
+    ICoreAllocator_g8* mpAllocator;
+    unsigned int mFlags;
+    void DoInsertValues(GlyphLayoutInfo_g8* position, unsigned int n, const GlyphLayoutInfo_g8& value);
+};
+void VecGlyph_g8::DoInsertValues(GlyphLayoutInfo_g8* position, unsigned int n, const GlyphLayoutInfo_g8& value)
+{
+    AIDoInsertValues_g8(this, position, n, value);
+}
+
+} // namespace ns008997f0_g8
+
+namespace ns008997f0 {
+
+struct E16 { uint32_t a, b, c, d; };
+struct E16It { E16* mpCurrent; E16It() : mpCurrent(0) {} };
+struct E16NotTrivial {};
+E16It E16UninitCopyImpl(const E16* first, const E16* last, E16* dest, E16NotTrivial);
+void E16UninitFillNImpl(E16* dest, unsigned int n, const E16* value, E16NotTrivial);
+E16* E16UninitCopyPtr(const E16* first, const E16* last, E16* dest);
+void E16CopyBackwardT(E16* first, E16* last, E16* resultEnd);
+void E16FillT(E16* first, E16* last, const E16* value);
+void* E16EastlAllocate(unsigned n, const char* name, int flags, int x, const char* file, int line);
+void E16EastlFree(void* p);
+extern const char E16AllocName[];
+extern const char E16AllocFile[];
+static __forceinline E16* TUninitCopy(E16* first, E16* last, E16* dest)
+{
+    E16NotTrivial tag;
+    const E16It i(E16UninitCopyImpl(first, last, dest, tag));
+    return i.mpCurrent;
+}
+static __forceinline E16* TUninitCopyPtr(E16* first, E16* last, E16* dest) { return E16UninitCopyPtr(first, last, dest); }
+static __forceinline void TCopyBackward(E16* first, E16* last, E16* d) { E16CopyBackwardT(first, last, d); }
+static __forceinline void TFill(E16* first, E16* last, const E16* v) { E16FillT(first, last, v); }
+static __forceinline void TUninitFillN(E16* dest, unsigned int n, const E16* v)
+{
+    E16NotTrivial tag;
+    E16UninitFillNImpl(dest, n, v, tag);
+}
+template <class T> struct PoolVec {
+    T* mpBegin;
+    T* mpEnd;
+    T* mpCapacity;
+    void* mAllocator;
+    T* mpPool;
+};
+template <class T>
+static __forceinline void TDoInsertValuesPool(PoolVec<T>* self, T* position, unsigned int n, const T& value)
+{
+    if (n <= (unsigned int)(self->mpCapacity - self->mpEnd)) {
+        if (n > 0) {
+            const T temp = value;
+            const unsigned int nExtra = (unsigned int)(self->mpEnd - position);
+            T* const pEnd = self->mpEnd;
+            if (n < nExtra) {
+                TUninitCopy(pEnd - n, pEnd, pEnd);
+                self->mpEnd += n;
+                TCopyBackward(position, pEnd - n, pEnd);
+                TFill(position, position + n, &temp);
+            } else {
+                TUninitFillN(pEnd, n - nExtra, &temp);
+                self->mpEnd += n - nExtra;
+                TUninitCopy(position, pEnd, self->mpEnd);
+                self->mpEnd += nExtra;
+                TFill(position, pEnd, &temp);
+            }
+        }
+    } else {
+        const unsigned int nPrevSize = (unsigned int)(self->mpEnd - self->mpBegin);
+        const unsigned int nGrowSize = nPrevSize > 0 ? nPrevSize * 2 : 1;
+        const unsigned int nNewSize = nGrowSize > nPrevSize + n ? nGrowSize : nPrevSize + n;
+        T* const pNewData = nNewSize ? (T*)E16EastlAllocate(nNewSize * sizeof(T), E16AllocName, 0, 0, E16AllocFile, 0xd1) : 0;
+        T* pNewEnd = TUninitCopyPtr(self->mpBegin, position, pNewData);
+        TUninitFillN(pNewEnd, n, &value);
+        pNewEnd = TUninitCopyPtr(position, self->mpEnd, pNewEnd + n);
+        if (self->mpBegin && self->mpBegin != self->mpPool)
+            E16EastlFree(self->mpBegin);
+        self->mpBegin = pNewData;
+        self->mpEnd = pNewEnd;
+        self->mpCapacity = pNewData + nNewSize;
+    }
+}
+struct Vec16 {
+    char* mpBegin;
+    char* mpEnd;
+    char* mpCap;
+    void* mpAlloc[4];
+    void DoInsertValueN(E16* position, unsigned int count, const E16* value);
+};
+// @ 0x00899e10
+void Vec16::DoInsertValueN(E16* position, unsigned int count, const E16* value)
+{
+    TDoInsertValuesPool((PoolVec<E16>*)this, position, count, *value);
+}
+
+} // namespace ns008997f0
+
+// @ 0x0089c5d0
+extern "C" unsigned char g_013cc4bc[];
+double iat_floor(double x);
+namespace ns0089c5d0 {
+struct C_0089b080_lift { int FUN_0089b080(); };
+struct C_009e0480_lift { void FUN_009e0480(unsigned int, unsigned int); };
+float FUN_011e0906_void_lift();
+}
+extern "C" void __fastcall FUN_0089c5d0(char* self, int edx_unused, int a4, int a8, float a12)
+{
+    int t1003 = (int)((int)(self));
+    int t1004 = (int)(*(int*)((char*)(t1003) + 1016));
+    int t1005 = (int)(t1004 + (int)*(int*)((char*)(t1003) + 1012));
+    int t1006 = (int)(*(int*)((char*)(t1003) + 1020));
+    int t1007 = (int)(t1006 - (int)*(int*)((char*)(t1003) + 1032));
+    int t1008 = (int)(*(int*)((char*)(t1003) + 1008));
+    int t1013 = (int)(((int)(t1007) != (int)((int)0)) ? (int)((int)0) : (int)((int)2));
+    *(int*)((char*)(t1003) + 1220) = (int)(t1005);
+    int t1012 = (int)(*(volatile int*)((char*)(t1003) + 1012));
+    *(int*)((char*)(t1003) + 1044) = (int)(t1013);
+    int t1014 = (int)(*(volatile int*)((char*)(t1003) + 1016));
+    *(int*)((char*)(t1003) + 996) = (int)(t1008);
+    *(int*)((char*)(t1003) + 1020) = (int)(t1008);
+    *(int*)((char*)(t1003) + 1000) = (int)(t1012);
+    *(int*)((char*)(t1003) + 1024) = (int)(t1012);
+    *(int*)((char*)(t1003) + 1004) = (int)(t1014);
+    *(int*)((char*)(t1003) + 1028) = (int)(t1014);
+    *(unsigned char*)((char*)(t1003) + 972) = (unsigned char)((int)0);
+    int t1016 = (int)(*(int*)((char*)(t1003) + 1228));
+    int t1017 = (int)(*(int*)((char*)(t1003) + 1232));
+    copy_705250((const Quad16*)t1017, (const Quad16*)t1017, (Quad16*)t1016);
+    float t1022 = (float)((float)0);
+    int t1023 = (int)(t1017 - t1016);
+    int t1024 = (int)(t1023 >> (int)4);
+    int t1025 = (int)(-t1024);
+    int t1026 = (int)(t1025 * (int)16);
+    *(int*)((char*)(t1003) + 1232) += t1026;
+    *(float*)((char*)(t1003) + 1320) = (float)(t1022);
+    *(float*)((char*)(t1003) + 1324) = (float)(t1022);
+    if ((unsigned char)(a4) != (unsigned char)0) {
+        int t1027 = (int)(*(int*)((char*)(t1003) + 956));
+        float t1029;
+        do {
+            if (t1027 != (int)0) {
+                float t1028 = (float)(*(float*)((char*)(t1027) + 628));
+                if (t1028 > t1022) {
+                    t1029 = (float)(t1028 / (float)*(float*)((char*)(t1027) + 512));
+                    break;
+                }
+            }
+            t1029 = (float)((float)(1.0f));
+        } while (0);
+        *(float*)&(a4) = (float)(t1029);
+        float v_l8 = (float)(*(float*)((char*)(t1003) + 1212));
+        float t9 = (float)iat_floor((double)((*(float*)((char*)(t1003) + 1208))));
+        float v_l4 = (float)(t9);
+        double v_l20 = (double)(((((*(float*)&a4) - ((float (__stdcall*)(double))(*(int*)g_013cc4bc))((double)((v_l8)))) * (float)*(float*)((char*)(t1003) + 888)) * (float)(a12)));
+        float t16 = (float)ns0089c5d0::FUN_011e0906_void_lift();
+        *(float*)((char*)(t1003) + 968) = (float)((t16 + (float)*(float*)((char*)(t1003) + 968)));
+    }
+    int t1040 = (int)(t1003 + (int)1048);
+    int t1039 = (int)(*(int*)((char*)(t1040) + 4));
+    if (t1039 != (int)*(int*)((char*)(t1040) + 8)) {
+        *(unsigned short*)((char*)(t1039)) = (unsigned short)((unsigned short)((int)0));
+        int t1042 = (int)(*(int*)((char*)(t1040) + 4));
+        *(int*)((char*)(t1040) + 8) = (int)(t1042);
+    }
+    int t1043 = (int)(*(int*)((char*)(t1040) + 28));
+    int t1044 = (int)(*(int*)((char*)(t1040) + 24));
+    ((ns0089c5d0::C_009e0480_lift*)(t1040 + 24))->FUN_009e0480((unsigned int)(t1044), (unsigned int)(t1043));
+    ((ns0089c5d0::C_0089b080_lift*)(t1040))->FUN_0089b080();
+}
+
+// @ 0x0089cdf0
+namespace ns0089cdf0 {
+struct C_0089b080_lift { void FUN_0089b080(); };
+struct C_0089c5d0_lift { int FUN_0089c5d0(unsigned int); };
+struct C_0089cb60_lift { void FUN_0089cb60(unsigned int); };
+struct C_009e0480_lift { void FUN_009e0480(unsigned int, unsigned int); };
+struct C_00fea240_lift { void FUN_00fea240(unsigned int, unsigned int); };
+}
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
+extern "C" void __fastcall FUN_0089cdf0(char* self, int edx_unused, int a4)
+{
+    int t1001 = (int)((int)0);
+    int t1004 = (int)((int)(self));
+    if ((unsigned char)(a4) != (unsigned char)(t1001)) {
+        int t1006 = (int)(t1004 + (int)1048);
+        *(int*)((char*)(t1006) + 172) = (int)(t1001);
+        *(int*)((char*)(t1006) + 168) = (int)(t1001);
+        _ReadWriteBarrier();
+        _ReadWriteBarrier();
+        int t1007 = (int)(*(int*)((char*)(t1006) + 4));
+        if (t1007 != (int)*(int*)((char*)(t1006) + 8)) {
+            *(unsigned short*)((char*)(t1007)) = (unsigned short)((unsigned short)((int)0));
+            int t1009 = (int)(*(int*)((char*)(t1006) + 4));
+            *(int*)((char*)(t1006) + 8) = (int)(t1009);
+        }
+        int t1010 = (int)(*(int*)((char*)(t1006) + 28));
+        int t1011 = (int)(*(int*)((char*)(t1006) + 24));
+        ((ns0089cdf0::C_009e0480_lift*)(t1006 + 24))->FUN_009e0480((unsigned int)(t1011), (unsigned int)(t1010));
+        ((ns0089cdf0::C_0089b080_lift*)(t1006))->FUN_0089b080();
+        int t1020 = (int)(*(int*)((char*)(t1004) + 980));
+        int t1021 = (int)(*(int*)((char*)(t1004) + 976));
+        ((ns0089cdf0::C_00fea240_lift*)(t1004 + 976))->FUN_00fea240((unsigned int)(t1021), (unsigned int)(t1020));
+        *(int*)((char*)(t1004) + 996) = (int)(t1001);
+        *(int*)((char*)(t1004) + 1020) = (int)(t1001);
+        *(int*)((char*)(t1004) + 1000) = (int)(t1001);
+        *(int*)((char*)(t1004) + 1024) = (int)(t1001);
+        _ReadWriteBarrier();
+        *(int*)((char*)(t1004) + 1032) = (int)(t1001);
+        *(int*)((char*)(t1004) + 1040) = (int)(t1001);
+        *(int*)((char*)(t1004) + 1036) = (int)(t1001);
+        *(int*)((char*)(t1004) + 1004) = (int)(t1001);
+        *(int*)((char*)(t1004) + 1028) = (int)(t1001);
+        *(int*)((char*)(t1004) + 1224) = (int)(t1001);
+    }
+    int t1030 = (int)(*(int*)((char*)(t1004) + 996));
+    int t1031 = (int)(*(int*)((char*)(t1004) + 1000));
+    int t1032 = (int)(*(int*)((char*)(t1004) + 1004));
+    _ReadWriteBarrier();
+    *(int*)((char*)(t1004) + 1008) = (int)(t1030);
+    _ReadWriteBarrier();
+    *(int*)((char*)(t1004) + 1020) = (int)(t1030);
+    _ReadWriteBarrier();
+    *(int*)((char*)(t1004) + 1012) = (int)(t1031);
+    _ReadWriteBarrier();
+    *(int*)((char*)(t1004) + 1024) = (int)(t1031);
+    *(int*)((char*)(t1004) + 1016) = (int)(t1032);
+    *(int*)((char*)(t1004) + 1028) = (int)(t1032);
+    ((ns0089cdf0::C_0089cb60_lift*)(t1004 + 900))->FUN_0089cb60((unsigned int)((int)1));
+    *(int*)((char*)(t1004) + 956) = (int)(t1004 + 252);
+    *(unsigned char*)((char*)(t1004) + 1316) = (unsigned char)((unsigned char)(t1001));
+    *(int*)((char*)(t1004) + 1044) = (int)((int)2);
+    ((ns0089cdf0::C_0089c5d0_lift*)(t1004))->FUN_0089c5d0((unsigned int)(t1001));
+    *(int*)((char*)(t1004) + 1220) = (int)(t1001);
+}
+
+// @ 0x0089d820
+namespace ns0089d3b0 {
+struct ScheduleLocation_lift { uint32_t mnScheduleIndex, mnCharBase, mnCharOffset; };
+struct SchedVec_lift { void* mpBegin; void* mpEnd; void* mpCapacity; void* mAlloc; };
+struct TextStyle_lift { char data[0x278]; };
+struct RunVecInit_lift { char pad[0x58]; };
+struct LineLayoutBase_lift { LineLayoutBase_lift() {} LineLayoutBase_lift(const LineLayoutBase_lift&) {} void SetAllocator(void*); };
+struct Typesetter_lift {
+    void* mpCoreAllocator; void* mpFontServer; TextStyle_lift* mpCurrentTextStyle;
+    float mfLayoutWidth, mfLayoutX, mfLayoutY; bool mbEllipsize; uint32_t mPasswordChar;
+    SchedVec_lift mSched; ScheduleLocation_lift mLineBegin, mLineEnd, mAnalysisEnd, mScheduleEnd;
+    uint32_t mLineState; LineLayoutBase_lift mLineLayout; uint32_t mnLastLineEndIndex;
+    RunVecInit_lift mBidiRunInfoArray; bool mbNonGeneralScriptPresent; float mfPenX, mfPenXMax;
+    Typesetter_lift(void* allocator);
+    void Reset(int);
+    void AddTextRun(const wchar_t*, uint32_t);
+    void AddParagraphBreak();
+    void FinalizeLine();
+    void NextLine(int);
+    int LayoutParagraph(const wchar_t*, uint32_t, float, float, float, float, const TextStyle_lift*, LineLayoutBase_lift*, void*);
+};
+void* GetAllocator_lift();
+void* GetDefaultAllocator_lift();
+}
+ns0089d3b0::Typesetter_lift::Typesetter_lift(void* allocator)
+    : mpCoreAllocator(0), mpFontServer(0), mpCurrentTextStyle(0), mfLayoutWidth(0.0f), mfLayoutX(0.0f),
+      mfLayoutY(0.0f), mbEllipsize(false), mPasswordChar(0x25cf),
+      mLineBegin(), mLineEnd(), mAnalysisEnd(), mScheduleEnd(), mLineState(2), mLineLayout(), mnLastLineEndIndex(0),
+      mBidiRunInfoArray(), mbNonGeneralScriptPresent(false), mfPenX(0.0f), mfPenXMax(0.0f)
+{
+    mSched.mpBegin = 0; mSched.mpEnd = 0; mSched.mpCapacity = 0;
+    mSched.mAlloc = ns0089d3b0::GetDefaultAllocator_lift();
+    if (allocator == 0) allocator = ns0089d3b0::GetAllocator_lift();
+    mpCoreAllocator = allocator;
+    mSched.mAlloc = allocator;
+    mLineLayout.SetAllocator(allocator);
+}
+
+// @ 0x0089dc00
+int ns0089d3b0::Typesetter_lift::LayoutParagraph(const wchar_t* text, uint32_t len, float x, float y, float x1, float y1,
+                                                  const TextStyle_lift* style, LineLayoutBase_lift* out, void* arg9)
+{
+    float width = x1 - x;
+    float height = y1 - y;
+    float fontSize = *(const float*)(style->data + 0x200);
+    float total = 0.0f;
+    float maxW = 0.0f;
+    uint32_t maxLines = 100000;
+    if (*(const int*)(style->data + 0x254) == 2) {
+        LineLayoutBase_lift tmpLayout(*out);
+        TextStyle_lift tmpStyle(*style);
+        *(int*)(tmpStyle.data + 0x254) = 0;
+        LayoutParagraph(text, len, x, y, x1, y1, &tmpStyle, &tmpLayout, 0);
+        float ratio;
+        if (*(const float*)(tmpStyle.data + 0x274) > 0.0f) ratio = *(const float*)(tmpStyle.data + 0x274) / *(const float*)(tmpStyle.data + 0x200);
+        else ratio = 1.0f;
+        fontSize = (float)(0.0 - 0.0) * ratio;
+        if (*(const int*)(tmpStyle.data + 0x250) != 2 && *(const int*)(tmpStyle.data + 0x250) != 1)
+            maxW = 0.0f;
+    }
+    Reset(1);
+    mfLayoutWidth = width;
+    mfLayoutX = x;
+    mfLayoutY = 0.0f;
+    mpCurrentTextStyle = (TextStyle_lift*)style;
+    AddTextRun(text, len);
+    if (*(const int*)(style->data + 0x244) == 3 && len != 0 && text[len - 1] != 10)
+        AddParagraphBreak();
+    uint32_t state = mLineState;
+    uint32_t lineLimit = maxLines;
+    if (*(const int*)(style->data + 0x254) == 2) lineLimit = (uint32_t)(int)(height / fontSize);
+    if (lineLimit == 0) lineLimit = 1;
+    if (state != 2) {
+        for (;;) {
+            bool ellipsize = false;
+            if (mpCurrentTextStyle && *(const int*)(mpCurrentTextStyle->data + 0x254) == 2 && (maxLines > lineLimit || maxW > width)) {
+                ellipsize = true;
+                mbEllipsize = true;
+            }
+            FinalizeLine();
+            mfLayoutWidth = width;
+            mfLayoutX = x;
+            mfLayoutY = total;
+            NextLine(0);
+            if (ellipsize) break;
+            if (mLineState == 2) break;
+        }
+    }
+    float outY = y;
+    int va = *(const int*)(style->data + 0x248);
+    if (va == 1) outY = ((height - total) * 0.5f) + y;
+    else if (va == 2) outY = total + y;
+    return 0;
+}
 
 // @ 0x011e0906
 double iat_floor(double x)

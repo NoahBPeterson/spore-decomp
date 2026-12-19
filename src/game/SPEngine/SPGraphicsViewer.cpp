@@ -49,12 +49,16 @@ extern void* DefaultCameraInit_00761380();   // 0x00761380
 float g_identityMatrix[16];           // 0x01635fa0
 extern void* g_defaultCameraRaster;          // 0x015d0838
 extern void* g_defaultZBufferRaster;         // 0x015d083c
-static const float g_tanScaleB = 0.0027777778f;                    // 0x01401c04
+float g_tanScaleB = 0.0027777778f;                    // 0x01401c04
 float g_aspectEps = 0.01f;                    // 0x0153c98c
 float g_defaultFov = 38.55f;                   // 0x01410350
 extern "C" uint8_t g_forceAspect;                // 0x0153c988
+static const float g_one = 1.0f;                 // 0x01485720
+static const float g_viewAngleScale = 1.3333334f; // 0x01410354
 
 extern "C" float tanf(float);
+extern "C" double __cdecl tan(double);
+#pragma intrinsic(tan)
 extern "C" void  ReleaseRaster_011f38f0(int a, uint32_t b);              // 0x011f38f0
 extern "C" void* memcpy(void*, const void*, uint32_t);                   // 0x011e0744
 extern "C" void  _ReadWriteBarrier(void);
@@ -75,6 +79,9 @@ struct cViewerOps : public cViewer {
     void SetBasisPtr(void* basis); // 0x007c4d00
     void SetCameraToWorldFromBasis(float* p); // 0x007c4d20
     void CopyFromViewer(cViewerOps* src); // 0x007c5240
+    void SetViewAngle(float a);          // 0x007c5350
+    void SetViewAngleY(float a);         // 0x007c53d0
+    void SetViewWindowY(float x, float y); // 0x007c5440
 };
 
 struct VBi {
@@ -888,3 +895,61 @@ float g_clearColorG = 0.0f;  // 0x01635dbc
 float g_clearColorB = 0.0f;  // 0x01635dc0
 float g_clearColorA = 0.0f;  // 0x01635dc4
 extern "C" uint8_t g_forceAspect = 1;  // 0x0153c988
+
+// @ 0x007c5310
+__declspec(noinline) void SP::cViewer::SetViewport(unsigned short x, unsigned short y,
+                                                    unsigned short w, unsigned short h)
+{
+    EA::RectT<int> r;
+    r.mLeft = x;
+    r.mTop = y;
+    r.mRight = x + w;
+    r.mBottom = y + h;
+    SetViewport(r);
+}
+
+// @ 0x007c5350
+__declspec(noinline) void cViewerOps::SetViewAngle(float a)
+{
+    double arg = (double)g_tanScaleA * (double)g_tanScaleB * (double)a;
+    float one = g_one;
+    mCamera->m_projectionType = Camera::PROJECTION_PERSPECTIVE;
+    Camera* cam = mCamera;
+    float ratio = cam->m_viewWindow.x / cam->m_viewWindow.y;
+    float t = (float)tan(arg);
+    if (ratio != one) t *= g_viewAngleScale;
+    float w = ratio * t;
+    cam->m_viewWindow.x = w;
+    cam->m_viewWindow.y = t;
+    cam->m_recipViewWindow.x = one / w;
+    cam->m_recipViewWindow.y = one / t;
+    UpdateTransformsInternal();
+}
+
+// @ 0x007c53d0
+__declspec(noinline) void cViewerOps::SetViewAngleY(float a)
+{
+    double arg = (double)g_tanScaleB * (double)g_tanScaleA * (double)a;
+    mCamera->m_projectionType = Camera::PROJECTION_PERSPECTIVE;
+    Camera* cam = mCamera;
+    float ratio = cam->m_viewWindow.x / cam->m_viewWindow.y;
+    float t = (float)tan(arg);
+    float w = ratio * t;
+    cam->m_viewWindow.x = w;
+    cam->m_viewWindow.y = t;
+    cam->m_recipViewWindow.x = 1.0f / w;
+    cam->m_recipViewWindow.y = 1.0f / t;
+    UpdateTransformsInternal();
+}
+
+// @ 0x007c5440
+__declspec(noinline) void cViewerOps::SetViewWindowY(float x, float y)
+{
+    mCamera->m_projectionType = Camera::PROJECTION_PARALLEL;
+    Camera* cam = mCamera;
+    cam->m_viewWindow.x = x;
+    cam->m_viewWindow.y = y;
+    cam->m_recipViewWindow.x = 1.0f / x;
+    cam->m_recipViewWindow.y = 1.0f / y;
+    UpdateTransformsInternal();
+}

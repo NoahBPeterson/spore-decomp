@@ -1,4 +1,10 @@
 # source  symbol  va  flags
+../src/game/SPGonzago/SPCreatureDisplayStrategy.cpp  ?RefreshSimBar@@YGXPAUcSimBarHost_s00d2aec0@@@Z  00d2b6b0  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCreatureDisplayStrategy.cpp  ?SetPosseWindowState@cCreatureDisplayStrategyA_s00d2aec0@@QAEXI_N@Z  00d2b6e0  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCreatureDisplayStrategy.cpp  ?UpdateTimerVisibility@cCreatureDisplayStrategyC_s00d2aec0@@QAEXPAUcTimerVisTarget_s00d2aec0@@@Z  00d2b720  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCreatureDisplayStrategy.cpp  ?RemoveUIForPosseMember@cCreatureDisplayStrategyB_s00d2aec0@@QAEXPAX@Z  00d2b8f0  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCreatureDisplayStrategy.cpp  ?UpdatePosseItemGhosts@cCreatureDisplayStrategyE_s00d2aec0@@QAEXXZ  00d2b950  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCreatureDisplayStrategy.cpp  ?SetVisibility@cCreatureTimerBar_s00d2bc90@@QAEX_N@Z  00d2bc90  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureDisplayStrategy.cpp  ?SetBarPosition@cCreatureTimerBar@@QAEXM@Z  00d2beb0  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureDisplayStrategy.cpp  ?Advance@cPool@@QAEXXZ  00d2c9b0  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureDisplayStrategy.cpp  ?Allocate@cAllocPool@@QAEXPAPAX@Z  00d2ca90  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

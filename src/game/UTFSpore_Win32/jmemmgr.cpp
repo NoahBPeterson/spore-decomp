@@ -71,11 +71,97 @@ struct JpegCommon {
     unsigned int comment_len;                                       // +0x530
 };
 
-extern "C" void* JpegAllocSmall(JpegCommon* cinfo, int pool_id, int size); // 0x00862ef0
+extern "C" void* JpegAllocSmall(JpegCommon* cinfo, int pool_id, unsigned int size); // 0x00862ef0
+extern "C" void* JpegGetSmall(JpegCommon* cinfo, unsigned int size); // 0x00862d70
 extern "C" void JpegZeroFar(void* p, int n);                        // 0x008668f0
 extern "C" void JpegFreeSmall(JpegCommon* cinfo, void* p, int n);   // 0x00862d60
 
 static int& gGimexArgbFlag = *reinterpret_cast<int*>(0x01650394);
+
+extern "C" unsigned char g_013cc550[];
+
+// @ 0x00862d60
+extern "C" void __cdecl FUN_00862d60(int a4, int a8)
+{
+    int t1000;
+    t1000 = (int)((int)(a8));
+    ((int (__cdecl*)(...))(*(int*)g_013cc550))(t1000);
+    return;
+}
+
+static const unsigned int gFirstPoolSlop[2] = { 1600, 16000 };
+static const unsigned int gExtraPoolSlop[2] = { 0, 5000 };
+
+static void JpegOutOfMemory(JpegCommon* cinfo, int which)
+{
+    cinfo->err->msg_code = 53;
+    cinfo->err->msg_parm = which;
+    cinfo->err->error_exit(cinfo);
+}
+
+// @ 0x00862ef0
+extern "C" void* JpegAllocSmall(JpegCommon* cinfo, int pool_id, unsigned int sizeofobject)
+{
+    JpegMemoryMgr* mem = cinfo->mem;
+    JpegPoolHeader* hdr_ptr;
+    JpegPoolHeader* prev_hdr_ptr;
+    char* data_ptr;
+    unsigned int odd_bytes, min_request, slop;
+
+    if (sizeofobject > static_cast<unsigned int>(1000000000L - 0x10))
+        JpegOutOfMemory(cinfo, 1);
+
+    odd_bytes = sizeofobject % 8;
+    if (odd_bytes > 0)
+        sizeofobject += 8 - odd_bytes;
+
+    if (pool_id < 0 || pool_id >= 2) {
+        cinfo->err->msg_code = 12;
+        cinfo->err->msg_parm = pool_id;
+        cinfo->err->error_exit(cinfo);
+    }
+    prev_hdr_ptr = 0;
+    hdr_ptr = mem->small_list[pool_id];
+    while (hdr_ptr != 0) {
+        if (hdr_ptr->bytes_left >= sizeofobject)
+            break;
+        prev_hdr_ptr = hdr_ptr;
+        hdr_ptr = hdr_ptr->next;
+    }
+
+    if (hdr_ptr == 0) {
+        min_request = sizeofobject + 0x10;
+        if (prev_hdr_ptr == 0)
+            slop = gFirstPoolSlop[pool_id];
+        else
+            slop = gExtraPoolSlop[pool_id];
+        if (slop > static_cast<unsigned int>(1000000000L - min_request))
+            slop = static_cast<unsigned int>(1000000000L - min_request);
+        for (;;) {
+            hdr_ptr = static_cast<JpegPoolHeader*>(JpegGetSmall(cinfo, min_request + slop));
+            if (hdr_ptr != 0)
+                break;
+            slop /= 2;
+            if (slop < 50)
+                JpegOutOfMemory(cinfo, 2);
+        }
+        mem->total_space_allocated += min_request + slop;
+        hdr_ptr->next = 0;
+        hdr_ptr->bytes_used = 0;
+        hdr_ptr->bytes_left = sizeofobject + slop;
+        if (prev_hdr_ptr == 0)
+            mem->small_list[pool_id] = hdr_ptr;
+        else
+            prev_hdr_ptr->next = hdr_ptr;
+    }
+
+    data_ptr = reinterpret_cast<char*>(hdr_ptr + 1);
+    data_ptr += hdr_ptr->bytes_used;
+    hdr_ptr->bytes_used += sizeofobject;
+    hdr_ptr->bytes_left -= sizeofobject;
+
+    return data_ptr;
+}
 
 // @ 0x00863260
 JpegVirtArray* RequestVirtSarray(JpegCommon* cinfo, int pool_id, int pre_zero, int samplesperrow, int numrows, int maxaccess)

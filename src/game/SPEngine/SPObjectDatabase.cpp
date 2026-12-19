@@ -303,6 +303,7 @@ extern char g_vtbl_1408728[];
 extern char g_vtbl_14095cc[];
 extern "C" void RBTreeNodeDtor(void* value, void* arg);            // 0x00d0c930
 extern "C" void RBTreeFind(void*, int*, int*);                     // 0x00e5c780
+void* __cdecl FUN_00920090();                                       // 0x00920090 object-factory singleton
 static const char kEastlAllocH[] =
     "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h";
 struct RBNode {
@@ -1189,6 +1190,35 @@ RBNode* Tree::CopyA(RBNode* pNode, RBNode* pParent)
         pPrev = pNodeNew;
     }
     return pNew;
+}
+
+// @ 0x0069e9e0
+bool SerCOMSerializer::onGetSPSerializable(ISerObject** out, uint32_t instanceID, uint32_t classID)
+{
+    *out = 0;
+    RBIter classIt = mI.mClassIDMap.find(classID);
+    if (classIt.mpNode != mI.mClassIDMap.end()) {
+        ClassNode* classNode = (ClassNode*)classIt.mpNode;
+        IDMap& instances = classNode->mValue.second.mInstanceIDMap;
+        RBIter idIt = instances.find(instanceID);
+        if (idIt.mpNode == instances.end()) {
+            void* factory = FUN_00920090();
+            *out = (ISerObject*)((void*(__thiscall*)(void*, unsigned, int, int, int))(*(void***)factory)[0x20 / 4])(factory, classID, 0x179c807, 0, 0);
+            if (!*out)
+                return false;
+            IDPair value(instanceID);
+            RBInsertResult r = instances.DoInsertValue(value, true_type());
+            ++classNode->mValue.second.mInstanceCount;
+            ++mI.mTotalSerializableCount;
+            ((IDNode*)r.mpNode)->mValue.second.mpSerializable.Assign(*out);
+            ((void(__thiscall*)(void*))(*(void***)*out)[0])(*out);
+            return true;
+        }
+        *out = ((IDNode*)idIt.mpNode)->mValue.second.mpSerializable.mp;
+        ((void(__thiscall*)(void*))(*(void***)*out)[0])(*out);
+        return true;
+    }
+    return false;
 }
 
 // @ 0x0069ec20

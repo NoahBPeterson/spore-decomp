@@ -179,6 +179,55 @@ public:
 };
 // ---- items of slice s01064990 end
 
+// ---- items of slice s01062ce0 begin (TODO(rewrite): local stubs, replace by canonical classes)
+struct UFCmd_s01062ce0 {  // defined in match/slices/s01062ce0/s01062ce0.cpp
+    int   type;     // +0x00
+    int   target;   // +0x04
+    float x;        // +0x08
+    float y;        // +0x0c
+    float z;        // +0x10
+    float t;        // +0x14
+
+    void  f01062e60(int);
+    void  f01062e70(int, const float*, float);
+    bool  f01062ea0(int*, float*, float*);
+    UFCmd_s01062ce0* f01062ee0();
+};
+struct Vec3_s01062ce0 { float x, y, z; };
+// ---- items of slice s01062ce0 end
+
+// @ 0x01062e60
+void UFCmd_s01062ce0::f01062e60(int v) { type = v; }
+
+// @ 0x01062e70
+void UFCmd_s01062ce0::f01062e70(int id, const float* p, float t)
+{
+    target = id;
+    *(Vec3_s01062ce0*)&x = *(const Vec3_s01062ce0*)p;
+    this->t = t;
+}
+
+// @ 0x01062ea0
+bool UFCmd_s01062ce0::f01062ea0(int* id, float* p, float* t)
+{
+    if (target != -1) {
+        *id = target;
+        *(Vec3_s01062ce0*)p = *(Vec3_s01062ce0*)&x;
+        *t = this->t;
+        target = -1;
+        return true;
+    }
+    return false;
+}
+
+// @ 0x01062ee0
+UFCmd_s01062ce0* UFCmd_s01062ce0::f01062ee0()
+{
+    type = 0;
+    target = -1;
+    return this;
+}
+
 // @ 0x01064000
 u8 __fastcall FUN_01064000(void* self, void* /*edx*/, s32 tag, void* arg2)
 {

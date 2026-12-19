@@ -22,6 +22,7 @@ namespace EA { namespace Trace { extern "C" void ZoneObject_delete(void*) throw(
 extern "C" long __cdecl _InterlockedExchangeAdd(volatile long*, long);
 extern "C" long __cdecl _InterlockedDecrement(volatile long*);
 extern "C" long __cdecl _InterlockedExchange(volatile long*, long);
+extern "C" char __cdecl IO_File_Remove_s008dcbf0(const wchar_t* path);  // 0x00931fd0
 extern char vtbl_ZoneObject_PFRecordRead[];   // 0x013effa8
 extern char vtbl_ZoneObject_PFRecordWrite[];  // 0x013effb8
 extern char vtbl_PFRecordRead_base[];         // 0x0140a2e0
@@ -70,7 +71,9 @@ struct PFRecordReadImpl {
 };
 
 struct PFRecordWriteOps : public EA::ResourceMan::PFRecordWrite {
+    void IStreamDestroy();                         // 0x008dcbf0
     bool IStreamAddRef();                          // 0x008dcc50
+    void DeleteTempFile();                         // 0x008dc740
 };
 
 struct PFRecordReadIstream {
@@ -250,6 +253,27 @@ int PFRecordReadIstream::Read(void* buf, int len)
         outer->mnPosition += n;
     }
     return n;
+}
+
+void PFRecordWriteOps::DeleteTempFile()
+{
+    EA::IO::FileStream* fs = &this->mStreamFile;
+    if (fs->GetAccessFlags() != 0) {
+        fs->Close();
+        wchar_t path[260];
+        fs->GetPath(path, 0x104);
+        IO_File_Remove_s008dcbf0(path);
+    }
+}
+
+// @ 0x008dcbf0
+void PFRecordWriteOps::IStreamDestroy()
+{
+    this->mnAccessFlags = 0;
+    this->mpPFParent = 0;
+    this->mbTriedToCreateFile = 0;
+    _InterlockedExchange(reinterpret_cast<volatile long*>(&this->mnOpenCount.mValue), 0);
+    this->DeleteTempFile();
 }
 
 // @ 0x008dcc50
