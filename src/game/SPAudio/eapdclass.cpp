@@ -534,21 +534,28 @@ void pd_vmess(t_pd* x, t_symbol s, const char* fmt, ...)
     int n = 0;
 
     va_start(ap, fmt);
+    const char* types = fmt;
     for (;;) {
-        int c = *fmt++;
-        if (c == 'f') {
+        bool done = false;
+        switch (*types++) {
+        case 'f':
             argv->a_w.w_float = (float)va_arg(ap, double);
             argv->a_type = A_FLOAT;
-        }
-        else if (c == 'i') {
+            break;
+        case 'i':
             argv->a_w.w_float = (float)va_arg(ap, int);
             argv->a_type = A_FLOAT;
-        }
-        else if (c == 's') {
-            argv->a_w.w_symbol = va_arg(ap, t_symbol);
+            break;
+        case 's': {
             argv->a_type = A_SYMBOL;
+            argv->a_w.w_symbol = va_arg(ap, t_symbol);
+            break;
         }
-        else
+        default:
+            done = true;
+            break;
+        }
+        if (done)
             break;
         n++;
         argv++;
