@@ -729,93 +729,6 @@ void cCurvePointVector::PushBackDefault()
 }
 
 // ---------------------------------------------------------------------------
-// @ 0x00c1f6d0
-// eastl-style vector<unsigned int>::insert(position, first, last) with the
-// "fixed buffer" rule: the outgoing block is only handed to delete[] when it is
-// not the vector's internal buffer.
-// ---------------------------------------------------------------------------
-void cUIntVector::insert(void* position, const uint* first, const uint* last, uint)
-{
-    if (first == last) {
-        return;
-    }
-
-    uint* pEnd = mpEnd;
-    const uint count = (uint)(last - first);
-
-    if (count <= (uint)(mpCapacity - pEnd)) {
-        // The run fits inside the existing block.
-        const uint after = (uint)(pEnd - (uint*)position);
-
-        if (after <= count) {
-            // The run reaches past the old end: the input tail moves into the
-            // free room, then the old tail slides up behind it.
-            FUN_00bc4030((uint*)first + after, (uint*)last, pEnd);
-            mpEnd = pEnd + (count - after);
-
-            memmove(mpEnd, position, (uint)((char*)pEnd - (char*)position));
-            mpEnd = mpEnd + after;
-
-            FUN_00c16090((uint*)first, (uint*)first + after,
-                         (uint*)position + after);
-        } else {
-            // The run fits entirely behind "position": shift the tail right
-            // by "count" elements and drop the run into the gap.
-            uint* pShift = pEnd - count;
-            memcpy(pEnd, pShift, (uint)((char*)pEnd - (char*)pShift));
-            mpEnd = pEnd + count;
-
-            memmove((uint*)((char*)pEnd - ((char*)pShift - (char*)position)),
-                    position, (uint)((char*)pShift - (char*)position));
-
-            FUN_00bc4030((uint*)first, (uint*)last, position);
-        }
-        return;
-    }
-
-    // Grow: allocate a fresh block, splice the three pieces in, then free the
-    // old block unless it is the in-place buffer.
-    const uint size = (uint)(pEnd - mpBegin);
-    uint newCapacity = size * 2;
-    if (size == 0) {
-        newCapacity = 1;
-    }
-    uint needed = size + count;
-    if (needed < newCapacity) {
-        needed = newCapacity;
-    }
-
-    uint* pNew = 0;
-    if (needed != 0) {
-        pNew = (uint*)operator_new_fun_00f473a0(
-            needed * 4, "Simulator", 0, 0,
-            "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\"
-            "UTFKernel\\EASTL\\include\\EASTL/allocator.h",
-            0xd1);
-    }
-
-    const uint headBytes = (uint)((char*)position - (char*)mpBegin);
-    memcpy(pNew, mpBegin, headBytes);
-    uint* pDst = (uint*)((char*)pNew + headBytes);
-
-    for (const uint* src = first; src != last; ++src) {
-        *pDst++ = *src;
-    }
-
-    const uint tailBytes = (uint)((char*)pEnd - (char*)position);
-    memcpy(pDst, position, tailBytes);
-    uint* pNewEnd = (uint*)((char*)pDst + tailBytes);
-
-    if (mpBegin != 0 && mpBegin != mpFixed) {
-        operator_delete_array(mpBegin);
-    }
-
-    mpEnd      = pNewEnd;
-    mpBegin    = pNew;
-    mpCapacity = (uint*)((char*)pNew + needed * 4);
-}
-
-// ---------------------------------------------------------------------------
 // @ 0x00c1f580
 // Bootstraps one of the creature's two pooled data blocks.  A fixed_pool is
 // built over the block's own 0x30-byte embedded buffer, the block's pool
@@ -1165,3 +1078,87 @@ void cCreaturePart::FUN_00c1ffb0(char enable)
     gVec168e81c.push_back(mAnchorD4);
     gVec168e81c.push_back(mAnchorE0);
 }
+
+// ---------------------------------------------------------------------------
+// 0x00c1f6d0: the same code as 0x00c1f6d0, for the type used here.
+// ---------------------------------------------------------------------------
+void __cdecl operator delete[](void* p) throw();                    // 0x00f47380
+void* __cdecl operator new[](unsigned nSize, const char* pName, int nFlags, unsigned nDebugFlags, const char* pFile, int nLine);   // 0x00f473a0
+extern "C" void* __cdecl memcpy(void* pDest, const void* pSource, unsigned n);
+extern const char kVectorFile[];                                     // 0x013ebb38
+extern const char kVectorName[];                                     // 0x013f09b4
+extern "C" __declspec(dllimport) void* __cdecl MoveMemoryImport(void* pDest, const void* pSource, unsigned n);                     // memmove
+namespace port_00c1f6d0 {
+struct Object;
+typedef Object* Item;
+static inline Item* UninitializedCopy(const Item* pFirst, const Item* pLast, Item* pDest)
+{
+    return (Item*)memcpy(pDest, pFirst, (unsigned)((const char*)pLast - (const char*)pFirst)) + (pLast - pFirst);
+}
+static inline Item* CopyBackward(const Item* pFirst, const Item* pLast, Item* pDestEnd)
+{
+    return (Item*)MoveMemoryImport(pDestEnd - (pLast - pFirst), pFirst, (unsigned)((const char*)pLast - (const char*)pFirst));
+}
+typedef Object* const* Source;
+Item* __cdecl CopyItems(Source pFirst, Source pLast, Item* pDest);      // 0x00bc4030
+Item* __cdecl CopyItemsBackward(Source pFirst, Source pLast, Item* pDestEnd);                                   // 0x00c16090
+static inline Item* CopyNewItems(Source pFirst, Source pLast, Item* pDest)
+{
+    while (pFirst != pLast)
+        *pDest++ = *pFirst++;
+    return pDest;
+}
+struct ForwardTag {};
+// eastl::fixed_vector<Item>
+struct ItemVector {
+    Item* mpBegin;
+    Item* mpEnd;
+    Item* mpCapacity;
+    int mnAllocator;
+    Item* mpPoolBegin;              // +0x10
+    static Item* DoAllocate(unsigned n) { return n ? (Item*)operator new[](n * sizeof(Item), kVectorName, 0, 0, kVectorFile, 0xd1) : 0; }
+    void DoFree(Item* p) { if (p && p != mpPoolBegin) operator delete[](p); }
+    static unsigned GetNewCapacity(unsigned n) { return n > 0 ? 2 * n : 1; }
+    void DoInsertFromIterator(Item* position, Source first, Source last, ForwardTag tag);
+};
+
+// @ 0x00c1f6d0
+void ItemVector::DoInsertFromIterator(Item* position, Source first, Source last, ForwardTag)
+{
+    if (first != last) {
+        const unsigned n = (unsigned)(last - first);
+        if (n <= (unsigned)(mpCapacity - mpEnd)) {
+            const unsigned nExtra = (unsigned)(mpEnd - position);
+            Item* const pEnd = mpEnd;
+            if (n < nExtra) {
+                UninitializedCopy(mpEnd - n, mpEnd, mpEnd);
+                mpEnd += n;
+                CopyBackward(position, pEnd - n, pEnd);
+                CopyItems(first, last, position);
+            }
+            else {
+                Source middle = first;
+                middle += nExtra;
+                CopyItems(middle, last, mpEnd);
+                mpEnd += n - nExtra;
+                UninitializedCopy(position, pEnd, mpEnd);
+                mpEnd += nExtra;
+                CopyItemsBackward(first, middle, position + nExtra);
+            }
+        }
+        else {
+            const unsigned nOldSize = (unsigned)(mpEnd - mpBegin);
+            const unsigned nGrowSize = GetNewCapacity(nOldSize);
+            const unsigned nNewSize = nGrowSize > (nOldSize + n) ? nGrowSize : (nOldSize + n);
+            Item* const pNewData = DoAllocate(nNewSize);
+            Item* pNewEnd = UninitializedCopy(mpBegin, position, pNewData);
+            pNewEnd = CopyNewItems(first, last, pNewEnd);
+            pNewEnd = UninitializedCopy(position, mpEnd, pNewEnd);
+            DoFree(mpBegin);
+            mpBegin = pNewData;
+            mpEnd = pNewEnd;
+            mpCapacity = pNewData + nNewSize;
+        }
+    }
+}
+}  // namespace port_00c1f6d0
