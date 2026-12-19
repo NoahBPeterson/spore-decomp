@@ -497,54 +497,60 @@ commit:
     return found;
 }
 
+// A three-word resource key, and typed views of the two action tables and of the object that updates them.
+struct ActionKey { uint32_t m_instance, m_type, m_group; };
+struct ActionListRow                        // 0x27e8 bytes
+{
+    uint32_t  m_id;
+    uint32_t  m_04;
+    ActionKey m_key;                        // +0x08
+    char      m_pad14[0x1c];
+    ActionKey m_second;                     // +0x30
+    char      m_pad3c[0x1c];
+    ActionKey m_third;                      // +0x58
+    char      m_pad64[0x27e8 - 0x64];
+};
+struct ActionEntryRow { ActionKey m_key; char m_pad0c[0x2c]; };     // 0x38 bytes
+struct ActionKeyUser
+{
+    bool Resolve(ActionKey* key);           // 0x00f3c330
+    bool Apply(ActionKey key);              // 0x00f43bf0
+};
+
 // @ 0x00f43f20
 bool W::RefreshActions()
 {
-    char dirty = 0;
-    World* w = mpWorld;
-    ActionList* it = (ActionList*)w->mListsBegin;
-    ActionList* end = (ActionList*)w->mListsEnd;
-    if (it != end) {
-        do {
-            if (((char(__thiscall*)(void*, void*))FUN_00f3c330)(this, &it->mKey08)) {
-                ((char(__thiscall*)(void*, int, int, int))FUN_00f43bf0)(
-                    this, (int)it->mKey08, (int)it->mKey0C, (int)it->mKey10);
-                dirty = 1;
-            }
-            if (it->mTri30 != 0 && ((char(__thiscall*)(void*, void*))FUN_00f3c330)(this, &it->mTri30)) {
-                ((char(__thiscall*)(void*, int, int, int))FUN_00f43bf0)(
-                    this, (int)it->mTri30, (int)it->mTri34, (int)it->mTri38);
-                dirty = 1;
-            }
-            if (it->mTri58 != 0 && ((char(__thiscall*)(void*, void*))FUN_00f3c330)(this, &it->mTri58)) {
-                ((char(__thiscall*)(void*, int, int, int))FUN_00f43bf0)(
-                    this, (int)it->mTri58, (int)it->mTri5C, (int)it->mTri60);
-                dirty = 1;
-            }
-            it = (ActionList*)((char*)it + 0x27e8);
-        } while (it != end);
-    }
-
-    ActionEntry* e = (ActionEntry*)w->mActionsBegin;
-    ActionEntry* eEnd = (ActionEntry*)w->mActionsEnd;
-    for (; e != eEnd; e = (ActionEntry*)((char*)e + 0x38)) {
-        if (((char(__thiscall*)(void*, void*))FUN_00f3c330)(this, e)) {
-            e->mField04 = 0x2b978c46;
-            ((char(__thiscall*)(void*, int, int, int))FUN_00f43bf0)(
-                this, (int)e->mField00, (int)e->mField04, (int)e->mField08);
-            dirty = 1;
+    ActionKeyUser* const user = (ActionKeyUser*)this;
+    bool changed = false;
+    for (ActionListRow* row = (ActionListRow*)mpWorld->mListsBegin, *const end = (ActionListRow*)mpWorld->mListsEnd; row != end; ++row) {
+        ActionKey* const second = &row->m_second;
+        ActionKey* const third = &row->m_third;
+        if (user->Resolve(&row->m_key)) {
+            user->Apply(row->m_key);
+            changed = true;
+        }
+        if (second->m_instance != 0 && user->Resolve(second)) {
+            user->Apply(*second);
+            changed = true;
+        }
+        if (third->m_instance != 0 && user->Resolve(third)) {
+            user->Apply(*third);
+            changed = true;
         }
     }
-
-    World* mgr = mpWorld;
-    int* sel = &mgr->mSelKey0;
-    if (((char(__thiscall*)(void*, void*))FUN_00f3c330)(this, sel)) {
-        mgr->mSelKey1 = 0x2b978c46;
-        ((char(__thiscall*)(void*, int, int, int))FUN_00f43bf0)(
-            this, mgr->mSelKey0, mgr->mSelKey1, mgr->mSelKey2);
-        return 1;
+    for (ActionEntryRow* entry = (ActionEntryRow*)mpWorld->mActionsBegin, *const end = (ActionEntryRow*)mpWorld->mActionsEnd; entry != end; ++entry) {
+        if (user->Resolve(&entry->m_key)) {
+            entry->m_key.m_type = 0x2b978c46;
+            user->Apply(entry->m_key);
+            changed = true;
+        }
     }
-    return dirty;
+    if (user->Resolve(&(*(ActionKey*)&mpWorld->mSelKey0))) {
+        (*(ActionKey*)&mpWorld->mSelKey0).m_type = 0x2b978c46;
+        user->Apply((*(ActionKey*)&mpWorld->mSelKey0));
+        return true;
+    }
+    return changed;
 }
 
 // @ 0x00f440b0
