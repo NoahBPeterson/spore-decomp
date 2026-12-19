@@ -10,3 +10,4 @@
 ../src/game/UTFSpore_Win32/EACRT.cpp  ?UInt64ToStrAuto@@YAPAD_JPADH@Z  0092cff0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/EACRT.cpp  _UInt64ToStrW  0092d060  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/EACRT.cpp  ?StrIStr@@YAPAEPAE0@Z  0092cc00  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/EACRT.cpp  ?StrIStrW@@YAPAFPAF0@Z  0092cc90  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
