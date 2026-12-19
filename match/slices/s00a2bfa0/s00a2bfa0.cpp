@@ -196,39 +196,6 @@ void Sys::Update()
 }
 
 // ---------------------------------------------------------------------------
-// @ 0x00a2c450
-// ---------------------------------------------------------------------------
-bool Sys::GetAudioA(u32 key, u32 param)
-{
-    void* iter[2];
-    audioTable.find(iter, &key);
-    void* val = 0;
-    if (iter[0] != audioTable.buckets[audioTable.count]) {
-        val = *(void**)((char*)iter[0] + 4);
-        if (val) ((void(__thiscall*)(void*))VFN(val, 0))(val);
-    } else {
-        void* mem = eaNew(0x1874, "Audio", 0, 0, 0, 0);
-        void* nw = mem ? ((CtorT*)mem)->ctor(key) : 0;
-        if (nw) {
-            ((void(__thiscall*)(void*))VFN(nw, 0))(nw);
-            val = nw;
-        }
-        ((void(__thiscall*)(void*))VFN(val, 0x20))(val);
-        void** slot = (void**)audioTable.GetOrInsert(&key);
-        void* old = *slot;
-        if (val != old) {
-            ((void(__thiscall*)(void*))VFN(val, 0))(val);
-            *slot = val;
-            if (old) ((void(__thiscall*)(void*))VFN(old, 4))(old);
-        }
-        ((void(__thiscall*)(void*, void*))VFN(this, 0x16c))(this, val);
-    }
-    u8 r = ((u8(__thiscall*)(void*, u32))VFN(val, 0x28))(val, param);
-    ((void(__thiscall*)(void*))VFN(val, 4))(val);
-    return r != 0;
-}
-
-// ---------------------------------------------------------------------------
 // 0x00a2c590: the same code as 0x00a2c590, for the type used here.
 // ---------------------------------------------------------------------------
 inline void* operator new(unsigned int, void* p) { return p; }
@@ -424,3 +391,202 @@ bool System::AddGroup(unsigned nId)
     return true;
 }
 }  // namespace port_00a2c590
+
+// ---------------------------------------------------------------------------
+// 0x00a2c450: the same code as 0x00a2c450, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00a2c450 {
+struct Object {
+    virtual int AddRef() = 0;
+    virtual int Release() = 0;
+    virtual void Slot02() = 0;
+    virtual void Slot03() = 0;
+    virtual void Slot04() = 0;
+    virtual void Slot05() = 0;
+    virtual void Slot06() = 0;
+    virtual void Slot07() = 0;
+    virtual int Init() = 0;                                         // +0x20
+    virtual void Slot09() = 0;
+    virtual bool Handle(void* pMessage) = 0;                        // +0x28
+};
+struct Group : Object {
+    int mnData04[0x61c];
+    Group(unsigned nId);                                            // 0x00a145c0
+    int AddRef();
+    int Release();
+    void Slot02();
+    void Slot03();
+    void Slot04();
+    void Slot05();
+    void Slot06();
+    void Slot07();
+    int Init();
+    void Slot09();
+    bool Handle(void* pMessage);
+    static void* operator new(unsigned n, const char* pName, int nFlags, unsigned nDebugFlags, const char* pFile, int nLine);                // 0x00f473a0
+    static void operator delete(void* p, const char* pName, int nFlags, unsigned nDebugFlags, const char* pFile, int nLine);
+};
+struct GroupRef {
+    Object* mpObject;
+    GroupRef() : mpObject(0) {}
+    GroupRef(Object* p) : mpObject(p) { if (mpObject) mpObject->AddRef(); }
+    ~GroupRef() { if (mpObject) mpObject->Release(); }
+    GroupRef& operator=(Object* p)
+    {
+        Object* const pOld = mpObject;
+        if (p != pOld) {
+            if (p)
+                p->AddRef();
+            mpObject = p;
+            if (pOld)
+                pOld->Release();
+        }
+        return *this;
+    }
+    Object* operator->() const { return mpObject; }
+};
+struct Node {
+    unsigned  first;
+    Object*  second;                    // +0x04
+    Node* mpNext;
+};
+struct Iterator {
+    Node*  mpNode;
+    Node** mpBucket;
+    Iterator() {}
+    explicit Iterator(Node** pBucket) : mpNode(*pBucket), mpBucket(pBucket) {}
+    Iterator(Node* pNode, Node** pBucket) : mpNode(pNode), mpBucket(pBucket) {}
+    Node* operator->() const { return mpNode; }
+};
+static inline bool operator==(const Iterator& a, const Iterator& b) { return a.mpNode == b.mpNode; }
+static inline bool operator!=(const Iterator& a, const Iterator& b) { return a.mpNode != b.mpNode; }
+// eastl::hash_map
+struct HashMap {
+    int    mnHash;
+    Node** mpBucketArray;           // +0x04
+    int    mnBucketCount;           // +0x08
+    __declspec(noinline) Iterator find(const unsigned& key)                 // 0x00645ed0
+    {
+        const unsigned n = (unsigned)key % (unsigned)mnBucketCount;
+        Node* pNode = mpBucketArray[n];
+        while (pNode && !(pNode->first == key))
+            pNode = pNode->mpNext;
+        return pNode ? Iterator(pNode, mpBucketArray + n) : Iterator(mpBucketArray[mnBucketCount], mpBucketArray + mnBucketCount);
+    }
+    Iterator end() { return Iterator(mpBucketArray + mnBucketCount); }
+    GroupRef& operator[](const unsigned& key);                      // 0x00a2a150
+};
+struct System {
+    virtual void Slot00() = 0;
+    virtual void Slot01() = 0;
+    virtual void Slot02() = 0;
+    virtual void Slot03() = 0;
+    virtual void Slot04() = 0;
+    virtual void Slot05() = 0;
+    virtual void Slot06() = 0;
+    virtual void Slot07() = 0;
+    virtual void Slot08() = 0;
+    virtual void Slot09() = 0;
+    virtual void Slot0a() = 0;
+    virtual void Slot0b() = 0;
+    virtual void Slot0c() = 0;
+    virtual void Slot0d() = 0;
+    virtual void Slot0e() = 0;
+    virtual void Slot0f() = 0;
+    virtual void Slot10() = 0;
+    virtual void Slot11() = 0;
+    virtual void Slot12() = 0;
+    virtual void Slot13() = 0;
+    virtual void Slot14() = 0;
+    virtual void Slot15() = 0;
+    virtual void Slot16() = 0;
+    virtual void Slot17() = 0;
+    virtual void Slot18() = 0;
+    virtual void Slot19() = 0;
+    virtual void Slot1a() = 0;
+    virtual void Slot1b() = 0;
+    virtual void Slot1c() = 0;
+    virtual void Slot1d() = 0;
+    virtual void Slot1e() = 0;
+    virtual void Slot1f() = 0;
+    virtual void Slot20() = 0;
+    virtual void Slot21() = 0;
+    virtual void Slot22() = 0;
+    virtual void Slot23() = 0;
+    virtual void Slot24() = 0;
+    virtual void Slot25() = 0;
+    virtual void Slot26() = 0;
+    virtual void Slot27() = 0;
+    virtual void Slot28() = 0;
+    virtual void Slot29() = 0;
+    virtual void Slot2a() = 0;
+    virtual void Slot2b() = 0;
+    virtual void Slot2c() = 0;
+    virtual void Slot2d() = 0;
+    virtual void Slot2e() = 0;
+    virtual void Slot2f() = 0;
+    virtual void Slot30() = 0;
+    virtual void Slot31() = 0;
+    virtual void Slot32() = 0;
+    virtual void Slot33() = 0;
+    virtual void Slot34() = 0;
+    virtual void Slot35() = 0;
+    virtual void Slot36() = 0;
+    virtual void Slot37() = 0;
+    virtual void Slot38() = 0;
+    virtual void Slot39() = 0;
+    virtual void Slot3a() = 0;
+    virtual void Slot3b() = 0;
+    virtual void Slot3c() = 0;
+    virtual void Slot3d() = 0;
+    virtual void Slot3e() = 0;
+    virtual void Slot3f() = 0;
+    virtual void Slot40() = 0;
+    virtual void Slot41() = 0;
+    virtual void Slot42() = 0;
+    virtual void Slot43() = 0;
+    virtual void Slot44() = 0;
+    virtual void Slot45() = 0;
+    virtual void Slot46() = 0;
+    virtual void Slot47() = 0;
+    virtual void Slot48() = 0;
+    virtual void Slot49() = 0;
+    virtual void Slot4a() = 0;
+    virtual void Slot4b() = 0;
+    virtual void Slot4c() = 0;
+    virtual void Slot4d() = 0;
+    virtual void Slot4e() = 0;
+    virtual void Slot4f() = 0;
+    virtual void Slot50() = 0;
+    virtual void Slot51() = 0;
+    virtual void Slot52() = 0;
+    virtual void Slot53() = 0;
+    virtual void Slot54() = 0;
+    virtual void Slot55() = 0;
+    virtual void Slot56() = 0;
+    virtual void Slot57() = 0;
+    virtual void Slot58() = 0;
+    virtual void Slot59() = 0;
+    virtual void Slot5a() = 0;
+    virtual void OnGroupAdded(Object* pGroup) = 0;                  // +0x16c
+    char    mnData04[0x119bb4];
+    HashMap mGroups;                // +0x119bb8
+    bool SendToGroup(unsigned nId, void* pMessage);
+};
+
+// @ 0x00a2c450
+bool System::SendToGroup(unsigned nId, void* pMessage)
+{
+    GroupRef group;
+    const Iterator it = mGroups.find(nId);
+    if (it == mGroups.end()) {
+        group = new ("EA::Audio::Group", 0, 0, 0, 0) Group(nId);
+        group->Init();
+        mGroups[nId] = group.mpObject;
+        OnGroupAdded(group.mpObject);
+    }
+    else
+        group = it->second;
+    return group->Handle(pMessage);
+}
+}  // namespace port_00a2c450
