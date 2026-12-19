@@ -80,7 +80,7 @@ using namespace rw::graphics;
 
 // reconstructed classes carrying the __thiscall member functions
 struct VD  { void* FUN_011f3160(void* dst); };
-struct VBi { u32  FUN_011f3620(u8, u32, u32); void FUN_011f38f0(int, u32); };
+struct VBi { u32  FUN_011f3620(u32, u32, u32); void FUN_011f38f0(int, u32); };
 struct VPi { bool FUN_011f3d40(u32, u32); };
 
 namespace rw { namespace graphics {
@@ -357,32 +357,39 @@ void __fastcall FUN_011f3580(int par)
 }
 
 
+// A vertex buffer in an arena: its declaration, the device buffer and how it was made.
+struct VertexBufferData
+{
+  u32            mDescriptor;    // +0x00
+  int            mBuffer;        // +0x04
+  int            mBase;          // +0x08
+  u32            mCount;         // +0x0c
+  u32            mFlags;         // +0x10
+  u8             mStride;        // +0x14
+  u8             mLockType;      // +0x15
+  u16            mLockCount;     // +0x16
+  u32            mSource;        // +0x18
+};
+
 // ===================================================================================
 //  FUN_011f3620 @ 0x011f3620 -- rw::graphics::VertexBuffer::Lock (ECX = vb)
 // @ 0x011f3620
 // ===================================================================================
-u32 VBi::FUN_011f3620(u8 param_2, u32 param_3, u32 param_4)
+u32 VBi::FUN_011f3620(u32 lockFlags, u32 offset, u32 size)
 {
+  VertexBufferData* const p = (VertexBufferData*)this;
   u32 flags = 0;
-  u32 local_4 = 0;
-
-  if ((param_2 & 2) == 0 && (*(u32*)((char*)this + 0x10) & 8) == 0)
+  u32 data = 0;
+  if (0 == (lockFlags & 2) && 0 == (p->mFlags & 8))
     flags = 0x10;
-  if ((param_2 & 4) == 0) {
-    if ((param_2 & 8) != 0)
-      flags |= 0x1000;
-  } else {
+  if ((lockFlags & 4) != 0)
     flags |= 0x2000;
-  }
-
-  void* vb = *(void**)((char*)this + 4);
-  int hr = (*(int(__stdcall**)(void*, u32, u32, u32*, u32))(*(u32*)vb + 0x2c))
-               (vb, param_3, param_4, &local_4, flags);
-  if (hr < 0)
+  else if ((lockFlags & 8) != 0)
+    flags |= 0x1000;
+  if ((*(int(__stdcall**)(void*, u32, u32, u32*, u32))(*(u32*)p->mBuffer + 0x2c))((void*)p->mBuffer, offset, size, &data, flags) < 0)
     return 0;
-
-  *(u8*)((char*)this + 0x15) |= param_2 & 3;
-  return local_4;
+  p->mLockType |= lockFlags & 3;
+  return data;
 }
 
 
@@ -403,20 +410,6 @@ VertexBuffer* VertexBuffer::Unlock()
 
 // ===================================================================================
 //  FUN_011f36d0 @ 0x011f36d0 -- create a dynamic/static D3D vertex buffer wrapper
-// A vertex buffer in an arena: its declaration, the device buffer and how it was made.
-struct VertexBufferData
-{
-  u32            mDescriptor;    // +0x00
-  int            mBuffer;        // +0x04
-  int            mBase;          // +0x08
-  u32            mCount;         // +0x0c
-  u32            mFlags;         // +0x10
-  u8             mStride;        // +0x14
-  u8             mLockType;      // +0x15
-  u16            mLockCount;     // +0x16
-  u32            mSource;        // +0x18
-};
-
 // 1 when the flags rule out device memory, or ask for stream offsets the device does not have.
 __forceinline int NeedsSystemMemory(u32 flags)
 {
