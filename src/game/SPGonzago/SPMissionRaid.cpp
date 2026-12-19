@@ -301,6 +301,7 @@ public:
     virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
     virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c();
     virtual void v40();                    // vtable slot 0x40
+    Vec3* FUN_00c75770();
 };
 class ISpaceTuningVt {
 public:
@@ -1433,30 +1434,34 @@ bool cPlanetMission::Read(void* pData)
 void cPlanetMission::UpdateFromPlanet()
 {
     ((cSPMission_s00c4_5860*)this)->PostLoad();
-    int nTarget = mTargetId;
-    Vec3* pPosition;
+    struct PlanetState {
+        uint8_t pad000[0x200];
+        Vec3 position;
+        uint8_t pad20c[0x24];
+        int targetId;
+    };
+    PlanetState* state = (PlanetState*)this;
+    int nTarget = state->targetId;
     if (nTarget == -1) {
         cTerrainEditor* pEditor = NounManager();
         ((ITerrainSphere*)((SP::cTerrainEditor*)pEditor)->GetCurrentTerrainSphere())->v40();
         pEditor = NounManager();
-        pPosition = (Vec3*)((SP::cTerrainEditor*)pEditor)->GetCurrentTerrainSphere();
+        state->position = *((ITerrainSphere*)((SP::cTerrainEditor*)pEditor)->GetCurrentTerrainSphere())->FUN_00c75770();
     } else {
         cCivData* pEmpire = GetPlanetHandle((uint32_t)nTarget)->GetEmpire();
-        if (pEmpire == 0)
-            return;
-        pPosition = pEmpire->GetCities();
+        if (pEmpire)
+            state->position = *pEmpire->GetCities();
     }
 
-    *(Vec3*)((uint8_t*)this + 0x200) = *pPosition;
 
     void* pTuning = GetSpaceTuning();
-    if (!((ISpaceTuningVt*)pTuning)->Serialize((void*)((uint8_t*)this + 0x200))) {
+    if (!((ISpaceTuningVt*)pTuning)->Serialize(&state->position)) {
         ISpaceUIManager* pUI = GetSpaceUIManager();
         cUIEvent event;
         event.m00 = 0;
         event.m04 = 0;
         event.m06 = 1;
-        pUI->PostUpdate((void*)((uint8_t*)this + 0x200), &event);
+        pUI->PostUpdate(&state->position, &event);
     }
 }
 

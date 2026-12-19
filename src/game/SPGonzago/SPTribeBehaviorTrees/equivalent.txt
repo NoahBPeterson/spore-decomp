@@ -1,4 +1,5 @@
 # source  symbol  va  flags   (proved equivalent, not byte-exact: tools/contrib/prove.py)
 ../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?FUN_00da6f60@@YAMPAUcSPCreatureCitizen@@@Z  00da6f60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?FUN_00dac580@C580@@QAEXXZ  00dac580  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?FUN_00db2f10@@YADPAXIIIIPAUTaskCtx@@@Z  00db2f10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?Assign@cHealOther@@QAEPAU1@PBU1@@Z  00dba580  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

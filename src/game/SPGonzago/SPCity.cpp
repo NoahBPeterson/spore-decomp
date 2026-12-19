@@ -845,7 +845,9 @@ struct cCityObject {
     cCityObjectVtbl* mpVtbl;                                // +0x000
     char           mPad004[0x30];                           // +0x004 .. +0x033
     cHallObject    mObject34;                               // +0x034
-    char           mPad038[0xe8];                           // +0x038 .. +0x11f
+    char           mPad038[0x38];
+    cSpatialObject mSpatial70;                              // +0x070
+    char           mPad074[0xac];
     cSpatialObject mSpatial120;                             // +0x120
     char           mPad124[0x165];                          // +0x124 .. +0x288
     uint8_t        mbFlag289;                               // +0x289
@@ -6070,17 +6072,17 @@ void cCity_s00bd_91e0::SetField51C(const cVec<Vector3>* pPositions)
 // @ 0x00bd9660
 bool cCity_s00bd_91e0::SetDecoration(cCityObject* pObject)
 {
-    cLayoutSlot* pSlot = mDecorationsLayout.FindSlotAt(pObject->mSpatial120.GetPosition());
+    cLayoutSlot* pSlot = mDecorationsLayout.FindSlotAt(pObject->mSpatial70.GetPosition());
     if (pSlot) {
         pSlot->Reserve((cGameData*)pObject);
-        pObject->mSpatial120.SetPosition(&pSlot->mPosition);
+        pObject->mSpatial70.SetPosition(&pSlot->mPosition);
         Quaternion orientation;
-        PlanetModel()->BuildSurfaceOrientation(&orientation, &pSlot->mPosition);
-        pObject->mSpatial120.SetOrientation(&orientation);
+        pObject->mSpatial70.SetOrientation(
+            PlanetModel()->BuildSurfaceOrientation(&orientation, &pSlot->mPosition));
         return true;
     }
-    pObject->mSpatial120.SetPosition(mpCityHall->mObject34.GetPosition());
-    pObject->mSpatial120.SetOrientation(mpCityHall->mObject34.GetOrientation());
+    pObject->mSpatial70.SetPosition(mpCityHall->mObject34.GetPosition());
+    pObject->mSpatial70.SetOrientation(mpCityHall->mObject34.GetOrientation());
     return false;
 }
 

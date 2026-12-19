@@ -1471,9 +1471,8 @@ cKey3* cPlanetModel_s00b8_d190::FUN_00b8dd60(cKey3* out)
     if (mField1A4 != 0) {
         int32_t found = ((cKeyService*)PlanetGenerator())->v1(&mField1A4);
         if (found == 0) {
-            mField1A4 = 0;
-            mField1A8 = 0;
-            mField1AC = 0;
+            cKey3 empty;
+            *(cKey3*)&mField1A4 = empty;
             ((cStarObject*)SP::StarManager())->FUN_00ba6660(this);
             found = ((cKeyService*)PlanetGenerator())->v1(&mField1A4);
             if (found == 0) {

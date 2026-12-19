@@ -148,7 +148,7 @@ struct Variant {
   int mField[6];
 
   Variant* CopyFrom(const int* src);
-  void AssignFrom(const int* src);
+  Variant* AssignFrom(const int* src);
 };
 struct RecordArray {
   uint32_t* mpData;           // +0x00
@@ -1798,7 +1798,7 @@ Variant* Variant::CopyFrom(const int* src)
 }
 
 // @ 0x00d66120
-void Variant::AssignFrom(const int* src)
+Variant* Variant::AssignFrom(const int* src)
 {
   if ((((uint32_t)src[0] >> 31) & 1) == 0) {
     if ((((uint32_t)mField[0] >> 31) & 1) != 0) {
@@ -1810,7 +1810,7 @@ void Variant::AssignFrom(const int* src)
         d[3] = src[4];
         d[4] = src[5];
         mField[0] = src[0];
-        return;
+        return this;
       }
     } else {
       mField[1] = src[1];
@@ -1821,6 +1821,7 @@ void Variant::AssignFrom(const int* src)
     }
   }
   mField[0] = src[0];
+  return this;
 }
 
 // @ 0x00d661a0

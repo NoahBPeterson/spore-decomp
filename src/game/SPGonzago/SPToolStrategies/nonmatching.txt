@@ -1,7 +1,6 @@
 # va  diff-bytes  reason
 01058950 - other: lifted by a tool (vs2005-cpp il2c_lift), not read against the original yet, and not counted as equivalent; flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /GS-
 0105b350 556 complete; all four key blocks and their calls are present with the retail push order (including the dropped RandomDirection3 result and the 16-byte CreatePanicBubble argument cleanup); only block scheduling, message-object store order and extra spills differ (flags /O2 /arch:SSE /fp:fast)
-010531b0 133 (/O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-) scan event log post; six event-log calls are modelled through unresolved services, changing the register shuffle; equiv UNSUPPORTED (unresolved EventLog methods) flags: /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-
 01053980 112 (/O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-) use-location validity; space-game inventory, item direction and event-log calls are unresolved so the target/range checks collapse; equiv UNSUPPORTED (unresolved accessors) flags: /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-
 01053e00 168 (/O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-) beam update; the projectile target query and position accessors are unresolved; equiv UNSUPPORTED (unresolved position accessors) flags: /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-
 01053f20 99 (/O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-) AoE area update; the area/target position accessors are unresolved; equiv UNSUPPORTED (unresolved position accessors) flags: /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-
