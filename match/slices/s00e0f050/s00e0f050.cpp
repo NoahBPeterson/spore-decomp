@@ -217,12 +217,6 @@ bool __thiscall cSPUIMinimapWin::RemoveAllIcons()
     return ok;
 }
 
-// @ 0xe0fb90 cSPUIMinimapWin::FUN_00e0fb90
-void __thiscall cSPUIMinimapWin::FUN_00e0fb90(uint32_t mask)
-{
-    (void)mask;
-}
-
 // @ 0xe0fc90 cSPUIMinimapWin::CRG_Minimap
 void __thiscall cSPUIMinimapWin::CRG_Minimap()
 {
@@ -232,3 +226,148 @@ void __thiscall cSPUIMinimapWin::CRG_Minimap()
 void __thiscall cSPUIMinimapWin::FUN_00e0ff80()
 {
 }
+
+// ---------------------------------------------------------------------------
+// 0x00e0fb90: the same code as 0x00e0fb90, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00e0fb90 {
+void __cdecl operator delete[](void* p) throw();                    // 0x00f47380
+struct IWindow {
+    virtual void v00();
+    virtual void v04();
+    virtual void v08();
+    virtual void v0c();
+    virtual void v10();
+    virtual void v14();
+    virtual void v18();
+    virtual void v1c();
+    virtual void v20();
+    virtual void v24();
+    virtual void v28();
+    virtual void v2c();
+    virtual void v30();
+    virtual void v34();
+    virtual void v38();
+    virtual void v3c();
+    virtual void v40();
+    virtual void v44();
+    virtual void v48();
+    virtual void v4c();
+    virtual void v50();
+    virtual void v54();
+    virtual void v58();
+    virtual void v5c();
+    virtual void v60();
+    virtual void v64();
+    virtual void v68();
+    virtual void v6c();
+    virtual void v70();
+    virtual void v74();
+    virtual void v78();
+    virtual void v7c();
+    virtual void v80();
+    virtual void v84();
+    virtual void v88();
+    virtual void v8c();
+    virtual void v90();
+    virtual void v94();
+    virtual void v98();
+    virtual void v9c();
+    virtual void va0();
+    virtual void va4();
+    virtual void va8();
+    virtual void vac();
+    virtual void vb0();
+    virtual void vb4();
+    virtual void vb8();
+    virtual void vbc();
+    virtual void vc0();
+    virtual void vc4();
+    virtual void vc8();
+    virtual void vcc();
+    virtual void vd0();
+    virtual void vd4();
+    virtual void vd8();
+    virtual void vdc();
+    virtual void RemoveWindow(IWindow* pWindow);                    // +0xe0
+    virtual void ve4();
+    virtual void ve8();
+    virtual void vec();
+    virtual IWindow* FindWindowByID(int nID, bool bRecursive);      // +0xf0
+};
+struct Object { virtual int AddRef(); virtual int Release(); };
+struct ObjectPtr {
+    Object* mpObject;
+    ~ObjectPtr() { if (mpObject) mpObject->Release(); }
+};
+struct Item {
+    int       mnData0[4];
+    unsigned  mnFlags;              // +0x10
+    ObjectPtr mpObject;             // +0x14
+};
+struct Pair { int first; Item second; };
+struct Node {
+    Node* mpNodeRight;
+    Node* mpNodeLeft;
+    Node* mpNodeParent;
+    char  mColor;
+};
+struct ValueNode : Node { Pair mValue; };                           // +0x10
+Node* __cdecl RBTreeIncrement(const Node* pNode);                   // 0x00921580
+void __cdecl RBTreeErase(Node* pNode, Node* pNodeAnchor);           // 0x00921880
+struct Iterator {
+    Node* mpNode;
+    Iterator(Node* p) : mpNode(p) {}
+    Pair* operator->() const { return &((ValueNode*)mpNode)->mValue; }
+    Iterator& operator++() { mpNode = RBTreeIncrement(mpNode); return *this; }
+    bool operator!=(const Iterator& x) const { return mpNode != x.mpNode; }
+};
+// eastl::map<int, Item>
+struct ItemMap {
+    int      mCompare;
+    Node     mAnchor;               // +0x04
+    unsigned mnSize;                // +0x14
+    Iterator begin() { return Iterator(mAnchor.mpNodeLeft); }
+    Iterator end() { return Iterator(&mAnchor); }
+    Iterator erase(Iterator position)
+    {
+        Iterator itNext(position);
+        --mnSize;
+        ++itNext;
+        RBTreeErase(position.mpNode, &mAnchor);
+        ValueNode* const pNode = (ValueNode*)position.mpNode;
+        pNode->mValue.~Pair();
+        operator delete[](pNode);
+        return itNext;
+    }
+};
+struct Panel {
+    virtual void v00();
+};
+struct Minimap : Panel, IWindow {
+    char    mData8[0x314];
+    ItemMap mItems;                 // +0x31c
+        void RemoveItems(unsigned nFlags);
+};
+
+// @ 0x00e0fb90
+void Minimap::RemoveItems(unsigned nFlags)
+{
+    Iterator it = mItems.begin();
+    while (it != mItems.end()) {
+        const int nID = it->first;
+        if (it->second.mnFlags & nFlags) {
+            if (IWindow* const pWindow = FindWindowByID(nID, false))
+                RemoveWindow(pWindow);
+            it = mItems.erase(it);
+            if (IWindow* const pWindow = FindWindowByID(nID + 1, false))
+                RemoveWindow(pWindow);
+            if (IWindow* const pWindow = FindWindowByID(nID + 3, false))
+                RemoveWindow(pWindow);
+        }
+        else {
+            ++it;
+        }
+    }
+}
+}  // namespace port_00e0fb90
