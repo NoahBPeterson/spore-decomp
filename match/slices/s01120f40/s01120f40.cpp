@@ -330,19 +330,49 @@ void hkConvexPenetrationUtil::init(hkConvexShape* shapeA, hkConvexShape* shapeB,
 // @ 0x01120fb0
 void hkConvexPenetrationUtil::getPointForSimplex(const hkVector4& dir, hkWingedEdgeVertex& out)
 {
-	m_shape0->getSupportingVertex(dir, &out.m_a);         // shape0->slot 0x24
+	hkVector4& pointA = out.m_a;
+	m_shape0->getSupportingVertex(dir, &pointA);
 
-	hkVector4 nd;
-	nd.x = -(dir.x * m_xf.m_col0.x + dir.z * m_xf.m_col2.x + dir.y * m_xf.m_col1.x);
-	nd.y = -(dir.x * m_xf.m_col0.y + dir.z * m_xf.m_col2.y + dir.y * m_xf.m_col1.y);
-	nd.z = -(dir.x * m_xf.m_col0.z + dir.z * m_xf.m_col2.z + dir.y * m_xf.m_col1.z);
-	nd.w = 0.0f;
-	m_shape1->getSupportingVertex(nd, &out.m_b);          // shape1->slot 0x24
+	float t;
+	hkVector4 childDir;
+	{
+		const float x = -dir.x, y = -dir.y, z = -dir.z;
+		t = x * m_xf.m_col0.x;
+		t += z * m_xf.m_col0.z;
+		t += y * m_xf.m_col0.y;
+		childDir.x = t;
+		t = x * m_xf.m_col1.x;
+		t += z * m_xf.m_col1.z;
+		t += y * m_xf.m_col1.y;
+		childDir.y = t;
+		t = x * m_xf.m_col2.x;
+		t += z * m_xf.m_col2.z;
+		t += y * m_xf.m_col2.y;
+		childDir.z = t;
+	}
+	childDir.w = 0.0f;
+	m_shape1->getSupportingVertex(childDir, &out.m_b);
 
-	out.m_w.x = out.m_a.x - (out.m_b.x * m_xf.m_col0.x + (out.m_b.y * m_xf.m_col1.x + out.m_b.z * m_xf.m_col2.x) + m_xf.m_col3.x);
-	out.m_w.y = out.m_a.y - (out.m_b.x * m_xf.m_col0.y + (out.m_b.y * m_xf.m_col1.y + out.m_b.z * m_xf.m_col2.y) + m_xf.m_col3.y);
-	out.m_w.z = out.m_a.z - (out.m_b.x * m_xf.m_col0.z + (out.m_b.y * m_xf.m_col1.z + out.m_b.z * m_xf.m_col2.z) + m_xf.m_col3.z);
-	out.m_w.w = out.m_b.w;
+	hkVector4 pointB;
+	{
+		const float x = out.m_b.x, y = out.m_b.y, z = out.m_b.z;
+		t = y * m_xf.m_col1.x;
+		t += z * m_xf.m_col2.x;
+		t += x * m_xf.m_col0.x;
+		pointB.x = t + m_xf.m_col3.x;
+		t = y * m_xf.m_col1.y;
+		t += z * m_xf.m_col2.y;
+		t += x * m_xf.m_col0.y;
+		pointB.y = t + m_xf.m_col3.y;
+		t = y * m_xf.m_col1.z;
+		t += z * m_xf.m_col2.z;
+		t += x * m_xf.m_col0.z;
+		pointB.z = t + m_xf.m_col3.z;
+	}
+	out.m_w.x = pointA.x - pointB.x;
+	out.m_w.y = pointA.y - pointB.y;
+	out.m_w.z = pointA.z - pointB.z;
+	out.m_w.w = pointA.w;
 }
 
 // ===========================================================================
