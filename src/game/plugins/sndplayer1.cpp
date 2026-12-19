@@ -1994,34 +1994,59 @@ bool SndPlayer1::StreamNextChunk(int index, int a3, int a4)
 }
 }}}  // namespace rw::audio::core
 
+namespace rw { namespace audio { namespace core {
+struct StreamPlayer_01138570 : SndPlayer1 {
+    bool StreamNextChunk(int index, bool isNewFeed, bool skip);   // 0x011384b0
+    char* FeedChunk(char* data, int index, bool isNewFeed, bool skip);   // 0x01138050
+    bool GetNextFeedSlot(int* result);   // 0x011379f0
+};
+bool StreamPlayer_01138570::GetNextFeedSlot(int* result)
+{
+    const int slot = mNextFeedSlotToFill;
+    if (mFeedDesc[slot].feedState != 0)
+        return false;
+    *result = slot;
+    const unsigned char following = (unsigned char)(mNextFeedSlotToFill + 1);
+    mNextFeedSlotToFill = (unsigned char)(following & ((following == 20) - 1));
+    return true;
+}
+static inline bool TakeFeedSlot_01138570(FeedDesc* slots, unsigned char& next, int* result)
+{
+    const int slot = next;
+    if (slots[slot].feedState != 0)
+        return false;
+    *result = slot;
+    const unsigned char following = (unsigned char)(next + 1);
+    next = (unsigned char)(following & ((following == 20) - 1));
+    return true;
+}
+}}}
 // @ 0x01138570
 namespace rw { namespace audio { namespace core {
 bool SndPlayer1::HandleLoopStart(int index)
 {
-    RequestInternal* ri = internal(index);
-    RequestExternal* re = &mpRequestExternal[index];
-    if (re->playType == 0) {
-        re->pLoopStartChunk = re->pNextChunk;
-        unsigned char slot = mNextFeedSlotToFill;
-        if (mFeedDesc[slot].feedState == 0)
-            mNextFeedSlotToFill = (unsigned char)((slot + 1 == 0x14) ? 0 : slot + 1);
-        else
-            slot = (unsigned char)index;
-        re->feedSlotLatest = slot;
-        re->pNextChunk = FeedChunk(re->pNextChunk, index, 1, 0);
-        return 1;
-    }
-    if (re->playType == 1 || ri->f18 >= re->gigaSamplesInRam) {
-        if (StreamNextChunk(index, 1, 0) == 0)
-            return 0;
-    } else {
-        re->pLoopStartChunk = re->pNextChunk;
+    RequestInternal* const request = internal(index);
+    RequestExternal* const external = &mpRequestExternal[index];
+    if (external->playType == 0) {
         int slot;
-        FUN_011379f0(&slot);
-        re->feedSlotLatest = (unsigned char)slot;
-        re->pNextChunk = FeedChunk(re->pNextChunk, index, 1, 0);
+        external->pLoopStartChunk = external->pNextChunk;
+        TakeFeedSlot_01138570(mFeedDesc, mNextFeedSlotToFill, &slot);
+        external->feedSlotLatest = (unsigned char)slot;
+        external->pNextChunk = ((StreamPlayer_01138570*)this)->FeedChunk(external->pNextChunk, index, true, false);
+    } else if (external->playType == 1) {
+        if (!((StreamPlayer_01138570*)this)->StreamNextChunk(index, true, false))
+            return false;
+    } else if (request->f18 < external->gigaSamplesInRam) {
+        int slot;
+        external->pLoopStartChunk = external->pNextChunk;
+        ((StreamPlayer_01138570*)this)->GetNextFeedSlot(&slot);
+        external->feedSlotLatest = (unsigned char)slot;
+        external->pNextChunk = ((StreamPlayer_01138570*)this)->FeedChunk(external->pNextChunk, index, true, false);
+    } else {
+        if (!((StreamPlayer_01138570*)this)->StreamNextChunk(index, true, false))
+            return false;
     }
-    return 1;
+    return true;
 }
 }}}  // namespace rw::audio::core
 

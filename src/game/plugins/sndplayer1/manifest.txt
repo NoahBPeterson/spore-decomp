@@ -12,3 +12,4 @@
 ../src/game/plugins/sndplayer1.cpp  ?SendCommand@SndPlayer1@core@audio@rw@@QAEXHPAX@Z  01138130  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/plugins/sndplayer1.cpp  ?HandleSampleEnd@SndPlayer1@core@audio@rw@@QAE_NHPAE@Z  01138640  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/plugins/sndplayer1.cpp  ?FeedChunk@SndPlayer1@core@audio@rw@@QAEPADPADHDD@Z  01138050  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/plugins/sndplayer1.cpp  ?HandleLoopStart@SndPlayer1@core@audio@rw@@QAE_NH@Z  01138570  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
