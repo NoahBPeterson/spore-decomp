@@ -512,47 +512,79 @@ int hkConvexPenetrationUtil::tryToExpandPolytope(hkWingedEdge& we, hkWingedEdgeT
 // ===================================================================================================
 // hkConvexPenetrationUtil::convertResultToFeature   (__thiscall, ret 0xc)
 // ===================================================================================================
+static __forceinline void CopyVector(hkVector4& out, const hkVector4& in)
+{
+    out.x = in.x;
+    out.y = in.y;
+    out.z = in.z;
+    out.w = in.w;
+}
+
+static __forceinline void SetMul(hkVector4& out, float scale, const hkVector4& v)
+{
+    out.x = scale * v.x;
+    out.y = scale * v.y;
+    out.z = scale * v.z;
+    out.w = scale * v.w;
+}
+
+static __forceinline void AddMul(hkVector4& out, float scale, const hkVector4& v)
+{
+    out.x = scale * v.x + out.x;
+    out.y = scale * v.y + out.y;
+    out.z = scale * v.z + out.z;
+    out.w = scale * v.w + out.w;
+}
+
+static __forceinline void SetNegative(hkVector4& out, const hkVector4& v)
+{
+    out.x = -v.x;
+    out.y = -v.y;
+    out.z = -v.z;
+    out.w = -v.w;
+}
+
 // @ 0x01120c40
 void hkConvexPenetrationUtil::convertResultToFeature(hkWingedEdge& we, hkWingedEdgeTriangle* tri,
                                                      hkGskOut& out)
 {
-    int n = 0;
-    float bary[3];
-    for (;;)
+    float weights[3];
+    for (int i = 0; i < 10; i++)
     {
-        // copy the triangle's three vertices' m_w into m_w[0..2]
-        this->m_w[0] = tri->m_v0->m_w;
-        this->m_w[1] = tri->m_v1->m_w;
-        this->m_w[2] = tri->m_v2->m_w;
+        CopyVector(m_w[0], tri->m_v0->m_w);
+        CopyVector(m_w[1], tri->m_v1->m_w);
+        CopyVector(m_w[2], tri->m_v2->m_w);
 
-        hkCollideTriangleUtil_calcBarycentric(g_hkZeroVector, this->m_w[0], this->m_w[1], this->m_w[2], bary);
-        if (bary[0] >= 0.0f && bary[1] >= 0.0f && bary[2] >= 0.0f)
+        hkCollideTriangleUtil_calcBarycentric(g_hkZeroVector, m_w[0], m_w[1], m_w[2], weights);
+        if (!(weights[0] < 0.0f || weights[1] < 0.0f || weights[2] < 0.0f))
             break;
         tri = we.findTriangleNearestOrigin(tri);
-        ++n;
-        if (n >= 10)
-            break;
     }
 
-    this->m_a[0] = tri->m_v0->m_a;
-    this->m_b[0] = tri->m_v0->m_b;
-    this->m_a[1] = tri->m_v1->m_a;
-    this->m_b[1] = tri->m_v1->m_b;
-    this->m_a[2] = tri->m_v2->m_a;
-    this->m_b[2] = tri->m_v2->m_b;
-    *this->m_num = 3;
+    {
+        const hkWingedEdgeVertex* const vertex = tri->m_v0;
+        CopyVector(m_a[0], vertex->m_a);
+        CopyVector(m_b[0], vertex->m_b);
+    }
+    {
+        const hkWingedEdgeVertex* const vertex = tri->m_v1;
+        CopyVector(m_a[1], vertex->m_a);
+        CopyVector(m_b[1], vertex->m_b);
+    }
+    {
+        const hkWingedEdgeVertex* const vertex = tri->m_v2;
+        CopyVector(m_a[2], vertex->m_a);
+        CopyVector(m_b[2], vertex->m_b);
+    }
+    *m_num = 3;
 
-    const hkVector4* a = this->m_a;
-    out.m_point.x = bary[2] * a[2].x + (bary[1] * a[1].x + bary[0] * a[0].x);
-    out.m_point.y = bary[2] * a[2].y + (bary[1] * a[1].y + bary[0] * a[0].y);
-    out.m_point.z = bary[2] * a[2].z + (bary[1] * a[1].z + bary[0] * a[0].z);
-    out.m_point.w = bary[2] * a[2].w + (bary[1] * a[1].w + bary[0] * a[0].w);
-    out.m_half = -tri->m_f10;
-    out.m_normal = tri->m_normal;
-    out.m_normal.x = -out.m_normal.x;
-    out.m_normal.y = -out.m_normal.y;
-    out.m_normal.z = -out.m_normal.z;
-    out.m_normal.w = -out.m_normal.w;
+    AlignedVector4 point;
+    SetMul(point, weights[0], m_a[0]);
+    AddMul(point, weights[1], m_a[1]);
+    AddMul(point, weights[2], m_a[2]);
+    CopyVector(out.m_point, point);
+    out.m_dist = -tri->m_f10;
+    SetNegative(out.m_normal, tri->m_normal);
 }
 
 // ===================================================================================================
