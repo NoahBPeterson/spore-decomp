@@ -6,6 +6,7 @@
 // fields touched by these functions are named; everything else is an explicit pad.
 #include "types.h"
 #include <intrin.h>
+#include "sse_helpers.h"
 
 struct Noun;
 struct Entry;
@@ -24,7 +25,7 @@ void  __cdecl   operator_delete(void* p);
 void* __cdecl   FUN_00b18e00(void* p);
 uint8_t __cdecl FUN_00c9e8e0(int a, void* b);
 float __cdecl   FUN_00eed3f0(int a, float b, int c, int d, float* e);
-void  __cdecl   FUN_00f21850(Noun* n, float* a, float* b, float* c, float* d, int** e);
+void  __cdecl   FUN_00f21850(Noun* n, float* a, float* b, float* c, float* d, float* e);
 void  __cdecl   FUN_00f3b5e0(void* p, float f);
 struct UIntVec {
     uint32_t* mpBegin;
@@ -599,28 +600,28 @@ lab_4084b:
 // ---------------------------------------------------------------------------
 // @ 0x00f409a0
 // ---------------------------------------------------------------------------
-float __cdecl FUN_00f409a0(int* p, int a, float lo, int b, float* out)
+float __cdecl FUN_00f409a0(int* p, int a, float value, int b, float* out)
 {
     if (*p == -2)
-        return FUN_00eed3f0(a, lo, b, 1, out);
-
-    C* host = (C*)*(void**)((char*)DAT_016c7aa4 + 0x74);
-    Noun* obj = (Noun*)host->m_f3e8a0(*p);
-    if (obj->m253f0() != 0) {
-        float v18, v14, v20, v1c;
-        FUN_00f21850(obj, &v18, &v14, &v20, &v1c, &p);
-        float r = lo;
-        if (r < v18) r = v18;
-        if (v14 < r) r = v14;
-        if (out != 0) {
-            if (lo < v20)
-                *out = ((lo - v20) / ((v1c - v20) + 0.0000152587890625f)) * 0.5f;
-            else
-                *out = ((lo - v20) / ((v1c - v20) + 0.0000152587890625f)) * 0.5f + 0.5f;
+        return FUN_00eed3f0(a, value, b, 1, out);
+    Noun* const info = (Noun*)(*(C**)((char*)DAT_016c7aa4 + 0x74))->m_f3e8a0(*p);
+    if (info->m253f0()) {
+    float lowest, highest, from, to, middle;
+    FUN_00f21850(info, &lowest, &highest, &from, &to, &middle);
+    const float result = SseClamp(value, lowest, highest);
+    if (out != 0) {
+        if (middle > value)
+            *out = (value - from) / (middle - from + 0.0000152587890625f) * 0.5f;
+        else {
+            float share = (value - middle) / (to - middle + 0.0000152587890625f);
+            share *= 0.5f;
+            share += 0.5f;
+            *out = share;
         }
-        return r;
     }
-    return FUN_00eed3f0(a, lo, b, 0, out);
+    return result;
+    }
+    return FUN_00eed3f0(a, value, b, 0, out);
 }
 
 // ---------------------------------------------------------------------------
