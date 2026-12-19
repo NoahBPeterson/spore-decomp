@@ -647,32 +647,30 @@ bool HasAltSeparator(wchar_t* first, wchar_t* last)
     return false;
 }
 
+static __forceinline bool IsSlash_00920c60(wchar_t c) { return c == L'\\' || c == L'/'; }
 // @ 0x00920c60
 wchar_t* SkipComponent(wchar_t* first, wchar_t* last)
 {
     if (last == g_pNullStr) {
-        wchar_t c = *first;
-        last = first;
-        while (c != 0) {
-            ++last;
-            c = *last;
-        }
+        wchar_t* p = first;
+        while (*p)
+            ++p;
+        last = p;
     }
-    if ((first + 2 <= last) && (first[0] == L'\\' || first[0] == L'/') &&
-        (first[1] == L'\\' || first[1] == L'/'))
+    if ((first + 2 <= last) && (IsSlash_00920c60(first[0])) &&
+        (IsSlash_00920c60(first[1])))
         first += 2;
     if (first < last) {
-        while (true) {
-            wchar_t c = *first;
-            if (c == L'\\' || c == L'/')
+        while (!IsSlash_00920c60(*first)) {
+            if (*first == L':') {
+                ++first;
                 break;
+            }
             ++first;
-            if (c == L':')
-                break;
-            if (last <= first)
+            if (first >= last)
                 return first;
         }
-        if (first < last && (*first == L'\\' || *first == L'/'))
+        if (first < last && IsSlash_00920c60(*first))
             ++first;
     }
     return first;
