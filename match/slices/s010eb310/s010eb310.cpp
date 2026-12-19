@@ -174,9 +174,20 @@ void hkConvexPieceShape::getAabb(const hkTransform& t, hkReal tolerance, hkAabb&
 	{
 		float x = m_vertices[i].x, y = m_vertices[i].y, z = m_vertices[i].z;
 		__declspec(align(16)) hkVector4 v;
-		v.x = ((x * t.m_rot[0].x + z * t.m_rot[2].x) + y * t.m_rot[1].x) + t.m_trans.x;   // [esp+0x10]
-		v.y = ((x * t.m_rot[0].y + z * t.m_rot[2].y) + y * t.m_rot[1].y) + t.m_trans.y;   // [esp+0x14]
-		hkX87Real tz = ((x * t.m_rot[0].z + z * t.m_rot[2].z) + y * t.m_rot[1].z) + t.m_trans.z;   // X87-PRECISION: kept on the x87 stack
+		// Each sum is accumulated in one variable, x then z then y, which is the order the products are added in.
+		float s;
+		s = x * t.m_rot[0].x;
+		s += z * t.m_rot[2].x;
+		s += y * t.m_rot[1].x;
+		v.x = s + t.m_trans.x;
+		s = x * t.m_rot[0].y;
+		s += z * t.m_rot[2].y;
+		s += y * t.m_rot[1].y;
+		v.y = s + t.m_trans.y;
+		s = x * t.m_rot[0].z;
+		s += z * t.m_rot[2].z;
+		s += y * t.m_rot[1].z;
+		const float tz = s + t.m_trans.z;
 
 		// Each min/max is a compare and select with the binary's exact operand order (NaN picks the second operand).
 		out.m_min.x = (out.m_min.x < v.x) ? out.m_min.x : v.x;
@@ -188,15 +199,15 @@ void hkConvexPieceShape::getAabb(const hkTransform& t, hkReal tolerance, hkAabb&
 		out.m_max.z = (tz < out.m_max.z) ? out.m_max.z : (float)tz;
 		out.m_max.w = (out.m_max.w > 0.0f) ? out.m_max.w : 0.0f;
 	}
-	hkX87Real r = (hkX87Real)tolerance + m_radius;   // X87-PRECISION: stays on the x87 stack
-	out.m_min.x = (float)(out.m_min.x - r);
-	out.m_min.y = (float)(out.m_min.y - r);
-	out.m_min.z = (float)(out.m_min.z - r);
-	out.m_min.w = (float)(out.m_min.w - r);
-	out.m_max.x = (float)(r + out.m_max.x);
-	out.m_max.y = (float)(r + out.m_max.y);
-	out.m_max.z = (float)(r + out.m_max.z);
-	out.m_max.w = (float)(r + out.m_max.w);
+	const float r = tolerance + m_radius;
+	out.m_min.x = out.m_min.x - r;
+	out.m_min.y = out.m_min.y - r;
+	out.m_min.z = out.m_min.z - r;
+	out.m_min.w = out.m_min.w - r;
+	out.m_max.x += r;
+	out.m_max.y += r;
+	out.m_max.z += r;
+	out.m_max.w += r;
 }
 
 // @ 0x010eb730

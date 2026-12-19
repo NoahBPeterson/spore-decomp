@@ -1,5 +1,4 @@
 # va  diff-bytes  reason
 010eb310 0 havok-equivalent
-010eb570  69  schedule: W15 12-16 (101 -> 69 lines): the transformed vertex is a 16-aligned local (`__declspec(align(16)) hkVector4 v;` gives retail's and esp,-16 frame, v.x/v.y at [esp+0x10]/[esp+0x14]); left: the y row's x87 operand order (retail x*r0.y first, ours z*r2.y; rewriting the sums did not move it) and the min/max selects (450 vs 440 bytes). Was: havok-equivalent
 010eb820 0 havok-equivalent
 010ebc80 0 havok-equivalent
