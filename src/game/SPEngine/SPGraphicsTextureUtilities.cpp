@@ -1145,9 +1145,9 @@ uint32_t MapRedBlock(const uint32_t* src, uint32_t raw0, uint32_t raw1)
 uint32_t MapRedBlueBlock(const uint32_t* src, uint32_t raw0, uint32_t raw1)
 {
     uint32_t pal[4];
-    pal[0] = Expand565(raw0);
-    pal[1] = Expand565(raw1);
-    BuildPalette(pal, pal[0], pal[1], raw0, raw1);
+    uint32_t color0 = Expand565_007ada40(raw0);
+    uint32_t color1 = Expand565_007ada40(raw1);
+    BuildPalette_007ada40(pal, color0, color1, raw0, raw1);
     uint32_t total = 0;
     for (int i = 0; i < 16; i++)
         total += MapPixelRedBlue(src[i], pal);
