@@ -1,4 +1,4 @@
 # <va>  <diff-bytes>  <reason>
-0113bb90 240 complete; flags /vc71 /O2 /MD /Gy /TP /arch:SSE; difftest PASS (336 valid, 100% cov); the feed/slot index used the post-increment counter, now latches the pre-increment value as the original does; residual diff is /LTCG scheduling + the out-of-line decoder call
+0113bb90 240 regalloc: built by the default compiler, not the older one; with the packet queue and feed slots as structs the size is exact; retail keeps a zero in edx from the function start and computes the slot offset twice, ours once (52 lines left). Earlier note: complete; flags /vc71 /O2 /MD /Gy /TP /arch:SSE; difftest PASS (336 valid, 100% cov); the feed/slot index used the post-increment counter, now latches the pre-increment value as the original does; residual diff is /LTCG scheduling + the out-of-line decoder call
 0113bc60  65   complete; flags /vc71 /O2 /MD /Gy /TP /arch:SSE; difftest UNSUPPORTED (0/400 valid: the System lock path faults / waits on imports the emulator discards)
 0113be10 162 complete; flags /vc71 /O2 /MD /Gy /TP /arch:SSE; difftest PASS (322 valid, 100% cov); /LTCG register allocation + SSE constant stores
