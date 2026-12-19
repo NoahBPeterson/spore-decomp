@@ -479,16 +479,40 @@ void f_00a10780(void** node)
     gFreeNodeList = node;
 }
 
+struct Object_00a107a0 {
+    virtual ~Object_00a107a0();
+};
+struct Counted_00a107a0 {
+    int mnRefCount;   // +0x08
+    Counted_00a107a0() : mnRefCount(0) {}
+    virtual ~Counted_00a107a0() {}
+};
+struct Target_00a107a0 {
+    virtual int AddRef();
+    virtual int Release();
+};
+struct Ref_00a107a0 {
+    Target_00a107a0* mpObject;
+    Ref_00a107a0(Target_00a107a0* p = 0) : mpObject(p)
+    {
+        if (p)
+            p->AddRef();
+    }
+    ~Ref_00a107a0()
+    {
+        if (mpObject)
+            mpObject->Release();
+    }
+};
+struct Ability_00a107a0 : Object_00a107a0, Counted_00a107a0 {
+    Ref_00a107a0 mChildA;   // +0x0c
+    Ref_00a107a0 mChildB;   // +0x10
+    Ability_00a107a0();
+    virtual ~Ability_00a107a0();
+};
 // @ 0x00a107a0
-void* Ability::ctor()
+Ability_00a107a0::Ability_00a107a0()
 {
-    vtbl1 = (void*)0x13ef094;
-    ref = 0;
-    vtbl0 = (void*)0x14492a0;
-    vtbl1 = (void*)0x1449298;
-    childA = 0;
-    childB = 0;
-    return this;
 }
 
 // @ 0x00a10800
