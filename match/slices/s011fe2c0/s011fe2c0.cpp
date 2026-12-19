@@ -43,7 +43,8 @@ struct BlendCounts
 {
     u8  m_quats;    // +0x00
     u8  m_floats;   // +0x01
-    u16 m_pad;      // +0x02
+    u8  m_pad_lo;   // +0x02
+    u8  m_pad;      // +0x03
 };
 
 // The frame table header a keyframe block was loaded with.
@@ -94,10 +95,27 @@ struct KeySlot
 typedef void (__cdecl *KeyEmitter)(void* dest, const void* keys, u32 offset, float frame,
                                    u32 id, const void* key);
 
+struct MemorySize
+{
+    unsigned int size;        // +0x00
+    unsigned int alignment;   // +0x04
+    MemorySize() : size(0), alignment(1) {}
+    MemorySize(const unsigned int& nSize, const unsigned int& nAlign) : size(nSize), alignment(nAlign) {}
+};
+
+// Four size/alignment pairs, one per kind of memory.
+struct MemoryDescriptor
+{
+    MemorySize slots[4];
+    MemoryDescriptor() {}
+    MemoryDescriptor(const unsigned int& size, const unsigned int& alignment) { slots[0].size = size; slots[0].alignment = alignment; }
+    MemoryDescriptor(const MemorySize& first) { slots[0] = first; }
+};
+
 class Interpolator
 {
 public:
-    static u32* GetResourceDescriptor(u32* out, u32 size, u32 desc, int hasData); // 0x011fe550
+    static MemoryDescriptor GetResourceDescriptor(u32 size, BlendCounts desc, int hasData);   // 0x011fe550
     static int  Fixup(Interpolator* self, FrameTable* table);                     // 0x011fe680
 
     int   AdvanceBack(float delta);     // 0x011fe2c0 rewind by delta frames
@@ -265,34 +283,33 @@ void Interpolator::SetPlaybackRate(float rate)
     m_rate = rate / (1.0f / m_ctrl->m_duration);
 }
 
+__forceinline u32 KeyStride(BlendCounts shape)
+{
+    const u32 bytes = (shape.m_floats + (shape.m_quats * 4 + shape.m_pad_lo)) * 4 + 4;
+    u32 align = 4;
+    if (shape.m_quats != 0)
+        align = 0x10;
+    return (bytes + (align - 1)) & ~(align - 1);
+}
+
 // 011fe550 -- the resource descriptor of a keyframe block: {size, alignment} pairs.
 // @ 0x011fe550
-u32* Interpolator::GetResourceDescriptor(u32* out, u32 size, u32 desc, int hasData)
+MemoryDescriptor Interpolator::GetResourceDescriptor(u32 size, BlendCounts desc, int hasData)
 {
-    u32 align = ((desc & 0xff) != 0) ? 0x10 : 4;
-    u32 stride = (((desc >> 16 & 0xff) + (desc & 0xff) * 4 + (desc >> 8 & 0xff)) * 4 + 4
-                  + (align - 1)) & ~(align - 1);
-
+    const u32 align = desc.m_quats != 0 ? 0x10 : 4;
+    const u32 stride = KeyStride(desc) * size;
     u32 extra = 0;
     if (hasData != 0)
         extra = size * 4 + 0xc;
-
     u32 total = extra + size * 8 + 0x38;
     if (align > 1)
-        total = (total + (align - 1)) & ~(align - 1);
-    total += stride * size;
-
-    out[1] = 1;
-    out[3] = 1;
-    out[0] = 0;
-    out[2] = 0;
-    out[5] = 1;
-    out[4] = 0;
-    out[7] = 1;
-    out[6] = 0;
-    out[1] = align;
-    out[0] = total;
-    return out;
+    {
+        const u32 mask = align - 1;
+        total += mask;
+        total &= ~mask;
+    }
+    total += stride;
+    return MemoryDescriptor(total, align);
 }
 
 // 011fe600 -- seek to an absolute frame, rewinding through the reverse advance.
@@ -319,7 +336,7 @@ u32 Interpolator::GetResourceSize()
         has = 1;
     else
         has = 0;
-    return *GetResourceDescriptor(d, m_tracks, m_format, has);
+    return *GetResourceDescriptor_V(d, m_tracks, m_format, has);
 }
 
 // 011fe680 -- relocate the interpolator after its frame table moved and rebind the emitters.

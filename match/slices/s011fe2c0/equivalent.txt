@@ -1,1 +1,2 @@
 # source  symbol  va  flags   (proved equivalent, not byte-exact: tools/contrib/prove.py)
+slices/s011fe2c0/s011fe2c0.cpp  ?GetResourceDescriptor@Interpolator@oldanimation@rw@@SA?AUMemoryDescriptor@23@IUBlendCounts@23@H@Z  011fe550  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE
