@@ -412,35 +412,6 @@ void __cdecl FUN_007618e0()
     g_16f96a8 = g_16f96ac = g_16f96b0 = g_16f96b4 = 0x3f800000;
 }
 
-// ------------------------------------------------------------------- 0x761b40
-// @ 0x761b40
-void* __cdecl FUN_00761b40()
-{
-    void* r = SP_CreateRaster(0x100, 0x100, 1, 8, 0x15);
-    if (!r)
-        return 0;
-    unsigned int* buf = (unsigned int*)operator_new(0x40000, "Graphics", 0, 0, 0, 0);
-    unsigned int* row = buf;
-    int y = 0;
-    do {
-        int x = 0;
-        int d = -y;
-        do {
-            if (abs(d) < 8 || abs(x + y - 0x100) < 8)
-                row[x] = 0xffff0000;
-            else
-                row[x] = 0xffffffff;
-            x++;
-            d++;
-        } while (x < 0x100);
-        y++;
-        row += 0x100;
-    } while (y < 0x100);
-    ((Raster*)r)->D3D9GetStreamedMipLevelSize(buf, 0);
-    operator_delete_(buf);
-    return r;
-}
-
 // ------------------------------------------------------------------- 0x761c00
 // @ 0x761c00
 void* __cdecl FUN_00761c00()
@@ -506,3 +477,39 @@ void __cdecl FUN_00761cf0(int n)
 // --- equivalence checker address annotations (dummy declarations) ---
 namespace __equiv_ann {
 }
+
+// ---------------------------------------------------------------------------
+// 0x00761b40: the same code as 0x00761b40, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00761b40 {
+extern "C" int __cdecl abs(int n);
+#pragma intrinsic(abs)
+void* __cdecl Allocate(unsigned nSize, const char* pName, int nFlags, unsigned nDebugFlags, const char* pFile, int nLine); // 0x00f473a0
+void __cdecl operator delete(void* p);                              // 0x00f47380
+extern const char kAllocatorName[];                                 // 0x013eb8a4
+struct Texture { void Upload(const void* pData, int nLevel); };     // 0x011f0270
+Texture* __cdecl CreateTexture(int nWidth, int nHeight, int nLevels, int nUsage, int nFormat); // 0x00761420
+
+// @ 0x00761b40
+Texture* __cdecl CreateCrossTexture()
+{
+    Texture* const pTexture = CreateTexture(256, 256, 1, 8, 21);
+    if (!pTexture)
+        return 0;
+    {
+        unsigned* const pData = (unsigned*)Allocate(256 * 256 * 4, kAllocatorName, 0, 0, 0, 0);
+        unsigned* pRow = pData;
+        for (int y = 0; y < 256; pRow += 256, ++y) {
+            for (int x = 0; x < 256; ++x) {
+                if (abs(x - y) < 8 || abs(x + y - 256) < 8)
+                    pRow[x] = 0xffff0000;
+                else
+                    pRow[x] = 0xffffffff;
+            }
+        }
+        pTexture->Upload(pData, 0);
+        operator delete(pData);
+    }
+    return pTexture;
+}
+}  // namespace port_00761b40
