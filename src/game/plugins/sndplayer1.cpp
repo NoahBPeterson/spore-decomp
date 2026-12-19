@@ -1537,7 +1537,7 @@ void SndPlayer1::FreeRequest(int index)
             if (ci) {
                 re->numBytesFed -= ci->size;
                 if (re->streamHandle)
-                    re->pRwCoreStream->FUN_011e7c70(ci);
+                    re->pRwCoreStream->FUN_011e7c70(fd->pChunkInfo);
                 fd->pChunkInfo = 0;
             }
         }
