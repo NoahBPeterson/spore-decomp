@@ -1,4 +1,3 @@
 # va  diff-bytes  reason
 00a41410 146 cAudioPreferences::SetSpeakerMode: complete; EH prolog + virtual call + vtable array update; scheduling/register allocation differ. difftest WEAK. flags /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
-00a41500 150 cAudioPreferences::SetSoundQuality: complete; EH prolog + virtual call + field store; scheduling differs. difftest WEAK. flags /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 00a415f0 138 cAudioPreferences::Mute: complete; EH prolog + virtual call + byte flag store; scheduling differs. difftest WEAK. flags /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
