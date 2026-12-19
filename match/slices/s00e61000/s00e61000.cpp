@@ -685,3 +685,85 @@ inline void* operator new(unsigned int, void* p) { return p; }   // placement ne
 
 // @ 0x00e61880
 template CellXform* eastl::uninitialized_copy_ptr<CellXform>(CellXform*, CellXform*, CellXform*);
+
+// ---------------------------------------------------------------------------
+// 0x00e61550: the same code as 0x00e61550, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00e61550 {
+typedef unsigned int size_t;
+extern "C" void* __cdecl memset(void*, int, size_t);
+#pragma function(memset)
+void* __cdecl operator new(size_t nSize, const char* pName, int nFlags, unsigned nDebugFlags, const char* pFile, int nLine);  // 0x00f473a0
+void __cdecl operator delete(void* p, const char* pName, int nFlags, unsigned nDebugFlags, const char* pFile, int nLine);
+struct Key {
+    int mnInstance, mnType, mnGroup;
+    Key(int a, int b, int c) : mnInstance(a), mnType(b), mnGroup(c) {}
+    Key() : mnInstance(0), mnType(0), mnGroup(0) {}
+};
+struct Time;
+struct Name;
+void __cdecl GetTime(int* pTime);                                   // 0x0091ff50
+void __cdecl ResetName(int* pName);                                 // 0x00e4fcd0
+struct CellGame {
+    char mPad[0x51da];
+    bool mbData51da;
+};
+extern CellGame* gpCellGame;                                        // 0x016b3c04
+struct Object {
+    virtual void Slot00() = 0;
+};
+struct RefCounted {
+    virtual void Slot00();
+    int mnRefCount;
+    RefCounted() : mnRefCount(0) {}
+};
+struct CellAbility : Object, RefCounted {
+    virtual void Slot00();
+    int  mnData0c;
+    Key  mKey;                          // +0x10
+    int  mnData1c, mnData20, mnData24, mnData28, mnData2c, mnData30;
+    int  mName[13];                     // +0x34
+    bool mbData68, mbData69;
+    int  mnData6c, mnData70, mnData74;
+    int  mTime;                         // +0x78
+    int  mnData7c;
+    int  mData80[24];                   // +0x80
+    bool mbDatae0, mbDatae1, mbDatae2;
+    int  mnDatae4;
+    bool mbDatae8, mbDatae9;
+    __forceinline void Reset()
+    {
+        mKey = Key(0, 0, 0);
+        mbData68 = false;
+        mnData1c = 0;
+        mnData20 = 0;
+        mnData24 = 0;
+        mnData28 = 0;
+        mbData69 = false;
+        mnData70 = 0;
+        mnData6c = 0;
+        mnDatae4 = 0;
+        mbDatae8 = false;
+        mnData74 = 0;
+        mnData7c = 1;
+        mbDatae0 = false;
+        mbDatae1 = false;
+        mbDatae2 = true;
+        mnData30 = 10;
+        mnData2c = 0;
+        GetTime(&mTime);
+        ResetName(mName);
+        memset(mData80, 0, sizeof(mData80));
+        gpCellGame->mbData51da = false;
+        mbDatae9 = false;
+    }
+};
+
+// @ 0x00e61550
+CellAbility* __cdecl CreateCellAbility()
+{
+    CellAbility* const p = new("Simulator", 0, 0, 0, 0) CellAbility;
+    p->Reset();
+    return p;
+}
+}  // namespace port_00e61550

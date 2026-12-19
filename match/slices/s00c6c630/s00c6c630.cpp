@@ -219,7 +219,7 @@ void Empire::UpdateNearby()
     }
     if (!mbUpdated) {
         mbUpdated = true;
-        const float fRadius = mfRadius > 1.525879e-05f ? mfRadius : 100.0f;
+        const float fRadius = mfRadius > 1.52587890625e-05f ? mfRadius : 100.0f;
         const float fDistance = GetTuning()->GetMinimumDistance();
         const float fMinimum = fDistance * fDistance;
         StarVector stars;

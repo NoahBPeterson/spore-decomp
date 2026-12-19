@@ -372,36 +372,6 @@ done:
 }
 
 // ---------------------------------------------------------------------------------------------
-// @ 0x0094b510  URL::ParseURLFTP
-// ---------------------------------------------------------------------------------------------
-bool URL::ParseURLFTP(Str& param) {
-    Str* c5 = &msComponent[kPath];
-    Str* c6 = &msComponent[kParms];
-    if (c5->mpBegin != c5->mpEnd) { *c5->mpBegin = 0; c5->mpEnd = c5->mpBegin; }
-    if (c6->mpBegin != c6->mpEnd) { *c6->mpBegin = 0; c6->mpEnd = c6->mpBegin; }
-    if (msComponent[kQuery].mpBegin != msComponent[kQuery].mpEnd) { *msComponent[kQuery].mpBegin = 0; msComponent[kQuery].mpEnd = msComponent[kQuery].mpBegin; }
-    if (msComponent[kFrag].mpBegin != msComponent[kFrag].mpEnd) { *msComponent[kFrag].mpBegin = 0; msComponent[kFrag].mpEnd = msComponent[kFrag].mpBegin; }
-
-    if (param.mpBegin == param.mpEnd) {
-        param.assign(1, '/');
-        goto done;
-    }
-    {
-        unsigned int sz = (unsigned int)(param.mpEnd - param.mpBegin);
-        unsigned int semi = FindChar(&param, ';');
-        if (semi < sz) {
-            c5->assign(param.mpBegin, param.mpBegin + semi);
-            c6->assign(param.mpBegin + semi, param.mpEnd);
-        } else if (&param != c5) {
-            c5->assign(param.mpBegin, param.mpEnd);
-        }
-    }
-done:
-    if (param.mpBegin != param.mpEnd) { *param.mpBegin = 0; param.mpEnd = param.mpBegin; }
-    return true;
-}
-
-// ---------------------------------------------------------------------------------------------
 // @ 0x0094b610  URL::ConvertPathToEncodedForm
 // ---------------------------------------------------------------------------------------------
 bool URL::ConvertPathToEncodedForm(const char* path, Str& out, const char* extra) {
@@ -563,3 +533,81 @@ Str* URL::GetPart(int which) {
     }
     return (Str*)((which + 2) * 0x10 + (char*)this);
 }
+
+// ---------------------------------------------------------------------------
+// 0x0094b510: the same code as 0x0094b510, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_0094b510 {
+// eastl::string
+struct String {
+    char* mpBegin;
+    char* mpEnd;
+    char* mpCapacity;
+    int   mnAllocator;
+    enum { npos = 0xffffffff };
+    bool empty() const { return mpBegin == mpEnd; }
+    unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
+    const char* data() const { return mpBegin; }
+    void clear()
+    {
+        if (mpBegin != mpEnd) {
+            *mpBegin = 0;
+            mpEnd = mpBegin;
+        }
+    }
+    static const char* Find(const char* first, const char* last, char c)
+    {
+        while ((first != last) && !(*first == c))
+            ++first;
+        return first;
+    }
+    unsigned find(char c, unsigned position = 0) const
+    {
+        if (position < size()) {
+            const char* const p = Find(mpBegin + position, mpEnd, c);
+            if (p != mpEnd)
+                return (unsigned)(p - mpBegin);
+        }
+        return npos;
+    }
+    String& assign(const char* first, const char* last);            // 0x00454cb0
+    String& assign(const char* p, unsigned n) { return assign(p, p + n); }
+    String& operator=(const String& x)
+    {
+        if (&x != this)
+            assign(x.mpBegin, x.mpEnd);
+        return *this;
+    }
+    String& append(unsigned n, char c);                             // 0x0094acc0
+};
+struct Request {
+    char   mPad00[0x70];
+    String mPath;                       // +0x70
+    String mParameters;                 // +0x80
+    String mQuery;                      // +0x90
+    String mFragment;                   // +0xa0
+    bool SetPath(String& s);
+};
+
+// @ 0x0094b510
+bool Request::SetPath(String& s)
+{
+    mPath.clear();
+    mParameters.clear();
+    mQuery.clear();
+    mFragment.clear();
+    if (!s.size())
+        s.append(1, '/');
+    else {
+        const unsigned n = s.find(';');
+        if (n < s.size()) {
+            mPath.assign(s.data(), n);
+            mParameters.assign(s.data() + n, s.size() - n);
+        }
+        else
+            mPath = s;
+    }
+    s.clear();
+    return true;
+}
+}  // namespace port_0094b510

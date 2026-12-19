@@ -557,3 +557,72 @@ void cSPUIFrameSequencer::DtorBody() {
     sec.vtable = g_013eb938;
     vtable = g_013ec458;
 }
+
+// ---------------------------------------------------------------------------
+// 0x00804730: the same code as 0x00804730, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00804730 {
+struct Animation;
+struct PlayState {
+    int mnData00[4];
+};
+struct Player {
+    virtual void Slot00() = 0;
+    virtual void Slot04() = 0;
+    virtual void Slot08() = 0;
+    virtual void Slot0c() = 0;
+    virtual int GetFrameCount() = 0;                                // +0x10
+    virtual void Slot14() = 0;
+    virtual void Slot18() = 0;
+    virtual void Slot1c() = 0;
+    virtual void Play(Animation* pAnimation, PlayState* pState, int nFrom, int nTo) = 0;  // +0x20
+};
+struct AnimationControl {
+    int        mnData00[10];
+    int        mnDirection;             // +0x28
+    int        mnData2c[2];
+    int        mnFrame;                 // +0x34
+    int        mnData38[3];
+    Player*    mpPlayer;                // +0x44
+    Animation* mpAnimation;             // +0x48
+    PlayState  mState;                  // +0x4c
+    void SetFrame(int nFrame, int nDirection, bool bStep);
+};
+
+// @ 0x00804730
+void AnimationControl::SetFrame(int nFrame, int nDirection, bool bStep)
+{
+    if (!mpAnimation)
+        return;
+    const int nOldDirection = mnDirection;
+    const int nOldFrame = mnFrame;
+    const int nLast = mpPlayer->GetFrameCount() - 1;
+    if (bStep)
+        nFrame += nDirection == 0 ? 1 : -1;
+    if (nOldDirection == nDirection) {
+        if (nOldDirection == 0) {
+            if (nOldFrame < nFrame) {
+                mpPlayer->Play(mpAnimation, &mState, nFrame, nLast);
+                mpPlayer->Play(mpAnimation, &mState, 0, nOldFrame);
+            } else
+                mpPlayer->Play(mpAnimation, &mState, nFrame, nOldFrame);
+        } else {
+            if (nOldFrame > nFrame) {
+                mpPlayer->Play(mpAnimation, &mState, nFrame, 0);
+                mpPlayer->Play(mpAnimation, &mState, nLast, nOldFrame);
+            } else
+                mpPlayer->Play(mpAnimation, &mState, nFrame, nOldFrame);
+        }
+    } else {
+        if (nOldDirection == 0) {
+            mpPlayer->Play(mpAnimation, &mState, nFrame, 0);
+            if (nOldFrame > 0)
+                mpPlayer->Play(mpAnimation, &mState, 1, nOldFrame);
+        } else {
+            mpPlayer->Play(mpAnimation, &mState, nFrame, nLast);
+            if (nOldFrame < nLast)
+                mpPlayer->Play(mpAnimation, &mState, nLast - 1, nOldFrame);
+        }
+    }
+}
+}  // namespace port_00804730

@@ -684,26 +684,53 @@ int* FUN_00ba96e0(int* first, int* last, int* thresh)
 }
 
 // ---------------------------------------------------------------------------
-// @ 0x00ba9740  cdecl(int* a, int* b, int* c, void* d) : insertion/rotate
-//              fix-up over an array of AutoRefCount pointers.
+// 0x00ba9740: the same code as 0x00ba9740, for the type used here.
 // ---------------------------------------------------------------------------
-void FUN_00ba9740(int* a, int* b, int* c, void* d)
+namespace port_00ba9740 {
+struct Item {
+    virtual int AddRef() = 0;
+    virtual int Release() = 0;
+    int mnData04[9];
+    int mnPriority;                     // +0x28
+};
+struct ItemPtr {
+    Item* mpObject;
+    ItemPtr(const ItemPtr& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~ItemPtr() { if (mpObject) mpObject->Release(); }
+    ItemPtr& operator=(const ItemPtr& x) { return operator=(x.mpObject); }
+    ItemPtr& operator=(Item* p)
+    {
+        if (p != mpObject) {
+            Item* const pOld = mpObject;
+            if (p)
+                p->AddRef();
+            mpObject = p;
+            if (pOld)
+                pOld->Release();
+        }
+        return *this;
+    }
+    operator Item*() const { return mpObject; }
+};
+struct Compare {
+    int mnData;
+    bool operator()(const Item* a, const Item* b) const { return a->mnPriority < b->mnPriority; }
+};
+void __cdecl make_heap(ItemPtr* first, ItemPtr* last, Compare compare);     // 0x00ba84b0
+void __cdecl adjust_heap(ItemPtr* first, int topPosition, int heapSize, int position, ItemPtr value, Compare compare);  // 0x00ba79a0
+void __cdecl sort_heap(ItemPtr* first, ItemPtr* last, Compare compare);     // 0x00ba8500
+
+// @ 0x00ba9740
+void __cdecl partial_sort(ItemPtr* first, ItemPtr* middle, ItemPtr* last, Compare compare)
 {
-    FUN_00ba84b0(a, b, d);
-    for (int* p = b; p < c; ++p) {
-        int* v = (int*)*p;
-        if (*(int*)((char*)v + 0x28) < *(int*)((char*)*a + 0x28)) {
-            if (v) ((VCall1)(*(void***)v)[0])(v);
-            int* cur = (int*)*a;
-            if (cur != v) {
-                if (cur) ((VCall1)(*(void***)cur)[0])(cur);
-                *p = (int)cur;
-                if (v) ((VCall1)(*(void***)v)[1])(v);
-            }
-            if (v) ((VCall1)(*(void***)v)[0])(v);
-            FUN_00ba79a0(a, 0, (int)(b - a) / 4, 0);
-            if (v) ((VCall1)(*(void***)v)[1])(v);
+    make_heap(first, middle, compare);
+    for (ItemPtr* i = middle; i < last; ++i) {
+        if (compare(*i, *first)) {
+            const ItemPtr temp(*i);
+            *i = *first;
+            adjust_heap(first, 0, (int)(middle - first), 0, temp, compare);
         }
     }
-    FUN_00ba8500(a, b, d);
+    sort_heap(first, middle, compare);
 }
+}  // namespace port_00ba9740

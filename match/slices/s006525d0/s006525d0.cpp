@@ -396,3 +396,113 @@ void StatsGrid::UpdateStatsText() {
     Scrollbar(mA, mB, selected, 0);
     msg.c_str();
 }
+
+// ---------------------------------------------------------------------------
+// 0x006527b0: the same code as 0x006527b0, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_006527b0 {
+struct FirstBase {
+    virtual void Slot00() = 0;
+    int mnData04[3];
+};
+struct RefCounted {
+    virtual int AddRef() = 0;
+};
+struct First : FirstBase, RefCounted {
+};
+struct Second : RefCounted {
+};
+struct FirstPtr {
+    First* mpObject;
+    FirstPtr(const FirstPtr& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+};
+struct SecondPtr {
+    Second* mpObject;
+    SecondPtr(const SecondPtr& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+};
+struct Key {
+    int mnInstance, mnType, mnGroup;
+};
+struct Pair {
+    int mnFirst, mnSecond;
+};
+struct HeapEntry {
+    int  mnData00;
+    Pair mPair;
+    FirstPtr  mpFirst;                  // +0x0c
+    SecondPtr mpSecond;                 // +0x10
+    float  mfData14, mfData18;
+    bool   mbData1c, mbData1d;
+};
+typedef bool (__cdecl* HeapCompare)(const HeapEntry& a, const HeapEntry& b);
+void __cdecl adjust_heap(HeapEntry* first, int nTop, int nSize, int nPosition, HeapEntry value, HeapCompare compare);  // 0x006516a0
+
+// @ 0x006527b0
+// eastl::make_heap<HeapEntry*, HeapCompare>
+void __cdecl make_heap(HeapEntry* first, HeapEntry* last, HeapCompare compare)
+{
+    const int nSize = (int)(last - first);
+    if (nSize >= 2) {
+        int nParent = ((nSize - 2) >> 1) + 1;
+        do {
+            --nParent;
+            adjust_heap(first, nParent, nSize, nParent, *(first + nParent), compare);
+        } while (nParent != 0);
+    }
+}
+}  // namespace port_006527b0
+
+// ---------------------------------------------------------------------------
+// 0x006533d0: the same code as 0x006533d0, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_006533d0 {
+struct FirstBase {
+    virtual void Slot00() = 0;
+    int mnData04[3];
+};
+struct RefCounted {
+    virtual int AddRef() = 0;
+};
+struct First : FirstBase, RefCounted {
+};
+struct Second : RefCounted {
+};
+struct FirstPtr {
+    First* mpObject;
+    FirstPtr(const FirstPtr& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+};
+struct SecondPtr {
+    Second* mpObject;
+    SecondPtr(const SecondPtr& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+};
+struct Key {
+    int mnInstance, mnType, mnGroup;
+};
+struct Pair {
+    int mnFirst, mnSecond;
+};
+struct HeapEntry {
+    int  mnData00;
+    Pair mPair;
+    FirstPtr  mpFirst;                  // +0x0c
+    SecondPtr mpSecond;                 // +0x10
+    float  mfData14, mfData18;
+    bool   mbData1c, mbData1d;
+};
+typedef bool (__cdecl* HeapCompare)(const HeapEntry& a, const HeapEntry& b);
+void __cdecl adjust_heap(HeapEntry* first, int nTop, int nSize, int nPosition, HeapEntry value, HeapCompare compare);  // 0x006525d0
+
+// @ 0x006533d0
+// eastl::make_heap<HeapEntry*, HeapCompare>
+void __cdecl make_heap(HeapEntry* first, HeapEntry* last, HeapCompare compare)
+{
+    const int nSize = (int)(last - first);
+    if (nSize >= 2) {
+        int nParent = ((nSize - 2) >> 1) + 1;
+        do {
+            --nParent;
+            adjust_heap(first, nParent, nSize, nParent, *(first + nParent), compare);
+        } while (nParent != 0);
+    }
+}
+}  // namespace port_006533d0

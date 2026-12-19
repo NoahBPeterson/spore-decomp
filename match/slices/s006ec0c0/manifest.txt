@@ -5,3 +5,4 @@ slices/s006ec0c0/s006ec0c0.cpp  ?maa0@S8@@QAEPAUEff@@PAU2@@Z  006ecaa0  /O2 /MD 
 slices/s006ec0c0/s006ec0c0_lift.cpp  @FUN_006ec0c0@28  006ec0c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-
 slices/s006ec0c0/s006ec0c0.cpp  ?insert@Vec2@port_006ecb40@@QAEXPAGIABG@Z  006ecb40  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s006ec0c0/s006ec0c0.cpp  ?SetTextureParticleActive@EffectsRenderer@port_006ed1a0@@QAEXH_N@Z  006ed1a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+slices/s006ec0c0/s006ec0c0.cpp  ?FreeStream@StreamManager@port_006ed070@@QAEXH@Z  006ed070  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

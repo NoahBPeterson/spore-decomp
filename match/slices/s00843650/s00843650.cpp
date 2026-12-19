@@ -777,7 +777,7 @@ static __forceinline bool IsRelativePath(const String& path)
 {
     if (path.size() >= 2 && path.mpBegin[1] == ':' && isalpha((unsigned char)path.mpBegin[0]))
         return false;
-    return path.find("\\\\", 0) != 0;
+    return path.find("\\/", 0) != 0;
 }
 
 // @ 0x00843e50
@@ -942,7 +942,7 @@ static __forceinline bool IsRelativePath(const String& path)
 {
     if (path.size() >= 2 && path.mpBegin[1] == ':' && isalpha((unsigned char)path.mpBegin[0]))
         return false;
-    return path.find("\\\\", 0) != 0;
+    return path.find("\\/", 0) != 0;
 }
 
 // @ 0x00843cc0

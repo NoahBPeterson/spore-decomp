@@ -706,7 +706,7 @@ static __forceinline void E14DoInsertFromIterator(V* self, T* position, T* first
             const unsigned int nPrevSize = (unsigned int)(self->mpEnd - self->mpBegin);
             const unsigned int nGrowSize = nPrevSize > 0 ? nPrevSize * 2 : 1;
             const unsigned int nNewSize = nGrowSize > nPrevSize + n ? nGrowSize : nPrevSize + n;
-            T* const pNewData = nNewSize ? (T*)operator_new_eastl(nNewSize * sizeof(T), "Simulator", 0, 0, ALLOC_FILE, 0xd1) : 0;
+            T* const pNewData = nNewSize ? (T*)operator_new_eastl(nNewSize * sizeof(T), "EASTL", 0, 0, ALLOC_FILE, 0xd1) : 0;
             T* pNewEnd = E14UninitCopyPtr(self->mpBegin, position, pNewData);
             pNewEnd = E14UninitCopy(first, last, pNewEnd);
             pNewEnd = E14UninitCopyPtr(position, self->mpEnd, pNewEnd);

@@ -8,3 +8,4 @@ slices/s00bcd2a0/s00bcd2a0.cpp  ?FUN_00bcde40@@YAMI@Z  00bcde40  /O2 /MD /Gy /EH
 slices/s00bcd2a0/s00bcd2a0.cpp  ?FUN_00bcde70@@YAMI@Z  00bcde70  /O2 /MD /Gy /EHsc /TP /arch:SSE
 slices/s00bcd2a0/s00bcd2a0.cpp  ?FUN_00bcdea0@@YAMI@Z  00bcdea0  /O2 /MD /Gy /EHsc /TP /arch:SSE
 slices/s00bcd2a0/s00bcd2a0.cpp  ??1cTurret@@QAE@XZ  00bce0a0  /O2 /MD /Gy /EHsc /TP /arch:SSE
+slices/s00bcd2a0/s00bcd2a0.cpp  ?GetLookTarget@Creature@port_00bcdd00@@QAEXPAUVector3@2@PAM@Z  00bcdd00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

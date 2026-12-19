@@ -629,43 +629,87 @@ void Play::StartVoice(void* a1, void* a2, float time)
     }
 }
 
-// @ 0xa53e60
-NOINLINE void Play::ParamEvent(Symbol key, ParamPair* atomArg)
-{
-    // The caller passes a 12-byte atom (type at +0), which the mangled name calls ParamPair.
-    const AtomValue* atom = (const AtomValue*)atomArg;
-    SetPlaying();
-    if (mbUpdatePlaying && mnBusyVoices != 0) {
-        VoiceManager vm = (VoiceManager)mVoiceManager;
-        unsigned last = ((VoiceNode*)mVoices.mNode.mpPrev)->mValue;
-        bool ok;
-        if (atom->a_type == 1) {
-            ok = ((bool (__thiscall*)(VoiceManager, unsigned, unsigned, const char*, float))
-                  (*(void***)vm)[7])(vm, last, key.mHash, key.mpName, atom->a_float);
-        } else if (atom->a_type == 2) {
-            ok = ((bool (__thiscall*)(VoiceManager, unsigned, unsigned, const char*, const char*, const char*))
-                  (*(void***)vm)[6])(vm, last, key.mHash, key.mpName, atom->a_sym, atom->a_sym2);
-        } else {
-            char buf[1000];
-            atom_string(atomArg, buf, 1000);
-            return;
-        }
-        if (!ok) {
-            char buf[1000];
-            atom_string(atomArg, buf, 1000);
-            return;
-        }
-        if (mParameters.mnElementCount >= mnMaxParameters)
-            return;
-    }
-    // LocateOrInsert returns the atom half of the stored pair (node + 8)
-    AtomValue* slot = (AtomValue*)mParameters.LocateOrInsert(&key);
-    slot->a_type = atom->a_type;
-    slot->a_sym = atom->a_sym;
-    slot->a_sym2 = atom->a_sym2;
-}
-
 // Force emission of out-of-line destructors that are otherwise inlined away.
 void DestroyVoiceListOutOfLine(VoiceList* p) { p->~VoiceList(); }
 
 }}}  // namespace
+
+// ---------------------------------------------------------------------------
+// 0x00a53e60: the same code as 0x00a53e60, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00a53e60 {
+struct Value {
+    int mnType;
+    union {
+        int   mnValue;
+        float mfValue;
+    };
+    int mnValue2;
+};
+struct Sink {
+    virtual void Slot00() = 0;
+    virtual void Slot04() = 0;
+    virtual void Slot08() = 0;
+    virtual void Slot0c() = 0;
+    virtual void Slot10() = 0;
+    virtual void Slot14() = 0;
+    virtual bool SetRange(int hTarget, unsigned nKey, int nIndex, int nFirst, int nLast) = 0;  // +0x18
+    virtual bool SetFloat(int hTarget, unsigned nKey, int nIndex, float fValue) = 0;           // +0x1c
+};
+struct Owner {
+    int mnData00[2];
+    int mnHandle;                       // +0x08
+};
+// eastl::hash_map<unsigned, Value>
+struct ValueMap {
+    int      mnHash;
+    void*    mpBucketArray;
+    unsigned mnBucketCount;
+    unsigned mnElementCount;
+    Value& operator[](const unsigned& key);                         // 0x00a53c20
+};
+void __cdecl FormatValue(const Value& value, char* pText, unsigned nSize);  // 0x00a469b0
+struct ValueSet {
+    int      mnData00;
+    Owner*   mpOwner;                   // +0x04
+    char     mPad08[0x30];
+    ValueMap mValues;                   // +0x38
+    char     mPad48[0x44];
+    unsigned mnTargets;                 // +0x8c
+    int      mnData90;
+    unsigned mnMaxValues;               // +0x94
+    Sink*    mpSink;                    // +0x98
+    char     mPad9c[0xd];
+    bool     mbForward;                 // +0xa9
+    void Update();                                                  // 0x00a53860
+    void SetValue(unsigned nKey, int nIndex, const Value& value);
+};
+
+// @ 0x00a53e60
+void ValueSet::SetValue(unsigned nKey, int nIndex, const Value& value)
+{
+    Update();
+    if (mbForward && mnTargets > 0) {
+        const int hTarget = mpOwner->mnHandle;
+        bool bDone = false;
+        switch (value.mnType) {
+        case 1:
+            bDone = mpSink->SetFloat(hTarget, nKey, nIndex, value.mfValue);
+            break;
+        case 2:
+            bDone = mpSink->SetRange(hTarget, nKey, nIndex, value.mnValue, value.mnValue2);
+            break;
+        }
+        if (bDone) {
+            if (mValues.mnElementCount < mnMaxValues)
+                mValues[nKey] = value;
+        }
+        else {
+            char text[1000];
+            FormatValue(value, text, sizeof(text));
+        }
+    }
+    else
+        mValues[nKey] = value;
+}
+}  // namespace port_00a53e60

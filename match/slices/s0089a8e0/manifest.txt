@@ -1,1 +1,2 @@
 slices/s0089a8e0/s0089a8e0.cpp  ?insert@u32vector@@QAEXPAIIABI@Z  0089a8e0  /O2 /MD /Gy /EHsc /TP
+slices/s0089a8e0/s0089a8e0.cpp  ?DoInsertFromIterator@TextVector@port_0089ac80@@QAEXPAFPBF1H@Z  0089ac80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

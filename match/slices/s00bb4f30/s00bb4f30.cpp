@@ -366,3 +366,113 @@ cStarItem* cStarManager::GetMatchingItem(cStarItem* h)
     }
     return 0;
 }
+
+// ---------------------------------------------------------------------------
+// 0x00bb5640: the same code as 0x00bb5640, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00bb5640 {
+struct Star {
+    virtual int AddRef() = 0;
+    virtual int Release() = 0;
+    void SetFlag(unsigned nFlag, int bValue);                       // 0x00bb9b00
+    int GetEmpireId();                                              // 0x00b1fdb0
+};
+struct StarPtr {
+    Star* mpObject;
+    StarPtr(Star* p) : mpObject(p) { if (p) p->AddRef(); }
+    StarPtr(const StarPtr& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~StarPtr() { if (mpObject) mpObject->Release(); }
+};
+static inline StarPtr* find(StarPtr* first, StarPtr* last, Star* const& value)
+{
+    while ((first != last) && !(first->mpObject == value))
+        ++first;
+    return first;
+}
+// eastl::vector<StarPtr>
+struct StarVector {
+    StarPtr* mpBegin;
+    StarPtr* mpEnd;
+    StarPtr* mpCapacity;
+    StarPtr* begin() { return mpBegin; }
+    StarPtr* end() { return mpEnd; }
+    void push_back(const StarPtr& x);                               // 0x00e1c7f0
+    static StarPtr* __cdecl copy(StarPtr* first, StarPtr* last, StarPtr* result);  // 0x006782c0
+    StarPtr* erase(StarPtr* position)
+    {
+        if ((position + 1) < mpEnd)
+            copy(position + 1, mpEnd, position);
+        --mpEnd;
+        mpEnd->~StarPtr();
+        return position;
+    }
+};
+struct Sector {
+    Star** mpStars;
+    int    mnData04[4];
+};
+struct Item {
+    int mnData00[31];
+    unsigned mnStarId;                  // +0x7c
+    int mnData80[10];
+    int mnKind;                         // +0xa8
+};
+struct Empire;
+void __cdecl UpdateStar(Star* pStar);                               // 0x00c8c2a0
+struct UIManager {
+    void Refresh();                                                 // 0x00b26790
+};
+UIManager* GetUIManager();                                          // 0x00b3d340
+struct StarManager {
+    int        mnData000[50];
+    Sector*    mpSectors;               // +0xc8
+    int        mnData0cc[9];
+    StarVector mItems;                  // +0xf0
+    int        mnData0fc[7];
+    StarVector mPending;                // +0x118
+    int        mnData124[10];
+    Star*      mpDefaultStar;           // +0x14c
+    Star* GetStar(unsigned nId)
+    {
+        if (nId == 0)
+            return mpDefaultStar;
+        if (nId == 0xffffffff)
+            return 0;
+        return mpSectors[nId >> 12].mpStars[nId & 0xfff];
+    }
+    Empire* GetEmpire(int nId);                                     // 0x00ba9370
+    void UpdateEmpire(Empire* pEmpire);                             // 0x00bad7a0
+    void UpdateItems();                                             // 0x00bb4ba0
+    void UnlinkStar(const Item* pItem);
+};
+
+// @ 0x00bb5640
+void StarManager::UnlinkStar(const Item* pItem)
+{
+    Star* const pStar = GetStar(pItem->mnStarId);
+    if (!pStar)
+        return;
+    if (pItem->mnKind == 5)
+        pStar->SetFlag(2, 0);
+    else {
+        pStar->SetFlag(1, 0);
+        pStar->SetFlag(2, 0);
+        pStar->SetFlag(4, 0);
+        pStar->SetFlag(0x8000, 1);
+        if (find(mPending.begin(), mPending.end(), pStar) == mPending.mpEnd)
+            mPending.push_back(StarPtr(pStar));
+        Empire* const pEmpire = GetEmpire(pStar->GetEmpireId());
+        if (pEmpire)
+            UpdateEmpire(pEmpire);
+        UpdateStar(pStar);
+    }
+    for (StarPtr *j = mItems.mpBegin, *jEnd = mItems.mpEnd; j != jEnd; ++j) {
+        if (j->mpObject == pStar) {
+            mItems.erase(j);
+            break;
+        }
+    }
+    UpdateItems();
+    GetUIManager()->Refresh();
+}
+}  // namespace port_00bb5640

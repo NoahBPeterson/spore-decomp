@@ -31,19 +31,70 @@ struct cSteerSub {
     bool IsAhead(cOther* pOther);   // this = the sub-object at +0x554 of cSteerBase
 };
 
-// @ 0x00bce4d0 ?IsAhead@cSteerSub@@QAE_NPAUcOther@@@Z
-bool cSteerSub::IsAhead(cOther* pOther)
+// ---------------------------------------------------------------------------
+// 0x00bce4d0: the same code as 0x00bce4d0, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00bce4d0 {
+extern "C" double __cdecl sqrt(double);
+struct Vector3 {
+    float x, y, z;
+    Vector3() {}
+    Vector3(float fX, float fY, float fZ) : x(fX), y(fY), z(fZ) {}
+    Vector3 operator-(const Vector3& v) const { return Vector3(x - v.x, y - v.y, z - v.z); }
+    Vector3 operator*(float f) const { return Vector3(x * f, y * f, z * f); }
+};
+static inline float Dot(const Vector3& a, const Vector3& b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
+static inline Vector3 Normalize(const Vector3& v)
 {
-    cSteerBase* self = (cSteerBase*)((char*)this - 0x554);
-    Vec3 d;
-    Vec3 fwd;
-    self->GetForward(&fwd);
-    cOtherOwner* owner = pOther->GetOwner();
-    const Vec3* a = self->GetPosition();
-    const Vec3* b = owner->GetPosition();
-    d.x = b->x - a->x;
-    d.y = b->y - a->y;
-    d.z = b->z - a->z;
-    float inv = 1.0f / sqrtf(d.x * d.x + d.y * d.y + d.z * d.z + kVectorEpsilon);
-    return fwd.z * (inv * d.z) + fwd.y * (inv * d.y) + (inv * d.x) * fwd.x > kAvoidDistanceScale;
+    const float f = 1.0f / (float)sqrt(v.x * v.x + v.y * v.y + v.z * v.z + 1.0e-8f);
+    return Vector3(v.x * f, v.y * f, v.z * f);
 }
+struct SpatialObject {
+    virtual void Slot00() = 0;
+    virtual void Slot04() = 0;
+    virtual void Slot08() = 0;
+    virtual void Slot0c() = 0;
+    virtual void Slot10() = 0;
+    virtual void Slot14() = 0;
+    virtual void Slot18() = 0;
+    virtual void Slot1c() = 0;
+    virtual void Slot20() = 0;
+    virtual void Slot24() = 0;
+    virtual void Slot28() = 0;
+    virtual const Vector3& GetPosition() = 0;                       // +0x2c
+    virtual void Slot30() = 0;
+    virtual void Slot34() = 0;
+    virtual void Slot38() = 0;
+    virtual void Slot3c() = 0;
+    virtual void Slot40() = 0;
+    virtual void Slot44() = 0;
+    virtual void Slot48() = 0;
+    virtual void Slot4c() = 0;
+    virtual void Slot50() = 0;
+    virtual void Slot54() = 0;
+    virtual void Slot58() = 0;
+    virtual Vector3 GetDirection() = 0;                             // +0x5c
+    char mPad004[0x550];
+};
+struct Target {
+    virtual void Slot00() = 0;
+    virtual void Slot04() = 0;
+    virtual SpatialObject* GetModel() = 0;                          // +0x08
+};
+struct Behavior {
+    int IsFacing(Target* pTarget);
+};
+struct Creature : SpatialObject, Behavior {
+};
+
+// @ 0x00bce4d0
+int Behavior::IsFacing(Target* pTarget)
+{
+    SpatialObject* const pThis = (SpatialObject*)((char*)this - 0x554);
+    const Vector3 vDirection = pThis->GetDirection();
+    SpatialObject* const pModel = pTarget->GetModel();
+    const Vector3 v = pModel->GetPosition() - pThis->GetPosition();
+    const Vector3 vDelta(v.x, v.y, v.z);
+    return Dot(vDirection, Normalize(vDelta)) > 0.9f;
+}
+}  // namespace port_00bce4d0

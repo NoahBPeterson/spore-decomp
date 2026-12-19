@@ -740,13 +740,13 @@ void BlkVec::Init(u32 n)
     u32 nn = n / 8 + 1;
     cap = maxref((u32)8, nn + 2);
     u32 sz = cap * 4;
-    T_24** pa = (T_24**)operator new[](sz, "Simulator", 0, 0,
+    T_24** pa = (T_24**)operator new[](sz, "EASTL", 0, 0,
         "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
     T_24** pb = pa + ((cap - nn) / 2);
     T_24** pe = pb + nn;
     *(T_24***)this = pa;
     for (T_24** c = pb; c < pe; ++c) {
-        *c = (T_24*)operator new[](0xc0, "Simulator", 0, 0,
+        *c = (T_24*)operator new[](0xc0, "EASTL", 0, 0,
             "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
     }
 

@@ -11,3 +11,4 @@ slices/s00a25c40/s00a25c40.cpp  ?Lookup_265b0@AudioSystem@@QAEII@Z  00a265b0  /O
 slices/s00a25c40/s00a25c40.cpp  ?Map_26680@AudioSystem@@QAE_NIPAPAX@Z  00a26680  /O2 /MD /Gy /EHsc /TP /arch:SSE
 slices/s00a25c40/s00a25c40.cpp  ?Map_26730@AudioSystem@@QAE_NIPAPAX@Z  00a26730  /O2 /MD /Gy /EHsc /TP /arch:SSE
 slices/s00a25c40/s00a25c40.cpp  ?Map_26790@AudioSystem@@QAE_NI@Z  00a26790  /O2 /MD /Gy /EHsc /TP /arch:SSE
+slices/s00a25c40/s00a25c40.cpp  ?Create@AudioFactories@port_00a263a0@@QAE_NIPAPAUObject@2@@Z  00a263a0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

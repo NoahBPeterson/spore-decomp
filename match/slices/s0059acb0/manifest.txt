@@ -6,3 +6,4 @@ slices/s0059acb0/s0059acb0.cpp  ?FUN_0059aea0@cAnimatedData@Simulator@@QAEXD@Z  
 slices/s0059acb0/s0059acb0.cpp  ?FUN_0059b0b0@cAnimatedData@Simulator@@QAEPAXD@Z  0059b0b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s0059acb0/s0059acb0.cpp  ?SetQuaternionFromAxisAngle@@YAXPAMPBMM@Z  0059b060  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s0059acb0/s0059acb0.cpp  ?FUN_0059b390@cAnimatedData@Simulator@@QAEXXZ  0059b390  /O2 /MD /Gy /TP /arch:SSE /fp:fast
+slices/s0059acb0/s0059acb0.cpp  ?Rotate@port_0059aed0@@YA?AUVector3@1@ABU21@ABUQuaternion@1@@Z  0059aed0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

@@ -20,3 +20,4 @@ slices/s00a52ff0/s00a52ff0.cpp  ?artists_play_step@Eapd@Audio@EA@@YAHPAX@Z  00a5
 slices/s00a52ff0/s00a52ff0.cpp  ?Bucket_a53730@ParamTable_a53730@Eapd@Audio@EA@@QAE?AUBucketIter_a53730@234@PBVSymbol@234@UBucketTag@234@1@Z  00a53730  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast
 slices/s00a52ff0/s00a52ff0.cpp  ?GetParam@Play@Eapd@Audio@EA@@QAE_NIPAUAtomValue@234@@Z  00a53a80  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast
 slices/s00a52ff0/s00a52ff0.cpp  ??0VoiceListByName@Eapd@Audio@EA@@QAE@PAX@Z  00a53c90  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast
+slices/s00a52ff0/s00a52ff0.cpp  ?SetValue@ValueSet@port_00a53e60@@QAEXIHABUValue@2@@Z  00a53e60  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

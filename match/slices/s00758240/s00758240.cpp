@@ -646,7 +646,7 @@ void IntVector::insert(int* position, unsigned int n, const int* pValue)
         const unsigned nPrevSize = (unsigned)(mpEnd - mpBegin);
         const unsigned nGrowSize = nPrevSize > 0 ? nPrevSize * 2 : 1;
         const unsigned nNewSize = nGrowSize > nPrevSize + n ? nGrowSize : nPrevSize + n;
-        int* const pNewData = nNewSize ? (int*)EastlAllocate(nNewSize * sizeof(int), "Simulator", 0, 0, g_13ebb38, 0xd1) : 0;
+        int* const pNewData = nNewSize ? (int*)EastlAllocate(nNewSize * sizeof(int), "Graphics", 0, 0, g_13ebb38, 0xd1) : 0;
         int* pNewEnd = UninitCopyWords(mpBegin, position, pNewData);
         FillWordsN(pNewEnd, n, value);
         pNewEnd += n;

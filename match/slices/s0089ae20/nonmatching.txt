@@ -1,1 +1,2 @@
 # slice s0089ae20 -- functions still not byte-exact (one line per address)
+0089aed0  315  schedule: 2026-12-19: 2 instructions left besides the two recursive calls: the next pointer is read one store too early

@@ -979,8 +979,8 @@ struct DequeBaseB4 {
     DequeIt      mItEnd;          // +0x18
     char         mAllocator[4];   // +0x28
 
-    void** DoAllocatePtrArray(uint32_t n) { uint32_t bytes = n * 4; return (void**)EAAllocate(bytes, "Editor", 0, 0, ALLOC_FILE, 0xd1); }
-    Block16* DoAllocateSubarray() { return (Block16*)EAAllocate(0x100, "Editor", 0, 0, ALLOC_FILE, 0xd1); }
+    void** DoAllocatePtrArray(uint32_t n) { uint32_t bytes = n * 4; return (void**)EAAllocate(bytes, "Simulator", 0, 0, ALLOC_FILE, 0xd1); }
+    Block16* DoAllocateSubarray() { return (Block16*)EAAllocate(0x100, "Simulator", 0, 0, ALLOC_FILE, 0xd1); }
 
     void DoInit(uint32_t n);                                                   // 0x006781D0
 };

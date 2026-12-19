@@ -516,9 +516,9 @@ struct AssetFeedTransaction : Transaction {
 
 // @ 0x0061a8b0
 AssetFeedTransaction::AssetFeedTransaction(__int64 nId)
-    : Transaction(3, "AssetFeed", 0), mnId(nId)
+    : Transaction(3, "", 0), mnId(nId)
 {
-    String url(CtorSprintf(), "asset/%lld", nId);
+    String url(CtorSprintf(), "%I64u", nId);
     Url() = url.mpBegin;
     mbReady = true;
 }

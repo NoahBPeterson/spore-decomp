@@ -246,34 +246,6 @@ int Locale_MakeLocaleAvailableStr(const wchar_t* a, const LocView* b)
     return 1;
 }
 
-// @ 0x0087da90
-bool Locale_GetSystemName(LocInfo* out, const LocView* name)
-{
-    if ((char)Locale_MakeLocaleAvailable(name, &g_unk15490e4)) {
-        unsigned lcid = GetSystemDefaultLCID();
-        uint16_t base = (uint16_t)lcid;
-        unsigned script = (lcid >> 16) & 0xf;
-        out->lcid   = lcid;
-        out->script = (uint16_t)script;
-        out->base   = base;
-        return true;
-    }
-    for (const wchar_t** pp = g_localeEnUS; *pp; ++pp) {
-        wchar_t buf2[128];
-        wchar_t buf[16];
-        int n = LocFieldToken(0, *pp, buf, 0x10, L'^');
-        if (wcsncmp(buf, name->mpBegin, n) == 0) {
-            LocFieldToken(1, *pp, buf2, 0x80, L'^');
-            int v = (int)wcstol(buf2, 0, 0x10);
-            out->base   = (uint16_t)v;
-            out->lcid   = (uint16_t)v;
-            out->script = 0;
-            return true;
-        }
-    }
-    return false;
-}
-
 // @ 0x0087db80
 int Locale_FindInCht(const wchar_t* name, wchar_t* out, int cap)
 {
@@ -567,3 +539,59 @@ uint32_t Locale_FindLower(const wchar_t* name, wchar_t* out, int cap)
     }
     return (uint32_t)-1;
 }
+
+// ---------------------------------------------------------------------------
+// 0x0087da90: the same code as 0x0087da90, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_0087da90 {
+extern "C" __declspec(dllimport) unsigned long __stdcall GetUserDefaultLCID();
+extern "C" __declspec(dllimport) int __cdecl _wcsnicmp(const wchar_t*, const wchar_t*, unsigned);
+extern "C" __declspec(dllimport) unsigned long __cdecl wcstoul(const wchar_t*, wchar_t**, int);
+// eastl::wstring
+struct WString {
+    wchar_t* mpBegin;
+    wchar_t* mpEnd;
+    wchar_t* mpCapacity;
+    int      mnAllocator;
+    const wchar_t* c_str() const { return mpBegin; }
+};
+struct Locale {
+    unsigned       mnLocale;
+    unsigned short mnLanguage;          // +0x04
+    unsigned short mnSort;              // +0x06
+    void Set(unsigned nLocale)
+    {
+        mnLocale = nLocale;
+        mnLanguage = (unsigned short)nLocale;
+        mnSort = (unsigned short)((nLocale >> 16) & 0xf);
+    }
+};
+extern const wchar_t gDefaultName[];                                     // 0x015490e4
+extern const wchar_t* const gLocaleNames[];                         // 0x01548c20
+bool __cdecl IsEqual(const WString& a, const wchar_t* b);                 // 0x0087d9a0
+int __cdecl GetField(int nField, const wchar_t* pText, wchar_t* pField, int nCapacity, wchar_t cSeparator);  // 0x0087d620
+
+// @ 0x0087da90
+bool __cdecl FindLocale(Locale* pLocale, const WString& name)
+{
+    if (IsEqual(name, gDefaultName)) {
+        pLocale->mnLocale = GetUserDefaultLCID();
+        pLocale->mnLanguage = (unsigned short)pLocale->mnLocale;
+        pLocale->mnSort = (unsigned short)((pLocale->mnLocale >> 16) & 0xf);
+        return true;
+    }
+    for (const wchar_t* const* p = gLocaleNames; *p; ++p) {
+        wchar_t sName[16];
+        const int n = GetField(0, *p, sName, 16, L'^');
+        if (_wcsnicmp(sName, name.c_str(), n) == 0) {
+            wchar_t sNumber[128];
+            GetField(1, *p, sNumber, 128, L'^');
+            pLocale->mnLanguage = (unsigned short)wcstoul(sNumber, 0, 16);
+            pLocale->mnSort = 0;
+            pLocale->mnLocale = ((unsigned)pLocale->mnSort << 16) | pLocale->mnLanguage;
+            return true;
+        }
+    }
+    return false;
+}
+}  // namespace port_0087da90

@@ -785,7 +785,7 @@ void eastl::vector_s0062_1830::DoInsertValue(ControlDrawable* position, const Co
   uint32_t n = (uint32_t)(mpEnd - mpBegin);
   uint32_t cap = (n > 0) ? (n * 2) : 1;
   ControlDrawable* newBuf = (cap != 0)
-    ? (ControlDrawable*)operator new[](cap * 8, "Editor", 0, 0,
+    ? (ControlDrawable*)operator new[](cap * 8, "Simulator", 0, 0,
         "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1)
     : 0;
   ControlDrawable* first = mpBegin;

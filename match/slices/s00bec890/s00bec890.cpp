@@ -422,7 +422,7 @@ static __forceinline void InsertVectors(InsertVec3Vector* v, InsertVec3* positio
         const unsigned nPrevSize = (unsigned)(v->mEnd - v->mBegin);
         const unsigned nGrowSize = nPrevSize > 0 ? nPrevSize * 2 : 1;
         const unsigned nNewSize = nGrowSize > nPrevSize + n ? nGrowSize : nPrevSize + n;
-        InsertVec3* const pNewData = nNewSize ? (InsertVec3*)ea_allocate(nNewSize * sizeof(InsertVec3), "EASTL", 0, 0, (int)g_13ebb38, 0xd1) : 0;
+        InsertVec3* const pNewData = nNewSize ? (InsertVec3*)ea_allocate(nNewSize * sizeof(InsertVec3), "Simulator", 0, 0, (int)g_13ebb38, 0xd1) : 0;
         InsertVec3* pNewEnd = UninitMoveTail(v->mBegin, position, pNewData);
         UninitFillTail(pNewEnd, n, &value);
         pNewEnd = UninitMoveTail(position, v->mEnd, pNewEnd + n);
