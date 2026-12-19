@@ -1,7 +1,6 @@
 # va  diff-bytes  reason
 01132280 45 complete; cl keeps the constant in esi vs imul-immediate (register allocation only); (flags /vc71 /O2 /MD /Gy /TP /arch:SSE); difftest WEAK (400 valid, 50% coverage, no mismatch)
 011323a0 167 complete; LTCG + line-accounting loop; (flags /vc71 /O2 /MD /Gy /TP /arch:SSE); difftest WEAK (181 valid, 42.4% coverage, no mismatch; input-limited, 219/400 fault(read))
-01132450 310 complete; LTCG; (flags /vc71 /O2 /MD /Gy /TP /arch:SSE); difftest WEAK (85 valid, 45.4% coverage, no mismatch; PASS at --inputs 1500)
 011325d0 97 complete; LTCG; (flags /vc71 /O2 /MD /Gy /TP /arch:SSE); difftest PASS (392/400, 100% coverage)
 01132770 256 complete; LTCG; (flags /vc71 /O2 /MD /Gy /TP /arch:SSE); difftest WEAK (102 valid, 98.2% coverage, no mismatch; PASS at --inputs 1500)
 011328c0 238 complete; LTCG + inlined isheld/parsedata; (flags /vc71 /O2 /MD /Gy /TP /arch:SSE); difftest WEAK (179 valid, 7.0% coverage, no mismatch)

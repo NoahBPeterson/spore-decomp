@@ -386,63 +386,97 @@ void SndStream_releaseLine(int unused, unsigned b, SndStreamState* self)
     }
 }
 
+struct Line_01132450 {
+    Line_01132450* mpNext;
+    Line_01132450* mpPrevious;
+    int mnField08;
+    volatile unsigned int mnId;      // +0x0c
+    volatile int mnFrameRate;        // +0x10
+    int mnPlayed;                    // +0x14
+    int mnLength;                    // +0x18
+    int mnRemaining;                 // +0x1c
+    volatile int mnHoldTime;         // +0x20
+    bool mbStarted;                  // +0x24
+    unsigned char mnByteSwapped;     // +0x25
+};
+struct Header_01132450 {
+    int mData[5];
+    void* mpChannels[12];            // +0x14
+    int mMarkers[4];                 // +0x44
+    int mMarkerData[4];              // +0x54
+};
+struct Stream_01132450 {
+    int mnField00;
+    Stream* mpStream;                // +0x04
+    volatile int mnVoice;            // +0x08
+    int mnStream;                    // +0x0c
+    int mnField10;
+    volatile unsigned char mnState;  // +0x14
+    volatile bool mbExternal;        // +0x15
+    bool mbFixedPan;                 // +0x16
+    unsigned char mnField17;
+    int mnFormat;                    // +0x18
+    int mnNextFormat;                // +0x1c
+    Header_01132450 mHeader;                // +0x20
+    Header_01132450 mNextHeader;            // +0x84
+    char mPade8[0x2c];
+    Line_01132450* mpFirstLine;             // +0x114
+    Line_01132450* mpLastLine;              // +0x118
+    int mnLines;                     // +0x11c
+    int mFreeLines[2];               // +0x120
+    int mnField128;
+    Line_01132450* volatile mpLine;         // +0x12c
+};
+extern Stream_01132450* gStreams_01132450[];       // 0x016e61e0
+extern "C" int __cdecl memcmp(const void*, const void*, size_t);
+#pragma intrinsic(memcmp)
+struct StreamEvent_01132450 {
+    volatile int mnType;
+    volatile int mnMarker;
+    volatile int mnData;
+    int mnField0c;
+    volatile unsigned int mnLine;
+};
 // @ 0x01132450
 int SndStream_parseHeaderAndStart(int index, SndChunk* chunk)
 {
-    SndStreamState* s = g_streamStates[index];
-    if (s->currentLine == 0)
-        s->currentLine = s->lineQueue.head;
+    Stream_01132450* const stream = gStreams_01132450[index];
+    Line_01132450* const previous = stream->mpLine;
+    if (previous == 0)
+        stream->mpLine = stream->mpFirstLine;
     else
-        s->currentLine = s->currentLine->next;
-    SndLineNode* hdr = s->currentLine;
-    int local[7];
-    SNDI_patchtohdr(0, reinterpret_cast<char*>(chunk->data) + 8, &s->headerFmtWord, s->pendingHeader, local, &hdr->byteSwapped);
-    hdr->length = local[0];
-    hdr->started = 0;
-
-    for (int i = 0; s->markers[i] != 0; ++i) {
-        int local30[5];
-        local30[0] = 3;
-        local30[1] = s->markers[i];
-        local30[2] = s->markerData[i];
-        local30[4] = hdr->lineId;
-        s->markers[i] = 0;
-        s->markerData[i] = 0;
-        for (int k = 0; k < static_cast<int>(static_cast<char>(g_callbackCount)); ++k)
-            reinterpret_cast<void (*)(void*)>(g_callbackTable[k])(local30);
+        stream->mpLine = previous->mpNext;
+    Line_01132450* const line = stream->mpLine;
+    int info[7];
+    SNDI_patchtohdr(0, (char*)chunk->data + 8, &stream->mnNextFormat, &stream->mNextHeader, info, &line->mnByteSwapped);
+    line->mnLength = info[0];
+    line->mbStarted = false;
+    for (int* marker = stream->mNextHeader.mMarkers; *marker != 0;) {
+        StreamEvent_01132450 event;
+        event.mnType = 3;
+        event.mnMarker = ((volatile int*)marker)[0];
+        event.mnData = ((volatile int*)marker)[4];
+        event.mnLine = line->mnId;
+        ((volatile int*)marker)[0] = 0;
+        ((volatile int*)marker)[4] = 0;
+        ++marker;
+        for (int j = 0; j < (signed char)g_callbackCount; ++j)
+            ((void (__cdecl*)(StreamEvent_01132450*))g_callbackTable[j])(&event);
     }
-
-    s->stream->ReleaseChunk(chunk);
-    hdr->framesTotal = SndStream_bitrateToFrames(reinterpret_cast<SndFormatHeader*>(&s->headerFmtWord));
-
-    bool needUpdate = true;
-    if (s->formatPair == s->headerFmtPair) {
-        bool same = true;
-        for (int k = 0; k < 25; ++k) {
-            if (s->activeHeader[k] != s->pendingHeader[k]) {
-                same = false;
-                break;
-            }
-        }
-        if (same && s->channelMem[0] == 0)
-            needUpdate = false;
-    }
-
-    if (needUpdate) {
-        if (s->formatWord != 0) {
-            s->state = 2;
+    stream->mpStream->ReleaseChunk(chunk);
+    line->mnFrameRate = SndStream_bitrateToFrames((SndFormatHeader*)&stream->mnNextFormat);
+    if (memcmp(&stream->mnFormat, &stream->mnNextFormat, sizeof(int)) != 0 || memcmp(&stream->mHeader, &stream->mNextHeader, sizeof(Header_01132450)) != 0 || stream->mNextHeader.mpChannels[0] != 0) {
+        if ((short)stream->mnFormat != 0) {
+            stream->mnState = 2;
             return 0;
         }
-        int v = s->headerFmtPair;
-        for (int k = 0; k < 25; ++k)
-            s->activeHeader[k] = s->pendingHeader[k];
-        s->formatPair = v;
-        s->channelMem[0] = 0;
+        stream->mnFormat = stream->mnNextFormat;
+        stream->mHeader = stream->mNextHeader;
+        stream->mNextHeader.mpChannels[0] = 0;
     }
-
-    if (s->state != 1) {
-        SndStream_startStream(s);
-        s->state = 1;
+    if (stream->mnState != 1) {
+        SndStream_startStream((SndStreamState*)stream);
+        stream->mnState = 1;
     }
     return 0;
 }
