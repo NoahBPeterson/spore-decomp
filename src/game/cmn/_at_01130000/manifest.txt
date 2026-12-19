@@ -15,3 +15,4 @@
 ../src/game/cmn/_at_01130000.cpp  ?F_0113fdd0@@YAHHHH@Z  0113fdd0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/cmn/_at_01130000.cpp  ?FUN_011336b0@@YAHHHM@Z  011336b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/cmn/_at_01130000.cpp  ?FUN_011332c0@@YAXXZ  011332c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/cmn/_at_01130000.cpp  ?SNDSTRMI_parsedata@@YAHPAHIIPAXP6AD0H@ZHPAI@Z  01132ad0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

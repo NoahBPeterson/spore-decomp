@@ -561,18 +561,35 @@ SndStreamState* SndStream_init(int a0, int a1, int a2, int a3, int a4, int* out,
 }
 }}}  // namespace rw::audio::core
 
+struct BlockHeader_01132ad0 {
+    int mnKey;
+    unsigned char mSize[4];          // +0x04
+};
+static inline uint32_t ReadSize_01132ad0(const unsigned char* bytes)
+{
+    union {
+        uint32_t mnValue;
+        int mWide[2];
+    } value;
+    ((unsigned char*)&value)[0] = bytes[0];
+    ((unsigned char*)&value)[1] = bytes[1];
+    ((unsigned char*)&value)[2] = bytes[2];
+    ((unsigned char*)&value)[3] = bytes[3];
+    return value.mnValue;
+}
 // @ 0x01132ad0
 int __cdecl SNDSTRMI_parsedata(int* hdr, uint32_t size, uint32_t a3, void* a4, char (__cdecl *cb)(int*, int), int cbArg, uint32_t* out)
 {
-	if (size < 8)
-		return 0;
-	if (cb != 0 && cb(hdr, cbArg) == 0)
-		return 0;
-	uint32_t n = (uint32_t)hdr[1];
-	if (size < n)
-		return 0;
-	*out = n;
-	return (int)(hdr[0] == g_key) + 1;
+    const BlockHeader_01132ad0* const header = (const BlockHeader_01132ad0*)hdr;
+    if (size < sizeof(BlockHeader_01132ad0))
+        return 0;
+    if (cb && !cb(hdr, cbArg))
+        return 0;
+    const uint32_t blockSize = ReadSize_01132ad0(header->mSize);
+    if (blockSize > size)
+        return 0;
+    *out = blockSize;
+    return header->mnKey == g_key ? 2 : 1;
 }
 
 // @ 0x01132b50
