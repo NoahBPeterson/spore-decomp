@@ -19,7 +19,7 @@ struct evec {
     T* mpEnd;
     T* mpCapacity;
 
-    void DoPushBack(T* end, const T* v);
+    __declspec(noalias) void DoPushBack(T* end, const T* v);
 
     void push_back(const T& v) {
         if (mpEnd < mpCapacity) {
@@ -63,7 +63,10 @@ struct GObj {
     bool FUN_00f25330();                                 // 0x00f25330
 };
 // The object pool at g_pMagic + 0x74 (this in ecx, one stack argument).
+struct WorldMgr;
 struct ObjPool {
+    uint32_t  pad0[4];
+    WorldMgr* mWorld;                                    // +0x10
     GObj* GetObj(int id);                                // 0x00f3e8a0
 };
 struct TutorialFlags {
@@ -83,8 +86,10 @@ struct WorldMgr {
     char*    end;     // +0x2bf8
 };
 
+inline ObjPool* GetPool() { return *(ObjPool**)(g_pMagic + 0x74); }
+
 inline WorldMgr* GetWorld() {
-    return (WorldMgr*)*(char**)(*(char**)(g_pMagic + 0x74) + 0x10);
+    return GetPool()->mWorld;
 }
 
 inline char* GetScenarioBase() {
@@ -263,16 +268,11 @@ void FUN_00ec8110(evec<Pair>* v)
 void FUN_00ec81b0(evec<Pair>* v)
 {
     v->push_back(Pair(0, -1));
-    WorldMgr* w = GetWorld();
-    char* it = w->begin;
-    if (it == w->end)
-        return;
-    do {
-        int id = *(int*)it;
-        if (((ObjPool*)*(char**)(g_pMagic + 0x74))->GetObj(id)->FUN_00f254d0() == 1)
-            v->push_back(Pair(2, id));
-        it += 0x27e8;
-    } while (it != w->end);
+    for (char* it = GetWorld()->begin; it != GetWorld()->end; it += 0x27e8) {
+        const Pair entry(2, *(int*)it);
+        if (GetPool()->GetObj(entry.second)->FUN_00f254d0() == 1)
+            v->push_back(entry);
+    }
 }
 
 // ---------------------------------------------------------------------------
