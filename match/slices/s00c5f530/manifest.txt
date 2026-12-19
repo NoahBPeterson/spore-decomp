@@ -2,3 +2,4 @@
 slices/s00c5f530/s00c5f530.cpp  ?GetTagString@cSPMissionStory201@@QAE_NIPAVwstring@@@Z  00c5f640  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 slices/s00c5f530/s00c5f530.cpp  ?FUN_00c5fcf0@cSPMissionStory201@@QAE_NXZ  00c5fcf0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 slices/s00c5f530/s00c5f530.cpp  ?FUN_00c5fd90@@YAPAXXZ  00c5fd90  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
+slices/s00c5f530/s00c5f530.cpp  ?GetShortDescription@MissionStory@port_00c5f690@@QAEXAAUString@2@@Z  00c5f690  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
