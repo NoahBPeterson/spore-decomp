@@ -21,3 +21,4 @@
 ../src/game/cmn/_at_01140000.cpp  ?FUN_011406e0@@YAXH@Z  011406e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/cmn/_at_01140000.cpp  ?DecodeS16@SndDecoder@@QAEHHH@Z  011402f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/cmn/_at_01140000.cpp  ?DecodeMul@SndDecoder@@QAEHHH@Z  01140560  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/cmn/_at_01140000.cpp  ?DecodeRaw@SndDecoder@@QAEHHH@Z  011403b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

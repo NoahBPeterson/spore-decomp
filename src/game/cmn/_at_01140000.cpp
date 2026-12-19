@@ -50,7 +50,7 @@ struct SndDecoder {
 
     void SetState(short* p);            // 0x1140380
     int  DecodeS16(int srcs, int n);    // 0x11402f0
-    void DecodeRaw(int srcs, int n);    // 0x11403b0
+    int  DecodeRaw(int srcs, int n);    // 0x11403b0
     void DecodeSwap(int srcs, int n);   // 0x1140460
     int  DecodeMul(int srcs, int n);    // 0x1140560
     int  Setup(void* buf, int a, int n);// 0x1140530
@@ -718,24 +718,21 @@ void SndDecoder::SetState(short* p)
 }
 
 // @ 0x011403b0
-void SndDecoder::DecodeRaw(int srcs, int n)
+int SndDecoder::DecodeRaw(int srcs, int n)
 {
-    if (count == 0) return;
-    if (n > count) n = count;
-    count = count - n;
-    int i = 0;
-    while (n > 0) {
-        for (short s = 0; s < chans; s++) {
-            unsigned short* d = (unsigned short*)(*(int*)(srcs + s * 4) + i * 2);
-            dst = (short*)d;
-            *d = (unsigned short)((src[0] << 8) | src[1]);
-            src = src + 3;
+    if (count == 0)
+        return 0;
+    const int samples = n < count ? n : count;
+    short** const outputs = (short**)srcs;
+    for (int i = 0; i < samples; ++i) {
+        for (short s = 0; s < chans; ++s) {
+            dst = outputs[s] + i;
+            *dst = (short)(((unsigned short)src[0] << 8) | (unsigned short)src[1]);
+            src += 3;
         }
-        i++;
-        n--;
     }
-    volatile SndDecoder* keep = this;
-    if (keep == this) return;
+    count -= samples;
+    return samples;
 }
 
 // @ 0x01140460
