@@ -20,8 +20,7 @@ void F_0113fc50(void*);  // 0x0113fc50
 extern "C" void F_0113fec0(int) throw(...);  // 0x0113fec0
 int F_0113f1c0(int);  // 0x0113f1c0
 
-// Declared here rather than through <intrin.h>: this file is also built with VC 2003 for its /vc71 rows, and the
-// stand-in intrin.h that build uses (match/include/vc71) does not name it (as in s01080450.cpp).
+// Declared here rather than through <intrin.h>, as in s01080450.cpp.
 extern "C" void _ReadWriteBarrier(void);
 #pragma intrinsic(_ReadWriteBarrier)
 
