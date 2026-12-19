@@ -259,6 +259,7 @@ struct cTicketSpinLock {
     cTicketAtomic mServing;                             // +0x08
     int mSpinCount;                                     // +0x0c
     void ReadLock();
+    void WriteLock();
 };
 
 // @ 0x006abf20
@@ -289,10 +290,34 @@ void cTicketSpinLock::ReadLock()
 }
 
 // @ 0x006abfa0
-void FUN_006abfa0(void* self)
+// Takes a writer ticket and waits for its turn, then waits for the readers to leave and
+// claims the writer bit.
+void cTicketSpinLock::WriteLock()
 {
-    // TODO(partial): atomic refcount retire helper.
-    (void)self;
+    long ticket = _InterlockedIncrement(&mNextTicket.mValue) - 1;
+    _ReadWriteBarrier();
+    int spin = mSpinCount;
+    while (mServing.GetValue() != ticket) {
+        if (spin > 0) {
+            --spin;
+            _mm_pause();
+        } else {
+            spin = mSpinCount;
+            TicketSpinSleep(kTicketSpinYield);
+        }
+    }
+    while (_InterlockedCompareExchange(&mWord.mValue, 1, 0) != 0) {
+        spin = mSpinCount;
+        while (mWord.GetValue() != 0) {
+            if (spin > 0) {
+                --spin;
+                _mm_pause();
+            } else {
+                spin = mSpinCount;
+                TicketSpinSleep(kTicketSpinYield);
+            }
+        }
+    }
 }
 
 // @ 0x006ac040
