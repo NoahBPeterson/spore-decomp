@@ -2,3 +2,4 @@ slices/s00ec51a0/s00ec51a0.cpp  ?HandlerTeardown@cTestScript@@QAEXXZ  00ec51a0  
 slices/s00ec51a0/s00ec51a0.cpp  ?Filter@cTestScriptSlotC@@QAEDPAXPAH@Z  00ec5310  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast
 slices/s00ec51a0/s00ec51a0.cpp  ?Tick@cTestScript@@QAEXXZ  00ec51f0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast
 slices/s00ec51a0/s00ec51a0.cpp  ?DebugDraw@cTestScript@@QAEXXZ  00ec5b10  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast
+slices/s00ec51a0/s00ec51a0.cpp  ?DebugDrawHelper@cTestScript@@QAEXXZ  00ec5c70  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast

@@ -381,6 +381,32 @@ void cTestScript::Tick()
 // ---------------------------------------------------------------------------
 // 0x00EC5310 -- message filter (thiscall, ret 8)
 // ---------------------------------------------------------------------------
+// The ids the test script asks the asset directory about, and what it calls there.
+struct TestAssetDirectory
+{
+	bool FUN_0054e530(const TestTextKey* key, unsigned __int64* id, bool create);   // 0x0054e530
+	bool FUN_0054e460(unsigned __int64 id, TestTextKey* key);                       // 0x0054e460
+	bool FUN_0054e740(unsigned __int64 id);                                        // 0x0054e740
+	void FUN_0054ed50(unsigned __int64 id, bool now);                              // 0x0054ed50
+};
+struct TestPollinator
+{
+	char                m_pad00[0x58];
+	TestAssetDirectory* mpDirectory;   // +0x58
+	void FUN_00610c20(unsigned __int64 id);   // 0x00610c20
+	void FUN_006108a0(unsigned __int64 id);   // 0x006108a0
+};
+static __forceinline TestAssetDirectory* TestDirectory() { return ((TestPollinator*)FUN_0067cb30())->mpDirectory; }
+struct TestIdVector
+{
+	unsigned __int64* mpBegin;
+	unsigned __int64* mpEnd;
+	__forceinline bool empty() const { return mpBegin == mpEnd; }
+	__forceinline unsigned int size() const { return (unsigned int)(mpEnd - mpBegin); }
+	void FUN_005962b0();                                // 0x005962b0
+	void FUN_00ec4e50(unsigned __int64* position);      // 0x00ec4e50
+};
+
 // @ 0x00ec5310
 char cTestScriptSlotC::Filter(void* unused, int* msg)
 {
@@ -829,67 +855,37 @@ void cTestScript::DebugDraw()
 // ---------------------------------------------------------------------------
 // 0x00EC5C70 -- RelationShipDebugDraw helper
 // ---------------------------------------------------------------------------
+extern const TestTextKey DAT_015abca0;   // 0x015abca0
+
+struct IdPanel { char m_pad00[0x54]; EaString mText; };
+
 // @ 0x00ec5c70
 void cTestScript::DebugDrawHelper()
 {
-	if (*(int*)((char*)gSporeApp + 0x7c) == 0)
-		goto show;
-
+	IdPanel* const panel = *(IdPanel**)((char*)gSporeApp + 0x7c);
+	if (panel)
 	{
-		int count = ((int)mVec60end - (int)mVec60begin) >> 3;
-		EaString text;
-		text.mpBegin = &gEmptyString16a;
-		text.mpEnd = &gEmptyString16a;
-		text.mpCapacity = &gEmptyString16b;
-
-		if (count > 0)
+		KeyText text;
+		for (unsigned int i = 0; i < (unsigned int)((const unsigned __int64*)mVec60end - (const unsigned __int64*)mVec60begin) && i < 8; i++)
 		{
-			unsigned int i = 0;
-			do
+			TestTextKey key = { 0, 0, 0 };
+			const unsigned __int64 id = ((const unsigned __int64*)mVec60begin)[i];
+			if (TestDirectory()->FUN_0054e460(id, &key))
 			{
-				if (i >= 8)
-					break;
-				unsigned int v0 = *(unsigned int*)((int)mVec60begin + i * 8);
-				unsigned int v1 = *(unsigned int*)((int)mVec60begin + i * 8 + 4);
-				unsigned int key[3];
-				key[0] = 0;
-				key[1] = 0;
-				key[2] = 0;
-				Pollinator* poll = FUN_0067cb30();
-				char ok = FUN_0054e530(POLL_ASSETDIR(poll), &v0, (unsigned long long*)key, false);
-				if (ok != 0)
+				KeyText piece;
+				FUN_00eeea50(&key, &piece);
+				if (piece.mpBegin != piece.mpEnd)
 				{
-					EaString piece;
-					piece.mpBegin = &gEmptyString16a;
-					piece.mpEnd = &gEmptyString16a;
-					piece.mpCapacity = &gEmptyString16b;
-					FUN_00eeea50((const void*)key, &piece);
-					if (piece.mpBegin != piece.mpEnd)
-					{
-						if (i != 0)
-							EaString_push_back(&text, 10);
-						WStr_Append(&text, piece.mpBegin, piece.mpEnd);
-					}
-					if (((int)piece.mpCapacity - (int)piece.mpBegin & 0xfffffffe) > 2 && piece.mpBegin != NULL)
-						operator_delete__(piece.mpBegin);
+					if (i != 0)
+						text.push_back(10);
+					text.append(piece.mpBegin, piece.mpEnd);
 				}
-				i++;
-				count = ((int)mVec60end - (int)mVec60begin) >> 3;
-			} while ((int)i < count);
+			}
 		}
-
-		wchar_t* end = text.mpBegin;
-		while (*end != 0)
-			end++;
-		WString_Assign(&text, text.mpBegin, end);
-
-		if (((int)text.mpCapacity - (int)text.mpBegin & 0xfffffffe) > 2 && text.mpBegin != NULL)
-			operator_delete__(text.mpBegin);
+		const wchar_t* const shown = text.mpBegin;
+		panel->mText.assign(shown, shown + TextLength(shown));
 	}
-
-show:
-	mMsgState = 6;
-	UI_CalloutMessageBox(&mTestName0, (const void*)0x015abca0);
+	((TestScriptMessages*)this)->Show(6, DAT_015abca0);
 }
 
 // ---------------------------------------------------------------------------
