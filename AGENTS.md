@@ -106,9 +106,13 @@ can run the same check locally (below) before you open the pull request.
    is merged only when it is open and marked ready: drafts are never merged**, however long they wait. Each time you
    open a new pull request, check that none of your earlier finished ones was left in draft by mistake
    (`gh pr list --author @me --draft`) and mark any that are done ready. Once a pull request
-   is marked ready, do not add commits to it; put new work in a new pull request. If a `manifest.txt` or
-   `nonmatching.txt` line conflicts with `main` after another merge, rebase onto `main` and resolve it; never leave a
-   matched function's note behind to dodge the conflict.
+   is marked ready, do not add commits to it; put new work in a new pull request (resolving a conflict is the
+   exception). When another merge leaves your pull request in conflict with `main`, run `git fetch origin` and
+   `git rebase origin/main`; if it stops on `manifest.txt`, `equivalent.txt`, `nonmatching.txt` or `partial.txt`,
+   run `.venv/bin/python tools/contrib/resolve_rows.py`. It keeps both sides' rows, drops the note of any function
+   that is now byte-exact, names anything it cannot decide (an address listed twice), and runs the gate on those
+   directories. Then `git rebase --continue` and `git push --force-with-lease`. A conflict in a `.cpp` or header is
+   yours to resolve by hand; never leave a matched function's note behind to dodge a conflict.
 6. **No match? Prove it equivalent.** A function whose bytes still differ can still count, as **proven
    equivalent**: `.venv/bin/python tools/contrib/prove.py 0x00529690` checks, with the game image, that your build
    behaves exactly like the original (same results, same memory writes, same calls with the same arguments, same
