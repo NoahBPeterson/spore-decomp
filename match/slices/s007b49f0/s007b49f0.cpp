@@ -463,59 +463,6 @@ RawImage* RawImage::Ctor(int w, int h, const void* src, int a3, int a4)
     return this;
 }
 
-// ===========================================================================
-// cThumbnailManager ctor / dtor
-// ===========================================================================
-
-// @ 0x007b4ee0
-void cThumbnailManager::Ctor()
-{
-    mpVtbl1 = g_vtbl_13eb384;
-    mpVtbl2 = g_vtbl_13ef094;
-    mp00c = 0;
-    mpVtbl0 = g_vtbl_140ff20;
-    mpVtbl1 = g_vtbl_140ff0c;
-    mpVtbl2 = g_vtbl_140ff08;
-    mIds[0] = -1; mIds[1] = -1; mIds[2] = -1; mIds[3] = -1; mIds[4] = -1;
-    mIds[5] = -1; mIds[6] = -1; mIds[7] = -1; mIds[8] = -1; mIds[9] = -1;
-    mIds[10] = -1; mIds[11] = -1; mIds[12] = -1; mIds[13] = -1; mIds[14] = -1;
-    mIds[15] = -1; mIds[16] = -1; mIds[17] = -1; mIds[18] = -1; mIds[19] = -1;
-    mp064 = 0;
-    mp068 = 0;
-    mp06c = 0;
-    mp070 = 0;
-    mp074 = 0;
-    mp1090 = 0;
-    m1094 = -1;
-    m1098 = -1;
-    m10a4 = -1;
-    m10a8 = -1;
-    m10ac = -1;
-    m10b0 = -1;
-    m10bc = 0;
-    mp10c0 = 0;
-    mp10c4 = 0;
-    mp10c8 = 0;
-    mp10cc = 0;
-    m10d0 = 0;
-    m10d1 = 0;
-    mp10d4 = 0;
-    mp10d8 = 0;
-    mp10dc = 0;
-    mp10e4 = 0;
-    mp10e8 = 0;
-    mp10ec = 0;
-    mp10f0 = 0;
-    m10f4 = -1;
-    m10f8 = -1;
-    mp10fc = 0;
-    for (unsigned i = 0; i < 0x400; ++i)
-        new (&mAmbOccRenderJob[i]) JobSlot();
-    for (unsigned i = 0; i < 3; ++i)
-        new (&mTimelineJobs[i]) JobSlot();
-    new (&mStopwatch) Stopwatch(5, 0);
-}
-
 // @ 0x007b5090
 void cThumbnailManager::Dtor()
 {
@@ -651,3 +598,75 @@ void __stdcall FrameBoundingBoxPalette(const float* bounds, FitViewer* v, int ta
     xf.pos = np;
     v->ApplyXForm(&xf);
 }
+
+// ---------------------------------------------------------------------------
+// 0x007b4ee0: the same code as 0x007b4ee0, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_007b4ee0 {
+struct Object;
+struct ObjectPtr {
+    Object* mpObject;
+    ObjectPtr();                    // 0x00743b50
+    ~ObjectPtr();                   // 0x007a9610
+};
+template <typename T>
+struct RefPtr {
+    T* mpObject;
+    RefPtr() : mpObject(0) {}
+    ~RefPtr() { if (mpObject) mpObject->Release(); }
+};
+struct Resource { virtual int AddRef(); virtual int Release(); };
+typedef RefPtr<Resource> ResourcePtr;
+// eastl::vector
+struct Vector {
+    int* mpBegin;
+    int* mpEnd;
+    int* mpCapacity;
+    int  mnAllocator;
+    Vector() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    ~Vector();
+};
+struct Handle {
+    int mnValue;
+    Handle() : mnValue(-1) {}
+};
+struct JobQueue {
+    int mnData0[4];
+    JobQueue(int nCount, int nFlags);                               // 0x0093a560
+    ~JobQueue();
+};
+struct IFirst { virtual void v00(); IFirst() {} ~IFirst() {} };
+struct ISecond { virtual void w00(); ISecond() {} ~ISecond() {} };
+struct IThird { virtual void x00(); int mnRefCount; IThird() : mnRefCount(0) {} ~IThird() {} };
+struct ThumbnailManager : IFirst, ISecond, IThird {
+    int         mnData10;
+    Handle      mHandles14[20];
+    ResourcePtr mpObject64, mpObject68, mpObject6c, mpObject70, mpObject74;
+    char        mData78[0x1018];
+    int         mnData1090;
+    Handle      mHandle1094, mHandle1098;
+    int         mnData109c[2];
+    Handle      mHandle10a4, mHandle10a8, mHandle10ac, mHandle10b0;
+    int         mnData10b4[2];
+    bool        mbData10bc;
+    ResourcePtr mpObject10c0, mpObject10c4, mpObject10c8, mpObject10cc;
+    bool        mbData10d0, mbData10d1;
+    Vector      mList10d4;
+    ResourcePtr mpObject10e4, mpObject10e8, mpObject10ec, mpObject10f0;
+    Handle      mHandle10f4, mHandle10f8;
+    ResourcePtr mpObject10fc;
+    ObjectPtr   mObjects[0x400];    // +0x1100
+    ObjectPtr   mLastObjects[3];    // +0x2100
+    int         mnData210c;
+    JobQueue    mJobs;              // +0x2110
+    virtual void v00();
+    virtual void w00();
+    virtual void x00();
+    ThumbnailManager();
+};
+
+// @ 0x007b4ee0
+ThumbnailManager::ThumbnailManager() : mnData1090(0), mbData10bc(false), mbData10d0(false), mbData10d1(false), mJobs(5, 0)
+{
+}
+}  // namespace port_007b4ee0
