@@ -2,3 +2,4 @@
 ../src/game/SPEditors/SPEditorShoppingTokenTranslator.cpp  ??0cSPEditorShoppingTokenTranslator@@QAE@XZ  005ccbb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEditors/SPEditorShoppingTokenTranslator.cpp  ??1cSPEditorShoppingTokenTranslator@@QAE@XZ  005ccc00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEditors/SPEditorShoppingTokenTranslator.cpp  ?GetDayOfWeekStringStub@@YAXHPAVcEAWString16@@_N@Z  005cd190  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEditors/SPEditorShoppingTokenTranslator.cpp  ?GetTimeStringStub@@YA_N_JPAVcEAWString16@@@Z  005cd340  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
