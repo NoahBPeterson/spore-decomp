@@ -822,6 +822,48 @@ void __stdcall DestroyRange58(Elem58* first, Elem58* last)
     }
 }
 
+// @ 0x006dfa00
+extern "C" __declspec(noinline) void QuickSortKeyGT(void* first, void* last, KeyCompare cmp)
+{
+    SortKeyObj** pfirst = (SortKeyObj**)first;
+    SortKeyObj** plast = (SortKeyObj**)last;
+    if (pfirst != plast) {
+        int n = (int)(plast - pfirst);
+        int k = 0;
+        for (int i = n; i != 0; i >>= 1)
+            ++k;
+        SortKeyGreater compare;
+        QuickSortImplKeyGT(pfirst, plast, k * 2 - 2, compare);
+        if (n > 28) {
+            InsertionSortKeyGT((int*)pfirst, (int*)(pfirst + 28));
+            InsertionSortSimpleKeyGT((int*)(pfirst + 28), (int*)plast);
+        } else {
+            InsertionSortKeyGT((int*)pfirst, (int*)plast);
+        }
+    }
+}
+
+// @ 0x006dfa80
+extern "C" __declspec(noinline) void QuickSortKeyLT(void* first, void* last, KeyCompare cmp)
+{
+    SortKeyObj** pfirst = (SortKeyObj**)first;
+    SortKeyObj** plast = (SortKeyObj**)last;
+    if (pfirst != plast) {
+        int n = (int)(plast - pfirst);
+        int k = 0;
+        for (int i = n; i != 0; i >>= 1)
+            ++k;
+        SortKeyLess compare;
+        QuickSortImplKeyLT(pfirst, plast, k * 2 - 2, compare);
+        if (n > 28) {
+            InsertionSortKeyLT((int*)pfirst, (int*)(pfirst + 28));
+            InsertionSortSimpleKeyLT((int*)(pfirst + 28), (int*)plast);
+        } else {
+            InsertionSortKeyLT((int*)pfirst, (int*)plast);
+        }
+    }
+}
+
 // @ 0x006dfb00
 void QuickSortImplCR(SP::cClusterRect_s006d_eee0* first, SP::cClusterRect_s006d_eee0* last, int kRecursionCount, const cRectAreaSort& compare)
 {

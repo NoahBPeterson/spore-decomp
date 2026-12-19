@@ -1293,6 +1293,119 @@ unsigned int EA::XHTML::Layout::Page::AllocateResourceSlot()
     return n;
 }
 
+// Stand-in view of Page used only by the CreateLayoutItems decompilation below
+// (0x008ec970): the generated Page header declares a different overload at this
+// address, so this byte-faithful view carries the real member offsets instead.
+struct PageView_s008ec970 {
+    EA::Allocator::StackAllocator mAllocator;                         // 0x00
+    EA::AutoRefCount<EA::XHTML::DOM::Document> mpDocument;            // 0x24
+    EA::AutoRefCount<EA::XHTML::Style::Stylesheet> mpBuiltInStyles;   // 0x28
+
+    void CreateAttributeStyles(const EA::XHTML::DOM::Element*, EA::XHTML::Style::PropertyList&);  // 0x008ebde0
+    void CreateLayoutItems(EA::XHTML::DOM::Element* pElement, EA::XHTML::Layout::RuleVec* pOut);
+};
+struct SheetVec_s008ec970 {
+    EA::XHTML::Style::Stylesheet** mpBegin;  // +0x00
+    EA::XHTML::Style::Stylesheet** mpEnd;    // +0x04
+};
+struct StyleNode_s008ec970 {
+    SheetVec_s008ec970* GetStylesheets();    // 0x008e37e0
+};
+bool CSSParser_ParsePropertyCollection(const wchar_t* pStr, void* pPage,
+                                       void* pBuf, void* pListener);  // 0x008f9000
+
+struct RuleVecOps_s008ec970 : EA::XHTML::Layout::RuleVec {
+    void DoPushBack(EA::XHTML::Style::Rule** pEnd, EA::XHTML::Style::Rule* const* pValue);  // 0x00899480
+};
+static inline void RuleVecPush_s008ec970(EA::XHTML::Layout::RuleVec* v, EA::XHTML::Style::Rule* r)
+{
+    EA::XHTML::Style::Rule** p = v->mpEnd;
+    if (p < v->mpCapacity) {
+        v->mpEnd = p + 1;
+        if (p)
+            *p = r;
+    } else {
+        static_cast<RuleVecOps_s008ec970*>(v)->DoPushBack(p, &r);
+    }
+}
+
+// @ 0x008ec970
+void PageView_s008ec970::CreateLayoutItems(EA::XHTML::DOM::Element* pElement, EA::XHTML::Layout::RuleVec* pOut)
+{
+    using EA::XHTML::Style::Property;
+    using EA::XHTML::Style::PropertyCollection;
+    using EA::XHTML::Style::PropertyList;
+    using EA::XHTML::Style::Rule;
+    using EA::XHTML::Style::Stylesheet;
+
+    SheetVec_s008ec970* pSheets =
+        reinterpret_cast<StyleNode_s008ec970*>(pElement->mNodeFields[4])->GetStylesheets();
+
+    Stylesheet* pBuiltIn = mpBuiltInStyles.mpObject;
+    if (pBuiltIn) {
+        for (Rule* r = pBuiltIn->mpFirst; r; r = r->mpNext) {
+            if (r->mpSelectors->Matches(pElement, 1))
+                RuleVecPush_s008ec970(pOut,r);
+        }
+    }
+
+    if (pSheets->mpBegin != pSheets->mpEnd) {
+        for (Stylesheet** it = pSheets->mpBegin; it != pSheets->mpEnd; ++it) {
+            for (Rule* r = (*it)->mpFirst; r; r = r->mpNext) {
+                if (r->mpSelectors->Matches(pElement, 1))
+                    RuleVecPush_s008ec970(pOut,r);
+            }
+        }
+    }
+
+    PropertyList props;
+    props.mpFirst = 0;
+    CreateAttributeStyles(pElement, props);
+    if (props.mpFirst) {
+        PropertyCollection* pc = static_cast<PropertyCollection*>(mAllocator.Malloc(8, false));
+        if (pc) {
+            pc->mList[0].mpFirst = 0;
+            pc->mList[1].mpFirst = 0;
+        }
+        if (props.mpFirst) {
+            Property* p = props.mpFirst;
+            while (p->mpNext)
+                p = p->mpNext;
+            p->mpNext = pc->mList[0].mpFirst;
+            pc->mList[0].mpFirst = props.mpFirst;
+        }
+        Rule* pRule = static_cast<Rule*>(mAllocator.Malloc(0x10, false));
+        if (pRule) {
+            pRule->mpNext = 0;
+            pRule->mpSelectors = 0;
+            pRule->mpProperties = pc;
+            pRule->mSpecificity = 0;
+        }
+        RuleVecPush_s008ec970(pOut,pRule);
+    }
+
+    const wchar_t* pStyle = pElement->GetAttrValue(L"style");
+    if (!pStyle)
+        return;
+
+    PropertyCollection* pcInline = static_cast<PropertyCollection*>(mAllocator.Malloc(8, false));
+    if (pcInline) {
+        pcInline->mList[0].mpFirst = 0;
+        pcInline->mList[1].mpFirst = 0;
+    }
+    if (!CSSParser_ParsePropertyCollection(pStyle, this, pcInline, mpDocument->mpErrorListener))
+        return;
+
+    Rule* pRule = static_cast<Rule*>(mAllocator.Malloc(0x10, false));
+    if (pRule) {
+        pRule->mpNext = 0;
+        pRule->mpSelectors = 0;
+        pRule->mpProperties = pcInline;
+        pRule->mSpecificity = 0x3e8;
+    }
+    RuleVecPush_s008ec970(pOut,pRule);
+}
+
 // @ 0x008ecc90
 bool EA::XHTML::Layout::Page::SetElementHover(const EA::XHTML::DOM::Node* pNew)
 {
@@ -1368,4 +1481,691 @@ __declspec(noinline) void EA::XHTML::Layout::PagePicker::FilterRuleList(
 {
     FUN_008ecc10(reinterpret_cast<int>(const_cast<EA::XHTML::DOM::Element*>(pElement)),
                  reinterpret_cast<int>(pIn), reinterpret_cast<int>(pOut));
+}
+
+// ===========================================================================
+// 0x008ecfa0 -- recursive CreateLayoutItems that builds the layout item tree.
+//
+// The generated Page header declares a different overload at 0x008ec970, so the
+// real Page:: signature cannot be defined here.  The faithful slice decompilation
+// is carried below under renamed stand-ins (all suffixed _s008ecfa0), which keeps
+// the retail member offsets and the exact control flow without redefining any
+// class that a generated header owns.
+// ===========================================================================
+namespace ns008ecfa0 {
+
+class Page_s008ecfa0;
+
+// ---- EASTL pieces (intrusive_list node_type == T, fixed_vector with overflow) ----
+namespace eastl_s008ecfa0 {
+
+struct intrusive_list_node_s008ecfa0 {
+    intrusive_list_node_s008ecfa0* mpNext;
+    intrusive_list_node_s008ecfa0* mpPrev;
+};
+
+template <typename T>
+class intrusive_list_iterator_s008ecfa0 {
+public:
+    T* mpNode;
+    intrusive_list_iterator_s008ecfa0() {}
+    explicit intrusive_list_iterator_s008ecfa0(T* pNode) : mpNode(pNode) {}
+    intrusive_list_iterator_s008ecfa0(const intrusive_list_iterator_s008ecfa0& x) : mpNode(x.mpNode) {}
+    __forceinline T& operator*() const { return *mpNode; }
+    __forceinline T* operator->() const { return mpNode; }
+    __forceinline intrusive_list_iterator_s008ecfa0& operator++()
+    {
+        mpNode = static_cast<T*>(mpNode->mpNext);
+        return *this;
+    }
+    __forceinline bool operator==(const intrusive_list_iterator_s008ecfa0& x) const { return mpNode == x.mpNode; }
+    __forceinline bool operator!=(const intrusive_list_iterator_s008ecfa0& x) const { return mpNode != x.mpNode; }
+};
+
+class intrusive_list_base_s008ecfa0 {
+public:
+    intrusive_list_node_s008ecfa0 mAnchor;
+    __forceinline intrusive_list_base_s008ecfa0() { mAnchor.mpNext = mAnchor.mpPrev = &mAnchor; }
+};
+
+template <typename T>
+class intrusive_list_s008ecfa0 : public intrusive_list_base_s008ecfa0 {
+public:
+    typedef T node_type;
+    typedef intrusive_list_iterator_s008ecfa0<T> iterator;
+
+    __forceinline iterator begin() { return iterator(static_cast<T*>(mAnchor.mpNext)); }
+    __forceinline iterator end() { return iterator(static_cast<T*>(&mAnchor)); }
+
+    __forceinline void push_back(T& x)
+    {
+        x.mpPrev = mAnchor.mpPrev;
+        x.mpNext = &mAnchor;
+        mAnchor.mpPrev = &x;
+        x.mpPrev->mpNext = &x;
+    }
+
+    __forceinline iterator insert(iterator pos, T& x)
+    {
+        node_type& next = *pos.mpNode;
+        node_type& prev = *static_cast<node_type*>(next.mpPrev);
+        prev.mpNext = next.mpPrev = &x;
+        x.mpPrev = &prev;
+        x.mpNext = &next;
+        return iterator(&x);
+    }
+
+    __forceinline void splice(iterator pos, intrusive_list_s008ecfa0& /*x*/, iterator first, iterator last)
+    {
+        if (first != last) {
+            node_type& insertPrev = *first.mpNode;
+            node_type& insertNext = *static_cast<node_type*>(last.mpNode->mpPrev);
+
+            insertNext.mpNext->mpPrev = insertPrev.mpPrev;
+            insertPrev.mpPrev->mpNext = insertNext.mpNext;
+
+            node_type& next = *pos.mpNode;
+            node_type& prev = *static_cast<node_type*>(next.mpPrev);
+
+            prev.mpNext = &insertPrev;
+            insertPrev.mpPrev = &prev;
+            insertNext.mpNext = &next;
+            next.mpPrev = &insertNext;
+        }
+    }
+};
+
+class allocator_s008ecfa0 { public:
+    allocator_s008ecfa0() {}
+    void deallocate(void* p) { delete[] (char*)p; }
+};
+
+template <typename T, int N>
+class fixed_vector_s008ecfa0 {
+public:
+    T* mpBegin;
+    T* mpEnd;
+    T* mpCapacity;
+    allocator_s008ecfa0 mOverflowAllocator;
+    T* mpPoolBegin;
+    uint32_t mUnused;
+    T mBuffer[N];
+
+    fixed_vector_s008ecfa0()
+    {
+        mpBegin = mpEnd = mpPoolBegin = mBuffer;
+        mpCapacity = mBuffer + N;
+    }
+    ~fixed_vector_s008ecfa0()
+    {
+        if (mpBegin) {
+            if (mpBegin != mpPoolBegin)
+                mOverflowAllocator.deallocate(mpBegin);
+        }
+    }
+    __forceinline T* begin() { return mpBegin; }
+    __forceinline T* end() { return mpEnd; }
+    __forceinline int size() const { return (int)(mpEnd - mpBegin); }
+    __forceinline T* erase(T* first, T* last)
+    {
+        memcpy(first, last, (char*)mpEnd - (char*)last);
+        mpEnd -= (last - first);
+        return first;
+    }
+    __forceinline void clear() { erase(mpBegin, mpEnd); }
+};
+
+}  // namespace eastl_s008ecfa0
+
+class StackAllocator_s008ecfa0 {  // size 0x24
+public:
+    bool AllocateNewBlock(unsigned int nSize);  // 0x00928BA0
+
+    __forceinline void* Malloc(unsigned int nSize)
+    {
+        if ((mpCurrentBlockEnd - mpCurrentObjectBegin) - (int)nSize < 0) {
+            if (!AllocateNewBlock(nSize))
+                return 0;
+        }
+        char* p = mpCurrentObjectBegin;
+        mpCurrentObjectBegin = p + nSize;
+        mpCurrentObjectEnd = p + nSize;
+        return p;
+    }
+
+    unsigned int mnDefaultBlockSize;  // +0x00
+    void* mpCurrentBlock;             // +0x04
+    char* mpCurrentBlockEnd;          // +0x08
+    char* mpCurrentObjectBegin;       // +0x0c
+    char* mpCurrentObjectEnd;         // +0x10
+    void* mpCoreAllocationFunction;   // +0x14
+    void* mpCoreFreeFunction;         // +0x18
+    void* mpCoreFunctionContext;      // +0x1c
+    void* mpTopBookmark;              // +0x20
+};
+
+namespace DOM_s008ecfa0 {
+
+class Node_s008ecfa0 : public eastl_s008ecfa0::intrusive_list_node_s008ecfa0 {
+public:
+    virtual void vf00();
+    virtual void vf04();
+    virtual void vf08();
+    virtual void vf0c();
+    virtual void vf10();
+    virtual bool vf14();
+    virtual bool vf18();
+    uint32_t pad0c[(0x18 - 0x0c) / 4];
+
+    int Type();  // 0x00FC7E50 (1 = element, 2 = text)
+};
+
+class Element_s008ecfa0 : public Node_s008ecfa0 {
+public:
+    eastl_s008ecfa0::intrusive_list_s008ecfa0<Node_s008ecfa0> mChildNodes;  // +0x18
+    uint32_t pad20[2];
+    int mTag;  // +0x28
+};
+
+class Text_s008ecfa0 : public Node_s008ecfa0 {
+public:
+    wchar_t* mpText;  // +0x18
+    int mLength;      // +0x1c
+};
+
+}  // namespace DOM_s008ecfa0
+
+class StyleState_s008ecfa0 {  // retail size 0x450
+public:
+    explicit StyleState_s008ecfa0(const StyleState_s008ecfa0& parent);  // 0x008FC130
+    ~StyleState_s008ecfa0();                                           // 0x008E8650
+    bool HasBorder() const;                                            // 0x008FBA80
+    bool HasBackground() const;                                        // 0x008FBA70
+
+    uint32_t pad000[0x37c / 4];
+    int mFloat;  // +0x37c
+    uint32_t pad380;
+    int mPosition;  // +0x384
+    uint32_t pad388[(0x3a8 - 0x388) / 4];
+    int mDisplay;     // +0x3a8
+    int mWhiteSpace;  // +0x3ac
+    uint32_t pad3b0[(0x450 - 0x3b0) / 4];
+};
+
+enum ItemType_s008ecfa0 {
+    Item_None_s008ecfa0 = 0, Item_Text_s008ecfa0 = 1, Item_Inline_s008ecfa0 = 2,
+    Item_Block_s008ecfa0 = 3, Item_AnonymousBox_s008ecfa0 = 4, Item_ListItem_s008ecfa0 = 5,
+    Item_Table_s008ecfa0 = 6, Item_TableCell_s008ecfa0 = 7, Item_TableRow_s008ecfa0 = 8,
+    Item_TableGroup_s008ecfa0 = 9
+};
+
+extern "C" char g_1437da4[];  // LineBreakItem
+extern "C" char g_1437e18[];  // TableCell
+extern "C" char g_1437e8c[];  // TableRow
+extern "C" char g_1437df8[];  // AnonymousBox
+
+static __forceinline void SetVtbl_s008ecfa0(void* pObject, void* pVtbl)
+{
+    *reinterpret_cast<void**>(pObject) = pVtbl;
+}
+
+class Background_s008ecfa0 {
+public:
+    explicit Background_s008ecfa0(Page_s008ecfa0* pPage);  // 0x008E6130
+    uint32_t mData[0x48 / 4];
+};
+
+class Border_s008ecfa0 {
+public:
+    uint32_t mData[0x34 / 4];
+};
+
+class __declspec(novtable) Item_s008ecfa0 : public eastl_s008ecfa0::intrusive_list_node_s008ecfa0 {
+public:
+    Item_s008ecfa0(Page_s008ecfa0* pPage, ItemType_s008ecfa0 type);  // 0x008EAE40
+    virtual void vf00();
+    virtual void vf04();
+    virtual void vf08();
+    virtual void vf0c();
+    virtual void vf10();
+    virtual void vf14();
+    virtual void vf18();
+    virtual int GetPlacement();  // +0x1c
+
+    Page_s008ecfa0* mpPage;           // +0x0c
+    ItemType_s008ecfa0 mItemType;    // +0x10
+    unsigned int mSelectableIndex;   // +0x14
+};
+
+typedef eastl_s008ecfa0::intrusive_list_s008ecfa0<Item_s008ecfa0> ItemList_s008ecfa0;
+
+class __declspec(novtable) LineBreakItem_s008ecfa0 : public Item_s008ecfa0 {
+public:
+    __forceinline explicit LineBreakItem_s008ecfa0(Page_s008ecfa0* pPage)
+        : Item_s008ecfa0(pPage, Item_None_s008ecfa0) { SetVtbl_s008ecfa0(this, g_1437da4); }
+};
+
+class __declspec(novtable) TextItem_s008ecfa0 : public Item_s008ecfa0 {
+public:
+    TextItem_s008ecfa0(Page_s008ecfa0* pPage, const wchar_t* pText, int nLength);  // 0x008EB6F0
+    wchar_t* mpCharData;  // +0x18
+    int mLength;          // +0x1c
+    void* mpTextStyle;    // +0x20
+};
+
+class __declspec(novtable) ContainerItem_s008ecfa0 : public Item_s008ecfa0 {
+public:
+    __forceinline ContainerItem_s008ecfa0(Page_s008ecfa0* pPage, ItemType_s008ecfa0 type)
+        : Item_s008ecfa0(pPage, type), mpElement(0), mStyleRules(0), mnRuleCount(0), mPlacement(0),
+          mFgColor(0), mBgColor(0), mpBorder(0), mpBackground(0) {}
+
+    ItemList_s008ecfa0 mChildItems;                   // +0x18
+    DOM_s008ecfa0::Element_s008ecfa0* mpElement;      // +0x20
+    EA::XHTML::Style::Rule** mStyleRules;             // +0x24
+    unsigned int mnRuleCount;                         // +0x28
+    int mDisplay;                                     // +0x2c
+    int mPosition;                                    // +0x30
+    int mPlacement;                                   // +0x34
+    unsigned int mFgColor;                            // +0x38
+    unsigned int mBgColor;                            // +0x3c
+    Border_s008ecfa0* mpBorder;                       // +0x40
+    Background_s008ecfa0* mpBackground;               // +0x44
+    uint32_t mParaStyle[(0x50 - 0x48) / 4];           // +0x48
+};
+
+class __declspec(novtable) InlineItem_s008ecfa0 : public ContainerItem_s008ecfa0 {
+public:
+    InlineItem_s008ecfa0(Page_s008ecfa0* pPage, DOM_s008ecfa0::Element_s008ecfa0* pElement, ItemType_s008ecfa0 type);  // 0x008EBC50
+    uint32_t pad50[3];
+};
+
+class __declspec(novtable) Block_s008ecfa0 : public ContainerItem_s008ecfa0 {
+public:
+    Block_s008ecfa0(Page_s008ecfa0* pPage, DOM_s008ecfa0::Element_s008ecfa0* pElement, ItemType_s008ecfa0 type);  // 0x008E7F90
+    uint32_t pad50[(0xc4 - 0x50) / 4];
+};
+
+class __declspec(novtable) ListItem_s008ecfa0 : public Block_s008ecfa0 {
+public:
+    ListItem_s008ecfa0(Page_s008ecfa0* pPage, DOM_s008ecfa0::Element_s008ecfa0* pElement);  // 0x008EB250
+    uint32_t padc4[(0x100 - 0xc4) / 4];
+};
+
+class __declspec(novtable) Table_s008ecfa0 : public Block_s008ecfa0 {
+public:
+    Table_s008ecfa0(Page_s008ecfa0* pPage, DOM_s008ecfa0::Element_s008ecfa0* pElement);  // 0x008F1120
+    uint32_t padc4[(0x10c - 0xc4) / 4];
+};
+
+class __declspec(novtable) TableCell_s008ecfa0 : public Block_s008ecfa0 {
+public:
+    TableCell_s008ecfa0(Page_s008ecfa0* pPage, DOM_s008ecfa0::Element_s008ecfa0* pElement);  // 0x008EBCA0
+    __forceinline explicit TableCell_s008ecfa0(Page_s008ecfa0* pPage)
+        : Block_s008ecfa0(pPage, 0, Item_TableCell_s008ecfa0), mRowSpan(1), mColSpan(1), mRow(0), mCol(0),
+          mMinWidth(0.0f), mMaxWidth(0.0f) { SetVtbl_s008ecfa0(this, g_1437e18); }
+    int mRowSpan;    // +0xc4
+    int mColSpan;    // +0xc8
+    int mRow;        // +0xcc
+    int mCol;        // +0xd0
+    float mMinWidth; // +0xd4
+    float mMaxWidth; // +0xd8
+    uint32_t paddc[(0xf8 - 0xdc) / 4];
+};
+
+class __declspec(novtable) TableRow_s008ecfa0 : public ContainerItem_s008ecfa0 {
+public:
+    TableRow_s008ecfa0(Page_s008ecfa0* pPage, DOM_s008ecfa0::Element_s008ecfa0* pElement);  // 0x008EC170
+    __forceinline explicit TableRow_s008ecfa0(Page_s008ecfa0* pPage)
+        : ContainerItem_s008ecfa0(pPage, Item_TableRow_s008ecfa0), mpCellsBegin(0), mpCellsEnd(0), mpCellsCapacity(0) { SetVtbl_s008ecfa0(this, g_1437e8c); }
+    uint32_t pad50[(0x5c - 0x50) / 4];
+    void* mpCellsBegin;    // +0x5c
+    void* mpCellsEnd;      // +0x60
+    void* mpCellsCapacity; // +0x64
+    uint32_t pad68[(0x80 - 0x68) / 4];
+};
+
+class __declspec(novtable) TableGroup_s008ecfa0 : public ContainerItem_s008ecfa0 {
+public:
+    TableGroup_s008ecfa0(Page_s008ecfa0* pPage, DOM_s008ecfa0::Element_s008ecfa0* pElement, int groupType);  // 0x008EBD00
+    uint32_t pad50[4];
+};
+
+class __declspec(novtable) AnonymousBox_s008ecfa0 : public Item_s008ecfa0 {
+public:
+    __forceinline explicit AnonymousBox_s008ecfa0(Page_s008ecfa0* pPage)
+        : Item_s008ecfa0(pPage, Item_AnonymousBox_s008ecfa0) { SetVtbl_s008ecfa0(this, g_1437df8); }
+    ItemList_s008ecfa0 mChildItems;  // +0x18
+    uint32_t pad20[(0x40 - 0x20) / 4];
+};
+
+class Page_s008ecfa0 {
+public:
+    StackAllocator_s008ecfa0 mAllocator;  // +0x00
+    uint32_t pad24[(0x40 - 0x24) / 4];
+    TextItem_s008ecfa0* mpLastWS;         // +0x40
+    uint32_t pad44[(0x268 - 0x44) / 4];
+    unsigned int mCursorPos;              // +0x268
+
+    void CollectMatchingRules(DOM_s008ecfa0::Element_s008ecfa0* pElement,
+                              eastl_s008ecfa0::fixed_vector_s008ecfa0<EA::XHTML::Style::Rule*, 16>& rules);  // 0x008EC970
+    ContainerItem_s008ecfa0* CreateLayoutItems(DOM_s008ecfa0::Element_s008ecfa0* pElement,
+                                               const StyleState_s008ecfa0& parentState, bool bCollapseWS);  // 0x008ECFA0
+
+    void TrimLastWhiteSpace();
+};
+
+}  // namespace ns008ecfa0
+
+// Placement allocation helpers at global scope so class-scope `new` lookup finds them.
+__forceinline void* operator new(unsigned int nSize, ns008ecfa0::StackAllocator_s008ecfa0& allocator) throw()
+{
+    return allocator.Malloc(nSize);
+}
+inline void operator delete(void*, ns008ecfa0::StackAllocator_s008ecfa0&) throw() {}
+void* operator new(unsigned int nSize, ns008ecfa0::Page_s008ecfa0* pPage) throw();  // 0x008E2540
+inline void operator delete(void*, ns008ecfa0::Page_s008ecfa0*) throw() {}
+
+using namespace ns008ecfa0;
+
+void ApplyStyles_s008ecfa0(DOM_s008ecfa0::Element_s008ecfa0* pElement, EA::XHTML::Style::Rule** pRules,
+                           int nRules, StyleState_s008ecfa0& state);  // 0x008EAE80
+bool IsSpace_s008ecfa0(wchar_t c);                                    // 0x008EB760
+
+static __forceinline bool IsWhiteSpaceChar_s008ecfa0(wchar_t c)
+{
+    return c == ' ' || c == '\t' || c == '\f' || c == '\r' || c == '\n' || c == 0x200b;
+}
+
+static __forceinline void SetAnonymous_s008ecfa0(ContainerItem_s008ecfa0* pItem)
+{
+    pItem->mPlacement = 2;
+    pItem->mStyleRules = 0;
+    pItem->mnRuleCount = 0;
+    pItem->mDisplay = 0xe;
+    pItem->mPosition = 0;
+}
+
+__forceinline void Page_s008ecfa0::TrimLastWhiteSpace()
+{
+    if (mpLastWS) {
+        while (mpLastWS->mLength > 0) {
+            if (!IsWhiteSpaceChar_s008ecfa0(mpLastWS->mpCharData[mpLastWS->mLength - 1]))
+                break;
+            mpLastWS->mLength--;
+        }
+        mpLastWS = 0;
+    }
+}
+
+// @ 0x008ecfa0
+ContainerItem_s008ecfa0* Page_s008ecfa0::CreateLayoutItems(DOM_s008ecfa0::Element_s008ecfa0* pElement,
+                                                           const StyleState_s008ecfa0& parentState, bool bCollapseWS)
+{
+    eastl_s008ecfa0::fixed_vector_s008ecfa0<EA::XHTML::Style::Rule*, 16> rules;
+    StyleState_s008ecfa0 state(parentState);
+
+    if (pElement->mTag == 0xb)
+        return 0;
+
+    rules.clear();
+    CollectMatchingRules(pElement, rules);
+    const int nRules = rules.size();
+    EA::XHTML::Style::Rule** pRules = (EA::XHTML::Style::Rule**)mAllocator.Malloc((nRules * sizeof(EA::XHTML::Style::Rule*) + 7) & ~7);
+    memcpy(pRules, rules.begin(), nRules * sizeof(EA::XHTML::Style::Rule*));
+    ApplyStyles_s008ecfa0(pElement, pRules, nRules, state);
+
+    if (pElement->mTag == 0xd) {
+        if (state.mDisplay == 0)
+            return 0;
+        return (ContainerItem_s008ecfa0*)new (this) LineBreakItem_s008ecfa0(this);
+    }
+
+    int placement = 0;
+    if (parentState.mDisplay == 1) {
+        placement = 3;
+        state.mDisplay = 2;
+    } else if (state.mPosition == 2 || state.mPosition == 3) {
+        placement = 5;
+    } else if (state.mFloat != 0) {
+        placement = 4;
+    } else if (state.mDisplay == 3 || state.mDisplay == 7 || state.mDisplay == 4) {
+        placement = 1;
+    } else if (state.mDisplay != 0) {
+        placement = 2;
+    }
+
+    const bool b14 = pElement->vf14();
+    const bool b18 = pElement->vf18();
+
+    ContainerItem_s008ecfa0* pItem;
+    switch (state.mDisplay) {
+    case 2:
+    case 4:
+        pItem = new (this) Block_s008ecfa0(this, pElement, Item_Block_s008ecfa0);
+        break;
+    case 3:
+        if (placement == 1 && !b14 && !b18)
+            pItem = new (this) InlineItem_s008ecfa0(this, pElement, Item_Inline_s008ecfa0);
+        else
+            pItem = new (this) Block_s008ecfa0(this, pElement, Item_Block_s008ecfa0);
+        break;
+    case 5:
+        pItem = new (this) ListItem_s008ecfa0(this, pElement);
+        break;
+    case 6:
+    case 7:
+        pItem = new (this) Table_s008ecfa0(this, pElement);
+        break;
+    case 8:
+        pItem = new (this) TableRow_s008ecfa0(this, pElement);
+        break;
+    case 9:
+        pItem = new (this) TableGroup_s008ecfa0(this, pElement, 0);
+        break;
+    case 10:
+        pItem = new (this) TableGroup_s008ecfa0(this, pElement, 1);
+        break;
+    case 11:
+        pItem = new (this) TableGroup_s008ecfa0(this, pElement, 2);
+        break;
+    case 13:
+        pItem = new (this) TableGroup_s008ecfa0(this, pElement, 3);
+        break;
+    case 14:
+        pItem = new (this) TableCell_s008ecfa0(this, pElement);
+        placement = 2;
+        break;
+    default:
+        return 0;
+    }
+
+    if (pItem == 0)
+        return 0;
+
+    mCursorPos++;
+    pItem->mStyleRules = pRules;
+    pItem->mPlacement = placement;
+    pItem->mnRuleCount = nRules;
+    pItem->mDisplay = state.mDisplay;
+    pItem->mPosition = state.mPosition;
+    if (state.HasBorder())
+        pItem->mpBorder = new (this) Border_s008ecfa0;
+    if (state.HasBackground())
+        pItem->mpBackground = new (this) Background_s008ecfa0(this);
+
+    bool bCollapse = true;
+    if (state.mWhiteSpace == 1 || state.mWhiteSpace == 2)
+        bCollapse = false;
+    if (bCollapseWS || state.mDisplay != 3)
+        bCollapseWS = bCollapse;
+
+    if (placement != 1)
+        TrimLastWhiteSpace();
+
+    for (eastl_s008ecfa0::intrusive_list_s008ecfa0<DOM_s008ecfa0::Node_s008ecfa0>::iterator itNode = pElement->mChildNodes.begin();
+         itNode != pElement->mChildNodes.end(); ++itNode) {
+        DOM_s008ecfa0::Node_s008ecfa0* pNode = itNode.mpNode;
+        if (pNode->Type() == 1) {
+            ContainerItem_s008ecfa0* pChild = CreateLayoutItems(static_cast<DOM_s008ecfa0::Element_s008ecfa0*>(pNode), state, bCollapseWS);
+            bCollapseWS = bCollapse;
+            if (pChild && pChild->mPlacement != 2)
+                bCollapseWS = false;
+            else
+                TrimLastWhiteSpace();
+            if (pChild)
+                pItem->mChildItems.push_back(*pChild);
+        } else if (pNode->Type() == 2) {
+            DOM_s008ecfa0::Text_s008ecfa0* pTextNode = static_cast<DOM_s008ecfa0::Text_s008ecfa0*>(pNode);
+            const wchar_t* pText = pTextNode->mpText;
+            int nLength = pTextNode->mLength;
+            if (bCollapseWS) {
+                while (nLength > 0 && IsWhiteSpaceChar_s008ecfa0(*pText)) {
+                    nLength--;
+                    pText++;
+                }
+            }
+            if (nLength > 0) {
+                TextItem_s008ecfa0* pTextItem = new (this) TextItem_s008ecfa0(this, pText, nLength);
+                mCursorPos += nLength;
+                if (IsSpace_s008ecfa0(pText[nLength - 1])) {
+                    bCollapseWS = bCollapse;
+                    mpLastWS = pTextItem;
+                } else {
+                    mpLastWS = 0;
+                    bCollapseWS = false;
+                }
+                if (pTextItem)
+                    pItem->mChildItems.push_back(*pTextItem);
+            }
+        }
+    }
+
+    // Tables: wrap runs of non-cell children into anonymous cells ...
+    if (state.mDisplay == 6 || state.mDisplay == 7 || state.mDisplay == 8) {
+        ItemList_s008ecfa0::iterator it = pItem->mChildItems.begin();
+        while (it != pItem->mChildItems.end()) {
+            if (it->mItemType > Item_Table_s008ecfa0) {
+                ++it;
+                continue;
+            }
+            ItemList_s008ecfa0::iterator itEnd = it;
+            while (itEnd != pItem->mChildItems.end() && itEnd->mItemType <= Item_Table_s008ecfa0)
+                ++itEnd;
+            TableCell_s008ecfa0* pCell = new (mAllocator) TableCell_s008ecfa0(this);
+            SetAnonymous_s008ecfa0(pCell);
+            pCell->mChildItems.splice(pCell->mChildItems.end(), pItem->mChildItems, it, itEnd);
+            pItem->mChildItems.insert(itEnd, *pCell);
+            it = itEnd;
+        }
+    }
+    // ... and runs of cells into anonymous rows.
+    if (state.mDisplay == 6 || state.mDisplay == 7) {
+        ItemList_s008ecfa0::iterator it = pItem->mChildItems.begin();
+        while (it != pItem->mChildItems.end()) {
+            if (it->mItemType != Item_TableCell_s008ecfa0) {
+                ++it;
+                continue;
+            }
+            ItemList_s008ecfa0::iterator itEnd = it;
+            while (itEnd != pItem->mChildItems.end() && itEnd->mItemType == Item_TableCell_s008ecfa0)
+                ++itEnd;
+            TableRow_s008ecfa0* pRow = new (mAllocator) TableRow_s008ecfa0(this);
+            SetAnonymous_s008ecfa0(pRow);
+            pRow->mChildItems.splice(pRow->mChildItems.end(), pItem->mChildItems, it, itEnd);
+            pItem->mChildItems.insert(itEnd, *pRow);
+            it = itEnd;
+        }
+    }
+
+    // Blocks with both inline and block children: wrap inline runs into anonymous boxes.
+    if (pItem->mPlacement != 1 && pItem->mPlacement != 0) {
+        bool bHasInline = false;
+        bool bHasBlock = false;
+        ItemList_s008ecfa0::iterator it;
+        for (it = pItem->mChildItems.begin(); it != pItem->mChildItems.end(); ++it) {
+            if (it->GetPlacement() == 1)
+                bHasInline = true;
+            else if (it->GetPlacement() == 2)
+                bHasBlock = true;
+        }
+        if (bHasInline && bHasBlock) {
+            it = pItem->mChildItems.begin();
+            while (it != pItem->mChildItems.end()) {
+                if (it->GetPlacement() != 1) {
+                    ++it;
+                    continue;
+                }
+                ItemList_s008ecfa0::iterator itFirst = it;
+                ItemList_s008ecfa0::iterator itRunEnd = it;
+                while (it != pItem->mChildItems.end() && it->GetPlacement() != 2 && it->GetPlacement() != 5) {
+                    if (it->GetPlacement() == 1) {
+                        ++it;
+                        itRunEnd = it;
+                    } else {
+                        ++it;
+                    }
+                }
+                AnonymousBox_s008ecfa0* pBox = new (mAllocator) AnonymousBox_s008ecfa0(this);
+                pBox->mChildItems.splice(pBox->mChildItems.end(), pItem->mChildItems, itFirst, itRunEnd);
+                pItem->mChildItems.insert(itRunEnd, *pBox);
+            }
+        }
+    }
+    return pItem;
+}
+
+// Stand-in view of the page and its collaborators for the byte-exact
+// SetDocument body below (0x008edc90).  The member offsets are the retail ones.
+struct PageView_s008edc90 {
+    unsigned char mPad00[0x24];
+    void* mpNode24;                       // +0x24
+    unsigned char mPad28[0x14];           // +0x28 .. +0x3b
+    void* mpLayout3c;                     // +0x3c
+    int mVal40;                           // +0x40
+    struct Blocks {
+        void* mpBegin;                    // +0x44
+        void* mpEnd;                      // +0x48
+        unsigned char mPad[0x260 - 0x4c];
+    } mBlocks44;
+    int mVal260;                          // +0x260
+    int mVal264;                          // +0x264
+
+    void CreatePageLayout();              // 0x008edc30
+    void SetDocument(void* document);     // 0x008edc90
+};
+struct PageObject_s008edc90 {
+    void NotifyImagesAbandoned();         // 0x008eb7a0
+    void DestroyItem(void* item);         // 0x008ebd50
+    void Reset(void* p);                  // 0x00928c40
+};
+struct BlockVector_s008edc90 {
+    void* f(void** begin, void** end);    // 0x00e25bd0
+};
+struct DocumentNode_s008edc90 {
+    int mVtbl;                            // +0x00
+    char CheckFlag(char flag);            // 0x008e29e0
+};
+
+// @ 0x008edc90
+void PageView_s008edc90::SetDocument(void* document)
+{
+    if (mpNode24 == document)
+        return;
+    ((PageObject_s008edc90*)this)->NotifyImagesAbandoned();
+    ((PageObject_s008edc90*)this)->DestroyItem(mpLayout3c);
+    ((BlockVector_s008edc90*)&mBlocks44)->f((void**)mBlocks44.mpBegin, (void**)mBlocks44.mpEnd);
+    ((PageObject_s008edc90*)this)->Reset(0);
+    void* old = mpNode24;
+    if (document != old) {
+        if (document)
+            (*(void(__thiscall**)(void*))(*(int*)document))(document);   // AddRef
+        mpNode24 = document;
+        if (old)
+            (*(void(__thiscall**)(void*))(*(int*)old + 4))(old);        // Release
+    }
+    mpLayout3c = 0;
+    mVal260 = 0;
+    mVal264 = 0;
+    if (mpNode24 && !((DocumentNode_s008edc90*)mpNode24)->CheckFlag(1))
+        CreatePageLayout();
 }

@@ -137,3 +137,8 @@
 ../src/game/SPBake/SPEditorBlock.cpp  ?AddToEffectsMask@cSPEditorBlock_s0044_8380@SP@@QAEXUcSPVector3@2@_N@Z  00448690  /Od /Ob1 /Oi /MD /EHsc /TP /arch:SSE /fp:fast /Gy /GS- /Isrc/game/include
 ../src/game/SPBake/SPEditorBlock.cpp  ?F3e0f0@cSPEditorBlockStub@SP@@QAE_NPAH@Z  0043e0f0  /Od /Ob1 /Oi /MD /TP /arch:SSE /fp:fast /Gy /Isrc/game/include
 ../src/game/SPBake/SPEditorBlock.cpp  ?F40390@cSPEditorBlock_s0044_0110@SP@@QAEXM@Z  00440390  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/SPEditorBlock.cpp  ?FUN_0043e2b0@D_0043e2b0@mig_0043e2b0@@QAEXXZ  0043e2b0  /Od /Ob1 /Oi /MD /EHsc /TP /arch:SSE /fp:fast /Gy /Isrc/game/include
+../src/game/SPBake/SPEditorBlock.cpp  ?FUN_0043f3f0@D_0043f3f0@mig_0043f3f0@@QAEMXZ  0043f3f0  /Od /Ob1 /Oi /MD /EHsc /TP /arch:SSE /fp:fast /Gy /Isrc/game/include
+../src/game/SPBake/SPEditorBlock.cpp  ?FUN_00440f60@D_00440f60@mig_00440f60@@QAEHXZ  00440f60  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/SPEditorBlock.cpp  ?FUN_0044eea0@D_0044eea0@mig_0044eea0@@QAEXXZ  0044eea0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/SPEditorBlock.cpp  ?BuildNewPhysicsShape@cSPEditorBlock_s00452080@SP@mig_00452080@@QAEPAVhkRigidBody_s00452080@3@XZ  00452080  /Od /Oy /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include

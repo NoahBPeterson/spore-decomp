@@ -392,6 +392,103 @@ PaintEvalEntry** UninitCopyEntries(PaintEvalEntry** out, PaintEvalEntry* first, 
                                    PaintEvalEntry* dst, uint8_t isPod);     // 0x0053d1a0
 void* UninitFillEntries(PaintEvalEntry* dst, int n, const PaintEvalEntry* value, uint8_t isPod); // 0x0053d230
 
+// ---- Byte-exact slice migrations (s00537f40, s00539ed0, s0053b210, s0053b5a0, s0053bc90) ----
+// These stand-ins keep the slices' spelling: names carry addresses where the originals were
+// anonymous, and local structs use _s<address> names so no generated header class is redefined.
+extern "C" char g_13ef094[];                                                // 0x013ef094
+extern "C" char g_13f2f58[];                                                // 0x013f2f58
+extern "C" char g_13f2f54[];                                                // 0x013f2f54
+extern "C" char g_13f2f44[];                                                // 0x013f2f44
+
+template <int N> inline void PadN538() { uint32_t s[N]; }
+
+struct EvalList538 { char mData[0x40]; void Construct(); };                  // Construct 0x005355e0
+struct U32VecHead538 { uint32_t* mpBegin; uint32_t* mpEnd; uint32_t* mpCapacity; };
+struct PaintBlock538_s538200 {
+    void* m0;
+    U32VecHead538 mVec;
+    char pad[0x6c - 0x10];
+    EvalList538 mList;
+};
+struct Desc538_s538200 {                                                    // 0xb8 bytes
+    void* m0;
+    int m4;
+    void* m8;
+    uint32_t* mVecBegin;
+    uint32_t* mVecEnd;
+    uint32_t* mVecCap;
+    char pad[0x74 - 0x18];
+    EvalList538 mList;
+    int mB4;
+    Desc538_s538200();                                                      // 0x00538260
+};
+void ReadDesc538_s538200(void* stream, void* name, Desc538_s538200* desc);   // 0x0053acc0
+
+extern "C" unsigned char g_013f1ffc[];                                      // 0x013f1ffc
+extern "C" unsigned char g_013f2ec8[];                                      // 0x013f2ec8
+extern "C" unsigned char g_013f332c[];                                      // 0x013f332c
+extern "C" unsigned char g_013f3344[];                                      // 0x013f3344
+extern "C" unsigned char g_013f3368[];                                      // 0x013f3368
+struct C_00539f90 { int FUN_00539f90(); };                                  // 0x00539f90
+struct C_0083c800 { void FUN_0083c800(); };                                 // 0x0083c800
+extern "C" int __cdecl FUN_00f473a0(...);                                   // 0x00f473a0
+struct il2c_vc0_s539ed0 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+    virtual void s3(); virtual void s4(); virtual void s5(int, int);
+};
+struct il2c_vc1_s539ed0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
+    virtual void s4(); virtual void s5(); virtual int s6(int, int);
+};
+#pragma pack(push, 1)
+struct Fr0_00539ed0 { int v_l36; int v_l32; int dead0[4]; int v_l12; int v_l8; };
+#pragma pack(pop)
+
+extern "C" void __cdecl FUN_00537a40(...);                                  // 0x00537a40
+struct C_0053ccc0 { int FUN_0053ccc0(unsigned int, unsigned int, unsigned int); }; // 0x0053ccc0
+extern "C" void __cdecl FUN_00f47380(...);                                  // 0x00f47380
+struct S4_s53b210 { int m0; int m1; int m2; int m3; };
+struct D_0053b210 { int FUN_0053b210(int a4); };
+
+struct C_0053cd20 { int FUN_0053cd20(unsigned int, unsigned int, unsigned int); }; // 0x0053cd20
+struct S5_s53b5a0 { int m0; int m1; int m2; int m3; int m4; };
+struct D_0053b5a0 { int FUN_0053b5a0(int a4); };
+
+struct C_004cd3c0 { void FUN_004cd3c0(unsigned int); };                     // 0x004cd3c0
+extern "C" void __cdecl FUN_0093a780(...);                                  // 0x0093a780
+#pragma pack(push, 1)
+struct Fr0_0053bc90 { int v_l44; int dead0[7]; int v_l12; int v_l8; };
+#pragma pack(pop)
+
+// @ 0x00538200
+Desc538_s538200* CreateDesc538_s538200(void* stream, void* name)
+{
+    Desc538_s538200* const p = new("Swarm", 0, 0, 0, 0) Desc538_s538200();
+    PadN538<6>();
+    ReadDesc538_s538200(stream, name, p);
+    return p;
+}
+
+// @ 0x00538260
+Desc538_s538200::Desc538_s538200()
+{
+    m0 = (void*)g_13ef094;
+    m4 = 0;
+    m0 = (void*)g_13ef094;
+    struct CtorLocals538200 { PaintBlock538_s538200* sub; int pad[3]; U32VecHead538* vec; int tail; };
+    CtorLocals538200 L;
+    L.sub = (PaintBlock538_s538200*)((char*)this + 8);
+    L.sub->m0 = (void*)g_13f2f58;
+    L.vec = &L.sub->mVec;
+    L.vec->mpBegin = 0;
+    L.vec->mpEnd = 0;
+    L.vec->mpCapacity = 0;
+    L.sub->mList.Construct();
+    m0 = (void*)g_13f2f54;
+    m8 = (void*)g_13f2f44;
+    mB4 = -1;
+}
+
 // @ 0x00538e90
 void cSPSkinPaintParticledelayCommand::Execute(EA::ArgScript::cArguments& args)
 {
@@ -685,6 +782,31 @@ void cSPSkinPaintParticleinheritCommand::Execute(EA::ArgScript::cArguments& args
             }
         }
     }
+}
+
+// @ 0x00539ed0
+extern "C" void __cdecl FUN_00539ed0(int a4, int a8)
+{
+    Fr0_00539ed0 fb;
+    fb.v_l8 = (int)(int)FUN_00f473a0((unsigned int)84, (unsigned int)(int)g_013f3368, (unsigned int)0, (unsigned int)0, (unsigned int)0, (unsigned int)0);
+    if (fb.v_l8 != 0) {
+        fb.v_l32 = ((C_00539f90*)fb.v_l8)->FUN_00539f90();
+    } else {
+        fb.v_l32 = 0;
+    }
+    ((il2c_vc0_s539ed0*)a8)->s5(*(int*)g_013f2ec8, fb.v_l32);
+    fb.v_l12 = (int)(int)FUN_00f473a0((unsigned int)16, (unsigned int)(int)g_013f3344, (unsigned int)0, (unsigned int)0, (unsigned int)0, (unsigned int)0);
+    if (fb.v_l12 != 0) {
+        ((C_0083c800*)fb.v_l12)->FUN_0083c800();
+        *(int*)(char*)fb.v_l12 = (int)g_013f1ffc;
+        *(int*)(char*)fb.v_l12 = (int)g_013f1ffc;
+        *(int*)(char*)fb.v_l12 = (int)g_013f332c;
+        fb.v_l36 = fb.v_l12;
+    } else {
+        fb.v_l36 = 0;
+    }
+    ((il2c_vc1_s539ed0*)a4)->s6(*(int*)g_013f2ec8, fb.v_l36);
+    return;
 }
 
 // 0x00539ed0: not byte-exact; the byte-exact version is the lifted one in match/slices/s00539ed0/s00539ed0.cpp
@@ -994,6 +1116,104 @@ PaintCommandObject* PaintCommandObject::Construct()
     return this;
 }
 
+// @ 0x0053b210
+int D_0053b210::FUN_0053b210(int a4)
+{
+    int v_l64_r;
+    int v_l60_g;
+    int v_l56_j;
+    int dead_0_15[9];
+    int v_l16_i;
+    int v_l12_40;
+    int v_l8;
+    unsigned char v_l70_i;
+    unsigned char v_l69_k;
+    int v_l68;
+    int v_l76_r;
+    unsigned char v_l71;
+    int v_l112_10;
+    int v_l108;
+    int v_l104_70;
+    unsigned char v_l98_c;
+    char dead_1_c;
+    int v_l96_e;
+    int v_l92_h;
+    int v_l88_j;
+    int v_l84_m;
+    int v_l80;
+    int v_l136_22;
+    int v_l132_19;
+    int dead_2[4];
+    unsigned char v_l141_20;
+    int v_l140;
+    int v_l152_13;
+    int v_l148_20;
+    unsigned char v_l143_10;
+    unsigned char v_l142;
+    int v_l168_20;
+    int v_l164_60;
+    int v_l160_c;
+    int v_l156;
+    if (a4 != (int)this) {
+        v_l8 = (int)(int)((int)((int)*(int*)((char*)a4 + 4) - (int)*(int*)(char*)a4) >> 4);
+        if ((unsigned int)v_l8 > (unsigned int)(int)((int)((int)*(int*)((char*)(int)this + 8) - (int)*(int*)(char*)(int)this) >> 4)) {
+            v_l12_40 = (int)((C_0053ccc0*)(int)this)->FUN_0053ccc0((unsigned int)v_l8, (unsigned int)(int)*(int*)(char*)a4, (unsigned int)(int)*(int*)((char*)a4 + 4));
+            v_l56_j = (int)(int)*(int*)(char*)(int)this;
+            for (; (unsigned int)v_l56_j < (unsigned int)*(int*)((char*)(int)this + 4); v_l56_j = v_l56_j + 16) {
+            }
+            v_l68 = (int)(int)((int)((int)*(int*)((char*)(int)this + 8) - (int)*(int*)(char*)(int)this) >> 4);
+            v_l64_r = (int)(int)*(int*)(char*)(int)this;
+            if (v_l64_r != 0) {
+                if ((int)*(int*)((char*)v_l64_r - 4) != 0) {
+                    v_l60_g = v_l64_r;
+                    FUN_00f47380((unsigned int)v_l60_g);
+                }
+            }
+            *(int*)(char*)(int)this = v_l12_40;
+            *(int*)((char*)(int)this + 8) = (int)(int)((v_l8 << 4) + (int)*(int*)(char*)(int)this);
+        } else {
+            if ((unsigned int)v_l8 > (unsigned int)(int)((int)((int)*(int*)((char*)(int)this + 4) - (int)*(int*)(char*)(int)this) >> 4)) {
+                v_l92_h = (int)(int)*(int*)(char*)(int)this;
+                v_l88_j = (int)(int)((int)((int)((int)((int)*(int*)((char*)(int)this + 4) - (int)*(int*)(char*)(int)this) >> 4) << 4) + (int)*(int*)(char*)a4);
+                v_l84_m = (int)(int)*(int*)(char*)a4;
+                v_l70_i = (unsigned char)0;
+                v_l69_k = (unsigned char)0;
+                v_l71 = (unsigned char)0;
+                v_l80 = v_l92_h;
+                v_l76_r = v_l84_m;
+                for (; v_l76_r != v_l88_j; v_l80 = v_l80 + 16, v_l76_r = v_l76_r + 16) {
+                    *(S4_s53b210*)v_l80 = *(S4_s53b210*)v_l76_r;
+                }
+                v_l140 = (int)(int)*(int*)((char*)(int)this + 4);
+                v_l136_22 = (int)(int)*(int*)((char*)a4 + 4);
+                v_l132_19 = (int)(int)((int)((int)((int)((int)*(int*)((char*)(int)this + 4) - (int)*(int*)(char*)(int)this) >> 4) << 4) + (int)*(int*)(char*)a4);
+                v_l104_70 = v_l140;
+                v_l108 = v_l136_22;
+                v_l112_10 = v_l132_19;
+                FUN_00537a40((unsigned int)(int)&v_l96_e, (unsigned int)v_l112_10, (unsigned int)v_l108, (unsigned int)v_l104_70, (unsigned int)(int)v_l98_c);
+            } else {
+                v_l164_60 = (int)(int)*(int*)(char*)(int)this;
+                v_l160_c = (int)(int)*(int*)((char*)a4 + 4);
+                v_l156 = (int)(int)*(int*)(char*)a4;
+                v_l142 = (unsigned char)0;
+                v_l141_20 = (unsigned char)0;
+                v_l143_10 = (unsigned char)0;
+                v_l152_13 = v_l164_60;
+                v_l148_20 = v_l156;
+                for (; v_l148_20 != v_l160_c; v_l152_13 = v_l152_13 + 16, v_l148_20 = v_l148_20 + 16) {
+                    *(S4_s53b210*)v_l152_13 = *(S4_s53b210*)v_l148_20;
+                }
+                v_l16_i = v_l152_13;
+                v_l168_20 = v_l16_i;
+                for (; (unsigned int)v_l168_20 < (unsigned int)*(int*)((char*)(int)this + 4); v_l168_20 = v_l168_20 + 16) {
+                }
+            }
+        }
+        *(int*)((char*)(int)this + 4) = (int)(int)((v_l8 << 4) + (int)*(int*)(char*)(int)this);
+    }
+    return (int)this;
+}
+
 // 0x0053b210: not byte-exact; the byte-exact version is the lifted one in match/slices/s0053b210/s0053b210.cpp
 ModifierVector* ModifierVector::Assign16(const ModifierVector* other)
 {
@@ -1011,6 +1231,89 @@ void ModifierVector::Resize16(unsigned n)
     } else {
         ((::D_00548690*)this)->FUN_00548690((int)(mpBegin + n), (int)(mpEnd));
     }
+}
+
+// @ 0x0053b5a0
+int D_0053b5a0::FUN_0053b5a0(int a4)
+{
+    int v_l64_r;
+    int v_l60_g;
+    int v_l56_j;
+    int dead_0_15[9];
+    int v_l16_i;
+    int v_l12_40;
+    int v_l8;
+    unsigned char v_l70_i;
+    unsigned char v_l69_k;
+    int v_l68;
+    int v_l76_r;
+    unsigned char v_l71;
+    int v_l164;
+    int v_l160_10;
+    int v_l156_10;
+    int v_l152_14;
+    int v_l148_28;
+    int v_l144_19;
+    unsigned char v_l139_18;
+    unsigned char v_l138;
+    unsigned char v_l137;
+    int dead_1_c[11];
+    int v_l92_h;
+    int v_l88_j;
+    int v_l84_m;
+    int v_l80;
+    if (a4 != (int)this) {
+        v_l8 = (int)(int)((int)((int)*(int*)((char*)a4 + 4) - (int)*(int*)(char*)a4) / 20);
+        if ((unsigned int)v_l8 > (unsigned int)(int)((int)(int)((int)*(int*)((char*)(int)this + 8) - (int)*(int*)(char*)(int)this) / 20)) {
+            v_l12_40 = (int)((C_0053cd20*)(int)this)->FUN_0053cd20((unsigned int)v_l8, (unsigned int)(int)*(int*)(char*)a4, (unsigned int)(int)*(int*)((char*)a4 + 4));
+            v_l56_j = (int)(int)*(int*)(char*)(int)this;
+            for (; (unsigned int)v_l56_j < (unsigned int)*(int*)((char*)(int)this + 4); v_l56_j = v_l56_j + 20) {
+            }
+            v_l68 = (int)(int)((int)((int)*(int*)((char*)(int)this + 8) - (int)*(int*)(char*)(int)this) / 20);
+            v_l64_r = (int)(int)*(int*)(char*)(int)this;
+            if (v_l64_r != 0) {
+                if ((int)*(int*)((char*)v_l64_r - 4) != 0) {
+                    v_l60_g = v_l64_r;
+                    FUN_00f47380((unsigned int)v_l60_g);
+                }
+            }
+            *(int*)(char*)(int)this = v_l12_40;
+            *(int*)((char*)(int)this + 8) = (int)(int)(v_l8 * 20 + (int)*(int*)(char*)(int)this);
+        } else {
+            if ((unsigned int)v_l8 > (unsigned int)(int)((int)((int)*(int*)((char*)(int)this + 4) - (int)*(int*)(char*)(int)this) / 20)) {
+                v_l92_h = (int)(int)*(int*)(char*)(int)this;
+                v_l88_j = (int)(int)((int)((int)((int)((int)*(int*)((char*)(int)this + 4) - (int)*(int*)(char*)(int)this) / 20) * 20) + (int)*(int*)(char*)a4);
+                v_l84_m = (int)(int)*(int*)(char*)a4;
+                v_l70_i = (unsigned char)0;
+                v_l69_k = (unsigned char)0;
+                v_l71 = (unsigned char)0;
+                v_l80 = v_l92_h;
+                v_l76_r = v_l84_m;
+                for (; v_l76_r != v_l88_j; v_l80 = v_l80 + 20, v_l76_r = v_l76_r + 20) {
+                    *(S5_s53b5a0*)v_l80 = *(S5_s53b5a0*)v_l76_r;
+                }
+                FUN_00537240((PaintEvalEntry*)(unsigned int)(int)((int)((int)((int)((int)*(int*)((char*)(int)this + 4) - (int)*(int*)(char*)(int)this) / 20) * 20) + (int)*(int*)(char*)a4), (PaintEvalEntry*)(unsigned int)(int)*(int*)((char*)a4 + 4), (PaintEvalEntry*)(unsigned int)(int)*(int*)((char*)(int)this + 4));
+            } else {
+                v_l160_10 = (int)(int)*(int*)(char*)(int)this;
+                v_l156_10 = (int)(int)*(int*)((char*)a4 + 4);
+                v_l152_14 = (int)(int)*(int*)(char*)a4;
+                v_l138 = (unsigned char)0;
+                v_l137 = (unsigned char)0;
+                v_l139_18 = (unsigned char)0;
+                v_l148_28 = v_l160_10;
+                v_l144_19 = v_l152_14;
+                for (; v_l144_19 != v_l156_10; v_l148_28 = v_l148_28 + 20, v_l144_19 = v_l144_19 + 20) {
+                    *(S5_s53b5a0*)v_l148_28 = *(S5_s53b5a0*)v_l144_19;
+                }
+                v_l16_i = v_l148_28;
+                v_l164 = v_l16_i;
+                for (; (unsigned int)v_l164 < (unsigned int)*(int*)((char*)(int)this + 4); v_l164 = v_l164 + 20) {
+                }
+            }
+        }
+        *(int*)((char*)(int)this + 4) = (int)(int)(v_l8 * 20 + (int)*(int*)(char*)(int)this);
+    }
+    return (int)this;
 }
 
 // 0x0053b5a0: not byte-exact; the byte-exact version is the lifted one in match/slices/s0053b5a0/s0053b5a0.cpp
@@ -1083,6 +1386,20 @@ void RegisterPaintEvalCommands(EA::ArgScript::cIBlockCommand* cmds)
         cmpPos->mpVtbl = &g_vtbl_ComparePositionCommand;
     }
     cmds->RegisterCommand("comparePosition", cmpPos->AsCommand());
+}
+
+// @ 0x0053bc90
+extern "C" int __cdecl FUN_0053bc90(int a4, int a8)
+{
+    Fr0_0053bc90 fb;
+    FUN_0093a780((unsigned int)a4, (unsigned int)(int)&fb.v_l8, (unsigned int)1, (unsigned int)0);
+    ((C_004cd3c0*)a8)->FUN_004cd3c0((unsigned int)fb.v_l8);
+    fb.v_l12 = 0;
+    for (; (unsigned int)fb.v_l12 < (unsigned int)fb.v_l8; fb.v_l12 = fb.v_l12 + 1) {
+        fb.v_l44 = (int)(int)((int)*(int*)(char*)a8 + (fb.v_l12 << 2));
+        FUN_0093a780((unsigned int)a4, (unsigned int)fb.v_l44, (unsigned int)1, (unsigned int)0);
+    }
+    return a4;
 }
 
 // 0x0053bc90: not byte-exact; the byte-exact version is the lifted one in match/slices/s0053bc90/s0053bc90.cpp

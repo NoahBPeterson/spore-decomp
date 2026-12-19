@@ -20,3 +20,9 @@
 ../src/game/Havok/_at_01090000.cpp  ?addCollisionPair@MtEntityEntityBroadPhaseListener@@QAEXPAH@Z  0109c7d0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_01090000.cpp  ?FUN_0109c5e0@@YAXPAX000@Z  0109c5e0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_01090000.cpp  ?quaternionError@@YAXABVhkQuaternion_s0109_2e10@@0AAVhkVector4_s0109_2e10@@@Z  010936c0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01090000.cpp  ?hkEntityFireEntityRemoved@@YAXPAVhkEntity_s0109_e730@@@Z  0109e730  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01090000.cpp  ?hkEntityFireEntityDeactivated@@YAXPAVhkEntity_s0109_e730@@@Z  0109e790  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01090000.cpp  ?hkEntityFireCollisionConfirmed@@YAXPAVhkEntity_s0109_e730@@PAX@Z  0109e850  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01090000.cpp  ??1hkWorldOperationQueue_s0109_b420@@QAE@XZ  0109b420  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01090000.cpp  ?hkWorldOperationUtil_removeIsland@@YAXPAVhkWorld_s0109_fd50@@PAVhkSimulationIsland_s0109_fd50@@@Z  0109fd50  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01090000.cpp  ?setMass@hkBoxMotion_s0109_8120@@UAEXM@Z  01098120  /vc71 /O2 /MD /Gy /TP /Isrc/game/include

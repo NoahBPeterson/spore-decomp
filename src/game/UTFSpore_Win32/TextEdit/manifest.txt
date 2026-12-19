@@ -21,6 +21,7 @@
 ../src/game/UTFSpore_Win32/TextEdit.cpp  ?Shutdown@WinTextEdit@UTFWinControls@EA@@QAEXXZ  0098c520  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/TextEdit.cpp  ?SetUndoHistorySizeImpl@TextEditIface@UTFWinControls@EA@@QAEXI@Z  0098c860  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/TextEdit.cpp  ?push_back@ParagraphVector@UTFWinControls@EA@@QAEXABUParagraph@23@@Z  0098cb20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/TextEdit.cpp  @FUN_0098cbb0@8  0098cbb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/TextEdit.cpp  ?Init@WinTextEdit@UTFWinControls@EA@@QAE_NXZ  0098cc70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/TextEdit.cpp  ?OnMouseMove@WinTextEdit@UTFWinControls@EA@@QAE_NMMI@Z  0098d540  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/TextEdit.cpp  ?OnAutoSize@WinTextEdit@UTFWinControls@EA@@QAE_NIPAM@Z  0098d5b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

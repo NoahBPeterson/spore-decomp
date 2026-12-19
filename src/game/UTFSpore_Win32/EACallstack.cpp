@@ -9,6 +9,8 @@
 extern "C" void* __cdecl memset(void* pDst, int nValue, size_t nLen);
 extern "C" __declspec(dllimport) void* __stdcall GetCurrentProcess();
 extern "C" __declspec(dllimport) void* __stdcall GetCurrentThread();
+extern "C" __declspec(dllimport) void* __stdcall LoadLibraryA(const char* name);
+extern "C" __declspec(dllimport) void* __stdcall GetProcAddress(void* module, const char* name);
 extern void* gReadMemoryRoutine;            // 0x01667b54
 extern void* gFunctionTableRoutine;         // 0x01667b58
 #include <intrin.h>
@@ -48,6 +50,36 @@ extern uint32_t gDbgHelpInitState;          // 0x01667b40
 // unnamed retail callees and globals that name local stubs (address in the comment)
 extern StackWalk64Fn gStackWalk64;          // 0x01667b50
 extern uint32_t gDbgHelpInitState;          // 0x01667b40
+
+struct Win32DbgHelp {
+    void* mhDbgHelp;                   // +0x00
+    int   mReserved;                   // +0x04
+    void* mpSymInitialize;             // +0x08
+    void* mpSymCleanup;                // +0x0c
+    void* mpStackWalk;                 // +0x10
+    void* mpSymFunctionTableAccess;    // +0x14
+    void* mpSymGetModuleBase;          // +0x18
+    void* mpSymGetSymFromAddr;         // +0x1c
+    void* mpSymGetLineFromAddr;        // +0x20
+    void Init();
+};
+
+// @ 0x0091b350
+void Win32DbgHelp::Init()
+{
+    if (!mhDbgHelp) {
+        mhDbgHelp = LoadLibraryA("DbgHelp.dll");
+        if (mhDbgHelp) {
+            mpSymInitialize = GetProcAddress(mhDbgHelp, "SymInitialize");
+            mpSymCleanup = GetProcAddress(mhDbgHelp, "SymCleanup");
+            mpStackWalk = GetProcAddress(mhDbgHelp, "StackWalk");
+            mpSymFunctionTableAccess = GetProcAddress(mhDbgHelp, "SymFunctionTableAccess");
+            mpSymGetModuleBase = GetProcAddress(mhDbgHelp, "SymGetModuleBase");
+            mpSymGetSymFromAddr = GetProcAddress(mhDbgHelp, "SymGetSymFromAddr");
+            mpSymGetLineFromAddr = GetProcAddress(mhDbgHelp, "SymGetLineFromAddr");
+        }
+    }
+}
 
 // @ 0x0091b3d0
 uint32_t GetCallstack(void** pOut, uint32_t nMaxFrames, const void** pContext)

@@ -162,6 +162,7 @@ struct cSPEditorBudget {
     void  Shutdown();                     // 0x004581d0
     bool  HandleMessage(int msg, int* data);   // 0x004579a0 (thiscall, ret 8; /Oi: x87 fabs)
     void  Init(const void* key, cSPEditorEconomy* economy, unsigned short currency, IWinX* parent, const wchar_t* tooltipText);   // 0x00457af0
+    void  SetTooltip(void* text);                  // 0x00458b50
 };
 struct MessageServer {
 virtual void v0();
@@ -335,4 +336,12 @@ void SP::cSPEditorBudget::Shutdown()
     ((MessageServer*)SP_MessageServer())->Send(this, 0x522f9ce, 0xffffd8f1);
     ((MessageServer*)SP_MessageServer())->Send(this, 0x522f9cd, 0xffffd8f1);
     ((MessageServer*)SP_MessageServer())->Send(this, 0x3150c27, 0xffffd8f1);
+}
+
+// @ 0x00458b50
+void cSPEditorBudget::SetTooltip(void* text)
+{
+    if (text != 0) {
+        ((cSPUITooltipWinProc_s0083_56e0*)mTooltip.get())->SetText((const wchar_t*)text, (void*)-1, 1);
+    }
 }

@@ -2,6 +2,7 @@
 // Object file: UTFSpore_Win32/text1.obj.  Each function keeps its '// @ 0xVA' marker.
 
 #include "EA/Allocator/GlobalOperators.h"
+#include "EA/Allocator/ICoreAllocator.h"
 #include "game/types.h"
 #include <math.h>
 #include "EA/AutoRefCount.h"
@@ -372,6 +373,68 @@ struct FloatRectCopy {
     __forceinline FloatRectCopy(const EA::RectT<float>& o)
         : l(o.mLeft), t(o.mTop), r(o.mRight), b(o.mBottom) {}
 };
+
+// @ 0x008323d0
+void __fastcall FUN_008323d0(char* self, int)
+{
+    EA::Text::LineLayout* ll = reinterpret_cast<EA::Text::LineLayout*>(self);
+    {
+        int b = (int)ll->mCharIndexArray.mpBegin;
+        if (b != 0) {
+            int t1009 = ((int)ll->mCharIndexArray.mpCapacity - b) >> 2;
+            int t1010 = t1009 + t1009;
+            ((EA::Allocator::ICoreAllocator*)(int)ll->mCharIndexArray.mAllocatorSlot.mAllocator.mpCoreAllocator)->Free((void*)b, (unsigned)(t1010 + t1010));
+        }
+    }
+    {
+        int b = (int)ll->mGlyphIndexArray.mpBegin;
+        if (b != 0) {
+            int t1021 = ((int)ll->mGlyphIndexArray.mpCapacity - b) >> 2;
+            int t1022 = t1021 + t1021;
+            ((EA::Allocator::ICoreAllocator*)(int)ll->mGlyphIndexArray.mAllocatorSlot.mAllocator.mpCoreAllocator)->Free((void*)b, (unsigned)(t1022 + t1022));
+        }
+    }
+    {
+        int b = (int)ll->mGlyphLayoutInfoArray.mpBegin;
+        if (b != 0) {
+            int t1028 = ((int)ll->mGlyphLayoutInfoArray.mpCapacity - b) >> 5;
+            ((EA::Allocator::ICoreAllocator*)(int)ll->mGlyphLayoutInfoArray.mAllocatorSlot.mAllocator.mpCoreAllocator)->Free((void*)b, (unsigned)(t1028 * 32));
+        }
+    }
+    {
+        int b = (int)ll->mGlyphInfoArray.mpBegin;
+        if (b != 0) {
+            int t1044 = ((int)ll->mGlyphInfoArray.mpCapacity - b) >> 3;
+            int t1045 = t1044 + t1044;
+            int t1046 = t1045 + t1045;
+            ((EA::Allocator::ICoreAllocator*)(int)ll->mGlyphInfoArray.mAllocatorSlot.mAllocator.mpCoreAllocator)->Free((void*)b, (unsigned)(t1046 + t1046));
+        }
+    }
+    {
+        int b = (int)ll->mGlyphArray.mpBegin;
+        if (b != 0) {
+            int t1057 = ((int)ll->mGlyphArray.mpCapacity - b) >> 1;
+            ((EA::Allocator::ICoreAllocator*)(int)ll->mGlyphArray.mAllocatorSlot.mAllocator.mpCoreAllocator)->Free((void*)b, (unsigned)(t1057 + t1057));
+        }
+    }
+    {
+        int b = (int)ll->mAnalysisInfoArray.mpBegin;
+        if (b != 0) {
+            int t1073 = ((int)ll->mAnalysisInfoArray.mpCapacity - b) / 12;
+            int t1074 = t1073 + t1073 * 2;
+            int t1078 = t1074 + t1074;
+            ((EA::Allocator::ICoreAllocator*)(int)ll->mAnalysisInfoArray.mAllocatorSlot.mAllocator.mpCoreAllocator)->Free((void*)b, (unsigned)(t1078 + t1078));
+        }
+    }
+    {
+        int b = (int)ll->mCharArray.mpBegin;
+        int n = ((int)ll->mCharArray.mpCapacity - b) >> 1;
+        if (n > 1) {
+            if (b != 0)
+                ((EA::Allocator::ICoreAllocator*)(int)ll->mCharArray.mAllocator.mpCoreAllocator)->Free((void*)b, (unsigned)(n + n));
+        }
+    }
+}
 
 // @ 0x008329b0
 bool Subtitles::SetWindow(IWinTextBase* window)

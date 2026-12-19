@@ -762,7 +762,15 @@ virtual void* m44();
     int    d2e0();
     void   d570(const void*);
     void   d8ae0();
+    int    GetOwner();
+    void*  GetVelocity();
 };
+extern float g_1569ab4;   // 0x01569ab4  the phantom margin
+struct AabbProvider {
+    virtual void a00(); virtual void a01(); virtual void a02();
+    virtual void getAabb(const void* self, float margin, void* out);   // +0x0c
+};
+struct AabbPhantomTarget { void setAabb(const void*); };
 extern HT HT_167ed58, HT_16801a8, HT_1682a48, HT_16852e8, HT_1569cb8;
 CObj* g_167ecdc = 0;
 struct EIt12 { int a, b, c; };
@@ -1032,6 +1040,131 @@ struct SPListVec {
 SPListVec gPendingObjectList;
 // ---- items of slice s00b55680 end
 
+// ---- stand-ins used by FUN_00b55680 (moved from slices/s00b55680) ----
+struct hkVector4_s00b5_5680 { float x, y, z, w; };
+struct hkQuaternion_s00b5_5680 { float x, y, z, w; };
+struct hkTransform_s00b5_5680 { float mValue[12]; };
+struct hkShape_s00b5_5680 {
+    virtual void v0(); virtual void v1(); virtual void v2();
+    virtual void slot3(void* xform, int flag, void* out);    // +0x0c
+};
+struct hkRotation_s00b5_5680 {
+    float mRow0[4], mRow1[4], mRow2[4];
+    void set(const hkQuaternion_s00b5_5680& q);             // 0x010824a0
+};
+struct hkPhantom_s00b5_5680 { char mDummy; };
+struct hkWorld_s00b5_5680 {
+    hkPhantom_s00b5_5680* addPhantom(hkPhantom_s00b5_5680*);       // 0x01083320
+    void removePhantom(hkPhantom_s00b5_5680*);                     // 0x01083400
+};
+struct hkMemory_s00b5_5680 {
+    virtual void* v0(); virtual void* v1(); virtual void* v2(); virtual void* v3();
+    virtual void* allocate(int size, int alignment);               // +0x10
+};
+struct hkWorldObject_s00b5_5680 { void removeReference(); };        // 0x0109ae60
+struct hkSimpleShapePhantom_s00b5_5680 : hkWorldObject_s00b5_5680 {
+    hkSimpleShapePhantom_s00b5_5680(const hkShape_s00b5_5680*, const hkTransform_s00b5_5680&, unsigned); // 0x0108c750
+    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
+    virtual void v4(); virtual void v5(); virtual void v6(); virtual void v7();
+    virtual void v8(); virtual void v9(); virtual void v10(); virtual void v11();
+    virtual void slot12(void* a, void* b, void* c, int d);          // +0x30
+    unsigned short mSize;                                           // +0x04
+    unsigned short mPad006;                                         // +0x06
+    hkWorld_s00b5_5680* mpWorld;                                    // +0x08
+};
+struct hkEntity_s00b5_5680 { void activate(); };                    // 0x01088ae0
+struct Body_s00b5_5680;                                             // forward
+struct hkRigidBody_s00b5_5680 : hkEntity_s00b5_5680 {
+    char mPad004[0x18];
+    hkShape_s00b5_5680* mpShape;                                    // +0x1c
+    char mPad020[0x38];
+    Body_s00b5_5680* mpBody;                                        // +0x58
+    void setPosition(const hkVector4_s00b5_5680&);                  // 0x01087820
+};
+struct Body_s00b5_5680 {
+    char mPad004[0x0c];
+    hkTransform_s00b5_5680 mXform10;                                // +0x10
+    hkVector4_s00b5_5680 mPos40;                                    // +0x40
+    char mPad050[0x30];
+    float mHalfX, mHalfY, mHalfZ, mHalfW;                           // +0x80
+    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
+    virtual void v4(); virtual void v5(); virtual void v6(); virtual void v7();
+    virtual void v8(); virtual void v9(); virtual void v10(); virtual void v11();
+    virtual void v12(); virtual void v13(); virtual void v14(); virtual void v15();
+    virtual void v16(); virtual void v17(); virtual void v18(); virtual void v19();
+    virtual void v20(); virtual void v21();
+    virtual void slot22(void* tag);                                 // +0x58
+    virtual void slot23(void* tag);                                 // +0x5c
+};
+namespace SP {
+struct cHavokLocomotiveController_s00b5_5680 { void FUN_00aef6b0(int mode, float speed); }; // 0x00aef6b0
+struct cPlanetModel_s00b5_5680 {
+    float* FUN_00b7f190(void* outQuat, const void* position);       // 0x00b7f190
+    float* FUN_00b7f1f0(void* out16, void* direction);              // 0x00b7f1f0
+    float* FUN_00b82df0(void* out, const void* position, int a, int b, int c, int d); // 0x00b82df0
+};
+cPlanetModel_s00b5_5680* FUN_00b3d350_s00b5_5680();                // 0x00b3d350
+}
+struct Actor_s00b5_5680 {
+    char mPad004[0x4c];
+    unsigned mFlags50;                                              // +0x50
+    char mPad054[0x1d];
+    unsigned char mField71;                                         // +0x71
+    char mPad072[0x35];
+    unsigned char mFieldA7;                                         // +0xa7
+    unsigned mFieldA8;                                              // +0xa8
+    unsigned mFieldAC;                                              // +0xac
+    void* mOrganism;                                                // +0xb0
+    float mFieldB4;                                                 // +0xb4
+    unsigned mFieldB8;                                              // +0xb8
+    virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03();
+    virtual void v04(); virtual void v05(); virtual void v06(); virtual void v07();
+    virtual void v08(); virtual void v09(); virtual void v10();
+    virtual void* FUN_2c(int arg = 0);                              // slot 11 (+0x2c)
+    virtual void* FUN_30();                                         // slot 12 (+0x30)
+    virtual void v13();
+    virtual void FUN_38(hkVector4_s00b5_5680* v);                   // slot 14 (+0x38)
+    virtual void FUN_3c(hkVector4_s00b5_5680* v);                   // slot 15 (+0x3c)
+    virtual void v16(); virtual void v17(); virtual void v18(); virtual void v19();
+    virtual void v20(); virtual void v21(); virtual void v22(); virtual void v23();
+    virtual void v24(); virtual void v25();
+    virtual float* FUN_68();                                        // slot 26 (+0x68)
+    virtual void v27();
+    virtual void FUN_70();                                          // slot 28 (+0x70)
+    virtual void v29(); virtual void v30(); virtual void v31(); virtual void v32();
+    virtual void v33(); virtual void v34(); virtual void v35(); virtual void v36();
+    virtual void v37(); virtual void v38(); virtual void v39(); virtual void v40();
+    virtual void v41(); virtual void v42(); virtual void v43(); virtual void v44(); virtual void v45();
+    virtual int FUN_b8(int id);                                     // slot 46 (+0xb8)
+};
+struct HashIterator_s00b5_5680 {
+    void* mpNode;                                                   // +0x00
+    SP::cHavokLocomotiveController_s00b5_5680* mpObject;            // +0x04
+};
+struct CellPhysicsTable_s00b5_5680 {
+    void FUN_00645ed0(HashIterator_s00b5_5680* out, const unsigned* key);   // 0x00645ed0
+};
+extern "C" char g_16e4178[];                                        // 0x016e4178
+extern void** g_167ed5c;                                            // 0x0167ed5c
+extern int g_167ed60;                                               // 0x0167ed60
+extern float g_13eecd8;                                             // 0x013eecd8
+extern float g_1569b04;                                             // 0x01569b04
+extern float g_1461294_f;                                           // 0x01461294
+extern char g_1569ab8;                                              // 0x01569ab8
+extern char g_16e42d0;                                              // 0x016e42d0
+extern char g_13ef52c;                                              // 0x013ef52c
+void __cdecl FUN_00b4dd70(void* self, void* proxy);                 // 0x00b4dd70
+void __cdecl FUN_00b3e620(void* self, int mode, int a3, int a4, int a5, int a6); // 0x00b3e620
+int __cdecl FUN_00b532b0(void* self);                               // 0x00b532b0
+void __cdecl FUN_00b52690_s00b5_5680(void* self, void* other, int flag, void* organism,
+                                     int a4, int a5, int a6);      // 0x00b52690
+int __cdecl FUN_00b33e40(void* self);                               // 0x00b33e40
+struct PhantomRef_s00b5_5680 {
+    void* mpName; float mValue; unsigned mHit; float mWeight;
+};
+union FloatBits_s00b5_5680 { unsigned u; float f; };
+// ---- end stand-ins for FUN_00b55680 ----
+
 // ---- items of slice s00b56fe0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" double sqrt(double);
 #pragma intrinsic(sqrt)
@@ -1245,8 +1378,22 @@ void  CreateHavokEntityForObject(void*, void*, void*, void*);  // 0x00b56090
 void  FUN_00b54890(void*, void*, void*);     // 0x00b54890
 void  FUN_00b54970(void*, void*, void*);     // 0x00b54970
 void  FUN_010834f0(void*, void*);            // 0x010834f0
+void  FUN_00b57a50();                        // 0x00b57a50
+extern "C" char g_167ecd4[];                 // 0x0167ecd4
+extern "C" char g_1569ca4[];                 // 0x01569ca4
+struct hkWorldObjectDummy {
+    void __thiscall removeReference();                   // 0x0109ae60
+};
+struct AccessorDummy {
+    void __thiscall FUN_01083110(void*, void*);          // 0x01083110
+};
+struct CacheDummy {
+    void __thiscall FUN_00b520a0();                      // 0x00b520a0
+};
 #define DAT_0167ecd0 (*(void**)g_167ecd0)      // hkWorld*
+#define DAT_0167ecd4 (*(void**)g_167ecd4)      // hkWorldObject*
 #define DAT_0167ecdc (*(void**)0x0167ecdc)      // editor callback object
+#define DAT_01569ca4 (*(u32*)g_1569ca4)
 #define DAT_0156b6ec (*(float*)0x0156b6ec)
 #define DAT_016e4178 (*(void**)0x016e4178)      // hkMemory::s_instance
 #define DAT_01569a94 (*(uint8_t*)0x01569a94)
@@ -3379,6 +3526,46 @@ void* CollectorOps::Destroy(u8 flags)
     return this;
 }
 
+// @ 0x00b537f0
+extern "C" void FUN_00b537f0(CObj* p, int a2, char a3, char a4)
+{
+    CObj* other = (CObj*)a2;
+    if (other == 0)
+        return;
+    if (a3 != 0) {
+        float* v = (float*)p->GetVelocity();
+        float x = v[0], y = v[1], z = v[2];
+        Vec4_s00b5_37f0 vv;
+        vv.x = x; vv.y = y; vv.z = z; vv.w = 0.0f;
+        other->d3d0(&vv);
+    }
+    if (a4 != 0) {
+        float* v = (float*)p->m11();
+        float x = v[0], y = v[1], z = v[2];
+        Vec4_s00b5_37f0 vv;
+        vv.x = x; vv.y = y; vv.z = z; vv.w = 0.0f;
+        other->d7e0(&vv);
+    }
+    {
+        float* v = (float*)p->m12();
+        Vec4_s00b5_37f0 vv;
+        vv.x = v[0]; vv.y = v[1]; vv.z = v[2]; vv.w = v[3];
+        other->d530(&vv, a4);
+    }
+    if ((*(uint*)((char*)p + 0x50) & 0x2000) != 0) {
+        int h = p->m46(0x1186577);
+        int q = FUN_00b521f0((void*)h);
+        if (q != 0) {
+            int r = other->GetOwner();
+            AabbProvider* prov = *(AabbProvider**)(r + 0x1c);
+            void* body = (void*)(*(int*)(r + 0x58) + 0x10);
+            Vec4_s00b5_37f0 ab;
+            prov->getAabb(body, g_1569ab4, &ab);
+            ((AabbPhantomTarget*)q)->setAabb(&ab);
+        }
+    }
+}
+
 // @ 0x00b53940
 extern "C" int FUN_00b53940(void* p)
 {
@@ -3643,6 +3830,36 @@ extern "C" char FUN_00b54200(void* p)
         r = 1;
     }
     return r;
+}
+
+// @ 0x00b54230
+extern "C" char FUN_00b54230(void* p, CObj* b)
+{
+    if (b == 0)
+        b = (CObj*)FUN_00b53940(p);
+    if (b != 0) {
+        Vec4_s00b5_37f0 vv;
+        FUN_00b4e0c0(p, (void*)b, &vv);
+        b->setPosition(&vv);
+        return 1;
+    }
+    int* node;
+    {
+        EIt it = HT_167ed58.find((uint)p);
+        node = (int*)it.node;
+    }
+    if (node != (int*)HT_167ed58.buckets[HT_167ed58.bucketCount]) {
+        int val = node[1];
+        if (val != 0) {
+            float* v = (float*)((CObj*)p)->m11();
+            float x = v[0], y = v[1], z = v[2];
+            Vec4_s00b5_37f0 out;
+            out.x = x; out.y = y; out.z = z; out.w = 0.0f;
+            ((CObj*)val)->d7e0(&out);
+            return 1;
+        }
+    }
+    return 0;
 }
 
 // @ 0x00b54300
@@ -3996,6 +4213,1314 @@ extern "C" void* __cdecl FUN_00b54c40(ShapeObj* param_1, float param_2, ShapeReq
     return (void*)(uint32_t)r;
 }
 
+// @ 0x00b55680
+void __cdecl FUN_00b55680(Actor_s00b5_5680* self, hkRigidBody_s00b5_5680* otherArg, char param_3)
+{
+    if (self->mFieldA7 == 0) {
+        /* the physics-proxy branch */
+        const unsigned key = (unsigned)self;
+        HashIterator_s00b5_5680 it;
+        ((CellPhysicsTable_s00b5_5680*)g_167ed58)->FUN_00645ed0(&it, &key);
+        if (it.mpNode != g_167ed5c[g_167ed60] && it.mpObject != 0) {
+            it.mpObject->FUN_00aef6b0(0, g_13eecd8);
+            FUN_00b4dd70(self, it.mpObject);
+            return;
+        }
+
+        hkRigidBody_s00b5_5680* other = otherArg;
+        if (other == 0 && (other = (hkRigidBody_s00b5_5680*)FUN_00b53940(self)) == 0) {
+            FUN_00b3e620(self, 1, 0, 0, 0, 0);
+            return;
+        }
+        if ((self->mFlags50 & 0x2000) != 0) {
+            FUN_00b3e620(self, 1, 0, 0, 0, 0);
+            FUN_00b54230(self, (CObj*)other);
+            FUN_00b54000(self, 0);
+            return;
+        }
+        if (self->mField71 != 0 && (self->mFlags50 & 0x4000) == 0) {
+            FUN_00b3e620(self, 1, 0, 0, 0, 0);
+            FUN_00b54230(self, (CObj*)other);
+            return;
+        }
+
+        SP::cPlanetModel_s00b5_5680* planet = SP::FUN_00b3d350_s00b5_5680();
+        void* encountered = self->FUN_30();
+        void* direction = self->FUN_2c((int)encountered);
+        char scratch16[16];
+        const float* encounterPos = planet->FUN_00b7f1f0(scratch16, direction);
+
+        hkVector4_s00b5_5680 encounter;
+        encounter.x = encounterPos[0];
+        encounter.y = encounterPos[1];
+        encounter.z = encounterPos[2];
+        encounter.w = encounterPos[3];
+        self->FUN_3c(&encounter);
+        FUN_00b523e0(self, other);
+
+        hkVector4_s00b5_5680 surfaceQuat;
+        const float* pfVar4 = planet->FUN_00b7f190(&surfaceQuat, &other->mpBody->mPos40);
+
+        const float qw = pfVar4[3];
+        const float qz = pfVar4[2];
+        const float qy = pfVar4[1];
+        const float qx = pfVar4[0];
+        const Body_s00b5_5680* body = other->mpBody;
+        const float bw = body->mHalfW;
+        hkQuaternion_s00b5_5680 boxRot;
+        boxRot.x = (body->mHalfX * qw + (body->mHalfY * qz - body->mHalfZ * qy)) - bw * qx;
+        boxRot.y = (body->mHalfY * qw + (body->mHalfZ * qx - body->mHalfX * qz)) - bw * qy;
+        boxRot.z = (body->mHalfZ * qw + (body->mHalfX * qy - body->mHalfY * qx)) - bw * qz;
+        boxRot.w = ((bw * qw + body->mHalfY * qy) + body->mHalfZ * qz) + body->mHalfX * qx;
+
+        hkRotation_s00b5_5680 xform;
+        xform.mRow0[0] = 1.0f; xform.mRow0[1] = 0.0f; xform.mRow0[2] = 0.0f; xform.mRow0[3] = 0.0f;
+        xform.mRow1[0] = 0.0f; xform.mRow1[1] = 1.0f; xform.mRow1[2] = 0.0f; xform.mRow1[3] = 0.0f;
+        xform.mRow2[0] = 0.0f; xform.mRow2[1] = 0.0f; xform.mRow2[2] = 1.0f; xform.mRow2[3] = 0.0f;
+        xform.set(boxRot);
+
+        char scratch12[48];
+        other->mpShape->slot3(&xform, 0, scratch12);
+
+        const float* bounds = self->FUN_68();
+        const float cx = (bounds[3] + bounds[0]) * 0.5f;
+        const float cy = (bounds[4] + bounds[1]) * 0.5f;
+        const float cz = (bounds[5] + bounds[2]) * 0.5f;
+        const float e0 = ((cx * boxRot.x + cy * boxRot.y) + cz * boxRot.z) * boxRot.z;
+        const float e1 = boxRot.x * boxRot.x;
+        const float e2 = (cy * boxRot.x - cx * boxRot.y) * boxRot.x;
+
+        hkVector4_s00b5_5680 contact;
+        planet->FUN_00b82df0(&contact, &other->mpBody->mPos40, 1, 0, 0, 0);
+        const float len = (float)sqrt((double)((contact.x * contact.x) +
+                                               ((contact.z * contact.z) + (contact.y * contact.y))));
+        self->FUN_70();
+        const float invLen = 1.0f / len;
+        const float nx = invLen * contact.x;
+        const float dist = len - (g_1569b04 + ((e0 + (e1 + -0.5f) * e2) + e2) * 2.0f);
+        contact.x = dist * nx;
+        const float ny = contact.y * invLen;
+        contact.y = ny * dist;
+        const float pushed = len - g_1569b04;
+        const float nz = contact.z * invLen;
+        contact.z = nz * dist;
+        contact.w = (invLen * 0.0f) * dist;
+
+        hkSimpleShapePhantom_s00b5_5680* ph =
+            (hkSimpleShapePhantom_s00b5_5680*)((hkMemory_s00b5_5680*)g_16e4178)->allocate(0x130, 0x2e);
+        ph->mSize = 0x130;
+        new (ph) hkSimpleShapePhantom_s00b5_5680(other->mpShape, other->mpBody->mXform10, 0xc);
+        ((hkWorld_s00b5_5680*)*(void**)g_167ecd0)->addPhantom((hkPhantom_s00b5_5680*)ph);
+        ph->removeReference();
+
+        hkVector4_s00b5_5680 target;
+        target.x = boxRot.x;
+        target.y = boxRot.y;
+        target.z = boxRot.z;
+        target.w = boxRot.w;
+        target.z = g_1569b04;
+        target.w = g_1569b04;
+
+        PhantomRef_s00b5_5680 ref;
+        FloatBits_s00b5_5680 sentinel;
+        sentinel.u = 0x7f7fffee;
+        ref.mpName = &g_13ef52c;
+        ref.mValue = g_1461294_f;
+        ref.mHit = 0;
+        ref.mWeight = g_1461294_f;
+        contact.z = 0.0f;
+        contact.w = sentinel.f;
+
+        ph->slot12(&contact, &target, &ref, 0);
+        if (ref.mHit != 0) {
+            const float w = 1.0f - ref.mWeight;
+            hkVector4_s00b5_5680 corrected;
+            corrected.x = ref.mWeight * target.x + w * contact.x;
+            corrected.y = ref.mWeight * target.y + w * contact.y;
+            corrected.z = ref.mWeight * target.z + w * contact.z;
+            corrected.w = ref.mWeight * target.w + w * contact.w;
+            other->setPosition(corrected);
+            FUN_00b52230(self, other);
+            other->activate();
+            other->mpBody->slot23(&g_16e42d0);
+            other->activate();
+            other->mpBody->slot22(&g_16e42d0);
+        }
+        ((hkWorld_s00b5_5680*)*(void**)g_167ecd0)->removePhantom((hkPhantom_s00b5_5680*)ph);
+        (void)pushed;
+        return;
+    }
+
+    /* the locomotion branch */
+    if (((self->mFieldA8 >> 1) & 1) == 0) {
+        return;
+    }
+
+    void* organism = self->mOrganism;
+    int flag = 0;
+    if (((self->mFieldA8 >> 4) & 1) != 0 || param_3 != 0) {
+        flag = 1;
+    }
+    const int bit4 = (int)((self->mFieldB8 >> 4) & 1);
+    const int bit1 = (int)((self->mFieldB8 >> 1) & 1);
+    const int bit2 = (int)((~(self->mFieldB8 >> 2)) & 1);
+
+    hkRigidBody_s00b5_5680* other = otherArg;
+    const int iVar2 = FUN_00b532b0(self);
+    bool bVar9 = false;   // set when the surface-placement path skips the final orientation block
+
+    if (iVar2 == 0) {
+        if (other == 0 && (other = (hkRigidBody_s00b5_5680*)FUN_00b53940(self)) == 0) {
+            FUN_00b3e620(self, (int)organism, bit4, bit1, bit2, flag);
+        } else if (self->mFieldAC == 0) {
+            FUN_00b3e620(self, (int)organism, bit4, bit1, bit2, flag);
+            FUN_00b54230(self, (CObj*)other);
+        } else if (self->mFieldAC == 1) {
+            bVar9 = flag != 0;
+            FUN_00b52690_s00b5_5680(self, other, flag, organism, bit4, bit1, bit2);
+        }
+    } else {
+        FUN_00b3e620(self, (int)organism, bit4, bit1, bit2, flag);
+        const int id = self->FUN_b8(0x116dd1b);
+        FUN_00b537f0((CObj*)id, iVar2, 1, 1);
+    }
+
+    if (!bVar9 && self->mFieldB4 != 0.0f) {
+        const float* pfDir = (const float*)self->FUN_2c();
+        const float dx = pfDir[0];
+        const float dy = pfDir[1];
+        const float dz = pfDir[2];
+        const int steps = (int)(self->mFieldB4 /
+                                (float)sqrt((double)(dx * dx + (dz * dz + dy * dy))) + 1.0f);
+        hkVector4_s00b5_5680 target;
+        target.x = dx * (float)steps;
+        target.y = dy * (float)steps;
+        target.z = dz * (float)steps;
+        target.w = 0.0f;
+        self->FUN_38(&target);
+        if (iVar2 == 0) {
+            FUN_00b54230(self, (CObj*)other);
+        } else {
+            const int id2 = FUN_00b33e40(self);
+            FUN_00b537f0((CObj*)id2, iVar2, 1, 1);
+        }
+    }
+
+    if (g_1569ab8 != 0 && (self->mFlags50 & 0x2000) != 0) {
+        FUN_00b54000(self, 0);
+        return;
+    }
+}
+
+// ---- namespace holding the types for FUN_00b57c40 (moved from slices/s00b57c40) ----
+namespace s00b57c40 {
+
+extern "C" __declspec(dllimport) void* __stdcall TlsGetValue(unsigned long index);
+
+struct Vector3_s00b5_7c40 { float x, y, z; };
+typedef Vector3_s00b5_7c40 Vector3;
+struct __declspec(align(16)) hkVector4 { float x, y, z, w; };
+struct Quat { float x, y, z, w; };
+
+namespace SP { Vector3 normalized_safe(const Vector3& v); }
+
+static inline Vector3 InvRotate(const Quat& q, const Vector3& d)
+{
+    float xw = -(q.x * q.w);
+    float yw = q.y * q.w;
+    float zw = -(q.z * q.w);
+    float xx = -(q.x * q.x);
+    float xy = q.y * q.x;
+    float xz = q.z * q.x;
+    float yy = -(q.y * q.y);
+    float yz = q.z * q.y;
+    float zz = -(q.z * q.z);
+    Vector3 r;
+    r.x = (((xy - zw) * d.y + (xz + -yw) * d.z) + (zz + yy) * d.x) * 2.0f + d.x;
+    r.y = (((zz + xx) * d.y + (yz - xw) * d.z) + (xy + zw) * d.x) * 2.0f + d.y;
+    r.z = (((yy + xx) * d.z + (yz + xw) * d.y) + (xz - -yw) * d.x) * 2.0f + d.z;
+    return r;
+}
+static inline Vector3 Rotate(const Quat& q, const Vector3& v)
+{
+    float xw = q.x * q.w;
+    float yw = q.y * q.w;
+    float zw = q.z * q.w;
+    float xx = -(q.x * q.x);
+    float yy = -(q.y * q.y);
+    float zz = -(q.z * q.z);
+    float xy = q.y * q.x;
+    float xz = q.z * q.x;
+    float yz = q.z * q.y;
+    Vector3 r;
+    r.x = (((zz + yy) * v.x + (xz + yw) * v.z) + (xy - zw) * v.y) * 2.0f + v.x;
+    r.y = (((zz + xx) * v.y + (xy + zw) * v.x) + (yz - xw) * v.z) * 2.0f + v.y;
+    r.z = (((yy + xx) * v.z + (xz - yw) * v.x) + (yz + xw) * v.y) * 2.0f + v.z;
+    return r;
+}
+static inline void NormalizeIfNotZero3(hkVector4& v)
+{
+    float len2 = (v.z * v.z + v.y * v.y) + v.x * v.x;
+    float inv;
+    if (len2 == 0.0f)
+        inv = 0.0f;
+    else
+        inv = 1.0f / sqrtf(len2);
+    v.x = inv * v.x;
+    v.y = inv * v.y;
+    v.z = inv * v.z;
+    v.w = inv * v.w;
+}
+static inline const float& Max(const float& a, const float& b) { return (a < b) ? b : a; }
+static inline const float& Min(const float& a, const float& b) { return (b < a) ? b : a; }
+
+class hkBool_s00b5_7c40 { public: char m_bool; };
+typedef hkBool_s00b5_7c40 hkBool;
+struct hkPropertyValue_s00b5_7c40 {
+    uint32_t lo; uint32_t hi;
+    hkPropertyValue_s00b5_7c40() {}
+    hkPropertyValue_s00b5_7c40(int v) : lo((uint32_t)v), hi(0) {}
+};
+typedef hkPropertyValue_s00b5_7c40 hkPropertyValue;
+class hkProperty_s00b5_7c40 { public: uint32_t m_key; uint32_t m_alignmentPadding; hkPropertyValue m_value; };
+typedef hkProperty_s00b5_7c40 hkProperty;
+class hkThreadMemory_s00b5_7c40 {
+public:
+    void deallocateChunk(void* p, int nbytes, int cls);
+    static unsigned long s_threadMemoryInstance;
+    static hkThreadMemory_s00b5_7c40& getInstance() { return *(hkThreadMemory_s00b5_7c40*)TlsGetValue(s_threadMemoryInstance); }
+};
+typedef hkThreadMemory_s00b5_7c40 hkThreadMemory;
+class hkRigidMotion {
+public:
+    virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03();
+    virtual void v04(); virtual void v05(); virtual void v06(); virtual void v07();
+    virtual void v08(); virtual void v09(); virtual void v10(); virtual void v11();
+    virtual void v12(); virtual void v13(); virtual void v14(); virtual void v15();
+    virtual void v16(); virtual void v17(); virtual void v18(); virtual void v19();
+    virtual void v20(); virtual void v21(); virtual void v22(); virtual void v23();
+    virtual void v24();
+    virtual void applyPointImpulse(const hkVector4& imp, const hkVector4& p);
+    virtual void v26(); virtual void v27();
+    virtual void applyForce(float deltaTime, const hkVector4& force);
+    float getMass() const;
+    uint32_t pad04[(0x40 - 0x04) / 4];
+    hkVector4 m_position;
+    uint32_t pad50[(0x60 - 0x50) / 4];
+    hkVector4 m_centerOfMass;
+    uint32_t pad70[(0xd0 - 0x70) / 4];
+    hkVector4 m_linearVelocity;
+    hkVector4 m_angularVelocity;
+};
+class hkEntity_s00b5_7c40;
+typedef hkEntity_s00b5_7c40 hkEntity;
+class hkCollidable_s00b5_7c40 { public:
+    uint32_t pad00[4];
+    int m_ownerOffset;
+    uint32_t pad14;
+    uint8_t m_broadPhaseType;
+    hkEntity* getOwner() const { return (hkEntity*)((char*)this + m_ownerOffset); }
+};
+typedef hkCollidable_s00b5_7c40 hkCollidable;
+class cGameObjectBase;
+class hkEntity_s00b5_7c40 {
+public:
+    uint32_t pad00[3];
+    cGameObjectBase* m_userData;
+    uint32_t pad10[(0x4c - 0x10) / 4];
+    hkProperty* m_properties;
+    int m_numProperties;
+    uint32_t pad54;
+    hkRigidMotion* m_motion;
+    uint32_t pad5c[(0x99 - 0x5c) / 4];
+    uint8_t pad98;
+    uint8_t m_fixedOrKeyframed;
+    uint8_t m_keyframed;
+    hkPropertyValue getProperty(uint32_t key) const;
+    hkPropertyValue editProperty(uint32_t key, hkPropertyValue v);
+    hkBool isActive() const;
+    void activate();
+    void deactivate();
+    void setMotionType(int type, int activation, int filterUpdate);
+    hkPropertyValue findProperty(uint32_t key) const
+    {
+        for (int i = 0; i < m_numProperties; i++)
+            if (m_properties[i].m_key == key)
+                return m_properties[i].m_value;
+        return hkPropertyValue(0);
+    }
+};
+typedef hkEntity hkRigidBody;
+struct OverlapHit { uint32_t a, b; hkCollidable* m_collidable; uint32_t c; };
+class OverlapCollector {
+public:
+    virtual ~OverlapCollector()
+    {
+        if (m_capacityAndFlags >= 0)
+            hkThreadMemory::getInstance().deallocateChunk(
+                m_data, (m_capacityAndFlags & 0x3fffffff) * (int)sizeof(OverlapHit), 0x14);
+    }
+    virtual void addCdBodyPair(const void* a, const void* b);
+    OverlapCollector() : m_earlyOut(0), m_data(m_storage), m_size(0), m_capacityAndFlags((int)0x80000010) {}
+    void reset() { m_size = 0; m_earlyOut = 0; }
+    uint8_t m_earlyOut;
+    OverlapHit* m_data;
+    int m_size;
+    int m_capacityAndFlags;
+    OverlapHit m_storage[16];
+};
+class hkPhantom_s00b5_7c40 {
+public:
+    virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03();
+    virtual void v04(); virtual void v05(); virtual void v06(); virtual void v07();
+    virtual void v08(); virtual void v09(); virtual void v10(); virtual void v11();
+    virtual void v12(); virtual void v13();
+    virtual void getOverlaps(OverlapCollector& collector);
+    uint32_t pad04[2];
+    void* m_userData;
+};
+typedef hkPhantom_s00b5_7c40 hkPhantom;
+class hkWorld_s00b5_7c40 { public: int stepDeltaTime(float dt); };
+typedef hkWorld_s00b5_7c40 hkWorld;
+
+struct BBox { float minX, minY, minZ, maxX, maxY, maxZ; };
+class cGameObjectBase {
+public:
+    virtual void v00(); virtual void v01(); virtual void v02();
+    virtual cGameObjectBase* Cast(uint32_t id);
+    virtual void v04(); virtual void v05(); virtual void v06(); virtual void v07();
+    virtual uint32_t GetTypeID();
+    virtual void v09(); virtual void v10(); virtual void v11(); virtual void v12();
+    virtual void v13(); virtual void v14(); virtual void v15(); virtual void v16(); virtual void v17();
+    virtual bool IsAlive();
+    virtual void v19(); virtual void v20(); virtual void v21(); virtual void v22();
+    virtual void v23(); virtual void v24(); virtual void v25();
+    virtual const BBox* GetBoundingBox();
+    virtual void v27(); virtual void v28();
+    virtual float GetRadius();
+};
+struct cGameData { uint32_t pad00[8]; uint8_t mbIsDestroyed; };
+struct cCollisionInfo {
+    uint32_t collisionType;
+    float data[(0x68 - 0x04) / 4];
+    cGameData* pGameDataA;
+    cGameData* pGameDataB;
+    cCollisionInfo();
+};
+struct cHitTarget { uint32_t pad[0xb58 / 4]; uint32_t mFlags; };
+class cSpatialObject {
+public:
+    virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03();
+    virtual void v04(); virtual void v05(); virtual void v06(); virtual void v07();
+    virtual void v08(); virtual void v09(); virtual void v10();
+    virtual const Vector3& GetPosition();
+    virtual const Quat& GetOrientation();
+    virtual void v13(); virtual void v14(); virtual void v15(); virtual void v16(); virtual void v17();
+    virtual bool IsMoving();
+    virtual void v19(); virtual void v20(); virtual void v21(); virtual void v22();
+    virtual void v23(); virtual void v24(); virtual void v25(); virtual void v26();
+    virtual void v27(); virtual void v28(); virtual void v29(); virtual void v30();
+    virtual void v31(); virtual void v32(); virtual void v33(); virtual void v34();
+    virtual void v35(); virtual void v36(); virtual void v37(); virtual void v38();
+    virtual void v39(); virtual void v40(); virtual void v41(); virtual void v42();
+    virtual void v43(); virtual void v44(); virtual void v45();
+    virtual void* Cast(uint32_t id);
+    virtual void v47(); virtual void v48(); virtual void v49(); virtual void v50(); virtual void v51();
+    virtual float GetMaxAcceleration();
+    virtual float GetMaxDeceleration();
+    virtual void v54(); virtual void v55(); virtual void v56(); virtual void v57();
+    virtual void v58(); virtual void v59(); virtual void v60(); virtual void v61();
+    virtual bool IsOnPlanetSurface();
+    float GetAltitude();
+    uint32_t pad04[(0x50 - 0x04) / 4];
+    uint32_t mFlags;
+    uint32_t pad54[(0x70 - 0x54) / 4];
+    uint8_t pad70;
+    uint8_t mbFixed;
+    uint8_t pad72[3];
+    uint8_t mbPhysicsEnabled;
+    uint8_t pad76;
+    uint8_t mbOnGround;
+};
+struct ForceEntry { Vector3 force; int type; };
+class cLocomotiveObject : public cSpatialObject {
+public:
+    const Vector3& GetVelocity();
+    void UpdateJump(uint32_t deltaMs);
+    void ApplyGravityDirection(const Vector3& g);
+    uint32_t pad78[(0xf0 - 0x78) / 4];
+    ForceEntry* mForcesBegin;
+    ForceEntry* mForcesEnd;
+    uint32_t padf8[(0x1f0 - 0xf8) / 4];
+    int mMovementType;
+    uint32_t pad1f4[(0x268 - 0x1f4) / 4];
+    uint8_t mbJumping;
+    uint8_t pad269[0x274 - 0x269];
+    uint8_t mbInWater;
+    void ClearForces()
+    {
+        ForceEntry* first = mForcesBegin;
+        ForceEntry* last = mForcesEnd;
+        ForceEntry* d = first;
+        for (ForceEntry* s = last; s != mForcesEnd; ++s, ++d)
+            *d = *s;
+        mForcesEnd -= (last - first);
+    }
+};
+class SPCreatureProxy {
+public:
+    void SetEnabled(bool b);
+    void SetActive(bool b);
+    const hkVector4& GetGroundPlane();
+    void ApplyForce(const hkVector4& f);
+    void SetVelocity(const hkVector4& v);
+    hkRigidBody* GetBody();
+    void Update(float dt);
+    uint32_t pad00[0x34 / 4];
+    uint8_t mbSwimming;
+    uint8_t pad35[0xb0 - 0x35];
+    float mMass;
+    float mFriction;
+    uint32_t padb8;
+    uint8_t mbApplyGravity;
+    uint8_t padbd[3];
+    float mGravity;
+    uint32_t padc4;
+    uint8_t mbFlying;
+    uint8_t mbHovering;
+    uint8_t mbInWater;
+    uint8_t padcb;
+    int mGroundContacts;
+};
+class cPlanetModel { public: float GetGravity(); float GetWaterHeight(); };
+namespace SP { cPlanetModel* PlanetModel(); uint32_t GetCurrentGameMode(); }
+struct creature_body_static {
+    uint32_t pad[0x138 / 4];
+    float extents[3];
+    uint32_t pad144[(0x150 - 0x144) / 4];
+    uint8_t flags;
+};
+struct creature_body_instance {
+    creature_body_static* data;
+    uint32_t pad04[3];
+    Vector3 pos;
+    Quat rot;
+    uint8_t rest[700 - 0x2c];
+};
+struct creature_static_data_s00b5_7c40 { uint32_t pad[0x370 / 4]; float mAvgLegLength; };
+typedef creature_static_data_s00b5_7c40 creature_static_data;
+struct creature_instance_data_s00b5_7c40 {
+    creature_static_data* static_data;
+    uint32_t pad04[5];
+    Vector3 requested_pos;
+    uint32_t pad24[(0x3c - 0x24) / 4];
+    Quat requested_rot;
+    uint32_t pad4c[(0x70 - 0x4c) / 4];
+    float requested_scale;
+    uint32_t pad74[(0x2e4 - 0x74) / 4];
+    creature_body_instance* bodiesBegin;
+    creature_body_instance* bodiesEnd;
+    void HitBody(unsigned idx, const Vector3& impulse, bool a, bool b, float scale);
+};
+typedef creature_instance_data_s00b5_7c40 creature_instance_data;
+struct cCreatureAnimHolder { int GetLOD(); uint32_t pad[0x17c / 4]; creature_instance_data* mpInstance; };
+struct cCreatureObject { cCreatureAnimHolder* GetAnimatedCreature(); };
+
+template <typename N>
+struct HashTable {
+    N** mpBucketArray;
+    uint32_t mnBucketCount;
+    struct iterator {
+        N* mpNode; N** mpBucket;
+        void increment() { mpNode = mpNode->mpNext; while (mpNode == 0) mpNode = *++mpBucket; }
+    };
+    iterator begin()
+    {
+        iterator it;
+        it.mpBucket = mpBucketArray;
+        it.mpNode = *it.mpBucket;
+        if (it.mpNode == 0) { ++it.mpBucket; while (*it.mpBucket == 0) ++it.mpBucket; it.mpNode = *it.mpBucket; }
+        return it;
+    }
+    N* endNode() { return mpBucketArray[mnBucketCount]; }
+    template <typename K>
+    N* findNode(K key)
+    {
+        uint32_t n = (uint32_t)key % mnBucketCount;
+        for (N* p = mpBucketArray[n]; p; p = p->mpNext)
+            if (p->first == key) return p;
+        return mpBucketArray[mnBucketCount];
+    }
+};
+template <typename K, typename V>
+struct MapNode { K first; V second; MapNode* mpNext; };
+template <typename K>
+struct SetNode { K first; SetNode* mpNext; };
+struct cGonzagoHavokObject { void* mpObject; void* mpBody; bool mbFlag; };
+struct GonzagoObjectVector {
+    cGonzagoHavokObject* mpBegin;
+    cGonzagoHavokObject* mpEnd;
+    cGonzagoHavokObject* mpCapacity;
+    uint32_t mAllocator;
+    uint32_t mPadding;
+    uint32_t mBufferHeader;
+    cGonzagoHavokObject mBuffer[256];
+    GonzagoObjectVector() { mpBegin = mBuffer; mpEnd = mBuffer; mpCapacity = mBuffer + 256; mBufferHeader = 0; }
+    ~GonzagoObjectVector()
+    {
+        if (mpBegin && ((uint32_t*)mpBegin)[-1] != 0)
+            operator delete[](mpBegin);
+    }
+    void DoInsertValue(cGonzagoHavokObject* pos, const cGonzagoHavokObject& v);
+    void push_back(const cGonzagoHavokObject& v)
+    {
+        if (mpEnd < mpCapacity)
+            ::new ((void*)mpEnd++) cGonzagoHavokObject(v);
+        else
+            DoInsertValue(mpEnd, v);
+    }
+};
+
+extern HashTable<MapNode<cLocomotiveObject*, SPCreatureProxy*> > g_CreatureProxies;
+extern HashTable<MapNode<cSpatialObject*, hkRigidBody*> > g_RigidBodies;
+extern HashTable<MapNode<void*, hkPhantom*> > g_TriggerPhantoms;
+extern HashTable<MapNode<cGameObjectBase*, hkPhantom*> > g_CreaturePhantoms;
+extern hkPhantom** g_ForcePhantomsBegin;
+extern hkPhantom** g_ForcePhantomsEnd;
+extern hkWorld* g_pHavokWorld;
+extern bool g_bFixedTimeStep;
+extern void* g_pHavokListener;
+extern bool g_bIcePlanet;
+extern Vector3 g_Vector3Zero;
+extern hkVector4 g_hkVector4Zero;
+extern float g_MaxSpeedForIdle;
+extern float g_MaxAltitudeForPhysics;
+extern float g_MinAltitudeForPhysics;
+extern float g_PhantomPushStrength;
+extern float g_JumpPadSpeed;
+extern float g_JumpPadPush;
+extern float g_HitBodyScale;
+extern float g_HitLinearScale;
+extern float g_HitAngularBias;
+extern float g_MaxHitImpulse;
+extern float g_BodyExtentScale;
+extern float g_HitRadiusScale;
+extern float g_MinHitSpeedSq;
+
+bool  FUN_0059ab70(const Vector3* v);
+void  FUN_00b537f0(cLocomotiveObject* e, SPCreatureProxy* p, bool a, bool b);
+void  FUN_00b4b040(cLocomotiveObject* e, uint32_t deltaMs, bool farAway);
+void  FUN_00b523e0(cSpatialObject* o, hkRigidBody* b);
+bool  FUN_00b4ed50(float dt, void* object, void* entity, hkRigidBody* body, float waterHeight, float gravity);
+void  FUN_00b65820(hkRigidBody* b, const hkVector4* v);
+void  FUN_00f31220(cCollisionInfo* info);
+void  FUN_00b3d3b0();
+void  FUN_00b4dd70(cLocomotiveObject* e, SPCreatureProxy* p);
+void  FUN_00b421b0(cLocomotiveObject* e, bool flag, const Vector3& pos, const Quat& rot);
+void  FUN_00b52230(cSpatialObject* o, hkRigidBody* b);
+void  FUN_00b4e1d0(void* key, hkPhantom* phantom);
+struct cHavokListener { void Update(float dt); };
+
+class cGonzagoPhysics_s00b5_7c40 {
+public:
+    void UpdateHavok(uint32_t deltaMs);
+    uint32_t pad00[0x26 / 4];
+    uint8_t pad24[2];
+    uint8_t mbForceKinematic;
+    uint8_t pad27;
+    uint8_t mbHitTargetOverride;
+    uint8_t pad29[7];
+    uint8_t mbSimulateObjects;
+    uint8_t mbIgnoreGroundOrientation;
+    uint8_t pad32[0x60 - 0x32];
+    cLocomotiveObject** mEntitiesBegin;
+    cLocomotiveObject** mEntitiesEnd;
+    uint8_t pad68[0x480 - 0x68];
+    HashTable<SetNode<cSpatialObject*> > mObjects;
+    uint8_t pad488[0x14e8 - 0x488];
+    float mLapseTime;
+    float mPrevLapseFrac;
+};
+typedef cGonzagoPhysics_s00b5_7c40 cGonzagoPhysics;
+
+// @ 0x00b57c40
+void cGonzagoPhysics_s00b5_7c40::UpdateHavok(uint32_t deltaMs)
+{
+    float dt = (float)deltaMs * 0.001f;
+    float invDt = 1.0f / dt;
+    cPlanetModel* planet = SP::PlanetModel();
+
+    GonzagoObjectVector objects;
+    GonzagoObjectVector entities;
+
+    float gravity = planet->GetGravity();
+    float waterHeight = planet->GetWaterHeight();
+    float waterHeightSq = waterHeight * waterHeight;
+
+    // ---- 1. creatures / locomotive objects ----
+    for (cLocomotiveObject** it = mEntitiesBegin; it != mEntitiesEnd; ++it)
+    {
+        cLocomotiveObject* entity = *it;
+        MapNode<cLocomotiveObject*, SPCreatureProxy*>* node = g_CreatureProxies.findNode(entity);
+        SPCreatureProxy* proxy = (node == g_CreatureProxies.endNode()) ? 0 : node->second;
+
+        cHitTarget* target = entity ? (cHitTarget*)entity->Cast(0xd0036e08) : 0;
+        if (proxy)
+        {
+            void* other = entity ? entity->Cast(0x137e8e0) : 0;
+            proxy->SetEnabled((target && ((target->mFlags >> 9) & 1) && mbHitTargetOverride) || other);
+        }
+
+        if (!entity->mbPhysicsEnabled)
+        {
+            if (proxy)
+                proxy->SetActive(false);
+            continue;
+        }
+
+        bool onSurface = entity->IsOnPlanetSurface();
+        bool jumping = entity->mbJumping != 0;
+
+        // restructured from a forward jump to the fixed label: when the entity is fixed we skip
+        // the kinematic block below and land directly on the fixed/else dispatch.
+        if (!entity->mbFixed && proxy &&
+            (mbForceKinematic || (entity->IsMoving() && entity->GetAltitude() < g_MaxSpeedForIdle)))
+        {
+            Vector3 oldVel = entity->GetVelocity();
+            entity->GetPosition();
+
+            if (onSurface)
+            {
+                if (jumping)
+                {
+                    entity->UpdateJump(deltaMs);
+                    jumping = entity->mbJumping != 0;
+                    if (entity->mFlags & 1)
+                    {
+                        entity->mFlags &= ~1u;
+                        FUN_00b537f0(entity, proxy, false, false);
+                    }
+                }
+            }
+            else if (entity->mbOnGround)
+            {
+                entity->ApplyGravityDirection(g_Vector3Zero);
+            }
+
+            proxy->mGravity = gravity;
+            proxy->SetActive(true);
+            proxy->mbFlying = 0;
+            proxy->mbHovering = 0;
+            proxy->mbApplyGravity = 1;
+            proxy->mGroundContacts = entity->mbOnGround != 0;
+            proxy->mbInWater = entity->mbInWater;
+
+            bool ignoreGround = mbIgnoreGroundOrientation != 0;
+            const Vector3& pos = entity->GetPosition();
+            float px = pos.x;
+            float inv = 1.0f / sqrtf(((px * px + pos.y * pos.y) + pos.z * pos.z) + 1e-8f);
+            Vector3 up;
+            up.x = inv * px;
+            up.y = inv * pos.y;
+            up.z = inv * pos.z;
+
+            switch (entity->mMovementType)
+            {
+            case 4:
+                ignoreGround = true;
+                proxy->mGroundContacts = 0;
+                proxy->mbFlying = 1;
+                break;
+            case 5:
+                proxy->mbApplyGravity = 0;
+                ignoreGround = true;
+                proxy->mGroundContacts = 0;
+                proxy->mbFlying = 1;
+                break;
+            case 6:
+                proxy->mbHovering = 1;
+                proxy->mGroundContacts = 0;
+                proxy->mbFlying = 1;
+                break;
+            }
+
+            if (!jumping)
+            {
+                proxy->mFriction = 1.0f;
+            }
+            else
+            {
+                Vector3 newVel = entity->GetVelocity();
+                Vector3 accel;
+                accel.x = (newVel.x - oldVel.x) * invDt;
+                accel.y = (newVel.y - oldVel.y) * invDt;
+                accel.z = (newVel.z - oldVel.z) * invDt;
+                Vector3 accelDir = accel;
+                bool speedingUp =
+                    (accel.z * oldVel.z + accel.y * oldVel.y) + oldVel.x * accel.x > 0.0f;
+                Vector3 vel = newVel;
+
+                if (!ignoreGround)
+                {
+                    float mag = sqrtf((accel.z * accel.z + accel.y * accel.y) + accel.x * accel.x);
+                    if (speedingUp)
+                    {
+                        if (mag > entity->GetMaxAcceleration())
+                        {
+                            float lim = entity->GetMaxAcceleration();
+                            const Vector3 n = SP::normalized_safe(accelDir);
+                            accelDir.x = n.x * lim;
+                            accelDir.y = n.y * lim;
+                            accelDir.z = n.z * lim;
+                            vel.x = oldVel.x + accelDir.x * dt;
+                            vel.y = accelDir.y * dt + oldVel.y;
+                            vel.z = accelDir.z * dt + oldVel.z;
+                        }
+                    }
+                    else
+                    {
+                        if (mag > entity->GetMaxDeceleration())
+                        {
+                            float lim = entity->GetMaxDeceleration();
+                            const Vector3 n = SP::normalized_safe(accelDir);
+                            accelDir.x = n.x * lim;
+                            accelDir.y = n.y * lim;
+                            accelDir.z = n.z * lim;
+                            vel.x = oldVel.x + accelDir.x * dt;
+                            vel.y = accelDir.y * dt + oldVel.y;
+                            vel.z = accelDir.z * dt + oldVel.z;
+                        }
+                    }
+                }
+
+                float d = (vel.z * up.z + vel.y * up.y) + vel.x * up.x;
+                Vector3 tangent;
+                tangent.x = vel.x - d * up.x;
+                tangent.y = vel.y - up.y * d;
+                tangent.z = vel.z - up.z * d;
+
+                if (proxy->mGroundContacts <= 0 && (entity->mFlags & 0x1000) &&
+                    (target || proxy->mbHovering))
+                {
+                    const hkVector4& plane = proxy->GetGroundPlane();
+                    float pw = plane.w;
+                    float dd = -((plane.z * up.z + plane.y * up.y) + plane.x * up.x);
+                    float k = proxy->mMass;
+                    hkVector4 f;
+                    f.x = k * (tangent.x - (dd * up.x + plane.x));
+                    f.y = (tangent.y - (up.y * dd + plane.y)) * k;
+                    f.z = (tangent.z - (up.z * dd + plane.z)) * k;
+                    f.w = -(dd * 0.0f + pw) * k;
+                    if (proxy->mbHovering && proxy->mbSwimming)
+                    {
+                        f.x = f.x * 0.3f;
+                        f.y = f.y * 0.3f;
+                        f.z = f.z * 0.3f;
+                        f.w = f.w * 0.3f;
+                    }
+                    proxy->ApplyForce(f);
+                }
+                else if (!proxy->mbInWater)
+                {
+                    hkVector4 v;
+                    v.x = vel.x;
+                    v.y = vel.y;
+                    v.z = vel.z;
+                    v.w = 0.0f;
+                    proxy->SetVelocity(v);
+                    proxy->mFriction = 0.0f;
+                }
+            }
+
+            if (entity->mForcesBegin != entity->mForcesEnd)
+            {
+                ForceEntry* end = entity->mForcesEnd;
+                Vector3 sum = g_Vector3Zero;
+                bool cancelVelocity = false;
+                for (ForceEntry* f = entity->mForcesBegin; f != end; ++f)
+                {
+                    if (f->type == 1)
+                        cancelVelocity = true;
+                    sum.x = f->force.x + sum.x;
+                    sum.y = f->force.y + sum.y;
+                    sum.z = f->force.z + sum.z;
+                }
+                entity->ClearForces();
+                if (!FUN_0059ab70(&sum))
+                    sum = g_Vector3Zero;
+                if (cancelVelocity)
+                {
+                    proxy->SetVelocity(g_hkVector4Zero);
+                    proxy->mbApplyGravity = 0;
+                }
+                float k = proxy->mMass;
+                hkVector4 f;
+                f.x = sum.x * k;
+                f.y = sum.y * k;
+                f.z = sum.z * k;
+                f.w = 0.0f;
+                proxy->ApplyForce(f);
+            }
+
+            cGonzagoHavokObject rec;
+            rec.mpObject = entity;
+            rec.mpBody = proxy;
+            rec.mbFlag = false;
+            entities.push_back(rec);
+            continue;
+        }
+
+        // not physically simulated this frame (the `fixed:` label landed here)
+        if (entity->mbFixed)
+        {
+            if (!proxy)
+                continue;
+        }
+        else
+        {
+            if (proxy)
+                proxy->SetActive(false);
+            if (mbSimulateObjects)
+            {
+                const Vector3& p = entity->GetPosition();
+                if ((p.x * p.x + p.y * p.y) + p.z * p.z > waterHeightSq)
+                    FUN_00b4b040(entity, deltaMs, true);
+                else
+                    FUN_00b4b040(entity, deltaMs, false);
+            }
+            else
+            {
+                FUN_00b4b040(entity, deltaMs, false);
+            }
+        }
+        if (entity->mFlags & 1)
+        {
+            entity->mFlags &= ~1u;
+            FUN_00b537f0(entity, proxy, true, true);
+        }
+    }
+
+    // ---- 2. simulated spatial objects (rigid bodies) ----
+    {
+        HashTable<SetNode<cSpatialObject*> >::iterator it = mObjects.begin();
+        SetNode<cSpatialObject*>* end = mObjects.endNode();
+        for (; it.mpNode != end; it.increment())
+        {
+            cSpatialObject* obj = it.mpNode->first;
+            if (!obj->mbPhysicsEnabled)
+                continue;
+
+            MapNode<cSpatialObject*, hkRigidBody*>* node = g_RigidBodies.findNode(obj);
+            if (node == g_RigidBodies.endNode())
+                continue;
+            hkRigidBody* body = node->second;
+            if (!body)
+                continue;
+
+            float altitude = obj->GetAltitude();
+            if (obj->mbFixed || (!mbForceKinematic && altitude > g_MaxAltitudeForPhysics))
+            {
+                if (!body->m_keyframed)
+                {
+                    body->setMotionType(7, 1, 0);
+                    if (!obj->mbFixed)
+                        body->editProperty(7, hkPropertyValue(1));
+                }
+                if (obj->mFlags & 1)
+                {
+                    obj->mFlags &= ~1u;
+                    FUN_00b523e0(obj, body);
+                }
+            }
+            else
+            {
+                if (body->m_keyframed && altitude < g_MinAltitudeForPhysics)
+                {
+                    if (body->getProperty(7).lo != 0)
+                    {
+                        body->editProperty(7, hkPropertyValue(0));
+                        body->setMotionType(1, 1, 0);
+                    }
+                    else
+                    {
+                        body->setMotionType(1, 0, 0);
+                    }
+                }
+                if (obj->mFlags & 1)
+                {
+                    bool active = body->isActive().m_bool != 0;
+                    FUN_00b523e0(obj, body);
+                    obj->mFlags &= ~1u;
+                    if (!mbForceKinematic || !active)
+                        body->deactivate();
+                }
+                if (mbSimulateObjects && body->isActive().m_bool)
+                {
+                    cGonzagoHavokObject rec;
+                    rec.mpObject = obj;
+                    rec.mpBody = body;
+                    rec.mbFlag = false;
+                    objects.push_back(rec);
+                }
+            }
+        }
+    }
+
+    // ---- 3. time step ----
+    float stepDt;
+    int steps;
+    if (g_bFixedTimeStep)
+    {
+        mLapseTime = (mLapseTime - dt) * 0.85f + dt;
+        if (mLapseTime > 0.06666667f)
+            mLapseTime = 0.06666667f;
+        stepDt = mLapseTime;
+        steps = 1;
+    }
+    else
+    {
+        mLapseTime = dt + mLapseTime;
+        if (mLapseTime > 0.06666667f)
+            mLapseTime = 0.06666667f;
+        float lapse = mLapseTime;
+        float frac = lapse * 62.499996f;
+        if (fabsf(frac - mPrevLapseFrac) > 0.5f)
+            mPrevLapseFrac = frac;
+        float n = (float)floor(mPrevLapseFrac + 0.5f);
+        float one = 1.0f;
+        const float& count = Max(one, n);
+        stepDt = lapse / count;
+        steps = (int)count;
+    }
+
+    for (int step = steps; step > 0; --step)
+    {
+        if (mbSimulateObjects)
+        {
+            for (cGonzagoHavokObject* o = objects.mpBegin; o != objects.mpEnd; ++o)
+            {
+                hkRigidBody* body = (hkRigidBody*)o->mpBody;
+                cSpatialObject* obj = (cSpatialObject*)o->mpObject;
+                hkVector4 g = body->m_motion->m_position;
+                NormalizeIfNotZero3(g);
+                float s = body->m_motion->getMass() * gravity;
+                g.x = s * g.x;
+                g.y = s * g.y;
+                g.z = s * g.z;
+                g.w = s * g.w;
+                body->activate();
+                body->m_motion->applyForce(stepDt, g);
+                if (!g_bIcePlanet)
+                    o->mbFlag = FUN_00b4ed50(stepDt, obj, 0, body, waterHeight, gravity);
+                else
+                    o->mbFlag = false;
+            }
+
+            {
+                OverlapCollector collector;
+                for (hkPhantom** pp = g_ForcePhantomsBegin; pp != g_ForcePhantomsEnd; ++pp)
+                {
+                    hkPhantom* phantom = *pp;
+                    collector.reset();
+                    phantom->getOverlaps(collector);
+                    OverlapHit* hitEnd = collector.m_data + collector.m_size;
+                    for (OverlapHit* hit = collector.m_data; hit != hitEnd; ++hit)
+                    {
+                        hkCollidable* coll = hit->m_collidable;
+                        if (coll->m_broadPhaseType != 1)
+                            continue;
+                        hkRigidBody* body = (hkRigidBody*)coll->getOwner();
+                        if (!body)
+                            continue;
+                        if (body->m_fixedOrKeyframed)
+                            continue;
+                        if (!body->isActive().m_bool)
+                            continue;
+
+                        const float* c = (const float*)((char*)phantom->m_userData + 0xc);
+                        hkVector4 center;
+                        center.x = c[0];
+                        center.y = c[1];
+                        center.z = c[2];
+                        center.w = 0.0f;
+                        hkVector4 dir = center;
+                        NormalizeIfNotZero3(dir);
+
+                        if (body->findProperty(4).lo != 0)
+                        {
+                            hkRigidMotion* m = body->m_motion;
+                            float f = m->getMass() * stepDt;
+                            dir.x = f * (g_JumpPadSpeed * dir.x - m->m_linearVelocity.x);
+                            dir.y = f * (g_JumpPadSpeed * dir.y - m->m_linearVelocity.y);
+                            dir.z = f * (g_JumpPadSpeed * dir.z - m->m_linearVelocity.z);
+                            dir.w = f * (g_JumpPadSpeed * dir.w - m->m_linearVelocity.w);
+                            FUN_00b65820(body, &dir);
+
+                            hkVector4 out = body->m_motion->m_position;
+                            out.x = out.x - center.x;
+                            out.y = out.y - center.y;
+                            out.z = out.z - center.z;
+                            out.w = out.w - center.w;
+                            NormalizeIfNotZero3(out);
+                            float k = f * g_JumpPadPush;
+                            out.x = k * out.x;
+                            out.y = k * out.y;
+                            out.z = k * out.z;
+                            out.w = k * out.w;
+                            FUN_00b65820(body, &out);
+
+                            cGameObjectBase* user = body->m_userData;
+                            if (user && user->GetTypeID() == 0x18eb45e)
+                            {
+                                *(int*)((char*)user + 0x2b0) = 3;
+                                *((char*)user + 0x137) = 0;
+                            }
+                        }
+                        else
+                        {
+                            hkRigidMotion* m = body->m_motion;
+                            float f = m->getMass() * stepDt;
+                            dir.x = f * (g_PhantomPushStrength * dir.x - m->m_linearVelocity.x);
+                            dir.y = f * (g_PhantomPushStrength * dir.y - m->m_linearVelocity.y);
+                            dir.z = f * (g_PhantomPushStrength * dir.z - m->m_linearVelocity.z);
+                            dir.w = f * (g_PhantomPushStrength * dir.w - m->m_linearVelocity.w);
+                            body->activate();
+                            body->m_motion->applyPointImpulse(dir, center);
+                        }
+                    }
+                }
+            }
+
+            if (SP::GetCurrentGameMode() == 0x1654c10)
+            {
+                HashTable<MapNode<void*, hkPhantom*> >::iterator it = g_TriggerPhantoms.begin();
+                MapNode<void*, hkPhantom*>* end = g_TriggerPhantoms.endNode();
+                OverlapCollector collector;
+                for (; it.mpNode != end; it.increment())
+                {
+                    hkPhantom* phantom = it.mpNode->second;
+                    collector.reset();
+                    phantom->getOverlaps(collector);
+                    OverlapHit* hitEnd = collector.m_data + collector.m_size;
+                    for (OverlapHit* hit = collector.m_data; hit != hitEnd; ++hit)
+                    {
+                        hkCollidable* coll = hit->m_collidable;
+                        cCollisionInfo info;
+                        cGameData* a = (cGameData*)phantom->m_userData;
+                        info.collisionType = 3;
+                        info.pGameDataA = a;
+                        hkEntity* owner = coll->getOwner();
+                        cGameData* b = 0;
+                        if (owner->findProperty(0).lo == 3)
+                            b = (cGameData*)owner->m_userData;
+                        info.pGameDataB = b;
+                        if (a && b && a != b && !a->mbIsDestroyed && !b->mbIsDestroyed)
+                            FUN_00f31220(&info);
+                    }
+                }
+            }
+
+            for (cGonzagoHavokObject* o = entities.mpBegin; o != entities.mpEnd; ++o)
+            {
+                cLocomotiveObject* entity = (cLocomotiveObject*)o->mpObject;
+                SPCreatureProxy* proxy = (SPCreatureProxy*)o->mpBody;
+                if (!g_bIcePlanet)
+                    o->mbFlag = FUN_00b4ed50(stepDt, entity, entity, proxy->GetBody(),
+                                             waterHeight, gravity);
+                else
+                    o->mbFlag = false;
+                proxy->Update(stepDt);
+                entity->mbOnGround = proxy->mGroundContacts > 0;
+                entity->mbInWater = proxy->mbInWater;
+            }
+        }
+
+        g_pHavokWorld->stepDeltaTime(stepDt);
+        ((cHavokListener*)g_pHavokListener)->Update(stepDt);
+        if (!g_bFixedTimeStep)
+            mLapseTime = mLapseTime - stepDt;
+    }
+
+    FUN_00b3d3b0();
+
+    // ---- 4. moving rigid bodies hit creature body parts ----
+    {
+        OverlapCollector collector;
+        HashTable<MapNode<cGameObjectBase*, hkPhantom*> >::iterator it = g_CreaturePhantoms.begin();
+        MapNode<cGameObjectBase*, hkPhantom*>* end = g_CreaturePhantoms.endNode();
+        for (; it.mpNode != end; it.increment())
+        {
+            cGameObjectBase* creature = it.mpNode->first;
+            hkPhantom* phantom = it.mpNode->second;
+            cGameObjectBase* user = (cGameObjectBase*)phantom->m_userData;
+            cCreatureObject* cobj =
+                (user && user->GetTypeID() == 0x18c84a9) ? (cCreatureObject*)user : 0;
+            cCreatureAnimHolder* anim = cobj->GetAnimatedCreature();
+            if (anim->GetLOD() < 2)
+                continue;
+
+            collector.reset();
+            phantom->getOverlaps(collector);
+            OverlapHit* hitEnd = collector.m_data + collector.m_size;
+            for (OverlapHit* hit = collector.m_data; hit != hitEnd; ++hit)
+            {
+                hkCollidable* coll = hit->m_collidable;
+                if (coll->m_broadPhaseType != 1)
+                    continue;
+                hkRigidBody* body = (hkRigidBody*)coll->getOwner();
+                if (!body)
+                    continue;
+
+                hkRigidMotion* m = body->m_motion;
+                float linSpeedSq = (m->m_linearVelocity.x * m->m_linearVelocity.x +
+                                    m->m_linearVelocity.y * m->m_linearVelocity.y) +
+                                   m->m_linearVelocity.z * m->m_linearVelocity.z;
+                float angSpeedSq = (m->m_angularVelocity.x * m->m_angularVelocity.x +
+                                    m->m_angularVelocity.y * m->m_angularVelocity.y) +
+                                   m->m_angularVelocity.z * m->m_angularVelocity.z;
+                if (body->m_fixedOrKeyframed)
+                    continue;
+                if (!body->isActive().m_bool)
+                    continue;
+                if (!(linSpeedSq > g_MinHitSpeedSq || angSpeedSq > g_MinHitSpeedSq))
+                    continue;
+
+                cGameObjectBase* gobj = body->m_userData ? body->m_userData->Cast(0x1186577) : 0;
+                if (!gobj->IsAlive())
+                    continue;
+                const BBox* bb = gobj->GetBoundingBox();
+                float objHeight = bb->maxZ - bb->minZ;
+                const BBox* cb = creature->GetBoundingBox();
+                if ((cb->maxZ - cb->minZ) * 0.375f > objHeight)
+                    continue;
+
+                creature_instance_data* cid = anim->mpInstance;
+                float legLength = cid->static_data->mAvgLegLength * cid->requested_scale;
+                Vector3 com;
+                com.x = m->m_centerOfMass.x;
+                com.y = m->m_centerOfMass.y;
+                com.z = m->m_centerOfMass.z;
+                Vector3 rel;
+                rel.x = com.x - cid->requested_pos.x;
+                rel.y = com.y - cid->requested_pos.y;
+                rel.z = com.z - cid->requested_pos.z;
+                Vector3 local = InvRotate(cid->requested_rot, rel);
+                float radius = gobj->GetRadius() * g_HitRadiusScale;
+
+                unsigned count = (unsigned)(cid->bodiesEnd - cid->bodiesBegin);
+                creature_body_instance* part = cid->bodiesBegin;
+                for (unsigned i = 0; i < count; i++, part++)
+                {
+                    creature_body_static* bd = part->data;
+                    if (bd->flags & 0xb)
+                        continue;
+                    float s = cid->requested_scale * g_BodyExtentScale;
+                    Vector3 ext;
+                    ext.x = bd->extents[0] * s;
+                    ext.y = bd->extents[1] * s;
+                    ext.z = bd->extents[2] * s;
+                    float extLen = sqrtf((ext.y * ext.y + ext.z * ext.z) + ext.x * ext.x);
+                    Vector3 d;
+                    d.x = local.x - part->pos.x;
+                    d.y = local.y - part->pos.y;
+                    d.z = local.z - part->pos.z;
+                    float r = extLen + radius;
+                    if (!(r * r > (d.z * d.z + d.y * d.y) + d.x * d.x))
+                        continue;
+
+                    Vector3 p = InvRotate(part->rot, d);
+                    float dist = 0.0f;
+                    if (p.x < -ext.x)
+                        dist = (p.x - -ext.x) * (p.x - -ext.x);
+                    else if (p.x > ext.x)
+                        dist = (p.x - ext.x) * (p.x - ext.x);
+                    if (p.y < -ext.y)
+                        dist = (p.y - -ext.y) * (p.y - -ext.y) + dist;
+                    else if (p.y > ext.y)
+                        dist = (p.y - ext.y) * (p.y - ext.y) + dist;
+                    if (p.z < -ext.z)
+                        dist = (p.z - -ext.z) * (p.z - -ext.z) + dist;
+                    else if (p.z > ext.z)
+                        dist = (p.z - ext.z) * (p.z - ext.z) + dist;
+                    if (radius * radius < dist)
+                        continue;
+
+                    Vector3 wp = Rotate(cid->requested_rot, part->pos);
+                    Vector3 dir;
+                    dir.x = (wp.x + cid->requested_pos.x) - com.x;
+                    dir.y = (cid->requested_pos.y + wp.y) - com.y;
+                    dir.z = (cid->requested_pos.z + wp.z) - com.z;
+                    float len = sqrtf((dir.x * dir.x + dir.y * dir.y) + dir.z * dir.z);
+                    if (len != 0.0f)
+                    {
+                        float inv = 1.0f / len;
+                        dir.x = inv * dir.x;
+                        dir.y = inv * dir.y;
+                        dir.z = inv * dir.z;
+                    }
+
+                    float invExt = 1.0f / extLen;
+                    const hkVector4& w = m->m_angularVelocity;
+                    float angSpeed = sqrtf((w.y * w.y + w.z * w.z) + w.x * w.x);
+                    float mag = ((angSpeed * 0.5f + g_HitAngularBias) * invExt) * legLength;
+                    mag = Min(mag, g_MaxHitImpulse);
+                    Vector3 imp;
+                    imp.x = mag * dir.x;
+                    imp.y = mag * dir.y;
+                    imp.z = mag * dir.z;
+
+                    if (linSpeedSq > g_MinHitSpeedSq)
+                    {
+                        float linSpeed = sqrtf(linSpeedSq);
+                        float il = 1.0f / linSpeed;
+                        Vector3 vdir;
+                        vdir.x = il * m->m_linearVelocity.x;
+                        vdir.y = m->m_linearVelocity.y * il;
+                        vdir.z = m->m_linearVelocity.z * il;
+                        if ((vdir.x * dir.x + vdir.z * dir.z) + vdir.y * dir.y > -0.2f)
+                        {
+                            float lm = ((invExt * linSpeed) * legLength) * g_HitLinearScale;
+                            lm = Min(lm, g_MaxHitImpulse);
+                            imp.x = vdir.x * lm + imp.x;
+                            imp.y = vdir.y * lm + imp.y;
+                            imp.z = vdir.z * lm + imp.z;
+                        }
+                    }
+
+                    imp.x = imp.x * dt;
+                    imp.y = imp.y * dt;
+                    imp.z = imp.z * dt;
+                    cid->HitBody(i, imp, false, true, g_HitBodyScale);
+                    break;
+                }
+            }
+        }
+    }
+
+    // ---- 5. write results back ----
+    for (cGonzagoHavokObject* o = entities.mpBegin; o != entities.mpEnd; ++o)
+    {
+        cLocomotiveObject* entity = (cLocomotiveObject*)o->mpObject;
+        FUN_00b4dd70(entity, (SPCreatureProxy*)o->mpBody);
+        entity->mFlags &= ~1u;
+        FUN_00b421b0(entity, o->mbFlag, entity->GetPosition(), entity->GetOrientation());
+    }
+    for (cGonzagoHavokObject* o = objects.mpBegin; o != objects.mpEnd; ++o)
+    {
+        cSpatialObject* obj = (cSpatialObject*)o->mpObject;
+        FUN_00b52230(obj, (hkRigidBody*)o->mpBody);
+        obj->mFlags &= ~1u;
+    }
+    {
+        HashTable<MapNode<void*, hkPhantom*> >::iterator it = g_TriggerPhantoms.begin();
+        MapNode<void*, hkPhantom*>* end = g_TriggerPhantoms.endNode();
+        for (; it.mpNode != end; it.increment())
+            FUN_00b4e1d0(it.mpNode->first, it.mpNode->second);
+    }
+}
+
+} // namespace s00b57c40
+
 // @ 0x00b56010
 void __stdcall FUN_00b56010(CellUpdateArg* arg)
 {
@@ -4213,6 +5738,36 @@ void __thiscall HavokSystem::FUN_00b5a2d0()
                 ++it;
             } while (it != fin);
         }
+    }
+}
+
+// @ 0x00b5a390
+void __thiscall HavokSystem::FUN_00b5a390()
+{
+    if (DAT_0167ecd0 != 0) {
+        void* wo = DAT_0167ecd4;
+        if (wo != 0) {
+            ((hkWorldObjectDummy*)wo)->removeReference();
+            void* wo2 = DAT_0167ecd4;
+            if (wo2 != 0) {
+                // The dead SSE scratch makes cl keep its 16-byte-aligned frame for this
+                // function (and esp,-16), so the out-param byte lands at the top of the
+                // frame's last dword: retail reserves sub esp,0xc and passes esp+0x13.
+                __m128 sseScratch = _mm_setzero_ps();
+                (void)sseScratch;
+                uint8_t buf;
+                ((AccessorDummy*)*(void**)((uint8_t*)wo2 + 8))->FUN_01083110(&buf, wo2);
+            }
+            DAT_0167ecd4 = 0;
+        }
+        FUN_00b57a50();
+        FUN_00b54b80();
+        ((CacheDummy*)FUN_00b3d310())->FUN_00b520a0();
+        if (DAT_01569ca4 != 0) {
+            FUN_00b3d310();
+            FUN_00b53b20();
+        }
+        b30 = 0;
     }
 }
 

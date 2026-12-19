@@ -2213,6 +2213,7 @@ void* __cdecl SPUIPieMenu_ctor(void* mem);
 void* __cdecl SPUIPieMenuScreenPos_ctor(void* mem, int* arg);
 int  __cdecl FUN_00b7cf50(int* begin, int* end, int dest);
 int* __cdecl FUN_00b7d000(int* src, int* end, int* dst);
+int* __cdecl FUN_00b7d0d0(int* begin, int* end, int* dst);
 int* __cdecl FUN_00b7d120(int* first, int* last, int* outLast);
 void __fastcall FUN_00b7d180(int* vec, int /*edx unused*/, int* pos, int* value);
 void __fastcall FUN_00b7d7b0(ListNode** p);
@@ -3596,7 +3597,66 @@ E10* FUN_00b739f0(E10* first, E10* last, E10* dst)
     return dst;
 }
 
-// 0x00b73a30: not byte-exact; the byte-exact version is the lifted one in match/slices/s00b73a30/s00b73a30.cpp
+extern "C" char g_01465024[];                 // vtable-ish pointer at 0x01465024
+extern "C" char g_01465038[];                 // vtable-ish pointer at 0x01465038
+struct cObstacleBase_s00b73a30 { void FUN_00b18660(); };  // 0x00b18660
+template<class HsT> __forceinline HsT& hs_bind_s00b73a30(HsT& x) { HsT& r = x; return r; }
+// @ 0x00b73a30
+extern "C" int __fastcall FUN_00b73a30(char* self, int edx_unused)
+{
+    int t1002;
+    int t1006;
+    float t1007;
+    float t1008;
+    float t1009;
+    float t1010;
+    float t1011;
+    int t1012;
+    int t1013;
+    int t1014;
+    int t1015;
+    int t1016;
+    t1002 = (int)((int)(self));
+    ((cObstacleBase_s00b73a30*)((int)(self)))->FUN_00b18660();
+    *(int*)((char*)(hs_bind_s00b73a30(t1002))) = (int)((int)g_01465038);
+    *(int*)((char*)(t1002) + 4) = (int)((int)g_01465024);
+    t1006 = (int)((int)0);
+    *(int*)((char*)(t1002) + 52) = (int)(t1006);
+    t1007 = (float)((float)(*(float*)&g_px));
+    *(float*)((char*)(t1002) + 56) = (float)(t1007);
+    t1008 = (float)((float)(*(float*)&g_py));
+    *(float*)((char*)(t1002) + 60) = (float)(t1008);
+    t1009 = (float)((float)(*(float*)&g_pz));
+    *(float*)((char*)(t1002) + 64) = (float)(t1009);
+    t1010 = (float)((float)0);
+    *(float*)((char*)(t1002) + 68) = (float)(t1010);
+    *(float*)((char*)(t1002) + 72) = (float)(t1010);
+    *(float*)((char*)(t1002) + 76) = (float)(t1010);
+    t1011 = (float)((float)(*(float*)&g_one));
+    t1012 = (int)(0 | (int)(-1));
+    *(int*)((char*)(t1002) + 80) = (int)(t1012);
+    *(int*)((char*)(t1002) + 84) = (int)(t1006);
+    *(int*)((char*)(t1002) + 88) = (int)(t1006);
+    *(int*)((char*)(t1002) + 96) = (int)(t1006);
+    *(int*)((char*)(t1002) + 108) = (int)(t1006);
+    *(int*)((char*)(t1002) + 92) = (int)(t1012);
+    *(int*)((char*)(t1002) + 100) = (int)(t1012);
+    *(float*)((char*)(t1002) + 104) = (float)(t1011);
+    *(int*)((char*)(t1002) + 112) = (int)(t1006);
+    *(int*)((char*)(t1002) + 116) = (int)(t1006);
+    *(int*)((char*)(t1002) + 120) = (int)(t1006);
+    t1013 = (int)((int)(*(int*)&g_i0));
+    *(int*)((char*)(t1002) + 124) = (int)(t1013);
+    t1014 = (int)((int)(*(int*)&g_i1));
+    *(int*)((char*)(t1002) + 128) = (int)(t1014);
+    t1015 = (int)((int)(*(int*)&g_i2));
+    *(int*)((char*)(t1002) + 136) = (int)(t1006);
+    *(int*)((char*)(t1002) + 132) = (int)(t1015);
+    t1016 = (int)(t1002);
+    return (int)(t1016);
+}
+
+// 0x00b73a30: not byte-exact; the byte-exact version is the lifted one above
 cObstacle::cObstacle()
 : cGameData() {
     m34 = 0;
@@ -7395,6 +7455,31 @@ void __fastcall FUN_00b7cc60(int* vec, int /*edx unused*/, int* screen, int flag
         (gPieMenu, 0, f1, f2, scr, 7);
 }
 
+// @ 0x00b7cf10
+void WVec::destroy_range(int* begin, int* end)
+{
+    for (; begin < end; begin += 6) {
+        int p = begin[0];
+        int d = (begin[2] - p) & 0xfffffffe;
+        if (d > 2 && p)
+            operator_delete__((void*)p);
+    }
+}
+
+// @ 0x00b7cf50
+int FUN_00b7cf50(int* begin, int* end, int dest)
+{
+    while (begin != end) {
+        int p = begin[0];
+        int d = (begin[2] - p) & 0xfffffffe;
+        if (d > 2 && p)
+            operator_delete__((void*)p);
+        begin += 6;
+        dest += 0x18;
+    }
+    return dest;
+}
+
 // string16 copy (eastl RangeInitialize: AllocateSelf(n + 1), CharStringUninitializedCopy through the memmove thunk
 // returning dst + n, terminator) followed by two more fields.
 static __forceinline unsigned short* CharStringUninitializedCopy_b7cfa0(const unsigned short* pSource, const unsigned short* pSourceEnd,
@@ -7457,6 +7542,29 @@ int* FUN_00b7d000(int* src, int* end, int* dst)
     return dst;
 }
 
+// @ 0x00b7d120
+int* FUN_00b7d120(int* first, int* last, int* outLast)
+{
+    while (last != first) {
+        last -= 6;
+        outLast -= 6;
+        if (last != outLast)
+            ((WStr_s00b7_cc60*)outLast)->assign((const void*)last[0], (const void*)last[1]);
+        outLast[4] = last[4];
+        outLast[5] = last[5];
+    }
+    return outLast;
+}
+
+// @ 0x00b7d170
+int* __fastcall FUN_00b7d170(int* p)
+{
+    p[0] = 0;
+    p[1] = 0;
+    p[2] = 0;
+    return p;
+}
+
 // @ 0x00b7d180
 void __fastcall FUN_00b7d180(int* vec, int /*edx unused*/, int* pos, int* value)
 {
@@ -7501,6 +7609,17 @@ void __fastcall FUN_00b7d180(int* vec, int /*edx unused*/, int* pos, int* value)
     v->mpEnd = (int*)newEnd;
     v->mpBegin = (int*)n;
     v->mpCap = (int*)((char*)n + cap * 0x18);
+}
+
+// @ 0x00b7d390
+void __fastcall FUN_00b7d390(int* p)
+{
+    int begin = p[0];
+    int end = p[1];
+    int* r = FUN_00b7d0d0((int*)end, (int*)end, (int*)begin);
+    ((WVec*)p)->destroy_range(r, (int*)p[1]);
+    int n = (end - begin) / 0x18;
+    p[1] = p[1] - n * 0x18;
 }
 
 // @ 0x00b7d420
@@ -7570,6 +7689,18 @@ void __stdcall FUN_00b7d580(int p)
     pm = (IV_s00b7_cc60*)SP_PropertyManager();
     ((void(__thiscall*)(IV_s00b7_cc60*, void*))VT(pm, 0x38))(pm, h2);
     if (h2) { ((void(__thiscall*)(void*))VT(h2, 4))(h2); ((void(__thiscall*)(void*))VT(h2, 4))(h2); }
+}
+
+// @ 0x00b7d7b0
+void __fastcall FUN_00b7d7b0(ListNode** p)
+{
+    ListNode* n = *p;
+    n->mpNext->mpPrev = n->mpPrev;
+    n->mpPrev->mpNext = n->mpNext;
+    void* pay = n->mpPayload;
+    if (pay)
+        ((void(__thiscall*)(void*))VT(pay, 0xc0))(pay);
+    operator_delete__(n);
 }
 
 // @ 0x00b7d810

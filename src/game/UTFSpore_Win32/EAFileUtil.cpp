@@ -11,6 +11,32 @@
 #include <wchar.h>
 extern "C" bool EnsureTrailingPathSeparator(unsigned short*, int) throw(...);  // 0x0092fe00
 
+// Helpers the bodies below call, declared the way the rest of this translation unit declares them.
+int Snprintf16(short* out, unsigned int count, const wchar_t* fmt, ...);   // 0x00939a30
+extern "C" __declspec(dllimport) __int64 __cdecl _time64(__int64*);         // CRT
+int __cdecl FUN_00932190(wchar_t* out);                                    // 0x00932190
+bool __cdecl FUN_009322e0(const wchar_t* path);                            // 0x009322e0
+void __cdecl FUN_00930dd0(const wchar_t* path, const wchar_t** outDir,
+                          const wchar_t** outName, const wchar_t** outExt); // 0x00930dd0
+uint32_t __cdecl RemoveDirectoryRecursive(const wchar_t* path, char recursive); // 0x00932890
+
+bool CreateDirectoryPath(const wchar_t* path);  // 0x00932960
+
+// Stand-in for the EA::IO::FileStream buffer used by CreateTempFileW. The header class has virtuals,
+// whose construction emits a vtable store the retail function does not have; these direct calls compile
+// to the same out-of-line ctor / Open / Close / dtor the original issues.
+struct FileStream_s00932580 {
+    void Construct(const wchar_t* path);   // 0x00931e10
+    void Destroy();                        // 0x00931e70
+    bool Open(int a, int b, int c, int d); // 0x009318f0
+    void CloseStream();                    // 0x00931a70
+};
+
+static inline bool IsPathSeparator(wchar_t c)
+{
+    return c == L'\\' || c == L'/' || c == L':';
+}
+
 // Cached temp path, empty until GetTempDirectoryPath first fills it.
 extern "C" wchar_t gTempPath[];   // 0x01668f28
 
@@ -220,4 +246,128 @@ bool DirectoryCreate(const wchar_t* path)
         return CreateDirectoryW(path, 0) != 0;
     }
     return false;
+}
+
+// @ 0x00932580
+bool CreateTempFileW(wchar_t* path, const wchar_t* dir, const wchar_t* prefix, const wchar_t* suffix)
+{
+    __int64 t = _time64(0);
+    if (prefix == 0)
+        prefix = L"temp";
+    if (suffix == 0)
+        suffix = L".tmp";
+    if (dir == 0) {
+        wchar_t tmp[260];
+        if (FUN_00932190(tmp) == 0)
+            return false;
+        dir = tmp;
+    }
+    char fsbuf[0x22c];
+    for (uint32_t i = 0; i < 5000; i++, t--) {
+        int n = Snprintf16((short*)path, 0x104, L"%ls%ls%lld%ls", dir, prefix, t, suffix);
+        if (n >= 0x104)
+            return false;
+        FileStream_s00932580* fs = (FileStream_s00932580*)fsbuf;
+        fs->Construct(path);
+        if (fs->Open(3, 1, 1, 0)) {
+            fs->CloseStream();
+            fs->Destroy();
+            return true;
+        }
+        fs->Destroy();
+    }
+    return false;
+}
+
+// @ 0x00932960
+bool CreateDirectoryPath(const wchar_t* path)
+{
+    wchar_t buf[260];
+    const wchar_t* s = path;
+    wchar_t* d = buf;
+    while ((*d++ = *s++) != 0)
+        ;
+
+    const wchar_t* pDir;
+    const wchar_t* pName;
+    const wchar_t* pExt;
+    FUN_00930dd0(buf, &pDir, &pName, &pExt);
+
+    wchar_t* pEnd = (wchar_t*)pDir;
+    if (*pDir != 0) {
+        do {
+            pEnd++;
+        } while (*pEnd != 0);
+        if (pEnd > pDir && IsPathSeparator(pEnd[-1]))
+            pEnd--;
+    }
+
+    wchar_t* p = pEnd;
+    if (pDir < pEnd) {
+        for (;;) {
+            if (buf[0] != 0) {
+                uint32_t a = GetFileAttributesW(buf);
+                if (a != 0xffffffff && (a & 0x10) != 0)
+                    break;
+            }
+            if (p <= pDir)
+                break;
+            bool found = false;
+            do {
+                wchar_t c = p[-1];
+                p--;
+                if (IsPathSeparator(c)) {
+                    found = true;
+                    break;
+                }
+            } while (p > pDir);
+            if (!found)
+                break;
+            while (p > pDir && IsPathSeparator(p[-1]))
+                p--;
+            *p = 0;
+            if (p <= pDir)
+                break;
+        }
+    }
+
+    bool result = true;
+    if (p == pDir && *p != 0) {
+        result = FUN_009322e0(buf);
+        if (!result)
+            return result;
+    }
+    wchar_t* f = p;
+    for (;;) {
+        if (f >= pEnd)
+            return result;
+        if (*f == 0) {
+            *f = L'\\';
+            if (f >= pEnd)
+                return result;
+            if (!FUN_009322e0(buf)) {
+                result = false;
+                for (; f > p; f--) {
+                    if (*f == L'\\') {
+                        *f = 0;
+                        RemoveDirectoryRecursive(buf, 0);
+                    }
+                }
+                return result;
+            }
+        } else {
+            f++;
+        }
+    }
+}
+
+// @ 0x00932ae0
+bool EnsureDirectoryExists(const wchar_t* dir)
+{
+    if (dir == 0 || *dir == 0)
+        return false;
+    unsigned int a = GetFileAttributesW(dir);
+    if (a != 0xffffffff && (a & 0x10) != 0)
+        return true;
+    return CreateDirectoryPath(dir);
 }

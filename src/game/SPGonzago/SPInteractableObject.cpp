@@ -325,6 +325,16 @@ void FreeInteractableInherited();
 extern const void* sInteractableFields;
 // ---- items of slice s00c3ee20 end
 
+// helpers used by 0x00c3fc80 (InitFromDefinition)
+void* PlanetModel();
+bool QueryProperty(void* pDefinition, int key, void* pOut);
+bool QueryPropertyExists(void* pDefinition, int key);
+void* GetPropertyAsKeyArray(void* pDefinition, int key);
+void GetPropertyAsText(void* pDefinition, int key, void* pOut);
+int SplitModelVariantList(void* pDefinition, int key, int* pCount, void** ppList);
+#include "EA/Random/RandomLinearCongruential.h"
+extern EA::Random::RandomLinearCongruential gMathRandom;   // 0x01601760
+
 // ---- items of slice s00c35810 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern float g_Zero15812d0;      // 0x015812d0
 extern float g_Zero15812d4;      // 0x015812d4
@@ -602,6 +612,48 @@ bool RetailInteractableObject::cInteractableObject::Read(void* data)
             return true;
     }
     return false;
+}
+
+// @ 0x00c3fc80
+bool cInteractableObject::InitFromDefinition(void* pData, int a, uint flags)
+{
+    if (!cGameData::Init(pData, a, flags))
+        return false;
+
+    void* pDefinition = *(void**)((uint8_t*)pData + 0xc);
+    if (!QueryPropertyExists(pDefinition, 0x2e9c0dc))
+        return false;
+
+    void* pKeyArray = GetPropertyAsKeyArray(pDefinition, 0x2e9c0dc);
+    if (pKeyArray != nullptr) {
+        mDefinitionWord = *(uint64_t*)pKeyArray;
+        mModelId = *(uint32_t*)((uint8_t*)pKeyArray + 8);
+    }
+
+    uint8_t nArray[4];
+    if (QueryProperty(pDefinition, 0x5309c7d, &nArray)) {
+        mModelReady = nArray[0];
+    }
+
+    uint32_t nCount = 0;
+    void* pList = nullptr;
+    if (QueryProperty(pDefinition, 0x67364ba, &nArray) && nArray[0] != 0) {
+        void* pOrnamentList = PlanetModel();
+        if (pOrnamentList != nullptr)
+            (void)SplitModelVariantList(pDefinition, 0x3d08e15, (int*)&nCount, &pList);
+        if ((int)nCount > 0) {
+            uint32_t nPick = gMathRandom.RandomUint32Uniform((unsigned int)nCount);
+            uint32_t* pEntry = (uint32_t*)pList + nPick * 3;
+            mDefinitionWord = *(uint64_t*)pEntry;
+            mModelId = pEntry[2];
+        }
+    }
+
+    float fScale = 0.0f;
+    if (QueryProperty(pDefinition, 0x1a85fc9d, &nArray))
+        mScale = fScale;
+    GetPropertyAsText(pDefinition, 0x738fe71, &mOrnamentId);
+    return true;
 }
 
 // @ 0x00c3fe70

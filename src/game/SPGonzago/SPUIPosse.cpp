@@ -2240,6 +2240,229 @@ void cSPUIPosse_s00e2_2860::SetScale(int scale)
     }
 }
 
+// moved from match/slices/s00e23340/s00e23340.cpp
+struct il2c_gm0_s00e23340 { void m(unsigned int, unsigned int, unsigned int); };
+typedef void (il2c_gm0_s00e23340::*il2c_gp0_s00e23340)(unsigned int, unsigned int, unsigned int);
+struct il2c_gm1_s00e23340 { void m(unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int); };
+typedef void (il2c_gm1_s00e23340::*il2c_gp1_s00e23340)(unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int);
+extern "C" int __cdecl FUN_00e219a0(float, unsigned int, unsigned int);
+
+// @ 0x00e23340
+extern "C" int __cdecl FUN_00e23340(int a4, float a8, float a12, float a16, float a20, int a24, int a28, float a32, float a36, int a40, float a44)
+{
+    int t24;
+    float t1003;
+    float t1004;
+    float t1006;
+    float t1007;
+    float t1009;
+    float t1010;
+    float t1011;
+    float v_l24;
+    float v_l20;
+    float v_l12;
+    float v_l8;
+    float t1015;
+    int t1016;
+    float t1017;
+    float t1018;
+    float v_l100;
+    float v_l96;
+    int v_l16;
+    int t1019;
+    int v_l108;
+    int t1020;
+    int v_l112;
+    int t1021;
+    float t1023;
+    float t1024;
+    float t1025;
+    float t1026;
+    float t1027;
+    float t1028;
+    float t1029;
+    float t1030;
+    float t1031;
+    float t1032;
+    float t1033;
+    float t1034;
+    float t1035;
+    float t1036;
+    float t1037;
+    float t1038;
+    int v_l64[10];
+    float t1041;
+    float t1042;
+    float t1043;
+    float v_l104;
+    int t1044;
+    int t1045;
+    float v_l92;
+    float t1048;
+    float t1049;
+    float t1050;
+    float t1051;
+    float t1052;
+    float t1053;
+    float t1054;
+    float t1055;
+    float t1056;
+    float t1057;
+    float t1058;
+    float t1059;
+    float t1060;
+    int t1061;
+    int t1063;
+    int t1064;
+    float t1068;
+    int t1069;
+    int t1071;
+    int t1072;
+    int v_l88[2];
+    int t1073;
+    int v_l80[2];
+    float t1074;
+    int t1075;
+    int v_l72[2];
+    float t1076;
+    int t1077;
+    int t1081;
+    int t1082;
+    float t1083;
+    float t1084;
+    int t1085;
+    t24 = (int)((int)(a28));
+    t1003 = (float)((float)0);
+    t1004 = (float)((float)(0.5f));
+    t1006 = (float)((float)(a16));
+    t1007 = (float)((float)(a20));
+    t1009 = (float)((float)(a36));
+    t1010 = (float)((float)(a8));
+    t1011 = (float)((float)(a12));
+    v_l24 = (float)(t1003);
+    v_l20 = (float)(t1003);
+    v_l12 = (float)(t1003);
+    v_l8 = (float)(t1003);
+    t1015 = (float)((float)(a32));
+    t1016 = (int)(t24);
+    t1017 = (float)(t1006 * t1004);
+    t1018 = (float)(t1007 * t1004);
+    v_l100 = (float)(t1017);
+    v_l96 = (float)(t1018);
+    (*(int*)&v_l64[2]) = (int)(t1016);
+    (*(float*)&v_l64[5]) = (float)(t1010);
+    (*(float*)&v_l64[6]) = (float)(t1011);
+    (*(int*)&v_l64[7]) = (int)((int)(a24));
+    (*(float*)&v_l64[8]) = (float)(t1004);
+    (*(float*)&v_l64[9]) = (float)(t1004);
+    v_l16 = (int)(t24);
+    if (t1015 > t1009) {
+        *(float*)&(a36) = (float)(t1015);
+        *(float*)&(a32) = (float)(t1009);
+    }
+    t1019 = (int)((int)&v_l108);
+    t1020 = (int)((int)&v_l112);
+    t1021 = (int)FUN_00e219a0((float)((float)(a32)), (unsigned int)(t1020), (unsigned int)(t1019));
+    t1023 = (float)((*(float*)&v_l112));
+    t1024 = (float)(t1011);
+    t1025 = (float)(t1023);
+    t1026 = (float)(t1025 * t1018);
+    t1027 = (float)(t1024 - t1026);
+    (*(float*)&v_l64[1]) = (float)(t1027);
+    t1028 = (float)((*(float*)&v_l108));
+    t1029 = (float)(t1028);
+    t1030 = (float)(t1029 * t1017);
+    t1031 = (float)(t1030 + t1010);
+    t1032 = (float)((float)(1.0f));
+    t1033 = (float)(t1028 + t1032);
+    t1034 = (float)(t1033 * t1004);
+    (*(float*)&v_l64[3]) = (float)(t1034);
+    t1035 = (float)(t1032);
+    t1036 = (float)(t1035 - t1023);
+    t1037 = (float)(t1036 * t1004);
+    (*(float*)&v_l64[4]) = (float)(t1037);
+    t1038 = (float)((float)(a36));
+    (*(float*)&v_l64[0]) = (float)(t1031);
+    if (t1038 > (float)(a32)) {
+        for (;;) {
+            t1041 = (float)((float)(a44));
+            t1042 = (float)((float)(a36));
+            t1043 = (float)(t1042 - (float)(a32));
+            v_l104 = (float)(t1041);
+            if (t1041 > t1043) {
+                v_l104 = (float)(t1043);
+            }
+            t1044 = (int)((int)&v_l108);
+            t1045 = (int)((int)&v_l112);
+            v_l92 = (float)((v_l104 + (float)(a32)));
+            FUN_00e219a0((float)((v_l104 + (float)(a32))), (unsigned int)(t1045), (unsigned int)(t1044));
+            t1048 = (float)((*(float*)&v_l112));
+            t1049 = (float)((float)(a12));
+            t1050 = (float)(t1048 * t1018);
+            t1051 = (float)(t1049 - t1050);
+            t1052 = (float)((*(float*)&v_l108));
+            t1053 = (float)(t1052);
+            t1054 = (float)(t1052 + t1032);
+            t1055 = (float)(t1054 * t1004);
+            v_l12 = (float)(t1055);
+            t1056 = (float)(t1032);
+            t1057 = (float)(t1056 - (*(float*)&v_l112));
+            t1058 = (float)(t1053 * t1017);
+            t1059 = (float)(t1058 + (float)(a8));
+            t1060 = (float)(t1057 * t1004);
+            v_l20 = (float)(t1051);
+            v_l24 = (float)(t1059);
+            v_l8 = (float)(t1060);
+            if ((int)(a40) != (int)0) {
+                t1061 = (int)(*(int*)((char*)((int)(a4))));
+                t1063 = (int)((int)&v_l64);
+                t1064 = (int)((int)(a4));
+                (((il2c_gm0_s00e23340*)(t1064))->*(*(il2c_gp0_s00e23340*)&(*(int*)((char*)(t1061) + 80))))((unsigned int)(t1063), (unsigned int)((int)1), (unsigned int)((int)(a40)));
+            } else {
+                t1068 = (float)((*(float*)&v_l64[5]));
+                t1069 = (int)(*(int*)((char*)((int)(a4))));
+                t1071 = (int)((*(int*)&v_l64[7]));
+                t1072 = (int)((int)&v_l88);
+                t1073 = (int)((int)&v_l80);
+                *(float*)&v_l80[0] = (float)(t1068);
+                t1074 = (float)((*(float*)&v_l64[6]));
+                t1075 = (int)((int)&v_l72);
+                (*(float*)&v_l80[1]) = (float)(t1074);
+                t1076 = (float)((*(float*)&v_l64[1]));
+                t1077 = (int)((int)(a4));
+                *(float*)&v_l88[0] = (float)(t1059);
+                (*(float*)&v_l88[1]) = (float)(t1051);
+                *(float*)&v_l72[0] = (float)(t1031);
+                (*(float*)&v_l72[1]) = (float)(t1076);
+                (((il2c_gm1_s00e23340*)(t1077))->*(*(il2c_gp1_s00e23340*)&(*(int*)((char*)(t1069) + 76))))((unsigned int)(t1075), (unsigned int)(t1016), (unsigned int)(t1073), (unsigned int)(t1071), (unsigned int)(t1072), (unsigned int)(t24));
+            }
+            t1081 = (int)((*(int*)&v_l20));
+            t1082 = (int)((*(int*)&v_l24));
+            t1083 = (float)(v_l92);
+            t1021 = (int)((*(int*)&v_l12));
+            t1084 = (float)((float)(a36));
+            *(int*)&v_l64[1] = (int)(t1081);
+            t24 = (int)(v_l16);
+            *(int*)&v_l64[0] = (int)(t1082);
+            t1085 = (int)((*(int*)&v_l8));
+            t1016 = (int)(t24);
+            (*(int*)&v_l64[2]) = (int)(t1016);
+            *(int*)&v_l64[3] = (int)(t1021);
+            *(int*)&v_l64[4] = (int)(t1085);
+            *(float*)&(a32) = (float)(t1083);
+            if (t1084 <= t1083) {
+                break;
+            }
+            t1031 = (float)((*(float*)&v_l64[0]));
+            t1004 = (float)((float)(0.5f));
+            t1032 = (float)((float)(1.0f));
+            t1017 = (float)(v_l100);
+            t1018 = (float)(v_l96);
+        }
+    }
+    return (int)(t1021);
+}
+
 // @ 0x00e235e0
 void cSPUIPosseItemBase::SetWindowImages(int nImage)
 {
@@ -2976,6 +3199,55 @@ char cSPUIPosse_s00e2_4700::FUN_00e24b10()
   }
   ((cSPUILayout*)&mLayout)->Shutdown(1);
   return 1;
+}
+
+// moved from match/slices/s00e24ba0/s00e24ba0.cpp
+struct IUnknown32_s00e24ba0 {
+  virtual int AddRef();
+  virtual int Release();
+};
+struct cSPUIPosseItem_s00e24ba0 : IUnknown32_s00e24ba0 {};
+template <typename T>
+class AutoRefCount_s00e24ba0 {
+ public:
+  AutoRefCount_s00e24ba0(T* pObject) : mpObject(pObject) { if (mpObject) mpObject->AddRef(); }
+  AutoRefCount_s00e24ba0(const AutoRefCount_s00e24ba0& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+  ~AutoRefCount_s00e24ba0() { if (mpObject) mpObject->Release(); }
+  T* mpObject;
+};
+struct ItemPair_s00e24ba0 {
+  ItemPair_s00e24ba0(const AutoRefCount_s00e24ba0<IUnknown32_s00e24ba0>& x, const AutoRefCount_s00e24ba0<cSPUIPosseItem_s00e24ba0>& y) : first(x), second(y) {}
+  AutoRefCount_s00e24ba0<IUnknown32_s00e24ba0>     first;
+  AutoRefCount_s00e24ba0<cSPUIPosseItem_s00e24ba0> second;
+};
+struct ItemVector_s00e24ba0 {
+  ItemPair_s00e24ba0* mpBegin;
+  ItemPair_s00e24ba0* mpEnd;
+  ItemPair_s00e24ba0* mpCapacity;
+  ItemPair_s00e24ba0* begin() { return mpBegin; }
+  ItemPair_s00e24ba0* end() { return mpEnd; }
+  bool empty() const { return mpBegin == mpEnd; }
+};
+typedef bool (__cdecl* ItemCompare_s00e24ba0)(const ItemPair_s00e24ba0& a, const ItemPair_s00e24ba0& b);
+ItemPair_s00e24ba0* __cdecl FUN_00e23e30(ItemPair_s00e24ba0* first, ItemPair_s00e24ba0* last, const ItemPair_s00e24ba0& value, ItemCompare_s00e24ba0 compare);
+bool __cdecl FUN_00e23c00(const ItemPair_s00e24ba0& a, const ItemPair_s00e24ba0& b);
+struct cSPUIPosse_s00e24ba0 {
+  uint8_t mUnknown00[0xa4];
+  ItemVector_s00e24ba0 mItems;
+  ItemPair_s00e24ba0* find_item(IUnknown32_s00e24ba0* pKey);
+};
+
+// @ 0x00e24ba0
+ItemPair_s00e24ba0* cSPUIPosse_s00e24ba0::find_item(IUnknown32_s00e24ba0* pKey)
+{
+  if (mItems.empty())
+    return mItems.end();
+
+  ItemPair_s00e24ba0 value(pKey, mItems.begin()->second);
+  ItemPair_s00e24ba0* it = FUN_00e23e30(mItems.begin(), mItems.end(), value, FUN_00e23c00);
+  if (it != mItems.end() && it->first.mpObject == pKey)
+    return it;
+  return mItems.end();
 }
 
 // @ 0x00e24c90
@@ -3784,6 +4056,172 @@ void* EaVec8::eraseAt(void* pos)
     return pos;
 }
 
+// moved from match/slices/s00e26680/s00e26680.cpp
+struct EaPairOps_s00e26c80 { void FUN_00e23e80(const EaPair* value); };   // 0x00e23e80 EaPair assign (thiscall, ret 4)
+void* __cdecl FUN_00f473a0(size_t size, const char* name, int flags, unsigned debugFlags, const char* file, int line);
+void FUN_00f47380(void*);
+
+// @ 0x00e26c80
+void EaVec8::insert(EaPair* pos, const EaPair* value)
+{
+    EaPair* end = (EaPair*)mpEnd;
+    if (end != (EaPair*)mpCapacity) {
+        if (pos <= value && value < end)
+            value = value + 1;
+
+        if (end != 0) {
+            void* a = end[-1].mFirst;
+            end[0].mFirst = a;
+            if (a != 0)
+                ((void(__thiscall*)(void*)) (*(void***)a)[0])(a);
+            void* b = end[-1].mSecond;
+            end[0].mSecond = b;
+            if (b != 0)
+                ((void(__thiscall*)(void*)) (*(void***)b)[0])(b);
+        }
+
+        FUN_00e24370(pos, (char*)end - 8, end);
+        ((EaPairOps_s00e26c80*)pos)->FUN_00e23e80(value);
+        mpEnd = (char*)mpEnd + 8;
+        return;
+    }
+
+    size_t n = (size_t)((EaPair*)end - (EaPair*)mpBegin);
+    size_t newCap;
+    if (n == 0)
+        newCap = 1;
+    else
+        newCap = n * 2;
+
+    EaPair* alloc = 0;
+    if (newCap != 0)
+        alloc = (EaPair*)FUN_00f473a0(newCap * 8, "Simulator", 0, 0,
+            "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
+
+    EaPair* p = (EaPair*)FUN_00e23900(mpBegin, pos, alloc);
+    FUN_00e23950(mpBegin, pos, alloc);
+
+    if (p != 0) {
+        void* a = value->mFirst;
+        p->mFirst = a;
+        if (a != 0)
+            ((void(__thiscall*)(void*)) (*(void***)a)[0])(a);
+        void* b = value->mSecond;
+        p->mSecond = b;
+        if (b != 0)
+            ((void(__thiscall*)(void*)) (*(void***)b)[0])(b);
+    }
+
+    EaPair* e = (EaPair*)FUN_00e23900(pos, mpEnd, p + 1);
+    FUN_00e23950(pos, mpEnd, p + 1);
+
+    if (mpBegin != 0 && mpBegin != mpPool)
+        FUN_00f47380(mpBegin);
+
+    mpBegin = alloc;
+    mpEnd = e;
+    mpCapacity = (char*)alloc + newCap * 8;
+}
+
+// moved from match/slices/s00e26680/s00e26680.cpp
+// @ 0x00e26e50
+namespace port_00e26e50 {
+void* __cdecl Allocate(unsigned size, const char* name, int flags, unsigned debugFlags, const char* file, int line);  // 0x00f473a0
+void __cdecl Deallocate(void* p);                                                                                  // 0x00f47380
+extern const char kAllocatorName[];
+extern const char kAllocatorFile[];
+struct RefObject {
+    virtual void AddRef();
+    virtual void Release();
+};
+struct ObjectPtr {
+    RefObject* mpObject;
+    ObjectPtr(const ObjectPtr& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~ObjectPtr() { if (mpObject) mpObject->Release(); }
+    ObjectPtr& operator=(const ObjectPtr& x);
+};
+struct Element {
+    ObjectPtr mFirst;
+    ObjectPtr mSecond;
+};
+struct ElementIterator {
+    Element* mpCurrent;
+    ElementIterator() : mpCurrent(0) {}
+};
+struct NotTrivial {};
+ElementIterator UninitializedCopyImpl(const Element* first, const Element* last, Element* dest, NotTrivial);
+Element* UninitializedMovePtrStart(Element* first, Element* last, Element* dest);
+void UninitializedMovePtrCommit(Element* first, Element* last, Element* dest);
+void UninitializedFillNImpl(Element* dest, unsigned n, const Element* value, NotTrivial);
+Element* CopyBackward(Element* first, Element* last, Element* destEnd);
+void Fill(Element* first, Element* last, const Element* value);
+static __forceinline Element* UninitializedCopy(Element* first, Element* last, Element* dest)
+{
+    NotTrivial tag;
+    const ElementIterator it(UninitializedCopyImpl(first, last, dest, tag));
+    return it.mpCurrent;
+}
+static __forceinline void UninitializedFillN(Element* dest, unsigned n, const Element* value)
+{
+    NotTrivial tag;
+    UninitializedFillNImpl(dest, n, value, tag);
+}
+static __forceinline Element* UninitializedMovePtr(Element* first, Element* last, Element* dest)
+{
+    Element* const pResult = UninitializedMovePtrStart(first, last, dest);
+    UninitializedMovePtrCommit(first, last, dest);
+    return pResult;
+}
+struct ElementVector {
+    Element* mpBegin;       // +0x00
+    Element* mpEnd;         // +0x04
+    Element* mpCapacity;    // +0x08
+    int      mAllocator;    // +0x0c
+    Element* mpPoolBegin;   // +0x10
+    void InsertValues(Element* position, unsigned n, const Element& value);
+};
+template <class V, class T>
+static __forceinline void DoInsertValues(V* self, T* position, unsigned n, const T& value)
+{
+    if (n <= (unsigned)(self->mpCapacity - self->mpEnd)) {
+        if (n > 0) {
+            const T temp = value;
+            const unsigned nExtra = (unsigned)(self->mpEnd - position);
+            T* const pEnd = self->mpEnd;
+            if (n < nExtra) {
+                UninitializedCopy(pEnd - n, pEnd, pEnd);
+                self->mpEnd += n;
+                CopyBackward(position, pEnd - n, pEnd);
+                Fill(position, position + n, &temp);
+            } else {
+                UninitializedFillN(pEnd, n - nExtra, &temp);
+                self->mpEnd += n - nExtra;
+                UninitializedCopy(position, pEnd, self->mpEnd);
+                self->mpEnd += nExtra;
+                Fill(position, pEnd, &temp);
+            }
+        }
+    } else {
+        const unsigned nPreviousSize = (unsigned)(self->mpEnd - self->mpBegin);
+        const unsigned nGrowSize = nPreviousSize > 0 ? nPreviousSize * 2 : 1;
+        const unsigned nNewSize = nGrowSize > nPreviousSize + n ? nGrowSize : nPreviousSize + n;
+        T* const pNewData = nNewSize ? (T*)Allocate(nNewSize * sizeof(T), kAllocatorName, 0, 0, kAllocatorFile, 0xd1) : 0;
+        T* pNewEnd = UninitializedMovePtr(self->mpBegin, position, pNewData);
+        UninitializedFillN(pNewEnd, n, &value);
+        pNewEnd = UninitializedMovePtr(position, self->mpEnd, pNewEnd + n);
+        if (self->mpBegin && self->mpBegin != self->mpPoolBegin)
+            Deallocate(self->mpBegin);
+        self->mpBegin = pNewData;
+        self->mpEnd = pNewEnd;
+        self->mpCapacity = pNewData + nNewSize;
+    }
+}
+void ElementVector::InsertValues(Element* position, unsigned n, const Element& value)
+{
+    DoInsertValues(this, position, n, value);
+}
+}  // namespace port_00e26e50
+
 void FUN_00e27060(EaPair* first, EaPair* last, int depth, char (*cmp)(const EaPair&, const EaPair&)); // 0x00e27060, the old view for the callers
 PossePair* GetPartition_e27060(PossePair* first, PossePair* last, PossePair pivotValue, PosseCmp compare); // 0x00e264b0 eastl::get_partition
 void PartialSort_e27060(PossePair* first, PossePair* middle, PossePair* last, PosseCmp compare);              // 0x00e26530 eastl::partial_sort
@@ -4395,28 +4833,119 @@ void cVec8::push_back(cRefPair* src)
     }
 }
 
-// 0x00e281a0: not byte-exact; the byte-exact version is the lifted one in match/slices/s00e281a0/s00e281a0.cpp
-void cSPUIPosseItem_s00e2_7310::FUN_00e281a0(u8 flag)
+// lifted from match/slices/s00e281a0/s00e281a0.cpp: machine-shaped, byte-exact
+struct il2c_vc0 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual void s6();
+    virtual void s7();
+    virtual void s8();
+    virtual void s9();
+    virtual void s10();
+    virtual void s11();
+    virtual void s12();
+    virtual void s13();
+    virtual void s14();
+    virtual void s15();
+    virtual void s16();
+    virtual void s17();
+    virtual void s18();
+    virtual void s19();
+    virtual void s20();
+    virtual void s21();
+    virtual void s22();
+    virtual void s23();
+    virtual void s24();
+    virtual void s25();
+    virtual void s26();
+    virtual void s27();
+    virtual void s28();
+    virtual void s29();
+    virtual void s30();
+    virtual void s31();
+    virtual void s32();
+    virtual void s33();
+    virtual void s34();
+    virtual void s35();
+    virtual void s36();
+    virtual void s37();
+    virtual void s38();
+    virtual void s39();
+    virtual void s40();
+    virtual void s41();
+    virtual void s42();
+    virtual void s43();
+    virtual void s44();
+    virtual void s45();
+    virtual void s46();
+    virtual void s47();
+    virtual void s48();
+    virtual void s49();
+    virtual void s50();
+    virtual void s51();
+};
+struct C_00e23870_s00e281a0 { void FUN_00e23870(unsigned int, unsigned int); };
+extern "C" int __cdecl FUN_00e24290(...);
+struct C_00e25bd0_s00e281a0 { int FUN_00e25bd0(unsigned int, unsigned int); };
+
+// @ 0x00e281a0
+extern "C" void __fastcall FUN_00e281a0(char* self, int edx_unused, int a4)
 {
-    if (flag != 0)
-    {
-        cRefPair* begin = mBars.mpBegin;
-        cRefPair* end = mBars.mpEnd;
-        for (cRefPair* p = begin; p != end; ++p)
-        {
-            void* o = p->mpSecond;
-            ((void (__thiscall*)(void*))VT(o)[0xcc / 4])(o);
+    int t1005;
+    int t1006;
+    int t1007;
+    int t1009;
+    int t1015;
+    int t1016;
+    int t1017;
+    int t1020;
+    int t1021;
+    int t1022;
+    int t1026;
+    int t1027;
+    int t1028;
+    int t1029;
+    int t1030;
+    int t1031;
+    int t1032;
+    int t1033;
+    int t1034;
+    t1005 = (int)((int)(self));
+    if ((unsigned char)(a4) != (unsigned char)0) {
+        t1006 = (int)(*(int*)((char*)(t1005) + 164));
+        t1007 = (int)(*(int*)((char*)(t1005) + 168));
+        if (t1006 != t1007) {
+            do {
+                t1009 = (int)(*(int*)((char*)(t1006) + 4));
+                ((il2c_vc0*)(t1009))->s51();
+                t1006 = (int)(t1006 + (int)8);
+            } while (t1006 != t1007);
         }
     }
-
-    cRefPair* begin = mBars.mpBegin;
-    cRefPair* end = mBars.mpEnd;
-    void* mid = FUN_00e24290(end, end, begin);
-    mBars.FUN_00e23870(mid, (void*)mBars.mpEnd);
-    mBars.mpEnd += begin - end;
-
-    ((eastl::vector<EA::AutoRefCount<EA::Trace::ILogReporter>, eastl::sp_vector_allocator>*)&mRefs)->erase((EA::AutoRefCount<EA::Trace::ILogReporter>*)((EA::AutoRefCount<EA::Trace::ILogReporter>*)((EA::AutoRefCount<EA::Trace::ILogReporter>*)((EA::AutoRefCount<EA::Trace::ILogReporter>*)mRefs.mpBegin))), (EA::AutoRefCount<EA::Trace::ILogReporter>*)((EA::AutoRefCount<EA::Trace::ILogReporter>*)((EA::AutoRefCount<EA::Trace::ILogReporter>*)((EA::AutoRefCount<EA::Trace::ILogReporter>*)mRefs.mpEnd))));
-    mFlag1d4 = 1;
+    t1015 = (int)(*(int*)((char*)(t1005) + 164));
+    t1016 = (int)(*(int*)((char*)(t1005) + 168));
+    t1017 = (int)(t1005 + (int)164);
+    t1020 = (int)FUN_00e24290((unsigned int)(t1016), (unsigned int)(t1016), (unsigned int)(t1015));
+    t1021 = (int)(*(int*)((char*)(t1017) + 4));
+    t1022 = (int)(t1017);
+    ((C_00e23870_s00e281a0*)(t1022))->FUN_00e23870((unsigned int)(t1020), (unsigned int)(t1021));
+    t1026 = (int)(t1016 - t1015);
+    t1027 = (int)(t1026 >> (int)3);
+    t1028 = (int)(-t1027);
+    t1029 = (int)(t1028 + t1028);
+    t1030 = (int)(t1029 + t1029);
+    t1031 = (int)(t1005 + (int)12);
+    t1032 = (int)(t1030 + t1030);
+    *(int*)((char*)(t1017) + 4) += t1032;
+    t1033 = (int)(*(int*)((char*)(t1031) + 4));
+    t1034 = (int)(*(int*)((char*)(t1031)));
+    ((C_00e25bd0_s00e281a0*)(t1031))->FUN_00e25bd0((unsigned int)(t1034), (unsigned int)(t1033));
+    *(unsigned char*)((char*)(t1005) + 468) = (unsigned char)((int)1);
+    return;
 }
 
 // @ 0x00e28230

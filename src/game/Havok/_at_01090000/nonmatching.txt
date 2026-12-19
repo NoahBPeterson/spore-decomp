@@ -1,2 +1,9 @@
 # va  diff-bytes  reason
+01098190  0  other: moved from slices/s01097170/s01097170.cpp
+0109a200  872  stepCollide: complete reconstruction (ours 1265 vs original 1169 bytes; the inlined hkArray/allocator and monitor-stream codegen differ throughout); flags /vc71 /O2 /MD /Gy /EHsc /TP; d
+0109b490 1892 complete executeAllPending; zero constant hoisted into ebx and this kept in edi (orig: this in ebx, no hoist), case blocks laid out after the epilogue in the original; 2092 vs 2182 code
+0109afe0 913 WEAK /vc71 /O2 /MD /Gy /EHsc /TP difftest WEAK 178 valid, 22.7% coverage; 0x22-case dispatch + sub-array deep copies differ
+0109fa10  0  other: moved from slices/s0109f870/s0109f870.cpp
+0109fb70  0  havok-equivalent; internalAddEntity/construct are now member (thiscall) calls so ecx=island, matching the original; replay first difference None; equiv WEAK 30.2% coverage (0 mismatches).
+01099be0  271  FUN_01099be0 (agent-pair collide walk): the pointer-map ctor/reserve/insert/find/dtor sequence, the per-entity pair loop and the memory-collapse early-out are complete, but the 195-byte
 01094f40 695 cKeyFrameCurve::NearestPoint: complete (clamp t, CurveIndex, walk key segments by projected parameter sign then forward/backward dot tests, joint bias on adjacent normals, interpolate, and recurse across the seam for closed curves); flags /vc71 /O2 /MD /Gy /TP /fp:fast; equiv FAIL (5/176 valid inputs mismatched, first: st0; near-zero side-dot sign can flip the bias branch); not byte-exact (size 923 vs 984; x87 summation order and bias rounding differ)

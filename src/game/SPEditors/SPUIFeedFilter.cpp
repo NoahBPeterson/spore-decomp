@@ -749,7 +749,6 @@ virtual void s4();
     virtual void PostMessage(uint32_t id, uint32_t a, uint32_t b);   // +0x14
 };
 extern "C" void  __cdecl cSPUIFeedFilter_ReloadCallback(FeedFilterB* self, void* layout, char b) throw(...); // 0x0065faa0
-void  __cdecl FUN_00660b90(void* self);                                                  // 0x00660b90
 void  __cdecl FUN_00661900(unsigned int a, Vec34* b);                                    // 0x00661900
 IMessageServer* __cdecl SP_MessageServer();                                              // 0x0067dcc0
 extern "C" void* __cdecl GetSystemAT() throw(...);                                                          // 0x00a206f0
@@ -1449,22 +1448,48 @@ extern "C" FeedEntry* __cdecl FeedUninitCopy(FeedEntry* first, FeedEntry* last, 
     return dest;
 }
 
-// 0x00660b90: not byte-exact; the byte-exact version is the lifted one in match/slices/s00660b90/s00660b90.cpp
-void FeedFilterD::Clear()
+// @ 0x00660b90
+extern "C" int __fastcall FUN_00660b90(char* self, int edx_unused)
 {
-    for (FeedTreeNode* it = mBegin; it != (FeedTreeNode*)&mEnd; it = (FeedTreeNode*)RBTreeIncrement((RBNode*)it)) {
-        IWindow_s0065_f970* w = it->mWin;
-        if (w) {
-            IWindow_s0065_f970* q = w->GetSomething();
-            q->s56(w);
-        }
+    int t1004;
+    int t1005;
+    int t1006;
+    int t1007;
+    int t1012;
+    int t1013;
+    int t1016;
+    int t1022;
+    int t1023;
+    int t1024;
+    int t1025;
+    int t1029;
+    t1004 = (int)((int)(self));
+    t1005 = (int)(*(int*)((char*)(t1004) + 164));
+    t1006 = (int)(t1004 + (int)160);
+    if (t1005 != t1006) {
+        do {
+            t1007 = (int)(*(int*)((char*)(t1005) + 20));
+            if (t1007 != (int)0) {
+                t1012 = (int)((IWindow_s0065_f970*)(t1007))->GetSomething();
+                t1013 = (int)(*(int*)((char*)(t1005) + 20));
+                t1016 = (int)(t1012);
+                ((IWindow_s0065_f970*)(t1016))->s56((IWindow_s0065_f970*)(t1013));
+            }
+            t1022 = (int)RBTreeIncrement((RBNode*)t1005);
+            t1005 = (int)(t1022);
+        } while (t1005 != t1006);
     }
-    ((TreeStub*)((char*)this + 0x9c))->dtorSubtree(mRoot);
-    mBegin = mEnd;
-    mRoot = 0;
-    mAc = false;
-    mB0 = 0;
-    *(FeedTreeNode**)mEnd = mEnd;
+    t1023 = (int)(*(int*)((char*)(t1004) + 168));
+    t1024 = (int)(t1004 + (int)156);
+    t1025 = (int)(t1024);
+    ((Tree00d0c930*)(t1025))->Erase((Node00d0c930*)(t1023));
+    t1029 = (int)(t1024 + (int)4);
+    *(int*)((char*)(t1024) + 8) = (int)(t1029);
+    *(int*)((char*)(t1024) + 12) = (int)((int)0);
+    *(unsigned char*)((char*)(t1024) + 16) = (unsigned char)((int)0);
+    *(int*)((char*)(t1024) + 20) = (int)((int)0);
+    *(int*)((char*)(t1029)) = (int)(t1029);
+    return (int)(t1029);
 }
 
 // @ 0x00660c10

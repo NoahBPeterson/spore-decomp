@@ -331,6 +331,77 @@ struct TraceCache_s00cb_2480 {
 };
 // ---- items of slice s00cb2480 end
 
+// ---- items of slice s00caf650 begin (bone-state copy helpers)
+// RefCounted (EA/RefCounted.h) and Vector3 (rw/math/fpu/VectorTemplates.h) are header
+// classes: the ref-counted base here is only a vptr and the axis a plain xyz, so both
+// get stand-in names.  The layouts below are the slice's exact byte layouts.
+struct RefCounted_s00cb01e0 {
+    virtual void AddRef();    // vtable +0x00
+    virtual void Release();   // vtable +0x04
+};
+struct SmartPtr_s00cb01e0 {
+    RefCounted_s00cb01e0* mPtr;   // +0x00 (4 bytes)
+};
+struct cOrientation {
+    unsigned int mFlags;                    // +0x000
+    char pad04[0x1c];
+    RefCounted_s00cb01e0* mTarget;          // +0x020 (raw pointer, refcounted separately)
+    char pad24[0xcc];
+    float mAngle;                           // +0x0f0
+    Vec3 mAxis;                             // +0x0f4
+    cOrientation& operator=(const cOrientation& o);   // 0x00af1910
+};
+struct BoneSet {
+    cOrientation mOrients[8];               // +0x000 (0x100 bytes each)
+    SmartPtr_s00cb01e0 mPtrs[8];            // +0x800
+};
+struct NodeCore {
+    unsigned int mField0;                   // +0x000
+    cOrientation mOrients[8];               // +0x004
+    SmartPtr_s00cb01e0 mPtrs[8];            // +0x804
+    NodeCore* CopyConstruct(const NodeCore& src);   // 0x00cb02a0
+};
+extern "C" void __stdcall CopyCtorIterator(void* dst, const void* src, unsigned int size, int count, void* ctor);
+extern "C" void OrientationCopyCtor();   // 0x00c29ab0
+extern "C" void SmartPtrCopyCtor();      // 0x00ac8980
+static __forceinline void AssignSmartPtr_cb01e0(SmartPtr_s00cb01e0& sp, RefCounted_s00cb01e0* p)
+{
+    if (p != sp.mPtr) {
+        RefCounted_s00cb01e0* old = sp.mPtr;
+        if (p) p->AddRef();
+        sp.mPtr = p;
+        if (old) old->Release();
+    }
+}
+// ---- items of slice s00caf650 end
+
+// @ 0x00cb01e0
+void CopyBoneSet(const cOrientation* src, BoneSet* dst)
+{
+    for (int i = 0; i < 8; ++i) {
+        const cOrientation& s = src[i];
+        cOrientation& d = dst->mOrients[i];
+        d = s;
+        d.mAngle = s.mAngle;
+        d.mAxis = s.mAxis;
+        if (s.mFlags)
+            AssignSmartPtr_cb01e0(dst->mPtrs[i], s.mTarget);
+        else
+            AssignSmartPtr_cb01e0(dst->mPtrs[i], 0);
+    }
+}
+
+// @ 0x00cb02a0
+NodeCore* NodeCore::CopyConstruct(const NodeCore& src)
+{
+    mField0 = src.mField0;
+    const cOrientation* s = src.mOrients;
+    cOrientation* d = mOrients;
+    CopyCtorIterator(d, s, 0x100, 8, (void*)&OrientationCopyCtor);
+    CopyCtorIterator(d + 8, s + 8, 4, 8, (void*)&SmartPtrCopyCtor);
+    return this;
+}
+
 // @ 0x00cb1110
 InsertResult Ht::DoInsertValue(const Value& value, bool trueType)
 {

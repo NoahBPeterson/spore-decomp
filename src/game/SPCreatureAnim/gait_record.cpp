@@ -2828,3 +2828,648 @@ GaitStaticTable::GaitStaticTable()
 {
     ResetDefault();
 }
+
+// ---- declarations for lifted functions moved from match/slices -------------------------
+extern "C" unsigned char g_013ebb38[];
+extern "C" unsigned char g_014479f4[];
+extern "C" unsigned char g_015515dc[];
+extern "C" int __cdecl FUN_00f473a0(...);
+extern "C" int __cdecl FUN_00f47380(...);
+extern "C" int __cdecl FUN_00932e80(...);
+extern "C" void __stdcall FUN_009e1370(unsigned int);
+struct C_009de770 { void FUN_009de770(unsigned int, unsigned int); };
+struct C_009e1850 { int FUN_009e1850(unsigned int, unsigned int); };
+struct C_009dbc60 { void FUN_009dbc60(unsigned int); };
+struct C_009e22f0 { void FUN_009e22f0(unsigned int); };
+
+// @ 0x009df8b0
+extern "C" int __fastcall FUN_009df8b0(char* self, int edx_unused, int a4, int a8, int a12)
+{
+    int t1001;
+    int t1004;
+    int t2;
+    int t1005;
+    int t1006;
+    int t1007;
+    int t1010;
+    int t9;
+    int t1011;
+    int t1012;
+    int t1013;
+    int t1014;
+    int t1015;
+    int t1016;
+    int t1018;
+    int t1019;
+    int t1020;
+    int t1022;
+    int t1023;
+    int t1024;
+    t1001 = (int)((int)(a4));
+    t1004 = (int)((int)(self));
+    if (t1001 != (int)0) {
+        t2 = (int)(t1001 << (int)1);
+        t1005 = (int)(t1001 + t2);
+        t1006 = (int)(t1005 + t1005);
+        t1007 = (int)(t1006 + t1006);
+        t1010 = (int)FUN_00f473a0((unsigned int)(t1007), (unsigned int)((int)g_014479f4), (unsigned int)((int)0), (unsigned int)((int)0), (unsigned int)((int)g_013ebb38), (unsigned int)((int)209));
+    } else {
+        t1010 = (int)((int)0);
+    }
+    t9 = (int)(t1001 << (int)1);
+    t1011 = (int)(t1001 + t9);
+    t1012 = (int)(t1011 + t1011);
+    t1013 = (int)(t1012 + t1012);
+    t1014 = (int)(t1013 + t1010);
+    *(int*)((char*)(t1004) + 8) = (int)(t1014);
+    *(int*)((char*)(t1004)) = (int)(t1010);
+    *(int*)((char*)(t1004) + 4) = (int)(t1010);
+    t1015 = (int)(t1001);
+    if ((unsigned int)(t1001) > (unsigned int)0) {
+        t1016 = (int)((int)(a8));
+        do {
+            if (t1010 != (int)0) {
+                t1018 = (int)(*(int*)((char*)(t1016)));
+                *(int*)((char*)(t1010)) = (int)(t1018);
+                t1019 = (int)(*(int*)((char*)(t1016) + 4));
+                *(int*)((char*)(t1010) + 4) = (int)(t1019);
+                t1020 = (int)(*(int*)((char*)(t1016) + 8));
+                *(int*)((char*)(t1010) + 8) = (int)(t1020);
+            }
+            t1015 = (int)(t1015 - (int)1);
+            t1010 = (int)(t1010 + (int)12);
+        } while ((unsigned int)(t1015) > (unsigned int)0);
+    }
+    t1022 = (int)(*(int*)((char*)(t1004)));
+    t1023 = (int)(t1022 + t1013);
+    *(int*)((char*)(t1004) + 4) = (int)(t1023);
+    t1024 = (int)(t1004);
+    return (int)(t1024);
+}
+
+// @ 0x009e0b90
+extern "C" int __stdcall FUN_009e0b90(int a4, int a8)
+{
+    int t1000;
+    int t1001;
+    int t1002;
+    int t1004;
+    int t1005;
+    unsigned int t1011;
+    int t1012;
+    int t1013;
+    int t1014;
+    int t1015;
+    int t1019;
+    t1000 = (int)((int)(a4));
+    t1001 = (int)((int)(a8));
+    if ((unsigned int)(t1000) < (unsigned int)(t1001)) {
+        t1002 = (int)(t1001 - t1000);
+        t1004 = (int)(t1000 + (int)36);
+        t1005 = (int)(t1002 - (int)1);
+        t1011 = (unsigned int)((unsigned int)(t1005) / (unsigned int)164);
+        t1012 = (int)((int)(t1011) + (int)1);
+        do {
+            t1013 = (int)(*(int*)((char*)(t1004) + 4));
+            t1014 = (int)(*(int*)((char*)(t1004)));
+            t1015 = (int)(t1004);
+            ((C_009de770*)(t1015))->FUN_009de770((unsigned int)(t1014), (unsigned int)(t1013));
+            t1019 = (int)(*(int*)((char*)(t1004)));
+            if (t1019 != (int)0) {
+                if ((int)*(int*)((char*)(t1019) - 4) != (int)0) {
+                    FUN_00f47380((unsigned int)(t1019));
+                }
+            }
+            t1000 = (int)(*(int*)((char*)(t1004) - 20));
+            if (t1000 != (int)0) {
+                if ((int)*(int*)((char*)(t1000) - 4) != (int)0) {
+                    t1000 = (int)FUN_00f47380((unsigned int)(t1000));
+                }
+            }
+            t1004 = (int)(t1004 + (int)164);
+            t1012 = (int)(t1012 - (int)1);
+        } while (t1012 != (int)0);
+    }
+    return (int)(t1000);
+}
+
+// @ 0x009e18c0
+extern "C" void __fastcall FUN_009e18c0(char* self, int edx_unused, int a4, int a8, int a12)
+{
+    int t1002;
+    int t1004;
+    int t1007;
+    int t1008;
+    t1002 = (int)((int)(a4));
+    t1004 = (int)((int)(self));
+    t1007 = (int)FUN_00932e80((unsigned int)(t1002), (unsigned int)((int)(-2128831035)), (unsigned int)((int)1));
+    t1008 = (int)(t1004);
+    ((C_009e1850*)(t1008))->FUN_009e1850((unsigned int)(t1002), (unsigned int)(t1007));
+    return;
+}
+
+// @ 0x009e3790
+extern "C" int __fastcall FUN_009e3790(char* self, int edx_unused, int a4)
+{
+    int t1002;
+    int t1004;
+    int t1011;
+    int t1016;
+    t1002 = (int)((int)(a4));
+    t1004 = (int)((int)(self));
+    if (t1004 != t1002) {
+        ((C_009dbc60*)((int)(self)))->FUN_009dbc60((unsigned int)(t1002));
+        FUN_009e1370((unsigned int)(t1002));
+        if ((int)(*(int*)g_015515dc) != (int)0) {
+            t1011 = (int)(t1004);
+            ((C_009e22f0*)(t1011))->FUN_009e22f0((unsigned int)(t1002));
+        }
+    }
+    t1016 = (int)(t1004);
+    return (int)(t1016);
+}
+
+// ---- types for the hand-written byte-exact functions moved from match/slices ------------
+template <typename T> struct GenericIter_9dd530 {
+    T* mIterator;
+    explicit GenericIter_9dd530(T* p) : mIterator(p) {}
+    GenericIter_9dd530& operator++() { ++mIterator; return *this; }
+    T& operator*() const { return *mIterator; }
+};
+struct FalseType_9dd530 {};
+struct CurveKeyType_9dd530 { int mnType; };
+struct KeyVec_9dd530 {
+    float x, y, z;
+    KeyVec_9dd530(const KeyVec_9dd530& o) : x(o.x), y(o.y), z(o.z) {}
+};
+struct CurveKey44 : CurveKeyType_9dd530 {
+    virtual void Evaluate();
+    KeyVec_9dd530 mValue;
+    int mData[12];
+};
+inline void* operator new(unsigned, CurveKey44* p) { return p; }
+
+// @ 0x009dd530
+GenericIter_9dd530<CurveKey44> FUN_009dd530(GenericIter_9dd530<CurveKey44> first, GenericIter_9dd530<CurveKey44> last,
+    GenericIter_9dd530<CurveKey44> dest, FalseType_9dd530)
+{
+    GenericIter_9dd530<CurveKey44> currentDest(dest);
+    for (; first.mIterator != last.mIterator; ++first, ++currentDest)
+        ::new (&*currentDest) CurveKey44(*first);
+    return currentDest;
+}
+
+// ---- types for Vec1C::DoInsertValue (0x009e0330) ---------------------------------------
+extern const char g_alloc_name_anim_gait[];
+extern const char g_alloc_file_eastl[];
+void* operator_new(unsigned size, const char* name, int flags, int align,
+                   const char* file, int line);  // 0x00f473a0
+struct Elem1C;
+void  CopyBackC(Elem1C* first, Elem1C* last, Elem1C* result);  // 0x009dc3c0
+Elem1C* UninitCopyC(Elem1C* first, Elem1C* last, Elem1C* result);  // 0x009dc1d0
+
+struct IdBase { int id; };
+struct Words4Base { uint32 a, b, c, d; };
+struct Words4 : Words4Base { Words4& operator=(const Words4& o) { Words4Base::operator=(o); return *this; } };
+struct Elem1C : IdBase {
+    virtual void _never_called();
+    float  f08;
+    uint32 f0c, f10, f14, f18;
+    void    CopyFrom(const Elem1C& o);
+    Elem1C& operator=(const Elem1C& o)
+    {
+        id  = ((IdBase*)&o)->id;
+        f08 = o.f08;
+        *(Words4*)&f0c = *(const Words4*)&o.f0c;
+        return *this;
+    }
+};
+struct Vec1C {
+    Elem1C* mpBegin; Elem1C* mpEnd; Elem1C* mpCapacity; uint32 mPad[2];
+    Vec1C& operator=(const Vec1C& x);
+    void   DoInsertValue(Elem1C* position, const Elem1C& value);
+    void   clear();
+    Elem1C* DoAllocate(uint32 n, Elem1C* first, Elem1C* last);
+};
+static __forceinline Elem1C* UninitMoveC(Elem1C* first, Elem1C* last, Elem1C* result) { return UninitCopyC(first, last, result); }
+
+// @ 0x009e0330
+void Vec1C::DoInsertValue(Elem1C* position, const Elem1C& value)
+{
+    if (mpEnd != mpCapacity) {
+        Elem1C* pv = (Elem1C*)&value;
+        if (pv >= position && pv < mpEnd)
+            ++pv;
+        if (mpEnd != 0)
+            mpEnd->CopyFrom(*(mpEnd - 1));
+        CopyBackC(position, mpEnd - 1, mpEnd);
+        *position = *pv;
+        ++mpEnd;
+        return;
+    }
+
+    const uint32 nPrevSize = (uint32)(mpEnd - mpBegin);
+    const uint32 nNewSize = nPrevSize > 0 ? nPrevSize * 2 : 1;
+    Elem1C* const pNewData = nNewSize ? (Elem1C*)operator_new(nNewSize * sizeof(Elem1C), g_alloc_name_anim_gait, 0, 0,
+                                                               g_alloc_file_eastl, 0xd1) : 0;
+    Elem1C* pNewEnd = UninitMoveC(mpBegin, position, pNewData);
+    if (pNewEnd != 0)
+        pNewEnd->CopyFrom(value);
+    pNewEnd = UninitMoveC(position, mpEnd, ++pNewEnd);
+    if (mpBegin && ((int*)mpBegin)[-1] != 0)
+        operator delete[](mpBegin);
+    mpBegin = pNewData;
+    mpEnd = pNewEnd;
+    mpCapacity = pNewData + nNewSize;
+}
+
+// ---- declarations for the remaining moved functions ------------------------------------
+extern float g_f12;      // 0x01447c8c 12.0f
+extern float g_f1;       // 0x01485720 1.0f
+extern void* g_vtbl_c8;  // 0x01447cc8
+
+static inline float SqrtF009dc7a0(float f) { return (float)sqrt((double)f); }
+
+// @ 0x009dc7a0
+float __stdcall FUN_009dc7a0(float* v)
+{
+    float x = v[0];
+    float y = v[1];
+    float len = SqrtF009dc7a0(y * y + x * x);
+    if (len > g_f12) {
+        float l2 = SqrtF009dc7a0(y * y + x * x);
+        if (l2 != 0.0f) {
+            float s = g_f1 / l2;
+            v[0] = x * s;
+            v[1] = y * s;
+        }
+        v[0] = v[0] * g_f12;
+        v[1] = v[1] * g_f12;
+        len = g_f12;
+    }
+    return len;
+}
+
+struct CurveStr0a4 { float __thiscall Lookup(float t, char** out); };
+
+// @ 0x009dd480
+float __thiscall CurveStr0a4::Lookup(float t, char** out)
+{
+    unsigned n = *(unsigned*)this;
+    const char* b = *(const char**)((char*)this + 4);
+    unsigned i = 0;
+    unsigned prev = 0;
+    if (n != 0) {
+        const float* p = (const float*)b;
+        do {
+            if (!(t >= *p)) break;
+            prev = i;
+            ++i;
+            p += 0x29;                       // 0xa4 bytes
+        } while (i != n);
+        if (i != 0) {
+            unsigned off = prev * 0xa4;
+            if (i == n) {
+                *out = (char*)b + off + 4;
+                out[1] = (char*)b + off + 4;
+                return 0.0f;
+            }
+            float hi = *(const float*)(b + i * 0xa4);
+            float lo = *(const float*)(b + off);
+            *out = (char*)b + off + 4;
+            out[1] = (char*)b + i * 0xa4 + 4;
+            return (t - lo) / (hi - lo);
+        }
+    }
+    *out = (char*)b + 4;
+    out[1] = (char*)b + 4;
+    return 0.0f;
+}
+
+// @ 0x009dd630
+void __cdecl FUN_009dd630(void** dstEnd, char* first, char* last, char* dst)
+{
+    void** endp = dstEnd;
+    *endp = dst;
+    if (first == last) return;
+    do {
+        if (dst != 0) {
+            int* s = first != 0 ? (int*)(first + 4) : 0;
+            *(int*)(dst + 4) = *s;
+            *(void**)dst = &g_vtbl_c8;
+            *(int*)(dst + 8)  = *(const int*)(first + 8);
+            *(int*)(dst + 0xc) = *(const int*)(first + 0xc);
+            *(int*)(dst + 0x10) = *(const int*)(first + 0x10);
+            *(int*)(dst + 0x14) = *(const int*)(first + 0x14);
+            *(int*)(dst + 0x18) = *(const int*)(first + 0x18);
+        }
+        first += 0x1c;
+        dst += 0x1c;
+    } while (first != last);
+    *endp = dst;
+}
+
+// ---- moved from match/slices/s009dfc40/s009dfc40.cpp -----------------------------------
+namespace {
+struct Elem0C_s9dfc40 { float x, y, z; };
+struct Elem0CS_s9dfc40 { float a, b; uint8 c; };
+struct Elem44_s9dfc40 {
+    uint32 w[0x11];
+    void CopyFrom(const Elem44_s9dfc40& o);
+    Elem44_s9dfc40& operator=(const Elem44_s9dfc40& o);
+};
+struct Elem58_s9dfc40 {
+    uint32 w[0x16];
+    void CopyFrom(const Elem58_s9dfc40& o);
+    Elem58_s9dfc40& operator=(const Elem58_s9dfc40& o);
+};
+void CopyA(Elem44_s9dfc40*, Elem44_s9dfc40*, Elem44_s9dfc40*);
+void CopyBackA(Elem44_s9dfc40*, Elem44_s9dfc40*, Elem44_s9dfc40*);
+Elem44_s9dfc40* UninitCopyA(Elem44_s9dfc40*, Elem44_s9dfc40*, Elem44_s9dfc40*);
+void CopyB(Elem58_s9dfc40*, Elem58_s9dfc40*, Elem58_s9dfc40*);
+void CopyBackB(Elem58_s9dfc40*, Elem58_s9dfc40*, Elem58_s9dfc40*);
+Elem58_s9dfc40* UninitCopyB(Elem58_s9dfc40*, Elem58_s9dfc40*, Elem58_s9dfc40*);
+Elem0C_s9dfc40* Copy0C(Elem0C_s9dfc40*, Elem0C_s9dfc40*, Elem0C_s9dfc40*);
+Elem0CS_s9dfc40* Copy0CS(Elem0CS_s9dfc40*, Elem0CS_s9dfc40*, Elem0CS_s9dfc40*);
+struct Vec44_s9dfc40 {
+    Elem44_s9dfc40* mpBegin; Elem44_s9dfc40* mpEnd; Elem44_s9dfc40* mpCapacity; uint32 mPad[2];
+    void DoInsertValue(Elem44_s9dfc40*, const Elem44_s9dfc40&);
+};
+struct Vec58_s9dfc40 {
+    Elem58_s9dfc40* mpBegin; Elem58_s9dfc40* mpEnd; Elem58_s9dfc40* mpCapacity; uint32 mPad[2];
+    void DoInsertValue(Elem58_s9dfc40*, const Elem58_s9dfc40&);
+};
+struct Vec0C_s9dfc40 {
+    Elem0C_s9dfc40* mpBegin; Elem0C_s9dfc40* mpEnd; Elem0C_s9dfc40* mpCapacity; uint32 mPad[2];
+    void DoInsertValue(Elem0C_s9dfc40*, const Elem0C_s9dfc40&);
+};
+struct Vec0CS_s9dfc40 {
+    Elem0CS_s9dfc40* mpBegin; Elem0CS_s9dfc40* mpEnd; Elem0CS_s9dfc40* mpCapacity; uint32 mPad[2];
+    void DoInsertValue(Elem0CS_s9dfc40*, const Elem0CS_s9dfc40&);
+};
+
+// @ 0x009e0110
+void Vec44_s9dfc40::DoInsertValue(Elem44_s9dfc40* position, const Elem44_s9dfc40& value)
+{
+    if (mpEnd != mpCapacity) {
+        Elem44_s9dfc40* pv = (Elem44_s9dfc40*)&value;
+        if (pv >= position && pv < mpEnd)
+            ++pv;
+        if (mpEnd != 0)
+            mpEnd->CopyFrom(*(mpEnd - 1));
+        CopyBackA(position, mpEnd - 1, mpEnd);
+        *position = *pv;
+        ++mpEnd;
+        return;
+    }
+    uint32 n = (uint32)(mpEnd - mpBegin);
+    n = (n == 0) ? 1 : n * 2;
+    Elem44_s9dfc40* p = n ? (Elem44_s9dfc40*)operator_new(n * 0x44, g_alloc_name_anim_gait, 0, 0,
+                                                           g_alloc_file_eastl, 0xd1) : (Elem44_s9dfc40*)0;
+    Elem44_s9dfc40* i = UninitCopyA(mpBegin, position, p);
+    if (i != 0)
+        i->CopyFrom(value);
+    Elem44_s9dfc40* j = UninitCopyA(position, mpEnd, i + 1);
+    if (mpBegin && ((int*)mpBegin)[-1] != 0)
+        operator delete[](mpBegin);
+    mpEnd = j;
+    mpBegin = p;
+    mpCapacity = p + n;
+}
+
+// @ 0x009e0230
+void Vec58_s9dfc40::DoInsertValue(Elem58_s9dfc40* position, const Elem58_s9dfc40& value)
+{
+    if (mpEnd != mpCapacity) {
+        Elem58_s9dfc40* pv = (Elem58_s9dfc40*)&value;
+        if (pv >= position && pv < mpEnd)
+            ++pv;
+        if (mpEnd != 0)
+            mpEnd->CopyFrom(*(mpEnd - 1));
+        CopyBackB(position, mpEnd - 1, mpEnd);
+        *position = *pv;
+        ++mpEnd;
+        return;
+    }
+    uint32 n = (uint32)(mpEnd - mpBegin);
+    n = (n != 0) ? n * 2 : 1;
+    Elem58_s9dfc40* p = n ? (Elem58_s9dfc40*)operator_new(n * 0x58, g_alloc_name_anim_gait, 0, 0,
+                                                           g_alloc_file_eastl, 0xd1) : (Elem58_s9dfc40*)0;
+    Elem58_s9dfc40* i = UninitCopyB(mpBegin, position, p);
+    if (i != 0)
+        i->CopyFrom(value);
+    Elem58_s9dfc40* j = UninitCopyB(position, mpEnd, i + 1);
+    if (mpBegin && ((int*)mpBegin)[-1] != 0)
+        operator delete[](mpBegin);
+    mpBegin = p;
+    mpEnd = j;
+    mpCapacity = p + n;
+}
+
+// @ 0x009e04e0
+void Vec0C_s9dfc40::DoInsertValue(Elem0C_s9dfc40* position, const Elem0C_s9dfc40& value)
+{
+    if (mpEnd != mpCapacity) {
+        Elem0C_s9dfc40* pv = (Elem0C_s9dfc40*)&value;
+        if (pv >= position && pv < mpEnd)
+            ++pv;
+        if (mpEnd != 0)
+            *mpEnd = *(mpEnd - 1);
+        Elem0C_s9dfc40* src = mpEnd - 1;
+        Elem0C_s9dfc40* dst = mpEnd;
+        while (src != position) {
+            --src;
+            --dst;
+            *dst = *src;
+        }
+        *position = *pv;
+        ++mpEnd;
+        return;
+    }
+    uint32 n = (uint32)(mpEnd - mpBegin);
+    n = (n != 0) ? n * 2 : 1;
+    Elem0C_s9dfc40* p = n ? (Elem0C_s9dfc40*)operator_new(n * 0xc, g_alloc_name_anim_gait, 0, 0,
+                                                           g_alloc_file_eastl, 0xd1) : (Elem0C_s9dfc40*)0;
+    Elem0C_s9dfc40* i = Copy0C(mpBegin, position, p);
+    if (i != 0)
+        *i = value;
+    Elem0C_s9dfc40* j = Copy0C(position, mpEnd, i + 1);
+    if (mpBegin && ((int*)mpBegin)[-1] != 0)
+        operator delete[](mpBegin);
+    mpBegin = p;
+    mpEnd = j;
+    mpCapacity = p + n;
+}
+
+// @ 0x009e06a0
+void Vec0CS_s9dfc40::DoInsertValue(Elem0CS_s9dfc40* position, const Elem0CS_s9dfc40& value)
+{
+    if (mpEnd != mpCapacity) {
+        Elem0CS_s9dfc40* pv = (Elem0CS_s9dfc40*)&value;
+        if (pv >= position && pv < mpEnd)
+            ++pv;
+        Elem0CS_s9dfc40* end = mpEnd;
+        Elem0CS_s9dfc40* prev = mpEnd - 1;
+        if (end != 0) {
+            end->a = prev->a;
+            end->b = prev->b;
+            end->c = prev->c;
+        }
+        Elem0CS_s9dfc40* src = mpEnd - 1;
+        Elem0CS_s9dfc40* dst = mpEnd;
+        while (src != position) {
+            --src;
+            --dst;
+            *dst = *src;
+        }
+        *position = *pv;
+        ++mpEnd;
+        return;
+    }
+    uint32 n = (uint32)(mpEnd - mpBegin);
+    n = (n != 0) ? n * 2 : 1;
+    Elem0CS_s9dfc40* p = n ? (Elem0CS_s9dfc40*)operator_new(n * 0xc, g_alloc_name_anim_gait, 0, 0,
+                                                             g_alloc_file_eastl, 0xd1) : (Elem0CS_s9dfc40*)0;
+    Elem0CS_s9dfc40* i = Copy0CS(mpBegin, position, p);
+    if (i != 0) {
+        i->a = value.a;
+        i->b = value.b;
+        i->c = value.c;
+    }
+    Elem0CS_s9dfc40* j = Copy0CS(position, mpEnd, i + 1);
+    if (mpBegin && ((int*)mpBegin)[-1] != 0)
+        operator delete[](mpBegin);
+    mpBegin = p;
+    mpEnd = j;
+    mpCapacity = p + n;
+}
+}  // namespace
+
+// ---- moved from match/slices/s009e0d90/s009e0d90.cpp ------------------------------------
+namespace {
+struct Gait_s9e0d90 {
+    int id;
+    uint32 pad[0x0f];
+};
+void GaitRangeHelper(void* a, void* b, void* c);  // 0x009de7d0
+Gait_s9e0d90* UninitCopyGait(const Gait_s9e0d90* first, const Gait_s9e0d90* last, Gait_s9e0d90* result);  // 0x009e1690
+struct VecGait_s9e0d90 {
+    Gait_s9e0d90* b; Gait_s9e0d90* e; Gait_s9e0d90* cap; int alloc[2];
+    void realloc_insert(Gait_s9e0d90* pos, const Gait_s9e0d90& value);
+};
+
+// @ 0x009e1990
+void VecGait_s9e0d90::realloc_insert(Gait_s9e0d90* pos, const Gait_s9e0d90& value)
+{
+    if (e != cap) {
+        Gait_s9e0d90* pv = (Gait_s9e0d90*)&value;
+        if (pv >= pos && pv < e)
+            ++pv;
+        if (e)
+            ::new((void*)e) Gait_s9e0d90(*(e - 1));
+        GaitRangeHelper(pos, e - 1, e);
+        if (pos != pv)
+            *pos = *pv;
+        ++e;
+        return;
+    }
+    uint32 n = (uint32)(e - b);
+    n = (n == 0) ? 1 : n * 2;
+    Gait_s9e0d90* p = n ? (Gait_s9e0d90*)operator_new(n * 0x40, g_alloc_name_anim_gait, 0, 0,
+                                                       g_alloc_file_eastl, 0xd1) : (Gait_s9e0d90*)0;
+    Gait_s9e0d90* i = UninitCopyGait(b, pos, p);
+    if (i)
+        ::new((void*)i) Gait_s9e0d90(value);
+    Gait_s9e0d90* j = UninitCopyGait(pos, e, i + 1);
+    if (b && ((int*)b)[-1] != 0)
+        operator delete[](b);
+    b = p;
+    e = j;
+    cap = p + n;
+}
+}  // namespace
+
+// ---- moved from match/slices/s009e5070/s009e5070.cpp ------------------------------------
+namespace {
+struct Src_s9e5070 { char pad[0x10]; int n10; unsigned count; };
+struct SrcBuf_s9e5070 { unsigned size; char data[1]; };
+struct Gcmdst_s9e5070 { unsigned count; uint32 pad[0x0b]; };
+int StreamRead(Src_s9e5070* s, void* dst, int n);
+int StreamReadCount(Src_s9e5070* s);
+void StreamReset(Src_s9e5070* s, int a, int b);
+void Gcmdst_dtor_1(Gcmdst_s9e5070* g);
+void GaitRecordReadFromText(SrcBuf_s9e5070* buf);
+void Gcmdst_ReadFromText(Gcmdst_s9e5070* g, void* buf, int n);
+void Gcmdst_ctor(Gcmdst_s9e5070* g);
+
+// @ 0x009e59b0
+void* ReadGaitRecordStaticDataFromStreamWrapper(Src_s9e5070* stream, int tag)
+{
+    unsigned char hdr[12];
+    StreamRead(stream, hdr, 12);
+    if (tag == 0x54494147) {
+        if (*(int*)hdr == 0xb) {
+            SrcBuf_s9e5070* buf = (SrcBuf_s9e5070*)EAAllocate(0x24, "Anim/bingr", 0, 0, 0, 0);
+            Gcmdst_s9e5070* g = (Gcmdst_s9e5070*)EAAllocate(0x30, "Anim/grsd", 0, 0, 0, 0);
+            if (g)
+                Gcmdst_ctor(g);
+            StreamReset(stream, 0, 0);
+            if (StreamRead(stream, buf, (int)(size_t)buf) != 0xc) {
+                if (g)
+                    Gcmdst_dtor_1(g);
+                operator delete[](buf);
+                return 0;
+            }
+            GaitRecordReadFromText(buf);
+            return g;
+        }
+    } else if (tag == 0x73726576 || tag == 0x76657273) {
+        StreamReset(stream, 0, 2);
+        int n = StreamReadCount(stream);
+        SrcBuf_s9e5070* buf = (SrcBuf_s9e5070*)EAAllocate(n, (const char*)0, 0, 0, 0, 0);
+        StreamReset(stream, 0, 0);
+        StreamRead(stream, buf, n);
+        Gcmdst_s9e5070* g = (Gcmdst_s9e5070*)EAAllocate(0x30, "Anim/grsd", 0, 0, 0, 0);
+        if (g)
+            Gcmdst_ctor(g);
+        if (g)
+            Gcmdst_ReadFromText(g, buf, n);
+        if (buf && ((int*)buf)[-1])
+            operator delete[](buf);
+        return g;
+    }
+    return 0;
+}
+
+struct GaitSource_s9e5070 { unsigned Count(); };
+struct GaitOwner_s9e5070 { void* BuildGaits(void* g); };
+uint32 HashName(const char* s, uint32 basis, int one);  // 0x00932e80
+void* GcmdstBuild(void* gameData, const void* src);    // 0x009e56d0
+
+// @ 0x009e5b40
+void* __fastcall GaitRecordLookupOrBuild(GaitOwner_s9e5070* self, int, const char* name,
+                                         GaitSource_s9e5070* source, int)
+{
+    RBTree* map = g_name_map;
+    unsigned key = HashName(name, 0x811c9dc5u, 1);
+    RBNode* node;
+    map->FindNode(&node, &key);
+    void* result;
+    bool reuse = false;
+    if (node != (RBNode*)((char*)map + 4) && node->value != 0) {
+        result = node->value;
+        int inner = *(int*)((char*)result + 0x1c);
+        unsigned have = (unsigned)((*(int*)(inner + 0x14) - *(int*)(inner + 0x10)) / 12);
+        reuse = have >= source->Count();
+    }
+    if (!reuse) {
+        result = GcmdstBuild(source, (const void*)key);
+        if (result != 0) {
+            void** slot = map->find_or_insert(&key);
+            *slot = result;
+        }
+    }
+    self->BuildGaits(result);
+    return result;
+}
+}  // namespace

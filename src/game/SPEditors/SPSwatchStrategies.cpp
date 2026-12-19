@@ -5008,6 +5008,23 @@ void RefVec::clear()
 }
 }  // namespace SP
 
+// @ 0x005f5970
+extern "C" void __fastcall FUN_005f5970(char* self, int edx_unused)
+{
+  int t1004 = (int)self;
+  int t1005 = *(int*)t1004;
+  int t1006 = *(int*)((char*)t1004 + 4);
+  int t1009 = (int)SP::copy_refs_005f4e10((void*)t1006, (void*)t1006, (void*)t1005);
+  int t1010 = *(int*)((char*)t1004 + 4);
+  ((SP::ThisCallExterns*)t1004)->FUN_005f3680((void*)t1009, (void*)t1010);
+  int t1015 = t1006 - t1005;
+  int t1016 = t1015 >> 2;
+  int t1017 = -t1016;
+  int t1018 = t1017 + t1017;
+  int t1019 = t1018 + t1018;
+  *(int*)((char*)t1004 + 4) += t1019;
+}
+
 // @ 0x005f59b0
 namespace SP {
 cMWModel_s005f_5080* cSwatch3DView_s005f_5080::AddModel(uint32_t a, uint32_t b)
@@ -5469,6 +5486,41 @@ void cSwatch3DView_s005f_5f20::Shutdown()
 }
 }  // namespace SP
 
+// @ 0x005f68a0
+void SP::cSPSwatch_s005f_5f20::Shutdown()
+{
+  cInputManager_s005f_5f20* input = InputManager_s005f_5f20();
+  if (((cInputManager_s006c_1100*)input)->IsCapturing()) {
+    void* self = this ? CastInterface(0xee3f516e) : 0;
+    if (self == ((cInputManager_s006c_10e0*)input)->GetCaptured()) {
+      ((cInputManager_s005f_4310*)InputManager_s005f_4310())->Dispose(false);
+    }
+  }
+  if (*(int**)((char*)this + 0x144)) {
+    ((cRefVt*)*(int**)((char*)this + 0x144))->Vt4();
+    if (*(int**)((char*)this + 0x144)) {
+      *(int**)((char*)this + 0x144) = 0;
+    }
+  }
+  ShutDownModel();
+  m3DView.Shutdown();
+  if (mUseEditorCameraController) {
+    mUseEditorCameraController = false;
+    SwatchManager();
+    FUN_005f0320();
+  }
+  if (mBaseWindow) {
+    mBaseWindow->RemoveWinProc((IWinProc_s005f_5f20*)this);
+    mBaseWindow = 0;
+  }
+  if (mModelWindow) {
+    mModelWindow = 0;
+  }
+  EA::Messaging::Server_s005f_2780* server = MessageServer();
+  if (server)
+    server->RemoveHandler((EA::Messaging::IHandler_s005f_2780*)((char*)this + 0xc), 0x695e243, 0xffffd8f1);
+}
+
 // @ 0x005f69a0
 void SP::cSPSwatch::OnModelLoad()
 {
@@ -5588,6 +5640,283 @@ SP::cSPSwatch::cSPSwatch()
   *(uint32_t*)(s + 0x174) = 0;
   *(uint32_t*)(s + 0x178) = 0;
 }
+
+// Stand-ins for the retail cSPSwatch tail (moved from match/slices/s005f6df0/s005f6df0.cpp).
+// The generated header's layout differs from retail's; these types carry the verified retail layout.
+#define PV10_s005f_6df0(n) PV(n##0) PV(n##1) PV(n##2) PV(n##3) PV(n##4) PV(n##5) PV(n##6) PV(n##7) PV(n##8) PV(n##9)
+namespace mig005f_6df0 {
+
+namespace EA_s005f_6df0 {
+namespace ResourceMan_s005f_6df0 {
+class Key_s005f_6df0 { public:
+  uint32_t instanceID, typeID, groupID;
+};
+}  // namespace ResourceMan_s005f_6df0
+template <typename T>
+class AutoRefCount_s005f_6df0 {
+ public:
+  T* mpObject;
+  AutoRefCount_s005f_6df0() : mpObject(0) {}
+  ~AutoRefCount_s005f_6df0() { if (mpObject) mpObject->Release(); }
+  T* operator->() const { return mpObject; }
+  operator T*() const { return mpObject; }
+};
+namespace UTFWin_s005f_6df0 {
+class IWindow_s005f_6df0 {
+ public:
+  PV(0)
+  virtual int Release();
+  PV10_s005f_6df0(1) PV10_s005f_6df0(2) PV10_s005f_6df0(30)
+  virtual void SetShadeColor(uint32_t color);
+  PV10_s005f_6df0(w)
+  virtual void SetVisible(bool visible);
+};
+class IWinProc_s005f_6df0 {
+ public:
+  virtual ~IWinProc_s005f_6df0() {}
+  PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8) PV(9) PV(10)
+  PV(11) PV(12) PV(13) PV(14) PV(15) PV(16) PV(17) PV(18) PV(19) PV(20)
+};
+}  // namespace UTFWin_s005f_6df0
+template <typename T>
+class RefCountVTemplate_s005f_6df0 {
+ public:
+  virtual ~RefCountVTemplate_s005f_6df0() {}
+  virtual int AddRef();
+  virtual int Release();
+  T mnRefCount;
+};
+namespace Messaging_s005f_6df0 {
+class IHandler_s005f_6df0 {
+ public:
+  virtual ~IHandler_s005f_6df0() {}
+  virtual bool HandleMessage(uint32_t messageID, void* pMessage);
+};
+}  // namespace Messaging_s005f_6df0
+class Stopwatch_s005f_6df0 {
+ public:
+  uint64_t mnStartTime;
+  uint64_t mnTotalTime;
+  int mnUnits;
+  float mfStopwatchCyclesToUnitsCoefficient;
+  Stopwatch_s005f_6df0(int units, bool bStartImmediately);  // 0x0093a560
+};
+}  // namespace EA_s005f_6df0
+
+namespace eastl_s005f_6df0 {
+struct sp_vector_allocator_s005f_6df0 {
+  const char* mpName;
+  uint32_t mFlags;
+  void deallocate(void* p) { if (((int*)p)[-1]) operator delete[](p); }
+};
+template <typename T>
+class vector_s005f_6df0 {
+ public:
+  T* mpBegin;
+  T* mpEnd;
+  T* mpCapacity;
+  sp_vector_allocator_s005f_6df0 mAllocator;
+  ~vector_s005f_6df0() {
+    DoDestroyValues(mpBegin, mpEnd);
+    if (mpBegin) mAllocator.deallocate(mpBegin);
+  }
+  void DoDestroyValues(T* first, T* last);
+};
+template <typename T>
+class pod_vector_s005f_6df0 {
+ public:
+  T* mpBegin;
+  T* mpEnd;
+  T* mpCapacity;
+  sp_vector_allocator_s005f_6df0 mAllocator;
+  ~pod_vector_s005f_6df0() { if (mpBegin) mAllocator.deallocate(mpBegin); }
+};
+}  // namespace eastl_s005f_6df0
+
+namespace SP_s005f_6df0 {
+struct cMWModel_s005f_6df0;
+class cMWWorld_s005f_6df0 {
+ public:
+  PV10_s005f_6df0(0) PV(10) PV(11) PV(12) PV(13) PV(14) PV(15) PV(16) PV(17) PV(18) PV(19) PV(20) PV(21)
+  virtual void UpdateModel(cMWModel_s005f_6df0* model);
+  PV(23) PV(24) PV(25) PV(26) PV(27) PV(28) PV(29)
+  PV10_s005f_6df0(3) PV10_s005f_6df0(4) PV10_s005f_6df0(5) PV10_s005f_6df0(6) PV10_s005f_6df0(7) PV10_s005f_6df0(8)
+  PV(90) PV(91)
+  virtual void DestroyModel(cMWModel_s005f_6df0* model, bool flag);
+};
+struct cMWModel_s005f_6df0 {
+  cMWWorld_s005f_6df0* mpWorld;   // +0x00
+  union {
+    uint32_t mFlags;   // +0x04
+    volatile uint32_t mVolatileFlags;
+    volatile struct {
+      uint32_t mbFlag0 : 1;
+      uint32_t mbUseLOD : 1;
+      uint32_t mbFlag2 : 1;
+      uint32_t mbForceLOD : 1;
+    };
+  };
+  char pad08[0x38];
+  int mnRefCount;      // +0x40
+  char pad44[0x18];
+  uint8_t mLODMode;    // +0x5c
+  bool IsLoaded() const { return (mFlags >> 14) & 1; }
+  bool IsTransient() const { return (mFlags >> 31) & 1; }
+  void Release() {
+    if (mnRefCount > 1)
+      --mnRefCount;
+    else
+      mpWorld->DestroyModel(this, IsTransient());
+  }
+};
+struct cAnimatingCreature_s005f_6df0 { int Release(); };
+class cISPCreatureAnimWorld_s005f_6df0 { public: PV(0) virtual int Release(); };
+class cSPEditorPaintTheme_s005f_6df0 { public: void Apply(cMWModel_s005f_6df0*, cMWWorld_s005f_6df0*, int, int); };
+struct cSPPaintThemeHolder_s005f_6df0 {
+  PV(0) PV(1)
+  virtual int Release();
+  char pad04[0x8];
+  cSPEditorPaintTheme_s005f_6df0* mpTheme;
+};
+class cSPUIModelsAndEffectsRenderer_s005f_6df0 { public: int Release(); void* GetDrawable(); };
+class cSPUIRenderTarget_s005f_6df0 {
+ public:
+  PV(0)
+  virtual int Release();
+  PV10_s005f_6df0(1) PV10_s005f_6df0(2) PV10_s005f_6df0(30) PV10_s005f_6df0(31) PV10_s005f_6df0(32) PV10_s005f_6df0(33)
+  virtual void SetVisible(bool visible);
+};
+struct Point2D_s005f_6df0 { float x, y; };
+struct cSPMatrix3_s005f_6df0 { float m[9]; };
+struct Color_s005f_6df0 { uint8_t b, g, r, a; };
+class cSwatch3DView_s005f_6df0 {
+ public:
+  bool mVisible;                                                                                                     // +0x00
+  EA_s005f_6df0::AutoRefCount_s005f_6df0<EA_s005f_6df0::UTFWin_s005f_6df0::IWindow_s005f_6df0> mLayeredObject;        // +0x04
+  eastl_s005f_6df0::vector_s005f_6df0<EA_s005f_6df0::AutoRefCount_s005f_6df0<cMWModel_s005f_6df0> > mModels;           // +0x08
+  EA_s005f_6df0::AutoRefCount_s005f_6df0<cAnimatingCreature_s005f_6df0> mAnimatingCreature;                             // +0x1c
+  EA_s005f_6df0::AutoRefCount_s005f_6df0<cISPCreatureAnimWorld_s005f_6df0> mAnimWorld;                                  // +0x20
+  EA_s005f_6df0::AutoRefCount_s005f_6df0<EA_s005f_6df0::UTFWin_s005f_6df0::IWindow_s005f_6df0> mWindow;                // +0x24
+  EA_s005f_6df0::AutoRefCount_s005f_6df0<cSPUIRenderTarget_s005f_6df0> mRenderTarget;                                   // +0x28
+  EA_s005f_6df0::AutoRefCount_s005f_6df0<cSPUIModelsAndEffectsRenderer_s005f_6df0> mRenderer;                           // +0x2c
+  ~cSwatch3DView_s005f_6df0();  // 0x005f6b40
+};
+
+class cSPSwatch_s005f_6df0 : public EA_s005f_6df0::UTFWin_s005f_6df0::IWinProc_s005f_6df0,
+                             public EA_s005f_6df0::RefCountVTemplate_s005f_6df0<int>,
+                             public EA_s005f_6df0::Messaging_s005f_6df0::IHandler_s005f_6df0 {
+ public:
+  cSwatch3DView_s005f_6df0 m3DView;                                                                   // +0x10
+  EA_s005f_6df0::ResourceMan_s005f_6df0::Key_s005f_6df0 mOriginalItemKey;                             // +0x40
+  EA_s005f_6df0::ResourceMan_s005f_6df0::Key_s005f_6df0 mModelKey;                                    // +0x4c
+  uint32_t mUnknown58;                                                                               // +0x58
+  EA_s005f_6df0::AutoRefCount_s005f_6df0<EA_s005f_6df0::UTFWin_s005f_6df0::IWindow_s005f_6df0> mBaseWindow;   // +0x5c
+  EA_s005f_6df0::AutoRefCount_s005f_6df0<EA_s005f_6df0::UTFWin_s005f_6df0::IWindow_s005f_6df0> mModelWindow;  // +0x60
+  float mActualViewportScale;                                                                        // +0x64
+  float mActualAngle;                                                                                // +0x68
+  float mTargetAngle;                                                                                // +0x6c
+  float mTargetViewportScale;                                                                        // +0x70
+  float mOriginalWindowArea[4];                                                                      // +0x74
+  Point2D_s005f_6df0 mActualViewportCenter;                                                          // +0x84
+  Point2D_s005f_6df0 mTargetViewportCenter;                                                          // +0x8c
+  float mMaxViewportScaleFactor;                                                                     // +0x94
+  cSPMatrix3_s005f_6df0 mSwatchRotation;                                                             // +0x98
+  bool mUnknownBC;                                                                                   // +0xbc
+  float mTargetWindowAlpha;                                                                          // +0xc0
+  float mCurrentWindowAlpha;                                                                         // +0xc4
+  Color_s005f_6df0 mCurrentShadeColor;                                                               // +0xc8
+  Color_s005f_6df0 mTargetShadeColor;                                                                // +0xcc
+  uint32_t mCurrentMaterial;                                                                         // +0xd0
+  uint32_t mTargetMaterial;                                                                          // +0xd4
+  float mTargetModelAlpha;                                                                           // +0xd8
+  float mCurrentModelAlpha;                                                                          // +0xdc
+  uint32_t mUnknownE0;                                                                               // +0xe0
+  uint32_t mUnknownE4;                                                                               // +0xe4
+  bool mLoadModelOnDemand;                                                                           // +0xe8
+  bool mNeverLoadModel;                                                                              // +0xe9
+  bool mDisplay3DModel;                                                                              // +0xea
+  bool mBakedAsset;                                                                                  // +0xeb
+  bool mMouseOverWindow;                                                                             // +0xec
+  EA_s005f_6df0::AutoRefCount_s005f_6df0<cAnimatingCreature_s005f_6df0> mAnimatingCreature;           // +0xf0
+  int mLOD;                                                                                          // +0xf4
+  uint32_t mAnimID;                                                                                  // +0xf8
+  bool mAnimIsIdle;                                                                                  // +0xfc
+  bool mIsPlayingAnimation;                                                                          // +0xfd
+  uint32_t mTriggerBehavior;                                                                         // +0x100
+  eastl_s005f_6df0::vector_s005f_6df0<EA_s005f_6df0::AutoRefCount_s005f_6df0<cMWModel_s005f_6df0> > mStaticEffects; // +0x104
+  EA_s005f_6df0::AutoRefCount_s005f_6df0<cMWModel_s005f_6df0> mModel;                                 // +0x118
+  eastl_s005f_6df0::vector_s005f_6df0<EA_s005f_6df0::AutoRefCount_s005f_6df0<cMWModel_s005f_6df0> > mAdditionalModels; // +0x11c
+  eastl_s005f_6df0::pod_vector_s005f_6df0<EA_s005f_6df0::ResourceMan_s005f_6df0::Key_s005f_6df0> mAdditionalModelKeys; // +0x130
+  EA_s005f_6df0::AutoRefCount_s005f_6df0<EA_s005f_6df0::UTFWin_s005f_6df0::IWindow_s005f_6df0> mTooltipWindow;  // +0x144
+  eastl_s005f_6df0::pod_vector_s005f_6df0<uint32_t> mStaticEffectsTransforms;                         // +0x148
+  float mLifetime;                                                                                   // +0x15c
+  bool mHasBeenFramed;                                                                               // +0x160
+  bool mModelLoaded;                                                                                 // +0x161
+  bool mModelLoadStarted;                                                                            // +0x162
+  bool mIsModelBaked;                                                                                // +0x163
+  bool mCreatedCreature;                                                                             // +0x164
+  bool mUseStaticEffects;                                                                            // +0x165
+  bool mVisible;                                                                                     // +0x166
+  bool mForceRotation;                                                                               // +0x167
+  bool mIgnoreFocusChange;                                                                           // +0x168
+  bool mWantToRenderModel;                                                                           // +0x169
+  bool mAllowRotation;                                                                               // +0x16a
+  bool mAllowTooltip;                                                                                // +0x16b
+  bool mHideModelWindow;                                                                             // +0x16c
+  bool mCapturedMouseButtons[5];                                                                     // +0x16d
+  uint32_t mCamera;                                                                                  // +0x174
+  uint32_t mID;                                                                                      // +0x178
+
+  cSPSwatch_s005f_6df0();  // 0x005f6bd0
+  virtual ~cSPSwatch_s005f_6df0();
+  virtual void UpdateSwatch(int deltaTime);    // +0x54
+  PV(22)
+  virtual bool NeedsLayout();                  // +0x5c
+  virtual void DoLayout();                     // +0x60
+  PV(25)
+  virtual void UpdateRotation();               // +0x68
+  virtual void OnShow();                       // +0x6c
+  virtual void OnHide();                       // +0x70
+  virtual bool IsShown();                      // +0x74
+  void ReleaseModelWindow();                   // 0x005f68a0
+};
+
+// @ 0x005f6df0 ??1cSPSwatch_s005f_6df0@SP_s005f_6df0@mig005f_6df0@@UAE@XZ
+cSPSwatch_s005f_6df0::~cSPSwatch_s005f_6df0() {
+  if (mBaseWindow) ReleaseModelWindow();
+}
+
+class cSPAnimatedSwatch_s005f_6df0 : public cSPSwatch_s005f_6df0 {
+ public:
+  EA_s005f_6df0::AutoRefCount_s005f_6df0<cSPPaintThemeHolder_s005f_6df0> mpPaintTheme;        // +0x17c
+  EA_s005f_6df0::AutoRefCount_s005f_6df0<cSPPaintThemeHolder_s005f_6df0> mpUnknown180;        // +0x180
+  bool mbPlayingGlow;                                                                        // +0x184
+  float mfUnknown188;                                                                        // +0x188
+  EA_s005f_6df0::AutoRefCount_s005f_6df0<EA_s005f_6df0::UTFWin_s005f_6df0::IWindow_s005f_6df0> mUnknown18C; // +0x18c
+  uint32_t mUnknown190;                                                                      // +0x190
+  EA_s005f_6df0::AutoRefCount_s005f_6df0<EA_s005f_6df0::UTFWin_s005f_6df0::IWindow_s005f_6df0> mUnknown194; // +0x194
+  bool mbUnknown198;                                                                         // +0x198
+  bool mbUnknown199;                                                                         // +0x199
+  bool mbPaintApplied;                                                                       // +0x19a
+  EA_s005f_6df0::Stopwatch_s005f_6df0 mGlowTimer;                                             // +0x1a0
+  EA_s005f_6df0::AutoRefCount_s005f_6df0<EA_s005f_6df0::UTFWin_s005f_6df0::IWindow_s005f_6df0> mGlowWindow;  // +0x1b8
+  EA_s005f_6df0::AutoRefCount_s005f_6df0<EA_s005f_6df0::UTFWin_s005f_6df0::IWindow_s005f_6df0> mFlashWindow; // +0x1bc
+
+  cSPAnimatedSwatch_s005f_6df0();
+  virtual ~cSPAnimatedSwatch_s005f_6df0();
+};
+
+// @ 0x005f7380 ??0cSPAnimatedSwatch_s005f_6df0@SP_s005f_6df0@mig005f_6df0@@QAE@XZ
+cSPAnimatedSwatch_s005f_6df0::cSPAnimatedSwatch_s005f_6df0()
+    : mbPlayingGlow(false),
+      mfUnknown188(1.0f),
+      mUnknown190(0),
+      mbUnknown198(true),
+      mbPaintApplied(false),
+      mGlowTimer(0, false) {}
+
+}  // namespace SP_s005f_6df0
+}  // namespace mig005f_6df0
 
 // @ 0x00ecdc70
 bool Obj_ecdc70::FUN_00ecdc70()

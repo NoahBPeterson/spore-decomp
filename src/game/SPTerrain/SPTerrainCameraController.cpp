@@ -37,7 +37,6 @@ extern float g_edgeX;           // 0x167bc14
 extern float g_edgeY;           // 0x167bc18
 extern float g_kClamp;          // 0x167bd10
 extern float acosf(float);
-void* FUN_0067cab0(int id);           // 0x67cab0
 struct CCursorAttachmentLayout { void IsSomething(); void SetEnabled(bool); };
 namespace SP {
 class cTerrainCameraController { public:
@@ -188,10 +187,277 @@ template<class R> static inline R vcall0(void* p, int off)
 { return ((R(__thiscall*)(void*))g_vfn(p, off))(p); }
 // ---- items of slice s00b10200 end
 
-// 0x00b0f270: not byte-exact; the byte-exact version is the lifted one in match/slices/s00b0f270/s00b0f270_lifted.cpp
-void SP::cTerrainCameraController::RunCameraScript(int, int, int, int, int)
+// ---- declarations for the lifted FUN_00b0f270 (slice s00b0f270_lifted.cpp) ----
+struct il2c_vc0 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual void s6();
+    virtual int s7();
+};
+
+extern "C" unsigned char g_01412ce0[];
+extern "C" unsigned char g_0142eae0[];
+extern "C" unsigned char g_01452788[];
+extern "C" unsigned char g_01457f80[];
+extern "C" unsigned char g_0145ccf8[];
+extern "C" unsigned char g_0145cd00[];
+extern "C" unsigned char g_0145cd18[];
+extern "C" unsigned char g_0145cd28[];
+extern "C" unsigned char g_0145cd3c[];
+extern "C" unsigned char g_0145cd50[];
+extern "C" unsigned char g_0145cd6c[];
+extern "C" unsigned char g_0145cd70[];
+extern "C" unsigned char g_0145cd8c[];
+extern "C" unsigned char g_0145cda0[];
+extern "C" unsigned char g_0145cdb4[];
+extern "C" unsigned char g_0145cdc4[];
+extern "C" unsigned char g_0145cdd4[];
+extern "C" unsigned char g_0145cde4[];
+extern "C" unsigned char g_0145cdf4[];
+extern "C" unsigned char g_0145ce04[];
+extern "C" unsigned char g_0145ce14[];
+extern "C" unsigned char g_0145ce24[];
+extern "C" unsigned char g_0145ce34[];
+extern "C" unsigned char g_0145ce38[];
+extern "C" unsigned char g_0145ce44[];
+extern "C" unsigned char g_0145ce50[];
+extern "C" unsigned char g_0145ce64[];
+extern "C" unsigned char g_0145ce7c[];
+extern "C" unsigned char g_0145ce94[];
+extern "C" unsigned char g_0145ceac[];
+extern "C" unsigned char g_0145cec8[];
+extern "C" unsigned char g_0145cee4[];
+extern "C" unsigned char g_0145cefc[];
+extern "C" unsigned char g_0145cf14[];
+extern "C" unsigned char g_0145cf2c[];
+extern "C" unsigned char g_0145cf44[];
+extern "C" unsigned char g_0147b9f0[];
+extern "C" unsigned char g_01485720[];
+extern "C" unsigned char g_01485ac0[];
+extern "C" unsigned char g_0167bbf0[];
+extern "C" unsigned char g_0167bbf4[];
+extern "C" unsigned char g_0167bc14[];
+extern "C" unsigned char g_0167bc18[];
+extern "C" unsigned char g_0167bc78[];
+struct C_0067dd50 { int FUN_0067dd50(); };
+struct C_007f2500 { void FUN_007f2500(); };
+struct C_007f2590 { double FUN_007f2590(unsigned int); };
+struct C_007f25c0 { void FUN_007f25c0(unsigned int, float); };
+
+// @ 0x00b0f270
+extern "C" void __fastcall FUN_00b0f270(char* self, int edx_unused, float a4, float a8, float a12, float a16, float a20)
 {
-  // incomplete skeleton: long straight-line sequence of VarMap::SetVar/GetVar.
+    int t1003;
+    int t1006;
+    int t1008;
+    int t1012;
+    int t1013;
+    int t1014;
+    int t1018;
+    int t1022;
+    int t1026;
+    int t1030;
+    int t1034;
+    int t1038;
+    int t1042;
+    int t1046;
+    int t1050;
+    int t1054;
+    float t1058;
+    float t1059;
+    int t1060;
+    float t1064;
+    float t1065;
+    int t1066;
+    int t1070;
+    int t1074;
+    float t1078;
+    float t1079;
+    int t1080;
+    float t1084;
+    float t1085;
+    int t1086;
+    int t1090;
+    int t1094;
+    int t1098;
+    int t1102;
+    int t1106;
+    float t1110;
+    float t1111;
+    float t1112;
+    int t1113;
+    int t1117;
+    float t1118;
+    int t1119;
+    float t1120;
+    float t1121;
+    int t1122;
+    int t1126;
+    int t1130;
+    int t1134;
+    float t1138;
+    float t1139;
+    int t1140;
+    float t1144;
+    float t1145;
+    int t1146;
+    int t1150;
+    int t1154;
+    float t1158;
+    int t1159;
+    int t1163;
+    int t1167;
+    double t103;
+    int t1171;
+    double t106;
+    int t1175;
+    double t109;
+    int t1179;
+    double t112;
+    int t1183;
+    double t115;
+    int t1187;
+    double t118;
+    int t1191;
+    double t121;
+    int t1195;
+    double t124;
+    int t1199;
+    double t127;
+    int t1203;
+    double t130;
+    t1003 = (int)((int)(self));
+    t1006 = (int)((C_0067dd50*)((int)(self)))->FUN_0067dd50();
+    t1008 = (int)(t1006);
+    t1012 = (int)((il2c_vc0*)(t1008))->s7();
+    t1013 = (int)((int)g_0167bc78);
+    t1014 = (int)(t1012);
+    ((C_007f25c0*)(t1013))->FUN_007f25c0((unsigned int)((int)g_0145cf44), (float)(*(float*)((char*)(t1003) + 696)));
+    t1018 = (int)((int)g_0167bc78);
+    ((C_007f25c0*)(t1018))->FUN_007f25c0((unsigned int)((int)g_0145cf2c), (float)(*(float*)((char*)(t1003) + 700)));
+    t1022 = (int)((int)g_0167bc78);
+    ((C_007f25c0*)(t1022))->FUN_007f25c0((unsigned int)((int)g_0145cf14), (float)(*(float*)((char*)(t1003) + 704)));
+    t1026 = (int)((int)g_0167bc78);
+    ((C_007f25c0*)(t1026))->FUN_007f25c0((unsigned int)((int)g_0145cefc), (float)(*(float*)((char*)(t1003) + 708)));
+    t1030 = (int)((int)g_0167bc78);
+    ((C_007f25c0*)(t1030))->FUN_007f25c0((unsigned int)((int)g_0145cee4), (float)(*(float*)((char*)(t1003) + 712)));
+    t1034 = (int)((int)g_0167bc78);
+    ((C_007f25c0*)(t1034))->FUN_007f25c0((unsigned int)((int)g_0145cec8), (float)((float)(*(float*)g_01485ac0)));
+    t1038 = (int)((int)g_0167bc78);
+    ((C_007f25c0*)(t1038))->FUN_007f25c0((unsigned int)((int)g_0145ceac), (float)((float)(*(float*)g_0145ccf8)));
+    t1042 = (int)((int)g_0167bc78);
+    ((C_007f25c0*)(t1042))->FUN_007f25c0((unsigned int)((int)g_0145ce94), (float)((float)(*(float*)g_01485ac0)));
+    t1046 = (int)((int)g_0167bc78);
+    ((C_007f25c0*)(t1046))->FUN_007f25c0((unsigned int)((int)g_0145ce7c), (float)((float)(*(float*)g_0147b9f0)));
+    t1050 = (int)((int)g_0167bc78);
+    ((C_007f25c0*)(t1050))->FUN_007f25c0((unsigned int)((int)g_0145ce64), (float)((float)(*(float*)g_0142eae0)));
+    t1054 = (int)((int)g_0167bc78);
+    ((C_007f25c0*)(t1054))->FUN_007f25c0((unsigned int)((int)g_0145ce50), (float)(*(float*)((char*)(t1003) + 276)));
+    t1058 = (float)(*(float*)((char*)(t1003) + 688));
+    t1059 = (float)(t1058 * (float)(*(float*)g_0145cd00));
+    t1060 = (int)((int)g_0167bc78);
+    ((C_007f25c0*)(t1060))->FUN_007f25c0((unsigned int)((int)g_0145ce44), (float)(t1059));
+    t1064 = (float)(*(float*)((char*)(t1003) + 684));
+    t1065 = (float)(t1064 * (float)(*(float*)g_0145cd00));
+    t1066 = (int)((int)g_0167bc78);
+    ((C_007f25c0*)(t1066))->FUN_007f25c0((unsigned int)((int)g_0145ce38), (float)(t1065));
+    t1070 = (int)((int)g_0167bc78);
+    ((C_007f25c0*)(t1070))->FUN_007f25c0((unsigned int)((int)g_01412ce0), (float)((float)(a12)));
+    t1074 = (int)((int)g_0167bc78);
+    ((C_007f25c0*)(t1074))->FUN_007f25c0((unsigned int)((int)g_01457f80), (float)(*(float*)((char*)(t1003) + 276)));
+    t1078 = (float)(*(float*)((char*)(t1003) + 312));
+    t1079 = (float)(t1078 * (float)(*(float*)g_0145cd00));
+    t1080 = (int)((int)g_0167bc78);
+    ((C_007f25c0*)(t1080))->FUN_007f25c0((unsigned int)((int)g_01452788), (float)(t1079));
+    t1084 = (float)(*(float*)((char*)(t1003) + 348));
+    t1085 = (float)(t1084 * (float)(*(float*)g_0145cd00));
+    t1086 = (int)((int)g_0167bc78);
+    ((C_007f25c0*)(t1086))->FUN_007f25c0((unsigned int)((int)g_0145ce34), (float)(t1085));
+    t1090 = (int)((int)g_0167bc78);
+    ((C_007f25c0*)(t1090))->FUN_007f25c0((unsigned int)((int)g_0145ce24), (float)((float)(*(float*)g_0167bc14)));
+    t1094 = (int)((int)g_0167bc78);
+    ((C_007f25c0*)(t1094))->FUN_007f25c0((unsigned int)((int)g_0145ce14), (float)((float)(*(float*)g_0167bc18)));
+    t1098 = (int)((int)g_0167bc78);
+    ((C_007f25c0*)(t1098))->FUN_007f25c0((unsigned int)((int)g_0145ce04), (float)((float)0));
+    t1102 = (int)((int)g_0167bc78);
+    ((C_007f25c0*)(t1102))->FUN_007f25c0((unsigned int)((int)g_0145cdf4), (float)((float)0));
+    t1106 = (int)((int)g_0167bc78);
+    ((C_007f25c0*)(t1106))->FUN_007f25c0((unsigned int)((int)g_0145cde4), (float)((float)0));
+    t1110 = (float)((int)(*(int*)g_0167bbf0));
+    t1111 = (float)(*(int*)((char*)(t1014)));
+    t1112 = (float)(t1110 / t1111);
+    t1113 = (int)((int)g_0167bc78);
+    ((C_007f25c0*)(t1113))->FUN_007f25c0((unsigned int)((int)g_0145cdd4), (float)(t1112));
+    t1117 = (int)((int)(*(int*)g_0167bbf4));
+    t1118 = (float)(*(int*)((char*)(t1014) + 4));
+    t1119 = (int)(-t1117);
+    t1120 = (float)(t1119);
+    t1121 = (float)(t1120 / t1118);
+    t1122 = (int)((int)g_0167bc78);
+    ((C_007f25c0*)(t1122))->FUN_007f25c0((unsigned int)((int)g_0145cdc4), (float)(t1121));
+    t1126 = (int)((int)g_0167bc78);
+    ((C_007f25c0*)(t1126))->FUN_007f25c0((unsigned int)((int)g_0145cdb4), (float)((float)(a16)));
+    t1130 = (int)((int)g_0167bc78);
+    ((C_007f25c0*)(t1130))->FUN_007f25c0((unsigned int)((int)g_0145cda0), (float)((float)(a4)));
+    t1134 = (int)((int)g_0167bc78);
+    ((C_007f25c0*)(t1134))->FUN_007f25c0((unsigned int)((int)g_0145cd8c), (float)((float)(a8)));
+    t1138 = (float)(*(float*)((char*)(t1003) + 664));
+    t1139 = (float)(t1138 * (float)(*(float*)g_0145cd00));
+    t1140 = (int)((int)g_0167bc78);
+    ((C_007f25c0*)(t1140))->FUN_007f25c0((unsigned int)((int)g_0145cd70), (float)(t1139));
+    t1144 = (float)(*(float*)((char*)(t1003) + 668));
+    t1145 = (float)(t1144 * (float)(*(float*)g_0145cd6c));
+    t1146 = (int)((int)g_0167bc78);
+    ((C_007f25c0*)(t1146))->FUN_007f25c0((unsigned int)((int)g_0145cd50), (float)(t1145));
+    t1150 = (int)((int)g_0167bc78);
+    ((C_007f25c0*)(t1150))->FUN_007f25c0((unsigned int)((int)g_0145cd3c), (float)(*(float*)((char*)(t1003) + 628)));
+    t1154 = (int)((int)g_0167bc78);
+    ((C_007f25c0*)(t1154))->FUN_007f25c0((unsigned int)((int)g_0145cd28), (float)((float)(a20)));
+    if ((unsigned char)*(unsigned char*)((char*)(t1003) + 361) != (unsigned char)0) {
+        t1158 = (float)((float)(*(float*)g_01485720));
+    } else {
+        t1158 = (float)((float)0);
+    }
+    *(float*)&(a12) = (float)(t1158);
+    t1159 = (int)((int)g_0167bc78);
+    ((C_007f25c0*)(t1159))->FUN_007f25c0((unsigned int)((int)g_0145cd18), (float)((float)(a12)));
+    t1163 = (int)((int)g_0167bc78);
+    ((C_007f2500*)(t1163))->FUN_007f2500();
+    t1167 = (int)((int)g_0167bc78);
+    t103 = (double)((C_007f2590*)(t1167))->FUN_007f2590((unsigned int)((int)g_0145cf44));
+    *(float*)((char*)(t1003) + 696) = (float)(t103);
+    t1171 = (int)((int)g_0167bc78);
+    t106 = (double)((C_007f2590*)(t1171))->FUN_007f2590((unsigned int)((int)g_0145cf2c));
+    *(float*)((char*)(t1003) + 700) = (float)(t106);
+    t1175 = (int)((int)g_0167bc78);
+    t109 = (double)((C_007f2590*)(t1175))->FUN_007f2590((unsigned int)((int)g_0145cf14));
+    *(float*)((char*)(t1003) + 704) = (float)(t109);
+    t1179 = (int)((int)g_0167bc78);
+    t112 = (double)((C_007f2590*)(t1179))->FUN_007f2590((unsigned int)((int)g_0145cefc));
+    *(float*)((char*)(t1003) + 708) = (float)(t112);
+    t1183 = (int)((int)g_0167bc78);
+    t115 = (double)((C_007f2590*)(t1183))->FUN_007f2590((unsigned int)((int)g_0145cee4));
+    *(float*)((char*)(t1003) + 712) = (float)(t115);
+    t1187 = (int)((int)g_0167bc78);
+    t118 = (double)((C_007f2590*)(t1187))->FUN_007f2590((unsigned int)((int)g_0145cec8));
+    *(float*)((char*)(t1003) + 872) = (float)(t118);
+    t1191 = (int)((int)g_0167bc78);
+    t121 = (double)((C_007f2590*)(t1191))->FUN_007f2590((unsigned int)((int)g_0145ceac));
+    *(float*)((char*)(t1003) + 876) = (float)(t121);
+    t1195 = (int)((int)g_0167bc78);
+    t124 = (double)((C_007f2590*)(t1195))->FUN_007f2590((unsigned int)((int)g_0145ce94));
+    *(float*)((char*)(t1003) + 884) = (float)(t124);
+    t1199 = (int)((int)g_0167bc78);
+    t127 = (double)((C_007f2590*)(t1199))->FUN_007f2590((unsigned int)((int)g_0145ce7c));
+    *(float*)((char*)(t1003) + 888) = (float)(t127);
+    t1203 = (int)((int)g_0167bc78);
+    t130 = (double)((C_007f2590*)(t1203))->FUN_007f2590((unsigned int)((int)g_0145ce64));
+    *(float*)((char*)(t1003) + 892) = (float)(t130);
+    return;
 }
 
 // @ 0x00b0f720
@@ -253,18 +519,37 @@ void __stdcall SetEdgeDistance(float* p)
   g_edgeY = p[1];
 }
 
-// 0x00b0f950: not byte-exact; the byte-exact version is the lifted one in match/slices/s00b0f950/s00b0f950.cpp
-void SP::cTerrainCameraController::SetToggle(int b)
+// ---- declarations for the lifted FUN_00b0f950 (slice s00b0f950.cpp) ----
+struct C_0067cab0 { int FUN_0067cab0(unsigned int); };
+extern "C" int __stdcall FUN_0067cab0(unsigned int);
+struct C_00801950 { void FUN_00801950(); };
+struct C_00801980 { int FUN_00801980(); };
+
+// @ 0x00b0f950
+extern "C" void __fastcall FUN_00b0f950(char* self, int edx_unused, int a4)
 {
-  if (mb11 != (u8)b) {
-    if ((u8)b) {
-      m388 = m348;
-      m38c = m34c;
-      ((CCursorAttachmentLayout*)FUN_0067cab0(0x6805d23))->IsSomething();
+    int t1001;
+    int t1004;
+    int t1007;
+    int t1008;
+    int t1014;
+    int t1015;
+    t1001 = (int)((int)(a4));
+    t1004 = (int)((int)(self));
+    if ((unsigned char)*(unsigned char*)((char*)(t1004) + 17) != (unsigned char)(t1001)) {
+        if ((unsigned char)(t1001) != (unsigned char)0) {
+            *(float*)((char*)(t1004) + 904) = (float)(*(float*)((char*)(t1004) + 840));
+            *(float*)((char*)(t1004) + 908) = (float)(*(float*)((char*)(t1004) + 844));
+            t1007 = (int)((C_0067cab0*)((int)(self)))->FUN_0067cab0((unsigned int)((int)109075747));
+            t1008 = (int)(t1007);
+            ((C_00801950*)(t1008))->FUN_00801950();
+        }
+        t1014 = (int)FUN_0067cab0((unsigned int)(t1001));
+        t1015 = (int)(t1014);
+        ((C_00801980*)(t1015))->FUN_00801980();
     }
-    ((CCursorAttachmentLayout*)FUN_0067cab0(b))->SetEnabled(b != 0);
-  }
-  mb11 = (u8)b;
+    *(unsigned char*)((char*)(t1004) + 17) = (unsigned char)((unsigned char)(t1001));
+    return;
 }
 
 // 0x00b0f9a0: not byte-exact; the byte-exact version is the lifted one in match/slices/s00b0f9a0/s00b0f9a0.cpp

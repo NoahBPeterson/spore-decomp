@@ -150,6 +150,41 @@ bool DecodeBase64Core(const uint8_t* src, int len, char* dst, int* outLen)
     return !invalid;
 }
 
+// @ 0x00941a10
+bool Base64EncodeString(int* srcStr, int* dstStr)
+{
+    const uint8_t* src = (const uint8_t*)srcStr[0];
+    int len = srcStr[1] - srcStr[0];
+    unsigned int n2 = (unsigned int)(len + 2);
+    unsigned int units = (unsigned int)(((unsigned __int64)n2 * 0xaaaaaaabu) >> 33) * 4;
+    unsigned int need = units + 0x42 + units / 0x48;
+    int* pneed = (int*)&need;
+    (void)pneed;
+    int dlen = dstStr[1] - dstStr[0];
+    if ((int)need < dlen) {
+        char* to = (char*)(dstStr[0] + need);
+        if (to != (char*)dstStr[1]) {
+            memmove(to, (void*)dstStr[1], 1);
+            dstStr[1] = (int)(to + (dstStr[1] - (int)dstStr[1]));
+        }
+    } else if (dlen < (int)need) {
+        ((D_0047bf30*)dstStr)->FUN_0047bf30(need - (unsigned)dlen, 0);
+    }
+    int written = 0;
+    EA::Internet::EncodeBase64((const char*)src, (unsigned int)len, (char*)dstStr[0], *(unsigned int*)&written);
+    int dlen2 = dstStr[1] - dstStr[0];
+    if (written < dlen2) {
+        char* to = (char*)(dstStr[0] + written);
+        if (to != (char*)dstStr[1]) {
+            memmove(to, (void*)dstStr[1], 1);
+            dstStr[1] = (int)(to + (dstStr[1] - (int)dstStr[1]));
+        }
+    } else if (dlen2 < written) {
+        ((D_0047bf30*)dstStr)->FUN_0047bf30((unsigned)(written - dlen2), 0);
+    }
+    return true;
+}
+
 // @ 0x00941af0
 bool Base64DecodeString(int* srcStr, int* dstStr)
 {

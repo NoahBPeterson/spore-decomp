@@ -17,6 +17,9 @@ using EA::AutoRefCount;
 using EA::Audio::ResponseCurve;
 using SP::cViewer;
 using EA::Audio::IConfiguration;
+namespace EA { namespace Audio {
+ISystem* GetSystemAT();                                        // 0x00a206f0
+}}
 
 // ---- items of slice s00a3bc70 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct V3 { float x, y, z; V3() {} V3(const V3& o) : x(o.x), y(o.y), z(o.z) {} V3(float a, float b, float c) : x(a), y(b), z(c) {}
@@ -85,6 +88,38 @@ struct cMicrophoneMessage {
 
 // unnamed retail callees and globals that name local stubs (address in the comment)
 extern "C" const V3 kZeroVec_166eae0;                          // 0x0166eae0..e8
+
+// @ 0x00a3c5a0
+void cListener::ReadTuningValues()
+{
+    mListenerOffset = V3(0.0f, 0.0f, 0.0f);
+    mbStaticMic = false;
+    mbEnableBoom = false;
+    if (mTuningId == 0)
+        return;
+    AutoRefCount<EA::Audio::IConfiguration> cfg;
+    EA::Audio::ISystem* pSystem = EA::Audio::GetSystemAT();
+    if (cfg.mpObject) {
+        EA::Audio::IConfiguration* t = cfg.mpObject;
+        cfg.mpObject = 0;
+        t->Release();
+    }
+    pSystem->GetConfiguration(mTuningId, &cfg.mpObject, 0x21407ee);
+    if (cfg.mpObject) {
+        cfg->GetPropertyAsBool(0xfd5197b0, &mbStaticMic);
+        int nPad;
+        float* pValue;
+        if (cfg->GetPropertyAsFloatArray(0x64d7be3c, &nPad, &pValue)) {
+            mListenerOffset.x = pValue[0];
+            mListenerOffset.y = pValue[1];
+            mListenerOffset.z = pValue[2];
+        }
+        mCurveOffset.InitFromConfiguration(cfg.mpObject, 0xb0f0b4a5);
+        mbEnableBoom = !mbStaticMic && cfg->HasProperty(0x16074fa6);
+        if (mbEnableBoom)
+            mCurveBoom.InitFromConfiguration(cfg.mpObject, 0x16074fa6);
+    }
+}
 
 // @ 0x00a3c710
 bool cListener::Init()

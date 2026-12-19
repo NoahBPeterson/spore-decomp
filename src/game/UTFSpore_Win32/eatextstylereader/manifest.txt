@@ -1,2 +1,3 @@
 # source  symbol  va  flags
 ../src/game/UTFSpore_Win32/eatextstylereader.cpp  ?Match_008952f0@Lexer_008952f0@@QAE_NXZ  008952f0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/eatextstylereader.cpp  ?MatchWhile@TokenReader_s00895770@@QAEXABUMatchExpression_s00895770@@@Z  00895770  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

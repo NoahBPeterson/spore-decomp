@@ -86,26 +86,25 @@ unsigned int GetTerraformPlanetType(float f)
 }
 }  // namespace SP
 
-// The original computes the whole falloff in x87 and takes the root with an inline fsqrt.
-// cl only inlines sqrt under /fp:fast, which this module's flags do not use, so do the root
-// with x87 directly (double keeps enough precision that the float result matches).
-static inline double SqrtX87(double v)
-{
-    __asm fld v
-    __asm fsqrt
-    __asm fstp v
-    return v;
-}
+// 0x00fc2040 reads the two float constants at 0x1471064 (0.5f) and 0x14913bc (sqrt(2)).
+extern const float DAT_01471064;   // 0x1471064  0.5f
+extern const float DAT_014913bc;   // 0x14913bc  sqrt(2)
 
-// 0x00fc2040: not byte-exact; the byte-exact version is the lifted one in match/slices/s00fc2040/s00fc2040.cpp
-float __cdecl FUN_00fc2040(float x, float y)
+// @ 0x00fc2040
+extern "C" float __cdecl FUN_00fc2040(float a4, float a8)
 {
-    double dx = (double)x - 0.5;
-    double dy = (double)y - 0.5;
-    float f = (float)(1.0 - SqrtX87(dy * dy + dx * dx) * (double)1.4142135f);
-    float r = 0.0f;
-    if (0.0f <= f) r = f;
-    return r;
+    float t1;
+    float t2;
+    double t6;
+    float v_l16;
+    float t1002;
+    t1 = (float)((float)(a4) - (float)(DAT_01471064));
+    t2 = (float)((float)(a8) - (float)(DAT_01471064));
+    t6 = (double)sqrt((double)(((t1 * t1) + (t2 * t2))));
+    v_l16 = (float)(((double)1 - (t6 * (double)((float)(DAT_014913bc)))));
+    t1002 = (float)SseMaxZero((float)(v_l16));
+    v_l16 = (float)(t1002);
+    return (float)(v_l16);
 }
 
 // @ 0x00fc2080

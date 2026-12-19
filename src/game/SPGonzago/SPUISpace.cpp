@@ -2047,6 +2047,13 @@ struct ToolIter_s0107_a510 {
     explicit ToolIter_s0107_a510(ToolNode_s0107_a510** bucket) : mpNode(*bucket), mpBucket(bucket) {}
     ToolIter_s0107_a510(ToolNode_s0107_a510* node, ToolNode_s0107_a510** bucket) : mpNode(node), mpBucket(bucket) {}
     bool operator!=(const ToolIter_s0107_a510& x) const { return mpNode != x.mpNode; }
+    ToolIter_s0107_a510& operator++()
+    {
+        mpNode = mpNode->mpNext;
+        while (mpNode == 0)
+            mpNode = *++mpBucket;
+        return *this;
+    }
 };
 struct ToolInsert_s0107_a510 { ToolIter_s0107_a510 first; bool second; };
 struct ToolSet_s0107_a510 {
@@ -4968,7 +4975,9 @@ struct UISpace {
     float mSpacingB8;                         // +0xb8
     float mScaleBc;                           // +0xbc
     float mScaleC0;                           // +0xc0
-    char padC4[0x24];                         // +0xc4
+    char  padC4[0x1c];                        // +0xc4
+    float mTargetE0;                          // +0xe0
+    float mTargetE4;                          // +0xe4
     char  mTeardownE8;                        // +0xe8
     char  mFlagE9;                            // +0xe9
     char padEa[0x2a];                         // +0xea
@@ -4979,6 +4988,7 @@ struct UISpace {
     uint  mHandler124;                        // +0x124
     void F1078ec0();                          // 0x01078ec0
     void F1078fa0();                          // 0x01078fa0
+    void F1078b80(float x, float z);          // 0x01078b80
     void F1079040(uint index);                // 0x01079040 (ret 4)
     bool F1077900(IObj_s0107_9260* o);                   // 0x01077900 (ret 4)
     bool HandleMessage(IWin* win, Msg* msg);  // 0x01079260 (ret 8)
@@ -6156,16 +6166,28 @@ void KeySink::Store3(int a, int b, int c)
     *(int*)(s + 0x90) = g_dw168a490;
 }
 
-// 0x00bbc460: not byte-exact; the byte-exact version is the lifted one in match/slices/s00bbc460/s00bbc460.cpp
-inline void KeySink::Store3B(int a, int b, int c)
+// @ 0x00bbc460
+extern "C" int __fastcall FUN_00bbc460(char* self, int edx_unused, int a4, int a8, int a12)
 {
-    char* s = (char*)this;
-    *(int*)(s + 0x7c) = g_dw168a488;
-    *(int*)(s + 0x80) = g_dw168a48c;
-    *(int*)(s + 0x88) = a;
-    *(int*)(s + 0x84) = g_dw168a490;
-    *(int*)(s + 0x8c) = b;
-    *(int*)(s + 0x90) = c;
+    int t1000;
+    int t1002;
+    int t1003;
+    int t1004;
+    int t1005;
+    int t1006;
+    t1000 = (int)((int)(g_dw168a488));
+    *(int*)((char*)((int)(self)) + 124) = (int)(t1000);
+    t1002 = (int)((int)(g_dw168a48c));
+    *(int*)((char*)((int)(self)) + 128) = (int)(t1002);
+    t1003 = (int)((int)(g_dw168a490));
+    t1004 = (int)((int)(a4));
+    *(int*)((char*)((int)(self)) + 136) = (int)(t1004);
+    t1005 = (int)((int)(a12));
+    *(int*)((char*)((int)(self)) + 132) = (int)(t1003);
+    t1006 = (int)((int)(a8));
+    *(int*)((char*)((int)(self)) + 140) = (int)(t1006);
+    *(int*)((char*)((int)(self)) + 144) = (int)(t1005);
+    return (int)(t1006);
 }
 
 // @ 0x00bbc4a0
@@ -12351,6 +12373,47 @@ bool cSPPropLayoutPanel::Init()
         }
     }
     return ok;
+}
+
+// @ 0x01078bf0
+namespace SP {
+ToolIter_s0107_a510 ToolSet_s0107_a510::FUN_01078bf0(ToolIter_s0107_a510 i)
+{
+    ToolIter_s0107_a510 iNext(i);
+    ++iNext;
+
+    ToolNode_s0107_a510* pNode = i.mpNode;
+    ToolNode_s0107_a510* pNodeCurrent = *i.mpBucket;
+    if (pNodeCurrent == pNode) {
+        *i.mpBucket = pNodeCurrent->mpNext;
+    } else {
+        ToolNode_s0107_a510* pNodeNext = pNodeCurrent->mpNext;
+        while (pNodeNext != pNode) {
+            pNodeCurrent = pNodeNext;
+            pNodeNext = pNodeCurrent->mpNext;
+        }
+        pNodeCurrent->mpNext = pNodeNext->mpNext;
+    }
+    operator_delete__(pNode);
+    --mnElementCount;
+    return iNext;
+}
+}
+
+// @ 0x01079040
+void UISpace::F1079040(unsigned page)
+{
+    unsigned count = (unsigned)(((int)mCells.end - (int)mCells.begin) / 12);
+    unsigned perPage = (unsigned)(mRows8c * mCols88);
+    unsigned one = 1;
+    const unsigned* use = (count < one) ? &one : &count;
+    unsigned pages = (*use - 1) / perPage + 1;
+    if (page < pages) {
+        if (mFlags80 == 0x120ad1fb)
+            F1078b80(mTargetE0, -((float)page * mScaleC0));
+        else
+            F1078b80(-((float)page * mScaleBc), mTargetE4);
+    }
 }
 
 // @ 0x01079260

@@ -169,3 +169,9 @@
 ../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?PickBlocks@@YAPAXPAUPickVec@@UVec3_s004a_3dc0@@1HHHPA_NPAH@Z  004a4840  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /GS- /Isrc/game/include
 ../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?AllChildrenNoFlag@@YA_NPAUcSPEditorBlock_s004a_89e0@@@Z  004a96d0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /GS- /Isrc/game/include
 ../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?DoInsertValue@?$evector@UWeightedPoint@SP@@@SP@@QAEXPAUWeightedPoint@2@ABU32@@Z  004aa3c0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/SPEditorManipulationUtilities.cpp  _FUN_0048cf00  0048cf00  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /GS- /Isrc/game/include
+../src/game/SPBake/SPEditorManipulationUtilities.cpp  _FUN_0049ecf0  0049ecf0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /GS- /Isrc/game/include
+../src/game/SPBake/SPEditorManipulationUtilities.cpp  _FUN_0049fee0  0049fee0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /GS- /Isrc/game/include
+../src/game/SPBake/SPEditorManipulationUtilities.cpp  _FUN_004a37f0  004a37f0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /GS- /Isrc/game/include
+../src/game/SPBake/SPEditorManipulationUtilities.cpp  _FUN_004a3c70  004a3c70  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /GS- /Isrc/game/include
+../src/game/SPBake/SPEditorManipulationUtilities.cpp  _FUN_004a7c90  004a7c90  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /GS- /Isrc/game/include

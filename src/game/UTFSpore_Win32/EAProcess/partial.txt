@@ -1,1 +1,2 @@
 # va  diff-bytes  reason
+00935e60  -  stub: placeholder body (ours 3 bytes, retail 283 bytes); needs real source: an earlier, fuller draft is in match/slices/s009350f0/s009350f0.cpp (left behind by the migration); start from it. Was noted as complete: EA::Process::OpenFile(const wchar_t*): complete; [equiv: UNSUPPORTED 0/400 valid, LoadLibraryW import]; diff is callee-saved register allocation (path in edi vs ebx; gShellExecuteWPtr tested from memory instead of cached in edi) and the reload of the cached import pointer in the http branch
