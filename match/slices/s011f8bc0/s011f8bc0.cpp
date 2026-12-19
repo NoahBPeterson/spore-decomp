@@ -169,6 +169,54 @@ void f011f8d60(int* param_1, int param_2)
     } while (i < 0xec);
 }
 
+// D3DADAPTER_IDENTIFIER9, packed to 4 bytes by d3d9types.h
+#pragma pack(push, 4)
+struct AdapterIdentifier
+{
+    char     m_driver[0x200];
+    char     m_description[0x200];      // +0x200
+    char     m_deviceName[0x20];        // +0x400
+    union {
+        struct { uint32_t m_driverVersionLow, m_driverVersionHigh; };
+        __int64 m_driverVersion;
+    };                                  // +0x420
+    uint32_t m_vendorId;                // +0x428
+    uint32_t m_deviceId;                // +0x42c
+    uint32_t m_subSysId;                // +0x430
+    uint32_t m_revision;                // +0x434
+    uint32_t m_deviceIdentifier[4];     // +0x438
+    uint32_t m_whqlLevel;               // +0x448
+};
+#pragma pack(pop)
+
+// D3DDEVICE_CREATION_PARAMETERS
+struct CreationParameters
+{
+    uint32_t m_adapterOrdinal;
+    uint32_t m_deviceType;
+    void*    m_focusWindow;
+    uint32_t m_behaviorFlags;
+};
+
+// The device-info block: the Direct3D capabilities, then what was found out about the adapter.
+struct DeviceInfo
+{
+    char     m_caps[0x130];             // D3DCAPS9
+    uint32_t m_valid;                   // +0x130
+    uint32_t m_vendorAndDevice;         // +0x134
+    uint32_t m_vendorId;                // +0x138
+    uint32_t m_deviceId;                // +0x13c
+    uint32_t m_driverVersionLow;        // +0x140
+    uint32_t m_driverVersionHigh;       // +0x144
+    uint32_t m_adapter;                 // +0x148
+    char     m_pad14c[0xb0];
+    char     m_description[0x200];      // +0x1fc
+    uint32_t m_displayMode[4];          // +0x3fc
+    char     m_modes[0x5cf0];           // +0x40c
+};
+#define g_deviceInfo ((DeviceInfo*)g_15d0930)
+extern "C" char* __cdecl strcpy(char* dst, const char* src);
+
 // ---------------------------------------------------------------- 0x011f8dc0
 // Vendor/device-id driven capability overrides for the D3D9 device the game shipped against.
 // @ 0x011f8dc0
@@ -307,54 +355,6 @@ case_011f8ff9:
 
 // ---------------------------------------------------------------- 0x011f9250
 // PDB: rw::graphics::DevCapsManager::GetD3DDeviceCaps
-// D3DADAPTER_IDENTIFIER9, packed to 4 bytes by d3d9types.h
-#pragma pack(push, 4)
-struct AdapterIdentifier
-{
-    char     m_driver[0x200];
-    char     m_description[0x200];      // +0x200
-    char     m_deviceName[0x20];        // +0x400
-    union {
-        struct { uint32_t m_driverVersionLow, m_driverVersionHigh; };
-        __int64 m_driverVersion;
-    };                                  // +0x420
-    uint32_t m_vendorId;                // +0x428
-    uint32_t m_deviceId;                // +0x42c
-    uint32_t m_subSysId;                // +0x430
-    uint32_t m_revision;                // +0x434
-    uint32_t m_deviceIdentifier[4];     // +0x438
-    uint32_t m_whqlLevel;               // +0x448
-};
-#pragma pack(pop)
-
-// D3DDEVICE_CREATION_PARAMETERS
-struct CreationParameters
-{
-    uint32_t m_adapterOrdinal;
-    uint32_t m_deviceType;
-    void*    m_focusWindow;
-    uint32_t m_behaviorFlags;
-};
-
-// The device-info block: the Direct3D capabilities, then what was found out about the adapter.
-struct DeviceInfo
-{
-    char     m_caps[0x130];             // D3DCAPS9
-    uint32_t m_valid;                   // +0x130
-    uint32_t m_vendorAndDevice;         // +0x134
-    uint32_t m_vendorId;                // +0x138
-    uint32_t m_deviceId;                // +0x13c
-    uint32_t m_driverVersionLow;        // +0x140
-    uint32_t m_driverVersionHigh;       // +0x144
-    uint32_t m_adapter;                 // +0x148
-    char     m_pad14c[0xb0];
-    char     m_description[0x200];      // +0x1fc
-    uint32_t m_displayMode[4];          // +0x3fc
-    char     m_modes[0x5cf0];           // +0x40c
-};
-#define g_deviceInfo ((DeviceInfo*)g_15d0930)
-extern "C" char* __cdecl strcpy(char* dst, const char* src);
-
 // @ 0x011f9250 FUN_011f9250
 __declspec(noinline) void* __cdecl FUN_011f9250(int* device, char* message)
 {
@@ -589,6 +589,12 @@ struct StreamSource
 };
 #define g_streamSources ((StreamSource*)g_16f9138)
 
+// The mesh that draws vertices straight from a vertex buffer.
+struct ImmediateMesh : rw::graphics::Mesh
+{
+    ~ImmediateMesh();            // 0x013cb960 registers it
+};
+
 // The IDirect3DDevice9 methods used here, called through the device's vtable.
 static __forceinline int SetStreamSource(uint32_t stream, void* buffer, uint32_t offset, uint32_t stride)
 {
@@ -701,12 +707,6 @@ void f011f9710(int param_1)
 
 // ---------------------------------------------------------------- 0x011f9920
 // Records the vertex-shader declaration / stream layout for the current draw.
-// The mesh that draws vertices straight from a vertex buffer.
-struct ImmediateMesh : rw::graphics::Mesh
-{
-    ~ImmediateMesh();            // 0x013cb960 registers it
-};
-
 // @ 0x011f9920
 int f011f9920(void* buffer, uint32_t start, uint32_t numVertices, uint32_t stride)
 {
