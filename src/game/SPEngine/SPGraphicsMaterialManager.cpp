@@ -175,6 +175,7 @@ void* __cdecl MemCopyThunk(void* dst, void* src, size_t n);
 void __cdecl CopyBackwardIntrusive(void*, void*, void*);
 int __cdecl ReadInt32Stub(void*, void*, int, int);
 int __cdecl ReadInt32(void* stream, int* out, int count, int endian);
+int __cdecl ReadUInt16(void* stream, void* out, int count, int endian);  // 0x0093a700
 int __cdecl ReadExact(void* stream, void* buf, int size);
 void __cdecl ShaderAWrite(void*, int*);
 void __cdecl ShaderBWrite(void*, int*);
@@ -1202,6 +1203,159 @@ void ShaderState::Reset()
         tabB[i].clear();
     }
 }
+
+// @ 0x006e5d50
+bool ShaderState::Read(Stream* s, int a, int b)
+{
+    if (!BaseRead(s, a, b)) {
+        return false;
+    }
+    ByteVec buf;
+    dispatchCb = (void*)SP_DirectShaderDispatchCallback;
+    unsigned char op;
+    ReadExact(s, &op, 1);
+    while (op != 0xff) {
+        int len;
+        ReadInt32(s, &len, 1, 0);
+        buf.Resize(len);
+        s->Read(buf.b, len);
+        g_d3dDevice->CreateVertexShader(buf.b, &vs[op]);
+        ReadInt32(s, &len, 1, 0);
+        buf.Resize(len);
+        s->Read(buf.b, len);
+        g_d3dDevice->CreatePixelShader(buf.b, &ps[op]);
+        ReadInt32(s, &len, 1, 0);
+        tabA[op].Resize(len);
+        for (int i = 0, off = 0; i < len; ++i, off += 12) {
+            ReadUInt16(s, (char*)tabA[op].b + off, 1, 0);
+            ReadUInt16(s, (char*)tabA[op].b + off + 2, 1, 0);
+            ReadUInt16(s, (char*)tabA[op].b + off + 4, 1, 0);
+            ReadUInt16(s, (char*)tabA[op].b + off + 6, 1, 0);
+            ReadInt32(s, (int*)((char*)tabA[op].b + off + 8), 1, 0);
+        }
+        ReadInt32(s, &len, 1, 0);
+        tabB[op].Resize(len);
+        for (int i = 0, off = 0; i < len; ++i, off += 12) {
+            ReadUInt16(s, (char*)tabB[op].b + off, 1, 0);
+            ReadUInt16(s, (char*)tabB[op].b + off + 2, 1, 0);
+            ReadUInt16(s, (char*)tabB[op].b + off + 4, 1, 0);
+            ReadUInt16(s, (char*)tabB[op].b + off + 6, 1, 0);
+            ReadInt32(s, (int*)((char*)tabB[op].b + off + 8), 1, 0);
+        }
+        ReadExact(s, &op, 1);
+    }
+    return true;
+}
+
+// @ 0x006e6100
+// SP::cDirectShader::Write -- stand-in class (real header class is in SP/cDirectShader.h).
+extern "C" char FUN_00777760(void* self, void* stream);          // 0x00777760
+extern "C" char FUN_00777740(const void* name);                  // 0x00777740
+extern "C" void FUN_00777720(const void* name, int n, void* buf);// 0x00777720
+extern "C" void StreamWrite(void* stream, const void* p, int n); // 0x093a9a0
+extern "C" void WriteU32(void* stream, const void* v, int a, int b); // 0x093aa70
+extern "C" void WriteU16(void* stream, const void* v, int a, int b); // 0x093a9d0
+extern "C" void* EastlAlloc(unsigned int, const char*, int, int, const char*, int); // 0xf473a0
+extern "C" void EastlFree(void*);                                // 0xf47380
+extern "C" void VecInsertBytes(char* begin, int n, char* value); // 0x006e5a30
+
+struct ShaderHost_s006e6100 {
+    char Write(void* stream)
+    {
+        if (!FUN_00777760(this, stream))
+            return 0;
+
+        char* bufBegin = 0;
+        char* bufEnd = 0;
+        char* bufCap = 0;
+
+        unsigned char* base = (unsigned char*)this;
+        for (int slot = 0; slot < 0x10; ++slot) {
+            const void* name = *(const void**)(base + 0x48 + slot * 4);
+            if (name == 0)
+                continue;
+
+            unsigned char* rec = base + 0x20c + slot * 0x14;
+
+            {
+                char idx = (char)slot;
+                StreamWrite(stream, &idx, 1);
+            }
+
+            int len = FUN_00777740(name);
+            if ((int)(bufEnd - bufBegin) < len) {
+                char z = 0;
+                VecInsertBytes(bufBegin, len, &z);
+                bufEnd = bufBegin + len;
+            } else {
+                bufEnd = bufBegin + len;
+            }
+            FUN_00777720(name, len, bufBegin);
+            WriteU32(stream, &len, 1, 0);
+            StreamWrite(stream, bufBegin, len);
+
+            const void* name2 = *(const void**)(rec + 0x40);
+            int len2 = FUN_00777740(name2);
+            if ((int)(bufEnd - bufBegin) < len2) {
+                char z = 0;
+                VecInsertBytes(bufBegin, len2, &z);
+                bufEnd = bufBegin + len2;
+            } else {
+                bufEnd = bufBegin + len2;
+            }
+            FUN_00777720(name2, len2, bufBegin);
+            WriteU32(stream, &len2, 1, 0);
+            StreamWrite(stream, bufBegin, len2);
+
+            {
+                unsigned char* v = (unsigned char*)this;
+                unsigned int count = (*(unsigned int*)(v + 0xcc) - *(unsigned int*)(v + 0xc8)) / 0xc;
+                WriteU32(stream, &count, 1, 0);
+                const unsigned char* p = *(const unsigned char**)(v + 0xc8);
+                for (unsigned int i = 0; i < count; ++i, p += 0xc) {
+                    unsigned int w0 = *(const unsigned short*)(p + 0);
+                    unsigned int w1 = *(const unsigned short*)(p + 2);
+                    unsigned int w2 = *(const unsigned short*)(p + 4);
+                    unsigned int w3 = *(const unsigned short*)(p + 6);
+                    unsigned int d4 = *(const unsigned int*)(p + 8);
+                    WriteU16(stream, &w0, 1, 0);
+                    WriteU16(stream, &w1, 1, 0);
+                    WriteU16(stream, &w2, 1, 0);
+                    WriteU16(stream, &w3, 1, 0);
+                    WriteU32(stream, &d4, 1, 0);
+                }
+            }
+
+            {
+                unsigned char* v = (unsigned char*)this;
+                unsigned int count = (*(unsigned int*)(v + 0x20c) - *(unsigned int*)(v + 0x208)) / 0xc;
+                WriteU32(stream, &count, 1, 0);
+                const unsigned char* p = *(const unsigned char**)(v + 0x208);
+                for (unsigned int i = 0; i < count; ++i, p += 0xc) {
+                    unsigned int w0 = *(const unsigned short*)(p + 0);
+                    unsigned int w1 = *(const unsigned short*)(p + 2);
+                    unsigned int w2 = *(const unsigned short*)(p + 4);
+                    unsigned int w3 = *(const unsigned short*)(p + 6);
+                    unsigned int d4 = *(const unsigned int*)(p + 8);
+                    WriteU16(stream, &w0, 1, 0);
+                    WriteU16(stream, &w1, 1, 0);
+                    WriteU16(stream, &w2, 1, 0);
+                    WriteU16(stream, &w3, 1, 0);
+                    WriteU32(stream, &d4, 1, 0);
+                }
+            }
+        }
+
+        {
+            unsigned char term = 0xff;
+            StreamWrite(stream, &term, 1);
+        }
+
+        if (bufBegin != 0)
+            EastlFree(bufBegin);
+        return 1;
+    }
+};
 
 // @ 0x0070e2c0
 int MaterialManagerIdHelper::GetIDFromMaterial(Mat* m)

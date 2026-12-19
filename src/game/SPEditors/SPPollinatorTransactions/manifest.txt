@@ -35,6 +35,7 @@
 ../src/game/SPEditors/SPPollinatorTransactions.cpp  ??1cYouTubeVideoUploadTransaction_s0061_8150@Pollen@SP@@UAE@XZ  00618370  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPEditors/SPPollinatorTransactions.cpp  ??1cYouTubeVideoURLTransaction_s0061_8150@Pollen@SP@@UAE@XZ  00618430  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPEditors/SPPollinatorTransactions.cpp  ??0string8N@Pollen@SP@@QAE@ABU012@@Z  00618af0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPEditors/SPPollinatorTransactions.cpp  _FUN_00618c70  00618c70  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPEditors/SPPollinatorTransactions.cpp  ??_GcGetAssetFeedTransactionEx@Pollen@SP@@UAEPAXI@Z  00618e30  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPEditors/SPPollinatorTransactions.cpp  ??1cEditFeedTransaction_s0061_8150@Pollen@SP@@UAE@XZ  00618e70  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPEditors/SPPollinatorTransactions.cpp  ??0cDeleteMyFeedTransaction_s0061_9150@Pollen@SP@@QAE@PBD@Z  00619150  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include

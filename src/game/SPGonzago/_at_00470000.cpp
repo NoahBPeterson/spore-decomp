@@ -410,6 +410,30 @@ struct Struct29c {
 template uint32_t vector<Pod12, 4>::size() const
 ;
 
+// ---- stand-ins for the byte-exact slice s004b5690 (0x004739d0) ----
+struct Vec3f_s004b5690 {
+    float x, y, z;
+    Vec3f_s004b5690(const Vec3f_s004b5690& v) : x(v.x), y(v.y), z(v.z) {}
+};
+struct SpVecAlloc_s004b5690 { uint32_t mFlags; };
+struct Base_s004b5690 {
+    Vec3f_s004b5690* mpBegin; Vec3f_s004b5690* mpEnd; Vec3f_s004b5690* mpCapacity;
+    SpVecAlloc_s004b5690 mAllocator;
+};
+struct D_s004b5690 : Base_s004b5690 {
+    void DoInsertValue(Vec3f_s004b5690* position, const Vec3f_s004b5690& value);  // 0x004b5ad0
+    void push_back(const Vec3f_s004b5690& value);
+};
+
+// @ 0x004739d0
+void D_s004b5690::push_back(const Vec3f_s004b5690& value)
+{
+    if (mpEnd < mpCapacity)
+        ::new(mpEnd++) Vec3f_s004b5690(value);
+    else
+        DoInsertValue(mpEnd, value);
+}
+
 // @ 0x00473b00
 template vector<Pair8, 4>& vector<Pair8, 4>::operator=(const vector<Pair8, 4>&)
 ;
@@ -524,19 +548,56 @@ VecD8::~VecD8()
     Free();
 }
 
-// 0x00475040: not byte-exact; the byte-exact version is the lifted one in match/slices/s00475040/s00475040.cpp
-void FixedVecInt::reserve(uint n)
+// ---- lifted byte-exact frame stand-ins for 0x00475040 / 0x00475320 ----
+extern "C" int __cdecl FUN_0042dee0(...);                                  // 0x0042dee0
+extern "C" void __cdecl FUN_00477200(...);                                 // 0x00477200
+extern "C" void __cdecl FUN_00f47380(...);                                 // 0x00f47380
+#pragma pack(push, 1)
+struct Fr0_s00475040 {
+    int v_l56;
+    int v_l52;
+    int v_l48;
+    int dead0[8];
+    int v_l12;
+    int v_l8;
+};
+#pragma pack(pop)
+struct D_s00475040 { void FUN_00475040(int a4); };
+
+extern "C" void __cdecl FUN_0042a730(...);                                 // 0x0042a730
+#pragma pack(push, 1)
+struct Fr0_s00475320 {
+    int v_l52;
+    int v_l48;
+    int v_l44;
+    int dead0[7];
+    int v_l12;
+    int v_l8;
+};
+#pragma pack(pop)
+struct D_s00475320 { void FUN_00475320(int a4); };
+
+// @ 0x00475040
+void D_s00475040::FUN_00475040(int a4)
 {
-    if ((uint)(mpCapacity - mpBegin) < n) {
-        int* pNew = n ? (int*)EASTL_Allocate(mAllocator, n << 2, 2, 0) : 0;
-        CopyInts(mpBegin, mpEnd, pNew);
-        if (mpBegin && mpBegin != mpFixedBuffer)
-            operator_delete_alloc(mpBegin, pNew, this, (uint)(mpCapacity - mpBegin));
-        int* old = mpBegin;
-        mpBegin = pNew;
-        mpEnd = pNew + (mpEnd - old);
-        mpCapacity = mpBegin + n;
+    Fr0_s00475040 fb;
+    if ((unsigned int)a4 > (unsigned int)(int)((int)((int)*(int*)((char*)(int)this + 8) - (int)*(int*)(char*)(int)this) >> 2)) {
+        fb.v_l12 = (int)(int)(a4 != 0 ? (int)(int)FUN_0042dee0((unsigned int)((int)this + 12), (unsigned int)(a4 << 2), (unsigned int)2, (unsigned int)0) : 0);
+        FUN_00477200((unsigned int)(int)*(int*)(char*)(int)this, (unsigned int)(int)*(int*)((char*)(int)this + 4), (unsigned int)fb.v_l12);
+        fb.v_l56 = (int)(int)((int)((int)*(int*)((char*)(int)this + 8) - (int)*(int*)(char*)(int)this) >> 2);
+        fb.v_l52 = (int)(int)*(int*)(char*)(int)this;
+        if (fb.v_l52 != 0) {
+            if (fb.v_l52 != (int)*(int*)((char*)(int)this + 16)) {
+                fb.v_l48 = fb.v_l52;
+                FUN_00f47380((unsigned int)fb.v_l48);
+            }
+        }
+        fb.v_l8 = (int)(int)((int)((int)*(int*)((char*)(int)this + 4) - (int)*(int*)(char*)(int)this) >> 2);
+        *(int*)(char*)(int)this = fb.v_l12;
+        *(int*)((char*)(int)this + 4) = fb.v_l12 + (fb.v_l8 << 2);
+        *(int*)((char*)(int)this + 8) = (int)(int)((int)*(int*)(char*)(int)this + (a4 << 2));
     }
+    return;
 }
 
 // @ 0x00475130
@@ -560,19 +621,27 @@ void FixedVecInt::push_back(const int& v)
 int Vec32::size() const
 { return (mpEnd - mpBegin) >> 5; }
 
-// 0x00475320: not byte-exact; the byte-exact version is the lifted one in match/slices/s00475320/s00475320.cpp
-void Vec32::reserve(uint n)
+// @ 0x00475320
+void D_s00475320::FUN_00475320(int a4)
 {
-    if ((uint)((mpCapacity - mpBegin) >> 5) < n) {
-        char* pNew = n ? (char*)EASTL_Allocate(mAllocator, n << 5, 4, 0) : 0;
-        Move32(mpBegin, mpEnd, pNew);
-        if (mpBegin && *(int*)(mpBegin - 4) != 0)
-            operator_delete_alloc(mpBegin, pNew, this, (uint)((mpCapacity - mpBegin) >> 5));
-        char* old = mpBegin;
-        mpBegin = pNew;
-        mpEnd = pNew + ((mpEnd - old) >> 5) * 0x20;
-        mpCapacity = mpBegin + n * 0x20;
+    Fr0_s00475320 fb;
+    if ((unsigned int)a4 > (unsigned int)(int)((int)((int)*(int*)((char*)(int)this + 8) - (int)*(int*)(char*)(int)this) >> 5)) {
+        fb.v_l12 = (int)(int)(a4 != 0 ? (int)(int)FUN_0042dee0((unsigned int)((int)this + 12), (unsigned int)(a4 << 5), (unsigned int)4, (unsigned int)0) : 0);
+        FUN_0042a730((unsigned int)(int)*(int*)(char*)(int)this, (unsigned int)(int)*(int*)((char*)(int)this + 4), (unsigned int)fb.v_l12);
+        fb.v_l52 = (int)(int)((int)((int)*(int*)((char*)(int)this + 8) - (int)*(int*)(char*)(int)this) >> 5);
+        fb.v_l48 = (int)(int)*(int*)(char*)(int)this;
+        if (fb.v_l48 != 0) {
+            if ((int)*(int*)((char*)fb.v_l48 - 4) != 0) {
+                fb.v_l44 = fb.v_l48;
+                FUN_00f47380((unsigned int)fb.v_l44);
+            }
+        }
+        fb.v_l8 = (int)(int)((int)((int)*(int*)((char*)(int)this + 4) - (int)*(int*)(char*)(int)this) >> 5);
+        *(int*)(char*)(int)this = fb.v_l12;
+        *(int*)((char*)(int)this + 4) = (fb.v_l8 << 5) + fb.v_l12;
+        *(int*)((char*)(int)this + 8) = (int)(int)((a4 << 5) + (int)*(int*)(char*)(int)this);
     }
+    return;
 }
 
 // @ 0x00475410

@@ -10,6 +10,7 @@ extern "C" char g_13f09b4[];
 #include "eastl/string.h"
 #include <intrin.h>
 #pragma intrinsic(_ReadWriteBarrier)
+#include "sse_helpers.h"
 #include "SP/cVarListSerializer.h"
 #include "EA/ResourceMan/Record.h"
 #include "EA/IO/StreamAdapter.h"
@@ -668,7 +669,7 @@ public:
     void Write(cOutStream* pStream);            // 0x00ff0e20
 
     // copy the three terrain keys named by a terrain-sphere rule into the shared slots
-    void CopyThreeKeys(uint32_t nKeyA, uint32_t nKeyB, uint32_t nKeyC)
+    __forceinline void CopyThreeKeys(uint32_t nKeyA, uint32_t nKeyB, uint32_t nKeyC)
     {
         uint32_t nSlotA = FindModelKeyIndex(nKeyA);
         uint32_t nSlotB = FindModelKeyIndex(nKeyB);
@@ -2174,6 +2175,66 @@ int TextObj::fn28c50(void* stream)
   return 1;
 }
 
+struct cVarListSerializer_s00f2_8c50 {
+    void Ctor(unsigned int inst, unsigned int dat, unsigned int sig);    // 0x00692f90
+    int  Read(unsigned int stream);                                      // 0x00693e10
+};
+struct cNameString_s00f2_8c50 {
+    int  Set(unsigned int id, unsigned int table, unsigned int text);    // 0x006b5770
+    void Assign(unsigned int src);                                       // 0x006b5430
+    void Release();                                                      // 0x006b5240
+};
+struct cWideString_s00f2_8c50 {
+    int  Append(unsigned int text);                                      // 0x005c3d90
+};
+
+// @ 0x00f28c50
+extern "C" unsigned char g_013ec468[];  // 0x013ec468
+extern "C" bool __fastcall FUN_00f28c50(char* self, int edx_unused, int a4)
+{
+    int t1002;
+    int t1003;
+    int v_l2580[645];
+    int t1007;
+    int t1008;
+    int t1011;
+    int t1012;
+    int t1013;
+    int v_l2600[5];
+    int t1016;
+    int t1017;
+    int t1021;
+    int t1025;
+    bool t1028;
+    bool t1030;
+    t1002 = (int)((int)(self));
+    t1003 = (int)((int)&v_l2580);
+    ((cVarListSerializer_s00f2_8c50*)(t1003))->Ctor((unsigned int)(t1002), (unsigned int)((int)gTextObjVarList), (unsigned int)27790630);
+    t1007 = (int)((int)(a4));
+    t1008 = (int)((int)&v_l2580);
+    t1011 = (int)((cVarListSerializer_s00f2_8c50*)(t1008))->Read((unsigned int)(t1007));
+    if ((unsigned char)(t1011) != (unsigned char)0) {
+        t1012 = (int)(*(int*)((char*)(t1002) + 40));
+        if (t1012 != (int)0) {
+            t1011 = (int)(*(int*)((char*)(t1002) + 36));
+            if (t1011 != (int)0) {
+                t1013 = (int)((int)&v_l2600);
+                t1016 = (int)((cNameString_s00f2_8c50*)(t1013))->Set((unsigned int)(t1011), (unsigned int)(t1012), (unsigned int)0);
+                t1017 = (int)(t1002);
+                ((cNameString_s00f2_8c50*)(t1017))->Assign((unsigned int)(t1016));
+                t1021 = (int)((int)&v_l2600);
+                ((cNameString_s00f2_8c50*)(t1021))->Release();
+                t1025 = (int)(t1002 + (int)20);
+                t1011 = (int)((cWideString_s00f2_8c50*)(t1025))->Append((unsigned int)((int)g_013ec468));
+            }
+        }
+        t1028 = true;
+        return (bool)(t1028);
+    }
+    t1030 = false;
+    return (bool)(t1030);
+}
+
 // @ 0x00f28ce0
 extern "C" void fn28ce0(ISer* ser, int* vec) throw(...)
 {
@@ -2412,6 +2473,25 @@ void cCityData_s00fe_ff80::SetThreatLevel(float fLevel, cCityData_s00fe_ff80* pC
 }
 }  // namespace SP
 
+// @ 0x00ff0940
+namespace SP {
+void cCivData_s00fe_ff80::CopyTerrainKeys()
+{
+    int32_t nSphereType = ((cGameNounManager_s00fe_ff80*)NounManager())->GetCurrentTerrainSphere()->mSphereType;
+    switch (nSphereType) {
+    case 0x0a35d0f5:
+        CopyThreeKeys(0x7d433fad, 0x8f963dcb, 0x441cd3e6);
+        break;
+    case 0x3360727f:
+        CopyThreeKeys(0xf670aa43, 0x2a5147a9, 0x1a4e0708);
+        break;
+    case 0x6aeb96a1:
+        CopyThreeKeys(0x9ad7d4aa, 0x1f2a25b6, 0x449c040f);
+        break;
+    }
+}
+}  // namespace SP
+
 // @ 0x00ff0cd0
 namespace SP {
 cResourceKey* cCivData_s00fe_ff80::GetResourceKey(cResourceNoun* pNoun)
@@ -2555,6 +2635,49 @@ cOrnamentDataA_s00ff_1290* CopyOrnamentRange(cOrnamentDataA_s00ff_1290* first, c
         ++dest;
     }
     return dest;
+}
+
+// @ 0x00ff1330
+extern "C" int __cdecl FUN_00ff1330(int a4, int a8, int a12)
+{
+    int t1005;
+    int t1006;
+    int t1008;
+    int t1009;
+    int t1010;
+    int t1011;
+    int t1012;
+    if (a4 != (int)(a8)) {
+        t1005 = (int)(a12 + (int)20);
+        t1006 = (int)(a4 + (int)20);
+        do {
+            if (a12 != (int)0) {
+                *(float*)((char*)(a12)) = (float)(*(float*)((char*)(a4)));
+                *(float*)((char*)(t1005) - 16) = (float)(*(float*)((char*)(t1006) - 16));
+                *(float*)((char*)(t1005) - 12) = (float)(*(float*)((char*)(t1006) - 12));
+                *(float*)((char*)(t1005) - 8) = (float)(*(float*)((char*)(t1006) - 8));
+                *(float*)((char*)(t1005) - 4) = (float)(*(float*)((char*)(t1006) - 4));
+                *(float*)((char*)(t1005)) = (float)(*(float*)((char*)(t1006)));
+                *(float*)((char*)(t1005) + 4) = (float)(*(float*)((char*)(t1006) + 4));
+                *(float*)((char*)(t1005) + 8) = (float)(*(float*)((char*)(t1006) + 8));
+                t1008 = (int)(*(int*)((char*)(t1006) + 12));
+                *(int*)((char*)(t1005) + 12) = (int)(t1008);
+                t1009 = (int)(*(int*)((char*)(t1006) + 16));
+                *(int*)((char*)(t1005) + 16) = (int)(t1009);
+                t1010 = (int)(*(int*)((char*)(t1006) + 20));
+                *(int*)((char*)(t1005) + 20) = (int)(t1010);
+                t1011 = (int)(*(int*)((char*)(t1006) + 24));
+                *(int*)((char*)(t1005) + 24) = (int)(t1011);
+                t1012 = (int)(*(int*)((char*)(t1006) + 28));
+                *(int*)((char*)(t1005) + 28) = (int)(t1012);
+            }
+            a4 = (int)(a4 + (int)52);
+            t1006 = (int)(t1006 + (int)52);
+            a12 = (int)(a12 + (int)52);
+            t1005 = (int)(t1005 + (int)52);
+        } while (a4 != (int)(a8));
+    }
+    return (int)(a12);
 }
 
 // @ 0x00ff13c0
@@ -2732,6 +2855,179 @@ void OrnamentVec::insert(TElement_s00ff_18a0* position, const TElement_s00ff_18a
     mpBegin = pNewData;
 }
 
+struct VecU32_s00ff_19c0 {
+    u32* mpBegin;      // +0x00
+    u32* mpEnd;        // +0x04
+    u32* mpCapacity;   // +0x08
+
+    void DoInsertValue(u32* position, const u32& value);   // 0x00ff19c0
+};
+
+inline u32* UninitCopyU32_s00ff_19c0(u32* first, u32* last, u32* result)
+{
+    for (; first != last; ++first, ++result)
+    {
+        if (result)
+            *result = *first;
+    }
+    return result;
+}
+
+// @ 0x00ff19c0
+void VecU32_s00ff_19c0::DoInsertValue(u32* position, const u32& value)
+{
+    if (mpEnd != mpCapacity)
+    {
+        const u32* pValue = &value;
+        if ((pValue >= position) && (pValue < mpEnd))
+            ++pValue;
+
+        if (mpEnd)
+            *mpEnd = *(mpEnd - 1);
+        {
+            u32* pLast = mpEnd - 1;
+            u32* pDst  = mpEnd;
+            while (pLast != position)
+            {
+                --pLast;
+                --pDst;
+                *pDst = *pLast;
+            }
+        }
+        *position = *pValue;
+        ++mpEnd;
+    }
+    else
+    {
+        const u32 count = (u32)(mpEnd - mpBegin);
+        const u32 newCapacity = (count > 0) ? (2 * count) : 1;
+
+        u32* const pNew = newCapacity
+                        ? (u32*)operator new[](newCapacity * sizeof(u32), "Simulator", 0, 0,
+                                               (char const*)((int)g_13ebb38), 0xd1)
+                        : 0;
+
+        u32* pDst = UninitCopyU32_s00ff_19c0(mpBegin, position, pNew);
+        if (pDst)
+            *pDst = value;
+        ++pDst;
+        pDst = UninitCopyU32_s00ff_19c0(position, mpEnd, pDst);
+
+        if (mpBegin && ((int*)mpBegin)[-1])
+            operator delete[](mpBegin);
+
+        mpBegin    = pNew;
+        mpEnd      = pDst;
+        mpCapacity = pNew + newCapacity;
+    }
+}
+
+// @ 0x00ff1cb0
+void cCityData_s00ff_21d0::Init()
+{
+    mPos.x = *(float*)&g_16dad08;
+    mPos.y = *(float*)&g_16dad0c;
+    mPos.z = *(float*)&g_16dad10;
+    u20 = 0;
+    u24 = 0;
+    mFlags = 0;
+    u2c = 0;
+    f1c = 0.0f;
+    f30 = 0.0f;
+    f3c = 0.0f;
+    _ReadWriteBarrier();
+    u34 = (u32)-1;
+    u38 = (u32)-1;
+    mBeg = g_emptyString16_begin;
+    mEnd = g_emptyString16_begin;
+    _ReadWriteBarrier();
+    mCap = g_1667bae;
+    m2Beg = g_emptyString16_begin;
+    m2End = g_emptyString16_begin;
+    m2Cap = g_1667bae;
+    _ReadWriteBarrier();
+    mBuildings.mBegin = 0;
+    mBuildings.mEnd = 0;
+    mBuildings.mCap = 0;
+    mOrnaments.mBegin = 0;
+    mOrnaments.mEnd = 0;
+    mOrnaments.mCap = 0;
+    m4.mBegin = 0;
+    m4.mEnd = 0;
+    m4.mCap = 0;
+    uBC = 0;
+    uC0 = 0;
+    for (int i = 0; i < 14; i++)
+        mSummary[i] = 0;
+    ((OrnamentVector*)&mBuildings)->reserve(10);
+    ((HandleVec*)&m4)->reserve(8);
+}
+
+// @ 0x00ff1da0
+namespace SP {
+struct cBuildingData_s00ff_1da0 {
+    int      mUnknown00[13];
+    uint32_t mType;                                     // +0x34
+};
+struct BuildingVector_s00ff_1da0 {
+    cBuildingData_s00ff_1da0* mpBegin;
+    cBuildingData_s00ff_1da0* mpEnd;
+    cBuildingData_s00ff_1da0* mpCapacity;
+    cBuildingData_s00ff_1da0* erase(cBuildingData_s00ff_1da0* position);  // 0x00ff1600
+};
+class cCityData_s00ff_1da0 {
+public:
+    char           mUnknown00[0x24];
+    int            mSize;                               // +0x24
+    unsigned char  mTurretLocations;                    // +0x28
+    char           mUnknown29[0x7c - 0x29];
+    BuildingVector_s00ff_1da0 mBuildings;               // +0x7c
+
+    void RemoveTurret();                                // 0x00ff07e0
+    void ReduceSize(int size, void* arg);
+};
+extern void __cdecl FUN_00be2440(int mode, cCityData_s00ff_1da0* cityData, void* arg);  // 0x00be2440
+const uint32_t kKeptBuildingType_s00ff_1da0 = 0x18ea1eb;
+
+void cCityData_s00ff_1da0::ReduceSize(int size, void* arg)
+{
+    if (size >= mSize)
+        return;
+
+    int turrets = SseRoundToInt((float)(CountBits(mTurretLocations) * size) / (float)mSize);
+    int buildingCount = mSize - CountBits(mTurretLocations);
+    int buildings = SseRoundToInt((float)(buildingCount * size) / (float)mSize);
+
+    while (turrets + buildings < size) {
+        if (CountBits(mTurretLocations) > 0 && turrets < buildings)
+            ++turrets;
+        else
+            ++buildings;
+    }
+    while (turrets + buildings > size) {
+        if (buildings > turrets)
+            --buildings;
+        else
+            --turrets;
+    }
+
+    for (cBuildingData_s00ff_1da0* it = mBuildings.mpBegin; it != mBuildings.mpEnd; ) {
+        if (it->mType != kKeptBuildingType_s00ff_1da0 && buildings < buildingCount) {
+            it = mBuildings.erase(it);
+            --buildingCount;
+        } else {
+            ++it;
+        }
+    }
+
+    while (turrets < CountBits(mTurretLocations))
+        RemoveTurret();
+
+    mSize = size;
+    FUN_00be2440(0, this, arg);
+}
+}  // namespace SP
+
 // @ 0x00ff1fb0
 void cCivData::EraseCity(int index)
 {
@@ -2759,6 +3055,102 @@ void cCivData::EraseValue(int value)
             memcpy_fn(first, next, (unsigned int)((char*)mpValuesEnd2c - (char*)next));
         --mpValuesEnd2c;
     }
+}
+
+// @ 0x00ff2060
+extern "C" char g_15b5018[];  // 0x015b5018
+extern "C" void __cdecl FUN_0093a780(void* stream, void* dst, int count, int mode);  // EA::IO::ReadInt32
+extern float g_15b4e38;   // 0x015b4e38
+extern float g_15b4e3c;   // 0x015b4e3c
+extern float g_15b4e40;   // 0x015b4e40
+extern float g_15b4e44;   // 0x015b4e44
+struct Float3_s00ff_2060 { float x, y, z; };
+struct Float4_s00ff_2060 { float x, y, z, w; };
+struct cBuildingData_s00ff_2060 {
+    Float3_s00ff_2060 mPos;
+    Float4_s00ff_2060 mOri;
+    float  f1c;
+    u32    u20;
+    u8     b24;
+    u8     b25;
+    u8     pad26[2];
+    u32    u28;
+    u32    u2c;
+    u32    u30;
+    u32    u34;
+    void Assign(const cBuildingData_s00ff_2060* src);  // 0x00ff11c0
+};
+struct VectorEC_s00ff_2060 {
+    void* mBegin;
+    void* mEnd;
+    void* mCap;
+    void EraseBld(void* first, void* last);      // 0x00f28dd0
+    void Resize(u32 n);                          // 0x00ff1530
+    void InsertBld(void* pos, const void* val);  // 0x00ff1650
+};
+struct cVarListSerializer_s00ff_2060 {
+    u32  mStorage[0xa14 / 4];
+    void Ctor(void* pObject, void* pVarList, u32 nSignature);  // 0x00692f90
+    char Serialize(void* pStream);                              // 0x00693e10
+};
+struct SerObj_s00ff_2060 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14();
+    virtual void* Channel();                        // +0x18
+};
+struct SerHost_s00ff_2060 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18();
+    virtual void  Close();                          // +0x1c
+    virtual SerObj_s00ff_2060* Stream();            // +0x20
+};
+
+void __cdecl FUN_00ff2060(SerHost_s00ff_2060* host, VectorEC_s00ff_2060* vec)
+{
+    vec->EraseBld(vec->mBegin, vec->mEnd);
+
+    u32 count = 0;
+    SerObj_s00ff_2060* s = host->Stream();
+    void* stream = s->Channel();
+    FUN_0093a780(stream, &count, 1, 0);
+    vec->Resize(count);
+
+    u32 i = 0;
+    while (i < count) {
+        cBuildingData_s00ff_2060 buf;
+        buf.mPos.x = *(float*)&g_16dad08;
+        buf.mPos.y = *(float*)&g_16dad0c;
+        buf.mPos.z = *(float*)&g_16dad10;
+        buf.mOri.x = g_15b4e38;
+        buf.mOri.y = g_15b4e3c;
+        buf.mOri.z = g_15b4e40;
+        buf.mOri.w = g_15b4e44;
+        buf.f1c = 0.0f;
+        buf.u20 = 0;
+        buf.b24 = 0;
+        buf.b25 = 0;
+        buf.u28 = 0;
+        buf.u2c = 0;
+        buf.u30 = 0;
+        buf.u34 = 0;
+
+        cVarListSerializer_s00ff_2060 ser;
+        ser.Ctor(&buf, (void*)g_15b5018, 0x1a80d26);
+        ser.Serialize(host);
+
+        cBuildingData_s00ff_2060* pos = (cBuildingData_s00ff_2060*)vec->mEnd;
+        if ((char*)pos < (char*)vec->mCap) {
+            vec->mEnd = (char*)pos + 0x38;
+            if (pos != 0) {
+                pos->Assign(&buf);
+            }
+        } else {
+            vec->InsertBld(pos, &buf);
+        }
+        ++i;
+    }
+
+    host->Close();
 }
 
 // @ 0x00ff21d0

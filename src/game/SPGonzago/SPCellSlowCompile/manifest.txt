@@ -11,6 +11,7 @@
 ../src/game/SPGonzago/SPCellSlowCompile.cpp  ?FUN_00e82cd0@SP@@YAEXZ  00e82cd0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCellSlowCompile.cpp  ?FUN_00e82d10@SP@@YAXI@Z  00e82d10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCellSlowCompile.cpp  ?FUN_00e82d30@SP@@YAXXZ  00e82d30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCellSlowCompile.cpp  _FUN_00e82d40  00e82d40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCellSlowCompile.cpp  ?FUN_00e84470@@YAXXZ  00e84470  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCellSlowCompile.cpp  ?Nuke@NukeTree@@QAEXPAUNukeNode@@@Z  00e84940  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCellSlowCompile.cpp  ?FUN_00e82cf0@SP@@YAXIII@Z  00e82cf0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

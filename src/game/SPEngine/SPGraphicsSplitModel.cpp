@@ -223,7 +223,6 @@ struct Tc {
 };
 
 void  FUN_0079a800(int a, int b, int c, int d, int e);
-void  FUN_0079a8f0(int a, int b, int c);
 extern "C" void  FUN_0079aaa0(int a, int b, int c) throw(...);
 int   FUN_0079ab00(int a, int b, int c);
 void  FUN_0079ab40(int a, int b, int c);
@@ -340,7 +339,7 @@ struct RangeInfo {
 void BuildObj(int count, unsigned short w, void* dst);                      // 0x00720190
 struct HandleRaw {
 };
-void BlendCopy(int a, int b, float f, int v1, int v2, void* out);           // 0x00799e70
+// 0x00799e70 is defined below as FUN_00799e70 (the blend dispatcher).
 
 struct PairElem { int a, b, c; float f; };  // 16 bytes
 
@@ -970,6 +969,47 @@ int* FUN_007992e0(int* first, int* last, int* dst)
     return dst;
 }
 
+extern float gSplitDefaultX;        // 0x01634510
+extern float gSplitDefaultY;        // 0x01634514
+extern float gSplitDefaultZ;        // 0x01634518
+extern float gSplitIdentityMatrix[9];  // 0x01634650
+struct Mat3_s007993a0 { void Assign(const void* src); };  // 0x0041cb40
+
+struct SplitInstance_s007993a0 {
+    uint8_t  mFlags;        // +0x00
+    uint8_t  mPad01[3];     // +0x01
+    uint16_t mWord04;       // +0x04
+    uint16_t mWord06;       // +0x06
+    float    mX08, mX0c, mX10, mX14;  // +0x08 .. +0x14
+    char     mMat18[0x24];  // +0x18
+    uint16_t mWord3c;       // +0x3c
+    uint16_t mWord3e;       // +0x3e
+    float    mX40, mX44, mX48, mX4c;  // +0x40 .. +0x4c
+    char     mMat50[0x24];  // +0x50
+};
+
+// @ 0x007993a0
+int* __fastcall SP_cSplitInstance_ctor(int* this_)
+{
+    SplitInstance_s007993a0* p = (SplitInstance_s007993a0*)this_;
+    p->mFlags = 0;
+    p->mWord06 = 0;
+    p->mWord04 = 0;
+    p->mX08 = gSplitDefaultX;
+    p->mX0c = gSplitDefaultY;
+    p->mX10 = gSplitDefaultZ;
+    p->mX14 = 1.0f;
+    ((Mat3_s007993a0*)p->mMat18)->Assign(&gSplitIdentityMatrix);
+    p->mWord3c = 0;
+    p->mWord3e = 0;
+    p->mX40 = gSplitDefaultX;
+    p->mX44 = gSplitDefaultY;
+    p->mX48 = gSplitDefaultZ;
+    p->mX4c = 1.0f;
+    ((Mat3_s007993a0*)p->mMat50)->Assign(&gSplitIdentityMatrix);
+    return this_;
+}
+
 // @ 0x007994d0
 void FUN_007994d0(int mode, float weight, const Vec2* srcA, const Vec2* srcB, Vec2* dst)
 {
@@ -1047,6 +1087,127 @@ static inline uint16_t* CopyU16_79b360(const uint16_t* first, const uint16_t* la
 {
     return (uint16_t*)memcpy(dest, first, (size_t)((const char*)last - (const char*)first)) + (last - first);
 }
+// The linker folds several identical dispatch cases onto 0x00799050 / 0x00799090. Retail keeps a
+// separate case body for each, so cl only emits them when the callees are different symbols.
+extern void SplitApply8(int, float, void*, void*, void*);    // 0x00799050 (ICF)
+extern void SplitApply10(int, float, void*, void*, void*);   // 0x00799050 (ICF)
+extern void SplitApply11(int, float, void*, void*, void*);   // 0x00799050 (ICF)
+extern void SplitApply12(int, float, void*, void*, void*);   // 0x00799090 (ICF)
+
+// @ 0x00799e70
+void FUN_00799e70(int param_1, int param_2, float param_3, void* param_4, void* param_5, void* param_6)
+{
+    switch (param_2) {
+    case 1:  FUN_00798e40(g_streamTable[param_1], param_3, (float*)param_4, (float*)param_5, (float*)param_6); return;
+    case 2:  FUN_007994d0(g_streamTable[param_1], param_3, (Vec2*)param_4, (Vec2*)param_5, (Vec2*)param_6); return;
+    case 3:  FUN_00799110(g_streamTable[param_1], param_3, (const cSPVector3*)param_4, (const cSPVector3*)param_5, (cSPVector3*)param_6); return;
+    case 4:  FUN_00799640(g_streamTable[param_1], param_3, (const Vector4*)param_4, (const Vector4*)param_5, (Vector4*)param_6); return;
+    case 5:  FUN_00798ed0(g_streamTable[param_1], param_3, (unsigned*)param_4, (unsigned*)param_5, (unsigned*)param_6); return;
+    case 6:  FUN_00798fb0(g_streamTable[param_1], param_3, (int*)param_4, (int*)param_5, (int*)param_6); return;
+    case 7:  FUN_00799050(g_streamTable[param_1], param_3, (int*)param_4, (int*)param_5, (int*)param_6); return;
+    case 8:  SplitApply8(g_streamTable[param_1], param_3, param_4, param_5, param_6); return;
+    case 9:  FUN_00799090(g_streamTable[param_1], param_3, (int*)param_4, (int*)param_5, (int*)param_6); return;
+    case 10: SplitApply10(g_streamTable[param_1], param_3, param_4, param_5, param_6); return;
+    case 11: SplitApply11(g_streamTable[param_1], param_3, param_4, param_5, param_6); return;
+    case 12: SplitApply12(g_streamTable[param_1], param_3, param_4, param_5, param_6); return;
+    }
+}
+
+// @ 0x0079a800  (eastl::vector<Pair8> copy-assign of each inner vector, inline element copy)
+void FUN_0079a800(int a, int b, int c, int d, int e)
+{
+    int* param_1 = (int*)a;
+    int* param_2 = (int*)b;
+    int* param_3 = (int*)c;
+    int param_4 = d;
+    (void)e;
+    *param_1 = param_4;
+    for (; param_2 != param_3; param_2 = param_2 + 5) {
+        int* piVar1 = (int*)*param_1;
+        if (piVar1 != 0) {
+            int iVar4 = (param_2[1] - *param_2) >> 3;
+            int* puVar2;
+            if (iVar4 == 0) puVar2 = 0;
+            else puVar2 = (int*)operator_new(iVar4 * 8, "Graphics", 0, 0, kEastlAllocFile, 0xd1);
+            *piVar1 = (int)puVar2;
+            piVar1[1] = (int)puVar2;
+            piVar1[2] = (int)puVar2 + iVar4 * 8;
+            int iVar3 = *param_2;
+            while (iVar3 != param_2[1]) {
+                if (puVar2 != 0) {
+                    *puVar2 = *(int*)iVar3;
+                    puVar2[1] = *(int*)(iVar3 + 4);
+                }
+                puVar2 = puVar2 + 2;
+                iVar3 += 8;
+            }
+            piVar1[1] = (int)puVar2;
+        }
+        *param_1 = *param_1 + 0x14;
+    }
+}
+
+// eastl::vector<Pair8_a8f0> (0x14 bytes: begin, end, capacity, allocator) and its copy
+// constructor with the element copy expanded inline.
+extern int FUN_00f473a0(...);  // 0x00f473a0
+static const char* const ALLOC_PATH_s0079a8f0 =
+    "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h";
+struct Pair8_a8f0 { int mA, mB; };
+struct PairIter_a8f0 {
+    Pair8_a8f0* mpNode;
+    PairIter_a8f0() : mpNode(0) {}
+    explicit PairIter_a8f0(Pair8_a8f0* const& x) : mpNode(x) {}
+    Pair8_a8f0& operator*() const { return *mpNode; }
+    PairIter_a8f0& operator++() { ++mpNode; return *this; }
+    Pair8_a8f0* base() const { return mpNode; }
+};
+inline bool operator!=(const PairIter_a8f0& a, const PairIter_a8f0& b) { return a.mpNode != b.mpNode; }
+struct false_type_a8f0 {};
+inline PairIter_a8f0 UninitializedCopyImpl_a8f0(PairIter_a8f0 first, PairIter_a8f0 last, PairIter_a8f0 dest, false_type_a8f0)
+{
+    PairIter_a8f0 currentDest(dest);
+    for (; first != last; ++first, ++currentDest)
+        ::new((void*)&*currentDest) Pair8_a8f0(*first);
+    return currentDest;
+}
+__forceinline Pair8_a8f0* UninitializedCopyPtr_a8f0(Pair8_a8f0* first, Pair8_a8f0* last, Pair8_a8f0* dest)
+{
+    false_type_a8f0 tag;
+    const PairIter_a8f0 i(UninitializedCopyImpl_a8f0(PairIter_a8f0(first), PairIter_a8f0(last), PairIter_a8f0(dest), tag));
+    return i.base();
+}
+struct VecBase_a8f0 {
+    Pair8_a8f0* mpBegin;
+    Pair8_a8f0* mpEnd;
+    Pair8_a8f0* mpCapacity;
+    int mAllocator[2];
+    __forceinline VecBase_a8f0(unsigned n)
+    {
+        mpBegin = n ? (Pair8_a8f0*)FUN_00f473a0(n * 8, "Graphics", 0, 0, ALLOC_PATH_s0079a8f0, 0xd1) : 0;
+        mpEnd = mpBegin;
+        mpCapacity = mpBegin + n;
+    }
+};
+struct Vec_a8f0 : VecBase_a8f0 {
+    __forceinline Vec_a8f0(const Vec_a8f0& x) : VecBase_a8f0((unsigned)(x.mpEnd - x.mpBegin))
+    {
+        mpEnd = UninitializedCopyPtr_a8f0(x.mpBegin, x.mpEnd, mpBegin);
+    }
+};
+struct VecIter_a8f0 {
+    Vec_a8f0* mpNode;
+    Vec_a8f0& operator*() const { return *mpNode; }
+    VecIter_a8f0& operator++() { ++mpNode; return *this; }
+};
+
+// @ 0x0079a8f0  (eastl::uninitialized_fill_n of vector copies)
+void FUN_0079a8f0(VecIter_a8f0 first, unsigned n, const Vec_a8f0& value)
+{
+    VecIter_a8f0 currentDest(first);
+    for (; n > 0; --n, ++currentDest)
+        ::new((void*)&*currentDest) Vec_a8f0(value);
+}
+
 // @ 0x0079b360
 UShortVec& UShortVec::CopyFrom(const UShortVec& other)
 {
@@ -1066,6 +1227,44 @@ UShortVec& UShortVec::CopyFrom(const UShortVec& other)
         mpEnd = mpBegin + n;
     }
     return *this;
+}
+
+extern "C" void FUN_00799e00(RefElem* first, RefElem* last, RefElem* dstEnd);  // 0x00799e00
+extern "C" void FUN_008def80(RefElem* first, RefElem* last, RefElem* dst);    // 0x008def80
+
+// @ 0x0079f4e0
+void RefVec::DoInsertValue(RefElem* pos, const RefElem& val)
+{
+    if (mpEnd != mpCap) {
+        const RefElem* pv = &val;
+        if (pv >= pos && pv < mpEnd)
+            pv++;
+        RefElem* e = mpEnd;
+        if (e)
+            e->CopyFrom(e[-1]);
+        FUN_00799e00(pos, mpEnd - 1, mpEnd);
+        pos->Assign(*pv);
+        mpEnd++;
+        return;
+    }
+    uint size = (uint)(mpEnd - mpBegin);
+    const uint newCap = (size ? (2 * size) : 1);
+    RefElem* mem = 0;
+    if (newCap)
+        mem = (RefElem*)operator_new(newCap * 8, "Graphics", 0, 0, kEastlAllocFile, 0xd1);
+    RefElem* b = mpBegin;
+    RefElem* ne = (RefElem*)FUN_007992e0((int*)b, (int*)pos, (int*)mem);
+    FUN_008def80(b, pos, mem);
+    if (ne)
+        ne->CopyFrom(val);
+    RefElem* e = mpEnd;
+    RefElem* ne2 = (RefElem*)FUN_007992e0((int*)pos, (int*)e, (int*)(ne + 1));
+    FUN_008def80(pos, e, ne + 1);
+    if (mpBegin && ((int*)mpBegin)[-1])
+        operator delete[](mpBegin);
+    mpBegin = mem;
+    mpEnd = ne2;
+    mpCap = mem + newCap;
 }
 
 // @ 0x0079f640
@@ -1156,7 +1355,8 @@ void Tc::m_0079fa70(int pos, int n, int value)
         int pre = (int)(p - begin);
         FUN_0799dc0((int)begin, (int)p, (int)nb);
         Elem14* dst = nb + pre;
-        FUN_0079a8f0(n, value, (int)p);
+        VecIter_a8f0 it0; it0.mpNode = (Vec_a8f0*)p;
+        FUN_0079a8f0(it0, (unsigned)n, *(const Vec_a8f0*)value);
         FUN_0799dc0((int)p, (int)end, (int)(dst + n));
         if (spNeedsDelete(begin)) operator delete[](begin);
         v->mpBegin = nb;
@@ -1174,7 +1374,8 @@ void Tc::m_0079fa70(int pos, int n, int value)
             FUN_0079ab40((int)p, (int)hole, (int)end);
             FUN_0079b190((int)p, (int)(p + num), (int)&tmp);
         } else {
-            FUN_0079a8f0((int)end, (int)(num - tail), (int)&tmp);
+            VecIter_a8f0 it1; it1.mpNode = (Vec_a8f0*)end;
+            FUN_0079a8f0(it1, num - tail, *(const Vec_a8f0*)&tmp);
             v->mpEnd = end + (num - tail);
             FUN_0079a800((int)&p, (int)p, (int)end, (int)v->mpEnd, (int)p);
             v->mpEnd = v->mpEnd + tail;
@@ -1500,8 +1701,8 @@ ModelDst* GeomBuilder::Build(ModelSrc* src)
                 unsigned v1 = *(unsigned*)(sd->data + sd->stride * p->b) & g_sizeMask[sd->maskIdx];
                 if (p->f != 0.0f) {
                     unsigned v2 = *(unsigned*)(sd->data + sd->stride * p->c) & g_sizeMask[sd->maskIdx];
-                    BlendCopy(d->k0, d->k2, p->f, (int)(v1 * e->stride + e->base),
-                              (int)(v2 * e->stride + e->base), out);
+                    FUN_00799e70(d->k0, d->k2, p->f, (void*)(int)(v1 * e->stride + e->base),
+                                 (void*)(int)(v2 * e->stride + e->base), out);
                 } else {
                     MOVE(out, (void*)(v1 * e->stride + e->base), e->w);
                 }

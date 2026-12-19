@@ -5,6 +5,7 @@
 #include "game/types.h"
 #include "EA/Allocator/FixedAllocatorBase.h"
 #include <intrin.h>
+#include <stddef.h>
 
 // ---- stand-ins used by callers of 0x006ab760 (the fixed-string == wchar_t literal helper) ----
 namespace eastl {
@@ -45,4 +46,41 @@ bool __cdecl StrEq(const eastl::basic_string_s0063_ba50<wchar_t, eastl::allocato
 bool __cdecl StrEqual(const MemberStr16& self, const wchar_t* key)
 {
     return LanguageEquals(&self, key);
+}
+
+// ---- local stand-ins for the pair<const wstring, wstring> constructor at 0x0088c0d0 ----
+// The retail helper is the memmove thunk; keep the address name other TUs use for it.
+extern "C" void* __cdecl FUN_011e0744(void* dst, const void* src, size_t n); // 0x011e0744
+
+struct WText16_s0088c0d0 {
+    wchar_t* mpBegin;
+    wchar_t* mpEnd;
+    wchar_t* mpCapacity;
+    unsigned mAllocator;
+    void FUN_00429760(size_t n);   // 0x00429760 eastl::basic_string<wchar_t>::AllocateSelf
+    WText16_s0088c0d0(const WText16_s0088c0d0& o)
+    {
+        mpBegin = 0;
+        mpEnd = 0;
+        mpCapacity = 0;
+        size_t n = o.mpEnd - o.mpBegin;
+        const wchar_t* b = o.mpBegin;
+        FUN_00429760(n + 1);
+        wchar_t* d = mpBegin;
+        FUN_011e0744(d, b, n * 2);
+        mpEnd = d + n;
+        *mpEnd = 0;
+    }
+};
+
+struct WTextPair_s0088c0d0 {
+    WText16_s0088c0d0 first;
+    WText16_s0088c0d0 second;
+    WTextPair_s0088c0d0(const WText16_s0088c0d0& a, const WText16_s0088c0d0& b);
+};
+
+// @ 0x0088c0d0
+WTextPair_s0088c0d0::WTextPair_s0088c0d0(const WText16_s0088c0d0& a, const WText16_s0088c0d0& b)
+    : first(a), second(b)
+{
 }

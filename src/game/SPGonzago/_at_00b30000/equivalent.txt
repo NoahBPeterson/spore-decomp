@@ -1,3 +1,3 @@
 # source  symbol  va  flags   (proved equivalent, not byte-exact: tools/contrib/prove.py)
-../src/game/SPGonzago/_at_00b30000.cpp  ?GetQuaternion@cSpatialProxy@@QAEPAUQuaternion@@PAU2@@Z  00b3f300  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00b30000.cpp  ?GetQuaternion@cSpatialProxy@@QAEPAV?$QuaternionTemplate@M$0A@@fpu@math@rw@@PAV2345@@Z  00b3f300  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00b30000.cpp  ?ApplyLinearImpulse@cSpatialProxy@@QAEXPAM@Z  00b3dec0  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include

@@ -1,1 +1,3 @@
 # va  diff-bytes  reason
+0094cf60  375  LayoutCache::SetEntry-owner (FUN_0094cf60, 375 bytes; no symbol of similar size): complete implementation; equiv FAIL is a real EA::Thread::Mutex call inside the harness (import:Release
+0094d0e0  280  LayoutCache::Find (FUN_0094d0e0): complete implementation; equiv FAIL is inside the resolved EA::Thread::Mutex/MapStrFind external code (write-protect at 0x922270), not a source defect.

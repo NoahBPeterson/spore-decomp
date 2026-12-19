@@ -31,3 +31,15 @@
 ../src/game/SPGonzago/SPRelationshipSimulator.cpp  ?ClassifyIsHigh@cRelationshipManager_s00be_eb70@@QAE_NPAX0@Z  00bef620  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPRelationshipSimulator.cpp  ??$WriteTree@U?$Map@IU?$Object@U?$AlignedRecord@$07@ContainerWriter@@@ContainerWriter@@@ContainerWriter@@@ContainerWriter@@YA_NPAUWriter@0@PBDPBUTree@0@@Z  00d022e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPRelationshipSimulator.cpp  ??$WriteTree@U?$Map@IU?$TypedValue@U?$ValueType@M@ContainerWriter@@@ContainerWriter@@@ContainerWriter@@@ContainerWriter@@YA_NPAUWriter@0@PBDPBUTree@0@@Z  00d02570  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPRelationshipSimulator.cpp  _NormalizePair  00d009a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPRelationshipSimulator.cpp  ?FUN_00d00c00@@YA_NPAUcVarListSerializer_s00d0_0c00@@PAUcRBMap_s00d0_0c00@@@Z  00d00c00  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPRelationshipSimulator.cpp  ?FUN_00d00d00@@YAMPAX0@Z  00d00d00  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPRelationshipSimulator.cpp  ?RelationshipBetween@cRelationshipManager@@QAEMPAVcInterface@@0PAX@Z  00d00d60  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPRelationshipSimulator.cpp  ?find@RelTree@@QAEPAPAURBNode@@PAPAU2@PBI@Z  00d00f80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPRelationshipSimulator.cpp  _Fd011e0  00d011e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPRelationshipSimulator.cpp  ?A1ab0@RelBook@@QAEPAURelTree@@II@Z  00d01ab0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPRelationshipSimulator.cpp  ?A1b50@RelBook@@QAE_NII@Z  00d01b50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPRelationshipSimulator.cpp  ?A1b80@RelBook@@QAEMIII@Z  00d01b80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPRelationshipSimulator.cpp  ?ReadIdVector@@YA_NPAUISerializer_s00d0_3a40@@AAUtIdVector_s00d0_3a40@@@Z  00d03a40  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPRelationshipSimulator.cpp  @FUN_00d04670@16  00d04670  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPRelationshipSimulator.cpp  ?FUN_00d05730@@YIPAUcWorld@@PAXIPAUWorldTree@@II@Z  00d05730  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include

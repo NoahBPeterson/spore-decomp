@@ -1648,6 +1648,7 @@ namespace eastl {
 template class hash_map_s004e_01d0<uint32_t, PartLayout, hash_s004e_01d0<uint32_t>, fixed_hashtable_allocator>;
 }
 namespace eastl {
+// @ 0x004e0560
 template class hash_map_s004e_01d0<Key, SP::cSpeciesProfile_s004e_01d0*, EA::ResourceMan::KeyHash_s004e_01d0, allocator_s004e_01d0>;
 }
 namespace eastl {
@@ -2390,6 +2391,140 @@ public:
 }
 // ---- items of slice s004cf770 end
 
+// ---- items of slice s004cc190 begin (stand-ins for GetBlockAt; the real classes live in src/game/include)
+namespace skinpart_s004ccb70 {
+
+template <int N> struct Bits_s004ccb70 {
+    uint32_t mWord[(N + 31) / 32];
+    void set(uint32_t i, bool value) {
+        if (value)
+            mWord[i >> 5] |= (1u << (i % 32));
+        else
+            mWord[i >> 5] &= ~(1u << (i % 32));
+    }
+    bool test(uint32_t i) const { return (mWord[i >> 5] & (1u << (i % 32))) != 0; }
+};
+
+struct Vector3_s004ccb70 {
+    float x, y, z;
+    Vector3_s004ccb70() {}
+    Vector3_s004ccb70(const Vector3_s004ccb70& v) { x = v.x; y = v.y; z = v.z; }
+};
+Vector3_s004ccb70 operator-(const Vector3_s004ccb70& a, const Vector3_s004ccb70& b);  // 0x0041DB10
+Vector3_s004ccb70 normalized_safe(const Vector3_s004ccb70& v);                          // 0x00449C20
+float VectorLength(const Vector3_s004ccb70& v);                                          // 0x0040AE50
+
+struct Block_s004ccb70 {
+    char pad0[0xDC8];
+    Bits_s004ccb70<60> mFlags;                       // 0xDC8
+};
+Vector3_s004ccb70 GetBlockCenter(Block_s004ccb70* block);    // 0x004A5D10
+float GetBlockRadius(Block_s004ccb70* block);                // 0x004A5C40
+
+template <class T> struct Vec_s004ccb70 {
+    T* mpBegin;
+    T* mpEnd;
+    T* mpCapacity;
+    uint64_t mAllocator;                             // eastl::sp_vector_allocator
+    T* begin() const { return mpBegin; }
+    T* end() const { return mpEnd; }
+    uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
+    bool empty() const { return mpBegin == mpEnd; }
+    T& operator[](uint32_t i) { return mpBegin[i]; }
+};
+
+struct NodeWeight_s004ccb70 { uint32_t mNode; float mWeight; };
+struct AllocTag_s004ccb70 { AllocTag_s004ccb70() {} };
+struct NodeWeightAllocator_s004ccb70 {
+    NodeWeightAllocator_s004ccb70(const AllocTag_s004ccb70& tag);
+    uint32_t pad[2];
+};
+struct NodeWeightVector_s004ccb70 {
+    NodeWeight_s004ccb70* mpBegin;
+    NodeWeight_s004ccb70* mpEnd;
+    NodeWeight_s004ccb70* mpCapacity;
+    NodeWeightAllocator_s004ccb70 mAllocator;
+    NodeWeightVector_s004ccb70() : mpBegin(0), mpEnd(0), mpCapacity(0), mAllocator(AllocTag_s004ccb70()) {}
+    ~NodeWeightVector_s004ccb70();                   // 0x004CDDD0
+    bool empty() const;                              // 0x00526430
+    int size() const { return (int)(mpEnd - mpBegin); }
+};
+
+struct Surface_s004ccb70 {
+    virtual void AddRef();
+    virtual void Release();
+    virtual void GetNodeWeights(const Vector3_s004ccb70& pos, Vec_s004ccb70<NodeWeight_s004ccb70>* out);  // 0x004F9570
+};
+struct Mesh_s004ccb70 {};
+
+template <class T> struct AutoRef_s004ccb70 {
+    T* mpObject;
+    AutoRef_s004ccb70() : mpObject(0) {}
+    T* operator->() const { return mpObject; }
+    operator T*() const { return mpObject; }
+};
+
+struct SkinPart_s004ccb70 {
+    char pad0[0x20];
+    Vec_s004ccb70<unsigned char> mNodeBlockMap;                 // 0x20
+    AutoRef_s004ccb70<Mesh_s004ccb70> mMesh;                    // 0x34
+    AutoRef_s004ccb70<Surface_s004ccb70> mSurface;              // 0x38
+    char pad3C[0xC0 - 0x3C];                                    // 0x3C
+    Vec_s004ccb70<Block_s004ccb70*> mOrderedBlocks;             // 0xC0
+    Block_s004ccb70* GetBlockAt(Vector3_s004ccb70 pos);
+};
+
+}  // namespace skinpart_s004ccb70
+// ---- items of slice s004cc190 end
+
+namespace skinpart_s004ccb70 {
+// @ 0x004ccb70
+Block_s004ccb70* SkinPart_s004ccb70::GetBlockAt(Vector3_s004ccb70 pos)
+{
+    int nodeIndex = -1;
+    bool indirect = false;
+    if (mSurface && !mNodeBlockMap.empty() && !mOrderedBlocks.empty()) {
+        NodeWeightVector_s004ccb70 weights;
+        mSurface->GetNodeWeights(pos, (Vec_s004ccb70<NodeWeight_s004ccb70>*)&weights);
+        if (!weights.empty()) {
+            float bestWeight = 0.0f;
+            int idx = 0;
+            int num = weights.size();
+            for (; idx < num; idx++) {
+                uint32_t id = weights.mpBegin[idx].mNode;
+                float weight = weights.mpBegin[idx].mWeight;
+                if (weight > bestWeight) {
+                    nodeIndex = id & 0x7FFFFFFF;
+                    indirect = (id & 0x80000000) != 0;
+                    bestWeight = weight;
+                }
+            }
+        }
+    }
+    if (nodeIndex == -1) {
+        float minDistance = 3.402823466e+38F;
+        Block_s004ccb70* pBest = 0;
+        Block_s004ccb70** it = mOrderedBlocks.begin();
+        Block_s004ccb70** last = mOrderedBlocks.end();
+        for (; it != last; ++it) {
+            Block_s004ccb70* block = *it;
+            if (block->mFlags.test(10) && block->mFlags.test(7)) {
+                Vector3_s004ccb70 center = GetBlockCenter(block);
+                float radius = GetBlockRadius(block);
+                Vector3_s004ccb70 diff = Vector3_s004ccb70(center - pos);
+                float distance = VectorLength(diff) - radius;
+                if (distance < minDistance) {
+                    pBest = block;
+                    minDistance = distance;
+                }
+            }
+        }
+        return pBest;
+    }
+    return indirect ? mOrderedBlocks[mNodeBlockMap[nodeIndex]] : mOrderedBlocks[nodeIndex];
+}
+}  // namespace skinpart_s004ccb70
+
 // @ 0x004cd240
 namespace eastl {
 MappedPair& hash_map_s004c_d1b0::operator[](const uint32_t& key)
@@ -3024,7 +3159,7 @@ void VecE8::DoInsertValuesE8(Elem8* position, unsigned int n, Elem8 const& value
 }
 
 #pragma function(memcpy)   // the slice calls memcpy out of line here; the file-wide intrinsic would inline the 12-byte copy
-// 0x004cf2c0: not byte-exact; the byte-exact version is the lifted one in match/slices/s004cf2c0/s004cf2c0.cpp
+// 0x004cf2c0: hand-written reconstruction (not byte-exact); the byte-exact lifted version is below
 void VecE34::DoInsertValuesE34(Elem34_s004c_e310* position, unsigned int n, Elem34_s004c_e310 const& value)
 {
     if (((unsigned int)(mpCapacity - mpEnd)) < n) {
@@ -3091,6 +3226,162 @@ void VecE34::DoInsertValuesE34(Elem34_s004c_e310* position, unsigned int n, Elem
     (void)E34_dtorA;
 }
 #pragma intrinsic(memcpy)
+
+// ---- items of slice s004cf2c0 begin (byte-exact lifted body; callee call shapes kept as in the lift)
+struct C_004098a0 { void FUN_004098a0(unsigned int); };
+struct C_0041d140 { void FUN_0041d140(unsigned int); };
+extern "C" int __cdecl FUN_0042dee0(...);
+struct C_004c0b80 { int FUN_004c0b80(); };
+struct C_004d08c0 { void FUN_004d08c0(unsigned int); };
+extern "C" void __cdecl FUN_004d0a00(...);
+extern "C" int __cdecl FUN_004d0a40(...);
+extern "C" void __cdecl FUN_004d0c90(...);
+extern "C" void __cdecl FUN_004d0d40(...);
+struct C_004d1030 { void FUN_004d1030(unsigned int); };
+extern "C" int __cdecl FUN_004d10b0(...);
+extern "C" void __cdecl FUN_004d1130(...);
+extern "C" void __cdecl FUN_00f47380(...);
+struct S3 { int m0; int m1; int m2; };
+struct D_004cf2c0 { void FUN_004cf2c0(int a4, int a8, int a12); };
+// ---- items of slice s004cf2c0 end
+
+// @ 0x004cf2c0
+void D_004cf2c0::FUN_004cf2c0(int a4, int a8, int a12)
+{
+    int v_l8;
+    unsigned char v_l90_a;
+    char dead_0_a;
+    int v_l88_12;
+    int v_l84;
+    int v_l80_20;
+    int v_l76_107;
+    int v_l72_l;
+    int v_l68_i;
+    int v_l64_z;
+    int v_l60_f[3];
+    int v_l48[10];
+    unsigned char v_l117;
+    int v_l116_13;
+    int v_l112_d;
+    int v_l108_14;
+    int v_l104_a;
+    int v_l100_34;
+    int v_l96;
+    int v_l292;
+    int v_l288;
+    unsigned char v_l282_c;
+    char dead_7_d;
+    int dead_6_15[8];
+    int v_l248_35;
+    int dead_5_22[3];
+    int v_l232_10;
+    int v_l228;
+    int dead_4_10;
+    int dead_3_16[15];
+    int v_l160_38;
+    int v_l156_31;
+    unsigned char v_l150;
+    char dead_2_b;
+    int v_l148_47;
+    int dead_1_b[4];
+    int v_l128_22;
+    int v_l124_c;
+    unsigned char v_l119_c;
+    unsigned char v_l118;
+    char dead_10_j;
+    char dead_9;
+    char dead_8_a;
+    unsigned char v_l297_24;
+    int v_l296;
+    char dead_13_b;
+    char dead_12_h;
+    unsigned char v_l305_15;
+    int dead_11;
+    int dead_15_i[5];
+    char dead_14;
+    int v_l348_17;
+    int v_l344_11;
+    int v_l340_24;
+    int v_l336_d;
+    int v_l332;
+    if ((unsigned int)a8 <= (unsigned int)(int)((int)((int)*(int*)((char*)(int)this + 8) - (int)*(int*)((char*)(int)this + 4)) / 52)) {
+        if ((unsigned int)a8 > (unsigned int)0) {
+            ((C_004098a0*)(int)&v_l60_f)->FUN_004098a0((unsigned int)a12);
+            ((C_004d08c0*)(int)&v_l48)->FUN_004d08c0((unsigned int)(a12 + 12));
+            v_l64_z = (int)(int)((int)((int)*(int*)((char*)(int)this + 4) - a4) / 52);
+            v_l8 = (int)(int)*(int*)((char*)(int)this + 4);
+            if ((unsigned int)a8 < (unsigned int)v_l64_z) {
+                v_l116_13 = (int)(int)*(int*)((char*)(int)this + 4);
+                v_l112_d = (int)(int)*(int*)((char*)(int)this + 4);
+                v_l108_14 = (int)(int)((int)*(int*)((char*)(int)this + 4) - a8 * 52);
+                v_l96 = v_l116_13;
+                v_l100_34 = v_l112_d;
+                v_l104_a = v_l108_14;
+                FUN_004d0c90((unsigned int)(int)&v_l88_12, (unsigned int)v_l104_a, (unsigned int)v_l100_34, (unsigned int)v_l96, (unsigned int)(int)v_l90_a);
+                *(int*)((char*)(int)this + 4) = (int)(int)(a8 * 52 + (int)*(int*)((char*)(int)this + 4));
+                v_l118 = (unsigned char)0;
+                v_l117 = (unsigned char)0;
+                v_l119_c = (unsigned char)0;
+                v_l128_22 = v_l8;
+                v_l124_c = v_l8 - a8 * 52;
+                while (v_l124_c != a4) {
+                    v_l124_c = v_l124_c - 52;
+                    v_l128_22 = v_l128_22 - 52;
+                    *(S3*)v_l128_22 = *(S3*)v_l124_c;
+                    ((C_0041d140*)(v_l128_22 + 12))->FUN_0041d140((unsigned int)(v_l124_c + 12));
+                }
+                v_l148_47 = a4;
+                for (; v_l148_47 != a8 * 52 + a4; v_l148_47 = v_l148_47 + 52) {
+                    ((C_004d1030*)v_l148_47)->FUN_004d1030((unsigned int)(int)&v_l60_f);
+                }
+            } else {
+                v_l160_38 = (int)(int)*(int*)((char*)(int)this + 4);
+                v_l156_31 = v_l160_38;
+                FUN_004d0d40((unsigned int)v_l156_31, (unsigned int)(a8 - v_l64_z), (unsigned int)(int)&v_l60_f, (unsigned int)(int)v_l150);
+                *(int*)((char*)(int)this + 4) = (int)(int)((a8 - v_l64_z) * 52 + (int)*(int*)((char*)(int)this + 4));
+                FUN_004d0a00((unsigned int)a4, (unsigned int)v_l8, (unsigned int)(int)*(int*)((char*)(int)this + 4));
+                *(int*)((char*)(int)this + 4) = (int)(int)(v_l64_z * 52 + (int)*(int*)((char*)(int)this + 4));
+                v_l228 = a4;
+                for (; v_l228 != v_l8; v_l228 = v_l228 + 52) {
+                    ((C_004d1030*)v_l228)->FUN_004d1030((unsigned int)(int)&v_l60_f);
+                }
+            }
+            v_l248_35 = (int)&v_l48;
+            v_l232_10 = (int)(int)*(int*)(char*)v_l248_35;
+            for (; (unsigned int)v_l232_10 < (unsigned int)*(int*)((char*)v_l248_35 + 4); v_l232_10 = v_l232_10 + 4) {
+            }
+            ((C_004c0b80*)v_l248_35)->FUN_004c0b80();
+        }
+    } else {
+        v_l76_107 = (int)(int)((int)(int)((int)*(int*)((char*)(int)this + 4) - (int)*(int*)(char*)(int)this) / 52);
+        v_l84 = (int)(int)((unsigned int)v_l76_107 > (unsigned int)0 ? v_l76_107 << 1 : 1);
+        v_l68_i = (int)(int)((unsigned int)v_l84 > (unsigned int)(v_l76_107 + a8) ? v_l84 : v_l76_107 + a8);
+        v_l80_20 = (int)(int)(v_l68_i != 0 ? (int)(int)FUN_0042dee0((unsigned int)((int)this + 12), (unsigned int)(v_l68_i * 52), (unsigned int)4, (unsigned int)0) : 0);
+        v_l72_l = (int)(int)FUN_004d0a40((unsigned int)(int)*(int*)(char*)(int)this, (unsigned int)a4, (unsigned int)v_l80_20);
+        v_l292 = v_l72_l;
+        v_l288 = v_l292;
+        FUN_004d0d40((unsigned int)v_l288, (unsigned int)a8, (unsigned int)a12, (unsigned int)(int)v_l282_c);
+        v_l336_d = a8 * 52 + v_l72_l;
+        v_l332 = (int)(int)*(int*)((char*)(int)this + 4);
+        v_l297_24 = (unsigned char)0;
+        v_l296 = (int)(int)FUN_004d10b0((unsigned int)a4, (unsigned int)v_l332, (unsigned int)v_l336_d);
+        v_l305_15 = (unsigned char)0;
+        FUN_004d1130((unsigned int)a4, (unsigned int)v_l332, (unsigned int)v_l336_d);
+        v_l72_l = v_l296;
+        v_l348_17 = (int)(int)((int)((int)*(int*)((char*)(int)this + 8) - (int)*(int*)(char*)(int)this) / 52);
+        v_l344_11 = (int)(int)*(int*)(char*)(int)this;
+        if (v_l344_11 != 0) {
+            if ((int)*(int*)((char*)v_l344_11 - 4) != 0) {
+                v_l340_24 = v_l344_11;
+                FUN_00f47380((unsigned int)v_l340_24);
+            }
+        }
+        *(int*)(char*)(int)this = v_l80_20;
+        *(int*)((char*)(int)this + 4) = v_l72_l;
+        *(int*)((char*)(int)this + 8) = v_l68_i * 52 + v_l80_20;
+    }
+    return;
+}
 
 // 0x004cf770: not byte-exact; the byte-exact version is the lifted one in match/slices/s004cf770/s004cf770_lifted.cpp
 namespace eastl {

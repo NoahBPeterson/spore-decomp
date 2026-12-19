@@ -19,6 +19,8 @@
 ../src/game/SPAudio/SPAudioSystem.cpp  ?OnEventModifier@cAudioSystem@Audio@SP@@QAE_NPAX@Z  00a42aa0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/SPAudioSystem.cpp  ?RegisterHandler@cAudioSystem@Audio@SP@@QAE_NIPAX@Z  00a42c10  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/SPAudioSystem.cpp  ?UnregisterHandler@cAudioSystem@Audio@SP@@QAE_NI@Z  00a42c30  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/SPAudioSystem.cpp  ?Erase@EastlHashTable@SP@@QAEXI@Z  00a42e90  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/SPAudioSystem.cpp  ?SetProperty@cSystemTuning@SP@@QAEXIM@Z  00a43830  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/SPAudioSystem.cpp  ?ReadTuningValues@cAudioSystem@Audio@SP@@QAE_NPBVKey@ResourceMan@EA@@@Z  00a43a50  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/SPAudioSystem.cpp  ?SetListener@EapdSystemData@@QAEXPBUEapdGroupParam@@@Z  00a44230  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/SPAudioSystem.cpp  ?UnregisterCurve@cAudioSystem@Audio@SP@@QAEXH@Z  00a44f70  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

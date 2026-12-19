@@ -1,5 +1,6 @@
 # source  symbol  va  flags
 ../src/game/UTFSpore_Win32/instantiate.cpp  ?DoInsertValue@SpUIntVector@@QAEXPAIABI@Z  004558a0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/instantiate.cpp  ?DestroyVectors@@YIXPAUtexture_chart@cMesh@nSPSkinner@@@Z  00507b30  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/instantiate.cpp  ??0SkinnerMesh@@QAE@ABU0@@Z  00507c70  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/instantiate.cpp  ?DiscoverCharts@SkinnerMesh@@QAEXXZ  0050a0a0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/instantiate.cpp  ?push_back@ChartRowVector@@QAEXABUChartRow@@@Z  0050e410  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -15,6 +16,7 @@
 ../src/game/UTFSpore_Win32/instantiate.cpp  ?DoInsertValue@?$AlignedPairVector@UE8@@$03@@QAEXPAUE8@@ABU2@@Z  00476000  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/instantiate.cpp  ?DoInsertValue@?$FixedPairVector@UP8@@@@QAEXPAUP8@@ABU2@@Z  00478390  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/instantiate.cpp  ??4PairVector@@QAEAAU0@ABU0@@Z  0050d750  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/instantiate.cpp  ??4TripleVector@@QAEAAU0@ABU0@@Z  0050dea0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/instantiate.cpp  ?AppendMesh@SkinnerMesh@@QAEXABU1@@Z  0050c6c0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/instantiate.cpp  ?PackAndRescaleCharts@SkinnerMesh@@QAEXM@Z  0050aac0  /Od /Ob1 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/instantiate.cpp  ?SortCmp@@YAXPAH0E@Z  0050ebe0  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include

@@ -482,6 +482,19 @@ bool cUIHints::All(HintConditionVector* v) {
   return true;
 }
 
+// @ 0x0067af70
+bool cUIHints::TestNoConditions(const HintConditionVector& conditions) {
+  unsigned int count = conditions.mpEnd - conditions.mpBegin;
+  for (unsigned int i = 0; i < count; ++i) {
+    unsigned int processorCount = mCondEnd - mCondBegin;
+    unsigned int condition = conditions.mpBegin[i];
+    if (processorCount > 0) {
+      if (mCondEnd[-1]->Evaluate(condition)) return false;
+    }
+  }
+  return true;
+}
+
 // @ 0x0067afd0
 bool cUIHints::CheckConditions(cHint* pHint) {
   if (TestAllConditions(pHint->mPresentList) &&

@@ -1,5 +1,6 @@
 # source  symbol  va  flags
 ../src/game/SPEditors/SPUIRegistration.cpp  ?ShowModal@cCancelConfirmationDialog@Pollen@SP@@QAEXPAVIModalWindowCallback_s0061_fbd0@UTFWin@EA@@@Z  00620020  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPUIRegistration.cpp  ?Show@cRegistrationDialog_s0061_fbd0@Pollen@SP@@QAEX_N@Z  00620050  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPUIRegistration.cpp  ?AutoSizeButtons@cRegistrationDialog_s0061_fbd0@Pollen@SP@@QAEXXZ  006200c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPUIRegistration.cpp  ?SetControlsEnabled@cRegistrationDialog_s0061_fbd0@Pollen@SP@@QAEX_N@Z  00620110  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPUIRegistration.cpp  ?SetButtonsEnabled@cRegistrationDialog_s0061_fbd0@Pollen@SP@@QAEX_N@Z  006201a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

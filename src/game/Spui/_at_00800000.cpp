@@ -1156,6 +1156,17 @@ ObjB* __fastcall ObjBCtor(ObjB* o)
     return oRef;
 }
 
+// @ 0x0080ba40
+VecRec* RecVec::AllocCopyRange(int count, const VecRec* first, const VecRec* last)
+{
+    VecRec* mem = count != 0
+        ? (VecRec*)operator new[]((unsigned int)count * 0x34, (const char*)0x13f6b3c, 0, 0,
+                                   (const char*)0x13ebb38, 0xd1)
+        : 0;
+    UninitCopyOut(&first, first, last, mem);
+    return mem;
+}
+
 // @ 0x0080baa0
 void RecVec::Insert(VecRec* pos, const VecRec* value)
 {

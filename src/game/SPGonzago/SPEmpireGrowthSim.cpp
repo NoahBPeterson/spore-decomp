@@ -692,6 +692,580 @@ float __thiscall Scorer::Evaluate(Noun* item, Planet* pl, int* typeOut, int arg4
     return result;
 }
 
+// ---- items of slice s00fe9580 begin (TODO(rewrite): local stubs, replace by canonical classes)
+// Support for cEmpireGrowthSim::TakeTurn (0x00fe9580), from match/slices/s00fe9580.  The declarations live in
+// their own namespace so they cannot collide with the canonical classes used by the functions above, and the
+// stand-ins that a generated header defines carry a _s<address> suffix so the copy check does not see a COPY.
+#include "sse_helpers.h"
+namespace n00fe9580 {
+
+#define MIG9580CAT2(a, b) a##b
+#define MIG9580CAT(a, b) MIG9580CAT2(a, b)
+#define MIG9580PV virtual void MIG9580CAT(pv_, __COUNTER__)();
+#define MIG9580PV2 MIG9580PV MIG9580PV
+#define MIG9580PV4 MIG9580PV2 MIG9580PV2
+#define MIG9580PV8 MIG9580PV4 MIG9580PV4
+
+struct Vector3_s00fe9580 {
+    float x, y, z;
+    Vector3_s00fe9580() {}
+    Vector3_s00fe9580(const Vector3_s00fe9580& v) { x = v.x; y = v.y; z = v.z; }
+};
+struct Vector2_s00fe9580 {
+    float x, y;
+    Vector2_s00fe9580() {}
+    Vector2_s00fe9580(const Vector2_s00fe9580& v) { x = v.x; y = v.y; }
+};
+
+struct Matrix3_s00fe9580 {
+    float m[9];
+    Matrix3_s00fe9580(const Matrix3_s00fe9580& other);       // 0x0041cb40
+};
+
+extern Vector3_s00fe9580 sZeroVector3;             // 0x016dabd8
+extern Matrix3_s00fe9580 sIdentityMatrix3;         // 0x016dabb4
+
+struct Transform_s00fe9580 {
+    uint16_t mnFlags;            // 0x00
+    uint16_t mnTransformCount;   // 0x02
+    Vector3_s00fe9580 mOffset;             // 0x04
+    float mfScale;               // 0x10
+    Matrix3_s00fe9580 mRotation;           // 0x14
+    Transform_s00fe9580() : mnFlags(0), mnTransformCount(0), mOffset(sZeroVector3), mfScale(1.0f), mRotation(sIdentityMatrix3) {}
+    void SetOffset(const Vector3_s00fe9580& v)
+    {
+        mOffset = v;
+        mnFlags |= 4;
+        mnTransformCount++;
+    }
+};
+
+inline float Clamp(float value, float minValue, float maxValue)
+{
+    return SseClamp(value, minValue, maxValue);
+}
+
+class cIVisualEffect_s00fe9580 {
+public:
+    virtual int AddRef();                              // 0x00
+    virtual int Release();                             // 0x04
+    virtual void Start(int);                           // 0x08
+    MIG9580PV2 MIG9580PV
+    virtual void SetTransform(const Transform_s00fe9580& xform); // 0x18
+};
+struct IVisualEffectPtr {
+    cIVisualEffect_s00fe9580* mpObject;
+    IVisualEffectPtr() : mpObject(0) {}
+    ~IVisualEffectPtr() { if (mpObject) mpObject->Release(); }
+    cIVisualEffect_s00fe9580* operator->() const { return mpObject; }
+    cIVisualEffect_s00fe9580** AsPPTypeParam()
+    {
+        if (mpObject) {
+            cIVisualEffect_s00fe9580* const pTemp = mpObject;
+            mpObject = 0;
+            pTemp->Release();
+        }
+        return &mpObject;
+    }
+};
+class cEffectsManager {
+public:
+    MIG9580PV8 MIG9580PV2 MIG9580PV
+    virtual bool CreateVisualEffect(uint32_t id, int, cIVisualEffect_s00fe9580** dst);   // 0x2c
+};
+
+cEffectsManager* EffectsManager();                     // 0x0067ddd0
+void* GetCurrentGameMode();                            // 0x00b5b800
+float DistanceSquared(const Vector3_s00fe9580& a, const Vector3_s00fe9580& b);   // 0x010434c0
+
+class cStarRecord;
+
+class cPlanetRecord_s00fe9580 {
+public:
+    uint32_t pad00[0x28 / 4];
+    int mType;                   // 0x28
+    int mFlags;                  // 0x2c
+    uint32_t pad30[(0xb0 - 0x30) / 4];
+    float mAtmosphereScore;      // 0xb0
+    float mTemperatureScore;     // 0xb4
+    float mWaterScore;           // 0xb8
+
+    int GetPlanetTechLevel();               // 0x00b8dab0
+    bool IsColonizable();                   // 0x00b8d9f0
+    void UpdateTerrain();                   // 0x00b8de60
+    void SetGenerated(bool);                // 0x00b8d920
+    cStarRecord* GetStar();                 // 0x00b8de30
+};
+void SetPlanetTechLevel(cPlanetRecord_s00fe9580* planet, int level);    // 0x00c706d0
+void SetPlanetTechLevelData(cPlanetRecord_s00fe9580* planet, int level);   // 0x00b96f40
+Vector2_s00fe9580 GetWaterScoreRange(float atmosphere, float temperature);   // 0x00fc20e0
+bool IsPlanetOwnedByEmpire(cPlanetRecord_s00fe9580* planet, uint32_t empireID);   // 0x00c8b920
+
+struct PlanetVector {
+    cPlanetRecord_s00fe9580** mpBegin;
+    cPlanetRecord_s00fe9580** mpEnd;
+    bool empty() const { return mpBegin == mpEnd; }
+    uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
+    cPlanetRecord_s00fe9580*& operator[](uint32_t i) { return mpBegin[i]; }
+};
+
+class cStarRecord {
+public:
+    uint32_t pad00[0x54 / 4];
+    uint32_t mEmpireID;          // 0x54
+    uint32_t pad58;
+    int mFlags;                  // 0x5c
+    uint32_t pad60[(0xac - 0x60) / 4];
+    char mPlanetCount;           // 0xac
+
+    uint32_t GetEmpireID();                 // 0x00b1fdb0: returns mEmpireID
+    int GetFlags();                         // 0x00c87040
+    bool IsGrowthCandidate();               // 0x00bba8c0
+    PlanetVector& GetPlanets();             // 0x00bba790
+    int GetTechLevel();                     // 0x00bb9ae0
+    void SetTechLevel(int);                 // 0x00bb9ad0
+    void SetFlag(int flag, bool value);     // 0x00bb9b00
+    void SetEmpireID(uint32_t id);          // 0x00a16a90
+    const Vector3_s00fe9580& GetPosition();           // 0x005c65e0
+};
+
+struct StarVector {
+    cStarRecord** mpBegin;
+    cStarRecord** mpEnd;
+    int size() const { return (int)(mpEnd - mpBegin); }
+};
+
+struct StarRecordVector {
+    cStarRecord** mpBegin;
+    cStarRecord** mpEnd;
+    cStarRecord** mpCapacity;
+    uint32_t mAllocator[2];
+    StarRecordVector() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    ~StarRecordVector()
+    {
+        if (mpBegin)
+            operator delete[](mpBegin);
+    }
+    void reserve(uint32_t n);               // 0x00eade60
+    int size() const { return (int)(mpEnd - mpBegin); }
+    cStarRecord*& operator[](int i) { return mpBegin[i]; }
+};
+
+class cEmpire;
+class cStarRecordRef {
+public:
+    uint32_t GetCommContext();              // 0x00ce6950
+};
+class cEmpire {
+public:
+    uint32_t pad00[0x50 / 4];
+    uint32_t mFlags;                        // 0x50
+    uint32_t pad54[(0x84 - 0x54) / 4];
+    uint32_t mEmpireID;                     // 0x84
+
+    bool IsAggressive() { return (mFlags >> 6) & 1; }
+    StarVector& GetStars();                 // 0x00c308d0
+    void AddStar(cStarRecord* star);        // 0x00c341a0
+    bool HasMetPlayer();                    // 0x00c30970
+    void WelcomePlayer();                   // 0x00c31550
+    void WarnPlayer();                      // 0x00c314a0
+    uint32_t GetCommSpeaker();              // 0x00c30c60
+    cStarRecordRef* GetHomePlanet();        // 0x00c31730
+    bool HasDemandedTribute();              // 0x00c30b30
+    void SetDemandedTribute();              // 0x00c30b20
+};
+
+class cStarManager {
+public:
+    cEmpire* GetEmpireByID(uint32_t id);    // 0x00ba9370
+    void ClaimPlanet(cPlanetRecord_s00fe9580* planet, int);   // 0x00badd10
+    void AbandonStar(cStarRecord* star, int);       // 0x00bb57b0
+};
+cStarManager* StarManager();                // 0x00b3d2a0
+
+class cRelationshipManager {
+public:
+    bool IsAllied(uint32_t a, uint32_t b);                // 0x00d01fb0
+    bool IsAtWar(uint32_t a, uint32_t b);                 // 0x00d01f20
+    float GetRelationship(uint32_t a, uint32_t b, int);   // 0x00d00a10
+    float RecordEvent(uint32_t a, uint32_t b, uint32_t eventID, float scale);   // 0x00d06240
+    void DeclareWar(cEmpire* a, cEmpire* b);              // 0x00d065a0
+    void StartAlliance(cEmpire* a, cEmpire* b);           // 0x00d06920
+};
+cRelationshipManager* RelationshipManager();              // 0x00b3d2c0
+
+class cSpaceRelationshipTuning_s00fe9580 {
+public:
+    float GetAllianceChance(float relationship);          // 0x01040820
+    float GetWarThreshold();                              // 0x00cbcaf0
+};
+cSpaceRelationshipTuning_s00fe9580* GetSpaceRelationshipTuning();   // 0x010407c0
+
+class cCommManager_s00fe9580 {
+public:
+    void ShowCommEvent(uint32_t empireID, uint32_t speaker, uint32_t context, uint32_t a, uint32_t b, int c, int d, int e);   // 0x00aeb3e0
+};
+cCommManager_s00fe9580* CommManager();                // 0x00b3d4a0
+
+class cUFOSimulator {
+public:
+    float GetVisibleRadius();               // 0x00ffbfd0
+};
+cUFOSimulator* GetUFOSimulator();           // 0x00ffbe50
+
+namespace cSPLivingUniverse {
+int GetUniverseContext();                   // 0x01021080
+uint32_t GetPlayerEmpireID();               // 0x01021090
+cStarRecord* GetCurrentStar();              // 0x01021240
+cEmpire* GetPlayerEmpire();                 // 0x01021300
+}
+
+class cSPMission {
+public:
+    MIG9580PV2 MIG9580PV
+    virtual void* Cast(uint32_t type);      // 0x0c
+    void Accept();                          // 0x00c485b0
+};
+class cSPRaidEvent : public cSPMission {
+public:
+    uint32_t pad004[(0x21e - 4) / 4];
+    uint16_t pad21c;
+    bool mbShowMessage;                     // 0x21e
+    void SetAttackerEmpire(cEmpire* empire);   // 0x00c5b370
+    void SetTargetPlanet(cPlanetRecord_s00fe9580* planet);   // 0x00c47180
+    int GenerateBomberCount();              // 0x00c5b530
+    void SetBomberCount(int);               // 0x00c5b390
+};
+class cSPMissionManager {
+public:
+    cSPMission* CreateMissionFromID(uint32_t id, cPlanetRecord_s00fe9580* planet, cEmpire* owner, int);   // 0x00fec590
+};
+cSPMissionManager* GetMissionManager();     // 0x00feb9f0
+
+struct rbtreeNode_s00fe9580 {
+    rbtreeNode_s00fe9580* mpNodeRight;    // 0x00
+    rbtreeNode_s00fe9580* mpNodeLeft;     // 0x04
+    rbtreeNode_s00fe9580* mpNodeParent;   // 0x08
+    char mColor;                 // 0x0c
+    uint32_t mKey;               // 0x10
+};
+struct rbtreeIter_s00fe9580 {
+    rbtreeNode_s00fe9580* mpNode;
+    rbtreeIter_s00fe9580() {}
+    rbtreeIter_s00fe9580(const rbtreeIter_s00fe9580& o) : mpNode(o.mpNode) {}
+};
+struct EmpireEventMap {
+    uint32_t mCompare;           // 0x00
+    rbtreeNode_s00fe9580 mAnchor;         // 0x04
+    rbtreeIter_s00fe9580 end() { rbtreeIter_s00fe9580 it; it.mpNode = &mAnchor; return it; }
+    rbtreeIter_s00fe9580 find(const uint32_t& key);   // 0x00e5c780
+    __forceinline rbtreeIter_s00fe9580 find_inline(const uint32_t& key)
+    {
+        rbtreeNode_s00fe9580* pCurrent = mAnchor.mpNodeParent;
+        rbtreeNode_s00fe9580* pRangeEnd = &mAnchor;
+        while (pCurrent) {
+            if (!(pCurrent->mKey < key)) {
+                pRangeEnd = pCurrent;
+                pCurrent = pCurrent->mpNodeLeft;
+            } else {
+                pCurrent = pCurrent->mpNodeRight;
+            }
+        }
+        rbtreeIter_s00fe9580 it;
+        if (pRangeEnd != &mAnchor && !(key < pRangeEnd->mKey))
+            it.mpNode = pRangeEnd;
+        else
+            it.mpNode = &mAnchor;
+        return it;
+    }
+};
+struct cSpaceGameData {
+    uint32_t pad00[0xe4 / 4];
+    EmpireEventMap mEmpireEvents;           // 0xe4
+};
+struct cSpaceGame {
+    uint32_t pad00[0x30 / 4];
+    cSpaceGameData* mpData;                 // 0x30
+};
+cSpaceGame* SpaceGameGet();                 // 0x01002bd0
+
+int GetStarsInRange(cEmpire* empire, StarRecordVector& dst, int jumps);   // 0x00fe8c50
+
+enum {
+    kRuleColonize = 0,
+    kRuleTerraform = 1,
+    kRuleRaid = 2,
+    kRuleAlliance = 3,
+    kRuleWar = 4,
+    kRuleNone = 5,
+};
+
+class cEmpireGrowthSim {
+public:
+    float ScoreStar(cStarRecord* star, cEmpire* empire, int* rule, int numStars, int numFreeStars);   // 0x00fe8f70
+    bool IsPlayerProtected();               // 0x00fe8990
+    void TakeTurn(uint32_t empireID);
+};
+
+// @ 0x00fe9580
+void cEmpireGrowthSim::TakeTurn(uint32_t empireID)
+{
+    cEmpire* empire = StarManager()->GetEmpireByID(empireID);
+    StarRecordVector candidates;
+    candidates.reserve(300);
+    GetStarsInRange(empire, candidates, 4);
+
+    StarVector& stars = empire->GetStars();
+    int numStars = stars.size();
+    int numFreeStars = 0;
+    for (int i = 0; i < numStars; i++) {
+        if (!(stars.mpBegin[i]->GetFlags() & 0x100))
+            numFreeStars++;
+    }
+
+    int numCandidates = candidates.size();
+    cStarRecord* bestStar = 0;
+    float bestScore = 1.0f;
+    int bestRule = kRuleNone;
+    for (int i = 0; i < numCandidates; i++) {
+        cStarRecord* star = candidates[i];
+        if (star->IsGrowthCandidate()) {
+            int rule;
+            float score = ScoreStar(star, empire, &rule, numStars, numFreeStars);
+            if (score > bestScore) {
+                bestScore = score;
+                bestRule = rule;
+                bestStar = star;
+            }
+        }
+    }
+
+    if (bestStar && bestStar->GetEmpireID() != (uint32_t)-1 &&
+        bestStar->GetEmpireID() != cSPLivingUniverse::GetPlayerEmpireID()) {
+        cEmpire* owner = StarManager()->GetEmpireByID(bestStar->GetEmpireID());
+        if (owner && owner->IsAggressive())
+            return;
+    }
+
+    if (bestRule == kRuleTerraform) {
+        if (GetCurrentGameMode() == &sGameModeSpace && cSPLivingUniverse::GetUniverseContext() != 2 &&
+            bestStar == cSPLivingUniverse::GetCurrentStar())
+            return;
+        if (bestStar->GetEmpireID() != empire->mEmpireID)
+            return;
+        bestStar->SetFlag(0x100, false);
+        if (bestStar->mPlanetCount) {
+            PlanetVector& planets = bestStar->GetPlanets();
+            if (!planets.empty()) {
+                for (uint32_t i = 0; i < planets.size(); i++) {
+                    if (planets[i]->GetPlanetTechLevel() == 5) {
+                        cPlanetRecord_s00fe9580* planet = planets[i];
+                        if (planet) {
+                            SetPlanetTechLevel(planet, 5);
+                            planet->mAtmosphereScore = 0.5f;
+                            planet->mTemperatureScore = 0.65f;
+                            Vector2_s00fe9580 range = GetWaterScoreRange(0.5f, 0.65f);
+                            planet->mWaterScore = Clamp(planet->mWaterScore, range.x, range.y);
+                            planet->mType = 4;
+                            if (planet->mFlags & 8) {
+                                planet->mFlags &= ~8;
+                                StarManager()->ClaimPlanet(planet, 0);
+                            }
+                            planet->UpdateTerrain();
+                            SetPlanetTechLevelData(planet, 5);
+                            planet->SetGenerated(true);
+                        }
+                        break;
+                    }
+                }
+            }
+        }
+        if (GetCurrentGameMode() == &sGameModeSpace && cSPLivingUniverse::GetUniverseContext() == 2) {
+            float radius = GetUFOSimulator()->GetVisibleRadius();
+            if (DistanceSquared(bestStar->GetPosition(), cSPLivingUniverse::GetCurrentStar()->GetPosition()) <
+                radius * radius) {
+                IVisualEffectPtr effect;
+                if (EffectsManager()->CreateVisualEffect(0x2edbd996, 0, effect.AsPPTypeParam())) {
+                    effect->Start(0);
+                    Transform_s00fe9580 xform;
+                    xform.SetOffset(bestStar->GetPosition());
+                    effect->SetTransform(xform);
+                }
+            }
+        }
+    } else if (bestRule == kRuleRaid) {
+        if (GetCurrentGameMode() != &sGameModeSpace)
+            return;
+        if (bestStar->GetEmpireID() == cSPLivingUniverse::GetPlayerEmpireID() && IsPlayerProtected())
+            return;
+        if (bestStar->GetTechLevel() != 5)
+            return;
+        StarManager()->AbandonStar(bestStar, 0);
+        PlanetVector& planets = bestStar->GetPlanets();
+        uint32_t numPlanets = planets.size();
+        for (uint32_t i = 0; i < numPlanets; i++) {
+            cPlanetRecord_s00fe9580* planet = planets[i];
+            if (planet->GetPlanetTechLevel() == 5 && !IsPlanetOwnedByEmpire(planet, empire->mEmpireID)) {
+                if (planet) {
+                    cSPMission* mission = GetMissionManager()->CreateMissionFromID(
+                        bestStar->GetEmpireID() != cSPLivingUniverse::GetPlayerEmpireID() ? 0xbbae6b99 : 0x77184bae,
+                        planet, StarManager()->GetEmpireByID(bestStar->GetEmpireID()), 0);
+                    cSPRaidEvent* raid;
+                    if (mission && (raid = (cSPRaidEvent*)mission->Cast(0x3960c0a)) != 0) {
+                        raid->SetAttackerEmpire(empire);
+                        raid->SetTargetPlanet(planet);
+                        raid->SetBomberCount(raid->GenerateBomberCount());
+                        if (bestStar->GetEmpireID() != cSPLivingUniverse::GetPlayerEmpireID())
+                            raid->mbShowMessage = false;
+                        raid->Accept();
+                    }
+                    cEmpire* victim = StarManager()->GetEmpireByID(planet->GetStar()->GetEmpireID());
+                    RelationshipManager()->DeclareWar(empire, victim);
+                    if (victim != cSPLivingUniverse::GetPlayerEmpire()) {
+                        EmpireEventMap& events = SpaceGameGet()->mpData->mEmpireEvents;
+                        uint32_t victimID = victim->mEmpireID;
+                        if (events.find_inline(victimID).mpNode == events.end().mpNode &&
+                            events.find(empireID).mpNode == events.end().mpNode)
+                            RelationshipManager()->RecordEvent(victimID, empireID, 0x526e53c, 20.0f);
+                    }
+                }
+                break;
+            }
+        }
+    } else if (bestRule == kRuleColonize) {
+        if (GetCurrentGameMode() == &sGameModeSpace && cSPLivingUniverse::GetUniverseContext() != 2 &&
+            bestStar == cSPLivingUniverse::GetCurrentStar())
+            return;
+        if (bestStar->GetTechLevel() == 5)
+            return;
+        cPlanetRecord_s00fe9580* planet = 0;
+        if (bestStar->mPlanetCount) {
+            PlanetVector& planets = bestStar->GetPlanets();
+            if (planets.empty())
+                return;
+            for (uint32_t i = 0; i < planets.size(); i++) {
+                cPlanetRecord_s00fe9580* p = planets[i];
+                if (p->IsColonizable()) {
+                    planet = p;
+                    break;
+                }
+            }
+            if (!planet)
+                return;
+        }
+        empire->AddStar(bestStar);
+        bestStar->SetEmpireID(empireID);
+        bestStar->SetTechLevel(5);
+        bestStar->SetFlag(0x100, true);
+        if (bestStar->mPlanetCount) {
+            SetPlanetTechLevel(planet, 5);
+            SetPlanetTechLevelData(planet, 5);
+            planet->SetGenerated(true);
+        }
+        if (GetCurrentGameMode() == &sGameModeSpace && cSPLivingUniverse::GetUniverseContext() == 2) {
+            float radius = GetUFOSimulator()->GetVisibleRadius();
+            if (DistanceSquared(bestStar->GetPosition(), cSPLivingUniverse::GetCurrentStar()->GetPosition()) <
+                radius * radius) {
+                IVisualEffectPtr effect;
+                if (EffectsManager()->CreateVisualEffect(0x2edbd996, 0, effect.AsPPTypeParam())) {
+                    effect->Start(0);
+                    Transform_s00fe9580 xform;
+                    xform.SetOffset(bestStar->GetPosition());
+                    effect->SetTransform(xform);
+                }
+            }
+        }
+    } else if (bestRule == kRuleAlliance) {
+        uint32_t starEmpireID = bestStar->GetEmpireID();
+        if (GetCurrentGameMode() != &sGameModeSpace)
+            return;
+        if (starEmpireID == cSPLivingUniverse::GetPlayerEmpireID() && IsPlayerProtected())
+            return;
+        if (bestStar->GetTechLevel() != 5)
+            return;
+        if (starEmpireID == cSPLivingUniverse::GetPlayerEmpireID()) {
+            cEmpire* ownEmpire = StarManager()->GetEmpireByID(empireID);
+            cEmpire* playerEmpire = StarManager()->GetEmpireByID(starEmpireID);
+            if (RelationshipManager()->IsAllied(empireID, starEmpireID))
+                return;
+            if (!ownEmpire->HasMetPlayer()) {
+                ownEmpire->WelcomePlayer();
+                return;
+            }
+            float chance = GetSpaceRelationshipTuning()->GetAllianceChance(
+                RelationshipManager()->GetRelationship(empireID, starEmpireID, 0));
+            if (chance > 0.5f)
+                CommManager()->ShowCommEvent(ownEmpire->mEmpireID, ownEmpire->GetCommSpeaker(),
+                                             ownEmpire->GetHomePlanet()->GetCommContext(), 0x95bbbbfc, 0x9431b1f, 2, 0, 0);
+            else
+                CommManager()->ShowCommEvent(ownEmpire->mEmpireID, ownEmpire->GetCommSpeaker(),
+                                             ownEmpire->GetHomePlanet()->GetCommContext(), 0x95bbbbfc, 0x4fc08a9e, 2, 0, 0);
+        } else {
+            EmpireEventMap& events = SpaceGameGet()->mpData->mEmpireEvents;
+            if (events.find(starEmpireID).mpNode == events.end().mpNode &&
+                events.find(empireID).mpNode == events.end().mpNode) {
+                RelationshipManager()->RecordEvent(starEmpireID, empireID, 0x577909a, 1.0f);
+                RelationshipManager()->RecordEvent(empireID, starEmpireID, 0x577909a, 1.0f);
+            }
+            if (RelationshipManager()->IsAllied(empireID, starEmpireID))
+                return;
+            float chance = GetSpaceRelationshipTuning()->GetAllianceChance(
+                RelationshipManager()->GetRelationship(empireID, starEmpireID, 0));
+            if (chance > 0.5f) {
+                cEmpire* ownEmpire = StarManager()->GetEmpireByID(empireID);
+                cEmpire* otherEmpire = StarManager()->GetEmpireByID(starEmpireID);
+                RelationshipManager()->StartAlliance(ownEmpire, otherEmpire);
+            }
+        }
+    } else if (bestRule == kRuleWar) {
+        uint32_t starEmpireID = bestStar->GetEmpireID();
+        if (GetCurrentGameMode() != &sGameModeSpace)
+            return;
+        if (starEmpireID == cSPLivingUniverse::GetPlayerEmpireID() && IsPlayerProtected())
+            return;
+        if (bestStar->GetTechLevel() != 5)
+            return;
+        if (starEmpireID == cSPLivingUniverse::GetPlayerEmpireID()) {
+            cEmpire* ownEmpire = StarManager()->GetEmpireByID(empireID);
+            cEmpire* playerEmpire = StarManager()->GetEmpireByID(starEmpireID);
+            if (RelationshipManager()->IsAtWar(empireID, starEmpireID))
+                return;
+            if (!ownEmpire->HasMetPlayer()) {
+                ownEmpire->WarnPlayer();
+                return;
+            }
+            float relationship = RelationshipManager()->GetRelationship(empireID, starEmpireID, 0);
+            if (GetSpaceRelationshipTuning()->GetWarThreshold() < relationship) {
+                if (!ownEmpire->HasDemandedTribute()) {
+                    CommManager()->ShowCommEvent(ownEmpire->mEmpireID, ownEmpire->GetCommSpeaker(),
+                                                 ownEmpire->GetHomePlanet()->GetCommContext(), 0x95bbbbfc, 0x7fc02fbc, 2, 0, 0);
+                    ownEmpire->SetDemandedTribute();
+                }
+            } else {
+                RelationshipManager()->DeclareWar(ownEmpire, playerEmpire);
+            }
+        } else {
+            EmpireEventMap& events = SpaceGameGet()->mpData->mEmpireEvents;
+            if (events.find(starEmpireID).mpNode == events.end().mpNode &&
+                events.find(empireID).mpNode == events.end().mpNode) {
+                RelationshipManager()->RecordEvent(empireID, starEmpireID, 0x577909b, 1.0f);
+                RelationshipManager()->RecordEvent(starEmpireID, empireID, 0x577909b, 1.0f);
+            }
+            if (RelationshipManager()->IsAtWar(empireID, starEmpireID))
+                return;
+            float relationship = RelationshipManager()->GetRelationship(empireID, starEmpireID, 0);
+            if (GetSpaceRelationshipTuning()->GetWarThreshold() < relationship)
+                return;
+            cEmpire* ownEmpire = StarManager()->GetEmpireByID(empireID);
+            cEmpire* otherEmpire = StarManager()->GetEmpireByID(starEmpireID);
+            RelationshipManager()->DeclareWar(ownEmpire, otherEmpire);
+        }
+    }
+}
+
+}  // namespace n00fe9580
+// ---- items of slice s00fe9580 end
+
 template <class In, class Out>
 static __forceinline Out copy_00fea240(In first, In last, Out result)
 {

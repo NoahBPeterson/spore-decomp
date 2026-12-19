@@ -1,4 +1,16 @@
 # source  symbol  va  flags
+../src/game/SPEngine/_at_00680000.cpp  ?FUN_00680230@@YAPADPAD00@Z  00680230  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPEngine/_at_00680000.cpp  ?FUN_00680390@@YGXPAPAIPAUIOStream@@@Z  00680390  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPEngine/_at_00680000.cpp  ?FUN_006803f0@@YGXPAD0@Z  006803f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPEngine/_at_00680000.cpp  ?FUN_00680500@@YGXPAIPAUIOStream@@@Z  00680500  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPEngine/_at_00680000.cpp  ?FUN_00680560@@YGXPAIPAUIOStream@@@Z  00680560  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPEngine/_at_00680000.cpp  ?FUN_006805c0@Ser68@@QAEXPAPADPAUIOStream@@@Z  006805c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPEngine/_at_00680000.cpp  ??1Vec48_s0068_0730@@QAE@XZ  00680730  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPEngine/_at_00680000.cpp  ??1CheatRecordList@@QAE@XZ  006809f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPEngine/_at_00680000.cpp  ??0Rec48Vector@@QAE@ABU0@@Z  00680a50  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPEngine/_at_00680000.cpp  ?FUN_00680b70@@YGXPAD0@Z  00680b70  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPEngine/_at_00680000.cpp  ??4ObjB50@@QAEAAU0@ABU0@@Z  00681b50  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/_at_00680000.cpp  ??AMap2@@QAEPAUObj1700_s0068_1f10@@PBH@Z  00683d10  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/_at_00680000.cpp  ?ReadVecU32@@YGXPAUVU32@@PAUIRd12@@@Z  00681250  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEngine/_at_00680000.cpp  ??1Cls1400@@QAE@XZ  00681400  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEngine/_at_00680000.cpp  ?FreeNodes@MapC2@@QAEXPAUNode1480@@@Z  00681480  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include

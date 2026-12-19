@@ -501,6 +501,7 @@ struct Map2 {
     Node2** InsertHint(Node2** out, Node2* hint, int* key, char flag); // 0x06828a0 (below)
     Node2* CreateNode(const int* key);                      // 0x006826c0
     void InsertUnique(PairOut2* out, const int* key, AllocArg alloc);  // 0x0682900 (below)
+    Obj1700_s0068_1f10* operator[](const int* key);                   // 0x00683d10
 };
 struct Node1 {
     Node1* mpRight;
@@ -1339,6 +1340,313 @@ struct RefCounted {
 };
 // ---- items of slice s00682f40 end
 
+// ---- items of slice s0067fab0 begin (0x48-byte cheat record copy/serialize helpers)
+void* EAAlloc(unsigned size, const char* area, int a, int b, const char* file, int line);
+extern "C" void  StreamOpShift(void* stream, const void* data, int count);   // 0x0093a9a0
+
+struct cString14 {
+  void* p0; void* p1; void* p2; void* p3; void* p4;
+  const char* c_str();                       // 0x006b5240
+  void CopyCtor(const cString14& src);       // 0x006b56f0
+  void CopyAssign(const cString14& src);     // 0x006b5430
+};
+
+struct Rec48 {
+  unsigned a0, a1, a2, a3, a4, a5, a6, a7, a8, a9;  // +0x00..+0x24
+  cString14 str;                                    // +0x28
+  unsigned x, y, z;                                 // +0x3c,0x40,0x44
+  Rec48(const Rec48& src);              // 0x006800c0
+  Rec48* AssignFrom(const Rec48* src);  // @ 0x00680130
+};
+
+static inline void FreeOwned(void* p) {
+  if (p != 0 && *(int*)((char*)p - 4) != 0) EASTL_dealloc(p);
+}
+
+struct Vec48Base_s0068_0730 {
+  Rec48* mpBegin;
+  Rec48* mpEnd;
+  Rec48* mpCap;
+  unsigned mAllocator[2];
+  ~Vec48Base_s0068_0730();
+};
+struct Vec48_s0068_0730 : Vec48Base_s0068_0730 {
+  ~Vec48_s0068_0730();
+};
+inline Vec48Base_s0068_0730::~Vec48Base_s0068_0730() { FreeOwned(mpBegin); }
+
+static inline void Copy48(Rec48* dst, const Rec48* src) {
+  dst->a0 = src->a0; dst->a1 = src->a1; dst->a2 = src->a2; dst->a3 = src->a3;
+  dst->a4 = src->a4; dst->a5 = src->a5; dst->a6 = src->a6; dst->a7 = src->a7;
+  dst->a8 = src->a8; dst->a9 = src->a9;
+  dst->str.CopyAssign(src->str);
+  dst->x = src->x; dst->y = src->y; dst->z = src->z;
+}
+
+struct IOStream {
+  virtual void s00(); virtual void s04(); virtual void s08(); virtual void s0c();
+  virtual void s10(); virtual void s14(); virtual void s18(); virtual void s1c();
+  virtual void s20(); virtual void s24(); virtual void s28(); virtual void s2c();
+  virtual void Read(void* dst, int n);      // +0x30
+  virtual void s34();
+  virtual void Write(const void* src, int n);  // +0x38
+};
+
+struct CheatNameStorage {
+  char* mpBegin;
+  char* mpEnd;
+  char* mpCapacity;
+  unsigned mAllocator;
+  ~CheatNameStorage() {
+    if (mpCapacity - mpBegin > 1 && mpBegin != 0)
+      EASTL_dealloc(mpBegin);
+  }
+};
+struct CheatRecordList {
+  CheatNameStorage mName;
+  Vec48_s0068_0730 mRecords;
+  ~CheatRecordList();
+};
+
+struct SerStr {
+  void* p0; void* p1; void* p2; void* p3; void* p4;
+  SerStr(const SerStr& src);   // 0x006b56f0
+  ~SerStr();                   // 0x006b5240
+};
+struct SerBits { unsigned w0, w1, w2, w3, w4; };   // bitset<0x9a>
+struct SerRec48 {
+  SerBits  mBits0;             // +0x00
+  SerBits  mBits1;             // +0x14
+  SerStr   mName;              // +0x28
+  unsigned mB;                 // +0x3c
+  unsigned mA;                 // +0x40
+  unsigned mC;                 // +0x44
+};
+struct Ser68 {
+  void WriteBits(const SerBits& bits, IOStream* pStream);     // 0x00680500
+  void FUN_006805c0(char** pVec, IOStream* pStream);
+};
+
+extern char gEastlAllocator;                                   // 0x013ebb38
+struct Rec48CopyTag {};
+template <typename It> struct Rec48Iter {
+  It mIterator;
+  explicit Rec48Iter(const It& x) : mIterator(x) {}
+  It base() const { return mIterator; }
+};
+Rec48Iter<Rec48*> __cdecl UninitCopyRec48(Rec48Iter<const Rec48*> first, Rec48Iter<const Rec48*> last,
+                                          Rec48Iter<Rec48*> result, Rec48CopyTag tag);   // 0x00680420
+static __forceinline Rec48* UninitCopyRec48Ptr(const Rec48* first, const Rec48* last, Rec48* result) {
+  Rec48CopyTag tag;
+  const Rec48Iter<Rec48*> i(UninitCopyRec48(Rec48Iter<const Rec48*>(first), Rec48Iter<const Rec48*>(last),
+                                            Rec48Iter<Rec48*>(result), tag));
+  return i.base();
+}
+struct Rec48Allocator {
+  void* allocate(unsigned n, int flags = 0) {
+    return EAAlloc(n, "App", flags, 0,
+        "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
+  }
+  void* allocate(unsigned n, unsigned alignment, unsigned offset, int flags = 0);
+};
+static __forceinline void* AllocateMemory(Rec48Allocator& a, unsigned n, unsigned alignment, unsigned alignmentOffset) {
+  if (alignment <= 8)
+    return a.allocate(n);
+  return a.allocate(n, alignment, alignmentOffset);
+}
+struct Rec48VectorBase {
+  Rec48* mpBegin;   // +0
+  Rec48* mpEnd;     // +4
+  Rec48* mpCap;     // +8
+  Rec48VectorBase(unsigned n) {
+    Rec48Allocator a;
+    mpBegin = n ? (Rec48*)AllocateMemory(a, n * sizeof(Rec48), 4, 0) : 0;
+    mpEnd = mpBegin;
+    mpCap = mpBegin + n;
+  }
+  ~Rec48VectorBase() { FreeOwned(mpBegin); }
+};
+struct Rec48Vector : Rec48VectorBase {
+  Rec48Vector(const Rec48Vector& x);
+};
+
+// lifted 0x00681b50 (ObjB50 assignment) needs two virtual callees
+struct C_0050d4e0 { void FUN_0050d4e0(unsigned int); };
+struct C_00680e70 { void FUN_00680e70(unsigned int); };
+
+// operator[] (0x00683d10)'s view of a map<int, Obj1700>
+extern "C" uint16_t g_empty1600;        // 0x01667bac  eastl::gEmptyString16
+struct Node2v { Node2v* r; Node2v* l; Node2v* p; uint32_t col; int key; unsigned char val[0x38]; };
+struct M2Str {
+  char* mpBegin; char* mpEnd; char* mpCapacity; uint32_t mAllocator;
+  M2Str() : mpBegin((char*)&g_empty1600), mpEnd((char*)&g_empty1600), mpCapacity((char*)(&g_empty1600 + 1)) {}
+  ~M2Str() { if ((mpCapacity - mpBegin) > 1 && mpBegin) EASTL_dealloc(mpBegin); }
+};
+struct M2Vec {
+  char* mpBegin; char* mpEnd; char* mpCapacity; void* mAlloc[2];
+  M2Vec() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+  ~M2Vec() { if (mpBegin && ((int*)mpBegin)[-1]) EASTL_dealloc(mpBegin); }
+};
+struct M2Value {
+  M2Str mStr; M2Vec mF0; M2Vec mF1;
+  M2Value() {}
+  M2Value(const M2Value& x);   // 0x00681700
+};
+struct M2Pair {
+  int first; M2Value second;
+  M2Pair(const int& k, const M2Value& v) : first(k), second(v) {}
+};
+struct M2It { Node2v* mpNode; M2It(Node2v* p) : mpNode(p) {} M2It(const M2It& x) : mpNode(x.mpNode) {} };
+struct M2TrueType {};
+struct Map2Ops {
+  uint32_t pad0; Node2v* anchor; Node2v* begin; Node2v* root;
+  M2It DoInsertValueHint(M2It position, const M2Pair& value, M2TrueType);   // 0x00683390
+  M2It insert(M2It position, const M2Pair& value) { M2It r = DoInsertValueHint(position, value, M2TrueType()); return M2It(r); }
+  M2It lower_bound(const int& key)
+  {
+      Node2v* pCurrent = root;
+      Node2v* pRangeEnd = (Node2v*)&anchor;
+      while (pCurrent) {
+          if (!(pCurrent->key < key)) {
+              pRangeEnd = pCurrent;
+              pCurrent = pCurrent->l;
+          } else {
+              pCurrent = pCurrent->r;
+          }
+      }
+      return M2It(pRangeEnd);
+  }
+};
+// ---- items of slice s0067fab0 end
+
+// @ 0x00680230
+char* FUN_00680230(char* first, char* last, char* out) {
+  while (first != last) {
+    ((cString14*)(first + 0x28))->c_str();
+    first += 0x48;
+    out += 0x48;
+  }
+  return out;
+}
+
+// @ 0x00680270
+Rec48* FUN_00680270(Rec48* first, Rec48* last, Rec48* out) {
+  while (first != last) {
+    Copy48(out, first);
+    ++first;
+    ++out;
+  }
+  return out;
+}
+
+// @ 0x00680300
+Rec48* FUN_00680300(Rec48* first, Rec48* last, Rec48* out) {
+  while (last != first) {
+    Copy48(--out, --last);
+  }
+  return out;
+}
+
+// @ 0x00680390
+void __stdcall FUN_00680390(unsigned** pVec, IOStream* pStream) {
+  int count = (int)(pVec[1] - pVec[0]);
+  pStream->Write(&count, 4);
+  unsigned* p = pVec[0];
+  unsigned* pEnd = pVec[1];
+  for (; p != pEnd; ++p) {
+    unsigned tmp = *p;
+    WriteUint32(pStream, &tmp, 1, 0);
+  }
+}
+
+// @ 0x006803f0
+void __stdcall FUN_006803f0(char* first, char* last) {
+  for (; first < last; first += 0x48) ((cString14*)(first + 0x28))->c_str();
+}
+
+// @ 0x00680500
+void __stdcall FUN_00680500(unsigned* pBits, IOStream* pStream) {
+  unsigned i = 0;
+  unsigned bit = 1;
+  do {
+    const unsigned char bitValue = i < 0x9a ? (pBits[i >> 5] & bit) != 0 : 0;
+    const bool encodedBit = bitValue != 0;
+    StreamOpShift(pStream, &encodedBit, 1);
+    ++i;
+    bit = (bit << 1) | (bit >> 31);
+  } while ((int)i < 0x9a);
+}
+
+// @ 0x00680560
+void __stdcall FUN_00680560(unsigned* pBits, IOStream* pStream) {
+  unsigned i = 0;
+  unsigned bit = 1;
+  do {
+    unsigned char b;
+    pStream->Read(&b, 1);
+    if (i < 0x9a) {
+      if (b != 0)
+        pBits[i >> 5] |= bit;
+      else
+        pBits[i >> 5] &= ~bit;
+    }
+    ++i;
+    bit = (bit << 1) | (bit >> 31);
+  } while ((int)i < 0x9a);
+}
+
+// @ 0x006805c0
+void Ser68::FUN_006805c0(char** pVec, IOStream* pStream) {
+  SerRec48* const* const v = (SerRec48* const*)pVec;
+  int count = (int)(v[1] - v[0]);
+  pStream->Write(&count, 4);
+  for (const SerRec48* it = v[0], *end = v[1]; it != end; ++it) {
+    const SerRec48 rec(*it);
+    WriteBits(rec.mBits0, pStream);
+    WriteBits(rec.mBits1, pStream);
+    {
+      unsigned a = rec.mA;
+      WriteUint32(pStream, &a, 1, 0);
+    }
+    {
+      unsigned b = rec.mB;
+      WriteUint32(pStream, &b, 1, 0);
+    }
+    {
+      unsigned c = rec.mC;
+      WriteUint32(pStream, &c, 1, 0);
+    }
+  }
+}
+
+// @ 0x00680730
+Vec48_s0068_0730::~Vec48_s0068_0730() {
+  Rec48* last = mpEnd;
+  Rec48* first = mpBegin;
+  for (; first < last; ++first)
+    reinterpret_cast<SP::cString*>(&first->str)->~cString();
+}
+
+// @ 0x006809f0
+CheatRecordList::~CheatRecordList() {
+}
+
+// @ 0x00680a50
+Rec48Vector::Rec48Vector(const Rec48Vector& x)
+  : Rec48VectorBase((unsigned)(x.mpEnd - x.mpBegin)) {
+  mpEnd = UninitCopyRec48Ptr(x.mpBegin, x.mpEnd, mpBegin);
+}
+
+// @ 0x00680b70
+void __stdcall FUN_00680b70(char* first, char* last) {
+  for (; first < last; first += 0x60) {
+    FreeOwned(*(void**)(first + 0x4c));
+    FreeOwned(*(void**)(first + 0x38));
+    FreeOwned(*(void**)(first + 0x24));
+    FreeOwned(*(void**)(first + 0x10));
+  }
+}
+
 // @ 0x00680c30
 __declspec(noinline) ObjC30::ObjC30(const ObjC30& other)
 : mStr(other.mStr), mM(other.mM) {}
@@ -1562,15 +1870,50 @@ __declspec(noinline) Obj1800::Obj1800(const Obj1800& other)
 __declspec(noinline) ObjA::ObjA(const ObjA& other)
 : m0(other.m0), mF0(other.mF0), mF1(other.mF1), mF2(other.mF2), mF3(other.mF3) {}
 
-// 0x00681b50: not byte-exact; the byte-exact version is the lifted one in match/slices/s00681b50/s00681b50.cpp
+// @ 0x00681b50
 ObjB50& ObjB50::operator=(const ObjB50& x)
 {
-    m0 = x.m0;
-    mV48 = &x.mV48;
-    mF0 = x.mF0;
-    mF1 = x.mF1;
-    mF2 = x.mF2;
-    mF3 = x.mF3;
+    char* self = (char*)this;
+    char* src = (char*)&x;
+    int t1005 = *(int*)(src);      *(int*)(self) = t1005;
+    int t1006 = *(int*)(src + 4);  *(int*)(self + 4) = t1006;
+    int t1007 = *(int*)(src + 8);  *(int*)(self + 8) = t1007;
+    int t1008 = *(int*)(src + 12); *(int*)(self + 12) = t1008;
+    int t1009 = *(int*)(src + 16); *(int*)(self + 16) = t1009;
+    int t1010 = *(int*)(src + 20); *(int*)(self + 20) = t1010;
+    int t1011 = *(int*)(src + 24); *(int*)(self + 24) = t1011;
+    int t1012 = *(int*)(src + 28); *(int*)(self + 28) = t1012;
+    int t1013 = *(int*)(src + 32); *(int*)(self + 32) = t1013;
+    int t1014 = *(int*)(src + 36); *(int*)(self + 36) = t1014;
+    int t1015 = *(int*)(src + 40); *(int*)(self + 40) = t1015;
+    int t1016 = *(int*)(src + 44); *(int*)(self + 44) = t1016;
+    int t1017 = *(int*)(src + 48); *(int*)(self + 48) = t1017;
+    int t1018 = *(int*)(src + 52); *(int*)(self + 52) = t1018;
+    int t1019 = *(int*)(src + 56); *(int*)(self + 56) = t1019;
+    int t1020 = *(int*)(src + 60); *(int*)(self + 60) = t1020;
+    int t1021 = *(int*)(src + 64); *(int*)(self + 64) = t1021;
+    int t1022 = *(int*)(src + 68); *(int*)(self + 68) = t1022;
+    int t1023 = *(int*)(src + 72); *(int*)(self + 72) = t1023;
+    int t1024 = *(int*)(src + 76); *(int*)(self + 76) = t1024;
+    int t1025 = *(int*)(src + 80); *(int*)(self + 80) = t1025;
+    int t1026 = *(int*)(src + 84); *(int*)(self + 84) = t1026;
+    int t1027 = *(int*)(src + 88); *(int*)(self + 88) = t1027;
+    int t1028 = *(int*)(src + 92); *(int*)(self + 92) = t1028;
+    char* t1029 = src + 96;
+    char* t1030 = self + 96;
+    ((C_00680e70*)t1030)->FUN_00680e70((unsigned int)t1029);
+    char* t1034 = src + 116;
+    char* t1035 = self + 116;
+    ((C_0050d4e0*)t1035)->FUN_0050d4e0((unsigned int)t1034);
+    char* t1039 = src + 136;
+    char* t1040 = self + 136;
+    ((C_0050d4e0*)t1040)->FUN_0050d4e0((unsigned int)t1039);
+    char* t1044 = src + 156;
+    char* t1045 = self + 156;
+    ((C_0050d4e0*)t1045)->FUN_0050d4e0((unsigned int)t1044);
+    char* t1049 = src + 176;
+    char* t1050 = self + 176;
+    ((C_0050d4e0*)t1050)->FUN_0050d4e0((unsigned int)t1049);
     return *this;
 }
 
@@ -2146,6 +2489,16 @@ void ObjLoaderT::loadA(void* vec, IRd* r)
             }
         }
     }
+}
+
+// @ 0x00683d10
+// Map2 operator[] -> &value
+Obj1700_s0068_1f10* Map2::operator[](const int* key) {
+    Map2Ops* const self = (Map2Ops*)this;
+    M2It itLowerBound(self->lower_bound(*key));
+    if (itLowerBound.mpNode == (Node2v*)&self->anchor || *key < itLowerBound.mpNode->key)
+        itLowerBound = self->insert(itLowerBound, M2Pair(*key, M2Value()));
+    return (Obj1700_s0068_1f10*)itLowerBound.mpNode->val;
 }
 
 // @ 0x00683e90

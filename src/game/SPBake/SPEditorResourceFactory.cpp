@@ -906,18 +906,35 @@ struct ViewPaintBlob { char pad[0x178]; Vec3 paint; };
 #define OFF(S, m) ((uint32_t)offsetof(S, m))
 // ---- items of slice s01244f50 end
 
-// 0x004afd00: not byte-exact; the byte-exact version is the lifted one in match/slices/s004afd00/s004afd00.cpp
+#pragma pack(push, 1)
+struct Fr0_004afd00 {
+    int dead0[5];
+    int v_l504;
+    int v_l500;
+    int v_l496;
+    int dead1[4];
+    int v_l476[118];
+};
+struct Fr1_004afd00 {
+    int dead0[1];
+};
+#pragma pack(pop)
+
+// @ 0x004afd00
 void VecBase::Resize1d8(unsigned int n)
 {
-    int count = (int)((mpEnd - mpBegin) / 0x1d8);
-    if ((unsigned int)count < n) {
-        EditorBlock tmp;
-        EditorBlock* elem = tmp.Init8();
-        FUN_004b11f0(mpEnd, (int)(n - (unsigned int)count), elem);
+    Fr0_004afd00 fb;
+    Fr1_004afd00 fa;
+    if ((unsigned int)n > (unsigned int)(int)(((int)mpEnd - (int)mpBegin) / 472)) {
+        fb.v_l504 = (int)((EditorBlock*)(int)&fb.v_l476)->Init8();
+        fb.v_l500 = (int)((int)n - (int)(((int)mpEnd - (int)mpBegin) / 472));
+        fb.v_l496 = (int)mpEnd;
+        FUN_004b11f0((char*)fb.v_l496, (int)fb.v_l500, (void*)fb.v_l504);
     }
     else {
-        Erase194((Block194*)(mpBegin + n * 0x1d8), (Block194*)mpEnd);
+        Erase194((Block194*)((int)n * 472 + (int)mpBegin), (Block194*)mpEnd);
     }
+    return;
 }
 
 // @ 0x004b0040

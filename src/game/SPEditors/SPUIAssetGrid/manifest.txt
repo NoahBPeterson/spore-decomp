@@ -10,6 +10,8 @@
 ../src/game/SPEditors/SPUIAssetGrid.cpp  ?SetVisible@Eaf0@@QAEX_N@Z  0064eaf0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPUIAssetGrid.cpp  ?GetEntry@cSPUIAssetGrid_s0064_eb60@SP@@QAEPAUcSPAssetGridEntry_s0064_eb60@2@H@Z  0064f2c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPUIAssetGrid.cpp  ?CheckFlag@cSPUIAssetGrid_s0064_eb60@SP@@QAE_NXZ  0064f320  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPUIAssetGrid.cpp  ??0cSPAssetGridEntry  0064f3b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPUIAssetGrid.cpp  ??4cSPAssetGridEntry_s0064_eb60@SP@@QAEAAU01@ABU01@@Z  0064f450  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPUIAssetGrid.cpp  ?InsertionSortEntries@@YAXPAUcSPAssetGridEntry_s0064_eb60@SP@@0PAUTypeGridEntrySort@2@@Z  0064f540  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPUIAssetGrid.cpp  ?DestroyEntries@@YAPAUcSPAssetGridEntry_s0064_eb60@SP@@PAU12@00@Z  0064f840  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPUIAssetGrid.cpp  ?PromoteHeapEntries@@YAXPAUcSPAssetGridEntry_s0064_eb60@SP@@HHU12@PAUTypeGridEntrySort@2@@Z  0064f990  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

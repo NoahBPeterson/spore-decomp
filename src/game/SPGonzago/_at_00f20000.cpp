@@ -729,8 +729,8 @@ static inline int call_getfilecount(void* p) {
     return (int)((SP::cCombatant*)p)->GetDamageState();
 }
 extern "C" void*        FUN_00f3e900(int a);                   // 0x00f3e900
-extern "C" int*         FUN_00f21e60(int* a);                  // 0x00f21e60
-extern "C" char         FUN_00f22070(int* a);                  // 0x00f22070
+extern "C" unsigned int FUN_00f21e60(int* a);                  // 0x00f21e60
+extern "C" unsigned int FUN_00f22070(int* a);                  // 0x00f22070
 static inline void* call_rbtreeincrement(void* n) {
     typedef void* (__cdecl *P)(void*);
     return ((P)&RBTreeIncrement)(n);
@@ -1683,6 +1683,283 @@ int __cdecl FUN_00f217c0(int* self, void* other)
     return 0;
 }
 
+// ---- items of slice s00f21850 begin (local stand-ins named with their address)
+static inline void* VFN(void* obj, int off) { return *(void**)(*(unsigned int*)obj + off); }
+struct SimObj74_s00f21850 { void* FUN_00f3e8a0(unsigned int id); };  // 0x00f3e8a0
+struct HeldObj_s00f21850 {
+    char FUN_00f27670();                              // 0x00f27670
+    void FUN_00f25110(void* pOut, char* pFlag);       // 0x00f25110
+};
+struct CivData_s00f21850 { unsigned int GetColorID(); };  // 0x006c0200
+extern "C" int EA_RefCountRelease(char const*, unsigned int, int);   // 0x0096? string-id helper
+extern "C" int SPIDFromName(char const*);                            // 0x006a4a20
+extern "C" int SPIDFromName2(char const*, unsigned int);
+extern "C" unsigned int FUN_00ac8fa0b(unsigned int, unsigned int);    // 0x00ac8fa0b
+extern "C" void* EffectsManagerPtr_f21d();                      // 0x0067ddd0
+extern "C" void* SP_GonzagoModelWorld();                              // 0x0067ddf0
+extern unsigned DAT_016c8374, DAT_016c8398, DAT_016c839c, DAT_016c83a0;
+extern "C" unsigned int DAT_016c832c, DAT_016c8330;
+extern "C" unsigned int DAT_016c83b8, DAT_016c83d4;
+struct Vec3_f21d { float x, y, z; };
+struct Quat_f21d { float x, y, z, w; };
+struct Mat3_f21d {
+    float m[9];
+    Mat3_f21d& Assign(Mat3_f21d const& other);  // 0x0041cb40
+};
+extern "C" Mat3_f21d& QuaternionToMatrix_f21d(Mat3_f21d& out, Quat_f21d const& q);  // 0x004a9b40
+struct TransformData_f21d {
+    unsigned short flags;
+    unsigned short count;
+    Vec3_f21d pos;
+    float scale;
+    Mat3_f21d rot;
+};
+struct Transform_f21d : TransformData_f21d {
+    Transform_f21d()
+    {
+        flags = 0;
+        count = 0;
+        pos.x = *(float*)&DAT_016c8398;
+        pos.y = *(float*)&DAT_016c839c;
+        pos.z = *(float*)&DAT_016c83a0;
+        scale = 1.0f;
+        rot.Assign(*(Mat3_f21d const*)&DAT_016c8374);
+    }
+    void SetOffset(Vec3_f21d const& v) { pos = v; flags |= 4; count++; }
+    void SetRotation(Quat_f21d const& q) {
+        Mat3_f21d tmp;
+        rot = QuaternionToMatrix_f21d(tmp, q);
+        count++;
+        flags |= 2;
+    }
+    void SetScale(float s) { count++; scale = s; }
+};
+struct IEffect_f21d {
+    virtual void v0(); virtual void Release(); virtual void Start(int);
+    virtual void v3(); virtual void v4(); virtual void v5(); virtual void SetTransform(void*);
+};
+extern unsigned DAT_016c8374, DAT_016c8398, DAT_016c839c, DAT_016c83a0;
+// ---- items of slice s00f21850 end
+
+// @ 0x00f21a90
+unsigned int FUN_00f21a90(int* param_1)
+{
+    int iVar1 = ((int(__thiscall*)(void*))VFN(param_1, 4))(param_1);
+    int iVar2 = (int)((SimObj74_s00f21850*)(*(unsigned int*)(DAT_016c7aa4 + 0x74)))->FUN_00f3e8a0(*(unsigned int*)(iVar1 + 0x1c));
+    iVar1 = param_1[1];
+    if (iVar1 == 0xe)
+    {
+        iVar1 = *(int*)(iVar2 + 0x48);
+        if (-1 < iVar1)
+        {
+            if (iVar1 < 2)
+                return 0;
+            if (iVar1 == 2)
+                return (unsigned int)EA_RefCountRelease("ep1_powerup_skinned_supporting", 0x811c9dc5u, 1);
+        }
+        return (unsigned int)EA_RefCountRelease("ep1_powerup", 0x811c9dc5u, 1);
+    }
+    iVar2 = *(int*)(iVar2 + 0x24);
+    if (iVar2 == 0)
+    {
+        if (iVar1 == 0x10)
+            return (unsigned int)EA_RefCountRelease("ep1_teleporter_exit", 0x811c9dc5u, 1);
+    }
+    else
+    {
+        if (iVar2 != 1)
+        {
+            if (iVar2 == 2)
+            {
+                if (iVar1 != 0x10)
+                {
+                    unsigned int k = SPIDFromName("ep1_powerup");
+                    k = SPIDFromName2("physicsPropSkinned", k);
+                    return FUN_00ac8fa0b(param_1[6], k);
+                }
+                return (unsigned int)SPIDFromName("ep1_powerup");
+            }
+            return (unsigned int)EA_RefCountRelease("ep1_powerup", 0x811c9dc5u, 1);
+        }
+        if (iVar1 == 0x10)
+            return 0;
+    }
+    unsigned int uVar3 = (unsigned int)EA_RefCountRelease("ep1_powerup", 0x811c9dc5u, 1);
+    unsigned int uVar4 = (unsigned int)EA_RefCountRelease("physicsProp", 0x811c9dc5u, 1);
+    return FUN_00ac8fa0((int*)param_1[6], (int)uVar4, (int)uVar3);
+}
+
+// @ 0x00f21bb0
+unsigned int* FUN_00f21bb0(unsigned int param_1, unsigned int* param_2)
+{
+    void* local = 0;
+    void* piVar2 = SP::PropertyManager();
+    char cVar1 = ((char(__thiscall*)(void*, float, float, void**))VFN(piVar2, 0x2c))
+                     (piVar2, *(float*)param_2, *(float*)(param_2 + 2), (void**)&local);
+    if (cVar1 == 0)
+    {
+        param_2[0] = 0;
+        param_2[1] = 0;
+        param_2[2] = 0;
+        return param_2;
+    }
+    unsigned int iVar3 = FUN_00ac8fa0b((unsigned int)local, DAT_016c83b8);
+    unsigned int ebp = 0;
+    void* pv = 0;
+    if (iVar3 == 8)
+    {
+        unsigned char tmp[0x30];
+        call_f20be0(tmp, (V24*)local, DAT_016c83d4, 0, 0, 0);
+    }
+    else if (iVar3 == 0xb)
+    {
+        unsigned char au[16];
+        unsigned int* puVar4 = (unsigned int*)FUN_00f20c60(au, (int*)local, DAT_016c83d0);
+        ebp = puVar4[0];
+        pv = (void*)puVar4[2];
+    }
+    param_2[0] = ebp;
+    param_2[1] = 0xb1b104u;
+    param_2[2] = (unsigned int)pv;
+    if (local != 0)
+        ((void(__thiscall*)(void*))VFN(local, 4))(local);
+    return param_2;
+}
+
+// @ 0x00f21d30
+void FUN_00f21d30(Vec3_f21d* pv, Quat_f21d* qv, float scale, unsigned int spid)
+{
+    void* local = 0;
+    void* mgr = EffectsManagerPtr_f21d();
+    if (local) {
+        void* t = local;
+        local = 0;
+        ((IEffect_f21d*)t)->Release();
+    }
+    if (!((char(__thiscall*)(void*, unsigned, int, void**))VFN(mgr, 0x2c))(mgr, spid, 0, &local)) {
+        if (local)
+            ((IEffect_f21d*)local)->Release();
+        return;
+    }
+    {
+        Transform_f21d t;
+        t.SetOffset(*pv);
+        t.SetRotation(*qv);
+        t.SetScale(scale);
+        ((IEffect_f21d*)local)->SetTransform(&t);
+        ((IEffect_f21d*)local)->Start(0);
+    }
+    if (local)
+        ((IEffect_f21d*)local)->Release();
+}
+
+// @ 0x00f21e60
+unsigned int FUN_00f21e60(int* param_1)
+{
+    int* piVar4 = (int*)((int(__thiscall*)(void*))VFN(param_1, 8))(param_1);
+    unsigned int* puVar5 = (unsigned int*)((unsigned int(__thiscall*)(void*))VFN(piVar4, 0x2c))(piVar4);
+    unsigned int uStack_28 = puVar5[0], uStack_24 = puVar5[1], uStack_20 = puVar5[2];
+    piVar4 = (int*)((int(__thiscall*)(void*))VFN(param_1, 8))(param_1);
+    puVar5 = (unsigned int*)((unsigned int(__thiscall*)(void*))VFN(piVar4, 0x30))(piVar4);
+    unsigned int uStack_10 = puVar5[0], uStack_c = puVar5[1];
+    void* piStack_8 = (void*)puVar5[2];
+    unsigned int uStack_4 = puVar5[3];
+    piVar4 = (int*)((int(__thiscall*)(void*))VFN(param_1, 8))(param_1);
+    float fVar9 = ((float(__thiscall*)(void*))VFN(piVar4, 0x34))(piVar4);
+    int iVar1 = param_1[0xb];
+    int* puVar5b = (int*)((SimObj74_s00f21850*)(*(unsigned int*)(DAT_016c7aa4 + 0x74)))->FUN_00f3e8a0(iVar1);
+    unsigned int uStack_1c = 0, uStack_18 = 0, uStack_14 = 0;
+    char cVar3 = ((HeldObj_s00f21850*)puVar5b)->FUN_00f27670();
+    if (cVar3 == 0)
+    {
+        unsigned int uVar6 = FUN_00ac8fa0b(param_1[6], DAT_016c83a4);
+        FUN_00f21d30((Vec3_f21d*)&uStack_28, (Quat_f21d*)&uStack_10, fVar9, uVar6);
+    }
+    if (puVar5b == 0)
+    {
+        return (unsigned int)FUN_00eede20((EA::ResourceMan::Key const*)&uStack_1c,
+            (rw::math::fpu::Vector3Template<float, 0> const*)&uStack_28,
+            (Quaternion const*)&uStack_10, fVar9, 0, 0xffffffff, 0, 0,
+            *(unsigned int*)(*(int*)(DAT_016c7aa4 + 0x78) + 0xb8));
+    }
+    unsigned int uVar6;
+    if (piStack_8 != 0)
+    {
+        int iVar8 = FUN_00ac8fa0b((unsigned int)piStack_8, DAT_016c83b8);
+        if (iVar8 == 9)
+        {
+            unsigned char tmp[0x30];
+            FUN_00f20260((int)tmp, (int)&uStack_1c, (float)(unsigned int)puVar5b);
+            return uStack_1c;
+        }
+    }
+    void* civ = ((void*(__thiscall*)(void*, int, unsigned int))VFN(param_1, 4))(param_1, 0,
+        *(unsigned int*)(*(int*)(DAT_016c7aa4 + 0x78) + 0xb8));
+    uVar6 = ((CivData_s00f21850*)civ)->GetColorID();
+    uVar6 = (unsigned int)FUN_00eede20((EA::ResourceMan::Key const*)puVar5b,
+        (rw::math::fpu::Vector3Template<float, 0> const*)0,
+        (Quaternion const*)&uStack_1c,
+        *(float*)&puVar5b, 0, iVar1, (int)uVar6, 0, 0);
+    FUN_00f202b0((IVObj*)uVar6, (void*)iVar1);
+    if (piStack_8 != 0)
+        ((void(__thiscall*)(void*))VFN(piStack_8, 4))(piStack_8);
+    return uVar6;
+}
+
+// @ 0x00f22070
+unsigned int FUN_00f22070(int* param_1)
+{
+    HeldObj_s00f21850* hobj = (HeldObj_s00f21850*)((SimObj74_s00f21850*)(*(unsigned int*)(DAT_016c7aa4 + 0x74)))->FUN_00f3e8a0((unsigned int)param_1[0xb]);
+    unsigned int f0 = (unsigned int)hobj;
+    void* civ = ((void*(__thiscall*)(void*))VFN(param_1, 4))(param_1);
+    int iVar5 = (int)((CivData_s00f21850*)civ)->GetColorID();
+    unsigned int held = 0;
+    unsigned int outVec[3];
+    hobj->FUN_00f25110(outVec, (char*)&held + 3);
+    if (((unsigned char*)&held)[3] != 0)
+        return 0;
+
+    int* piVar6 = (int*)SP_GonzagoModelWorld();
+    int* obj = (int*)((int(__thiscall*)(void*))VFN(piVar6, 0xc))(piVar6);
+    if (obj == 0)
+        return 0;
+
+    float cx = (float)obj[0x1c];
+    float cy = (float)obj[0x1d];
+    float cz = (float)obj[0x1e];
+    float ex = (float)obj[0x1f];
+    float ey = (float)obj[0x20];
+    float ez = (float)obj[0x21];
+    ((void(__thiscall*)(void*))VFN(obj, 0x16c))(obj);
+
+    unsigned char q[0x44];
+    *(float*)(q + 0x00) = *(float*)&DAT_016c8328;
+    *(float*)(q + 0x04) = *(float*)&DAT_016c832c;
+    *(float*)(q + 0x08) = *(float*)&DAT_016c8330;
+    *(float*)(q + 0x14) = 1.0f;
+    *(float*)(q + 0x00) = *(float*)(iVar5 + 4);
+    *(float*)(q + 0x04) = *(float*)(iVar5 + 8);
+    *(float*)(q + 0x08) = *(float*)(iVar5 + 0xc);
+    *(unsigned short*)(q + 0x10) = 0;
+    *(unsigned short*)(q + 0x10) = *(unsigned short*)(q + 0x10) | 4;
+    *(float*)(q + 0x14) = *(float*)(iVar5 + 0x20);
+
+    float midz = (cz + cx) * 0.5f;
+    float midx = (ex + cy) * 0.5f;
+    float midy = (cy + ex) * 0.5f;
+    (void)midz;
+
+    int* world = (int*)SP::GameViewManager();
+    float dx = ex - cx;
+    float dy = ey - cy;
+    float dz = ez - cz;
+    float len = sqrtf(dx * dx + dy * dy + dz * dz);
+    ((void(__thiscall*)(void*, void*, float, void*, int, int))VFN(world, 0x48))
+        (world, q, len, 0, 0, 0);
+    (void)midx; (void)midy; (void)f0; (void)piVar6; (void)held; (void)outVec;
+    return 0;
+}
+
 // @ 0x00f22630
 void FUN_00f22630(Owner* owner, uint32_t id)
 {
@@ -2148,6 +2425,58 @@ void FUN_00f243c0(int* ev, float dt)
             }
         }
     }
+}
+
+extern "C" unsigned int DAT_016c83ac, DAT_016c83dc;
+void FUN_00f24700(int* a, int* b, int c, float d, float e, float f);  // 0x00f24700
+
+// @ 0x00f248b0
+void FUN_00f248b0(int* ev, int* target)
+{
+    int* piVar2 = (int*)((int(__thiscall*)(void*))VFN(ev, 8))(ev);
+    int* puVar6 = (int*)((int(__thiscall*)(void*))VFN(piVar2, 0x2c))(piVar2);
+    unsigned int uStack_1c = puVar6[0], uStack_18 = puVar6[1], uStack_14 = puVar6[2];
+
+    piVar2 = (int*)((int(__thiscall*)(void*))VFN(ev, 8))(ev);
+    puVar6 = (int*)((int(__thiscall*)(void*))VFN(piVar2, 0x30))(piVar2);
+    unsigned int uStack_10 = puVar6[0], uStack_c = puVar6[1], uStack_8 = puVar6[2];
+    unsigned int uStack_4 = puVar6[3];
+
+    unsigned int uVar7 = (uint)((int(__thiscall*)(void*))VFN(ev, 4))(ev);
+    float fVar12 = sub_getprop_f((void*)ev[6], DAT_016c83ac, 0);
+    unsigned int uVar8 = (uint)((int(__thiscall*)(void*))VFN(ev, 4))(ev);
+    int* iVar9p = ((Fns*)(*(unsigned int*)(DAT_016c7aa4 + 0x74)))->f3f950((int*)uVar8);
+    unsigned int uVar8b = *(unsigned int*)((char*)iVar9p + 0x49c);
+    float fVar1 = *(float*)((char*)iVar9p + 0x498);
+    char cVar4 = (char)(int)sub_ac8fa0((int*)((char*)ev[6] + 0), DAT_016c83dc, 0);
+    float fVar3 = fVar1 * 0.33333334f;
+    if (cVar4 != 0) {
+        piVar2 = (int*)((int(__thiscall*)(void*))VFN(ev, 8))(ev);
+        fVar3 = ((float(__thiscall*)(void*))VFN(piVar2, 0x34))(piVar2);
+    }
+    int* uVar10 = (int*)sub_ac8fa0((int*)ev[6], DAT_016c83a4, 0);
+    FUN_00f21d30((Vec3_f21d*)&uStack_1c, (Quat_f21d*)&uStack_10, fVar3, (unsigned int)uVar10);
+
+    piVar2 = (int*)((int(__thiscall*)(void*))VFN(ev, 4))(ev);
+    if (piVar2 != 0) {
+        int iVar9 = (int)((cDramaEventInstance*)piVar2)->GetComponent(0x3a25119);
+        if (iVar9 != 0) {
+            iVar9 = *(int*)(iVar9 + 0x108);
+            if (iVar9 != 0) {
+                unsigned int uVar10b = (uint)((int(__thiscall*)(void*))VFN(ev, 8))(ev);
+                ((::cSPCreatureBase_s00c1_5310*)iVar9)->FUN_00c15d50(uVar10b, 1, 0);
+                target = (int*)(iVar9 + 0x5a8);
+            }
+        }
+    }
+
+    if (target == 0)
+        FUN_00f23220((int*)uVar7, &uStack_1c, *(float*)&uVar8b, fVar1, fVar12);
+    else
+        FUN_00f24700((int*)uVar7, target, 0, 0.0f, 0.0f, 0.0f);
+
+    unsigned int uVar8c = (uint)((int(__thiscall*)(void*))VFN(ev, 4))(ev);
+    ((SP::cGameNounManager*)SP::NounManager())->RemoveNoun((SP::cGameData*)((void*)uVar8c));
 }
 
 // @ 0x00f24ae0

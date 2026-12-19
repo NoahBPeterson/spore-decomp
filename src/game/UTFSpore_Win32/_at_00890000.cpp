@@ -136,3 +136,21 @@ CharCategory GetCharCategory(Char nChar)
     return (CharCategory)((pCC->mpBitMask[nBitIndex >> 3] & (1 << (nBitIndex & 7))) ? pCC->mCharClass1 : pCC->mCharClass0);
 }
 }}  // namespace EA::Text
+
+// A stack allocator whose "free a block" method is the fourth virtual.
+// Stand-in: the real EAText header is not part of this source tree.
+struct IStackAllocator_s0089ed40
+{
+    virtual void v0();
+    virtual void v1();
+    virtual void v2();
+    virtual void Free(void* p, void* pAllocator);   // +0x0c
+};
+
+// @ 0x0089ed40
+namespace EA { namespace Text {
+void StackAllocatorCoreFree(void* p, void* pAllocator)
+{
+    ((IStackAllocator_s0089ed40*)pAllocator)->Free(p, 0);
+}
+}}  // namespace EA::Text

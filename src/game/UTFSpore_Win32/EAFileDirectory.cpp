@@ -145,6 +145,11 @@ struct Deque {
     void DoReallocPtrArray(unsigned nAdditional, int side);
 };
 static inline const unsigned& max_alt(const unsigned& a, const unsigned& b) { return a < b ? b : a; }
+void EnsureTrailingPathSeparator(wchar_t* path, int len);  // 0x0092fe00
+static inline void CopyW(wchar_t* d, const wchar_t* s) {
+    do {
+    } while ((*d++ = *s++) != 0);
+}
 static __forceinline unsigned StrLen16(const wchar_t* s) {
     const wchar_t* p = s;
     while (*p)
@@ -153,10 +158,6 @@ static __forceinline unsigned StrLen16(const wchar_t* s) {
 }
     void operator delete[](void*); // 0x00f47380
 // ---- items of slice s0092e3d0 end
-
-// callees this slice defines outside this object (rewrite.py held_callee_protos)
-EntryFindData* EntryFindFirst(const wchar_t* dir, const wchar_t* pattern, EntryFindData* data, bool wantTimes);  // 0x0092e730 (stays in the slice: not this object's)
-EntryFindData* EntryFindNext(EntryFindData* data, bool wantTimes);  // 0x0092e8e0 (stays in the slice: not this object's)
 
 // ---- items of slice s0092f220 begin (TODO(rewrite): local stubs, replace by canonical classes)
 namespace EA {
@@ -199,6 +200,70 @@ static int64_t FileTimeToUnix(const FILETIME* ft)
     int64_t secs = _alldiv(lo, hi, 10000000, 0);
     static int64_t sEpoch = GetFileTimeEpoch();
     return secs - sEpoch;
+}
+
+// @ 0x0092e730
+EntryFindData* EntryFindFirst(const wchar_t* dir, const wchar_t* pattern, EntryFindData* data, bool wantTimes) {
+    wchar_t defPattern[2] = { L'*', 0 };
+    WIN32_FIND_DATAW fd;
+    wchar_t full[260];
+    ConcatenatePathComponents((unsigned short*)full, (const unsigned short*)dir, (const unsigned short*)(pattern ? pattern : defPattern));
+    if (!data) {
+        data = new ("UTF/EAFileDirectory/EntryFindData", 0, 0, 0, 0) EntryFindData();
+        data->mOwned = 1;
+    }
+    HANDLE h = FindFirstFileW(full, &fd);
+    if (h != INVALID_HANDLE_VALUE) {
+        const wchar_t* s = fd.cFileName;
+        wchar_t* d = data->mName;
+        CopyW(d, s);
+        data->mIsDirectory = (char)((fd.dwFileAttributes >> 4) & 1);
+        if (data->mIsDirectory)
+            EnsureTrailingPathSeparator(data->mName, -1);
+        if (dir) {
+            s = dir;
+            d = data->mBaseDir;
+            CopyW(d, s);
+        } else
+            data->mBaseDir[0] = 0;
+        if (pattern) {
+            s = pattern;
+            d = data->mPattern;
+            CopyW(d, s);
+        } else
+            data->mPattern[0] = 0;
+        data->mHandle = h;
+        if (wantTimes) {
+            data->mCreateTime = FileTimeToUnix(&fd.ftCreationTime);
+            data->mWriteTime = FileTimeToUnix(&fd.ftLastWriteTime);
+            data->mAccessTime = FileTimeToUnix(&fd.ftLastAccessTime);
+        }
+        return data;
+    }
+    return 0;
+}
+
+// @ 0x0092e8e0
+EntryFindData* EntryFindNext(EntryFindData* data, bool wantTimes) {
+    WIN32_FIND_DATAW fd;
+    if (data) {
+        HANDLE h = data->mHandle;
+        if (FindNextFileW(h, &fd)) {
+            const wchar_t* s = fd.cFileName;
+            wchar_t* d = data->mName;
+            CopyW(d, s);
+            data->mIsDirectory = (char)((fd.dwFileAttributes >> 4) & 1);
+            if (data->mIsDirectory)
+                EnsureTrailingPathSeparator(data->mName, -1);
+            if (wantTimes) {
+                data->mCreateTime = FileTimeToUnix(&fd.ftCreationTime);
+                data->mWriteTime = FileTimeToUnix(&fd.ftLastWriteTime);
+                data->mAccessTime = FileTimeToUnix(&fd.ftLastAccessTime);
+            }
+            return data;
+        }
+    }
+    return 0;
 }
 
 // @ 0x0092e9b0

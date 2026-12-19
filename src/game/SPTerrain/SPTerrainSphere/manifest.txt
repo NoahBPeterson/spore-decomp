@@ -1,4 +1,19 @@
 # source  symbol  va  flags
+../src/game/SPTerrain/SPTerrainSphere.cpp  ?FUN_00f96920@@YAXPBEHHMMPAM111@Z  00f96920  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPTerrain/SPTerrainSphere.cpp  ?FUN_00f96b40@@YIXPAX@Z  00f96b40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPTerrain/SPTerrainSphere.cpp  ?FUN_00f96c60@@YAXXZ  00f96c60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPTerrain/SPTerrainSphere.cpp  ?FUN_00f97750_moved@@YIXPAX@Z  00f97750  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPTerrain/SPTerrainSphere.cpp  ?FUN_00f998f0_moved@@YIXPAX@Z  00f998f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPTerrain/SPTerrainSphere.cpp  ?FUN_00f99d20_moved@@YIXPAX@Z  00f99d20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPTerrain/SPTerrainSphere.cpp  ?FUN_00f99f20@TS_s00f99f20@@QAEXPAUIRefObj32@s00f99680@@HHPAH@Z  00f99f20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPTerrain/SPTerrainSphere.cpp  ?FUN_00f9f100_moved@@YIPAXPAX@Z  00f9f100  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPTerrain/SPTerrainSphere.cpp  ?FUN_00f9f1a0_moved@@YIXPAX@Z  00f9f1a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPTerrain/SPTerrainSphere.cpp  @FUN_00f9b2b0_moved@20  00f9b2b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPTerrain/SPTerrainSphere.cpp  @FUN_00f9f620_moved@12  00f9f620  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPTerrain/SPTerrainSphere.cpp  ?FUN_00f9f7b0_moved@@YAXPAUElem16@s00f9ee90@@0I@Z  00f9f7b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPTerrain/SPTerrainSphere.cpp  ?FUN_00f9f810_moved@@YAXPAUSortRec16_f9f810@s00f9ee90@@0USortLess16_f9f810@2@@Z  00f9f810  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPTerrain/SPTerrainSphere.cpp  ?FUN_00f9f8f0_moved@@YA?AURec5Iter@s00f9ee90@@URec5CIter@2@0PAURec5@2@@Z  00f9f8f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPTerrain/SPTerrainSphere.cpp  ?Init@SphereBlock@s00f9ee90@@QAEPAU12@XZ  00f9f950  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainSphere.cpp  ?ToggleFlag@cTerrainOverlay@@QAEXXZ  00f96370  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainSphere.cpp  ?ClearSlot@cTerrainOverlay@@QAEDXZ  00f964a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainSphere.cpp  ?Cast@cDynCast@@QAEPAXI@Z  00f964f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

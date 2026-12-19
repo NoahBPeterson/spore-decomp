@@ -1073,6 +1073,24 @@ struct SPUISettingsStub {
   void RemoveTab(uint32_t id);   // 0x00601da0
   bool Shutdown();               // 0x00601e60
 };
+// helpers for SPUISettingsStub::RemoveTab (0x00601da0), from slice s00600e80
+#define SLOTS8_s00601da0(n) virtual void s##n##a(); virtual void s##n##b(); virtual void s##n##c(); virtual void s##n##d(); \
+                            virtual void s##n##e(); virtual void s##n##f(); virtual void s##n##g(); virtual void s##n##h();
+struct IWindowS_s00601da0 {          // only slots +0x10 and +0xdc are used here
+  virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+  virtual void* Slot4();                             // +0x10
+  virtual void v14(); virtual void v18(); virtual void v1c();
+  SLOTS8_s00601da0(1) SLOTS8_s00601da0(2) SLOTS8_s00601da0(3) SLOTS8_s00601da0(4) SLOTS8_s00601da0(5)  // +0x20 .. +0xc7
+  virtual void s6a(); virtual void s6b(); virtual void s6c(); virtual void s6d();
+  virtual void s6e(); virtual void s6f(); virtual void s6g();                         // .. +0xdb
+  virtual void Slot55(void* arg);                    // +0xdc
+};
+#undef SLOTS8_s00601da0
+struct cUITab_s00601da0 {
+  virtual int AddRef();     // +0
+  virtual int Release();    // +4
+  char pad08[0x28 - 0x08];
+};
 // ---- items of slice s00600e80 end
 
 // ---- items of slice s00601fd0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -2625,6 +2643,35 @@ SettingsRecord& SettingsRecord::operator=(const SettingsRecord& o)
   f50 = o.f50;
   f54 = o.f54;
   return *this;
+}
+
+// @ 0x00601da0
+void SPUISettingsStub::RemoveTab(uint32_t id)
+{
+  uint32_t* end = mTabEnd;
+  uint32_t* p = mTabBegin;
+  while (p != end && *p != id)
+    ++p;
+  uint32_t* next = p + 1;
+  if (next < end)
+    FUN_011e0744(p, next, (char*)end - (char*)next);
+  mTabEnd -= 1;
+  _ReadWriteBarrier();
+  if (mpLayout) {
+    IWindowS_s00601da0* win = (IWindowS_s00601da0*)((cSPUILayout*)mpLayout)->FindWindowByID(0x46967c0, true);
+    if (win && id) {
+      cUITab_s00601da0* tab = (cUITab_s00601da0*)id;
+      cSPUILayout* sub = (cSPUILayout*)((char*)tab + 8);
+      if (sub->FindWindowByID(*(uint32_t*)((char*)tab + 0x20), true)) {
+        IWindowS_s00601da0* w2 = (IWindowS_s00601da0*)sub->FindWindowByID(*(uint32_t*)((char*)tab + 0x20), true);
+        if (w2->Slot4()) {
+          void* arg = sub->FindWindowByID(*(uint32_t*)((char*)tab + 0x20), true);
+          win->Slot55(arg);
+        }
+      }
+      tab->Release();
+    }
+  }
 }
 
 // @ 0x00601e60

@@ -2667,6 +2667,86 @@ void SwarmEffect::Release(int bRelease)
     }
 }
 
+// ---- items of slice s00a96cb0 begin (TODO(rewrite): local stubs, replace by canonical classes)
+// Particle-emitter spawn family (cEmitter).  The real class layout is not in a header yet.
+struct cEmitterDesc_s00a9_7830 {
+    char  pad00[0x08];
+    u32   mFlags;                 // +0x08
+    float mField0c;               // +0x0c
+    float mSpawnRate;             // +0x10
+    float mSpawnRateLimit;        // +0x14
+    char  pad18[0x08];
+    float mField20;               // +0x20
+    float mField24;               // +0x24
+    char  pad28[0x38];
+    float* mpCurve;               // +0x60
+    float* mCurveEnd;             // +0x64
+    char  pad68[0x0c];
+    float mField74;               // +0x74
+    unsigned short mLoopCount;    // +0x78
+    char  pad7a[0x02];
+    float mField7c;               // +0x7c
+    char  pad80[0x88];
+    float mField108;              // +0x108
+};
+typedef cEmitterDesc_s00a9_7830 cEmitterDesc;
+struct cEmitter {
+    void* mpField00;              // +0x00
+    void* mpVtbl;                 // +0x04
+    char  pad08[0x0c];
+    void* mpListHead;             // +0x14
+    void* mpListTail;             // +0x18
+    int   mListCount;             // +0x1c
+    cEmitterDesc* mDesc;          // +0x20
+    char  pad24[0x1c];
+    double mAccum;                // +0x40
+    int   mStep;                  // +0x48
+    char  pad4c[0x04];
+    double mSpawnRate;            // +0x50
+    float mCarry;                 // +0x58
+    float mVelX, mVelY, mVelZ;    // +0x5c, +0x60, +0x64
+    float mInitialDelay;          // +0x68
+    float mMinX, mMinY, mMinZ;    // +0x6c, +0x70, +0x74
+    float mMaxX, mMaxY, mMaxZ;    // +0x78, +0x7c, +0x80
+    char  pad84[0x14];
+    float mOriginX, mOriginY, mOriginZ;  // +0x98, +0x9c, +0xa0
+    float mScale;                 // +0xa4
+    char  pada8[0x5c];
+    float mField104, mField108, mField10c;
+    char  pad110[0x3c];
+    float mRateScale;             // +0x14c
+
+    void SpawnA(float dt);        // 0x00a96cb0
+    void SpawnB(float dt);        // 0x00a97290
+    void SpawnC(float dt);        // 0x00a975e0
+    void Update(float dt);        // 0x00a97830
+};
+// ---- items of slice s00a96cb0 end
+
+// @ 0x00a97830
+void cEmitter::Update(float dt)
+{
+    if (mInitialDelay > 0.0f) {
+        dt = mInitialDelay - dt;
+        mInitialDelay = dt;
+        if (dt > 0.0f)
+            return;
+        dt = -dt;
+    }
+    float limit = mDesc->mSpawnRateLimit;
+    if (limit > 0.01 && (limit = limit - 0.01f) < dt)
+        dt = limit;
+    u32 flags = mDesc->mFlags;
+    u8 mode = (u8)(flags >> 1);
+    if ((mode & 1) != 0) {
+        SpawnC(dt);
+    } else if (flags & 1) {
+        SpawnB(dt);
+    } else {
+        SpawnA(dt);
+    }
+}
+
 // @ 0x00a978d0
 void SwarmCtrl::Update(float dt, float param3, UpdateCtx* ctx)
 {

@@ -487,6 +487,797 @@ void cWeatherManager::UpdateProperties()
 }
 }  // namespace SP
 
+// ---- stand-ins migrated from slice s00fc3e30 (0x00fc3f30, 0x00fc42a0) ----
+// The slice's source is byte-exact for 0x00fc42a0; these types keep its exact retail
+// offsets so the emitted instructions are unchanged.  Stand-in names carry _s00fc_3e30.
+extern "C" float gWeatherFloat_s015b1714;                          // 0x015b1714 (2.0f)
+
+inline int RoundToInt_s00fc_3e30(float f) { return SseRoundToInt(f); }
+
+struct ColorRGB_s00fc_3e30 { float r, g, b; };
+
+struct cEffect_s00fc_3e30;
+struct AutoRefCount_s00fc_3e30 {
+    cEffect_s00fc_3e30* mpObject;
+    AutoRefCount_s00fc_3e30& operator=(cEffect_s00fc_3e30* p);
+};
+struct cEffect_s00fc_3e30 {
+    virtual ~cEffect_s00fc_3e30();
+    int mRefCount;
+    void AddRef() { ++mRefCount; }
+    int Release()
+    {
+        int count = mRefCount - 1;
+        mRefCount = mRefCount - 1;
+        if (count)
+            return count;
+        mRefCount = 1;
+        delete this;
+        return 0;
+    }
+};
+inline AutoRefCount_s00fc_3e30& AutoRefCount_s00fc_3e30::operator=(cEffect_s00fc_3e30* p)
+{
+    if (p != mpObject) {
+        cEffect_s00fc_3e30* const pTemp = mpObject;
+        if (p)
+            p->AddRef();
+        mpObject = p;
+        if (pTemp)
+            pTemp->Release();
+    }
+    return *this;
+}
+extern AutoRefCount_s00fc_3e30 gAutoRef_s016d7150;                 // 0x016d7150
+extern AutoRefCount_s00fc_3e30 gAutoRef_s016d714c;                 // 0x016d714c
+
+// Object at cWeatherManager +0xd8: SetEffect sits at vtable +0x98 (slot 38).
+class cWeatherEffector_s00fc_3e30 {
+public:
+    virtual void slot00(); virtual void slot01(); virtual void slot02(); virtual void slot03();
+    virtual void slot04(); virtual void slot05(); virtual void slot06(); virtual void slot07();
+    virtual void slot08(); virtual void slot09(); virtual void slot10(); virtual void slot11();
+    virtual void slot12(); virtual void slot13(); virtual void slot14(); virtual void slot15();
+    virtual void slot16(); virtual void slot17(); virtual void slot18(); virtual void slot19();
+    virtual void slot20(); virtual void slot21(); virtual void slot22(); virtual void slot23();
+    virtual void slot24(); virtual void slot25(); virtual void slot26(); virtual void slot27();
+    virtual void slot28(); virtual void slot29(); virtual void slot30(); virtual void slot31();
+    virtual void slot32(); virtual void slot33(); virtual void slot34(); virtual void slot35();
+    virtual void slot36(); virtual void slot37();
+    virtual void SetEffect(int id, int enable);                    // vtable +0x98
+};
+
+class cControlMapA_s00fc_3e30 { public: void Process(void* map); };
+class cControlMapB_s00fc_3e30 { public: void Process(void* other); };
+class cControlMapC_s00fc_3e30 { public: void Process(void* other); };
+struct cControlMaps_s00fc_3e30 {
+    uint32_t pad00[6];
+    cControlMapC_s00fc_3e30* mp18;                                 // +0x18
+    cControlMapA_s00fc_3e30* mp1c;                                 // +0x1c
+    cControlMapB_s00fc_3e30* mp20;                                 // +0x20
+};
+
+struct cWeatherManager_s00fc_3e30 {
+    void UpdateTerraformState();          // 0x00fc3f30
+    void RebuildControlMaps(void* arg);   // 0x00fc42a0
+
+    uint32_t pad00[3];                    // +0x00
+    void*    mpField0C;                   // +0x0c
+    uint32_t pad10[9];                    // +0x10 .. +0x33
+    void*    mpTerrainMap;                // +0x34
+    uint32_t mLowAtmoEffectID;            // +0x38
+    uint32_t mMidAtmoEffectID;            // +0x3c
+    uint32_t mHighAtmoEffectID;           // +0x40
+    uint32_t mCurrentAmbientID;           // +0x44
+    uint32_t mLoopBoxAtmoEffectID;        // +0x48
+    uint32_t mLoopBoxGroundEffectID;      // +0x4c
+    uint32_t mCurrentStormLoopboxID;      // +0x50
+    uint32_t mColdStormLoopboxID;         // +0x54
+    uint32_t mWarmStormLoopboxID;         // +0x58
+    uint32_t mHotStormLoopboxID;          // +0x5c
+    uint32_t mIceAmbientEffectID;         // +0x60
+    uint32_t mColdAmbientEffectID;        // +0x64
+    uint32_t mAmbientLoopboxID;           // +0x68
+    uint32_t mHotAmbientEffectID;         // +0x6c
+    uint32_t mLavaAmbientEffectID;        // +0x70
+    uint32_t mCurrentStormEffectID;       // +0x74
+    uint32_t mColdStormEffectID;          // +0x78
+    uint32_t mWarmStormEffectID;          // +0x7c
+    uint32_t mHotStormEffectID;           // +0x80
+    uint32_t mCurrentLocalStormEffectID;  // +0x84
+    uint32_t mColdLocalStormEffectID;     // +0x88
+    uint32_t mWarmLocalStormEffectID;     // +0x8c
+    uint32_t mHotLocalStormEffectID;      // +0x90
+    uint32_t mField94;                    // +0x94
+    uint32_t mRainRampMS;                 // +0x98
+    float    mRainDarkness;               // +0x9c
+    uint32_t mFieldA0;                    // +0xa0
+    uint32_t mEvaporationEffectID;        // +0xa4
+    uint32_t mFreezeEffectID;             // +0xa8
+    uint8_t  mFieldAC;                    // +0xac
+    uint8_t  mEffectsStarted;             // +0xad
+    uint16_t padAE;                       // +0xae
+    uint32_t mFieldB0;                    // +0xb0
+    uint32_t padB4[9];                    // +0xb4 .. +0xd7
+    cWeatherEffector_s00fc_3e30* mpEffector;   // +0xd8
+    uint32_t padDC[3];                    // +0xdc .. +0xe7
+    cControlMaps_s00fc_3e30* mpControlMaps;    // +0xe8
+    float    mPreviousTempPhase;          // +0xec
+    float    mCurrentTempPhase;           // +0xf0
+    uint32_t padF4[3];                    // +0xf4 .. +0xff
+    ColorRGB_s00fc_3e30 mIceCloudColor;   // +0x100
+    ColorRGB_s00fc_3e30 mColdCloudColor;  // +0x10c
+    ColorRGB_s00fc_3e30 mWarmCloudColor;  // +0x118
+    ColorRGB_s00fc_3e30 mHotCloudColor;   // +0x124
+    ColorRGB_s00fc_3e30 mLavaCloudColor;  // +0x130
+    int      mPreviousState13C;           // +0x13c
+    int      mCurrentState140;            // +0x140
+    uint32_t pad144[3];                   // +0x144 .. +0x14f
+    int      mPreviousTerraformState;     // +0x150
+    int      mCurrentTerraformState;      // +0x154
+    uint32_t pad158[2];                   // +0x158, +0x15c
+    int      mCurrentMaxNumStorms;        // +0x160
+    cControlMapC_s00fc_3e30* mpField164;  // +0x164
+    uint32_t pad168;                      // +0x168
+    uint8_t  mField16C;                   // +0x16c
+    uint8_t  mControlMapsInited;          // +0x16d
+    uint8_t  pad16E[0x2e];                // +0x16e .. +0x19b
+    int      mMaxNumStorms;               // +0x19c
+};
+
+// @ 0x00fc3f30
+void cWeatherManager_s00fc_3e30::UpdateTerraformState()
+{
+    mPreviousState13C = mCurrentState140;
+
+    if (mFieldB0 == 2)
+    {
+        float scaledPhase = mCurrentTempPhase * gWeatherFloat_s015b1714;
+        mCurrentMaxNumStorms = RoundToInt_s00fc_3e30(scaledPhase * (float)mMaxNumStorms);
+    }
+    else
+        mCurrentMaxNumStorms = 0;
+
+    int atmoBand = (mCurrentTempPhase > 0.66f) ? 2 : ((mCurrentTempPhase > 0.33f) ? 1 : 0);
+    int tempBand = (mPreviousTempPhase > 0.66f) ? 2 : ((mPreviousTempPhase > 0.33f) ? 1 : 0);
+    mCurrentState140 = tempBand + atmoBand * 3;
+    mPreviousTerraformState = mCurrentTerraformState;
+
+    int storm;
+    if (mPreviousTempPhase < 0.1f) {
+        mCurrentAmbientID = mIceAmbientEffectID;
+        mCurrentLocalStormEffectID = mColdLocalStormEffectID;
+        mCurrentStormLoopboxID = mColdStormLoopboxID;
+        mCurrentTerraformState = 0;
+        mCurrentStormEffectID = mColdStormEffectID;
+        mpEffector->SetEffect(0x17, 1);
+        mpEffector->SetEffect(0x18, 0);
+        mpEffector->SetEffect(0x19, 0);
+        mpEffector->SetEffect(0x1a, 0);
+        mpEffector->SetEffect(0x1b, 0);
+        return;
+    }
+    if (mPreviousTempPhase < 0.29f) {
+        mCurrentAmbientID = mColdAmbientEffectID;
+        mCurrentStormEffectID = mWarmStormEffectID;
+        mCurrentStormLoopboxID = mWarmStormLoopboxID;
+        mCurrentTerraformState = 1;
+        mCurrentLocalStormEffectID = mWarmLocalStormEffectID;
+        mpEffector->SetEffect(0x17, 0);
+        mpEffector->SetEffect(0x18, 1);
+        mpEffector->SetEffect(0x19, 0);
+        mpEffector->SetEffect(0x1a, 0);
+        storm = 0;
+    } else if (mPreviousTempPhase < 0.65f) {
+        mCurrentAmbientID = mAmbientLoopboxID;
+        mCurrentTerraformState = 2;
+        mCurrentStormLoopboxID = mWarmStormLoopboxID;
+        mCurrentLocalStormEffectID = mWarmLocalStormEffectID;
+        mCurrentStormEffectID = mWarmStormEffectID;
+        mpEffector->SetEffect(0x17, 0);
+        mpEffector->SetEffect(0x18, 0);
+        mpEffector->SetEffect(0x19, 1);
+        mpEffector->SetEffect(0x1a, 0);
+        storm = 0;
+    } else {
+        mCurrentStormEffectID = mHotStormEffectID;
+        mCurrentLocalStormEffectID = mHotLocalStormEffectID;
+        if (mPreviousTempPhase < 0.95f) {
+            mCurrentAmbientID = mHotAmbientEffectID;
+            mCurrentStormLoopboxID = mHotStormLoopboxID;
+            mCurrentTerraformState = 3;
+            mpEffector->SetEffect(0x17, 0);
+            mpEffector->SetEffect(0x18, 0);
+            mpEffector->SetEffect(0x19, 0);
+            mpEffector->SetEffect(0x1a, 1);
+            storm = 0;
+        } else {
+            mCurrentAmbientID = mLavaAmbientEffectID;
+            mCurrentStormLoopboxID = mHotStormLoopboxID;
+            mCurrentTerraformState = 4;
+            mpEffector->SetEffect(0x17, 0);
+            mpEffector->SetEffect(0x18, 0);
+            mpEffector->SetEffect(0x19, 0);
+            mpEffector->SetEffect(0x1a, 0);
+            storm = 1;
+        }
+    }
+    mpEffector->SetEffect(0x1b, storm);
+}
+
+// @ 0x00fc42a0
+void cWeatherManager_s00fc_3e30::RebuildControlMaps(void* arg)
+{
+    if (!mEffectsStarted)
+        return;
+
+    void* procThis = mpControlMaps->mp1c;
+    mpControlMaps->mp1c->Process(arg);
+
+    cControlMapB_s00fc_3e30* blend = mpControlMaps->mp20;
+    cControlMapC_s00fc_3e30* copy = (cControlMapC_s00fc_3e30*)mpControlMaps->mp18;
+    blend->Process(procThis);
+
+    gAutoRef_s016d7150 = (cEffect_s00fc_3e30*)blend;
+    gAutoRef_s016d714c = (cEffect_s00fc_3e30*)copy;
+    mpField164->Process(copy);
+
+    mControlMapsInited = 1;
+}
+
+// ---- stand-ins migrated from slice s00fc4cd0 (0x00fc5480) ----
+struct Vec3_s00fc_4cd0 { float x, y, z; };
+struct MapUV_s00fc_4cd0 { int x, y, face; };
+
+struct cTerrainMapBase_s00fc_4cd0 {
+    void*    mpVtable;
+    int      mRefCount;
+    int      mFaceSize;
+    uint32_t mModCount;
+};
+template <class T> struct cTerrainMap_s00fc_4cd0 : cTerrainMapBase_s00fc_4cd0 {
+    T* mpData;
+    __forceinline const T& GetCubeValue(const MapUV_s00fc_4cd0& uv) const
+    {
+        return mpData[(mFaceSize * uv.face + uv.y) * mFaceSize + uv.x];
+    }
+    void SetCell(const MapUV_s00fc_4cd0& index, T value);              // 0x00f87b30
+};
+
+template <class T>
+static __forceinline MapUV_s00fc_4cd0 DirToMapUV_s00fc_4cd0(const Vec3_s00fc_4cd0& v,
+                                                            const cTerrainMap_s00fc_4cd0<T>* map)
+{
+    float x = v.x, y = v.y, z = v.z;
+    float ax = fabsf(x), ay = fabsf(y), az = fabsf(z);
+    int size = map->mFaceSize;
+    float half = (float)size * 0.5f;
+    MapUV_s00fc_4cd0 r;
+    if (az >= ax && az >= ay) {
+        r.x = SseTruncToInt((x / z + 1.0f) * half);
+        r.y = SseTruncToInt((y / az + 1.0f) * half);
+        r.face = (z >= 0.0f) ? 0 : 1;
+    } else if (ay >= ax) {
+        r.x = SseTruncToInt((z / y + 1.0f) * half);
+        r.y = SseTruncToInt((x / ay + 1.0f) * half);
+        r.face = (y >= 0.0f) ? 4 : 5;
+    } else {
+        r.x = SseTruncToInt((y / x + 1.0f) * half);
+        r.y = SseTruncToInt((z / ax + 1.0f) * half);
+        r.face = (x >= 0.0f) ? 2 : 3;
+    }
+    if (r.x == size) r.x--;
+    if (r.y == size) r.y--;
+    return r;
+}
+
+struct cWeatherCell_s00fc_4cd0 {
+    uint32_t pad00[2];
+    float    mElapsed;
+    float    mDuration;
+    float    mX, mY, mZ;
+};
+struct cWeatherSim_s00fc_4cd0 {
+    uint32_t pad00[0x42];
+    uint8_t  mFlags108;
+    uint8_t  pad109[3];
+    float    m10C, m110, m114, m118, m11C, m120, m124, m128, m12C, m130, m134, m138, m13C;
+};
+
+// @ 0x00fc5480
+bool AdvanceWeatherCell_s00fc_4cd0(cWeatherCell_s00fc_4cd0* cell, float dt, uint32_t param3,
+                                   cWeatherSim_s00fc_4cd0* sim)
+{
+    (void)param3;
+    float elapsed = cell->mElapsed + dt;
+    cell->mElapsed = elapsed;
+    if (cell->mDuration <= elapsed)
+        return false;
+
+    float x = cell->mX;
+    float y = cell->mY;
+    float z = cell->mZ;
+
+    int face = 2;
+    float ratio = elapsed / cell->mDuration;
+
+    float px = x, py = y, pz = z;
+    if (sim->mFlags108 & 2) {
+        px = (sim->m128 * y + sim->m134 * z) + x * sim->m11C;
+        py = (sim->m12C * y + sim->m120 * x) + sim->m138 * z;
+        pz = (sim->m130 * y + sim->m124 * x) + sim->m13C * z;
+    }
+
+    float scale = sim->m118;
+    float sx = sim->m10C + scale * px;
+    float sy = sim->m110 + scale * py;
+    float sz = sim->m114 + scale * pz;
+
+    float ax = fabsf(sx), ay = fabsf(sy), az = fabsf(sz);
+
+    cTerrainMap_s00fc_4cd0<float>* map =
+        reinterpret_cast<cTerrainMap_s00fc_4cd0<float>*>(gGlobalCloudMap);
+    int size = map->mFaceSize;
+    float half = (float)size * 0.5f;
+
+    MapUV_s00fc_4cd0 uv;
+    int ix, iy;
+    if (az >= ax && az >= ay) {
+        ix = SseTruncToInt((sx / sz + 1.0f) * half);
+        iy = SseTruncToInt((sy / az + 1.0f) * half);
+        face = (sz >= 0.0f) ? 0 : 1;
+    } else if (ay >= ax) {
+        ix = SseTruncToInt((sz / sy + 1.0f) * half);
+        iy = SseTruncToInt((sx / ay + 1.0f) * half);
+        face = (sy >= 0.0f) ? 4 : 5;
+    } else {
+        ix = SseTruncToInt((sy / sx + 1.0f) * half);
+        iy = SseTruncToInt((sz / ax + 1.0f) * half);
+        face = (sx >= 0.0f) ? 2 : 3;
+    }
+    if (ix == size) ix--;
+    if (iy == size) iy--;
+    uv.x = ix;
+    uv.y = iy;
+    uv.face = face;
+
+    if (map != 0 && gWeatherFloatA < ratio) {
+        float value = map->GetCubeValue(uv) - gWeatherFloatB;
+        if (value < 0.0f)
+            value = 0.0f;
+        map->SetCell(uv, value);
+    }
+    return true;
+}
+
+// ---- stand-ins migrated from slice s00fc5900/weather.cpp (0x00fc5900) ----
+extern "C" void FUN_00fc4eb0();                                 // 0x00fc4eb0 (writeForce keyword callback)
+extern "C" void FUN_00fc5480();                                 // 0x00fc5480 (coriolis cloud callback)
+extern void* App();                                             // 0x0067dd10
+extern void* EffectsManager();                                  // 0x0067ddd0
+extern void* CheatManager();                                    // 0x0067de20
+extern void SetKeywordName(int idx, const char* name);          // 0x00aa2fd0
+extern void RegKeywordFunc(int idx, void* fn);                  // 0x00aa7fa0
+extern void SetCloudKeyword(int idx, const char* name);         // 0x00f52b70
+extern void* ModelManager();                                    // 0x0067dd80
+extern void* PropertyManager();                                 // 0x0067de30
+extern void* AllocMap(int size, const char* name, int a, int b, int c, int d);  // 0x00f473a0
+extern void* MessageServer();                                   // 0x0067dcc0
+extern void* s_pAppProperties;                                  // 0x015fd918
+extern float s_fMapLo;                                          // 0x01440738
+extern float s_fMapHi;                                          // 0x013ec5b4
+extern float s_fGlobal0, s_fGlobal1, s_fGlobal2, s_fGlobal3, s_fGlobal4, s_fGlobal5;
+extern "C" char g_14904e8[];                                    // mid-res map vtable
+
+struct IRef_s00fc5900 { virtual void AddRef(); virtual void Release(); };
+struct EffectBean_s00fc5900 {
+    virtual void b00(); virtual void Release(); virtual void Call08(int active);
+    virtual void b0c(); virtual void b10(); virtual void b14(); virtual void b18(); virtual void b1c();
+    virtual void b20(); virtual void b24(); virtual void b28(); virtual void b2c();
+    virtual void b30(); virtual void b34(); virtual void b38(); virtual void b3c();
+    virtual void b40(); virtual void b44();
+    virtual void Call48(int a, void* vec, int b);
+};
+struct EffectContainer_s00fc5900 {
+    virtual void c00(); virtual void c04();
+    virtual bool Lookup(uint32_t key, uint32_t b, void** out);
+};
+struct MapObject_s00fc5900 {
+    virtual void m00(); virtual void m04(); virtual void m08(); virtual void m0c();
+    void SetValuesPressure(uint32_t a, float b, float c);       // 0x00fc3150
+    void SetValues(uint32_t a, float b, float c);               // 0x00fc3000
+    float field0c, field10, field14, field18, field1c, field20;
+    uint32_t f28, f2c, f30, f34;
+};
+struct AppObj_s00fc5900 {
+    virtual void a00(); virtual void a04(); virtual void a08(); virtual void a0c();
+    virtual void a10(); virtual void a14(); virtual void a18(); virtual void a1c();
+    virtual void a20(); virtual void a24(); virtual void a28(); virtual void a2c();
+    virtual void a30(); virtual void a34(); virtual void a38(); virtual void a3c();
+    virtual void a40(); virtual void a44(); virtual void a48(); virtual void a4c();
+    virtual void a50(); virtual void a54(); virtual float a58();
+    uint32_t f5c, f60, f64;
+    virtual void a68(); virtual void a6c(); virtual void a70(); virtual void a74();
+    virtual void a78(); virtual void a7c(); virtual void a80(); virtual void a84();
+    virtual void a88();
+};
+struct ModelMgr_s00fc5900 {
+    virtual void m00(); virtual void m04(); virtual void m08(); virtual void m0c();
+    virtual void m10(); virtual void* m14(int id, int a, int b);
+    virtual void m18(); virtual void* m1c(int id);
+};
+struct PropMgr_s00fc5900 {
+    virtual void p00(); virtual void p04(); virtual void p08(); virtual void p0c();
+    virtual void p10(); virtual void p14(); virtual void p18(); virtual void p1c();
+    virtual void p20(); virtual void p24(); virtual void p28();
+    virtual bool p2c(uint32_t a, uint32_t b, void** out);
+};
+struct MsgServer_s00fc5900 {
+    virtual void s00(); virtual void s04(); virtual void s08(); virtual void s0c();
+    virtual void s10(); virtual void s14(); virtual void s18(); virtual void s1c();
+    virtual bool s20(void* handler, int id);
+};
+struct CWMHelper_s00fc5900 {
+    float GetAtmo();                       // 0x00fb8a00
+    float QuadOneMinusSplit();             // 0x00fb7b90
+    float GetTerraformState();             // 0x00fd9400
+};
+struct CWMSphere_s00fc5900 {
+    virtual void h00(); virtual void h04(); virtual void h08();
+    virtual uint32_t h0c();
+    virtual CWMHelper_s00fc5900* h10();
+};
+struct PropListObj_s00fc5900 { bool GetDescription(uint32_t id); };   // 0x006a25a0
+struct WeatherUpd_s00fc5900 { void UpdateProperties(); };            // 0x00fc31f0
+struct WeatherFinish_s00fc5900 { void UpdateTerraformState(); };     // 0x00fc3f30
+struct MapInitObj_s00fc5900 { void Init(); };                        // 0x00f8eed0
+struct MidResRef_s00fc5900 { void Apply(int a); };                   // 0x00f92280
+struct TerrainMapSet_s00fc5900 {
+    virtual void t00(); virtual void t04();
+    virtual void AddRef(); virtual void Release();
+    virtual void t10(); virtual void t14(); virtual void t18(); virtual void t1c();
+    virtual void t20(); virtual void t24(); virtual void t28(); virtual void t2c();
+    virtual void t30(); virtual void t34(); virtual void t38(); virtual void t3c();
+    virtual void t40(); virtual void t44(); virtual void t48();
+    virtual void* FetchEffectsWorld(int id, int a);
+    virtual void t50(); virtual void t54(); virtual void t58(); virtual void t5c();
+    virtual void t60(); virtual void t64(); virtual void t68(); virtual void t6c();
+    virtual void t70(); virtual void t74(); virtual void t78(); virtual void t7c();
+    virtual void t80(); virtual void t84();
+    virtual void RegisterMap(float lo, float hi, MapObject_s00fc5900* map);
+};
+struct cWeatherManager_s00fc5900 {
+    virtual void w00(); virtual void w04(); virtual void w08(); virtual void w0c();
+    virtual void w10(); virtual void w14(); virtual void w18(); virtual void w1c();
+    virtual void w20(); virtual void w24(); virtual void w28(); virtual void w2c();
+    virtual void w30(); virtual void w34(); virtual void w38(); virtual void w3c();
+    virtual void w40(); virtual void w44(); virtual void w48(); virtual void w4c();
+    virtual void w50(); virtual void w54(); virtual void w58(); virtual void w5c();
+    virtual void w60(); virtual void w64(); virtual void w68(); virtual void w6c();
+    virtual void w70(); virtual void w74(); virtual void w78(); virtual void w7c();
+    virtual void w80(); virtual void w84(); virtual void w88(); virtual void w8c();
+    virtual void w90(); virtual void w94(); virtual void w98(); virtual void w9c();
+    virtual void wa0(); virtual void wa4(); virtual void wa8();
+    uint32_t m04, m08;
+    EffectContainer_s00fc5900* mpContainer;
+    uint32_t m10;
+    EffectBean_s00fc5900* mpEffect14, *mpEffect18, *mpEffect1c, *mpEffect20, *mpEffect24;
+    uint32_t pad28[(0x38 - 0x28) / 4];
+    uint32_t mKey38, mKey3c, mKey40, m44, mKey48, mKey4c;
+    uint32_t pad50[(0x68 - 0x50) / 4];
+    uint32_t m68;
+    uint32_t pad6c[(0xac - 0x6c) / 4];
+    bool mbAc, mbAd;
+    uint8_t pad_ae[0xc0 - 0xae];
+    bool mbC0;
+    uint8_t pad_c1[0xd4 - 0xc1];
+    void* mpStateMgr;
+    void* mpTerrainMapSet;
+    float mTemperature;
+    void* mpAtmoPtr;
+    CWMHelper_s00fc5900* mpEffectsHelper0;
+    uint32_t mEffectsHelper1;
+    float mPreviousAtmo, mPreviousTerraformState, mCurrentTerraformState;
+    uint8_t pad_f8[0x148 - 0xf8];
+    uint32_t m148, m14c, m150, m154;
+    uint8_t pad_158[0x164 - 0x158];
+    void* mpJetStreamMidRes;
+    uint8_t pad_168[0x188 - 0x168];
+    void* mpLoopBoxAmbientEffect;
+
+    bool Init(void* terrainSphere);                              // 0x00fc5900
+};
+
+// @ 0x00fc5900
+bool cWeatherManager_s00fc5900::Init(void* terrainSphere)
+{
+    if (mbAd != 0)
+        return false;
+    mbAd = 1;
+
+    TerrainMapSet_s00fc5900* pNew = (TerrainMapSet_s00fc5900*)EffectsManager();
+    TerrainMapSet_s00fc5900* pOld = (TerrainMapSet_s00fc5900*)mpTerrainMapSet;
+    if (pNew != pOld) {
+        if (pNew != 0) pNew->AddRef();
+        mpTerrainMapSet = pNew;
+        if (pOld != 0) pOld->Release();
+    }
+
+    mTemperature = ((AppObj_s00fc5900*)App())->a58();
+    m148 = 0x599ec0ab;
+    m14c = 0;
+
+    CheatManager();
+    if (!((PropListObj_s00fc5900*)s_pAppProperties)->GetDescription(0xd8349603)) {
+        SetKeywordName(6, "writeForce");
+        RegKeywordFunc(6, (void*)FUN_00fc4eb0);
+    }
+    if (!((PropListObj_s00fc5900*)s_pAppProperties)->GetDescription(0xc8cf2af5)) {
+        SetCloudKeyword(3, "coriolis");
+        SetCloudGlobal(3, (int)(void*)FUN_00fc5480);
+    }
+
+    mpAtmoPtr = terrainSphere;
+    CWMSphere_s00fc5900* sphere = (CWMSphere_s00fc5900*)terrainSphere;
+    mpEffectsHelper0 = sphere->h10();
+    mEffectsHelper1 = sphere->h0c();
+
+    ModelMgr_s00fc5900* mm = (ModelMgr_s00fc5900*)ModelManager();
+    IRef_s00fc5900* pState = (IRef_s00fc5900*)mm->m1c(0x611c912);
+    if (pState != (IRef_s00fc5900*)mpStateMgr) {
+        if (pState != 0) pState->AddRef();
+        mpStateMgr = pState;
+        if (pState != 0) pState->Release();
+    }
+    if (mpStateMgr == 0) {
+        mm = (ModelMgr_s00fc5900*)ModelManager();
+        pState = (IRef_s00fc5900*)mm->m14(0x611c912, 0, 0);
+        if (pState != (IRef_s00fc5900*)mpStateMgr) {
+            if (pState != 0) pState->AddRef();
+            mpStateMgr = pState;
+            if (pState != 0) pState->Release();
+        }
+    }
+    ((void(*)(int))((void**)*(void**)mpStateMgr)[0x134 / 4])(1);
+
+    PropMgr_s00fc5900* pm = (PropMgr_s00fc5900*)PropertyManager();
+    IRef_s00fc5900* pLoop = (IRef_s00fc5900*)mpLoopBoxAmbientEffect;
+    if (pLoop != 0) {
+        mpLoopBoxAmbientEffect = 0;
+        pLoop->Release();
+    }
+    if (pm->p2c(0x12e95823, 0x243ad2b, &mpLoopBoxAmbientEffect))
+        ((WeatherUpd_s00fc5900*)this)->UpdateProperties();
+
+    MapObject_s00fc5900* pMap = (MapObject_s00fc5900*)AllocMap(0x38, "Terrain/WeatherManager/cJetStreamMap", 0, 0, 0, 0);
+    if (pMap != 0) {
+        pMap->field0c = s_fMapLo; pMap->field10 = s_fMapLo; pMap->field14 = s_fMapLo;
+        pMap->field18 = s_fMapHi; pMap->field1c = s_fMapHi; pMap->field20 = s_fMapHi;
+        pMap->f28 = 0; pMap->f2c = 0; pMap->f30 = 0; pMap->f34 = 0;
+    }
+    pMap->SetValuesPressure(mEffectsHelper1, s_fGlobal0, s_fGlobal1);
+    ((TerrainMapSet_s00fc5900*)mpTerrainMapSet)->RegisterMap(s_fGlobal0, s_fGlobal1, pMap);
+
+    pMap = (MapObject_s00fc5900*)AllocMap(0x38, "Terrain/WeatherManager/cPressureMap", 0, 0, 0, 0);
+    if (pMap != 0) {
+        pMap->field0c = s_fMapLo; pMap->field10 = s_fMapLo; pMap->field14 = s_fMapLo;
+        pMap->field18 = s_fMapHi; pMap->field1c = s_fMapHi; pMap->field20 = s_fMapHi;
+        pMap->f28 = 0; pMap->f2c = 0; pMap->f30 = 0; pMap->f34 = 0;
+    }
+    pMap->SetValues(mEffectsHelper1, s_fGlobal2, s_fGlobal3);
+    ((TerrainMapSet_s00fc5900*)mpTerrainMapSet)->RegisterMap(s_fGlobal2, s_fGlobal3, pMap);
+
+    pMap = (MapObject_s00fc5900*)AllocMap(0x38, "Terrain/WeatherManager/cCloudEmitMap", 0, 0, 0, 0);
+    if (pMap != 0) {
+        pMap->field0c = s_fMapLo; pMap->field10 = s_fMapLo; pMap->field14 = s_fMapLo;
+        pMap->field18 = s_fMapHi; pMap->field1c = s_fMapHi; pMap->field20 = s_fMapHi;
+        pMap->f28 = 0; pMap->f2c = 0; pMap->f30 = 0; pMap->f34 = 0;
+    }
+    pMap->SetValues(mEffectsHelper1, s_fGlobal4, s_fGlobal5);
+    ((TerrainMapSet_s00fc5900*)mpTerrainMapSet)->RegisterMap(s_fGlobal4, s_fGlobal5, pMap);
+
+    mPreviousAtmo = mpEffectsHelper0->GetAtmo();
+    mPreviousTerraformState = mpEffectsHelper0->QuadOneMinusSplit();
+    mCurrentTerraformState = mpEffectsHelper0->GetTerraformState();
+
+    IRef_s00fc5900* pWorld = (IRef_s00fc5900*)((TerrainMapSet_s00fc5900*)mpTerrainMapSet)->FetchEffectsWorld(0x3618bef, 0);
+    IRef_s00fc5900* pOldWorld = (IRef_s00fc5900*)mpContainer;
+    if (pWorld != pOldWorld) {
+        if (pWorld != 0) pWorld->AddRef();
+        mpContainer = (EffectContainer_s00fc5900*)pWorld;
+        if (pOldWorld != 0) pOldWorld->Release();
+    }
+
+    IRef_s00fc5900* pMidRes = (IRef_s00fc5900*)AllocMap(0x24, "Terrain/WeatherManager/mJetStreamMidRes", 0, 0, 0, 0);
+    if (pMidRes != 0) {
+        ((MapInitObj_s00fc5900*)pMidRes)->Init();
+        *(void**)pMidRes = (void*)g_14904e8;
+    }
+    IRef_s00fc5900* pOldMid = (IRef_s00fc5900*)mpJetStreamMidRes;
+    if (pMidRes != pOldMid) {
+        if (pMidRes != 0) ((int*)pMidRes)[1] += 1;
+        mpJetStreamMidRes = pMidRes;
+        if (pOldMid != 0) {
+            int c = ((int*)pOldMid)[1] - 1;
+            ((int*)pOldMid)[1] = c;
+            if (c == 0) {
+                ((int*)pOldMid)[1] = 1;
+                ((void(*)(int))((void**)*(void**)pOldMid)[0])(1);
+            }
+        }
+    }
+
+    ((MidResRef_s00fc5900*)mpJetStreamMidRes)->Apply(0x40);
+    m68 = 0x39faa0f;
+    ((MsgServer_s00fc5900*)MessageServer())->s20(&m08, 0xf62def);
+    ((WeatherFinish_s00fc5900*)this)->UpdateTerraformState();
+
+    return true;
+}
+
+extern float kHalf;          // 0x01471064 (0.5)
+extern float kAtmoDarken;    // 0x015b1718
+
+namespace SP {
+void GetCloudColor(cSPVector3* out, float temperature);            // 0x00fc3e30
+
+// @ 0x00fc5f80
+void cWeatherManager::UpdateEffects()
+{
+    if (!mControlMapsInited || !mIsInitialized || !mEffectsStarted)
+        return;
+
+    bool needsRecreate;
+    if ((mLoopBoxAmbientEffect.mpObject == 0 || mLoopBoxAmbientEffect->IsRunning()) &&
+        mLoopBoxAmbientEffect.mpObject != 0)
+        needsRecreate = false;
+    else
+        needsRecreate = true;
+
+    if (mPreviousTempPhase != mCurrentTempPhase || needsRecreate) {
+        if (mLoopBoxAmbientEffect.mpObject) {
+            mLoopBoxAmbientEffect->Stop(EA::Swarm::cIVisualEffect::kSoftTransition);
+            mLoopBoxAmbientEffect.Reset();
+        }
+        if (mScreenAmbientEffect.mpObject) {
+            mScreenAmbientEffect->Stop(EA::Swarm::cIVisualEffect::kSoftTransition);
+            mScreenAmbientEffect.Reset();
+        }
+        for (eastl::vector<EA::AutoRefCount<EA::Swarm::cIVisualEffect>, eastl::sp_vector_allocator>::iterator
+                 it = mStormList.begin(); it != mStormList.end(); ++it)
+            (*it)->Stop(EA::Swarm::cIVisualEffect::kSoftTransition);
+        if (mCurrentAmbientID != 0 && mWeatherLevel[0] == 2) {
+            EA::AutoRefCount<EA::Swarm::cIVisualEffect>* slot = &mLoopBoxAmbientEffect;
+            slot->Reset();
+            if (mEffectsWorld->CreateVisualEffect((unsigned __int64)mCurrentAmbientID, slot->AsPPTypeParam()))
+                slot->mpObject->Start(EA::Swarm::cIVisualEffect::kSoftTransition);
+        }
+    }
+
+    int state = static_cast<int>(mCurrentTerraformState);
+    if (mPreviousTerraformState != mCurrentTerraformState) {
+        int v = 1;
+        if (state == 0 || state == 3 || state == 6)
+            v = 0;
+        else if (state == 2 || state == 5 || state == 8)
+            v = 2;
+        if (mLowAtmoEffect.mpObject)
+            mLowAtmoEffect->SetIntParams(EA::Swarm::cIVisualEffect::kParamSelectState, &v, 1);
+        if (mMidAtmoEffect.mpObject)
+            mMidAtmoEffect->SetIntParams(EA::Swarm::cIVisualEffect::kParamSelectState, &v, 1);
+        if (mHighAtmoEffect.mpObject)
+            mHighAtmoEffect->SetIntParams(EA::Swarm::cIVisualEffect::kParamSelectState, &v, 1);
+        if (mLoopBoxAtmoEffect.mpObject)
+            mLoopBoxAtmoEffect->SetIntParams(EA::Swarm::cIVisualEffect::kParamSelectState, &v, 1);
+        if (mLoopBoxGroundEffect.mpObject)
+            mLoopBoxGroundEffect->SetIntParams(EA::Swarm::cIVisualEffect::kParamSelectState, &v, 1);
+        for (eastl::vector<EA::AutoRefCount<EA::Swarm::cIVisualEffect>, eastl::sp_vector_allocator>::iterator
+                 it = mStormList.begin(); it != mStormList.end(); ++it)
+            (*it)->SetIntParams(EA::Swarm::cIVisualEffect::kParamSelectState, &v, 1);
+        mPreviousTerraformState = mCurrentTerraformState;
+        return;
+    }
+
+    float temp = mTemperature;
+    cSPVector3 color;
+    GetCloudColor(&color, temp);
+    float* pAtmo = &mAtmoScore;
+    float f = 1.0f - (mAtmoScore - kHalf) * kAtmoDarken;
+    if (mAtmoScore > kHalf) {
+        color.x *= f;
+        color.y *= f;
+        color.z *= f;
+    }
+
+    if (mPreviousTemp != temp) {
+        uint32_t id = mEvaporationID;
+        if (temp < mPreviousTemp)
+            id = mFreezeID;
+        if (id != 0) {
+            EA::AutoRefCount<EA::Swarm::cIVisualEffect>* slot = &mTransitionEffect;
+            if (slot->mpObject == 0) {
+                if (mEffectsWorld->CreateVisualEffect((unsigned __int64)id, slot->AsPPTypeParam())) {
+                    slot->mpObject->Start(EA::Swarm::cIVisualEffect::kSoftTransition);
+                    mTransitionEffectID = id;
+                }
+            } else if (id != mTransitionEffectID) {
+                slot->mpObject->Stop(EA::Swarm::cIVisualEffect::kSoftTransition);
+                slot->Reset();
+                if (mEffectsWorld->CreateVisualEffect((unsigned __int64)id, slot->AsPPTypeParam())) {
+                    slot->mpObject->Start(EA::Swarm::cIVisualEffect::kSoftTransition);
+                    mTransitionEffectID = id;
+                }
+            }
+        }
+    } else {
+        if (mTransitionEffect.mpObject) {
+            mTransitionEffect->Stop(EA::Swarm::cIVisualEffect::kSoftTransition);
+            mTransitionEffect.Reset();
+        }
+    }
+
+    float atmo = *pAtmo;
+    float prev = mPreviousAtmo;
+    if (prev != atmo) {
+        prev = (atmo - prev) * mAtmoTempChange + prev;
+        mPreviousAtmo = prev;
+        float half = atmo + kHalf;
+        if (fabsf(atmo - prev) < 0.0001f)
+            mPreviousAtmo = atmo;
+        float clamped = SseClamp(half, 0.0f, 1.0f);
+        float twice = *pAtmo * 2.0f;
+        if (mLowAtmoEffect.mpObject) {
+            mLowAtmoEffect->SetFloatParams(EA::Swarm::cIVisualEffect::kParamTransparency, pAtmo, 1);
+            mLowAtmoEffect->SetFloatParams(EA::Swarm::cIVisualEffect::kParamEmitStrength, &clamped, 1);
+            if (*pAtmo > kHalf) {
+                mLowAtmoEffect->SetFloatParams(EA::Swarm::cIVisualEffect::kParamParticleSizeScale, &half, 1);
+                mLowAtmoEffect->SetFloatParams(EA::Swarm::cIVisualEffect::kParamMapForceScale, &twice, 1);
+            }
+        }
+        if (mMidAtmoEffect.mpObject) {
+            mMidAtmoEffect->SetFloatParams(EA::Swarm::cIVisualEffect::kParamTransparency, pAtmo, 1);
+            mMidAtmoEffect->SetFloatParams(EA::Swarm::cIVisualEffect::kParamEmitStrength, &clamped, 1);
+            if (*pAtmo > kHalf) {
+                mMidAtmoEffect->SetFloatParams(EA::Swarm::cIVisualEffect::kParamParticleSizeScale, &half, 1);
+                mMidAtmoEffect->SetFloatParams(EA::Swarm::cIVisualEffect::kParamMapForceScale, &twice, 1);
+            }
+        }
+        if (mHighAtmoEffect.mpObject) {
+            mHighAtmoEffect->SetFloatParams(EA::Swarm::cIVisualEffect::kParamTransparency, pAtmo, 1);
+            mHighAtmoEffect->SetFloatParams(EA::Swarm::cIVisualEffect::kParamEmitStrength, &clamped, 1);
+            if (*pAtmo > kHalf) {
+                mHighAtmoEffect->SetFloatParams(EA::Swarm::cIVisualEffect::kParamParticleSizeScale, &half, 1);
+                mHighAtmoEffect->SetFloatParams(EA::Swarm::cIVisualEffect::kParamMapForceScale, &twice, 1);
+            }
+        }
+        if (mLoopBoxAtmoEffect.mpObject) {
+            mLoopBoxAtmoEffect->SetFloatParams(EA::Swarm::cIVisualEffect::kParamTransparency, pAtmo, 1);
+            mLoopBoxAtmoEffect->SetFloatParams(EA::Swarm::cIVisualEffect::kParamEmitStrength, pAtmo, 1);
+        }
+        if (mLoopBoxGroundEffect.mpObject) {
+            mLoopBoxGroundEffect->SetFloatParams(EA::Swarm::cIVisualEffect::kParamTransparency, pAtmo, 1);
+            mLoopBoxGroundEffect->SetFloatParams(EA::Swarm::cIVisualEffect::kParamEmitStrength, &clamped, 1);
+        }
+        if (mLoopBoxAmbientEffect.mpObject)
+            mLoopBoxAmbientEffect->SetFloatParams(EA::Swarm::cIVisualEffect::kParamTransparency, pAtmo, 1);
+        for (eastl::vector<EA::AutoRefCount<EA::Swarm::cIVisualEffect>, eastl::sp_vector_allocator>::iterator
+                 it = mStormList.begin(); it != mStormList.end(); ++it) {
+            EA::Swarm::cIVisualEffect* fx = it->mpObject;
+            float v = SseMin(*pAtmo * 2.0f, 1.0f);
+            fx->SetFloatParams(EA::Swarm::cIVisualEffect::kParamTransparency, &v, 1);
+            fx->SetFloatParams(EA::Swarm::cIVisualEffect::kParamEmitStrength, &clamped, 1);
+        }
+    }
+
+    if (mLowAtmoEffect.mpObject)
+        mLowAtmoEffect->SetVectorParams(EA::Swarm::cIVisualEffect::kParamColor, &color, 1);
+    if (mMidAtmoEffect.mpObject)
+        mMidAtmoEffect->SetVectorParams(EA::Swarm::cIVisualEffect::kParamColor, &color, 1);
+    if (mHighAtmoEffect.mpObject)
+        mHighAtmoEffect->SetVectorParams(EA::Swarm::cIVisualEffect::kParamColor, &color, 1);
+}
+}  // namespace SP
+
 // @ 0x00fc6640
 cWeatherManager* __fastcall ConstructWeatherManager(cWeatherManager* self)
 {

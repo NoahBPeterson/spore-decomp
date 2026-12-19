@@ -1465,7 +1465,7 @@ struct cAgentOrderManager {
     AgentNode* CreateNode(u32 id, u32 size, void* fn, const char* name); // 0x00bcb0b0 (ret 0x10)
 };
 extern "C" cAgentOrderManager* GetOrderManager() throw(...);           // returns FUN_00bc9b00()
-void __cdecl FUN_00da05f0();                       // 0x00da05f0
+bool __cdecl FUN_00da05f0(int param_1);            // 0x00da05f0
 void __cdecl FUN_00d9f130();                       // 0x00d9f130 FindPrimaryAgentForSocialBandGroup
 void __cdecl FUN_00d9f0a0();                       // 0x00d9f0a0 FindSocialBandGroup
 struct cTribeModeStrategy {
@@ -3568,6 +3568,33 @@ void X::FUN_00da01a0()
     *(Rel***)(self + 0x90) -= (pEndLive - pBeginLive);
 }
 
+extern "C" void FUN_00d9cf70(int);              // 0x00d9cf70
+extern "C" void FUN_00db4a20(int*);             // 0x00db4a20
+
+struct PoolSlot_s00da05f0 { u32 mHdr; int data[0x20c / 4];
+    bool IsFree() const { return ((mHdr >> 31) & 1) != 0; } };
+struct SlotPool_s00da05f0 {
+    PoolSlot_s00da05f0* mBegin; PoolSlot_s00da05f0* mEnd;
+    int size() const { return (int)(mEnd - mBegin); }
+    int* Get(u32 h) {
+        u32 i = h & 0xbfffffff;
+        if (i < (u32)size() && !mBegin[i].IsFree())
+            return mBegin[i].data;
+        return 0;
+    }
+};
+
+// @ 0x00da05f0
+bool __cdecl FUN_00da05f0(int param_1)
+{
+    int* piVar2 = ((SlotPool_s00da05f0*)&gPoolBase)->Get(*(u32*)(param_1 + 0x1a8));
+    FUN_00d9cf70(piVar2[3]);
+    ((X*)piVar2)->FUN_00d9ff00();
+    ((X*)&gPoolBase)->FUN_00d9ebc0(*(u32*)(param_1 + 0x1a8) & 0xbfffffff);
+    FUN_00db4a20((int*)param_1);
+    return 1;
+}
+
 // @ 0x00da0680
 void __cdecl FUN_00da0680(int* pCreature)
 {
@@ -3592,6 +3619,36 @@ void __cdecl FUN_00da06f0(int* pCreature)
     c->mpBehaviorTreeData->mStimuli.ClearAll(0, 0x2000000);
     ((Poly*)c)->a84(0, 0, 0);
     ((cVarListEditor*)c->mpBehaviorTreeData)->ClearSelection();
+}
+
+// items of slice s00da0780 (the ref-counted reporter vector)
+
+struct ILogReporter;                        // EA::Trace::ILogReporter (only used behind the pointer)
+
+// EA::AutoRefCount<EA::Trace::ILogReporter>: one owning pointer, default-constructed to null.
+struct LogReporterRef {
+    ILogReporter* mpObject;                 // +0x00
+    LogReporterRef() : mpObject(0) {}
+};
+
+// eastl::vector<EA::AutoRefCount<EA::Trace::ILogReporter>, eastl::sp_vector_allocator>
+struct LogReporterVector {
+    LogReporterRef* mpBegin;                // +0x00
+    LogReporterRef* mpEnd;                  // +0x04
+    LogReporterRef* mpCapacity;             // +0x08
+
+    void DoInsertValues(LogReporterRef* position, unsigned n, const LogReporterRef& value); // 0x00cbc200
+    void erase(LogReporterRef* first, LogReporterRef* last);                               // 0x00e25bd0
+    void resize(unsigned n);
+};
+
+// @ 0x00da1010
+void LogReporterVector::resize(unsigned n)
+{
+    if (n > (unsigned)(mpEnd - mpBegin))
+        DoInsertValues(mpEnd, n - (unsigned)(mpEnd - mpBegin), LogReporterRef());
+    else
+        erase(mpBegin + n, mpEnd);
 }
 
 // @ 0x00da1330
