@@ -482,29 +482,6 @@ uint8_t C_801d80::f(IRecordSrc* src, void* info, int c, int type) {
 }
 
 // ---------------------------------------------------------------------------
-// @ 0x00801c80  rbtree<cCursorInfo>::DoCreateNode
-// ---------------------------------------------------------------------------
-void* RbtreeNode::DoCreateNode(void* arg) {
-  void* node = this;
-  *(void**)node = 0;
-  *(void**)((char*)node + 4) = 0;
-  *(void**)((char*)node + 8) = 0;
-  const wchar_t* src = *(const wchar_t**)arg;
-  int n = (int)(*(const wchar_t**)((char*)arg + 4) - src);
-  ((WStr*)node)->AllocateSelf(n + 1);
-  void* dst = *(void**)node;
-  DoInsertValue(dst, (const void*)src, n * 2);
-  void* end = (char*)dst + n * 2;
-  *(void**)((char*)node + 4) = end;
-  *(uint16_t*)end = 0;
-  *(void**)((char*)node + 0x10) = *(void**)((char*)arg + 0x10);
-  *(void**)((char*)node + 0x14) = *(void**)((char*)arg + 0x14);
-  *(void**)((char*)node + 0x18) = *(void**)((char*)arg + 0x18);
-  *(void**)((char*)node + 0x1c) = *(void**)((char*)arg + 0x1c);
-  return node;
-}
-
-// ---------------------------------------------------------------------------
 // @ 0x00801e90  rbtree<cCursorInfo>::erase
 // ---------------------------------------------------------------------------
 void MapBase::Erase(void** outIter, void* node) {
@@ -616,3 +593,51 @@ void __cdecl DebugConsole_Output(void* self, char* a, char* b) {
 // --- equivalence checker address annotations (dummy declarations) ---
 namespace __equiv_ann {
 }
+
+// ---------------------------------------------------------------------------
+// 0x00801c80: the same code as 0x00801c80, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00801c80 {
+extern "C" void* __cdecl memmove(void* pDest, const void* pSource, unsigned n);
+static inline wchar_t* CopyString(const wchar_t* pSource, const wchar_t* pSourceEnd, wchar_t* pDest)
+{
+    memmove(pDest, pSource, (unsigned)(pSourceEnd - pSource) * sizeof(wchar_t));
+    return pDest + (pSourceEnd - pSource);
+}
+// eastl::basic_string<wchar_t>
+struct String16 {
+    wchar_t* mpBegin;
+    wchar_t* mpEnd;
+    wchar_t* mpCapacity;
+    int      mnAllocator;
+    void AllocateSelf(unsigned n);                                  // 0x00429760
+    void RangeInitialize(const wchar_t* pBegin, const wchar_t* pEnd)
+    {
+        const unsigned n = (unsigned)(pEnd - pBegin);
+        AllocateSelf(n + 1);
+        mpEnd = CopyString(pBegin, pEnd, mpBegin);
+        *mpEnd = 0;
+    }
+    String16(const String16& x)
+    {
+        mpBegin = 0;
+        mpEnd = 0;
+        mpCapacity = 0;
+        RangeInitialize(x.mpBegin, x.mpEnd);
+    }
+};
+struct Key {
+    int mnA, mnB, mnC, mnD;
+    Key(const Key& x) : mnA(x.mnA), mnB(x.mnB), mnC(x.mnC), mnD(x.mnD) {}
+};
+struct NamedKey {
+    String16 mName;
+    Key      mKey;                  // +0x10
+    NamedKey(const NamedKey& x);
+};
+
+// @ 0x00801c80
+NamedKey::NamedKey(const NamedKey& x) : mName(x.mName), mKey(x.mKey)
+{
+}
+}  // namespace port_00801c80
