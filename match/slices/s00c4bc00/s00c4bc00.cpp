@@ -112,12 +112,6 @@ void __fastcall FUN_00c4bda0(cSPMissionEradicate* this_, int unused, void* pOut)
     GetPropertyAsKey(this_->mpMissionKey, 0xff60c676, pOut);
 }
 
-// @ 0xc4bdc0 FUN_00c4bdc0
-void __fastcall FUN_00c4bdc0(cSPMissionBase* this_, int unused, void* a, void* b, void* c)
-{
-    (void)this_; (void)a; (void)b; (void)c;
-}
-
 // @ 0xc4bea0 FUN_00c4bea0
 void __fastcall FUN_00c4bea0(cSPMissionBase* this_, int unused)
 {
@@ -202,3 +196,39 @@ void __fastcall FUN_00c4c910(cSPMissionBase* this_, int unused)
 }
 
 } // namespace SP
+
+// ---------------------------------------------------------------------------
+// 0x00c4bdc0: the same code as 0x00c4bdc0, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00c4bdc0 {
+struct Vector3 {
+    float x, y, z;
+    Vector3() {}
+    Vector3(float fX, float fY, float fZ) : x(fX), y(fY), z(fZ) {}
+    Vector3(const Vector3& v) : x(v.x), y(v.y), z(v.z) {}
+    float LengthSquared() const { return x * x + y * y + z * z; }
+};
+static __forceinline Vector3 operator-(const Vector3& a, const Vector3& b) { Vector3 v; v.x = a.x - b.x; v.y = a.y - b.y; v.z = a.z - b.z; return v; }
+struct PointVector {
+    Vector3* mpBegin;
+    Vector3* mpEnd;
+    Vector3* mpCapacity;
+};
+extern const Vector3 gvInvalidPoint;                                // 0x0168f5e8
+
+// @ 0x00c4bdc0
+Vector3 __cdecl GetNearestPoint(const PointVector& points, const Vector3& vPosition)
+{
+    Vector3 vResult(gvInvalidPoint);
+    float fBest = 3.402823466e+38f;
+    for (const Vector3* p = points.mpBegin; p != points.mpEnd; ++p) {
+        const Vector3 vPoint(*p);
+        const float fDistance = (vPoint - vPosition).LengthSquared();
+        if (fDistance < fBest) {
+            vResult = vPoint;
+            fBest = fDistance;
+        }
+    }
+    return vResult;
+}
+}  // namespace port_00c4bdc0
