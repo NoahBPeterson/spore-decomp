@@ -781,58 +781,49 @@ char cTestScript::RequestAsset(void* key, void* a, void* b)
 // ---------------------------------------------------------------------------
 // 0x00EC5B10 -- SP::RelationShipDebugDraw
 // ---------------------------------------------------------------------------
+extern const TestTextKey DAT_015abc94;   // 0x015abc94
+
+void __cdecl operator delete[](void* p);
+
+// The wide strings the test script shows its keys with.
+struct KeyText : EaString
+{
+	int mAllocator;
+	__forceinline KeyText() { mpBegin = &gEmptyString16a; mpEnd = mpBegin; mpCapacity = &gEmptyString16b; }
+	__forceinline ~KeyText() { if ((((int)mpCapacity - (int)mpBegin) & ~1) > 2 && mpBegin) ::operator delete[](mpBegin); }
+};
+static __forceinline unsigned int TextLength(const wchar_t* text)
+{
+	const wchar_t* end = text;
+	while (*end)
+		++end;
+	return (unsigned int)(end - text);
+}
+struct TestKey { int mGroup, mInstance, mType; };
+struct KeyPanel { char m_pad00[0x44]; EaString mText; };
+
 // @ 0x00ec5b10
 void cTestScript::DebugDraw()
 {
-	if (*(int*)((char*)gSporeApp + 0x7c) == 0)
-		goto show;
-
+	KeyPanel* const panel = *(KeyPanel**)((char*)gSporeApp + 0x7c);
+	if (panel)
 	{
-		int count = ((int)mVec4cend - (int)mVec4cbegin) / 0xc;
-		EaString text;
-		text.mpBegin = &gEmptyString16a;
-		text.mpEnd = &gEmptyString16a;
-		text.mpCapacity = &gEmptyString16b;
-
-		if (count != 0)
+		KeyText text;
+		for (unsigned int i = 0; i < (unsigned int)((const TestKey*)mVec4cend - (const TestKey*)mVec4cbegin) && i < 8; i++)
 		{
-			unsigned int i = 0;
-			unsigned int off = 0;
-			do
+			KeyText piece;
+			FUN_00eeea50((const TestKey*)mVec4cbegin + i, &piece);
+			if (piece.mpBegin != piece.mpEnd)
 			{
-				if (i >= 0x60)
-					break;
-				EaString piece;
-				piece.mpBegin = &gEmptyString16a;
-				piece.mpEnd = &gEmptyString16a;
-				piece.mpCapacity = &gEmptyString16b;
-				FUN_00eeea50((const void*)((int)mVec4cbegin + off), &piece);
-				if (piece.mpBegin != piece.mpEnd)
-				{
-					if (i != 0)
-						EaString_push_back(&text, 10);
-					WStr_Append(&text, piece.mpBegin, piece.mpEnd);
-				}
-				if (((int)piece.mpCapacity - (int)piece.mpBegin & 0xfffffffe) > 2 && piece.mpBegin != NULL)
-					operator_delete__(piece.mpBegin);
-				i++;
-				off += 0xc;
-				count = ((int)mVec4cend - (int)mVec4cbegin) / 0xc;
-			} while (i < (unsigned int)count);
+				if (i != 0)
+					text.push_back(10);
+				text.append(piece.mpBegin, piece.mpEnd);
+			}
 		}
-
-		wchar_t* end = text.mpBegin;
-		while (*end != 0)
-			end++;
-		WString_Assign(&text, text.mpBegin, end);
-
-		if (((int)text.mpCapacity - (int)text.mpBegin & 0xfffffffe) > 2 && text.mpBegin != NULL)
-			operator_delete__(text.mpBegin);
+		const wchar_t* const shown = text.mpBegin;
+		panel->mText.assign(shown, shown + TextLength(shown));
 	}
-
-show:
-	mMsgState = 5;
-	UI_CalloutMessageBox(&mTestName0, (const void*)0x015abc94);
+	((TestScriptMessages*)this)->Show(5, DAT_015abc94);
 }
 
 // ---------------------------------------------------------------------------
