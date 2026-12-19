@@ -10,3 +10,4 @@ slices/s00a21130/s00a21130.cpp  ?command_00a21bd0@@YIXPAX0H@Z  00a21bd0  /O2 /MD
 slices/s00a21130/s00a21130.cpp  ?copyRef_00a21d00@@YIPAXPADPAX1PAPAI@Z  00a21d00  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast
 slices/s00a21130/s00a21130.cpp  ?ringPush_00a21d30@@YIXPADPAXPAI@Z  00a21d30  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast
 slices/s00a21130/s00a21130.cpp  ?copyRef2_00a21d90@@YIPAXPADPAXPAPAI2@Z  00a21d90  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast
+slices/s00a21130/s00a21130.cpp  ?insert@ItemList@port_00a21cb0@@QAE?AUIterator@2@U32@AAUItem@2@@Z  00a21cb0  /O2 /MD /Gy /TP /arch:SSE2 /fp:fast /Isrc/game/include
