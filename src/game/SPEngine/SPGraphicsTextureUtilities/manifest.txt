@@ -38,3 +38,4 @@
 ../src/game/SPEngine/SPGraphicsTextureUtilities.cpp  ?PackAlpha4BitBlock@@YAXPBEPAEH@Z  007ae5b0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsTextureUtilities.cpp  ?MapPixelOpaque_7ad2e0@@YAIIPBIPAH@Z  007ad2e0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsTextureUtilities.cpp  ?MapPixelRedBlue@@YAIIPBI@Z  007ad760  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsTextureUtilities.cpp  ?TryMapPixel@@YAIIPAI@Z  007ad610  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

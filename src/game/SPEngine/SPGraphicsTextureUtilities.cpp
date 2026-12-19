@@ -893,18 +893,22 @@ uint32_t MapPixelTransparent(uint32_t pixel, uint32_t* outIndex, uint32_t* color
     return best;
 }
 
+static inline uint32_t ColorDistance(uint32_t pixel, uint32_t color)
+{
+    int dr = (int)((pixel >> 16) & 0xff) - (int)((color >> 16) & 0xff);
+    int dg = (int)((pixel >> 8) & 0xff) - (int)((color >> 8) & 0xff);
+    int db = (int)(pixel & 0xff) - (int)(color & 0xff);
+    return (uint32_t)(dr * dr + dg * dg + db * db);
+}
+
 // @ 0x007ad610
 uint32_t TryMapPixel(uint32_t pixel, uint32_t* colors)
 {
-    uint32_t pr = (pixel >> 16) & 0xff, pg = (pixel >> 8) & 0xff, pb = pixel & 0xff;
-    uint32_t best = 0xffffffff;
-    for (int i = 0; i < 4; i++) {
-        uint32_t c = colors[i];
-        int dr = (int)((c >> 16) & 0xff) - (int)pr;
-        int dg = (int)((c >> 8) & 0xff) - (int)pg;
-        int db = (int)(c & 0xff) - (int)pb;
-        uint32_t err = (uint32_t)(dr * dr + dg * dg + db * db);
-        if ((int)err < (int)best) best = err;
+    uint32_t best = ColorDistance(pixel, colors[0]);
+    for (int i = 1; i < 4; i++) {
+        uint32_t distance = ColorDistance(pixel, colors[i]);
+        if (distance < best)
+            best = distance;
     }
     return best;
 }
