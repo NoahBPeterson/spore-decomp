@@ -133,61 +133,55 @@ int   __cdecl FUN_011e1fd4(const char* src, int len, void* defs, void* inc,
 // ===========================================================================
 void FUN_011f5db0(int key0, int key1, int length, int itemKey, int offset)
 {
-    TreeNode* node = g_treeRoot;
-    if (!node)
+    TreeNode* node;
+    for (node = g_treeRoot; node != 0; node = node->next) {
+        if (key0 == node->k0 && key1 == node->k1)
+            break;
+    }
+    if (node == 0)
         return;
-    while ((u16)key0 != node->k0 || (u16)key1 != node->k1) {
-        node = node->next;
-        if (!node)
-            return;
-    }
     RangeItem* item;
-    for (item = (RangeItem*)node->list; item; item = item->next) {
-        if (itemKey == item->key &&
-            (item->start + item->len == offset || length + offset == item->start))
-            goto merge;
+    for (item = (RangeItem*)node->list; item != 0; item = item->next) {
+        if (itemKey == item->key && (item->start + item->len == offset || offset + length == item->start))
+            break;
     }
-    {
-        RangeItem* n = (RangeItem*)g_poolTree.Alloc();
-        n->key   = itemKey;
-        n->start = offset;
-        n->len   = length;
-        n->prev  = 0;
-        n->next  = (RangeItem*)node->list;
-        if (node->list)
-            ((RangeItem*)node->list)->prev = n;
-        node->list = n;
-    }
-    return;
-
-merge:
-    if (item->start + item->len == offset) {
-        item->len += length;
-    } else if (length + offset == item->start) {
+    if (item == 0) {
+        item = (RangeItem*)g_poolTree.Alloc();
+        item->key = itemKey;
         item->start = offset;
-        item->len  += length;
+        item->len = length;
+        item->prev = 0;
+        item->next = (RangeItem*)node->list;
+        if (node->list != 0)
+            ((RangeItem*)node->list)->prev = item;
+        node->list = item;
+        return;
     }
-    {
-        int s = item->start;
-        int l = item->len;
-        RangeItem* other = (RangeItem*)node->list;
-        if (!other)
-            return;
-        while (!(itemKey == other->key &&
-                 (other->start + other->len == s || l + s == other->start))) {
-            other = other->next;
-            if (!other)
-                return;
+    int start = offset;
+    int size = length;
+    for (;;) {
+        if (item->start + item->len == offset)
+            item->len += size;
+        else if (start + size == item->start) {
+            item->start = start;
+            item->len += size;
         }
-        if (item->prev)
-            item->prev->next = item->next;
-        if (item->next)
-            item->next->prev = item->prev;
-        if (item == node->list)
-            node->list = item->next;
-        g_poolTree.Free(item);
-        item = other;
-        goto merge;
+        start = item->start;
+        size = item->len;
+        RangeItem* const merged = item;
+        for (item = (RangeItem*)node->list; item != 0; item = item->next) {
+            if (itemKey == item->key && (item->start + item->len == start || start + size == item->start))
+                break;
+        }
+        if (item == 0)
+            return;
+        if (merged->prev != 0)
+            merged->prev->next = merged->next;
+        if (merged->next != 0)
+            merged->next->prev = merged->prev;
+        if (merged == node->list)
+            node->list = merged->next;
+        g_poolTree.Free(merged);
     }
 }
 
