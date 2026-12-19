@@ -448,18 +448,6 @@ struct MaterialDescription : B4 {
     void Clear();              // 0x00a78a80
 };
 
-// @ 0x00a78a80
-void MaterialDescription::Clear()
-{
-    int count = (int)(mParams.mpEnd - mParams.mpBegin);
-    for (int i = 0; i < count; ++i) {
-        MaterialParam* p = mParams.mpBegin + i;
-        if (p->mCount != 0) operator_delete__(p->mValue.p);
-    }
-    mIdB[0] = 0xffffffff; mIdB[1] = 0xffffffff;
-    mParams.erase(mParams.mpBegin, mParams.mpEnd);
-}
-
 // @ 0x00a78b30 is in another slice
 void ReadParams(IStream* s, ParamVec* v);
 
@@ -608,3 +596,65 @@ void ElementVector::InsertValues(Element* position, unsigned n, const Element& v
     DoInsertValues(this, position, n, value);
 }
 }  // namespace port_00a787f0
+
+// ---------------------------------------------------------------------------
+// 0x00a78a80: the same code as 0x00a78a80, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00a78a80 {
+void __cdecl operator delete(void* p);                              // 0x00f47380
+struct Param {
+    int            a;
+    int            b;
+    void*          mpData;          // +0x08
+    int            c;
+    unsigned short mnCount;         // +0x10
+    unsigned short mnFlags;
+    int            d;
+    ~Param() {}
+};
+static inline Param* Copy(Param* pFirst, Param* pLast, Param* pDest)
+{
+    for (; pFirst != pLast; ++pDest, ++pFirst)
+        *pDest = *pFirst;
+    return pDest;
+}
+// eastl::vector
+struct ParamList {
+    Param* mpBegin;
+    Param* mpEnd;
+    int size() const { return (int)(mpEnd - mpBegin); }
+    Param& operator[](int n) { return mpBegin[n]; }
+    static void Destroy(Param* p, Param* pLast)
+    {
+        for (; p < pLast; ++p)
+            p->~Param();
+    }
+    void erase(Param* first, Param* last)
+    {
+        Param* const position = Copy(last, mpEnd, first);
+        Destroy(position, mpEnd);
+        mpEnd -= (last - first);
+    }
+    void clear() { erase(mpBegin, mpEnd); }
+};
+struct MaterialParams {
+    int       mnData00[4];
+    int       mnFirst;              // +0x10
+    int       mnLast;
+    ParamList mParams;              // +0x18
+    void Clear();
+};
+
+// @ 0x00a78a80
+void MaterialParams::Clear()
+{
+    const int n = mParams.size();
+    for (int i = 0; i < n; ++i) {
+        if (mParams[i].mnCount)
+            operator delete(mParams[i].mpData);
+    }
+    mnFirst = -1;
+    mnLast = -1;
+    mParams.clear();
+}
+}  // namespace port_00a78a80
