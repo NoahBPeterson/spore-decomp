@@ -385,27 +385,6 @@ void cTribeTool::SetLocalExtents(uint32_t a, float b)
 }
 
 // ---------------------------------------------------------------------------
-// @ 0x00c9d5b0
-void cTribeTool::FUN_00c9d5b0(uint32_t p)
-{
-    gameData.IsDestroyed(p);
-    ((cSPTimer*)&combatant.mCc)->Stop();
-
-    int st = (int)combatant.mDefID;
-    uint32_t tag;
-    if (st >= 4 && (st <= 6 || st == 9))
-        tag = 0x498ef2b;
-    else
-        tag = 0x498ef2a;
-
-    uint8_t here[12];
-    Found*  ebx = FUN_00b3d240();
-    void*   r   = ((cTribeToolV*)this)->vf5c(here);
-    void*   pos = ((cTribeToolV*)this)->vf2c();
-    ebx->vf60(tag, pos, r);
-}
-
-// ---------------------------------------------------------------------------
 // @ 0x00c9d670
 void cTribeTool::FUN_00c9d670(float dmg, int a, uint32_t b, uint32_t c, void* d)
 {
@@ -563,3 +542,96 @@ void cTribeTool::FUN_00c9dd50()
     w->vf54(t, cc->mp90);
     combatant.m128 = 1;
 }
+
+// ---------------------------------------------------------------------------
+// 0x00c9d5b0: the same code as 0x00c9d5b0, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00c9d5b0 {
+struct Vector3 { float x, y, z; };
+struct Manager;
+struct Manager {
+    virtual void v00();
+    virtual void v04();
+    virtual void v08();
+    virtual void v0c();
+    virtual void v10();
+    virtual void v14();
+    virtual void v18();
+    virtual void v1c();
+    virtual void v20();
+    virtual void v24();
+    virtual void v28();
+    virtual void v2c();
+    virtual void v30();
+    virtual void v34();
+    virtual void v38();
+    virtual void v3c();
+    virtual void v40();
+    virtual void v44();
+    virtual void v48();
+    virtual void v4c();
+    virtual void v50();
+    virtual void v54();
+    virtual void v58();
+    virtual void v5c();
+    virtual void PlaySound(unsigned nID, int nOwner, const Vector3& vPosition);                              // +0x60
+};
+Manager* __cdecl GetManager();                                      // 0x00b3d240
+struct Health { void Update(); };                                   // 0x00bc3110
+struct GameObject {
+    virtual void v00();
+    virtual void v04();
+    virtual void v08();
+    virtual void v0c();
+    virtual void v10();
+    virtual void v14();
+    virtual void v18();
+    virtual void v1c();
+    virtual void v20();
+    virtual void v24();
+    virtual void v28();
+    virtual int GetOwner();                                         // +0x2c
+    virtual void v30();
+    virtual void v34();
+    virtual void v38();
+    virtual void v3c();
+    virtual void v40();
+    virtual void v44();
+    virtual void v48();
+    virtual void v4c();
+    virtual void v50();
+    virtual void v54();
+    virtual void v58();
+    virtual Vector3 GetPosition();                                  // +0x5c
+    char mData4[0xe8];
+};
+struct Combatant {
+    virtual void SetState(int nState);                              // 0x00bfd0d0
+    char   mData4[0xd8];
+    int    mnKind;                  // +0xdc
+    char   mDatae0[0x20];
+    Health mHealth;                 // +0x100
+};
+struct TribeTool : GameObject, Combatant {
+    void PlayToolSound(unsigned nID) { GetManager()->PlaySound(nID, GetOwner(), GetPosition()); }
+    virtual void SetState(int nState);
+};
+
+// @ 0x00c9d5b0
+void TribeTool::SetState(int nState)
+{
+    Combatant::SetState(nState);
+    mHealth.Update();
+    switch (mnKind) {
+    case 4:
+    case 5:
+    case 6:
+    case 9:
+        GetManager()->PlaySound(0x498ef2b, GetOwner(), GetPosition());
+        break;
+    default:
+        GetManager()->PlaySound(0x498ef2a, GetOwner(), GetPosition());
+        break;
+    }
+}
+}  // namespace port_00c9d5b0
