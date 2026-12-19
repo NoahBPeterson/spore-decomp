@@ -405,54 +405,53 @@ float hkGeomConvexHullBuilder::getAngleBetweenVertexAndPlane(const hkGeomConvexH
 	return v;
 }
 
+static __forceinline void CopyVector(hkVector4& out, const hkVector4& v)
+{
+	out.x = v.x;
+	out.y = v.y;
+	out.z = v.z;
+	out.w = v.w;
+}
 // @ 0x01116d50
 void hkGeomConvexHullBuilder::weldXsortedVertices(float tolerance, hkArray<hkVector4>& verts, int& numWelded)
 {
-	hkVector4* base = verts.m_data;
-	hkVector4* out = base;
-	hkVector4* last = base - 1;
-	const int size = verts.m_size;
-
-	for (int i = 0; i < size; i++)
+	const hkVector4* v = verts.begin();
+	hkVector4* out = verts.begin();
+	for (int i = verts.getSize() - 1; i >= 0; i--)
 	{
-		hkVector4* v = base + i;
 		bool merged = false;
-		for (hkVector4* p = last; p >= base; p--)
+		for (hkVector4* p = out - 1; p >= verts.begin(); p--)
 		{
-			if (p->x < v->x - 0.01f)
+			const float minimumX = v->x - 0.01f;
+			if (p->x < minimumX)
 				break;
-			const float ddx = p->x - v->x;
-			const float ddy = p->y - v->y;
-			const float ddz = p->z - v->z;
-			if (ddz * ddz + ddy * ddy + ddx * ddx < tolerance)
+			hkVector4 difference;
+			Subtract(difference, *p, *v);
+			if (difference.lengthSquared3() < tolerance)
 			{
-				int j = i + 1;
-				while (j < size)
+				for (int j = i - 1; j >= 0; j--)
 				{
-					const float ex = p->x - base[j].x;
-					const float ey = p->y - base[j].y;
-					const float ez = p->z - base[j].z;
-					if (!(ez * ez + ey * ey + ex * ex < tolerance))
+					hkVector4 next;
+					Subtract(next, *p, v[1]);
+					if (!(next.lengthSquared3() < tolerance))
 						break;
-					j++;
+					v++;
+					i--;
 				}
-				i = j - 1;
 				merged = true;
 				break;
 			}
 		}
 		if (!merged)
 		{
-			*out = *v;
-			out++;
-			last = out - 1;
+			hkVector4* const slot = out++;
+			CopyVector(*slot, *v);
 		}
+		v++;
 	}
 
-	const int count = (int)(out - base);
-	numWelded = count;
-	verts.reserveFor(count);
-	verts.m_size = count;
+	numWelded = out - verts.begin();
+	verts.setSize(numWelded);
 }
 
 // @ 0x01116f90  (name guessed)
