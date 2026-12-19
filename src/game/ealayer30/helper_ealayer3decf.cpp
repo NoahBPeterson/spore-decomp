@@ -387,45 +387,37 @@ int HELPER_CEALayer3DecF_s0114_8fd0::DecodeGranules(int a2, int a3, int a4, int 
 namespace rw { namespace audio { namespace core {
 int HELPER_CEALayer3DecF_s0114_8fd0::Decode(int a2, int* a3)
 {
-    int total = 0;
+    int samples = 0;
     *a3 = 0;
-    unsigned char* puVar1 = mInputData;
-    int local_14 = 0;
-    bool bVar2 = false;
-    int local_10 = 0;
-    unsigned char local_15 = 0;
-    int iVar5 = 0;
-    if (0 < mResidueArrayInstances) {
-        do {
-            if (bVar2) {
-                mInputData = mInputData + 1;
-            } else {
-                local_15 = *mInputData;
-                mInputData = mInputData + 1;
-                bVar2 = true;
-            }
-            int iVar3 = DecodeGranules((int)mppResidueArrays[iVar5],
-                                       (int)mppResidueArrays[iVar5 + 1],
-                                       local_10, local_15, a3);
-            int iVar4 = 2;
-            if (iVar5 == mNumChannels - 1)
-                iVar4 = 1;
-            for (int iVar6 = iVar5; iVar6 < iVar4 + iVar5; ++iVar6)
-                memcpy((void*)(*(int*)(a2 + 4) + (unsigned int)*(unsigned short*)(a2 + 0xe) * iVar6 * 4),
-                       mppResidueArrays[iVar6], *a3 * 4);
-            if (iVar3 < 0) {
-                mInputData = puVar1;
-                return -1;
-            }
-            local_14 = local_14 + 1 + iVar3;
-            local_10 = local_10 + 1;
-            iVar5 = iVar5 + 2;
-        } while (iVar5 < mResidueArrayInstances);
+    int headerRead = 0;
+    int granule = 0;
+    unsigned char header = 0;
+    unsigned char* const start = mInputData;
+    for (int channel = 0; channel < mResidueArrayInstances; channel += 2) {
+        if (!headerRead) {
+            header = *mInputData++;
+            headerRead = 1;
+        } else {
+            ++mInputData;
+        }
+        ++samples;
+        const int decoded = DecodeGranules((int)mppResidueArrays[channel], (int)mppResidueArrays[channel + 1], granule, header, a3);
+        int count = 2;
+        if (channel == mNumChannels - 1)
+            count = 1;
+        for (int i = channel; i < channel + count; ++i)
+            memcpy((void*)(*(int*)(a2 + 4) + (unsigned int)*(unsigned short*)(a2 + 0xe) * i * 4), mppResidueArrays[i], *a3 * 4);
+        if (decoded < 0) {
+            mInputData = start;
+            return -1;
+        }
+        samples += decoded;
+        ++granule;
     }
     if (mMaxSamples < *a3)
         *a3 = mMaxSamples;
-    if (-1 < mMaxSamples)
-        mMaxSamples = mMaxSamples - *a3;
-    return local_14;
+    if (mMaxSamples >= 0)
+        mMaxSamples -= *a3;
+    return samples;
 }
 }}}  // namespace rw::audio::core

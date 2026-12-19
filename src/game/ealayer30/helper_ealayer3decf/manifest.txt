@@ -1,1 +1,2 @@
 # source  symbol  va  flags
+../src/game/ealayer30/helper_ealayer3decf.cpp  ?Decode@HELPER_CEALayer3DecF_s0114_8fd0@core@audio@rw@@QAEHHPAH@Z  01149490  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
