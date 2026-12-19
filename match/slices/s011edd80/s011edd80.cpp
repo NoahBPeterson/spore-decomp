@@ -380,41 +380,34 @@ u32* CompiledState::D3D9Palette_Raster_TSS_Samp_Dispatch(int* param_2)
 void CompiledState::Dispatch()
 {
     g_primitiveType = primitiveType;
-    float* p = (float*)(((u32)(void*)this + 0x2b) & 0xfffffff0);
+    u32* p = (u32*)(((u32)this + 0x2b) & 0xfffffff0);
     if ((softStateDirty & 0xfffff) != 0)
-        p = D3D9SoftStateDispatch(p);
+        p = (u32*)D3D9SoftStateDispatch((float*)p);
     g_softStateDelta |= softStateDelta;
-    u32 hd = hardStateDelta;
-    if (hd != 0) {
-        if ((hd & 0x20000) != 0) {
-            g_renderStateDelta[0] = *(u32*)(p + 0);
-            g_renderStateDelta[1] = *(u32*)(p + 1);
-            g_renderStateDelta[2] = *(u32*)(p + 2);
-            g_renderStateDelta[3] = *(u32*)(p + 3);
-            g_renderStateDelta[4] = *(u32*)(p + 4);
-            g_renderStateDelta[5] = *(u32*)(p + 5);
-            g_renderStateDelta[6] = *(u32*)(p + 6);
-            p += 7;
+    if (hardStateDelta != 0) {
+        if ((hardStateDelta & 0x20000) != 0) {
+            for (u32 i = 0; i < 7; ++i)
+                g_renderStateDelta[i] = *p++;
         }
-        g_rasterDelta |= hd & 0x1ffff;
-        g_paletteDelta |= (hd >> 0x14) & 1;
-        if ((hd & 0x40000) != 0) {
+        g_rasterDelta |= hardStateDelta & 0x1ffff;
+        g_paletteDelta |= (hardStateDelta >> 20) & 1;
+        if ((hardStateDelta & 0x40000) != 0) {
             *(U17*)g_textureStageStateDelta = *(U17*)p;
-            p += 0x11;
+            p += 17;
         }
-        if ((hd & 0x80000) != 0) {
+        if ((hardStateDelta & 0x80000) != 0) {
             *(U17*)g_samplerStateDelta = *(U17*)p;
-            p += 0x11;
+            p += 17;
         }
     }
-    u32 hdr = hardStateDirty;
-    if (hdr != 0) {
-        if ((hdr & 0x20000) != 0) {
-            p = (float*)D3D9RenderStateDispatch((int*)p);
-            hdr &= 0xfffdffff;
+    u32 dirty = hardStateDirty;
+    if (dirty != 0) {
+        if ((dirty & 0x20000) != 0) {
+            p = (u32*)D3D9RenderStateDispatch((int*)p);
+            dirty &= ~0x20000;
             g_softStateUpdated |= 0x800000;
         }
-        if (hdr != 0)
+        if (dirty != 0)
             D3D9Palette_Raster_TSS_Samp_Dispatch((int*)p);
     }
 }

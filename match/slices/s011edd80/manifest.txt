@@ -1,1 +1,2 @@
 slices/s011edd80/s011edd80.cpp  ?D3D9RenderStateDispatch@CompiledState@graphics@rw@@QAEPAHPAH@Z  011ee2f0  /vc71 /O2 /MD /Gy /TP /arch:SSE
+slices/s011edd80/s011edd80.cpp  ?Dispatch@CompiledState@graphics@rw@@QAEXXZ  011ee580  /vc71 /O2 /MD /Gy /TP
