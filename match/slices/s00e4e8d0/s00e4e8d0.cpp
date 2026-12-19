@@ -524,42 +524,45 @@ void EffectObj::FUN_00e4f330(int arg, float b, float c, float d, int e)
     }
     local.FUN_00e82130();
 }
+int FUN_00e4f750(int* node, int a, int b, int c, int* out, int* counter);
 
-// =====================================================================
+// ---------------------------------------------------------------------------
+// 0x00e4f750: the same code as 0x00e4f750, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00e4f750 {
+struct Node { int mnData0; Node* mpChildren[4]; };
+struct FirstRecord { int mnType; int mnCount; int mnIndex; int mItems[1]; };
+struct SecondRecord { int mnCount; int mnType; int mItems[1]; };
+int __cdecl WriteItems(Node* pNode, int nLevel, int nDepth, int** ppItems, int* pItemCount);                                   // 0x00e4f6d0
+
 // @ 0x00e4f750
-// =====================================================================
-int FUN_00e4f750(int* node, int a, int b, int c, int* out, int* counter)
+int __cdecl WriteTree(Node* pNode, int nFirstLevel, int nSecondLevel, int nDepth, char** ppOutput, int* pFirstCount, int* pSecondCount)
 {
-    if (a == b) {
-        int* e = (int*)node[0];
-        e[0] = 1;
-        e[2] = *counter;
-        ++*counter;
-        int* tmp = e + 3;
-        int r = FUN_00e4f6d0((int*)node[1], 0, 0, &tmp, &c);
-        e[1] = r;
-        *out += r * 4 + 0xc;
+    if (nDepth == nFirstLevel) {
+        FirstRecord* const pRecord = (FirstRecord*)*ppOutput;
+        pRecord->mnType = 1;
+        pRecord->mnIndex = *pFirstCount;
+        ++*pFirstCount;
+        int* pItems = pRecord->mItems;
+        pRecord->mnCount = WriteItems(pNode, nSecondLevel, nDepth, &pItems, pSecondCount);
+        *ppOutput += (pRecord->mnCount + 3) * 4;
         return 1;
     }
-    if (a == c) {
-        int* e = (int*)node[0];
-        e[1] = 1;
-        int* tmp = e + 2;
-        int r = FUN_00e4f6d0((int*)node[1], 0, b, &tmp, (int*)&a);
-        e[0] = r;
-        e[2 + r] = *counter;
-        ++*counter;
-        *out += r * 4 + 0xc;
+    if (nDepth == nSecondLevel) {
+        SecondRecord* const pRecord = (SecondRecord*)*ppOutput;
+        pRecord->mnType = 1;
+        int* pItems = pRecord->mItems;
+        pRecord->mnCount = WriteItems(pNode, nFirstLevel, nDepth, &pItems, pFirstCount);
+        pRecord->mItems[pRecord->mnCount] = *pSecondCount;
+        ++*pSecondCount;
+        *ppOutput += (pRecord->mnCount + 3) * 4;
         return 1;
     }
-    int total = 0;
-    int n = 4;
-    int* p = node + 1;
-    do {
-        if (*p) total += FUN_00e4f750((int*)node, a, b, c, out, counter);
-        ++p;
-        --n;
-    } while (n != 0);
-    return total;
+    int nCount = 0;
+    for (int i = 0; i < 4; ++i) {
+        if (pNode->mpChildren[i])
+            nCount += WriteTree(pNode->mpChildren[i], nFirstLevel, nSecondLevel, nDepth + 1, ppOutput, pFirstCount, pSecondCount);
+    }
+    return nCount;
 }
-
+}  // namespace port_00e4f750
