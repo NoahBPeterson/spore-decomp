@@ -2,3 +2,4 @@
 slices/s009fdb00/s009fdb00.cpp  ?resize@CapVec@@QAEXI@Z  009fe2d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s009fdb00/s009fdb00.cpp  ?Execute@cSetThresholdCommand@@QAEXPAUArgArgs@@@Z  009fe350  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s009fdb00/s009fdb00.cpp  ?Execute@cSetCapabilitiesCommand@@QAEXPAUArgArgs@@@Z  009fe610  /O2 /MD /Gy /TP /arch:SSE /fp:fast
+slices/s009fdb00/s009fdb00.cpp  ?Execute@DeformCommand@port_009fdf80@@QAEX_N@Z  009fdf80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
