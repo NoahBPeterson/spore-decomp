@@ -887,39 +887,39 @@ void HTTPClientImpl::Pump(StreamSocketProxy* stream)
 bool HTTPClientImpl::ReadRawBody(RetailWorkerThreadInfo* wti, char* pBuf)
 {
     int remaining = static_cast<int>(strlen(pBuf));
-    unsigned consumed = 0;
+    int offset = 0;
+    int written = 0;
     while (remaining != 0 && !wti->mbCancelCurrent && !wti->mbShouldQuit) {
         RetailJob* job = wti->mpCurrentJob;
         if (job->mTimeoutTimeSeconds > 0) {
-            int now = GetTime64();
-            if (job->mTimeoutTimeSeconds < now) {
-                job->mResult = 6;
+            const int now = GetTime64();
+            if (now > job->mTimeoutTimeSeconds) {
+                wti->mpCurrentJob->mResult = 6;
                 return false;
             }
-            if (consumed > 0) {
+            if (written > 0) {
                 job->mTimeoutTimeSeconds = job->mStartTimeSeconds + now;
-                consumed = 0;
+                written = 0;
             }
         }
-        StreamSocketProxy* sock = wti->mpSocket;
-        SocketOptionsProxy* opts = sock->GetOptions();
-        if (opts->CanWrite(1000) || sock->GetState() != 2) {
-            char* dst = pBuf + consumed;
-            int n = sock->Write(dst, remaining, 0);
-            if (n < 0) {
-                job->mResult = 7;
+        if (wti->mpSocket->GetOptions()->CanWrite(1000) || wti->mpSocket->GetState() != 2) {
+            StreamSocketProxy* const sock = wti->mpSocket;
+            char* const dst = pBuf + offset;
+            written = sock->Write(dst, remaining, 0);
+            if (written < 0) {
+                wti->mpCurrentJob->mResult = 7;
                 return false;
             }
-            unsigned nWrite = static_cast<unsigned>(n);
-            if (n == -1)
-                nWrite = static_cast<unsigned>(strlen(dst));
+            int length = written;
+            if (written == -1)
+                length = static_cast<int>(strlen(dst));
             if (mnLoggingEnabled > 0) {
                 LogStreamProxy* log = reinterpret_cast<LogStreamProxy*>(mpWriteLogStream.mpObject);
-                log->Write(dst, nWrite);
+                log->Write(dst, length);
             }
-            consumed += static_cast<unsigned>(n);
-            remaining -= n;
-            mnBytesSent += static_cast<unsigned __int64>(static_cast<__int64>(n));
+            offset += written;
+            remaining -= written;
+            mnBytesSent += written;
         }
     }
     return true;
