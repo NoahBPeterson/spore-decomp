@@ -681,22 +681,24 @@ struct ArenaStream {
     unsigned int m_minAlign; // +0xc4
 };
 
-__forceinline void ArenaStreamAlign4(ArenaStream* s)
-{
-    s->m_pos = (s->m_pos + 3u) & ~3u;
-    s->m_cursor = (s->m_cursor + 3u) & ~3u;
-    unsigned int align = s->m_minAlign;
-    if (align <= 4u)
-        align = 4u;
-    s->m_minAlign = align;
-}
-
 struct ArenaSizeAlign { unsigned int m_size; unsigned int m_align; };
 __forceinline void ArenaAddAligned(ArenaSizeAlign& total, const ArenaSizeAlign& part)
 {
     total.m_size = (total.m_size + part.m_align - 1u) & ~(part.m_align - 1u);
     total.m_align = total.m_align > part.m_align ? total.m_align : part.m_align;
     total.m_size += part.m_size;
+}
+
+__forceinline void ArenaAlign(ArenaSizeAlign& total, unsigned int align)
+{
+    total.m_size = (total.m_size + align - 1u) & ~(align - 1u);
+    total.m_align = total.m_align > align ? total.m_align : align;
+}
+
+__forceinline void ArenaStreamAlign4(ArenaStream* s)
+{
+    s->m_pos = (s->m_pos + 3u) & ~3u;
+    ArenaAlign(*(ArenaSizeAlign*)&s->m_cursor, 4u);
 }
 
 __forceinline void ArenaStreamAdvance(ArenaStream* s, unsigned int n)
