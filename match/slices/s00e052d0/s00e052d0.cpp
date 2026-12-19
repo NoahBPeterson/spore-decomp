@@ -376,43 +376,6 @@ bool DrawSuperweaponCooldown(cUIWindow* pButton, cMessage* pMsg);   // 0x00e0559
 void UpdateSuperweaponTooltip(cUIWindow* pWindow, uint32_t nRwType);   // 0x00e05de0
 int32_t GetSuperweaponKind(uint32_t nButtonId);                        // 0x00e053c0
 
-// ---------------------------------------------------------------------------
-// cSPUIGlobalUICiv
-// ---------------------------------------------------------------------------
-// @ 0x00e052d0
-void cSPUIGlobalUICiv::RemoveCivFeedback(cCivilization* pCiv) {
-    sCivIndexNode* pNode;
-    mCivToIndex.find((const uint32_t&)pCiv, &pNode);
-    sCivIndexNode* pAnchor = (sCivIndexNode*)&mCivToIndex.mpAnchorLeft;
-    if (pNode != pAnchor) {
-        uint32_t nIndex = pNode->mnValue;
-        DeactivateCommRelPanel((int32_t)nIndex);
-        cIWinProc** ppObject = &mButtons[nIndex].mpObject;
-        cIWinProc* pObject = *ppObject;
-        if (pObject) {
-            *ppObject = 0;
-            pObject->Release();
-        }
-        --mCivToIndex.mnSize;
-        RBTreeIncrement(pNode);
-        RBTreeErase(pAnchor, pNode);
-        EASTL_allocator_deallocate(pNode);
-    }
-
-    bool bHasOther = false;
-    cCivilization* pPlayer = NounManager()->GetPlayerCivilization();
-    sCivilizationList* pCivs = NounManager()->GetCivilizationList();
-    cCivilization** it = pCivs->mpBegin;
-    while (it != pCivs->mpEnd && !bHasOther) {
-        cCivilization* pIter = *it;
-        if (pIter != pPlayer && pIter != pCiv && !pIter->mbHidden)
-            bHasOther = true;
-        ++it;
-    }
-    mbMinimapVisible = mbMinimapVisible && bHasOther;
-    SetMinimapStateFromButton(0);
-}
-
 // @ 0x00e053c0
 int32_t GetSuperweaponKind(uint32_t nButtonId) {
     int32_t nKind = -1;
@@ -759,3 +722,130 @@ void cSPUIGlobalUICiv::SyncSuperweaponButton(uint32_t nWindowId, int32_t* pnStat
 }
 
 // @ 0x00e060c0 alternate marker for the same symbol family (see SyncSuperweaponButton)
+
+// ---------------------------------------------------------------------------
+// 0x00e052d0: the same code as 0x00e052d0, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00e052d0 {
+struct NodeBase;
+struct Agent {
+    char mnData00[0x8a];
+    bool mbHidden;                  // +0x8a
+};
+struct AgentList {
+    Agent** mpBegin;
+    Agent** mpEnd;
+};
+struct NounManager {
+    Agent* GetAvatar();                                             // 0x00b25fb0
+    AgentList& GetAgents();                                         // 0x00b25ca0
+};
+NounManager* __cdecl GetNounManager();                              // 0x00b3d300
+NodeBase* __cdecl RBTreeIncrement(const NodeBase* pNode);           // 0x00921580
+void __cdecl RBTreeErase(NodeBase* pNode, NodeBase* pAnchor);       // 0x00921880
+void __cdecl operator delete(void* p);                              // 0x00f47380
+struct Object {
+    virtual void AddRef() = 0;
+    virtual void Release() = 0;
+};
+struct Node {
+    int    mnBase[4];
+    Agent* first;
+    int    second;                  // +0x14
+};
+struct Iterator {
+    Node* mpNode;
+    explicit Iterator(Node* p) : mpNode(p) {}
+    Node* operator->() const { return mpNode; }
+    Iterator& operator++()
+    {
+        mpNode = (Node*)RBTreeIncrement((const NodeBase*)mpNode);
+        return *this;
+    }
+    bool operator!=(const Iterator& x) const { return mpNode != x.mpNode; }
+};
+// eastl::map
+struct AgentMap {
+    int   mnCompare;
+    Node* mpRight;                  // +0x04
+    Node* mpLeft;
+    int   mnData0c[2];
+    int   mnSize;                   // +0x14
+    Iterator end() { return Iterator((Node*)&mpRight); }
+    // The body is here, as in the original template: cl then knows that the search leaves the key alone.
+    __declspec(noinline) Iterator find(Agent* const& key)           // 0x00e5c780
+    {
+        Node* pCurrent = (Node*)mnData0c[0];
+        Node* pRangeEnd = (Node*)&mpRight;
+        while (pCurrent) {
+            if (!(pCurrent->first < key)) {
+                pRangeEnd = pCurrent;
+                pCurrent = (Node*)pCurrent->mnBase[1];
+            }
+            else
+                pCurrent = (Node*)pCurrent->mnBase[0];
+        }
+        if (pRangeEnd != (Node*)&mpRight && !(key < pRangeEnd->first))
+            return Iterator(pRangeEnd);
+        return Iterator((Node*)&mpRight);
+    }
+    Iterator erase(Iterator position)
+    {
+        const Iterator itErase(position);
+        --mnSize;
+        ++position;
+        RBTreeErase((NodeBase*)itErase.mpNode, (NodeBase*)&mpRight);
+        operator delete(itErase.mpNode);
+        return position;
+    }
+};
+struct Slot {
+    Object* mpObject;
+    int     mnData04[2];
+    void Reset()
+    {
+        Object* const p = mpObject;
+        if (p) {
+            mpObject = 0;
+            p->Release();
+        }
+    }
+};
+struct PartyPanel {
+    char     mnData00[0x88];
+    bool     mbActive;              // +0x88
+    int      mnData8c[2];
+    Slot     mSlots[6];             // +0x94
+    AgentMap mAgents;               // +0xdc
+    void OnRemove(int nSlot);                                       // 0x00e04960
+    void Update(int n);                                             // 0x00e04560
+    void RemovePlayer(Agent* pAgent);
+};
+static __forceinline bool HasOthers(Agent* pAgent)
+{
+    bool bFound = false;
+    Agent* const pAvatar = GetNounManager()->GetAvatar();
+    const AgentList& agents = GetNounManager()->GetAgents();
+    for (Agent** i = agents.mpBegin, **pEnd = agents.mpEnd; i != pEnd && !bFound; ++i) {
+        Agent* const p = *i;
+        if (p != pAvatar && p != pAgent && !p->mbHidden)
+            bFound = true;
+    }
+    return bFound;
+}
+
+// @ 0x00e052d0
+void PartyPanel::RemovePlayer(Agent* pAgent)
+{
+    Iterator it = mAgents.find(pAgent);
+    if (it != mAgents.end()) {
+        const int nSlot = it->second;
+        OnRemove(nSlot);
+        mSlots[nSlot].Reset();
+        mAgents.erase(it);
+    }
+    const bool bOthers = HasOthers(pAgent);
+    mbActive = mbActive && bOthers ? 1 : 0;
+    Update(0);
+}
+}  // namespace port_00e052d0
