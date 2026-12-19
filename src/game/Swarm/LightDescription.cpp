@@ -434,32 +434,79 @@ void FUN_00a985c0(void* stream, EffectObjB2* o)
 	}
 }
 
-// @ 0x00a98670
 namespace ArgScript {
-LightEffect::LightEffect()
+struct EmptyString_00a98670 {
+    unsigned short* mpBegin;
+    unsigned short* mpEnd;
+    unsigned short* mpCapacity;
+    int mAllocator;
+    EmptyString_00a98670()
+    {
+        mpBegin = (unsigned short*)gEmptyString16;
+        mpEnd = (unsigned short*)gEmptyString16;
+        mpCapacity = (unsigned short*)&g_1667bad;
+    }
+};
+struct Vector_00a98670 {
+    void* mpBegin;
+    void* mpEnd;
+    void* mpCapacity;
+    void* mAllocator[2];
+    Vector_00a98670() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+};
+struct Fields_00a98670 {
+    char mFields[0x30];
+    Fields_00a98670();   // 0x0083cdd0
+    virtual void Slot0();
+};
+struct Target_00a98670 {
+    virtual int AddRef();
+    virtual int Release();
+};
+struct Ref_00a98670 {
+    Target_00a98670* mpObject;
+    Ref_00a98670(Target_00a98670* p = 0) : mpObject(p)
+    {
+        if (p)
+            p->AddRef();
+    }
+    ~Ref_00a98670()
+    {
+        if (mpObject)
+            mpObject->Release();
+    }
+};
+struct Count_00a98670 {
+    int mnRefCount;   // +0x3c
+    Count_00a98670() : mnRefCount(0) {}
+};
+struct LightDescription_00a98670 : Count_00a98670 {
+    Ref_00a98670 mn40;   // +0x40
+    bool mb44;   // +0x44
+    float mf48;   // +0x48
+    short mw4c;   // +0x4c
+    Vector_00a98670 mV1;   // +0x50
+    Vector_00a98670 mV2;   // +0x64
+    Vector_00a98670 mV3;   // +0x78
+    float mf8c;   // +0x8c
+    LightDescription_00a98670()
+        : mb44(true),
+          mf48(1.0f),
+          mw4c(0),
+          mf8c(0.0f) {}
+    virtual void Slot0();
+};
+struct LightEffect_00a98670 : Fields_00a98670 {
+    unsigned mnId;                    // +0x34
+    LightDescription_00a98670 mDescription;   // +0x38
+    EmptyString_00a98670 mName;              // +0x90
+    LightEffect_00a98670();
+    virtual void Slot0();
+};
+// @ 0x00a98670
+LightEffect_00a98670::LightEffect_00a98670()
+    : mnId(0xcd338355)
 {
-	reinterpret_cast<AppPropsFieldsOps*>(this)->ctor();
-	mpVtbl = (void*)vtable_Light0;
-	mn34 = 0xcd338355;
-	mpVtbl2 = (void*)vtable_Light1;
-	mn3c = 0;
-	mn40 = 0;
-	mf48 = g_realOne;
-	mb44 = 1;
-	mw4c = 0;
-	mV1a = 0;
-	mV1b = 0;
-	mV1c = 0;
-	mV2a = 0;
-	mV2b = 0;
-	mV2c = 0;
-	mV3a = 0;
-	mV3b = 0;
-	mV3c = 0;
-	mf8c = 0.0f;
-	mStr90.mpBegin = gEmptyString16;
-	mStr90.mpEnd = gEmptyString16;
-	mStr90.mCapacity = (u32)g_1667bad;
 }
 }  // namespace ArgScript
 

@@ -8,3 +8,4 @@
 ../src/game/Swarm/LightDescription.cpp  ?copy_construct@LightEffectSub@@QAEAAU1@ABU1@@Z  00a98ea0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/Swarm/LightDescription.cpp  ?AddToScript@@YAXPAUIVtScript@@0@Z  00a98990  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/Swarm/LightDescription.cpp  ?ExecuteType@ArgCommand@@QAEXPAX@Z  00a98a80  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/Swarm/LightDescription.cpp  ??0LightEffect_00a98670@ArgScript@@QAE@XZ  00a98670  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
