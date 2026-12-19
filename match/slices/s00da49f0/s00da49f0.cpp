@@ -453,27 +453,6 @@ cSocialBand* cSocialBand::Assign(const cSocialBand* pSrc)
 }
 
 // ===========================================================================
-// 0x00da5550 — cSocialBandEntry assignment
-// ===========================================================================
-// @ 0x00da5550
-cSocialBandEntry* cSocialBandEntry::Assign(const cSocialBandEntry& rhs)
-{
-    if (!rhs.mIsEmpty) {
-        if (mIsEmpty) {
-            if (&mBand)
-                mBand.CopyInit(&rhs.mBand);
-        } else {
-            mBand.Assign(&rhs.mBand);
-        }
-    } else {
-        if (!mIsEmpty)
-            BandRelease(&mBand);
-    }
-    mSlotInfo = rhs.mSlotInfo;
-    return this;
-}
-
-// ===========================================================================
 // 0x00da55c0 — copy a range of entries into uninitialised storage, returns the new end
 // ===========================================================================
 // @ 0x00da55c0
@@ -869,3 +848,39 @@ uint SP_SOCIAL_PROPOSE_Tick(cSPCreatureBase* pCreature, int, int, int, int,
         return 1;
     }
 }
+
+// ---------------------------------------------------------------------------
+// 0x00da5550: the same code as 0x00da5550, for the type used here.
+// ---------------------------------------------------------------------------
+inline void* operator new(unsigned int, void* p) { return p; }
+namespace port_00da5550 {
+inline void* operator new(unsigned, void* p) { return p; }
+struct Value {
+    virtual ~Value();
+    Value(const Value& x);                                          // 0x00da52e0
+    Value& operator=(const Value& x);                               // 0x00da5030
+    int mnData04;
+};
+struct Optional {
+    unsigned mnIndex : 31;
+    unsigned mbEmpty : 1;
+    bool IsEmpty() const { return mbEmpty; }
+    Value mValue;                   // +0x04
+    Optional& operator=(const Optional& x);
+};
+
+// @ 0x00da5550
+Optional& Optional::operator=(const Optional& x)
+{
+    if (x.IsEmpty() && !IsEmpty())
+        mValue.~Value();
+    else if (!x.IsEmpty()) {
+        if (IsEmpty())
+            new ((void*)&mValue) Value(x.mValue);
+        else
+            mValue = x.mValue;
+    }
+    *(unsigned*)this = *(const unsigned*)&x;
+    return *this;
+}
+}  // namespace port_00da5550
