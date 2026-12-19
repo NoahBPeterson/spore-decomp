@@ -1,3 +1,3 @@
-010a2810  150  size 173 vs 172; vptr/refcount store scheduling and 16-bit load narrowing; equiv PASS 400 valid inputs 100% coverage [equiv REFUTED 2026-11-13 (angr, exact call pairing): the source computes something else, fix the logic before codegen levers; differs in ret#0 memory]
+010a2810  150  regalloc: (2026-12-19) 24 diff lines left. Earlier: size 173 vs 172; vptr/refcount store scheduling and 16-bit load narrowing; equiv PASS 400 valid inputs 100% coverage [equiv REFUTED 2026-11-13 (angr, exact call pairing): the source computes something else, fix the logic before codegen levers; differs in ret#0 memory]
 010a2ac0  195  size 362 vs 374; monitor-stream timer tail-call/regalloc layout; equiv FAIL 5/5: leaves ecx where original tail-calls out of it
 010a2db0  748  size 875 vs 941; original keeps a frame pointer for the aabb local; equiv UNSUPPORTED (0/400 valid inputs)

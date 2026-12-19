@@ -1,1 +1,1 @@
-0112b110 520 havok-equivalent
+0112b110 520 regalloc: (2026-12-19) 45 diff lines left. Earlier: havok-equivalent
