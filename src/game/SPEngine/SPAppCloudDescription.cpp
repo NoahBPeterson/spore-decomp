@@ -14,6 +14,7 @@ extern "C" char gCreatureAbilityVtable[]; // 0x013ef094
 #include "EA/ArgScript/cIBlockCommand.h"
 #include "EA/ArgScript/cICommand.h"
 #include "EA/IO/IStream.h"
+#include "EA/IO/StreamAdapter.h"
 #include "eastl/string.h"
 #include <xmmintrin.h>
 #include <string.h>
@@ -37,6 +38,14 @@ namespace EA { namespace Swarm { struct cRandomWalk; } }
 void ReadRecordA(EA::IO::IStream*, EA::Swarm::cRandomWalk*);  // 0x00a7b9a0
 namespace EA { namespace IO { class IStream; } }
 namespace EA { namespace IO { bool ReadBytes(EA::IO::IStream*, void*, unsigned int); } }  // 0x0093a6c0
+// These archives read raw int32 storage into fields of several declared types; hand the pointer to the real reader.
+namespace EA { namespace IO {
+static __forceinline bool ReadInt32(IStream* stream, void* data, unsigned int count, int endian) {
+    union { void* raw; int32_t* ints; } view;
+    view.raw = data;
+    return ReadInt32(stream, view.ints, count, endian);
+}
+} }
 extern "C" void* ReadIntVector(void*, void*) throw(...);  // 0x007d27d0
 struct Vec3Vec;
 void ScaleVec3Vec(float, Vec3Vec*);  // 0x007ecc30
@@ -83,7 +92,6 @@ inline void* operator new(size_t, void* p) throw() { return p; }
 
 namespace EA {
 namespace IO {
-void ReadInt32(void* r, void* d, int n, int f);
 void ReadTriple(void* r, void* d, int n, int f);
 }
 namespace ArgScript {
@@ -317,7 +325,14 @@ public:
 }
 }
 
-float* ParseVector2(float* out, cArgParser* eval, const char*** p, int count);
+namespace EA { namespace ArgScript { struct cArgScriptParser; } }
+float* ParseVector2(float* out, EA::ArgScript::cArgScriptParser* eval, const char* const** p, int count);
+// The retail evaluator is the same pointer as the dev-named interface used by this file's commands.
+static inline EA::ArgScript::cArgScriptParser* RealEvaluator(cArgParser* eval) {
+    union { cArgParser* dev; EA::ArgScript::cArgScriptParser* retail; } view;
+    view.dev = eval;
+    return view.retail;
+}
 
 struct EffectParams {
     uint32_t m00[2];
@@ -664,14 +679,10 @@ struct cCloudGroup : EA::ArgScript::cCommandBase {
     cCloudGroup() {}
 };
 
-struct Archive {
-    virtual void Slot0(); virtual void Slot1(); virtual void Slot2(); virtual void Slot3();
-    virtual void Slot4(); virtual void Slot5(); virtual void Slot6(); virtual void Slot7();
-    virtual void Slot8(); virtual void Slot9(); virtual void Slot10(); virtual void Slot11();
-    virtual void Read(void* dst, int size); // +0x30
+// The archive reader is an EA::IO::IStream; its vtable slot 12 is the Read used below.
+struct Archive : EA::IO::IStream {
 };
 
-void __cdecl ReadInt32 (Archive* ar, void* out, int count, int flags);  // 0x0093a780
 void __cdecl ReadSubB  (Archive* ar, void* v);                          // 0x00a9a870
 void __cdecl ReadSubC  (Archive* ar, void* v);                          // 0x00a87f50
 extern "C" void __cdecl FUN_00a85b00  (Archive* ar, void* v) throw(...);                          // 0x00a85b00
@@ -734,8 +745,6 @@ void ScaleVec3Vec(float s, Vec3Vec* v)
     }
 }
 
-struct WStr;
-WStr* __cdecl WStr_Format(WStr* out, const wchar_t* fmt, ...);   // 0x0041e050
 struct SphereSurfaceState {                 // the surface description a sphere-surface command fills in
     char     mPad00[0x14];
     char     mName[0x14];                   // +0x14 (wide string)
@@ -758,7 +767,7 @@ struct cSphereSurface {                     // EA::Swarm::cSphereSurface
 // @ 0x007ed090
 void cSphereSurface::ParseExtraOptions(EA::ArgScript::cArguments* args)
 {
-    WStr_Format((WStr*)mState->mName, L"%hs", *args->MainArguments(1));
+    ((eastl::string16*)mState->mName)->sprintf(L"%hs", *args->MainArguments(1));
     const char* const* id = args->OptionArguments("id", 1);
     if (id)
         mState->mTextureID = mState->mEffectsParser->LookupRes(0x100, *id);
@@ -880,7 +889,7 @@ void BattleCommand::FloatListParentCommand(EA::ArgScript::cArguments* args)
 }
 
 // @ 0x007ed920
-extern "C" void* ReadVec3Vec(void* reader, Vec3Vec* v)
+extern "C" void* ReadVec3Vec(EA::IO::IStream* reader, Vec3Vec* v)
 {
     uint32_t n;
     EA::IO::ReadInt32(reader, &n, 1, 0);
@@ -891,7 +900,7 @@ extern "C" void* ReadVec3Vec(void* reader, Vec3Vec* v)
 }
 
 // @ 0x007edaf0
-extern "C" void ReadEffect(Archive* reader, void* unused, char* dst)
+extern "C" void ReadEffect(EA::IO::IStream* reader, void* unused, char* dst)
 {
     uint32_t flags = 0;
     EA::IO::ReadInt32(reader, &flags, 1, 0);
@@ -1052,12 +1061,12 @@ void ParseEffectLifetimeOptions(EA::ArgScript::cArguments* args, EffectParams& o
     Vec2 d;
     const char* const* q = args->OptionArguments("delay", &count, 1, 0x7fffffff);
     if (q != 0) {
-        float* v = ParseVector2(&d.x, &eval, (const char***)&q, count);
+        float* v = ParseVector2(&d.x, RealEvaluator(&eval), &q, count);
         *reinterpret_cast<Vec2*>(&out.m_delayX) = *reinterpret_cast<Vec2*>(v);
     }
     q = args->OptionArguments("trigger", &count, 1, 0x7fffffff);
     if (q != 0) {
-        float* v = ParseVector2(&d.x, &eval, (const char***)&q, count);
+        float* v = ParseVector2(&d.x, RealEvaluator(&eval), &q, count);
         *reinterpret_cast<Vec2*>(&out.m_triggerX) = *reinterpret_cast<Vec2*>(v);
     }
 }
@@ -1758,11 +1767,11 @@ void cCloudEffect::Execute(EA::ArgScript::cArguments& args)
 void ReadDescription(Archive* ar, int /*version*/, cCloudDescription_s00f5_7590* desc)
 {
     int tmp;
-    ReadInt32(ar, &tmp, 1, 0);
+    EA::IO::ReadInt32(ar, &tmp, 1, 0);
     desc->m08 = tmp;
 
     ar->Read(&desc->f0c, 8);
-    ReadInt32(ar, &desc->f14, 1, 0);
+    EA::IO::ReadInt32(ar, &desc->f14, 1, 0);
     ar->Read(&desc->f18, 8);
     ar->Read(&desc->f20, 8);
     char* p = (char*)&desc->f28;
@@ -1774,20 +1783,20 @@ void ReadDescription(Archive* ar, int /*version*/, cCloudDescription_s00f5_7590*
     ar->Read(p, 0xc);
     p += 0xc;
     ar->Read(p, 0xc);
-    ReadInt32(ar, &desc->f60, 1, 0);
+    EA::IO::ReadInt32(ar, &desc->f60, 1, 0);
     ReadIntVector(ar, &desc->v64);
-    ReadInt32(ar, &desc->f78, 1, 0);
+    EA::IO::ReadInt32(ar, &desc->f78, 1, 0);
     EA::IO::ReadUint16((EA::IO::IStream*)ar, (unsigned short*)&desc->w7c, 1, 0);
-    ReadInt32(ar, &desc->f80, 1, 0);
+    EA::IO::ReadInt32(ar, &desc->f80, 1, 0);
     ReadIntVector(ar, &desc->v84);
-    ReadInt32(ar, &desc->f98, 1, 0);
+    EA::IO::ReadInt32(ar, &desc->f98, 1, 0);
     ReadIntVector(ar, &desc->v9c);
-    ReadInt32(ar, &desc->fb0, 1, 0);
-    ReadInt32(ar, &desc->fc8, 1, 0);
-    ReadInt32(ar, &desc->fcc, 1, 0);
+    EA::IO::ReadInt32(ar, &desc->fb0, 1, 0);
+    EA::IO::ReadInt32(ar, &desc->fc8, 1, 0);
+    EA::IO::ReadInt32(ar, &desc->fcc, 1, 0);
     ReadIntVector(ar, &desc->vb4);
     ReadIntVector(ar, &desc->vf0);
-    ReadInt32(ar, &desc->f104, 1, 0);
+    EA::IO::ReadInt32(ar, &desc->f104, 1, 0);
     ReadVec3Vec(ar, (Vec3Vec*)&desc->d0);
     ar->Read(&desc->fe4, 0xc);
     FUN_00a85b00(ar, desc->blob108);
@@ -1799,15 +1808,15 @@ void ReadDescription(Archive* ar, int /*version*/, cCloudDescription_s00f5_7590*
     EA::IO::ReadBytes((EA::IO::IStream*)ar, &desc->b128[5], 1);
     EA::IO::ReadBytes((EA::IO::IStream*)ar, &desc->b128[6], 1);
     EA::IO::ReadBytes((EA::IO::IStream*)ar, &desc->b128[7], 1);
-    ReadInt32(ar, &desc->f130[0], 1, 0);
+    EA::IO::ReadInt32(ar, &desc->f130[0], 1, 0);
     ar->Read(&desc->f130[1], 0xc);
-    ReadInt32(ar, &desc->f130[4], 1, 0);
-    ReadInt32(ar, &desc->f130[5], 1, 0);
-    ReadInt32(ar, &desc->f130[6], 1, 0);
+    EA::IO::ReadInt32(ar, &desc->f130[4], 1, 0);
+    EA::IO::ReadInt32(ar, &desc->f130[5], 1, 0);
+    EA::IO::ReadInt32(ar, &desc->f130[6], 1, 0);
     ar->Read(&desc->f130[7], 0xc);
-    ReadInt32(ar, &desc->f130[10], 1, 0);
-    ReadInt32(ar, &desc->f130[11], 1, 0);
-    ReadInt32(ar, &desc->f130[12], 1, 0);
+    EA::IO::ReadInt32(ar, &desc->f130[10], 1, 0);
+    EA::IO::ReadInt32(ar, &desc->f130[11], 1, 0);
+    EA::IO::ReadInt32(ar, &desc->f130[12], 1, 0);
     ReadSubB(ar, &desc->s164);
     EA::IO::ReadBytes((EA::IO::IStream*)ar, &desc->b178[0], 1);
     EA::IO::ReadBytes((EA::IO::IStream*)ar, &desc->b178[1], 1);
@@ -1816,13 +1825,13 @@ void ReadDescription(Archive* ar, int /*version*/, cCloudDescription_s00f5_7590*
     ReadVec3Vec(ar, (Vec3Vec*)&desc->s180);
     ReadIntVector(ar, &desc->v194);
     ReadSubC(ar, &desc->s1a8);
-    ReadInt32(ar, &desc->f1bc[0], 1, 0);
-    ReadInt32(ar, &desc->f1bc[1], 1, 0);
-    ReadInt32(ar, &desc->f1bc[2], 1, 0);
-    ReadInt32(ar, &desc->f1bc[3], 1, 0);
-    ReadInt32(ar, &desc->f1bc[4], 1, 0);
-    ReadInt32(ar, &desc->f1bc[5], 1, 0);
-    ReadInt32(ar, &desc->f1bc[6], 1, 0);
+    EA::IO::ReadInt32(ar, &desc->f1bc[0], 1, 0);
+    EA::IO::ReadInt32(ar, &desc->f1bc[1], 1, 0);
+    EA::IO::ReadInt32(ar, &desc->f1bc[2], 1, 0);
+    EA::IO::ReadInt32(ar, &desc->f1bc[3], 1, 0);
+    EA::IO::ReadInt32(ar, &desc->f1bc[4], 1, 0);
+    EA::IO::ReadInt32(ar, &desc->f1bc[5], 1, 0);
+    EA::IO::ReadInt32(ar, &desc->f1bc[6], 1, 0);
     ar->Read(&desc->f1bc[7], 8);
     EA::IO::ReadUint64((EA::IO::IStream*)ar, (unsigned __int64*)&desc->a1e0[0], 1, 0);
     EA::IO::ReadUint64((EA::IO::IStream*)ar, (unsigned __int64*)&desc->a1e0[2], 1, 0);

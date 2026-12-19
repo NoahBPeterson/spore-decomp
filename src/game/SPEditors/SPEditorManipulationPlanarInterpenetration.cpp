@@ -5,11 +5,16 @@
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "SP/cSPEditorBlock.h"
+#include "SP/cSPEditorModel.h"
 #include "SP/cViewer.h"
 #include "SP/cSPEditorManipulationObject.h"
 #include "SP/cSPEditorSkinManager.h"
 #include <math.h>
 #include "cSPVector3.h"
+#include "SP/Accessor.h"
+#include "SP/EditorAccessors.h"
+#include "SP/cSPEditorAnimatedEventInfo.h"
+#include "SP/cIApp.h"
 #ifndef SP_EDITOR_MANIP_SCAFFOLD_H
 #endif  // SP_EDITOR_MANIP_SCAFFOLD_H
 
@@ -53,12 +58,9 @@ struct IObject_s005b_4170 {
   virtual int Release();             // +0x08
 };
 namespace SP {
-class cSPEditorAnimatedEventInfo_s005b_4170 : public IObject_s005b_4170 {
+class cSPEditorAnimatedEventInfo_s005b_4170 : public cSPEditorAnimatedEventInfo {
  public:
-  uint32_t mData[11];
   cSPEditorAnimatedEventInfo_s005b_4170();   // 0x0059d960
-  void MessagePost(uint32_t id, void* block, void* model, uint32_t a, bool b, float c, int d, int e,
-                   float f);   // 0x0059d840
 };
 }  // namespace SP
 struct NoUnwind {};   // a placement tag without a matching operator delete: the constructor call adds no unwind state, as in retail
@@ -110,11 +112,11 @@ namespace PM {
 inline float SqrtF(float v) { return (float)sqrt((double)v); }
 }
 namespace PM {
-struct V3 {
-  float x, y, z;
+struct V3 : cSPVector3 {
   V3() {}
-  V3(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
-  V3(const V3& v) : x(v.x), y(v.y), z(v.z) {}
+  V3(float ax, float ay, float az) : cSPVector3(ax, ay, az) {}
+  V3(const V3& v) : cSPVector3(v) {}
+  V3& operator=(const V3& v) { x = v.x; y = v.y; z = v.z; return *this; }
 };
 }
 namespace PM {
@@ -130,13 +132,13 @@ struct BBox {
 };
 }
 namespace PM {
-struct Model {
+struct Model : SP::cSPEditorModel {
   float GetScale();             // 0x004adaa0
   float GetFloorZ();            // 0x004adb00
   void SetUsingSymmetry(bool);  // 0x004adc20
   bool UsingSymmetry();         // 0x004adc40
   unsigned GetBlockCount();     // 0x004accf0
-  struct Blk* GetBlock(unsigned index);   // 0x004accb0
+  SP::cSPEditorBlock* GetBlock(unsigned index) { return SP::cSPEditorModel::GetBlock(index); }
 };
 }
 namespace PM {
@@ -163,22 +165,10 @@ struct Blk {
 };
 }
 namespace PM {
+inline void SetSymmetrySignCompat(SP::cSPEditorBlock* b, int sign) { ((PM::Blk*)b)->SetSymmetrySign(sign); }
 struct Viewer {
   void GetWorldRayFromScreenCoords(float x, float y, V3& origin, V3& dir);  // 0x007c4730
 };
-}
-namespace PM {
-struct App {
-  virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4();
-  virtual void v5(); virtual void v6(); virtual void v7(); virtual void v8(); virtual void v9();
-  virtual void v10(); virtual void v11(); virtual void v12(); virtual void v13(); virtual void v14();
-  virtual void v15(); virtual void v16(); virtual void v17(); virtual void v18(); virtual void v19();
-  virtual void v20(); virtual void v21();
-  virtual Viewer* GetViewer();  // +0x58
-};
-}
-namespace PM {
-App* GetApp();  // 0x0067dd10
 }
 namespace PM {
 struct MsgMgr {
@@ -187,8 +177,8 @@ struct MsgMgr {
   void PlayFrom(uint32_t key, int mode, char* src, int key2);   // 0x0045ae40
 };
 }
-namespace PM {
-MsgMgr* GetMsgMgr();  // 0x00401050
+namespace SP {
+class cSPEditorEffects : public PM::MsgMgr {};
 }
 namespace PM {
 V3 Mirror(const V3& v);                // 0x004a8f40 (x -> -x)
@@ -211,7 +201,7 @@ RefA** RemoveCopyBlocks(RefA** first, RefA** last, RefA** result, RefA* const* v
 }
 class PlanarInter : public BaseManip, public EA::RefCountVTemplate_s005b_4170<int> {
  public:
-  RefA* m1c;   // +0x1c
+  SP::cSPEditorBlock* m1c;   // +0x1c
   void* m20;   // +0x20
   PileList mPile;  // +0x24 (eastl sp_vector<AutoRefCount<cSPEditorBlock> >)
   cSPVector3 mV;  // +0x38
@@ -219,7 +209,7 @@ class PlanarInter : public BaseManip, public EA::RefCountVTemplate_s005b_4170<in
   bool m45;       // +0x45
   bool m46;       // +0x46 originally-used-symmetry
   PlanarInter();
-  void PostEvent(uint32_t id);
+  void PostEvent(SP::cSPEditorAnimatedEventInfo::eAnimatedEvent id);
   bool OnMouseUp(int button, float x, float y, int mods);      // 0x005b4170
   bool DoOnMouseMove(float x, float y, int mods);   // 0x005b4340
   void SetBlock(RefA** src, uint32_t a, uint32_t b, uint32_t c, bool d, bool e);
@@ -237,15 +227,16 @@ inline RefA** RemoveBlockFromPile(RefA** first, RefA** last, RefA* const& block)
 }
 // ---- items of slice s005b4170 end
 
-__forceinline void PlanarInter::PostEvent(uint32_t id)
+__forceinline void PlanarInter::PostEvent(SP::cSPEditorAnimatedEventInfo::eAnimatedEvent id)
 {
   using namespace PM;
   void* mem = operator new[](sizeof(SP::cSPEditorAnimatedEventInfo_s005b_4170), "Editor", 0, 0, 0, 0);
   SP::cSPEditorAnimatedEventInfo_s005b_4170* msg = mem ? new (mem, NoUnwind()) SP::cSPEditorAnimatedEventInfo_s005b_4170() : 0;
   if (msg)
     msg->AddRef();
-  Blk* target = (Blk*)m1c;
-  Model* model = (target == 0) ? 0 : target->model;
+  SP::cSPEditorBlock* target = m1c;
+  Blk* targetBlk = (Blk*)target;
+  Model* model = (targetBlk == 0) ? 0 : targetBlk->model;
   msg->MessagePost(id, target, model, 0, false, 0.0f, 0, -1, 1.0f);
   if (msg)
     msg->Release();
@@ -259,12 +250,12 @@ bool PlanarInter::OnMouseUp(int button, float x, float y, int mods) {
     Blk* block = (Blk*)m1c;
     uint32_t flags = block->flags;
     if ((unsigned char)(flags >> 1) & 1) {
-      PostEvent(0x428e920);
+      PostEvent(SP::cSPEditorAnimatedEventInfo::kEventBlockRemoved);
     } else if (!((unsigned char)(flags >> 2) & 1)) {
       if (m44)
-        PostEvent(0x8e04ce1a);
+        PostEvent(SP::cSPEditorAnimatedEventInfo::kEventBlockAdded);
       else
-        PostEvent(0xda95baa5);
+        PostEvent(SP::cSPEditorAnimatedEventInfo::kEventBlockMoved);
     }
   }
   {
@@ -274,15 +265,15 @@ bool PlanarInter::OnMouseUp(int button, float x, float y, int mods) {
       int i = 0;
       int count = (int)model->GetBlockCount();
       for (; i < count; ++i) {
-        if (model->GetBlock(i)->socket == 0) {
-          Blk* b = model->GetBlock(i);
-          b->SetSymmetrySign(-2);
+        if (model->GetBlock(i)->mSymmetricBlock == 0) {
+          SP::cSPEditorBlock* b = model->GetBlock(i);
+          PM::SetSymmetrySignCompat(b, -2);
         }
       }
     }
     DeleteInvalidBlocks((Blk*)m1c, &mPile);
   }
-  PM::GetMsgMgr()->Remove(0x16d0daed);
+  SP::EditorEffects()->Remove(0x16d0daed);
   return true;
 }
 
@@ -291,7 +282,7 @@ bool PlanarInter::DoOnMouseMove(float x, float y, int mods)
 {
   using namespace PM;
   V3 origin, dir;
-  GetApp()->GetViewer()->GetWorldRayFromScreenCoords(x, y, origin, dir);
+  SP::App()->MainViewer()->GetWorldRayFromScreenCoords(x, y, &origin, &dir);
   bool outside = false;
   Blk* block = (Blk*)m1c;
   if (block) {
@@ -399,7 +390,7 @@ bool PlanarInter::DoOnMouseMove(float x, float y, int mods)
   ((Blk*)m1c)->model->SetUsingSymmetry(m46);
   if (!mChangedObject)
     mChangedObject = true;
-  GetMsgMgr()->SetTransform(0x16d0daed, (Blk*)m1c);
+  SP::EditorEffects()->SetTransform(0x16d0daed, (Blk*)m1c);
   return true;
 }
 

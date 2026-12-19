@@ -11,11 +11,24 @@
 #include "SP/GonzagoSystems.h"
 #include "SP/MissionMgr.h"
 #include "SP/EditorBaseHelpers.h"
+#include "EA/IO/StreamAdapter.h"
 struct VObj3;
 struct VSink;
 bool FUN_00cd36c0(VSink*, VObj3**);  // 0x00cd36c0
 void NoOp();  // 0x00c2e4e0
 namespace Simulator { bool ToXmlObjectPtr(void*, char const*, int); }  // 0x00ac8050
+namespace ContainerWriter {
+// These two header-declared helpers are the same retail functions the canonical headers expose; forward to
+// the real names so the calls resolve to the definitions in SPAppModeEditorBase.cpp and SPSimulatorSerialization.cpp.
+__declspec(noinline) void String::RangeInitialize(const wchar_t* text)
+{
+    ((cWString*)this)->RangeInitialize(text);
+}
+__declspec(noinline) bool WriteObject(Writer* writer, const char* name, const void* object)
+{
+    return Simulator::ToXmlObjectPtr(writer, name, int(object));
+}
+}
 namespace eastl { class allocator; }
 void ClearBuffer(eastl::basic_string<char, eastl::allocator>&, void*);  // 0x00692fb0
 namespace SP { struct cDataSerializerGeneric; }
@@ -98,18 +111,22 @@ struct SPVector {
 };
 struct InsertOut { HashNode* mNode; int mPad; unsigned char mSecond; };
 struct MissionPair { uint32_t mKey; void* mValue; };
-struct MissionMgrBase {
-    unsigned char Write(void* stream);                      // 0xb6f570
+struct Mission_cd3480;
+struct MissionMgrBase : MissionMgr {
+    unsigned char Write(void* stream);                      // 0xb6f570, forwards to MissionMgr::Write
     unsigned char Read(void* stream);                       // 0xb6f5e0
 };
+__declspec(noinline) inline unsigned char MissionMgrBase::Write(void* stream)
+{
+    MissionMgr::Write((SP::cIObjectDatabaseOStream*)stream);
+    return 1;
+}
 struct cVarListSerializer {
     char mData[0xa14];
     void Ctor(void* obj, void* list, unsigned int sig);     // 0x692f90 (ret 0xc)
     bool Read(void* stream);                                // 0x693e10
 };
 void          WriteUint32(void* s, void* p, int a, int b);   // 0x0093aa70
-int           ReadInt32(void* s, void* p, int c, int f);     // 0x0093a780
-unsigned char ToXml_00ac8050(void* s, int a, void* value);   // 0x00ac8050
 WString*      F_0093c5a0(WString* out, const char* s, int n); // 0x0093c5a0
 struct CUnk { virtual void AddRef(); virtual void Release(); };
 struct LocalInputState {
@@ -134,7 +151,7 @@ struct TM {
     SPVector mCreatureMissionList; // +0x014
     char padMissionMaps[0x48];   // +0x020 .. +0x067 creature / species mission maps
     void* mpDisplayedSpeciesMission;  // +0x068
-    void* mpDisplayedTutorialMission; // +0x06c
+    Mission_cd3480* mpDisplayedTutorialMission; // +0x06c
     unsigned char mbMissionDataDirty; // +0x070
     char pad71[3];               // +0x071 .. +0x073
     void* mpTribeToTribeMission; // +0x074
@@ -186,7 +203,7 @@ struct TM {
 struct StreamIO_cd3480 {
     virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
     virtual void v10(); virtual void v14();
-    virtual void* GetStream();                                   // +0x18
+    virtual EA::IO::IStream* GetStream();                        // +0x18
 };
 struct StreamOwner_cd3480 {
     virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
@@ -213,7 +230,7 @@ unsigned char TM::WriteTribe(void* stream)
 {
     WriteU32_cd3480(((StreamOwner_cd3480*)stream)->GetIO()->GetStream(), 0xf4336f3c);
     unsigned char b = ((MissionMgrBase*)this)->Write(stream);
-    if (Mission_cd3480* m = (Mission_cd3480*)mpDisplayedTutorialMission) {
+    if (Mission_cd3480* m = mpDisplayedTutorialMission) {
         if (m->GetState() == 5)
             ((Mgr_cd3480*)((char*)this - 8))->OnMission(mpDisplayedTutorialMission);
     }
@@ -230,9 +247,9 @@ unsigned char TM::WriteTribe(void* stream)
 unsigned char TM::ReadTribe(void* stream)
 {
     {
-        void* s = ((StreamOwner_cd3480*)stream)->GetIO()->GetStream();
-        uint32_t sig;
-        ReadInt32(s, &sig, 1, 0);
+        EA::IO::IStream* s = ((StreamOwner_cd3480*)stream)->GetIO()->GetStream();
+        int32_t sig;
+        EA::IO::ReadInt32(s, &sig, 1, 0);
     }
     unsigned char b = ((MissionMgrBase*)this)->Read(stream);
     cVarListSerializer ser;
@@ -350,16 +367,16 @@ extern "C" void ReadSTLMapT(void* stream, HashTable* map) throw(...)
     map->mnElementCount = 0;
     {
         void* o = ((void*(__thiscall*)(void*))(*(void***)stream)[0x20 / 4])(stream);
-        void* s = ((void*(__thiscall*)(void*))(*(void***)o)[0x18 / 4])(o);
-        ReadInt32(s, &count, 1, 0);
+        EA::IO::IStream* s = ((EA::IO::IStream*(__thiscall*)(void*))(*(void***)o)[0x18 / 4])(o);
+        EA::IO::ReadInt32(s, &count, 1, 0);
     }
     for (int n = 0; n < count; ++n) {
         void* node = 0;
-        uint32_t key = 0;
+        int32_t key = 0;
         {
             void* o = ((void*(__thiscall*)(void*))(*(void***)stream)[0x20 / 4])(stream);
-            void* s = ((void*(__thiscall*)(void*))(*(void***)o)[0x18 / 4])(o);
-            ReadInt32(s, &key, 1, 0);
+            EA::IO::IStream* s = ((EA::IO::IStream*(__thiscall*)(void*))(*(void***)o)[0x18 / 4])(o);
+            EA::IO::ReadInt32(s, &key, 1, 0);
         }
         ((void(__thiscall*)(void*))(*(void***)stream)[0x1c / 4])(stream);
         if (node != 0) {

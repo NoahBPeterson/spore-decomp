@@ -20,6 +20,8 @@ extern "C" void _ReadWriteBarrier(void);
 #include "EA/Variant.h"
 #include "SP/cSPEditorBlockAbilities.h"
 #include "cSPUILayout.h"
+#include "SP/SPUILayoutHelpers.h"
+#include "eastl/string.h"
 #include "SP/cLocalInputState.h"
 #include <math.h>
 struct RBTree {  // defined in SPBake/SPEditorStats.cpp
@@ -388,7 +390,7 @@ class cSPUILayout_s0059_f510 { public:
     char pad[0x18];
     cSPUILayout_s0059_f510();                          // 0x00810000
     cSPUILayout_s0059_f510(const cSPUILayout_s0059_f510& x);      // 0x00810020
-    ~cSPUILayout_s0059_f510();                         // 0x00811fe0
+    ~cSPUILayout_s0059_f510() { reinterpret_cast<LayoutHelper*>(this)->DestroyLayout(); }   // 0x00811fe0
     cSPUILayout_s0059_f510& operator=(const cSPUILayout_s0059_f510& x);  // 0x00810050
 };
 struct UILayoutVector {
@@ -528,30 +530,6 @@ template <class T> struct AutoRefCount {
 };
 }
 namespace SP {
-class cString_s0059_f510 {
-public:
-    cString_s0059_f510(uint32_t tableID, uint32_t instanceID, const wchar_t* pFallback);   // 0x006b5770
-    ~cString_s0059_f510();                              // 0x006b5240
-    cString_s0059_f510& operator=(const cString_s0059_f510& x);    // 0x006b5430
-    uint32_t pad[5];
-};
-}
-namespace SP {
-namespace eastl_ {
-struct wstring16 {
-    wchar_t* mpBegin;
-    wchar_t* mpEnd;
-    wchar_t* mpCapacity;
-    uint32_t mAllocator;
-    ~wstring16()
-    {
-        if ((mpCapacity - mpBegin) > 1 && mpBegin)
-            operator delete[](mpBegin);
-    }
-};
-}
-}
-namespace SP {
 class cSPEditorVerbIconData_s0059_f510 : public EA::COM::IUnknown32_s0059_f510, public EA::RefCountVTemplate_s0059_f510<int> {
 public:
     cSPEditorVerbIconData_s0059_f510();                                // 0x005e5a70
@@ -579,8 +557,8 @@ public:
     bool        mb4c;                 // +0x4c
     bool        mb4d;                 // +0x4d
     uint32_t    mHotKeyID;            // +0x50
-    cString_s0059_f510     mName;                // +0x54
-    eastl_::wstring16 mHotKeyString;  // +0x68
+    cString           mName;                // +0x54
+    eastl::string16   mHotKeyString;  // +0x68
     int         mArrayIndex;              // +0x78
     int         mPreSpecifiedArrayIndex;  // +0x7c
     uint32_t    mKeys[12];                // +0x80..0xb0
@@ -737,19 +715,7 @@ namespace SP {
 }
 namespace SP {
 }
-struct string16 {
-    wchar_t* mpBegin;
-    wchar_t* mpEnd;
-    wchar_t* mpCapacity;
-    uint32_t mAllocator;
-    string16() { mpBegin = gEmptyString16; mpEnd = gEmptyString16; mpCapacity = gEmptyString16 + 1; }
-    ~string16() {
-        if ((mpCapacity - mpBegin) > 1 && mpBegin)
-            operator delete[](mpBegin);
-    }
-    const wchar_t* c_str() const { return mpBegin; }
-    string16& sprintf(const wchar_t* fmt, ...);                          // 0x0041e050
-};
+typedef eastl::string16 string16;   // real eastl::basic_string<wchar_t>; sprintf is 0x0041e050
 namespace SP {
 struct cSPEditorVerbIconData_s005a_0510 {
     virtual int AddRef();                                                // +0x00
@@ -1103,9 +1069,7 @@ char SetDrawableImage(IWindow_s005a_1920* w, Image* img, int index);            
 namespace SPUIHelpers {
 char SetImageIcon(IWindow_s005a_1920* w, Image* img, int index);                           // 0x00806aa0
 }
-namespace SPUIHelpers {
-void SetTooltipText(IWindow_s005a_1920* w, const wchar_t* text, int a, bool b);            // 0x00806de0
-}
+void SetTooltipText(UIWindowInterface* w, const wchar_t* text, void* arg, char flag);       // 0x00806de0
 namespace SP {
 class cSPEditorBlockAbilities_s005a_1920 { public:
     void* vptr;
@@ -1254,7 +1218,7 @@ void cSPEditorBlockAbilities_s0059_f510::SortAbilities(SP::VerbIconVec* abilitie
 // @ 0x0059f900
 void cSPEditorBlockAbilities_s0059_f510::ShutdownLayouts()
 {
-    UILayoutVector* v = &mLayouts;
+    eastl::vector_s0059_e360__b<SP::cSPUILayout>* v = (eastl::vector_s0059_e360__b<SP::cSPUILayout>*)&mLayouts;
     int n = (int)(((char*)v->mpEnd - (char*)v->mpBegin) / 0x18);
     if (n > 0) {
         int offset = 0;
@@ -1279,7 +1243,8 @@ void UILayoutVector::resize(uint32_t newSize)
         insert(mpEnd, newSize - (uint32_t)(((char*)mpEnd - (char*)mpBegin) / 0x18), Fenced(cSPUILayout_s0059_f510()));
         return;
     }
-    erase(mpBegin + newSize, mpEnd);
+    eastl::vector_s0059_e360__b<SP::cSPUILayout>* v = (eastl::vector_s0059_e360__b<SP::cSPUILayout>*)this;
+    v->erase(v->mpBegin + newSize, v->mpEnd);
 }
 
 // @ 0x0059f9e0
@@ -1734,7 +1699,7 @@ void cSPEditorBlockAbilities_s005a_1920::LayoutAbilitiesCompact(IWindow_s005a_19
                 SPUIHelpers::SetDrawableImage(iconWin, img, 0);
             }
             string16 tip = abilities[i].GetName(false);
-            SPUIHelpers::SetTooltipText(iconWin, tip.c_str(), -1, true);
+            SetTooltipText((UIWindowInterface*)(IWindow_s005a_1920*)iconWin, tip.c_str(), (void*)-1, true);
         }
 
         IWindow_s005a_1920* levelWin = ((IWindow_s005a_1920*)((::cSPUILayout*)&lines[i])->FindWindowByID(0x4c01bca, true));
