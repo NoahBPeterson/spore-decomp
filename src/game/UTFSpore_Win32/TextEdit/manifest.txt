@@ -63,3 +63,4 @@
 ../src/game/UTFSpore_Win32/TextEdit.cpp  ?CopyTextRange@TextEditIface@UTFWinControls@EA@@QAEHPAXII@Z  00989a30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/TextEdit.cpp  ?DoReallocPtrArray@DequePtrBase@eastl@@QAEXIW4Side@12@@Z  0098b700  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/UTFSpore_Win32/TextEdit.cpp  ?CalculateVisibleArea@WinTextEdit@UTFWinControls@EA@@QAEXXZ  00989870  /O2 /MD /Gy /TP /EHsc /arch:SSE2 /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/TextEdit.cpp  ?OnMouseWheel@WinTextEdit@UTFWinControls@EA@@QAE_NHHHH@Z  00989d70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
