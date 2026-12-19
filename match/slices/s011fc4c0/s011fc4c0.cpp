@@ -438,33 +438,35 @@ void __fastcall FUN_011fd0c0(VertexStateList* self)
 void __fastcall FUN_011fd1f0(PixelStateList* self)
 {
     StateRecord* record = self->records;
-
-    for (;;) { unsigned short id = record->id; if (id == 0) break; if (StateIdIsLive(id)) StateApplyRecord(record, id, kSetPixelState0); ++record; }
+    while (record->id != 0) {
+        if (StateIdIsLive(record->id))
+            StateApplyRecord(record, record->id, kSetPixelState0);
+        ++record;
+    }
     ++record;
-    for (;;) { unsigned short id = record->id; if (id == 0) break; if (StateIdIsLive(id)) StateApplyRecord(record, id, kSetPixelState1); ++record; }
+    while (record->id != 0) {
+        if (StateIdIsLive(record->id))
+            StateApplyRecord(record, record->id, kSetPixelState1);
+        ++record;
+    }
     ++record;
-    for (;;) { unsigned short id = record->id; if (id == 0) break; if (StateIdIsLive(id)) StateApplyRecord(record, id, kSetPixelState2); ++record; }
+    while (record->id != 0) {
+        if (StateIdIsLive(record->id))
+            StateApplyRecord(record, record->id, kSetPixelState2);
+        ++record;
+    }
+    const int forced = ((self->header.cacheFlags | 4) & g_stateCommandMask) != 0;
     ++record;
-
-    unsigned commandMaskSet = ((self->header.cacheFlags | 4) & g_stateCommandMask) != 0;
-    StateCommand* command = (StateCommand*)record;
-    for (;;)
-    {
-        unsigned short cmd = command->cmd;
-        if (cmd == 0)
-            break;
-        if (commandMaskSet || StateIdIsLive(cmd))
-        {
-            if (cmd < 0x400 || cmd >= 0x800)
-            {
+    const StateCommand* command = (const StateCommand*)record;
+    while (command->cmd != 0) {
+        if (forced || StateIdIsLive(command->cmd)) {
+            if (!IsPooledConstant(command->cmd))
                 command->fn(command->a, command->b, 0);
-            }
-            else
-            {
+            else {
                 StateCommandArg arg;
                 arg.a = command->a;
                 arg.b = command->b;
-                arg.payload = g_constantPool[cmd * 8];
+                arg.payload = g_constantPool[command->cmd * 8];
                 arg.flag = 0;
                 ((PFN_StateCmdArg)command->fn)(&arg);
             }
