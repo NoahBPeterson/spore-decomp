@@ -137,6 +137,23 @@ int   __cdecl EA_Thread_ThreadSleep(void*);                           // 0x92251
 void  __cdecl ApplyThreadAffinity(uint32_t* mask);                    // 0x921df0
 int   __cdecl FUN_006b7d50(unsigned int*, unsigned int*, unsigned int*);
 
+// ---- declarations for the functions moved from slice s006b7880 ----
+extern int __cdecl FUN_011e1726(void);                    // 0x011e1726
+extern int __cdecl FUN_011e17ca(void*, void*);            // 0x011e17ca
+extern int __cdecl FUN_011e17c4(void*, void*);            // 0x011e17c4
+extern int __cdecl FUN_011e1fa0(void);                    // 0x011e1fa0
+extern uint8_t  DAT_01530ffc;
+extern uint32_t DAT_01530ff8;
+extern uint8_t  DAT_01605ab0;
+extern uint32_t DAT_01605aa8;
+struct SysInfo {
+    uint8_t m_b0;
+    uint8_t m_pad[3];
+    uint32_t m_dw4;
+    void Init();
+};
+extern SysInfo g_sysInfo;
+
 // @ 0x006b7b90
 float __cdecl GetWindowsCPUSpeed(void)
 {
@@ -176,6 +193,106 @@ float __cdecl GetWindowsCPUSpeed(void)
         } else speed += 0x42 - rem;
     } else speed += 100 - rem;
     return (float)speed;
+}
+
+// Number of bits needed to represent x-1 (0 for x <= 1), i.e. bsr(x-1)+1.
+static unsigned int BitsFor(unsigned int x)
+{
+    unsigned int bits = 0;
+    for (unsigned int v = x - 1; v != 0; v >>= 1)
+        bits++;
+    return bits;
+}
+
+// Walk every logical processor in the current affinity mask, derive its core
+// and package id from the initial APIC id and count the distinct combinations.
+// @ 0x006b7d50
+int __cdecl FUN_006b7d50(unsigned int* pCount, unsigned int* pCorePairs, unsigned int* pCoreIds)
+{
+    uint32_t procMask = 0, sysMask = 0;
+    int regs[4];
+
+    *pCorePairs = 1;
+    *pCoreIds = 1;
+    GetProcessAffinityMask(GetCurrentProcess(), &procMask, &sysMask);
+    if (procMask != sysMask) return false;
+
+    __cpuid(regs, 1);
+    uint32_t logicalPerCore = ((uint32_t)regs[1] >> 16) & 0xff;
+    uint32_t cacheReg = 0;
+    __cpuid(regs, 0);
+    if ((uint32_t)regs[0] >= 4) {
+        __cpuidex(regs, 4, 0);
+        cacheReg = (uint32_t)regs[0];
+    }
+    uint32_t cores = logicalPerCore / ((cacheReg >> 26) + 1);
+
+    uint8_t  coreId[256];
+    uint8_t  pkgId[256];
+    uint8_t  lpcId[256];
+    uint32_t count = 0;
+    uint32_t apicTmp = 0;
+    for (unsigned int i = 0, bit = 1; bit <= sysMask && bit != 0; i++, bit <<= 1) {
+        if (SetThreadAffinityMask(GetCurrentThread(), bit) == 0)
+            continue;
+        ApplyThreadAffinity(&apicTmp);
+        __cpuid(regs, 1);
+        uint8_t apic = (uint8_t)((uint32_t)regs[1] >> 24);
+        coreId[i] = (uint8_t)(apic & (uint8_t)((0xffu << BitsFor(cores & 0xff)) ^ 0xffu));
+        pkgId[i] = (uint8_t)((apic >> BitsFor(cores)) &
+                             (uint8_t)((0xffu << BitsFor((cacheReg >> 26) + 1)) ^ 0xffu));
+        lpcId[i] = (uint8_t)(apic & (uint8_t)((0xffu << BitsFor(logicalPerCore)) ^ 0xffu));
+        count++;
+    }
+    SetThreadAffinityMask(GetCurrentThread(), procMask);
+    {
+        uint32_t tmp = 0;
+        ApplyThreadAffinity(&tmp);
+    }
+
+    uint32_t seen[256];                // bitmask of the processors per signature
+    uint8_t  sigs[256];                // distinct (package, logical) signatures
+    *pCount = count;
+    sigs[0] = (uint8_t)(pkgId[0] | lpcId[0]);
+    seen[0] = 1;
+    if (count > 1) {
+        unsigned int sig = 2;
+        for (uint32_t i = 1; i < count; i++, sig <<= 1) {
+            uint8_t s = (uint8_t)(pkgId[i] | lpcId[i]);
+            unsigned int n = *pCorePairs;
+            unsigned int j = 0;
+            while (j < n && sigs[j] != s)
+                j++;
+            if (j == n) {
+                sigs[j] = s;
+                seen[j] = sig;
+                *pCorePairs = n + 1;
+            } else {
+                seen[j] |= sig;
+            }
+        }
+    }
+
+    sigs[0] = lpcId[0];
+    seen[0] = 1;
+    if (count > 1) {
+        unsigned int sig = 2;
+        for (uint32_t i = 1; i < count; i++, sig <<= 1) {
+            uint8_t s = lpcId[i];
+            unsigned int n = *pCoreIds;
+            unsigned int j = 0;
+            while (j < n && sigs[j] != s)
+                j++;
+            if (j == n) {
+                sigs[j] = s;
+                seen[j] = sig;
+                *pCoreIds = n + 1;
+            } else {
+                seen[j] |= sig;
+            }
+        }
+    }
+    return cores > 1 && count > *pCorePairs;
 }
 
 // @ 0x006b8080
@@ -234,6 +351,33 @@ bool __cdecl FUN_006b8180(void)
     return false;
 }
 
+// @ 0x006b81e0
+void SysInfo::Init(void)
+{
+    if (m_b0) return;
+    if (FUN_011e1726() != 0) return;
+    unsigned int a = 0;
+    unsigned int b = 0;
+    uint8_t bufA[256];
+    uint8_t bufB[256];
+    m_dw4 = 1;
+    if (FUN_011e17ca(bufA, &a) != 0) { m_b0 = 1; return; }
+    if (FUN_011e17c4(bufB, &b) != 0) { m_b0 = 1; return; }
+    if (a < b) m_dw4 = b;
+    m_b0 = 1;
+}
+
+// @ 0x006b8250
+uint32_t __cdecl FUN_006b8250(void)
+{
+    g_sysInfo.Init();
+    DAT_01605ab0 = 1;
+    DAT_01605aa8 = (uint32_t)FUN_011e1fa0();
+    if (DAT_01605aa8 < 1) DAT_01605aa8 = 1;
+    if (DAT_01530ffc && DAT_01605ab0) return 1;
+    return 0;
+}
+
 // @ 0x006b82a0
 struct DiskExtent_s006b82a0 {                    // DISK_EXTENT, 0x18 bytes
     uint8_t  mDiskNumber[4];
@@ -288,6 +432,53 @@ bool __cdecl FUN_006b82a0(char driveLetter, uint32_t* pHash)
     }
     CloseHandle(h);
     return ok;
+}
+
+static inline const uint32_t& MaxR(const uint32_t& a, const uint32_t& b) { return a < b ? b : a; }
+
+// @ 0x006b8410
+uint32_t __cdecl FUN_006b8410(void)
+{
+    g_sysInfo.Init();
+    DAT_01605ab0 = 1;
+    DAT_01605aa8 = (uint32_t)FUN_011e1fa0();
+    if (DAT_01605aa8 < 1) DAT_01605aa8 = 1;
+    uint32_t a = DAT_01605aa8;
+    uint32_t b = DAT_01530ff8;
+    return MaxR(b, a);
+}
+
+// @ 0x006b8460
+CBig::CBig(void) : m90(1000.0f), m94(1),
+                   m98(0), m99(0), m9a(0), m9b(0), m9c(0),
+                   m0a0(1000.0f), m0a4(1000.0f), m0a8(1000.0f), m0ac(1000.0f)
+{
+}
+
+// @ 0x006b8520
+CBig& CBig::operator=(const CBig& x)
+{
+    mStrings[0] = x.mStrings[0];
+    mStrings[1] = x.mStrings[1];
+    mStrings[2] = x.mStrings[2];
+    mStrings[3] = x.mStrings[3];
+    mStrings[4] = x.mStrings[4];
+    mStrings[5] = x.mStrings[5];
+    mStrings[6] = x.mStrings[6];
+    mStrings[7] = x.mStrings[7];
+    mStrings[8] = x.mStrings[8];
+    m90 = x.m90;
+    m94 = x.m94;
+    m98 = x.m98;
+    m99 = x.m99;
+    m9a = x.m9a;
+    m9b = x.m9b;
+    m9c = x.m9c;
+    m0a0 = x.m0a0;
+    m0a4 = x.m0a4;
+    m0a8 = x.m0a8;
+    m0ac = x.m0ac;
+    return *this;
 }
 
 // @ 0x006b8680

@@ -11,6 +11,7 @@ extern "C" char kPieMenuItemVtable[];            // 0x01418ef8
 extern "C" char kPieMenuRefCountVtable[];        // 0x01418f94
 extern "C" char kPieMenuWinProcVtable[];         // 0x01418fa4
 extern "C" char kWindowIWindowVtable[];          // 0x014431f8
+extern "C" char g_0122d76c[];                    // 0x0122d76c
 
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
@@ -539,22 +540,42 @@ bool cSPUIPieMenu::SetCallback(SelectionCallbackFn cb, void* ctx)
     return true;
 }
 
-// 0x00817ee0: not byte-exact; the byte-exact version is the lifted one in match/slices/s00817ee0/s00817ee0.cpp
+// @ 0x00817ee0
 void cSPUIPieMenuItem::SetTextColor(int color)
 {
-    if (!color) return;
-    PieWindow* w = mpLHSWindow->GetChild(0x122d76c, true);
-    if (!w) return;
-    PieTextComponent* tc = static_cast<PieTextComponent*>(w->AsInterface(static_cast<EA::COM::InterfaceId>(0xf15f4bd)));
-    if (!tc) return;
-    tc->SetTextColor(color);
-    tc->GetWindow()->Invalidate();
-    w = mpRHSWindow->GetChild(0x122d76c, true);
-    if (!w) return;
-    tc = static_cast<PieTextComponent*>(w->AsInterface(static_cast<EA::COM::InterfaceId>(0xf15f4bd)));
-    if (!tc) return;
-    tc->SetTextColor(color);
-    tc->GetWindow()->Invalidate();
+    int tColor = (int)color;
+    if (tColor != 0) {
+        int tLhs = (int)mpLHSWindow;
+        int tChild = (int)((PieWindow*)tLhs)->GetChild((u32)(int)g_0122d76c, true);
+        if (tChild != 0) {
+            int tObj = tChild;
+            tChild = (int)((EA::COM::IUnknown32*)tObj)->AsInterface(static_cast<EA::COM::InterfaceId>(0xf15f4bd));
+            int tText = tChild;
+            if (tText != 0) {
+                int tSet = tText;
+                ((PieTextComponent*)tSet)->SetTextColor(tColor);
+                int tGet = tText;
+                int tWin = (int)((PieTextComponent*)tGet)->GetWindow();
+                int tInv = tWin;
+                ((PieWindow*)tInv)->Invalidate();
+                int tRhs = (int)mpRHSWindow;
+                tChild = (int)((PieWindow*)tRhs)->GetChild((u32)(int)g_0122d76c, true);
+                if (tChild != 0) {
+                    int tObj2 = tChild;
+                    tChild = (int)((EA::COM::IUnknown32*)tObj2)->AsInterface(static_cast<EA::COM::InterfaceId>(0xf15f4bd));
+                    int tText2 = tChild;
+                    if (tText2 != 0) {
+                        int tSet2 = tText2;
+                        ((PieTextComponent*)tSet2)->SetTextColor(tColor);
+                        int tGet2 = tText2;
+                        int tWin2 = (int)((PieTextComponent*)tGet2)->GetWindow();
+                        int tInv2 = tWin2;
+                        ((PieWindow*)tInv2)->Invalidate();
+                    }
+                }
+            }
+        }
+    }
 }
 
 // @ 0x00817fa0

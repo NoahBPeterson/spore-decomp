@@ -37,6 +37,8 @@ extern "C" char DT_LOOK_ALGORITHM_ENTRY_PLAYER[];  // 0x016b10d0
 #include "game/types.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "eastl/string.h"
+#include <intrin.h>
+#include <new>
 namespace SP { unsigned int PropValF(int); }  // 0x00e4a9c0
 
 void operator delete[](void*);  // 0x00f47380
@@ -361,6 +363,12 @@ void* cLightObj::FUN_00e4ce80(unsigned flags)
     return this;
 }
 
+// @ 0x00e4cec0
+const char* __stdcall FUN_00e4cec0(int)
+{
+    return "cell_import_advect <filename> (no extension, needs to be in data\\textures)";
+}
+
 // @ 0x00e4ced0
 namespace SP {
 void PreloadAdvectMap(int key)
@@ -656,6 +664,99 @@ void FUN_00e4d6c0(void* a, void* b, int base)
         grid = (int*)((char*)grid + 0x300);
     } while (i < 4);
 }
+
+// ---- items of slice s00e4d920 begin
+extern "C" char g_13ebcdc[];
+extern "C" char g_13effa8[];
+extern "C" char g_13effb8[];
+extern "C" char g_1667bac[];
+extern "C" char g_1667bae[];
+
+extern int*  g_pCellData;      // 0x016ad1f0
+void* __cdecl operator_new(unsigned, const char*, int, int, const char*, int);  // 0xf473a0
+void  __cdecl operator_delete(void*);                                           // 0xf47380
+int   __cdecl FNVHash(const char*, unsigned, int);                              // 0x932e80
+int   __cdecl SP_GetManager(void);                                              // 0x67dcd0
+char  __cdecl FUN_00e831d0(int, int, int, int);                                 // 0xe831d0
+void  __cdecl FUN_006acfe0(void*, void*);                                       // 0x6acfe0
+extern void* g_vt_1482e64;              // 0x01482e64
+extern void* g_vt_1482de8;              // 0x01482de8
+
+struct VolumeKey { unsigned int mId, mType, mGroup; };
+struct WideName {                       // wide-string temp: 16 bytes in retail's frame
+    wchar_t* mpBegin; wchar_t* mpEnd; wchar_t* mpCap; void* mpOwner;
+    WideName() : mpBegin((wchar_t*)g_1667bac), mpEnd((wchar_t*)g_1667bac) {}
+    void Free() {
+        int nCap = (int)((unsigned int)mpCap - (unsigned int)mpBegin);
+        if ((nCap & ~1) > 2 && mpBegin != 0) operator_delete(mpBegin);
+    }
+};
+struct VolumeBase {                     // ref-counted base, vtable 0x13ebcdc
+    void* mpVptr; long mnRefCount; VolumeKey mKey; unsigned int mReserved;
+    VolumeBase() {
+        mpVptr = (void*)g_13ebcdc;
+        _InterlockedExchange(&mnRefCount, 0);
+        mKey.mId = 0; mKey.mType = 0; mKey.mGroup = 0; mReserved = 0;
+    }
+};
+struct AdvectVolume : VolumeBase {      // vtable 0x1482de8
+    void* mpPayload; int mnPayloadBytes;
+    AdvectVolume() { mpVptr = (void*)&g_vt_1482de8; mpPayload = 0; mnPayloadBytes = 0; }
+};
+struct PublishHandle {                  // 8-byte ref-counted handle, 0x13effa8
+    void* mpVptr; long mnRefCount;
+    PublishHandle() { mpVptr=(void*)g_13effa8; _InterlockedExchange(&mnRefCount,0); mpVptr=(void*)&g_vt_1482e64; }
+};
+struct SP_MemPool { void* LockedAlloc(unsigned int, int, int, int, int, int); };
+extern SP_MemPool* g_pMemPool;          // 0x16c8b44
+extern const char g_volumeAllocArea[];  // 0x1482e9c
+extern const wchar_t g_volumeNameFormat[]; // 0x1482ed4
+typedef void (__thiscall* VolumeMgrClaim)(void*, const VolumeKey*, const wchar_t*);
+typedef void (__thiscall* VolumeMgrPublish)(void*, void*, int, void*, void*, int);
+
+namespace SP {
+
+// @ 0x00e4d920
+bool __cdecl ImportAdvectMap(const char* name, int dim)
+{
+    VolumeKey key = { 0, 0, 0 };
+    void*     mem;
+    void*     mgr;
+    AdvectVolume* p;
+
+    key.mId = (unsigned int)FNVHash(name, 0x811c9dc5, 1);
+    WideName wname;
+    key.mType = 0x4805684;
+    key.mGroup = 0;
+    wname.mpCap = (wchar_t*)g_1667bae;
+    WStr_Format((wchar_t*)&wname, g_volumeNameFormat, name);
+
+    mgr = (void*)SP_GetManager();
+    ((VolumeMgrClaim)(*(void***)mgr)[0x20])(mgr, &key, wname.mpBegin);
+
+    mem = operator_new(sizeof(AdvectVolume), g_volumeAllocArea, 0, 0, 0, 0);
+    p = (mem != 0) ? new (mem) AdvectVolume() : 0;
+
+    p->mKey = key;
+    p->mnPayloadBytes = dim * dim * 12;
+    p->mpPayload = g_pMemPool->LockedAlloc(p->mnPayloadBytes, 0, 0, 0, 0, 0);
+    if (!FUN_00e831d0((int)key.mId, (int)p->mpPayload, dim, dim)) {
+        ((void (__thiscall*)(void*))(*(void***)p)[1])(p);
+        wname.Free();
+        return false;
+    }
+
+    FUN_006acfe0(&p->mKey, p);
+    PublishHandle guard;
+    mgr = (void*)SP_GetManager();
+    ((VolumeMgrPublish)(*(void***)mgr)[8])(mgr, p, 0, (void*)*g_pCellData, &guard, 0);
+    guard.mpVptr = (void*)g_13effb8;
+    wname.Free();
+    return true;
+}
+
+}   // namespace SP
+// ---- items of slice s00e4d920 end
 
 // @ 0x00e4d840
 namespace eastl { extern wchar_t gEmptyString16[]; }  // 0x01667bac empty-string16 sentinel
@@ -1534,6 +1635,99 @@ void FUN_01374720(void)
   G[0x1fb] = 0;
   G[0x1fc] = 0;
 }
+
+// ---- items of slice s01375ae0 begin
+extern int Conv(int);                    // 0x00e4a9c0
+extern int ConvF(float);                 // 0x00e4a9c0
+extern int DT_LOCALIZED_STRING;   // 0x016b116c
+extern int DT_EAT_DATA;           // 0x016b0ee4
+extern int DT_AI_DATA;            // 0x016b0a28
+extern int DT_LOOT_TABLE;         // _DT_LOOT_TABLE_SP__3VcTypeDef_1_B
+extern int DT_CELL;               // _DT_CELL_SP__3VcTypeDef_1_B
+extern int g_defaultName;         // 0x016ad2b0
+extern int g_dtStructure;         // 0x016ad454
+extern int g_defaultEat;          // 0x015a5d14
+extern int g_defaultAiNormal;     // 0x016ad1f8
+extern int g_defaultAi;           // 0x015a5d20
+extern int g_defaultSize;         // 0x015a5fbc
+extern int g_enumCellType;        // 0x014828a8
+extern int g_enumUnlockType;      // 0x01482988
+extern int g_enumDensity;         // 0x01482870
+extern int g_enumSound;           // 0x014828f8
+
+namespace SP {
+struct cFieldDef_s01375ae0 {
+    const char* name;                // +0x00
+    int         hash_name;           // +0x04
+    int         variable_offset;     // +0x08
+    int         variable_aux_offset; // +0x0c
+    int         type;                // +0x10
+    int         type_aux;            // +0x14
+    int         argument_index;      // +0x18
+    int         default_value;       // +0x1c
+    int         field_flags;         // +0x20
+    int         enum_table;          // +0x24
+};
+
+#define BOOL_F      Conv(6), Conv(0), 0, Conv(0), 6, 0
+#define INT_F(v)    Conv(1), Conv(0), 0, Conv(v), 6, 0
+#define ENUM_F(e)   Conv(5), Conv(0), 0, Conv(0), 4, (int)&e
+#define REF_F(dt)   Conv(3), Conv((int)&dt), 0, Conv(0), 4, 0
+#define SUB_F(dt,d) Conv((int)&dt), Conv(0), 0, Conv((int)&d), 6, 0
+
+// @ 0x01375ae0
+cFieldDef_s01375ae0 FIELDS_DT_EAT_DATA[] = {
+    /* 0*/ { "foodValue",  sHash("foodValue"),  0,   0, Conv(1), Conv(0), 0, Conv(10), 2, 0 },
+    /* 1*/ { "hpValue",    sHash("hpValue"),    4,   0, Conv(1), Conv(0), 0, Conv(1),  2, 0 },
+    /* 2*/ { "bomb",       sHash("bomb"),       8,   0, Conv(6), Conv(0), 0, Conv(0),  2, 0 },
+    /* 3*/ { "poisonNova", sHash("poisonNova"), 9,   0, Conv(6), Conv(0), 0, Conv(0),  2, 0 },
+    /* 4*/ { 0,            sHash(0),           -1,   0, Conv(0), Conv(0), 0, Conv(0),  0, 0 },
+};
+
+// @ 0x01375cf0
+cFieldDef_s01375ae0 FIELDS_DT_LOCALIZED_STRING[] = {
+    /* 0*/ { 0, sHash(0), 0,    0, Conv(10), Conv(0), 0, Conv(0), 0, 0 },
+    /* 1*/ { 0, sHash(0), 0xa0, 0, Conv(1),  Conv(0), 1, Conv(0), 0, 0 },
+    /* 2*/ { 0, sHash(0), -1,   0, Conv(0),  Conv(0), 0, Conv(0), 0, 0 },
+};
+
+// @ 0x01375e30
+cFieldDef_s01375ae0 FIELDS_DT_CELL[] = {
+    /* 0*/ { "name", sHash("name"), 4, 0, SUB_F(DT_LOCALIZED_STRING, g_defaultName) },
+    /* 1*/ { "structure", sHash("structure"), 0, 0, Conv(3), Conv((int)&g_dtStructure), 0, Conv(0), 4, 0 },
+    /* 2*/ { "eat", sHash("eat"), 0x30c, 0, SUB_F(DT_EAT_DATA, g_defaultEat) },
+    /* 3*/ { "ai", sHash("ai"), 0xe0, 0, SUB_F(DT_AI_DATA, g_defaultAiNormal) },
+    /* 4*/ { "ai_hard", sHash("ai_hard"), 0x194, 0, SUB_F(DT_AI_DATA, g_defaultAi) },
+    /* 5*/ { "ai_easy", sHash("ai_easy"), 0x248, 0, SUB_F(DT_AI_DATA, g_defaultAi) },
+    /* 6*/ { "friendGroup", sHash("friendGroup"), 0x2fc, 0, INT_F(0) },
+    /* 7*/ { "wontAttackPlayer", sHash("wontAttackPlayer"), 0x300, 0, BOOL_F },
+    /* 8*/ { "wontAttackPlayerWhenSmall", sHash("wontAttackPlayerWhenSmall"), 0x301, 0, BOOL_F },
+    /* 9*/ { "hp", sHash("hp"), 0xa8, 0, INT_F(2) },
+    /*10*/ { "fixedOrientation", sHash("fixedOrientation"), 0xac, 0, BOOL_F },
+    /*11*/ { "size", sHash("size"), 0x304, 0, Conv(0xb), Conv(0), 0, Conv((int)&g_defaultSize), 6, 0 },
+    /*12*/ { "triggersEscapeMission", sHash("triggersEscapeMission"), 0x318, 0, BOOL_F },
+    /*13*/ { "flags", sHash("flags"), 0xb0, 0, INT_F(0) },
+    /*14*/ { "cellType", sHash("cellType"), 0xb4, 0, ENUM_F(g_enumCellType) },
+    /*15*/ { "unlockType", sHash("unlockType"), 0xb8, 0, ENUM_F(g_enumUnlockType) },
+    /*16*/ { "density", sHash("density"), 0xbc, 0, ENUM_F(g_enumDensity) },
+    /*17*/ { "sound", sHash("sound"), 0xc0, 0, ENUM_F(g_enumSound) },
+    /*18*/ { "explosionTable", sHash("explosionTable"), 0xd8, 0, REF_F(DT_LOOT_TABLE) },
+    /*19*/ { "loot", sHash("loot"), 0xd4, 0, REF_F(DT_LOOT_TABLE) },
+    /*20*/ { "leak", sHash("leak"), 0xcc, 0, REF_F(DT_CELL) },
+    /*21*/ { "expel", sHash("expel"), 0xd0, 0, REF_F(DT_CELL) },
+    /*22*/ { "poison", sHash("poison"), 0xdc, 0, REF_F(DT_CELL) },
+    /*23*/ { "break", sHash("break"), 0xc4, 0, REF_F(DT_CELL) },
+    /*24*/ { "pieces", sHash("pieces"), 200, 0, REF_F(DT_LOOT_TABLE) },
+    /*25*/ { 0, sHash(0), -1, 0, Conv(0), Conv(0), 0, Conv(0), 0, 0 },
+};
+
+#undef BOOL_F
+#undef INT_F
+#undef ENUM_F
+#undef REF_F
+#undef SUB_F
+} // namespace SP
+// ---- items of slice s01375ae0 end
 
 // @ 0x01376850
 void InitPropTable_16b1584(void)
@@ -3090,3 +3284,266 @@ extern "C" int g_dtAdvectEntry = 0;  // 0x016b0f3c
 extern "C" int g_dtCluster = 0;  // 0x016b0d28
 extern "C" int g_dtPlant = 0;  // 0x016b0bb8
 extern "C" int g_dtDistribute = 0;  // 0x016ad3fc
+
+// ---- items of slices s0137b550, s0137bcc0, s0137d7e0, s0137d820, s0137e100 begin
+u32 g_transportTable[29];              // 0x015a7b14
+extern const f32 DAT_01473c70;         // 0x01473c70 +10.0f
+extern int g_dtCellType;      // 0x016ad3d0
+extern int g_vcTypeDef;
+extern int g_dtEffectMap;
+extern int g_dtBackgroundMap;
+extern int g_dtLookAlgorithm;
+extern int g_enumGameMode;    // 0x01482bf0
+extern int g_enumControlMethod;
+extern int g_enumEditorMethod;
+extern int g_enumTutorialMethod;
+extern int g_enumEndingMethod;
+extern int g_enumEyeMethod;
+extern int g_dtRandom;        // 0x016ad428
+extern int g_defaultColor;    // 0x015a5dfc
+uint32_t HashName(const char*);                 // 0x00e4a9d0
+uint32_t TypeArg(uint32_t);                     // 0x00e4a9c0
+
+// @ 0x0137bb60
+void FUN_0137bb60(void)
+{
+    g_transportTable[0]  = SP::sHash("teleportCost");
+    g_transportTable[1]  = 0;
+    g_transportTable[2]  = 0;
+    g_transportTable[3]  = PropValF(1);
+    g_transportTable[4]  = PropValF(0);
+    g_transportTable[5]  = 0;
+    g_transportTable[6]  = PropValF(10);
+    g_transportTable[7]  = 6;
+    g_transportTable[8]  = 0;
+    g_transportTable[9]  = (u32)"teleportRange";
+    g_transportTable[10] = SP::sHash("teleportRange");
+    g_transportTable[11] = 4;
+    g_transportTable[12] = 0;
+    g_transportTable[13] = PropValF(2);
+    g_transportTable[14] = PropValF(0);
+    g_transportTable[15] = 0;
+    g_transportTable[16] = PropValF(DAT_01473c70);
+    g_transportTable[17] = 6;
+    g_transportTable[18] = 0;
+    g_transportTable[19] = 0;
+    g_transportTable[20] = SP::sHash(0);
+    g_transportTable[21] = 0xffffffff;
+    g_transportTable[22] = 0;
+    g_transportTable[23] = PropValF(0);
+    g_transportTable[24] = PropValF(0);
+    g_transportTable[25] = 0;
+    g_transportTable[26] = PropValF(0);
+    g_transportTable[27] = 0;
+    g_transportTable[28] = 0;
+}
+
+namespace SP {
+#define OBJ  Conv(3), Conv((int)&g_dtCellType), 0, Conv(0), 4, 0
+#define FLT(v) Conv(2), Conv(0), 0, ConvF(v), 6, 0
+
+// @ 0x0137bcc0
+cFieldDef_s01375ae0 FIELDS_DT_CELL_GLOBALS[] = {
+    /* 0*/ { "world_1", sHash("world_1"), 4, 0, OBJ },
+    /* 1*/ { "worldBackground_1", sHash("worldBackground_1"), 0x18, 0, OBJ },
+    /* 2*/ { "world_2", sHash("world_2"), 8, 0, OBJ },
+    /* 3*/ { "worldBackground_2", sHash("worldBackground_2"), 0x1c, 0, OBJ },
+    /* 4*/ { "world_3", sHash("world_3"), 0xc, 0, OBJ },
+    /* 5*/ { "worldBackground_3", sHash("worldBackground_3"), 0x20, 0, OBJ },
+    /* 6*/ { "world_4", sHash("world_4"), 0x10, 0, OBJ },
+    /* 7*/ { "worldBackground_4", sHash("worldBackground_4"), 0x24, 0, OBJ },
+    /* 8*/ { "world_5", sHash("world_5"), 0x14, 0, OBJ },
+    /* 9*/ { "worldBackground_5", sHash("worldBackground_5"), 0x28, 0, OBJ },
+    /*10*/ { "worldRandom", sHash("worldRandom"), 0x2c, 0, OBJ },
+    /*11*/ { "worldRandomBg", sHash("worldRandomBg"), 0x30, 0, OBJ },
+    /*12*/ { "startingCellKey", sHash("startingCellKey"), 0x38, 0x38, Conv(7), Conv(0), 0, Conv(0), 6, 0 },
+    /*13*/ { "startCell", sHash("startCell"), 0x34, 0, Conv(3), Conv((int)&g_vcTypeDef), 0, Conv(0), 4, 0 },
+    /*14*/ { "effectMapEntry", sHash("effectMapEntry"), 0x3c, 0, Conv(3), Conv((int)&g_dtEffectMap), 0, Conv(0), 4, 0 },
+    /*15*/ { "backgroundMapEntry", sHash("backgroundMapEntry"), 0x40, 0, Conv(3), Conv((int)&g_dtBackgroundMap), 0, Conv(0), 4, 0 },
+    /*16*/ { "flowMultiplier", sHash("flowMultiplier"), 0x44, 0, FLT(25.0f) },
+    /*17*/ { "npcSpeedMultiplier", sHash("npcSpeedMultiplier"), 0x48, 0, FLT(1.0f) },
+    /*18*/ { "npcTurnSpeedMultiplier_Jet", sHash("npcTurnSpeedMultiplier_Jet"), 0x4c, 0, FLT(1.0f) },
+    /*19*/ { "npcTurnSpeedMultiplier_Flagella", sHash("npcTurnSpeedMultiplier_Flagella"), 0x50, 0, FLT(1.0f) },
+    /*20*/ { "npcTurnSpeedMultiplier_Cilia", sHash("npcTurnSpeedMultiplier_Cilia"), 0x54, 0, FLT(1.0f) },
+    /*21*/ { "densityRock", sHash("densityRock"), 0x58, 0, FLT(100.0f) },
+    /*22*/ { "densitySolid", sHash("densitySolid"), 0x5c, 0, FLT(10.0f) },
+    /*23*/ { "densityLiquid", sHash("densityLiquid"), 0x60, 0, FLT(1.0f) },
+    /*24*/ { "densityAir", sHash("densityAir"), 0x64, 0, FLT(0.1f) },
+    /*25*/ { "backgroundDistance", sHash("backgroundDistance"), 0x68, 0, FLT(10.0f) },
+    /*26*/ { "minDragCollisionSpeed", sHash("minDragCollisionSpeed"), 0x6c, 0, FLT(0.1f) },
+    /*27*/ { "minImpactCollisionSpeed", sHash("minImpactCollisionSpeed"), 0x70, 0, FLT(1.0f) },
+    /*28*/ { "ciliaSpeedAsJet", sHash("ciliaSpeedAsJet"), 0x74, 0, FLT(1.0f) },
+    /*29*/ { "flagellaSpeedAsJet", sHash("flagellaSpeedAsJet"), 0x78, 0, FLT(1.0f) },
+    /*30*/ { "flagellaSpeedAsCilia", sHash("flagellaSpeedAsCilia"), 0x7c, 0, FLT(1.0f) },
+    /*31*/ { "ciliaSpeedAsFlagella", sHash("ciliaSpeedAsFlagella"), 0x80, 0, FLT(1.0f) },
+    /*32*/ { "keyLookAlgorithm", sHash("keyLookAlgorithm"), 0x84, 0, Conv(3), Conv((int)&g_dtLookAlgorithm), 0, Conv(0), 4, 0 },
+    /*33*/ { "beachDistance", sHash("beachDistance"), 0x88, 0, FLT(20.0f) },
+    /*34*/ { "finishLineDistance", sHash("finishLineDistance"), 0x8c, 0, FLT(20.0f) },
+    /*35*/ { "noPartSpeed", sHash("noPartSpeed"), 0x90, 0, FLT(1.0f) },
+    /*36*/ { "flagellaRampMinFactor", sHash("flagellaRampMinFactor"), 0x94, 0, FLT(0.5f) },
+    /*37*/ { "flagellaRampTime", sHash("flagellaRampTime"), 0x98, 0, FLT(2.0f) },
+    /*38*/ { "flagellaRampResetAngle", sHash("flagellaRampResetAngle"), 0x9c, 0, FLT(30.0f) },
+    /*39*/ { "flagellaTurnSpeedRampStart", sHash("flagellaTurnSpeedRampStart"), 0xa0, 0, FLT(1.0f) },
+    /*40*/ { "flagellaTurnSpeedRampEnd", sHash("flagellaTurnSpeedRampEnd"), 0xa4, 0, FLT(2.0f) },
+    /*41*/ { "flagellaTurnSpeedMin", sHash("flagellaTurnSpeedMin"), 0xa8, 0, FLT(3.0f) },
+    /*42*/ { "flagellaTurnSpeedMax", sHash("flagellaTurnSpeedMax"), 0xac, 0, FLT(10.0f) },
+    /*43*/ { "ciliaTurnSpeed", sHash("ciliaTurnSpeed"), 0xb0, 0, FLT(0.75f) },
+    /*44*/ { "jetTurnSpeed", sHash("jetTurnSpeed"), 0xb4, 0, FLT(3.0f) },
+    /*45*/ { "startLevelNoCreatureRadius", sHash("startLevelNoCreatureRadius"), 0xb8, 0, FLT(10.0f) },
+    /*46*/ { "startLevelNoAnythingRadius", sHash("startLevelNoAnythingRadius"), 0xbc, 0, FLT(3.0f) },
+    /*47*/ { "numHighLOD_FG", sHash("numHighLOD_FG"), 0xc0, 0, Conv(1), Conv(0), 0, Conv(10), 6, 0 },
+    /*48*/ { "numHighLOD_BG", sHash("numHighLOD_BG"), 0xc4, 0, Conv(1), Conv(0), 0, Conv(2), 6, 0 },
+    /*49*/ { "percentAnimalFood", sHash("percentAnimalFood"), 0xc8, 0, FLT(0.35f) },
+    /*50*/ { "percentPlantFood", sHash("percentPlantFood"), 0xcc, 0, FLT(0.35f) },
+    /*51*/ { "gameMode", sHash("gameMode"), 0, 0, Conv(5), Conv(0), 0, Conv(0), 6, (int)&g_enumGameMode },
+    /*52*/ { "controlMethod", sHash("controlMethod"), 0xd4, 0, Conv(5), Conv(0), 0, Conv(0), 6, (int)&g_enumControlMethod },
+    /*53*/ { "editorMethod", sHash("editorMethod"), 0xd8, 0, Conv(5), Conv(0), 0, Conv(0), 6, (int)&g_enumEditorMethod },
+    /*54*/ { "tutorialMethod", sHash("tutorialMethod"), 0xdc, 0, Conv(5), Conv(0), 0, Conv(0), 6, (int)&g_enumTutorialMethod },
+    /*55*/ { "endingMethod", sHash("endingMethod"), 0xe0, 0, Conv(5), Conv(0), 0, Conv(0), 6, (int)&g_enumEndingMethod },
+    /*56*/ { "eyeMethod", sHash("eyeMethod"), 0xe4, 0, Conv(5), Conv(0), 0, Conv(0), 6, (int)&g_enumEyeMethod },
+    /*57*/ { "timeToGoldyCinematic", sHash("timeToGoldyCinematic"), 0xe8, 0, FLT(15.0f) },
+    /*58*/ { "missionTime", sHash("missionTime"), 0xec, 0, FLT(10.0f) },
+    /*59*/ { "missionResetTime", sHash("missionResetTime"), 0xf0, 0, FLT(3.0f) },
+    /*60*/ { "escapeMinDistance", sHash("escapeMinDistance"), 0xf4, 0, FLT(8.0f) },
+    /*61*/ { "escapeMaxDistance", sHash("escapeMaxDistance"), 0xf8, 0, FLT(20.0f) },
+    /*62*/ { "escapeDelayMedium", sHash("escapeDelayMedium"), 0xfc, 0, FLT(20.0f) },
+    /*63*/ { "escapeTimerHard", sHash("escapeTimerHard"), 0x100, 0, FLT(20.0f) },
+    /*64*/ { "nonAnimatingJetMovementFactor", sHash("nonAnimatingJetMovementFactor"), 0x108, 0, FLT(10.0f) },
+    /*65*/ { "nonAnimatingCiliaMovementFactor", sHash("nonAnimatingCiliaMovementFactor"), 0x104, 0, FLT(10.0f) },
+    /*66*/ { "mateTriggerDistance", sHash("mateTriggerDistance"), 0x10c, 0, FLT(4.0f) },
+    /*67*/ { "mateSpawnDistance", sHash("mateSpawnDistance"), 0x110, 0, FLT(1.0f) },
+    /*68*/ { 0, sHash(0), -1, 0, Conv(0), Conv(0), 0, Conv(0), 0, 0 },
+};
+#undef OBJ
+#undef FLT
+} // namespace SP
+
+// reflection ClassDesc / FieldDesc (s0137d7e0 etc. and s0137e100)
+struct FieldDesc {
+    const char* name; uint32_t hash; int offset; int size;
+    uint32_t type; uint32_t type2; int flags; uint32_t type3; int kind; int extra;
+};
+struct ClassDesc {
+    char pad[0x2c];
+    ClassDesc(const char* name, FieldDesc* fields, unsigned hash, int a, int b,
+              int c, int d, int e, int f, int g);   // 0x00e4a7d0 (__thiscall)
+};
+extern char g_desc_16ad640[], g_desc_16ad534[], g_desc_16ad4dc[],
+     g_desc_16b0d54[], g_desc_16b1140[];
+extern float g_default_15a5dfc[];
+
+// @ 0x0137d7e0
+extern FieldDesc cFields_016b1b20[];
+ClassDesc g_desc_016ad640("cSPAttachment", cFields_016b1b20,
+    FNVHash("cSPAttachment", 0x811c9dc5, 1), 0x28, 0, 0, 0, 0, 0, 0);
+
+// ---- items of slice s0137d820 begin
+#define CBLK0   Conv(5), Conv(0), 0
+namespace SP {
+// @ 0x0137d820
+cFieldDef_s01375ae0 FIELDS_DT_ATTACHMENT_STRUCTURE[] = {
+    { 0, sHash(0), 4, 0, Conv(5), Conv(0), 0, Conv(2), 8, 0 },
+    { 0, sHash(0), 8, 0, Conv(3), Conv((int)&g_dtStructure), 0, Conv(0), 0, 0 },
+    { "bone", sHash("bone"), 0, 0, Conv(1), Conv(0), 0, Conv(-1), 2, 0 },
+    { 0, sHash(0), -1, 0, Conv(0), Conv(0), 0, Conv(0), 0, 0 },
+};
+// @ 0x0137d9d0
+cFieldDef_s01375ae0 FIELDS_DT_ATTACHMENT_EFFECT[] = {
+    { 0, sHash(0), 4, 0, Conv(5), Conv(0), 0, Conv(1), 8, 0 },
+    { 0, sHash(0), 0x10, 0x10, Conv(7), Conv(0), 0, Conv(0), 0, 0 },
+    { "bone", sHash("bone"), 0, 0, Conv(1), Conv(0), 0, Conv(-1), 2, 0 },
+    { "levelMin", sHash("levelMin"), 0x14, 0, Conv(5), Conv(0), 0, Conv(-1), 2, (int)&g_kTilings },
+    { "levelMax", sHash("levelMax"), 0x18, 0, Conv(5), Conv(0), 0, Conv(-1), 2, (int)&g_kTilings },
+    { 0, sHash(0), -1, 0, Conv(0), Conv(0), 0, Conv(0), 0, 0 },
+};
+// @ 0x0137dc50
+cFieldDef_s01375ae0 FIELDS_DT_ATTACHMENT_MODEL[] = {
+    { 0, sHash(0), 4, 0, Conv(5), Conv(0), 0, Conv(0), 8, 0 },
+    { 0, sHash(0), 0x10, 0x10, Conv(7), Conv(0), 0, Conv(0), 0, 0 },
+    { "bone", sHash("bone"), 0, 0, Conv(1), Conv(0), 0, Conv(-1), 2, 0 },
+    { "color", sHash("color"), 0x1c, 0, Conv(8), Conv(0), 0, Conv((int)&g_defaultColor), 2, 0 },
+    { 0, sHash(0), -1, 0, Conv(0), Conv(0), 0, Conv(0), 0, 0 },
+};
+// @ 0x0137de60
+cFieldDef_s01375ae0 FIELDS_DT_ATTACHMENT_CREATURE[] = {
+    { 0, sHash(0), 4, 0, Conv(5), Conv(0), 0, Conv(3), 8, 0 },
+    { 0, sHash(0), 0x10, 0x10, Conv(7), Conv(0), 0, Conv(0), 0, 0 },
+    { 0, sHash(0), -1, 0, Conv(0), Conv(0), 0, Conv(0), 0, 0 },
+};
+// @ 0x0137dfb0
+cFieldDef_s01375ae0 FIELDS_DT_ATTACHMENT_RANDOM_CREATURE[] = {
+    { 0, sHash(0), 4, 0, Conv(5), Conv(0), 0, Conv(4), 8, 0 },
+    { 0, sHash(0), 0xc, 0, Conv(3), Conv((int)&g_dtRandom), 0, Conv(0), 0, 0 },
+    { 0, sHash(0), -1, 0, Conv(0), Conv(0), 0, Conv(0), 0, 0 },
+};
+} // namespace SP
+#undef CBLK0
+// ---- items of slice s0137d820 end
+
+// @ 0x0137d990
+extern FieldDesc cFields_016b1350[];
+ClassDesc g_desc_016ad4dc("cSPAttachment", cFields_016b1350,
+    FNVHash("cSPAttachment", 0x811c9dc5, 1), 0x28, 0, 0, 0, 0, 0, 0);
+
+// @ 0x0137dc10
+extern FieldDesc cFields_016b1c38[];
+ClassDesc g_desc_016ad534("cSPAttachment", cFields_016b1c38,
+    FNVHash("cSPAttachment", 0x811c9dc5, 1), 0x28, 0, 0, 0, 0, 0, 0);
+
+// @ 0x0137de20
+extern FieldDesc cFields_16b2688[];
+ClassDesc g_desc_16b0aac("cSPAttachment", cFields_16b2688,
+    FNVHash("cSPAttachment", 0x811c9dc5, 1), 0x28, 0, 0, 0, 0, 0, 0);
+
+// @ 0x0137df70
+extern FieldDesc cFields_16b1918[];
+ClassDesc g_desc_16ad508("cSPAttachment", cFields_16b1918,
+    FNVHash("cSPAttachment", 0x811c9dc5, 1), 0x28, 0, 0, 0, 0, 0, 0);
+
+// @ 0x0137e0c0
+extern FieldDesc cFields_016b1530[];
+ClassDesc g_desc_016b0d54("cSPAttachment", cFields_016b1530,
+    FNVHash("cSPAttachment", 0x811c9dc5, 1), 0x28, 0, 0, 0, 0, 0, 0);
+
+// @ 0x0137e100
+FieldDesc g_fields_16b1530[] = {
+  {0, HashName(0), 4, 0, TypeArg(5), TypeArg(0), 0, TypeArg(5), 8, 0},
+  {0, HashName(0), -1, 0, TypeArg(0), TypeArg(0), 0, TypeArg(0), 0, 0},
+};
+
+extern FieldDesc cSPAttachment_fields[];
+// @ 0x0137e1b0
+ClassDesc cSPAttachment_desc("cSPAttachment", cSPAttachment_fields,
+    FNVHash("cSPAttachment", 0x811c9dc5, 1), 0x28, 0, 0, 0, 0, 0, 0);
+
+// @ 0x0137e1f0
+FieldDesc cSPAttachment_fields[] = {
+  {0, HashName(0), 4, 0, TypeArg(5), TypeArg(0), 0, TypeArg(6), 8, 0},
+  {"color", HashName("color"), 0x1c, 0, TypeArg(8), TypeArg(0), 0, TypeArg((uint32_t)g_default_15a5dfc), 2, 0},
+  {0, HashName(0), -1, 0, TypeArg(0), TypeArg(0), 0, TypeArg(0), 0, 0},
+};
+
+extern FieldDesc structure_fields[];
+// @ 0x0137e310
+ClassDesc structure_desc("structure", structure_fields,
+    FNVHash("structure", 0x811c9dc5, 1), 0x1c, 1, 0, 0, 0, 0, 0);
+
+#define T(x) TypeArg((uint32_t)(x))
+// @ 0x0137e350
+FieldDesc structure_fields[] = {
+  {"structure", HashName("structure"), 0x14, 0x18, T(g_desc_16ad640), T(4), 0, T(0), 4, 0},
+  {"model", HashName("model"), 0x14, 0x18, T(g_desc_16ad534), T(4), 0, T(0), 4, 0},
+  {"effect", HashName("effect"), 0x14, 0x18, T(g_desc_16ad4dc), T(4), 0, T(0), 4, 0},
+  {"creature", HashName("creature"), 0x14, 0x18, T(&g_desc_16b0aac), T(4), 0, T(0), 4, 0},
+  {"random_creature", HashName("random_creature"), 0x14, 0x18, T(&g_desc_16ad508), T(4), 0, T(0), 4, 0},
+  {"player_creature", HashName("player_creature"), 0x14, 0x18, T(g_desc_16b0d54), T(4), 0, T(0), 4, 0},
+  {"debug", HashName("debug"), 0x14, 0x18, T(g_desc_16b1140), T(4), 0, T(0), 4, 0},
+  {"onDeath", HashName("onDeath"), 0, 0, T(7), T(0), 0, T(0), 6, 0},
+  {"onDeathSmall", HashName("onDeathSmall"), 4, 4, T(7), T(0), 0, T(0), 6, 0},
+  {"onDeathLarge", HashName("onDeathLarge"), 8, 8, T(7), T(0), 0, T(0), 6, 0},
+  {"onHatch", HashName("onHatch"), 0xc, 0xc, T(7), T(0), 0, T(0), 6, 0},
+  {"onStartHatch", HashName("onStartHatch"), 0x10, 0x10, T(7), T(0), 0, T(0), 6, 0},
+  {0, HashName(0), -1, 0, T(0), T(0), 0, T(0), 0, 0},
+};
+#undef T
+// ---- items of slices s0137b550, s0137bcc0, s0137d7e0, s0137d820, s0137e100 end

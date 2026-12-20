@@ -1,4 +1,5 @@
 # source  symbol  va  flags
+../src/game/SPEngine/SPAppMode.cpp  ?FUN_007d8050@@YGPBDH@Z  007d8050  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPAppMode.cpp  ?SetMainViewer@cApp@SP@@QAEXPAX@Z  007d8450  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPAppMode.cpp  ?VectorOwnerDestroy@@YIXPAUInfoE@@@Z  007d8580  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPAppMode.cpp  ?cAppModeInfoDestroyRange@@YGXPAUcAppModeInfo@SP@@0@Z  007d87e0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include

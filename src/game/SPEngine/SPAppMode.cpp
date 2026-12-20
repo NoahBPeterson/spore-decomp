@@ -259,6 +259,9 @@ struct cAppModeCheat {
 SP::cAppModeInfo* cAppModeInfoAssignRange(SP::cAppModeInfo* first, SP::cAppModeInfo* last, SP::cAppModeInfo* dest);    // 0x007d8980
 SP::cAppModeInfo* cAppModeInfoAssignBackward(SP::cAppModeInfo* first, SP::cAppModeInfo* last, SP::cAppModeInfo* dest); // 0x007d8a10
 
+// @ 0x007d8050
+const char* __stdcall FUN_007d8050(int) { return "Show app mode, Set new app mode, or list all modes [-list]"; }
+
 // @ 0x007d8060
 bool SP::cApp::Init()
 {

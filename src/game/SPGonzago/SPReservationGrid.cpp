@@ -8,11 +8,14 @@
 #include "sse_helpers.h"
 #include "SP/GonzagoSystems.h"
 #include "SP/cPlanetModel.h"
+#include "SP/EastlStandIns.h"
 struct Vertex3D;
 Vertex3D* CopyVertex3D(Vertex3D*, Vertex3D*, Vertex3D*);  // 0x00720250
 void operator_delete(void* p);                            // 0x00f47380
 void* Copy3DBackward(void* first, void* last, void* result); // 0x00cc8b50
 void* UninitCopy20200(void* first, void* last, void* dst); // 0x00720200
+void UninitCopyDual(void* dst, void* first, void* last, void* result); // 0x00720d70
+void* __cdecl EASTL_allocator_allocate(unsigned int n, const char* pName, unsigned int a, unsigned int b, const char* pFile, unsigned int line); // 0x00f473a0
 void __cdecl operator delete(void* p);
 extern "C" void __cdecl FUN_00684ca0(...);
 struct C_00b815a0 { void FUN_00b815a0(unsigned int, unsigned int); };
@@ -81,7 +84,10 @@ struct Map100 {
 
     cReservedSpot& Get(const u32& key);
     ReservedPair* find(const u32& key);
-    ReservedPair* insert(ReservedPair* pos, const ReservedPair& value); // 0x00cc7ed0
+    ReservedPair* insert(ReservedPair* pos, const ReservedPair& value); // 0x00cc7c90
+    void DoInsertValueGrow(ReservedPair* pos, const ReservedPair& value); // 0x00cc7aa0
+    ReservedPair* DoAssignFromIterator(ReservedPair* first, ReservedPair* last, eastl::random_access_iterator_tag tag); // 0x00cc7d20
+    ReservedPair* DoReallocateFromIterator(u32 n, ReservedPair* first, eastl::random_access_iterator_tag tag); // 0x00cc7bf0
     unsigned eraseKey(const u32& key);                                   // 0x00cc7e60
 };
 struct Map121 {
@@ -118,6 +124,7 @@ struct cReservationGrid {
     u32 GetClosestInRVector(const Map100& map, const cVector3& pos); // 0x00cc79d0
     void GetRClusterByCoord(u32 rcoord, Map121* cluster, u32 face); // 0x00cc81f0
     void GetRCluster(void* position, Map121* cluster, u32 face); // 0x00cc8670
+    cReservationGrid();                                      // 0x00cc7e10
     ~cReservationGrid();                                     // 0x00cc7c50
 };
 
@@ -199,6 +206,60 @@ u32 cReservationGrid::RCoordFromPos(const cVector3& pos)
     return ((uX & 0x1fff) + face * 0x2000) * 0x10000 + (uY & 0xffff);
 }
 
+// Grid-spread sample helpers (inlined by the original).
+static __forceinline cVector3 GridSample(float u, float v, float inv)
+{
+    float a = u * inv * 2.0f - 1.0f;
+    float b = v * inv * 2.0f - 1.0f;
+    float s = 1.0f / (float)sqrt((double)(a * a + b * b + 1.0f));
+    float a2 = a * s;
+    float b2 = b * s;
+    float n = 1.0f / (float)sqrt((double)((a2 * a2 + b2 * b2) + s * s + 1e-8f));
+    cVector3 r;
+    r.x = a2 * n;
+    r.y = b2 * n;
+    r.z = s * n;
+    return r;
+}
+
+static __forceinline float SampleDist(const cVector3& p, const cVector3& q, float h)
+{
+    float dx = p.x * h - q.x * h;
+    float dy = p.y * h - q.y * h;
+    float dz = p.z * h - q.z * h;
+    return (float)sqrt((double)(dx * dx + (dy * dy + dz * dz)));
+}
+
+// @ 0x00cc7240
+float cReservationGrid::ComputeGridSpread(float& outMin, float& outMax, float& outAvg, u32 res)
+{
+    u32 r = res ? res : mGridRes;
+    float h = SP::PlanetModel()->GetWaterHeight();
+    float inv = 1.0f / (float)(int)r;
+
+    float d0 = SampleDist(GridSample(0.5f, 0.5f, inv), GridSample(1.5f, 0.5f, inv), h);
+    outMax = d0;
+    outMin = d0;
+
+    float u1 = (float)(mGridRes - 1) + 0.5f;
+    float u2 = (float)(mGridRes - 2) + 0.5f;
+    float d1 = SampleDist(GridSample(u1, u1, inv), GridSample(u1, u2, inv), h);
+    if (outMax < d1)
+        outMax = d1;
+    if (d1 < outMin)
+        outMin = d1;
+
+    float c = (float)(mGridRes >> 1) + 0.5f;
+    float d2 = SampleDist(GridSample(c, c, inv), GridSample(c + 1.0f, c, inv), h);
+    if (outMax < d2)
+        outMax = d2;
+    if (d2 < outMin)
+        outMin = d2;
+
+    outAvg = (d2 + d0) * 0.5f;
+    return outAvg;
+}
+
 // @ 0x00cc7830
 float cReservationGrid::ComputeGridResolution(float a, float b)
 {
@@ -257,6 +318,39 @@ u32 cReservationGrid::GetClosestInRVector(const Map100& map, const cVector3& pos
     return bestKey;
 }
 
+// @ 0x00cc7aa0
+void Map100::DoInsertValueGrow(ReservedPair* pos, const ReservedPair& value)
+{
+    if (mpEnd != mpCapacity)
+    {
+        const ReservedPair* pValue = &value;
+        if (pValue >= pos && pValue < mpEnd)
+            pValue += 1;
+        if (mpEnd)
+            *mpEnd = mpEnd[-1];
+        Copy3DBackward(pos, mpEnd - 1, mpEnd);
+        *pos = *pValue;
+        mpEnd += 1;
+        return;
+    }
+
+    u32 n = (u32)(mpEnd - mpBegin);
+    u32 cap = n ? n * 2 : 1;
+    ReservedPair* newBuf = (ReservedPair*)EASTL_allocator_allocate(
+        cap * 24, "Simulator", 0, 0,
+        "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
+        0xd1);
+    ReservedPair* pNew = (ReservedPair*)UninitCopy20200(mpBegin, pos, newBuf);
+    if (pNew)
+        *pNew = value;
+    pNew = (ReservedPair*)UninitCopy20200(pos, mpEnd, pNew + 1);
+    if (mpBegin && mpBegin != mpInline)
+        operator_delete(mpBegin);
+    mpBegin = newBuf;
+    mpEnd = pNew;
+    mpCapacity = newBuf + cap;
+}
+
 // @ 0x00cc7c50
 cReservationGrid::~cReservationGrid()
 {
@@ -264,6 +358,57 @@ cReservationGrid::~cReservationGrid()
         operator_delete(mKeepClearSpots.mpBegin);
     if (mReservedSpots.mpBegin && mReservedSpots.mpBegin != mReservedSpots.mpInline)
         operator_delete(mReservedSpots.mpBegin);
+}
+
+// @ 0x00cc7c90
+ReservedPair* Map100::insert(ReservedPair* pos, const ReservedPair& value)
+{
+    u32 index = (u32)(pos - mpBegin);
+    ReservedPair* end = mpEnd;
+    if (pos == end && end != mpCapacity)
+    {
+        mpEnd = end + 1;
+        if (end)
+            *end = value;
+    }
+    else
+    {
+        DoInsertValueGrow(pos, value);
+    }
+    return mpBegin + index;
+}
+
+// @ 0x00cc7d20
+ReservedPair* Map100::DoAssignFromIterator(ReservedPair* first, ReservedPair* last, eastl::random_access_iterator_tag tag)
+{
+    u32 n = (u32)(last - first);
+    if ((u32)(mpCapacity - mpBegin) < n)
+    {
+        ReservedPair* pNew = DoReallocateFromIterator(n, first, tag);
+        if (mpBegin && mpBegin != mpInline)
+            operator_delete(mpBegin);
+        ReservedPair* e = pNew + n;
+        mpBegin = pNew;
+        mpEnd = e;
+        mpCapacity = e;
+        return e;
+    }
+
+    u32 cur = (u32)(mpEnd - mpBegin);
+    if (n <= cur)
+    {
+        mpEnd = (ReservedPair*)CopyVertex3D((Vertex3D*)first, (Vertex3D*)last, (Vertex3D*)mpBegin);
+        return mpEnd;
+    }
+    ReservedPair* mid = first + cur;
+    CopyVertex3D((Vertex3D*)first, (Vertex3D*)mid, (Vertex3D*)mpBegin);
+    UninitCopyDual(&mpEnd, mid, last, mpEnd);
+    return mpEnd;
+}
+
+// @ 0x00cc7e10
+cReservationGrid::cReservationGrid() : mGridRes(500)
+{
 }
 
 // @ 0x00cc7e60

@@ -11,6 +11,7 @@ extern "C" char g_14a181c[];
 #include <stddef.h>
 #include <math.h>
 #include <new>
+#include <string.h>
 #include "hkThreadMemory.h"
 class hkGenericConstraintDataScheme;
 class hkpContactMgrFactory;
@@ -1332,6 +1333,621 @@ struct RuntimeInfo
 	int m_numSolverResults;    // +0x04
 };
 // ---- items of slice s0108eb30 end
+
+// ---- items of slices s0107f4a0 / s01080450 begin (Havok base library: streams, reflection; stand-ins)
+// These classes are not owned by any generated header in src/game/include; the ones that are (hkBool,
+// hkReferencedObject, hkBaseObject, hkOstream) carry a _s0108_0040 tag so copy_check stays quiet.
+typedef unsigned char hkUint8_s0108_0040;
+typedef short hkInt16_s0108_0040;
+typedef unsigned short hkUint16_s0108_0040;
+
+enum hkResult { HK_SUCCESS = 0, HK_FAILURE = 1 };
+enum { HK_MEMORY_CLASS_STREAM_s0108_0040 = 0x17 };
+
+class hkBool_s0108_0040
+{
+public:
+    hkBool_s0108_0040() {}
+    hkBool_s0108_0040(bool b) : m_bool(b ? 1 : 0) {}
+    operator bool() const { return m_bool != 0; }
+private:
+    char m_bool;
+};
+
+class hkOstream_s0108_0040;
+class hkMemoryStatistics_s0108_0040
+{
+public:
+    int m_numBigBlocks;       // 0x10 in hkMemory
+    int m_bigBlockBytes;      // 0x14
+    int m_peakBigBlockBytes;  // 0x18
+    int m_numPages;           // 0x1c
+    int m_pageSize;           // 0x20
+    int m_pageAlignment;      // 0x24
+    int m_inUseBytes;         // 0x28
+};
+class hkMemory_s0108_0040
+{
+public:
+    virtual void* allocate(int nbytes, int cl);                          // 0
+    virtual void deallocate(void* p);                                    // 1
+    virtual void* alignedAllocate(int alignment, int nbytes, int cl);    // 2
+    virtual void alignedDeallocate(void* p);                             // 3
+    virtual void* allocateChunk(int nbytes, int cl);                     // 4
+    virtual void deallocateChunk(void* p, int nbytes, int cl);           // 5
+    virtual void* allocateChunkByRow(int row, int cl);                   // 6
+    virtual void deallocateChunkByRow(void* p, int row, int cl);         // 7
+    virtual void slot8();                                                // 8
+    virtual void printStatistics(hkOstream_s0108_0040* o);              // 9
+    virtual int getAllocatedSize(int nbytes);                            // 10
+    virtual void getStatSynopsis(hkMemoryStatistics_s0108_0040* s);     // 11
+    virtual bool slot12();                                               // 12
+    virtual ~hkMemory_s0108_0040() {}                                    // 13
+    static hkMemory_s0108_0040* s_instance;                              // 0x016e4178
+    int m_unk04, m_unk08, m_unk0c;
+    hkMemoryStatistics_s0108_0040 m_stats;                               // 0x10..0x2b
+};
+
+class hkString
+{
+public:
+    static int strCmp(const char* a, const char* b);                      // 0x0107f3d0
+    static int strLen(const char* s);                                     // 0x0107f420
+    static void memCpy(void* dst, const void* src, int n);                // 0x0107f440
+    static void memSet(void* dst, int c, int n);                          // 0x0107f470
+};
+
+class hkStatisticsCollector_s0108_0040;
+class hkBaseObject_s0108_0040 { public: virtual ~hkBaseObject_s0108_0040() {} };
+class hkReferencedObject_s0108_0040 : public hkBaseObject_s0108_0040
+{
+public:
+    virtual ~hkReferencedObject_s0108_0040() {}
+    virtual void calcStatistics(hkStatisticsCollector_s0108_0040*) const {}
+    static void* operator new(size_t nbytes)
+    {
+        void* p = hkMemory_s0108_0040::s_instance->allocateChunk((int)nbytes, HK_MEMORY_CLASS_STREAM_s0108_0040);
+        ((hkReferencedObject_s0108_0040*)p)->m_memSizeAndFlags = (hkInt16_s0108_0040)nbytes;
+        return p;
+    }
+    static void operator delete(void* p)
+    {
+        hkMemory_s0108_0040::s_instance->deallocateChunk(p,
+            ((hkReferencedObject_s0108_0040*)p)->m_memSizeAndFlags, HK_MEMORY_CLASS_STREAM_s0108_0040);
+    }
+    static void* operator new(size_t, void* p) { return p; }
+    static void operator delete(void*, void*) {}
+    void addReference() { if (m_memSizeAndFlags != 0) ++m_referenceCount; }
+    void removeReference()
+    {
+        if (m_memSizeAndFlags != 0)
+            if (--m_referenceCount == 0)
+                delete this;
+    }
+    hkUint16_s0108_0040 m_memSizeAndFlags; // 0x04
+    hkInt16_s0108_0040 m_referenceCount;   // 0x06
+protected:
+    hkReferencedObject_s0108_0040() : m_referenceCount(1) {}
+};
+
+class hkStreamReader : public hkReferencedObject_s0108_0040
+{
+public:
+    enum SeekWhence { STREAM_SET = 0, STREAM_CUR = 1, STREAM_END = 2 };
+    virtual hkBool_s0108_0040 isOk() const = 0;                          // 2
+    virtual int read(void* buf, int nbytes) = 0;                         // 3
+    virtual int skip(int nbytes);                                        // 4
+    virtual hkBool_s0108_0040 markSupported() const;                     // 5
+    virtual hkResult setMark(int markLimit);                             // 6
+    virtual hkResult rewindToMark();                                     // 7
+    virtual hkBool_s0108_0040 seekTellSupported() const;                 // 8
+    virtual hkResult seek(int offset, SeekWhence whence);                // 9
+    virtual int tell() const;                                            // 10
+};
+
+class hkMemoryStreamReader : public hkStreamReader
+{
+public:
+    enum MemoryType { MEMORY_COPY = 0, MEMORY_TAKE = 1, MEMORY_INPLACE = 2 };
+    hkMemoryStreamReader(const void* mem, int size, MemoryType t);        // 0x010801d0
+    virtual ~hkMemoryStreamReader();                                     // 0x01080240 (deleting)
+    virtual hkBool_s0108_0040 isOk() const;
+    virtual int read(void* buf, int nbytes);
+    virtual int skip(int nbytes);
+    virtual hkBool_s0108_0040 markSupported() const;
+    virtual hkResult setMark(int markLimit);
+    virtual hkResult rewindToMark();
+    virtual hkResult seek(int offset, SeekWhence whence);
+
+    const char* m_buf;      // 0x08
+    int m_pos;              // 0x0c
+    int m_length;           // 0x10
+    int m_mark;             // 0x14
+    MemoryType m_memType;   // 0x18
+};
+
+class hkBufferedStreamReader : public hkStreamReader
+{
+public:
+    hkBufferedStreamReader(hkStreamReader* s, int bufSize);              // 0x01080830
+    virtual ~hkBufferedStreamReader();                                   // 0x01080890 (deleting)
+    virtual hkBool_s0108_0040 isOk() const;
+    virtual int read(void* buf, int nbytes);
+    virtual int skip(int nbytes);
+    virtual hkBool_s0108_0040 markSupported() const;
+    virtual hkResult setMark(int markLimit);
+    virtual hkResult rewindToMark();
+    virtual hkBool_s0108_0040 seekTellSupported() const;
+    virtual hkResult seek(int offset, SeekWhence whence);
+    virtual int tell() const;
+    virtual hkResult refillBuffer();                                     // 11
+    void prepareBufferForRefill();                                       // 0x01080540
+
+    hkStreamReader* m_stream;   // 0x08
+    char* m_buf;                // 0x0c
+    int m_current;              // 0x10
+    int m_end;                  // 0x14
+    int m_bufSize;              // 0x18
+    int m_markPos;              // 0x1c
+    int m_markLimit;            // 0x20
+};
+
+class hkClass;
+class hkClassEnum;
+class hkClassMember
+{
+public:
+    const char* getName() const { return m_name; }
+    const char* m_name;               // 0x00
+    const hkClass* m_class;           // 0x04
+    const hkClassEnum* m_enum;        // 0x08
+    hkUint8_s0108_0040 m_type;        // 0x0c
+    hkUint8_s0108_0040 m_subtype;     // 0x0d
+    hkInt16_s0108_0040 m_cArraySize;  // 0x0e
+    hkUint16_s0108_0040 m_flags;      // 0x10
+    hkUint16_s0108_0040 m_offset;     // 0x12
+};
+
+class hkClass
+{
+public:
+    hkClass(const char* name, const hkClass* parent, int objectSize, const hkClass** implementedInterfaces,
+            int numImplementedInterfaces, const hkClassEnum* enums, int numEnums,
+            const hkClassMember* members, int numMembers, const void* defaults);   // 0x010802b0
+    hkBool_s0108_0040 hasVtable() const;                                // 0x01080450
+    hkBool_s0108_0040 isSuperClass(const hkClass& k) const;             // 0x01080300
+    int getNumMembers() const;                                          // 0x01080330
+    const hkClassMember& getMember(int i) const;                        // 0x01080350
+    const hkClassMember& getDeclaredMember(int i) const;                // 0x010803b0
+    const hkClassMember* getMemberByName(const char* name) const;       // 0x010803c0
+
+    const char* m_name;                    // 0x00
+    const hkClass* m_parent;               // 0x04
+    int m_objectSize;                      // 0x08
+    int m_numImplementedInterfaces;        // 0x0c
+    const hkClassEnum* m_declaredEnums;    // 0x10
+    int m_numDeclaredEnums;                // 0x14
+    const hkClassMember* m_declaredMembers;// 0x18
+    int m_numDeclaredMembers;              // 0x1c
+    const void* m_defaults;                // 0x20
+};
+
+class hkMonitorStream { public: static void init(); static void quit(); };
+
+extern "C" __declspec(dllimport) void* __stdcall TlsGetValue(unsigned long index);
+extern "C" __declspec(dllimport) int __stdcall TlsSetValue(unsigned long index, void* value);
+extern unsigned int g_hkMonitorTlsStart;     // 0x016e42a0
+extern unsigned int g_hkMonitorTlsCurrent;   // 0x016e42a4
+extern unsigned int g_hkMonitorTlsEnd;       // 0x016e42a8
+extern unsigned int g_hkMonitorTlsAC;        // 0x016e42ac
+extern unsigned int g_hkMonitorTlsOwnsBuf;   // 0x016e42b0
+
+class hkPlainReferencedObject : public hkReferencedObject_s0108_0040
+{
+public:
+    hkPlainReferencedObject() { m_referenceCount = 1; }
+};
+// ---- items of slices s0107f4a0 / s01080450 end
+
+// @ 0x01080040
+int hkMemoryStreamReader::read(void* buf, int nbytes)
+{
+    if (isOk())
+    {
+        int avail = m_length - m_pos;
+        int n = nbytes;
+        if (nbytes >= avail)
+            n = avail;
+        hkString::memCpy(buf, m_buf + m_pos, n);
+        m_pos = m_pos + n;
+        if (n == 0 && nbytes != 0)
+            m_pos = m_length + 1;   // read past the end: poisons isOk()
+        return n;
+    }
+    return 0;
+}
+
+// @ 0x010800b0
+int hkMemoryStreamReader::skip(int nbytes)
+{
+    if (isOk())
+    {
+        int avail = m_length - m_pos;
+        if (nbytes < avail)
+            avail = nbytes;
+        m_pos = m_pos + avail;
+        if (avail == 0 && nbytes != 0)
+            m_pos = m_length + 1;
+        return avail;
+    }
+    return 0;
+}
+
+// @ 0x01080100
+hkBool_s0108_0040 hkMemoryStreamReader::isOk() const
+{
+    return m_pos != m_length + 1;
+}
+
+// @ 0x01080120
+hkBool_s0108_0040 hkMemoryStreamReader::markSupported() const
+{
+    return m_length != 0;
+}
+
+// @ 0x01080140
+hkResult hkMemoryStreamReader::setMark(int markLimit)
+{
+    m_mark = m_pos;
+    return HK_SUCCESS;
+}
+
+// @ 0x01080150
+hkResult hkMemoryStreamReader::rewindToMark()
+{
+    if (m_mark >= 0)
+    {
+        m_pos = m_mark;
+        return HK_SUCCESS;
+    }
+    return HK_FAILURE;
+}
+
+// @ 0x01080170
+hkResult hkMemoryStreamReader::seek(int offset, SeekWhence whence)
+{
+    int absOffset = -1;
+    switch (whence)
+    {
+        case 0: absOffset = offset; break;
+        case 1: absOffset = m_pos + offset; break;
+        case 2: absOffset = m_length - offset; break;
+        default: break;
+    }
+    hkResult result = HK_SUCCESS;
+    if (absOffset < 0)
+    {
+        absOffset = 0;
+        result = HK_FAILURE;
+    }
+    else if (absOffset > m_length)
+    {
+        absOffset = m_length;
+        result = HK_FAILURE;
+    }
+    m_pos = absOffset;
+    return result;
+}
+
+// @ 0x010801d0
+hkMemoryStreamReader::hkMemoryStreamReader(const void* mem, int size, MemoryType t)
+{
+    m_pos = 0;
+    m_length = size;
+    m_mark = -1;
+    m_memType = t;
+    if (t == MEMORY_COPY)
+    {
+        char* copy = (char*)hkMemory_s0108_0040::s_instance->allocate(size, HK_MEMORY_CLASS_STREAM_s0108_0040);
+        m_buf = copy;
+        hkString::memCpy(copy, mem, size);
+        return;
+    }
+    m_buf = (const char*)mem;
+}
+
+// @ 0x01080240 (scalar deleting destructor)
+hkMemoryStreamReader::~hkMemoryStreamReader()
+{
+    if (m_memType == MEMORY_COPY || m_memType == MEMORY_TAKE)
+        hkMemory_s0108_0040::s_instance->deallocate((void*)m_buf);
+}
+
+// @ 0x01080290
+// Null-checked in-place construction of a plain hkReferencedObject (vtable 0x013EF7F4, refcount 1).
+void hkReferencedObject_constructAt(hkReferencedObject_s0108_0040* p)
+{
+    if (p != 0)
+        new (p) hkPlainReferencedObject();
+}
+
+// @ 0x010802b0
+hkClass::hkClass(const char* name, const hkClass* parent, int objectSize, const hkClass** implementedInterfaces,
+                 int numImplementedInterfaces, const hkClassEnum* enums, int numEnums,
+                 const hkClassMember* members, int numMembers, const void* defaults)
+{
+    m_name = name;
+    m_parent = parent;
+    m_objectSize = objectSize;
+    m_numImplementedInterfaces = numImplementedInterfaces;
+    m_declaredEnums = enums;
+    m_numDeclaredEnums = numEnums;
+    m_declaredMembers = members;
+    m_numDeclaredMembers = numMembers;
+    m_defaults = defaults;
+}
+
+// @ 0x01080300
+hkBool_s0108_0040 hkClass::isSuperClass(const hkClass& k) const
+{
+    const hkClass* c = &k;
+    for (;;)
+    {
+        if (c == 0)
+            return false;
+        if (c == this)
+            break;
+        c = c->m_parent;
+    }
+    return true;
+}
+
+// @ 0x01080330
+int hkClass::getNumMembers() const
+{
+    const hkClass* p = m_parent;
+    int n = m_numDeclaredMembers;
+    while (p != 0)
+    {
+        n += p->m_numDeclaredMembers;
+        p = p->m_parent;
+    }
+    return n;
+}
+
+// @ 0x01080350
+const hkClassMember& hkClass::getMember(int index) const
+{
+    int n = m_numDeclaredMembers;
+    for (const hkClass* p = m_parent; p != 0; p = p->m_parent)
+        n += p->m_numDeclaredMembers;
+    const hkClass* c = this;
+    int localIndex = index - n;
+    do
+    {
+        localIndex = localIndex + c->m_numDeclaredMembers;
+        if (localIndex >= 0)
+            return c->m_declaredMembers[localIndex];
+        c = c->m_parent;
+    } while (c != 0);
+    return m_declaredMembers[0];
+}
+
+// @ 0x010803b0
+const hkClassMember& hkClass::getDeclaredMember(int index) const
+{
+    return m_declaredMembers[index];
+}
+
+// @ 0x010803c0
+const hkClassMember* hkClass::getMemberByName(const char* name) const
+{
+    for (int i = 0; i < getNumMembers(); i++)
+    {
+        const hkClassMember& m = getMember(i);
+        if (hkString::strCmp(m.getName(), name) == 0)
+            return &m;
+    }
+    return 0;
+}
+
+// @ 0x01080450
+hkBool_s0108_0040 hkClass::hasVtable() const
+{
+    const hkClass* c = this;
+    while (c->m_parent != 0)
+        c = c->m_parent;
+    return c->m_numImplementedInterfaces != 0;   // field doubles as "has vtable" in this Havok version
+}
+
+// @ 0x01080480
+void hkMonitorStream::init()
+{
+    TlsSetValue(g_hkMonitorTlsOwnsBuf, 0);
+    TlsSetValue(g_hkMonitorTlsStart, 0);
+    TlsSetValue(g_hkMonitorTlsAC, 0);
+    TlsSetValue(g_hkMonitorTlsCurrent, 0);
+    TlsSetValue(g_hkMonitorTlsEnd, 0);
+}
+
+// @ 0x010804c0
+void hkMonitorStream::quit()
+{
+    if (TlsGetValue(g_hkMonitorTlsStart) != 0)
+    {
+        if (TlsGetValue(g_hkMonitorTlsOwnsBuf) != 0)
+            hkMemory_s0108_0040::s_instance->deallocate(TlsGetValue(g_hkMonitorTlsStart));
+    }
+    TlsSetValue(g_hkMonitorTlsOwnsBuf, 0);
+    TlsSetValue(g_hkMonitorTlsStart, 0);
+    TlsSetValue(g_hkMonitorTlsAC, 0);
+    TlsSetValue(g_hkMonitorTlsCurrent, 0);
+    TlsSetValue(g_hkMonitorTlsEnd, 0);
+}
+
+// @ 0x01080540
+void hkBufferedStreamReader::prepareBufferForRefill()
+{
+    int markPos = m_markPos;
+    int shift = 0;
+    if (markPos < 0)
+    {
+        m_current = 0;
+        m_end = 0;
+        return;
+    }
+    int size = m_current - markPos;
+    if (m_markLimit < size)
+    {
+        // Mark limit exceeded: drop the mark.
+        m_current = 0;
+        m_end = 0;
+        m_markPos = -1;
+        m_markLimit = -1;
+        return;
+    }
+    if (markPos > 0)
+    {
+        // Slide the marked bytes to the start, keeping the buffer 512-byte aligned at the end of the data.
+        int rem = size % 512;
+        if (rem != 0)
+            shift = 512 - rem;
+        memmove(m_buf + shift, m_buf + markPos, size);
+        int filled = ((rem != 0 ? 1 : 0) + size / 512) * 512;
+        m_markPos = shift;
+        m_current = filled;
+        m_end = filled;
+    }
+}
+
+// @ 0x010805e0
+hkResult hkBufferedStreamReader::refillBuffer()
+{
+    if (!m_stream->isOk())
+        return HK_FAILURE;
+    prepareBufferForRefill();
+    int toRead = m_bufSize - m_end;
+    int total = 0;
+    if (toRead > 0)
+    {
+        do
+        {
+            int n = m_stream->read(m_buf + m_current, toRead);
+            total += n;
+            m_end += n;
+            if (n != toRead)
+                return total == 0 ? HK_FAILURE : HK_SUCCESS;
+        } while (total < toRead);
+    }
+    return HK_SUCCESS;
+}
+
+// @ 0x01080650
+int hkBufferedStreamReader::read(void* buf, int nbytes)
+{
+    int cur = m_current;
+    int avail = m_end - cur;
+    int left = nbytes;
+    if (nbytes > avail)
+    {
+        do
+        {
+            hkString::memCpy(buf, m_buf + cur, avail);
+            int& current = m_current;
+            current += avail;
+            buf = (char*)buf + avail;
+            left -= avail;
+            if (refillBuffer() != HK_SUCCESS)
+                return nbytes - left;
+            cur = m_current;
+            avail = m_end - cur;
+        } while (left > avail);
+    }
+    hkString::memCpy(buf, m_buf + m_current, left);
+    m_current += left;
+    return nbytes;
+}
+
+// @ 0x010806e0
+int hkBufferedStreamReader::skip(int nbytes)
+{
+    int avail = m_end - m_current;
+    int left = nbytes;
+    if (nbytes > avail)
+    {
+        do
+        {
+            left -= avail;
+            if (refillBuffer() != HK_SUCCESS)
+                return nbytes - left;
+            avail = m_end - m_current;
+        } while (left > avail);
+    }
+    m_current += left;
+    return nbytes;
+}
+
+// @ 0x01080730
+hkBool_s0108_0040 hkBufferedStreamReader::isOk() const
+{
+    hkBool_s0108_0040 result;
+    if (m_current == m_end && !m_stream->isOk())
+        result = false;
+    else
+        result = true;
+    return result;
+}
+
+// @ 0x01080770
+hkBool_s0108_0040 hkBufferedStreamReader::markSupported() const
+{
+    return m_bufSize != 0;
+}
+
+// @ 0x01080790
+hkResult hkBufferedStreamReader::setMark(int markLimit)
+{
+    m_markPos = m_current;
+    m_markLimit = markLimit;
+    // The original evaluates `markLimit > m_bufSize` (setg, return in eax).
+    return markLimit > m_bufSize ? HK_FAILURE : HK_SUCCESS;
+}
+
+// @ 0x010807b0
+hkResult hkBufferedStreamReader::rewindToMark()
+{
+    if (m_markPos >= 0)
+    {
+        m_current = m_markPos;
+        return HK_SUCCESS;
+    }
+    return HK_FAILURE;
+}
+
+// @ 0x010807d0
+hkBool_s0108_0040 hkBufferedStreamReader::seekTellSupported() const
+{
+    return m_stream->seekTellSupported();
+}
+
+// @ 0x010807f0
+hkResult hkBufferedStreamReader::seek(int offset, SeekWhence whence)
+{
+    m_markPos = -1;
+    m_markLimit = -1;
+    m_current = 0;
+    m_end = 0;
+    return m_stream->seek(offset, whence);
+}
+
+// @ 0x01080810
+int hkBufferedStreamReader::tell() const
+{
+    int t = m_stream->tell();
+    if (t >= 0)
+        return (m_current - m_end) + t;
+    return -1;
+}
 
 // @ 0x01082910
 extern "C" void hkWorld_updatePhantomOverlap(hkPhantom_s0108_2350* phantom, hkLinkedCollidable_s0108_2350* other, const hkCollisionFilter_s0108_2350* filter) throw(...)

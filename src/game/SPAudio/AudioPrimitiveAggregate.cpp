@@ -208,6 +208,7 @@ struct IPrimVec_s00a36d60 {
     void* m10;        // +0x10
     void* m14;        // +0x14
     u8    mBuf[0x28]; // +0x18
+    void  push_back(const void* v);   // 0x00a36ce0
 };
 struct PAggX_s00a36d60 {
     void*    vtbl0;      // +0x00
@@ -228,6 +229,18 @@ struct PAggX_s00a36d60 {
     PAggX_s00a36d60(int arg);
 };
 // ---- items of slice s00a36d60 end
+
+// Stand-in view of the aggregate through its second base (object+0x04), used by PushBack.
+struct AggSub_s00a36e80 {
+    void*    vtbl;       // +0x00 (object+0x04)
+    u8       pad1[8];
+    IPrimVec_s00a36d60 mVec;   // +0x0c (object+0x10) 0x40 bytes -> +0x4c
+    bool     mbDirty;    // +0x4c (object+0x50)
+    u8       pad3[7];
+    int      mModify;    // +0x54 (object+0x58)
+
+    void  PushBack(IPrimitive* p);   // 0x00a36e80
+};
 
 // @ 0x00a16a40
 void PAgg::SetEnabled(bool b)
@@ -549,6 +562,18 @@ PAggX_s00a36d60::PAggX_s00a36d60(int arg)
     m68 = arg;
     ((::eastl::vector<EA::AutoRefCount<EA::Trace::ILogReporter>, ::eastl::sp_vector_allocator>*)&mVec)->erase(
         mVec.mpBegin, mVec.mpEnd);
+}
+
+// @ 0x00a36e80
+void AggSub_s00a36e80::PushBack(IPrimitive* p)
+{
+    if (p)
+        p->v00();
+    mVec.push_back((const void*)&p);
+    if (p)
+        p->v04();
+    --mModify;
+    mbDirty = true;
 }
 
 // globals this file uses, with the values the game starts with

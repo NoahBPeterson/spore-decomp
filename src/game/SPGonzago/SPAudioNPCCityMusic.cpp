@@ -615,16 +615,36 @@ bool cNPCCityMusic::Read(SP::cIObjectDatabaseIStream& stream)
 }
 }}  // namespace SP::Audio
 
-// 0x00eab340: not byte-exact; the byte-exact version is the lifted one in match/slices/s00eab340/s00eab340.cpp
-namespace SP { namespace Audio {
-void cNPCCityMusic::SetPosition(const Vector3* position)
+// @ 0x00eab340
+extern "C" int __cdecl FUN_00571f80(unsigned int, unsigned int, float, float, float);
+struct C_00a206f0_s00eab340 { int FUN_00a206f0(); };
+struct il2c_vc0_s00eab340 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
+    virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7();
+    virtual int s8();
+};
+extern "C" void __fastcall FUN_00eab340(char* self, int edx_unused, int a4)
 {
-    cAudioSystem* system = GetSystemAT();
-    void* object = system ? system->CreateAudioObject() : 0;
-    mpAudioObject = object;
-    Start3dSoundByName_00571f80(mHandle, object, position->x, position->y, position->z);
+    int t1002;
+    int t1005;
+    int t1007;
+    int t1011;
+    int t1012;
+    int t1013;
+    t1002 = (int)((int)(self));
+    t1005 = (int)((C_00a206f0_s00eab340*)((int)(self)))->FUN_00a206f0();
+    if (t1005 != (int)0) {
+        t1007 = (int)(t1005);
+        t1011 = (int)((il2c_vc0_s00eab340*)(t1007))->s8();
+    } else {
+        t1011 = (int)((int)0);
+    }
+    t1012 = (int)((int)(a4));
+    *(int*)((char*)(t1002) + 20) = (int)(t1011);
+    t1013 = (int)(*(int*)((char*)(t1002) + 16));
+    FUN_00571f80((unsigned int)(t1013), (unsigned int)(t1011), (float)(*(float*)((char*)(t1012))), (float)(*(float*)((char*)(t1012) + 4)), (float)(*(float*)((char*)(t1012) + 8)));
+    return;
 }
-}}  // namespace SP::Audio
 
 // @ 0x00eab390
 namespace SP { namespace Audio {
@@ -637,16 +657,26 @@ void cNPCCityMusic::ClearPosition()
 }
 }}  // namespace SP::Audio
 
-// 0x00eab3b0: not byte-exact; the byte-exact version is the lifted one in match/slices/s00eab3b0/s00eab3b0.cpp
-namespace SP { namespace Audio {
-void cNPCCityMusic::SetEnabled(uint8_t enabled)
+// @ 0x00eab3b0
+extern "C" int __cdecl FUN_00a37290(...);
+extern "C" int __fastcall FUN_00eab3b0(char* self, int edx_unused, int a4)
 {
-    if (mpAudioObject && mEnabled != enabled) {
-        PauseSound(mpAudioObject, enabled);
-        mEnabled = enabled;
+    int t1002;
+    int t1003;
+    unsigned char t1005;
+    int t1006;
+    t1002 = (int)((int)(self));
+    t1003 = (int)(*(int*)((char*)(t1002) + 20));
+    if (t1003 != (int)0) {
+        t1005 = (unsigned char)((unsigned char)(a4));
+        if (t1005 != (unsigned char)*(unsigned char*)((char*)(t1002) + 24)) {
+            t1006 = (int)(t1005);
+            t1003 = (int)FUN_00a37290((unsigned int)(t1003), (unsigned int)(t1006));
+            *(unsigned char*)((char*)(t1002) + 24) = (unsigned char)(t1005);
+        }
     }
+    return (int)(t1003);
 }
-}}  // namespace SP::Audio
 
 // @ 0x00eab3e0
 namespace SP { namespace Audio {

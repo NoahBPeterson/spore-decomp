@@ -1,5 +1,6 @@
 # source  symbol  va  flags
 ../src/game/Spui/SPUIPieMenu.cpp  ?SetCallback@cSPUIPieMenu@@QAE_NP6AXHPAX@Z0@Z  00817eb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/SPUIPieMenu.cpp  ?SetTextColor@cSPUIPieMenuItem@@QAEXH@Z  00817ee0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIPieMenu.cpp  ?SetEnabled@cSPUIPieMenuItem@@QAEXH@Z  00817fa0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIPieMenu.cpp  ?Hide@cSPUIPieMenu@@QAEXXZ  00818330  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIPieMenu.cpp  ?ContainsWindow@cSPUIPieMenu@@QAE_NPAVPieWindow@@@Z  00818370  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

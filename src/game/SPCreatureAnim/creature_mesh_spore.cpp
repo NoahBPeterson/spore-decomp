@@ -294,7 +294,7 @@ struct creature_mesh_instance_data {
     sp_vector<body_mesh_data> BodyMeshes;              // +0x28
 
     creature_mesh_instance_data* ctor();               // 0x009c8200
-    __declspec(noinline) void Clear();                 // 0x009c7ff0
+    __declspec(noinline) int Clear();                  // 0x009c7ff0
     bool Bind(creature_instance_data* c, cIModelWorld* w, void* unused,
               ResKey* key, bool eye_lookat);           // 0x009c8050
     bool Init(creature_instance_data* c, cIModelWorld* w, CreatureMeshDesc* data, bool eye_lookat); // 0x009c8230
@@ -1163,17 +1163,32 @@ void creature_mesh_instance_data::Update(bone* out, float r, float g, float b, f
     }
 }
 
-// 0x009c7ff0: not byte-exact; the byte-exact version is the lifted one in match/slices/s009c7ff0/s009c7ff0_lifted.cpp
-void creature_mesh_instance_data::Clear()
+// Stand-in that keeps the retail thiscall shape of the range-destroy call at 0x009c67e0.
+struct BodyMeshRelease_s009c7ff0 { void FUN_009c67e0(unsigned int first, unsigned int last); };
+
+// @ 0x009c7ff0
+int creature_mesh_instance_data::Clear()
 {
-    force_not_in_world = false;
-    creature = 0;
-    mesh_lo.Clear();
-    body_mesh_data* b = BodyMeshes.mpBegin;
-    body_mesh_data* e = BodyMeshes.mpEnd;
-    void* first = ElemInitCopyB(e, e, b);
-    ElemDestroy(static_cast<uint32_t*>(first), reinterpret_cast<uint32_t*>(e));
-    BodyMeshes.mpEnd += BodyMeshes.mpBegin - BodyMeshes.mpEnd;
+    int t1003 = (int)this;
+    int t1005 = t1003 + 8;
+    *(unsigned char*)(t1003 + 36) = (unsigned char)0;
+    *(int*)t1003 = (int)0;
+    ((MeshHandle*)t1005)->Clear();
+    int t1011 = t1003 + 40;
+    int t1009 = *(int*)t1011;
+    int t1010 = *(int*)(t1011 + 4);
+    int t1012 = (int)ElemInitCopyB((void*)t1010, (void*)t1010, (void*)t1009);
+    int t1015 = *(int*)(t1011 + 4);
+    int t1016 = t1011;
+    ((BodyMeshRelease_s009c7ff0*)t1016)->FUN_009c67e0((unsigned int)t1012, (unsigned int)t1015);
+    int t1020 = t1010 - t1009;
+    int t1027 = t1020 / -20;
+    int t8 = t1027 << 2;
+    int t1028 = t1027 + t8;
+    int t1029 = t1028 + t1028;
+    int t1030 = t1029 + t1029;
+    *(int*)(t1011 + 4) += t1030;
+    return t1027;
 }
 
 // @ 0x009c8050
