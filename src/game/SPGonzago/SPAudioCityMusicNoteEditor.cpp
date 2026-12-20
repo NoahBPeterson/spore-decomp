@@ -47,6 +47,9 @@ typedef cCityMusicNoteEditor::cPlayerCityMusic cPlayerCityMusic;
 typedef cCityMusicNoteEditor::cNoteVec cNoteVec;
 typedef cCityMusicNoteEditor::MsgValue MsgValue;
 typedef cCityMusicNoteEditor::Msg Msg;
+struct cUILayoutCtor : cUILayout {
+    cUILayout* FUN_00810000();   // 0x00810000 cUILayout constructor (returns this)
+};
 void*  __cdecl operator new(unsigned int size);
 void*  __cdecl operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);                           // tagged operator new
 void*  __cdecl memcpy(void* dst, const void* src, unsigned int size);
@@ -620,7 +623,7 @@ void cCityMusicNoteEditor::ReloadConfig()
     s32 noteCount = mConfig_0c->mNoteCount_14;
     cNoteVec& row = mNoteLayouts_18[group];
 
-    if ((u32)(row.mpEnd_04 - row.mpBegin_00) < (u32)noteCount) {
+    if ((u32)noteCount > (u32)(row.mpEnd_04 - row.mpBegin_00)) {
       RefElem empty;
       empty.mpObject = 0;
       row.Insert(row.mpEnd_04,
@@ -631,10 +634,8 @@ void cCityMusicNoteEditor::ReloadConfig()
 
     key.mType_00 = gNoteLayoutKeys[group];
     for (u32 i = 0; i < (u32)mConfig_0c->mNoteCount_14; ++i) {
-      cUILayout* window = (cUILayout*)operator new(0x18, "Audio", 0, 0, 0, 0);
-      if (window) {
-        window->Construct();
-      }
+      cUILayout* raw = (cUILayout*)operator new(0x18, "Audio", 0, 0, 0, 0);
+      cUILayout* window = raw ? ((cUILayoutCtor*)raw)->FUN_00810000() : 0;
       RefElem* slot = &row.mpBegin_00[i];
       cUILayout* previous = slot->mpObject;
       if (window != previous) {
@@ -657,26 +658,24 @@ void cCityMusicNoteEditor::ReloadConfig()
         cUILayout* noteBoxWindow = Lay(window).FindWindowByID(0x4506b98, 1);
         float* noteBox = noteBoxWindow->GetRect4();
 
-        mOutline_64[0] = noteBox[0];
-        mOutline_64[1] = noteBox[1];
-        mOutline_64[2] = noteBox[2];
-        mOutline_64[3] = noteBox[3];
+        for (int k = 0; k < 4; ++k)
+            mOutline_64[k] = noteBox[k];
 
         float ratioX = mOutline_64[2] / (noteRect[2] - noteRect[0]);
         float ratioY = mOutline_64[3] / (noteRect[3] - noteRect[1]);
         float count = (float)(u32)mConfig_0c->mNoteCount_14;
 
         mfSpacingX_80 = (outerRect[2] - outerRect[0]) / (count + ratioX * 2.0f);
-        mfNoteWidth_74 = mfSpacingX_80 * ratioX;
         mfSpacingY_84 = ((noteRect[3] - noteRect[1]) * mfSpacingX_80)
                         / (noteRect[2] - noteRect[0]);
+        mfNoteWidth_74 = mfSpacingX_80 * ratioX;
         mfNoteHeight_78 = mfSpacingY_84 * ratioY;
 
+        float neg[2] = { -mfNoteWidth_74, -mfNoteHeight_78 };
         mOutline_64[2] = mfNoteWidth_74;
         mOutline_64[3] = mfNoteHeight_78;
-        mOutline_64[0] = -mfNoteWidth_74;
-        mOutline_64[1] = -mfNoteHeight_78;
-
+        mOutline_64[i] = neg[0];
+        mOutline_64[i + 1] = neg[1];
         u32 range = mConfig_0c->mRangeMax_60 - mConfig_0c->mRangeMin_5c;
         float rangeF = (float)(u32)range;
         mfRowHeight_88 = (((outerRect[3] - outerRect[1]) - mfNoteHeight_78 * 2.0f)
@@ -688,10 +687,10 @@ void cCityMusicNoteEditor::ReloadConfig()
     }
   }
 
-  if (mEditMode_54 == 0) {
-    RedrawNoteDuration(parent, false);
-  } else {
+  if (mEditMode_54 != 0) {
     ((void (__thiscall*)(cUILayout*, void*))((void**)parent->mpVtbl_00)[65])(parent, this);
+  } else {
+    RedrawNoteDuration(parent, false);
   }
 }
 
