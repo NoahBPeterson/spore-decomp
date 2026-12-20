@@ -940,6 +940,43 @@ EditorBlock* EditorBlock::Init8()
     return this;
 }
 
+#pragma pack(push, 1)
+struct Fr0_s004b0340 {
+    int v_l28;
+    int v_l24;
+    int v_l20;
+    int v_l16;
+    char dead0;
+    unsigned char v_l11;
+    unsigned char v_l10;
+    unsigned char v_l9;
+    int v_l8;
+};
+#pragma pack(pop)
+struct S118_s004b0340 { int m0; int m1; int m2; int m3; int m4; int m5; int m6; int m7; int m8; int m9; int m10; int m11; int m12; int m13; int m14; int m15; int m16; int m17; int m18; int m19; int m20; int m21; int m22; int m23; int m24; int m25; int m26; int m27; int m28; int m29; int m30; int m31; int m32; int m33; int m34; int m35; int m36; int m37; int m38; int m39; int m40; int m41; int m42; int m43; int m44; int m45; int m46; int m47; int m48; int m49; int m50; int m51; int m52; int m53; int m54; int m55; int m56; int m57; int m58; int m59; int m60; int m61; int m62; int m63; int m64; int m65; int m66; int m67; int m68; int m69; int m70; int m71; int m72; int m73; int m74; int m75; int m76; int m77; int m78; int m79; int m80; int m81; int m82; int m83; int m84; int m85; int m86; int m87; int m88; int m89; int m90; int m91; int m92; int m93; int m94; int m95; int m96; int m97; int m98; int m99; int m100; int m101; int m102; int m103; int m104; int m105; int m106; int m107; int m108; int m109; int m110; int m111; int m112; int m113; int m114; int m115; int m116; int m117; };
+
+struct D_s004b0340 { int FUN_004b0340(int a4, int a8); };
+// @ 0x004b0340
+int D_s004b0340::FUN_004b0340(int a4, int a8)
+{
+    Fr0_s004b0340 fb;
+    fb.v_l24 = (int)(int)*(int*)((char*)(int)this + 4);
+    fb.v_l10 = (unsigned char)0;
+    fb.v_l9 = (unsigned char)0;
+    fb.v_l11 = (unsigned char)0;
+    fb.v_l20 = a4;
+    fb.v_l16 = a8;
+    for (; fb.v_l16 != fb.v_l24; fb.v_l20 = fb.v_l20 + 472, fb.v_l16 = fb.v_l16 + 472) {
+        *(S118_s004b0340*)fb.v_l20 = *(S118_s004b0340*)fb.v_l16;
+    }
+    fb.v_l8 = fb.v_l20;
+    fb.v_l28 = fb.v_l8;
+    for (; (unsigned int)fb.v_l28 < (unsigned int)*(int*)((char*)(int)this + 4); fb.v_l28 = fb.v_l28 + 472) {
+    }
+    *(int*)((char*)(int)this + 4) = (int)(int)((int)*(int*)((char*)(int)this + 4) - (a8 - a4) / 472 * 472);
+    return a4;
+}
+
 // 0x004b0340: not byte-exact; the byte-exact version is the lifted one in match/slices/s004b0340/s004b0340.cpp
 Block194* VecBase::Erase194(Block194* dst, Block194* end)
 {
@@ -2163,11 +2200,16 @@ bool FUN_004bfb20(StreamWriter* w, int data)
     return true;
 }
 
-// 0x004bfc10: not byte-exact; the byte-exact version is the lifted one in match/slices/s004bfc10/s004bfc10.cpp
-void FUN_004bfc10(void* p)
+extern __declspec(thread) int tls_4;
+struct C_s004bfc10 { int FUN_004bfc40(unsigned int, unsigned int); };
+// @ 0x004bfc10
+extern "C" void __cdecl FUN_004bfc10(int a4)
 {
-    FixedBufferAllocatorStub* fba = (FixedBufferAllocatorStub*)g_tls_current;
-    fba->Malloc((uint32_t)p, 4);
+    int v_l8;
+    int dead_0[12];
+    v_l8 = *(int*)&tls_4;
+    ((C_s004bfc10*)v_l8)->FUN_004bfc40((unsigned int)a4, (unsigned int)4);
+    return;
 }
 
 // @ 0x004bfc40
@@ -2433,4 +2475,206 @@ void init_150c720()
 
     FLD(28, 0) = 0x81;
     FLD(28, 4) = 1;
+}
+
+extern "C" unsigned char g_004be820[];
+extern "C" unsigned char g_004be8d0[];
+extern "C" unsigned char g_004be950[];
+extern "C" unsigned char g_004bead0[];
+extern "C" unsigned char g_004beb70[];
+extern "C" unsigned char g_004bebd0[];
+extern "C" unsigned char g_004bec30[];
+extern "C" unsigned char g_004bec80[];
+extern "C" unsigned char g_013effbc[];
+extern "C" unsigned char g_013efff8[];
+extern "C" unsigned char g_013f002c[];
+extern "C" unsigned char g_013f003c[];
+extern "C" unsigned char g_013f004c[];
+extern "C" unsigned char g_013f005c[];
+extern "C" unsigned char g_013f0074[];
+extern "C" unsigned char g_013f0094[];
+extern "C" unsigned char g_013f00c0[];
+extern "C" unsigned char g_013f00ec[];
+extern "C" unsigned char g_013f0138[];
+extern "C" unsigned char g_013f0144[];
+extern "C" unsigned char g_013f019c[];
+extern "C" unsigned char g_013f01d4[];
+extern "C" unsigned char g_0150c720[];
+extern "C" unsigned char g_0150c724[];
+extern "C" unsigned char g_0150c728[];
+extern "C" unsigned char g_0150c72c[];
+extern "C" unsigned char g_0150c730[];
+extern "C" unsigned char g_0150c734[];
+extern "C" unsigned char g_0150c738[];
+extern "C" unsigned char g_0150c73c[];
+extern "C" unsigned char g_0150c740[];
+extern "C" unsigned char g_0150c744[];
+extern "C" unsigned char g_0150c748[];
+extern "C" unsigned char g_0150c74c[];
+extern "C" unsigned char g_0150c750[];
+extern "C" unsigned char g_0150c754[];
+extern "C" unsigned char g_0150c758[];
+extern "C" unsigned char g_0150c75c[];
+extern "C" unsigned char g_0150c760[];
+extern "C" unsigned char g_0150c764[];
+extern "C" unsigned char g_0150c768[];
+extern "C" unsigned char g_0150c76c[];
+extern "C" unsigned char g_0150c770[];
+extern "C" unsigned char g_0150c774[];
+extern "C" unsigned char g_0150c778[];
+extern "C" unsigned char g_0150c77c[];
+extern "C" unsigned char g_0150c780[];
+extern "C" unsigned char g_0150c784[];
+extern "C" unsigned char g_0150c788[];
+extern "C" unsigned char g_0150c78c[];
+extern "C" unsigned char g_0150c790[];
+extern "C" unsigned char g_0150c794[];
+extern "C" unsigned char g_0150c798[];
+extern "C" unsigned char g_0150c79c[];
+extern "C" unsigned char g_0150c7a0[];
+extern "C" unsigned char g_0150c7a4[];
+extern "C" unsigned char g_0150c7a8[];
+extern "C" unsigned char g_0150c7ac[];
+extern "C" unsigned char g_0150c7b0[];
+extern "C" unsigned char g_0150c7b4[];
+extern "C" unsigned char g_0150c7b8[];
+extern "C" unsigned char g_0150c7bc[];
+extern "C" unsigned char g_0150c7c0[];
+extern "C" unsigned char g_0150c7c4[];
+extern "C" unsigned char g_0150c7c8[];
+extern "C" unsigned char g_0150c7cc[];
+extern "C" unsigned char g_0150c7d0[];
+extern "C" unsigned char g_0150c7d4[];
+extern "C" unsigned char g_0150c7d8[];
+extern "C" unsigned char g_0150c7dc[];
+extern "C" unsigned char g_0150c7e0[];
+extern "C" unsigned char g_0150c7e4[];
+extern "C" unsigned char g_0150c7e8[];
+extern "C" unsigned char g_0150c7ec[];
+extern "C" unsigned char g_0150c7f0[];
+extern "C" unsigned char g_0150c7f4[];
+extern "C" unsigned char g_0150c7f8[];
+extern "C" unsigned char g_0150c7fc[];
+extern "C" unsigned char g_0150c800[];
+extern "C" unsigned char g_0150c804[];
+extern "C" unsigned char g_0150c808[];
+extern "C" unsigned char g_0150c80c[];
+extern "C" unsigned char g_0150c810[];
+extern "C" unsigned char g_0150c814[];
+extern "C" unsigned char g_0150c818[];
+extern "C" unsigned char g_0150c81c[];
+extern "C" unsigned char g_0150c820[];
+extern "C" unsigned char g_0150c824[];
+extern "C" unsigned char g_0150c828[];
+extern "C" unsigned char g_0150c82c[];
+extern "C" unsigned char g_0150c830[];
+extern "C" unsigned char g_0150c834[];
+extern "C" unsigned char g_0150c838[];
+extern "C" unsigned char g_0150c83c[];
+extern "C" unsigned char g_0150c840[];
+extern "C" unsigned char g_0150c844[];
+extern "C" unsigned char g_0150c848[];
+extern "C" unsigned char g_0150c84c[];
+extern "C" unsigned char g_0150c850[];
+extern "C" unsigned char g_0150c854[];
+extern "C" unsigned char g_0150c858[];
+extern "C" unsigned char g_0150c85c[];
+extern "C" unsigned char g_0150c860[];
+extern "C" unsigned char g_0150c864[];
+extern "C" unsigned char g_0150c868[];
+extern "C" unsigned char g_0150c86c[];
+extern "C" unsigned char g_0150c870[];
+extern "C" unsigned char g_0150c874[];
+template<class T> __forceinline T il2c_k(T v) { return v; }
+
+// @ 0x01244f50
+extern "C" void __cdecl FUN_01244f50(void)
+{
+    *(int*)g_0150c720 = il2c_k(0) * 12 + 56;
+    *(int*)g_0150c724 = 12;
+    *(int*)g_0150c728 = 0;
+    *(int*)g_0150c72c = (int)g_013f0144;
+    *(int*)g_0150c730 = 1;
+    *(int*)g_0150c734 = (int)g_004be950;
+    *(int*)g_0150c738 = il2c_k(1) * 12 + 56;
+    *(int*)g_0150c73c = 12;
+    *(int*)g_0150c740 = 0;
+    *(int*)g_0150c744 = (int)g_013f0138;
+    *(int*)g_0150c748 = 1;
+    *(int*)g_0150c74c = (int)g_004be950;
+    *(int*)g_0150c750 = il2c_k(2) * 12 + 56;
+    *(int*)g_0150c754 = 12;
+    *(int*)g_0150c758 = 0;
+    *(int*)g_0150c75c = (int)g_013f00ec;
+    *(int*)g_0150c760 = 1;
+    *(int*)g_0150c764 = (int)g_004be950;
+    *(int*)g_0150c768 = il2c_k(0) * 12 + 92;
+    *(int*)g_0150c76c = 12;
+    *(int*)g_0150c770 = 0;
+    *(int*)g_0150c774 = (int)g_013f00c0;
+    *(int*)g_0150c778 = 1;
+    *(int*)g_0150c77c = (int)g_004be950;
+    *(int*)g_0150c780 = il2c_k(1) * 12 + 92;
+    *(int*)g_0150c784 = 12;
+    *(int*)g_0150c788 = 0;
+    *(int*)g_0150c78c = (int)g_013f0094;
+    *(int*)g_0150c790 = 1;
+    *(int*)g_0150c794 = (int)g_004be950;
+    *(int*)g_0150c798 = il2c_k(2) * 12 + 92;
+    *(int*)g_0150c79c = 12;
+    *(int*)g_0150c7a0 = 0;
+    *(int*)g_0150c7a4 = (int)g_013efff8;
+    *(int*)g_0150c7a8 = 1;
+    *(int*)g_0150c7ac = (int)g_004bead0;
+    *(int*)g_0150c7b0 = 0;
+    *(int*)g_0150c7b4 = 4;
+    *(int*)g_0150c7b8 = 0;
+    *(int*)g_0150c7bc = (int)g_013f005c;
+    *(int*)g_0150c7c0 = 1;
+    *(int*)g_0150c7c4 = (int)g_004beb70;
+    *(int*)g_0150c7c8 = il2c_k(0) + 216;
+    *(int*)g_0150c7cc = 4;
+    *(int*)g_0150c7d0 = 0;
+    *(int*)g_0150c7d4 = (int)g_013f004c;
+    *(int*)g_0150c7d8 = 1;
+    *(int*)g_0150c7dc = (int)g_004beb70;
+    *(int*)g_0150c7e0 = il2c_k(0) + 248;
+    *(int*)g_0150c7e4 = 4;
+    *(int*)g_0150c7e8 = 0;
+    *(int*)g_0150c7ec = (int)g_013f003c;
+    *(int*)g_0150c7f0 = 1;
+    *(int*)g_0150c7f4 = (int)g_004bebd0;
+    *(int*)g_0150c7f8 = il2c_k(0) + 280;
+    *(int*)g_0150c7fc = 12;
+    *(int*)g_0150c800 = 0;
+    *(int*)g_0150c804 = (int)g_013f002c;
+    *(int*)g_0150c808 = 1;
+    *(int*)g_0150c80c = (int)g_004bebd0;
+    *(int*)g_0150c810 = il2c_k(0) + 376;
+    *(int*)g_0150c814 = 12;
+    *(int*)g_0150c818 = 0;
+    *(int*)g_0150c81c = (int)g_013f0074;
+    *(int*)g_0150c820 = 1;
+    *(int*)g_0150c824 = (int)g_004bec30;
+    *(int*)g_0150c828 = 0;
+    *(int*)g_0150c82c = 4;
+    *(int*)g_0150c830 = 0;
+    *(int*)g_0150c834 = (int)g_013f019c;
+    *(int*)g_0150c838 = 1;
+    *(int*)g_0150c83c = (int)g_004bec80;
+    *(int*)g_0150c840 = 0;
+    *(int*)g_0150c844 = 4;
+    *(int*)g_0150c848 = 0;
+    *(int*)g_0150c84c = (int)g_013f01d4;
+    *(int*)g_0150c850 = 0;
+    *(int*)g_0150c854 = (int)g_004be8d0;
+    *(int*)g_0150c858 = 4;
+    *(int*)g_0150c85c = 4;
+    *(int*)g_0150c860 = 0;
+    *(int*)g_0150c864 = (int)g_013effbc;
+    *(int*)g_0150c868 = 1;
+    *(int*)g_0150c86c = (int)g_004be820;
+    *(int*)g_0150c870 = 129;
+    *(int*)g_0150c874 = 1;
+    return;
 }

@@ -495,6 +495,7 @@ void*  AchievementsLookup(void* c, void* key, void* out); // 0x00675b60
 
 // ---- items of slice s00d70fe0 end
 
+// @ 0x00d71f80
 bool FUN_00d71f80(SP::cTribeMember* citizen, int, int, int, int, unsigned* out)
 {
     *out = 0;

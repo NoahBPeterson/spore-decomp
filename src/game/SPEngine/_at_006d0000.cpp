@@ -756,6 +756,21 @@ bool Bake_6d35a0(float* out, int count, ElemTable* table, BakeEntry* entries, St
 // ---- texture-coordinate projections of skinned vertices (cont.) ----
 namespace VertexProjection {
 
+// @ 0x006d38b0 ??$Project@U?$Planar@UPlaneYZ@VertexProjection@@@VertexProjection@@U?$Bones4@E@2@UNoWeights@2@@VertexProjection@@YA_NPAUVector2@0@IPBUMesh@0@PBUVertexIndices@0@PBUStream@0@PBU?$Planar@UPlaneYZ@VertexProjection@@@0@PBUTextureInfo@0@HH3@Z
+template bool Project<Planar<PlaneYZ>, ByteBones4, NoWeights >(
+    Vector2*, unsigned, const Mesh*, const VertexIndices*, const Stream*, const Planar<PlaneYZ>*, const TextureInfo*, int, int,
+    const Stream*);
+
+// @ 0x006d3b90 ??$Project@U?$Planar@UPlaneYZ@VertexProjection@@@VertexProjection@@UShortBones2@2@UNoWeights@2@@VertexProjection@@YA_NPAUVector2@0@IPBUMesh@0@PBUVertexIndices@0@PBUStream@0@PBU?$Planar@UPlaneYZ@VertexProjection@@@0@PBUTextureInfo@0@HH3@Z
+template bool Project<Planar<PlaneYZ>, ShortBones2, NoWeights >(
+    Vector2*, unsigned, const Mesh*, const VertexIndices*, const Stream*, const Planar<PlaneYZ>*, const TextureInfo*, int, int,
+    const Stream*);
+
+// @ 0x006d3e30 ??$Project@U?$Planar@UPlaneYZ@VertexProjection@@@VertexProjection@@U?$Bones4@G@2@UNoWeights@2@@VertexProjection@@YA_NPAUVector2@0@IPBUMesh@0@PBUVertexIndices@0@PBUStream@0@PBU?$Planar@UPlaneYZ@VertexProjection@@@0@PBUTextureInfo@0@HH3@Z
+template bool Project<Planar<PlaneYZ>, ShortBones4, NoWeights >(
+    Vector2*, unsigned, const Mesh*, const VertexIndices*, const Stream*, const Planar<PlaneYZ>*, const TextureInfo*, int, int,
+    const Stream*);
+
 // @ 0x006d4110 ??$Project@U?$Planar@UPlaneYZ@VertexProjection@@@VertexProjection@@U?$Bones4@E@2@U?$FloatWeights@$01@2@@VertexProjection@@YA_NPAUVector2@0@IPBUMesh@0@PBUVertexIndices@0@PBUStream@0@PBU?$Planar@UPlaneYZ@VertexProjection@@@0@PBUTextureInfo@0@HH3@Z
 template bool Project<Planar<PlaneYZ>, ByteBones4, FloatWeights<2> >(
     Vector2*, unsigned, const Mesh*, const VertexIndices*, const Stream*, const Planar<PlaneYZ>*, const TextureInfo*, int, int,
@@ -814,6 +829,81 @@ template bool Project<Planar<PlaneYZ>, ShortBones2, FloatWeights<4> >(
 // @ 0x006d61e0 ??$Project@U?$Planar@UPlaneYZ@VertexProjection@@@VertexProjection@@U?$Bones4@G@2@U?$FloatWeights@$03@2@@VertexProjection@@YA_NPAUVector2@0@IPBUMesh@0@PBUVertexIndices@0@PBUStream@0@PBU?$Planar@UPlaneYZ@VertexProjection@@@0@PBUTextureInfo@0@HH3@Z
 template bool Project<Planar<PlaneYZ>, ShortBones4, FloatWeights<4> >(
     Vector2*, unsigned, const Mesh*, const VertexIndices*, const Stream*, const Planar<PlaneYZ>*, const TextureInfo*, int, int,
+    const Stream*);
+
+// @ 0x006d64f0 ??$Project@UDisc@VertexProjection@@U?$Bones4@E@2@UNoWeights@2@@VertexProjection@@YA_NPAUVector2@0@IPBUMesh@0@PBUVertexIndices@0@PBUStream@0@PBUDisc@0@PBUTextureInfo@0@HH3@Z
+template bool Project<Disc, ByteBones4, NoWeights >(
+    Vector2*, unsigned, const Mesh*, const VertexIndices*, const Stream*, const Disc*, const TextureInfo*, int, int,
+    const Stream*);
+
+// @ 0x006d6820 ??$Project@UDisc@VertexProjection@@UShortBones2@2@UNoWeights@2@@VertexProjection@@YA_NPAUVector2@0@IPBUMesh@0@PBUVertexIndices@0@PBUStream@0@PBUDisc@0@PBUTextureInfo@0@HH3@Z
+template bool Project<Disc, ShortBones2, NoWeights >(
+    Vector2*, unsigned, const Mesh*, const VertexIndices*, const Stream*, const Disc*, const TextureInfo*, int, int,
+    const Stream*);
+
+// @ 0x006d6b10 ??$Project@UDisc@VertexProjection@@U?$Bones4@G@2@UNoWeights@2@@VertexProjection@@YA_NPAUVector2@0@IPBUMesh@0@PBUVertexIndices@0@PBUStream@0@PBUDisc@0@PBUTextureInfo@0@HH3@Z
+template bool Project<Disc, ShortBones4, NoWeights >(
+    Vector2*, unsigned, const Mesh*, const VertexIndices*, const Stream*, const Disc*, const TextureInfo*, int, int,
+    const Stream*);
+
+// @ 0x006d6e40 ??$Project@UDisc@VertexProjection@@U?$Bones4@E@2@U?$FloatWeights@$01@2@@VertexProjection@@YA_NPAUVector2@0@IPBUMesh@0@PBUVertexIndices@0@PBUStream@0@PBUDisc@0@PBUTextureInfo@0@HH3@Z
+template bool Project<Disc, ByteBones4, FloatWeights<2> >(
+    Vector2*, unsigned, const Mesh*, const VertexIndices*, const Stream*, const Disc*, const TextureInfo*, int, int,
+    const Stream*);
+
+// @ 0x006d7190 ??$Project@UDisc@VertexProjection@@UShortBones2@2@U?$FloatWeights@$01@2@@VertexProjection@@YA_NPAUVector2@0@IPBUMesh@0@PBUVertexIndices@0@PBUStream@0@PBUDisc@0@PBUTextureInfo@0@HH3@Z
+template bool Project<Disc, ShortBones2, FloatWeights<2> >(
+    Vector2*, unsigned, const Mesh*, const VertexIndices*, const Stream*, const Disc*, const TextureInfo*, int, int,
+    const Stream*);
+
+// @ 0x006d74b0 ??$Project@UDisc@VertexProjection@@U?$Bones4@G@2@U?$FloatWeights@$01@2@@VertexProjection@@YA_NPAUVector2@0@IPBUMesh@0@PBUVertexIndices@0@PBUStream@0@PBUDisc@0@PBUTextureInfo@0@HH3@Z
+template bool Project<Disc, ShortBones4, FloatWeights<2> >(
+    Vector2*, unsigned, const Mesh*, const VertexIndices*, const Stream*, const Disc*, const TextureInfo*, int, int,
+    const Stream*);
+
+// @ 0x006d7800 ??$Project@UDisc@VertexProjection@@U?$Bones4@E@2@U?$FloatWeights@$02@2@@VertexProjection@@YA_NPAUVector2@0@IPBUMesh@0@PBUVertexIndices@0@PBUStream@0@PBUDisc@0@PBUTextureInfo@0@HH3@Z
+template bool Project<Disc, ByteBones4, FloatWeights<3> >(
+    Vector2*, unsigned, const Mesh*, const VertexIndices*, const Stream*, const Disc*, const TextureInfo*, int, int,
+    const Stream*);
+
+// @ 0x006d7b50 ??$Project@UDisc@VertexProjection@@UShortBones2@2@U?$FloatWeights@$02@2@@VertexProjection@@YA_NPAUVector2@0@IPBUMesh@0@PBUVertexIndices@0@PBUStream@0@PBUDisc@0@PBUTextureInfo@0@HH3@Z
+template bool Project<Disc, ShortBones2, FloatWeights<3> >(
+    Vector2*, unsigned, const Mesh*, const VertexIndices*, const Stream*, const Disc*, const TextureInfo*, int, int,
+    const Stream*);
+
+// @ 0x006d7e70 ??$Project@UDisc@VertexProjection@@U?$Bones4@G@2@U?$FloatWeights@$02@2@@VertexProjection@@YA_NPAUVector2@0@IPBUMesh@0@PBUVertexIndices@0@PBUStream@0@PBUDisc@0@PBUTextureInfo@0@HH3@Z
+template bool Project<Disc, ShortBones4, FloatWeights<3> >(
+    Vector2*, unsigned, const Mesh*, const VertexIndices*, const Stream*, const Disc*, const TextureInfo*, int, int,
+    const Stream*);
+
+// @ 0x006d81c0 ??$Project@UDisc@VertexProjection@@U?$Bones4@E@2@UByteWeights4@2@@VertexProjection@@YA_NPAUVector2@0@IPBUMesh@0@PBUVertexIndices@0@PBUStream@0@PBUDisc@0@PBUTextureInfo@0@HH3@Z
+template bool Project<Disc, ByteBones4, ByteWeights4 >(
+    Vector2*, unsigned, const Mesh*, const VertexIndices*, const Stream*, const Disc*, const TextureInfo*, int, int,
+    const Stream*);
+
+// @ 0x006d8540 ??$Project@UDisc@VertexProjection@@UShortBones2@2@UByteWeights4@2@@VertexProjection@@YA_NPAUVector2@0@IPBUMesh@0@PBUVertexIndices@0@PBUStream@0@PBUDisc@0@PBUTextureInfo@0@HH3@Z
+template bool Project<Disc, ShortBones2, ByteWeights4 >(
+    Vector2*, unsigned, const Mesh*, const VertexIndices*, const Stream*, const Disc*, const TextureInfo*, int, int,
+    const Stream*);
+
+// @ 0x006d8880 ??$Project@UDisc@VertexProjection@@U?$Bones4@G@2@UByteWeights4@2@@VertexProjection@@YA_NPAUVector2@0@IPBUMesh@0@PBUVertexIndices@0@PBUStream@0@PBUDisc@0@PBUTextureInfo@0@HH3@Z
+template bool Project<Disc, ShortBones4, ByteWeights4 >(
+    Vector2*, unsigned, const Mesh*, const VertexIndices*, const Stream*, const Disc*, const TextureInfo*, int, int,
+    const Stream*);
+
+// @ 0x006d8c00 ??$Project@UDisc@VertexProjection@@U?$Bones4@E@2@U?$FloatWeights@$03@2@@VertexProjection@@YA_NPAUVector2@0@IPBUMesh@0@PBUVertexIndices@0@PBUStream@0@PBUDisc@0@PBUTextureInfo@0@HH3@Z
+template bool Project<Disc, ByteBones4, FloatWeights<4> >(
+    Vector2*, unsigned, const Mesh*, const VertexIndices*, const Stream*, const Disc*, const TextureInfo*, int, int,
+    const Stream*);
+
+// @ 0x006d8f60 ??$Project@UDisc@VertexProjection@@UShortBones2@2@U?$FloatWeights@$03@2@@VertexProjection@@YA_NPAUVector2@0@IPBUMesh@0@PBUVertexIndices@0@PBUStream@0@PBUDisc@0@PBUTextureInfo@0@HH3@Z
+template bool Project<Disc, ShortBones2, FloatWeights<4> >(
+    Vector2*, unsigned, const Mesh*, const VertexIndices*, const Stream*, const Disc*, const TextureInfo*, int, int,
+    const Stream*);
+
+// @ 0x006d9280 ??$Project@UDisc@VertexProjection@@U?$Bones4@G@2@U?$FloatWeights@$03@2@@VertexProjection@@YA_NPAUVector2@0@IPBUMesh@0@PBUVertexIndices@0@PBUStream@0@PBUDisc@0@PBUTextureInfo@0@HH3@Z
+template bool Project<Disc, ShortBones4, FloatWeights<4> >(
+    Vector2*, unsigned, const Mesh*, const VertexIndices*, const Stream*, const Disc*, const TextureInfo*, int, int,
     const Stream*);
 
 }  // namespace VertexProjection
@@ -1660,6 +1750,27 @@ extern "C" void FUN_006dde30(int param_1, int param_2, int param_3) throw(...) /
 extern "C" void FUN_006dde90(int param_1, int param_2, int param_3, int param_4) throw(...) // @ 0x006dde90
 {
     ((CBufferDraw*)gBufferDrawImpl)->Lock(param_1, (void**)param_2, (uint32_t*)param_3, (DrawStats*)param_4);
+}
+
+// @ 0x006ddeb0
+extern "C" void __cdecl FUN_006ddeb0(int a4, int a8, int a12, int a16, int a20, int a24)
+{
+    int t1000;
+    int t1001;
+    int t1002;
+    int t1003;
+    int t1004;
+    int t1005;
+    int t1006;
+    t1000 = (int)((int)(a24));
+    t1001 = (int)((int)(a20));
+    t1002 = (int)((int)(a16));
+    t1003 = (int)((int)(a12));
+    t1004 = (int)((int)(a8));
+    t1005 = (int)((int)(a4));
+    t1006 = (int)((int)(gBufferDrawImpl));
+    ((CBufferDraw*)t1006)->FUN_006ddb40((int)t1005, (void*)t1004, (uint32_t*)t1003,
+                                        (int)t1002, (int*)t1001, (int)t1000);
 }
 
 // @ 0x006de350

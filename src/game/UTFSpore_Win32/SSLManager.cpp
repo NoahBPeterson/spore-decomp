@@ -12,6 +12,7 @@
 #include "EA/SSL/SSLManager.h"
 #include "EA/Thread/Mutex.h"
 #include "bio_st.h"
+#include "evp_cipher_ctx_st.h"
 #include "ssl_ctx_st.h"
 #include "ssl_method_st.h"
 #include "ssl_st.h"
@@ -114,7 +115,16 @@ extern "C" {
     void*   __cdecl BIO_push(void* a, void* b);                                            // 0x01177040
     int     __cdecl BIO_int_ctrl(void* b, int cmd, long larg, int iarg);                   // 0x011772e0
     void*   __cdecl BIO_s_mem(const char* file, void* x);                                  // 0x0117b240 BIO_new_file
+    // @ 0x01190020  PEM_ASN1_read_bio (byte-exact only in its OpenSSL slice; declared here)
     void*   __cdecl PEM_ASN1_read_bio(void* fn, const char* name, void* bp, void* x, void* cb, void* u); // 0x01190020
+    // @ 0x011900e0  PEM_def_callback (byte-exact only in its OpenSSL slice; declared here)
+    void    __cdecl PEM_def_callback(char* buf, int num, int rwflag, void* userdata);
+    // @ 0x011905e0  PEM_do_header (byte-exact only in its OpenSSL slice; declared here)
+    int     __cdecl PEM_do_header(void* info, unsigned char* data, long* plen, void* cb, void* u);
+    // @ 0x01190790  load_iv (byte-exact only in its OpenSSL slice; declared here)
+    int     __cdecl load_iv(unsigned long* iv, const char* buf, int len);
+    // @ 0x01182870  ssl23_connect (byte-exact only in its OpenSSL slice; declared here)
+    int     __cdecl ssl23_connect(void* s);
     void*   __cdecl SSL_get_peer_certificate(void* ssl);                                   // 0x0117b3c0
     int     __cdecl X509_get_ext_count(void* x);                                           // 0x011801b0
     void*   __cdecl X509_get_ext(void* x509, int i);                                       // 0x011801f0
@@ -129,11 +139,13 @@ extern "C" {
     int     __cdecl X509_NAME_get_text_by_NID(void* name, int nid, char* buf, int len);    // 0x0117d4b0
     void    __cdecl X509_free(void* x);                                                    // 0x0117cf90
     long    __cdecl SSL_get_verify_result(void* ssl);                                      // 0x0117c410
+    // @ 0x01180d50  ERR_put_error (moved from slice s011b1520; definition is in OpenSSL)
     void    __cdecl ERR_put_error(int lib, int func, int reason, const char* file, int line); // 0x01180d50
     void    __cdecl ERR_add_error_data(int num, ...);                                      // 0x01180a70
     int     __cdecl SSL_CTX_load_verify_locations(void* ctx, const char* file, const char* path); // 0x0117c3f0
     int     __cdecl CRYPTO_add_lock(int* p, int n, int type, const char* file, int line);  // 0x011815d0
     void*   __cdecl CRYPTO_malloc(int num, const char* file, int line);                    // 0x01183410
+    // @ 0x011835c0  CRYPTO_free (moved from slice s011b1520; definition is in OpenSSL)
     void    __cdecl CRYPTO_free(void* addr);                                               // 0x011835c0
     int     __cdecl CRYPTO_new_ex_data(int class_id, void* obj, void* ad);                 // 0x01184260
     void    __cdecl OpenSSLDie(const char* file, int line, const char* msg);               // 0x01181510
@@ -151,6 +163,7 @@ extern "C" {
     void    __cdecl SSL_CTX_set_tmp_dh_callback(void* ctx, void* cb);                      // 0x0117c420
     int     __cdecl SSL_CTX_set_purpose(void* ctx, int purpose);                           // 0x0117bb30
     long    __cdecl SSL_CTX_ctrl(void* ctx, int cmd, long larg, void* parg);               // 0x0117b500
+    // @ 0x011831f0  SSL_library_init (byte-exact only in its OpenSSL slice; declared here)
     int     __cdecl SSL_library_init();                                                    // 0x011831f0
     void    __cdecl RAND_seed(void* buf, int n);                                           // 0x01178530
     void    __cdecl SSL_load_error_strings();                                              // 0x011831e0
@@ -840,6 +853,229 @@ bool EA::SSL::SSLManager::Init()
     return true;
 }
 
+// OpenSSL EVP/BIO routines from slice s01176210, in src/game form.
+struct evp_cipher_st {
+    int nid;                                                                     // 0x00
+    int block_size;                                                              // 0x04
+    int key_len;                                                                 // 0x08
+    int iv_len;                                                                  // 0x0c
+    unsigned long flags;                                                         // 0x10
+    int (*init)(evp_cipher_ctx_st*, const unsigned char*, const unsigned char*, int); // 0x14
+    int (*do_cipher)(evp_cipher_ctx_st*, unsigned char*, const unsigned char*, unsigned int); // 0x18
+    int (*cleanup)(evp_cipher_ctx_st*);                                          // 0x1c
+    int ctx_size;                                                                // 0x20
+    void* set_asn1_parameters;                                                   // 0x24
+    void* get_asn1_parameters;                                                   // 0x28
+    int (*ctrl)(evp_cipher_ctx_st*, int, int, void*);                            // 0x2c
+    void* app_data;                                                              // 0x30
+};
+
+extern "C" {
+    int EVP_CIPHER_CTX_cleanup(evp_cipher_ctx_st* ctx);
+    unsigned long EVP_CIPHER_CTX_flags(void* ctx);
+    int EVP_CIPHER_CTX_iv_length(void* ctx);
+    int ENGINE_init(void* e);
+    void* ENGINE_get_cipher_engine(int nid);
+    evp_cipher_st* ENGINE_get_cipher(void* e, int nid);
+    void FUN_00c2e4e0();
+    void FUN_011a8c30();
+    void FUN_011a8ae0();
+    void FUN_01184260(...);
+    void FUN_011842c0(...);
+    int FUN_011815d0(...);
+    int FUN_011835c0(...);
+    int FUN_011773d0(...);
+    unsigned char g_014dd6b8[];
+    unsigned char g_0117cf90[];
+    unsigned char g_01194f80[];
+    unsigned char g_014dfee0[];
+    void FUN_0117ddb0(...);
+    void FUN_01194300(...);
+    void FUN_0117e030(...);
+    void FUN_01181d00(...);
+    void FUN_01193d30(...);
+    void FUN_011954f0(...);
+    void FUN_01194b70(...);
+    int FUN_0117dde0_dummy_unused();
+}
+
+// @ 0x01176770
+int __cdecl EVP_EncryptFinal_ex(evp_cipher_ctx_st* ctx, unsigned char* out, int* outl)
+{
+    unsigned int b, bl, i;
+    int n, ret;
+
+    b = (unsigned int)ctx->cipher->block_size;
+    if (b > sizeof(ctx->buf))
+        OpenSSLDie(".\\crypto\\evp\\evp_enc.c", 0x15c, "b <= sizeof ctx->buf");
+    if (b == 1) {
+        *outl = 0;
+        return 1;
+    }
+    bl = (unsigned int)ctx->buf_len;
+    if (ctx->flags & 0x100) {
+        if (bl) {
+            ERR_put_error(6, 0x7f, 0x8a, 0, 0);
+            return 0;
+        }
+        *outl = 0;
+        return 1;
+    }
+    n = (int)(b - bl);
+    for (i = bl; i < b; i++)
+        ctx->buf[i] = (unsigned char)n;
+    ret = ctx->cipher->do_cipher(ctx, out, ctx->buf, b);
+    if (ret)
+        *outl = (int)b;
+    return ret;
+}
+
+// @ 0x01176910
+int __cdecl EVP_DecryptFinal_ex(evp_cipher_ctx_st* ctx, unsigned char* out, int* outl)
+{
+    int i, n;
+    unsigned int b;
+
+    *outl = 0;
+    b = (unsigned int)ctx->cipher->block_size;
+    if (ctx->flags & 0x100) {
+        if (ctx->buf_len) {
+            ERR_put_error(6, 0x65, 0x8a, 0, 0);
+            return 0;
+        }
+        *outl = 0;
+        return 1;
+    }
+    if (b > 1) {
+        if (ctx->buf_len || !ctx->final_used) {
+            ERR_put_error(6, 0x65, 0x6d, 0, 0);
+            return 0;
+        }
+        if (b > sizeof(ctx->final))
+            OpenSSLDie(".\\crypto\\evp\\evp_enc.c", 0x1c9, "b <= sizeof ctx->final");
+        n = ctx->final[b - 1];
+        if (n == 0 || n > (int)b) {
+            ERR_put_error(6, 0x65, 0x64, 0, 0);
+            return 0;
+        }
+        for (i = 0; i < n; i++) {
+            if (ctx->final[--b] != n) {
+                ERR_put_error(6, 0x65, 0x64, 0, 0);
+                return 0;
+            }
+        }
+        n = ctx->cipher->block_size - n;
+        for (i = 0; i < n; i++)
+            out[i] = ctx->final[i];
+        *outl = n;
+        return 1;
+    }
+    *outl = 0;
+    return 1;
+}
+
+int __cdecl EVP_CIPHER_CTX_ctrl(evp_cipher_ctx_st* ctx, int type, int arg, void* ptr);   // 0x01176a90: open-source library code, built from its published source
+
+// @ 0x01176b00
+int __cdecl EVP_CipherInit_ex(evp_cipher_ctx_st* ctx, evp_cipher_st* cipher, void* impl,
+                              const unsigned char* key, const unsigned char* iv, int enc)
+{
+    if (enc == -1)
+        enc = ctx->encrypt;
+    else {
+        if (enc)
+            enc = 1;
+        ctx->encrypt = enc;
+    }
+    if (ctx->engine == 0 || ctx->cipher == 0 ||
+        (cipher != 0 && cipher->nid != ctx->cipher->nid)) {
+        if (cipher == 0) {
+            if (ctx->cipher == 0) {
+                ERR_put_error(6, 0x7b, 0x83, 0, 0);
+                return 0;
+            }
+        } else {
+            EVP_CIPHER_CTX_cleanup(ctx);
+            ctx->encrypt = enc;
+            if (impl != 0) {
+                if (!ENGINE_init(impl)) {
+                    ERR_put_error(6, 0x7b, 0x86, 0, 0);
+                    return 0;
+                }
+            } else
+                impl = ENGINE_get_cipher_engine(cipher->nid);
+            if (impl != 0) {
+                cipher = ENGINE_get_cipher(impl, cipher->nid);
+                if (cipher == 0) {
+                    ERR_put_error(6, 0x7b, 0x86, 0, 0);
+                    return 0;
+                }
+                ctx->engine = (engine_st*)impl;
+            } else
+                ctx->engine = 0;
+            ctx->cipher = cipher;
+            if (cipher->ctx_size) {
+                ctx->cipher_data = CRYPTO_malloc(cipher->ctx_size, ".\\crypto\\evp\\evp_enc.c", 0xa1);
+                if (ctx->cipher_data == 0) {
+                    ERR_put_error(6, 0x7b, 0x41, 0, 0);
+                    return 0;
+                }
+            } else
+                ctx->cipher_data = 0;
+            ctx->key_len = cipher->key_len;
+            ctx->flags = 0;
+            if (cipher->flags & 0x40) {
+                if (!EVP_CIPHER_CTX_ctrl(ctx, 1, 0, 0)) {
+                    ERR_put_error(6, 0x7b, 0x86, 0, 0);
+                    return 0;
+                }
+            }
+        }
+    }
+    {
+        int bs = ctx->cipher->block_size;
+        if (bs != 1 && bs != 8 && bs != 0x10)
+            OpenSSLDie(".\\crypto\\evp\\evp_enc.c", 0xc2,
+                       "ctx->cipher->block_size == 1 || ctx->cipher->block_size == 8 || "
+                       "ctx->cipher->block_size == 16");
+    }
+    if (!(EVP_CIPHER_CTX_flags(ctx) & 0x10)) {
+        switch (EVP_CIPHER_CTX_flags(ctx) & 7) {
+        case 0:
+        case 1:
+            break;
+        case 3:
+        case 4:
+            ctx->num = 0;
+            /* fall through */
+        case 2:
+            if (EVP_CIPHER_CTX_iv_length(ctx) > (int)sizeof(ctx->iv))
+                OpenSSLDie(".\\crypto\\evp\\evp_enc.c", 0xd3,
+                           "EVP_CIPHER_CTX_iv_length(ctx) <= (int)sizeof(ctx->iv)");
+            if (iv != 0)
+                memcpy(ctx->oiv, iv, EVP_CIPHER_CTX_iv_length(ctx));
+            memcpy(ctx->iv, ctx->oiv, EVP_CIPHER_CTX_iv_length(ctx));
+            break;
+        default:
+            return 0;
+        }
+    }
+    if (key != 0 || (ctx->cipher->flags & 0x20)) {
+        if (!ctx->cipher->init(ctx, key, iv, enc)) {
+            ERR_put_error(6, 0x7b, 0x86, 0, 0);
+            return 0;
+        }
+    }
+    ctx->buf_len = 0;
+    ctx->final_used = 0;
+    ctx->block_mask = ctx->cipher->block_size - 1;
+    return 1;
+}
+
+
+
+extern "C" int __cdecl FUN_01176f10(int a4);   // 0x01176f10: open-source library code, built from its published source
+
 // @ 0x01177260
 long __cdecl BIO_ctrl(bio_st* b, int cmd, long larg, void* parg)
 {
@@ -991,6 +1227,76 @@ ssl_st* SSL_new(ssl_ctx_st* ctx)
     ERR_put_error(0x14, 0xba, 0x41, 0, 0);
     return 0;
 }
+
+// OpenSSL/X509 and lifted routines from the later slices, in src/game form.
+extern "C" {
+    void CRYPTO_lock(int mode, int type, const char* file, int line);
+    int FUN_011a9db0(int a, int b);
+    void* lh_retrieve(void* lh, void* data);
+    int X509v3_get_ext_count(void* sk);
+    void FUN_01181540(...);
+    int FUN_0117db90(...);
+    void FUN_0117dd00(...);
+    void FUN_0119f100(...);
+    int FUN_011b5540(...);
+    void FUN_011b7c70(...);
+    unsigned char g_015cd79c[];
+    unsigned char g_015cd7a0[];
+    unsigned char g_015cd7a8[];
+    unsigned char g_016f1c70[];
+    unsigned char g_016f1c84[];
+    unsigned char g_014e6c38[];
+    unsigned char g_016f2124[];
+    int g_stdExts_15c6980[];
+    void* g_extHash_16f199c;
+}
+static const char kEngInitFile[] = ".\\crypto\\engine\\eng_init.c";
+
+
+
+
+// @ 0x0117f7f0
+struct ExtKey_s0117f7f0 {
+    int type;
+    void* data;
+    int buf[2];
+    int nid;
+    int tail[3];
+};
+int __cdecl Ext_get_nid_a_117f7f0(unsigned int nid)
+{
+    if (nid <= 0x30b) {
+        if (nid == 0 || g_stdExts_15c6980[nid * 6 + 2] != 0)
+            return g_stdExts_15c6980[nid * 6];
+    } else {
+        if (g_extHash_16f199c == 0)
+            return 0;
+        ExtKey_s0117f7f0 key;
+        key.nid = (int)nid;
+        key.type = 3;
+        key.data = (void*)key.buf;
+        int* r = (int*)lh_retrieve(g_extHash_16f199c, &key);
+        if (r != 0)
+            return *(int*)r[1];
+    }
+    ERR_put_error(8, 0x68, 0x65, 0, 0);
+    return 0;
+}
+
+
+extern uint32_t gValue_11812c0;   // 0x016f1c60
+extern uint32_t gValue_11812d0;   // 0x016f1c64
+extern uint32_t gValue_11812e0;   // 0x016f1c50
+extern uint32_t gValue_11812f0;   // 0x016f1c58
+
+
+
+
+
+
+extern "C" __declspec(noinline) int __cdecl FUN_01183410(int a4, int a8, int a12);   // 0x01183410: open-source library code, built from its published source
+
+
 
 // globals this file uses, with the values the game starts with
 extern "C" { char g_szEmpty[4]; }  // 0x013ec47c

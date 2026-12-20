@@ -349,6 +349,7 @@ struct ModelPtrVec {
     void* mExtra;                                                           // +0x10
 
     __declspec(noalias) void DoInsertValue(RetailMWModel** pos, RetailMWModel** val); // 0x00423c40
+    int DoDestroyValues(unsigned int begin, unsigned int end);                       // 0x005f3680
 };
 
 
@@ -674,17 +675,27 @@ void __stdcall ShiftWindowLayers(void* win, int targetLayer, uint8_t flag)
     if (apply.mDelta != 0) VisitWindowTreeDepthFirst(win, sApplyLayerShift, &apply);
 }
 
-// 0x0080dd50: not byte-exact; the byte-exact version is the lifted one in match/slices/s0080dd50/s0080dd50.cpp
+// @ 0x0080dd50
 int LayeredObject::GetLayerId()
 {
-    if (!mpWindow) return 0;
-    Canvas_0067cad0();
-    LayerBoundsQuery local;
-    local.mFlag = 0;
-    local.mLo = 10000;
-    local.mHi = -10000;
-    VisitWindowTreeDepthFirst(mpWindow, FUN_0080d6d0, &local);
-    return local.mLo;
+    int t1002;
+    int t1006;
+    int v_l12[3];
+    int t1010;
+    int t1012;
+    t1002 = (int)mpWindow;
+    if (t1002 != 0) {
+        Canvas_0067cad0();
+        t1006 = (int)&v_l12;
+        v_l12[1] = 10000;
+        v_l12[2] = -10000;
+        *(unsigned char*)&v_l12[0] = 0;
+        VisitWindowTreeDepthFirst((void*)t1002, FUN_0080d6d0, (void*)t1006);
+        t1010 = v_l12[1];
+        return t1010;
+    }
+    t1012 = 0;
+    return t1012;
 }
 
 // @ 0x0080dda0
@@ -1061,33 +1072,96 @@ void LayerEntryVecBase::Destroy()
     if (begin && begin != mpInline) operator delete[](begin);
 }
 
-// 0x0080ead0: not byte-exact; the byte-exact version is the lifted one in match/slices/s0080ead0/s0080ead0.cpp
+// @ 0x0080ead0
 void LayeredObject::dtor()
 {
-    mVtbl = sVtblLayeredObject;
-    while (mModels.mpBegin != mModels.mpEnd) RemoveModel(*mModels.mpBegin);
-    ViewerShutdown(mpViewer);
-    if (mpViewer) {
-        ViewerDtor(mpViewer);
-        operator delete[](mpViewer);
+    int t1002;
+    int t1004;
+    int t1005;
+    int t1006;
+    int t1007;
+    int t1008;
+    int t1012;
+    int t1013;
+    int t1019;
+    int t1020;
+    int t1021;
+    int t1028;
+    int t1030;
+    int t1035;
+    int t1041;
+    int t1047;
+    int t1053;
+    int t1054;
+    int t1055;
+    int t1059;
+    int t1062;
+    int t1067;
+    t1002 = (int)this;
+    t1004 = t1002 + 20;
+    int& t1004_r = t1004;
+    *(int*)t1002 = (int)sVtblLayeredObject;
+    t1005 = *(int*)t1004_r;
+    if (t1005 != *(int*)(t1004_r + 4)) {
+        do {
+            t1006 = *(int*)t1004_r;
+            t1007 = *(int*)t1006;
+            t1008 = t1002;
+            RemoveModel((RetailMWModel*)t1007);
+            t1012 = *(int*)t1004_r;
+        } while (t1012 != *(int*)(t1004_r + 4));
     }
-    mpViewer = 0;
-    if (mpWindow) {
-        if (mbAttached) mpWindow->Detach(mpWinProc);
-        ILayerWindow* w = mpWindow;
-        if (w) { mpWindow = 0; w->Release(); }
-        mbAttached = 0;
+    t1013 = *(int*)(t1002 + 8);
+    ViewerShutdown((cViewer*)t1013);
+    t1019 = *(int*)(t1002 + 8);
+    t1020 = 0;
+    if (t1019 != t1020) {
+        t1021 = t1019;
+        ViewerDtor((cViewer*)t1021);
+        operator delete[]((void*)t1019);
     }
-    if (mpWinProc) {
-        ObjectWinProc* wp = mpWinProc;
-        mpWinProc = 0;
-        wp->Release();
+    t1028 = *(int*)(t1002 + 12);
+    *(int*)(t1002 + 8) = t1020;
+    if (t1028 != t1020) {
+        if (*(unsigned char*)(t1002 + 116) != (unsigned char)t1020) {
+            t1030 = *(int*)(t1002 + 16);
+            ((ILayerWindow*)t1028)->Detach((IRefObject*)t1030);
+        }
+        t1035 = *(int*)(t1002 + 12);
+        if (t1035 != t1020) {
+            *(int*)(t1002 + 12) = t1020;
+            ((IRefObject*)t1035)->Release();
+        }
+        *(unsigned char*)(t1002 + 116) = (unsigned char)t1020;
     }
-    if (mpExtra28) mpExtra28->Release();
-    if (mModels.mpBegin) operator delete[](mModels.mpBegin);
-    if (mpWinProc) mpWinProc->Release();
-    if (mpWindow) mpWindow->Release();
-    mVtbl = sVtblRefCountVTemplate;
+    t1041 = *(int*)(t1002 + 16);
+    if (t1041 != t1020) {
+        *(int*)(t1002 + 16) = t1020;
+        ((IRefObject*)t1041)->Release();
+    }
+    t1047 = *(int*)(t1002 + 40);
+    if (t1047 != t1020) {
+        ((IRefObject*)t1047)->Release();
+    }
+    t1053 = *(int*)(t1004_r + 4);
+    t1054 = *(int*)t1004_r;
+    t1055 = t1004_r;
+    ((ModelPtrVec*)t1055)->DoDestroyValues((unsigned int)t1054, (unsigned int)t1053);
+    t1059 = *(int*)t1004_r;
+    if (t1059 != t1020) {
+        if (*(int*)(t1059 - 4) != t1020) {
+            operator delete[]((void*)t1059);
+        }
+    }
+    t1062 = *(int*)(t1002 + 16);
+    if (t1062 != t1020) {
+        ((IRefObject*)t1062)->Release();
+    }
+    t1067 = *(int*)(t1002 + 12);
+    if (t1067 != t1020) {
+        ((IRefObject*)t1067)->Release();
+    }
+    *(int*)t1002 = (int)sVtblRefCountVTemplate;
 }
 
 // @ 0x0080ebc0

@@ -5,6 +5,7 @@
 // addresses retail relocates here, named so the build relocates them too
 extern "C" void FUN_010ebc80();
 extern "C" char g_13ef094[];   // vtable of hkReferencedObject
+extern "C" char g_014a48f8[];   // vtable of hkPredGskfAgent
 extern "C" char g_14a43a4[];
 extern "C" char g_14a43b4[];
 extern "C" char g_14a4654[];
@@ -5091,21 +5092,47 @@ void HK_CALL hkBoxBoxAgent_s010d_9470::registerAgent(hkCollisionDispatcher_s010d
 	dispatcher->registerCollisionAgent(funcs, 7, 7);
 }
 
-// 0x010d9ea0: not byte-exact; the byte-exact version is the lifted one in match/slices/s010d9ea0/s010d9ea0.cpp
-hkCollisionAgent_s010d_9470* HK_CALL hkPredGskfAgent_s010d_9470::createPredGskfAgent(const hkCdBody& bodyA, const hkCdBody& bodyB, const hkCollisionInput_s010d_9470& input, hkContactMgr_s010d_9470* mgr)
+// constructor helpers called by the agent factory below (their mangled names do not claim an address)
+struct hkPredGskfAgentCtor_s010d9ea0 { void FUN_010ec660(unsigned int, unsigned int, unsigned int); };  // 0x010ec660
+struct hkGskBaseAgentCtor_s010d9ea0 { int FUN_010ed2a0(unsigned int, unsigned int, unsigned int); };    // 0x010ed2a0
+
+// @ 0x010d9ea0
+extern "C" int __cdecl FUN_010d9ea0(int a4, int a8, int a12, int a16)
 {
-	if (mgr != 0)
-	{
-		hkPredGskfAgentCtor* agent = (hkPredGskfAgentCtor*)hkMemory_s_instance_s010d_9470->allocate(0x80, 0x1c);
-		((hkInt16*)agent)[2] = 0x80;
-		agent->init(bodyA, bodyB, mgr);
-		*(void**)agent = (void*)0x014a48f8;
-		return (hkCollisionAgent_s010d_9470*)agent;
-	}
-	hkGskBaseAgentCtor* agent = (hkGskBaseAgentCtor*)hkMemory_s_instance_s010d_9470->allocate(0x30, 0x1c);
-	((hkInt16*)agent)[2] = 0x30;
-	agent->init(bodyA, bodyB, 0);
-	return (hkCollisionAgent_s010d_9470*)agent;
+    int t1000;
+    int t1003;
+    int t1005;
+    int t1008;
+    int t1009;
+    int t1010;
+    int t1011;
+    int t1015;
+    int t1018;
+    int t1021;
+    int t1022;
+    int t1023;
+    int t1024;
+    t1000 = (int)hkMemory_s_instance_s010d_9470;
+    t1003 = (int)a16;
+    if (t1003 != (int)0) {
+        t1005 = (int)((hkMemoryAllocator*)t1000)->allocate(128, 28);
+        t1008 = (int)a8;
+        t1009 = (int)a4;
+        t1010 = (int)t1005;
+        t1011 = (int)t1010;
+        *(unsigned short*)((char*)t1010 + 4) = (unsigned short)128;
+        ((hkPredGskfAgentCtor_s010d9ea0*)t1011)->FUN_010ec660((unsigned int)t1009, (unsigned int)t1008, (unsigned int)t1003);
+        *(int*)((char*)t1010) = (int)g_014a48f8;
+        t1015 = (int)t1010;
+        return (int)t1015;
+    }
+    t1018 = (int)((hkMemoryAllocator*)t1000)->allocate(48, 28);
+    t1021 = (int)a8;
+    t1022 = (int)a4;
+    t1023 = (int)t1018;
+    *(unsigned short*)((char*)t1018 + 4) = (unsigned short)48;
+    t1024 = (int)((hkGskBaseAgentCtor_s010d9ea0*)t1023)->FUN_010ed2a0((unsigned int)t1022, (unsigned int)t1021, (unsigned int)0);
+    return (int)t1024;
 }
 
 // @ 0x010d9f10
@@ -5255,6 +5282,25 @@ void __cdecl hkHeightFieldAgentFns::staticGetClosestPoints(const hkCdBody_s010d_
             TlsSetValue(g_hkMonitorStreamCurrentTls, c_ + 1);
         }
     }
+}
+
+extern "C" int __cdecl FUN_010dbd30(...);   // 0x010dbd30 (hkHeightFieldAgent_staticLinearCast)
+
+// @ 0x010dc150
+extern "C" void __stdcall FUN_010dc150(int a4, int a8, int a12, int a16, int a20)
+{
+    int t1000;
+    int t1001;
+    int t1002;
+    int t1003;
+    int t1004;
+    t1000 = (int)((int)(a20));
+    t1001 = (int)((int)(a16));
+    t1002 = (int)((int)(a12));
+    t1003 = (int)((int)(a8));
+    t1004 = (int)((int)(a4));
+    FUN_010dbd30((unsigned int)(t1004), (unsigned int)(t1003), (unsigned int)(t1002), (unsigned int)(t1001), (unsigned int)(t1000));
+    return;
 }
 
 // @ 0x010dc300
@@ -5543,6 +5589,107 @@ void hkConvexListAgent::cleanup()
         hkAgent1nMachine_Destroy(&m_manifold, m_dispatcher, m_contactMgr);
     }
     hkReferencedObject_deletingDtor(1);      // delete this: virtual deleting destructor, flag 1 (vtable slot 0)
+}
+
+// @ 0x010dd1d0
+extern "C" int __fastcall FUN_010dd1d0(char* self, int edx_unused, int a4)
+{
+    int t1001;
+    int t1002;
+    int t1003;
+    int t1004;
+    int t1005;
+    int t1006;
+    int t1007;
+    int t1008;
+    int t1009;
+    int t1010;
+    int t1011;
+    int t1012;
+    int t1013;
+    int t1015;
+    int t1018;
+    t1001 = (int)((int)(self));
+    t1002 = (int)((int)(a4));
+    t1003 = (int)(*(int*)((char*)(t1002)));
+    *(int*)((char*)(t1001)) = (int)(t1003);
+    t1004 = (int)(*(int*)((char*)(t1002) + 12340));
+    *(int*)((char*)(t1001) + 4144) = (int)(t1004);
+    t1005 = (int)(*(int*)((char*)(t1002) + 16));
+    *(int*)((char*)(t1001) + 4112) = (int)(t1005);
+    t1006 = (int)(*(int*)((char*)(t1002) + 20));
+    *(int*)((char*)(t1001) + 4116) = (int)(t1006);
+    t1007 = (int)(*(int*)((char*)(t1002) + 24));
+    *(int*)((char*)(t1001) + 4120) = (int)(t1007);
+    t1008 = (int)(*(int*)((char*)(t1002) + 28));
+    *(int*)((char*)(t1001) + 4124) = (int)(t1008);
+    t1009 = (int)(*(int*)((char*)(t1002) + 32));
+    *(int*)((char*)(t1001) + 4128) = (int)(t1009);
+    t1010 = (int)(*(int*)((char*)(t1002) + 36));
+    *(int*)((char*)(t1001) + 4132) = (int)(t1010);
+    t1011 = (int)(*(int*)((char*)(t1002) + 40));
+    *(int*)((char*)(t1001) + 4136) = (int)(t1011);
+    t1012 = (int)(*(int*)((char*)(t1002) + 44));
+    *(int*)((char*)(t1001) + 4140) = (int)(t1012);
+    t1013 = (int)(*(int*)((char*)(t1002) + 12336));
+    *(int*)((char*)(t1001) + 4148) = (int)(t1013);
+    t1015 = (int)(*(int*)((char*)(t1002) + 12352));
+    if (t1015 != (int)0) {
+        t1018 = (int)(t1001 + (int)4);
+        memcpy((void*)(t1018), (const void*)(t1015), (unsigned int)((int)4104));
+    }
+    return (int)(t1001);
+}
+
+// @ 0x010dd260
+extern "C" int __fastcall FUN_010dd260(char* self, int edx_unused, int a4)
+{
+    int t1001;
+    int t1002;
+    int t1003;
+    int t1004;
+    int t1005;
+    int t1006;
+    int t1007;
+    int t1008;
+    int t1009;
+    int t1010;
+    int t1011;
+    int t1012;
+    int t1013;
+    int t1015;
+    int t1018;
+    t1001 = (int)((int)(self));
+    t1002 = (int)(*(int*)((char*)(t1001)));
+    t1003 = (int)((int)(a4));
+    int& t1003_r = t1003;
+    *(int*)((char*)(t1003_r)) = (int)(t1002);
+    t1004 = (int)(*(int*)((char*)(t1001) + 4144));
+    *(int*)((char*)(t1003_r) + 12340) = (int)(t1004);
+    t1005 = (int)(*(int*)((char*)(t1001) + 4112));
+    *(int*)((char*)(t1003_r) + 16) = (int)(t1005);
+    t1006 = (int)(*(int*)((char*)(t1001) + 4116));
+    *(int*)((char*)(t1003_r) + 20) = (int)(t1006);
+    t1007 = (int)(*(int*)((char*)(t1001) + 4120));
+    *(int*)((char*)(t1003_r) + 24) = (int)(t1007);
+    t1008 = (int)(*(int*)((char*)(t1001) + 4124));
+    *(int*)((char*)(t1003_r) + 28) = (int)(t1008);
+    t1009 = (int)(*(int*)((char*)(t1001) + 4128));
+    *(int*)((char*)(t1003_r) + 32) = (int)(t1009);
+    t1010 = (int)(*(int*)((char*)(t1001) + 4132));
+    *(int*)((char*)(t1003_r) + 36) = (int)(t1010);
+    t1011 = (int)(*(int*)((char*)(t1001) + 4136));
+    *(int*)((char*)(t1003_r) + 40) = (int)(t1011);
+    t1012 = (int)(*(int*)((char*)(t1001) + 4140));
+    *(int*)((char*)(t1003_r) + 44) = (int)(t1012);
+    t1013 = (int)(*(int*)((char*)(t1001) + 4148));
+    t1015 = (int)(*(int*)((char*)(t1003_r) + 12352));
+    *(int*)((char*)(t1003_r) + 12336) = (int)(t1013);
+    if (t1015 != (int)0) {
+        t1018 = (int)(t1001 + (int)4);
+        memcpy((void*)(t1015), (const void*)(t1018), (unsigned int)((int)4104));
+    }
+    return (int)(t1001);
 }
 
 // @ 0x010dd300

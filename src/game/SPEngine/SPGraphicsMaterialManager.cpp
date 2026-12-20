@@ -2905,28 +2905,36 @@ uint8_t MaterialManagerCore::ReadMaterials1184(void* stream)
     return ok;
 }
 
-// 0x00712320: not byte-exact; the byte-exact version is the lifted one in match/slices/s00712320/s00712320.cpp
+// @ 0x00712320
 void __stdcall DoFreeNodes24(FreeNode24** pArray, uint32_t n)
 {
-    uint32_t result;
-    __asm { mov result, eax }          // the empty-range path returns the caller's eax unchanged
-    if (n != 0) {
-        for (uint32_t i = 0; i < n; ++i) {
-            FreeNode24* node = pArray[i];
-            while (node) {
-                FreeNode24* next = node->mpNext;
-                VecBase* vec = (VecBase*)((char*)node + 0x24);
-                vec->DestroyRange((void**)node->mpBegin, (void**)node->mpEnd);
-                if (node->mpBegin != 0 && node->mpBegin != node->mpCapacity)
-                    operator delete[](node->mpBegin);
-                operator delete[](node);
-                node = next;
+    int i = 0;
+    if ((unsigned int)n > 0) {
+        do {
+            int base = (int)pArray;
+            int node = *(int*)((char*)base + i * 4);
+            if (node != 0) {
+                do {
+                    int cur = node;
+                    int end = *(int*)((char*)cur + 40);
+                    int begin = *(int*)((char*)cur + 36);
+                    node = *(int*)((char*)node + 76);
+                    int vec = cur + 36;
+                    ((VecBase*)vec)->DestroyRange((void**)begin, (void**)end);
+                    int stored = *(int*)vec;
+                    if (stored != 0) {
+                        if (stored != *(int*)((char*)vec + 16)) {
+                            operator delete[]((void*)stored);
+                        }
+                    }
+                    operator delete[]((void*)cur);
+                } while (node != 0);
             }
-            pArray[i] = 0;
-        }
-        result = (uint32_t)pArray;     // the original's final store leaves pArray in eax
+            int base2 = (int)pArray;
+            *(int*)((char*)base2 + i * 4) = 0;
+            i = i + 1;
+        } while ((unsigned int)i < (unsigned int)n);
     }
-    __asm { mov eax, result }
 }
 
 // @ 0x007123a0
@@ -3077,24 +3085,50 @@ TailVec::TailVec(const TailVec& src) : TailVecBase(mBuffer)
     DoAssign(src.mpBegin, src.mpEnd, tag);
 }
 
-// 0x007127d0: not byte-exact; the byte-exact version is the lifted one in match/slices/s007127d0/s007127d0.cpp
+// 0x00712760: TailVec::TailVec(const TailVec&); called directly to avoid the placement-new EH cleanup.
+struct TailVecCtor_s007127d0 { void FUN_00712760(unsigned int); };  // 0x00712760
+
+// @ 0x007127d0
 State27D0* State27D0::CopyFrom(const State27D0& src)
 {
-    for (int i = 0; i < 9; ++i)
-        m0[i] = src.m0[i];
-    ::new (&mVec) TailVec(src.mVec);
+    int self = (int)this;
+    int s = (int)&src;
+    int v;
+    v = *(int*)s;           *(int*)self = v;
+    v = *(int*)(s + 4);     *(int*)(self + 4) = v;
+    v = *(int*)(s + 8);     *(int*)(self + 8) = v;
+    v = *(int*)(s + 12);    *(int*)(self + 12) = v;
+    v = *(int*)(s + 16);    *(int*)(self + 16) = v;
+    v = *(int*)(s + 20);    *(int*)(self + 20) = v;
+    v = *(int*)(s + 24);    *(int*)(self + 24) = v;
+    v = *(int*)(s + 28);    *(int*)(self + 28) = v;
+    v = *(int*)(s + 32);    *(int*)(self + 32) = v;
+    int srcVec = s + 36;
+    int dstVec = self + 36;
+    ((TailVecCtor_s007127d0*)dstVec)->FUN_00712760((unsigned int)srcVec);
     return this;
 }
 
-// 0x00712850: not byte-exact; the byte-exact version is the lifted one in match/slices/s00712850/s00712850.cpp
+// @ 0x00712850
 State2850* State2850::CopyFrom2(const State2850& a, const State2850& b)
 {
-    m0[0] = a.m0[0];
-    for (int i = 1; i < 9; ++i)
-        m0[i] = b.m0[i - 1];
-    // the original hands the ctor the address of b.m0[8] (one word before b.mVec)
-    const TailVec* srcVec = (const TailVec*)&b.m0[8];
-    ::new (&mVec) TailVec(*srcVec);
+    int self = (int)this;
+    int s1 = (int)&a;
+    int s2 = (int)&b;
+    int v;
+    v = *(int*)s1;          *(int*)self = v;
+    v = *(int*)s2;          *(int*)(self + 4) = v;
+    v = *(int*)(s2 + 4);    *(int*)(self + 8) = v;
+    v = *(int*)(s2 + 8);    *(int*)(self + 12) = v;
+    v = *(int*)(s2 + 12);   *(int*)(self + 16) = v;
+    v = *(int*)(s2 + 16);   *(int*)(self + 20) = v;
+    v = *(int*)(s2 + 20);   *(int*)(self + 24) = v;
+    v = *(int*)(s2 + 24);   *(int*)(self + 28) = v;
+    v = *(int*)(s2 + 28);   *(int*)(self + 32) = v;
+    // the constructor receives the address of b.m0[8], one word before b.mVec
+    int srcVec = s2 + 32;
+    int dstVec = self + 36;
+    ((TailVecCtor_s007127d0*)dstVec)->FUN_00712760((unsigned int)srcVec);
     return this;
 }
 

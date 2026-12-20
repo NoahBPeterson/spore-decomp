@@ -1,1 +1,14 @@
 # va  diff-bytes  reason
+00641cd0  148  schedule: FUN_00641cd0: complete; only the manager pointer differs: retail copies GetManager()'s eax into edi after the arg test (0x641d0d) and into esi in the else arm (0x641d82), while cl hoists one copy before the test and keeps a single web; forcing reg this ebp (retail's ebp) leaves 313 vs 315 bytes with exactly that copy and its use-site register left, and c2force cannot split a web (partial covers unsupported)
+00641e40  121  schedule: FUN_00641e40: complete; same hoisted manager copy (retail: mov edi,eax at 0x641e8f after the test, and a second GetManager() in each fallback into edi/esi) plus a block order where retail keeps each arm's fallback directly after its arm and cl places both fallback blocks after both arms; registers this/key/mgr already match retail (esi/ebp/edi)
+00642230  584  schedule: FUN_00642230 (card data setup from a resource): complete. Fixed: the info-manager lookup passes the vector element to the lookup member (it was passed to the getter), ReserveVec belongs to the fixed vector, the color compare returns bool, the copy uses memcpy, the gColor globals are named by address. Register allocation and block order still differ.
+00643500  183 regalloc: HubB::OnMessage(0x4249453) erase by key: complete; retail keeps *this* in esi and the key triple in ecx/ebp/edx (key.a in ebp, compared against the list) while cl keeps *this* in edi/esi and the key on the stack and reloads m[]; the list loop also comes out with an extra jmp (retail `mov edi,edi` padding) and byte count 212 vs 211
+006435e0  282 Hub::Remove(Key3): complete; this kept in ebp + shorter spill sequence in original
+00643740  0  other: proved equivalent in match/slices/s00642530/s00642530.cpp, not byte-exact; moved from that slice
+00643840  158 Hub ctor: complete; original keeps redundant node-init stores (left/parent/color) that mine dead-store eliminates [equiv REFUTED 2026-11-13 (angr, exact call pairing): the source computes something else, fix the logic before codegen levers; differs in event sequence ['call', 'ret'] vs ['ret']]
+00643b50  0  other: proved equivalent in match/slices/s00643b50/s00643b50.cpp, not byte-exact; moved from that slice
+00643e70  210 Hub::AddResource: complete; original keeps obj param in esi (address-taken for Assign2) and inlines the slot assignment
+00644040  576 Hub::Update(vector<Key3>*): complete; large EASTL list/vector inline code, scheduling and register choice differ
+006442e0  421 Hub::Want(Key3*): complete; same list/vector erase inlines, regalloc differs
+006445c0  425 Hub::Load2(vector<Key3>*): complete; temp vector building and loop regalloc differ
+00644b10  0  other: moved from match/slices/s00643b50/s00643b50.cpp

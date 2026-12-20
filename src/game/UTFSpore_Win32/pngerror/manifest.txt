@@ -1,1 +1,5 @@
 # source  symbol  va  flags
+../src/game/UTFSpore_Win32/pngerror.cpp  _png_error  0086b250  /O2 /arch:SSE /MD /Gy /TC /GS- /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/pngerror.cpp  _png_warning  0086b300  /O2 /arch:SSE /MD /Gy /TC /GS- /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/pngerror.cpp  ?png_chunk_error@@YAXPAUpng_struct_def@@PBD@Z  0086b360  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/pngerror.cpp  ?png_chunk_warning@@YAXPAUpng_struct_def@@PBD@Z  0086b3b0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

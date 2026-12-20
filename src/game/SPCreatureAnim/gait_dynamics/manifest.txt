@@ -47,3 +47,8 @@
 ../src/game/SPCreatureAnim/gait_dynamics.cpp  ?ComputeFootBounds@HostBC@nSPCreatureAnim@@QAEXPAM00000@Z  009cfdc0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/gait_dynamics.cpp  ?SortElems@@YAXPAUTElem@nSPCreatureAnim@@0UCmpObj@2@@Z  009d7b20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/gait_dynamics.cpp  ?RenormStyleWeights@@YAXPAMH@Z  009ce560  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/gait_dynamics.cpp  @FUN_009ce5e0@8  009ce5e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/gait_dynamics.cpp  ?FUN_009d6ae0@@YAXPAUSA@@0ULessFac@@@Z  009d6ae0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPCreatureAnim/gait_dynamics.cpp  ?FUN_009d6d30@@YAPAUSA@@PAU1@0U1@ULessFac@@@Z  009d6d30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPCreatureAnim/gait_dynamics.cpp  ?FUN_009d6e00@@YAXPAUSA@@00ULessFac@@@Z  009d6e00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPCreatureAnim/gait_dynamics.cpp  ?QuickSortImpl@port_009d7480@@YAXPAUElement@1@0HUCompare@1@@Z  009d7480  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

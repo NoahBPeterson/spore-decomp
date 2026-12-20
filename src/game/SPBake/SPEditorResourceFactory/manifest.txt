@@ -1,4 +1,7 @@
 # source  symbol  va  flags
+../src/game/SPBake/SPEditorResourceFactory.cpp  ?FUN_004b0340@D_s004b0340@@QAEHHH@Z  004b0340  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
+../src/game/SPBake/SPEditorResourceFactory.cpp  _FUN_004bfc10  004bfc10  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
+../src/game/SPBake/SPEditorResourceFactory.cpp  _FUN_01244f50  01244f50  /Od /Ob1 /MD /Gy /TP /arch:SSE2 /Isrc/game/include
 ../src/game/SPBake/SPEditorResourceFactory.cpp  ?Resize1d8@VecBase@@QAEXI@Z  004afd00  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPBake/SPEditorResourceFactory.cpp  ?DoInsertValues@?$vector_s004b_11f0@UBig@eastl@@@eastl@@QAEXPAUBig@2@IABU32@@Z  004b11f0  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPEditorResourceFactory.cpp  ?Destroy@FactoryObject@@QAEPAU1@I@Z  004bc030  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include

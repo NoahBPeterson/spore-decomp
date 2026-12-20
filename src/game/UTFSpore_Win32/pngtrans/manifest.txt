@@ -1,0 +1,3 @@
+# source  symbol  va  flags
+../src/game/UTFSpore_Win32/pngtrans.cpp  _FUN_00876eb0  00876eb0  /O2 /MD /Gy /EHsc /TP
+../src/game/UTFSpore_Win32/pngtrans.cpp  _FUN_00876f70  00876f70  /O2 /MD /Gy /EHsc /TP

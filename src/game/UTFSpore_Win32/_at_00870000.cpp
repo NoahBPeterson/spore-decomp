@@ -164,6 +164,62 @@ void lib_zlib_compress_block(deflate_state* s, const ct_data* ltree, const ct_da
     send_bits(s, ltree[256].fc, ltree[256].dl);
 }
 
+// Codegen lever retained from the lifted form: force the pointer value into a
+// register before the byte store (matches retail's register allocation).
+template<class HsT> __forceinline HsT& hs_bind(HsT& x) { HsT& r = x; return r; }
+
+// @ 0x0087c290
+// A TU-local helper with a same-TU caller: cl 15 gives its argument a register
+// convention, which is what the retail bytes use.
+static void FUN_0087c290(int t1000)
+{
+    int t1001;
+    int t1003;
+    int t1004;
+    int t1005;
+    int t1006;
+    int t1007;
+    int t1008;
+    int t1009;
+    int t1011;
+    int t1012;
+    unsigned char t1013;
+    unsigned short t1014;
+    t1001 = (int)(*(int*)((char*)(t1000) + 5820));
+    if (t1001 == (int)16) {
+        t1003 = (int)(*(unsigned char*)((char*)(t1000) + 5816));
+        t1004 = (int)(*(int*)((char*)(t1000) + 20));
+        t1005 = (int)(*(int*)((char*)(t1000) + 8));
+        *(unsigned char*)((char*)(hs_bind(t1005)) + t1004) = (unsigned char)((unsigned char)(t1003));
+        *(int*)((char*)(t1000) + 20) += (int)1;
+        t1006 = (int)(*(unsigned char*)((char*)(t1000) + 5817));
+        t1007 = (int)(*(int*)((char*)(t1000) + 20));
+        t1008 = (int)(*(int*)((char*)(t1000) + 8));
+        *(unsigned char*)((char*)(t1007) + t1008) = (unsigned char)((unsigned char)(t1006));
+        *(int*)((char*)(t1000) + 20) += (int)1;
+        t1009 = (int)((int)0);
+        *(unsigned short*)((char*)(t1000) + 5816) = (unsigned short)((unsigned short)(t1009));
+        *(int*)((char*)(t1000) + 5820) = (int)(t1009);
+        return;
+    }
+    if (t1001 >= (int)8) {
+        t1011 = (int)(*(int*)((char*)(t1000) + 8));
+        t1012 = (int)(*(int*)((char*)(t1000) + 20));
+        t1013 = (unsigned char)(*(unsigned char*)((char*)(t1000) + 5816));
+        *(unsigned char*)((char*)(t1011) + t1012) = (unsigned char)(t1013);
+        t1014 = (unsigned short)(*(unsigned char*)((char*)(t1000) + 5817));
+        *(int*)((char*)(t1000) + 20) += (int)1;
+        *(int*)((char*)(t1000) + 5820) += (int)(-8);
+        *(unsigned short*)((char*)(t1000) + 5816) = (unsigned short)(t1014);
+    }
+    return;
+}
+
+extern "C" void __cdecl il2c_caller_0087c290(int t1000)
+{
+    FUN_0087c290(t1000);
+}
+
 // @ 0x0087c470
 void lib_zlib_gen_codes(ct_data* tree, int max_code, u16* bl_count)
 {
@@ -192,6 +248,11 @@ void lib_zlib_build_bl_tree(deflate_state* s)
     }
     s->opt_len += 3 * (max_blindex + 1) + 5 + 5 + 4;
 }
+
+// @ 0x0087ca50
+// OSS source (zlib 1.2.3 trees.c, _tr_flush_block) -- compiled as C from the
+// published file installed by tools/ci/setup_oss.sh; see
+// _at_00870000/zlib_trees.cpp and its manifest.txt row.
 
 // @ 0x0087cc80
 bool FUN_0087cc80(void* file, char* out, int n)

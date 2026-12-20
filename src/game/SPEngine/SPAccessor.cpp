@@ -579,9 +579,38 @@ struct cGameTimeManager_s00b318d0 : cGonzagoSubsystem_s00b318d0 {
     void   SetTimeFlowSetting(int idx);
 };
 
-// 0x00b322c0 (cGameTimeManager::SetTimeFlowRate) stays in
-// match/slices/s00b318d0/s00b318d0.cpp: every faithful form tried here builds a
-// 205-byte body against retail's 295, so it is not moved into this object.
+// cGameTimeManager::TogglePauseGate (defined here so it can inline into SetTimeFlowRate)
+bool cGameTimeManager_s00b318d0::TogglePauseGate(unsigned id)
+{
+    tPauseGate_s00b318d0* g = &mPauseGates[mPauseGateIndexMap[id]];
+    if (g->count == 0 || g->count == 1) {
+        g->count = (g->count == 0);
+        UpdatePauseState();
+    }
+    return g->count != 0;
+}
+
+// @ 0x00b322c0
+void cGameTimeManager_s00b318d0::SetTimeFlowRate(float rate)
+{
+    // Preserve the full cached-state read before extracting the saved pause flag.
+    unsigned pauseState = mCachedPauseState;
+    _ReadWriteBarrier();
+    bool wasPaused = (pauseState & 1) != 0;
+    if (wasPaused)
+        TogglePauseGate(0x04bf38a8);
+    // Reuse the elapsed-time slot for the rounded count, as in the frame update.
+    __declspec(align(8)) __int64 d = sBaseTimer.GetElapsedTimeFloat();
+    float f = (float)d * sBaseTimer.mfCoeff * mTimeFlowRate;
+    d = X87RoundToInt64(f);
+    mBaseTimeElapsed += d;
+    sBaseTimer.Restart();
+    mTimeFlowRate = rate;
+    AppSystemObj_s00b318d0* app = SP_AppSystem();
+    VFN(app, 0x38, void(__thiscall*)(void*, float))(app, rate);
+    if (wasPaused)
+        TogglePauseGate(0x04bf38a8);
+}
 #pragma pack(pop)
 
 // ---- support for 0x00fba2f0 (slice s00fb9420) ----

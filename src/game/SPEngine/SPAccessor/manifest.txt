@@ -31,3 +31,4 @@
 ../src/game/SPEngine/SPAccessor.cpp  ?TextureManager@SP@@YA_NHHHH@Z  00fba2f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPAccessor.cpp  ?FUN_00b32970@@YAXIH@Z  00b32970  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEngine/SPAccessor.cpp  ?FUN_00b32b20@@YAXXZ  00b32b20  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/SPAccessor.cpp  ?SetTimeFlowRate@cGameTimeManager_s00b318d0@@QAEXM@Z  00b322c0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include

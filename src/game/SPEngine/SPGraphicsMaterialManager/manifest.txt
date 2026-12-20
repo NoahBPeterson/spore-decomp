@@ -58,3 +58,6 @@
 ../src/game/SPEngine/SPGraphicsMaterialManager.cpp  ?GetMaterials@MaterialManagerLookup@@QAEXHPBIPAPAX@Z  00712cb0  /O2 /MD /Gy /TP /EHsc /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsMaterialManager.cpp  ?RebuildResources2@@YIXH@Z  0070e5e0  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsMaterialManager.cpp  ?Reset@ShaderState@@QAEXXZ  006e5bd0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPEngine/SPGraphicsMaterialManager.cpp  ?DoFreeNodes24@@YGXPAPAUFreeNode24@@I@Z  00712320  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPEngine/SPGraphicsMaterialManager.cpp  ?CopyFrom@State27D0@@QAEPAU1@ABU1@@Z  007127d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPEngine/SPGraphicsMaterialManager.cpp  ?CopyFrom2@State2850@@QAEPAU1@ABU1@0@Z  00712850  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include

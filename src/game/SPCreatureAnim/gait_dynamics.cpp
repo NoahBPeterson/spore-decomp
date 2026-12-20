@@ -1776,6 +1776,58 @@ void __cdecl RenormStyleWeights(float* e, int n)
         e[0] -= e[i];
 }
 
+// @ 0x009ce5e0
+extern "C" int __fastcall FUN_009ce5e0(char* self, int edx_unused)
+{
+    float t1001;
+    int t1003;
+    float t1004;
+    t1001 = (float)((float)0);
+    t1003 = (int)((int)(self));
+    *(float*)((char*)(t1003) + 8) = (float)(t1001);
+    *(float*)((char*)(t1003) + 4) = (float)(t1001);
+    *(float*)((char*)(t1003)) = (float)(t1001);
+    *(float*)((char*)(t1003) + 20) = (float)(t1001);
+    *(float*)((char*)(t1003) + 16) = (float)(t1001);
+    *(float*)((char*)(t1003) + 12) = (float)(t1001);
+    t1004 = (float)((float)(DAT_01485720));
+    *(float*)((char*)(t1003) + 32) = (float)(t1001);
+    *(float*)((char*)(t1003) + 28) = (float)(t1001);
+    *(float*)((char*)(t1003) + 24) = (float)(t1001);
+    *(float*)((char*)(t1003) + 44) = (float)(t1001);
+    *(float*)((char*)(t1003) + 40) = (float)(t1001);
+    *(float*)((char*)(t1003) + 36) = (float)(t1001);
+    *(float*)((char*)(t1003) + 48) = (float)(t1004);
+    *(float*)((char*)(t1003) + 60) = (float)(t1001);
+    *(float*)((char*)(t1003) + 56) = (float)(t1001);
+    *(float*)((char*)(t1003) + 52) = (float)(t1001);
+    *(float*)((char*)(t1003) + 64) = (float)(t1004);
+    *(float*)((char*)(t1003) + 116) = (float)(t1001);
+    *(float*)((char*)(t1003) + 112) = (float)(t1001);
+    *(float*)((char*)(t1003) + 132) = (float)(t1001);
+    *(float*)((char*)(t1003) + 128) = (float)(t1001);
+    *(float*)((char*)(t1003) + 124) = (float)(t1001);
+    *(float*)((char*)(t1003) + 144) = (float)(t1001);
+    *(float*)((char*)(t1003) + 140) = (float)(t1001);
+    *(float*)((char*)(t1003) + 136) = (float)(t1001);
+    *(float*)((char*)(t1003) + 148) = (float)(t1004);
+    *(float*)((char*)(t1003) + 164) = (float)(t1001);
+    *(float*)((char*)(t1003) + 160) = (float)(t1001);
+    *(float*)((char*)(t1003) + 156) = (float)(t1001);
+    *(float*)((char*)(t1003) + 172) = (float)(t1001);
+    *(float*)((char*)(t1003) + 168) = (float)(t1001);
+    *(float*)((char*)(t1003) + 188) = (float)(t1001);
+    *(float*)((char*)(t1003) + 184) = (float)(t1001);
+    *(float*)((char*)(t1003) + 180) = (float)(t1001);
+    *(float*)((char*)(t1003) + 216) = (float)(t1001);
+    *(float*)((char*)(t1003) + 212) = (float)(t1001);
+    *(float*)((char*)(t1003) + 208) = (float)(t1001);
+    *(float*)((char*)(t1003) + 228) = (float)(t1001);
+    *(float*)((char*)(t1003) + 224) = (float)(t1001);
+    *(float*)((char*)(t1003) + 220) = (float)(t1001);
+    return (int)(t1003);
+}
+
 // 0x009ce5e0: not byte-exact; the byte-exact version is the lifted one in match/slices/s009ce5e0/s009ce5e0.cpp
 void RetailDynamicsFoot::ResetFields()
 {
@@ -2381,6 +2433,169 @@ void HostD::ComputeRootDeltaPos(float* out, RootMotionInput* p)
     out[0] = *(float volatile*)&f18;
     out[1] = *(float volatile*)&f1c;
     out[2] = *(float volatile*)&f20;
+}
+
+// Stand-ins for the bone/locator records used by the approach/depart solver below.
+// (match/slices/s009cfd40/s009cfd40.cpp; these are not header-defined classes.)
+struct SA_s009cfd40 {
+    void* q0_0;                 // +0x00
+    void* p04;                  // +0x04
+    char pad08[0x48 - 0x08];
+    float f48;                  // +0x48
+    float f4c;                  // +0x4c
+    char pad50[0x58 - 0x50];
+    int f58;                    // +0x58
+    char pad5c[0x6c - 0x5c];
+    float f6c;                  // +0x6c
+    char pad70[0x7c - 0x70];
+    float f7c, f80, f84, f88, f8c, f90, f94, f98;
+    float f9c, fa0, fa4;        // +0x9c .. +0xa4
+    char padA8[0xc8 - 0xa8];
+    void* fC8;                  // +0xc8
+    char padCC[0x114 - 0xcc];
+    float f114;                 // +0x114
+    char pad118[0x350 - 0x118];
+    float f350, f354, f358;     // +0x350
+    char pad35c[0x434 - 0x35c];
+    float f434;                 // +0x434
+    void Integrate(float dt, float* v, void* a3);
+};
+struct BN_s009cfd40 {
+    float f0, f4, f8;           // +0x00
+    char pad0c[0x58 - 0x0c];
+    int f58;                    // +0x58
+    char pad5c[0xc8 - 0x5c];
+    void* fC8;                  // +0xc8
+};
+struct BP_s009cfd40 {
+    char pad[0x350];
+    float f350, f354, f358;     // +0x350
+    char pad35c[0x434 - 0x35c];
+    float f434;                 // +0x434
+};
+struct Inner70_s009cfd40 { char pad[0x70]; float c; };
+struct TgtVec_s009cfd40 { char pad[0x10c]; float f10c, f110, f114; };
+struct HostE {
+    SA_s009cfd40* f0;           // +0x00
+    BN_s009cfd40** f4;          // +0x04
+    char pad08[0x18 - 0x08];
+    float f18, f1c, f20;        // +0x18
+    char pad24[0x28 - 0x24];
+    float f28, f2c, f30;        // +0x28
+    void FUN_009d0460(float* out, float dt);
+};
+
+// @ 0x009d0460
+void HostE::FUN_009d0460(float* out, float dt)
+{
+    BN_s009cfd40** v = f4;
+    BN_s009cfd40* a = v[0];
+    BN_s009cfd40* b = v[1];
+    SA_s009cfd40* a0 = f0;
+    int offA = *(int*)((char*)a->fC8 + 0x2e4) + a->f58 * 700;
+    int offB = *(int*)((char*)b->fC8 + 0x2e4) + b->f58 * 700;
+    BP_s009cfd40* X = (BP_s009cfd40*)*(int*)(*(int*)(offA + 8));
+    BP_s009cfd40* Y = (BP_s009cfd40*)*(int*)(*(int*)(offB + 8));
+    float la = ((BP_s009cfd40*)*(int*)offA)->f434
+             - sqrtf(X->f350 * X->f350 + X->f354 * X->f354 + X->f358 * X->f358);
+    float lb = ((BP_s009cfd40*)*(int*)offB)->f434
+             - sqrtf(Y->f350 * Y->f350 + Y->f354 * Y->f354 + Y->f358 * Y->f358);
+    float ax = a->f0, ay = a->f4, az = a->f8;
+    float dirx = b->f0 - ax;
+    float diry = b->f4 - ay;
+    float dirz = b->f8 - az;
+    float d = sqrtf((diry * diry + dirz * dirz) + dirx * dirx);
+    if (d != 0.0f) {
+        float s = 1.0f / d;
+        dirx *= s;
+        diry *= s;
+        dirz *= s;
+    }
+    float want = f28;
+    if (d <= want)
+        d = want - d;
+    else
+        d = d - want;
+    float sinA, cosA;
+    if (d <= kEpsilonSmall) {
+        d = 0.0f;
+        sinA = DAT_01485720;
+        cosA = 0.0f;
+    } else {
+        float c = ((la * la - lb * lb) + d * d) / ((d * la) * 2.0f);
+        if (c > kNegOneFloat) {
+            if (c > DAT_01485720)
+                c = DAT_01485720;
+        } else {
+            c = kNegOneFloat;
+        }
+        float t = DAT_01485720 - c * c;
+        float z = 0.0f;
+        float* pv = &z;
+        if (0.0f <= t)
+            pv = &t;
+        cosA = c;
+        sinA = sqrtf(*pv);
+    }
+    float off = sinA * la - f30;
+    float s2 = f2c * f28 + cosA * la;
+    float px = ax + dirx * s2;
+    float py = ay + diry * s2;
+    float pz = az + dirz * s2;
+    float tgtx, tgty, tgtz, sc;
+    if (a0->f88 <= kEpsilonSmall) {
+        TgtVec_s009cfd40* q = (TgtVec_s009cfd40*)a0->q0_0;
+        sc = ((Inner70_s009cfd40*)a0->p04)->c;
+        tgtx = q->f10c * sc;
+        tgty = q->f110 * sc;
+        tgtz = q->f114;
+    } else {
+        sc = DAT_01485720 / a0->f88;
+        tgtx = a0->f7c * sc;
+        tgty = a0->f80 * sc;
+        tgtz = a0->f84;
+    }
+    tgtz = tgtz * sc;
+    float bx = tgtx - px, by = tgty - py, bz = tgtz - pz;
+    float dot = bx * dirx + bz * dirz + by * diry;
+    float nx = bx - dirx * dot;
+    float nz = bz - dirz * dot;
+    float ny = by - diry * dot;
+    float r2 = (nz * nz + ny * ny) + nx * nx;
+    float qx, qy, qz;
+    if (off * off <= r2) {
+        r2 = sqrtf(r2);
+        if (r2 != 0.0f) {
+            float s = 1.0f / r2;
+            nx *= s; nz *= s; ny *= s;
+        }
+        qx = nx * off + px;
+        qy = ny * off + py;
+        qz = nz * off + pz;
+    } else {
+        r2 = off * off - nx * nx - ny * ny;
+        float z = 0.0f;
+        float* pv = &r2;
+        if (r2 <= 0.0f)
+            pv = &z;
+        qx = nx + px;
+        qy = ny + py;
+        qz = sqrtf(*pv) + pz;
+    }
+    float amp = SmoothStep5(dt, 0.0f, 2.5f, 0.0f, DAT_01485720);
+    float u = (dt - 2.5f) / (10.0f - 2.5f);
+    if (u < 0.0f) u = 0.0f;
+    else if (u > DAT_01485720) u = DAT_01485720;
+    float t2 = Bias(u, -2.0f);
+    float w = SmoothStep5(t2, 0.0f, DAT_01485720, DAT_01485720, 0.5f) * amp;
+    float k = 0.8f;
+    float c2 = DAT_01485720 - k;
+    f18 = f18 * k + ((qx - tgtx) * w) * c2;
+    f1c = f1c * k + ((qy - tgty) * w) * c2;
+    f20 = f20 * k + ((qz - tgtz) * w) * c2;
+    out[0] = f18;
+    out[1] = f1c;
+    out[2] = f20;
 }
 
 // @ 0x009d0a40
@@ -3040,6 +3255,271 @@ inline Size SortLog2(Size n)
         n >>= 1;
     return i - 1;
 }
+
+// ---------------------------------------------------------------------------
+// Animation step machinery moved from match/slices/s009d63e0/s009d63e0.cpp.
+// These stand-ins are not defined by any generated header.
+// ---------------------------------------------------------------------------
+struct SA {
+    float f00, f04, f08;           // +0x00
+    char  pad0c[0x18];
+    float f24, f28, f2c, f30;      // +0x24 .. +0x30
+    char  pad34[0x24];
+    int   i58;                     // +0x58
+    char  pad5c[0x1c];
+    float f78;                     // +0x78
+    float f7c;                     // +0x7c
+    float f80;                     // +0x80
+    char  pad84[0x28];
+    float fac;                     // +0xac
+    char  padB0[0x14];
+    int   iC4;                     // +0xc4
+    int   iC8;                     // +0xc8 (phase/group object pointer)
+    char  padCc[0x10];
+    float fdc;                     // +0xdc
+    char  padE0[0x20];
+    float f100;                    // +0x100
+    float f104;                    // +0x104
+
+    SA(const SA& o) { FUN_009ce790((SA*)&o); }
+    SA& operator=(const SA& o) { FUN_009ce790((SA*)&o); return *this; }
+    void FUN_009ce790(SA* src);
+    void FUN_009cf240(float f);                                     // 0x009cf240
+    void FUN_009d5f10(char* e, float f, float x, float y, float z); // 0x009d5f10
+};
+
+struct LessFac {
+    void* mp;
+    bool operator()(SA a, SA b) { return a.fac > b.fac; }
+};
+
+inline bool FacLess(SA a, SA b) { return a.fac > b.fac; }
+inline void swp(SA& a, SA& b) { SA tmp = a; a = b; b = tmp; }
+
+struct VecSA {
+    SA* b;
+    SA* e;
+    SA* c;
+    void DoInsertValue(SA* pos, const SA& v);  // 0x009d7000
+};
+
+struct Elem104 {
+    char  pad00[0x8c];
+    float f8c;                     // +0x8c
+    float f90;                     // +0x90
+    float f94;                     // +0x94
+    char  pad98[4];
+    float f9c;                     // +0x9c
+    float fa0;                     // +0xa0
+    float fa4;                     // +0xa4
+    char  padA8[0x2c];
+    float fd4;                     // +0xd4
+    float fd8;                     // +0xd8
+    float fdc;                     // +0xdc
+    char  padE0[0x24];
+};
+
+struct Anim {
+    char  pad04[4];
+    char* b4;                      // +0x04
+    char* e8;                      // +0x08
+    int   i0c;                     // +0x0c
+    char* p10;                     // +0x10
+    char* p14;                     // +0x14
+    char  pad18[0xc];
+    char* p24;                     // +0x24
+    char* p28;                     // +0x28
+    char  pad2c[0xc];
+    char* p38;                     // +0x38
+    char  pad3c[0xc];
+    void* ctx48;                   // +0x48
+    float f4c, f50, f54;           // +0x4c
+    char  pad58[0xc];
+    float f64;                     // +0x64
+    int   i68;                     // +0x68
+    float f6c;                     // +0x6c
+    float f70;                     // +0x70
+    float f74;                     // +0x74
+    char  pad78[0x2c];
+    float fa4;                     // +0xa4
+    char  padA8[0x14];
+    u32*  pbc;                     // +0xbc
+
+    void  FUN_009d2f50(void* out1, void* out2);   // 0x009d2f50
+    float FUN_009d62a0(float x);                  // 0x009d62a0
+    void  m63e0(void* param2);                    // 0x009d63e0
+    float m65f0(float dt, void* e);               // 0x009d65f0
+    void  m6700(float dt);                        // 0x009d6700
+};
+
+// off-slice helpers used by the byte-exact sort instantiations below.
+SA*  __cdecl FUN_009ceb50(SA* a, SA* b, SA* c, LessFac c1, LessFac c2);   // 0x009ceb50
+SA*  __cdecl FUN_009cec70(SA* first, SA* last, SA* dst);                  // 0x009cec70
+SA*  __cdecl FUN_009cecf0(SA* first, SA* last, SA* dstEnd);               // 0x009cecf0
+int  __cdecl FUN_009d40c0(SA* first, int hole, int len, int top, SA value, LessFac cmp); // 0x009d40c0
+void __cdecl FUN_009d6b50(SA* first, SA* last, LessFac cmp);              // 0x009d6b50
+void __cdecl FUN_011e0744(void* dst, const void* src, unsigned n);       // 0x011e0744
+void __cdecl EastlFree(void* p);                                          // 0x00f47380
+
+// @ 0x009d6700
+void Anim::m6700(float dt)
+{
+    int n = (int)((p14 - p10) / 0x104);
+    if (n != 0) {
+        char* p = p10;
+        for (int i = 0; i < n; ++i, p += 0x104) {
+            Elem104* e = (Elem104*)p;
+            e->fdc = m65f0(dt, e);
+            e->fa0 = e->fa4 * dt;
+            float q = (float)pow(0.1, (double)(dt / f74));
+            e->f8c = (float)sin((double)e->f8c * 1.5707964);
+            e->f90 = e->fd4 * (1.0f - q) + e->f90 * q;
+            e->f94 = e->fd8 * (1.0f - q) + e->f94 * q;
+        }
+    }
+
+    int m = (int)((p28 - p24) / 0x108);
+    if (m != 0) {
+        char* s = p24;
+        for (int i = 0; i < m; ++i, s += 0x108) {
+            SA* sa = (SA*)s;
+            char* e = p10 + sa->iC4 * 0x104;
+            float f = (*(float*)(e + 0x8c) * sa->f78) * 0.5f;
+            sa->f100 = f;
+            sa->f104 = DAT_01485720 - f;
+            sa->FUN_009cf240(*(float*)(e + 0x9c));
+            char* obj = *(char**)(sa->iC8);
+            char* g = *(char**)(obj + 0x2e4) + sa->i58 * 0x2bc;
+            if (*(float*)(g + 0x4c) > 0.0f) {
+                sa->FUN_009d5f10(e, f64, f4c, f50, f54);
+            } else {
+                float d = *(float*)(obj + 0x70);
+                if (!(d > 1e-6f))
+                    d = 1e-6f;
+                float inv = DAT_01485720 / d;
+                sa->f00 = inv * *(float*)(g + 0x7c);
+                sa->f04 = *(float*)(g + 0x80) * inv;
+                sa->f08 = *(float*)(g + 0x84) * inv;
+                sa->f24 = *(float*)(g + 0x8c);
+                sa->f28 = *(float*)(g + 0x90);
+                sa->f2c = *(float*)(g + 0x94);
+                sa->f30 = *(float*)(g + 0x98);
+            }
+        }
+    }
+
+    if (n != 0) {
+        char* p = p10;
+        for (int i = 0; i < n; ++i, p += 0x104) {
+            Elem104* e = (Elem104*)p;
+            float v = e->fa0 + e->f9c;
+            e->f9c = v - (float)floor((double)v);
+        }
+    }
+}
+
+// @ 0x009d6ae0
+void __cdecl FUN_009d6ae0(SA* first, SA* last, LessFac cmp)
+{
+    int n = (int)(last - first);
+    if (n >= 2) {
+        int i = ((n - 2) >> 1) + 1;
+        SA* p = first + i;
+        do {
+            --i;
+            --p;
+            FUN_009d40c0(first, i, n, i, *p, cmp);
+        } while (i != 0);
+    }
+}
+
+// @ 0x009d6d30
+SA* __cdecl FUN_009d6d30(SA* first, SA* last, SA pivot, LessFac cmp)
+{
+    for (;; ++first) {
+        while (cmp(*first, pivot))
+            ++first;
+        --last;
+        while (cmp(pivot, *last))
+            --last;
+        if (first >= last)
+            return first;
+        swp(*first, *last);
+    }
+}
+
+// @ 0x009d6e00
+void __cdecl FUN_009d6e00(SA* first, SA* middle, SA* last, LessFac cmp)
+{
+    FUN_009d6ae0(first, middle, cmp);
+    for (SA* i = middle; i < last; ++i) {
+        if (cmp(*i, *first)) {
+            SA temp(*i);
+            *i = *first;
+            FUN_009d40c0(first, 0, (int)(middle - first), 0, temp, cmp);
+        }
+    }
+    FUN_009d6b50(first, middle, cmp);
+}
+
+// @ 0x009d7000
+void VecSA::DoInsertValue(SA* pos, const SA& v)
+{
+    if (e != c) {
+        const SA* pv = &v;
+        if (pv >= pos && pv < e)
+            ++pv;
+        if (e)
+            e->FUN_009ce790(e - 1);
+        FUN_009cecf0(pos, e - 1, e);
+        pos->FUN_009ce790((SA*)pv);
+        ++e;
+    } else {
+        int cnt = (int)(e - b);
+        int n = cnt != 0 ? 2 * cnt : 1;
+        SA* nb;
+        if (n != 0)
+            nb = (SA*)operator new((unsigned)(n * 0x108), "Anim/gait/untagged", 0, 0,
+                                   "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
+        else
+            nb = 0;
+        SA* r = FUN_009cec70(b, pos, nb);
+        if (r)
+            r->FUN_009ce790((SA*)&v);
+        r = FUN_009cec70(pos, e, r + 1);
+        if (b && ((int*)b)[-1])
+            EastlFree(b);
+        b = nb;
+        e = r;
+        c = nb + n;
+    }
+}
+
+namespace port_009d7480 {
+struct Element {
+    char mData[0x108];
+    Element(const Element& x);    // 0x009ce790
+    ~Element();
+};
+struct Compare { bool operator()(const Element& a, const Element& b) const; };
+const Element& Median(const Element& a, const Element& b, const Element& c, Compare compare);     // 0x009ceb50
+Element* GetPartition(Element* first, Element* last, Element pivotValue, Compare compare);        // 0x009d6d30
+void PartialSort(Element* first, Element* middle, Element* last, Compare compare);                // 0x009d6e00
+
+// eastl::quick_sort_impl
+// @ 0x009d7480
+void QuickSortImpl(Element* first, Element* last, int kRecursionCount, Compare compare)
+{
+    while (last - first > 28 && kRecursionCount > 0) {
+        Element* const position = GetPartition(first, last, Median(*first, *(first + (last - first) / 2), *(last - 1), compare), compare);
+        --kRecursionCount;
+        QuickSortImpl(position, last, kRecursionCount, compare);
+        last = position;
+    }
+    if (kRecursionCount == 0)
+        PartialSort(first, last, last, compare);
+}
+}  // namespace port_009d7480
 
 // @ 0x009d7b20
 void __cdecl SortElems(TElem* first, TElem* last, CmpObj cmp)

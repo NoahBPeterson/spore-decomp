@@ -47,3 +47,16 @@
 ../src/game/SPGonzago/_at_00d90000.cpp  ?FUN_00d9d9a0@@YAXPAUHeapVal_d9d9a0@@HHHU1@P6A_NPBU1@2@Z@Z  00d9d9a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00d90000.cpp  ?PlayIdleAnimation@@YAEPAVcSPCreatureBase@@II@Z  00d99570  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00d90000.cpp  ?StepIndex@@YA_NPAH0PA_NHH@Z  00d99630  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00d90000.cpp  ?FUN_00d91210@@YADPAUCreature_s00d91210@@HHI@Z  00d91210  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00d90000.cpp  ?FUN_00d913e0@@YA_NPAUCreature_s00d913e0@@HHHHPA_N@Z  00d913e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00d90000.cpp  ?FUN_00d91460@@YAXPAUObjWithList_s00d91460@@@Z  00d91460  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00d90000.cpp  ?FUN_00d91f30@@YA_NPAUCreature_s00d91f30@@HHHHPAUPathState_s00d91f30@@@Z  00d91f30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00d90000.cpp  ?FUN_00d920f0@@YA_NPAUCreature_s00d920f0@@HHHHPAI@Z  00d920f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00d90000.cpp  ?FUN_00d95f90@@YA_NPAUCreature_s00d95f90@@@Z  00d95f90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00d90000.cpp  ?FUN_00d99440@@YA_NHHHHHPAUTimerData_s00d99440@@HM@Z  00d99440  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00d90000.cpp  ?ReleaseStimulusAttributes@@YAXPAX0000PAUsStimulusAssignment@@@Z  00d99890  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00d90000.cpp  ?Func_00d9a960@@YA_NPAUObj_s00d9a960@@H@Z  00d9a960  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/_at_00d90000.cpp  ?FUN_00d9b2b0@@YA_NPBX0@Z  00d9b2b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00d90000.cpp  ?FUN_00d9c5a0@@YAMPAUCreature_s00d9c5a0@@@Z  00d9c5a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00d90000.cpp  ?FUN_00d9cb50@@YAMPAUCreature_s00d9cb50@@HHHPAUResult_s00d9cb50@@PAD@Z  00d9cb50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00d90000.cpp  ?FUN_00d9d340@@YAMPAUCreature_s00d9d340@@HHHPAUResult_s00d9d340@@PAD@Z  00d9d340  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

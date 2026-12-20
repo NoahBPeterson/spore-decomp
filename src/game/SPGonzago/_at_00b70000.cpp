@@ -7691,6 +7691,7 @@ struct cPlanetRegistry_s00b7daf0 {
 };
 ListNode_s00b7daf0** __cdecl FUN_00d61ce0(ListNode_s00b7daf0**, ListNode_s00b7daf0*, ListNode_s00b7daf0*, void**); // 0x00d61ce0
 
+// @ 0x00b7d000
 int* FUN_00b7d000(int* src, int* end, int* dst)
 {
     if (src == end)

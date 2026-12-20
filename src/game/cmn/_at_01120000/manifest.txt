@@ -6,3 +6,5 @@
 ../src/game/cmn/_at_01120000.cpp  ?ReChannelGainWrite2x6@core@audio@rw@@YAXPAPAM0MH@Z  0112d050  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/cmn/_at_01120000.cpp  ?ReChannelGainWrite6x4@core@audio@rw@@YAXPAPAM0MH@Z  0112d420  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/cmn/_at_01120000.cpp  ?ReChannelGainWrite6x2@core@audio@rw@@YAXPAPAM0MH@Z  0112d370  /O2 /MD /Gy /TP /Isrc/game/include /fp:fast
+../src/game/cmn/_at_01120000.cpp  _FUN_0112f080  0112f080  /vc71 /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/cmn/_at_01120000.cpp  _FUN_0112f230  0112f230  /vc71 /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include

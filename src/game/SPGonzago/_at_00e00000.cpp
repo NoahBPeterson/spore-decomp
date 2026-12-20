@@ -281,6 +281,51 @@ void*  __cdecl FUN_00807600(void* name, void* out, void* flag);  // 0x00807600 (
 extern "C" void   __cdecl FUN_008076f0(void* p) throw(...);
 // ---- items of slice s00e0a4c0 end
 
+// ---- items of slice s00e043c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
+struct cSPUINewProgressBar_s00e0_43c0 {
+    void Update(float value, int mode);                    // 0x00e29da0
+};
+struct cSPUIGlobalUICiv_s00e0_43c0 {
+    u8                                    mPad00[0xc0];     // +0x00
+    cSPUINewProgressBar_s00e0_43c0*       mpProgressBarC0;  // +0xc0
+
+    void SetProgress(float value, int mode);                // 0x00e04540
+};
+// ---- items of slice s00e043c0 end
+
+// @ 0x00e04450
+// Civ state 0..11 -> one of four small icon ids. Retail folds this through a byte map plus a
+// four-entry jump table; spelled out here as a plain switch so the result is self-contained.
+int __cdecl CivComm_GetStateIconIndex(int state)
+{    switch (state) {
+    case 3:
+    case 9:
+    case 10:
+        return 0x70;
+    case 0:
+    case 6:
+    case 11:
+        return 0x71;
+    case 1:
+    case 4:
+    case 7:
+        return 0x72;
+    case 2:
+    case 5:
+    case 8:
+        return 0x73;
+    default:
+        return 0x1006f;
+    }
+}
+
+// @ 0x00e04540
+// Forwards a progress value and its display mode to the owned progress bar.
+void cSPUIGlobalUICiv_s00e0_43c0::SetProgress(float value, int mode)
+{
+    mpProgressBarC0->Update(value, mode);
+}
+
 // @ 0x00e09b10
 const wchar_t* __cdecl FUN_00e09b10(cGameObject* obj)
 {

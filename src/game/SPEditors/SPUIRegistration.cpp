@@ -1040,6 +1040,8 @@ void cRegistrationDialog_s0061_fbd0::ConfirmLogin()
 }
 }}  // namespace SP::Pollen
 
+// @ 0x00620660  (cCancelConfirmationDialog scalar deleting destructor, emitted with the vtable)
+
 // @ 0x00620690
 namespace SP { namespace Pollen {
 DomElement* cXHTMLRegistrationHandler::FindFirstTaggedElement(DomElement* e)
