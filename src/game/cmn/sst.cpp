@@ -312,15 +312,23 @@ void SndStream_startStream(SndStreamState* self)
 // @ 0x01132280
 int SndStream_bitrateToFrames(SndFormatHeader* hdr)
 {
-    int v = static_cast<int>(hdr->rate) * static_cast<int>(hdr->channels);
-    int k = 0;
-    if (hdr->codec == 0xa) k = 0x88;
-    else if (hdr->codec == 4) k = 0x33;
-    else if (hdr->codec == 0x16) k = 0x66;
-    else if (hdr->codec == 8) k = 0x200;
-    else if (hdr->codec == 0x10 || hdr->codec == 0x17)
-        return static_cast<int>(hdr->channels) * 8;
-    return (v * k) >> 8;
+    int scale = 0;
+    const int channels = hdr->channels;
+    int frames = hdr->rate * channels;
+    if (hdr->codec == 0xa)
+        scale = 0x88;
+    else if (hdr->codec == 4)
+        scale = 0x33;
+    else if (hdr->codec == 0x16)
+        scale = 0x66;
+    else if (hdr->codec == 8)
+        scale = 0x200;
+    else if (hdr->codec == 0x10)
+        return channels * 8;
+    else if (hdr->codec == 0x17)
+        return channels * 8;
+    frames *= scale;
+    return frames >> 8;
 }
 
 // @ 0x01132300
